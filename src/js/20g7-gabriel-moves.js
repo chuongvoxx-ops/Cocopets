@@ -185,32 +185,92 @@ const GABRIEL_MOVES = (() => {
     /* ---- flight: one mover, a target point and a height; the velocity and height follow exact exponential springs; airborne it may cross
        walls and gaps but keeps near the pet; it perches (lands) only on open floor when the room is calm ---- */
     const gOK = (x, y, r) => isFinite(x) && isFinite(y) && !X.blocked(x, y, r, 0);
-    function flyTo(a, dt, tx, ty, vmax, alt, look) {
+    // (v475e GA) `ff`: a feed-forward velocity (a path flown: its own speed along the path plus the pull back onto it); ab.lockF: a heading
+    // set for this step only (a turn-around, a spin); the bank follows the smoothed turn rate (a wide fast turn rolls hard, a drift barely)
+    function flyTo(a, dt, tx, ty, vmax, alt, look, ff) {
       const ab = a.gb, M = CFG.move; if (!(dt > 0)) return hypot(tx - a.x, ty - a.y);
       { const ox = tx - me.x, oy = ty - me.y, q = hypot(ox / M.maxR, oy / M.maxRy); if (q > 1) { tx = me.x + ox / q; ty = me.y + oy / q; } }
+      // (v475e GA) and inside the view: never past the screen's sides, its top (counting its height in the air) or down onto the buttons
+      let fxOK = 1, fyOK = 1; try { const W = X.W ? X.W() : 0, Hh = X.H ? X.H() : 0, s0 = sx(me.x), kx = sx(me.x + 1) - s0, y0 = sy(me.y), ky = sy(me.y + 1) - y0;
+        if (W > 0 && Hh > 0 && kx > 1 && ky > 1) { const xl = me.x + (W * 0.24 - s0) / kx, xr = me.x + (W * 0.76 - s0) / kx, yt = me.y + (Hh * 0.06 + (max(alt, 0) + sizeT(a) * 0.9) * kx - y0) / ky, yb = me.y + (Hh * 0.74 - y0) / ky;
+          if (xl < xr) { const q = max(xl, min(xr, tx)); if (q !== tx) { tx = q; fxOK = 0; } } if (yt < yb) { const q = max(yt, min(yb, ty)); if (q !== ty) { ty = q; fyOK = 0; } } } } catch (e) {}
+      if (ff && !(fxOK && fyOK)) ff = { x: fxOK ? ff.x : 0, y: fyOK ? ff.y : 0 };
       const hT = sizeT(a) * 0.55, was = ab.alt; if (alt < 0.02 && !gOK(a.x, a.y, 0.5)) alt = M.hover * hT;
       const bob = alt > 0.05 ? 0.035 * heave(ab.ph || 0) * hT : 0; ab.alt += (alt + bob - ab.alt) * ex(alt > ab.alt ? M.up : M.up * 1.3, dt); ab.altV = (ab.alt - was) / dt;
-      const dx = tx - a.x, dy = ty - a.y, d = hypot(dx, dy), want = d > 0.04 ? min(vmax, d * M.arrive) : 0, k = ex(M.acc, dt);
-      ab.vx += ((d > 0.04 ? dx / d * want : 0) - ab.vx) * k; ab.vy += ((d > 0.04 ? dy / d * want : 0) - ab.vy) * k;
+      const dx = tx - a.x, dy = ty - a.y, d = hypot(dx, dy), want = d > 0.04 ? min(vmax, d * M.arrive) : 0, k = ex(ff ? M.acc * 1.7 : M.acc, dt);
+      let wx = d > 0.04 ? dx / d * want : 0, wy = d > 0.04 ? dy / d * want : 0; if (ff) { wx += ff.x; wy += ff.y; const q = hypot(wx, wy) / (vmax * 1.25); if (q > 1) { wx /= q; wy /= q; } }
+      ab.vx += (wx - ab.vx) * k; ab.vy += (wy - ab.vy) * k;
       if (ab.alt > 0.08 || gOK(a.x + ab.vx * dt, a.y + ab.vy * dt, 0.5)) { a.x += ab.vx * dt; a.y += ab.vy * dt; } else ab.vx = ab.vy = 0;
       const sp = hypot(ab.vx, ab.vy), hd = atan2(ab.vy, ab.vx);
-      const bk = sp > 1 && ab.hd != null ? max(-1, min(1, -angD(hd, ab.hd) / dt * 0.25 * min(1, sp / 4))) : 0; if (sp > 0.3) ab.hd = hd; ab.bank += (bk - ab.bank) * ex(4, dt);
-      if (look && sp < 1.4) ab.faceT = faceTo(a, look.x, look.y); else if (sp > 0.9) ab.faceT = faceTo(a, a.x + ab.vx, a.y + ab.vy); else if (ab.faceT == null) ab.faceT = FACE0;
+      const tr = sp > 0.8 && ab.hd != null ? max(-4, min(4, -angD(hd, ab.hd) / dt)) : 0; ab.trS = (ab.trS || 0) + (tr - (ab.trS || 0)) * ex(6, dt);
+      const bk = max(-1, min(1, ab.trS * 0.62 * min(1, sp / 3))); if (sp > 0.3) ab.hd = hd; ab.bank += (bk - ab.bank) * ex(4, dt);
+      const fk = cl((sp - 0.6) / 2.4);
+      if (ab.lockF != null) { ab.faceT = ab.lockF; ab.lockF = null; }
+      else if (look && sp < 1.4) ab.faceT = faceTo(a, look.x, look.y); else if (sp > 0.9) ab.faceT = faceHd(hd, fk); else if (ab.faceT == null) ab.faceT = FACE0;
       if (ab.alt > 0.15 && was <= 0.15) { FX.push({ kind: 'gust', x: a.x, y: a.y, t: 0, life: 0.8, seed: rnd() * 40 }); ab.kick = 1; sfx('whoosh'); }
       if (ab.alt <= 0.06 && was > 0.06) { FX.push({ kind: 'gust', x: a.x, y: a.y, t: 0, life: 0.7, seed: rnd() * 40, land: 1 }); sfx('thud'); }
       return d;
     }
     /* its heading: toward the quarry but kept turned to the viewer, so the Heart and the Oracle always read */
     const faceTo = (a, x, y) => { const an = atan2(y - a.y, x - a.x), d = angD(an, Math.PI / 2); return Math.PI / 2 + max(-1.05, min(1.05, d * 0.6)); };
-    /* free: it hovers beside and a little above the pet, drifting between spots; when nothing is near for a while it perches on the floor */
+    // (v475e GA) flying: the body turns toward where it flies (a fast flight nearly side-on), the model keeps the chest within its limit
+    const faceHd = (an, k) => { const d = angD(an, Math.PI / 2), L = 1.05 + 0.25 * k; return Math.PI / 2 + max(-L, min(L, d * (0.6 + 0.35 * k))); };
+    const dv = (an, r, o) => { o.x = cos(an) * r; o.y = sin(an) * r; return o; };
+    /* (v475e GA) free flight: one plan at a time, picked at random with cooldowns (never the same twice running): an orbit (an arc round
+       the pet, or round a point between the pet and its nearest foe), a figure-eight, a swoop (down at a foe or across in front of the
+       pet, fastest at the bottom, then a climb), a glide (wings held, sinking) that ends in deep flaps winning the height back, a full
+       turn-around on the spot (its side, its back, the camera again) and a calm hover; each path is flown with its own velocity fed
+       forward, so it banks through the curve and its head leads (it looks where the path will be half a second on). Paths are relative
+       to the pet (they go with it), held inside flyTo's ellipse round it. When the room has been calm a while it perches by the pet. */
+    const PLAN = { orbit: [1.0, 3], eight: [0.75, 7], swoop: [0.7, 6], glide: [0.65, 6], turn: [0.3, 20], hover: [0.6, 0] };
+    const PT = { x: 0, y: 0, alt: 0, gl: 0 }, PT2 = { x: 0, y: 0, alt: 0, gl: 0 }, FF = { x: 0, y: 0 }, DV = { x: 0, y: 0 };
+    function planNew(a, f) {
+      const ab = a.gb, cd = ab.pcd || (ab.pcd = {}), L = []; let sum = 0;
+      for (const k in PLAN) { if (k === ab.pk || (cd[k] || 0) > ab.clock) continue; const w = PLAN[k][0] * (k === 'swoop' && f ? 1.4 : 1); L.push([k, w]); sum += w; }
+      let r = rnd() * sum, k = 'hover'; for (const q of L) { r -= q[1]; if (r <= 0) { k = q[0]; break; } }
+      cd[k] = ab.clock + PLAN[k][1] + rnd() * 3; ab.pk = k;
+      const P = { k, t: 0, dir: rnd() < 0.5 ? -1 : 1, x0: a.x - me.x, y0: a.y - me.y, fx: f ? max(-6, min(6, f.x - me.x)) : 0, fy: f ? max(-4, min(4, f.y - me.y)) : 0, f: !!f, dur: 3 };
+      if (k === 'orbit') { P.cx = P.fx * 0.3; P.cy = P.f ? P.fy * 0.3 : -0.25; P.R = 2.1 + rnd() * 1.0; P.th0 = atan2((P.y0 - P.cy) / 0.6, P.x0 - P.cx); P.w = 2.6 / P.R; P.dur = 3.8 + rnd() * 2.6; }
+      else if (k === 'eight') { P.cx = P.fx * 0.2; P.cy = -0.45 + P.fy * 0.15; P.A = 2.4 + rnd() * 0.5; P.B = 1.6 + rnd() * 0.4; P.dur = 5.6 + rnd() * 1.2; }
+      else if (k === 'swoop') { const tx = P.f ? P.fx * 0.8 : 0.3 * P.dir, ty = P.f ? P.fy * 0.8 : 0.7; let ex2 = 2 * tx - P.x0, ey2 = 2 * ty - P.y0; const q = hypot(ex2 / 3.4, ey2 / 2.6); if (q > 1) { ex2 /= q; ey2 /= q; }
+        const L2 = hypot(ex2 - P.x0, ey2 - P.y0) || 1; P.ex = ex2; P.ey = ey2; P.qx = tx - (ey2 - P.y0) / L2 * 0.9 * P.dir; P.qy = ty + (ex2 - P.x0) / L2 * 0.5 * P.dir; P.dur = max(1.8, min(2.8, L2 / 2.6)); P.gust = 0; }
+      else if (k === 'glide') { const a0 = atan2(P.y0, P.x0) + Math.PI + (rnd() - 0.5) * 1.2; P.ex = cos(a0) * 2.9; P.ey = sin(a0) * 1.8; const mx = (P.x0 + P.ex) / 2, my = (P.y0 + P.ey) / 2, L2 = hypot(P.ex - P.x0, P.ey - P.y0) || 1;
+        P.qx = mx - (P.ey - P.y0) / L2 * 1.2 * P.dir; P.qy = my + (P.ex - P.x0) / L2 * 0.8 * P.dir; P.dur = 3.2 + rnd() * 0.6; }
+      else if (k === 'turn') { P.dur = 3.6 + rnd() * 0.6; P.ax = P.x0 * 0.85; P.ay = P.y0 * 0.85; }
+      else { P.dur = 2.4 + rnd() * 2.4; ab.strT = null; }
+      ab.pl = P; return P;
+    }
+    // a plan's point at time s (tiles from the pet; alt in body heights; gl the glide held)
+    function planAt(P, s, o) { const u = cl(s / P.dur), k = P.k; o.gl = 0;
+      if (k === 'orbit') { const th = P.th0 + P.dir * P.w * s; o.x = P.cx + cos(th) * P.R; o.y = P.cy + sin(th) * P.R * 0.6; o.alt = 0.66 * (1 + 0.24 * sin(2 * th + 0.6)); }
+      else if (k === 'eight') { const ph = TAU * s / P.dur, x = P.cx + P.dir * P.A * sin(ph), y = P.cy + P.B * sin(ph) * cos(ph), b = sstep(0, 1.1, s); o.x = lerp(P.x0, x, b); o.y = lerp(P.y0, y, b); o.alt = 0.66 * (1 + 0.2 * cos(2 * ph)); }
+      else if (k === 'swoop' || k === 'glide') { const ue = k === 'swoop' ? u - 0.6 * sin(TAU * u) / TAU : u, v = 1 - ue; o.x = v * v * P.x0 + 2 * ue * v * P.qx + ue * ue * P.ex; o.y = v * v * P.y0 + 2 * ue * v * P.qy + ue * ue * P.ey;
+        if (k === 'swoop') o.alt = 0.8 - 0.56 * pow(sin(Math.PI * u), 2) + 0.06 * u; else { o.alt = u < 0.14 ? lerp(0.66, 0.92, sstep(0, 0.14, u)) : u < 0.62 ? lerp(0.92, 0.5, (u - 0.14) / 0.48) : lerp(0.5, 0.78, sstep(0.62, 0.95, u)); o.gl = bump(u, 0.12, 0.2, 0.56, 0.64); } }
+      else if (k === 'turn') { o.x = P.ax; o.y = P.ay; o.alt = 0.7 + 0.08 * bump(u, 0.1, 0.4, 0.7, 1); }
+      return o; }
+    // follow a path fn(s, o) (o.x, o.y tiles: from the pet when rel, else world; o.alt body heights): the point now, its velocity, the point ahead
+    function follow(a, dt, fn, s, look, vmax, rel) { const ab = a.gb, hT = sizeT(a) * 0.55, ox = rel ? me.x : 0, oy = rel ? me.y : 0; fn(s + 0.034, PT2); fn(s + 0.5, DV); ab.aim = ab.aim || { x: 0, y: 0 }; ab.aim.x = DV.x + ox; ab.aim.y = DV.y + oy; fn(s, PT);
+      FF.x = (PT2.x - PT.x) / 0.034 + (rel ? me.vx || 0 : 0); FF.y = (PT2.y - PT.y) / 0.034 + (rel ? me.vy || 0 : 0); ab.glT = PT.gl || 0;
+      return flyTo(a, dt, PT.x + ox, PT.y + oy, vmax || CFG.move.fly * 1.2, PT.alt * hT, look, FF); }
     function guard(a, dt) {
-      const ab = a.gb, side = a.side || -1, dp = hypot(me.x - a.x, me.y - a.y), f = H.near(a.x, a.y, 9)[0];
-      if (dp > 14) { const p = X.walkPoint(me.x + side * 2.2, me.y - 0.8, { r: 0.6, mv: 0, x: me.x, y: me.y }); a.x = p.x; a.y = p.y; ab.vx = ab.vy = 0; return; }
-      ab.calm = f ? 0 : ab.calm + dt; const perch = ab.calm > CFG.move.perch && (me.vx || 0) * (me.vx || 0) + (me.vy || 0) * (me.vy || 0) < 0.3;
-      if (ab.strT == null || ab.clock > ab.strT) { ab.strT = ab.clock + 1.8 + rnd() * 1.8; ab.sOx = (rnd() - 0.5) * 2.0; ab.sOy = (rnd() - 0.5) * 1.2; }
+      const ab = a.gb, side = a.side || -1, dp = hypot(me.x - a.x, me.y - a.y), f = H.near(a.x, a.y, 9)[0], M = CFG.move, hT = sizeT(a) * 0.55; ab.glT = 0; ab.aimOn = 0;
+      if (dp > 14) { const p = X.walkPoint(me.x + side * 2.2, me.y - 0.8, { r: 0.6, mv: 0, x: me.x, y: me.y }); a.x = p.x; a.y = p.y; ab.vx = ab.vy = 0; ab.pl = null; return; }
+      ab.calm = f ? 0 : ab.calm + dt; const perch = ab.calm > M.perch && (me.vx || 0) * (me.vx || 0) + (me.vy || 0) * (me.vy || 0) < 0.3;
+      // the pet far off (or running): it catches up first; the room calm: it settles and perches; else its flight plan
+      let P = ab.pl; if (dp > 6.5 || perch) { P = ab.pl = null; }
+      else { if (P && P.t >= P.dur && P.k === 'hover' && ab.idl && IST[ab.idl.k] && !P.ext) { P.ext = 1; P.dur += max(0, ab.idl.dur - ab.idl.t); }   // (a still idle finishes first)
+        if (!P || P.t >= P.dur) P = planNew(a, f); P.t += dt; }
+      if (P && P.k !== 'hover') { ab.aimOn = 1;
+        if (P.k === 'turn') { const u = sstep(0.35, P.dur - 0.45, P.t); ab.lockF = Math.PI / 2 + P.dir * TAU * u; ab.freeT = ab.clock + 0.4; dv(ab.face + P.dir * 0.75, 3, DV); ab.aim = ab.aim || { x: 0, y: 0 }; ab.aim.x = a.x + DV.x; ab.aim.y = a.y + DV.y;
+          planAt(P, P.t, PT); flyTo(a, dt, me.x + PT.x, me.y + PT.y, M.cruise, PT.alt * hT, null); return; }
+        follow(a, dt, (s, o) => planAt(P, s, o), P.t, null, M.fly * 1.2, true);
+        if (P.k === 'swoop' && !P.gust && P.t > P.dur * 0.5) { P.gust = 1; FX.push({ kind: 'gust', x: a.x, y: a.y, t: 0, life: 0.7, seed: rnd() * 40 }); sfx('whoosh'); }
+        return; }
+      // hover (and perch): drifting between spots beside the pet, a little above it
+      if (ab.strT == null || ab.clock > ab.strT) { ab.strT = ab.clock + 1.6 + rnd() * 1.6; ab.sOx = (rnd() - 0.5) * 2.2; ab.sOy = (rnd() - 0.5) * 1.3; }
       let tx = me.x + side * 2.3 + (me.vx || 0) * 0.45 + ab.sOx * (perch ? 0.3 : 1), ty = me.y - 0.9 + (me.vy || 0) * 0.45 + ab.sOy * (perch ? 0.3 : 1);
       if (f) { tx = lerp(tx, f.x, 0.25); ty = lerp(ty, f.y, 0.25); }
-      flyTo(a, dt, tx, ty, CFG.move.cruise * (dp > 6 ? 1.8 : 1), perch ? 0 : CFG.move.hover * sizeT(a) * 0.55, f || (perch ? null : { x: me.x, y: me.y + 2 }));
+      flyTo(a, dt, tx, ty, M.cruise * (dp > 6 ? 1.8 : 1), perch ? 0 : M.hover * hT, f || (perch ? null : { x: me.x, y: me.y + 2 }));
     }
 
     /* ---- the mind: no cooldowns; it weighs the pet's health, the blows it takes, its statuses, the monsters, the marks, its time ---- */
@@ -246,12 +306,65 @@ const GABRIEL_MOVES = (() => {
       else if (kind === 'thr') { const C = CFG.thr, c = crowd(a.x, a.y, 11, 2.6); A.cx = c ? c.x : a.x + 3; A.cy = c ? c.y : a.y; A.m = c ? (c.list.find(m => m.boss) || c.m) : null; A.n = C.n[k - 1];
         A.sp = []; for (let i = 0; i < A.n; i++) A.sp.push({ i, f0: C.rise + i * C.gap * 0.6, drop: C.rise + C.form + i * C.gap, st: 0, x: A.cx, y: A.cy, z: 4.2 });
         A.end = durOf('thr', k); A.det = k >= 3 ? A.sp[A.n - 1].drop + C.drop + 0.9 : 0; sfx('hum'); }
-      ab.faceT = null;
+      ab.faceT = null; ab.pl = null; ab.idl = null; ab.glT = 0; ab.aimOn = 0; for (const p of ab.P) if (p.mode === 'home') { p.gT = 0; p.oT = 0; p.sT = 1; }
+      pickVar(a, A);
+    }
+    /* (v475e GA) each power has two to four ways of being cast, picked at random (not the same one twice running; o.v forces one), and
+       before it starts it flies to the spot that way needs and turns to face its target there (A.pre: the power's clock waits) */
+    const VAR = { harv: ['hover', 'bank', 'climb', 'spin'], thr: ['slam', 'circle'], bloom: ['arch', 'swoop'], sanct: ['high', 'land'] };
+    function pickVar(a, A) {
+      const ab = a.gb, L = VAR[A.kind], vl = ab.vl || (ab.vl = {}); if (!L) return;
+      let v = L.includes(A.v) ? A.v : L[(rnd() * L.length) | 0]; if (v !== A.v && v === vl[A.kind]) v = L[(L.indexOf(v) + 1 + ((rnd() * (L.length - 1)) | 0)) % L.length];
+      A.dir = rnd() < 0.5 ? -1 : 1; A.sd = a.x < me.x ? -1 : 1;
+      if (A.kind === 'sanct' && v === 'land' && !gOK(me.x + A.sd * 1.3, me.y + 0.25, 0.6)) v = 'high';
+      A.v = v; vl[A.kind] = v;
+      const foe = A.cx != null, cx = foe ? A.cx : me.x, cy = foe ? A.cy : me.y, dx = cx - me.x, dy = cy - me.y; A.tg = foe ? { x: cx, y: cy } : { x: me.x, y: me.y + 2 };
+      let sx, sy, sa;
+      if (v === 'bank' || v === 'circle') { const bank = v === 'bank'; A.R = bank ? max(1.8, min(3.0, hypot(dx, dy) * 0.6)) : 2.3; A.th0 = atan2((me.y - cy) / 0.62, me.x - cx) - A.dir * (bank ? 0.9 : 0.5);
+        A.w = bank ? 1.25 : Math.PI * 1.1 / (CFG.thr.rise + CFG.thr.form); sx = cx + cos(A.th0) * A.R - me.x; sy = cy + sin(A.th0) * A.R * 0.62 - me.y; sa = 0.66; }
+      else if (v === 'climb') { sx = dx * 0.3; sy = dy * 0.3 - 0.3; sa = 0.5; }
+      else if (v === 'spin') { sx = dx * 0.45; sy = dy * 0.45 - 0.4; sa = 0.72; }
+      else if (v === 'slam') { sx = dx * 0.35; sy = dy * 0.35 - 0.8; sa = 0.66; }
+      else if (v === 'hover') { sx = dx * 0.45; sy = dy * 0.45 - 0.6; sa = 0.68; }
+      else if (v === 'swoop') { sx = A.sd * 3.0; sy = -0.9; sa = 0.8; }
+      else if (v === 'arch') { sx = A.sd * 0.5; sy = -0.35; sa = 1.0; }
+      else if (v === 'land') { sx = A.sd * 1.3; sy = 0.25; sa = 0.4; }
+      else { sx = A.sd * 0.3; sy = -0.5; sa = 1.3; }
+      A.sx = sx; A.sy = sy; A.sa = sa; const d = hypot(me.x + sx - a.x, me.y + sy - a.y); A.pre = d > 0.6 ? min(0.8, 0.3 + d * 0.12) : 0;
+    }
+    /* (v475e GA) where each way of casting flies while the power runs (and how it turns) */
+    function castMove(a, A, t, dt) {
+      const ab = a.gb, M = CFG.move, hT = sizeT(a) * 0.55, v = A.v, sd = A.sd || a.side || -1;
+      if (A.kind === 'harv') { const C = CFG.harv, T = C.wind + (A.bl.length - 1) * C.gap + C.out;
+        if (v === 'bank') return follow(a, dt, (s, o) => { const th = A.th0 + A.dir * A.w * s; o.x = A.cx + cos(th) * A.R; o.y = A.cy + sin(th) * A.R * 0.62; o.alt = 0.62 + 0.08 * sin(s * 2.2); o.gl = 0; }, t, A.tg, M.fly * 1.2, false);
+        if (v === 'climb') return flyTo(a, dt, me.x + A.sx, me.y + A.sy - 0.25 * sstep(0, C.wind, t), 1.6, (lerp(0.5, 1.15, sstep(0, C.wind + 0.15, t)) - 0.4 * sstep(T + 0.3, T + 1.4, t)) * hT, A.tg);
+        if (v === 'spin') { if (A.f0 == null) A.f0 = ab.face; ab.lockF = A.f0 + A.dir * TAU * sstep(C.wind - 0.3, T + 0.2, t); ab.freeT = ab.clock + 0.35;
+          return flyTo(a, dt, me.x + A.sx, me.y + A.sy, 1.2, (0.72 + 0.1 * bump(t, C.wind - 0.3, C.wind, T, T + 0.3)) * hT, null); }
+        return flyTo(a, dt, a.x + ab.vx * 0.2, a.y + ab.vy * 0.2, 1.5, M.hover * hT * 1.1, A.tg); }
+      if (A.kind === 'thr') { const C = CFG.thr, d0 = A.sp[0].drop, last = A.sp[A.n - 1].drop + C.drop, rec = sstep(last + 0.25, A.end - 0.2, t);
+        if (v === 'circle' && t < d0 - 0.2) return follow(a, dt, (s, o) => { const th = A.th0 + A.dir * A.w * s; o.x = A.cx + cos(th) * A.R; o.y = A.cy + sin(th) * A.R * 0.6; o.alt = 0.7 + 0.35 * sstep(0, C.rise, s); o.gl = 0; }, t, A.tg, M.fly * 1.35, false);
+        if (v === 'circle') { if (A.lx == null) { A.lx = a.x; A.ly = a.y; } const lu = bump(t, d0 - 0.2, d0 + 0.05, d0 + 0.35, last + 0.4);
+          return flyTo(a, dt, lerp(A.lx, A.cx, 0.3 * lu), lerp(A.ly, A.cy, 0.3 * lu) - 0.3, M.fly, (1.05 - 0.35 * lu - 0.2 * rec) * hT, A.tg); }
+        // slam: up high on full wings while the spear forms, then a dive down at the target with the spear, low through the impacts, a climb back
+        const bx = lerp(me.x, A.cx, 0.35), by = lerp(me.y, A.cy, 0.35) - 0.8, dn = sstep(d0 - 0.18, d0 + 0.12, t) * (1 - rec), up = sstep(0, C.rise + C.form * 0.8, t);
+        return flyTo(a, dt, lerp(bx, A.cx, 0.45 * dn), lerp(by, A.cy - 0.2, 0.45 * dn), M.fly * 1.4, (lerp(0.66, 1.65, up) * (1 - dn) + 0.38 * dn) * (1 - rec) * hT + rec * 0.7 * hT, A.tg); }
+      if (A.kind === 'bloom') { const C = CFG.bloom;
+        if (v === 'swoop' && t < 1.6) return follow(a, dt, (s, o) => { const u = cl(s / 1.6), ue = u - 0.45 * sin(TAU * u) / TAU, w = 1 - ue, x0 = sd * 3.0, y0 = -0.9, x1 = -sd * 2.5, y1 = -0.55, qx = sd * 0.25, qy = 1.55;
+          o.x = w * w * x0 + 2 * ue * w * qx + ue * ue * x1; o.y = w * w * y0 + 2 * ue * w * qy + ue * ue * y1; o.alt = 0.8 - 0.42 * pow(sin(Math.PI * u), 1.5); o.gl = 0; }, t, null, M.fly * 1.3, true);
+        return flyTo(a, dt, me.x + (v === 'swoop' ? -sd : sd) * 0.5, me.y - 0.35, M.fly, M.high * hT, { x: me.x, y: me.y + 2 }); }
+      if (A.kind === 'sanct') { const C = CFG.sanct;
+        if (v === 'land') return flyTo(a, dt, me.x + A.sx, me.y + A.sy, M.fly, (t < C.cast - 0.75 ? 0.4 : t < C.end - 0.45 ? 0 : M.hover) * hT, { x: me.x, y: me.y + 2 });
+        return flyTo(a, dt, me.x + sd * 0.3, me.y - 0.5, M.fly, 1.3 * hT, { x: me.x, y: me.y + 2 }); }
     }
     function act(a, dt) {
-      const ab = a.gb, A = ab.act, t0 = A.t, k = A.k; A.t += dt; const t = A.t, cross = x => t0 < x && t >= x, hT = sizeT(a) * 0.55, M = CFG.move;
+      const ab = a.gb, A = ab.act, hT = sizeT(a) * 0.55, M = CFG.move;
+      if (A.pre > 0) { A.pre -= dt; const d = flyTo(a, dt, me.x + A.sx, me.y + A.sy, M.fly * 1.15, A.sa * hT, A.tg); if (d < 0.3) A.pre = min(A.pre, 0.12); return; }   // (v475e GA) to its spot first
+      const t0 = A.t, k = A.k; A.t += dt; const t = A.t, cross = x => t0 < x && t >= x;
       if (A.kind === 'bloom') { const C = CFG.bloom;
-        flyTo(a, dt, me.x + (a.side || -1) * 0.5, me.y - 0.35, M.fly, M.high * hT, { x: me.x, y: me.y + 2 });
+        castMove(a, A, t, dt);
+        // (v475e GA) the swoop scatters hearts as it passes (light only: the heal is the launch's, as ever)
+        if (A.v === 'swoop' && (cross(0.5) || cross(1.2))) { const A0 = a.gbOut, hp = A0 && A0.heart ? s2w(a, A0.heart, { x: 0, y: 0, z: 0 }) : { x: a.x, y: a.y, z: ab.alt + sizeT(a) * 0.5 };
+          for (let i = 0; i < 3; i++) FX.push({ kind: 'hfly', x0: hp.x, y0: hp.y, z0: hp.z, i, n: 3, t: -i * 0.07, life: C.fly, a, seed: rnd() * 50, sd: (i - 1) * 1.8 }); }
         if (t < C.end - 0.4) for (let i = 0; i < 12; i++) { const an = i / 12 * TAU + t * 0.9, p = ab.P[i]; petTo(p, me.x + cos(an) * 1.25, me.y + sin(an) * 0.8, 0.75 + 0.15 * sin(t * 3 + i), 0.55, 1.2 + 0.4 * sin(t * 5 + i), 1); p.d[0] = cos(an) * 0.3; p.d[1] = sin(an) * 0.3; p.d[2] = 1; }   // (Mercy: the petals ring the pet)
         else homeAll(a);
         if (cross(C.launch)) { const A0 = a.gbOut, hp = A0 && A0.heart ? s2w(a, A0.heart, { x: 0, y: 0, z: 0 }) : { x: a.x, y: a.y, z: ab.alt + sizeT(a) * 0.5 }, n = A.n;
@@ -261,7 +374,7 @@ const GABRIEL_MOVES = (() => {
           if (k >= 2) A.cl = cleanse(1) > 0; if (k >= 3) field = { x: me.x, y: me.y, t: 0, life: C.field, tick: 0 }; if (!gpu()) X.ring(me.x, me.y, 0.3, 1.8, 0.5, COL.rose, 0.2); sfx('chirp'); }
         if (t >= C.end) endAct(a); }
       else if (A.kind === 'sanct') { const C = CFG.sanct, R = C.R[k - 1];
-        flyTo(a, dt, me.x + (a.side || -1) * 0.3, me.y - 0.5, M.fly, M.high * 1.15 * hT, { x: me.x, y: me.y + 2 });
+        castMove(a, A, t, dt);
         if (t < C.end - 0.35) for (let i = 0; i < 12; i++) { const th = (i + 0.5) / 12 * TAU, p = ab.P[i], u = sstep(0.25 + i * 0.03, 0.9 + i * 0.03, t); petTo(p, me.x + HX(th) * R, me.y + (HY(th) + 0.15) * R * 0.85, lerp(1.6, 0.55, u), 0.85, 1.4, 1.15); p.d[0] = HX(th) * 0.4; p.d[1] = 0; p.d[2] = 1; p.rT = 0; }
         else homeAll(a);
         if (cross(C.cast)) { const was = !!(sanc && sanc.on); sanc = { on: true, x: me.x, y: me.y, R, red: C.red[k - 1], k, t: 0, until: g.t + C.dur[k - 1], dur: C.dur[k - 1], cl: 0, hitT: 0, a, refreshed: was }; addShield(C.shield[k - 1], C.shT); addGrace(1); if (k >= 2) cleanse(1);
@@ -275,7 +388,7 @@ const GABRIEL_MOVES = (() => {
     /* Harvest Halo: each blade leaves its slot on a curved path, strikes its quarry (and what it passes), arcs on and comes home */
     function harvStep(a, A, t0, t, dt) {
       const ab = a.gb, C = CFG.harv, k = A.k, P0 = pwr(a), hT = sizeT(a) * 0.55; let last = 0, live = 0;
-      flyTo(a, dt, a.x + ab.vx * 0.2, a.y + ab.vy * 0.2, 1.5, CFG.move.hover * hT * 1.1, { x: A.cx, y: A.cy });
+      castMove(a, A, t, dt);
       for (const B of A.bl) { const p = ab.P[B.p], u0 = t - B.L;
         if (u0 < 0) continue; if (B.st === 0) { B.st = 1; B.x0 = p.x; B.y0 = p.y; B.z0 = p.z; p.mode = 'path'; p.oT = 1; p.gT = 1.6; p.rT = 16 * B.side; sfx('whoosh'); }
         if (B.st === 1) { const m = B.m && !B.m.dead ? B.m : null; if (m) { B.tx = m.x; B.ty = m.y; } else if (B.tx == null) { B.tx = A.cx + (rnd() - 0.5) * 2; B.ty = A.cy + (rnd() - 0.5) * 2; }
@@ -305,7 +418,7 @@ const GABRIEL_MOVES = (() => {
     function thrStep(a, A, t0, t, dt) {
       const ab = a.gb, C = CFG.thr, k = A.k, P0 = pwr(a), hT = sizeT(a) * 0.55, cross = x => t0 < x && t >= x, lastDrop = A.sp[A.n - 1].drop;
       if (A.m && !A.m.dead) { A.cx = lerp(A.cx, A.m.x, ex(1.5, dt)); A.cy = lerp(A.cy, A.m.y, ex(1.5, dt)); }
-      const bx = lerp(me.x, A.cx, 0.35), by = lerp(me.y, A.cy, 0.35) - 0.8; flyTo(a, dt, bx, by, CFG.move.fly, (t < lastDrop + C.drop + 0.3 ? 1.55 : 0.8) * CFG.move.hover * hT * 1.6, { x: A.cx, y: A.cy });
+      A.tg.x = A.cx; A.tg.y = A.cy; castMove(a, A, t, dt);
       if (cross(0.05)) ab.kick = 1;
       const ringOn = t > C.rise * 0.6 && t < (A.det || lastDrop + C.drop) + 0.35;
       for (let i = 0; i < 12; i++) { const p = ab.P[i]; if (!ringOn) { if (p.mode !== 'home') petHome(p); continue; } const th = i / 12 * TAU + t * 2.2, R = 1.7 + 0.2 * sin(t * 2);
@@ -340,43 +453,82 @@ const GABRIEL_MOVES = (() => {
       for (const [k, w, z] of EZ) Sx[k] = one(k, Sx[k], w, z);
       const OH = Sx.orHead; if (OH) { OH.pitch = one('ohp', OH.pitch || 0, 8, 0.75); OH.yaw = one('ohy', OH.yaw || 0, 6, 0.8); }
       for (const [hd, k] of [[Sx.orHandL, 'hl'], [Sx.orHandR, 'hr']]) if (hd) hd.open = one(k, hd.open || 0, 9, 0.8); }
+    /* (v475e GA) the idle pool: between powers it is always doing something, one thing at a time, picked at random (weight, cooldown s,
+       length s; never the same twice running, a short random pause between): looking round (each side), a glance down at the pet, preening
+       one wing, a crest ruffle (a quick shake), a full wing stretch then settle, a soft cry, a slow majestic turn on the spot, a hop with a
+       flutter, a ripple of light through the halo's petals, the Oracle looking round and lifting a hand. The ones that need it still (IST)
+       wait for a hover or a perch. */
+    const IDL = { look: [1.0, 6, 2.6], glance: [0.9, 8, 1.8], preen: [0.55, 14, 2.6], ruffle: [0.7, 10, 1.1], stretch: [0.55, 16, 2.4], cry: [0.4, 18, 1.4], hturn: [0.55, 12, 3.4], hop: [0.6, 9, 1.1], ripple: [0.7, 9, 2.2], oracle: [0.8, 9, 2.8] };
+    const IST = { stretch: 1, hturn: 1, preen: 1, hop: 1, cry: 1 };
+    function idleStep(a, dt) {
+      const ab = a.gb; let I = ab.idl;
+      if (I) { I.t += dt; if (I.t >= I.dur) { ab.idl = I = null; ab.inx = ab.clock + 0.5 + rnd() * 1.8; } }
+      if (!I && ab.clock > (ab.inx || 0)) { const cd = ab.icd || (ab.icd = {}), still = ab.pl ? ab.pl.k === 'hover' : hypot(ab.vx, ab.vy) < 1.2, L = []; let sum = 0;
+        for (const k in IDL) { if ((cd[k] || 0) > ab.clock || k === ab.ik || (IST[k] && !still)) continue; L.push(k); sum += IDL[k][0]; }
+        let r = rnd() * sum; for (const k of L) { r -= IDL[k][0]; if (r <= 0) { I = ab.idl = { k, t: 0, dur: IDL[k][2] * (0.85 + rnd() * 0.3), s: rnd() < 0.5 ? -1 : 1, e: 0 }; cd[k] = ab.clock + IDL[k][1] * (0.8 + rnd() * 0.5); ab.ik = k; break; } }
+        if (!I) ab.inx = ab.clock + 0.4; }
+      return I;
+    }
     /* ---- the pose every frame (the model springs it): the flight, the power's gestures, the entrance, the last seconds ---- */
     function poseOf(a, dt) {
       const ab = stOf(a), Sx = a.gbS, A = ab.act, inU = ulOn(), hT = sizeT(a) * 0.55, t = a.at || 0;
       Sx.t = t; Sx.x = a.x; Sx.y = a.y; Sx.lowFx = lowFx(); Sx.evo = a.st === 'awaken' || a.gbUlt ? 7 : EVO[kOf(a)];
-      if (!inU && ab.faceT != null) ab.face += angD(ab.faceT, ab.face) * ex(4, dt);
+      if (!inU && ab.faceT != null) { ab.face += angD(ab.faceT, ab.face) * ex(4, dt); if (abs(ab.face - Math.PI / 2) > Math.PI && !((ab.freeT || 0) > ab.clock)) ab.face = Math.PI / 2 + angD(ab.face, Math.PI / 2); }
       if (!inU) Sx.face = ab.face;
       petals(a, dt);
-      if (inU) { Sx.wingPhase = null; return; }
+      if (inU) { Sx.wingPhase = null; Sx.faceFree = false; return; }
+      Sx.faceFree = (ab.freeT || 0) > ab.clock;
       const sp = hypot(ab.vx, ab.vy), air = cl(ab.alt / (0.3 * hT));
       Sx.fly = cl(ab.alt / hT); Sx.speed = air * cl(sp / CFG.move.fly); Sx.glide = air * cl((sp - 2.5) / 3) * (1 - cl(ab.altV * 2)); Sx.dive = air * max(-1, min(1, -ab.altV * 0.6)); Sx.bank = ab.bank; Sx.legsFold = null;
       // (v475d GA) every power's beats: a wind-up (it sinks, leans back, wings lift, the beats quicken), the strike (one powerful downstroke,
       // a lunge forward and up), the settle (a damped sway back to rest); the strike times are each power's own
       let wu = 0, fo = 0; if (A) { const tp = A.tp == null ? -1 : A.tp; A.tp = A.t; for (const ts of strikes(A)) { wu = max(wu, bump(A.t, ts - 0.5, ts - 0.12, ts - 0.03, ts + 0.06)); fo += settle(A.t, ts, 8, 3.2); if (tp < ts && A.t >= ts) ab.kick = 1; } }
       ab.wu = wu; const cl2 = cl(ab.altV * 0.8);
-      // the wings: its own phase (a fast downstroke, a slower recovery: the model's stroke), quicker climbing, winding up and in a fast flight
-      ab.ph = (ab.ph || 0) + dt * TAU * (0.5 + 0.45 * cl2 + 0.2 * cl(sp / CFG.move.fly) + 0.55 * wu) * (0.35 + 0.65 * air);
-      Sx.wingPhase = air > 0.15 ? ab.ph : null; Sx.wingBeat = air * (0.42 + 0.45 * cl2 + 0.35 * wu) * (1 - 0.8 * Sx.glide); Sx.wingKick = ab.kick; ab.kick = max(0, ab.kick - dt * 2.5);
-      Sx.flyTiles = null; Sx.fly = cl((ab.alt + hT * (0.12 * fo - 0.1 * wu)) / hT); Sx.dive = max(-1, min(1, Sx.dive - 0.35 * wu + 0.45 * fo));
+      // (v475e GA) the idle in play (none during a power): its envelope I.e, its side I.s
+      const I = !A && ab.ready && a.st === 'fight' && !me.dead ? idleStep(a, dt) : (ab.idl = null); if (I) I.e = bump(I.t, 0, I.k === 'ruffle' ? 0.12 : 0.35, I.dur - (I.k === 'ruffle' ? 0.25 : 0.5), I.dur);
+      const hopU = I && I.k === 'hop' ? cl(I.t / 0.7) : 1, hop = I && I.k === 'hop' ? 0.3 * sin(Math.PI * hopU) * (1 - 0.35 * hopU) : 0; if (I && I.k === 'hop' && I.t < dt * 1.5) ab.kick = 1;
+      // (v475e GA) the wingbeat's rhythm: quick and strong climbing (and winding up, and hopping), slow and deep cruising, stilled in a glide
+      // (wings held), unhurried hovering; never metronomic (a slow drift of its rate)
+      const cruise = air * cl((sp - 1.4) / 2.6) * (1 - cl2); ab.glS = (ab.glS || 0) + ((ab.glT || 0) - (ab.glS || 0)) * ex(4, dt); const glH = ab.glS * air, rv = 1 + 0.08 * sin(ab.clock * 0.71) + 0.06 * sin(ab.clock * 1.93 + 1);
+      ab.ph = (ab.ph || 0) + dt * TAU * (0.52 + 0.8 * cl2 + 0.55 * wu + 1.2 * (hop > 0.02 ? 1 : 0) * (1 - hopU)) * rv * (1 - 0.3 * cruise) * (1 - 0.8 * glH) * (0.35 + 0.65 * air);
+      Sx.glide = max(Sx.glide * 0.5, glH);
+      Sx.wingPhase = air > 0.15 ? ab.ph : null; Sx.wingBeat = air * (0.42 + 0.5 * cl2 + 0.3 * cruise + 0.35 * wu) * (1 - glH); Sx.wingKick = ab.kick; ab.kick = max(0, ab.kick - dt * 2.5);
+      Sx.flyTiles = null; Sx.fly = max(0, min(1.9, (ab.alt + hT * (0.12 * fo - 0.1 * wu + hop)) / hT)); Sx.dive = max(-1, min(1, Sx.dive - 0.35 * wu + 0.45 * fo));
       // the tail: a damped spring driven by the bank and the sideways pull of a turn (it swings past and back)
       { const ax = (ab.vx - (ab.pvx || 0)) / max(dt, 1e-3); ab.pvx = ab.vx; ab.axs = (ab.axs || 0) + (ax - (ab.axs || 0)) * ex(6, dt); const tg = max(-1, min(1, -0.7 * ab.bank - 0.06 * ab.axs));
         ab.tsV = ((ab.tsV || 0) + (30 * (tg - (ab.tsw || 0)) - 5 * (ab.tsV || 0)) * min(dt, 0.04)); ab.tsw = (ab.tsw || 0) + ab.tsV * min(dt, 0.04); Sx.bank = max(-1, min(1, ab.bank - 0.012 * ab.axs)); }
       // rest: wings held half open (perched: folded), the heart's slow pulse, the Oracle at peace, the halo turning
-      let wing = lerp(0.3, 0.82, air), shape = air > 0.5 ? 'full' : 'fold', pulse = 0.15, hOpen = 0, split = 0, ring = 1, hGlow = 0, pray = 0, raise = 0, spread = 0, cast = 0, side = 'R', strug = 0, orG = 0.3, halo = 1, hGl = 0.3, beak = 0, cry = ab.cry, neck = 0.4, wPulse = 0, glow = 0.15, wrist = 0;
+      let wing = lerp(0.3, 0.82, air) - 0.07 * cruise + 0.14 * glH + 0.03 * sin(t * 0.83), shape = air > 0.5 ? 'full' : 'fold', pulse = 0.15, hOpen = 0, split = 0, ring = 1, hGlow = 0, pray = 0, raise = 0, spread = 0, cast = 0, side = 'R', strug = 0, orG = 0.3, halo = 1, hGl = 0.3, beak = 0, cry = ab.cry, neck = 0.4, wPulse = 0, glow = 0.15, wrist = 0;
       const look = ab.lt0 || (ab.lt0 = { x: 0, y: 0 }); let lk = null;
       const f0 = H.near(a.x, a.y, 9)[0]; if (f0) { look.x = f0.x; look.y = f0.y; lk = look; }
       if (A && A.kind === 'bloom') { const C = CFG.bloom, t1 = A.t, pr = bump(t1, 0.05, C.pray, C.launch - 0.05, C.launch + 0.2), op = bump(t1, C.launch - 0.15, C.launch + 0.05, C.end - 0.6, C.end);
-        pray = pr; hOpen = 0.35 * bump(t1, 0.3, C.launch, C.end - 0.6, C.end); pulse = 0.4 + 0.6 * bump(t1, 0.2, 0.5, C.launch + C.fly, C.end); hGlow = 0.8 * op; shape = 'heart'; wing = 0.95; orG = 0.6 + 0.6 * op; neck = 0.2; spread = 0.45 * op;
+        pray = pr; hOpen = 0.35 * bump(t1, 0.3, C.launch, C.end - 0.6, C.end); pulse = 0.4 + 0.6 * bump(t1, 0.2, 0.5, C.launch + C.fly, C.end); hGlow = 0.8 * op; shape = A.v === 'swoop' && t1 < C.launch + 0.1 ? 'full' : 'heart'; wing = 0.95; orG = 0.6 + 0.6 * op; neck = 0.2; spread = 0.45 * op;
         Sx.orHandL.open = Sx.orHandR.open = op; Sx.orHandL.g = Sx.orHandR.g = op > 0.3 ? 'open' : 'prayer'; Sx.orHead.pitch = -0.45 * pr + 0.1 * op; look.x = me.x; look.y = me.y; lk = look; }
-      else if (A && A.kind === 'sanct') { const C = CFG.sanct, t1 = A.t, sp2 = bump(t1, 0.05, 0.5, C.end - 0.5, C.end); spread = sp2; wrist = bump(t1, 0.2, 0.6, C.end - 0.6, C.end); shape = 'heart'; wing = 1; hOpen = 0.25 * sp2; pulse = 0.5 * sp2; orG = 0.5 + 0.8 * sp2; glow = 0.4 * sp2; Sx.orHandL.g = Sx.orHandR.g = 'open'; Sx.orHandL.open = Sx.orHandR.open = sp2; Sx.orHead.pitch = 0.15 * sp2; look.x = me.x; look.y = me.y; lk = look; }
+      else if (A && A.kind === 'sanct') { const C = CFG.sanct, t1 = A.t, sp2 = bump(t1, 0.05, 0.5, C.end - 0.5, C.end); spread = sp2; wrist = bump(t1, 0.2, 0.6, C.end - 0.6, C.end); shape = A.v === 'land' ? 'full' : 'heart'; wing = 1; hOpen = 0.25 * sp2; pulse = 0.5 * sp2; orG = 0.5 + 0.8 * sp2; glow = 0.4 * sp2; Sx.orHandL.g = Sx.orHandR.g = 'open'; Sx.orHandL.open = Sx.orHandR.open = sp2; Sx.orHead.pitch = 0.15 * sp2; look.x = me.x; look.y = me.y; lk = look; }
       else if (A && A.kind === 'harv') { const t1 = A.t, up = sstep(0, 0.4, t1) * (1 - sstep(A.end - 0.6, A.end, t1)); cast = up; side = (a.gbOut && a.gbOut.handL && a.gbOut.handR && (A.cx > a.x) === (a.gbOut.handL.x > a.gbOut.handR.x)) ? 'L' : 'R'; halo = 1 + 4 * up; ring = 1 + 2 * up; shape = 'attack'; hGl = 0.5 + 0.8 * up; split = 0.15 * up; glow = 0.3 + 0.5 * up; orG = 0.5 + 0.7 * up; beak = 0.2 * up;
         Sx.orHandL.g = side === 'L' ? 'point' : 'cast'; Sx.orHandR.g = side === 'R' ? 'point' : 'cast'; look.x = A.cx; look.y = A.cy; lk = look; }
       else if (A && A.kind === 'thr') { const C = CFG.thr, t1 = A.t, lastDrop = A.sp[A.n - 1].drop, up = sstep(0, C.rise, t1) * (1 - sstep(lastDrop + 0.05, lastDrop + 0.3, t1)), low = bump(t1, lastDrop - 0.08, lastDrop + 0.05, A.end - 0.6, A.end);
-        raise = up; cast = 0; shape = 'full'; wing = 1; ring = 1 + 3 * up + 2 * low; split = 0.5 * max(up, low); halo = 1 + 2 * up; hGl = 0.8 * up + 0.4; wPulse = max(up * 0.6, low); strug = 0.35 * up; orG = 0.6 + 0.9 * max(up, low); neck = 0.85 * up; beak = 0.5 * low; glow = 0.5 + 0.5 * up;
+        raise = up; cast = 0; shape = A.v === 'slam' && t1 > A.sp[0].drop - 0.2 && t1 < lastDrop + C.drop + 0.3 ? 'attack' : 'full'; wing = 1; ring = 1 + 3 * up + 2 * low; split = 0.5 * max(up, low); halo = 1 + 2 * up; hGl = 0.8 * up + 0.4; wPulse = max(up * 0.6, low); strug = 0.35 * up; orG = 0.6 + 0.9 * max(up, low); neck = 0.85 * up; beak = 0.5 * low; glow = 0.5 + 0.5 * up;
         Sx.orHandL.g = Sx.orHandR.g = up > 0.3 ? 'cast' : 'open'; Sx.orHead.pitch = 0.35 * up - 0.2 * low; look.x = A.cx; look.y = A.cy; lk = look;
         if (low > 0.01) { Sx.orArmL = Sx.orArmL || {}; Sx.orArmR = Sx.orArmR || {}; Sx.orArmL.fwd = Sx.orArmR.fwd = 0.9 * low; Sx.orArmL.up = Sx.orArmR.up = -0.4 * low; } else { Sx.orArmL = Sx.orArmR = null; } }
       if (!A || A.kind !== 'thr') { Sx.orArmL = null; Sx.orArmR = null; }
       if (!A) { Sx.orHandL.g = Sx.orHandR.g = 'rest'; Sx.orHandL.open = Sx.orHandR.open = 0; Sx.orHead.pitch = 0.08 * sin(t * 0.6); Sx.orHead.yaw = 0.25 * sin(t * 0.37); }
+      // (v475e GA) on a flight plan the head leads: it looks where the path will be half a second on (into the turn, before the body);
+      // a spin (Harvest) leads the same way; then the idle in play takes the head, the wings, the Oracle
+      let hy = 0, hp = 0, bankX = 0, armMix = 1, tsX = 0, tspX = 0;
+      if (!A && ab.aimOn && ab.aim) { look.x = ab.aim.x; look.y = ab.aim.y; lk = look; }
+      if (A && Sx.faceFree) { dv(ab.face + (A.dir || 1) * 0.9, 3, DV); look.x = a.x + DV.x; look.y = a.y + DV.y; lk = look; }
+      if (I) { const e = I.e, s = I.s, u = I.t / I.dur;
+        if (I.k === 'look') { dv(ab.face + s * 1.2 * (u < 0.5 ? 1 : -1), 4, DV); look.x = a.x + DV.x; look.y = a.y + DV.y; lk = look; neck += 0.12 * e; Sx.orHead.yaw += 0.2 * s * e; }
+        else if (I.k === 'glance') { look.x = me.x; look.y = me.y; lk = look; hp = -0.3 * e; Sx.orHead.pitch -= 0.3 * e; neck -= 0.15 * e; }
+        else if (I.k === 'preen') { dv(ab.face + s * 1.45, 0.5, DV); look.x = a.x + DV.x; look.y = a.y + DV.y; lk = look; hp = -0.55 * e; beak = max(beak, 0.3 * e * max(0, sin(I.t * 9))); bankX = 0.25 * s * e; wing -= 0.08 * e; tsX = 0.3 * s * e; }
+        else if (I.k === 'ruffle') { hy = 0.22 * sin(I.t * 26) * e; hp = 0.12 * sin(I.t * 19) * e; wPulse = max(wPulse, 0.3 * e); tsX = 0.4 * sin(I.t * 22) * e; wing += 0.05 * sin(I.t * 31) * e; cry = max(cry, 0.12 * e); tspX = 0.3 * e; }
+        else if (I.k === 'stretch') { wing = lerp(wing, 1, e); if (u > 0.15 && u < 0.7) shape = 'ult'; tspX = 0.7 * e; neck += 0.3 * e; wPulse = max(wPulse, 0.35 * bump(u, 0.2, 0.4, 0.55, 0.75)); glow = max(glow, 0.3 * e); }
+        else if (I.k === 'cry') { const c = bump(I.t, 0.2, 0.45, 0.85, 1.25); cry = max(cry, 0.55 * c); beak = max(beak, 0.6 * c); neck += 0.25 * e; tspX = 0.4 * c; }
+        else if (I.k === 'hturn') { const f2 = Math.PI / 2 + s * 0.95 * sin(Math.PI * u); ab.lockF = f2; dv(f2 + s * 0.45 * cos(Math.PI * u), 3, DV); look.x = a.x + DV.x; look.y = a.y + DV.y; lk = look; }
+        else if (I.k === 'ripple') { halo += 1.6 * e; hGl += 0.5 * e; for (let i = 0; i < 12; i++) { const p = ab.P[i]; if (p.mode !== 'home') continue; const w = max(0, sin(Math.PI * cl((I.t - i * 0.09) / 0.7))); p.gT = 1.1 * w; p.oT = 0.4 * w; p.sT = 1 + 0.12 * w; } }
+        else if (I.k === 'oracle') { Sx.orHead.yaw = 0.6 * sin(TAU * u * 0.9) * e; Sx.orHead.pitch += 0.12 * e; const arm = { up: 0.25, fwd: 0.95, el: 1.1, wr: 0.3, tw: 0.2 }; if (s > 0) { Sx.orArmR = arm; Sx.orHandR.g = 'open'; Sx.orHandR.open = e; } else { Sx.orArmL = arm; Sx.orHandL.g = 'open'; Sx.orHandL.open = e; } armMix = e; orG = max(orG, 0.3 + 0.4 * e); }
+        if (I.k === 'hop') { tspX = 0.5 * (1 - hopU); } }
       // the field's heart: Sanctuary up = the Heart pulses with it; Grace on the pet = the wing crystals glow
       if (sanc && sanc.on) { pulse = max(pulse, 0.3); ring = max(ring, 1.5); }
       // the awakening (the 30 s are up): it gathers before Eden Reborn takes over
@@ -392,9 +544,14 @@ const GABRIEL_MOVES = (() => {
       neck = max(0, min(1, neck + 0.05 * sin(t * 1.5 + 1) - 0.18 * wu + 0.25 * min(1, fo))); beak = max(beak, 0.3 * min(1, max(0, fo)));
       // the Oracle breathes (its torso and head), its ribbons drift
       const OT = Sx.orTorso; OT.lean = 0.035 * sin(t * 1.4) - 0.08 * wu + 0.06 * min(1, max(0, fo)); OT.twist = 0.05 * sin(t * 0.6); OT.bend = 0.03 * sin(t * 0.9 + 2); Sx.orHead.roll = 0.04 * sin(t * 0.8);
+      // (v475e GA) the Oracle rides it: swung outward as a turn begins (a lagged bank), then leaning into it; her head kept level; arms out
+      // to steady herself in hard turns, dives and swoops; leaning back as it dives, forward as it climbs
+      { const bk = Sx.bank; ab.bkS = (ab.bkS || 0) + (bk - (ab.bkS || 0)) * ex(2.2, dt); OT.bend += 0.25 * ab.bkS + 0.35 * (ab.bkS - bk); OT.twist += 0.12 * ab.bkS; Sx.orHead.roll -= 0.3 * bk;
+        OT.lean += 0.1 * max(0, Sx.dive) - 0.05 * cl2; if (!A) spread = max(spread, 0.35 * cl(abs(bk) * 1.6) + 0.25 * cl(Sx.dive) + 0.12 * glH); }
+      Sx.bank = max(-1, min(1, Sx.bank + bankX));
       Object.assign(Sx, { wing, wingShape: shape, wingPulse: wPulse, glow, heartPulse: pulse, heartOpen: hOpen, heartSplit: split, ringSpin: ring, heartGlow: hGlow, orPray: pray, orRaise: raise, orSpread: spread, orCast: cast, orCastSide: side, orStruggle: strug, orGlow: orG, wristOpen: wrist,
-        orRise: 0, restraintsOpen: wrist * 0.3, crownOpen: 0.2 * cast + 0.3 * raise, ribbons: 0.5 + 0.3 * air + 0.3 * max(spread, raise) + 0.08 * sin(t * 0.9), haloSpin: halo, haloScale: 1, haloGlow: hGl, beakOpen: beak, cry, neck, look: lk, headYaw: 0, headPitch: 0,
-        tailSwish: max(-1, min(1, ab.tsw + 0.2 * sin(t * 1.3))), tailSpread: 0.3 + 0.5 * max(spread, raise) + 0.15 * wu, enter, dissolve: 0, alpha: 1 });
+        orRise: 0, restraintsOpen: wrist * 0.3, crownOpen: 0.2 * cast + 0.3 * raise, ribbons: 0.5 + 0.3 * air + 0.3 * max(spread, raise) + 0.08 * sin(t * 0.9) + 0.3 * Sx.speed + 0.2 * abs(Sx.bank), haloSpin: halo, haloScale: 1, haloGlow: hGl, beakOpen: beak, cry, neck, look: lk, headYaw: hy, headPitch: hp, orArmMix: armMix,
+        tailSwish: max(-1, min(1, ab.tsw + 0.2 * sin(t * 1.3) + tsX)), tailSpread: min(1, 0.3 + 0.5 * max(spread, raise) + 0.15 * wu + tspX + 0.25 * cl2 - 0.15 * cruise), enter, dissolve: 0, alpha: 1 });
     }
 
     /* ---- the fighter's loop (20g's tick in 'fight'). Its time counts only from combat-ready (the entrance done) ---- */
