@@ -200,6 +200,29 @@ float lbTool(vec2 st, float k) { vec2 c = abs(st - 0.5); float bx = max(c.x, c.y
 float lbScr(vec2 p) { float d = 9.0; for (int k = 0; k < 2; k++) { vec2 q = vec2(p.x, k == 0 ? p.y : -p.y);   /* (v474b LB: Vellum's shoulder scrollwork, both sides: its distance, sampled thrice for the raised gilt's slope) */
     d = min(d, lbSeg(q, vec2(1.05, 1.55), vec2(0.55, 1.5))); d = min(d, lbSeg(q, vec2(0.55, 1.5), vec2(-0.2, 1.22))); d = min(d, lbSeg(q, vec2(-0.2, 1.22), vec2(-0.9, 0.82))); d = min(d, lbSeg(q, vec2(-0.9, 0.82), vec2(-1.45, 0.42)));
     vec2 c0 = q - vec2(0.82, 1.18); float ang = atan(c0.y, c0.x) / 6.28318 + 0.5, rs = 0.28 - ang * 0.16; d = min(d, abs(length(c0) - rs) + step(0.88, ang) * 9.0); } return d; }
+/* (v475f SY: Syllax's raised gilt tooling as a height (0 the leather, 1 the top of the gilt): syR a fillet's rounded profile (d from its
+   middle, w its half-width), syF a filled shape's dome (sd its signed distance), syL a leaf's distance; syTool the cover's design in
+   true proportion (q: x along the book -A..A, y across -0.5..0.5): a bold fillet frame and a fine one, corner fleurons (a stud, three
+   leaves), on a volume the lozenge (a bold band, a fine line, beads at its points, a small diamond round the boss), on the head (hd 1)
+   the 2D's eye sigil; syText a written page's ink (st 0..1)) */
+float syR(float d, float w) { float u = clamp(d / w, 0.0, 1.0); return (1.0 - u * u * u) * smoothstep(1.0, 0.8, u); }
+float syF(float sd, float r) { return sqrt(clamp(-sd / r, 0.0, 1.0)) * smoothstep(0.0, -0.004, sd); }
+float syL(vec2 p, vec2 c, vec2 dr, float l, float w) { vec2 d = p - c, q = vec2(dot(d, dr), dot(d, vec2(-dr.y, dr.x))); return (length(q / vec2(l, w)) - 1.0) * w; }
+float syTool(vec2 q, float A, float hd) { vec2 p = abs(q); float h = syR(abs(max(p.x - (A - 0.07), p.y - 0.43)), 0.019);
+  h = max(h, 0.8 * syR(abs(max(p.x - (A - 0.112), p.y - 0.388)), 0.0075));
+  vec2 c = vec2(A - 0.148, 0.352), dg = vec2(-0.7071), d1 = normalize(vec2(-1.0, -0.2)), d2 = normalize(vec2(-0.2, -1.0));
+  h = max(h, syF(length(p - c) - 0.022, 0.022)); h = max(h, syF(syL(p, c + dg * 0.07, dg, 0.052, 0.02), 0.016));
+  h = max(h, syF(syL(p, c + d1 * 0.05, d1, 0.036, 0.013), 0.011)); h = max(h, syF(syL(p, c + d2 * 0.05, d2, 0.036, 0.013), 0.011));
+  if (hd < 0.5) { float hx = max(0.12, A - 0.19), hy = 0.31, k = hx * hy / sqrt(hx * hx + hy * hy), dd = (p.x / hx + p.y / hy - 1.0) * k;
+    h = max(h, syR(abs(dd), 0.024)); h = max(h, 0.8 * syR(abs(dd + 0.052), 0.0075));
+    h = max(h, syF(length(p - vec2(hx + 0.036, 0.0)) - 0.018, 0.018)); h = max(h, syF(length(p - vec2(0.0, hy + 0.036)) - 0.018, 0.018));
+    h = max(h, 0.85 * syR(abs((p.x / hx + p.y / hy - 0.4) * k), 0.0095)); }
+  else { float ex = A * 0.55, ey = 0.15, R = (ex * ex + ey * ey) / (2.0 * ey), sd = length(vec2(p.x, p.y + R - ey)) - R, pr = length(q);   // (the almond along the lid, upright on the screen as the 2D's)
+    h = max(h, syR(abs(sd), 0.022)); h = max(h, syF(pr - 0.058, 0.05)); h = max(h, 0.85 * syR(abs(pr - 0.1), 0.0085)); }
+  return h; }
+float syText(vec2 st, float sd) { float rows = st.y * 13.0, row = floor(rows), fr = fract(rows), sh = step(0.82, hs(vec2(row, 5.0 + sd)));
+  float inm = step(0.1, st.y) * step(st.y, 0.9) * step(0.1, st.x) * step(st.x, 0.9 - 0.3 * sh), wd = st.x * 5.5 + hs(vec2(row, 1.3 + sd)) * 3.0;
+  return step(0.2, fract(wd)) * smoothstep(0.3, 0.18, abs(fr - 0.5)) * inm * (0.65 + 0.35 * vn(vec2(st.x * 90.0, row))); }
 /*</LB-FN>*/
 /*<MD-FN v450 MD: Moby Dick's skin (20k7q): a gaussian; its inner stars, a drifting field of star points in surface cells with the constellation lines joining neighbours (x the stars, y the lines, z the cell's hash)>*/
 float mdG(float x) { return exp(-x * x); }
@@ -1408,46 +1431,73 @@ void main() {
       vec3 sclera = id == 962 ? vec3(1.0, 0.95, 0.84) : vec3(0.1, 0.06, 0.03); vec3 c = mix(sclera * (0.45 + 0.55 * max(0.0, dot(n, uLK))) * uAmb * 0.6, ir * fib * (0.75 + 0.5 * gl), iris);
       c = mix(c, vec3(0.03, 0.015, 0.01), pup * iris); c += ir * 0.2 * pow(1.0 - ndv0, 2.0) * gl;
       if (id == 954) c = mix(c, vec3(1.0, 0.99, 0.95), smoothstep(0.16, 0.1, length((q - vec2(-0.38, 0.4)) * vec2(1.0, 1.5))) * 0.9 * iris);   // (v474b LB)
+      if (id == 944) { vec3 ic = mix(mix(vec3(0.9, 0.42, 0.06), vec3(1.0, 0.84, 0.3), smoothstep(1.0, 0.4, rr)), vec3(1.0, 0.97, 0.72), smoothstep(0.4, 0.0, rr) * 0.55);   // (v475f SY: the 2D's eye: pale gold white, a burning gold iris with a dark limbal ring, the slit, a catchlight, its own light)
+        ic = mix(ic, mix(vec3(0.36, 0.2, 0.72), VH, smoothstep(1.0, 0.2, rr)), cpy); vec3 sc2 = mix(vec3(1.0, 0.86, 0.52), vec3(0.86, 0.8, 1.0), cpy) * (0.6 + 0.4 * max(0.0, dot(n, uLK)));
+        c = mix(sc2, ic * fib * (1.05 + 0.45 * gl), iris); c = mix(c, vec3(0.28, 0.12, 0.03), smoothstep(0.09, 0.0, abs(rr - 0.96)) * step(0.0, lp.x) * 0.85);
+        c = mix(c, vec3(0.02, 0.01, 0.01), pup * iris); c += mix(GO, VI, cpy) * (0.22 + 0.3 * gl) * (1.0 - pup * iris);
+        c = mix(c, vec3(1.0, 0.99, 0.95), smoothstep(0.15, 0.09, length((q - vec2(-0.36, 0.4)) * vec2(1.0, 1.4))) * 0.95 * iris); }
       vec3 rr3 = reflect(-uV, n); c += vec3(1.0, 0.97, 0.9) * (pow(max(0.0, dot(rr3, uLK)), 90.0) * 1.6 + smoothstep(0.92, 0.97, dot(rr3, uLS)) * 0.6);
       c += vec3(1.0) * fl2 * 0.3; c = mix(c, vec3(0.05, 0.04, 0.06), dead * 0.85);
       gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
     if (id == 947) { vec3 c = mix(mix(GO, GH * 1.4, pow(ndv0, 1.5)), mix(VI, VH * 1.4, pow(ndv0, 1.5)), cpy) * (0.5 + 0.6 * gl); c = mix(c, vec3(0.05), dead * 0.85); gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
     // ---- SYLLAX: leather, pages, cord, gilt, ribbon
-    if (id == 940) { float s = edge, t2 = ao; vec3 an = abs(NL); vec2 p2 = an.z > 0.6 ? L.xy : an.x > an.y ? L.yz : L.xz; tex = p2 * 9.0;
-      vec3 b0 = mix(vec3(0.5, 0.15, 0.29), vec3(0.6, 0.21, 0.36), hs(vec2(floor(sd), 3.1))); if (sk == 2) b0 = vec3(0.58, 0.21, 0.38); if (sk == 4) b0 = vec3(0.34, 0.13, 0.16);
-      b0 = mix(b0, vec3(0.3, 0.25, 0.6), cpy);
-      vec2 gc = lbC(p2 * 34.0 + sd); float peb = smoothstep(0.0, 0.25, gc.y - gc.x), mot = lbF(p2 * 3.0 + sd);
-      a = b0 * (0.72 + 0.28 * peb) * (0.85 + 0.3 * mot); rg = mix(0.62, 0.38, peb); cc = 0.28; cvv += (1.0 - peb) * 0.25;
-      float ed = min(min(s, 1.0 - s), min(t2, 1.0 - t2)), scuff = smoothstep(0.05, 0.0, ed) * (0.4 + 0.6 * vn(p2 * 20.0 + sd)) + smoothstep(0.97, 0.75, max(max(an.x, an.y), an.z)) * 0.7;
-      a = mix(a, mix(vec3(0.55, 0.3, 0.26), vec3(0.6, 0.55, 0.75), cpy), clamp(scuff, 0.0, 1.0) * 0.45); rg = mix(rg, 0.7, clamp(scuff, 0.0, 1.0) * 0.5);
-      if (NL.z > 0.6) { vec2 st = vec2(s, t2); float tl = lbTool(st, float(sk)), emb = tl - lbTool(st + vec2(0.006, -0.004), float(sk));
-        vec3 gold = mix(GO, vec3(0.75, 0.68, 0.95), cpy) * (0.85 + 0.25 * vn(st * 60.0));
-        a = mix(a, gold, tl); met = tl; rg = mix(rg, 0.24, tl); spk += tl * 0.8;
-        if (uLow < 0.5) n = normalize(n + (TX * 0.6 - TY * 0.4) * emb * 1.6);
-        cvv += max(0.0, -emb) * 0.6; }
-      else if (NL.z < -0.6) { vec2 m2 = vec2(s * 2.0, t2 * 3.0); float fl = lbF(m2 * 2.0 + sd), mb = sin((m2.x + fl * 1.8) * 9.0 + sin(m2.y * 6.0 + fl * 3.0) * 1.5);
-        a = mix(vec3(0.16, 0.1, 0.34), vec3(0.42, 0.28, 0.66), smoothstep(-0.4, 0.6, mb)); a = mix(a, vec3(0.86, 0.66, 0.3), smoothstep(0.88, 0.98, mb) * 0.8); a = mix(a, vec3(0.12, 0.3, 0.36), smoothstep(0.7, 0.9, sin(m2.y * 17.0 + fl * 4.0)) * 0.35);
-        a = mix(a, b0, smoothstep(0.035, 0.0, min(min(s, 1.0 - s), min(t2, 1.0 - t2))));   // (the turn-in of the leather round the endpaper)
-        rg = 0.6; cc = 0.05; met = 0.0; }
-      else { a *= 0.82; } }
-    if (id == 941) { vec3 an = abs(NL); a = PA * (0.92 + 0.1 * vn(L.xy * 7.0 + sd)); rg = 0.75; ssk = 0.25; thru = vec3(0.6, 0.42, 0.2) * 0.3;
-      float fox = smoothstep(0.62, 0.8, lbF(L.xy * 4.0 + L.z * 3.0 + sd)); a = mix(a, vec3(0.7, 0.52, 0.3), fox * 0.3);
-      if (sk == 2) { float tip = smoothstep(0.3, 0.9, edge); a = mix(PA * 1.05, vec3(0.55, 0.4, 0.26), tip * 0.5); rg = 0.65; }
-      else if (an.z < 0.6) { float h = edge, hz = h * 64.0 + vn(vec2(ao * 30.0, h * 9.0)) * 0.6, ln = smoothstep(0.35, 0.5, abs(fract(hz) - 0.5)), pg = hs(vec2(floor(hz), sd));   // (the sides: vA.y the height 0..1, vA.z round)
-        a *= 0.9 + 0.1 * pg; a = mix(a, a * 0.78, ln * 0.6); cvv += ln * 0.06; tex = vec2(ao * 20.0, h * 20.0);
-        float gilt = smoothstep(0.12, 0.0, min(h, 1.0 - h)); a = mix(a, GO * 1.05, gilt * 0.8); met = gilt * 0.8; rg = mix(rg, 0.3, gilt); spk += gilt; }
-      else if (sk == 4 && NL.z < -0.6) { vec2 m2 = vec2(edge * 2.0, ao * 3.0); float fl = lbF(m2 * 2.0 + sd), mb = sin((m2.x + fl * 1.8) * 9.0 + sin(m2.y * 6.0 + fl * 3.0) * 1.5);   // (.4 an upper page block: its underside the 2D's dark endpaper, the roof of the mouth)
-        a = mix(vec3(0.13, 0.08, 0.28), vec3(0.34, 0.22, 0.56), smoothstep(-0.4, 0.6, mb)); a = mix(a, vec3(0.86, 0.66, 0.3), smoothstep(0.9, 0.98, mb) * 0.6); a = mix(a, mix(vec3(0.3, 0.25, 0.6), vec3(0.55, 0.45, 0.85), cpy), cpy * 0.5); rg = 0.6; ssk = 0.0; thru = vec3(0.0); }
-      else { vec2 st = vec2(edge, ao); float rows = st.x * 9.0, row = floor(rows), fr = fract(rows), inm = step(0.12, st.y) * step(st.y, 0.88) * step(0.08, st.x) * step(st.x, 0.92);
-        float w0 = 0.14 + hs(vec2(row, 1.3 + sd)) * 0.08, word = step(0.35, fract((st.y - w0) * 5.5 + hs(vec2(row, 7.0)) * 0.5)) * smoothstep(0.42, 0.3, abs(fr - 0.5)) * smoothstep(0.2, 0.3, fr);
-        float scr = word * (0.6 + 0.4 * vn(vec2(st.y * 140.0, row))) * inm, cap = step(0.1, st.x) * step(st.x, 0.28) * step(0.13, st.y) * step(st.y, 0.27);
-        a = mix(a, vec3(0.12, 0.08, 0.1), scr * 0.75); a = mix(a, mix(vec3(0.55, 0.12, 0.22), GO, step(0.5, hs(vec2(floor(st.y * 30.0), floor(st.x * 30.0))))), cap * 0.85);
-        a = mix(a, a * 0.85, smoothstep(0.2, 0.0, abs(st.y - 0.5)) * 0.3); rg = 0.85; } }
+    /* (v475f SY: Syllax's covers after the 2D's crisp tooling: each volume bound in its own deep leather (uWear 0.05 + 0.1 i: navy,
+       oxblood, forest, navy, oxblood; the head the 2D's plum), a fine pebbled grain and a soft mottle under a satin sheen, edges and
+       corners rubbed paler; the lid's raised gilt (syTool) in true proportion (the board's aspect in t: t + 2 x round(100 x aspect)),
+       its slopes lighting the gilt's edges and its shadow cast on the leather beside it, polished gold with a glint; the endpaper a
+       soft navy marbling inside a leather turn-in and a gilt fillet) */
+    if (id == 940) { float s = edge, ak = floor(ao * 0.5), t2 = ao - ak * 2.0, asp = ak > 0.5 ? ak * 0.01 : 1.0, vi = floor(uWear * 10.0 + 0.01); vec3 an = abs(NL); vec2 p2 = an.z > 0.6 ? L.xy : an.x > an.y ? L.yz : L.xz; tex = p2 * 9.0;
+      vec3 b0 = vi > 5.5 ? vec3(0.3, 0.075, 0.18) : abs(vi - 2.0) < 0.5 ? vec3(0.05, 0.17, 0.1) : (vi < 0.5 || abs(vi - 3.0) < 0.5) ? vec3(0.06, 0.085, 0.24) : vec3(0.27, 0.04, 0.06);
+      if (sk == 4) b0 *= 0.72; b0 = mix(b0, vec3(0.3, 0.25, 0.6), cpy);
+      vec2 gc = lbC(p2 * 46.0 + sd); float peb = smoothstep(0.0, 0.3, gc.y - gc.x), mot = lbF(p2 * 2.4 + sd);
+      a = b0 * (0.9 + 0.1 * peb) * (0.8 + 0.4 * mot); rg = mix(0.5, 0.4, peb); cc = 0.3; shb = 0.6; cvv += (1.0 - peb) * 0.05;
+      float ed = min(min(s, 1.0 - s), min(t2, 1.0 - t2)), scuff = clamp(smoothstep(0.03, 0.0, ed) * (0.5 + 0.5 * vn(p2 * 18.0 + sd)) + smoothstep(0.96, 0.78, max(max(an.x, an.y), an.z)) * 0.55, 0.0, 1.0);
+      a = mix(a, mix(b0 * 1.7 + vec3(0.09, 0.06, 0.035), vec3(0.6, 0.55, 0.75), cpy), scuff * 0.42); rg = mix(rg, 0.62, scuff * 0.5);
+      if (sk == 4) { a *= 0.92; }   // (v475f SY: .4 the spine's rounded back, plain)
+      else if (NL.z > 0.6) { float A = asp * 0.5, hd = sk == 2 ? 1.0 : 0.0; vec2 q = vec2((s - 0.5) * asp, t2 - 0.5); float h = syTool(q, A, hd), gm = smoothstep(0.0, 0.22, h), sh = 0.0; vec2 gq = vec2(0.0);
+        if (uLow < 0.5) { float e = 0.0035; vec2 lq = vec2(dot(uLK, TX), dot(uLK, TY)); gq = vec2(syTool(q + vec2(e, 0.0), A, hd) - h, syTool(q + vec2(0.0, e), A, hd) - h) / e; sh = syTool(q + lq * 0.018, A, hd); }
+        vec3 gold = mix(mix(GO * 0.8, vec3(0.62, 0.56, 0.86), cpy), mix(GH, vec3(0.9, 0.86, 1.0), cpy), clamp(1.0 - h, 0.0, 1.0) * 0.55) * (0.95 + 0.08 * vn(q * 70.0 + sd));
+        a = mix(a * (1.0 - 0.55 * sh * (1.0 - gm)), gold, gm); cvv += sh * (1.0 - gm) * 0.25; met = gm; rg = mix(rg, 0.18, gm); cc = mix(cc, 0.15, gm); shb *= 1.0 - gm; spk += gm * 0.35;
+        if (uLow < 0.5) n = normalize(n - (TX * gq.x + TY * gq.y) * 0.011 * gm);
+        vec3 rg3 = reflect(-uV, n); emi += gm * uAmb * mix(GO, vec3(0.7, 0.66, 0.95), cpy) * (0.1 + 0.5 * pow(max(0.0, dot(rg3, uLS)), 5.0) + 0.6 * pow(max(0.0, dot(rg3, uLK)), 24.0)); }
+      else if (NL.z < -0.6) { vec2 m2 = vec2(s * 2.0, t2 * 3.0); float fl = lbF(m2 * 1.6 + sd), mb = sin((m2.x + fl * 1.6) * 7.0 + sin(m2.y * 5.0 + fl * 3.0) * 1.4);
+        a = mix(vec3(0.06, 0.065, 0.19), vec3(0.16, 0.15, 0.37), smoothstep(-0.5, 0.7, mb)); a = mix(a, vec3(0.72, 0.56, 0.3), smoothstep(0.94, 0.995, mb) * 0.4); a = mix(a, vec3(0.1, 0.24, 0.3), smoothstep(0.78, 0.95, sin(m2.y * 13.0 + fl * 4.0)) * 0.18);
+        float fil = smoothstep(0.007, 0.002, abs(ed - 0.064)); a = mix(a, b0, smoothstep(0.052, 0.044, ed)); a = mix(a, mix(GO, vec3(0.75, 0.7, 0.95), cpy), fil * 0.9);   // (the leather's turn-in round the endpaper, a gilt fillet inside it)
+        rg = mix(0.6, 0.22, fil); cc = 0.05; met = fil * 0.85; shb = 0.0; }
+      else { a *= 0.86; } }
+    /* (v475f SY: Syllax's pages clean cream; .2 a fang (L.z its height): ivory enamel, a stained root, a bright tip; .3 a standing page of
+       the sentence (vA.y its height, its across in the copy's own value; uSpill: copies from it on are the second line's, lilac): three
+       written lines, a gilt top edge, its foot glowing gold or violet; .1 a loose leaf fanned in the unbinding (vA.y along, its across
+       in the copy's own value): written on both faces; the sides' fine page lines with gilt at the boards and the creases' contact
+       shadow; the head's written pages its lit mouth (uGlow: the light inside, the script dark against it, the throat in shadow
+       toward the hinge) under a dark roof; a volume's upper pages written underneath as the 2D's) */
+    if (id == 941) { vec3 an = abs(NL); float hdk = step(0.75, uWear); a = vec3(0.95, 0.89, 0.75) * (0.95 + 0.06 * vn(L.xy * 6.0 + sd)); rg = 0.75; ssk = 0.25; thru = vec3(0.6, 0.42, 0.2) * 0.3;
+      a = mix(a, vec3(0.8, 0.64, 0.42), smoothstep(0.7, 0.86, lbF(L.xy * 3.0 + L.z * 2.0 + sd)) * 0.12); a = mix(a, vec3(0.86, 0.82, 1.0), cpy * 0.5);
+      if (sk == 2) { float tip = clamp(L.z, 0.0, 1.0), root = smoothstep(0.3, 0.0, tip); a = mix(vec3(0.95, 0.91, 0.8), vec3(1.0, 0.98, 0.93), tip); a = mix(a, vec3(0.45, 0.31, 0.2), root * 0.65); a = mix(a, vec3(0.86, 0.82, 1.0), cpy * 0.5);
+        rg = 0.26; cc = 0.65; ssk = 0.35; thru = vec3(0.9, 0.62, 0.4) * 0.3; cvv += root * 0.3; }
+      else if (sk == 3) { float h = clamp(edge, 0.0, 1.0), x = loc, o2 = step(uSpill, inst + 0.01), ln = 0.0;
+        a = mix(vec3(0.97, 0.92, 0.78), vec3(0.9, 0.86, 1.0), o2) * (0.95 + 0.06 * vn(vec2(x * 8.0, h * 12.0) + inst));
+        for (int i = 0; i < 3; i++) { float yy = 0.3 + float(i) * 0.16; ln = max(ln, smoothstep(0.024, 0.01, abs(h - yy)) * step(0.24, x) * step(x, 0.78 - 0.14 * float(i - (i / 2) * 2))); }
+        a = mix(a, vec3(0.14, 0.1, 0.14), ln * 0.75); float rimg = smoothstep(0.84, 0.96, h), bs = smoothstep(0.16, 0.03, h); vec3 gc = mix(GO * 1.2, VI * 1.3, o2);
+        a = mix(a, GO, rimg * 0.85); met = rimg * 0.4; a = mix(a, gc * 0.6, bs * 0.5); rg = mix(0.7, 0.25, rimg); ssk = 0.3;
+        emi += a * uAmb * 0.14 * (1.0 - ln * 0.8) + GO * rimg * 0.35 + gc * bs * 1.2 + gc * smoothstep(0.35, 0.0, h) * 0.12; }   // (the page's own soft light: cream whichever way it faces; a bright gilt top; the foot's glow)
+      else if (sk == 1) { vec2 st = vec2(clamp(edge, 0.0, 1.0), clamp(loc, 0.0, 1.0)); a = mix(a, vec3(0.13, 0.09, 0.11), syText(st, inst) * 0.7); a = mix(a, a * 0.82, smoothstep(0.2, 0.0, st.x) * 0.5); rg = 0.85; ssk = 0.15; }
+      else if (an.z < 0.6) { float h = edge, hz = h * 30.0 + (vn(vec2(ao * 24.0, h * 7.0)) - 0.5) * 0.5, ln = smoothstep(0.34, 0.5, abs(fract(hz) - 0.5)), pg = hs(vec2(floor(hz), sd));   // (the sides: vA.y the height 0..1, vA.z round)
+        a *= (0.97 + 0.04 * pg) * (1.0 - ln * 0.17); tex = vec2(ao * 20.0, h * 20.0);
+        float gilt = smoothstep(0.075, 0.045, min(h, 1.0 - h)); a = mix(a, mix(GO * 1.05, vec3(0.75, 0.7, 0.95), cpy), gilt * 0.85); met = gilt * 0.85; rg = mix(rg, 0.24, gilt); spk += gilt * 0.6;
+        cvv += (sk == 4 ? smoothstep(0.62, 1.0, h) * 0.42 : smoothstep(0.3, 0.0, h) * 0.18) + smoothstep(0.14, 0.0, sk == 4 ? h : 1.0 - h) * 0.14; }   // (the contact shadows: under the lid's overhang, on the board, the pages' crease)
+      else if (sk == 4 && NL.z < -0.6 && hdk > 0.5) { vec2 m2 = vec2(edge * 2.0, ao * 3.0); float fl = lbF(m2 * 2.0 + sd), mb = sin((m2.x + fl * 1.6) * 7.0 + sin(m2.y * 5.0 + fl * 3.0) * 1.4);   // (the head's roof of the mouth: dark endpaper, its glow from below)
+        a = mix(vec3(0.07, 0.045, 0.15), vec3(0.14, 0.09, 0.27), smoothstep(-0.4, 0.7, mb)); a = mix(a, mix(vec3(0.3, 0.25, 0.6), vec3(0.55, 0.45, 0.85), cpy), cpy * 0.5); rg = 0.6; ssk = 0.0; thru = vec3(0.0);
+        emi += mix(GO, VI, cpy) * gl * 0.22 * smoothstep(0.0, 0.7, edge); }
+      else { vec2 st = vec2(edge, ao); float ink = syText(hdk > 0.5 ? st.yx : st, sd), cap = step(0.1, st.x) * step(st.x, 0.24) * step(0.1, st.y) * step(st.y, 0.25);
+        a = mix(a, vec3(0.12, 0.08, 0.1), ink * 0.7); a = mix(a, mix(vec3(0.55, 0.12, 0.22), GO, step(0.5, hs(vec2(floor(st.y * 24.0), floor(st.x * 24.0))))), cap * 0.85); rg = 0.85;
+        if (hdk > 0.5 && NL.z > 0.6) { float mo = smoothstep(0.85, 0.05, length((st - vec2(0.62, 0.5)) * vec2(1.0, 1.25))), thr = smoothstep(0.45, 0.0, st.x);   // (the head's lit mouth)
+          a *= 0.38; ssk = 0.0; cvv += thr * 0.6; emi += mix(vec3(1.05, 0.6, 0.2), VI * 1.1, cpy) * gl * (0.05 + 1.1 * mo * mo * mo) * (1.0 - ink * 0.85) * (1.0 - thr * 0.8); } } }
     if (id == 942) { float al = ao, rd = edge, wr = fract(al * 46.0 + rd), rid = smoothstep(0.0, 0.5, wr) * smoothstep(1.0, 0.5, wr); tex = vec2(rd * 4.0, al * 40.0);
       a = mix(vec3(0.16, 0.05, 0.08), vec3(0.32, 0.12, 0.16), rid) * (0.85 + 0.3 * vn(tex + sd)); a = mix(a, vec3(0.28, 0.22, 0.5), cpy); rg = mix(0.7, 0.4, rid); cc = 0.2; cvv += (1.0 - rid) * 0.35;
       float st2 = smoothstep(0.06, 0.0, abs(fract(al * 9.0) - 0.5) - 0.45) * smoothstep(0.1, 0.0, abs(fract(rd * 2.0) - 0.5) - 0.38); a = mix(a, GO, st2 * 0.8); met = st2; }
-    if (id == 943) { a = mix(GO, vec3(0.7, 0.66, 0.92), cpy) * (0.82 + 0.3 * vn(L.xy * 23.0 + L.z * 11.0 + sd)); met = 1.0; rg = 0.2 + 0.18 * vn(L.yz * 40.0); cc = 0.2; spk += 0.5;
-      a = mix(a, a * 0.45, smoothstep(0.4, 0.9, vn(L.xz * 15.0 + sd)) * 0.35); }
+    if (id == 943) { a = mix(GO, vec3(0.7, 0.66, 0.92), cpy) * (0.9 + 0.12 * vn(L.xy * 9.0 + L.z * 5.0 + sd)); met = 1.0; rg = sk == 2 ? 0.1 : 0.14 + 0.06 * vn(L.yz * 30.0); cc = 0.3; spk += 0.25;   // (v475f SY: polished gilt brass, no tarnish blotches; .2 the lid's boss mirror-bright; its own glint and the sky's bright patch)
+      vec3 rg3 = reflect(-uV, n); emi += a * uAmb * (0.17 + 0.45 * pow(max(0.0, dot(rg3, uLS)), 5.0) + 0.7 * pow(max(0.0, dot(rg3, uLK)), 40.0) + 0.25 * pow(1.0 - ndv0, 2.0)); }
     if (id == 945) { float ac = edge, al = ao; tex = vec2(ac * 6.0, al * 60.0); float tw = 0.88 + 0.12 * sin((ac * 70.0 + al * 260.0)), wv = vn(vec2(ac * 3.0, al * 20.0) + sd);
       a = mix(vec3(0.6, 0.06, 0.13), vec3(0.78, 0.14, 0.22), wv) * tw; float strp = smoothstep(0.03, 0.0, abs(abs(ac - 0.5) - 0.38) - 0.025); a = mix(a, GO * 1.05, strp); met = strp * 0.8;
       a = mix(a, vec3(0.42, 0.3, 0.75), cpy); rg = mix(0.32, 0.22, strp); shb = 1.2; thru = vec3(0.9, 0.12, 0.18) * 0.6; cc = 0.1; }
@@ -1558,6 +1608,7 @@ void main() {
     if (shb > 0.0) { float sbx = dot(rr, uLS); col += shb * key * (pow(nh, 12.0) * 0.14 * ndl + smoothstep(0.82, 0.93, sbx) * (1.0 - smoothstep(0.975, 1.0, sbx)) * 0.25) * occ; }
     col += pow(1.0 - ndv0, 2.4) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.6 * occ + a * max(0.0, -hm) * gnd * 0.55 * occ;
     if (id >= 950 && id < 960) col += a * (1.0 - met * 0.7) * vec3(0.3, 0.26, 0.42) * max(0.0, dot(n, normalize(uV - uLK * 0.6))) * 0.3 * occ;   // (v474b LB: Vellum's cool fill from the viewer's side, opposite the key)
+    if (id >= 940 && id < 950) col += a * (1.0 - met * 0.6) * vec3(0.26, 0.24, 0.38) * max(0.0, dot(n, normalize(uV - uLK * 0.6))) * 0.32 * occ + pow(1.0 - ndv0, 3.0) * max(0.0, dot(n, uLR) + 0.25) * uRim * 0.3 * occ;   // (v475f SY: Syllax's cool fill opposite the key and a stronger violet rim)
     col *= 1.0 - min(0.8, cvv * 0.5 + (1.0 - occ) * 0.45);
     col += emi * (1.0 - dead * 0.85) + vec3(1.0, 0.98, 0.95) * fl2 * (0.22 + 0.45 * pow(1.0 - ndv0, 2.0));
     if (dead > 0.0) { float lum = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, vec3(lum) * vec3(0.8, 0.78, 0.86) * 0.7, dead * 0.7); }

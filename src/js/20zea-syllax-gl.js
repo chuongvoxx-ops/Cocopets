@@ -72,33 +72,45 @@ const SYLLAX_GL = (() => {
   const gpu = () => !!RIG() && G.on() && !!A.fg();
   const INFO = { lod: 0, calls: 0, tris: 0, W: 0, H: 0, ms: 0, poseMs: 0 };
   // the levels: a box's bevel steps come from GLM; the cord (along, round), the ribbon (along, across), the spines' round
-  const CFG = [{ q: 1, cu: 56, cv: 12, ru: 48, rv: 4, sp: 18 }, { q: 0.6, cu: 28, cv: 7, ru: 26, rv: 2, sp: 10 }];
+  const CFG = [{ q: 1, cu: 56, cv: 12, ru: 48, rv: 4, sp: 18, lf: 4 }, { q: 0.6, cu: 28, cv: 7, ru: 26, rv: 2, sp: 10, lf: 2 }];
+  /* (v475f SY) the books: the boards' overhang over the page block (g), their rounded edge (bev), the board's thickness (ct); the
+     volumes drawn 5% longer and wider than their hit areas (vk: about the 2D's ink outline round each), so they read as the 2D's
+     broad covers */
+  const BOOK = { g: 0.08, bev: 0.04, ct: 0.1, vk: 1.05 };
   const SETS = [null, null];
   /* a book (sizes as the 2D's drawBook: u0..u1 along, half-width w, height H, the hinge at hz, a board ct thick) as two meshes: below
      the hinge (the lower board, its pages, the spine's lower half) in the book's frame; above it (the upper pages, the lid, the spine's
      upper half) about the hinge's line (u0, 0, hz), to be turned there by the jaw; head: the eye sigil and the front guards */
-  function book(B0, sz, head, q) { const { u0, u1, w, H, hz, ct } = sz, g = 0.05, cu = (u0 + u1) / 2, lid = head ? M_LEA + 0.2 : M_LEA, out = {};
-    { const B = GLM.builder(q); let i0 = B.nv; B.box([cu, 0, ct / 2], [(u1 - u0) / 2 + g, w + g, ct / 2], 0.03, M_LEA); let i1 = B.nv; const st1 = [i0, i1, u0 - g, u1 + g, -w - g, w + g];
+  /* (v475f SY: the covers' tooling is laid out in true proportion: each board's length over its width rides in its t attribute,
+     t + 2 x round(100 x aspect), read back by 940) */
+  function aspST(M, i0, i1, asp) { const k = 2 * Math.round(asp * 100); for (let i = i0; i < i1; i++) M.att[i * 3 + 2] += k; }
+  function book(B0, sz, head, q) { const { u0, u1, w, H, hz, ct } = sz, g = BOOK.g, cu = (u0 + u1) / 2, lid = head ? M_LEA + 0.2 : M_LEA, out = {}, asp = (u1 - u0 + 2 * g) / (2 * w + 2 * g);
+    // (v475f SY: broader boards over the page block (a deeper square), rounder leather-wrapped edges; the spines' small gilt rings cut)
+    { const B = GLM.builder(q); let i0 = B.nv; B.box([cu, 0, ct / 2], [(u1 - u0) / 2 + g, w + g, ct / 2], BOOK.bev, M_LEA); let i1 = B.nv; const st1 = [i0, i1, u0 - g, u1 + g, -w - g, w + g];
       i0 = B.nv; B.box([(u0 + 0.02 + u1 - 0.03) / 2, 0, (ct + hz) / 2], [(u1 - 0.03 - u0 - 0.02) / 2, w - 0.04, (hz - ct) / 2], 0.012, M_PG); i1 = B.nv; const st2 = [i0, i1, u0 + 0.02, u1 - 0.03, -w + 0.04, w - 0.04, ct, hz];
-      B.push([1, 0, 0], [0, 0, 1], [0, -1, 0], [u0 - 0.01, 0, hz / 2]); B.tube([0, 0, -w - g], [0, 0, w + g], hz / 2 + 0.005, hz / 2 + 0.005, M_LEA + 0.4, { seg: B0.sp, cap0: 'flat', cap1: 'flat' }); B.pop();
-      for (const v of [-0.5, 0.5]) { B.push([1, 0, 0], [0, 0, 1], [0, -1, 0], [u0 - 0.01, v * w, hz / 2]); B.tor([0, 0, 0], hz / 2 + 0.01, 0.025, M_GILT, { seg: B0.sp, rseg: 5 }); B.pop(); }
-      const M = B.done(); L3.boxST(M, ...st1, 0, 1, false); L3.boxST(M, ...st2, true); out.lo = M; }
+      B.box([u0 + 0.03, 0, hz / 2], [0.075, w + g - 0.012, hz / 2 + 0.004], 0.06, M_LEA + 0.4);   // (v475f SY: the spine a rounded leather back, no round caps standing out at the sides)
+      const M = B.done(); L3.boxST(M, ...st1, 0, 1, false); aspST(M, st1[0], st1[1], asp); L3.boxST(M, ...st2, true); out.lo = M; }
     { const B = GLM.builder(q), du = -u0, dz = -hz; let i0 = B.nv; B.box([(u0 + 0.02 + u1 - 0.03) / 2 + du, 0, (hz + H - ct) / 2 + dz], [(u1 - 0.03 - u0 - 0.02) / 2, w - 0.04, (H - ct - hz) / 2], 0.012, M_PG + 0.4); let i1 = B.nv; const st2 = [i0, i1, u0 + 0.02 + du, u1 - 0.03 + du, -w + 0.04, w - 0.04, hz + dz, H - ct + dz];
-      i0 = B.nv; B.box([cu + du, 0, H - ct / 2 + dz], [(u1 - u0) / 2 + g, w + g, ct / 2], 0.03, lid); i1 = B.nv; const st1 = [i0, i1, u0 - g + du, u1 + g + du, -w - g, w + g];
-      const hh = (H - hz) / 2; B.push([1, 0, 0], [0, 0, 1], [0, -1, 0], [-0.01, 0, hh]); B.tube([0, 0, -w - g], [0, 0, w + g], hh + 0.005, hh + 0.005, M_LEA + 0.4, { seg: B0.sp, cap0: 'flat', cap1: 'flat' }); B.pop();
-      for (const v of [-0.5, 0.5]) { B.push([1, 0, 0], [0, 0, 1], [0, -1, 0], [-0.01, v * w, hh]); B.tor([0, 0, 0], hh + 0.01, 0.025, M_GILT, { seg: B0.sp, rseg: 5 }); B.pop(); }
-      // gilt corner guards on the lid (the head: only at its front corners, larger: its horns) and the lid's boss
+      i0 = B.nv; B.box([cu + du, 0, H - ct / 2 + dz], [(u1 - u0) / 2 + g, w + g, ct / 2], BOOK.bev, lid); i1 = B.nv; const st1 = [i0, i1, u0 - g + du, u1 + g + du, -w - g, w + g];
+      const hh = (H - hz) / 2; B.box([0.03, 0, hh], [0.075, w + g - 0.012, hh + 0.004], 0.06, M_LEA + 0.4);
+      // polished gilt corner guards on the lid (the head: only at its front corners, larger: its horns), bevelled to catch the light, and
+      // the lid's domed boss at the lozenge's heart (v475f SY: broader, thicker, rounder)
       const zt = H + dz, x0 = u0 - g + du, x1 = u1 + g + du, y1 = w + g;
-      for (const [cx, sx] of [[x1, -1], [x0, 1]]) for (const sy of [-1, 1]) { if (head && sx > 0) continue; const k = head ? 0.42 : 0.28, cy = -sy * y1, pts = [[cx, cy], [cx + sx * k, cy], [cx, cy + sy * k * 1.05]];
-        B.prism(pts, zt - 0.01, zt + (head ? 0.05 : 0.03), M_GILT, { b: 0.008 }); }
-      if (!head) B.ell([cu + du, 0, zt], [0.1, 0.1, 0.055], M_GILT, { seg: 14, rings: 6, th1: Math.PI / 2 });
-      const M = B.done(); L3.boxST(M, ...st2, true); L3.boxST(M, ...st1, 0, 1, false); out.up = M; }
+      for (const [cx, sx] of [[x1, -1], [x0, 1]]) for (const sy of [-1, 1]) { if (head && sx > 0) continue; const k = head ? 0.44 : 0.3, cy = -sy * y1, pts = [[cx, cy], [cx + sx * k, cy], [cx + sx * k * 0.58, cy + sy * k * 0.56], [cx, cy + sy * k * 1.05]];
+        B.prism(pts, zt - 0.012, zt + (head ? 0.055 : 0.038), M_GILT, { b: 0.016 }); }
+      if (!head) { B.ell([cu + du, 0, zt - 0.005], [0.125, 0.125, 0.07], M_GILT + 0.2, { seg: 18, rings: 7, th1: Math.PI / 2 }); }
+      const M = B.done(); L3.boxST(M, ...st2, true); L3.boxST(M, ...st1, 0, 1, false); aspST(M, st1[0], st1[1], asp); out.up = M; }
     return out; }
   function set(L) { if (SETS[L] && G.MESH && G.MESH['cord' + L]) return SETS[L]; const t0 = nowMs(), C = CFG[L], R0 = RIG(), out = {};
-    R0.SEGS.forEach((S, i) => { const b = book(C, { u0: -S.L / 2, u1: S.L / 2, w: S.W, H: S.H, hz: S.H - 0.2, ct: 0.09 }, false, C.q); out['vlo' + i + L] = b.lo; out['vup' + i + L] = b.up; });
-    { const H0 = R0.HEAD, b = book(C, { u0: H0.u0, u1: H0.u1, w: H0.w, H: H0.H, hz: H0.hz, ct: 0.1 }, true, C.q); out['hlo' + L] = b.lo; out['hup' + L] = b.up; }
-    // the page-teeth: a row of six along a cover's front edge (x 0 the edge, pointing up z 0..1, leaning back to x -0.12)
-    { const B = GLM.builder(C.q); for (let i = 0; i < 6; i++) { const v = -0.8 + (i + 0.5) / 6 * 1.6; B.push([0, 1, 0], [-0.12, 0, 1], [1, 0, 0], [-0.04, v, 0]); B.prism([[-0.12, 0], [0.12, 0], [0, 1]], -0.03, 0.03, M_PG + 0.2, { b: 0.008 }); B.pop(); } out['teeth' + L] = B.done(); }
+    R0.SEGS.forEach((S, i) => { const b = book(C, { u0: -S.L * BOOK.vk / 2, u1: S.L * BOOK.vk / 2, w: S.W * BOOK.vk, H: S.H, hz: S.H - 0.2, ct: BOOK.ct }, false, C.q); out['vlo' + i + L] = b.lo; out['vup' + i + L] = b.up; });
+    { const H0 = R0.HEAD, b = book(C, { u0: H0.u0, u1: H0.u1, w: H0.w, H: H0.H, hz: H0.hz, ct: 0.11 }, true, C.q); out['hlo' + L] = b.lo; out['hup' + L] = b.up; }
+    /* the page-teeth: a row of seven fangs along a cover's front edge (x 0 the edge, pointing up z 0..1, leaning back to x -0.12),
+       big and small in turn and set a quarter step off the middle, so the mirrored upper row interlocks with the lower (v475f SY) */
+    { const B = GLM.builder(C.q); for (let i = 0; i < 7; i++) { const v = -0.86 + (i + 0.5) / 7 * 1.72 + 0.06, big = i % 2 === 0, hw = big ? 0.105 : 0.08, hk = big ? 1 : 0.7;
+        B.push([0, 1, 0], [-0.12, 0, 1], [1, 0, 0], [-0.04, v, 0]); B.prism([[-hw, 0], [hw, 0], [hw * 0.42, 0.5 * hk], [-0.012, hk], [-hw * 0.5, 0.46 * hk]], -0.032, 0.032, M_PG + 0.2, { b: 0.01 }); B.pop(); } out['teeth' + L] = B.done(); }
+    // (v475f SY) the loose leaves fanned between a volume's pages and its lid in the unbinding: one thin page (x 0..1 from its hinge,
+    // y -1..1 across, its s along and t across in its attributes), copied for every volume (941.1)
+    { const B = GLM.builder(C.q), i0 = B.nv; B.box([0.5, 0, 0], [0.5, 1, 0.008], 0, M_PG + 0.1); const Mf = B.done(); L3.boxST(Mf, i0, Mf.nv, 0, 1, -1, 1, 0, 1, false); out['leaf' + L] = Y.copies(Mf, 5 * C.lf); }
     { const B = GLM.builder(C.q); B.sph([0, 0, 0], 1, M_EYE, Math.round(22 * C.q + 6)); out['eye' + L] = Y.copies(L3.eyeAtt(B.done()), 2); }
     out['cord' + L] = Y.mkGrid(C.cu, C.cv, (i, j) => [j / C.cv, i / C.cu], M_CORD);
     out['rib' + L] = Y.mkGrid(C.ru, C.rv, (i, j) => [j / C.rv, i / C.ru], M_RIB);
@@ -106,21 +118,28 @@ const SYLLAX_GL = (() => {
 
   /* ---------- posing: everything in the fight's world, relative to the point (ox, oy) ---------- */
   function headItems(ME, L, Hd, rel, o, items, halo, copy) { const R0 = RIG(), H0 = R0.HEAD, W = R0.headFrame(Hd), Rb = A.frameOf(W, 1), j = Hd.jaw || 0, Ru = Y.mm3(Rb, L3.rotUH(j)), hinge = rel(W(H0.u0, 0, H0.hz)), kd = copy ? 1 : 0, fl2 = o.flash ? 1 : 0, dead = o.dead || 0;
-    items.push({ mesh: ME['hlo' + L], R: Rb, o: rel(W(0, 0, 0)), kind: kd, glow2: fl2, fx: dead, wear: 0.83 }, { mesh: ME['hup' + L], R: Ru, o: hinge, kind: kd, glow2: fl2, fx: dead, wear: 0.83 });
-    const tk = cl((j - 0.1) / 0.55), th = (0.08 + 0.17 * tk) + 0.02; if (j > 0.06) { const fr = rel(W(H0.u1, 0, H0.hz)); items.push({ mesh: ME['teeth' + L], R: Rb, o: fr, sc: [1, 1, th], kind: kd, glow2: fl2, fx: dead, wear: 0.2 }, { mesh: ME['teeth' + L], R: L3.flipZ(Ru), o: vadd(hinge, vmul(Ru.x, H0.u1 - H0.u0)), sc: [1, 1, th], kind: kd, glow2: fl2, fx: dead, wear: 0.6 }); }
+    const tk = cl((j - 0.1) / 0.55), th = (0.14 + 0.24 * tk) + 0.03, mg = cl(j / 0.3) * (0.55 + 0.45 * tk + (Hd.eyeK || 0) * 0.3);   // (v475f SY: longer fangs; mg the light in its page mouth, 941 by glow)
+    items.push({ mesh: ME['hlo' + L], R: Rb, o: rel(W(0, 0, 0)), kind: kd, glow: mg, glow2: fl2, fx: dead, wear: 0.83 }, { mesh: ME['hup' + L], R: Ru, o: hinge, kind: kd, glow: mg, glow2: fl2, fx: dead, wear: 0.83 });
+    if (j > 0.06) { const fr = rel(W(H0.u1, 0, H0.hz)); items.push({ mesh: ME['teeth' + L], R: Rb, o: fr, sc: [1, 1, th], kind: kd, glow2: fl2, fx: dead, wear: 0.2 }, { mesh: ME['teeth' + L], R: L3.flipZ(Ru), o: vadd(hinge, vmul(Ru.x, H0.u1 - H0.u0)), sc: [1, 1, th], kind: kd, glow2: fl2, fx: dead, wear: 0.6 }); }
     // the gold eye between the covers, gazing where the fight looks
-    const e = R0.eyeLocal(Hd), ep = rel(W(e[0] + 0.32, e[1], e[2] + 0.04)), r = (0.17 + 0.07 * Math.min(1, j / 0.5) + (Hd.eyeK || 0) * 0.13) * 1.12,   /* (a little nearer the covers' front than the 2D's, so it reads between them as the 2D's painted one does) */ lk = Hd.look || [0, 0.4], gz = vnrm(vadd(vadd(vmul(Rb.x, 0.35), [lk[0] * 0.8, lk[1] * 0.8 + 0.6, 0.55]), [0, 0, 0])), bl = Hd.blink || 0;
+    /* (v475f SY: at the covers' front, half out of the mouth between the fangs, so it reads where the 2D paints it over the jaws) */
+    const r = (0.17 + 0.07 * Math.min(1, j / 0.5) + (Hd.eyeK || 0) * 0.13) * 1.12, j2 = j * 0.5, er = (H0.u1 - H0.u0) - r * 0.35, dh = 0.06 + (Hd.eyeK || 0) * 0.2, ep = rel(W(H0.u0 + er * Math.cos(j2) - dh * Math.sin(j2), 0, H0.hz + er * Math.sin(j2) + dh * Math.cos(j2))), lk = Hd.look || [0, 0.4], gz = vnrm(vadd(vadd(vmul(Rb.x, 0.35), [lk[0] * 0.8, lk[1] * 0.8 + 0.6, 0.55]), [0, 0, 0])), bl = Hd.blink || 0;
     return { ep, r, gz, Rb, W, bl, tk }; }
   function pose(FX, m, M, o) { const R0 = RIG(), L = L3.lod(), S = set(L), C = S.C, ME = G.MESH, ox = m.x, oy = m.y, rel = p => [p[0] - ox, p[1] - oy, p[2]], P = R0.pose(m, M), halo = [], items = [], occ = [];
     const fl2 = o.flash ? 1 : 0, dead = o.dead || 0, bt = M.bt || 0, H = P.head;
     // ---- the five volumes: each a lower half and an upper half turned about its hinge (the unbinding flies them open)
-    P.segs.forEach((sg, i) => { const Sg = R0.SEGS[i], W = RiftFiend.frame(sg, sg.th, { z: sg.z, pitch: sg.pitch, roll: sg.roll }), Rb = A.frameOf(W, 1), op = sg.open || 0, hz = Sg.H - 0.2;
-      items.push({ mesh: ME['vlo' + i + L], R: Rb, o: rel(W(0, 0, 0)), glow2: fl2, fx: dead, wear: i * 0.137 + 0.05 }, { mesh: ME['vup' + i + L], R: Y.mm3(Rb, L3.rotUH(op)), o: rel(W(-Sg.L / 2, 0, hz)), glow2: fl2, fx: dead, wear: i * 0.137 + 0.05 });
+    // (v475f SY: each volume's wear 0.05 + 0.1 i tells 940 which leather it is bound in; the loose leaves fan between its pages and lid)
+    const LF = ME['leaf' + L], nlf = C.lf; let lfn = 0;
+    P.segs.forEach((sg, i) => { const Sg = R0.SEGS[i], W = RiftFiend.frame(sg, sg.th, { z: sg.z, pitch: sg.pitch, roll: sg.roll }), Rb = A.frameOf(W, 1), op = sg.open || 0, hz = Sg.H - 0.2, vw = 0.05 + i * 0.1, Lk = Sg.L * BOOK.vk, hg = rel(W(-Lk / 2, 0, hz));
+      items.push({ mesh: ME['vlo' + i + L], R: Rb, o: rel(W(0, 0, 0)), glow2: fl2, fx: dead, wear: vw }, { mesh: ME['vup' + i + L], R: Y.mm3(Rb, L3.rotUH(op)), o: hg, glow2: fl2, fx: dead, wear: vw });
+      if (op > 0.04 && LF) for (let k = 0; k < nlf; k++) { const f = (k + 1) / (nlf + 1), fl = Math.sin(bt * (2.1 + k * 0.7) + i * 1.9 + k * 2.3) * 0.06 * op; K.place(LF, i * nlf + k, Y.mm3(Rb, L3.rotUH(op * f + fl)), vadd(hg, vmul(Rb.z, 0.01 + k * 0.004)), [Lk - 0.07, Sg.W * BOOK.vk - 0.06, 1]); lfn++; }
+      else if (LF) for (let k = 0; k < nlf; k++) K.hide(LF, i * nlf + k);
       occ.push(rel(W(0, 0, Sg.H * 0.5)).concat([Sg.W * 0.85])); if (op > 0.3) halo.push([0, rel(W(0, 0, hz + 0.3)), 1.2, GOLD_HI, 0.25 * op]); });
+    if (lfn) { K.commit(LF); items.push({ mesh: LF, glow2: fl2, fx: dead, wear: 0.45 }); }
     // ---- the head
     const hd = headItems(ME, L, H, rel, o, items, halo, false); occ.push(rel(hd.W(0, 0, 0.45)).concat([0.95]));
     { const LS = ME['eye' + L], Rg = Y.along(hd.gz, [0, 0, 1]); K.place(LS, 0, Rg, hd.ep, [hd.r, hd.r, hd.r * (1 - 0.9 * hd.bl)]); K.hide(LS, 1); K.commit(LS); items.push({ mesh: LS, glow: 0.8 + 0.4 * Math.sin(bt * 3) + (H.eyeK || 0) * 0.8, spill: H.eyeK || 0, glow2: fl2, fx: dead, outline: false });
-      halo.push([0, hd.ep, hd.r * 3.2, GOLD_HI, 0.45 + 0.2 * Math.sin(bt * 3) + (H.eyeK || 0) * 0.35]);
+      halo.push([0, hd.ep, hd.r * 3.8, GOLD_HI, (0.5 + 0.2 * Math.sin(bt * 3) + (H.eyeK || 0) * 0.4) * (1 - 0.6 * hd.bl)], [0, hd.ep, hd.r * 1.5, '#FFF4C8', (0.32 + (H.eyeK || 0) * 0.3) * (1 - 0.8 * hd.bl)]);   // (v475f SY: a wider gold bloom and a hot core: the eye pops)
       if (hd.tk > 0) halo.push([0, rel(hd.W(0.2, 0, R0.HEAD.hz + Math.sin(H.jaw) * 0.5)), 1.1, GOLD, (0.25 + 0.35 * hd.tk)]); }
     // ---- the cord binding the volumes, rising to the head as its neck
     { const pts = [rel(hd.W(R0.HEAD.u0 + 0.1, 0, 0.32))].concat(P.segs.map(s => rel([s.x, s.y, s.z + 0.34])), [rel([P.base[0], P.base[1], 0.24])]), Mc = ME['cord' + L];
@@ -163,18 +182,23 @@ const SYLLAX_GL = (() => {
     } finally { F.flush(c); }
     return false; }
   /* ---------- in the air: the running lines' page wedges (a small pass of their own: pages standing in a row, 941.2), the gap's posts ---------- */
-  const GW = A.model('SyllaxWedges', () => { const B = GLM.builder(1), w = 0.25, pts = [[-w, 0], [-w * 0.75, 0.45], [-0.1 * w, 1.0], [w * 0.45, 0.78], [w * 0.85, 0.35], [w, 0]]; B.push([0, 1, 0], [0, 0, 1], [1, 0, 0], [0, 0, 0]); B.prism(pts, -0.03, 0.03, M_PG + 0.2, { b: 0.01 }); B.pop(); return { wedge: Y.copies(B.done(), 120) }; });
+  const GW = A.model('SyllaxWedges', () => { const B = GLM.builder(1), w = 0.25, pts = [[-w, 0], [-w * 0.75, 0.45], [-0.1 * w, 1.0], [w * 0.45, 0.78], [w * 0.85, 0.35], [w, 0]]; B.push([0, 1, 0], [0, 0, 1], [1, 0, 0], [0, 0, 0]); B.prism(pts, -0.035, 0.035, M_PG + 0.3, { b: 0.012 }); B.pop();
+    const Mw = B.done(); for (let i = 0; i < Mw.nv; i++) { Mw.att[i * 3 + 1] = cl(Mw.pos[i * 3 + 2]); Mw.att[i * 3 + 2] = cl((Mw.pos[i * 3 + 1] + w) / (2 * w)); }   // (v475f SY: a written page standing (941.3): its height and across in its attributes)
+    return { wedge: Y.copies(Mw, 120) }; });
   const WINFO = { calls: 0, tris: 0, W: 0, H: 0, ms: 0 };
   function drawFx(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!m || !M || !M.trail || !M.lbGL || !M.lines) return false; const F = A.fg(); if (!F || !GW.on()) return false; const C = FX.C, R = C.R, WM = GW.MESH.wedge; let n = 0;
     const posts = [];
-    for (const L of M.lines) { if (!L.run || L.done || Math.abs(L.s) >= R) continue; const hc = Math.sqrt(R * R - L.s * L.s), Rw = Y.along([L.d[0], L.d[1], 0], [0, 0, 1]);
+    let n1 = 0; for (const L of M.lines) { if (!L.run || L.done || Math.abs(L.s) >= R) { if (L.order !== 2) n1 = n; continue; } const hc = Math.sqrt(R * R - L.s * L.s), Rw = Y.along([L.d[0], L.d[1], 0], [0, 0, 1]);
       for (let o = -hc + 0.25; o < hc - 0.2 && n < 120; o += 0.46) { if (Math.abs(o - L.gapC) < L.gapW / 2) continue; const hsh = Math.sin((Math.round(o * 10) + L.order * 31) * 127.1 + 311.7) * 43758.5453, H = (0.95 + 0.35 * (hsh - Math.floor(hsh))) * (0.92 + 0.08 * Math.sin(t * 14 + o * 3));
         K.place(WM, n++, Rw, [L.d[0] * L.s + L.e[0] * o, L.d[1] * L.s + L.e[1] * o, 0], [1, 1, H]); }
+      if (L.order !== 2) n1 = n;
       for (const sd of [-1, 1]) { const o = L.gapC + sd * L.gapW / 2; posts.push([C.x + L.d[0] * L.s + L.e[0] * o, C.y + L.d[1] * L.s + L.e[1] * o, L.order]); } }
     if (!n) return false; for (let i = n; i < 120; i++) K.hide(WM, i); K.commit(WM);
-    let ok = false; try { ok = Y.pass(c, FX.sx(C.x), FX.sy(C.y), T, [{ mesh: WM, wear: 0.3 }], { light: 'circle', t, occ: null, outline: 1 }, GW, WINFO); } catch (e) { GW.fail(); }
+    let ok = false; try { ok = Y.pass(c, FX.sx(C.x), FX.sy(C.y), T, [{ mesh: WM, wear: 0.3, spill: n1 + 0.5 }], { light: 'circle', t, occ: null, outline: 1 }, GW, WINFO); } catch (e) { GW.fail(); }
     if (!ok) return false;
-    const Q = F.begin(c, null); try { for (const [x, y, ord] of posts) { const X = FX.sx(x), Yy = FX.sy(y), col = ord === 2 ? SAFE2 : SAFE; Q.glow(X, Yy - T * 0.6, T * 0.9, col, 0.7); Q.rbeam(X, Yy, X, Yy - T * 1.3, T * 0.12, col, 0.9, 1, 0.4); } } finally { F.flush(c); }
+    const Q = F.begin(c, null); try { for (const [x, y, ord] of posts) { const X = FX.sx(x), Yy = FX.sy(y), col = ord === 2 ? SAFE2 : SAFE, pu = 0.9 + 0.1 * Math.sin(t * 9 + ord);
+        // (v475f SY: the gap's posts crisper: a pool of light at the foot, a soft column, a bright thin core and a spark at the top)
+        Q.glow(X, Yy, T * 0.75, col, 0.55 * pu); Q.glow(X, Yy - T * 0.7, T * 0.8, col, 0.45); Q.rbeam(X, Yy, X, Yy - T * 1.45, T * 0.2, col, 0.7, 1, 0.4); Q.rbeam(X, Yy, X, Yy - T * 1.4, T * 0.06, WHITE, 0.9 * pu, 1, 0.4); Q.glow(X, Yy - T * 1.45, T * 0.32, WHITE, 0.7 * pu); } } finally { F.flush(c); }
     return true; }
   function preload(P) { if (!P || !P.gl) return []; return [() => { if (G.on() && RIG()) set(L3.lod()); }]; }
   const info = () => Object.assign(L3.info(G, SETS, INFO), { wedges: WINFO });
