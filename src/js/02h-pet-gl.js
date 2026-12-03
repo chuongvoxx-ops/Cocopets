@@ -77,6 +77,147 @@ void main() { float u = vUV.x, v = vUV.y, T = uAT.x, S = uAT.y;
       return true;
     } catch (e) { failed = true; gl = null; return false; }
   }
+  /* v477 PP: the better-drawn prototype's program (petHQ, 02b2): the same vertex shader (and where each layer's point lies
+     in the pet's own units), and a fragment shader that paints the light and the fur over each layer's picture.
+     Modes: 0 the picture as the plain program lays it; 1 lit by its own height with fur (body, arms, feet, tail, ears);
+     2 what faces front, lit by the body's height under it, fur on its coat; 3 lit by its own height, no fur (wings,
+     plates); 4 a soft contact shadow (no picture). Made only when such a pet is first drawn */
+  let PH = null, UH = null, aPH = -1, U0 = null, aP0 = -1, curP = null, hqFailed = false;
+  const FSH = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D uT, uB, uHB, uH; uniform float uWrapF, uAlpha, uDark, uMask, uGlow, uMode, uPx, uMir, uS, uTime; uniform vec2 uErode, uHS, uTS, uHSB, uTSB;
+uniform vec4 uNR, uFur, uBz, uFace, uUVx; uniform vec2 uFlowB; uniform vec3 uCoat[5];
+varying vec2 vUV, vBase, vPU; varying float vFace;
+vec2 h22(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+float h12(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h12(i), h12(i + vec2(1.0, 0.0)), f.x), mix(h12(i + vec2(0.0, 1.0)), h12(i + vec2(1.0, 1.0)), f.x), f.y); }
+// plush fur at p (pet units) lying along dir: big soft rounded tufts (cells drawn out a little along the flow, their
+// borders blended smooth): x how far into a tuft (1 its middle, 0 in the soft gap), y along it (0 root, 1 tip), zw its
+// own round form, a bump for the light
+vec4 clumps(vec2 p, vec2 dir, float S) {
+  vec2 per = vec2(-dir.y, dir.x), q = vec2(dot(p, per), dot(p, dir) * 0.7) / S, iq = floor(q), fq = fract(q);
+  float d1 = 8.0, d2 = 8.0; vec2 rv = vec2(0.0), rs = vec2(0.0); float ws = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), r = g + h22(iq + g) * 0.55 + 0.225 - fq; float d = dot(r, r);
+    float w = exp(-d * 7.0); rs += r * w; ws += w; if (d < d1) { d2 = d1; d1 = d; rv = r; } else if (d < d2) d2 = d; }
+  rs /= max(ws, 1e-4);
+  float mid = smoothstep(0.0, 0.9, sqrt(d2) - sqrt(d1)), along = clamp(0.5 - rv.y * 0.75, 0.0, 1.0);
+  return vec4(mid, along, -(rs.x * per + rs.y * 0.7 * dir) * 1.3);
+}
+// a soft four-pointed twinkle at q (-1..1)
+float star(vec2 q) { vec2 a = abs(q); return exp(-a.x * 9.0) * exp(-a.y * 1.6) + exp(-a.y * 9.0) * exp(-a.x * 1.6) + exp(-dot(q, q) * 6.0) * 0.8; }
+void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
+  if (md > 3.5 && md < 4.5) { vec2 e = (vUV - 0.5) * 2.0; float a = 1.0 - smoothstep(0.0, 1.0, length(e)); gl_FragColor = vec4(0.1, 0.06, 0.14, 1.0) * a * a * uAlpha; return; }
+  if (md > 6.5) { vec2 uv = vUV * uUVx.xy + uUVx.zw; vec4 g = vec4(0.0); for (int i = 0; i < 12; i++) { float a = float(i) * 0.5236, r = i < 6 ? 1.0 : 2.0; g += texture2D(uT, uv + vec2(cos(a + r), sin(a + r)) * uErode * r); }
+    g /= 12.0; gl_FragColor = vec4(mix(g.rgb, vec3(g.a), 0.3) * uAlpha, 0.0); return; }
+  if (md > 5.5) { float a = star((vUV - 0.5) * 2.0) * uAlpha; gl_FragColor = vec4(vec3(1.0, 0.97, 0.9) * a, 0.0); return; }
+  if (uWrapF > 0.5) c *= smoothstep(0.0, 0.3, vFace);
+  if (uMask > 0.5) { vec2 e = uErode; c *= min(min(texture2D(uB, vBase + vec2(e.x, 0.0)).a, texture2D(uB, vBase - vec2(e.x, 0.0)).a), min(texture2D(uB, vBase + vec2(0.0, e.y)).a, texture2D(uB, vBase - vec2(0.0, e.y)).a)); }
+  if (md > 0.5 && c.a > 0.004) {
+    vec3 alb = c.rgb / c.a;
+    // (the ink stays ink: no light on the outlines)
+    float ink = 1.0 - smoothstep(0.07, 0.16, distance(alb, vec3(0.169, 0.141, 0.2)));
+    float coat = 0.0; for (int i = 0; i < 5; i++) coat = max(coat, 1.0 - smoothstep(0.1, 0.2, distance(alb, uCoat[i])));
+    // its form: the slope of its height (its own, or the body's under it for what faces front)
+    vec2 gr; float hgt;
+    if (md > 1.5 && md < 2.5) { float l = texture2D(uHB, vBase - vec2(uTSB.x, 0.0)).r, r = texture2D(uHB, vBase + vec2(uTSB.x, 0.0)).r, u = texture2D(uHB, vBase - vec2(0.0, uTSB.y)).r, d = texture2D(uHB, vBase + vec2(0.0, uTSB.y)).r;
+      gr = vec2(r - l, d - u) * 0.5 / uTSB * uHSB; hgt = texture2D(uHB, vBase).r; }
+    else { float l = texture2D(uH, vUV - vec2(uTS.x, 0.0)).r, r = texture2D(uH, vUV + vec2(uTS.x, 0.0)).r, u = texture2D(uH, vUV - vec2(0.0, uTS.y)).r, d = texture2D(uH, vUV + vec2(0.0, uTS.y)).r;
+      gr = vec2(r - l, d - u) * 0.5 / uTS * uHS; hgt = texture2D(uH, vUV).r; }
+    vec2 n0 = -gr, nxy = n0;
+    // the fur: big soft tufts along the coat's flow (from the crown down and out, along each limb); a faint hint of
+    // strands only when drawn large
+    float fk = uFur.x * coat * (1.0 - ink), shade = 1.0, tipL = 0.0;
+    if (fk > 0.01) { vec2 pp = md > 1.5 ? uBz.xy + vBase * uBz.zw : vPU, o = md > 1.5 ? uFlowB : uFur.zw, dir = normalize(normalize(pp - o + vec2(0.0, 0.001)) + vec2(0.0, 0.45));
+      float S = uS, vis = smoothstep(3.0, 10.0, S * uPx), sv = smoothstep(4.0, 7.0, uPx);
+      vec4 cl = clumps(pp, dir, S); vec2 per = vec2(-dir.y, dir.x);
+      float st = vn(vec2(dot(pp, per) * 1.1, dot(pp, dir) * 0.22));
+      shade = 1.0 + fk * vis * (0.04 - 0.07 * (1.0 - cl.x) - 0.05 * (1.0 - cl.y)) + fk * sv * 0.03 * (st - 0.5);
+      nxy += fk * vis * cl.zw * 0.85; tipL = fk * vis * cl.y * cl.x; }
+    mat2 R2 = mat2(uNR.x, uNR.z, uNR.y, uNR.w);
+    nxy = R2 * nxy; n0 = R2 * n0; nxy.x *= uMir; n0.x *= uMir;
+    vec3 N = normalize(vec3(nxy, 1.0)), N0 = normalize(vec3(n0, 1.0)), L = normalize(vec3(-0.52, -0.72, 0.62)), H = normalize(L + vec3(0.0, 0.0, 1.0));
+    float ndl = dot(N, L), dif = smoothstep(0.0, 1.0, clamp((ndl + 0.45) / 1.45, 0.0, 1.0));
+    // a warm key and a rich shadow side in the coat's own colour; warmth where the light turns; a warm bounce from below
+    vec3 col = mix(alb * mix(vec3(1.0), alb, 0.4) * vec3(0.8, 0.75, 0.92), alb * vec3(1.12, 1.07, 0.98), dif);
+    col += alb * vec3(0.22, 0.07, 0.0) * dif * (1.0 - dif) * 2.0;
+    col += alb * vec3(0.2, 0.13, 0.1) * clamp(N0.y, 0.0, 1.0) * (1.0 - dif);
+    col *= 0.97 + 0.05 * clamp(-N0.y, -1.0, 1.0);
+    col *= shade; col += alb * vec3(0.1, 0.08, 0.05) * tipL * dif;
+    // the rim: a thin clean band along the outline (where its height falls away), on the side away from the key
+    float side = clamp(0.55 - dot(normalize(n0 + vec2(1e-4)), normalize(L.xy)) * 0.75, 0.0, 1.0), band = 1.0 - smoothstep(0.02, 0.15, hgt);
+    col += mix(alb * 1.1, vec3(1.0, 0.98, 1.0), 0.5) * band * side * (md > 1.5 && md < 2.5 ? 0.3 : 0.7);
+    // the gloss (on the smooth form, not the tufts): a broad soft sheen and a small bright spec up on the light's side
+    float hl = max(dot(N0, H), 0.0), sh = md > 4.5 ? 2.0 : 1.0;
+    col += vec3(1.0, 0.98, 0.94) * (pow(hl, 5.0) * 0.16 * sh + pow(hl, 70.0) * 0.55 * sh) * (1.0 - ink);
+    // shiny things (crystal wings, a halo, a crown, plates): a stronger light and a glint sweeping over now and then
+    if (md > 4.5) { float sw = fract((vPU.x * 0.6 - vPU.y * 0.4) * 0.012 - uTime * 0.18); col += vec3(1.0, 0.97, 0.9) * smoothstep(0.08, 0.0, abs(sw - 0.5)) * 0.55 * (1.0 - ink); col = mix(alb, col, 1.15); }
+    // soft shade where parts meet: under the body (the feet), round the body's edge (arms, ears, tail, wings behind it)
+    float ao = 0.0; vec2 bz = 1.0 / uBz.zw;
+    if (uFur.y > 0.5 && uFur.y < 1.5) ao = (texture2D(uB, vBase - vec2(0.0, 1.5) * bz).a * 0.5 + texture2D(uB, vBase - vec2(0.0, 3.5) * bz).a * 0.3 + texture2D(uB, vBase - vec2(0.0, 6.0) * bz).a * 0.2) * 0.22;
+    else if (uFur.y > 1.5) { float s = 0.0; for (int i = 0; i < 6; i++) { float a = float(i) * 1.047; s += texture2D(uB, vBase + vec2(cos(a), sin(a)) * 3.0 * bz).a + texture2D(uB, vBase + vec2(cos(a + 0.5), sin(a + 0.5)) * 7.0 * bz).a * 0.6; } ao = s / 9.6 * 0.24; }
+    col *= 1.0 - ao * (1.0 - ink);
+    float k = md > 2.5 && md < 3.5 ? 0.7 : md > 1.5 && md < 2.5 ? 0.65 : 1.0;
+    // (and what is white or near it in the face, the eyes' lights, kept as it is)
+    if (md > 1.5 && md < 2.5) k *= 1.0 - smoothstep(0.95, 0.99, min(min(alb.r, alb.g), alb.b));
+    c.rgb = mix(alb, clamp(col, 0.0, 1.0), k * (1.0 - ink)) * c.a; }
+  c.rgb = mix(c.rgb, vec3(0.17, 0.14, 0.2) * c.a, uDark); c.rgb += c.rgb * uGlow;
+  gl_FragColor = c * uAlpha; }`;
+  function initHQ() {
+    if (PH) return true; if (hqFailed || !gl) return false;
+    try {
+      const vs = VS.replace('varying vec2 vUV, vBase;', 'varying vec2 vUV, vBase, vPU;').replace('vUV = aP;', 'vUV = aP; vPU = p;');
+      if (vs === VS) throw new Error('vs');
+      const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+      const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FSH)); gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+      const u = {}; for (const k of ['uBox', 'uBase', 'uView', 'uBend', 'uP', 'uP2', 'uA0', 'uA1', 'uWrap', 'uYaw', 'uWhole', 'uT', 'uB', 'uWrapF', 'uAlpha', 'uDark', 'uMask', 'uGlow', 'uErode',
+        'uHB', 'uH', 'uMode', 'uPx', 'uMir', 'uS', 'uTime', 'uHS', 'uTS', 'uHSB', 'uTSB', 'uNR', 'uFur', 'uBz', 'uFace', 'uFlowB', 'uCoat', 'uUVx']) u[k] = gl.getUniformLocation(pr, k);
+      gl.useProgram(pr); gl.uniform1i(u.uT, 0); gl.uniform1i(u.uB, 1); gl.uniform1i(u.uHB, 2); gl.uniform1i(u.uH, 3); gl.useProgram(PR);
+      PH = pr; UH = u; aPH = gl.getAttribLocation(pr, 'aP'); return true;
+    } catch (e) { hqFailed = true; PH = null; try { gl.useProgram(PR); } catch (e2) {} return false; }
+  }
+  /* a layer's height (its form, rounded): its outline inflated like a balloon (the height h whose square u solves
+     Laplace's u'' = -4 inside, 0 outside: a disc becomes a half ball), on a small grid; its inked lines inside hold it
+     down part way, so each toe, each feather keeps a rounded form of its own; a texture of one byte a pixel, with the
+     slope's scale (hs) and one texel's step (ts) for the shader */
+  function hqHeight(R, max) {
+    if (!R || !R.cv || !R.cv.width) return null;
+    const W = R.cv.width, H = R.cv.height, q = Math.min(1, max / Math.max(W, H)), w = Math.max(6, Math.round(W * q)), h = Math.max(6, Math.round(H * q));
+    const c2 = document.createElement('canvas'); c2.width = w; c2.height = h; const g2 = c2.getContext('2d'); g2.drawImage(R.cv, 0, 0, w, h);
+    const px = g2.getImageData(0, 0, w, h).data; c2.width = c2.height = 0;
+    const n = w * h, In = new Uint8Array(n), Kp = new Float32Array(n), u = new Float32Array(n);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, a = px[i * 4 + 3]; In[i] = a > 110 ? 1 : 0;
+      // (how much of a line of ink there is here: its dark, opaque pixels)
+      const lum = a ? (px[i * 4] * 0.3 + px[i * 4 + 1] * 0.59 + px[i * 4 + 2] * 0.11) / a : 1; Kp[i] = 1 - 0.55 * clamp((0.32 - lum) / 0.16, 0, 1); }
+    const it = Math.round(Math.max(w, h) * 1.6) + 20;
+    for (let k = 0; k < it; k++) for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (!In[i]) continue; const v = (u[i - 1] + u[i + 1] + u[i - w] + u[i + w] + 4) * 0.25 * Kp[i]; u[i] += 1.85 * (v - u[i]); }
+    let m = 0; for (let i = 0; i < n; i++) { const v = u[i] > 0 ? Math.sqrt(u[i]) : 0; u[i] = v; if (v > m) m = v; }
+    if (!(m > 0)) return null;
+    const data = new Uint8Array(n); for (let i = 0; i < n; i++) data[i] = Math.round(u[i] / m * 255);
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, w, h, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, data); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return { t, hs: [m / w * 0.95, m / h * 0.95], ts: [1 / w, 1 / h], px: n };
+  }
+  // (how each of the hq one's layers is painted: its mode, the shade where it meets the body (1 under it, 2 round its
+  // edge), how much fur and how big its tufts, where its fur flows from; mirrored layers' flow mirrored. 3 soft light
+  // without fur, 5 shiny (a stronger light, a glint))
+  function hqLayers(f, C, keys) {
+    const X = f.x || {}, wt = X.wings && X.wings.t, top = C.top || -80, ap = C.armPv || [0, 0], fp = C.footPv || [0, -6], tp = C.tp || [0, 0], fy = (C.yb || -10) - 8;
+    // (a limb's fur lies along it, from far up its length: not fanned out from one point)
+    const o = { base: { mode: 1, ao: 0, fur: 1, S: 12, flow: [0, top - 12] }, arm: { mode: 1, ao: 2, fur: 0.55, S: 6, flow: [ap[0] + 330, ap[1] - 1000] }, armR: { mode: 1, ao: 2, fur: 0.55, S: 6, flow: [-ap[0] - 330, ap[1] - 1000] },
+      foot: { mode: 1, ao: 1, fur: 0.5, S: 6, flow: [fp[0], fy - 1000] }, footR: { mode: 1, ao: 1, fur: 0.5, S: 6, flow: [-fp[0], fy - 1000] },
+      footSole: { mode: 1, ao: 1, fur: 0.5, S: 6, flow: [fp[0], fy - 1000] }, footSoleR: { mode: 1, ao: 1, fur: 0.5, S: 6, flow: [-fp[0], fy - 1000] }, tail: { mode: 1, ao: 2, fur: 0.9, S: 9, flow: tp },
+      back: { mode: 1, ao: 2, fur: 0.8, S: 9, flow: [0, top * 0.55] }, backPost: { mode: 1, ao: 2, fur: 0.8, S: 9, flow: [0, top * 0.55] }, paul: { mode: 5, ao: 2 }, paulR: { mode: 5, ao: 2 }, halo: { mode: 5 } };
+    // (glassy wings shine; the rest are softly lit; a Legendary's wings each feather softly lit)
+    if (['crystal', 'bubble', 'fairy'].includes(wt)) { o.wing = { mode: 5, ao: 2 }; o.wingR = { mode: 5, ao: 2 }; } else { o.wing = { mode: 3, ao: 2 }; o.wingR = { mode: 3, ao: 2 }; }
+    (keys || []).forEach(k => { if (/^lwR?\d$/.test(k)) o[k] = { mode: (X.leg && X.leg.w === 'crystal') ? 5 : 3 }; });
+    return o;
+  }
   // a grid over the unit square (each layer's box): fine for what bends or wraps, coarse for the rest
   function grid(N) {
     const v = [], ix = []; for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) v.push(i / N, j / N);
@@ -105,7 +246,7 @@ void main() { float u = vUV.x, v = vUV.y, T = uAT.x, S = uAT.y;
   const faceOf = fc => typeof fc === 'string' ? (FACES[fc] || FACES.normal) : (fc || FACES.normal);
   const faceKey = fc => { const F = faceOf(fc); return (F.eyes || 'normal') + '|' + (F.mouth || 'smile') + '|' + (F.brows || '') + '|' + (F.cheeks || ''); };
   // (frame: 'fit', the picture framed to the pet as the Tower draws it; 'room', in the room's own frame as the room's picture is)
-  const opts = (E, F) => Object.assign({ static: true, frame: E.frame === 'room' ? undefined : 'fit', lite: E.lite, rig: true, rig3: true, dirt: 1 }, F);
+  const opts = (E, F) => Object.assign({ static: true, frame: E.frame === 'room' ? undefined : 'fit', lite: E.lite, rig: true, rig3: true, dirt: 1 }, E.hq ? { hq: true } : null, F);   // v477 PP (E.hq: drawn the better way)
   // the layers as SVG, from the pet's normal face
   function cut(E) {
     const f = E.form; petSVG(f, opts(E, FACES.normal)); const r = petSVG.rig, y3 = r && r.y3, SPL = petSVG.split;
@@ -122,8 +263,10 @@ void main() { float u = vUV.x, v = vUV.y, T = uAT.x, S = uAT.y;
       if (ones.length && ring.length === 3) { const one = ones[0].cloneNode(true); one.removeAttribute('transform'); orb = new XMLSerializer().serializeToString(one).replace(/ xmlns="[^"]*"/g, ''); orbit = { cy: ring[1], r: ring[2], n: ones.length }; } }
     const acy = +((auraGlow.match(/cy="([-\d.]+)"/) || [])[1] || (y3.top * 0.55));
     return { vb: r.vb, defs: r.defs, base, dirt: dirt.replace(/opacity="[\d.]+"/, 'opacity="1"'), back, backPost, auraGlow, auraRing, acy, halo, orb, orbit, tail: y3.tail, tp: y3.tp, yb: y3.yb, bw: y3.bw, top: y3.top,
-      arm: r.arm, armPv: r.armPv, paul: r.paul, paulPv: r.paulPv, foot: r.foot, footPv: r.footPv, wing: r.wing || null, wingPv: r.wingPv || null, feat: y3.feat, leg: legParts(SPL, f.x && f.x.leg && f.x.leg.c, elColour(f), f) };
+      arm: r.arm, armPv: r.armPv, paul: r.paul, paulPv: r.paulPv, foot: r.foot, footPv: r.footPv, wing: r.wing || null, wingPv: r.wingPv || null, feat: y3.feat, leg: legParts(SPL, f.x && f.x.leg && f.x.leg.c, elColour(f), f), hqFace: E.hq ? hqFace(f, r.sc || 1) : null, footSole: E.hq ? r.footSole : null, hqGems: E.hq && typeof hqGems === 'function' ? hqGems(f, r.sc || 1) : null };   // v477b PP (footSole, hqGems)
   }
+  // v477 PP: (the face's oval, in the picture's units: the hq one's fur keeps off it)
+  function hqFace(f, sc) { const g = petGeom(f), x = g.gap + g.er * 1.7, y0 = g.ey - g.er * 1.8, y1 = g.my + 8 * g.k; return [0, (y0 + y1) / 2 * sc, x * sc, (y1 - y0) / 2 * sc]; }
   /* a Legendary's own parts, handed back apart from its picture (petSVG.split): its pairs of wings, each beating a moment
      after the one before and closing and opening as it beats; its golden aura (turning rays, a still glow, a pulse, a
      ring); its lights circling it on tilted rings, behind it on the far side and in front on the near side. (They are
@@ -187,8 +330,10 @@ void main() { float u = vUV.x, v = vUV.y, T = uAT.x, S = uAT.y;
     const parts = { base: C.base, dirt: C.dirt, back: C.back, backPost: C.backPost, auraGlow: C.auraGlow, auraRing: C.auraRing, halo: C.halo, orb: C.orb, tail: C.tail, arm: C.arm, armR: mirror(C.arm),
       paul: C.paul, paulR: mirror(C.paul), foot: C.foot, footR: mirror(C.foot), wing: C.wing, wingR: mirror(C.wing) };
     const LG = C.leg;
+    if (E.hq && C.footSole) { parts.footSole = C.footSole; parts.footSoleR = mirror(C.footSole); }   // v477b PP (the foot from below, as it steps)
     if (LG) {
-      if (LG.wings) LG.wings.forEach((w, i) => { parts['lw' + i] = w.svg; parts['lwR' + i] = mirror(w.svg); });
+      if (LG.wings) LG.wings.forEach((w, i) => { parts['lw' + i] = w.svg; parts['lwR' + i] = mirror(w.svg);
+ });
       if (LG.aura) { parts.laRot = LG.aura.rot; parts.laStill = LG.aura.still; parts.laRing = LG.aura.ring;
         // (and a soft glow of each, the same picture blurred, laid under it so the crown of rays seems to shine)
         parts.laRotG = `<g filter="url(#pglB)">${LG.aura.rot}</g>`; parts.laRingG = `<g filter="url(#pglB)">${LG.aura.ring}${LG.aura.still}</g>`; }
@@ -196,12 +341,16 @@ void main() { float u = vUV.x, v = vUV.y, T = uAT.x, S = uAT.y;
     const keys = Object.keys(parts), got = await Promise.all(keys.map(k => /^l[wa]/.test(k) ? raster(C.vb, defs, parts[k], d, true) : R(parts[k])));
     const lgx = LG ? await Promise.all([LG.aura ? raster(C.vb, C.defs + LG.aura.glowDef, LG.aura.glow, d, true) : null, LG.lights ? raster([-16, -16, 32, 32], LG.lights.soft.def, LG.lights.soft.one, d * 2) : null, LG.lights ? raster([-8, -8, 16, 16], LG.lights.core.def, LG.lights.core.one, d * 4) : null]) : [null, null, null];
     if (E.gen !== gen || !gl) throw new Error('stale');
-    const L = {}; keys.forEach((k, i) => { L[k] = tex(got[i]); }); L.laGlow = tex(lgx[0]); L.light = tex(lgx[1]); L.lightCore = tex(lgx[2]);
+    // v477 PP: (the hq one: a height for each layer that is lit, before its picture goes to the GPU; how each is painted)
+    const HQL = E.hq ? hqLayers(E.form, C, keys) : null, hts = HQL ? keys.map((k, i) => HQL[k] ? hqHeight(got[i], k === 'base' ? 96 : /^lw/.test(k) ? 80 : 64) : null) : null;
+    const L = {}; keys.forEach((k, i) => { L[k] = tex(got[i]); if (HQL && L[k] && HQL[k]) { L[k].hq = HQL[k]; if (hts[i]) { L[k].h = hts[i].t; L[k].hs = hts[i].hs; L[k].ts = hts[i].ts; L[k].hpx = hts[i].px; } else L[k].hq = null; } }); L.laGlow = tex(lgx[0]); L.light = tex(lgx[1]); L.lightCore = tex(lgx[2]);
     if (!L.base) throw new Error('no body');
     // the frame each picture of it is made in: round everything it has, with room for a raised arm, a wing's beat, a turn
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; Object.values(L).forEach(l => { if (!l) return; const b = l.box; x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[0] + b[2]); y1 = Math.max(y1, b[1] + b[3]); });
     const pf = C.leg ? 1.3 : 1.12, mx = Math.max(Math.abs(x0), Math.abs(x1)) * pf + 10, h0 = y1 - y0; E.fb = [-mx, y0 - h0 * (pf - 1) - 10, mx * 2, h0 * (pf + 0.12) + 16];   // (a Legendary's wings swing further)
     E.C = C; E.L = L; E.feats = new Map(); E.featWant = new Set();
+    // v477 PP: (the hq one's coat colours: where its fur grows)
+    if (E.hq) { const p = E.form.pal || {}, rgb = h => /^#[0-9a-fA-F]{6}$/.test(h || '') ? [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255] : [9, 9, 9]; E.coat = new Float32Array([p.base, p.dk, p.lt, p.belly, p.sec].flatMap(rgb)); }
     E.feats.set(faceKey('normal'), tex(await raster(C.vb, C.defs, C.feat, d)));
     E.ready = true;
   }
@@ -217,25 +366,27 @@ void main() { float u = vUV.x, v = vUV.y, T = uAT.x, S = uAT.y;
   /* ---------- the cache: a pet's layers, kept while it is drawn ---------- */
   const CACHE = new Map(), DENS = [2, 3, 4.5, 7], COST = { ema: 0, n: 0, slow: false, by: new Map() };
   let legendOK = true;
-  function dispose(E) { E.dead = true; if (!gl) return; const del = L => { if (L && L.t) gl.deleteTexture(L.t); };
+  function dispose(E) { E.dead = true; if (!gl) return; const del = L => { if (L && L.t) gl.deleteTexture(L.t); if (L && L.h) gl.deleteTexture(L.h); };   // v477 PP (L.h: a height)
     if (E.L) Object.values(E.L).forEach(del); if (E.feats) E.feats.forEach(del); E.L = null; E.feats = null; }
   // (a pet: its form's layers at about the sharpness it is drawn at; the least used are let go past a few)
   function entry(f, ppu, lite, frame) {
     if (!f || !init()) return null;
     if (f.x && f.x.gold && !legendOK) return null;   // (PetGL.legends(false): a Legendary keeps its own drawing)
-    let fr; const d = DENS.find(v => v >= ppu * 1.05) || DENS[DENS.length - 1], fk = f.__glk || JSON.stringify(f), key = fk + '|' + d + '|' + (lite ? 1 : 0) + '|' + (frame || ''), t = performance.now(); fr = frame || '';
+    // v477 PP: (hq: the better-drawn prototype, its own layers: on only once its program is made)
+    const hq = typeof petHQ === 'function' && petHQ(f) && initHQ();
+    let fr; const d = DENS.find(v => v >= ppu * 1.05) || DENS[DENS.length - 1], fk = f.__glk || JSON.stringify(f), key = fk + '|' + d + '|' + (lite ? 1 : 0) + '|' + (frame || '') + (hq ? '|hq' : ''), t = performance.now(); fr = frame || '';
     let E = CACHE.get(key);
     if (!E) {
       // (a sharper copy of the same pet, ready already, is used rather than waiting for this one)
-      for (const [, E2] of CACHE) if (E2.ready && E2.fk === fk && E2.lite === !!lite && E2.frame === fr && E2.d >= d) { E2.used = t; return E2; }
-      E = { form: f, fk, d, lite: !!lite, frame: fr, gen, ready: false, used: t }; CACHE.set(key, E);
+      for (const [, E2] of CACHE) if (E2.ready && E2.fk === fk && E2.lite === !!lite && E2.frame === fr && E2.d >= d && !E2.hq === !hq) { E2.used = t; return E2; }
+      E = { form: f, fk, d, lite: !!lite, frame: fr, gen, ready: false, used: t, hq }; CACHE.set(key, E);
       build(E).catch(() => { E.failed = true; });
       if (CACHE.size > 8) { const old = [...CACHE.entries()].filter(([, e]) => e !== E).sort((a, b) => a[1].used - b[1].used); while (CACHE.size > 8 && old.length) { const [k3, e3] = old.shift(); dispose(e3); CACHE.delete(k3); } }
     }
     E.used = t;
     if (!E.ready) {
       // (until it is ready, a blurrier copy already made will do)
-      for (const E2 of CACHE.values()) if (E2.ready && E2.fk === fk && E2.lite === !!lite && E2.frame === fr) { E2.used = t; return E2; }
+      for (const E2 of CACHE.values()) if (E2.ready && E2.fk === fk && E2.lite === !!lite && E2.frame === fr && !E2.hq === !hq) { E2.used = t; return E2; }
       return null;
     }
     return E;
@@ -246,15 +397,21 @@ void main() { float u = vUV.x, v = vUV.y, T = uAT.x, S = uAT.y;
   const place = (px, py, sx, ang, dx, dy, sy) => { const c = Math.cos(ang), s = Math.sin(ang); sy = sy || 1; return [[c * sx, -s * sy, px + dx - (c * sx * px - s * sy * py)], [s * sx, c * sy, py + dy - (s * sx * px + c * sy * py)]]; };
   let curBase = null;
   function lay(L, o) {
-    if (!L) return; o = o || {}; const A = o.A || ID, B = o.bend, G = o.fine ? G1 : G2, b = L.box;
+    if (!L) return; o = o || {}; const A = o.A || ID, B = o.bend, G = o.fine ? G1 : G2, b0 = L.box, gm = o.grow || 0, b = gm ? [b0[0] - gm, b0[1] - gm, b0[2] + gm * 2, b0[3] + gm * 2] : b0;   // v477b PP (o.grow)
     gl.bindBuffer(gl.ARRAY_BUFFER, G.vb); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.ib);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, L.t);
     gl.uniform4f(U.uBox, b[0], b[1], b[2], b[3]);
     gl.uniform3fv(U.uA0, A[0]); gl.uniform3fv(U.uA1, A[1]); gl.uniform4f(U.uBend, B ? B[0] : 0, B ? B[1] : 0, B ? B[2] : 0, B ? B[3] : 0);
     gl.uniform1f(U.uWrap, o.wrap || 0); gl.uniform1f(U.uWrapF, o.wrap ? 1 : 0); gl.uniform1f(U.uWhole, o.free ? 0 : 1); gl.uniform1f(U.uAlpha, o.alpha == null ? 1 : o.alpha);
     gl.uniform1f(U.uDark, o.dark || 0); gl.uniform1f(U.uMask, o.mask && curBase ? 1 : 0); gl.uniform1f(U.uGlow, o.glow || 0);
+    // v477 PP: (the hq program: how this layer is painted, its height, its turn (to turn its light with it), its fur)
+    if (curP && curP === PH) { const q = o.hq || L.hq || HQ0, a = A[0][0], b2 = A[0][1], c2 = A[1][0], d2 = A[1][1], sc = Math.hypot(a, c2) || 1, fl = q.flow || [0, 0];
+      gl.uniform1f(U.uMode, q.mode || 0); gl.uniform1f(U.uS, q.S || 12); gl.uniform4f(U.uUVx, b[2] / b0[2], b[3] / b0[3], -gm / b0[2], -gm / b0[3]);
+      if (gm) gl.uniform2f(U.uErode, gm * 0.42 / b0[2], gm * 0.42 / b0[3]); gl.uniform4f(U.uNR, a / sc, b2 / sc, c2 / sc, d2 / sc); gl.uniform4f(U.uFur, q.fur || 0, q.ao || 0, fl[0], fl[1]);
+      if (L.h) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, L.h); gl.uniform2f(U.uHS, L.hs[0], L.hs[1]); gl.uniform2f(U.uTS, L.ts[0], L.ts[1]); } }
     gl.drawElements(gl.TRIANGLES, G.n, gl.UNSIGNED_SHORT, 0);
   }
+  const HQ0 = { mode: 0 }, HQF = { mode: 2, fur: 0 }, HQS = { mode: 4 }, HQT = { mode: 6 }, HQG = { mode: 7 };
   /* the pet drawn into the 2D context c with its feet at c's origin, one unit of its picture k of c's units; c's own
      transform turns, scales and flips it as before. P, its pose (all optional):
        yaw (rad, a little either way), face ('normal' | 'happy' | 'hurt' | 'blink' | { eyes, mouth, brows, cheeks }),
@@ -279,12 +436,26 @@ void main() { float u = vUV.x, v = vUV.y, T = uAT.x, S = uAT.y;
     E.slowLast = CB.slow && !window.__forcePetGL; if (E.slowLast) return false;
     if (CB.q < 1) { W = Math.max(2, Math.ceil(W * CB.q)); H = Math.max(2, Math.ceil(H * CB.q)); }
     if (cv.width < W || cv.height < H) { cv.width = Math.max(cv.width, W); cv.height = Math.max(cv.height, H); }
+    // v477 PP: the hq one on its own program, switched back once it is laid down
+    if (curP) { U = U0; aP = aP0; curP = null; gl.useProgram(PR); }
+    const HQ = !!(E.hq && PH); if (HQ) { U0 = U; aP0 = aP; U = UH; aP = aPH; curP = PH; gl.useProgram(PH); }
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.viewport(0, cv.height - H, W, H);   // (all of it cleared: a copy of part of it may take in a pixel round its edge)
     gl.uniform4f(U.uView, fx + fw / 2, fy + fh / 2, 2 / fw, 2 / fh);
     const base = L.base; curBase = base;
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, base.t); gl.uniform4f(U.uBase, base.box[0], base.box[1], base.box[2], base.box[3]); gl.uniform2f(U.uErode, 3.5 / base.box[2], 3.5 / base.box[3]);
     gl.uniform4f(U.uP, (P.sx || 1) * nar, P.sy || 1, P.lean || 0, P.hop || 0); gl.uniform4f(U.uP2, P.wob || 0, P.wobPh || 0, 0, 0); gl.uniform1f(U.uYaw, yaw);
     const D = Math.PI / 180;
+    // v477 PP: the hq one: the body's height (what faces front is lit by it), its face (no fur on it), its coat's colours,
+    // how sharp it is drawn (fine fur fades out when small); a soft contact shadow under each foot and under its middle
+    if (HQ) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, base.h || base.t); const hs = base.hs || [0, 0], ts = base.ts || [0.01, 0.01], F2 = C.hqFace || [0, 0, 1, 1];
+      gl.uniform2f(U.uHSB, hs[0], hs[1]); gl.uniform2f(U.uTSB, ts[0], ts[1]); gl.uniform4f(U.uBz, base.box[0], base.box[1], base.box[2], base.box[3]); gl.uniform2f(U.uFlowB, 0, (C.top || -80) - 12);
+      gl.uniform4f(U.uFace, F2[0], F2[1], F2[2], F2[3]); gl.uniform1f(U.uPx, W / fw); gl.uniform1f(U.uMir, o.mirror ? -1 : 1); gl.uniform3fv(U.uCoat, E.coat); gl.uniform1f(U.uTime, t);
+      const sxx = (P.sx || 1) * nar, up0 = Math.max(0, P.hop || 0), shd = (cx, rx, ry, a) => lay({ t: base.t, box: [cx - rx, 0.6 - ry, rx * 2, ry * 2] }, { free: true, hq: HQS, alpha: a });
+      shd(0, bw * 0.78 * sxx, 5.5, 0.3 * Math.max(0.3, 1 - up0 / 24));
+      if (L.foot && C.footPv) { const lx = -C.footPv[0], zF = 0.32 * bw; [[1, P.footL || [0, 0]], [-1, P.footR || [0, 0]]].forEach(([sd, ft]) => { const x = -sd * lx, xs = (x * cw + zF * sw + ft[0]) * sxx, u = Math.min(0.65, (up0 + Math.max(0, -ft[1])) / 16);
+        shd(xs, 15 * (1 - u * 0.5) * sxx, 4.2 * (1 - u * 0.4), 0.55 * (1 - u));
+        // v477b PP: (and a small soft one under each toe)
+        if (C.footSole) [-7.4, 0, 7.4].forEach(dx2 => shd(xs + (dx2 - 1) * sxx, 3.6 * sxx, 1.6, 0.45 * (1 - u) * (1 - u))); }); } }
     // the aura: a soft glow that breathes and a ring of rays turning slowly round the pet's middle
     if (L.auraGlow || L.auraRing) { const q = 1 + 0.05 * Math.sin(t * 2.1); lay(L.auraGlow, { free: true, A: place(0, C.acy, q, 0, 0, -(P.hop || 0) * 0.6, q), alpha: 0.9 + 0.1 * Math.sin(t * 2.1) });
       lay(L.auraRing, { free: true, A: place(0, C.acy, 1, t * 0.35, 0, -(P.hop || 0) * 0.6), alpha: 0.85 }); }
@@ -311,7 +482,7 @@ void main() { float u = vUV.x, v = vUV.y, T = uAT.x, S = uAT.y;
         const o = [sh3[0], sh3[1], sh3[2]], k3 = Math.floor(hsh(s0 + 14) * 3); gl.uniform3fv(UA.uC0, o[k3 % 3]); gl.uniform3fv(UA.uC1, o[(k3 + 1) % 3]); gl.uniform3fv(UA.uC2, o[2]);
         gl.uniform1f(UA.uThr, thr ? 1 : 0); gl.uniform3f(UA.uAT, t, s0 * 10, aK * life * (near ? 0.6 : 0.95) * (thr ? 0.75 : 1));
         gl.drawElements(gl.TRIANGLES, G1.n, gl.UNSIGNED_SHORT, 0); }
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(PR); };
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(curP || PR); };   // v477 PP (curP: the hq program)
     if (LG && LG.aura) { const cy = LG.aura.cy, sp = t * 0.7, q = 1 + 0.04 * Math.sin(t * 2.1);
       gl.blendFunc(gl.ONE, gl.ONE); const gq = 1.04 + 0.02 * Math.sin(t * 2.1), ga = 0.75 + 0.2 * Math.sin(t * 2.1);
       lay(L.laRotG, { free: true, A: place(0, cy, gq, sp, 0, 0, gq), alpha: ga }); lay(L.laRingG, { free: true, A: place(0, cy, gq, 0, 0, 0, gq), alpha: ga * 0.8 }); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -340,7 +511,10 @@ void main() { float u = vUV.x, v = vUV.y, T = uAT.x, S = uAT.y;
         [[1, L['lw' + i]], [-1, L['lwR' + i]]].forEach(([sd, tx]) => { if (!tx) return;
           const px = sd * w.pv[0], py = w.pv[1], th = w.th * sd * D, M = mul([card2, 0, 0, 1], mul(R(a * sd * D), mul(R(th), mul([su, 0, 0, sp], R(-th))))), dx = (px * cw + zW * sw) - px;
           const b = tx.box, reach = Math.max(Math.hypot(b[0] - px, b[1] - py), Math.hypot(b[0] + b[2] - px, b[1] - py), Math.hypot(b[0] - px, b[1] + b[3] - py), Math.hypot(b[0] + b[2] - px, b[1] + b[3] - py));
-          lay(tx, { fine: true, bend: [px, py, flex * sd * D, reach], A: [[M[0], M[1], px + dx - (M[0] * px + M[1] * py)], [M[2], M[3], py - (M[2] * px + M[3] * py)]] }); }); });
+          const wo = { fine: true, bend: [px, py, flex * sd * D, reach], A: [[M[0], M[1], px + dx - (M[0] * px + M[1] * py)], [M[2], M[3], py - (M[2] * px + M[3] * py)]] };
+          // v477b PP: (the hq one: the wing's soft glow first, light added)
+          if (HQ) { lay(tx, Object.assign({}, wo, { grow: 9, alpha: 0.45 + 0.1 * Math.sin(t * 2.1 + i), hq: HQG })); gl.uniform2f(U.uErode, 3.5 / base.box[2], 3.5 / base.box[3]); }
+          lay(tx, wo); }); });
     }
     aurora(false);
     lay(L.back, { fine: true, A: backA, bend: earBend });
@@ -362,15 +536,21 @@ void main() { float u = vUV.x, v = vUV.y, T = uAT.x, S = uAT.y;
     lay(base, { fine: true });
     if (L.dirt && P.dirt > 0.01) lay(L.dirt, { fine: true, alpha: Math.min(1, P.dirt) });
     const fe = featFor(E, P.face || 'normal') || E.feats.get(faceKey('normal')), lk = P.look || [0, 0];
-    gl.uniform1f(U.uYaw, yaw * 0.62); lay(fe, { fine: true, wrap: bw * 1.08, mask: true, A: place(0, 0, 1, 0, 0, lk[1] * 3) }); gl.uniform1f(U.uYaw, yaw);
+    gl.uniform1f(U.uYaw, yaw * 0.62); lay(fe, { fine: true, wrap: bw * 1.08, mask: true, A: place(0, 0, 1, 0, 0, lk[1] * 3), hq: HQF }); gl.uniform1f(U.uYaw, yaw);   // v477 PP (hq: HQF)
     // the feet on the floor, forward of the middle; the far one first
     if (L.foot && C.footPv) { const lx = -C.footPv[0], zF = 0.32 * bw, fs = [[1, P.footL || [0, 0]], [-1, P.footR || [0, 0]]]; if (sw > 0) fs.reverse();
-      fs.forEach(([sd, ft]) => { const x = -sd * lx, xs = x * cw + zF * sw; lay(sd < 0 ? L.footR : L.foot, { A: place(0, 0, 1, 0, xs - x + ft[0], ft[1]) }); }); }
+      fs.forEach(([sd, ft]) => { const x = -sd * lx, xs = x * cw + zF * sw, fA = place(0, 0, 1, 0, xs - x + ft[0], ft[1]); lay(sd < 0 ? L.footR : L.foot, { A: fA });
+        // v477b PP: (the hq one: its sole and beans showing as it lifts)
+        const so = HQ && (sd < 0 ? L.footSoleR : L.footSole), up = clamp(-ft[1] / 4.5, 0, 1); if (so && up > 0.02) lay(so, { A: fA, alpha: up * 0.95 }); }); }
+    // v477b PP: the hq one's gems twinkling (they slide round with the face)
+    if (HQ && C.hqGems) C.hqGems.forEach(([gx, gy, gs], i) => { const wr2 = bw * 1.08, xx = wr2 * Math.sin(Math.asin(clamp(gx / wr2, -0.99, 0.99)) + yaw * 0.62), tw = Math.pow(0.5 + 0.5 * Math.sin(t * 2.3 + i * 2.1), 3), r = 9 * gs * (0.8 + 0.3 * tw);
+      lay({ t: base.t, box: [xx + 2.2 * gs - r, gy - 3 * gs - r + (P.look ? P.look[1] * 3 : 0), r * 2, r * 2] }, { hq: HQT, alpha: 0.25 + 0.75 * tw }); });
     // orbs of light round its middle (behind it on the far side), the halo or crown bobbing over its head
     if (L.orb && C.orbit) { const O = C.orbit; for (let i = 0; i < O.n; i++) { const a = t * 1.2 + i * Math.PI * 2 / O.n; lay(L.orb, { free: true, A: place(0, 0, 1, 0, Math.cos(a + yaw) * O.r, O.cy + Math.sin(a) * O.r * 0.5 - (P.hop || 0)), alpha: Math.sin(a) < -0.2 ? 0.55 : 1 }); } }
     lights(true);
     aurora(true);
     if (L.halo) lay(L.halo, { A: place(0, 0, 1, 0.03 * Math.sin(t * 1.3), 0, -Math.sin(t * 1.9) * 2), glow: 0.15 + 0.15 * Math.max(0, Math.sin(t * 3.1)) });
+    if (HQ) { U = U0; aP = aP0; curP = null; gl.useProgram(PR); }   // v477 PP
     // laid into the caller's picture where the pet's picture went
     const tg = performance.now();
     c.drawImage(cv, 0, 0, W, H, fx * k, fy * k, fw * k, fh * k);

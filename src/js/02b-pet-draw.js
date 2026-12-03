@@ -483,15 +483,15 @@ function faceSVG(f, g, o) {
   const k = g.k, pal = f.pal, beak = f.mouth === 'beak';
   let s = '';
   if (f.nose === 'muzzle') s += `<ellipse cx="0" cy="${r1((g.ny + g.my) / 2 + 2 * k)}" rx="${r1(11 * k)}" ry="${r1(8 * k)}" fill="${pal.belly}"/>`;
-  s += cheeksSVG(f, g, stat);
+  s += o.hq && o.hqId && f.cheeks === 'blush' ? hqBlush(f, g, o.hqId) : cheeksSVG(f, g, stat);   // v477 PP
   s += noseSVG(f, g);
   const ok = (sel, v) => !stat || sel === v;
   let blink = '';
-  if (ok(eyesSel, 'normal')) blink += `<g data-eye="normal">${g.eyes.map((e, i) => eyeNormal(f.eyes.t, e[0], e[1], e[2], f, i, o.irisG)).join('')}</g>`;
+  if (ok(eyesSel, 'normal')) blink += `<g data-eye="normal">${g.eyes.map((e, i) => (o.hq && o.hqId && hqEye(f.eyes.t, e[0], e[1], e[2], f, i, o.hqId)) || eyeNormal(f.eyes.t, e[0], e[1], e[2], f, i, o.irisG)).join('')}${o.hq && o.hqId ? hqGloss(f, g, o.hqId) : ''}</g>`;   // v477 PP (hqGloss)
   ['wide', 'half'].forEach(kd => { if (ok(eyesSel, kd)) blink += `<g data-eye="${kd}">${g.eyes.map(e => eyeOther[kd](e[0], e[1], e[2])).join('')}</g>`; });
   s += `<g class="p-blink" data-ey="${r1(g.ey)}">${blink}</g>`;
   ['happy', 'closed', 'dizzy'].forEach(kd => { if (ok(eyesSel, kd)) s += `<g data-eye="${kd}">${g.eyes.map(e => eyeOther[kd](e[0], e[1], e[2])).join('')}</g>`; });
-  ['sad', 'angry'].forEach(kd => { if (ok(browSel, kd)) s += `<g data-brow="${kd}">${browsSVG(g, kd)}</g>`; });
+  ['sad', 'angry'].forEach(kd => { if (ok(browSel, kd)) s += `<g data-brow="${kd}"></g>`; });   // v477c: Cocopets have no eyebrows (the user); the empty groups keep the expression switching intact
   if (ok(mouthSel, 'smile')) s += `<g data-mouth="smile">${mouthNormal(f, g)}</g>`;
   ['open', 'chew', 'o', 'flat', 'frown', 'pout'].forEach(kd => { if (ok(mouthSel, kd)) s += `<g data-mouth="${kd}">${mouthOther(kd, g, beak)}</g>`; });
   if (beak) s += beakSVG(g);
@@ -1125,15 +1125,18 @@ function petSVG(f, o) {
   const id = 'pp' + (++SVGUID);
   const R = mulberry32(f.seed || 1);
   const g = petGeom(f);
+  if (o.hq) hqBigEyes(g);   // v477b PP (o.hq: round 2's bigger eyes)
   const pal = f.pal, X = f.x || {}, k = g.k;
   const gemKey = f.stage >= 2 ? STAGE_GEM[f.stage] : null;
   // (a golden Legendary's crystal parts, orbs and armour are gold)
   const LG = X.gold ? (X.leg || { w: 'angel', a: '#FFF4CF', b: '#FFC93C', c: '#FFD447' }) : null;
   const crys = LG ? LG.b : gemKey ? GEMS[gemKey].color : pal.sec;
   const F = pal.grad ? `url(#${id}g)` : pal.base;
-  const body = furPath(g, f.body.fur, R);
+  const body0 = furPath(g, f.body.fur, R), body = (o.hq && hqFurPath(g, f.body.fur, f)) || body0;   // v477 PP (o.hq: the better-drawn prototype's fluffier coat, 02b2)
   g.coatPts = (body.match(/-?\d+(\.\d+)?/g) || []).map(Number);   // (the drawn outline's points, for armOut)
+  if (o.hq) g.hqCoat = [body, id + 'hq'];   // v477 PP (the coat's outline, for hqLeg's clip)
   let defs = `<clipPath id="${id}c"><path d="${body}"/></clipPath>`;
+  if (o.hq) defs += hqDefs(id, f);   // v477 PP
   if (pal.grad) defs += `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1">${pal.grad.map((c, i) => `<stop offset="${(i / (pal.grad.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
   if (X.aura && !o.lite) { const A = { glow: ['#FFFFFF', '#C9B8FF'], flame: ['#FFE9A8', '#FF8A3D'], stars: ['#FFFFFF', '#9DB4E8'], gold: LG ? [mixHex(LG.c, '#FFFFFF', 0.7), LG.c] : ['#FFF4C2', '#FFB81C'] }[X.aura]; defs += `<radialGradient id="${id}a"><stop offset="0" stop-color="${A[0]}" stop-opacity=".9"/><stop offset=".5" stop-color="${A[1]}" stop-opacity=".42"/><stop offset="1" stop-color="${A[1]}" stop-opacity="0"/></radialGradient>`; }
   if (X.orbs && !o.lite) defs += `<radialGradient id="${id}o"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="${crys}" stop-opacity=".9"/><stop offset="1" stop-color="${crys}" stop-opacity="0"/></radialGradient>`;
@@ -1316,7 +1319,8 @@ function petSVG(f, o) {
   }
   if (X.top) { back += topSVG(X.top, g, F); grow(10, g.top - 17); }
   const footC = f.pattern === 'socks' ? pal.sec : pal.dk;
-  const leg = legShape(f, g, F, footC, crys);
+  const leg = (o.hq && hqLeg(f, g, F, footC)) || legShape(f, g, F, footC, crys);   // v477 PP
+  if (rig && o.hq) RG.footSole = hqLeg(f, g, F, footC, true);   // v477b PP (the foot seen from below, as it steps)
   if (rig) RG.foot = leg; else back += `<g class="p-foot p-foot-l">${leg}</g><g class="p-foot p-foot-r"><g transform="scale(-1 1)">${leg}</g></g>`;
 
   // body, markings and dirt
@@ -1333,8 +1337,9 @@ function petSVG(f, o) {
   let y3e = -1, y3f = -1;
   const dirt = clamp(o.dirt || 0, 0, 1);
   if (!o.flat) {
-    clip += `<rect x="-160" y="-320" width="320" height="380" fill="url(#${id}sh)"/>`;
-    clip += `<rect x="-160" y="-320" width="320" height="380" fill="${pal.dk}" opacity=".17" mask="url(#${id}k)"/>`; y3e = clip.length;
+    // v477 PP (o.hq: no flat light or cel band: the GPU paints the light on the better-drawn prototype)
+    if (!o.hq) { clip += `<rect x="-160" y="-320" width="320" height="380" fill="url(#${id}sh)"/>`;
+      clip += `<rect x="-160" y="-320" width="320" height="380" fill="${pal.dk}" opacity=".17" mask="url(#${id}k)"/>`; } y3e = clip.length;
     // the chin and neck sit in the head's shadow
     const ny = g.blob ? g.Y(g.fF - 0.26) : g.Y(g.neckF + 0.04), nw = g.halfW(g.blob ? g.fF - 0.26 : g.neckF + 0.04);
     if (g.blob) clip += `<ellipse cx="0" cy="${r1(ny)}" rx="${r1(nw * 0.78)}" ry="${r1(5 * k)}" fill="${pal.dk}" opacity=".12"/>`;
@@ -1345,7 +1350,7 @@ function petSVG(f, o) {
   let front = `<path d="${body}" fill="${F}"/><g clip-path="url(#${id}c)">${clip}</g><path d="${body}" fill="none" ${OL}/>`;
   const y3F0 = front.length;
   const sx = -g.hw * 0.5, sy = g.Y(0.86);
-  front += `<ellipse cx="${r1(sx)}" cy="${r1(sy)}" rx="${r1(9 * k)}" ry="${r1(5.5 * k)}" fill="#FFFFFF" opacity="${pal.shine || f.body.fur === 'sleek' || f.body.fur === 'slime' ? 0.8 : 0.5}" transform="rotate(-32 ${r1(sx)} ${r1(sy)})"/><circle cx="${r1(sx + 11 * k)}" cy="${r1(sy + 5 * k)}" r="${r1(2.4 * k)}" fill="#FFFFFF" opacity=".5"/>`;
+  if (!o.hq) front += `<ellipse cx="${r1(sx)}" cy="${r1(sy)}" rx="${r1(9 * k)}" ry="${r1(5.5 * k)}" fill="#FFFFFF" opacity="${pal.shine || f.body.fur === 'sleek' || f.body.fur === 'slime' ? 0.8 : 0.5}" transform="rotate(-32 ${r1(sx)} ${r1(sy)})"/><circle cx="${r1(sx + 11 * k)}" cy="${r1(sy + 5 * k)}" r="${r1(2.4 * k)}" fill="#FFFFFF" opacity=".5"/>`;
   if (f.body.fur === 'sleek') front += `<path d="M${pt(-g.hw * 0.72, g.Y(0.62))}Q${pt(-g.hw * 0.8, g.Y(0.4))} ${pt(-g.bw * 0.66, g.Y(0.22))}" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".5"/>`;
   if (f.body.fur === 'slime') front += [-0.5, 0.12, 0.58].map(a => { const x = a * g.bw; return `<path d="M${pt(x - 4, g.yb - 2)}Q${pt(x - 4, g.yb + 8)} ${pt(x, g.yb + 9)}Q${pt(x + 4, g.yb + 8)} ${pt(x + 4, g.yb - 2)}Z" fill="${F}" ${OL2}/>`; }).join('');
   const y3F1 = front.length;
@@ -1355,13 +1360,13 @@ function petSVG(f, o) {
   if (f.arms.t !== 'none') {
     const s = Math.min(1.05, f.arms.size || 1) * k;   // (arms stay short: their size gene no longer stretches them)
     const ao = armOut(g, f, s), ax = g.ax - ao, H = ARM_HAND[f.arms.t] || [-4, 13, 8];
-    const inner = `<g transform="translate(${pt(ax, g.ay)})">${armShape(f.arms.t, s, F, f, crys)}</g>`;
+    const inner = `<g transform="translate(${pt(ax, g.ay)})">${(o.hq && hqArm(f.arms.t, s, F, f, id)) || armShape(f.arms.t, s, F, f, crys)}</g>`;   // v477 PP (o.hq: hqArm)
     if (rig) { RG.arm = inner; RG.armPv = [ax, g.ay]; } else back += `<g class="p-arm p-arm-l" data-pivot="${pt(ax, g.ay)}">${inner}</g><g transform="scale(-1 1)"><g class="p-arm p-arm-r" data-pivot="${pt(ax, g.ay)}">${inner}</g></g>`;
     grow(ax + (H[0] - H[2]) * s, g.ay);
   }
   if (X.pauldrons) { const hv = X.armor ? 1 : 0, po = plateOut(g, f, hv);
     if (rig) { RG.paul = pauldronSVG(g, crys, id, hv, po, true); RG.paulPv = [g.ax - po, g.ay]; } else back += pauldronSVG(g, crys, id, hv, po); }
-  front += faceSVG(f, g, o.flat ? o : Object.assign({}, o, { irisG: id + 'ir' }));
+  front += faceSVG(f, g, o.flat ? o : Object.assign({}, o, { irisG: id + 'ir' }, o.hq ? { hqId: id } : null));   // v477 PP (hqId)
   // a Legendary wears a jewel of its light on its brow (its stage's gem moves to its chest)
   if (LG) front += gemMarkSVG(LG.c, 0, g.ey - g.er * 1.15 - 9 * k, k * 1.15) + `<circle cx="${r1(-2 * k)}" cy="${r1(g.ey - g.er * 1.15 - 11 * k)}" r="${r1(1.2 * k)}" fill="#FFFFFF"/>`;
   if (gemKey && X.gem) {
@@ -1404,7 +1409,7 @@ function petSVG(f, o) {
   petSVG.split = split ? { vb, sc, SP, id } : null;
   if (rig) {
     const S2 = Math.round(sc * 1000) / 1000, wrapS = x => Math.abs(sc - 1) > 0.001 ? `<g transform="scale(${S2})">${x}</g>` : x, fix = x => o.static ? x.replace(/var\(--pet-line\)/g, '#2B2433') : x;
-    petSVG.rig = { vb: vb.split(' ').map(Number), sc, defs: fix(defs), back: fix(wrapS(back)), front: fix(wrapS(front)), foot: RG.foot && fix(wrapS(RG.foot)), footPv: [-g.lx, -6], paul: RG.paul && fix(wrapS(RG.paul)), paulPv: RG.paulPv && RG.paulPv.map(v => v * sc),
+    petSVG.rig = { vb: vb.split(' ').map(Number), sc, defs: fix(defs), back: fix(wrapS(back)), front: fix(wrapS(front)), foot: RG.foot && fix(wrapS(RG.foot)), footSole: RG.footSole && fix(wrapS(RG.footSole)) /* v477b PP */, footPv: [-g.lx, -6], paul: RG.paul && fix(wrapS(RG.paul)), paulPv: RG.paulPv && RG.paulPv.map(v => v * sc),
       arm: RG.arm && fix(wrapS(RG.arm)), armPv: RG.armPv && RG.armPv.map(v => v * sc), wing: RG.wing && fix(wrapS(RG.wing)), wingPv: RG.wingPv && RG.wingPv.map(v => v * sc),
       leg: SP && SP.wings.length ? { wings: SP.wings.map(w => Object.assign({}, w, { g: fix(wrapS(`<g transform="translate(${pt(w.x0, w.y0)}) rotate(${w.rot})">${w.g}</g>`)), pv: [w.x0 * sc, w.y0 * sc] })), flap: SP.flap, beat: SP.beat } : null };
     /* (o.rig3: the body in two more layers for a turn about its upright axis, 12-arcade's drawPetRig yaw: base, the body that
