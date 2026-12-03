@@ -15,14 +15,18 @@
    Its moves: the pans in flight (the same pans, in the world's view, chains reaching back to the hooks), the inversion's rocks (moon
    boulders), the counterweights falling, waiting, carried and rising (moonstone weights), the spilled brood's motes; its warnings laid
    over the plates (HB-FX: 730 the circles, 735 the shock rings, 737 the ring sweep with its safe gap, 738 the grinding edge).
-   LEVELS: full on High; Balanced, Performance and Fewer effects the lighter. GPU buffers freed with the stage (AUR3's release). */
+   LEVELS: full on High; Balanced, Performance and Fewer effects the lighter. GPU buffers freed with the stage (AUR3's release).
+   (v476b HB polish) the rings true flat armillary bands of polished silver: constellations engraved on their faces (one cell in three
+   lit), rivets, gold inlay lines, degree ticks; gold hinge clamps where two rings pass; silver polished and brushed, gold warm with
+   darker recesses; the lens a deep crystal (its iris below the dome, shifting with the view; forty blades; a glint); gold filigree
+   and sleeves on the beam; chains of real links; the pans' rims engraved and glyphs under them; the crystal cut in facets. */
 const SELENARCH_GL = (() => {
   const MN = MOON3, Y = YUG3, A = AUR3, K = GB_KIT, { TAU, cl, lerp, vadd, vsub, vmul, vlen, vnrm, vcross, M3, mv } = K, lowFx = K.lowFx, nowMs = K.nowMs, sstep = MN.sstep;
   const RIG = () => { try { return typeof FIEND_DEFS !== 'undefined' && FIEND_DEFS.selenarch ? FIEND_DEFS.selenarch.RIG : null; } catch (e) { return null; } };
   const M_XTL = 1080, M_SIL = 1081, M_GLD = 1082, M_LENS = 1083, M_BLADE = 1084, M_RING = 1085, M_CHAIN = 1086;
   const GOLD = '#E2B84E', GOLD_HI = '#FFE7A0', MS_HI = '#E2EEFF', DANGER = '#8E6CF0', SAFE = '#46D8B0', WHITE = '#FFFFFF';
   const INFO = { calls: 0, tris: 0, W: 0, H: 0, ms: 0, poseMs: 0 }, SETS = [null, null];
-  const CFG = [{ q: 1, rs: 64, rr: 10, seg: 28 }, { q: 0.6, rs: 40, rr: 6, seg: 18 }];
+  const CFG = [{ q: 1, rs: 96, rr: 12, seg: 36, links: 22, lseg: 10, lrs: 5 }, { q: 0.6, rs: 48, rr: 7, seg: 20, links: 12, lseg: 6, lrs: 4 }];   // (v476b HB: denser on High; real chain links)
   const G = A.model('Selenarch', () => ({}));
   const gpu = () => !!RIG() && G.on() && !!A.fg();
   const lathe = (B, prof, m, seg, edge) => B.lathe(prof, m, { seg, edge });
@@ -54,22 +58,38 @@ const SELENARCH_GL = (() => {
     // the pointer: a gold needle (x 0..1 along it)
     { const B = GLM.builder(q); B.tube([0.25, 0, 0], [0.92, 0, 0], 0.07, 0.05, M_GLD, { seg: 6 }); B.push([0, 1, 0], [0, 0, 1], [1, 0, 0], [0.95, 0, 0]); B.prism([[0, -0.13], [0.12, 0], [0, 0.22], [-0.12, 0]], -0.05, 0.05, M_XTL, { b: 0.02 }); B.pop(); out['needle' + L] = B.done(); }
     // the beam (x along it -L..L, z its height), thickest at the pivot; knobs and crescent hooks at its ends; the gold inlay
-    { const B = GLM.builder(q), Lb = R0.L, n = 10; for (let j = 0; j < n; j++) { const u0 = lerp(-Lb, Lb, j / n), u1 = lerp(-Lb, Lb, (j + 1) / n), h = u => 0.25 + 0.17 * Math.pow(1 - Math.abs(u) / Lb, 2); B.push([1, 0, 0], [0, 0.62, 0], [0, 0, 1], [0, 0, 0]); B.tube([u0, 0, 0], [u1, 0, 0], h(u0), h(u1), M_SIL, { seg: 10, up: [0, 1, 0] }); B.pop(); }
+    { const B = GLM.builder(q), Lb = R0.L, n = 10; for (let j = 0; j < n; j++) { const u0 = lerp(-Lb, Lb, j / n), u1 = lerp(-Lb, Lb, (j + 1) / n), h = u => 0.25 + 0.17 * Math.pow(1 - Math.abs(u) / Lb, 2); B.push([1, 0, 0], [0, 0.62, 0], [0, 0, 1], [0, 0, 0]); B.tube([u0, 0, 0], [u1, 0, 0], h(u0), h(u1), M_SIL + 0.4, { seg: C.seg > 30 ? 16 : 10, up: [0, 1, 0] }); B.pop(); }
+      for (const f of [-0.74, -0.42, 0.42, 0.74]) { const u = f * Lb, h = v => 0.25 + 0.17 * Math.pow(1 - Math.abs(v) / Lb, 2); B.push([1, 0, 0], [0, 0.62, 0], [0, 0, 1], [0, 0, 0]); B.tube([u - 0.09, 0, 0], [u + 0.09, 0, 0], h(u) * 1.16, h(u) * 1.16, M_GLD, { seg: 14, up: [0, 1, 0] }); B.pop(); }   // (v476b HB: gold sleeves along it)
       B.box([0, 0.2, 0], [Lb * 0.93, 0.02, 0.05], 0.01, M_GLD);
       for (const sd of [-1, 1]) { B.sph([sd * Lb, 0, 0], 0.36, M_GLD, 12); B.push([1, 0, 0], [0, 0, 1], [0, -1, 0], [sd * Lb, 0, -0.3]); B.tor([0, 0, 0], 0.16, 0.05, M_GLD, { seg: 12, rseg: 5, ph0: -0.2, ph1: Math.PI + 0.2 }); B.pop(); }
       out['beam' + L] = B.done(); }
     // a pan (z 0 its rim): the bowl, its gold rim, the pendant
     { const B = GLM.builder(q), PR = R0.PAN_R; B.push([0, 0, 1], [0, 1, 0], [-1, 0, 0], [0, 0, 0]);
-      lathe(B, [[-0.8, 0], [-0.74, PR * 0.36], [-0.56, PR * 0.72], [-0.3, PR * 0.93], [0, PR], [0.02, PR * 0.96], [-0.26, PR * 0.88], [-0.5, PR * 0.66], [-0.66, PR * 0.32], [-0.7, 0]], M_SIL, C.seg);
+      lathe(B, [[-0.8, 0], [-0.74, PR * 0.36], [-0.56, PR * 0.72], [-0.3, PR * 0.93], [0, PR], [0.02, PR * 0.96, M_SIL + 0.3], [-0.26, PR * 0.88, M_SIL + 0.3], [-0.5, PR * 0.66, M_SIL + 0.3], [-0.66, PR * 0.32, M_SIL + 0.3], [-0.7, 0, M_SIL + 0.3]], M_SIL, C.seg);   // (v476b HB: .3 its inside, engraved)
       lathe(B, [[-1.24, 0], [-1.0, 0.12], [-0.82, 0.16], [-0.78, 0]], M_XTL, 6); B.pop();
-      B.tor([0, 0, 0], PR, 0.13, M_GLD, { seg: C.seg + 4, rseg: 6 }); out['pan' + L] = B.done(); }
+      B.tor([0, 0, 0], PR, 0.13, M_GLD + 0.4, { seg: C.seg + 4, rseg: 8 }); out['pan' + L] = B.done(); }   // (v476b HB: .4 the rim engraved)
     // a moonstone weight (z 0 its foot), its gold ring handle
     { const B = GLM.builder(q); B.push([0, 0, 1], [0, 1, 0], [-1, 0, 0], [0, 0, 0]); lathe(B, [[0, 0], [0, 0.42], [0.06, 0.44], [0.5, 0.33], [0.54, 0.3], [0.56, 0]], M_XTL, 8); B.pop();
       B.push([1, 0, 0], [0, 0, 1], [0, -1, 0], [0, 0, 0.56]); B.tor([0, 0, 0], 0.16, 0.035, M_GLD, { seg: 12, rseg: 5, ph0: 0, ph1: Math.PI }); B.pop(); out['weight' + L] = B.done(); }
     // a chain: a unit run along x (its links in its material; its length in uSpill)
-    { const B = GLM.builder(q); B.tube([0, 0, 0], [1, 0, 0], 0.055, 0.055, M_CHAIN, { seg: 6, rings: 1 }); const M = B.done(); for (let i = 0; i < M.nv; i++) M.att[i * 3 + 1] = M.pos[i * 3]; out['chain' + L] = M; }
+    /* (v476b HB) real links: oval rings along x 0..1 (the run's length scales x only: each link's length a share of it, its width and
+       wire absolute), every other one turned a quarter about the run, so they interlock and catch the light */
+    { const B = GLM.builder(q), N = C.links, hx = 0.5 / N * 1.45, hy = 0.075; for (let i = 0; i < N; i++) { const a = i % 2 ? Math.PI / 2 : 0, c = Math.cos(a), s = Math.sin(a);
+        B.push([hx, 0, 0], [0, hy * c, hy * s], [0, -hy * s * 0.3, hy * c * 0.3], [(i + 0.5) / N, 0, 0]); B.tor([0, 0, 0], 1, 0.3, M_CHAIN + 0.3, { seg: C.lseg, rseg: C.lrs }); B.pop(); }
+      out['chain' + L] = B.done(); }
+    /* (v476b HB) a hinge where two rings pass each other: a gold clamp along x 0..1 (scaled to the span), a collar at each end, a rivet head */
+    { const B = GLM.builder(q); B.tube([0, 0, 0], [1, 0, 0], 0.14, 0.14, M_GLD, { seg: 10 }); for (const x0 of [0, 0.82]) B.tube([x0, 0, 0], [x0 + 0.18, 0, 0], 0.2, 0.2, M_GLD + 0.2, { seg: 12 });
+      for (const x0 of [-0.04, 1.04]) B.ell([x0, 0, 0], [0.09, 0.1, 0.1], M_SIL, { seg: 10, rings: 5 }); out['hinge' + L] = B.done(); }
     // the rings: a torus of radius 1 (scaled), its band flattened
-    for (let k = 0; k < 3; k++) { const B = GLM.builder(1), Rr = R0.RINGS[k]; B.tor([0, 0, 0], Rr.r, Rr.w, M_RING, { seg: C.rs, rseg: C.rr }); const M = B.done(); for (let i = 0; i < M.nv; i++) { M.att[i * 3 + 1] = (Math.atan2(M.pos[i * 3 + 1], M.pos[i * 3]) / TAU + 1) % 1; } out['ring' + k + L] = M; }
+    for (let k = 0; k < 3; k++) { const B = GLM.builder(1), Rr = R0.RINGS[k]; B.tor([0, 0, 0], Rr.r, Rr.w, M_RING, { seg: C.rs, rseg: C.rr }); const M = B.done();
+      /* (v476b HB) a true armillary band: its section flattened into a broad flat face (1.35 x across, 0.45 x thick), the normals
+         with it; vA.z across the band -1 inner edge .. 1 outer (for its engraving) */
+      for (let i = 0; i < M.nv; i++) { const x = M.pos[i * 3], y = M.pos[i * 3 + 1], z = M.pos[i * 3 + 2], rr = Math.hypot(x, y) || 1e-6, dr = rr - Rr.r, nr = rr + dr * 0.35 - rr, f = (rr + nr) / rr;
+        M.pos[i * 3] = x * f; M.pos[i * 3 + 1] = y * f; M.pos[i * 3 + 2] = z * 0.45;
+        const nx = M.nrm[i * 3], ny = M.nrm[i * 3 + 1], nz = M.nrm[i * 3 + 2], nrad = (nx * x + ny * y) / rr, ux = x / rr, uy = y / rr, tx = nx - nrad * ux, ty = ny - nrad * uy, nr2 = nrad / 1.35, nz2 = nz / 0.45, nl = Math.hypot(tx, ty, nr2, nz2) || 1;
+        M.nrm[i * 3] = (tx + nr2 * ux) / nl; M.nrm[i * 3 + 1] = (ty + nr2 * uy) / nl; M.nrm[i * 3 + 2] = nz2 / nl;
+        M.att[i * 3 + 1] = (Math.atan2(y, x) / TAU + 1) % 1; M.att[i * 3 + 2] = Math.max(-1, Math.min(1, dr / Rr.w)); }
+      out['ring' + k + L] = M; }
     Object.assign(G.MESH, out); SETS[L] = { C, ms: nowMs() - t0 }; return SETS[L]; }
 
   /* ---------- posing: the engine's frame (the hub at the origin; x east, y south, z up; pitched by its sag; scale S) ---------- */
@@ -80,6 +100,9 @@ const SELENARCH_GL = (() => {
     // the rings behind and before (one mesh each: the pass's depth sorts them)
     for (let k = 0; k < 3; k++) { let al = 1, sk = 1; if (k === 2 && M.ringOut > 0) { al = cl(1 - M.ringOut * 1.6); sk = lerp(1, 0.5, M.ringOut); } if (al < 0.02) continue; const B = R0.ringBasis(p, k, M), n = vcross(B.u, B.v);
       put(ME['ring' + k + L], M3(B.u, B.v, n), [0, 0, 0], [sk, sk, sk], { al, spill: ((M.spin[k] % TAU) + TAU) % TAU, glow: 0.4 + 0.5 * menace + 0.3 * (M.roar || 0), wear: k / 3 }); }
+    /* (v476b HB) the hinges: where two rings pass each other (their planes' common line), a gold clamp across both */
+    for (const [ka, kb] of [[0, 1], [1, 2]]) { if (kb === 2 && M.ringOut > 0) continue; const A0 = R0.ringBasis(p, ka, M), B0 = R0.ringBasis(p, kb, M); let d = vcross(vcross(A0.u, A0.v), vcross(B0.u, B0.v)); const dl = vlen(d); if (dl < 0.05) continue; d = vmul(d, 1 / dl);
+      const ra = R0.RINGS[ka], rb = R0.RINGS[kb], x0 = ra.r - ra.w * 0.6, x1 = rb.r + rb.w * 0.6; for (const sg of [-1, 1]) { const dd = vmul(d, sg); put(ME['hinge' + L], Y.along(dd), vmul(dd, x0), [x1 - x0, 1, 1], { wear: 0.4, glow: 0.2 }); } }
     put(ME['keel' + L], null, [0, 0, 0], null, { glow: 0.3 + 0.4 * bare + 0.2 * menace, wear: 0.2 });
     put(ME['hub' + L], null, [0, 0, 0], null, { glow: 0.3 + 0.5 * bare, wear: 0.4 });
     // the lens: its gaze to the pet (the fight's look), a jitter when stunned; the blades' aperture the fight's
