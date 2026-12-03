@@ -1711,13 +1711,13 @@ void main() {
        moving net of caustic light; the black sun's light scattered in the glass round the disc (never over it: uKind the sun's height);
        the beat's wave running down; clear at its middle, thickening toward its edge */
     if (id == 1095) { vec3 gO = vec3(L.x / 92.0, L.y / 7.95, L.z / 60.8); float hz = clamp(L.z / 7.8, 0.0, 1.0), dk = clamp(uWear, 0.0, 1.0), inner = step(dot(uM0 * gO.x + uM1 * gO.y + uM2 * gO.z, uV), 0.0) /* v476c HB: from the dome's true outward normal (its built one points in) */, fr = pow(1.0 - ndv0, 2.4), th = atan(L.y / 0.3, L.x);
-      float gw = abs(fract(hz * 46.0 + 0.6 * vn(vec2(th * 3.0, hz * 5.0))) - 0.5), grow = smoothstep(0.12, 0.0, gw) * (0.4 + 0.6 * vn(vec2(th * 9.0, hz * 30.0)));
+      float gw = abs(lbF(vec2(th * 2.6, hz * 3.4) + 11.0) - 0.5), gw2 = abs(lbF(vec2(th * 6.0, hz * 7.5) + 4.0) - 0.5), grow = (smoothstep(0.02, 0.0, gw) + smoothstep(0.012, 0.0, gw2) * 0.6) * (1.0 - uLow) * smoothstep(1.0, 0.45, hz);   // (v476e HB: the straight growth lines gone: fine wandering capillaries between the veins)
       float wv = exp(-((1.0 - hz) - uSpill) * ((1.0 - hz) - uSpill) / 0.01) * clamp(gl, 0.0, 1.0);
       vec2 cq = vec2(th * 2.2, hz * 5.0); float c1 = vn(cq * 1.7 + vec2(tt * 0.12, -tt * 0.07)), c2 = vn(cq * 2.3 - vec2(tt * 0.09, tt * 0.11) + 3.1), cau = pow(smoothstep(0.7, 0.99, 1.0 - abs(c1 - c2) * 2.2), 4.0) * smoothstep(0.15, 0.6, hz) * (1.0 - uLow * 0.6) * 0.6;
       float dd = length(vec2(L.x, L.z - uKind)) / 2.3, sct = smoothstep(1.0, 1.3, dd) * exp(-max(dd - 1.0, 0.0) * 1.4) * (1.0 - inner);
       float hf = fract(ndv0 * 1.7 + hz * 0.8 + 0.15 * vn(vec2(th * 2.0, hz * 3.0))); vec3 irid = vec3(0.62, 0.7, 0.78) + vec3(0.38, 0.3, 0.28) * cos(6.2832 * (hf + vec3(0.55, 0.35, 0.15)));
       vec3 c = mix(mix(vec3(0.36, 0.66, 0.74), vec3(0.95, 0.96, 1.0), fr), mix(vec3(0.1, 0.32, 0.42), vec3(0.36, 0.6, 0.7), fr), inner) * (0.55 + 0.45 * fr) * (1.0 - dk * 0.5);
-      c += irid * fr * 0.6 * (1.0 - inner * 0.6) + vec3(0.85, 0.92, 1.0) * grow * 0.14 + vec3(0.9, 1.0, 1.05) * cau * 0.4 * (1.0 - dk * 0.7) + vec3(1.0, 0.86, 0.55) * sct * 0.3 * (1.0 - dk * 0.4) + vec3(0.9, 0.95, 1.1) * wv * 0.45;
+      c += irid * fr * 0.6 * (1.0 - inner * 0.6) + vec3(0.3, 0.95, 0.9) * grow * 0.32 * (1.0 - dk * 0.7) + vec3(0.9, 1.0, 1.05) * cau * 0.4 * (1.0 - dk * 0.7) + vec3(1.0, 0.86, 0.55) * sct * 0.3 * (1.0 - dk * 0.4) + vec3(0.9, 0.95, 1.1) * wv * 0.45;
       /* (v476c HB) a wet, living skin: a clear coat (a crisp key glint and a tighter one), two crisp highlight shapes on its front like the
          2D's (one long on its upper left, one small on its right) and a broad soft sheen band, a strong fresnel rim; a faint bioluminescent
          teal glow from within, strongest round the rim, breathing with it (frameOf's beat: sin(bt 0.9)) */
@@ -1728,7 +1728,7 @@ void main() {
       sp3 = max(sp3, hl);
       c += vec3(1.0) * sp3 * 1.25 * (1.0 - inner) + vec3(0.6, 0.72, 0.85) * sp4 * 0.2 + vec3(0.85, 0.93, 1.0) * sheen + vec3(0.7, 0.92, 1.0) * pow(1.0 - ndv0, 3.5) * 0.45 * (1.0 - inner) + uRim * 0.35 * pow(1.0 - ndv0, 3.0) * max(0.0, dot(n, uLR) + 0.4);
       c += vec3(0.25, 0.88, 0.86) * bio * 0.55; c = mix(c, vec3(0.05), dead * 0.8) + vec3(1.0) * fl2 * 0.2;
-      float ga = uAlpha * clamp(0.2 + 0.75 * fr + inner * 0.1 + grow * 0.07 + cau * 0.24 + sct * 0.12 + sp3 + sheen * 0.5 + bio * 0.1 + wv * 0.3, 0.0, 1.0);
+      float ga = uAlpha * clamp(0.2 + 0.75 * fr + inner * 0.1 + grow * 0.12 + cau * 0.24 + sct * 0.12 + sp3 + sheen * 0.5 + bio * 0.1 + wv * 0.3, 0.0, 1.0);
       gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * ga, ga); return; }
     /* (v476b HB) 1096 the inner glass: faint branching veins, the sun's light round it (uKind its height) */
     if (id == 1096) { float hz = clamp(L.z / 7.3, 0.0, 1.0), dk = clamp(uWear, 0.0, 1.0), th = atan(L.y / 0.3, L.x); vec3 c = mix(vec3(0.12, 0.28, 0.38), vec3(0.34, 0.53, 0.66), hz) * (1.0 - dk * 0.4) + vec3(0.3, 0.75, 0.8) * (0.08 + 0.25 * gl) * (1.0 - hz) + vec3(0.5, 0.8, 0.9) * pow(1.0 - ndv0, 3.0) * 0.25;
@@ -1777,6 +1777,15 @@ void main() {
     if (id == 1105) { float al = clamp(sub / 0.4, 0.0, 1.0), sv = uSpill, dkv = clamp(uWear, 0.0, 1.0), pl = exp(-pow((al - (sv - 0.08) * 1.8) / 0.12, 2.0)) + 0.7 * exp(-pow((al - (sv - 0.31) * 1.8) / 0.12, 2.0));
       a = mix(vec3(0.1, 0.3, 0.36), vec3(0.22, 0.5, 0.55), vn(L.xz * 4.0 + L.y)) * (1.0 - dkv * 0.7); rg = 0.22; cc = 0.85;
       emi += vec3(0.3, 1.0, 0.95) * (0.14 + 1.1 * pl) * (1.0 - dkv) * (1.0 - al * 0.35) + vec3(0.4, 0.9, 0.95) * pow(1.0 - ndv0, 2.0) * 0.3 * (1.0 - dkv); }
+    /* (v476e HB) 1106 a glowing vein (sub/0.45 its distance from the heart): teal-aqua light, a bright core and soft edges (the tube's
+       facing), breathing; the heartbeat's double pulse (uSpill, the seconds since the beat) running out along it; uKind 1 a deeper one
+       (dimmer); dark in the eclipse (uWear) */
+    if (id == 1106) { float dn = clamp(sub / 0.45, 0.0, 1.0), sv = uSpill, dkv = clamp(uWear, 0.0, 1.0), deep = clamp(uKind, 0.0, 1.0);
+      float pl = exp(-pow((dn - (sv - 0.08) * 1.5) / 0.08, 2.0)) + 0.7 * exp(-pow((dn - (sv - 0.31) * 1.5) / 0.08, 2.0)), core = pow(ndv0, 1.6), bre = 0.78 + 0.22 * sin(tt * 0.9 + dn * 2.0);
+      float lv = (0.95 * bre + 1.7 * pl) * (0.75 + 0.3 * clamp(gl, 0.0, 1.5)) * (1.0 - dkv * 0.8) * (1.0 - deep * 0.3);
+      vec3 c = mix(vec3(0.18, 0.85, 0.85), vec3(0.85, 1.35, 1.25), core * min(1.0, 0.35 + 0.45 * lv)) * lv; c = mix(c, vec3(0.04), dead * 0.8) + vec3(1.0) * fl2 * 0.2;
+      float gc = uAlpha * (0.3 + 0.7 * core), ga = gc * mix(0.5, 0.85, dkv);   // (light added: its colour over a thin cover, so it glows through the glass)
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * gc, ga); return; }
     if (id == 1097) { /* v476 HB-fix: a BLACK sun (as the 2D's): near-black, no light of its own; its corona a thin white-gold edge (from the local disc, the item's squash leaves the normals unreliable), a crack line down it; uGlow > 0.75 the eclipse's stronger rim */
       vec3 d0 = normalize(L + vec3(0.0001)); float rr = length(vec2(d0.x, (0.32 * d0.y - d0.z) / 1.05)) /* v476b HB: its radius as the screen sees it (y - z), so its rim is even all round */, rimL = smoothstep(0.92, 0.995, rr) * 1.25 /* v476b HB: thinner, brighter */, ek = clamp(gl - 0.75, 0.0, 1.5);
       float crk = smoothstep(0.035, 0.0, abs(d0.x - 0.05 - 0.07 * sin(d0.z * 7.0 + 1.3) - 0.03 * sin(d0.z * 19.0))) * smoothstep(0.97, 0.6, rr) * step(0.0, d0.y);
@@ -1816,6 +1825,15 @@ void main() {
       vec3 c = mix(vec3(0.16, 0.4, 0.52), vec3(0.5, 0.8, 0.9), bnd * 0.45 + 0.2 + 0.25 * vn(vec2(al2 * 22.0, rd * 5.0))) * lw * (uAmb * 0.55 + 0.35);
       c = mix(c, vec3(0.86, 0.92, 1.0) * lw, vein * 0.55) + vec3(0.55, 0.92, 1.0) * fr * 0.5 + vec3(0.6, 1.0, 1.0) * tip * tip * (1.0 + 0.6 * gl) + vec3(0.5, 0.85, 0.95) * 0.06 * gl;
       float tkd = max(0.0, dot(reflect(-uV, n), uLK)), tsp = pow(tkd, 50.0) * 0.6 + pow(tkd, 300.0) * 1.6, tbio = (0.24 + 0.14 * bnd + 0.4 * pow(1.0 - al2, 3.0)) * (0.75 + 0.25 * sin(tt * 0.9 - al2 * 3.0));   /* v476d HB: stronger, brightest at their roots */   // (v476c HB: wet: a clear coat's glints; a faint teal glow along it, its bands pulsing down it)
+      /* (v476e HB) the rim's tentacles and the oral arms (not the attack tendrils: uWear 0.8): clear jelly, brighter where thin, faint bands
+         and nematocyst dots along them, a glow fading toward the tips, the beat's double pulse running down them (uSpill the seconds since
+         it), dark in the eclipse (uKind); the oral arms (+0.2) milky pink-white frills with folds */
+      if (at < 0.5) { float oral = step(0.1, sub), ek = clamp(uKind, 0.0, 1.0), pls = exp(-pow((al2 - (uSpill - 0.15) * 1.3) / 0.09, 2.0)) + 0.7 * exp(-pow((al2 - (uSpill - 0.38) * 1.3) / 0.09, 2.0));
+        float dots = smoothstep(0.5, 0.15, length(vec2(fract(al2 * 46.0) - 0.5, (fract(rd * 3.0 + floor(al2 * 46.0) * 0.5) - 0.5) * 0.7))) * (1.0 - oral), fold = smoothstep(0.3, 0.9, sin(rd * 6.2832 * 6.0 + al2 * 26.0)) * oral;
+        vec3 jc = mix(vec3(0.14, 0.46, 0.55), vec3(0.9, 0.66, 0.86), oral) * lw * (uAmb * 0.45 + 0.35) + mix(vec3(0.4, 0.95, 1.0), vec3(1.0, 0.85, 0.95), oral) * fr * 0.55;
+        jc += vec3(0.35, 0.95, 0.92) * ((0.35 + 0.15 * bnd) * pow(1.0 - al2, 1.5) + 1.1 * pls * (1.0 - al2 * 0.5)) * (1.0 - ek * 0.85) + vec3(0.75, 1.0, 1.0) * dots * 0.25 * (1.0 - ek * 0.7) - vec3(0.2, 0.14, 0.16) * fold + vec3(0.9, 0.5, 0.8) * oral * fr * 0.4 * (1.0 - ek * 0.7);
+        jc += vec3(1.0) * tsp * (1.0 + oral * 0.3); jc = mix(jc, vec3(0.05), dead * 0.8) + vec3(1.0) * fl2 * 0.2;
+        float ja = uAlpha * clamp(0.32 + 0.45 * fr + dots * 0.2 + pls * 0.25 + tsp * 0.5 + fold * 0.2 + oral * 0.1, 0.0, 1.0); gl_FragColor = vec4(vec3(tone(jc.r), tone(jc.g), tone(jc.b)) * ja, ja); return; }
       c += vec3(1.0) * tsp + vec3(0.3, 0.9, 0.9) * tbio + vec3(0.7, 0.95, 1.0) * pow(1.0 - ndv0, 3.0) * 0.3; c = mix(c, vec3(0.05), dead * 0.8) + vec3(1.0) * fl2 * 0.2;
       float ga = uAlpha * clamp(mix(0.5 + 0.4 * fr + vein * 0.25 + tip * 0.3 + tsp * 0.5, 0.95, at * 0.7), 0.0, 1.0); gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * ga, ga); return; }
     /* (v476c HB) the Selenarch's metals: real polished metal under a simple procedural studio (a dark floor, two bright horizon bands, a

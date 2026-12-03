@@ -19,15 +19,19 @@
    (v476d HB) the black sun became a living HEART (1103): a lobed, veined organ lit from within, beating a double thump on the fight's
    beat, its light running out along eight vessels (1105) into the lobes and canals and down the ribs; in the eclipse its light dies and
    it goes black inside the corona. The rim band, the eye sockets and their lids are living flesh (1104). The glow stronger (the bell,
-   the ribs, the tendril roots, wider halos), thinner under Fewer effects. */
+   the ribs, the tendril roots, wider halos), thinner under Fewer effects.
+   (v476e HB) the straight ribs, rings and canals gone: a wild network of glowing veins (1106) grown by a seeded random walk from the rim
+   and the heart's vessels, in the skin and deeper, wrapped round the heart, the beat's pulse running out along them; the bell's straight
+   growth lines now fine wandering capillaries. The rim's tentacles many, thin, of mixed lengths, drifting on travelling waves and
+   trailing as it moves, and frilly oral arms under its middle: two meshes in all (tm, to) in place of seventeen. */
 const YLTHMORA_GL = (() => {
   const MN = MOON3, Y = YUG3, A = AUR3, K = GB_KIT, { TAU, cl, lerp, vadd, vsub, vmul, vlen, vnrm, M3 } = K, lowFx = K.lowFx, nowMs = K.nowMs, sstep = MN.sstep;
   const RIG = () => { try { return typeof FIEND_DEFS !== 'undefined' && FIEND_DEFS.ylthmora ? FIEND_DEFS.ylthmora.RIG : null; } catch (e) { return null; } };
   const M_GLASS = 1095, M_INNER = 1096, M_SUN = 1097, M_PEARL = 1098, M_EYE = 1099, M_TEND = 1100;
   const GOLD = '#E8C46A', GOLD_HI = '#FFF0B8', TIDE_HI = '#7FD8E0', MOON_HI = '#E2EEFF', WHITE = '#FFFFFF', INKC = '#2E5E8C';
   const INFO = { calls: 0, tris: 0, W: 0, H: 0, ms: 0, poseMs: 0 }, SETS = [null, null];
-  const CFG = [{ q: 1, du: 72, dv: 26, tu: 22, tv: 9, rs: 16, rg: 6, hu: 56, hv: 40, vs: 10 }, { q: 0.6, du: 40, dv: 13, tu: 12, tv: 5, rs: 9, rg: 4, hu: 30, hv: 22, vs: 6 }];   // (v476b HB: denser glass, ribs and tendrils on High)
-  const M_RIB = 1101, M_ORGAN = 1102, M_HEART = 1103, M_FLESH = 1104, M_VESS = 1105;   // (v476d HB: the living heart, the fleshy rim, the heart's vessels)   // (v476b HB: the bell's raised ribs; its organs and canals inside)
+  const CFG = [{ q: 1, du: 72, dv: 26, tu: 22, tv: 9, rs: 16, rg: 6, hu: 56, hv: 40, vs: 10, nT: 34, tc: 18, tr: 6, nO: 4, oc: 26, orr: 10 }, { q: 0.6, du: 40, dv: 13, tu: 12, tv: 5, rs: 9, rg: 4, hu: 30, hv: 22, vs: 6, nT: 18, tc: 10, tr: 4, nO: 2, oc: 14, orr: 6 }];   // (v476e HB: nT marginal tentacles in one mesh (tc samples, tr round), nO oral arms)   // (v476b HB: denser glass, ribs and tendrils on High)
+  const M_RIB = 1101, M_ORGAN = 1102, M_HEART = 1103, M_FLESH = 1104, M_VESS = 1105, M_VEIN = 1106;   // (v476d HB: the living heart, the fleshy rim, the heart's vessels)   // (v476b HB: the bell's raised ribs; its organs and canals inside)
   const G = A.model('Ylthmora', () => ({}));
   const gpu = () => !!RIG() && G.on() && !!A.fg();
   // the dome's height at a share s (0 rim .. 1 crown) of its half-angle: the 2D's sin^0.78 profile
@@ -35,21 +39,37 @@ const YLTHMORA_GL = (() => {
     // the bell in its own frame (x across, y toward the viewer, z up from the rim's plane): outer glass and inner glass
     const dome = (kr, m, back) => { const B = GLM.builder(q); B.surf((u, v) => { const th = back ? Math.PI + u * Math.PI : u * TAU, ph = v * Math.PI / 2, sn = Math.sin(ph), h = Math.pow(Math.cos(ph), 0.78), fl = 1 + 0.05 * sn; return [Math.cos(th) * sn * BW * fl * 1.02 * kr, Math.sin(th) * sn * BW * RK * kr, BH * h * kr]; }, C.du, C.dv, () => m, { e: (u, v) => v, a: (u, v) => u }); return B.done(); };
     out['bell' + L] = dome(1, M_GLASS); out['inner' + L] = dome(0.97, M_INNER, true);   // (the inner glass: its far half only, seen through the front, behind the sun)
-    /* (v476b HB) the ribs: raised silver-glass meridians on its outside (the 2D's veins: nine down its front at the 2D's own angles, nine
-       mirrored behind), thicker toward the rim, and the two rings round it; vA.y along a rib 0 crown .. 1 rim */
-    { const B = GLM.builder(q), at = (th, ph, kr) => { const sn = Math.sin(ph), h = Math.pow(Math.cos(ph), 0.78), fl = 1 + 0.05 * sn; return [Math.cos(th) * sn * BW * fl * 1.02 * kr, Math.sin(th) * sn * BW * RK * kr, BH * h * kr]; };
-      const BB = GLM.builder(q), ribA = []; for (let k = 0; k <= 8; k++) { const a = Math.PI * (0.07 + 0.86 * k / 8); ribA.push(a, -a); }
-      for (const th of ribA) { const n = C.rs, back = th < 0 ? 1 : 0; for (let i = 0; i < n; i++) { const v0 = 0.03 + (i / n) * 0.94, v1 = 0.03 + ((i + 1) / n) * 0.94, p0 = at(th, v0 * Math.PI / 2, 1.006), p1 = at(th, v1 * Math.PI / 2, 1.006);
-          (back ? BB : B).tube(p0, p1, 0.035 + 0.035 * v0, 0.035 + 0.035 * v1, M_RIB + back * 0.2, { seg: C.rg, cap0: false, cap1: false }); } }
-      for (const hk of [0.42, 0.74]) { const ph = Math.acos(Math.pow(hk, 1 / 0.78)), N = C.rs * 3; for (let i = 0; i < N; i++) (Math.sin(TAU * (i + 0.5) / N) < 0 ? BB : B).tube(at(TAU * i / N, ph, 1.006), at(TAU * (i + 1) / N, ph, 1.006), 0.032, 0.032, M_RIB + 0.4, { seg: Math.max(4, C.rg - 2), cap0: false, cap1: false }); }
-      out['ribs' + L] = B.done(); out['ribsB' + L] = BB.done(); }   // (the near ribs; the far ones (ribsB) faint through the glass)
+    /* (v476e HB) THE VEINS (once straight ribs and rings): a wild glowing network grown by a seeded random walk (the same every time):
+       thick trunks rise from the rim and from the heart's vessels, wander, fork, thin out and spread over the dome, denser low and near
+       the heart, sparse at the crown, some joining up again; some in the outer skin (veinsO, under the glass), some deeper (veinsI), and a
+       web wrapped round the heart. Tubes in M_VEIN, its fraction (x 0.45) the distance from the heart (the beat's pulse runs out on it).
+       The lighter level keeps the trunks and drops the finest branches */
+    { let sd = 0x5EED1E; const rnd = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      const SH = R0.SUN_H, HC = [0, 0, SH], MAXS = L ? 620 : 1500, WMIN = L ? 0.034 : 0.015, SG = L ? 4 : 5, BO = GLM.builder(q), BI = GLM.builder(q), PTS = [];
+      const dome = kr => ({ id: kr > 0.97 ? 0 : 1, pt: (u, v) => { const ph = v * Math.PI / 2, sn = Math.sin(ph), h = Math.pow(Math.cos(ph), 0.78), fl = 1 + 0.05 * sn; return [Math.cos(u) * sn * BW * fl * 1.02 * kr, Math.sin(u) * sn * BW * RK * kr, BH * h * kr]; }, mu: v => Math.PI / 2 / Math.max(0.15, Math.sin(v * Math.PI / 2)), v0: 0.03, v1: 0.995, sv: 0.03 });
+      const hrt = { id: 2, pt: (u, v) => { const ph = v * Math.PI; return [Math.cos(u) * Math.sin(ph) * 2.6, Math.sin(u) * Math.sin(ph) * 1.9, SH - 0.25 + Math.cos(ph) * 2.95]; }, mu: v => Math.PI / Math.max(0.2, Math.sin(v * Math.PI)), v0: 0.05, v1: 0.93, sv: 0.038 };
+      let ns = 0, nb = 0; const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), mat = p => M_VEIN + 0.45 * Math.min(1, dist(p, HC) / 12);
+      const tube = (B, a, b, w0, w1) => { B.tube(a, b, w0, w1, mat([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]), { seg: SG, cap0: false, cap1: false }); ns++; };
+      function grow(S, B, u, v, a, w, cap) { const st = [[u, v, a, w, nb++]];
+        while (st.length && ns < cap) { let [u0, v0, a0, w0, br] = st.pop(), p0 = S.pt(u0, v0);
+          for (let k = 0; k < 110 && ns < cap; k++) { a0 += (rnd() - 0.5) * 0.75; const ds = S.sv * (0.75 + 0.5 * rnd()), v1 = v0 - Math.cos(a0) * ds, u1 = u0 + Math.sin(a0) * ds * S.mu(v0);
+            if (v1 < S.v0 || v1 > S.v1) break; const w1 = w0 * (0.982 - 0.01 * rnd()); if (w1 < WMIN) break; const p1 = S.pt(u1, v1); tube(B, p0, p1, w0, w1);
+            if (k > 5 && k % 3 === 0) { let best = null, bd = 0.4 + w1; for (const P of PTS) { if (P.s !== S.id || P.b === br) continue; const d = dist(P.p, p1); if (d < bd) { bd = d; best = P; } } if (best && rnd() < 0.6) { tube(B, p1, best.p, w1, Math.min(w1, best.w)); break; } }
+            if (k % 2 === 0) PTS.push({ s: S.id, p: p1, b: br, w: w1 });
+            if (w0 > WMIN * 1.7 && rnd() < (w0 > 0.06 ? 0.13 : 0.08)) { const sg = rnd() < 0.5 ? -1 : 1; st.push([u1, v1, a0 + sg * (0.45 + 0.55 * rnd()), w1 * (0.62 + 0.15 * rnd()), nb++]); a0 -= sg * 0.25; w0 = w1 * 0.9; } else w0 = w1;
+            u0 = u1; v0 = v1; p0 = p1; } } }
+      const OUT = dome(0.997), INN = dome(0.95), c1 = MAXS * 0.55, c2 = MAXS * 0.75;
+      for (let i = 0; i < 18; i++) { const deep = i % 3 === 1; grow(deep ? INN : OUT, deep ? BI : BO, TAU * (i + 0.3 * rnd()) / 18, 0.985, (rnd() - 0.5) * 0.7, (deep ? 0.1 : 0.13) + 0.05 * rnd(), Math.min(c1, ns + c1 / 14)); }
+      for (let k = 0; k < 4; k++) { const th = Math.PI / 8 + k * Math.PI / 2; for (let j = 0; j < 3; j++) grow(INN, BI, th + (rnd() - 0.5) * 0.1, 0.37, j * 2.1 + rnd(), 0.075 + 0.02 * rnd(), Math.min(c2, ns + (c2 - c1) / 10)); }
+      for (let j = 0; j < 12; j++) grow(hrt, BI, TAU * j / 12 + rnd() * 0.4, 0.1 + 0.25 * rnd(), Math.PI + (rnd() - 0.5) * 1.6, 0.06 + 0.025 * rnd(), Math.min(MAXS, ns + (MAXS - c2) / 10));
+      out['veinsO' + L] = BO.done(); out['veinsI' + L] = BI.done(); }
     /* (v476b HB) inside: four horseshoe lobes hanging under the sun (a jelly's gonads, milky and lit from within), eight radial canals down
        the inside of the glass to the rim; the depth squashed as the bell's own (RIMK) */
     { const B = GLM.builder(q); B.push([1, 0, 0], [0, RK, 0], [0, 0, 1], [0, 0, 0]);
       for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2, cx = Math.cos(a) * BW * 0.34, cy = Math.sin(a) * BW * 0.34; B.push([Math.cos(a), Math.sin(a), 0], [-Math.sin(a), Math.cos(a), 0], [0, 0, 1], [cx, cy, BH * 0.12]); B.tor([0, 0, 0], 0.72, 0.25, M_ORGAN, { seg: Math.round(16 * q + 4), rseg: Math.round(8 * q + 3), ph0: 0.5, ph1: TAU - 0.5 }); B.pop(); }
       B.pop();
       const at = (th, ph, kr) => { const sn = Math.sin(ph), h = Math.pow(Math.cos(ph), 0.78); return [Math.cos(th) * sn * BW * kr, Math.sin(th) * sn * BW * RK * kr, BH * h * kr]; };
-      for (let k = 0; k < 8; k++) { const th = Math.PI / 8 + k * Math.PI / 4, n = Math.round(10 * q + 2); for (let i = 0; i < n; i++) B.tube(at(th, (0.06 + 0.92 * i / n) * Math.PI / 2, 0.93), at(th, (0.06 + 0.92 * (i + 1) / n) * Math.PI / 2, 0.93), 0.07, 0.07, M_ORGAN + 0.3, { seg: 4, cap0: false, cap1: false }); }
+      // (v476e HB: the straight canals gone: the veins grown below take their place)
       out['organ' + L] = B.done(); }
     // the rim: a pearl band round the front arc, lappets hanging under it
     { const B = GLM.builder(q), BL = GLM.builder(q), arc = ph => [Math.cos(ph) * BW * 1.07, Math.sin(ph) * BW * RK, 0];
@@ -80,10 +100,27 @@ const YLTHMORA_GL = (() => {
     { const B = GLM.builder(q); B.torX([0, 0, 0], 0.62, 0.17, M_FLESH + 0.1, { seg: Math.round(14 * q + 4), rseg: Math.round(4 * q + 3) }); out['lid' + L] = Y.copies(B.done(), 9); }
     { const B = GLM.builder(q); B.sph([0, 0, 0], 1, M_FLESH + 0.2, Math.round(16 * q + 4)) /* v476d HB: a fleshy socket */; out['pearl' + L] = Y.copies(B.done(), 16); }
     { const B = GLM.builder(q); B.sph([0, 0, 0], 1, M_EYE, Math.round(20 * q + 14));   /* (v476b HB: rounder: a smooth iris edge) */ out['eye' + L] = Y.copies(Y.dirAtt(B.done()), 9); }
+    /* (v476e HB) the tentacles: many in one mesh (a block of columns each: its root's centre, its rings, its tip's centre, so the
+       blocks join only by degenerate strips), rewritten every frame; the frilly oral arms likewise (material +0.2) */
+    const tset = (N, cols, rings, m) => { const blk = cols + 2, M = Y.mkGrid(N * blk - 1, rings, (i, j) => [j / rings, Math.min(1, Math.max(0, (i % blk - 1) / (cols - 1))), m], m); M.blk = blk; M.cols = cols; M.nT = N; return M; };
+    out['tm' + L] = tset(C.nT, C.tc, C.tr, M_TEND); out['to' + L] = tset(C.nO, C.oc, C.orr, M_TEND + 0.2);
     // tendrils: grids rewritten every frame (10 fringe, 7 behind, up to 10 attack tendrils, 6 arms)
     for (let k = 0; k < 33; k++) out['t' + k + L] = Y.mkGrid(C.tu, C.tv, (i, j) => [j / C.tv, i / C.tu], M_TEND);
     Object.assign(G.MESH, out); SETS[L] = { C, ms: nowMs() - t0 }; return SETS[L]; }
 
+  /* (v476e HB) write tentacle k of a multi-tentacle mesh along the points P (Catmull-Rom), radius rad(u, th), flattened by flat */
+  const WP = new Float32Array(3 * 64), WF = new Float32Array(6 * 64);
+  function tWrite(M, k, P, rad, flat) { const cols = M.cols, rings = M.nvv, n1 = M.nu + 1, PP = M.pos, b0 = k * M.blk, m = P.length - 1;
+    for (let i = 0; i < cols; i++) { const f = i / (cols - 1) * m, q = Math.min(m - 1, Math.floor(f)), t = f - q, p0 = P[Math.max(0, q - 1)], p1 = P[q], p2 = P[q + 1], p3 = P[Math.min(m, q + 2)], t2 = t * t, t3 = t2 * t;
+      for (let a = 0; a < 3; a++) WP[i * 3 + a] = 0.5 * (2 * p1[a] + (-p0[a] + p2[a]) * t + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * t2 + (-p0[a] + 3 * p1[a] - 3 * p2[a] + p3[a]) * t3); }
+    let nx = 1, ny = 0, nz = 0;
+    for (let i = 0; i < cols; i++) { const a = Math.max(0, i - 1) * 3, b = Math.min(cols - 1, i + 1) * 3; let tx = WP[b] - WP[a], ty = WP[b + 1] - WP[a + 1], tz = WP[b + 2] - WP[a + 2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+      const dn = nx * tx + ny * ty + nz * tz; nx -= tx * dn; ny -= ty * dn; nz -= tz * dn; let nl = Math.hypot(nx, ny, nz); if (nl < 1e-5) { nx = -ty; ny = tx; nz = 0; nl = Math.hypot(nx, ny) || 1; } nx /= nl; ny /= nl; nz /= nl;
+      WF[i * 6] = nx; WF[i * 6 + 1] = ny; WF[i * 6 + 2] = nz; WF[i * 6 + 3] = ty * nz - tz * ny; WF[i * 6 + 4] = tz * nx - tx * nz; WF[i * 6 + 5] = tx * ny - ty * nx; }
+    for (let j = 0; j <= rings; j++) { const th = j / rings * TAU, c = Math.cos(th), sn = Math.sin(th) * (flat || 1);
+      for (let i = 0; i < cols; i++) { const r = rad(i / (cols - 1), th), o = (j * n1 + b0 + 1 + i) * 3; for (let a = 0; a < 3; a++) PP[o + a] = WP[i * 3 + a] + (WF[i * 6 + a] * c + WF[i * 6 + 3 + a] * sn) * r; }
+      const o0 = (j * n1 + b0) * 3, o1 = (j * n1 + b0 + cols + 1) * 3; for (let a = 0; a < 3; a++) { PP[o0 + a] = WP[a]; PP[o1 + a] = WP[(cols - 1) * 3 + a]; } } }
+  const hs = k => { const x = Math.sin(k * 12.9898 + 4.1) * 43758.5453; return x - Math.floor(x); };
   /* ---------- posing ---------- */
   function pose(FX, m, M, o) { const R0 = RIG(), L = MN.lod(), S0 = set(L), C0 = S0.C, ME = G.MESH, F = R0.frameOf(FX), ox = m.x, oy = m.y, rel = p => [p[0] - ox, p[1] - oy, p[2]], items = [], halo = [], bt = M.bt || 0, fl2 = o.flash ? 1 : 0, dead = o.dead || 0;
     const P = M.P || { sag: 0, wake: 1, sink: 0 }, beat = M.beat || 0, dk = M.dark || 0, sunK = M.sunK == null ? 1 : M.sunK, vis = sstep(0.55, 0.95, P.wake || 0) * (1 - (P.sink || 0)), BW = R0.BW, RK = R0.RIMK;
@@ -100,8 +137,8 @@ const YLTHMORA_GL = (() => {
     // the heart (v476d HB: once the black sun's disc; black again in the eclipse)
     const sp = R0.bellPt(F, 0, R0.SUN_H * (1 - F.sag * 0.25), 0), sR = R0.SUN_R * (1 + dk * 0.12) * (1 - F.sag * 0.1);
     if (sunK > 0.02) { const s0 = sR * 0.98 * hk; items.push({ mesh: ME['heart' + L], o: rel(sp), sc: [s0, s0 * 0.72, s0 * (1 + 0.03 * Math.min(1, thump))], glow: hl, spill: Math.min(3, M.cracks || 0), wear: dk, fx: dead, al: sunK, outline: false, glow2: fl2 }); }
-    items.push({ mesh: ME['ribsB' + L], R: Rb, o: base, sc: [F.kx, 1, F.kz], glow: glw * 0.5, spill: rw, wear: dk, fx: dead, al: 0.3 * (1 - (P.sink || 0) * 0.5), outline: false });
-    items.push({ mesh: ME['ribs' + L], R: Rb, o: base, sc: [F.kx, 1, F.kz], glow: glw, spill: rw, wear: dk, fx: dead, glow2: fl2, al: 1 - (P.sink || 0) * 0.5, outline: false });   // (v476b HB: drawn before the glass: the far ones seen through it, the near ones over it)
+    items.push({ mesh: ME['veinsI' + L], R: Rb, o: base, sc: [F.kx, 1, F.kz], glow: glw, spill: sb, wear: dk, kind: 1, fx: dead, glow2: fl2, al: 0.85 * (1 - (P.sink || 0) * 0.5), outline: false });   // (v476e HB: the veins, deep and round the heart)
+    items.push({ mesh: ME['veinsO' + L], R: Rb, o: base, sc: [F.kx, 1, F.kz], glow: glw, spill: sb, wear: dk, kind: 0, fx: dead, glow2: fl2, al: 1 - (P.sink || 0) * 0.5, outline: false });   // (v476e HB: the veins in the skin, under the glass)   // (v476b HB: drawn before the glass: the far ones seen through it, the near ones over it)
     items.push({ mesh: ME['bell' + L], R: Rb, o: base, sc: [F.kx, 1, F.kz], glow: glw, spill: rw, wear: dk, fx: dead, glow2: fl2, al: 0.8 * (1 - (P.sink || 0) * 0.5), outline: false, kind: R0.SUN_H * (1 - F.sag * 0.25) });
     items.push({ mesh: ME['lap' + L], R: Rb, o: base, sc: [F.kx, 1, 1], glow: glw, spill: rw, wear: dk, fx: dead, glow2: fl2, al: 0.9, outline: false, kind: R0.SUN_H });
     items.push({ mesh: ME['rim' + L], R: Rb, o: base, sc: [F.kx, 1, 1], glow: glw, wear: dk, fx: dead, glow2: fl2 });
@@ -116,10 +153,24 @@ const YLTHMORA_GL = (() => {
       items.push({ mesh: PE, glow: glw, wear: dk, fx: dead, glow2: fl2 }, { mesh: LD, glow: glw, wear: dk, fx: dead, glow2: fl2 }, { mesh: EY, kind: dk > 0.3 ? 1 : 0, glow: 0.6 + dk * 0.8, fx: dead, outline: false }); }
     // the fringe and the tendrils behind (swept tubes along the 2D's own points)
     let nt = 0; const tube = (pts, rad, al, nod) => { const Mg = ME['t' + nt + L]; nt++; Y.sweep(Mg, pts, u => rad(u)); items.push({ mesh: Mg, al, wear: nod || 0.3, fx: dead, glow2: fl2, glow: 0.3 }); };
-    if (vis > 0.02) {
-      const vk = i => 0.78 + 0.5 * (((i * 37 + 11) % 10) / 10);   // (v476b HB: each tendril its own thickness)
-      for (const Bk of R0.BACKT) { const a = Bk.phi, u0 = Math.cos(a) * BW * 0.9, d0 = Math.sin(a) * BW * RK * 0.9, pts = []; for (let i = 0; i <= 8; i++) { const s = i / 8, sw = Math.sin(bt * 0.7 + Bk.ph - s * 3) * 0.9 * s, p = R0.bellPt(F, u0 * (1 + s * 0.35) + sw, -s * 1.2, d0 - s * 1.6); pts.push(rel([p[0], p[1], Math.max(0, p[2] * (1 - s))])); } const k = vk(Bk.ph * 3 | 0); tube(pts, u => (0.31 - u * 0.25) * k, 0.75 * vis); }
-      for (const Fr of R0.FRINGE) { const a = Fr.phi, pts = []; for (let i = 0; i <= 8; i++) { const s = i / 8, sw = Math.sin(bt * 0.8 + Fr.ph - s * 3.4) * 0.7 * s + Math.sin(bt * 0.23) * 0.5 * s, p = R0.bellPt(F, Math.cos(a) * BW * (1.02 - s * 0.05) + sw, -0.3 - s * 0.4, Math.sin(a) * BW * RK * (1 - s * 0.6) + s * 0.2); pts.push(rel([p[0], p[1], p[2] * (1 - s) - s * Fr.len * 0.9])); } const k = vk(Fr.ph * 5 | 0); tube(pts, u => (0.25 - u * 0.21) * k, vis); } }
+    /* (v476e HB) the tentacles, as a real jellyfish's: many round the rim (front and back), long trailing ones and short fine ones between,
+       thin and tapering, each drifting and curling on its own travelling wave and trailing behind as the bell moves; the frilly oral
+       arms hanging from under its middle. Their light (the beat's pulse) in the material (uSpill the seconds since the beat) */
+    { const TM = ME['tm' + L], TO = ME['to' + L], tr = M.mtTr || (M.mtTr = { bx: F.bx, t: bt, v: 0 }), dtt = bt - tr.t; if (dtt > 0 && dtt < 0.25) tr.v += ((F.bx - tr.bx) / dtt - tr.v) * Math.min(1, dtt * 3); tr.bx = F.bx; tr.t = bt;
+      const tv = Math.max(-4, Math.min(4, tr.v)), lo = L === 1, wf = (0.7 + 0.3 * Math.sin(bt * 0.9)), sink = P.sink || 0;
+      if (vis > 0.02) { for (let k = 0; k < TM.nT; k++) { const a = TAU * (k + 0.35 * hs(k)) / TM.nT + 0.05, h1 = hs(k + 7), h2 = hs(k + 19), kind = k % 3 === 0 ? 0 : k % 3 === 1 ? 1 : 2;   // (0 long, 1 mid, 2 short and fine)
+          const root = R0.bellPt(F, Math.cos(a) * BW * (1.0 + 0.03 * h1), -0.4, Math.sin(a) * BW * RK * 1.0), tipZ = (kind === 0 ? -2.2 - 0.4 * h2 : kind === 1 ? 0.4 + 1.2 * h2 : 2.0 + 1.0 * h2) * (lo ? 0.8 : 1) + (lo ? 0.6 : 0), Ln = Math.max(1.2, root[2] - tipZ);
+          const ph = h1 * TAU, fq = 0.7 + 0.5 * h2, out2 = [Math.cos(a), Math.sin(a) * 0.4], pts = [];
+          for (let i = 0; i <= 9; i++) { const sv = i / 9, w1 = Math.sin(bt * fq * 1.6 - sv * 5.5 + ph), w2 = Math.cos(bt * fq * 1.1 - sv * 4.2 + ph * 1.7), amp = (0.35 + 0.55 * Math.pow(sv, 1.2)) * (kind === 2 ? 0.6 : 1) * sv, curl = Math.pow(sv, 3) * 0.6 * Math.sin(sv * 8 + ph + bt * 0.7);
+            pts.push(rel([root[0] + out2[0] * sv * (0.5 + 0.6 * h2) + w1 * amp + curl - tv * 0.5 * sv * sv, root[1] + out2[1] * sv * 0.6 + w2 * amp * 0.6, root[2] - sv * Ln + Math.abs(curl) * 0.3])); }
+          const r0 = kind === 0 ? 0.17 + 0.05 * h2 : kind === 1 ? 0.12 : 0.075; tWrite(TM, k, pts, u => r0 * (1 - 0.88 * Math.pow(u, 0.8)) * (1 + 0.05 * Math.sin(u * 40 + ph)));   // (nematocyst rings swelling along it)
+        }
+        for (let k = 0; k < TO.nT; k++) { const a = Math.PI / 4 + k * TAU / TO.nT + 0.3, root = R0.bellPt(F, Math.cos(a) * BW * 0.12, 0.8, Math.sin(a) * BW * RK * 0.12), Ln = root[2] + 1.6 + 0.8 * hs(k + 3), ph = hs(k + 11) * TAU, pts = [];
+          for (let i = 0; i <= 9; i++) { const sv = i / 9, w1 = Math.sin(bt * 0.9 - sv * 4 + ph) * (0.25 + 0.6 * sv) * sv, w2 = Math.cos(bt * 0.7 - sv * 3.3 + ph) * 0.4 * sv;
+            pts.push(rel([root[0] + Math.cos(a) * sv * 1.6 + w1 - tv * 0.4 * sv * sv, root[1] + Math.sin(a) * sv * 0.6 + w2, root[2] - sv * Ln])); }
+          tWrite(TO, k, pts, (u, th) => 0.66 * (1 - 0.82 * Math.pow(u, 1.3)) * (1 + 0.5 * Math.sin(th * 7 + u * 30 + bt * 1.5 + ph) * (0.4 + 0.6 * u) * Math.pow(Math.abs(Math.cos(th)), 0.6)), 0.4); }   // (a flat ribbon, its edges ruffled into frills that ripple)
+        Y.gridNormals(TM, true); Y.gridNormals(TO, true);
+        items.push({ mesh: TO, al: 0.72 * vis * (1 - sink), wear: 0.3, spill: sb, kind: dk, fx: dead, glow2: fl2, glow: glw, outline: false }, { mesh: TM, al: vis * (1 - sink), wear: 0.3, spill: sb, kind: dk, fx: dead, glow2: fl2, glow: glw, outline: false }); } }
     // the attack tendrils
     if (!m.dead || (P.sink || 0) < 0.99) for (const tn of M.tend || []) { if (!tn.pts || nt >= 27) continue; const w0 = (tn.w || 1) * 0.5; tube(tn.pts.map(rel), u => w0 * (1 - u * 0.75), 1, 0.8); }
     // the black sun's corona, the aura, the veins' pulse (on the painter)
