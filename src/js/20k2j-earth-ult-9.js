@@ -1284,7 +1284,7 @@
       const T = typeof o.T === 'function' ? o.T() : o.T; if (!(T > 0)) return; setScale(T, 0.103 * (1 + 0.02 * (ev - 1)), typeof devicePixelRatio === 'number' ? devicePixelRatio : 1); warmTasks(tier, 0); planBakes(tier, Math.PI / 2); idleBake(); }, 300);
   };
   // (v415 TI) what the GPU model (20k2jz) builds and poses from: the stones, the rig, its proportions
-  U.titan.lib = { model, rig, D0 };
+  U.titan.lib = { model, rig, D0, KP, BASE, PK, blendP, kfPose, walkPose, idlePose, both, legs, POSES: { PUNCH, BACKHAND, SLAM, RISE, WB, PEACE }, draw2D: drawGolem };   /* (v476 HB: the key poses and the 2D painter too, read by the Moon Titan boss, 20zk / 20zka) */
   // the debug door for the harness: the model alone, the poses
   U.titan.__dbg = { FC, CLIPS, bakeStep, planBakes, frameFor, blitFrame, setScale, clipPose, drawGolem, prepGolem, paintGolem, model, rig, kfPose, walkPose, idlePose, mirrorP, KP, POSES: { PUNCH, BACKHAND, SLAM, RISE, WB, PEACE }, D0 };
 })();

@@ -25,6 +25,8 @@ RiftFiend.define({ id: 'ylthmora', name: 'Ylth-Mora', title: 'The Hollow Heart',
   const { TAU, TN } = RiftFiend, K = DunFiend.KIT, { INK, SILVER, MOONSTONE, MOON_HI, INDIGO, TIDE, TIDE_HI, PEARL, GOLD, GOLD_HI, BLACKSUN, ROSE } = MOON;
   const decay = (v, dt, k) => Math.max(0, (v || 0) - dt * k), toward = (v, w, dt, k) => (v || 0) + (w - (v || 0)) * Math.min(1, dt * k), lerp = (a, b, u) => a + (b - a) * u, smooth = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
   const sf = (FX, k) => { const s = FX.H.sfx; if (s && s[k]) s[k](); };
+  /* (v476 HB) the GPU model (YLTHMORA_GL, 20zma): the heart in 3D on this fight's own frame; without it the 2D heart */
+  const YG = () => (typeof YLTHMORA_GL !== 'undefined' ? YLTHMORA_GL : null), KEEP2D = { every: 2, pad: 2 }, ylGPU = () => { const o = YG(); return !!(o && o.gpu()); };
   const LINE = '#1A2234', TEND_B = { col: '#8CC4D6', shade: '#5A94AC', shade2: '#3F7088', hi: '#E2F6FA', line: LINE }, ROSE_HI = '#FFB8D6';
   /* the island (about the arena's centre C): its radius; the bell's axis on the sea (BY), its rim's height, half-width and
      depth, the dome's height, the sun inside; how far it slumps forward onto the sand when spent */
@@ -57,7 +59,7 @@ RiftFiend.define({ id: 'ylthmora', name: 'Ylth-Mora', title: 'The Hollow Heart',
     paintGround(c, A) { paintIsland(c, A); },
     sky(c, W, H, t, cam, T, FX) { paintSky(c, W, H, T, !!(FX && FX.m && FX.m.dead)); },
     skyKey(FX) { return FX.m && FX.m.dead ? 'dawn' : 'hollow'; },
-    overlay(c, FX, t, T) { drawOverlay(c, FX, t, T); },
+    overlay(c, FX, t, T) { { const o = YG(); if (o) o.overlay(c, FX, t, T); } drawOverlay(c, FX, t, T); },   // (v476 HB: its marks laid over on the GPU first (M.ylGL))
     camFocus(FX, m) { const C = FX.C, M = FX.mem; if (!M.P) return null;
       if (m.dead) return M.deadT != null && M.deadT < 3.5 ? { x: C.x, y: C.y - 16, k: 0.7, zoom: 0.42 } : null;
       if (m.act === 'enter') return { x: C.x, y: C.y - 20, k: 0.7, zoom: 0.4 };
@@ -125,9 +127,11 @@ RiftFiend.define({ id: 'ylthmora', name: 'Ylth-Mora', title: 'The Hollow Heart',
     onWeakHit(FX) { FX.mem.recoil = 1; },
     // (it cannot fall before its heart has been broken open)
     holdOn(FX, m) { return !FX.mem.wtDone; },
-    keep: { every: 2, pad: 2 },
-    draw(c, FX, m, X, Y, T, t) { Y += (m.z || 0) * T * 4; if (!(FX.S && FX.S.started)) { demoPaint(c, FX, m, X, Y, T, t); return; } const M = FX.mem, sk = M && M.sink || 0; if (sk > 0.97) return; if (sk > 0.01) { c.save(); c.globalAlpha = 1 - smooth(sk); Y += smooth(sk) * T * 2.5; } const P3 = TN.cam(X, Y, T, m); paintAll(c, FX, m, P3, T); if (sk > 0.01) c.restore(); },
-    drawFx(c, FX, T, t) { drawFx(c, FX, T, t); },
+    get keep() { return ylGPU() ? null : KEEP2D; },   // (v476 HB: the GPU model drawn every frame, one pass)
+    get MODEL() { return YG(); }, preload(P) { const o = YG(); return o ? o.preload(P) : []; },   // (v476 HB)
+    RIG: { BW, BH, RIMK, SUN_H, SUN_R, EYE_PHI, FRINGE, BACKT, frameOf: FX => frameOf(FX), bellPt: (F, u, h, d) => bellPt(F, u, h, d), eyeAt: (F, i) => eyeAt(F, i), heartAt: FX => heartAt(FX) },   // (v476 HB: the fight's frame for YLTHMORA_GL, 20zma)
+    draw(c, FX, m, X, Y, T, t) { Y += (m.z || 0) * T * 4; if (!(FX.S && FX.S.started)) { demoPaint(c, FX, m, X, Y, T, t); return; } { const o = YG(), M = FX.mem; if (o && o.gpu() && !(m.dead && M && M.P && M.P.sink > 0.97) && o.draw(c, FX, m, X, Y, T, t)) return; }   /* (v476 HB: the GPU heart) */ const M = FX.mem, sk = M && M.sink || 0; if (sk > 0.97) return; if (sk > 0.01) { c.save(); c.globalAlpha = 1 - smooth(sk); Y += smooth(sk) * T * 2.5; } const P3 = TN.cam(X, Y, T, m); paintAll(c, FX, m, P3, T); if (sk > 0.01) c.restore(); },
+    drawFx(c, FX, T, t) { { const o = YG(); if (o) o.drawFx(c, FX, T, t); } drawFx(c, FX, T, t); },   // (v476 HB: the pearls, the army and the motes on the GPU first (M.ylAir))
   };
 
   /* ---------- the fight's pieces ---------- */
@@ -379,7 +383,7 @@ RiftFiend.define({ id: 'ylthmora', name: 'Ylth-Mora', title: 'The Hollow Heart',
     c.restore(); }
   function demoPaint(c, FX, m, X, Y, T, t) { const M = FX.mem || {}, C = FX.C || { x: m.x, y: m.y - BOSS_Y };
     if (!M.P) { M.P = { sag: M.demoSag ? 1 : 0, wake: 1, rec: 0, sink: 0 }; M.bt = M.bt || 2; M.sway = 0; M.recoil = 0; M.beat = 0.5; M.beatT = 1; M.dark = M.demoDark ? 1 : 0; M.sunK = 1; M.flare = 0; M.look = [0.1, 0.5]; M.cracks = 0; M.eyes = EYE_PHI.map((a, i) => ({ i, b: M.demoDark ? 0 : i % 2 ? 0.1 : 0.9 })); }
-    const F2 = { C, mem: M, m, S: { enterT: 9 } }; const P3 = TN.cam(X, Y, T, m); paintAll(c, F2, m, P3, T); void t; }
+    const F2 = { C, mem: M, m, S: { enterT: 9, tele: [], weak: {} } }; { const o = YG(); if (o && o.gpu() && o.draw(c, F2, m, X, Y, T, t)) return; } const P3 = TN.cam(X, Y, T, m); paintAll(c, F2, m, P3, T); void t; }   // (v476 HB: the GPU heart in the studio too)
 
   /* ---------- the island's things: the tide-lanterns, the arms rising and falling out of the sea ---------- */
   function drawLantern(c, FX, p, X, Y, T, t) { const M = FX.mem, L = M && M.lan ? M.lan[p.i] : { lit: 0, ch: 0, on: false }, lit = L.lit || 0, ecl = !!(M && M.ecl), lw = Math.max(1.2, T * 0.07), pu = 0.5 + 0.5 * Math.sin(t * 3 + p.i);
@@ -409,6 +413,7 @@ RiftFiend.define({ id: 'ylthmora', name: 'Ylth-Mora', title: 'The Hollow Heart',
     // ripples round its foot
     c.strokeStyle = 'rgba(200,236,244,.35)'; c.lineWidth = Math.max(1, T * 0.06); for (let k = 0; k < 2; k++) { const u = (t * 0.45 + k * 0.5 + A.ph) % 1; c.globalAlpha = 1 - u; c.beginPath(); c.ellipse(X, Y, T * (0.7 + u * 1.3), T * (0.25 + u * 0.45), 0, 0, TAU); c.stroke(); } c.globalAlpha = 1;
     if (h > T * 0.3) { const pts = []; for (let i = 0; i <= 10; i++) { const u = i / 10, cu = u * u; pts.push([X + sw * cu + Math.sin(u * 3 + t + A.ph) * T * 0.15 * u + lean * cu * cu * T * 1.2, Y - h * Math.sin(u * Math.PI * 0.5) + (u > 0.75 ? (u - 0.75) * 4 * T * 0.6 * hk : 0)]); }
+      { const o = YG(), p3 = pts.map(q => [(q[0] - X) / T, 0, (Y - q[1]) / T]); p3.al = dead ? Math.max(0, 1 - (P.sink || 0)) : 1; if (o && o.gpu() && o.drawArm(c, FX, p, X, Y, T, t, p3)) { c.fillStyle = 'rgba(30,58,72,.55)'; c.beginPath(); c.ellipse(X, Y, T * 0.72, T * 0.26, 0, 0, TAU); c.fill(); c.restore(); return; } }   /* (v476 HB: the arm swept in 3D) */
       TN.tubeLite(c, pts, u => T * (0.72 - u * 0.6), Object.assign({ lw, force: true, alpha: dead ? Math.max(0, 1 - (P.sink || 0)) : 1 }, TEND_B));
       // silver nodules down it
       c.fillStyle = 'rgba(244,238,246,.85)'; for (const u of [0.25, 0.45, 0.65]) { const i = Math.round(u * 10), q = pts[i]; c.beginPath(); c.arc(q[0] + T * 0.12, q[1], T * 0.09 * (1.2 - u), 0, TAU); c.fill(); } }
@@ -449,7 +454,7 @@ RiftFiend.define({ id: 'ylthmora', name: 'Ylth-Mora', title: 'The Hollow Heart',
       for (const rr of [r, r - T * 0.4]) { c.strokeStyle = 'rgba(30,24,10,.6)'; c.lineWidth = Math.max(3, T * 0.22); c.beginPath(); c.arc(X, Y, rr, 0, TAU); c.stroke(); c.strokeStyle = GOLD_HI; c.lineWidth = Math.max(2, T * 0.11); c.stroke(); }
       label(c, 'THE BELL\'S REACH', X, Y + r + T * 0.7, T, GOLD_HI, Math.max(11, T * 0.6)); }
     // the telegraphs: tide-dark marks on the pale sand, kept to the island
-    for (const s of FX.S.tele) { if (s.done || !s.ink) continue; const u = clamp(s.age / s.t, 0, 1), hot = u > 0.72, edge = hot ? (Math.sin(t * 18) > 0 ? '#FFFFFF' : TIDE_HI) : TIDE_HI;
+    for (const s of FX.S.tele) { if (s.done || !s.ink || M.ylGL) continue;   /* (v476 HB: M.ylGL, laid over on the GPU) */ const u = clamp(s.age / s.t, 0, 1), hot = u > 0.72, edge = hot ? (Math.sin(t * 18) > 0 ? '#FFFFFF' : TIDE_HI) : TIDE_HI;
       c.save(); islePath(c, FX, Math.min(ISL, M.CR)); c.clip();
       if (s.kind === 'circle') { const X = FX.sx(s.x), Y = FX.sy(s.y), r = s.r * T; c.fillStyle = `rgba(10,22,44,${0.16 + u * 0.4})`; c.beginPath(); c.arc(X, Y, r, 0, TAU); c.fill(); c.strokeStyle = 'rgba(8,14,30,.85)'; c.lineWidth = Math.max(2, T * 0.14); c.stroke(); c.strokeStyle = edge; c.lineWidth = Math.max(1.5, T * 0.08); c.stroke();
         c.strokeStyle = hot ? GOLD_HI : MOON_HI; c.globalAlpha = 0.55 + 0.45 * u; c.lineWidth = Math.max(2, T * 0.1); c.beginPath(); c.arc(X, Y, Math.max(1, r * (1 - u)), 0, TAU); c.stroke(); }
@@ -463,25 +468,25 @@ RiftFiend.define({ id: 'ylthmora', name: 'Ylth-Mora', title: 'The Hollow Heart',
       c.restore(); }
     // tendrils lying on the sand
     const P3 = (x, y, z) => [FX.sx(x), FX.sy(y) - z * T], lw = Math.max(1.2, T * 0.075);
-    if (!m.dead) for (const tn of M.tend) if (tn.lift < 0.25) paintTend(c, P3, T, tn, lw);
+    if (!m.dead && !ylGPU()) for (const tn of M.tend) if (tn.lift < 0.25) paintTend(c, P3, T, tn, lw);   // (v476 HB: drawn with the GPU heart)
     // a pale dawn over the hollow once it falls
     if (M.dawn > 0.01) { const V = K.viewBox(c, 0); c.fillStyle = `rgba(255,236,214,${0.1 * M.dawn})`; c.fillRect(V[0], V[1], V[2] - V[0], V[3] - V[1]); K.glow(c, FX.sx(C.x), FX.sy(C.y + BY) - T * 6, T * 26, '#FFE8CC', 0.4 * M.dawn); }
     c.restore();
     // fallen, it is no longer among the living things on the field: its remains are laid down here, under them all
-    if (m.dead && M.P.sink < 0.999) paintAll(c, FX, m, P3, T); }
+    if (m.dead && M.P.sink < 0.999) { const o = YG(); if (!(o && o.gpu() && o.draw(c, FX, m, FX.sx(m.x), FX.sy(m.y), T, t))) paintAll(c, FX, m, P3, T); } }   // (v476 HB: its remains on the GPU too)
 
   /* ---------- over everything: raised tendrils, the army leaping out of the sea, pearls, the eclipse, the counters ---------- */
   function drawFx(c, FX, T, t) { const M = FX.mem, m = FX.m, C = FX.C, me = FX.me; if (!m || !M.P) return; const P3 = (x, y, z) => [FX.sx(x), FX.sy(y) - z * T], lw = Math.max(1.2, T * 0.075);
     c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
-    for (const tn of M.tend) if (tn.lift >= 0.25 || m.dead) paintTend(c, P3, T, tn, lw);
+    const gl = !!M.ylAir; if (!gl) for (const tn of M.tend) if (tn.lift >= 0.25 || m.dead) paintTend(c, P3, T, tn, lw);   // (v476 HB: gl, the tendrils with the GPU heart; the pearls, the army, the motes on the GPU)
     // the army, leaping out of the sea
-    for (const s of M.surges) { const u = clamp(s.t / s.dur, 0, 1), x = lerp(s.x0, s.x1, u), y = lerp(s.y0, s.y1, u), z = Math.sin(u * Math.PI) * s.h, p = P3(x, y, z), r = T * 0.42;
+    if (!gl) for (const s of M.surges) { const u = clamp(s.t / s.dur, 0, 1), x = lerp(s.x0, s.x1, u), y = lerp(s.y0, s.y1, u), z = Math.sin(u * Math.PI) * s.h, p = P3(x, y, z), r = T * 0.42;
       c.fillStyle = 'rgba(200,236,244,.5)'; for (let k = 1; k <= 3; k++) { const u2 = Math.max(0, u - k * 0.08), q = P3(lerp(s.x0, s.x1, u2), lerp(s.y0, s.y1, u2), Math.sin(u2 * Math.PI) * s.h); c.beginPath(); c.arc(q[0], q[1], r * (0.5 - k * 0.1), 0, TAU); c.fill(); }
       TN.shape(c, TN.ell(p[0], p[1], r, r * 0.85), { col: s.type === 'tideling' ? '#5A8A96' : '#2A2640', shade: s.type === 'tideling' ? '#3A6470' : '#16142A', hi: s.type === 'tideling' ? '#9AD0D8' : '#5A5490', line: LINE, lw: lw * 0.8, r, force: true, spec: 0.6, specAt: [p[0] - r * 0.3, p[1] - r * 0.35] }); }
     // motes dropping from the eye-pearls
-    for (const d of M.falls) { const u = clamp(d.t / d.dur, 0, 1), p = P3(d.x, d.y, d.z0 * (1 - u)); K.glow(c, p[0], p[1], T * 0.9, GOLD_HI, 0.8); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(p[0], p[1], T * 0.16, 0, TAU); c.fill(); }
+    if (!gl) for (const d of M.falls) { const u = clamp(d.t / d.dur, 0, 1), p = P3(d.x, d.y, d.z0 * (1 - u)); K.glow(c, p[0], p[1], T * 0.9, GOLD_HI, 0.8); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(p[0], p[1], T * 0.16, 0, TAU); c.fill(); }
     // the moonpearls: falling out of it, lying on the sand, carried over the pet, flying into its heart
-    if (M.wt) for (const p of M.wt.pearls) { if (p.st === 'in') continue; let q;
+    if (M.wt) for (const p of M.wt.pearls) { if (p.st === 'in') continue; let q; if (gl) { if (p.st === 'lie') label(c, 'MOONPEARL', FX.sx(p.x), FX.sy(p.y) - (0.6 + 1.3) * T, T, '#FFFFFF', Math.max(10, T * 0.52)); continue; }
       if (p.st === 'fall') { const u = clamp(p.t / p.dur, 0, 1); if (u <= 0) continue; q = P3(lerp(p.x0, p.x, u), lerp(p.y0, p.y, u), lerp(p.z0, 0.6, u) + Math.sin(u * Math.PI) * 5); }
       else if (p.st === 'lie') q = P3(p.x, p.y, 0.6 + Math.sin(t * 3 + p.i) * 0.15);
       else if (p.st === 'held') q = P3(me.x, me.y, 2.3 + Math.sin(t * 5) * 0.1);
@@ -496,11 +501,11 @@ RiftFiend.define({ id: 'ylthmora', name: 'Ylth-Mora', title: 'The Hollow Heart',
     if (M.dark > 0.05 && !m.dead) { const F = frameOf(FX); EYE_PHI.forEach((a, i) => { const e = M.eyes[i]; if (e.b > 0.7) return; const p = eyeAt(F, i), q = P3(p[0], p[1], p[2]); K.glow(c, q[0], q[1], T * 1.6, GOLD_HI, 0.75 * M.dark * (1 - e.b)); c.fillStyle = `rgba(255,248,220,${0.9 * M.dark * (1 - e.b)})`; c.beginPath(); c.arc(q[0], q[1], T * 0.2, 0, TAU); c.fill(); });
       const S = sunAt(F), q = P3(S[0], S[1], S[2]); K.glow(c, q[0], q[1], SUN_R * T * 2.6, GOLD, 0.3 * M.dark); }
     // the bared heart: a target ring on the black sun
-    const wk = FX.S.weak.heart; if (wk && !wk.dead) { const S = heartAt(FX), p = P3(S[0], S[1], S[2]), pu = 0.5 + 0.5 * Math.sin(t * 7); c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = GOLD_HI; c.globalAlpha = 0.55 + 0.4 * pu; c.lineWidth = Math.max(2, T * 0.14); c.beginPath(); c.arc(p[0], p[1], T * (SUN_R + 0.5 + pu * 0.3), 0, TAU); c.stroke(); c.restore(); label(c, 'BLACK HEART', p[0], p[1] - T * (SUN_R + 1.4), T, GOLD_HI, Math.max(11, T * 0.62)); }
+    const wk = FX.S.weak.heart; if (wk && !wk.dead) { const S = heartAt(FX), p = P3(S[0], S[1], S[2]), pu = 0.5 + 0.5 * Math.sin(t * 7); c.save(); c.globalCompositeOperation = 'lighter'; if (gl) c.globalAlpha = 0; c.strokeStyle = GOLD_HI; c.globalAlpha = 0.55 + 0.4 * pu; c.lineWidth = Math.max(2, T * 0.14); c.beginPath(); c.arc(p[0], p[1], T * (SUN_R + 0.5 + pu * 0.3), 0, TAU); c.stroke(); c.restore(); label(c, 'BLACK HEART', p[0], p[1] - T * (SUN_R + 1.4), T, GOLD_HI, Math.max(11, T * 0.62)); }
     // the counters, over the pet
     const hy = FX.sy(me.y) - T * 2.4, hx = FX.sx(me.x);
     if (M.hd) { const left = M.hd.left + M.hd.list.length + M.hd.pending; label(c, `THE TIDE · WAVE ${M.hd.wave + 1}/${Math.ceil(HORDE / WAVE)} · ${left} left`, hx, hy, T, TIDE_HI, Math.max(12, T * 0.62)); }
-    else if (M.ecl) { const n = M.lan.filter(L => L.on).length, left = Math.max(0, M.ecl.T - M.ecl.t); label(c, `ECLIPSE · LANTERNS ${n}/4 · ${left.toFixed(0)}s`, hx, hy, T, GOLD_HI, Math.max(12, T * 0.64)); lanternArrows(c, FX, T, t); }
+    else if (M.ecl) { const n = M.lan.filter(L => L.on).length, left = Math.max(0, M.ecl.T - M.ecl.t); label(c, `ECLIPSE · LANTERNS ${n}/4`, hx, hy, T, GOLD_HI, Math.max(12, T * 0.64)); if (!gl) { c.save(); c.lineCap = 'round'; c.strokeStyle = 'rgba(10,10,30,.55)'; c.lineWidth = 5; c.beginPath(); c.arc(hx, hy - T * 0.85, T * 0.4, 0, TAU); c.stroke(); c.strokeStyle = GOLD_HI; c.lineWidth = 3; c.beginPath(); c.arc(hx, hy - T * 0.85, T * 0.4, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(left / M.ecl.T, 0, 1)); c.stroke(); c.restore(); }   /* (v476 HB: no countdown on the field: a draining ring) */ lanternArrows(c, FX, T, t); }
     else if (M.wt) { label(c, M.wt.held ? 'CARRY IT INTO THE BELL\'S REACH' : `MOONPEARLS ${M.wt.n}/3`, hx, hy, T, GOLD_HI, Math.max(12, T * 0.64)); }
     c.restore(); }
   // during the eclipse, a gold arrow at the edge of the view toward each unlit lantern that is off screen

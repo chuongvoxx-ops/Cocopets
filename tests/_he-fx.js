@@ -1,0 +1,12 @@
+// v476 HE: each HE-FX kind (700..704) and the shared kinds it uses (620, 621, 622) laid on a canvas through FGFX: how much light each adds -> shots/v476-HE/studio-fx.png
+const { chromium } = require('/opt/npm-tools/node_modules/playwright'); const path = require('path'), fs = require('fs');
+(async () => {
+  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('file://' + path.resolve(process.env.HTML)); await p.waitForFunction(() => window.NIDHOGG_MOVES && window.NIDHOGG_MOVES.FGFX, null, { timeout: 90000 }); await p.waitForTimeout(1500);
+  const r = await p.evaluate(async () => { const F = window.NIDHOGG_MOVES.FGFX; window.__NG_GL = 1; const ok = F.usable(); const cv = document.createElement('canvas'); cv.width = 1200; cv.height = 260; const c = cv.getContext('2d'); c.fillStyle = '#101018'; c.fillRect(0, 0, 1200, 260);
+    const L = [[700, q => q.quad(700, 100, 130, 90, 0, 0, 30, '#E2EEFF', 1, 3, 0.8, 0)], [701, q => q.quad(701, 300, 130, 95, 0, 0, 60, '#8A94C8', 1, 2, 0.8, 0)], [702, q => q.quad(702, 500, 130, 95, 0, 0, 95, '#7FB8FF', 1, 0.62, -2.4, 1)], [703, q => q.quad(703, 700, 130, 95, 0, 0, 60, '#BFEAF4', 1, 3, 1, 6)], [704, q => q.quad(704, 900, 130, 95, 0, 0, 55, '#B9A6FF', 1, 1, 0.8, 0.15)], [621, q => q.quad(621, 1100, 130, 95, 0, 0, 60, '#B9BCC6', 0.5, 0.13, 0, 0.15)]];
+    const out = {}; for (const [k, f] of L) { for (let i = 0; i < 3; i++) { const Q = F.begin(c, null); f(Q); F.flush(c); await new Promise(r => requestAnimationFrame(r)); } }
+    await new Promise(r => setTimeout(r, 50)); const d = c.getImageData(0, 0, 1200, 260).data; L.forEach(([k], i) => { let s = 0; for (let y = 0; y < 260; y++) for (let x = i * 200; x < i * 200 + 200; x++) { const j = (y * 1200 + x) * 4; s += d[j] + d[j + 1] + d[j + 2] - 16 - 16 - 24; } out[k] = Math.round(s / 1000); });
+    return { ok, out, url: cv.toDataURL() }; });
+  fs.writeFileSync(path.resolve(__dirname, '..', process.env.OUT || 'shots/v476-HE/studio-fx.png'), Buffer.from(r.url.split(',')[1], 'base64')); console.log('usable', r.ok, JSON.stringify(r.out)); console.log('errors', JSON.stringify(errs.slice(0, 4))); await b.close(); })();

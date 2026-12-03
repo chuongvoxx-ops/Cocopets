@@ -1,33 +1,37 @@
-/* ---------- TSUKIMOCHI, THE MOON RABBIT ----------
+/* ---------- (v476 HB) REGOLITH, THE MOON TITAN (once Tsukimochi, the Moon Rabbit: its id 'tsukimochi' kept for saves) ----------
    The Hollow Moon's first boss, in the Great Crater: a round floor of grey regolith some twenty-nine metres across, its
    raised rim strewn with moon boulders, pocked with little craters of its own; beyond the rim the black sky, the
    galaxy's faint band and Gaia hanging blue and green.
-   Tsukimochi is the rabbit in the moon, grown colossal and wicked: a great round sitting rabbit of snow-white fur,
-   cel-shaded, with a big round head, long ears (the right one flops; both twitch and swivel to the pet), a pale gold
-   CRESCENT glowing on its brow, big glossy RED eyes with narrow slit pupils and sly heavy lids, a pink nose that wiggles,
-   a smirk with one little fang, fluffy cheek tufts and a cotton tail. It holds a giant moon-stone pestle, and beside it
-   stands its great stone mortar, full of glowing elixir. Cute and evil at once.
+   The Moon Titan is the Earth Titan (the Titan Earth skill's own golem, 20k2j / 20k2jz) risen on the moon and grown colossal:
+   ~120 stones on its rig of hips, chest, head, arms and jointed hands, moss in its seams, gold light in its fractures, white-green
+   eyes deep under its brow, and a CRESCENT carved in its breast plate. It wields a great moonstone maul as a pestle, and beside it
+   stands its stone mortar, full of glowing elixir. Drawn on the GPU by MOONTITAN_GL (20zka): an independent copy of the skill's
+   model, enlarged, posed every frame from this fight's state; without WebGL the skill's own 2D golem painter on the same poses.
+   Its hit areas, reaches and weak points are this fight's, unchanged (the model's scale is its own).
    Moon Leap: it crouches and leaps out of sight; its shadow grows on a big shown circle under the pet and it comes down
-   there: heavy damage inside, then a slow shockwave ring rolls out (roll through it). It lands so hard its long ears
-   bury themselves in the ground: STUCK and dizzy for a few seconds, its CRESCENT bared (the weak point).
+   there: heavy damage inside, then a slow shockwave ring rolls out (roll through it). It lands so hard its fists are
+   driven into the ground: STUCK and dizzy for a few seconds, its CRESCENT bared (the weak point).
    Pestle Slam: it heaves the pestle overhead and brings it down along a shown lane (in its second phase, two lanes):
    it hurts in the lane only, and the pestle sticks fast in the ground at the lane's end a moment: strike the PESTLE
    there (a weak spot) while it tugs.
    Elixir Brew: it pounds its mortar and the MORTAR swells with glowing elixir (the weak point: blows on it count
    double); a cone is shown from the mortar to the pet. Strike the mortar enough (a meter shows how many) and it
-   CRACKS: the rabbit reels, nothing splashes. Else it splashes the cone with sticky elixir that hurts and lingers,
+   CRACKS: the titan reels, nothing splashes. Else it splashes the cone with sticky elixir that hurts and lingers,
    slowing.
-   Mochi Shake: it pounds the ground; big round moon-mochi drop onto shown circles at the rim and ROLL across the
-   crater along shown lanes, one lane always through the pet.
-   The Warren (at half health): it curls up behind its ears, out of reach, and a warren of thirty little evil moon
-   bunnies pours out of its mortar, a few at a time; a counter shows how many are left. Clear them all and it is
-   EXPOSED: uncurled and dizzy, its crescent bare, for a long damage window. From then on a few bunnies hop out now
+   Boulder Shake: it pounds the ground; moon boulders drop onto shown circles at the rim and ROLL across the crater along
+   shown lanes, one lane always through the pet.
+   The Brood (at half health): it curls up into a boulder, out of reach, and a brood of thirty moonlings (little hopping
+   moon-rock imps) pours out of its mortar, a few at a time; a counter shows how many are left. Clear them all and it is
+   EXPOSED: uncurled and dizzy, its crescent bare, for a long damage window. From then on a few moonlings hop out now
    and then.
-   Between acts it hops back to its spot beside the mortar, near the crater's heart. It is never still: it breathes,
-   blinks, its nose wiggles, its ears twitch and turn, its head tilts, it squashes on landing and rocks back when struck. */
-RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Tsukimochi', title: 'The Moon Rabbit', color: '#F4F2FA', glow: '#FFE29A', accent: '#FFF4D0', biome: 'mare', r: 3.0, els: ['light', 'dark'], phases: 2 }, (() => {
+   Between acts it bounds back to its spot beside the mortar, near the crater's heart. It is never still: it breathes,
+   its head turns to the pet, it crouches and lands heavily, and rocks back when struck. */
+RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', title: 'The Moon Titan', color: '#B8B2A6', glow: '#FFE29A', accent: '#FFF4D0',   /* (v476 HB: the Moon Titan; id kept) */ biome: 'mare', r: 3.0, els: ['light', 'dark'], phases: 2 }, (() => {
   const { TAU, TN, sorted, hit } = RiftFiend, tubeLite = TN.tubeLite, K = DunFiend.KIT;
   const { INK, REG, REG_D, MOONSTONE, MOON_HI } = MOON;
+  /* (v476 HB) the GPU model (MOONTITAN_GL, 20zka): the Earth Titan's golem as an independent enlarged copy; without WebGL the Titan
+     skill's 2D golem painter on the same poses (MT().draw2D) */
+  const MT = () => (typeof MOONTITAN_GL !== 'undefined' ? MOONTITAN_GL : null), KEEP2D = { every: 2, pad: 3 }, mtGPU = () => { const o = MT(); return !!(o && o.gpu()); };
   const decay = (v, dt, k) => Math.max(0, (v || 0) - dt * k), toward = (v, want, dt, k) => (v || 0) + (want - (v || 0)) * Math.min(1, dt * k), lerp = (a, b, u) => a + (b - a) * u;
   const lerp3 = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
   const add3 = (a, b, k) => [a[0] + b[0] * (k == null ? 1 : k), a[1] + b[1] * (k == null ? 1 : k), a[2] + b[2] * (k == null ? 1 : k)], sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -45,13 +49,13 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Tsukimochi', 
   const STONE = '#C6CDDF', STONE_SH = '#9098B6', STONE_SH2 = '#848CAC', STONE_HI = '#F0F3FA';
   const MORT = '#B4BACB', MORT_SH = '#7E859D', MORT_SH2 = '#737A93', MORT_HI = '#E4E7F0';
   const ELIX = '#8FF5DC', ELIX_SH = '#3FBFAE', ELIX_HI = '#E8FFF8', ELIX_D = '#1E7C78';
-  const MOCHI = '#FFFDF6', MOCHI_SH = '#E6DCD4', MOCHI_HI = '#FFFFFF';
+  const MOCHI = '#A9ABB8', MOCHI_SH = '#7E8292', MOCHI_HI = '#D8DAE2';   // (v476 HB: the 2D boulders grey regolith, no longer mochi)
   const LEAPC = '#FFB070', PESTC = '#FF7A9C', ELIXC = '#7FF0D0', MOCHIC = '#FFB938', WAVEC = '#E2EEFF', DANGER = '#FF6A7A', SEALC = '#CFE0FF';
   const FURS = { col: FUR, shade: FUR_SH, shade2: FUR_SH2, hi: FUR_HI, line: INK, glowCol: RIM, glowA: 0.32 };
   // the Great Crater: the floor the pet walks; its spot (home) and its mortar, relative to the crater's heart
   const AR = 14.5, HOME = [0.6, -2.6], MORTP = [-1.25, 0.25], MR = 1.4, MRB = 1.2, MH = 1.45;
-  /* the body (metres; u forward, v to the side, h up): a round sitting rabbit; the big head on top; the ears; the pestle
-     held on its v+ side (the viewer's left when it faces the camera), the floppy ear on the other */
+  /* the body (metres; u forward, v to the side, h up): the fight's hit areas, kept from the old boss (v476 HB: the titan drawn over
+     them); the pestle held on its v+ side (the viewer's left when it faces the camera) */
   const BODY = { u: -0.2, h: 1.68, a: 1.62, b: 1.9, c: 1.62 }, HEAD = { u: 0.35, h: 4.1, a: 1.12, b: 1.72, c: 1.32 }, HAUNCH = { u: -0.3, v: 1.5, h: 0.92, a: 1.3, b: 0.9, c: 0.9 }, NOD = 0.3;
   const FOOT = { u: 0.95, v: 1.25, h: 0.24, a: 0.78, b: 0.42, c: 0.26 }, SHOULDER = { u: 0.75, v: 1.1, h: 2.85 }, TAIL = { u: -1.75, h: 0.9, r: 0.6 };
   const PSIDE = 1, PL = 3.9, BR = 0.6, BL = 2.0, EL = 3.15, EW = 0.98, REACH = 5.4;
@@ -62,8 +66,8 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Tsukimochi', 
   // the attack rotations (the second phase's from half health)
   const CYC1 = ['pestle', 'leap', 'brew', 'mochi', 'pestle', 'brew', 'leap', 'mochi'], CYC3 = ['leap', 'pestle', 'mochi', 'brew', 'pestle', 'leap', 'brew', 'mochi'];
   const WARREN_N = 30, WARREN_CAP = 5;
-  /* ---- the warren: little evil moon bunnies, hopping out of its mortar; they bound at the pet and nip ---- */
-  Object.assign(MON, { moonbun: { name: 'Moon bunny', from: 999, hp: 160, spd: 2.6, r: 0.4, dmg: 12, xp: 6, coin: 0.3, color: '#F6F4FA', bio: [], tip: 'One of Tsukimochi\'s warren: a little white moon bunny with red eyes and a crescent on its brow. It bounds at you and nips.', kit: [] } });
+  /* ---- the brood (the fight's 'warren'): moonlings, little moon-rock imps hopping out of its mortar; they bound at the pet and nip ---- */
+  Object.assign(MON, { moonbun: { name: 'Moonling', from: 999, hp: 160, spd: 2.6, r: 0.4, dmg: 12, xp: 6, coin: 0.3, color: '#A6A2B0', bio: [], tip: 'One of the Moon Titan\'s brood: a hopping lump of moon rock with a glowing crescent slit. It bounds at you and nips.', kit: [] } });   // (v476 HB: the warren's bunny now a moonling; its id, numbers and AI kept)
   Object.assign(DunAI.mon, { moonbun(m, A, X) {
     if (m.launch) { const L = m.launch; L.t += A.dt; const u = clamp(L.t / L.dur, 0, 1); m.x = lerp(L.x0, L.x1, u); m.y = lerp(L.y0, L.y1, u); m.z = lerp(L.z0, 0, u) + Math.sin(u * Math.PI) * L.h; m.mode = 'dash';
       if (u >= 1) { m.launch = null; m.z = 0; m.under = false; m.mode = null; X.ring(m.x, m.y, 0.15, 0.8, 0.3, MOON_HI, 0.3); } return; }
@@ -71,52 +75,42 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Tsukimochi', 
     m.mode = null; m.z = 0; m.face = A.dx >= 0 ? 1 : -1;
     if (m.cd <= 0) { const s = clamp(A.d - 0.15, 0.6, 2.4), a = A.a + (Math.random() - 0.5) * 0.6, T = 0.4; m.hopT = m.hopMax = T; m.hvx = Math.cos(a) * s / T; m.hvy = Math.sin(a) * s / T; } } });
   { const { shade: dShade, stroke, lwOf, MP, EXT, NF, LN } = DunArt;
-    /* a moon bunny: a round white bun of a rabbit facing right, long ears (the back one bent), a red eye under a sly
-       lid, a gold crescent on its brow, a pink nose and a cotton tail; mid-hop it stretches */
-    MP.moonbun = (c, r, ph, o) => { const lw = lwOf(r), air = o.mode === 'dash' ? 1 : 0, wg = Math.sin(ph * TAU), st = air * 0.12;
+    /* (v476 HB) a moonling (the 2D picture; the GPU one is baked with the Moon's brood, 20zi5): a lumpy hopping lump of moon rock,
+       two stubby stone feet, a crescent slit glowing gold in its face, a few pits; mid-hop it stretches */
+    MP.moonbun = (c, r, ph, o) => { const lw = lwOf(r), air = o.mode === 'dash' ? 1 : 0, wg = Math.sin(ph * TAU), st = air * 0.14;
       c.fillStyle = 'rgba(10,12,24,.25)'; c.beginPath(); c.ellipse(0, r * 0.74, r * (0.85 - air * 0.3), r * 0.22, 0, 0, TAU); c.fill();
       c.save(); c.translate(0, -air * r * 0.6);
-      const ear = (x, y, a, L, w, bend) => { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(-w * 0.5, 0); c.quadraticCurveTo(-w * 0.75, -L * 0.6, -w * 0.1 + bend, -L); c.quadraticCurveTo(w * 0.6 + bend, -L * 0.95, w * 0.5, 0); c.closePath(); c.fillStyle = '#F2F0F8'; c.fill(); stroke(c, lw);
-        c.beginPath(); c.moveTo(-w * 0.18, -L * 0.12); c.quadraticCurveTo(-w * 0.3, -L * 0.6, bend * 0.8, -L * 0.86); c.quadraticCurveTo(w * 0.3 + bend * 0.5, -L * 0.6, w * 0.2, -L * 0.12); c.closePath(); c.fillStyle = PINK; c.fill(); c.restore(); };
-      // the far ear, the tail, the body, the near ear
-      ear(r * 0.22, -r * 0.62, -0.35 - air * 0.3 + wg * 0.06, r * 1.15, r * 0.36, -r * 0.25);
-      c.beginPath(); c.ellipse(-r * 0.05, r * 0.12 - st * r, r * (0.8 - st * 0.4), r * (0.6 + st * 0.3), -air * 0.3, 0, TAU); c.fillStyle = dShade(c, '#F6F4FA', r, -r * 0.25, -r * 0.3, 0.32); c.fill(); stroke(c, lw);
-      c.beginPath(); TN.blob(Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU, k = i % 2 ? 1.18 : 0.96; return [-r * 0.86 + Math.cos(a) * r * 0.25 * k, r * 0.05 + Math.sin(a) * r * 0.25 * k]; }))(c); c.fillStyle = '#FFFFFF'; c.fill(); stroke(c, lw * 0.8);
-      c.beginPath(); c.ellipse(r * 0.1, r * 0.58 - air * r * 0.1, r * 0.42, r * 0.14, 0.1, 0, TAU); c.fillStyle = '#E8E4F0'; c.fill(); stroke(c, lw * 0.8);
-      c.beginPath(); c.arc(r * 0.48, -r * 0.3, r * 0.48, 0, TAU); c.fillStyle = dShade(c, '#F8F6FC', r * 0.5, r * 0.3, -r * 0.48, 0.3); c.fill(); stroke(c, lw);
-      ear(r * 0.4, -r * 0.66, 0.18 - air * 0.35 + wg * 0.08, r * 1.25, r * 0.4, 0);
-      // the face: a red eye with a slit, a sly lid, the crescent, the pink nose, a blush, a fang
-      c.fillStyle = '#FFF2F5'; c.beginPath(); c.ellipse(r * 0.64, -r * 0.34, r * 0.16, r * 0.19, 0, 0, TAU); c.fill();
-      c.fillStyle = EYE_RED; c.beginPath(); c.ellipse(r * 0.67, -r * 0.31, r * 0.12, r * 0.15, 0, 0, TAU); c.fill();
-      c.fillStyle = EYE_DD; c.beginPath(); c.ellipse(r * 0.68, -r * 0.31, r * 0.03, r * 0.1, 0, 0, TAU); c.fill();
-      c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(r * 0.62, -r * 0.38, r * 0.045, 0, TAU); c.fill();
-      c.strokeStyle = LN; c.lineWidth = lw * 1.3; c.lineCap = 'round'; c.beginPath(); c.moveTo(r * 0.47, -r * 0.5); c.lineTo(r * 0.82, -r * 0.4); c.stroke();
-      c.fillStyle = rgba(BLUSH, 0.45); c.beginPath(); c.ellipse(r * 0.6, -r * 0.08, r * 0.12, r * 0.06, 0, 0, TAU); c.fill();
-      c.fillStyle = CRES; c.beginPath(); c.arc(r * 0.5, -r * 0.66, r * 0.13, 0.6, 0.6 + TAU * 0.999); c.arc(r * 0.55, -r * 0.7, r * 0.1, 0.6 + TAU * 0.999, 0.6, true); c.fill('evenodd');
-      c.fillStyle = NOSE; c.beginPath(); c.arc(r * 0.94, -r * 0.24, r * 0.07, 0, TAU); c.fill();
-      c.strokeStyle = LN; c.lineWidth = lw * 0.9; c.beginPath(); c.moveTo(r * 0.92, -r * 0.16); c.quadraticCurveTo(r * 0.84, -r * 0.06, r * 0.74, -r * 0.1); c.stroke();
-      c.fillStyle = '#FFFFFF'; c.beginPath(); c.moveTo(r * 0.8, -r * 0.08); c.lineTo(r * 0.86, -r * 0.08); c.lineTo(r * 0.83, r * 0.01); c.closePath(); c.fill();
+      // the feet
+      for (const fx of [-0.32, 0.3]) { c.beginPath(); c.ellipse(r * fx + wg * r * 0.04, r * 0.6 - air * r * 0.12, r * 0.24, r * 0.14, 0, 0, TAU); c.fillStyle = '#7E8294'; c.fill(); stroke(c, lw * 0.8); }
+      // the body: a lumpy stone, lit from the upper left
+      const pts = []; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, k = [1, 0.9, 1.06, 0.94, 1.02, 0.88, 1.05, 0.95, 0.98][i]; pts.push([Math.cos(a) * r * 0.78 * k * (1 - st * 0.4), r * 0.05 + Math.sin(a) * r * 0.66 * k * (1 + st * 0.5) - st * r * 0.1]); }
+      c.beginPath(); TN.blob(pts)(c); c.fillStyle = dShade(c, '#A8A6B4', r, -r * 0.3, -r * 0.35, 0.36); c.fill(); stroke(c, lw);
+      c.fillStyle = 'rgba(60,62,84,.45)'; for (const [x, y, s2] of [[-0.42, 0.18, 0.1], [-0.15, 0.4, 0.07], [0.32, 0.32, 0.08]]) { c.beginPath(); c.ellipse(r * x, r * y, r * s2, r * s2 * 0.7, 0, 0, TAU); c.fill(); }
+      c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(-r * 0.28, -r * 0.3, r * 0.22, r * 0.1, -0.5, 0, TAU); c.fill();
+      // the crescent slit glowing in its face
+      c.save(); c.translate(r * 0.36, -r * 0.1); c.scale(r * 0.2, r * 0.2); c.beginPath(); c.arc(0, 0, 1, -1.9, 1.9); c.arc(0.45, 0, 0.82, 1.9, -1.9, true); c.closePath(); c.fillStyle = '#FFE39A'; c.fill(); c.restore();
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45; blitSized(c, glowSprite('#FFD878'), r * 0.36 - r * 0.4, -r * 0.1 - r * 0.4, r * 0.8, r * 0.8); c.restore();
       c.restore(); };
     Object.assign(EXT, { moonbun: 2.9 }); Object.assign(NF, { moonbun: 4 }); }
   return {
     arenaR: AR, firstAct: 'sit', artY: 0.66, ambient: 'motes',
-    artPoses: [{ name: 'sitting', mem: {} }, { name: 'brewing, the mortar swelling', mem: { elix: 1, swell: 1, evil: 1, pr: 0.6 } }, { name: 'the warren: curled up', mem: { curl: 1, seal: 1 } }, { name: 'stuck: ears in the ground', mem: { stagK: 1, earStuck: 1, dizzy: 1 } }],
-    phaseNames: ['The Great Crater', 'The Great Crater', 'The Warren', 'The Warren'],
+    artPoses: [{ name: 'sitting', mem: {} }, { name: 'brewing, the mortar swelling', mem: { elix: 1, swell: 1, evil: 1, pr: 0.6 } }, { name: 'the brood: curled into a boulder', mem: { curl: 1, seal: 1 } }, { name: 'stuck: fists in the ground', mem: { stagK: 1, earStuck: 1, dizzy: 1 } }],
+    phaseNames: ['The Great Crater', 'The Great Crater', 'The Brood', 'The Brood'],   // (v476 HB: the warren is the titan's brood)
     props(C) { const out = [], R = mulberry32(5150); for (let i = 0; i < 20; i++) { const a = i / 20 * TAU + (R() - 0.5) * 0.18, far = Math.sin(a) < 0.15, s = far ? 1.35 + R() * 0.9 : 0.85 + R() * 0.4; out.push({ kind: 'rock', i, v: i, s, x: C.x + Math.cos(a) * (AR + 0.55 + s * 0.3), y: C.y + Math.sin(a) * (AR + 0.45 + s * 0.2) }); } return out; },
-    propKeep: { every: 30, box: p => [-1.1 * p.s, -1.4 * p.s, 1.1 * p.s, 0.45 * p.s] },
-    drawProp(c, FX, p, X, Y, T) { c.translate(X, Y); DunWorld.PROPS.moonrock(c, T * p.s, p.v); },
+    propKeep: { every: 30, box: p => [-1.1 * p.s, -1.4 * p.s, 1.1 * p.s, 0.45 * p.s], only: p => p.kind !== 'titanHusk' },   // (v476 HB: its fallen stones drawn live, not kept)
+    drawProp(c, FX, p, X, Y, T) { if (p.kind === 'titanHusk') return; c.translate(X, Y); DunWorld.PROPS.moonrock(c, T * p.s, p.v); },
     paintGround(c, A) { paintFloor(c, A); },
     sky(c, W, H, t, cam, T) { paintSky(c, W, H, T); },
-    overlay(c, FX, t, T) { drawOverlay(c, FX, t, T); },
+    overlay(c, FX, t, T) { { const o = MT(); if (o) o.overlay(c, FX, t, T); } drawOverlay(c, FX, t, T); },   // (v476 HB: the floor's marks and warnings laid over on the GPU first (M.mtGL); the 2D overlay keeps the labels)
     /* ---- the fight ---- */
-    init(FX) { const M = FX.mem, m = FX.m, h = homeP(FX); m.noTouch = true; m.x = h.x; m.y = h.y; m.act = 'enter';
+    init(FX) { const M = FX.mem, m = FX.m, h = homeP(FX); m.noTouch = true; m.x = h.x; m.y = h.y; m.act = 'enter'; if (mtGPU()) MT().init(FX);   // (v476 HB: its warnings marked for light)
       Object.assign(M, { home: h, mo: mortarP(FX), bt: 0, hd: Math.PI / 2, hdTo: Math.PI / 2, alt: 14, altV: 0, altP: 14, crouch: 0, crouchTo: 0, lean: 0, leanTo: 0, pr: 0, ps: 0, prTo: 0, psTo: 0, pT: null, pHold: false, pAtM: false,
         elix: 0.2, elixTo: 0.2, swell: 0, crack: 0, mortHit: 0, curl: 0, earStuck: 0, dizzy: 0, evil: 0, evilTo: 0, grin: 0, recoil: 0, hitK: 0, ouch: 0, ouchCd: 0, stagK: 0, seal: 0, look: 0, tilt: 0, aim: Math.PI / 2,
         blink: 0, blinkT: 2.5, blinkA: 0, tw: [0, 0], twT: 1.2, nose: 0, cresHit: 0, flop: 0, flopV: 0,
         hop: null, hopCd: 2.5, sl: null, lp: null, bw: null, mc: null, wr: null, mochi: [], waves: [], craters: [], cracks: [], picks: 0, nextAct: null, last: null, seen: {}, taught: false, landed: false, roared: false, wasStun: false, wasEnter: true, stunKind: null, stunWas: null, trickleT: 9,
         stat: { slams: 0, slamHit: 0, slamMiss: 0, slamDodged: 0, pestStuck: 0, leaps: 0, leapIn: 0, leapOut: 0, stuck: 0, waves: 0, waveHit: 0, wavePass: 0, brews: 0, splashHit: 0, cracks: 0, shakes: 0, mochi: 0, mochiLand: 0, mochiHit: 0, mochiDev: 0, mochiDone: 0, warren: 0, poured: 0, killed: 0, exposed: 0, homeHops: 0 } }); },
     phase(FX, p, lv) { const M = FX.mem, m = FX.m; clearActs(FX, m, M); m.stunT = 0; M.recoil = 0.8; M.hitK = 1;
-      if (lv >= 3) { startWarren(FX, m); FX.H.after(0.9, () => FX.H.banner('THE WARREN', `It curls up behind its ears and its warren pours out of the mortar: clear all ${WARREN_N} and it is EXPOSED`, MOON_HI, 3.0, true)); } },
+      if (lv >= 3) { startWarren(FX, m); FX.H.after(0.9, () => FX.H.banner('THE BROOD', `It curls up into a boulder and its brood of moonlings pours out of the mortar: clear all ${WARREN_N} and it is EXPOSED`, MOON_HI, 3.0, true)); } },
     ai(FX, m, dt) {
       const M = FX.mem, F = FX.S.fast; m.actT += dt; m.noTouch = true;
       switch (m.act) {
@@ -146,8 +140,8 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Tsukimochi', 
         else FX.H.sparks(s[0] + FX.rnd(-0.5, 0.5), s[1] - s[2] - 0.3, Math.random() < 0.5 ? CRES : '#FFFFFF', 3, 3); }
       if (!m.under) FX.parts(bodyParts(m, M)); },
     update(FX, dt) { const M = FX.mem, m = FX.m; if (!m || !M.stat) return; M.bt += dt; const stun = m.stunT > 0, me = FX.me, mo = mortarP(FX);
-      if (!stun) { if (M.wasStun) { M.wasStun = false; M.recoil = 0.7; M.hitK = 0.5; FX.H.text(m.x, m.y - 6.4, M.stunWas === 'exposed' ? 'It shakes itself awake' : M.stunWas === 'cracked' ? 'Its mortar knits itself whole' : 'It wrenches its ears out of the ground', MOON_HI, 13); FX.H.sfx.thud(); FX.H.shake(5, 0.2); M.stunKind = null; } }
-      else M.wasStun = true;
+      if (!stun) { if (M.wasStun) { M.wasStun = false; M.recoil = 0.7; M.hitK = 0.5; FX.H.text(m.x, m.y - 6.4, M.stunWas === 'exposed' ? 'It shakes itself awake' : M.stunWas === 'cracked' ? 'Its mortar knits itself whole' : 'It wrenches its fists out of the ground', MOON_HI, 13); FX.H.sfx.thud(); FX.H.shake(5, 0.2); M.stunKind = null; } }
+      else { if (!M.wasStun) M.stunMax = m.stunT; M.wasStun = true; }   // (v476 HB: stunMax, the stun's length: its draining ring)
       M.recoil = decay(M.recoil, dt, 2.6); M.hitK = decay(M.hitK, dt, 4); M.ouch = decay(M.ouch, dt, 3.2); M.ouchCd = decay(M.ouchCd, dt, 1); M.mortHit = decay(M.mortHit, dt, 4); M.cresHit = decay(M.cresHit, dt, 3);
       // the entrance: it drops out of the black sky beside its mortar, the floor shakes, it pounds the mortar once and grins
       if (m.act === 'enter') { const e = FX.S.enterT || 0, u = clamp(e / 1.3, 0, 1); M.alt = 14 * (1 - u * u);
@@ -157,7 +151,7 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Tsukimochi', 
         if (M.roared) { M.evilTo = 1; M.grin = toward(M.grin, 1, dt, 4); } }
       else if (M.wasEnter) { M.wasEnter = false; M.alt = 0; }
       // the first lesson, once it is sitting
-      if (!M.taught && m.act === 'sit') { M.taught = true; m.actT = -2.4; FX.H.banner('THE MOON RABBIT', 'It pounds the moon\'s elixir with its pestle. Land it from a leap and it is STUCK: strike the glowing CRESCENT on its brow', CRES, 3.0, true); }
+      if (!M.taught && m.act === 'sit') { M.taught = true; m.actT = -2.4; FX.H.banner('THE MOON TITAN', 'It pounds the moon\'s elixir with its pestle. Land it from a leap and it is STUCK: strike the glowing CRESCENT on its brow', CRES, 3.0, true); }
       // the pose: crouch, lean, the pestle's swing, the curl of the warren, the slump of a stagger
       M.crouch = toward(M.crouch, M.crouchTo, dt, M.crouchTo > M.crouch ? 9 : 5); M.crouchTo = 0;
       M.lean = toward(M.lean, M.leanTo, dt, 7); M.leanTo = 0;
@@ -196,20 +190,37 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Tsukimochi', 
       if (key === 'crescent') { M.cresHit = 1; M.recoil = Math.max(M.recoil || 0, 0.5); return; }
       if (key === 'pestle') { M.recoil = Math.max(M.recoil || 0, 0.3); return; }
       if (key !== 'mortar') return; M.mortHit = 1; const W = M.bw; if (m && m.act === 'brew' && W && !W.done) { W.hits++; if (W.hits >= W.need) crackMortar(FX, m, M); } },
-    camFocus(FX, m) { const M = FX.mem, me = FX.me; if (!M || !M.stat || m.dead || m.act === 'enter') return null;
+    camFocus(FX, m) { const M = FX.mem, me = FX.me; if (M && M.mtHusk && m.dead) { const t = (FX.g && FX.g.t) || 0; if (M.mtDeadT == null) M.mtDeadT = t; return t - M.mtDeadT < 4.6 ? frameTitan(FX, m, M, me) : null; }   // (v476 HB: its fall framed whole, then the pet again)
+      if (!M || !M.stat || m.dead || m.act === 'enter') return null;
       if (M.lp && M.lp.tx != null && (M.alt || 0) > 1.5) return { x: M.lp.tx, y: M.lp.ty - 1.2, k: 0.3 };
-      const x = m.x, y = m.y - 2.4, d = Math.hypot(x - me.x, y - me.y) || 1; return { x, y, k: Math.min(0.4, 3.6 / d) }; },
-    keep: { every: 2, pad: 3 },
-    draw(c, FX, m, X, Y, T, t) { Y += (m.z || 0) * T * 4; drawRabbit(c, FX, m, X, Y, T, t); },
-    drawFx(c, FX, T, t) { drawAir(c, FX, T, t); },
+      return frameTitan(FX, m, M, me); },   // (v476 HB: the ~7 m titan, head to feet, and the pet framed together)
+    get keep() { return mtGPU() ? null : KEEP2D; },   // (v476 HB: the GPU model drawn every frame, one pass; the 2D golem kept as a picture every other frame)
+    draw(c, FX, m, X, Y, T, t) { Y += (m.z || 0) * T * 4; { const o = MT(); if (o && o.draw(c, FX, m, X, Y, T, t)) return; } drawTitan2D(c, FX, m, X, Y, T, t); },   // (v476 HB: the GPU titan, else the 2D one)
+    drawFx(c, FX, T, t) { { const o = MT(); if (o) o.drawFx(c, FX, T, t); } drawAir(c, FX, T, t); },   // (v476 HB: the boulders, debris and the mortar's meter on the GPU first (M.mtAir); drawAir keeps the labels)
+    drawPropLive(c, FX, p, X, Y, T, t) { if (p.kind === 'titanHusk') { const o = MT(); if (o) o.drawPropLive(c, FX, p, X, Y, T, t); } },   // (v476 HB: its fall, stone by stone)
+    ending(FX, m) { const o = MT(); return o ? o.ending(FX, m) : null; },   // (v476 HB: the GPU titan comes apart; without it the engine's own fall)
+    get MODEL() { return MT(); }, preload(P) { const o = MT(); return o ? o.preload(P) : []; },   // (v476 HB)
+    RIG: { HEAD, BODY, PSIDE, PL, BR, BL, MR, MRB, MH, AR, pose: (m, M) => pose(m, M), pestle: (m, M, P) => pestle(m, M, P), mortarP: FX => mortarP(FX) },   // (v476 HB: the fight's skeleton for MOONTITAN_GL, 20zka)
   };
 
   /* ---------- the fight's pieces ---------- */
   function homeP(FX) { return { x: FX.C.x + HOME[0], y: FX.C.y + HOME[1] }; }
   function mortarP(FX) { return { x: FX.C.x + MORTP[0], y: FX.C.y + MORTP[1] }; }
+  /* (v476 HB) the camera: the box holding the titan (its head ~7.4 tiles over its feet, its arms and pestle ~3 to a side; the mortar
+     too while it brews) and the pet, fitted into the screen under the HUD (the zoom eased out to 0.42 at most; never closer than the
+     fiend's usual 0.66); a pet too far for both keeps itself in view first */
+  function frameTitan(FX, m, M, me) {
+    const g = FX.g || {}, T0 = (FX.Tz ? FX.Tz() : 40) / (g.zoom || 1), A0 = typeof arc !== 'undefined' && arc ? arc : { W: 390, H: 760 }, W = A0.W || 390, H = A0.H || 760;
+    const top = Math.min(110, H * 0.14), bot = Math.min(60, H * 0.08), side = 12, Wv = Math.max(100, W - 2 * side), Hv = Math.max(100, H - top - bot);
+    let x0 = Math.min(m.x - 3, me.x - 0.8), x1 = Math.max(m.x + 3, me.x + 0.8), y0 = Math.min(m.y - (m.act === 'pestle' || m.act === 'brew' ? 8.6 : 7.4), me.y - 1.1), y1 = Math.max(m.y + 1.3, me.y + 0.8);
+    if (m.act === 'brew') { const mo = mortarP(FX); x0 = Math.min(x0, mo.x - 1.4); x1 = Math.max(x1, mo.x + 1.4); y0 = Math.min(y0, mo.y - 2.6); y1 = Math.max(y1, mo.y + 0.9); }
+    const mul = (g.camK || 1) * (g.zoomP || 1), zE0 = Math.min(Wv / ((x1 - x0) * T0), Hv / ((y1 - y0) * T0)), zoom = Math.max(0.42, Math.min(0.66, zE0 / mul)), px = T0 * zoom * mul;
+    const hw = Wv / 2 / px, hh = Hv / 2 / px; let cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    cx = Math.max(me.x + 0.8 - hw, Math.min(me.x - 0.8 + hw, cx)); cy = Math.max(me.y + 0.8 - hh, Math.min(me.y - 1.1 + hh, cy));
+    return { x: cx, y: cy - (top - bot) / 2 / px, k: 1, zoom }; }
   // a burst of moon dust where something heavy lands (grey billows and grit: no glow on the pale floor, and no ring
   // that could be taken for the shockwave)
-  function dust(FX, x, y, r, n, shake) {
+  function dust(FX, x, y, r, n, shake) { { const o = MT(); if (o && o.dust(FX, x, y, r, n)) { if (shake) FX.H.shake(shake, 0.3); return; } }   // (v476 HB: real stone and dust on the GPU)
     for (let i = 0; i < n; i++) { const a = Math.random() * TAU, d = r * (0.3 + Math.random() * 0.7), life = 0.8 + Math.random() * 0.6; FX.H.part({ kind: 'smoke', x: x + Math.cos(a) * d * 0.6, y: y + Math.sin(a) * d * 0.45, vx: Math.cos(a) * (1 + r * 0.9), vy: Math.sin(a) * (0.6 + r * 0.5) - 0.7, drag: 1.1, life, max: life, size: 0.55 + r * 0.22, color: Math.random() < 0.5 ? '#9A9EAE' : '#B9BCC8' }); }
     for (let i = 0; i < Math.ceil(n / 2); i++) FX.H.part({ kind: 'shard', x: x + FX.rnd(-r, r) * 0.6, y: y + FX.rnd(-r, r) * 0.4, vx: FX.rnd(-4, 4), vy: FX.rnd(-6, -2), g: 12, life: 0.7, max: 0.7, size: 3, rot: Math.random() * 3, vr: 8, color: Math.random() < 0.5 ? REG : REG_D });
     if (shake) FX.H.shake(shake, 0.3); }
@@ -236,7 +247,7 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Tsukimochi', 
     if ((M.hopCd <= 0 && dh > 1.0) || dh > 2.5 || rc > FX.C.R * 0.55) startHop(FX, m, M, F, h);   // (far from its mortar, or pinned out toward the rim, it bounds home at once)
     // the second phase: a few of its warren hop out of the mortar now and then
     if (FX.S.lv >= 3 && (M.trickleT -= dt) <= 0) { M.trickleT = 16; const n = FX.H.mons.filter(q => !q.dead && !q.horde && q.type === 'moonbun').length;
-      if (n < 2) { pour(FX, m, M, false); pour(FX, m, M, false); M.evil = 1; FX.H.text(m.x, m.y - 6.4, 'Bunnies hop out of its mortar', MOON_HI, 13); FX.H.sfx.pop && FX.H.sfx.pop(); } } }
+      if (n < 2) { pour(FX, m, M, false); pour(FX, m, M, false); M.evil = 1; FX.H.text(m.x, m.y - 6.4, 'Moonlings hop out of its mortar', MOON_HI, 13); FX.H.sfx.pop && FX.H.sfx.pop(); } } }
   // a hop to a spot (home by default; a long way home is a bigger bound)
   function startHop(FX, m, M, F, to) { const p = to || homeP(FX), d = Math.hypot(p.x - m.x, p.y - m.y);
     if (d < 0.5) { M.hopCd = 1.5; return false; }
@@ -309,7 +320,7 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Tsukimochi', 
     M.lp = null; stuck(FX, m, M); }
   function stuck(FX, m, M) { const first = !M.seen.stuck; M.seen.stuck = true; endAct(m, M); M.stat.stuck++;
     m.stunT = Math.max(m.stunT || 0, FX.S.lv >= 3 ? 2.9 : 3.4); M.stunKind = 'stuck'; M.stunWas = 'stuck';
-    FX.H.banner('STUCK!', first ? 'Its ears are buried in the ground and it is dizzy: strike its glowing CRESCENT. Roll through the shockwave ring!' : 'Ears stuck in the ground: strike the crescent!', CRES, first ? 2.6 : 1.4, true); }
+    FX.H.banner('STUCK!', first ? 'Its fists are buried in the ground and it is dizzy: strike its glowing CRESCENT. Roll through the shockwave ring!' : 'Fists stuck in the ground: strike the crescent!', CRES, first ? 2.6 : 1.4, true); }
   /* the shockwave: a slow ring rolling out over the floor from where it landed; roll through it as it passes */
   function updWaves(FX, m, M, dt) { const me = FX.me;
     for (const w of M.waves) { w.t += dt; if (w.t < w.delay) continue; w.r += w.v * dt;
@@ -344,12 +355,12 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Tsukimochi', 
     FX.H.sparks(mo.x, mo.y - MH, ELIX, 22, 6); FX.H.ring(mo.x, mo.y, 0.3, 3.0, 0.45, ELIXC, 0.3); FX.H.shake(10, 0.3); FX.H.sfx.crash(); FX.H.sfx.crack();
     for (let i = 0; i < 14; i++) { const a = Math.random() * TAU; FX.H.part({ kind: 'smoke', x: mo.x, y: mo.y - MH * 0.5, vx: Math.cos(a) * 3, vy: Math.sin(a) * 1.5 - 1, drag: 1.2, life: 0.9, max: 0.9, size: 1.0, color: '#C8CCD8' }); }
     FX.H.hitMon(m, FX.S.barHP * 0.02, { flat: true, pierce: true });
-    FX.H.banner('CRACKED!', first ? 'Its mortar cracked under your blows and the brew is spoiled: it reels. Strike its CRESCENT!' : 'The mortar cracked: strike the crescent!', ELIXC, first ? 2.4 : 1.4, true); }
+    FX.H.banner('CRACKED!', first ? 'Its mortar cracked under your blows and the brew is spoiled: it reels. Strike the CRESCENT on its brow!' : 'The mortar cracked: strike the crescent!', ELIXC, first ? 2.4 : 1.4, true); }
 
   /* ---- Mochi Shake: it pounds the ground; moon-mochi fall from the rim onto shown circles and roll along shown lanes ---- */
   function startMochi(FX, m) { const M = FX.mem, F = FX.S.fast, P = FX.S.lv; m.act = 'mochi'; m.actT = 0;
     M.mc = { age: 0, p1: 0.62 / F, p2: 1.1 / F, n: P >= 3 ? 5 : 3, spawned: false, two: false }; M.stat.shakes++; FX.H.sfx.hum();
-    say(FX, 'mochi', 'MOCHI SHAKE', 'It pounds the crater: moon-mochi drop from the rim onto the shown circles and ROLL down their lanes. Get out of the lanes', MOCHIC); }
+    say(FX, 'mochi', 'BOULDER SHAKE', 'It pounds the crater: moon boulders drop from the rim onto the shown circles and ROLL down their lanes. Get out of the lanes', MOCHIC); }
   function mochiStep(FX, m, M, dt) { const S = M.mc; if (!S) { endAct(m, M); return; } S.age += dt; M.hdTo = FX.angPet(m.x, m.y); M.evilTo = 1;
     const P = pose(m, M), g = P.Wb(4.3, PSIDE * 0.7, BR); M.pHold = true; M.pT = [g[0], g[1], BR];
     // it heaves the pestle up and brings it down on the ground before it, twice
@@ -361,21 +372,21 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Tsukimochi', 
     if (S.two && !M.mochi.length && S.age > S.p2 + 0.5) { M.mc = null; endAct(m, M); } }
   function pound(FX, m, M, g) { M.crouch = 0.8; M.recoil = 0.2; M.flopV -= 4; FX.H.sfx.crash(); FX.H.sfx.thud(); FX.H.shake(12, 0.4); dust(FX, g[0], g[1], 1.8, 12, 0); }
   // lanes for the mochi: the first through the pet (whatever it does), the others crossing the crater elsewhere; none
-  // through the rabbit or its mortar if that can be helped
+  // through the titan or its mortar if that can be helped
   function spawnMochi(FX, m, M, n) { const C = FX.C, me = FX.me, F = FX.S.fast, P = FX.S.lv, Rl = AR - 0.9, lanes = [], mo = mortarP(FX);
     const laneAt = (a, off) => { const d = [Math.cos(a), Math.sin(a)], e = [-d[1], d[0]], hc = Math.sqrt(Math.max(0, Rl * Rl - off * off)); const S = [C.x + e[0] * off - d[0] * hc, C.y + e[1] * off - d[1] * hc], E = [C.x + e[0] * off + d[0] * hc, C.y + e[1] * off + d[1] * hc]; return { a, d, e, off, S, E, len: hc * 2, hc, perp: (x, y) => Math.abs((x - S[0]) * e[0] + (y - S[1]) * e[1]) }; };
     for (let i = 0; i < n; i++) { let best = null;
       for (let k = 0; k < 400 && !best; k++) { const relax = k > 150, a = Math.random() * TAU, e = [-Math.sin(a), Math.cos(a)];
         const off = i === 0 ? (me.x - C.x) * e[0] + (me.y - C.y) * e[1] : FX.rnd(-Rl * 0.75, Rl * 0.75);
         if (Math.abs(off) > Rl - 2.2) continue; const L = laneAt(a, off); if (L.hc < 4.5) continue;
-        if (L.perp(m.x, m.y) < (k > 280 ? 3.4 : 4.0)) continue;   // never through the rabbit
+        if (L.perp(m.x, m.y) < (k > 280 ? 3.4 : 4.0)) continue;   // never through the titan
         if (L.perp(mo.x, mo.y) < MR + 1.1 && !(relax && i === 0)) continue;   // nor its mortar
         if (i > 0 && L.perp(me.x, me.y) < (relax ? 2.4 : 2.8)) continue;   // only one lane over the pet
         if (Math.hypot(me.x - L.S[0], me.y - L.S[1]) < 3) continue;   // not dropped on its head
         if (lanes.some(Q => { const par = Math.abs(Math.sin(Q.a - a)) < 0.4; return par && Math.abs((L.S[0] - Q.S[0]) * Q.e[0] + (L.S[1] - Q.S[1]) * Q.e[1]) < (relax ? 2.1 : 2.8); })) continue;
         best = L; }
-      // the pet hugging the rabbit (no lane through it clears the rabbit): of all the lanes through the pet, the one
-      // that keeps farthest from the rabbit (it may brush its fur), so the pet's lane is always there
+      // the pet hugging the titan (no lane through it clears the titan): of all the lanes through the pet, the one
+      // that keeps farthest from the titan (it may brush its stones), so the pet's lane is always there
       if (!best && i === 0) { let sc = -1; for (let k = 0; k < 72; k++) { const a = k / 72 * TAU, e = [-Math.sin(a), Math.cos(a)], off = (me.x - C.x) * e[0] + (me.y - C.y) * e[1]; if (Math.abs(off) > Rl - 1.0) continue; const L = laneAt(a, off); if (L.hc < 3) continue; const s = Math.min(4, L.perp(m.x, m.y)) + (Math.hypot(me.x - L.S[0], me.y - L.S[1]) > 3 ? 1 : 0); if (s > sc) { sc = s; best = L; } } }
       if (!best) continue; lanes.push(best);
       M.mochi.push(Object.assign({}, best, { x: best.S[0], y: best.S[1], s: 0, r: 0.85 + Math.random() * 0.2, t: 0, fall: (1.1 + i * 0.3) / F, z: 9, state: 'fall', hit: false, spin: Math.random() * TAU, v: (P >= 3 ? 7.2 : 6.2) * F, seed: Math.floor(Math.random() * 1e4), rt: 0, sq: 0 })); M.stat.mochi++; } }
@@ -409,7 +420,7 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Tsukimochi', 
   function expose(FX, m, M) { const B = M.wr, all = B && B.killed >= B.total; M.wr = null; FX.untarget(false); endAct(m, M); M.stat.exposed++; M.hop = null; M.alt = 0;
     m.stunT = Math.max(m.stunT || 0, all ? 7 : 4); M.stunKind = 'exposed'; M.stunWas = 'exposed'; M.recoil = 1;
     FX.H.sfx.crash(); FX.H.shake(12, 0.5); FX.H.sparks(m.x, m.y - 3, SEALC, 30, 7); FX.H.ring(m.x, m.y, 1, 6, 0.6, SEALC, 0.35);
-    FX.H.banner('EXPOSED!', all ? 'Its warren is gone and it uncurls, dizzy: strike its CRESCENT, hard!' : 'It uncurls: strike its crescent!', CRES, 2.6, true); }
+    FX.H.banner('EXPOSED!', all ? 'Its brood is gone and it uncurls, dizzy: strike its CRESCENT, hard!' : 'It uncurls: strike its crescent!', CRES, 2.6, true); }
   // one of its warren: it hops out of the mortar to a spot on the floor
   function pour(FX, m, M, horde) { const mo = mortarP(FX), me = FX.me, a0 = Math.atan2(me.y - mo.y, me.x - mo.x); let p = null;
     for (let k = 0; k < 14 && !p; k++) { const a = a0 + FX.rnd(-1.4, 1.4), d = FX.rnd(3.0, 7.0), q = { x: mo.x + Math.cos(a) * d, y: mo.y + Math.sin(a) * d }; if (FX.inArena(q.x, q.y, 1.6) && Math.hypot(q.x - me.x, q.y - me.y) > 2.6 && Math.hypot(q.x - m.x, q.y - m.y) > 3.4) p = q; }
@@ -451,212 +462,30 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Tsukimochi', 
     const d = norm3(sub3(hp, grip)), head = add3(grip, d, PL); let ax = cross3(d, [0, 0, 1]); ax = len3(ax) > 0.25 ? norm3(ax) : dir(0, 1, 0); if (dot3(ax, dir(0, 1, 0)) < 0) ax = [-ax[0], -ax[1], -ax[2]];
     return { grip, head, d, ax }; }
 
-  // the other paw: on the handle below the first when it can reach, else curled before its belly (rubbing gleefully)
-  function offPaw(P, M, S, Pp) { const on = add3(Pp.grip, Pp.d, -0.5), d = len3(sub3(on, S)), k = smooth((d - 2.2) / 0.7), bt = M.bt || 0, free = P.Wb(1.35, -PSIDE * 0.75, 2.2 + Math.sin(bt * 6) * 0.06 * (M.evil || 0)); return lerp3(on, free, k); }
-  /* ---------- painting Tsukimochi ---------- */
+  /* (v476 HB) the titan without WebGL: the Titan skill's own 2D golem painter (20k2j) on the fight's poses (MOONTITAN_GL.titanPose),
+     with the 2D mortar and pestle, sorted by depth as the rabbit's parts were; little moons circling it when it is dizzy */
+  function drawTitan2D(c, FX, m, X, Y, T, t) { const M = FX.mem || {}, P = pose(m, M), P3 = TN.cam(X, Y, T, m), lw = Math.max(1.3, T * 0.06), bt = M.bt || t, mo = mortarP(FX), parts = [], o = MT(), alt = P.alt;
+    parts.push({ at: [mo.x, mo.y, 0], draw: () => drawMortar(c, FX, M, P3, T, lw, mo, bt) });
+    const sa = clamp(1 - Math.max(0, alt) / 4, 0, 1); if (sa > 0.02) { const g0 = P3(P.B.x, P.B.y, 0), k = 1 / (1 + Math.max(0, alt) * 0.15); K.shade(c, g0[0] + T * 0.2, g0[1] + T * 0.4, T * 3.4 * k, T * 2.0 * k, 0.55 * sa, '#141626'); }
+    if (alt <= 26) { const Pp = pestle(m, M, P), pm = lerp3(Pp.grip, Pp.head, 0.55);
+      parts.push({ at: [P.B.x, P.B.y, 1.5], draw: () => { if (o) o.draw2D(c, FX, m, X, Y, T, t); } });
+      parts.push({ at: M.pAtM && M.ps > 0.3 ? [mo.x, mo.y + 0.05, 0.2] : [pm[0], pm[1] + 0.4, pm[2]], draw: () => drawPestle(c, P3, T, lw, Pp, M) });
+      if (M.pAtM && M.ps > 0.3) parts.push({ at: [mo.x, mo.y + 0.12, 0.2], draw: () => drawMortarLip(c, M, P3, T, lw, mo) }); }
+    sorted(parts).forEach(p => p.draw());
+    if (alt > 26) return;
+    // (v476 HB) stunned, a glowing crescent seal exactly on the fight's weak point (the 2D golem has no carved brow to put it on)
+    { const w = FX.S && FX.S.weak && FX.S.weak.crescent; if (w && !w.dead && m.stunT > 0) { const x = X + (w.x - m.x) * T, y = Y + (w.y - m.y) * T, r = T * 0.62, k = 0.85 + 0.15 * Math.sin(bt * 5);
+      c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(x, y, 0, x, y, r * 2.2); g.addColorStop(0, rgba(CRES, 0.5 * k)); g.addColorStop(1, rgba(CRES, 0)); c.fillStyle = g; c.fillRect(x - r * 2.2, y - r * 2.2, r * 4.4, r * 4.4); c.restore();
+      c.save(); c.translate(x, y); c.scale(r, r); crescentPath(c, 1, -0.6); c.fillStyle = rgba('#FFF4C8', 0.95); c.fill(); c.lineWidth = 0.12; c.strokeStyle = rgba(CRES, 0.9); c.stroke(); c.restore(); } }
+    if ((M.dizzy || 0) > 0.4 && m.stunT > 0) { const q = P3(...add3(P.H0, [0, 0, HEAD.c + 0.9])); for (let i = 0; i < 4; i++) { const a = bt * 3.2 + i * TAU / 4, x = q[0] + Math.cos(a) * T * 1.4, y = q[1] + Math.sin(a) * T * 0.35; if (i % 2) TN.twinkle(c, x, y, T * 0.24, '#FFFFFF', 0.95); else { c.fillStyle = CRES; c.strokeStyle = INK; c.lineWidth = Math.max(1, lw * 0.6); c.beginPath(); c.arc(x, y, T * 0.18, 0.5, 0.5 + TAU); c.arc(x + T * 0.08, y - T * 0.05, T * 0.14, 0.5 + TAU, 0.5, true); c.fill('evenodd'); } } } }
+  /* (v476 HB) the rabbit's 2D painting removed: the titan is drawn by MOONTITAN_GL (20zka) or, without WebGL, by drawTitan2D; the
+     pestle's and the boulders' 2D pictures keep these two helpers */
   function hull(P) { const pts = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], hi = [];
     for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
     for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (hi.length >= 2 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
     return lo.slice(0, -1).concat(hi.slice(0, -1)); }
-  /* a fluffy outline: the screen ellipse of an ellipsoid with soft tufts along its rim where mask(screen angle) says
-     (0 right, PI/2 down) */
-  function fluff(p, ex, ey, rot, n, amp, mask, seed) { const R = mulberry32(seed || 1), out = [], cr = Math.cos(rot), sr = Math.sin(rot);
-    for (let i = 0; i < n; i++) { const th = i / n * TAU, x0 = Math.cos(th) * ex, y0 = Math.sin(th) * ey, x = x0 * cr - y0 * sr, y = x0 * sr + y0 * cr, w = mask ? mask(Math.atan2(y, x)) : 1, k = i % 2 ? 1 + amp * w * (0.7 + R() * 0.6) : 1 - amp * w * 0.2;
-      out.push([p[0] + x * k, p[1] + y * k]); }
-    return out; }
-  // a fluffy toon ellipsoid
-  function furBall(c, P3, T, th, g, A, o, fl) { const [ex, ey, rot] = K.ell3(A[0], A[1], A[2], th), p = P3(g[0], g[1], g[2]);
-    const pts = fluff(p, ex * T, ey * T, rot, fl ? fl.n || 30 : 30, fl ? fl.amp : 0.05, fl && fl.mask, fl && fl.seed);
-    TN.shape(c, TN.blob(pts), Object.assign({ r: Math.max(ex, ey) * T, specAt: [p[0] - ex * T * 0.35, p[1] - ey * T * 0.45], force: true }, FURS, o || {})); return { p, ex: ex * T, ey: ey * T, rot }; }
-  // paint in a surface's own plane (units of metres, x along e1, y along e2), so a feature turns and foreshortens with it
-  function onPlane(c, P3, F, fn) { const o = P3(F.p[0], F.p[1], F.p[2]), a = P3(F.p[0] + F.e1[0], F.p[1] + F.e1[1], F.p[2] + F.e1[2]), b = P3(F.p[0] + F.e2[0], F.p[1] + F.e2[1], F.p[2] + F.e2[2]);
-    const det = (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); if (Math.abs(det) < 1e-3) return;
-    c.save(); if (F.vis != null) c.globalAlpha *= clamp((F.vis - 0.04) * 7, 0, 1); c.transform(a[0] - o[0], a[1] - o[1], b[0] - o[0], b[1] - o[1], o[0], o[1]); fn(c); c.restore(); }
-  function drawRabbit(c, FX, m, X, Y, T, t) {
-    const M = FX.mem || {}, P = pose(m, M), P3 = TN.cam(X, Y, T, m), lw = Math.max(1.3, T * 0.06), bt = M.bt || t, alt = P.alt, mo = mortarP(FX), parts = [];
-    // its mortar stands on the floor whatever the rabbit does
-    const mAt = [mo.x, mo.y, 0];
-    parts.push({ at: mAt, draw: () => drawMortar(c, FX, M, P3, T, lw, mo, bt) });
-    // its shadow on the floor (gone once it is high)
-    const sa = clamp(1 - Math.max(0, alt) / 4, 0, 1); if (sa > 0.02) { const g0 = P3(P.B.x, P.B.y, 0), k = 1 / (1 + Math.max(0, alt) * 0.15); K.shade(c, g0[0] + T * 0.2, g0[1] + T * 0.4, T * 3.9 * k, T * 2.3 * k, 0.55 * sa, '#141626'); }
-    if (alt <= 26) {
-      const tint = M.seal || 0, fw = [P.cf, P.sf], hc = P.H0, Pp = pestle(m, M, P);
-      const at = (p, du) => [p[0] + fw[0] * (du || 0), p[1] + fw[1] * (du || 0), p[2]];
-      parts.push({ at: at(P.Wb(TAIL.u, 0, TAIL.h), -0.3), draw: () => drawTail(c, P, P3, T, lw, M, tint) });
-      for (const sd of [-1, 1]) {
-        const hz = P.Wb(HAUNCH.u, sd * HAUNCH.v, HAUNCH.h), ft = P.Wb(FOOT.u, sd * FOOT.v, FOOT.h);
-        parts.push({ at: at(hz, 0.9), draw: () => drawHaunch(c, P, P3, T, lw, sd, M, tint) });
-        parts.push({ at: at(ft, 0.6), draw: () => drawFoot(c, P, P3, T, lw, sd, M, tint) });
-        const er = P.Wh(HEAD.u - 0.1, sd * 0.5, HEAD.h + 1.05); parts.push({ at: (M.curl || 0) > 0.4 ? at(hc, 1.5) : at([er[0], er[1], hc[2]], -0.75), draw: () => drawEar(c, FX, P, P3, T, lw, sd, M, bt, tint) });
-        parts.push({ at: at(hc, -0.4), draw: () => drawCheek(c, P, P3, T, lw, sd, M, tint) });
-        const S = P.Wb(SHOULDER.u, sd * SHOULDER.v, SHOULDER.h), paw = sd === PSIDE ? Pp.grip : offPaw(P, M, S, Pp);
-        parts.push({ at: [paw[0], paw[1], paw[2] + 0.4], draw: () => drawArm(c, P, P3, T, lw, sd, S, paw, Pp, M, tint) }); }
-      const bc = P.Wb(BODY.u, 0, BODY.h);
-      parts.push({ at: at(bc, 0.2), draw: () => drawBody(c, P, P3, T, lw, M, tint) });
-      parts.push({ at: [hc[0], hc[1], hc[2]], draw: () => drawHead(c, FX, P, P3, T, lw, M, bt, tint) });
-      // the pestle: the handle by its middle, the drum at its end (in the mortar, it is drawn over the bowl, under the
-      // mortar's front lip)
-      const pm = lerp3(Pp.grip, Pp.head, 0.55);
-      parts.push({ at: M.pAtM && M.ps > 0.3 ? [mo.x, mo.y + 0.05, 0.2] : [pm[0], pm[1], pm[2]], draw: () => drawPestle(c, P3, T, lw, Pp, M) });
-      if (M.pAtM && M.ps > 0.3) parts.push({ at: [mo.x, mo.y + 0.12, 0.2], draw: () => drawMortarLip(c, M, P3, T, lw, mo) });
-    }
-    sorted(parts).forEach(p => p.draw());
-    if (alt > 26) return;
-    // curled in the warren: a moonstone sheen over its fur, soft
-    const tint = M.seal || 0;
-    if (tint > 0.02) { const q = P3(...P.Wb(BODY.u + 0.6, 0, BODY.h + 0.8)); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = tint * (0.16 + 0.06 * Math.sin(bt * 3)); blitSized(c, glowSprite(SEALC), q[0] - T * 4.2, q[1] - T * 3.8, T * 8.4, T * 7.6); c.restore();
-      const R = mulberry32(Math.floor(bt * 3)); for (let i = 0; i < 5; i++) { const a = R() * TAU, r = Math.sqrt(R()), p = P3(...P.Wb(BODY.u + Math.cos(a) * r * 1.5, Math.sin(a) * r * 1.8, BODY.h + BODY.c * (1 - r * 0.5))); TN.twinkle(c, p[0], p[1], T * (0.12 + R() * 0.12), '#FFFFFF', tint * (0.5 + 0.5 * Math.sin(bt * 7 + i))); } }
-    // dizzy: little stars and moons circling over its head
-    if ((M.dizzy || 0) > 0.4 && m.stunT > 0) { const q = P3(...add3(P.H0, [0, 0, HEAD.c + 0.9])); for (let i = 0; i < 4; i++) { const a = bt * 3.2 + i * TAU / 4, x = q[0] + Math.cos(a) * T * 1.4, y = q[1] + Math.sin(a) * T * 0.35; if (i % 2) TN.twinkle(c, x, y, T * 0.24, '#FFFFFF', 0.95); else { c.fillStyle = CRES; c.strokeStyle = INK; c.lineWidth = Math.max(1, lw * 0.6); c.beginPath(); c.arc(x, y, T * 0.18, 0.5, 0.5 + TAU); c.arc(x + T * 0.08, y - T * 0.05, T * 0.14, 0.5 + TAU, 0.5, true); c.fill('evenodd'); } } } }
-  // the body: a great round sitting rabbit, snow-white, fluffy at its flanks and its bib
-  function drawBody(c, P, P3, T, lw, M, tint) { const A = [BODY.a * P.ku, BODY.b * P.kv, BODY.c * P.kh], g = P.Wb(BODY.u, 0, BODY.h), sk = furStyle(tint);
-    furBall(c, P3, T, P.hd, g, A, Object.assign({ lw: lw * 1.2, d1: 0.07, d2: 0.17, spec: 0.22, specR: 0.2, inner: gc => {
-      // soft occlusion under the chin and along the ground, a pale bib of fluff on its chest
-      const ch = P3(...P.Wb(HEAD.u + 0.2, 0, HEAD.h * P.kh - HEAD.c * 0.85)), gb = P3(...P.Wb(BODY.u, 0, 0.1));
-      K.shade(gc, ch[0], ch[1] + T * 0.3, T * 1.6, T * 0.75, 0.32, FUR_AO); K.shade(gc, gb[0], gb[1] + T * 0.2, T * 2.4, T * 0.8, 0.3, FUR_AO);
-      { const q = P3(...P.Wb(BODY.u + BODY.a * 0.78, 0, BODY.h + 0.35)), w = T * 1.15, h = T * 1.05; const pts = fluff([q[0], q[1] + h * 0.1], w, h, 0, 18, 0.08, ph => ph > 0.3 && ph < 2.8 ? 1 : 0, 9);
-        gc.save(); gc.globalAlpha = 0.75 * clamp(0.3 + Math.sin(P.hd) * 0.9, 0, 1); gc.beginPath(); TN.blob(pts)(gc); gc.fillStyle = '#FFFFFF'; gc.fill(); gc.globalAlpha *= 0.5; gc.strokeStyle = rgba(FUR_SH, 0.8); gc.lineWidth = Math.max(1, lw * 0.5); gc.stroke(); gc.restore(); } } }, sk), { amp: 0.03, n: 44, mask: ph => Math.sin(ph) > 0.35 ? 1 : 0, seed: 3 }); }
-  function furStyle(tint) { return tint > 0.01 ? { col: mix(FUR, SEALC, tint * 0.35), shade: mix(FUR_SH, '#9AB2E0', tint * 0.4), shade2: mix(FUR_SH2, '#8AA2D4', tint * 0.4) } : {}; }
-  function drawHaunch(c, P, P3, T, lw, sd, M, tint) { const g = P.Wb(HAUNCH.u, sd * HAUNCH.v, HAUNCH.h); furBall(c, P3, T, P.hd + sd * 0.3, g, [HAUNCH.a * P.ku, HAUNCH.b, HAUNCH.c * P.kh], Object.assign({ lw: lw * 1.1, d1: 0.08, d2: 0.16, spec: 0.2 }, furStyle(tint)), { amp: 0.05, n: 24, seed: 5 + sd, mask: ph => Math.cos(ph) * -sd * Math.cos(P.hd) > -0.3 ? 1 : 0.3 }); }
-  // a long hind foot, flat on the floor, two toe lines at its front
-  function drawFoot(c, P, P3, T, lw, sd, M, tint) { const g = P.Wb(FOOT.u, sd * FOOT.v, FOOT.h), air = P.alt > 0.6; if (air) g[2] = P.alt - 0.15;
-    const e = TN.ellipsoid(c, P3, P.hd + sd * 0.12, g, [FOOT.a, FOOT.b, FOOT.c], Object.assign({ T, lw, d1: 0.1, d2: 0.2, spec: 0.3, force: true }, FURS, furStyle(tint)));
-    const tip = P3(...P.Wb(FOOT.u + FOOT.a * 0.85, sd * FOOT.v, FOOT.h + 0.05)); c.strokeStyle = rgba(INK, 0.7); c.lineWidth = Math.max(1, lw * 0.6); c.lineCap = 'round';
-    for (const k of [-1, 1]) { const q = P3(...P.Wb(FOOT.u + FOOT.a * 0.95, sd * FOOT.v + k * 0.14, FOOT.h + 0.04)); c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[0] + (tip[0] - q[0]) * 0.5 - P.cf * T * 0.15, q[1] + (tip[1] - q[1]) * 0.5 - T * 0.1); c.stroke(); } void e; }
-  function drawTail(c, P, P3, T, lw, M, tint) { const g = P.Wb(TAIL.u, 0, TAIL.h + Math.sin((M.bt || 0) * 5) * 0.03); furBall(c, P3, T, P.hd, g, [TAIL.r, TAIL.r, TAIL.r], Object.assign({ d1: 0.1, d2: 0.2, spec: 0.2 }, furStyle(tint)), { amp: 0.16, n: 18, seed: 11 }); }
-  /* a fluffy cheek tuft sticking out at the side of its face: three pointed locks sweeping out and down */
-  function drawCheek(c, P, P3, T, lw, sd, M, tint) { const q = P3(...P.Wh(HEAD.u + 0.3, sd * 1.42, HEAD.h - 0.42)), o = P3(...P.Wh(HEAD.u + 0.3, sd * 2.4, HEAD.h - 0.8)); let dx = o[0] - q[0], dy = o[1] - q[1]; const L = Math.hypot(dx, dy); if (L < T * 0.25) return; dx /= L; dy /= L;
-    let nx = -dy, ny = dx; if (ny > 0) { nx = -nx; ny = -ny; } const s = T * 0.62 * clamp(L / T, 0.4, 1) * (1 - (M.curl || 0) * 0.4), at = (a, b) => [q[0] + dx * a * s + nx * b * s, q[1] + dy * a * s + ny * b * s];
-    const seq = [[-0.35, 0.62], [0.35, 0.6], [1.2, 0.46], [0.66, 0.16], [1.38, -0.1], [0.62, -0.36], [1.08, -0.68], [0.15, -0.74], [-0.4, -0.3]].map(([a, b]) => at(a, b));
-    const path = g => { g.moveTo(seq[0][0], seq[0][1]); for (let i = 1; i <= seq.length; i++) { const a = seq[i - 1], b = seq[i % seq.length], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, ex = b[0] - a[0], ey = b[1] - a[1], k = 0.14; g.quadraticCurveTo(mx - ey * k, my + ex * k, b[0], b[1]); } g.closePath(); };
-    TN.shape(c, path, Object.assign({ r: s, d1: 0.1, d2: 0.16, spec: false, force: true, lw }, FURS, furStyle(tint))); }
-  // a short furry arm from the shoulder to a round paw on the pestle's handle
-  function drawArm(c, P, P3, T, lw, sd, S, paw, Pp, M, tint) { const pr = w => P3(w[0], w[1], w[2]), mid = lerp3(S, paw, 0.5), side = norm3(sub3(P.Wb(0, sd, 0), P.Wb(0, 0, 0))), E = add3(mid, side, 0.3);
-    // (the upper arm is lost in its fur: the forearm comes out of the fluff of its chest)
-    // (the far arm, reaching across its chest, is all but hidden in its fluff: only its paw shows on the handle)
-    const A0 = lerp3(S, E, 0.55); if (sd === PSIDE) tubeLite(c, [A0, E, lerp3(E, paw, 0.55), paw].map(pr), u => T * (0.62 - u * 0.14), Object.assign({ lw, force: true }, FURS, furStyle(tint)));
-    const q = TN.ellipsoid(c, P3, P.hd + sd * 0.5, paw, [0.36, 0.34, 0.3], Object.assign({ T, lw, d1: 0.1, d2: 0.2, spec: 0.35, force: true }, FURS, furStyle(tint)));
-    // its little toes curled round the handle
-    c.strokeStyle = rgba(INK, 0.6); c.lineWidth = Math.max(1, lw * 0.55); c.lineCap = 'round'; for (const k of [-0.25, 0.25]) { c.beginPath(); c.moveTo(q.p[0] + k * q.rx, q.p[1] + q.ry * 0.1); c.lineTo(q.p[0] + k * q.rx * 0.8, q.p[1] + q.ry * 0.7); c.stroke(); } }
-  /* the head: the round skull, the face on its front (the eyes, the crescent, the nose and mouth, the muzzle's puffs,
-     the blush, the whiskers) */
-  function drawHead(c, FX, P, P3, T, lw, M, t, tint) { const g = P.H0, sk = furStyle(tint), vh = Math.sin(P.hdH), g0 = P3(g[0], g[1], g[2]);
-    // its outline: the turned, nodded, tilted skull's own (so the face painted on it stays inside it)
-    // (the screen ellipse of its three turned half-axes: a point (x, y, z) is drawn at (x, y - z))
-    let sxx = 0, sxy = 0, syy = 0; for (const ax of [[HEAD.a, 0, 0], [0, HEAD.b, 0], [0, 0, HEAD.c]]) { const w = sub3(P.Wh(HEAD.u + ax[0], ax[1], HEAD.h + ax[2]), g), px = w[0], py = w[1] - w[2]; sxx += px * px; sxy += px * py; syy += py * py; }
-    const tr = sxx + syy, det = sxx * syy - sxy * sxy, disc = Math.sqrt(Math.max(0, tr * tr / 4 - det)), ex = Math.sqrt(tr / 2 + disc), ey = Math.sqrt(Math.max(1e-6, tr / 2 - disc)), rot = 0.5 * Math.atan2(2 * sxy, sxx - syy);
-    TN.shape(c, TN.ell(g0[0], g0[1], ex * T, ey * T, rot), Object.assign({ r: T * 1.6, specAt: [g0[0] - T * 0.55, g0[1] - T * 0.75], force: true }, FURS, { lw: lw * 1.15, d1: 0.08, d2: 0.19, spec: 0.3, specR: 0.18, inner: gc => {
-      // occlusion at the ear roots and under the jaw
-      for (const sd of [-1, 1]) { const q = P3(...P.Wh(HEAD.u - 0.1, sd * 0.5, HEAD.h + 1.0)); K.shade(gc, q[0], q[1] + T * 0.1, T * 0.5, T * 0.26, 0.1, FUR_AO); }
-      const j = P3(...P.Wh(HEAD.u + 0.3, 0, HEAD.h - HEAD.c * 0.95)); K.shade(gc, j[0], j[1], T * 1.2, T * 0.4, 0.22, FUR_AO);
-      // the back of its head: a soft whorl of fur
-      if (vh < 0.1) { const q = P3(...P.Wh(HEAD.u - HEAD.a * 0.8, 0, HEAD.h + 0.2)); gc.strokeStyle = rgba(FUR_SH2, 0.8 * clamp(-vh * 3 + 0.3, 0, 1)); gc.lineWidth = Math.max(1, lw * 0.6); gc.lineCap = 'round'; for (let i = 0; i < 3; i++) { gc.beginPath(); gc.arc(q[0], q[1], T * (0.2 + i * 0.18), 0.4 + i, 2.2 + i); gc.stroke(); } } } }, sk));
-    drawFace(c, FX, P, P3, T, lw, M, t); }
-  // the cheek blush, the muzzle, the nose, the mouth, the whiskers, the eyes and the crescent, painted on the face
-  function drawFace(c, FX, P, P3, T, lw, M, t) {
-    const bt = M.bt || t, curl = M.curl || 0, evil = M.evil || 0, dz = M.dizzy || 0, stunned = FX.m && FX.m.stunT > 0;
-    // the blush: soft pink under each eye
-    for (const sd of [-1, 1]) { const F = P.surf(sd * F_BLUSH[0], F_BLUSH[1]); if (F.vis < 0.05) continue; onPlane(c, P3, F, g => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, 0.36); gr.addColorStop(0, rgba(BLUSH, 0.5 * clamp(F.vis * 3, 0, 1))); gr.addColorStop(1, rgba(BLUSH, 0)); g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, 0.42, 0.28, 0, 0, TAU); g.fill(); }); }
-    // the muzzle: two soft puffs under the nose, whiskers from them
-    const puffs = [-1, 1].map(sd => ({ sd, F: P.surf(sd * F_PUFF[0], F_PUFF[1], -0.05) })).sort((a, b) => a.F.vis - b.F.vis);
-    for (const { sd, F } of puffs) { if (F.vis < 0.06) continue; furBall(c, P3, T, P.hdH + sd * 0.4, add3(F.p, F.n, 0.04), [0.26, 0.3, 0.24], { d1: 0.1, d2: 0.2, spec: false, lw: lw * 0.7, line: '#8A84AE' }, { amp: 0.04, n: 14, seed: 31 + sd });
-      const W = P.surf(sd * 0.42, -0.1); if (W.vis > 0.05) onPlane(c, P3, W, g => { g.strokeStyle = rgba(INK, 0.55); g.lineWidth = 0.035; g.lineCap = 'round'; const s = sd > 0 ? -1 : 1; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(0, -0.04 + i * 0.07); g.quadraticCurveTo(s * 0.5, -0.12 + i * 0.1 + Math.sin(bt * 2 + i) * 0.02, s * 0.95, -0.2 + i * 0.16); g.stroke(); } }); }
-    // the mouth (a smirk, one little fang; wide and wicked when it means harm), then the nose over it
-    const Mo = P.surf(F_MOUTH[0], F_MOUTH[1], 0.04); if (Mo.vis > 0.02) onPlane(c, P3, Mo, g => mouth(g, M, evil, dz, stunned));
-    const No = P.surf(F_NOSE[0], F_NOSE[1], 0.07); if (No.vis > 0.02) onPlane(c, P3, No, g => { const w = M.nose * 0.025; g.translate(w, -Math.abs(w)); g.beginPath(); g.moveTo(-0.15, -0.07); g.quadraticCurveTo(0, -0.13, 0.15, -0.07); g.quadraticCurveTo(0.13, 0.04, 0, 0.1); g.quadraticCurveTo(-0.13, 0.04, -0.15, -0.07); g.closePath(); g.fillStyle = NOSE; g.fill(); g.strokeStyle = INK; g.lineWidth = 0.035; g.lineJoin = 'round'; g.stroke(); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(-0.05, -0.06, 0.05, 0.025, -0.2, 0, TAU); g.fill(); });
-    // the eyes: big, glossy, red, with slit pupils under heavy sly lids
-    const look = [clamp(-angTo(P.hdH, M.aim == null ? P.hdH : M.aim) * 1.4, -1, 1), 0.25];
-    for (const sd of [-1, 1]) { const F = P.surf(sd * F_EYE[0], F_EYE[1], 0.02); if (F.vis < 0.14) continue; F.vis -= 0.1;
-      const mode = curl > 0.55 ? 'shut' : dz > 0.5 && stunned ? 'dizzy' : (M.ouch || 0) > 0.05 ? 'ouch' : 'open';
-      if (mode === 'open' && evil > 0.3) { const q = P3(F.p[0], F.p[1], F.p[2]); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (evil - 0.3) * 0.35 * clamp(F.vis * 3, 0, 1); blitSized(c, glowSprite('#FF2A48'), q[0] - T * 0.8, q[1] - T * 0.8, T * 1.6, T * 1.6); c.restore(); }
-      onPlane(c, P3, F, g => eye(g, sd > 0 ? 1 : -1, M, mode, look, evil, bt)); }
-    // the crescent on its brow, glowing (brighter when it is bared to be struck)
-    const Cr = P.surf(F_CRES[0], F_CRES[1], 0.03); if (Cr.vis > 0.0) { const q = P3(Cr.p[0], Cr.p[1], Cr.p[2]), weak = stunned ? 1 : 0, gl = 0.3 + 0.12 * Math.sin(bt * 2.6) + weak * (0.35 + 0.15 * Math.sin(bt * 8)) + (M.cresHit || 0) * 0.4;
-      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, gl) * clamp(Cr.vis * 2.5, 0, 1); blitSized(c, glowSprite(CRES_GLOW), q[0] - T * (1.1 + weak * 0.5), q[1] - T * (1.1 + weak * 0.5), T * (2.2 + weak), T * (2.2 + weak)); c.restore();
-      onPlane(c, P3, Cr, g => crescent(g, 0.36, -0.55, M.cresHit || 0)); } }
-  // the crescent: an outer circle less an inner one, as a closed path (two arcs)
   function crescentPath(g, r, rot) { const r2 = r * 0.82, dd = r * 0.42, b = rot, a = (r * r - r2 * r2 + dd * dd) / (2 * dd), g1 = Math.acos(clamp(a / r, -1, 1)), h = Math.sqrt(Math.max(0, r * r - a * a)), g2 = Math.atan2(h, dd - a), ox = Math.cos(b) * dd, oy = Math.sin(b) * dd;
     g.beginPath(); g.arc(0, 0, r, b + g1, b + TAU - g1); g.arc(ox, oy, r2, b + Math.PI + g2, b + Math.PI - g2, true); g.closePath(); }
-  function crescent(g, r, rot, flash) { crescentPath(g, r, rot);
-    const gr = g.createLinearGradient(-r, -r, r, r); gr.addColorStop(0, CRES_HI); gr.addColorStop(0.45, CRES); gr.addColorStop(1, CRES_SH); g.fillStyle = gr; g.fill();
-    if (flash > 0.05) { g.fillStyle = `rgba(255,255,255,${flash * 0.7})`; g.fill(); }
-    g.strokeStyle = INK; g.lineWidth = 0.045; g.lineJoin = 'round'; g.stroke();
-    g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.ellipse(-r * 0.62, -r * 0.18, r * 0.12, r * 0.28, 0.4, 0, TAU); g.fill(); }
-  /* one eye, in its own plane (metres, x across, y down), s the side its inner corner is on: open (red, slit pupil, a
-     sly heavy lid slanting down to the nose, a smug lower lid, glossy catchlights), shut (a sly curve, a red glint
-     under it), dizzy (red spirals), ouch (a squeezed chevron) */
-  function eye(g, s, M, mode, look, evil, bt) { const rx = 0.4, ry = 0.48;
-    g.lineCap = 'round'; g.lineJoin = 'round';
-    if (mode === 'shut') { g.strokeStyle = INK; g.lineWidth = 0.07; g.beginPath(); g.moveTo(-rx, 0.02 - s * 0.02); g.quadraticCurveTo(0, 0.2, rx, 0.02 + s * 0.02); g.stroke(); g.fillStyle = rgba(EYE_RED, 0.7 + 0.3 * Math.sin(bt * 3)); g.beginPath(); g.ellipse(s * 0.06, 0.13, 0.12, 0.035, 0, 0, TAU); g.fill(); return; }
-    if (mode === 'ouch') { g.strokeStyle = INK; g.lineWidth = 0.09; g.beginPath(); g.moveTo(-s * rx * 0.85, -ry * 0.45); g.lineTo(s * rx * 0.55, 0); g.lineTo(-s * rx * 0.85, ry * 0.45); g.stroke(); return; }
-    g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, TAU); g.fillStyle = EYE_W; g.fill();
-    g.save(); g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, TAU); g.clip();
-    if (mode === 'dizzy') { g.strokeStyle = EYE_RED; g.lineWidth = 0.06; g.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU * 2.4 + bt * 6 * s, r = 0.02 + i / 40 * 0.3; i ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r * 1.1) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r * 1.1); } g.stroke(); g.restore();
-      g.strokeStyle = INK; g.lineWidth = 0.05; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, TAU); g.stroke(); return; }
-    // the iris: a deep glossy red, brighter below, a dark ring, a slit pupil, two catchlights
-    const ix = look[0] * 0.07, iy = look[1] * 0.06 + 0.03, ir = 0.33;
-    const gr = g.createRadialGradient(ix, iy + ir * 0.35, 0.02, ix, iy, ir); gr.addColorStop(0, EYE_HOT); gr.addColorStop(0.5, EYE_RED); gr.addColorStop(0.86, EYE_D); gr.addColorStop(1, EYE_DD); g.fillStyle = gr; g.beginPath(); g.ellipse(ix, iy, ir * 0.95, ir * 1.08, 0, 0, TAU); g.fill();
-    g.fillStyle = rgba('#FFB0BC', 0.5); g.beginPath(); g.ellipse(ix, iy + ir * 0.62, ir * 0.55, ir * 0.22, 0, 0, TAU); g.fill();
-    g.fillStyle = '#1A0208'; g.beginPath(); g.ellipse(ix, iy, 0.035 + (1 - evil) * 0.03, 0.23, 0, 0, TAU); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.ellipse(ix - 0.11, iy - 0.14, 0.085, 0.06, -0.5, 0, TAU); g.fill(); g.beginPath(); g.arc(ix + 0.1, iy + 0.12, 0.035, 0, TAU); g.fill();
-    TN.twinkle(g, ix - 0.17, iy - 0.21, 0.07, '#FFFFFF', 0.8 + 0.2 * Math.sin(bt * 4));
-    // the lids: the upper one heavy and slanting down toward the nose (sly), casting a soft shadow on the eye; the lower
-    // one a smug little rise; a blink brings the upper down
-    const bl = clamp(M.blink || 0, 0, 1), yo = lerp(-ry * (0.74 - evil * 0.22), ry * 1.1, bl), yi = lerp(-ry * (0.4 - evil * 0.28), ry * 1.1, bl), lid = (yy0, yy1) => { g.beginPath(); g.moveTo(-s * rx * 1.2, yy0); g.quadraticCurveTo(0, (yy0 + yy1) / 2 - 0.03, s * rx * 1.2, yy1); g.lineTo(s * rx * 1.2, -ry * 1.3); g.lineTo(-s * rx * 1.2, -ry * 1.3); g.closePath(); };
-    g.fillStyle = 'rgba(70,40,80,.28)'; lid(yo + 0.07, yi + 0.07); g.fill();
-    g.fillStyle = FUR; lid(yo, yi); g.fill();
-    const lo = ry * (0.8 - evil * 0.14); g.fillStyle = FUR; g.beginPath(); g.moveTo(-rx * 1.2, lo + 0.1); g.quadraticCurveTo(0, lo - 0.1, rx * 1.2, lo + 0.1); g.lineTo(rx * 1.2, ry * 1.3); g.lineTo(-rx * 1.2, ry * 1.3); g.closePath(); g.fill();
-    g.restore();
-    // the outline: a fine line round the lower eye, a heavy lash line along the upper lid with a wicked flick outward
-    g.strokeStyle = INK; g.lineWidth = 0.04; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0.1 * Math.PI, 0.9 * Math.PI); g.stroke();
-    const cx = (t, y0, y1) => { const x0 = -s * rx * 1.2, x1 = s * rx * 1.2, mx = 0, my = (y0 + y1) / 2 - 0.03; return [(1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * mx + t * t * x1, (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * my + t * t * y1]; };
-    g.save(); g.beginPath(); g.ellipse(0, 0, rx * 1.04, ry * 1.04, 0, 0, TAU); g.rect(-1, -ry * 1.6, 2, ry * 0.3); g.clip();
-    g.lineWidth = 0.085; g.beginPath(); for (let i = 0; i <= 12; i++) { const p = cx(i / 12, yo, yi); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } g.stroke(); g.restore();
-    const o = cx(0.04, yo, yi); g.lineWidth = 0.07; g.beginPath(); g.moveTo(o[0], o[1]); g.quadraticCurveTo(o[0] - s * 0.1, o[1] - 0.02, o[0] - s * 0.17, o[1] - 0.12); g.stroke();
-  }
-  // the mouth in its own plane: the rabbit's Y from the nose, the far corner curling up into a smirk over one little
-  // fang; meaning harm, it opens in a wicked grin, two fangs; dizzy, a wobbly line
-  function mouth(g, M, evil, dz, stunned) { const gr = M.grin || 0; g.strokeStyle = INK; g.lineWidth = 0.045; g.lineCap = 'round'; g.lineJoin = 'round';
-    if (stunned && dz > 0.5) { g.beginPath(); g.moveTo(0, -0.14); g.lineTo(0, -0.02); g.moveTo(-0.22, 0.02); for (let i = 0; i <= 8; i++) g.lineTo(-0.22 + i * 0.055, 0.02 + (i % 2 ? 0.04 : -0.01)); g.stroke(); return; }
-    const op = clamp((gr - 0.3) / 0.7, 0, 1);
-    if (op > 0.02) { g.beginPath(); g.moveTo(-0.22, 0.0); g.quadraticCurveTo(0, 0.04 + op * 0.2, 0.27, -0.08); g.quadraticCurveTo(0.04, 0.02, -0.22, 0.0); g.closePath(); g.fillStyle = '#5A1028'; g.fill();
-      g.fillStyle = '#E86A88'; g.beginPath(); g.ellipse(0.02, 0.04 + op * 0.12, 0.09, 0.035, 0, 0, TAU); g.fill();
-      g.fillStyle = '#FFFFFF'; for (const [x, k] of [[-0.12, 0.8], [0.13, 1]]) { g.beginPath(); g.moveTo(x - 0.035, 0.01); g.lineTo(x + 0.035, 0.0); g.lineTo(x + 0.005, 0.01 + 0.1 * k * (0.6 + op * 0.4)); g.closePath(); g.fill(); g.lineWidth = 0.02; g.stroke(); } g.lineWidth = 0.045; }
-    g.beginPath(); g.moveTo(0, -0.14); g.lineTo(0, -0.01); g.moveTo(0, -0.01); g.quadraticCurveTo(-0.09, 0.1, -0.22, 0.0); g.moveTo(0, -0.01); g.quadraticCurveTo(0.12, 0.09 + op * 0.06, 0.27, -0.08 - op * 0.02); g.stroke();
-    if (op <= 0.02) { g.fillStyle = '#FFFFFF'; g.beginPath(); g.moveTo(0.08, 0.04); g.lineTo(0.15, 0.03); g.lineTo(0.12, 0.13); g.closePath(); g.fill(); g.lineWidth = 0.02; g.stroke(); }
-    void evil; }
-  /* an ear: a long blade from the top of its head, turning toward the pet and twitching; the floppy one folds over
-     halfway; flattened back in a crouch, buried in the ground ahead of it when it is stuck, draped down its back when
-     it is curled up */
-  function earSpine(P, M, sd, bt) { const n = 12, root = [HEAD.u - 0.1, sd * 0.5, HEAD.h + 1.05], flop = sd !== PSIDE, tw = M.tw[sd > 0 ? 0 : 1] || 0;
-    const cr = Math.max(M.crouch || 0, P.st || 0), aimO = clamp(angTo(P.hdH, M.aim == null ? P.hdH : M.aim), -0.6, 0.6), sway = Math.sin(bt * 1.3 + sd) * 0.05;
-    // the spine in the head's frame: up and a little back and out, the floppy one bent over at its middle
-    const pts = []; let p = root.slice();
-    for (let k = 0; k <= n; k++) { const u = k / n; pts.push(p.slice()); if (k === n) break;
-      let d = [-0.12 - u * 0.3 - cr * 0.9 + tw * 0.25 * Math.sin(tw * 9) + aimO * 0 + sway, sd * (0.28 + cr * 0.15) + aimO * 0.25, 1 - cr * 0.45];
-      if (flop) { const f = smooth((u - 0.38) / 0.2) * (1 - cr * 0.6); d = lerp3(d, [0.35 + (M.flop || 0) * 0.3, sd * 0.85, -0.55 - (M.flop || 0) * 0.4], f); }
-      d = norm3(d); p = add3(p, d, EL / n); }
-    let W = pts.map(q => P.Wh(q[0], q[1], q[2]));
-    // buried in the ground (stuck), draped down its back (curled)
-    const es = M.earStuck || 0, cu = M.curl || 0;
-    if (es > 0.01 || cu > 0.01) { const r0 = W[0], tipG = P.Wb(1.6, sd * 3.1, -0.1), ctrlG = add3(r0, sub3(P.Wb(0.5, sd * 2.2, 0), P.Wb(0, 0, 0)), 1.0), tipC = P.Wh(HEAD.u + HEAD.a + 0.35, sd * 0.62, HEAD.h - 1.5), ctrlC = P.Wh(HEAD.u + 1.0, sd * 0.75, HEAD.h + 2.2);
-      const bz = (a, b, c2, u) => lerp3(lerp3(a, b, u), lerp3(b, c2, u), u);
-      W = W.map((q, k) => { const u = k / n; let r = q; if (es > 0.01) r = lerp3(r, bz(r0, ctrlG, tipG, u), es); if (cu > 0.01) r = lerp3(r, bz(r0, ctrlC, tipC, u), cu); return r; }); }
-    return { W, flop, face: P.hdH + sd * 0.45 + aimO * 0.6 + tw * 0.6 * sd }; }
-  function drawEar(c, FX, P, P3, T, lw, sd, M, bt, tint) { const E = earSpine(P, M, sd, bt), sp = E.W.map(q => P3(q[0], q[1], q[2])), n = sp.length - 1;
-    const wf = u => T * EW * Math.sqrt(Math.max(0.0, 1 - Math.pow((u - 0.42) / 0.585, 2))) * (1 - (M.curl || 0) * 0.15);
-    // denser near the tip so its end is round
-    const us = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.86, 0.91, 0.95, 0.98, 1], at = u => { const k = u * n, j = Math.min(n - 1, Math.floor(k)), e = k - j; return [lerp(sp[j][0], sp[j + 1][0], e), lerp(sp[j][1], sp[j + 1][1], e)]; };
-    const pts = us.map(at); tubeLite(c, pts, i => wf(us[Math.round(i * (us.length - 1))] != null ? us[Math.round(i * (us.length - 1))] : i), Object.assign({ lw: lw * 1.05, force: true, d1: 0.12, d2: 0.22 }, FURS, furStyle(tint)));
-    // its pink inner (seen when the ear turns its face to the camera; on the floppy ear only up to the fold)
-    const fv = Math.sin(E.face), vis = clamp(fv * 1.6 + 0.15, 0, 1) * clamp(1 - (M.curl || 0) * 2, 0, 1);
-    if (vis > 0.05) { const top = E.flop ? 0.5 : 0.9, iu = us.filter(u => u >= 0.08 && u <= top), ip = iu.map(at);
-      tubeLite(c, ip, i => { const u = iu[Math.round(i * (iu.length - 1))]; return wf(u) * 0.55 * vis * Math.min(1, (u - 0.06) * 6, (top - u + 0.04) * 6); }, { col: PINK, shade: PINK_SH, hi: PINK_HI, line: rgba(PINK_SH, 0.9), lw: Math.max(1, lw * 0.4), force: true, d1: 0.15, d2: 0.25 }); }
-    // the fold of the floppy ear: a soft crease
-    if (E.flop) { const q = at(0.5), q2 = at(0.56); c.strokeStyle = rgba(FUR_SH2, 0.9); c.lineWidth = Math.max(1, lw * 0.7); c.lineCap = 'round'; c.beginPath(); c.moveTo(q[0] - (q2[1] - q[1]) * 1.6, q[1] + (q2[0] - q[0]) * 1.6); c.lineTo(q[0] + (q2[1] - q[1]) * 1.6, q[1] - (q2[0] - q[0]) * 1.6); c.stroke(); }
-    // buried tips: a little mound of ash where each goes in
-    if ((M.earStuck || 0) > 0.5) { const tp = P3(...E.W[n]); K.shade(c, tp[0], tp[1] + T * 0.05, T * 0.8, T * 0.32, 0.45, '#2A2C40'); MOON.lump(c, tp[0], tp[1] + T * 0.05, T * 0.55, T * 0.24, mulberry32(9 + sd), 9); c.fillStyle = '#A3A7B6'; c.fill(); c.strokeStyle = rgba(INK, 0.6); c.lineWidth = Math.max(1, lw * 0.6); c.stroke(); } }
-  // the pestle: a moon-stone handle and drum; the drum's two ends, the one turned to the camera drawn as its face
   function drawPestle(c, P3, T, lw, Pp, M) { const pr = w => P3(w[0], w[1], w[2]), { grip, head, d, ax } = Pp, st = { col: STONE, shade: STONE_SH, shade2: STONE_SH2, hi: STONE_HI, line: INK, force: true };
     const h0 = add3(grip, d, -0.95 + 0.55 * clamp(M.ps || 0, 0, 1)); tubeLite(c, [h0, lerp3(h0, head, 0.5), head].map(pr), () => T * 0.38, Object.assign({ lw }, st));
     const n2 = norm3(cross3(ax, d)), cap = (e, k) => { const out = []; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; out.push(pr(add3(add3(e, d, Math.cos(a) * BR * k), n2, Math.sin(a) * BR * k))); } return out; };
@@ -763,34 +592,35 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Tsukimochi', 
     c.save(); c.globalAlpha = a; c.lineCap = 'round'; c.lineJoin = 'round'; let s = 0, o = 0; const pts = []; while (s < k.len) { pts.push([FX.sx(k.x + d[0] * s + e[0] * o), FX.sy(k.y + d[1] * s + e[1] * o)]); s += 0.5 + R() * 0.4; o = clamp(o + (R() - 0.5) * 0.4, -0.4, 0.4); }
     c.strokeStyle = 'rgba(30,32,48,.5)'; c.lineWidth = Math.max(1.5, T * 0.12); c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); c.strokeStyle = 'rgba(240,242,250,.35)'; c.lineWidth = Math.max(1, T * 0.04); c.save(); c.translate(T * 0.05, T * 0.06); c.stroke(); c.restore();
     for (let i = 1; i < pts.length - 1; i += 2) { const p = pts[i], sd = R() < 0.5 ? 1 : -1, L = T * (0.3 + R() * 0.5); c.strokeStyle = 'rgba(30,32,48,.4)'; c.lineWidth = Math.max(1, T * 0.06); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(p[0] + (e[0] * sd + d[0] * 0.5) * L, p[1] + (e[1] * sd + d[1] * 0.5) * L); c.stroke(); } c.restore(); }
-  function drawOverlay(c, FX, t, T) { const M = FX.mem, m = FX.m; if (!M || !M.stat || !m) return; const sx = FX.sx, sy = FX.sy, pu = 0.5 + 0.5 * Math.sin(t * 8);
-    M.craters.forEach(k => craterDecal(c, sx(k.x), sy(k.y), k.r * T, clamp((k.life - k.t) / 2.5, 0, 1) * clamp(k.t / 0.1, 0, 1), k.seed, T));
-    M.cracks.forEach(k => crackDecal(c, FX, k, T));
+  function drawOverlay(c, FX, t, T) { const M = FX.mem, m = FX.m; if (!M || !M.stat || !m) return; const sx = FX.sx, sy = FX.sy, pu = 0.5 + 0.5 * Math.sin(t * 8), gl = !!M.mtGL;   // (v476 HB: gl, the shapes laid over on the GPU by MOONTITAN_GL.overlay; the labels stay)
+    if (!gl) M.craters.forEach(k => craterDecal(c, sx(k.x), sy(k.y), k.r * T, clamp((k.life - k.t) / 2.5, 0, 1) * clamp(k.t / 0.1, 0, 1), k.seed, T));
+    if (!gl) M.cracks.forEach(k => crackDecal(c, FX, k, T));
     // Moon Leap: its shadow swelling on the circle it will land on
-    const L = M.lp; if (L && L.tx != null && (L.state === 'rise' || L.state === 'air')) { const u = clamp((L.age - L.t0) / (L.rise + L.show), 0, 1), X = sx(L.tx), Y = sy(L.ty), rr = L.r * T * (0.22 + 0.72 * u * u); K.shade(c, X, Y, rr * 1.1, rr * 0.9, 0.3 + 0.5 * u, '#141626');
-      // its ears' shadow too, so the shape is a rabbit's
-      for (const sd of [-1, 1]) K.shade(c, X + sd * rr * 0.32, Y - rr * 0.95, rr * 0.2, rr * 0.5, (0.3 + 0.5 * u) * 0.8, '#141626');
+    const L = M.lp; if (L && L.tx != null && (L.state === 'rise' || L.state === 'air')) { const u = clamp((L.age - L.t0) / (L.rise + L.show), 0, 1), X = sx(L.tx), Y = sy(L.ty), rr = L.r * T * (0.22 + 0.72 * u * u); if (!gl) K.shade(c, X, Y, rr * 1.1, rr * 0.9, 0.3 + 0.5 * u, '#141626');
+      // (v476 HB) its shoulders' shadow too, so the shape is a titan's
+      if (!gl) for (const sd of [-1, 1]) K.shade(c, X + sd * rr * 0.62, Y - rr * 0.1, rr * 0.36, rr * 0.32, (0.3 + 0.5 * u) * 0.8, '#141626');
       lab(c, X, Y + L.r * T * 0.62, 'GET OUT', LEAPC, T, 0.38); }
     // Pestle Slam: its lane, the chevrons pointing the way it falls, the ring where the drum lands
     const S = M.sl; if (S && S.d && (S.state === 'shown' || S.state === 'slam')) { const k = S.state === 'shown' ? clamp((S.age - S.t0) / 0.25, 0, 1) : 1, X0 = sx(S.ox), Y0 = sy(S.oy), X1 = sx(S.ox + S.d[0] * S.len), Y1 = sy(S.oy + S.d[1] * S.len), w = S.w * T;
-      c.save(); arenaClip(c, FX, T); softLine(c, X0, Y0, X1, Y1, w * 1.05, PESTC, k * (1.25 + 0.4 * pu));
+      if (!gl) { c.save(); arenaClip(c, FX, T); softLine(c, X0, Y0, X1, Y1, w * 1.05, PESTC, k * (1.25 + 0.4 * pu));
       for (let s = 1.2; s < S.len - 0.6; s += 1.6) { const mv = (t * 2.2) % 1.6; chevron(c, sx(S.ox + S.d[0] * (s + mv - 0.8)), sy(S.oy + S.d[1] * (s + mv - 0.8)), S.a, T * 0.3, '#FFE0EA', k * 0.8); }
-      const u = S.state === 'shown' ? clamp((S.age - S.t0) / S.wait, 0, 1) : 1; softRing(c, sx(S.bx), sy(S.by), T * 1.15, T * 0.3, '#FFFFFF', k * (0.4 + 0.5 * u)); softRing(c, sx(S.bx), sy(S.by), T * (2.6 - 1.45 * u), T * 0.22, PESTC, k * 0.7); c.restore();
+      const u = S.state === 'shown' ? clamp((S.age - S.t0) / S.wait, 0, 1) : 1; softRing(c, sx(S.bx), sy(S.by), T * 1.15, T * 0.3, '#FFFFFF', k * (0.4 + 0.5 * u)); softRing(c, sx(S.bx), sy(S.by), T * (2.6 - 1.45 * u), T * 0.22, PESTC, k * 0.7); c.restore(); }
       if (S.state === 'shown') lab(c, sx(S.ox + S.d[0] * S.len * 0.62), sy(S.oy + S.d[1] * S.len * 0.62) - T * 0.7, 'PESTLE', PESTC, T, 0.38); }
     // Elixir Brew: the cone it will splash, brighter as the elixir swells
-    const W = M.bw; if (W && W.state === 'pound' && !W.done) { c.save(); arenaClip(c, FX, T); const u = clamp(W.pAge / W.dur, 0, 1), X = sx(W.ox), Y = sy(W.oy); softCone(c, X, Y, W.a, W.len * T, W.spread * 0.94, '#3FD6B8', 0.7 + u * 0.9); softCone(c, X, Y, W.a, W.len * T * 1.04, W.spread * 1.12, '#3FD6B8', 0.35 + u * 0.4);
+    const W = M.bw; if (W && W.state === 'pound' && !W.done) { c.save(); if (gl) c.globalAlpha = 0; arenaClip(c, FX, T); const u = clamp(W.pAge / W.dur, 0, 1), X = sx(W.ox), Y = sy(W.oy); softCone(c, X, Y, W.a, W.len * T, W.spread * 0.94, '#3FD6B8', 0.7 + u * 0.9); softCone(c, X, Y, W.a, W.len * T * 1.04, W.spread * 1.12, '#3FD6B8', 0.35 + u * 0.4);
       for (const sd of [-1, 1]) for (let s = 1.6; s < W.len; s += 0.75) { const a = W.a + sd * W.spread * 0.98, q = [X + Math.cos(a) * s * T, Y + Math.sin(a) * s * T]; c.fillStyle = rgba(ELIX_HI, (0.25 + 0.5 * u) * (1 - s / W.len * 0.6)); c.beginPath(); c.arc(q[0], q[1], Math.max(1.2, T * 0.07), 0, TAU); c.fill(); }
-      const fr = W.len * T * (0.25 + 0.75 * u); c.save(); c.globalAlpha = 0.5 + 0.4 * pu; c.strokeStyle = rgba(ELIX_HI, 0.7); c.lineWidth = Math.max(1.5, T * 0.06); c.lineCap = 'round'; c.beginPath(); c.arc(X, Y, fr, W.a - W.spread * 0.9, W.a + W.spread * 0.9); c.stroke(); c.restore();
+      const fr = W.len * T * (0.25 + 0.75 * u); c.save(); c.globalAlpha *= 0.5 + 0.4 * pu; c.strokeStyle = rgba(ELIX_HI, 0.7); c.lineWidth = Math.max(1.5, T * 0.06); c.lineCap = 'round'; c.beginPath(); c.arc(X, Y, fr, W.a - W.spread * 0.9, W.a + W.spread * 0.9); c.stroke(); c.restore();
       c.restore(); lab(c, X + Math.cos(W.a) * W.len * T * 0.6, Y + Math.sin(W.a) * W.len * T * 0.6, 'ELIXIR', ELIXC, T, 0.38); }
     // Mochi Shake: where each mochi drops, the lane it rolls down
-    M.mochi.forEach(R => { const X0 = sx(R.S[0]), Y0 = sy(R.S[1]), X1 = sx(R.E[0]), Y1 = sy(R.E[1]), w = R.r * 2 * T, k = R.state === 'fall' ? clamp(R.t / 0.3, 0, 1) : 1, sx0 = R.state === 'roll' ? sx(R.x) : X0, sy0 = R.state === 'roll' ? sy(R.y) : Y0;
+    if (!gl) M.mochi.forEach(R => { const X0 = sx(R.S[0]), Y0 = sy(R.S[1]), X1 = sx(R.E[0]), Y1 = sy(R.E[1]), w = R.r * 2 * T, k = R.state === 'fall' ? clamp(R.t / 0.3, 0, 1) : 1, sx0 = R.state === 'roll' ? sx(R.x) : X0, sy0 = R.state === 'roll' ? sy(R.y) : Y0;
       softLine(c, sx0, sy0, X1, Y1, w * 1.05, MOCHIC, k * (1.3 + 0.35 * pu));
       const L2 = Math.hypot(X1 - sx0, Y1 - sy0) / T; for (let s = 1.4; s < L2 - 0.6; s += 1.9) { const mv = (t * 3) % 1.9; chevron(c, sx0 + Math.cos(R.a) * (s + mv) * T, sy0 + Math.sin(R.a) * (s + mv) * T, R.a, T * 0.32, '#FFF3C8', k * 0.8); }
       if (R.state === 'fall') { const u = clamp(R.t / R.fall, 0, 1); K.shade(c, X0, Y0, R.r * T * (0.5 + 0.6 * u), R.r * T * (0.4 + 0.5 * u), 0.25 + 0.45 * u, '#141626'); softRing(c, X0, Y0, (R.r + 0.6) * T, T * 0.35, MOCHIC, 0.9 + 0.3 * pu); softRing(c, X0, Y0, (R.r + 0.6) * T * (1 - u * 0.75) + T * 0.2, T * 0.2, '#FFFFFF', 0.6 * k); } });
     // the shockwave rings
-    M.waves.forEach(w => { if (w.t < w.delay) return; const X = sx(w.x), Y = sy(w.y), f = clamp((AR + 1.5 - w.r) / 2, 0, 1); softRing(c, X, Y, w.r * T, w.w * T * 1.4, WAVEC, 1.15 * f); softRing(c, X, Y, w.r * T, w.w * T * 0.5, '#FFFFFF', 0.85 * f); }); }
+    if (!gl) M.waves.forEach(w => { if (w.t < w.delay) return; const X = sx(w.x), Y = sy(w.y), f = clamp((AR + 1.5 - w.r) / 2, 0, 1); softRing(c, X, Y, w.r * T, w.w * T * 1.4, WAVEC, 1.15 * f); softRing(c, X, Y, w.r * T, w.w * T * 0.5, '#FFFFFF', 0.85 * f); }); }
   // the sticky elixir left by a splash: glossy pools of it shining in the cone, soft-edged
-  function drawElixir(c, z, FX, T, t) { const X = FX.sx(z.x), Y = FX.sy(z.y), fade = Math.min(1, z.age / 0.25, (z.life - z.age) / 0.8), R = mulberry32(z.seed || 3); if (fade <= 0) return;
+  function drawElixir(c, z, FX, T, t) { { const o = MT(); if (o && o.elixir(c, z, FX, T, t)) return; }   // (v476 HB: the pools laid over on the GPU)
+    const X = FX.sx(z.x), Y = FX.sy(z.y), fade = Math.min(1, z.age / 0.25, (z.life - z.age) / 0.8), R = mulberry32(z.seed || 3); if (fade <= 0) return;
     c.save(); arenaClip(c, FX, T); c.globalAlpha = Math.max(0, fade); softCone(c, X, Y, z.a, z.len * T, z.spread * 0.94, '#3FD6B8', 1.0); softCone(c, X, Y, z.a, z.len * T * 1.04, z.spread * 1.12, '#3FD6B8', 0.45);
     for (let i = 0; i < 16; i++) { const a = z.a + (R() * 2 - 1) * z.spread * 0.85, d = (0.15 + R() * 0.8) * z.len, s = (0.6 + R() * 0.9) * T * (0.7 + d / z.len * 0.6), x = X + Math.cos(a) * d * T, y = Y + Math.sin(a) * d * T;
       c.globalAlpha = fade * (0.35 + R() * 0.15); K.shade(c, x, y, s, s * 0.7, 1, i % 3 ? '#4FE0C4' : '#2FA898'); c.globalAlpha = fade * (0.45 + 0.2 * Math.sin(t * 3 + i)); K.shade(c, x - s * 0.25, y - s * 0.2, s * 0.32, s * 0.16, 1, '#F2FFFC'); }
@@ -800,19 +630,19 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Tsukimochi', 
   /* ---------- in the air: the mochi, the labels ---------- */
   function drawMochi(c, R, X, Y, T, lw) { const sq = R.sq || 0, r = R.r * T, rx = r * (1 + sq * 0.22), ry = r * (1 - sq * 0.26), yy = Y + r - ry, k = Math.cos(R.spin), s = Math.sin(R.spin), ax = R.e[0], ay = R.e[1];
     const rot = v => { const d = ax * v[0] + ay * v[1], cx = ay * v[2], cy = -ax * v[2], cz = ax * v[1] - ay * v[0]; return [v[0] * k + cx * s + ax * d * (1 - k), v[1] * k + cy * s + ay * d * (1 - k), v[2] * k + cz * s]; };
-    TN.shape(c, TN.ell(X, yy, rx, ry), { col: MOCHI, shade: MOCHI_SH, shade2: '#D9CEC6', hi: MOCHI_HI, line: INK, lw, r, d1: 0.1, d2: 0.18, spec: 0.5, specAt: [X - rx * 0.35, yy - ry * 0.45], specR: 0.22, force: true, inner: g => {
+    TN.shape(c, TN.ell(X, yy, rx, ry), { col: MOCHI, shade: MOCHI_SH, shade2: '#6E7282', hi: MOCHI_HI, line: INK, lw, r, d1: 0.1, d2: 0.18, spec: 0.5, specAt: [X - rx * 0.35, yy - ry * 0.45], specR: 0.22, force: true, inner: g => {
       // a dusting of starch, and a pink crescent stamped on it, turning as it rolls
       MSPECK.forEach(([x, y, z, pr]) => { const v = rot([x, y, z]), f = v[1] * 0.7 + v[2] * 0.7; if (f < 0.1) return; g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(X + v[0] * rx * 0.85, yy + (v[1] * 0.7 - v[2] * 0.7) * ry * 0.85, Math.max(1, pr * r * 2.2), 0, TAU); g.fill(); });
-      const v = rot([0, 0.6, 0.8]), f = v[1] * 0.7 + v[2] * 0.7; if (f > 0.05) { g.save(); g.translate(X + v[0] * rx * 0.75, yy + (v[1] * 0.7 - v[2] * 0.7) * ry * 0.75); g.scale(r * 0.28 * (0.4 + 0.6 * f), r * 0.28); crescentPath(g, 1, R.spin * 0.3); g.fillStyle = rgba('#F49AB6', 0.85); g.fill(); g.restore(); } } }); }
+      const v = rot([0, 0.6, 0.8]), f = v[1] * 0.7 + v[2] * 0.7; if (f > 0.05) { g.save(); g.translate(X + v[0] * rx * 0.75, yy + (v[1] * 0.7 - v[2] * 0.7) * ry * 0.75); g.scale(r * 0.28 * (0.4 + 0.6 * f), r * 0.28); crescentPath(g, 1, R.spin * 0.3); g.fillStyle = 'rgba(52,54,72,.55)'; g.fill(); g.restore(); } } }); }   // (v476 HB: a dark crater pit, no pink stamp)
   function drawAir(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!m || !M || !M.stat) return; const sx = FX.sx, sy = FX.sy, lw = Math.max(1.3, T * 0.06);
     // the mochi, falling and rolling (far ones first)
-    M.mochi.slice().sort((a, b) => a.y - b.y).forEach(R => { const X = sx(R.x), Y = sy(R.y); if (R.state === 'roll') TN.groundShadow(c, X, Y + R.r * T * 0.7, R.r * T * 1.0, R.r * T * 0.4, R.z, 0.4); drawMochi(c, R, X, Y - (R.r * 0.95 + R.z) * T, T, lw); });
+    if (!M.mtAir) M.mochi.slice().sort((a, b) => a.y - b.y).forEach(R => { /* (v476 HB: M.mtAir, the boulders drawn on the GPU) */ const X = sx(R.x), Y = sy(R.y); if (R.state === 'roll') TN.groundShadow(c, X, Y + R.r * T * 0.7, R.r * T * 1.0, R.r * T * 0.4, R.z, 0.4); drawMochi(c, R, X, Y - (R.r * 0.95 + R.z) * T, T, lw); });
     // the labels: the mortar and its meter, the stuck pestle, the stagger, the warren's counter
     const P = pose(m, M), mo = mortarP(FX), MX = sx(mo.x), MY = sy(mo.y);
     const W = M.bw; if (W && W.state === 'pound' && !W.done && m.act === 'brew') { const n = W.need, w = T * 0.42, x0 = MX - (n - 1) * w / 2, yy = MY + T * 0.85; lab(c, MX, yy + T * 0.55, 'STRIKE THE MORTAR', ELIXC, T, 0.34);
-      for (let i = 0; i < n; i++) { const on = i < W.hits; c.beginPath(); c.arc(x0 + i * w, yy, Math.max(3, T * 0.13), 0, TAU); c.fillStyle = on ? '#FFFFFF' : 'rgba(20,24,44,.7)'; c.fill(); c.lineWidth = 2; c.strokeStyle = on ? ELIXC : 'rgba(226,238,255,.8)'; c.stroke(); } }
+      if (!M.mtAir) for (let i = 0; i < n; i++) { const on = i < W.hits; c.beginPath(); c.arc(x0 + i * w, yy, Math.max(3, T * 0.13), 0, TAU); c.fillStyle = on ? '#FFFFFF' : 'rgba(20,24,44,.7)'; c.fill(); c.lineWidth = 2; c.strokeStyle = on ? ELIXC : 'rgba(226,238,255,.8)'; c.stroke(); } }
     const S = M.sl; if (S && S.state === 'stuck' && m.act === 'pestle') { const b = pestle(m, M, P).head; lab(c, sx(b[0]), sy(b[1]) - b[2] * T - T * 1.1, 'STUCK FAST · strike the pestle', PESTC, T, 0.32); }
     if (m.stunT > 0) { const w = FX.S.weak.crescent, q = P.cres; if (w && !w.dead) lab(c, sx(q[0]), sy(q[1]) - q[2] * T - T * 1.05, 'CRESCENT · strike it', CRES, T, 0.36);
-      const nm = M.stunKind === 'stuck' ? 'STUCK' : M.stunKind === 'cracked' ? 'REELING' : M.stunKind === 'exposed' ? 'EXPOSED' : ''; if (nm) { const h = add3(P.H0, [0, 0, HEAD.c + 1.7]); lab(c, sx(h[0]), sy(h[1]) - h[2] * T, `${nm} ${Math.ceil(m.stunT)}s`, '#FFFFFF', T, 0.42); } }
-    const B = M.wr; if (B) { const q = P.Wb(BODY.u, 0, BODY.h * P.kh + BODY.c + 2.0), left = Math.max(0, B.total - B.killed); lab(c, sx(q[0]), sy(q[1]) - q[2] * T, `WARREN · ${left} left`, '#FFFFFF', T, 0.6); lab(c, sx(q[0]), sy(q[1]) - q[2] * T + T * 0.6, 'HIDDEN · clear the warren', SEALC, T, 0.32); } }
+      const nm = M.stunKind === 'stuck' ? 'STUCK' : M.stunKind === 'cracked' ? 'REELING' : M.stunKind === 'exposed' ? 'EXPOSED' : ''; if (nm) { const h = add3(P.H0, [0, 0, HEAD.c + 1.7]); lab(c, sx(h[0]), sy(h[1]) - h[2] * T, nm, '#FFFFFF', T, 0.42); } }   // (v476 HB: no countdown on the field; its time a draining ring over it)
+    const B = M.wr; if (B) { const q = P.Wb(BODY.u, 0, BODY.h * P.kh + BODY.c + 2.0), left = Math.max(0, B.total - B.killed); lab(c, sx(q[0]), sy(q[1]) - q[2] * T, `BROOD · ${left} left`, '#FFFFFF', T, 0.6); lab(c, sx(q[0]), sy(q[1]) - q[2] * T + T * 0.6, 'SHELLED · clear the brood', SEALC, T, 0.32); } }
 })());

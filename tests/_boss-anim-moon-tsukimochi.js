@@ -1,4 +1,4 @@
-// The Hollow Moon's first boss, animated: Tsukimochi the Moon Rabbit run through its wake, a full act cycle, a hit, its
+// The Hollow Moon's first boss, animated: the Moon Titan (once Tsukimochi the Moon Rabbit; v476 HB: renamed, its id kept) run through its wake, a full act cycle, a hit, its
 // mechanics (Pestle Slam: a pet on the lane is pounded, one off it is missed, and the pestle stuck fast at the lane's end
 // is a weak spot; Moon Leap: it lands on the shown circle, hurting inside and not outside, leaves it STUCK (its ears in
 // the ground) with its crescent bared, and sends out a shockwave ring that a roll passes through; Elixir Brew: the
@@ -15,7 +15,7 @@ const path = require('path');
 let fails = 0; const ok = (c, s) => { console.log((c ? 'ok   ' : 'FAIL ') + s); if (!c) fails++; };
 const WANT = { tsukimochi: ['pestle', 'leap', 'brew', 'mochi'] };
 const WANT_A = { tsukimochi: ['pestle', 'leap', 'brew', 'mochi'] }, WANT_B = { tsukimochi: ['leap', 'pestle', 'mochi', 'brew'] };
-const NAMES = { tsukimochi: 'Tsukimochi' };
+const NAMES = { tsukimochi: 'Regolith' };   // (v476 HB: the Moon Titan)
 const MINIONS = { tsukimochi: ['moonbun'] };
 const WEAK = { tsukimochi: 'crescent' };
 const IDLE = { tsukimochi: 'sit' };
@@ -44,7 +44,7 @@ const PRE = `const D = window.__pp.arc.game._dbg, b = D.g.boss, M = D.FD.FX.mem,
     const idx = await page.evaluate(id => { const R = window.__pp.RIFT_BY_ID; return R && R.moon ? R.moon.stages.findIndex(s => s.boss === id) : -1; }, id);
     ok(idx === 2, `${id}: stage ${idx}`); if (idx < 0) continue;
     const stg = await page.evaluate(i => { const s = window.__pp.RIFT_BY_ID.moon.stages[i]; return { bossName: s.goal, bossRoom: s.name }; }, idx);
-    ok(stg.bossName === 'Tsukimochi, the Moon Rabbit' && stg.bossRoom === 'The Great Crater', `${id}: the stage names it (${stg.bossName}, ${stg.bossRoom})`);
+    ok(stg.bossName === 'Regolith, the Moon Titan' && stg.bossRoom === 'The Great Crater', `${id}: the stage names it (${stg.bossName}, ${stg.bossRoom})`);
     await T.start('moon', idx);
     // the fiend: its definition, name and bars
     let r = await page.evaluate(() => { const D = window.__pp.arc.game._dbg; return { fd: !!D.FD, name: D.F.fiend && D.F.fiend.name, bars: D.F.fiend && D.F.fiend.bars, phases: D.F.fiend && D.F.fiend.phases, def: !!window.__pp.FIEND_DEFS[D.F.fiend.id], seal: D.F.rift && D.F.rift.seal }; });
@@ -192,7 +192,7 @@ const PRE = `const D = window.__pp.arc.game._dbg, b = D.g.boss, M = D.FD.FX.mem,
       const go = clock(8); while (go() && !(b.act === 'warren' && M.wr && M.wr.spawned >= 4)) { await frame(); me.hp = D.ST.hp; D.banners.forEach(x => ban.add(x.s)); }
       const under = !!b.under, hp0 = b.hp; D.hitMon(b, 1e6, { flat: true }); const struck = Math.round(hp0 - b.hp);
       return { phase: D.FD.S.phase, act: b.act, under, struck, banners: [...ban], seal: +M.seal.toFixed(2), curl: +M.curl.toFixed(2), parts: Object.values(D.FD.S.partsMap || {}).filter(o => o && !o.dead).length, home: +Math.hypot(b.x - M.home.x, b.y - M.home.y).toFixed(2) };`);
-    console.log('  warren', JSON.stringify(ub)); ok(ub.phase === 2 && ub.act === 'warren' && ub.under && ub.struck === 0 && ub.parts === 0 && ub.banners.includes('THE WARREN') && ub.curl > 0.8, `${id}: half health: THE WARREN: it curls up behind its ears, out of reach`);
+    console.log('  warren', JSON.stringify(ub)); ok(ub.phase === 2 && ub.act === 'warren' && ub.under && ub.struck === 0 && ub.parts === 0 && ub.banners.includes('THE BROOD') && ub.curl > 0.8, `${id}: half health: THE WARREN: it curls up behind its ears, out of reach`);
     await ev(`me.x = b.x + 1.5; me.y = b.y + 6.5;`); await run(0.8); await shot(id + '-warren');
     const sw = await ev(`const ban = new Set(), types = new Set(), counts = []; let killed = 0, maxLive = 0, underAll = true, hits = 0; const go = clock(70);
       while (go() && b.act === 'warren') { await frame(); if (b.act !== 'warren') { counts.push(0); break; } me.hp = D.ST.hp; me.mp = 999; D.banners.forEach(x => ban.add(x.s)); const live = D.mons.filter(q => !q.dead && q.horde); maxLive = Math.max(maxLive, live.length); live.forEach(q => types.add(q.type)); if (!b.under) underAll = false;

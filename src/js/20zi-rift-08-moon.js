@@ -13,7 +13,7 @@
    eclipse moths (they dive along a shown line).
    Every fight has gravity geodes: break one and it implodes, dragging every monster near it into its heart and crushing
    them. Lure them in first.
-   Stages: I  The Ash Fields (fight) · The Weighing (trial) · Tsukimochi, the Moon Rabbit
+   Stages: I  The Ash Fields (fight) · The Weighing (trial) · Regolith, the Moon Titan (v476 HB: once Tsukimochi, its id kept)
            II The Tide Run (trial) · The Moonstone Deep (fight) · the Selenarch, the Weighing Engine
            III The Black Sun Siege (trial) · The Marble Gardens (fight) · The Hall of Domes (fight) · Ylth-Mora, the Hollow Heart */
 const MOON = { INK: '#1E2030', REG: '#B9BCC6', REG_D: '#8C909E', REG_HI: '#E4E6EC', SILVER: '#D9DEE8', MOONSTONE: '#A9C8F0', MOON_HI: '#E2EEFF', INDIGO: '#2E2A5A', TIDE: '#1E3A48', TIDE_HI: '#7FD8E0', PEARL: '#F4EEF6', GOLD: '#E8C46A', GOLD_HI: '#FFF0B8', BLACKSUN: '#0A0A12', ROSE: '#E890B8' };
@@ -303,7 +303,7 @@ const MOON = { INK: '#1E2030', REG: '#B9BCC6', REG_D: '#8C909E', REG_HI: '#E4E6E
   function geodesExtra(X, self, H) { const M = X.M, list = [];
     for (const rm of M.rooms.slice(1)) { const n = 1 + (Math.random() < 0.5 ? 1 : 0); for (let k = 0; k < n; k++) { const q = X.freeSpot(rm.x + rm.w * (0.25 + Math.random() * 0.5), rm.y + rm.h * (0.25 + Math.random() * 0.5), 0.8); if (!q) continue; const m = X.spawnMon('gravgeode', q.x, q.y, { pack: 882, rift: true }); m.aggro = false; m.optional = true; list.push(m); } }
     X.after(4.5, () => X.banner('GRAVITY GEODES', 'Break one near a pack: it drags them into its heart and crushes them', '#E2D8FF', 3, true));
-    return { list, drawGround(c) { const T = X.Tz(), t = X.g.t; for (const m of list) { if (m.dead || Math.hypot(X.me.x - m.x, X.me.y - m.y) > 8) continue; c.save(); c.strokeStyle = 'rgba(185,166,255,.35)'; c.lineWidth = 2; c.setLineDash([6, 8]); c.lineDashOffset = t * 12; c.beginPath(); c.ellipse(X.sx(m.x), X.sy(m.y), PULL_R * T, PULL_R * T * 0.55, 0, 0, TAU); c.stroke(); c.restore(); } } }; }
+    return { list, drawGround(c) { const T = X.Tz(), t = X.g.t; for (const m of list) { if (m.dead || Math.hypot(X.me.x - m.x, X.me.y - m.y) > 8) continue; if (typeof MOON_PROPS !== 'undefined' && MOON_PROPS.pullRing && MOON_PROPS.pullRing(X, m.x, m.y, PULL_R, t)) continue;   /* v476 HE: its reach as rings of light drifting inward (20zi3b) */ c.save(); c.strokeStyle = 'rgba(185,166,255,.35)'; c.lineWidth = 2; c.setLineDash([6, 8]); c.lineDashOffset = t * 12; c.beginPath(); c.ellipse(X.sx(m.x), X.sy(m.y), PULL_R * T, PULL_R * T * 0.55, 0, 0, TAU); c.stroke(); c.restore(); } } }; }
 
   /* ---- the mini bosses: Rift-touched Cocopets ---- */
   const pick = (m, X, list) => { if (m.cd > 0) return; m.act = list[Math.floor(Math.random() * list.length)]; m.actT = 0; m.step = 0; };
@@ -350,7 +350,7 @@ const MOON = { INK: '#1E2030', REG: '#B9BCC6', REG_D: '#8C909E', REG_HI: '#E4E6E
     blurb: 'The moon over the islands is hollow, and something in it has begun to pull. Weigh down its scales, outrun its tide, and hold the light against the black sun.', gate: { anima: 'pisces', name: 'The Silverline Basin' },
     mons: ['mooncalf', 'craterwisp', 'dustwraith'], sealing: SEALING,
     stages: riftSections([
-      { biome: 'mare', pattern: ['fight', 'trial', 'boss'], mods: ['random'], fights: ['The Ash Fields'], minis: ['craterpet'], miniHp: 0.6, extra: geodesExtra, trials: [ST.WEIGHING || placeholder('The Weighing', 'Weigh down the three scales')], boss: 'tsukimochi', bossName: 'Tsukimochi, the Moon Rabbit', bossRoom: 'The Great Crater' },
+      { biome: 'mare', pattern: ['fight', 'trial', 'boss'], mods: ['random'], fights: ['The Ash Fields'], minis: ['craterpet'], miniHp: 0.6, extra: geodesExtra, trials: [ST.WEIGHING || placeholder('The Weighing', 'Weigh down the three scales')], boss: 'tsukimochi', bossName: 'Regolith, the Moon Titan', bossRoom: 'The Great Crater' },   /* v476 HB: the Moon Titan (its id kept) */
       { biome: 'shafts', pattern: ['trial', 'fight', 'boss'], mods: ['random'], fights: ['The Moonstone Deep'], minis: ['gravpet'], miniHp: 0.6, extra: geodesExtra, trials: [ST.TIDERUN || placeholder('The Tide Run', 'Outrun the tide')], boss: 'selenarch', bossName: 'The Selenarch, the Weighing Engine', bossRoom: 'The Balance Hall' },
       { biome: 'innertide', pattern: ['trial', 'fight', 'fight', 'boss'], mods: ['curse', 'random'], fights: ['The Marble Gardens', 'The Hall of Domes'], minis: ['tidepet'], miniHp: 0.6, mobs: ['tideling', 'marblesentry', 'eclipsemoth', 'umbral', 'marblesentry', 'craterwisp'], extra: geodesExtra, trials: [ST.SIEGE || placeholder('The Black Sun Siege', 'Hold the light')], boss: 'ylthmora', bossName: 'Ylth-Mora, the Hollow Heart', bossRoom: 'The Heart of the Moon' },
     ]),
@@ -358,6 +358,6 @@ const MOON = { INK: '#1E2030', REG: '#B9BCC6', REG_D: '#8C909E', REG_HI: '#E4E6E
   // (low gravity: a few motes of ash drifting up over every stage of the rift)
   RIFT_BY_ID.moon.everyStage = (X) => { const motes = []; return {
     update(dt) { if (motes.length < 14 && Math.random() < 0.3) motes.push({ x: Math.random(), y: 1.05, v: 0.02 + Math.random() * 0.04, s: 1 + Math.random() * 1.5, ph: Math.random() * 6 }); for (const q of motes) q.y -= q.v * dt; for (let i = motes.length - 1; i >= 0; i--) if (motes[i].y < -0.05) motes.splice(i, 1); },
-    drawOver(c) { const W = X.W(), Hh = X.H ? X.H() : 900, t = X.g.t; c.save(); for (const q of motes) { c.globalAlpha = 0.25 + 0.2 * Math.sin(t * 2 + q.ph); c.fillStyle = X.F.biome === 'innertide' ? '#F4EEF6' : '#E4E6EC'; c.beginPath(); c.arc(q.x * W + Math.sin(t * 0.6 + q.ph) * 14, q.y * Hh, q.s, 0, TAU); c.fill(); } c.restore(); } }; };
+    drawOver(c) { if (typeof MOON_PROPS !== 'undefined' && MOON_PROPS.live(X)) return;   /* v476 HE: the GPU's drifting dust instead (20zi3) */ const W = X.W(), Hh = X.H ? X.H() : 900, t = X.g.t; c.save(); for (const q of motes) { c.globalAlpha = 0.25 + 0.2 * Math.sin(t * 2 + q.ph); c.fillStyle = X.F.biome === 'innertide' ? '#F4EEF6' : '#E4E6EC'; c.beginPath(); c.arc(q.x * W + Math.sin(t * 0.6 + q.ph) * 14, q.y * Hh, q.s, 0, TAU); c.fill(); } c.restore(); } }; };
   MOON.dressRim = dressRim; MOON.geodesExtra = geodesExtra; MOON.implode = implode; MOON.lump = lump; MOON.crater = crater;
 })();

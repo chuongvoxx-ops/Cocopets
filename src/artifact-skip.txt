@@ -9,14 +9,7 @@
 
 # (v474 LE: Rift 07, The Library of Unwritten Lives (+ Virgo gate), rebuilt and back in the artifact: its block removed (with LM's 20zb5 and LB's 20zea/20zfa/20zga); the artifact measured 15.888 MB with it, a 12 KB margin under 15.9: re-measure before adding code)
 
-# Rift 08, The Hollow Moon (+ Pisces gate)
-20zh-rift-08-stages.js
-20zi-rift-08-moon.js
-20zi2-rift-08-castle.js
-20zj-rift-gate-pisces.js
-20zk-rift-fiend-moon-1.js
-20zl-rift-fiend-moon-2.js
-20zm-rift-fiend-moon-3.js
+# (v476 HE: Rift 08, The Hollow Moon (+ Pisces gate), rebuilt and back in the artifact: its block removed (with HM's and HB's new files); the user: "don't worry about the Claude version")
 
 # Rift 09, The Basilica of the Veiled Eye (+ Libra gate)
 20zt-rift-09-stages.js

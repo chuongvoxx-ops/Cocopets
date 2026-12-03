@@ -107,6 +107,7 @@ const MOON_STAGES = {};
     X.after(1.2, () => { S.intro = false; X.banner('THE WEIGHING', 'Stand on a scale: the heavy mooncalves leap where you stand. Step clear, and their weight sinks the pan', GOLD_HI, 3.8, true, true); });
     // the obelisks behind the scales
     plates.forEach(pl => H.obj({ x: pl.ox, y: pl.oy + 0.4, kind: 'obelisk', r: 0.1, h: 3, label: '', draw(c, Xs, Ys, T) { const t = g.t, hgt = T * 3.1, bw = T * 0.42, tw = T * 0.26;
+      if (typeof MOON_PROPS !== 'undefined' && MOON_PROPS.stage && MOON_PROPS.stage.wobelisk(c, Xs, Ys, T, pl, t, NEED)) return;   /* v476 HE: the painted obelisk, its bands kindling as GPU light (20zi3b) */
       c.save(); c.fillStyle = 'rgba(10,12,24,.3)'; ell(c, Xs, Ys, T * 0.7, T * 0.24); c.fill();
       c.beginPath(); c.moveTo(Xs - bw, Ys); c.lineTo(Xs - tw, Ys - hgt); c.lineTo(Xs, Ys - hgt - T * 0.35); c.lineTo(Xs + tw, Ys - hgt); c.lineTo(Xs + bw, Ys); c.closePath();
       const gr = c.createLinearGradient(Xs - bw, 0, Xs + bw, 0); gr.addColorStop(0, '#3A3A52'); gr.addColorStop(0.55, INDIGO); gr.addColorStop(1, '#1E1C38'); c.fillStyle = gr; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.2; c.stroke();
@@ -126,6 +127,7 @@ const MOON_STAGES = {};
       goal() { if (self.done) return 'To the Great Crater'; if (S.intro) return 'The Weighing'; return `Scales weighed ${S.locked}/3 · lure the heavy mooncalves onto them`; },
       hint() { if (self.done) return null; if (plates.some(p => !p.lock && Math.hypot(me.x - p.x, me.y - p.y) < PLATE_R)) return null; let best = null, bd = 1e9; for (const p of plates) { if (p.lock) continue; const d = Math.hypot(me.x - p.x, me.y - p.y); if (d < bd) { bd = d; best = p; } } return best; },
       drawGround(c) { const T = X.Tz(), t = g.t;
+        if (typeof MOON_PROPS !== 'undefined' && MOON_PROPS.stage && MOON_PROPS.stage.weighing(c, X, { plates, me, dx0, dx1, dy, openK: S.openK, locked: S.locked, t, R: PLATE_R, NEED, label })) return;   /* v476 HE: painted scales and gate, threads and rings of light (20zi3b) */
         // the threads of moonlight from the scales to the gate: they light as each scale is weighed
         for (const pl of plates) { c.save(); c.lineCap = 'round'; c.strokeStyle = pl.lock ? 'rgba(255,240,184,.55)' : 'rgba(169,200,240,.18)'; c.lineWidth = pl.lock ? 3 : 2; c.setLineDash([T * 0.25, T * 0.3]); c.lineDashOffset = -t * T * (pl.lock ? 2 : 0.5); c.beginPath(); c.moveTo(X.sx(pl.x), X.sy(pl.y)); c.quadraticCurveTo(X.sx((pl.x + 14.5) / 2), X.sy((pl.y + dy) / 2 + 2), X.sx(14.5), X.sy(dy + 1)); c.stroke(); c.restore(); }
         for (const pl of plates) { const Xs = X.sx(pl.x), Ys = X.sy(pl.y), R = PLATE_R * T, sk = pl.sink * T * 0.16, on = !pl.lock && Math.hypot(me.x - pl.x, me.y - pl.y) < PLATE_R;
@@ -188,6 +190,7 @@ const MOON_STAGES = {};
       goal() { if (self.done) return 'To the Moonstone Deep'; if (S.intro) return 'The Tide Run'; const below = Math.max(0, S.tideY - me.y); return `Seals broken ${S.opened}/3 · ${!S.started ? 'the tide is coming: climb!' : below < 0.2 ? 'IN THE TIDE: climb out!' : `the tide is ${Math.round(below)} m below`}`; },
       hint() { if (self.done) return null; const gt = gates.find(q => !q.open); if (!gt) return null; const m = seals[gt.i]; return m && !m.dead ? m : null; },
       drawGround(c) { const T = X.Tz(), t = g.t;
+        if (typeof MOON_PROPS !== 'undefined' && MOON_PROPS.stage && MOON_PROPS.stage.tideGates(c, X, { gates, seals, t })) return;   /* v476 HE: walls of painted moonstone, their threads as light (20zi3b) */
         for (const gt of gates) { const X0 = X.sx(gt.x0), X1 = X.sx(gt.x1), Yb = X.sy(gt.y + 1), Y0 = Yb - T * 1.7, k = gt.k; if (k >= 1) continue;
           // a moonstone seal: a pane of pale crystal across the passage, its edges soft
           c.save(); c.globalAlpha = 1 - k; const gr = c.createLinearGradient(0, Y0, 0, Yb); gr.addColorStop(0, 'rgba(169,200,240,0)'); gr.addColorStop(0.25, 'rgba(169,200,240,.55)'); gr.addColorStop(1, 'rgba(110,140,200,.75)'); c.fillStyle = gr; c.fillRect(X0, Y0, X1 - X0, Yb - Y0);
@@ -196,6 +199,7 @@ const MOON_STAGES = {};
           // a dotted thread from the seal to its crystal
           const m = seals[gt.i]; if (m && !m.dead) { c.save(); c.strokeStyle = 'rgba(169,200,240,.5)'; c.lineWidth = 2; c.setLineDash([4, 8]); c.lineDashOffset = -t * 16; c.beginPath(); c.moveTo((X0 + X1) / 2, Yb - T * 0.4); c.lineTo(X.sx(m.x), X.sy(m.y) - T * 0.8); c.stroke(); c.restore(); } } },
       drawOver(c) { const T = X.Tz(), W = X.W(), Hh = X.H(), y = X.sy(S.tideY), t = g.t; if (y > Hh + T * 2) return;
+        if (typeof MOON_PROPS !== 'undefined' && MOON_PROPS.stage && MOON_PROPS.stage.tide(c, X, { S, t, label })) return;   /* v476 HE: the tide's crest, caustics and foam as GPU light (20zi3b) */
         // the silver tide: its top feathers to nothing; a wavering surface; foam sparkles along the crest
         const top = y - T * 1.1; c.save(); const gr = c.createLinearGradient(0, top, 0, y + T * 3.5); gr.addColorStop(0, 'rgba(127,216,224,0)'); gr.addColorStop(0.24, 'rgba(127,216,224,.3)'); gr.addColorStop(0.55, 'rgba(70,130,160,.5)'); gr.addColorStop(1, 'rgba(30,58,72,.64)');
         c.fillStyle = gr; c.beginPath(); c.moveTo(0, Hh); c.lineTo(0, top); for (let x = 0; x <= W + 12; x += 12) c.lineTo(x, top + Math.sin(x * 0.03 + t * 2) * T * 0.14 + Math.sin(x * 0.011 - t * 1.3) * T * 0.12); c.lineTo(W, Hh); c.closePath(); c.fill(); c.restore();
@@ -238,6 +242,7 @@ const MOON_STAGES = {};
       X.banner('THE LIGHT HOLDS', 'The black sun turns its face away; a marble causeway rises from the pool', GOLD_HI, 3, true, true); X.sfx.fanfare && X.sfx.fanfare(); X.shake(6, 0.5); for (const m of S.mobs) if (!m.dead) X.killMon(m); }
     // the Last Lamp: a pearl spire with a lantern of gold light
     H.obj({ x: lamp.x, y: lamp.y + 0.35, kind: 'lamp', r: 0.1, h: 4, label: '', draw(c, Xs, Ys, T) { const t = g.t, k = lamp.out ? 0 : lamp.light / 100, hgt = T * 2.7, top = Ys - hgt - T * 0.6;
+      if (typeof MOON_PROPS !== 'undefined' && MOON_PROPS.stage && MOON_PROPS.stage.lamp(c, Xs, Ys, T, { lamp, t, label })) return;   /* v476 HE: the painted lamp, its light the GPU's (20zi3b) */
       c.save(); c.fillStyle = 'rgba(10,12,24,.35)'; ell(c, Xs, Ys, T * 1.1, T * 0.38); c.fill();
       for (const [w, y] of [[1.0, 0], [0.78, -0.22]]) { ell(c, Xs, Ys + T * y, T * w, T * w * 0.36); const gr = c.createLinearGradient(Xs - T * w, 0, Xs + T * w, 0); gr.addColorStop(0, '#D8CFE0'); gr.addColorStop(0.5, PEARL); gr.addColorStop(1, '#A89CB8'); c.fillStyle = gr; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); }
       c.beginPath(); c.moveTo(Xs - T * 0.4, Ys - T * 0.25); c.lineTo(Xs - T * 0.24, Ys - hgt); c.lineTo(Xs + T * 0.24, Ys - hgt); c.lineTo(Xs + T * 0.4, Ys - T * 0.25); c.closePath(); const g2 = c.createLinearGradient(Xs - T * 0.4, 0, Xs + T * 0.4, 0); g2.addColorStop(0, '#B8AEC8'); g2.addColorStop(0.45, PEARL); g2.addColorStop(1, '#9A8EAE'); c.fillStyle = g2; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke();
@@ -251,6 +256,7 @@ const MOON_STAGES = {};
       if (lamp.out) { label(c, 'THE LIGHT IS OUT · STAND HERE', Xs, Ys + T * 0.9, T * 0.27, '#FFFFFF'); if (lamp.relit > 0) { c.save(); c.strokeStyle = GOLD_HI; c.lineWidth = 4; c.beginPath(); c.arc(Xs, top, T * 0.55, -Math.PI / 2, -Math.PI / 2 + lamp.relit / 2.2 * TAU); c.stroke(); c.restore(); } } } });
     // the lotus braziers
     lotus.forEach(l => H.obj({ x: l.x, y: l.y + 0.2, kind: 'lotus', r: 0.1, h: 1.2, label: '', draw(c, Xs, Ys, T) { const t = g.t, ready = l.ch >= 1;
+      if (typeof MOON_PROPS !== 'undefined' && MOON_PROPS.stage && MOON_PROPS.stage.lotus(c, Xs, Ys, T, l, t, label)) return;   /* v476 HE: the painted brazier, its flame and charge as GPU light (20zi3b) */
       c.save(); c.fillStyle = 'rgba(10,12,24,.3)'; ell(c, Xs, Ys, T * 0.85, T * 0.3); c.fill();
       ell(c, Xs, Ys - T * 0.1, T * 0.7, T * 0.25); c.fillStyle = '#5A5470'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke();
       for (let i = 0; i < 7; i++) { const a = -Math.PI + (i + 0.5) / 7 * Math.PI, px = Xs + Math.cos(a) * T * 0.38, py = Ys - T * 0.35 + Math.sin(a) * T * 0.1; c.save(); c.translate(px, py); c.rotate(a + Math.PI / 2); c.beginPath(); c.moveTo(0, T * 0.12); c.quadraticCurveTo(-T * 0.16, -T * 0.15, 0, -T * 0.42); c.quadraticCurveTo(T * 0.16, -T * 0.15, 0, T * 0.12); c.closePath(); c.fillStyle = i % 2 ? PEARL : '#F2D8E6'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke(); c.restore(); }
@@ -273,6 +279,7 @@ const MOON_STAGES = {};
       goal() { if (self.done) return 'To the Marble Gardens'; if (S.intro) return 'The Black Sun Siege'; if (lamp.out) return 'The light is out: stand at the lamp'; if (S.wave < 0) return 'Hold the Last Lamp · the pools stir'; const left = SIEGE_N[S.wave] - S.poured + S.mobs.length; return `Wave ${S.wave + 1}/3 · ${left} left${S.herald && !S.herald.dead ? ' · the Umbral Herald' : ''}`; },
       hint() { if (self.done) return null; if (lamp.out) return { x: lamp.x, y: lamp.y + 1.2 }; return null; },
       drawGround(c) { const T = X.Tz(), t = g.t, k = lamp.out || S.done ? (S.done ? 1 : 0) : lamp.light / 100;
+        if (typeof MOON_PROPS !== 'undefined' && MOON_PROPS.stage && MOON_PROPS.stage.siegeGround(c, X, { lamp, S, lotus, t, FLARE_R })) return;   /* v476 HE: the lamp's pool, the drunk threads, the flares' reach as GPU light (20zi3b) */
         // the lamp's light on the sand: a soft pool feathered to nothing
         if (k > 0) { const Xs = X.sx(lamp.x), Ys = X.sy(lamp.y), R = T * 6.5; c.save(); c.globalCompositeOperation = 'lighter'; c.translate(Xs, Ys); c.scale(1, 0.58); const gr = c.createRadialGradient(0, 0, 0, 0, 0, R); gr.addColorStop(0, `rgba(255,240,184,${0.32 * k})`); gr.addColorStop(0.5, `rgba(232,196,106,${0.16 * k})`); gr.addColorStop(1, 'rgba(232,196,106,0)'); c.fillStyle = gr; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill(); c.restore(); }
         // the threads of light the shades drink

@@ -79,8 +79,8 @@ const TITAN_GPU = (() => {
   const HO = [1.5, 0, 0.35], EYEX = 0.85;   // the head's place forward of its bone (model units)
   const REGION = b => /^(clav)/.test(b) ? 'sh' : /^(ua|fa)/.test(b) ? 'arm' : /^(hand|f\d|t\d)/.test(b) ? 'fist' : /^(th|sh|ft)/.test(b) ? 'leg' : 'chest';
   const TIERS = {};
-  function* gen(tier) {
-    const L = LIB(), Mdl = L.model(tier), q = lowFx() ? 0.7 : 1, byBone = {}, D = TIERS[tier];
+  function* gen(tier, D1) {   /* (v476 HB: D1, another holder to build into: the Moon Titan boss's own copy, 20zka) */
+    const L = LIB(), Mdl = L.model(tier), q = lowFx() ? 0.7 : 1, byBone = {}, D = D1 || TIERS[tier];
     for (const Pt of Mdl.parts) {
       if (Pt.lazy) { Pt.fin(); yield; }
       if (Pt.ey) { D.eyesP = Pt.eyesP; const B = GLM.builder(q); for (const e of Pt.eyesP) { B.ell([e[0] + 0.45, e[1], e[2]], [0.48, 0.66, 0.5], MT.CORE, { seg: 10, rings: 6 }); B.ell([e[0] + EYEX, e[1], e[2] - 0.04], [0.3, 0.34, 0.28], MT.EYE, { seg: 10, rings: 6 }); }   // (a dark socket, the light set out to the brow's edge, so it shows from above)
@@ -102,6 +102,9 @@ const TITAN_GPU = (() => {
     D.ready = true; D.msBuilt = nowMs();
   }
   function tierData(tier) { return TIERS[tier] || (TIERS[tier] = { tier, bones: [], gnt: [], cores: [], ready: false, up: false, it: null, ms: 0 }); }
+  /* (v476 HB) an independent copy of a tier's meshes, built at once into a holder of its own (the Moon Titan boss, 20zka: its own
+     transform, scale, buffers and release); the skill's TIERS, its warm-up and its GPU state are never touched */
+  function copyOf(tier) { if (!LIB() || typeof GLM === 'undefined') return null; const D = { tier, bones: [], gnt: [], cores: [], ready: false, copy: true }, it = gen(tier, D); let n = 0; while (!D.ready && n++ < 100000) it.next(); return D.ready ? D : null; }
   /* build a slice (ms) of a tier's meshes */
   function step(tier, ms) { const D = tierData(tier); if (D.ready) return true; if (!LIB() || typeof GLM === 'undefined') return false; D.it = D.it || gen(tier); const t0 = nowMs(), until = t0 + ms; while (!D.ready && nowMs() < until) D.it.next(); D.ms += nowMs() - t0; return D.ready; }
 
@@ -259,6 +262,6 @@ const TITAN_GPU = (() => {
     return { add, step, g3d, fg, P, count: () => P.length, clear() { while (P.length) { const p = P.pop(); NK[p.k]--; FREE.push(p); } } };
   }
 
-  return { usable, warm, step, ready: tier => !!(TIERS[tier] && TIERS[tier].ready), drawGolem, bloom /* v417 POL */, fxPool, TPL, WS, STATS, TIERS, COL: { GREYS, MOSSC, DUST, DUSTL, GOLD, HONEY, PALE }, get off() { return NOGL; }, get impl() { try { return ELEM_IMPL.earth.ult.titan; } catch (e) { return null; } } };
+  return { usable, warm, step, ready: tier => !!(TIERS[tier] && TIERS[tier].ready), drawGolem, bloom /* v417 POL */, fxPool, copyOf /* v476 HB */, HO, EYEX, TPL, WS, STATS, TIERS, COL: { GREYS, MOSSC, DUST, DUSTL, GOLD, HONEY, PALE }, get off() { return NOGL; }, get impl() { try { return ELEM_IMPL.earth.ult.titan; } catch (e) { return null; } } };
 })();
 if (typeof self !== 'undefined') self.TITAN_GPU = TITAN_GPU;

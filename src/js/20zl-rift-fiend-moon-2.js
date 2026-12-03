@@ -27,6 +27,9 @@
 RiftFiend.define({ id: 'selenarch', hpK: 1.25, dmgK: 1.25, name: 'The Selenarch', title: 'The Weighing Engine', color: '#D9DEE8', glow: '#A9C8F0', accent: '#E2EEFF', biome: 'shafts', r: 3.0, els: ['earth', 'light'], phases: 3, cuts: [1, 0.5, 0.3] }, (() => {
   const { TAU, TN, hit } = RiftFiend;
   const { MOONSTONE, MOON_HI, INDIGO, GOLD, GOLD_HI } = MOON;
+  /* (v476 HB) the GPU model (SELENARCH_GL, 20zla): the engine sculpted in 3D on this fight's skeleton and seen through its own view;
+     without it the 2D engine */
+  const SG = () => (typeof SELENARCH_GL !== 'undefined' ? SELENARCH_GL : null), KEEP2D = { steps: 2, pad: 7 }, slGPU = () => { const o = SG(); return !!(o && o.gpu()); };
   const decay = (v, dt, k) => Math.max(0, (v || 0) - dt * k), toward = (v, w, dt, k) => (v || 0) + (w - (v || 0)) * Math.min(1, dt * k), lerp = (a, b, u) => a + (b - a) * u;
   const angTo = (a, b) => { let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
   const hr = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -61,7 +64,7 @@ RiftFiend.define({ id: 'selenarch', hpK: 1.25, dmgK: 1.25, name: 'The Selenarch'
     sky(c, W, H, t, cam, T) { paintSky(c, W, H, t, cam, T); },
     camFocus(FX, m) { const M = FX.mem, me = FX.me; if (!M || !M.spin || m.dead) return null; if (m.act === 'enter') return { x: m.x, y: m.y - 2.5, k: 0.55 }; const x = m.x, y = m.y - 4.2, d = Math.hypot(x - me.x, y - me.y) || 1; return { x, y, k: Math.min(0.5, 6 / d) }; },
     /* ---- the fight ---- */
-    init(FX) { const M = FX.mem, m = FX.m, C = FX.C; m.act = 'enter'; m.x = C.x; m.y = C.y + MY; m.noTouch = true;
+    init(FX) { const M = FX.mem, m = FX.m, C = FX.C; m.act = 'enter'; m.x = C.x; m.y = C.y + MY; m.noTouch = true; if (slGPU()) SG().init(FX);   // (v476 HB: its warnings marked for light)
       Object.assign(M, { bt: 0, alt: 12, wake: 0, tilt: 0, tiltV: 0, tiltW: 0, recoil: 0, roar: 0, menace: 0, sag: 0, jam: 0, shut: 1, irisT: 2.5, iris: 0, spin: [0, 0, 0], spinK: 0.2, ringOut: 0, look: [0, 0.6],
         pull: [0, 0], pullW: [0, 0], arrow: { ux: 1, uy: 0, k: 0, kW: 0, warn: false }, flip: 0, flipW: 0, lift: 0, liftW: 0,
         panFx: [null, null], panW: [0, 0], weights: [], carry: null, cw: null, tl: null, pd: null, sw: null, inv: null, rocks: [], rubble: [], spill: [], seen: {}, bag: null, last: null, queue: null, restT: 1, wasStun: false, wasEnter: true, roared: false, hintT: 0, dustT: 0 }); },
@@ -116,12 +119,14 @@ RiftFiend.define({ id: 'selenarch', hpK: 1.25, dmgK: 1.25, name: 'The Selenarch'
       if ((m.hitSq || 0) > 0.5) M.recoil = Math.max(M.recoil, 0.45);
       if (P < 2) M.liftW = 0; },
     dmgK() { return 1; },
-    keep: { steps: 2, pad: 7 },
-    draw(c, FX, m, X, Y, T, t, step) { drawEngine(c, FX, m, X, Y, T, t, step); },
+    get keep() { return slGPU() ? null : KEEP2D; },   // (v476 HB: the GPU model drawn every frame in one pass; the 2D engine kept as before)
+    draw(c, FX, m, X, Y, T, t, step) { { const o = SG(); if (o && o.draw(c, FX, m, X, Y, T, t)) return; } drawEngine(c, FX, m, X, Y, T, t, step); },   // (v476 HB)
+    get MODEL() { return SG(); }, preload(P) { const o = SG(); return o ? o.preload(P) : []; },   // (v476 HB)
+    RIG: { L, PAN_R, BEAM_DY, RINGS, SINE, COSE, CHORD, ARENA, EDGE, pose: (FX, m, M) => pose(FX, m, M), ringBasis: (p, k, M) => ringBasis(p, k, M), beamPt: (p, u, off) => beamPt(p, u, off), panLocal: (M, p, sd) => panLocal(M, p, sd), panFxPos: (FX, m, M, F) => panFxPos(FX, m, M, F) },   // (v476 HB: the fight's skeleton for SELENARCH_GL, 20zla)
     drawProp(c, FX, p, X, Y, T, t) { if (p.kind === 'boulder') drawBoulder(c, FX, p, X, Y, T, t); else if (p.kind === 'gravring') drawGravRing(c, FX, p, X, Y, T, t); },
     drawObj() {},
-    overlay(c, FX, t, T) { drawOverlay(c, FX, t, T); },
-    drawFx(c, FX, T, t) { if (!FX.mem || !FX.mem.spin) return; drawRocks(c, FX, T, t); drawPansFx(c, FX, T, t); drawWeightsFx(c, FX, T, t); drawSpill(c, FX, T, t); },
+    overlay(c, FX, t, T) { { const o = SG(); if (o) o.overlay(c, FX, t, T); } drawOverlay(c, FX, t, T); },   // (v476 HB: its warnings laid over on the GPU first (M.slGL); the 2D keeps the plates, the arrows, the weights' rings and labels)
+    drawFx(c, FX, T, t) { if (!FX.mem || !FX.mem.spin) return; { const o = SG(); if (o && o.drawFx(c, FX, T, t)) { drawWeightsFx(c, FX, T, t, true); return; } } drawRocks(c, FX, T, t); drawPansFx(c, FX, T, t); drawWeightsFx(c, FX, T, t); drawSpill(c, FX, T, t); },   // (v476 HB: the pans, rocks, weights and motes on the GPU; the 2D keeps the carried weight's ring and arrow)
   };
 
   /* ---- choosing ---- */
@@ -286,7 +291,7 @@ RiftFiend.define({ id: 'selenarch', hpK: 1.25, dmgK: 1.25, name: 'The Selenarch'
     // a point of the machine (dx east, dy south, dz up, about the hub) as the ground point it is seen over, and how near it is
     const g = (dx, dy, dz) => { const y1 = dy * cp + dz * sp, z1 = dz * cp - dy * sp; return [hx + dx * S, hy - hz + (y1 * SINE - z1 * COSE) * S]; };
     const near = (dx, dy, dz) => { const y1 = dy * cp + dz * sp, z1 = dz * cp - dy * sp; return y1 * COSE + z1 * SINE; };
-    return { S, z0, hx, hy, hz, tilt, sag, bt, wk, g, near, ca: Math.cos(tilt), sa: Math.sin(tilt) }; }
+    return { S, z0, hx, hy, hz, tilt, sag, bt, wk, g, near, ca: Math.cos(tilt), sa: Math.sin(tilt), pit }; }   // (v476 HB: pit, its sag's pitch, for SELENARCH_GL)
   // along the beam (u from the pivot, off across it)
   function beamPt(p, u, off) { return [u * p.ca + off * p.sa, BEAM_DY, -u * p.sa + off * p.ca]; }
   // where a pan hangs (sd -1 west, 1 east): below its hook, swung out and up in the inversion, swaying
@@ -452,13 +457,14 @@ RiftFiend.define({ id: 'selenarch', hpK: 1.25, dmgK: 1.25, name: 'The Selenarch'
     TN.shape(c, TN.poly(pts), { col: '#7E86AC', shade: '#4E5480', hi: '#B8C2E4', line: LINE, lw: Math.max(1.2, r * 0.12), r, d1: 0.14, d2: 0.28, spec: false, force: true,
       inner: g => { g.fillStyle = 'rgba(30,32,60,.35)'; g.beginPath(); g.ellipse(x + r * 0.2, y + r * 0.1, r * 0.18, r * 0.1, 0, 0, TAU); g.fill(); g.fillStyle = rgba(MS_HI, 0.7); g.beginPath(); g.moveTo(x - r * 0.3, y - r * 0.2); g.lineTo(x - r * 0.1, y - r * 0.5); g.lineTo(x + r * 0.05, y - r * 0.15); g.closePath(); g.fill(); } }); }
   // the weights falling from the low pan, rising from a plate into its pan, carried over the pet; the hint to the high plate
-  function drawWeightsFx(c, FX, T, t) { const M = FX.mem, m = FX.m, me = FX.me, C = FX.C; if (!m || !M.spin) return; const p = pose(FX, m, M);
+  function drawWeightsFx(c, FX, T, t, gl) { const M = FX.mem, m = FX.m, me = FX.me, C = FX.C; if (!m || !M.spin) return; const p = pose(FX, m, M);   // (v476 HB: gl, the weights themselves drawn on the GPU)
     for (const w of M.weights) {
+      if (gl && w.st !== 'carried') continue;
       if (w.st === 'fall') { const u = clamp(w.t / w.fly, 0, 1), x = lerp(w.x0, w.x, u), y = lerp(w.y0, w.y, u), z = lerp(w.z0, 0.3, u) + Math.sin(Math.PI * u) * 2.5; weightIcon(c, FX.sx(x), FX.sy(y) - z * T, T * 0.8, 1, t); }
       else if (w.st === 'rise') { const sd = w.plate ? 1 : -1, q = p.g(...panLocal(M, p, sd)), u = ease(w.t / 0.75), x0 = FX.sx(w.x), y0 = FX.sy(w.y), x1 = FX.sx(q[0]), y1 = FX.sy(q[1]);
         c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6 * (1 - u * 0.5); softBeam(c, x0, y0, x1, y1, T * 1.4, GOLD_HI); c.restore();
         weightIcon(c, lerp(x0, x1, u), lerp(y0 - T * 0.4, y1, u) - Math.sin(Math.PI * u) * T * 0.8, T * 0.8, 1, t); }
-      else if (w.st === 'carried' && !me.dead) { const X = FX.sx(me.x), Y = FX.sy(me.y) - T * 2.2 + Math.sin(t * 3) * T * 0.08; FX0.glow(c, X, Y, T * 1.2, GOLD, 0.7); weightIcon(c, X, Y, T * 0.85, 1, t); timerRing(c, X, Y + T * 0.05, T * 0.62, w.life / w.TL, t);
+      else if (w.st === 'carried' && !me.dead) { const X = FX.sx(me.x), Y = FX.sy(me.y) - T * 2.2 + Math.sin(t * 3) * T * 0.08; FX0.glow(c, X, Y, T * 1.2, GOLD, 0.7); if (!gl) weightIcon(c, X, Y, T * 0.85, 1, t); timerRing(c, X, Y + T * 0.05, T * 0.62, w.life / w.TL, t);
         // an arrow at its feet pointing to the high plate
         if (M.cw) { const ph = plateAt(C, highOf(M.cw.s)), a = Math.atan2(ph[1] - me.y, ph[0] - me.x), d = Math.hypot(ph[0] - me.x, ph[1] - me.y); if (d > PLATE_R) { const ax = FX.sx(me.x) + Math.cos(a) * T * 1.6, ay = FX.sy(me.y) + Math.sin(a) * T * 1.6; c.save(); c.translate(ax, ay); c.rotate(a); c.globalAlpha = 0.75 + 0.25 * Math.sin(t * 6); c.fillStyle = GOLD_HI; c.strokeStyle = 'rgba(20,16,40,.75)'; c.lineWidth = 3; c.beginPath(); c.moveTo(T * 0.55, 0); c.lineTo(-T * 0.25, -T * 0.38); c.lineTo(-T * 0.08, 0); c.lineTo(-T * 0.25, T * 0.38); c.closePath(); c.stroke(); c.fill(); c.restore(); } } } }
     // over the high plate while it waits for a weight: a bobbing gold chevron
@@ -481,15 +487,15 @@ RiftFiend.define({ id: 'selenarch', hpK: 1.25, dmgK: 1.25, name: 'The Selenarch'
   // a feathered ring on the floor: layered strokes, widest the faintest
   function softRing(c, X, Y, r, w, col, a, a0, a1) { c.save(); c.lineCap = 'round'; [[2.2, 0.12], [1.5, 0.22], [1.0, 0.4], [0.5, 0.75]].forEach(([k, al]) => { c.globalAlpha = a * al; c.strokeStyle = col; c.lineWidth = Math.max(1, w * k); c.beginPath(); c.arc(X, Y, Math.max(0.5, r), a0 == null ? 0 : a0, a1 == null ? TAU : a1); c.stroke(); }); c.restore(); }
   // the shock ring a pan leaves
-  function drawShock(c, FX, z, T, t) { const X = FX.sx(z.x), Y = FX.sy(z.y), u = z.age / z.life, a = Math.min(1, z.age / 0.12) * (1 - u), r = (z.r0 + z.r1) / 2 * T * (1 + u * 0.08), w = (z.r1 - z.r0) * T;
+  function drawShock(c, FX, z, T, t) { if (FX.mem && FX.mem.slGL) return; const X = FX.sx(z.x), Y = FX.sy(z.y), u = z.age / z.life, a = Math.min(1, z.age / 0.12) * (1 - u), r = (z.r0 + z.r1) / 2 * T * (1 + u * 0.08), w = (z.r1 - z.r0) * T;
     c.save(); softRing(c, X, Y, r, w * 0.7, '#5A6CB8', a * 0.4); softRing(c, X, Y, r, w * 0.4, HOSTILE, a * 0.45);
     c.strokeStyle = rgba('#FFFFFF', a * 0.7); c.lineWidth = Math.max(1, T * 0.05); for (let j = 0; j < 10; j++) { const b = j / 10 * TAU + t * 2, r0 = r - w * 0.4, r1 = r + w * 0.4; c.beginPath(); c.moveTo(X + Math.cos(b) * r0, Y + Math.sin(b) * r0); c.lineTo(X + Math.cos(b + 0.08) * (r0 + r1) / 2, Y + Math.sin(b + 0.08) * (r0 + r1) / 2); c.lineTo(X + Math.cos(b) * r1, Y + Math.sin(b) * r1); c.stroke(); }
     c.restore(); }
 
   /* ---- on the plates, under everything: the plate-circles' state, the grinding edge, the pull's arrows, the sweep, the weights ---- */
-  function drawOverlay(c, FX, t, T) { const M = FX.mem, C = FX.C, m = FX.m; if (!M || !C || !M.spin) return;
+  function drawOverlay(c, FX, t, T) { const M = FX.mem, C = FX.C, m = FX.m; if (!M || !C || !M.spin) return; const gl = !!M.slGL;   // (v476 HB: gl, the rubble, the grinding edge, the sweep and the weights drawn on the GPU)
     // rubble where the pans and rocks came down
-    M.rubble.forEach(r => { const X = FX.sx(r.x), Y = FX.sy(r.y), a = Math.min(1, (3.2 - r.t) / 1.0); c.save(); c.globalAlpha = 0.5 * a; c.strokeStyle = '#3A3E6E'; c.lineWidth = Math.max(1, T * 0.05); for (let j = 0; j < 7; j++) { const b = j / 7 * TAU + r.seed; c.beginPath(); c.moveTo(X + Math.cos(b) * r.r * 0.2 * T, Y + Math.sin(b) * r.r * 0.2 * T); c.lineTo(X + Math.cos(b + 0.2) * r.r * 0.6 * T, Y + Math.sin(b + 0.2) * r.r * 0.6 * T); c.lineTo(X + Math.cos(b) * r.r * T, Y + Math.sin(b) * r.r * T); c.stroke(); } c.restore(); });
+    if (!gl) M.rubble.forEach(r => { const X = FX.sx(r.x), Y = FX.sy(r.y), a = Math.min(1, (3.2 - r.t) / 1.0); c.save(); c.globalAlpha = 0.5 * a; c.strokeStyle = '#3A3E6E'; c.lineWidth = Math.max(1, T * 0.05); for (let j = 0; j < 7; j++) { const b = j / 7 * TAU + r.seed; c.beginPath(); c.moveTo(X + Math.cos(b) * r.r * 0.2 * T, Y + Math.sin(b) * r.r * 0.2 * T); c.lineTo(X + Math.cos(b + 0.2) * r.r * 0.6 * T, Y + Math.sin(b + 0.2) * r.r * 0.6 * T); c.lineTo(X + Math.cos(b) * r.r * T, Y + Math.sin(b) * r.r * T); c.stroke(); } c.restore(); });
     // the plate-circles: during the weighing the high one burns gold and the low one dims; each joined to its pan by a thread of light
     const W = M.cw && m && m.act === 'weigh' ? M.cw : null, p = m && !m.dead ? pose(FX, m, M) : null;
     for (let i = 0; i < 2; i++) { const q = plateAt(C, i), X = FX.sx(q[0]), Y = FX.sy(q[1]), r = PLATE_R * T, hi = W && highOf(W.s) === i, lo = W && !hi, pul = 0.6 + 0.4 * Math.sin(t * 5);
@@ -499,11 +505,11 @@ RiftFiend.define({ id: 'selenarch', hpK: 1.25, dmgK: 1.25, name: 'The Selenarch'
       if (p && !M.panFx[i] && (hi || (M.panW[i] && m.stunT > 0))) { const pq = p.g(...panLocal(M, p, i ? 1 : -1)); c.globalAlpha = hi ? 0.32 + 0.12 * pul : 0.3; softBeam(c, X, Y, FX.sx(pq[0]), FX.sy(pq[1]) + T * 0.6, T * 1.6, hi ? GOLD_HI : MS_HI); }
       c.restore();
       if (lo) label(c, 'LOW', X, Y + r * 0.15, Math.round(T * 0.5), '#C9D2F0', 0.55); }
-    drawGrind(c, FX, T, t); drawArrows(c, FX, T, t); drawSweep(c, FX, T, t);
+    if (!gl) drawGrind(c, FX, T, t); else drawGrindLabel(c, FX, T, t); drawArrows(c, FX, T, t); if (!gl) drawSweep(c, FX, T, t); else drawSweepLabel(c, FX, T, t);
     // the weights on the floor, waiting to be carried
     M.weights.forEach(w => { if (w.st !== 'ground') return; const X = FX.sx(w.x), Y = FX.sy(w.y), pul = 0.6 + 0.4 * Math.sin(t * 6); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5 + 0.3 * pul; blitSized(c, glowSprite(GOLD), X - T * 1.5, Y - T * 1.5, T * 3, T * 3); c.restore();
       softRing(c, X, Y, PICK_R * T * (0.95 + 0.05 * pul), T * 0.14, GOLD_HI, 0.75);
-      weightIcon(c, X, Y - T * 0.3, T * 0.95, 1, t); timerRing(c, X, Y - T * 0.35, T * 0.78, w.life / w.TL, t); label(c, 'TAKE', X, Y - T * 1.55, Math.round(T * 0.46), GOLD_HI, 0.85); }); }
+      if (!gl) weightIcon(c, X, Y - T * 0.3, T * 0.95, 1, t); timerRing(c, X, Y - T * 0.35, T * 0.78, w.life / w.TL, t); label(c, 'TAKE', X, Y - T * 1.55, Math.round(T * 0.46), GOLD_HI, 0.85); }); }
   // the low edge grinding while the hall is tilted: soft red light along it, moonstone teeth rising from the rim
   function drawGrind(c, FX, T, t) { const M = FX.mem, Tl = M.tl, C = FX.C; if (!Tl) return; const live = !Tl.calm, u = live ? 1 : clamp(Tl.t / Tl.warn, 0, 1) * 0.7, s = Tl.s;
     c.save(); c.globalCompositeOperation = 'lighter';
@@ -515,6 +521,9 @@ RiftFiend.define({ id: 'selenarch', hpK: 1.25, dmgK: 1.25, name: 'The Selenarch'
     for (let k = 0; k < 22; k++) { const a = -0.55 + k / 21 * 1.75, ang = s > 0 ? a : Math.PI - a, x = C.x + Math.cos(ang) * (ARENA - 0.35), y = C.y + Math.sin(ang) * (ARENA - 0.35); if (y < C.y + CHORD + 0.3) continue; const X = FX.sx(x), Y = FX.sy(y), h = T * (0.35 + 0.35 * hr(k)) * (live ? 0.75 + 0.25 * Math.sin(t * 18 + k) : u * 0.8);
       if (h < 2) continue; c.fillStyle = mixC(MS, '#FFD0DA', 0.3); c.strokeStyle = LINE; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X - T * 0.16, Y); c.lineTo(X + (hr(k + 3) - 0.5) * T * 0.15, Y - h); c.lineTo(X + T * 0.16, Y); c.closePath(); c.fill(); c.stroke(); }
     if (!live) label(c, s > 0 ? 'LOW SIDE →' : '← LOW SIDE', FX.sx(FX.me.x + s * 3.4), FX.sy(FX.me.y) - T * 1.9, Math.round(T * 0.55), HOSTILE, 0.7 + 0.3 * Math.sin(t * 8)); }
+  // (v476 HB) the labels kept over the GPU's grinding edge and sweep
+  function drawGrindLabel(c, FX, T, t) { const Tl = FX.mem.tl; if (!Tl || !Tl.calm) return; const s = Tl.s; label(c, s > 0 ? 'LOW SIDE →' : '← LOW SIDE', FX.sx(FX.me.x + s * 3.4), FX.sy(FX.me.y) - T * 1.9, Math.round(T * 0.55), '#C9B8FF', 0.7 + 0.3 * Math.sin(t * 8)); }
+  function drawSweepLabel(c, FX, T, t) { const W = FX.mem.sw, S = W && W.cur; if (!S || S.rolled) return; const X = FX.sx(S.cx), Y = FX.sy(S.cy), lr = clamp(Math.hypot(FX.me.x - S.cx, FX.me.y - S.cy) + 2.8, 5, 13); label(c, 'GAP', X + Math.cos(S.g) * lr * T, Y + Math.sin(S.g) * lr * T - T * 0.9, Math.round(T * 0.52), SAFE, 0.7 + 0.3 * Math.sin(t * 6)); }
   // the hall's pull: big soft chevrons on the plates round the pet, drifting the way it drags
   function drawArrows(c, FX, T, t) { const M = FX.mem, A = M.arrow, me = FX.me, C = FX.C; if (A.k < 0.03) return; const ux = A.ux, uy = A.uy, sp = 3.4, ph = (t * (A.warn ? 0.8 : 2.2)) % sp, px = -uy, py = ux;
     c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; const pul = A.warn ? 0.55 + 0.45 * Math.sin(t * 7) : 1;

@@ -1,0 +1,25 @@
+// v476 HE: a studio sheet of the Hollow Moon's painted pictures (no stage: props, pieces, land textures, far-view strips, Gaia)
+// -> shots/v476-HE/studio-<what>.png ; env HTML, P (px per tile, 56), WHAT (props|pieces|tex|sky|all)
+const { chromium } = require('/opt/npm-tools/node_modules/playwright'); const path = require('path'), fs = require('fs');
+(async () => {
+  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' }); const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+  const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.text().slice(0, 200)); });
+  await p.goto('file://' + path.resolve(process.env.HTML)); await p.waitForFunction(() => window.MOON_PROPS && window.BELPROPS, null, { timeout: 60000 });
+  const what = (process.env.WHAT || 'all').split(','), P = +(process.env.P || 56), dir = path.resolve(__dirname, '..', process.env.DIR || 'shots/v476-HE'); fs.mkdirSync(dir, { recursive: true });
+  const sheet = async (name, fn) => { const t0 = Date.now(); const url = await p.evaluate(fn, P); const buf = Buffer.from(url.split(',')[1], 'base64'); fs.writeFileSync(path.join(dir, 'studio-' + name + '.png'), buf); console.log(name, ((Date.now() - t0) / 1000).toFixed(1) + 's'); };
+  if (what.includes('props') || what.includes('all')) await sheet('props', P => { const A = window.MOON_PROPS, L = { moonrock: 'ash', obelisk: 'ash', geodecleft: 'ash', moonspire: 'ash', moonstone: 'deep', floatrock: 'deep', gravring: 'deep' }, list = []; for (const k of A.KINDS) for (let v = 0; v < 2; v++) list.push([k, v, L[k] || 'castle']);
+    const cols = 6, cw = P * 3.2, ch = P * 6.8, rows = Math.ceil(list.length / cols), cv = document.createElement('canvas'); cv.width = cols * cw; cv.height = rows * ch; const c = cv.getContext('2d'); c.fillStyle = '#2A2C38'; c.fillRect(0, 0, cv.width, cv.height);
+    list.forEach(([k, v, Ld], i) => { const x = (i % cols) * cw + cw / 2, y = Math.floor(i / cols) * ch + ch - P * 0.7, s = A.sprite(k, v, P, Ld); c.fillStyle = Ld === 'castle' ? '#D8D2C6' : Ld === 'deep' ? '#3E3A5E' : '#8E92A0'; c.fillRect(x - cw / 2 + 2, y - P * 0.3, cw - 4, P * 0.8); if (s) c.drawImage(s.cv, x - s.ax, y - s.ay); c.fillStyle = '#fff'; c.font = '14px sans-serif'; c.fillText(k + ' v' + v, x - cw / 2 + 6, y + P * 0.6); });
+    return cv.toDataURL('image/png'); });
+  if (what.includes('pieces') || what.includes('all')) await sheet('pieces', P => { const A = window.MOON_PROPS, list = [['mwobel', 0, 'ash'], ['mbasin', 0, 'ash'], ['mpan', 0, 'ash'], ['mpan', 1, 'ash'], ['mweight', 0, 'ash'], ['mweight', 1, 'ash'], ['mgate', 0, 'ash'], ['mseal', 0, 'deep'], ['mlamp', 0, 'castle'], ['mlotus', 0, 'castle'], ['mboulder', 0, 'deep'], ['mring', 0, 'deep'], ['mylant', 0, 'castle'], ['mylant', 1, 'castle']];
+    const cols = 5, cw = P * 5.6, ch = P * 5.2, rows = Math.ceil(list.length / cols), cv = document.createElement('canvas'); cv.width = cols * cw; cv.height = rows * ch; const c = cv.getContext('2d'); c.fillStyle = '#2A2C38'; c.fillRect(0, 0, cv.width, cv.height);
+    list.forEach(([k, v, Ld], i) => { const x = (i % cols) * cw + cw / 2, y = Math.floor(i / cols) * ch + ch * 0.72, s = A.sprite(k, v, P, Ld); if (s) c.drawImage(s.cv, x - s.ax, y - s.ay); c.fillStyle = '#fff'; c.font = '14px sans-serif'; c.fillText(k + ' v' + v, x - cw / 2 + 6, y + ch * 0.25); });
+    return cv.toDataURL('image/png'); });
+  if (what.includes('tex') || what.includes('all')) await sheet('tex', P => { const A = window.MOON_PROPS, Ls = ['ash', 'deep', 'castle'], names = ['floor', 'bank', 'roof', 'cliff', 'bridge', 'bunder', 'grain'], cw = P * 6.2, cv = document.createElement('canvas'); cv.width = names.length * cw; cv.height = Ls.length * P * 6.4; const c = cv.getContext('2d'); c.fillStyle = '#111'; c.fillRect(0, 0, cv.width, cv.height);
+    Ls.forEach((L, j) => names.forEach((n, i) => { const t = A.tex(n + ':' + L, P); if (!t) return; const w = Math.min(t.cv.width, cw - 6), h = Math.min(t.cv.height, P * 6.2); c.drawImage(t.cv, 0, 0, w, h, i * cw, j * P * 6.4, w, h); c.fillStyle = '#ff0'; c.font = '14px sans-serif'; c.fillText(n + ':' + L, i * cw + 4, j * P * 6.4 + 14); }));
+    return cv.toDataURL('image/png'); });
+  if (what.includes('sky') || what.includes('all')) await sheet('sky', P => { const K = window.MOON_SKY, lands = ['mare', 'shafts', 'innertide'], Pp = Math.round(P * 0.5), W = 900, H = 1700, cv = document.createElement('canvas'); cv.width = W * 3; cv.height = H; const c = cv.getContext('2d');
+    lands.forEach((land, i) => { c.save(); c.beginPath(); c.rect(i * W, 0, W, H); c.clip(); c.translate(i * W, 0); const T = 40, V = { W, H, T, sx: x => x * T, sy: y => y * T, t: 3, land, top: 18, bot: 26, k: 1 }; K.vista(c, V, { gpu: false }); c.fillStyle = 'rgba(120,120,140,.5)'; c.fillRect(0, 18 * T, W, 8 * T); c.restore(); });
+    return cv.toDataURL('image/png'); });
+  console.log('errors', JSON.stringify(errs.slice(0, 6))); await b.close();
+})();
