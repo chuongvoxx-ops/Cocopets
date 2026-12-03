@@ -153,7 +153,10 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     float hl = max(dot(N0, H), 0.0), sh = md > 4.5 ? 2.0 : 1.0;
     col += vec3(1.0, 0.98, 0.94) * (pow(hl, 5.0) * 0.16 * sh + pow(hl, 70.0) * 0.55 * sh) * (1.0 - ink);
     // shiny things (crystal wings, a halo, a crown, plates): a stronger light and a glint sweeping over now and then
-    if (md > 4.5) { float sw = fract((vPU.x * 0.6 - vPU.y * 0.4) * 0.012 - uTime * 0.18); col += vec3(1.0, 0.97, 0.9) * smoothstep(0.08, 0.0, abs(sw - 0.5)) * 0.55 * (1.0 - ink); col = mix(alb, col, 1.15); }
+    if (md > 4.5) { float ny = clamp(-N.y, -1.0, 1.0), env = mix(0.78, 1.28, smoothstep(-0.5, 0.75, ny)) - 0.16 * exp(-pow((ny + 0.12) * 4.5, 2.0));
+      env += 0.25 * clamp(N0.y, 0.0, 1.0); col = alb * env * (0.72 + 0.4 * dif) + vec3(1.0, 0.98, 0.94) * (pow(hl, 5.0) * 0.2 + pow(hl, 70.0) * 0.9) * (1.0 - ink);
+      col *= 1.0 - 0.15 * smoothstep(0.35, 0.0, hgt) * (1.0 - band);
+      float sw = fract((vPU.x * 0.6 - vPU.y * 0.4) * 0.012 - uTime * 0.18); col += vec3(1.0, 0.97, 0.9) * smoothstep(0.08, 0.0, abs(sw - 0.5)) * 0.5 * (1.0 - ink); }
     // soft shade where parts meet: under the body (the feet), round the body's edge (arms, ears, tail, wings behind it)
     float ao = 0.0; vec2 bz = 1.0 / uBz.zw;
     if (uFur.y > 0.5 && uFur.y < 1.5) ao = (texture2D(uB, vBase - vec2(0.0, 1.5) * bz).a * 0.5 + texture2D(uB, vBase - vec2(0.0, 3.5) * bz).a * 0.3 + texture2D(uB, vBase - vec2(0.0, 6.0) * bz).a * 0.2) * 0.22;
@@ -263,7 +266,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
       if (ones.length && ring.length === 3) { const one = ones[0].cloneNode(true); one.removeAttribute('transform'); orb = new XMLSerializer().serializeToString(one).replace(/ xmlns="[^"]*"/g, ''); orbit = { cy: ring[1], r: ring[2], n: ones.length }; } }
     const acy = +((auraGlow.match(/cy="([-\d.]+)"/) || [])[1] || (y3.top * 0.55));
     return { vb: r.vb, defs: r.defs, base, dirt: dirt.replace(/opacity="[\d.]+"/, 'opacity="1"'), back, backPost, auraGlow, auraRing, acy, halo, orb, orbit, tail: y3.tail, tp: y3.tp, yb: y3.yb, bw: y3.bw, top: y3.top,
-      arm: r.arm, armPv: r.armPv, paul: r.paul, paulPv: r.paulPv, foot: r.foot, footPv: r.footPv, wing: r.wing || null, wingPv: r.wingPv || null, feat: y3.feat, leg: legParts(SPL, f.x && f.x.leg && f.x.leg.c, elColour(f), f), hqFace: E.hq ? hqFace(f, r.sc || 1) : null, footSole: E.hq ? r.footSole : null, hqGems: E.hq && typeof hqGems === 'function' ? hqGems(f, r.sc || 1) : null };   // v477b PP (footSole, hqGems)
+      arm: r.arm, armPv: r.armPv, paul: r.paul, paulPv: r.paulPv, foot: r.foot, footPv: r.footPv, wing: r.wing || null, wingPv: r.wingPv || null, feat: y3.feat, leg: legParts(SPL, f.x && f.x.leg && f.x.leg.c, elColour(f), f), hqFace: E.hq ? hqFace(f, r.sc || 1) : null, footSole: E.hq ? r.footSole : null, hqCrown: !!(E.hq && f.x && f.x.halo === 'crown'), hqGems: E.hq && typeof hqGems === 'function' ? hqGems(f, r.sc || 1) : null };   // v477b PP (footSole, hqGems)
   }
   // v477 PP: (the face's oval, in the picture's units: the hq one's fur keeps off it)
   function hqFace(f, sc) { const g = petGeom(f), x = g.gap + g.er * 1.7, y0 = g.ey - g.er * 1.8, y1 = g.my + 8 * g.k; return [0, (y0 + y1) / 2 * sc, x * sc, (y1 - y0) / 2 * sc]; }
@@ -549,7 +552,8 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     if (L.orb && C.orbit) { const O = C.orbit; for (let i = 0; i < O.n; i++) { const a = t * 1.2 + i * Math.PI * 2 / O.n; lay(L.orb, { free: true, A: place(0, 0, 1, 0, Math.cos(a + yaw) * O.r, O.cy + Math.sin(a) * O.r * 0.5 - (P.hop || 0)), alpha: Math.sin(a) < -0.2 ? 0.55 : 1 }); } }
     lights(true);
     aurora(true);
-    if (L.halo) lay(L.halo, { A: place(0, 0, 1, 0.03 * Math.sin(t * 1.3), 0, -Math.sin(t * 1.9) * 2), glow: 0.15 + 0.15 * Math.max(0, Math.sin(t * 3.1)) });
+    // v477d PP: (the hq one's crown sits on its head: no bob)
+    if (L.halo) lay(L.halo, C.hqCrown ? { glow: 0.06 * Math.max(0, Math.sin(t * 3.1)) } : { A: place(0, 0, 1, 0.03 * Math.sin(t * 1.3), 0, -Math.sin(t * 1.9) * 2), glow: 0.15 + 0.15 * Math.max(0, Math.sin(t * 3.1)) });
     if (HQ) { U = U0; aP = aP0; curP = null; gl.useProgram(PR); }   // v477 PP
     // laid into the caller's picture where the pet's picture went
     const tg = performance.now();

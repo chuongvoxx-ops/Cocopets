@@ -635,9 +635,22 @@ function lionManeSVG(g, f) {
   }
   return `<path d="${d}Z" fill="${f.pal.dk}" ${OL}/>`;
 }
-function armorSVG(g, f, c, id) {
-  const cy = g.bellyY - 2, w = g.bellyRX * 1.05;
-  const hh = Math.max(10, Math.min(g.bellyRY * 1.5, (cy - (g.my + 9 * g.k)) / 0.85));
+/* v477d PP: where the chest gem and the breastplate sit: always below the mouth, clear of its deepest shape (the open
+   mouth, 12 below its line) whatever the face; they reached up over an open mouth on many pets (the gem's top was only
+   10 below the mouth's line, and the plate's could be 9). A short body that has no room gets a smaller gem, and its
+   plate moves down and grows shorter */
+function chestLayout(g) {
+  const k = g.k, top = g.my + 12.5 * k + 1.6, bot = g.yb - 3.5 * k;
+  let gs = k, gy = Math.min(Math.max(g.bellyY - g.bellyRY * 0.25, top + 7 * k + 1.1), g.yb - 10 * k);
+  if (gy - 7 * gs - 1.1 < top) { gs = clamp((bot - top - 2.2) / 13.5, 0.55 * k, k); gy = top + 7 * gs + 1.1; }
+  let cy = g.bellyY - 2, hh = Math.min(g.bellyRY * 1.5, (cy - top - 1.5) / 0.7);
+  if (hh < 10) { hh = clamp((bot - top - 3) / 1.3, 7, 10); cy = top + 1.5 + 0.7 * hh; }
+  return { gy, gs, cy, hh };
+}
+// (gem: the stage's gem set in the plate's middle in place of its own crystal: one jewel, not two stacked over the chest)
+function armorSVG(g, f, c, id, gem) {
+  const CL = chestLayout(g), cy = CL.cy, w = g.bellyRX * 1.05, hh = CL.hh;   // v477d PP (chestLayout: clear of the mouth)
+  if (gem) { const s2 = Math.min(g.k, hh * 0.82 / 13.5); return `<path d="M${pt(-w, cy - hh * 0.55)}Q0 ${r1(cy - hh * 0.85)} ${pt(w, cy - hh * 0.55)}L${pt(w * 0.8, cy + hh * 0.3)}Q0 ${r1(cy + hh * 0.9)} ${pt(-w * 0.8, cy + hh * 0.3)}Z" fill="url(#${id}m)" ${OL}/>` + gemMarkSVG(gem, 0, cy - hh * 0.1, s2); }
   const d = `M${pt(-w, cy - hh * 0.55)}Q0 ${r1(cy - hh * 0.85)} ${pt(w, cy - hh * 0.55)}L${pt(w * 0.8, cy + hh * 0.3)}Q0 ${r1(cy + hh * 0.9)} ${pt(-w * 0.8, cy + hh * 0.3)}Z`;
   return `<path d="${d}" fill="url(#${id}m)" ${OL}/><path d="M${pt(0, cy - hh * 0.5)}L${pt(5, cy - hh * 0.12)}L${pt(0, cy + hh * 0.25)}L${pt(-5, cy - hh * 0.12)}Z" fill="${c}" ${OL2}/>`;
 }
@@ -1355,7 +1368,9 @@ function petSVG(f, o) {
   if (f.body.fur === 'slime') front += [-0.5, 0.12, 0.58].map(a => { const x = a * g.bw; return `<path d="M${pt(x - 4, g.yb - 2)}Q${pt(x - 4, g.yb + 8)} ${pt(x, g.yb + 9)}Q${pt(x + 4, g.yb + 8)} ${pt(x + 4, g.yb - 2)}Z" fill="${F}" ${OL2}/>`; }).join('');
   const y3F1 = front.length;
   if (X.mane === 'ruff') front += ruffSVG(g, f);
-  if (X.armor) front += armorSVG(g, f, crys, id);
+  // v477d PP: (with a chest gem, the gem is set in the plate)
+  const chestGem = gemKey && X.gem && !(X.gem === 'head' && !LG && f.eyes.t !== 'triple' && f.eyes.t !== 'quad') ? GEMS[gemKey].color : null;
+  if (X.armor) front += o.hq ? hqArmorSVG(g, f, crys, id, chestGem, LG) : armorSVG(g, f, crys, id, chestGem);   // v477d PP (o.hq: a plate of real metal)
   // (arms and plates lie behind the body, after everything else behind it: see armOut)
   if (f.arms.t !== 'none') {
     const s = Math.min(1.05, f.arms.size || 1) * k;   // (arms stay short: their size gene no longer stretches them)
@@ -1365,18 +1380,20 @@ function petSVG(f, o) {
     grow(ax + (H[0] - H[2]) * s, g.ay);
   }
   if (X.pauldrons) { const hv = X.armor ? 1 : 0, po = plateOut(g, f, hv);
-    if (rig) { RG.paul = pauldronSVG(g, crys, id, hv, po, true); RG.paulPv = [g.ax - po, g.ay]; } else back += pauldronSVG(g, crys, id, hv, po); }
+    const PS = o.hq ? hqPauldronSVG : pauldronSVG;   // v477d PP
+    if (rig) { RG.paul = PS(g, crys, id, hv, po, true, LG); RG.paulPv = [g.ax - po, g.ay]; } else back += PS(g, crys, id, hv, po, false, LG); }
   front += faceSVG(f, g, o.flat ? o : Object.assign({}, o, { irisG: id + 'ir' }, o.hq ? { hqId: id } : null));   // v477 PP (hqId)
   // a Legendary wears a jewel of its light on its brow (its stage's gem moves to its chest)
-  if (LG) front += gemMarkSVG(LG.c, 0, g.ey - g.er * 1.15 - 9 * k, k * 1.15) + `<circle cx="${r1(-2 * k)}" cy="${r1(g.ey - g.er * 1.15 - 11 * k)}" r="${r1(1.2 * k)}" fill="#FFFFFF"/>`;
+  if (LG && o.hq) front += hqGemSVG(LG.c, 0, g.ey - g.er * 1.15 - 9 * k, k * 1.15, true);   // v477d PP (a cut jewel)
+  else if (LG) front += gemMarkSVG(LG.c, 0, g.ey - g.er * 1.15 - 9 * k, k * 1.15) + `<circle cx="${r1(-2 * k)}" cy="${r1(g.ey - g.er * 1.15 - 11 * k)}" r="${r1(1.2 * k)}" fill="#FFFFFF"/>`;
   if (gemKey && X.gem) {
     const c = GEMS[gemKey].color;
-    if (X.gem === 'head' && !LG && f.eyes.t !== 'triple' && f.eyes.t !== 'quad') front += gemMarkSVG(c, 0, g.ey - g.er * 1.15 - 9 * k, k);
+    if (X.gem === 'head' && !LG && f.eyes.t !== 'triple' && f.eyes.t !== 'quad') front += (o.hq ? hqGemSVG : gemMarkSVG)(c, 0, g.ey - g.er * 1.15 - 9 * k, k);   // v477d PP (o.hq: hqGemSVG)
     // (on the chest: low enough to keep clear of the mouth, down on the belly if need be, and never off the body)
-    else front += gemMarkSVG(c, 0, Math.min(Math.max(g.bellyY - g.bellyRY * 0.25, g.my + 17 * k), g.yb - 10 * k), k);
+    else if (!X.armor) { const CL = chestLayout(g); front += (o.hq ? hqGemSVG : gemMarkSVG)(c, 0, CL.gy, CL.gs); }   // v477d PP (below the mouth; in the plate when it has one)
   }
   const y3F3 = front.length;
-  if (X.halo) { front += haloSVG(X.halo, g); grow(24, g.top - 36); }
+  if (X.halo) { front += (o.hq && X.halo === 'crown' ? hqCrownSVG(g, LG) : haloSVG(X.halo, g)); grow(24, g.top - 36); }   // v477d PP (o.hq: a crown of real gold)
   if (X.orbs && !o.lite) {
     const cy = g.Y(0.5), Rr = Math.max(g.bw, g.h * 0.5) + 9;
     const n = clamp(Math.round(X.orbs) || 3, 3, 6), orr = n > 3 ? 5.5 : 6.5;
