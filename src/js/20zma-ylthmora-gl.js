@@ -95,6 +95,10 @@ const YLTHMORA_GL = (() => {
     const cor = sunK * (0.75 + beat * 0.25 + (M.flare || 0) * 0.3); halo.push([1, sq, sR * 1.3, GOLD, 0.16 * cor * (1 + dk * 0.9), sR * 0.5], [1, sq, sR * 1.03, GOLD_HI, (0.75 + 0.4 * dk) * cor, sR * 0.07]);   // (v476b HB: a thin bright rim, a faint wider halo)
     for (let k = 0; k < 8; k++) { const a = bt * 0.12 + k * TAU / 8, rr = sR * (1.25 + 0.12 * Math.sin(bt * 1.3 + k * 2)); halo.push([0, [sq[0] + Math.cos(a) * rr, sq[1], sq[2] + Math.sin(a) * rr], sR * 0.75, k % 2 ? GOLD_HI : GOLD, 0.12 * cor]); }   // (v476b HB: softer: the corona's filaments drawn in draw())
     for (let i = 0; i < 7; i++) { const ph = Math.PI * (0.12 + 0.76 * i / 6); halo.push([0, rel(R0.bellPt(F, Math.cos(ph) * BW * 0.92, 0.9, Math.sin(ph) * BW * RK * 0.8)), 2.6, TIDE_HI, 0.16 * (1 - dk * 0.7) * (0.8 + 0.2 * beat)]); }
+    /* (v476c HB) its faint bioluminescence on the painter: soft teal light along the front of the rim, breathing with it (frameOf's beat);
+       fewer and fainter under Fewer effects; never a wash */
+    { const lo = lowFx(), N = lo ? 5 : 11, br = 0.8 + 0.2 * Math.sin(bt * 0.9), a0 = (lo ? 0.06 : 0.09) * br * (1 - dk * 0.6) * vis;
+      if (a0 > 0.004) for (let i = 0; i < N; i++) { const ph = Math.PI * (0.06 + 0.88 * i / (N - 1)); halo.push([0, rel(R0.bellPt(F, Math.cos(ph) * BW * 1.04, 0.15, Math.sin(ph) * BW * RK)), lo ? 1.6 : 2.0, TIDE_HI, a0]); } }
     INFO.lod = L; return { items, halo, F, sq, sR, dk, vis, cor: sunK > 0.05 ? cor : 0, bt }; }
   function draw(c, FX, m, X, Y0, T, t) { if (!gpu()) return false; const M = FX.mem; if (!M || !M.P) return false; let R;
     try { const t0 = nowMs(); R = pose(FX, m, M, { flash: m.flash > 0, dead: m.dead ? 0.3 : 0 }); INFO.poseMs = +(INFO.poseMs * 0.9 + (nowMs() - t0) * 0.1).toFixed(2); } catch (e) { G.fail(); if (typeof console !== 'undefined') console.warn('Ylthmora: pose', e); return false; }

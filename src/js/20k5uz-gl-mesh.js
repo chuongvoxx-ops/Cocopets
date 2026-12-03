@@ -1620,6 +1620,7 @@ void main() {
   else if (id >= 1070 && id <= 1109) {
     float ndv0 = max(0.0, dot(n, uV)), tt = uTime, gl = clamp(uGlow, 0.0, 3.0), fl2 = clamp(uGlow2, 0.0, 1.0), dead = clamp(uFx, 0.0, 1.0), sd = uWear * 17.0, hm = dot(n, uUP), sub = vA.x - float(id);
     vec3 a = vec3(0.6), emi = vec3(0.0); float rg = 0.5, cc = 0.0, cvv = 0.0, occ = 1.0, met = 0.0;
+    float hbM = 0.0, hbEd = 0.0, hbS = 1.0; vec3 hbTan = vec3(0.0);   // (v476c HB: the Selenarch's metals' own lighting: on, groove edges, brushed streaks, the brushing's direction)
     if (id == 1072) { float sw = clamp(uSpill, 0.0, 1.0), r2 = length(L.xy), ang = atan(L.y, L.x), swl = sin(ang * 3.0 + r2 * 9.0 - tt * (1.2 + 2.0 * sw)) * 0.5 + 0.5, k = pow(ndv0, 0.8);
       vec3 c = mix(vec3(0.12, 0.62, 0.56), vec3(0.62, 1.5, 1.3), k * (0.55 + 0.45 * swl)) * (0.6 + 0.45 * gl) + vec3(0.85, 1.2, 1.1) * pow(swl, 6.0) * 0.35 * gl;
       vec3 hh = normalize(uLK + uV); c += vec3(1.0) * pow(max(0.0, dot(n, hh)), 80.0) * 1.2 + vec3(0.6, 1.0, 0.95) * pow(1.0 - ndv0, 3.0) * 0.6; c *= 1.0 - dead * 0.8;
@@ -1643,13 +1644,25 @@ void main() {
        rim and a thin bright edge, the key's light gathered on its far side, the glints */
     if (id == 1083) { vec3 vl = normalize(vec3(dot(uV, normalize(uM0)), dot(uV, normalize(uM1)), dot(uV, normalize(uM2)))); float front = step(0.0, L.x);
       vec2 q = L.yz - vl.yz / max(vl.x, 0.25) * (L.x + 0.24) * 0.75; float rq = length(q) / 0.96, ang = atan(q.y, q.x), rs = length(L.yz) / 0.96, pup = clamp(uSpill, 0.1, 0.7), ir = 0.56, pr = ir * pup;
-      float iris = 1.0 - smoothstep(ir - 0.015, ir + 0.015, rq), bl = fract(ang / 6.2832 * 40.0 + rq * 2.2), blade = smoothstep(0.0, 0.12, bl) * smoothstep(1.0, 0.75, bl), fib = 0.6 + 0.4 * blade * (0.8 + 0.2 * vn(vec2(ang * 6.0, rq * 10.0)));
-      vec3 ic = mix(vec3(0.16, 0.22, 0.75), vec3(0.55, 0.68, 1.2), smoothstep(ir, ir * 0.35, rq)) * fib; ic = mix(ic, vec3(0.05, 0.05, 0.16), smoothstep(ir * 0.8, ir, rq) * 0.7); ic = mix(ic, vec3(0.82, 0.88, 1.1), smoothstep(0.025, 0.0, abs(rq - pr - 0.03)) * 0.5);
-      vec3 sc = mix(vec3(0.9, 0.95, 1.05), vec3(0.4, 0.5, 0.75), smoothstep(0.5, 1.0, rq)); vec3 c = mix(sc * (0.5 + 0.4 * max(0.0, dot(n, uLK))) * uAmb * 0.55 + vec3(0.12, 0.16, 0.3), ic, iris);
-      c = mix(c, vec3(0.02, 0.02, 0.06), 1.0 - smoothstep(pr - 0.015, pr + 0.015, rq)); c *= 1.0 - smoothstep(0.75, 0.98, rs) * 0.45; c += vec3(0.7, 0.8, 1.0) * smoothstep(0.93, 0.99, rs) * 0.4;
-      vec2 lk2 = normalize(vec2(dot(uLK, normalize(uM1)), dot(uLK, normalize(uM2))) + vec2(1e-4)); c += vec3(0.7, 0.82, 1.0) * smoothstep(0.55, 0.85, rs) * max(0.0, dot(normalize(L.yz + vec2(1e-4)), -lk2)) * 0.35 * (1.0 - iris);
-      c += vec3(0.75, 0.85, 1.0) * (0.05 + 0.28 * clamp(gl, 0.0, 2.0)) * (1.0 - iris * 0.9); if (uKind > 0.5) c += vec3(0.25, 0.3, 0.5) * (0.5 + 0.5 * sin(tt * 23.0));
-      vec3 rr3 = reflect(-uV, n); c += vec3(1.0) * (pow(max(0.0, dot(rr3, uLK)), 90.0) * 2.0 + smoothstep(0.93, 0.98, dot(rr3, uLS)) * 0.6) + vec3(1.0) * smoothstep(0.09, 0.04, length(vec2(L.y + 0.3, L.z - 0.32))) * 0.95;
+      /* (v476c HB) a real, glossy eye under a wet cornea: the iris's fibres in radial streaks of two scales, crypts, colour shifting from a
+         dark limbal ring through violet-blue to pale gold flecks round a collarette near the pupil; the pupil deep (a soft inner shadow,
+         its edge lit); the sclera (the lens's outer ring) a moist white with faint veins toward its edge and shading under the lid; on the
+         cornea a sharp key glint, a soft window reflection, a fresnel sheen */
+      float iris = 1.0 - smoothstep(ir - 0.012, ir + 0.012, rq), lmb = smoothstep(ir * 0.72, ir, rq) * iris;
+      float s1 = vn(vec2(ang * 22.0, rq * 3.0)), s2 = vn(vec2(ang * 61.0 + 4.0, rq * 6.0)), s3 = vn(vec2(ang * 9.0, rq * 14.0)), fibr = 0.55 + 0.3 * s1 + 0.25 * s2 * s2, crypt = smoothstep(0.62, 0.78, vn(vec2(ang * 7.0, rq * 9.0) + 3.0)) * smoothstep(pr + 0.06, pr + 0.16, rq) * smoothstep(ir * 0.85, ir * 0.6, rq);
+      float coll = exp(-(rq - pr - 0.09) * (rq - pr - 0.09) / 0.0012), flk = smoothstep(0.7, 0.9, vn(vec2(ang * 30.0, rq * 25.0))) * smoothstep(pr + 0.2, pr + 0.04, rq);
+      vec3 ic = mix(vec3(0.12, 0.16, 0.55), vec3(0.42, 0.55, 1.0), smoothstep(ir, pr, rq)) * fibr; ic = mix(ic, vec3(0.55, 0.42, 0.85), s3 * 0.25); ic = mix(ic, vec3(1.0, 0.85, 0.5), (coll * 0.45 + flk * 0.55) * (0.6 + 0.4 * s2)); ic *= 1.0 - crypt * 0.45;
+      ic = mix(ic, vec3(0.02, 0.03, 0.1), lmb * 0.85); ic *= 0.55 + 0.45 * max(0.0, dot(n, uLK) * 0.5 + 0.5);
+      float pd = 1.0 - smoothstep(pr - 0.012, pr + 0.012, rq); vec3 pc = mix(vec3(0.0, 0.0, 0.01), vec3(0.05, 0.05, 0.1), smoothstep(pr * 0.3, pr, rq));
+      float vein = smoothstep(0.035, 0.0, abs(vn(vec2(ang * 6.0, rs * 5.0)) - 0.5)) * smoothstep(0.75, 0.95, rs) * (0.5 + 0.5 * vn(vec2(ang * 13.0, 2.0)));
+      vec3 sc = mix(vec3(0.95, 0.95, 0.97), vec3(0.78, 0.76, 0.84), smoothstep(0.7, 1.0, rs)); sc = mix(sc, vec3(0.8, 0.4, 0.45), vein * 0.5); sc *= (0.6 + 0.4 * max(0.0, dot(n, uLK))) * (uAmb * 0.38 + 0.25);
+      vec3 c = mix(sc, ic, iris); c = mix(c, pc, pd); c += ic * smoothstep(0.03, 0.0, abs(rq - pr - 0.012)) * 0.4 * (1.0 - pd);
+      c *= 1.0 - smoothstep(0.8, 1.0, rs) * 0.4;
+      vec2 lk2 = normalize(vec2(dot(uLK, normalize(uM1)), dot(uLK, normalize(uM2))) + vec2(1e-4)); c *= 1.0 - smoothstep(0.4, 0.95, rs) * max(0.0, dot(normalize(L.yz + vec2(1e-4)), lk2)) * 0.25;   // (the lid's shade on the side away from the light)
+      c += vec3(0.75, 0.85, 1.0) * (0.03 + 0.2 * clamp(gl, 0.0, 2.0)) * (1.0 - iris * 0.85); if (uKind > 0.5) c += vec3(0.25, 0.3, 0.5) * (0.5 + 0.5 * sin(tt * 23.0));
+      vec3 rr3 = reflect(-uV, n); float ru3 = dot(rr3, uUP), frc = pow(1.0 - ndv0, 4.0);
+      c += vec3(0.75, 0.8, 0.9) * frc * 0.5 + vec3(0.85, 0.9, 1.0) * smoothstep(0.55, 0.75, ru3) * smoothstep(0.95, 0.8, ru3) * 0.18;
+      c += vec3(1.0) * (pow(max(0.0, dot(rr3, uLK)), 400.0) * 3.0 + pow(max(0.0, dot(rr3, uLK)), 40.0) * 0.35 + smoothstep(0.95, 0.985, dot(rr3, uLS)) * 0.35) + vec3(1.0) * smoothstep(0.075, 0.045, length(vec2(L.y + 0.3, L.z - 0.32))) * 1.1 + vec3(1.0) * smoothstep(0.04, 0.02, length(vec2(L.y + 0.15, L.z - 0.42))) * 0.6;
       c = c * front + vec3(0.3, 0.35, 0.5) * (1.0 - front); c += vec3(1.0) * fl2 * 0.3; c = mix(c, vec3(0.05), dead * 0.85);
       gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
     if (id == 1084) { float rq = length(L.xz), ap = clamp(uSpill, 0.0, 1.0); if (rq < ap) discard;
@@ -1662,39 +1675,42 @@ void main() {
     /* (v476b HB) 1081 silver: polished, finely brushed along its form; .6 a pan's inside (a band of engraved glyphs under its rim between
        two fine rules, a rosette at its heart); .8 the beam (gold filigree inlaid along its face: two twining vines and their curls) */
     if (id == 1081) { float br = vn(vec2(dot(L, vec3(0.2, 9.0, 0.3)) * 3.0, L.z * 0.6)), br2 = vn(vec2(dot(L, vec3(0.3, 23.0, 0.5)), L.x * 0.4)), wr = smoothstep(0.6, 0.95, edge);
-      met = 0.92; a = mix(vec3(0.78, 0.8, 0.88), vec3(0.95, 0.96, 0.99), br * 0.4 + br2 * 0.2 + wr * 0.2); rg = 0.11 + 0.08 * br; emi += vec3(0.82, 0.9, 1.0) * (0.12 + 0.4 * pow(max(0.0, dot(reflect(-uV, n), uLK)), 4.0));
+      met = 0.92; hbM = 1.0; a = mix(vec3(0.84, 0.85, 0.87), vec3(0.95, 0.95, 0.96), br * 0.4 + br2 * 0.2 + wr * 0.2); rg = 0.1 + 0.08 * br;   // (v476c HB: neutral silver, lit by the metals' own studio, below)
       if (sub > 0.25 && sub < 0.35) { float an = atan(L.y, L.x), ci = floor(an / 6.2832 * 24.0), cu = fract(an / 6.2832 * 24.0), cv = (L.z + 0.22) / 0.18, h1 = fract(sin(ci * 12.9898) * 43758.5), h2 = fract(sin(ci * 78.233) * 12345.6), inb = step(0.0, cv) * step(cv, 1.0);
         float g = (smoothstep(0.06, 0.0, abs(cu - 0.5)) * step(0.3, h1) + smoothstep(0.07, 0.0, abs(cv - 0.25 - 0.5 * h2)) * step(0.2, cu) * step(cu, 0.8) + smoothstep(0.06, 0.0, abs(cu - cv)) * step(0.55, h2) + smoothstep(0.07, 0.0, abs(length(vec2(cu - 0.5, cv - 0.5)) - 0.22)) * step(h1, 0.3)) * inb * step(0.12, cu) * step(cu, 0.88);
         float rule = smoothstep(0.012, 0.0, abs(L.z + 0.235)) + smoothstep(0.012, 0.0, abs(L.z + 0.025)), ros = smoothstep(0.06, 0.0, abs(fract(an / 6.2832 * 12.0) - 0.5) * length(L.xy)) * smoothstep(0.75, 0.3, length(L.xy)) * step(L.z, -0.5);
-        cvv += min(1.0, g + rule + ros) * 0.6; a = mix(a, a * 0.75, min(1.0, g + rule)); }
+        cvv += min(1.0, g + rule + ros) * 0.6; a = mix(a, a * 0.75, min(1.0, g + rule)); hbS = 0.6; }
       if (sub > 0.35) { float x = L.x, z = L.z, w5 = 0.075 * sin(x * 5.0), v1 = abs(z - w5), v2 = abs(z + w5), cx = (floor(x * 5.0 / 3.1416) + 0.5) * 3.1416 / 5.0, sg = mod(floor(x * 5.0 / 3.1416), 2.0) * 2.0 - 1.0, crl = abs(length(vec2(x - cx, z - sg * 0.12)) - 0.045);
-        float fil = smoothstep(0.012, 0.004, min(min(v1, v2), crl)) * step(0.0, L.y) * smoothstep(0.98, 0.6, abs(x) / 5.0 + 0.0); a = mix(a, vec3(1.0, 0.76, 0.32), fil); rg = mix(rg, 0.18, fil); emi += vec3(1.0, 0.8, 0.4) * fil * 0.08; } }
+        float fil = smoothstep(0.012, 0.004, min(min(v1, v2), crl)) * step(0.0, L.y) * smoothstep(0.98, 0.6, abs(x) / 5.0 + 0.0); a = mix(a, vec3(1.0, 0.76, 0.32), fil); rg = mix(rg, 0.18, fil); emi += vec3(1.0, 0.8, 0.4) * fil * 0.08; hbTan = normalize(uM0); hbS = 0.75 + 0.5 * vn(vec2(L.x * 3.0, L.z * 60.0 + L.y * 40.0)); } }   // (v476c HB: the beam brushed along its length)
     /* (v476b HB) 1082 gold: warm, polished, darker in its recesses; .3 a knurled collar; .6 a pan's rim (a running band of engraved chevrons) */
-    if (id == 1082) { float br = vn(L.xy * 12.0 + L.z * 7.0); met = 1.0; a = mix(vec3(1.0, 0.76, 0.3), vec3(1.0, 0.9, 0.55), br * 0.5); rg = 0.15 + 0.07 * br;
-      float rec = 1.0 - smoothstep(-0.2, 0.7, dot(n, uUP) * 0.5 + ndv0 * 0.6); a *= 1.0 - rec * 0.35; emi += vec3(1.0, 0.8, 0.38) * (0.05 * gl + 0.3 * pow(max(0.0, dot(reflect(-uV, n), uLK)), 5.0) + 0.14 * (1.0 - rec));
+    if (id == 1082) { float br = vn(L.xy * 12.0 + L.z * 7.0); met = 1.0; hbM = 1.0; a = mix(vec3(1.0, 0.74, 0.3), vec3(1.0, 0.84, 0.45), br * 0.5); rg = 0.12 + 0.07 * br;
+      float rec = 1.0 - smoothstep(-0.2, 0.7, dot(n, uUP) * 0.5 + ndv0 * 0.6); cvv += rec * 0.35; emi += vec3(1.0, 0.8, 0.38) * 0.05 * gl;   // (v476c HB: gold by its own reflections; darker in its recesses)
       if (sub > 0.35) { float an = atan(L.y, L.x), ch = abs(fract(an / 6.2832 * 72.0 + abs(L.z) * 2.0) - 0.5); cvv += smoothstep(0.12, 0.04, ch) * 0.55; }
       if (sub > 0.15 && sub < 0.25) { float kn = abs(fract(atan(L.z, L.y) / 6.2832 * 40.0) - 0.5); cvv += smoothstep(0.15, 0.05, kn) * 0.4; } }
     /* (v476b HB) 1085 an armillary ring of polished silver (vA.y round it; its turn in uSpill): on its outer face a band of constellations
        (three stars a cell and the lines between them; one cell in three lit, uGlow), rivets between the cells, gold inlay lines either side,
        degree ticks engraved beyond them (every tenth long) */
     if (id == 1085) { float u = fract(edge + uSpill / 6.2832), ca = ao * 1.25 /* (its band flattened, 20zla: vA.z across it -1..1) */, aca = abs(ca), br = vn(vec2(u * 700.0, ca * 3.0));
-      met = 0.9; a = mix(vec3(0.84, 0.9, 0.98), vec3(0.96, 0.99, 1.0), br * 0.4); rg = 0.1 + 0.06 * br; cc = 0.4; emi += vec3(0.82, 0.9, 1.0) * (0.2 + 0.5 * pow(max(0.0, dot(reflect(-uV, n), uLK)), 4.0));   // (a soft studio reflection: polished, a pale cool silver against the hall's violet)
-      float il = smoothstep(0.11, 0.05, abs(aca - 0.95)); a = mix(a, vec3(1.0, 0.78, 0.34), il); rg = mix(rg, 0.16, il); emi += vec3(0.5, 0.36, 0.12) * il * 0.3;
-      float tc = fract(u * 72.0), td = min(tc, 1.0 - tc), maj = step(fract(u * 12.0 + 0.007), 0.014), tb = step(1.06, aca) * step(aca, mix(1.2, 1.6, maj)), tick = smoothstep(0.12, 0.0, td) * tb; cvv += tick * 0.9;
+      /* (v476c HB) neutral polished silver by the metals' own studio (below): brushed along the band (hbTan, its streaks hbS), grooves
+         darker with bright edges (hbEd), the gold inlay true gold */
+      met = 0.9; hbM = 1.0; a = mix(vec3(0.88, 0.89, 0.9), vec3(0.96, 0.96, 0.97), br * 0.4); rg = 0.08 + 0.06 * br; cc = 0.4;
+      { vec3 tl = normalize(vec3(-L.y, L.x, 0.0) + vec3(1e-5)); hbTan = normalize(uM0 * tl.x + uM1 * tl.y + uM2 * tl.z); hbS = 0.55 + 0.9 * vn(vec2(u * 9.0, ca * 70.0)) * (0.7 + 0.3 * vn(vec2(u * 2.0, ca * 9.0))); }
+      float il = smoothstep(0.11, 0.05, abs(aca - 0.95)); a = mix(a, vec3(1.0, 0.76, 0.32), il); rg = mix(rg, 0.13, il); hbS = mix(hbS, 1.0, il);
+      float tc = fract(u * 72.0), td = min(tc, 1.0 - tc), maj = step(fract(u * 12.0 + 0.007), 0.014), tb = step(1.06, aca) * step(aca, mix(1.2, 1.6, maj)), tick = smoothstep(0.12, 0.0, td) * tb; cvv += tick * 0.9; hbEd += (smoothstep(0.2, 0.1, td) - smoothstep(0.12, 0.04, td)) * tb;
       float ci = floor(u * 18.0), cu = fract(u * 18.0) * 2.2, cvb = ca / 0.82, lit = step(mod(ci, 3.0), 0.5), st = 0.0, ln = 0.0; vec2 p0 = vec2(0.0);
       for (int k = 0; k < 3; k++) { float fk = float(k), hx = fract(sin((ci + fk * 7.1) * 12.9898) * 43758.5), hy = fract(sin((ci + fk * 3.7) * 78.233) * 12345.6); vec2 pk = vec2(0.3 + 1.6 * (fk + hx) / 3.0, -0.5 + 1.0 * hy), w2 = vec2(cu, cvb); st = max(st, smoothstep(0.14, 0.07, length(w2 - pk)));
-        if (k > 0) { vec2 dq = pk - p0, wq = w2 - p0; float tq = clamp(dot(wq, dq) / max(dot(dq, dq), 1e-4), 0.0, 1.0); ln = max(ln, smoothstep(0.05, 0.02, length(wq - dq * tq))); } p0 = pk; }
-      float gb = step(aca, 0.85) * smoothstep(0.45, 0.75, abs(NL.z)), riv = smoothstep(0.11, 0.06, length(vec2(min(fract(u * 18.0), 1.0 - fract(u * 18.0)) * 2.2, ca * 0.9))); st *= gb; ln *= gb;
+        if (k > 0) { vec2 dq = pk - p0, wq = w2 - p0; float tq = clamp(dot(wq, dq) / max(dot(dq, dq), 1e-4), 0.0, 1.0), dl = length(wq - dq * tq); ln = max(ln, smoothstep(0.05, 0.02, dl)); hbEd = max(hbEd, (smoothstep(0.075, 0.05, dl) - smoothstep(0.05, 0.03, dl)) * step(aca, 0.85)); } p0 = pk; }
+      float gb = step(aca, 0.85) * smoothstep(0.45, 0.75, abs(NL.z)), riv = smoothstep(0.11, 0.06, length(vec2(min(fract(u * 18.0), 1.0 - fract(u * 18.0)) * 2.2, ca * 0.9))); st *= gb; ln *= gb; hbEd *= mix(1.0, gb, step(aca, 0.85));
       cvv += ln * 0.8 + st * (1.0 - lit) * 0.7; emi += vec3(0.85, 0.92, 1.05) * st * lit * (0.6 + 0.8 * gl) + vec3(0.6, 0.75, 1.0) * ln * lit * (0.15 + 0.25 * gl) + vec3(0.4, 0.55, 1.0) * 0.05 * gl;
-      a = mix(a, vec3(1.0, 0.95, 0.85), riv); emi += vec3(1.0) * riv * pow(max(0.0, dot(reflect(-uV, n), uLK)), 12.0) * 0.4; }
+      a = mix(a, vec3(0.97, 0.96, 0.94), riv); hbS = mix(hbS, 1.0, riv); hbEd += riv * 0.3; }
     /* (v476b HB) 1086 a chain; .5 its links (geometry): polished silver */
-    if (id == 1086) { if (sub > 0.2) { met = 1.0; a = vec3(0.82, 0.84, 0.92); rg = 0.14; cc = 0.3; } else { float f = fract(edge * max(1.0, uSpill) / 0.14), lk = sin(f * 3.1416); met = 1.0; a = vec3(0.72, 0.75, 0.84) * (0.45 + 0.55 * lk); rg = 0.3; cvv = (1.0 - lk) * 0.6; } }
+    if (id == 1086) { if (sub > 0.2) { met = 1.0; hbM = 1.0; a = vec3(0.9, 0.9, 0.92); rg = 0.12; cc = 0.3; } else { float f = fract(edge * max(1.0, uSpill) / 0.14), lk = sin(f * 3.1416); met = 1.0; a = vec3(0.72, 0.75, 0.84) * (0.45 + 0.55 * lk); rg = 0.3; cvv = (1.0 - lk) * 0.6; } }
     /* YLTH-MORA 1095 the bell's glass (local: x across, y toward the viewer, z up from the rim: pearl and teal, see-through by its item's alpha, fresnel-bright at its edge; silver veins down from the crown and two rings round it; uSpill the beat's wave 0 crown .. 1 rim, uGlow the beat, uWear the eclipse's dark), 1096 its inner glass (dark teal, deeper toward the rim, lit from within: uGlow), 1097 the black sun (a dark disc, its thin bright rim, uSpill 0..3 gold cracks, uGlow its corona's light), 1098 pearl (the rim, the lappets, the eye-pearls' shells), 1099 an eye (copies, YUG3.dirAtt: a slit pupil; uKind 1 gold in an eclipse), 1100 tendril skin (vA.y round, vA.z along: blue-teal, a silver vein, pearl nodules; uWear 0.8 an attack tendril); (v476b HB) 1101 a raised rib, 1102 its organs and canals. Sub-materials stay under +0.5 (id = int(vA.x + 0.5)) */
     /* (v476b HB) 1095 thick glass: its outer surface pale pearl-teal, its inner one (the far half seen from inside) deeper teal and darker;
        a thin-film sheen at grazing angles (teal, violet, gold); fine growth lines round it between the ribs (1101, geometry); a soft
        moving net of caustic light; the black sun's light scattered in the glass round the disc (never over it: uKind the sun's height);
        the beat's wave running down; clear at its middle, thickening toward its edge */
-    if (id == 1095) { float hz = clamp(L.z / 7.8, 0.0, 1.0), dk = clamp(uWear, 0.0, 1.0), inner = step(dot(normalize(vN), uV), 0.0), fr = pow(1.0 - ndv0, 2.4), th = atan(L.y / 0.3, L.x);
+    if (id == 1095) { vec3 gO = vec3(L.x / 92.0, L.y / 7.95, L.z / 60.8); float hz = clamp(L.z / 7.8, 0.0, 1.0), dk = clamp(uWear, 0.0, 1.0), inner = step(dot(uM0 * gO.x + uM1 * gO.y + uM2 * gO.z, uV), 0.0) /* v476c HB: from the dome's true outward normal (its built one points in) */, fr = pow(1.0 - ndv0, 2.4), th = atan(L.y / 0.3, L.x);
       float gw = abs(fract(hz * 46.0 + 0.6 * vn(vec2(th * 3.0, hz * 5.0))) - 0.5), grow = smoothstep(0.12, 0.0, gw) * (0.4 + 0.6 * vn(vec2(th * 9.0, hz * 30.0)));
       float wv = exp(-((1.0 - hz) - uSpill) * ((1.0 - hz) - uSpill) / 0.01) * clamp(gl, 0.0, 1.0);
       vec2 cq = vec2(th * 2.2, hz * 5.0); float c1 = vn(cq * 1.7 + vec2(tt * 0.12, -tt * 0.07)), c2 = vn(cq * 2.3 - vec2(tt * 0.09, tt * 0.11) + 3.1), cau = pow(smoothstep(0.7, 0.99, 1.0 - abs(c1 - c2) * 2.2), 4.0) * smoothstep(0.15, 0.6, hz) * (1.0 - uLow * 0.6) * 0.6;
@@ -1702,10 +1718,17 @@ void main() {
       float hf = fract(ndv0 * 1.7 + hz * 0.8 + 0.15 * vn(vec2(th * 2.0, hz * 3.0))); vec3 irid = vec3(0.62, 0.7, 0.78) + vec3(0.38, 0.3, 0.28) * cos(6.2832 * (hf + vec3(0.55, 0.35, 0.15)));
       vec3 c = mix(mix(vec3(0.36, 0.66, 0.74), vec3(0.95, 0.96, 1.0), fr), mix(vec3(0.1, 0.32, 0.42), vec3(0.36, 0.6, 0.7), fr), inner) * (0.55 + 0.45 * fr) * (1.0 - dk * 0.5);
       c += irid * fr * 0.6 * (1.0 - inner * 0.6) + vec3(0.85, 0.92, 1.0) * grow * 0.14 + vec3(0.9, 1.0, 1.05) * cau * 0.4 * (1.0 - dk * 0.7) + vec3(1.0, 0.86, 0.55) * sct * 0.3 * (1.0 - dk * 0.4) + vec3(0.9, 0.95, 1.1) * wv * 0.45;
-      vec3 rr3 = reflect(-uV, n); float sp3 = pow(max(0.0, dot(rr3, uLK)), 60.0), sp4 = pow(max(0.0, dot(rr3, uLK)), 8.0);
-      float gls = exp(-(pow((L.x + 3.4 - (L.z - 6.0) * 0.9) / 1.4, 2.0) + pow((L.z - 6.0) / 0.45, 2.0))) * step(0.0, L.y) * (1.0 - inner); sp3 = max(sp3, gls * 0.65);   // (a broad glossy glint high on its upper left, as the 2D's)
-      c += vec3(1.0) * sp3 * 1.3 * (1.0 - inner) + vec3(0.6, 0.7, 0.8) * sp4 * 0.15 + uRim * 0.4 * pow(1.0 - ndv0, 3.0) * max(0.0, dot(n, uLR) + 0.4); c = mix(c, vec3(0.05), dead * 0.8) + vec3(1.0) * fl2 * 0.2;
-      float ga = uAlpha * clamp(0.2 + 0.7 * fr + inner * 0.1 + grow * 0.07 + cau * 0.24 + sct * 0.12 + sp3 + wv * 0.3, 0.0, 1.0);
+      /* (v476c HB) a wet, living skin: a clear coat (a crisp key glint and a tighter one), two crisp highlight shapes on its front like the
+         2D's (one long on its upper left, one small on its right) and a broad soft sheen band, a strong fresnel rim; a faint bioluminescent
+         teal glow from within, strongest round the rim, breathing with it (frameOf's beat: sin(bt 0.9)) */
+      vec3 rr3 = reflect(-uV, n); float kd = max(0.0, dot(rr3, uLK)), sp3 = pow(kd, 90.0) * 1.2 + pow(kd, 600.0) * 2.5, sp4 = pow(kd, 10.0);
+      float ex = L.x + 3.6 - (L.z - 6.1) * 1.7, ez = L.z - 6.1, e1 = (ex * ex) / 2.4 + (ez * ez) / 0.2, fx2 = L.x - 4.7, fz2 = L.z - 3.9, e2 = (fx2 * fx2) / 0.5 + (fz2 * fz2) / 0.07;
+      float hl = (smoothstep(1.0, 0.55, e1) * 0.9 + smoothstep(1.0, 0.5, e2) * 0.75) * step(0.0, L.y) * (1.0 - inner), sheen = pow(max(0.0, dot(rr3, uLS)), 5.0) * 0.3 * (1.0 - inner);
+      float br = 0.8 + 0.2 * sin(tt * 0.9), bio = (exp(-hz / 0.09) * 0.8 + 0.12) * br * (1.0 - dk * 0.6);
+      sp3 = max(sp3, hl);
+      c += vec3(1.0) * sp3 * 1.25 * (1.0 - inner) + vec3(0.6, 0.72, 0.85) * sp4 * 0.2 + vec3(0.85, 0.93, 1.0) * sheen + vec3(0.7, 0.92, 1.0) * pow(1.0 - ndv0, 3.5) * 0.45 * (1.0 - inner) + uRim * 0.35 * pow(1.0 - ndv0, 3.0) * max(0.0, dot(n, uLR) + 0.4);
+      c += vec3(0.25, 0.85, 0.85) * bio * 0.32; c = mix(c, vec3(0.05), dead * 0.8) + vec3(1.0) * fl2 * 0.2;
+      float ga = uAlpha * clamp(0.2 + 0.75 * fr + inner * 0.1 + grow * 0.07 + cau * 0.24 + sct * 0.12 + sp3 + sheen * 0.5 + bio * 0.1 + wv * 0.3, 0.0, 1.0);
       gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * ga, ga); return; }
     /* (v476b HB) 1096 the inner glass: faint branching veins, the sun's light round it (uKind its height) */
     if (id == 1096) { float hz = clamp(L.z / 7.3, 0.0, 1.0), dk = clamp(uWear, 0.0, 1.0), th = atan(L.y / 0.3, L.x); vec3 c = mix(vec3(0.12, 0.28, 0.38), vec3(0.34, 0.53, 0.66), hz) * (1.0 - dk * 0.4) + vec3(0.3, 0.75, 0.8) * (0.08 + 0.25 * gl) * (1.0 - hz) + vec3(0.5, 0.8, 0.9) * pow(1.0 - ndv0, 3.0) * 0.25;
@@ -1714,7 +1737,8 @@ void main() {
       c = mix(c, vec3(0.04), dead * 0.6); gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
     /* (v476b HB) 1101 a rib: raised silver-glass, glossy, catching the key; the beat's wave running down it (.2 behind: dimmer; .4 a ring) */
     if (id == 1101) { float hzr = clamp(L.z / 7.8, 0.0, 1.0), bk = step(0.1, sub) * step(sub, 0.3), wv = exp(-((1.0 - hzr) - uSpill) * ((1.0 - hzr) - uSpill) / 0.008) * clamp(gl, 0.0, 1.0) * step(sub, 0.3);
-      a = vec3(0.8, 0.87, 0.95) * (1.0 - clamp(uWear, 0.0, 1.0) * 0.4); rg = 0.14; cc = 0.9; met = 0.5; emi += vec3(0.85, 0.95, 1.1) * wv * 1.2 + vec3(0.5, 0.82, 0.92) * pow(1.0 - ndv0, 2.0) * 0.22;
+      a = vec3(0.8, 0.87, 0.95) * (1.0 - clamp(uWear, 0.0, 1.0) * 0.4); rg = 0.08; cc = 1.0; met = 0.5; emi += vec3(0.85, 0.95, 1.1) * wv * 1.2 + vec3(0.5, 0.82, 0.92) * pow(1.0 - ndv0, 2.0) * 0.22;
+      emi += vec3(0.3, 0.9, 0.9) * (0.16 + 0.22 * smoothstep(0.5, 0.0, hzr)) * (0.8 + 0.2 * sin(tt * 0.9)) * (1.0 - clamp(uWear, 0.0, 1.0) * 0.6) + vec3(1.0) * pow(max(0.0, dot(reflect(-uV, n), uLK)), 200.0) * 1.2;   // (v476c HB: a faint living teal glow along it, breathing; a wet glint)
       if (bk > 0.5) { a *= 0.5; emi *= 0.4; } if (sub > 0.3) { a *= 0.72; emi *= 0.6; } }
     /* (v476b HB) 1102 its organs: milky lobes, pink and teal, lit from within (uGlow the beat); .5 a canal: a faint teal line */
     if (id == 1102) { float can = step(0.2, sub), fr = pow(1.0 - ndv0, 1.5), mot = vn(L.xz * 2.5 + L.y + tt * 0.1), dk = clamp(uWear, 0.0, 1.0);
@@ -1738,8 +1762,14 @@ void main() {
       ir = mix(ir, mix(vec3(0.05, 0.07, 0.18), vec3(0.3, 0.14, 0.02), gold), smoothstep(0.42, 0.55, rad) * 0.65);
       float pup = smoothstep(0.09, 0.055, abs(ly)) * smoothstep(0.5, 0.4, rad) * step(0.0, lx);
       vec3 scl = mix(vec3(0.98, 0.96, 0.99), vec3(0.88, 0.74, 0.86), smoothstep(0.72, 1.0, rad)) * (0.65 + 0.35 * max(0.0, dot(n, uLK))) * (uAmb * 0.5 + 0.48);
-      vec3 c = mix(scl, ir, irm); c = mix(c, vec3(0.02, 0.02, 0.05), pup) + ir * irm * gold * 0.35 * gl;
-      vec3 rr3 = reflect(-uV, n); c += vec3(1.0) * (pow(max(0.0, dot(rr3, uLK)), 140.0) * 2.2 + pow(max(0.0, dot(rr3, uLK)), 14.0) * 0.12); c = mix(c, vec3(0.05), dead * 0.85); gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+      /* (v476c HB) more real: a finer second scale of fibres, pale flecks round a collarette, a deep pupil with a lit edge, faint veins at the
+         white's edge, a wet cornea (a sharp glint, a soft window, a fresnel sheen) */
+      float f2 = vn(vec2(ph * 70.0, rad * 6.0)), coll = exp(-(rad - 0.17) * (rad - 0.17) / 0.0012) * step(0.0, lx), flk = smoothstep(0.72, 0.9, vn(vec2(ph * 34.0, rad * 30.0))) * smoothstep(0.32, 0.12, rad);
+      ir *= 0.8 + 0.35 * f2; ir = mix(ir, mix(vec3(0.85, 0.9, 1.1), vec3(1.25, 1.1, 0.7), gold), (coll * 0.35 + flk * 0.45) * irm);
+      float vein = smoothstep(0.04, 0.0, abs(vn(vec2(ph * 5.0, rad * 4.0)) - 0.5)) * smoothstep(0.75, 0.95, rad) * step(0.0, lx); scl = mix(scl, scl * vec3(1.0, 0.62, 0.66), vein * 0.5);
+      vec3 c = mix(scl, ir, irm); c = mix(c, vec3(0.01, 0.01, 0.03), pup) + ir * irm * gold * 0.35 * gl; c += ir * smoothstep(0.03, 0.0, abs(abs(ly) - 0.09)) * smoothstep(0.5, 0.4, rad) * 0.3 * (1.0 - pup);
+      c *= 1.0 - smoothstep(0.0, 0.6, ly) * smoothstep(0.55, 1.0, rad) * 0.2;
+      vec3 rr3 = reflect(-uV, n); c += vec3(1.0) * (pow(max(0.0, dot(rr3, uLK)), 500.0) * 3.0 + pow(max(0.0, dot(rr3, uLK)), 60.0) * 0.4 + pow(max(0.0, dot(rr3, uLK)), 10.0) * 0.08) + vec3(0.8, 0.88, 1.0) * pow(1.0 - ndv0, 4.0) * 0.4 + vec3(0.9, 0.95, 1.0) * smoothstep(0.92, 0.97, dot(rr3, uLS)) * 0.25; c = mix(c, vec3(0.05), dead * 0.85); gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
     /* (v476b HB) 1098 pearl: nacre: a pearly white with a pink-green iridescence turning with the view and a faint ripple, a clear coat,
        a sharp highlight */
     if (id == 1098) { float nk = vn(L.xy * 7.0 + L.z * 5.0 + sd), rp = 0.5 + 0.5 * sin((L.x * 3.0 + L.y * 5.0 + L.z * 4.0) * 3.0 + nk * 4.0), ir2 = fract(ndv0 * 1.4 + nk * 0.5 + rp * 0.12 + dot(n, vec3(0.3, 0.2, 0.5)) * 0.4);
@@ -1752,8 +1782,25 @@ void main() {
       float bnd = 0.5 + 0.5 * cos(al2 * 6.2832 * 9.0 + 0.6 * sin(rd * 6.2832)), lw = 0.4 + 0.6 * clamp(dot(n, uLK) * 0.5 + 0.5, 0.0, 1.0);
       vec3 c = mix(vec3(0.16, 0.4, 0.52), vec3(0.5, 0.8, 0.9), bnd * 0.45 + 0.2 + 0.25 * vn(vec2(al2 * 22.0, rd * 5.0))) * lw * (uAmb * 0.55 + 0.35);
       c = mix(c, vec3(0.86, 0.92, 1.0) * lw, vein * 0.55) + vec3(0.55, 0.92, 1.0) * fr * 0.5 + vec3(0.6, 1.0, 1.0) * tip * tip * (1.0 + 0.6 * gl) + vec3(0.5, 0.85, 0.95) * 0.06 * gl;
-      c += vec3(1.0) * pow(max(0.0, dot(reflect(-uV, n), uLK)), 40.0) * 0.55; c = mix(c, vec3(0.05), dead * 0.8) + vec3(1.0) * fl2 * 0.2;
-      float ga = uAlpha * clamp(mix(0.5 + 0.4 * fr + vein * 0.25 + tip * 0.3, 0.95, at * 0.7), 0.0, 1.0); gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * ga, ga); return; }
+      float tkd = max(0.0, dot(reflect(-uV, n), uLK)), tsp = pow(tkd, 50.0) * 0.6 + pow(tkd, 300.0) * 1.6, tbio = (0.14 + 0.1 * bnd) * (0.8 + 0.2 * sin(tt * 0.9 - al2 * 3.0));   // (v476c HB: wet: a clear coat's glints; a faint teal glow along it, its bands pulsing down it)
+      c += vec3(1.0) * tsp + vec3(0.3, 0.9, 0.9) * tbio + vec3(0.7, 0.95, 1.0) * pow(1.0 - ndv0, 3.0) * 0.3; c = mix(c, vec3(0.05), dead * 0.8) + vec3(1.0) * fl2 * 0.2;
+      float ga = uAlpha * clamp(mix(0.5 + 0.4 * fr + vein * 0.25 + tip * 0.3 + tsp * 0.5, 0.95, at * 0.7), 0.0, 1.0); gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * ga, ga); return; }
+    /* (v476c HB) the Selenarch's metals: real polished metal under a simple procedural studio (a dark floor, two bright horizon bands, a
+       soft overhead box, the key's window), Fresnel brightening at grazing angles, an anisotropic highlight along hbTan with its brushed
+       streaks, grooves darker with bright edges; the hall's violet only as a rim tint. Neutral, so the silver reads silver, the gold gold */
+    if (hbM > 0.5) { float mAO = 1.0, mSH = 1.0; if (uNOcc > 0.5 && uLow < 0.5) { mAO = occAO(vW, n); mSH = occSH(vW, uLK); }
+      vec3 r = reflect(-uV, n); float ru = dot(r, uUP), wb = 1.0 + rg * 12.0, b1 = ru - 0.06, b2 = ru - 0.34;
+      vec3 env = mix(vec3(0.2, 0.2, 0.21), vec3(0.52, 0.53, 0.55), smoothstep(-0.7, 0.02, ru)) + vec3(0.92, 0.93, 0.95) * smoothstep(0.45, 0.9, ru) * 0.8 + vec3(0.5) * exp(-(ru + 0.3) * (ru + 0.3) / 0.006) * 0.5 / sqrt(wb);   // (a pale floor bounce band too: the hall's plates)
+      env += vec3(1.0) * (exp(-b1 * b1 / (0.0012 * wb)) * 1.25 + exp(-b2 * b2 / (0.0018 * wb)) * 0.6) / sqrt(wb);
+      env += vec3(1.0, 0.99, 0.97) * pow(max(0.0, dot(r, uLK)), 70.0 / wb) * 3.2 * mSH;
+      vec3 Fr = a + (1.0 - a) * pow(1.0 - ndv0, 5.0);
+      vec3 hv = normalize(uLK + uV); float th = dot(hbTan, hv), an = length(hbTan) > 0.5 ? pow(sqrt(max(0.0, 1.0 - th * th)), 110.0) * max(0.0, dot(n, uLK)) * mSH : 0.0;
+      vec3 col = env * Fr * (1.0 - rg * 0.6) * (0.8 + 0.2 * hbS) + vec3(1.0, 0.98, 0.95) * an * 1.5 * hbS * a + a * 0.12 * max(0.0, dot(n, uLK));
+      col *= 1.0 - min(0.85, cvv * 0.75); col += vec3(1.0, 0.99, 0.96) * clamp(hbEd, 0.0, 1.0) * (0.25 + 0.6 * smoothstep(-0.1, 0.4, ru));
+      col += uRim * pow(1.0 - ndv0, 3.0) * max(0.0, dot(n, uLR) + 0.3) * 0.22; col *= mix(1.0, mAO, 0.7);
+      col += emi * (1.0 - dead * 0.85) + vec3(1.0, 0.98, 0.95) * fl2 * (0.22 + 0.45 * pow(1.0 - ndv0, 2.0));
+      if (dead > 0.0) { float lum = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, vec3(lum) * vec3(0.8, 0.8, 0.86) * 0.7, dead * 0.7); }
+      gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
     // ---- the shared light (as LB's): the key with soft shadows, the black sky above and the pale regolith's bounce below, the rim from behind
     float oAO = 1.0, oSH = 1.0; if (uNOcc > 0.5 && uLow < 0.5) { oAO = occAO(vW, n); oSH = occSH(vW, uLK); } occ *= oAO;
     float ndl0 = dot(n, uLK), ndl = max(0.0, ndl0) * oSH, wrap = max(0.0, (ndl0 + 0.5) / 1.5) * mix(1.0, oSH, 0.7);
