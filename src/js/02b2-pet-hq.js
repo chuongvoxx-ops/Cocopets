@@ -99,7 +99,7 @@ function hqToes(id, cx, cy, rx, ry, rot, angs, lt, beans, bs) {
    with soft grooves between them and a lighter tuft over each knuckle, a palm pad and a bean on each toe, claws on a
    clawed one (null: the arm as it was) */
 function hqArm(t, s, F, f, id) {
-  const kind = { nub: 'nub', paw: 'paw', claw: 'claw', mitten: 'mitten' }[t]; if (!kind) return null;
+  const kind = { nub: 'nub', paw: 'paw', claw: 'claw', mitten: 'mitten' }[t]; if (!kind) return hqArm2(t, s, F, f, id);   // v477e PP (every other kind: hqArm2)
   const pal = f.pal, dk = pal.dk, lt = pal.lt || '#FFFFFF', P = (x, y) => [x * s, y * s], nub = kind === 'nub', mit = kind === 'mitten';
   const pc = nub ? P(-3.8, 10.6) : P(-5, 14.4), rx = (nub ? 7.4 : mit ? 9.4 : 8.6) * s, ry = (nub ? 6.6 : mit ? 8.4 : 7.6) * s, rot = 0.3;
   const sh = P(1.2, -1), wr = nub ? P(-2.6, 6) : P(-3.4, 8), w0 = 7 * s, w1 = (nub ? 5.4 : 4.8) * s, dx = wr[0] - sh[0], dy = wr[1] - sh[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
@@ -124,8 +124,8 @@ function hqArm(t, s, F, f, id) {
    at its edge, a ruff of fur over the ankle, all one outline, right under the coat (null: the foot as it was). sole: the same foot seen from below as it lifts (its pad and beans), which the GPU fades in as
    the foot steps */
 function hqLeg(f, g, F, footC, sole) {
-  const L = f.legs, t = LEG_ALIAS[L.t] || L.t, kind = { nub: 'nub', paw: 'paw', stump: 'stump' }[t];
-  if (!kind) return null;
+  const L = f.legs, t = LEG_ALIAS[L.t] || L.t, kind = { nub: 'nub', paw: 'paw', stump: 'stump', ribbon: 'paw', spiked: 'paw' }[t];
+  if (!kind) return sole ? null : hqLeg2(f, g, F, footC, t);   // v477f PP (every other kind of foot: hqLeg2)
   const s = L.size || 1, x = -g.lx, ub = bodyBottomAt(g.poly, x), top = Math.min(g.yb + 6, (ub == null ? g.yb : ub) - 6), pal = f.pal, dk = pal.dk, lt = pal.lt || '#FFFFFF', id = g.hqCoat ? g.hqCoat[1].slice(0, -2) : 'pp0';
   const st = kind === 'stump', rx = (st ? 13 : 12.4) * s, ry = 7.8, cx = x - (st ? 0 : 1 * s), cy = -8.4, angs = [50, 90, 130];
   let out = '';
@@ -137,6 +137,14 @@ function hqLeg(f, g, F, footC, sole) {
   out += hqUnionF([[edge, dk], [paw, F]].concat(ruff));
   out += hqToes(id, cx, cy, rx, ry * 0.84, 0, angs, lt, !st, 0.15);
   if (st) angs.forEach(a => { const q = hqAt(cx, cy, rx * 0.86, ry * 0.7, 0, a); out += `<ellipse cx="${r1(q[0])}" cy="${r1(q[1] + 0.6)}" rx="${r1(2.6 * s)}" ry="1.7" fill="#FFFFFF" ${OLw(1.1)}/><ellipse cx="${r1(q[0] - 0.7 * s)}" cy="${r1(q[1] + 0.2)}" rx="${r1(0.9 * s)}" ry=".45" fill="#FFFFFF"/>`; });
+  // v477f PP: (ribbon shoes: a bow of ribbon on top; spiked boots: horn spikes over the toes and a studded band)
+  if (t === 'ribbon') { const S2 = pal.sec, sl = mixHex(S2, '#FFFFFF', 0.45), bx = cx - 0.5 * s, by = cy - ry * 0.5;
+    out += `<path d="M${pt(bx, by)}C${pt(bx - 4 * s, by - 5 * s)} ${pt(bx - 9 * s, by - 2 * s)} ${pt(bx - 7.5 * s, by + 2 * s)}C${pt(bx - 6 * s, by + 4 * s)} ${pt(bx - 2 * s, by + 1.5 * s)} ${pt(bx, by)}ZM${pt(bx, by)}C${pt(bx + 4 * s, by - 5 * s)} ${pt(bx + 9 * s, by - 2 * s)} ${pt(bx + 7.5 * s, by + 2 * s)}C${pt(bx + 6 * s, by + 4 * s)} ${pt(bx + 2 * s, by + 1.5 * s)} ${pt(bx, by)}Z" fill="${S2}" ${OLw(1.5)}/>` +
+      `<path d="M${pt(bx - 2 * s, by - 2.4 * s)}q${pt(-2.5 * s, -1.2 * s)} ${pt(-4.4 * s, 0.6 * s)}M${pt(bx + 2 * s, by - 2.4 * s)}q${pt(2.5 * s, -1.2 * s)} ${pt(4.4 * s, 0.6 * s)}" fill="none" stroke="${sl}" stroke-width="${r1(1 * s)}" stroke-linecap="round"/><ellipse cx="${r1(bx)}" cy="${r1(by)}" rx="${r1(2.2 * s)}" ry="${r1(2 * s)}" fill="${S2}" ${OLw(1.3)}/><circle cx="${r1(bx - 0.6 * s)}" cy="${r1(by - 0.6 * s)}" r="${r1(0.6 * s)}" fill="#FFFFFF" opacity=".8"/>`; }
+  if (t === 'spiked') { const [gd, gu] = hqGrad([[0, '#FFF9EA'], [0.6, '#F3E3C3'], [1, '#B9A27A']], 1, 1);
+    out += gd + [[-0.55, -14], [0, 0], [0.55, 14]].map(([u, a]) => { const bx = cx + u * rx * 0.75, by = cy - ry * 0.55 + Math.abs(u) * 2, r = a * Math.PI / 180, ux = Math.sin(r), uy = -Math.cos(r), w = 2.8 * s, h = 6.5 * s;
+      return `<path d="M${pt(bx - w, by + 1)}Q${pt(bx - w * 0.4 + ux * h * 0.5, by + uy * h * 0.5)} ${pt(bx + ux * h, by + uy * h)}Q${pt(bx + w * 0.5 + ux * h * 0.4, by + uy * h * 0.4)} ${pt(bx + w, by + 1)}Z" fill="${gu}" ${OLw(1.3)}/><path d="M${pt(bx - w * 0.35, by)}Q${pt(bx - w * 0.2 + ux * h * 0.4, by + uy * h * 0.45)} ${pt(bx + ux * h * 0.85, by + uy * h * 0.85)}" fill="none" stroke="#FFFFFF" stroke-width=".7" opacity=".85"/>`; }).join('') +
+      [-0.7, -0.35, 0, 0.35, 0.7].map(u => `<circle cx="${r1(cx + u * rx * 0.8)}" cy="${r1(cy + ry * 0.05 - Math.abs(u) * 0.6)}" r="${r1(0.9 * s)}" fill="#F3E3C3" stroke="${LINE}" stroke-width=".5"/>`).join(''); }
   if (!sole) return out;
   // seen from below as it lifts: the sole, its big pad, a bean on each toe
   let so = hqUnionF([[hqLoop(hqPawPts(cx, cy + 0.6, rx, ry * 1.05, 0, 3, 32, 148, 0.07)), F]].concat(ruff));
@@ -273,4 +281,198 @@ function hqPauldronSVG(g, c, id, heavy, dx, one, LG) {
   p += hqGemSVG(c, 0, -h * 0.05, k * 0.48);
   const plate = `<g transform="translate(${pt(x, y)})">${p}</g>`;
   return one ? plate : `<g class="p-pauldron">${plate}<g transform="scale(-1 1)">${plate}</g></g>`;
+}
+
+/* ---------- v477e PP: every other kind of arm drawn better ----------
+   One limb for all of them: a round soft shoulder at the root (it sits on the body's edge: the body's outline is left
+   out over it), an upper arm, a slight bend at the elbow, a forearm tapering to the wrist, a ruff of fur at the wrist
+   where the hand is not fur; then the hand of its kind. The left arm, from its shoulder (0, 0); s its size */
+const hqCirc = ([x, y], r) => `M${pt(x + r, y)}A${r1(r)} ${r1(r)} 0 1 0 ${pt(x - r, y)}A${r1(r)} ${r1(r)} 0 1 0 ${pt(x + r, y)}Z`;
+function hqTaper(a, b, ra, rb) { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+  return `M${pt(a[0] + nx * ra, a[1] + ny * ra)}L${pt(b[0] + nx * rb, b[1] + ny * rb)}L${pt(b[0] - nx * rb, b[1] - ny * rb)}L${pt(a[0] - nx * ra, a[1] - ny * ra)}Z`; }
+// the limb from the shoulder to a hand at H (its middle), bent a little outward at the elbow: [its pieces, the wrist, the
+// way the forearm points (unit), the wrist's half width]
+function hqLimb(s, H, w0, w1, reach) {
+  const sh = [1.2 * s, -1 * s], u = reach == null ? 0.62 : reach, wr = [sh[0] + (H[0] - sh[0]) * u, sh[1] + (H[1] - sh[1]) * u], m = [(sh[0] + wr[0]) / 2, (sh[1] + wr[1]) / 2];
+  const dx = wr[0] - sh[0], dy = wr[1] - sh[1], l = Math.hypot(dx, dy) || 1, el = [m[0] - 0.8 * s * Math.abs(dy) / l, m[1] - 0.3 * s], we = Math.max(w0, w1) * 0.94;
+  const fd = [wr[0] - el[0], wr[1] - el[1]], fl = Math.hypot(fd[0], fd[1]) || 1;
+  return { parts: [hqCirc(sh, w0), hqTaper(sh, el, w0, we), hqCirc(el, we), hqTaper(el, wr, we, w1), hqCirc(wr, w1)], wr, dir: [fd[0] / fl, fd[1] / fl], w1, el, sh }; }
+// a ruff of fur round the wrist, its tufts pointing down the hand
+function hqWristRuff(L, s, n) { const out = [], a0 = Math.atan2(L.dir[1], L.dir[0]) * 180 / Math.PI, nx = -L.dir[1], ny = L.dir[0];
+  for (let i = 0; i < (n || 4); i++) { const u = -1 + i * 2 / ((n || 4) - 1); out.push(hqTuft(L.wr[0] + nx * L.w1 * u * 0.95, L.wr[1] + ny * L.w1 * u * 0.95, a0 + u * 40, 1.5 * s, 2.5 * s, 0.2)); } return out; }
+// a gradient of its own (inline, with a unique id): [the defs, its url]
+function hqGrad(stops, x2, y2, radial) { const u = 'hqa' + (++HQ_GID), st = stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a == null ? '' : ` stop-opacity="${a}"`}/>`).join('');
+  return [radial ? `<defs><radialGradient id="${u}">${st}</radialGradient></defs>` : `<defs><linearGradient id="${u}" x1="0" y1="0" x2="${x2 == null ? 0 : x2}" y2="${y2 == null ? 1 : y2}">${st}</linearGradient></defs>`, `url(#${u})`]; }
+// a paw on the end of a limb (as hqArm's): its mitt with its edge, toes, beans and pads, claws or not
+function hqPawEnd(id, pc, rx, ry, rot, nT, F, pal, claws) {
+  const dk = pal.dk, lt = pal.lt || '#FFFFFF', angs = nT === 4 ? [48, 80, 112, 144] : [60, 100, 140], ex = -Math.sin(rot) * 1.5, ey = Math.cos(rot) * 1.5;
+  const parts = [[hqLoop(hqPawPts(pc[0] + ex, pc[1] + ey, rx, ry, rot, nT, nT === 4 ? 32 : 40, 160, 0.075)), dk], [hqLoop(hqPawPts(pc[0], pc[1], rx, ry, rot, nT, nT === 4 ? 32 : 40, 160, 0.075)), F]];
+  const pp = hqAt(pc[0], pc[1], rx * 0.1, ry * 0.1, rot, 250);
+  let over = hqPad(id, pp[0], pp[1], rx * 0.42, ry * 0.34, 17) + hqToes(id, pc[0], pc[1], rx, ry, rot, angs, lt, true, nT === 4 ? 0.17 : 0.2);
+  if (claws) angs.forEach(a => { const q = hqAt(pc[0], pc[1], rx * 1.02, ry * 1.02, rot, a), r = (a + 12) * Math.PI / 180 + rot, ux = Math.cos(r), uy = Math.sin(r), w = 1.4, L2 = 4.2;
+    over += `<path d="M${pt(q[0] - uy * w, q[1] + ux * w)}Q${pt(q[0] + ux * L2 * 0.8 - uy * w * 0.5, q[1] + uy * L2 * 0.8 + ux * w * 0.5)} ${pt(q[0] + ux * L2 + uy, q[1] + uy * L2 - ux)}Q${pt(q[0] + ux * L2 * 0.4 + uy * w, q[1] + uy * L2 * 0.4 - ux * w)} ${pt(q[0] + uy * w, q[1] - ux * w)}Z" fill="url(#${id}hqC)" ${OLw(1.1)}/>`; });
+  return { parts, over }; }
+function hqArm2(t, s, F, f, id) {
+  // (its fist set a little further out than the old drawing's hand: the shoulder now sits on the body's edge)
+  const pal = f.pal, dk = pal.dk, lt = pal.lt || '#FFFFFF', H = (ARM_HAND[t] || [-4, 13, 8]).slice(0, 2).map((v, i) => (v - (i ? 0 : 3)) * s), crys = f.x && f.x.gold && f.x.leg ? f.x.leg.b : (f.stage >= 2 ? GEMS[STAGE_GEM[f.stage]].color : pal.sec);
+  const P = (x, y) => [x * s, y * s];
+  let defs = '', parts, over = '';
+  switch (t) {
+    case 'long': case 'spike': case 'ribbon': {
+      const L = hqLimb(s, t === 'long' ? P(-8, 16.5) : t === 'spike' ? P(-6, 13) : P(-4.5, 13.5), 7.2 * s, 5.4 * s, t === 'long' ? 0.66 : 0.58);
+      const pc = [L.wr[0] + L.dir[0] * 6.4 * s, L.wr[1] + L.dir[1] * 6.4 * s], E = hqPawEnd(id, pc, 7.8 * s, 7 * s, 0.3, t === 'long' ? 4 : 3, F, pal, t === 'spike');
+      parts = L.parts.map(d => [d, F]).concat(E.parts).concat(hqWristRuff(L, s).map(d => [d, F])); over = E.over;
+      if (t === 'spike') { const [gd, gu] = hqGrad([[0, '#FFF9EA'], [0.6, '#F3E3C3'], [1, '#B9A27A']], 1, 1); defs += gd;
+        // three horn spikes along its outside, each shaded with a light edge
+        [[0.3, 1], [0.62, 0.9], [0.88, 0.75]].forEach(([u, k2], i) => { const a = i < 2 ? [L.sh, L.el] : [L.el, L.wr], uu = i === 0 ? 0.7 : i === 1 ? 0.25 : 0.6, x = a[0][0] + (a[1][0] - a[0][0]) * uu, y = a[0][1] + (a[1][1] - a[0][1]) * uu, dx = a[1][0] - a[0][0], dy = a[1][1] - a[0][1], l = Math.hypot(dx, dy) || 1, nx = dy / l, ny = -dx / l, w = 3 * s * k2, h = 8 * s * k2, rr = (i < 2 ? 6 : 5.4) * s;
+          const bx = x + nx * rr * 0.8, by = y + ny * rr * 0.8, tx = bx + nx * h - dx / l * h * 0.35, ty = by + ny * h - dy / l * h * 0.35;
+          over += `<path d="M${pt(bx - dx / l * w, by - dy / l * w)}Q${pt((bx + tx) / 2 - dx / l * w * 0.5, (by + ty) / 2 - dy / l * w * 0.5)} ${pt(tx, ty)}Q${pt((bx + tx) / 2 + dx / l * w * 0.7, (by + ty) / 2 + dy / l * w * 0.7)} ${pt(bx + dx / l * w, by + dy / l * w)}Z" fill="${gu}" ${OLw(1.4)}/><path d="M${pt(bx - dx / l * w * 0.4, by - dy / l * w * 0.4)}Q${pt((bx + tx) / 2 - dx / l * w * 0.2, (by + ty) / 2 - dy / l * w * 0.2)} ${pt(tx - nx * 1.2, ty - ny * 1.2)}" fill="none" stroke="#FFFFFF" stroke-width=".8" stroke-linecap="round" opacity=".85"/>`; }); }
+      if (t === 'ribbon') { const S2 = pal.sec, sd = mixHex(S2, '#2B2433', 0.3), sl = mixHex(S2, '#FFFFFF', 0.45), nx = -L.dir[1], ny = L.dir[0];
+        // wraps of ribbon round the forearm, each a band with a light top edge and a deeper lower one, and a loose end
+        [0.35, 0.68].forEach(u => { const x = L.el[0] + (L.wr[0] - L.el[0]) * u, y = L.el[1] + (L.wr[1] - L.el[1]) * u, w = (5.6 - u * 0.8) * s, d = 1.5 * s;
+          over += `<path d="M${pt(x + nx * w - L.dir[0] * d, y + ny * w - L.dir[1] * d)}L${pt(x - nx * w - L.dir[0] * d + L.dir[0] * 1.2 * s, y - ny * w - L.dir[1] * d + L.dir[1] * 1.2 * s)}L${pt(x - nx * w + L.dir[0] * d + L.dir[0] * 1.2 * s, y - ny * w + L.dir[1] * d + L.dir[1] * 1.2 * s)}L${pt(x + nx * w + L.dir[0] * d, y + ny * w + L.dir[1] * d)}Z" fill="${S2}" ${OLw(1.2)}/><path d="M${pt(x + nx * w * 0.85 - L.dir[0] * d * 0.5, y + ny * w * 0.85 - L.dir[1] * d * 0.5)}L${pt(x - nx * w * 0.5 - L.dir[0] * d * 0.5 + L.dir[0] * s, y - ny * w * 0.5 - L.dir[1] * d * 0.5 + L.dir[1] * s)}" stroke="${sl}" stroke-width="${r1(0.9 * s)}" stroke-linecap="round"/>`; });
+        over += rope(`M${pt(L.el[0] - L.dir[1] * 5 * s, L.el[1] + L.dir[0] * 5 * s)}q${pt(4 * s, 3 * s)} ${pt(3 * s, 9 * s)}`, 2.4, S2) + `<path d="M${pt(L.el[0] - L.dir[1] * 5 * s + 1, L.el[1] + L.dir[0] * 5 * s + 1)}q${pt(3 * s, 3 * s)} ${pt(2.4 * s, 7 * s)}" fill="none" stroke="${sd}" stroke-width=".6" opacity=".6"/>`; }
+      break; }
+    case 'flipper': {
+      // a smooth flipper of its darker colour, out of a shoulder of its coat: a sheen down it, a few soft ridges
+      const D = dk, [gd, gu] = hqGrad([[0, mixHex(D, '#FFFFFF', 0.25)], [0.55, D], [1, mixHex(D, '#2B2433', 0.18)]], 0.6, 1); defs += gd;
+      const blade = `M${pt(4 * s, -3 * s)}C${pt(-6 * s, -3 * s)} ${pt(-14 * s, 8 * s)} ${pt(-15 * s, 20 * s)}C${pt(-15.5 * s, 27 * s)} ${pt(-11 * s, 29 * s)} ${pt(-7 * s, 25 * s)}C${pt(-2 * s, 18 * s)} ${pt(3 * s, 10 * s)} ${pt(4.5 * s, 3 * s)}Z`;
+      parts = [[hqCirc(P(2, -0.5), 5.2 * s), F], [blade, gu]];
+      over = `<path d="M${pt(-3 * s, 2 * s)}C${pt(-8 * s, 7 * s)} ${pt(-11 * s, 14 * s)} ${pt(-12 * s, 21 * s)}" fill="none" stroke="#FFFFFF" stroke-width="${r1(1.6 * s)}" stroke-linecap="round" opacity=".55"/><path d="M${pt(-6.5 * s, 11 * s)}q${pt(2 * s, 2.5 * s)} ${pt(4.5 * s, 3 * s)}M${pt(-9.5 * s, 17 * s)}q${pt(2 * s, 2.4 * s)} ${pt(4.6 * s, 2.6 * s)}" fill="none" stroke="${mixHex(D, '#2B2433', 0.35)}" stroke-width="1" stroke-linecap="round" opacity=".5"/>`;
+      break; }
+    case 'wingarm': {
+      // a little wing: the arm's coat at the shoulder, then rows of feathers (long ones at its end), each outlined and
+      // lighter at its tip
+      const [gd, gu] = hqGrad([[0, lt], [1, '#FFFFFF']], 1, 1); defs += gd;
+      const fe = (x, y, a, l, w) => { const r = a * Math.PI / 180, ux = Math.cos(r), uy = Math.sin(r), nx = -uy, ny = ux; return `M${pt(x + nx * w, y + ny * w)}Q${pt(x + ux * l * 0.6 + nx * w * 1.1, y + uy * l * 0.6 + ny * w * 1.1)} ${pt(x + ux * l, y + uy * l)}Q${pt(x + ux * l * 0.6 - nx * w * 1.1, y + uy * l * 0.6 - ny * w * 1.1)} ${pt(x - nx * w, y - ny * w)}Z`; };
+      const base = `M${pt(3 * s, -5 * s)}Q${pt(-12 * s, -6 * s)} ${pt(-16 * s, 6 * s)}Q${pt(-8 * s, 9 * s)} ${pt(3 * s, 6 * s)}Z`;
+      parts = [[hqCirc(P(2, -0.5), 5.2 * s), F], [base, gu]];
+      [[-15, 5, 115, 12], [-12, 7.5, 105, 12], [-8.5, 8.5, 98, 10.5], [-5, 8.5, 92, 8.5]].forEach(([x, y, a, l]) => parts.push([fe(x * s, y * s, a, l * s, 2.3 * s), gu]));
+      over = [[-13, 0, 130, 7], [-9, 2.5, 118, 6.5], [-5, 4, 105, 5.5]].map(([x, y, a, l]) => `<path d="${fe(x * s, y * s, a, l * s, 2 * s)}" fill="${lt}" ${OLw(1.2)}/>`).join('') + `<path d="M${pt(1 * s, -3 * s)}Q${pt(-8 * s, -4 * s)} ${pt(-12 * s, 1 * s)}" fill="none" stroke="#FFFFFF" stroke-width="${r1(1.2 * s)}" stroke-linecap="round" opacity=".8"/>`;
+      break; }
+    case 'tentacle': {
+      // a soft tapering tentacle curling at its end, glossy along its top, a row of suckers along its underside
+      const pts = [], N = 14; for (let i = 0; i <= N; i++) { const u = i / N, x = 1.2 - 9 * u - 3 * Math.sin(u * 3), y = -1 + 18 * u - 4 * u * u * u, r = 7 - 3.3 * u; pts.push([x * s, y * s, r * s]); }
+      parts = pts.map(([x, y, r]) => [hqCirc([x, y], r), F]);
+      for (let i = 1; i < pts.length; i++) parts.push([hqTaper(pts[i - 1], pts[i], pts[i - 1][2], pts[i][2]), F]);
+      const sk = pal.inner || '#FFB3C6'; pts.forEach(([x, y, r], i) => { if (i < 3 || i % 2) return; const a = Math.atan2(pts[Math.min(N, i + 1)][1] - pts[i - 1][1], pts[Math.min(N, i + 1)][0] - pts[i - 1][0]), nx = Math.sin(a), ny = -Math.cos(a), sx = x - nx * r * 0.45, sy = y - ny * r * 0.45, rr = r * 0.42;
+        over += `<ellipse cx="${r1(sx)}" cy="${r1(sy)}" rx="${r1(rr)}" ry="${r1(rr * 0.8)}" fill="${sk}" stroke="${mixHex(sk, '#2B2433', 0.35)}" stroke-width=".8"/><circle cx="${r1(sx)}" cy="${r1(sy)}" r="${r1(rr * 0.38)}" fill="${mixHex(sk, '#2B2433', 0.3)}"/><circle cx="${r1(sx - rr * 0.35)}" cy="${r1(sy - rr * 0.35)}" r="${r1(rr * 0.2)}" fill="#FFFFFF" opacity=".85"/>`; });
+      over += `<path d="M${pts.slice(1, 11).map(([x, y, r], i) => (i ? 'L' : '') + pt(x + r * 0.35, y - r * 0.35)).join('')}" fill="none" stroke="#FFFFFF" stroke-width="${r1(1.3 * s)}" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>`;
+      break; }
+    default: {
+      // a furry limb to a fist of its kind
+      const L = hqLimb(s, H, 7 * s, 5.2 * s, t === 'pincer' ? 0.5 : 0.55); parts = L.parts.map(d => [d, F]).concat(hqWristRuff(L, s).map(d => [d, F]));
+      const c = [L.wr[0] + L.dir[0] * 6 * s, L.wr[1] + L.dir[1] * 6 * s], R = mulberry32(((f.seed || 1) ^ 0x5A17) >>> 0);
+      if (t === 'stone') { const [gd, gu] = hqGrad([[0, '#D2CBC4'], [0.5, '#A69E97'], [1, '#6E6660']], 0.7, 1); defs += gd;
+        const pts = []; for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, r = (8.4 + (R() - 0.5) * 2.2) * s; pts.push([c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r * 0.92]); }
+        parts.push([hqLoop(pts), gu]);
+        // chipped faces catching the light, cracks, a little moss on top
+        over += `<path d="M${pt(pts[5][0] * 0.4 + c[0] * 0.6, pts[5][1] * 0.4 + c[1] * 0.6)}L${pt(pts[6][0] * 0.85 + c[0] * 0.15, pts[6][1] * 0.85 + c[1] * 0.15)}L${pt(pts[4][0] * 0.85 + c[0] * 0.15, pts[4][1] * 0.85 + c[1] * 0.15)}Z" fill="#FFFFFF" opacity=".28"/>`;
+        over += `<path d="M${pt(c[0] - 2 * s, c[1] - 6 * s)}l${pt(1.6 * s, 3.4 * s)}l${pt(-1.4 * s, 2.6 * s)}l${pt(2 * s, 3 * s)}M${pt(c[0] + 2 * s, c[1] + 1 * s)}l${pt(3 * s, 1.4 * s)}" fill="none" stroke="${LINE}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>`;
+        over += `<path d="M${pt(c[0] - 6 * s, c[1] - 5.5 * s)}q${pt(3 * s, -3.5 * s)} ${pt(7 * s, -2.6 * s)}q${pt(1 * s, 1.6 * s)} ${pt(-1.4 * s, 2.2 * s)}q${pt(-3 * s, 0.4 * s)} ${pt(-5.6 * s, 0.4 * s)}Z" fill="#6FB062"/><path d="M${pt(c[0] - 4.6 * s, c[1] - 6.4 * s)}q${pt(2 * s, -1.8 * s)} ${pt(4.4 * s, -1.4 * s)}" fill="none" stroke="#9AD67E" stroke-width="1" stroke-linecap="round"/>` + [[-3, -6.2], [0.5, -7], [-5, -5]].map(([x, y]) => `<circle cx="${r1(c[0] + x * s)}" cy="${r1(c[1] + y * s)}" r=".55" fill="#C6E8A0"/>`).join(''); }
+      else if (t === 'crystal') { const cl = mixHex(crys, '#FFFFFF', 0.55), cm = crys, cd = mixHex(crys, '#2B2433', 0.35);
+        // a fist of crystal: three prisms, each with a light face, a middle and a dark one, bright edges, a sparkle
+        [[-0.5, -2, -150, 9], [1.5, 1, -110, 8.5], [-2.5, 2, -190, 7]].forEach(([dx, dy, a, l]) => { const r = (a + Math.atan2(L.dir[1], L.dir[0]) * 180 / Math.PI + 180) * Math.PI / 180, ux = Math.cos(r), uy = Math.sin(r), nx = -uy, ny = ux, bx = c[0] + dx * s, by = c[1] + dy * s, w = 3.4 * s, tx = bx + ux * l * s, ty = by + uy * l * s;
+          const A = [bx + nx * w, by + ny * w], B = [bx - nx * w, by - ny * w], T1 = [tx + nx * w * 0.8 - ux * 2 * s, ty + ny * w * 0.8 - uy * 2 * s], T2 = [tx - nx * w * 0.8 - ux * 2 * s, ty - ny * w * 0.8 - uy * 2 * s], T = [tx, ty], M = [bx + ux * l * s * 0.45, by + uy * l * s * 0.45];
+          parts.push([`M${pt(...A)}L${pt(...T1)}L${pt(...T)}L${pt(...T2)}L${pt(...B)}Z`, cm]);
+          over += `<path d="M${pt(...A)}L${pt(...T1)}L${pt(...T)}L${pt(...M)}Z" fill="${cl}"/><path d="M${pt(...B)}L${pt(...T2)}L${pt(...T)}L${pt(...M)}Z" fill="${cd}" opacity=".55"/><path d="M${pt(...M)}L${pt(...T)}" stroke="#FFFFFF" stroke-width=".9" opacity=".85"/>`; });
+        over += `<path d="${starPath(c[0] - 2 * s, c[1] - 3 * s, 2.4 * s)}" fill="#FFFFFF"/>`; }
+      else if (t === 'flame') {
+        // a fist of fire: a soft glow round it, then flame over flame, red to orange to gold to a white heart
+        const [gd, gu] = hqGrad([[0, '#FFD27A', 0.85], [0.5, '#FF8A3D', 0.35], [1, '#FF6A2B', 0]], 0, 0, true); defs += gd;
+        const fl = (sc, col, dy) => { const p = (a, b) => pt(c[0] + a * sc, c[1] + dy * s + b * sc); return `M${p(0, 7)}C${p(-8, 6)} ${p(-9.5, -3)} ${p(-5, -9)}C${p(-4.5, -4)} ${p(-1.5, -4)} ${p(-1.5, -8)}C${p(-1, -14)} ${p(3, -17)} ${p(4.5, -21)}C${p(5.5, -13)} ${p(10, -8)} ${p(8.5, -1)}C${p(7.5, 5)} ${p(4, 7)} ${p(0, 7)}Z`; };
+        over = `<circle cx="${r1(c[0])}" cy="${r1(c[1] - 2 * s)}" r="${r1(13 * s)}" fill="${gu}"/>`;
+        parts.push([fl(s, '#FF6A2B', 0), '#FF6A2B']);
+        over += `<path d="${fl(0.74 * s, 0, 0.8)}" fill="#FF9A3D"/><path d="${fl(0.5 * s, 0, 1.6)}" fill="#FFD447"/><path d="${fl(0.27 * s, 0, 2.6)}" fill="#FFF6D0"/>`; }
+      else if (t === 'leaf') { const [gd, gu] = hqGrad([[0, '#A8E38C'], [0.55, '#6FBE5E'], [1, '#3F8A3E']], 0.8, 1); defs += gd;
+        const a = Math.atan2(L.dir[1], L.dir[0]), ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux, b = [L.wr[0] + ux * 1.5 * s, L.wr[1] + uy * 1.5 * s], tp = [b[0] + ux * 17 * s, b[1] + uy * 17 * s];
+        parts.push([`M${pt(...b)}C${pt(b[0] + nx * 9 * s + ux * 3 * s, b[1] + ny * 9 * s + uy * 3 * s)} ${pt(tp[0] + nx * 5 * s - ux * 5 * s, tp[1] + ny * 5 * s - uy * 5 * s)} ${pt(...tp)}C${pt(tp[0] - nx * 5 * s - ux * 5 * s, tp[1] - ny * 5 * s - uy * 5 * s)} ${pt(b[0] - nx * 9 * s + ux * 3 * s, b[1] - ny * 9 * s + uy * 3 * s)} ${pt(...b)}Z`, gu]);
+        over += `<path d="M${pt(...b)}L${pt(tp[0] - ux * 2 * s, tp[1] - uy * 2 * s)}" stroke="#3E7E3A" stroke-width="1.3" stroke-linecap="round"/>` + [0.3, 0.52, 0.72].map(u => { const x = b[0] + ux * 17 * s * u, y = b[1] + uy * 17 * s * u, w = (1 - u) * 7 * s; return `<path d="M${pt(x, y)}l${pt(nx * w + ux * 3 * s, ny * w + uy * 3 * s)}M${pt(x, y)}l${pt(-nx * w + ux * 3 * s, -ny * w + uy * 3 * s)}" stroke="#3E7E3A" stroke-width=".8" stroke-linecap="round" opacity=".75"/>`; }).join('') +
+          `<path d="M${pt(b[0] + nx * 6 * s + ux * 3 * s, b[1] + ny * 6 * s + uy * 3 * s)}Q${pt(b[0] + nx * 5 * s + ux * 10 * s, b[1] + ny * 5 * s + uy * 10 * s)} ${pt(tp[0] + nx * 1.5 * s - ux * 3 * s, tp[1] + ny * 1.5 * s - uy * 3 * s)}" fill="none" stroke="#FFFFFF" stroke-width=".9" stroke-linecap="round" opacity=".55"/>`; }
+      else if (t === 'pincer') { const D = dk, [gd, gu] = hqGrad([[0, mixHex(D, '#FFFFFF', 0.3)], [0.6, D], [1, mixHex(D, '#2B2433', 0.25)]], 0.6, 1); defs += gd;
+        // a crab's pincer: the hand, a fixed jaw and a moving one with white teeth inside, a shine along its back
+        parts.push([`M${pt(c[0] + 4 * s, c[1] - 6 * s)}C${pt(c[0] - 8 * s, c[1] - 7 * s)} ${pt(c[0] - 10 * s, c[1] + 6 * s)} ${pt(c[0] - 5 * s, c[1] + 13 * s)}L${pt(c[0] - 3.4 * s, c[1] + 6.5 * s)}Q${pt(c[0] - 1 * s, c[1] + 3 * s)} ${pt(c[0] + 2 * s, c[1] + 5.4 * s)}L${pt(c[0] + 5 * s, c[1] + 10.5 * s)}C${pt(c[0] + 9 * s, c[1] + 5 * s)} ${pt(c[0] + 9 * s, c[1] - 2 * s)} ${pt(c[0] + 4 * s, c[1] - 6 * s)}Z`, gu]);
+        over += [[-3.6, 8], [-2.4, 5.6], [2.6, 6.6], [3.8, 8.8]].map(([x, y], i) => `<path d="M${pt(c[0] + x * s, c[1] + y * s)}l${pt((i < 2 ? 1.6 : -1.6) * s, 0.4 * s)}l${pt((i < 2 ? -1 : 1) * s, 1.2 * s)}Z" fill="#FFFFFF" stroke="${LINE}" stroke-width=".5"/>`).join('') +
+          `<path d="M${pt(c[0] - 6 * s, c[1] - 2 * s)}Q${pt(c[0] - 5 * s, c[1] - 5.6 * s)} ${pt(c[0] + 1 * s, c[1] - 5 * s)}" fill="none" stroke="#FFFFFF" stroke-width="${r1(1.3 * s)}" stroke-linecap="round" opacity=".6"/>`; }
+      else return null;
+    }
+  }
+  return defs + hqUnionF(parts) + over;
+}
+
+/* ---------- v477f PP: every other kind of foot drawn better ----------
+   Each its own form and stuff, planted on the floor (y = 0) at the pet's left foot (x = -g.lx), joined to the body as
+   the arms are: what reaches up into the coat is cut off at the coat's outline, so it comes out from under the body;
+   kinds that are not fur get a ruff of the coat at the ankle. tentacle: glossy tapering legs curling at their tips with
+   suckers along their undersides; talon: a bird's foot (scaly shank and toes, three toes ahead and one behind, dark
+   claws); webbed: a duck's; hoof; boots; stone; crystal; cloud */
+function hqLeg2(f, g, F, footC, t) {
+  const L = f.legs, s = L.size || 1, x = -g.lx, ub = bodyBottomAt(g.poly, x), top = (ub == null ? g.yb : ub) - 3, pal = f.pal, dk = pal.dk, id = g.hqCoat ? g.hqCoat[1].slice(0, -2) : 'pp0';
+  const crys = f.x && f.x.gold && f.x.leg ? f.x.leg.b : (f.stage >= 2 ? GEMS[STAGE_GEM[f.stage]].color : pal.sec), R = mulberry32(((f.seed || 1) ^ 0x7EE7) >>> 0);
+  const under = c => g.hqCoat ? `<clipPath id="${g.hqCoat[1]}F"><path d="M-300 -500H300V200H-300Z${g.hqCoat[0]}" clip-rule="evenodd"/></clipPath><g clip-path="url(#${g.hqCoat[1]}F)">${c}</g>` : c;
+  // a ruff of the coat at the ankle (cx, y), w wide
+  const ruff = (cx, y, w, n) => { const p = []; for (let i = 0; i < (n || 5); i++) { const u = -1 + i * 2 / ((n || 5) - 1); p.push([hqTuft(cx + u * w, y + Math.abs(u) * 1.4, 90 + u * 50, 2.3 * s, 4 * s, -u * 0.3), F]); } return p; };
+  switch (t) {
+    case 'tentacle': {
+      // two tentacles from under the body, down to the floor and curling, the outer one out, the inner one in
+      let o = '', parts = []; const sk = pal.inner || '#FFB3C6', skd = mixHex(sk, '#2B2433', 0.32), over = [];
+      [[1, 6.2, 0.8], [-1, 7.2, 1.0]].forEach(([dir, w0, k2]) => { const x0 = x - dir * 3.5 * s, pts = [], N = 18;
+        // (down out of the body, then out along the floor, the tip curling up)
+        for (let i = 0; i <= N; i++) { const u = i / N, v = Math.max(0, (u - 0.3) / 0.7), px = x0 - dir * Math.pow(v, 0.9) * 15 * s * k2, py = top + (-w0 * 0.55 - top) * Math.min(1, u / 0.42) - (u > 0.78 ? Math.sin((u - 0.78) / 0.22 * Math.PI * 0.9) * 5.5 * s * k2 : 0);
+          pts.push([px, py, Math.max(1.6, (w0 - 5 * u) * s)]); }
+        pts.forEach(p => parts.push([hqCirc([p[0], p[1]], p[2]), F])); for (let i = 1; i < pts.length; i++) parts.push([hqTaper(pts[i - 1], pts[i], pts[i - 1][2], pts[i][2]), F]);
+        // suckers along the side on the floor, and a wet line of light along the top
+        pts.forEach(([px, py, r], i) => { if (i < 7 || i % 2) return; const nx = -dir * 0.6, ny = 0.8, sx = px + nx * r * 0.55, sy = py + ny * r * 0.55, rr = r * 0.4;
+          over.push(`<ellipse cx="${r1(sx)}" cy="${r1(sy)}" rx="${r1(rr)}" ry="${r1(rr * 0.78)}" fill="${sk}" stroke="${skd}" stroke-width=".7"/><circle cx="${r1(sx)}" cy="${r1(sy)}" r="${r1(rr * 0.36)}" fill="${skd}"/><circle cx="${r1(sx - rr * 0.3)}" cy="${r1(sy - rr * 0.32)}" r="${r1(rr * 0.2)}" fill="#FFFFFF" opacity=".8"/>`); });
+        over.push(`<path d="M${pts.slice(2, 13).map(([px, py, r], i) => (i ? 'L' : '') + pt(px + dir * r * 0.3, py - r * 0.45)).join('')}" fill="none" stroke="#FFFFFF" stroke-width="${r1(1.2 * s)}" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>`); });
+      return under(hqUnionF(parts) + over.join('')); }
+    case 'talon': case 'webbed': {
+      // a bird's foot: a ruff of the coat at the ankle, a scaly shank, toes ahead (and one behind for a talon), each in
+      // segments with dark claws; a duck's has webs between its toes and no back toe
+      const web = t === 'webbed', sk = web ? '#F6A23A' : '#F2B347', skl = mixHex(sk, '#FFFFFF', 0.4), skd = mixHex(sk, '#8A4A10', 0.45), [gd, gu] = hqGrad([[0, skl], [0.55, sk], [1, skd]], 0.4, 1);
+      const ay = Math.max(top + 2, -16), sh = 4.2 * s, toe = [], over = [];
+      const shank = `M${pt(x - sh, ay)}L${pt(x + sh, ay)}L${pt(x + sh * 0.7, web ? -3.2 : -6)}L${pt(x - sh * 0.7, web ? -3.2 : -6)}Z`;
+      const toes = web ? [[-62, 13], [0, 13.5], [62, 13]] : [[-60, 13], [-4, 14.5], [54, 13]], back = web ? null : [180, 7.5];
+      let parts = [[shank, gu]];
+      if (web) parts.push([`M${pt(x, -3.5)}L${pt(x - 11.5 * s, -1.6)}Q${pt(x - 6 * s, -0.2)} ${pt(x - 1 * s, 0)}L${pt(x + 1 * s, 0)}Q${pt(x + 6 * s, -0.2)} ${pt(x + 11.5 * s, -1.6)}Z`, mixHex(sk, '#FFD9A0', 0.5)]);
+      // (seen from the front: the side toes splay out along the floor, the middle one comes toward us, short and broad; the
+      // back toe peeks out behind the shank)
+      const T3 = web ? [[-12, -1.2, 2.3], [0, -0.6, 2.8], [12, -1.2, 2.3]] : [[-12.5, -1.1, 1.9], [0.5, -0.2, 2.5], [12, -1.1, 1.9]];
+      T3.forEach(([dx, dy, w0], i) => { const w = w0 * s, p0 = [x, web ? -3.6 : -6.2], p2 = [x + dx * s, dy - w * 0.4], p1 = [x + dx * s * 0.5, (p0[1] + p2[1]) / 2 - (i === 1 ? 0 : 0.9)];
+        // (each toe in segments: a round knuckle at each joint, arching a little off the floor between them)
+        const q1 = [x + dx * s * 0.25, (p0[1] + p1[1]) / 2 - (i === 1 ? 0 : 0.5)], q3 = [x + dx * s * 0.76, (p1[1] + p2[1]) / 2 - (i === 1 ? 0 : 0.4)];
+        parts.push([hqTaper(p0, q1, w * 1.05, w * 0.85), sk], [hqCirc(q1, w * 1.02), sk], [hqTaper(q1, p1, w * 0.85, w * 0.8), sk], [hqCirc(p1, w * 0.98), sk], [hqTaper(p1, q3, w * 0.8, w * 0.72), sk], [hqCirc(q3, w * 0.9), sk], [hqTaper(q3, p2, w * 0.72, w * 0.62), sk], [hqCirc(p2, w * 0.7), sk]);
+        // its knuckles' creases and the claw at its tip
+        (i === 1 ? [0.45] : [0.35, 0.68]).forEach(u => { const cx = p0[0] + (p2[0] - p0[0]) * u, cy = p0[1] + (p2[1] - p0[1]) * u; over.push(i === 1 ? `<path d="M${pt(cx - w * 0.8, cy)}q${pt(w * 0.8, w * 0.5)} ${pt(w * 1.6, 0)}" fill="none" stroke="${skd}" stroke-width=".7" opacity=".8"/>` : `<path d="M${pt(cx, cy - w * 0.85)}q${pt(Math.sign(dx) * w * 0.4, w * 0.85)} 0 ${pt(w * 1.7, 0).split(' ')[0] === '0' ? '' : ''}${r1(w * 1.7)}" fill="none" stroke="${skd}" stroke-width=".7" opacity=".8"/>`); });
+        const dxs = i === 1 ? 0 : Math.sign(dx), cl = i === 1 ? [p2[0], p2[1] + w * 0.7] : [p2[0] + dxs * w * 0.75, p2[1] + 0.3];
+        over.push(i === 1 ? `<path d="M${pt(cl[0] - 1.3 * s, cl[1] - 0.6)}Q${pt(cl[0], cl[1] + 2.6 * s)} ${pt(cl[0] + 1.3 * s, cl[1] - 0.6)}Z" fill="#3A2E2A" stroke="${LINE}" stroke-width=".6"/>` :
+          `<path d="M${pt(cl[0] - dxs * 0.6 * s, cl[1] - 1.3 * s)}Q${pt(cl[0] + dxs * 2 * s, cl[1] - 1.1 * s)} ${pt(cl[0] + dxs * 2.8 * s, cl[1] + 1.2 * s)}Q${pt(cl[0] + dxs * 0.8 * s, cl[1] + 0.9 * s)} ${pt(cl[0] - dxs * 0.6 * s, cl[1] + 1)}Z" fill="#3A2E2A" stroke="${LINE}" stroke-width=".6"/><path d="M${pt(cl[0], cl[1] - 0.7 * s)}q${pt(dxs * 1.1 * s, -0.1 * s)} ${pt(dxs * 1.7 * s, 0.8 * s)}" fill="none" stroke="#FFFFFF" stroke-width=".5" opacity=".8"/>`); });
+      // scales down the shank: overlapping arcs, each with a light top
+      for (let y = ay + 3; y < -5; y += 3) over.push(`<path d="M${pt(x - sh * 0.75, y)}Q${pt(x, y + 1.4)} ${pt(x + sh * 0.75, y)}" fill="none" stroke="${skd}" stroke-width=".7" opacity=".8"/><path d="M${pt(x - sh * 0.55, y - 0.6)}Q${pt(x - 0.4, y + 0.3)} ${pt(x + sh * 0.2, y - 0.4)}" fill="none" stroke="#FFFFFF" stroke-width=".55" opacity=".55"/>`);
+      return under(hqUnionF(parts.concat(ruff(x, ay + 0.5, 4.4 * s, 5))) + over.join('')) ; }
+    case 'hoof': {
+      const [gd, gu] = hqGrad([[0, '#7A655A'], [0.45, '#4A3B33'], [1, '#2E2420']], 0.5, 1), w = 8.5 * s, hy = -10.5;
+      const hoof = `M${pt(x - w, -0.5)}C${pt(x - w, hy)} ${pt(x - w * 0.7, hy - 1.5)} ${pt(x, hy - 1.5)}C${pt(x + w * 0.7, hy - 1.5)} ${pt(x + w, hy)} ${pt(x + w, -0.5)}Z`;
+      const parts = [[`M${pt(x - w * 0.8, top)}L${pt(x + w * 0.8, top)}L${pt(x + w * 0.85, hy)}L${pt(x - w * 0.85, hy)}Z`, F], [hoof, gu]].concat(ruff(x, hy - 1, w * 0.85, 6));
+      return gd + under(hqUnionF(parts)) + `<path d="M${pt(x, hy + 1)}V-1.2" stroke="#1E1714" stroke-width="1.3" stroke-linecap="round"/><path d="M${pt(x - w * 0.72, hy + 2.6)}Q${pt(x - w * 0.6, -3)} ${pt(x - w * 0.45, -1.6)}" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity=".5"/><path d="M${pt(x - w * 0.95, -1.6)}H${pt(x + w * 0.95, -1.6).split(' ')[0]}" stroke="#9C8576" stroke-width=".9" opacity=".7"/>`; }
+    case 'boots': {
+      // a soft boot: the coat's fur puffing out of a cuff, a rounded boot of its socks' colour with a seam, a darker sole
+      const bc = footC, [gd, gu] = hqGrad([[0, mixHex(bc, '#FFFFFF', 0.25)], [0.6, bc], [1, mixHex(bc, '#2B2433', 0.25)]], 0.4, 1), w = 9.5 * s;
+      const boot = `M${pt(x - w * 0.8, -15)}L${pt(x + w * 0.7, -15)}C${pt(x + w * 0.75, -9)} ${pt(x + w * 1.35, -8)} ${pt(x + w * 1.35, -3)}C${pt(x + w * 1.35, -0.5)} ${pt(x + w, 0)} ${pt(x, 0)}L${pt(x - w * 0.7, 0)}C${pt(x - w * 1.05, 0)} ${pt(x - w * 1.05, -3)} ${pt(x - w * 0.9, -6)}Z`;
+      const cuff = []; for (let i = 0; i < 6; i++) { const u = -1 + i * 0.4; cuff.push([hqCirc([x + u * w * 0.85, -15.5 + Math.abs(u)], 2.8 * s), pal.belly]); }
+      return gd + under(hqUnionF([[boot, gu]].concat(cuff))) + `<path d="M${pt(x - w * 1.0, -1.5)}H${pt(x + w * 1.3, 0).split(' ')[0]}" stroke="${mixHex(bc, '#2B2433', 0.45)}" stroke-width="1.6"/><path d="M${pt(x - w * 0.1, -13)}Q${pt(x, -8)} ${pt(x + w * 0.6, -5)}" fill="none" stroke="${mixHex(bc, '#2B2433', 0.35)}" stroke-width=".8" stroke-dasharray="1.2 1.2"/><path d="M${pt(x - w * 0.6, -11.5)}Q${pt(x - w * 0.7, -6)} ${pt(x - w * 0.5, -3)}" fill="none" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>`; }
+    case 'stone': {
+      const [gd, gu] = hqGrad([[0, '#D2CBC4'], [0.5, '#A69E97'], [1, '#6E6660']], 0.7, 1), pts = [];
+      for (let i = 0; i < 10; i++) { const a = Math.PI + i / 9 * Math.PI, r = (12.5 + (R() - 0.5) * 2.5) * s; pts.push([x + Math.cos(a) * r, Math.min(-0.5, Math.sin(a) * r * 0.95)]); }
+      pts.push([x + 12 * s, 0], [x - 12 * s, 0]);
+      return gd + under(hqUnionF([[hqLoop(pts), gu]].concat(ruff(x, -11, 7 * s, 5)))) + `<path d="M${pt(x - 5 * s, -9)}l${pt(1.5 * s, 3)}l${pt(-1 * s, 2.6)}M${pt(x + 4 * s, -7)}l${pt(2.6 * s, 2)}" fill="none" stroke="${LINE}" stroke-width="1.1" stroke-linecap="round" opacity=".55"/><path d="M${pt(x - 9 * s, -4)}L${pt(x - 6 * s, -9)}L${pt(x - 3 * s, -6)}Z" fill="#FFFFFF" opacity=".25"/><path d="M${pt(x + 3 * s, -10.5)}q${pt(3 * s, -1.5)} ${pt(6 * s, 0.5)}q${pt(-2 * s, 1.4)} ${pt(-6 * s, -0.5)}Z" fill="#6FB062"/>`; }
+    case 'crystal': {
+      const cl = mixHex(crys, '#FFFFFF', 0.55), cd = mixHex(crys, '#2B2433', 0.35), T = [x, -16], A = [x - 12 * s, -3], B = [x + 12 * s, -3], C = [x, 0.5], M = [x - 1 * s, -5];
+      return under(hqUnionF([[`M${pt(...A)}L${pt(x - 8 * s, -13)}L${pt(...T)}L${pt(x + 8 * s, -13)}L${pt(...B)}L${pt(...C)}Z`, crys]].concat(ruff(x, -14, 5 * s, 4)))) +
+        `<path d="M${pt(...A)}L${pt(x - 8 * s, -13)}L${pt(...T)}L${pt(...M)}Z" fill="${cl}"/><path d="M${pt(...B)}L${pt(x + 8 * s, -13)}L${pt(...T)}L${pt(...M)}Z" fill="${cd}" opacity=".5"/><path d="M${pt(...A)}L${pt(...M)}L${pt(...B)}M${pt(...M)}L${pt(...C)}M${pt(...M)}L${pt(...T)}" fill="none" stroke="#FFFFFF" stroke-width=".9" opacity=".75"/><path d="${starPath(x - 4 * s, -9, 2 * s)}" fill="#FFFFFF"/>`; }
+    case 'cloud': {
+      const [gd, gu] = hqGrad([[0, '#FFFFFF'], [0.6, '#F2F5FC'], [1, '#C9D2E8']], 0.2, 1), C = [[-8, -4, 6], [0, -8, 7.5], [8, -4, 6], [0, -2.5, 6.2], [-4, -10, 4.5], [5, -10, 4.2]];
+      return gd + under(hqUnionF(C.map(([dx, dy, r]) => [hqCirc([x + dx * s, dy], r * s), gu]))) + C.slice(0, 3).map(([dx, dy, r]) => `<path d="M${pt(x + (dx - r * 0.5) * s, dy - r * 0.35)}q${pt(r * 0.3 * s, -r * 0.4)} ${pt(r * 0.75 * s, -r * 0.2)}" fill="none" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round"/>`).join(''); }
+  }
+  return null;
 }

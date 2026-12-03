@@ -14,18 +14,52 @@ const PetGL = (() => {
   const VS = `attribute vec2 aP;
 uniform vec4 uBox, uBase, uView, uBend, uP, uP2; uniform vec3 uA0, uA1; uniform float uWrap, uYaw, uWhole;
 varying vec2 vUV, vBase; varying float vFace;
+varying vec2 vLoc;
 void main() {
-  vec2 p = uBox.xy + aP * uBox.zw; vUV = aP; vFace = 1.0;
+  vec2 p = uBox.xy + aP * uBox.zw; vUV = aP; vFace = 1.0; vLoc = p;
   if (uBend.w > 0.0) { vec2 d = p - uBend.xy; float k = clamp(length(d) / uBend.w, 0.0, 1.0); float a = uBend.z * (0.3 + 0.7 * k * k); float c = cos(a), s = sin(a); p = uBend.xy + vec2(c * d.x - s * d.y, s * d.x + c * d.y); }
   if (uWrap > 0.0) { float x = clamp(p.x / uWrap, -0.999, 0.999), a = asin(x) + uYaw; vFace = cos(a); p.x = uWrap * sin(a); }
   p = vec2(uA0.x * p.x + uA0.y * p.y + uA0.z, uA1.x * p.x + uA1.y * p.y + uA1.z);
   vBase = (p - uBase.xy) / uBase.zw;
   if (uWhole > 0.5) { float h = clamp(-p.y / 100.0, 0.0, 1.4); p.x += uP2.x * sin(p.y * 0.055 + uP2.y) * h * h; p = vec2(p.x * uP.x, p.y * uP.y); float cr = cos(uP.z), sr = sin(uP.z); p = vec2(cr * p.x - sr * p.y, sr * p.x + cr * p.y); p.y -= uP.w; }
   gl_Position = vec4((p.x - uView.x) * uView.z, -(p.y - uView.y) * uView.w, 0.0, 1.0); }`;
+  /* v477e PP: where an arm grows out of the body (the joint pass, after the body is laid): the body's outline over the arm,
+     near its shoulder, painted over with the body's own colour from just inside it, so the body's outline runs on into
+     the arm's and the two are one shape. jArm: the arm here (a little in from its edge, so the outlines still meet);
+     jNear: how near its shoulder (layer-local, uJp, out to uJr); jInk: the body's outline here; jBody: the body's own
+     colour round here (not its outline, not outside it) */
+  const JGL = `uniform float uJoint, uJr; uniform vec2 uJp, uTe;
+varying vec2 vLoc;
+float jArm() { return smoothstep(0.75, 0.98, min(min(texture2D(uT, vUV + vec2(uTe.x, 0.0)).a, texture2D(uT, vUV - vec2(uTe.x, 0.0)).a), min(texture2D(uT, vUV + vec2(0.0, uTe.y)).a, texture2D(uT, vUV - vec2(0.0, uTe.y)).a))); }
+float jNear() { return uJr > 0.0 ? 1.0 - smoothstep(uJr * 0.82, uJr, distance(vLoc, uJp)) : 0.0; }
+// (how much of the body's outline is in this pixel (the part of the way from the body's colour to the ink), and the colour
+// under it: the pixel with its ink taken out, or where it is all ink, the body's colour from round about)
+vec4 jInk(vec4 b, vec3 body) { vec3 ink = vec3(0.169, 0.141, 0.2), bc = b.rgb / max(b.a, 1e-3), v = ink - body; float t = clamp(dot(bc - body, v) / max(dot(v, v), 1e-4), 0.0, 1.0);
+  vec3 un = clamp((bc - t * ink) / max(1.0 - t, 0.05), 0.0, 1.0); return vec4(mix(un, body, smoothstep(0.06, 0.25, t)), smoothstep(0.0, 0.06, b.a) * smoothstep(0.06, 0.2, t)); }
+// (the outline, looked for a texel round about too: what a pixel takes from its neighbours between texels)
+vec4 jInk2(vec3 body) { vec4 c0 = jInk(texture2D(uB, vBase), body); vec2 e = uErode * 0.3; float w = c0.a;
+  w = max(w, jInk(texture2D(uB, vBase + vec2(e.x, 0.0)), body).a); w = max(w, jInk(texture2D(uB, vBase - vec2(e.x, 0.0)), body).a);
+  w = max(w, jInk(texture2D(uB, vBase + vec2(0.0, e.y)), body).a); w = max(w, jInk(texture2D(uB, vBase - vec2(0.0, e.y)), body).a);
+  // (only along the body's edge: its outline's band, not the coat's own markings further in)
+  vec2 q = uErode * 1.5; float band = 1.0 - smoothstep(0.5, 1.0, min(min(texture2D(uB, vBase + vec2(q.x, 0.0)).a, texture2D(uB, vBase - vec2(q.x, 0.0)).a), min(texture2D(uB, vBase + vec2(0.0, q.y)).a, texture2D(uB, vBase - vec2(0.0, q.y)).a)));
+  return vec4(mix(body, c0.rgb, c0.a), w * band); }
+vec4 jBody() { vec2 e = uErode; float gx = texture2D(uB, vBase + vec2(e.x * 3.0, 0.0)).a - texture2D(uB, vBase - vec2(e.x * 3.0, 0.0)).a + 0.5 * (texture2D(uB, vBase + vec2(e.x * 1.5, 0.0)).a - texture2D(uB, vBase - vec2(e.x * 1.5, 0.0)).a),
+  gy = texture2D(uB, vBase + vec2(0.0, e.y * 3.0)).a - texture2D(uB, vBase - vec2(0.0, e.y * 3.0)).a + 0.5 * (texture2D(uB, vBase + vec2(0.0, e.y * 1.5)).a - texture2D(uB, vBase - vec2(0.0, e.y * 1.5)).a);
+  // (looked for straight in from the body's edge, a few steps: smooth as the point moves along it)
+  vec2 d = vec2(gx, gy); if (dot(d, d) < 1e-4) d = vec2(1.0, 0.0); d = normalize(d); vec3 acc = vec3(0.0); float w = 0.0;
+  for (int i = 0; i < 6; i++) { vec4 s = texture2D(uB, vBase + d * e * (1.1 + float(i) * 0.5)); vec3 sc = s.rgb / max(s.a, 1e-3);
+    float k = smoothstep(0.85, 1.0, s.a) * smoothstep(0.18, 0.36, distance(sc, vec3(0.169, 0.141, 0.2))) * (1.0 - w * 0.6); acc += sc * k; w += k; }
+  // (none found: further in, or the arm's own colour)
+  vec4 f = texture2D(uB, vBase + d * e * 4.5), a = texture2D(uT, vUV); vec3 fc = f.rgb / max(f.a, 1e-3), ac = a.rgb / max(a.a, 1e-3);
+  float fo = smoothstep(0.85, 1.0, f.a) * smoothstep(0.18, 0.36, distance(fc, vec3(0.169, 0.141, 0.2))); vec3 fb = mix(ac, fc, fo);
+  return vec4(mix(fb, acc / max(w, 1e-3), smoothstep(0.1, 0.4, w)), w); }`;
   const FS = `precision mediump float;
 uniform sampler2D uT, uB; uniform float uWrapF, uAlpha, uDark, uMask, uGlow; uniform vec2 uErode;
 varying vec2 vUV, vBase; varying float vFace;
-void main() { vec4 c = texture2D(uT, vUV);
+${JGL}
+void main() {
+  if (uJoint > 0.5) { vec4 bd = jBody(); vec4 ji = jInk2(bd.rgb); float k = jNear() * jArm() * ji.a; gl_FragColor = vec4(ji.rgb, 1.0) * k * uAlpha; return; }
+  vec4 c = texture2D(uT, vUV);
   if (uWrapF > 0.5) c *= smoothstep(0.0, 0.3, vFace);
   if (uMask > 0.5) { vec2 e = uErode; c *= min(min(texture2D(uB, vBase + vec2(e.x, 0.0)).a, texture2D(uB, vBase - vec2(e.x, 0.0)).a), min(texture2D(uB, vBase + vec2(0.0, e.y)).a, texture2D(uB, vBase - vec2(0.0, e.y)).a)); }
   c.rgb = mix(c.rgb, vec3(0.17, 0.14, 0.2) * c.a, uDark); c.rgb += c.rgb * uGlow;
@@ -65,7 +99,7 @@ void main() { float u = vUV.x, v = vUV.y, T = uAT.x, S = uAT.y;
       const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
       gl.useProgram(pr); aP = gl.getAttribLocation(pr, 'aP');
-      for (const k of ['uBox', 'uBase', 'uView', 'uBend', 'uP', 'uP2', 'uA0', 'uA1', 'uWrap', 'uYaw', 'uWhole', 'uT', 'uB', 'uWrapF', 'uAlpha', 'uDark', 'uMask', 'uGlow', 'uErode']) U[k] = gl.getUniformLocation(pr, k);
+      for (const k of ['uBox', 'uBase', 'uView', 'uBend', 'uP', 'uP2', 'uA0', 'uA1', 'uWrap', 'uYaw', 'uWhole', 'uT', 'uB', 'uWrapF', 'uAlpha', 'uDark', 'uMask', 'uGlow', 'uErode', 'uJoint', 'uJr', 'uJp', 'uTe']) U[k] = gl.getUniformLocation(pr, k);
       gl.uniform1i(U.uT, 0); gl.uniform1i(U.uB, 1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST);
       G1 = grid(40); G2 = grid(3);
       try { const pa = gl.createProgram(); gl.attachShader(pa, sh(gl.VERTEX_SHADER, VSA)); gl.attachShader(pa, sh(gl.FRAGMENT_SHADER, FSA)); gl.linkProgram(pa);
@@ -89,8 +123,9 @@ precision highp float;
 precision mediump float;
 #endif
 uniform sampler2D uT, uB, uHB, uH; uniform float uWrapF, uAlpha, uDark, uMask, uGlow, uMode, uPx, uMir, uS, uTime; uniform vec2 uErode, uHS, uTS, uHSB, uTSB;
-uniform vec4 uNR, uFur, uBz, uFace, uUVx; uniform vec2 uFlowB; uniform vec3 uCoat[5];
+uniform vec4 uNR, uFur, uBz, uFace, uUVx, uJ2; uniform vec2 uFlowB; uniform vec3 uCoat[5]; uniform float uJr2, uMat, uLimb;
 varying vec2 vUV, vBase, vPU; varying float vFace;
+${JGL}
 vec2 h22(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
 float h12(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h12(i), h12(i + vec2(1.0, 0.0)), f.x), mix(h12(i + vec2(0.0, 1.0)), h12(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -106,13 +141,21 @@ vec4 clumps(vec2 p, vec2 dir, float S) {
   float mid = smoothstep(0.0, 0.9, sqrt(d2) - sqrt(d1)), along = clamp(0.5 - rv.y * 0.75, 0.0, 1.0);
   return vec4(mid, along, -(rs.x * per + rs.y * 0.7 * dir) * 1.3);
 }
+// v477f PP: overlapping scales (or, drawn out, feathers) at p: xy where in its scale (-1..1, its centre 0), z how far from
+// its middle, w whether any (the lower rows lie over the upper, as a fish's or a bird's)
+vec4 scales(vec2 p, float R, float el) { vec2 cs = vec2(R * 1.5, R * 1.05 * el), q = p / cs; float best = -1e9; vec2 bv = vec2(0.0);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { float row = floor(q.y) + float(j), of = 0.5 * mod(row, 2.0); vec2 c = vec2(floor(q.x - of) + float(i) + 0.5 + of, row + 0.5);
+    vec2 v = (q - c) * cs / vec2(R, R * el); if (dot(v, v) < 1.0 && c.y > best) { best = c.y; bv = v; } }
+  return vec4(bv, length(bv), best > -1e8 ? 1.0 : 0.0); }
 // a soft four-pointed twinkle at q (-1..1)
 float star(vec2 q) { vec2 a = abs(q); return exp(-a.x * 9.0) * exp(-a.y * 1.6) + exp(-a.y * 9.0) * exp(-a.x * 1.6) + exp(-dot(q, q) * 6.0) * 0.8; }
 void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
   if (md > 3.5 && md < 4.5) { vec2 e = (vUV - 0.5) * 2.0; float a = 1.0 - smoothstep(0.0, 1.0, length(e)); gl_FragColor = vec4(0.1, 0.06, 0.14, 1.0) * a * a * uAlpha; return; }
-  if (md > 6.5) { vec2 uv = vUV * uUVx.xy + uUVx.zw; vec4 g = vec4(0.0); for (int i = 0; i < 12; i++) { float a = float(i) * 0.5236, r = i < 6 ? 1.0 : 2.0; g += texture2D(uT, uv + vec2(cos(a + r), sin(a + r)) * uErode * r); }
+  if (md > 6.5 && md < 7.5) { vec2 uv = vUV * uUVx.xy + uUVx.zw; vec4 g = vec4(0.0); for (int i = 0; i < 12; i++) { float a = float(i) * 0.5236, r = i < 6 ? 1.0 : 2.0; g += texture2D(uT, uv + vec2(cos(a + r), sin(a + r)) * uErode * r); }
     g /= 12.0; gl_FragColor = vec4(mix(g.rgb, vec3(g.a), 0.3) * uAlpha, 0.0); return; }
-  if (md > 5.5) { float a = star((vUV - 0.5) * 2.0) * uAlpha; gl_FragColor = vec4(vec3(1.0, 0.97, 0.9) * a, 0.0); return; }
+  if (md > 5.5 && md < 6.5) { float a = star((vUV - 0.5) * 2.0) * uAlpha; gl_FragColor = vec4(vec3(1.0, 0.97, 0.9) * a, 0.0); return; }
+  // v477e PP: the joint pass (mode 8): the body's own colour over its outline where the arm grows out, then lit as the body
+  if (md > 7.5) { vec4 bd = jBody(); vec4 ji = jInk2(bd.rgb); float jk = jNear() * jArm() * ji.a; if (jk < 0.004) { gl_FragColor = vec4(0.0); return; } c = vec4(ji.rgb, 1.0) * jk; }
   if (uWrapF > 0.5) c *= smoothstep(0.0, 0.3, vFace);
   if (uMask > 0.5) { vec2 e = uErode; c *= min(min(texture2D(uB, vBase + vec2(e.x, 0.0)).a, texture2D(uB, vBase - vec2(e.x, 0.0)).a), min(texture2D(uB, vBase + vec2(0.0, e.y)).a, texture2D(uB, vBase - vec2(0.0, e.y)).a)); }
   if (md > 0.5 && c.a > 0.004) {
@@ -122,38 +165,60 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     float coat = 0.0; for (int i = 0; i < 5; i++) coat = max(coat, 1.0 - smoothstep(0.1, 0.2, distance(alb, uCoat[i])));
     // its form: the slope of its height (its own, or the body's under it for what faces front)
     vec2 gr; float hgt;
-    if (md > 1.5 && md < 2.5) { float l = texture2D(uHB, vBase - vec2(uTSB.x, 0.0)).r, r = texture2D(uHB, vBase + vec2(uTSB.x, 0.0)).r, u = texture2D(uHB, vBase - vec2(0.0, uTSB.y)).r, d = texture2D(uHB, vBase + vec2(0.0, uTSB.y)).r;
+    if ((md > 1.5 && md < 2.5) || md > 7.5) { float l = texture2D(uHB, vBase - vec2(uTSB.x, 0.0)).r, r = texture2D(uHB, vBase + vec2(uTSB.x, 0.0)).r, u = texture2D(uHB, vBase - vec2(0.0, uTSB.y)).r, d = texture2D(uHB, vBase + vec2(0.0, uTSB.y)).r;
       gr = vec2(r - l, d - u) * 0.5 / uTSB * uHSB; hgt = texture2D(uHB, vBase).r; }
     else { float l = texture2D(uH, vUV - vec2(uTS.x, 0.0)).r, r = texture2D(uH, vUV + vec2(uTS.x, 0.0)).r, u = texture2D(uH, vUV - vec2(0.0, uTS.y)).r, d = texture2D(uH, vUV + vec2(0.0, uTS.y)).r;
       gr = vec2(r - l, d - u) * 0.5 / uTS * uHS; hgt = texture2D(uH, vUV).r; }
-    vec2 n0 = -gr, nxy = n0;
+    vec2 n0 = -gr, nxy = n0, vLoc2 = md > 7.5 ? uBz.xy + vBase * uBz.zw : vLoc;
+    // v477e PP: (near where an arm grows out of the body, no rim light along the body's edge: it would draw a bright line
+    // where the outline was; jn: how near a shoulder this point is)
+    float jb = uJr2 > 0.0 ? 1.0 - smoothstep(uJr2 * 0.5, uJr2, min(distance(vLoc2, uJ2.xy), distance(vLoc2, uJ2.zw))) : 0.0, jn = md > 7.5 ? jb : max(jNear(), jb);
+
     // the fur: big soft tufts along the coat's flow (from the crown down and out, along each limb); a faint hint of
     // strands only when drawn large
     float fk = uFur.x * coat * (1.0 - ink), shade = 1.0, tipL = 0.0;
     if (fk > 0.01) { vec2 pp = md > 1.5 ? uBz.xy + vBase * uBz.zw : vPU, o = md > 1.5 ? uFlowB : uFur.zw, dir = normalize(normalize(pp - o + vec2(0.0, 0.001)) + vec2(0.0, 0.45));
       float S = uS, vis = smoothstep(3.0, 10.0, S * uPx), sv = smoothstep(4.0, 7.0, uPx);
-      vec4 cl = clumps(pp, dir, S); vec2 per = vec2(-dir.y, dir.x);
-      float st = vn(vec2(dot(pp, per) * 1.1, dot(pp, dir) * 0.22));
-      shade = 1.0 + fk * vis * (0.04 - 0.07 * (1.0 - cl.x) - 0.05 * (1.0 - cl.y)) + fk * sv * 0.03 * (st - 0.5);
-      nxy += fk * vis * cl.zw * 0.85; tipL = fk * vis * cl.y * cl.x; }
+      vec2 per = vec2(-dir.y, dir.x); float st = vn(vec2(dot(pp, per) * 1.1, dot(pp, dir) * 0.22));
+      // v477f PP: the coat's own stuff (uMat): 0 fur in soft tufts, 1 woolly curls (small, round, deep), 2 a satin coat
+      // (smooth: only a faint grain), 3 slime (smooth: its gloss comes below), 4 scales, 5 feathers, 6 hard (none)
+      if (uMat < 1.5) { vec4 cl = clumps(pp, dir, uMat > 0.5 ? S * 0.5 : S); float dp = uMat > 0.5 ? 1.7 : 1.0;
+        shade = 1.0 + fk * vis * dp * (0.04 - 0.07 * (1.0 - cl.x) - 0.05 * (1.0 - cl.y)) + fk * sv * 0.03 * (st - 0.5);
+        nxy += fk * vis * cl.zw * 0.85 * dp; tipL = fk * vis * cl.y * cl.x; }
+      else if (uMat < 2.5) shade = 1.0 + fk * sv * 0.025 * (st - 0.5);
+      else if (uMat > 3.5 && uMat < 5.5) { float fe = uMat > 4.5 ? 1.0 : 0.0; vec4 sc = scales(pp, fe > 0.5 ? 4.6 : 4.2, fe > 0.5 ? 1.7 : 1.0); float v2 = smoothstep(2.5, 6.0, 4.4 * uPx);
+        // each scale domed, lighter at its top, a dark rim along its lower edge where it lies over the next; a feather
+        // with a shaft down its middle and fine barbs
+        float rim2 = smoothstep(0.62, 1.0, sc.z) * smoothstep(-0.2, 0.5, sc.y), shaft = fe * (1.0 - smoothstep(0.04, 0.12, abs(sc.x))) * step(sc.y, 0.7);
+        shade = 1.0 + fk * v2 * sc.w * (0.08 * (-sc.y) - 0.26 * rim2 - 0.12 * shaft + fe * 0.04 * sin(sc.y * 18.0 + sign(sc.x) * 4.0)); nxy += fk * v2 * sc.w * sc.xy * vec2(0.55, 0.45); tipL = fk * v2 * sc.w * (1.0 - sc.z) * 0.6; } }
     mat2 R2 = mat2(uNR.x, uNR.z, uNR.y, uNR.w);
     nxy = R2 * nxy; n0 = R2 * n0; nxy.x *= uMir; n0.x *= uMir;
     vec3 N = normalize(vec3(nxy, 1.0)), N0 = normalize(vec3(n0, 1.0)), L = normalize(vec3(-0.52, -0.72, 0.62)), H = normalize(L + vec3(0.0, 0.0, 1.0));
     float ndl = dot(N, L), dif = smoothstep(0.0, 1.0, clamp((ndl + 0.45) / 1.45, 0.0, 1.0));
     // a warm key and a rich shadow side in the coat's own colour; warmth where the light turns; a warm bounce from below
-    vec3 col = mix(alb * mix(vec3(1.0), alb, 0.4) * vec3(0.8, 0.75, 0.92), alb * vec3(1.12, 1.07, 0.98), dif);
-    col += alb * vec3(0.22, 0.07, 0.0) * dif * (1.0 - dif) * 2.0;
-    col += alb * vec3(0.2, 0.13, 0.1) * clamp(N0.y, 0.0, 1.0) * (1.0 - dif);
+    // (v477f PP: a little more volume: the shadow side deeper and cooler, the key warmer, a warmer bounce from below)
+    vec3 col = mix(alb * mix(vec3(1.0), alb, 0.42) * vec3(0.76, 0.7, 0.9), alb * vec3(1.14, 1.08, 0.98), dif);
+    col += alb * vec3(0.24, 0.08, 0.0) * dif * (1.0 - dif) * 2.0;
+    col += alb * vec3(0.28, 0.17, 0.09) * clamp(N0.y, 0.0, 1.0) * (1.0 - dif);
     col *= 0.97 + 0.05 * clamp(-N0.y, -1.0, 1.0);
     col *= shade; col += alb * vec3(0.1, 0.08, 0.05) * tipL * dif;
     // the rim: a thin clean band along the outline (where its height falls away), on the side away from the key
-    float side = clamp(0.55 - dot(normalize(n0 + vec2(1e-4)), normalize(L.xy)) * 0.75, 0.0, 1.0), band = 1.0 - smoothstep(0.02, 0.15, hgt);
-    col += mix(alb * 1.1, vec3(1.0, 0.98, 1.0), 0.5) * band * side * (md > 1.5 && md < 2.5 ? 0.3 : 0.7);
+    float side = clamp(0.55 - dot(normalize(n0 + vec2(1e-4)), normalize(L.xy)) * 0.75, 0.0, 1.0), band = 1.0 - smoothstep(0.02, 0.12, hgt);
+    col += mix(alb * 1.1, vec3(1.0, 0.98, 1.0), 0.5) * band * side * (md > 1.5 && md < 2.5 ? 0.3 : 0.7) * (1.0 - jn);
     // the gloss (on the smooth form, not the tufts): a broad soft sheen and a small bright spec up on the light's side
-    float hl = max(dot(N0, H), 0.0), sh = md > 4.5 ? 2.0 : 1.0;
+    float hl = max(dot(N0, H), 0.0), sh = md > 4.5 && md < 5.5 ? 2.0 : 1.0;
     col += vec3(1.0, 0.98, 0.94) * (pow(hl, 5.0) * 0.16 * sh + pow(hl, 70.0) * 0.55 * sh) * (1.0 - ink);
+    // v477f PP: the coat's own sheen: satin a broad soft one; slime wet and see-through (lighter through its thin edges,
+    // a sharp wet spec and a second one low on the other side); scales and feathers catching the light on each
+    float cm = coat * (1.0 - ink);
+    if (uMat > 1.5 && uMat < 2.5) col += alb * vec3(0.16, 0.15, 0.14) * pow(hl, 2.5) * cm;
+    else if (uMat > 2.5 && uMat < 3.5) { col = mix(col, alb * 1.18 + vec3(0.06), 0.3 * (1.0 - smoothstep(0.05, 0.5, hgt)) * cm);
+      col += vec3(1.0) * (pow(hl, 90.0) * 0.9 + pow(max(dot(N0, normalize(vec3(0.5, 0.6, 0.62))), 0.0), 40.0) * 0.35) * cm; }
+    else if (uMat > 3.5 && uMat < 5.5) col += vec3(1.0, 0.98, 0.94) * pow(max(dot(N, H), 0.0), 22.0) * 0.28 * cm;
+    // (an arm or a foot: a soft light all round its edge, stronger on a dark coat, so it reads against the body)
+    if (uLimb > 0.5) { float dkc = 1.0 - smoothstep(0.12, 0.5, dot(alb, vec3(0.3, 0.59, 0.11))); col += mix(alb, vec3(0.95, 0.93, 1.0), 0.55) * band * (0.14 + 0.45 * dkc) * (1.0 - ink) * (1.0 - jn); }
     // shiny things (crystal wings, a halo, a crown, plates): a stronger light and a glint sweeping over now and then
-    if (md > 4.5) { float ny = clamp(-N.y, -1.0, 1.0), env = mix(0.78, 1.28, smoothstep(-0.5, 0.75, ny)) - 0.16 * exp(-pow((ny + 0.12) * 4.5, 2.0));
+    if (md > 4.5 && md < 5.5) { float ny = clamp(-N.y, -1.0, 1.0), env = mix(0.78, 1.28, smoothstep(-0.5, 0.75, ny)) - 0.16 * exp(-pow((ny + 0.12) * 4.5, 2.0));
       env += 0.25 * clamp(N0.y, 0.0, 1.0); col = alb * env * (0.72 + 0.4 * dif) + vec3(1.0, 0.98, 0.94) * (pow(hl, 5.0) * 0.2 + pow(hl, 70.0) * 0.9) * (1.0 - ink);
       col *= 1.0 - 0.15 * smoothstep(0.35, 0.0, hgt) * (1.0 - band);
       float sw = fract((vPU.x * 0.6 - vPU.y * 0.4) * 0.012 - uTime * 0.18); col += vec3(1.0, 0.97, 0.9) * smoothstep(0.08, 0.0, abs(sw - 0.5)) * 0.5 * (1.0 - ink); }
@@ -177,7 +242,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
       const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FSH)); gl.linkProgram(pr);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
       const u = {}; for (const k of ['uBox', 'uBase', 'uView', 'uBend', 'uP', 'uP2', 'uA0', 'uA1', 'uWrap', 'uYaw', 'uWhole', 'uT', 'uB', 'uWrapF', 'uAlpha', 'uDark', 'uMask', 'uGlow', 'uErode',
-        'uHB', 'uH', 'uMode', 'uPx', 'uMir', 'uS', 'uTime', 'uHS', 'uTS', 'uHSB', 'uTSB', 'uNR', 'uFur', 'uBz', 'uFace', 'uFlowB', 'uCoat', 'uUVx']) u[k] = gl.getUniformLocation(pr, k);
+        'uHB', 'uH', 'uMode', 'uPx', 'uMir', 'uS', 'uTime', 'uHS', 'uTS', 'uHSB', 'uTSB', 'uNR', 'uFur', 'uBz', 'uFace', 'uFlowB', 'uCoat', 'uUVx', 'uJoint', 'uJr', 'uJp', 'uTe', 'uJ2', 'uJr2', 'uMat', 'uLimb']) u[k] = gl.getUniformLocation(pr, k);
       gl.useProgram(pr); gl.uniform1i(u.uT, 0); gl.uniform1i(u.uB, 1); gl.uniform1i(u.uHB, 2); gl.uniform1i(u.uH, 3); gl.useProgram(PR);
       PH = pr; UH = u; aPH = gl.getAttribLocation(pr, 'aP'); return true;
     } catch (e) { hqFailed = true; PH = null; try { gl.useProgram(PR); } catch (e2) {} return false; }
@@ -211,9 +276,12 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
   // without fur, 5 shiny (a stronger light, a glint))
   function hqLayers(f, C, keys) {
     const X = f.x || {}, wt = X.wings && X.wings.t, top = C.top || -80, ap = C.armPv || [0, 0], fp = C.footPv || [0, -6], tp = C.tp || [0, 0], fy = (C.yb || -10) - 8;
-    // (a limb's fur lies along it, from far up its length: not fanned out from one point)
-    const o = { base: { mode: 1, ao: 0, fur: 1, S: 12, flow: [0, top - 12] }, arm: { mode: 1, ao: 2, fur: 0.55, S: 6, flow: [ap[0] + 330, ap[1] - 1000] }, armR: { mode: 1, ao: 2, fur: 0.55, S: 6, flow: [-ap[0] - 330, ap[1] - 1000] },
-      foot: { mode: 1, ao: 1, fur: 0.5, S: 6, flow: [fp[0], fy - 1000] }, footR: { mode: 1, ao: 1, fur: 0.5, S: 6, flow: [-fp[0], fy - 1000] },
+    // (a limb's fur lies along it, from far up its length: not fanned out from one point; v477e PP: arms that are not furry
+    // (stone, crystal, flame, a flipper, a tentacle, a pincer, a leaf) get no fur, and no shade round the body's edge: they
+    // grow out of it)
+    const af = ['stone', 'crystal', 'flame', 'flipper', 'tentacle', 'pincer', 'leaf', 'wingarm'].includes(f.arms && f.arms.t) ? 0.15 : 0.55, lt0 = f.legs && (LEG_ALIAS[f.legs.t] || f.legs.t), ff = ['tentacle', 'talon', 'webbed', 'hoof', 'stone', 'crystal', 'cloud', 'boots'].includes(lt0) ? 0.15 : 0.5;
+    const o = { base: { mode: 1, ao: 0, fur: 1, S: 12, flow: [0, top - 12] }, arm: { mode: 1, ao: 0, fur: af, limb: 1, S: 6, flow: [ap[0] + 330, ap[1] - 1000] }, armR: { mode: 1, ao: 0, fur: af, limb: 1, S: 6, flow: [-ap[0] - 330, ap[1] - 1000] },
+      foot: { mode: 1, ao: 1, fur: ff, limb: 1, S: 6, flow: [fp[0], fy - 1000] }, footR: { mode: 1, ao: 1, fur: ff, limb: 1, S: 6, flow: [-fp[0], fy - 1000] },
       footSole: { mode: 1, ao: 1, fur: 0.5, S: 6, flow: [fp[0], fy - 1000] }, footSoleR: { mode: 1, ao: 1, fur: 0.5, S: 6, flow: [-fp[0], fy - 1000] }, tail: { mode: 1, ao: 2, fur: 0.9, S: 9, flow: tp },
       back: { mode: 1, ao: 2, fur: 0.8, S: 9, flow: [0, top * 0.55] }, backPost: { mode: 1, ao: 2, fur: 0.8, S: 9, flow: [0, top * 0.55] }, paul: { mode: 5, ao: 2 }, paulR: { mode: 5, ao: 2 }, halo: { mode: 5 } };
     // (glassy wings shine; the rest are softly lit; a Legendary's wings each feather softly lit)
@@ -266,7 +334,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
       if (ones.length && ring.length === 3) { const one = ones[0].cloneNode(true); one.removeAttribute('transform'); orb = new XMLSerializer().serializeToString(one).replace(/ xmlns="[^"]*"/g, ''); orbit = { cy: ring[1], r: ring[2], n: ones.length }; } }
     const acy = +((auraGlow.match(/cy="([-\d.]+)"/) || [])[1] || (y3.top * 0.55));
     return { vb: r.vb, defs: r.defs, base, dirt: dirt.replace(/opacity="[\d.]+"/, 'opacity="1"'), back, backPost, auraGlow, auraRing, acy, halo, orb, orbit, tail: y3.tail, tp: y3.tp, yb: y3.yb, bw: y3.bw, top: y3.top,
-      arm: r.arm, armPv: r.armPv, paul: r.paul, paulPv: r.paulPv, foot: r.foot, footPv: r.footPv, wing: r.wing || null, wingPv: r.wingPv || null, feat: y3.feat, leg: legParts(SPL, f.x && f.x.leg && f.x.leg.c, elColour(f), f), hqFace: E.hq ? hqFace(f, r.sc || 1) : null, footSole: E.hq ? r.footSole : null, hqCrown: !!(E.hq && f.x && f.x.halo === 'crown'), hqGems: E.hq && typeof hqGems === 'function' ? hqGems(f, r.sc || 1) : null };   // v477b PP (footSole, hqGems)
+      arm: r.arm, armPv: r.armPv, paul: r.paul, paulPv: r.paulPv, foot: r.foot, footPv: r.footPv, wing: r.wing || null, wingPv: r.wingPv || null, feat: y3.feat, leg: legParts(SPL, f.x && f.x.leg && f.x.leg.c, elColour(f), f), hqFace: E.hq ? hqFace(f, r.sc || 1) : null, footSole: E.hq ? r.footSole : null, tentFeet: !!(E.hq && f.legs && f.legs.t === 'tentacle'), armJr: r.armPv ? ARM_JOINT_R * petGeom(f).k * (r.sc || 1) : 0 /* v477e PP */, hqCrown: !!(E.hq && f.x && f.x.halo === 'crown'), hqGems: E.hq && typeof hqGems === 'function' ? hqGems(f, r.sc || 1) : null };   // v477b PP (footSole, hqGems)
   }
   // v477 PP: (the face's oval, in the picture's units: the hq one's fur keeps off it)
   function hqFace(f, sc) { const g = petGeom(f), x = g.gap + g.er * 1.7, y0 = g.ey - g.er * 1.8, y1 = g.my + 8 * g.k; return [0, (y0 + y1) / 2 * sc, x * sc, (y1 - y0) / 2 * sc]; }
@@ -353,7 +421,8 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     const pf = C.leg ? 1.3 : 1.12, mx = Math.max(Math.abs(x0), Math.abs(x1)) * pf + 10, h0 = y1 - y0; E.fb = [-mx, y0 - h0 * (pf - 1) - 10, mx * 2, h0 * (pf + 0.12) + 16];   // (a Legendary's wings swing further)
     E.C = C; E.L = L; E.feats = new Map(); E.featWant = new Set();
     // v477 PP: (the hq one's coat colours: where its fur grows)
-    if (E.hq) { const p = E.form.pal || {}, rgb = h => /^#[0-9a-fA-F]{6}$/.test(h || '') ? [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255] : [9, 9, 9]; E.coat = new Float32Array([p.base, p.dk, p.lt, p.belly, p.sec].flatMap(rgb)); }
+    if (E.hq) { E.mat = { woolly: 1, smooth: 2, sleek: 2, slime: 3, scaly: 4, feather: 5, crystal: 6, stone: 6, magma: 6, moss: 6, starry: 6 }[E.form.body && E.form.body.fur] || 0;   // v477f PP
+      const p = E.form.pal || {}, rgb = h => /^#[0-9a-fA-F]{6}$/.test(h || '') ? [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255] : [9, 9, 9]; E.coat = new Float32Array([p.base, p.dk, p.lt, p.belly, p.sec].flatMap(rgb)); }
     E.feats.set(faceKey('normal'), tex(await raster(C.vb, C.defs, C.feat, d)));
     E.ready = true;
   }
@@ -399,22 +468,26 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
   const ID = [[1, 0, 0], [0, 1, 0]], ss = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
   const place = (px, py, sx, ang, dx, dy, sy) => { const c = Math.cos(ang), s = Math.sin(ang); sy = sy || 1; return [[c * sx, -s * sy, px + dx - (c * sx * px - s * sy * py)], [s * sx, c * sy, py + dy - (s * sx * px + c * sy * py)]]; };
   let curBase = null;
+  let layArm = false;   // v477e PP (window.__pglOnly 'arms' | 'base': only the arms, or only the body, for checking how they join)
   function lay(L, o) {
-    if (!L) return; o = o || {}; const A = o.A || ID, B = o.bend, G = o.fine ? G1 : G2, b0 = L.box, gm = o.grow || 0, b = gm ? [b0[0] - gm, b0[1] - gm, b0[2] + gm * 2, b0[3] + gm * 2] : b0;   // v477b PP (o.grow)
+    if (!L) return; const OK = window.__pglOnly; if (OK && (OK === 'arms' ? !layArm : L !== curBase)) return; o = o || {}; const A = o.A || ID, B = o.bend, G = o.fine ? G1 : G2, b0 = L.box, gm = o.grow || 0, b = gm ? [b0[0] - gm, b0[1] - gm, b0[2] + gm * 2, b0[3] + gm * 2] : b0;   // v477b PP (o.grow)
     gl.bindBuffer(gl.ARRAY_BUFFER, G.vb); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.ib);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, L.t);
     gl.uniform4f(U.uBox, b[0], b[1], b[2], b[3]);
     gl.uniform3fv(U.uA0, A[0]); gl.uniform3fv(U.uA1, A[1]); gl.uniform4f(U.uBend, B ? B[0] : 0, B ? B[1] : 0, B ? B[2] : 0, B ? B[3] : 0);
     gl.uniform1f(U.uWrap, o.wrap || 0); gl.uniform1f(U.uWrapF, o.wrap ? 1 : 0); gl.uniform1f(U.uWhole, o.free ? 0 : 1); gl.uniform1f(U.uAlpha, o.alpha == null ? 1 : o.alpha);
     gl.uniform1f(U.uDark, o.dark || 0); gl.uniform1f(U.uMask, o.mask && curBase ? 1 : 0); gl.uniform1f(U.uGlow, o.glow || 0);
+    // v477e PP: (an arm: its shoulder; the joint pass)
+    gl.uniform1f(U.uJoint, o.joint ? 1 : 0); gl.uniform1f(U.uJr, o.jr || 0); if (o.jr) { gl.uniform2f(U.uJp, o.jp[0], o.jp[1]); gl.uniform2f(U.uTe, 1.6 / b[2], 1.6 / b[3]); }
+    if (U.uJr2) { gl.uniform1f(U.uJr2, o.jr2 || 0); if (o.jr2) gl.uniform4f(U.uJ2, o.j2[0], o.j2[1], o.j2[2], o.j2[3]); }
     // v477 PP: (the hq program: how this layer is painted, its height, its turn (to turn its light with it), its fur)
     if (curP && curP === PH) { const q = o.hq || L.hq || HQ0, a = A[0][0], b2 = A[0][1], c2 = A[1][0], d2 = A[1][1], sc = Math.hypot(a, c2) || 1, fl = q.flow || [0, 0];
-      gl.uniform1f(U.uMode, q.mode || 0); gl.uniform1f(U.uS, q.S || 12); gl.uniform4f(U.uUVx, b[2] / b0[2], b[3] / b0[3], -gm / b0[2], -gm / b0[3]);
+      gl.uniform1f(U.uMode, q.mode || 0); gl.uniform1f(U.uS, q.S || 12); gl.uniform1f(U.uLimb, q.limb ? 1 : 0); gl.uniform4f(U.uUVx, b[2] / b0[2], b[3] / b0[3], -gm / b0[2], -gm / b0[3]);
       if (gm) gl.uniform2f(U.uErode, gm * 0.42 / b0[2], gm * 0.42 / b0[3]); gl.uniform4f(U.uNR, a / sc, b2 / sc, c2 / sc, d2 / sc); gl.uniform4f(U.uFur, q.fur || 0, q.ao || 0, fl[0], fl[1]);
       if (L.h) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, L.h); gl.uniform2f(U.uHS, L.hs[0], L.hs[1]); gl.uniform2f(U.uTS, L.ts[0], L.ts[1]); } }
     gl.drawElements(gl.TRIANGLES, G.n, gl.UNSIGNED_SHORT, 0);
   }
-  const HQ0 = { mode: 0 }, HQF = { mode: 2, fur: 0 }, HQS = { mode: 4 }, HQT = { mode: 6 }, HQG = { mode: 7 };
+  const HQ0 = { mode: 0 }, HQF = { mode: 2, fur: 0 }, HQS = { mode: 4 }, HQT = { mode: 6 }, HQG = { mode: 7 }, HQJ = { mode: 8, fur: 1, S: 12 };
   /* the pet drawn into the 2D context c with its feet at c's origin, one unit of its picture k of c's units; c's own
      transform turns, scales and flips it as before. P, its pose (all optional):
        yaw (rad, a little either way), face ('normal' | 'happy' | 'hurt' | 'blink' | { eyes, mouth, brows, cheeks }),
@@ -452,7 +525,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     // how sharp it is drawn (fine fur fades out when small); a soft contact shadow under each foot and under its middle
     if (HQ) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, base.h || base.t); const hs = base.hs || [0, 0], ts = base.ts || [0.01, 0.01], F2 = C.hqFace || [0, 0, 1, 1];
       gl.uniform2f(U.uHSB, hs[0], hs[1]); gl.uniform2f(U.uTSB, ts[0], ts[1]); gl.uniform4f(U.uBz, base.box[0], base.box[1], base.box[2], base.box[3]); gl.uniform2f(U.uFlowB, 0, (C.top || -80) - 12);
-      gl.uniform4f(U.uFace, F2[0], F2[1], F2[2], F2[3]); gl.uniform1f(U.uPx, W / fw); gl.uniform1f(U.uMir, o.mirror ? -1 : 1); gl.uniform3fv(U.uCoat, E.coat); gl.uniform1f(U.uTime, t);
+      gl.uniform4f(U.uFace, F2[0], F2[1], F2[2], F2[3]); gl.uniform1f(U.uPx, W / fw); gl.uniform1f(U.uMir, o.mirror ? -1 : 1); gl.uniform3fv(U.uCoat, E.coat); gl.uniform1f(U.uTime, t); gl.uniform1f(U.uMat, E.mat || 0);
       const sxx = (P.sx || 1) * nar, up0 = Math.max(0, P.hop || 0), shd = (cx, rx, ry, a) => lay({ t: base.t, box: [cx - rx, 0.6 - ry, rx * 2, ry * 2] }, { free: true, hq: HQS, alpha: a });
       shd(0, bw * 0.78 * sxx, 5.5, 0.3 * Math.max(0.3, 1 - up0 / 24));
       if (L.foot && C.footPv) { const lx = -C.footPv[0], zF = 0.32 * bw; [[1, P.footL || [0, 0]], [-1, P.footR || [0, 0]]].forEach(([sd, ft]) => { const x = -sd * lx, xs = (x * cw + zF * sw + ft[0]) * sxx, u = Math.min(0.65, (up0 + Math.max(0, -ft[1])) / 16);
@@ -528,21 +601,28 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     lay(L.backPost, { fine: true, A: backA, bend: earBend });
     // arms and shoulder plates: behind the body's outline (the drawing already sets them out from its side), at its sides
     // whatever the turn (the outline does not turn); a raised arm swings out clear of the body; the far side first
+    const AJ = [];   // v477e PP (the arms as laid: for the joint pass)
     if (C.armPv && (L.arm || L.paul)) {
       const ax0 = C.armPv[0], ay0 = C.armPv[1], pv = C.paulPv, sides = [[1, -(P.armL || 0) * D, L.arm, L.paul], [-1, -(P.armR || 0) * D, L.armR, L.paulR]]; if (sw > 0) sides.reverse();
-      const sh = (sd, a2) => { const lift = ss(0.6, 2.2, Math.abs(a2)); return { nw: 1 - 0.15 * Math.max(0, -sd * sw), out: -sd * 9 * lift, up: -6 * lift }; };
-      sides.forEach(([sd, a2, tx]) => { if (!tx) return; const q = sh(sd, a2); lay(tx, { A: place(sd * ax0, ay0, q.nw, -sd * a2, q.out, q.up) }); });
+      // v477e PP: (a lifted arm moves only a little out and up: its shoulder stays on the body)
+      const sh = (sd, a2) => { const lift = ss(0.6, 2.2, Math.abs(a2)); return { nw: 1 - 0.15 * Math.max(0, -sd * sw), out: -sd * 2 * lift, up: -1.5 * lift }; };
+      sides.forEach(([sd, a2, tx]) => { if (!tx) return; const q = sh(sd, a2), A = place(sd * ax0, ay0, q.nw, -sd * a2, q.out, q.up), jp = [sd * ax0, ay0]; layArm = true; lay(tx, { A, jp, jr: C.armJr }); layArm = false; if (L.arm) AJ.push([tx, A, jp, [sd * ax0 + q.out, ay0 + q.up]]); });
       if (pv) sides.forEach(([sd, a2, , tx]) => { if (!tx) return; const q = sh(sd, a2); lay(tx, { A: place(sd * pv[0], pv[1], q.nw, -sd * a2 * 0.18, q.out, q.up * 0.6) }); });
     }
     lights(false);
     // the body; what faces front slides round it with the turn and keeps inside its outline; the dirt on it
-    lay(base, { fine: true });
+    lay(base, AJ.length === 2 ? { fine: true, jr2: C.armJr * 0.8, j2: [AJ[0][3][0], AJ[0][3][1], AJ[1][3][0], AJ[1][3][1]] } : { fine: true });
     if (L.dirt && P.dirt > 0.01) lay(L.dirt, { fine: true, alpha: Math.min(1, P.dirt) });
+    // v477e PP: where each arm grows out of the body, the body's outline over it painted out
+    if (window.__pglOnly) window.__pglJ = AJ.map(a => a[3]);
+    if (C.armJr && window.__pglOnly !== 'arms') AJ.forEach(([tx, A, jp]) => lay(tx, AJ.length === 2 ? { A, joint: true, jp, jr: C.armJr, hq: HQJ, jr2: C.armJr * 0.8, j2: [AJ[0][3][0], AJ[0][3][1], AJ[1][3][0], AJ[1][3][1]] } : { A, joint: true, jp, jr: C.armJr, hq: HQJ }));
     const fe = featFor(E, P.face || 'normal') || E.feats.get(faceKey('normal')), lk = P.look || [0, 0];
     gl.uniform1f(U.uYaw, yaw * 0.62); lay(fe, { fine: true, wrap: bw * 1.08, mask: true, A: place(0, 0, 1, 0, 0, lk[1] * 3), hq: HQF }); gl.uniform1f(U.uYaw, yaw);   // v477 PP (hq: HQF)
     // the feet on the floor, forward of the middle; the far one first
     if (L.foot && C.footPv) { const lx = -C.footPv[0], zF = 0.32 * bw, fs = [[1, P.footL || [0, 0]], [-1, P.footR || [0, 0]]]; if (sw > 0) fs.reverse();
-      fs.forEach(([sd, ft]) => { const x = -sd * lx, xs = x * cw + zF * sw, fA = place(0, 0, 1, 0, xs - x + ft[0], ft[1]); lay(sd < 0 ? L.footR : L.foot, { A: fA });
+      fs.forEach(([sd, ft]) => { const x = -sd * lx, xs = x * cw + zF * sw, fA = place(0, 0, 1, 0, xs - x + ft[0], ft[1]);
+        // v477f PP: (the hq one's tentacle feet sway gently)
+        lay(sd < 0 ? L.footR : L.foot, HQ && C.tentFeet ? { A: fA, fine: true, bend: [x, -9, (Math.sin(t * 2.1 + sd * 1.3) * 0.16 + ft[1] * 0.02) * sd, 16] } : { A: fA });
         // v477b PP: (the hq one: its sole and beans showing as it lifts)
         const so = HQ && (sd < 0 ? L.footSoleR : L.footSole), up = clamp(-ft[1] / 4.5, 0, 1); if (so && up > 0.02) lay(so, { A: fA, alpha: up * 0.95 }); }); }
     // v477b PP: the hq one's gems twinkling (they slide round with the face)

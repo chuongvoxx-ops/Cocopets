@@ -675,6 +675,14 @@ function coatSideAt(g, y, band) {
 }
 const ARM_HAND = { nub: [-3, 7, 7], paw: [-4, 13, 8], mitten: [-5, 15, 9], claw: [-4, 15, 8], flipper: [-8, 15, 7], wingarm: [-10, 10, 9], tentacle: [-6, 15, 6], long: [-8, 16, 7], crystal: [-8, 22, 8],
   spike: [-6, 12, 9], stone: [-6, 18, 8], pincer: [-8, 18, 9], ribbon: [-4, 13, 8], leaf: [-10, 19, 8], flame: [-6, 15, 8] };
+/* v477e PP: an arm grows out of the body: a round shoulder of the body's own coat at its root (its outline first, the arm,
+   then the shoulder's fill over the arm's root, so the two are one shape with no line between them); the body's
+   outline is left out where the arm comes out of it (petSVG: a mask; PetGL: its joint pass), so the body's outline
+   runs on into the arm's */
+const armShoulder = (s, F) => { const cx = r1(1.8 * s), cy = r1(1 * s), r = 5 * s; return [`<circle cx="${cx}" cy="${cy}" r="${r1(r)}" fill="${F}" ${OL}/>`, `<circle cx="${cx}" cy="${cy}" r="${r1(r - 1.5)}" fill="${F}"/>`]; };
+function armWithShoulder(t, s, F, f, crys) { const [a, b] = armShoulder(s, F); return a + armShape(t, s, F, f, crys) + b; }
+// (how far from the shoulder the body's outline is left out over the arm)
+const ARM_JOINT_R = 18;
 function armOut(g, f, s) {
   const H = ARM_HAND[f.arms.t] || [-4, 13, 8];
   const hx = g.ax + H[0] * s, hy = g.ay + H[1] * s, sd = coatSideAt(g, hy, H[2] * s);
@@ -1176,7 +1184,7 @@ function petSVG(f, o) {
   const rig = !!o.rig, RG = rig ? {} : null;
   const split = !!(LG && (o.split || rig) && (!o.lite || rig)), SP = split ?  { aura: null, wings: [], lights: null, flap: null } : null;
 
-  let back = '';
+  let back = '', armMask = '';   // v477e PP (armMask)
   if (X.aura && !o.lite) {
     const cy = g.Y(0.55), Rr = Math.max(g.bw, g.h * 0.5) + 20;
     const ringC = { glow: '#FFFFFF', flame: '#FFB35C', stars: '#FFE37A', gold: LG ? LG.c : '#FFD54A' }[X.aura];
@@ -1345,7 +1353,7 @@ function petSVG(f, o) {
   }
   // (y3*: where the parts that face front start and end, for the rig's turning layers (o.rig3); the picture is unchanged)
   const y3a = clip.length; clip += bellySVG(f.body.belly, g, f); const y3b = clip.length;
-  if (f.body.fur === 'scaly') clip += scalesSVG(g, f); else clip += skinSVG(f.body.fur, g, f, R, crys);
+  if (o.hq && (f.body.fur === 'scaly' || f.body.fur === 'feather')) { /* v477f PP (o.hq: the GPU draws its scales or feathers) */ } else if (f.body.fur === 'scaly') clip += scalesSVG(g, f); else clip += skinSVG(f.body.fur, g, f, R, crys);
   const y3c = clip.length; if (X.marks) clip += marksSVG(X.marks, g, crys); const y3d = clip.length;
   let y3e = -1, y3f = -1;
   const dirt = clamp(o.dirt || 0, 0, 1);
@@ -1360,7 +1368,7 @@ function petSVG(f, o) {
     y3f = clip.length;
   }
   clip += `<g class="p-dirt" opacity="${dirt.toFixed(2)}">${[[-0.45, 0.25, 9, 6], [0.38, 0.75, 7, 5], [0.55, 0.15, 6, 4], [-0.6, 0.55, 4.5, 4.5], [0.1, 0.08, 3.5, 3.5]].map(([a, b2, rx, ry]) => `<ellipse cx="${r1(a * g.bw)}" cy="${r1(g.Y(b2))}" rx="${rx}" ry="${ry}" fill="#7A5A36" opacity=".6"/>`).join('')}</g>`;
-  let front = `<path d="${body}" fill="${F}"/><g clip-path="url(#${id}c)">${clip}</g><path d="${body}" fill="none" ${OL}/>`;
+  let front = `<path d="${body}" fill="${F}"/><g clip-path="url(#${id}c)">${clip}</g><path d="${body}" fill="none" ${OL}/>`, frontOL = front.length;   // v477e PP (frontOL: where the outline ends, for the arms' mask)
   const y3F0 = front.length;
   const sx = -g.hw * 0.5, sy = g.Y(0.86);
   if (!o.hq) front += `<ellipse cx="${r1(sx)}" cy="${r1(sy)}" rx="${r1(9 * k)}" ry="${r1(5.5 * k)}" fill="#FFFFFF" opacity="${pal.shine || f.body.fur === 'sleek' || f.body.fur === 'slime' ? 0.8 : 0.5}" transform="rotate(-32 ${r1(sx)} ${r1(sy)})"/><circle cx="${r1(sx + 11 * k)}" cy="${r1(sy + 5 * k)}" r="${r1(2.4 * k)}" fill="#FFFFFF" opacity=".5"/>`;
@@ -1375,9 +1383,14 @@ function petSVG(f, o) {
   if (f.arms.t !== 'none') {
     const s = Math.min(1.05, f.arms.size || 1) * k;   // (arms stay short: their size gene no longer stretches them)
     const ao = armOut(g, f, s), ax = g.ax - ao, H = ARM_HAND[f.arms.t] || [-4, 13, 8];
-    const inner = `<g transform="translate(${pt(ax, g.ay)})">${(o.hq && hqArm(f.arms.t, s, F, f, id)) || armShape(f.arms.t, s, F, f, crys)}</g>`;   // v477 PP (o.hq: hqArm)
-    if (rig) { RG.arm = inner; RG.armPv = [ax, g.ay]; } else back += `<g class="p-arm p-arm-l" data-pivot="${pt(ax, g.ay)}">${inner}</g><g transform="scale(-1 1)"><g class="p-arm p-arm-r" data-pivot="${pt(ax, g.ay)}">${inner}</g></g>`;
+    const inner = `<g transform="translate(${pt(ax, g.ay)})">${(o.hq && hqArm(f.arms.t, s, F, f, id)) || armWithShoulder(f.arms.t, s, F, f, crys)}</g>`;   // v477 PP (o.hq: hqArm); v477e PP (a shoulder)
+    if (rig) { RG.arm = inner; RG.armPv = [ax, g.ay]; } else { back += `<g class="p-arm p-arm-l" id="${id}al" data-pivot="${pt(ax, g.ay)}">${inner}</g><g transform="scale(-1 1)"><g class="p-arm p-arm-r" id="${id}ar" data-pivot="${pt(ax, g.ay)}">${inner}</g></g>`;
+      // v477e PP: the body's outline left out where each arm grows out of it (near its shoulder; the mask follows the arm as it turns)
+      const one = h => `<g clip-path="url(#${id}ac)"><g filter="url(#${id}ak)"><use href="#${id}${h}"/></g></g>`;
+      defs += `<filter id="${id}ak" x="-20%" y="-20%" width="140%" height="140%"><feMorphology operator="erode" radius="1.3"/><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/></filter><clipPath id="${id}ac"><circle cx="${r1(ax)}" cy="${r1(g.ay)}" r="${r1(ARM_JOINT_R * k)}"/></clipPath>` +
+        `<mask id="${id}am" maskUnits="userSpaceOnUse" x="-160" y="-320" width="320" height="380"><rect x="-160" y="-320" width="320" height="380" fill="#FFFFFF"/>${one('al')}<g transform="scale(-1 1)">${one('ar')}</g></mask>`; armMask = ` mask="url(#${id}am)"`; }
     grow(ax + (H[0] - H[2]) * s, g.ay);
+    if (armMask) front = front.slice(0, frontOL - 2) + armMask + front.slice(frontOL - 2);   // v477e PP (on the body's outline)
   }
   if (X.pauldrons) { const hv = X.armor ? 1 : 0, po = plateOut(g, f, hv);
     const PS = o.hq ? hqPauldronSVG : pauldronSVG;   // v477d PP
