@@ -16,7 +16,8 @@ const OUT = process.env.OUT ? path.resolve(process.env.OUT) : path.resolve(__dir
   // the box (tiles wide, high), where the fight's point sits in it (share of the height), the backdrop, the tile's scale, the arena's centre from the fight's point
   const CF = { tsukimochi: [16, 15, 0.7, '#05070F', '#9EA2B0', 1, [-0.6, 2.6]], selenarch: [20, 18, 0.72, '#06081A', '#A9B0C8', 0.8, [0, 5.3]], ylthmora: [26, 24, 0.8, '#04060C', '#B8C0C8', 0.6, [0, 18.2]] };
   // the Moon Titan's extra states (its fight's own fields)
-  const EXTRA = { selenarch: [{ name: 'jammed and stunned, the lens bared', mem: { sag: 1, shut: 0, panW: [1, 1] }, m: { stunT: 3 } }, { name: 'tilted west, menacing, the pupil snapped', mem: { tilt: -0.3, menace: 1, iris: 1, look: [-0.6, 0.8] } }], tsukimochi: [
+  const EXTRA = { ylthmora: [{ name: 'the heart: the thump', mem: { hbS: 0.07 } }, { name: 'the heart: mid-beat', mem: { hbS: 0.6 } }, { name: 'the heart: between beats', mem: { hbS: 1.6 } }],   // (v476d HB: the heartbeat held: M.hbS)
+    selenarch: [{ name: 'jammed and stunned, the lens bared', mem: { sag: 1, shut: 0, panW: [1, 1] }, m: { stunT: 3 } }, { name: 'tilted west, menacing, the pupil snapped', mem: { tilt: -0.3, menace: 1, iris: 1, look: [-0.6, 0.8] } }], tsukimochi: [
     { name: 'leap: the crouch', mem: { crouch: 1, evil: 1 } },
     { name: 'in the air', mem: { alt: 3.2, altV: 6, evil: 1 } },
     { name: 'pestle raised (slam shown)', mem: { pr: 1, evil: 1, lean: -0.18 } },
