@@ -616,12 +616,22 @@ function marksSVG(t, g, c) {
   if (t === 'swirl') return st2(`M${pt(-g.gap - g.er - 9 * k, ey + 8 * k)}q${r1(-6 * k)} ${r1(-6 * k)} 0 ${r1(-11 * k)}`) + st2(`M${pt(g.gap + g.er + 9 * k, ey + 8 * k)}q${r1(6 * k)} ${r1(-6 * k)} 0 ${r1(-11 * k)}`) + st2(`M${pt(-8, g.bellyY)}a8 8 0 1 0 8 -8`);
   return st2(`M${pt(-g.halfW(0.32) + 2, g.Y(0.34))}l${r1(11 * k)} ${r1(-3 * k)}M${pt(-g.halfW(0.22) + 2, g.Y(0.24))}l${r1(13 * k)} ${r1(-2 * k)}M${pt(g.halfW(0.32) - 2, g.Y(0.34))}l${r1(-11 * k)} ${r1(-3 * k)}M${pt(g.halfW(0.22) - 2, g.Y(0.24))}l${r1(-13 * k)} ${r1(-2 * k)}`);
 }
-function ruffSVG(g, f) {
-  const nf = g.blob ? g.neckF - 0.06 : g.neckF;
-  let y = Math.max(g.Y(nf), g.my + 16 * g.k);
+/* v477g PP: where the ruff sits: always below the mouth, clear of its deepest shape (the open mouth, 12 below its line)
+   whatever the face, as the chest gem and the breastplate are (chestLayout). Its top (the arc's middle) was only 8.5 below
+   the mouth's line, over an open mouth on most pets that have one. A short body with no room gets a shallower ruff.
+   [y: its line, q: its depth (1 as drawn)] */
+function ruffLayout(g) {
+  const k = g.k, nf = g.blob ? g.neckF - 0.06 : g.neckF, top = g.my + 12.5 * k + 1.6 + 1.1, bot = g.yb - 1;
+  let q = 1, y = Math.max(g.Y(nf), top + 7.5);
+  if (y + 6.5 > bot) { q = clamp((bot - top) / 14, 0.45, 1); y = Math.max(top + 7.5 * q, Math.min(y, bot - 6.5 * q)); }
+  return { y, q };
+}
+function ruffSVG(g, f, o) {
+  const RL = ruffLayout(g), y = RL.y, q = RL.q;   // v477g PP (was: max(neck, mouth + 16), over an open mouth)
   const w = g.halfW(clamp((g.yb - y) / g.h, 0, 1)) + 4, n = 7, step = (2 * w) / n;
-  let d = `M${pt(-w, y - 4)}Q0 ${r1(y - 11)} ${pt(w, y - 4)}L${pt(w, y + 2)}`;
-  for (let i = 0; i < n; i++) d += `q${r1(-step / 2)} 9 ${r1(-step)} 0`;
+  if (o && o.hq) return hqRuffSVG(g, f, y, q, w, n);   // v477g PP (o.hq: soft fabric)
+  let d = `M${pt(-w, y - 4 * q)}Q0 ${r1(y - 11 * q)} ${pt(w, y - 4 * q)}L${pt(w, y + 2 * q)}`;
+  for (let i = 0; i < n; i++) d += `q${r1(-step / 2)} ${r1(9 * q)} ${r1(-step)} 0`;
   return `<path d="${d}Z" fill="${f.pal.belly}" ${OL2}/>`;
 }
 function lionManeSVG(g, f) {
@@ -1375,7 +1385,7 @@ function petSVG(f, o) {
   if (f.body.fur === 'sleek') front += `<path d="M${pt(-g.hw * 0.72, g.Y(0.62))}Q${pt(-g.hw * 0.8, g.Y(0.4))} ${pt(-g.bw * 0.66, g.Y(0.22))}" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".5"/>`;
   if (f.body.fur === 'slime') front += [-0.5, 0.12, 0.58].map(a => { const x = a * g.bw; return `<path d="M${pt(x - 4, g.yb - 2)}Q${pt(x - 4, g.yb + 8)} ${pt(x, g.yb + 9)}Q${pt(x + 4, g.yb + 8)} ${pt(x + 4, g.yb - 2)}Z" fill="${F}" ${OL2}/>`; }).join('');
   const y3F1 = front.length;
-  if (X.mane === 'ruff') front += ruffSVG(g, f);
+  if (X.mane === 'ruff') front += ruffSVG(g, f, o);
   // v477d PP: (with a chest gem, the gem is set in the plate)
   const chestGem = gemKey && X.gem && !(X.gem === 'head' && !LG && f.eyes.t !== 'triple' && f.eyes.t !== 'quad') ? GEMS[gemKey].color : null;
   if (X.armor) front += o.hq ? hqArmorSVG(g, f, crys, id, chestGem, LG) : armorSVG(g, f, crys, id, chestGem);   // v477d PP (o.hq: a plate of real metal)
