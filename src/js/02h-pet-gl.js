@@ -446,6 +446,12 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
 
   /* ---------- the cache: a pet's layers, kept while it is drawn ---------- */
   const CACHE = new Map(), DENS = [2, 3, 4.5, 7], COST = { ema: 0, n: 0, slow: false, by: new Map() };
+  // v478b: the real frame rate, from the browser's own frames: a pet's hand-over time alone (the GPU's flush, long on an iPhone
+  // even at a steady 60 fps) dropped the new look within seconds (the user's iPhone); the look or the sharpness now steps down
+  // only when the game's frames are really slow (under ~42 fps, held for a few seconds)
+  const FRAME = { ema: 16.7, last: 0, on: false };
+  const frameTick = t => { if (FRAME.last && t - FRAME.last < 250) FRAME.ema = FRAME.ema * 0.97 + (t - FRAME.last) * 0.03; FRAME.last = t; requestAnimationFrame(frameTick); };
+  if (typeof requestAnimationFrame === 'function') { FRAME.on = true; requestAnimationFrame(frameTick); }
   let legendOK = true;
   function dispose(E) { E.dead = true; if (!gl) return; const del = L => { if (L && L.t) gl.deleteTexture(L.t); if (L && L.h) gl.deleteTexture(L.h); };   // v477 PP (L.h: a height)
     if (E.L) Object.values(E.L).forEach(del); if (E.feats) E.feats.forEach(del); E.L = null; E.feats = null; }
@@ -653,7 +659,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     if (o.bake) return true;   // v477i PP (a picture made once, 09c: not a frame of play, so not counted in what a frame costs)
     const dt = performance.now() - tg; COST.ema = COST.n ? COST.ema * 0.92 + dt * 0.08 : dt; COST.n++;
     CB.ema = CB.n ? CB.ema * 0.9 + dt * 0.1 : dt; CB.n++;
-    if (CB.n > 30 && CB.ema > 3.5 && !window.__forcePetGL) { if (E.hq && typeof petHQSlow !== 'undefined' && !petHQSlow) { petHQSlow = true; CB.n = 0; } /* v477h: too slow: the hq drawing goes first */ else if (CB.q > 0.55) { CB.q *= 0.8; CB.n = 0; } else CB.slow = true; }
+    if (CB.n > 30 && CB.ema > 3.5 && !window.__forcePetGL && (!FRAME.on || FRAME.ema > 24)) {   /* v478b: only when the frames themselves are slow */ if (E.hq && typeof petHQSlow !== 'undefined' && !petHQSlow) { petHQSlow = true; CB.n = 0; } /* v477h: too slow: the hq drawing goes first */ else if (CB.q > 0.55) { CB.q *= 0.8; CB.n = 0; } else CB.slow = true; }
     return true;
   }
   // (whether draw would draw this pet now, its layers made: a caller that draws a Legendary's lights itself otherwise)
