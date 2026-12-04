@@ -17,7 +17,7 @@
    its countdown; nothing depends on where the camera faces. Its fall: the lids slam, the horns topple, it sinks; the eye
    in the wall closes for good, the petrified plants take back their colour, the stone banners crumble into harmless dust,
    and the rift's sealing (the Veil Sigil) follows. */
-RiftFiend.define({ id: 'gharaal', hpK: 1.3, dmgK: 1.3, name: 'Gharaal', title: 'The Buried Witness', color: '#242428', glow: '#E08A7E', accent: '#FFD9C2', biome: 'sanctuary', r: 4.6, els: ['earth', 'dark'], phases: 3, cuts: [1, 0.7, 0.35] }, (() => {
+RiftFiend.define({ id: 'gharaal', hpK: 1.13, dmgK: 1.16,   /* v478: 1.25x Ylthmora's health (70 bars) and blows, the user's "25% harder than Rift 08" (it was 1.44x her health and 1.40x her blows, so a little lighter now); before 1.3 / 1.3 */ name: 'Gharaal', title: 'The Buried Witness', color: '#242428', glow: '#E08A7E', accent: '#FFD9C2', biome: 'sanctuary', r: 4.6, els: ['earth', 'dark'], phases: 3, cuts: [1, 0.7, 0.35] }, (() => {
   const { TAU, TN } = RiftFiend, K = DunFiend.KIT;
   const decay = (v, dt, k) => Math.max(0, (v || 0) - dt * k), toward = (v, w, dt, k) => (v || 0) + (w - (v || 0)) * Math.min(1, dt * k), lerp = (a, b, u) => a + (b - a) * u, smooth = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
   const sf = (FX, k) => { const s = FX.H && FX.H.sfx; if (s && s[k]) s[k](); };
@@ -55,6 +55,7 @@ RiftFiend.define({ id: 'gharaal', hpK: 1.3, dmgK: 1.3, name: 'Gharaal', title: '
   const mixC = (a, b, k) => K.mixC(a, b, clamp(k, 0, 1));
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], norm3 = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
   const ARENA = (typeof BAS !== 'undefined' && BAS.arena && BAS.arena.gharaal) || { R: 19, carve() {}, start(C) { return { x: C.x + 0.5, y: C.y + C.R - 3.5 }; } };
+  const GG = () => (typeof GHARAAL_GL !== 'undefined' ? GHARAAL_GL : null), ggGPU = () => { const o = GG(); return !!(o && o.gpu()); };   // (v478 BB: the GPU model, 20zxa; without it the 2D altar-beast)
   return {
     arenaR: ARENA.R, firstAct: 'idle', artY: 0.66,
     artPoses: [{ name: 'crouched below the wall-eye', mem: {} }, { name: 'slabfall: rearing (wind-up)', mem: { rear: 1, crack: 0.25 } }, { name: 'the counter: a limb exposed', mem: { slam: 0.4, limbOut: [1, 0, 0, 0, 0, 0, 0, 0], exposedI: 0 } },
@@ -65,16 +66,18 @@ RiftFiend.define({ id: 'gharaal', hpK: 1.3, dmgK: 1.3, name: 'Gharaal', title: '
     start(C) { return ARENA.start(C); },
     carve(set, C) { ARENA.carve(set, C); for (const [px, py] of BANNERS.concat(PLANTS)) set(Math.floor(C.x + px), Math.floor(C.y + py), T_SOLID); },
     props(C) { return BANNERS.map(([x, y], i) => ({ kind: 'banner', i, x: C.x + x, y: C.y + y + 0.4 })).concat(PLANTS.map(([x, y], i) => ({ kind: 'plant', i, x: C.x + x, y: C.y + y + 0.3 }))); },
-    drawProp(c, FX, p, X, Y, T, t) { if (p.kind === 'banner') drawBanner(c, FX, p, X, Y, T, t); else if (p.kind === 'plant') drawPlant(c, FX, p, X, Y, T, t); else if (p.kind === 'remains' && FX.m) { c.save(); paint(c, FX, FX.m, FX.sx(FX.m.x), FX.sy(FX.m.y), T, t); c.restore(); } },
+    drawProp(c, FX, p, X, Y, T, t) { if (p.kind === 'banner') drawBanner(c, FX, p, X, Y, T, t); else if (p.kind === 'plant') drawPlant(c, FX, p, X, Y, T, t); else if (p.kind === 'remains' && FX.m) { c.save(); { const o = GG(); if (!(o && o.draw(c, FX, FX.m, FX.sx(FX.m.x), FX.sy(FX.m.y), T, t))) paint(c, FX, FX.m, FX.sx(FX.m.x), FX.sy(FX.m.y), T, t); } c.restore(); } },   // (v478 BB: the sinking body on the GPU)
     paintGround(c, A2) { paintFloor(c, A2); },
-    overlay(c, FX, t, T) { drawOverlay(c, FX, t, T); },
+    overlay(c, FX, t, T) { { const o = GG(); if (o && o.overlay(c, FX, t, T)) return; } drawOverlay(c, FX, t, T); },   // (v478 BB: its marks on the GPU; the 2D when the painter is lost)
+    RIG: { A, B, HH, BASE, EYE_U, EYE_H, RINGS, CRACKS, HORNS, BACK_EYES, rOfE, surfH, smooth, rnd: s => mulberry32(s), has: () => typeof BAS !== 'undefined', rxOf: FX => rxOf(FX), poseOf: (FX, m) => poseOf(FX, m), bodyW: (FX, m, P) => bodyW(FX, m, P), groundW: (FX, m, P) => groundW(FX, m, P), limbGeom: (FX, m, i, o) => limbGeom(FX, m, i, o), demoMem: (FX, m) => demoMem(FX, m) },   // (v478 BB: the fight's body for GHARAAL_GL)
+    get MODEL() { return GG(); }, preload(P) { const o = GG(); return o ? o.preload(P) : []; },   // (v478 BB)
     camFocus(FX, m) { const C = FX.C, M = FX.mem; if (!M.P) return null;
       if (m.dead) return M.deadT != null && M.deadT < 6.5 ? { x: C.x, y: C.y - 12.5, k: 0.8, zoom: 0.46 } : null;
       if (m.act === 'enter') return { x: m.x, y: m.y - 2, k: 0.8, zoom: 0.48 };
       if (M.W || M.G) return { x: m.x, y: m.y + 6.5, k: 0.4, zoom: 0.44 };
       return { x: m.x, y: m.y + 5, k: 0.35, zoom: 0.47 }; },
     /* ---- the fight ---- */
-    init(FX) { const M = FX.mem, m = FX.m, C = FX.C; m.act = 'enter'; m.noTouch = true; m.touchK = 0; m.x = C.x; m.y = C.y - 10.5;
+    init(FX) { const M = FX.mem, m = FX.m, C = FX.C; m.act = 'enter'; m.noTouch = true; m.touchK = 0; if (ggGPU()) GG().init(FX); /* v478 BB */ m.x = C.x; m.y = C.y - 10.5;
       Object.assign(M, { bt: 0, q: [], seen: {}, picks: 0, nextAct: null, recoil: 0, rear: 0, crouch: 0, lift: 0, slump: 0, hunch: 0, slam: 0, crack: 0, crackW: 0, lid: [0, 0, 0, 0], lidW: [0, 0, 0, 0], lidK: 3, blid: [0, 0], blidW: [0, 0], limbOut: [0, 0, 0, 0, 0, 0, 0, 0],
         arm: [{ ext: 0, dx: 0, dy: 0 }, { ext: 0, dx: 0, dy: 0 }], yaw: 0, rise: 0, sink: 0, hornFall: 0, gazeK: 0, stunK: 0, bloom: 0, crumble: 0, wallOpen: 0.12, A: null, G: null, W: null, exposed: null, drag: null, eyeWeakT: 0, roared: false, wasStun: false,
         stat: { slabs: 0, slabHit: 0, exposed: 0, heaves: 0, heaveHit: 0, gazes: 0, gazeHit: 0, gazeBlocked: 0, drags: 0, witness: 0, nodes: 0, shut: 0, liveAt: [], dragged: [] } });
@@ -133,10 +136,10 @@ RiftFiend.define({ id: 'gharaal', hpK: 1.3, dmgK: 1.3, name: 'Gharaal', title: '
       if (M.G) { const p = eyeGround(FX, m); M.G.src.x = p[0]; M.G.src.y = p[1]; } },
     dmgK(FX, m) { const M = FX.mem; M.recoil = Math.max(M.recoil || 0, 0.45); return 0.85; },
     onWeakHit(FX) { FX.mem.recoil = 1; },
-    keep: { every: 2, pad: 3 },
-    draw(c, FX, m, X, Y, T, t) { Y += (m.z || 0) * T * 4; paint(c, FX, m, X, Y, T, t); },
-    drawObj(c, FX, o, X, Y, T, t) { if (o.kind === 'node') drawNode(c, FX, o, X, Y, T, t); },
-    drawFx(c, FX, T, t) { drawFx(c, FX, T, t); },
+    get keep() { return ggGPU() ? null : { every: 2, pad: 3 }; },   // (v478 BB: the GPU model drawn every frame in one pass)
+    draw(c, FX, m, X, Y, T, t) { Y += (m.z || 0) * T * 4; { const o = GG(); if (o && o.draw(c, FX, m, X, Y, T, t)) return; } paint(c, FX, m, X, Y, T, t); },   // (v478 BB)
+    drawObj(c, FX, o, X, Y, T, t) { if (o.kind === 'node') { const g = GG(); if (!(g && g.drawNode(c, FX, o, X, Y, T, t))) drawNode(c, FX, o, X, Y, T, t); } },   // (v478 BB: the node on the GPU)
+    drawFx(c, FX, T, t) { { const o = GG(); if (o && o.drawFx(c, FX, T, t)) { airLabels(c, FX, T, t); return; } } drawFx(c, FX, T, t); },   // (v478 BB: the slabs and rings on the GPU, the words here without numbers)
   };
 
   /* ---------- the fight's pieces ---------- */
@@ -485,7 +488,8 @@ RiftFiend.define({ id: 'gharaal', hpK: 1.3, dmgK: 1.3, name: 'Gharaal', title: '
     prism(-0.55, 1.3, 0.28, -0.25, true); prism(0.6, 1.1, 0.26, 0.3, true); prism(-0.15, 1.9, 0.34, -0.08, false); prism(0.3, 1.55, 0.3, 0.12, false);
     if (typeof BAS !== 'undefined') BAS.eyeStone(c, X, Y - T * 0.7 * k, T * 0.95, 1, lw, { glow: true, col: CAL });
     c.restore(); }
-  function drawRubble(c, z, FX, T, t) { const X = FX.sx(z.x), Y = FX.sy(z.y), fade = Math.min(1, z.age / 0.15, (z.life - z.age) / 0.8); if (fade <= 0) return;
+  function drawRubble(c, z, FX, T, t) { if (FX.mem && FX.mem.bbGL) return;   // (v478 BB: the rubble drawn as basalt blocks by GHARAAL_GL's overlay)
+    const X = FX.sx(z.x), Y = FX.sy(z.y), fade = Math.min(1, z.age / 0.15, (z.life - z.age) / 0.8); if (fade <= 0) return;
     c.save(); c.globalAlpha = fade; c.translate(X, Y); slabArt(c, z.w * T * 0.92, z.h * T * 0.92, T * 0.3, z.a, Math.max(1.2, T * 0.06), z.seed || 1); c.restore(); }
   // a basalt slab (a rotated box seen from above and the south): top lit, the near faces shaded, cracks
   function slabArt(c, w, h, th, a, lw, seed) { const ca = Math.cos(a), sa = Math.sin(a), P = (x, y) => [x * ca - y * sa, x * sa + y * ca], cn = [P(-w / 2, -h / 2), P(w / 2, -h / 2), P(w / 2, h / 2), P(-w / 2, h / 2)], top = cn.map(p => [p[0], p[1] - th]);
@@ -495,6 +499,13 @@ RiftFiend.define({ id: 'gharaal', hpK: 1.3, dmgK: 1.3, name: 'Gharaal', title: '
     c.fillStyle = 'rgba(161,142,101,.35)'; c.beginPath(); c.ellipse(0, -th, w * 0.25, h * 0.15, a, 0, TAU); c.fill(); }
 
   /* ---------- the ground's living layer: marks, cones and their countdowns, glowing floor cracks ---------- */
+  /* (v478 BB) the words over GHARAAL_GL's light: no countdown numbers (its times are draining rings there) */
+  function airLabels(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!m || !M.P) return; const wk = FX.S.weak, lab = (w, s) => { if (w && !w.dead) cdLabel(c, s, FX.sx(w.x), FX.sy(w.y) - T * (w.r + 0.9), T, GOLD, T * 0.42); };
+    lab(wk.limb, 'EXPOSED LIMB ×2 · STRIKE IT'); lab(wk.eye, 'OPEN EYE · STRIKE IT'); lab(wk.beye0, 'BACK EYE ×2'); lab(wk.beye1, 'BACK EYE ×2');
+    if (M.W && M.W.node && !M.W.node.dead) { const n = M.W.node; cdLabel(c, 'CALCITE EYE NODE · BREAK IT', FX.sx(n.x), FX.sy(n.y) - T * 2.6, T, CAL_HI, T * 0.4); }
+    if (M.G && !M.G.resolved && !(M.W && M.G.state !== 'hold')) { const src = M.G.src, d = M.G.state === 'hold' ? 7 : 6; cdLabel(c, M.G.state === 'hold' ? 'THE GAZE' : 'LIDS OPENING', FX.sx(src.x + Math.cos(src.a) * d), FX.sy(src.y + Math.sin(src.a) * d), T, M.G.state === 'hold' ? '#FFFFFF' : RED_HI, T * 0.45); }
+    if (M.W) { const W = M.W; for (const E of W.eyes) if (!E.live && W.t >= E.openAt - 0.01) cdLabel(c, E.i ? 'THE SECOND WITNESS' : 'THE FIRST WITNESS', FX.sx(E.src.x + Math.cos(E.src.a) * 6), FX.sy(E.src.y + Math.sin(E.src.a) * 6), T, RED_HI, T * 0.42);
+      const P = W.pick; if (P && P.scr && P.scr.i !== P.j && !P.scr.moving) { const st = P.scr.stops[P.j]; cdLabel(c, 'SLIDE THE SCREEN HERE', FX.sx(st[0]), FX.sy(st[1]) + T * 1.0, T, GOLD, T * 0.38); } } }
   function cdLabel(c, s, x, y, T, col, sz) { c.save(); c.font = `900 ${Math.max(11, Math.round(sz || T * 0.5))}px ${arcFont}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = 'rgba(10,6,8,.85)'; c.strokeText(s, x, y); c.fillStyle = col || '#FFFFFF'; c.fillText(s, x, y); c.restore(); }
   function drawOverlay(c, FX, t, T) { const M = FX.mem, m = FX.m, C = FX.C; if (!M || !M.P || !m) return; const RX = rxOf(FX);
     c.save(); c.lineCap = 'round'; c.lineJoin = 'round';

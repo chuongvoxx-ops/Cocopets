@@ -11,13 +11,7 @@
 
 # (v476 HE: Rift 08, The Hollow Moon (+ Pisces gate), rebuilt and back in the artifact: its block removed (with HM's and HB's new files); the user: "don't worry about the Claude version")
 
-# Rift 09, The Basilica of the Veiled Eye (+ Libra gate)
-20zt-rift-09-stages.js
-20zt2-rift-09-basilica.js
-20zu-rift-gate-libra.js
-20zv-rift-fiend-basilica-1.js
-20zw-rift-fiend-basilica-2.js
-20zx-rift-fiend-basilica-3.js
+# (v478 BE: Rift 09, The Basilica of the Veiled Eye (+ Libra gate), rebuilt and back in the artifact: its block removed (with BM's and BB's new files))
 
 # Rift 10, The Sea of Fallen Colours (+ Sagittarius gate)
 20zn-rift-10-stages.js

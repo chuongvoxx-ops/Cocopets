@@ -17,7 +17,7 @@
    It is never still: its plates breathe in a ripple, its legs shuffle, its claws twitch, the lids blink one by one, the
    tail sways as it watches; it rocks back when struck. It dies by closing its lids one at a time and settling into
    calcite. */
-RiftFiend.define({ id: 'eshra', hpK: 1.25, dmgK: 1.25, name: 'Eshra', title: 'The Many-Lidded', color: '#D8D1BB', glow: '#E08A7E', accent: '#FFD2B8', biome: 'cloister', r: 2.6, els: ['earth', 'dark'], phases: 2 }, (() => {
+RiftFiend.define({ id: 'eshra', hpK: 1.42, dmgK: 1.45,   /* v478: 1.25x Tsukimochi's health (84 bars) and blows, the user's "25% harder than Rift 08"; before 1.25 / 1.25 */ name: 'Eshra', title: 'The Many-Lidded', color: '#D8D1BB', glow: '#E08A7E', accent: '#FFD2B8', biome: 'cloister', r: 2.6, els: ['earth', 'dark'], phases: 2 }, (() => {
   const { TAU, TN, sorted, hit } = RiftFiend, tubeLite = TN.tubeLite, K = DunFiend.KIT;
   const decay = (v, dt, k) => Math.max(0, (v || 0) - dt * k), toward = (v, want, dt, k) => (v || 0) + (want - (v || 0)) * Math.min(1, dt * k), lerp = (a, b, u) => a + (b - a) * u;
   const lerp3 = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
@@ -36,6 +36,8 @@ RiftFiend.define({ id: 'eshra', hpK: 1.25, dmgK: 1.25, name: 'Eshra', title: 'Th
   // the camera looks along (0, -1, -1); the key light from the upper left, a little toward the camera
   const VIEW = [0, Math.SQRT1_2, Math.SQRT1_2], LIGHT = norm3([-0.5, 0.32, 0.82]), LSCR = [-0.566, -0.824];
   const A = BAS.arena.eshra;
+  /* (v478 BB) the GPU model (ESHRA_GL, 20zva): the scorpion in 3D on this fight's own skeleton (RIG below); without it the 2D Eshra */
+  const EG = () => (typeof ESHRA_GL !== 'undefined' ? ESHRA_GL : null), egGPU = () => { const o = EG(); return !!(o && o.gpu()); }, KEEP2D = { every: 2, pad: 3 };
   const CYC1 = ['ray', 'scuttle', 'crush', 'ray', 'crush', 'scuttle'], CYC3 = ['ray', 'crush', 'scuttle', 'ray', 'scuttle', 'crush'];
   // the body: five dorsal plates behind a head plate (u from front to back), half-widths
   const PLATES = [[0.78, 1.55, 0.86], [0.3, 0.74, 1.12], [-0.18, 0.26, 1.18], [-0.66, -0.22, 1.14], [-1.1, -0.7, 1.02], [-1.45, -1.14, 0.82]];
@@ -59,9 +61,11 @@ RiftFiend.define({ id: 'eshra', hpK: 1.25, dmgK: 1.25, name: 'Eshra', title: 'Th
     drawProp(c, FX, p, X, Y, T) { c.translate(X, Y); const f = DunWorld.PROPS[p.kind]; if (f) f(c, T * p.s, p.v); },
     paintGround(c, A2) { paintOssuary(c, A2); },
     sky(c, W, H, t, cam, T) { paintVault(c, W, H, T); },
-    overlay(c, FX, t, T) { drawOverlay(c, FX, t, T); },
+    overlay(c, FX, t, T) { { const o = EG(); if (o && o.overlay(c, FX, t, T)) return; } drawOverlay(c, FX, t, T); },   // (v478 BB: its marks on the GPU; the 2D when the painter is lost)
+    RIG: { PLATES, JAW_U, JAW_L, pose: (m, M) => pose(m, M), tailPose: (P, M, me) => tailPose(P, M, me), legPose: (P, M, sd, k) => legPose(P, M, sd, k), clawPose: (P, M, sd) => clawPose(P, M, sd), pillars: FX => pillars(FX) },   // (v478 BB: the fight's skeleton for ESHRA_GL)
+    get MODEL() { return EG(); }, preload(P) { const o = EG(); return o ? o.preload(P) : []; },   // (v478 BB)
     /* ---- the fight ---- */
-    init(FX) { const M = FX.mem, m = FX.m; m.noTouch = true; m.act = 'enter';
+    init(FX) { const M = FX.mem, m = FX.m; m.noTouch = true; m.act = 'enter'; if (egGPU()) EG().init(FX);   // (v478 BB: its warnings marked for light)
       Object.assign(M, { mod: stageMod(FX), bt: 0, hd: Math.PI / 2, hdTo: Math.PI / 2, rise: 0, settle: 0, calc: 0, tailDrop: 1, tailA: Math.PI / 2, tailV: 0, tailTo: Math.PI / 2, tailK: 5, tailC: 3.5, rear: 0, rearTo: 0, reach: 0, reachTo: 0,
         raise: 0, raiseTo: 0, slam: 0, slamTo: 0, lean: 0, leanTo: 0, crouch: 0, recoil: 0, reel: 0, glare: 0, glareTo: 0, fire: 0, lidK: [0, 0, 0], lidTo: 0.55, blinkT: 3, blinkU: -1, flinch: 0, eyeHit: 0, twitch: 0, twitchT: 2,
         gait: 0, spdK: 0, px: m.x, py: m.y, orb: null, odir: 1, picks: 0, nextAct: null, ry: null, cr: null, sc: null, mkA: null, mk: null, fall: null, scorch: [], marks: [], seen: {}, taught: false, flared: false, wasStun: false, stunKind: null, end: null, plEyes: 0, E: null,
@@ -135,9 +139,9 @@ RiftFiend.define({ id: 'eshra', hpK: 1.25, dmgK: 1.25, name: 'Eshra', title: 'Th
     ending(FX, m) { const M = FX.mem; clearActs(FX, m, M); if (FX.S.weak.eye) FX.weak('eye', 0, 0, 0, 0, false); M.end = { t: 0 }; FX.H.sfx.hum();
       return { title: 'THE LIDS CLOSE', sub: 'Eshra the Many-Lidded settles into calcite', col: CALCITE_HI, delay: 4.2, bannerAt: 1.6 }; },
     camFocus(FX, m) { const M = FX.mem, me = FX.me; if (!M || !M.stat || m.act === 'enter') return null; const x = m.x, y = m.y - 1.8, d = Math.hypot(x - me.x, y - me.y) || 1; return { x, y, k: Math.min(0.35, 3.4 / d) }; },
-    keep: { every: 2, pad: 3 },
-    draw(c, FX, m, X, Y, T, t) { drawEshra(c, FX, m, X, Y, T, t); },
-    drawFx(c, FX, T, t) { const M = FX.mem, m = FX.m; if (m && m.dead && M && M.end) drawEshra(c, FX, m, FX.sx(m.x), FX.sy(m.y), T, t); drawAir(c, FX, T, t); },
+    get keep() { return egGPU() ? null : KEEP2D; },   // (v478 BB: the GPU model drawn every frame in one pass)
+    draw(c, FX, m, X, Y, T, t) { { const o = EG(); if (o && o.draw(c, FX, m, X, Y, T, t)) return; } drawEshra(c, FX, m, X, Y, T, t); },   // (v478 BB)
+    drawFx(c, FX, T, t) { const M = FX.mem, m = FX.m; if (m && m.dead && M && M.end) { const o = EG(); if (!(o && o.draw(c, FX, m, FX.sx(m.x), FX.sy(m.y), T, t))) drawEshra(c, FX, m, FX.sx(m.x), FX.sy(m.y), T, t); } { const o = EG(); if (o) o.drawFx(c, FX, T, t); } drawAir(c, FX, T, t); },   // (v478 BB: the settled body, then the air's light on the GPU; drawAir keeps the labels only, M.bbAir)
   };
 
   /* ---------- the stage's pillars ---------- */
@@ -467,7 +471,8 @@ RiftFiend.define({ id: 'eshra', hpK: 1.25, dmgK: 1.25, name: 'Eshra', title: 'Th
       else { softLine(c, X0, Y0, X1, Y1, T * 2.0, WARN, 3.2); softLine(c, X0, Y0, X1, Y1, T * 0.6, '#FFE8DC', 2.4); }
       if (R.cutI >= 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.4 + 0.4 * u; blitSized(c, glowSprite(RED_HI), X1 - T * 1.2, Y1 - T * 1.2, T * 2.4, T * 2.4); c.restore(); } } }
   /* ---------- in the air: the tether, the ray, the mark over the pillar, labels ---------- */
-  function drawAir(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!m || !M || !M.stat || !M.E) return; const sx = FX.sx, sy = FX.sy, me = FX.me, E = M.E, EX = sx(E[0]), EY = sy(E[1]) - E[2] * T, P = pillars(FX), pu = 0.5 + 0.5 * Math.sin(t * 10);
+  function drawAir(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!m || !M || !M.stat || !M.E) return; if (M.bbAir) { airLabels(c, FX, T, t); return; }   // (v478 BB: the light drawn by ESHRA_GL; only the words here, no numbers)
+    const sx = FX.sx, sy = FX.sy, me = FX.me, E = M.E, EX = sx(E[0]), EY = sy(E[1]) - E[2] * T, P = pillars(FX), pu = 0.5 + 0.5 * Math.sin(t * 10);
     const R = M.ry; if (R && !m.dead && (R.st === 'tether' || R.st === 'fire')) { const ca = Math.cos(R.dir), sa = Math.sin(R.dir), u = R.st === 'fire' ? 1 : clamp((R.age - R.t1) / R.tether, 0, 1), PX = sx(me.x), PY = sy(me.y) - T * 0.6;
       if (R.st === 'tether') {
         if (!R.broken) { // the tether: a red thread from eye to pet, beads running down it, a countdown over the pet
@@ -485,6 +490,17 @@ RiftFiend.define({ id: 'eshra', hpK: 1.25, dmgK: 1.25, name: 'Eshra', title: 'Th
     if (m.dead) return;
     const Cr = M.cr; if (Cr && Cr.st === 'wind') lab(c, sx(m.x + Math.cos(Cr.a) * 3.5), sy(m.y + Math.sin(Cr.a) * 3.5) + T * 0.2, 'CLAW CRUSH · flank it', WARN, T, 0.34);
     if (m.stunT > 0 && M.stunKind === 'reel') { lab(c, EX, EY - T * 1.6, `REELING ${m.stunT.toFixed(1)}s`, HOT, T, 0.38); const w = FX.S.weak.eye; if (w && !w.dead) lab(c, EX, EY + T * 1.1, 'EYE · strike it', '#FFFFFF', T, 0.3); } }
+  /* (v478 BB) the words over the GPU's light: no countdown numbers (the tether's seconds and the reel are draining rings, ESHRA_GL) */
+  function airLabels(c, FX, T, t) { const M = FX.mem, m = FX.m, sx = FX.sx, sy = FX.sy, me = FX.me, E = M.E, EX = sx(E[0]), EY = sy(E[1]) - E[2] * T, P = pillars(FX), R = M.ry;
+    if (R && !m.dead && R.st === 'tether') { const PX = sx(me.x), PY = sy(me.y) - T * 0.6;
+      if (!R.broken) { if (R.locked) lab(c, PX, PY - T * 1.5, 'LOCKED', WARN, T, 0.42); else lab(c, PX, PY - T * 1.7, 'HIDE BEHIND A PILLAR', '#FFE0D6', T, 0.3); }
+      else lab(c, sx(R.ox + Math.cos(R.dir) * R.cut), sy(R.oy + Math.sin(R.dir) * R.cut) - T * 2.4, 'TETHER BROKEN', '#9CFFD8', T, 0.32); }
+    if (M.mk) { const Q = P[M.mk.i]; if (Q && !Q.gone) { const pu = 0.5 + 0.5 * Math.sin(t * 10), X = sx(Q.x), Y = sy(Q.y) - T * 5.6 - Math.sin(t * 2) * T * 0.15; BAS.eyeStone(c, X, Y, T * 1.0, 0.7 + 0.3 * pu, Math.max(1.3, T * 0.05), { glow: false });
+      lab(c, X, Y - T * 0.85, M.mk.st === 'marked' ? 'MARKED' : M.mk.st === 'cracked' ? 'CRACKED · one more cycle' : 'FALLING', M.mk.st === 'marked' ? RED_HI : WARN, T, 0.3);
+      if (M.mk.st !== 'marked' && Math.random() < 0.3) FX.H.part({ kind: 'shard', x: Q.x + FX.rnd(-0.8, 0.8), y: Q.y - FX.rnd(1, 4), vx: FX.rnd(-0.5, 0.5), vy: 0, g: 10, life: 0.5, max: 0.5, size: 2, rot: 0, vr: 4, color: CALCITE_D }); } }
+    if (m.dead) return;
+    const Cr = M.cr; if (Cr && Cr.st === 'wind') lab(c, sx(m.x + Math.cos(Cr.a) * 3.5), sy(m.y + Math.sin(Cr.a) * 3.5) + T * 0.2, 'CLAW CRUSH · flank it', WARN, T, 0.34);
+    if (m.stunT > 0 && M.stunKind === 'reel') { lab(c, EX, EY - T * 2.2, 'REELING', HOT, T, 0.38); const w = FX.S.weak.eye; if (w && !w.dead) lab(c, EX, EY + T * 1.1, 'EYE · strike it', '#FFFFFF', T, 0.3); } }
 })());
 /* (the Ossuary's make() in 20zt2 retiles as it blanks the pillars' tiles, which on a fiend arena runs before the dungeon
    has made its tile cache (a ReferenceError that stops the stage loading). There is nothing cached yet to clear, so the

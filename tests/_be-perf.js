@@ -1,0 +1,20 @@
+// v478 BE: GPU counters in the Basilica's busiest environment moments (SwiftShader in headless Chromium: relative numbers only, NOT device
+// timings): a dense Outer Cloister wave (every monster of the stage pulled round the pet, laser tells, props breaking), the Blind
+// Pilgrimage (three pylons' cones, screens, shadows), the Procession (the long screen, three pylons), the Gharaal arena (the wall eye,
+// four screens, banners, plants). Per moment: frames in 4 s, frame ms (mean / max), FGFX flushes and 2D copies a frame, the most quads in
+// one frame, monsters alive, the GPU's cone slices drawn. env HTML, ONLY (comma list of moments), LOWFX
+const { open } = require('./_be-lib');
+(async () => {
+  const T = await open({ fast: true, lowFx: !!process.env.LOWFX }), M = T.M, only = process.env.ONLY ? process.env.ONLY.split(',') : null;
+  const measure = () => M(async () => { const D = window.__pp.arc.game._dbg, NG = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX, fr = () => new Promise(r => requestAnimationFrame(r)); let frames = 0, maxQ = 0, maxCp = 0, maxMs = 0, last = performance.now(); const fl0 = NG && NG.stats ? NG.stats.frames : 0, cp0 = self.PERF ? PERF.cpAcc : 0, t0 = performance.now(), s0 = window.BAS_ARENA.stats;
+    while (performance.now() - t0 < 4000) { await fr(); const n = performance.now(); maxMs = Math.max(maxMs, n - last); last = n; frames++; if (D.me && !D.me.dead) D.me.hp = D.ST.hp; if (NG && NG.stats) maxQ = Math.max(maxQ, NG.stats.quads || 0); if (self.PERF) maxCp = Math.max(maxCp, PERF.cpF || 0); }
+    const A = window.BAS_PROPS, s = A.stats, s1 = window.BAS_ARENA.stats; return { frames, msMean: +(4000 / frames).toFixed(1), msMax: +maxMs.toFixed(0), flushesPerFrame: NG && NG.stats ? +((NG.stats.frames - fl0) / frames).toFixed(2) : null, copiesPerFrame: self.PERF ? +((PERF.cpAcc - cp0) / frames).toFixed(2) : null, maxCopies: maxCp, maxQuads: maxQ, alive: D.mons.filter(m => !m.dead).length, conesPerFrame: +((s1.cones - s0.cones) / frames).toFixed(2), slicesPerFrame: +((s1.slices - s0.slices) / frames).toFixed(2), cachedPics: s.cached, textures: s.textures, picMB: +(s.px * 4 / 1048576).toFixed(1), glmBuffers: typeof GLM !== 'undefined' && GLM.stats ? GLM.stats.buffers : null }; });
+  const moments = [
+    ['cloister-wave', 0, async () => { await T.run(1.5, 10); await M(() => { const D = window.__pp.arc.game._dbg, me = D.me; let i = 0; for (const m of D.mons) { if (m.dead || m.boss) continue; const a = i * 2.4, r = 3 + (i % 5); const x = me.x + Math.cos(a) * r, y = me.y + Math.sin(a) * r; if (D.walkAt(Math.floor(x), Math.floor(y))) { m.x = x; m.y = y; } m.frozen = 0; m.aggro = true; i++; if (i >= 40) break; } const L = (D.hazards || D.HZ || []).filter(h => h.area); for (const h of L) h.t = 0.2; for (const p of (D.propList || []).slice(0, 4)) { let n = 0; while (!p.broken && n++ < 20) D.RES.hitProp(p, 'gold', 1); } }); await T.run(1, 10); }],
+    ['pilgrimage', 1, async () => { await T.run(1.6, 10); await M(() => { const D = window.__pp.arc.game._dbg, md = D.RIFT.self.mod; md.S.intro = false; const sc = md.secs[0]; sc.scr.goTo(sc.good); D.me.x = sc.p.x + 1; D.me.y = sc.p.y + 5; }); await T.run(1.5, 10); }],
+    ['procession', 7, async () => { await T.run(1.6, 10); await M(() => { const D = window.__pp.arc.game._dbg, md = D.RIFT.self.mod; md.S.intro = false; D.me.x = md.scr.x; D.me.y = md.scr.y + 2; }); await T.run(1.5, 10); }],
+    ['sanctum', 8, async () => { await T.run(4, 20); }],
+  ];
+  for (const [name, si, prep] of moments) { if (only && !only.includes(name)) continue; try { await T.stage(si); await prep(); const r = await measure(); console.log(name, 'BE on ', JSON.stringify(r)); await M(() => { window.__BASP = 0; window.__BSKY = 0; }); await T.run(0.3, 6); const r2 = await measure(); console.log(name, 'BE off', JSON.stringify(r2)); await M(() => { window.__BASP = 1; window.__BSKY = 1; }); } catch (e) { console.log(name, 'ERR', String(e).slice(0, 200)); } }
+  console.log('errors', JSON.stringify(T.errors.slice(0, 5))); await T.browser.close();
+})();

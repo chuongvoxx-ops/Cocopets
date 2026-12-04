@@ -87,6 +87,7 @@
      RIFT_FIENDS is not touched here: the three fiend files register eshra, thessarym and gharaal themselves. */
 const BAS = { BLACK: '#242428', BLACK_HI: '#3A3A42', BLACK_D: '#141416', OCHRE: '#A18E65', OCHRE_HI: '#C4B38C', OCHRE_D: '#6E6046', CALCITE: '#D8D1BB', CALCITE_HI: '#F0EBDB', CALCITE_D: '#B3AB95',
   RED: '#BF675D', RED_HI: '#E08A7E', RED_D: '#8A4640', WARN: '#FF4D6D', INK: '#1A1A1E', SHADOW: '#3A3832' };
+BAS.gl = BAS.gl || {};   // v478 BE: the GPU files' hooks (20zt3/20zt3b/20zt5/...): BAS.gl.<part>(...same args...) returns true when it drew the part; else the 2D below
 (() => {
   const TAU = Math.PI * 2, { BLACK, BLACK_HI, BLACK_D, OCHRE, OCHRE_HI, OCHRE_D, CALCITE, CALCITE_HI, CALCITE_D, RED, RED_HI, RED_D, WARN, INK } = BAS;
   const { PROPS } = DunWorld, { LN, shade, stroke, lwOf, MP, EXT, NF } = DunArt;
@@ -163,7 +164,7 @@ const BAS = { BLACK: '#242428', BLACK_HI: '#3A3A42', BLACK_D: '#141416', OCHRE: 
     const k = o.cracked || 0; if (k > 0) { c.strokeStyle = 'rgba(20,18,24,.8)'; c.lineWidth = Math.max(1.2, lw * (0.6 + k)); c.beginPath(); c.moveTo(x - w * 0.3, y - h * 0.15); c.lineTo(x - w * 0.05, y - h * 0.35); c.lineTo(x - w * 0.3, y - h * 0.5); c.lineTo(x + w * 0.1, y - h * (0.5 + k * 0.3)); c.stroke(); if (k > 0.5) { c.beginPath(); c.moveTo(x + w * 0.4, y - h * 0.3); c.lineTo(x + w * 0.1, y - h * 0.45); c.stroke(); } glowIn(c, x, y - h * 0.4, w * 1.4, RED_HI, 0.3 * k); } }
   /* the eye pylon: a tall tapering black monolith on a stepped foot with calcite bands, a great red eye near its top
      behind two stone lids; pyl = { a, open, preview }: the pupil looks along a, the lids part by open */
-  function pylonArt(c, x, y, T, pyl) { const lw = lw0(T), H = T * 3.6, wb = T * 0.5, wt = T * 0.3;
+  function pylonArt(c, x, y, T, pyl) { if (BAS.gl.pylon && BAS.gl.pylon(c, x, y, T, pyl)) return;   /* v478 BE */ const lw = lw0(T), H = T * 3.6, wb = T * 0.5, wt = T * 0.3;
     c.fillStyle = 'rgba(20,18,24,.32)'; ell(c, x, y + T * 0.06, T * 0.9, T * 0.32); c.fill();
     block(c, x, y, T * 1.3, T * 0.3, T * 0.18, BLACK_HI, lw); block(c, x, y - T * 0.3, T * 1.0, T * 0.22, T * 0.14, shadeC(OCHRE, -0.2), lw);
     const y0 = y - T * 0.52; c.beginPath(); c.moveTo(x - wb, y0); c.lineTo(x - wt, y0 - H); c.lineTo(x + wt, y0 - H); c.lineTo(x + wb, y0); c.closePath(); c.fillStyle = cylG(c, x - wb, x + wb, BLACK_HI, BLACK_D); c.fill(); ink(c, lw);
@@ -180,7 +181,7 @@ const BAS = { BLACK: '#242428', BLACK_HI: '#3A3A42', BLACK_D: '#141416', OCHRE: 
     for (const u of [-0.6, 0, 0.6]) { c.beginPath(); c.moveTo(x + u * wt - T * 0.07, y0 - H); c.lineTo(x + u * wt, y0 - H - T * 0.32 - Math.abs(u) * -T * 0.1); c.lineTo(x + u * wt + T * 0.07, y0 - H); c.closePath(); c.fillStyle = BLACK_HI; c.fill(); ink(c, lw * 0.7); } }
   /* a screen's sheet: a pale calcite slab len wide and 1.6 tall standing on its rail, an ochre band, a black handle bar,
      a closed eye carved in it; drawn as a flat sheet with the side you see slightly lit */
-  function screenArt(c, X, scr) { const T = X.Tz(), lw = lw0(T), e = scr.ends(), X0 = X.sx(e[0][0]), Y0 = X.sy(e[0][1]), X1 = X.sx(e[1][0]), Y1 = X.sy(e[1][1]), H = T * 1.6;
+  function screenArt(c, X, scr) { if (BAS.gl.screen && BAS.gl.screen(c, X, scr)) return;   /* v478 BE */ const T = X.Tz(), lw = lw0(T), e = scr.ends(), X0 = X.sx(e[0][0]), Y0 = X.sy(e[0][1]), X1 = X.sx(e[1][0]), Y1 = X.sy(e[1][1]), H = T * 1.6;
     // the sheet stands on its segment; it is drawn sheared a little toward its +a side when it runs up the screen, so a
     // north–south sheet still shows its face: local x runs along the sheet (0..L px), local y up it (0..H px)
     const ax = X1 - X0, ay = Y1 - Y0, L = Math.hypot(ax, ay) || 1, sh = -Math.sin(scr.a) * H * 0.42, hh = Math.sqrt(H * H - sh * sh), th = Math.max(2, T * 0.13);
@@ -203,7 +204,7 @@ const BAS = { BLACK: '#242428', BLACK_HI: '#3A3A42', BLACK_D: '#141416', OCHRE: 
     if (scr.locked) label(c, 'THE SCREEN WAITS', (X0 + X1) / 2 + sh / 2, (Y0 + Y1) / 2 - hh - T * 0.25, T * 0.22, CALCITE_HI);
     c.restore(); }
   /* the great sealed eye of the sanctuary's north wall: eye = { x, y, w, open } in world tiles (x, y its centre) */
-  function wallEye(c, X, eye) { const T = X.Tz(), Xs = X.sx(eye.x), Ys = X.sy(eye.y), W = eye.w * T, lw = lw0(T) * 1.4, open = clamp(eye.open || 0, 0, 1);
+  function wallEye(c, X, eye) { if (BAS.gl.wallEye && BAS.gl.wallEye(c, X, eye)) return;   /* v478 BE */ const T = X.Tz(), Xs = X.sx(eye.x), Ys = X.sy(eye.y), W = eye.w * T, lw = lw0(T) * 1.4, open = clamp(eye.open || 0, 0, 1);
     c.save(); c.fillStyle = 'rgba(20,18,24,.4)'; ell(c, Xs, Ys + W * 0.06, W * 0.58, W * 0.3); c.fill();
     // the stone brow and the four wedge lids round it
     c.beginPath(); c.moveTo(Xs - W * 0.62, Ys + W * 0.02); c.quadraticCurveTo(Xs, Ys - W * 0.48, Xs + W * 0.62, Ys + W * 0.02); c.quadraticCurveTo(Xs, Ys + W * 0.42, Xs - W * 0.62, Ys + W * 0.02); c.closePath(); c.fillStyle = cylG(c, Xs - W * 0.6, Xs + W * 0.6, BLACK_HI, BLACK_D); c.fill(); ink(c, lw);
@@ -213,7 +214,7 @@ const BAS = { BLACK: '#242428', BLACK_HI: '#3A3A42', BLACK_D: '#141416', OCHRE: 
     c.fillStyle = rgba(OCHRE, 0.8); c.fillRect(Xs - W * 0.66, Ys - W * 0.5, W * 1.32, Math.max(2, T * 0.08)); c.restore(); }
   /* the red light of the ceiling slits: parallel stripes across the floor, anchored to the world, desaturated and
      unoutlined so they never read as lanes; k their strength */
-  function stripes(c, X, k) { const T = X.Tz(), W = X.W(), Hh = X.H(), nx = 0.42, ny = 0.907, sp = 7.5, w = 1.25, t = X.g.t;
+  function stripes(c, X, k) { if (BAS.gl.stripes && BAS.gl.stripes(c, X, k)) return;   /* v478 BE */ const T = X.Tz(), W = X.W(), Hh = X.H(), nx = 0.42, ny = 0.907, sp = 7.5, w = 1.25, t = X.g.t;
     const cx = X.me.x, cy = X.me.y, s0 = cx * nx + cy * ny, L = Math.hypot(W, Hh) * 1.2, ang = Math.atan2(nx, -ny);
     c.save(); for (let i = -4; i <= 4; i++) { const s = (Math.round(s0 / sp) + i) * sp, px = nx * s, py = ny * s, Xs = X.sx(px), Ys = X.sy(py), br = 0.75 + 0.25 * Math.sin(t * 0.7 + i * 1.3);
       c.save(); c.translate(Xs, Ys); c.rotate(ang); const g = c.createLinearGradient(0, -w * T, 0, w * T); g.addColorStop(0, rgba(RED, 0)); g.addColorStop(0.3, rgba(RED, 0.2 * k * br)); g.addColorStop(0.7, rgba(RED, 0.2 * k * br)); g.addColorStop(1, rgba(RED, 0)); c.fillStyle = g; c.fillRect(-L, -w * T, L * 2, w * T * 2);
@@ -233,16 +234,20 @@ const BAS = { BLACK: '#242428', BLACK_HI: '#3A3A42', BLACK_D: '#141416', OCHRE: 
   function screensOf(X) { return (X ? ctx(X) : CUR || { screens: [] }).screens; }
   function inShadow(x, y, src) { for (const s of screensOf()) { const P = shadowOf(s, src); if (P && inPoly(x, y, P)) return true; } return false; }
   function gazeSeen(x, y, src) { if (!inCone(x, y, src)) return false; if (inShadow(x, y, src)) return false; const X = CUR && CUR.X; if (X && X.los && !X.los(src.x, src.y, x, y)) return false; return true; }
-  function drawShadow(c, X, P, k) { const T = X.Tz(); c.save(); c.beginPath(); P.forEach((p, i) => i ? c.lineTo(X.sx(p[0]), X.sy(p[1])) : c.moveTo(X.sx(p[0]), X.sy(p[1]))); c.closePath();
+  function drawShadow(c, X, P, k) { if (BAS.gl.shadow && BAS.gl.shadow(c, X, P, k)) return;   /* v478 BE */ const T = X.Tz(); c.save(); c.beginPath(); P.forEach((p, i) => i ? c.lineTo(X.sx(p[0]), X.sy(p[1])) : c.moveTo(X.sx(p[0]), X.sy(p[1]))); c.closePath();
     c.fillStyle = `rgba(28,26,34,${0.5 * k})`; c.fill(); c.strokeStyle = `rgba(20,18,24,${0.9 * k})`; c.lineWidth = Math.max(2, T * 0.09); c.stroke(); c.strokeStyle = rgba(CALCITE_HI, 0.75 * k); c.lineWidth = Math.max(1, T * 0.03); c.stroke();
     const cx = (P[0][0] + P[1][0] + P[2][0] + P[3][0]) / 4, cy = (P[0][1] + P[1][1] + P[2][1] + P[3][1]) / 4; c.globalAlpha = k; closedEye(c, X.sx(cx), X.sy(cy) - T * 0.1, T * 0.9, CALCITE_HI, Math.max(1.5, T * 0.06)); c.restore(); }
   /* one gaze cone in the game's warning red, the screens' shadows cut into it */
-  function drawCone(c, X, src, k) { const T = X.Tz(), Xs = X.sx(src.x), Ys = X.sy(src.y), len = (src.len || 9) * T, sp = src.spread == null ? 0.42 : src.spread, t = X.g.t; k = k == null ? 1 : k;
+  function coneTint(c, X, src, k) { const T = X.Tz(), Xs = X.sx(src.x), Ys = X.sy(src.y), len = (src.len || 9) * T, sp = src.spread == null ? 0.42 : src.spread; k = k == null ? 1 : k;   // v478 lead: under the GPU cone, the 2D's plain tint of the watched ground (the GPU's light alone vanished on pale calcite), the screens' shadows left clear
+    c.save(); c.beginPath(); c.moveTo(Xs, Ys); c.arc(Xs, Ys, len, src.a - sp, src.a + sp); c.closePath(); c.clip(); c.beginPath(); c.rect(Xs - len - 2, Ys - len - 2, len * 2 + 4, len * 2 + 4);
+    for (const s of screensOf()) { const P = shadowOf(s, src); if (P && P.length > 2) P.forEach((p, i) => i ? c.lineTo(X.sx(p[0]), X.sy(p[1])) : c.moveTo(X.sx(p[0]), X.sy(p[1]))); }
+    c.fillStyle = rgba(WARN, 0.3 * k); c.fill("evenodd"); c.restore(); }
+  function drawCone(c, X, src, k) { if (BAS.gl.cone && BAS.gl.cone(c, X, src, k)) { coneTint(c, X, src, k); return; }   /* v478 BE; the tint v478 lead */ const T = X.Tz(), Xs = X.sx(src.x), Ys = X.sy(src.y), len = (src.len || 9) * T, sp = src.spread == null ? 0.42 : src.spread, t = X.g.t; k = k == null ? 1 : k;
     const cone = () => { c.beginPath(); c.moveTo(Xs, Ys); c.arc(Xs, Ys, len, src.a - sp, src.a + sp); c.closePath(); };
     c.save(); cone(); c.fillStyle = rgba(WARN, 0.16 * k); c.fill(); c.strokeStyle = rgba(WARN, 0.7 * k); c.lineWidth = 2; c.stroke();
     c.save(); cone(); c.clip(); c.globalCompositeOperation = 'lighter'; const pu = ((t * 0.9) % 1); c.strokeStyle = rgba(WARN, 0.35 * k * (1 - pu)); c.lineWidth = 3; c.beginPath(); c.arc(Xs, Ys, len * pu, src.a - sp, src.a + sp); c.stroke(); c.restore();
     c.save(); cone(); c.clip(); for (const s of screensOf()) { const P = shadowOf(s, src); if (P) drawShadow(c, X, P, k); } c.restore(); c.restore(); }
-  function drawPreview(c, X, src, a) { const T = X.Tz(), Xs = X.sx(src.x), Ys = X.sy(src.y), len = (src.len || 9) * T, sp = src.spread == null ? 0.42 : src.spread; c.save(); c.setLineDash([T * 0.25, T * 0.2]); c.lineDashOffset = -X.g.t * T; c.strokeStyle = rgba(WARN, 0.55); c.lineWidth = 2; c.beginPath(); c.moveTo(Xs, Ys); c.arc(Xs, Ys, len, a - sp, a + sp); c.closePath(); c.stroke(); c.fillStyle = rgba(WARN, 0.05); c.fill(); c.restore(); }
+  function drawPreview(c, X, src, a) { if (BAS.gl.preview && BAS.gl.preview(c, X, src, a)) return;   /* v478 BE */ const T = X.Tz(), Xs = X.sx(src.x), Ys = X.sy(src.y), len = (src.len || 9) * T, sp = src.spread == null ? 0.42 : src.spread; c.save(); c.setLineDash([T * 0.25, T * 0.2]); c.lineDashOffset = -X.g.t * T; c.strokeStyle = rgba(WARN, 0.55); c.lineWidth = 2; c.beginPath(); c.moveTo(Xs, Ys); c.arc(Xs, Ys, len, a - sp, a + sp); c.closePath(); c.stroke(); c.fillStyle = rgba(WARN, 0.05); c.fill(); c.restore(); }
   function source(X, src) { const C = ctx(X); if (!C.sources.includes(src)) C.sources.push(src); return src; }
   function unsource(X, src) { const C = ctx(X), i = C.sources.indexOf(src); if (i >= 0) C.sources.splice(i, 1); }
 
@@ -263,7 +268,7 @@ const BAS = { BLACK: '#242428', BLACK_HI: '#3A3A42', BLACK_D: '#141416', OCHRE: 
       for (let i = 0; i < 3; i++) { const sx = x0 + i * (w / 3) + 2, sw = w / 3 - 4, f = clamp(k - i, 0, 1); c.fillStyle = 'rgba(255,255,255,.1)'; GFX.rr(c, sx, y, sw, h, 5); c.fill(); if (f > 0) { c.save(); GFX.rr(c, sx, y, sw, h, 5); c.clip(); const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, CALCITE_HI); g.addColorStop(1, CALCITE_D); c.fillStyle = g; c.fillRect(sx, y, sw * f, h); c.fillStyle = 'rgba(20,18,24,.35)'; for (let j = 0; j < 4; j++) c.fillRect(sx + sw * f * (0.15 + j * 0.22), y + (j % 2) * h * 0.5, 1.2, h * 0.5); c.restore(); } }
       if (this.seen || this.rooted > 0) { c.strokeStyle = rgba(WARN, 0.8 + 0.2 * Math.sin(X.g.t * 12)); c.lineWidth = 2; GFX.rr(c, x0 - 4, y - 4, w + 8, h + 8, 9); c.stroke(); }
       c.restore(); label(c, this.rooted > 0 ? 'CALCIFIED · ROOTED' : this.seen ? 'SEEN · CALCIFICATION ' + Math.floor(k) + '/3' : 'CALCIFICATION ' + Math.floor(k) + '/3', W / 2, y + h + 17, 13, this.seen || this.rooted > 0 ? WARN : CALCITE_HI); },
-    drawFeet(c, X) { const k = this.rooted > 0 ? 1 : this.k / 3; if (k <= 0.01) return; const me = X.me, T = X.Tz(), Xs = X.sx(me.x), Ys = X.sy(me.y), r = T * 0.5, hgt = T * (this.rooted > 0 ? 0.8 : 0.1 + k * 0.5);
+    drawFeet(c, X) { if (BAS.gl.feet && BAS.gl.feet(c, X, this)) return;   /* v478 BM: the stone on the GPU (20zt5) */ const k = this.rooted > 0 ? 1 : this.k / 3; if (k <= 0.01) return; const me = X.me, T = X.Tz(), Xs = X.sx(me.x), Ys = X.sy(me.y), r = T * 0.5, hgt = T * (this.rooted > 0 ? 0.8 : 0.1 + k * 0.5);
       c.save(); c.globalAlpha = 0.95; c.beginPath(); for (let i = 0; i <= 10; i++) { const u = i / 10, x = Xs - r + u * r * 2, bump = hh(i, Math.floor(me.x * 3), 5) * 0.35; c.lineTo(x, Ys + T * 0.1 - hgt * (0.55 + bump) * Math.sin(u * Math.PI)); } c.lineTo(Xs + r, Ys + T * 0.18); c.lineTo(Xs - r, Ys + T * 0.18); c.closePath();
       const g = c.createLinearGradient(0, Ys - hgt, 0, Ys + T * 0.2); g.addColorStop(0, CALCITE_HI); g.addColorStop(1, CALCITE_D); c.fillStyle = g; c.fill(); ink(c, Math.max(1.2, T * 0.05));
       c.strokeStyle = 'rgba(20,18,24,.4)'; c.lineWidth = 1; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(Xs - r * 0.5 + i * r * 0.5, Ys + T * 0.15); c.lineTo(Xs - r * 0.4 + i * r * 0.45, Ys + T * 0.15 - hgt * 0.4); c.stroke(); }
@@ -274,7 +279,7 @@ const BAS = { BLACK: '#242428', BLACK_HI: '#3A3A42', BLACK_D: '#141416', OCHRE: 
   function dropsTick(C, dt) { const X = C.X, me = X.me; for (const d of C.drops) { d.life -= dt; d.x += d.vx * dt; d.y += d.vy * dt; const tx = Math.floor(d.x), ty = Math.floor(d.y); if (X.tileAt(tx, ty) === T_SOLID) { d.life = 0; X.sparks(d.x, d.y, CALCITE_HI, 5, 3); continue; }
       if (!me.dead && Math.hypot(me.x - d.x, me.y - d.y) < me.r + d.r) { if (me.dodge) continue; d.life = 0; X.hurtPet(d.dmg, d.src); calcify.add(1, X); X.text(me.x, me.y - 1.8, 'Petrifying!', CALCITE_HI, 13); X.sparks(d.x, d.y, CALCITE_HI, 8, 4); } }
     for (let i = C.drops.length - 1; i >= 0; i--) if (C.drops[i].life <= 0) C.drops.splice(i, 1); }
-  function dropsDraw(c, C) { const X = C.X, T = X.Tz(), t = X.g.t; for (const d of C.drops) { const Xs = X.sx(d.x), Ys = X.sy(d.y), r = d.r * T; c.save(); c.fillStyle = 'rgba(20,18,24,.25)'; ell(c, Xs, Ys + T * 0.1, r * 0.9, r * 0.35); c.fill(); const Y2 = Ys - T * 0.35 + Math.sin(t * 6 + d.ph) * T * 0.03;
+  function dropsDraw(c, C) { if (BAS.gl.drops && BAS.gl.drops(c, C)) return;   /* v478 BM: the droplets on the GPU (20zt5) */ const X = C.X, T = X.Tz(), t = X.g.t; for (const d of C.drops) { const Xs = X.sx(d.x), Ys = X.sy(d.y), r = d.r * T; c.save(); c.fillStyle = 'rgba(20,18,24,.25)'; ell(c, Xs, Ys + T * 0.1, r * 0.9, r * 0.35); c.fill(); const Y2 = Ys - T * 0.35 + Math.sin(t * 6 + d.ph) * T * 0.03;
       glowIn(c, Xs, Y2, r * 2.2, RED_HI, 0.35); c.beginPath(); c.moveTo(Xs - d.vx / Math.hypot(d.vx, d.vy) * r * 1.6, Y2 - d.vy / Math.hypot(d.vx, d.vy) * r * 1.0); c.arc(Xs, Y2, r, 0, TAU); c.closePath(); c.fillStyle = shade(c, CALCITE_HI, r, Xs - r * 0.3, Y2 - r * 0.3, 0.4); c.fill(); ink(c, Math.max(1, T * 0.04));
       c.fillStyle = RED; c.beginPath(); c.arc(Xs, Y2, r * 0.42, 0, TAU); c.fill(); c.fillStyle = INK; c.beginPath(); c.arc(Xs, Y2, r * 0.16, 0, TAU); c.fill(); c.restore(); } }
 
@@ -297,7 +302,7 @@ const BAS = { BLACK: '#242428', BLACK_HI: '#3A3A42', BLACK_D: '#141416', OCHRE: 
       const me = X.me; if (calcify.rooted > 0 || me.dead) return; const e = scr.ends(), dx = e[1][0] - e[0][0], dy = e[1][1] - e[0][1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, rx = me.x - e[0][0], ry = me.y - e[0][1], al = rx * ux + ry * uy, of = -rx * uy + ry * ux;
       if (al > -0.2 && al < L + 0.2 && Math.abs(of) < 0.45) { const s = of >= 0 ? 1 : -1, push = (0.45 - Math.abs(of)) * s; X.moveEnt(me, -uy * push, ux * push, 0); } };
     C.screens.push(scr); return scr; }
-  function drawRail(c, X, scr) { const T = X.Tz(), lw = lw0(T), st = scr.stops; if (st.length < 2) return; c.save(); c.lineCap = 'round';
+  function drawRail(c, X, scr) { if (BAS.gl.rail && BAS.gl.rail(c, X, scr)) return;   /* v478 BE */ const T = X.Tz(), lw = lw0(T), st = scr.stops; if (st.length < 2) return; c.save(); c.lineCap = 'round';
     c.strokeStyle = 'rgba(20,18,24,.35)'; c.lineWidth = Math.max(3, T * 0.22); c.beginPath(); st.forEach((p, i) => i ? c.lineTo(X.sx(p[0]), X.sy(p[1]) + T * 0.06) : c.moveTo(X.sx(p[0]), X.sy(p[1]) + T * 0.06)); c.stroke();
     c.strokeStyle = BLACK_D; c.lineWidth = Math.max(2, T * 0.12); c.beginPath(); st.forEach((p, i) => i ? c.lineTo(X.sx(p[0]), X.sy(p[1])) : c.moveTo(X.sx(p[0]), X.sy(p[1]))); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = Math.max(1, T * 0.03); c.stroke();
     st.forEach((p, i) => { const Xs = X.sx(p[0]), Ys = X.sy(p[1]), here = i === scr.i && !scr.moving; ell(c, Xs, Ys, T * 0.26, T * 0.12); c.fillStyle = here ? OCHRE : BLACK_HI; c.fill(); ink(c, lw * 0.7); if (!here) { c.strokeStyle = rgba(CALCITE_HI, 0.7); c.lineWidth = Math.max(1, lw * 0.6); ell(c, Xs, Ys, T * 0.16, T * 0.07); c.stroke(); } });
@@ -657,7 +662,7 @@ const BAS = { BLACK: '#242428', BLACK_HI: '#3A3A42', BLACK_D: '#141416', OCHRE: 
     eshra(X, self, H) { const C = centreOf(X), pillars = [];
       for (const p of arena.eshra.pillars(C)) { const tiles = []; for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) { tiles.push([p.x + dx, p.y + dy]); if (X.M.FC) blankTile(X, p.x + dx, p.y + dy); }
         const P = { x: p.x + 1, y: p.y + 1, tiles, cracked: 0, gone: false };
-        P.obj = H.obj({ x: P.x, y: P.y + 0.45, kind: 'pillar', r: 1.3, h: 4.6, label: '', draw(c, Xs, Ys, T) { if (!P.gone) { pillarCached(c, P, Xs, Ys, T); return; } if (P.gone) { c.fillStyle = 'rgba(20,18,24,.3)'; ell(c, Xs, Ys, T * 1.1, T * 0.4); c.fill(); for (let i = 0; i < 5; i++) { const a = i * 1.3; block(c, Xs + Math.cos(a) * T * 0.6, Ys + Math.sin(a) * T * 0.25, T * 0.45, T * 0.3, T * 0.1, CALCITE_D, lw0(T), { joints: 0 }); } return; } pillarArt(c, Xs, Ys, T * 1.7, T * 4.0, lw0(T) * 1.2, { cracked: P.cracked, col: CALCITE, band: true, eye: true }); } });
+        P.obj = H.obj({ x: P.x, y: P.y + 0.45, kind: 'pillar', r: 1.3, h: 4.6, label: '', draw(c, Xs, Ys, T) { if (BAS.gl.pillar && BAS.gl.pillar(c, P, Xs, Ys, T)) return; /* v478 BE */ if (!P.gone) { pillarCached(c, P, Xs, Ys, T); return; } if (P.gone) { c.fillStyle = 'rgba(20,18,24,.3)'; ell(c, Xs, Ys, T * 1.1, T * 0.4); c.fill(); for (let i = 0; i < 5; i++) { const a = i * 1.3; block(c, Xs + Math.cos(a) * T * 0.6, Ys + Math.sin(a) * T * 0.25, T * 0.45, T * 0.3, T * 0.1, CALCITE_D, lw0(T), { joints: 0 }); } return; } pillarArt(c, Xs, Ys, T * 1.7, T * 4.0, lw0(T) * 1.2, { cracked: P.cracked, col: CALCITE, band: true, eye: true }); } });
         P.crack = k => { P.cracked = clamp(k, 0, 1); }; P.destroy = () => { if (P.gone) return; P.gone = true; for (const [tx, ty] of tiles) { X.M.props.delete(ty * X.M.MW + tx); X.setTile(tx, ty, T_FLOOR); } X.retile(); X.boom(P.x, P.y, 1.8, CALCITE_D, CALCITE_HI, { n: 24, shake: 10 }); if (X.sfx.crash) X.sfx.crash(); };
         pillars.push(P); }
       // (on a fiend arena make() runs before the game has built its tile cache: nothing is cached yet, so a retile then is
@@ -679,16 +684,16 @@ const BAS = { BLACK: '#242428', BLACK_HI: '#3A3A42', BLACK_D: '#141416', OCHRE: 
   const ST = (typeof BAS_STAGES !== 'undefined' && BAS_STAGES) || {};
   const placeholder = (name, goal) => ({ name, goal, how: goal, layout: ['##########', '#........#', '#...E....#', '#........#', '#...S....#', '##########'], legend: { E: {} }, make(X, self, H) { const e = X.M.marks.E[0]; self.done = true; H.setExit(e.x, e.y, 'The way on'); return {}; } });
   const Rf = defRift({
-    ease: 0.55, monEase: 0.35, miniDmg: 0.7,   // (monsters and mini bosses 30% lighter again than first built: monEase 0.5 → 0.35, miniHp 0.6 → 0.42, the minis' blows × 0.7; bosses as they were)
+    ease: 0.55, monEase: 0.5822, monHpK: 0.9334, miniDmg: 1.182,   // v478: 25% harder than Rift 08, the Hollow Moon (the user): each foe's health and blows 1.25x the Moon's at the same place (measured from riftDef: monsters 524 hp / 8.35 a blow vs the Moon's 419 / 6.68; minis miniHp 0.673 (hpMul x miniHp 35.8 vs 28.6) and blows 1.25x; the bosses through their own hpK / dmgK (20zv/20zw/20zx), stage for stage against Tsukimochi, Selenarch and Ylthmora). Before: monEase 0.35, miniHp 0.294, miniDmg 0.7. The crowds (monCount, liveCap, typeShare) as they were
     liveCap: 60, monCount: 0.65,   // (the fight floors' packs 35% thinner: the user found the crowds too much)
     typeShare: { witnessscarab: 0.11 },   // (the gaze scarabs: half the share they had, about 23%, and never more than three to a pack)   // (at most sixty monsters on the field at once, for phones; the rest wait unseen and walk in as the field thins)
     id: 'basilica', n: 9, name: 'The Basilica of the Veiled Eye', lvl: 85, sigil: 'Veil', biome: 'cloister', aff: ['earth', 'dark'], region: 'the petrified sanctuary',
     blurb: 'A mountain monastery fused with a sightless stone organism. Its red eyes turn you to calcite where they look; cross in the shadows of the stone screens, contain the witnesses, and bury the eye in the wall.', gate: { anima: 'libra', name: 'The Suspended Garden' },
     mons: ['calciteleech', 'witnessscarab', 'brokensentinel'], sealing: SEALING,
     stages: riftSections([
-      { biome: 'cloister', pattern: ['fight', 'trial', 'boss'], mods: ['random'], fights: ['The Outer Cloister'], minis: ['veilpet'], miniHp: 0.294, mobs: ['calciteleech', 'brokensentinel', 'witnessscarab', 'calciteleech', 'calciteleech', 'brokensentinel', 'calciteleech', 'brokensentinel', 'calciteleech', 'brokensentinel'], trials: [ST.PILGRIMAGE || placeholder('The Blind Pilgrimage', 'Cross the watched ground in the screens\' shadows')], boss: 'eshra', bossName: 'Eshra the Many-Lidded', bossRoom: 'The Ossuary' },
-      { biome: 'courtyard', pattern: ['trial', 'fight', 'boss'], mods: ['random'], fights: ['The Calcite Courtyard'], minis: ['witnesspet'], miniHp: 0.294, mobs: ['witnessscarab', 'calciteleech', 'brokensentinel', 'calciteleech', 'calciteleech', 'brokensentinel', 'calciteleech', 'brokensentinel', 'calciteleech', 'brokensentinel'], trials: [ST.CONTAINMENT || placeholder('The Witness Containment', 'Defeat a witness in each basin')], boss: 'thessarym', bossName: 'Thessarym the Veil Serpent', bossRoom: 'The Reliquary' },
-      { biome: 'sanctuary', pattern: ['fight', 'trial', 'boss'], mods: ['curse'], fights: ['The Ritual Avenue'], minis: ['basaltpet'], miniHp: 0.294, mobs: ['brokensentinel', 'witnessscarab', 'calciteleech', 'brokensentinel', 'calciteleech', 'brokensentinel', 'calciteleech', 'brokensentinel', 'calciteleech', 'brokensentinel', 'calciteleech'], trials: [ST.PROCESSION || placeholder('The Procession of Stone', 'Follow the moving screen to the sanctuary')], boss: 'gharaal', bossName: 'Gharaal the Buried Witness', bossRoom: 'The Sanctuary of the Veiled Eye' },
+      { biome: 'cloister', pattern: ['fight', 'trial', 'boss'], mods: ['random'], fights: ['The Outer Cloister'], minis: ['veilpet'], miniHp: 0.673, mobs: ['calciteleech', 'brokensentinel', 'witnessscarab', 'calciteleech', 'calciteleech', 'brokensentinel', 'calciteleech', 'brokensentinel', 'calciteleech', 'brokensentinel'], trials: [ST.PILGRIMAGE || placeholder('The Blind Pilgrimage', 'Cross the watched ground in the screens\' shadows')], boss: 'eshra', bossName: 'Eshra the Many-Lidded', bossRoom: 'The Ossuary' },
+      { biome: 'courtyard', pattern: ['trial', 'fight', 'boss'], mods: ['random'], fights: ['The Calcite Courtyard'], minis: ['witnesspet'], miniHp: 0.673, mobs: ['witnessscarab', 'calciteleech', 'brokensentinel', 'calciteleech', 'calciteleech', 'brokensentinel', 'calciteleech', 'brokensentinel', 'calciteleech', 'brokensentinel'], trials: [ST.CONTAINMENT || placeholder('The Witness Containment', 'Defeat a witness in each basin')], boss: 'thessarym', bossName: 'Thessarym the Veil Serpent', bossRoom: 'The Reliquary' },
+      { biome: 'sanctuary', pattern: ['fight', 'trial', 'boss'], mods: ['curse'], fights: ['The Ritual Avenue'], minis: ['basaltpet'], miniHp: 0.673, mobs: ['brokensentinel', 'witnessscarab', 'calciteleech', 'brokensentinel', 'calciteleech', 'brokensentinel', 'calciteleech', 'brokensentinel', 'calciteleech', 'brokensentinel', 'calciteleech'], trials: [ST.PROCESSION || placeholder('The Procession of Stone', 'Follow the moving screen to the sanctuary')], boss: 'gharaal', bossName: 'Gharaal the Buried Witness', bossRoom: 'The Sanctuary of the Veiled Eye' },
     ]),
   });
   for (const S of Rf.stages) if (S.kind === 'boss' && bossMake[S.boss]) S.make = bossMake[S.boss];
@@ -711,8 +716,8 @@ const BAS = { BLACK: '#242428', BLACK_HI: '#3A3A42', BLACK_D: '#141416', OCHRE: 
         for (const s of C.sources) { if (s.preview != null) drawPreview(c, X, s, s.preview); if (s.open) drawCone(c, X, s, s.pylon ? Math.max(0.25, s.pylon.open) : 1); }
         dropsDraw(c, C);
         // the sentinels' lock lines: thin red, from the orb to you, brightening as the second runs out
-        const T = X.Tz(); for (const m of X.mons) { if (m.type !== 'brokensentinel' || m.dead || !m.lock) continue; const k = 0.35 + 0.65 * Math.min(1, m.lock.t), Xs = X.sx(m.x) + m.face * T * 0.45, Ys = X.sy(m.y) - T * 1.15; c.save(); c.strokeStyle = rgba(WARN, k); c.lineWidth = 1.2 + k * 1.3; c.setLineDash(m.lock.t > 0.6 ? [] : [T * 0.2, T * 0.12]); c.beginPath(); c.moveTo(Xs, Ys); c.lineTo(X.sx(m.lock.x), X.sy(m.lock.y) - T * 0.4); c.stroke(); c.restore(); } },
-      drawOver(c) { const W = X.W(), Hh = X.H(), t = X.g.t; c.save(); for (const q of motes) { c.globalAlpha = 0.2 + 0.15 * Math.sin(t * 2 + q.ph); c.fillStyle = RED_HI; c.beginPath(); c.arc(q.x * W + Math.sin(t * 0.5 + q.ph) * 10, q.y * Hh, q.s, 0, TAU); c.fill(); } c.restore();
+        const T = X.Tz(); if (!(BAS.gl.locks && BAS.gl.locks(c, X))) /* v478 BM: the lock lines on the GPU (20zt5) */ for (const m of X.mons) { if (m.type !== 'brokensentinel' || m.dead || !m.lock) continue; const k = 0.35 + 0.65 * Math.min(1, m.lock.t), Xs = X.sx(m.x) + m.face * T * 0.45, Ys = X.sy(m.y) - T * 1.15; c.save(); c.strokeStyle = rgba(WARN, k); c.lineWidth = 1.2 + k * 1.3; c.setLineDash(m.lock.t > 0.6 ? [] : [T * 0.2, T * 0.12]); c.beginPath(); c.moveTo(Xs, Ys); c.lineTo(X.sx(m.lock.x), X.sy(m.lock.y) - T * 0.4); c.stroke(); c.restore(); } },
+      drawOver(c) { const W = X.W(), Hh = X.H(), t = X.g.t; c.save(); if (!(BAS.gl.motes && BAS.gl.motes(c, X))) /* v478 BE: the GPU's dust instead */ for (const q of motes) { c.globalAlpha = 0.2 + 0.15 * Math.sin(t * 2 + q.ph); c.fillStyle = RED_HI; c.beginPath(); c.arc(q.x * W + Math.sin(t * 0.5 + q.ph) * 10, q.y * Hh, q.s, 0, TAU); c.fill(); } c.restore();
         calcify.drawFeet(c, X); calcify.drawHUD(c, X); } }; };
   Object.assign(BAS, { SEALING, placeholder, dressRim, leanWall, slabBridge });
 })();

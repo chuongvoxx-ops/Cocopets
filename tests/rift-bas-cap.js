@@ -35,9 +35,9 @@ const { open } = require('./_rift-lib');
     const i = D.mons.indexOf(b); D.mons.splice(i, 1); D.g.reserve.push(b); await tick(); const goneB = !srcs().some(s => s.mon === b);
     return { n: sc.length, n0, hadA, goneA, goneB, after: srcs().length }; });
   ok(gz.n < 2 || (gz.hadA && gz.goneA && gz.goneB), 'a scarab\'s gaze cone goes when it dies, and when it steps off the field', gz);
-  // monsters and minis 30% lighter: monEase 0.35, miniHp 0.42, the minis' blows x0.7
-  const rf = await page.evaluate(() => { const R = window.__pp.RIFT_BY_ID.basilica; return { monEase: R.monEase, miniDmg: R.miniDmg, miniHp: R.stages.filter(s => s.mini).map(s => s.hpK) }; });
-  ok(rf.monEase === 0.35 && rf.miniDmg === 0.7 && rf.miniHp.every(v => v === 0.294), 'monsters and mini bosses 30% lighter in health and blows', rf);
+  // v478: 25% harder than Rift 08 (the user): monEase 0.5822 with monHpK 0.9334, miniHp 0.673, the minis' blows x1.182
+  const rf = await page.evaluate(() => { const R = window.__pp.RIFT_BY_ID.basilica; return { monEase: R.monEase, monHpK: R.monHpK, miniDmg: R.miniDmg, miniHp: R.stages.filter(s => s.mini).map(s => s.hpK) }; });
+  ok(rf.monEase === 0.5822 && rf.monHpK === 0.9334 && rf.miniDmg === 1.182 && rf.miniHp.every(v => v === 0.673), 'monsters and mini bosses 1.25x the Moon\'s health and blows', rf);
   await start('basilica', 4); await run(2);
   const mini = await page.evaluate(() => { const D = window.__pp.arc.game._dbg, m = D.mons.find(m => m.boss && m.mini); return m ? { hp: Math.round(m.maxhp), dmg: Math.round(m.dmg * 10) / 10 } : null; });
   console.log('  mini', JSON.stringify(mini));

@@ -19,10 +19,11 @@
    It is never still: the coil breathes and a ripple runs round it, the head sways, the fins flex, the closed lids
    shiver; it jolts when struck, tightens before Judgement, rears before Unveiling, lifts its tail before the sweep,
    reels, rises out of the floor at its entrance, and dies segment by segment as its eyes close and the stone settles. */
-RiftFiend.define({ id: 'thessarym', hpK: 1.25, dmgK: 1.25, name: 'Thessarym', title: 'The Veil Serpent', color: '#D8D1BB', glow: '#E08A7E', accent: '#FFD2C2', biome: 'courtyard', r: 2.4, els: ['earth', 'dark'], phases: 2, cuts: [1, 0.5] }, (() => {
+RiftFiend.define({ id: 'thessarym', hpK: 1.42, dmgK: 1.45,   /* v478: 1.25x Selenarch's health (87 bars) and blows, the user's "25% harder than Rift 08"; before 1.25 / 1.25 */ name: 'Thessarym', title: 'The Veil Serpent', color: '#D8D1BB', glow: '#E08A7E', accent: '#FFD2C2', biome: 'courtyard', r: 2.4, els: ['earth', 'dark'], phases: 2, cuts: [1, 0.5] }, (() => {
   const { TAU, TN, sorted, hit } = RiftFiend, B = BAS, K = DunFiend.KIT, rgba = TN.rgba;
   const decay = (v, dt, k) => Math.max(0, (v || 0) - dt * k), toward = (v, w, dt, k) => (v || 0) + (w - (v || 0)) * Math.min(1, dt * k), lerp = (a, b, u) => a + (b - a) * u;
   const smooth = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  const TG = () => (typeof THESSARYM_GL !== 'undefined' ? THESSARYM_GL : null), tgGPU = () => { const o = TG(); return !!(o && o.gpu()); };   // (v478 BB: the GPU model, 20zwa; without it the 2D serpent)
   const angTo = (a, b) => { let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
   const lerpA = (a, b, u) => a + angTo(a, b) * u;
   const mix = (a, b, u) => K.mixC(a, b, clamp(u, 0, 1));
@@ -63,7 +64,9 @@ RiftFiend.define({ id: 'thessarym', hpK: 1.25, dmgK: 1.25, name: 'Thessarym', ti
     drawProp(c, FX, p, X, Y, T) { const f = DunWorld.PROPS[p.kind]; if (!f) return; c.translate(X, Y); f(c, T * p.s, p.v); },
     paintGround(c, A) { paintFloor(c, A); },
     sky(c, W, H, t, cam, T) { paintSky(c, W, H, T); },
-    overlay(c, FX, t, T) { drawOverlay(c, FX, t, T); },
+    overlay(c, FX, t, T) { { const o = TG(); if (o && o.overlay(c, FX, t, T)) return; } drawOverlay(c, FX, t, T); },   // (v478 BB: its marks on the GPU; the 2D when the painter is lost)
+    RIG: { NS, WK, RR, AR, solve: (m, M, dt, snap) => solve(m, M, dt, snap), headGeo: M => headGeo(M), segMesh: (S, i, M) => segMesh(S, i, M), floorClip: (c, FX, T) => floorClip(c, FX, T), path: (c, P) => path(c, P), lanePoly: (FX, L, len) => lanePoly(FX, L, len), conePath: (c, FX, src, T) => conePath(c, FX, src, T), shadowsIn: (c, FX, src) => shadowsIn(c, FX, src), shaftReach: (src, max) => shaftReach(src, max) },   // (v478 BB: the fight's chain for THESSARYM_GL)
+    get MODEL() { return TG(); }, preload(P) { const o = TG(); return o ? o.preload(P) : []; },   // (v478 BB)
     /* ---- the fight ---- */
     init(FX) { const M = FX.mem, m = FX.m; m.noTouch = true; const h = homeP(FX, 0); m.x = h.x; m.y = h.y; m.act = 'enter';
       Object.assign(M, { bt: 0, hd: Math.PI / 2, hdT: Math.PI / 2, dir: 1, rise: 0, coil: 0, coilT: 0, rear: 0, rearT: 0, eyeR: 0, eyeT: 0, fin: 0, finT: 0, recoil: 0, reel: 0, tailExt: 0, tailExtT: 0, tailA: 0, tailLift: 0, spdK: 0, mvA: Math.PI / 2,
@@ -115,10 +118,10 @@ RiftFiend.define({ id: 'thessarym', hpK: 1.25, dmgK: 1.25, name: 'Thessarym', ti
     ending(FX, m) { const M = FX.mem; endAll(FX, null, M); FX.noParts(); weakPts(FX, m, M, false); for (const k in FX.S.weak) FX.weak(k, 0, 0, 0, 0, false);
       M.end = { t: 0, shut: -1 }; M.segEye = M.segEye.map(() => 1); M.segEyeT = M.segEyeT.map(() => 1); M.eyeR = 1; M.eyeT = 1; M.rearT = 0.6; M.segNum = M.segNum.map(() => 0);
       return { title: 'THE SERPENT IS STILLED', sub: 'Thessarym\'s eyes close one by one, and the stone of it settles', col: RED_HI, delay: 4.8, bannerAt: 0.4, fanfareAt: 3.4, quiet: true, slow: 0.6 }; },
-    keep: { every: 2, pad: 3 },
-    draw(c, FX, m, X, Y, T, t) { drawBody(c, FX, m, X, Y + (m.z || 0) * T * 4, T, t); },
+    get keep() { return tgGPU() ? null : { every: 2, pad: 3 }; },   // (v478 BB: the GPU model drawn every frame in one pass)
+    draw(c, FX, m, X, Y, T, t) { { const o = TG(); if (o && o.draw(c, FX, m, X, Y + (m.z || 0) * T * 4, T, t)) return; } drawBody(c, FX, m, X, Y + (m.z || 0) * T * 4, T, t); },   // (v478 BB)
     drawObj() {},
-    drawFx(c, FX, T, t) { drawAir(c, FX, T, t); },
+    drawFx(c, FX, T, t) { { const o = TG(); if (o && o.drawFx(c, FX, T, t)) { airLabels(c, FX, T, t); return; } } drawAir(c, FX, T, t); },   // (v478 BB: the light on the GPU, the words here without numbers)
   };
 
   /* ---------- the fight's pieces ---------- */
@@ -427,6 +430,12 @@ RiftFiend.define({ id: 'thessarym', hpK: 1.25, dmgK: 1.25, name: 'Thessarym', ti
     if (m.stunT > 0 && M.stunKind === 'reel') { lab(c, X0, topY, `IT REELS ${m.stunT.toFixed(1)}s`, '#FFFFFF', T, 0.46); lab(c, X0, topY + T * 0.55, 'RED EYE ×2 · BODY ×1.5', HOT, T, 0.32); }
     if (M.SW) lab(c, sx(m.x), sy(m.y) + T * (RR + 1.6), M.SW.t < M.SW.show ? 'TAIL SWEEP' : '', WARN, T, 0.42); }
 
+  /* (v478 BB) the words over THESSARYM_GL's light: no countdown numbers (its times are draining rings there) */
+  function airLabels(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!m || !M || !M.stat || !M.chain || m.dead) return; const sx = FX.sx, sy = FX.sy, U = M.U, topY = sy(m.y) - (Math.max(...M.chain.map(p => p[2])) + 1.9) * T, X0 = sx(m.x);
+    if (U && U.st !== 'end') { lab(c, X0, topY, U.st === 'fire' ? 'THE BEAM FIRES' : U.st === 'frozen' ? 'FROZEN' : 'UNVEILING', U.st === 'lock' || U.st === 'open' ? RED_HI : '#FFFFFF', T, 0.46); lab(c, X0, topY + T * 0.55, 'behind a SCREEN', SAFE, T, 0.32); }
+    if (M.J) { const nx = M.J.lanes.find(L => L.st === 'wait'); lab(c, X0, topY, nx ? `JUDGEMENT · ${nx.num} of ${M.J.n}` : 'JUDGEMENT', RED_HI, T, 0.44); }
+    if (m.stunT > 0 && M.stunKind === 'reel') { lab(c, X0, topY, 'IT REELS', '#FFFFFF', T, 0.46); lab(c, X0, topY + T * 0.55, 'RED EYE ×2 · BODY ×1.5', HOT, T, 0.32); }
+    if (M.SW && M.SW.t < M.SW.show) lab(c, sx(m.x), sy(m.y) + T * (RR + 1.6), 'TAIL SWEEP', WARN, T, 0.42); }
   // (how far the shaft runs along the beam's axis before a screen stops it)
   function shaftReach(src, max) { const ca = Math.cos(src.a), sa = Math.sin(src.a); for (let d = 0.8; d < max; d += 0.25) if (B.screens().some(s => s.blocks(src.x, src.y, src.x + ca * d, src.y + sa * d))) return d; return max; }
   /* ---------- the Reliquary: a round court of pale calcite, a black basalt rim, the central lane, a closed eye inlaid ---------- */
