@@ -1444,7 +1444,9 @@ function petSVG(f, o) {
   }
   const attrs = o.static ? '' : ` data-eyes="${o.eyes || 'normal'}" data-mouth="${o.mouth || 'smile'}" data-brows="${o.brows || 'none'}" data-cheeks="${o.cheeks || 'normal'}"`;
   const size = o.px ? ` width="${o.px}" height="${o.px}"` : '';
-  let svg = `<svg${o.static ? ' xmlns="http://www.w3.org/2000/svg"' : ''} class="${o.cls || 'pet-svg'}" viewBox="${vb}"${size} aria-hidden="true" focusable="false"${attrs}><defs>${defs}</defs>${inner}</svg>`;
+  // v477i PP: (a picture for the page, not the room's rig nor an image: marked, so 09c draws it on the GPU in the room's look)
+  const pgl = !o.static && !o.rig && !o.split && typeof petPicReg === 'function' ? petPicReg(id, f, o) : '';
+  let svg = `<svg${o.static ? ' xmlns="http://www.w3.org/2000/svg"' : ''} class="${o.cls || 'pet-svg'}" viewBox="${vb}"${size} aria-hidden="true" focusable="false"${attrs}${pgl}><defs>${defs}</defs>${inner}</svg>`;
   if (o.static) svg = svg.replace(/var\(--pet-line\)/g, '#2B2433');
   petSVG.split = split ? { vb, sc, SP, id } : null;
   if (rig) {

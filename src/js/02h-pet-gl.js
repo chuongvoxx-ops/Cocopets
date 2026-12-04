@@ -418,7 +418,11 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     const lgx = LG ? await Promise.all([LG.aura ? raster(C.vb, C.defs + LG.aura.glowDef, LG.aura.glow, d, true) : null, LG.lights ? raster([-16, -16, 32, 32], LG.lights.soft.def, LG.lights.soft.one, d * 2) : null, LG.lights ? raster([-8, -8, 16, 16], LG.lights.core.def, LG.lights.core.one, d * 4) : null]) : [null, null, null];
     if (E.gen !== gen || !gl) throw new Error('stale');
     // v477 PP: (the hq one: a height for each layer that is lit, before its picture goes to the GPU; how each is painted)
-    const HQL = E.hq ? hqLayers(E.form, C, keys) : null, hts = HQL ? keys.map((k, i) => HQL[k] ? hqHeight(got[i], k === 'base' ? 96 : /^lw/.test(k) ? 80 : 64) : null) : null;
+    // v477i PP: (one height a turn, a task apart: the heights of a whole pet at once held a phone's frame for 100 ms and more)
+    const HQL = E.hq ? hqLayers(E.form, C, keys) : null, hts = HQL ? [] : null;
+    if (HQL) for (let i = 0; i < keys.length; i++) { const k = keys[i]; if (!HQL[k]) { hts.push(null); continue; }
+      if (hts.some(Boolean)) { await new Promise(r => setTimeout(r, 0)); if (E.gen !== gen || !gl || E.dead) { hts.forEach(h => { if (h && gl) gl.deleteTexture(h.t); }); throw new Error('stale'); } }
+      hts.push(hqHeight(got[i], k === 'base' ? 96 : /^lw/.test(k) ? 80 : 64)); }
     const L = {}; keys.forEach((k, i) => { L[k] = tex(got[i]); if (HQL && L[k] && HQL[k]) { L[k].hq = HQL[k]; if (hts[i]) { L[k].h = hts[i].t; L[k].hs = hts[i].hs; L[k].ts = hts[i].ts; L[k].hpx = hts[i].px; } else L[k].hq = null; } }); L.laGlow = tex(lgx[0]); L.light = tex(lgx[1]); L.lightCore = tex(lgx[2]);
     if (!L.base) throw new Error('no body');
     // the frame each picture of it is made in: round everything it has, with room for a raised arm, a wing's beat, a turn
@@ -646,6 +650,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     // laid into the caller's picture where the pet's picture went
     const tg = performance.now();
     c.drawImage(cv, 0, 0, W, H, fx * k, fy * k, fw * k, fh * k);
+    if (o.bake) return true;   // v477i PP (a picture made once, 09c: not a frame of play, so not counted in what a frame costs)
     const dt = performance.now() - tg; COST.ema = COST.n ? COST.ema * 0.92 + dt * 0.08 : dt; COST.n++;
     CB.ema = CB.n ? CB.ema * 0.9 + dt * 0.1 : dt; CB.n++;
     if (CB.n > 30 && CB.ema > 3.5 && !window.__forcePetGL) { if (E.hq && typeof petHQSlow !== 'undefined' && !petHQSlow) { petHQSlow = true; CB.n = 0; } /* v477h: too slow: the hq drawing goes first */ else if (CB.q > 0.55) { CB.q *= 0.8; CB.n = 0; } else CB.slow = true; }
@@ -661,6 +666,6 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
   const faceReady = (f, fc, lite) => { if (!f || !gl) return false; const fk = f.__glk || JSON.stringify(f), key = faceKey(fc); for (const E2 of CACHE.values()) if (E2.ready && E2.fk === fk && E2.lite === !!lite && E2.feats && E2.feats.get(key)) return true; return false; };
   // v471 EV: (a pet's layers let go now (their textures given back): the giant evil Cocopets, once their poses are baked; only made
   // layers, so a build in flight is never cut off; drawn again later, it is simply made again)
-  const drop = f => { if (!f) return 0; const fk = f.__glk || JSON.stringify(f); let n = 0; for (const [k2, E2] of [...CACHE.entries()]) if (E2.fk === fk && E2.ready) { dispose(E2); CACHE.delete(k2); n++; } return n; };
+  const drop = (f, fr, lite) => { if (!f) return 0; const fk = f.__glk || JSON.stringify(f); let n = 0; for (const [k2, E2] of [...CACHE.entries()]) if (E2.fk === fk && E2.ready && (fr === undefined || (E2.frame === (fr || '') && E2.lite === !!lite))) {   /* v477i PP (fr, lite: only that drawing of it) */ dispose(E2); CACHE.delete(k2); n++; } return n; };
   return { cost: COST, legends: on => { legendOK = !!on; }, will, box, draw, faceReady, drop, ready: f => { const E = f && init() ? entry(f, 2, false) : null; return !!E; }, available: () => init(), get cache() { return CACHE; } };
 })();
