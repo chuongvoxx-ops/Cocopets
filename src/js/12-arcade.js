@@ -123,7 +123,7 @@ function drawPetRig(c, RG, S, h, o) {
     let Y = PGL_YAW.get(S); if (!Y) { Y = { y: 0, t: P.t || 0 }; PGL_YAW.set(S, Y); } const ydt = clamp((P.t || 0) - Y.t, 0, 0.1); Y.t = P.t || 0; Y.y += ((mv ? 0.3 : 0) - Y.y) * (1 - Math.exp(-ydt * 6));
     const GP = { t: P.t || 0, yaw: P.yaw ? P.yaw : Y.y, face: o.face || 'normal', footL: fs(1), footR: fs(-1), armL: arm(1), armR: arm(-1), wing: Math.sin(P.wingPh || 0) * (P.wingAmp || 8), tail: Math.sin((P.t || 0) * 2.4 + ph) * (mv ? 12 : 6),
       legPh: P.wingPh || 0, legAmp: P.wingAmp || 8 };
-    if (PetGL.draw(c, S.form, k, GP, { lite: true, lights: !!o.glLights, aurora: o.aurora || 0, mirror: !!o.flip })) return;
+    if (PetGL.draw(c, S.form, k, GP, { lite: true, lights: !!o.glLights, aurora: o.aurora || 0, mirror: !!o.flip, live: true /* v478e: drawn every frame */ })) return;
   }
   // wings: a Legendary's pairs beat as they do in the room (rise and close, sweep down and open; each a moment after
   // the main one); an ordinary pet's wings flutter

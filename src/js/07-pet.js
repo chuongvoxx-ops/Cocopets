@@ -60,7 +60,7 @@ function glFrame(R, f, s, P, o) {
   if (R.px !== px) { R.px = px; R.cv.width = Math.round(px * fw); R.cv.height = Math.round(px * fh); }
   const g = R.g, r = px / pb, [vx, vy, vw, vh] = R.vb, sc = Math.min(pb / vw, pb / vh), ox = (pb - vw * sc) / 2 - vx * sc + M[0] * pb, oy = (pb - vh * sc) / 2 - vy * sc + M[1] * pb;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, R.cv.width, R.cv.height); g.setTransform(r, 0, 0, r, ox * r, oy * r);
-  let ok = false; try { ok = PetGL.draw(g, f, sc, P, Object.assign({ frame: "room" }, o)); } catch (e) { ok = false; if (!glFrame.warned) { glFrame.warned = 1; console.warn("PetGL", e && e.message); } }
+  let ok = false; try { ok = PetGL.draw(g, f, sc, P, Object.assign({ frame: "room", live: true /* v478e */ }, o)); } catch (e) { ok = false; if (!glFrame.warned) { glFrame.warned = 1; console.warn("PetGL", e && e.message); } }
   if (ok !== R.on) { R.on = ok; R.rig.classList.toggle('gl', ok); }
   return ok;
 }

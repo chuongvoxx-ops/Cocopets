@@ -452,8 +452,35 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
   // v478c: and not when the frames are merely capped (iOS Low Power Mode holds Safari at a steady 30 fps): a steady beat at ~33 ms
   // (little jitter) is the browser's cap, not the game struggling, and softening the pets there only blurred them (the user's iPhone)
   const FRAME = { ema: 16.7, dev: 0, last: 0, on: false };
-  const frameTick = t => { if (FRAME.last && t - FRAME.last < 250) { const d = t - FRAME.last; FRAME.dev = FRAME.dev * 0.97 + Math.abs(d - FRAME.ema) * 0.03; FRAME.ema = FRAME.ema * 0.97 + d * 0.03; } FRAME.last = t; requestAnimationFrame(frameTick); };
-  const framesSlow = () => !FRAME.on || (FRAME.ema > 24 && !(Math.abs(FRAME.ema - 33.33) < 2 && FRAME.dev < 2.5));
+  /* v478e: the pets' share of a frame shed when the frames run short (under ~56 fps, not a steady cap), without softening them:
+     a pet drawn every frame (o.live: the Tower, the rifts, the room, the town) is painted on the GPU and handed over every
+     RATE.r-th frame only, its picture kept (a slot: a plain 2D canvas) and laid down in between, where the frame wants it (its
+     place, size, squash and turn are the caller's, this frame's). The GPU's hand-over (the copy out of the GL canvas: on an
+     iPhone it waits on the GPU each time) was what cost the frames since v478b, when the old step-down (softer, then the
+     2D picture) stopped acting while the frames were above ~42 fps. RATE.r 1 (every frame, as before), 2, 3; the sharpness
+     step-down only after that. Back to every frame when the frames have room again (tried less often each time it fails) */
+  const RATE = { r: 1, bad: 0, good: 0, back: 4000, used: 0, okFor: 0 };
+  function rateTick() {
+    if (window.__petRate) { RATE.r = window.__petRate; return; }
+    const cap = Math.abs(FRAME.ema - 33.33) < 2 && FRAME.dev < 2.5, live = performance.now() - RATE.used < 600;
+    if (!live) { RATE.bad = 0; return; }
+    if (FRAME.ema > 17.8 && !cap) { RATE.good = 0; RATE.okFor = 0; if (++RATE.bad > 45 && RATE.r < 3) { RATE.r++; RATE.bad = 0; } }
+    else if (FRAME.ema < 16.4) { RATE.bad = Math.max(0, RATE.bad - 2); if (RATE.r > 1 && (RATE.good += FRAME.ema) > RATE.back) { RATE.r--; RATE.good = 0; RATE.back = Math.min(60000, RATE.back * 2); }
+      if (RATE.r === 1 && (RATE.okFor += FRAME.ema) > 30000) { RATE.back = 4000; RATE.okFor = 0; } }
+    else RATE.bad = Math.max(0, RATE.bad - 1);
+  }
+  const frameTick = t => { FRAME.n = (FRAME.n || 0) + 1; if (FRAME.last && t - FRAME.last < 250) { const d = t - FRAME.last; FRAME.dev = FRAME.dev * 0.97 + Math.abs(d - FRAME.ema) * 0.03; FRAME.ema = FRAME.ema * 0.97 + d * 0.03; } FRAME.last = t; rateTick(); if (t !== undefined && !frameTick.manual) requestAnimationFrame(frameTick); };
+  // (a pet's slot: by the canvas it is drawn into and its layers, the n-th time this frame)
+  const SLOTS = new WeakMap(), ALLS = new Set();
+  function slotFor(c, E) {
+    let M = SLOTS.get(c); if (!M) { M = new Map(); SLOTS.set(c, M); }
+    let A = M.get(E); if (!A) { A = { f: -1, n: 0, list: [] }; M.set(E, A); }
+    if (A.f !== FRAME.n) { A.f = FRAME.n; A.n = 0; }
+    let S = A.list[A.n]; if (!S) { S = { c2: null, g2: null, W: 0, H: 0, box: null, face: '', gen: -1, calls: 0, ph: ALLS.size, used: 0, A, E }; A.list[A.n] = S; ALLS.add(S); }
+    A.n++; S.used = performance.now(); return S;
+  }
+  function pruneSlots() { const now = performance.now(); for (const S of [...ALLS]) if (now - S.used > 3000 || S.E.dead) { if (S.c2) S.c2.width = S.c2.height = 0; ALLS.delete(S); const i = S.A.list.indexOf(S); if (i >= 0) S.A.list[i] = null; } }
+  const framesSlow = () => !FRAME.on || (FRAME.ema > 24 && !(Math.abs(FRAME.ema - 33.33) < 2 && FRAME.dev < 2.5) && (RATE.r >= 3 || !(performance.now() - RATE.used < 600)));   // v478e (the slots' shedding first)
   if (typeof requestAnimationFrame === 'function') { FRAME.on = true; requestAnimationFrame(frameTick); }
   let legendOK = true;
   function dispose(E) { E.dead = true; if (!gl) return; const del = L => { if (L && L.t) gl.deleteTexture(L.t); if (L && L.h) gl.deleteTexture(L.h); };   // v477 PP (L.h: a height)
@@ -529,6 +556,14 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     const bk = Math.max(0, Math.round(Math.log2(W * H / 2e4))); let CB = COST.by.get(bk); if (!CB) { CB = { ema: 0, n: 0, q: 1, slow: false }; COST.by.set(bk, CB); }
     E.slowLast = CB.slow && !window.__forcePetGL; if (E.slowLast) return false;
     if (CB.q < 1) { W = Math.max(2, Math.ceil(W * CB.q)); H = Math.max(2, Math.ceil(H * CB.q)); }
+    // v478e: a live pet while the frames run short: its last picture again, unless this is its frame to be painted (or its
+    // size or face changed); the slots let go a few seconds after their last use
+    let SL = null;
+    if (o.live && !o.bake) { RATE.used = performance.now(); if (RATE.r > 1) { SL = slotFor(c, E); const fk = faceKey(P.face || 'normal');
+        const near = SL.c2 && SL.gen === gen && SL.face === fk && Math.abs(SL.W - W) <= Math.max(2, W * 0.08) && Math.abs(SL.H - H) <= Math.max(2, H * 0.08);
+        if (near && (SL.calls++ + SL.ph) % RATE.r !== 0) { const b = SL.box; c.drawImage(SL.c2, 0, 0, SL.W, SL.H, b[0] * k, b[1] * k, b[2] * k, b[3] * k); return true; }
+        SL.calls = near ? SL.calls : 1; } else if (ALLS.size) pruneSlots(); }
+    if (ALLS.size && (FRAME.n & 63) === 0) pruneSlots();
     if (cv.width < W || cv.height < H) { cv.width = Math.max(cv.width, W); cv.height = Math.max(cv.height, H); }
     // v477 PP: the hq one on its own program, switched back once it is laid down
     if (curP) { U = U0; aP = aP0; curP = null; gl.useProgram(PR); }
@@ -658,7 +693,10 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     if (HQ) { U = U0; aP = aP0; curP = null; gl.useProgram(PR); }   // v477 PP
     // laid into the caller's picture where the pet's picture went
     const tg = performance.now();
-    c.drawImage(cv, 0, 0, W, H, fx * k, fy * k, fw * k, fh * k);
+    if (SL) { if (!SL.c2) { SL.c2 = document.createElement('canvas'); SL.g2 = SL.c2.getContext('2d'); } if (SL.c2.width !== W || SL.c2.height !== H) { SL.c2.width = W; SL.c2.height = H; } else SL.g2.clearRect(0, 0, W, H);
+      SL.g2.drawImage(cv, 0, 0, W, H, 0, 0, W, H); SL.W = W; SL.H = H; SL.box = [fx, fy, fw, fh]; SL.face = faceKey(P.face || 'normal'); SL.gen = gen;   // v478e (the picture kept)
+      c.drawImage(SL.c2, 0, 0, W, H, fx * k, fy * k, fw * k, fh * k); }
+    else c.drawImage(cv, 0, 0, W, H, fx * k, fy * k, fw * k, fh * k);
     if (o.bake) return true;   // v477i PP (a picture made once, 09c: not a frame of play, so not counted in what a frame costs)
     const dt = performance.now() - tg; COST.ema = COST.n ? COST.ema * 0.92 + dt * 0.08 : dt; COST.n++;
     CB.ema = CB.n ? CB.ema * 0.9 + dt * 0.1 : dt; CB.n++;
@@ -676,5 +714,5 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
   // v471 EV: (a pet's layers let go now (their textures given back): the giant evil Cocopets, once their poses are baked; only made
   // layers, so a build in flight is never cut off; drawn again later, it is simply made again)
   const drop = (f, fr, lite) => { if (!f) return 0; const fk = f.__glk || JSON.stringify(f); let n = 0; for (const [k2, E2] of [...CACHE.entries()]) if (E2.fk === fk && E2.ready && (fr === undefined || (E2.frame === (fr || '') && E2.lite === !!lite))) {   /* v477i PP (fr, lite: only that drawing of it) */ dispose(E2); CACHE.delete(k2); n++; } return n; };
-  return { cost: COST, legends: on => { legendOK = !!on; }, will, box, draw, faceReady, drop, ready: f => { const E = f && init() ? entry(f, 2, false) : null; return !!E; }, available: () => init(), get cache() { return CACHE; } };
+  return { rate: RATE, tick: t => { frameTick.manual = true; frameTick(t); }, cost: COST, legends: on => { legendOK = !!on; }, will, box, draw, faceReady, drop, ready: f => { const E = f && init() ? entry(f, 2, false) : null; return !!E; }, available: () => init(), get cache() { return CACHE; } };
 })();
