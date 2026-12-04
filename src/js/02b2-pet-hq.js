@@ -9,7 +9,8 @@
    occlusion where parts meet and a contact shadow under each foot (PetGL's HQ program).
    OFF in production (PET_HQ_ON) until the user approves it; window.__PET_HQ = 1 turns it on for the 3 prototypes in a
    test build ('all': on every pet, to judge a roll-out). Without WebGL nothing changes: the 2D pictures never use it */
-const PET_HQ_ON = false;
+const PET_HQ_ON = true;   // v477h: on for every Cocopet (the user approved the roll-out)
+let petHQSlow = false;   // v477h: set by PetGL when the hq drawing is too slow on this device: the plain GPU drawing then
 // the 3 prototypes (their genes; matched by their seeds): a round fluffy angel with feathered wings and a halo; a
 // six-star Legendary with butterfly wings, cat ears and a crown; a grown-up spiky one with fox ears, a crown, crystal
 // wings, a fox brush, claws and stompy feet
@@ -22,9 +23,10 @@ const PET_HQ_SEEDS = PET_HQ_PROTOS.map(p => p.form.seed);
 // (whether a form is drawn the better way: the switch on and the form one of the prototypes)
 function petHQ(f) {
   const w = typeof window !== 'undefined' ? window.__PET_HQ : 0;
-  if (!f || !(PET_HQ_ON || w)) return false;
+  if (!f || w === 0 || !(PET_HQ_ON || w)) return false;   // (window.__PET_HQ = 0: the plain drawing, to compare)
   if (typeof st !== 'undefined' && st && st.lowFx) return false;   // v477g PP (Fewer effects: the plain GPU drawing)
-  return w === 'all' || PET_HQ_SEEDS.includes(f.seed);
+  if (petHQSlow && !w) return false;
+  return PET_HQ_ON || w === 'all' || PET_HQ_SEEDS.includes(f.seed);
 }
 
 /* the coat's outline, fluffier (round 2: plush): soft rounded lobes, each leaning down the way the coat lies, a few

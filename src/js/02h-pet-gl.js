@@ -648,7 +648,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     c.drawImage(cv, 0, 0, W, H, fx * k, fy * k, fw * k, fh * k);
     const dt = performance.now() - tg; COST.ema = COST.n ? COST.ema * 0.92 + dt * 0.08 : dt; COST.n++;
     CB.ema = CB.n ? CB.ema * 0.9 + dt * 0.1 : dt; CB.n++;
-    if (CB.n > 30 && CB.ema > 3.5 && !window.__forcePetGL) { if (CB.q > 0.55) { CB.q *= 0.8; CB.n = 0; } else CB.slow = true; }
+    if (CB.n > 30 && CB.ema > 3.5 && !window.__forcePetGL) { if (E.hq && typeof petHQSlow !== 'undefined' && !petHQSlow) { petHQSlow = true; CB.n = 0; } /* v477h: too slow: the hq drawing goes first */ else if (CB.q > 0.55) { CB.q *= 0.8; CB.n = 0; } else CB.slow = true; }
     return true;
   }
   // (whether draw would draw this pet now, its layers made: a caller that draws a Legendary's lights itself otherwise)
