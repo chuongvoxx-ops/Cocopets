@@ -339,7 +339,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
       if (ones.length && ring.length === 3) { const one = ones[0].cloneNode(true); one.removeAttribute('transform'); orb = new XMLSerializer().serializeToString(one).replace(/ xmlns="[^"]*"/g, ''); orbit = { cy: ring[1], r: ring[2], n: ones.length }; } }
     const acy = +((auraGlow.match(/cy="([-\d.]+)"/) || [])[1] || (y3.top * 0.55));
     return { vb: r.vb, defs: r.defs, base, dirt: dirt.replace(/opacity="[\d.]+"/, 'opacity="1"'), back, backPost, auraGlow, auraRing, acy, halo, orb, orbit, tail: y3.tail, tp: y3.tp, yb: y3.yb, bw: y3.bw, top: y3.top,
-      arm: r.arm, armPv: r.armPv, paul: r.paul, paulPv: r.paulPv, foot: r.foot, footPv: r.footPv, wing: r.wing || null, wingPv: r.wingPv || null, feat: y3.feat, leg: legParts(SPL, f.x && f.x.leg && f.x.leg.c, elColour(f), f), hqFace: E.hq ? hqFace(f, r.sc || 1) : null, footSole: E.hq ? r.footSole : null, tentFeet: !!(E.hq && f.legs && f.legs.t === 'tentacle'), armJr: r.armPv ? ARM_JOINT_R * petGeom(f).k * (r.sc || 1) : 0 /* v477e PP */, hqCrown: !!(E.hq && f.x && f.x.halo === 'crown'), hqGems: E.hq && typeof hqGems === 'function' ? hqGems(f, r.sc || 1) : null };   // v477b PP (footSole, hqGems)
+      arm: r.arm, armPv: r.armPv, paul: r.paul, paulPv: r.paulPv, foot: r.foot, footPv: r.footPv, wing: r.wing || null, wingPv: r.wingPv || null, feat: y3.feat, leg: legParts(SPL, f.x && f.x.leg && f.x.leg.c, elColour(f), f), hqFace: E.hq ? hqFace(f, r.sc || 1) : null, footSole: E.hq ? r.footSole : null, tentFeet: !!((E.hq || (typeof petArt === 'function' && petArt())) && f.legs && f.legs.t === 'tentacle') /* v478d PP: painted too */, armJr: r.armPv ? ARM_JOINT_R * petGeom(f).k * (r.sc || 1) : 0 /* v477e PP */, hqCrown: !!(E.hq && f.x && f.x.halo === 'crown'), hqGems: E.hq && typeof hqGems === 'function' ? hqGems(f, r.sc || 1) : null };   // v477b PP (footSole, hqGems)
   }
   // v477 PP: (the face's oval, in the picture's units: the hq one's fur keeps off it)
   function hqFace(f, sc) { const g = petGeom(f), x = g.gap + g.er * 1.7, y0 = g.ey - g.er * 1.8, y1 = g.my + 8 * g.k; return [0, (y0 + y1) / 2 * sc, x * sc, (y1 - y0) / 2 * sc]; }
@@ -643,7 +643,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     if (L.foot && C.footPv) { const lx = -C.footPv[0], zF = 0.32 * bw, fs = [[1, P.footL || [0, 0]], [-1, P.footR || [0, 0]]]; if (sw > 0) fs.reverse();
       fs.forEach(([sd, ft]) => { const x = -sd * lx, xs = x * cw + zF * sw, fA = place(0, 0, 1, 0, xs - x + ft[0], ft[1]);
         // v477f PP: (the hq one's tentacle feet sway gently)
-        lay(sd < 0 ? L.footR : L.foot, HQ && C.tentFeet ? { A: fA, fine: true, bend: [x, -9, (Math.sin(t * 2.1 + sd * 1.3) * 0.16 + ft[1] * 0.02) * sd, 16] } : { A: fA });
+        lay(sd < 0 ? L.footR : L.foot, C.tentFeet ? { A: fA, fine: true, bend: [x, -9, (Math.sin(t * 2.1 + sd * 1.3) * 0.16 + ft[1] * 0.02) * sd, 16] } : { A: fA });
         // v477b PP: (the hq one: its sole and beans showing as it lifts)
         const so = HQ && (sd < 0 ? L.footSoleR : L.footSole), up = clamp(-ft[1] / 4.5, 0, 1); if (so && up > 0.02) lay(so, { A: fA, alpha: up * 0.95 }); }); }
     // v477b PP: the hq one's gems twinkling (they slide round with the face)

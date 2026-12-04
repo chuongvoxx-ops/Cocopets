@@ -58,7 +58,21 @@ function hqFurPath(g, fur, f) {
 
 /* pieces drawn as one: every outline first (twice as wide: the fills cover its inner half), then every fill, so where
    they meet there is no line (a limb and its paw, tufts on them) */
-const hqUnion = (ds, fill) => ds.map(d => `<path d="${d}" fill="none" stroke="${LINE}" stroke-width="5.6" stroke-linejoin="round"/>`).join('') + ds.map(d => `<path d="${d}" fill="${fill}"/>`).join('');
+const hqUnion = (ds, fill) => ds.map(d => `<path d="${d}" fill="none" stroke="${LINE}" stroke-width="5.6" stroke-linejoin="round"/>`).join('') + ds.map(d => `<path d="${d}" fill="${fill}"/>`).join('') + hqCelOf(ds.map(d => [d, fill]));
+/* v478d PP: the painted 2.5D look (PET_ART_ON: the better-drawn arms, feet, frills, crown, jewels and armour of the prototype
+   on every pet, without the GPU's light): their volume painted in, a soft shade along each piece's underside (the light
+   from the top front, so a mirrored arm or foot is lit alike): inside the pieces, a soft dark fill, then the pieces again
+   a little higher over it, so only a crescent of it shows along their lower edges. HQ_CEL: set by petSVG round the arms
+   and the feet it draws so ([colour, its opacity, the shift up]) */
+const PET_ART_ON = true;
+function petArt() { const w = typeof window !== 'undefined' ? window.__PET_ART : undefined; return w === 0 ? false : PET_ART_ON; }
+let HQ_CEL = null, HQ_CID = 0;
+function hqCelOf(parts) {
+  if (!HQ_CEL || !parts.length) return '';
+  const [c, a, dy, dx] = HQ_CEL, u = 'hqcl' + (++HQ_CID);
+  return `<clipPath id="${u}">${parts.map(([d]) => `<path d="${d}"/>`).join('')}</clipPath><g clip-path="url(#${u})"><rect x="-300" y="-400" width="600" height="600" fill="${c}" opacity="${a}"/>` +
+    `<g transform="translate(${r1(dx || 0)} ${r1(-dy)})">${parts.map(([d, fl]) => `<path d="${d}" fill="${fl}"/>`).join('')}</g></g>`;
+}
 // a closed outline through points, smooth (Catmull-Rom as cubic curves)
 function hqLoop(P) { const n = P.length; let d = `M${pt(P[0][0], P[0][1])}`;
   for (let i = 0; i < n; i++) { const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n];
@@ -87,7 +101,7 @@ function hqPad(id, cx, cy, rx, ry, rot, gloss) {
   return `<ellipse cx="${r1(cx)}" cy="${r1(cy)}" rx="${r1(rx)}" ry="${r1(ry)}" transform="rotate(${r1(rot || 0)} ${r1(cx)} ${r1(cy)})" fill="url(#${id}hqP)" stroke="${LINE}" stroke-width="${r1(Math.max(0.6, rx * 0.16))}" stroke-opacity=".35"/>` +
     (gloss === false ? '' : `<ellipse cx="${r1(cx - rx * 0.3)}" cy="${r1(cy - ry * 0.35)}" rx="${r1(rx * 0.26)}" ry="${r1(ry * 0.2)}" fill="#FFFFFF" opacity=".75"/>`); }
 // pieces drawn as one, each its own fill: every outline first (twice as wide), then the fills in order
-const hqUnionF = parts => parts.map(([d]) => `<path d="${d}" fill="none" stroke="${LINE}" stroke-width="5.2" stroke-linejoin="round"/>`).join('') + parts.map(([d, c]) => `<path d="${d}" fill="${c}"/>`).join('');
+const hqUnionF = parts => parts.map(([d]) => `<path d="${d}" fill="none" stroke="${LINE}" stroke-width="5.2" stroke-linejoin="round"/>`).join('') + parts.map(([d, c]) => `<path d="${d}" fill="${c}"/>`).join('') + hqCelOf(parts);   // v478d PP (hqCelOf)
 // the grooves between toes (short soft ink lines in from the edge), a lighter tuft over each knuckle, a bean on each toe
 function hqToes(id, cx, cy, rx, ry, rot, angs, lt, beans, bs) {
   let o = '';
@@ -418,6 +432,11 @@ function hqLeg2(f, g, F, footC, t) {
   const L = f.legs, s = L.size || 1, x = -g.lx, ub = bodyBottomAt(g.poly, x), top = (ub == null ? g.yb : ub) - 3, pal = f.pal, dk = pal.dk, id = g.hqCoat ? g.hqCoat[1].slice(0, -2) : 'pp0';
   const crys = f.x && f.x.gold && f.x.leg ? f.x.leg.b : (f.stage >= 2 ? GEMS[STAGE_GEM[f.stage]].color : pal.sec), R = mulberry32(((f.seed || 1) ^ 0x7EE7) >>> 0);
   const under = c => g.hqCoat ? `<clipPath id="${g.hqCoat[1]}F"><path d="M-300 -500H300V200H-300Z${g.hqCoat[0]}" clip-rule="evenodd"/></clipPath><g clip-path="url(#${g.hqCoat[1]}F)">${c}</g>` : c;
+  // v478d PP: where the foot comes out from under the body, the body's outline painted out over it (the arms' joint, for the
+  // feet): a band of the coat over the outline across the ankle, soft into the body above (petSVG lays it over the body)
+  const cw = { tentacle: 9.5, talon: 4.4, webbed: 4.2, hoof: 6.8, boots: 7.1, stone: 6.6, crystal: 5.8, cloud: 5.2 }[t];
+  if (cw && ub != null) { const base = f.pattern === 'socks' ? pal.sec : (pal.grad ? pal.grad[pal.grad.length - 1] : pal.base), sh = mixHex(base, dk, 0.32), w = cw * s * 0.86, y0 = ub - 4, y1 = ub + 2, u = 'hqfc' + (++HQ_GID);
+    g.hqFootCover = `<defs><linearGradient id="${u}" gradientUnits="userSpaceOnUse" x1="0" y1="${r1(y0)}" x2="0" y2="${r1(y1)}"><stop offset="0" stop-color="${sh}" stop-opacity="0"/><stop offset=".45" stop-color="${sh}"/><stop offset=".7" stop-color="${sh}"/><stop offset="1" stop-color="${base}"/></linearGradient></defs><rect x="${r1(x - w)}" y="${r1(y0)}" width="${r1(w * 2)}" height="${r1(y1 - y0)}" rx="${r1(Math.min(w, 2))}" fill="url(#${u})"/>`; }
   // a ruff of the coat at the ankle (cx, y), w wide
   // v477g PP: an ankle of the coat from up under the body down into the foot (cut at the coat's outline), so a foot of stone,
   // crystal, cloud or a boot hangs from the body rather than sitting apart under it

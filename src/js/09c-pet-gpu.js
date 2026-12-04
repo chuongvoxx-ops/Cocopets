@@ -32,7 +32,7 @@ const PetPics = (() => {
     const w = parseFloat(cs.width) || 0, h = parseFloat(cs.height) || 0; if (!(w > 0 && h > 0)) return { wait: true };
     if (w < MIN && h < MIN) return svg.__pglSmall > 5 ? null : { wait: true, small: true };   // (it may be growing in: looked at again a few times)
     const vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number); if (vb.length !== 4 || !(vb[2] > 0)) return null;
-    const dpr = Math.min(3, window.devicePixelRatio || 1); let q = dpr; const big = Math.max(w, h) * q; if (big > 640) q *= 640 / big;
+    const dpr = Math.min(3, window.devicePixelRatio || 1); let q = dpr; const big = Math.max(w, h) * q; if (big > 960) q *= 960 / big;   // v478d PP (was 640: a big picture at DPR 3 drawn a little soft)
     const cw = Math.max(8, Math.round(w * q / 8) * 8), ch = Math.max(8, Math.round(h * q / 8) * 8), o = R.o;
     const eyes = svg.getAttribute('data-eyes') || o.eyes || 'normal', mouth = svg.getAttribute('data-mouth') || o.mouth || 'smile';
     const face = eyes === 'normal' && mouth === 'smile' ? 'normal' : { eyes, mouth }, frame = o.frame === 'fit' ? '' : 'room', lite = !!o.lite;

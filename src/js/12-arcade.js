@@ -55,7 +55,7 @@ async function makeRig(f, extra) {
     // (the boxes are measured one after another, in the hidden copy; the pictures are then all made at once)
     const L = R0.leg ? R0.leg.wings : [], jobs = [[R0.back, R0], [R0.front, R0], [Rh.front, Rh], [Rd.front, Rd], [R0.foot, R0], [R0.arm, R0], [R0.wing, R0]].concat(L.map(w => [w.g, R0])).concat([[Rb.front, Rb], [R0.paul, R0]]).map(([ct, R]) => ct ? [ct, bboxOf(ct, R.defs), R.defs] : null);
     const got = await Promise.all(jobs.map(j => j && j[1] ? tight(j[0], j[1], j[2]) : null));
-    const out = { back: got[0], front: { normal: got[1], happy: got[2], hurt: got[3], blink: got[7 + L.length] }, foot: got[4], footPv: R0.footPv, arm: got[5], armPv: R0.armPv, paul: got[8 + L.length], paulPv: R0.paulPv, wing: got[6], wingPv: R0.wingPv, legW: null, flap: null };
+    const out = { back: got[0], front: { normal: got[1], happy: got[2], hurt: got[3], blink: got[7 + L.length] }, foot: got[4], footPv: R0.footPv, arm: got[5], armPv: R0.armPv, paul: got[8 + L.length], paulPv: R0.paulPv, footOver: !!R0.footOver /* v478d PP */, wing: got[6], wingPv: R0.wingPv, legW: null, flap: null };
     if (R0.leg) { out.legW = L.map((w, i) => Object.assign(got[7 + i] || {}, { pv: w.pv, lag: w.lag, k: w.k, th: 180 + w.mid })); out.flap = R0.leg.flap; out.beat = R0.leg.beat || [1, 1, 1]; }
     return out;
   } finally { box.remove(); }
@@ -163,8 +163,9 @@ function drawPetRig(c, RG, S, h, o) {
   else if (RG.wing) { const F2 = baked(RG.wing, RG.wingPv, Math.sin(P.wingPh || 0) * (P.wingAmp || 8)); lay(F2, 1); lay(F2, -1); }
   put(RG.back, 1);
   // feet: stepping, one up as the other comes down, and shuffled a little; still, they rest
-  if (RG.foot) [1, -1].forEach(sd => { const q = Math.sin(ph + (sd < 0 ? Math.PI : 0)), lift = mv * Math.max(0, q) * 5.2, sh = mv * Math.cos(ph + (sd < 0 ? Math.PI : 0)) * 1.8;
-    c.save(); if (sd < 0) c.scale(-1, 1); c.translate(sh * k, (-lift + (P.hopFoot || 0)) * k); put(RG.foot, 1); c.restore(); });   /* (hopFoot: the Trampoline's feet dangle in the air, 20k2b) */
+  const feet = () => { if (RG.foot) [1, -1].forEach(sd => { const q = Math.sin(ph + (sd < 0 ? Math.PI : 0)), lift = mv * Math.max(0, q) * 5.2, sh = mv * Math.cos(ph + (sd < 0 ? Math.PI : 0)) * 1.8;
+    c.save(); if (sd < 0) c.scale(-1, 1); c.translate(sh * k, (-lift + (P.hopFoot || 0)) * k); put(RG.foot, 1); c.restore(); }); };
+  if (!RG.footOver) feet();   // v478d PP (footOver: the painted feet lie over the body, as on the GPU: their ankles over its outline)   /* (hopFoot: the Trampoline's feet dangle in the air, 20k2b) */
   // arms: swinging opposite the feet as it walks, breathing at rest; a skill lifts them forward, an Ultimate high overhead.
   // They grow out from behind the body (drawn before it), each with its shoulder plate over its root
   if (RG.arm || RG.paul) [1, -1].forEach(sd => {
@@ -175,6 +176,7 @@ function drawPetRig(c, RG, S, h, o) {
     if (RG.paul && RG.paulPv) lay(baked(RG.paul, RG.paulPv, deg * 0.18), sd);
   });
   put(RG.front[o.face || 'normal'] || RG.front.normal, 1);
+  if (RG.footOver) feet();
 }
 /* the pet turned by yaw about its upright axis: each part placed at its own 3D spot (x' = x cos - z sin, depth =
    x sin + z cos; z toward the viewer), drawn far to near round the body. The body keeps its outline and its light (a
