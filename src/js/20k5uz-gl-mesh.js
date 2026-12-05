@@ -454,11 +454,23 @@ void main() {
     if (sk == 26) { alb *= 0.9 + 0.1 * w1 + 0.06 * w2; float gr = hs(floor(q * 18.0)); alb *= gr > 0.9 ? 0.92 : 1.0; }
     if (sk == 27) { float vv = smoothstep(0.025, 0.0, abs(lbF(q * 1.3 + 2.0) - 0.5)); alb = mix(alb * (0.97 + 0.05 * w1), alb * 0.78, vv * 0.6); tGl = 0.5; }
     if (sk == 28) { tEm = alb * 0.9; tUnl = 0.85; }
-    float tBlo = 0.0, tFl = 0.0;   // (v480 TB: 29 the great cherry's blossom puffs, round 2: no tiling - the pattern runs in the picture's own plane (the camera never turns), a soft mottling of petal clusters and a few small five-petalled blossoms caught by the light; 30 its bark: twisting fissures, pale lenticels)
-    if (sk == 29) { vec2 sq = vec2(L.x, L.y * 0.53 - L.z * 0.85); float m1 = vn(sq * 0.8 + 3.0), m2 = vn(sq * 2.1 + 7.0), m3 = vn(sq * 4.6 + 1.0);
-      alb *= 0.96 + 0.07 * (m1 * 0.45 + m2 * 0.35 + m3 * 0.2);
-      vec2 g = sq * 1.15 + 0.37; vec2 gc = floor(g), gf = fract(g) - 0.5; vec2 gd = gf - (vec2(hs(gc + 7.1), hs(gc + 3.3)) - 0.5) * 0.45; float gr = length(gd), ga = atan(gd.y, gd.x) + hs(gc) * 6.28, pet = 0.15 + 0.055 * cos(ga * 5.0);
-      tFl = step(0.83, hs(gc + 1.9)) * smoothstep(pet + 0.025, pet - 0.02, gr); tFl -= step(0.83, hs(gc + 1.9)) * smoothstep(0.045, 0.02, gr) * 0.6; tBlo = 1.0; }
+    float tBlo = 0.0, tFl = 0.0;   // (v480 TB: 29 the great cherry's blossom, round 3: a puff's surface packed with five-petalled flowers laid out in the picture's own plane (the camera never turns: no tiling, no seams): notched petals paling to a white-pink heart, a ring of yellow and red stamens, creases between petals, a fine rosy rim, closed buds here and there, deep rosy gaps between flowers in shadow; bigger, paler flowers on the lit tops, smaller and denser underneath. 31 the flower cards on the puffs (24b2 emitFlower). 30 its bark: twisting fissures, pale lenticels)
+    if (sk == 29) { vec2 sq = vec2(L.x, L.y * 0.58104 - L.z * 0.81388); float dn = smoothstep(-0.4, 0.7, N0.z), sc = 1.6;   /* (exactly the picture's axes, one fixed scale: a point moved along the line of sight keeps its flower, no smear or rings; the flowers' size, not the grid, follows the slope) */
+      float best = -1.0, fr = 9.0, pvv = 0.0, fn = 0.0, fbud = 0.0, fh = 0.0; vec2 fd = vec2(0.0);
+      for (int k = 0; k < 2; k++) for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = sq * sc + float(k) * vec2(0.5, 0.31), cel = floor(g) + vec2(float(i), float(j)), id2 = cel + float(k) * 37.0;
+        vec2 d = g - (cel + 0.5 + (vec2(hs(id2 + 7.1), hs(id2 + 3.3)) - 0.5) * 0.5); float h = hs(id2 + 1.9), bud = step(0.93, h), rad = (0.42 + 0.14 * hs(id2 + 5.7)) * mix(0.82, 1.12, dn) * (bud > 0.5 ? 0.5 : 1.0), rr = length(d) / rad;
+        float a = atan(d.y, d.x) + hs(id2 + 9.3) * 6.2832, cs = abs(cos(a * 2.5)), f = bud > 0.5 ? 1.0 : 0.6 + 0.4 * pow(cs, 0.55) - 0.16 * smoothstep(0.95, 1.0, cs);
+        if (rr < f && h > best) { best = h; fr = rr / f; pvv = 1.0 - cs; fn = smoothstep(0.9, 0.99, cs); fbud = bud; fd = d; fh = hs(id2 + 2.2); } }
+      alb *= mix(0.9, 1.0, dn);
+      if (best < 0.0) { alb *= vec3(0.74, 0.5, 0.62); tCav = 0.35; }
+      else if (fbud > 0.5) { alb = mix(alb * vec3(0.84, 0.6, 0.7), vec3(1.0, 0.86, 0.9), smoothstep(0.5, -0.2, fd.y / 0.1) * 0.3); alb *= 1.0 - 0.3 * smoothstep(0.8, 1.0, fr); nb = normalize(fd + 1e-4) * fr * 0.5; }
+      else { alb = mix(alb * 1.03, vec3(1.0, 0.95, 0.97), smoothstep(0.55, 0.05, fr) * 0.75); alb *= 1.0 - 0.22 * smoothstep(0.78, 1.0, pvv) * smoothstep(0.3, 0.6, fr);
+        alb = mix(alb, alb * vec3(0.8, 0.6, 0.72), fn * smoothstep(0.82, 0.95, fr)); alb *= 1.0 - 0.25 * smoothstep(0.92, 1.0, fr);
+        float st2 = smoothstep(0.1, 0.0, abs(fr - 0.21)) * smoothstep(0.75, 0.95, abs(cos(atan(fd.y, fd.x) * 3.0 + fh * 6.0)));
+        alb = mix(alb, fh > 0.5 ? vec3(0.95, 0.76, 0.3) : vec3(0.86, 0.3, 0.36), st2 * 0.9); alb = mix(alb, vec3(0.8, 0.28, 0.36), smoothstep(0.08, 0.03, fr));
+        tFl = smoothstep(0.72, 0.92, fr) * (1.0 - fn) * 0.5; nb = normalize(fd + 1e-4) * fr * 0.32; }
+      tGl = 0.3; tBlo = 1.0; }
+    if (sk == 31) { tGl = 0.35; tBlo = 1.0; }
     if (sk == 30) { float fs2 = vn(vec2(fu * 2.4 + fv * 0.18, fv * 0.32)), fis = smoothstep(0.34, 0.24, abs(fs2 - 0.5) * 2.0 - 0.3); alb *= 0.82 + 0.3 * vn(vec2(fu * 5.0, fv * 1.2)); alb = mix(alb, alb * 0.45, fis);
       alb = mix(alb, vec3(0.78, 0.66, 0.6), step(0.94, hs(floor(vec2(fu * 3.2, fv * 7.0)))) * 0.55); alb = mix(alb, vec3(0.42, 0.56, 0.3), smoothstep(1.6, 0.4, L.z) * smoothstep(0.45, 0.7, vn(vec2(fu * 1.3, fv))) * 0.2);
       tCav = fis * 0.45; nb.x = (fs2 - 0.5) * 0.8; }

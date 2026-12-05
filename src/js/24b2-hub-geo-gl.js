@@ -445,10 +445,42 @@ var HubGeoGL = (() => {
       return [c[0] + r * st * Math.cos(ph) * d, c[1] + r * st * Math.sin(ph) * d * 0.92, c[2] + r * ct * (ct < 0 ? 0.8 : 1) * sz * d]; };
     emitGrid(m, nu, nv, pt, true, () => col, 29, () => c, { ink: o.ink == null ? 0.1 : o.ink, inkCol: [92, 34, 62, 1], sph: o.sph });
   }
+  /* (v480 TB round 3) a blossom on a puff: a flat five-petalled flower facing the camera (each petal notched at its tip), a white-pink
+     heart and a ring of yellow-red stamens, or a closed bud; at the rim an ink backing a little larger behind it, so the puff's edge
+     turns lacy and inked. Its shading normal is the puff's (it takes the puff's cel band); all its vertices share one light sample */
+  const CE1 = [1, 0, 0], CE2 = norm(cross(V, CE1));
+  function emitFlower(m, p, nrm, R0, col, sph, o) {
+    o = o || {}; const rot = o.rot || 0, idS = ID + 31 / 100, nn = norm(add(mul(nrm, 0.8), mul(V, 0.2))), first = m.vp.length / 3;
+    const put = (q, c, sk) => { const z = add(q, mul(V, DZ)); m.vp.push(z[0], z[1], z[2]); m.vn.push(nn[0], nn[1], nn[2]); m.vid.push(ID + sk / 100); m.vcol.push(pack(c)); m.vcls.push(0); m.vocc.push(-1); m.vsh.push(3); m.vsk.push(sph); if (m.vp.length / 3 - 1 !== first) m.vref.set(m.vp.length / 3 - 1, first); return m.vp.length / 3 - 1; };
+    const at = (u, v, lift) => add(add(p, add(mul(CE1, u), mul(CE2, v))), mul(V, lift));
+    const fan = (pts, c, sk, lift) => { const c0 = put(at(0, 0, lift), c, sk), base = m.vp.length / 3; pts.forEach(([u, v]) => put(at(u, v, lift), c, sk)); for (let i = 0; i < pts.length; i++) m.ix.push(c0, base + i, base + (i + 1) % pts.length); };
+    if (o.bud) { const pts = []; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; pts.push([Math.cos(a) * R0 * 0.42, Math.sin(a) * R0 * 0.55 + R0 * 0.05]); }
+      if (o.rim) fan(pts.map(([u, v]) => [u * 1.3, v * 1.25]), [104, 36, 66, 1], 20, -0.02);
+      fan(pts, o.leaf ? [122, 138, 70, 1] : darken(col, 0.18), 31, 0.01); return; }
+    const outline = []; for (let k = 0; k < 5; k++) { const a0 = rot + k / 5 * TAU;
+      for (const [da, rr] of [[-0.5, 0.42], [-0.3, 0.9], [-0.12, 1.0], [0, 0.84], [0.12, 1.0], [0.3, 0.9]]) { const a = a0 + da * TAU / 5; outline.push([Math.cos(a) * R0 * rr, Math.sin(a) * R0 * rr]); } }
+    if (o.rim) fan(outline.map(([u, v]) => [u * 1.2, v * 1.2]), [104, 36, 66, 1], 20, -0.02);
+    fan(outline, col, 31, 0.01);
+    const heart = []; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; heart.push([Math.cos(a) * R0 * 0.3, Math.sin(a) * R0 * 0.3]); }
+    fan(heart, [255, 236, 242, 1], 31, 0.02);
+    for (let k = 0; k < 5; k++) { const a = rot + (k + 0.5) / 5 * TAU, cx = Math.cos(a) * R0 * 0.2, cy2 = Math.sin(a) * R0 * 0.2, rs = R0 * 0.065, d = [];
+      for (let i = 0; i < 4; i++) { const b = i / 4 * TAU; d.push([cx + Math.cos(b) * rs, cy2 + Math.sin(b) * rs]); }
+      const c0 = put(at(cx, cy2, 0.03), k % 2 ? [214, 72, 90, 1] : [240, 196, 70, 1], 31), base = m.vp.length / 3; d.forEach(([u, v]) => put(at(u, v, 0.03), k % 2 ? [214, 72, 90, 1] : [240, 196, 70, 1], 31)); for (let i = 0; i < 4; i++) m.ix.push(c0, base + i, base + (i + 1) % 4); }
+  }
+  // flowers over a puff's visible surface: dense round its rim (the lacy edge) and over its face, bigger and paler on its lit top
+  function flowerPuff(m, c, r, col, sph, R, low) {
+    const n = Math.round((low ? 0.5 : 1) * r * r * 4.2);
+    for (let i = 0; i < n; i++) { const th = Math.acos(1 - 2 * R()), ph = R() * TAU, d = [Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph) * 0.92, Math.cos(th) * 0.86];
+      const nd = norm(d), facing = dot(nd, V); if (facing < -0.05) continue;
+      const rim = facing < 0.3, top = nd[2] > 0.35; if (!rim && R() < 0.35) continue;
+      const pos = add(c, mul(d, r * (rim ? 1.0 : 1.02))), size = (top ? 0.5 : 0.4) * (0.85 + 0.35 * R()) * (rim ? 1.05 : 1);
+      const fc = top ? lighten(col, 0.25 + 0.2 * R()) : R() < 0.5 ? lighten(col, 0.12) : darken(col, 0.04), q = R();
+      emitFlower(m, pos, nd, size, fc, sph, { rot: R() * TAU, rim, bud: q < 0.07, leaf: q < 0.025 && nd[2] < 0.2 }); }
+  }
   function treeBuild(low) {
     /* (v480 TB round 2) a storybook crown: distinct big puffs in layered rows (a back row high, a middle row, a front row low and
        nearest, two on top, two hanging at the sides), each a smooth ball with its own ink line; hidden cores fill the gaps behind */
-    const m = newModel(); m.vsk = []; m.sph = []; m.hcc = []; const R = rnd(4801), cy = -2.4, C0 = [0, cy - 1.5, 17.5], E = [14.5, 8.0, 8.5];
+    const m = newModel(); m.vsk = []; m.sph = []; m.hcc = []; m.vref = new Map(); const R = rnd(4801), cy = -2.4, C0 = [0, cy - 1.5, 17.5], E = [14.5, 8.0, 8.5];
     const blobs = [], J = () => (R() - 0.5) * 1.6;
     blobs.push([0, cy - 6, 17.5, 6.2, 0], [-7, cy - 5.4, 16.5, 5.2, 0], [7, cy - 5.4, 16.5, 5.2, 0]);   // (cores: kept behind the middle row, they close the gaps)
     for (const x of [-9.4, -4.7, 0, 4.7, 9.4]) blobs.push([x + J(), cy - 6.4 + J(), 21.6 + J() * 0.6 - Math.abs(x) * 0.26, 4.4 + R() * 0.8, 1]);         // back row, a dome
@@ -475,7 +507,7 @@ var HubGeoGL = (() => {
     const COL = { 1: [246, 172, 198], 2: [241, 150, 180], 3: [250, 190, 212] };
     blobs.forEach(([x, y, z, r, kind], bi) => { let col = kind === 0 ? [228, 120, 156] : COL[kind]; const q = R(); if (kind !== 0 && q < 0.18) col = [236, 136, 168]; else if (kind !== 0 && q > 0.86) col = [250, 194, 214];
       DZ = rowDZ(kind, y);
-      emitCloud(m, [x, y, z], r, col, bi * 1.37 + 0.4, { sph: bi, nu: low ? 18 : kind === 0 ? 14 : 36, nv: low ? 10 : kind === 0 ? 9 : 20, ink: kind === 0 ? 0 : 0.2, smooth: 1 }); DZ = 0; });
+      emitCloud(m, [x, y, z], r, col, bi * 1.37 + 0.4, { sph: bi, nu: low ? 18 : kind === 0 ? 14 : 36, nv: low ? 10 : kind === 0 ? 9 : 20, ink: kind === 0 ? 0 : 0.2, smooth: 1 }); if (kind !== 0) flowerPuff(m, [x, y, z], r, col, bi, R, low); DZ = 0; });
     m.C0 = C0; m.E = E; m.blobs = blobs; return m;
   }
   // light for the tree: rays toward the sun through the crown's clouds (soft: how deep they pass), occlusion by the clouds round about
@@ -486,6 +518,7 @@ var HubGeoGL = (() => {
     const dirs = []; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; dirs.push([Math.cos(a), Math.sin(a)]); }
     let i = m.vi;
     for (; i < n; i++) { if ((i & 63) === 0 && now() - t0 > budget) break;
+      const ref = m.vref ? m.vref.get(i) : undefined; if (ref != null && ref < i) { m.lit[i] = m.lit[ref]; m.ao[i] = m.ao[ref]; continue; }   // (a flower's vertices share its first one's light)
       const p = [m.vp[i * 3], m.vp[i * 3 + 1], m.vp[i * 3 + 2]], nr = [m.vn[i * 3], m.vn[i * 3 + 1], m.vn[i * 3 + 2]], o = add(p, mul(nr, 0.06)), sk = m.vsk[i];
       const d = through(o, LD, sk); let lit = Math.exp(-d * 0.2); if (dot(nr, LD) < -0.1) lit *= 0.5;
       let ao = 1; if (!low) { const t1 = Math.abs(nr[2]) < 0.9 ? norm(cross(nr, UP)) : [1, 0, 0], t2 = cross(nr, t1); let oc = 0; for (const [ca, sa] of dirs) { const dd = norm(add(mul(nr, 0.7), add(mul(t1, ca * 0.7), mul(t2, sa * 0.7)))); oc += Math.min(1, through(o, dd, sk) / 3.5); } ao = 1 - oc / dirs.length * (sk >= 0 ? 0.4 : 0.6); }
@@ -504,7 +537,7 @@ var HubGeoGL = (() => {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const A of [m.vp, m.hp]) for (let k = 0; k < A.length; k += 3) { const sx = A[k], sy = A[k + 1] * SE - A[k + 2] * CE; if (sx < x0) x0 = sx; if (sx > x1) x1 = sx; if (sy < y0) y0 = sy; if (sy > y1) y1 = sy; }
     m.bb = [x0 - 9, y0, x1 + 9, y1 + 4];   // (room for the shade and the strewn petals on the ground)
     STATS.verts += n + m.hp.length / 3; STATS.tris += (m.ix.length + m.hix.length) / 3;
-    m.vp = m.vn = m.vid = m.vcol = m.vcls = m.vocc = m.vsh = m.vsk = m.ix = m.hp = m.hn = m.hix = m.hcc = null; m.lit = m.ao = null; m.sph = null; m.done = true;
+    m.vp = m.vn = m.vid = m.vcol = m.vcls = m.vocc = m.vsh = m.vsk = m.ix = m.hp = m.hn = m.hix = m.hcc = null; m.vref = null; m.lit = m.ao = null; m.sph = null; m.done = true;
   }
   function treeStep(budget) {
     const t0 = now(), low = lowFx();
