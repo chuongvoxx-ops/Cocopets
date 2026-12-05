@@ -598,7 +598,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     // the aurora's ribbons: the far ones now, the near ones (only out at its sides) over everything at the end
     // (o.aurora: only where the caller asks for it, in the dungeons and the Rift: 1, or less as it fades; o.mirror: the
     // caller draws the pet flipped, so the aurora is drawn flipped too, and stays as it was whichever way the pet faces)
-    const aK = o.aurora === true ? 1 : +o.aurora || 0;
+    const aK = (o.aurora === true ? 1 : +o.aurora || 0) * (0.22 + 0.78 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.3 + 0.9 * Math.sin(t * 0.41) + 2), 1.4));   // v478f: the aurora flickers strongly as a whole (about a fifth to full), never constant (the user)
     const aurora = near => { if (!LG || !LG.aurora || !PA || aK < 0.01) return;
       const sh3 = LG.aurora, hgt = Math.max(60, -fb[1]), mx = fb[2] / 2;
       gl.useProgram(PA); gl.uniform4f(UA.uView, fx + fw / 2, fy + fh / 2, (o.mirror ? -2 : 2) / fw, 2 / fh);   // (the frame is centred on the pet: flipping it about the middle mirrors about the pet) gl.blendFunc(gl.ONE, gl.ONE);

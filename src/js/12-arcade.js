@@ -279,6 +279,21 @@ function drawPetSprite(c, x, y, h, o) {
 }
 /* how high a Celestial six-star floats over its magic circle (unit: the ground unit the Tower measures the pet in) */
 const petFloatOf = (f, unit, t) => f && f.x && f.x.gold && f.stage >= 7 && f.x.leg ? unit * (0.24 + 0.035 * Math.sin(t * 1.7)) : 0;
+/* v478f: a Celestial six-star's magic circle lives with the pet (the user): it flickers strongly (its light breathing from
+   about a third to full, never constant), fades away slowly (2 s) while the pet moves and back in when it stands, and when
+   the pet casts its Ult it springs in (scale and flash) and stays 6 s whatever the pet does, then fades again if it is moving.
+   One state per pet (its form's seed), stepped by the caller's clock. Returns { v: 0..1 shown, pop: 0..1 the spring-in, fk: the flicker } */
+const PET_CIRC = new Map();
+function petCircleK(key, t, moving, ultNow) {
+  let s = PET_CIRC.get(key); if (!s) { if (PET_CIRC.size > 48) PET_CIRC.clear(); s = { v: moving ? 0 : 1, t, hold: 0, inT: 9, ult: false }; PET_CIRC.set(key, s); }
+  let dt = t - s.t; s.t = t; if (!(dt > 0)) dt = 0; else if (dt > 0.25) dt = 0.25;
+  if (ultNow && !s.ult) { s.hold = 6; s.inT = 0; } s.ult = !!ultNow;
+  if (s.hold > 0) s.hold -= dt; s.inT += dt;
+  const want = s.hold > 0 || !moving ? 1 : 0;
+  if (want > s.v) s.v = Math.min(1, s.v + dt / (s.inT < 0.7 ? 0.3 : 0.9)); else if (want < s.v) s.v = Math.max(0, s.v - dt / 2);
+  const pop = s.inT < 0.7 ? 1 - s.inT / 0.7 : 0, fk = 0.3 + 0.7 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.9 + 0.9 * Math.sin(t * 0.53)), 1.3);
+  return { v: s.v, pop, fk };
+}
 /* the whole pet as the Tower shows it, on any screen (the Tower's floors, the town): a Celestial six-star's magic circle
    turning on the ground (its two layers opposite ways) and its float over it, the contact shadow that lifts with a jump
    and its element glowing faintly on the ground, its lights circling it (the far side behind the body, the near side in
@@ -296,17 +311,20 @@ function drawPetFull(c, X, Ybase, h, o) {
   o = o || {};
   const S = o.sprites || arc.sprites, PF = o.form || (S && S.form) || curForm(), t = o.t || 0, unit = o.unit || h / 1.02, T = o.tile || unit;
   const LGc = PF.x && PF.x.gold && PF.stage >= 7 && PF.x.leg ? PF.x.leg : null, fl = o.float === false ? 0 : petFloatOf(PF, unit, t), z = o.z || 0;
-  if (LGc && o.circle !== false) {
+  const CK = LGc && o.circle !== false ? petCircleK(PF.seed != null ? PF.seed : PF, t, !!o.moving, !!(o.ult || (o.pose && o.pose.ult))) : null;   // v478f
+  if (LGc && o.circle !== false && CK.v > 0.01) {
     // (or its ring: smooth light, spiked metal or its element, turning faster; drawn from pictures made once)
-    const RG2 = legRingOf(LGc, PF), sp2 = ringSpin(RG2.style, RG2.el), R2 = h * 1.25, m0 = c.getTransform(), px = R2 * 2 * Math.hypot(m0.a, m0.b), A = magicCircleCanvas(LGc.c, 'outer', px, RG2.style, RG2.el), B = magicCircleCanvas(LGc.c, 'inner', px, RG2.style, RG2.el);
+    // v478f: shown as much as CK.v (eased), springing in for an Ult (CK.pop: from small, turning on, with a flash of its glow)
+    const cv2 = CK.v * CK.v * (3 - 2 * CK.v), pp = CK.pop, pz = 1 - 0.55 * pp * pp * (1 + 1.6 * (1 - pp)) + 0.08 * Math.sin((1 - pp) * Math.PI) * (pp > 0 ? 1 : 0);
+    const RG2 = legRingOf(LGc, PF), sp2 = ringSpin(RG2.style, RG2.el), R2 = h * 1.25 * pz, m0 = c.getTransform(), px = R2 * 2 * Math.hypot(m0.a, m0.b), A = magicCircleCanvas(LGc.c, 'outer', px, RG2.style, RG2.el), B = magicCircleCanvas(LGc.c, 'inner', px, RG2.style, RG2.el);
     // (its soft glow first, each layer blurred and a little larger, added onto the ground and breathing with it)
     const GA = magicCircleGlow(LGc.c, 'outer', px, RG2.style, RG2.el), GB = magicCircleGlow(LGc.c, 'inner', px, RG2.style, RG2.el), G2 = R2 * 1.3;
-    if (GA && GB) { c.save(); c.translate(X, Ybase); c.scale(1, 0.34); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.75 + 0.25 * Math.sin(t * 1.96);
-      c.save(); c.rotate(t * 6.283 / 28 * sp2); c.drawImage(GA, -G2, -G2, G2 * 2, G2 * 2); c.restore();
-      c.rotate(-t * 6.283 / 16 * sp2); c.drawImage(GB, -G2, -G2, G2 * 2, G2 * 2); c.restore(); }
-    if (A && B) { c.save(); c.translate(X, Ybase); c.scale(1, 0.34); c.globalAlpha = 0.86 + 0.14 * Math.sin(t * 1.96);
-      c.save(); c.rotate(t * 6.283 / 28 * sp2); c.drawImage(A, -R2, -R2, R2 * 2, R2 * 2); c.restore();
-      c.rotate(-t * 6.283 / 16 * sp2); c.drawImage(B, -R2, -R2, R2 * 2, R2 * 2); c.restore(); }
+    if (GA && GB) { c.save(); c.translate(X, Ybase); c.scale(1, 0.34); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, cv2 * (0.15 + 0.85 * CK.fk + 0.9 * pp));   /* v478f: a strong flicker (was 0.5..1) */
+      c.save(); c.rotate(t * 6.283 / 28 * sp2 + pp * pp * 4); c.drawImage(GA, -G2, -G2, G2 * 2, G2 * 2); c.restore();
+      c.rotate(-t * 6.283 / 16 * sp2 - pp * pp * 5); c.drawImage(GB, -G2, -G2, G2 * 2, G2 * 2); c.restore(); }
+    if (A && B) { c.save(); c.translate(X, Ybase); c.scale(1, 0.34); c.globalAlpha = cv2 * (0.3 + 0.7 * CK.fk);   /* v478f: a strong flicker (was 0.72..1) */
+      c.save(); c.rotate(t * 6.283 / 28 * sp2 + pp * pp * 4); c.drawImage(A, -R2, -R2, R2 * 2, R2 * 2); c.restore();
+      c.rotate(-t * 6.283 / 16 * sp2 - pp * pp * 5); c.drawImage(B, -R2, -R2, R2 * 2, R2 * 2); c.restore(); }
   }
   // a soft contact shadow that lifts with jumps, and the pet's element glowing faintly on the ground beneath it
   if (o.shadow !== false) { const lift = Math.min(1, (z + fl) / (T * 1.2)), sr = unit * 0.34 * (1 - lift * 0.35); const sg = c.createRadialGradient(X, Ybase, 0, X, Ybase, sr * 1.4); sg.addColorStop(0, `rgba(0,0,0,${0.42 - lift * 0.2})`); sg.addColorStop(0.7, `rgba(0,0,0,${0.22 - lift * 0.12})`); sg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = sg; c.beginPath(); c.ellipse(X, Ybase, sr * 1.4, sr * 0.5, 0, 0, 6.283); c.fill(); }

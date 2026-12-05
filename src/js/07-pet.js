@@ -539,7 +539,9 @@ function renderPet(dt) {
   parts.shadow.style.transform = `translateY(${(-pet.perch).toFixed(1)}px) scale(${(s * (1 - Math.min(0.45, air / (ps * 0.9)))).toFixed(3)})`;
   parts.shadow.style.opacity = (1 - Math.min(0.5, air / (ps * 1.2))).toFixed(2);
   // the magic circle lies on the floor under it, the pet's size, whatever its height
-  if (parts.circle) parts.circle.style.transform = `translateY(${(-pet.perch).toFixed(1)}px) scale(${s.toFixed(3)})`;
+  if (parts.circle) { const CK = typeof petCircleK === 'function' ? petCircleK('room', t, moving, false) : null;   // v478f: flickering, fading away (2 s) as it walks and back when it stands (the user)
+    parts.circle.style.transform = `translateY(${(-pet.perch).toFixed(1)}px) scale(${s.toFixed(3)})`;
+    if (CK) { const v = CK.v * CK.v * (3 - 2 * CK.v); parts.circle.style.opacity = (v * (0.3 + 0.7 * CK.fk)).toFixed(3); } }
   parts.bubble.style.bottom = Math.round(pb * s * 0.82 + lift + 8) + 'px';
   parts.stink.hidden = st.clean >= 25 || pet.mode === 'bathe';
   if (!parts.stink.hidden) parts.stink.style.bottom = '';
