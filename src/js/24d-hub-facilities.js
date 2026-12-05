@@ -316,7 +316,7 @@ const HubFacilities = (() => {
         c.save(); if (o && o.fade != null && o.fade < 1) c.globalAlpha = o.fade;
         c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(X, Y + 2 * k, 18 * k, 7 * k, 0, 0, 6.283); c.fill();
         if (globalThis.HubFolk && HubFolk.draw(c, X, Y - bob, k, t, n.kind, face, blink, p.x, p.y)) { /* (v479 TP: the townsperson as a GPU model, 24g) */ }
-        else if (typeof TownArt !== 'undefined') { const sp = TownArt.npc(n.kind, blink), s = k / TownArt.K; c.translate(X, Y - bob); c.scale(face, 1); c.drawImage(sp.cv, -sp.ax * s, -sp.ay * s, sp.cv.width * s, sp.cv.height * s); }
+        else if (typeof TownArt !== 'undefined') { const sp = TownArt.npc(n.kind, blink), s = k / TownArt.K; c.translate(X + (face < 0 ? 2 * (sp.cv.width / 2 - sp.ax) * s : 0), Y - bob); c.scale(face, 1); c.drawImage(sp.cv, -sp.ax * s, -sp.ay * s, sp.cv.width * s, sp.cv.height * s); }   /* v479d: turn in place (mirrored about the sprite's middle), not jump across */
         else { c.fillStyle = '#C9B8E8'; c.strokeStyle = '#2B2433'; c.lineWidth = 2 * k; c.beginPath(); c.ellipse(X, Y - 26 * k - bob, 16 * k, 26 * k, 0, 0, 6.283); c.fill(); c.stroke(); }
         c.restore();
       } };
