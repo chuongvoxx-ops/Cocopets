@@ -56,10 +56,12 @@ const HUB = {
     { id: 'shrineR',   kind: 'shrine',    x: 1460, y: 280,  w: 110, d: 80,  face: 's' },
     { id: 'altar',     kind: 'altar',     x: 1300, y: 230,  w: 160, d: 100, door: [1300, 260], face: 's' },
     { id: 'kitchen',   kind: 'kitchen',   x: 1500, y: 1400, w: 200, d: 130, door: [1500, 1420], face: 's' },
-    { id: 'stallA',    kind: 'stall',     x: 1130, y: 1380, w: 130, d: 80,  door: [1130, 1400], face: 's', color: '#E84C6A' },
-    { id: 'stallB',    kind: 'stall',     x: 1130, y: 1520, w: 130, d: 80,  door: [1130, 1540], face: 'n', color: '#4F9FE0' },
-    { id: 'stallC',    kind: 'stall',     x: 1340, y: 1540, w: 130, d: 80,  door: [1340, 1560], face: 'n', color: '#F2B13C' },
-    { id: 'stallD',    kind: 'stall',     x: 1280, y: 1330, w: 130, d: 80,  door: [1280, 1350], face: 's', color: '#7FC46E' },
+    // (v480 TB: the market spread out round a walkway: the shop stall by the plaza lane, Ova and Marina's stalls west of it, Glim's east of the
+    // lane past the workshop road; 130+ px between stalls; each stall's keeper stands 91 px east of it, 24d's npcPos)
+    { id: 'stallA',    kind: 'stall',     x: 960,  y: 1420, w: 130, d: 80,  door: [960, 1440],  face: 's', color: '#E84C6A' },
+    { id: 'stallB',    kind: 'stall',     x: 1110, y: 1560, w: 130, d: 80,  door: [1110, 1580], face: 'n', color: '#4F9FE0' },
+    { id: 'stallC',    kind: 'stall',     x: 1460, y: 1595, w: 130, d: 80,  door: [1460, 1615], face: 'n', color: '#F2B13C' },
+    { id: 'stallD',    kind: 'stall',     x: 1150, y: 1320, w: 130, d: 80,  door: [1150, 1340], face: 's', color: '#7FC46E' },
     { id: 'workshop',  kind: 'workshop',  x: 1960, y: 1400, w: 240, d: 150, door: [1960, 1420], face: 's' },
     { id: 'gate',      kind: 'gate',      x: 2560, y: 1000, w: 70,  d: 140, door: [2540, 1000], face: 'w' },     // the Tower of Oblivion
     { id: 'riftgate',  kind: 'riftgate',  x: 2460, y: 230,  w: 90,  d: 90,  door: [2440, 240], face: 'w' },      // the Rifts
@@ -80,7 +82,7 @@ const HUB = {
     { kind: 'trellis', x: 342, y: 1165 }, { kind: 'trellis', x: 342, y: 1295 }, { kind: 'cart', x: 325, y: 1445 },   /* (v480 TB: the trellises stand in the farm's west margin, off the beds; the cart clear of the greenhouse site) */ { kind: 'scarecrow', x: 480, y: 1050 },
     { kind: 'dummy', x: 1980, y: 1040 }, { kind: 'dummy', x: 2100, y: 1060 }, { kind: 'dummy', x: 2220, y: 1040 }, { kind: 'banner', x: 1900, y: 780 }, { kind: 'banner', x: 2260, y: 780 }, { kind: 'rack', x: 2300, y: 940 },
     { kind: 'crystal', x: 1200, y: 420 }, { kind: 'crystal', x: 1400, y: 420 }, { kind: 'pool', x: 1300, y: 440 }, { kind: 'torii', x: 1300, y: 600 },
-    { kind: 'cookpot', x: 1420, y: 1460 }, { kind: 'crates', x: 1620, y: 1480 }, { kind: 'baskets', x: 1200, y: 1460 },
+    { kind: 'cookpot', x: 1420, y: 1460 }, { kind: 'crates', x: 1620, y: 1480 }, { kind: 'baskets', x: 1040, y: 1300 },   /* (v480 TB: beside the shop stall, was 1200, 1460) */
     { kind: 'workbench', x: 1840, y: 1500 }, { kind: 'anvil', x: 2060, y: 1500 }, { kind: 'lumber', x: 1880, y: 1340 },
     { kind: 'picnic', x: 1380, y: 1880 }, { kind: 'reeds', x: 1050, y: 1720 }, { kind: 'reeds', x: 1550, y: 1730 }, { kind: 'reeds', x: 1950, y: 1800 }, { kind: 'rocks', x: 800, y: 1760 },
     // ---- fantasy sculptures and props (round 1b): abstract 3D monuments, floating crystals, glowing growths
@@ -107,7 +109,7 @@ const HUB = {
     [1000, 1900, 'willow', 1.1], [1500, 1940, 'willow', 1.0], [1900, 1920, 'willow', 1.0], [2400, 1860, 'oak', 1.0], [160, 1480, 'pine', 1.0], [160, 600, 'pine', 1.1],
     [2540, 420, 'pine', 1.0], [2140, 180, 'pine', 0.9], [1820, 160, 'cherry', 1.0], [2000, 1960, 'cherry', 0.9],
   ],
-  shrubs: [[1200, 860, 1], [1400, 860, 1], [620, 740, 0.8], [820, 760, 0.8], [1140, 540, 0.9], [1460, 540, 0.9], [1840, 640, 0.9], [2320, 640, 0.9], [1120, 1600, 0.8], [1480, 1600, 0.8], [1880, 1560, 0.8], [2040, 1560, 0.8], [900, 1200, 0.8], [2440, 880, 0.9], [2440, 1120, 0.9]],
+  shrubs: [[1200, 860, 1], [1400, 860, 1], [620, 740, 0.8], [820, 760, 0.8], [1140, 540, 0.9], [1460, 540, 0.9], [1840, 640, 0.9], [2320, 640, 0.9], [1000, 1590, 0.8], [1600, 1620, 0.8],   /* (v480 TB: two shrubs moved off the new stall spots, were 1120, 1600 and 1480, 1600) */ [1880, 1560, 0.8], [2040, 1560, 0.8], [900, 1200, 0.8], [2440, 880, 0.9], [2440, 1120, 0.9]],
   rocks: [[1700, 1140, 1], [360, 700, 0.8], [2360, 220, 1.2], [2500, 360, 0.9], [700, 1660, 0.8], [1820, 1740, 0.9], [1620, 1800, 0.7]],
   // ---- scenic spots (small interactions the facilities file can hang on): x, y, what
   spots: [{ id: 'lookout', x: 2330, y: 280 }, { id: 'hidden', x: 330, y: 820 }, { id: 'reading', x: 1700, y: 1850 }, { id: 'hideaway', x: 1260, y: 850 }, { id: 'dockend', x: 1180, y: 1790 }],

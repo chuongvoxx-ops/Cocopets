@@ -400,24 +400,101 @@ const HubGeo = (() => {
     for (const [x, zz, col] of [[-5, 2.1, '#5A5560'], [-2.2, 1.7, '#B07040'], [0.8, 2.3, '#5A5560'], [3.6, 1.9, '#C9A24B']]) { S.lathe(x, -0.4, z1 - 1.3 - zz, [[0.55, 0], [0.9, 0.35], [0.85, 1.3], [0.7, 1.5]], 8, mat(col, { gloss: col === '#C9A24B' ? 1 : 0 }), { dz: 2.3 }); S.box(x, -0.4, z1 - 1.3 - zz + 1.5, 0.08, 0.08, zz - 1.5, M.iron, { dz: 2.3 }); }
     return S;
   };
+  /* (v480 TB, the user: "space them out a bit more and make them more 3 dimensional and add more details and polish") a market stall
+     in real volume: four carved posts on a planked deck, a planked counter with a painted band, the goods of its trade on display
+     (Ova's eggs, Marina's pearls and fish, Glim's crystals and fusion stones, the shop's fruit, bread and potions), a back shelf of
+     jars, a crate and a sack, a rug in front; over it a striped canvas canopy that rises toward the back (so the counter and goods are
+     in view), fluted in folds along its stripes and sagging between the posts, with stitched seams, a scalloped valance with depth and
+     a hand-painted sign on top; two paper lanterns. All static: baked once, nothing drawn per frame */
+  const STALL_TRADE = { stallA: 'eggs', stallB: 'pearls', stallC: 'crystals', stallD: 'shop' };
+  const STALL_TRADE_BY_COL = { '#E84C6A': 'eggs', '#4F9FE0': 'pearls', '#F2B13C': 'crystals', '#7FC46E': 'shop' };
+  // a ball and an egg as convex lathes (z0: their bottom)
+  const ballR = (r) => [[0.3 * r, 0], [0.8 * r, 0.3 * r], [r, r], [0.8 * r, 1.7 * r], [0.3 * r, 2 * r]];
+  const eggR = (r) => [[0.15 * r, 0], [0.78 * r, 0.3 * r], [r, 0.85 * r], [0.86 * r, 1.4 * r], [0.48 * r, 1.78 * r], [0.06 * r, 1.92 * r]];
+  // the painted sign's pictures, in the board's own units (c centred, s: about half the board's height)
+  const SIGN_GLYPH = {
+    eggs: (c, s) => { for (const [dx, col] of [[-0.55, '#F5C6D8'], [0.55, '#BFE3F2'], [0, '#FFF1C8']]) { c.fillStyle = col; c.beginPath(); c.ellipse(dx * s, dx ? 0.12 * s : -0.08 * s, 0.42 * s, 0.56 * s, 0, 0, TAU); c.fill(); c.strokeStyle = INK; c.lineWidth = 0.09 * s; c.stroke(); } c.fillStyle = '#E86B9A'; for (const [x, y] of [[-0.12, -0.2], [0.1, 0.1], [-0.05, 0.25]]) { c.beginPath(); c.arc(x * s, y * s, 0.06 * s, 0, TAU); c.fill(); } },
+    pearls: (c, s) => { c.fillStyle = '#F4C9D6'; c.beginPath(); c.moveTo(-0.85 * s, 0.35 * s); c.quadraticCurveTo(0, -0.95 * s, 0.85 * s, 0.35 * s); c.closePath(); c.fill(); c.strokeStyle = INK; c.lineWidth = 0.09 * s; c.stroke(); c.strokeStyle = '#C97F96'; c.lineWidth = 0.05 * s; c.beginPath(); for (const a of [-0.5, -0.17, 0.17, 0.5]) { c.moveTo(0, 0.35 * s); c.lineTo(a * 1.4 * s, -0.25 * s); } c.stroke(); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(0, 0.2 * s, 0.26 * s, 0, TAU); c.fill(); c.strokeStyle = INK; c.lineWidth = 0.09 * s; c.stroke(); },
+    crystals: (c, s) => { for (const [dx, h, col] of [[-0.42, 0.8, '#9FE8FF'], [0.42, 0.7, '#C9A4FF'], [0, 1.0, '#7FE0E8']]) { c.fillStyle = col; c.beginPath(); c.moveTo(dx * s, -h * s); c.lineTo((dx + 0.26) * s, 0.1 * s); c.lineTo(dx * s, 0.55 * s); c.lineTo((dx - 0.26) * s, 0.1 * s); c.closePath(); c.fill(); c.strokeStyle = INK; c.lineWidth = 0.09 * s; c.stroke(); } },
+    shop: (c, s) => { c.fillStyle = '#E8505A'; c.beginPath(); c.arc(-0.35 * s, 0.1 * s, 0.4 * s, 0, TAU); c.fill(); c.strokeStyle = INK; c.lineWidth = 0.09 * s; c.stroke(); c.fillStyle = '#F2A93C'; c.beginPath(); c.arc(0.38 * s, 0.15 * s, 0.36 * s, 0, TAU); c.fill(); c.stroke(); c.fillStyle = '#5FA64E'; c.beginPath(); c.ellipse(-0.2 * s, -0.4 * s, 0.22 * s, 0.1 * s, -0.6, 0, TAU); c.fill(); c.stroke(); },
+  };
   BUILD.stall = sp => {
-    const S = scene(), w = sp.w, d = sp.d, cy = -d / 2, col = sp.color || '#E84C6A', pale = mix(col, '#FFFFFF', 0.72), G = GK();
-    S.box(0, cy, 0, w - 0.4, d - 0.4, 0.5, M.timberD, { face: (c, F, side, band) => { if (side === 'T') planks(c, F, band, '#9A7452', { bh: 1.2, seed: 3 }); } });
-    // (v479 TB: each post ends under the sloping awning, so in true 3D its top no longer pokes through the stripes)
-    const aB = 0.32, aMidZ = 9.1 - (d + 1.6) / 2 * Math.tan(aB) + (d / 2 + 0.8) * Math.tan(aB) - ((d + 1.6) / 2) * Math.tan(aB) + 0.6, aZ = y => aMidZ - (y + d / 2) * Math.tan(aB) - 0.5;
-    for (const [x, y] of [[-w / 2 + 0.8, -0.9], [w / 2 - 0.8, -0.9], [-w / 2 + 0.8, -d + 0.9], [w / 2 - 0.8, -d + 0.9]]) post(S, x, y, 0.5, Math.min(8.6, aZ(y) - 0.5), 0.55, M.timberL);
-    S.box(0, -2.3, 0.5, w - 2.2, 3.6, 3.4, M.timber, { face: (c, F, side, band) => { if (side === 'T') planks(c, F, band, '#B5885C', { bh: 1.1, seed: 2 }); else if (side === 'S') { planks(c, F, band, '#9A6A44', { v: true, bh: 1.0, nails: false, seed: 1 }); c.fillStyle = tone(pale, band); rr(c, F.cx - 2.4, F.cy - 0.9, 4.8, 1.8, 0.25); c.fill(); ink(c, 0.07); c.fillStyle = tone(col, band); c.beginPath(); c.arc(F.cx, F.cy, 0.55, 0, TAU); c.fill(); ink(c, 0.06); } else planks(c, F, band, '#9A6A44', { v: true, bh: 1.0, nails: false }); } });
-    // baskets of produce on the counter, a crate beside it
-    const R = rnd(sp.entry && sp.entry.x || 4), fruit = ['#FF8A4A', '#E8505A', '#F2C14E', '#8FC95C', '#C76BE0'];
-    for (const x of [-3.6, 0.4, 3.8]) { S.lathe(x, -2.3, 3.9, [[1, 0], [1.3, 1.1]], 8, mat('#C9A06A'), { face: (c, F, side, band) => { if (side === 'T') { const fc = fruit[Math.floor(R() * fruit.length)]; for (let i = 0; i < 6; i++) blob(c, F.cx + (R() - 0.5) * 1.4, F.cy + (R() - 0.5) * 1.1, 0.4, tone(fc, band), { lw: 0.07 }); } else { c.strokeStyle = rgba('#6B4A2A', 0.6); c.lineWidth = 0.08; c.beginPath(); for (let y = F.y0 + 0.25; y < F.y1; y += 0.3) { c.moveTo(F.x0, y); c.lineTo(F.x1, y); } for (let x2 = F.x0; x2 < F.x1; x2 += 0.45) { c.moveTo(x2, F.y0); c.lineTo(x2 + 0.1, F.y1); } c.stroke(); } } }); }
-    S.box(w / 2 - 2.3, -d + 2.6, 0.5, 2.6, 2.6, 2.4, M.timberL, { face: (c, F, side, band) => { if (side !== 'B') planks(c, F, band, '#B5885C', { bh: 0.8, nails: false, v: side !== 'T' }); } });
-    // the awning: a striped slab sloping to the front, a scalloped fringe hanging from its edge, the sign swinging under it
-    const b = 0.32, L = (d + 1.6) / Math.cos(b), n = [0, Math.sin(b), Math.cos(b)], zB = 9.1, mid = [0, cy, zB - (d + 1.6) / 2 * Math.tan(b) + (d / 2 + 0.8) * Math.tan(b) - ((d + 1.6) / 2) * Math.tan(b) + 0.6];
-    const Mh = G.block(w / 2 + 1.2, L / 2, 0.22);
-    S.add(Mh, { t: G.sub(mid, G.mul(n, 0.11)), R: rx(-b) }, { mats: [mat(col)], dz: 2, face: (c, F, side, band) => { if (side === 'T' || side[0] === 's') { stripes(c, F, band, col, pale, 1.5); c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(F.x0, F.y0, F.w, 0.5); } } });
-    const zF = mid[2] - (L / 2) * Math.sin(b), yFr = cy + L / 2 * Math.cos(b);
-    S.flat(cy * CE + 9 * SE + 2, (c, cam, T) => { const p0 = cam.P([-w / 2 - 1.2, yFr, zF]), p1 = cam.P([w / 2 + 1.2, yFr, zF]), nS = Math.round((w + 2.4) / 1.5), sw = (p1[0] - p0[0]) / nS, sh2 = T * 0.55; c.beginPath(); c.moveTo(p0[0], p0[1] - 1); for (let i = 0; i < nS; i++) { c.arc(p0[0] + sw * (i + 0.5), p0[1], sw / 2, Math.PI, 0, true); } c.lineTo(p1[0], p1[1] - 1); c.closePath(); c.fillStyle = sh(pale, -0.06); c.fill(); c.strokeStyle = INK; c.lineWidth = Math.max(1.2, T * 0.1); c.stroke(); void sh2; });
-    const sign = { cv: null, T: 0 }; S.liveAdd((c, cam, t, o) => { const T = cam.T; if (!sign.cv || Math.abs(sign.T - T) > 0.5) { sign.cv = signSprite(sh(col, -0.12), null, 3.2, 1.9, T * 1.4); sign.T = T; } const p = cam.P([w / 2 - 2.6, yFr, zF - 0.5]), ang = Math.sin(t * 1.7 + (sp.entry ? sp.entry.x : 0) * 0.01) * 0.1; c.save(); c.translate(p[0], p[1]); c.rotate(ang); c.strokeStyle = '#3F3C44'; c.lineWidth = Math.max(1, T * 0.1); c.beginPath(); c.moveTo(-T * 1.2, 0); c.lineTo(-T * 1.2, T * 0.8); c.moveTo(T * 1.2, 0); c.lineTo(T * 1.2, T * 0.8); c.stroke(); c.drawImage(sign.cv, -T * 1.6, T * 0.8, T * 3.2 + 6 / 1.4, T * 1.9 + 6 / 1.4); c.fillStyle = '#FFFFFF'; c.globalAlpha = 0.9; c.beginPath(); c.arc(0, T * 1.75, T * 0.42, 0, TAU); c.fill(); c.restore(); });
+    const S = scene(), w = sp.w, d = sp.d, col = sp.color || '#E84C6A', pale = mix(col, '#FFFFFF', 0.74), G = GK(), R = rnd(((sp.entry && sp.entry.x) || 4) * 7 + 3);
+    const trade = STALL_TRADE[sp.entry && sp.entry.id] || STALL_TRADE_BY_COL[col] || 'shop', deep = sh(col, -0.3);
+    const px = w / 2 - 0.8, pyF = -0.9, pyB = -d + 0.9;
+    // the deck and a rug in front of the counter
+    S.box(0, -d / 2, 0, w - 0.4, d - 0.4, 0.45, M.timberD, { face: (c, F, side, band) => { if (side === 'T') planks(c, F, band, '#9A7452', { bh: 1.2, seed: 3 }); else planks(c, F, band, '#6E4E36', { bh: 0.45, nails: false }); } });
+    S.box(0, 0.55, 0, 7.6, 2.1, 0.08, mat(mix(col, '#7A4E3A', 0.35)), { face: (c, F, side, band) => { if (side !== 'T') return; c.fillStyle = tone(pale, band); c.fillRect(F.x0 + 0.35, F.y0 + 0.3, F.w - 0.7, F.h - 0.6); c.fillStyle = tone(col, band); c.fillRect(F.x0 + 0.7, F.y0 + 0.62, F.w - 1.4, F.h - 1.24); c.fillStyle = tone(pale, band); for (let x = F.x0 + 1.3; x < F.x1 - 1.0; x += 1.1) { c.beginPath(); c.moveTo(x, F.cy); c.lineTo(x + 0.35, F.cy - 0.3); c.lineTo(x + 0.7, F.cy); c.lineTo(x + 0.35, F.cy + 0.3); c.closePath(); c.fill(); } } });
+    // the back wall with a shelf of jars
+    S.box(0, -d + 0.8, 0.45, w - 2.4, 0.35, 6.6, M.timber, { face: (c, F, side, band) => { if (side === 'S' || side === 'T') planks(c, F, band, '#8C6240', { v: true, bh: 1.0, nails: false, seed: 9 }); } });
+    S.box(0, -d + 1.25, 3.0, w - 2.6, 0.6, 0.22, M.timberL);
+    for (let i = 0; i < 7; i++) { const x = -w / 2 + 2.2 + i * (w - 4.4) / 6, jc = ['#D9A066', '#A8C8E8', '#E8707C', '#F2D27A', '#9FD8A0', '#C9A4FF', '#F4B6C2'][(i + (trade.length)) % 7];
+      S.lathe(x, -d + 1.25, 3.22, [[0.28, 0], [0.34, 0.15], [0.34, 0.75], [0.22, 0.9], [0.22, 1.05]], 7, mat(jc, { gloss: 0.6 })); S.cyl(x, -d + 1.25, 4.27, 0.25, 0.25, 0.16, 7, mat('#B07A4A')); }
+    // carved posts: a stone foot, a turned shaft with a bulb and a ring, a capital
+    const carved = (x, y, top) => { S.box(x, y, 0.45, 0.95, 0.95, 0.45, M.stoneD); S.cyl(x, y, 0.9, 0.3, 0.28, top - 0.9, 8, M.timberL, { face: bark });
+      S.lathe(x, y, 2.4, [[0.3, 0], [0.46, 0.35], [0.48, 0.7], [0.3, 1.05]], 8, M.timber); S.lathe(x, y, top - 1.6, [[0.3, 0], [0.42, 0.2], [0.3, 0.4]], 8, M.timber); S.box(x, y, top - 0.35, 0.8, 0.8, 0.35, M.timberD); };
+    // the canopy: z of its top surface at (x, v) (v 0 the front edge .. 1 the back), rising toward the back, sagging between the posts
+    const yF = -0.45, yB = -d + 0.35, zF = 10.4, zB = 9.3, half = w / 2 + 0.7;   // (raised at the front like a shop's awning: the counter, the goods and the shelf under it in view)
+    const zAt = (x, v) => zF + (zB - zF) * v + 0.4 * Math.sin(v * Math.PI) - 0.42 * (1 - Math.pow(x / half, 2)) * (1 - 0.55 * v);
+    carved(-px, pyF, zAt(-px, 0.06)); carved(px, pyF, zAt(px, 0.06)); carved(-px, pyB, zAt(-px, 0.94)); carved(px, pyB, zAt(px, 0.94));
+    // the counter: planks, a painted band, a top board
+    const cw = w - 3.4, cyC = -1.85, cd = 2.3, ch = 3.2;
+    S.box(0, cyC, 0.45, cw, cd, ch, M.timber, { face: (c, F, side, band) => { if (side === 'T') return; planks(c, F, band, '#A0704A', { v: true, bh: 0.95, nails: false, seed: 5 }); if (side === 'S') { c.fillStyle = tone(col, band); c.fillRect(F.x0, F.y0 + 0.5, F.w, 0.7); c.fillStyle = tone(pale, band); for (let x = F.x0 + 0.5; x < F.x1; x += 1.4) { c.beginPath(); c.arc(x, F.y0 + 0.85, 0.16, 0, TAU); c.fill(); } } } });
+    S.box(0, cyC, 0.45 + ch, cw + 0.7, cd + 0.5, 0.3, M.timberL, { face: (c, F, side, band) => { if (side === 'T') planks(c, F, band, '#C89A68', { bh: 1.15, seed: 4 }); } });
+    const zc = 0.45 + ch + 0.3;   // the counter's top
+    // the goods of the trade
+    const basket = (x, y, r, h) => { S.lathe(x, y, zc, [[r * 0.75, 0], [r, h * 0.85], [r * 1.05, h]], 9, mat('#C9A06A'), { face: (c, F, side, band) => { if (side === 'T' || side === 'B') return; c.strokeStyle = rgba('#6B4A2A', 0.6); c.lineWidth = 0.08; c.beginPath(); for (let yy = F.y0 + 0.2; yy < F.y1; yy += 0.28) { c.moveTo(F.x0, yy); c.lineTo(F.x1, yy); } c.stroke(); } }); return zc + h; };
+    const ball = (x, y, z, r, cl, o) => S.lathe(x, y, z, ballR(r), 7, mat(cl, o || {}));
+    if (trade === 'eggs') {
+      for (const bx of [-3.2, 3.2]) { const zt = basket(bx, cyC, 1.25, 0.9); S.box(bx, cyC, zt - 0.1, 2.2, 1.6, 0.12, mat('#E8C46A'));
+        for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + R(), rr = i ? 0.62 : 0; S.lathe(bx + Math.cos(a) * rr * (i ? 1 : 0), cyC + Math.sin(a) * rr * 0.7, zt - 0.05, eggR(0.34), 7, mat(['#F7E4C8', '#BFE3F2', '#F5C6D8', '#D8F0C0', '#F2E29A', '#E9D8F7'][Math.floor(R() * 6)], { gloss: 0.4 })); } }
+      S.lathe(0, cyC, zc, [[0.5, 0], [0.32, 0.3], [0.3, 0.7], [0.6, 0.85]], 8, M.brass);
+      S.lathe(0, cyC, zc + 0.85, eggR(0.72), 10, mat('#F2B8D0', { gloss: 0.8 }), { face: (c, F, side, band) => { if (side === 'B') return; const Rr = rnd(5); for (let i = 0; i < 6; i++) { c.fillStyle = tone(['#FFFFFF', '#F7E27A', '#9FD8F0'][i % 3], band); c.beginPath(); c.arc(F.x0 + Rr() * F.w, F.y0 + Rr() * F.h, 0.1 + Rr() * 0.08, 0, TAU); c.fill(); } } });
+    } else if (trade === 'pearls') {
+      S.box(-2.6, cyC, zc, 3.4, 1.7, 0.18, mat('#BFE6F2', { gloss: 0.6 }));   // the fish on ice
+      for (let i = 0; i < 3; i++) { const fx = -3.9 + i * 0.95, fy = cyC - 0.45 + i * 0.45, fc = ['#8FB8D8', '#E8A07A', '#A8C0C8'][i];
+        S.add(lathe([[0.05, 0], [0.3, 0.35], [0.38, 0.9], [0.26, 1.4], [0.06, 1.7]], 7), { t: [fx, fy, zc + 0.5], R: ry(Math.PI / 2), s: [0.55, 1, 1] }, { mats: [mat(fc, { gloss: 0.7 })] });
+        S.add(G.prism([[0, 0], [-0.5, 0.36], [-0.5, -0.36]], 0.1), { t: [fx, fy, zc + 0.5] }, { mats: [mat(sh(fc, -0.2))] }); }
+      for (const [sx, sy] of [[1.4, cyC - 0.35], [3.1, cyC + 0.2], [3.7, cyC - 0.6]]) { S.add(lathe([[0.9, 0], [0.72, 0.22], [0.25, 0.36]], 9), { t: [sx, sy, zc], s: [1, 0.85, 1] }, { mats: [mat('#F4C9D6', { gloss: 0.5 })] });
+        S.add(lathe([[0.9, 0], [0.72, 0.22], [0.25, 0.36]], 9), { t: [sx, sy - 0.62, zc + 0.15], R: rx(1.15), s: [1, 0.85, 1] }, { mats: [mat('#E8AFC2', { gloss: 0.5 })] });
+        ball(sx, sy + 0.05, zc + 0.2, 0.26, '#FFFFFF', { gloss: 1, c: ['#C9C4D8', '#F6F2FA', '#FFFFFF'] }); }
+      S.lathe(0.2, cyC + 0.3, zc, [[0.4, 0], [0.5, 0.4], [0.45, 1.0], [0.3, 1.2]], 8, mat('#5A8AA8', { gloss: 0.6 })); for (let i = 0; i < 3; i++) ball(0.05 + i * 0.15, cyC + 0.3, zc + 1.15 + (i % 2) * 0.08, 0.13, '#FFFFFF', { gloss: 1 });
+    } else if (trade === 'crystals') {
+      for (const bx of [-3.3, 3.0]) { S.box(bx, cyC, zc, 2.6, 1.8, 0.25, mat('#5A3A7A'), { face: (c, F, side, band) => { if (side === 'T') { c.strokeStyle = tone('#E8C46A', band); c.lineWidth = 0.1; c.strokeRect(F.x0 + 0.15, F.y0 + 0.15, F.w - 0.3, F.h - 0.3); } } });
+        for (let i = 0; i < 4; i++) { const cc = ['#9FE8FF', '#C9A4FF', '#7FE0E8', '#B8F0FF'][(i + (bx > 0 ? 2 : 0)) % 4], hh = 0.9 + R() * 0.7;
+          S.add(G.bipyramid(6, 0.3 + R() * 0.1, hh, 0.25), { t: [bx - 0.8 + (i % 2) * 1.5 + R() * 0.2, cyC - 0.4 + Math.floor(i / 2) * 0.8, zc + 0.5], R: G.mm(rx((R() - 0.5) * 0.5), ry((R() - 0.5) * 0.5)) }, { mats: [mat(cc, { gloss: 1, c: [sh(cc, -0.45), cc, '#FFFFFF'] })] }); } }
+      for (const [ox, oc] of [[-0.6, '#FF9EC8'], [0.6, '#8FF0C8']]) { S.lathe(ox, cyC, zc, [[0.35, 0], [0.25, 0.2], [0.38, 0.3]], 8, M.brass); ball(ox, cyC, zc + 0.3, 0.42, oc, { gl: 'rune', gloss: 1 }); }
+    } else {
+      const zt = basket(-3.4, cyC, 1.2, 0.8); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; ball(-3.4 + Math.cos(a) * (i ? 0.55 : 0) * (i % 2 ? 1 : 0.9), cyC + Math.sin(a) * 0.4, zt - 0.25, 0.36, i % 3 ? '#E8505A' : '#F2A93C', { gloss: 0.6 }); }
+      for (let i = 0; i < 3; i++) S.add(lathe([[0.08, 0], [0.4, 0.3], [0.48, 0.9], [0.38, 1.4], [0.1, 1.65]], 8), { t: [-0.9 + i * 0.25, cyC - 0.5 + i * 0.5, zc + 0.42], R: ry(Math.PI / 2 + 0.25), s: [0.7, 1, 1] }, { mats: [mat('#D9A35A')], face: (c, F, side, band) => { if (side === 'B') return; c.strokeStyle = rgba('#8A5A2A', 0.7); c.lineWidth = 0.08; c.beginPath(); for (let k = 1; k < 4; k++) { c.moveTo(F.x0 + F.w * k / 4 - 0.15, F.y0 + 0.2); c.lineTo(F.x0 + F.w * k / 4 + 0.15, F.y1 - 0.2); } c.stroke(); } });
+      for (let i = 0; i < 4; i++) { const bx = 1.6 + i * 0.85, pc = ['#E8505A', '#5BB0E0', '#8FC95C', '#C76BE0'][i]; S.lathe(bx, cyC + (i % 2) * 0.5 - 0.2, zc, [[0.32, 0], [0.4, 0.2], [0.4, 0.75], [0.14, 1.05], [0.12, 1.35]], 8, mat(pc, { gloss: 1, c: [sh(pc, -0.4), pc, '#FFFFFF'] })); S.cyl(bx, cyC + (i % 2) * 0.5 - 0.2, zc + 1.35, 0.14, 0.15, 0.25, 6, mat('#B07A4A')); }
+    }
+    // a crate and a sack beside the counter
+    S.box(w / 2 - 0.95, -2.7, 0.45, 1.35, 1.35, 1.3, M.timberL, { face: (c, F, side, band) => { if (side === 'B') return; planks(c, F, band, '#B5885C', { bh: 0.65, nails: false, v: side !== 'T' }); c.strokeStyle = tone('#6E4A2E', band); c.lineWidth = 0.18; c.strokeRect(F.x0 + 0.1, F.y0 + 0.1, F.w - 0.2, F.h - 0.2); } });
+    S.lathe(-w / 2 + 0.95, -2.6, 0.45, [[0.55, 0], [0.68, 0.4], [0.62, 1.1], [0.35, 1.45], [0.2, 1.6]], 8, mat('#C9B48A'), { face: (c, F, side, band) => { if (side === 'T' || side === 'B') return; c.strokeStyle = rgba('#7A6040', 0.7); c.lineWidth = 0.08; c.beginPath(); c.moveTo(F.x0, F.y0 + 0.35); c.lineTo(F.x1, F.y0 + 0.3); c.stroke(); } });
+    // the canopy in strips: each stripe two half strips meeting in a shallow fold, four segments back to front
+    const NS = Math.max(6, Math.round(half * 2 / 1.6)), sw = half * 2 / NS, NV = 3, th = 0.16;
+    const pt = (x, v, dzf) => [x, yF + (yB - yF) * v, zAt(x, v) + (dzf || 0)];
+    for (let i = 0; i < NS; i++) { const xa = -half + i * sw, xm = xa + sw / 2, xb = xa + sw, cl = i % 2 ? pale : col;
+      for (const [x0, x1, f0, f1] of [[xa, xm, 0, -0.14], [xm, xb, -0.14, 0]]) for (let j = 0; j < NV; j++) { const v0 = j / NV, v1 = (j + 1) / NV;
+        const top = [pt(x0, v0, f0), pt(x1, v0, f1), pt(x1, v1, f1), pt(x0, v1, f0)], bot = top.map(q => [q[0], q[1], q[2] - th]);
+        S.add(G.mesh(top.concat(bot), [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]), {}, { mats: [mat(cl, { gl: 'cloth' })], dz: 2 + v0 * 0.5, lw: 0.1, inner: false,
+          face: (c, F, side, band) => { if (side !== 'T' && side[0] !== 's') return; c.strokeStyle = rgba(sh(cl, -0.35), 0.75); c.lineWidth = 0.06; c.setLineDash ? c.setLineDash([0.25, 0.2]) : 0; c.beginPath(); c.moveTo(F.x0 + 0.12, F.y0); c.lineTo(F.x0 + 0.12, F.y1); c.moveTo(F.x1 - 0.12, F.y0); c.lineTo(F.x1 - 0.12, F.y1); c.stroke(); if (c.setLineDash) c.setLineDash([]); } }); } }
+    // the valance: a scallop per stripe hanging from the front edge, with depth, and a rope trim along its top
+    for (let i = 0; i < NS; i++) { const xa = -half + i * sw, xb = xa + sw, xc = (xa + xb) / 2, cl = i % 2 ? pale : col, zt = zAt(xc, 0) - 0.02, zb = zt - 0.75, rS = sw / 2, prof = [[xa, zt], [xb, zt], [xb, zb]];
+      for (let k = 1; k < 8; k++) { const a = k / 8 * Math.PI; prof.push([xc + Math.cos(a) * rS, zb - Math.sin(a) * rS * 0.85]); } prof.push([xa, zb]);
+      S.add(extY(prof, yF - 0.14, yF + 0.02), {}, { mats: [mat(cl, { gl: 'cloth' })], dz: 3, lw: 0.1 }); }
+    S.add(cylMesh(0.13, 0.13, half * 2 + 0.3, 6), { t: [-half - 0.15, yF - 0.06, zF - 0.4], R: ry(Math.PI / 2) }, { mats: [mat(deep)], dz: 3.2 });
+    // two paper lanterns hanging under the valance by the front posts (lit from within; no live glow)
+    for (const lx of [-px + 0.15, px - 0.15]) { S.box(lx, yF + 0.1, zF - 1.6, 0.06, 0.06, 0.9, M.iron, { dz: 2.5 });
+      S.lathe(lx, yF + 0.1, zF - 2.75, [[0.18, 0], [0.42, 0.22], [0.48, 0.6], [0.42, 0.95], [0.18, 1.15]], 8, mat('#FFD98A', { gl: 'lamp' }), { dz: 2.6, face: (c, F, side, band) => { if (side === 'T' || side === 'B') return; c.strokeStyle = rgba(deep, 0.8); c.lineWidth = 0.07; c.beginPath(); for (let k = 1; k < 4; k++) { c.moveTo(F.x0, F.y0 + F.h * k / 4); c.lineTo(F.x1, F.y0 + F.h * k / 4); } c.stroke(); } }); }
+    // the hand-painted sign standing on the canopy's front edge
+    const sgW = 5.2, sgH = 2.1, sgZ = zAt(0, 0.12) - 0.25;
+    for (const sx of [-1.8, 1.8]) S.box(sx, yF - 0.55, sgZ - 0.3, 0.22, 0.22, 1.2, M.timberD, { dz: 3.3 });
+    S.box(0, yF - 0.45, sgZ + 0.35, sgW, 0.26, sgH, mat('#FFF4DC'), { dz: 3.4, face: (c, F, side, band) => { if (side !== 'S') return;
+      c.fillStyle = tone('#FFF4DC', band); c.fillRect(F.x0, F.y0, F.w, F.h); c.strokeStyle = tone(col, band); c.lineWidth = 0.22; c.strokeRect(F.x0 + 0.2, F.y0 + 0.2, F.w - 0.4, F.h - 0.4);
+      c.fillStyle = tone(col, band); for (const x of [F.x0 + 0.55, F.x1 - 0.55]) { c.beginPath(); c.arc(x, F.cy, 0.16, 0, TAU); c.fill(); }
+      c.save(); c.translate(F.cx, F.cy + 0.05); (SIGN_GLYPH[trade] || SIGN_GLYPH.shop)(c, 0.8); c.restore(); } });
     return S;
   };
   BUILD.workshop = sp => {
