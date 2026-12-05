@@ -8,6 +8,9 @@
    lines, labelled boxes, doors that open what they obviously should. */
 const hubWrap = $('#hubWrap'), hubCv = $('#hubCv'), hubC = hubCv.getContext('2d'), hubUi = $('#hubUi'), hubMapBtn = $('#hubMapBtn'), outsideBtn = $('#outsideBtn');
 const HUB_LIFT = 70, HUB_STEP = 18, HUB_SPEED = 230, HUB_CELL = 20, HUB_PET_H = 54, HUB_FOLLOW_GAP = 44;
+/* v478h: the party keeps a comfortable distance (the user: they clustered): the leader walks a fair way ahead of the pack
+   (HUB_LEAD_GAP back to the first follower, HUB_PACK_GAP between the rest), and a soft push keeps any two pets apart */
+const HUB_LEAD_GAP = 100, HUB_PACK_GAP = 70, HUB_SEP_PET = 62, HUB_SEP_LEAD = 84;
 let hub = null, hubOn = false;
 const hubLiftOf = lv => (globalThis.HubLand && typeof HubLand.lift === 'function') ? HubLand.lift(lv) : lv * HUB_LIFT;
 const hubKits = () => ({ geo: globalThis.HubGeo || null, land: globalThis.HubLand || null, fac: globalThis.HubFacilities || null });
@@ -493,7 +496,7 @@ function hubUpdateFollowers(dt) {
     if (f.emote) { f.emote.t -= dt; if (f.emote.t <= 0) f.emote = null; }
     if (f.z || f.zv) { f.zv = (f.zv || 0) - 900 * dt; f.z = Math.max(0, (f.z || 0) + f.zv * dt); if (f.z === 0) { f.zv = 0; f.sq = 1; } }
     { const mvd = Math.hypot(f.x - (f._px != null ? f._px : f.x), f.y - (f._py != null ? f._py : f.y)) > 0.05; f._px = f.x; f._py = f.y; hubAnimWalker(f, dt, mvd); }   // (how it moved last frame)
-    const tgt = hubTrailPoint(HUB_FOLLOW_GAP * (i + 1)) || { x: P.x - 40 * (i + 1) * P.face, y: P.y + 6 * (i + 1), lv: P.lv };
+    const back = HUB_LEAD_GAP + HUB_PACK_GAP * i, tgt = hubTrailPoint(back) || { x: P.x - back * P.face, y: P.y + 6 * (i + 1), lv: P.lv };   // v478h
     const dT = Math.hypot(tgt.x - f.x, tgt.y - f.y), dP = Math.hypot(P.x - f.x, P.y - f.y);
     // an idle errand: only while the player rests and the follower is near enough
     if (resting && !f.idle && dP < 160) { f.idleT -= dt; if (f.idleT <= 0) { f.idleT = rand(6, 12); if (Math.random() < 0.3) { f.idle = { kind: 'cuddle', x: P.x - P.face * 34, y: P.y + 6, dur: 2.2, go: true }; } else { const s = hubPickIdleSpot(f); if (s) { const F = globalThis.HubFacilities; let act = null; if (F && typeof F.petIdle === 'function') { try { act = F.petIdle(f.p, { kind: s.spot.kind, x: s.spot.x, y: s.spot.y, id: s.spot.id }); } catch (e) { act = null; } } f.idle = Object.assign(s, act && act.kind ? { kind: act.kind, x: act.x != null ? act.x : s.x, y: act.y != null ? act.y : s.y, dur: act.dur || s.dur } : {}, { go: true }); } } } }
@@ -510,6 +513,13 @@ function hubUpdateFollowers(dt) {
       else { f.stuck += dt; if (f.stuck > 2.5 || dP > 420) { f.x = tgt.x; f.y = tgt.y; f.lv = tgt.lv; f.ramp = hubRampAt(f.x, f.y); f.stuck = 0; } }
     } else { f.bob *= 0.8; f.walk = 0; if (resting && dP > 10 && Math.random() < dt * 0.3) f.face = P.x > f.x ? 1 : -1; }
   });
+  // v478h: a soft push apart (not for a pet on an errand or a cuddle): from the leader and from each other, eased over a few frames
+  hub.followers.forEach((f, i) => { if (f.idle) return; let px = 0, py = 0;
+    const away = (ox, oy, min) => { const dx = f.x - ox, dy = (f.y - oy) * 1.6, d = Math.hypot(dx, dy); if (d >= min) return; const u = d > 0.5 ? 1 / d : 0, k = (min - d); if (u) { px += dx * u * k; py += dy * u * k / 1.6; } else { px += (i % 2 ? 1 : -1) * k; } };
+    away(P.x, P.y, HUB_SEP_LEAD);
+    hub.followers.forEach((o, j) => { if (j !== i) away(o.x, o.y, HUB_SEP_PET); });
+    const m = Math.hypot(px, py); if (m < 0.5) return; const k = Math.min(1, dt * 5);
+    hubSteerMove(f, px * k, py * k); });
 }
 function hubUpdateCamera(dt) {
   const P = hub.pet, k = hub.k, vw = hub.W / k, vh = hub.H / k, lift = hubLiftAt(P.x, P.y, P.lv);
