@@ -116,6 +116,8 @@ const BootLoad = (() => {
       try { const NM = self.NIDHOGG_MOVES, F = NM && NM.FGFX; if (F && F.usable()) { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; const c = cv.getContext('2d'), Q = F.begin(c, null);
           if (Q && Q.quad) { for (let k = 0; k <= 39; k++) Q.quad(k, 32, 32, 8, 0, 0, 8, '#88CCAA', 0.01, 0.5, 0.5, 0.5); F.flush(c); } }
         } catch (e) {}
+      // (v479 TP) the town's GPU pictures (trees, buildings, townsfolk...) baked behind this screen: the town behind it needs no warm-up
+      try { const G = globalThis.HubGPU; if (G && G.boot) { set(0.42, 'Building the town'); await G.boot(2500); } } catch (e) {}
       set(0.5, 'Preparing moves'); await frame();
       // the moves that prepare themselves ahead
       try { const T = () => tileT(); for (const p of party) { const K = petKit(p), kit = K && K.kit; if (!kit) continue;

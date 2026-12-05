@@ -82,11 +82,15 @@ const HubGeo = (() => {
     return { x0, x1, y0, y1, w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
   }
   let PX = 0.1;   // one device pixel in model units while a sprite is being painted
+  /* (v479 TB) CAP: while 24b2 (HubGeoGL) turns a scene into GPU meshes it runs each face painter once into a recording context; the
+     painters below then hand their meaning (a window, a door, plaster, tile rows...) to CAP instead of painting, and 24b2 builds them */
+  let CAP = null;
 
   /* ---- face painters: all in face units, x right, y down ---- */
   const rr = (c, x, y, w, h, r) => { if (!(w > 0) || !(h > 0)) { c.beginPath(); c.rect(x, y, Math.max(0, w), Math.max(0, h)); return; } r = Math.max(0, Math.min(r, w / 2, h / 2)); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
   const ink = (c, w, a) => { c.strokeStyle = rgba(INK, a == null ? INK_A : a); c.lineWidth = Math.max(PX * 1.1, w || 0.08); c.stroke(); };
   function plaster(c, F, band, seed) {
+    if (CAP) return CAP(c, 'plaster', F, seed);
     const R = rnd(seed || 5), n = Math.min(900, F.w * F.h * 1.4);
     for (let i = 0; i < n; i++) { c.fillStyle = R() < 0.55 ? `rgba(90,60,40,${0.04 + R() * 0.06})` : `rgba(255,255,255,${0.05 + R() * 0.08})`; c.fillRect(F.x0 + R() * F.w, F.y0 + R() * F.h, 0.1 + R() * 0.25, 0.1 + R() * 0.25); }
     for (let i = 0; i < 2 + F.w * 0.12; i++) { let x = F.x0 + R() * F.w, y = F.y0 + F.h * (0.55 + R() * 0.4), a = -1.2 - R() * 0.8; c.strokeStyle = 'rgba(70,45,30,.28)'; c.lineWidth = Math.max(PX, 0.05); c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 4; k++) { a += (R() - 0.5) * 1.1; x += Math.cos(a) * 0.5; y += Math.sin(a) * 0.5; c.lineTo(x, y); } c.stroke(); }
@@ -94,6 +98,7 @@ const HubGeo = (() => {
   }
   // horizontal boards (o.v: vertical), with grain, seams and nail heads
   function planks(c, F, band, col, o) {
+    if (CAP) return CAP(c, 'planks', F, col, o || {});
     o = o || {}; const bh = o.bh || 1.1, R = rnd(o.seed || 11), vert = !!o.v, L = vert ? F.w : F.h, n = Math.ceil(L / bh);
     for (let i = 0; i < n; i++) { const p0 = (vert ? F.x0 : F.y0) + i * bh, k = (R() - 0.5) * 0.12; c.fillStyle = tone(sh(col, k), band); if (vert) c.fillRect(p0, F.y0, bh + 0.02, F.h); else c.fillRect(F.x0, p0, F.w, bh + 0.02);
       c.strokeStyle = rgba(sh(col, -0.3), 0.35); c.lineWidth = Math.max(PX, 0.05); for (let g = 0; g < 2; g++) { const q = p0 + bh * (0.25 + R() * 0.5); c.beginPath(); if (vert) { c.moveTo(q, F.y0); c.lineTo(q + (R() - 0.5) * 0.3, F.y1); } else { c.moveTo(F.x0, q); c.lineTo(F.x1, q + (R() - 0.5) * 0.3); } c.stroke(); }
@@ -102,6 +107,7 @@ const HubGeo = (() => {
   }
   // stone courses in running bond, each stone its own tint, mortar behind
   function stones(c, F, band, col, o) {
+    if (CAP) return CAP(c, 'stones', F, col, o || {});
     o = o || {}; const ch = o.ch || 0.9, sw = o.sw || 1.6, R = rnd(o.seed || 17), g = o.gap || 0.08;
     c.fillStyle = tone(sh(col, -0.38), band); c.fillRect(F.x0, F.y0, F.w, F.h);
     for (let r = 0, y = F.y0; y < F.y1; r++, y += ch) { let x = F.x0 - (r % 2 ? sw * 0.5 : 0) - R() * 0.3; while (x < F.x1) { const w = sw * (0.7 + R() * 0.6), h = Math.min(ch, F.y1 - y), k = (R() - 0.5) * 0.16, moss = o.moss && R() < 0.22;
@@ -111,6 +117,7 @@ const HubGeo = (() => {
   }
   // rows of overlapping roof tiles from the ridge (y0) to the eave (y1): each row laps over the one above it
   function roofTiles(c, F, band, col, o) {
+    if (CAP) return CAP(c, 'roofTiles', F, col, o || {});
     o = o || {}; const rh = o.rh || 1.15, tw = o.tw || 1.3, lap = 0.3, R = rnd(o.seed || 23), rows = Math.ceil((F.h + lap) / (rh - lap)), flat = o.flat;
     c.fillStyle = tone(sh(col, -0.25), band); c.fillRect(F.x0, F.y0, F.w, F.h);
     for (let r = 0; r < rows; r++) { const y = F.y0 + r * (rh - lap) - 0.3, off = r % 2 ? tw / 2 : 0;
@@ -122,12 +129,13 @@ const HubGeo = (() => {
         c.strokeStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.moveTo(x + 0.2, y + 0.18); c.lineTo(x + tw - 0.3, y + 0.18); c.stroke(); } }
     if (o.ridge !== false) { c.fillStyle = tone(sh(col, -0.15), band); c.fillRect(F.x0 - 1, F.y0 - 0.1, F.w + 2, 0.5); c.strokeStyle = rgba(INK, 0.6); c.lineWidth = Math.max(PX, 0.07); c.beginPath(); c.moveTo(F.x0 - 1, F.y0 + 0.4); c.lineTo(F.x1 + 1, F.y0 + 0.4); c.stroke(); }
   }
-  function thatch(c, F, band, col, o) { const R = rnd(31); c.fillStyle = tone(col, band); c.fillRect(F.x0, F.y0, F.w, F.h); for (let i = 0; i < F.w * F.h * 1.6; i++) { const x = F.x0 + R() * F.w, y = F.y0 + R() * F.h, L = 0.6 + R() * 1.4; c.strokeStyle = R() < 0.5 ? rgba(sh(col, -0.35), 0.5) : rgba('#FFF4C8', 0.3); c.lineWidth = Math.max(PX, 0.06); c.beginPath(); c.moveTo(x, y); c.lineTo(x + (R() - 0.5) * 0.3, y + L); c.stroke(); } const rows = Math.ceil(F.h / 1.6); for (let r = 1; r < rows; r++) { const y = F.y0 + r * 1.6; c.strokeStyle = rgba(INK, 0.35); c.lineWidth = 0.1; c.beginPath(); c.moveTo(F.x0, y); for (let x = F.x0; x <= F.x1 + 0.5; x += 0.5) c.lineTo(x, y + Math.sin(x * 3 + r) * 0.08); c.stroke(); } }
-  function stripes(c, F, band, a, b, w) { w = w || 1.4; for (let x = F.x0 - w, i = 0; x < F.x1 + w; x += w, i++) { c.fillStyle = tone(i % 2 ? b : a, band); c.fillRect(x, F.y0 - 0.5, w + 0.02, F.h + 1); } }
+  function thatch(c, F, band, col, o) { if (CAP) return CAP(c, 'thatch', F, col, o || {}); const R = rnd(31); c.fillStyle = tone(col, band); c.fillRect(F.x0, F.y0, F.w, F.h); for (let i = 0; i < F.w * F.h * 1.6; i++) { const x = F.x0 + R() * F.w, y = F.y0 + R() * F.h, L = 0.6 + R() * 1.4; c.strokeStyle = R() < 0.5 ? rgba(sh(col, -0.35), 0.5) : rgba('#FFF4C8', 0.3); c.lineWidth = Math.max(PX, 0.06); c.beginPath(); c.moveTo(x, y); c.lineTo(x + (R() - 0.5) * 0.3, y + L); c.stroke(); } const rows = Math.ceil(F.h / 1.6); for (let r = 1; r < rows; r++) { const y = F.y0 + r * 1.6; c.strokeStyle = rgba(INK, 0.35); c.lineWidth = 0.1; c.beginPath(); c.moveTo(F.x0, y); for (let x = F.x0; x <= F.x1 + 0.5; x += 0.5) c.lineTo(x, y + Math.sin(x * 3 + r) * 0.08); c.stroke(); } }
+  function stripes(c, F, band, a, b, w) { w = w || 1.4; if (CAP) return CAP(c, 'stripes', F, a, b, w); for (let x = F.x0 - w, i = 0; x < F.x1 + w; x += w, i++) { c.fillStyle = tone(i % 2 ? b : a, band); c.fillRect(x, F.y0 - 0.5, w + 0.02, F.h + 1); } }
   // an opening set into the wall: dark reveal, its lit jamb on the right, its shadowed lintel above
-  function recess(c, x, y, w, h, band, dark, dep) { dep = dep || 0.22; c.fillStyle = tone(dark, Math.min(band, 1)); c.fillRect(x, y, w, h); c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(x, y, w, dep); c.fillRect(x, y, dep, h); c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(x + w - dep, y + dep, dep, h - dep); }
+  function recess(c, x, y, w, h, band, dark, dep) { if (CAP) return CAP(c, 'recess', x, y, w, h, dark, dep); dep = dep || 0.22; c.fillStyle = tone(dark, Math.min(band, 1)); c.fillRect(x, y, w, h); c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(x, y, w, dep); c.fillRect(x, y, dep, h); c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(x + w - dep, y + dep, dep, h - dep); }
   // a window: recess, pearly glass with a glint, frame and mullions, sill; o.shut colour for shutters, o.box for a flower box, o.arch for a round top
   function windowD(c, x, y, w, h, band, o) {
+    if (CAP) return CAP(c, 'window', x, y, w, h, o || {});
     o = o || {}; const fr = o.frame || C.timberL, fw = o.fw || 0.22;
     c.save(); if (o.arch) { c.beginPath(); c.moveTo(x, y + h); c.lineTo(x, y + w / 2); c.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); c.lineTo(x + w, y + h); c.closePath(); c.clip(); }
     recess(c, x, y, w, h, band, '#4A3A44', 0.18);
@@ -149,6 +157,7 @@ const HubGeo = (() => {
   }
   // a door in its recess: planks, iron hinges and a ring handle, a stone step; o.arch, o.open (the leaf swung in), o.col
   function doorD(c, x, y, w, h, band, o) {
+    if (CAP) return CAP(c, 'door', x, y, w, h, o || {});
     o = o || {}; const col = o.col || C.timber;
     c.save(); c.beginPath(); if (o.arch) { c.moveTo(x, y + h); c.lineTo(x, y + w / 2); c.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); c.lineTo(x + w, y + h); } else c.rect(x, y, w, h); c.closePath(); c.clip();
     recess(c, x, y, w, h, band, '#2E2228', 0.28);
@@ -161,6 +170,7 @@ const HubGeo = (() => {
   }
   // the timber frame of a half-timbered wall: corner posts, a mid rail, braces; drawn over the plaster
   function timberFrame(c, F, band, o) {
+    if (CAP) return CAP(c, 'timber', F, o || {});
     o = o || {}; const col = tone(o.col || C.timberD, band), pw = o.pw || 0.42, posts = o.posts || [F.x0 + pw / 2, F.x1 - pw / 2], rails = o.rails || [F.y0 + pw / 2, F.y1 - 1.2];
     c.fillStyle = col; for (const x of posts) c.fillRect(x - pw / 2, F.y0, pw, F.h); for (const y of rails) c.fillRect(F.x0, y - pw / 2, F.w, pw);
     c.strokeStyle = col; c.lineWidth = pw * 0.8; c.lineCap = 'butt'; c.beginPath(); for (const [x0, y0, x1, y1] of o.braces || []) { c.moveTo(x0, y0); c.lineTo(x1, y1); } c.stroke();
@@ -176,7 +186,7 @@ const HubGeo = (() => {
     return cv;
   }
   // a cel-shaded blob (a flower head, a blossom cluster, a shrub) in 2D: shadow side, base, a highlight, ink
-  function blob(c, x, y, r, col, o) { o = o || {}; const sx = o.sx || 1, sy = o.sy || 1; c.save(); c.translate(x, y); c.scale(sx, sy); c.fillStyle = col; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.save(); c.clip(); c.fillStyle = rgba(sh(col, -0.36), 0.9); c.beginPath(); c.arc(r * 0.3, r * 0.32, r * 0.95, 0, TAU); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(-r * 0.08, -r * 0.1, r * 0.78, 0, TAU); c.fill(); c.fillStyle = rgba(sh(col, 0.4), 0.85); c.beginPath(); c.arc(-r * 0.35, -r * 0.35, r * 0.3, 0, TAU); c.fill(); c.restore(); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.strokeStyle = o.ink || INK; c.lineWidth = o.lw || Math.max(1.2, r * 0.09); c.stroke(); c.restore(); }
+  function blob(c, x, y, r, col, o) { if (CAP) return CAP(c, 'blob', x, y, r, col, o || {}); o = o || {}; const sx = o.sx || 1, sy = o.sy || 1; c.save(); c.translate(x, y); c.scale(sx, sy); c.fillStyle = col; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.save(); c.clip(); c.fillStyle = rgba(sh(col, -0.36), 0.9); c.beginPath(); c.arc(r * 0.3, r * 0.32, r * 0.95, 0, TAU); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(-r * 0.08, -r * 0.1, r * 0.78, 0, TAU); c.fill(); c.fillStyle = rgba(sh(col, 0.4), 0.85); c.beginPath(); c.arc(-r * 0.35, -r * 0.35, r * 0.3, 0, TAU); c.fill(); c.restore(); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.strokeStyle = o.ink || INK; c.lineWidth = o.lw || Math.max(1.2, r * 0.09); c.stroke(); c.restore(); }
   // a soft glow sprite (additive), cached per colour
   const glows = {};
   function glowImg(col) { if (glows[col]) return glows[col]; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, rgba(col, 0.9)); gr.addColorStop(0.35, rgba(col, 0.4)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return glows[col] = cv; }
@@ -308,13 +318,13 @@ const HubGeo = (() => {
     S.light(-(w - 1) / 2, cy, 3.3, 2.4);
     // a single pitch sloping down to the back, mossy shingles; a barrel at the side
     { const b = 0.36, G = GK(), over = 1.2, yFr = -0.5 + over, yBk = -d + 0.5 - over, L = (yFr - yBk) / Math.cos(b), n = [0, Math.sin(b), Math.cos(b)], zF = 0.8 + h + 0.35, zB = zF - (yFr - yBk) * Math.tan(b), mid = [0, (yFr + yBk) / 2, (zF + zB) / 2]; const Mh = G.block(w / 2 + over * 0.6, L / 2, 0.3); Mh.mat = Mh.f.map((_, i) => i === 1 ? 0 : 1);
-      S.add(Mh, { t: G.sub(mid, G.mul(n, 0.15)), R: rx(-b) }, { mats: [M.tileM, mat('#6E5236')], dz: 1, face: (c, F, side, band) => { if (side === 'T' || side[0] === 's') roofTiles(c, F, band, C.tileM, { flat: true, rh: 1.1, tw: 1.5, ridge: false }); else { c.fillStyle = tone('#6E5236', band); c.fillRect(F.x0, F.y0, F.w, F.h); } } }); }
-    S.cyl(w / 2 - 1.2, -1.6, 0, 1.1, 1.0, 2.6, 10, mat('#8A5E3C'), { face: (c, F, side, band) => { if (side === 'T') { c.fillStyle = tone('#A77A50', band); c.beginPath(); c.arc(F.cx, F.cy, 0.9, 0, TAU); c.fill(); c.strokeStyle = rgba(INK, 0.5); c.lineWidth = 0.06; c.beginPath(); c.arc(F.cx, F.cy, 0.5, 0, TAU); c.stroke(); } else { c.fillStyle = tone(C.iron, band); c.fillRect(F.x0, F.y0 + 0.5, F.w, 0.3); c.fillRect(F.x0, F.y1 - 0.8, F.w, 0.3); c.strokeStyle = rgba(INK, 0.4); c.lineWidth = 0.06; c.beginPath(); for (let x = F.x0; x < F.x1; x += 0.7) { c.moveTo(x, F.y0); c.lineTo(x, F.y1); } c.stroke(); } } });
+      S.add(Mh, { t: G.sub(mid, G.mul(n, 0.15)), R: rx(-b) }, { mats: [M.tileM, mat('#6E5236')], dz: 1, gldz: 3.6,   /* (v479 TB: the walls stand up through this pitch, hidden by the 2D's painter's order; the GPU picture nudges the roof toward the camera instead) */ face: (c, F, side, band) => { if (side === 'T' || side[0] === 's') roofTiles(c, F, band, C.tileM, { flat: true, rh: 1.1, tw: 1.5, ridge: false }); else { c.fillStyle = tone('#6E5236', band); c.fillRect(F.x0, F.y0, F.w, F.h); } } }); }
+    S.cyl(w / 2 - 1.2, -1.6, 0, 1.1, 1.0, 2.6, 10, mat('#8A5E3C'), { gldz: 2.4, face: (c, F, side, band) => { if (side === 'T') { c.fillStyle = tone('#A77A50', band); c.beginPath(); c.arc(F.cx, F.cy, 0.9, 0, TAU); c.fill(); c.strokeStyle = rgba(INK, 0.5); c.lineWidth = 0.06; c.beginPath(); c.arc(F.cx, F.cy, 0.5, 0, TAU); c.stroke(); } else { c.fillStyle = tone(C.iron, band); c.fillRect(F.x0, F.y0 + 0.5, F.w, 0.3); c.fillRect(F.x0, F.y1 - 0.8, F.w, 0.3); c.strokeStyle = rgba(INK, 0.4); c.lineWidth = 0.06; c.beginPath(); for (let x = F.x0; x < F.x1; x += 0.7) { c.moveTo(x, F.y0); c.lineTo(x, F.y1); } c.stroke(); } } });
     return S;
   };
   // walls of dark timber posts with cream panels (the dojo and shrine)
   function panelWall(c, F, band, o) { o = o || {}; c.fillStyle = tone(o.panel || '#F2E6CF', band); c.fillRect(F.x0, F.y0, F.w, F.h); plaster(c, F, band, 4); const n = Math.max(1, Math.round(F.w / (o.sp || 4.2))), posts = []; for (let i = 0; i <= n; i++) posts.push(F.x0 + 0.25 + (F.w - 0.5) * i / n); timberFrame(c, F, band, { col: o.col || '#4A2E22', posts, rails: [F.y0 + 0.25, F.y1 - 0.3, F.y0 + F.h * 0.62], pw: 0.46 }); return posts; }
-  function shoji(c, x, y, w, h, band, o) { recess(c, x, y, w, h, band, '#3A2A2C', 0.2); c.fillStyle = tone('#FFF6E2', band); c.fillRect(x + 0.2, y + 0.2, w - 0.4, h - 0.2); if (o && o.lit) { c.fillStyle = rgba('#FFD98A', 0.5 * o.lit); c.fillRect(x + 0.2, y + 0.2, w - 0.4, h - 0.2); } c.strokeStyle = tone('#4A2E22', band); c.lineWidth = 0.14; c.beginPath(); for (let k = 1; k < 4; k++) { c.moveTo(x + w * k / 4, y); c.lineTo(x + w * k / 4, y + h); } for (let k = 1; k < 5; k++) { c.moveTo(x, y + h * k / 5); c.lineTo(x + w, y + h * k / 5); } c.stroke(); c.lineWidth = 0.3; c.strokeRect(x, y, w, h); c.beginPath(); c.moveTo(x + w / 2, y); c.lineTo(x + w / 2, y + h); c.stroke(); }
+  function shoji(c, x, y, w, h, band, o) { if (CAP) return CAP(c, 'shoji', x, y, w, h, o || {}); recess(c, x, y, w, h, band, '#3A2A2C', 0.2); c.fillStyle = tone('#FFF6E2', band); c.fillRect(x + 0.2, y + 0.2, w - 0.4, h - 0.2); if (o && o.lit) { c.fillStyle = rgba('#FFD98A', 0.5 * o.lit); c.fillRect(x + 0.2, y + 0.2, w - 0.4, h - 0.2); } c.strokeStyle = tone('#4A2E22', band); c.lineWidth = 0.14; c.beginPath(); for (let k = 1; k < 4; k++) { c.moveTo(x + w * k / 4, y); c.lineTo(x + w * k / 4, y + h); } for (let k = 1; k < 5; k++) { c.moveTo(x, y + h * k / 5); c.lineTo(x + w, y + h * k / 5); } c.stroke(); c.lineWidth = 0.3; c.strokeRect(x, y, w, h); c.beginPath(); c.moveTo(x + w / 2, y); c.lineTo(x + w / 2, y + h); c.stroke(); }
   BUILD.dojo = sp => {
     const S = scene(), w = sp.w, d = sp.d, cy = -d / 2, hw = w - 8, hd = d - 10, hy = cy - 1, yF = hy + hd / 2, slate = C.slate;
     S.box(0, cy, 0, w - 0.4, d - 0.4, 1.4, M.stone, { face: (c, F, side, band) => { if (side !== 'T') stones(c, F, band, C.stone, { ch: 1.4, sw: 3.2, gap: 0.1 }); else { c.fillStyle = tone(sh(C.stone, 0.08), band); c.fillRect(F.x0, F.y0, F.w, F.h); } } });
@@ -393,7 +403,9 @@ const HubGeo = (() => {
   BUILD.stall = sp => {
     const S = scene(), w = sp.w, d = sp.d, cy = -d / 2, col = sp.color || '#E84C6A', pale = mix(col, '#FFFFFF', 0.72), G = GK();
     S.box(0, cy, 0, w - 0.4, d - 0.4, 0.5, M.timberD, { face: (c, F, side, band) => { if (side === 'T') planks(c, F, band, '#9A7452', { bh: 1.2, seed: 3 }); } });
-    for (const [x, y] of [[-w / 2 + 0.8, -0.9], [w / 2 - 0.8, -0.9], [-w / 2 + 0.8, -d + 0.9], [w / 2 - 0.8, -d + 0.9]]) post(S, x, y, 0.5, 8.6, 0.55, M.timberL);
+    // (v479 TB: each post ends under the sloping awning, so in true 3D its top no longer pokes through the stripes)
+    const aB = 0.32, aMidZ = 9.1 - (d + 1.6) / 2 * Math.tan(aB) + (d / 2 + 0.8) * Math.tan(aB) - ((d + 1.6) / 2) * Math.tan(aB) + 0.6, aZ = y => aMidZ - (y + d / 2) * Math.tan(aB) - 0.5;
+    for (const [x, y] of [[-w / 2 + 0.8, -0.9], [w / 2 - 0.8, -0.9], [-w / 2 + 0.8, -d + 0.9], [w / 2 - 0.8, -d + 0.9]]) post(S, x, y, 0.5, Math.min(8.6, aZ(y) - 0.5), 0.55, M.timberL);
     S.box(0, -2.3, 0.5, w - 2.2, 3.6, 3.4, M.timber, { face: (c, F, side, band) => { if (side === 'T') planks(c, F, band, '#B5885C', { bh: 1.1, seed: 2 }); else if (side === 'S') { planks(c, F, band, '#9A6A44', { v: true, bh: 1.0, nails: false, seed: 1 }); c.fillStyle = tone(pale, band); rr(c, F.cx - 2.4, F.cy - 0.9, 4.8, 1.8, 0.25); c.fill(); ink(c, 0.07); c.fillStyle = tone(col, band); c.beginPath(); c.arc(F.cx, F.cy, 0.55, 0, TAU); c.fill(); ink(c, 0.06); } else planks(c, F, band, '#9A6A44', { v: true, bh: 1.0, nails: false }); } });
     // baskets of produce on the counter, a crate beside it
     const R = rnd(sp.entry && sp.entry.x || 4), fruit = ['#FF8A4A', '#E8505A', '#F2C14E', '#8FC95C', '#C76BE0'];
@@ -656,7 +668,8 @@ const HubGeo = (() => {
     const S = scene(), cy = -sp.d / 2;
     S.lathe(0, cy, 0, [[1.3, 0], [1.1, 0.6]], 8, M.stoneD); post(S, 0, cy, 0.6, 6.6, 0.5, M.timber);
     S.lathe(0, cy, 2.2, [[0.9, 0], [1.3, 0.6], [1.35, 2.4], [1.1, 3.2]], 9, mat('#D9B872'), { dz: 0.3, face: (c, F, side, band) => { if (side === 'T' || side === 'B') return; c.strokeStyle = rgba('#8A6A32', 0.7); c.lineWidth = 0.1; c.beginPath(); for (let y = F.y0 + 0.5; y < F.y1; y += 0.55) { c.moveTo(F.x0, y); c.lineTo(F.x1, y + 0.08); } c.stroke(); if (side === 'S') { for (let i = 2; i >= 0; i--) { c.fillStyle = tone(i % 2 ? '#F7EBD8' : '#D9483B', band); c.beginPath(); c.arc(F.cx, F.cy, 0.32 * (i + 1), 0, TAU); c.fill(); } } } });
-    S.box(0, cy, 4.6, 4.8, 0.4, 0.4, M.timber, { dz: 0.4 }); for (const x of [-2.2, 2.2]) S.lathe(x, cy, 4.0, [[0.4, 0], [0.55, 0.5], [0.5, 1.5]], 7, mat('#D9B872'), { dz: 0.5 });
+    // (v479 TB: the arms' bar crosses in FRONT of the straw body, as the 2D drew it; in true 3D through its middle it was hidden)
+    S.box(0, cy + 1.05, 4.6, 4.8, 0.4, 0.4, M.timber, { dz: 0.4 }); for (const x of [-2.2, 2.2]) S.lathe(x, cy + 1.05, 4.0, [[0.4, 0], [0.55, 0.5], [0.5, 1.5]], 7, mat('#D9B872'), { dz: 0.5 });
     S.lathe(0, cy, 5.5, [[0.4, 0], [0.8, 0.4], [0.75, 1.3], [0.2, 1.7]], 8, mat('#D9B872'), { dz: 0.6 });
     return S;
   };
@@ -832,7 +845,7 @@ const HubGeo = (() => {
       const res = k * dpr, bucket = Math.round(Math.log(res) / Math.log(1.05)), rb = Math.pow(1.05, bucket), Tpx = rb * U, sc = k * U / Tpx;
       const fade = o.fade == null ? 1 : clamp(o.fade, 0, 1);
       if (S.parts.length) {
-        const spr = sprite(S, key, Tpx), cv = spr.cv, x0 = X - spr.ox * sc, y0 = Y - spr.oy * sc, w = cv.width * sc, h = cv.height * sc;
+        const spr = (GLH && GLH.sprite(S, key, Tpx, entry, kind, k)) || sprite(S, key, Tpx), cv = spr.cv,   /* (v479 TB: the GPU's picture once baked, else the 2D one) */ x0 = X - spr.ox * sc, y0 = Y - spr.oy * sc, w = cv.width * sc, h = cv.height * sc;
         if (fade >= 0.999) c.drawImage(cv, x0, y0, w, h);
         else { const row = clamp(Math.round(spr.oy - Math.min(dpx, 80) * rb * 0.8), 1, cv.height - 1); const ga = c.globalAlpha; c.globalAlpha = ga * fade; c.drawImage(cv, 0, 0, cv.width, row, x0, y0, w, row * sc, 1); c.globalAlpha = ga; c.drawImage(cv, 0, row, cv.width, cv.height - row, x0, y0 + row * sc, w, (cv.height - row) * sc); }
       }
@@ -846,6 +859,10 @@ const HubGeo = (() => {
     return D;
   }
   const kinds = Object.keys(BUILD).filter(k => k !== 'placeholder');
-  return { make, kinds, shadow, glow, GK, _kit: { scene, mat, sh, mix, rgba, tone, rnd, C, M, BUILD, DEF, paintScene, bounds, sceneFor, sprites, scenes }, U, SE, CE };
+  /* (v479 TB) for 24b2: the recorder hook, the face frame helpers, the flats painted over a GPU picture, the GPU sprite hook */
+  let GLH = null;
+  function paintFlats(g, S, ox, oy, T) { const fl = S.parts.filter(p => p.flat); if (!fl.length) return; const pxWas = PX; PX = 1 / T; try { paintScene(g, { parts: fl, R: S.R }, GK().cam(ox, oy, T)); } catch (e) { /* a flat that fails is left out */ } PX = pxWas; }
+  const glKit = { setCap: f => { CAP = f; PX = f ? 0.03 : 0.1; }, sideOf, fs, paintFlats, setGL: h => { GLH = h; }, INK, BIG, NOCOL, DEPTH };
+  return { make, kinds, shadow, glow, GK, _kit: { scene, mat, sh, mix, rgba, tone, rnd, C, M, BUILD, DEF, paintScene, bounds, sceneFor, sprites, scenes, gl: glKit }, U, SE, CE };
 })();
 globalThis.HubGeo = HubGeo;

@@ -304,6 +304,7 @@ function enterHub(quiet) {
   hubOn = true; document.body.classList.add('in-hub'); hubWrap.hidden = false; outsideBtn.hidden = true;
   st.hub.inside = false;
   hubLayout(); hub.last = 0; hub.stillT = 0; hub.doorArmed = false; hub.goal = null;
+  if (globalThis.HubGPU) { try { HubGPU.warm(); } catch (e) {} }   /* (v479 TP: the town's pictures warm first, nearest first, 24e) */
   if (!hub.warm && globalThis.HubLand && typeof HubLand.prewarm === 'function') { hub.warm = 1; try { hubC.setTransform(hub.dpr, 0, 0, hub.dpr, 0, 0); HubLand.prewarm(hubC, hub.cam, hub.k, hub.W, hub.H); } catch (e) {} } hub.path = null; hub.pending = null; hub.stick = null; hub.keys = {};
   hubSyncParty(true);
   updateHint();
@@ -597,6 +598,7 @@ function hubDraw(dt) {
   if (K.land && typeof K.land.paintGround === 'function') { try { K.land.paintGround(c, hub.cam, k, W, H, t); groundOk = true; } catch (e) { if (!hub.landPaintErr) { hub.landPaintErr = 1; if (globalThis.__errbox) __errbox('Town ground failed to paint: ' + (e && e.message)); } } }
   if (!groundOk) hubFallbackGround(c, hub.cam, k, W, H);
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (globalThis.HubGPU) { try { HubGPU.groundPass(c, hub.cam, k, W, H, t, dpr); } catch (e) {} c.setTransform(dpr, 0, 0, dpr, 0, 0); }   /* (v479 TP: the town's one live GPU pass, on the ground: water and ground light, 24e) */
   // the tap ping and the dust lie on the ground
   if (hub.ping) { hub.ping.t += dt; const u = hub.ping.t / 0.6; if (u < 1) { const [X, Y] = hubScreen(hub.ping.x, hub.ping.y, hubLiftAt(hub.ping.x, hub.ping.y)); c.strokeStyle = `rgba(255,255,255,${1 - u})`; c.lineWidth = 2; c.beginPath(); c.ellipse(X, Y, (8 + u * 18) * k, (4 + u * 9) * k, 0, 0, 6.283); c.stroke(); } else hub.ping = null; }
   if (hub.dest) { const [X, Y] = hubScreen(hub.dest.x, hub.dest.y, hubLiftAt(hub.dest.x, hub.dest.y)); const u = (t % 1.2) / 1.2; c.strokeStyle = `rgba(255,228,122,${0.9 - u * 0.8})`; c.lineWidth = 3; c.beginPath(); c.ellipse(X, Y, (10 + u * 30) * k, (5 + u * 15) * k, 0, 0, 6.283); c.stroke(); c.fillStyle = '#FFE37A'; c.beginPath(); c.ellipse(X, Y, 6 * k, 3 * k, 0, 0, 6.283); c.fill(); }
@@ -771,6 +773,7 @@ function hubFrame(dt) {
   // (under the Team sheet's live stage the town, paused anyway, is drawn once a second: the phone is the stage's, 21d)
   if (overlay && typeof tsBusy === 'function' && tsBusy() && t0 - (hub.drawnAt || 0) < 1000) return;
   hub.drawnAt = t0;
+  if (globalThis.HubGPU) { try { HubGPU.frame(hub.cam); } catch (e) {} }   /* (v479 TP: the town's pictures baked in a time budget, nearest first, 24e) */
   hubDraw(dt);
   const ms = performance.now() - t0; hub.msAvg = hub.msAvg ? hub.msAvg * 0.95 + ms * 0.05 : ms; if (ms > hub.msMax) hub.msMax = ms; hub.frames++;
 }

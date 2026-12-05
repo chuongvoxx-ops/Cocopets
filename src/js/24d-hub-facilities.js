@@ -298,7 +298,10 @@ const HubFacilities = (() => {
     return { x, y, w: 90, d: 70, top: inner && inner.top || 60, lv: 0, kind: 'plot', plot: i, door: null,
       draw(c, X, Y, k, t, o) {
         const q = hub().plots[i], sg = stageOf(q), oo = Object.assign({}, o || {}, { stage: sg, wet: !!q.water && sg < 3, crop: q.crop, ready: sg === 3 });
+        const FL = globalThis.HubFlora, gpuCrop = !!(FL && sg >= 0 && FL.crop(c, X, Y, k, t, q.crop, sg, x, y, true));   /* (v479 TP: the crop as a GPU model, 24f; the bed then drawn without its 2D crop) */
+        if (gpuCrop) oo.stage = -1;
         if (inner) inner.draw(c, X, Y, k, t, oo); else fallbackPlot(c, X, Y, k, oo);
+        if (gpuCrop) FL.crop(c, X, Y, k, t, q.crop, sg, x, y);
         // the live markers: a bobbing star when ready, a drop when thirsty
         if (sg === 3) { const by = Y - (60 + Math.sin(t * 3 + i) * 4) * k; c.save(); c.fillStyle = '#FFE37A'; c.strokeStyle = '#2B2433'; c.lineWidth = 1.5 * k; c.beginPath(); for (let j = 0; j < 10; j++) { const r = (j % 2 ? 4 : 9) * k, a = -Math.PI / 2 + j * Math.PI / 5; j ? c.lineTo(X + Math.cos(a) * r, by + Math.sin(a) * r) : c.moveTo(X + Math.cos(a) * r, by + Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); c.restore(); }
         else if (sg >= 0 && !q.water) { const by = Y - 58 * k; c.save(); c.fillStyle = '#FFFDF8'; c.strokeStyle = '#2B2433'; c.lineWidth = 1.5 * k; c.beginPath(); c.arc(X + 30 * k, by, 9 * k, 0, 6.283); c.fill(); c.stroke(); c.fillStyle = '#6FCBE3'; c.beginPath(); c.moveTo(X + 30 * k, by - 6 * k); c.quadraticCurveTo(X + 35 * k, by + 1 * k, X + 30 * k, by + 5 * k); c.quadraticCurveTo(X + 25 * k, by + 1 * k, X + 30 * k, by - 6 * k); c.fill(); c.restore(); }
@@ -312,7 +315,8 @@ const HubFacilities = (() => {
         const me = petPos(), face = me.x < p.x ? -1 : 1, bob = Math.sin(t * 2.2 + p.x) * 1.5 * k, blink = ((t * 0.37 + p.x * 0.01) % 3.1) < 0.12;
         c.save(); if (o && o.fade != null && o.fade < 1) c.globalAlpha = o.fade;
         c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(X, Y + 2 * k, 18 * k, 7 * k, 0, 0, 6.283); c.fill();
-        if (typeof TownArt !== 'undefined') { const sp = TownArt.npc(n.kind, blink), s = k / TownArt.K; c.translate(X, Y - bob); c.scale(face, 1); c.drawImage(sp.cv, -sp.ax * s, -sp.ay * s, sp.cv.width * s, sp.cv.height * s); }
+        if (globalThis.HubFolk && HubFolk.draw(c, X, Y - bob, k, t, n.kind, face, blink, p.x, p.y)) { /* (v479 TP: the townsperson as a GPU model, 24g) */ }
+        else if (typeof TownArt !== 'undefined') { const sp = TownArt.npc(n.kind, blink), s = k / TownArt.K; c.translate(X, Y - bob); c.scale(face, 1); c.drawImage(sp.cv, -sp.ax * s, -sp.ay * s, sp.cv.width * s, sp.cv.height * s); }
         else { c.fillStyle = '#C9B8E8'; c.strokeStyle = '#2B2433'; c.lineWidth = 2 * k; c.beginPath(); c.ellipse(X, Y - 26 * k - bob, 16 * k, 26 * k, 0, 0, 6.283); c.fill(); c.stroke(); }
         c.restore();
       } };

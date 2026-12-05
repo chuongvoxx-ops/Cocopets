@@ -239,12 +239,232 @@ vec3 mdStars(vec2 g, float t) { vec2 ci = floor(g), f = g - ci, sp = mdSP(ci); f
     if (mdOn(cD) > 0.5 && hs(cD + 4.4) > 0.62) ln = max(ln, mdG(mdSL(f, vec2(0.0, -1.0) + mdSP(cD), sp) / 0.035)); }
   return vec3(st, ln, b); }
 /*</MD-FN>*/
+/*<TG-FN v479 TG: Pocket Town's ground (24c3-hub-ground-gl.js, TG-GROUND-MAT 1200..1229): a sin-free hash and value noise for world-sized coordinates (world px; sin() hashes lose precision there on phones), cells (x the gap to the nearest border in cell units, y/z the cell's hashes, w the distance to its centre; j the jitter), the grass (soft blades, pools, clover, small flowers), the town's soft sun (from the west-north-west, high; a cool sky fill, a little front fill on faces turned to the viewer)>*/
+float tgH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float tgN(vec2 p) { vec2 i = mod(floor(p), 1024.0), f = fract(p), u = f * f * (3.0 - 2.0 * f), j = mod(i + 1.0, 1024.0); return mix(mix(tgH(i), tgH(vec2(j.x, i.y)), u.x), mix(tgH(vec2(i.x, j.y)), tgH(j), u.x), u.y); }
+float tgF(vec2 p) { return tgN(p) * 0.5 + tgN(p * 2.03 + 7.1) * 0.3 + tgN(p * 4.07 + 3.3) * 0.2; }
+vec4 tgV(vec2 p, float j) { vec2 i = floor(p), f = p - i, id = i; float d1 = 9.0, d2 = 9.0;
+  for (int y = -1; y <= 1; y++) { for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), c = mod(i + g, 1024.0), d = g + vec2(tgH(c), tgH(c + 17.31)) * j + (1.0 - j) * 0.5 - f; float l = dot(d, d); if (l < d1) { d2 = d1; d1 = l; id = c; } else if (l < d2) { d2 = l; } } }
+  return vec4((sqrt(d2) - sqrt(d1)) * 0.5, tgH(id + 3.1), tgH(id + 9.7), sqrt(d1)); }
+vec3 tgLit(vec3 a, vec3 n, float ao) { float d = max(0.0, dot(n, vec3(-0.574, -0.313, 0.757))); vec3 am = mix(vec3(0.5, 0.53, 0.6), vec3(0.6, 0.62, 0.66), clamp(n.z, 0.0, 1.0)) + vec3(0.22, 0.2, 0.16) * max(0.0, n.y);
+  return a * (am * ao + vec3(0.55, 0.5, 0.41) * d * (0.5 + 0.5 * ao)); }
+vec3 tgGrass(vec2 p, vec3 T, float fl) {
+  float f1 = tgF(p / 190.0), f2 = tgN(p / 26.0), f3 = tgN(p / 9.0 + 4.0);
+  vec3 c = vec3(0.43, 0.69, 0.37) * (0.96 + 0.07 * f2 + 0.03 * f3);
+  c = mix(c, vec3(0.62, 0.83, 0.5), smoothstep(0.52, 0.8, f1) * 0.5); c = mix(c, vec3(0.3, 0.53, 0.31), smoothstep(0.42, 0.2, f1) * 0.32); c *= T;
+  vec3 g = c * vec3(0.9, 0.93, 0.91); vec2 gi = floor(p / vec2(6.0, 5.0));
+  for (int yy = 0; yy <= 2; yy++) { for (int xx = -1; xx <= 1; xx++) { vec2 cc = gi + vec2(float(xx), float(yy)), ci = mod(cc, 1024.0); float h = tgH(ci);
+      vec2 b = (cc + vec2(tgH(ci + 1.7), tgH(ci + 5.3))) * vec2(6.0, 5.0), ba = vec2((tgH(ci + 8.1) - 0.5) * 5.0, -(4.5 + 6.5 * tgH(ci + 2.9) * (0.75 + 0.5 * f2))), pa = p - b;
+      float t = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0), d = length(pa - ba * t), w = mix(1.3, 0.25, t * t), A = smoothstep(w + 0.45, w - 0.15, d);
+      if (A > 0.0) { vec3 bc = c * mix(0.87, 1.09, t) * (0.95 + 0.1 * tgH(ci + 4.4)) + vec3(0.03, 0.05, 0.02) * t * t * (0.4 + h); g = mix(g, bc, A); } } }
+  vec2 fc = floor(p / 23.0), fp = mod(fc, 1024.0); float fh = tgH(fp + 11.1);
+  if (fh < 0.05 * fl) { vec2 o = (fc + 0.3 + 0.4 * vec2(tgH(fp + 2.2), tgH(fp + 6.6))) * 23.0; float k3 = floor(tgH(fp + 9.9) * 4.0);
+    vec3 fcol = k3 < 1.0 ? vec3(1.0, 0.98, 0.95) : k3 < 2.0 ? vec3(1.0, 0.89, 0.48) : k3 < 3.0 ? vec3(0.79, 0.66, 0.94) : vec3(1.0, 0.7, 0.82);
+    for (int i = 0; i < 3; i++) { float fi = float(i); vec2 q = o + vec2(cos(fi * 2.1 + fh * 30.0), sin(fi * 2.1 + fh * 30.0) * 0.7) * 3.2; float dd = length(p - q);
+      g = mix(g, c * 0.62, smoothstep(2.6, 1.6, length(p - q - vec2(0.6, 0.9))) * 0.5); g = mix(g, fcol, smoothstep(1.9, 1.25, dd)); g = mix(g, vec3(1.0, 0.82, 0.32), smoothstep(0.65, 0.3, dd)); } }
+  else if (fh > 1.0 - 0.035 * fl) { vec2 o = (fc + 0.5) * 23.0; for (int i = 0; i < 3; i++) { float a = float(i) * 2.094 + fh * 9.0; g = mix(g, vec3(0.47, 0.75, 0.38) * T, smoothstep(1.9, 1.3, length(p - o - vec2(cos(a), sin(a) * 0.75) * 1.6))); } }
+  return g * (1.03 + 0.08 * smoothstep(0.62, 0.85, tgN(p / 48.0 + 9.0))); }
+// a stone's face in a wall or a step (u along, v up, px): rounded rubble in courses; x its relief 0..1, y/z the stone's hashes, w the joint
+vec4 tgStone(vec2 q, vec2 sz) { vec4 v = tgV(q / sz, 0.72); float gap = v.x * min(sz.x, sz.y); return vec4(smoothstep(0.12, 1.7, gap) * (0.9 + 0.1 * v.z), v.y, v.z, gap); }
+/*</TG-FN>*/
 void main() {
   if (uClip.x > 0.5) { if (vW.z < uClip.y) discard; if (vW.z < uClip.y + uClip.z) { float wl = 1.0 - (vW.z - uClip.y) / uClip.z; gl_FragColor = vec4(mix(vec3(0.35, 0.9, 1.0), vec3(1.0), wl * wl) * uAlpha, uAlpha); return; } }   // (S.clip: nothing below a level; a bright waterline band just above the cut)
   if (uOutF.a > 0.0) { gl_FragColor = vec4(uOutF.rgb * uAlpha, uAlpha); return; }
   int id = int(vA.x + 0.5); float edge = vA.y, ao = vA.z;
   vec3 n = normalize(vN); if (dot(n, uV) < -0.02) n = -n;   // (a surface seen from inside, a thin shell: face the viewer)
   vec3 L = vL, NL = normalize(vNL);
+  /*<TG-GROUND-MAT ids 1200..1229 (v479 TG: 24c3-hub-ground-gl.js, Pocket Town's ground rendered into its chunk pictures once per zoom). A standalone block (separate ifs inside; it always returns). Hand-built meshes in world px (vL: x east, y south, z up); a flat surface's aN carries its pattern payload (vNL), a solid one's its true normal; vA.y an edge value, vA.z an aux. Lit by the town's soft sun (tgLit); an alpha under 1 feathers an edge over what was drawn before it.
+     1200 grass (payload: the district's colour drift, a multiplier); 1201 a flagstone path (edge: |across| / half width), .1 packed earth, .2 the cottage yard (payload from its centre, half width; aux half height); 1202 the plaza's ring paving (payload from its centre); 1203 a retaining wall (payload its outward normal, aux its top), .1 its coping (payload the face's normal, aux the edge's angle); 1204 stairs (edge: a tread's back 0 .. nose 1; aux 2: a riser, its edge 0 under the nose .. 1 its foot), .1 their side walls, .2 a flight seen from its side (payload: along it downhill, a step's length); 1205 the river (payload along, across, half width; banks past it), .2 the fountain basin's water (payload the unit disc); 1206 a bridge's deck (edge across 0..1), .1 parapets, .2 posts, .3 the deck's end; 1207 planks along x, .1 along y, .2 a piling / post, .3 rope; 1208 the farm's apron, .1 a tilled bed (payload from the plot's foot; edge 1 its front face), .2 the runnel (payload from its west end, across), .4 the stone edging; 1209 the dojo court's raked gravel (payload from its centre), .1 its timber frame; 1210 the sanctuary's ring floor, .1 its walk; 1211 the lookout's flagged circle; 1212 a flower patch (payload the unit disc, seed), .1 the orchard's grass and fallen fruit; 1213 the hedge past the map's north edge (payload its normal)>*/
+  if (id >= 1200 && id <= 1229) {
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5); vec3 W = vL, P = vNL; float e = vA.y, ax = vA.z, tA = 1.0, oc = 1.0; vec3 a = vec3(0.5), nn = vec3(0.0, 0.0, 1.0);
+    if (id == 1200) a = tgGrass(W.xy, P, 1.0);
+    if (id == 1201) { float nz = tgN(W.xy / 9.0);
+      if (sk == 1) { vec4 v = tgV(W.xy / 5.5, 0.9); float peb = smoothstep(0.34, 0.2, v.w) * step(0.76, v.y), f = tgF(W.xy / 24.0), pvx = tgV((W.xy + vec2(0.6)) / 5.5, 0.9).w;
+        a = mix(vec3(0.69, 0.56, 0.38), vec3(0.8, 0.69, 0.53), smoothstep(0.75, 0.15, e)) * (0.9 + 0.16 * f + 0.06 * nz);
+        a = mix(a, mix(vec3(0.66, 0.56, 0.44), vec3(0.89, 0.83, 0.7), v.z) * (1.0 + (pvx - v.w) * 2.0), peb); oc = 1.0 - smoothstep(0.42, 0.34, v.w) * (1.0 - peb) * step(0.64, v.y) * 0.3;
+        a = mix(a, tgGrass(W.xy, vec3(1.0), 0.0), smoothstep(0.8, 1.02, e + 0.24 * (tgN(W.xy / 6.0) - 0.5)) * 0.9);
+        tA = smoothstep(1.1, 0.97, e + 0.12 * (nz - 0.5)); }
+      else { float ed = e; if (sk == 2) { float sd = length(max(abs(P.xy) - vec2(P.z - 14.0, ax - 14.0), 0.0)) - 14.0; ed = clamp(1.0 + sd / 14.0, 0.0, 1.2); }
+        float sz = 17.0; vec4 v = tgV(W.xy / sz, 0.85); float h0 = smoothstep(0.2, 2.4, v.x * sz), hx = smoothstep(0.2, 2.4, tgV((W.xy + vec2(0.7, 0.0)) / sz, 0.85).x * sz), hy = smoothstep(0.2, 2.4, tgV((W.xy + vec2(0.0, 0.7)) / sz, 0.85).x * sz);
+        float wear = smoothstep(0.6, 0.1, ed); nn = normalize(vec3(h0 - hx, h0 - hy, 0.75 + wear * 0.5));
+        vec3 st0 = mix(mix(vec3(0.82, 0.78, 0.7), vec3(0.78, 0.76, 0.71), step(0.33, v.y)), vec3(0.85, 0.8, 0.69), step(0.7, v.y)) * (0.9 + 0.18 * v.z) * (0.95 + 0.08 * nz); st0 = mix(st0, st0 * 1.07 + 0.03, wear * 0.6);
+        float moss = smoothstep(0.72, 1.0, ed + 0.3 * (tgF(W.xy / 30.0) - 0.5)); vec3 mo = mix(vec3(0.66, 0.6, 0.5) * (0.88 + 0.16 * nz), vec3(0.42, 0.6, 0.33), moss);
+        a = mix(mo, st0, smoothstep(0.15, 0.8, h0)); oc = 0.86 + 0.14 * h0; a = mix(a, vec3(0.47, 0.64, 0.36), moss * smoothstep(0.75, 0.3, h0) * 0.5);
+        a = mix(a, vec3(0.72, 0.76, 0.5), smoothstep(0.86, 0.9, tgN(W.xy / 2.2 + v.yz * 40.0)) * step(0.5, h0) * 0.45);
+        if (v.z > 0.8) a *= 1.0 - smoothstep(0.035, 0.0, abs(tgN(W.xy / 6.0 + v.y * 50.0) - 0.5)) * 0.35 * h0;
+        tA = smoothstep(1.1, 0.95, ed + 0.12 * (nz - 0.5)); } }
+    if (id == 1202) { vec2 d = vec2(P.x, P.y * 1.15); float rr = length(d) / 230.0, nz = tgN(W.xy / 6.0);
+      if (rr > 1.0) { a = vec3(0.24, 0.18, 0.12); tA = 0.24 * smoothstep(1.06, 1.0, rr); }
+      else if (rr > 0.966) { float an = atan(d.y, d.x), j = min(fract(an / 6.2832 * 90.0), 1.0 - fract(an / 6.2832 * 90.0)) * 2.0; a = vec3(0.73, 0.65, 0.54) * (0.94 + 0.08 * nz) * mix(0.72, 1.0, smoothstep(0.0, 0.12, j)); nn = normalize(vec3(d / max(length(d), 1.0) * (rr < 0.983 ? -0.45 : 0.45), 1.0)); }
+      else { float ring = floor(rr * 11.0) + 1.0, fr = fract(rr * 11.0), rw = 230.0 / 11.0, nseg = max(8.0, floor(6.5 * ring + 0.5)), an = atan(d.y, d.x) + (mod(ring, 2.0) > 0.5 ? 0.08 : 0.0), sg = an / 6.2832 * nseg + nseg, si = floor(sg), fa = fract(sg);
+        float dr = min(fr, 1.0 - fr) * rw, da = min(fa, 1.0 - fa) * 6.2832 * rr * 230.0 / nseg, jd = min(dr, da), h0 = smoothstep(0.4, 2.4, jd); vec2 rad = d / max(length(d), 1.0), tn = vec2(-rad.y, rad.x);
+        nn = normalize(vec3((dr < da ? rad * (fr < 0.5 ? -1.0 : 1.0) : tn * (fa < 0.5 ? -1.0 : 1.0)) * (1.0 - h0) * 0.8, 1.0));
+        float alt = mod(ring, 2.0), ph = tgH(vec2(ring, mod(si, 512.0)) + 0.5); vec3 pv = mix(vec3(0.965, 0.914, 0.827), vec3(0.914, 0.718, 0.769), alt) * (0.93 + 0.12 * ph) * (0.96 + 0.06 * nz); pv = mix(pv, mix(vec3(0.914, 0.718, 0.769), vec3(0.965, 0.914, 0.827), alt), step(0.9, ph) * 0.7);
+        float um = (fr - 0.5) * rw, vm = (fa - 0.5) * 6.2832 * rr * 230.0 / nseg; if (mod(si, 2.0) > 0.5 && rr * 230.0 > 24.0 && abs(um) + abs(vm) < 3.6) pv = mix(pv, alt > 0.5 ? vec3(0.8, 0.5, 0.58) : vec3(1.0), 0.45);
+        a = mix(vec3(0.78, 0.7, 0.6), pv, smoothstep(0.25, 0.9, h0)); oc = 0.86 + 0.14 * h0; if (tgH(vec2(ring * 7.0, mod(si, 512.0))) < 0.18 && jd < 1.2) a = mix(a, vec3(0.5, 0.6, 0.38), 0.45);
+        vec2 rq = vec2(P.x, P.y + 6.0) / vec2(78.0, 44.0); float rro = length(rq);
+        if (rro < 1.03) { float pa = atan(rq.y, rq.x) / 6.2832 * 12.0 + 12.0, pi2 = floor(pa), pf = fract(pa); vec3 pc = mod(pi2, 2.0) > 0.5 ? vec3(0.95, 0.65, 0.72) : vec3(1.0, 0.96, 0.9);
+          pc = mix(pc, vec3(0.9, 0.82, 0.74), smoothstep(0.9 + 0.08 * sin(pf * 3.1416) - 0.02, 0.92 + 0.08 * sin(pf * 3.1416), rro));
+          float ln = smoothstep(0.05, 0.0, min(pf, 1.0 - pf) * rro) + smoothstep(0.025, 0.0, abs(rro - 1.0)); a = mix(pc * (0.96 + 0.06 * nz), vec3(0.47, 0.27, 0.24), clamp(ln, 0.0, 1.0) * 0.4); nn = vec3(0.0, 0.0, 1.0); oc = 1.0; }
+        a *= 1.04 - 0.1 * rr * rr; } }
+    if (id == 1203) {
+      if (sk == 0) { vec3 nw = normalize(vec3(P.xy, 0.0)); vec2 tg = vec2(-nw.y, nw.x); float u = dot(W.xy, tg), z = W.z, Lh = max(ax, 1.0);
+        vec4 s0 = tgStone(vec2(u, z), vec2(26.0, 13.0)), su = tgStone(vec2(u + 0.6, z), vec2(26.0, 13.0)), sv = tgStone(vec2(u, z + 0.6), vec2(26.0, 13.0));
+        nn = normalize(nw + vec3(tg, 0.0) * (s0.x - su.x) * 1.4 + vec3(0.0, 0.0, 1.0) * (s0.x - sv.x) * 1.4);
+        vec3 sc = mix(vec3(0.72, 0.75, 0.68), vec3(0.78, 0.75, 0.66), step(0.6, s0.y)); sc = mix(sc, vec3(0.82, 0.84, 0.78), step(0.86, s0.y)) * (0.88 + 0.2 * s0.z) * (0.94 + 0.1 * tgN(vec2(u, z) / 4.0));
+        a = mix(vec3(0.44, 0.46, 0.41), sc, smoothstep(0.04, 0.4, s0.x)); oc = (0.8 + 0.2 * s0.x) * (0.68 + 0.32 * smoothstep(0.0, 16.0, z)) * (0.84 + 0.16 * smoothstep(0.0, 7.0, Lh - z)) * (0.92 + 0.12 * z / Lh);
+        float damp = smoothstep(0.5, 0.78, tgF(vec2(u, z * 2.0) / 40.0)) * (0.35 + 0.65 * (1.0 - z / Lh)) + smoothstep(9.0, 0.0, z) * 0.8;
+        a = mix(a, vec3(0.38, 0.56, 0.3) * (0.85 + 0.3 * tgN(vec2(u, z) / 2.5)), clamp(damp * clamp(nn.z * 2.0 + 0.4, 0.0, 1.0), 0.0, 0.85));
+        float col = mod(floor(u / 7.0), 1024.0), hang = (5.0 + 16.0 * tgH(vec2(col, 3.0))) * step(0.42, tgH(vec2(col, 9.0))), fu = abs(fract(u / 7.0) - 0.5) * 7.0, dz = Lh - z;
+        if (dz < hang && fu < 1.1 - 0.5 * dz / max(hang, 1.0)) { a = mix(vec3(0.27, 0.5, 0.25), vec3(0.42, 0.68, 0.33), tgN(vec2(u, z) / 1.5)); oc = 0.9; nn = nw; }
+        a = mix(a, vec3(0.4, 0.68, 0.36), smoothstep(2.2, 1.2, length(vec2(fract(u / 7.0) - 0.5, (fract(dz / 5.0) - 0.5) * 0.7) * vec2(7.0, 5.0))) * step(dz, hang) * step(0.5, tgH(vec2(col, floor(dz / 5.0))))); }
+      else { vec2 tg = vec2(cos(ax), sin(ax)); float u = dot(W.xy, tg), seg = mod(floor(u / 19.0), 1024.0), fu = fract(u / 19.0), j = min(fu, 1.0 - fu) * 19.0; nn = normalize(P);
+        a = vec3(0.68, 0.71, 0.66) * (0.9 + 0.14 * tgH(vec2(seg, 2.0))) * (0.94 + 0.1 * tgN(W.xy / 3.0 + W.z)); a = mix(a * 0.62, a, smoothstep(0.4, 1.4, j));
+        a = mix(a, vec3(0.42, 0.6, 0.34), smoothstep(0.7, 0.92, tgF(vec2(u, W.z) / 25.0)) * 0.6); if (e > 0.6 && nn.z > 0.5) a *= 1.08; oc = 0.92; } }
+    if (id == 1204) { nn = normalize(P); float fn = tgN(W.xy / 3.0 + W.z * 0.7);
+      if (sk == 0) { if (ax > 1.5) { a = vec3(0.8, 0.77, 0.71) * (0.9 + 0.1 * fn); oc = 0.97 - 0.32 * e * e; }
+        else { a = vec3(0.81, 0.78, 0.72) * (0.92 + 0.1 * fn + 0.06 * tgH(vec2(floor(W.z), 3.0))); a = mix(a, vec3(0.93, 0.91, 0.86), smoothstep(0.8, 0.97, e));
+          a = mix(a, vec3(0.45, 0.6, 0.36), smoothstep(0.25, 0.0, e) * smoothstep(0.5, 0.8, tgN(W.xy / 7.0)) * 0.7); oc = 0.78 + 0.22 * smoothstep(0.0, 0.35, e); a *= 1.0 - smoothstep(0.9, 0.95, tgN(W.xy / 1.4 + W.z)) * 0.25; } }
+      else if (sk == 2) { float sl = max(P.y, 1.0), t = fract(P.x / sl), si = floor(P.x / sl); a = vec3(0.81, 0.78, 0.72) * (0.92 + 0.1 * fn + 0.06 * tgH(vec2(si, 3.0)));
+        a = mix(a, vec3(0.93, 0.91, 0.86), smoothstep(0.8, 0.95, t) * 0.8); a = mix(a, vec3(0.5, 0.47, 0.42), smoothstep(0.93, 1.0, t)); a = mix(a, vec3(0.62, 0.59, 0.53), smoothstep(0.14, 0.0, t) * 0.6);
+        a = mix(a, vec3(0.45, 0.6, 0.36), smoothstep(0.25, 0.0, t) * smoothstep(0.5, 0.8, tgN(W.xy / 7.0)) * 0.6); nn = vec3(0.0, 0.0, 1.0); oc = 0.9 + 0.1 * t; }
+      else { vec4 s0 = tgStone(vec2(W.x + W.y, W.z * 1.2), vec2(14.0, 9.0)); a = mix(vec3(0.44, 0.46, 0.41), vec3(0.72, 0.75, 0.68) * (0.88 + 0.2 * s0.z), smoothstep(0.04, 0.4, s0.x)); oc = 0.9;
+        if (nn.z > 0.5) { a = vec3(0.7, 0.73, 0.68) * (0.92 + 0.1 * fn); a *= mix(0.7, 1.0, smoothstep(0.0, 0.08, 0.5 - abs(fract((W.x + W.y) / 16.0) - 0.5))); oc = 1.0; } } }
+    if (id == 1205) {
+      if (sk == 2) { float r = length(P.xy); a = mix(vec3(0.62, 0.86, 1.0), vec3(0.25, 0.56, 0.84), smoothstep(0.0, 0.7, r)); a = mix(a, vec3(0.14, 0.37, 0.66), smoothstep(0.7, 1.0, r)); a += vec3(0.2) * smoothstep(0.35, 0.0, length((P.xy - vec2(-0.28, -0.25)) * vec2(1.0, 2.6))); tA = smoothstep(1.0, 0.96, r); }
+      else { float hw = P.z, v = P.y, av = abs(v), s = P.x, bk = av - hw, nz = tgN(vec2(s, v) / 7.0);
+        if (bk > -1.5) { float t2 = clamp(bk / 30.0, 0.0, 1.0); vec4 pv = tgV(W.xy / 4.5, 0.9); float peb = smoothstep(0.36, 0.18, pv.w) * step(0.55, pv.y) * smoothstep(0.08, 0.4, t2) * smoothstep(1.0, 0.6, t2), pvx = tgV((W.xy + vec2(0.5)) / 4.5, 0.9).w;
+          a = mix(vec3(0.5, 0.42, 0.31), vec3(0.85, 0.78, 0.63), smoothstep(0.02, 0.28, t2)) * (0.92 + 0.14 * nz); a = mix(a, mix(vec3(0.6, 0.57, 0.52), vec3(0.8, 0.76, 0.7), pv.z) * (1.0 + (pvx - pv.w) * 2.0), peb);
+          if (v < 0.0) { a = mix(a, vec3(0.47, 0.38, 0.28) * (0.9 + 0.2 * nz), smoothstep(0.0, 3.0, bk) * smoothstep(9.0, 5.0, bk) * 0.75); a = mix(a, vec3(0.92, 0.86, 0.7), smoothstep(9.5, 8.5, bk) * smoothstep(7.5, 8.5, bk) * 0.5); }
+          a = mix(a, tgGrass(W.xy, vec3(1.0), 0.6), smoothstep(19.0, 29.0, bk + 6.0 * (tgN(W.xy / 8.0) - 0.5))); a = mix(a, vec3(0.42, 0.62, 0.72), smoothstep(1.5, -1.5, bk) * 0.6);
+          tA = smoothstep(32.0, 26.0, bk + 4.0 * (nz - 0.5)); }
+        else { float dep = clamp(-bk / hw, 0.0, 1.0); vec4 pv = tgV(W.xy / 5.0, 0.9);
+          vec3 bed = mix(vec3(0.79, 0.71, 0.56), mix(vec3(0.62, 0.58, 0.5), vec3(0.78, 0.72, 0.62), pv.z), smoothstep(0.38, 0.2, pv.w) * step(0.5, pv.y)) * (0.9 + 0.15 * nz);
+          vec3 wc = mix(vec3(0.47, 0.77, 0.92), vec3(0.17, 0.44, 0.71), smoothstep(0.0, 0.55, dep)); wc = mix(wc, vec3(0.09, 0.25, 0.52), smoothstep(0.45, 1.0, dep));
+          a = mix(bed * vec3(0.75, 0.9, 0.95), wc, 0.42 + 0.58 * smoothstep(0.0, 0.35, dep));
+          a = mix(a, vec3(0.8, 0.9, 0.98), (smoothstep(0.5, 0.85, tgF(vec2(s / 120.0, v / 26.0))) * 0.5 + smoothstep(0.25, 0.0, abs(v + hw * 0.28) / hw) * 0.25) * 0.22);
+          if (v > 0.0) a *= 1.0 - smoothstep(-12.0, -1.0, bk) * 0.22;
+          a = mix(a, vec3(0.95, 0.98, 1.0), clamp(smoothstep(0.5, 0.72, tgN(vec2(s / 5.0, av / 1.6))) * smoothstep(-9.0, -3.0, bk) + smoothstep(-3.0, -1.0, bk) * 0.7, 0.0, 1.0) * 0.6); } } }
+    if (id == 1206) { nn = normalize(P); float fn = tgN(W.xy / 3.0 + W.z);
+      if (sk == 0) { vec4 v = tgV(vec2(W.x / 13.0, W.y / 10.0), 0.55); float h0 = smoothstep(0.2, 1.8, v.x * 10.0);
+        a = mix(vec3(0.66, 0.6, 0.52), vec3(0.85, 0.81, 0.74) * (0.9 + 0.18 * v.z), smoothstep(0.15, 0.8, h0)) * (0.94 + 0.1 * smoothstep(0.0, 0.5, 0.5 - abs(e - 0.5))); oc = 0.8 + 0.2 * h0; nn = vec3(0.0, 0.0, 1.0); }
+      if (sk == 1 || sk == 3) { vec4 s0 = tgStone(vec2(W.y + W.x * 0.3, W.z), vec2(16.0, 8.0)); a = mix(vec3(0.44, 0.46, 0.42), vec3(0.7, 0.74, 0.68) * (0.88 + 0.22 * s0.z), smoothstep(0.04, 0.4, s0.x)); oc = 0.84 + 0.16 * s0.x;
+        if (nn.z > 0.5) { a = vec3(0.78, 0.81, 0.77) * (0.92 + 0.1 * fn) * mix(0.7, 1.0, smoothstep(0.0, 0.05, 0.5 - abs(fract(W.y / 17.0) - 0.5))); oc = 1.0; }
+        a = mix(a, vec3(0.4, 0.58, 0.33), smoothstep(0.72, 0.9, tgF(W.xy / 20.0 + W.z / 10.0)) * 0.5); }
+      if (sk == 2) { a = vec3(0.68, 0.71, 0.67) * (0.9 + 0.12 * fn); if (nn.z > 0.5) a *= e > 0.5 ? 1.12 : 1.05; oc = 0.9; } }
+    if (id == 1207) { nn = normalize(P); float fn = tgN(W.xy / 2.0 + W.z);
+      if (sk <= 1) { float al = sk == 0 ? W.x : W.y, ac = sk == 0 ? W.y : W.x, bi = mod(floor(ac / 11.0), 1024.0), fb = fract(ac / 11.0), jj = min(fb, 1.0 - fb) * 11.0;
+        vec3 wd = vec3(0.71, 0.52, 0.35) * (0.86 + 0.2 * tgH(vec2(bi, 5.0))) * (0.88 + 0.2 * (tgN(vec2(al / 14.0, ac * 1.3)) * 0.6 + tgN(vec2(al / 4.0, ac * 3.0)) * 0.4));
+        a = mix(vec3(0.24, 0.16, 0.1), wd, smoothstep(0.3, 1.1, jj)); a = mix(a, vec3(0.29, 0.23, 0.19), smoothstep(1.2, 0.6, length(vec2(mod(al + 2.0, 26.0) - 3.0, (fb - 0.5) * 11.0))) * 0.9);
+        if (nn.z < 0.5) a *= 0.72; oc = 0.85 + 0.15 * smoothstep(0.3, 1.1, jj); }
+      if (sk == 2) { a = mix(vec3(0.38, 0.27, 0.19), vec3(0.3, 0.36, 0.22), smoothstep(1.0, -6.0, W.z)) * (0.85 + 0.25 * tgN(vec2(W.x + W.y, W.z * 2.0) / 2.0)); if (nn.z > 0.5) a = vec3(0.55, 0.4, 0.28) * (0.9 + 0.2 * fn); }
+      if (sk == 3) a = mix(vec3(0.85, 0.76, 0.6), vec3(0.66, 0.56, 0.42), smoothstep(0.4, 0.6, fract((W.x + W.y) * 0.25 + e * 1.5))); }
+    if (id == 1208) { float fn = tgN(W.xy / 3.0);
+      if (sk == 0) { a = vec3(0.64, 0.51, 0.36) * (0.9 + 0.16 * tgF(W.xy / 40.0) + 0.06 * fn); a = mix(a, a * 1.12 + 0.02, smoothstep(0.62, 0.8, tgF(W.xy / 70.0 + 3.0)) * 0.6);
+        vec2 sc = floor(W.xy / 10.0), sm = mod(sc, 1024.0); float sh = tgH(sm); if (sh < 0.35) { vec2 o = (sc + vec2(tgH(sm + 1.0), tgH(sm + 2.0))) * 10.0, dr = normalize(vec2(cos(sh * 40.0), sin(sh * 40.0) * 0.5)), pa = W.xy - o; float t = clamp(dot(pa, dr), -3.0, 3.0); a = mix(a, vec3(0.9, 0.79, 0.55), smoothstep(0.6, 0.2, length(pa - dr * t)) * 0.55); } }
+      if (sk == 1) { float ly = P.y, lx = P.x;
+        if (e > 0.5) { a = vec3(0.4, 0.29, 0.2) * (0.85 + 0.2 * fn); nn = vec3(0.0, 1.0, 0.0); oc = 0.8; }
+        else { float fr = (ly + 62.0) / 17.0, ff = fr - floor(fr + 0.5), h = cos(ff * 3.1416); nn = normalize(vec3(0.0, sin(ff * 3.1416) * 0.9, 1.0));
+          vec3 soil = mix(vec3(0.3, 0.21, 0.14), vec3(0.47, 0.34, 0.23), h * 0.6 + 0.4 * fn); soil = mix(soil, vec3(0.52, 0.39, 0.27), smoothstep(0.62, 0.8, tgN(W.xy / 2.2)) * 0.6);
+          float rim = max(smoothstep(41.0, 43.0, abs(lx)), max(smoothstep(-67.0, -69.0, ly), smoothstep(-3.0, -1.0, ly)));
+          a = mix(soil, vec3(0.55, 0.4, 0.27) * (0.9 + 0.15 * tgN(vec2(lx + ly, 0.0) / 6.0)), rim); if (rim > 0.5) nn = vec3(0.0, 0.0, 1.0); oc = mix(0.75 + 0.25 * h, 1.0, rim); } }
+      if (sk == 2) { float ay2 = abs(P.y); if (ay2 > 5.0) { vec4 s0 = tgStone(vec2(P.x, P.y * 2.0), vec2(9.0, 6.0)); a = mix(vec3(0.3, 0.29, 0.27), vec3(0.5, 0.47, 0.43) * (0.9 + 0.2 * s0.z), smoothstep(0.15, 0.7, s0.x)); oc = 0.8 + 0.2 * s0.x; }
+        else { a = mix(vec3(0.26, 0.5, 0.74), vec3(0.18, 0.38, 0.62), ay2 / 5.0) + vec3(0.35) * smoothstep(0.6, 0.85, tgN(vec2(P.x / 9.0, P.y))) * smoothstep(4.0, 1.0, ay2); } }
+      if (sk == 4) { nn = normalize(P); float q = (W.x + W.y) / 14.0; a = vec3(0.62, 0.58, 0.51) * (0.9 + 0.15 * tgH(vec2(mod(floor(q), 1024.0), 1.0))) * mix(0.7, 1.0, smoothstep(0.03, 0.08, 0.5 - abs(fract(q) - 0.5))); if (nn.z > 0.5) a *= 1.1; } }
+    if (id == 1209) { if (sk == 1) { nn = normalize(P); a = vec3(0.36, 0.27, 0.19) * (0.85 + 0.25 * tgN(vec2(W.x + W.y, W.z) / 4.0)); }
+      else { vec2 q = P.xy; float ph = (q.y + 2.0 * sin(q.x * 0.05)) / 7.0 * 6.2832; a = vec3(0.85, 0.8, 0.69) * (0.94 + 0.05 * sin(ph) + 0.06 * tgN(q / 2.0)); nn = normalize(vec3(0.0, cos(ph) * 0.25, 1.0));
+        float sp = tgH(mod(floor(q / 2.0), 1024.0)); a = mix(a, sp > 0.965 ? vec3(1.0) : vec3(0.55, 0.45, 0.33), step(0.93, sp) * 0.4);
+        vec2 aq = abs(q); float lr = min(abs(aq.x - 135.0) + step(57.0, aq.y) * 9.0, abs(aq.y - 57.0) + step(135.0, aq.x) * 9.0), lc = abs(length(q) - 28.0); a = mix(a, vec3(0.78, 0.28, 0.26), smoothstep(1.6, 0.9, min(lr, lc)) * 0.6); } }
+    if (id == 1210) { vec2 q = P.xy;
+      if (sk == 1) { vec4 v = tgV(W.xy / 14.0, 0.8); float h0 = smoothstep(0.2, 2.2, v.x * 14.0);
+        a = mix(vec3(0.64, 0.62, 0.57), vec3(0.87, 0.865, 0.82) * (0.9 + 0.14 * v.z), smoothstep(0.15, 0.8, h0)); oc = 0.86 + 0.14 * h0; tA = smoothstep(1.0, 0.96, max(abs(q.x) / 34.0, abs(q.y) / 65.0)); }
+      else { vec2 d = vec2(q.x, q.y * 170.0 / 92.0); float rr = length(d) / 170.0;
+        if (rr > 1.0) { a = vec3(0.3, 0.3, 0.32); tA = 0.2 * smoothstep(1.04, 1.0, rr); }
+        else if (rr > 0.97) a = vec3(0.65, 0.66, 0.61) * (0.92 + 0.1 * tgN(W.xy / 4.0));
+        else { float ring = floor(rr * 6.0) + 1.0, fr = fract(rr * 6.0), ns = 10.0 + ring * 6.0, sg = atan(d.y, d.x) / 6.2832 * ns + ns, si = floor(sg), fa = fract(sg), jd = min(min(fr, 1.0 - fr) * 28.3, min(fa, 1.0 - fa) * 6.2832 * rr * 170.0 / ns), h0 = smoothstep(0.4, 2.6, jd);
+          a = mix(vec3(0.6, 0.6, 0.6), mix(vec3(0.85, 0.86, 0.81), vec3(0.91, 0.9, 0.855), mod(si + ring, 2.0)) * (0.95 + 0.08 * tgH(vec2(ring, mod(si, 1024.0)))), smoothstep(0.2, 0.9, h0)); oc = 0.85 + 0.15 * h0; }
+        vec2 pc = floor(W.xy / 9.0), pm = mod(pc, 1024.0); float ph = tgH(pm + 7.7); if (ph < 0.12 && rr < 1.0) { vec2 pq = W.xy - (pc + vec2(tgH(pm + 1.3), tgH(pm + 2.6))) * 9.0; float an2 = ph * 50.0; pq = vec2(cos(an2) * pq.x + sin(an2) * pq.y, -sin(an2) * pq.x + cos(an2) * pq.y); a = mix(a, vec3(0.97, 0.71, 0.82), smoothstep(1.0, 0.7, length(pq / vec2(2.4, 1.4))) * 0.9); } } }
+    if (id == 1211) { vec2 q = P.xy; float rr = length(vec2(q.x / 70.0, q.y / 42.0));
+      if (rr > 1.0) { a = vec3(0.3, 0.28, 0.25); tA = 0.2 * smoothstep(1.05, 1.0, rr); }
+      else { vec4 v = tgV(W.xy / 13.0, 0.85); float h0 = smoothstep(0.2, 2.2, v.x * 13.0);
+        a = mix(vec3(0.6, 0.56, 0.49), vec3(0.83, 0.79, 0.72) * (0.9 + 0.18 * v.z), smoothstep(0.15, 0.8, h0)); oc = 0.82 + 0.18 * h0; a = mix(a, vec3(0.45, 0.6, 0.35), smoothstep(0.75, 1.0, rr) * smoothstep(0.55, 0.8, tgN(W.xy / 6.0)) * 0.7); } }
+    if (id == 1212) { vec2 q = P.xy; float r = length(q), sd = P.z * 97.0;
+      if (sk == 1) { a = tgGrass(W.xy, vec3(1.08, 1.06, 0.98), 0.0); tA = smoothstep(1.0, 0.7, r + 0.15 * (tgN(W.xy / 7.0) - 0.5));
+        vec2 fc = floor(W.xy / 9.0), fm = mod(fc, 1024.0); float fh = tgH(fm + sd); if (fh < 0.22 && r < 0.85) { vec2 pq = W.xy - (fc + 0.35 + 0.3 * vec2(tgH(fm + 1.1), tgH(fm + 2.2))) * 9.0; float d = length(pq * vec2(1.0, 1.25)); vec3 fcol = fh < 0.11 ? vec3(0.91, 0.33, 0.31) : vec3(0.95, 0.69, 0.24);
+          a = mix(a, a * 0.6, smoothstep(3.2, 2.2, length(pq - vec2(1.0, 1.2))) * 0.6); a = mix(a, fcol * (1.05 - 0.35 * smoothstep(-1.5, 2.0, pq.x + pq.y)), smoothstep(2.4, 1.9, d)); a = mix(a, vec3(1.0, 0.95, 0.9), smoothstep(0.8, 0.3, length(pq + vec2(0.8)))); tA = max(tA, smoothstep(2.4, 1.9, d)); } }
+      else { tA = smoothstep(1.0, 0.86, r + 0.18 * (tgN(W.xy / 3.0 + sd) - 0.5)); a = vec3(0.24, 0.5, 0.26) * (0.85 + 0.3 * tgN(W.xy / 2.0 + sd));
+        vec2 bc = floor(W.xy / 4.6), bm = mod(bc, 1024.0); float bh = tgH(bm + sd); vec2 pq = W.xy - (bc + 0.25 + 0.5 * vec2(tgH(bm + 1.7), tgH(bm + 4.1))) * 4.6; float d = length(pq), k6 = floor(tgH(bm + 3.3) * 6.0);
+        vec3 fcol = k6 < 1.0 ? vec3(1.0, 0.44, 0.35) : k6 < 2.0 ? vec3(1.0, 0.61, 0.82) : k6 < 3.0 ? vec3(1.0, 0.89, 0.48) : k6 < 4.0 ? vec3(1.0) : k6 < 5.0 ? vec3(0.73, 0.51, 0.96) : vec3(1.0, 0.62, 0.26);
+        if (bh < 0.7 && r < 0.92) { if (bh < 0.1) { float pet = 2.4 * (0.6 + 0.4 * abs(cos(atan(pq.y, pq.x) * 2.5))); a = mix(a, vec3(1.0, 0.99, 0.94), smoothstep(pet + 0.3, pet - 0.2, d)); a = mix(a, vec3(0.95, 0.69, 0.24), smoothstep(0.9, 0.5, d)); }
+          else { a = mix(a, a * 0.6, smoothstep(2.6, 1.8, length(pq - vec2(0.7, 0.9))) * 0.5); a = mix(a, fcol * (1.06 - 0.25 * smoothstep(-1.0, 1.8, pq.x + pq.y)), smoothstep(2.0, 1.5, d)); a = mix(a, vec3(1.0), smoothstep(0.7, 0.3, length(pq + vec2(0.6))) * 0.55); } } } }
+    if (id == 1213) { nn = normalize(P); float lf = tgN(W.xy / 3.5 + W.z * 0.3 + ax * 30.0), cl = tgN(W.xy / 9.0 + W.z * 0.15);
+      a = mix(vec3(0.17, 0.36, 0.2), vec3(0.36, 0.58, 0.3), smoothstep(0.3, 0.8, cl * 0.6 + lf * 0.4)) * (0.9 + 0.15 * tgN(W.xy / 1.4)); oc = 0.6 + 0.4 * smoothstep(-0.2, 0.8, nn.z) * (0.75 + 0.25 * lf); }
+    vec3 cc = tgLit(a, nn, oc); gl_FragColor = vec4(clamp(cc, 0.0, 1.0) * tA * uAlpha, tA * uAlpha); return; }
+  /*</TG-GROUND-MAT>*/
+  /*<TB-MAT ids 1230..1269 (v479 TB: 24b2-hub-geo-gl.js, Pocket Town's buildings and structures baked into pictures once per zoom). A standalone block (separate ifs, never a deep else-if chain: SwiftShader mis-shades those); it always returns. Its own vertex layout: vA.x = 1230 + pattern / 100 (or 1231, the ink hull), vA.y = the albedo packed 6:6:6 (constant over a face), vA.z = a shade class (its whole part: 1 for a material whose 2D shadow tone is deeper) + sky occlusion (its fraction, ~1 open), |aN| = 1 + key-light visibility (cast shadows worked out on the CPU once per model). The face's own coordinates come from the local position and normal (fu along the face, fv down a wall or down a slope, the ground plane on a top), so every pattern runs true on any wall or roof. The light is the 2D kit's: GeoKit's key, its three cel tones (shadow ~0.68, base, light +10%) joined softly, then the cast shadows (to a third of the light), occlusion, the pattern's relief and glints. Patterns: 0 plain, 1 plaster, 2/3 boards across/upright, 4..7 stone courses (4 mid, 5 mossy, 6 large, 7 small), 8 curved tiles, 9 flat shingles, 10 small tiles, 11 thatch, 12 iron, 13 brass, 14 window glass (warm room light inside), 15 crystal, 16 canvas, 17 leaves, 18 water, 19 soil, 20 ink, 21 shoji paper, 22 glazed, 23 lamp light, 24 flagstones, 25 timber grain, 26 dressed stone, 27 marble, 28 glowing rune>*/
+  if (id >= 1230 && id <= 1269) {   // ---- (v479 TB) Pocket Town's buildings
+    float pk = floor(vA.y + 0.5); vec3 alb = vec3(floor(pk / 4096.0), mod(floor(pk / 64.0), 64.0), mod(pk, 64.0)) / 63.0;
+    if (id == 1231) { gl_FragColor = vec4(alb * uAlpha, uAlpha); return; }
+    int sk = int((vA.x - float(id)) * 100.0 + 0.5);
+    float tCls = floor(vA.z + 0.0005), tAo = clamp(vA.z - tCls, 0.0, 1.0), tSun = clamp(length(vN) - 1.0, 0.0, 1.0), tCav = 0.0, tGl = 0.0, tUnl = 0.0;
+    vec3 N0 = NL, tEm = vec3(0.0); float hz = length(N0.xy);
+    vec2 tg = hz > 0.02 ? vec2(-N0.y, N0.x) / hz : vec2(1.0, 0.0);
+    vec3 bx3 = vec3(tg, 0.0), by3 = abs(N0.z) > 0.86 ? vec3(0.0, 1.0, 0.0) : normalize(cross(N0, bx3)); if (abs(N0.z) <= 0.86 && by3.z > 0.0) by3 = -by3;
+    float fu = abs(N0.z) > 0.86 ? L.x : dot(L.xy, tg), fv = abs(N0.z) > 0.86 ? L.y : -L.z / max(hz, 0.2);
+    vec2 q = vec2(fu, fv), nb = vec2(0.0); float w1 = vn(q * 1.9 + L.z * 0.37), w2 = vn(q * 7.3 + 3.1);
+    if (sk == 0) alb *= 0.95 + 0.08 * w1 + 0.03 * w2;
+    if (sk == 1) { alb *= 0.93 + 0.09 * w1 + 0.05 * w2; float sp = hs(floor(q * 13.0)); alb *= sp > 0.94 ? 0.93 : sp < 0.05 ? 1.04 : 1.0;
+      float cr = smoothstep(0.03, 0.0, abs(lbF(q * 0.8 + 4.0) - 0.5)) * smoothstep(0.55, 0.75, vn(q * 0.35 + 9.0)); tCav = cr * 0.22; }
+    if (sk == 2 || sk == 3) { float a = sk == 2 ? fv : fu, b = sk == 2 ? fu : fv, r = floor(a / 1.1), f = fract(a / 1.1);
+      alb *= (1.0 + (hs(vec2(r, 3.7)) - 0.5) * 0.16) * (0.88 + 0.18 * vn(vec2(b * 1.4 + r * 7.1, f * 7.0)));
+      float sm = min(f, 1.0 - f); tCav = (1.0 - smoothstep(0.0, 0.07, sm)) * 0.9; nb = (sk == 2 ? vec2(0.0, 1.0) : vec2(1.0, 0.0)) * (f < 0.5 ? -1.0 : 1.0) * smoothstep(0.16, 0.04, sm) * 0.35;
+      float kn = smoothstep(0.13, 0.0, length(vec2(fract(b / 3.3 + hs(vec2(r, 1.0))) - 0.5, (f - 0.5) * 0.45))); alb *= 1.0 - kn * 0.28;
+      float nl = smoothstep(0.07, 0.03, length(vec2((fract(b / 2.6 + 0.5 * hs(vec2(r, 2.0))) - 0.5) * 2.6, (f - 0.5) * 1.1))); tCav = max(tCav, nl * 0.8); }
+    if (sk >= 4 && sk <= 7) { float ch = sk == 6 ? 1.4 : sk == 7 ? 0.65 : 0.9, sw = sk == 6 ? 3.2 : sk == 7 ? 1.4 : 1.6;
+      float r = floor(fv / ch), fy = fract(fv / ch), xo = fu / sw + mod(r, 2.0) * 0.5 + hs(vec2(r, 9.0)) * 0.3, fx = fract(xo); vec2 cid = vec2(floor(xo), r);
+      float e = min(min(fx, 1.0 - fx) * sw, min(fy, 1.0 - fy) * ch), mort = 1.0 - smoothstep(0.045, 0.09, e), bev = smoothstep(0.2, 0.07, e);
+      vec3 stc = alb * (1.0 + (hs(cid) - 0.5) * 0.2) * (0.88 + 0.16 * vn(q * 4.0 + cid * 3.0));
+      if (sk == 5) stc = mix(stc, vec3(0.47, 0.6, 0.36), smoothstep(0.62, 0.8, vn(q * 0.9 + 2.0)) * step(0.45, hs(cid + 5.0)) * 0.75);
+      nb = vec2((fx < 0.5 ? -1.0 : 1.0) * smoothstep(0.2, 0.06, min(fx, 1.0 - fx) * sw), (fy < 0.5 ? -1.0 : 1.0) * smoothstep(0.2, 0.06, min(fy, 1.0 - fy) * ch)) * bev * 0.5;
+      alb = mix(stc, alb * 0.55, mort); tCav = mort * 0.55; }
+    if (sk >= 8 && sk <= 10) { float rh = sk == 9 ? 0.7 : sk == 10 ? 0.66 : 0.85, tw = sk == 9 ? 1.1 : sk == 10 ? 1.1 : 1.3;
+      float r = floor(fv / rh), fy = fract(fv / rh), xo = fu / tw + mod(r, 2.0) * 0.5, fx = fract(xo) - 0.5; vec2 cid = vec2(floor(xo), r);
+      vec3 tc = alb * (1.0 + (hs(cid) - 0.5) * 0.18) * (0.92 + 0.12 * vn(q * 3.0 + cid));
+      float foot = sk == 9 ? 0.93 : 0.84 + 0.14 * sqrt(max(0.0, 1.0 - 4.0 * fx * fx)), gap = smoothstep(0.43, 0.49, abs(fx));
+      if (sk != 9) { tc *= 0.88 + 0.14 * cos(fx * 3.1416); nb.x = fx * 0.6; } else { gap = smoothstep(0.44, 0.49, abs(fx)); }
+      tc *= 1.0 - 0.45 * smoothstep(0.34, 0.0, fy); tc *= 1.0 + 0.14 * smoothstep(0.08, 0.16, fy) * smoothstep(0.26, 0.16, fy);
+      float below = smoothstep(foot - 0.03, foot + 0.02, fy), edgeL = smoothstep(0.05, 0.0, abs(fy - foot)) * (1.0 - gap); alb = mix(tc, alb * 0.38, max(below, gap * (1.0 - below)) * 0.9); alb *= 1.0 - 0.55 * edgeL; tCav = max(gap, below) * 0.6; nb.y = -0.3 * smoothstep(0.25, 0.0, fy); }
+    if (sk == 11) { float r = floor(fv / 1.6), f = fract(fv / 1.6); alb *= (0.78 + 0.32 * vn(vec2(fu * 9.0 + r * 5.0, fv * 1.3))) * (0.92 + 0.1 * w1); tCav = smoothstep(0.12, 0.0, f) * 0.5; nb.y = smoothstep(0.3, 0.0, f) * -0.4; }
+    if (sk == 12) { alb *= 0.9 + 0.15 * w2; tGl = 0.45; }
+    if (sk == 13) { alb *= 0.92 + 0.12 * w1; tGl = 1.0; }
+    if (sk == 14) { float dg = fract((fu * 0.55 - fv * 0.42) + 0.2 * w1); vec3 gc = mix(vec3(0.74, 0.88, 0.94), vec3(0.36, 0.56, 0.7), smoothstep(0.35, 0.65, dg));
+      gc = mix(gc, vec3(0.98, 1.0, 1.0), smoothstep(0.06, 0.0, abs(dg - 0.2)) * 0.8 + smoothstep(0.03, 0.0, abs(dg - 0.3)) * 0.6);
+      alb = gc; tEm = vec3(1.0, 0.72, 0.36) * 0.16 * (0.6 + 0.6 * w2); tUnl = 0.55; tGl = 1.0; }
+    if (sk == 15) { tEm = alb * (0.32 + 0.25 * w1); alb *= 0.85 + 0.25 * w2; tGl = 1.0; tUnl = 0.25; }
+    if (sk == 16) { alb *= 0.95 + 0.05 * sin(fu * 38.0) * sin(fv * 38.0) + 0.05 * w1; }
+    if (sk == 17) { vec2 cc = lbC(q * 2.2); alb *= 0.72 + 0.5 * smoothstep(0.55, 0.05, cc.x) * (0.8 + 0.3 * w2); tCav = smoothstep(0.08, 0.0, cc.y - cc.x) * 0.4; nb = (fract(q * 2.2) - 0.5) * 0.4; }
+    if (sk == 18) { float rp = sin(fu * 3.1 + w1 * 4.0) * sin(fv * 2.6 - w2 * 3.0); alb = mix(alb, vec3(0.9, 0.97, 1.0), smoothstep(0.55, 0.9, rp) * 0.5); tGl = 0.8; tUnl = 0.3; }
+    if (sk == 19) { vec2 cc = lbC(q * 3.0); alb *= (0.78 + 0.3 * vn(q * 2.0)) * (0.85 + 0.25 * smoothstep(0.6, 0.1, cc.x)); tCav = smoothstep(0.06, 0.0, cc.y - cc.x) * 0.35; }
+    if (sk == 20) { gl_FragColor = vec4(alb * uAlpha, uAlpha); return; }
+    if (sk == 21) { alb *= 0.96 + 0.05 * w2; tEm = vec3(1.0, 0.8, 0.45) * 0.14; tUnl = 0.35; }
+    if (sk == 22) { alb *= 0.96 + 0.06 * w1; tGl = 0.8; }
+    if (sk == 23) { tEm = alb * 0.55 + vec3(0.35, 0.22, 0.05) * (0.7 + 0.3 * w1); tUnl = 0.7; }
+    if (sk == 24) { vec2 cc = lbC(q * 0.75 + 1.7); float m = 1.0 - smoothstep(0.03, 0.07, cc.y - cc.x); alb *= (1.0 + (hs(floor(q * 0.75 + 1.7)) - 0.5) * 0.14) * (0.9 + 0.12 * w2); alb = mix(alb, alb * 0.58, m); tCav = m * 0.5; }
+    if (sk == 25) { alb *= (0.86 + 0.2 * vn(vec2(fu * 6.0, fv * 0.7))) * (0.95 + 0.08 * w1); tCav = smoothstep(0.86, 0.95, vn(vec2(fu * 11.0, fv * 0.9))) * 0.4; }
+    if (sk == 26) { alb *= 0.9 + 0.1 * w1 + 0.06 * w2; float gr = hs(floor(q * 18.0)); alb *= gr > 0.9 ? 0.92 : 1.0; }
+    if (sk == 27) { float vv = smoothstep(0.025, 0.0, abs(lbF(q * 1.3 + 2.0) - 0.5)); alb = mix(alb * (0.97 + 0.05 * w1), alb * 0.78, vv * 0.6); tGl = 0.5; }
+    if (sk == 28) { tEm = alb * 0.9; tUnl = 0.85; }
+    vec3 nn = normalize(n + bx3 * nb.x + by3 * nb.y), Lk = uLK;
+    float ndl = dot(nn, Lk), b1 = smoothstep(-0.02, 0.1, ndl), b2 = smoothstep(0.44, 0.56, ndl), lit = (0.5 * b1 + 0.5 * b2) * mix(0.34, 1.0, tSun);
+    vec3 cS = alb * (tCls > 0.5 ? vec3(0.56, 0.5, 0.6) : vec3(0.7, 0.66, 0.71)), cL = (alb + (1.0 - alb) * 0.1) * vec3(1.03, 1.0, 0.96);
+    vec3 c = lit < 0.5 ? mix(cS, alb, lit * 2.0) : mix(alb, cL, lit * 2.0 - 1.0);
+    c *= 0.93 + 0.1 * (0.5 + 0.5 * nn.z); c *= mix(0.6, 1.0, tAo); c *= 1.0 - tCav * 0.6;
+    vec3 hh = normalize(Lk + uV); float nh = max(0.0, dot(nn, hh));
+    c += tGl * (smoothstep(0.955, 0.97, nh) * 0.55 + pow(nh, 18.0) * 0.12) * tSun * vec3(1.0, 0.98, 0.92);
+    float ndv = max(0.0, dot(nn, uV)); c += smoothstep(0.6, 0.75, 1.0 - ndv) * max(0.0, dot(nn, uLR) + 0.3) * uRim * 0.12 * tAo;
+    c = mix(c, alb * (0.86 + 0.14 * tAo), tUnl) + tEm;
+    gl_FragColor = vec4(clamp(c, 0.0, 1.0) * uAlpha, uAlpha); return; }
+  /*</TB-MAT>*/
   /*<BM-BAS-MAT ids 1140..1159 (v478 BM: 20zt5-basilica-brood-gl.js, Rift 09's brood baked into sprite frames once). A standalone block (not in the else-if chain: SwiftShader mis-shades deep chains); it always returns. Its passes carry the land's key light in uAmb and its rim in uRim (the cloister's pale daylight and the slits' red, the courtyard's lilac-white and ochre, the sanctuary's dim warmth and red). Every pattern from the surface's own coordinates. 1140 stone: .0 a calcite leech's shell (pale cream calcite, polished and wet, ochre growth bands from vA.y = its place along the cone, light through its thin rim, the mouth end blushing), .1 weathered calcite blocks (a sentinel: grit, fine cracks from a cellular pattern, ochre dust in the hollows, worn bright edges), .2 a fresh fracture (white crystalline calcite with glints; uGlow a faint red heat in it), .3 black basalt (pitted with vesicles, worn smooth faces, ochre dust in the pits), .4 ochre inlay (gilded flecks); 1141 light (emissive only: uKind 0 red eye-light, 1 ochre gold, 2 calcite white; uGlow its strength), 1142 a wet eye (a sphere looking along +x: moist bone sclera with faint veins, a red iris with two scales of fibres and a dark limbal ring, a slit pupil (uKind 1 narrowed), a clear cornea with a key glint and a window reflection; uGlow its iris glowing), .1 fleshy lids (pale grey-pink stone-flesh, wet at the rim, a crease; uKind 1: shut, a dark seam across), .2 a floating glass orb (deep red glass with depth, an inner glow toward you, a slit pupil, swirls, a hard glint; uGlow its blaze, uKind 1 the pupil narrowed); 1143 chitin (.0 a scarab's glossy black elytra with punctures holding calcite dust and a faint bronze-ochre sheen, .1 its legs and mandibles: dull, jointed, .2 a groove); 1144 .0 a wet red throat (folds; uGlow the coal deep in it), .1 a bead of petrifying calcite (milky glass, a red heart seen through it); uGlow2 a white flash, uFx a death's drain of colour, uWear the part's seed>*/
   if (id >= 1140 && id <= 1159) {   // ---- (v478 BM) the Basilica's brood
     int sk = int((vA.x - float(id)) * 10.0 + 0.5);
@@ -308,6 +528,96 @@ void main() {
     col += emi * (1.0 - dead * 0.9) + vec3(1.0, 0.98, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
   /*</BM-BAS-MAT>*/
+  /*<TP-MAT ids 1270..1299 (v479 TP: Pocket Town's plants, props and townsfolk, 24f-hub-flora.js / 24g-hub-folk.js, baked into pictures once). A standalone block (separate ifs: SwiftShader mis-shades deep else-if chains); it always returns. The town's cel look: three soft bands (a cool violet shadow, the colour, a warm light cap) with a sky/ground tint, a pale rim, and each surface's own pattern drawn from its local coordinates (vL, model units); no tone curve, so the palette's colours come out as painted. The ink is GLM's outline pass. 1270 foliage (.0 oak .1 apple .2 willow .3 shrub .4 crop leaf), 1271 blossom and petals (.0 cherry crown .1 rose .2 pink .3 butter .4 white; uKind 1: violet), 1272 pine needles, 1273 bark and stems (.0 oak .1 cherry .2 pine .3 green stem .4 dry straw), 1274 stone (.0 rock .1 mossy rock .2 pebble), 1275 fruit (.0 apple red .1 sunberry .2 carrot .3 pumpkin .4 starfruit), 1276 reeds (.0 blade .1 cattail), 1280 fur (.0 lavender .1 grey .2 brown velvet .3 cream .4 charcoal), 1281 cloth (.0 navy starry .1 red .2 tan leather .3 sky blue .4 white), 1282 skin (.0 frog green .1 tortoise green .2 pink .3 orange horn .4 pale belly), 1283 metal (.0 brass .1 gold .2 iron), 1284 eyes (.0 glossy black .1 white .2 lid line), 1285 golem stone (.0 stone .1 moss .2 rune light), 1286 shell (.0 olive plates), 1287 glass and pearl (.0 cyan lens .1 pearl .2 egg), 1288 wood (.0 cane .1 dark)>*/
+  if (id >= 1270 && id <= 1299) {   // ---- (v479 TP) Pocket Town's flora and folk
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5);
+    float sd = uWear * 13.0, hm = 0.5 + 0.5 * dot(n, uUP), occ = clamp(ao, 0.0, 1.0), ndv0 = max(0.0, dot(n, uV));
+    float w1 = vn(L.xy * 2.3 + L.z * 1.7 + sd), w2 = vn(L.yz * 6.1 + L.x * 3.3 + sd * 0.7), w3 = vn(L.xz * 15.0 + L.y * 9.0 + sd);
+    vec3 a = vec3(0.6), emi = vec3(0.0), shk = vec3(0.58, 0.56, 0.78); float bump = 0.0, gloss = 0.0, soft = 0.0, ink = 0.0, lightTint = 0.0;
+    if (id == 1270) {   // foliage: leaf clumps (ragged bands), dark gaps between clumps, light leaf flecks on the lit side
+      vec3 g0 = vec3(0.31, 0.64, 0.32); if (sk == 1) g0 = vec3(0.34, 0.66, 0.33); if (sk == 2) g0 = vec3(0.5, 0.74, 0.36); if (sk == 3) g0 = vec3(0.33, 0.69, 0.33); if (sk == 4) g0 = vec3(0.38, 0.72, 0.3);
+      vec2 cp = vec2(L.x + L.y * 0.5, L.z * 1.15 + L.y * 0.4) * 1.45 + sd, ci = floor(cp), cf = fract(cp), cc = vec2(0.0); float d1 = 8.0, d2 = 8.0;   // (leaf clumps: cells over the crown's face)
+      for (int yy = -1; yy <= 1; yy++) { for (int xx = -1; xx <= 1; xx++) { vec2 g = vec2(float(xx), float(yy)), r = g + vec2(hs(ci + g), hs(ci + g + 5.3)) * 0.8 + 0.1 - cf; float dd = dot(r, r); if (dd < d1) { d2 = d1; d1 = dd; cc = r; } else if (dd < d2) { d2 = dd; } } }
+      d1 = sqrt(d1); d2 = sqrt(d2); float rim = smoothstep(0.0, 0.3, d2 - d1), lit = dot(-cc, vec2(-0.72, 0.69));   // (rim 0 where two clumps meet: a soft shade, no line; lit: toward the clump's upper left)
+      bump = lit * 0.5 * (1.0 - d1) - (1.0 - rim) * 0.12 + (w2 - 0.5) * 0.1;
+      a = g0 * (0.93 + 0.12 * w2); a = mix(a, g0 * vec3(1.2, 1.14, 0.84), smoothstep(0.2, 0.5, lit) * smoothstep(0.75, 0.35, d1) * 0.5);
+      a = mix(a, vec3(0.75, 0.92, 0.55), step(0.86, hs(floor(L.xz * 7.0 + L.y * 3.0) + sd)) * smoothstep(0.3, 0.6, lit) * 0.5);   // (leaf glints on the lit side)
+      shk = vec3(0.55, 0.72, 0.66); soft = 0.3; lightTint = 0.1; }   // (the 2D's deep green shadow, not a grey one)
+    if (id == 1271) {   // blossom: pink clouds of small flowers, white florets and a deeper pink in the hollows
+      vec3 p0 = vec3(0.99, 0.75, 0.85); if (sk == 1) p0 = vec3(1.0, 0.44, 0.36); if (sk == 2) p0 = vec3(1.0, 0.61, 0.82); if (sk == 3) p0 = vec3(1.0, 0.89, 0.48); if (sk == 4) p0 = vec3(1.0, 0.98, 0.95); if (uKind > 0.5) p0 = vec3(0.73, 0.51, 0.96);
+      vec2 cp = L.xz * 4.6 + vec2(L.y * 2.1, L.y) + sd; vec2 ci = floor(cp), cf = fract(cp) - 0.5; float fl = length(cf), an = atan(cf.y, cf.x), pet = 0.24 + 0.08 * cos(an * 5.0 + hs(ci) * 6.0);
+      bump = (w1 - 0.5) * 0.5 + (w2 - 0.5) * 0.25; a = p0 * (0.93 + 0.12 * w2);
+      if (sk == 0) { a = mix(a, vec3(1.0, 0.95, 0.97), step(0.6, hs(ci + 1.3)) * smoothstep(pet + 0.03, pet - 0.03, fl) * 0.85); a = mix(a, vec3(0.95, 0.69, 0.24), step(0.6, hs(ci + 1.3)) * smoothstep(0.08, 0.04, fl)); }
+      soft = 0.45; lightTint = 0.08; }
+    if (id == 1272) {   // pine: deep green needle tiers, needle strokes down the slope, a light top edge
+      vec3 g0 = vec3(0.2, 0.5, 0.33); float nd = abs(fract(atan(L.y, L.x) * 6.0 + L.z * 0.6 + w1 * 0.5) - 0.5);
+      bump = (w1 - 0.5) * 0.3 + (w2 - 0.5) * 0.2; a = g0 * (0.85 + 0.25 * w2); a *= 0.88 + 0.2 * smoothstep(0.1, 0.3, nd);
+      ink = smoothstep(0.06, 0.0, nd) * 0.25; soft = 0.2; lightTint = 0.1; }
+    if (id == 1273) {   // bark and stems: vertical grain, knots; cherry darker with lenticels; green stems smooth
+      vec3 b0 = vec3(0.48, 0.32, 0.2); if (sk == 1) b0 = vec3(0.36, 0.23, 0.2); if (sk == 2) b0 = vec3(0.42, 0.28, 0.18); if (sk == 3) b0 = vec3(0.35, 0.6, 0.29); if (sk == 4) b0 = vec3(0.79, 0.66, 0.4);
+      float gr = vn(vec2(atan(L.y, L.x + 1e-4) * 3.0 + L.x * 4.0, L.z * 1.2 + sd)) * 0.6 + vn(vec2(L.x * 18.0 + L.y * 18.0, L.z * 3.0)) * 0.4;
+      a = b0 * (0.8 + 0.35 * gr); if (sk < 3) { ink = smoothstep(0.3, 0.2, gr) * 0.3; bump = (gr - 0.5) * 0.4; }
+      if (sk == 1) a = mix(a, vec3(0.62, 0.48, 0.42), step(0.93, hs(floor(vec2(L.x * 6.0 + L.y * 6.0, L.z * 14.0)))) * 0.6);
+      if (sk >= 3) { bump = (w2 - 0.5) * 0.15; lightTint = 0.12; } }
+    if (id == 1274) {   // stone: speckled grey, chips, moss on the tops
+      vec3 s0 = vec3(0.55, 0.57, 0.56); if (sk == 2) s0 = vec3(0.66, 0.64, 0.6);
+      float sp = step(0.87, hs(floor(L.xy * 14.0 + L.z * 9.0) + sd)); a = s0 * (0.82 + 0.3 * w1) * (1.0 - 0.18 * sp) + vec3(0.08) * step(0.95, hs(floor(L.yz * 11.0) + sd + 3.0));
+      bump = (w1 - 0.5) * 0.45 + (w3 - 0.5) * 0.2; ink = smoothstep(0.05, 0.0, abs(vn(L.xy * 1.6 + L.z * 2.2 + sd) - 0.5)) * 0.4;
+      float moss = smoothstep(0.55, 0.85, dot(n, uUP) + (w2 - 0.5) * 0.6) * (sk == 1 ? 1.0 : 0.45); a = mix(a, vec3(0.44, 0.62, 0.32) * (0.85 + 0.3 * w3), moss); }
+    if (id == 1275) {   // fruit: glossy skins
+      vec3 f0 = vec3(0.91, 0.33, 0.3); if (sk == 1) f0 = vec3(1.0, 0.62, 0.2); if (sk == 2) f0 = vec3(1.0, 0.52, 0.2); if (sk == 3) f0 = vec3(0.94, 0.5, 0.16); if (sk == 4) f0 = vec3(0.98, 0.84, 0.3);
+      a = f0 * (0.92 + 0.12 * w2); if (sk == 3) a *= 0.86 + 0.18 * smoothstep(0.0, 0.5, abs(sin(atan(L.y, L.x) * 5.0)));
+      if (sk == 2) a *= 0.9 + 0.15 * step(0.5, fract(L.z * 6.0));
+      gloss = sk == 2 ? 0.3 : 1.0; lightTint = 0.05; }
+    if (id == 1276) {   // reeds: green blades; cattails velvet brown
+      if (sk == 0) { a = vec3(0.42, 0.68, 0.33) * (0.88 + 0.2 * w2); lightTint = 0.12; }
+      if (sk == 1) { a = vec3(0.48, 0.29, 0.17) * (0.85 + 0.25 * w3); soft = 0.4; } }
+    if (id == 1280) {   // fur: soft, short strokes of light and dark
+      vec3 f0 = vec3(0.71, 0.64, 0.92); if (sk == 1) f0 = vec3(0.64, 0.63, 0.7); if (sk == 2) f0 = vec3(0.52, 0.39, 0.29); if (sk == 3) f0 = vec3(0.96, 0.93, 0.86); if (sk == 4) f0 = vec3(0.2, 0.18, 0.23);
+      float st2 = vn(vec2(L.x * 22.0 + L.z * 7.0, L.y * 22.0 - L.z * 9.0) + sd); a = f0 * (0.88 + 0.22 * st2); bump = (st2 - 0.5) * 0.25; soft = 0.55; lightTint = 0.06; }
+    if (id == 1281) {   // cloth: weave, stars on the navy shawl
+      vec3 c0 = vec3(0.18, 0.15, 0.36); if (sk == 1) c0 = vec3(0.85, 0.28, 0.23); if (sk == 2) c0 = vec3(0.66, 0.5, 0.37); if (sk == 3) c0 = vec3(0.31, 0.66, 0.94); if (sk == 4) c0 = vec3(0.96, 0.95, 0.92);
+      float wv = 0.5 + 0.5 * sin(L.x * 40.0) * sin(L.z * 40.0 + L.y * 30.0); a = c0 * (0.9 + 0.1 * wv) * (0.92 + 0.12 * w2);
+      if (sk == 0) { vec2 sc = L.xz * 3.0 + L.y + sd, sf = fract(sc) - 0.5; float s5 = step(0.7, hs(floor(sc))); emi += vec3(1.0, 0.9, 0.55) * s5 * smoothstep(0.12, 0.04, length(sf)) * 0.55; }
+      soft = 0.4; }
+    if (id == 1282) {   // skin: smooth, a little wet sheen (frog), spots
+      vec3 k0 = vec3(0.45, 0.76, 0.43); if (sk == 1) k0 = vec3(0.7, 0.8, 0.5); if (sk == 2) k0 = vec3(1.0, 0.63, 0.74); if (sk == 3) k0 = vec3(1.0, 0.7, 0.28); if (sk == 4) k0 = vec3(0.93, 0.98, 0.82);
+      a = k0 * (0.93 + 0.1 * w2); if (sk == 0) a = mix(a, vec3(0.22, 0.48, 0.25), step(0.84, hs(floor(L.xy * 3.0 + L.z * 2.0 + sd))) * smoothstep(0.42, 0.2, length(fract(L.xy * 3.0 + L.z * 2.0 + sd) - 0.5)) * 0.6);
+      gloss = sk == 0 ? 0.8 : sk == 3 ? 0.6 : 0.25; soft = 0.3; }
+    if (id == 1283) {   // metal: brass and gold with a hard glint
+      vec3 m0 = vec3(0.82, 0.64, 0.29); if (sk == 1) m0 = vec3(0.95, 0.76, 0.3); if (sk == 2) m0 = vec3(0.3, 0.29, 0.33);
+      a = m0 * (0.85 + 0.3 * smoothstep(0.2, 0.9, dot(reflect(-uV, n), uUP) * 0.5 + 0.5)); gloss = 1.5; }
+    if (id == 1284) {   // eyes: wet black beads with a window glint, whites, the closed lid's line
+      if (sk == 0) { a = vec3(0.09, 0.07, 0.11); gloss = 2.2; }
+      if (sk == 1) { a = vec3(0.98, 0.98, 1.0); gloss = 0.6; }
+      if (sk == 2) { a = vec3(0.17, 0.14, 0.2); } }
+    if (id == 1285) {   // golem: dressed stone blocks, moss, runes of light
+      vec3 s0 = vec3(0.47, 0.43, 0.53); if (sk == 1) s0 = vec3(0.37, 0.6, 0.33);
+      a = s0 * (0.82 + 0.3 * w1) * (0.92 + 0.12 * w3); bump = (w1 - 0.5) * 0.4; ink = smoothstep(0.05, 0.0, abs(vn(L.xz * 2.0 + sd) - 0.5)) * 0.3;
+      if (sk == 2) { a = vec3(0.35, 0.95, 0.95); emi = vec3(0.4, 1.1, 1.0) * (0.6 + 0.4 * uGlow); } }
+    if (id == 1286) {   // a tortoise shell: olive hex plates with dark seams
+      vec2 hp = L.xy * 1.05 + vec2(L.z * 0.3, -L.z * 0.2); vec2 r = vec2(1.0, 1.732), h2 = r * 0.5; vec2 aa = mod(hp, r) - h2, bb = mod(hp - h2, r) - h2; vec2 gv = dot(aa, aa) < dot(bb, bb) ? aa : bb;
+      float hx = max(abs(gv.x) * 0.866 + abs(gv.y) * 0.5, abs(gv.y)), seam = smoothstep(0.4, 0.47, hx);
+      a = mix(vec3(0.66, 0.75, 0.44), vec3(0.47, 0.58, 0.3), smoothstep(0.1, 0.4, hx)) * (0.88 + 0.2 * w2); a = mix(a, vec3(0.25, 0.32, 0.16), seam * 0.85); bump = -seam * 0.4; }
+    if (id == 1287) {   // glass and pearl
+      if (sk == 0) { a = vec3(0.45, 0.88, 0.95); gloss = 2.0; emi += vec3(0.2, 0.5, 0.55) * pow(ndv0, 3.0) * 0.5; }
+      if (sk == 1) { a = mix(vec3(0.95, 0.93, 1.0), vec3(0.85, 0.8, 0.95), 1.0 - ndv0); gloss = 1.6; }
+      if (sk == 2) { a = mix(vec3(1.0, 0.98, 0.99), vec3(0.96, 0.63, 0.78), smoothstep(-0.2, 0.6, 1.0 - hm)); gloss = 0.7; } }
+    if (id == 1288) {   // wood
+      vec3 d0 = sk == 1 ? vec3(0.36, 0.25, 0.16) : vec3(0.54, 0.42, 0.24); float gr = vn(vec2(L.x * 3.0, L.y * 3.0 + L.z * 26.0)); a = d0 * (0.82 + 0.3 * gr); }
+    // ---- the cel light: three soft bands round the key, a sky/ground tint, a rim, specks of ink in the hollows
+    float x = dot(n, uLK) * 0.8 + (hm - 0.5) * 0.3 + bump * 0.6 - (1.0 - occ) * 0.35;
+    float sw = 0.04 + soft * 0.12, b = 0.5 * smoothstep(-0.02 - sw, -0.02 + sw, x) + 0.5 * smoothstep(0.46 - sw, 0.46 + sw, x);
+    vec3 shc = a * shk, lic = a * vec3(1.13, 1.1, 1.0) + vec3(0.07, 0.06, 0.02) + vec3(lightTint) * vec3(1.0, 0.95, 0.6) * 0.5;
+    vec3 col = b < 0.5 ? mix(shc, a, b * 2.0) : mix(a, lic, b * 2.0 - 1.0);
+    col *= (0.88 + 0.16 * hm) * uAmb;
+    col += mix(vec3(0.0, 0.01, 0.04), vec3(0.03, 0.03, 0.0), hm) * 0.5;
+    if (gloss > 0.0) { vec3 hh = normalize(uLK + uV); float nh = max(0.0, dot(n, hh)); col += vec3(1.0, 0.99, 0.95) * (smoothstep(0.978 - gloss * 0.004, 0.986 - gloss * 0.004, nh) * 0.5 + pow(nh, 40.0) * 0.1) * min(gloss, 1.0); }
+    col += smoothstep(0.62, 0.74, 1.0 - ndv0) * max(0.0, dot(n, uLR) + 0.3) * uRim * 0.2;
+    col *= 1.0 - (1.0 - occ) * 0.25; col = mix(col, vec3(0.17, 0.14, 0.2), clamp(ink, 0.0, 0.8));
+    col += emi;
+    gl_FragColor = vec4(clamp(col, 0.0, 1.0) * uAlpha, uAlpha); return; }
+  /*</TP-MAT>*/
   /*<GB-MAT 980..999 (v475 GM: 02f8 Gabriel; ids in its api)>*/
   if(id>=980&&id<=999){
     float gF=vA.x-float(id),gG=clamp(uGlow,0.0,4.0),gG2=clamp(uGlow2,0.0,4.0),gT=uTime,gDE=0.0;
@@ -4136,10 +4446,22 @@ void main() {
   c *= 1.0 - grime * 0.55; c += em; c = frostFx(c, L);
   gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha);
 }`;
-  function compile() {
-    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error('GLM shader: ' + gl.getShaderInfoLog(o)); return o; };
+  /* (v479 TP) ready(): GLM without a stall. Where KHR_parallel_shader_compile exists the program is compiled and linked in the
+     background (compile(true) checks nothing; PEND holds it) and ready() is false until COMPLETION_STATUS_KHR says it is done, then
+     linked and true; ok() keeps its old contract (a pending program is finished there, blocking as before) */
+  let PEND = null, PAR = null, ASYNC = false, HOLD = false;
+  /* (v479 TP) hold(true): until the program exists, ok() answers false instead of compiling (the town holds GLM while a new player's
+     "Building the town" cover goes up, so no caller compiles the whole shader inside a frame); and while ready()'s background compile
+     runs, ok() answers false at once instead of waiting for it (callers draw their 2D for those seconds) */
+  function hold(on) { HOLD = !!on; }
+  function ready() { ASYNC = true; let r = false; try { r = ok(); } finally { ASYNC = false; } if (!r) return false;
+    if (PEND) { if (PAR && !gl.getProgramParameter(PEND, PAR.COMPLETION_STATUS_KHR)) return false; try { compile(false, PEND); } catch (e) { failed = true; gl = null; return false; } } return true; }
+  function compile(async, pend) { PEND = null; if (!pend) {
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!async && !gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error('GLM shader: ' + gl.getShaderInfoLog(o)); return o; };
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS));
     gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aA'); gl.linkProgram(p);
+    if (async) { PEND = p; return; } pend = p; }   /* (v479 TP: left compiling in the background; ready() / ok() finish it) */
+    const p = pend;
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('GLM link: ' + gl.getProgramInfoLog(p));
     prog = p; U = {}; for (const n of ['uR0', 'uR1', 'uR2', 'uT', 'uPX', 'uPY', 'uPD', 'uCl', 'uV', 'uLK', 'uLS', 'uLR', 'uUP', 'uGlow', 'uAlpha', 'uKind', 'uFx', 'uRim', 'uAmb', 'uLow', 'uWear', 'uGlow2', 'uSpill', 'uTime', 'uOutV', 'uOutF', 'uClip', 'uM0', 'uM1', 'uM2', 'uOcc', 'uNOcc']) U[n] = gl.getUniformLocation(p, n);
     ext32 = isGL2 ? true : gl.getExtension('OES_element_index_uint'); gen++;
@@ -4147,8 +4469,10 @@ void main() {
   /* is WebGL ready (made on first call)? */
   function ok() {
     if (failed) return false;
+    if (!ASYNC && ((HOLD && (!prog || PEND)) || (gl && PEND && PAR && !gl.isContextLost() && !gl.getProgramParameter(PEND, PAR.COMPLETION_STATUS_KHR)))) return false;   /* (v479 TP) */
+    if (gl && PEND && !ASYNC && !gl.isContextLost()) { try { compile(false, PEND); } catch (e) { failed = true; gl = null; return false; } }   /* (v479 TP: a program left compiling by ready() is finished here: ok()'s old contract) */
     if (gl) { const L = lost || gl.isContextLost(), t = typeof performance !== 'undefined' ? performance.now() : Date.now(); if (!L) { lostT = 0; return true; } if (!lostT) lostT = t; if (t - lostT < 1500) return false;
-      gl = null; cv = null; prog = null; lost = false; lostT = 0; }   // (lost and not restored: drop it and make a fresh context; the meshes upload again, their buffers are tagged by gen)
+      gl = null; cv = null; prog = null; lost = false; lostT = 0; PEND = null; }   // (lost and not restored: drop it and make a fresh context; the meshes upload again, their buffers are tagged by gen)
     try {
       if (typeof document === 'undefined') { failed = true; return false; }
       cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
@@ -4158,7 +4482,7 @@ void main() {
       cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; }, false);
       cv.addEventListener('webglcontextrestored', () => { try { compile(); lost = false; } catch (e) { failed = true; } }, false);
       try { const di = gl.getExtension('WEBGL_debug_renderer_info'), rn = String(di ? gl.getParameter(di.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); soft = /swiftshader|llvmpipe|software|softpipe/i.test(rn); } catch (e) { soft = false; }   // (a CPU rasteriser: the model then renders at reduced resolution)
-      gen++; compile(); return true;
+      gen++; PAR = ASYNC ? gl.getExtension('KHR_parallel_shader_compile') : null; compile(!!PAR); return true;   /* (v479 TP: in the background when ready() asked and the extension is there) */
     } catch (e) { failed = true; gl = null; return false; }
   }
   function upload(M) {
@@ -4234,5 +4558,5 @@ void main() {
     c.restore(); }
   /* (v426 BL) free a mesh's GPU buffers (its arrays stay: it uploads again when next drawn) */
   function free(M) { if (M && M.gl && gl && M.gl.gen === gen && !gl.isContextLost()) { try { gl.deleteBuffer(M.gl.p); gl.deleteBuffer(M.gl.n); gl.deleteBuffer(M.gl.a); gl.deleteBuffer(M.gl.i); } catch (e) {} } if (M) M.gl = null; }
-  return { builder, ok, render, touch, touchGeo, halos, HALO, free /* v426 BL */, get stats() { return { calls, tris, gl2: isGL2, lost, failed, soft }; }, get soft() { return soft; }, get canvas() { return cv; }, loseForTest() { LX = gl && gl.getExtension('WEBGL_lose_context'); if (LX) LX.loseContext(); return !!LX; }, restoreForTest() { if (LX) LX.restoreContext(); } };
+  return { builder, ok, render, touch, touchGeo, halos, HALO, free /* v426 BL */, ready, hold /* v479 TP */, get compiled() { return !!prog && !PEND; } /* v479 TP */, get parallel() { return !!PAR; } /* v479 TP */, get stats() { return { calls, tris, gl2: isGL2, lost, failed, soft }; }, get soft() { return soft; }, get canvas() { return cv; }, loseForTest() { LX = gl && gl.getExtension('WEBGL_lose_context'); if (LX) LX.loseContext(); return !!LX; }, restoreForTest() { if (LX) LX.restoreContext(); } };
 })();

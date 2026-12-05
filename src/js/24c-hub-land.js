@@ -321,6 +321,7 @@ const HubLand = (() => {
   /* ---- the chunk painter ---- */
   function paintChunk(cx, cy, kq, S) {
     const res = kq * S, cv = mk(Math.round(CH * res), Math.round(CH * res)), c = cv.getContext('2d'), H = L();
+    { const G = globalThis.HUB_GROUND; if (G && G.paintChunk) { try { if (G.paintChunk(cv, cx, cy, res)) return cv; } catch (e) {} } }   /* (v479 TG: the chunk rendered on the GPU from the town's ground meshes, 24c3; else the painting below) */
     c.scale(res, res); c.translate(-cx * CH, -cy * CH);
     const bb = [cx * CH - 8, cy * CH - 8, (cx + 1) * CH + 8, (cy + 1) * CH + 8];
     // 1. valley-floor grass with a cooler tone towards the north and the orchard's own tint
@@ -343,6 +344,7 @@ const HubLand = (() => {
     return cv;
   }
   const chunks = new Map(); let chunkPx = 0; const CHUNK_BUDGET = 24e6;   // ~96 MB of RGBA at most (a phone screen at k=1, dpr 2 needs 6-9 chunks of 1 Mpx)
+  let PLAYN = 2;   /* (v479 TG: new chunks a frame may paint in play; the GPU ground sets 1 and warms the rest ahead through HubGPU's queue, 24c3) */
   /* the cache zoom: k snapped so a chunk is a whole number of device pixels (re-snapped when k drifts by > 5% or the
      backing scale changes), so cached chunks and sprites blit 1:1 on integer device pixels — the cheap path on every
      renderer (a scaled or sub-pixel blit resamples and costs 10-20x in software rasterisers) */
@@ -400,7 +402,7 @@ const HubLand = (() => {
   function paintGround(c, cam, k, W, H, t) {
     frameNo++; const t0 = performance.now(); const S = resOf(c), kc = cacheZoom(k, S), szDev = Math.round(CH * kc * S), sz = szDev / S;
     const x0 = cam.x - W / 2 / k, y0 = cam.y - H / 2 / k, x1 = cam.x + W / 2 / k, y1 = cam.y + H / 2 / k;
-    const c0 = Math.floor(x0 / CH), c1 = Math.floor(x1 / CH), r0 = Math.floor(y0 / CH), r1 = Math.floor(y1 / CH), budget = { n: paintAll ? 1e9 : 2 };
+    const c0 = Math.floor(x0 / CH), c1 = Math.floor(x1 / CH), r0 = Math.floor(y0 / CH), r1 = Math.floor(y1 / CH), budget = { n: paintAll ? 1e9 : PLAYN };
     const ox = Math.round(((c0 * CH - cam.x) * kc + W / 2) * S) / S, oy = Math.round(((r0 * CH - cam.y) * kc + H / 2) * S) / S;
     c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'low';
     for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) {
@@ -410,7 +412,7 @@ const HubLand = (() => {
       if (cv) c.drawImage(cv, X, Y, sz, sz); else { c.fillStyle = P.grass; c.fillRect(X, Y, sz, sz); }
     }
     c.restore(); stats.blit = performance.now() - t0;
-    const t1 = performance.now(); liveWater(c, cam, k, W, H, t); stats.live = performance.now() - t1;
+    const t1 = performance.now(); { const G = globalThis.HUB_GROUND; let gpu = false; try { gpu = !!(G && G.liveOK && G.liveOK(c, cam, k, W, H, t, rings)); } catch (e) { gpu = false; } if (!gpu) liveWater(c, cam, k, W, H, t); } stats.live = performance.now() - t1;   /* (v479 TG: the water drawn in the town's ground pass on the GPU when it can, 24c3) */
   }
   let paintAll = false;
   /* paint every chunk the view (plus a margin) needs right now; the core may call it at start so the first frames do
@@ -566,6 +568,8 @@ const HubLand = (() => {
      player while standing in front of them? ease(cur, target, dt) steps the fade over 0.25 s. ---- */
   function occludes(e, X, Y, k, px, py, petBaseY) { if (petBaseY != null && Y <= petBaseY) return false; const hw = Math.max(18, (e.w || 20) * 0.8) * k; return px > X - hw && px < X + hw && py < Y && py > Y - (e.top || 60) * k; }
   const ease = (cur, target, dt) => { const sp = dt / 0.25; return cur < target ? Math.min(target, cur + sp) : Math.max(target, cur - sp); };
-  return { paintGround, entities, update, drawOver, setPets, lift, prewarm, lvAt, occludes, ease, flutter, stats, CH, layout: L, get wind() { return windNow; }, riverNear, _reset() { chunks.clear(); chunkPx = 0; cacheK = 0; sprites.clear(); spritePx = 0; entList = null; pathCache.clear(); flowerSpots = null; } };
+  return { paintGround, entities, update, drawOver, setPets, lift, prewarm, lvAt, occludes, ease, flutter, stats, CH, layout: L, get wind() { return windNow; }, riverNear,
+    /* (v479 TG: a chunk by its cell at a view's zoom k and backing scale S: is it cached, or paint it now (paint); the cache's fill; the play budget) */ chunk(cx, cy, k, S, paint) { const kc = cacheZoom(k, S), key = cx + ',' + cy + ',' + kc.toFixed(3) + ',' + S; if (chunks.has(key)) { if (paint) chunks.get(key).at = frameNo; return true; } return paint ? !!getChunk(cx, cy, kc, S, { n: 1 }) : false; }, chunkFill: () => ({ n: chunks.size, px: chunkPx, cap: CHUNK_BUDGET }), set playChunks(n) { PLAYN = n; },
+    air: () => ({ petals, flies, puffs, steam, drops, rings, embers, motes, pets, windVec, hearths, flowers, fountain: L().props.find(p => p.kind === 'fountain') }),   /* (v479 TP: the ambience's particles, for the GPU-made air layer, 24h) */ _reset() { chunks.clear(); chunkPx = 0; cacheK = 0; sprites.clear(); spritePx = 0; entList = null; pathCache.clear(); flowerSpots = null; } };
 })();
 globalThis.HubLand = HubLand;
