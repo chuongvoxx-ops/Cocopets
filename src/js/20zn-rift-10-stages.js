@@ -22,7 +22,7 @@ const COL_STAGES = {};
   const tilesOf = (M, ch) => (M.marks[ch] || []).map(p => ({ tx: p.tx, ty: p.ty, x: p.x, y: p.y }));
   function topBar(c, X, y, frac, col, txt) { const W = X.W(), x0 = 18, w = W - 36, h = 14; c.save(); c.fillStyle = 'rgba(16,18,32,.8)'; GFX.rr(c, x0 - 3, y - 3, w + 6, h + 6, 9); c.fill(); c.fillStyle = 'rgba(255,255,255,.12)'; GFX.rr(c, x0, y, w, h, 7); c.fill(); c.fillStyle = col; GFX.rr(c, x0, y, Math.max(h, w * Math.max(0, Math.min(1, frac))), h, 7); c.fill(); c.restore(); label(c, txt, W / 2, y + h + 17, 13, '#FFFFFF'); }
   // a gate of glass: two panes that slide apart, a light for each lock
-  function glassGate(c, X, dx0, dx1, dy, k, lit, n, cols) { const T = X.Tz(), X0 = X.sx(dx0), X1 = X.sx(dx1), Y0 = X.sy(dy) - T * 1.5, Y1 = X.sy(dy + 1), w = (X1 - X0) / 2, sh = k * w, { INK, GLASS, GLASS_D } = P();
+  function glassGate(c, X, dx0, dx1, dy, k, lit, n, cols) { if (COL.gl && COL.gl.gate && COL.gl.gate(c, X, dx0, dx1, dy, k, lit, n, cols)) return;   /* v481 CE: painted panes, their locks' light on the GPU (20zo3b) */ const T = X.Tz(), X0 = X.sx(dx0), X1 = X.sx(dx1), Y0 = X.sy(dy) - T * 1.5, Y1 = X.sy(dy + 1), w = (X1 - X0) / 2, sh = k * w, { INK, GLASS, GLASS_D } = P();
     c.save(); c.beginPath(); c.rect(X0, Y0 - 6, X1 - X0, Y1 - Y0 + 12); c.clip();
     for (const sd of [-1, 1]) { const lx = sd < 0 ? X0 - sh : X0 + w + sh, gr = c.createLinearGradient(lx, 0, lx + w, 0); gr.addColorStop(0, '#F2FFFF'); gr.addColorStop(1, GLASS_D); c.globalAlpha = 0.92; c.fillStyle = gr; c.fillRect(lx, Y0, w, Y1 - Y0); c.globalAlpha = 1; c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(lx, Y0, w, Y1 - Y0); c.strokeStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.moveTo(lx + w * 0.25, Y1 - 4); c.lineTo(lx + w * 0.5, Y0 + 4); c.stroke(); }
     c.restore();
@@ -52,6 +52,7 @@ const COL_STAGES = {};
       m.tint = k; m.color = TINT[k]; m.guardFn = guard; X.ring(m.x, m.y, 0.2, 1.3, 0.3, TINT[k], 0.4); }
     function win() { S.done = true; self.done = true; door.forEach(t => unblock(X, t.tx, t.ty)); X.retile(); S.open = true; H.setExit(E.x, E.y, 'To the Bleached Cove'); X.banner('THE SHORE IS PAINTED', 'The colour of the horde runs back into the sand: the way on opens', '#FFFFFF', 2.8, true, true); X.sfx.fanfare && X.sfx.fanfare(); X.shake(6, 0.5); }
     fonts.forEach(f => H.obj({ x: f.x, y: f.y + 0.3, kind: 'font', r: 0.1, h: 2, label: '', draw(c, Xs, Ys, T) { const t = g.t, col = TINT[f.k], on = S.paint === f.k, W = S.wave >= 0 ? HOR_WAVES[S.wave] : null, want = W && W.tints.includes(f.k);
+      if (COL.gl && COL.gl.font && COL.gl.font(c, Xs, Ys, T, f, col, on, want, t)) { label(c, on ? `YOU ARE ${NAME[f.k]}` : `${NAME[f.k]} FONT`, Xs, Ys + T * 0.85, T * 0.26, want && !on ? '#FFFFFF' : col); return; }   /* v481 CE: a painted basin, its light on the GPU (20zo3b) */
       c.save(); c.fillStyle = 'rgba(14,16,30,.3)'; ell(c, Xs, Ys, T * 1.1, T * 0.4); c.fill();
       // a basin of grey stone brimming with one colour, a fountain of it rising
       ell(c, Xs, Ys - T * 0.15, T * 0.95, T * 0.38); c.fillStyle = '#8E8E98'; c.fill(); c.strokeStyle = '#1C1A26'; c.lineWidth = 2; c.stroke();
@@ -71,6 +72,7 @@ const COL_STAGES = {};
       hint() { if (self.done || S.wave < 0) return null; const W = HOR_WAVES[S.wave]; if (W.tints.length === 1 && S.paint !== W.tints[0]) return fonts.find(f => f.k === W.tints[0]); return null; },
       drawGround(c) { const T = X.Tz(), t = g.t;
         // a ring of its colour under each painted monster; yours glow
+        if (COL.gl && COL.gl.horde && COL.gl.horde(c, X, S.mobs, S.paint, TINT, me)) { glassGate(c, X, dx0, dx1, dy, S.openK, Math.max(0, S.wave + (S.done ? 1 : 0)), 3, [TINT.R, TINT.B, '#FFFFFF']); return; }   /* v481 CE: the rings as light on the GPU (20zo3b) */
         for (const m of S.mobs) { if (m.dead || !m.tint) continue; const mine = m.tint === S.paint, Xs = X.sx(m.x), Ys = X.sy(m.y); c.save(); c.strokeStyle = TINT[m.tint]; c.lineWidth = mine ? 3 : 2; c.globalAlpha = mine ? 0.9 : 0.5; ell(c, Xs, Ys + T * 0.15, T * (m.r + 0.25), T * (m.r + 0.25) * 0.4); c.stroke(); c.restore(); }
         if (S.paint) { const Xs = X.sx(me.x), Ys = X.sy(me.y); glowAt(c, Xs, Ys, T * 1.1, TINT[S.paint], 0.45); c.save(); c.strokeStyle = TINT[S.paint]; c.lineWidth = 3; ell(c, Xs, Ys + T * 0.15, T * 0.75, T * 0.3); c.stroke(); c.restore(); }
         glassGate(c, X, dx0, dx1, dy, S.openK, Math.max(0, S.wave + (S.done ? 1 : 0)), 3, [TINT.R, TINT.B, '#FFFFFF']); },
@@ -113,6 +115,7 @@ const COL_STAGES = {};
     function win() { S.done = true; self.done = true; LENS_HOOK = null; door.forEach(t => unblock(X, t.tx, t.ty)); X.retile(); S.open = true; H.setExit(E.x, E.y, 'To the Glass Shallows'); X.banner('THE THREE LENSES BURN', 'Their light opens the reef', '#FFFFFF', 2.8, true, true); X.shake(6, 0.5); for (const m of [...S.rays, ...S.mobs]) if (!m.dead) X.killMon(m); }
     X.after(1.2, () => { S.intro = false; X.banner('THE THREE LENSES', 'Stand so a LENS is between you and a prism ray: the lens catches its beam. Two catches light a lens', '#FFFFFF', 3.8, true, true); });
     lenses.forEach(l => H.obj({ x: l.x, y: l.y + 0.3, kind: 'lens', r: 0.1, h: 3, label: '', draw(c, Xs, Ys, T) { const t = g.t, k = l.lit ? 1 : l.n / LENS_NEED;
+      if (COL.gl && COL.gl.lens && COL.gl.lens(c, Xs, Ys, T, l, LENS_NEED, t)) return;   /* v481 CE: a painted lens, its catches as light (20zo3b) */
       c.save(); c.fillStyle = 'rgba(14,16,30,.3)'; ell(c, Xs, Ys, T * 0.9, T * 0.32); c.fill();
       c.strokeStyle = '#1C1A26'; c.lineWidth = T * 0.16 + 3; c.beginPath(); c.moveTo(Xs, Ys); c.lineTo(Xs, Ys - T * 1.1); c.stroke(); c.strokeStyle = '#B8DCE4'; c.lineWidth = T * 0.16; c.stroke();
       const cy = Ys - T * 2.0; glowAt(c, Xs, cy, T * (1.6 + k), l.lit ? l.col : '#FFFFFF', 0.3 + k * 0.4 + l.flash * 0.4);
@@ -132,6 +135,7 @@ const COL_STAGES = {};
         // behind each unlit lens, where to stand against the nearest ray: a soft ghost spot and a dotted line through the lens
         for (const l of lenses) { if (l.lit) continue; let ray = null, rd = 1e9; for (const m of S.rays) { if (m.dead) continue; const d = Math.hypot(m.x - l.x, m.y - l.y); if (d < rd) { rd = d; ray = m; } } if (!ray) continue;
           const a = Math.atan2(l.y - ray.y, l.x - ray.x), sx = l.x + Math.cos(a) * 2.2, sy = l.y + Math.sin(a) * 2.2, Xs = X.sx(sx), Ys = X.sy(sy), on = Math.hypot(me.x - sx, me.y - sy) < 1.2;
+          if (COL.gl && COL.gl.stand && COL.gl.stand(c, X, ray.x, ray.y, sx, sy, on)) { if (!on) label(c, 'STAND HERE', Xs, Ys + T * 0.75, T * 0.24, '#FFFFFF'); continue; }   /* v481 CE: the spot and the line as light (20zo3b) */
           c.save(); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2; c.setLineDash([4, 8]); c.lineDashOffset = -t * 18; c.beginPath(); c.moveTo(X.sx(ray.x), X.sy(ray.y)); c.lineTo(Xs, Ys); c.stroke(); c.setLineDash([]);
           c.fillStyle = on ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.14)'; c.strokeStyle = on ? '#FFFFFF' : 'rgba(255,255,255,.55)'; c.lineWidth = 2.5; ell(c, Xs, Ys, T * 0.8, T * 0.32); c.fill(); c.stroke(); c.restore();
           if (!on) label(c, 'STAND HERE', Xs, Ys + T * 0.75, T * 0.24, '#FFFFFF'); }
@@ -155,7 +159,7 @@ const COL_STAGES = {};
     function spot(minD, maxD) { const list = floor.filter(p => { const d = Math.hypot(p.x - me.x, p.y - me.y); return d > minD && d < maxD && !S.orbs.some(o => Math.hypot(o.x - p.x, o.y - p.y) < 2.5); }); return list[Math.floor(Math.random() * list.length)] || floor[0]; }
     function newOrb() { const p = spot(3.5, 8.5), life = Math.max(5.5, 8.5 - S.got * 0.25); S.orbs.push({ x: p.x, y: p.y, t: 0, life, col: HUE[S.got % 6] }); }
     function meteor() { const near = Math.random() < 0.55, p = near ? { x: me.x + (Math.random() - 0.5) * 3, y: me.y + (Math.random() - 0.5) * 3 } : spot(1, 9), r = 1.5 + Math.random() * 0.6;
-      X.warn({ x: p.x, y: p.y, r, life: 1.3, max: 1.3, color: C.UNSEEN, fn: () => { if (Math.hypot(me.x - p.x, me.y - p.y) < r + me.r * 0.5 && !me.dodge) X.hurtPet(X.ST().hp * 0.1, null); X.boom(p.x, p.y, r, C.UNSEEN, C.UNSEEN2, { n: 16, shake: 4 }); X.zone({ kind: 'stall', x: p.x, y: p.y, r: r * 0.9, life: 3, max: 3, own: 'enemy' }); S.stains++; } }); }
+      X.warn({ x: p.x, y: p.y, r, life: 1.3, max: 1.3, color: C.UNSEEN, drawn: COL.gl && COL.gl.fallTell ? COL.gl.fallTell(p.x, p.y, r, 1.3) : undefined /* v481 CE: an even tell of light, its true edge (20zo3b) */, fn: () => { if (Math.hypot(me.x - p.x, me.y - p.y) < r + me.r * 0.5 && !me.dodge) X.hurtPet(X.ST().hp * 0.1, null); X.boom(p.x, p.y, r, C.UNSEEN, C.UNSEEN2, { n: 16, shake: 4 }); X.zone({ kind: 'stall', x: p.x, y: p.y, r: r * 0.9, life: 3, max: 3, own: 'enemy', drawn: COL.gl && COL.gl.stain ? COL.gl.stain(p.x, p.y, r * 0.9, 3) : undefined /* v481 CE */ }); S.stains++; } }); }
     function win() { S.done = true; self.done = true; for (let y = E.ty + 1; y < M.MH; y++) { if (X.tileAt(E.tx, y) === T_FLOOR && y > E.ty + 3) break; if (X.tileAt(E.tx, y) !== T_FLOOR) for (let dx = -1; dx <= 1; dx++) X.setTile(E.tx + dx, y, T_BRIDGE); } X.retile(); H.setExit(E.x, E.y, 'To the Starlit Floor');
       X.banner('THE TRUE COLOURS', 'Twelve caught: a bridge of light rises out of the deep', '#FFFFFF', 3, true, true); X.sfx.fanfare && X.sfx.fanfare(); X.shake(6, 0.5); for (const m of S.mobs) if (!m.dead) X.killMon(m); S.orbs = []; }
     return { S,
@@ -171,6 +175,7 @@ const COL_STAGES = {};
       hint() { if (self.done) return null; let best = null, bd = 1e9; for (const o of S.orbs) { const d = Math.hypot(me.x - o.x, me.y - o.y); if (d < bd) { bd = d; best = o; } } return best && bd > 5 ? best : null; },
       drawGround(c) { const T = X.Tz(), t = g.t;
         // the sigil in the middle: a ring of twelve petals that fill with the true colours caught
+        if (COL.gl && COL.gl.fall && COL.gl.fall(c, X, O, S.petals, CF_NEED, S.orbs, t)) { for (const o of S.orbs) if (o.t / o.life > 0.65) label(c, 'FADING!', X.sx(o.x), X.sy(o.y) + T * 0.75, T * 0.24, o.col); return; }   /* v481 CE: the sigil and the orbs as light (20zo3b) */
         const Xs = X.sx(O.x), Ys = X.sy(O.y); c.save(); for (let i = 0; i < CF_NEED; i++) { const a = -Math.PI / 2 + i / CF_NEED * TAU, p = S.petals[i], x = Xs + Math.cos(a) * T * 2.2, y = Ys + Math.sin(a) * T * 2.2 * 0.55;
           c.save(); c.translate(x, y); c.rotate(a + Math.PI / 2); c.scale(1, 0.55); c.beginPath(); c.ellipse(0, 0, T * 0.32, T * 0.7, 0, 0, TAU); c.fillStyle = p ? p.col : 'rgba(255,255,255,.08)'; c.globalAlpha = p ? Math.min(1, p.t * 3) * 0.85 : 1; c.fill(); c.globalAlpha = 1; c.strokeStyle = p ? '#FFFFFF' : 'rgba(255,255,255,.3)'; c.lineWidth = 1.5; c.stroke(); c.restore(); }
         if (S.got) glowAt(c, Xs, Ys, T * (1.5 + S.got * 0.12), '#FFFFFF', 0.15 + S.got * 0.03); c.restore();

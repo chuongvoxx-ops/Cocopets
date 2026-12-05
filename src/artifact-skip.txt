@@ -13,13 +13,7 @@
 
 # (v478 BE: Rift 09, The Basilica of the Veiled Eye (+ Libra gate), rebuilt and back in the artifact: its block removed (with BM's and BB's new files))
 
-# Rift 10, The Sea of Fallen Colours (+ Sagittarius gate)
-20zn-rift-10-stages.js
-20zo-rift-10-colours.js
-20zp-rift-gate-sagittarius.js
-20zq-rift-fiend-colours-1.js
-20zr-rift-fiend-colours-2.js
-20zs-rift-fiend-colours-3.js
+# (v481 CE: Rift 10, The Sea of Fallen Colours (+ Sagittarius gate), rebuilt and back in the artifact: its block removed (with CE's 20zo3/20zo3b/20zo4, CM's 20zo5 and CB's 20zqa/20zra/20zsa))
 
 # Rift 11, The Choir Before Creation (+ Leo gate)
 20zy-rift-11-stages.js
