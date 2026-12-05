@@ -18,7 +18,7 @@
        hits        0.35 x base x K x (1 + 0.08 (evo - 1)) as a sword sweeps a monster (floor angle swept since the last frame;
                    reach 0.6 .. 2.35 tiles from the pet), each monster at most once every 0.55 s however many swords pass
      Turns at 3.4 rad / s (a sword passes a point every 0.46 s). The pet moves and attacks freely. Cost 32, cooldown 15 s. */
-  S.windblades = (C, h) => { const H = h, me = H.me, g = H.g, tier = tierOf(C), ev = Math.max(1, Math.min(7, Math.round(C.evo || 1))), DUR = [20, 25, 30][tier], DMG = C.base * C.K * 0.35 * (1 + 0.08 * (ev - 1)), IV = 0.55, OM = 3.4, NS = 4, RR = 1.05, LS = 1.5, FORM = 0.5, ENDT = 0.9;
+  S.windblades = (C, h) => { const H = h, me = H.me, g = H.g, tier = tierOf(C), ev = Math.max(1, Math.min(7, Math.round(C.evo || 1))), DUR = [20, 25, 30][tier], DMG = C.base * C.K * 0.35 * (1 + 0.08 * (ev - 1)), IV = 0.55, OM = 3.4, NS = 4, RR = 1.26 /* v478g: 20% bigger (the user; was 1.05): the swords cut where they are drawn */, LS = 1.5, FORM = 0.5, ENDT = 0.9;
     const old = H.fx.find(f => f.key === 'windblades' && f.st === 'on');
     if (old) { old.until = g.t + DUR; old.dur = DUR; old.flash = g.t; old.dmg = Math.max(old.dmg, DMG); H.X.sfx.hum && H.X.sfx.hum(); return old; }   /* (refreshed: never a second ring) */
     const P0 = petOf(H), last = new Map(), imps = [], dbg = { hits: 0, refresh: 0 };
@@ -37,7 +37,7 @@
         if (Math.random() < 0.6 * H.Q()) { const b = f.rot + Math.floor(Math.random() * 4) * TAU / 4, d = RR + LS * Math.random(); U.wisp(H, me.x + Math.cos(b) * d, me.y + Math.sin(b) * d - 0.4, -Math.sin(b) * 3, Math.cos(b) * 2, 0.3); } },
       onEnd() { for (const k of kids) k.life = 0; } });
     // the far half (behind the pet) and the near half (in front of it), depth-sorted among the others
-    const kids = [H.add({ key: 'windbladesB', life: 1e6, entY: me.y - 0.01, drawEnt: c => paint(c, 0), update(dt, k) { k.entY = me.y - 0.01; } }), H.add({ key: 'windbladesF', life: 1e6, entY: me.y + 0.02, drawEnt: c => paint(c, 1), update(dt, k) { k.entY = me.y + 0.02; } })];
+    const kids = [H.add({ key: 'windbladesB', life: 1e6, entY: me.y - 0.01, entOf: () => me.y - 0.01, drawEnt: c => paint(c, 0), update(dt, k) { k.entY = me.y - 0.01; } }), H.add({ key: 'windbladesF', life: 1e6, entY: me.y + 0.02, entOf: () => me.y + 0.02, drawEnt: c => paint(c, 1), update(dt, k) { k.entY = me.y + 0.02; } })];
     function paint(c, near) { const G = WDK.bind(H), P = G.P, T = H.X.Tz(), now = g.t, f = F, X = H.sx(me.x), Yf = H.sy(me.y), zc = 0.42 + (me.r || 0.35) * 0.3, Yc = Yf - zc * T, k = 0.42, beta = 0.08 * Math.sin(now * 0.7), cb = Math.cos(beta), sb = Math.sin(beta);
       const form = eo((now - f.t0) / FORM), endU = f.st === 'end' ? cl((now - f.endT) / ENDT) : 0, rem = f.until - now, dim = f.st === 'on' ? 0.35 + 0.65 * cl(rem / 3) : 0.3, fl = Math.max(0, 1 - (now - f.flash) / 0.5), A = (1 - endU) * Math.min(1, form * 1.3);
       const pt = (th, r, dz) => { const ex = Math.cos(th) * r * T, ey = Math.sin(th) * r * T * k; return [X + ex * cb - ey * sb, Yc + ex * sb + ey * cb + (dz || 0) * T]; };
@@ -55,7 +55,7 @@
         if (endU > 0) for (let i = 0; i < NS; i++) { const th0 = f.rot + i * TAU / NS; if (isNear(th0 + endU * 1.5) !== !!near) continue; const pts = []; for (let j = 0; j <= 12; j++) { const v = j / 12, th = th0 + endU * 2.2 - v * 1.4, r = RR + LS * (0.4 + 0.5 * v) + endU * 2.2 * (1 - v); const p = pt(th, r, -endU * 1.4 * (1 - v)); pts.push([p[0], p[1], T * 0.18 * (1 - v * 0.6)]); } G.rib(c, pts, T * 0.18, (1 - endU) * 0.95, { edge: 0, taper: 0.7, seed: i, flow: 7 }); } });
       if (A < 0.02) return;
       // the ring: a band of pale silver, seen in this half (its side faces, its top, engraved notches)
-      c.save(); c.globalAlpha = A; c.lineJoin = 'round'; const a0 = near ? 0 : Math.PI, a1 = near ? Math.PI : TAU, n = 24, bw = 0.15, bh = 0.11;
+      c.save(); c.globalAlpha = A; c.lineJoin = 'round'; const a0 = near ? 0 : Math.PI, a1 = near ? Math.PI : TAU, n = 24, bw = 0.18, bh = 0.13;   /* v478g: the band 20% wider (was 0.15 / 0.11) */
       const band = (r0, r1, dz0, dz1) => { c.beginPath(); for (let j = 0; j <= n; j++) { const p = pt(a0 + (a1 - a0) * j / n, r0, dz0); j ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); } for (let j = n; j >= 0; j--) { const p = pt(a0 + (a1 - a0) * j / n, r1, dz1); c.lineTo(p[0], p[1]); } c.closePath(); };
       if (near) { band(RR + bw, RR + bw, 0, bh); c.fillStyle = P.steel; c.fill(); } else { band(RR - bw, RR - bw, 0, bh); c.fillStyle = '#7F9396'; c.fill(); }
       band(RR - bw, RR + bw, 0, 0); const gr = c.createLinearGradient(X, Yc - RR * T * k, X, Yc + RR * T * k); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(0.5, P.silver); gr.addColorStop(1, '#C3D0D1'); c.fillStyle = gr; c.fill();
@@ -211,7 +211,7 @@
     // the ward: it takes what it can of each hit while it holds
     const ward = (d, src) => { if (F.st !== 'on' || !(d > 0) || g.t >= F.until) return d; const s = Math.min(F.pool, d); F.pool -= s; dbg.absorbed += s; F.fl = g.t; H.X.sfx.note && H.X.sfx.note(990, 0.1, 'sine', 0.04, 760); return d - s; };
     un = H.X.addWard ? H.X.addWard(ward) : null; if (H.X.mvMod) H.X.mvMod('sanctuary', MV);
-    const kids = [H.add({ key: 'sanctB', life: 1e6, entY: me.y - 0.01, drawEnt: c => paint(c, 0), update(dt, k) { k.entY = me.y - 0.01; } }), H.add({ key: 'sanctF', life: 1e6, entY: me.y + 0.02, drawEnt: c => paint(c, 1), update(dt, k) { k.entY = me.y + 0.02; } })];
+    const kids = [H.add({ key: 'sanctB', life: 1e6, entY: me.y - 0.01, entOf: () => me.y - 0.01, drawEnt: c => paint(c, 0), update(dt, k) { k.entY = me.y - 0.01; } }), H.add({ key: 'sanctF', life: 1e6, entY: me.y + 0.02, entOf: () => me.y + 0.02, drawEnt: c => paint(c, 1), update(dt, k) { k.entY = me.y + 0.02; } })];
     function paint(c, near) { const G = WDK.bind(H), P = G.P, T = H.X.Tz(), now = g.t, f = F, X = H.sx(me.x), Yf = H.sy(me.y), PH = 0.55 + (me.r || 0.35) * 0.5, Yc = Yf - PH * T * 0.6, tc = now - f.t0, fl = Math.max(0, 1 - (now - f.fl) / 0.4), endU = f.st === 'end' ? cl((now - f.endT) / 0.8) : 0;
       // the wings at the cast: wrapped round the pet, then unfolding outward and fading into the shield
       const wu = cl(tc / WRAP), ou = cl((tc - WRAP) / OPEN), wa = Math.min(1, wu * 2) * (1 - sm((tc - WRAP - OPEN * 0.5) / (OPEN * 0.7)));

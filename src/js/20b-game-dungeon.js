@@ -2894,7 +2894,7 @@ GAMES.dungeon = {
       if (RULES) for (const [y, kk] of RULES.ents()) ents.push([y, 10, kk]);
       if (RIFT) for (const [y, o] of RIFT.ents()) ents.push([y, 11, o]);
       if (FD) for (const p of FD.S.props) if (vis(p.x, p.y)) ents.push([p.y, 9, p]);
-      if (ELEM) for (const f of ELEM.fx) if (f.drawEnt && f.entY != null) ents.push([f.entY, 12, f]);   /* (an elemental move's actor standing among the others, depth-sorted: Earth's Titan, 20k2j) */
+      if (ELEM) for (const f of ELEM.fx) if (f.drawEnt && f.entY != null) ents.push([f.entOf ? f.entOf() : f.entY, 12, f]);   /* v478g: entOf: the depth read now, not as the last update left it (Blades of Wind's far half drew over a pet walking up the screen) */   /* (an elemental move's actor standing among the others, depth-sorted: Earth's Titan, 20k2j) */
       ents.sort((a, b) => a[0] - b[0]);
       // copies of the pet out (Mirror Twins, Shadow Army, Mirror Image): the pet drawn in parts once, into one picture, and
       // it and every copy laid down from that, so the copies walk and move with it at no extra cost

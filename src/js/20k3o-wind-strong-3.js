@@ -216,7 +216,7 @@
         for (const q of plumes) { const u = (t - q.t0) / q.life, p = scr(q.x, q.y, q.z); G.feather(c, p[0], p[1], q.rot, T * q.s * 1.3, Math.min(1, (1 - u) * 1.6) * Math.min(1, (t - q.t0) * 8), Math.cos(q.rot * 1.7), { tint: '#EFFFF8', root: '#0F8F5F', glow: 1.2 }); } } });
     // the wings: behind the pet (sorted with the others), nine feathers and four coverts a side, a sharp bright edge of wind
     // along their tips; unfolding at the start, beating, swept back in a dash and forward at the finish, folding away
-    const wingKid = H.add({ key: 'swallowW', life: 30, entY: me.y - 0.01, update(dt, k) { k.entY = me.y - 0.01; if (F.life <= 0 || ph === 'gone' && F.t - tK > 0.4) k.life = 0; },
+    const wingKid = H.add({ key: 'swallowW', life: 30, entY: me.y - 0.01, entOf: () => me.y - 0.01, update(dt, k) { k.entY = me.y - 0.01; if (F.life <= 0 || ph === 'gone' && F.t - tK > 0.4) k.life = 0; },
       drawEnt(c) { const G = WDK.bind(H), T = H.X.Tz(), t = F.t, P = G.P, X = H.sx(me.x), Yc = H.sy(me.y) - T * 0.62, face = me.face || 1,
           wa = ph === 'open' ? eo(t / OPEN) : ph === 'done' || ph === 'gone' ? 1 - cl((t - tK) / 0.45) : 1; if (wa <= 0.01) return;
         const sweep = ph === 'open' ? 1.1 * (1 - eo(t / OPEN)) : ph === 'dash' ? 0.6 : ph === 'fin' ? -1.0 * Math.sin(cl((t - tK) / FINS) * Math.PI) : 0.15, flap = Math.sin(t * (ph === 'dash' ? 26 : 9)) * (ph === 'fin' ? 0.05 : 0.18);
