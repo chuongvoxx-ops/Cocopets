@@ -19,7 +19,7 @@
        itself and the eye is blinded, open (x2.5).
    The big mechanics are sequenced, never stacked. Its fall hands over to the rift's sealing: the comet's fissure closes
    into a white star, and the lake gradually regains a reflective blue surface. */
-RiftFiend.define({ id: 'chromatica', name: 'Chromatica', title: 'The Colour Without a Name', color: '#1A1A30', glow: '#E8E0FF', accent: '#FFFFFF', biome: 'huedeep', r: 2.6, els: ['light', 'dark'], phases: 3, cuts: [1, 0.7, 0.35] }, (() => {
+RiftFiend.define({ id: 'chromatica', hpK: 1.3, dmgK: 1.35, /* v481: 1.25x Gharaal's health (83 bars) and blows, the user's "25% harder than Rift 09"; before 1 / 1 */ name: 'Chromatica', title: 'The Colour Without a Name', color: '#1A1A30', glow: '#E8E0FF', accent: '#FFFFFF', biome: 'huedeep', r: 2.6, els: ['light', 'dark'], phases: 3, cuts: [1, 0.7, 0.35] }, (() => {
   const { TAU, TN } = RiftFiend, K = DunFiend.KIT, { UNSEEN, UNSEEN2 } = COL;
   const decay = (v, dt, k) => Math.max(0, (v || 0) - dt * k), toward = (v, w, dt, k) => (v || 0) + (w - (v || 0)) * Math.min(1, dt * k), lerp = (a, b, u) => a + (b - a) * u, smooth = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
   const sf = (FX, k) => { const s = FX.H.sfx; if (s && s[k]) s[k](); };
@@ -42,6 +42,9 @@ RiftFiend.define({ id: 'chromatica', name: 'Chromatica', title: 'The Colour With
   const FIS = [[[-1.0, 0.13], [-0.66, -0.07], [-0.33, 0.1], [0, -0.05], [0.33, 0.11], [0.66, -0.06], [1.0, 0.12]],
     [[1.75, 0.98], [1.98, 0.62], [2.3, 0.74], [2.55, 0.36], [2.86, 0.44], [3.12, 0.04]],
     [[3.85, -0.12], [4.1, -0.44], [4.42, -0.3], [4.72, -0.66], [5.02, -0.55], [5.3, -0.92]]];
+  /* (v481 CB) the GPU model (CHROMA_GL, 20zsa): the sphere, its fissures, eye, ribbons and third ring in 3D from this fight's own state and
+     view (RIG below); without it the 2D Chromatica */
+  const CG = () => (typeof CHROMA_GL !== 'undefined' ? CHROMA_GL : null);
   const CYC1 = ['cut', 'drops', 'cut', 'cut', 'drops'], CYC2 = ['burden', 'cut', 'drops', 'cut', 'burden', 'drops'], CYC3 = ['cut', 'drops', 'cut', 'conj', 'drops', 'cut', 'conj'];
   const ATTACKS = { cut: 1, drops: 1, burden: 1, conj: 1 };
   // the screen offset (in metres) of a body point a (east), b (toward the viewer), h (up) from the sphere's centre, and its depth
@@ -55,11 +58,13 @@ RiftFiend.define({ id: 'chromatica', name: 'Chromatica', title: 'The Colour With
     carve(set, C) { const RR = Math.ceil(C.R) + 2; for (let y = -RR; y <= RR; y++) for (let x = -RR; x <= RR; x++) { const wx = Math.floor(C.x) + x, wy = Math.floor(C.y) + y, cx = wx + 0.5 - C.x, cy = wy + 0.5 - C.y, d = Math.hypot(cx, cy);
         if (d > FLOOR - 0.15 || d < PIT || BEACONS.some(B => Math.abs(cx - B[0]) < 0.5 && Math.abs(cy - B[1]) < 0.5)) set(wx, wy, T_SOLID); } },
     props(C) { return BEACONS.map((B, i) => ({ kind: 'beacon', i, x: C.x + B[0], y: C.y + B[1] + 0.3 })); },
-    drawProp(c, FX, p, X, Y, T, t) { if (p.kind === 'beacon') drawBeacon(c, FX, p, X, Y, T, t); },
+    drawProp(c, FX, p, X, Y, T, t) { if (p.kind === 'beacon') { { const o = CG(); if (o && o.beacon(c, FX, p, X, Y, T, t)) return; } drawBeacon(c, FX, p, X, Y, T, t); } },   // (v481 CB: the beacons on the GPU, their light in its air pass)
     paintGround(c, A) { paintFloor(c, A); },
     sky(c, W, H, t, cam, T, FX) { paintSky(c, W, H, !!(FX && FX.mem && FX.mem.blue > 0.5)); },
     skyKey(FX) { return FX.mem && FX.mem.blue > 0.5 ? 'blue' : 'drained'; },
-    overlay(c, FX, t, T) { drawOverlay(c, FX, t, T); },
+    overlay(c, FX, t, T) { { const o = CG(); if (o && o.overlay(c, FX, t, T)) return; } drawOverlay(c, FX, t, T); },   // (v481 CB: its marks and pools on the GPU; the 2D when the painter is lost)
+    RIG: { SR, SE, CE, RIB, FIS, RING3_R, BAND_W, BEAM_W, PIT, DET_R, SHIELD_R, KIND, label: (c, s, X, Y, T, col, sz) => label(c, s, X, Y, T, col, sz), frameOf: FX => frameOf(FX), floorScene: (c, FX, t, T) => floorScene(c, FX, t, T), airLabels: (c, FX, T, t) => airLabels(c, FX, T, t) },   // (v481 CB: the fight's frame for CHROMA_GL)
+    get MODEL() { return CG(); }, preload(P) { const o = CG(); return o ? o.preload(P) : []; },   // (v481 CB)
     camFocus(FX, m) { const C = FX.C, M = FX.mem, me = FX.me; if (!M.P) return null;
       if (m.dead) return M.deadT != null && M.deadT < 4.6 ? { x: C.x, y: C.y - 4.5, k: 0.75, zoom: 0.46 } : null;
       if (m.act === 'enter') return { x: C.x, y: C.y - 5, k: 0.8, zoom: 0.44 };
@@ -119,8 +124,8 @@ RiftFiend.define({ id: 'chromatica', name: 'Chromatica', title: 'The Colour With
     // (the ribbons guard it: away on an Orbital Cut, it is unguarded)
     dmgK(FX, m) { const M = FX.mem; M.recoil = Math.max(M.recoil || 0, 0.4); return M.rs.some(r => r.st === 'ret' && r.out > 0.3) ? 1.5 : 0.75; },
     onWeakHit(FX) { FX.mem.recoil = 1; },
-    draw(c, FX, m, X, Y, T, t) { Y += (m.z || 0) * T * 4; if (!(FX.S && FX.S.started)) { demoPaint(c, FX, m, X, Y, T); return; } paintBody(c, FX, m, X, Y, T, false); },
-    drawFx(c, FX, T, t) { drawFx(c, FX, T, t); },
+    draw(c, FX, m, X, Y, T, t) { Y += (m.z || 0) * T * 4; if (!(FX.S && FX.S.started)) { { const o = CG(); if (o && o.gpu() && o.draw(c, demoFX(FX, m), m, X, Y, T, t)) return; } demoPaint(c, FX, m, X, Y, T); return; } { const o = CG(); if (o && o.draw(c, FX, m, X, Y, T, t)) return; } /* (v481 CB) */ paintBody(c, FX, m, X, Y, T, false); },
+    drawFx(c, FX, T, t) { { const o = CG(); if (o && o.drawFx(c, FX, T, t)) return; } drawFx(c, FX, T, t); },   // (v481 CB: the air's light and the words on the GPU path)
   };
 
   /* ---------- the fight's pieces ---------- */
@@ -341,6 +346,44 @@ RiftFiend.define({ id: 'chromatica', name: 'Chromatica', title: 'The Colour With
       c.restore(); }
     lens(1, 1); c.strokeStyle = LINE; c.lineWidth = Math.max(1.5, T * 0.09); c.stroke();
     c.restore(); }
+  /* (v481 CB) for CHROMA_GL: the studio's state (as demoPaint makes it), the floor's scenery-like pieces (the lake's blue coming back,
+     the well closing over) and the words, icons and arrows over the GPU's light (no countdown numbers: the mark's seconds are a
+     draining ring there) */
+  function demoFX(FX, m) { const M = FX.mem || {};
+    if (!M.P) Object.assign(M, { P: { wake: 1, rec: 0 }, bt: 3, spin: [0.6, 2.4], rot: M.demoEye ? Math.PI / 2 : 1.2, eye: M.demoEye ? 1 : 0, recoil: 0, rs: RIB.map(r => ({ st: 'home', out: 0, rad: r.R, rb: r.R, sweep: 0 })), fisK: 1, star: 0, sink: 0, ring3K: M.demoRing ? 1 : 0, ringFill: [1, 0.55, 0] });
+    return { mem: M, m, C: FX.C || { x: m.x, y: m.y }, me: { x: m.x + 2, y: m.y + 9 }, S: { lv: M.demoRing ? 3 : 1, tele: [], hz: [], weak: {} } }; }
+  function floorScene(c, FX, t, T) { const M = FX.mem, C = FX.C; if (!M || !M.P) return; const X0 = FX.sx(C.x), Y0 = FX.sy(C.y);
+    if (M.blue > 0.01) { c.save(); const E = (C.R + 1.5) * T, k = smooth(M.blue), g = c.createRadialGradient(X0, Y0, FLOOR * T, X0, Y0, E);
+      g.addColorStop(0, `rgba(84,168,236,${0.9 * k})`); g.addColorStop(0.45, `rgba(46,120,210,${0.85 * k})`); g.addColorStop(0.85, `rgba(32,86,176,${0.6 * k})`); g.addColorStop(1, 'rgba(32,86,176,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(X0, Y0, E, 0, TAU); c.arc(X0, Y0, FLOOR * T, 0, TAU, true); c.fill();
+      c.strokeStyle = `rgba(230,246,255,${0.35 * k})`; c.lineWidth = Math.max(1, T * 0.06); for (let i = 0; i < 26; i++) { const a = i * 2.39 + Math.sin(t * 0.2 + i) * 0.02, d = FLOOR + 0.8 + ((i * 0.37) % 1) * 3.6, x = X0 + Math.cos(a) * d * T, y = Y0 + Math.sin(a) * d * T, w = T * (0.4 + (i % 3) * 0.3) * (0.7 + 0.3 * Math.sin(t * 1.3 + i)); c.beginPath(); c.moveTo(x - w, y); c.lineTo(x + w, y); c.stroke(); }
+      K.glow(c, X0, Y0 - (FLOOR + 2.2) * T, T * 2.4, '#FFFFFF', 0.45 * k); c.restore(); }
+    if (M.shut > 0.01) { const k = smooth(M.shut), r = PIT * T * (0.35 + 0.65 * k), g = c.createRadialGradient(X0, Y0 + T * 0.5, T * 0.3, X0, Y0, PIT * T); g.addColorStop(0, '#585864'); g.addColorStop(1, '#4A4A55'); c.save(); c.globalAlpha = k; c.fillStyle = g; c.beginPath(); c.arc(X0, Y0, PIT * T + 1, 0, TAU); c.fill();
+      c.strokeStyle = 'rgba(16,16,24,.4)'; c.lineWidth = Math.max(1, T * 0.07); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; c.beginPath(); c.moveTo(X0 + Math.cos(a) * r * 0.3, Y0 + Math.sin(a) * r * 0.3); c.lineTo(X0 + Math.cos(a) * PIT * T, Y0 + Math.sin(a) * PIT * T); c.stroke(); } c.beginPath(); c.arc(X0, Y0, r * 0.3, 0, TAU); c.stroke();
+      K.glow(c, X0, Y0, PIT * T * 1.2, '#FFFFFF', 0.25 * (1 - k)); c.restore(); } }
+  function airLabels(c, FX, T, t) { const M = FX.mem, m = FX.m, me = FX.me; if (!m || !M.P) return; const X = FX.sx(m.x), Y = FX.sy(m.y), F = frameOf(FX), Xc = X, Yc = Y - F.lift * T, lw = Math.max(1.3, T * 0.075);
+    c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+    if (M.bur) { const mo = M.bur.mote, Ko = KIND[mo.kind], r = T * 0.48, held = mo.st === 'held', bob = Math.sin(t * 3) * 0.15, q = held ? [FX.sx(me.x) + Math.cos(t * 2.6) * T * 1.0, FX.sy(me.y) - (0.9 + bob) * T + Math.sin(t * 2.6) * T * 0.4] : [FX.sx(mo.x), FX.sy(mo.y) - (0.9 + bob) * T];
+      motePaint(c, q[0], q[1], held ? r * 0.8 : r, mo.kind, lw, t); if (!held) label(c, `${Ko.name} MOTE`, q[0], FX.sy(mo.y) + T * 0.75, T, Ko.pale, Math.max(11, T * 0.5)); }
+    if (M.shield && M.cj && M.cj.beam && !M.cj.beam.done) label(c, M.cj.beam.block ? 'BEHIND THE SHIELD' : 'GET BEHIND THE SHIELD', FX.sx(M.shield.x), FX.sy(M.shield.y) - T * 3.3, T, GOLD, Math.max(11, T * 0.5));
+    if (!m.dead && M.ring3K > 0.02 && M.cj) { const J = M.cj, act = J.fired.findIndex(v => v < 0);
+      for (let i = 0; i < 3; i++) { if (J.sym[i] < 0) continue; const ap = smooth((J.t - J.sym[i]) / 0.35), x = Xc + (i - 1) * 1.75 * T, y = Yc - (SR + 1.75) * T + (1 - ap) * T * 0.6, pu = act === i ? 1 + 0.14 * Math.sin(t * 8) : 1, r = T * 0.66 * pu, done = J.fired[i] >= 0;
+        c.save(); c.globalAlpha *= ap * (done ? 0.6 : 1) * M.ring3K;
+        c.fillStyle = '#14142A'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.strokeStyle = LINE; c.lineWidth = lw * 2.2; c.stroke(); c.strokeStyle = act === i ? '#FFFFFF' : 'rgba(220,216,240,.8)'; c.lineWidth = Math.max(1.5, T * 0.08); c.stroke();
+        if (i === 0) { c.strokeStyle = LINE; c.lineWidth = r * 0.42; c.beginPath(); c.arc(x, y, r * 0.55, Math.PI * 0.75, Math.PI * 2.25); c.stroke(); c.strokeStyle = AMB.col; c.lineWidth = r * 0.28; c.stroke(); c.fillStyle = AMB.pale; c.beginPath(); const ea = Math.PI * 2.25, ex = x + Math.cos(ea) * r * 0.55, ey = y + Math.sin(ea) * r * 0.55; c.moveTo(ex + r * 0.28, ey - r * 0.05); c.lineTo(ex - r * 0.1, ey + r * 0.3); c.lineTo(ex - r * 0.12, ey - r * 0.28); c.closePath(); c.fill(); }
+        else if (i === 1) { if (J.kind) motePaint(c, x, y, r * 0.5, J.kind, lw * 0.8, t); else { c.fillStyle = AMB.col; c.beginPath(); c.arc(x, y, r * 0.5, Math.PI / 2, Math.PI * 1.5); c.fill(); c.fillStyle = CYN.col; c.beginPath(); c.arc(x, y, r * 0.5, -Math.PI / 2, Math.PI / 2); c.fill(); } }
+        else { const ew = r * 0.62, eh = r * 0.36; c.beginPath(); c.moveTo(x - ew, y); c.lineTo(x - ew * 0.4, y - eh); c.lineTo(x + ew * 0.4, y - eh); c.lineTo(x + ew, y); c.lineTo(x + ew * 0.4, y + eh); c.lineTo(x - ew * 0.4, y + eh); c.closePath(); c.fillStyle = '#EDE8FA'; c.fill(); c.strokeStyle = LINE; c.lineWidth = lw * 0.8; c.stroke(); c.fillStyle = UNSEEN; c.beginPath(); c.moveTo(x, y - eh * 0.85); c.lineTo(x + eh * 0.7, y); c.lineTo(x, y + eh * 0.85); c.lineTo(x - eh * 0.7, y); c.closePath(); c.fill(); c.fillStyle = '#05050A'; c.fillRect(x - r * 0.05, y - eh * 0.7, r * 0.1, eh * 1.4); }
+        label(c, String(i + 1), x + r * 0.78, y - r * 0.78, T, '#FFFFFF', Math.max(10, T * 0.42));
+        if (done && J.res[i]) label(c, J.res[i] === 'ok' ? '✓' : '✗', x, y + r * 1.25, T, J.res[i] === 'ok' ? '#9CF0B8' : ROSE, Math.max(11, T * 0.55));
+        c.restore(); } }
+    if (!m.dead && !(m.stunT > 0) && M.rs.some(r => r.st === 'ret' && r.out > 0.3)) label(c, 'UNGUARDED', Xc, Yc + (SR * F.sc + 0.75) * T, T, WHITE, Math.max(11, T * 0.55));
+    const wk = FX.S.weak.eye; if (wk && !wk.dead) label(c, M.why === 'blind' ? 'BLINDED EYE · STRIKE IT' : 'OPEN EYE · STRIKE IT', Xc, Yc - (SR * F.sc + 0.8) * T, T, GOLD, Math.max(11, T * 0.6));
+    if (M.bur && !me.dead) { const B = M.bur, Kc = KIND[B.kind], x = FX.sx(me.x), y = FX.sy(me.y) - T * 2.45, r = T * 0.42, held = B.mote.st === 'held'; motePaint(c, x, y, r, B.kind, lw, t); label(c, held ? 'TO A BEACON' : `${Kc.name} MARK`, x, y - T * 1.3, T, held ? '#FFFFFF' : Kc.pale, Math.max(12, T * 0.56)); }
+    if (M.bur && !me.dead) { const mo = M.bur.mote; if (mo.st === 'lie') edgeArrow(c, FX, mo.x, mo.y, `${KIND[mo.kind].name} MOTE`, t, 0); else { const C = FX.C; let bi = 0, bd2 = 1e9; BEACONS.forEach((B, i) => { const d = Math.hypot(me.x - C.x - B[0], me.y - C.y - B[1]); if (d < bd2) { bd2 = d; bi = i; } }); edgeArrow(c, FX, C.x + BEACONS[bi][0], C.y + BEACONS[bi][1], 'BEACON', t, 1); } }
+    else if (M.shield && M.cj && M.cj.beam) edgeArrow(c, FX, M.shield.x, M.shield.y, 'SHIELD', t, 2);
+    if (m.dead && M.star > 0.01 && M.sigil > 0.01) { const sk = smooth(M.sink), x = Xc, y = Yc - T * 1.5 * sk, g = smooth(M.sigil), Ro = T * 2.4 * g, a = t * 0.9; c.save(); c.globalAlpha = g; c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = Math.max(1.5, T * 0.07); c.beginPath(); c.ellipse(x, y, Ro, Ro * 0.92, 0, 0, TAU); c.stroke();
+      motePaint(c, x + Math.cos(a) * Ro, y + Math.sin(a) * Ro * 0.92, T * 0.45 * g, 'sun', lw, t); motePaint(c, x - Math.cos(a) * Ro, y - Math.sin(a) * Ro * 0.92, T * 0.45 * g, 'moon', lw, t); c.restore(); }
+    c.restore(); }
   function demoPaint(c, FX, m, X, Y, T) { const M = FX.mem || {};
     if (!M.P) Object.assign(M, { P: { wake: 1, rec: 0 }, bt: 3, spin: [0.6, 2.4], rot: M.demoEye ? Math.PI / 2 : 1.2, eye: M.demoEye ? 1 : 0, recoil: 0, rs: RIB.map(r => ({ st: 'home', out: 0, rad: r.R, rb: r.R, sweep: 0 })), fisK: 1, star: 0, sink: 0, ring3K: M.demoRing ? 1 : 0, ringFill: [1, 0.55, 0] });
     const F2 = { mem: M, m, C: FX.C || { x: m.x, y: m.y }, me: { x: m.x + 2, y: m.y + 9 }, S: { lv: M.demoRing ? 3 : 1 } };
@@ -366,7 +409,7 @@ RiftFiend.define({ id: 'chromatica', name: 'Chromatica', title: 'The Colour With
     c.restore(); }
   function label(c, s, X, Y, T, col, sz) { c.save(); c.font = `900 ${Math.max(10, Math.round(sz || T * 0.46))}px ${arcFont}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = 'rgba(8,8,18,.8)'; c.strokeText(s, X, Y); c.fillStyle = col; c.fillText(s, X, Y); c.restore(); }
   // a grey pool of drained colour, feathered at its edge
-  function drawPool(c, z, FX, T, t) { const X = FX.sx(z.x), Y = FX.sy(z.y), r = z.r * T, fade = Math.min(1, z.age / 0.3, (z.life - z.age) / 0.6); if (fade <= 0) return;
+  function drawPool(c, z, FX, T, t) { if (FX.mem && FX.mem.cbGL) return;   /* (v481 CB: drawn in the GPU overlay's pass) */ const X = FX.sx(z.x), Y = FX.sy(z.y), r = z.r * T, fade = Math.min(1, z.age / 0.3, (z.life - z.age) / 0.6); if (fade <= 0) return;
     c.globalAlpha = fade; const g = c.createRadialGradient(X, Y, r * 0.1, X, Y, r * 1.08); g.addColorStop(0, 'rgba(150,150,164,.5)'); g.addColorStop(0.65, 'rgba(122,122,136,.42)'); g.addColorStop(0.88, 'rgba(110,110,124,.22)'); g.addColorStop(1, 'rgba(110,110,124,0)'); c.fillStyle = g; c.beginPath(); c.arc(X, Y, r * 1.08, 0, TAU); c.fill();
     for (let k = 0; k < 2; k++) { const u = ((t * 0.5 + k * 0.5 + z.x) % 1 + 1) % 1; c.strokeStyle = `rgba(214,214,224,${0.3 * (1 - u)})`; c.lineWidth = Math.max(1, T * 0.05); c.beginPath(); c.ellipse(X, Y, r * (0.3 + u * 0.6), r * (0.2 + u * 0.4), 0, 0, TAU); c.stroke(); } c.globalAlpha = 1; }
 

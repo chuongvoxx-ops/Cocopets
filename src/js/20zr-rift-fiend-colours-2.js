@@ -26,7 +26,7 @@
    The Comet Storm (a quarter health): everything faster, two fragments to each volley, two waves of tentacles.
    Between acts it swims back toward the island's middle. It is never still: the bell bobs and sways, the rim pulses
    as it swims, the fragments circle, the tentacles drift, and it jolts when struck. */
-RiftFiend.define({ id: 'xelvara', hpK: 1.25, dmgK: 1.25, name: 'Xelvara', title: 'The Comet Brood', color: '#2A2F5A', glow: '#9FE8FF', accent: '#FFE6B0', biome: 'prismreef', r: 3.0, els: ['light', 'cosmic'], phases: 3, cuts: [1, 0.5, 0.25] }, (() => {
+RiftFiend.define({ id: 'xelvara', hpK: 1.64, dmgK: 1.69,   /* v481: 1.25x Thessarym's health (103 bars) and blows, the user's "25% harder than Rift 09"; before 1.25 / 1.25 */ name: 'Xelvara', title: 'The Comet Brood', color: '#2A2F5A', glow: '#9FE8FF', accent: '#FFE6B0', biome: 'prismreef', r: 3.0, els: ['light', 'cosmic'], phases: 3, cuts: [1, 0.5, 0.25] }, (() => {
   const { TAU, TN } = RiftFiend, K = DunFiend.KIT, rgba = TN.rgba, HUE = COL.HUE;
   const decay = (v, dt, k) => Math.max(0, (v || 0) - dt * k), toward = (v, w, dt, k) => (v || 0) + (w - (v || 0)) * Math.min(1, dt * k), lerp = (a, b, u) => a + (b - a) * u;
   const smooth = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
@@ -56,6 +56,8 @@ RiftFiend.define({ id: 'xelvara', hpK: 1.25, dmgK: 1.25, name: 'Xelvara', title:
   const FRAG_R = 1.45, FRAG_Z = 0.9, FRAG_FRONT = [0, 1.55, 0.55], CORE = [0, 0.5, 0.95];
   const LANE_L = 10.5, LANE_W = 2.2, BEAM_L = 17, BEAM_W = 1.4, COMET_R = 1.55, ORB_R = 2.4, WAVE_W = 1.1, GAP_W = 0.17;
   const BROOD_N = 30, BROOD_CAP = 6;
+  /* (v481 CB) the GPU model (XELVARA_GL, 20zra): the jellyfish in 3D on this fight's own skeleton and view (RIG below); without it the 2D Xelvara */
+  const XG = () => (typeof XELVARA_GL !== 'undefined' ? XELVARA_GL : null), xgGPU = () => { const o = XG(); return !!(o && o.gpu()); }, KEEP2D = { every: 2, pad: 3 };
   const CYC1 = ['volley', 'pulse', 'slam', 'volley', 'slam', 'pulse'], CYC2 = ['volley', 'slam', 'pulse', 'volley', 'pulse', 'slam'];
   const fastK = FX => (1 + (FX.S.lv - 1) * 0.12) * FX.S.fast;
   // stars caught in the bell's facets: (longitude, elevation, size)
@@ -107,7 +109,9 @@ RiftFiend.define({ id: 'xelvara', hpK: 1.25, dmgK: 1.25, name: 'Xelvara', title:
     drawProp(c, FX, p, X, Y, T) { const f = DunWorld.PROPS[p.kind]; if (!f) return; c.translate(X, Y); f(c, T * p.s, p.v); },
     paintGround(c, A) { paintFloor(c, A); },
     sky(c, W, H, t, cam, T) { paintSky(c, W, H, T); },
-    overlay(c, FX, t, T) { drawOverlay(c, FX, t, T); },
+    overlay(c, FX, t, T) { { const o = XG(); if (o && o.overlay(c, FX, t, T)) return; } drawOverlay(c, FX, t, T); },   // (v481 CB: its marks on the GPU; the 2D when the painter is lost)
+    RIG: { AR, BR, DH, FLAT, VK, ALT, PHI, NLON, SEG_A, SEG_L, SEG_HW, ROOT_R, TNN, TW0, TW1, CORE, FRAG, BSTARS, BEAM_L, BEAM_W, GAP_W, pose: (FX, m, M) => pose(FX, m, M), rootOf: (P, i) => rootOf(P, i), restPts: (P, i, bt) => restPts(P, i, bt), lanePts: (P, i, la) => lanePts(P, i, la), overLabels: (c, FX, t, T) => overLabels(c, FX, t, T), airLabels: (c, FX, T, t) => airLabels(c, FX, T, t) },   // (v481 CB: the fight's skeleton for XELVARA_GL)
+    get MODEL() { return XG(); }, preload(P) { const o = XG(); return o ? o.preload(P) : []; },   // (v481 CB)
     /* ---- the fight ---- */
     init(FX) { const M = FX.mem, m = FX.m, h = homeP(FX); m.noTouch = true; m.x = h.x; m.y = h.y; m.act = 'enter';
       Object.assign(M, { home: h, bt: 0, alt: 15, c: 0, dc: 0, cHold: null, swimT: 0, surge: 0, fo: 0, br: [0, 0, 0], rest: 0, seal: 0, recoil: 0, hitK: 0, flare: 0, coreHit: 0, fragHit: 0, tipHit: [0, 0, 0, 0],
@@ -175,10 +179,10 @@ RiftFiend.define({ id: 'xelvara', hpK: 1.25, dmgK: 1.25, name: 'Xelvara', title:
       if (key !== 'frag') return; M.fragHit = 1; M.stat.fragHits++; const V = M.fv; if (m && m.act === 'volley' && V && !V.done && V.state !== 'end') { V.hits++; if (V.hits >= V.need) overload(FX, m, M); } },
     camFocus(FX, m) { const M = FX.mem, me = FX.me; if (!M || !M.stat || m.dead) return null; if (m.act === 'enter') return { x: m.x, y: m.y - 3, k: 0.5 };
       const x = m.x, y = m.y - (M.alt || ALT) - 0.8, d = Math.hypot(x - me.x, y - me.y) || 1; return { x, y, k: Math.min(0.42, 4.2 / d) }; },
-    keep: { every: 2, pad: 3 },
-    draw(c, FX, m, X, Y, T, t) { Y += (m.z || 0) * T * 4; drawBell(c, FX, m, X, Y, T, t); },
+    get keep() { return xgGPU() ? null : KEEP2D; },   // (v481 CB: the GPU model drawn every frame in one pass)
+    draw(c, FX, m, X, Y, T, t) { Y += (m.z || 0) * T * 4; { const o = XG(); if (o && o.draw(c, FX, m, X, Y, T, t)) return; } drawBell(c, FX, m, X, Y, T, t); },   // (v481 CB)
     drawObj() {},
-    drawFx(c, FX, T, t) { drawAir(c, FX, T, t); },
+    drawFx(c, FX, T, t) { { const o = XG(); if (o && o.drawFx(c, FX, T, t)) return; } drawAir(c, FX, T, t); },   // (v481 CB: the air's light, its death and the labels on the GPU path)
   };
 
   /* ---------- the fight's pieces ---------- */
@@ -555,6 +559,23 @@ RiftFiend.define({ id: 'xelvara', hpK: 1.25, dmgK: 1.25, name: 'Xelvara', title:
       if (FX.S.weak.core && !FX.S.weak.core.dead) { const q = P.pj(P.rot(CORE[0], CORE[1], CORE[2])); lab(c, X0 + q[0] * T, Y0 + q[1] * T - T * 0.75, 'CORE', '#FFFFFF', T, 0.3); } }
     const B = M.bd; if (B) { const left = Math.max(0, B.total - B.killed); lab(c, X0, topY - T * 0.1, `BROOD · ${left} left`, '#FFFFFF', T, 0.6); lab(c, X0, topY + T * 0.5, 'SEALED · clear the brood', SEALC, T, 0.32); } }
   // the little icon beside a volley's label: a comet, three beams, an orb
+  /* (v481 CB) the words over the GPU's marks and light: the same labels, icon and meter, no countdown numbers (the stun's seconds are a
+     draining ring, XELVARA_GL) */
+  function overLabels(c, FX, t, T) { const M = FX.mem, m = FX.m; if (!M || !M.stat || !m) return; const sx = FX.sx, sy = FX.sy;
+    const R = M.rp; if (R && R.state === 'draw') { const X = sx(m.x), Y = sy(m.y), pa = Math.atan2(FX.me.y - m.y, FX.me.x - m.x), pd = clamp(Math.hypot(FX.me.x - m.x, FX.me.y - m.y) + 1.5, 4.5, 11), gN = R.gaps.reduce((b, g) => Math.abs(angTo(g, pa)) < Math.abs(angTo(b, pa)) ? g : b, R.gaps[0]);
+      lab(c, X + Math.cos(gN) * pd * T, Y + Math.sin(gN) * pd * T - T * 0.5, 'GAP', '#B8FFE6', T, 0.42); }
+    FX.S.tele.forEach(s => { if (s.done || !s.kind || s.lab === false) return; if (s.kind === 'lane' && s.age < s.t) { const L = s.len * 0.55; lab(c, sx(s.x + Math.cos(s.a) * L), sy(s.y + Math.sin(s.a) * L) - T * 0.2, 'SLAM', SLAM_HI, T, 0.42); }
+      if (s.kind === 'beam' && s.age < s.t && Math.abs(angTo(s.a, Math.atan2(FX.me.y - m.y, FX.me.x - m.x))) < 0.2) { const L = clamp(Math.hypot(FX.me.x - s.x, FX.me.y - s.y) + 2.2, 4, s.len - 1); lab(c, sx(s.x + Math.cos(s.a) * L), sy(s.y + Math.sin(s.a) * L), 'BEAM', CYA_HI, T, 0.4); } }); }
+  function airLabels(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!m || !M || !M.stat || m.dead) return; const sx = FX.sx, sy = FX.sy, lw = Math.max(1.3, T * 0.06), P = pose(FX, m, M), X0 = sx(m.x), Y0 = sy(m.y), topY = Y0 + (-P.z0 - DH * P.domeK * VK - 0.95) * T, V = M.fv;
+    if (V && !V.done && V.state !== 'end' && m.act === 'volley') { const F = FRAG[V.i], s = `${F.name} · ${F.act}`, px = Math.round(T * 0.46);
+      c.save(); c.font = `900 ${px}px ${arcFont}`; const w = c.measureText(s).width; c.restore(); const ix = X0 - w / 2 - T * 0.55;
+      icon(c, ix, topY, T * 0.4, V.i, t, lw); lab(c, X0 + T * 0.2, topY, s, F.col, T, 0.46);
+      const f = P.frag[V.i], fx = X0 + f.g[0] * T, fy = Y0 + f.g[1] * T, n = V.need, dw = T * 0.4, x0 = fx - (n - 1) * dw / 2, yy = fy + T * 1.25;
+      lab(c, fx, yy + T * 0.5, 'STRIKE THE FRAGMENT', F.hi, T, 0.32);
+      for (let i = 0; i < n; i++) { const on = i < V.hits; c.beginPath(); c.arc(x0 + i * dw, yy, Math.max(3, T * 0.12), 0, TAU); c.fillStyle = on ? '#FFFFFF' : 'rgba(20,24,50,.75)'; c.fill(); c.lineWidth = 2; c.strokeStyle = on ? F.col : 'rgba(226,238,255,.85)'; c.stroke(); } }
+    if (m.stunT > 0) { const nm = M.stunKind === 'exposed' ? 'EXPOSED' : M.stunKind === 'overload' ? 'OVERLOADED' : 'STAGGERED'; lab(c, X0, topY, nm, '#FFFFFF', T, 0.46); lab(c, X0, topY + T * 0.55, 'TIPS ×2 · CORE ×2.5', AMB_HI, T, 0.32);
+      if (FX.S.weak.core && !FX.S.weak.core.dead) { const q = P.pj(P.rot(CORE[0], CORE[1], CORE[2])); lab(c, X0 + q[0] * T, Y0 + q[1] * T - T * 0.75, 'CORE', '#FFFFFF', T, 0.3); } }
+    const B = M.bd; if (B) { const left = Math.max(0, B.total - B.killed); lab(c, X0, topY - T * 0.1, `BROOD · ${left} left`, '#FFFFFF', T, 0.6); lab(c, X0, topY + T * 0.5, 'SEALED · clear the brood', SEALC, T, 0.32); } }
   function icon(c, x, y, s, i, t, lw) { const F = FRAG[i]; c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
     c.fillStyle = 'rgba(10,10,30,.7)'; c.beginPath(); c.arc(x, y, s * 1.15, 0, TAU); c.fill(); c.strokeStyle = F.col; c.lineWidth = 2; c.stroke();
     if (i === 0) { c.strokeStyle = F.col; c.lineWidth = s * 0.28; c.beginPath(); c.moveTo(x - s * 0.7, y - s * 0.7); c.lineTo(x + s * 0.15, y + s * 0.15); c.stroke(); c.fillStyle = F.hi; c.beginPath(); c.arc(x + s * 0.25, y + s * 0.25, s * 0.35, 0, TAU); c.fill(); }

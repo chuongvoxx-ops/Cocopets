@@ -24,7 +24,7 @@
    Between acts it scuttles back (sideways, as crabs do) to its hollow near the cove's heart. It is never still: it
    breathes, its eye-stalks swivel and blink, its antennae sway, its claws clack, its legs shuffle, it pats its shell,
    and it rocks back when struck. */
-RiftFiend.define({ id: 'grisaille', hpK: 1.25, dmgK: 1.25, name: 'Grisaille', title: 'The Thief of Hues', color: '#A8A8B2', glow: '#E2E2EA', accent: '#FFD36B', biome: 'greyshore', r: 3.0, els: ['light', 'water'], phases: 2 }, (() => {
+RiftFiend.define({ id: 'grisaille', hpK: 1.63, dmgK: 1.69,   /* v481: 1.25x Eshra's health (99 bars) and blows, the user's "25% harder than Rift 09"; before 1.25 / 1.25 */ name: 'Grisaille', title: 'The Thief of Hues', color: '#A8A8B2', glow: '#E2E2EA', accent: '#FFD36B', biome: 'greyshore', r: 3.0, els: ['light', 'water'], phases: 2 }, (() => {
   const { TAU, TN, sorted, hit } = RiftFiend, tubeLite = TN.tubeLite, K = DunFiend.KIT;
   const { INK, HUE } = COL;
   const decay = (v, dt, k) => Math.max(0, (v || 0) - dt * k), toward = (v, want, dt, k) => (v || 0) + (want - (v || 0)) * Math.min(1, dt * k), lerp = (a, b, u) => a + (b - a) * u;
@@ -64,6 +64,8 @@ RiftFiend.define({ id: 'grisaille', hpK: 1.25, dmgK: 1.25, name: 'Grisaille', ti
   // the attack rotations (the second phase's from half health)
   const CYC1 = ['crush', 'drain', 'beams', 'theft', 'crush', 'beams', 'drain', 'theft'], CYC3 = ['beams', 'crush', 'theft', 'drain', 'crush', 'beams', 'theft', 'drain'];
   const BROOD_N = 30, BROOD_CAP = 6;
+  /* (v481 CB) the GPU model (GRISAILLE_GL, 20zqa): the crab in 3D on this fight's own skeleton (RIG below); without it the 2D Grisaille */
+  const GG = () => (typeof GRISAILLE_GL !== 'undefined' ? GRISAILLE_GL : null), ggGPU = () => { const o = GG(); return !!(o && o.gpu()); }, KEEP2D = { every: 2, pad: 3 };
   // the last shards of colour lying in the sand (relative to the cove's heart): x, y, hue, size, tilt
   const SHARDS = (() => { const R = mulberry32(2207), out = []; for (let i = 0; i < 60 && out.length < 12; i++) { const a = R() * TAU, d = 4.4 + R() * 8.8, x = Math.cos(a) * d, y = Math.sin(a) * d; if (Math.hypot(x - HOME[0], y - HOME[1]) < 4.8 || out.some(q => Math.hypot(q[0] - x, q[1] - y) < 2.8)) continue; out.push([x, y, out.length % 6, 0.8 + R() * 0.5, (R() - 0.5) * 0.9]); } return out; })();
   // the barnacle cloak over its back: (yaw, elevation, size) on the carapace
@@ -81,7 +83,9 @@ RiftFiend.define({ id: 'grisaille', hpK: 1.25, dmgK: 1.25, name: 'Grisaille', ti
     drawProp(c, FX, p, X, Y, T) { c.translate(X, Y); const f = DunWorld.PROPS[p.kind]; if (f) f(c, T * p.s, p.v); },
     paintGround(c, A) { paintCove(c, A); },
     sky(c, W, H, t, cam, T) { paintSea(c, W, H, T); },
-    overlay(c, FX, t, T) { drawOverlay(c, FX, t, T); },
+    overlay(c, FX, t, T) { { const o = GG(); if (o && o.overlay(c, FX, t, T)) return; } drawOverlay(c, FX, t, T); },   // (v481 CB: its marks on the GPU; the 2D when the painter is lost)
+    RIG: { SHELL, CARA, BIG, SMALL, BARNS, SHARDS, pose: (m, M) => pose(m, M), shellC: P => shellC(P), caraG: (P, M) => caraG(P, M), surfC: (P, M, al, el, lift) => surfC(P, M, al, el, lift), eyePose: (P, M, sd) => eyePose(P, M, sd), clawPose: (P, M, sd) => clawPose(P, M, sd), legPose: (P, M, sd, k) => legPose(P, M, sd, k), beamLines: (FX, B) => beamLines(FX, B), overLabels: (c, FX, t, T) => overLabels(c, FX, t, T), airLabels: (c, FX, T, t) => airLabels(c, FX, T, t) },   // (v481 CB: the fight's skeleton for GRISAILLE_GL)
+    get MODEL() { return GG(); }, preload(P) { const o = GG(); return o ? o.preload(P) : []; },   // (v481 CB)
     /* ---- the fight ---- */
     init(FX) { const M = FX.mem, m = FX.m, h = homeP(FX); m.noTouch = true; m.x = h.x; m.y = h.y; m.act = 'enter';
       Object.assign(M, { home: h, bt: 0, hd: Math.PI / 2, hdTo: Math.PI / 2, alt: -2.6, rose: false, roared: false, recoil: 0, hitK: 0, ouch: 0, ouchCd: 0, stagK: 0, dizzy: 0, evil: 0, evilTo: 0, greed: 0, greedTo: 0, lock: 0, lockTo: 0,
@@ -165,9 +169,9 @@ RiftFiend.define({ id: 'grisaille', hpK: 1.25, dmgK: 1.25, name: 'Grisaille', ti
       if (key !== 'shell') return; M.shellHit = 1; M.recoil = Math.max(M.recoil || 0, 0.3); const T = M.th; if (m && m.act === 'theft' && T && !T.done) { T.hits++; if (T.hits >= T.need) crackShell(FX, m, M); } },
     camFocus(FX, m) { const M = FX.mem, me = FX.me; if (!M || !M.stat || m.dead || m.act === 'enter') return null;
       const x = m.x, y = m.y - 2.4, d = Math.hypot(x - me.x, y - me.y) || 1; return { x, y, k: Math.min(0.4, 3.6 / d) }; },
-    keep: { every: 2, pad: 3 },
-    draw(c, FX, m, X, Y, T, t) { Y += (m.z || 0) * T * 4; drawCrab(c, FX, m, X, Y, T, t); },
-    drawFx(c, FX, T, t) { drawAir(c, FX, T, t); },
+    get keep() { return ggGPU() ? null : KEEP2D; },   // (v481 CB: the GPU model drawn every frame in one pass)
+    draw(c, FX, m, X, Y, T, t) { Y += (m.z || 0) * T * 4; { const o = GG(); if (o && o.draw(c, FX, m, X, Y, T, t)) return; } drawCrab(c, FX, m, X, Y, T, t); },   // (v481 CB)
+    drawFx(c, FX, T, t) { { const o = GG(); if (o && o.drawFx(c, FX, T, t)) return; } drawAir(c, FX, T, t); },   // (v481 CB: the air's light, its death and the labels on the GPU path)
   };
 
   /* ---------- the fight's pieces ---------- */
@@ -670,6 +674,22 @@ RiftFiend.define({ id: 'grisaille', hpK: 1.25, dmgK: 1.25, name: 'Grisaille', ti
       c.save(); arenaClip(c, FX, T); softDisc(c, X, Y, Th.fr * T, '#FFFFFF', 0.12 * k); softRing(c, X, Y, Th.fr * T, T * 0.42, HUE[Math.floor(t * 6) % 6], k * (1.0 + 0.4 * pu)); softRing(c, X, Y, Th.fr * T, T * 0.2, '#FFFFFF', k * 0.9); softRing(c, X, Y, Th.fr * T * (1 - u * 0.75) + T * 0.4, T * 0.22, '#FFFFFF', 0.6 * k); c.restore();
       lab(c, X, Y + Th.fr * T * 0.78, 'GET CLEAR · or crack it', '#FFFFFF', T, 0.38); } }
   /* ---------- in the air: the beams as they fire, the labels and meters ---------- */
+  /* (v481 CB) the words over the GPU's marks and light: the same labels, meters and pips, no countdown numbers (the stun's seconds are
+     a draining ring, GRISAILLE_GL) */
+  function overLabels(c, FX, t, T) { const M = FX.mem, m = FX.m; if (!M || !M.stat || !m) return; const sx = FX.sx, sy = FX.sy;
+    const D = M.dr; if (D && D.state !== 'lock' && D.state !== 'fade') lab(c, sx(D.x), sy(D.y) + D.r * T * 0.74, 'DRAIN · step out', DRAINC, T, 0.4);
+    const Cr = M.cr; if (Cr && Cr.tx != null && Cr.state === 'shown') lab(c, sx(Cr.tx), sy(Cr.ty) + Cr.r * T * 0.62, 'PINCER', CRUSHC, T, 0.4);
+    const Th = M.th; if (Th && Th.shown && !Th.done) lab(c, sx(Th.x), sy(Th.y) + Th.fr * T * 0.78, 'GET CLEAR · or crack it', '#FFFFFF', T, 0.38); }
+  function airLabels(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!m || !M || !M.stat || m.dead) return; const sx = FX.sx, sy = FX.sy, P = pose(m, M), s3 = shellC(P), SX = sx(s3[0]), SY = sy(s3[1]) - s3[2] * T, ap = P.Ws(SHELL.apex[0], SHELL.apex[1], SHELL.apex[2]), TOP = Math.min(sy(ap[1]) - ap[2] * T, SY - T * 3) - T * 0.7, TX = (SX + sx(ap[0])) / 2;
+    const Th = M.th; if (Th && Th.state === 'drink' && !Th.done && m.act === 'theft') { const yy = TOP - T * 1.25, w = T * 0.5, x0 = TX - 2.5 * w;
+      for (let i = 0; i < 6; i++) { const on = i < Th.lit, x = x0 + i * w, r = Math.max(4, T * 0.17) * (i === Th.lit - 1 ? 1.25 : 1); c.beginPath(); c.moveTo(x, yy - r * 1.3); c.lineTo(x + r, yy); c.lineTo(x, yy + r * 1.3); c.lineTo(x - r, yy); c.closePath(); c.fillStyle = on ? HUE[i] : 'rgba(20,24,44,.7)'; c.fill(); c.lineWidth = 2; c.strokeStyle = on ? '#FFFFFF' : rgba(HUE[i], 0.8); c.stroke(); }
+      lab(c, TX, yy + T * 0.62, 'STRIKE THE SHELL', '#FFFFFF', T, 0.36);
+      const n = Th.need, pw = T * 0.38, px = TX - (n - 1) * pw / 2, py = yy + T * 1.15; for (let i = 0; i < n; i++) { const on = i < Th.hits; c.beginPath(); c.arc(px + i * pw, py, Math.max(3, T * 0.12), 0, TAU); c.fillStyle = on ? '#FFFFFF' : 'rgba(20,24,44,.7)'; c.fill(); c.lineWidth = 2; c.strokeStyle = on ? HUE[i % 6] : 'rgba(226,238,255,.8)'; c.stroke(); } }
+    const Cs = M.cr, Sn = Cs && Cs.sn; if (Sn && Sn.state === 'shown' && m.act === 'crush') { const ex = Sn.ox + Sn.d[0] * (Sn.len + 0.7), ey = Sn.oy + Sn.d[1] * (Sn.len + 0.7); lab(c, sx(ex), sy(ey) + T * 0.15, 'SNIP', SNIPC, T, 0.4); }
+    if (Cs && Cs.state === 'stuck' && m.act === 'crush') { const q = clawPose(P, M, BIG).pc; lab(c, sx(q[0]), sy(q[1]) - q[2] * T - T * 1.2, 'STUCK · strike the claw', CRUSHC, T, 0.32); }
+    if (m.stunT > 0) { const w = FX.S.weak.heart; if (w && !w.dead) lab(c, SX, SY + T * 1.45, 'HEART · strike it', '#FFFFFF', T, 0.36);
+      const nm = M.stunKind === 'cracked' ? 'CRACKED' : M.stunKind === 'exposed' ? 'EXPOSED' : ''; if (nm) lab(c, TX, TOP, nm, '#FFFFFF', T, 0.42); }
+    const Br = M.br; if (Br) { const left = Math.max(0, Br.total - Br.killed); lab(c, TX, TOP - T * 0.55, `THE BROOD · ${left} left`, '#FFFFFF', T, 0.6); lab(c, TX, TOP + T * 0.05, 'HIDDEN · clear the brood', '#E2E2EA', T, 0.32); } }
   function drawAir(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!m || !M || !M.stat) return; const sx = FX.sx, sy = FX.sy, P = pose(m, M), s3 = shellC(P), SX = sx(s3[0]), SY = sy(s3[1]) - s3[2] * T, ap = P.Ws(SHELL.apex[0], SHELL.apex[1], SHELL.apex[2]), TOP = Math.min(sy(ap[1]) - ap[2] * T, SY - T * 3) - T * 0.7, TX = (SX + sx(ap[0])) / 2;
     // the beams: soft rays of single colours from the shell's facets down and out over the sand
     const B = M.bm; if (B && B.state === 'fire') { const u = clamp((B.age - B.t1) / B.fire, 0, 1), al = u < 0.15 ? u / 0.15 : 1 - (u - 0.15) / 0.85;
