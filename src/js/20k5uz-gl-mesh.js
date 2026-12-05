@@ -533,7 +533,7 @@ void main() {
     int sk = int((vA.x - float(id)) * 10.0 + 0.5);
     float sd = uWear * 13.0, hm = 0.5 + 0.5 * dot(n, uUP), occ = clamp(ao, 0.0, 1.0), ndv0 = max(0.0, dot(n, uV));
     float w1 = vn(L.xy * 2.3 + L.z * 1.7 + sd), w2 = vn(L.yz * 6.1 + L.x * 3.3 + sd * 0.7), w3 = vn(L.xz * 15.0 + L.y * 9.0 + sd);
-    vec3 a = vec3(0.6), emi = vec3(0.0), shk = vec3(0.58, 0.56, 0.78); float bump = 0.0, gloss = 0.0, soft = 0.0, ink = 0.0, lightTint = 0.0;
+    vec3 a = vec3(0.6), emi = vec3(0.0), shk = vec3(0.58, 0.56, 0.78); float bump = 0.0, gloss = 0.0, soft = 0.0, ink = 0.0, lightTint = 0.0, flatk = 0.0;
     if (id == 1270) {   // foliage: leaf clumps (ragged bands), dark gaps between clumps, light leaf flecks on the lit side
       vec3 g0 = vec3(0.31, 0.64, 0.32); if (sk == 1) g0 = vec3(0.34, 0.66, 0.33); if (sk == 2) g0 = vec3(0.5, 0.74, 0.36); if (sk == 3) g0 = vec3(0.33, 0.69, 0.33); if (sk == 4) g0 = vec3(0.38, 0.72, 0.3);
       vec2 cp = vec2(L.x + L.y * 0.5, L.z * 1.15 + L.y * 0.4) * 1.45 + sd, ci = floor(cp), cf = fract(cp), cc = vec2(0.0); float d1 = 8.0, d2 = 8.0;   // (leaf clumps: cells over the crown's face)
@@ -572,33 +572,50 @@ void main() {
     if (id == 1276) {   // reeds: green blades; cattails velvet brown
       if (sk == 0) { a = vec3(0.42, 0.68, 0.33) * (0.88 + 0.2 * w2); lightTint = 0.12; }
       if (sk == 1) { a = vec3(0.48, 0.29, 0.17) * (0.85 + 0.25 * w3); soft = 0.4; } }
-    if (id == 1280) {   // fur: soft, short strokes of light and dark
+    if (id == 1280) {   // fur and feathers: soft strokes running down the body (v479 TP r3); .0 the owl's lavender in rows of scalloped feathers
       vec3 f0 = vec3(0.71, 0.64, 0.92); if (sk == 1) f0 = vec3(0.64, 0.63, 0.7); if (sk == 2) f0 = vec3(0.52, 0.39, 0.29); if (sk == 3) f0 = vec3(0.96, 0.93, 0.86); if (sk == 4) f0 = vec3(0.2, 0.18, 0.23);
-      float st2 = vn(vec2(L.x * 22.0 + L.z * 7.0, L.y * 22.0 - L.z * 9.0) + sd); a = f0 * (0.88 + 0.22 * st2); bump = (st2 - 0.5) * 0.25; soft = 0.55; lightTint = 0.06; }
-    if (id == 1281) {   // cloth: weave, stars on the navy shawl
+      float an = atan(L.y, L.x + 1e-4), st2 = vn(vec2(an * 14.0 + L.z * 1.5, L.z * 3.2) + sd) * 0.6 + vn(vec2(an * 40.0, L.z * 9.0) + sd * 1.7) * 0.4;   // (strokes along the fall of the fur)
+      a = f0 * (0.86 + 0.24 * st2); bump = (st2 - 0.5) * 0.3; soft = 0.5; lightTint = 0.06;
+      if (sk == 0) { vec2 g = vec2(an * 1.7, L.z * 1.35); g.x += mod(floor(g.y), 2.0) * 0.5; vec2 gf = fract(g) - vec2(0.5, 0.0); float d = length(vec2(gf.x, (gf.y - 0.62) * 1.1)), lo = smoothstep(0.38, 0.54, d) * step(gf.y, 0.62) * smoothstep(0.6, 1.4, length(L.xy));
+        a *= 1.0 - lo * 0.12; a = mix(a, f0 * 1.1, smoothstep(0.55, 0.95, gf.y) * 0.3); bump += (gf.y - 0.5) * 0.12 - lo * 0.1; ink += lo * smoothstep(0.5, 0.56, d) * 0.1; } }
+    if (id == 1281) {   // cloth with folds: the navy shawl dotted with gold, the red vest, tan leather, the sky-blue bandana, white
       vec3 c0 = vec3(0.18, 0.15, 0.36); if (sk == 1) c0 = vec3(0.85, 0.28, 0.23); if (sk == 2) c0 = vec3(0.66, 0.5, 0.37); if (sk == 3) c0 = vec3(0.31, 0.66, 0.94); if (sk == 4) c0 = vec3(0.96, 0.95, 0.92);
-      float wv = 0.5 + 0.5 * sin(L.x * 40.0) * sin(L.z * 40.0 + L.y * 30.0); a = c0 * (0.9 + 0.1 * wv) * (0.92 + 0.12 * w2);
-      if (sk == 0) { vec2 sc = L.xz * 3.0 + L.y + sd, sf = fract(sc) - 0.5; float s5 = step(0.7, hs(floor(sc))); emi += vec3(1.0, 0.9, 0.55) * s5 * smoothstep(0.12, 0.04, length(sf)) * 0.55; }
+      float an = atan(L.y, L.x + 1e-4), fold = 0.5 + 0.5 * sin(an * 10.0 + w1 * 2.5 + L.z * 0.6), wv = 0.5 + 0.5 * sin(L.x * 40.0) * sin(L.z * 40.0 + L.y * 30.0);
+      a = c0 * (0.9 + 0.08 * wv) * (0.86 + 0.2 * fold); bump = (fold - 0.5) * 0.5;
+      if (sk == 0) { vec2 sc = vec2(an * 2.6, L.z * 2.8) + sd, sf = fract(sc) - 0.5; float dt = step(0.3, hs(floor(sc))) * smoothstep(0.15, 0.09, length(sf)); a = mix(a, vec3(0.98, 0.82, 0.38), dt); emi += vec3(0.25, 0.2, 0.06) * dt; }
+      if (sk == 2) ink += smoothstep(0.03, 0.0, abs(fract(L.z * 1.4 + 0.2) - 0.5) - 0.46) * 0.25;
       soft = 0.4; }
-    if (id == 1282) {   // skin: smooth, a little wet sheen (frog), spots
+    if (id == 1282) {   // skin: smooth, a wet sheen (frog), spots
       vec3 k0 = vec3(0.45, 0.76, 0.43); if (sk == 1) k0 = vec3(0.7, 0.8, 0.5); if (sk == 2) k0 = vec3(1.0, 0.63, 0.74); if (sk == 3) k0 = vec3(1.0, 0.7, 0.28); if (sk == 4) k0 = vec3(0.93, 0.98, 0.82);
       a = k0 * (0.93 + 0.1 * w2); if (sk == 0) a = mix(a, vec3(0.22, 0.48, 0.25), step(0.84, hs(floor(L.xy * 3.0 + L.z * 2.0 + sd))) * smoothstep(0.42, 0.2, length(fract(L.xy * 3.0 + L.z * 2.0 + sd) - 0.5)) * 0.6);
-      gloss = sk == 0 ? 0.8 : sk == 3 ? 0.6 : 0.25; soft = 0.3; }
-    if (id == 1283) {   // metal: brass and gold with a hard glint
+      gloss = sk == 0 ? 1.2 : sk == 3 ? 0.6 : sk == 4 ? 0.5 : 0.25; soft = 0.3; if (sk == 1) { bump = (w3 - 0.5) * 0.3; ink += smoothstep(0.04, 0.0, abs(vn(L.xz * 4.0 + sd) - 0.5)) * 0.18; } }
+    if (id == 1283) {   // metal: brass and gold with a hard glint, iron
       vec3 m0 = vec3(0.82, 0.64, 0.29); if (sk == 1) m0 = vec3(0.95, 0.76, 0.3); if (sk == 2) m0 = vec3(0.3, 0.29, 0.33);
       a = m0 * (0.85 + 0.3 * smoothstep(0.2, 0.9, dot(reflect(-uV, n), uUP) * 0.5 + 0.5)); gloss = 1.5; }
-    if (id == 1284) {   // eyes: wet black beads with a window glint, whites, the closed lid's line
-      if (sk == 0) { a = vec3(0.09, 0.07, 0.11); gloss = 2.2; }
-      if (sk == 1) { a = vec3(0.98, 0.98, 1.0); gloss = 0.6; }
-      if (sk == 2) { a = vec3(0.17, 0.14, 0.2); } }
-    if (id == 1285) {   // golem: dressed stone blocks, moss, runes of light
+    if (id == 1284) {   // eyes (r3): .0 a Cocopets eye seen along the mesh's +y: white, an iris in the character's colour (uKind 1 amber, 2 brown, 3 blue, 4 green) with fibres, a dark limbal ring and a light lower half, a black pupil, two window catchlights, wet; .1 white; .2 the lash line
+      if (sk == 0) { vec3 d = normalize(NL), fw = normalize(vec3(0.0, 1.0, 0.1)); float c = clamp(dot(d, fw), -1.0, 1.0), r = acos(c), IR = 0.66, PR = 0.3;
+        vec3 ic = vec3(0.3, 0.26, 0.4); if (uKind > 0.5) ic = vec3(0.91, 0.6, 0.2); if (uKind > 1.5) ic = vec3(0.45, 0.29, 0.17); if (uKind > 2.5) ic = vec3(0.2, 0.5, 0.86); if (uKind > 3.5) ic = vec3(0.27, 0.48, 0.2);
+        vec3 ax = normalize(cross(fw, vec3(0.0, 0.0, 1.0))), ay = cross(ax, fw); float qx = dot(d, ax), qy = dot(d, ay), an = atan(qy, qx);
+        float iris = 1.0 - smoothstep(IR - 0.03, IR + 0.015, r), pup = 1.0 - smoothstep(PR - 0.03, PR + 0.015, r), fib = 0.84 + 0.16 * sin(an * 23.0 + vn(vec2(an * 4.0, r * 9.0)) * 4.0);
+        vec3 irc = mix(ic * 0.5, min(ic * 1.35 + 0.08, vec3(1.0)), smoothstep(0.25, -0.5, qy)) * fib; irc = mix(irc, ic * 0.28, smoothstep(IR - 0.16, IR - 0.01, r));
+        a = mix(vec3(0.97, 0.97, 1.0), irc, iris); a = mix(a, vec3(0.05, 0.04, 0.07), pup);
+        float c1 = dot(d, normalize(vec3(-0.36, 0.84, 0.4))), c2 = dot(d, normalize(vec3(0.3, 0.92, -0.22)));
+        emi += vec3(1.0) * (smoothstep(0.972, 0.982, c1) + 0.85 * smoothstep(0.993, 0.996, c2)); gloss = 1.6; flatk = 0.8; occ = 1.0; }
+      if (sk == 1) { a = vec3(0.98, 0.98, 1.0); flatk = 1.0; }
+      if (sk == 2) { a = vec3(0.17, 0.14, 0.2); flatk = 1.0; } }
+    if (id == 1285) {   // golem: dressed stone blocks with chisel marks, moss, runes of light; .3 the shield's dark violet enamel, .4 its pale violet tower
       vec3 s0 = vec3(0.47, 0.43, 0.53); if (sk == 1) s0 = vec3(0.37, 0.6, 0.33);
       a = s0 * (0.82 + 0.3 * w1) * (0.92 + 0.12 * w3); bump = (w1 - 0.5) * 0.4; ink = smoothstep(0.05, 0.0, abs(vn(L.xz * 2.0 + sd) - 0.5)) * 0.3;
-      if (sk == 2) { a = vec3(0.35, 0.95, 0.95); emi = vec3(0.4, 1.1, 1.0) * (0.6 + 0.4 * uGlow); } }
-    if (id == 1286) {   // a tortoise shell: olive hex plates with dark seams
-      vec2 hp = L.xy * 1.05 + vec2(L.z * 0.3, -L.z * 0.2); vec2 r = vec2(1.0, 1.732), h2 = r * 0.5; vec2 aa = mod(hp, r) - h2, bb = mod(hp - h2, r) - h2; vec2 gv = dot(aa, aa) < dot(bb, bb) ? aa : bb;
-      float hx = max(abs(gv.x) * 0.866 + abs(gv.y) * 0.5, abs(gv.y)), seam = smoothstep(0.4, 0.47, hx);
-      a = mix(vec3(0.66, 0.75, 0.44), vec3(0.47, 0.58, 0.3), smoothstep(0.1, 0.4, hx)) * (0.88 + 0.2 * w2); a = mix(a, vec3(0.25, 0.32, 0.16), seam * 0.85); bump = -seam * 0.4; }
+      if (sk == 0) { float ch = smoothstep(0.035, 0.0, abs(fract(L.z * 1.7 + L.x * 0.4 + w2 * 0.3) - 0.5) - 0.47); ink += ch * 0.22; bump -= ch * 0.2; }
+      if (sk == 1) { bump = (w3 - 0.5) * 0.6; soft = 0.5; ink = 0.0; }
+      if (sk == 2) { a = vec3(0.35, 0.95, 0.95); emi = vec3(0.35, 1.0, 0.95) * (0.45 + 0.55 * uGlow); flatk = 1.0; ink = 0.0; }
+      if (sk == 3) { a = vec3(0.3, 0.22, 0.44) * (0.9 + 0.12 * w2); gloss = 0.6; ink = 0.0; bump = 0.0; }
+      if (sk == 4) { a = vec3(0.76, 0.56, 0.98); emi += vec3(0.2, 0.12, 0.3) * (0.5 + 0.5 * uGlow); gloss = 0.4; ink = 0.0; bump = 0.0; } }
+    if (id == 1286) {   // a tortoise shell: big olive keratin plates with growth rings, a pale rim to each, dark seams, a soft sheen
+      vec2 hp = L.xy * 0.62 + vec2(L.z * 0.22, -L.z * 0.14); vec2 r = vec2(1.0, 1.732), h2 = r * 0.5; vec2 aa = mod(hp, r) - h2, bb = mod(hp - h2, r) - h2; vec2 gv = dot(aa, aa) < dot(bb, bb) ? aa : bb;
+      float hx = max(abs(gv.x) * 0.866 + abs(gv.y) * 0.5, abs(gv.y)), seam = smoothstep(0.42, 0.48, hx), ring = 0.5 + 0.5 * sin(hx * 40.0);
+      a = mix(vec3(0.68, 0.77, 0.45), vec3(0.47, 0.58, 0.3), smoothstep(0.05, 0.42, hx)) * (0.9 + 0.12 * w2) * (0.93 + 0.07 * ring); a = mix(a, vec3(0.8, 0.86, 0.56), smoothstep(0.36, 0.41, hx) * (1.0 - seam) * 0.6);
+      a = mix(a, vec3(0.25, 0.32, 0.16), seam * 0.85); bump = -seam * 0.4 + (0.3 - hx) * 0.4; gloss = 0.45; lightTint = 0.08; }
     if (id == 1287) {   // glass and pearl
       if (sk == 0) { a = vec3(0.45, 0.88, 0.95); gloss = 2.0; emi += vec3(0.2, 0.5, 0.55) * pow(ndv0, 3.0) * 0.5; }
       if (sk == 1) { a = mix(vec3(0.95, 0.93, 1.0), vec3(0.85, 0.8, 0.95), 1.0 - ndv0); gloss = 1.6; }
@@ -610,7 +627,7 @@ void main() {
     float sw = 0.04 + soft * 0.12, b = 0.5 * smoothstep(-0.02 - sw, -0.02 + sw, x) + 0.5 * smoothstep(0.46 - sw, 0.46 + sw, x);
     vec3 shc = a * shk, lic = a * vec3(1.13, 1.1, 1.0) + vec3(0.07, 0.06, 0.02) + vec3(lightTint) * vec3(1.0, 0.95, 0.6) * 0.5;
     vec3 col = b < 0.5 ? mix(shc, a, b * 2.0) : mix(a, lic, b * 2.0 - 1.0);
-    col *= (0.88 + 0.16 * hm) * uAmb;
+    col *= (0.88 + 0.16 * hm) * uAmb; col = mix(col, a * (0.96 + 0.08 * hm) * uAmb, flatk);   // (flatk: eyes and runes lit flat, as drawn)
     col += mix(vec3(0.0, 0.01, 0.04), vec3(0.03, 0.03, 0.0), hm) * 0.5;
     if (gloss > 0.0) { vec3 hh = normalize(uLK + uV); float nh = max(0.0, dot(n, hh)); col += vec3(1.0, 0.99, 0.95) * (smoothstep(0.978 - gloss * 0.004, 0.986 - gloss * 0.004, nh) * 0.5 + pow(nh, 40.0) * 0.1) * min(gloss, 1.0); }
     col += smoothstep(0.62, 0.74, 1.0 - ndv0) * max(0.0, dot(n, uLR) + 0.3) * uRim * 0.2;
