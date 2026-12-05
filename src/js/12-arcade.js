@@ -1,9 +1,10 @@
-/* ---------- arcade: plays the mini-games full screen ---------- */
+/* ---------- the stage screen: plays the Tower, the rifts and the Anima gates full screen ----------
+   (v480 MG: the six arcade mini-games are gone; GAMES holds the dungeon engine (20b) alone. The pet drawing, the shell
+   (loading, ready, pause, results), the input and GFX stay here for it and for the rest of the game) */
 const GAMES = {};
 const arcEl = $('#arcade'), arcCanvas = $('#arcCanvas'), arcCtx = arcCanvas.getContext('2d');
-const arcHud = $('#arcHud'), arcCtrl = $('#arcControls'), arcReady = $('#arcReady'), arcPanel = $('#arcPanel');
-const arc = { open: false, state: 'off', paused: false, game: null, api: null, w: 0, s: 0, W: 0, H: 0, dpr: 1, t: 0, last: 0, fx: [], shakeT: 0, shakeM: 0, sprites: null, keys: {}, score: 0, hearts: 0, maxHearts: 0, ptr: new Map(), raf: 0, dunCap: 2, frames: [],
-  combo: 0, comboT: 0, comboWin: 3, comboBest: 0, mult: 1, fever: 0, fevers: 0, feverT: 0, stop: 0, flash: 0, flashC: '#FFFFFF', hitT: 0 };
+const arcHud = $('#arcHud'), arcReady = $('#arcReady'), arcPanel = $('#arcPanel');
+const arc = { open: false, state: 'off', paused: false, game: null, api: null, s: 0, W: 0, H: 0, dpr: 1, t: 0, last: 0, fx: [], sprites: null, keys: {}, score: 0, hearts: 0, maxHearts: 0, ptr: new Map(), raf: 0, dunCap: 2, frames: [] };
 
 /* the pet as game sprites: normal, happy and hurt faces */
 async function loadSprites(f, extra) {
@@ -352,13 +353,13 @@ function drawPetFull(c, X, Ybase, h, o) {
 
 function arcLayout() {
   const r = arcEl.getBoundingClientRect();
-  const top = arcHud.offsetHeight, ch = arcCtrl.hidden ? 0 : arcCtrl.offsetHeight;
-  const W = Math.max(200, Math.round(r.width)), H = Math.max(200, Math.round(r.height - top - ch));
+  const top = arcHud.offsetHeight;
+  const W = Math.max(200, Math.round(r.width)), H = Math.max(200, Math.round(r.height - top));
   const resized = W !== arc.W || H !== arc.H;
   arc.W = W; arc.H = H;
   arcCanvas.style.top = top + 'px';
   arcCanvas.style.width = W + 'px'; arcCanvas.style.height = H + 'px';
-  arc.dpr = Math.min(arc.mode === 'dungeon' ? (typeof GQ !== 'undefined' && window.__SP_OFF !== 1 ? GQ.cap() : arc.dunCap) : 2.5, window.devicePixelRatio || 1);   /* (v439 SP: the visual quality's cap, Settings > Visual quality; Auto steps it) */
+  arc.dpr = Math.min(typeof GQ !== 'undefined' && window.__SP_OFF !== 1 ? GQ.cap() : arc.dunCap, window.devicePixelRatio || 1);   /* (v439 SP: the visual quality's cap, Settings > Visual quality; Auto steps it) */
   // (a pixel budget: a big screen, a 5K iMac's window say, would otherwise get a canvas of fifteen million pixels, more
   // than ten times a phone's; with the old-film look on, the budget is tighter, as its passes go over every pixel, and
   // the softness of the enlarged canvas is part of that look)
@@ -367,38 +368,13 @@ function arcLayout() {
   arcCtx.setTransform(arc.dpr, 0, 0, arc.dpr, 0, 0);
   if (resized && arc.game && arc.game.resize) arc.game.resize(W, H);
 }
-const CONTROLS = {
-  maze: [['left', '◀'], ['up', '▲'], ['down', '▼'], ['right', '▶']],
-  blocks: [['left', '◀'], ['right', '▶'], ['rotate', '⟳'], ['soft', '▼'], ['drop', '⤓']],
-  platform: [['left', '◀'], ['right', '▶'], ['gap'], ['jump', 'Jump']],
-};
-function setControls(key) {
-  const list = CONTROLS[key];
-  arcCtrl.hidden = !list;
-  arcCtrl.dataset.game = key;
-  arcCtrl.innerHTML = list ? list.map(([k, label]) => k === 'gap' ? '<span class="ab-gap"></span>' : `<button class="ab ab-${k}" type="button" data-k="${k}" aria-label="${k}">${label}</button>`).join('') : '';
-}
 function keyDown(k) { if (!arc.keys[k]) { arc.keys[k] = true; if (arc.state === 'play' && !arc.paused && arc.game && arc.game.key) arc.game.key(k, true); } }
 function keyUp(k) { if (arc.keys[k]) { arc.keys[k] = false; if (arc.game && arc.game.key) arc.game.key(k, false); } }
-arcCtrl.addEventListener('pointerdown', e => {
-  const b = e.target.closest('[data-k]');
-  if (!b) return;
-  e.preventDefault(); sfx.unlock();
-  try { b.setPointerCapture(e.pointerId); } catch (_) {}
-  b.classList.add('on'); keyDown(b.dataset.k);
-});
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => arcCtrl.addEventListener(ev, e => {
-  const b = e.target.closest('[data-k]');
-  if (!b) return;
-  b.classList.remove('on'); keyUp(b.dataset.k);
-}));
-arcCtrl.addEventListener('contextmenu', e => e.preventDefault());
-const KEYMAP = { Tab: 'swap', r: 'swap', ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down', ' ': 'space', z: 'rotate', x: 'rotate', Enter: 'space', 1: 'ab1', q: 'ab1', j: 'ab1', 2: 'ab2', e: 'ab2', k: 'ab2', Shift: 'dodge', l: 'dodge', c: 'dodge', 3: 'dodge', 4: 'ab3', r: 'ab3', 5: 'ab4', t: 'ab4', 6: 'ab5', f: 'ab5' };
 /* the Tower and the rifts on a keyboard: the arrows move, and the letters under the left hand fire: D strong, S the
    second strong, A ult, F normal attack (hold to keep attacking), W switch pet, E summon the anima; Shift dodges,
    Space attacks too; J jumps Light's Sports Car (nothing on foot) */
 const DUN_KEYMAP = { d: 'ab1', s: 'ab3', a: 'ab2', f: 'tap', w: 'swap', e: 'ab5', ' ': 'tap', Shift: 'dodge', j: 'carjump' /* (the Sports Car's Jump; nothing on foot) */, ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Tab: 'swap', Enter: 'space' };
-const arcKey = e => { if (arc.mode === 'dungeon') { const ch = e.key.length === 1 ? e.key.toLowerCase() : e.key; return DUN_KEYMAP[ch]; } return KEYMAP[e.key]; };
+const arcKey = e => DUN_KEYMAP[e.key.length === 1 ? e.key.toLowerCase() : e.key];
 document.addEventListener('keydown', e => {
   if (!arc.open) return;
   if (e.key === 'Escape') { if (arc.state === 'play') togglePause(); else closeArcade(); e.stopImmediatePropagation(); return; }
@@ -406,21 +382,13 @@ document.addEventListener('keydown', e => {
   if (!k) return;
   e.preventDefault();
   if (arc.state === 'ready' && (k === 'space' || k === 'up' || k === 'tap')) { beginPlay(); return; }
-  if (arc.mode === 'dungeon') { keyDown(k === 'space' ? 'tap' : k); return; }
-  if (k === 'space') { keyDown('jump'); keyDown('drop'); keyDown('tap'); }
-  else if (k === 'up') { keyDown('up'); keyDown('rotate'); keyDown('jump'); keyDown('tap'); }
-  else if (k === 'down') { keyDown('down'); keyDown('soft'); }
-  else keyDown(k);
+  keyDown(k === 'space' ? 'tap' : k);
 }, true);
 document.addEventListener('keyup', e => {
   if (!arc.open) return;
   const k = arcKey(e);
   if (!k) return;
-  if (arc.mode === 'dungeon') { keyUp(k === 'space' ? 'tap' : k); return; }
-  if (k === 'space') { keyUp('jump'); keyUp('drop'); keyUp('tap'); }
-  else if (k === 'up') { keyUp('up'); keyUp('rotate'); keyUp('jump'); keyUp('tap'); }
-  else if (k === 'down') { keyUp('down'); keyUp('soft'); }
-  else keyUp(k);
+  keyUp(k === 'space' ? 'tap' : k);
 });
 /* touches on the play area go to the game */
 const arcPt = e => { const r = arcCanvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -471,7 +439,6 @@ function arcHudSet(o) {
   if (o.score != null && o.score !== arc.score) {
     const up = o.score > arc.score; arc.score = o.score; const el = $('#arcScore'); el.textContent = fmtNum(o.score);
     if (up) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
-    if (arc.best > 0 && o.score > arc.best && !arc.beat && arc.state === 'play') { arc.beat = true; const b = $('#arcBest'); b.textContent = '★ New best!'; b.classList.add('beat'); arc.fx.push({ kind: 'text', x: arc.W / 2, y: arc.H * 0.28, vy: -24, life: 1.4, max: 1.4, text: 'NEW BEST!', color: '#FFE37A', size: 30, pulse: 1 }); confetti(36); sfx.sparkle(); }
   }
   if (o.hearts != null && (o.hearts !== arc.hearts || o.max != null)) {
     arc.hearts = o.hearts; if (o.max != null) arc.maxHearts = o.max;
@@ -480,96 +447,12 @@ function arcHudSet(o) {
   if (o.goal != null) $('#arcGoal').textContent = o.goal;
   if (o.prog != null) { $('#arcProg').style.width = (clamp(o.prog, 0, 1) * 100).toFixed(1) + '%'; $('#arcProg').parentNode.hidden = false; }
 }
-/* ---------- combo, fever and juice: shared by every mini-game ----------
-   Games call api.hit(x, y, points) for every good thing and api.miss() when they get hurt. Chains raise a
-   multiplier (×1.5 at 4, ×2 at 8, ×2.5 at 14); ten in a row starts Fever, which doubles everything for a while. */
-const COMBO_WIN = { flappy: 3.6, maze: 2.6, shooter: 2.6, blocks: 10, sling: 5, platform: 3.2 };
-const comboMult = n => n >= 14 ? 2.5 : n >= 8 ? 2 : n >= 4 ? 1.5 : 1;
-const MULT_C = { 1: '#FFFFFF', 1.5: '#FFE37A', 2: '#FF9F43', 2.5: '#FF5C8A' };
-function comboReset() { arc.combo = 0; arc.comboT = 0; arc.comboBest = 0; arc.mult = 1; arc.fever = 0; arc.fevers = 0; arc.feverT = 0; arc.stop = 0; arc.flash = 0; arc.hitT = 0; }
-function arcHit(x, y, base, noPop) {
-  if (arc.state !== 'play') return base || 0;
-  arc.combo++; arc.comboT = arc.comboWin * (arc.fever > 0 ? 1.6 : 1); arc.hitT = 0.18;
-  if (arc.combo > arc.comboBest) arc.comboBest = arc.combo;
-  const m0 = arc.mult, m = comboMult(arc.combo);
-  arc.mult = m;
-  const lit = arc.combo === 10 && arc.fever <= 0;
-  if (lit) feverStart(x, y);
-  const total = m * (arc.fever > 0 ? 2 : 1);
-  const pts = Math.round((base || 0) * total);
-  if (m > m0 && !lit) { arc.fx.push({ kind: 'text', x, y: y - 26, vy: -30, life: 1.1, max: 1.1, text: `COMBO ×${m}`, color: MULT_C[m], size: 24, pulse: 1 }); sfx.sparkle(); }
-  else if (!noPop && base >= 20 && arc.combo >= 3) arc.fx.push({ kind: 'text', x, y, vy: -46, life: 0.8, max: 0.8, text: '+' + pts, color: MULT_C[m], size: 16 });
-  return pts;
-}
-function arcMiss() {
-  if (arc.combo >= 4) arc.fx.push({ kind: 'text', x: arc.W / 2, y: arc.H * 0.3, vy: -20, life: 0.9, max: 0.9, text: 'Combo lost', color: '#C9C2F2', size: 16 });
-  arc.combo = 0; arc.comboT = 0; arc.mult = 1;
-}
-function feverStart(x, y) {
-  arc.fever = 7; arc.feverT = 0; arc.fevers++; arc.stop = Math.max(arc.stop, 0.35); arc.flash = 0.5; arc.flashC = '#FFD9F0';
-  arc.fx.push({ kind: 'text', x: arc.W / 2, y: arc.H * 0.36, vy: -14, life: 1.6, max: 1.6, text: 'FEVER!', color: '#FF5C8A', size: 40, pulse: 1 });
-  arc.fx.push({ kind: 'text', x: arc.W / 2, y: arc.H * 0.36 + 34, vy: -14, life: 1.6, max: 1.6, text: 'Everything ×2', color: '#FFE37A', size: 18 });
-  for (let i = 0; i < 40; i++) { const a = Math.random() * 6.283, v = 120 + Math.random() * 260; arc.fx.push({ kind: 'dot', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, life: 0.8 + Math.random() * 0.6, max: 1.2, color: ARC_GEMS[i % ARC_GEMS.length], r: 2.5 + Math.random() * 3 }); }
-  sfx.fanfare(); arc.shakeM = 6; arc.shakeT = 0.3;
-}
-function comboTick(dt) {
-  if (arc.comboT > 0) { arc.comboT -= dt; if (arc.comboT <= 0) { arc.combo = 0; arc.mult = 1; } }
-  if (arc.hitT > 0) arc.hitT -= dt;
-  if (arc.fever > 0) {
-    arc.fever -= dt; arc.feverT += dt;
-    if (Math.random() < dt * 14) arc.fx.push({ kind: 'dot', x: Math.random() * arc.W, y: -6, vx: rand(-20, 20), vy: 60 + Math.random() * 80, life: 1.4, max: 1.4, color: ARC_GEMS[Math.floor(Math.random() * ARC_GEMS.length)], r: 2 + Math.random() * 2.5, star: 1 });
-    if (arc.fever <= 0) { arc.fever = 0; arc.fx.push({ kind: 'text', x: arc.W / 2, y: arc.H * 0.3, vy: -20, life: 1, max: 1, text: 'Fever over', color: '#FFE37A', size: 16 }); }
-  }
-  if (arc.flash > 0) arc.flash -= dt;
-}
-/* the combo pill, the fever glow and screen flashes, drawn over the game */
-let vigCache = null;
-function drawJuice(c) {
-  const W = arc.W, H = arc.H;
-  // a soft vignette gives every stage a little depth
-  if (!vigCache || vigCache.W !== W || vigCache.H !== H) { const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.8); g.addColorStop(0, 'rgba(20,14,40,0)'); g.addColorStop(1, 'rgba(20,14,40,.26)'); vigCache = { W, H, g }; }
-  c.fillStyle = vigCache.g; c.fillRect(0, 0, W, H);
-  if (arc.fever > 0) {
-    const k = 0.55 + 0.45 * Math.sin(arc.feverT * 7);
-    const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.32, W / 2, H / 2, Math.max(W, H) * 0.72);
-    g.addColorStop(0, 'rgba(255,92,138,0)'); g.addColorStop(1, `rgba(255,92,138,${(0.22 + 0.16 * k).toFixed(3)})`);
-    c.fillStyle = g; c.fillRect(0, 0, W, H);
-    c.save(); c.translate(W / 2, 24); c.scale(1 + 0.06 * k, 1 + 0.06 * k);
-    c.font = `800 15px ${arcFont}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 4; c.strokeStyle = '#2B2433'; c.strokeText('FEVER ×2', 0, 0); c.fillStyle = '#FF9BD2'; c.fillText('FEVER ×2', 0, 0);
-    c.restore();
-    c.fillStyle = 'rgba(43,36,51,.35)'; c.fillRect(W * 0.25, 38, W * 0.5, 5); c.fillStyle = '#FF9BD2'; c.fillRect(W * 0.25, 38, W * 0.5 * clamp(arc.fever / 7, 0, 1), 5);
-  }
-  if (arc.combo >= 2 && arc.comboT > 0) {
-    const m = arc.mult, col = MULT_C[m], y = arc.fever > 0 ? 62 : 24, pw = 118, ph = 26;
-    const pop = arc.hitT > 0 ? 1 + 0.18 * (arc.hitT / 0.18) : 1;
-    c.save(); c.translate(W / 2, y); c.scale(pop, pop);
-    c.fillStyle = 'rgba(43,36,51,.78)'; GFX.rr(c, -pw / 2, -ph / 2, pw, ph, 13); c.fill();
-    c.lineWidth = 2; c.strokeStyle = col; c.stroke();
-    c.font = `800 13px ${arcFont}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = col;
-    c.fillText(`${arc.combo} combo  ×${m}`, 0, 0);
-    c.restore();
-    const frac = clamp(arc.comboT / (arc.comboWin * (arc.fever > 0 ? 1.6 : 1)), 0, 1);
-    c.fillStyle = 'rgba(43,36,51,.5)'; c.fillRect(W / 2 - pw / 2, y + ph / 2 + 3, pw, 3); c.fillStyle = col; c.fillRect(W / 2 - pw / 2, y + ph / 2 + 3, pw * frac, 3);
-  }
-  if (arc.flash > 0) { c.globalAlpha = clamp(arc.flash / 0.5, 0, 1) * 0.7; c.fillStyle = arc.flashC; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
-}
-function makeApi(W, S) {
-  arc.comboWin = COMBO_WIN[W.key] || 3; comboReset();
+function makeApi(S) {
   return {
     get W() { return arc.W; }, get H() { return arc.H; }, get t() { return arc.t; },
-    def: S, world: W, stageNo: arc.s, keys: arc.keys, ptrLive: id => arc.ptr.has(id) /* is this finger still on the screen? */, form: curForm(), stage: st.stage, sfx,
+    def: S, stageNo: arc.s, keys: arc.keys, ptrLive: id => arc.ptr.has(id) /* is this finger still on the screen? */, form: curForm(), stage: st.stage, sfx,
     hud: arcHudSet,
-    hit: arcHit, miss: arcMiss, get combo() { return arc.combo; }, get mult() { return arc.mult * (arc.fever > 0 ? 2 : 1); }, get fever() { return arc.fever > 0; },
-    hitstop: t => { arc.stop = Math.max(arc.stop, t || 0.1); },
-    flash: (col, t) => { arc.flash = t || 0.3; arc.flashC = col || '#FFFFFF'; },
-    win: (stars, score) => arcFinish(true, stars, score),
-    lose: (msg, score) => arcFinish(false, 0, score, msg),
     finish: (win, data) => arcFinish(win, (data && data.stars) || 1, data && data.score, data && data.msg, data),
-    shake: (m, t) => { arc.shakeM = m; arc.shakeT = t || 0.25; },
-    pop: (x, y, text, color, size) => { arc.fx.push({ kind: 'text', x, y, vy: -46, life: 0.9, max: 0.9, text, color: color || '#FFFFFF', size: size || 18 }); },
-    burst: (x, y, color, n, sp) => {
-      for (let i = 0; i < (n || 10); i++) { const a = Math.random() * 6.283, v = (sp || 140) * (0.4 + Math.random() * 0.8); arc.fx.push({ kind: 'dot', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.5 + Math.random() * 0.4, max: 0.9, color: color || '#FFE37A', r: 2 + Math.random() * 3 }); }
-    },
     pet: (c, x, y, h, o) => drawPetSprite(c, x, y, h, o),
     petSnap: (c, h, o) => { const m = c.getTransform(); return petSnap(h, o, Math.max(0.5, Math.hypot(m.a, m.b))); },
   };
@@ -600,19 +483,10 @@ function tiredToast() {
   const d = Object.keys(DRINKS).find(k => st.pantry[k]);
   toast(d ? `${st.name} is too tired. Drink a ${DRINKS[d].name.toLowerCase()} (Feed menu or the Tower tab), or let them nap.` : `${st.name} is too tired for an adventure. Let them nap, or use Fill needs in developer tools.`, 4200);
 }
-async function startStage(w, s) {
-  const W = WORLDS[w - 1], S = W.stages[s - 1];
-  if (!stageOpen(w, s)) return;
-  if (!st.unlockAll && st.energy < 8) { tiredToast(); return; }
-  if (!GAMES[W.key]) { toast('This world is still being built'); return; }
-  launchArc(W, S, w, s, 'map', `${W.game} ${w}-${s}`, S.name);
-}
 async function launchArc(W, S, w, s, mode, title, sub) {
   if (st.asleep) { st.asleep = false; pet.awakeUntil = now() + 300; if (pet.mode === 'sleep') setMode('idle'); }
   mapCard.hidden = true;
-  arc.mode = mode; arc.w = w; arc.s = s; arc.open = true; arc.state = 'loading'; arc.paused = false; arc.fx = []; arc.t = 0; arc.score = -1; arc.hearts = -1; arc.maxHearts = 0;
-  arc.best = mode === 'map' ? (st.map.best[skey(w, s)] || 0) : 0; arc.beat = false;
-  { const b = $('#arcBest'); b.classList.remove('beat'); b.hidden = !arc.best; if (arc.best) b.textContent = `best ${fmtNum(arc.best)}`; }
+  arc.mode = mode; arc.s = s; arc.open = true; arc.state = 'loading'; arc.paused = false; arc.fx = []; arc.t = 0; arc.score = -1; arc.hearts = -1; arc.maxHearts = 0;
   Object.keys(arc.keys).forEach(k => { arc.keys[k] = false; });
   arcEl.hidden = false; arcEl.dataset.world = W.key; document.body.classList.add('in-arcade');
   arcPanel.hidden = true; arcReady.hidden = true; $$('.rift-match', arcEl).forEach(e => e.remove());
@@ -620,7 +494,6 @@ async function launchArc(W, S, w, s, mode, title, sub) {
   $('#arcGoal').textContent = sub;
   $('#arcProg').parentNode.hidden = true;
   arcHudSet({ score: 0, hearts: 0, max: 0 });
-  setControls(W.key);
   arcLayout();
   arcFont = (getComputedStyle(document.body).getPropertyValue('--f-display') || 'sans-serif').trim();
   const ldPic = StageLoad.show(mode, S, w, s, title, sub);   /* (v372: the loading screen, until the stage is ready to play) */
@@ -630,18 +503,14 @@ async function launchArc(W, S, w, s, mode, title, sub) {
   if (mode === 'dungeon' && S.party && S.party.length > 1) arc.partySprites = await Promise.all(S.party.map(async m => { if (m.p === st && arc.sprites) return arc.sprites; const sp = await loadSprites(formOf(m.p)); try { sp.rig = await loadRig(formOf(m.p)); } catch (e) { sp.rig = null; } return sp; }));   /* (v374: every member's rig made behind the loading screen, not after the floor starts) */   // (the others' parts are made while the floor is played: until then a switched-in pet is drawn whole)
   if (!arc.open) { StageLoad.hide(true); return; }
   StageLoad.set(0.48, 'Building the stage'); await new Promise(r => requestAnimationFrame(() => r()));
-  arc.api = makeApi(W, S);
+  arc.api = makeApi(S);
   try { arc.game = GAMES[W.key].create(arc.api); }
   catch (err) { console.error(err); StageLoad.hide(true); closeArcade(); toast('That stage failed to load'); return; }
   StageLoad.set(0.58); await StageLoad.warm(S, arc.game, arcCtx); await ldPic;
   if (!arc.open) { StageLoad.hide(true); return; }
   StageLoad.hide();
   arc.state = 'ready';
-  if (mode === 'dungeon') arcReady.innerHTML = S.rift ? (S.rift.gate ? gateReadyHTML(S) : riftReadyHTML(S)) : dunReadyHTML(S);
-  else {
-    const extra = W.key === 'shooter' ? `<div class="ar-ability"><p class="eyebrow">${esc(st.name)}'s ability</p>${abilityHTML(applyAbOv(petAbility(curForm(), st.dna.seed), st))}</div>` : '';
-    arcReady.innerHTML = `<div class="ar-card"><p class="eyebrow">${esc(W.name)}</p><h2>${w}-${s} ${esc(S.name)}</h2><p class="ar-goal">${esc(stageGoalText(W, S))}</p>${extra}<p class="note">${esc(W.how)}</p><button class="btn primary" type="button">${ICON.play}Start</button></div>`;
-  }
+  arcReady.innerHTML = S.rift ? (S.rift.gate ? gateReadyHTML(S) : riftReadyHTML(S)) : dunReadyHTML(S);
   arcReady.hidden = false;
   arc.last = performance.now();
   cancelAnimationFrame(arc.raf);
@@ -668,9 +537,8 @@ function arcFrame(ms) {
   if (dt > 0.05) dt = 0.05;
   if (!arc.game) return;
   const live = arc.state === 'play' && !arc.paused;
-  if (live && arc.stop > 0) { arc.stop -= dt; dt *= 0.22; }
   if (SPq && live && PERF.on) PERF.benchTick(dt);   /* (v439 SP: the benchmark's actions) */
-  if (live) { arc.t += dt; arc.game.update(dt); comboTick(dt); }
+  if (live) { arc.t += dt; arc.game.update(dt); }
   SPt1 = performance.now();
   // the Tower draws a lot: if this device is struggling, drop to a slightly lower resolution for the rest of the session;
   // if it still runs at half speed or worse there, once a Super Fiend has given up all its light passes, a little lower again
@@ -683,9 +551,7 @@ function arcFrame(ms) {
   else if (arc.state === 'end' && arc.game.idle) arc.game.idle(dt);
   const c = arcCtx;
   c.save();
-  if (arc.shakeT > 0 && live) { arc.shakeT -= dt; const m = arc.shakeM * clamp(arc.shakeT / 0.25, 0, 1); c.translate(rand(-m, m), rand(-m, m)); }
   arc.game.draw(c);
-  if (arc.mode !== 'dungeon' && (live || arc.state === 'end')) drawJuice(c);
   drawFx(c, live || arc.state === 'end' ? dt : 0);
   c.restore(); if (SPq) { try { const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F && F.frameEnd) F.frameEnd(); else if (F && F.settle) F.settle(); } catch (e) {} }   /* (v439 SP: a wind pass still kept open is laid before the frame ends) (v440 SQ: and the run of merged passes: frameEnd) */
   SPt2 = performance.now();
@@ -712,36 +578,17 @@ arcPanel.addEventListener('click', e => {
   else if ((k === 'retry' || k === 'next') && arc.mode === 'dungeon' && arc.api && arc.api.def && arc.api.def.rift) { const R = arc.api.def.rift; closeArcade(true); if (R.gate) startGate(R.id); else startRift(R.id, k === 'next' ? R.stage + 1 : R.stage); }
   else if (k === 'retry' && arc.mode === 'dungeon') { const n = arc.s; closeArcade(true); startDungeon(n); }
   else if (k === 'next' && arc.mode === 'dungeon') { const n = arc.s + 1; closeArcade(true); if (dunFloorOpen(n)) { dunSel = n; startDungeon(n); } else renderDungeon(); }
-  else if (k === 'retry') { const w = arc.w, s = arc.s; closeArcade(true); startStage(w, s); }
-  else if (k === 'next') { const w = arc.w, s = arc.s; closeArcade(true); const n = s < stageCount(w) ? [w, s + 1] : [w + 1, 1]; if (n[0] <= WORLDS.length && stageOpen(n[0], n[1])) { mapSel = n; startStage(n[0], n[1]); } else renderMap(); }
   else if (k === 'quit' || k === 'map') closeArcade();
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { arcReleaseAll(); if (arc.open && arc.state === 'play' && !arc.paused) togglePause(true); } });
 window.addEventListener('resize', () => { if (arc.open) requestAnimationFrame(arcLayout); });
+/* a stage's end: the Tower's, a rift's or a gate's results (20b calls it through api.finish; stars and score are no longer
+   used, the arguments are kept for the callers and the tests) */
 function arcFinish(win, stars, score, msg, data) {
   if (arc.state !== 'play') return;
   arc.state = 'end';
   Object.keys(arc.keys).forEach(k => keyUp(k));
-  if (arc.mode === 'dungeon') { dunFinish(win, msg, data || {}); return; }
-  score = Math.max(0, Math.floor(score || arc.score || 0));
-  const W = WORLDS[arc.w - 1], k = skey(arc.w, arc.s);
-  const prevBest = st.map.best[k] || 0;
-  st.map.plays = (st.map.plays || 0) + 1;
-  let lines = [];
-  if (win) { stars = clamp(Math.round(stars), 1, 3); lines = stageRewards(arc.w, arc.s, stars, score); sfx.fanfare(); confetti(stars === 3 || score > prevBest ? 90 : 40); }
-  else { const xp = bondLevelOf(st); addXP(xp); lines = [[ICON.heart, `+1 bond level for playing (${fmtNum(xp)} bond)`]]; sfx.wrong(); }
-  if (arc.comboBest >= 4) lines.push([ICON.sparkle, `Best combo ${arc.comboBest}${arc.fevers ? ` · Fever ×${arc.fevers}` : ''}`]);
-  saveSoon(); updateHud();
-  const nextOpen = win && (arc.s < stageCount(arc.w) ? stageOpen(arc.w, arc.s + 1) : arc.w < WORLDS.length && stageOpen(arc.w + 1, 1));
-  setTimeout(() => {
-    if (!arc.open) return;
-    const starRow = win ? `<div class="big-stars">${[1, 2, 3].map(n => `<i class="${n <= stars ? 'on' : ''}" style="animation-delay:${0.15 + n * 0.22}s"></i>`).join('')}</div>` : '';
-    arcPanel.innerHTML = `<div class="ar-card end"><p class="eyebrow">${esc(W.game)} ${arc.w}-${arc.s}</p><h2>${win ? (stars === 3 ? 'Perfect!' : 'Stage clear!') : 'Oh no!'}</h2>${starRow}${win ? '' : `<p class="ar-goal">${esc(msg || 'Try again!')}</p>`}
-      <p class="mono ar-score">Score ${fmtNum(score)}${score > prevBest && prevBest ? ' · New best!' : prevBest ? ` · Best ${fmtNum(Math.max(prevBest, score))}` : ''}</p>
-      <ul class="rewards">${lines.map(l => `<li>${l[0] || ''}<span>${esc(l[1])}</span></li>`).join('')}</ul>
-      <div class="ar-row"><button class="btn" type="button" data-arc="map">${ICON.map}Map</button><button class="btn" type="button" data-arc="retry">Retry</button>${nextOpen ? `<button class="btn primary" type="button" data-arc="next">Next${ICON.play}</button>` : ''}</div></div>`;
-    arcPanel.hidden = false;
-  }, win ? 650 : 900);
+  dunFinish(win, msg, data || {});
 }
 /* confetti from the top of the play area, for stage clears and new bests */
 function confetti(n) {
@@ -757,7 +604,7 @@ function closeArcade(quiet) {
   arcEl.hidden = true; arcPanel.hidden = true; arcReady.hidden = true; document.body.classList.remove('in-arcade');
   arcCtx.setTransform(1, 0, 0, 1, 0, 0); arcCtx.clearRect(0, 0, arcCanvas.width, arcCanvas.height);
   lastStatAt = Date.now();
-  if (!quiet && mapOpen) { renderMapTab(); if (mapTab === 'town' && mapSel) renderStageCard(); }
+  if (!quiet && mapOpen) renderMapTab();
   if (arc.mode === 'dungeon') saveSoon();
   arc.mode = null;
 }

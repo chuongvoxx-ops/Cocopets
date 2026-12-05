@@ -127,25 +127,23 @@
       <div class="map-row">
         <button class="btn small" type="button" id="mapBack"><span class="bi"></span>Home</button>
         <div class="map-sub"><button class="btn small" type="button" id="mapToWorld" hidden>World map</button><b class="map-place" id="mapPlace"></b></div>
-        <div class="map-pills"><span class="mpill mp-stars"><span class="mstar"></span><b id="mapStars">0</b><small>/72</small></span><span class="mpill" id="mapEnergy"><span class="mbolt"></span><b>100%</b></span></div>
+        <div class="map-pills"><!-- v480 MG: (the arcade stars pill is gone) --><span class="mpill" id="mapEnergy"><span class="mbolt"></span><b>100%</b></span></div>
       </div>
     </div>
     <div class="map-scroll" id="mapScroll"><div class="map-inner" id="mapInner"></div></div>
     <div class="dun-scroll" id="dunScroll"><div class="dun-inner" id="dunInner"></div></div>
     <div class="dun-scroll rift-scroll" id="riftScroll"><div class="dun-inner" id="riftInner"></div></div>
-    <div class="town-wrap" id="townWrap"><canvas id="townCv" aria-label="Pocket Town"></canvas><div class="town-ui" id="townUi"></div></div>
     <div class="map-card" id="mapCard" hidden></div>
   </section>
 
-  <section class="arcade" id="arcade" hidden aria-label="Mini-game">
+  <section class="arcade" id="arcade" hidden aria-label="Stage">
     <div class="arc-hud" id="arcHud">
       <button class="arc-pause" id="arcPauseBtn" type="button" aria-label="Pause"></button>
       <div class="arc-title"><b id="arcName"></b><span id="arcGoal"></span></div>
-      <div class="arc-stats"><span class="arc-hearts" id="arcHearts"></span><span class="arc-score" id="arcScore">0</span><span class="arc-best" id="arcBest" hidden></span></div>
+      <div class="arc-stats"><span class="arc-hearts" id="arcHearts"></span><span class="arc-score" id="arcScore">0</span></div>
       <div class="arc-prog" hidden><i id="arcProg"></i></div>
     </div>
     <canvas id="arcCanvas"></canvas>
-    <div class="arc-controls" id="arcControls" hidden></div>
     <div class="arc-overlay" id="arcReady" hidden></div>
     <div class="arc-overlay" id="arcPanel" hidden></div>
   </section>

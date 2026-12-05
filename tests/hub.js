@@ -58,11 +58,13 @@ const path = require('path');
   await page.click('#outsideBtn'); await page.waitForTimeout(300);
   const back = await page.evaluate(() => ({ on: window.HubCore.on, inside: window.__pp.st.hub.inside, x: Math.round(window.HubCore.hub.pet.x), y: Math.round(window.HubCore.hub.pet.y) }));
   ok(back.on && !back.inside && Math.abs(back.x - 720) < 30 && Math.abs(back.y - 540) < 30, 'Outside returns to the town at the door', back);
-  // a mini-game door opens its stage card
+  // (v480 MG) the mini-game houses are gone: walking to the old observatory's door opens nothing, no stage list anywhere
   await page.evaluate(() => window.HubCore.api.teleport(920, 420));
   const game = await walkTo(860, 320, 20); await page.waitForTimeout(500);
-  const card = await page.evaluate(() => { const P = window.__pp; const mc = document.getElementById('mapCard'); return { mapOpen: P.mapOpen, tab: P.dun.tab, cardShown: !mc.hidden, stages: mc.querySelectorAll('.tstage').length, title: (mc.querySelector('h2') || {}).textContent }; });
-  ok(card.mapOpen && card.tab === 'world' && card.cardShown && card.stages >= 4, 'the observatory door opens the Star Blaster stage list', { game, card });
+  const card = await page.evaluate(() => { const P = window.__pp; return { mapOpen: P.mapOpen, stages: document.querySelectorAll('.tstage').length, gamePlaces: window.HubCore.places().filter(p => ['flappy', 'maze', 'shooter', 'blocks', 'sling', 'platform'].includes(p.id) || p.icon === 'game').length }; });
+  ok(!card.mapOpen && !card.stages && !card.gamePlaces, 'no mini-game door or stage list in the town', { game, card });
+  // the Adventure overlay over the town, then closed
+  await page.evaluate(() => window.__pp.openMap()); await page.waitForTimeout(300);
   await page.evaluate(() => window.__pp.closeMap()); await page.waitForTimeout(300);
   const resumed = await page.evaluate(() => window.HubCore.on && !document.getElementById('hubWrap').hidden);
   ok(resumed, 'closing the Adventure overlay resumes the town');

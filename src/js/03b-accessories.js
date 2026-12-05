@@ -112,7 +112,7 @@ function cleanAccs(list) {
   const seen = new Set();
   return (Array.isArray(list) ? list : []).filter(a => a && typeof a === 'object' && typeof a.u === 'string' && /^a[a-z0-9]{4,12}$/.test(a.u) && ACC_TYPES.includes(a.t) && !seen.has(a.u) && seen.add(a.u)).slice(0, ACC_BAG).map(a => {
     const s = {}; if (a.s && typeof a.s === 'object') ACC_KEYS.forEach(k => { const v = numOr(a.s[k], 0, 0, 5); if (v) s[k] = r3(v); });
-    return { u: a.u, t: a.t, r: Math.round(numOr(a.r, 0, 0, ACC_R.length - 1)), s, f: Math.floor(numOr(a.f, 1, 1, 999)), nm: Math.floor(numOr(a.nm, 0, 0, 1e7)), nw: a.nw ? 1 : 0, ...(ACC_SPECIAL[a.sp] && a.t === ACC_SPECIAL[a.sp].t ? { sp: a.sp } : {}) };
+    return { u: a.u, t: a.t, r: Math.round(numOr(a.r, 0, 0, ACC_R.length - 1)), s, f: Math.floor(numOr(a.f, 1, 1, 999)), nm: Math.floor(numOr(a.nm, 0, 0, 1e7)), nw: a.nw ? 1 : 0, ...(ACC_SPECIAL[a.sp] && a.t === ACC_SPECIAL[a.sp].t ? { sp: a.sp } : {}), ...(a.fg ? { fg: 1 } : {}) };   // (v480 SY: fg, forged at the Armoury)
   });
 }
 function cleanAccSlots(o) { const out = { ring: null, bracelet: null, necklace: null }; if (o && typeof o === 'object') ACC_TYPES.forEach(t => { if (typeof o[t] === 'string' && /^a[a-z0-9]{4,12}$/.test(o[t])) out[t] = o[t]; }); return out; }
@@ -121,13 +121,18 @@ function linkAccs(s) {
   const used = new Set(), byU = new Map((s.accs || []).map(a => [a.u, a]));
   [s].concat(s.others || []).forEach(p => { p.acc = cleanAccSlots(p.acc); ACC_TYPES.forEach(t => { const u = p.acc[t], a = u && byU.get(u); if (!a || a.t !== t || used.has(u)) p.acc[t] = null; else used.add(u); }); });
 }
-/* new pieces into the bag; past its size they are salvaged for coins */
+/* (v480 SY) salvaging a piece gives its coins (ACC_R[r].scrap) and forge scrap for the Armoury (21e-armoury.js), more
+   for rarer pieces */
+const ACC_SCRAP = [2, 5, 12, 30, 70, 160];
+const accScrapOf = a => ACC_SCRAP[clamp(a.r | 0, 0, ACC_SCRAP.length - 1)];
+/* new pieces into the bag; past its size they are salvaged for coins (v480 SY: and scrap) */
 function accBank(list) {
-  const kept = [], scrapped = []; let coins = 0;
+  const kept = [], scrapped = []; let coins = 0, scrap = 0;
   if (!st.accs) st.accs = [];
-  (list || []).forEach(a => { if (st.accs.length < ACC_BAG) { st.accs.push(a); kept.push(a); } else { scrapped.push(a); coins += ACC_R[a.r].scrap; } });
+  (list || []).forEach(a => { if (st.accs.length < ACC_BAG) { st.accs.push(a); kept.push(a); } else { scrapped.push(a); coins += ACC_R[a.r].scrap; scrap += accScrapOf(a); } });
   if (coins) st.coins += coins;
-  return { kept, scrapped: scrapped.length, coins };
+  if (scrap) st.scrap = (st.scrap || 0) + scrap;
+  return { kept, scrapped: scrapped.length, coins, scrap };
 }
 /* ---- the pieces, drawn: a ring with a gem, a bangle set with three, a necklace and its pendant ---- */
 function accSVG(a, o) {

@@ -122,6 +122,10 @@ function riftFinish(win, msg, data) {
   if (xp) lines.push([ICON.sparkle, `+${fmtNum(xp)} experience`]);
   if ((st.dlv || 1) > lv0) lines.push([ICON.star, `Level up! ${st.name} is level ${st.dlv}`]);
   const accs = (data.accs || []).slice(); if (accs.length) { const got = accBank(accs); got.kept.slice(0, 4).forEach(a => lines.push([accSVG(a), `${ACC_R[a.r].name} ${accName(a)}`])); }
+  /* v480 MG: the evolution gemstones (the arcade stages that gave them are gone): the ones picked up in the stage, a cleared
+     fight or puzzle's chance of one, one for every boss beaten, and a Starstone for a first seal (gemDrops, 11-map.js) */
+  const gemsWon = win ? (data.gems || []).slice() : [];
+  if (win) gemsWon.push(...gemDrops(R.kind === 'boss' || last ? 'boss' : 'stage', { got: gemsWon.length, lv: Rf.lvl }));
   let sealedNow = false;
   if (win) {
     if (!riftSealed(R.id)) RS.prog[R.id] = Math.min(Rf.stages.length - 1, R.stage + 1);
@@ -131,7 +135,7 @@ function riftFinish(win, msg, data) {
        back to the start once its last boss falls; Enter takes the player there; Start over clears it */
     else { const RP = RS.replay || (RS.replay = {}); if (last) delete RP[R.id]; else RP[R.id] = Math.min(Rf.stages.length - 1, R.stage + 1); }
     if (last) {
-      if (!riftSealed(R.id)) { sealedNow = true; RS.seals[R.id] = 1; RS.prog[R.id] = 0; st.crystals = (st.crystals || 0) + 300; st.pearls = (st.pearls || 0) + 30; lines.push([ICON.crystal, '+300 crystals for the seal']); lines.push([ICON.pearl, '+30 pearls']);
+      if (!riftSealed(R.id)) { sealedNow = true; gemsWon.push(...gemDrops('seal')) /* v480 MG */; RS.seals[R.id] = 1; RS.prog[R.id] = 0; st.crystals = (st.crystals || 0) + 300; st.pearls = (st.pearls || 0) + 30; lines.push([ICON.crystal, '+300 crystals for the seal']); lines.push([ICON.pearl, '+30 pearls']);
         const SPECIAL = { colours: 'orbit', basilica: 'veil', choir: 'bell', caldera: 'ember', belfry: 'tide' /* v391 B1 */ }[R.id], acc = SPECIAL === 'ember' ? rollAccessory(1, { r: 2, t: ACC_SPECIAL.ember.t }) /* (QA v386: Rift 0's charm a beginner's reward: Rare, starter stats) */ : SPECIAL ? rollAccessory(Math.round(Rf.lvl / 2), { bonus: 30, min: 4, t: ACC_SPECIAL[SPECIAL].t }) : rollAccessory(Math.round(Rf.lvl / 2), { bonus: 20, min: 2 }); if (SPECIAL) acc.sp = SPECIAL; acc.n = `${Rf.sigil} ${acc.n || ''}`.trim(); const got = accBank([acc]); got.kept.forEach(a => lines.push([accSVG(a), a.sp ? `${ACC_R[a.r].name} ${accName(a)}: ${ACC_SPECIAL[a.sp].what}` : `A ${Rf.sigil}-themed accessory: ${ACC_R[a.r].name} ${accName(a)}`]));
         const PL = RIFT_PLAN.find(r => r.id === R.id);
         if (PL.zero) { lines.push([ICON.trophy, `The ${Rf.sigil} Sigil is yours: the caldera is sealed`]); if (PL.gate && RIFT_GATES[PL.id]) lines.push([ICON.door, `${PL.gate.name} is open: a trial for the ${ANIMAS[PL.gate.anima].name}`]); }   // v435 AG
@@ -139,7 +143,11 @@ function riftFinish(win, msg, data) {
         const nx = PL.zero ? null : RIFT_PLAN[Rf.n]; if (PL.zero) lines.push([ICON.map, riftOpen('belfry') ? 'The Drowned Belfry is open on the map' : 'The Drowned Belfry opens once Tower floor 10 is beaten']); if (nx) lines.push([ICON.map, `${nx.name} is open on the map`]); if (sealCount() >= 12) { RS.rlyeh = 1; lines.push([ICON.star, "R'lyeh rises above the world"]); } }
       else { st.crystals = (st.crystals || 0) + 60; lines.push([ICON.crystal, '+60 crystals (the rift is already sealed)']); }
     }
-    const team = partyPets(); team.forEach(p => addBondTo(p, Math.round(bondLevelOf(p) / 6))); lines.push([ICON.heart, '+1/6 bond level for the party']);
+    /* v480 MG: a cleared stage before the last pays the crystals the arcade stages used to (CRYSTALS_PER_STAGE), and, with
+       the mini-games' whole bond level per play gone, a third of a bond level for the party (was a sixth), as a Tower floor */
+    if (!last) { st.crystals = (st.crystals || 0) + CRYSTALS_PER_STAGE; lines.push([ICON.crystal, `+${CRYSTALS_PER_STAGE} crystals`]); }
+    lines.push(...bankGems(gemsWon));
+    const team = partyPets(); team.forEach(p => addBondTo(p, Math.round(bondLevelOf(p) / 3))); lines.push([ICON.heart, '+1/3 bond level for the party']);
   } else { addXP(3); lines.push([ICON.heart, '+3 bond for trying']); }
   saveSoon(); updateHud();
   const nextStage = win && !last ? R.stage + 1 : null;
@@ -174,7 +182,11 @@ function gateFinish(win, msg, data) {
   let firstTime = false;
   if (win && RS.gck && RS.gck[id]) delete RS.gck[id];   /* v468 GP: a gate's boss checkpoint (st.rift.gck: its puzzle solved, its boss not yet beaten) is spent by the win */
   if (win) { if (!RS.gates[id]) { RS.gates[id] = 1; firstTime = true; st.animas.have[A.id] = Math.max(st.animas.have[A.id] || 0, 1); if (!st.animas.eq) st.animas.eq = A.id; lines.push([ICON.star, `${A.name} answers: the ${A.sign} Anima is unlocked`]); lines.push([ICON.sparkle, `Summon it in the Tower with the sigil button`]); }
-    else lines.push([ICON.trophy, 'Trial completed again']); st.crystals = (st.crystals || 0) + (firstTime ? 150 : 30); lines.push([ICON.crystal, `+${firstTime ? 150 : 30} crystals`]); }
+    else lines.push([ICON.trophy, 'Trial completed again']); st.crystals = (st.crystals || 0) + (firstTime ? 150 : 30); lines.push([ICON.crystal, `+${firstTime ? 150 : 30} crystals`]);
+    /* v480 MG: a gate pays its own Anima's gemstone (what its Ascension costs) every clear, a Starstone the first time (and
+       now and then after), and a third of a bond level for the party */
+    lines.push(...bankGems((data.gems || []).concat(gemDrops('gate', { gem: A.gem, first: firstTime }))));
+    partyPets().forEach(p => addBondTo(p, Math.round(bondLevelOf(p) / 3))); lines.push([ICON.heart, '+1/3 bond level for the party']); }
   else lines.push([ICON.heart, 'Retry any time: nothing is lost']);
   saveSoon(); updateHud();
   setTimeout(() => {

@@ -21,7 +21,7 @@ function openLaboratory(tab) {
       <div class="evo-actions">${petCount() >= 2 ? `<button class="btn primary" type="button" data-go="fusion">${ICON.fusion}Choose two pets to fuse</button>` : '<p class="note">Hatch a second pet to try fusion.</p>'}
       ${stones ? '' : `<button class="btn" type="button" data-go="laboratory" data-tab="shop">${ICON.crystal}Get a Fusion Stone</button>`}</div>`;
   } else if (labTab === 'shop') {
-    body = `<p class="note">You have <b>${cr}</b> crystals${stones ? ` and <b>${stones}</b> Fusion Stone${stones > 1 ? 's' : ''}` : ''}. Every Adventure stage you clear gives <b>${CRYSTALS_PER_STAGE} crystals</b> and every Tower floor <b>${CRYSTALS_PER_FLOOR}</b> (boss floors pay crystals on the first win only).</p>
+    body = `<p class="note">You have <b>${cr}</b> crystals${stones ? ` and <b>${stones}</b> Fusion Stone${stones > 1 ? 's' : ''}` : ''}. Every rift stage you clear gives <b>${CRYSTALS_PER_STAGE} crystals</b>${'' /* v480 MG: (was every Adventure stage) */} and every Tower floor <b>${CRYSTALS_PER_FLOOR}</b> (boss floors pay crystals on the first win only).</p>
       ${crystalPacksHTML()}${checkoutNoteHTML()}${stonePacksHTML()}   <!-- v460 META: the packs and the checkout (07h) -->
       <div class="packs">
         <button class="pack" type="button" data-go="stone-buy"${(st.crystals || 0) < FUSION_COST ? ' aria-disabled="true"' : ''}>${ICON.fusion}<b>1 Fusion Stone</b><span class="mono">${FUSION_COST} crystals</span></button>

@@ -268,7 +268,7 @@ function updateCozy() {
   const c = cozyScore();
   $('#cozyText').innerHTML = `<b>Cozy ${c}</b> · happiness drops ${Math.min(40, c)}% slower`;
 }
-function catMatch(id) { return drawerCat === 'all' || (drawerCat === 'excl' ? !!ITEMS[id].excl : ITEMS[id].cat === drawerCat); }
+function catMatch(id) { return drawerCat === 'all' || ITEMS[id].cat === drawerCat; }   // v480 MG: (no 'Map rewards' chip: those pieces are sold now)
 function renderDrawer() {
   $$('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === drawerTab)));
   const chips = $('#catChips'), grid = $('#drawerGrid');
@@ -279,7 +279,7 @@ function renderDrawer() {
     const ids = Object.keys(ITEMS).filter(id => ITEMS[id].cat !== 'none' && catMatch(id));
     html = ids.map(id => {
       const it = ITEMS[id], own = countOwned(id);
-      return `<button class="card-item${it.excl ? ' excl' : ''}" type="button" data-buy="${id}"><span class="thumb">${itemArt(id)}</span><b>${it.name}</b><span class="cz">Cozy +${it.cozy}</span>${it.excl ? `<span class="price reward">${ICON.planet}${own ? 'Won' : 'Map reward'}</span>` : priceHTML(it.price)}${own ? `<span class="own">×${own}</span>` : ''}</button>`;
+      return `<button class="card-item" type="button" data-buy="${id}"><span class="thumb">${itemArt(id)}</span><b>${it.name}</b><span class="cz">Cozy +${it.cozy}</span>${priceHTML(it.price)}${own ? `<span class="own">×${own}</span>` : ''}</button>`;   // v480 MG: (no map-reward pieces)
     }).join('');
   } else if (drawerTab === 'mine') {
     const ids = Object.keys(st.inv).filter(id => st.inv[id] > 0 && ITEMS[id] && catMatch(id));
@@ -313,10 +313,6 @@ function addRoomItem(id) {
 function buyItem(id) {
   const it = ITEMS[id];
   if (it.place === 'wall' && isOutdoor()) { toast('Wall pieces need an indoor room.'); sfx.wrong(); return; }
-  if (it.excl) {
-    if (st.inv[id]) { placeFromInv(id); return; }
-    toast(countOwned(id) ? `Your ${it.name} is already in the room.` : exclSource(id)); sfx.boop(); return;
-  }
   if (it.price && it.price.p && st.pearls < it.price.p) { openPearlShop(it.price.p - st.pearls); return; }
   if (!spend(it.price)) { toast(`You need ${it.price.c - st.coins} more coins. Activities earn coins.`); sfx.wrong(); return; }
   sfx.coin();

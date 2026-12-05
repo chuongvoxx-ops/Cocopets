@@ -208,7 +208,7 @@
         if (R.mode === 'ready') { c.font = `800 16px ${arcFont}`; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.6)'; c.fillStyle = '#FFFFFF'; c.strokeText('Tap to fly!', W / 2, X.H() * 0.72); c.fillText('Tap to fly!', W / 2, X.H() * 0.72); } c.restore(); },
     };
   }
-  const GLIDE = { name: 'The Sandstorm Flight', goal: 'Fly through twenty gaps in the fossil ribs', how: `Puff Flight in the fossil canyon: your pet flies right on its own. Tap anywhere to flap up; between flaps it falls. Fossil ribs reach down from the jaw and up from the sand: fly through the gap in each (some sway). Four hearts: hitting a rib or the sand costs one, with a moment's shield after; out of hearts, the storm carries you back to the last cairn (every fourth gap) with your hearts restored. Gusts blow up or down after a warning. ${GAPS} gaps and the way opens.`,
+  const GLIDE = { name: 'The Sandstorm Flight', goal: 'Fly through twenty gaps in the fossil ribs', how: `${'' /* v480 MG: (no longer named after Puff Flight, the removed mini-game) */}A flight through the fossil canyon: your pet flies right on its own. Tap anywhere to flap up; between flaps it falls. Fossil ribs reach down from the jaw and up from the sand: fly through the gap in each (some sway). Four hearts: hitting a rib or the sand costs one, with a moment's shield after; out of hearts, the storm carries you back to the last cairn (every fourth gap) with your hearts restored. Gusts blow up or down after a warning. ${GAPS} gaps and the way opens.`,
     layout: glideLayout, legend: { E: {} }, make: makeGlide };
 
   /* ---------- puzzle B: the Echo Chamber ----------

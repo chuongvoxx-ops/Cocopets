@@ -142,7 +142,7 @@ stageEl.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (!$('#giftWrap').hidden) return;
-  if (mapOpen && !arc.open) { if (!sheetWrap.hidden) closeSheet(); else if (!mapCard.hidden) closeStageCard(); else closeMap(); return; }
+  if (mapOpen && !arc.open) { if (!sheetWrap.hidden) closeSheet(); else if (!mapCard.hidden) closeMapCard() /* v480 MG */; else closeMap(); return; }
   if (mansionOpen) { if (!sheetWrap.hidden) closeSheet(); else closeMansion(); return; }
   if (!$('#resultWrap').hidden) $('#resultWrap').hidden = true;
   else if (!sheetWrap.hidden) closeSheet();

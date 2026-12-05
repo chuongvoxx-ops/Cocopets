@@ -37,7 +37,7 @@ var HubGeoGL = (() => {
   const EL = 0.62, SE = Math.sin(EL), CE = Math.cos(EL), V = [0, CE, SE], UP = [0, 0, 1];
   const LD = norm([-0.5, 0.32, 0.8]), LR = norm([0.55, -0.75, 0.38]), LS = norm([0.3, -0.35, 0.88]);
   const ID = 1230, INKID = 1231;
-  const P = { plain: 0, plaster: 1, plankH: 2, plankV: 3, stone: 4, stoneMoss: 5, stoneBig: 6, stoneSmall: 7, tile: 8, shingle: 9, tileS: 10, thatch: 11, iron: 12, brass: 13, glass: 14, crystal: 15, cloth: 16, leaf: 17, water: 18, soil: 19, ink: 20, paper: 21, gloss: 22, lamp: 23, flag: 24, wood: 25, dressed: 26, marble: 27, rune: 28 };
+  const P = { plain: 0, plaster: 1, plankH: 2, plankV: 3, stone: 4, stoneMoss: 5, stoneBig: 6, stoneSmall: 7, tile: 8, shingle: 9, tileS: 10, thatch: 11, iron: 12, brass: 13, glass: 14, crystal: 15, cloth: 16, leaf: 17, water: 18, soil: 19, ink: 20, paper: 21, gloss: 22, lamp: 23, flag: 24, wood: 25, dressed: 26, marble: 27, rune: 28, blossom: 29, bark: 30 };
   const KIT = () => { let H = null; try { H = globalThis.HubGeo || null; } catch (e) { H = null; } return H && H._kit && H._kit.gl ? H._kit : null; };
   const GPU = () => { let G = null; try { G = globalThis.HubGPU || null; } catch (e) { G = null; } return G && typeof G.bake === 'function' ? G : null; };   // (24e loads after this file: read it late, from globalThis)
   const STATS = { models: 0, buildMs: 0, rays: 0, verts: 0, tris: 0, bakes: 0, bakeMs: 0, pics: 0, bytes: 0, misses: 0, fails: 0, released: 0, flats: 0 };
@@ -192,6 +192,7 @@ var HubGeoGL = (() => {
   // a solid's material in the town's patterns, from 24b's material objects (and their colours when made inline)
   function defSub(K, mt, n) {
     const M = K.M; if (!mt) return P.plain;
+    if (mt.gl && P[mt.gl] != null) return P[mt.gl];   // (v480 TB: a material may name its GPU pattern: 'rune' glows, 'lamp' is warm light, ...)
     if (mt === M.iron) return P.iron; if (mt === M.brass) return P.brass; if (mt === M.copper) return P.iron;
     if (mt === M.slate) return n[2] > 0.2 && n[2] < 0.97 ? P.shingle : P.dressed;
     if (mt === M.tile || mt === M.tileM) return n[2] > 0.2 && n[2] < 0.97 ? P.tile : P.plain;
@@ -302,7 +303,7 @@ var HubGeoGL = (() => {
       const F = p.M.f[i]; if (F.length < 3) continue; const n = norm(cross(sub(Wv[F[1]], Wv[F[0]]), sub(Wv[F[2]], Wv[F[0]])));
       if (!(dot(n, V) > 0.002)) continue;
       const mt = mats[p.M.mat[i]] || mats[0] || {}; const base = parseCol(mt.base) || [200, 190, 180, 1];
-      const isT = mt.a != null && mt.a < 0.9; if (isT) trans = true;
+      const isT = mt.a != null && mt.a < 0.9 && !mt.glo; if (isT) trans = true;   // (v480 TB: glo: see-through in 2D, solid glass on the GPU)
       const fc = { col: base, sk: defSub(K, mt, n), decals: 0 }, cls = shadeClass(mt, base);
       const pts = F.map(k => Wv[k]);
       let recs = null, face = null;
@@ -395,6 +396,190 @@ var HubGeoGL = (() => {
     return m.done;
   }
 
+  /* ======================= (v480 TB) the great cherry tree by the fountain: the town's centrepiece ======================= */
+  /* The user (2026-12-05): "The main pink tree hasn't been redrawn yet in gpu ... This is the main decorative part in town better make it
+     extra beautiful". A model of its own (24b's bigtree scene stays the 2D picture, and what draws until this one is baked): a sturdy, gnarled
+     trunk of twisting ridges with a flared root plate, five limbs and their twigs reaching up into a crown of some fifty blossom clouds in
+     three depths (deep rose underneath and behind, pale shell-pink on top and in front, a few nearly white), bumpy like real clusters, each
+     covered in five-petalled florets (TB-MAT 29), sprigs of blossom drooping round the rim; light through the petals on the shadow side,
+     a soft pink rim, the crown's own shadow on the limbs and in its hollows (rays against its clouds, worked out once). Two pictures per
+     zoom, the wood and the crown, so the crown can sway; under them a soft dappled shade with petals strewn on the ground (in the wood's
+     picture). Every frame: two drawImage for the tree, a pool of falling petals (14, 6 with Fewer effects) and two soft glows of light in
+     the crown, no GL. The pet walking behind the tree sees the crown thin as every building's roof does. */
+  const TREE = { m: null, pics: new Map(), jobs: new Map(), petals: [], lastT: 0, pend: new Set(), spr: null, failed: 0 };
+  const PINK = [[238, 128, 162], [243, 150, 182], [247, 178, 204], [233, 112, 150], [222, 96, 136], [252, 212, 226]];
+  // a surface from a grid of points: smooth normals from its neighbours (turned outward by `out`), ink hull from its back half
+  function emitGrid(m, nu, nv, pt, wrap, colf, sk, out, o) {
+    o = o || {}; const P2 = [], base = m.vp.length / 3, id = ID + sk / 100;
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P2.push(pt(wrap ? (i % nu) / nu : i / nu, j / nv));
+    const at = (i, j) => P2[clamp(j, 0, nv) * (nu + 1) + (wrap ? ((i % nu) + nu) % nu : clamp(i, 0, nu))];
+    const N2 = [];
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const p = at(i, j), cr = cross(sub(at(i + 1, j), at(i - 1, j)), sub(at(i, j + 1), at(i, j - 1))); let n = norm(cr);
+      if (!(len(cr) > 1e-4) || j === 0 || j === nv) n = norm(sub(p, out(p)));   /* (a pole: its neighbours meet in a point, the normal is the radius) */ if (dot(n, sub(p, out(p))) < 0) n = mul(n, -1); N2.push(n);
+      const c = colf(i / nu, j / nv, p), q = DZ ? add(p, mul(V, DZ)) : p; m.vp.push(q[0], q[1], q[2]); m.vn.push(n[0], n[1], n[2]); m.vid.push(id); m.vcol.push(pack(c)); m.vcls.push(0); m.vocc.push(-1); m.vsh.push(3); m.vsk.push(o.sph == null ? -1 : o.sph); }
+    const ix = (i, j) => base + j * (nu + 1) + i;
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) m.ix.push(ix(i, j), ix(i + 1, j), ix(i + 1, j + 1), ix(i, j), ix(i + 1, j + 1), ix(i, j + 1));
+    if (o.ink) { const hb = m.hp.length / 3, th = o.ink, back = mul(V, -0.03 + DZ);
+      for (let k = 0; k < P2.length; k++) { const q = add(add(P2[k], mul(N2[k], th)), back); m.hp.push(q[0], q[1], q[2]); m.hn.push(N2[k][0], N2[k][1], N2[k][2]); m.hcc.push(pack(o.inkCol || INKC)); }
+      const hix = (i, j) => hb + j * (nu + 1) + i;
+      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const n0 = N2[j * (nu + 1) + i], n1 = N2[(j + 1) * (nu + 1) + i + 1]; if (dot(n0, V) > 0.02 || dot(n1, V) > 0.02) continue; m.hix.push(hix(i, j), hix(i + 1, j + 1), hix(i + 1, j), hix(i, j), hix(i, j + 1), hix(i + 1, j + 1)); }
+      }
+  }
+  // a branch or the trunk: a tube along a path of points, radius r(u), gnarled ridges twisting up it
+  function emitBranch(m, path, r, col, o) {
+    o = o || {}; const n = path.length, seg = o.seg || 10, T = [];
+    for (let i = 0; i < n; i++) T.push(norm(sub(path[Math.min(n - 1, i + 1)], path[Math.max(0, i - 1)])));
+    let b1 = Math.abs(T[0][2]) < 0.9 ? norm(cross(T[0], UP)) : [1, 0, 0]; const F = [];
+    for (let i = 0; i < n; i++) { if (i) { const b2 = sub(b1, mul(T[i], dot(b1, T[i]))); b1 = len(b2) > 1e-4 ? norm(b2) : b1; } F.push([b1, cross(T[i], b1)]); }
+    const g = o.gnarl || 0, tw = o.twist || 0;
+    const pt = (u, v) => { const fi = v * (n - 1), i0 = Math.min(n - 2, Math.floor(fi)), f = fi - i0, c0 = add(mul(path[i0], 1 - f), mul(path[i0 + 1], f)), fr = F[f < 0.5 ? i0 : i0 + 1], a = u * TAU, aa = a + v * tw,
+      rr = r(v) * (1 + g * (0.13 * Math.sin(aa * 3 + 0.7) + 0.07 * Math.sin(aa * 7 + v * 9) + 0.05 * Math.sin(a * 2 + v * 17))); return add(c0, add(mul(fr[0], Math.cos(a) * rr), mul(fr[1], Math.sin(a) * rr))); };
+    const out = p => { let best = path[0], bd = 1e9; for (const q of path) { const d = len(sub(p, q)); if (d < bd) { bd = d; best = q; } } return best; };
+    emitGrid(m, seg, o.rings || (n - 1) * 2, pt, true, () => col, P.bark, out, { ink: o.ink == null ? 0.09 : o.ink, inkCol: [58, 30, 34, 1] });
+  }
+  // a cloud of blossom: a bumpy squashed sphere (its own seed), flatter beneath
+  function emitCloud(m, c, r, col, sd, o) {
+    o = o || {}; const nu = o.nu || 16, nv = o.nv || 10, sz = o.sz || 0.86;
+    const lk = o.smooth ? 0.35 : 1, pt = (u, v) => { const th = (0.001 + 0.998 * v) * Math.PI, ph = u * TAU, st = Math.sin(th), ct = Math.cos(th);
+      const d = 1 + lk * st * (0.07 * Math.sin(ph * 5 + sd) * Math.sin(th * 4 + sd * 1.3) + 0.035 * Math.sin(ph * 9 + th * 7 + sd * 2.1) + 0.015 * Math.sin(ph * 14 + sd * 3.7));   // (the lumps fade out at the poles: no pinch)
+      return [c[0] + r * st * Math.cos(ph) * d, c[1] + r * st * Math.sin(ph) * d * 0.92, c[2] + r * ct * (ct < 0 ? 0.8 : 1) * sz * d]; };
+    emitGrid(m, nu, nv, pt, true, () => col, 29, () => c, { ink: o.ink == null ? 0.1 : o.ink, inkCol: [92, 34, 62, 1], sph: o.sph });
+  }
+  function treeBuild(low) {
+    /* (v480 TB round 2) a storybook crown: distinct big puffs in layered rows (a back row high, a middle row, a front row low and
+       nearest, two on top, two hanging at the sides), each a smooth ball with its own ink line; hidden cores fill the gaps behind */
+    const m = newModel(); m.vsk = []; m.sph = []; m.hcc = []; const R = rnd(4801), cy = -2.4, C0 = [0, cy - 1.5, 17.5], E = [14.5, 8.0, 8.5];
+    const blobs = [], J = () => (R() - 0.5) * 1.6;
+    blobs.push([0, cy - 6, 17.5, 6.2, 0], [-7, cy - 5.4, 16.5, 5.2, 0], [7, cy - 5.4, 16.5, 5.2, 0]);   // (cores: kept behind the middle row, they close the gaps)
+    for (const x of [-9.4, -4.7, 0, 4.7, 9.4]) blobs.push([x + J(), cy - 6.4 + J(), 21.6 + J() * 0.6 - Math.abs(x) * 0.26, 4.4 + R() * 0.8, 1]);         // back row, a dome
+    for (const x of [-4.4, 0, 4.4]) blobs.push([x + J() * 0.5, cy - 4.2, 25.4 + (x ? -0.9 : 0.5), x ? 4.0 + R() * 0.3 : 4.5, 3]);                            // the top
+    for (const x of [-12.4, -7.5, -2.5, 2.5, 7.5, 12.4]) blobs.push([x + J() * 0.5, cy - 1.6 + J() * 0.5, 18.2 + J() - Math.abs(x) * 0.24, Math.abs(x) > 12 ? 3.8 + R() * 0.5 : 4.3 + R() * 1.1, 1]);   // middle row
+    for (const x of [-9.6, -4.8, 0, 4.8, 9.6]) blobs.push([x + J() * 0.5, cy + 3.4 + J() * 0.4, 14.2 + J() * 0.8 - Math.abs(x) * 0.16, 4.0 + R() * 1.1, 2]);   // front row
+    blobs.push([-13.6, cy + 0.6, 13.2, 3.4, 2], [13.4, cy + 0.6, 13.4, 3.3, 2]);                                                                   // hanging at the sides
+    // (each row nudged toward the camera along the line of sight - the same place in the picture - so the nearer row's ink line and
+    // body always lie over the row behind: the rows sit closely stacked in depth and would otherwise poke through each other)
+    const rowDZ = (kind, y) => kind === 2 ? 5.0 : kind === 3 ? 1.2 : kind === 1 && y > cy - 3 ? 2.6 : 0;
+    blobs.forEach(([x, y, z, r, kind]) => { const q = add([x, y, z], mul(V, rowDZ(kind, y))); m.sph.push([q[0], q[1], q[2], r * 0.9]); });
+    // the wood: the gnarled trunk and roots (kept), limbs up into the crown, twigs peeking out between the front puffs
+    const bark = [110, 72, 60, 1], barkL = [124, 84, 66, 1], trunkTop = [0.4, cy, 9.0];
+    const tp = [[0, cy, -0.6], [-0.25, cy, 2.2], [0.15, cy - 0.1, 4.6], [0.55, cy, 7.0], trunkTop];
+    emitBranch(m, tp, v => 2.55 - 1.0 * Math.sqrt(v) + (v < 0.12 ? (0.12 - v) * 6 : 0), bark, { seg: low ? 12 : 18, rings: low ? 8 : 14, gnarl: 1, twist: 2.2, ink: 0.11 });
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.35 + R() * 0.3, dx = Math.cos(a), dy = Math.sin(a) * 0.75, L = 3.6 + R() * 1.4;
+      emitBranch(m, [[dx * 1.3, cy + dy * 1.3, 1.6], [dx * 2.4, cy + dy * 2.4, 0.5], [dx * L, cy + dy * L, -0.15], [dx * (L + 1.0), cy + dy * (L + 1.0), -0.6]], v => 1.05 - 0.8 * v, bark, { seg: 8, rings: 6, gnarl: 0.6, twist: 1 }); }
+    const curve = (a, b, bend) => { const mid = add(mul(add(a, b), 0.5), bend), path = []; for (let k = 0; k <= 5; k++) { const u = k / 5; path.push(add(add(mul(a, (1 - u) * (1 - u)), mul(mid, 2 * u * (1 - u))), mul(b, u * u))); } return path; };
+    for (const [tx, ty, tz, w] of [[-9, cy - 2, 17, 1.2], [-3.5, cy - 3, 20, 1.15], [3.5, cy - 3, 20, 1.15], [9, cy - 2, 17, 1.2], [0, cy - 5, 22, 1.0]]) emitBranch(m, curve(trunkTop, [tx, ty, tz], [tx * 0.15, 0, -1.5]), v => w - 0.75 * v, barkL, { seg: 9, rings: 8, gnarl: 0.5, twist: 1.5 });
+    // (twigs into the gaps of the front row, so a little dark wood shows between the puffs, as in a storybook cherry)
+    for (const [tx, tz] of [[-7.2, 9.7], [7.0, 9.9]]) { const end = [tx, cy + 5.2, tz]; emitBranch(m, curve(trunkTop, end, [tx * 0.15, 0.6, -0.9]), v => 0.7 - 0.4 * v, bark, { seg: 7, rings: 6, gnarl: 0.3, ink: 0.08 }); }
+    m.woodEnd = { v: m.vp.length / 3, i: m.ix.length, hv: m.hp.length / 3, hi: m.hix.length };
+    // the puffs: the top and back row the palest, the front row a warmer mid pink, one or two rosier; smooth balls, a clear ink line each
+    const COL = { 1: [246, 172, 198], 2: [241, 150, 180], 3: [250, 190, 212] };
+    blobs.forEach(([x, y, z, r, kind], bi) => { let col = kind === 0 ? [228, 120, 156] : COL[kind]; const q = R(); if (kind !== 0 && q < 0.18) col = [236, 136, 168]; else if (kind !== 0 && q > 0.86) col = [250, 194, 214];
+      DZ = rowDZ(kind, y);
+      emitCloud(m, [x, y, z], r, col, bi * 1.37 + 0.4, { sph: bi, nu: low ? 18 : kind === 0 ? 14 : 36, nv: low ? 10 : kind === 0 ? 9 : 20, ink: kind === 0 ? 0 : 0.2, smooth: 1 }); DZ = 0; });
+    m.C0 = C0; m.E = E; m.blobs = blobs; return m;
+  }
+  // light for the tree: rays toward the sun through the crown's clouds (soft: how deep they pass), occlusion by the clouds round about
+  function treeShade(m, budget) {
+    const t0 = now(), n = m.vp.length / 3, S2 = m.sph, low = lowFx();
+    if (!m.lit) { m.lit = new Float32Array(n); m.ao = new Float32Array(n); while (m.vsk.length < n) m.vsk.push(-1); }
+    const through = (o, d, skip) => { let tot = 0; for (let s = 0; s < S2.length; s++) { if (s === skip) continue; const q = S2[s], cx = q[0] - o[0], cy2 = q[1] - o[1], cz = q[2] - o[2], tca = cx * d[0] + cy2 * d[1] + cz * d[2]; if (tca < -q[3]) continue; const d2 = cx * cx + cy2 * cy2 + cz * cz - tca * tca, r2 = q[3] * q[3]; if (d2 >= r2) continue; tot += 2 * Math.sqrt(r2 - d2); if (tot > 6) break; } STATS.rays++; return tot; };
+    const dirs = []; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; dirs.push([Math.cos(a), Math.sin(a)]); }
+    let i = m.vi;
+    for (; i < n; i++) { if ((i & 63) === 0 && now() - t0 > budget) break;
+      const p = [m.vp[i * 3], m.vp[i * 3 + 1], m.vp[i * 3 + 2]], nr = [m.vn[i * 3], m.vn[i * 3 + 1], m.vn[i * 3 + 2]], o = add(p, mul(nr, 0.06)), sk = m.vsk[i];
+      const d = through(o, LD, sk); let lit = Math.exp(-d * 0.2); if (dot(nr, LD) < -0.1) lit *= 0.5;
+      let ao = 1; if (!low) { const t1 = Math.abs(nr[2]) < 0.9 ? norm(cross(nr, UP)) : [1, 0, 0], t2 = cross(nr, t1); let oc = 0; for (const [ca, sa] of dirs) { const dd = norm(add(mul(nr, 0.7), add(mul(t1, ca * 0.7), mul(t2, sa * 0.7)))); oc += Math.min(1, through(o, dd, sk) / 3.5); } ao = 1 - oc / dirs.length * (sk >= 0 ? 0.4 : 0.6); }
+      // the crown's heart and underside are darker; the wood darker low under the crown's shade
+      if (sk >= 0) { const q = sub(p, m.C0), rr = Math.hypot(q[0] / m.E[0], q[1] / m.E[1], q[2] / m.E[2]); ao *= 0.74 + 0.26 * clamp((rr - 0.45) / 0.6, 0, 1); }
+      m.lit[i] = clamp(lit, 0, 1); m.ao[i] = clamp(ao, 0.25, 1); }
+    m.vi = i; return i >= n;
+  }
+  // the model's two meshes: the wood (with its ink) and the crown (with its ink), same frame
+  function treeFinish(m) {
+    const n = m.vp.length / 3, W = m.woodEnd, mk = (vs, ve, is, ie, src) => { const nv = ve - vs, pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), att = new Float32Array(nv * 3), ix = [];
+        for (let k = 0; k < nv; k++) { const g = vs + k; for (let c = 0; c < 3; c++) pos[k * 3 + c] = src.p[g * 3 + c]; if (src.hull) { for (let c = 0; c < 3; c++) nrm[k * 3 + c] = src.n[g * 3 + c] * 2; att[k * 3] = INKID; att[k * 3 + 1] = src.cc[g]; att[k * 3 + 2] = 1; } else { const Lf = 1 + m.lit[g]; for (let c = 0; c < 3; c++) nrm[k * 3 + c] = src.n[g * 3 + c] * Lf; att[k * 3] = m.vid[g]; att[k * 3 + 1] = m.vcol[g]; att[k * 3 + 2] = Math.min(0.998, m.ao[g]); } }
+        for (let k = is; k < ie; k++) ix.push(src.i[k] - vs); return nv ? { pos, nrm, att, idx: nv > 65535 ? new Uint32Array(ix) : new Uint16Array(ix), nv, ntri: ix.length / 3, gl: null } : null; };
+    const V0 = { p: m.vp, n: m.vn, i: m.ix }, H0 = { p: m.hp, n: m.hn, i: m.hix, hull: true, cc: m.hcc };
+    m.wood = mk(0, W.v, 0, W.i, V0); m.crown = mk(W.v, n, W.i, m.ix.length, V0); m.woodInk = mk(0, W.hv, 0, W.hi, H0); m.crownInk = mk(W.hv, m.hp.length / 3, W.hi, m.hix.length, H0);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const A of [m.vp, m.hp]) for (let k = 0; k < A.length; k += 3) { const sx = A[k], sy = A[k + 1] * SE - A[k + 2] * CE; if (sx < x0) x0 = sx; if (sx > x1) x1 = sx; if (sy < y0) y0 = sy; if (sy > y1) y1 = sy; }
+    m.bb = [x0 - 9, y0, x1 + 9, y1 + 4];   // (room for the shade and the strewn petals on the ground)
+    STATS.verts += n + m.hp.length / 3; STATS.tris += (m.ix.length + m.hix.length) / 3;
+    m.vp = m.vn = m.vid = m.vcol = m.vcls = m.vocc = m.vsh = m.vsk = m.ix = m.hp = m.hn = m.hix = m.hcc = null; m.lit = m.ao = null; m.sph = null; m.done = true;
+  }
+  function treeStep(budget) {
+    const t0 = now(), low = lowFx();
+    if (!TREE.m) { TREE.m = treeBuild(low); TREE.m.low = low; TREE.m.vi = 0; TREE.m.stage = 1; }
+    const m = TREE.m; if (m.done) return true;
+    if (m.stage === 1 && treeShade(m, budget - (now() - t0))) m.stage = 2;
+    if (m.stage === 2) treeFinish(m);
+    STATS.buildMs += now() - t0; return m.done;
+  }
+  function treeRender(Tpx) {
+    const m = TREE.m, t0 = now(); if (!m || !m.done) return null;
+    const pad = Math.ceil(Tpx * 0.4) + 3, [x0, y0, x1, y1] = m.bb.map(v => v * Tpx), ox = Math.ceil(-x0 + pad), oy = Math.ceil(-y0 + pad), Wd = Math.ceil(x1 - x0 + pad * 2), Ht = Math.ceil(y1 - y0 + pad * 2);
+    if (Wd > 4096 || Ht > 4096) return null;
+    const Sg = { px: [1, 0, 0], py: [0, SE, -CE], pd: mul(V, 1 / 7), cl: [2 * Tpx / Wd, 2 * ox / Wd - 1, -2 * Tpx / Ht, 1 - 2 * oy / Ht], v: V, lk: LD, ls: LS, lr: LR, up: UP, low: lowFx(), rim: [1.0, 0.86, 0.9], amb: [1, 1, 1], t: 0 };
+    const I3 = { R0: [1, 0, 0], R1: [0, 1, 0], R2: [0, 0, 1], T: [0, 0, 0], glow: 0, kind: 0, alpha: 1 };
+    const pass = list => { const items = list.filter(Boolean).map(mesh => Object.assign({ mesh }, I3)); if (!items.length) return null; const glc = GLM.render(Wd, Ht, Sg, items); if (!glc) return null; const cv = document.createElement('canvas'); cv.width = Wd; cv.height = Ht; return { cv, glc }; };
+    // the wood's picture: the dappled shade and strewn petals on the ground first, then the trunk and limbs
+    const A = pass([m.woodInk, m.wood]); if (!A) return null; const g = A.cv.getContext('2d');
+    { const T = Tpx, gx = ox + 2.5 * T, gy = oy - 3.5 * T * SE, rx = 12.5 * T, ry = 5.4 * T, R = rnd(77); g.save(); g.translate(gx, gy); g.scale(1, ry / rx); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx); gr.addColorStop(0, 'rgba(70,40,60,.26)'); gr.addColorStop(0.65, 'rgba(70,40,60,.16)'); gr.addColorStop(1, 'rgba(70,40,60,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill();
+      g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 26; i++) { const a = R() * TAU, d = Math.sqrt(R()) * rx * 0.85, r2 = T * (0.5 + R() * 0.9), dg = g.createRadialGradient(Math.cos(a) * d, Math.sin(a) * d, 0, Math.cos(a) * d, Math.sin(a) * d, r2); dg.addColorStop(0, 'rgba(0,0,0,.55)'); dg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = dg; g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, r2, 0, TAU); g.fill(); } g.restore();
+      for (let i = 0; i < 46; i++) { const a = R() * TAU, d = Math.sqrt(R()) * 14 * T, px = ox + Math.cos(a) * d, py = oy + (Math.sin(a) * d * 0.45 - 1.4 * T) * 1, s = T * (0.2 + R() * 0.12); g.save(); g.translate(px, py); g.rotate(R() * TAU); g.fillStyle = R() < 0.35 ? '#FFE6EF' : '#F7B3CB'; g.beginPath(); g.ellipse(0, 0, s, s * 0.6, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(200,90,130,.35)'; g.beginPath(); g.ellipse(s * 0.2, s * 0.15, s * 0.5, s * 0.3, 0, 0, TAU); g.fill(); g.restore(); } }
+    g.drawImage(A.glc, 0, 0, Wd, Ht, 0, 0, Wd, Ht);
+    const B = pass([m.crownInk, m.crown]); if (!B) return null; B.cv.getContext('2d').drawImage(B.glc, 0, 0, Wd, Ht, 0, 0, Wd, Ht);
+    const dt = now() - t0; STATS.bakes++; STATS.bakeMs += dt;
+    const pic = { wood: A.cv, crown: B.cv, ox, oy, bytes: Wd * Ht * 8 }; STATS.pics += 2; STATS.bytes += pic.bytes; return pic;
+  }
+  function treeJob(key, Tpx) {
+    return () => { if (!usable()) { TREE.pend.delete(key); return true; }
+      if (!treeStep(win('__HUBGEO_SYNC') ? 1e9 : 6)) return false;
+      let pic = null; try { pic = treeRender(Tpx); } catch (e) { STATS.fails++; if (win('__HUBGEO_DEBUG')) console.log('TBGL tree failed', e && e.stack); }
+      TREE.pend.delete(key); TREE.jobs.delete(key);
+      if (pic) { TREE.pics.set(key, pic); const G = GPU(); if (G && typeof G.pic === 'function') { try { G.pic('tb:' + key + ':w', pic.wood, () => dropTree(key)); G.pic('tb:' + key + ':c', pic.crown, () => dropTree(key)); } catch (e) {} } }
+      else TREE.failed = (TREE.failed || 0) + 1;
+      return true; };
+  }
+  function dropTree(key) { const p = TREE.pics.get(key); if (!p) return; TREE.pics.delete(key); STATS.bytes -= p.bytes; STATS.pics -= 2; }
+  // a falling petal's picture (one, scaled)
+  function petalSpr() { if (TREE.spr) return TREE.spr; const cv = document.createElement('canvas'); cv.width = 24; cv.height = 16; const g = cv.getContext('2d'), gr = g.createLinearGradient(2, 2, 22, 14); gr.addColorStop(0, '#FFF0F5'); gr.addColorStop(0.6, '#F7B3CB'); gr.addColorStop(1, '#E8869F'); g.fillStyle = gr; g.beginPath(); g.moveTo(2, 8); g.quadraticCurveTo(8, 0, 20, 4); g.quadraticCurveTo(23, 8, 20, 12); g.quadraticCurveTo(8, 16, 2, 8); g.fill(); g.strokeStyle = 'rgba(160,60,100,.45)'; g.lineWidth = 1; g.stroke(); return (TREE.spr = cv); }
+  // the drawer for 'bigtree': true when it drew (the GPU pictures are ready), false to let 24b draw its picture
+  function custom(kind, c, X, Y, k, t, o, entry) {
+    if (kind !== 'bigtree' || SKIP.bigtree || (TREE.failed || 0) >= 2 || !usable()) return false;
+    const tr = c.getTransform ? c.getTransform() : null, dpr = clamp(tr ? Math.hypot(tr.a, tr.b) : 1, 0.5, 3), res = k * dpr, rb = Math.pow(1.05, Math.round(Math.log(res) / Math.log(1.05))), Tpx = rb * 10, sc = k * 10 / Tpx;
+    const key = 'bigtree|' + Tpx.toFixed(2), P2 = TREE.pics.get(key);
+    if (!P2) { if (!PROBE) STATS.misses++;
+      let fn = TREE.jobs.get(key); if (!fn) { fn = treeJob(key, Tpx); TREE.jobs.set(key, fn); }
+      const G = GPU(), sync = win('__HUBGEO_SYNC');
+      if (sync) { let guard = 0; while (!fn() && guard++ < 2000); }
+      else if (G) { if (!(typeof G.queued === 'function' && G.queued('tb:' + key))) { try { G.bake('tb:' + key, fn, { x: entry && entry.x, y: entry && entry.y }); } catch (e) {} } }
+      else if (!PROBE) fn();   // (no queue: a slice a frame)
+      if (PROBE) return true;
+      const Q = TREE.pics.get(key); if (!Q) return false; return custom(kind, c, X, Y, k, t, o, entry); }
+    const G = GPU(); if (G && typeof G.touch === 'function') { try { G.touch('tb:' + key + ':w'); G.touch('tb:' + key + ':c'); } catch (e) {} }
+    if (PROBE) return true;
+    const fade = o && o.fade != null ? clamp(o.fade, 0, 1) : 1, x0 = X - P2.ox * sc, y0 = Y - P2.oy * sc, w = P2.wood.width * sc, h = P2.wood.height * sc, ga = c.globalAlpha;
+    c.drawImage(P2.wood, x0, y0, w, h);
+    // the crown sways gently (a slow drift and a quicker shiver), thinning when the pet is behind it
+    const sx = (Math.sin(t * 0.55 + 0.4) * 0.9 + Math.sin(t * 1.35) * 0.3) * k, sy = Math.sin(t * 0.8) * 0.25 * k;
+    c.globalAlpha = ga * (0.35 + 0.65 * fade); c.drawImage(P2.crown, x0 + sx, y0 + sy, w, h); c.globalAlpha = ga;
+    // soft light caught in the crown, and petals drifting down
+    const glow2 = (gx, gy, r, a) => { if (G && typeof G.glow === 'function') G.glow(c, gx, gy, r, '#FFE4EE', a); else glowFallback(c, gx, gy, r, a); };
+    const top = Y - 24 * CE * 10 * k;
+    glow2(X - 5 * 10 * k + sx, top + 30 * k, 60 * k, (0.12 + 0.04 * Math.sin(t * 0.9)) * fade); glow2(X + 4 * 10 * k + sx, top + 70 * k, 44 * k, (0.08 + 0.04 * Math.sin(t * 1.3 + 1)) * fade);
+    const n = lowFx() ? 6 : 14, pet = TREE.petals, spr = petalSpr(), dt = Math.min(0.1, Math.max(0, t - (TREE.lastT || t))); TREE.lastT = t;
+    while (pet.length < n) pet.push({ u: Math.random(), x: (Math.random() - 0.5) * 22, y: (Math.random() - 0.5) * 10, z: 6 + Math.random() * 16, vz: 1.1 + Math.random() * 0.9, ph: Math.random() * TAU, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 3, life: 0 });
+    if (pet.length > n) pet.length = n;
+    for (const q of pet) { q.z -= q.vz * dt; q.x += (Math.sin(t * 1.3 + q.ph) * 0.9 + 0.35) * dt; q.rot += q.vr * dt; q.life += dt;
+      if (q.z <= 0) { q.x = (Math.random() - 0.5) * 28; q.y = (Math.random() - 0.5) * 12; q.z = 12 + Math.random() * 12; q.life = 0; }
+      const px = X + q.x * 10 * k, py = Y + ((q.y - 2.4) * SE - q.z * CE) * 10 * k, s = (7 + 3 * Math.sin(q.ph)) * k, a = Math.min(1, q.life / 0.6, q.z / 1.5) * 0.92;
+      c.globalAlpha = ga * a; c.save(); c.translate(px, py); c.rotate(q.rot); c.scale(1, 0.55 + 0.45 * Math.abs(Math.sin(t * 2.2 + q.ph))); c.drawImage(spr, -s / 2, -s / 3, s, s * 0.66); c.restore(); }
+    c.globalAlpha = ga;
+    return true;
+  }
+  function glowFallback(c, x, y, r, a) { const K = KIT(); try { if (globalThis.HubGeo && HubGeo.glow) HubGeo.glow(c, x, y, r, '#FFE4EE', a); } catch (e) {} void K; }
+  function treeRelease() { for (const k of [...TREE.pics.keys()]) dropTree(k); TREE.pics.clear(); TREE.pend.clear(); TREE.jobs.clear(); TREE.petals.length = 0; const m = TREE.m; if (m && m.done) for (const q of [m.wood, m.crown, m.woodInk, m.crownInk]) if (q) GLM.free(q); }
+  const treeOn = () => !SKIP.bigtree && (TREE.failed || 0) < 2 && usable();
   /* ======================= the picture ======================= */
   const models = new Map(), pics = new Map(), pend = new Map();
   let tick = 0;
@@ -451,6 +636,7 @@ var HubGeoGL = (() => {
   let PROBE = null;
   function sprite(S, key, Tpx, entry, kind) {
     if (SKIP[kind] || !S || !S.parts || !S.parts.length) return null;
+    if (kind === 'bigtree' && treeOn()) return null;   // (v480 TB: the great cherry has its own model; its 2D picture holds until that is baked)
     const pk = key + '|' + Tpx.toFixed(2), p = pics.get(pk);
     if (p) { p.at = ++tick; const G = GPU(); if (G && typeof G.touch === 'function') { try { G.touch('tb:' + pk); } catch (e) {} } return p; }
     if (!usable()) return null;
@@ -476,6 +662,7 @@ var HubGeoGL = (() => {
   }
   // drop every picture and the meshes' GPU buffers (the town was left); the next visit bakes again from the kept models
   function release() {
+    treeRelease();
     for (const m of models.values()) { if (m.mesh) GLM.free(m.mesh); if (m.hull) GLM.free(m.hull); if (m.trans) GLM.free(m.trans); }
     const K = KIT(); for (const pk of pics.keys()) { const G = GPU(); if (G && typeof G.unpic === 'function') { try { G.unpic('tb:' + pk); } catch (e) {} } }
     pics.clear(); pend.clear(); STATS.pics = 0; STATS.bytes = 0; STATS.released++;
@@ -483,7 +670,7 @@ var HubGeoGL = (() => {
   }
   // (a dropped picture: TP's memory cap let it go)
   function dropPic(k) { const pk = String(k).replace(/^tb:/, ''), p = pics.get(pk); if (p) { STATS.bytes -= p.bytes; STATS.pics--; pics.delete(pk); } }
-  function hook() { const K = KIT(); if (!K) return false; K.gl.setGL({ sprite }); const G = GPU(); if (G && typeof G.onRelease === 'function') { try { G.onRelease(release); } catch (e) {} } if (G && typeof G.onWarm === 'function') { try { G.onWarm(warm); } catch (e) {} } return true; }   // (both register once: HubGPU keeps a callback a single time)
+  function hook() { const K = KIT(); if (!K) return false; K.gl.setGL({ sprite, custom }); const G = GPU(); if (G && typeof G.onRelease === 'function') { try { G.onRelease(release); } catch (e) {} } if (G && typeof G.onWarm === 'function') { try { G.onWarm(warm); } catch (e) {} } return true; }   // (both register once: HubGPU keeps a callback a single time)
   hook(); if (HASW) setTimeout(hook, 0);   // (again once every file has loaded: TP's HubGPU comes after this one)
   return { sprite, release, warm, skip: kind => { SKIP[kind] = 1; }, stats: () => Object.assign({}, STATS, { pending: pend.size, held: pics.size, mb: +(STATS.bytes / 1048576).toFixed(1), keptModels: models.size }), get usable() { return usable(); }, _models: models, _pics: pics, rehook: hook };
 })();

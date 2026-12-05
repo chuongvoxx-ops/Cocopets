@@ -48,6 +48,7 @@ function renderShop() {
       <button class="pack" type="button" data-go="stone-buy"${cr < FUSION_COST ? ' aria-disabled="true"' : ''}>${ICON.fusion}<b>1 Fusion Stone</b><span class="mono">${FUSION_COST} crystals</span></button>
     </div>
     <p class="note">One stone fuses two pets. Merging a whole group takes two stones for three to six pets, three for seven or more.</p>
+    ${typeof blankShopHTML === 'function' ? blankShopHTML() : ''}${'' /* (v480 SY: Blank and Mega Blank Cards, 21f-science.js) */}
     <h3 class="sec" data-shop-sec="levels">Food for pet levels</h3>
     <div class="shop-list">${SHOP_FOOD.levels.map(shopRowHTML).join('')}</div>
     <h3 class="sec" data-shop-sec="bond">Food for bond</h3>

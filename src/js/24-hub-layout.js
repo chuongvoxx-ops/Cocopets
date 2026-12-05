@@ -50,7 +50,7 @@ const HUB = {
   // ---- buildings: the art kit draws each kind; w/d are the footprint (world px) whose baseline is y; door is where you enter
   buildings: [
     { id: 'cottage',   kind: 'cottage',   x: 720,  y: 520,  w: 300, d: 170, door: [720, 540], face: 's' },
-    { id: 'shed',      kind: 'shed',      x: 300,  y: 1130, w: 120, d: 80,  door: [300, 1140], face: 's' },
+    { id: 'shed',      kind: 'shed',      x: 245,  y: 1135, w: 120, d: 80,  door: [245, 1145], face: 's' },   // (v480 TB: clear of the farm's edging, was x 300)
     { id: 'dojo',      kind: 'dojo',      x: 2080, y: 800,  w: 320, d: 190, door: [2080, 820], face: 's' },
     { id: 'shrineL',   kind: 'shrine',    x: 1140, y: 280,  w: 110, d: 80,  face: 's' },
     { id: 'shrineR',   kind: 'shrine',    x: 1460, y: 280,  w: 110, d: 80,  face: 's' },
@@ -63,13 +63,13 @@ const HUB = {
     { id: 'workshop',  kind: 'workshop',  x: 1960, y: 1400, w: 240, d: 150, door: [1960, 1420], face: 's' },
     { id: 'gate',      kind: 'gate',      x: 2560, y: 1000, w: 70,  d: 140, door: [2540, 1000], face: 'w' },     // the Tower of Oblivion
     { id: 'riftgate',  kind: 'riftgate',  x: 2460, y: 230,  w: 90,  d: 90,  door: [2440, 240], face: 'w' },      // the Rifts
-    // the six mini-game houses (keys as the arcade knows them), round the outskirts
-    { id: 'flappy',    kind: 'hangar',    x: 540,  y: 1560, w: 200, d: 130, door: [540, 1580], face: 's', game: 'flappy' },
-    { id: 'maze',      kind: 'hedge',     x: 1700, y: 300,  w: 200, d: 140, door: [1700, 320], face: 's', game: 'maze' },
-    { id: 'shooter',   kind: 'dome',      x: 860,  y: 300,  w: 180, d: 140, door: [860, 320], face: 's', game: 'shooter' },
-    { id: 'blocks',    kind: 'mine',      x: 2340, y: 1420, w: 190, d: 130, door: [2340, 1440], face: 's', game: 'blocks' },
-    { id: 'sling',     kind: 'tent',      x: 2160, y: 1880, w: 190, d: 110, door: [2160, 1900], face: 's', game: 'sling' },
-    { id: 'platform',  kind: 'gym',       x: 640,  y: 1880, w: 200, d: 120, door: [640, 1900], face: 's', game: 'platform' },
+    // (v480 TB) the six mini-game houses are gone with the games: their spots hold the Armoury, the Science building and four town houses
+    { id: 'armoury',   kind: 'armoury',   x: 2340, y: 1420, w: 190, d: 130, door: [2340, 1440], face: 's' },     // forge new accessories
+    { id: 'science',   kind: 'science',   x: 1700, y: 300,  w: 200, d: 140, door: [1700, 320], face: 's' },      // release pets, keep their abilities
+    { id: 'bakery',    kind: 'townhouse', x: 540,  y: 1560, w: 200, d: 130, face: 's', v: 'bakery' },
+    { id: 'library',   kind: 'townhouse', x: 860,  y: 300,  w: 180, d: 140, face: 's', v: 'library' },
+    { id: 'tailor',    kind: 'townhouse', x: 2160, y: 1880, w: 190, d: 110, face: 's', v: 'tailor' },
+    { id: 'inn',       kind: 'townhouse', x: 640,  y: 1880, w: 200, d: 120, face: 's', v: 'inn' },
   ],
   // ---- landmarks and large props (the art kit draws these kinds too)
   props: [
@@ -77,7 +77,7 @@ const HUB = {
     { kind: 'bench', x: 1180, y: 1060, face: 'e' }, { kind: 'bench', x: 1420, y: 1060, face: 'w' }, { kind: 'bench', x: 1250, y: 1900, face: 'n' },
     { kind: 'lanternpost', x: 1160, y: 920 }, { kind: 'lanternpost', x: 1440, y: 920 }, { kind: 'lanternpost', x: 1160, y: 1110 }, { kind: 'lanternpost', x: 1440, y: 1110 },
     { kind: 'well', x: 560, y: 700 }, { kind: 'woodpile', x: 880, y: 600 }, { kind: 'flowerbed', x: 600, y: 600 }, { kind: 'flowerbed', x: 840, y: 680 },
-    { kind: 'trellis', x: 640, y: 1130 }, { kind: 'trellis', x: 640, y: 1330 }, { kind: 'cart', x: 380, y: 1380 }, { kind: 'scarecrow', x: 480, y: 1050 },
+    { kind: 'trellis', x: 342, y: 1165 }, { kind: 'trellis', x: 342, y: 1295 }, { kind: 'cart', x: 325, y: 1445 },   /* (v480 TB: the trellises stand in the farm's west margin, off the beds; the cart clear of the greenhouse site) */ { kind: 'scarecrow', x: 480, y: 1050 },
     { kind: 'dummy', x: 1980, y: 1040 }, { kind: 'dummy', x: 2100, y: 1060 }, { kind: 'dummy', x: 2220, y: 1040 }, { kind: 'banner', x: 1900, y: 780 }, { kind: 'banner', x: 2260, y: 780 }, { kind: 'rack', x: 2300, y: 940 },
     { kind: 'crystal', x: 1200, y: 420 }, { kind: 'crystal', x: 1400, y: 420 }, { kind: 'pool', x: 1300, y: 440 }, { kind: 'torii', x: 1300, y: 600 },
     { kind: 'cookpot', x: 1420, y: 1460 }, { kind: 'crates', x: 1620, y: 1480 }, { kind: 'baskets', x: 1200, y: 1460 },
@@ -95,9 +95,10 @@ const HUB = {
     { kind: 'telescope', x: 2340, y: 260 }, { kind: 'bench', x: 2300, y: 330, face: 's' }, { kind: 'flowerring', x: 330, y: 820 }, { kind: 'readingbench', x: 1700, y: 1850 },
   ],
   // ---- the farm plots (world px, each plot 90 x 70 on terraced beds); the greenhouse site is kept free for an upgrade
-  plots: [[420, 1190], [530, 1190], [640, 1190], [420, 1290], [530, 1290], [640, 1290]],
+  plots: [[420, 1180], [530, 1180], [640, 1180], [420, 1300], [530, 1300], [640, 1300]],   // (v480 TB: the rows 120 px apart, was 100: the runnel between them clear of both)
   greenhouseSite: { x: 480, y: 1420, w: 220, d: 120 },
-  orchard: [[300, 1000], [360, 960], [230, 1080], [760, 1080], [820, 1140], [240, 1260], [240, 1360], [780, 1400]],
+  // (v480 TB: the third orchard tree moved from 230, 1080, where it stood against the shed, to 150, 1235)
+  orchard: [[300, 1000], [360, 960], [150, 1235], [760, 1080], [820, 1140], [240, 1260], [240, 1360], [780, 1400]],
   // ---- trees, shrubs and rocks the landscape painter places (x, y, kind, size); the core turns them into blockers/depth entities
   trees: [
     [1100, 160, 'pine', 1.1], [1560, 170, 'pine', 1.0], [1000, 580, 'oak', 1.0], [440, 300, 'oak', 1.2], [560, 280, 'cherry', 1.0], [980, 280, 'cherry', 0.9],

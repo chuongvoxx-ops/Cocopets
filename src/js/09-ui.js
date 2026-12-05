@@ -8,7 +8,6 @@ $('#btnFeed .ti').innerHTML = ICON.bowl;
 $('#btnPlay .ti').innerHTML = ICON.ball;
 $('#btnMap .ti').innerHTML = ICON.planet;
 $('#mapBack .bi').innerHTML = ICON.back;
-$('#mapView .mstar').innerHTML = ICON.star;
 $('#mapView .mbolt').innerHTML = ICON.bolt;
 $('#arcPauseBtn').innerHTML = ICON.pause;
 $('#btnHouse .ti').innerHTML = ICON.mansion;
@@ -70,7 +69,7 @@ const TIPS = [
   { k: 'pet', text: n => `Rub ${n} with your finger to give pats.` },
   { k: 'feed', text: n => `Open Feed and give ${n} a snack.` },
   { k: 'item', text: n => `Tap the bed or the plant. ${n} goes to use it.` },
-  { k: 'map', text: n => `Tap Adventure to play arcade stages with ${n} and win gemstones.` },
+  { k: 'map', text: n => `Tap Adventure to take ${n} into the Tower and the rifts and win gemstones.` },   // v480 MG
   { k: 'play', text: () => 'Open Play for games in the room.' },
   { k: 'decor', text: () => 'Open House to see your whole mansion, decorate it and build new rooms: a kitchen, a garden, a farm and more.' },
 ];
@@ -109,7 +108,7 @@ function openTray(kind) {
     html += `<div class="tiles four care-row"><button class="tile" type="button" data-care="bath">${ICON.bath}<b>Bath</b><small>Clean ${Math.round(st.clean)}%</small></button>`;
     html += `<button class="tile" type="button" data-care="brush">${ICON.brush}<b>Brush</b><small>Shiny fur</small></button>`;
     html += `<button class="tile" type="button" data-care="lights">${st.lightsOff ? ICON.sun : ICON.moon}<b>${st.lightsOff ? 'Wake' : 'Sleep'}</b><small>${st.lightsOff ? 'Lights on' : 'Lights off'}</small></button>`;
-    html += `<button class="tile" type="button" data-care="map">${ICON.planet}<b>Adventure</b><small>Galaxy map</small></button></div>`;
+    html += `<button class="tile" type="button" data-care="map">${ICON.planet}<b>Adventure</b><small>World map</small></button></div>`;   // v480 MG: (no galaxy map)
   } else if (kind === 'play') {
     html = `<div class="tray-head"><h2>Play</h2><p>Activities earn coins and bond</p><button class="icon-btn" type="button" data-close aria-label="Close">${ICON.close}</button></div><div class="tiles">`;
     const icons = { ball: ICON.ball, bubbles: ICON.bubbles, catch: ICON.basket, dig: ICON.shovel, tricks: ICON.star, seek: ICON.eye };
@@ -229,7 +228,7 @@ sheetWrap.addEventListener('click', e => {
     const k = go.dataset.go;
     if (k === 'evolve') { closeSheet(); evolve(); }
     else if (k === 'dig') { closeSheet(); startActivity('dig'); }
-    else if (k === 'map') { closeSheet(); openMap(); if (go.dataset.gem) focusGemStage(go.dataset.gem); }
+    else if (k === 'map') { closeSheet(); openMap(); if (go.dataset.gem) setMapTab('rift', true); }   // v480 MG: (gems come from the rifts now)
     else if (k === 'widgets') { closeSheet(); openWidgets(); }
     else if (k === 'lab') { closeSheet(); openLab(); }
     else if (k === 'dev') openDev();
@@ -283,7 +282,7 @@ sheetWrap.addEventListener('click', e => {
     else if (k === 'acc-scrap') accScrap(go.dataset.u);
     else if (k === 'acc-scrap-low') accScrapLow();
     else if (k === 'cards-tab') { cardsSlot = go.dataset.slot; cardsSel = null; renderCards(); }
-    else if (k === 'card-pick') { const id = go.dataset.id, mv = isSkillId(id); if (id === 'own' || (mv ? devSkillsOn() : st.cards[id])) equipCard(id);   /* (v391 K: skill moves only by the developer setting) */ else { cardsSel = id; renderCards(); sfx.boop(); } }
+    else if (k === 'card-pick') { const id = go.dataset.id, mv = isSkillId(id); if (id === 'own' || (mv ? devSkillsOn() : cardOwned(id))) equipCard(id);   /* (v391 K: skill moves only by the developer setting) (v480 SY: cardOwned, kept cards too) */ else { cardsSel = id; renderCards(); sfx.boop(); } }
     else if (k === 'card-eq') equipCard(go.dataset.id);
     else if (k === 'gift') openGiftShop();
     else if (k === 'gift-buy') confirmGiftBuy();
@@ -366,9 +365,9 @@ function evoSectionHTML() {
   else {
     const g = GEMS[e.nx.gem], have = st.gems[e.nx.gem] || 0;
     body = `<ul class="reqs"><li><span class="ck${e.bondOk ? ' ok' : ''}">${e.bondOk ? '✓' : ''}</span>Bond level ${e.nx.bond} <span class="mono" id="cBond">(now ${e.level})</span></li><li><span class="ck${e.gemOk ? ' ok' : ''}">${e.gemOk ? '✓' : ''}</span>${gemSVG(e.nx.gem)} ${g.name} ${have ? `<span class="mono">×${have}</span>` : ''}</li></ul>`;
-    body += `<p class="note">${e.gemOk ? 'You have the gemstone.' : `Clear ${gemStageText(e.nx.gem)} on the adventure map: it gives a ${g.name} every time, even if you've cleared it before. You can also find one in Treasure dig, or feed 3 days in a row.`} ${e.bondOk ? '' : 'Bond grows with time together: feeding, pats, play and care.'}</p>`;
+    body += `<p class="note">${e.gemOk ? 'You have the gemstone.' : `To find ${aOr(g.name)}: ${gemSourceText(e.nx.gem)}. You can also find one in Treasure dig, or feed 3 days in a row.` /* v480 MG */} ${e.bondOk ? '' : 'Bond grows with time together: feeding, pats, play and care.'}</p>`;
     body += `<p class="note"><span class="ck${e.crystalOk ? ' ok' : ''}">${e.crystalOk ? '✓' : ''}</span> <i class="ic-sm">${ICON.crystal}</i> ${EVO_CRYSTALS} crystals <span class="mono">(you have ${fmtNum(st.crystals || 0)})</span>${e.crystalOk ? '' : ' · crystals come from Tower floors and the crystal shop'}</p>`;
-    body += `<div class="evo-actions"><button class="btn primary" type="button" data-go="evolve"${e.bondOk && e.gemOk && e.crystalOk ? '' : ' disabled'}>Evolve into ${e.nx.name}</button>${e.gemOk ? '' : `<button class="btn" type="button" data-go="map" data-gem="${e.nx.gem}">${ICON.map}Adventure</button>`}</div>`;
+    body += `<div class="evo-actions"><button class="btn primary" type="button" data-go="evolve"${e.bondOk && e.gemOk && e.crystalOk ? '' : ' disabled'}>Evolve into ${e.nx.name}</button>${e.gemOk ? '' : `<button class="btn" type="button" data-go="map" data-gem="${e.nx.gem}">${ICON.map}Rifts</button>` /* v480 MG */}</div>`;
     body += `<p class="note">Next: ${esc(e.nx.perk)} Every evolution reshapes its features at random, so no two pets grow up alike.</p>`;
   }
   if (st.stage > 1) {
@@ -402,7 +401,7 @@ function renderCard() {
     <h3 class="sec">Gem pouch</h3><div class="gem-pouch">${gems}</div>
     <h3 class="sec">Traits</h3><div class="traits">${traits}</div>
     ${dunCardBox()}
-    <h3 class="sec">Space ability</h3><div class="box ab-box">${abilityHTML(applyAbOv(petAbility(f, st.dna.seed), st))}<p class="note">Used in Star Blaster on the Adventure map. It comes from ${esc(st.name)}'s colours and body parts, so evolving can change it.</p></div>
+    <h3 class="sec">Innate ability</h3><div class="box ab-box">${abilityHTML(applyAbOv(petAbility(f, st.dna.seed), st))}<p class="note">Its own Normal attack in the Tower and the rifts. It comes from ${esc(st.name)}'s colours and body parts, so evolving can change it.</p></div>${'' /* v480 MG: (was the Space ability of Star Blaster) */}
     <dl class="facts">
       <div class="fact"><dt>Age</dt><dd id="fAge">${fmtAge(st.ageH)}</dd></div>
       <div class="fact"><dt>Weight</dt><dd id="fWeight">${weightG()} g</dd></div>
@@ -410,8 +409,8 @@ function renderCard() {
       <div class="fact"><dt>Meals</dt><dd>${st.meals}</dd></div>
       <div class="fact"><dt>Pats</dt><dd>${st.pats}</dd></div>
       <div class="fact"><dt>Cozy room</dt><dd>${cozyScore()}</dd></div>
-      <div class="fact"><dt>Adventure</dt><dd>${totalStars()} / ${maxStars()} ★</dd></div>
-      <div class="fact"><dt>Stages played</dt><dd>${st.map.plays || 0}</dd></div>
+      <div class="fact"><dt>Tower best</dt><dd>Floor ${st.dun.best || 0}</dd></div>
+      <div class="fact"><dt>Rifts sealed</dt><dd>${sealCount()} / 12</dd></div>${'' /* v480 MG: (was the arcade stars and stages played) */}
     </dl>
     <h3 class="sec">Tricks</h3><ul class="howto">${tricks}</ul>
     ${cardSettingsHTML()}`;
@@ -428,7 +427,7 @@ function cardSettingsHTML(noRename) {   // (noRename: the hub's Pet card has its
       <li><b>Tap your pet</b><span>A boop. Tap fast to tickle, but not too much.</span></li>
       <li><b>Rub or hold</b><span>Rub for pats. Press and hold to pick it up.</span></li>
       <li><b>Every day</b><span>It gets hungry, tired and messy over real time. Feed it daily for streak rewards.</span></li>
-      <li><b>Adventure</b><span>Play arcade stages on the galaxy map with your pet to win gemstones, pearls and rare decor.</span></li>
+      <li><b>Adventure</b><span>The world map: the Tower, the rifts and the Anima gates. Rift stages, bosses and gates win the gemstones your pets need to evolve.</span></li>
       <li><b>Evolve</b><span>Build bond, find the stage's gemstone, then evolve from this card. Each evolution reshapes it at random.</span></li>
       <li><b>Tower of Oblivion</b><span>Adventure, then the Tower tab: fight monsters with your pet's own Normal, Strong and Ult abilities, level up, and beat a boss every 4th floor.</span></li>
     </ul>

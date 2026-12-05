@@ -1,5 +1,5 @@
 // Smoke battery before a publish: fresh intro, old-save migration, main screens at phone/narrow/desktop widths,
-// the map, the dungeon lobby and every arcade game starting; the production file must not carry the test hook.
+// the map, the dungeon lobby and the dungeon starting; the production file must not carry the test hook.
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const fs = require('fs'), path = require('path');
 (async () => {
@@ -81,25 +81,13 @@ const fs = require('fs'), path = require('path');
     await page.screenshot({ path: path.join(out, 'sm-room-desktop.png') });
     await ctx.close();
   }
-  // 3. every arcade game starts and runs a few seconds; the dungeon too
+  // 3. the dungeon starts and runs (v480 MG: the six arcade games that were started here are gone from the game)
   {
     const { ctx, page } = await mk();
     await page.goto(url); await page.waitForFunction(() => window.__pp, null, { timeout: 15000 }); await page.waitForTimeout(300);
     await page.evaluate(() => { const P = window.__pp; P.quickStart('Zip'); P.st.unlockAll = true; P.st.energy = 100; P.st.dun.best = 9; });
-    for (let w = 1; w <= 6; w++) {
-      const e0 = errors.length;
-      await page.evaluate(() => { const P = window.__pp; if (P.arc.open) P.closeArcade(true); P.openMap(); P.dun.setMapTab('galaxy', true); });
-      await page.evaluate(w => window.__pp.startStage(w, 1), w);
-      try { await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 15000 }); } catch (e) { fail('world ' + w + ' never ready'); continue; }
-      await page.evaluate(() => window.__pp.beginPlay());
-      await page.waitForTimeout(2500);
-      // poke it
-      await page.touchscreen.tap(195, 500); await page.waitForTimeout(800);
-      const r = await page.evaluate(() => ({ state: window.__pp.arc.state, key: window.__pp.arc.key }));
-      await page.screenshot({ path: path.join(out, `sm-game-${w}.png`) });
-      console.log('game', w, JSON.stringify(r), 'errs', errors.length - e0);
-      if (r.state !== 'play' && r.state !== 'over' && r.state !== 'won') fail('world ' + w + ' state ' + r.state);
-    }
+    const left = await page.evaluate(() => Object.keys(window.__pp.GAMES));
+    if (left.join() !== 'dungeon') fail('only the dungeon engine should be left in GAMES: ' + left.join());
     await page.evaluate(() => { const P = window.__pp; if (P.arc.open) P.closeArcade(true); P.openMap(); P.dun.setMapTab('dungeon', true); });
     await page.evaluate(() => window.__pp.dun.startDungeon(2, 77));
     await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 15000 });

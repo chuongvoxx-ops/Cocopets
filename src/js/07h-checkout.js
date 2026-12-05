@@ -122,7 +122,7 @@ function crystalPackTap(id) {
   openSheet('crystals', `<p class="eyebrow">Shop</p><h2 class="title" id="sheetTitle">${nComma(P.crystals)} crystals</h2>
     <div class="egg-hero small crystal-hero">${ICON.crystal}</div>
     <p class="note"><b>Checkout is not set up in this build.</b> This pack costs ${P.price} in the store's currency, and the store has no currency or payment provider configured yet, so it cannot be bought. Nothing was charged and no crystals were added.</p>
-    <p class="note">Crystals also come from play: every Adventure stage you clear gives ${CRYSTALS_PER_STAGE}, every Tower floor ${CRYSTALS_PER_FLOOR}, every treasure box ${fmtNum(GIFT_CRYSTALS)}.</p>
+    <p class="note">Crystals also come from play: every rift stage you clear gives ${CRYSTALS_PER_STAGE}${'' /* v480 MG: (was every Adventure stage) */}, every Tower floor ${CRYSTALS_PER_FLOOR}, every treasure box ${fmtNum(GIFT_CRYSTALS)}.</p>
     <div class="evo-actions"><button class="btn" type="button" data-go="shop" data-sec="crystals">Back to the Shop</button></div>`);
 }
 /* v462b: a crystal pack as a test purchase: confirm, then the crystals are added (nothing charged) */

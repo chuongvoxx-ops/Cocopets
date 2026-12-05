@@ -324,11 +324,7 @@ function hubBoot(fresh) {
   if (st.hub.inside && !fresh) { hubInit(); enterHouse(true); } else enterHub(true);
 }
 const hubActive = () => hubOn && !!hub;
-/* the mini-game houses open the old town's stage list for their world */
-function hubOpenStage(key) {
-  const b = TOWN_BUILDINGS.find(x => x.key === key); if (!b) return;
-  openMap(); setMapTab('world', true); townBuildingCard(b);
-}
+/* (v480 MG: hubOpenStage, the mini-game houses' stage lists, is gone with the mini-games) */
 /* the facilities file's handle on the town */
 const hubCore = {
   pet: () => ({ x: hub.pet.x, y: hub.pet.y, lv: hub.pet.lv }),
@@ -345,7 +341,6 @@ const hubCore = {
   removeEntity: e => { const i = hub.dyn.indexOf(e); if (i >= 0) hub.dyn.splice(i, 1); },
   blockers: () => hubSolids().map(r => ({ x: r.x, y: r.y, w: r.w, h: r.h })),
   walkable: (x, y, lv) => hubWalkable(x, y, lv == null ? hubTerraceLv(x, y) : lv),
-  openStage: key => hubOpenStage(key),
   goTo: (x, y, pending) => hubGoTo(x, y, pending),
   lift: (x, y, lv) => hubLiftAt(x, y, lv),
   terrain: (x, y) => hubTerrain(x, y),
@@ -355,10 +350,9 @@ const hubCore = {
 const HUB_FB_PROMPT = { cottage: ['door', 'Go inside'], shed: ['leaf', 'Tool shed'], dojo: ['sword', 'Train'], altar: ['gem', 'Evolution altar'], shrineL: ['gem', 'Fusion shrine'], shrineR: ['gem', 'Anima shrine'], kitchen: ['pot', 'Kitchen'], stallA: ['coin', 'Stall'], stallB: ['coin', 'Stall'], stallC: ['coin', 'Stall'], stallD: ['coin', 'Shop'], workshop: ['hammer', 'Workshop'], gate: ['gate', 'To the Tower'], riftgate: ['gate', 'To the Rifts'] };
 function hubFallbackPlaces() {
   return HUB.buildings.filter(b => b.door).map(b => {
-    const [x, y] = b.door, pr = HUB_FB_PROMPT[b.id] || ['door', b.kind], tb = b.game ? TOWN_BUILDINGS.find(t => t.key === b.game) : null;
+    const [x, y] = b.door, pr = HUB_FB_PROMPT[b.id] || ['door', b.kind];   // v480 MG: (no mini-game houses: tb and b.game gone)
     const open = () => {
       if (b.id === 'cottage') enterHouse();
-      else if (b.game) hubOpenStage(b.game);
       else if (b.id === 'gate') { openMap(); setMapTab('dungeon', true); }
       else if (b.id === 'riftgate') { openMap(); setMapTab('rift', true); }
       else if (b.id === 'dojo') openTeam();
@@ -369,7 +363,7 @@ function hubFallbackPlaces() {
       else if (b.id === 'workshop') openMansion();
       else toast(`The ${b.kind} is still being built.`);
     };
-    return { id: b.id, x, y, r: 48, lv: hubTerraceLv(x, y), icon: tb ? 'game' : pr[0], prompt: () => tb ? `Enter ${tb.title}` : pr[1], open, door: true };
+    return { id: b.id, x, y, r: 48, lv: hubTerraceLv(x, y), icon: pr[0], prompt: () => pr[1], open, door: true };
   });
 }
 function hubPlaces() {
@@ -381,7 +375,7 @@ function hubPlaces() {
   hub.places = Array.isArray(P) ? P : hubFallbackPlaces();
   return hub.places;
 }
-const HUB_PROMPT_ICON = { door: ICON.door, leaf: ICON.leaf, pot: ICON.bowl, sword: ICON.sword, gem: ICON.crystal, coin: ICON.coin, hammer: ICON.wrench, star: ICON.star, gate: ICON.map, game: ICON.play };
+const HUB_PROMPT_ICON = { door: ICON.door, leaf: ICON.leaf, pot: ICON.bowl, sword: ICON.sword, gem: ICON.crystal, coin: ICON.coin, hammer: ICON.wrench, star: ICON.star, gate: ICON.map };   // v480 MG: (the mini-game doors' 'game' icon gone)
 function hubNearPlace() {
   const P = hub.pet, L = hubPlaces(); let best = null, bd = 1e9;
   for (const pl of L) {
@@ -423,7 +417,7 @@ function hubArrive() {
   const p = hub.pending; hub.pending = null; hub.goal = null; hub.path = null;
   if (p && p.open) { hubUsePlace(p); return; }
   const near = hubNearPlace();   // (a walk that ends on a doorstep goes in)
-  if (near && near.d < 12 && near.pl.door !== false && (near.pl.icon === 'door' || near.pl.icon === 'game' || near.pl.icon === 'gate' || near.pl.door)) { hub.doorArmed = false; hubUsePlace(near.pl); }
+  if (near && near.d < 12 && near.pl.door !== false && (near.pl.icon === 'door' || near.pl.icon === 'gate' || near.pl.door) /* v480 MG: (no 'game' doors) */) { hub.doorArmed = false; hubUsePlace(near.pl); }
 }
 function hubUpdatePlayer(dt) {
   const P = hub.pet, K = hub.keys, spd = HUB_SPEED * (hub.dashT > 0 ? 2.3 : 1);
@@ -460,7 +454,7 @@ function hubUpdatePlayer(dt) {
   if (hub.wasMoving && !moving) saveSoon();
   // the door you walk into (under your own steering, heading at it; a tap-to-go opens its own target on arrival)
   const near = hubNearPlace();
-  if (near && near.pl.door !== false && (near.pl.icon === 'door' || near.pl.icon === 'game' || near.pl.icon === 'gate' || near.pl.door) && near.d < 16) {
+  if (near && near.pl.door !== false && (near.pl.icon === 'door' || near.pl.icon === 'gate' || near.pl.door) && near.d < 16) {   // v480 MG: (no 'game' doors)
     const toward = (near.pl.x - P.x) * mx + (near.pl.y - P.y) * my;
     if (moving && !hub.goal && hub.doorArmed && (near.d < 6 || toward > 0)) { hub.doorArmed = false; hubUsePlace(near.pl); return; }
   }
@@ -863,4 +857,4 @@ trayInner.addEventListener('click', e => {
   const er0 = enterRoomFromMansion; enterRoomFromMansion = function (i) { er0(i); if (hubOn && running) enterHouse(); };
 }
 /* the test hook and other files reach the town through this */
-globalThis.HubCore = { HUB, get hub() { return hub; }, get on() { return hubOn; }, enterHub, enterHouse, goTo: hubGoTo, walkable: hubWalkable, terrain: hubTerrain, lift: hubLiftAt, findPath: hubFindPath, places: () => hub ? hubPlaces() : [], api: hubCore, frame: hubFrame, layout: hubLayout, openStage: hubOpenStage, usePlace: hubUsePlace, near: () => hub && hub.near, stats: () => hub ? { avg: hub.msAvg, max: hub.msMax, frames: hub.frames, k: hub.k, W: hub.W, H: hub.H } : null, resetStats: () => { if (hub) { hub.msAvg = 0; hub.msMax = 0; hub.frames = 0; } } };
+globalThis.HubCore = { HUB, get hub() { return hub; }, get on() { return hubOn; }, enterHub, enterHouse, goTo: hubGoTo, walkable: hubWalkable, terrain: hubTerrain, lift: hubLiftAt, findPath: hubFindPath, places: () => hub ? hubPlaces() : [], api: hubCore, frame: hubFrame, layout: hubLayout, /* v480 MG: (openStage gone) */ usePlace: hubUsePlace, near: () => hub && hub.near, stats: () => hub ? { avg: hub.msAvg, max: hub.msMax, frames: hub.frames, k: hub.k, W: hub.W, H: hub.H } : null, resetStats: () => { if (hub) { hub.msAvg = 0; hub.msMax = 0; hub.frames = 0; } } };

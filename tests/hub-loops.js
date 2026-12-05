@@ -19,7 +19,7 @@ const path = require('path'), fs = require('fs');
     const P = window.__pp; P.quickStart('Mayor'); P.st.coins = 5000; P.st.crystals = 1000; P.st.energy = 100; P.st.food = 40; P.st.joy = 40;
     const F = globalThis.HubFacilities, log = { toasts: [], hearts: 0, opened: [] };
     const stub = { pet: () => ({ x: P.st.hub.x, y: P.st.hub.y, lv: 0 }), party: () => [], toast: (m, ms) => { log.toasts.push(m); window.__pp_toast && window.__pp_toast(m, ms); }, prompt() {}, teleport(x, y) { P.st.hub.x = x; P.st.hub.y = y; },
-      openHouse() { log.opened.push('house'); }, openOverlay: fn => fn(), onReturn() {}, emitHearts() { log.hearts++; }, say() {}, addEntity() {}, removeEntity() {}, blockers: () => [], walkable: () => true, openStage(k) { log.opened.push('stage:' + k); } };
+      openHouse() { log.opened.push('house'); }, openOverlay: fn => fn(), onReturn() {}, emitHearts() { log.hearts++; }, say() {}, addEntity() {}, removeEntity() {}, blockers: () => [], walkable: () => true, /* v480 MG: (openStage gone) */ };
     window.__hubLog = log;
     F.init(stub);
     const places = F.places(), ents = F.extraEntities();
@@ -40,7 +40,7 @@ const path = require('path'), fs = require('fs');
     const P = window.__pp, F = globalThis.HubFacilities, log = window.__hubLog, res = {};
     const byId = id => F.places().find(p => p.id === id);
     const tryOpen = async id => { log.opened.length = 0; byId(id).open(); await new Promise(r => setTimeout(r, 60)); const k = P.sheetKind; const o = log.opened.slice(-1)[0]; const mapOpen = P.mapOpen, tab = P.dun.tab; if (P.sheetKind) P.closeSheet(); if (P.mapOpen) P.closeMap(); return k || (mapOpen ? 'map:' + tab : null) || o || null; };
-    for (const id of ['cottage', 'shed', 'dojo', 'altar', 'shrineL', 'shrineR', 'kitchen', 'stallD', 'workshop', 'gate', 'riftgate', 'flappy', 'maze', 'npc-ova', 'npc-moss', 'npc-sentinel', 'dummies', 'plot0']) res[id] = await tryOpen(id);
+    for (const id of ['cottage', 'shed', 'dojo', 'altar', 'shrineL', 'shrineR', 'kitchen', 'stallD', 'workshop', 'gate', 'riftgate', 'npc-ova', 'npc-moss', 'npc-sentinel', 'dummies', 'plot0']) res[id] = await tryOpen(id);   // v480 MG: (no mini-game houses)
     // the npc sheet's buttons lead on
     byId('npc-ova').open(); await new Promise(r => setTimeout(r, 40)); document.querySelector('#sheet [data-hub="go"][data-k="summon"]').click(); await new Promise(r => setTimeout(r, 60)); res.ovaSummon = P.sheetKind; P.closeSheet();
     byId('npc-glim').open(); await new Promise(r => setTimeout(r, 40)); document.querySelector('#sheet [data-hub="go"][data-k="stones"]').click(); await new Promise(r => setTimeout(r, 60)); res.glimStones = P.sheetKind; P.closeSheet();
@@ -49,7 +49,7 @@ const path = require('path'), fs = require('fs');
     byId('altar').open(); await new Promise(r => setTimeout(r, 40)); document.querySelector('#sheet [data-hub="go"][data-k="evolve"]').click(); await new Promise(r => setTimeout(r, 60)); res.altarEvolve = P.sheetKind; P.closeSheet();
     return res;
   });
-  const want = { cottage: 'house', shed: 'hub-shed', dojo: 'hub-dojo', altar: 'hub-altar', shrineL: 'fusion', shrineR: 'animas', kitchen: 'hub-kitchen', stallD: 'shop', workshop: 'hub-work', gate: 'map:dungeon', riftgate: 'map:rift', flappy: 'stage:flappy', maze: 'stage:maze', 'npc-ova': 'hub-npc', 'npc-moss': 'hub-npc', 'npc-sentinel': 'hub-npc', dummies: 'cards', plot0: 'hub-plot', ovaSummon: 'summon', glimStones: 'lab', dojoTeam: 'team', dojoCards: 'cards', altarEvolve: 'card' };
+  const want = { cottage: 'house', shed: 'hub-shed', dojo: 'hub-dojo', altar: 'hub-altar', shrineL: 'fusion', shrineR: 'animas', kitchen: 'hub-kitchen', stallD: 'shop', workshop: 'hub-work', gate: 'map:dungeon', riftgate: 'map:rift', 'npc-ova': 'hub-npc', 'npc-moss': 'hub-npc', 'npc-sentinel': 'hub-npc', dummies: 'cards', plot0: 'hub-plot', ovaSummon: 'summon', glimStones: 'lab', dojoTeam: 'team', dojoCards: 'cards', altarEvolve: 'card' };
   want.shrineL = opens.shrineL === 'crystals' ? 'crystals' : 'fusion';   // (openFusion sends a one-pet house to the crystal shop)
   const bad = Object.keys(want).filter(k => opens[k] !== want[k]).map(k => `${k}: ${opens[k]} (want ${want[k]})`);
   check('every place opens its screen', !bad.length, bad.length ? bad : Object.keys(want).length + ' places');
@@ -183,5 +183,5 @@ const path = require('path'), fs = require('fs');
   console.log(fails.length ? `FAILED: ${fails.join(', ')}` : 'ALL PASSED');
   await browser.close();
   process.exit(fails.length ? 1 : 0);
-  function HUB_IDS() { return ['cottage', 'shed', 'dojo', 'shrineL', 'shrineR', 'altar', 'kitchen', 'stallD', 'workshop', 'gate', 'riftgate', 'flappy', 'maze', 'shooter', 'blocks', 'sling', 'platform', 'npc-ova', 'npc-marina', 'npc-glim', 'npc-pockets', 'npc-moss', 'npc-sentinel', 'plot0', 'plot5', 'lookout', 'hidden', 'reading', 'dockend', 'hideaway', 'dummies']; }
+  function HUB_IDS() { return ['cottage', 'shed', 'dojo', 'shrineL', 'shrineR', 'altar', 'kitchen', 'stallD', 'workshop', 'gate', 'riftgate', /* v480 MG: (the six mini-game houses gone) */ 'armoury', 'science', /* (v480 SY: the Armoury and the Science building) */ 'npc-ova', 'npc-marina', 'npc-glim', 'npc-pockets', 'npc-moss', 'npc-sentinel', 'plot0', 'plot5', 'lookout', 'hidden', 'reading', 'dockend', 'hideaway', 'dummies']; }
 })();

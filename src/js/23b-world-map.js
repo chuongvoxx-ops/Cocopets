@@ -444,7 +444,7 @@ const WorldMap = (() => {
     [mask, reg, rel, fo].forEach(cv => { cv.width = cv.height = 1; });
     return out; }
   function bake(data) {
-    const key = JSON.stringify([data.best, data.stars, data.pets, data.seals, data.gates, data.open, data.rlyeh]); if (baked && bakedKey === key) return baked;
+    const key = JSON.stringify([data.best, data.pets,   /* v480 MG: (no stars: the arcade stages are gone) */ data.seals, data.gates, data.open, data.rlyeh]); if (baked && bakedKey === key) return baked;
     const dpr = window.devicePixelRatio || 1, K = dpr >= 2 ? 2 : 1.4, cv = document.createElement('canvas'); cv.width = Math.round(W * K); cv.height = Math.round(H * K); const c = cv.getContext('2d'); c.scale(K, K); const R = mulberry32(2024);
     // (v381) the ground painted on the GPU when it can be (WorldMapGL), else in 2D as before
     const GG = gpuGround(data, K);
@@ -517,7 +517,7 @@ const WorldMap = (() => {
     ORDER.forEach(id => { const p = RP[id], pl = RIFT_PLAN.find(r => r.id === id); plaque(c, p.x, p.y + 26, pl.name, { size: 14, bg: recover(id) ? 'rgba(90,70,20,.92)' : open(id) ? 'rgba(46,40,52,.92)' : 'rgba(40,36,46,.75)', color: recover(id) ? '#FFE9A8' : open(id) ? '#FFF8E8' : '#B9B2CC' }); plaque(c, p.x, p.y + 46, recover(id) ? 'Sealed' : open(id) ? `Rift ${pl.n} · Lv ${pl.lvl}` : `Seal rift ${pl.n - 1} first`, { size: 10, bg: 'rgba(0,0,0,.35)', border: 'rgba(0,0,0,0)', color: '#FFF8E8' }); });
     /* v435 AG */ GORDER.forEach(id => { const g = PLACES.gates[id], pl = RIFT_PLAN.find(r => r.id === id), done = data.gates && data.gates[id], av = recover(id); plaque(c, g.x, g.y + 22, pl.gate.name, { size: 11, bg: done ? 'rgba(90,70,20,.92)' : av ? 'rgba(60,40,90,.92)' : 'rgba(40,36,46,.75)', color: done ? '#FFE9A8' : '#FFF8E8' }); plaque(c, g.x, g.y + 40, done ? 'Anima unlocked' : av ? 'Trial available' : `Clear ${pl.name.replace(/^The /, '')}`, { size: 9, bg: 'rgba(0,0,0,.35)', border: 'rgba(0,0,0,0)', color: '#FFF8E8' }); });
     PLACES.extras.forEach(e => plaque(c, e.x, e.y + 20, e.name, { size: 11, bg: 'rgba(245,236,210,.9)', color: L, border: 'rgba(58,42,30,.5)' }));
-    cartouche(c, tx, ty + 56, 170, 40, 'Pocket Town', `${data.pets} pet${data.pets === 1 ? '' : 's'} · ${data.stars} ★`);
+    cartouche(c, tx, ty + 56, 170, 40, 'Pocket Town', `${data.pets} pet${data.pets === 1 ? '' : 's'} at home`);   // v480 MG: (was the arcade stars)
     cartouche(c, Tx, Ty + 44, 200, 40, 'Tower of Oblivion', data.best ? `Floor ${data.best} of ${TOWER_TOP}` : 'Unclimbed', '#3A2A5E');
     plaque(c, PLACES.great.x, PLACES.great.y + 24, data.rlyeh ? "R'lyeh Above the World" : 'The Great Rift', { size: 13, bg: 'rgba(60,40,90,.92)', color: '#E8C8FF' });
     compass(c, 1100, 1400, 34);

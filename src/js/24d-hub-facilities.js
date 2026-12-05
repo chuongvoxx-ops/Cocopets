@@ -11,13 +11,12 @@
    Laboratory; the left shrine → Fusion, the right shrine → Animas (ascension); stall A Madame Ova (eggs), stall B Marina
    (pearls), stall C Glim (the forge: Fusion Stones and the fusion lab), stall D → the Shop (openShop), Pockets the treasure
    merchant by the kitchen's crates; the workshop → Decorate and the town upgrades (st.hub.up); the Tower gate → the
-   dungeon tab (the Sentinel stands by it); the rift gate → the rifts tab; the six mini-game houses → their stage cards
-   (core.openStage); Grandpa Moss in the plaza; and the scenic spots: the lookout (a decoration, once), the hidden garden
+   dungeon tab (the Sentinel stands by it); the rift gate → the rifts tab (v480 MG: the six mini-game houses and their
+   stage cards are gone with the mini-games); Grandpa Moss in the plaza; and the scenic spots: the lookout (a decoration, once), the hidden garden
    (a pearl a day), the reading bench, the dock's end and the hideaway under the big tree (the pets rest beside you).
    Saved in st.hub (04-state sanitizes it): plots, cook, up, found, seeds, pearlDay. */
 const HubFacilities = (() => {
   const LIFT = 70;
-  const GAME_NAMES = { flappy: 'Cloudpuff Hangar', maze: 'Hedgemaze Garden', shooter: 'Starfall Observatory', blocks: 'Geode Mine', sling: 'Boulder Bluffs Range', platform: 'Hopscotch Gym' };
   /* the townsfolk, ported from Pocket Town (23-town): the same characters, now at the market's stalls, in the plaza and by the gate */
   const NPCS = [
     { id: 'ova', name: 'Madame Ova', role: 'Egg summoner', kind: 'owl', at: 'stallA', lines: ['Every egg is a little universe, dear. Shall we crack one open?', 'Ten eggs for a thousand crystals. The five-star ones glow before they hatch, you know.', 'I once hatched a pet that sneezed snowflakes. Lovely creature.'], act: [['summon', 'Summon eggs'], ['crystals', 'Get crystals']] },
@@ -254,16 +253,7 @@ const HubFacilities = (() => {
       default: break;
     }
   }
-  function openGame(key) {
-    overlay(() => {
-      if (has('openStage')) { core.openStage(key); return; }
-      // without the core's stage flow: the Adventure map with Pocket Town's stage list for that house
-      call(() => openMap());
-      const b = typeof TOWN_BUILDINGS !== 'undefined' && TOWN_BUILDINGS.find(x => x.key === key);
-      if (b && typeof townBuildingCard === 'function') townBuildingCard(b);
-    });
-  }
-  const gamePrompt = key => { const W = typeof WORLDS !== 'undefined' && WORLDS.find(w => w.key === key); const name = GAME_NAMES[key] || key; if (W && typeof worldOpen === 'function' && !worldOpen(W.id)) return `${name} · ${W.gate} ★ to open`; return `Enter ${name}`; };
+  /* (v480 MG: openGame and gamePrompt, the mini-game houses' doors, are gone with the mini-games) */
 
   /* ---- the scenic spots: a find at the lookout, a pearl a day in the hidden garden, resting places where the pets settle ---- */
   function lookout() {
@@ -342,7 +332,9 @@ const HubFacilities = (() => {
     door('workshop', 64, 'hammer', () => 'Workshop', openWorkshop);
     door('gate', 70, 'gate', () => 'To the Tower', () => go('tower'));
     door('riftgate', 70, 'gate', () => 'To the Rifts', () => go('rift'));
-    HUB.buildings.filter(b => b.game).forEach(b => door(b.id, 60, 'game', () => gamePrompt(b.game), () => openGame(b.game)));
+    // (v480 SY) the Armoury forges accessories (21e-armoury.js); the Science building releases pets onto Blank Cards (21f-science.js)
+    door('armoury', 64, 'hammer', () => 'Armoury: forge', () => overlay(() => call(() => openArmoury())));
+    door('science', 64, 'gem', () => 'Science building', () => overlay(() => call(() => openScience())));
     // the townsfolk: at their stall's door, or where they stand
     NPCS.forEach(n => { const b = n.at && building(n.at), at = b ? doorOf(b) : npcPos(n); P.push({ id: 'npc-' + n.id, x: at.x, y: at.y + (b ? 0 : 10), r: 70, lv: lvAt(at.x, at.y), icon: n.act.length ? (n.act[0][0] === 'tower' ? 'gate' : 'coin') : 'star', prompt: () => `Talk to ${n.name}`, open: () => talk(n) }); });
     // the training dummies: skills
@@ -440,7 +432,7 @@ const HubFacilities = (() => {
     /* dev and tests: time passes (crop hours; the stove's clock moves the same amount) */
     advance(hours) { if (!st) return; if (typeof growFarm === 'function') growFarm(st, hours); const h = hub(); if (h.cook) h.cook.at -= hours * 36e5; },
     // the pieces, for tests and the dev menu
-    _: { plotOpen, plantPlot, harvestPlot, openSeeds, openShed, buySeeds, openKitchen, startCook, collectCook, cookLeft, openWorkshop, buyUpgrade, openDojo, openAltar, talk, go, openGame, lookout, hiddenGarden, restAt, stageOf, lvAt, hub, burst },
+    _: { plotOpen, plantPlot, harvestPlot, openSeeds, openShed, buySeeds, openKitchen, startCook, collectCook, cookLeft, openWorkshop, buyUpgrade, openDojo, openAltar, talk, go, /* v480 MG: (openGame gone) */ lookout, hiddenGarden, restAt, stageOf, lvAt, hub, burst },
   };
   return api;
 })();

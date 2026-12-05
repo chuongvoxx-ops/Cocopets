@@ -132,10 +132,27 @@ function cardAbility(id, lv) {
   lv = clamp(lv || 1, 1, CARD_MAX_LV);
   return { slot: C.slot, own: false, card: id, lv, r: C.r, key: id, name: C.name, glyph: C.glyph, el: C.el, mult: R.mult * (1 + 0.15 * (lv - 1)), cost: C.cost || 0, cd: (C.cd || 0) * (1 - 0.05 * (lv - 1)), desc: C.desc };
 }
+/* (v480 SY) kept ability cards: a released pet's Strong or Ult saved on a Blank / Mega Blank Card at the Science building
+   (21f-science.js). st.kcards holds them ({ k, id: the skill id, from, stars, el, at }); a deck holds one as 'ks:<k>' (a
+   Strong card) or 'ku:<k>' (an Ult card), so its slot is known without the house. Like any card, every pet may use it */
+const keptSlotOf = id => typeof id !== 'string' ? null : /^ks:[a-z0-9]{4,12}$/.test(id) ? 'strong' : /^ku:[a-z0-9]{4,12}$/.test(id) ? 'ult' : null;
+const keptCard = id => { if (!keptSlotOf(id) || typeof st === 'undefined' || !st || !Array.isArray(st.kcards)) return null; const k = id.slice(3); return st.kcards.find(c => c.k === k) || null; };
+const keptDeckId = kc => (skillSlotOf(kc.id) === 'ult' ? 'ku:' : 'ks:') + kc.k;
+const cardOwned = id => !!(id && typeof st !== 'undefined' && st && ((st.cards && CARDS[id] && st.cards[id]) || keptCard(id)));
+/* a kept card as a kit ability: the move as the released pet had it (an elemental move keeps that pet's stars), grown by
+   the stage of the pet that carries it, like any card */
+function keptAbility(kc, slot, p, AB) {
+  const m = kc && skillParse(kc.id); if (!m) return null;
+  const a = skillAbility(m.id, slot || m.slot, p, AB, { src: 'kept' }); if (!a) return null;
+  const s = clamp(Math.round(kc.stars || 3), 1, 6);
+  if (m.kind === 'elem') { const grow = 1 + 0.05 * (((p && p.stage) || 1) - 1), sm = m.slot === 'ult' ? (s >= 6 ? 1.5 : 1.25) : (s >= 6 ? 1.5 : s >= 5 ? 1.25 : s >= 4 ? 1.1 : 1); a.mult = grow * sm * (m.slot === 'strong' ? ELEM_STRONG_MULT : 1); a.star = Math.max(s, m.slot === 'ult' ? ELEM_ULT_STARS : 0); }
+  return Object.assign(a, { kept: kc.k, keptId: keptDeckId(kc), from: kc.from, keptStars: s });
+}
 /* does this deck entry fit this slot: a card of the slot's kind, or an elemental move of it (one the pet may use, when the pet is given) */
 function deckFits(id, s, p) {
   if (typeof id !== 'string') return false;
   if (CARDS[id]) return CARDS[id].slot === slotType(s);
+  if (keptSlotOf(id)) return keptSlotOf(id) === slotType(s);   // (v480 SY: a kept card, by its id's kind)
   // v391 K: a skill move (elemental, star or innate) goes in a deck only by the developer setting, on any pet
   const m = skillParse(id); return !!m && m.slot === slotType(s) && (!p || devSkillsOn());
 }
@@ -155,8 +172,8 @@ function tierStrong(a) { return Object.assign({}, a, { tier: 2, name: a.name + '
 function petKit(p) {
   const AB = applyAbOv(petAbility(formOf(p), p.dna.seed), p), deck = cleanDeck(p.deck, p), kit = {};
   kitSlots(p).forEach(s => {
-    const id = deck[s], mv = isSkillId(id);   // (v391 K: a developer's pick)
-    let a = mv ? skillAbility(id, s, p, AB, { dev: true }) : id && st && st.cards && st.cards[id] ? cardAbility(id, st.cards[id]) : innateAbility(s, AB, p);
+    const id = deck[s], mv = isSkillId(id), kc = keptCard(id);   // (v391 K: a developer's pick) (v480 SY: kc, a kept card)
+    let a = mv ? skillAbility(id, s, p, AB, { dev: true }) : kc ? keptAbility(kc, s, p, AB) || innateAbility(s, AB, p) : id && st && st.cards && st.cards[id] ? cardAbility(id, st.cards[id]) : innateAbility(s, AB, p);
     if (id && a.slot !== s) a = Object.assign({}, a, { slot: s });
     // two Strong slots never hold the same attack
     if (s !== 'strong' && slotType(s) === 'strong' && kitSlots(p).some(o => o !== s && slotType(o) === 'strong' && kit[o] && kit[o].key === a.key)) a = innateAbility(s, AB, p);
@@ -288,7 +305,8 @@ function drawGlyph(c, id, x, y, size, alpha) {
 function abilityCardHTML(a, o) {
   o = o || {};
   const E = ELEMENTS[a.el] || ELEMENTS.spark, R = a.own ? null : CARD_R[a.r];
-  const cls = ['acard', a.own ? 'own' : 'r-' + a.r, o.locked ? 'locked' : '', o.equipped ? 'eq' : '', o.big ? 'big' : ''].filter(Boolean).join(' ');
+  const cls = ['acard', a.own ? 'own' : 'r-' + a.r, a.kept ? (slotType(a.slot) === 'ult' ? 'kept kmega' : 'kept') : '', o.locked ? 'locked' : '', o.equipped ? 'eq' : '', o.big ? 'big' : ''].filter(Boolean).join(' ');   // (v480 SY: kept, a released pet's card)
+  if (a.kept) return `<span class="${cls}" style="--ec:${E.color};--ed:${E.dark}">${o.isNew ? '<span class="ac-new">New!</span>' : ''}${a.tier ? '<span class="ac-tier">Celestial</span>' : ''}<span class="ac-top"><span>${(SLOT_INFO[a.slot] || SLOT_INFO[slotType(a.slot)]).short}</span><span>${slotType(a.slot) === 'ult' ? 'Mega' : 'Kept'}</span></span><span class="ac-art">${glyphSVG(a.glyph)}</span><b class="ac-name">${esc(a.name)}</b><small class="ac-r">From ${esc(a.from || 'a friend')}</small>${starsHTML(a.keptStars || 3, 'ac-stars')}</span>`;   // (v480 SY)
   const tag = o.isNew ? '<span class="ac-new">New!</span>' : o.up ? `<span class="ac-new up">Lv ${a.lv}!</span>` : o.maxed ? '<span class="ac-new up">Max</span>' : '';
   return `<span class="${cls}" style="--ec:${E.color};--ed:${E.dark}${R ? `;--rc:${R.c};--rd:${R.d}` : ''}">${tag}${a.tier ? '<span class="ac-tier">Celestial</span>' : ''}<span class="ac-top"><span>${(SLOT_INFO[a.slot] || SLOT_INFO[slotType(a.slot)]).short}</span>${a.own ? (o.big ? '<span>Own</span>' : '') : o.locked ? '' : `<span>Lv ${a.lv}</span>`}</span><span class="ac-art">${o.locked ? '<b class="ac-q">?</b>' : glyphSVG(a.glyph)}</span><b class="ac-name">${o.locked ? '???' : esc(a.name)}</b><small class="ac-r">${a.own ? 'Pet ability' : R.name}</small>${a.own ? '' : starsHTML(CARD_STARS[a.r] || 3, 'ac-stars')}</span>`;
 }

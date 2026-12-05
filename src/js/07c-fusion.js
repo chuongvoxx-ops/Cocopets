@@ -156,7 +156,7 @@ function openCrystalShop(short) {
   openSheet('crystals', `
     <p class="eyebrow">Shop</p><h2 class="title" id="sheetTitle">Crystals</h2>
     <div class="egg-hero small crystal-hero">${ICON.crystal}</div>
-    <p class="note">${short ? `You need ${fmtNum(short)} more crystals. ` : ''}You have <b>${fmtNum(st.crystals || 0)}</b> crystals${st.fusionStones ? ` and <b>${st.fusionStones}</b> Fusion Stone${st.fusionStones > 1 ? 's' : ''}` : ''}. Every Adventure stage you clear gives <b>${CRYSTALS_PER_STAGE} crystals</b> and every Tower floor <b>${CRYSTALS_PER_FLOOR}</b> (boss floors pay crystals on the first win only).</p>
+    <p class="note">${short ? `You need ${fmtNum(short)} more crystals. ` : ''}You have <b>${fmtNum(st.crystals || 0)}</b> crystals${st.fusionStones ? ` and <b>${st.fusionStones}</b> Fusion Stone${st.fusionStones > 1 ? 's' : ''}` : ''}. Every rift stage you clear gives <b>${CRYSTALS_PER_STAGE} crystals</b>${'' /* v480 MG: (was every Adventure stage) */} and every Tower floor <b>${CRYSTALS_PER_FLOOR}</b> (boss floors pay crystals on the first win only).</p>
     ${crystalPacksHTML()}
     ${checkoutNoteHTML()}
     <h3 class="sec">Fusion Stones</h3>

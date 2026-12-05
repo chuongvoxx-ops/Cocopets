@@ -799,13 +799,184 @@ const HubGeo = (() => {
   BUILD.lilypads = sp => { const S = scene(), cy = -sp.d / 2, R = rnd(sp.entry ? sp.entry.x : 8), pads = []; for (let i = 0; i < 4; i++) pads.push([(R() - 0.5) * (sp.w / U - 2), cy + (R() - 0.5) * 2.4, 1.0 + R() * 0.7, R() * TAU, i === 1]); pads.sort((a, b) => a[1] - b[1]); S.liveAdd((c, cam, t) => { const T = cam.T; pads.forEach(([x, y, r, a, fl], i) => { const bob = Math.sin(t * 1.2 + i * 1.7) * 0.06, p = cam.P([x, y, bob]); c.save(); c.translate(p[0], p[1]); c.scale(1, SE); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r * T, a + 0.5, a + TAU - 0.5); c.closePath(); c.fillStyle = '#4F9A4A'; c.fill(); c.save(); c.clip(); c.fillStyle = '#6DB85E'; c.beginPath(); c.arc(-r * T * 0.25, -r * T * 0.3, r * T * 0.8, 0, TAU); c.fill(); c.strokeStyle = 'rgba(30,80,40,.5)'; c.lineWidth = Math.max(0.8, T * 0.05); c.beginPath(); for (let k = 0; k < 6; k++) { const aa = a + 0.9 + k * 0.8; c.moveTo(0, 0); c.lineTo(Math.cos(aa) * r * T, Math.sin(aa) * r * T); } c.stroke(); c.restore(); c.strokeStyle = INK; c.lineWidth = Math.max(1.2, T * 0.09); c.stroke(); c.restore(); if (fl) { for (let k = 0; k < 6; k++) { const aa = k / 6 * TAU; blob(c, p[0] + Math.cos(aa) * T * 0.45, p[1] - T * 0.35 + Math.sin(aa) * T * 0.3, T * 0.3, '#F7B6CC', { lw: Math.max(0.8, T * 0.06) }); } blob(c, p[0], p[1] - T * 0.45, T * 0.22, '#FFE27A', { lw: Math.max(0.8, T * 0.05) }); } }); }); S.bb = [[0, cy, 0, sp.w / U / 2 + 0.5]]; return S; };
   BUILD.stonelantern = sp => { const S = scene(), cy = -sp.d / 2, st = mat('#9C9AA4'), face = (c, F, side, band) => { if (side !== 'T' && side !== 'B') { const R = rnd(F.w * 3 | 0); c.fillStyle = rgba('#7FA062', 0.35); for (let i = 0; i < 2; i++) { c.beginPath(); c.ellipse(F.x0 + R() * F.w, F.y1 - R() * 0.8, 0.4, 0.2, 0, 0, TAU); c.fill(); } } }; S.lathe(0, cy, 0, [[1.5, 0], [1.3, 0.5], [0.9, 0.9]], 8, st, { face }); S.cyl(0, cy, 0.9, 0.55, 0.5, 3.6, 8, st); S.box(0, cy, 4.5, 2.6, 2.6, 0.5, st); S.box(0, cy, 5.0, 1.9, 1.9, 2.0, st, { dz: 0.3, face: (c, F, side, band) => { if (side === 'T' || side === 'B') return; c.fillStyle = '#3A3240'; rr(c, F.cx - 0.55, F.cy - 0.6, 1.1, 1.2, 0.1); c.fill(); c.fillStyle = rgba('#FFD27A', 0.85); rr(c, F.cx - 0.45, F.cy - 0.5, 0.9, 1.0, 0.08); c.fill(); } }); S.hip(0, cy, 7.0, 3.6, 3.6, 0.5, 0.5, 1.3, st, { dz: 0.6 }); S.lathe(0, cy, 8.3, [[0.3, 0], [0.5, 0.3], [0.35, 0.7], [0.08, 1.1]], 8, st, { dz: 0.8 }); S.light(0, cy, 6, 3); S.liveAdd((c, cam, t, o) => { const p = cam.P([0, cy, 6]); glow(c, p[0], p[1], cam.T * (2.4 + Math.sin(t * 2.5) * 0.15), '#FFD27A', 0.3 + 0.5 * (o.lit || 0)); }); return S; };
   // a tidy box for a kind the kit does not know
+  /* ---- (v480 TB) the town houses that took the mini-game houses' spots, the Armoury and the Science building ---- */
+  // a sign board hanging from an iron arm, swinging live; glyph(c, s) paints its picture centred at 0, 0 (s: px a unit)
+  function hangSign(S, x, y, z, col, glyph, ph) {
+    S.box(x, y + 0.7, z, 0.18, 1.6, 0.18, M.iron, { dz: 3 }); S.box(x, y - 0.05, z - 1.2, 0.2, 0.2, 1.4, M.iron, { dz: 2.8 });
+    const sign = { cv: null, T: 0 };
+    S.liveAdd((c, cam, t) => { const T = cam.T; if (!sign.cv || Math.abs(sign.T - T) > 0.5) { sign.cv = signSprite(col, null, 2.8, 2.0, T * 1.4); sign.T = T; }
+      const p = cam.P([x, y + 1.4, z]), ang = Math.sin(t * 1.6 + (ph || 0)) * 0.09; c.save(); c.translate(p[0], p[1]); c.rotate(ang); c.strokeStyle = '#3F3C44'; c.lineWidth = Math.max(1, T * 0.09); c.beginPath(); c.moveTo(-T * 1.0, 0); c.lineTo(-T * 1.0, T * 0.55); c.moveTo(T * 1.0, 0); c.lineTo(T * 1.0, T * 0.55); c.stroke();
+        c.drawImage(sign.cv, -T * 1.4, T * 0.55, T * 2.8 + 6 / 1.4, T * 2.0 + 6 / 1.4); c.translate(0, T * 1.55); c.lineJoin = 'round'; c.lineCap = 'round'; try { glyph(c, T); } catch (e) {} c.restore(); });
+  }
+  const G_LOAF = (c, T) => { c.fillStyle = '#E8B464'; c.beginPath(); c.ellipse(0, T * 0.05, T * 0.85, T * 0.45, 0, 0, TAU); c.fill(); c.strokeStyle = '#7A4A22'; c.lineWidth = Math.max(1, T * 0.08); c.stroke(); c.beginPath(); for (const x of [-0.4, 0, 0.4]) { c.moveTo((x - 0.12) * T, -T * 0.2); c.lineTo((x + 0.12) * T, T * 0.25); } c.stroke(); };
+  const G_BOOK = (c, T) => { c.fillStyle = '#5B7FC9'; c.fillRect(-T * 0.8, -T * 0.5, T * 0.75, T * 1.0); c.fillStyle = '#C95B6E'; c.fillRect(T * 0.05, -T * 0.5, T * 0.75, T * 1.0); c.strokeStyle = '#2B1A22'; c.lineWidth = Math.max(1, T * 0.07); c.strokeRect(-T * 0.8, -T * 0.5, T * 1.6, T * 1.0); c.strokeStyle = '#FFF4DC'; c.beginPath(); c.moveTo(-T * 0.6, -T * 0.2); c.lineTo(-T * 0.25, -T * 0.2); c.moveTo(T * 0.25, -T * 0.2); c.lineTo(T * 0.6, -T * 0.2); c.stroke(); };
+  const G_SPOOL = (c, T) => { c.fillStyle = '#C9A06A'; c.fillRect(-T * 0.55, -T * 0.6, T * 1.1, T * 0.2); c.fillRect(-T * 0.55, T * 0.4, T * 1.1, T * 0.2); c.fillStyle = '#E86B9A'; c.fillRect(-T * 0.4, -T * 0.4, T * 0.8, T * 0.8); c.strokeStyle = '#8A2E54'; c.lineWidth = Math.max(1, T * 0.06); for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-T * 0.4, -T * 0.3 + i * T * 0.2); c.lineTo(T * 0.4, -T * 0.25 + i * T * 0.2); c.stroke(); } c.strokeStyle = '#D9DDE6'; c.lineWidth = Math.max(1, T * 0.08); c.beginPath(); c.moveTo(T * 0.5, -T * 0.7); c.lineTo(T * 0.85, T * 0.6); c.stroke(); };
+  const G_MUG = (c, T) => { c.fillStyle = '#E8B040'; c.fillRect(-T * 0.45, -T * 0.35, T * 0.8, T * 0.85); c.fillStyle = '#FFFFFF'; c.beginPath(); c.ellipse(-T * 0.05, -T * 0.38, T * 0.48, T * 0.18, 0, 0, TAU); c.fill(); c.strokeStyle = '#6B4320'; c.lineWidth = Math.max(1, T * 0.08); c.strokeRect(-T * 0.45, -T * 0.35, T * 0.8, T * 0.85); c.beginPath(); c.arc(T * 0.42, T * 0.08, T * 0.22, -1.4, 1.4); c.stroke(); };
+  const G_SHIELD = (c, T) => { c.fillStyle = '#C8D0DC'; c.beginPath(); c.moveTo(-T * 0.6, -T * 0.6); c.lineTo(T * 0.6, -T * 0.6); c.lineTo(T * 0.55, T * 0.05); c.quadraticCurveTo(T * 0.3, T * 0.55, 0, T * 0.72); c.quadraticCurveTo(-T * 0.3, T * 0.55, -T * 0.55, T * 0.05); c.closePath(); c.fill(); c.strokeStyle = '#2B1A22'; c.lineWidth = Math.max(1, T * 0.08); c.stroke(); c.strokeStyle = '#D9483B'; c.lineWidth = Math.max(1, T * 0.14); c.beginPath(); c.moveTo(-T * 0.35, -T * 0.35); c.lineTo(T * 0.35, T * 0.3); c.moveTo(T * 0.35, -T * 0.35); c.lineTo(-T * 0.35, T * 0.3); c.stroke(); };
+  const G_FLASK = (c, T) => { c.fillStyle = '#7FF0C8'; c.beginPath(); c.moveTo(-T * 0.15, -T * 0.7); c.lineTo(T * 0.15, -T * 0.7); c.lineTo(T * 0.15, -T * 0.2); c.lineTo(T * 0.6, T * 0.55); c.lineTo(-T * 0.6, T * 0.55); c.lineTo(-T * 0.15, -T * 0.2); c.closePath(); c.fill(); c.strokeStyle = '#1E3A40'; c.lineWidth = Math.max(1, T * 0.08); c.stroke(); c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.arc(-T * 0.15, T * 0.25, T * 0.09, 0, TAU); c.arc(T * 0.15, T * 0.05, T * 0.06, 0, TAU); c.fill(); };
+  // a gable-ended body: walls (face painter `wf`), the two gable triangles, the roof; returns the roof (zAt) and its eave height
+  function gabled(S, o) {
+    const { wallW, yF, yB, z0, h, a, over, roofMat, roofCol, wallMat, wf, gf, tileO, fascia } = o, cy = (yF + yB) / 2;
+    S.box(0, cy, z0, wallW, yF - yB, h, wallMat, { face: wf });
+    const zt = z0 + h - 0.1, gh = ((yF - yB) / 2) * Math.tan(a);
+    S.add(extX([[yF, zt + over * Math.tan(a)], [cy, zt + over * Math.tan(a) + gh], [yB, zt + over * Math.tan(a)]], -wallW / 2, wallW / 2), {}, { mats: [wallMat], dz: 0.3, face: gf || wf });
+    return gableX(S, -wallW / 2, wallW / 2, yF, yB, zt, over, a, 0.6, roofMat, roofCol, { dz: 0.6, fascia, tileO });
+  }
+  // a stone plinth with courses
+  const plinthBox = (S, cy, w, d, h, col) => S.box(0, cy, 0, w, d, h, mat(col || C.stoneM), { face: (c, F, side, band) => { if (side !== 'T') stones(c, F, band, col || C.stoneM, { ch: 0.65, sw: 1.4, moss: !col }); } });
+
+  BUILD.townhouse = sp => {
+    const S = scene(), w = sp.w, d = sp.d, v = sp.v || 'bakery';
+    if (v === 'bakery') {   // a cosy bakery: butter walls, terracotta roof with a dormer, a bay window of loaves under a striped awning
+      const yF = -2.4, yB = -d + 0.8, cy = (yF + yB) / 2, wallW = w - 2.2, wall = '#F6E3B8', roofC = '#C9603F', h = 8;
+      plinthBox(S, cy, wallW + 0.5, yF - yB + 0.5, 1);
+      const roof = gabled(S, { wallW, yF, yB, z0: 1, h, a: 0.52, over: 1.8, roofMat: mat(roofC), roofCol: roofC, wallMat: mat(wall), tileO: { rh: 1.1, tw: 1.3 },
+        wf: (c, F, side, band) => { if (side === 'T' || side === 'N') return; plaster(c, F, band, 21); c.fillStyle = tone('#E8C58A', band); c.fillRect(F.x0, F.y1 - 1.0, F.w, 1.0);
+          if (side === 'S') { doorD(c, F.x1 - 5.6, F.y1 - 5.6, 3.2, 5.6, band, { arch: true, col: '#8A5A3A', step: false }); windowD(c, F.x0 + 1.6, F.y0 + 1.0, 2.6, 2.4, band, { shut: '#C9603F', box: true, seed: 11 }); }
+          else if (side === 'E' || side === 'W') windowD(c, F.cx - 1.3, F.y0 + 1.6, 2.6, 2.6, band, { frame: C.cream }); },
+        gf: (c, F, side, band) => { if (side !== 'E' && side !== 'W') return; plaster(c, F, band, 22); windowD(c, F.cx - 0.9, F.y1 - 2.8, 1.8, 2, band, { arch: true, frame: C.cream }); } });
+      S.light(-wallW / 2 + 4.6, yF, 4.6, 3.4); S.light(wallW / 2 - 4, yF, 4.4, 2.6);
+      // the bay: a shallow box out front with a wide window of loaves and its own little roof
+      const bx = -wallW / 2 + 5.2;
+      S.box(bx, yF + 0.9, 1, 7.2, 1.8, 4.6, mat(wall), { dz: 0.6, face: (c, F, side, band) => { if (side === 'T') return; plaster(c, F, band, 23); if (side === 'S') { windowD(c, F.x0 + 0.6, F.y0 + 0.7, F.w - 1.2, 2.8, band, { frame: '#FFFFFF' }); const R = rnd(31); for (let i = 0; i < 6; i++) blob(c, F.x0 + 1.4 + i * (F.w - 2.8) / 5, F.y0 + 3.15 - (i % 2) * 0.25, 0.5 + R() * 0.15, tone(['#E8B464', '#D9944A', '#F2D08A'][i % 3], band), { lw: 0.07, sy: 0.65 }); } } });
+      { const b = 0.38, G = GK(), L = 3.2, n = [0, Math.sin(b), Math.cos(b)], mid = [bx, yF + 1.2, 6.9]; const Mh = G.block(4.4, L / 2, 0.16); S.add(Mh, { t: G.sub(mid, G.mul(n, 0.08)), R: rx(-b) }, { mats: [mat('#E8A85A')], dz: 1.4, face: (c, F, side, band) => { if (side === 'T' || side[0] === 's') stripes(c, F, band, '#E8A85A', '#FFF4DC', 1.1); } }); }
+      // the dormer, the chimney with the oven's warmth
+      const dx = 2.2, dyF = yF - 2.2, dyB = cy + 0.6, dzT = roof.zAt(dyF) + 3;
+      S.add(slopeBox(dx - 2.1, dx + 2.1, dyB, dyF, dzT, roof.zAt), {}, { mats: [mat(wall)], dz: 4, face: (c, F, side, band) => { if (side !== 'S') return; plaster(c, F, band, 24); windowD(c, F.cx - 1, F.y1 - 2.6, 2, 2.2, band, { frame: C.cream }); } });
+      gableY(S, dyB, dyF, dx - 2.1, dx + 2.1, dzT - 0.1, 0.7, 0.62, 0.45, mat(roofC), roofC, { dz: 5, tileO: { rh: 0.95, tw: 1.1 } });
+      chimney(S, -wallW / 2 + 2.4, cy - 2.2, cy, roof.zAt(cy) + 2.6, roof.zAt, { dz: 4 });
+      hangSign(S, wallW / 2 - 1.2, yF + 0.2, 7.4, '#8A5A3A', G_LOAF, 0.7);
+      return S; }
+    if (v === 'library') {   // a stone library of two storeys: tall arched windows, a columned porch under a pediment, a slate roof
+      const yF = -2.6, yB = -d + 0.8, cy = (yF + yB) / 2, wallW = w - 1.6, stone = '#D2C8B4', roofC = '#4F5F82', h = 12;
+      plinthBox(S, cy, wallW + 0.6, yF - yB + 0.6, 1.2, '#A79F8E');
+      const roof = gabled(S, { wallW, yF, yB, z0: 1.2, h, a: 0.46, over: 1.4, roofMat: mat(roofC), roofCol: roofC, wallMat: mat(stone), tileO: { flat: true, rh: 0.9, tw: 1.2 }, fascia: '#EDE6D6',
+        wf: (c, F, side, band) => { if (side === 'T' || side === 'N') return; stones(c, F, band, stone, { ch: 1.2, sw: 2.6, gap: 0.08, seed: 6 }); c.fillStyle = tone('#EDE6D6', band); c.fillRect(F.x0, F.y0 + F.h * 0.48, F.w, 0.45); c.fillRect(F.x0, F.y0, F.w, 0.5);
+          const n = side === 'S' ? 4 : 2, sp2 = F.w / (n + (side === 'S' ? 1 : 0)); for (let i = 0; i < n; i++) { let x = F.x0 + sp2 * (i + (side === 'S' ? 0.5 : 0.5)); if (side === 'S' && i >= 2) x += sp2; windowD(c, x - 1.1, F.y0 + 1.4, 2.2, 3.6, band, { arch: true, frame: '#EDE6D6' }); windowD(c, x - 1.1, F.y0 + F.h * 0.48 + 1.4, 2.2, 3.6, band, { arch: true, frame: '#EDE6D6' }); } },
+        gf: (c, F, side, band) => { if (side !== 'E' && side !== 'W') return; stones(c, F, band, stone, { ch: 1.2, sw: 2.6, gap: 0.08, seed: 8 }); c.fillStyle = tone('#BFD8F0', band); c.beginPath(); c.arc(F.cx, F.y1 - 2.2, 1.1, 0, TAU); c.fill(); c.lineWidth = 0.22; c.strokeStyle = tone('#EDE6D6', band); c.stroke(); } });
+      S.light(-wallW / 4, yF, 4, 3); S.light(wallW / 4, yF, 4, 3);
+      // the porch: steps, two columns, a pediment over a double door
+      S.box(0, yF + 1.0, 0, 7.6, 2, 0.6, mat('#B8B0A0')); S.box(0, yF + 0.5, 0.6, 6.6, 1.0, 0.6, mat('#C4BCAC'));
+      S.box(0, yF + 0.02, 1.2, 4.2, 0.02, 6.2, mat(stone), { dz: 0.4, face: (c, F, side, band) => { if (side !== 'S') return; doorD(c, F.x0 + 0.4, F.y0 + 0.8, F.w - 0.8, F.h - 0.8, band, { arch: true, col: '#6E3E2A', step: false }); } });
+      for (const x of [-3, 3]) S.lathe(x, yF + 1.0, 1.2, [[0.6, 0], [0.55, 0.3], [0.45, 0.5], [0.45, 6.2], [0.65, 6.5], [0.7, 6.9]], 10, mat('#EDE6D6'), { dz: 1.2 });
+      S.add(extX([[yF + 1.9, 8.1], [yF + 1.0, 9.9], [yF + 0.1, 8.1]], -4, 4), {}, { mats: [mat('#EDE6D6')], dz: 1.4 });
+      S.box(0, yF + 1.0, 8.1 - 0.5, 8.4, 1.9, 0.5, mat('#E2DACA'), { dz: 1.3 });
+      lantern(S, -4.6, yF + 0.4, 3.6, { bracket: 0.7 }); lantern(S, 4.6, yF + 0.4, 3.6, { bracket: 0.7 });
+      chimney(S, wallW / 2 - 2.6, cy - 2, cy, roof.zAt(cy) + 2.2, roof.zAt, { dz: 4, hw: 1.0 });
+      hangSign(S, -wallW / 2 + 1.0, yF + 0.2, 8.6, '#4F5F82', G_BOOK, 1.9);
+      return S; }
+    if (v === 'tailor') {   // the tailor's: a lilac house whose timbered upper floor juts over a shop window of cloth, teal tiles, a spool sign
+      const yF = -2.2, yB = -d + 0.8, cy = (yF + yB) / 2, wallW = w - 3.2, wall = '#E6D8F2', up = '#F6E8EE', tim = '#5A3E5E', roofC = '#4F8E8E', h1 = 5.8, h2 = 5.0;
+      plinthBox(S, cy, wallW + 0.5, yF - yB + 0.5, 1);
+      S.box(0, cy, 1, wallW, yF - yB, h1, mat(wall), { face: (c, F, side, band) => { if (side === 'T' || side === 'N') return; plaster(c, F, band, 31);
+        if (side === 'S') { doorD(c, F.cx + 2.6, F.y1 - 5.0, 2.8, 5.0, band, { col: '#7A4E7A', step: false }); windowD(c, F.x0 + 1.4, F.y0 + 1.0, 5.6, 3, band, { frame: '#FFFFFF' }); const R = rnd(17); for (let i = 0; i < 4; i++) { c.fillStyle = tone(['#E86B9A', '#5BB0E0', '#F2C14E', '#8FC95C'][i], band); c.beginPath(); const x = F.x0 + 2.2 + i * 1.3, y = F.y0 + 2.2; c.moveTo(x - 0.4, y); c.lineTo(x + 0.4, y); c.lineTo(x + 0.6, y + 1.6 + R() * 0.2); c.lineTo(x - 0.6, y + 1.6); c.closePath(); c.fill(); } }
+        else if (side !== 'N') windowD(c, F.cx - 1.2, F.y0 + 1.2, 2.4, 2.4, band, { frame: '#FFFFFF' }); } });
+      const jet = 0.8;   // the upper floor juts out a little at the front and sides
+      const roof = gabled(S, { wallW: wallW + jet * 2, yF: yF + jet, yB, z0: 1 + h1, h: h2, a: 0.62, over: 1.2, roofMat: mat(roofC), roofCol: roofC, wallMat: mat(up), tileO: { rh: 1.0, tw: 1.2 },
+        wf: (c, F, side, band) => { if (side === 'T' || side === 'N') return; plaster(c, F, band, 32); const posts = []; for (let x = F.x0 + 0.25; x <= F.x1; x += (F.w - 0.5) / Math.max(1, Math.round(F.w / 3.4))) posts.push(x); timberFrame(c, F, band, { col: tim, posts, rails: [F.y0 + 0.25, F.y1 - 0.25], braces: posts.slice(0, -1).filter((_, i) => i % 2 === 0).map((x, i2) => [x, F.y1 - 0.3, posts[i2 * 2 + 1], F.y0 + 0.3]), pw: 0.36 });
+          if (side === 'S') { windowD(c, F.x0 + 1.8, F.y0 + 1.0, 2.4, 2.4, band, { shut: '#4F8E8E', box: true, seed: 5 }); windowD(c, F.x1 - 4.2, F.y0 + 1.0, 2.4, 2.4, band, { shut: '#4F8E8E', box: true, seed: 9 }); } else if (side !== 'N') windowD(c, F.cx - 1.1, F.y0 + 1.0, 2.2, 2.2, band, { frame: '#FFFFFF' }); },
+        gf: (c, F, side, band) => { if (side !== 'E' && side !== 'W') return; plaster(c, F, band, 33); timberFrame(c, F, band, { col: tim, posts: [F.cx], rails: [F.y1 - 0.3], braces: [[F.cx, F.y0 + 0.6, F.cx - 3, F.y1 - 0.3], [F.cx, F.y0 + 0.6, F.cx + 3, F.y1 - 0.3]], pw: 0.34 }); } });
+      for (const x of [-wallW / 2 - jet + 0.4, wallW / 2 + jet - 0.4]) S.box(x, yF + 0.5, 1 + h1 - 0.9, 0.4, 0.9, 0.9, mat(tim), { dz: 0.8 });
+      S.light(-wallW / 2 + 4.2, yF, 3.6, 3.4);
+      { const b = 0.4, G = GK(), L = 2.6, n = [0, Math.sin(b), Math.cos(b)], mid = [-wallW / 2 + 4.2, yF + 1.1, 5.9]; S.add(G.block(3.6, L / 2, 0.15), { t: G.sub(mid, G.mul(n, 0.08)), R: rx(-b) }, { mats: [mat('#B08CD8')], dz: 1.4, face: (c, F, side, band) => { if (side === 'T' || side[0] === 's') stripes(c, F, band, '#B08CD8', '#FFFFFF', 0.9); } }); }
+      chimney(S, wallW / 2 - 2.0, cy - 1.6, cy + 0.2, roof.zAt(cy) + 2.2, roof.zAt, { dz: 4, hw: 1.0 });
+      hangSign(S, wallW / 2 + 0.2, yF + 0.2, 6.4, '#7A4E7A', G_SPOOL, 2.6);
+      return S; }
+    // the inn: a long timbered two-storey house on a stone ground floor, green tiles, two dormers, a porch with lanterns, a mug sign
+    const yF = -3.0, yB = -d + 0.8, cy = (yF + yB) / 2, wallW = w - 1.6, roofC = '#6F9A52', h1 = 5.2, h2 = 4.8;
+    plinthBox(S, cy, wallW + 0.5, yF - yB + 0.5, 0.8);
+    S.box(0, cy, 0.8, wallW, yF - yB, h1, M.stone, { face: (c, F, side, band) => { if (side === 'T' || side === 'N') return; stones(c, F, band, C.stone, { ch: 1.0, sw: 2.0, moss: true, seed: 41 });
+      if (side === 'S') { doorD(c, F.cx - 1.8, F.y1 - 4.8, 3.6, 4.8, band, { arch: true, col: '#7A4A2E', step: false }); for (const x of [F.x0 + 2, F.x0 + 6.2, F.x1 - 4.6, F.x1 - 8.8]) windowD(c, x, F.y0 + 1.2, 2.4, 2.4, band, { frame: C.timberL }); }
+      else if (side !== 'N') windowD(c, F.cx - 1.2, F.y0 + 1.2, 2.4, 2.4, band, { frame: C.timberL }); } });
+    const roof = gabled(S, { wallW, yF, yB, z0: 0.8 + h1, h: h2, a: 0.56, over: 1.6, roofMat: mat(roofC), roofCol: roofC, wallMat: M.plaster, tileO: { rh: 1.1, tw: 1.3 },
+      wf: (c, F, side, band) => { if (side === 'T' || side === 'N') return; plaster(c, F, band, 42); const posts = []; for (let x = F.x0 + 0.25; x <= F.x1; x += (F.w - 0.5) / Math.max(1, Math.round(F.w / 4))) posts.push(x); timberFrame(c, F, band, { posts, rails: [F.y0 + 0.25, F.y1 - 0.25], braces: posts.slice(0, -1).map((x, i) => i % 2 ? [x, F.y0 + 0.3, posts[i + 1], F.y1 - 0.3] : [x, F.y1 - 0.3, posts[i + 1], F.y0 + 0.3]) });
+        if (side === 'S') for (const x of [F.x0 + 2.4, F.cx - 1.2, F.x1 - 4.8]) windowD(c, x, F.y0 + 1.0, 2.4, 2.4, band, { shut: '#6F9A52', box: x !== F.cx - 1.2, seed: (x * 3) | 0 }); },
+      gf: (c, F, side, band) => { if (side !== 'E' && side !== 'W') return; plaster(c, F, band, 43); timberFrame(c, F, band, { posts: [F.cx], rails: [F.y1 - 0.3], braces: [[F.cx, F.y0 + 0.6, F.cx - 3.5, F.y1 - 0.3], [F.cx, F.y0 + 0.6, F.cx + 3.5, F.y1 - 0.3]], pw: 0.36 }); windowD(c, F.cx - 0.9, F.y1 - 2.6, 1.8, 1.8, band, { frame: C.cream }); } });
+    S.light(-wallW / 4, yF, 3, 3); S.light(wallW / 4, yF, 3, 3);
+    for (const dx of [-wallW / 4 - 1, wallW / 4 + 1]) { const dyF = yF - 2.0, dyB = cy + 0.4, dzT = roof.zAt(dyF) + 2.6;
+      S.add(slopeBox(dx - 1.8, dx + 1.8, dyB, dyF, dzT, roof.zAt), {}, { mats: [M.plaster], dz: 4, face: (c, F, side, band) => { if (side !== 'S') return; plaster(c, F, band, 44); windowD(c, F.cx - 0.9, F.y1 - 2.3, 1.8, 1.9, band, { frame: C.cream }); } });
+      gableY(S, dyB, dyF, dx - 1.8, dx + 1.8, dzT - 0.1, 0.6, 0.62, 0.45, mat(roofC), roofC, { dz: 5, tileO: { rh: 0.95, tw: 1.1 } }); }
+    chimney(S, -wallW / 2 + 2.2, cy - 2, cy, roof.zAt(cy) + 2.4, roof.zAt, { dz: 4 }); chimney(S, wallW / 2 - 2.2, cy - 2, cy, roof.zAt(cy) + 2.4, roof.zAt, { dz: 4 });
+    // the porch along the front: a deck, posts, a little tiled roof, two lanterns
+    S.box(0, (yF - 0.2) / 2, 0, wallW - 4, -yF + 0.2, 0.7, M.timber, { face: (c, F, side, band) => { if (side === 'T') planks(c, F, band, C.timberL, { bh: 1.2, seed: 7 }); else planks(c, F, band, C.timber, { bh: 0.7, nails: false }); } });
+    for (const x of [-(wallW - 4) / 2 + 0.6, -2.6, 2.6, (wallW - 4) / 2 - 0.6]) post(S, x, -0.5, 0.7, 4.4, 0.5, M.timberD);
+    // (an open porch: a beam on the posts and rafters back to the wall, so the inn's front stays in view)
+    S.box(0, -0.5, 4.9, wallW - 3.4, 0.45, 0.45, M.timberD, { dz: 1.2 }); for (const x of [-(wallW - 4) / 2 + 0.6, -2.6, 2.6, (wallW - 4) / 2 - 0.6]) S.box(x, (yF - 0.5) / 2, 4.9, 0.35, -yF - 0.1, 0.35, M.timberD, { dz: 1.1 });
+    lantern(S, -2.6, -0.2, 2.4); lantern(S, 2.6, -0.2, 2.4);
+    hangSign(S, (wallW - 4) / 2 + 1.2, -0.4, 5.2, '#6E4A2E', G_MUG, 3.3);
+    return S;
+  };
+  BUILD.armoury = sp => {   // the Armoury: a stone-and-timber hall hung with shields, an open forge bay with a glowing hearth, a tall chimney
+    const S = scene(), w = sp.w, d = sp.d, yF = -2.6, yB = -d + 0.8, cy = (yF + yB) / 2, bx0 = -w / 2 + 0.4, bx1 = -2.5, hallW = w / 2 - 0.4 - bx1, hx = bx1 + hallW / 2, roofC = '#4E5566', h1 = 5, h2 = 4.4;
+    S.box(0, cy, 0, w - 0.4, yF - yB + 0.6, 0.9, M.stoneD, { face: (c, F, side, band) => { if (side !== 'T') stones(c, F, band, C.stoneD, { ch: 0.6, sw: 1.4 }); else stones(c, F, band, '#8E8A84', { ch: 2.2, sw: 2.6, gap: 0.1 }); } });
+    S.box(hx, cy, 0.9, hallW, yF - yB, h1, M.stone, { face: (c, F, side, band) => { if (side === 'T' || side === 'N') return; stones(c, F, band, '#9C978E', { ch: 1.1, sw: 2.2, seed: 51 });
+      if (side === 'S') { doorD(c, F.x0 + (0 - bx1) - 2.1, F.y1 - 4.6, 4.2, 4.6, band, { arch: true, col: '#5A3A2A', frame: '#3A2A22', step: false }); windowD(c, F.x1 - 3.6, F.y0 + 1.0, 2.2, 2.2, band, { frame: '#3A2A22' }); windowD(c, F.x1 - 7.0, F.y0 + 1.0, 2.2, 2.2, band, { frame: '#3A2A22' }); } } });
+    const roof = (() => { const wallW = hallW, z0 = 0.9 + h1; S.box(hx, cy, z0, wallW, yF - yB, h2, M.plaster, { face: (c, F, side, band) => { if (side === 'T' || side === 'N') return; plaster(c, F, band, 52); const posts = [F.x0 + 0.25, F.cx, F.x1 - 0.25]; timberFrame(c, F, band, { col: '#3A2A22', posts, rails: [F.y0 + 0.25, F.y1 - 0.25], braces: [[F.x0 + 0.3, F.y1 - 0.3, F.cx, F.y0 + 0.3], [F.x1 - 0.3, F.y1 - 0.3, F.cx, F.y0 + 0.3]] });
+        if (side === 'S') { for (const [sx, col] of [[F.x0 + F.w * 0.48, '#C94A3C'], [F.x0 + F.w * 0.8, '#3F6FB8']]) { blob(c, sx, F.cy + 0.2, 1.2, tone(col, band), { lw: 0.1 }); blob(c, sx, F.cy + 0.2, 0.4, tone('#E8C46A', band), { lw: 0.07 }); } } } });
+      const zt = z0 + h2 - 0.1, a = 0.55, over = 1.4, gh = ((yF - yB) / 2) * Math.tan(a);
+      S.add(extX([[yF, zt + over * Math.tan(a)], [cy, zt + over * Math.tan(a) + gh], [yB, zt + over * Math.tan(a)]], hx - wallW / 2, hx + wallW / 2), {}, { mats: [M.plaster], dz: 0.3, face: (c, F, side, band) => { if (side !== 'E' && side !== 'W') return; plaster(c, F, band, 53); timberFrame(c, F, band, { col: '#3A2A22', posts: [F.cx], rails: [F.y1 - 0.3], pw: 0.36 }); } });
+      return gableX(S, hx - wallW / 2, hx + wallW / 2, yF, yB, zt, over, a, 0.6, mat(roofC), roofC, { dz: 0.6, tileO: { flat: true, rh: 0.95, tw: 1.3 } }); })();
+    // crossed swords over the door (iron bars), the forge bay: back wall, hearth, hood, lean-to roof on posts
+    for (const s of [-1, 1]) S.add(GK().block(0.12, 0.06, 1.8), { t: [0, yF + 0.12, 0.9 + h1 + 0.2], R: GK().ry(s * 0.7) }, { mats: [mat('#C8D0DC', { gloss: 0.8 })], dz: 2 });
+    const bw = bx1 - bx0, bcx = (bx0 + bx1) / 2;
+    S.box(bcx, yB + 1.0, 0.9, bw, 2, 6.2, M.stoneD, { face: (c, F, side, band) => { if (side === 'T') return; stones(c, F, band, '#7E6A60', { ch: 0.55, sw: 1.0, seed: 54 }); if (side === 'S') { recess(c, F.cx - 2, F.y1 - 3.2, 4, 3.2, band, '#1E1214', 0.3); c.fillStyle = 'rgba(255,120,40,.9)'; c.globalCompositeOperation = 'lighter'; c.beginPath(); c.ellipse(F.cx, F.y1 - 0.6, 1.6, 0.9, 0, Math.PI, 0); c.fill(); c.fillStyle = 'rgba(255,200,90,.85)'; c.beginPath(); c.ellipse(F.cx, F.y1 - 0.4, 0.9, 0.5, 0, Math.PI, 0); c.fill(); c.globalCompositeOperation = 'source-over'; } } });
+    S.lathe(bcx, yB + 1.4, 6.2, [[2.6, 0], [2.2, 0.8], [1.1, 2.4]], 4, M.stoneD, { a0: Math.PI / 4, dz: 1 });
+    for (const x of [bx0 + 0.5, bx1 - 0.4]) post(S, x, yF + 0.4, 0.9, 6.4, 0.55, M.timberD);
+    { const b = 0.3, G = GK(), L = (yF + 0.4 - yB) / Math.cos(b) + 0.6, n = [0, Math.sin(b), Math.cos(b)], mid = [bcx, (yF + 0.4 + yB) / 2 + 0.2, 7.3 + 0.3]; S.add(G.block(bw / 2 + 0.4, L / 2, 0.2), { t: G.sub(mid, G.mul(n, 0.1)), R: rx(-b) }, { mats: [mat('#6E5A48')], dz: 1.1, gldz: 2.2, face: (c, F, side, band) => { if (side === 'T' || side[0] === 's') roofTiles(c, F, band, '#6E5A48', { flat: true, rh: 1.0, tw: 1.3, ridge: false }); } }); }
+    // the tall chimney from the hearth, its mouth glowing
+    const chX = bcx, chY = yB + 1.2; S.box(chX, chY, 6.2, 1.8, 1.8, 7.8, M.stoneD, { dz: 2, face: (c, F, side, band) => { if (side !== 'T') stones(c, F, band, C.stoneD, { ch: 0.7, sw: 1.1, seed: 55 }); } }); S.box(chX, chY, 14, 2.3, 2.3, 0.5, M.stone, { dz: 2.2 });
+    // the anvil on its stump, a quench barrel, a rack of blades
+    S.lathe(bcx + 0.8, yF + 1.6, 0.9, [[0.9, 0], [0.85, 1.6]], 8, mat('#7A5236'), { dz: 0.6 }); S.box(bcx + 0.8, yF + 1.6, 2.5, 2.2, 0.8, 0.5, mat('#3E3A46', { gloss: 0.5 }), { dz: 0.8 }); S.box(bcx + 0.8, yF + 1.6, 3.0, 2.8, 1.0, 0.55, mat('#4A4650', { gloss: 0.6 }), { dz: 0.9 });
+    S.cyl(bx0 + 1.3, yF + 1.4, 0.9, 0.9, 0.85, 1.8, 10, mat('#8A5E3C'), { dz: 0.7 }); S.cyl(bx0 + 1.3, yF + 1.4, 2.65, 0.75, 0.75, 0.08, 10, mat('#5A8AA8', { a: 0.85 }), { dz: 0.8 });
+    S.light(bcx, yB + 2.2, 2.4, 3.4, '#FF9A4A');
+    S.liveAdd((c, cam, t) => { const f = 0.75 + 0.15 * Math.sin(t * 7.3) + 0.1 * Math.sin(t * 13.1), p = cam.P([bcx, yB + 2.3, 1.6]), q = cam.P([chX, chY, 14.7]);
+      glow(c, p[0], p[1], cam.T * 3.2 * f, '#FF8A3A', 0.5 * f); glow(c, p[0], p[1] - cam.T * 0.3, cam.T * 1.4, '#FFD27A', 0.45 * f); glow(c, q[0], q[1], cam.T * (1.6 + 0.2 * Math.sin(t * 3.1)), '#FF7A3A', 0.32); });
+    hangSign(S, w / 2 - 0.2, yF + 0.2, 6.6, '#3E3A46', G_SHIELD, 4.1);
+    return S;
+  };
+  BUILD.science = sp => {   // the Science building: a white round tower with copper bands under a glass dome, a lab annex with portholes, pipes to a glowing vat
+    const S = scene(), w = sp.w, d = sp.d, cy = -d / 2 + 0.6, tx = -1.0, ty = cy - 0.6, R0 = 4.8, h = 11, white = '#F4F0F8', copper = '#C98A4B';
+    S.box(0, cy, 0, w - 0.4, d - 1.6, 0.8, M.stoneM, { face: (c, F, side, band) => { if (side !== 'T') stones(c, F, band, C.stoneM, { ch: 0.6, sw: 1.5 }); else stones(c, F, band, '#B8B4C4', { ch: 2.0, sw: 2.0, gap: 0.1 }); } });
+    // the tower: a 12-sided drum, copper bands, round windows, an arched door
+    S.lathe(tx, ty, 0.8, [[R0, 0], [R0, h], [R0 - 0.2, h + 0.3]], 12, mat(white), { a0: Math.PI / 12, face: (c, F, side, band) => { if (side === 'T' || side === 'B') return; plaster(c, F, band, 61); c.fillStyle = tone(copper, band); c.fillRect(F.x0, F.y0 + 0.4, F.w, 0.45); c.fillRect(F.x0, F.y1 - 1.0, F.w, 0.45); c.fillRect(F.x0, F.y0 + h * 0.48, F.w, 0.35);
+      if (side === 'S') { doorD(c, F.cx - 1.4, F.y1 - 4.8, 2.8, 4.8, band, { arch: true, col: '#4F7FB8', frame: '#8A5A2E', step: false }); c.fillStyle = tone('#9FE0F0', band); c.beginPath(); c.arc(F.cx, F.y0 + 2.4, 0.9, 0, TAU); c.fill(); c.strokeStyle = tone(copper, band); c.lineWidth = 0.28; c.stroke(); }
+      else if (side === 'sS' || side === 'E' || side === 'W') { c.fillStyle = tone('#9FE0F0', band); c.beginPath(); c.arc(F.cx, F.y0 + 2.6, 0.6, 0, TAU); c.fill(); c.strokeStyle = tone(copper, band); c.lineWidth = 0.22; c.stroke(); } } });
+    S.lathe(tx, ty, 0.8 + h + 0.3, [[R0 + 0.4, 0], [R0 + 0.4, 0.5]], 12, mat(copper, { gloss: 1 }), { a0: Math.PI / 12, dz: 0.5 });
+    const glass = mat('#BFEFFF', { a: 0.5, c: ['#7FC4E0', '#BFEFFF', '#F2FBFF'], gloss: 0.9, glint: '#FFFFFF', gl: 'glass', glo: 1 });
+    const domeR = R0 - 0.2, rings = []; for (let i = 0; i <= 6; i++) { const a = i / 6 * Math.PI / 2; rings.push([Math.max(0.05, Math.cos(a) * domeR), Math.sin(a) * domeR * 0.92]); }
+    S.lathe(tx, ty, 0.8 + h + 0.8, [[0.2, 0], [0.9, 0.3], [0.7, 2.4]], 8, mat('#3E3A46', { gloss: 0.5 }), { dz: 0.6 });   // a brass-capped telescope stand inside the dome
+    S.lathe(tx, ty, 0.8 + h + 0.8, rings, 12, glass, { a0: Math.PI / 12, dz: 1, lw: 0.1, face: (c, F, side, band) => { if (side === 'B') return; c.strokeStyle = tone(copper, band); c.lineWidth = 0.2; c.beginPath(); c.moveTo(F.cx, F.y0); c.lineTo(F.cx, F.y1); c.stroke(); } });
+    S.lathe(tx, ty, 0.8 + h + 0.8 + domeR * 0.92 - 0.1, [[0.3, 0], [0.35, 0.8], [0.1, 1.6]], 6, mat(copper, { gloss: 1 }), { dz: 1.2 });
+    S.lathe(tx, ty, 0.8 + h + 0.8 + domeR * 0.92 + 1.6, [[0.05, 0], [0.55, 0.25], [0.6, 0.6], [0.4, 0.95], [0.05, 1.1]], 8, mat('#9CFFD6', { gl: 'rune', gloss: 1 }), { dz: 1.4 });
+    // the annex: cream walls, portholes, a flat roof with a parapet and a little vent
+    const ax0 = tx + R0 - 0.6, ax1 = w / 2 - 0.6, aw = ax1 - ax0, acx = (ax0 + ax1) / 2, ayF = -2.0, ayB = -d + 1.6, ah = 6.6;
+    S.box(acx, (ayF + ayB) / 2, 0.8, aw, ayF - ayB, ah, mat('#F2EAD8'), { face: (c, F, side, band) => { if (side === 'T' || side === 'N') return; plaster(c, F, band, 62); c.fillStyle = tone('#8FB8D8', band); c.fillRect(F.x0, F.y1 - 0.8, F.w, 0.8);
+      if (side === 'S') { for (let i = 0; i < 3; i++) { const x = F.x0 + F.w * (i + 0.5) / 3; c.fillStyle = tone('#9FE0F0', band); c.beginPath(); c.arc(x, F.y0 + 2.6, 0.95, 0, TAU); c.fill(); c.strokeStyle = tone(copper, band); c.lineWidth = 0.3; c.stroke(); c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 0.1; c.beginPath(); c.arc(x - 0.2, F.y0 + 2.4, 0.5, 3.6, 4.6); c.stroke(); } } } });
+    S.box(acx, (ayF + ayB) / 2, 0.8 + ah, aw + 0.4, ayF - ayB + 0.4, 0.6, mat('#D8D0BE'), { dz: 0.5 });
+    S.cyl(ax1 - 1.4, ayB + 1.4, 0.8 + ah + 0.6, 0.45, 0.45, 2.2, 8, M.iron, { dz: 0.8 }); S.cyl(ax1 - 1.4, ayB + 1.4, 0.8 + ah + 2.8, 0.75, 0.6, 0.5, 8, M.iron, { dz: 0.9 });
+    // the vat: a glass drum of glowing green on a copper stand, pipes from the tower and the annex
+    const vx = -w / 2 + 2.8, vy = -2.4;
+    S.cyl(vx, vy, 0.8, 1.9, 1.9, 0.6, 12, mat(copper, { gloss: 1 }), { dz: 1.5 });
+    S.cyl(vx, vy, 1.4, 1.55, 1.55, 2.8, 12, mat('#7FF0B8', { gl: 'rune' }), { dz: 1.6 });
+    S.cyl(vx, vy, 1.4, 1.75, 1.75, 3.6, 12, mat('#DFFFF0', { a: 0.4, c: ['#9FD8C8', '#DFFFF0', '#FFFFFF'], gloss: 1, glint: '#FFFFFF' }), { dz: 1.8, lw: 0.1 });
+    S.cyl(vx, vy, 5.0, 1.9, 1.6, 0.5, 12, mat(copper, { gloss: 1 }), { dz: 1.9 });
+    // (a pipe: a cylinder along z turned so its axis runs from a to b)
+    const pipe = (a, b, r) => { const G = GK(), dir = G.sub(b, a), L = G.len(dir); S.add(cylMesh(r, r, L, 8), { t: a, R: G.mm(G.frame(dir, Math.abs(dir[2]) > 0.9 * L ? [1, 0, 0] : [0, 0, 1]), G.ry(Math.PI / 2)) }, { mats: [mat(copper, { gloss: 1 })], dz: 2.2 }); };
+    pipe([vx, vy, 5.4], [vx, vy, 7.4], 0.3); pipe([vx, vy, 7.4], [tx - R0 * 0.75, ty + 2.6, 7.4], 0.3); pipe([vx + 1.6, vy, 2.4], [tx - R0 * 0.8, ty + 2.6, 2.4], 0.24);
+    S.light(vx, vy, 3, 4, '#7FF0B8');
+    S.liveAdd((c, cam, t) => { const T = cam.T, pul = 0.75 + 0.25 * Math.sin(t * 2.1); const p = cam.P([vx, vy, 3.0]); glow(c, p[0], p[1], T * 3.6, '#7FF0B8', 0.34 * pul);
+      for (let i = 0; i < 5; i++) { const u = (t * 0.35 + i / 5) % 1, x = vx + Math.sin(i * 2.3 + t * 1.7) * 0.9, q = cam.P([x, vy + 0.6, 1.6 + u * 2.6]); c.globalAlpha = 0.8 * (1 - u); c.fillStyle = '#EFFFF6'; c.beginPath(); c.arc(q[0], q[1], T * (0.12 + 0.12 * u), 0, TAU); c.fill(); c.globalAlpha = 1; }
+      const q = cam.P([tx, ty, 0.8 + h + 0.8 + domeR * 0.92 + 2.15]); glow(c, q[0], q[1], T * (1.7 + 0.3 * Math.sin(t * 3)), '#9CFFD6', 0.42); });
+    hangSign(S, ax1 + 0.2, ayF + 0.2, 5.4, '#2E5A66', G_FLASK, 5.3);
+    return S;
+  };
   BUILD.placeholder = sp => { const S = scene(), cy = -sp.d / 2; S.box(0, cy, 0, sp.w - 0.4, sp.d - 0.4, 3, mat('#D9CBB0'), { face: (c, F, side, band) => { if (side !== 'S') return; c.fillStyle = INK; c.font = `700 1.2px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(sp.kind || '?').slice(0, 10), F.cx, F.cy); } }); return S; };
 
   /* ---- make / draw / the cache ---- */
   // buildings are modelled shallower than their footprint (the footprint is a top-down depth; the camera looks down at
   // 35 degrees, so a full-depth roof would fill the screen): the body sits at the front of its collision box
   const DEPTH = kind => BIG[kind] ? 1.0 : DY;
-  const BIG = { cottage: 1, shed: 1, dojo: 1, shrine: 1, altar: 1, kitchen: 1, stall: 1, workshop: 1, hangar: 1, hedge: 1, dome: 1, mine: 1, tent: 1, gym: 1, greenhouse: 1 };
+  const BIG = { cottage: 1, shed: 1, dojo: 1, shrine: 1, altar: 1, kitchen: 1, stall: 1, workshop: 1, hangar: 1, hedge: 1, dome: 1, mine: 1, tent: 1, gym: 1, greenhouse: 1, townhouse: 1, armoury: 1, science: 1 };   // (v480 TB: + the town houses, Armoury, Science building)
   const NOCOL = { glowshrooms: 1, windchime: 1, fairylights: 1, lilypads: 1 };
   const scenes = new Map(), sprites = new Map(), SPRITE_MAX = 140;
   // the whole scene turned about the baseline point to face another way (a bench facing east)
@@ -841,6 +1012,7 @@ const HubGeo = (() => {
     if (kind === 'sculpture' && sp.v === 'moonarch') D.feet = [[entry.x - 55, entry.y, 28, 22], [entry.x + 55, entry.y, 28, 22]];
     D.draw = (c, X, Y, k, t, o) => {
       o = o || {}; if (!G) { c.fillStyle = '#C9A'; c.fillRect(X - wpx * k / 2, Y - dpx * k, wpx * k, dpx * k); return; }
+      if (GLH && GLH.custom && GLH.custom(kind, c, X, Y, k, t, o, entry)) return;   // (v480 TB: a kind with a GPU model of its own: the great cherry)
       const key = vkey + (vfn ? '|' + vfn(o) : ''), S = sceneFor(kind, sp, key), tr = c.getTransform ? c.getTransform() : null, dpr = clamp(tr ? Math.hypot(tr.a, tr.b) : 1, 0.5, 3);
       const res = k * dpr, bucket = Math.round(Math.log(res) / Math.log(1.05)), rb = Math.pow(1.05, bucket), Tpx = rb * U, sc = k * U / Tpx;
       const fade = o.fade == null ? 1 : clamp(o.fade, 0, 1);

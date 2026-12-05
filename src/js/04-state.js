@@ -76,12 +76,12 @@ function newState(name, genome) {
   const s = Object.assign(newPetFields(name, genome), {
     v: 4, hid: 'h' + t.toString(36), savedAt: t, lightsOff: false, gems: {}, coins: 300, pearls: 10, crystals: 0, fusionStones: 0, fuseRolls: 0, lastGiftDay: null, animas: { have: {}, eq: null, res: null, seen: {} },
     house: { rooms: [newRoom('living', 1), newRoom('shop', 2)], cur: 0, n: 2, name: '', paint: 'cream', roof: 'terracotta' }, inv: {}, themes: ['meadow'], pantry: {}, others: [],
-    map: { stars: {}, best: {}, plays: 0, milestones: {} },
     cards: {}, accs: [], dun: { best: 0, runs: 0, kills: 0, boxes: 0, pity: 0, god: false, tab: 'world', seen: {}, grades: {} }, rift: { seals: {}, prog: {}, gates: {}, rlyeh: 0, ver: { belfry: 4, garden: 2, dunes: 3 /* v460 R3: Rift 03's eight-stage route; v462 R3b: nine (the Grub Mounds back) */ }, bel: {} },   // v437 GR: (the Garden's nine-stage layout: 2)   // v394 B1: the Belfry's layout 4 (eight stages, three dungeons)   // (v391 B1: ver, a rift's stage-layout version (the Belfry rebuilt: 2); bel, the Belfry's small checkpoint numbers)
     sound: true, retro: true, fast: false, fps: true, fpsV: 1 /* v438: the frame counter on for a new game too */, gq: 'auto', fpsD: false /* v439 SP: visual quality, the frame counter's details */, tips: {}, dev: false, unlockAll: false,
     skillsV: SKILLS_V,   // v391 K: a new game starts under the skills rules (no re-roll on its first load)
     welcome: 0, freeTen: 0, login: { m: '', n: 0, last: '', seen: '' },
     twinGuaranteeUsed: 0, twinIntro: 0, twinOwed: [], payTx: [], devPay: false,   // v460 META: six-star twins (22-gift), the purchase ledger and the mock checkout switch (07h)
+    scrap: 0, blank: 0, megaBlank: 0, kcards: [],   // v480 SY: forge scrap (21e-armoury), Blank / Mega Blank Cards and the kept ability cards of released pets (21f-science)
     hub: newHub(),
   });
   linkRoom(s);
@@ -179,13 +179,9 @@ function sanitize(o) {
   s.savedAt = num(o.savedAt, Date.now());
   s.lightsOff = !!o.lightsOff;
   s.dev = !!o.dev; s.unlockAll = !!o.unlockAll; s.dev6 = !!o.dev6;
-  if (o.map && typeof o.map === 'object') {
-    const okKey = k => /^w[1-9]s[1-9]$/.test(k);
-    if (o.map.stars && typeof o.map.stars === 'object') for (const k in o.map.stars) if (okKey(k)) s.map.stars[k] = Math.round(num(o.map.stars[k], 0, 0, 3));
-    if (o.map.best && typeof o.map.best === 'object') for (const k in o.map.best) if (okKey(k)) s.map.best[k] = Math.floor(num(o.map.best[k], 0, 0, 1e9));
-    if (o.map.milestones && typeof o.map.milestones === 'object') for (const k in o.map.milestones) if (/^m\d{1,3}$/.test(k) && o.map.milestones[k] === true) s.map.milestones[k] = true;
-    s.map.plays = Math.floor(num(o.map.plays, 0, 0, 1e7));
-  }
+  /* v480 MG: an older save's o.map (the arcade stages' stars, best scores, milestones and play count) is let go: the six
+     mini-games are gone and nothing reads it. What it paid out (coins, crystals, pearls, gems, the rare decor in st.inv or
+     in a room) was banked when it was won and stays; the decor is in the shop now (03-items) */
   s.coins = Math.floor(num(o.coins, 0, 0, 1e9)); s.pearls = Math.floor(num(o.pearls, 0, 0, 1e7));
   s.crystals = Math.floor(num(o.crystals, 0, 0, 1e9)); s.fusionStones = Math.floor(num(o.fusionStones, 0, 0, 999)); s.fuseRolls = Math.floor(num(o.fuseRolls, 0, 0, 1e6)); s.summons = Math.floor(num(o.summons, 0, 0, 1e9)); s.lv10Eggs = o.lv10Eggs ? 1 : 0; s.lv10Owed = Math.floor(num(o.lv10Owed, 0, 0, 9));
   // (the welcome gift waits only on a save made with it waiting: older saves had their start long ago)
@@ -217,6 +213,8 @@ function sanitize(o) {
   if (Array.isArray(o.themes)) s.themes = ['meadow'].concat(o.themes.filter(t => t !== 'meadow' && THEMES.some(x => x.id === t)));
   if (o.pantry && typeof o.pantry === 'object') PANTRY_KEYS.forEach(k => { const n = Math.floor(num(o.pantry[k], 0, 0, 999)); if (n) s.pantry[k] = n; });
   if (o.cards && typeof o.cards === 'object') for (const k in o.cards) if (CARDS[k]) { const n = Math.floor(num(o.cards[k], 0, 0, CARD_MAX_LV)); if (n) s.cards[k] = n; }
+  // v480 SY: forge scrap, the Blank / Mega Blank Cards and the kept ability cards (an older save has none: all start at 0)
+  s.scrap = Math.floor(num(o.scrap, 0, 0, 1e7)); s.blank = Math.floor(num(o.blank, 0, 0, 999)); s.megaBlank = Math.floor(num(o.megaBlank, 0, 0, 999)); s.kcards = typeof cleanKcards === 'function' ? cleanKcards(o.kcards) : [];
   if (o.dun && typeof o.dun === 'object') {
     const d = o.dun;
     Object.assign(s.dun, { best: Math.floor(num(d.best, 0, 0, 999)), runs: Math.floor(num(d.runs, 0, 0, 1e7)), kills: Math.floor(num(d.kills, 0, 0, 1e9)), boxes: Math.floor(num(d.boxes, 0, 0, 1e6)), pity: Math.floor(num(d.pity, 0, 0, GIFT_PITY)), god: !!d.god, tab: d.tab === 'dungeon' ? 'dungeon' : d.tab === 'town' ? 'town' : d.tab === 'rift' ? 'rift' : 'world', seen: {}, grades: {} });
@@ -255,7 +253,7 @@ function sanitize(o) {
   // v460 META: the purchase ledger (07h): one entry per transaction id ever granted, so a repeated callback can never grant twice
   s.payTx = (Array.isArray(o.payTx) ? o.payTx : []).filter(t => t && typeof t.id === 'string' && /^[A-Za-z0-9_.:-]{4,80}$/.test(t.id) && typeof t.p === 'string' && /^[a-z0-9]{2,16}$/.test(t.p)).slice(-1000).map(t => ({ id: t.id, p: t.p, at: Math.floor(num(t.at, 0, 0, 1e14)), m: t.m ? 1 : 0 }));
   s.devPay = !!o.devPay;
-  [s].concat(s.others).forEach(p => SLOTS.forEach(k => { if (p.deck[k] && !s.cards[p.deck[k]] && !(typeof isSkillId === 'function' && isSkillId(p.deck[k]))) p.deck[k] = null; }));   // only cards the house owns (v391 K: and the developer's skill picks, which cleanDeck ignores while the setting is off)
+  [s].concat(s.others).forEach(p => SLOTS.forEach(k => { if (p.deck[k] && !s.cards[p.deck[k]] && !(typeof isSkillId === 'function' && isSkillId(p.deck[k])) && !(keptSlotOf(p.deck[k]) && s.kcards.some(c => c.k === p.deck[k].slice(3)))) p.deck[k] = null; }));   // (v480 SY: and kept cards the house has)   // only cards the house owns (v391 K: and the developer's skill picks, which cleanDeck ignores while the setting is off)
   // v391 K: pets' skills: re-rolled once for a save from before the new rules (and elemental moves taken out of decks), else kept
   s.skillsV = SKILLS_V; if (typeof migrateSkills === 'function') migrateSkills(s, o);
   s.accs = cleanAccs(o.accs); linkAccs(s);   // the accessory bag, and only pieces from it worn, each by one pet
@@ -380,8 +378,8 @@ function bondInfo(xp) {
   while (x >= need && L < 99) { x -= need; L++; need = 100 + 40 * L; }
   return { level: L, into: x, need };
 }
-/* bond for play. A mini-game played to its end, won or lost, is worth a whole bond level to the pet that played it; a
-   cleared Tower floor is worth a third of a level to every pet in the party. A level is what the pet's current level
+/* bond for play. A cleared Tower floor, rift stage or Anima gate is worth a third of a level to every pet in the party
+   (v480 MG: the mini-games' whole level per play went with them). A level is what the pet's current level
    needs in full, so a pet partway into a level keeps its progress */
 const bondLevelOf = p => bondInfo((p || st).xp || 0).need;
 /* the bond that carries a pet up n whole levels from where it is, keeping its progress into the level (a heart tart's
@@ -415,7 +413,7 @@ function addXP(n) {
     toast(`Bond level ${after}! +${gift} coins`);
     sfx.sparkle();
     const e = evoStatus();
-    if (e && after >= e.nx.bond && before < e.nx.bond) setTimeout(() => { if (running) toast(e.gemOk ? 'Ready to evolve! Open the card.' : `Bond is ready to evolve. Win a ${GEMS[e.nx.gem].name} ${gemWhere(e.nx.gem)} on the adventure map, or dig for one.`, 3600); }, 2600);
+    if (e && after >= e.nx.bond && before < e.nx.bond) setTimeout(() => { if (running) toast(e.gemOk ? 'Ready to evolve! Open the card.' : `Bond is ready to evolve. For a ${GEMS[e.nx.gem].name}: ${gemSourceText(e.nx.gem)}, or dig for one.` /* v480 MG */, 3600); }, 2600);
   }
   updateHud();
 }

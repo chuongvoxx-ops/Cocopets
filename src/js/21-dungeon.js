@@ -15,7 +15,7 @@ function setMapTab(t, quiet) {
   mapEl.dataset.tab = mapTab;
   $('#mapToWorld').hidden = mapTab === 'world';
   $('#mapPlace').textContent = mapTab === 'dungeon' ? 'Tower of Oblivion' : mapTab === 'rift' ? 'The Great Rift' : '';
-  mapCard.hidden = true; mapSel = null;
+  mapCard.hidden = true;   // v480 MG: (no stage selection: the arcade stages are gone)
   if (mapTab === 'dungeon') { renderDungeon(); dunScroll.scrollTop = 0; }
   else if (mapTab === 'rift') { renderRift(); riftScroll.scrollTop = 0; }
   else { renderWorld(); mapScroll.scrollTop = 0; }
@@ -348,12 +348,14 @@ function dunFinish(win, msg, data) {
   if ((st.dlv || 1) > lv0) lines.push([ICON.star, `Level up! ${st.name} is level ${st.dlv}`]);
   const gems = (data.gems || []).slice();
   if (GR && Math.random() < GR.gem) gems.push(wkeyR(Math.random, GIFT_GEMS));
+  if (win && F.boss) gems.push(...gemDrops('boss', { got: gems.length, lv: n }));   // v480 MG: a boss floor always gives a gemstone (a Starstone now and then)
   gems.forEach(k => { st.gems[k] = Math.min(99, (st.gems[k] || 0) + 1); });
   if (gems.length) lines.push([gemSVG(gems[0]), gems.length > 1 ? `${gems.length} gemstones: ${gems.map(k => GEMS[k].name).join(', ')}` : `${/^[AEIOU]/.test(GEMS[gems[0]].name) ? 'An' : 'A'} ${GEMS[gems[0]].name}`]);
+  { const h = gemEvoHint(gems); if (h) lines.push(h); }   // v480 MG
   // accessories: every piece picked up comes home, win or lose; a cleared floor sometimes leaves one more in its chest
   const accs = (data.accs || []).slice();
   if (win && Math.random() < 0.15 + (GR ? ({ S: 0.35, A: 0.2, B: 0.1 }[GR.g] || 0) : 0)) accs.push(rollAccessory(n, { bonus: F.boss || F.fiend ? 12 : 4 }));
-  if (accs.length) { const got = accBank(accs); got.kept.slice().sort((a, b) => b.r - a.r).slice(0, 5).forEach(a => lines.push([accSVG(a), `${ACC_R[a.r].name} ${accName(a)}: ${accLines(a).join(', ')}`])); if (got.kept.length > 5) lines.push([ICON.sparkle, `+${got.kept.length - 5} more accessories`]); if (got.scrapped) lines.push([ICON.coin, `Accessory bag full: ${got.scrapped} salvaged for ${got.coins} coins`]); }
+  if (accs.length) { const got = accBank(accs); got.kept.slice().sort((a, b) => b.r - a.r).slice(0, 5).forEach(a => lines.push([accSVG(a), `${ACC_R[a.r].name} ${accName(a)}: ${accLines(a).join(', ')}`])); if (got.kept.length > 5) lines.push([ICON.sparkle, `+${got.kept.length - 5} more accessories`]); if (got.scrapped) lines.push([ICON.coin, `Accessory bag full: ${got.scrapped} salvaged for ${got.coins} coins and ${got.scrap} scrap`]); }   // (v480 SY: and scrap)
   const food = data.food || {}, fk = PANTRY_KEYS.filter(k => food[k] > 0);
   if (fk.length) lines.push([SNACK_SVG[fk.includes('ambrosia') ? 'ambrosia' : fk[fk.length - 1]], `Food: ${fk.map(k => `${food[k]} ${SNACKS[k].name}`).join(', ')}`]);
   let card = null;
@@ -403,22 +405,26 @@ function renderCards() {
   if (sheetKind !== 'cards' || !st) return;
   const P = cardsPet();
   if (!slotOpen(cardsSlot, P.stage)) cardsSlot = 'normal';
-  const K = petKit(P), deck = cleanDeck(P.deck, P), curId = deck[cardsSlot], curMv = isSkillId(curId), cur = curMv ? curId : curId && st.cards[curId] ? curId : null;
+  const K = petKit(P), deck = cleanDeck(P.deck, P), curId = deck[cardsSlot], curMv = isSkillId(curId), cur = curMv ? curId : curId && cardOwned(curId) ? curId : null;   // (v480 SY: cardOwned, kept cards too)
   const own = innateAbility(cardsSlot, K.AB, P), elsewhere = id => SLOTS.find(s => s !== cardsSlot && deck[s] === id);
   const ids = CARD_IDS.filter(id => CARDS[id].slot === slotType(cardsSlot)).sort((a, b) => R_ORDER.indexOf(CARDS[a].r) - R_ORDER.indexOf(CARDS[b].r));
   // (v391 K) pets don't learn moves: a pet's own Strong and Ult are its skills (20k1s-skills.js), shown read-only. Only
   // the developer setting ("Unlock all skills (dev)") lists every move of every pool here, to equip on any pet
   const dev = devSkillsOn(), moveAb = id => skillAbility(id, cardsSlot, P, K.AB, { dev: true });
   if (cardsSel && isSkillId(cardsSel) && !dev) cardsSel = null;
-  const abOf = id => id === 'own' ? own : isSkillId(id) ? moveAb(id) : st.cards[id] ? cardAbility(id, st.cards[id]) : Object.assign(cardAbility(id, 1), { locked: true });
+  // (v480 SY) the kept cards of this slot's kind (released pets' moves, 21f-science.js): any pet may carry them
+  const kepts = slotType(cardsSlot) === 'normal' ? [] : (st.kcards || []).filter(c => skillSlotOf(c.id) === slotType(cardsSlot)).map(c => keptDeckId(c));
+  if (cardsSel && keptSlotOf(cardsSel) && !kepts.includes(cardsSel)) cardsSel = null;
+  const abOf = id => id === 'own' ? own : isSkillId(id) ? moveAb(id) : keptSlotOf(id) ? (keptCard(id) && keptAbility(keptCard(id), cardsSlot, P, K.AB)) || own : st.cards[id] ? cardAbility(id, st.cards[id]) : Object.assign(cardAbility(id, 1), { locked: true });
   const sel = abOf(cardsSel || cur || 'own');
   const selId = cardsSel || cur || 'own', equipped = selId === 'own' ? !cur : cur === selId;
   const pw = Math.round(sel.mult * 100);
   const lockText = sel.locked ? `A ${CARD_R[sel.r].name.toLowerCase()} card. Find it in gift boxes or boss chests.` : '';
-  const detail = `<div class="cd-detail">${abilityCardHTML(sel, { big: true, locked: sel.locked })}<div class="cd-copy"><p class="eyebrow">${sel.dev ? 'Developer pick · ' : selId === 'own' && sel.skill ? 'Own skill · ' : ''}${sel.e8 ? `${E8[sel.e8].name} move${slotType(sel.slot) === 'ult' ? ' · Ultimate' : ''}` : SLOT_INFO[cardsSlot].name}</p><h3>${sel.locked ? 'Not found yet' : esc(sel.name)}</h3><p>${sel.locked ? esc(lockText) : esc(sel.desc)}</p>
+  const detail = `<div class="cd-detail">${abilityCardHTML(sel, { big: true, locked: sel.locked })}<div class="cd-copy"><p class="eyebrow">${'' /* (v480 SY: a kept card's line) */}${sel.kept ? `Kept card · from ${esc(sel.from || 'a friend')} · ${sel.keptStars}★ · ` : sel.dev ? 'Developer pick · ' : selId === 'own' && sel.skill ? 'Own skill · ' : ''}${sel.e8 ? `${E8[sel.e8].name} move${slotType(sel.slot) === 'ult' ? ' · Ultimate' : ''}` : SLOT_INFO[cardsSlot].name}</p><h3>${sel.locked ? 'Not found yet' : esc(sel.name)}</h3><p>${sel.locked ? esc(lockText) : esc(sel.desc)}</p>
     ${sel.locked ? '' : `<p class="cd-nums mono">${sel.cost ? `${sel.cost} MP · ${sel.cd.toFixed(1)}s cooldown · ` : 'Tap to fire · free · '}power ${pw}%${sel.own ? '' : ` · Lv ${sel.lv}/${CARD_MAX_LV}`}</p>`}
     ${sel.locked ? '' : equipped ? `<span class="cd-eq">${ICON.star}Equipped</span>` : `<button class="btn primary" type="button" data-go="card-eq" data-id="${selId}">${selId === 'own' ? 'Use own skill' : 'Equip'}${selId !== 'own' && elsewhere(selId) ? ` (moves from ${SLOT_INFO[elsewhere(selId)].short})` : ''}</button>`}</div></div>`;
   const grid = [`<button class="cbtn" type="button" data-go="card-pick" data-id="own"${selId === 'own' ? ' aria-current="true"' : ''}>${abilityCardHTML(own, { equipped: !cur })}</button>`]
+    .concat(kepts.map(id => { const a = abOf(id); return `<button class="cbtn" type="button" data-go="card-pick" data-id="${id}"${selId === id ? ' aria-current="true"' : ''}>${abilityCardHTML(a, { equipped: cur === id })}</button>`; }))   // (v480 SY: kept cards first)
     .concat(ids.map(id => { const has = st.cards[id], a = has ? cardAbility(id, has) : cardAbility(id, 1); return `<button class="cbtn" type="button" data-go="card-pick" data-id="${id}"${selId === id ? ' aria-current="true"' : ''}>${abilityCardHTML(a, { locked: !has, equipped: cur === id })}</button>`; })).join('');
   // (v391 K) the pet's own skills, read-only; and, for the developer only, every move of every pool
   const ownEl = petElement(P), tierP = skillTier(P);
@@ -434,7 +440,7 @@ function renderCards() {
     ${slotType(cardsSlot) !== 'normal' ? emoves : ''}
     <p class="eyebrow cd-sub">Ability cards</p>
     <div class="cgrid">${grid}</div>
-    <p class="note">Ability cards come from gift boxes and boss chests. Every pet in your house can use them. Getting a card again levels it up, to Lv ${CARD_MAX_LV}.</p>
+    <p class="note">Ability cards come from gift boxes and boss chests. Every pet in your house can use them. Getting a card again levels it up, to Lv ${CARD_MAX_LV}.${slotType(cardsSlot) === 'normal' ? '' : ` Kept cards hold the ${slotType(cardsSlot) === 'ult' ? 'Ultimates' : 'Strong attacks'} of pets released at the Science building in town${kepts.length ? '' : ': none yet'}.`}</p>${'' /* (v480 SY: kept cards) */}
     <button class="btn" type="button" data-go="gift">${ICON.gift}Gift box shop</button>`;
 }
 function equipCard(id) {
@@ -443,7 +449,7 @@ function equipCard(id) {
   P.deck = cleanDeck(P.deck, P);
   const mv = isSkillId(id);   // (v391 K: a skill move is equipped only by the developer setting)
   if (id === 'own') P.deck[cardsSlot] = null;
-  else if ((mv ? devSkillsOn() : !!st.cards[id]) && deckFits(id, cardsSlot, P) && slotOpen(cardsSlot, P.stage)) { const prev = P.deck[cardsSlot]; SLOTS.forEach(s => { if (s !== cardsSlot && P.deck[s] === id) P.deck[s] = prev && deckFits(prev, s, P) ? prev : null; }); P.deck[cardsSlot] = id; }
+  else if ((mv ? devSkillsOn() : cardOwned(id)) && deckFits(id, cardsSlot, P) && slotOpen(cardsSlot, P.stage)) { const prev = P.deck[cardsSlot]; SLOTS.forEach(s => { if (s !== cardsSlot && P.deck[s] === id) P.deck[s] = prev && deckFits(prev, s, P) ? prev : null; }); P.deck[cardsSlot] = id; }   // (v480 SY: cardOwned, kept cards too)
   else return;
   cardsSel = id;
   sfx.sparkle(); saveSoon();

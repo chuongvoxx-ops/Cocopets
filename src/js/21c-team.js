@@ -154,7 +154,7 @@ function hubCardHTML(P) {
     <div class="box"><div class="box-top"><span>Bond level ${b.level}</span><span class="mono"${own ? ' id="cBondXp"' : ''}>${Math.floor(b.into)} / ${b.need}</span></div><span class="bar" style="margin-top:7px"><i${own ? ' id="cBondBar"' : ''} style="width:${(b.into / b.need * 100).toFixed(1)}%;background:var(--joy)"></i></span><p class="note">${esc(PE.desc)}</p></div>
     <h3 class="sec">Gem pouch</h3><div class="gem-pouch">${gems}</div>
     <h3 class="sec">Traits</h3><div class="traits">${traits}</div>
-    <h3 class="sec">Space ability</h3><div class="box ab-box">${abilityHTML(applyAbOv(petAbility(f, P.dna.seed), P))}<p class="note">Used in Star Blaster on the Adventure map. It comes from ${esc(P.name)}'s colours and body parts, so evolving can change it.</p></div>
+    <h3 class="sec">Innate ability</h3><div class="box ab-box">${abilityHTML(applyAbOv(petAbility(f, P.dna.seed), P))}<p class="note">Its own Normal attack in the Tower and the rifts. It comes from ${esc(P.name)}'s colours and body parts, so evolving can change it.</p></div>${'' /* v480 MG: (was the Space ability of Star Blaster) */}
     <dl class="facts">
       <div class="fact"><dt>Age</dt><dd${own ? ' id="fAge"' : ''}>${fmtAge(P.ageH || 0)}</dd></div>
       <div class="fact"><dt>Weight</dt><dd${own ? ' id="fWeight"' : ''}>${own ? weightG() : wt} g</dd></div>
@@ -162,8 +162,7 @@ function hubCardHTML(P) {
       <div class="fact"><dt>Meals</dt><dd>${P.meals || 0}</dd></div>
       <div class="fact"><dt>Pats</dt><dd>${P.pats || 0}</dd></div>
       <div class="fact"><dt>Tower level</dt><dd>${P.dlv || 1}</dd></div>
-      <div class="fact"><dt>Adventure</dt><dd>${totalStars()} / ${maxStars()} ★</dd></div>
-      <div class="fact"><dt>Stages played</dt><dd>${st.map.plays || 0}</dd></div>
+      <div class="fact"><dt>Tower best</dt><dd>Floor ${st.dun.best || 0}</dd></div>${'' /* v480 MG: (was the arcade stars and stages played) */}
     </dl>
     <h3 class="sec">Tricks</h3><ul class="howto">${tricks}</ul>
     ${runTeam ? '' : `<div class="evo-actions"><button class="btn small" type="button" data-go="dungeon">${ICON.sword}Open the Tower</button><button class="btn small" type="button" data-go="gift">${ICON.gift}Gift box</button>${petCount() >= 2 ? `<button class="btn small" type="button" data-go="hub-fuse" data-uid="${P.uid}">${ICON.fusion}Fuse ${esc(P.name)}</button>` : ''}</div>`}
@@ -266,6 +265,6 @@ function teamEvolve(uid) {
   if (!st || evolving) return;
   const P = uid === st.uid ? st : (st.others || []).find(o => o.uid === uid); if (!P) return;
   const e = evoStatusOf(P); if (!e) return;
-  if (!(e.bondOk && e.gemOk && e.crystalOk)) { sfx.wrong(); const g = GEMS[e.nx.gem]; toast(!e.gemOk ? `${P.name} needs ${aOr(g.name)}: clear ${gemStageText(e.nx.gem)} on the adventure map` : !e.bondOk ? `${P.name} needs bond ${e.nx.bond} (now ${e.level}): feed it and play together` : `Evolving needs ${EVO_CRYSTALS} crystals (you have ${fmtNum(st.crystals || 0)})`); return; }
+  if (!(e.bondOk && e.gemOk && e.crystalOk)) { sfx.wrong(); const g = GEMS[e.nx.gem]; toast(!e.gemOk ? `${P.name} needs ${aOr(g.name)}: ${gemSourceText(e.nx.gem)}` /* v480 MG */ : !e.bondOk ? `${P.name} needs bond ${e.nx.bond} (now ${e.level}): feed it and play together` : `Evolving needs ${EVO_CRYSTALS} crystals (you have ${fmtNum(st.crystals || 0)})`); return; }
   evolve(null, false, P);
 }

@@ -691,40 +691,9 @@ body.home-mode .hud,body.home-mode .dock,body.home-mode .hint,body.home-mode .tr
 .mpill{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 11px;border-radius:99px;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.28);font-family:var(--f-data);font-size:14px}
 .mpill small{opacity:.7;font-size:11px}
 .mpill svg{width:18px;height:18px;display:block}
-.mpill .mstar svg{color:#2B2433}
 .map-scroll{position:relative;flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .map-inner{position:relative;margin:0 auto}
-.map-bg{position:absolute;left:0;top:0;display:block}
-.map-bg .tw{animation:twinkle 2.6s ease-in-out infinite}
-.planet{position:absolute;width:150px;height:150px;margin:-75px 0 0 -75px;pointer-events:none}
-.planet svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 18px rgba(160,140,255,.45))}
-.planet.locked svg{filter:grayscale(.85) brightness(.6)}
-.pl-label{position:absolute;left:50%;top:100%;transform:translate(-50%,-6px);display:flex;flex-direction:column;align-items:center;gap:1px;width:170px;text-align:center}
-.pl-label b{font-family:var(--f-display);font-weight:400;font-size:14px;text-shadow:0 2px 0 #140F33}
-.pl-label small{font-size:11.5px;color:#C9C2F2;font-weight:700}
-.pl-label .gate{display:inline-flex;align-items:center;gap:4px;margin-top:3px;padding:2px 8px;border-radius:99px;background:#FFE37A;color:#2B2433;font-size:11px;font-weight:800}
-.pl-label .gate svg{width:13px;height:13px}
-.mnode{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;padding:0;border-radius:50%;border:3px solid #2B2433;background:#FFFDF8;color:#2B2433;box-shadow:0 4px 0 #2B2433,0 0 0 4px rgba(255,255,255,.18);display:grid;place-items:center;cursor:pointer;font-family:var(--f-display);font-size:18px;transition:transform .12s ease}
-.mnode b{font-weight:400;display:grid;place-items:center}
-.mnode b svg{width:26px;height:26px;display:block}
-.mnode.boss{width:62px;height:62px;margin:-31px 0 0 -31px;background:#FFE37A}
-.mnode.boss b svg{width:34px;height:34px}
-.mnode.done{background:#8FD9B6}
-.mnode.done.boss{background:#FFD447}
-.mnode.locked{background:#4A4370;color:#C9C2F2;box-shadow:0 4px 0 #2B2433}
-.mnode.locked b svg{width:20px;height:20px}
-.mnode.sel{transform:scale(1.12);box-shadow:0 4px 0 #2B2433,0 0 0 5px #FF6F59}
-.mnode:active{transform:scale(.95)}
-.nst{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);display:flex;gap:1px}
-.nst i{width:13px;height:13px;background:#4A4370;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
-.nst i.on{background:#FFD447}
-.nst.big{position:static;transform:none;gap:3px}
-.nst.big i{width:22px;height:22px;background:var(--track)}
-.nst.big i.on{background:#FFC83D}
-.mpet{position:absolute;left:0;top:0;width:56px;height:56px;pointer-events:none;z-index:2;transition:transform .55s cubic-bezier(.3,.8,.4,1)}
-.mpet svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
-.mpet.hop svg{animation:map-hop .55s ease-out}
-@keyframes map-hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-22px)}}
+/* v480 MG: the arcade galaxy map's planets, stage nodes, stars and pet marker are gone with the mini-games */
 .map-card{position:absolute;left:12px;right:12px;margin:0 auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:4;max-width:460px;padding:14px 14px 14px;border:3px solid #2B2433;border-radius:22px;background:var(--paper);color:var(--fg);box-shadow:0 6px 0 #2B2433;animation:pop-in .3s cubic-bezier(.3,1.5,.5,1) both}
 .mc-head{display:flex;align-items:flex-start;gap:10px}
 .mc-head>div{flex:1;min-width:0}
@@ -732,15 +701,7 @@ body.home-mode .hud,body.home-mode .dock,body.home-mode .hint,body.home-mode .tr
 .mc-head .icon-btn{margin:-4px -4px 0 0}
 .mc-goal{margin:8px 0 0;font-weight:800;font-size:14px}
 .mc-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
-.mc-reward{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px;font-weight:800}
-.mc-reward>svg,.mc-reward .ri{flex:none;width:34px;height:34px}
-.mc-reward .ri svg{width:100%;height:100%}
-.mc-reward small{display:block;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .mc-row .btn svg{width:18px;height:18px}
-.mc-row .cost{display:inline-flex;align-items:center;gap:1px;margin-left:4px;padding:1px 6px 1px 3px;border-radius:99px;background:rgba(0,0,0,.12);font-family:var(--f-data);font-size:12px}
-.mc-row .cost svg{width:14px;height:14px}
-.mc-lock{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--muted)}
-.mc-lock svg{flex:none;width:18px;height:18px}
 body.in-map .hud,body.in-map .dock,body.in-arcade .hud,body.in-arcade .dock{visibility:hidden}
 
 /* ===== v3: arcade ===== */
@@ -754,8 +715,6 @@ body.in-map .hud,body.in-map .dock,body.in-arcade .hud,body.in-arcade .dock{visi
 .arc-title span{flex:1 1 0;min-width:0;font-size:11px;color:#C9C2F2;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .arc-stats{display:flex;flex-direction:row;align-items:center;gap:6px}
 .arc-hearts{display:flex;gap:2px}
-.arc-best{font-size:10.5px;color:rgba(255,253,248,.7);font-variant-numeric:tabular-nums;white-space:nowrap}
-.arc-best.beat{color:#FFE37A;font-weight:800}
 .arc-hearts i{width:14px;height:14px;opacity:.3;filter:grayscale(1)}
 .arc-hearts i.on{opacity:1;filter:none}
 .arc-hearts svg{width:100%;height:100%;display:block;color:#2B2433}
@@ -764,14 +723,6 @@ body.in-map .hud,body.in-map .dock,body.in-arcade .hud,body.in-arcade .dock{visi
 @keyframes score-bump{0%{transform:scale(1)}35%{transform:scale(1.3);color:#FFE37A}100%{transform:scale(1)}}
 .arc-prog{grid-column:1/-1;height:7px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
 .arc-prog i{display:block;height:100%;width:0;background:#FFD447;border-radius:99px;transition:width .2s linear}
-.arc-controls{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));background:#141029;border-top:2px solid rgba(255,255,255,.12)}
-.ab{flex:1;max-width:84px;height:64px;border-radius:18px;border:3px solid #2B2433;background:#FFFDF8;color:#2B2433;font-family:var(--f-display);font-size:22px;box-shadow:0 5px 0 #000;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
-.ab.on{transform:translateY(4px);box-shadow:0 1px 0 #000;background:#FFE37A}
-.ab-jump{max-width:132px;flex:1.6;background:#FF6F59;color:#2B2433;font-size:18px}
-.ab-drop{background:#B8A3F2}
-.ab-rotate{background:#8FD9B6}
-.ab-gap{flex:.6}
-.arc-controls[data-game="blocks"] .ab{max-width:66px;font-size:20px}
 .arc-overlay{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:rgba(10,8,26,.55);overflow:auto}
 .ar-card{width:min(100%,380px);padding:20px 18px 18px;border:3px solid #2B2433;border-radius:24px;background:var(--paper);color:var(--fg);text-align:center;box-shadow:0 6px 0 #000;animation:pop-in .35s cubic-bezier(.3,1.5,.5,1) both}
 .ar-card h2{margin:2px 0 6px;font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1.15}
@@ -779,22 +730,12 @@ body.in-map .hud,body.in-map .dock,body.in-arcade .hud,body.in-arcade .dock{visi
 .ar-goal{margin:0;font-weight:800;font-size:15px}
 .ar-card .btn svg{width:18px;height:18px}
 .ar-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
-.ar-score{margin:6px 0 0;font-size:14px;color:var(--muted)}
-.big-stars{display:flex;justify-content:center;gap:8px;margin:8px 0 4px}
-.big-stars i{width:52px;height:52px;background:var(--track);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
-.big-stars i.on{background:#FFC83D;animation:star-pop .5s cubic-bezier(.3,1.8,.5,1) both}
-@keyframes star-pop{0%{transform:scale(0) rotate(-40deg)}100%{transform:none}}
 .ar-card .rewards{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;text-align:left}
 .ar-card .rewards li{display:flex;align-items:center;gap:9px;padding:6px 10px;border-radius:12px;background:var(--track);font-weight:700;font-size:13.5px}
 .ar-card .rewards li>svg,.ar-card .rewards .ri{flex:none;width:26px;height:26px}
 .ar-card .rewards .ri svg{width:100%;height:100%;display:block}
-@media (prefers-reduced-motion: reduce){.mpet{transition:none}.mpet.hop svg,.big-stars i.on,.map-bg .tw{animation:none}}
-/* map-reward decor in the shop */
-.price.reward{font-family:var(--f-body);font-size:10.5px;font-weight:800;color:var(--fg)}
-.price.reward svg{width:14px;height:14px}
-.card-item.excl{background:linear-gradient(165deg,var(--track) 40%,color-mix(in srgb,var(--lilac) 34%,var(--track)))}
-.card-item.excl::after{content:"";position:absolute;top:6px;left:6px;width:7px;height:7px;border-radius:50%;background:var(--r-epic);box-shadow:0 0 0 1.5px var(--line)}
-/* space ability badge */
+/* v480 MG: (the stage stars, the arcade controls and the map-reward decor's styles went with the mini-games) */
+/* the innate ability badge */
 .ability{display:flex;gap:10px;align-items:flex-start;text-align:left}
 .ability>div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .ability b{font-family:var(--f-display);font-weight:400;font-size:15px}
@@ -806,8 +747,6 @@ body.in-map .hud,body.in-map .dock,body.in-arcade .hud,body.in-arcade .dock{visi
 .ability-chip .ab-dot{width:16px;height:16px;margin:0}
 .ab-box{display:flex;flex-direction:column;gap:8px}
 .ab-box .note{margin:0}
-.ar-ability{margin:8px 0 4px;padding:10px 12px;border-radius:14px;background:var(--track);border:2px solid var(--line)}
-.ar-ability .eyebrow{margin:0 0 6px}
 /* ---------- the house ---------- */
 .roombar{position:absolute;left:50%;top:150px;z-index:10;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:3px;border-radius:99px;background:var(--glass);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:2px solid var(--line);box-shadow:0 3px 0 var(--line);max-width:calc(100% - 24px)}
 .rb-arrow{width:30px;height:30px;flex:none;border-radius:50%;border:none;background:transparent;color:var(--fg);display:grid;place-items:center;cursor:pointer;padding:0}
@@ -941,9 +880,6 @@ body.home-mode .roombar,body.in-map .roombar,body.in-arcade .roombar{display:non
 @media (max-width:359px){.fuse-parent .ps-art{width:46px;height:46px}.fuse-child .ps-art{width:78px;height:78px}.fuse-arrow{font-size:16px}}
 
 @media (max-width: 380px){.room-card{grid-template-columns:auto minmax(0,1fr)}.rc-btns{grid-column:1 / -1;justify-content:flex-end}}
-/* gem stages: the gemstone is up for grabs on every clear */
-.mc-reward.gem>svg{filter:drop-shadow(0 0 6px rgba(255,227,122,.75))}
-.mc-reward .mc-sub{margin-top:1px;text-transform:none;letter-spacing:0;font-family:var(--f-data);font-weight:600;font-size:11px}
 /* ===== v5: the Dungeon, ability cards and gift boxes ===== */
 body.in-map .sheet-wrap{z-index:29}
 body.in-map .toast{z-index:40}
@@ -953,10 +889,10 @@ body.in-map .toast{z-index:40}
 .mtab{display:flex;align-items:center;justify-content:center;gap:6px;height:36px;border:0;border-radius:12px;background:transparent;color:#D8D2F2;font-family:var(--f-display);font-size:13px;cursor:pointer}
 .mtab svg{width:18px;height:18px;display:block}
 .mtab[aria-selected="true"]{background:#FFFDF8;color:#2B2433;box-shadow:0 3px 0 #000}
-.map-view:not([data-tab="world"]) .map-scroll,.map-view[data-tab="dungeon"] .mp-stars,.map-view[data-tab="dungeon"] .map-card{display:none}
+.map-view:not([data-tab="world"]) .map-scroll,.map-view[data-tab="dungeon"] .map-card{display:none}
 .map-view:not([data-tab="dungeon"]) .dun-scroll:not(.rift-scroll){display:none}
 .map-view:not([data-tab="rift"]) .rift-scroll{display:none}
-.map-view[data-tab="rift"] .mp-stars,.map-view[data-tab="rift"] .map-card{display:none}
+.map-view[data-tab="rift"] .map-card{display:none}
 .rf-hero .rf-top{display:flex;gap:12px;align-items:flex-start}.rf-hero .rf-top>svg{flex:none;filter:drop-shadow(0 0 10px var(--acc))}.rf-hero h2{margin:2px 0 4px;font-family:var(--f-display);font-weight:400;font-size:20px}
 .rf-stages{display:flex;gap:6px;margin:10px 0 4px}button.rf-st{padding:0;font:inherit;color:inherit;cursor:pointer}button.rf-st:active{transform:scale(.92)}.rf-stages:has(.pick){flex-wrap:wrap}button.rf-st.pick svg{opacity:.8}.rf-st{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.08);border:2px solid rgba(0,0,0,.15)}.rf-st svg{width:16px;height:16px;opacity:.5}.rf-st.boss{border-radius:8px}.rf-st.done{background:#D9B35F;border-color:#7A5A14}.rf-st.done svg{opacity:1}.rf-st.now{border-color:#B983F5;box-shadow:0 0 0 3px rgba(185,131,245,.35)}.rf-st.now svg{opacity:1}
 .rf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 14px}.rf-card{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;border:2px solid rgba(0,0,0,.12);background:#FFFDF8;font:inherit;text-align:center;cursor:pointer}.rf-card b{font-size:11px;line-height:1.15}.rf-card small{font-size:9.5px;color:var(--muted)}.rf-card.sel{border-color:#B983F5;box-shadow:0 0 0 3px rgba(185,131,245,.3)}.rf-card.locked{opacity:.55}.rf-card.sealed{background:#FFF6DC}.rf-card .rf-ico{width:44px;height:44px;display:grid;place-items:center;font-weight:800;font-size:20px;color:var(--muted)}
@@ -965,7 +901,6 @@ body.in-map .toast{z-index:40}
 .wm-rift,.wm-gate{width:34px;height:34px}.wm-rift .wm-tear{width:14px;height:22px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(#E8C8FF,#B983F5 55%,#4A2D7A);box-shadow:0 0 10px #B983F5;transform:rotate(-12deg)}.wm-rift.sealed .wm-tear{background:radial-gradient(#FFF4D0,#D9B35F 55%,#7A5A14);box-shadow:0 0 8px #D9B35F;border-radius:50%;width:16px;height:16px;transform:none}.wm-rift.locked .wm-tear{opacity:.55;filter:saturate(.4)}
 .wm-gate .wm-arc{width:16px;height:16px;border-radius:50%;border:3px solid #D9B35F;border-top-color:transparent;opacity:.5}.wm-gate.open .wm-arc{opacity:1;animation:mc-spin 5s linear infinite}.wm-gate.done .wm-arc{opacity:1;border-top-color:#D9B35F;background:radial-gradient(#FFE37A,transparent 60%)}
 .wm-great{width:60px;height:40px}.wm-great .wm-wound{width:44px;height:10px;border-radius:50%;background:radial-gradient(#FFFFFF,#E8C8FF 30%,#B983F5 60%,transparent);box-shadow:0 0 16px #B983F5;transform:rotate(-8deg)}
-.map-view:not([data-tab="town"]) .town-wrap{display:none}
 /* the world map */
 .world-svg{display:block;width:100%;height:auto;max-height:calc(100vh - 220px);margin:0 auto}
 .world-svg .tw{animation:twinkle 2.4s ease-in-out infinite}
@@ -979,29 +914,11 @@ body.in-map .toast{z-index:40}
 .world-foot div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:14px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.14)}
 .world-foot b{font-family:var(--f-display);font-size:18px;color:#FFE37A}
 .world-foot small{font-size:10px;color:#D8D2F2}
-/* the town */
-.town-wrap{position:relative;flex:1;min-height:0;overflow:hidden;background:#4C9452;touch-action:none;-webkit-user-select:none;user-select:none}
-.town-wrap canvas{display:block;position:absolute;inset:0}
-.town-ui{position:absolute;left:0;right:0;bottom:calc(196px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;pointer-events:none;padding:0 14px}
-.town-hint{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;border:2.5px solid #2B2433;background:#FFFDF8;color:#2B2433;font-family:var(--f-display);font-size:14px;box-shadow:0 4px 0 #2B2433;cursor:pointer;animation:gw-in .3s cubic-bezier(.3,1.5,.5,1) both}
-.town-hint svg{width:18px;height:18px}
-.town-hint.soft{background:rgba(20,15,51,.75);color:#FFFDF8;border-color:rgba(255,255,255,.25);box-shadow:none;font-family:inherit;font-weight:700;font-size:12px;text-align:center}
+/* the townsfolk's card (24d; v480 MG: the old canvas village and its stage lists are gone) */
 .town-head{align-items:center}
 .npc-face{width:48px;height:48px;flex:none;border-radius:14px;background:#E9E2FF;border:2px solid #2B2433}
 .town-line{font-style:italic}
 .town-acts{flex-wrap:wrap}
-.tstages{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.tstage{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left;padding:8px 10px;border-radius:14px;border:2.5px solid #2B2433;background:#FFFDF8;color:#2B2433;box-shadow:0 3px 0 #2B2433;cursor:pointer;font:inherit;position:relative}
-.tstage b{grid-row:1/3;font-family:var(--f-display);font-size:15px}
-.tstage span{font-weight:800;font-size:12px;line-height:1.15}
-.tstage .nst{display:flex;gap:2px}
-.tstage .nst i{width:9px;height:9px;background:#CFC6E0;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);display:inline-block}
-.tstage .nst i.on{background:#FFD447}
-.tstage.boss{background:linear-gradient(170deg,#FFF5D6,#FFE1A8)}
-.tstage.locked{opacity:.55;cursor:default}
-.tstage.locked svg{position:absolute;right:8px;top:8px;width:14px;height:14px}
-.tstage:not(.locked):active{transform:translateY(2px);box-shadow:0 1px 0 #2B2433}
-.map-view[data-tab="town"] .map-card{z-index:3}
 
 .dun-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px max(14px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
 .dun-inner{max-width:520px;margin:0 auto;display:grid;gap:12px}
@@ -1642,7 +1559,6 @@ body.decorating .anima-btn,body.in-mansion .anima-btn{display:none}
 .sk-pets.big{flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}.sk-pets.big .sk-art{width:48px;height:48px}
 .map-row .map-pills{flex:none}
 .map-sub .btn.small{padding-inline:10px;white-space:nowrap}
-@media (max-width:420px){.map-view:not([data-tab="world"]) .mp-stars{display:none}}
 .ic-sm{display:inline-grid;place-items:center;width:18px;height:18px;vertical-align:-4px}.ic-sm svg{width:18px;height:18px}
 
 /* fusion cinematic: parents circle in, collapse, the child bursts out */
