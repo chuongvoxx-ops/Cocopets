@@ -159,7 +159,7 @@ const HUB_GROUND = (() => {
       let area = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; area += p[0] * q[1] - q[0] * p[1]; } const cw = area > 0;
       for (const [ia, ib, ic] of triangulate(pts)) { const sub = (A, B, C, d) => { if (d === 0) { M.room(3); const v = [A, B, C].map(p => { const tt = tint(p[0], p[1], tone); return M.v(p[0], p[1], Lh, tt[0], tt[1], tt[2], GRASS, 0, 0); }); M.tri(v[0], v[1], v[2]); return; }
           const ab = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], bc = [(B[0] + C[0]) / 2, (B[1] + C[1]) / 2], ca = [(C[0] + A[0]) / 2, (C[1] + A[1]) / 2]; sub(A, ab, ca, d - 1); sub(ab, B, bc, d - 1); sub(ca, bc, C, d - 1); sub(ab, bc, ca, d - 1); }; sub(pts[ia], pts[ib], pts[ic], 4); }
-      const ramps = T.ramps || [];
+      const ramps = allRamps();   // (v480 TG: any terrace's ramp: the cottage's east flight lands on the sanctuary, whose wall it cuts)
       for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length], dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy); let nx = dy / len, ny = -dx / len; if (!cw) { nx = -nx; ny = -ny; }
         const n = Math.max(1, Math.round(len / 10)); for (let j = 0; j < n; j++) { const u0 = j / n, u1 = (j + 1) / n, ax = p[0] + dx * u0, ay = p[1] + dy * u0, bx = p[0] + dx * u1, by = p[1] + dy * u1, mx = (ax + bx) / 2, my = (ay + by) / 2;
           if (ramps.some(r => inRect(mx - nx * 4, my - ny * 4, r, 2) || inRect(mx + nx * 4, my + ny * 4, r, 2))) continue;
@@ -215,13 +215,15 @@ const HUB_GROUND = (() => {
     const zs = u => { const i = Math.min(n - 1, Math.floor(u * n)); return treadZ(i) + hs; };
     const sideBand = (o0, o1, front) => { const N = n * 2; M.room((N + 1) * 4); let pr = null; for (let i = 0; i <= N; i++) { const u = i / N, z = (ns ? (Math.max(LA, LB) === LA ? lerp(LA, LB + dz / n, u) : lerp(LA + dz / n, LB, u)) : lerp(LA, LB, u)) + hs, p = at(u);
         const pa = ns ? [p[0] + o0, p[1]] : [p[0], p[1] + o0], pb = ns ? [p[0] + o1, p[1]] : [p[0], p[1] + o1], a = M.v(pa[0], pa[1], z, 0, 0, 1, SIDE, 0, z), b = M.v(pb[0], pb[1], z, 0, 0, 1, SIDE, 1, z);
-        const f0 = front ? M.v(pb[0], pb[1], z, 0, 1, 0, SIDE, 1, z) : -1, f1 = front ? M.v(pb[0], pb[1], Math.min(LA, LB) - 2, 0, 1, 0, SIDE, 1, z) : -1;
+        const f0 = front ? M.v(pb[0], pb[1], z, 0, 1, 0, SIDE, 1, z) : -1, f1 = front ? M.v(pb[0], pb[1], Math.min(Math.min(LA, LB), groundZ(pb[0], pb[1] + 3)) - 2, 0, 1, 0, SIDE, 1, z) : -1;
         if (pr) { M.quad(pr[0], pr[1], b, a); if (front) M.quad(pr[2], f0, f1, pr[3]); } pr = [a, b, f0, f1]; } void zs; };
     if (ns) { sideBand(0, sw, false); sideBand(r.w - sw, r.w, false); const yE = r.dir === 's' ? r.y + r.h : r.y, zE = r.dir === 's' ? LB : LA; face(M, r.x, yE, r.x + sw, yE, Math.min(LA, LB) - 2, (r.dir === 's' ? LB + dz / n : LA) + hs, 0, 1, SIDE, zE + hs); face(M, r.x + r.w - sw, yE, r.x + r.w, yE, Math.min(LA, LB) - 2, (r.dir === 's' ? LB + dz / n : LA) + hs, 0, 1, SIDE, zE + hs); }
     else { sideBand(0, sw, false); sideBand(r.h - sw, r.h, true); }
     STATS.stairs++; }
+  const groundZ = (x, y) => liftLv(lvAt(x, y));   // (the terrace level under a point, no ramps)
   // a riser facing the viewer (edge: 0 under the nose .. 1 at its foot, for its shade)
   function riser(M, x0, x1, y, z0, z1) { M.room(4); const a = M.v(x0, y, z1, 0, 1, 0, STEP, 0, 2), b = M.v(x1, y, z1, 0, 1, 0, STEP, 0, 2), c = M.v(x1, y, z0, 0, 1, 0, STEP, 1, 2), d = M.v(x0, y, z0, 0, 1, 0, STEP, 1, 2); M.quad(a, b, c, d); }
+  const allRamps = () => { const o = []; for (const T of HB().terraces) for (const r of (T.ramps || [])) o.push(r); return o; };
   /* the flower patches: 24c's deterministic scatter (near paths, round the plaza, the gardens) */
   function flowerSpots() { if (FLOWERS) return FLOWERS; const Ld = LAND(); if (Ld && Ld.flowerSpots) return (FLOWERS = Ld.flowerSpots());
     const out = [], H = HB(); let a = 77 | 0; const R = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -241,9 +243,9 @@ const HUB_GROUND = (() => {
       const W = cv.width, H = cv.height, x0 = cx * CH, y0 = cy * CH, c = cv.getContext('2d');
       const g = GLM.render(W, H, view(x0, y0), IT); if (!g) { failed('render'); return false; } c.drawImage(g, 0, 0, W, H, 0, 0, W, H);
       const bb = [x0 - 8, y0 - 8, x0 + CH + 8, y0 + CH + 8];
-      c.save(); c.scale(res, res); c.translate(-x0, -y0); shadows(c, bb, res); c.restore();
+      c.save(); c.scale(res, res); c.translate(-x0, -y0); shadows(c, bb, res); dress(c, bb); inkAll(c, bb, 'ground'); c.restore();   // (v480 TG: the ground's ink under the stairs, which stand in front of it)
       if (RAMPS.some(r => { const zt = Math.max(r.A, r.B) + 20; return r.x - 10 < bb[2] && r.x + r.w + 10 > bb[0] && r.y - zt - 10 < bb[3] && r.y + r.h + 10 > bb[1]; })) { const g2 = GLM.render(W, H, view(x0, y0), ITS); if (g2) c.drawImage(g2, 0, 0, W, H, 0, 0, W, H); }
-      c.save(); c.scale(res, res); c.translate(-x0, -y0); dress(c, bb); inkAll(c, bb); c.restore();
+      c.save(); c.scale(res, res); c.translate(-x0, -y0); inkAll(c, bb, 'stairs'); c.restore();
       const ms = now() - t0; STATS.chunks++; STATS.chunkMs += ms; STATS.lastMs = ms; STATS.maxMs = Math.max(STATS.maxMs, ms); FAILS = 0; return true;
     } catch (e) { failed(e); return false; } }
   /* ---- the baked soft shadows: a low-resolution mask of every caster's shadow on the ground, scaled up (its edges go soft), laid once ---- */
@@ -254,8 +256,8 @@ const HUB_GROUND = (() => {
   let SHC = null, SHC2 = null;
   function geoOf(e) { try { if (typeof hubGeoFor === 'function') return hubGeoFor(e); } catch (x) {} return null; }
   function hull(P) { P = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = []; for (const p of P) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); } for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); } up.pop(); lo.pop(); return lo.concat(up); }
-  function shadows(c, bb, res) { const H = HB(), K = 7, sw = Math.ceil((bb[2] - bb[0] + 80) / K), shh = Math.ceil((bb[3] - bb[1] + 80) / K); if (!SHC) SHC = document.createElement('canvas'); if (SHC.width !== sw || SHC.height !== shh) { SHC.width = sw; SHC.height = shh; }
-    const g = SHC.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, sw, shh); g.setTransform(1 / K, 0, 0, 1 / K, -(bb[0] - 40) / K, -(bb[1] - 40) / K); g.fillStyle = '#000'; let any = false;
+  function shadows(c, bb, res) { const H = HB(), K = 7, mx0 = Math.floor((bb[0] - 40) / (2 * K)) * 2 * K, my0 = Math.floor((bb[1] - 40) / (2 * K)) * 2 * K, sw = Math.ceil((bb[2] + 40 - mx0) / (2 * K)) * 2, shh = Math.ceil((bb[3] + 40 - my0) / (2 * K)) * 2; if (!SHC) SHC = document.createElement('canvas'); if (SHC.width !== sw || SHC.height !== shh) { SHC.width = sw; SHC.height = shh; }
+    const g = SHC.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, sw, shh); g.setTransform(1 / K, 0, 0, 1 / K, -mx0 / K, -my0 / K); g.fillStyle = '#000'; let any = false;
     const near = (x0, y0, x1, y1) => x1 > bb[0] - 40 && x0 < bb[2] + 40 && y1 > bb[1] - 40 && y0 < bb[3] + 40;
     const prism = (x0, y0, x1, y1, h, z) => { const ox = SHK[0] * h, oy = SHK[1] * h; if (!near(x0, y0 - z, x1 + ox, y1 + oy - z)) return; const P = hull([[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0 + ox, y0 + oy], [x1 + ox, y0 + oy], [x1 + ox, y1 + oy], [x0 + ox, y1 + oy]]); g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1] - z) : g.moveTo(p[0], p[1] - z)); g.closePath(); g.fill(); any = true; };
     const blob = (x, y, rx, ry, a) => { if (!near(x - rx, y - ry, x + rx, y + ry)) return; g.globalAlpha = a; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); g.globalAlpha = 1; any = true; };
@@ -279,7 +281,7 @@ const HUB_GROUND = (() => {
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgb(28,38,62)'; g.fillRect(0, 0, sw, shh); g.globalCompositeOperation = 'source-over';
     // (one more softening: down to half and back up)
     if (!SHC2) SHC2 = document.createElement('canvas'); const hw2 = Math.ceil(sw / 2), hh2 = Math.ceil(shh / 2); if (SHC2.width !== hw2 || SHC2.height !== hh2) { SHC2.width = hw2; SHC2.height = hh2; } const g2 = SHC2.getContext('2d'); g2.imageSmoothingEnabled = true; g2.clearRect(0, 0, hw2, hh2); g2.drawImage(SHC, 0, 0, hw2, hh2);
-    c.drawImage(SHC, 0, 0, sw, shh, bb[0] - 40, bb[1] - 40, sw * K, shh * K); c.globalAlpha = 0.12; c.drawImage(SHC2, 0, 0, hw2, hh2, bb[0] - 40, bb[1] - 40, hw2 * 2 * K, hh2 * 2 * K); c.restore(); void res; }
+    c.drawImage(SHC, 0, 0, sw, shh, mx0, my0, sw * K, shh * K); c.globalAlpha = 0.12; c.drawImage(SHC2, 0, 0, hw2, hh2, mx0, my0, hw2 * 2 * K, hh2 * 2 * K); c.restore(); void res; }
   /* ---- dressing laid once on a chunk: the sanctuary's inlaid runes, the hidden garden's glow ---- */
   function runes(c, cx, cy, col, lw) { c.strokeStyle = col; c.lineWidth = lw; c.lineCap = 'round'; c.lineJoin = 'round'; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + Math.PI / 8, x = cx + Math.cos(a) * 118, y = cy + Math.sin(a) * 64, s = 9; c.save(); c.translate(x, y); c.scale(1, 0.7); c.beginPath(); switch (i % 4) { case 0: c.moveTo(-s, s); c.lineTo(0, -s); c.lineTo(s, s); c.moveTo(-s * 0.5, 0); c.lineTo(s * 0.5, 0); break; case 1: c.moveTo(0, -s); c.lineTo(0, s); c.moveTo(-s, -s * 0.4); c.lineTo(0, s * 0.3); c.lineTo(s, -s * 0.4); break; case 2: c.moveTo(-s, -s); c.lineTo(s, s); c.moveTo(s, -s); c.lineTo(-s, s); c.moveTo(0, -s * 1.2); c.lineTo(0, s * 1.2); break; default: c.arc(0, 0, s * 0.8, 0, TAU); c.moveTo(-s * 1.2, 0); c.lineTo(s * 1.2, 0); } c.stroke(); c.restore(); } c.beginPath(); c.ellipse(cx, cy, 118, 64, 0, 0, TAU); c.lineWidth = lw * 0.6; c.stroke(); }
   const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
@@ -288,18 +290,19 @@ const HUB_GROUND = (() => {
     if (hit([180, 690, 480, 950], bb)) { const g = c.createRadialGradient(330, 820, 10, 330, 820, 110); g.addColorStop(0, 'rgba(140,255,230,.22)'); g.addColorStop(0.5, 'rgba(170,200,255,.12)'); g.addColorStop(1, 'rgba(170,200,255,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(330, 820, 110, 86, 0, 0, TAU); c.fill();
       for (let i = 0; i < 18; i++) { const a = hash(i, 1, 320) * TAU, r = 20 + hash(i, 2, 321) * 80, x = 330 + Math.cos(a) * r, y = 820 + Math.sin(a) * r * 0.75, gg = c.createRadialGradient(x, y, 0, x, y, 9); gg.addColorStop(0, 'rgba(180,255,240,.45)'); gg.addColorStop(1, 'rgba(180,255,240,0)'); c.fillStyle = gg; c.beginPath(); c.arc(x, y, 9, 0, TAU); c.fill(); c.fillStyle = ['#CFFFF3', '#E8D9FF', '#FFF6C8'][i % 3]; c.beginPath(); c.arc(x, y, 1.6, 0, TAU); c.fill(); } } }
   /* ---- the ink on what is built (the town's cel look): terrace rims and wall feet, stairs, parapets and posts, the dock, the farm, the courts ---- */
-  function inkAll(c, bb) { const H = HB(); c.save(); c.strokeStyle = INK; c.lineJoin = 'round'; c.lineCap = 'round'; c.globalAlpha = 0.85;
+  function inkAll(c, bb, part) { const H = HB(); c.save(); c.strokeStyle = INK; c.lineJoin = 'round'; c.lineCap = 'round'; c.globalAlpha = 0.85;
     const line = (pts, w, close) => { c.lineWidth = w; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); if (close) c.closePath(); c.stroke(); };
-    for (const T of H.terraces) { const Lh = liftLv(T.lv), pts = T.poly; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } if (!hit([x0 - 10, y0 - Lh - 10, x1 + 10, y1 + 10], bb)) continue;
-      let area = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; area += p[0] * q[1] - q[0] * p[1]; } const cw = area > 0, ramps = T.ramps || [];
+    if (part !== 'stairs') for (const T of H.terraces) { const Lh = liftLv(T.lv), pts = T.poly; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } if (!hit([x0 - 10, y0 - Lh - 10, x1 + 10, y1 + 10], bb)) continue;
+      let area = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; area += p[0] * q[1] - q[0] * p[1]; } const cw = area > 0, ramps = allRamps();
       for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length], dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy); let nx = dy / len, ny = -dx / len; if (!cw) { nx = -nx; ny = -ny; }
         const n = Math.max(1, Math.round(len / 10)); let runT = null, runF = null; const flush = () => { if (runT && runT.length > 1) line(runT, 1.6); if (runF && runF.length > 1) line(runF, 1.8); runT = null; runF = null; };
         for (let j = 0; j <= n; j++) { const u = j / n, x = p[0] + dx * u, y = p[1] + dy * u, cut = ramps.some(r => inRect(x - nx * 4, y - ny * 4, r, 1) || inRect(x + nx * 4, y + ny * 4, r, 1)); if (cut) { flush(); continue; }
           (runT = runT || []).push([x + nx * 2.5, y + ny * 2.5 - Lh - 3]); if (ny > 0.3) (runF = runF || []).push([x, y]); }
         flush(); } }
-    for (const r of RAMPS || []) { if (!hit([r.x - 10, r.y - Math.max(r.A, r.B) - 20, r.x + r.w + 10, r.y + r.h + 10], bb)) continue; c.lineWidth = 1.3;
+    if (part !== 'ground') for (const r of RAMPS || []) { if (!hit([r.x - 10, r.y - Math.max(r.A, r.B) - 20, r.x + r.w + 10, r.y + r.h + 10], bb)) continue; c.lineWidth = 1.3;
       if (r.ns) { const zN = r.A + 8, zS = (r.A > r.B ? r.B + (r.A - r.B) / Math.max(4, Math.round(r.h / 13)) : r.B) + 8; for (const xx of [r.x, r.x + 7, r.x + r.w - 7, r.x + r.w]) line([[xx, r.y - zN], [xx, r.y + r.h - zS]], 1.3); line([[r.x, r.y + r.h - zS], [r.x + 7, r.y + r.h - zS]], 1.3); line([[r.x + r.w - 7, r.y + r.h - zS], [r.x + r.w, r.y + r.h - zS]], 1.3); }
-      else { const zW = r.A + 8, zE = r.B + 8; line([[r.x, r.y + r.h - zW], [r.x + r.w, r.y + r.h - zE]], 1.4); line([[r.x, r.y + r.h - 7 - zW], [r.x + r.w, r.y + r.h - 7 - zE]], 1.1); line([[r.x, r.y - zW], [r.x + r.w, r.y - zE]], 1.2); line([[r.x + r.w, r.y + r.h], [r.x + r.w, r.y + r.h - zE]], 1.2); line([[r.x, r.y + r.h], [r.x, r.y + r.h - zW]], 1.2); } }
+      else { const zW = r.A + 8, zE = r.B + 8; line([[r.x, r.y + r.h - zW], [r.x + r.w, r.y + r.h - zE]], 1.4); line([[r.x, r.y + r.h - 7 - zW], [r.x + r.w, r.y + r.h - 7 - zE]], 1.1); line([[r.x, r.y - zW], [r.x + r.w, r.y - zE]], 1.2); const gW = Math.min(r.A, r.B, groundZ(r.x, r.y + r.h + 3)), gE = Math.min(r.A, r.B, groundZ(r.x + r.w, r.y + r.h + 3)); line([[r.x + r.w, r.y + r.h - gE + 2], [r.x + r.w, r.y + r.h - zE]], 1.2); line([[r.x, r.y + r.h - gW + 2], [r.x, r.y + r.h - zW]], 1.2); } }
+    if (part === 'stairs') { c.restore(); return; }
     for (const B of H.bridges) { if (!hit([B.x - 20, B.y - 30, B.x + B.w + 20, B.y + B.h + 20], bb)) continue; const zd = t => 1.5 + 2.2 * Math.sin(Math.PI * t);
       for (const side of [0, 1]) { const sg = side ? 1 : -1, xi = side ? B.x + B.w - 9 : B.x + 9, xo = side ? B.x + B.w + 1 : B.x - 1, o = [], i2 = []; for (let i = 0; i <= 14; i++) { const t = i / 14, yy = B.y + B.h * t, bx = sg * 6 * Math.sin(Math.PI * t), z = zd(t) + 12; o.push([xo + bx, yy - z]); i2.push([xi + bx, yy - z]); } line(o, 1.5); line(i2, 1.2); line([o[14], [o[14][0], o[14][1] + 18]], 1.2); }
       for (const [qx, qy] of [[B.x - 2, B.y - 2], [B.x + B.w - 12, B.y - 2], [B.x - 2, B.y + B.h - 12], [B.x + B.w - 12, B.y + B.h - 12]]) { c.lineWidth = 1.4; c.strokeRect(qx - 1, qy - 1 - 21, 16, 16); line([[qx - 1, qy + 15 - 21], [qx - 1, qy + 15 + 4]], 1.2); line([[qx + 15, qy + 15 - 21], [qx + 15, qy + 15 + 4]], 1.2); } }
