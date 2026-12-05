@@ -20,7 +20,7 @@
    seen. Bakes go through HubGPU (24e); the 2D TownArt sprite is drawn until a picture is ready, and always without WebGL. */
 globalThis.HubFolk = (() => {   /* (a global property: files loaded earlier may test typeof HubFolk) */
   'use strict';
-  const TAU = Math.PI * 2, NF = 8, OUTLINE = 1.0;
+  const TAU = Math.PI * 2, NF = 8, OUTLINE = 1.25;
   const F = () => globalThis.HubFlora || null, GPU = () => globalThis.HubGPU || null;
   const lowFx = () => typeof st !== 'undefined' && st && !!st.lowFx;
   const M = { LAV: 1280, GREY: 1280.1, BROWN: 1280.2, CREAM: 1280.3, CHAR: 1280.4, NAVY: 1281, RED: 1281.1, LEATHER: 1281.2, SKY: 1281.3, WHITE: 1281.4,
@@ -38,6 +38,20 @@ globalThis.HubFolk = (() => {   /* (a global property: files loaded earlier may 
       Bs.ell([p[0], p[1] + r * 0.06, p[2]], [r * 1.06, r * 0.66, r * 1.14], lidM, { seg: 14, rings: 8 });
       face(Bs, [p[0], p[1] + r * 0.62, p[2] - r * 0.05]); Bs.tor([0, 0, 0], r * 0.78, r * 0.12, M.LID, { seg: 12, rseg: 4, ph0: Math.PI * 1.08, ph1: Math.PI * 1.92 }); Bs.pop(); } }
   const smile = (B, c, w) => { face(B, c); B.tor([0, 0, 0], w, w * 0.16, M.LID, { seg: 10, rseg: 4, ph0: Math.PI * 1.15, ph1: Math.PI * 1.85 }); B.pop(); };
+  const vsub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], vdot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], vnrm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const vcr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const curve = pts => u => { const n = pts.length, f = Math.max(0, Math.min(1, u)) * (n - 1), i = Math.min(n - 2, Math.floor(f)), t = f - i, p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n - 1, i + 2)];
+    return [0, 1, 2].map(k => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t * t * t)); };
+  /* (r4) a cloth band along a curve through pts: its flat face turned away from ctr (or toward up), width w(u), thickness th, soft folds;
+     a closed rounded-rectangle section, so the ink and the light hold from every side */
+  function band(B, pts, w, th, m, ctr, o) { o = o || {}; const C = curve(pts), W = typeof w === 'function' ? w : () => w;
+    B.surf((u, v) => { const p = C(u), T = vnrm(vsub(C(Math.min(1, u + 0.01)), C(Math.max(0, u - 0.01)))); let Rd = ctr ? vnrm(vsub(p, ctr)) : (o.up || [0, 0, 1]); Rd = vnrm(vsub(Rd, T.map(x => x * vdot(Rd, T)))); const X = vcr(T, Rd);
+      const a = v * TAU, ca = Math.cos(a), sa = Math.sin(a), cx = Math.sign(ca) * Math.pow(Math.abs(ca), 0.4), cy = Math.sign(sa) * Math.pow(Math.abs(sa), 0.4), hw = W(u) / 2, fold = (o.fold || 0) * Math.sin(u * (o.nf || 22) + v * 0.0) * (0.6 + 0.4 * Math.cos(a * 2)), wv = 1 + (o.fold || 0) * 0.8 * Math.sin(u * (o.nf || 22) * 0.5);
+      return [0, 1, 2].map(k => p[k] + X[k] * cx * hw * wv + Rd[k] * (cy * th / 2 + fold)); }, o.n || 36, 12, () => m, {}); return B; }
+  /* (r4) a lock of hair: a chain of soft round segments from p0 along dir, thinning, its end curling (side: +1 / -1) */
+  function lock(B, p0, len, r0, side, m, sd) { let p = p0.slice(), r = r0; const N = 5;
+    for (let i = 0; i < N; i++) { const u = (i + 1) / N, curl = u > 0.55 ? (u - 0.55) * 2.2 : 0, q = [p[0] + side * (0.05 + curl * 0.38) * len / N * 3 + Math.sin(i * 1.7 + sd) * 0.03, p[1] + 0.06 + curl * 0.12, p[2] - len / N * (1 - curl * 0.9)];
+      B.tube(p, q, r, r * 0.86, m, { seg: 10, cap0: 'round', cap1: 'round' }); p = q; r *= 0.86; } return B; }
   const blushes = (B, pts, r) => { for (const p of pts) B.ell(p, [r, r * 0.35, r * 0.6], M.PINK, { seg: 10, rings: 4 }); };
   /* a character: named parts (meshes): body (breathes), head (tilts, nods), eo / es (the eyes open / shut, with the head), fine (thin
      things, no ink), and gesture parts, each with its pivot in G.piv; G.neck the head's pivot, G.glow the golem's runes */
@@ -61,9 +75,9 @@ globalThis.HubFolk = (() => {   /* (a global property: files loaded earlier may 
       b.ell([0, 0.02, 2.75], [2.18, 1.98, 1.75], M.RED, { seg: 20, rings: 10, th0: 0.5, th1: 2.3, ph0: -0.7, ph1: Math.PI / 2 - 0.42 });
       b.ell([0, 0.02, 2.75], [2.18, 1.98, 1.75], M.RED, { seg: 20, rings: 10, th0: 0.5, th1: 2.3, ph0: Math.PI / 2 + 0.42, ph1: Math.PI + 0.7 });
       for (const sx of [-1, 1]) { for (let k = 0; k < 2; k++) b.sph([sx * 0.95, 1.65, 2.95 - k * 0.8], 0.15, M.GOLD, 6); b.ell([sx * 0.95, 0.75, 0.22], [0.6, 0.55, 0.25], M.CHAR, { seg: 10, rings: 4 }); }
-      b.ell([-1.95, 1.0, 2.0], [0.5, 0.5, 0.75], M.GREY, { seg: 10, rings: 6 }); b.ell([-2.35, 1.0, 1.15], [0.72, 0.62, 0.82], M.LEATHER, { seg: 12, rings: 8 }); b.tor([-2.35, 1.0, 1.95], 0.3, 0.1, M.LEATHER, { seg: 10, rseg: 4 });
-      face(b, [-2.3, 1.6, 1.15]); b.ell([0, 0, 0], [0.36, 0.36, 0.08], M.GOLD, { seg: 12, rings: 4 }); b.pop();
-      for (const [x0, z0, x1, z1] of [[-0.12, 0.18, 0.12, 0.08], [0.12, 0.08, -0.12, -0.06], [-0.12, -0.06, 0.12, -0.18], [0, 0.26, 0, -0.26]]) fine.tube([-2.3 + x0, 1.69, 1.15 + z0], [-2.3 + x1, 1.69, 1.15 + z1], 0.035, 0.035, M.WOODD, { seg: 4 });
+      b.ell([-1.85, 1.0, 2.35], [0.48, 0.48, 0.85], M.GREY, { seg: 12, rings: 8 }); b.ell([-2.3, 1.08, 1.85], [0.36, 0.34, 0.3], M.GREY, { seg: 10, rings: 6 }); b.ell([-2.35, 1.0, 1.1], [0.74, 0.64, 0.8], M.LEATHER, { seg: 14, rings: 9 }); cone(b, [-2.35, 1.0, 1.6], [-2.35, 1.0, 2.2], 0.36, M.LEATHER, 10); b.tor([-2.35, 1.0, 1.72], 0.3, 0.08, M.GOLD, { seg: 12, rseg: 4 });
+      face(b, [-2.3, 1.62, 1.05]); b.ell([0, 0, 0], [0.36, 0.36, 0.08], M.GOLD, { seg: 12, rings: 4 }); b.pop();
+      for (const [x0, z0, x1, z1] of [[-0.12, 0.18, 0.12, 0.08], [0.12, 0.08, -0.12, -0.06], [-0.12, -0.06, 0.12, -0.18], [0, 0.26, 0, -0.26]]) fine.tube([-2.3 + x0, 1.71, 1.05 + z0], [-2.3 + x1, 1.71, 1.05 + z1], 0.035, 0.035, M.WOODD, { seg: 4 });
       h.ell([0, 0.2, 5.25], [1.9, 1.62, 1.55], M.GREY, { seg: 20, rings: 14 });
       for (const sx of [-1, 1]) { cone(h, [sx * 1.2, 0.0, 6.2], [sx * 1.45, -0.05, 7.55], 0.62, M.GREY, 8); face(h, [sx * 1.33, 0.35, 6.75]); h.ell([0, 0, 0], [0.32, 0.5, 0.1], M.CHAR, { seg: 8, rings: 4 }); h.pop(); }
       h.ell([-0.62, 1.38, 5.45], [0.95, 0.42, 0.62], M.CHAR, { seg: 12, rings: 6 }); h.ell([0.62, 1.38, 5.45], [0.95, 0.42, 0.62], M.CHAR, { seg: 12, rings: 6 });
@@ -75,7 +89,7 @@ globalThis.HubFolk = (() => {   /* (a global property: files loaded earlier may 
       G.piv.tail = [1.5, -0.9, 0.8]; G.neck = [0, 0.2, 4.0]; }
     if (kind === 'mole') {   // Glim
       b.ell([0, 0, 2.85], [2.45, 2.1, 2.8], M.BROWN, { seg: 20, rings: 14 }); b.ell([0, 1.45, 1.95], [1.8, 0.85, 1.6], M.LEATHER, { seg: 16, rings: 10, th0: 0.35, th1: Math.PI });
-      b.box([0, 2.25, 1.55], [0.9, 0.18, 0.4], 0.08, M.LEATHER); b.tube([-0.5, 2.3, 1.85], [-0.6, 2.35, 2.75], 0.1, 0.09, M.IRON, { seg: 6 }); b.tor([-0.6, 2.35, 2.85], 0.17, 0.07, M.IRON, { seg: 10, rseg: 4 });
+      b.box([0, 2.25, 1.55], [0.9, 0.18, 0.4], 0.08, M.LEATHER); b.box([-0.55, 2.36, 2.2], [0.09, 0.06, 0.5], 0.04, M.IRON); face(b, [-0.55, 2.38, 2.88]); b.tor([0, 0, 0], 0.22, 0.09, M.IRON, { seg: 14, rseg: 5, ph0: Math.PI / 2 + 0.55, ph1: Math.PI / 2 + TAU - 0.55 }); b.pop();
       for (const sx of [-1, 1]) b.ell([sx * 0.85, 0.8, 0.2], [0.6, 0.55, 0.24], M.CHAR, { seg: 10, rings: 4 });
       const gem = mk('gem'); gem.crystal([0.4, 2.3, 1.85], [0.55, 2.4, 2.95], 0.2, M.VIOLET, { n: 5 }); gem.crystal([0.7, 2.28, 1.85], [0.95, 2.35, 2.5], 0.14, M.VIOLET, { n: 5 });
       h.ell([0, 1.75, 3.7], [1.05, 1.0, 0.8], M.CREAM, { seg: 14, rings: 9 }); h.sph([0, 2.62, 3.98], 0.42, M.PINK, 10); smile(h, [0, 2.45, 3.4], 0.24);
@@ -93,10 +107,14 @@ globalThis.HubFolk = (() => {   /* (a global property: files loaded earlier may 
       const th = mk('throat'); th.ell([0, 1.7, 3.0], [1.0, 0.62, 0.6], M.BELLY, { seg: 14, rings: 8 }); G.piv.throat = [0, 1.7, 3.0];
       for (const sx of [-1, 1]) h.sph([sx * 1.08, 0.6, 4.45], 1.02, M.FROG, 16);
       smile(h, [0, 2.1, 3.65], 0.85); blushes(h, [[-1.75, 1.85, 3.5], [1.75, 1.85, 3.5]], 0.4);
-      h.ell([0, 0.05, 3.95], [1.86, 1.66, 0.4], M.SKY, { seg: 22, rings: 6, th0: 1.2, th1: 1.95 }); h.ell([1.55, -0.65, 4.0], [0.4, 0.46, 0.38], M.SKY, { seg: 10, rings: 6 });
-      cone(h, [1.7, -0.8, 3.9], [2.4, -1.2, 3.2], 0.3, M.SKY); cone(h, [1.7, -0.75, 4.05], [2.55, -1.0, 4.15], 0.26, M.SKY);
+      { const hc = [0, 0.55, 4.3];   // (r4: the bandana: a wide cloth band over the brow and both eye domes, folds, the knot on her right with two tails)
+        band(h, [[-2.12, 0.5, 4.5], [-1.7, 0.95, 5.25], [-0.98, 1.08, 5.58], [0, 1.2, 5.2], [0.98, 1.08, 5.58], [1.7, 0.95, 5.3], [2.12, 0.55, 4.6]], u => 0.82 - 0.12 * Math.abs(u - 0.5), 0.16, M.SKY, hc, { fold: 0.05, nf: 26, n: 44 });
+        h.ell([2.24, 0.6, 4.72], [0.36, 0.32, 0.34], M.SKY, { seg: 12, rings: 8 }); h.ell([2.3, 0.42, 4.38], [0.3, 0.28, 0.28], M.SKY, { seg: 10, rings: 7 });
+        band(h, [[2.3, 0.5, 4.72], [2.8, 0.35, 4.98], [3.3, 0.22, 4.9], [3.62, 0.1, 4.62]], u => 0.62 - 0.36 * u, 0.13, M.SKY, null, { up: [0, 1, 0.35], fold: 0.04, nf: 14, n: 22 });
+        band(h, [[2.32, 0.45, 4.42], [2.75, 0.3, 4.02], [3.05, 0.2, 3.55], [3.18, 0.12, 3.12]], u => 0.58 - 0.32 * u, 0.13, M.SKY, null, { up: [0, 1, 0.2], fold: 0.04, nf: 14, n: 22 }); }
       eyes(eo, es, [[-1.08, 1.38, 4.62], [1.08, 1.38, 4.62]], 0.72, M.FROG);
-      const net = mk('net'), mesh = mk('netmesh'); net.tube([-2.6, 0.8, 0.3], [-3.45, 0.4, 5.9], 0.13, 0.11, M.WOOD, { seg: 6 });
+      const net = mk('net'), mesh = mk('netmesh'); net.tube([-2.6, 0.8, 0.3], [-3.45, 0.4, 5.9], 0.14, 0.12, M.WOOD, { seg: 8 }); net.tube([-1.85, 0.95, 2.95], [-2.78, 0.82, 2.72], 0.36, 0.3, M.FROG, { seg: 10 }); net.ell([-2.98, 0.72, 2.68], [0.36, 0.33, 0.4], M.FROG, { seg: 12, rings: 8 });
+      for (let k = 0; k < 3; k++) net.tor([-3.4 + k * 0.012, 0.42, 5.55 + k * 0.12], 0.15, 0.045, M.LEATHER, { seg: 10, rseg: 4 });
       for (const B of [net, mesh]) B.push([1, 0, 0], [0, 0.4, 0.92], [0, -0.92, 0.4], [-3.6, 0.35, 6.65]);
       net.tor([0, 0, 0], 0.95, 0.09, M.WOOD, { seg: 18, rseg: 4 });
       for (let k = -2; k <= 2; k++) { const o = k * 0.36, L = Math.sqrt(Math.max(0, 0.9 * 0.9 - o * o)); mesh.tube([o, -L, -0.02], [o, L, -0.02], 0.025, 0.025, M.WHITE, { seg: 3, cap0: false, cap1: false }); mesh.tube([-L, o, -0.02], [L, o, -0.02], 0.025, 0.025, M.WHITE, { seg: 3, cap0: false, cap1: false }); }
@@ -109,10 +127,12 @@ globalThis.HubFolk = (() => {   /* (a global property: files loaded earlier may 
       for (const [x, y, m, s] of [[-1.5, 0.4, M.RED2, 1], [0.7, 0.0, M.YEL, 0.85]]) { b.tube([x, y, 3.25], [x, y, 3.95], 0.13 * s, 0.11 * s, M.CREAM, { seg: 6 }); b.ell([x, y, 3.95], [0.6 * s, 0.55 * s, 0.4 * s], m, { seg: 12, rings: 6, th0: 0, th1: Math.PI / 2, cap: true, capM: M.CREAM });
         for (let k = 0; k < 4; k++) { const a = k * 1.7 + x; b.sph([x + Math.cos(a) * 0.32 * s, y + Math.sin(a) * 0.28 * s + 0.12, 3.95 + 0.3 * s], 0.08 * s, M.PEARL, 5); } }
       h.tube([1.8, 0.7, 1.9], [2.4, 1.2, 3.0], 0.64, 0.6, M.TORT, { seg: 12 }); h.ell([2.6, 1.42, 3.4], [1.22, 1.12, 1.08], M.TORT, { seg: 16, rings: 10 });
-      h.ell([2.65, 2.08, 2.6], [0.72, 0.45, 0.95], M.WHITE, { seg: 12, rings: 7 }); cone(h, [2.7, 2.22, 2.25], [2.75, 2.35, 1.25], 0.46, M.WHITE);
+      h.ell([2.62, 2.12, 2.72], [0.92, 0.5, 0.62], M.CREAM, { seg: 16, rings: 10 }); h.ell([2.64, 2.3, 2.1], [0.9, 0.46, 0.72], M.CREAM, { seg: 16, rings: 10 });   // (r4: the beard, soft fur: a mass under the chin, then five locks curling)
+      for (let i = 0; i < 5; i++) { const o = i - 2; lock(h, [2.64 + o * 0.26, 2.42 + (2 - Math.abs(o)) * 0.06, 2.35 - Math.abs(o) * 0.12], 1.05 - Math.abs(o) * 0.15, 0.4 - Math.abs(o) * 0.04, o === 0 ? 0.35 : Math.sign(o), M.CREAM, i * 1.3); }
       for (const sx of [-1, 1]) { face(h, [2.62 + sx * 0.5, 2.55, 3.55]); h.tor([0, 0, 0], 0.38, 0.06, M.IRON, { seg: 14, rseg: 4 }); h.pop(); } h.tube([2.48, 2.6, 3.6], [2.76, 2.6, 3.6], 0.04, 0.04, M.IRON, { seg: 4 });
       blushes(h, [[3.55, 2.05, 3.1]], 0.25); eyes(eo, es, [[2.12, 2.3, 3.55], [3.12, 2.3, 3.55]], 0.33, M.TORT);
-      const cn = mk('cane'); cn.tube([3.95, 1.3, 0], [3.8, 1.3, 4.6], 0.17, 0.15, M.WOOD, { seg: 7 }); cn.sph([3.8, 1.3, 4.78], 0.4, M.GOLD, 10);
+      const cn = mk('cane'); cn.tube([3.95, 1.3, 0], [3.8, 1.3, 4.6], 0.17, 0.15, M.WOOD, { seg: 8 }); cn.sph([3.8, 1.3, 4.78], 0.4, M.GOLD, 12); cn.tor([3.81, 1.3, 4.38], 0.18, 0.06, M.GOLD, { seg: 12, rseg: 4 });
+      cn.tube([2.1, 1.25, 1.55], [3.55, 1.35, 2.35], 0.38, 0.33, M.TORT, { seg: 10 }); cn.ell([3.82, 1.42, 2.4], [0.38, 0.34, 0.34], M.TORT, { seg: 12, rings: 8 });
       G.piv.cane = [3.95, 1.3, 0]; G.neck = [1.9, 0.75, 2.0]; }
     if (kind === 'golem') {   // the Sentinel
       for (const sx of [-1, 1]) b.box([sx * 1.25, 0, 1.4], [0.85, 0.8, 1.4], 0.25, M.STONE);
@@ -137,7 +157,7 @@ globalThis.HubFolk = (() => {   /* (a global property: files loaded earlier may 
     R = [R[0].map(v => v * k[0]), R[1].map(v => v * k[1]), R[2].map(v => v * k[2])]; const Rp = mv(R, pv); return { R, t: [pv[0] - Rp[0], pv[1] - Rp[1], pv[2] - Rp[2]] }; }
   const mov = t => ({ R: I().R, t });
   /* frame f of NF: breathing (u), a head tilt (or the tortoise's nod, the golem's turn), each one's gesture over part of the cycle (g, g2) */
-  function pose(kind, f, shut) {
+  function pose(kind, f, shut, nofit) {
     const m = model(kind), G = m.G, ph = f / NF * TAU, u = Math.sin(ph), g = Math.max(0, Math.sin(ph - 0.6)), g2 = Math.pow(Math.max(0, Math.sin(ph - 0.3)), 2), parts = [];
     const body = { R: [[1 + 0.015 * u, 0, 0], [0, 1, 0], [0, 0, 1 + 0.032 * u]], t: [0, 0, 0] };
     let head = comp(mov([0, 0, 0.1 * u]), rot('y', 0.07 * Math.sin(ph + 1.2), G.neck));
@@ -151,7 +171,12 @@ globalThis.HubFolk = (() => {   /* (a global property: files loaded earlier may 
     if (kind === 'frog') { const pf = 1 + 0.38 * g2; add(m.throat, rot('y', 0, G.piv.throat, [pf, pf * 0.9, pf])); add(m.net, rot('y', -0.06 * u, G.piv.net)); add(m.netmesh, rot('y', -0.06 * u, G.piv.net), { outline: false }); }
     if (kind === 'tortoise') add(m.cane, rot('y', 0.03 * u, G.piv.cane));
     if (kind === 'golem') { add(m.runes, body); add(m.armR, mov([0, 0, 0.05 * u])); add(m.armL, rot('y', 0.04 * Math.sin(ph + 0.8), G.piv.armL)); }
+    const S = nofit ? 1 : (FIT[kind] || [1])[0]; if (S !== 1) for (const p of parts) { p.R = p.R.map(c => c.map(v => v * S)); p.t = p.t.map(v => v * S); }   // (r4: scaled to today's 2D size, about the feet)
     return parts; }
+  /* (r4) each one's size and place matched to today's 2D sprite at in-game size (measured: the drawn box's height, its bottom and its
+     middle, folkfit): [scale, dx, dy] world px, dx toward the facing; and the soft contact shadow's half-width */
+  const FIT = { owl: [1.023, -2.7, -8.1], frog: [1.169, -3.7, -13.6], mole: [1.063, -3.9, -6.6], raccoon: [1.113, 1.2, -7.0], tortoise: [0.921, -2.0, -11.0], golem: [1.106, -5.7, -7.7] };
+  const SHW = { owl: 22, frog: 26, mole: 22, raccoon: 20, tortoise: 34, golem: 26 };
   /* the folk face the viewer, turned a little to the east; a mirrored picture faces west */
   const TURN = -0.32, cT = Math.cos(TURN), sT = Math.sin(TURN), turn = p => { const R = p.R || [[1, 0, 0], [0, 1, 0], [0, 0, 1]], t = p.t || [0, 0, 0], rz = v => [cT * v[0] - sT * v[1], sT * v[0] + cT * v[1], v[2]];
     return Object.assign({}, p, { R: [rz(R[0]), rz(R[1]), rz(R[2])], t: rz(t) }); };
@@ -162,7 +187,7 @@ globalThis.HubFolk = (() => {   /* (a global property: files loaded earlier may 
     const base = kind + ':' + f + (shut ? 'b' : ''), key = 'folk:' + base + '@' + res.toFixed(2), P = PICS.get(key), G = GPU();
     if (P) { if (G) G.touch(key); return P; }
     if (!G || !F()) return null;
-    if (!G.queued(key)) G.bake(key, () => { const Fl = F(); if (!Fl || !Fl.glOn()) return true; let pic = null; try { pic = Fl.render(pose(kind, f, shut).map(turn), { res, outline: OUTLINE }); } catch (e) { pic = null; if (typeof console !== 'undefined') console.warn('HubFolk bake ' + base, e); }
+    if (!G.queued(key)) G.bake(key, () => { const Fl = F(); if (!Fl || !Fl.glOn()) return true; let pic = null; try { pic = Fl.render(pose(kind, f, shut).map(turn), { res, outline: OUTLINE, shadow: [2, 1, SHW[kind] * (FIT[kind] || [1])[0], SHW[kind] * 0.34 * (FIT[kind] || [1])[0], 0.24] }); } catch (e) { pic = null; if (typeof console !== 'undefined') console.warn('HubFolk bake ' + base, e); }
       if (pic) { PICS.set(key, pic); lastKey.set(base, key); stats.bytes += pic.cv.width * pic.cv.height * 4; G.pic(key, pic.cv, () => { const q = PICS.get(key); if (q) stats.bytes -= q.cv.width * q.cv.height * 4; PICS.delete(key); if (lastKey.get(base) === key) lastKey.delete(base); }); } stats.bakes++; return true; }, { x, y, pri: 0 });
     const alt = lastKey.get(base); return alt ? PICS.get(alt) || null : null; }
   /* (the 2D sprite is laid with its 2x canvas's anchor at 1x (24d: ax 60, ay 118 at k / TownArt.K), so today's townsfolk stand 30 px
@@ -175,11 +200,11 @@ globalThis.HubFolk = (() => {   /* (a global property: files loaded earlier may 
     const Fl = F(); if (!Fl || !Fl.glOn() || !MODELS_OK[kind]) return false;
     const a = c.getTransform ? c.getTransform().a || 1 : 1, res = Math.round(k * Math.max(1, Math.min(3, a)) * 20) / 20, f = Math.floor(((t * 2.6 + (x || 0) * 0.0037) % NF + NF) % NF);
     const P = picFor(kind, blink ? 0 : f, !!blink, res, x || 0, y || 0); if (!P) return false;
-    const s = k / P.res; c.save(); c.translate(X + face * OFX * k, Y + OFY * k); if (face < 0) c.scale(-1, 1); c.drawImage(P.cv, -P.ax * s, -P.ay * s, P.cv.width * s, P.cv.height * s); c.restore(); stats.blits++; return true; }
+    const s = k / P.res; c.save(); const fit = FIT[kind] || [1, 0, 0]; c.translate(X + face * (OFX + fit[1]) * k, Y + (OFY + fit[2]) * k); if (face < 0) c.scale(-1, 1); c.drawImage(P.cv, -P.ax * s, -P.ay * s, P.cv.width * s, P.cv.height * s); c.restore(); stats.blits++; return true; }
   function warm() { if (!F() || !F().glOn() || typeof HubFacilities === 'undefined' || typeof hub === 'undefined' || !hub || typeof hubC === 'undefined') return; const a = hub.dpr || 1, res = Math.round(hub.k * a * 20) / 20;
     let L = []; try { L = (HubFacilities.extraEntities() || []).filter(e => e && e.kind === 'npc' && e.npc); } catch (e) { L = []; }
     for (const e of L) { const kind = e.npc.kind; if (!MODELS_OK[kind]) continue; for (let f = 0; f < NF; f++) picFor(kind, f, false, res, e.x, e.y); picFor(kind, 0, true, res, e.x, e.y); } }
   if (GPU()) { GPU().onWarm(warm); GPU().onRelease(() => { PICS.clear(); lastKey.clear(); stats.bytes = 0; if (typeof GLM !== 'undefined') for (const m of all) try { GLM.free(m); } catch (e) {} }); }
-  return { draw, pose, model, stats, OUTLINE, NF, pics: () => PICS.size, mb: () => +(stats.bytes / 1048576).toFixed(2),
+  return { draw, pose, model, stats, OUTLINE, NF, FIT, _turn: turn, pics: () => PICS.size, mb: () => +(stats.bytes / 1048576).toFixed(2),
     _sheet: kind => { const L = []; for (let f = 0; f < NF; f++) L.push(pose(kind, f, false).map(turn)); L.push(pose(kind, 0, true).map(turn)); return L; } };
 })();

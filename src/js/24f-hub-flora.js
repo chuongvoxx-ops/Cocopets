@@ -42,7 +42,7 @@ globalThis.HubFlora = (() => {   /* (a global property, not a const: files loade
     let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
     parts = parts.filter(P => P && P.mesh && P.mesh.nv > 0); if (!parts.length) return null;
     for (const P of parts) { const b = boundsOf(P.mesh), s = P.s || 1, t = P.t || [0, 0, 0];
-      for (let q = 0; q < 8; q++) { const x = (q & 1 ? b[3] : b[0]) * s + t[0], y = (q & 2 ? b[4] : b[1]) * s + t[1], z = (q & 4 ? b[5] : b[2]) * s + t[2], sx = x * U, sy = (y * SE - z * CE) * U;
+      const Rm = P.R; for (let q = 0; q < 8; q++) { const lx = (q & 1 ? b[3] : b[0]) * s, ly = (q & 2 ? b[4] : b[1]) * s, lz = (q & 4 ? b[5] : b[2]) * s, x = (Rm ? Rm[0][0] * lx + Rm[1][0] * ly + Rm[2][0] * lz : lx) + t[0], y = (Rm ? Rm[0][1] * lx + Rm[1][1] * ly + Rm[2][1] * lz : ly) + t[1], z = (Rm ? Rm[0][2] * lx + Rm[1][2] * ly + Rm[2][2] * lz : lz) + t[2], sx = x * U, sy = (y * SE - z * CE) * U;   /* (the part's rotation and scale too: posed parts were cut at the box's edge) */
         if (sx < bx0) bx0 = sx; if (sx > bx1) bx1 = sx; if (sy < by0) by0 = sy; if (sy > by1) by1 = sy; } }
     const sh = o.shadow; if (sh) { bx0 = Math.min(bx0, sh[0] - sh[2]); bx1 = Math.max(bx1, sh[0] + sh[2]); by0 = Math.min(by0, sh[1] - sh[3]); by1 = Math.max(by1, sh[1] + sh[3]); }
     bx0 -= pad; by0 -= pad; bx1 += pad; by1 += pad; if (!(bx1 > bx0)) return null;

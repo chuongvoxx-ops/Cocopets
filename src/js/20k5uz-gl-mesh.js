@@ -573,11 +573,17 @@ void main() {
       if (sk == 0) { a = vec3(0.42, 0.68, 0.33) * (0.88 + 0.2 * w2); lightTint = 0.12; }
       if (sk == 1) { a = vec3(0.48, 0.29, 0.17) * (0.85 + 0.25 * w3); soft = 0.4; } }
     if (id == 1280) {   // fur and feathers: soft strokes running down the body (v479 TP r3); .0 the owl's lavender in rows of scalloped feathers
-      vec3 f0 = vec3(0.71, 0.64, 0.92); if (sk == 1) f0 = vec3(0.64, 0.63, 0.7); if (sk == 2) f0 = vec3(0.52, 0.39, 0.29); if (sk == 3) f0 = vec3(0.96, 0.93, 0.86); if (sk == 4) f0 = vec3(0.2, 0.18, 0.23);
-      float an = atan(L.y, L.x + 1e-4), st2 = vn(vec2(an * 14.0 + L.z * 1.5, L.z * 3.2) + sd) * 0.6 + vn(vec2(an * 40.0, L.z * 9.0) + sd * 1.7) * 0.4;   // (strokes along the fall of the fur)
-      a = f0 * (0.86 + 0.24 * st2); bump = (st2 - 0.5) * 0.3; soft = 0.5; lightTint = 0.06;
-      if (sk == 0) { vec2 g = vec2(an * 1.7, L.z * 1.35); g.x += mod(floor(g.y), 2.0) * 0.5; vec2 gf = fract(g) - vec2(0.5, 0.0); float d = length(vec2(gf.x, (gf.y - 0.62) * 1.1)), lo = smoothstep(0.38, 0.54, d) * step(gf.y, 0.62) * smoothstep(0.6, 1.4, length(L.xy));
-        a *= 1.0 - lo * 0.12; a = mix(a, f0 * 1.1, smoothstep(0.55, 0.95, gf.y) * 0.3); bump += (gf.y - 0.5) * 0.12 - lo * 0.1; ink += lo * smoothstep(0.5, 0.56, d) * 0.1; } }
+      vec3 f0 = vec3(0.71, 0.64, 0.92); if (sk == 1) f0 = vec3(0.64, 0.63, 0.7); if (sk == 2) f0 = vec3(0.52, 0.39, 0.29); if (sk == 3) f0 = vec3(0.97, 0.95, 0.9); if (sk == 4) f0 = vec3(0.2, 0.18, 0.23);
+      // (r4) fur in clumps of strands that survive at town size: a clump field, strands across it (thin dark gaps, a light along each), short tips down the fall
+      float an = atan(L.y, L.x + 1e-4), cl = vn(vec2(an * 8.0 + L.z * 1.1, L.z * 2.2) + sd), sx = an * 24.0 + cl * 2.4 + L.z * 0.3, hl = abs(fract(sx) - 0.5) * 2.0;
+      float tip = fract(L.z * 2.0 + cl * 1.4 + floor(sx) * 0.37), strand = smoothstep(0.62, 0.98, hl) * smoothstep(0.0, 0.3, tip);
+      a = f0 * (0.9 + 0.16 * cl) * (1.0 - 0.2 * strand) + f0 * 0.1 * (1.0 - hl) * smoothstep(0.5, 1.0, tip); bump = (cl - 0.5) * 0.35 - strand * 0.14; soft = 0.42; lightTint = 0.06;
+      if (sk == 0) {   // (r4) the owl: rows of overlapping, downward scalloped feathers (the upper row over the lower), each convex with a light rim and a fine edge, a shadow under the row above
+        vec2 q = vec2(an * 2.25, L.z * 1.55); float r0 = floor(q.y), hit = 0.0, dF = 2.0, dyF = 0.0, sh = 0.0;
+        for (int kk = 0; kk < 2; kk++) { float j = r0 + 1.0 - float(kk), off = mod(j, 2.0) * 0.5, ci = floor(q.x - off + 0.5) + off; vec2 dd = (q - vec2(ci, j - 0.08)) / vec2(0.64, 0.8); float d = length(dd);
+          if (hit < 0.5) { if (d < 1.0) { hit = 1.0; dF = d; dyF = dd.y; } else sh = max(sh, 1.0 - smoothstep(1.0, 1.28, d)); } }
+        if (hit > 0.5) { float rimL = smoothstep(0.66, 0.9, dF) * step(dyF, 0.1), edge = smoothstep(0.9, 0.98, dF) * step(dyF, 0.2);
+          a = f0 * (0.9 + 0.1 * cl) * (1.0 - 0.22 * sh) + f0 * 0.22 * rimL * (1.0 - edge) + vec3(0.06, 0.05, 0.08) * rimL; bump = (1.0 - dF) * 0.3 - sh * 0.35 - edge * 0.1; ink += edge * 0.32; } } }
     if (id == 1281) {   // cloth with folds: the navy shawl dotted with gold, the red vest, tan leather, the sky-blue bandana, white
       vec3 c0 = vec3(0.18, 0.15, 0.36); if (sk == 1) c0 = vec3(0.85, 0.28, 0.23); if (sk == 2) c0 = vec3(0.66, 0.5, 0.37); if (sk == 3) c0 = vec3(0.31, 0.66, 0.94); if (sk == 4) c0 = vec3(0.96, 0.95, 0.92);
       float an = atan(L.y, L.x + 1e-4), fold = 0.5 + 0.5 * sin(an * 10.0 + w1 * 2.5 + L.z * 0.6), wv = 0.5 + 0.5 * sin(L.x * 40.0) * sin(L.z * 40.0 + L.y * 30.0);
@@ -630,7 +636,7 @@ void main() {
     col *= (0.88 + 0.16 * hm) * uAmb; col = mix(col, a * (0.96 + 0.08 * hm) * uAmb, flatk);   // (flatk: eyes and runes lit flat, as drawn)
     col += mix(vec3(0.0, 0.01, 0.04), vec3(0.03, 0.03, 0.0), hm) * 0.5;
     if (gloss > 0.0) { vec3 hh = normalize(uLK + uV); float nh = max(0.0, dot(n, hh)); col += vec3(1.0, 0.99, 0.95) * (smoothstep(0.978 - gloss * 0.004, 0.986 - gloss * 0.004, nh) * 0.5 + pow(nh, 40.0) * 0.1) * min(gloss, 1.0); }
-    col += smoothstep(0.62, 0.74, 1.0 - ndv0) * max(0.0, dot(n, uLR) + 0.3) * uRim * 0.2;
+    col += smoothstep(0.62, 0.74, 1.0 - ndv0) * max(0.0, dot(n, uLR) + 0.3) * uRim * (id >= 1280 ? 0.42 : 0.2);   // (r4: the townsfolk's rim stronger, so they stand off the grass)
     col *= 1.0 - (1.0 - occ) * 0.25; col = mix(col, vec3(0.17, 0.14, 0.2), clamp(ink, 0.0, 0.8));
     col += emi;
     gl_FragColor = vec4(clamp(col, 0.0, 1.0) * uAlpha, uAlpha); return; }
