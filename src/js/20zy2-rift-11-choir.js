@@ -647,6 +647,7 @@ const CHO = { MAROON: '#341C2F', MAROON_HI: '#5C3550', MAROON_D: '#1D0E1A', BONE
         emboss(g, cx, cy, T * 2.2, 5, Math.max(2, T * 0.12), 'rgba(80,40,40,.45)', 'rgba(255,248,230,.5)'); };
       const mod = { C, rings, ringOf, hush, A,
         drawGround(c) { const T = X.Tz(), R = 14, hb = heart(X).k; const cv = cachedLayer(hold, 'cv', c, X, R, paint); c.drawImage(cv, X.sx(C.x) - (R + 1) * T, X.sy(C.y) - (R + 1) * T, (R * 2 + 2) * T, (R * 2 + 2) * T);
+          if (CHO.gl && CHO.gl.tammor && CHO.gl.tammor(c, X, C, rings, hush)) return;   /* v482 KE: the rings' light, inlays and numbers on the GPU (20zy3b) */
           for (const r of rings) { r.struck = Math.max(0, r.struck - 0.03); const k = Math.max(r.lit, r.struck); const ann = s => { c.beginPath(); c.arc(X.sx(C.x), X.sy(C.y), r.r1 * T, 0, TAU); if (r.r0 > 0) { c.moveTo(X.sx(C.x) + r.r0 * T, X.sy(C.y)); c.arc(X.sx(C.x), X.sy(C.y), r.r0 * T, 0, TAU, true); } };
             if (k > 0.01) { c.save(); ann(); c.fillStyle = rgba(r.struck > r.lit ? '#FFFFFF' : CORAL, 0.28 * k); c.fill('evenodd'); c.restore(); }
             if (r.warn > 0.01) { c.save(); c.beginPath(); c.arc(X.sx(C.x), X.sy(C.y), r.r1 * T - 2, 0, TAU); c.strokeStyle = rgba(WARN, 0.8 * r.warn); c.lineWidth = 3; c.stroke(); c.restore(); }
@@ -670,6 +671,7 @@ const CHO = { MAROON: '#341C2F', MAROON_HI: '#5C3550', MAROON_D: '#1D0E1A', BONE
       const platform = { x0: x0 - 0.5, y0: y0 - 0.5, x1: x1 + 0.5, y1: y1 + 0.5 };
       return { C, horns, inLane, wedges, sheltered, arch, platform,
         drawGround(c) { const T = X.Tz(), hb = heart(X).k;
+          if (CHO.gl && CHO.gl.veyra && CHO.gl.veyra(c, X, horns, platform, wedges)) return;   /* v482 KE: the lanes, seams, rim and shade on the GPU (20zy3b) */
           // the lanes' guide lines along the platform, faint gold seams; lit lanes a coral wash; warning lanes red
           for (const h of horns) { const L = X.sx(h.lane.x0), R = X.sx(h.lane.x1), Tp = X.sy(platform.y0), B = X.sy(platform.y1);
             if (h.lit > 0.01) { c.fillStyle = rgba(CORAL, 0.18 * h.lit); c.fillRect(L, Tp, R - L, B - Tp); }
@@ -693,13 +695,15 @@ const CHO = { MAROON: '#341C2F', MAROON_HI: '#5C3550', MAROON_D: '#1D0E1A', BONE
         g.beginPath(); g.arc(cx, cy, (R - 0.15) * T, 0, TAU); g.strokeStyle = GOLD_D; g.lineWidth = T * 0.4; g.stroke(); g.strokeStyle = GOLD; g.lineWidth = T * 0.16; g.stroke(); };
       return { C, quads, quadOf, horns, pads, rings,
         drawGround(c) { const T = X.Tz(), hb = heart(X).k, cv = cachedLayer(hold, 'cv', c, X, R, paint); c.drawImage(cv, X.sx(C.x) - (R + 1) * T, X.sy(C.y) - (R + 1) * T, (R * 2 + 2) * T, (R * 2 + 2) * T);
+          if (CHO.gl && CHO.gl.heart && CHO.gl.heart(c, X, C, quads, rings, R)) return;   /* v482 KE: the quadrants' light and the rings on the GPU (20zy3b) */
           for (const q of quads) { q.struck = Math.max(0, q.struck - 0.03); const k = Math.max(q.lit, q.struck); if (k > 0.01 || q.warn > 0.01) { c.save(); c.beginPath(); c.moveTo(X.sx(C.x), X.sy(C.y)); c.arc(X.sx(C.x), X.sy(C.y), (R - 0.3) * T, q.a0, q.a1); c.closePath(); if (k > 0.01) { c.fillStyle = rgba(q.struck > q.lit ? '#FFFFFF' : CORAL, 0.25 * k); c.fill(); } if (q.warn > 0.01) { c.strokeStyle = rgba(WARN, 0.8 * q.warn); c.lineWidth = 3; c.stroke(); } c.restore(); } }
           for (const r of rings) ringInlay(c, X, C.x, C.y, r, r, hb); } }; },
   };
   /* the arena pieces' art */
   /* a shelter wedge seen from the south: a low maroon prism pointing north (its top a triangle with a bone ridge, its
      front face a gold-banded block); Ys is its south foot, the tip two tiles north */
-  function wedgeArt(c, Xs, Ys, T) { const lw = lw0(T), h = T * 0.9, W = T * 1.5, tipY = Ys - T * 2.05; c.save(); c.fillStyle = 'rgba(12,4,10,.4)'; ell(c, Xs + T * 0.2, Ys + T * 0.1, T * 1.8, T * 0.42); c.fill();
+  function wedgeArt(c, Xs, Ys, T) { if (CHO.gl && CHO.gl.wedge && CHO.gl.wedge(c, Xs, Ys, T)) return;   /* v482 KE: painted (20zy3b) */
+    const lw = lw0(T), h = T * 0.9, W = T * 1.5, tipY = Ys - T * 2.05; c.save(); c.fillStyle = 'rgba(12,4,10,.4)'; ell(c, Xs + T * 0.2, Ys + T * 0.1, T * 1.8, T * 0.42); c.fill();
     poly(c, [[Xs - W, Ys - h], [Xs + W, Ys - h], [Xs, tipY - h]]); c.closePath(); const g = c.createLinearGradient(Xs - W, tipY, Xs + W, Ys); g.addColorStop(0, MAROON_HI); g.addColorStop(1, shadeC(MAROON_HI, -0.25)); c.fillStyle = g; c.fill(); ink(c, lw);
     poly(c, [[Xs, Ys - h], [Xs + W, Ys - h], [Xs, tipY - h]]); c.closePath(); c.fillStyle = 'rgba(20,8,16,.28)'; c.fill();
     c.strokeStyle = LN; c.lineWidth = T * 0.16 + lw; c.lineCap = 'round'; c.beginPath(); c.moveTo(Xs, Ys - h); c.lineTo(Xs, tipY - h + T * 0.1); c.stroke(); c.strokeStyle = BONE; c.lineWidth = T * 0.16; c.stroke(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = T * 0.04; c.beginPath(); c.moveTo(Xs - T * 0.04, Ys - h - T * 0.05); c.lineTo(Xs - T * 0.04, tipY - h + T * 0.2); c.stroke();
@@ -707,10 +711,12 @@ const CHO = { MAROON: '#341C2F', MAROON_HI: '#5C3550', MAROON_D: '#1D0E1A', BONE
     c.fillStyle = GOLD; c.fillRect(Xs - W, Ys - h * 0.62, W * 2, T * 0.11); c.fillStyle = rgba(GOLD_HI, 0.8); c.fillRect(Xs - W, Ys - h * 0.62, W * 2, T * 0.03);
     for (const u of [-0.66, 0, 0.66]) { c.beginPath(); c.arc(Xs + u * W, Ys - h * 0.25, T * 0.07, 0, TAU); c.fillStyle = GOLD_HI; c.fill(); }
     c.restore(); }
-  function archArt(c, Xs, Ys, T, w) { const lw = lw0(T), R0 = w / 2 * T, H0 = T * 3.4, pts = []; for (let i = 0; i <= 20; i++) { const a = Math.PI - i / 20 * Math.PI; pts.push([Xs + Math.cos(a) * R0, Ys - T * 0.3 - Math.sin(a) * H0]); }
+  function archArt(c, Xs, Ys, T, w) { if (CHO.gl && CHO.gl.arch && CHO.gl.arch(c, Xs, Ys, T, w)) return;   /* v482 KE: painted (20zy3b) */
+    const lw = lw0(T), R0 = w / 2 * T, H0 = T * 3.4, pts = []; for (let i = 0; i <= 20; i++) { const a = Math.PI - i / 20 * Math.PI; pts.push([Xs + Math.cos(a) * R0, Ys - T * 0.3 - Math.sin(a) * H0]); }
     for (const sd of [-1, 1]) socket(c, Xs + sd * R0, Ys, T * 0.6, T, lw); tube(c, pts, T * 0.72, BONE_D, lw, { bands: 4, bands0: 2 });
     c.save(); c.strokeStyle = rgba(GOLD_HI, 0.7); c.lineWidth = Math.max(1, lw * 0.6); for (let i = 3; i < 18; i += 3) { const p = pts[i]; c.beginPath(); c.moveTo(p[0], p[1] + T * 0.38); c.lineTo(p[0], p[1] + T * 0.62); c.stroke(); } c.restore(); }
-  function hornMouthArt(c, X, Xs, Ys, T, h) { const lw = lw0(T) * 1.2, s = T * 3.6, k = clamp(0.25 + 0.5 * breath(X, h.x, h.y) * 0.5 + h.lit * 0.75, 0, 1);
+  function hornMouthArt(c, X, Xs, Ys, T, h) { if (CHO.gl && CHO.gl.hornMouth && CHO.gl.hornMouth(c, X, Xs, Ys, T, h)) return;   /* v482 KE: painted, its light on the GPU (20zy3b) */
+    const lw = lw0(T) * 1.2, s = T * 3.6, k = clamp(0.25 + 0.5 * breath(X, h.x, h.y) * 0.5 + h.lit * 0.75, 0, 1);
     c.save(); c.fillStyle = 'rgba(12,4,10,.4)'; ell(c, Xs, Ys + T * 0.1, T * 2.6, T * 0.6); c.fill();
     // the horn's body comes from behind the platform's edge and opens toward you
     const L = [[Xs - s * 0.18, Ys - s * 1.25], [Xs - s * 0.46, Ys - s * 0.65], [Xs - s * 0.7, Ys - s * 0.15]], R = [[Xs + s * 0.18, Ys - s * 1.25], [Xs + s * 0.46, Ys - s * 0.65], [Xs + s * 0.7, Ys - s * 0.15]];
@@ -724,7 +730,8 @@ const CHO = { MAROON: '#341C2F', MAROON_HI: '#5C3550', MAROON_D: '#1D0E1A', BONE
     // its symbol on a gold plaque over the bell
     c.beginPath(); c.arc(Xs, Ys - s * 0.62, T * 0.48, 0, TAU); c.fillStyle = MAROON_D; c.fill(); c.strokeStyle = GOLD_HI; c.lineWidth = Math.max(1.5, T * 0.06); c.stroke(); symbol(c, Xs, Ys - s * 0.62, T * 0.62, h.sym, h.lit > 0.3 ? '#FFF2D6' : GOLD_HI, Math.max(1.5, T * 0.07));
     c.restore(); }
-  function greatHornArt(c, X, Xs, Ys, T, h) { const front = Math.sin(h.a + Math.PI) > 0, s = T * (front ? 3.2 : 5.2), dir = Math.cos(h.a) >= 0 ? 1 : -1, k = h.obscured ? 0.05 : clamp(0.3 + 0.5 * heart(X).k + (h.k || 0) * 0.3, 0, 1);
+  function greatHornArt(c, X, Xs, Ys, T, h) { if (CHO.gl && CHO.gl.greatHorn && CHO.gl.greatHorn(c, X, Xs, Ys, T, h)) return;   /* v482 KE: painted, its light on the GPU (20zy3b) */
+    const front = Math.sin(h.a + Math.PI) > 0, s = T * (front ? 3.2 : 5.2), dir = Math.cos(h.a) >= 0 ? 1 : -1, k = h.obscured ? 0.05 : clamp(0.3 + 0.5 * heart(X).k + (h.k || 0) * 0.3, 0, 1);
     horn(c, Xs - dir * s * 0.2, Ys, s, { dir, k, lw: lw0(T) * 1.2, bands: [3, 9, 15] });
     if (h.obscured) { const tip = hornTip(s / T, dir); c.save(); c.globalAlpha = 0.85; ell(c, Xs - dir * s * 0.2 + tip[0] * T, Ys + tip[1] * T, s * 0.22, s * 0.3); c.fillStyle = 'rgba(14,6,12,.7)'; c.fill(); hushIcon(c, Xs - dir * s * 0.2 + tip[0] * T, Ys + tip[1] * T, s * 0.22, CORAL_HI); c.restore(); } }
   Object.assign(CHO, { wedgeArt, archArt, hornMouthArt, greatHornArt, MOUTHS });
@@ -735,16 +742,16 @@ const CHO = { MAROON: '#341C2F', MAROON_HI: '#5C3550', MAROON_D: '#1D0E1A', BONE
   const ST = (typeof CHO_STAGES !== 'undefined' && CHO_STAGES) || {};
   const placeholder = (name, goal) => ({ name, goal, how: goal, layout: ['##########', '#........#', '#...E....#', '#........#', '#...S....#', '##########'], legend: { E: {} }, make(X, self, H) { const e = X.M.marks.E[0]; self.done = true; H.setExit(e.x, e.y, 'The way on'); return {}; } });
   const Rf = defRift({
-    ease: 0.55, monEase: 0.175, miniDmg: 0.35,   // (monsters and mini bosses halved again from Rift 9's tuning at the user's request: monEase 0.35 → 0.175, miniDmg 0.7 → 0.35, miniHp 0.294 → 0.147; bosses as built)
+    ease: 0.55, monEase: 0.915, monHpK: 0.636, miniDmg: 1.75,   // v482 KD: 25% harder than Rift 10, the Sea of Fallen Colours (the user), measured by tests/_kd-bench.js (damage taken per minute of active combat, after mitigation, before healing; median over seeded runs): the monsters' blows 0.915 and their health 0.582 of the floor's (monEase x monHpK), the minis' blows x1.75 and health miniHp 0.76 (below); the bosses through their hpK / dmgK, missed-cue costs and rests (20zz1/20zz2/20zz3). Before: monEase 0.175, miniDmg 0.35, miniHp 0.147 (Rift 10 = 100: Rift 11 measured 26)
     liveCap: 60, monCount: 0.65,   // (at most sixty on the field; fight floors 35% thinner)
     typeShare: { pipeeel: 0.18 },   // (the eels' three-note volleys stack up from range: held to about a sixth of a floor, three to a pack)
     id: 'choir', n: 11, name: 'The Choir Before Creation', lvl: 95, sigil: 'Rhythm', biome: 'scorehall', aff: ['wind', 'dark'], region: 'the primordial heights',
     blurb: 'A mountain\'s interior become a hollow instrument, older than the world. Read the silent score, route its breath, hold its note, and quiet the heart that hears.', gate: { anima: 'leo', name: 'The Crown Chase' },
     mons: ['bellmite', 'pipeeel', 'hushmoth'], sealing: SEALING,
     stages: riftSections([
-      { biome: 'scorehall', pattern: ['fight', 'trial', 'boss'], mods: ['random'], fights: ['The Horned Threshold'], minis: ['cadencepet'], miniHp: 0.147, mobs: ['bellmite', 'pipeeel', 'bellmite', 'hushmoth', 'bellmite', 'pipeeel', 'bellmite', 'bellmite', 'pipeeel', 'bellmite'], trials: [ST.SCORE || placeholder('The Silent Score', 'Play the score on the drum pads')], boss: 'tammor', bossName: 'Tammor the Living Drum', bossRoom: 'The Drum Chamber' },
-      { biome: 'breathworks', pattern: ['fight', 'trial', 'boss'], mods: ['random'], fights: ['The Pipe Gallery'], minis: ['bellowspet'], miniHp: 0.147, mobs: ['pipeeel', 'bellmite', 'hushmoth', 'bellmite', 'pipeeel', 'bellmite', 'bellmite', 'hushmoth', 'bellmite', 'pipeeel'], trials: [ST.BREATHWORKS || placeholder('The Breathworks', 'Make the three horns breathe together')], boss: 'veyra', bossName: 'Veyra the Throat of Night', bossRoom: 'The Pipe Bridge' },
-      { biome: 'resonance', pattern: ['fight', 'trial', 'boss'], mods: ['curse'], fights: ['The Hollow Ascent'], minis: ['hushpet'], miniHp: 0.147, mobs: ['hushmoth', 'bellmite', 'pipeeel', 'bellmite', 'bellmite', 'pipeeel', 'hushmoth', 'bellmite', 'pipeeel', 'bellmite', 'bellmite'], trials: [ST.HELDNOTE || placeholder('The Held Note', 'Hold the charge pad for thirty seconds')], boss: 'heart', bossName: 'The Heart That Hears', bossRoom: 'The Resonating Bowl' },
+      { biome: 'scorehall', pattern: ['fight', 'trial', 'boss'], mods: ['random'], fights: ['The Horned Threshold'], minis: ['cadencepet'], miniHp: 0.76 /* v482 KD (0.147) */, mobs: ['bellmite', 'pipeeel', 'bellmite', 'hushmoth', 'bellmite', 'pipeeel', 'bellmite', 'bellmite', 'pipeeel', 'bellmite'], trials: [ST.SCORE || placeholder('The Silent Score', 'Play the score on the drum pads')], boss: 'tammor', bossName: 'Tammor the Living Drum', bossRoom: 'The Drum Chamber' },
+      { biome: 'breathworks', pattern: ['fight', 'trial', 'boss'], mods: ['random'], fights: ['The Pipe Gallery'], minis: ['bellowspet'], miniHp: 0.76 /* v482 KD (0.147) */, mobs: ['pipeeel', 'bellmite', 'hushmoth', 'bellmite', 'pipeeel', 'bellmite', 'bellmite', 'hushmoth', 'bellmite', 'pipeeel'], trials: [ST.BREATHWORKS || placeholder('The Breathworks', 'Make the three horns breathe together')], boss: 'veyra', bossName: 'Veyra the Throat of Night', bossRoom: 'The Pipe Bridge' },
+      { biome: 'resonance', pattern: ['fight', 'trial', 'boss'], mods: ['curse'], fights: ['The Hollow Ascent'], minis: ['hushpet'], miniHp: 0.76 /* v482 KD (0.147) */, mobs: ['hushmoth', 'bellmite', 'pipeeel', 'bellmite', 'bellmite', 'pipeeel', 'hushmoth', 'bellmite', 'pipeeel', 'bellmite', 'bellmite'], trials: [ST.HELDNOTE || placeholder('The Held Note', 'Hold the charge pad for thirty seconds')], boss: 'heart', bossName: 'The Heart That Hears', bossRoom: 'The Resonating Bowl' },
     ]),
   });
   for (const S of Rf.stages) if (S.kind === 'boss' && bossMake[S.boss]) S.make = bossMake[S.boss];
@@ -758,14 +765,16 @@ const CHO = { MAROON: '#341C2F', MAROON_HI: '#5C3550', MAROON_D: '#1D0E1A', BONE
         const hk = heartK(C.t); if (hk.ph < C.hb.ph) C.hb.n++; C.hb.ph = hk.ph; C.hb.k = C.silentT > 0 ? 0 : lowFx() ? 0.35 : hk.k;
         for (const p of C.pads) padTick(C, p, dt); beatTick(C, dt);
         if (!lowFx() && motes.length < 10 && Math.random() < 0.2) motes.push({ x: Math.random(), y: 1.05, v: 0.012 + Math.random() * 0.02, s: 1 + Math.random() * 1.3, ph: Math.random() * 6 }); for (const q of motes) q.y -= q.v * dt; for (let i = motes.length - 1; i >= 0; i--) if (motes[i].y < -0.05) motes.splice(i, 1); },
-      drawGround(c) { const T = X.Tz(), hb = C.hb.k, W = X.W(), Hh = X.H();
+      drawGround(c) { if (CHO.gl && CHO.gl.ground && CHO.gl.ground(c, X)) return;   /* v482 KE: the ring inlays, pads and beats on the GPU (20zy3b) */
+        const T = X.Tz(), hb = C.hb.k, W = X.W(), Hh = X.H();
         for (const r of plates) { const cx = r.x + r.w / 2, cy = r.y + r.h / 2, rx = r.w / 2 * 1.04, ry = r.h / 2 * 1.04, Xs = X.sx(cx), Ys = X.sy(cy); if (Xs + rx * T < 0 || Xs - rx * T > W || Ys + ry * T < 0 || Ys - ry * T > Hh) continue;
           for (const f of [0.38, 0.72]) ringInlay(c, X, cx, cy, rx * f, ry * f, hb * (f > 0.5 ? 0.7 : 1)); }
         for (const p of C.pads) padArt(c, X, p);
         // a hush moth's tether to the pad it silences: the priority target, plainly marked
         for (const p of C.pads) { const m = p.silencer; if (!m || !silenced(p)) continue; c.save(); c.setLineDash([T * 0.15, T * 0.12]); c.strokeStyle = rgba(CORAL_HI, 0.8); c.lineWidth = 2; c.beginPath(); c.moveTo(X.sx(p.x), X.sy(p.y)); c.lineTo(X.sx(m.x), X.sy(m.y) - T * 0.6); c.stroke(); c.restore(); }
         beatsDraw(c, C); },
-      drawOver(c) { const T = X.Tz(), W = X.W(), Hh = X.H(), t = X.g.t;
+      drawOver(c) { if (CHO.gl && CHO.gl.over && CHO.gl.over(c, X)) return;   /* v482 KE: the mouths' breath and the motes on the GPU (20zy3) */
+        const T = X.Tz(), W = X.W(), Hh = X.H(), t = X.g.t;
         // the breathing mouths: a soft unoutlined glow over each pipe's opening (cheap: one blit each, on screen only)
         for (const q of mouths) { const p = q.p; if (p.broken) continue; const Xs = X.sx(p.x) + q.dx * T, Ys = X.sy(p.y) + q.dy * T; if (Xs < -T * 2 || Xs > W + T * 2 || Ys < -T * 2 || Ys > Hh + T * 2) continue; const k = breath(X, p.x, p.y); if (k > 0.02) glow(c, Xs, Ys, q.r * T * (1.1 + 0.35 * k), CORAL_HI, 0.12 + 0.32 * k); }
         if (motes.length) { c.save(); for (const q of motes) { c.globalAlpha = 0.18 + 0.14 * Math.sin(t * 2 + q.ph); c.fillStyle = CORAL_HI; c.beginPath(); c.arc(q.x * W + Math.sin(t * 0.5 + q.ph) * 10, q.y * Hh, q.s, 0, TAU); c.fill(); } c.restore(); } } }; };

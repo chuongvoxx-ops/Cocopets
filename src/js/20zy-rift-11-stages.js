@@ -61,6 +61,7 @@ const CHO_STAGES = {};
      between them a screen of bone organ pipes that sinks into the floor as it opens ---- */
   function hornGate(X, H, tiles, o) { o = o || {}; const x0 = Math.min(...tiles.map(t => t.tx)), x1 = Math.max(...tiles.map(t => t.tx)) + 1, ty = tiles[0].ty, D = { k: 0, open: false, tiles, x0, x1, ty, glow: 0 };
     D.obj = H.obj({ x: (x0 + x1) / 2, y: ty + 1.02, kind: 'horngate', r: 0.1, h: 3, label: '', draw(c, Xs, Ys, T) { const CHO = CHO_REF(), lw = lwOf(T), w = (x1 - x0) * T, L = Xs - w / 2, hgt = T * 2.6 * (1 - D.k);
+      if (CHO.gl && CHO.gl.horngate && CHO.gl.horngate(c, Xs, Ys, T, D, w, D.open ? null : o.label)) return;   /* v482 KE: painted, its light on the GPU (20zy3b) */
       // the screen of pipes
       if (hgt > 1) { c.save(); c.beginPath(); c.rect(L - T, Ys - T * 5, w + T * 2, T * 5 + 1); c.clip(); const n = 5; for (let i = 0; i < n; i++) { const pw = w / n, px = L + i * pw, ph = hgt * (0.82 + 0.18 * Math.sin(i * 1.7 + 1)), top = Ys - ph;
           const g = c.createLinearGradient(px, 0, px + pw, 0); g.addColorStop(0, CHO.BONE_D); g.addColorStop(0.35, CHO.BONE_HI); g.addColorStop(1, CHO.BONE_D); c.fillStyle = g; c.fillRect(px + 1, top, pw - 2, ph); c.strokeStyle = CHO.INK; c.lineWidth = lw * 0.8; c.strokeRect(px + 1, top, pw - 2, ph);
@@ -146,7 +147,8 @@ const CHO_STAGES = {};
         if (S.played[0] && !S.played[1]) return `${n} · defeat the ${g1} bell mites at the tablet to turn it`;
         return `Both phrases played · defeat the guards (${g2} left) to open the horn gate`; },
       hint() { if (S.done) return null; const m = moth(); if (m && hushedPad()) return { x: m.x, y: m.y, h: 1.6, label: 'HIT THE MOTH' }; const t = target(); if (t) return { x: t.x, y: t.y, h: 0.7, label: 'NEXT NOTE' }; return null; },
-      drawGround(c) { const T = X.Tz(), t = g.t, Xt = X.sx(tab.x), Yt = X.sy(tab.y);
+      drawGround(c) { if (CHO.gl && CHO.gl.score && CHO.gl.score(c, X, { S, tab, tg: target(), SC_REST })) return;   /* v482 KE: on the GPU (20zy3b) */
+        const T = X.Tz(), t = g.t, Xt = X.sx(tab.x), Yt = X.sy(tab.y);
         // the tablet's shadow on the floor, and the staff of gold rings it hangs over
         c.save(); c.fillStyle = 'rgba(20,8,16,.32)'; ell(c, Xt, Yt, T * 1.9, T * 0.55); c.fill(); c.restore();
         // the way from the last note to the next: a dotted gold line on the floor
@@ -159,7 +161,8 @@ const CHO_STAGES = {};
         if (S.trail) { const p = S.trail.from, u = S.trail.t / 1.2; c.save(); c.strokeStyle = rgba(GOLD_HI, 1 - u); c.lineWidth = 3; c.beginPath(); c.arc(X.sx(p.x), X.sy(p.y), p.r * T * (1 + u * 0.8), 0, TAU); c.stroke(); c.restore(); } },
     };
     // (the tablet is drawn as an object so it sorts in depth: it hangs from chains high over the middle of the floor)
-    function tabletArt(c, Xs, Ys, T) { const lw = lwOf(T), w = T * 3.6, h = T * 1.75, cx = Xs, cy = Ys - T * 2.3 + Math.sin(g.t * 1.2) * T * 0.05, t = g.t;
+    function tabletArt(c, Xs, Ys, T) { if (CHO.gl && CHO.gl.tablet && CHO.gl.tablet(c, Xs, Ys, T, X, { S, pads, g })) return;   /* v482 KE: painted, its light on the GPU (20zy3b) */
+      const lw = lwOf(T), w = T * 3.6, h = T * 1.75, cx = Xs, cy = Ys - T * 2.3 + Math.sin(g.t * 1.2) * T * 0.05, t = g.t;
       chains(c, cx, cy - h / 2 - T * 2.2, cy - h / 2, w * 0.36, T);
       c.save(); c.fillStyle = CHO.INK; c.fillRect(cx - w / 2 - lw, cy - h / 2 - lw, w + lw * 2, h + lw * 2);
       const gg = c.createLinearGradient(cx, cy - h / 2, cx, cy + h / 2); gg.addColorStop(0, '#9E9288'); gg.addColorStop(0.5, '#857A72'); gg.addColorStop(1, '#5E544F'); c.fillStyle = gg; c.fillRect(cx - w / 2, cy - h / 2, w, h);
@@ -203,11 +206,13 @@ const CHO_STAGES = {};
     // the horns (west, centre, east), each with its gauge and symbol
     const horns = mk.H.slice().sort((a, b) => a.x - b.x).map((p, i) => ({ i, x: p.x, y: p.y, sym: [0, 3, 4][i], fill: 0, full: false, lit: 0, warn: 0, recv: false, name: ['west', 'centre', 'east'][i] }));
     for (const h of horns) { for (let dx = -1; dx <= 1; dx++) { block(X, h.x - 0.5 + dx, h.y - 0.5); block(X, h.x - 0.5 + dx, h.y - 1.5); }
-      h.obj = H.obj({ x: h.x, y: h.y + 0.45, kind: 'hornrecv', r: 0.1, h: 3, label: '', draw(c, Xs, Ys, T) { CHO.hornMouthArt(c, X, Xs, Ys - T * 0.1, T, h); const gx = Xs + T * (h.i === 2 ? -2.5 : 2.5), gy = Ys - T * 1.3;
+      h.obj = H.obj({ x: h.x, y: h.y + 0.45, kind: 'hornrecv', r: 0.1, h: 3, label: '', draw(c, Xs, Ys, T) { if (CHO.gl && CHO.gl.hornrecv && CHO.gl.hornrecv(c, X, Xs, Ys, T, h)) return;   /* v482 KE: painted, its light on the GPU (20zy3b) */
+        CHO.hornMouthArt(c, X, Xs, Ys - T * 0.1, T, h); const gx = Xs + T * (h.i === 2 ? -2.5 : 2.5), gy = Ys - T * 1.3;
         c.save(); c.fillStyle = BONE_D; c.fillRect(gx - T * 0.1, gy, T * 0.2, T * 1.3); c.restore(); CHO.gauge(c, gx, gy, T * 1.6, h.fill, h.sym); if (h.full) { CHO.glow(c, gx, gy, T * 0.9, '#FFF2D6', 0.35); label(c, 'FULL', gx, gy - T * 1.0, T * 0.3, GOLD_HI); } else label(c, `${Math.floor(h.fill * 100)}%`, gx, gy - T * 1.0, T * 0.3, h.recv ? CORAL_HI : BONE_HI); } }); }
     // the bellows and its manifold
     const B = mk.B[0]; for (let dx = -1; dx <= 1; dx++) { block(X, B.tx + dx, B.ty); block(X, B.tx + dx, B.ty + 1); }
-    H.obj({ x: B.x, y: B.y + 1.45, kind: 'bellows', r: 0.1, h: 3.6, label: '', draw(c, Xs, Ys, T) { const k = S.pumpK || 0; c.save(); c.translate(Xs, Ys); c.scale(1 + 0.03 * k, 1 - 0.09 * k); PROPS.bellows(c, T * 1.9, 0); c.restore();
+    H.obj({ x: B.x, y: B.y + 1.45, kind: 'bellows', r: 0.1, h: 3.6, label: '', draw(c, Xs, Ys, T) { if (CHO.gl && CHO.gl.bellows && CHO.gl.bellows(c, Xs, Ys, T, S.pumpK || 0)) return;   /* v482 KE: painted (20zy3b) */
+      const k = S.pumpK || 0; c.save(); c.translate(Xs, Ys); c.scale(1 + 0.03 * k, 1 - 0.09 * k); PROPS.bellows(c, T * 1.9, 0); c.restore();
       CHO.glow(c, Xs, Ys - T * 2.2, T * (1.4 + 0.6 * k), CORAL_HI, 0.18 + 0.3 * k); label(c, 'THE BELLOWS', Xs, Ys + T * 0.55, T * 0.22, BONE_HI); } });
     const S = { intro: true, drainOpen: true, shut: [false, false], blocked: true, nested: true, cleared: false, done: false, noted: false, lateSent: false, vents: 0, packets: [], pumpT: 0, pump: 0, knocked: 0, flips: 0, lateHit: 0 };
     const man = P(16, 25.2), nozzle = P(16, 26.8), drainP = mk.D[0], Jw = mk.J.slice().sort((a, b) => a.x - b.x), Vd = mk.v.slice().sort((a, b) => a.x - b.x), K = mk.K[0];
@@ -252,6 +257,7 @@ const CHO_STAGES = {};
       cam() { return { x: me.x * 0.7 + 16.5 * 0.3 + 0.5, y: me.y * 0.7 + 20 * 0.3, k: 0, zoom: 0.56 }; },
       update(dt) { for (const sh of shutters) sh.k += ((S.shut[sh.i] ? 1 : 0) - sh.k) * Math.min(1, dt * 6);
         // the nest: the moth stays put in the blockage until it is hurt
+        if (S.nested && moth.foeK && !moth.hp0k) { moth.hp0k = 1; moth.hp0n = moth.hp; }   /* v482 KE: the rift's foe health (20m foeStamp, monHpK < 1 since v482 KD) is stamped after make(): the nest's own health read again after it, or it took the stamp for a hit and left at once */
         if (S.nested) { if (moth.dead || moth.hp < moth.hp0n - 0.5) unnest(); else { moth.x = K.x; moth.y = K.y - 0.2; moth.vx = moth.vy = 0; moth.aggro = false; moth.cd = 2; moth.mode = 'hush'; } }
         // the bellows pumps: a packet down every live route, two to a breath
         S.pump += dt; const pumpK = 0.5 - 0.5 * Math.cos(S.pump / 1.3 * TAU); S.pumpK = pumpK; S.pumpT -= dt;
@@ -279,7 +285,8 @@ const CHO_STAGES = {};
         if (S.drainOpen) return { x: drainLever.x, y: drainLever.y, h: 1.9, label: 'WASTE DRAIN' };
         for (let i = 0; i < 2; i++) if (!S.shut[i] && !horns[i * 2].full) return { x: shutters[i].x, y: shutters[i].y, h: 2.2, label: 'SHUTTER' };
         if (S.nested && !moth.dead) return { x: moth.x, y: moth.y, h: 1.6, label: 'HIT THE MOTH' }; if (S.blocked) return { x: K.x, y: K.y, h: 2.2, label: 'BLOCKAGE' }; return null; },
-      drawGround(c) { const T = X.Tz(), t = g.t, lw = lwOf(T), sp = p => [X.sx(p.x), X.sy(p.y)];
+      drawGround(c) { if (CHO.gl && CHO.gl.breath && CHO.gl.breath(c, X, { S, R: routes(), NET, drainP, Vd, man, ptAt })) return;   /* v482 KE: the network painted, its pulses on the GPU (20zy3b) */
+        const T = X.Tz(), t = g.t, lw = lwOf(T), sp = p => [X.sx(p.x), X.sy(p.y)];
         const R = routes(), live = new Set(); for (const r of R) for (const k of r.path) live.add(k);
         // the drains: grates over coral-lit dark, the waste drain broadest
         const grate = (p, r, open, name) => { const [Xs, Ys] = sp(p); c.save(); ell(c, Xs, Ys, r * T, r * T * 0.6); c.fillStyle = '#12070F'; c.fill(); c.strokeStyle = INK; c.lineWidth = lw; c.stroke(); if (open) { const gg = c.createRadialGradient(Xs, Ys, 0, Xs, Ys, r * T); gg.addColorStop(0, rgba(CORAL, 0.35)); gg.addColorStop(1, rgba(CORAL, 0)); c.fillStyle = gg; ell(c, Xs, Ys, r * T, r * T * 0.6); c.fill(); }
@@ -297,14 +304,16 @@ const CHO_STAGES = {};
         // where air is wasted: a soft puff over a vent that is taking it
         for (const r of R) if (r.end !== 'horn') { const [Xs, Ys] = sp(r.at); CHO.glow(c, Xs, Ys - T * 0.3, T * (0.9 + 0.3 * S.pumpK), r.end === 'stuck' ? '#9A8090' : CORAL, 0.35); label(c, r.end === 'stuck' ? 'BLOCKED' : 'VENTING', Xs, Ys - T * 1.5, T * 0.22, r.end === 'stuck' ? BONE_HI : CORAL_HI); } },
     };
-    function leverArt(c, Xs, Ys, T, shut, txt) { const lw = lwOf(T); c.save(); c.fillStyle = 'rgba(12,4,10,.35)'; ell(c, Xs, Ys, T * 0.5, T * 0.18); c.fill();
+    function leverArt(c, Xs, Ys, T, shut, txt) { if (CHO.gl && CHO.gl.lever && CHO.gl.lever(c, Xs, Ys, T, shut, txt)) return;   /* v482 KE: painted (20zy3b) */
+      const lw = lwOf(T); c.save(); c.fillStyle = 'rgba(12,4,10,.35)'; ell(c, Xs, Ys, T * 0.5, T * 0.18); c.fill();
       c.fillStyle = MAROON_HI; c.fillRect(Xs - T * 0.28, Ys - T * 0.9, T * 0.56, T * 0.9); c.strokeStyle = INK; c.lineWidth = lw; c.strokeRect(Xs - T * 0.28, Ys - T * 0.9, T * 0.56, T * 0.9); c.fillStyle = GOLD; c.fillRect(Xs - T * 0.28, Ys - T * 0.62, T * 0.56, T * 0.08);
       const a = shut ? -Math.PI / 2 - 0.7 : -Math.PI / 2 + 0.7, px = Xs, py = Ys - T * 0.85; c.strokeStyle = INK; c.lineWidth = Math.max(3, T * 0.14); c.lineCap = 'round'; c.beginPath(); c.moveTo(px, py); c.lineTo(px + Math.cos(a) * T * 0.75, py + Math.sin(a) * T * 0.75); c.stroke(); c.strokeStyle = BONE; c.lineWidth = Math.max(1.5, T * 0.07); c.stroke();
       c.fillStyle = shut ? GOLD_HI : CORAL; c.beginPath(); c.arc(px + Math.cos(a) * T * 0.75, py + Math.sin(a) * T * 0.75, Math.max(3, T * 0.13), 0, TAU); c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke(); c.restore();
       label(c, txt, Xs, Ys + T * 0.45, T * 0.2, shut ? GOLD_HI : CORAL_HI); }
     /* a sliding shutter on a conduit's junction: a maroon housing with two ports (north: the horn; outward: the drain),
        a gold plate that slides across the one it closes, and an arrow showing where the air goes */
-    function shutterArt(c, Xs, Ys, T, sh, toHorn, i) { const lw = lwOf(T), out = i === 0 ? -1 : 1, k = sh.k; c.save(); c.fillStyle = 'rgba(12,4,10,.35)'; ell(c, Xs, Ys + T * 0.05, T * 0.9, T * 0.3); c.fill();
+    function shutterArt(c, Xs, Ys, T, sh, toHorn, i) { if (CHO.gl && CHO.gl.shutter && CHO.gl.shutter(c, Xs, Ys, T, sh, toHorn, i)) return;   /* v482 KE: painted (20zy3b) */
+      const lw = lwOf(T), out = i === 0 ? -1 : 1, k = sh.k; c.save(); c.fillStyle = 'rgba(12,4,10,.35)'; ell(c, Xs, Ys + T * 0.05, T * 0.9, T * 0.3); c.fill();
       const w = T * 1.7, h = T * 1.5, top = Ys - h; c.fillStyle = MAROON_HI; c.fillRect(Xs - w / 2, top, w, h); c.strokeStyle = INK; c.lineWidth = lw; c.strokeRect(Xs - w / 2, top, w, h); c.fillStyle = MAROON_D; c.fillRect(Xs - w / 2, top, w, T * 0.18);
       // its two ports
       c.fillStyle = '#12070F'; ell(c, Xs, top + T * 0.42, T * 0.26, T * 0.2); c.fill(); ell(c, Xs + out * w * 0.32, top + h * 0.66, T * 0.2, T * 0.24); c.fill();
@@ -314,7 +323,8 @@ const CHO_STAGES = {};
       c.strokeStyle = toHorn ? GOLD_HI : CORAL_HI; c.fillStyle = c.strokeStyle; c.lineWidth = Math.max(2, T * 0.08); const ax = Xs, ay = top - T * 0.35; c.beginPath(); if (toHorn) { c.moveTo(ax, ay + T * 0.2); c.lineTo(ax, ay - T * 0.35); c.stroke(); c.beginPath(); c.moveTo(ax - T * 0.16, ay - T * 0.2); c.lineTo(ax, ay - T * 0.42); c.lineTo(ax + T * 0.16, ay - T * 0.2); c.fill(); } else { c.moveTo(ax, ay); c.lineTo(ax + out * T * 0.5, ay); c.stroke(); c.beginPath(); c.moveTo(ax + out * T * 0.36, ay - T * 0.16); c.lineTo(ax + out * T * 0.58, ay); c.lineTo(ax + out * T * 0.36, ay + T * 0.16); c.fill(); }
       c.restore(); label(c, toHorn ? 'TO THE HORN' : 'TO THE DRAIN', Xs, Ys + T * 0.45, T * 0.2, toHorn ? GOLD_HI : CORAL_HI); }
     /* the blockage: a black wad of hush-silk round the conduit, coral threads, the moth's nest in it */
-    function clogArt(c, Xs, Ys, T) { const lw = lwOf(T), t = g.t; c.save(); c.fillStyle = 'rgba(12,4,10,.35)'; ell(c, Xs, Ys, T * 1.0, T * 0.32); c.fill();
+    function clogArt(c, Xs, Ys, T) { if (CHO.gl && CHO.gl.clog && CHO.gl.clog(c, Xs, Ys, T, S.nested, g.t)) return;   /* v482 KE: painted (20zy3b) */
+      const lw = lwOf(T), t = g.t; c.save(); c.fillStyle = 'rgba(12,4,10,.35)'; ell(c, Xs, Ys, T * 1.0, T * 0.32); c.fill();
       for (let i = 0; i < 5; i++) { const a = i * 1.3 + 0.4, r = T * (0.5 + (i % 2) * 0.12); ell(c, Xs + Math.cos(a) * T * 0.3, Ys - T * 0.55 + Math.sin(a) * T * 0.18, r, r * 0.7); c.fillStyle = i % 2 ? '#1E141C' : '#2B1E28'; c.fill(); c.strokeStyle = INK; c.lineWidth = lw * 0.7; c.stroke(); }
       c.strokeStyle = rgba(CORAL_HI, 0.55); c.lineWidth = 1.2; for (let i = 0; i < 6; i++) { const a = i * 1.05 + t * 0.3; c.beginPath(); c.moveTo(Xs + Math.cos(a) * T * 0.7, Ys - T * 0.5 + Math.sin(a) * T * 0.35); c.quadraticCurveTo(Xs, Ys - T * 0.9, Xs - Math.cos(a) * T * 0.6, Ys - T * 0.4 - Math.sin(a) * T * 0.3); c.stroke(); }
       if (S.nested) CHO.hushIcon(c, Xs, Ys - T * 1.7, T * 0.6, CORAL_HI, Math.max(2, T * 0.07));
@@ -346,7 +356,7 @@ const CHO_STAGES = {};
     const latT = tilesOf(M, 'L'); latT.forEach(t => block(X, t.tx, t.ty)); const lx0 = Math.min(...latT.map(t => t.tx)), lx1 = Math.max(...latT.map(t => t.tx)) + 1, lty = latT[0].ty;
     H.obj({ x: (lx0 + lx1) / 2, y: lty + 1.02, kind: 'lattice', r: 0.1, h: 3, label: '', draw(c, Xs, Ys, T) { latticeArt(c, Xs, Ys, T, (lx1 - lx0) * T); } });
     // the four horns on the rim: the cones come from them
-    const horns = mk.h.map((p, i) => { block(X, p.tx, p.ty); const h = { i, x: p.x, y: p.y, warn: 0, dir: p.x < pad.x ? 1 : -1 }; h.obj = H.obj({ x: p.x, y: p.y + 0.4, kind: 'rimhorn', r: 0.1, h: 4, label: '', draw(c, Xs, Ys, T) { const m = CHO.horn(c, Xs - h.dir * T * 0.4, Ys, T * 3.0, { dir: h.dir, k: 0.25 + 0.6 * h.warn, lw: lwOf(T), bands: [3, 12] }); if (h.warn > 0.05) { c.save(); c.strokeStyle = rgba(WARN, 0.9 * h.warn); c.lineWidth = 3; c.beginPath(); c.arc(m.mx, m.my, m.mr * 1.3, 0, TAU); c.stroke(); c.restore(); } } }); return h; });
+    const horns = mk.h.map((p, i) => { block(X, p.tx, p.ty); const h = { i, x: p.x, y: p.y, warn: 0, dir: p.x < pad.x ? 1 : -1 }; h.obj = H.obj({ x: p.x, y: p.y + 0.4, kind: 'rimhorn', r: 0.1, h: 4, label: '', draw(c, Xs, Ys, T) { if (CHO.gl && CHO.gl.rimhorn && CHO.gl.rimhorn(c, Xs, Ys, T, h)) return; /* v482 KE: painted, its aim a glow (20zy3b) */ const m = CHO.horn(c, Xs - h.dir * T * 0.4, Ys, T * 3.0, { dir: h.dir, k: 0.25 + 0.6 * h.warn, lw: lwOf(T), bands: [3, 12] }); if (h.warn > 0.05) { c.save(); c.strokeStyle = rgba(WARN, 0.9 * h.warn); c.lineWidth = 3; c.beginPath(); c.arc(m.mx, m.my, m.mr * 1.3, 0, TAU); c.stroke(); c.restore(); } } }); return h; });
     // the three bells over the pad
     H.obj({ x: pad.x, y: pad.y - 2.9, kind: 'bells', r: 0.1, h: 6, label: '', draw(c, Xs, Ys, T) { bellsArt(c, Xs, Ys, T); } });
     function cone() { const h = horns[Math.floor(Math.random() * horns.length)], d = Math.hypot(pad.x - h.x, pad.y - h.y), a = Math.atan2(pad.y - h.y, pad.x - h.x); S.cones++; h.warn = 1; h.cur = true;
@@ -377,7 +387,8 @@ const CHO_STAGES = {};
         if (pad.full) return `The ring is full · defeat the waves${w}`;
         return `${ch} · ${pad.on ? 'holding: keep standing on the pad' : pad.latchT > 0 ? 'latched: charging 2 s more' : 'stand on the great pad to charge it'}${w}`; },
       hint() { if (S.done) return null; const m = moth(); if (m && CHO.silenced(pad)) return { x: m.x, y: m.y, h: 1.6, label: 'HIT THE MOTH' }; if (!pad.full && !pad.on && !(S.coneP && !S.coneP.fired)) return { x: pad.x, y: pad.y, h: 0.8, label: 'THE PAD' }; return null; },
-      drawGround(c) { const T = X.Tz(), t = g.t, Xs = X.sx(pad.x), Ys = X.sy(pad.y), f = clamp(pad.charge / HN_NEED, 0, 1);
+      drawGround(c) { if (CHO.gl && CHO.gl.held && CHO.gl.held(c, X, { S, pad, E, HN_NEED })) return;   /* v482 KE: on the GPU (20zy3b) */
+        const T = X.Tz(), t = g.t, Xs = X.sx(pad.x), Ys = X.sy(pad.y), f = clamp(pad.charge / HN_NEED, 0, 1);
         // the Resonating Bowl seen beyond the lattice: a dark bowl, its gold rim, coral light pooled in it
         { const bx = X.sx(E.x), by = X.sy(E.y - 0.6); c.save(); ell(c, bx, by, T * 5.4, T * 1.6); c.fillStyle = '#0E060C'; c.fill(); c.strokeStyle = GOLD_D; c.lineWidth = T * 0.3; c.stroke(); c.strokeStyle = GOLD; c.lineWidth = T * 0.12; c.stroke(); CHO.glow(c, bx, by, T * 3.4, CORAL, 0.3 + 0.15 * CHO.heart(X).k); ell(c, bx, by + T * 0.2, T * 1.2, T * 0.6); c.fillStyle = '#1D0E1A'; c.fill(); c.restore(); }
         // the great ring round the pad: thirty segments filling with coral light
@@ -392,7 +403,8 @@ const CHO_STAGES = {};
       [-1, 0, 1].forEach((k, i) => { const bx = Xs + k * T * 2.6, by = Ys - T * (3.6 + (i === 1 ? 0.5 : 0)) - S.lat * T * 1.5, sw = (S.bellRing > 0 ? Math.sin(t * 9 + i) * 0.18 * S.bellRing / 3 : 0) + (CHO.lowFx() ? 0 : Math.sin(t * 0.9 + i * 1.7) * 0.03) + (pad.charging ? Math.sin(t * 5 + i) * 0.03 : 0);
         c.save(); c.strokeStyle = 'rgba(26,13,23,.85)'; c.lineWidth = Math.max(2, T * 0.08); c.beginPath(); c.moveTo(bx, top); c.lineTo(bx, by); c.stroke(); c.restore();
         CHO.bell(c, bx, by, T * 2.0, { swing: sw, k: Math.min(1, f * 1.1 + (S.bellRing > 0 ? 0.5 : 0)), lw: lwOf(T) }); }); }
-    function latticeArt(c, Xs, Ys, T, w) { const lw = lwOf(T), hgt = T * 2.8, lift = S.lat * T * 3.2, L = Xs - w / 2; c.save(); c.beginPath(); c.rect(L - T, Ys - T * 7, w + T * 2, T * 7); c.clip();
+    function latticeArt(c, Xs, Ys, T, w) { if (CHO.gl && CHO.gl.lattice && CHO.gl.lattice(c, Xs, Ys, T, w, S.lat, S.latOpen)) return;   /* v482 KE: painted (20zy3b) */
+      const lw = lwOf(T), hgt = T * 2.8, lift = S.lat * T * 3.2, L = Xs - w / 2; c.save(); c.beginPath(); c.rect(L - T, Ys - T * 7, w + T * 2, T * 7); c.clip();
       const top = Ys - hgt - lift, bot = Ys - lift; c.strokeStyle = INK; c.lineWidth = Math.max(3, T * 0.14); const n = 6;
       const bars = () => { c.beginPath(); for (let i = -n; i <= n; i++) { const x = L + i * w / n * 0.5 + w / 2 * 0; c.moveTo(L + (i / n) * w, top); c.lineTo(L + (i / n) * w + hgt, bot); c.moveTo(L + w - (i / n) * w, top); c.lineTo(L + w - (i / n) * w - hgt, bot); } };
       c.save(); c.beginPath(); c.rect(L, top, w, hgt); c.clip(); bars(); c.stroke(); bars(); c.strokeStyle = GOLD; c.lineWidth = Math.max(1.6, T * 0.08); c.stroke(); c.restore();

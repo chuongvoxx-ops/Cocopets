@@ -22,7 +22,7 @@
    It is never still: it sways on its grip, the membranes ripple, the ears twitch and flare, the sac breathes, the head
    turns to follow the pet; it jolts when struck. It unfolds from the arch at its entrance, and dies by clawing back to
    its arch, losing its hold, falling, and folding its wings over itself like night closing. */
-RiftFiend.define({ id: 'veyra', hpK: 1.25, dmgK: 1.25, name: 'Veyra', title: 'The Throat of Night', color: '#341C2F', glow: '#DA8F86', accent: '#F6BDB2', biome: 'breathworks', r: 2.2, els: ['wind', 'dark'], phases: 2, cuts: [1, 0.5] }, (() => {
+RiftFiend.define({ id: 'veyra', hpK: 1.9, dmgK: 2.5,   /* v482 KD: Rift 11 25% harder than Rift 10 (tests/_kd-bench.js); before 1.25 / 1.25 */ name: 'Veyra', title: 'The Throat of Night', color: '#341C2F', glow: '#DA8F86', accent: '#F6BDB2', biome: 'breathworks', r: 2.2, els: ['wind', 'dark'], phases: 2, cuts: [1, 0.5] }, (() => {
   const { TAU, TN } = RiftFiend, K = DunFiend.KIT, rgba = TN.rgba;
   const decay = (v, dt, k) => Math.max(0, (v || 0) - dt * k), toward = (v, w, dt, k) => (v || 0) + (w - (v || 0)) * Math.min(1, dt * k), lerp = (a, b, u) => a + (b - a) * u;
   const smooth = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
@@ -69,6 +69,8 @@ RiftFiend.define({ id: 'veyra', hpK: 1.25, dmgK: 1.25, name: 'Veyra', title: 'Th
   const RATES = { g: 3.2, gz: 3.2, s: 4.2, wrap: 2.6, raise: 6, sweep: 14, flapK: 5, inf: 3.2, jaw: 7, ear: 4, sprawl: 5, shroud: 1.6, rear: 4, sing: 4 };
   // (the rift's own X, for the beat previews: the Choir's context for this game)
   const rx = FX => { try { if (!FX.H || !FX.H.g || !FX.F || !FX.F.rift) return null; const C = CHO.ctx({ g: FX.H.g }); return C && C.X && C.X.me ? C.X : null; } catch (e) { return null; } };
+  /* (v482 KB) the GPU model (VEYRA_GL, 20zz2a): the bat in 3D on this fight's own skeleton (RIG below); without it the 2D Veyra */
+  const GG = () => (typeof VEYRA_GL !== 'undefined' ? VEYRA_GL : null), ggGPU = () => { const o = GG(); return !!(o && o.gpu()); };
 
   return {
     arenaR: A.R, carve: A.carve, start: A.start, firstAct: 'hang', artY: 0.8, ambient: 'motes',
@@ -93,7 +95,9 @@ RiftFiend.define({ id: 'veyra', hpK: 1.25, dmgK: 1.25, name: 'Veyra', title: 'Th
     drawProp(c, FX, p, X, Y, T) { const f = DunWorld.PROPS[p.kind]; if (!f) return; c.translate(X, Y); f(c, T * p.s, p.v); },
     paintGround(c, A2) { paintBridge(c, A2); },
     sky(c, W, H, t, cam, T) { paintCavern(c, W, H, T); },
-    overlay(c, FX, t, T) { drawOverlay(c, FX, t, T); },
+    overlay(c, FX, t, T) { { const o = GG(); if (o && o.overlay(c, FX, t, T)) return; } drawOverlay(c, FX, t, T); },   // (v482 KB: its floor marks on the GPU, the labels in 2D)
+    RIG: { SC, HSC, pose: (m, M) => pose(m, M), overLabels: (c, FX, t, T, gpu) => drawOverlay(c, FX, t, T, gpu), airLabels: (c, FX, T, t, gpu) => drawAir(c, FX, T, t, gpu) },   // (v482 KB: the fight's skeleton for VEYRA_GL)
+    get MODEL() { return GG(); }, preload(P) { const o = GG(); return o ? o.preload(P) : []; },   // (v482 KB)
     /* ---- the fight ---- */
     init(FX) { const M = FX.mem, m = FX.m; m.noTouch = true; const mod = stage(FX), H = hangAt(mod); m.x = H.x; m.y = H.y; m.act = 'enter';
       Object.assign(M, { mod, hang: H, bt: 0, g: 0, gz: 0, jz: 0, s: 0.04, wrap: 1, raise: 0, sweep: 0, flapK: 0, flapP: 0, inf: 0, jaw: 0, ear: 0, pulse: 0, sprawl: 0, shroud: 0, dead: 0, rear: 0, sing: 0, look: 0, hd: Math.PI / 2, recoil: 0, swK: 0, gait: 0, spdK: 0, earT: [0, 0], earK: [0, 0],
@@ -137,10 +141,10 @@ RiftFiend.define({ id: 'veyra', hpK: 1.25, dmgK: 1.25, name: 'Veyra', title: 'Th
       const hanging = (M.g || 0) < 0.35; M.end = { t: 0, st: hanging ? 'shudder' : 'return', t0: 0, x0: m.x, y0: m.y, z0: M.jz || 0 }; M.tg.inf = 0; M.tg.jaw = 0.9; M.tg.sing = 0; M.recoil = 1; sfx(FX, 'hum');
       const d = hanging ? 4.4 : 5.6;
       return { title: 'THE THROAT FALLS SILENT', sub: 'Veyra loses its hold on the arch, and its wings fold over it like the night closing', col: CORAL_HI, delay: d, bannerAt: d - 2.6, fanfareAt: d - 1.0, quiet: true, slow: 0.6 }; },
-    keep: { every: 2, pad: 3 },
-    draw(c, FX, m, X, Y, T, t) { drawVeyra(c, FX, m, X, Y + (m.z || 0) * T * 4, T, t); },
+    get keep() { return ggGPU() ? null : { every: 2, pad: 3 }; },   // (v482 KB: the GPU model drawn every frame in one pass)
+    draw(c, FX, m, X, Y, T, t) { { const o = GG(); if (o && o.draw(c, FX, m, X, Y + (m.z || 0) * T * 4, T, t)) return; } drawVeyra(c, FX, m, X, Y + (m.z || 0) * T * 4, T, t); },   // (v482 KB)
     drawObj() {},
-    drawFx(c, FX, T, t) { const M = FX.mem, m = FX.m; if (m && m.dead && M && M.end) drawVeyra(c, FX, m, FX.sx(m.x), FX.sy(m.y), T, t); drawAir(c, FX, T, t); },
+    drawFx(c, FX, T, t) { { const o = GG(); if (o && o.drawFx(c, FX, T, t)) return; } const M = FX.mem, m = FX.m; if (m && m.dead && M && M.end) drawVeyra(c, FX, m, FX.sx(m.x), FX.sy(m.y), T, t); drawAir(c, FX, T, t); },
   };
 
   /* ---------- the stage's pieces (the module the stage made, or the same geometry when there is none) ---------- */
@@ -184,7 +188,7 @@ RiftFiend.define({ id: 'veyra', hpK: 1.25, dmgK: 1.25, name: 'Veyra', title: 'Th
       case 'antiphon': phraseStep(FX, m, M, dt); break;
       case 'drop': dropStep(FX, m, M, dt); break;
       case 'land': // (its landing window has passed)
-        if (!p2 && (M.g || 0) > 0.5) startClimb(FX, m, M); else { m.act = 'stalk'; m.actT = 0; M.wait = 0.7; } break;
+        if (!p2 && (M.g || 0) > 0.5) startClimb(FX, m, M); else { m.act = 'stalk'; m.actT = 0; M.wait = 0.45; } break;   // (v482 KD: was 0.7)
       case 'climb': climbStep(FX, m, M, dt); break;
       case 'cone': coneStep(FX, m, M, dt); break;
       case 'leap': leapStep(FX, m, M, dt); break;
@@ -208,11 +212,11 @@ RiftFiend.define({ id: 'veyra', hpK: 1.25, dmgK: 1.25, name: 'Veyra', title: 'Th
       const mo = M.moth, s1 = P.steps[0], s3 = P.steps[2];
       if (P.mothGo && (!mo || mo.dead)) { P.kept = true; M.stat.kept++; FX.H.text(m.x, m.y - 3, 'The note is kept', SAFE, 14); }
       else if (mo && mo.veyCtl && mo.veyCtl.st === 'perch' && s1.done) { const lead = s3.at - P.t; if (lead >= 4.0) stealNote(FX, m, M, P, lead); else { P.kept = true; M.stat.kept++; } } }
-    if (P.steps.every(s => s.done)) { P.endT += dt; if (P.endT > 0.7) { restoreHorns(M); M.P = null; releaseMoth(M); T.inf = 0; T.sing = 0; T.jaw = 0; T.rear = 0; m.act = p2 ? 'stalk' : 'hang'; m.actT = 0; M.wait = p2 ? 0.6 : 1.1; } } }
+    if (P.steps.every(s => s.done)) { P.endT += dt; if (P.endT > 0.7) { restoreHorns(M); M.P = null; releaseMoth(M); T.inf = 0; T.sing = 0; T.jaw = 0; T.rear = 0; m.act = p2 ? 'stalk' : 'hang'; m.actT = 0; M.wait = p2 ? 0.35 : 0.6; /* v482 KD: a shorter rest after a phrase (0.6 : 1.1) */ } } }
   function fireStep(FX, m, M, P, s) { if (M.P !== P || s.done) return; s.done = true; const me = FX.me, mod = M.mod, i = s.i, h = mod.horns[i];
     const inL = mod.inLane(me.x, me.y, i), shel = inL && mod.sheltered(me.x, me.y, i), dodge = me.dodge || me.leap;
     let res; if (!inL) res = 'clear'; else if (shel) res = 'shelter'; else if (dodge || me.dead) res = 'dodge'; else res = 'hit';
-    if (res === 'hit') { M.stat.laneHit++; FX.hurt(m.dmg * 1.25); FX.H.text(me.x, me.y - 1.6, 'The horn sings through you!', WARN, 13); me.push = { vx: 0, vy: 6, t: 0.18 }; }
+    if (res === 'hit') { M.stat.laneHit++; FX.hurt(m.dmg * 1.55 /* v482 KD: a missed lane costs more (1.25) */); FX.H.text(me.x, me.y - 1.6, 'The horn sings through you!', WARN, 13); me.push = { vx: 0, vy: 6, t: 0.18 }; }
     else { M.stat.laneMiss++; if (res === 'shelter') { M.stat.laneShelter++; FX.H.text(me.x, me.y - 1.6, 'The wedge takes it', SAFE, 12); } else if (res === 'clear' && P.steps.some(q => q.done && q !== s && mod.inLane(me.x, me.y, q.i))) M.stat.laneSafeLast++; }
     s.res = res; M.stat.lanes++; M.stat.order.push(i); M.stat.steps.push({ n: s.n, i, res, t: FX.g.t, stolen: !!s.stolen }); M.lastLane = i;
     if (s.stolen) { const st = M.stat.steals[M.stat.steals.length - 1]; if (st) st.fireT = FX.g.t; }
@@ -257,7 +261,7 @@ RiftFiend.define({ id: 'veyra', hpK: 1.25, dmgK: 1.25, name: 'Veyra', title: 'Th
     T.s = 1; T.flapK = 1 - smooth((u - 0.75) / 0.25); T.sprawl = 0; T.ear = 0.6; M.hold = { g: 1, gz: 1 }; M.g = 1 - smooth(u); M.gz = 1 - smooth(u); T.g = M.g; T.gz = M.gz; M.jz = Math.sin(u * Math.PI) * 0.6;
     m.x = lerp(D.x0, D.x1, smooth(u)); m.y = lerp(D.y0, D.y1, smooth(u));
     if (Math.random() < dt * 6) dust(FX, D.x0 + FX.rnd(-1.5, 1.5), D.y0, 0.8, 1);
-    if (u >= 1) { M.Dr = null; M.jz = 0; m.act = 'hang'; m.actT = 0; M.wait = 1.0; sfx(FX, 'thud'); } }
+    if (u >= 1) { M.Dr = null; M.jz = 0; m.act = 'hang'; m.actT = 0; M.wait = 0.6 /* v482 KD (1.0) */; sfx(FX, 'thud'); } }
 
   /* ---- phase two: on the floor it stalks on its wrists toward the pet ---- */
   function stalkStep(FX, m, M, dt) { const T = M.tg, me = FX.me, F = FX.S.fast || 1; T.g = 1; T.gz = 1; T.s = 0; T.wrap = 0; T.inf = 0; T.jaw = 0; T.sing = 0; T.raise = 0; T.sweep = 0; T.flapK = 0; T.sprawl = 0; T.rear = 0; T.ear = 0.55; M.jz = toward(M.jz, 0, dt, 6);
@@ -294,7 +298,7 @@ RiftFiend.define({ id: 'veyra', hpK: 1.25, dmgK: 1.25, name: 'Veyra', title: 'Th
     T.raise = 0; T.sweep = Cn.t - Cn.t1 < 0.45 ? 1 : 0; T.jaw = 0.5; if (Cn.t - Cn.t1 > 0.75) { M.Cn = null; T.sweep = 0; m.act = 'stalk'; m.actT = 0; M.wait = 0.5; } }
   function coneStrike(FX, m, M) { const Cn = M.Cn; if (!Cn || Cn.st !== 'wind') return; Cn.st = 'strike'; Cn.t1 = Cn.t; const me = FX.me, p = Cn.p;
     const inC = CHO.inBeat ? CHO.inBeat(me.x, me.y, { shape: 'cone', x: p.x, y: p.y, a: Cn.a, len: 6.8, spread: 0.62 }, me.r * 0.6) : FX.inShape({ shape: 'cone', x: p.x, y: p.y, a: Cn.a, len: 6.8, spread: 0.62 }, me.x, me.y, me.r * 0.6);
-    if (inC && !(me.dodge || me.leap) && !me.dead) { M.stat.coneHit++; FX.hurt(m.dmg * 1.4); FX.H.text(me.x, me.y - 1.6, 'Swept by its wings!', WARN, 14); me.push = { vx: Math.cos(Cn.a) * 10, vy: Math.sin(Cn.a) * 10, t: 0.24 }; } else M.stat.coneMiss++;
+    if (inC && !(me.dodge || me.leap) && !me.dead) { M.stat.coneHit++; FX.hurt(m.dmg * 1.75 /* v482 KD (1.4) */); FX.H.text(me.x, me.y - 1.6, 'Swept by its wings!', WARN, 14); me.push = { vx: Math.cos(Cn.a) * 10, vy: Math.sin(Cn.a) * 10, t: 0.24 }; } else M.stat.coneMiss++;
     M.sweep = 0.2; M.tg.sweep = 1; FX.H.shake(8, 0.25); sfx(FX, 'crash');
     for (let i = 0; i < 16; i++) { const a = Cn.a + FX.rnd(-0.62, 0.62), d = FX.rnd(1, 6.5); FX.H.part({ kind: 'smoke', x: m.x + Math.cos(a) * d, y: m.y + Math.sin(a) * d, vx: Math.cos(a) * 5, vy: Math.sin(a) * 5 - 0.4, drag: 1.4, life: 0.6, max: 0.6, size: 7, color: Math.random() < 0.5 ? MAROON_HI : CORAL_D }); } }
 
@@ -513,32 +517,32 @@ RiftFiend.define({ id: 'veyra', hpK: 1.25, dmgK: 1.25, name: 'Veyra', title: 'Th
 
   /* ---------- on the floor: shelter and safe lanes, the numbers along the lanes, landing scars, the throat's light ---------- */
   function lab(c, X, Y, s, col, T, k) { c.save(); c.font = `900 ${Math.round(T * (k || 0.36))}px ${arcFont}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3.5; c.strokeStyle = 'rgba(14,6,12,.85)'; c.lineJoin = 'round'; c.strokeText(s, X, Y); c.fillStyle = col || '#FFFFFF'; c.fillText(s, X, Y); c.restore(); }
-  function drawOverlay(c, FX, t, T) { const M = FX.mem, m = FX.m; if (!M || !M.stat || !m || !M.mod) return; const sx = FX.sx, sy = FX.sy, me = FX.me, mod = M.mod, PL = mod.platform, pu = 0.5 + 0.5 * Math.sin(t * 8);
+  function drawOverlay(c, FX, t, T, gpu) { const M = FX.mem, m = FX.m; if (!M || !M.stat || !m || !M.mod) return; const sx = FX.sx, sy = FX.sy, me = FX.me, mod = M.mod, PL = mod.platform, pu = 0.5 + 0.5 * Math.sin(t * 8);   // (v482 KB: gpu: the GPU path's labels only)
     // landing scars: a dark splash of dust and scuffed plates
-    M.marks.forEach(k => { const a = clamp((k.life - k.t) / 1.5, 0, 1) * 0.55; c.save(); c.globalAlpha = a; K.shade(c, sx(k.x), sy(k.y) + T * 0.1, T * (k.big ? 3.2 : 2.2), T * (k.big ? 1.4 : 1.0), 0.5, '#12060E'); c.restore(); });
+    if (!gpu) M.marks.forEach(k => { const a = clamp((k.life - k.t) / 1.5, 0, 1) * 0.55; c.save(); c.globalAlpha = a; K.shade(c, sx(k.x), sy(k.y) + T * 0.1, T * (k.big ? 3.2 : 2.2), T * (k.big ? 1.4 : 1.0), 0.5, '#12060E'); c.restore(); });
     // the throat's light pooled on the plates under it
-    const J = M.J; if (J && (M.inf || 0) > 0.4 && !M.end) { const s = J.sac.c, X = sx(s[0]), Y = sy(s[1]) + T * 0.2, r = T * (1.6 + J.sac.k * 1.6); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.22 * (M.inf || 0); blitSized(c, glowSprite(CORAL), X - r, Y - r * 0.5, r * 2, r); c.restore(); }
+    const J = M.J; if (J && (M.inf || 0) > 0.4 && !M.end && !gpu) { const s = J.sac.c, X = sx(s[0]), Y = sy(s[1]) + T * 0.2, r = T * (1.6 + J.sac.k * 1.6); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.22 * (M.inf || 0); blitSized(c, glowSprite(CORAL), X - r, Y - r * 0.5, r * 2, r); c.restore(); }
     const P = M.P; if (!P) return;
     const next = P.steps.find(s => !s.done);
     // a lane that has sung is safe for the rest of the phrase: a soft pale wash and SAFE along it
-    P.steps.filter(s => s.done).forEach(s => { const h = mod.horns[s.i], L = sx(h.lane.x0), R = sx(h.lane.x1), Tp = sy(PL.y0), B = sy(PL.y1); c.save(); c.fillStyle = rgba(SAFE, 0.07 + (s === P.steps.filter(q => q.done).pop() ? 0.05 : 0)); c.fillRect(L + 3, Tp + 3, R - L - 6, B - Tp - 6);
+    P.steps.filter(s => s.done).forEach(s => { const h = mod.horns[s.i], L = sx(h.lane.x0), R = sx(h.lane.x1), Tp = sy(PL.y0), B = sy(PL.y1); c.save(); c.fillStyle = rgba(SAFE, 0.07 + (s === P.steps.filter(q => q.done).pop() ? 0.05 : 0)); if (!gpu) c.fillRect(L + 3, Tp + 3, R - L - 6, B - Tp - 6);
       for (let y = PL.y0 + 6; y < PL.y1 - 1; y += 7) lab(c, sx((h.lane.x0 + h.lane.x1) / 2), sy(y), 'SAFE', SAFE, T, 0.34); c.restore(); });
     // the next lane: its wedge's shelter, glowing behind it; the number repeated down the lane; its countdown beside the pet
     if (next) { const h = mod.horns[next.i], w = mod.wedges[next.i], left = Math.max(0, next.at - P.t);
-      if (w) { const X0 = sx(w.x - 1.45), Y0 = sy(w.y + 1.0), Wd = 2.9 * T, Hh = 7 * T; c.save(); const gr = c.createLinearGradient(0, Y0, 0, Y0 + Hh); gr.addColorStop(0, rgba(SAFE, 0.3 + 0.12 * pu)); gr.addColorStop(1, rgba(SAFE, 0.02)); c.fillStyle = gr; c.fillRect(X0, Y0, Wd, Hh); c.setLineDash([T * 0.25, T * 0.2]); c.strokeStyle = rgba(SAFE, 0.75); c.lineWidth = 2; c.strokeRect(X0, Y0, Wd, Hh); c.setLineDash([]); lab(c, sx(w.x), sy(w.y + 2.6), 'SHELTER', SAFE, T, 0.3); c.restore(); }
+      if (w) { const X0 = sx(w.x - 1.45), Y0 = sy(w.y + 1.0), Wd = 2.9 * T, Hh = 7 * T; c.save(); const gr = c.createLinearGradient(0, Y0, 0, Y0 + Hh); gr.addColorStop(0, rgba(SAFE, 0.3 + 0.12 * pu)); gr.addColorStop(1, rgba(SAFE, 0.02)); c.fillStyle = gr; if (!gpu) { c.fillRect(X0, Y0, Wd, Hh); c.setLineDash([T * 0.25, T * 0.2]); c.strokeStyle = rgba(SAFE, 0.75); c.lineWidth = 2; c.strokeRect(X0, Y0, Wd, Hh); c.setLineDash([]); } lab(c, sx(w.x), sy(w.y + 2.6), 'SHELTER', SAFE, T, 0.3); c.restore(); }
       for (let y = PL.y0 + 9.5; y < PL.y1 - 1; y += 7) lab(c, sx((h.lane.x0 + h.lane.x1) / 2), sy(y), String(next.n), '#FFFFFF', T, 0.62);
-      if (mod.inLane(me.x, me.y, next.i)) lab(c, sx(me.x), sy(me.y) + T * 0.9, left.toFixed(1), mod.sheltered(me.x, me.y, next.i) ? SAFE : '#FFFFFF', T, 0.46); }
+      if (mod.inLane(me.x, me.y, next.i) && !gpu) lab(c, sx(me.x), sy(me.y) + T * 0.9, left.toFixed(1), mod.sheltered(me.x, me.y, next.i) ? SAFE : '#FFFFFF', T, 0.46); }
     // the other lanes still to come: their numbers, fainter
     P.steps.forEach(s => { if (s.done || s === next) return; const h = mod.horns[s.i]; for (let y = PL.y0 + 13; y < PL.y1 - 1; y += 7) lab(c, sx((h.lane.x0 + h.lane.x1) / 2 + 2.6), sy(y), String(s.n), rgba('#FFC8C0', 0.85), T, 0.4); }); }
 
   /* ---------- in the air: the horns' numbers and the score, the sung waves, labels; the fallen body at the end ---------- */
-  function drawAir(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!m || !M || !M.stat || !M.mod) return; const sx = FX.sx, sy = FX.sy, mod = M.mod, PL = mod.platform;
+  function drawAir(c, FX, T, t, gpu) { const M = FX.mem, m = FX.m; if (!m || !M || !M.stat || !M.mod) return; const sx = FX.sx, sy = FX.sy, mod = M.mod, PL = mod.platform;   // (v482 KB: gpu: the GPU path's labels only)
     // the waves of song: rings rolling down a lane from its horn as it fires; rings from the throat
-    M.waves.forEach(w => { const u = w.t / (w.big ? 1.2 : 0.8); c.save(); c.globalCompositeOperation = 'lighter';
+    if (!gpu) M.waves.forEach(w => { const u = w.t / (w.big ? 1.2 : 0.8); c.save(); c.globalCompositeOperation = 'lighter';
       if (w.horn != null) { const h = mod.horns[w.horn], X = sx(h.x), y = PL.y0 + u * (PL.y1 - PL.y0), Y = sy(y), hw = (h.lane.x1 - h.lane.x0) / 2 * T; for (let k = 0; k < 3; k++) { const yy = Y - k * T * 1.2; c.globalAlpha = (1 - u) * (0.55 - k * 0.15); c.strokeStyle = k ? CORAL_HI : HOT; c.lineWidth = Math.max(2, T * (0.18 - k * 0.04)); c.beginPath(); c.ellipse(X, yy, hw * 0.95, T * 0.9, 0, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke(); } }
       else { const X = sx(w.x), Y = sy(w.y) - w.z * T; for (let k = 0; k < 3; k++) { const r = T * (0.6 + u * 5 - k * 0.8); if (r <= 0) continue; c.globalAlpha = (1 - u) * 0.5; c.strokeStyle = CORAL_HI; c.lineWidth = Math.max(1.5, T * 0.08); c.beginPath(); c.arc(X, Y, r, 0, TAU); c.stroke(); } }
       c.restore(); });
-    if (m.dead && M.end) drawVeyra(c, FX, m, sx(m.x), sy(m.y), T, t);
+    if (m.dead && M.end && !gpu) drawVeyra(c, FX, m, sx(m.x), sy(m.y), T, t);
     const P = M.P;
     // each horn: the number(s) it will sing, over its mouth, with the countdown of the next; a hushed horn's closed mouth
     if (P && !m.dead) { const next = P.steps.find(s => !s.done);
@@ -553,7 +557,7 @@ RiftFiend.define({ id: 'veyra', hpK: 1.25, dmgK: 1.25, name: 'Veyra', title: 'Th
     if (m.dead || !M.J) return;
     const top = sy(m.y) - (M.J.O[2] + ((M.g || 0) < 0.5 ? 1.2 : 2.6)) * T, X0 = sx(m.x);
     if (P) { const next = P.steps.find(s => !s.done); lab(c, X0, sy(m.y) + T * 1.0, next ? `ANTIPHON · ${next.n} of 3` : 'ANTIPHON', CORAL_HI, T, 0.4); if ((M.inf || 0) > 0.6) lab(c, X0, sy(m.y) + T * 1.5, 'THROAT ×1.5', HOT, T, 0.3); }
-    if (m.stunT > 0 && M.stunKind === 'land') { lab(c, X0, top, `DOWN ${m.stunT.toFixed(1)}s`, '#FFFFFF', T, 0.46); lab(c, X0, top + T * 0.55, 'STRIKE ×1.75', HOT, T, 0.32); }
+    if (m.stunT > 0 && M.stunKind === 'land') { lab(c, X0, top - (gpu ? T * 0.9 : 0), gpu ? 'DOWN' : `DOWN ${m.stunT.toFixed(1)}s`, '#FFFFFF', T, 0.46); lab(c, X0, top + T * 0.55, 'STRIKE ×1.75', HOT, T, 0.32); }
     if (M.Cn && M.Cn.st === 'wind') lab(c, sx(m.x + Math.cos(M.Cn.a) * 4), sy(m.y + Math.sin(M.Cn.a) * 4), 'WING CONE · get to its side', WARN, T, 0.34); }
 
   /* ---------- the Pipe Bridge: the platform of riveted maroon plates over the dark, its bone conduits and gold trim ---------- */

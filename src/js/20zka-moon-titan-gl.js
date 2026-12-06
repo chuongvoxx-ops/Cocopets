@@ -31,7 +31,7 @@ const MOON3 = (() => {
     let W = Math.ceil((bx1 - bx0) * dev), H = Math.ceil((by1 - by0) * dev); const scl = Math.min(1, GLCAP / Math.max(W, H)); W = Math.max(2, Math.ceil(W * scl)); H = Math.max(2, Math.ceil(H * scl)); const bw = bx1 - bx0, bh = by1 - by0;
     let no = 0; if (o.occ && !lowFx()) for (const q of o.occ) { if (no >= 12) break; OCC[no * 4] = q[0] / ZS; OCC[no * 4 + 1] = q[1] / ZS; OCC[no * 4 + 2] = q[2] / ZS; OCC[no * 4 + 3] = q[3] / ZS; no++; }
     Object.assign(SO, { px: PX, py: CPY, pd: CPD, cl: [2 * k * ZS / bw, 2 * (X0 - bx0) / bw - 1, -2 * k * ZS / bh, 1 - 2 * (Y0 - by0) / bh], v: CPD, lk: LT.lk, ls: LT.ls, lr: LT.lr, up: UPW, low: lowFx(), rim: LT.rim, amb: LT.key, t: (o.t || 0) % 600,
-      outline: o.outline === 0 ? 0 : Math.max(1, 1.05 * (W / bw)), outlineCol: o.outlineCol || OUTC, outlineBias: o.outlineBias || 0, keep: 1, occ: no ? OCC : null, nocc: no, clip: o.clip != null ? [o.clip / ZS, 0.0001] : null });
+      outline: o.outline === 0 ? 0 : Math.max(1, (o.ink || 1.05) * (W / bw)) /* (v482 KB: o.ink, the outline's width in CSS px) */, outlineCol: o.outlineCol || OUTC, outlineBias: o.outlineBias || 0, keep: 1, occ: no ? OCC : null, nocc: no, clip: o.clip != null ? [o.clip / ZS, 0.0001] : null });
     const L = []; let n = 0;
     for (const it of items) { if (!it.mesh || it.skip) continue; const al = it.al == null ? 1 : it.al; if (!(al > 0.004)) continue; const R = it.R || I3K, sc = it.sc || ONE, oo = it.o || [0, 0, 0];
       const g = GI[n] || (GI[n] = { R0: new Float32Array(3), R1: new Float32Array(3), R2: new Float32Array(3), T: new Float32Array(3) }); n++;

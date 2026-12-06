@@ -91,7 +91,8 @@ const PRE = `const D = window.__pp.arc.game._dbg, b = D.g.boss, FX = D.FD.FX, M 
     const out = { inf: +M.inf.toFixed(2) }; let h0 = b.hp; if (live(W().throat)) { D.hitMon(W().throat, 1000, { flat: true }); out.throat = Math.round(h0 - b.hp); } h0 = b.hp; D.hitMon(b, 1000, { flat: true, viaProxy: true }); out.body = Math.round(h0 - b.hp); return out;`);
   console.log('  throat', JSON.stringify(wk)); ok(wk.throat >= wk.body * 1.45 && wk.body > 0, `${id}: the glowing throat takes ${wk.throat} to the body's ${wk.body} (x1.5)`);
   await shot('throat'); await ev(`let go = clock(12); while (go() && M.P) { await frame(); hold(); const s = M.P && M.P.steps.find(q => !q.done); if (s) { const p = shelterSpot(s.i); pin(p.x, p.y); } }`);
-  r = await ev(`await frame(); return { throat: live(W().throat), inf: +M.inf.toFixed(2) };`); await run(1.2); r = await ev(`return { throat: live(W().throat), inf: +M.inf.toFixed(2) };`); ok(!r.throat, `${id}: the throat is no weak point once the song ends (${JSON.stringify(r)})`);
+  // (v482 KD: the rest after a phrase is 0.6 s now (was 1.1): looked at 0.4 s after the song, inside the rest; at 1.2 s the NEXT song's sac is up)
+  r = await ev(`await frame(); return { throat: live(W().throat), inf: +M.inf.toFixed(2) };`); await run(0.4); r = await ev(`return { throat: live(W().throat), inf: +M.inf.toFixed(2), act: b.act, P: !!M.P };`); ok(!r.throat && !r.P, `${id}: the throat is no weak point once the song ends (${JSON.stringify(r)})`);
   await rest();
 
   // ---- STOLEN NOTE: a moth steals the third note; the third lane jumps horns at least 4 s before it fires ----

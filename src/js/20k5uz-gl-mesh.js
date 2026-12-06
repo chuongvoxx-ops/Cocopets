@@ -623,6 +623,68 @@ void main() {
     col += emi * (1.0 - dead * 0.9) + vec3(1.0, 0.98, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
   /*</CM-COL-MAT>*/
+  /*<KM-CHO-MAT ids 1430..1449 (v482 KM: 20zy5-choir-brood-gl.js, Rift 11's brood baked into sprite frames once). A standalone block (not in the else-if chain: SwiftShader mis-shades deep chains); it always returns; separate ifs inside. Its passes carry the land's key light in uAmb and its rim in uRim (the Silent Score's lamp light off pale bone, the Breathworks' amber and the pipes' coral, the Depths' dim gold with a coral rim). Patterns from the surface's own coordinates (vL, vNL), vA.y / vA.z where a part says so; the occluder spheres (uOcc) give occlusion and soft key shadows between parts. Each surface its own colour, roughness, clear coat, metal and light through it. 1430 the bell mite: .0 its maroon shell (lacquered, hammered dimples, worn paler toward the rim (vL.z low); uGlow coral light welling up under the rim as it widens), .1 worn gold (legs, rim band, studs, the crown loop: brushed, bright where worn (vA.y), dark in the grooves), .2 polished bone (the clapper, growth lines), .3 the shell's dark mouth (uGlow coral light inside it), .4 its rim band lit (gold turning coral with uGlow); 1431 the pipe eel: .0 ivory (polished, warm light through it, growth rings along it: vA.y its length 0..1, fine grain), .1 a gold band, .2 its dark throat (uGlow coral depth), .3 a mouth light (uGlow 0: dim amber glass; 1+: lit, white-gold), .4 the bell's thin bone lip (light through it); 1432 the hush moth: .0 a wing (black velvet with a sheen at grazing angles, coral veins fanning from the root (vA.y root 0 .. tip 1, vA.z across 0..1), a pale bone eyespot near the top corner, thin edges letting coral light through; uGlow the veins lit), .1 its body (black fur: fine fibres, a soft sheen), .2 its coral throat (wet soft tissue in folds, light through it; uGlow brighter), .3 dark bone (antennae, legs), .4 an eye (a glossy black bead); 1433 .0 light (emissive coral-white: uGlow its strength), .1 a crack (dark; uGlow coral light in it). uGlow2 a white flash (struck), uFx a death's fading to ash, uWear the part's seed, uSpill the part's albedo scale (0: as is)>*/
+  if (id >= 1430 && id <= 1449) {   /* ---- (v482 KM) the Choir's brood */
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5);
+    float ndv0 = max(0.0, dot(n, uV)), hm = dot(n, uUP), tt = uTime, sd = uWear * 17.0, gl = clamp(uGlow, 0.0, 3.0), dead = clamp(uFx, 0.0, 1.0), frs0 = pow(1.0 - ndv0, 2.0);
+    float w1 = vn(L.xy * 3.1 + L.z * 1.9 + sd), w2 = vn(L.yz * 8.0 + L.x * 4.0 + sd * 0.7), w3 = vn(L.xz * 23.0 + L.y * 11.0 + sd);
+    vec3 CO = vec3(0.98, 0.56, 0.5), COH = vec3(1.0, 0.8, 0.72), hq0 = normalize(uLK + uV);
+    if (id == 1433 && sk == 0) { float fl = 0.9 + 0.2 * vn(L.xy * 9.0 + L.z * 5.0 + vec2(tt * 1.3, -tt));
+      vec3 c = mix(CO * 1.3, vec3(1.95, 1.8, 1.55), pow(ndv0, 2.0)) * (0.45 + 0.7 * gl) * fl * (1.0 - dead * 0.85);
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    vec3 a = vec3(0.5), emi = vec3(0.0), thru = vec3(0.0); float rg = 0.5, cvv = 0.0, cc = 0.0, mt = 0.0, occ = clamp(ao, 0.0, 1.0) * 0.4 + 0.6, eg = clamp(edge, 0.0, 1.0);
+    if (id == 1430) {
+      if (sk == 0) { vec2 cp = lbC(L.xy * 6.5 + L.z * vec2(2.3, -1.7) + sd); float dim = 1.0 - smoothstep(0.0, 0.42, cp.x), low = 1.0 - smoothstep(0.0, 0.45, L.z);
+        a = mix(vec3(0.11, 0.035, 0.075), vec3(0.2, 0.075, 0.14), w1 * 0.6 + 0.2) * (0.9 + 0.12 * w3); a *= 1.0 - dim * 0.18; a = mix(a, vec3(0.3, 0.13, 0.19), low * 0.3 * (0.6 + 0.4 * w2));
+        a = mix(a, vec3(0.42, 0.24, 0.27), eg * 0.3); rg = 0.3 + 0.12 * w2 + dim * 0.08; cc = 1.0 * (1.0 - low * 0.4); cvv += dim * 0.12;
+        emi += CO * gl * 0.55 * pow(low, 2.0) * (0.7 + 0.3 * w1) + COH * gl * 0.12 * frs0; }
+      if (sk == 1 || sk == 4) { float br = smoothstep(0.35, 0.75, vn(vec2(L.x * 60.0 + L.y * 7.0, L.z * 3.0 + sd))), grv = smoothstep(0.55, 0.85, w2);
+        a = mix(vec3(0.62, 0.47, 0.22), vec3(0.86, 0.7, 0.38), w1 * 0.5 + br * 0.3) * (1.0 - grv * 0.35); a = mix(a, vec3(1.0, 0.9, 0.62), eg * 0.45); mt = 1.0; rg = 0.3 + 0.18 * br + grv * 0.15 - eg * 0.12; cvv += grv * 0.2;
+        if (sk == 4) emi += mix(vec3(0.9, 0.7, 0.35), CO, clamp(gl, 0.0, 1.0)) * gl * 0.7; }
+      if (sk == 2) { float gr = smoothstep(0.35, 0.5, abs(fract(L.z * 9.0 + w1 * 0.6) - 0.5)); a = vec3(0.88, 0.82, 0.68) * (0.9 + 0.12 * w2); a = mix(a, vec3(0.72, 0.64, 0.5), gr * 0.35); rg = 0.3; cc = 0.7; thru = vec3(0.9, 0.7, 0.55) * 0.18; cvv += gr * 0.08; }
+      if (sk == 3) { a = vec3(0.06, 0.02, 0.045); rg = 0.65; occ *= 0.7; emi += CO * gl * (0.35 + 0.5 * pow(ndv0, 1.5)) + COH * gl * 0.2 * pow(ndv0, 4.0); } }
+    if (id == 1431) {
+      if (sk == 0) { float rgw = smoothstep(0.38, 0.5, abs(fract(eg * 16.0 + w1 * 0.25) - 0.5)), grain = vn(vec2(eg * 90.0, L.z * 6.0 + L.y * 6.0 + sd));
+        a = mix(vec3(0.84, 0.76, 0.6), vec3(0.95, 0.9, 0.78), w1 * 0.6 + 0.2) * (0.94 + 0.08 * grain); a = mix(a, vec3(0.66, 0.56, 0.42), rgw * 0.32); a = mix(a, vec3(0.6, 0.48, 0.36), smoothstep(0.6, 0.9, w2) * 0.25);
+        rg = 0.24 + 0.1 * grain; cc = 1.0; thru = vec3(0.95, 0.66, 0.5) * 0.26; cvv += rgw * 0.1; }
+      if (sk == 1) { float br = smoothstep(0.35, 0.75, vn(vec2(L.x * 50.0, L.z * 50.0 + sd))); a = mix(vec3(0.66, 0.5, 0.24), vec3(0.9, 0.74, 0.4), w1 * 0.5 + br * 0.3); a = mix(a, vec3(1.0, 0.9, 0.62), eg * 0.4); mt = 1.0; rg = 0.28 + 0.15 * br; }
+      if (sk == 2) { a = vec3(0.05, 0.018, 0.035); rg = 0.6; occ *= 0.65; emi += CO * gl * (0.3 + 0.6 * pow(ndv0, 1.6)); }
+      if (sk == 3) { if (gl > 0.5) { float fl = 0.92 + 0.12 * sin(tt * 9.0 + sd); vec3 c = mix(vec3(1.6, 1.05, 0.55), vec3(2.0, 1.85, 1.5), pow(ndv0, 1.5)) * (0.55 + 0.45 * min(gl, 2.0)) * fl * (1.0 - dead * 0.85);
+          gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+        a = vec3(0.34, 0.2, 0.08); rg = 0.08; cc = 1.6; thru = vec3(0.5, 0.28, 0.1) * 0.4; emi += vec3(0.25, 0.12, 0.04) * pow(ndv0, 2.0); }
+      if (sk == 4) { a = vec3(0.93, 0.88, 0.76) * (0.92 + 0.1 * w2); rg = 0.3; cc = 0.8; thru = vec3(1.0, 0.65, 0.5) * 0.45; emi += CO * gl * 0.25 * frs0; } }
+    if (id == 1432) {
+      if (sk == 0) { float u0 = eg, v0 = clamp(ao, 0.0, 1.0), vf = fract(v0 * 5.0 + sin(u0 * 3.0 + sd) * 0.12), vein = (1.0 - smoothstep(0.025, 0.075, abs(vf - 0.5))) * smoothstep(0.04, 0.3, u0) * (1.0 - smoothstep(0.82, 1.0, u0));
+        float xv = (1.0 - smoothstep(0.02, 0.06, abs(fract(u0 * 4.0 + v0 * 0.4) - 0.5))) * smoothstep(0.2, 0.4, u0) * 0.5, sdst = length(vec2(u0 - 0.72, (v0 - 0.8) * 1.5)), spot = 1.0 - smoothstep(0.07, 0.11, sdst), spr = exp(-(sdst - 0.12) * (sdst - 0.12) / 0.0004);
+        float thin = smoothstep(0.85, 1.0, u0) + smoothstep(0.12, 0.0, v0) * 0.5 + smoothstep(0.88, 1.0, v0) * 0.5;
+        a = vec3(0.055, 0.035, 0.05) * (0.85 + 0.3 * w3); a = mix(a, vec3(0.38, 0.16, 0.17), max(vein, xv) * 0.55); a = mix(a, vec3(0.8, 0.74, 0.6), spot * 0.85); a = mix(a, vec3(0.55, 0.28, 0.26), spr * 0.6);
+        rg = 0.82 - spot * 0.4; occ = 0.92; thru = CO * 0.35 * clamp(thin, 0.0, 1.0); emi += CO * max(vein, xv) * (0.04 + 0.3 * gl) + vec3(0.45, 0.28, 0.36) * pow(1.0 - ndv0, 3.0) * 0.28; }
+      if (sk == 1) { float fib = vn(vec2(L.x * 55.0 + L.y * 9.0, L.z * 9.0 + sd)), seg = smoothstep(0.35, 0.5, abs(fract(L.z * 5.0 + w1 * 0.3) - 0.5));
+        a = vec3(0.075, 0.05, 0.065) * (0.75 + 0.5 * fib) * (1.0 - seg * 0.3); rg = 0.88; cvv += seg * 0.12; emi += vec3(0.4, 0.25, 0.32) * pow(1.0 - ndv0, 2.5) * 0.3 * (0.6 + 0.4 * fib); }
+      if (sk == 2) { float fold = smoothstep(0.3, 0.5, abs(fract(L.z * 7.0 + w1 * 0.4) - 0.5));
+        a = mix(vec3(0.78, 0.36, 0.34), vec3(0.95, 0.6, 0.54), w1 * 0.6) * (1.0 - fold * 0.22); rg = 0.16 + fold * 0.15; cc = 1.4; thru = CO * 0.55; cvv += fold * 0.15; emi += CO * (0.06 + 0.55 * gl) * pow(ndv0, 1.2) + COH * gl * 0.15 * frs0; }
+      if (sk == 3) { a = vec3(0.32, 0.25, 0.2) * (0.85 + 0.2 * w1); rg = 0.45; cc = 0.4; }
+      if (sk == 4) { a = vec3(0.03, 0.02, 0.025); rg = 0.05; cc = 1.8; occ = 1.0;
+        float wn = smoothstep(0.9, 0.99, dot(reflect(-uV, n), normalize(uLS + vec3(-0.3, 0.2, 0.0)))); emi += COH * wn * 0.8 * (1.0 - dead) + CO * frs0 * 0.2; } }
+    if (id == 1433 && sk == 1) { a = vec3(0.05, 0.02, 0.035); rg = 0.7; cvv += 0.2; emi += CO * gl * 0.9; }
+    if (uSpill > 0.01) { a *= uSpill; thru *= uSpill; }   /* (uSpill: the part's albedo scale, set per model and land; 0 = as is) */
+    float oSH = 1.0; if (uNOcc > 0.5 && uLow < 0.5) { occ *= occAO(vW, n); oSH = occSH(vW, uLK); }
+    float ndl0 = dot(n, uLK), ndl = max(0.0, ndl0) * oSH, wrap = max(0.0, (ndl0 + 0.45) / 1.45) * mix(0.6, 1.0, oSH);
+    vec3 key = uAmb, ambC = mix(uAmb * 0.18 + vec3(0.07, 0.04, 0.04), uRim * 0.14 + uAmb * 0.26 + vec3(0.05, 0.04, 0.05), 0.5 + 0.5 * hm) * (0.55 + 0.45 * occ);
+    float nh = max(0.0, dot(n, hq0)), pw2 = 2.0 / (rg * rg + 0.004), spec = pow(nh, pw2) * (pw2 + 2.0) / 8.0 * ndl, frs = pow(1.0 - ndv0, 5.0);
+    vec3 rr2 = 2.0 * dot(n, uV) * n - uV; float ru = dot(rr2, uUP);
+    vec3 envC = ru > 0.0 ? mix(uAmb * 0.42, uRim * 0.42 + uAmb * 0.22, smoothstep(0.0, 0.6, ru)) : mix(uAmb * 0.36, uAmb * 0.16 + vec3(0.06, 0.03, 0.03), smoothstep(0.0, -0.4, ru));
+    envC += uAmb * 1.2 * smoothstep(0.86, 0.97, dot(rr2, uLS)) / (1.0 + rg * 5.0);
+    vec3 Fr = mix(mix(vec3(0.04), a, mt), vec3(1.0), frs * (1.0 - rg * 0.6));
+    vec3 col = a * (1.0 - mt * 0.82) * (mix(ndl, wrap, 0.5) * key + ambC) + (envC * (0.9 / (1.0 + rg * 2.5)) * occ + spec * key * 0.9) * (Fr * (0.35 + 0.65 * mt) + 0.65 * (1.0 - mt) * Fr);
+    if (cc > 0.0) col += cc * (pow(nh, 220.0) * 3.0 * ndl + 0.3 * frs * envC) * occ;
+    col += thru * (0.6 + 0.4 * max(0.0, -ndl0)) * uAmb;
+    col += pow(1.0 - ndv0, 2.4) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.55 * occ;
+    col *= 1.0 - min(0.8, cvv * 0.5 + (1.0 - occ) * 0.4);
+    if (dead > 0.0) { float lum = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, vec3(lum) * vec3(0.8, 0.74, 0.74), dead * 0.75); }
+    col += emi * (1.0 - dead * 0.9) + vec3(1.0, 0.98, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
+  /*</KM-CHO-MAT>*/
   /*<TP-MAT ids 1270..1299 (v479 TP: Pocket Town's plants, props and townsfolk, 24f-hub-flora.js / 24g-hub-folk.js, baked into pictures once). A standalone block (separate ifs: SwiftShader mis-shades deep else-if chains); it always returns. The town's cel look: three soft bands (a cool violet shadow, the colour, a warm light cap) with a sky/ground tint, a pale rim, and each surface's own pattern drawn from its local coordinates (vL, model units); no tone curve, so the palette's colours come out as painted. The ink is GLM's outline pass. 1270 foliage (.0 oak .1 apple .2 willow .3 shrub .4 crop leaf), 1271 blossom and petals (.0 cherry crown .1 rose .2 pink .3 butter .4 white; uKind 1: violet), 1272 pine needles, 1273 bark and stems (.0 oak .1 cherry .2 pine .3 green stem .4 dry straw), 1274 stone (.0 rock .1 mossy rock .2 pebble), 1275 fruit (.0 apple red .1 sunberry .2 carrot .3 pumpkin .4 starfruit), 1276 reeds (.0 blade .1 cattail), 1280 fur (.0 lavender .1 grey .2 brown velvet .3 cream .4 charcoal), 1281 cloth (.0 navy starry .1 red .2 tan leather .3 sky blue .4 white), 1282 skin (.0 frog green .1 tortoise green .2 pink .3 orange horn .4 pale belly), 1283 metal (.0 brass .1 gold .2 iron), 1284 eyes (.0 glossy black .1 white .2 lid line), 1285 golem stone (.0 stone .1 moss .2 rune light), 1286 shell (.0 olive plates), 1287 glass and pearl (.0 cyan lens .1 pearl .2 egg), 1288 wood (.0 cane .1 dark)>*/
   if (id >= 1270 && id <= 1299) {   // ---- (v479 TP) Pocket Town's flora and folk
     int sk = int((vA.x - float(id)) * 10.0 + 0.5);
@@ -1054,6 +1116,180 @@ void main() {
     vec3 cz = vec3(0.6, 0.6, 0.65) * (0.4 + 0.6 * wrapL); gl_FragColor = vec4(cz * uAlpha, uAlpha); return; }
 #undef tone
   /*</CB-COL-MAT>*/
+  /*<KB-CHO-MAT ids 1450..1459 (v482 KB: 20zz1a-tammor-gl.js (CHO3 kit, TAMMOR_GL), 20zz2a-veyra-gl.js, 20zz3a-heart-gl.js: the Choir Before Creation's bosses). A standalone block (it always returns; SwiftShader mis-shades deep else-if chains), separate ifs inside. Lit as Rift 03's / Rift 10's bosses: albedo, roughness, clear coat, cavity, the pass's occluder spheres (occlusion, soft key shadows between parts), a sky / floor bounce, a reflected environment, light through thin parts, the rim, normal detail from noise. uKind >= 2: a part placed in a group (its positions not its own: patterns from edge / ao only). uGlow2 a blow's flash, uFx the death (the colour and the life drain out).
+     1450 maroon shell: .0 Tammor's lacquered plates (L its body frame; edge the bevels: chipped through the lacquer to the pale ground, pitted, coral-stained low), .1 jointed leg chitin (edge along, ao round: ringed joints), .2 the eyeless head (edge along, ao round), .3 the dark inside of the hoop
+     1451 membrane: .0 the drum skin (edge r / the skin's radius, over 1 the skin drawn over the lip; ao its angle 0..1): fine radial fibres, tension rings, mottling, coral veins under it, lit from within (uGlow), uSpill slack (wrinkles), uWear the silence's still heat; .1 a wing membrane (edge across its panel 0..1, ao out from the wrist 0..1 + 2 x the panel): thin maroon skin, veins from the wrist, light through it, uSpill the fold's creases; .2 the Heart's listening membrane (edge r, ao angle): rings trembling (uGlow the beat), uSpill the open ring's coral
+     1452 bone: .0 bone (edge along, ao round; L when still): ivory, porous, growth lines, stains in the hollows, warm light through; .1 a worn dark tip (hoof, claw, fang: edge along, darkest at 1); .2 a cord (bone lacing: twisted)
+     1453 gold: .0 tarnished gold (green-black patina in the hollows, hammered), .1 worn bright toward the tip (edge along), .2 the Heart's broken ring (ao its angle round the heart 0..1, edge up its face): its quadrants' arcs lit from uSpill (four 3-bit states, base 8: level 0..3 (3 the next to strike) + 4 the echo's smaller second outline), uWear the chord's gold
+     1454 coral: .0 soft coral flesh, wet; .1 Veyra's throat sac (edge along it, ao round; uSpill its fill: the folds pulled smooth, the skin stretched thin and lit through; uGlow its glow); .2 the Heart's coral inside (uGlow the beat); .3 a wet mouth
+     1455 black: .0 Veyra's eyeless head (glossy black horn, uGlow the sac's light catching its edges); .1 short dark fur over flesh (edge along, ao round); .2 a ringed black horn (an ear: edge along)
+     1456 husk: .0 the Heart's seed-husk lobes (edge its latitude crown 0 .. base 1, ao its longitude 0..1 + the lobe): ridged, pored, glossy near-black maroon; uSpill the strain (the ridges stretched pale, coral seeping in the grooves); .1 a tether (edge along, ao round: husk banded with bone)
+     1457 light (emissive; uGlow its strength): .0 coral, .1 hot white, .2 gold
+     1458 metal (v482 KB rebuild): .0 lacquered maroon metal (candy lacquer over steel, clear coat, worn bright at its edges (edge 1), turned lines, flakes); .1 dark steel (brushed, grime, scratches; rivet rows on a group part); .2 brass (polished, patina in the hollows, bright at edge 1); .3 a cable (ribbed dark rubber, brass ferrules, uGlow pulsing up it); .4 chrome (a piston rod)>*/
+  if (id >= 1450 && id <= 1459) {
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5); bool gp = uKind > 1.5;
+    float ndv0 = max(0.0, dot(n, uV)), tt = uTime, gl = clamp(uGlow, 0.0, 3.0), fl2 = clamp(uGlow2, 0.0, 1.5), fx = clamp(uFx, 0.0, 1.0), hm = dot(n, uUP);
+    vec3 WH = vec3(1.0), hq = normalize(uLK + uV), CO = vec3(1.0, 0.5, 0.44);
+    vec3 sky = uRim * 0.1 + uAmb * 0.06 + vec3(0.04, 0.03, 0.05), gnd = uAmb * vec3(0.15, 0.11, 0.1) + uRim * 0.08;
+    vec3 a = vec3(0.5), emi = vec3(0.0), thru = vec3(0.0), F0m = vec3(0.04); float rg = 0.5, cc = 0.0, cvv = 0.0, occ = 1.0, met = 0.0, dsat = 0.0;
+    vec2 g2 = vec2(edge * 3.0, ao * 4.0);
+    /* ---- 1457 light ---- */
+    if (id == 1457) { vec3 lc = sk == 0 ? CO : sk == 1 ? vec3(1.0, 0.93, 0.86) : vec3(1.0, 0.84, 0.48); vec3 c = lc * (0.35 + gl) * (0.7 + 0.3 * ndv0) * (1.0 - 0.8 * fx); gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    /* ---- 1450 maroon shell ---- */
+    if (id == 1450) { vec3 Q = gp ? vec3(g2, ao * 2.0) : L * 1.7; float w1 = vn(Q.xy * 1.1 + Q.z * 0.7 + 3.0), w2 = vn(Q.yz * 3.3 + Q.x * 1.9 + 1.0), w3 = vn(Q.xz * 9.0 + Q.y * 6.1 + 7.0);
+      vec2 cq = gp ? g2 * 3.0 : Q.xy * 3.0 + Q.z * 1.7, ce = lbC(cq); float pit = smoothstep(0.13, 0.0, ce.x) * step(0.55, hs(floor(cq)));
+      a = mix(vec3(0.19, 0.065, 0.14), vec3(0.34, 0.15, 0.26), w1); a = mix(a, vec3(0.11, 0.035, 0.08), smoothstep(0.55, 0.8, w2) * 0.6); rg = 0.34; cc = 0.75;
+      if (sk == 0) { float chip = smoothstep(0.48, 0.64, edge + 0.55 * (w3 - 0.5) + 0.35 * (w2 - 0.5)) * (1.0 - uLow * 0.4);   /* (v482 KB polish: wider chips) */
+        a = mix(a, vec3(0.46, 0.2, 0.2), smoothstep(0.68, 0.9, vn(Q.xy * 0.6 + 9.0)) * smoothstep(0.2, -0.5, hm) * 0.5);   // (old coral stains, low on the shell)
+        a = mix(a, vec3(0.6, 0.5, 0.39) * (0.65 + 0.35 * w3), chip); a *= 1.0 - 0.55 * pit; rg = mix(0.3, 0.82, chip); cc = 0.85 * (1.0 - chip) * (1.0 - 0.7 * pit); cvv += pit * 0.55 + chip * 0.12 + smoothstep(0.35, 0.0, edge) * 0.0; }
+      if (sk == 1 || sk == 2) { float al = edge, jt = smoothstep(0.1, 0.0, al) + smoothstep(0.9, 1.0, al), rid = 0.5 + 0.5 * sin(ao * 6.2832 * 3.0 + al * 2.0); a = mix(a, a * 0.55, jt * 0.7); a = mix(a, a * 1.35, smoothstep(0.75, 1.0, rid) * 0.5); cvv += jt * 0.35 + pit * 0.4; a *= 1.0 - 0.4 * pit;
+        if (sk == 2) { a *= 0.75; cc = 0.95; rg = 0.28; } }
+      if (sk == 3) { a = vec3(0.05, 0.015, 0.04) * (0.7 + 0.5 * w1); rg = 0.7; cc = 0.0; cvv += 0.3; }
+      dsat = fx * 0.6;
+      if (uLow < 0.5) { vec3 dn = gp ? vec3(vn(g2 * 6.0), vn(g2 * 6.0 + 3.0), vn(g2 * 6.0 + 7.0)) : vec3(vn(Q.yz * 7.0), vn(Q.zx * 7.0 + 3.0), vn(Q.xy * 7.0 + 7.0)); n = normalize(n + (dn - 0.5) * (sk == 0 ? 0.22 : 0.16)); } }
+    /* ---- 1451 membranes ---- */
+    if (id == 1451) {
+      if (sk == 0) { float r = edge, an = ao * 6.2832, sl = clamp(uSpill, 0.0, 1.0), hu = clamp(uWear, 0.0, 1.0); vec2 pp = vec2(cos(an), sin(an)) * r;
+        float fb = 0.5 + 0.5 * sin(an * 58.0 + vn(vec2(an * 7.0, r * 3.0)) * 6.0), fib = pow(fb, 3.0) * smoothstep(0.05, 0.28, r) * (1.0 - uLow * 0.4), fb2 = pow(0.5 + 0.5 * sin(an * 23.0 + vn(vec2(an * 4.0, r * 2.0) + 5.0) * 4.0), 6.0) * smoothstep(0.1, 0.4, r);
+        float mot = lbF(pp * 2.6 + 4.0), ringT = smoothstep(0.035, 0.0, abs(fract(r * 3.6 + 0.15) - 0.5) - 0.44), vv = abs(vn(vec2(an * 4.0, r * 2.4) + 3.0 + vn(pp * 5.0) * 0.4) - 0.5), vein = smoothstep(0.075, 0.0, vv) * smoothstep(1.0, 0.4, r) * smoothstep(0.08, 0.26, r);
+        float vv2 = abs(vn(vec2(an * 9.0, r * 5.0) + 11.0 + vn(pp * 9.0) * 0.5) - 0.5), vein2 = smoothstep(0.04, 0.0, vv2) * smoothstep(0.95, 0.5, r) * smoothstep(0.15, 0.35, r) * (1.0 - uLow * 0.5);
+        /* (v482 KB polish: tension creases radiating in from the laced rim, darker stretched patches, the embossed triad at its heart) */
+        float crz = pow(0.5 + 0.5 * sin(an * 22.0 + vn(vec2(an * 3.0, 1.0)) * 3.0), 12.0) * smoothstep(0.58, 0.95, r) * smoothstep(1.08, 0.98, r), blot = smoothstep(0.56, 0.78, vn(pp * 1.7 + 11.0)) * smoothstep(0.95, 0.6, r);
+        float trd = 1.0, tsh = 0.0; vec2 tN = vec2(0.0); for (int k = 0; k < 3; k++) { float ak = 1.5708 + float(k) * 2.0944; vec2 ck = vec2(cos(ak), sin(ak)) * 0.2, dv = pp - ck; float dd = length(dv) - 0.095; if (abs(dd) < abs(trd)) { trd = dd; tN = dv / max(1e-4, length(dv)); } }
+        for (int k = 0; k < 3; k++) { float a0 = 1.5708 + float(k) * 2.0944, a1 = a0 + 2.0944; vec2 p0 = vec2(cos(a0), sin(a0)) * 0.2, p1 = vec2(cos(a1), sin(a1)) * 0.2, e = p1 - p0; float h = clamp(dot(pp - p0, e) / dot(e, e), 0.0, 1.0); vec2 q = pp - p0 - e * h; float dl = length(q) - 0.0; if (dl < abs(trd) * 1.0 && h > 0.25 && h < 0.75) { trd = dl; tN = q / max(1e-4, dl); } }
+        float rid = smoothstep(0.03, 0.006, abs(trd)) * (1.0 - fx * 0.5); tsh = smoothstep(0.045, 0.012, abs(trd)) * (1.0 - rid);
+        a = mix(vec3(0.6, 0.52, 0.4), vec3(0.86, 0.79, 0.64), mot); a = mix(a, vec3(0.4, 0.32, 0.24), fib * 0.42 + fb2 * 0.3); a = mix(a, vec3(0.36, 0.27, 0.2), blot * 0.7);
+        a = mix(a, vec3(0.55, 0.16, 0.15), vein * 0.78); a = mix(a, vec3(0.5, 0.2, 0.18), vein2 * 0.45); a = mix(a, vec3(0.3, 0.22, 0.17), crz * 0.65); a *= 1.0 - ringT * 0.12;
+        a = mix(a, vec3(0.94, 0.9, 0.8), rid * 0.6); a = mix(a, vec3(0.3, 0.2, 0.17), tsh * 0.55);
+        float lip = smoothstep(0.98, 1.1, r); a = mix(a, vec3(0.5, 0.42, 0.32) * (0.8 + 0.3 * mot), lip * 0.7); cvv += lip * 0.15 + fib * 0.16 + crz * 0.35 + tsh * 0.4 + blot * 0.12 + smoothstep(0.72, 0.99, r) * (1.0 - lip) * 0.35;
+        rg = 0.5 - 0.15 * hu - 0.1 * (1.0 - sl) + blot * 0.15; cc = 0.3 * (1.0 - sl) * (1.0 - blot * 0.6);
+        thru = vec3(0.95, 0.55, 0.4) * (0.13 + 0.45 * gl + 0.35 * hu) * (1.0 - smoothstep(0.8, 1.02, r)) * (1.0 - blot * 0.5) * (1.0 - fx * 0.8);
+        emi += CO * (gl * 0.2 * (1.0 - r * 0.6) + (vein + vein2 * 0.5) * (0.1 + gl * 0.45 + hu * 0.25) + hu * 0.16 * (1.0 - r * 0.5)) * (1.0 - fx);
+        if (uLow < 0.5) { float wr = sin(an * 13.0 + r * 7.0 + vn(pp * 2.5) * 5.0) * sl, fr2 = (fb - 0.5) * 0.1; n = normalize(n + vec3(vn(pp * 6.0) - 0.5, vn(pp * 6.0 + 3.0) - 0.5, 0.0) * 0.12 + vec3(cos(an), sin(an), 0.0) * (wr * 0.35 + fr2) + vec3(-sin(an), cos(an), 0.0) * crz * 0.35 + vec3(tN * (rid * 0.5 * sign(trd) + tsh * 0.3), 0.0) + vec3(0.0, 0.0, vein * 0.12)); }
+        dsat = fx * 0.55; }
+      if (sk == 1) { float u = edge, pnl = floor(ao * 0.5 + 0.001), v = ao - pnl * 2.0, fo = clamp(uSpill, 0.0, 1.0);
+        float br = vn(vec2(u * 3.0 + pnl * 5.0, v * 4.0)), vein = smoothstep(0.05, 0.0, abs(fract(u * 4.0 + (br - 0.5) * 0.7 + v * 0.3) - 0.5) - 0.0) * smoothstep(0.05, 0.25, v) * (1.0 - smoothstep(0.9, 1.0, v)), vein2 = smoothstep(0.03, 0.0, abs(fract(u * 9.0 + vn(vec2(u * 6.0, v * 7.0) + pnl) * 1.2) - 0.5)) * smoothstep(0.3, 0.6, v) * 0.6;
+        float bone = smoothstep(0.12, 0.0, min(u, 1.0 - u)), edgeT = smoothstep(0.82, 1.0, v), crease = smoothstep(0.25, 0.0, abs(fract(v * 7.0 + u * 1.5 + br * 0.8) - 0.5) - 0.2) * fo;
+        /* (v482 KB rebuild: leathery veined flesh: pebbled hide, raised branching veins, ragged tears at the trailing edge and a few holes, light through the thin skin) */
+        vec2 lq = vec2(u * 7.0 + pnl * 3.7, v * 11.0); vec2 lc2 = lbC(lq); float peb = smoothstep(0.0, 0.18, lc2.x), crk = smoothstep(0.06, 0.0, lc2.y - lc2.x) * (1.0 - uLow * 0.5);
+        float tq = vn(vec2(u * 6.0 + pnl * 4.3, 1.7)), notch = (v - 0.83) * 6.0 - (1.0 - tq) * 1.6, hl = lbC(vec2(u * 3.0 + pnl * 5.1, v * 4.0)).x, hole = step(0.9, hs(floor(vec2(u * 3.0 + pnl * 5.1, v * 4.0)))) * smoothstep(0.5, 0.75, v) * (1.0 - bone);
+        if (fx < 0.95 && (notch > 0.0 || hl < 0.07 * hole)) discard;
+        float rag = smoothstep(-0.25, 0.0, notch) + smoothstep(0.13 * hole, 0.07 * hole, hl) * hole;
+        a = mix(vec3(0.13, 0.035, 0.09), vec3(0.24, 0.075, 0.15), br) * (0.85 + 0.2 * peb); a = mix(a, a * 0.55, bone * 0.6 + crease * 0.5 + crk * 0.5); a = mix(a, vec3(0.2, 0.02, 0.06), vein * 0.8 + vein2 * 0.6); a = mix(a, vec3(0.36, 0.12, 0.16), edgeT * 0.35); a = mix(a, vec3(0.08, 0.02, 0.04), rag * 0.7);
+        rg = 0.42 - 0.08 * edgeT + crk * 0.2; cc = 0.5 * peb * (1.0 - fo * 0.5); cvv += crease * 0.3 + bone * 0.1 + crk * 0.35 + rag * 0.3; thru = vec3(0.58, 0.12, 0.2) * (0.24 + 0.42 * v) * (1.0 - bone * 0.6) * (1.0 - (vein + vein2) * 0.75) * (1.0 - fo * 0.4) * (1.0 - fx * 0.7);
+        if (uLow < 0.5) n = normalize(n + vec3(vn(vec2(u, v) * 9.0 + pnl) - 0.5, vn(vec2(v, u) * 9.0 + 3.0) - 0.5, vn(vec2(u, v) * 5.0 + 7.0) - 0.5) * (0.1 + 0.25 * fo) + vec3(lc2.x - 0.25, lc2.y - lc2.x - 0.1, 0.0) * 0.35 * (1.0 - peb) + vec3(0.0, 0.0, (vein + vein2) * 0.25));
+        dsat = fx * 0.6; }
+      if (sk == 2) { float r = edge, an = ao * 6.2832, op = clamp(uSpill, 0.0, 1.0); vec2 pp = vec2(cos(an), sin(an)) * r;
+        float rings = smoothstep(0.08, 0.0, abs(fract(r * 5.0 - tt * (0.4 + 1.6 * gl) + 0.05 * sin(an * 3.0)) - 0.5) - 0.38), mot = lbF(pp * 3.0 + 1.0);
+        a = mix(vec3(0.24, 0.09, 0.17), vec3(0.4, 0.2, 0.3), mot); a = mix(a, vec3(0.13, 0.04, 0.09), rings * 0.5); a = mix(a, vec3(0.75, 0.4, 0.36), op * smoothstep(0.9, 0.2, r) * 0.6);
+        rg = 0.35; cc = 0.7; thru = vec3(0.9, 0.35, 0.35) * (0.25 + 0.5 * op); emi += CO * (rings * 0.12 * gl + op * 0.5 * smoothstep(0.85, 0.0, r) + smoothstep(0.12, 0.0, r) * 0.25) * (1.0 - fx);
+        if (uLow < 0.5) n = normalize(n + vec3(vn(pp * 8.0) - 0.5, vn(pp * 8.0 + 3.0) - 0.5, 0.0) * 0.12); dsat = fx * 0.7; } }
+    /* ---- 1452 bone ---- */
+    if (id == 1452) { vec3 Q = gp ? vec3(edge * 5.0, ao * 3.0, 0.0) : L * 3.0; float w1 = vn(Q.xy * 1.7 + Q.z), w2 = vn(Q.yz * 5.0 + Q.x * 3.0 + 2.0), w3 = vn(Q.xz * 14.0 + Q.y * 9.0);
+      float gro = 0.5 + 0.5 * sin((gp ? edge * 34.0 : Q.x * 7.0 + Q.z * 4.0) + w1 * 4.0); vec2 ce = lbC(Q.xy * 4.0 + Q.z * 2.0); float por = smoothstep(0.1, 0.0, ce.x) * step(0.45, w2) * (1.0 - uLow * 0.5);
+      a = mix(vec3(0.58, 0.5, 0.38), vec3(0.86, 0.8, 0.66), w1) * (0.9 + 0.1 * gro); a = mix(a, vec3(0.4, 0.31, 0.23), smoothstep(0.6, 0.85, w2) * 0.45); a *= 1.0 - 0.5 * por;
+      rg = 0.62; cc = 0.12; cvv += por * 0.7 + (1.0 - gro) * (gp ? 0.12 : 0.05); thru = vec3(0.55, 0.32, 0.2) * 0.16;   /* (v482 KB polish: bolder pores and growth lines) */
+      if (sk == 1) { float tip = gp ? smoothstep(0.35, 1.0, edge) : 1.0; a = mix(a, vec3(0.09, 0.06, 0.06) * (0.8 + 0.4 * w1), tip); rg = mix(rg, 0.28, tip); cc = mix(cc, 0.8, tip); thru *= 1.0 - tip; }
+      if (sk == 2) { float tw = 0.5 + 0.5 * sin(edge * 60.0 + ao * 6.2832 * 2.0); a *= 0.78 + 0.3 * tw; cvv += (1.0 - tw) * 0.25; rg = 0.7; }
+      dsat = fx * 0.5;
+      if (uLow < 0.5) n = normalize(n + (vec3(vn(Q.yz * 7.0), vn(Q.zx * 7.0 + 3.0), vn(Q.xy * 7.0 + 7.0)) - 0.5) * 0.18); }
+    /* ---- 1453 gold ---- */
+    if (id == 1453) { vec3 Q = gp ? vec3(edge * 4.0, ao * 3.0, 0.0) : L * 2.5; float w1 = vn(Q.xy * 2.0 + Q.z * 1.3), w2 = lbF(Q.yz * 1.4 + Q.x * 0.9 + 2.0), hmr = vn(Q.xz * 9.0 + Q.y * 6.0);
+      met = 1.0; float worn = sk == 1 ? smoothstep(0.5, 1.0, edge) : smoothstep(0.75, 1.0, edge) * 0.6, tarn = smoothstep(0.42, 0.72, w2 + 0.15 * (1.0 - edge)) * (1.0 - worn);
+      F0m = mix(vec3(0.66, 0.47, 0.2), vec3(0.96, 0.8, 0.45), worn) * (0.85 + 0.15 * hmr); rg = mix(0.36, 0.14, worn) + 0.1 * hmr;
+      F0m = mix(F0m, vec3(0.1, 0.11, 0.07) * (0.7 + 0.6 * w1), tarn * 0.85); rg = mix(rg, 0.82, tarn); cvv += tarn * 0.25;
+      if (sk == 2) { float th = ao * 6.2832, qf = fract((th + 1.5708) / 6.2832) * 4.0, q = floor(qf), sp = floor(uSpill + 0.001), st = mod(floor(sp / pow(8.0, q) + 0.001), 8.0), lv = mod(st, 4.0), ec = step(3.5, st), inq = smoothstep(0.0, 0.05, fract(qf)) * smoothstep(1.0, 0.95, fract(qf));
+        float pu = 0.6 + 0.4 * sin(tt * 9.0); vec3 lc = lv > 2.5 ? vec3(1.0, 0.3, 0.42) * (0.8 + 0.6 * pu) : mix(CO, vec3(1.0, 0.86, 0.6), 0.6) * (lv > 1.5 ? 1.15 : 0.5); float face = smoothstep(0.08, 0.2, edge) * smoothstep(0.92, 0.8, edge);
+        /* (v482 KB rebuild: worn brushed metal: streaks along the band, plate seams, engraved glyphs with patina in their grooves, bright scratches, a sharp highlight) */
+        float eng = 0.0; { float bru = vn(vec2(ao * 40.0, edge * 140.0)) * 0.6 + vn(vec2(ao * 90.0, edge * 420.0)) * 0.4, sm2 = smoothstep(0.012, 0.0, abs(fract(ao * 24.0) - 0.5) - 0.488);
+          float gx = fract(ao * 64.0), gi = floor(ao * 64.0), el = (edge - 0.3) / 0.4, h1 = hs(vec2(gi, 1.0)), h2 = hs(vec2(gi, 2.0)), h3 = hs(vec2(gi, 3.0)), gd = 9.0;
+          if (h1 > 0.35) gd = min(gd, abs(gx - 0.5)); if (h2 > 0.45) gd = min(gd, abs(el - (h2 > 0.75 ? 0.25 : 0.75)) * 0.6); if (h3 > 0.4) gd = min(gd, abs(gx - el) * 0.7); if (h3 < 0.2) gd = min(gd, abs(length(vec2(gx - 0.5, (el - 0.5) * 0.6)) - 0.2) * 0.8);
+          eng = smoothstep(0.07, 0.025, gd) * step(0.0, el) * step(el, 1.0) * step(0.12, gx) * step(gx, 0.88) * (1.0 - uLow * 0.5);
+          float scr = smoothstep(0.02, 0.0, abs(fract(ao * 31.0 + edge * 2.3 + vn(vec2(ao * 6.0, edge * 2.0)) * 0.6) - 0.5)) * step(0.62, vn(vec2(ao * 13.0, edge * 3.0 + 4.0))) * (1.0 - uLow * 0.5);
+          tarn *= 0.45; F0m = mix(vec3(0.7, 0.52, 0.24), vec3(0.95, 0.8, 0.5), worn) * (0.82 + 0.3 * bru); rg = mix(0.13, 0.26, bru) + tarn * 0.4;
+          F0m = mix(F0m, vec3(0.08, 0.1, 0.06), max(eng, sm2) * 0.85 + tarn * 0.6); rg = mix(rg, 0.75, max(eng, sm2)); F0m = mix(F0m, vec3(1.0, 0.92, 0.72), scr * 0.6); rg = mix(rg, 0.08, scr); cvv += eng * 0.5 + sm2 * 0.6;
+          if (uLow < 0.5) n = normalize(n + vec3(0.0, 0.0, (bru - 0.5) * 0.05) + (vec3(vn(vec2(ao * 200.0, edge * 9.0)), vn(vec2(ao * 200.0, edge * 9.0) + 5.0), 0.5) - 0.5) * eng * 0.6); }
+        emi += lc * step(0.5, lv) * inq * (0.6 + 0.4 * face) * (1.0 - 0.35 * eng) * 3.6;   /* (v482 KB polish: a lit arc burns cream, as the 2D's) */
+        emi += vec3(1.0, 0.9, 0.8) * ec * inq * smoothstep(0.06, 0.0, abs(edge - 0.3)) * step(0.5, fract(qf * 6.0)) * 1.6;   /* (the echo's smaller second outline: a dashed thread low on the arc) */
+        emi += vec3(1.0, 0.8, 0.42) * clamp(uWear, 0.0, 1.0) * (1.0 - step(0.5, lv)) * face * (0.5 + 0.3 * sin(tt * 4.0 + th * 2.0)); }
+      dsat = fx * 0.5;
+      if (uLow < 0.5) n = normalize(n + (vec3(vn(Q.yz * 11.0), vn(Q.zx * 11.0 + 3.0), vn(Q.xy * 11.0 + 7.0)) - 0.5) * 0.12); }
+    /* ---- 1454 coral ---- */
+    if (id == 1454) { vec3 Q = gp ? vec3(edge * 4.0, ao * 3.0, 0.0) : L * 3.0; float w1 = vn(Q.xy * 2.0 + Q.z), w2 = vn(Q.yz * 6.0 + Q.x * 4.0 + 5.0);
+      a = mix(vec3(0.56, 0.24, 0.23), vec3(0.84, 0.48, 0.42), w1); rg = 0.34; cc = 0.7; thru = vec3(0.9, 0.35, 0.3) * 0.4; cvv += smoothstep(0.6, 0.9, w2) * 0.2; emi += CO * gl * (sk == 0 ? 0.4 : 0.25);
+      if (sk == 1) { float k = clamp(uSpill, 0.0, 1.2), al = edge, rd = ao * 6.2832, slack = pow(1.0 - min(k, 1.0), 1.4);
+        float fold = smoothstep(0.16, 0.0, abs(fract(al * 7.0 + 0.25 * sin(rd * 2.0) + vn(vec2(al * 5.0, rd)) * 0.4) - 0.5) - 0.3) * slack, wr = smoothstep(0.1, 0.0, abs(fract(rd * 2.2 + al * 0.8 + vn(vec2(rd * 2.0, al * 8.0)) * 0.6) - 0.5) - 0.38) * slack;
+        float vv = smoothstep(0.035 * (1.0 + k), 0.0, abs(vn(vec2(rd * 2.4, al * (5.0 - 2.5 * k)) + 1.0) - 0.5)), thin = smoothstep(0.2, 1.0, k);
+        a = mix(vec3(0.42, 0.14, 0.15), vec3(0.95, 0.6, 0.52), thin); a = mix(a, a * 0.45, fold * 0.8 + wr * 0.5); a = mix(a, vec3(0.6, 0.12, 0.16), vv * (0.3 + 0.4 * thin));
+        rg = mix(0.55, 0.16, thin); cc = mix(0.3, 1.1, thin); cvv += fold * 0.5 + wr * 0.3; thru = vec3(1.0, 0.45, 0.38) * (0.2 + 1.1 * thin) * (1.0 - fx);
+        emi += mix(CO, vec3(1.0, 0.85, 0.75), 0.35) * gl * (0.25 + 0.75 * thin) * (0.55 + 0.45 * pow(ndv0, 1.5)) * (1.0 - vv * 0.5) * (1.0 - fx) + vec3(0.9, 0.2, 0.2) * vv * gl * 0.25;
+        if (uLow < 0.5) n = normalize(n + vec3(cos(rd), sin(rd), 0.0) * 0.0 + (vec3(vn(vec2(al * 9.0, rd * 3.0)), vn(vec2(rd * 3.0, al * 9.0) + 3.0), vn(vec2(al, rd) * 6.0 + 7.0)) - 0.5) * (0.12 + 0.4 * (fold + wr * 0.5))); }
+      if (sk == 2) { float vv = smoothstep(0.05, 0.0, abs(lbF(Q.xy * 1.4 + Q.z + tt * 0.08) - 0.5)), dv = smoothstep(0.06, 0.0, abs(vn(Q.xy * 2.6 + Q.z * 1.7 + 9.0) - 0.5)) * (1.0 - uLow * 0.5), dv2 = smoothstep(0.035, 0.0, abs(vn(Q.yz * 5.5 + Q.x * 3.0 + 2.0) - 0.5)) * (1.0 - uLow * 0.5);
+        /* (v482 KB polish: wetter, veined: a dark red vein net over the swollen flesh, a hard wet gloss) */
+        a = mix(vec3(0.62, 0.2, 0.2), vec3(0.96, 0.55, 0.48), w1); a = mix(a, vec3(0.3, 0.03, 0.06), dv * 0.8 + dv2 * 0.5); rg = 0.14; cc = 1.5; thru = vec3(1.0, 0.4, 0.36) * 0.8 * (1.0 - dv * 0.6); cvv += dv * 0.35 + dv2 * 0.2;
+        emi += mix(CO, vec3(1.0, 0.9, 0.82), 0.3) * (0.16 + 0.85 * gl) * (0.6 + 0.4 * w2) * (1.0 - dv * 0.75 - dv2 * 0.4) * (1.0 - fx) + vec3(1.0, 0.85, 0.75) * vv * (0.2 + 0.6 * gl) * (1.0 - dv) * (1.0 - fx); }
+      if (sk == 3) { a = mix(vec3(0.22, 0.04, 0.06), vec3(0.42, 0.1, 0.12), w1); rg = 0.18; cc = 1.2; thru = vec3(0.6, 0.1, 0.1) * 0.3; emi += CO * gl * 0.3; }
+      dsat = fx * 0.65;
+      if (uLow < 0.5 && sk != 1) n = normalize(n + (vec3(vn(Q.yz * 6.0), vn(Q.zx * 6.0 + 3.0), vn(Q.xy * 6.0 + 7.0)) - 0.5) * 0.16); }
+    /* ---- 1455 black: Veyra's head, its fur, its ears ---- */
+    if (id == 1455) { vec3 Q = gp ? vec3(edge * 4.0, ao * 3.0, 0.0) : L * 3.0; float w1 = vn(Q.xy * 2.2 + Q.z), w2 = vn(Q.yz * 8.0 + Q.x * 5.0 + 4.0);
+      if (sk == 0) { a = vec3(0.018, 0.014, 0.02) * (0.8 + 0.5 * w1); rg = 0.16 + 0.14 * w2; cc = 1.1; emi += CO * gl * pow(1.0 - ndv0, 3.5) * 0.4 * (1.0 - fx) + vec3(0.4, 0.1, 0.16) * pow(1.0 - ndv0, 4.0) * 0.12;
+        if (uLow < 0.5) n = normalize(n + (vec3(vn(Q.yz * 5.0), vn(Q.zx * 5.0 + 3.0), vn(Q.xy * 5.0 + 7.0)) - 0.5) * 0.08); }
+      if (sk == 1) { vec2 fq = gp ? vec2(edge * 46.0, ao * 70.0) : vec2(L.x * 9.0 + L.z * 2.0, (L.y + L.z * 0.7) * 40.0); float str = vn(fq), str2 = vn(fq * 1.95 + 3.0); a = mix(vec3(0.07, 0.025, 0.06), vec3(0.2, 0.085, 0.16), str * 0.7 + w1 * 0.3) * (0.85 + 0.3 * str2); rg = 0.78; cc = 0.0; cvv += (1.0 - str) * 0.15;
+        emi += vec3(0.5, 0.25, 0.4) * pow(1.0 - ndv0, 2.2) * 0.1 * uAmb.r;
+        if (uLow < 0.5) n = normalize(n + (vec3(str, str2, vn(vec2(edge * 30.0, ao * 50.0))) - 0.5) * 0.35); }
+      if (sk == 2) { float rid = smoothstep(0.2, 0.0, abs(fract(edge * 11.0) - 0.5) - 0.3); a = mix(vec3(0.025, 0.02, 0.028), vec3(0.16, 0.12, 0.15), rid); rg = mix(0.25, 0.55, rid); cc = 0.7; cvv += (1.0 - rid) * 0.1;
+        emi += CO * gl * smoothstep(0.85, 1.0, edge) * 1.2 * (1.0 - fx); }
+      dsat = fx * 0.4; }
+    /* ---- 1456 husk ---- */
+    if (id == 1456) {
+      if (sk == 0) { float lat = edge, lb = floor(ao + 0.001), lon = ao - lb, st = clamp(uSpill, 0.0, 1.5); vec2 sq = vec2(lon * 6.2832 * 2.0, lat * 5.0) + lb * 7.3;
+        float g0 = abs(fract(lon * 9.0 + 0.07 * sin(lat * 7.0 + lb) + 0.03 * vn(sq * 2.0)) - 0.5), groove = smoothstep(0.06, 0.0, g0 - 0.02) * smoothstep(0.02, 0.15, lat) * smoothstep(1.0, 0.85, lat), crest = smoothstep(0.32, 0.5, g0);
+        float stri = 0.5 + 0.5 * sin(lon * 6.2832 * 54.0 + vn(sq * 3.0) * 4.0), w1 = lbF(sq * 0.9 + 3.0); vec2 ce = lbC(sq * 2.2); float pore = smoothstep(0.08, 0.0, ce.x) * step(0.6, hs(floor(sq * 2.2))) * (1.0 - uLow * 0.5);
+        a = mix(vec3(0.055, 0.02, 0.04), vec3(0.15, 0.055, 0.095), w1) * (0.88 + 0.16 * stri); a = mix(a, vec3(0.24, 0.1, 0.14) + vec3(0.15, 0.06, 0.05) * st, crest * (0.35 + 0.4 * st)); a = mix(a, vec3(0.025, 0.006, 0.015), groove * 0.8); a *= 1.0 - pore * 0.5;
+        float hv = smoothstep(0.04, 0.0, abs(vn(sq * 1.25 + vn(sq * 3.1 + 2.0) * 0.6) - 0.5)) * (1.0 - groove) * smoothstep(0.08, 0.25, lat) * (1.0 - uLow * 0.5), hv2 = smoothstep(0.025, 0.0, abs(vn(sq * 2.9 + 7.0) - 0.5)) * (1.0 - groove) * 0.6 * (1.0 - uLow * 0.5);   /* (v482 KB rebuild: veins under the husk's gloss) */
+        a = mix(a, vec3(0.3, 0.04, 0.08), hv * 0.75 + hv2 * 0.5); emi += vec3(0.7, 0.12, 0.16) * (hv + hv2 * 0.5) * (0.02 + 0.16 * st + 0.05 * gl) * (1.0 - fx); if (uLow < 0.5) n = normalize(n + vec3(0.0, 0.0, 0.0) + (vec3(vn(sq * 1.25 + 1.0), vn(sq * 1.25 + 4.0), 0.5) - 0.5) * hv * 0.5);
+        rg = mix(0.17, 0.55, groove) + 0.05 * stri; cc = 1.7 * (1.0 - groove * 0.6) * (1.0 - pore * 0.5); cvv += groove * 0.5 + pore * 0.4;   /* (v482 KB polish: a harder gloss on the husk) */
+        emi += CO * groove * (0.05 + 0.55 * st * st + 0.2 * gl) * (1.0 - fx) + CO * smoothstep(0.75, 1.0, lat) * 0.05 * (1.0 - fx);
+        if (uLow < 0.5) n = normalize(n + (vec3(vn(sq * 3.0), vn(sq * 3.0 + 3.0), vn(sq * 3.0 + 7.0)) - 0.5) * 0.16 + (vec3(stri) - 0.5) * 0.04); dsat = fx * 0.3; }
+      if (sk == 1) { float al = edge, bnd = 0.0; for (int k = 0; k < 3; k++) { float c = 0.28 + 0.21 * float(k); bnd = max(bnd, smoothstep(0.035, 0.015, abs(al - c))); } float w1 = vn(vec2(al * 12.0, ao * 6.0)), stri = 0.5 + 0.5 * sin(ao * 6.2832 * 10.0 + w1 * 3.0);
+        a = mix(vec3(0.1, 0.035, 0.07), vec3(0.2, 0.08, 0.13), w1) * (0.85 + 0.2 * stri); a = mix(a, vec3(0.76, 0.69, 0.55), bnd); rg = mix(0.3, 0.6, bnd); cc = 0.8 * (1.0 - bnd); cvv += (1.0 - stri) * 0.1 + smoothstep(0.05, 0.02, abs(abs(al - 0.49) - 0.21)) * 0.2;
+        emi += CO * gl * 0.15 * (1.0 - bnd) * (1.0 - fx); if (uLow < 0.5) n = normalize(n + (vec3(stri, w1, vn(vec2(al * 30.0, ao * 9.0))) - 0.5) * 0.15); dsat = fx * 0.4; } }
+    /* ---- 1458 metal (v482 KB rebuild) ---- */
+    if (id == 1458) { vec3 Q = gp ? vec3(edge * 4.0, ao * 3.0, 0.0) : L * 3.0; float w1 = vn(Q.xy * 2.0 + Q.z * 1.3), w2 = lbF(Q.yz * 1.6 + Q.x * 0.8 + 2.0), w3 = vn(Q.xz * 11.0 + Q.y * 7.0);
+      float scr = smoothstep(0.02, 0.0, abs(fract((gp ? edge * 9.0 + ao * 2.0 : Q.x * 3.0 + Q.y * 2.0 + Q.z) + vn(Q.xy * 3.0) * 0.7) - 0.5)) * step(0.66, vn(Q.yz * 2.0 + 5.0)) * (1.0 - uLow * 0.6);
+      if (sk == 0) { float wear = smoothstep(0.6, 0.9, (gp ? 1.0 - min(edge, 1.0 - edge) * 5.0 : edge) + 0.35 * (w3 - 0.5) + 0.25 * (w2 - 0.5)) * (1.0 - uLow * 0.3), turn = 0.5 + 0.5 * sin(gp ? edge * 160.0 : L.z * 90.0 + length(L.xy) * 24.0), flake = hs(floor(gp ? vec2(edge, ao) * 400.0 : L.xy * 300.0 + L.z * 170.0)), grime = smoothstep(0.55, 0.85, w2);
+        a = mix(vec3(0.19, 0.022, 0.065), vec3(0.36, 0.06, 0.13), w1) * (0.9 + 0.1 * turn) * (1.0 - grime * 0.35) + vec3(0.3, 0.1, 0.12) * step(0.975, flake) * (1.0 - uLow); rg = 0.28 + grime * 0.3; cc = 1.4 * (1.0 - wear) * (1.0 - grime * 0.5); cvv += grime * 0.25 + scr * 0.0;
+        a = mix(a, a * 1.8 + 0.06, scr * 0.5);
+        if (wear > 0.5) { met = 1.0; F0m = mix(vec3(0.6, 0.58, 0.56), vec3(0.86, 0.66, 0.38), w3) * (0.85 + 0.15 * turn); rg = 0.2 + 0.25 * w2; } }
+      if (sk == 1 || sk == 4) { met = 1.0; float bru = vn(gp ? vec2(edge * 12.0, ao * 160.0) : vec2(L.x * 40.0 + L.y * 7.0, L.z * 160.0)), grime = smoothstep(0.5, 0.85, w2);
+        F0m = sk == 4 ? vec3(0.86, 0.86, 0.88) : vec3(0.34, 0.34, 0.37) * (0.78 + 0.45 * bru); rg = sk == 4 ? 0.07 + 0.08 * bru : 0.26 + 0.2 * bru;
+        F0m = mix(F0m, vec3(0.05, 0.045, 0.045), grime * (sk == 4 ? 0.3 : 0.7)); rg = mix(rg, 0.72, grime * 0.8); cvv += grime * 0.3; F0m = mix(F0m, vec3(0.85, 0.83, 0.8), scr * 0.6); rg = mix(rg, 0.12, scr);
+        if (gp && sk == 1) { vec2 rf = fract(vec2(edge * 7.0, ao * 8.0)) - 0.5; float rd = length(rf), row = smoothstep(0.1, 0.0, abs(fract(ao * 2.0 + 0.25) - 0.5)), riv = smoothstep(0.2, 0.12, rd) * row * (1.0 - uLow * 0.5);
+          F0m = mix(F0m, vec3(0.78, 0.62, 0.42), riv); rg = mix(rg, 0.2, riv); cvv += smoothstep(0.26, 0.19, rd) * (1.0 - riv) * row * 0.5; if (uLow < 0.5) n = normalize(n + vec3(rf * 1.6, 0.0) * riv); } }
+      if (sk == 2) { met = 1.0; float pat = smoothstep(0.5, 0.8, w2); F0m = mix(vec3(0.76, 0.54, 0.25), vec3(0.95, 0.78, 0.47), w3); rg = 0.18 + 0.14 * w1;
+        F0m = mix(F0m, vec3(0.1, 0.14, 0.09), pat * 0.75); rg = mix(rg, 0.7, pat); cvv += pat * 0.25; F0m = mix(F0m, vec3(1.0, 0.88, 0.62), smoothstep(0.85, 1.0, edge) * 0.6 + scr * 0.5); rg = mix(rg, 0.1, scr); }
+      if (sk == 3) { float rib = 0.5 + 0.5 * sin(edge * 260.0), fer = step(0.84, fract(edge * 5.0)); a = vec3(0.045, 0.03, 0.04) * (0.8 + 0.4 * rib); rg = 0.55 - 0.2 * rib; cc = 0.35; cvv += (1.0 - rib) * 0.25;
+        if (fer > 0.5) { met = 1.0; F0m = vec3(0.8, 0.6, 0.3); rg = 0.25; }
+        emi += CO * gl * (0.08 + 0.55 * smoothstep(0.82, 1.0, fract(edge * 3.0 - tt * 1.2))) * (1.0 - fer) * (1.0 - fx);   /* (the sac's light pulsing up the cables) */
+        if (uLow < 0.5) n = normalize(n + vec3(0.0, 0.0, (rib - 0.5) * 0.3)); }
+      dsat = fx * 0.5;
+      if (uLow < 0.5) n = normalize(n + (vec3(vn(Q.yz * 9.0), vn(Q.zx * 9.0 + 3.0), vn(Q.xy * 9.0 + 7.0)) - 0.5) * 0.06); }
+    /* ---- the shared light: key, soft shadows and occlusion from the pass's occluders, sky / floor bounce, reflected environment, specular, clear coat, light through, rim ---- */
+    float oAO = 1.0, oSH = 1.0; if (uNOcc > 0.5 && uLow < 0.5) { oAO = occAO(vW, n); oSH = occSH(vW, uLK); } occ *= oAO;
+    float nd0 = dot(n, uLK), ndl = max(0.0, nd0) * oSH, wrap = max(0.0, (nd0 + 0.4) / 1.4) * mix(1.0, oSH, 0.7), nv = max(0.0, dot(n, uV)), fr5 = pow(1.0 - nv, 5.0);
+    vec3 rr = reflect(-uV, n), ambC = mix(gnd, sky, 0.5 + 0.5 * dot(n, uUP)) * (0.55 + 0.45 * occ); float ru = dot(rr, uUP), nhh = max(0.0, dot(n, hq)), pw = 2.0 / (rg * rg + 0.004), spec = pow(nhh, pw) * (pw + 2.0) / 8.0 * ndl;
+    vec3 envC = mix(gnd * 0.8, sky * 1.7, smoothstep(-0.35, 0.4, ru)) + uAmb * 0.9 * smoothstep(0.85, 0.97, dot(rr, uLS)) / (1.0 + rg * 5.0), col;
+    if (met > 0.5) { vec3 Fr = F0m + (1.0 - F0m) * fr5; col = Fr * (envC * 1.3 * occ + spec * uAmb * 1.4) + F0m * 0.4 * (wrap * uAmb + ambC); }
+    else col = a * (mix(ndl, wrap, 0.45) * uAmb + ambC) + (envC * (0.9 / (1.0 + rg * 2.5)) * occ + spec * uAmb * 0.9) * (0.04 + 0.96 * fr5 * (1.0 - rg * 0.6));
+    { float ink = id == 1450 ? 0.5 : id == 1452 ? 0.45 : id == 1453 ? 0.4 : id == 1456 ? 0.3 : id == 1458 ? 0.35 : 0.0; col *= 1.0 - ink * smoothstep(0.74, 0.97, 1.0 - nv) * (gp ? 0.6 : 1.0) * (1.0 - uLow * 0.3); }   /* (v482 KB polish: inked contours at the turning edges) */
+    if (cc > 0.0) col += cc * (pow(nhh, 200.0) * 3.2 * ndl * uAmb + 0.28 * fr5 * envC) * occ;
+    col += thru * (0.45 + 0.55 * max(0.0, -nd0)) * uAmb + pow(1.0 - nv, 2.4) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.6 * occ;
+    col *= 1.0 - min(0.8, cvv * 0.5 + (1.0 - occ) * 0.45);
+    if (dsat > 0.0) { float lum = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, vec3(lum) * vec3(0.78, 0.74, 0.78) * 0.7, dsat); }
+    col += emi + vec3(1.0, 0.95, 0.92) * fl2 * (0.22 + 0.45 * pow(1.0 - nv, 2.0));
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
+  /*</KB-CHO-MAT>*/
   vec3 alb = vec3(0.03, 0.026, 0.038), F0 = vec3(0.17, 0.16, 0.21), em = vec3(0.0); float rough = 0.27, metal = 1.0, cav = 0.0, wear = 0.0, coat = 0.0;
   if (id == 1) { alb = vec3(0.12, 0.12, 0.13); F0 = vec3(0.55, 0.56, 0.6); rough = 0.3; }
   else if (id == 2) { alb = vec3(0.3, 0.3, 0.32); F0 = vec3(0.95, 0.95, 0.98); rough = 0.16; }

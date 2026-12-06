@@ -16,7 +16,7 @@
    Between phrases it shuffles and turns on its six legs, tapping the floor with its front pair.
    It is never still: the membrane breathes, the feelers sway and listen, the legs shift; it rocks back when struck. It dies
    with its membrane slackening, its legs folding under it, and the rings falling dark one by one. */
-RiftFiend.define({ id: 'tammor', hpK: 1.25, dmgK: 1.25, name: 'Tammor', title: 'The Living Drum', color: '#341C2F', glow: '#DA8F86', accent: '#F2E8CF', biome: 'scorehall', r: 2.4, els: ['wind', 'dark'], phases: 2 }, (() => {
+RiftFiend.define({ id: 'tammor', hpK: 2.0, dmgK: 2.5,   /* v482 KD: Rift 11 25% harder than Rift 10 (tests/_kd-bench.js); before 1.25 / 1.25 */ name: 'Tammor', title: 'The Living Drum', color: '#341C2F', glow: '#DA8F86', accent: '#F2E8CF', biome: 'scorehall', r: 2.4, els: ['wind', 'dark'], phases: 2 }, (() => {
   const { TAU, TN, sorted, hit } = RiftFiend, tubeLite = TN.tubeLite, K = DunFiend.KIT;
   const decay = (v, dt, k) => Math.max(0, (v || 0) - dt * k), toward = (v, want, dt, k) => (v || 0) + (want - (v || 0)) * Math.min(1, dt * k), lerp = (a, b, u) => a + (b - a) * u;
   const lerp3 = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
@@ -51,6 +51,8 @@ RiftFiend.define({ id: 'tammor', hpK: 1.25, dmgK: 1.25, name: 'Tammor', title: '
   const path = (c, S) => { c.beginPath(); S.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); };
   const outN = (pts, cen) => { let n = norm3(cross3(sub3(pts[1], pts[0]), sub3(pts[pts.length - 1], pts[0]))); const ce = pts.reduce((q, p) => add3(q, p, 1 / pts.length), [0, 0, 0]); if (dot3(n, sub3(ce, cen)) < 0) n = mul3(n, -1); return n; };
   const poly = (c, S) => { c.beginPath(); S.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); };
+  /* (v482 KB) the GPU model (TAMMOR_GL, 20zz1a): the drum in 3D on this fight's own skeleton (RIG below); without it the 2D Tammor */
+  const GG = () => (typeof TAMMOR_GL !== 'undefined' ? TAMMOR_GL : null), ggGPU = () => { const o = GG(); return !!(o && o.gpu()); };
   return {
     arenaR: A.R, carve: A.carve, start: A.start, firstAct: 'prowl', artY: 0.64, ambient: 'motes',
     artPoses: [{ name: 'at rest: the membrane breathes, the feelers listen', mem: { hd: 1.95 } },
@@ -69,7 +71,9 @@ RiftFiend.define({ id: 'tammor', hpK: 1.25, dmgK: 1.25, name: 'Tammor', title: '
     drawProp(c, FX, p, X, Y, T) { c.translate(X, Y); const f = DunWorld.PROPS[p.kind]; if (f) f(c, T * p.s, p.v); },
     paintGround(c, A2) { paintChamber(c, A2); },
     sky(c, W, H, t, cam, T) { paintCavern(c, W, H, T); },
-    overlay(c, FX, t, T) { },
+    overlay(c, FX, t, T) { const o = GG(); if (o) o.overlay(c, FX, t, T); },   // (v482 KB: its floor marks on the GPU; without the painter the 2D ringLayer on the stage's floor)
+    RIG: { PROF, LIP, MEM_R, MEM_H, NSEG, SPIKES, LEGA, pose: (m, M) => pose(m, M), legPose: (P, M, sd, k) => legPose(P, M, sd, k), headPose: (P, M) => headPose(P, M), feelerPose: (P, M, H, sd) => feelerPose(P, M, H, sd), airLabels: (c, FX, T, t, gpu) => drawAir(c, FX, T, t, gpu) },   // (v482 KB: the fight's skeleton for TAMMOR_GL)
+    get MODEL() { return GG(); }, preload(P) { const o = GG(); return o ? o.preload(P) : []; },   // (v482 KB)
     /* ---- the fight ---- */
     init(FX) { const M = FX.mem, m = FX.m; m.noTouch = true; m.act = 'enter';
       Object.assign(M, { mod: null, X: null, bt: 0, hd: Math.PI / 2, hdTo: Math.PI / 2, rise: 0, taut: 0, slack: 0, fold: 0, dim: 0, dent: 0, dentTo: 0, ripple: 0, slam: 0, glow: 0.2, glowTo: 0.2, hush: 0, hushTo: 0, rear: 0, rearTo: 0,
@@ -82,7 +86,7 @@ RiftFiend.define({ id: 'tammor', hpK: 1.25, dmgK: 1.25, name: 'Tammor', title: '
     ai(FX, m, dt) {
       const M = FX.mem, F = FX.S.fast; m.actT += dt; m.noTouch = true;
       switch (m.act) {
-        case 'prowl': prowl(FX, m, M, dt); if (m.actT > (FX.S.lv >= 3 ? 0.9 : 1.4) / F) { m.actT = 0; choose(FX, m); } break;
+        case 'prowl': prowl(FX, m, M, dt); if (m.actT > (FX.S.lv >= 3 ? 0.5 : 0.7) / F) { m.actT = 0; choose(FX, m); } break;   // (v482 KD: a shorter rest between phrases; was 0.9 : 1.4)
         case 'beat': case 'silence': phraseStep(FX, m, M, dt); break;
         case 'shuffle': shuffleStep(FX, m, M, dt); break;
         default: toProwl(FX, m, M);
@@ -141,9 +145,9 @@ RiftFiend.define({ id: 'tammor', hpK: 1.25, dmgK: 1.25, name: 'Tammor', title: '
       if (M.mod && M.mod.hush) M.mod.hush.on = false;
       return { title: 'THE DRUM FALLS SILENT', sub: 'Tammor the Living Drum folds its legs', col: BONE_HI, delay: 4.4, bannerAt: 1.8 }; },
     camFocus(FX, m) { const M = FX.mem, me = FX.me; if (!M || !M.stat || m.act === 'enter') return null; const x = m.x, y = m.y - 1.4, d = Math.hypot(x - me.x, y - me.y) || 1; return { x, y, k: Math.min(0.32, 3.2 / d) }; },
-    keep: { every: 2, pad: 3 },
-    draw(c, FX, m, X, Y, T, t) { drawTammor(c, FX, m, X, Y, T, t); },
-    drawFx(c, FX, T, t) { const M = FX.mem, m = FX.m; if (m && m.dead && M && M.end) drawTammor(c, FX, m, FX.sx(m.x), FX.sy(m.y), T, t); drawAir(c, FX, T, t); },
+    get keep() { return ggGPU() ? null : { every: 2, pad: 3 }; },   // (v482 KB: the GPU model drawn every frame in one pass)
+    draw(c, FX, m, X, Y, T, t) { { const o = GG(); if (o && o.draw(c, FX, m, X, Y, T, t)) return; } drawTammor(c, FX, m, X, Y, T, t); },   // (v482 KB)
+    drawFx(c, FX, T, t) { { const o = GG(); if (o && o.drawFx(c, FX, T, t)) return; } const M = FX.mem, m = FX.m; if (m && m.dead && M && M.end) drawTammor(c, FX, m, FX.sx(m.x), FX.sy(m.y), T, t); drawAir(c, FX, T, t); },   // (v482 KB: its light, its death and the labels on the GPU path)
   };
 
   /* ---------- the stage's rings ---------- */
@@ -191,8 +195,8 @@ RiftFiend.define({ id: 'tammor', hpK: 1.25, dmgK: 1.25, name: 'Tammor', title: '
     else say(FX, 'beat', 'THREEFOLD BEAT', 'The rings light in order, then strike in that order. A ring is SAFE once it has struck', CORAL_HI); }
   function mkBeat(FX, m, M, s) { const Ph = M.ph, X = Ph.X, C = Ph.C, t = Math.max(0.3, s.at - Ph.age), fn = (p, hit) => resolve(FX, FX.m, M, s, hit);
     let o;
-    if (s.kind === 'ring') { const R = M.mod.rings[s.ring]; o = { shape: 'ring', x: C.x, y: C.y, r0: R.r0, r1: R.r1, n: s.n, t, lead: t, dmg: m.dmg * 1.3, src: m, fn }; }
-    else if (s.kind === 'cone') o = { shape: 'cone', x: Ph.cx, y: Ph.cy, a: s.a, len: 13, spread: 0.44, r0: 0, n: s.n, t, lead: t, dmg: m.dmg * 1.5, src: m, fn, label: 'FRONTAL' };
+    if (s.kind === 'ring') { const R = M.mod.rings[s.ring]; o = { shape: 'ring', x: C.x, y: C.y, r0: R.r0, r1: R.r1, n: s.n, t, lead: t, dmg: m.dmg * 1.6, src: m, fn }; }   // (v482 KD: a missed ring costs more; was 1.3)
+    else if (s.kind === 'cone') o = { shape: 'cone', x: Ph.cx, y: Ph.cy, a: s.a, len: 13, spread: 0.44, r0: 0, n: s.n, t, lead: t, dmg: m.dmg * 1.85, src: m, fn, label: 'FRONTAL' };   // (v482 KD: was 1.5)
     else o = { shape: 'disc', x: m.x, y: m.y + 4.4, r1: 0.9, n: s.n, t, lead: t, hush: true, fn };
     if (X) return CHO.beat(X, o);
     // (no stage context: the fight's own telegraphs stand in, with the same timing)
@@ -247,7 +251,7 @@ RiftFiend.define({ id: 'tammor', hpK: 1.25, dmgK: 1.25, name: 'Tammor', title: '
     for (let k = 0; k < 40 && !to; k++) { const a = Math.random() * TAU, d = 2.5 + Math.random() * 5.5, x = C.x + Math.cos(a) * d, y = C.y + Math.sin(a) * d;
       if (Math.hypot(x - m.x, y - m.y) < 3.5) continue; if (Math.abs(x - C.x) < 3.4 && y < C.y + 1) continue; to = { x, y }; }
     if (!to) to = { x: C.x + (m.x > C.x ? -5 : 5), y: C.y + 2 };
-    const d = Math.hypot(to.x - m.x, to.y - m.y); m.act = 'shuffle'; m.actT = 0; M.sc = { t: 0, dur: (0.5 + d / 3.0) / F, x0: m.x, y0: m.y, x1: to.x, y1: to.y, a: Math.atan2(to.y - m.y, to.x - m.x) }; M.stat.shuffles++; FX.H.sfx.whoosh(); }
+    const d = Math.hypot(to.x - m.x, to.y - m.y); m.act = 'shuffle'; m.actT = 0; M.sc = { t: 0, dur: (0.35 + d / 4.0) / F /* v482 KD: a quicker shuffle between phrases (0.5 + d / 3.0) */, x0: m.x, y0: m.y, x1: to.x, y1: to.y, a: Math.atan2(to.y - m.y, to.x - m.x) }; M.stat.shuffles++; FX.H.sfx.whoosh(); }
   function shuffleStep(FX, m, M, dt) { const S = M.sc; if (!S) { toProwl(FX, m, M); return; } S.t += dt; const k = smooth(S.t / S.dur); m.x = lerp(S.x0, S.x1, k); m.y = lerp(S.y0, S.y1, k);
     M.hdTo = S.t < S.dur * 0.75 ? S.a : FX.angPet(m.x, m.y);
     if (S.t >= S.dur) { M.sc = null; toProwl(FX, m, M); } }
@@ -474,7 +478,7 @@ RiftFiend.define({ id: 'tammor', hpK: 1.25, dmgK: 1.25, name: 'Tammor', title: '
     c.fillStyle = BONE; for (let i = 0; i < 50; i++) { c.globalAlpha = 0.05 + R() * 0.18; c.beginPath(); c.arc(R() * W, R() * H, 0.5 + R() * 1.1, 0, TAU); c.fill(); } c.globalAlpha = 1; }
 
   /* ---------- on the floor, over the stage's rings: the shockwaves, SAFE, the rings going dark ---------- */
-  function ringLayer(c, FX) { const M = FX.mem, m = FX.m; if (!M || !M.stat || !M.mod) return; const C = M.mod.C, T = FX.Tz(), X0 = FX.sx(C.x), Y0 = FX.sy(C.y), rings = M.mod.rings;
+  function ringLayer(c, FX) { const M = FX.mem, m = FX.m; if (!M || !M.stat || !M.mod || M.kbGL) return; const C = M.mod.C, T = FX.Tz(), X0 = FX.sx(C.x), Y0 = FX.sy(C.y), rings = M.mod.rings;
     const ann = R => { c.beginPath(); c.arc(X0, Y0, R.r1 * T, 0, TAU); if (R.r0 > 0) { c.moveTo(X0 + R.r0 * T, Y0); c.arc(X0, Y0, R.r0 * T, 0, TAU, true); } };
     // the wave: a bright band running from the ring's inner edge to its outer
     for (const w of M.waves) { const R = rings[w.ring], u = w.t / w.life, r = lerp(R.r0, R.r1, smooth(u)) * T; c.save(); ann(R); c.clip(); c.globalCompositeOperation = 'lighter';
@@ -485,11 +489,11 @@ RiftFiend.define({ id: 'tammor', hpK: 1.25, dmgK: 1.25, name: 'Tammor', title: '
     for (let i = 0; i < 3; i++) { const k = M.darkR[i] || 0; if (k < 0.01) continue; c.save(); ann(rings[i]); c.fillStyle = rgba('#12060E', 0.42 * k); c.fill('evenodd'); c.restore(); } }
   function lab(c, X, Y, s, col, T, k) { c.save(); c.font = `900 ${Math.round(T * (k || 0.36))}px ${arcFont}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3.5; c.strokeStyle = 'rgba(8,8,12,.82)'; c.lineJoin = 'round'; c.strokeText(s, X, Y); c.fillStyle = col || '#FFFFFF'; c.fillText(s, X, Y); c.restore(); }
   /* ---------- in the air: the silence's mouth over the membrane, labels ---------- */
-  function drawAir(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!m || !M || !M.stat || m.dead) return; const sx = FX.sx, sy = FX.sy, pu = 0.5 + 0.5 * Math.sin(t * 8);
+  function drawAir(c, FX, T, t, gpu) { const M = FX.mem, m = FX.m; if (!m || !M || !M.stat || m.dead) return; const sx = FX.sx, sy = FX.sy, pu = 0.5 + 0.5 * Math.sin(t * 8);   // (v482 KB: gpu: the GPU path's labels, its falter told by a draining ring, no seconds)
     const X = sx(m.x), Y = sy(m.y) - T * 3.6;
     if (M.exposed) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.4 + 0.3 * pu; blitSized(c, glowSprite(CORAL_HI), X - T * 1.2, Y - T * 1.2, T * 2.4, T * 2.4); c.restore();
       CHO.badge(c, X, Y, T * 1.15, '', null, BONE_HI); CHO.hushIcon(c, X, Y, T * 0.72, BONE_HI, Math.max(2, T * 0.08)); lab(c, X, Y - T * 0.95, 'EXPOSED · ×1.75', CORAL_HI, T, 0.32); }
-    if (m.stunT > 0 && M.stunKind === 'falter') lab(c, X, Y + T * 0.2, `FALTERING ${m.stunT.toFixed(1)}s · ×1.75`, CORAL_HI, T, 0.34);
+    if (m.stunT > 0 && M.stunKind === 'falter') lab(c, X, Y + T * 0.2, gpu ? 'FALTERING · ×1.75' : `FALTERING ${m.stunT.toFixed(1)}s · ×1.75`, CORAL_HI, T, 0.34);   // (v482 KB)
     const Ph = M.ph; if (Ph) { const C = Ph.C;
       for (const s of Ph.slots) if (s.kind === 'ring' && s.fired) { const R = M.mod.rings[s.ring], rm = (R.r0 + R.r1) / 2; let best = null;   // (on the side of the ring away from the boss)
         for (const a of [Math.PI / 2, 0, Math.PI, Math.PI * 0.25, Math.PI * 0.75]) { const x = C.x + Math.cos(a) * rm, y = C.y + Math.sin(a) * rm, d = Math.hypot(x - m.x, y - m.y); if (!best || d > best[2] + 0.5) best = [x, y, d]; }

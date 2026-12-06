@@ -22,7 +22,7 @@
    chord, sags open when its ring breaks. Its fall: every pipe falls silent for two seconds (CHO.SEALING), then one gentle
    chord, and the heart closes into a motionless dark seed round the Rhythm Sigil; the sealing follows (the bell is the
    rift's reward). */
-RiftFiend.define({ id: 'heart', hpK: 1.3, dmgK: 1.3, name: 'The Heart That Hears', title: 'The Unfinished Chord', color: '#341C2F', glow: '#DA8F86', accent: '#F6BDB2', biome: 'resonance', r: 3.0, els: ['wind', 'dark'], phases: 3, cuts: [1, 0.7, 0.35] }, (() => {
+RiftFiend.define({ id: 'heart', hpK: 1.75, dmgK: 2.55,   /* v482 KD: Rift 11 25% harder than Rift 10 (tests/_kd-bench.js); before 1.3 / 1.3 */ name: 'The Heart That Hears', title: 'The Unfinished Chord', color: '#341C2F', glow: '#DA8F86', accent: '#F6BDB2', biome: 'resonance', r: 3.0, els: ['wind', 'dark'], phases: 3, cuts: [1, 0.7, 0.35] }, (() => {
   const { TAU, TN } = RiftFiend, K = DunFiend.KIT;
   const decay = (v, dt, k) => Math.max(0, (v || 0) - dt * k), toward = (v, w, dt, k) => (v || 0) + (w - (v || 0)) * Math.min(1, dt * k), lerp = (a, b, u) => a + (b - a) * u, smooth = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
   const sf = (FX, k, ...a) => { const s = FX.H && FX.H.sfx; if (s && s[k]) try { s[k](...a); } catch (e) {} };
@@ -55,6 +55,8 @@ RiftFiend.define({ id: 'heart', hpK: 1.3, dmgK: 1.3, name: 'The Heart That Hears
     m.x = tx + Math.sin(m.t * 3 + m.hk) * 0.08; m.y = ty; m.mode = 'hush';
     if (!m.settled) { m.settled = true; m.hp0 = m.hp; m.hushes = (m.hushes || 0) + 1; X.text(m.x, m.y - 1.4, 'HUSH', CORAL_HI, 15); if (X.sfx && X.sfx.hiss) X.sfx.hiss(0.5, 0.12, 900); }
     if (m.hp < m.hp0 - 0.5 || m.stun > 0) { m.settled = false; m.mode = null; m.hornCd = 6; m.interrupts = (m.interrupts || 0) + 1; X.text(m.x, m.y - 1.3, 'Interrupted!', CORAL_HI, 14); m.kbx = (m.x - X.me.x) * 2; m.kby = (m.y - X.me.y) * 2; } void h; }
+  /* (v482 KB) the GPU model (HEART_GL, 20zz3a): the seed in 3D from this fight's own state (RIG below); without it the 2D heart */
+  const GG = () => (typeof HEART_GL !== 'undefined' ? HEART_GL : null), ggGPU = () => { const o = GG(); return !!(o && o.gpu()); };
   return {
     arenaR: ARENA.R, carve: ARENA.carve, firstAct: 'idle', artY: 0.7,
     artPoses: [{ name: 'idle: floating, listening', mem: {} },
@@ -71,10 +73,12 @@ RiftFiend.define({ id: 'heart', hpK: 1.3, dmgK: 1.3, name: 'The Heart That Hears
     phaseNames: ['Pulse Measure', 'Dissonance', 'The Unfinished Chord'],
     start(C) { return ARENA.start(C); },
     props() { return []; },
-    drawProp(c, FX, p, X, Y, T, t) { if (p.kind === 'remains' && FX.m) { c.save(); paint(c, FX, FX.m, FX.sx(FX.m.x), FX.sy(FX.m.y), T, t); c.restore(); } },
+    drawProp(c, FX, p, X, Y, T, t) { if (p.kind === 'remains' && FX.m) { { const o = GG(); if (o && o.draw(c, FX, FX.m, FX.sx(FX.m.x), FX.sy(FX.m.y), T, t)) return; } c.save(); paint(c, FX, FX.m, FX.sx(FX.m.x), FX.sy(FX.m.y), T, t); c.restore(); } },   // (v482 KB: the closed seed on the GPU)
     paintGround(c, A2) { paintBowl(c, A2); },
     sky(c, W, H, t, cam, T) { paintCavern(c, W, H, T); },
-    overlay(c, FX, t, T) { drawOverlay(c, FX, t, T); },
+    overlay(c, FX, t, T) { { const o = GG(); if (o && o.overlay(c, FX, t, T)) return; } drawOverlay(c, FX, t, T); },   // (v482 KB: its ground on the GPU)
+    RIG: { ZC, RS, GAPS, GW, QAM, TEND, TANCH, poseOf: (M, hb) => poseOf(M, hb), hbOf: (FX, M) => hbOf(FX, M), demoMem: (FX, m) => demoMem(FX, m), bodyLabels: (c, FX, m, X, Y, T, t) => bodyLabels(c, FX, m, X, Y, T, t), fxLabels: (c, FX, T, t, gpu) => drawFx(c, FX, T, t, gpu) },   // (v482 KB: the fight's state for HEART_GL)
+    get MODEL() { return GG(); }, preload(P) { const o = GG(); return o ? o.preload(P) : []; },   // (v482 KB)
     camFocus(FX, m) { const M = FX.mem; if (!M.P) return null;
       if (m.dead) return M.deadT != null && M.deadT < 6 ? { x: m.x, y: m.y - 2, k: 0.75, zoom: 0.5 } : null;
       if (m.act === 'enter') return { x: m.x, y: m.y - 2.5, k: 0.85, zoom: 0.5 };
@@ -91,7 +95,7 @@ RiftFiend.define({ id: 'heart', hpK: 1.3, dmgK: 1.3, name: 'The Heart That Hears
       if (lv >= 3) { M.nextAct = 'chord'; M.picks = 0; dismissMoths(FX); FX.H.banner('THE UNFINISHED CHORD', 'Charge the lit drum pad during the first three steps; stand in its shelter for the fourth', CORAL_HI, 3, true); } },
     ai(FX, m, dt) { const M = FX.mem, lv = FX.S.lv; m.actT += dt; m.noTouch = true;
       switch (m.act) {
-        case 'idle': if (m.actT > (lv >= 3 ? 1.0 : lv >= 2 ? 1.15 : 1.3) / FX.S.fast) choose(FX, m); break;
+        case 'idle': if (m.actT > (lv >= 3 ? 0.55 : lv >= 2 ? 0.65 : 0.75) / FX.S.fast) choose(FX, m); break;   // (v482 KD: a shorter rest between acts; was 1.0 : 1.15 : 1.3)
         case 'measure': case 'dissonance': if (measureTick(FX, m, dt)) endAct(FX, m); break;
         case 'swell': if (swellTick(FX, m, dt)) endAct(FX, m); break;
         case 'rest': if (restTick(FX, m, dt)) endAct(FX, m); break;
@@ -126,9 +130,9 @@ RiftFiend.define({ id: 'heart', hpK: 1.3, dmgK: 1.3, name: 'The Heart That Hears
       easePose(FX, m, dt); },
     dmgK(FX, m) { const M = FX.mem, me = FX.me; M.recoil = Math.max(M.recoil || 0, 0.5); M.recoilS = me.x < m.x ? 1 : -1; return m.stunT > 0 ? 1 : 0.6; },
     onWeakHit(FX) { const M = FX.mem; M.recoil = 1; M.recoilS = FX.me.x < FX.m.x ? 1 : -1; },
-    keep: { every: 2, pad: 3 },
-    draw(c, FX, m, X, Y, T, t) { Y += (m.z || 0) * T * 4; paint(c, FX, m, X, Y, T, t); },
-    drawFx(c, FX, T, t) { drawFx(c, FX, T, t); },
+    get keep() { return ggGPU() ? null : { every: 2, pad: 3 }; },   // (v482 KB: the GPU model drawn every frame in one pass)
+    draw(c, FX, m, X, Y, T, t) { Y += (m.z || 0) * T * 4; { const o = GG(); if (o && (FX.S && FX.S.started ? !(m.dead && !FX.mem.rem) : true) && o.draw(c, FX, m, X, Y, T, t)) return; } paint(c, FX, m, X, Y, T, t); },   // (v482 KB)
+    drawFx(c, FX, T, t) { { const o = GG(); if (o && o.drawFx(c, FX, T, t)) return; } drawFx(c, FX, T, t); },   // (v482 KB: its light and the labels on the GPU path)
   };
 
   /* ---------- the fight's pieces ---------- */
@@ -152,7 +156,7 @@ RiftFiend.define({ id: 'heart', hpK: 1.3, dmgK: 1.3, name: 'The Heart That Hears
     M.inhale = toward(M.inhale, M.inhaleW || 0, dt, M.inhaleW ? 2.2 : 5); M.chord = toward(M.chord, M.chordW || 0, dt, M.chordW ? 1.6 : 2.4); M.pulse = toward(M.pulse, M.pulseW || 0, dt, M.pulseW ? 6 : 2);
     M.rest = toward(M.rest, M.restW || 0, dt, 2); M.all = toward(M.all, M.allW || 0, dt, 3); M.open = toward(M.open, m.stunT > 0 && !m.dead ? 1 : 0, dt, m.stunT > 0 ? 2.4 : 1.6); }
   /* a quadrant's strike as a CHO beat (an annular wedge from the dais to the rim) */
-  function sector(FX, m, q, o) { const C = FX.C, R = ARENA.R; return Object.assign({ shape: 'sector', x: C.x, y: C.y, r0: 0, r1: R - 0.3, a0: QA0(q), a1: QA0(q) + Math.PI / 2, dmg: m.dmg * 1.15, src: m }, o || {}); }
+  function sector(FX, m, q, o) { const C = FX.C, R = ARENA.R; return Object.assign({ shape: 'sector', x: C.x, y: C.y, r0: 0, r1: R - 0.3, a0: QA0(q), a1: QA0(q) + Math.PI / 2, dmg: m.dmg * 1.45 /* v482 KD: a missed quadrant costs more (1.15) */, src: m }, o || {}); }
   function onStrike(FX, m, b, hit) { const M = FX.mem, mod = modOf(FX), C = FX.C; if (m.dead) return; const q = b.q; M.strike = 1; M.qStruck[q] = FX.g.t; if (b.echo) { M.stat.echoes++; if (hit) M.stat.echoHit++; M.shiver = 1; } else { M.stat.strikes++; if (hit) M.stat.strikeHit++; }
     M.log.push({ q, n: b.n, echo: !!b.echo, hit, t: +FX.g.t.toFixed(2) }); if (M.log.length > 40) M.log.shift();
     if (mod && mod.quads) mod.quads[q].struck = 1; const am = QAM[q]; FX.H.ring(C.x + Math.cos(am) * 9, C.y + Math.sin(am) * 9, 0.5, 7, 0.45, b.echo ? CORAL : CORAL_HI, 0.3); FX.H.shake(3, 0.12); }
@@ -161,7 +165,7 @@ RiftFiend.define({ id: 'heart', hpK: 1.3, dmgK: 1.3, name: 'The Heart That Hears
     const order = shuffle([0, 1, 2, 3]).slice(0, 3), lead = (echo ? 3.0 : 3.3) / f, gap = (echo ? 1.8 : 1.5) / f, beats = [];
     M.inhaleW = 1; M.A = { kind: 'measure', t: 0, order, beats, lead, gap, end: lead + gap * 2 + 1.1 / f };
     if (RX) { const ps = CH.phrase(RX, order.map((q, i) => sector(FX, m, q, { fn: (p, hit) => onStrike(FX, m, beats[i], hit) })), { lead, gap }); ps.forEach((p, i) => beats.push({ p, q: order[i], n: i + 1, echo: false }));
-      if (echo) { const k = Math.random() < 0.5 ? 0 : 1, q = order[k], t = lead + k * gap + gap * 0.5, b = { q, n: `${k + 1}'`, echo: true }; b.p = CH.beat(RX, sector(FX, m, q, { n: b.n, t, lead: t, echo: true, dmg: m.dmg, fn: (p, hit) => onStrike(FX, m, b, hit) })); beats.push(b); M.A.echo = b; } }
+      if (echo) { const k = Math.random() < 0.5 ? 0 : 1, q = order[k], t = lead + k * gap + gap * 0.5, b = { q, n: `${k + 1}'`, echo: true }; b.p = CH.beat(RX, sector(FX, m, q, { n: b.n, t, lead: t, echo: true, dmg: m.dmg * 1.25 /* v482 KD (x1) */, fn: (p, hit) => onStrike(FX, m, b, hit) })); beats.push(b); M.A.echo = b; } }
     if (echo) { say(FX, 'dis', 'DISSONANCE', 'One quadrant echoes off the beat (the smaller second outline): wait for it before stepping in', CORAL_HI); if (lv === 2) maybeMoths(FX, m); }
     else say(FX, 'measure', 'PULSE MEASURE', 'Three quadrants light on its ring, numbered: they strike in that order. One is never struck; a struck one is safe', CORAL_HI);
     sf(FX, 'hum'); }
@@ -172,7 +176,7 @@ RiftFiend.define({ id: 'heart', hpK: 1.3, dmgK: 1.3, name: 'The Heart That Hears
     say(FX, 'swell', 'IT SWELLS', 'A ring of sound breaks round the heart: step back off the dais', CORAL_HI); }
   function swellTick(FX, m, dt) { const M = FX.mem, A = M.A; if (!A) return true; A.t += dt; return A.t >= A.end; }
   /* ---- a rest: an empty bar; it settles low and listens (a moment to strike) ---- */
-  function startRest(FX, m) { const M = FX.mem; M.restW = 1; M.A = { kind: 'rest', t: 0, end: 2.4 / FX.S.fast, beats: [] }; FX.H.text(m.x, m.y - 6.5, 'a rest', BONE_HI, 13); }
+  function startRest(FX, m) { const M = FX.mem; M.restW = 1; M.A = { kind: 'rest', t: 0, end: 1.6 / FX.S.fast /* v482 KD: a shorter empty bar (2.4) */, beats: [] }; FX.H.text(m.x, m.y - 6.5, 'a rest', BONE_HI, 13); }
   function restTick(FX, m, dt) { const M = FX.mem, A = M.A; if (!A) return true; A.t += dt; if (A.t > A.end - 0.5) M.restW = 0; return A.t >= A.end; }
   /* ---- The Unfinished Chord: three steps, a lit pad to charge, its shelter, a sustained pulse, the ring opens ---- */
   function startChord(FX, m) { const M = FX.mem, RX = rxOf(FX), mod = modOf(FX), me = FX.me, f = FX.S.fast, C = FX.C; M.stat.chords++;
@@ -191,7 +195,7 @@ RiftFiend.define({ id: 'heart', hpK: 1.3, dmgK: 1.3, name: 'The Heart That Hears
     if (!domeUp) pad.shelterOn = false;
     if (A.sus) { const S = A.sus, at = [0, 0.9, 1.8]; S.t += dt;
       while (S.ticks < at.length && S.t >= at[S.ticks]) { S.ticks++; const sh = RX && CH.sheltered(RX, me.x, me.y);
-        if (!me.dead && !sh && !me.dodge) { M.stat.chordHit++; A.hitAny = true; FX.hurt(m.dmg * 0.85); } else if (sh) { M.stat.chordSafe++; A.safeAny = true; }
+        if (!me.dead && !sh && !me.dodge) { M.stat.chordHit++; A.hitAny = true; FX.hurt(m.dmg * 1.1 /* v482 KD: out of the shelter costs more (0.85) */); } else if (sh) { M.stat.chordSafe++; A.safeAny = true; }
         FX.H.ring(m.x, m.y, 2, ARENA.R + 0.5, 0.7, CORAL_HI, 0.35); if (!lowFx()) FX.H.shake(3, 0.2); }
       if (S.t >= 2.1) { openRing(FX, m, !A.hitAny); return true; } }
     return false; }
@@ -407,6 +411,10 @@ RiftFiend.define({ id: 'heart', hpK: 1.3, dmgK: 1.3, name: 'The Heart That Hears
       if (A.n != null) CH.badge(c, b[0], b[1], s, A.n, A.f, A.warn ? WARN : rgba(WARN, 0.75));
       if (A.en != null) { const e = [b[0] + Math.cos(am) * S * 0.3, b[1] + (far ? -0.22 : 0.24) * S]; CH.badge(c, e[0], e[1], s * 0.68, A.en, A.ef, CORAL_HI); c.save(); c.strokeStyle = rgba(CORAL_HOT, 0.9); c.lineWidth = 1.5; c.beginPath(); c.arc(e[0], e[1], s * 0.44, 0, TAU); c.stroke(); c.restore(); } }
     if (all > 0.3 && !arcs.some(a => a)) { const b = L(0, -1.6); CH.badge(c, b[0], b[1], S * 0.36, 4, null, GOLD_HI); } }
+  /* (v482 KB) the ring's symbols and numbered badges over the GPU model (HEART_GL), in the same screen mapping as paint() */
+  function bodyLabels(c, FX, m, X, Y, T, t) { const started = FX.S && FX.S.started, M = started ? FX.mem : demoMem(FX, m); if ((M.rise == null ? 1 : M.rise) < 0.999) return; const hb = hbOf(FX, M), P = poseOf(M, hb), hx = X + P.jx * T, hy = Y - P.z * T, S = RS * T * P.sc;
+    const L = (px, py) => { const x = px * S * P.sx, y = py * S * P.sy, cs = Math.cos(P.tilt), sn = Math.sin(P.tilt); return [hx + x * cs - y * sn, hy + x * sn + y * cs]; };
+    c.save(); ringSymbols(c, M, P, L, S); arcBadges(c, M, P, L, S); c.restore(); }
   /* the quadrants' symbols on the near medallions (in screen space: embossed, a dark cut and a lit ridge) */
   function ringSymbols(c, M, P, L, S) { if (!CH) return; const seed = P.seed, r = RING.h * 0.72 * S;
     for (let q = 0; q < 4; q++) { const am = QAM[q]; if (Math.sin(am) < 0.2) continue; const p0 = ringPt(am, 0, P, M), p = L(p0[0], p0[1]);
@@ -420,22 +428,22 @@ RiftFiend.define({ id: 'heart', hpK: 1.3, dmgK: 1.3, name: 'The Heart That Hears
   function drawOverlay(c, FX, t, T) { const M = FX.mem, m = FX.m; if (!M || !M.P || !m) return; const hb = hbOf(FX, M), P = poseOf(M, hb); c.save(); groundLayer(c, FX, M, FX.sx(m.x), FX.sy(m.y), T, hb, P); c.restore(); }
   /* ---------- over everything: the weak point's call, the chord's countdown and its pad, the pulse, horn numbers ---------- */
   function cdLabel(c, s, x, y, T, col, sz) { c.save(); c.font = `900 ${Math.max(11, Math.round(sz || T * 0.5))}px ${arcFont}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = 'rgba(10,4,8,.85)'; c.strokeText(s, x, y); c.fillStyle = col || '#FFFFFF'; c.fillText(s, x, y); c.restore(); }
-  function drawFx(c, FX, T, t) { const M = FX.mem, m = FX.m; if (!m || !M.P) return; const mod = modOf(FX), C = FX.C; c.save();
+  function drawFx(c, FX, T, t, gpu) { const M = FX.mem, m = FX.m; if (!m || !M.P) return; const mod = modOf(FX), C = FX.C; c.save();   // (v482 KB: gpu: the GPU path's labels only, its counts told by draining rings)
     // the weak point
-    const w = FX.S.weak.under; if (w && !w.dead && !m.dead) { const X = FX.sx(w.x), Y = FX.sy(w.y), pu = 0.5 + 0.5 * Math.sin(t * 6), open = m.stunT > 0; c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = open ? GOLDL : CORAL_HI; c.globalAlpha = (open ? 0.6 : 0.3) + 0.3 * pu; c.lineWidth = Math.max(2, T * 0.1); c.beginPath(); c.arc(X, Y, T * (w.r + 0.15 + pu * 0.12), 0, TAU); c.stroke(); c.restore();
-      if (open) cdLabel(c, `RING OPEN · LOWER SURFACE ×2 · ${Math.ceil(m.stunT)}`, X, Y + T * (w.r + 0.8), T, GOLDL, T * 0.42); else if (!M.seen.weakTold || M.bt % 12 < 3) { M.seen.weakTold = true; cdLabel(c, 'LOWER SURFACE ×1.5', X, Y + T * (w.r + 0.7), T, CORAL_HI, T * 0.34); } }
+    const w = FX.S.weak.under; if (w && !w.dead && !m.dead) { const X = FX.sx(w.x), Y = FX.sy(w.y), pu = 0.5 + 0.5 * Math.sin(t * 6), open = m.stunT > 0; c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = open ? GOLDL : CORAL_HI; c.globalAlpha = (open ? 0.6 : 0.3) + 0.3 * pu; c.lineWidth = Math.max(2, T * 0.1); c.beginPath(); c.arc(X, Y, T * (w.r + 0.15 + pu * 0.12), 0, TAU); if (!gpu) c.stroke(); c.restore();
+      if (open) cdLabel(c, gpu ? 'RING OPEN · LOWER SURFACE ×2' : `RING OPEN · LOWER SURFACE ×2 · ${Math.ceil(m.stunT)}`, X, Y + T * (w.r + 0.8), T, GOLDL, T * 0.42); else if (!M.seen.weakTold || M.bt % 12 < 3) { M.seen.weakTold = true; cdLabel(c, 'LOWER SURFACE ×1.5', X, Y + T * (w.r + 0.7), T, CORAL_HI, T * 0.34); } }
     // the horns: each lit quadrant's number on its resonator (unless a moth has hushed it)
     if (mod && mod.horns) for (const h of mod.horns) { const A = (M.arcs || [])[h.i]; if (!A || A.n == null || h.obscured) continue; const am = QAM[h.i], X = FX.sx(h.x - Math.cos(am) * 1.6), Y = FX.sy(h.y - Math.sin(am) * 1.6) - T * 2.4; if (CH) CH.badge(c, X, Y, T * 0.62, A.n, A.f, A.warn ? WARN : rgba(WARN, 0.7)); }
     // the chord: the lit pad called out with the step it must be charged by; the sustained pulse breaking over the bowl
     const A = M.A; if (A && A.kind === 'chord') { const pad = A.pad, X = FX.sx(pad.x), Y = FX.sy(pad.y), bob = Math.abs(Math.sin(t * 4)) * T * 0.25, left = Math.max(0, A.T4 - A.t);
-      if (!A.sus) { c.save(); c.fillStyle = pad.full ? BONE_HI : CORAL_HI; c.strokeStyle = 'rgba(10,4,8,.8)'; c.lineWidth = 2; c.beginPath(); c.moveTo(X, Y - T * 1.9 - bob); c.lineTo(X - T * 0.36, Y - T * 2.45 - bob); c.lineTo(X + T * 0.36, Y - T * 2.45 - bob); c.closePath(); c.fill(); c.stroke(); c.restore();
-        cdLabel(c, pad.full ? (pad.shelterOn ? `IN THE SHELTER · ${Math.ceil(left)}` : 'CHARGED · its dome rises after step 3') : `CHARGE THE DRUM · ${Math.round(pad.charge / pad.need * 100)}%`, X, Y - T * 2.85 - bob, T, pad.full ? BONE_HI : CORAL_HI, T * 0.4);
-        if (A.t > A.step3T) cdLabel(c, `THE WHOLE BOWL SOUNDS IN ${Math.ceil(left)}`, FX.sx(m.x), FX.sy(m.y) + T * 4.9, T, WARN, T * 0.5); }
-      else { const u = A.sus.t / 2.1; c.save(); c.globalCompositeOperation = 'lighter'; for (let k = 0; k < 3; k++) { const r = ((u * 2.2 + k / 3) % 1) * (ARENA.R + 1) * T; c.strokeStyle = rgba(k % 2 ? CORAL_HI : WARN, 0.55 * (1 - r / ((ARENA.R + 1) * T))); c.lineWidth = Math.max(3, T * 0.35); c.beginPath(); c.arc(FX.sx(m.x), FX.sy(m.y), r, 0, TAU); c.stroke(); } c.restore();
-        if (pad.full && pad.shelterOn) { const R2 = (pad.shelterR || 2.9) * T; c.save(); c.strokeStyle = rgba(BONE_HI, 0.85); c.lineWidth = Math.max(2.5, T * 0.12); c.beginPath(); c.arc(X, Y, R2, 0, TAU); c.stroke(); c.restore(); }
+      if (!A.sus) { c.save(); if (gpu) c.globalAlpha = 0; c.fillStyle = pad.full ? BONE_HI : CORAL_HI; c.strokeStyle = 'rgba(10,4,8,.8)'; c.lineWidth = 2; c.beginPath(); c.moveTo(X, Y - T * 1.9 - bob); c.lineTo(X - T * 0.36, Y - T * 2.45 - bob); c.lineTo(X + T * 0.36, Y - T * 2.45 - bob); c.closePath(); c.fill(); c.stroke(); c.restore();
+        cdLabel(c, pad.full ? (pad.shelterOn ? (gpu ? 'IN THE SHELTER' : `IN THE SHELTER · ${Math.ceil(left)}`) : 'CHARGED · its dome rises after step 3') : `CHARGE THE DRUM · ${Math.round(pad.charge / pad.need * 100)}%`, X, Y - T * 2.85 - bob, T, pad.full ? BONE_HI : CORAL_HI, T * 0.4);
+        if (A.t > A.step3T) cdLabel(c, gpu ? 'THE WHOLE BOWL WILL SOUND' : `THE WHOLE BOWL SOUNDS IN ${Math.ceil(left)}`, FX.sx(m.x), FX.sy(m.y) + T * 4.9, T, WARN, T * 0.5); }
+      else { const u = A.sus.t / 2.1; c.save(); c.globalCompositeOperation = 'lighter'; if (gpu) c.globalAlpha = 0; for (let k = 0; k < 3; k++) { const r = ((u * 2.2 + k / 3) % 1) * (ARENA.R + 1) * T; c.strokeStyle = rgba(k % 2 ? CORAL_HI : WARN, 0.55 * (1 - r / ((ARENA.R + 1) * T))); c.lineWidth = Math.max(3, T * 0.35); c.beginPath(); c.arc(FX.sx(m.x), FX.sy(m.y), r, 0, TAU); c.stroke(); } c.restore();
+        if (pad.full && pad.shelterOn && !gpu) { const R2 = (pad.shelterR || 2.9) * T; c.save(); c.strokeStyle = rgba(BONE_HI, 0.85); c.lineWidth = Math.max(2.5, T * 0.12); c.beginPath(); c.arc(X, Y, R2, 0, TAU); c.stroke(); c.restore(); }
         cdLabel(c, 'THE UNFINISHED CHORD', FX.sx(m.x), FX.sy(m.y) + T * 4.9, T, CORAL_HOT, T * 0.55); } }
     // the fall's gentle chord: three gold rings opening slowly from the seed
-    if (M.chordRings && M.chordRings.length) { const X = FX.sx(m.x), Y = FX.sy(m.y) - T * 1.6; c.save(); c.globalCompositeOperation = 'lighter'; for (const v of M.chordRings) { if (v <= 0 || v > 2.6) continue; const u = v / 2.6, r = T * (0.8 + u * 9); c.strokeStyle = rgba(GOLD_HI, 0.6 * (1 - u)); c.lineWidth = Math.max(1.5, T * 0.12 * (1 - u * 0.6)); c.beginPath(); c.ellipse(X, Y, r, r * 0.8, 0, 0, TAU); c.stroke(); } c.restore(); }
+    if (M.chordRings && M.chordRings.length && !gpu) { const X = FX.sx(m.x), Y = FX.sy(m.y) - T * 1.6; c.save(); c.globalCompositeOperation = 'lighter'; for (const v of M.chordRings) { if (v <= 0 || v > 2.6) continue; const u = v / 2.6, r = T * (0.8 + u * 9); c.strokeStyle = rgba(GOLD_HI, 0.6 * (1 - u)); c.lineWidth = Math.max(1.5, T * 0.12 * (1 - u * 0.6)); c.beginPath(); c.ellipse(X, Y, r, r * 0.8, 0, 0, TAU); c.stroke(); } c.restore(); }
     c.restore(); }
 
   /* ---------- the bowl: near-black maroon stone in courses round a dark dais, a bone-and-gold lip, darkness beyond ---------- */

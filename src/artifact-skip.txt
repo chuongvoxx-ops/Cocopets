@@ -15,10 +15,4 @@
 
 # (v481 CE: Rift 10, The Sea of Fallen Colours (+ Sagittarius gate), rebuilt and back in the artifact: its block removed (with CE's 20zo3/20zo3b/20zo4, CM's 20zo5 and CB's 20zqa/20zra/20zsa))
 
-# Rift 11, The Choir Before Creation (+ Leo gate)
-20zy-rift-11-stages.js
-20zy2-rift-11-choir.js
-20zz-rift-gate-leo.js
-20zz1-rift-fiend-choir-1.js
-20zz2-rift-fiend-choir-2.js
-20zz3-rift-fiend-choir-3.js
+# (v482 KE: Rift 11, The Choir Before Creation (+ Leo gate), rebuilt and back in the artifact: its block removed (with KE's 20zy3/20zy3b/20zy4, KM's 20zy5 and KB's 20zz1a/20zz2a/20zz3a))
