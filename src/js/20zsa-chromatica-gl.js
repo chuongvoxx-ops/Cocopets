@@ -10,6 +10,11 @@
    THE RIBBONS: two thick crescent slabs (amber, cyan; their faces with a shade along the inner edge, a pale outer edge and a light
    line, their edges darker) orbiting on their tilted planes, flying out flat along their bands, sweeping, coming home. THE THIRD RING:
    three broken white arcs about it in the final stage, filling as the Conjunction counts down (its symbols stay the 2D's).
+   (round 2: lit as Rift 03's bosses: the sphere obsidian (near black volcanic glass, conchoidal ripples, mirror reflections, a
+   thin-film sheen); each fissure a rift between raised lips, white-hot at its bottom, its colour bleeding out over the glass in veins;
+   the eye a wet veined eyeball bulging from the lens between obsidian lids, a round fibrous iris with a dark limbal ring, two
+   catchlights, its pupil dilating while a blow is readied; the amber ribbon molten metal (hammered, glowing seams, heat crawling), the
+   cyan crystal (fractures inside, bright edges, glints).)
    Draws: the sphere with its fissures, the ribbons (one mesh, rewritten each frame), the eye while open, the ring while risen: 2-4.
    Its light (one FGFX pass in the air): its pull on the light, the shield's wall of light, the eye beam, the drops falling, the
    motes' glow, the open eye's target ring, the mark's draining ring over the pet (no countdown numbers), the white star and the sigil
@@ -34,13 +39,14 @@ const CHROMA_GL = (() => {
   // the sphere and its three fissures (strips on its surface, edge across them), in its own unturned frame
   function sphereMesh(R0, C) { const B = GLM.builder(C.q); B.ell([0, 0, 0], [1, 1, 1], MAT.SPH, { seg: C.sph, rings: C.sph >> 1 }); const M0 = B.done(), R = C3.raw();
     R0.FIS.forEach((F, fi) => { const pts = []; for (let j = 0; j < F.length - 1; j++) for (let s = 0; s < 3; s++) { const u = s / 3; pts.push([lerp(F[j][0], F[j + 1][0], u), lerp(F[j][1], F[j + 1][1], u)]); } pts.push(F[F.length - 1]);
-      const P = pts.map(q => sphL(q[0], q[1], 1)), m = MAT.FIS + fi * 0.1, w = 0.1, rows = [];
-      for (let i = 0; i < P.length; i++) { const tg = vnrm(vsub(P[Math.min(P.length - 1, i + 1)], P[Math.max(0, i - 1)])), n = vnrm(P[i]), sd = vnrm(vcross(n, tg)), ww = w * (i === 0 || i === P.length - 1 ? 0.4 : 1);
-        rows.push([R.v(vmul(vadd(P[i], vmul(sd, -ww)), 1.006), n, m, 0, 1), R.v(vmul(P[i], 1.008), n, m, 0.5, 1), R.v(vmul(vadd(P[i], vmul(sd, ww)), 1.006), n, m, 1, 1)]); }
-      for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < 2; k++) { const a = rows[i][k], b = rows[i][k + 1], c = rows[i + 1][k + 1], d = rows[i + 1][k]; R.tri(a, b, c); R.tri(a, c, d); } });
+      const P = pts.map(q => sphL(q[0], q[1], 1)), m = MAT.FIS + fi * 0.1, w = 0.075, rows = [];   /* (round 2: a rift between raised lips, its colour bleeding out over the glass: bleed, lip, bottom, lip, bleed) */
+      for (let i = 0; i < P.length; i++) { const tg = vnrm(vsub(P[Math.min(P.length - 1, i + 1)], P[Math.max(0, i - 1)])), n = vnrm(P[i]), sd = vnrm(vcross(n, tg)), en = i === 0 || i === P.length - 1 ? 0.35 : 1, ww = w * en * (0.8 + 0.4 * Math.sin(i * 1.7)), wb = ww * 3.2, hl = 1 + 0.045 * en;
+        const at = (o, r, e, nn) => R.v(vmul(vnrm(vadd(P[i], vmul(sd, o))), r), nn, m, e, 1);
+        rows.push([at(-wb, 1.004, 0, n), at(-ww, hl, 0.25, vnrm(vadd(n, vmul(sd, 0.6)))), at(0, 1.006, 0.5, n), at(ww, hl, 0.75, vnrm(vsub(n, vmul(sd, 0.6)))), at(wb, 1.004, 1, n)]); }
+      for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < 4; k++) { const a = rows[i][k], b = rows[i][k + 1], c = rows[i + 1][k + 1], d = rows[i + 1][k]; R.tri(a, b, c); R.tri(a, c, d); } });
     const M1 = R.done(); return S3.group([M0, M1]); }
   // the ribbons: for each, four strips of its slab (top face, bottom face, outer edge, inner edge), one mesh
-  function ribMesh(C) { return C3.multiGrid(8, C.n, 1, (i, j, k) => { const rb = k >> 2, part = k & 3; return [part < 2 ? j : 0.5, 1, MAT.RIB + (part < 2 ? rb * 0.1 : 0.2 + rb * 0.1)]; }, MAT.RIB); }
+  function ribMesh(C) { return C3.multiGrid(8, C.n, 1, (i, j, k) => { const rb = k >> 2, part = k & 3; return [part < 2 ? j : 0.5, i / C.n, MAT.RIB + (part < 2 ? rb * 0.1 : 0.2 + rb * 0.1)]; }, MAT.RIB); }   // (round 2: ao along it, for its surface's detail)
   // the eye: a patch of the sphere's surface (rewritten as it opens), edge / ao its lens coordinates
   function eyeMesh() { return Y.mkGrid(14, 8, (i, j) => [i / 14, j / 8, MAT.LENS], MAT.LENS); }
   // the third ring: three broken arcs (edge along each, ao its index + across), in the view's own plane
@@ -69,9 +75,11 @@ const CHROMA_GL = (() => {
     // the eye: the comet's fissure opened (a lens on the sphere's own curve, at longitude 0 in its turned frame)
     const eo = sm(M.eye || 0); if (eo > 0.02 && fade > 0.05) { const EM = ME['eye' + L], ew = 0.62 * 1.12, eh = 0.34 * 1.25 * eo;
       // (edge grows to the screen's right as it faces you: longitude falls that way; ao grows downward)
-      for (let j = 0; j <= 8; j++) for (let i = 0; i <= 14; i++) { const p = sphL(-(i / 14 * 2 - 1) * ew, -(j / 8 * 2 - 1) * eh, 1.014), q = (j * 15 + i) * 3; EM.pos[q] = p[0]; EM.pos[q + 1] = p[1]; EM.pos[q + 2] = p[2]; }
+      for (let j = 0; j <= 8; j++) for (let i = 0; i <= 14; i++) { const xu = i / 14 * 2 - 1, yu = j / 8 * 2 - 1, p = sphL(-xu * ew, -yu * eh, 1.014 + 0.085 * eo * (1 - xu * xu) * (1 - yu * yu)), q = (j * 15 + i) * 3; EM.pos[q] = p[0]; EM.pos[q + 1] = p[1]; EM.pos[q + 2] = p[2]; }
       Y.gridNormals(EM, false); const me = FX.me || { x: m.x, y: m.y + 8 }, blind = M.why === 'blind' && m.stunT > 0;
-      items.push({ mesh: EM, R: Rz, o: ctr, sc: [sr, sr, sr], glow: eo, spill: 0.5 + 0.5 * cl((me.x - m.x) / 10, -1, 1), wear: 0.5 + 0.5 * cl((me.y - m.y) / 10, -0.5, 1), kind: blind ? 1 : 0, fx: 1 - (M.fisK == null ? 1 : M.fisK), outline: false }); }
+      /* (round 2) its pupil dilates while a blow is readied (the fight's tells up), narrows when it is struck */
+      const dT = (FX.S && FX.S.tele && FX.S.tele.length ? 0.9 : 0) + (M.bur ? 0.5 : 0), dl = M.cbDil == null || M.cbDilT == null ? dT : M.cbDil + (dT - M.cbDil) * (1 - Math.exp(-cl(bt - M.cbDilT, 0, 0.1) * 5)); M.cbDil = dl; M.cbDilT = bt;
+      items.push({ mesh: EM, R: Rz, o: ctr, sc: [sr, sr, sr], glow: eo + (eo > 0.98 ? cl(dl - (M.recoil || 0)) : 0), spill: 0.5 + 0.5 * cl((me.x - m.x) / 10, -1, 1), wear: 0.5 + 0.5 * cl((me.y - m.y) / 10, -0.5, 1), kind: blind ? 1 : 0, fx: 1 - (M.fisK == null ? 1 : M.fisK), outline: false }); }
     // the ribbons: home on their tilted orbits or flown out flat along their bands (blended as the 2D blends them), each a slab
     const RM = ME['rib' + L], N = C.n;
     R0.RIB.forEach((rib, k) => { const rs = M.rs ? M.rs[k] : { out: 0, rad: rib.R, sweep: 0 }, e = sm(rs.out || 0), flown = (rs.out || 0) > 0.02, yw = rib.yaw + Math.sin(bt * 0.05 + k * 1.7) * 0.35, tl = rib.tilt + Math.sin(bt * 0.21 + k * 2) * 0.06, cy = Math.cos(yw), sy = Math.sin(yw), ct = Math.cos(tl), st = Math.sin(tl);

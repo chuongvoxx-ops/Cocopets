@@ -10,8 +10,13 @@
    and drifting, rearing up over the bell and slamming down their lanes, lying on the floor when it rests (the tips amber).
    THE FRAGMENTS: three turning bipyramids of light (amber, cyan, white) circling inside the bell; the bright one comes forward and
    blazes. Its light (one FGFX pass in the air): the fragments' glows, the bright one's turning rays, the core's star while it rests, the
-   seal's pale shell, the comets coming down, the beams, the orb, a burst at each phase. Draws: the bell (one dynamic mesh, rewritten
-   each frame: ~350 facets), the tentacles (one mesh of four tubes), the fragments (one group): 3.
+   seal's pale shell, the comets coming down, the beams, the orb, a burst at each phase.
+   (round 2: a vast deep-sea star-jelly lit as Rift 03's bosses: the dome a smooth grid of deep indigo gel faked opaque (light through
+   its thin rim, a nebula of stars inside at two depths, radial canals and the ring canal with light running down them, four gonads, a
+   wet sheen) with a frilled skirt rippling under the rim, flaring wider and flatter as a tentacle rears; the segments kept as lappets;
+   the tentacles translucent with rings of stinging nodes and a bioluminescent pulse; twelve long trailing filaments draped over the
+   sand; the fragments jagged burning glass.) Draws: the bell (a grid rewritten each frame), its lappets, the tentacles, the filaments
+   (one mesh each), the fragments (one group): 5.
    Death (its fight has no ending of its own; drawn over the field while the win plays): it jolts and flares, its segments go limp, the
    fragments scatter and gutter out, the bell sinks to the sand, dims to grey glass and fades into rising motes.
    Its marks (one FGFX pass, under everything): the pulse's preview ripples and its three mint safe lanes, the rings rolling out with
@@ -21,7 +26,7 @@ const XELVARA_GL = (() => {
   const C3 = COL3, S3 = C3.S3, MN = C3.MN, Y = C3.Y, A = C3.A, K = C3.K, { TAU, cl, lerp, vadd, vsub, vmul, vnrm, vcross, vdot, vlen, M3 } = K, MAT = C3.MAT, nowMs = K.nowMs;
   const RIG = () => { try { return typeof FIEND_DEFS !== 'undefined' && FIEND_DEFS.xelvara ? FIEND_DEFS.xelvara.RIG : null; } catch (e) { return null; } };
   const INFO = { calls: 0, tris: 0, W: 0, H: 0, ms: 0, poseMs: 0 }, SETS = [null, null], DBG = { only: null };   // (DBG.only: draw only these items: a test's probe)
-  const CFG = [{ q: 1, nu: 32, nv: 12 }, { q: 0.6, nu: 18, nv: 7 }];   // (polish: tubes fine enough to read smooth)
+  const CFG = [{ q: 1, nu: 48, nv: 12, br: 18, bl: 48, nf: 12, fu: 28, fv: 5 }, { q: 0.6, nu: 24, nv: 7, br: 12, bl: 28, nf: 8, fu: 16, fv: 4 }];   // (round 2: the bell a smooth grid (br rings, 4 of them its frill; bl round), nf trailing filaments)
   const G = A.model('Xelvara', () => ({}));
   const gpu = () => !!RIG() && G.on() && !!A.fg();
   const WHITE = '#FFFFFF', AMB = '#FFB347', CYA = '#5FEFFF', PULSE_T = '#7A48E8', PULSE_HI = '#E8DCFF', GAP_T = '#10B884', SLAM_T = '#E8406E', SEALC = '#D8D0FF';
@@ -42,16 +47,16 @@ const XELVARA_GL = (() => {
     P[o] = a[0]; P[o + 1] = a[1]; P[o + 2] = a[2]; P[o + 3] = b[0]; P[o + 4] = b[1]; P[o + 5] = b[2]; P[o + 6] = c[0]; P[o + 7] = c[1]; P[o + 8] = c[2]; for (let v = 0; v < 3; v++) { N[o + v * 3] = n[0]; N[o + v * 3 + 1] = n[1]; N[o + v * 3 + 2] = n[2]; } }
   // the bell's layout: the dome's facets fanned from their centres (edge 0 there, 1 at the corners: the glassy facet edges), then the six segments (two facets out, two in)
   const NR = 3;
-  function bellSpec(R0) { const S = [], NL = R0.NLON, fan = () => { for (let q = 0; q < 3; q++) S.push({ m: MAT.BELL, e: [0, 1, 1] }); };
-    for (let k = 0; k < NR; k++) for (let j = 0; j < NL; j++) { fan(); fan(); } for (let j = 0; j < NL; j++) fan();
+  function segSpec() { const S = [];
     for (let j = 0; j < 6; j++) for (const sub of [0.1, 0.2]) { S.push({ m: MAT.BELL + sub, e: [0, 0.5, 1] }, { m: MAT.BELL + sub, e: [0, 1, 0] }, { m: MAT.BELL + sub, e: [0, 1, 0.5] }, { m: MAT.BELL + sub, e: [0, 0, 1] }); }
     return S; }
   // a fragment: a bipyramid (four sides), its faces fanned from their centres (edge 0 there: its white heart)
-  function fragMesh(sub) { const B = C3.raw(), eq = [[0.55, 0, 0], [0, 0.55, 0], [-0.55, 0, 0], [0, -0.55, 0]], top = [0, 0, 1.15], bot = [0, 0, -0.8];   /* (the 2D's narrow shard: 1.15 up, 0.8 down, about half as wide) */
-    for (let i = 0; i < 4; i++) for (const ap of [top, bot]) { const a = eq[i], b = eq[(i + 1) % 4], ce = vmul(vadd(vadd(a, b), ap), 1 / 3); B.ftri(ce, a, b, MAT.FRAG + sub, 0, 1, 1, 1, [0, 0, 0]); B.ftri(ce, b, ap, MAT.FRAG + sub, 0, 1, 1, 1, [0, 0, 0]); B.ftri(ce, ap, a, MAT.FRAG + sub, 0, 1, 1, 1, [0, 0, 0]); }
+  function fragMesh(sub) { const B = C3.raw(), rn = Y.rng(91 + sub * 100), eq = Array.from({ length: 6 }, (_, i) => { const a = i / 6 * TAU + rn() * 0.4, r = 0.55 * (0.75 + 0.45 * rn()); return [Math.cos(a) * r, Math.sin(a) * r, (rn() - 0.5) * 0.25]; }), top = [0.08, -0.05, 1.15], bot = [-0.06, 0.05, -0.8];   /* (the 2D's narrow shard: 1.15 up, 0.8 down, about half as wide; round 2: a jagged six-sided chunk of glass) */
+    for (let i = 0; i < 6; i++) for (const ap of [top, bot]) { const a = eq[i], b = eq[(i + 1) % 6], ce = vmul(vadd(vadd(a, b), ap), 1 / 3); B.ftri(ce, a, b, MAT.FRAG + sub, 0, 1, 1, 1, [0, 0, 0]); B.ftri(ce, b, ap, MAT.FRAG + sub, 0, 1, 1, 1, [0, 0, 0]); B.ftri(ce, ap, a, MAT.FRAG + sub, 0, 1, 1, 1, [0, 0, 0]); }
     return B.done(); }
   function set(L) { if (SETS[L] && G.MESH && G.MESH['bell' + L]) return SETS[L]; const t0 = nowMs(), C = CFG[L], R0 = RIG(), out = {};
-    out['bell' + L] = flatDyn(bellSpec(R0));
+    const nd = C.br - 4; out['bell' + L] = Y.mkGrid(C.br, C.bl, (i, j) => [i <= nd ? 0.02 + 0.98 * i / nd : 1 + 0.25 * (i - nd) / 4, j / C.bl, MAT.BELL], MAT.BELL); out['segs' + L] = flatDyn(segSpec());
+    out['fil' + L] = C3.multiGrid(C.nf, C.fu, C.fv, (i, j, k) => [i / C.fu, k + j / C.fv * 0.9, MAT.TENT + 0.1], MAT.TENT);
     out['tent' + L] = C3.multiGrid(4, C.nu, C.nv, (i, j, k) => [i / C.nu, k + j / C.nv * 0.9, MAT.TENT], MAT.TENT);
     out['frags' + L] = S3.group([fragMesh(0), fragMesh(0.1), fragMesh(0.2)]);
     Object.assign(G.MESH, out); SETS[L] = { C, ms: nowMs() - t0 }; return SETS[L]; }
@@ -82,30 +87,37 @@ const XELVARA_GL = (() => {
   function pose(FX, m, o) { const R0 = RIG(), L = MN.lod(), SE = set(L), ME = G.MESH, M0 = FX.mem || {}, M = o.die != null ? dieMem(M0, o.die, R0) : M0, P = R0.pose(FX, m, M), zl = P.z0 / R0.VK, items = [], halo = [], dk = o.die != null ? sm((o.die - 0.3) / 1.3) : 0, fl2 = o.flash ? 1 : 0;
     cam(R0); const up = q => [q[0], q[1], q[2] + zl], R = (x, y, z) => up(P.rot(x, y, z));
     // the bell: the dome's facets and the six segments, written in the fight's view
-    const BM = ME['bell' + L], NL = R0.NLON, rings = R0.PHI.map((ph, k) => { const rr = R0.BR * Math.cos(ph) * lerp(P.rimK, 1, ph / 1.3), z = R0.DH * P.domeK * Math.sin(ph), off = k * Math.PI / NL, row = []; for (let j = 0; j < NL; j++) { const a = off + j * TAU / NL; row.push(R(Math.cos(a) * rr, Math.sin(a) * rr, z)); } return row; });
-    const top = R(0, 0, R0.DH * P.domeK), ctr = R(0, 0, R0.DH * P.domeK * 0.35); let t = 0;
-    const fan = (a, b, c) => { const ce = vmul(vadd(vadd(a, b), c), 1 / 3); wtri(BM, t++, ce, a, b, ctr); wtri(BM, t++, ce, b, c, ctr); wtri(BM, t++, ce, c, a, ctr); };
-    for (let k = 0; k < NR; k++) { const A2 = rings[k], B2 = rings[k + 1]; for (let j = 0; j < NL; j++) { const j1 = (j + 1) % NL; fan(A2[j], A2[j1], B2[j]); fan(B2[j], A2[j1], B2[j1]); } }
-    { const L2 = rings[NR]; for (let j = 0; j < NL; j++) fan(L2[j], L2[(j + 1) % NL], top); }
-    for (let j = 0; j < 6; j++) { const th = R0.SEG_A[j], f = P.fold[j], rr = R0.BR * P.rimK, ct = Math.cos(th), st = Math.sin(th), tx = -st, ty = ct;
+    /* (round 2) the bell: a smooth dome of gel, lobed faintly between its canals, its frilled skirt rippling under the rim; it flares (wider, flatter) as a tentacle rears to strike */
+    const BM = ME['bell' + L], SM = ME['segs' + L], C = SE.C, nb = C.br, nl = C.bl, nd = nb - 4, bt0 = M.bt || 0, flr = Math.max(0, ...(M.tent || []).map(q => q && q.st === 'lift' ? sm(q.k) : q && q.st === 'strike' ? 1 - q.k : 0)), rimM = 1 + 0.12 * flr, domeM = 1 - 0.14 * flr, rimR = R0.BR * P.rimK * rimM;
+    for (let i = 0; i <= nb; i++) { let rr, z; if (i <= nd) { const ph = (1 - (0.02 + 0.98 * i / nd)) * Math.PI / 2; rr = R0.BR * Math.cos(ph) * lerp(P.rimK * rimM, 1, ph / 1.3); z = R0.DH * P.domeK * domeM * Math.sin(ph); } else { const f = (i - nd) / 4; rr = rimR * (1 + 0.1 * f); z = -0.3 * R0.BR * f; }
+      for (let j = 0; j <= nl; j++) { const lon = j / nl * TAU, f = i > nd ? (i - nd) / 4 : 0; let r2 = rr, z2 = z; if (i <= nd) r2 *= 1 + 0.035 * Math.sin(lon * 8) * Math.sin(Math.PI * i / nd); else { r2 += 0.08 * R0.BR * Math.sin(lon * 13 + bt0 * 2.2) * f; z2 += 0.06 * R0.BR * Math.cos(lon * 13 + bt0 * 2.2 + 1) * f; }
+        const p = R(Math.cos(lon) * r2, Math.sin(lon) * r2, z2), q = (j * (nb + 1) + i) * 3; BM.pos[q] = p[0]; BM.pos[q + 1] = p[1]; BM.pos[q + 2] = p[2]; } }
+    Y.gridNormals(BM, true); let t = 0; const top = R(0, 0, R0.DH * P.domeK * domeM);   // (its crown: the seal's halo, the stun's ring, the bursts are placed by it)
+    for (let j = 0; j < 6; j++) { const th = R0.SEG_A[j], f = P.fold[j], rr = rimR, ct = Math.cos(th), st = Math.sin(th), tx = -st, ty = ct;
       const Ap = [Math.cos(th - R0.SEG_HW) * rr, Math.sin(th - R0.SEG_HW) * rr, 0], Bp = [Math.cos(th + R0.SEG_HW) * rr, Math.sin(th + R0.SEG_HW) * rr, 0], Mi = [ct * (rr + 0.1), st * (rr + 0.1), 0.06], tipR = rr + R0.SEG_L * Math.cos(f), Tp = [ct * tipR, st * tipR, -R0.SEG_L * Math.sin(f)];
       const side = (E, sg) => [(E[0] + Tp[0]) / 2 + tx * 0.16 * sg, (E[1] + Tp[1]) / 2 + ty * 0.16 * sg, (E[2] + Tp[2]) / 2], Sa = side(Ap, -1), Sb = side(Bp, 1), w = q => R(q[0], q[1], q[2]), oc = R(0, 0, 0.6);
       const nIn = (a, b, c) => { const n = vnrm(vcross(vsub(b, a), vsub(c, a))); return n; }, inset = (q, n) => vadd(q, vmul(n, -0.05));
-      const quad = (a, b, c, d) => { wtri(BM, t++, a, b, c, null); wtri(BM, t++, a, c, d, null); };
+      const quad = (a, b, c, d) => { wtri(SM, t++, a, b, c, null); wtri(SM, t++, a, c, d, null); };
       const qa = [w(Ap), w(Sa), w(Tp), w(Mi)], qb = [w(Mi), w(Tp), w(Sb), w(Bp)];
-      quad(qa[0], qa[1], qa[2], qa[3]); quad(qb[0], qb[1], qb[2], qb[3]);
+      quad(qa[0], qa[1], qa[2], qa[3]); quad(qb[0], qb[1], qb[2], qb[3]);   /* (wtri / quad write SM: the lappets) */
       let na = nIn(qa[0], qa[1], qa[2]); if (vdot(na, vsub(qa[0], oc)) < 0) na = vmul(na, -1); let nb = nIn(qb[0], qb[1], qb[2]); if (vdot(nb, vsub(qb[0], oc)) < 0) nb = vmul(nb, -1);
       quad(...qa.map(q => inset(q, na))); quad(...qb.map(q => inset(q, nb))); }
-    K.commit(BM);
+    K.commit(SM);
     const V = M.fv, bi = V && !V.done && V.state !== 'end' ? V.i : 3, bb = bi < 3 ? (M.br || [0, 0, 0])[bi] || 0 : 0, glowK = Math.max(0, P.c) * 0.6 + (M.flare || 0) * 0.4;
     // (opaque dark glass: no blended pass (cheaper, one pipeline state); the fragments are laid just in front of it, as the 2D paints them over it)
-    items.push({ mesh: BM, glow: bb * (1 - dk), glow2: fl2 * 0.5, spill: bi, wear: glowK * (1 - dk), fx: o.die != null ? dk : P.seal, kind: o.die != null ? 1 : 0 });
+    { const bq = { glow: bb * (1 - dk), glow2: fl2 * 0.5, spill: bi, wear: glowK * (1 - dk), fx: o.die != null ? dk : P.seal, kind: o.die != null ? 1 : 0 }; items.push(Object.assign({ mesh: BM }, bq), Object.assign({ mesh: SM }, bq)); }
     // the tentacles
     const TM = ME['tent' + L], tw = u => { const r = lerp(R0.TW0, R0.TW1, u) * 0.5 * P.S, kn = u > 0.84 ? Math.sin(cl((u - 0.84) / 0.16) * Math.PI) * 0.24 : 0; return u > 0.985 ? r * 0.3 : r + kn; };
-    let hitI = 0, hitK = 0; const tips = []; for (let i = 0; i < 4; i++) { const pts = tent3(R0, P, M, i); Y.sweep(TM.views[i], pts, u => tw(u)); tips.push(pts[pts.length - 1]); const h = (M.tipHit || [])[i] || 0; if (h > hitK) { hitK = h; hitI = i + 1; } }
+    let hitI = 0, hitK = 0; const tips = [], tw2 = (u, th) => tw(u) * (1 + 0.2 * Math.pow(Math.max(0, Math.sin(u * 40)), 4) * (0.55 + 0.45 * Math.sin(th * 3 + u * 17))); for (let i = 0; i < 4; i++) { const pts = tent3(R0, P, M, i); Y.sweep(TM.views[i], pts, tw2); tips.push(pts[pts.length - 1]); const h = (M.tipHit || [])[i] || 0; if (h > hitK) { hitK = h; hitI = i + 1; } }
     // (the tips' own soft glow: lavender-white as they drift, amber when they rest on the floor)
     if (o.die == null) for (const p of tips) halo.push([p, 0.75 + 0.35 * (P.rest || 0), (P.rest || 0) > 0.5 ? '#FFE6B0' : '#E8E2FF', 0.3 + 0.3 * (P.rest || 0)]);
     K.commit(TM); items.push({ mesh: TM, glow: (P.rest || 0) > 0.5 ? P.rest * (1 - dk) : 0, glow2: fl2, spill: hitI ? hitI + Math.min(0.99, hitK) : 0, kind: o.die != null ? 1 : 0, fx: dk });
+    /* (round 2) the trailing filaments: long thin stinging threads from the rim between the lappets, swaying, draped over the sand where they reach it */
+    { const FM = ME['fil' + L], nf = C.nf, rs = P.rest || 0; for (let k = 0; k < nf; k++) { const lon = (k + 0.5) / nf * TAU + 0.13, ca = Math.cos(lon), sa = Math.sin(lon), root = R(ca * rimR * 1.02, sa * rimR * 1.02, -0.2 * R0.BR), h0 = Math.max(0.15, root[2] - 0.1), Lf = (4.4 + 1.3 * Math.sin(k * 2.7)) * P.S, pts = [];
+        for (let q = 0; q <= 8; q++) { const u = q / 8, d = Lf * u, drop = Math.min(d, h0), lie = Math.max(0, d - h0), hor = 0.22 * d * (1 - rs) + lie * 0.9, sw = Math.sin(bt0 * 1.3 + k * 1.7 - u * 3) * 0.4 * u, sw2 = Math.cos(bt0 * 0.9 + k * 2.1 - u * 2.5) * 0.2 * u;
+          pts.push([root[0] + ca * hor - sa * sw, root[1] + sa * hor + ca * sw, Math.max(0.05, root[2] - drop + sw2 * (1 - lie / Math.max(0.1, d)))]); }
+        Y.sweep(FM.views[k], pts, (u, th) => (0.055 * (1 - u) + 0.016) * P.S * (1 + 0.45 * Math.pow(Math.max(0, Math.sin(u * 30 + k)), 6))); }
+      K.commit(FM); items.push({ mesh: FM, glow2: fl2 * 0.5, kind: o.die != null ? 1 : 0, fx: dk }); }
     // the fragments: three turning bipyramids (scattering as it dies)
     // (the 2D's fragment: its screen point and its depth along (0, VK, FLAT) before the body's hang: lifted to its true place in the bell)
     const FG = ME['frags' + L], dk2 = Math.hypot(R0.VK, R0.FLAT), dFront = dep(R(0, 0, R0.DH * 0.4)) + R0.BR * P.S * 1.3; P.frag.forEach((f, i) => { let p = lift(f.g[0], f.g[1], Math.max(f.d / dk2 + zl * ED[2], dFront + f.d * 0.05));   // (its screen place the 2D's; its depth just before the bell's front, the near ones nearer)
