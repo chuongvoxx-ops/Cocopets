@@ -892,11 +892,15 @@ void main() {
       vec3 m0 = normalize(uM0), m1 = normalize(uM1), m2 = normalize(uM2), vl = normalize(vec3(dot(uV, m0), dot(uV, m1), dot(uV, m2)) + vec3(1e-5)); float hr = clamp(uSpill, 0.0, 1.3), rimH = 0.0;
       if (hr > 0.02) { float al2 = dot(L, vl); vec3 pr = L - vl * al2, b1 = normalize(cross(vl, vec3(0.0, 0.0, 1.0)) + vec3(1e-4, 0.0, 0.0)), b2 = cross(vl, b1); float d = length(pr), an = atan(dot(pr, b2), dot(pr, b1)), jr = hr * (1.0 + 0.16 * sin(an * 11.0) + 0.08 * sin(an * 5.0 + 1.3));
         if (al2 > -0.4 && d < jr) discard; rimH = exp(-(d - jr) * (d - jr) / 0.0081) * step(-0.4, al2); }
-      if (dot(normalize(vN), uV) < -0.02) { vec3 ci = vec3(0.05, 0.045, 0.08) + CBHUE(floor(ao + 0.001)) * 0.16 * (0.5 + 0.5 * vn(L.xy * 3.0 + tt * 0.3)) + vec3(0.6, 0.5, 1.0) * 0.12 * gl; gl_FragColor = vec4(vec3(tone(ci.r), tone(ci.g), tone(ci.b)) * uAlpha, uAlpha); return; }   // (the inside, seen through the hole)
-      if (sub > 0.05) { vec3 cm = vec3(0.025, 0.02, 0.04) + env0 * 0.2 * pow(1.0 - ndv0, 3.0) + WH * pow(nh0, 120.0) * 0.6 * max(0.0, ndl0); gl_FragColor = vec4(vec3(tone(cm.r), tone(cm.g), tone(cm.b)) * uAlpha, uAlpha); return; }
+      if (sk == 0 && dot(normalize(vN), uV) < -0.02) { vec3 ci = vec3(0.05, 0.045, 0.08) + CBHUE(floor(ao + 0.001)) * 0.16 * (0.5 + 0.5 * vn(L.xy * 3.0 + tt * 0.3)) + vec3(0.6, 0.5, 1.0) * 0.12 * gl; gl_FragColor = vec4(vec3(tone(ci.r), tone(ci.g), tone(ci.b)) * uAlpha, uAlpha); return; }   // (the inside, seen through the hole)
+      if (sk == 1) { vec3 cm = vec3(0.025, 0.02, 0.04) + env0 * 0.2 * pow(1.0 - ndv0, 3.0) + WH * pow(nh0, 120.0) * 0.6 * max(0.0, ndl0); gl_FragColor = vec4(vec3(tone(cm.r), tone(cm.g), tone(cm.b)) * uAlpha, uAlpha); return; }
       float hu = floor(ao + 0.001), alc = clamp((ao - hu) / 0.9, 0.0, 1.0), thK = clamp(uFx, 0.0, 1.0), litN = uKind, glw = 0.0, drn = 0.0; vec3 hc = CBHUE(hu);
       if (thK > 0.01) { if (hu < litN - 0.5) glw = (abs(hu - (litN - 1.0)) < 0.5 ? 0.6 + 0.3 * sin(tt * 12.0) : 0.35) * thK; else drn = 0.85 * thK; }
       hc = mix(hc, vec3(0.5, 0.49, 0.54), drn);
+      /* (round 3) .3 the break's cavity (edge its depth: 0 the broken rim .. 1 behind the heart): crystal walls lit white-hot from the heart below, fracture lines glowing */
+      if (sk == 3) { float dp = clamp(edge, 0.0, 1.0), fl = 0.8 + 0.2 * sin(tt * 6.0 + dp * 5.0), fz = smoothstep(0.045, 0.0, abs(vn(L.xy * 5.0 + L.z * 3.0) - 0.5));
+        vec3 cv = mix(hc * 0.4 + vec3(0.06, 0.05, 0.1), vec3(2.3, 2.2, 2.5), pow(dp, 1.5)) * fl + mix(hc, WH, 0.5) * fz * (0.7 + dp) + env0 * pow(1.0 - ndv0, 4.0) * 0.3 + WH * fl2 * 0.3;
+        gl_FragColor = vec4(vec3(tone(cv.r), tone(cv.g), tone(cv.b)) * uAlpha, uAlpha); return; }
       vec3 rf = refract(-uV, n, 0.66), q0 = L * 1.25; float inc = 0.0, frc = 0.0, cld = 0.0;
       for (int k = 0; k < 3; k++) { vec3 q = q0 + rf * (0.25 + 0.45 * float(k)); cld += smoothstep(0.58, 0.92, vn(q.xy * 2.1 + q.z * 1.7 + float(k) * 3.1)) * 0.33; frc += smoothstep(0.035, 0.0, abs(vn(q.yz * 1.4 + q.x * 0.9 + 7.0) - 0.5)) * 0.4; inc += step(0.965, vn(q.xz * 13.0 + q.y * 9.0 + float(k) * 5.0)) * 0.5; }
       float thr = 0.5 + 0.5 * dot(rf, -uLK), run = 0.0; for (int q = 0; q < 2; q++) { float pos = mod(tt * 0.26 + float(q) * 0.55, 1.25) - 0.12, dd = alc - pos; run += exp(-dd * dd / 0.012); }
@@ -909,11 +913,16 @@ void main() {
       c = mix(c, (vec3(0.78, 0.78, 0.82) * (0.35 + 0.65 * max(0.0, ndl0)) + vec3(0.12)) * uAmb * 0.55, chip * 0.75) + WH * smoothstep(0.94, 0.99, edge) * 0.25 * max(0.0, ndl0);
       float crv = abs(lbF(L.xy * 1.4 + L.z * 0.7 + 3.0) - 0.5), cr = smoothstep(0.03, 0.0, crv) * max(step(0.74, vn(L.xz * 0.9 + 3.0)), step(0.3, vn(L.yz * 1.1 + 7.0)) * clamp(uWear, 0.0, 1.0)) * (1.0 - uLow * 0.5);
       c = mix(c, vec3(0.03, 0.03, 0.05), cr * 0.85) + WH * smoothstep(0.07, 0.03, crv) * step(0.03, crv) * sign(cr) * 0.35;
+      /* (round 3) its inner glow in its stolen hues: lit from within, brighter at the facet rims, the chips and the fracture planes and cracks, pulsing gently; blazing in the theft, drained grey as it dies */
+      float pul = 0.75 + 0.25 * sin(tt * 2.2 + alc * 3.0), lv = (1.0 - drn * 0.9) * pul; vec3 hg = mix(hc, WH, 0.42);
+      c += mix(hc, WH, 0.12) * (0.45 + 0.3 * gl + 0.35 * thK) * lv + hg * (frc * 0.6 + chip * 0.45 + smoothstep(0.86, 0.99, edge) * 0.4 + cr * 0.7) * lv + hc * glw * 0.9;
+      if (sk == 2) c += hg * (0.35 + 1.1 * smoothstep(0.75, 1.0, edge)) * (0.8 + 0.2 * sin(tt * 5.0));   /* (.2 a broken shard: its thick fractured edges white-hot from the heart) */
       c += pow(1.0 - ndv0, 2.4) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.45 + (WH * 0.8 + hc * 0.6) * rimH * 1.4 + WH * fl2 * 0.3;
       gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
     /* ---- 1353 the heart: a white-hot crystal, fire inside, its facet rims running through the hues ---- */
     if (id == 1353) { float hi = mod(floor(ao * 8.0 + 0.5) + floor(tt * 3.0), 6.0); vec3 hc = CBHUE(hi), rf = refract(-uV, n, 0.6); float fire = vn(L.xy * 4.0 + rf.xy * 2.0 + vec2(tt * 0.7, 0.0));
-      vec3 c = mix(vec3(1.2, 1.1, 1.35), vec3(2.4, 2.25, 2.5), fire) * (0.7 + 0.45 * gl) + hc * smoothstep(0.7, 1.0, edge) * 1.6 + (0.5 + 0.5 * cos(6.2832 * (dot(rf, vec3(3.0, 2.0, 1.0)) + vec3(0.0, 0.33, 0.67)))) * pow(1.0 - ndv0, 2.0) * 1.1 + WH * pow(nh0, 160.0) * 3.0;
+      float fct = 0.35 + 0.65 * pow(abs(dot(n, normalize(uV * 0.6 + uLK * 0.4 + uUP * 0.3))), 3.0);   /* (round 3: each facet its own brightness, so the cut reads) */
+      vec3 c = mix(vec3(0.75, 0.7, 0.9), vec3(1.7, 1.6, 1.85), fire) * (0.6 + 0.35 * gl) * fct + hc * smoothstep(0.7, 1.0, edge) * 1.6 + (0.5 + 0.5 * cos(6.2832 * (dot(rf, vec3(3.0, 2.0, 1.0)) + vec3(0.0, 0.33, 0.67)))) * pow(1.0 - ndv0, 2.0) * 1.1 + WH * pow(nh0, 160.0) * 3.0;
       gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
     /* ---- 1352 a stalked eye, wet: a yellowed veined white, a fibrous iris with its ring of stolen hues, a dark limbal ring, a wide barred pupil (uSpill its share), two catchlights ---- */
     if (id == 1352) { float ey = edge * 2.0 - 1.0, bk = step(1.5, ao), ez = (ao - bk * 2.0) * 2.0 - 1.0; vec3 dn = vec3(sqrt(max(0.0, 1.0 - ey * ey - ez * ez)) * (bk > 0.5 ? -1.0 : 1.0), ey, ez); if (uKind < 1.5) dn = normalize(L + vec3(1e-5));
@@ -1009,9 +1018,10 @@ void main() {
       if (sk == 0 || sk == 2) { met = 1.0; float hmr = vn(uq * vec2(1.0, 3.0) + 2.0), pt = vn(uq * vec2(3.0, 9.0) + 7.0); F0m = mix(vec3(0.82, 0.36, 0.06), vec3(0.98, 0.56, 0.16), hmr * 0.6 + 0.2) * (0.9 + 0.1 * pt); rg = 0.2 + 0.12 * pt;
         if (uLow < 0.5) n = normalize(n + (vec3(vn(uq * 1.2), vn(uq * 1.2 + 3.0), vn(uq * 1.2 + 7.0)) - 0.5) * 0.16);
         float sea = smoothstep(0.05, 0.0, abs(vn(vec2(al * 22.0, e * 3.0) + vec2(tt * 0.15, 0.0)) - 0.5)), heat = 0.6 + 0.4 * vn(vec2(al * 14.0 - tt * 0.8, e * 2.0 + tt * 0.5));
-        emi += vec3(1.4, 0.55, 0.08) * (sea * 0.9 + slab * 0.55 + smoothstep(0.8, 1.0, e) * 0.35 + smoothstep(0.2, 0.0, e) * 0.2) * heat; }
-      else { vec3 rf = refract(-uV, n, 0.67); float frc = smoothstep(0.04, 0.0, abs(vn(vec2(al * 18.0, e * 2.5) + rf.xy * 1.5) - 0.5)), cld = vn(vec2(al * 9.0, e * 1.5) + rf.xy);
-        a = vec3(0.02, 0.08, 0.1); rg = 0.06; cc = 1.0; emi += vec3(0.25, 0.85, 1.0) * (0.18 + 0.3 * cld + frc * 0.7 + slab * 0.5 + smoothstep(0.85, 1.0, e) * 0.5) * (0.85 + 0.15 * sin(tt * 2.0 + al * 20.0)) + WH * pow(vn(vec2(al * 90.0, e * 7.0) + floor(tt * 3.0)), 22.0) * 3.0 * max(0.0, ndl0); } }
+        float tip = smoothstep(0.72, 1.0, abs(al * 2.0 - 1.0));   /* (round 3: it glows molten amber all over, brightest at its tips and seams) */
+        emi += vec3(1.4, 0.55, 0.08) * (0.42 + sea * 1.1 + slab * 0.7 + smoothstep(0.8, 1.0, e) * 0.45 + smoothstep(0.2, 0.0, e) * 0.3 + tip * 0.9) * heat; }
+      else { vec3 rf = refract(-uV, n, 0.67); float frc = smoothstep(0.04, 0.0, abs(vn(vec2(al * 18.0, e * 2.5) + rf.xy * 1.5) - 0.5)), cld = vn(vec2(al * 9.0, e * 1.5) + rf.xy), tip = smoothstep(0.72, 1.0, abs(al * 2.0 - 1.0));
+        a = vec3(0.02, 0.08, 0.1); rg = 0.06; cc = 1.0; emi += vec3(0.25, 0.85, 1.0) * (0.5 + 0.35 * cld + frc * 0.9 + slab * 0.7 + smoothstep(0.85, 1.0, e) * 0.6 + tip * 0.9) * (0.85 + 0.15 * sin(tt * 2.0 + al * 20.0)) + WH * pow(vn(vec2(al * 90.0, e * 7.0) + floor(tt * 3.0)), 22.0) * 3.0 * max(0.0, ndl0); } }
     /* ---- the shared light (as Rift 03's): key + its soft shadows and occlusion from the pass's occluders, a sky / bounce ambient, a reflected environment, specular, a clear coat, light through, the rim ---- */
     if (id == 1350 || id == 1356 || id == 1360 || id == 1363) {
       float oAO = 1.0, oSH = 1.0; if (uNOcc > 0.5 && uLow < 0.5) { oAO = occAO(vW, n); oSH = occSH(vW, uLK); } occ *= oAO;
@@ -1030,8 +1040,8 @@ void main() {
     /* ---- the props (cel, as the 2D's): their own soft shoulder in place of the shared tone curve ---- */
 #define tone(v) ((v) / (1.0 + max((v) - 0.85, 0.0) * 0.9))
     if (id == 1365) { float ix = floor(ao + 0.001), acr = clamp((ao - ix) / 0.9, 0.0, 1.0), fi = ix < 0.5 ? uSpill : ix < 1.5 ? uWear : uGlow, e = edge, on = step(e, fi) * step(0.002, fi);
-      vec3 c = mix(vec3(0.62, 0.6, 0.72), vec3(1.0, 0.98, 1.0) * 1.15, on) * (0.85 + 0.15 * (1.0 - abs(acr * 2.0 - 1.0)));
-      c += WH * exp(-(e - fi) * (e - fi) / 0.0004) * step(fi, 0.995) * step(0.002, fi) * 1.2; c = mix(c, vec3(0.05, 0.05, 0.08), smoothstep(0.88, 0.98, abs(acr * 2.0 - 1.0)));
+      vec3 c = mix(vec3(0.25, 0.48, 1.0), vec3(0.62, 0.88, 1.25) * 1.15, on) * (0.85 + 0.25 * (1.0 - abs(acr * 2.0 - 1.0))) * (0.9 + 0.1 * sin(uTime * 3.0 + e * 9.0));   /* (round 3: a blue glow, brighter where filled) */
+      c += vec3(0.8, 0.95, 1.0) * exp(-(e - fi) * (e - fi) / 0.0004) * step(fi, 0.995) * step(0.002, fi) * 1.2; c = mix(c, vec3(0.04, 0.06, 0.16), smoothstep(0.88, 0.98, abs(acr * 2.0 - 1.0)));
       gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
     if (id == 1366) { vec2 p = vec2(edge * 2.0 - 1.0, ao * 2.0 - 1.0); float k = clamp(uGlow, 0.0, 1.0), r = length(p); vec3 gy = vec3(0.54, 0.54, 0.59);   /* (v481 CB) a beacon's lens: half sun, half moon, grey until a mote is borne (uGlow) */
       vec3 c = p.x < 0.0 ? mix(gy, vec3(1.0, 0.647, 0.227), k) : mix(gy, vec3(0.31, 0.847, 0.94), k); c = mix(c, mix(gy, vec3(1.0, 0.847, 0.596), k), step(length(p - vec2(-0.42, -0.1)), 0.26));

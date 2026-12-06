@@ -15,6 +15,8 @@
    the eye a wet veined eyeball bulging from the lens between obsidian lids, a round fibrous iris with a dark limbal ring, two
    catchlights, its pupil dilating while a blow is readied; the amber ribbon molten metal (hammered, glowing seams, heat crawling), the
    cyan crystal (fractures inside, bright edges, glints).)
+   (round 3: the arches glow in their colours (molten amber, cyan; brightest at their tips and seams) and the outer ring blue, each
+   with soft baked glow pictures along it laid additively after the pass.)
    Draws: the sphere with its fissures, the ribbons (one mesh, rewritten each frame), the eye while open, the ring while risen: 2-4.
    Its light (one FGFX pass in the air): its pull on the light, the shield's wall of light, the eye beam, the drops falling, the
    motes' glow, the open eye's target ring, the mark's draining ring over the pet (no countdown numbers), the white star and the sigil
@@ -66,7 +68,7 @@ const CHROMA_GL = (() => {
     Object.assign(G.MESH, out); SETS[L] = { C, ms: nowMs() - t0 }; return SETS[L]; }
 
   /* ---------- posing ---------- */
-  function pose(FX, m, o) { const R0 = RIG(), L = MN.lod(); set(L); cam(R0); const ME = G.MESH, M = FX.mem || {}, F = R0.frameOf(FX), items = [], halo = [], bt = M.bt || 0, C = CFG[L];
+  function pose(FX, m, o) { const R0 = RIG(), L = MN.lod(); set(L); cam(R0); const ME = G.MESH, M = FX.mem || {}, F = R0.frameOf(FX), items = [], halo = [], glo = [], bt = M.bt || 0, C = CFG[L];
     /* (its fade, the 2D's alpha as it wakes and as it sinks away: here no blended pass (one pipeline state, cheaper): it is opaque while it
        wakes (high above, out of view) and shrinks away with that alpha as it dies) */
     const fade = m.dead ? cl(F.a) : 1, ctr = lift(0, -F.lift, 0), Rz = Y.rotZ(M.rot || 0), sr = R0.SR * F.sc * fade, fl2 = o.flash ? 0.6 : 0;
@@ -88,20 +90,26 @@ const CHROMA_GL = (() => {
       for (let i = 0; i <= N; i++) { const u = i / N, th = s0 + u * rib.arc, tp = Math.pow(Math.sin(Math.PI * u), 0.55), cth = Math.cos(th), sth = Math.sin(th);
         const pt = (rr, rg) => { const x0 = rr * cth, y0 = rr * sth, b1 = y0 * ct, h1 = y0 * st, a = x0 * cy - b1 * sy, b = x0 * sy + b1 * cy, H3 = vadd(ctr, vmul([a, b, h1], sc)), F3 = lift(rg * cth, rg * sth - z, rg * sth); return K.vlerp(H3, F3, e); };
         const ro = rib.R + rib.w / 2 * tp, ri = rib.R - rib.w / 2 * tp * 0.8, go = (rs.rad || rib.R) + bw / 2 * tp, gi = (rs.rad || rib.R) - bw / 2 * tp * 0.8, O = pt(ro, go), I = pt(ri, gi), Ob = vadd(O, down), Ib = vadd(I, down);
+        if (i % 3 === 0 && i > 0 && i < N) glo.push([K.vlerp(O, I, 0.5), k, (0.55 + 0.45 * Math.pow(Math.abs(u * 2 - 1), 3)) * fade, 0.6 + 0.6 * tp]);   // (round 3: its baked glow follows it, brighter toward its tips)
         put(V[0], i, 0, I); put(V[0], i, 1, O); put(V[1], i, 0, Ib); put(V[1], i, 1, Ob); put(V[2], i, 0, O); put(V[2], i, 1, Ob); put(V[3], i, 0, I); put(V[3], i, 1, Ib); } });
     for (const Vw of RM.views) Y.gridNormals(Vw, false); K.commit(RM);
     items.push({ mesh: RM, glow2: fl2 * 0.5 });
     // the third ring (the final stage), in the view's plane round the sphere; its arcs fill as the Conjunction counts
     if ((M.ring3K || 0) > 0.02 && !m.dead) { const J = M.cj, rot0 = -Math.PI / 2 - TAU / 6 + (J ? 0 : bt * 0.04), ca = Math.cos(rot0), sa = Math.sin(rot0), ex = [1, 0, 0], ey = CAM.py, Rr = M3(vadd(vmul(ex, ca), vmul(ey, sa)), vadd(vmul(ex, -sa), vmul(ey, ca)), vmul(CAM.pd, 1)), f = M.ringFill || [0, 0, 0];
-      const rk = sm(M.ring3K); items.push({ mesh: ME['ring' + L], R: Rr, o: ctr, sc: [0.55 + 0.45 * rk, 0.55 + 0.45 * rk, 1], spill: f[0], wear: f[1], glow: f[2], outline: true }); }   // (it rises by growing out to its radius: no blended fade)
+      const rk = sm(M.ring3K), rr3 = R0.RING3_R * (0.55 + 0.45 * rk); for (let a = 0; a < 3; a++) for (let q = 0; q < 7; q++) { const an = (a + 0.06 + q / 6 * 0.88) * TAU / 3, cq = Math.cos(an), sq = Math.sin(an); glo.push([vadd(ctr, vadd(vmul(Rr.x, cq * rr3), vmul(Rr.y, sq * rr3))), 2, rk * 0.8, 0.9]); }   // (round 3: the outer ring's blue glow)
+      items.push({ mesh: ME['ring' + L], R: Rr, o: ctr, sc: [0.55 + 0.45 * rk, 0.55 + 0.45 * rk, 1], spill: f[0], wear: f[1], glow: f[2], outline: true }); }   // (it rises by growing out to its radius: no blended fade)
     // its pull on the light, the unseen colour round its limb
     halo.push([ctr, 1.45 * sr, UNSEEN, 0.1 * (M.fisK == null ? 1 : M.fisK) + (M.recoil || 0) * 0.06]);
-    INFO.lod = L; return { items, halo, F, ctr, sr }; }
+    INFO.lod = L; return { items, halo, F, ctr, sr, glo }; }
 
   function draw(c, FX, m, X, Y0, T, t) { if (!gpu()) return false; const M = FX.mem; if (!M || !M.P) return false; let R;
     try { const t0 = nowMs(); R = pose(FX, m, { flash: m.flash > 0 }); INFO.poseMs = +(INFO.poseMs * 0.9 + (nowMs() - t0) * 0.1).toFixed(2); } catch (e) { G.fail(); if (typeof console !== 'undefined') console.warn('Chromatica: pose', e); return false; }
     if (R.F.a < 0.01 || (m.dead && R.F.a < 0.04)) { draw.last = R; return true; }
     let ok = false; try { ok = MN.draw(c, X, Y0, T, R.items, { light: 'lake', t: M.bt || t, flash: m.flash > 0 ? 1 : 0, cam: CAM }, G, INFO); } catch (e) { G.fail(); if (typeof console !== 'undefined') console.warn('Chromatica: draw', e); }
+    /* (round 3) the arches' glow (molten amber, cyan) and the outer ring's blue: soft pictures of light along them, laid additively after the pass (no blended GPU pass) */
+    if (ok && R.glo.length && typeof glowSprite === 'function') { const bt = M.bt || t, COLS = ['#FF9A2E', '#3FDDF5', '#4F86FF']; c.save(); c.globalCompositeOperation = 'lighter'; const a0 = c.globalAlpha;
+      R.glo.forEach(([p, k, a, w], i) => { const q = scr(X, Y0, T, p), r = T * (k === 2 ? 1.5 : 1.35) * w; c.globalAlpha = a0 * Math.min(1, a * (k === 2 ? 0.32 : 0.36) * (0.85 + 0.15 * Math.sin(bt * 3 + i * 0.9))); blitSized(c, glowSprite(COLS[k]), q[0] - r, q[1] - r, r * 2, r * 2); });
+      c.restore(); }
     if (ok) draw.last = R; return ok; }
 
   /* ---------- on the floor: drops, the cut's band, the beam's lane, the mark's reach, pools (and the remains when fallen) ---------- */

@@ -69,7 +69,11 @@ const COL3 = (() => {
    veined eyes; the shell real crystal (refracted depths, fire, chipped frosted rims, glints) with raw crystal clusters grown out of it;
    occluder spheres for soft shadows between its parts; as a crush, the beams or the theft are readied it rears on its hind legs and
    spreads its claws (visual only).)
-   Draws: the shell, the crab (one group of ~72 parts), the gem while bared: 2-3. Its light (FGFX, one pass in the air): the shell's
+   (round 3: the shell glows from within in its stolen hues (brighter at its rims, chips and fractures, pulsing; blazing in the theft;
+   grey as it dies), with a soft baked halo round it laid additively after the pass; cracked, a modelled break: thick shards splayed
+   out from the jagged hole, a cavity lit white-hot from below, the heart a brilliant-cut crystal at its weak point, light leaking
+   from the fracture lines.)
+   Draws: the shell, the crab (one group of ~72 parts), the gem and the break while bared: 2-4. Its light (FGFX, one pass in the air): the shell's
    glow drifting through its hues, the locked eyes' pale glow, the heart's light, the dizzy stars, the beams as they fire, a burst of
    colour at each phase and at its death. Death (its fight has no ending of its own; drawn over the field while the win plays): it
    flinches, the stolen colours burst out of the shell and it drains grey, slumps, and sinks back into the sand it rose from.
@@ -92,6 +96,7 @@ const GRISAILLE_GL = (() => {
       const top = vadd(ce, vmul(nn, r * 0.07)), aa = hue + al * 0.9; for (let i = 0; i < n; i++) B.ftri(top, pts[i], pts[(i + 1) % n], MAT.PRISM, 0, 1, 1, aa, cc); };
     for (let s = 0; s < N - 1; s++) for (let j = 0; j < 6; j++) { const j1 = (j + 1) % 6; facet([RW[s][j], RW[s][j1], RW[s + 1][j1], RW[s + 1][j]], vmul(vadd(CW[s], CW[s + 1]), 0.5), (j + s) % 6, s / (N - 1), SH.rings[s].r * (0.6 + 1.4 * rnF())); }
     for (let j = 0; j < 6; j++) facet([RW[N - 1][j], RW[N - 1][(j + 1) % 6], AP], CW[N - 1], (j + N - 1) % 6, 1, SH.rings[N - 1].r);
+    const nFV = B.n;   // (round 3: its facets' vertices, before the clusters: the break's rays are cast against these)
     /* (round 2) clusters of raw crystal grown out of its facets: hexagonal points, each face fanned from its middle (edge 0 there, 1 at its rim: the chipped frosted edges) */
     const fan = (pts, hue, al, cc) => { const n = pts.length; let ce = [0, 0, 0]; for (const p of pts) ce = vadd(ce, vmul(p, 1 / n)); for (let i = 0; i < n; i++) B.ftri(ce, pts[i], pts[(i + 1) % n], MAT.PRISM, 0, 1, 1, hue + al * 0.9, cc); };
     const crystal = (base, dir, cr, cl, hue, al) => { const t1 = vnrm(vcross(dir, Math.abs(dir[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), t2 = vcross(dir, t1), ring = k => Array.from({ length: 6 }, (_, i) => { const a = i / 6 * TAU + rnF() * 0.2; return vadd(vadd(base, vmul(dir, k)), vadd(vmul(t1, Math.cos(a) * cr), vmul(t2, Math.sin(a) * cr))); });
@@ -102,11 +107,50 @@ const GRISAILLE_GL = (() => {
       for (let k = 0; k < nC; k++) { const dir = vnrm(vadd(nn, [rnF() - 0.5, rnF() - 0.5, rnF() * 0.6].map(x => x * 0.55))), off = vadd(ce, vmul(vnrm(vcross(nn, [0, 0, 1])), (rnF() - 0.5) * r * 0.5)); crystal(off, dir, r * (0.06 + 0.06 * rnF()) * (k ? 0.7 : 1), r * (0.12 + 0.28 * rnF()) * (k ? 0.65 : 1), hue, al); } }
     // its mouth: the dark inside where the body comes out (a shallow cone into the shell)
     const mi = vadd(CW[0], vmul(vnrm(vsub(CW[1], CW[0])), 0.7)); for (let j = 0; j < 6; j++) B.ftri(mi, RW[0][(j + 1) % 6], RW[0][j], MAT.PRISM + 0.1, 0, 1, 1, 0, null);
-    return B.done(); }
+    const M = B.done(); M.facetV = nFV; return M; }
   // the heart: a tall faceted gem (eight sides, a crown), upright, its middle at the origin
-  function gemMesh() { const B = C3.raw(), n = 8, h = 0.78, w = 0.5, top = [0, 0, h], bot = [0, 0, -h], ring = Array.from({ length: n }, (_, i) => { const a = i / n * TAU; return [Math.cos(a) * w, Math.sin(a) * w * 0.7, h * 0.1]; }), crown = ring.map(p => [p[0] * 0.55, p[1] * 0.55, h * 0.55]);
-    for (let i = 0; i < n; i++) { const i1 = (i + 1) % n; B.ftri(ring[i], ring[i1], bot, MAT.GEM, 1, 1, 0.3, i / n, [0, 0, 0]); B.ftri(ring[i], crown[i1], ring[i1], MAT.GEM, 1, 0.6, 1, i / n, [0, 0, 0]); B.ftri(ring[i], crown[i], crown[i1], MAT.GEM, 1, 0.6, 0.6, i / n, [0, 0, 0]); B.ftri(crown[i], top, crown[i1], MAT.GEM, 0.6, 0.2, 0.6, i / n, [0, 0, 0]); }
+  /* (round 3) a brilliant cut, tall: twelve sides, a crown of two steps and a table, a long pavilion to its point */
+  function gemMesh() { const B = C3.raw(), n = 12, PR = [[0.5, 0.06], [0.38, 0.4], [0.24, 0.56]], LO = [0.3, -0.42], top = [0, 0, 0.6], bot = [0, 0, -0.9];
+    const at = (r, z, i, off) => { const a = (i + (off || 0)) / n * TAU; return [Math.cos(a) * r, Math.sin(a) * r * 0.75, z]; }, q = (a, b, c, d, e, i) => { B.ftri(a, b, c, MAT.GEM, e[0], e[1], e[2], i / n, [0, 0, 0]); B.ftri(a, c, d, MAT.GEM, e[0], e[2], e[3], i / n, [0, 0, 0]); };
+    for (let i = 0; i < n; i++) { const i1 = i + 1, g0 = at(PR[0][0], PR[0][1], i), g1 = at(PR[0][0], PR[0][1], i1), c0 = at(PR[1][0], PR[1][1], i, 0.5), c1 = at(PR[1][0], PR[1][1], i1, 0.5), t0 = at(PR[2][0], PR[2][1], i), t1 = at(PR[2][0], PR[2][1], i1), l0 = at(LO[0], LO[1], i, 0.5), l1 = at(LO[0], LO[1], i1, 0.5);
+      B.ftri(g0, g1, c0, MAT.GEM, 1, 1, 1, i / n, [0, 0, 0]); B.ftri(g1, c1, c0, MAT.GEM, 1, 1, 1, (i + 0.5) / n, [0, 0, 0]); q(c0, c1, t1, t0, [1, 1, 1, 1], i); B.ftri(t0, t1, top, MAT.GEM, 1, 1, 0.2, i / n, [0, 0, 0]);
+      B.ftri(g0, l0, g1, MAT.GEM, 1, 1, 1, i / n, [0, 0, 0]); B.ftri(g1, l0, l1, MAT.GEM, 1, 1, 1, (i + 0.5) / n, [0, 0, 0]); B.ftri(l0, bot, l1, MAT.GEM, 1, 0.3, 1, i / n, [0, 0, 0]); }
     return B.done(); }
+  /* (round 3) the break: when the shell cracks open over its heart, broken crystal round the hole (the shader's own jagged hole, along the view through the heart):
+     NS thick shards splayed outward from its rim (their tops fanned from their middles, their sides the white-hot fractured edges: 1351.2) and a cavity going down
+     behind the heart (1351.3, edge its depth), lit from below. Fixed topology, rewritten each frame while it is open, in the shell's own frame */
+  const NS = 14;
+  function brkMesh() { const S = [], add = (m, e) => S.push({ m, e }), hu = i => (i % 6) + 0.27;
+    for (let i = 0; i < NS; i++) { for (let k = 0; k < 4; k++) add(MAT.PRISM + 0.2, [0, 1, 1]); for (let k = 0; k < 2; k++) add(MAT.PRISM + 0.2, [0.5, 0.5, 0.5]); for (let k = 0; k < 8; k++) add(MAT.PRISM + 0.2, [1, 1, 1]); }
+    for (let i = 0; i < NS; i++) { add(MAT.PRISM + 0.3, [0, 0, 0.45]); add(MAT.PRISM + 0.3, [0, 0.45, 0.45]); add(MAT.PRISM + 0.3, [0.45, 0.45, 0.85]); add(MAT.PRISM + 0.3, [0.45, 0.85, 0.85]); add(MAT.PRISM + 0.3, [0.85, 0.85, 1]); }
+    const n = S.length, pos = new Float32Array(n * 9), nrm = new Float32Array(n * 9), att = new Float32Array(n * 9), idx = new Uint16Array(n * 3);
+    S.forEach((q, k) => { const hue = k < NS * 14 ? hu(Math.floor(k / 14)) : hu(Math.floor((k - NS * 14) / 5)); for (let v = 0; v < 3; v++) { att[k * 9 + v * 3] = q.m; att[k * 9 + v * 3 + 1] = q.e[v]; att[k * 9 + v * 3 + 2] = hue; idx[k * 3 + v] = k * 3 + v; } });
+    return { pos, nrm, att, idx, nv: n * 3, ntri: n, gl: null, dyn: true }; }
+  function wtri(M, k, a, b, c, out) { let n = vcross(vsub(b, a), vsub(c, a)); const l = vlen(n); n = l > 1e-7 ? vmul(n, 1 / l) : [0, 0, 1]; if (out && vdot(n, vsub(a, out)) < 0) n = vmul(n, -1); const P = M.pos, N = M.nrm, o = k * 9;
+    for (let v = 0; v < 3; v++) { const q = v === 0 ? a : v === 1 ? b : c; P[o + v * 3] = q[0]; P[o + v * 3 + 1] = q[1]; P[o + v * 3 + 2] = q[2]; N[o + v * 3] = n[0]; N[o + v * 3 + 1] = n[1]; N[o + v * 3 + 2] = n[2]; } }
+  // the front-most crossing of the line q + vl t with the shell's facets (its own frame): t
+  function castMax(SM, q, d) { const P = SM.pos, nV = SM.facetV || SM.nv; let best = null;
+    for (let i = 0; i + 2 < nV; i += 3) { const a = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], e1 = [P[i * 3 + 3] - a[0], P[i * 3 + 4] - a[1], P[i * 3 + 5] - a[2]], e2 = [P[i * 3 + 6] - a[0], P[i * 3 + 7] - a[1], P[i * 3 + 8] - a[2]], h = vcross(d, e2), det = vdot(e1, h); if (Math.abs(det) < 1e-9) continue;
+      const f = 1 / det, sv = vsub(q, a), u = f * vdot(sv, h); if (u < 0 || u > 1) continue; const qq = vcross(sv, e1), v = f * vdot(d, qq); if (v < 0 || u + v > 1) continue; const t = f * vdot(e2, qq); if (best == null || t > best) best = t; }
+    return best; }
+  function brkPose(BM, SM, Rs, hk, bt) { const ax = [Rs.x, Rs.y, Rs.z].map(v => vnrm(v)), vl = vnrm([vdot(ax[0], VIEW), vdot(ax[1], VIEW), vdot(ax[2], VIEW)]), b1 = vnrm(vadd(vcross(vl, [0, 0, 1]), [1e-4, 0, 0])), b2 = vcross(vl, b1);
+    const hr = Math.min(1.3, hk), jr = an => hr * (1 + 0.16 * Math.sin(an * 11) + 0.08 * Math.sin(an * 5 + 1.3)), op = sm(hk), hh = i => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
+    const surf = (an, rr) => { const q = vadd(vmul(b1, Math.cos(an) * rr), vmul(b2, Math.sin(an) * rr)), t = castMax(SM, q, vl); return vadd(q, vmul(vl, t == null ? hr : t)); };
+    const radial = p => vnrm(vsub(p, vmul(vl, vdot(p, vl)))), rays = []; let t = 0;
+    for (let i = 0; i < NS; i++) { const g = 0.06, a0 = (i + g) / NS * TAU + 0.1 * Math.sin(i * 3.1), a1 = (i + 1 - g) / NS * TAU + 0.1 * Math.sin((i + 1) * 3.1), r1 = 1.45 + 0.35 * hh(i), lift = hr * (0.12 + 0.3 * hh(i + 7)) * op;
+      const P0 = surf(a0, jr(a0) * 1.02), P1 = surf(a1, jr(a1) * 1.02), Q0 = surf(a0, jr(a0) * r1), Q1 = surf(a1, jr(a1) * (r1 - 0.2 * hh(i + 3)));
+      const up = p => vadd(vadd(p, vmul(vl, lift)), vmul(radial(p), hr * 0.14 * op)), cs = [up(P0), up(P1), vadd(Q1, vmul(vl, 0.03)), vadd(Q0, vmul(vl, 0.03))];
+      let ce = [0, 0, 0]; for (const p of cs) ce = vadd(ce, vmul(p, 0.25)); let nn = vnrm(vcross(vsub(cs[1], cs[0]), vsub(cs[3], cs[0]))); if (vdot(nn, vl) < 0) nn = vmul(nn, -1);
+      const th = 0.05 + 0.07 * hr, bs = cs.map(p => vsub(p, vmul(nn, th))), mid = vsub(ce, vmul(nn, th / 2));
+      for (let k = 0; k < 4; k++) wtri(BM, t++, ce, cs[k], cs[(k + 1) % 4], vsub(ce, nn));
+      wtri(BM, t++, bs[0], bs[1], bs[2], vadd(ce, nn)); wtri(BM, t++, bs[0], bs[2], bs[3], vadd(ce, nn));
+      for (let k = 0; k < 4; k++) { const k1 = (k + 1) % 4; wtri(BM, t++, cs[k], cs[k1], bs[k1], mid); wtri(BM, t++, cs[k], bs[k1], bs[k], mid); }
+      if (i % 2 === 0) rays.push(surf((i + 1) / NS * TAU, jr((i + 1) / NS * TAU))); }
+    const ring = (an, k) => { const A0 = vsub(surf(an, jr(an) * 0.98), vmul(vl, 0.02)), rd = radial(A0), dA = vdot(A0, vl); return k === 0 ? A0 : k === 1 ? vadd(vmul(vl, dA * 0.4), vmul(rd, jr(an) * 0.78)) : vadd(vmul(vl, -0.3 * hr), vmul(rd, jr(an) * 0.3)); };
+    const D = vmul(vl, -0.48 * hr);
+    for (let i = 0; i < NS; i++) { const a0 = i / NS * TAU, a1 = (i + 1) / NS * TAU, A0 = ring(a0, 0), A1 = ring(a1, 0), B0 = ring(a0, 1), B1 = ring(a1, 1), C0 = ring(a0, 2), C1 = ring(a1, 2);
+      wtri(BM, t++, A0, A1, B1, null); wtri(BM, t++, A0, B1, B0, null); wtri(BM, t++, B0, B1, C1, null); wtri(BM, t++, B0, C1, C0, null); wtri(BM, t++, C0, C1, D, null); }
+    K.commit(BM); return rays; }
   // the carapace: a unit dome (scaled by the 2D's axes when placed), knobs and pits, the barnacle cloak
   /* (round 2) a spine: a chitin base, its dark point */
   const dirOf = (al, el) => [Math.cos(el) * Math.cos(al), Math.cos(el) * Math.sin(al), Math.sin(el)];
@@ -166,7 +210,7 @@ const GRISAILLE_GL = (() => {
   /* the slots of the crab's group, in order (names to indices) */
   const SL = {}; let NSL = 0;
   function set(L) { if (SETS[L] && G.MESH && G.MESH['crab' + L]) return SETS[L]; const t0 = nowMs(), C = CFG[L], R0 = RIG(), out = {};
-    out['shell' + L] = shellMesh(R0); out['gem' + L] = gemMesh();
+    out['shell' + L] = shellMesh(R0); out['gem' + L] = gemMesh(); out['brk' + L] = brkMesh();
     const cara = caraMesh(R0, C), lip = uvAtt(lipMesh(R0, C)), zig = uvAtt(zigMesh(R0, C)), teeth = uvAtt(teethMesh(R0, C)), mawO = uvAtt(mawMesh(R0, C, false)), mawX = uvAtt(mawMesh(R0, C, true)), seg = segT(C, MAT.HIDE), segA = segT(C, MAT.HIDE, 31), segL = segT(C, MAT.HIDE, 57), tip = tipT(C), ball = uvAtt(S3.unitBall(C.q, MAT.HIDE, C.s + 3)), eye = (() => { const B = GLM.builder(C.q); B.ell([0, 0, 0], [1, 1, 1], MAT.EYE, { seg: C.eye, rings: C.eye >> 1 }); return eyeDir(B.done()); })(), lidU = uvAtt(lidMesh(C, true)), lidD = uvAtt(lidMesh(C, false));
     const palmB = palmMesh(C, true), palmS = palmMesh(C, false), finL = fingerMesh(C, 0.3, 0.66, 0.966, 11), finU = fingerMesh(C, 0.36, 0.58, 1.05, 23), mdL = uvAtt(mandMesh(C, 1)), mdR = uvAtt(mandMesh(C, -1));
     const list = []; NSL = 0; const add = (nm, mesh) => { SL[nm] = NSL++; list.push(mesh); };
@@ -196,13 +240,15 @@ const GRISAILLE_GL = (() => {
     const xp = (p, w) => { const Rm = xm(w == null ? 1 : w); return Rm ? vadd(piv, K.mv(Rm, vsub(p, piv))) : p; }, xR = (R, w) => { const Rm = xm(w == null ? 1 : w); return Rm ? K.mm(Rm, R) : R; };
     const rel0 = p => [p[0] - ox, p[1] - oy, p[2]], rel = p => rel0(xp(p, 1));
     // the shell: its own draw (its hues, the theft's lit facets, its glow, the heart's hole)
-    const hk = M.heart || 0, s3 = R0.shellC(P), thK = M.thK || 0, litN = thK > 0.01 ? Math.round(M.litN || 0) : 0;
+    let brk = null; const hk = M.heart || 0, s3 = R0.shellC(P), thK = M.thK || 0, litN = thK > 0.01 ? Math.round(M.litN || 0) : 0;
     occ.push([...rel(s3), (R0.SHELL.rings[1] ? R0.SHELL.rings[1].r : 1.5) * 0.85]);
     items.push({ mesh: ME['shell' + L], R: xR(Rs), o: rel(s3), glow: cl(M.glow == null ? 0.25 : M.glow, 0, 2), glow2: fl2 * 0.5 + (M.shellHit || 0) * 0.6, spill: hk, kind: litN, fx: cl(thK), wear: cl(M.crack || 0), outline: hk < 0.02 });   // (no ink hull while the hole is open: it would fill the hole)
     // the heart, bared
     if (hk > 0.02) { const pul = (1 + 0.07 * Math.sin(bt * 6) + (M.heartHit || 0) * 0.18) * hk;
       items.push({ mesh: ME['gem' + L], R: I, o: rel(vadd(s3, vmul(VIEW, 0.15))), sc: [pul * 0.9, pul * 0.9, pul * 0.95], glow: 0.7 + 0.3 * Math.sin(bt * 5) + (M.heartHit || 0), glow2: 0, spill: (bt * 0.5) % 1, outline: false });
-      halo.push([s3, 2.2 * hk, WHITE, (0.4 + 0.2 * Math.sin(bt * 5)) * hk], [s3, 1.6 * hk, HUE[Math.floor(bt * 2) % 6], 0.35 * hk]); }
+      halo.push([s3, 1.8 * hk, WHITE, (0.18 + 0.08 * Math.sin(bt * 5)) * hk], [s3, 1.5 * hk, HUE[Math.floor(bt * 2) % 6], 0.22 * hk]);
+      const BK = ME['brk' + L], rays = brkPose(BK, ME['shell' + L], Rs, hk, bt), RsW = xR(Rs), s3w = xp(s3, 1); brk = { c: s3w, rays: rays.map(p => vadd(s3w, K.mv(RsW, p))) };
+      items.push({ mesh: BK, R: RsW, o: rel(s3), glow: cl(M.glow == null ? 0.25 : M.glow, 0, 2), glow2: fl2 * 0.5 + (M.heartHit || 0) * 0.5, spill: 0, kind: 0, fx: 0, wear: 0, outline: false }); }
     // the crab: every part placed in the group
     const CR = ME['crab' + L], put = (nm, R, oo, sc, w) => S3.gput(CR, SL[nm], xR(R, w), rel0(xp(oo, w)), sc), hideS = nm => S3.ghide(CR, SL[nm]);
     const seg = (nm, a, b, r, wa, wb) => { const a2 = xp(a, wa), b2 = xp(b, wb), d = vsub(b2, a2), Lq = vlen(d); if (Lq < 1e-3 || r < 1e-3) { hideS(nm); return; } S3.gput(CR, SL[nm], Y.along(d), rel0(a2), [Lq, r, r]); };
@@ -258,12 +304,16 @@ const GRISAILLE_GL = (() => {
     // the shell's glow, drifting from hue to hue
     { const u = bt * 0.3, i0 = Math.floor(u) % 6, fr = u - Math.floor(u), a = (0.1 + (M.glow || 0.25) * 0.22) * (1 - dk); halo.push([s3, 4.8, HUE[i0], a * (1 - fr) * 0.8], [s3, 4.8, HUE[(i0 + 1) % 6], a * fr * 0.8]); }
     for (const h of halo) h[0] = xp(h[0], 1);
-    INFO.lod = L; return { items, halo, P, s3, M, occ }; }
+    INFO.lod = L; return { items, halo, P, s3, M, occ, brk, s3w: xp(s3, 1), dk, thK }; }
 
   function draw(c, FX, m, X, Y0, T, t, die) { if (!gpu()) return false; const M = FX.mem || {}; let R;
     try { const t0 = nowMs(); R = pose(FX, m, { flash: m.flash > 0, die }); INFO.poseMs = +(INFO.poseMs * 0.9 + (nowMs() - t0) * 0.1).toFixed(2); } catch (e) { G.fail(); if (typeof console !== 'undefined') console.warn('Grisaille: pose', e); return false; }
     /* (a blow's flash is the materials' own: the pass's added copy washed the pale crab out) */
     let ok = false; try { ok = MN.draw(c, X, Y0, T, R.items, { light: 'cove', t: M.bt || t, flash: 0, clip: 0, occ: R.occ, outlineCol: [0.06, 0.06, 0.08] }, G, INFO); } catch (e) { G.fail(); if (typeof console !== 'undefined') console.warn('Grisaille: draw', e); }
+    /* (round 3) its glow: a soft picture of light round the shell in its drifting hues, laid additively after the pass (no blended GPU pass), pulsing, brightest in the theft, fading grey as it dies */
+    if (ok && typeof glowSprite === 'function') { const sw = R.s3w, bt = M.bt || t, u = bt * 0.3, i0 = Math.floor(u) % 6, fr = u - Math.floor(u), q = [X + (sw[0] - m.x) * T, Y0 + (sw[1] - m.y - sw[2]) * T - T * 0.9], rw = T * 3.4, rh = T * 4.6;
+      const k = (0.4 + 0.1 * Math.sin(bt * 2.2) + 0.3 * (R.thK || 0) + 0.1 * cl(M.glow || 0, 0, 2)) * (1 - (R.dk || 0)), cs = R.dk > 0.3 ? [['#B8B8C4', 0.6]] : [[HUE[i0], 1 - fr], [HUE[(i0 + 1) % 6], fr]];
+      if (k > 0.01) { c.save(); c.globalCompositeOperation = 'lighter'; const a0 = c.globalAlpha; for (const [col, w] of cs) { c.globalAlpha = a0 * Math.min(1, k * w); blitSized(c, glowSprite(col), q[0] - rw, q[1] - rh, rw * 2, rh * 2); } c.restore(); } }
     if (ok) draw.last = R; return ok; }
 
   /* ---------- on the floor: the drain, the pincer, the snip, the beams' lines, the flare, dents, bulges, shards ---------- */
@@ -302,6 +352,9 @@ const GRISAILLE_GL = (() => {
     const Q = F.begin(c, null);
     try {
       if (R && !m.dead) for (const h of R.halo) Q.glow(sx(h[0][0]), sy(h[0][1]) - h[0][2] * T, h[1] * T, h[2], h[3]);
+      // (round 3) light leaking out of the break along its fracture lines, a glow spilling from the hole
+      if (R && R.brk && !m.dead) { const bc = R.brk.c, hk = M.heart || 0, Hx = sx(bc[0]), Hy = sy(bc[1]) - bc[2] * T, bt = M.bt || t; Q.glow(Hx, Hy, T * 2.2 * hk, WHITE, 0.22 * hk);
+        R.brk.rays.forEach((p, k) => { const Px = sx(p[0]), Py = sy(p[1]) - p[2] * T, dx = Px - Hx, dy = Py - Hy, al = (0.3 + 0.2 * Math.sin(bt * 4 + k * 1.7)) * hk; Q.rbeam(Hx, Hy, Hx + dx * 2.6, Hy + dy * 2.6, T * 0.55, HUE[k % 6], al * 0.7, 1, 0.3); Q.rbeam(Hx, Hy, Hx + dx * 2.0, Hy + dy * 2.0, T * 0.18, WHITE, al * 0.8, 1, 0.2); }); }
       // the beams: soft rays of single colours from the shell's facets down and out over the sand
       const B = M.bm; if (B && B.state === 'fire' && !m.dead) { const u = cl((B.age - B.t1) / B.fire), al = u < 0.15 ? u / 0.15 : 1 - (u - 0.15) / 0.85;
         R0.beamLines(FX, B).forEach(Ln => { const col = HUE[Ln.hue], ox = s3[0] + Ln.d[0] * 1.5, oy = s3[1] + Ln.d[1] * 1.5, X0 = sx(ox), Y0 = sy(oy) - (s3[2] - 0.3) * T, X1 = sx(Ln.ex), Y1 = sy(Ln.ey) - 0.3 * T;
