@@ -462,7 +462,7 @@ GAMES.dungeon = {
       gainXP(m.xp, m.x, m.y);
       g.combo++; g.comboT = 2.6; g.comboBest = Math.max(g.comboBest, g.combo);
       const cm = { 5: 'Nice!', 10: 'Great!', 20: 'Awesome!', 35: 'RAMPAGE!', 50: 'UNSTOPPABLE!', 80: 'LEGENDARY!', 120: 'GODLIKE!' }[g.combo];
-      if (cm) { banner(cm, `${g.combo} combo`, '#FF9BD2', 1.1); api.sfx.chirp(); if (g.combo >= 20) { gainMP(8); heal(ST.hp * 0.025, true); } }
+      if (cm) { banner(cm, `${g.combo} combo`, '#FF9BD2', 1.1, false, false, 'pop'); api.sfx.chirp(); if (g.combo >= 20) { gainMP(8); heal(ST.hp * 0.025, true); } }
       if (g.combo >= 15 && g.combo % 5 === 0) { flash(0.12, '#FF9BD2'); ring(me.x, me.y, 0.3, 2.6, 0.4, '#FF9BD2', 0.2); }
       if (m.parent) m.parent.kids--;
       if (TW === 'leech') heal(ST.hp * 0.005, true);
@@ -557,7 +557,7 @@ GAMES.dungeon = {
       text(me.x, me.y - 1 * SIZE - 0.4, 'PERFECT!', '#FFE37A', 19, { crit: true, life: 1, max: 1 });
       ring(me.x, me.y, 0.3, 2.4, 0.4, '#FFE37A', 0.25); ring(me.x, me.y, 0.2, 1.4, 0.3, '#FFFFFF', 0.15);
       flash(0.12, '#FFF3B0'); api.sfx.chirp(); buzz(15);
-      if (!g.shownTips.perfect) { g.shownTips.perfect = true; banner('Perfect dodge!', 'Your next hits do +60% damage', '#FFE37A', 1.6); }
+      if (!g.shownTips.perfect) { g.shownTips.perfect = true; banner('Perfect dodge!', 'Your next hits do +60% damage', '#FFE37A', 1.6, false, false, 'pop'); }
     }
     /* (hook for Light's Love Sanctuary, 20k4i) an active ward, set with ELEM's X.setWard(fn) (null clears it): fn(d, src, o)
        takes the damage after all mitigation, absorbs what its shield pool can while the pet stands inside it, and returns

@@ -366,7 +366,7 @@ void main() {
     let col = b.color || '#FFE37A', col2 = null;
     if (b.kind === 'hazard') { col = '#FFB347'; if (!kicker) kicker = 'HAZARD'; }
     else if (b.kind === 'boss') { col = '#FF6A4D'; col2 = '#FFD36A'; }
-    return { title, kicker, subs, col, col2, big: !!b.big, astral: !!b.astral, intro: !!b.intro };
+    return { title, kicker, subs, col, col2, big: !!b.big, astral: !!b.astral, intro: !!b.intro, bare: b.kind === 'pop' };   /* (v483b: 'pop', a quick cheer such as a combo or a perfect dodge: just the text, no plate) */
   }
   // the room for text (the hard rule: nothing ever reaches past it)
   const safe = W => { const M = Math.max(10, Math.round(W * 0.035)); return { M, TW: Math.max(60, W - 2 * M - 20) }; };
@@ -392,18 +392,18 @@ void main() {
     let y = big ? 14 : 9;
     if (B.astral) y += 10;
     if (B.kicker) { let ks = big ? 10.5 : 9, tr = big ? 2.4 : 1.8; x.font = font(700, ks); let kw = tracked(x, B.kicker, tr); const room = TW - 52; if (kw > room) { const k = room / kw; ks *= k; tr *= k; x.font = font(700, ks); kw = tracked(x, B.kicker, tr); } L.rows.push({ t: 'k', s: B.kicker, fs: ks, tr, y: y + ks * 0.55, w: kw }); y += ks + (big ? 6 : 4); }
-    const fs0 = B.intro ? 26 : B.astral ? 27 : big ? 26 : 18.5, T = fitTitle(x, B.title, fs0, TW); x.font = font(800, T.fs);
+    const fs0 = B.intro ? 26 : B.astral ? 27 : big ? 26 : B.bare ? 23 : 18.5, T = fitTitle(x, B.title, fs0, TW); x.font = font(800, T.fs);
     T.lines.forEach((s, i) => { const w = x.measureText(s).width; L.rows.push({ t: 'T', s, fs: T.fs, y: y + T.fs * 0.56, w, sx: w > TW ? TW / w : 1 }); y += T.fs * (i < T.lines.length - 1 ? 1.04 : 1.0); });
     const subs = B.subs.filter(q => q && q[0]);
     if (subs.length) {
       y += big ? 6 : 4;
       /* (up to three lines, the face shrinking to 10 px; a very long one (a monster's whole tip on a 320 px screen) up to five, to
          8.5 px at the least; past that it keeps wrapping: every line always inside the room) */
-      let sf = big ? 12.5 : 11.5, lines = null;
-      const run = (lim, min) => { for (;;) { x.font = font(600, sf); lines = []; subs.forEach(q => wrap(x, q[0], TW).forEach(l => lines.push([l, q[1]]))); if (lines.length <= lim || sf <= min + 0.01) return lines.length <= lim; sf -= 0.5; } };
+      let sf = big ? 12.5 : B.bare ? 13.5 : 11.5, lines = null; const sw = B.bare ? 700 : 600;   /* (a bare cheer's line bolder, like the old one) */
+      const run = (lim, min) => { for (;;) { x.font = font(sw, sf); lines = []; subs.forEach(q => wrap(x, q[0], TW).forEach(l => lines.push([l, q[1]]))); if (lines.length <= lim || sf <= min + 0.01) return lines.length <= lim; sf -= 0.5; } };
       if (!run(3, 10)) run(5, 8.5);
-      x.font = font(600, sf);
-      lines.forEach(([s, col]) => { const w = x.measureText(s).width; L.rows.push({ t: 's', s, col, fs: sf, y: y + sf * 0.62, w, sx: w > TW ? TW / w : 1 }); y += sf * 1.32; });
+      x.font = font(sw, sf);
+      lines.forEach(([s, col]) => { const w = x.measureText(s).width; L.rows.push({ t: 's', s, col, fs: sf, wt: sw, y: y + sf * 0.62, w, sx: w > TW ? TW / w : 1 }); y += sf * 1.32; });
     }
     y += big ? 13 : 9; if (B.astral) y += 10;
     L.h = Math.ceil(y);
@@ -415,7 +415,8 @@ void main() {
     const B = L.B, W = L.W, k = DPR(), A = rgb(B.col), big = B.big || B.astral, pw = L.pw, h = L.h, AL = B.col2 ? lift(rgb(B.col2)) : lift(A);   /* (AL: the streaks' and the kicker's colour) */
     const cv = document.createElement('canvas'); cv.width = Math.ceil(pw * k); cv.height = Math.ceil(h * k);
     const x = cv.getContext('2d'); x.scale(k, k); const cx = pw / 2;
-    if (B.astral) {   // a band of night sky, no hard edges, two streaks of the accent
+    if (B.bare) { /* just the text (an outline keeps it readable on any floor) */ }
+    else if (B.astral) {   // a band of night sky, no hard edges, two streaks of the accent
       const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(8,5,26,0)'); gr.addColorStop(0.28, 'rgba(8,5,26,.38)'); gr.addColorStop(0.72, 'rgba(8,5,26,.38)'); gr.addColorStop(1, 'rgba(8,5,26,0)'); x.fillStyle = gr; x.fillRect(0, 0, pw, h);
       for (const ly of [12, h - 12]) streak(x, pw, ly, AL, 1);
     } else if (big) {   // a slim plate across the screen, its ends feathered, light streaks along its edges
@@ -443,7 +444,7 @@ void main() {
         x.lineWidth = Math.max(2.4, r.fs * 0.17); x.strokeStyle = 'rgba(8,6,22,.9)'; x.shadowColor = css(A, big ? 0.75 : 0.5); x.shadowBlur = r.fs * 0.55; x.strokeText(r.s, 0, 0);
         x.shadowColor = 'transparent'; x.shadowBlur = 0; x.fillStyle = gr; x.fillText(r.s, 0, 0);
       } else {   // a description: the lighter face, soft shadowed
-        x.font = font(600, r.fs); x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 3; x.shadowOffsetY = 0.5; x.fillStyle = r.col || 'rgba(238,234,255,.94)'; x.fillText(r.s, 0, 0);
+        x.font = font(r.wt || 600, r.fs); x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = 3; x.shadowOffsetY = 0.5; if (B.bare) { x.lineWidth = Math.max(2.4, r.fs * 0.26); x.strokeStyle = 'rgba(8,6,22,.85)'; x.strokeText(r.s, 0, 0); x.shadowColor = 'transparent'; } x.fillStyle = r.col || (B.bare ? '#FFFFFF' : 'rgba(238,234,255,.94)'); x.fillText(r.s, 0, 0);
       }
       x.restore();
     }
