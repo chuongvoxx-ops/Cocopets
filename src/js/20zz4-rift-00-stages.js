@@ -135,7 +135,7 @@ const CAL_STAGES = { HP_K: 1.5, DMG_K: { HOLLOWS: 0.55, FOUNDRY: 0.72, DESCENT: 
     pts.forEach((p, i) => { const h = ((i * 2654435761) >>> 0) / 4294967296, period = 4.6 + h * 2.2, v = C.vent(X, { x: p.x, y: p.y, r: 1.0, period, warn: 1.6, erupt: 0.9, dmg, phase: (i * 0.618 % 1) * period }); v.calS = true; v.on = false; F.vents.push(v); });
     F.tick = dt => { if (me.dead) return; for (const v of F.vents) v.on = Math.hypot(me.x - v.x, me.y - v.y) < 13;
       if (!F.taught) { if (!F.demo) { let b = null, bd = 7.5; for (const v of F.vents) { const d = Math.hypot(me.x - v.x, me.y - v.y); if (d < bd && d > 2.2) { bd = d; b = v; } } if (b) { F.demo = b; b.demo = true; b.st = 'idle'; b.t = Math.max(0, b.period - b.warn - 0.6); b.n0 = b.n; } }
-        else { const v = F.demo; if (v.st === 'warn' && !F.said) { F.said = true; X.banner('FIRE VENTS', 'Each one glows and hisses before it erupts: step off it, or roll through the blast', P_LAVA_HI, 3, true); X.text(v.x, v.y - 1.8, 'Watch the vent…', P_LAVA_HI, 15); }
+        else { const v = F.demo; if (v.st === 'warn' && !F.said) { F.said = true; X.banner('FIRE VENTS', 'Each one glows and hisses before it erupts: step off it, or roll through the blast', P_LAVA_HI, 3, true, false, 'hazard' /* v483 UB */); X.text(v.x, v.y - 1.8, 'Watch the vent…', P_LAVA_HI, 15); }
           if (v.n > v.n0 && v.st === 'idle') { v.demo = false; F.taught = true; } } } };
     return F; }
   const P_LAVA_HI = '#FFC25A';

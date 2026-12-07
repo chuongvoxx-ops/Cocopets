@@ -327,7 +327,7 @@ var GARDEN_TRAPS = (() => {
   // the first of each kind the pet comes near plays once, harmlessly, with a banner naming its tell
   function teach(F) { const X = F.X, me = X.me; if (X.g.t < 5) return;
     for (const kd in KINDS) { if (TAUGHT[kd] || F.taught[kd]) continue; const cand = F.traps.filter(tp => tp.kind === kd); if (!cand.length) continue;
-      const dm = cand.find(tp => tp.demo); if (dm) { if ((dm.st === 'warn' || kd === 'sap') && !dm.said) { dm.said = true; X.banner(KINDS[kd].name, KINDS[kd].tell, KINDS[kd].hi, 3.4, true); X.text(dm.x, dm.y - 1.8, kd === 'sap' ? 'Sticky sap!' : 'Safe to watch…', KINDS[kd].hi, 14); }
+      const dm = cand.find(tp => tp.demo); if (dm) { if ((dm.st === 'warn' || kd === 'sap') && !dm.said) { dm.said = true; X.banner(KINDS[kd].name, KINDS[kd].tell, KINDS[kd].hi, 3.4, true, false, 'hazard' /* v483 UB: the sleek banner's hazard card */); X.text(dm.x, dm.y - 1.8, kd === 'sap' ? 'Sticky sap!' : 'Safe to watch…', KINDS[kd].hi, 14); }
         if (kd === 'sap' ? dm.said : (dm.n > dm.n0 && (dm.st === 'idle' || dm.st === 'rest'))) { dm.demo = false; F.taught[kd] = TAUGHT[kd] = true; } continue; }
       if (F.stat.demoAt && X.g.t - F.stat.demoAt < 4.5) continue;   // (one banner at a time)
       let b = null, bd = kd === 'sap' ? 4 : 7.5; for (const tp of cand) { const d = hyp(me.x - tp.x, me.y - tp.y); if (d < bd && d > (kd === 'sap' ? 0 : 2.6) && (tp.st === 'idle')) { bd = d; b = tp; } }

@@ -240,7 +240,7 @@ const POWERS = {
   firetrail: { name: 'Fire Trail', desc: 'Leave burning ground as you run', color: '#FF6F3C', glyph: 'flame' },
   shieldorbs: { name: 'Guard Orbs', desc: 'Orbs circle you and eat enemy shots', color: '#8FE3F0', glyph: 'shield' },
   magnet: { name: 'Magnet', desc: 'Pulls in loot from far away. Double coins', color: '#F2C94C', glyph: 'stars' },
-  mirror: { name: 'Mirror Image', desc: 'A copy of you fights alongside', color: '#E8E0FF', glyph: 'twin' },
+  mirror: { name: 'Mirror Image', desc: 'An orb of your element fires alongside you', color: '#E8E0FF', glyph: 'orb' },   /* v483 MO: an element orb now, not a copy of the pet (20b drawMirrorOrbs) */
   quick: { name: 'Quickfire', desc: 'Attack 40% faster', color: '#FFD447', glyph: 'burst' },
 };
 const POWER_KEYS = Object.keys(POWERS);

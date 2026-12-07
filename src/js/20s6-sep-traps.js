@@ -444,7 +444,7 @@ var SEP_TRAPS = (() => {
   // the first of each kind the pet comes near plays once, harmlessly, with a banner naming its tell
   function teach(F) { const X = F.X, me = X.me; if (X.g.t < (F.info.puzzle ? 7 : 5)) return;
     for (const kd in KINDS) { if (TAUGHT[kd] || F.taught[kd]) continue; const cand = F.traps.filter(tp => tp.kind === kd); if (!cand.length) continue; const free = !!ZONE[kd] || !!SWING[kd];
-      const dm = cand.find(tp => tp.demo); if (dm) { if ((dm.st === 'warn' || free) && !dm.said) { dm.said = true; X.banner(KINDS[kd].name, KINDS[kd].tell, KINDS[kd].hi, 3.4, true); const [cx, cy] = midOf(dm); X.text(cx, cy - 1.8, ZONE[kd] ? 'Stopped time!' : 'Safe to watch…', KINDS[kd].hi, 14); }
+      const dm = cand.find(tp => tp.demo); if (dm) { if ((dm.st === 'warn' || free) && !dm.said) { dm.said = true; X.banner(KINDS[kd].name, KINDS[kd].tell, KINDS[kd].hi, 3.4, true, false, 'hazard' /* v483 UB: the sleek banner's hazard card */); const [cx, cy] = midOf(dm); X.text(cx, cy - 1.8, ZONE[kd] ? 'Stopped time!' : 'Safe to watch…', KINDS[kd].hi, 14); }
         if (free ? dm.said && (X.g.t - F.stat.demoAt > 3.8) : (dm.n > dm.n0 && (dm.st === 'idle' || dm.st === 'rest'))) { dm.demo = false; F.taught[kd] = TAUGHT[kd] = true; } continue; }
       if (F.stat.demoAt && X.g.t - F.stat.demoAt < 4.5) continue;   // (one banner at a time)
       let b = null, bd = ZONE[kd] ? 4.5 : 7.5; for (const tp of cand) { const [cx, cy] = midOf(tp), d = hyp(me.x - cx, me.y - cy); if (d < bd && d > (ZONE[kd] ? 0 : 2.8) && tp.st === 'idle') { bd = d; b = tp; } }

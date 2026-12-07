@@ -581,22 +581,22 @@ const DunAnima = (() => {
     function drawBtn(c) {
       const b = btn(), A = ANIMAS[kit.main.id], r = ready();
       if (S.used && !S.list.length) { c.globalAlpha = 0.5; }
-      if (r) { c.save(); c.globalCompositeOperation = 'lighter'; const s = b.r * Math.round((2.3 + 0.25 * Math.sin(g.t * 5)) * 20) / 20; blitC(c, btnPic('glow|' + A.color + '|' + s, s * 2, s * 2, (x, w) => blitSized(x, glowSprite(A.color), 0, 0, w, w)), b.x, b.y); c.restore(); }
-      blitC(c, btnPic('disc|' + r + '|' + b.r, b.r * 2 + 4, b.r * 2 + 4, (x, w, h) => { const cx = w / 2, cy = h / 2; x.beginPath(); x.arc(cx, cy, b.r, 0, TAU); const gr = x.createRadialGradient(cx - b.r * 0.3, cy - b.r * 0.3, 2, cx, cy, b.r); gr.addColorStop(0, r ? '#F4F0FF' : '#C9C0E8'); gr.addColorStop(0.6, r ? '#B3A2E8' : '#8A7FB8'); gr.addColorStop(1, r ? '#6E58B8' : '#4A4278'); x.fillStyle = gr; x.fill();
-        x.lineWidth = 5; x.strokeStyle = 'rgba(255,255,255,.12)'; x.beginPath(); x.arc(cx, cy, b.r - 3, 0, TAU); x.stroke(); }), b.x, b.y);
-      if (!S.used) { c.lineWidth = 5; c.strokeStyle = A.color; c.lineCap = 'round'; c.beginPath(); c.arc(b.x, b.y, b.r - 3, -Math.PI / 2, -Math.PI / 2 + TAU * S.gauge); c.stroke(); }
-      c.lineWidth = 2.5; c.strokeStyle = r ? '#FFFFFF' : 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(b.x, b.y, b.r, 0, TAU); c.stroke();
-      { const id = kit.main.id, k = kit.main.k, d = b.r * 2.05; c.save(); c.globalAlpha = r || S.list.length ? 1 : 0.5;
-        blitC(c, btnPic('face|' + id + '|' + k + '|' + b.r, b.r * 2 + 4, b.r * 2 + 4, (x, w, h) => { const cx = w / 2, cy = h / 2, im = AnimaArt.still(id, k, 64, { aura: false, bloom: 0 }); x.beginPath(); x.arc(cx, cy, b.r - 1.5, 0, TAU); x.clip(); x.drawImage(im, cx - d / 2, cy - d / 2 - b.r * 0.18, d, d); }), b.x, b.y); c.restore(); }
+      /* v483 UB: the summon button as a sleek GPU-drawn widget (SLEEK, 20b4): glass, the Anima's colour on the rim, the gauge a band
+         filling round inside it, a soft pulse when the summon is ready; the portrait sits inside the gauge */
+      if (typeof SLEEK !== 'undefined') SLEEK.btn(c, b, { slot: 'an', kind: 'anima', col: A.color, ready: r, gauge: S.used ? 0 : S.gauge, pulse: true });
+      { const id = kit.main.id, k = kit.main.k, rc = b.r - 9, d = rc * 2.75; c.save(); c.globalAlpha *= r || S.list.length ? 1 : 0.62;
+        blitC(c, btnPic('face2|' + id + '|' + k + '|' + b.r, b.r * 2 + 4, b.r * 2 + 4, (x, w, h) => { const cx = w / 2, cy = h / 2, im = AnimaArt.still(id, k, 64, { aura: false, bloom: 0 }); x.beginPath(); x.arc(cx, cy, rc, 0, TAU); x.clip(); x.drawImage(im, cx - d / 2, cy - d / 2 - rc * 0.2, d, d); }), b.x, b.y); c.restore(); }
       AnimaArt.sigil(c, kit.main.id, b.x + b.r * 0.72, b.y - b.r * 0.72, 14, A.color, 1, 2.6);
       if (SM) SM.drawBtn(c, b);   // v435 SM: Ruin Pressure and the time left round the button
       if (AS) AS.drawBtn(c, b);   // v436 AS: the Venom Debt laid and the time left round the button
       if (RZ) RZ.drawBtn(c, b);   // v464 RZ-A: the time left and the Dual Alignment round the button
       if (GB) GB.drawBtn(c, b);   // v475 GA: the time left and the Grace Hearts round the button
-      c.font = `800 9px ${arcFont}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.7)'; const lab = S.used ? (S.list.length ? A.name.toUpperCase() : 'SUMMONED') : r ? 'SUMMON!' : `ANIMA ${Math.round(S.gauge * 100)}%`; c.strokeText(lab, b.x, b.y + b.r + 9); c.fillStyle = r ? '#FFE37A' : '#CFE2FF'; c.fillText(lab, b.x, b.y + b.r + 9);
+      const lab = S.used ? (S.list.length ? A.name.toUpperCase() : 'SUMMONED') : r ? 'SUMMON!' : `ANIMA ${Math.round(S.gauge * 100)}%`;
+      if (typeof SLEEK !== 'undefined') SLEEK.label(c, r || S.used ? [[lab, r ? '#FFE37A' : '#DCE6FF']] : [['ANIMA ', '#DCE6FF'], [`${Math.round(S.gauge * 100)}%`, '#FFFFFF']], b.x, b.y + b.r + 9);   /* v483 UB: the clean label */
+      c.font = `800 9px ${arcFont}`; c.textAlign = 'center'; c.textBaseline = 'middle';
       if (kit.res) { const id = kit.res.id, k = kit.res.k, r2 = b.r * 0.46, x2 = b.x + b.r * 0.78, y2 = b.y + b.r * 0.62;
         blitC(c, btnPic('res|' + id + '|' + k + '|' + r2, r2 * 2 + 6, r2 * 2 + 6, (x, w, h) => { const cx = w / 2, cy = h / 2, im2 = AnimaArt.still(id, k, 64, { aura: false, bloom: 0 }); x.save(); x.beginPath(); x.arc(cx, cy, r2, 0, TAU); x.fillStyle = '#2A2260'; x.fill(); x.clip(); x.drawImage(im2, cx - r2 * 1.05, cy - r2 * 1.2, r2 * 2.1, r2 * 2.1); x.restore(); x.lineWidth = 2; x.strokeStyle = '#FFE37A'; x.beginPath(); x.arc(cx, cy, r2, 0, TAU); x.stroke(); }), x2, y2);
-        c.font = `800 7px ${arcFont}`; c.fillStyle = '#FFE37A'; c.fillText(kit.resonance.generic ? 'HARMONY' : 'RESONANCE', b.x, b.y + b.r + 19); }
+        SLEEK.label(c, [[kit.resonance.generic ? 'HARMONY' : 'RESONANCE', '#FFE37A']], b.x, b.y + b.r + 20, { size: 7.5 }); }   /* v483 UB */
       c.globalAlpha = 1;
     }
     /* how the Animas tilt the fight */

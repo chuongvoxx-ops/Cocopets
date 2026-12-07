@@ -92,7 +92,7 @@ var BEL_TRAPS = (() => {
     for (const tp of F.traps) { tp.on = hyp(me.x - tp.x, me.y - tp.y) < 13; }
     // each kind's first one the pet comes near plays once, harmlessly
     for (const kd in KINDS) { if (F.taught[kd]) continue; const cand = F.traps.filter(tp => tp.kind === kd); if (!cand.length) { F.taught[kd] = true; continue; }
-      const dm = cand.find(tp => tp.demo); if (dm) { if (dm.st === 'warn' && !dm.said) { dm.said = true; X.banner(KINDS[kd].name, KINDS[kd].tell, KINDS[kd].hi, 3.2, true); X.text(dm.x, dm.y - 1.8, 'Safe to watch…', KINDS[kd].hi, 14); } if (dm.n > dm.n0 && dm.st === 'idle') { dm.demo = false; F.taught[kd] = true; } continue; }
+      const dm = cand.find(tp => tp.demo); if (dm) { if (dm.st === 'warn' && !dm.said) { dm.said = true; X.banner(KINDS[kd].name, KINDS[kd].tell, KINDS[kd].hi, 3.2, true, false, 'hazard' /* v483 UB: the sleek banner's hazard card */); X.text(dm.x, dm.y - 1.8, 'Safe to watch…', KINDS[kd].hi, 14); } if (dm.n > dm.n0 && dm.st === 'idle') { dm.demo = false; F.taught[kd] = true; } continue; }
       let b = null, bd = 7.5; for (const tp of cand) { const d = hyp(me.x - tp.x, me.y - tp.y); if (d < bd && d > 2.3) { bd = d; b = tp; } } if (b) { b.demo = true; b.st = 'idle'; b.t = Math.max(0, b.period - b.K.warn - 0.7); b.n0 = b.n; F.stat.demos++; } }
     for (const tp of F.traps) step(F, tp, dt); }
   function step(F, tp, dt) { const X = F.X, me = X.me, K = tp.K; if (!tp.on && tp.st === 'idle') return; tp.t += dt;

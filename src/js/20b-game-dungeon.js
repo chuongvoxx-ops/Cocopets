@@ -177,12 +177,12 @@ GAMES.dungeon = {
       m.dmgT = texts[texts.length - 1]; m.dmgT.n = dmg; if (dot) m.dmgT.dot = 1;
     }
     /* one big banner at a time; small ones stack two deep, newest at the bottom */
-    function banner(s, sub, color, life, big, astral) {
+    function banner(s, sub, color, life, big, astral, kind) {   /* (v483 UB: kind, optional: 'hazard' (a trap's first warning), 'boss' (a boss's roar): the sleek banner's accent, 20b4) */
       if (banners.some(b => b.s === s && b.t < 0.5)) return;
       const same = banners.filter(b => b.big === !!big);
       if (big) same.forEach(b => { b.t = Math.max(b.t, b.life * 0.8); });
       else if (same.length >= 2) banners.splice(banners.indexOf(same[0]), 1);
-      banners.push({ s, sub: sub || '', color: color || '#FFE37A', t: 0, life: life || 1.6, big: !!big, astral: !!astral });
+      banners.push({ s, sub: sub || '', color: color || '#FFE37A', t: 0, life: life || 1.6, big: !!big, astral: !!astral, kind: kind || '' });
     }
     function sparks(x, y, color, n, sp, o) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = (sp || 5) * (0.35 + Math.random() * 0.9); part(Object.assign({ kind: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.25 + Math.random() * 0.3, max: 0.55, size: 2 + Math.random() * 1.6, color, drag: 3 }, o || {})); } }
     function boom(x, y, r, color, core, o) {
@@ -1519,7 +1519,7 @@ GAMES.dungeon = {
       if (FD && !FD.S.started && g.intro <= 0.5) FD.start();
       if (g.bossWake === 1 && M.bossAt) { const bm = makeBoss(); bm.x = M.bossAt.x; bm.y = M.bossAt.y; bm.act = 'sleep'; bm.landed = true; mons.push(bm); g.boss = bm; g.bossWake = 2; }
       if (g.bossWake === 2 && g.boss && hyp(me.x - g.boss.x, me.y - g.boss.y) < 8.5 && los(me.x, me.y, g.boss.x, g.boss.y)) { g.bossWake = 3; g.boss.act = 'enter'; g.bossIntro = 2.8; g.bossShow = null; g.slowT = Math.max(g.slowT, 0.4); flash(0.35, g.boss.glow); shake(9, 0.5); api.sfx.hum(); ring(g.boss.x, g.boss.y, 0.3, 4, 0.9, g.boss.glow, 0.35); }
-      if (g.bossIntro > 0) { g.bossIntro -= dt; if (g.bossIntro <= 2.3 && !g.shownBoss && !FD) { g.shownBoss = true; banner(g.boss.bname.toUpperCase(), F.rift ? (g.boss.bk.title || F.rift.name) : g.boss.mini ? `Floor ${F.n} guardian` : `Act ${F.act + 1} boss`, g.boss.glow, 2.2, true); shake(10, 0.6); api.sfx.hum(); flash(0.3, g.boss.glow); } }
+      if (g.bossIntro > 0) { g.bossIntro -= dt; if (g.bossIntro <= 2.3 && !g.shownBoss && !FD) { g.shownBoss = true; banner(g.boss.bname.toUpperCase(), F.rift ? (g.boss.bk.title || F.rift.name) : g.boss.mini ? `Floor ${F.n} guardian` : `Act ${F.act + 1} boss`, g.boss.glow, 2.2, true, false, 'boss' /* v483 UB */); shake(10, 0.6); api.sfx.hum(); flash(0.3, g.boss.glow); } }
       for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers[i].f, by = timers[i].by; timers.splice(i, 1); if (by) byRun(by, () => f()); else f(); } }
       if (AN) AN.update(dt, dtReal);
       if (RULES) RULES.update(dt);
@@ -1660,9 +1660,11 @@ GAMES.dungeon = {
       if (g.shieldT > 0) { m2tick('bub', 0.5, () => { const nb = KIT.ult.tier ? 12 : 8; for (let i = 0; i < nb; i++) { const aa = i / nb * 6.283 + g.t; shot({ x: me.x, y: me.y - OY, vx: Math.cos(aa) * 6, vy: Math.sin(aa) * 6, dmg: ST.atk * KIT.ult.mult * 0.6, r: 0.2, style: 'bubble', el: 'bubble', life: 1, src: 'ult' }); } }); eshots.forEach(b => { if (!b.lob && hyp(b.x - me.x, b.y - me.y) < 1.2) { b.vx *= -1; b.vy *= -1; b.mine = true; b.boomer = null; } }); }
       for (const h of helpers) {
         h.t -= dt; h.fireT -= dt;
-        const off = h.kind === 'clone' || h.kind === 'mirror' ? [h.s * 1.3, 0.2] : [Math.cos(g.t * 1.8 + h.s * 2.1) * 1.6, Math.sin(g.t * 1.8 + h.s * 2.1) * 1.6];
+        const off = h.kind === 'clone' || h.kind === 'mirror' ? [h.s * 1.3, 0.2] : [Math.cos(g.t * 1.8 + h.s * 2.1) * 1.6, Math.sin(g.t * 1.8 + h.s * 2.1) * 1.6];   /* v483 MO: (Mirror Image's place for its aim, range and sight stays the old copy's; its orb's circling is only seen: h.ox, h.oy, mirrorTick) */
         h.x = lerp(h.x, me.x + off[0], Math.min(1, dt * 6)); h.y = lerp(h.y, me.y + off[1], Math.min(1, dt * 6));
+        if (h.kind === 'mirror') mirrorTick(h, dt);   /* v483 MO: its muzzle flash, light and element change (look only) */
         if (h.fireT <= 0) { h.fireT = h.kind === 'mirror' ? 0.5 : 0.34; const t = nearestMon(h.x, h.y, 8, null, true); if (t) { const aa = Math.atan2(t.y - h.y, t.x - h.x); shot({ x: h.x, y: h.y - 0.25, vx: Math.cos(aa) * 12, vy: Math.sin(aa) * 12, dmg: h.kind === 'mirror' ? ST.atk * KIT.normal.mult * 0.45 * (g.pw.mirror || 1) : ST.atk * KIT.ult.mult * (h.kind === 'clone' ? 0.8 : 0.6), r: 0.15, style: h.kind === 'shadow' ? 'dart' : 'orb', el: h.kind === 'shadow' ? 'shadow' : AB.el, src: h.kind === 'mirror' ? 'strong' : 'ult' }); } }
+        if (h.kind === 'mirror') mirrorLaunch(h);   /* v483 MO: the shot just fired leaves from the orb (same target), unless a wall is in its way */
         if (h.t <= 0) { h.dead = true; sparks(h.x, h.y, h.color, 12, 5); }
       }
       for (let i = helpers.length - 1; i >= 0; i--) if (helpers[i].dead) helpers.splice(i, 1);
@@ -2155,6 +2157,84 @@ GAMES.dungeon = {
       c.restore();
       if (sleeping) { const k2 = (g.t * 0.8) % 1; GFX.text(c, 'z', X + r * 0.6 + k2 * r * 0.4, Y - r * 1.2 - k2 * r * 0.6, Math.max(11, r * 0.5), 'rgba(255,255,255,' + (1 - k2).toFixed(2) + ')'); }
       if (m.stunT > 0 && m.act === 'stunned') for (let i = 0; i < 3; i++) { const aa = g.t * 5 + i * 2.09; GFX.star(c, X + Math.cos(aa) * r * 0.8, Y - r * 1.25 + Math.sin(aa) * r * 0.25, 5, '#FFE37A', 1.2); }
+    }
+    /* v483 MO (the user: "Remove the mirror image effect, instead it should just be a glowing orb shooting out extra shots as your
+       pets. The orb is a corresponding colour to the elements of the pets"): the Mirror Image blessing is no longer a ghost copy
+       of the pet but an orb of light in the active pet's element colour, circling the pet slowly and bobbing (a second or third
+       stone's orb evenly spaced on the same path; reduced motion: hovering still beside the pet), firing the same shots as before
+       (fire rate, damage, targeting, duration unchanged; its shots were already the pet's element orbs) from its heart. Drawn into
+       the shots' GPU pass (no pass of its own): a light pool on the floor, a soft halo, a body with its element's own detail
+       (flame, water sphere and ripples, ice facets, leaves, crackling arcs, a galaxy swirl, smoky wisps, candy sparkles, golden
+       rays, prism lights), a bright core and a muzzle flash when it fires; 2D without the painter. lowFx: the detail that moves
+       round it is left out (halo, body, core and flash stay) */
+    const MO_LIFT = 0.3;   /* (its height over its ground point, in tiles: about the pet's middle, where its shots leave from) */
+    function mirrorOff(h) { const ms = helpers.filter(o => o.kind === 'mirror'), n = ms.length, i = Math.max(0, ms.indexOf(h));
+      const a = Math.PI + g.t * 0.7 + i * 6.283 / n, o = reduceMotion ? [[-1.3, 0.15], [1.3, 0.15], [0, -0.95]][i % 3] : [Math.cos(a) * 1.3, Math.sin(a) * 0.6 + 0.1];
+      /* (kept out of the walls: where its place on the path is in a wall or behind one, it comes in closer to the pet, so it is
+         never seen inside a wall) */
+      for (const k of [1, 0.6, 0.3]) { const px = me.x + o[0] * k, py = me.y + o[1] * k; if (!solidAt(Math.floor(px), Math.floor(py)) && los(me.x, me.y, px, py)) return [o[0] * k, o[1] * k]; }
+      return [o[0] * 0.15, o[1] * 0.15]; }
+    /* (the orb's own place, h.ox / h.oy, is only seen: it circles the pet along mirrorOff, while the helper's h.x / h.y (its target,
+       range and line of sight) stays where the old copy stood, so the blessing plays exactly as before) */
+    function mirrorTick(h, dt) { h.fl = Math.max(0, (h.fl || 0) - dt * 4); h.tg = null; h.n0 = shots.length;
+      const o = mirrorOff(h), k = Math.min(1, dt * 6); if (h.ox == null) { h.ox = h.x; h.oy = h.y; } h.ox = lerp(h.ox, me.x + o[0], k); h.oy = lerp(h.oy, me.y + o[1], k);
+      if (h.el !== AB.el) { if (h.el) { const cl = EL(AB.el).color; ring(h.ox, h.oy - MO_LIFT, 0.1, 0.9, 0.35, cl, 0.12); sparks(h.ox, h.oy - MO_LIFT, cl, 8, 4); } h.el = AB.el; }   /* (a switch to a pet of another element: it takes the new colour with a little burst) */
+      if (h.fireT <= 0) { const t = nearestMon(h.x, h.y, 8, null, true); if (t) { h.tg = t; h.fl = 1; h.fa = Math.atan2(t.y - h.oy, t.x - h.ox); light(h.ox, h.oy, 2.4, 0.2); } } }   /* (the same call as the shot's just after it: the same target) */
+    /* the shot the helper has just fired (from the old copy's place, at h.tg) moved to the orb's heart and aimed from there at the same
+       point of the target it was aimed through; if the way from the orb is walled (or the orb is in a wall) it keeps its old start */
+    function mirrorLaunch(h) { const t = h.tg, b = shots[h.n0]; h.tg = null; if (!t || !b || b.src !== 'strong' || b.r !== 0.15) return;
+      const x0 = h.ox, y0 = h.oy - 0.25, tx = t.x, ty = t.y - 0.25;
+      if (solidAt(Math.floor(x0), Math.floor(y0)) || solidAt(Math.floor(h.ox), Math.floor(h.oy)) || !los(x0, y0, tx, ty) || !los(h.ox, h.oy, t.x, t.y)) { h.fa = Math.atan2(b.vy, b.vx); return; }
+      const a = Math.atan2(ty - y0, tx - x0), sp = hyp(b.vx, b.vy) || 12; b.x = x0; b.y = y0; b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; h.fa = a; }
+    const moRnd = (q, k) => { const v = Math.sin(q * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+    function drawMirrorOrbs(c) {
+      if (!helpers.length || (g.exitIn && exitK() > 0.35)) return;
+      const T = Tz(), low = !!(typeof st !== 'undefined' && st && st.lowFx), rm = reduceMotion, tt = g.t;
+      for (const h of helpers) { if (h.kind !== 'mirror') continue;
+        const el = AB.el, E = EL(el), sd = (h.sd = h.sd || 1 + Math.random() * 40);
+        const col = E.rainbow ? hueHex(tt * 90 + sd * 7) : hx6(E.color), pale = mixHex(col, '#FFFFFF', 0.6), bob = rm ? 0 : Math.sin(tt * 2.2 + sd) * 0.06;
+        const hx = h.ox == null ? h.x : h.ox, hy = h.oy == null ? h.y : h.oy, X = sx(hx), Y = sy(hy - MO_LIFT - bob), Yf = sy(hy), R = T * 0.23, br = rm ? 1 : 1 + 0.06 * Math.sin(tt * 3.1 + sd), fl = h.fl || 0, sp = rm ? 0.25 : 1;
+        const ca = Math.cos(h.fa || 0), sa = Math.sin(h.fa || 0);
+        if (DQ) {
+          DQ.glow(X, Yf, R * 3.2, col, 0.16, 0.38);   // its light on the floor
+          DQ.sshadow(X, Y, R * 1.3 * br, R * 1.3 * br, 1, mixHex(hx6(E.dark, col), col, 0.35));   // its body: a soft disc of the element's deep colour laid under the light, so the colour reads on any floor
+          DQ.glow(X, Y, R * 5.2 * br, col, 0.15); DQ.glow(X, Y, R * 2.5 * br, col, 0.28);   // the halo
+          if (el === 'fire') { DQ.fire(X, Y - R * 0.1, R * 1.65, 0.75, 0.95, sd); DQ.tongue(X, Y + R * 0.35, R * 0.85, R * 1.5 * (rm ? 1 : 0.9 + 0.15 * Math.sin(tt * 9 + sd)), 0, 0.8, 0.75, sd); }   // a ball of flame, flickering up
+          else if (el === 'bubble') DQ.wsphere(X, Y, R * 1.35, col, 0.95, sd);   // a sphere of water
+          else { DQ.glow(X, Y, R * 1.25 * br, col, 1); DQ.glow(X, Y, R * 0.8, col, 0.8);   // a glassy ball of the element's light, the energy swirling in it (eorb) over that
+            if (el === 'cosmic') { DQ.evortex(X, Y, R * 2.0, col, 0.7, 0.6, sd, 1); DQ.eorb(X, Y, R * 1.05, col, 0.6, 0.5, sd, 2); DQ.ring(X, Y, R * 1.9, pale, 0.5, R * 0.1, 0.32); }   // a little galaxy, a band of light round it
+            else DQ.eorb(X, Y, R * 1.35 * br, col, 0.6, 0.5, sd, el === 'spark' ? 5 : 2);
+            DQ.ring(X, Y, R * 1.05 * br, pale, 0.45, R * 0.2); }   // its rim light
+          if (!low) {
+            if (el === 'fire') for (let k = 0; k < 3; k++) { const u = (tt * 0.9 * sp + k / 3 + sd) % 1; DQ.glow(X + Math.sin(k * 2.4 + tt * 3 * sp) * R * 0.5, Y - R * (0.9 + u * 2.2), R * (0.32 - 0.18 * u), '#FFB347', 0.8 * (1 - u)); }   // embers rising
+            else if (el === 'bubble') { const u = (tt * 0.7 * sp + sd) % 1; DQ.ripple(X, Y, R * (1.5 + u * 2.4), pale, 0.55 * (1 - u) * Math.min(1, u * 6), sd, 1, 0.1); DQ.star(X - R * 0.45, Y - R * 0.5, R * 0.5, 0.7, '#FFFFFF'); }   // ripples spreading from it, a glint
+            else if (el === 'frost') { for (const [rr, rot, al] of [[1.6, tt * 0.4 * sp, 0.55], [0.95, -tt * 0.6 * sp + 0.5, 0.35]]) for (let k = 0; k < 6; k++) { const a0 = rot + k * 1.0472, a1 = a0 + 1.0472; DQ.beam(X + Math.cos(a0) * R * rr, Y + Math.sin(a0) * R * rr, X + Math.cos(a1) * R * rr, Y + Math.sin(a1) * R * rr, R * 0.09, '#E8FAFF', al); }   // ice facets, two hexagons turning
+              for (let k = 0; k < 2; k++) { const a = tt * 0.4 * sp + k * 3.1416, tw = 0.5 + 0.5 * Math.sin(tt * 3 + k * 2); DQ.star(X + Math.cos(a) * R * 1.6, Y + Math.sin(a) * R * 1.6, R * 0.8 * tw, 0.8 * tw, '#FFFFFF'); } }
+            else if (el === 'leaf') for (let k = 0; k < 3; k++) { const a = tt * 1.6 * sp + k * 2.094, px = X + Math.cos(a) * R * 1.8, py = Y + Math.sin(a) * R * 0.85, tx = -Math.sin(a), ty = Math.cos(a) * 0.47, tl = Math.hypot(tx, ty) || 1; DQ.beam(px - tx / tl * R * 0.38, py - ty / tl * R * 0.38, px + tx / tl * R * 0.38, py + ty / tl * R * 0.38, R * 0.24, '#B8F28A', 0.7); DQ.glow(px, py, R * 0.5, col, 0.3); }   // leaves whirling round it
+            else if (el === 'spark') { const q = Math.floor(tt * (rm ? 4 : 14)); for (let k = 0; k < 3; k++) { const a = moRnd(q, k) * 6.283; let px = X + Math.cos(a) * R * 0.6, py = Y + Math.sin(a) * R * 0.6; for (let j = 1; j <= 3; j++) { const d = R * (0.6 + j * 0.5), aj = a + (moRnd(q + j, k) - 0.5) * 0.9, nx = X + Math.cos(aj) * d, ny = Y + Math.sin(aj) * d; DQ.beam(px, py, nx, ny, R * 0.22, col, 0.35); DQ.beam(px, py, nx, ny, R * 0.07, '#FFFFFF', 0.85 * (1 - j * 0.22)); px = nx; py = ny; } } }   // crackling arcs
+            else if (el === 'shadow') for (let k = 0; k < 3; k++) { const a = tt * 0.8 * sp + k * 2.094; DQ.smoke(X + Math.cos(a) * R * 1.0, Y + Math.sin(a) * R * 0.55 - R * 0.2, R * 1.1, 0.3, sd + k, '#2A1F45', 0); }   // smoky wisps
+            else if (el === 'cosmic' || el === 'candy') for (let k = 0; k < 4; k++) { const a = tt * (el === 'candy' ? 1.3 : 0.6) * sp + k * 1.5708, d = R * (el === 'candy' ? 1.9 : 2.3), tw = 0.5 + 0.5 * Math.sin(tt * 4 * sp + k * 1.7 + sd); DQ.star(X + Math.cos(a) * d, Y + Math.sin(a) * d * 0.6, R * 0.6 * tw, 0.85 * tw, k % 2 ? '#FFFFFF' : pale); }   // twinkling stars (candy: sparkles)
+            else if (el === 'gold') { DQ.ring(X, Y, R * 1.95, col, 0.45, R * 0.12); DQ.star(X, Y, R * 3.4, 0.3, '#FFF3B0'); for (let k = 0; k < 2; k++) { const a = tt * 1.1 * sp + k * 3.1416; DQ.star(X + Math.cos(a) * R * 1.95, Y + Math.sin(a) * R * 1.95, R * 0.6, 0.8, '#FFFBE0'); } }   // a golden ring, rays, glints running round it
+            else if (E.rainbow) for (let k = 0; k < 3; k++) { const a = tt * 1.2 * sp + k * 2.094; DQ.glow(X + Math.cos(a) * R * 1.4, Y + Math.sin(a) * R * 0.8, R * 0.7, hueHex(tt * 90 + sd * 7 + 120 * (k + 1)), 0.55); }   // three lights of other hues round it
+          }
+          DQ.glow(X, Y, R * 0.45, pale, 0.9); if (el === 'fire') DQ.glow(X, Y, R * 0.25, '#FFF3C4', 0.9); else DQ.glow(X - R * 0.3, Y - R * 0.35, R * 0.3, '#FFFFFF', 0.9); DQ.star(X, Y, R * 1.15 * (rm ? 1 : 0.85 + 0.25 * Math.sin(tt * 4 + sd)), 0.22, '#FFFFFF');   // the bright heart, a glint on the glass, a twinkle
+          if (fl > 0.01) { const mx = X + ca * R * 1.3, my = Y + sa * R * 1.3; DQ.rbeam(X, Y, X + ca * R * 4, Y + sa * R * 4, R * 0.75 * fl, col, 0.8 * fl, 1, 0); DQ.glow(mx, my, R * 2.4 * fl, pale, 0.75 * fl); DQ.star(mx, my, R * 2.8 * fl, 0.9 * fl, '#FFFFFF'); }   // the muzzle flash
+          continue; }
+        /* (2D, without the painter: the same parts from soft sprites and a few strokes) */
+        c.save(); c.globalCompositeOperation = 'lighter';
+        c.globalAlpha = 0.22; blitSized(c, glowSprite(col), X - R * 3.2, Yf - R * 1.2, R * 6.4, R * 2.4);
+        c.globalAlpha = 0.38; blitSized(c, glowSprite(col), X - R * 3.6 * br, Y - R * 3.6 * br, R * 7.2 * br, R * 7.2 * br);
+        /* (its body laid over, not added: the element's colour from a pale heart to a deep rim, so it reads on a light floor too) */
+        const fk = el === 'fire' && !rm ? 1 + 0.12 * Math.sin(tt * 17 + sd) * Math.sin(tt * 7.3) : 1, deep = mixHex(hx6(E.dark, col), col, 0.35), gr = c.createRadialGradient(X - R * 0.3, Y - R * 0.35, R * 0.05, X, Y, R * 1.2 * fk);
+        gr.addColorStop(0, pale); gr.addColorStop(0.5, col); gr.addColorStop(0.82, deep + 'E6'); gr.addColorStop(1, deep + '00'); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.95; c.fillStyle = gr; c.beginPath(); c.arc(X, Y, R * 1.2 * fk, 0, 6.283); c.fill();
+        c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.75; blitSized(c, glowSprite('#FFFFFF'), X - R * 0.75, Y - R * 0.8, R * 1.5, R * 1.5);
+        if (!low) { c.globalAlpha = 0.7; c.strokeStyle = el === 'frost' ? '#E8FAFF' : pale; c.lineWidth = Math.max(1, R * 0.08);
+          if (el === 'frost') { c.beginPath(); for (let k = 0; k <= 6; k++) { const a = tt * 0.4 * sp + k * 1.0472; k ? c.lineTo(X + Math.cos(a) * R * 1.6, Y + Math.sin(a) * R * 1.6) : c.moveTo(X + Math.cos(a) * R * 1.6, Y + Math.sin(a) * R * 1.6); } c.stroke(); }
+          else if (el === 'bubble') { const u = (tt * 0.7 * sp + sd) % 1; c.globalAlpha = 0.5 * (1 - u); c.beginPath(); c.arc(X, Y, R * (1.5 + u * 2.4), 0, 6.283); c.stroke(); }
+          else if (el === 'spark') { const q = Math.floor(tt * (rm ? 4 : 14)); c.strokeStyle = '#FFFFFF'; c.beginPath(); for (let k = 0; k < 3; k++) { const a = moRnd(q, k) * 6.283; c.moveTo(X + Math.cos(a) * R * 0.6, Y + Math.sin(a) * R * 0.6); for (let j = 1; j <= 3; j++) { const d = R * (0.6 + j * 0.5), aj = a + (moRnd(q + j, k) - 0.5) * 0.9; c.lineTo(X + Math.cos(aj) * d, Y + Math.sin(aj) * d); } } c.stroke(); }
+          else for (let k = 0; k < 3; k++) { const a = tt * 1.2 * sp + k * 2.094, s2 = R * 0.9; c.globalAlpha = 0.6; blitSized(c, glowSprite(E.rainbow ? hueHex(tt * 90 + 120 * k) : pale), X + Math.cos(a) * R * 1.8 - s2 / 2, Y + Math.sin(a) * R * 0.9 - s2 / 2, s2, s2); } }
+        if (fl > 0.01) { const mx = X + ca * R * 1.3, my = Y + sa * R * 1.3, s2 = R * 3 * fl; c.globalAlpha = 0.9 * fl; blitSized(c, glowSprite('#FFFFFF'), mx - s2 / 2, my - s2 / 2, s2, s2); c.globalAlpha = 0.7 * fl; blitSized(c, glowSprite(col), mx - s2, my - s2, s2 * 2, s2 * 2); }
+        c.restore(); }
     }
     /* orbiting blades, chainsaws and guard orbs from power stones, and the frost aura */
     function drawPowers(c) {
@@ -2694,7 +2774,7 @@ GAMES.dungeon = {
       if (g.zephyr && g.zephyr.t > 0) { chip('#73E8B6', 'ZEPHYR', g.zephyr.t, g.zephyr.dur);   /* (Wind's Zephyr's Blessing, 20k3j: its time, and a dot per Windguard charge left) */
         for (let i = 0; i < (g.zephyr.ch || 0); i++) { c.fillStyle = '#E7FFF6'; c.beginPath(); c.arc(bxx - 66 + 52 - i * 7, y0 + 59.5 + py0, 2.4, 0, 6.283); c.fill(); } }
       // power stones carried this floor
-      { let px = x0 - 2, py = y0 + (bxx > x0 - 2 ? 76 : 52) + py0; const keys = Object.keys(g.pw); for (const k2 of keys) { const P = POWERS[k2]; if (px + 24 > W - 110) { px = x0 - 2; py += 26; } c.fillStyle = 'rgba(12,9,26,.72)'; GFX.rr(c, px, py, 22, 22, 7); c.fill(); c.strokeStyle = P.color; c.lineWidth = 1.5; c.stroke(); drawGlyph(c, P.glyph, px + 11, py + 11, 15, 1); if (g.pw[k2] > 1) { c.font = `800 8px ${arcFont}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = P.color; c.fillText('×' + g.pw[k2], px + 17, py + 17); } px += 25; } }
+      { let px = x0 - 2, py = y0 + (bxx > x0 - 2 ? 76 : 52) + py0; const keys = Object.keys(g.pw); for (const k2 of keys) { const P = POWERS[k2]; if (px + 24 > W - 110) { px = x0 - 2; py += 26; } SLEEK.chip(c, px, py, 22, P.color, P.glyph, g.pw[k2]); /* v483 UB: a kept glass chip (SLEEK, 20b4) */ px += 25; } }
       if (HPF) HPF('hud:chips');
       // minimap
       const mm = Math.min(88, W * 0.24), cell = mm / 26, mx0 = W - mm - 10, my0 = 10, cxm = Math.floor(me.x), cym = Math.floor(me.y);
@@ -2754,55 +2834,45 @@ GAMES.dungeon = {
       if (HPF) HPF('hud:boss');
       // buttons: Ult, Strong and Dodge (a rift stage may ask for its own single button instead: the Seedling March's Super Shot)
       const RH = RIFT && RIFT.hud ? RIFT.hud() : null;
-      if (RH) { const b = btnU(), ready = RH.cd <= 0.01; c.save(); if (ready) { c.globalCompositeOperation = 'lighter'; blitC(c, glowPic(glowSprite, RH.col, b.r * 2.1), b.x, b.y); c.globalCompositeOperation = 'source-over'; }
-        c.beginPath(); c.arc(b.x, b.y, b.r, 0, 6.283); c.fillStyle = ready ? RH.col : 'rgba(30,24,56,.85)'; c.fill(); c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.85)'; c.stroke();
-        c.fillStyle = ready ? '#1E3A2E' : 'rgba(255,255,255,.6)'; c.beginPath(); for (let i = 0; i < 10; i++) { const a2 = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? b.r * 0.22 : b.r * 0.5; c.lineTo(b.x + Math.cos(a2) * rr, b.y + Math.sin(a2) * rr); } c.closePath(); c.fill();
-        if (!ready) { c.beginPath(); c.moveTo(b.x, b.y); c.arc(b.x, b.y, b.r, -Math.PI / 2, -Math.PI / 2 + 6.283 * RH.cd / RH.max); c.closePath(); c.fillStyle = 'rgba(0,0,0,.5)'; c.fill(); GFX.textS(c, RH.cd.toFixed(1), b.x, b.y, 14, '#FFFFFF'); }
-        GFX.labelS(c, RH.label, b.x, b.y + b.r + 9, 9, 800, '#CFFFE8', 'rgba(0,0,0,.7)', 3); c.restore(); }
+      if (RH) { const b = btnU(), ready = RH.cd <= 0.01;   /* v483 UB: the sleek GPU-drawn widget (SLEEK, 20b4) */
+        SLEEK.btn(c, b, { slot: 'rh', col: RH.col, ready, cd: RH.cd, cdMax: RH.max, glyph: 'star', pulse: true });
+        SLEEK.label(c, [[RH.label, '#CFFFE8']], b.x, b.y + b.r + 9); }
       else {
       const sB = btnS(), uB = btnU(), dB = btnD();
       const drawBtn = (b, ab, cd, cdMax, ready, isUlt, num) => {
+        /* v483 UB: a sleek GPU-drawn widget (SLEEK, 20b4): glass, the element's rim, the cooldown's sweep; the Ult breathes when ready */
         const E = EL(ab.el), can = me.mp >= ab.cost;
-        if (isUlt && ab.tier) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5 + 0.2 * Math.sin(g.t * 3); blitC(c, glowPic(shockSprite, '#FFE37A', b.r * 1.9), b.x, b.y); c.restore(); }
-        if (ready && isUlt) { c.save(); c.globalCompositeOperation = 'lighter'; blitC(c, glowPic(glowSprite, E.color, b.r * Math.round((2.2 + 0.2 * Math.sin(g.t * 6)) * 20) / 20), b.x, b.y); c.restore(); }
-        { const gy = isUlt ? 3 : 2; blitC(c, hudPic(`btn|${ab.glyph}|${ready ? E.color : '-'}|${b.r}|${gy}`, b.r * 2 + 8, b.r * 2 + 8, (x, w, h) => { const cx = w / 2, cy = h / 2; x.beginPath(); x.arc(cx, cy, b.r, 0, 6.283); x.fillStyle = ready ? E.color : 'rgba(30,24,56,.85)'; x.fill(); x.lineWidth = 3; x.strokeStyle = ready ? '#FFFFFF' : 'rgba(255,255,255,.3)'; x.stroke(); drawGlyph(x, ab.glyph, cx, cy - gy, b.r * 1.05, ready ? 1 : 0.45); }), b.x, b.y); }
-        if (cd > 0.05) { c.beginPath(); c.moveTo(b.x, b.y); c.arc(b.x, b.y, b.r, -Math.PI / 2, -Math.PI / 2 + 6.283 * cd / cdMax); c.closePath(); c.fillStyle = 'rgba(0,0,0,.5)'; c.fill(); GFX.textS(c, cd >= 60 ? Math.floor(Math.ceil(cd) / 60) + ":" + String(Math.ceil(cd) % 60).padStart(2, "0") : cd.toFixed(1), b.x, b.y, 14, '#FFFFFF'); }
-        const lab = isUlt ? `${ab.tier ? 'ULT+' : 'ULT'} · ${ab.cost} MP` : num ? `S${num}${ab.tier ? '+' : ''} · ${ab.cost}` : `STRONG${ab.tier ? '+' : ''} · ${ab.cost} MP`; GFX.labelS(c, lab, b.x, b.y + b.r + 9, 9, 800, can ? '#CFE2FF' : '#FF9AA8', 'rgba(0,0,0,.7)', 3);
+        SLEEK.btn(c, b, { slot: isUlt ? 'u' : 's' + (num || 1), col: E.color, ready, can, tier: !!ab.tier, cd, cdMax, glyph: ab.glyph, pulse: isUlt });
+        const nm = isUlt ? (ab.tier ? 'ULT+' : 'ULT') : num ? `S${num}${ab.tier ? '+' : ''}` : `STRONG${ab.tier ? '+' : ''}`;
+        SLEEK.label(c, [[nm, '#F2EEFF'], [' · ', 'rgba(255,255,255,.45)'], [`${ab.cost}${isUlt || !num ? ' MP' : ''}`, can ? '#8FC2FF' : '#FF8FA3']], b.x, b.y + b.r + 9);
       };
       if (vehOn() && VEH.drawBtns) VEH.drawBtns(c, { B: vehBtns(), blitC, hudPic, glowPic, touchUI });   /* (Sports Car: Shooting Star, Love Sensation, the Supernova meter, Drift) */
       else {
-      if (g.trialLock) { for (const b of btnSs().concat([uB])) { c.save(); c.globalAlpha = 0.45; c.beginPath(); c.arc(b.x, b.y, b.r, 0, 6.283); c.fillStyle = 'rgba(30,24,56,.85)'; c.fill(); c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.3)'; c.stroke(); c.globalAlpha = 0.8; c.fillStyle = '#BFE6FF'; c.fillRect(b.x - b.r * 0.22, b.y - b.r * 0.05, b.r * 0.44, b.r * 0.36); c.strokeStyle = '#BFE6FF'; c.lineWidth = Math.max(2, b.r * 0.09); c.beginPath(); c.arc(b.x, b.y - b.r * 0.08, b.r * 0.16, Math.PI, 0); c.stroke(); c.restore(); } }   /* v391 B2: locked in a move-and-roll trial */
+      if (g.trialLock) { btnSs().concat([uB]).forEach((b, i) => SLEEK.btn(c, b, { slot: 'lk' + i, col: '#BFE6FF', ready: false, glyph: 'lock', dim: 0.6 })); }   /* v391 B2: locked in a move-and-roll trial (v483 UB: sleek, a lock glyph) */
       else {
       btnSs().forEach((b, i) => { const ab = KIT[b.k], cd = g[CDK[b.k]]; drawBtn(b, ab, cd, ab.cd, me.mp >= ab.cost && cd <= 0, false, SSL.length > 1 ? i + 1 : 0); });
       drawBtn(uB, KIT.ult, g.cdU, KIT.ult.cd, me.mp >= KIT.ult.cost && g.cdU <= 0, true); }
-      { const ready = g.dodgeCd <= 0 && !me.dodge;
-        blitC(c, hudPic(`dodge|${ready}|${dB.r}`, dB.r * 2 + 8, dB.r * 2 + 8, (x, w, h) => { const cx = w / 2, cy = h / 2; x.beginPath(); x.arc(cx, cy, dB.r, 0, 6.283); x.fillStyle = ready ? 'rgba(127,211,242,.9)' : 'rgba(30,24,56,.85)'; x.fill(); x.lineWidth = 3; x.strokeStyle = ready ? '#FFFFFF' : 'rgba(255,255,255,.3)'; x.stroke();
-          x.save(); x.translate(cx, cy); x.strokeStyle = ready ? '#1F4E6B' : 'rgba(255,255,255,.5)'; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); x.arc(0, 0, dB.r * 0.45, -2.6, 1.2); x.stroke(); x.beginPath(); x.moveTo(dB.r * 0.16, dB.r * 0.52); x.lineTo(dB.r * 0.16 + 6, dB.r * 0.52 - 1); x.lineTo(dB.r * 0.16 + 2, dB.r * 0.52 - 6); x.stroke(); x.restore(); }), dB.x, dB.y);
-        if (g.dodgeCd > 0.05) { c.beginPath(); c.moveTo(dB.x, dB.y); c.arc(dB.x, dB.y, dB.r, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.min(1, g.dodgeCd / (0.85 * (g.dodgeK || 1)))); c.closePath(); c.fillStyle = 'rgba(0,0,0,.45)'; c.fill(); }
-        GFX.labelS(c, 'DODGE', dB.x, dB.y + dB.r + 9, 9, 800, '#CFEFFF', 'rgba(0,0,0,.7)', 3); }
+      { const ready = g.dodgeCd <= 0 && !me.dodge;   /* v483 UB: sleek, GPU-drawn (SLEEK, 20b4) */
+        SLEEK.btn(c, dB, { slot: 'd', col: '#7FD3F2', ready, cd: g.dodgeCd, cdMax: 0.85 * (g.dodgeK || 1), glyph: 'dodge', noText: true });
+        SLEEK.label(c, [['DODGE', '#D8F3FF']], dB.x, dB.y + dB.r + 9); }
       }
-      if (party.length > 1 && !g.trialLock) { const b = btnSw(), nxt = party[(cur + [1, 2, 3].find(k => !party[(cur + k) % party.length].down && (cur + k) % party.length !== cur) || 0) % party.length], EE = E8[nxt.el], ready = g.swapCd <= 0; c.save(); c.beginPath(); c.arc(b.x, b.y, b.r, 0, 6.283); c.fillStyle = ready ? 'rgba(30,24,56,.9)' : 'rgba(30,24,56,.6)'; c.fill(); c.lineWidth = 3; c.strokeStyle = ready ? EE.color : 'rgba(255,255,255,.3)'; c.stroke(); const s0 = arc.sprites; arc.sprites = nxt.sprites; c.globalAlpha = ready ? 1 : 0.5; api.pet(c, b.x, b.y + b.r * 0.55, b.r * 1.15, {}); arc.sprites = s0; c.globalAlpha = 1; c.strokeStyle = '#FFFFFF'; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.arc(b.x, b.y, b.r + 5, -2.4, -0.9); c.stroke(); c.beginPath(); c.moveTo(b.x + Math.cos(-0.9) * (b.r + 5) - 5, b.y + Math.sin(-0.9) * (b.r + 5) - 1); c.lineTo(b.x + Math.cos(-0.9) * (b.r + 5) + 1, b.y + Math.sin(-0.9) * (b.r + 5)); c.lineTo(b.x + Math.cos(-0.9) * (b.r + 5) - 1, b.y + Math.sin(-0.9) * (b.r + 5) - 6); c.stroke(); if (g.swapCd > 0.05) { c.beginPath(); c.moveTo(b.x, b.y); c.arc(b.x, b.y, b.r, -Math.PI / 2, -Math.PI / 2 + 6.283 * g.swapCd / 1.1); c.closePath(); c.fillStyle = 'rgba(0,0,0,.5)'; c.fill(); } c.font = `800 9px ${arcFont}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.7)'; c.strokeText('SWITCH', b.x, b.y + b.r + 10); c.fillStyle = '#FFFFFF'; c.fillText('SWITCH', b.x, b.y + b.r + 10); c.restore(); }
+      if (party.length > 1 && !g.trialLock) { const b = btnSw(), nxt = party[(cur + [1, 2, 3].find(k => !party[(cur + k) % party.length].down && (cur + k) % party.length !== cur) || 0) % party.length], EE = E8[nxt.el], ready = g.swapCd <= 0; c.save();
+        /* v483 UB: the switch as a sleek GPU-drawn widget (SLEEK, 20b4): the next pet's element on the rim, the turning arrow kept with it, the next pet's portrait over it */
+        SLEEK.btn(c, b, { slot: 'sw', col: EE.color, ready, cd: g.swapCd, cdMax: 1.1, noText: true, glyph: 'swap', glyphFn: (x, cx, cy) => { const R = b.r + 5, a1 = -0.9, hx = cx + Math.cos(a1) * R, hy = cy + Math.sin(a1) * R; x.save(); x.strokeStyle = '#FFFFFF'; x.lineWidth = 2.2; x.lineCap = 'round'; x.lineJoin = 'round'; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 3; x.beginPath(); x.arc(cx, cy, R, -2.35, a1); x.stroke(); x.beginPath(); x.moveTo(hx - 5, hy - 1); x.lineTo(hx + 1, hy); x.lineTo(hx - 1, hy - 6); x.stroke(); x.restore(); } });
+        const s0 = arc.sprites; arc.sprites = nxt.sprites; c.globalAlpha = ready ? 1 : 0.5; api.pet(c, b.x, b.y + b.r * 0.55, b.r * 1.15, {}); arc.sprites = s0; c.globalAlpha = 1;
+        SLEEK.label(c, [['SWITCH', '#FFFFFF']], b.x, b.y + b.r + 10); c.restore(); }
       else if (!vehOn() && !g.trialLock) { const nx = SSL.length > 1 ? W - 218 : W - 128, ny = SSL.length > 1 ? HB() - 10 : HB() - 96, E = EL(KIT.normal.el), ready = g.normalT <= 0.01; c.globalAlpha = 0.9;   /* (no tap-attack hint while driving: there are none) */
-        blitC(c, hudPic(`tapBtn|${KIT.normal.glyph}|${E.color}|${ready}`, 34, 34, (x, w, h) => { const cx = w / 2, cy = h / 2; x.beginPath(); x.arc(cx, cy, 13, 0, 6.283); x.fillStyle = ready ? hexA(E.color, 0.75) : 'rgba(30,24,56,.85)'; x.fill(); x.lineWidth = 2; x.strokeStyle = ready ? '#FFFFFF' : E.color; x.stroke(); drawGlyph(x, KIT.normal.glyph, cx, cy, 15, 0.9); }), nx, ny);
-        GFX.labelS(c, touchUI ? 'TAP' : 'SPACE', nx, ny + 20, 7, 800, '#FFFFFF', null, 0); c.globalAlpha = 1; }
+        SLEEK.btn(c, { x: nx, y: ny, r: 13 }, { slot: 'tap', col: E.color, ready, glyph: KIT.normal.glyph });   /* v483 UB: sleek, GPU-drawn (SLEEK, 20b4) */
+        SLEEK.label(c, [[touchUI ? 'TAP' : 'SPACE', '#FFFFFF']], nx, ny + 20, { size: 7.5 }); c.globalAlpha = 1; }
       }
       if (HPF) HPF('hud:btns'); if (AN && PI.anima && !RH) AN.drawBtn(c); if (HPF) HPF('hud:anima');
       // the move stick, resting faintly on the left until a thumb picks it up
       if (touchUI && !me.dead && !g.won) {
         const on = stick.id != null, hm = stickHome(), bx = on ? stick.ox : hm.x, by = on ? stick.oy : hm.y, E = EL(KIT.normal.el);
         let kx = bx, ky = by; if (on) { const dx = stick.x - stick.ox, dy = stick.y - stick.oy, d = hyp(dx, dy), k = d > STICK_R ? STICK_R / d : 1; kx = bx + dx * k; ky = by + dy * k; }
-        c.save(); c.globalAlpha = on ? 0.95 : 0.4 + (g.movedOnce ? 0 : 0.18 * Math.sin(g.t * 4));
-        // (the disc, then its ring and arrows, which do not overlap one another, so each laid down at the stick's alpha looks
-        // as it did painted piece by piece)
-        const SB = STICK_R * 2 + 6;
-        blitC(c, hudPic('stickB|' + STICK_R, SB, SB, (x, w, h) => { const cx = w / 2, cy = h / 2, gb = x.createRadialGradient(cx, cy, STICK_R * 0.25, cx, cy, STICK_R); gb.addColorStop(0, 'rgba(18,12,38,.18)'); gb.addColorStop(1, 'rgba(18,12,38,.5)'); x.fillStyle = gb; x.beginPath(); x.arc(cx, cy, STICK_R, 0, 6.283); x.fill(); }), bx, by);
-        blitC(c, hudPic('stickR|' + STICK_R, SB, SB, (x, w, h) => { const cx = w / 2, cy = h / 2; x.beginPath(); x.arc(cx, cy, STICK_R, 0, 6.283); x.lineWidth = 2.5; x.strokeStyle = 'rgba(255,255,255,.6)'; x.stroke();
-          x.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, r1 = STICK_R - 9; x.save(); x.translate(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); x.rotate(a); x.beginPath(); x.moveTo(4, 0); x.lineTo(-2.5, -4.5); x.lineTo(-2.5, 4.5); x.closePath(); x.fill(); x.restore(); } }), bx, by);
-        if (on) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5; blitC(c, glowPic(glowSprite, E.color, 40), kx, ky); c.restore(); }
-        blitC(c, hudPic('knob|' + (on ? E.color : '-'), 50, 50, (x, w, h) => { const cx = w / 2, cy = h / 2, gk = x.createRadialGradient(cx - 6, cy - 7, 2, cx, cy, 22); gk.addColorStop(0, '#FFFFFF'); gk.addColorStop(0.55, on ? E.color : '#C9C0E8'); gk.addColorStop(1, on ? hexA(E.color, 0.85) : '#6E64A0');
-          x.fillStyle = gk; x.beginPath(); x.arc(cx, cy, 21, 0, 6.283); x.fill(); x.lineWidth = 2.5; x.strokeStyle = '#FFFFFF'; x.stroke(); }), kx, ky);
-        c.restore();
-        if (!on) { c.globalAlpha = g.movedOnce ? 0.55 : 0.9; GFX.labelS(c, 'MOVE', bx, by + STICK_R + 10, 9, 800, '#CFE2FF', 'rgba(0,0,0,.7)', 3); c.globalAlpha = 1; }
+        /* v483 UB: a minimal ring and a glowing thumb, GPU-drawn (SLEEK, 20b4); resting, it breathes until the first move (still with reduced motion) */
+        SLEEK.stick(c, bx, by, STICK_R, kx, ky, on, E.color, on ? 1 : 0.62 + (g.movedOnce || reduceMotion ? 0 : 0.2 * Math.sin(g.t * 4)));
+        if (!on) SLEEK.label(c, [['MOVE', '#DCE6FF']], bx, by + STICK_R + 10, { alpha: g.movedOnce ? 0.6 : 0.95 });
       }
       if (HPF) HPF('hud:stick');
       if (nav.goal && !nav.mon && !me.dead) { const X = sx(nav.goal.x), Y = sy(nav.goal.y), k2 = 0.55 + 0.25 * Math.sin(g.t * 8), s = TS * (0.5 + 0.12 * Math.sin(g.t * 8)); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = k2; blitSized(c, shockSprite(EL(KIT.normal.el).color), X - s, Y - s * 0.5, s * 2, s); c.restore(); }
@@ -2823,32 +2893,16 @@ GAMES.dungeon = {
       if (g.combo >= 15) { const a = Math.min(0.35, (g.combo - 15) / 60 + 0.12) * (0.75 + 0.25 * Math.sin(g.t * 8)), dpr = arc.dpr; feverFull = screenPic(feverFull, Math.round(W * dpr), Math.round(H * dpr), edgeGlow(255, 155, 210, 0.35, 0.72)); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.globalAlpha = a; c.drawImage(feverFull, 0, 0); c.restore(); }
     }
     function drawBanners(c) {
+      /* v483 UB: (the user: "make it modern and sleek ... when it comes to really long banners all the text are in frame") every
+         banner and the stage's opening card by SLEEK (20b4-sleek-ui.js): plates, typography, every line fitted to the screen's
+         safe width; the timings and the queue (banner(), above) as they were */
       const W = api.W, H = api.H;
-      let si = 0;
-      banners.forEach(b => {
-        // an astral banner (an Awakening, a summoning) flashes up and is gone in a second and a half, over a band of sky so
-        // faint the attack shows through it, just above the middle of the screen and clear of the summoning button below
-        const ast = b.big && b.astral, u = b.t / b.life, inT = Math.min(1, b.t / 0.18), outA = ast ? Math.min(1, b.t / 0.1, (b.life - b.t) / 0.35) : u > 0.8 ? (1 - u) / 0.2 : 1;
-        const y = ast ? Math.max(H * 0.3, Math.min(H * 0.45, H - 342)) : b.big ? H * 0.3 : H * 0.6 + (si++) * 46;
-        if (outA <= 0) return;
-        c.save(); c.globalAlpha = outA;
-        if (ast) {   // a soft band of night sky, no hard edges
-          const bh = 92, gr = c.createLinearGradient(0, y - bh / 2, 0, y + bh / 2); gr.addColorStop(0, 'rgba(8,5,26,0)'); gr.addColorStop(0.3, 'rgba(8,5,26,.2)'); gr.addColorStop(0.7, 'rgba(8,5,26,.2)'); gr.addColorStop(1, 'rgba(8,5,26,0)'); c.fillStyle = gr; c.fillRect(0, y - bh / 2, W, bh);
-          c.save(); c.globalCompositeOperation = 'lighter';
-          [-1, 1].forEach(sd => { const ly = y + sd * 27, lg = c.createLinearGradient(0, 0, W, 0); lg.addColorStop(0, hexA(b.color, 0)); lg.addColorStop(0.5, hexA(b.color, 0.9)); lg.addColorStop(1, hexA(b.color, 0)); c.fillStyle = lg; c.fillRect(W / 2 - W / 2 * inT, ly - 1, W * inT, 2); c.globalAlpha = 0.5 * outA; blitSized(c, beamSprite(b.color), W / 2 - W * 0.45 * inT, ly - 7, W * 0.9 * inT, 14); c.globalAlpha = outA; });
-          for (let i = 0; i < 9; i++) { const sx2 = (i * 97 + 31) % W, sy2 = y + ((i * 53) % 50) - 25, tw = 0.4 + 0.6 * Math.abs(Math.sin(g.t * 3 + i * 1.7)), s2 = 5 + (i % 3) * 3; c.globalAlpha = tw * outA; blitSized(c, glowSprite(b.color), sx2 - s2, sy2 - s2, s2 * 2, s2 * 2); }
-          c.restore(); c.globalAlpha = outA;
-        } else if (b.big) { const bh = 64; c.fillStyle = 'rgba(10,6,24,.66)'; c.fillRect(0, y - bh / 2, W, bh); c.save(); c.beginPath(); c.rect(0, y - bh / 2, W, bh); c.clip(); c.strokeStyle = hexA(b.color, 0.35); c.lineWidth = 10; for (let x = -bh + ((g.t * 140) % 40); x < W + bh; x += 40) { c.beginPath(); c.moveTo(x, y + bh / 2); c.lineTo(x + bh, y - bh / 2); c.stroke(); } c.restore(); c.fillStyle = b.color; c.fillRect(0, y - bh / 2, W * inT, 3); c.fillRect(W * (1 - inT), y + bh / 2 - 3, W * inT, 3); }
-        const sc = ast ? 1 + Math.max(0, 0.2 - b.t) * 1.75 : b.big ? 1 + Math.max(0, 0.25 - b.t) * 2.4 : 1;
-        c.translate(W / 2 + (ast ? 0 : (1 - inT) * -W * 0.4), y); c.scale(sc, sc);
-        const fs = b.big ? 26 : 20; c.font = `800 ${fs}px ${arcFont}`; const tw = c.measureText(b.s).width, fit = Math.min(1, (W - 24) / Math.max(1, tw));
-        c.scale(fit, fit);
-        GFX.text(c, b.s, 0, b.sub ? -8 : 0, fs, b.color);
-        if (b.sub) { c.scale(1 / fit, 1 / fit); c.font = `800 12px ${arcFont}`; const sw = c.measureText(b.sub).width, f2 = Math.min(1, (W - 24) / Math.max(1, sw)); c.scale(f2, f2); GFX.text(c, b.sub, 0, 16 / f2, 12, '#FFFFFF'); }
-        c.restore();
-      });
-      if (g.intro > 0 && F.rift) { c.globalAlpha = Math.min(1, g.intro / 0.6); GFX.text(c, F.name.toUpperCase(), W / 2, H * 0.22, 24, PB.accent); GFX.text(c, F.rift.name.toUpperCase(), W / 2, H * 0.22 + 30, 15, '#FFFFFF'); GFX.text(c, F.rift.kind === 'boss' ? `${F.bossName} waits ahead` : RIFT ? RIFT.goal() : '', W / 2, H * 0.22 + 52, 11, '#FFE37A'); c.globalAlpha = 1; }
-      else if (g.intro > 0) { c.globalAlpha = Math.min(1, g.intro / 0.6); GFX.text(c, `FLOOR ${F.n}`, W / 2, H * 0.22, 30, PB.accent); GFX.text(c, PB.name.toUpperCase(), W / 2, H * 0.22 + 30, 15, '#FFFFFF'); if (M.sec && M.sec !== F.biome) GFX.text(c, `with parts of ${BIOMES[M.sec].name}${M.ter ? ' and ' + BIOMES[M.ter].name : ''}`, W / 2, H * 0.22 + 50, 11, '#E8E0FF'); GFX.text(c, F.boss ? `Finale: ${F.bossName} waits in the arena` : `Guardian: ${F.bossName}`, W / 2, H * 0.22 + 68, 11, '#FFE37A'); c.globalAlpha = 1; }
+      SLEEK.banners(c, banners, W, H, g.t);
+      if (g.intro > 0) {
+        const spec = F.rift ? { kicker: F.name.toUpperCase(), title: F.rift.name.toUpperCase(), subs: [[F.rift.kind === 'boss' ? `${F.bossName} waits ahead` : RIFT ? RIFT.goal() : '', '#FFE9A0']], color: PB.accent }
+          : { kicker: PB.name.toUpperCase(), title: `FLOOR ${F.n}`, subs: [M.sec && M.sec !== F.biome ? [`with parts of ${BIOMES[M.sec].name}${M.ter ? ' and ' + BIOMES[M.ter].name : ''}`, 'rgba(232,224,255,.92)'] : null, [F.boss ? `Finale: ${F.bossName} waits in the arena` : `Guardian: ${F.bossName}`, '#FFE9A0']].filter(Boolean), color: PB.accent };
+        SLEEK.intro(c, W, H, spec, Math.min(1, g.intro / 0.6));
+      }
     }
     // (a test can time the frame's pieces: with g.prof set, each piece is flushed and its time added there)
     function profPieces(c) { const P = g.prof, fl = g.profNoFlush ? () => {} : () => c.getImageData(0, 0, 1, 1); fl(); let t0 = performance.now(); return k => { fl(); const t = performance.now(); P[k] = (P[k] || 0) + t - t0; t0 = t; }; }
@@ -2888,7 +2942,7 @@ GAMES.dungeon = {
       for (const s of shrines) if (!s.broken && vis(s.x, s.y) && isExp(s.x, s.y)) ents.push([s.y + 0.3, 3, s]);   /* (!broken: smashed by a vehicle, 20k0v) */
       for (const m of mons) if (!m.dead && vis(m.x, m.y) && (isExp(m.x, m.y) || (m.boss && m.act !== 'sleep'))) ents.push([m.y + (m.boss ? 0.3 : 0), 4, m]);
       ents.push([me.y + 0.01, 5, null]);
-      helpers.forEach(h => ents.push([h.y, 6, h]));
+      helpers.forEach(h => { if (h.kind !== 'mirror') ents.push([h.y, 6, h]); });   /* v483 MO: Mirror Image's orb is light, drawn in the shots' GPU pass (drawMirrorOrbs), not a copy of the pet */
       for (const s of stones) if (!s.got && vis(s.x, s.y)) ents.push([s.y, 7, s]);
       if (AN) for (const [y, a] of AN.ents()) ents.push([y, 8, a]);
       if (RULES) for (const [y, kk] of RULES.ents()) ents.push([y, 10, kk]);
@@ -2898,7 +2952,7 @@ GAMES.dungeon = {
       ents.sort((a, b) => a[0] - b[0]);
       // copies of the pet out (Mirror Twins, Shadow Army, Mirror Image): the pet drawn in parts once, into one picture, and
       // it and every copy laid down from that, so the copies walk and move with it at no extra cost
-      petSnapF = helpers.length && !me.dead ? api.petSnap(c, Tz() * 1.02 * SIZE * PET_K * (g.pw.giant ? 1.35 : 1) * (g.petK || 1), petLook()) : null;
+      petSnapF = helpers.some(h => h.kind !== 'mirror') && !me.dead ? api.petSnap(   /* v483 MO: (no picture of the pet for the orb alone) */c, Tz() * 1.02 * SIZE * PET_K * (g.pw.giant ? 1.35 : 1) * (g.petK || 1), petLook()) : null;
       if (AN) AN.drawGround(c);
       if (RULES) RULES.drawGround(c);
       if (RIFT) RIFT.drawGround(c);
@@ -2936,7 +2990,7 @@ GAMES.dungeon = {
       c.globalAlpha = 1;
       if (PF) PF('glows');
       dqBegin(c);
-      drawShots(c); drawEShots(c); if (PF) PF('shots');
+      drawShots(c); drawMirrorOrbs(c); /* v483 MO */ drawEShots(c); if (PF) PF('shots');
       if (AN) AN.drawFx(c);
       for (const r of rings) { const u = 1 - r.life / r.max, rr = lerp(r.r0, r.r1, 1 - Math.pow(1 - u, 2)) * Tz(), a = r.life / r.max; if (DQ && r.color && r.color[0] === '#' && rr > 2) { DQ.ewave(sx(r.x), sy(r.y), rr, hx6(r.color), 0.88, a * Math.min(1, 0.6 + r.w * 1.4), (r.sd = r.sd || Math.random() * 50), 1, Math.max(0.1, Math.min(0.4, r.w * 0.9))); } else if (r.color && r.color[0] === '#') { const s2 = rr / 0.86; c.globalAlpha = a * Math.min(1, 0.55 + r.w * 1.4); blitSized(c, shockSprite(r.color), sx(r.x) - s2, sy(r.y) - s2, s2 * 2, s2 * 2); } else { c.globalAlpha = a; c.strokeStyle = r.color; c.lineWidth = Math.max(1.5, r.w * TS * (1 - u * 0.6)); c.beginPath(); c.arc(sx(r.x), sy(r.y), rr, 0, 6.283); c.stroke(); } }
       c.globalAlpha = 1;
@@ -3047,6 +3101,7 @@ GAMES.dungeon = {
         try { if (typeof MOBY_GL !== 'undefined') MOBY_GL.release(); } catch (e) {}   /* v450 MD: Moby Dick's GPU buffers given back with the stage (its mesh kept for the next one) */
         try { if (typeof GOLDEAGLE_GL !== 'undefined') GOLDEAGLE_GL.release(); } catch (e) {}   /* v451 GE: Golden Eagle's GPU buffers given back with the stage (its meshes kept for the next one) */
         try { if (typeof TIAMAT_GL !== 'undefined') TIAMAT_GL.release(); } catch (e) {}   /* v451 TM: Tiamat's GPU buffers given back with the stage (its meshes kept for the next one) */
+        try { SLEEK.release(); } catch (e) {}   /* v483 UB: the controls' kept pictures given back with the stage (WebKit's canvas memory) */
         // v404 IF: (the user, iPhone: the Ifrit fight "doesn't load") the closed stage's canvases are given back now, not when the
         // collector next runs: WebKit caps a page's canvas memory, and the next stage (Ifrit's, last in Rift 0) wants it at once
         try { const free = v => { const cv = v && v.cv ? v.cv : v; if (cv && cv.width != null && cv.getContext) cv.width = cv.height = 1; };
@@ -3058,15 +3113,15 @@ GAMES.dungeon = {
       down(x, y, id) {
         if (AN && AN.S.cine) return;
         const RHd = RIFT && RIFT.hud ? RIFT.hud() : null;   // (a rift stage with its own single button: only that, and the stick)
-        if (RHd && onBtn(btnU(), x, y)) { RIFT.act(); return; }
+        if (RHd && onBtn(btnU(), x, y)) { SLEEK.press('rh'); /* v483 UB: the pressed look */ RIFT.act(); return; }
         if (!RHd && AN && PI.anima && !g.trialLock && AN.onBtn(x, y)) return;   /* v391 B2: no summons while g.trialLock */
         if (teamOk()) { const tb = btnTeam(); if (hyp(x - tb.x, y - tb.y) < tb.r + 8) { openRunTeam(); return; } }
         if (RIFT && RIFT.tap(x, y)) return;   // (a rift stage that takes the whole screen's taps: the Sandstorm Flight)
-        if (!RHd && party.length > 1) { if (x < 60 && y < 62) { switchNext(); return; } const b = btnSw(); if (hyp(x - b.x, y - b.y) < b.r + 8) { switchNext(); return; } if (y > 56 && y < 84 && x > 50 && x < 60 + party.length * 48) { const k = Math.floor((x - 52) / 48); let idx = -1, seen = 0; for (let i = 0; i < party.length; i++) { if (i === cur) continue; if (seen === k) { idx = i; break; } seen++; } if (idx >= 0) { if (!switchTo(idx)) text(me.x, me.y - 1.2, party[idx].down ? 'Knocked out' : 'Not yet', '#CFE2FF', 12); return; } } }
+        if (!RHd && party.length > 1) { if (x < 60 && y < 62) { switchNext(); return; } const b = btnSw(); if (hyp(x - b.x, y - b.y) < b.r + 8) { SLEEK.press('sw'); /* v483 UB */ switchNext(); return; } if (y > 56 && y < 84 && x > 50 && x < 60 + party.length * 48) { const k = Math.floor((x - 52) / 48); let idx = -1, seen = 0; for (let i = 0; i < party.length; i++) { if (i === cur) continue; if (seen === k) { idx = i; break; } seen++; } if (idx >= 0) { if (!switchTo(idx)) text(me.x, me.y - 1.2, party[idx].down ? 'Knocked out' : 'Not yet', '#CFE2FF', 12); return; } } }
         if (!RHd && vehOn()) { const VB = vehBtns(); if (onBtn(VB.u, x, y)) { useUlt(); return; } for (const b of VB.s) if (hyp(x - b.x, y - b.y) < b.r + 6) { useStrong(b.k); return; } const dj = VB.j ? hyp(x - VB.j.x, y - VB.j.y) : 1e9; if (VB.j && dj < VB.j.r + 8 && dj < hyp(x - VB.d.x, y - VB.d.y)) { carJump(); return; } if (onBtn(VB.d, x, y)) { dodge(); return; } }   /* (Sports Car: its own two-Strong layout; Jump above Drift, the nearer of the two takes a touch between them) */
-        if (!RHd) if (onBtn(btnU(), x, y)) { useUlt(); return; }
-        if (!RHd) for (const b of btnSs()) if (hyp(x - b.x, y - b.y) < b.r + 6) { useStrong(b.k); return; }
-        if (!RHd) if (onBtn(btnD(), x, y)) { dodge(); return; }
+        if (!RHd) if (onBtn(btnU(), x, y)) { SLEEK.press('u'); /* v483 UB: the pressed look */ useUlt(); return; }
+        if (!RHd) for (const b of btnSs()) if (hyp(x - b.x, y - b.y) < b.r + 6) { SLEEK.press('s' + (SSL.indexOf(b.k) + 1)); /* v483 UB */ useStrong(b.k); return; }
+        if (!RHd) if (onBtn(btnD(), x, y)) { SLEEK.press('d'); /* v483 UB */ dodge(); return; }
         // the left half picks up the move stick, unless the thumb lands right on a monster
         // (a stick already held when a new thumb lands in its zone is a stick whose up was lost: the new thumb takes it)
         /* (smooth control: a stick held by a finger that is still down is never stolen by a second touch, which only
@@ -3092,7 +3147,7 @@ GAMES.dungeon = {
       up(x, y, id) {
         if (id === stick.id) { const quick = !stick.adopt && x >= 0 && stick.far < 12 && g.t - stick.t0 < 0.35, ox = stick.ox, oy = stick.oy; stick.id = null; if (quick) tapAt(ox, oy); return; }   // a quick tap there still attacks
         holds.delete(id); },
-      key(kk, on) { if (!on) return; if (RIFT && (kk === 'tap' || kk === 'up' || kk === 'jump') && RIFT.tap(0, 0)) return; if (RIFT && RIFT.hud && RIFT.hud()) { if (kk === 'ab2' || kk === 'ab1') RIFT.act(); if (kk !== 'tap') return; } if (kk === 'swap') { switchNext(); return; } if (kk === 'carjump') { carJump(); return; } /* (Sports Car's Jump, J: nothing on foot) */ if (kk === 'ab2') useUlt(); else if (kk === 'dodge') dodge(); else if (kk === 'ab1' || kk === 'jump' || kk === 'drop') useStrong('strong'); else if (kk === 'ab3') useStrong('strong2'); else if (kk === 'ab4') useStrong('strong3'); else if (kk === 'ab5') { if (AN) AN.summon(); } else if (kk === 'tap') { g.tapAim = Object.assign(aim(), { key: true }); g.tapBuf = 0.3; if (tryFire(g.tapAim)) g.tapBuf = 0; } g.movedOnce = true; },
+      key(kk, on) { if (!on) return; { const pk = { ab2: 'u', dodge: 'd', ab1: 's1', ab3: 's2', ab4: 's3', swap: 'sw' }[kk]; if (pk) SLEEK.press(RIFT && RIFT.hud && RIFT.hud() && (kk === 'ab1' || kk === 'ab2') ? 'rh' : pk); }   /* v483 UB: a key shows its button pressed */ if (RIFT && (kk === 'tap' || kk === 'up' || kk === 'jump') && RIFT.tap(0, 0)) return; if (RIFT && RIFT.hud && RIFT.hud()) { if (kk === 'ab2' || kk === 'ab1') RIFT.act(); if (kk !== 'tap') return; } if (kk === 'swap') { switchNext(); return; } if (kk === 'carjump') { carJump(); return; } /* (Sports Car's Jump, J: nothing on foot) */ if (kk === 'ab2') useUlt(); else if (kk === 'dodge') dodge(); else if (kk === 'ab1' || kk === 'jump' || kk === 'drop') useStrong('strong'); else if (kk === 'ab3') useStrong('strong2'); else if (kk === 'ab4') useStrong('strong3'); else if (kk === 'ab5') { if (AN) AN.summon(); } else if (kk === 'tap') { g.tapAim = Object.assign(aim(), { key: true }); g.tapBuf = 0.3; if (tryFire(g.tapAim)) g.tapBuf = 0; } g.movedOnce = true; },
       update, draw,
       idle(dt) { update(dt * 0.5); },
     };
