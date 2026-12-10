@@ -9,7 +9,8 @@ const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null, want = w => 
 (async () => { const T = await open({ html: process.env.HTML, gl: gl ? true : false, noWebGL: process.env.NOWEBGL === '1', lowFx: process.env.LOW === '1', dpr: +(process.env.DPR || 2) }), M = T.M; let k = 0, fails = 0;
   const ok = (c, s) => { if (!c) fails++; console.log((c ? 'ok   ' : 'FAIL ') + s); };
   if (gl) await M(() => { window.__AUR_GL = 1; window.__AUR_GLHQ = 1; });
-  const t0 = Date.now(); await T.stage(1); console.log('stage in', ((Date.now() - t0) / 1000).toFixed(0) + ' s', JSON.stringify(await T.state()));
+  const t0 = Date.now(); await T.stage(2);   // v485 YC: Irix is stage 2 of the nine (was 1)
+ console.log('stage in', ((Date.now() - t0) / 1000).toFixed(0) + ' s', JSON.stringify(await T.state()));
   const FAST = gl && process.env.GLFAST === '1';   // (the model drawn only for the pictures: SwiftShader takes ~1 s a GPU frame)
   const shot = async what => { await M(f => { const D = window.__pp.arc.game._dbg; D.g.hitStop = 1e4; if (f) window.__AUR_GL = 1; }, FAST); await M(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))); const f = path.join(OUT, `fight-${tag}-${String(k++).padStart(2, '0')}-${what}.png`); await T.shot(f); await M(f => { window.__pp.arc.game._dbg.g.hitStop = 0; if (f) window.__AUR_GL = 0; }, FAST); console.log('  shot', path.basename(f)); };
   const ev = (fn, arg) => M(new Function('arg', 'const P = window.__pp, D = P.arc.game._dbg, b = D.g.boss, FX = D.FD.FX, Mm = FX.mem, me = D.me; ' + fn), arg);

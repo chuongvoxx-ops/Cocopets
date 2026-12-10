@@ -51,11 +51,37 @@ var CATH_PROPS = (() => {
     cof: { a0: [0.1, 0.085, 0.13], a1: [0.07, 0.05, 0.09], e0: [0.05, 0.04, 0.08], e1: [0.44, 0.4, 0.5], k: [1.22, 1.12, 0.96], rim: [0.34, 0.7, 0.62], bo: [0.09, 0.06, 0.13] },
     orr: { a0: [0.14, 0.13, 0.16], a1: [0.08, 0.07, 0.1], e0: [0.07, 0.06, 0.1], e1: [0.52, 0.5, 0.58], k: [1.18, 1.14, 1.08], rim: [0.36, 0.72, 0.66], bo: [0.1, 0.09, 0.13] },
     fun: { a0: [0.09, 0.065, 0.11], a1: [0.06, 0.04, 0.075], e0: [0.05, 0.03, 0.06], e1: [0.4, 0.31, 0.38], k: [1.18, 1.02, 0.86], rim: [0.76, 0.44, 0.44], bo: [0.13, 0.06, 0.1] } };
-  const BIO_L = { coffincity: 'cof', orrery: 'orr', funeral: 'fun' }, BIOS = ['coffincity', 'orrery', 'funeral'];
-  const INK = { cof: [16, 11, 26], orr: [30, 24, 44], fun: [14, 8, 20] };
+  /* (v485 YE) the three elemental dungeons (generated floors before each section): each its own light
+     lit  (the Radiant Nave, LIGHT): the brightest place of the rift: a warm ivory key, a rose-gold fill, a rose rim
+     drk  (the Eclipsed Crypt, DARK): near-black plum, a cold violet key, a violet rim
+     stm  (the Storm Belfry, THUNDER): storm slate, a cool blue-white key (the sky's flashes), an electric gold rim */
+  Object.assign(LIGHT, {
+    lit: { a0: [0.2, 0.17, 0.19], a1: [0.13, 0.1, 0.13], e0: [0.11, 0.08, 0.1], e1: [0.62, 0.55, 0.58], k: [1.26, 1.18, 1.08], rim: [0.86, 0.6, 0.76], bo: [0.16, 0.11, 0.13] },
+    drk: { a0: [0.07, 0.055, 0.11], a1: [0.045, 0.035, 0.075], e0: [0.035, 0.025, 0.06], e1: [0.36, 0.31, 0.5], k: [0.98, 0.94, 1.16], rim: [0.56, 0.46, 0.92], bo: [0.08, 0.05, 0.14] },
+    stm: { a0: [0.08, 0.09, 0.11], a1: [0.05, 0.06, 0.075], e0: [0.04, 0.045, 0.06], e1: [0.4, 0.44, 0.52], k: [1.06, 1.1, 1.2], rim: [0.92, 0.76, 0.3], bo: [0.07, 0.08, 0.1] } });
+  const BIO_L = { coffincity: 'cof', orrery: 'orr', funeral: 'fun', cathlight: 'lit', cathdark: 'drk', cathstorm: 'stm' }, BIOS = ['coffincity', 'orrery', 'funeral', 'cathlight', 'cathdark', 'cathstorm'];
+  const INK = { cof: [16, 11, 26], orr: [30, 24, 44], fun: [14, 8, 20], lit: [62, 40, 54], drk: [8, 5, 16], stm: [10, 13, 20] };
+  const ELEM = { lit: 1, drk: 1, stm: 1 };   // (v485 YE: the dungeon lands)
   const LIGHT_T = {}; for (const k in LIGHT) LIGHT_T[k] = Object.assign({}, LIGHT[k], { rim: LIGHT[k].rim.map(v => v * 0.22), bo: LIGHT[k].bo.map(v => v * 0.6) });
-  function litT(K, name, fn) { const L = K.LIGHTS.bel, save = {}; for (const k in L) save[k] = L[k]; Object.assign(L, LIGHT_T[name] || LIGHT_T.cof); try { fn(); } finally { for (const k in save) L[k] = save[k]; } }
-  function lit(K, name, fn) { const L = K.LIGHTS.bel, save = {}; for (const k in L) save[k] = L[k]; Object.assign(L, LIGHT[name] || LIGHT.cof); try { fn(); } finally { for (const k in save) L[k] = save[k]; } }
+  /* (v485 YE) THE ELEMENTS' COLOURWAYS: every material below reads ML (the land being painted) and recolours itself, so the whole kit
+     (props, walls, cliffs, bridges, doors) is re-made in each element from the same shapes. The light colours the paint code uses
+     (E_MINT the glass / inner light, E_FLAME the flames, E_GOLD, E_CORAL) are swapped in place while a land is painted.
+       ivo: bone porcelain -> (lit) white marble, (drk) black-violet porcelain, (stm) storm slate; gold -> (lit) bright pale gold,
+       (drk) violet silver, (stm) electric brass; cloth -> rose / deep violet / slate blue; lac -> pearl / black / gunmetal;
+       plum -> rose marble / plum-black / slate; glass light -> rose / violet / electric gold; flames -> white-gold / cold violet / electric */
+  let ML = null;
+  const MP = {
+    lit: { ivo: [1.07, 1.06, 1.12], cloth: [0.98, 0.6, 0.8], lac: [0.86, 0.78, 0.74], plum: [0.8, 0.66, 0.72], vein: [0.16, 0.06, 0.1], glass: [0.6, 0.36, 0.48], petal: [1.0, 0.76, 0.88], star: '#F2D88E', starHi: 'rgba(255,248,226,.95)', gold: [1.06, 1.0, 0.84, 0.45],
+      E: { mint: [1.0, 0.72, 0.9], flame: [1.0, 0.9, 0.7], gold: [1.0, 0.9, 0.62], coral: [1.0, 0.7, 0.88] } },
+    drk: { ivo: [0.3, 0.27, 0.42], cloth: [0.34, 0.24, 0.6], lac: [0.9, 0.8, 1.3], plum: [0.7, 0.62, 0.86], vein: [0.07, 0.05, 0.16], glass: [0.18, 0.13, 0.34], petal: [0.62, 0.52, 0.92], star: '#B9A8E6', starHi: 'rgba(236,226,255,.9)', gold: [0.62, 0.6, 0.86, 1.0],
+      E: { mint: [0.62, 0.52, 0.95], flame: [0.66, 0.56, 1.0], gold: [0.7, 0.62, 0.95], coral: [0.6, 0.48, 0.9] } },
+    stm: { ivo: [0.42, 0.48, 0.6], cloth: [0.24, 0.3, 0.44], lac: [1.7, 2.5, 1.45], plum: [1.3, 2.0, 1.15], vein: [0.05, 0.07, 0.1], glass: [0.42, 0.34, 0.1], petal: [1.0, 0.86, 0.4], star: '#FFD447', starHi: 'rgba(255,252,220,.95)', gold: [1.12, 0.94, 0.42, 0.3],
+      E: { mint: [1.0, 0.86, 0.36], flame: [1.0, 0.92, 0.6], gold: [1.0, 0.84, 0.3], coral: [0.9, 0.62, 0.36] } } };
+  const MPc = () => (ML && MP[ML]) || null;
+  function swapE(name, fn) { const P = MP[name]; if (!P) return fn(); const was = [E_MINT.slice(), E_FLAME.slice(), E_GOLD.slice(), E_CORAL.slice()], set = (a, b) => { a[0] = b[0]; a[1] = b[1]; a[2] = b[2]; };
+    set(E_MINT, P.E.mint); set(E_FLAME, P.E.flame); set(E_GOLD, P.E.gold); set(E_CORAL, P.E.coral); try { return fn(); } finally { set(E_MINT, was[0]); set(E_FLAME, was[1]); set(E_GOLD, was[2]); set(E_CORAL, was[3]); } }
+  function litT(K, name, fn) { const L = K.LIGHTS.bel, save = {}, m0 = ML; for (const k in L) save[k] = L[k]; Object.assign(L, LIGHT_T[name] || LIGHT_T.cof); ML = name; try { swapE(name, fn); } finally { ML = m0; for (const k in save) L[k] = save[k]; } }
+  function lit(K, name, fn) { const L = K.LIGHTS.bel, save = {}, m0 = ML; for (const k in L) save[k] = L[k]; Object.assign(L, LIGHT[name] || LIGHT.cof); ML = name; try { swapE(name, fn); } finally { ML = m0; for (const k in save) L[k] = save[k]; } }
   const bioOf = B => { if (!B || typeof BIOMES === 'undefined') return null; for (const b of BIOS) if (B === BIOMES[b]) return b; return null; };
   const LOF = B => { const b = bioOf(B); return b ? BIO_L[b] : null; };
 
@@ -75,23 +101,32 @@ var CATH_PROPS = (() => {
     const k = f / 1.5; return Math.max(ss(0.026 * k, 0.007 * k, a), ss(0.016 * k, 0.004 * k, b) * (nf(u, v, f * 0.5, sd + 8) > 0.45 ? 0.85 : 0)); }
   // tarnished gold: metal; dark in the cavities, worn bright at edges and tips (w 0..1)
   function goldM(u, v, sd, w, ao) { const M = MM(), s1 = nf(u, v, 4, sd), s2 = nf(u, v, 14, sd + 2), tn = clamp((1 - (ao == null ? 1 : ao)) * 0.8 + ss(0.6, 0.9, s1) * 0.4, 0, 1) * (1 - (w || 0) * 0.85);
-    M.mt = 0.95 - tn * 0.4; M.r = 0.13; M.g = 0.1; M.b = 0.06; M.fr = lerp(0.86, 0.4, tn) * (0.85 + 0.25 * s2); M.fg = lerp(0.7, 0.3, tn) * (0.85 + 0.25 * s2); M.fb = lerp(0.4, 0.16, tn) * (0.85 + 0.25 * s2); M.rg = lerp(0.22, 0.6, tn) * (0.85 + 0.3 * s2) * (1 - (w || 0) * 0.4); M.cc = 0; }
+    M.mt = 0.95 - tn * 0.4; M.r = 0.13; M.g = 0.1; M.b = 0.06; M.fr = lerp(0.86, 0.4, tn) * (0.85 + 0.25 * s2); M.fg = lerp(0.7, 0.3, tn) * (0.85 + 0.25 * s2); M.fb = lerp(0.4, 0.16, tn) * (0.85 + 0.25 * s2); M.rg = lerp(0.22, 0.6, tn) * (0.85 + 0.3 * s2) * (1 - (w || 0) * 0.4); M.cc = 0;
+    const P = MPc(); if (P) { const g = P.gold, q = 1 - tn * g[3]; if (ML === 'drk') { const l = (M.fr + M.fg + M.fb) / 3; M.fr = l * g[0]; M.fg = l * g[1]; M.fb = l * g[2]; } else { M.fr = Math.min(1, M.fr * g[0] / q); M.fg = Math.min(1, M.fg * g[1] / q); M.fb = Math.min(1, M.fb * g[2] / q); } M.rg *= ML === 'lit' ? 0.7 : ML === 'stm' ? 0.85 : 1; } }   // (v485 YE: the element's metal)
+  // (v485 YE) copper (the Storm Belfry's fittings and lightning rods): warm metal, a blue-green verdigris in its hollows (ao low)
+  function copperM(u, v, sd, w, ao) { const M = MM(), s1 = nf(u, v, 5, sd), vg = clamp((1 - (ao == null ? 1 : ao)) * 1.4 + ss(0.62, 0.9, s1) * 0.5 - (w || 0) * 0.8, 0, 1);
+    M.mt = 0.95 - vg * 0.85; M.r = lerp(0.12, 0.26, vg); M.g = lerp(0.07, 0.5, vg); M.b = lerp(0.05, 0.44, vg); M.fr = 0.96; M.fg = 0.58 + 0.06 * s1; M.fb = 0.4; M.rg = lerp(0.24, 0.7, vg) * (1 - (w || 0) * 0.4); M.cc = 0; }
   // bone porcelain: a glazed warm ivory, crazed, tea-stained with age; kc > 0: its cracks filled with gold (kintsugi)
   function ivoryM(u, v, sd, t, kc, f) { const M = MM(), g = fb(u, v, 1.5, sd), k = (t || 1) * (0.9 + 0.13 * g); M.r = 0.9 * k; M.g = 0.865 * k; M.b = 0.755 * k; M.rg = 0.3; M.cc = 0.5; M.mt = 0;
     const s2 = nf(u, v, 1, sd + 9); if (s2 > 0.6) { const q = (s2 - 0.6) * 1.7; M.r *= 1 - 0.05 * q; M.g *= 1 - 0.1 * q; M.b *= 1 - 0.2 * q; }
     if (Math.abs(nf(u, v, 13, sd + 11) - 0.5) < 0.02) M.ao *= 0.93;   // (the glaze's crazing)
+    { const P = MPc(); if (P) { M.r = Math.min(1, M.r * P.ivo[0]); M.g = Math.min(1, M.g * P.ivo[1]); M.b = Math.min(1, M.b * P.ivo[2]); if (ML === 'lit') { M.cc = 0.62; M.rg = 0.2; const vq = Math.abs(nf(u + nf(u, v, 0.7, sd + 31) * 0.8, v, 1.4, sd + 33) - 0.5); if (vq < 0.018) { M.r -= P.vein[0] * 0.6; M.g -= P.vein[1] * 1.6; M.b -= P.vein[2]; } } else if (ML === 'drk') { M.cc = 0.85; M.rg = 0.16; } else { M.cc = 0.3; M.rg = 0.48; } } }   // (v485 YE: marble / black porcelain / slate)
     if (kc) { const c = crack(u, v, sd + 21, f || 1.5) * kc; if (c > 0.42) { const ao = M.ao; goldM(u * 5, v * 5, sd + 23, 0.75, 1); const G = MM(); G.ao = ao; G.er += 0.03; G.eg += 0.022; } else if (c > 0.12) { M.ao *= 0.84; M.r *= 0.96; M.b *= 0.9; } } }
   // black lacquer / polished black stone: near-black plum under a deep clear coat
-  function lacqM(u, v, sd, t) { const M = MM(), g = fb(u, v, 1.7, sd), k = (t || 1) * (0.75 + 0.5 * g); M.r = 0.03 * k; M.g = 0.022 * k; M.b = 0.045 * k; M.rg = 0.14; M.cc = 0.9; M.mt = 0; }
+  function lacqM(u, v, sd, t) { const M = MM(), g = fb(u, v, 1.7, sd), k = (t || 1) * (0.75 + 0.5 * g); M.r = 0.03 * k; M.g = 0.022 * k; M.b = 0.045 * k; M.rg = 0.14; M.cc = 0.9; M.mt = 0;
+    const P = MPc(); if (P) { if (ML === 'lit') { const q = 0.82 + 0.1 * g; M.r = P.lac[0] * q; M.g = P.lac[1] * q; M.b = P.lac[2] * q; M.rg = 0.22; M.cc = 0.7; } else { M.r *= P.lac[0]; M.g *= P.lac[1]; M.b *= P.lac[2]; } } }   // (v485 YE: pearl / black / gunmetal)
   // plum marble: near-black plum (#171222), violet veins, polished
   function plumM(u, v, sd, t) { const M = MM(), g = fb(u, v, 1.6, sd), k = (t || 1) * (0.78 + 0.4 * g); M.r = 0.085 * k; M.g = 0.06 * k; M.b = 0.125 * k; M.rg = 0.24; M.cc = 0.7; M.mt = 0;
-    const w = nf(u, v, 1, sd + 3) - 0.5, a = Math.abs(nf(u + w * 1.2, v + w * 0.4, 2, sd + 5) - 0.5); if (a < 0.03) { const q = 1 - a / 0.03; M.r += 0.09 * q; M.g += 0.06 * q; M.b += 0.14 * q; } }
+    const w = nf(u, v, 1, sd + 3) - 0.5, a = Math.abs(nf(u + w * 1.2, v + w * 0.4, 2, sd + 5) - 0.5); const P = MPc();
+    if (P && ML === 'lit') { const q = 0.84 + 0.16 * g; M.r = P.plum[0] * q; M.g = P.plum[1] * q; M.b = P.plum[2] * q; M.rg = 0.22; M.cc = 0.6; if (a < 0.03) { const q2 = 1 - a / 0.03; M.r += 0.12 * q2; M.g += 0.1 * q2; M.b += 0.05 * q2; } return; }   // (v485 YE: rose marble, gold-veined)
+    if (P) { M.r *= P.plum[0]; M.g *= P.plum[1]; M.b *= P.plum[2]; }
+    if (a < 0.03) { const q = 1 - a / 0.03, vc = P ? P.vein : [0.09, 0.06, 0.14]; M.r += vc[0] * q; M.g += vc[1] * q; M.b += vc[2] * q; } }
   // coral cloth: matte, its folds running down it (f -1..1 across a fold)
-  function clothM(u, v, sd, t, fold) { const M = MM(), g = nf(u, v, 6, sd), k = (t || 1) * (0.86 + 0.14 * g) * (0.82 + 0.18 * Math.cos((fold || 0) * 3.1)); M.r = 0.84 * k; M.g = 0.45 * k; M.b = 0.44 * k; M.rg = 0.85; M.cc = 0; M.mt = 0; if (Math.abs(md(v * 26, 1) - 0.5) < 0.12) M.ao *= 0.95; }
+  function clothM(u, v, sd, t, fold) { const M = MM(), g = nf(u, v, 6, sd), k = (t || 1) * (0.86 + 0.14 * g) * (0.82 + 0.18 * Math.cos((fold || 0) * 3.1)); M.r = 0.84 * k; M.g = 0.45 * k; M.b = 0.44 * k; M.rg = 0.85; M.cc = 0; M.mt = 0; { const P = MPc(); if (P) { M.r = P.cloth[0] * k; M.g = P.cloth[1] * k; M.b = P.cloth[2] * k; if (ML === 'drk') { M.rg = 0.5; M.cc = 0.2; } } } if (Math.abs(md(v * 26, 1) - 0.5) < 0.12) M.ao *= 0.95; }
   // candle wax: warm ivory, the flame's light soaking its top (h 0 at its foot .. 1 at its tip)
-  function waxM(u, v, sd, h) { const M = MM(), k = 0.92 + 0.1 * nf(u, v, 7, sd); M.r = 0.93 * k; M.g = 0.88 * k; M.b = 0.74 * k; M.rg = 0.5; M.cc = 0.15; M.mt = 0; glowAdd(M, E_FLAME, 0.3 * ss(0.45, 1, h || 0)); }
+  function waxM(u, v, sd, h) { const M = MM(), k = 0.92 + 0.1 * nf(u, v, 7, sd); M.r = 0.93 * k; M.g = 0.88 * k; M.b = 0.74 * k; M.rg = 0.5; M.cc = 0.15; M.mt = 0; if (ML === 'drk') { M.r = 0.1 * k; M.g = 0.08 * k; M.b = 0.15 * k; M.cc = 0.6; M.rg = 0.25; } else if (ML === 'lit') { M.r = 0.98 * k; M.g = 0.95 * k; M.b = 0.9 * k; } else if (ML === 'stm') { M.r = 0.7 * k; M.g = 0.74 * k; M.b = 0.8 * k; } glowAdd(M, E_FLAME, 0.3 * ss(0.45, 1, h || 0)); }   // (v485 YE: black wax in the crypt)
   // mint glass lit from inside (k its light)
-  function mintM(u, v, sd, k) { const M = MM(), g = nf(u, v, 5, sd); M.r = 0.2; M.g = 0.42; M.b = 0.4; M.rg = 0.12; M.cc = 0.8; M.mt = 0; glowAdd(M, E_MINT, (k == null ? 0.6 : k) * (0.75 + 0.35 * g)); }
+  function mintM(u, v, sd, k) { const M = MM(), g = nf(u, v, 5, sd), P = MPc(); M.r = P ? P.glass[0] : 0.2; M.g = P ? P.glass[1] : 0.42; M.b = P ? P.glass[2] : 0.4; M.rg = 0.12; M.cc = 0.8; M.mt = 0; glowAdd(M, E_MINT, (k == null ? 0.6 : k) * (0.75 + 0.35 * g)); }
   // a dark opening (d 0 at its lip .. 1 deep inside): falling away to black, a light far inside (e its colour, k its strength)
   function voidM(d, e, k) { const M = MM(), w = 1 - ss(0, 0.7, d); M.r = 0.1 * w * w + 0.008; M.g = 0.08 * w * w + 0.005; M.b = 0.14 * w * w + 0.012; M.rg = 0.7; M.cc = 0; M.mt = 0; M.ao *= 0.35 + 0.65 * w; if (k) glowAdd(M, e || E_MINT, k * ss(0.5, 1, d)); }
   // four-point star (an astroid): inside it when < 1 (s its reach)
@@ -113,6 +148,14 @@ var CATH_PROPS = (() => {
   const CONST0 = [[-1.45, 0.34, 0.8], [-0.55, -0.3, 1.0], [0.5, -0.12, 0.86], [1.4, 0.4, 0.72]];
   const constel = () => { try { const C = typeof CATH !== 'undefined' && CATH && CATH.CONSTELLATION; if (C && C.length >= 4 && C[0].length >= 2) return C.map(p => [p[0], p[1], p[2] == null ? 1 : p[2]]); if (C && C.stars && C.stars.length >= 4) return C.stars.map(p => [p.x * 1.45, p.y * 0.62 * 1.45, p.s || 1]);   /* (20zzk's: x, y in -1..1, its painter flattens y by 0.62) */ } catch (e) {} return CONST0; };
   function constelP(c, x, y, s, col, hi) { const P = constel(); let w = 0; for (const p of P) w = Math.max(w, Math.abs(p[0])); const k = s / (w || 1.45); for (const p of P) starP(c, x + p[0] * k, y + p[1] * k, k * 0.36 * p[2], col, hi); }
+  /* (v485 YE) each element's sign, sewn on its banners and set in its floors' medallions (2D, tiles): Light a sun disc with twelve
+     rays, Dark an eclipse (a black disc in a corona), Thunder a forked bolt */
+  function emblem(c, x, y, s, col, L) { L = L || ML; c.save(); try { c.translate(x, y); c.fillStyle = col; c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round';
+    if (L === 'lit') { c.beginPath(); c.arc(0, 0, s * 0.36, 0, TAU); c.fill(); c.lineWidth = s * 0.07; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r1 = s * (i % 2 ? 0.74 : 0.92); c.beginPath(); c.moveTo(Math.cos(a) * s * 0.48, Math.sin(a) * s * 0.48); c.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); c.stroke(); } c.fillStyle = 'rgba(255,250,236,.85)'; c.beginPath(); c.arc(-s * 0.08, -s * 0.08, s * 0.12, 0, TAU); c.fill(); }
+    else if (L === 'drk') { c.lineWidth = s * 0.1; c.beginPath(); c.arc(0, 0, s * 0.62, 0, TAU); c.stroke(); c.globalAlpha *= 0.55; c.lineWidth = s * 0.05; c.beginPath(); c.arc(0, 0, s * 0.82, 0, TAU); c.stroke(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.2; c.beginPath(); c.moveTo(Math.cos(a) * s * 0.7, Math.sin(a) * s * 0.7); c.lineTo(Math.cos(a) * s * 0.98, Math.sin(a) * s * 0.98); c.stroke(); } c.globalAlpha /= 0.55; c.fillStyle = 'rgba(10,6,20,.95)'; c.beginPath(); c.arc(s * 0.06, -s * 0.03, s * 0.52, 0, TAU); c.fill(); }
+    else { c.beginPath(); c.moveTo(s * 0.18, -s * 0.95); c.lineTo(-s * 0.36, s * 0.08); c.lineTo(-s * 0.02, s * 0.08); c.lineTo(-s * 0.2, s * 0.95); c.lineTo(s * 0.4, -s * 0.18); c.lineTo(s * 0.06, -s * 0.18); c.lineTo(s * 0.3, -s * 0.95); c.closePath(); c.fill(); c.strokeStyle = 'rgba(40,30,8,.5)'; c.lineWidth = s * 0.03; c.stroke(); } } finally { c.restore(); } }
+  // a thin gold halo ring round a flame (the Radiant Nave's candles)
+  function halo(c, x, y, r) { c.save(); try { const g = c.createRadialGradient(x, y, r * 0.6, x, y, r * 1.25); g.addColorStop(0, 'rgba(255,236,200,0)'); g.addColorStop(0.5, 'rgba(255,226,180,.35)'); g.addColorStop(1, 'rgba(255,226,180,0)'); c.fillStyle = g; c.fillRect(x - r * 1.3, y - r * 1.3, r * 2.6, r * 2.6); c.strokeStyle = 'rgba(242,216,142,.95)'; c.lineWidth = r * 0.12; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); c.strokeStyle = 'rgba(255,250,230,.8)'; c.lineWidth = r * 0.04; c.beginPath(); c.arc(x, y, r * 1.02, Math.PI * 1.1, Math.PI * 1.7); c.stroke(); } finally { c.restore(); } }
   // a foot: a gold-banded ivory socket a thing rises from (x its middle, w its radius)
   function foot(K, S, x, w, sd, by) { K.rev(S, x, by == null ? 0.02 : by, h => w * (h < 0.06 ? 1.08 : h < 0.16 ? 0.95 : 0.8), 0, 0.26, { mat: (u, h, ao) => { if (h > 0.16 && h < 0.21) goldM(u * 3, h * 4, sd + 1, h > 0.19 ? 0.5 : 0.1, ao); else ivoryM(u * 2, h * 3, sd, 0.92, 0.9, 3); }, top: true, capMat: cx => ivoryM(cx * 3, 0.3, sd + 2, 1.0, 0) }); S.unlock(); }
   // a pointed (gothic) arch's centre line from foot L over apex A to foot R (two quarter ellipses meeting in a point)
@@ -139,7 +182,8 @@ var CATH_PROPS = (() => {
           if (v === 1) { stem(K, S, 0, 0.25, 2.5, sd + 1, [0.7, 1.5, 2.1]); for (const d of [-1, 1]) { const A = []; for (let i = 0; i <= 10; i++) { const t = i / 10; A.push([d * 0.52 * Math.sin(t * Math.PI / 2), -2.0 - 0.34 * (1 - Math.cos(t * Math.PI / 2)) - 0.1 * Math.sin(t * Math.PI) * 0]); } K.tube(S, A, 0.035, 0.03, (t, s2, ao) => goldM(t * 6, s2, sd + 2, Math.abs(s2) < 0.3 ? 0.5 : 0.1, ao)); S.unlock(); }
             for (let i = 0; i < 3; i++) { const top = -F[i][1] - 0.06, p0 = i === 1 ? 2.52 : 2.36; pan(K, S, F[i][0], p0, 0.17, sd + 3 + i); candle(K, S, F[i][0], 0.02, p0, top, 0.062, sd + 5 + i); } }
           else { const top = -F[0][1] - 0.06, p0 = v === 3 ? 1.5 : 2.55; stem(K, S, 0, 0.25, p0, sd + 1, v === 3 ? [0.6, 1.2] : [0.7, 1.4, 2.2]); pan(K, S, 0, p0 + 0.02, v === 3 ? 0.3 : 0.2, sd + 3); candle(K, S, 0, 0.02, p0 + 0.02, top, v === 3 ? 0.13 : 0.07, sd + 5); } }
-        inkB(K, S, INK[L], 0.4); for (const [x, y] of F) { warmOn(S, x, y + 0.1, 0.7, E_FLAME, 0.34); softIn(S, x, y - 0.05, 0.09, E_FLAME, 0.9, 1.5); } } },
+        inkB(K, S, INK[L], 0.4); for (const [x, y] of F) { warmOn(S, x, y + 0.1, 0.7, E_FLAME, 0.34); softIn(S, x, y - 0.05, 0.09, E_FLAME, 0.9, 1.5); }
+        if (ML === 'lit') for (const [x, y] of F) halo(S.c, x, y - 0.06, v === 2 ? 0.13 : 0.2); } },   // (v485 YE: the Radiant Nave's candles are haloed)
     /* a coral banner on a gold pole: the constellation (or one star) sewn on it in gold, a swallow tail, a gold fringe */
     cathbanner: { box: () => [-1.3, -4.5, 1.3, 0.42], el: 'wind', hp: 3, nv: 4,
       paint(K, S, v, L) { const sd = 41 + v * 7, X = XK(), side = v % 2 ? (v === 1 ? 1 : -1) : 0, bw = side ? 0.5 : v === 2 ? 0.44 : 0.62, bx = side * 0.62, top = -3.72, len = v === 2 ? 2.7 : side ? 1.9 : 2.3;
@@ -148,8 +192,8 @@ var CATH_PROPS = (() => {
         K.tube(S, side ? [[-side * 0.08, top], [bx + side * bw + side * 0.08, top]] : [[-bw - 0.1, top], [bw + 0.1, top]], 0.032, 0.032, (t, s2, ao) => goldM(t * 8, s2, sd + 2, (t < 0.06 || t > 0.94) ? 0.7 : 0.2, ao)); S.unlock();
         const pts = [[bx - bw, top + 0.03], [bx + bw, top + 0.03], [bx + bw, top + len], [bx, top + len - (v === 2 ? -0.3 : 0.32)], [bx - bw, top + len]];
         X.plate(K, S, pts, [0.05, 0.97, 0.2], 0.02, (px, py, ao, e) => { const fx = (px - bx) / bw, fy = (py - top) / len; if (Math.abs(fx) > 0.84 || fy < 0.045) { goldM(px * 9, py * 9, sd + 3, 0.35, ao); return; } clothM(px * 2, py * 2, sd + 4, 1, fx * 2.2 + Math.sin(fy * 5 + v) * 0.5); if (v === 2 && Math.abs(md(fy * 3.2, 1) - 0.5) < 0.05 && fy > 0.5) goldM(px * 9, py * 9, sd + 5, 0.3, ao); }); S.unlock();
-        const c = S.c; if (v === 0) constelP(c, bx, top + len * 0.36, bw * 0.78, '#C9AC6C'); else starP(c, bx, top + len * (v === 2 ? 0.26 : 0.38), bw * 0.42, '#C9AC6C');
-        K.ball(S, 0, -4.12, 0.085, 0.085, (dx, dy, ao) => goldM(dx * 3, dy * 3, sd + 6, 0.5, ao)); S.unlock(); starP(c, 0, -4.3, 0.15, '#D8BC7A');
+        const c = S.c, P = MPc(), sc = P ? P.star : '#C9AC6C'; if (P) emblem(c, bx, top + len * (v === 2 ? 0.3 : 0.4), bw * (v === 0 ? 0.62 : 0.5), sc); else if (v === 0) constelP(c, bx, top + len * 0.36, bw * 0.78, '#C9AC6C'); else starP(c, bx, top + len * (v === 2 ? 0.26 : 0.38), bw * 0.42, '#C9AC6C');
+        K.ball(S, 0, -4.12, 0.085, 0.085, (dx, dy, ao) => goldM(dx * 3, dy * 3, sd + 6, 0.5, ao)); S.unlock(); starP(c, 0, -4.3, 0.15, P ? sc : '#D8BC7A', P ? P.starHi : null);
         inkB(K, S, INK[L], 0.4); } },
     /* kintsugi porcelain: an amphora, a lidded jar, a black lacquer bowl mended with gold, a broken urn with a mint light inside */
     cathurn: { box: () => [-0.95, -2.1, 0.95, 0.4], el: 'earth', hp: 3, nv: 4,
@@ -206,7 +250,7 @@ var CATH_PROPS = (() => {
         grow(0, -1.2, d * 0.08, 0.85, 0.045, 0);
         for (const [pts, r] of br) { K.tube(S, pts, r, r * 0.6, (t, s2) => lacqM(t * 4, s2, sd + 1, 2.2)); } S.unlock();
         K.rev(S, 0, 0.02, pf, 0, 1.32, { mat: (u, h, ao) => { if (h < 0.06 || h > 1.25) { goldM(u * 4, h * 5, sd + 2, 0.4, ao); return; } ivoryM(u * 1.4, h * 1.4, sd + 3, 1.02, 1.25, 2.4); }, top: true, capMat: () => voidM(0.8) }); S.unlock();
-        for (const [pts, , dep] of br) { if (dep < 1) continue; const n = dep === 3 ? 7 : 4; for (let i = 0; i < n; i++) { const q = pts[1 + Math.floor(R() * (pts.length - 1))], x = q[0] + (R() - 0.5) * 0.3, y = q[1] + (R() - 0.5) * 0.3, r = 0.05 + R() * 0.055, tn = 0.85 + R() * 0.3; K.ball(S, x, y, r, r * 0.9, (dx, dy) => { const M = MM(), k = tn * (0.92 + 0.3 * Math.max(0, -dy)); M.r = 0.93 * k; M.g = 0.52 * k; M.b = 0.52 * k; M.rg = 0.7; if (dx * dx + dy * dy < 0.07) { M.r = 0.98; M.g = 0.84; M.b = 0.62; } }); } } S.unlock();
+        for (const [pts, , dep] of br) { if (dep < 1) continue; const n = dep === 3 ? 7 : 4; for (let i = 0; i < n; i++) { const q = pts[1 + Math.floor(R() * (pts.length - 1))], x = q[0] + (R() - 0.5) * 0.3, y = q[1] + (R() - 0.5) * 0.3, r = 0.05 + R() * 0.055, tn = 0.85 + R() * 0.3; K.ball(S, x, y, r, r * 0.9, (dx, dy) => { const M = MM(), k = tn * (0.92 + 0.3 * Math.max(0, -dy)), pc = MPc() ? MPc().petal : [0.93, 0.52, 0.52]; M.r = pc[0] * k; M.g = pc[1] * k; M.b = pc[2] * k; M.rg = 0.7; if (ML === 'stm') { glowAdd(M, E_GOLD, 0.25); M.mt = 0.6; } if (dx * dx + dy * dy < 0.07) { M.r = 0.98; M.g = 0.84; M.b = 0.62; } }); } } S.unlock();
         inkB(K, S, INK[L], 0.36); } },
     /* a mint lantern hung from a gold crook on an ivory foot */
     cathlamp: { box: () => [-0.95, -3.6, 0.95, 0.42], el: 'light', hp: 3, nv: 2,
@@ -219,6 +263,43 @@ var CATH_PROPS = (() => {
         K.rev(S, lx, by, lr, 0, 0.78, { mat: (u, h, ao, ins, phi) => { if (h < 0.07 || h > 0.6) { goldM(u * 6, h * 6, sd + 2, h > 0.6 ? 0.5 : 0.2, ao); return; } if (Math.abs(md(phi / (Math.PI / 3) + 0.5, 1) - 0.5) < 0.09) { goldM(u * 6, h * 6, sd + 3, 0.3, ao); return; } mintM(u * 4, h * 4, sd + 4, 0.75 + 0.3 * Math.sin((h - 0.07) / 0.53 * Math.PI)); } }); S.unlock();
         K.ball(S, lx, ly + 0.46, 0.035, 0.05, (dx, dy, ao) => goldM(dx * 3, dy * 3, sd + 5, 0.5, ao)); S.unlock();
         inkB(K, S, INK[L], 0.4); softIn(S, lx, ly + 0.08, 0.6, E_MINT, 0.3); } },
+    /* (v485 YE) THE ELEMENTS' OWN PIECES
+       cathsun: the Radiant Nave's sun disc: a monstrance on a marble plinth: gold rays round a rose window of rose glass */
+    cathsun: { box: () => [-1.3, -4.1, 1.3, 0.42], el: 'light', hp: 4, nv: 2,
+      paint(K, S, v, L) { const sd = 281 + v * 7, cy = v ? -3.05 : -2.75, R = v ? 0.5 : 0.62; contact(K, S, 0.75, 0.25, 0.5);
+        K.rev(S, 0, 0.03, h => h < 0.1 ? 0.5 : h < 0.7 ? 0.36 + 0.04 * Math.cos(h * 10) : 0.46, 0, 0.82, { mat: (u, h, ao) => { if (h > 0.7 || (h > 0.08 && h < 0.13)) { goldM(u * 4, h * 5, sd, 0.3, ao); return; } ivoryM(u * 1.6, h * 1.6, sd + 1, 1.0, 0.8, 2.6); }, top: true, capMat: cx => ivoryM(cx * 3, 0, sd + 2, 1.05, 0) }); S.unlock();
+        stem(K, S, 0, 0.82, -cy - R + 0.05, sd + 3, v ? [1.3, 2.1] : [1.25, 1.75]);
+        for (let i = 0; i < 24; i++) { const a = i / 24 * TAU + 0.13, r1 = R * (i % 2 ? 1.5 : 1.95) + (i % 4 === 0 ? 0.12 : 0), wv = i % 2 ? 0 : 0.06, pts = []; for (let j = 0; j <= 4; j++) { const t = j / 4, r = lerp(R * 0.9, r1, t), aa = a + Math.sin(t * Math.PI * 2) * wv; pts.push([Math.cos(aa) * r, cy + Math.sin(aa) * r]); }
+          K.tube(S, pts, i % 2 ? 0.026 : 0.04, 0.008, (t, s2, ao) => goldM(t * 6, s2, sd + 4 + i, Math.abs(s2) < 0.3 ? 0.55 : 0.12, ao)); } S.unlock();
+        K.ball(S, 0, cy, R, R, (dx, dy, ao) => { const r = Math.hypot(dx, dy), a = Math.atan2(dy, dx); if (r > 0.86) { goldM(dx * 4, dy * 4, sd + 5, r > 0.94 ? 0.6 : 0.2, ao); return; } if (r > 0.8) { goldM(dx * 4, dy * 4, sd + 6, 0.1, ao); MM().ao *= 0.7; return; }
+          const pet = Math.abs(md(a / TAU * 8, 1) - 0.5), web = (r > 0.18 && r < 0.24) || (r > 0.24 && pet > 0.44); if (web) { goldM(dx * 6, dy * 6, sd + 7, 0.4, ao); return; } mintM(dx * 3, dy * 3, sd + 8, 0.7 + 0.35 * (1 - r)); }); S.unlock();
+        if (v) halo(S.c, 0, cy, R * 2.25);
+        inkB(K, S, INK[L], 0.36); softIn(S, 0, cy, R * 1.6, E_MINT, 0.32); } },
+    /* cathecl: the Eclipsed Crypt's eclipsed window: a round window of black porcelain on a plinth, a dark disc across it, a violet
+       corona breaking round its rim (v 1: the disc slid aside: a crescent of violet light) */
+    cathecl: { box: () => [-1.3, -3.9, 1.3, 0.42], el: 'dark', hp: 4, nv: 2,
+      paint(K, S, v, L) { const sd = 311 + v * 7, cy = -2.35, R = 0.95; contact(K, S, 1.0, 0.3, 0.55);
+        K.rbox(S, 0, 0.04, 0.7, 0.36, 0, 0.5, 0.04, (f, u, vv, ao) => { if (vv > 0.42 || vv < 0.06) { goldM(u * 5, vv * 5, sd, 0.3, ao); return; } plumM(u * 2, vv * 2, sd + 1, 1.4); }); S.unlock();
+        for (const d of [-1, 1]) { K.rev(S, d * 0.55, 0.02, h => 0.1 - 0.02 * ss(0.5, 2.0, h), 0.5, -cy, { mat: (u, h, ao) => { if (md(h, 0.42) < 0.05) goldM(u * 6, h * 6, sd + 2, 0.3, ao); else ivoryM(u * 3, h * 3, sd + 3, 1.0, 0.8, 3); } }); S.unlock(); }
+        K.ball(S, 0, cy, R, R, (dx, dy, ao) => { const r = Math.hypot(dx, dy); if (r > 0.84) { ivoryM(dx * 3, dy * 3, sd + 4, 1.05, 1.2, 3); if (r < 0.88 || r > 0.97) goldM(dx * 5, dy * 5, sd + 5, 0.3, ao); return; }
+          const ex = v ? 0.22 : 0.04, ey = v ? -0.08 : -0.02, rd = Math.hypot(dx - ex, dy - ey); if (rd < 0.66) { voidM(0.95 - rd * 0.2); MM().cc = 0.9; MM().rg = 0.1; return; }
+          const k = ss(0.84, 0.66, r) * (1 - ss(0.66, 0.84, rd)) * 0.6 + ss(0.84, 0.7, rd) * 0.6; voidM(0.4); glowAdd(MM(), E_MINT, 0.5 + 0.9 * k); }); S.unlock();
+        K.ball(S, 0, cy - R - 0.12, 0.09, 0.09, (dx, dy, ao) => goldM(dx * 3, dy * 3, sd + 6, 0.5, ao)); S.unlock(); starP(S.c, 0, cy - R - 0.3, 0.13, MPc() ? MPc().star : '#C9AC6C', MPc() ? MPc().starHi : null);
+        inkB(K, S, INK[L], 0.4); softIn(S, v ? 0.2 : 0, cy, R * 0.9, E_MINT, 0.22); } },
+    /* cathrod: the Storm Belfry's lightning rod: a slate base banded in copper, a copper coil round a brass rod, a three-pronged gold
+       crown with a glass ball (v 1: the stump of a broken spire, the rod rising from its jagged top) */
+    cathrod: { box: () => [-1.05, -5.2, 1.05, 0.42], el: 'thunder', hp: 4, nv: 2,
+      paint(K, S, v, L) { const sd = 341 + v * 7, top = v ? 4.6 : 4.85, base = v ? 1.9 : 0.62; contact(K, S, v ? 0.9 : 0.62, 0.26, 0.55);
+        if (v) { K.rev(S, 0, 0.03, h => 0.62 - 0.12 * h / 1.9, 0, 1.9, { mat: (u, h, ao, ins, phi) => { const jag = 1.72 + 0.16 * Math.sin((phi || 0) * 5 + 1) + 0.08 * Math.sin((phi || 0) * 11); if (h > jag) { const M = MM(); voidM(0.7); M.r *= 0.6; return; } if (Math.abs(h - 0.5) < 0.05 || Math.abs(h - 1.1) < 0.04) { copperM(u * 5, h * 5, sd, 0.2, ao); return; } ivoryM(u * 1.6, h * 1.6, sd + 1, 1.0, 1.1, 2.4); const q = md(u * 3 + Math.floor(h * 3) * 0.5, 1); if (q < 0.04 || md(h * 3, 1) < 0.05) MM().ao *= 0.75; }, top: true, capMat: cx => { ivoryM(cx * 3, 0, sd + 2, 0.9, 1.4, 2); MM().ao *= 0.8; } }); S.unlock(); }
+        else { K.rbox(S, 0, 0.04, 0.5, 0.36, 0, base, 0.05, (f, u, vv, ao) => { if (Math.abs(vv - 0.08) < 0.04 || vv > base - 0.07) { copperM(u * 5, vv * 5, sd, 0.3, ao); return; } ivoryM(u * 2, vv * 2, sd + 1, 1.0, 1.0, 2.4); }); S.unlock(); }
+        K.rev(S, 0, 0.02, h => 0.045 + 0.02 * ss(top - 0.3, top - 0.1, h) * 0, base, top, { mat: (u, h, ao) => goldM(u * 5, h * 2, sd + 3, Math.abs(u) < 0.015 ? 0.6 : 0.15, ao) }); S.unlock();
+        // (the coil: copper turns round the rod, the far half first)
+        const c0 = base + 0.25, c1 = base + 1.35, n = 9; for (const back of [true, false]) for (let i = 0; i < n; i++) { const h = lerp(c0, c1, i / (n - 1)), rr = 0.2 - 0.05 * Math.abs(i / (n - 1) - 0.5), pts = []; for (let j = 0; j <= 10; j++) { const a = (back ? Math.PI : 0) + j / 10 * Math.PI; pts.push([Math.cos(a) * rr, -h + Math.sin(a) * rr * 0.32 + (j / 10) * 0.05]); } K.tube(S, pts, 0.028, 0.028, (t, s2, ao) => copperM(t * 9, s2, sd + 4 + i, back ? 0 : 0.3, back ? 0.5 : ao)); }
+        S.unlock();
+        for (const [hh2, r] of [[c1 + 0.35, 0.08], [top - 0.55, 0.07]]) { K.rev(S, 0, 0.02, () => r, hh2, hh2 + 0.07, { mat: (u, h, ao) => goldM(u * 5, h * 5, sd + 5, 0.4, ao) }); S.unlock(); }
+        for (const d of [-1, 0, 1]) { const pts = [[0, -top + 0.12], [d * 0.16, -top - 0.04], [d * 0.2, -top - 0.3 + Math.abs(d) * 0.08]]; K.tube(S, pts, 0.03, 0.01, (t, s2, ao) => goldM(t * 6, s2, sd + 6, 0.5, ao)); } S.unlock();
+        K.ball(S, 0, -top - 0.02, 0.09, 0.09, (dx, dy) => mintM(dx * 3, dy * 3, sd + 7, 1.1)); S.unlock();
+        inkB(K, S, INK[L], 0.4); softIn(S, 0, -top - 0.05, 0.42, E_MINT, 0.34); } },
   };
   /* ---- small painted floor features (scattered in the floors) ---- */
   const FEAT = {
@@ -227,13 +308,44 @@ var CATH_PROPS = (() => {
     fpetal: { box: () => [-0.4, -0.2, 0.4, 0.16], nv: 3, flat: 1, paint(K, S, v, L) { const c = S.c, R = R1(841 + v * 5); for (let i = 0; i < 7; i++) { const x = (R() - 0.5) * 0.62, y = -0.02 + (R() - 0.5) * 0.24, r = 0.028 + R() * 0.024; c.save(); c.translate(x, y); c.rotate(R() * 3); c.scale(1, 0.5); c.fillStyle = `rgba(${225 + R() * 25 | 0},${128 + R() * 40 | 0},${126 + R() * 36 | 0},${0.7 + R() * 0.25})`; c.beginPath(); c.ellipse(0, 0, r * 1.5, r, 0, 0, TAU); c.fill(); c.restore(); } } },
     fstar: { box: () => [-0.3, -0.3, 0.3, 0.3], nv: 2, flat: 1, paint(K, S, v, L) { const c = S.c; c.save(); c.scale(1, 0.62); starP(c, 0, 0, v ? 0.17 : 0.24, 'rgba(190,160,98,.85)', 'rgba(255,240,200,.7)'); c.restore(); } } };
   for (const k in FEAT) DEF[k] = Object.assign({ el: 'earth', hp: 1 }, FEAT[k]);
-  const FEATS = { coffincity: [['fstar', 0.035], ['fshard', 0.03]], orrery: [['fshard', 0.045], ['fstar', 0.02]], funeral: [['fpetal', 0.07], ['fstar', 0.03], ['fshard', 0.015]] };
+  /* (v485 YE) THE ENGINE'S TRAPS IN THE DUNGEONS, in the element's materials (drawn by trap() below from 20b's drawTrap; the saws and
+     their rails are TRAP_ART's pictures graded per element, install()):
+     cathpost  a laser fence's post: a small pillar of the land's stone banded in its metal, a glass lamp on top (the ray between two)
+     cathmine  a mine: a low disc of the land's stone with a metal rim, four studs, a glass gem (its tell: the gem's glow, quicker armed) */
+  DEF.cathpost = { box: () => [-0.42, -0.9, 0.42, 0.3], el: 'earth', hp: 1, nv: 1,
+    paint(K, S, v, L) { const sd = 371; contact(K, S, 0.3, 0.12, 0.5);
+      K.rev(S, 0, 0.02, h => h < 0.06 ? 0.15 : h < 0.3 ? 0.1 - 0.02 * h : 0.12, 0, 0.32, { mat: (u, h, ao) => { if (h < 0.06 || h > 0.27 || Math.abs(h - 0.15) < 0.02) { (ML === 'stm' && h < 0.27 ? copperM : goldM)(u * 5, h * 5, sd, 0.3, ao); return; } ivoryM(u * 3, h * 3, sd + 1, 1.0, 0.9, 3); }, top: true, capMat: cx => goldM(cx * 4, 0, sd + 2, 0.3, 0.8) }); S.unlock();
+      K.ball(S, 0, -0.42, 0.085, 0.09, (dx, dy) => mintM(dx * 3, dy * 3, sd + 3, 0.9)); S.unlock(); K.ball(S, 0, -0.53, 0.035, 0.03, (dx, dy, ao) => goldM(dx * 3, dy * 3, sd + 4, 0.5, ao)); S.unlock();
+      inkB(K, S, INK[L], 0.4); softIn(S, 0, -0.42, 0.2, E_MINT, 0.35); } },
+  DEF.cathmine = { box: () => [-0.45, -0.42, 0.45, 0.25], el: 'earth', hp: 1, nv: 1,
+    paint(K, S, v, L) { const sd = 381; contact(K, S, 0.36, 0.13, 0.5);
+      K.rev(S, 0, 0.02, h => 0.3 - 0.06 * ss(0.05, 0.12, h), 0, 0.12, { mat: (u, h, ao) => { if (h < 0.035) { (ML === 'stm' ? copperM : goldM)(u * 5, h * 5, sd, 0.3, ao); return; } plumM(u * 2, h * 2, sd + 1, 1.3); }, top: true, capMat: (cx, h, ao, a, b, c2, ey) => { const r = Math.hypot(cx, (ey || 0) * 0.3); if (Math.abs(r - 0.17) < 0.02) goldM(cx * 5, 0, sd + 2, 0.4, 0.9); else ivoryM(cx * 3, (ey || 0), sd + 3, 1.0, 0.8, 3); } }); S.unlock();
+      for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.6; K.ball(S, Math.cos(a) * 0.21, -0.12 + Math.sin(a) * 0.075, 0.028, 0.024, (dx, dy, ao) => goldM(dx * 3, dy * 3, sd + 4 + i, 0.5, ao)); } S.unlock();
+      K.ball(S, 0, -0.17, 0.06, 0.055, (dx, dy) => mintM(dx * 3, dy * 3, sd + 9, 0.9)); S.unlock();
+      inkB(K, S, INK[L], 0.4); } };
+  const TELLC = { lit: ['#FFB3E0', '#FFE6F4'], drk: ['#B9A4FF', '#E4DAFF'], stm: ['#FFD447', '#FFF6C8'] };
+  function trap(c, t, sx, sy, T, gt) { const Lv = LIVE; if (off() || !Lv || !ELEM[Lv.L] || (t.kind !== 'mine' && t.kind !== 'fence') || !BP()) return false; const L = Lv.L, LC = LCOL[L], X = sx(t.x), Y = sy(t.y), gp = gpuOK(), still = stillFx();
+    if (t.kind === 'mine') { if (t.st === 'done') return true; if (!piece(c, 'cathmine', 0, X, Y + T * 0.06, T, { L })) return false; const armed = t.st === 'armed', k = still ? (armed ? 1 : 0.5) : armed ? 0.6 + 0.4 * Math.sin(gt * 14) : 0.45 + 0.2 * Math.sin(gt * 2.2);
+      if (gp) { qo('glow', X, Y - T * 0.11, T * (armed ? 0.75 : 0.35), LC.glow, (armed ? 0.36 : 0.16) * k); qo('star', X, Y - T * 0.11, T * (armed ? 0.22 : 0.12), 0.6 * k, LC.hi); }
+      else if (armed) { c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(X, Y - T * 0.11, 0, X, Y - T * 0.11, T * 0.5); g.addColorStop(0, LC.glow); g.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = 0.5 * k; c.fillStyle = g; c.fillRect(X - T * 0.5, Y - T * 0.6, T, T); c.restore(); } return true; }
+    const X1 = sx(t.x1), Y1 = sy(t.y1), h = T * 0.42;
+    if (t.on) { const on = t.on === 1, w = T * 0.12 * (still ? 1 : 0.9 + 0.2 * Math.sin(gt * 40));
+      if (gp) { if (on) { qo('beam', X, Y - h, X1, Y1 - h, w * 3, LC.glow, 0.45); qo('beam', X, Y - h, X1, Y1 - h, w, LC.hi, 0.9); } else qo('beam', X, Y - h, X1, Y1 - h, T * 0.035, LC.glow, 0.35 + (still ? 0 : 0.15 * Math.sin(gt * 9))); }
+      else { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = LC.glow; c.globalAlpha = on ? 0.8 : 0.35; c.lineWidth = on ? w * 1.6 : T * 0.04; c.lineCap = 'round'; c.beginPath(); c.moveTo(X, Y - h); c.lineTo(X1, Y1 - h); c.stroke(); c.restore(); } }
+    for (const [px, py] of [[X, Y], [X1, Y1]]) { if (!piece(c, 'cathpost', 0, px, py + T * 0.04, T, { L })) return false; if (gp && t.on === 1) qo('glow', px, py - h, T * 0.5, LC.glow, 0.3); }
+    return true; }
+  const FEATS = { coffincity: [['fstar', 0.035], ['fshard', 0.03]], orrery: [['fshard', 0.045], ['fstar', 0.02]], funeral: [['fpetal', 0.07], ['fstar', 0.03], ['fshard', 0.015]],
+    cathlight: [['fpetal', 0.06], ['fshard', 0.02]], cathdark: [['fshard', 0.03]], cathstorm: [['fshard', 0.04]] };   // (v485 YE: rose petals in the nave; shards of black porcelain / slate elsewhere)
   function features(c, X, Y, T, x, y, bio, L) { const r = hh(x, y, 851); let acc = 0; for (const [k, p] of FEATS[bio] || []) { acc += p; if (r >= acc) continue; const D = DEF[k], nv = D.nv || 2, v = Math.floor(hh(x, y, 853) * nv);
       const b = D.box(v), fx = 0.12 - b[0] + (0.76 + b[0] - b[2]) * hh(x, y, 855), fy = 0.12 - b[1] + (0.76 + b[1] - b[3]) * hh(x, y, 857), P = Math.max(8, Math.min(CAP, Math.round(T * kOf(c)))), s = sprite(k, v, BASE && P <= BASE * 1.1 && P >= BASE * 0.5 ? BASE : P, true, L); if (!s) return;
       const q = T / s.P; c.save(); c.translate(X + fx * T, Y + fy * T); if (hh(x, y, 859) < 0.5) c.scale(-1, 1); c.drawImage(s.cv, -s.ax * q, -s.ay * q, s.cv.width * q, s.cv.height * q); c.restore(); STATS.feats++; return; } }
-  const KINDS = ['cathcandle', 'cathbanner', 'cathurn', 'cathmodel', 'cathrib', 'catharch', 'catharmil', 'cathblossom', 'cathlamp'];
+  const KINDS = ['cathcandle', 'cathbanner', 'cathurn', 'cathmodel', 'cathrib', 'catharch', 'catharmil', 'cathblossom', 'cathlamp', 'cathsun', 'cathecl', 'cathrod'];
   // (which of them stand in each land: set on the biome at install, 20zzk's lists replaced: the pictures are mine)
-  const PROPS_OF = { coffincity: ['cathcandle', 'cathbanner', 'cathurn', 'cathmodel', 'cathcandle', 'catharch'], orrery: ['catharmil', 'cathlamp', 'cathbanner', 'cathrib', 'cathlamp', 'cathurn'], funeral: ['cathblossom', 'cathcandle', 'cathbanner', 'cathurn', 'cathcandle', 'cathrib'] };
+  const PROPS_OF = { coffincity: ['cathcandle', 'cathbanner', 'cathurn', 'cathmodel', 'cathcandle', 'catharch'], orrery: ['catharmil', 'cathlamp', 'cathbanner', 'cathrib', 'cathlamp', 'cathurn'], funeral: ['cathblossom', 'cathcandle', 'cathbanner', 'cathurn', 'cathcandle', 'cathrib'],
+    // (v485 YE: the dungeons. PROPS_OF: what the engine scatters INSIDE a generated room (low, compact pieces that hide little);
+    //  RIM_OF: the tall pieces my dress stands only on a room's rim over the abyss (nothing behind them to hide))
+    cathlight: ['cathurn', 'cathcandle', 'cathblossom', 'catharmil', 'cathcandle', 'cathlamp'], cathdark: ['cathcandle', 'cathurn', 'cathlamp', 'cathcandle', 'cathurn', 'catharmil'], cathstorm: ['cathlamp', 'cathurn', 'catharmil', 'cathlamp', 'cathcandle', 'cathurn'] };
+  const RIM_OF = { cathlight: ['cathsun', 'cathbanner', 'cathcandle', 'cathsun', 'catharch', 'cathbanner', 'cathblossom'], cathdark: ['cathecl', 'catharch', 'cathbanner', 'cathecl', 'cathrib', 'cathcandle', 'catharch'], cathstorm: ['cathrod', 'cathbanner', 'cathrod', 'cathrib', 'cathlamp', 'cathrod', 'cathbanner'] };
   const NV = k => DEF[k].nv || 2;
   const vOf = (k, v) => ({ pv: md(v | 0, NV(k)), flip: false });
 
@@ -306,6 +418,48 @@ var CATH_PROPS = (() => {
     plumM(x * 0.5, y * 0.5, 417, 0.6); M.cc = 0.14; M.rg = 0.2; if (seam > 0.1) { M.r *= 0.45; M.g *= 0.45; M.b *= 0.45; M.ao *= 0.6; }
     { const g = 4, cx2 = Math.floor(x * g), cy2 = Math.floor(y * g), q = hh(md(cx2, FN * g), md(cy2, FN * g), 423); if (q > 0.965) { const fx = x * g - cx2 - 0.5, fy = y * g - cy2 - 0.5, s = Math.exp(-(fx * fx + fy * fy) / 0.012) * (q - 0.965) * 28; M.er += 0.13 * s; M.eg += 0.1 * s; M.eb += 0.06 * s; } }
     return h; }
+  /* (v485 YE) THE DUNGEONS' FLOORS (6 x 6 tiles, wrapping; their GPU light (XE-FX 1000 / YE-FX 1005) follows the same geometry):
+     lit  the Radiant Nave: white marble slabs three tiles square, rose-veined, gold-filled seams; a gold sun inlaid every six tiles
+          (a rose-glass medallion, twelve rays, a double ring), a small gold star at the slab corners between
+     drk  the Eclipsed Crypt: black obsidian slabs, a violet sheen, hair seams; an eclipse inlaid in violet silver every six tiles (a
+          ring, a crescent), a thin dashed orbit; the stars deep under the polish are the GPU's
+     stm  the Storm Belfry: wet slate slabs, dark puddles; a gold CIRCUIT inlaid: main traces every six tiles both ways crossing on copper
+          pads, an L branch in each square with a via at its turn (YE-FX 1005 sends pulses of light along exactly these traces) */
+  function litFloor(x, y, mode) { const px = md(x, 3), py = md(y, 3), sm = Math.min(px, 3 - px, py, 3 - py), seam = ss(0.03, 0.0, sm);
+    const ax = wd(x - 3, 6), ay = wd(y - 3, 6), dA = Math.hypot(ax, ay), an = Math.atan2(ay, ax), sB = star4(wd(x, 6), wd(y, 6), 0.34) < 1;
+    let ring = 0; for (const rr of [2.3, 2.42]) ring = Math.max(ring, clamp(1 - Math.abs(dA - rr) / 0.018, 0, 1));
+    const rk = Math.round(an / TAU * 12), rad = Math.abs(an - rk * TAU / 12) * dA, ray = dA > 0.5 && dA < (md(rk, 2) ? 0.98 : 1.3) && rad < 0.07 * (1.25 - dA * 0.35) ? 1 : 0, med = dA < 0.44, glass = dA < 0.24;
+    const h = -0.016 * seam + (ring > 0.3 || ray || med || sB ? 0.006 : 0) + 0.002 * wn(x, y, 6, 711); if (!mode) return h; const M = GK.M;
+    if (glass) { mintM(x * 3, y * 3, 713, 0.85); return h; }
+    if (med || ray || ring > 0.3 || sB) { goldM(x * 7, y * 7, 715, med || sB ? 0.55 : 0.3, 0.92); return h; }
+    ivoryM(x * 0.7, y * 0.7, 717, 1.0, 0); const id = hh(md(Math.floor(x / 3), 2), md(Math.floor(y / 3), 2), 719); M.r *= 0.97 + 0.04 * id; M.g *= 0.96 + 0.03 * id; M.b *= 0.95 + 0.04 * id;
+    if (seam > 0.1) { goldM(x * 5, y * 5, 721, 0.2, 0.7); M.ao *= 0.85; }
+    return h; }
+  function drkFloor(x, y, mode) { const px = md(x, 3), py = md(y, 3), sm = Math.min(px, 3 - px, py, 3 - py), seam = ss(0.02, 0.0, sm);
+    const ax = wd(x - 3, 6), ay = wd(y - 3, 6), dA = Math.hypot(ax, ay), dC = Math.hypot(ax - 0.26, ay + 0.1), an = Math.atan2(ay, ax);
+    const ring = clamp(1 - Math.abs(dA - 0.92) / 0.022, 0, 1), cres = dA < 0.78 && dC > 0.7, orbit = clamp(1 - Math.abs(dA - 2.55) / 0.014, 0, 1) * (md(an / TAU * 36, 1) < 0.55 ? 1 : 0), sB = star4(wd(x, 6), wd(y, 6), 0.2) < 1;
+    const h = -0.02 * seam + (ring > 0.3 || cres || orbit > 0.3 || sB ? 0.005 : 0) + 0.002 * wn(x, y, 6, 731); if (!mode) return h; const M = GK.M;
+    if (ring > 0.3 || cres || orbit > 0.3 || sB) { goldM(x * 7, y * 7, 733, cres || sB ? 0.5 : 0.25, 0.92); if (orbit > 0.3) { M.fr *= 0.7; M.fg *= 0.7; M.fb *= 0.7; } return h; }
+    if (dA < 0.78) { lacqM(x, y, 735, 0.3); M.cc = 1; M.rg = 0.06; glowAdd(M, E_MINT, 0.03 * ss(0.78, 0.6, dA)); return h; }   // (the eclipse's dark disc: deepest black, a violet breath at its rim)
+    lacqM(x * 0.5, y * 0.5, 737, 1.25); M.cc = 0.2; M.rg = 0.12; const cl = wn(x, y, 0.5, 739) * 0.6 + wn(x, y, 1.5, 741) * 0.4; M.r += 0.02 + 0.016 * cl; M.g += 0.012 + 0.008 * cl; M.b += 0.04 + 0.04 * cl;
+    if (seam > 0.1) { M.r *= 0.4; M.g *= 0.4; M.b *= 0.4; M.ao *= 0.6; }
+    return h; }
+  function stmFloor(x, y, mode) { const px = md(x, 3), py = md(y, 3), sm = Math.min(px, 3 - px, py, 3 - py), seam = ss(0.03, 0.0, sm), qx = md(x, 6), qy = md(y, 6), W0 = 0.05;
+    const dH = Math.abs(qy - 1.5), dV = Math.abs(qx - 1.5), dA = qx > 1.5 && qx < 4.5 ? Math.abs(qy - 4.5) : 9, dB = qy >= 4.5 || qy <= 1.5 ? Math.abs(qx - 4.5) : 9, dT = Math.min(dH, dV, dA, dB);
+    const pad = Math.hypot(qx - 1.5, qy - 1.5), via = Math.hypot(qx - 4.5, qy - 4.5);
+    const tr = dT < W0, groove = dT < W0 + 0.035, padR = pad < 0.34, viaR = via < 0.15;
+    const wet = wn(x, y, 0.6, 751) * 0.65 + wn(x, y, 1.7, 753) * 0.35, puddle = ss(0.58, 0.66, wet);
+    const h = -0.025 * seam + (tr || padR || viaR ? 0.006 : groove ? -0.004 : 0) + 0.004 * wn(x, y, 5, 755) * (1 - puddle) - 0.004 * puddle; if (!mode) return h; const M = GK.M;
+    if (padR) { if (pad < 0.13) goldM(x * 7, y * 7, 757, 0.6, 0.95); else if (pad > 0.27) goldM(x * 7, y * 7, 759, 0.35, 0.9); else copperM(x * 6, y * 6, 761, 0.25, 0.9); return h; }
+    if (viaR) { if (via < 0.07) { voidM(0.8); return h; } goldM(x * 7, y * 7, 763, 0.45, 0.92); return h; }
+    if (tr) { goldM(x * 7, y * 7, 765, 0.4, 0.95); return h; }
+    const g = fb(x, y, 1.2, 767), k = 0.85 + 0.3 * g; M.r = 0.15 * k; M.g = 0.17 * k; M.b = 0.21 * k; M.rg = 0.56; M.cc = 0.25; M.mt = 0;
+    if (Math.abs(nf(x, y, 3, 769) - 0.5) < 0.015) M.ao *= 0.85;   // (the slate's cleavage)
+    if (groove) { M.r *= 0.5; M.g *= 0.5; M.b *= 0.5; M.ao *= 0.7; }
+    if (puddle > 0) { M.r *= 1 - 0.45 * puddle; M.g *= 1 - 0.42 * puddle; M.b *= 1 - 0.35 * puddle; M.rg = lerp(M.rg, 0.04, puddle); M.cc = lerp(M.cc, 1, puddle); }
+    if (seam > 0.1) { M.r *= 0.45; M.g *= 0.45; M.b *= 0.45; M.ao *= 0.6; }
+    return h; }
+  const ELEM_FLOOR = { lit: litFloor, drk: drkFloor, stm: stmFloor };
   // the walls' faces: a blind gothic arcade: pointed niches a tile and a half apart between ivory shafts, a gold string course over
   // them, black behind (in the Funeral a closed eye sleeps in each niche: a gold lash line)
   function bank(L) { return (x, y, mode) => { const M = GK.M, q = md(x, 1.5) - 0.75, aq = Math.abs(q), course = y < 0.055, top = 0.1, hwid = y > top ? 0.56 * Math.sqrt(clamp((y - top) / 0.2, 0, 1)) : 0, inside = aq < hwid * 0.98 && y > top, frame = !inside && aq < hwid + 0.07 && y > top - 0.03, shaft = aq > 0.66;
@@ -338,8 +492,8 @@ var CATH_PROPS = (() => {
     if (L === 'orr') { ivoryM(x, y * 2, 569, 0.95, 0.9, 2); return h; } lacqM(x, y * 2, 569, L === 'fun' ? 1.8 : 1.2); return h; }; }
   function under(L) { return (x, y, mode) => { const M = GK.M; if (y > 0.34) { FA = 0; return 0; } const h = 0.01 * wn(x, y, 6, 571); if (!mode) return h; FA = ss(0.34, 0.16, y); lacqM(x * 2, y * 3, 573, 1.2); M.ao *= 0.8 - 0.4 * ss(0.05, 0.3, y); return h; }; }
   const TDEF = {};
-  for (const L of ['cof', 'orr', 'fun']) {
-    TDEF['floor:' + L] = { w: FN, h: FN, L, fn: () => (L === 'cof' ? cofFloor : L === 'orr' ? orrFloor : funFloor), o: { wrap: true, wrapY: true, bump: 2.0 } };
+  for (const L of ['cof', 'orr', 'fun', 'lit', 'drk', 'stm']) {
+    TDEF['floor:' + L] = { w: FN, h: FN, L, fn: () => (ELEM_FLOOR[L] || (L === 'cof' ? cofFloor : L === 'orr' ? orrFloor : funFloor)), o: { wrap: true, wrapY: true, bump: 2.0 } };
     TDEF['bank:' + L] = { w: WN, h: 0.55, L, fn: () => bank(L), o: { wrap: true, face: true, bump: 2.2 } };
     TDEF['roof:' + L] = { w: WN, h: WN, L, fn: () => roof(L), o: { wrap: true, wrapY: true, bump: 1.4 } };
     TDEF['cliff:' + L] = { w: WN, h: 1.25, L, fn: () => cliff(L), o: { wrap: true, face: true, bump: 2.0 } };
@@ -364,15 +518,24 @@ var CATH_PROPS = (() => {
 
   /* ======================= the lands: each biome's own floor, walls, wall tops, cliffs, bridges ======================= */
   // world-space washes: soft pools of candle gold and mint laid over the floor, and of the dark (the polish catching far light)
-  const WASH = { coffincity: [['156,240,222', 0.03, 0.16], ['230,204,142', 0.035, 0.32], ['4,3,8', 0.2, 0.62]], orrery: [['156,240,222', 0.05, 0.2], ['255,250,236', 0.06, 0.36], ['60,48,90', 0.09, 0.6]], funeral: [['229,138,135', 0.045, 0.18], ['230,204,142', 0.04, 0.32], ['6,3,10', 0.16, 0.6]] };
-  const EDGE = { coffincity: ['6,4,12', 0.5], orrery: ['40,32,62', 0.34], funeral: ['5,3,9', 0.58] };
+  const WASH = { coffincity: [['156,240,222', 0.03, 0.16], ['230,204,142', 0.035, 0.32], ['4,3,8', 0.2, 0.62]], orrery: [['156,240,222', 0.05, 0.2], ['255,250,236', 0.06, 0.36], ['60,48,90', 0.09, 0.6]], funeral: [['229,138,135', 0.045, 0.18], ['230,204,142', 0.04, 0.32], ['6,3,10', 0.16, 0.6]],
+    // (v485 YE: the nave in pools of rose and gold light under its windows; the crypt in violet breaths and deep shadow; the belfry's slate
+    //  in cold blue sky-light and gold)
+    cathlight: [['255,179,224', 0.07, 0.22], ['255,226,170', 0.07, 0.42], ['150,90,120', 0.06, 0.58]], cathdark: [['156,136,214', 0.05, 0.22], ['2,1,6', 0.14, 0.55]], cathstorm: [['150,180,230', 0.045, 0.2], ['255,212,71', 0.03, 0.3], ['4,6,10', 0.2, 0.6]] };
+  // (v485 YE: the soft line of light along each dungeon floor's rim over the abyss: [rgb, strength, width in tiles]: the crypt's floor
+  //  must stand out from its dark, so its rim is the strongest)
+  const RIMC = { cathlight: ['242,216,142', 0.4, 0.12], cathdark: ['176,156,245', 0.5, 0.16], cathstorm: ['255,212,71', 0.34, 0.12] };
+  const EDGE = { coffincity: ['6,4,12', 0.5], orrery: ['40,32,62', 0.34], funeral: ['5,3,9', 0.58], cathlight: ['70,40,66', 0.36], cathdark: ['3,2,8', 0.62], cathstorm: ['5,7,12', 0.55] };
   function washes(c, X, Y, T, x, y, list) { const G = 3.4;
     for (let gy = Math.floor((y - 3) / G); gy <= Math.floor((y + 4) / G); gy++) for (let gx = Math.floor((x - 3) / G); gx <= Math.floor((x + 4) / G); gx++) { const kind = hh(gx, gy, 141); let col = null, a = 0;
       for (const [cc, aa, upto] of list) if (kind < upto) { col = cc; a = aa * (0.7 + 0.6 * hh(gx, gy, 143)); break; } if (!col) continue;
       const cx = (gx + hh(gx, gy, 153)) * G, cy = (gy + hh(gx, gy, 159)) * G, rr = 1 + hh(gx, gy, 161) * 1.9; if (cx + rr < x || cx - rr > x + 1 || cy + rr * 0.8 < y || cy - rr * 0.8 > y + 1) continue;
       const px = X + (cx - x) * T, py = Y + (cy - y) * T; c.save(); c.translate(px, py); c.scale(1, 0.75); const g = c.createRadialGradient(0, 0, 0, 0, 0, rr * T); g.addColorStop(0, `rgba(${col},${a.toFixed(3)})`); g.addColorStop(0.6, `rgba(${col},${(a * 0.5).toFixed(3)})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.beginPath(); c.arc(0, 0, rr * T, 0, TAU); c.fill(); c.restore(); } }
   function landFloor(bio) { const L = BIO_L[bio]; return function (c, X, Y, T, h, h2, x, y, lw, gN, gS, gW, gE, isWall) { const t = tex('floor:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
-    c.save(); try { c.beginPath(); c.rect(X, Y, T, T); c.clip();
+    // (v485 YE: the dungeons' rooms are tile-stepped ovals: a floor tile's outer corner on the abyss (two open sides) is rounded, its rim
+    //  light following the curve, so the stepped edge reads as a curved coping)
+    const rnd = ELEM[L] ? [gN && gW, gN && gE, gS && gE, gS && gW] : null, rr = T * 0.5;
+    c.save(); try { c.beginPath(); if (rnd && (rnd[0] || rnd[1] || rnd[2] || rnd[3])) { const r0 = rnd[0] ? rr : 0, r1 = rnd[1] ? rr : 0, r2 = rnd[2] ? rr * 0.6 : 0, r3 = rnd[3] ? rr * 0.6 : 0; c.moveTo(X + r0, Y); c.lineTo(X + T - r1, Y); if (r1) c.arcTo(X + T, Y, X + T, Y + r1, r1); c.lineTo(X + T, Y + T - r2); if (r2) c.arcTo(X + T, Y + T, X + T - r2, Y + T, r2); c.lineTo(X + r3, Y + T); if (r3) c.arcTo(X, Y + T, X, Y + T - r3, r3); c.lineTo(X, Y + r0); if (r0) c.arcTo(X, Y, X + r0, Y, r0); c.closePath(); } else c.rect(X, Y, T, T); c.clip();
     c.drawImage(t.cv, md(x, FN) * P, md(y, FN) * P, P, P, X, Y, T + 0.02, T + 0.02); STATS.land++;
     features(c, X, Y, T, x, y, bio, L);
     washes(c, X, Y, T, x, y, WASH[bio]);
@@ -380,8 +543,10 @@ var CATH_PROPS = (() => {
     const side = (x0, y0, x1, y1, w, hh2) => { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, `rgba(${ec},${ea})`); g.addColorStop(0.5, `rgba(${ec},${ea * 0.26})`); g.addColorStop(1, `rgba(${ec},0)`); c.fillStyle = g; c.fillRect(Math.min(x0, x1), Math.min(y0, y1), w, hh2); };
     if (gN) side(X, Y, X, Y + T * 0.5, T, T * 0.5); if (gS) side(X, Y + T, X, Y + T * 0.55, T, T * 0.45); if (gW) side(X, Y, X + T * 0.45, Y, T * 0.45, T); if (gE) side(X + T, Y, X + T * 0.55, Y, T * 0.45, T);
     // (the floor's rim over the abyss keeps a soft line of gold light: never a hard line)
-    const bw = T * 0.12, a0 = bio === 'orrery' ? 0.34 : 0.3, band = (x0, y0, x1, y1, rx, ry, rw, rh) => { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, `rgba(230,204,142,${a0})`); g.addColorStop(1, 'rgba(230,204,142,0)'); c.fillStyle = g; c.fillRect(rx, ry, rw, rh); };
+    const RC = RIMC[bio], bw = T * (RC ? RC[2] : 0.12), a0 = RC ? RC[1] : bio === 'orrery' ? 0.34 : 0.3, rc = RC ? RC[0] : '230,204,142', band = (x0, y0, x1, y1, rx, ry, rw, rh) => { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, `rgba(${rc},${a0})`); g.addColorStop(1, `rgba(${rc},0)`); c.fillStyle = g; c.fillRect(rx, ry, rw, rh); };
     if (gN) band(0, Y, 0, Y + bw, X, Y, T, bw); if (gW) band(X, 0, X + bw, 0, X, Y, bw, T); if (gE) band(X + T, 0, X + T - bw, 0, X + T - bw, Y, bw, T); if (gS) band(0, Y + T, 0, Y + T - bw, X, Y + T - bw, T, bw);
+    if (rnd) { c.lineWidth = Math.max(1, bw * 0.55); c.strokeStyle = `rgba(${rc},${Math.min(0.9, a0 * 1.6)})`; const arcs = [[X + rr, Y + rr, rr, Math.PI, Math.PI * 1.5], [X + T - rr, Y + rr, rr, Math.PI * 1.5, Math.PI * 2], [X + T - rr * 0.6, Y + T - rr * 0.6, rr * 0.6, 0, Math.PI * 0.5], [X + rr * 0.6, Y + T - rr * 0.6, rr * 0.6, Math.PI * 0.5, Math.PI]];
+      for (let i = 0; i < 4; i++) if (rnd[i]) { const [ax, ay, r, a1, a2] = arcs[i]; c.beginPath(); c.arc(ax, ay, r - c.lineWidth * 0.5, a1, a2); c.stroke(); } }
     } finally { c.restore(); } }; }
   function landWall(bio) { const L = BIO_L[bio]; return function (c, X, Y, T, H, h, x) { const t = tex('bank:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     c.drawImage(t.cv, md(x, WN) * P, 0, P, t.cv.height, X, Y, T + 0.5, H);
@@ -414,9 +579,22 @@ var CATH_PROPS = (() => {
       else if (kind === 'catharmil') { c.fillStyle = PAL.IVORY; c.fillRect(-u * 0.5, -u, u, u); c.strokeRect(-u * 0.5, -u, u, u); c.strokeStyle = PAL.GOLD; c.lineWidth = u * 0.07; for (const [rx, ry, r] of [[0.9, 0.3, -0.3], [0.8, 0.8, 0], [0.6, 0.2, 0.8]]) { c.beginPath(); c.ellipse(0, -u * 2.05, rx * u, ry * u, r, 0, TAU); c.stroke(); } c.strokeStyle = 'rgba(23,18,34,.85)'; c.lineWidth = Math.max(1, u * 0.04); blob(0, -2.05, 0.16, 0.16, MINT); }
       else if (kind === 'cathblossom') { blob(0, -0.6, 0.38, 0.6, PAL.IVORY); for (let i = 0; i < 9; i++) blob(Math.cos(i * 2.4) * (0.3 + i * 0.1), -2.0 - Math.sin(i * 1.7) * 0.7, 0.2, 0.18, i % 2 ? CORAL : CORAL_HI); }
       else if (kind === 'cathlamp') { pole(0, 3); blob((v % 2 ? -1 : 1) * 0.5, -2.2, 0.2, 0.34, MINT); }
+      // (v485 YE) the elements' pieces, plainly
+      else if (kind === 'cathsun') { c.fillStyle = PAL.IVORY_HI; c.fillRect(-u * 0.4, -u * 0.8, u * 0.8, u * 0.8); c.strokeRect(-u * 0.4, -u * 0.8, u * 0.8, u * 0.8); pole(0, 2.2); c.strokeStyle = PAL.GOLD_HI; c.lineWidth = u * 0.06; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; c.beginPath(); c.moveTo(Math.cos(a) * u * 0.6, -u * 2.75 + Math.sin(a) * u * 0.6); c.lineTo(Math.cos(a) * u * 1.1, -u * 2.75 + Math.sin(a) * u * 1.1); c.stroke(); } c.strokeStyle = 'rgba(23,18,34,.85)'; c.lineWidth = Math.max(1, u * 0.05); blob(0, -2.75, 0.6, 0.6, PAL.GOLD); blob(0, -2.75, 0.3, 0.3, '#FFB3E0'); }
+      else if (kind === 'cathecl') { c.fillStyle = '#2A2140'; c.fillRect(-u * 0.7, -u * 0.5, u * 1.4, u * 0.5); c.strokeRect(-u * 0.7, -u * 0.5, u * 1.4, u * 0.5); blob(0, -2.35, 0.95, 0.95, '#3A3052'); blob(0, -2.35, 0.8, 0.8, '#9C88D6'); blob(v % 2 ? 0.2 : 0.04, -2.37, 0.66, 0.66, '#0A0612'); }
+      else if (kind === 'cathrod') { c.fillStyle = '#4A5262'; c.fillRect(-u * 0.5, -u * 0.62, u, u * 0.62); c.strokeRect(-u * 0.5, -u * 0.62, u, u * 0.62); pole(0, 4.8, '#C8743E'); c.strokeStyle = '#C8743E'; c.lineWidth = u * 0.06; for (let i = 0; i < 6; i++) { c.beginPath(); c.ellipse(0, -u * (1.0 + i * 0.2), u * 0.2, u * 0.06, 0, 0, TAU); c.stroke(); } c.strokeStyle = 'rgba(23,18,34,.85)'; c.lineWidth = Math.max(1, u * 0.05); blob(0, -4.9, 0.12, 0.12, '#FFD447'); }
     } finally { c.restore(); } }; }
+  /* (v485 YE) the engine's painted saws, rails, spike plates and loot boxes (TRAP_ART, 20n9f) in the dungeons: painted in the
+     element's light and then graded into its metal (Light white and rose gold, Dark black and violet silver, Thunder slate and
+     copper); the rooms' sweeping laser (an 'area' hazard: 20b's warnZone line, drawn by YUG_PROPS.lineTell's hook) told with
+     lineTell in the element's light instead of the engine's cyan line */
+  const GRADE = { lit: [['multiply', '#FFDCCB'], ['screen', 'rgba(255,236,232,.32)']], drk: [['multiply', '#6C5E9C'], ['screen', 'rgba(40,24,70,.15)']], stm: [['multiply', '#B08870'], ['multiply', '#C8D0E0']] };
+  function gradeCv(cv, L) { const G = GRADE[L], c = cv.getContext('2d'); if (!G || !c) return; const cp = mkc(cv.width, cv.height); cp.getContext('2d').drawImage(cv, 0, 0); c.save();
+    for (const [op, col] of G) { c.globalCompositeOperation = op; c.fillStyle = col; c.fillRect(0, 0, cv.width, cv.height); } c.globalCompositeOperation = 'destination-in'; c.drawImage(cp, 0, 0); c.restore(); cp.width = cp.height = 1; }
+  function trapLands() { try { const TA = typeof TRAP_ART !== 'undefined' ? TRAP_ART : null; if (TA && TA.LT && TA.LOOK) for (const bio of BIOS) { const L = BIO_L[bio]; if (!ELEM[L] || TA.LOOK[bio]) continue; TA.LT[bio] = Object.assign({}, LIGHT[L]); TA.LOOK[bio] = { trim: L === 'drk' ? 'blackiron' : 'steel', ink: INK[L], grade: cv => gradeCv(cv, L) }; } } catch (e) {}
+    try { const Y = typeof YUG_PROPS !== 'undefined' ? YUG_PROPS : null; if (Y && Y.lineTell && !Y.lineTell.__cathp) { const ol = Y.lineTell; const f = function (x, y, a, len, w, life) { const L = LIVE && LIVE.L; if (L && ELEM[L]) { const r = lineTell(x, y, a, len, w, life); if (r !== undefined) return r; } return ol.apply(this, arguments); }; for (const k in ol) f[k] = ol[k]; f.__cathp = 1; Y.lineTell = f; } } catch (e) {} }
   const OLD = {};
-  const FLOORC = { coffincity: ['#0D0A16', '#0C0914', '#0F0C19'], orrery: ['#D8D2BC', '#D2CCB6', '#DDD7C2'], funeral: ['#1B1428', '#191226', '#1E162C'] };
+  const FLOORC = { coffincity: ['#0D0A16', '#0C0914', '#0F0C19'], orrery: ['#D8D2BC', '#D2CCB6', '#DDD7C2'], funeral: ['#1B1428', '#191226', '#1E162C'], cathlight: ['#EEE6E2', '#E8DFDC', '#F2EBE6'], cathdark: ['#0B0812', '#0A0710', '#0D0A16'], cathstorm: ['#1F242E', '#1C212A', '#222833'] };
   function install() { if (typeof DunWorld === 'undefined' || !DunWorld.PROPS) return; const PR = DunWorld.PROPS, EXT = (HAS_W && (window.PROP_EXT = window.PROP_EXT || {})) || {};
     for (const k of KINDS) { if (PR[k] && PR[k].__cathp) continue; const old = OLD[k] = PR[k] || plain(k);
       const f = function (c, P, v, B) { const L = LOF(B) || (FORCE_L && !off() ? FORCE_L : null) || (off() ? null : 'cof'); if (!L || off()) return old.apply(this, arguments); const q = vOf(k, v), s = sprite(k, q.pv, Math.max(8, Math.min(CAP, Math.round(P))), true, L); if (!s) return old.apply(this, arguments);
@@ -424,16 +602,20 @@ var CATH_PROPS = (() => {
       f.__cathp = 1; PR[k] = f;
       let b = [0, 0, 0, 0]; for (let v = 0; v < NV(k); v++) { const q = DEF[k].box(v); b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])]; }
       const E = EXT[k] || [2.4, 2.9]; EXT[k] = [Math.max(E[0], Math.max(-b[0], b[2]) * 2 - 1.6 + 0.1), Math.max(E[1], -b[1] - 0.25 + 0.1)]; }
+    // (v485 YE) the generated floors' breakable pots (drawn as 'urn' on an open-air land) are the element's own small kintsugi jars there
+    if (PR.urn && !PR.urn.__cathu) { const ou = PR.urn; const fu = function (c, P, v, B) { const L = LOF(B); if (L && ELEM[L] && !off()) { const s = sprite('cathurn', md(v | 0, 3), Math.max(8, Math.min(CAP, Math.round(P * 0.62))), true, L); if (s) { const r = P * 0.62 / s.P; c.drawImage(s.cv, -s.ax * r, -s.ay * r, s.cv.width * r, s.cv.height * r); return; } } return ou.apply(this, arguments); }; for (const k in ou) fu[k] = ou[k]; fu.__cathu = 1; PR.urn = fu; }
+    trapLands();
     if (typeof BREAK_FX !== 'undefined' && BREAK_FX.KIND) for (const k of KINDS) BREAK_FX.KIND[k] = Object.assign({}, BREAK_FX.KIND[k] || {}, MAT[k]);
     if (typeof PROP_EL !== 'undefined') for (const k of KINDS) PROP_EL[k] = DEF[k].el;
     if (typeof DECALS !== 'undefined') for (const bio of BIOS) { const d0 = Object.getOwnPropertyDescriptor(DECALS, bio); if (d0 && d0.get) continue; const was = DECALS[bio] || []; try { Object.defineProperty(DECALS, bio, { configurable: true, enumerable: true, get: () => (BP() ? [] : was), set: () => {} }); } catch (e) {} }
     for (const bio of BIOS) { const B = typeof BIOMES !== 'undefined' && BIOMES[bio]; if (!B || B.__cathp) continue; B.__cathp = 1;
       if (!B.propsLock) B.props = PROPS_OF[bio].slice();
+      if (RIM_OF[bio] && !B.dressLock) { const od = B.dress; B.dress = function (o) { if (od) { try { od.apply(this, arguments); } catch (e) {} } try { if (!off() && !(HAS_W && window.__CATH_DRESS === 0)) rimDress(bio, o); } catch (e) { if (typeof console !== 'undefined') console.warn('CATH_PROPS rim', e); } }; }   // (v485 YE: the dungeons' rooms' rims)
       const fns = { floorFn: landFloor(bio), wallFn: landWall(bio), roofFn: landRoof(bio), cliffTint: landCliff(bio), bridgeFn: landBridge(bio), bridgeEdge: landBridgeEdge(bio), floorUnder: true };
       { let oldF = B.floor; const F2 = FLOORC[bio]; Object.defineProperty(B, 'floor', { configurable: true, enumerable: true, get: () => (BP() ? F2 : oldF || F2), set: v2 => { oldF = v2; } }); }
       for (const n in fns) { OLD[bio + ':' + n] = B[n]; Object.defineProperty(B, n, { configurable: true, enumerable: true, get: () => (BP() ? fns[n] : OLD[bio + ':' + n]), set: v2 => { OLD[bio + ':' + n] = v2; } }); } } }
   // what BREAK_FX breaks each picture into
-  const MAT = { cathcandle: { mat: 'iron', mix: 'pottery' }, cathbanner: { mat: 'wood' }, cathurn: { mat: 'pottery' }, cathmodel: { mat: 'pottery' }, cathrib: { mat: 'pottery' }, catharch: { mat: 'pottery' }, catharmil: { mat: 'iron', mix: 'pottery' }, cathblossom: { mat: 'pottery' }, cathlamp: { mat: 'iron' } };
+  const MAT = { cathcandle: { mat: 'iron', mix: 'pottery' }, cathbanner: { mat: 'wood' }, cathurn: { mat: 'pottery' }, cathmodel: { mat: 'pottery' }, cathrib: { mat: 'pottery' }, catharch: { mat: 'pottery' }, catharmil: { mat: 'iron', mix: 'pottery' }, cathblossom: { mat: 'pottery' }, cathlamp: { mat: 'iron' }, cathsun: { mat: 'iron', mix: 'pottery' }, cathecl: { mat: 'pottery' }, cathrod: { mat: 'iron', mix: 'pottery' } };
   for (const k in MAT) Object.assign(MAT[k], { size: 1.3, quiet: true });
   let FORCE_L = null;   // (a fight's arena: its props drawn in its land's light, 20zzk3b sets it while it paints them)
   install();
@@ -463,6 +645,24 @@ var CATH_PROPS = (() => {
       let kind = n % 3 === 0 ? 'cathcandle' : n % 3 === 1 && n < 6 ? 'cathbanner' : list[(n + Math.floor(R() * 2) * 2) % list.length]; if (placed.filter(p => p[2] === kind).length >= (kind === 'cathcandle' ? 6 : kind === 'cathbanner' ? 3 : 2)) kind = 'cathcandle'; if (TALL[kind] && !(edge(x, y - 2) && edge(x - 1, y - 2) && edge(x + 1, y - 2) && placed.filter(p => TALL[p[2]]).length < 3)) kind = list[0];
       const k = y * MW + x, was = G[k]; G[k] = TS; M.props.set(k, kind); if (base > 0 && reach() !== base - 1) { G[k] = was; M.props.delete(k); continue; } if (base > 0) base--; placed.push([x, y, kind]); want--; n++; }
     return n; }
+  /* (v485 YE) THE DUNGEONS' ROOMS DRESSED (BIOMES[bio].dress, called by the engine's genFloor for each room before its reachability
+     pass): the element's tall pieces (sun discs, eclipsed windows, lightning rods, arches, banners) stand ONLY on a room's rim over the
+     abyss: on its NORTH rim (the dark behind them: they hide no floor), banners and candles also on its west / east rims; never within
+     two tiles of a corridor or bridge, never near the start, at least four tiles apart, two or three to a room by its size. Inside the
+     rooms the engine scatters the element's low pieces (PROPS_OF). The floor stays one piece (the engine's own flood fill runs after). */
+  const RIM_SIDE = { cathbanner: 1, cathcandle: 1, cathlamp: 1, cathblossom: 1 };
+  function rimDress(bio, o) { const { rm, i, G, RM, props, R, id, CORR, MW, MH } = o; if (!rm || !G || !props || !RM) return 0; const list = RIM_OF[bio]; if (!list) return 0;
+    const TF = typeof T_FLOOR !== 'undefined' ? T_FLOOR : 1, TG = typeof T_GAP !== 'undefined' ? T_GAP : 2, inb = (x, y) => x > 1 && y > 1 && x < MW - 2 && y < MH - 2;
+    const fl = (x, y) => inb(x, y) && G[id(x, y)] === TF && RM[id(x, y)] === i && !props.has(id(x, y)), gp = (x, y) => !inb(x, y) || G[id(x, y)] === TG;
+    const nearC = (x, y) => { if (!CORR) return false; for (let yy = y - 2; yy <= y + 2; yy++) for (let xx = x - 2; xx <= x + 2; xx++) if (inb(xx, yy) && CORR[id(xx, yy)]) return true; return false; };
+    const cx = rm.x + rm.w / 2, cy = rm.y + rm.h / 2, north = [], side = [];
+    for (const [x, y] of rm.cells || []) { if (!fl(x, y) || nearC(x, y) || (o.first && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) < 4)) continue;
+      if (gp(x, y - 1) && gp(x - 1, y - 1) && gp(x + 1, y - 1) && fl(x - 1, y) && fl(x + 1, y) && fl(x, y + 1)) north.push([x, y]);
+      else if (fl(x, y + 1) && fl(x, y - 1) && ((gp(x - 1, y) && gp(x - 1, y - 1) && gp(x - 1, y + 1) && fl(x + 1, y)) || (gp(x + 1, y) && gp(x + 1, y - 1) && gp(x + 1, y + 1) && fl(x - 1, y)))) side.push([x, y]); }
+    const want = (rm.tiles || 80) > 120 ? 3 : 2, placed = [], far = (x, y) => placed.every(p => Math.hypot(p[0] - x, p[1] - y) >= 4);
+    let n = 0, j = Math.floor(R() * list.length);
+    const take = (C, sideOnly) => { while (C.length && n < want) { const k0 = Math.floor(R() * C.length), [x, y] = C[k0]; C.splice(k0, 1); if (!far(x, y)) continue; let kind = list[j++ % list.length]; if (sideOnly && !RIM_SIDE[kind]) kind = R() < 0.6 ? 'cathbanner' : 'cathcandle'; const k = id(x, y); G[k] = typeof T_SOLID !== 'undefined' ? T_SOLID : 0; props.set(k, kind); placed.push([x, y]); n++; } };
+    take(north, false); if (n < want && R() < 0.7) take(side, true); STATS.rim = (STATS.rim || 0) + n; return n; }
   function hookGen() { try { if (typeof genRift !== 'function' || genRift.__cathp) return; const og = genRift, f = function (F) { const M = og.apply(this, arguments); try { if (F && F.rift && F.rift.id === 'threshold' && !F.rift.gate && M && M.props && !(HAS_W && window.__CATH_DRESS === 0)) M.dressed = dress(M, F); } catch (e) { if (typeof console !== 'undefined') console.warn('CATH_PROPS dress', e); } return M; }; f.__cathp = 1; genRift = f; } catch (e) {} }   // eslint-disable-line no-global-assign
   hookGen();
 
@@ -479,8 +679,9 @@ var CATH_PROPS = (() => {
     job(() => { if (HAS_W && (window.__DUN_GL === 0 || window.__CATHP_GL === 0)) return; const NM = HAS_W ? window.NIDHOGG_MOVES : null; if (NM && NM.FGFX) NM.FGFX.usable(); });
     if (S2.kind === 'boss' || F.fiend) { for (const j of texJobs('grain:' + L, Math.min(72, PT))) jobs.push(j); const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n) || re.test(fid || '') || re.test(S2.boss || '')) for (const [nm, v, L2] of list) job(() => sprite(nm, v, PB, true, L2 || L)); for (const [nm, v, L2] of EXTRA) job(() => sprite(nm, v, PB, true, L2 || L)); return jobs; }
     for (const n of ['floor', 'bank', 'roof', 'cliff', 'bridge', 'bunder']) for (const j of texJobs(n + ':' + L, PT)) jobs.push(j);
-    const B = typeof BIOMES !== 'undefined' && BIOMES[F.biome]; if (B) for (const kd of new Set((B.props || []).concat(PROPS_OF[F.biome] || []))) if (DEF[kd]) for (let v = 0; v < NV(kd); v++) job(() => sprite(kd, v, PB, true, L));
+    const B = typeof BIOMES !== 'undefined' && BIOMES[F.biome]; if (B) for (const kd of new Set((B.props || []).concat(PROPS_OF[F.biome] || [], RIM_OF[F.biome] || []))) if (DEF[kd]) for (let v = 0; v < NV(kd); v++) job(() => sprite(kd, v, PB, true, L));
     for (const [nm, v, L2] of EXTRA) job(() => sprite(nm, v, PB, true, L2 || L));
+    if (ELEM[L]) for (const nm of ['cathpost', 'cathmine']) job(() => sprite(nm, 0, PB, true, L));   // (v485 YE: the dungeons' traps)
     for (const [kf] of FEATS[F.biome] || []) for (let v = 0; v < (DEF[kf].nv || 2); v++) job(() => sprite(kf, v, PB, true, L));
     const n = S2.name || ''; for (const [re, list] of PIECES_OF) if (re.test(n)) for (const [nm, v, L2] of list) job(() => sprite(nm, v, PB, true, L2 || L));
     return jobs; }
@@ -494,15 +695,23 @@ var CATH_PROPS = (() => {
     catharch: { col: IVORY_HI, dust: '#B3AB92', n: [['shard', '#F7F3E4', 14], ['shard', '#B3AB92', 6], ['spark', GOLD_HI, 6], ['spore', MINT, 3], ['smoke', 'rgba(229,223,201,', 7]] },
     catharmil: { col: MINT_HI, dust: '#B89A60', n: [['shard', '#E6CC8E', 10], ['shard', '#F7F3E4', 6], ['spark', GOLD_HI, 9], ['spore', MINT, 5]] },
     cathblossom: { col: CORAL_HI, dust: '#B3AB92', n: [['shard', '#F7F3E4', 8], ['shard', '#E58A87', 10], ['spore', CORAL_HI, 8], ['smoke', 'rgba(229,138,135,', 4]] },
-    cathlamp: { col: MINT_HI, dust: '#B89A60', n: [['shard', '#E6CC8E', 9], ['shard', '#9CF0DE', 7], ['spark', GOLD_HI, 6], ['spore', MINT, 6]] } };
+    cathlamp: { col: MINT_HI, dust: '#B89A60', n: [['shard', '#E6CC8E', 9], ['shard', '#9CF0DE', 7], ['spark', GOLD_HI, 6], ['spore', MINT, 6]] },
+    cathsun: { col: '#FFE2F2', dust: '#E6CC8E', n: [['shard', '#F2D88E', 12], ['shard', '#FFB3E0', 6], ['spark', '#FFF2DA', 8], ['spore', '#FFB3E0', 5]] },   // (v485 YE)
+    cathecl: { col: '#C9B8FF', dust: '#3B2F63', n: [['shard', '#2A2140', 12], ['shard', '#9C88D6', 6], ['spark', '#E4DAFF', 5], ['smoke', 'rgba(59,47,99,', 6]] },
+    cathrod: { col: '#FFF0A0', dust: '#5A6070', n: [['shard', '#C8743E', 8], ['shard', '#FFD447', 6], ['spark', '#FFF6C8', 12], ['smoke', 'rgba(90,96,112,', 5]] } };
+  // (v485 YE: in the dungeons the debris takes the element's colours: the gold, ivory, coral and mint above re-mapped per land)
+  const DEB_L = { lit: { '#E6CC8E': '#F2D88E', '#F7F3E4': '#FFFFFF', '#E58A87': '#FFB3E0', '#9CF0DE': '#FFB3E0', '#B3AB92': '#E8DCD8', '#3A2D52': '#E8C8D8' },
+    drk: { '#E6CC8E': '#B9A8E6', '#F7F3E4': '#3A3052', '#E58A87': '#5A4890', '#9CF0DE': '#9C88D6', '#B3AB92': '#2A2140', '#3A2D52': '#171222' },
+    stm: { '#E6CC8E': '#FFD447', '#F7F3E4': '#5A6474', '#E58A87': '#3E4C66', '#9CF0DE': '#FFD447', '#B3AB92': '#3A4250', '#3A2D52': '#C8743E' } };
   const HPK = {}; for (const k of KINDS) HPK[k] = DEF[k].hp;
   const BURSTS = [];
   function cathBreak(X, p) { const D = DEBRIS[p.kind]; if (!D || !X || !X.part) return; STATS.breaks++; const lf = lowFx(), k = lf ? 0.3 : 0.5, R = Math.random, h = Math.min(1.4, Math.max(0.5, -(DEF[p.kind].box(0)[1]) * 0.22));
-    for (const [kind, col, n] of D.n) for (let i = 0; i < Math.round(n * k); i++) { const a = R() * TAU, v = 0.8 + R() * 1.4, x = p.x + (R() - 0.5) * 0.6, y = p.y - 0.15 - R() * h;
+    const Lb = BIO_L[p.biome] || (LIVE && LIVE.L), DL = DEB_L[Lb], LC2 = LCOL[Lb], cm = cc => (DL && DL[cc] ? DL[cc] : LC2 && (cc === FLAME || cc === MINT || cc === MINT_HI || cc === GOLD_HI) ? (cc === FLAME ? LC2.flame : LC2.glow) : cc);   // (v485 YE)
+    for (const [kind, col0, n] of D.n) { const col = typeof col0 === 'string' && col0.charAt(0) === '#' ? cm(col0) : col0; for (let i = 0; i < Math.round(n * k); i++) { const a = R() * TAU, v = 0.8 + R() * 1.4, x = p.x + (R() - 0.5) * 0.6, y = p.y - 0.15 - R() * h;
       if (kind === 'smoke') X.part({ kind: 'smoke', x, y: p.y - 0.2, vx: (R() - 0.5) * 0.5, vy: -0.2 - R() * 0.2, life: 0.5, max: 0.5, size: 0.2 + R() * 0.15, color: col });
       else if (kind === 'spore') X.part({ kind: 'glow', x, y, vx: Math.cos(a) * v * 0.3, vy: -0.4 - R() * 0.4, drag: 1, life: 0.5, max: 0.5, size: 0.08 + R() * 0.05, color: col });
-      else X.part({ kind, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.8, g: kind === 'spark' ? 2 : 9, life: 0.35 + R() * 0.2, max: 0.55, size: 2 + R() * 2, rot: R() * 6, vr: (R() - 0.5) * 9, color: col }); }
-    if (BURSTS.length < 24) BURSTS.push({ x: p.x, y: p.y, h, col: D.col, dust: D.dust, t: 0, life: 0.55, X }); }
+      else X.part({ kind, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.8, g: kind === 'spark' ? 2 : 9, life: 0.35 + R() * 0.2, max: 0.55, size: 2 + R() * 2, rot: R() * 6, vr: (R() - 0.5) * 9, color: col }); } }
+    if (BURSTS.length < 24) BURSTS.push({ x: p.x, y: p.y, h, col: cm(D.col), dust: cm(D.dust), t: 0, life: 0.55, X }); }
   function burstsTick(dt) { for (let i = BURSTS.length - 1; i >= 0; i--) { BURSTS[i].t += dt; if (BURSTS[i].t >= BURSTS[i].life) BURSTS.splice(i, 1); } }
   function burstsDraw(Q, X) { const T = X.Tz(), lf = lowFx();
     for (const b of BURSTS) { if (b.X !== X) continue; const u = b.t / b.life, Xs = X.sx(b.x), Ys = X.sy(b.y), f = Math.pow(1 - u, 1.6);
@@ -528,6 +737,9 @@ var CATH_PROPS = (() => {
     if (kind === 'catharch') out.push([(pv ? -1 : 1) * -0.3, -3.62, 0.4, MINT, 'mint']);
     if (kind === 'catharmil') out.push([0, -2.05, 0.6, MINT, 'mint']);
     if (kind === 'cathlamp') out.push([(pv ? -1 : 1) * 0.5, -2.22, 0.6, MINT, 'lamp']);
+    if (kind === 'cathsun') out.push([0, pv ? -3.05 : -2.75, pv ? 0.9 : 1.05, MINT, 'sun']);   // (v485 YE)
+    if (kind === 'cathecl') out.push([pv ? 0.2 : 0, -2.35, 0.95, MINT, 'corona']);
+    if (kind === 'cathrod') out.push([0, pv ? -4.66 : -4.91, 0.5, MINT, 'arc']);
     GL_CACHE.set(key, out); return out; }
   const gpuOK = () => { try { if (HAS_W && (window.__DUN_GL === 0 || window.__CATHP_GL === 0)) return false; const NM = HAS_W ? window.NIDHOGG_MOVES : null; return !!(NM && NM.FGFX && NM.FGFX.usable()); } catch (e) { return false; } };
   const gpu = c => { try { if (!gpuOK()) return null; const F = window.NIDHOGG_MOVES.FGFX; return { F, Q: F.begin(c, null) }; } catch (e) { return null; } };
@@ -567,27 +779,46 @@ var CATH_PROPS = (() => {
   function deepEdges(x0, y0, x1, y1) { const o = DEEPOK; let f = 0; for (let y = y0; y < y1 && !(f & 1); y++) if (!o(x0 - 1, y)) f |= 1; for (let y = y0; y < y1 && !(f & 2); y++) if (!o(x1, y)) f |= 2;
     for (let x = x0; x < x1 && !(f & 4); x++) if (!o(x, y0 - 1)) f |= 4; for (let x = x0; x < x1 && !(f & 8); x++) if (!o(x, y1)) f |= 8; return f; }
   // (how the deep field looks in each land: its light's colour, its strength, the shader's mode; the ivory ring has none)
-  const DEEP = { cof: [MINT_HI, 0.95, 0], fun: [GOLD_HI, 0.6, 2] }, DEEP_F = 0.12;   // (DEEP_F: the stars slide at this share of the floor's speed: far below)
-  function deepLight(Q, X, L) { const D = DEEP[L]; if (!D || (HAS_W && window.__CATH_DEEP === 0)) return 0; const n = deepRects(X); if (!n) return 0; const T = X.Tz(), W = X.W(), H = X.H(), camX = (W / 2 - X.sx(0)) / T, camY = (H / 2 - X.sy(0)) / T, lf = lowFx(); let m = 0;
+  const DEEP = { cof: [MINT_HI, 0.95, 0], fun: [GOLD_HI, 0.6, 2], drk: ['#B9A4FF', 1.0, 0] }, DEEP_F = 0.12;   // (v485 YE: the crypt's obsidian: violet stars far below)
+  // (v485 YE) the nave's and the belfry's floor light: YE-FX 1005 over the same floor rectangles, in the floor's OWN space (not slid:
+  //  it lies on the inlay): mode 0 the nave (a gleam sliding round the gold rings, the sun medallions breathing, slow rose window light),
+  //  mode 1 the belfry (pulses of electric gold running along the circuit's traces, the pads flickering)
+  const FLOORL = { lit: ['#FFC8E8', 0.9, 0], stm: ['#FFD447', 1.0, 1] };   // (DEEP_F: the stars slide at this share of the floor's speed: far below)
+  function deepLight(Q, X, L) { const D = DEEP[L] || FLOORL[L], fk = DEEP[L] ? 1000 : 1005; if (!D || (HAS_W && window.__CATH_DEEP === 0)) return 0; const n = deepRects(X); if (!n) return 0; const T = X.Tz(), W = X.W(), H = X.H(), camX = (W / 2 - X.sx(0)) / T, camY = (H / 2 - X.sy(0)) / T, lf = lowFx(); let m = 0;
     // (v484 XE takeover: kept 8 px inside the screen, snapped to half tiles: see 20zzk4's darkLight (FGFX's edgeRep))
     const ox = X.sx(0), oy = X.sy(0), mnX = Math.ceil((8 - ox) / T * 2) / 2, mxX = Math.floor((W - 8 - ox) / T * 2) / 2, mnY = Math.ceil((8 - oy) / T * 2) / 2, mxY = Math.floor((H - 8 - oy) / T * 2) / 2;
     for (let i = 0; i < n * 4; i += 4) { let x0 = DC[i], y0 = DC[i + 1], x1 = DC[i + 2], y1 = DC[i + 3]; let ef = deepEdges(x0, y0, x1, y1); if (x0 < mnX) { x0 = mnX; ef |= 1; } if (x1 > mxX) { x1 = mxX; ef |= 2; } if (y0 < mnY) { y0 = mnY; ef |= 4; } if (y1 > mxY) { y1 = mxY; ef |= 8; } if (x1 <= x0 || y1 <= y0) continue;
       const hw = (x1 - x0) / 2, hv = (y1 - y0) / 2, cx = x0 + hw, cy = y0 + hv; if (hw * 4 > 399) continue;
       const q0 = D[2] + 3 * ef + 50 * Math.round(hw * 4) + 20000 * Math.round(hv * 4);
-      Q.quad(1000, X.sx(cx), X.sy(cy), hw * T, 0, 0, hv * T, D[0], D[1] * (lf ? 0.7 : 1), q0, cx - camX * (1 - DEEP_F), cy - camY * (1 - DEEP_F)); m++; }
+      if (fk === 1005) Q.quad(1005, X.sx(cx), X.sy(cy), hw * T, 0, 0, hv * T, D[0], D[1] * (lf ? 0.7 : 1), q0 + (stillFx() ? 2 - D[2] : 0), cx, cy);   // (v485 YE: on the inlay itself; mode 2 = held still (reduced motion): the shader tells the two lands by their colour)
+      else Q.quad(1000, X.sx(cx), X.sy(cy), hw * T, 0, 0, hv * T, D[0], D[1] * (lf ? 0.7 : 1), q0, cx - camX * (1 - DEEP_F), cy - camY * (1 - DEEP_F)); m++; }
     STATS.deep += m; return m; }
+  /* (v485 YE) the dungeons' light: flames (FLAME) and inner lights (MINT) recoloured; the air's motes (rose petals drifting DOWN through
+     the Radiant Nave, faint violet motes in the crypt, quick gold sparks in the belfry); the element pieces' own light:
+     sun (a slow rose-gold breath, a halo ring), corona (the violet ring breaking round the eclipse), arc (small arcs crackling
+     between the rod's prongs: re-drawn a few times a second; still under reduced motion) */
+  const LCOL = { lit: { flame: '#FFE2B0', glow: '#FFB3E0', hi: '#FFF0F8', mote: '#FFC4E6', motes: 9, mv: 1.4, fall: 1 },
+    drk: { flame: '#AE98FF', glow: '#9C88D6', hi: '#E4DAFF', mote: '#8E78D8', motes: 7, mv: 0.7 },
+    stm: { flame: '#FFE79A', glow: '#FFD447', hi: '#FFFBE0', mote: '#FFD447', motes: 8, mv: 4.0, spark: 1 } };
+  function elemLight(Q, q, Xs, Ys, T, t, dim, still, lf) { const R = T * q.r;
+    if (q.kind === 'sun') { const k = still ? 0.8 : 0.72 + 0.28 * Math.sin(t * 0.9 + q.ph); Q.glow(Xs, Ys, R * 2.1, q.col, 0.16 * k * dim); Q.glow(Xs, Ys, R * 0.8, '#FFF2DA', 0.22 * k * dim); Q.ring(Xs, Ys, R * 1.32, '#F2D88E', 0.2 * dim, R * 0.12); if (!lf) Q.star(Xs, Ys, R * 0.55 * (0.9 + 0.1 * k), 0.5 * dim, '#FFF6EC'); return; }
+    if (q.kind === 'corona') { const k = still ? 0.8 : 0.7 + 0.3 * Math.sin(t * 0.7 + q.ph); Q.ring(Xs, Ys, R * 0.74, q.col, 0.5 * k * dim, R * 0.2); Q.glow(Xs, Ys, R * 1.5, q.col, 0.12 * k * dim); if (!lf) Q.ring(Xs, Ys, R * 0.9, '#E4DAFF', 0.14 * k * dim, R * 0.06); return; }
+    // arc: the prongs' tip, a crackle of three short jagged arcs (a new shape every ~0.12 s), a steady glow
+    Q.glow(Xs, Ys, R * 1.6, q.col, 0.16 * dim); Q.star(Xs, Ys, R * 0.5, 0.55 * dim, '#FFFBE0'); if (still || lf) return;
+    const fr = Math.floor(t * 8 + q.ph * 3); for (let j = 0; j < 3; j++) { if (hh(fr, j, q.ph * 99) < 0.35) continue; let x = Xs, y = Ys; const a0 = -Math.PI / 2 + (hh(fr, j, 7) - 0.5) * 2.6; for (let s = 0; s < 4; s++) { const a = a0 + (hh(fr, j * 9 + s, 11) - 0.5) * 1.4, l = R * (0.25 + 0.3 * hh(fr, j * 9 + s, 13)), nx = x + Math.cos(a) * l, ny = y + Math.sin(a) * l; Q.beam(x, y, nx, ny, Math.max(1, T * 0.03), '#FFF6C8', 0.7 * dim * (1 - s * 0.2)); x = nx; y = ny; } } }
   function lights(X) { const F = X.F || {}, fid = F.fiend && F.fiend.id, bio = BIO_L[F.biome] ? F.biome : ({ irix: 'coffincity', ulthess: 'orrery', orryg: 'funeral' })[fid] || 'coffincity', L = BIO_L[bio], fiend = !!F.fiend; let glows = null, t = 0; const mo = [], LF = lowFx;
     // (the stage's props: read from the map's props, as the engine makes its own: a broken one leaves the map, and its light goes with it)
     const propsOf = () => { if (X.props) return X.props; const M = X.M, out = []; if (!M || !M.props) return out; const MW = M.MW, th = typeof DunArt !== 'undefined' && DunArt.th ? DunArt.th : () => 0;
       M.props.forEach((kind, k) => { const x = k % MW, y = Math.floor(k / MW); out.push({ x: x + 0.5, y: y + 0.92, kind, v: Math.floor(th(x, y, 3) * 4), biome: typeof BIOME_ORDER !== 'undefined' && M.BI ? BIOME_ORDER[M.BI[k]] : null, k, M }); }); return out; };
-    const collect = () => { glows = []; for (const p of propsOf()) { if (!DEF[p.kind]) continue; for (const [dx, dy, r, col, kind] of glowsOf(p.kind, p.v | 0)) glows.push({ p, dx, dy, r, col, kind, ph: hh(p.k || Math.round(p.x * 7 + p.y * 13), 1, 3) * TAU }); } };
+    const LC = LCOL[L], colL = col => (LC ? (col === FLAME ? LC.flame : col === MINT ? LC.glow : col) : col);   // (v485 YE: each element's flames and inner light)
+    const collect = () => { glows = []; for (const p of propsOf()) { if (!DEF[p.kind]) continue; for (const [dx, dy, r, col, kind] of glowsOf(p.kind, p.v | 0)) glows.push({ p, dx, dy, r, col: colL(col), kind, ph: hh(p.k || Math.round(p.x * 7 + p.y * 13), 1, 3) * TAU }); } };
     const gone = p => p.broken || (p.M && !p.M.props.has(p.k));
     const onScreen = () => { const T = X.Tz(), W = X.W(), Hh = X.H(); for (const q of glows) { const p = q.p; if (gone(p)) continue; const Xs = X.sx(p.x) + q.dx * T, Ys = X.sy(p.y) + q.dy * T; if (Xs > -T * 3 && Xs < W + T * 3 && Ys > -T * 3 && Ys < Hh + T * 4) return true; } return false; };
     return { X, L, fid, bio,
       update(dt) { t += dt; burstsTick(dt); if (!glows) { collect(); toughen(X.props); } if (QL.length > 800) QL.length = 0; if (QO.length > 800) QO.length = 0;
         // the gold dust of the place: soft motes rising slowly through the screen (mint now and then)
-        const want = stillFx() ? 0 : fiend ? 4 : LF() ? 0 : 7; if (mo.length < want && Math.random() < dt * 3) mo.push({ x: Math.random(), y: 1.05, v: 0.01 + Math.random() * 0.02, s: 1 + Math.random() * 1.2, ph: Math.random() * 6, m: Math.random() < 0.3 });
-        for (const q of mo) q.y -= q.v * dt; for (let i = mo.length - 1; i >= 0; i--) if (mo[i].y < -0.05 || mo.length > want + 2) mo.splice(i, 1); },
+        const want = stillFx() ? 0 : fiend ? 4 : LF() ? 0 : LC ? LC.motes : 7; if (mo.length < want && Math.random() < dt * 3) { const dn = LC && LC.fall; mo.push({ x: Math.random(), y: dn ? -0.05 : 1.05, v: (0.01 + Math.random() * 0.02) * (LC ? LC.mv : 1) * (dn ? -1 : 1), s: 1 + Math.random() * 1.2, ph: Math.random() * 6, m: Math.random() < 0.3 }); }
+        for (const q of mo) q.y -= q.v * dt; for (let i = mo.length - 1; i >= 0; i--) if (mo[i].y < -0.06 || mo[i].y > 1.06 || mo.length > want + 2) mo.splice(i, 1); },
       drawGround(c) { for (const f of beforeGround) { try { f(c, X); } catch (e) { if (typeof console !== 'undefined' && !this.w1) { this.w1 = 1; console.warn('CATH_PROPS before', e); } } } if (!gpuOK()) { QL.length = 0; LBL_G.length = 0; return; }
         // (the recorder queues everything: my own floor light is queued FIRST, so it lies under the others' marks)
         const keep = QL.splice(0, QL.length); let n0 = 0; try { if (!fiend) n0 += deepLight(RL, X, L); } catch (e) {}
@@ -603,8 +834,9 @@ var CATH_PROPS = (() => {
           const d = Math.hypot(p.x - me.x, p.y - me.y), dim = clamp(1.3 - d / 13, 0.3, 1);
           if (q.kind === 'flame') { Q.quad(1002, Xs, Ys - T * 0.06, T * 0.16, 0, 0, T * 0.32, q.col, 0.98 * dim, still ? 0.5 : 1, q.ph, 0); Q.glow(Xs, Ys - T * 0.05, T * 0.7, q.col, 0.22 * dim); STATS.flames++; continue; }
           if (q.kind === 'door') { Q.glow(Xs, Ys, T * q.r, q.col, 0.2 * dim); continue; }
-          const k = still || lf ? 0.75 : 0.6 + 0.4 * Math.sin(t * 1.6 + q.ph); Q.glow(Xs, Ys, T * q.r * (1.2 + 0.2 * k), q.col, (0.12 + 0.1 * k) * dim); if (q.kind === 'lamp' || q.kind === 'mint') Q.star(Xs, Ys, T * 0.16 * (0.8 + 0.3 * k), 0.5 * dim, MINT_HI); }
-        for (const m of mo) { const a = 0.16 + 0.12 * Math.sin(t * 2 + m.ph), x = m.x * W + Math.sin(t * 0.5 + m.ph) * 10, y = m.y * Hh; Q.quad(0, x, y, m.s * 3.0, 0, 0, m.s * 3.0, m.m ? MINT_HI : GOLD_HI, a); STATS.motes++; }   /* (a plain quad each: a mote is a few pixels) */
+          if (q.kind === 'sun' || q.kind === 'corona' || q.kind === 'arc') { elemLight(Q, q, Xs, Ys, T, t, dim, still, lf); continue; }   // (v485 YE)
+          const k = still || lf ? 0.75 : 0.6 + 0.4 * Math.sin(t * 1.6 + q.ph); Q.glow(Xs, Ys, T * q.r * (1.2 + 0.2 * k), q.col, (0.12 + 0.1 * k) * dim); if (q.kind === 'lamp' || q.kind === 'mint') Q.star(Xs, Ys, T * 0.16 * (0.8 + 0.3 * k), 0.5 * dim, LC ? LC.hi : MINT_HI); }
+        for (const m of mo) { const a = 0.16 + 0.12 * Math.sin(t * 2 + m.ph), x = m.x * W + Math.sin(t * 0.5 + m.ph) * 10, y = m.y * Hh; if (LC && LC.spark) { const f = 0.5 + 0.5 * Math.sin(t * 23 + m.ph * 7); Q.quad(0, x, y, m.s * 1.6, 0, 0, m.s * 3.4, m.m ? LC.hi : LC.mote, a * (0.6 + f)); STATS.motes++; continue; } Q.quad(0, x, y, m.s * 3.0, 0, 0, m.s * (LC && LC.fall ? 2.0 : 3.0), LC ? (m.m ? LC.hi : LC.mote) : m.m ? MINT_HI : GOLD_HI, a); STATS.motes++; }   /* (a plain quad each: a mote is a few pixels) */
         qFlush(Q, QO); burstsDraw(Q, X);
         } finally { QO.length = 0; gpuEnd(c, G); } words(c, LBL_O); },
       refresh() { glows = null; } }; }
@@ -615,22 +847,30 @@ var CATH_PROPS = (() => {
   function lineTell(x, y, a, len, w, life) { if (off() || !LIVEBIO() || !gpuOK()) return undefined; const t0 = now(), X = LIVE.X;
     return () => { if (!gpuOK() || !LIVE || LIVE.X !== X) return false; const u = clamp((now() - t0) / 1000 / (life || 1), 0, 1), T = X.Tz(), ax = X.sx(x), ay = X.sy(y), bx = X.sx(x + Math.cos(a) * len), by = X.sy(y + Math.sin(a) * len);
       const dx = (bx - ax) / 2, dy = (by - ay) / 2, l = Math.hypot(dx, dy) || 1, ww = T * w * 0.5 * (1.1 + 0.4 * u);
-      ql('quad', 903, ax + dx, ay + dy, dx / 0.95, dy / 0.95, -dy / l * ww / 0.9, dx / l * ww / 0.9, TELL, 0.8 + 0.2 * u, u, l / Math.max(1, ww), 1);
-      for (const [px, py] of [[ax, ay], [bx, by]]) { qo('glow', px, py - T * 0.1, T * (0.35 + 0.3 * u), CORAL_HI, 0.25 + 0.15 * Math.sin(now() / 70)); }
+      const TC = TELLC[LIVE.L];   // (v485 YE: in the dungeons the sweeping laser's tell is the element's light)
+      ql('quad', 903, ax + dx, ay + dy, dx / 0.95, dy / 0.95, -dy / l * ww / 0.9, dx / l * ww / 0.9, TC ? TC[0] : TELL, 0.8 + 0.2 * u, u, l / Math.max(1, ww), 1);
+      for (const [px, py] of [[ax, ay], [bx, by]]) { qo('glow', px, py - T * 0.1, T * (0.35 + 0.3 * u), TC ? TC[1] : CORAL_HI, 0.25 + 0.15 * (stillFx() ? 0 : Math.sin(now() / 70))); }
       STATS.tells++; return true; }; }
 
   /* ======================= the doors (the Drowned Belfry's, themed for the Cathedral) ======================= */
-  const DOOR_TH = { coffincity: 'cathcof', orrery: 'cathorr', funeral: 'cathfun' };
-  const doorStone = L => (K, o, x, z, sd) => { KK = K; const blk = o.blk || 0, u = x * 1.3 + (o.u || 0) * 0.7, v = z * 1.1 + (o.v || 0) * 0.5;
-    if (L === 'orr') { ivoryM(u, v, sd + blk * 1.7, 1.0, 1, 2.4); return; } if (blk % 3 === 1) ivoryM(u, v, sd + blk * 1.7, 0.98, 1, 2.4); else if (L === 'fun') plumM(u, v, sd + blk * 1.7, 1.5); else lacqM(u, v, sd + blk * 1.7, 2.4); };
-  const doorMetal = L => (K, x, z, sd, wear) => { KK = K; goldM(x * 1.4, z * 1.2, sd, wear || 0, 0.9); };
+  const DOOR_TH = { coffincity: 'cathcof', orrery: 'cathorr', funeral: 'cathfun', cathlight: 'cathlit', cathdark: 'cathdrk', cathstorm: 'cathstm' };
+  const doorStone = L => (K, o, x, z, sd) => { KK = K; const blk = o.blk || 0, u = x * 1.3 + (o.u || 0) * 0.7, v = z * 1.1 + (o.v || 0) * 0.5, m0 = ML; if (ELEM[L]) ML = L; try {
+    if (L === 'orr' || L === 'lit') { ivoryM(u, v, sd + blk * 1.7, 1.0, 1, 2.4); return; } if (blk % 3 === 1) ivoryM(u, v, sd + blk * 1.7, 0.98, 1, 2.4); else if (L === 'fun' || L === 'stm') plumM(u, v, sd + blk * 1.7, 1.5); else lacqM(u, v, sd + blk * 1.7, 2.4); } finally { ML = m0; } };
+  const doorMetal = L => (K, x, z, sd, wear) => { KK = K; const m0 = ML; if (ELEM[L]) ML = L; try { if (L === 'stm' && md(Math.floor(z * 3), 3) === 1) copperM(x * 1.4, z * 1.2, sd, wear || 0, 0.9); else goldM(x * 1.4, z * 1.2, sd, wear || 0, 0.9); } finally { ML = m0; } };
   function doorThemes() { try { if (typeof BEL_DOORS === 'undefined' || !BEL_DOORS || !BEL_DOORS.defTheme) return; const D = BEL_DOORS.defTheme;
     D('cathcof', { light: LIGHT.cof, gem: [0.62, 0.95, 0.88], rune: MINT, runeHi: MINT_HI, ring: GOLD_HI, lit: '#E8FFF8', litFloor: MINT, caustic: MINT_HI, mote: GOLD_HI, smoke: '#3A2D52', drip: MINT,
       recess: ['#06040C', '#241A38', '#0B0812'], glowIn: [[232, 255, 248], [156, 240, 222], [40, 30, 70]], stoneM: doorStone('cof'), metalM: doorMetal('cof') });
     D('cathorr', { light: LIGHT.orr, gem: [0.62, 0.95, 0.88], rune: GOLD_HI, runeHi: '#FFF6DA', ring: GOLD_HI, lit: '#FFF8E4', litFloor: GOLD_HI, caustic: MINT_HI, mote: MINT_HI, smoke: '#B3AB92', drip: MINT,
       recess: ['#08060E', '#2A2140', '#0E0A18'], glowIn: [[255, 248, 228], [230, 204, 142], [50, 38, 80]], stoneM: doorStone('orr'), metalM: doorMetal('orr') });
     D('cathfun', { light: LIGHT.fun, gem: [0.96, 0.6, 0.58], rune: CORAL_HI, runeHi: '#FFF0EC', ring: GOLD_HI, lit: '#FFE6E0', litFloor: CORAL, caustic: CORAL_HI, mote: GOLD_HI, smoke: '#241A38', drip: CORAL,
-      recess: ['#040308', '#22162E', '#08050E'], glowIn: [[255, 230, 224], [229, 138, 135], [46, 22, 50]], stoneM: doorStone('fun'), metalM: doorMetal('fun') }); } catch (e) {} }
+      recess: ['#040308', '#22162E', '#08050E'], glowIn: [[255, 230, 224], [229, 138, 135], [46, 22, 50]], stoneM: doorStone('fun'), metalM: doorMetal('fun') });
+    // (v485 YE) the dungeons' doors: a marble door lit rose-gold, an obsidian door lit violet, a slate and copper door lit electric gold
+    D('cathlit', { light: LIGHT.lit, gem: [1.0, 0.72, 0.9], rune: '#FFB3E0', runeHi: '#FFF0F8', ring: '#F2D88E', lit: '#FFF4F8', litFloor: '#FFB3E0', caustic: '#FFE2B0', mote: '#FFC4E6', smoke: '#E8D0DC', drip: '#FFB3E0',
+      recess: ['#3A2030', '#B88AA8', '#5A3448'], glowIn: [[255, 244, 248], [255, 179, 224], [120, 60, 96]], stoneM: doorStone('lit'), metalM: doorMetal('lit') });
+    D('cathdrk', { light: LIGHT.drk, gem: [0.62, 0.52, 0.95], rune: '#9C88D6', runeHi: '#E4DAFF', ring: '#B9A8E6', lit: '#E4DAFF', litFloor: '#9C88D6', caustic: '#B9A4FF', mote: '#8E78D8', smoke: '#171222', drip: '#9C88D6',
+      recess: ['#020105', '#1A1430', '#05030A'], glowIn: [[228, 218, 255], [156, 136, 214], [30, 20, 60]], stoneM: doorStone('drk'), metalM: doorMetal('drk') });
+    D('cathstm', { light: LIGHT.stm, gem: [1.0, 0.86, 0.36], rune: '#FFD447', runeHi: '#FFFBE0', ring: '#FFD447', lit: '#FFF8D8', litFloor: '#FFD447', caustic: '#FFE79A', mote: '#FFD447', smoke: '#2A303C', drip: '#FFD447',
+      recess: ['#04060A', '#1E2430', '#080A10'], glowIn: [[255, 251, 224], [255, 212, 71], [40, 34, 10]], stoneM: doorStone('stm'), metalM: doorMetal('stm') }); } catch (e) {} }
   doorThemes();
   const DOORS = () => (!off() && typeof BEL_DOORS !== 'undefined' && BEL_DOORS && BEL_DOORS.stage && BEL_DOORS.themed) ? BEL_DOORS : null;
   const doorKind = (Rf, i) => { const nx = Rf.stages[i + 1]; return nx && nx.kind === 'boss' ? 'boss' : 'std'; };
@@ -638,7 +878,7 @@ var CATH_PROPS = (() => {
   function hookRift() { try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.threshold; if (!Rf || Rf.__cathp || !Rf.stages) return false; Rf.__cathp = 1; install(); hookRelease(); hookBreak(); doorThemes();
     const oe = Rf.everyStage; Rf.everyStage = function (X, self, H) { let a = {}; try { a = oe ? oe.apply(this, arguments) || {} : {}; } catch (e) { a = {}; if (typeof console !== 'undefined') console.warn('CATH everyStage', e); } if (off()) return a;
       // (a door only where the stage asks for the standard one: self.cathDoor === true or H.exit given by a stage that wants it; the trials open their own ways on)
-      let C = null; try { const D = DOORS(), S2 = (self && self.S) || {}; if (D && S2.kind !== 'boss' && self && self.cathDoor && X.F.rift && !X.F.rift.gate && H && H.exit) { C = { t: 0, X, exitPos: () => H.exit() }; D.stage(X, C, doorKind(Rf, X.F.rift.stage), D.themed(DOOR_TH[X.F.biome] || 'cathcof')); } } catch (e) { C = null; }
+      let C = null; try { const D = DOORS(), S2 = (self && self.S) || {}; if (D && S2.kind !== 'boss' && self && (self.cathDoor || S2.kind === 'fight') && X.F.rift && !X.F.rift.gate && H && H.exit) {   /* (v485 YE: the dungeons' far door is the standard one, themed) */ C = { t: 0, X, exitPos: () => H.exit() }; D.stage(X, C, doorKind(Rf, X.F.rift.stage), D.themed(DOOR_TH[X.F.biome] || 'cathcof')); } } catch (e) { C = null; }
       const tickDoor = dt => { if (!C) return; C.t += dt; try { BEL_DOORS.tick(C, dt, !!self.done); } catch (e) {} };
       const fid = X.F && X.F.fiend && X.F.fiend.id, inLand = BIO_L[X.F.biome] || FIEND_L[fid];
       let L = null; try { L = inLand ? lights(X) : null; } catch (e) { L = null; } if (!L) return C ? Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); tickDoor(dt); }, door: C }) : a; LIVE = L; LIVE.self = self; QL.length = 0; QO.length = 0; FORCE_L = fid ? L.L : null;
@@ -648,12 +888,13 @@ var CATH_PROPS = (() => {
     //  stamps (.gpu = the frame) is left out of 20zzk's plain 2D; when it does not call, the pass runs after it as before)
     try { if (typeof CATH !== 'undefined' && CATH && !(CATH.gl && CATH.gl.__xe)) { const was = CATH.gl; CATH.gl = { __xe: 1, ground(c, X) { if (was && was.ground) { try { was.ground(c, X); } catch (e) {} } const L = LIVE; if (L && L.X === X && !L.didG && !off()) { L.didG = 1; const ip = INPASS; INPASS = false; try { L.drawGround(c); } finally { INPASS = ip; } } }, over(c, X) { if (was && was.over) { try { was.over(c, X); } catch (e) {} } const L = LIVE; if (L && L.X === X && !L.didO && !off()) { L.didO = 1; const ip = INPASS; INPASS = false; try { L.drawOver(c); } finally { INPASS = ip; } } } }; } } catch (e) {}
     const op = Rf.preload; Rf.preload = function (P) { let a = []; try { a = op ? op.apply(this, arguments) || [] : []; } catch (e) {} let b = []; try { b = warm(P); } catch (e) {}
-      let d = []; try { const D = DOORS(), S2 = P && P.S; if (D && S2 && S2.kind !== 'boss' && S2.cathDoor && P.F && P.F.rift && !P.F.rift.gate) d = D.warmDoor(P, doorKind(Rf, P.F.rift.stage), DOOR_TH[P.F.biome] || 'cathcof') || []; } catch (e) {}
+      let d = []; try { const D = DOORS(), S2 = P && P.S; if (D && S2 && S2.kind !== 'boss' && (S2.cathDoor || S2.kind === 'fight') && P.F && P.F.rift && !P.F.rift.gate) d = D.warmDoor(P, doorKind(Rf, P.F.rift.stage), DOOR_TH[P.F.biome] || 'cathcof') || []; } catch (e) {}
       return a.concat(b, d); }; return true; } catch (e) { return false; } }
   if (!hookRift() && typeof setTimeout === 'function') setTimeout(() => { hookRift(); }, 0);
 
-  const API = { dress, piece, propPiece, sprite: (n, v, P, L) => sprite(n, v, P, true, L), pic, put, tex, texJobs, warm, release, install, hook: hookRift, glowsOf, vOf, OLD, DEF, TDEF, KINDS, PROPS_OF, HPK, DEBRIS, BURSTS, LIGHT, BIO_L, FIEND_L, PIECES_OF, EXTRA, PAL, QL, QO, ql, qo, onGround, onOver, beforeGround, LBL_G, LBL_O, PIC_G, ready, gpuOK, lineTell, words, STATS, constel, DEEP_F,
-    kitx: { inkB, punch, ivoryM, lacqM, plumM, goldM, clothM, waxM, mintM, voidM, crack, star4, glowAdd, lit, softIn, warmOn, fadeUp, starP, constelP, foot, archLine, ivTube, candle, INK, E_MINT, E_GOLD, E_FLAME, E_CORAL, hexF, R1, contact, setKit: K => { KK = K; } },
+  const API = { trap, dress, piece, propPiece, sprite: (n, v, P, L) => sprite(n, v, P, true, L), pic, put, tex, texJobs, warm, release, install, hook: hookRift, glowsOf, vOf, OLD, DEF, TDEF, KINDS, PROPS_OF, HPK, DEBRIS, BURSTS, LIGHT, BIO_L, FIEND_L, PIECES_OF, EXTRA, PAL, QL, QO, ql, qo, onGround, onOver, beforeGround, LBL_G, LBL_O, PIC_G, ready, gpuOK, lineTell, words, STATS, constel, DEEP_F,
+    RIM_OF, MP, LCOL, ELEM, rimDress, emblem, FLOORL, DEEP, get ML() { return ML; }, set ML(v) { ML = v; },   // (v485 YE)
+    kitx: { copperM, halo, emblem, swapE, inkB, punch, ivoryM, lacqM, plumM, goldM, clothM, waxM, mintM, voidM, crack, star4, glowAdd, lit, softIn, warmOn, fadeUp, starP, constelP, foot, archLine, ivTube, candle, INK, E_MINT, E_GOLD, E_FLAME, E_CORAL, hexF, R1, contact, setKit: K => { KK = K; } },
     get inPass() { return INPASS; }, live(X) { return ready(X); }, lowFx, stillFx,
     get L() { return LIVE; }, get base() { return BASE; }, set base(v) { if (v > 2) BASE = Math.round(v); }, set forceL(v) { FORCE_L = v; },
     get stats() { return Object.assign({ cached: CACHE.size, textures: TEX.size, texKeys: [...TEX.keys()], px: [...CACHE.values()].reduce((a, q) => a + q.cv.width * q.cv.height, 0) + [...TEX.values()].reduce((a, q) => a + q.cv.width * q.cv.height, 0) }, STATS); } };

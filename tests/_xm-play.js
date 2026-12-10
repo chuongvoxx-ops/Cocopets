@@ -1,4 +1,4 @@
-// (v484 XM) Rift 12's brood in play: in a stage of the rift (default 0, the coffin city) a pack of the five species is set round the
+// (v484 XM) Rift 12's brood in play: in a stage of the rift (default 0; v485 YM: 0 is now the Light dungeon, its colourway: STAGE=1 the coffin city, 3 / 6 the Dark / Thunder dungeons) a pack of the five species is set round the
 // pet (guarded from its blows, so the moments can be waited for), then the game's canvas is photographed at each telling moment:
 // idle; a mite's marked lane; the lane held for its late shadow; a mouth holding a projectile, its output lane shown; a pilgrim shut,
 // its shields up; its ring pulse; a runner's marked charge; the runner open; a leech's tether; hit poses and deaths. Counters checked:
@@ -8,7 +8,7 @@ const { open } = require('/home/claude/work/xc/enter.js');
 const path = require('path'), fs = require('fs');
 (async () => {
   const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'shots/v484-XM/play')); fs.mkdirSync(OUT, { recursive: true });
-  const ONLY = process.argv[3] && process.argv[3] !== 'all' ? process.argv[3].split(',') : null, MODE = process.env.MODE || 'gl', STAGE = +process.env.STAGE || 0, DPR = +process.env.DPR || 1, TAG = process.env.TAG || MODE;
+  const ONLY = process.argv[3] && process.argv[3] !== 'all' ? process.argv[3].split(',') : null, MODE = process.env.MODE || 'gl', STAGE = process.env.STAGE != null && process.env.STAGE !== '' ? +process.env.STAGE : 1 /* v485 YC: the coffin city is stage 1 of the nine (was 0) */, DPR = +process.env.DPR || 1, TAG = process.env.TAG || MODE;
   const T0 = Date.now(), lg = s => console.log(((Date.now() - T0) / 1000).toFixed(0) + 's ' + s);
   const T = await open({ html: process.env.HTML, gl: MODE === 'gl' || MODE === 'nofx' ? true : MODE === 'nowebgl' ? false : undefined, noWebGL: MODE === 'nowebgl', lowFx: !!process.env.LOWFX, dpr: DPR });
   T.page.on('console', m => { if ((m.type() === 'warning' || m.type() === 'error') && /CATH|cath/.test(m.text())) T.errors.push('console: ' + m.text().slice(0, 400)); });

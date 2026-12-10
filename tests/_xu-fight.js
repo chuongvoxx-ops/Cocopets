@@ -24,7 +24,7 @@ const PRE = `const D = window.__pp.arc.game._dbg, b = D.g.boss, FX = D.FD.FX, M 
   const ev = (body, arg) => page.evaluate(([body, arg]) => (new Function('arg', 'return (async () => {' + body + '})()'))(arg), [PRE + body, arg]);
   const shot = async n => { if (SH) await T.shot(path.join(SH, n + '.png')); };
   if (gl) await T.M(() => { window.__AUR_GL = 1; window.__AUR_GLHQ = 1; });
-  await T.stage(3);
+  await T.stage(5);   // v485 YC: Ulthess is stage 5 of the nine (was 3)
   await page.waitForFunction(() => { const D = window.__pp.arc.game._dbg; return D.g.boss && D.FD && D.FD.FX.mem.stat; }, null, { timeout: 600000 });
   // (the test keeps the pet from killing her by itself: it holds its attacks; her health is set by hand)
   await T.M(() => { const D = window.__pp.arc.game._dbg; D.me.noAtk = true; });

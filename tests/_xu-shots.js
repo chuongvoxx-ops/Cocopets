@@ -9,7 +9,7 @@ const path = require('path'), fs = require('fs');
   page.on('console', m => { if (/Ulthess|CATH_FEED|CathFeed|shader|Shader/.test(m.text())) console.log('console: ' + m.text().slice(0, 500)); });
   if (!nogl) await T.M(() => { window.__AUR_GL = 1; window.__AUR_GLHQ = 1; });
   const t0 = Date.now(), log = s => console.log(((Date.now() - t0) / 1000).toFixed(0) + ' s  ' + s);
-  await T.stage(3); await page.waitForFunction(() => { const D = window.__pp.arc.game._dbg; return D.g.boss && D.FD && D.FD.FX.mem.stat; }, null, { timeout: 3600000 }); log('in the stage');
+  await T.stage(5) /* v485 YC: Ulthess is stage 5 of the nine (was 3) */; await page.waitForFunction(() => { const D = window.__pp.arc.game._dbg; return D.g.boss && D.FD && D.FD.FX.mem.stat; }, null, { timeout: 3600000 }); log('in the stage');
   const frames = (n, body) => T.M(async ([n, body]) => { const D = window.__pp.arc.game._dbg, b = D.g.boss, FX = D.FD.FX, M = FX.mem, me = D.me, C = M.C, F = M.F, f = body ? new Function('D', 'b', 'FX', 'M', 'me', 'C', 'F', body) : null; let out = null;
     for (let i = 0; i < n; i++) { me.hp = D.ST.hp; if (f) out = f(D, b, FX, M, me, C, F); if (out === 'stop') break; await new Promise(r => requestAnimationFrame(r)); } const MD = window.__pp.FIEND_DEFS.ulthess.MODEL; return { out, n: MD && MD.G ? MD.G.n : 0, info: MD && MD.info ? MD.info() : null, act: b.act, T: Math.round(FX.Tz() * 10) / 10 }; }, [n, body || null]);
   const front = `const dx = C.x - b.x, dy = C.y - b.y, d = Math.hypot(dx, dy) || 1; me.x = b.x + dx / d * 3.2 + 1.2; me.y = b.y + dy / d * 3.2; me.vx = me.vy = 0;`;

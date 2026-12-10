@@ -1,3 +1,7 @@
+// v485 YC: Rift 12 has nine stages: its three elemental dungeons (0 Light, 3 Dark, 6 Thunder: kind 'fight', played by KD's own
+// player as every rift's fight floors are) before the sections (1, 4, 7) and the beasts (2, 5, 8); the practised player's stage
+// numbers follow. TUNE also takes "stages": { "<i>": { any stage entry keys, e.g. "cathK": { "hp": 1.1, "dmg": 0.9 } } }.
+// Measure the dungeons against Rift 11's fight floors: RIFT=threshold STAGES=0,3,6 vs RIFT=choir STAGES=0,3,6 (KIND=fight in COMPARE).
 // v484 XD: tests/_kd-bench.js (v482 KD) with ONE addition, a scripted practised player for Rift 12 (RIFT=threshold), so its
 // sections can be played at all and its bosses' counters are done correctly and in time; every other rule below is KD's own
 // (the same pet, level, equipment, fixed steps, seeds, representative roll, measures), so Rift 11 measured here is measured
@@ -49,16 +53,16 @@ const med = a => { const s = a.slice().sort((x, y) => x - y), n = s.length; retu
 
 // the score: for each seed, the whole rift played stage by stage, its damage over its minutes of active combat (pooled), for
 // every stage, the normal waves (fights and trials) and the bosses; the rift's score is the median over the seeds
-function pooled(rows) { const seeds = [...new Set(rows.map(r => r.seed))], cat = { all: r => true, normal: r => r.kind !== 'boss', boss: r => r.kind === 'boss' }, out = {};
+function pooled(rows) { const seeds = [...new Set(rows.map(r => r.seed))], cat = { all: r => true, normal: r => r.kind !== 'boss', boss: r => r.kind === 'boss', fight: r => r.kind === 'fight' /* v485 YC */ }, out = {};
   for (const k in cat) { const per = seeds.map(sd => { const R = rows.filter(r => r.seed === sd && cat[k](r)); const d = R.reduce((a, r) => a + r.dmg, 0), t = R.reduce((a, r) => a + r.act, 0); return t > 0 ? d / (t / 60) : 0; }); out[k] = med(per); }
   return out; }
 function stageMed(rows, st) { const R = rows.filter(x => x.stage === st); if (!R.length) return null; const c = R.filter(x => x.done);
   return { stage: st, kind: R[0].kind, name: R[0].name, n: R.length, dpm: med(R.map(x => x.dpm)), dmg: med(R.map(x => x.dmg)), act: med(R.map(x => x.act)), cleared: c.length, clearT: c.length ? med(c.map(x => x.clearT)) : null, clearMax: c.length ? Math.max(...c.map(x => x.clearT)) : null, deaths: med(R.map(x => x.deaths)), deathsMax: Math.max(...R.map(x => x.deaths)), maxHit: Math.max(...R.map(x => x.maxHit)) }; }
 const readRows = f => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l));
 if (A.COMPARE) {   // COMPARE=ref.jsonl,new.jsonl[,new2.jsonl...]: the reference = 100
-  const files = A.COMPARE.split(','), sets = files.map(readRows), P0 = pooled(sets[0]);
+  const files = A.COMPARE.split(','), sets = files.map(readRows).map(R => A.KIND ? R.filter(r => r.kind === A.KIND) : R) /* v485 YC: KIND=fight */, P0 = pooled(sets[0]);
   for (let i = 0; i < files.length; i++) { const rows = sets[i], P = pooled(rows), stages = [...new Set(rows.map(r => r.stage))].sort((a, b) => a - b);
-    console.log(`\n== ${path.basename(files[i])} (${rows[0].rift}, ${new Set(rows.map(r => r.seed)).size} seeds): DPM all ${P.all.toFixed(0)} = ${(P.all / P0.all * 100).toFixed(1)} · normal waves ${P.normal.toFixed(0)} = ${(P.normal / P0.normal * 100).toFixed(1)} · bosses ${P.boss.toFixed(0)} = ${(P.boss / P0.boss * 100).toFixed(1)}`);
+    console.log(`\n== ${path.basename(files[i])} (${rows[0].rift}, ${new Set(rows.map(r => r.seed)).size} seeds): DPM all ${P.all.toFixed(0)} = ${(P.all / P0.all * 100).toFixed(1)} · normal waves ${P.normal.toFixed(0)} = ${(P.normal / P0.normal * 100).toFixed(1)} · bosses ${P.boss.toFixed(0)} = ${(P.boss / P0.boss * 100).toFixed(1)} · fight floors ${P.fight.toFixed(0)} = ${(P.fight / P0.fight * 100).toFixed(1)}`);
     for (const st of stages) { const m = stageMed(rows, st); console.log(`  s${st} ${m.kind.padEnd(5)} ${String(m.name).slice(0, 24).padEnd(24)} dpm ${String(Math.round(m.dpm)).padStart(6)} dmg ${String(Math.round(m.dmg)).padStart(7)} act ${m.act.toFixed(0).padStart(4)}s clear ${m.cleared}/${m.n} ${m.clearT != null ? m.clearT.toFixed(0) + 's (max ' + m.clearMax.toFixed(0) + ')' : '-'} deaths ${m.deaths} (max ${m.deathsMax}) maxHit ${m.maxHit}%`); } }
   process.exit(0); }
 // v484 XD: Rift 12's practised player (page side; see the header). KD.plan(D) -> null (KD's own choice) | { mon } (fight it) |
@@ -120,13 +124,13 @@ function installPlan(HOLD_ATK) {
   KD.plan = D => { if (KD.rift !== 'threshold') return null; const R = D.RIFT, me = D.me, st = KD.stage; if (!R || !R.self) return null; const mod = R.self.mod || {};
     { let n = 0; for (const q of D.mons) if (alive(q) && !q.boss && !(D.FD && D.FD.S && D.FD.S.m === q)) n++; if (n > (KD.maxAdds || 0)) KD.maxAdds = n; }
     const FS = D.FD && D.FD.S; if (FS && FS.phase !== KD.ph) { KD.ph = FS.phase; (KD.phT = KD.phT || []).push(+KD.t.toFixed(1)); }
-    const pl = st === 0 ? coffin(D, me, mod, R) : st === 1 ? irix(D, me) : st === 2 ? orrery(D, me, mod, R) : st === 3 ? ulthess(D, me) : st === 4 ? funeral(D, me, mod, R) : st === 5 ? orryg(D, me, mod) : null;
+    const pl = st === 1 ? coffin(D, me, mod, R) : st === 2 ? irix(D, me) : st === 4 ? orrery(D, me, mod, R) : st === 5 ? ulthess(D, me) : st === 7 ? funeral(D, me, mod, R) : st === 8 ? orryg(D, me, mod) : null;   // v485 YC: the nine stages (0 / 3 / 6, the dungeons: KD's own player)
     // (ADDS=1, an option, off by default: in a boss fight, an add within 3.5 tiles is struck when no counter is due)
-    if (!pl && KD.ADDS && (st === 1 || st === 3 || st === 5)) { const L = D.mons.filter(q => alive(q) && !q.boss && !(D.FD && D.FD.S && D.FD.S.m === q) && dist(q, me) < 3.5); if (L.length) return fight(me, L); }
+    if (!pl && KD.ADDS && (st === 2 || st === 5 || st === 8) /* v485 YC */) { const L = D.mons.filter(q => alive(q) && !q.boss && !(D.FD && D.FD.S && D.FD.S.m === q) && dist(q, me) < 3.5); if (L.length) return fight(me, L); }
     return pl; };
   // what the report reads: the boss's own tallies (numbers only), its phases' start times, the section's
   KD.ext = D => { const o = { phT: KD.phT || null, maxMons: KD.maxAdds || 0, trace: KD.trace || undefined, wo: KD.wo || undefined }, M = memOf(D); if (M && M.stat) for (const k in M.stat) if (typeof M.stat[k] === 'number') o[k] = M.stat[k];
-    const mod = D.RIFT && D.RIFT.self && D.RIFT.self.mod; if (mod && mod.S && KD.stage === 0) Object.assign(o, { turns: mod.S.turns, where: mod.S.where });
+    const mod = D.RIFT && D.RIFT.self && D.RIFT.self.mod; if (mod && mod.S && KD.stage === 1 /* v485 YC: the coffin */) Object.assign(o, { turns: mod.S.turns, where: mod.S.where });
     if (mod && mod.R && mod.R.S) Object.assign(o, { runs: mod.R.S.runs, ritual: mod.R.S.mode }); if (mod && mod.F && mod.F.stat) o.feed = Object.assign({}, mod.F.stat); return o; };
   KD.begin0 = KD.begin0 || KD.begin; KD.begin = (stage, kind, seed) => { KD.begin0(stage, kind, seed); KD.ph = null; KD.phT = []; KD.maxAdds = 0; KD.trace = null; KD.trT = 0; KD.wA = null; KD.wo = null; KD.solK = null; KD.sol = null; };
   KD.rift = 'threshold'; }
@@ -244,8 +248,10 @@ function installPlan(HOLD_ATK) {
     // (v484 XD, exploration: Rift 12's species' rule constants (CATH.RULES.MITE.rest ...) and their MON numbers, laid on the live objects)
     if (T.rules && R.CATH && R.CATH.RULES) for (const k in T.rules) Object.assign(R.CATH.RULES[k], T.rules[k]); if (T.mon) for (const k in T.mon) Object.assign(P.MON[k], T.mon[k]);
     window.KD.fiendT = T.fiends || null;
-    return JSON.stringify({ monEase: R.monEase, monHpK: R.monHpK, miniDmg: R.miniDmg, miniHp: R.stages.filter(s => s.kind === 'fight').map(s => s.hpK), fiends: T.fiends || null }); }, [RIFT, A.TUNE]); if (!tuneShown) console.log('# TUNE', tl); }
+    if (T.stages) for (const i in T.stages) Object.assign(R.stages[+i], T.stages[i]);   // v485 YC: a stage's own keys (Rift 12's dungeons: cathK)
+    return JSON.stringify({ monEase: R.monEase, monHpK: R.monHpK, miniDmg: R.miniDmg, miniHp: R.stages.filter(s => s.kind === 'fight').map(s => s.hpK), monCount: R.monCount, liveCap: R.liveCap, stages: T.stages || null, fiends: T.fiends || null }); }, [RIFT, A.TUNE]); if (!tuneShown) console.log('# TUNE', tl); }
   if (RIFT === 'threshold') await page.evaluate(installPlan, +(A.HOLD_ATK || 0));
+  if (A.CATHP === '0') await page.evaluate(() => { window.__CATHP = 0; });   // v485 YC: (exploration) the environment kit off: the plain 2D lands (no effect on the rules)
   return true; }
   let tuneShown = false; await fresh(); tuneShown = true;
   const info = await page.evaluate(RIFT => { const P = window.__pp, R = P.RIFT_BY_ID[RIFT]; return { n: R.stages.length, stages: R.stages.map(s => ({ kind: s.kind === 'puzzle' ? (s.trial ? 'trial' : 'puzzle') : s.kind, name: s.name || s.bossName || s.boss })), pet: (() => { const k = P.dun.petKit(P.st); return { lvl: P.st.dlv, el: k.el || (k.stats && k.stats.el), hp: k.stats && k.stats.hp, atk: k.stats && k.stats.atk, normal: k.normal && k.normal.key, strong: k.strong && k.strong.key, ult: k.ult && k.ult.key }; })() }; }, RIFT);

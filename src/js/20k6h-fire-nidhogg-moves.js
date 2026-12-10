@@ -874,6 +874,32 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       L = C * fe; }
     L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
   /*</XE-FX>*/
+  /*<YE-FX kinds 1004..1005 (v485 YE: 20zzk3-cath-props.js, 20zzk4-cath-sky.js: Rift 12's three elemental dungeons' light). A standalone block (always returns), separate ifs inside; both added light (nothing laid over), every edge feathered. Rect packing as XE-FX 1000 (v_q.x mode + 3 x edges + 50 x round(half width x 4) + 20000 x round(half height x 4); v_q.y / v_q.z the rect's middle in world tiles).
+     1004 the Storm Belfry's abyss over a rectangle of open gap: storm clouds drifting far below, faintly lit, and SILENT SHEET LIGHTNING: v_c.rg the flash's middle (world tiles / 64), v_c.b the clouds' strength, v_c.a 0.5 + 0.5 x the flash (0.5: none).
+     1005 a dungeon floor's own light over a rectangle of floor, on its inlay (the same geometry as 20zzk3's litFloor / stmFloor, 6-tile period): mode 0 the Radiant Nave (a gleam sliding round the gold rings, the sun medallions breathing, slow window light), mode 1 the Storm Belfry (pulses of light running along the gold circuit's traces, the pads flickering), mode 2 either held still (reduced motion; v_c.b > v_c.g: the nave).>*/
+  if (v_k > 1003.5 && v_k < 1005.5) { vec3 L = vec3(0.0); float m50 = mod(v_q.x, 50.0), fl = floor(m50 / 3.0 + 0.001), hw = mod(floor(v_q.x / 50.0 + 0.001), 400.0) / 4.0, hv = floor(v_q.x / 20000.0 + 0.001) / 4.0, md = mod(m50, 3.0); vec2 p = vec2(v_q.y, v_q.z) + u * vec2(hw, hv);
+    float fL = mod(fl, 2.0), fR = mod(floor(fl / 2.0 + 0.001), 2.0), fT = mod(floor(fl / 4.0 + 0.001), 2.0), fB = floor(fl / 8.0 + 0.001);
+    float ex = u.x < 0.0 ? mix(9.0, (1.0 + u.x) * hw, fL) : mix(9.0, (1.0 - u.x) * hw, fR), ey = u.y < 0.0 ? mix(9.0, (1.0 + u.y) * hv, fT) : mix(9.0, (1.0 - u.y) * hv, fB);
+    float fe = clamp(min(ex, ey) / (v_k < 1004.5 ? 1.4 : 0.3), 0.0, 1.0); fe = fe * fe * (3.0 - 2.0 * fe);
+    if (v_k < 1004.5) { float tt = u_t; vec2 q = p * 0.24 + vec2(tt * 0.02, tt * 0.007); float c1 = fbm(q), c2 = fbm(q * 2.1 + vec2(5.1, 1.3) - vec2(tt * 0.015, 0.0)), cl = smoothstep(0.42, 0.82, c1) * (0.5 + 0.5 * c2), rim = smoothstep(0.5, 0.62, c1) * (1.0 - smoothstep(0.62, 0.78, c1));
+      float ca = fbm(q - vec2(0.0, 0.26)), und = smoothstep(0.0, 0.1, ca - c1) * smoothstep(0.4, 0.62, ca);   /* (v485 YE polish: the clouds' undersides lit gold from below, as by the circuits above; the gaps between them stay dark) */
+      vec3 C = (vec3(0.36, 0.44, 0.62) * cl * 0.2 + vec3(0.55, 0.62, 0.8) * rim * 0.06 + vec3(1.0, 0.78, 0.32) * und * (0.22 + 0.06 * sin(tt * 0.7 + p.x * 0.13))) * v_c.b;
+      float fi = max(0.0, v_c.a - 0.5) * 2.0, d = length(p - v_c.rg * 64.0), fd = exp(-d * d / 40.0); C += vec3(0.8, 0.86, 1.0) * fi * fd * (cl * cl * 0.7 + rim * 0.45) + vec3(1.0, 0.88, 0.55) * fi * exp(-d * d / 8.0) * cl * 0.3;
+      L = min(C * fe, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    { vec2 q = mod(p, 6.0); float still = step(1.5, md), tm = u_t * (1.0 - still); vec2 cl = floor(p / 6.0); vec3 C = vec3(0.0);
+      if ((still < 0.5 && md < 0.5) || (still > 0.5 && col.b > col.g)) { vec2 a = q - 3.0; float dA = length(a), an = atan(a.y, a.x), ph = h1(cl + 3.3) * 6.2832;
+        float gleam = exp(-sq((dA - 2.36) / 0.1)) * pow(0.5 + 0.5 * cos(an - tm * 0.35 - ph), 10.0) * (1.0 - still * 0.6), med = exp(-dA * dA / 0.35) * (0.6 + 0.4 * sin(tm * 0.8 + ph));
+        vec2 s = q - floor(q / 3.0 + 0.5) * 3.0; float cor = exp(-dot(s, s) / 0.02) * (0.55 + 0.45 * sin(tm * 1.3 + h1(floor(p / 3.0)) * 30.0)), win = smoothstep(0.55, 0.85, n2(p * 0.12 + vec2(tm * 0.01, -tm * 0.006)));
+        C = col * (gleam * 0.55 + med * 0.3 + win * 0.05) + vec3(1.0, 0.95, 0.85) * cor * 0.3; }
+      else { float dH = abs(q.y - 1.5), dV = abs(q.x - 1.5), dA = (q.x > 1.5 && q.x < 4.5) ? abs(q.y - 4.5) : 9.0, dB = (q.y >= 4.5 || q.y <= 1.5) ? abs(q.x - 4.5) : 9.0;
+        float sH = fract(p.x / 18.0 - tm * 0.3 + h1(vec2(cl.y, 1.7))), sV = fract(p.y / 18.0 - tm * 0.26 + h1(vec2(cl.x, 4.1))), sa = (q.x > 1.5 && q.x < 4.5 && dA < 0.3) ? q.x - 1.5 : (q.y >= 4.5 ? q.y - 1.5 : q.y + 4.5), sL = fract(sa / 6.0 - tm * 0.45 + h1(cl + 9.2));
+        float pH = smoothstep(0.78, 0.97, sH) * (1.0 - smoothstep(0.97, 1.0, sH)), pV = smoothstep(0.78, 0.97, sV) * (1.0 - smoothstep(0.97, 1.0, sV)), pL = smoothstep(0.7, 0.96, sL) * (1.0 - smoothstep(0.96, 1.0, sL)), mv = 1.0 - still;
+        float gl = (exp(-dH * dH / 0.0025) + 0.25 * exp(-dH * dH / 0.03)) * (0.07 + 1.3 * pH * mv) + (exp(-dV * dV / 0.0025) + 0.25 * exp(-dV * dV / 0.03)) * (0.07 + 1.3 * pV * mv) + (exp(-min(dA, dB) * min(dA, dB) / 0.0025) + 0.25 * exp(-min(dA, dB) * min(dA, dB) / 0.03)) * (0.06 + 1.1 * pL * mv);
+        float pd = length(q - 1.5), vi = length(q - 4.5), fk = step(0.6, h1(cl + floor(tm * 7.0) * 0.37)) * mv; gl += exp(-pd * pd / 0.04) * (0.1 + 0.3 * fk) + exp(-vi * vi / 0.01) * 0.22;
+        C = mix(col, vec3(1.0, 0.98, 0.86), 0.3) * gl; }
+      L = C * fe; }
+    L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+  /*</YE-FX>*/
   /*<BB-FX kinds 780..787 (v478 BB: 20zva/20zwa/20zxa, the Basilica's bosses' own marks). A standalone block before the chain (always returns), separate ifs inside. All laid over (solid: they must read on pale calcite and on black basalt), every edge feathered, glow only (no hard outline, no numbers); v_c its colour (hot amber for harm, red-eye light, a calm white for safe).
      780 a disc (uv the unit disc): v_q.x 0..1 the tell (a band at the true edge, a band closing in, a wash), 1..2 the strike fading; v_q.y seed; v_q.z mode (1: a falling pillar's square shadow growing in it).
      781 a fan (uv the unit disc, axis +x): v_q.x 0..1 the tell (a front running out), 1..2 the strike fading; v_q.y seed + 100 x mode (0 harm; 1 an eye's light, rippling out; 3 a beam firing: a hot core); v_q.z its half-spread.
@@ -1168,7 +1194,11 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
      1039 a burst at age v_q.x (uv the unit disc): ivory shards and gold flakes flung, a mint ring; v_q.z 1: black lacquer chips too; 2: a wide mint flash (a pilgrim); v_q.y seed.
      1040 a paradox mite's late shadow on the floor (uv the unit disc): a plum-dark pool, its rim kindling mint as its strike comes (v_q.z 0..1); v_q.x strength, v_q.y seed.
      1041 a gold halo round a tooth symbol (uv the unit disc: over a choirless mouth and over its paired opening; the symbol itself is drawn by the rules' own painter): a ring of three slow arcs, brighter with v_q.x (the spit charging); v_q.z 1: a swirl drawn in (gaping, swallowing)>*/
-  if (v_k > 1034.5 && v_k < 1041.5) { float cm = step(999.5, v_q.y), qy = v_q.y - cm * 1000.0, tt = u_t * (1.0 - cm), an = atan(u.y, u.x), A = 0.0; vec3 C = col, WH = vec3(1.0, 0.98, 0.94), MI = vec3(0.61, 0.94, 0.87), GO = vec3(0.9, 0.74, 0.42), PL = vec3(0.09, 0.07, 0.13), BO = vec3(0.93, 0.89, 0.78);
+  if (v_k > 1034.5 && v_k < 1041.5) { float ev = floor(v_q.y / 2000.0 + 0.0001), qv = v_q.y - ev * 2000.0, cm = step(999.5, qv), qy = qv - cm * 1000.0, tt = u_t * (1.0 - cm), an = atan(u.y, u.x), A = 0.0; vec3 C = col, WH = vec3(1.0, 0.98, 0.94), MI = vec3(0.61, 0.94, 0.87), GO = vec3(0.9, 0.74, 0.42), PL = vec3(0.09, 0.07, 0.13), BO = vec3(0.93, 0.89, 0.78);
+    /* (v485 YM) v_q.y + 2000 x the colourway (1 Light, 2 Dark, 3 Thunder; 0 the originals, as above): its own light, metal, shards and dark */
+    if (ev > 0.5) { float f1 = step(ev, 1.5), f2 = step(1.5, ev) * step(ev, 2.5), f3 = step(2.5, ev);
+      MI = vec3(0.86, 0.38, 0.62) * f1 + vec3(0.62, 0.55, 1.0) * f2 + vec3(1.0, 0.95, 0.66) * f3; GO = vec3(0.9, 0.52, 0.46) * f1 + vec3(0.74, 0.6, 1.0) * f2 + vec3(1.0, 0.84, 0.28) * f3;
+      PL = vec3(0.2, 0.07, 0.12) * f1 + vec3(0.05, 0.03, 0.08) * f2 + vec3(0.06, 0.065, 0.08) * f3; BO = vec3(0.99, 0.96, 0.97) * f1 + vec3(0.24, 0.16, 0.34) * f2 + vec3(0.56, 0.59, 0.65) * f3; }
     if (v_k < 1035.5) { float sty = floor(qy / 100.0 + 0.01), sd = qy - sty * 100.0, pg = v_q.x, asp = max(v_q.z, 1.0), xu = u.x * 0.5 + 0.5, x = xu * asp, ay = abs(u.y);
       float side = 1.0 - smoothstep(0.62, 1.0, ay), ends = smoothstep(0.0, 0.05, xu) * (1.0 - smoothstep(0.94, 1.0, xu)), rails = exp(-sq((ay - 0.8) / 0.08)), endm = exp(-sq((xu - 0.9) / 0.06)) * side;
       if (pg <= 1.0) { float k = clamp(pg, 0.0, 1.0), front = 1.0 - smoothstep(k - 0.05, k + 0.01, xu), hot = exp(-sq((xu - k) / 0.03)) * side, chev = exp(-sq((fract(x * 0.8 - ay * 0.5 - tt * 0.7) - 0.5) / 0.1)) * side;

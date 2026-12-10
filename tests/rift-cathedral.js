@@ -1,11 +1,13 @@
 // v484 XC: Rift 12, The Cathedral of Uncreation: the plan and the open rules, the shared data, every stage making, the five
 // monsters' rules (in a plain sandbox hall of the rift), the seal's record, reward and reveal.
-// HTML=/abs/test-x.html node tests/rift-cathedral.js   (ONLY=plan,stages,brood,seal to run a part)
+// v485 YC: nine stages (an elemental dungeon before each section: 0 Light, 3 Dark, 6 Thunder; the sections 1 / 4 / 7, the beasts
+// 2 / 5 / 8); + the dungeons' variants and numbers, and the v484 save's checkpoint migration (ONLY=...,dungeons,save).
+// HTML=/abs/test-x.html node tests/rift-cathedral.js   (ONLY=plan,stages,brood,seal,dungeons,save to run a part)
 // Game-time waits: the headless page runs at a few frames a second.
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path');
 let fails = 0; const ok = (c, s, x) => { console.log((c ? 'ok   ' : 'FAIL ') + s + (x === undefined ? '' : ' ' + JSON.stringify(x))); if (!c) fails++; };
-const ONLY = (process.env.ONLY || 'plan,stages,brood,seal').split(',');
+const ONLY = (process.env.ONLY || 'plan,save,stages,dungeons,brood,seal').split(',');
 (async () => {
   const html = process.env.HTML || 'test.html';
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -25,8 +27,9 @@ const ONLY = (process.env.ONLY || 'plan,stages,brood,seal').split(',');
   if (ONLY.includes('plan')) {
     r = await M(() => { const P = window.__pp, PL = P.RIFT_PLAN.find(q => q.id === 'threshold'), Rf = P.RIFT_BY_ID.threshold, C = Rf && Rf.CATH; return { plan: PL && { n: PL.n, name: PL.name, sigil: PL.sigil, gate: PL.gate, lvl: PL.lvl, idx: P.RIFT_PLAN.indexOf(PL) }, rf: Rf && { n: Rf.n, name: Rf.name, sigil: Rf.sigil, lvl: Rf.lvl, stages: Rf.stages.map(S => [S.kind, S.name, S.biome, !!S.seal, S.boss || '']), mons: Rf.mons, sealing: Rf.sealing && Rf.sealing.sigil }, cath: !!C, fiends: ['irix', 'ulthess', 'orryg'].map(id => Rf.stages.find(S => S.boss === id).kind), gateList: P.RIFT_PLAN.filter(q => q.gate).length }; });
     ok(r.plan && r.plan.n === 12 && r.plan.name === 'The Cathedral of Uncreation' && r.plan.sigil === 'Passage' && r.plan.gate === null && r.plan.lvl === 100 && r.plan.idx === 11, 'the plan: Rift 12 is The Cathedral of Uncreation (id threshold kept), sigil Passage, level 100, no gate of its own', r.plan);
-    ok(r.rf && r.rf.n === 12 && r.rf.stages.length === 6 && r.rf.stages.map(s => s[2]).join() === 'coffincity,coffincity,orrery,orrery,funeral,funeral' && r.rf.stages[5][3] && r.rf.stages.map(s => s[4]).join() === ',irix,,ulthess,,orryg' && r.rf.sealing === 'THE PASSAGE SIGIL', 'the rift: six stages (trial, Irix, trial, Ulthess, trial, Orryg who seals), three lands', r.rf.stages);
-    ok(r.rf.stages[0][0] === 'puzzle' && r.rf.stages[2][0] === 'puzzle' && r.rf.stages[4][0] === 'puzzle', 'the three sections are puzzle stages', r.fiends);
+    ok(r.rf && r.rf.n === 12 && r.rf.stages.length === 9 && r.rf.stages.map(s => s[2]).join() === 'cathlight,coffincity,coffincity,cathdark,orrery,orrery,cathstorm,funeral,funeral' && r.rf.stages[8][3] && r.rf.stages.filter(s => s[3]).length === 1 && r.rf.stages.map(s => s[4]).join() === ',,irix,,,ulthess,,,orryg' && r.rf.sealing === 'THE PASSAGE SIGIL', 'the rift (v485): nine stages (dungeon, trial, Irix, dungeon, trial, Ulthess, dungeon, trial, Orryg who seals), six lands', r.rf.stages);
+    ok(r.rf.stages[1][0] === 'puzzle' && r.rf.stages[4][0] === 'puzzle' && r.rf.stages[7][0] === 'puzzle', 'the three sections are puzzle stages (1, 4, 7)', r.fiends);
+    ok([0, 3, 6].every(i => r.rf.stages[i][0] === 'fight') && r.rf.stages.map(s => s[1]).filter((n, i) => i % 3 === 0).join() === 'The Radiant Nave,The Eclipsed Crypt,The Storm Belfry', 'the three elemental dungeons are the engine\'s fight floors (0 Light, 3 Dark, 6 Thunder)', r.rf.stages.filter((s, i) => i % 3 === 0));
     ok(r.rf.mons.join() === 'paradoxmite,choirlessmouth,worldleech,unbornpilgrim,coffinrunner', 'the five species', r.rf.mons);
     // the open rules: floor 120 opens it; eleven seals open the Tower to its top; a save that already holds the seal keeps it
     r = await M(() => { const P = window.__pp, RS = P.riftState(), out = {}; P.st.unlockAll = false; delete RS.seals.threshold; RS.prog.threshold = 0; out.cap11 = P.towerCap(); P.st.dun.best = 119; out.open119 = P.riftOpen('threshold'); P.st.dun.best = 120; out.open120 = P.riftOpen('threshold'); out.rlyeh11 = P.riftOpen('rlyeh');
@@ -45,16 +48,60 @@ const ONLY = (process.env.ONLY || 'plan,stages,brood,seal').split(',');
     ok(r.icons.length === 0 && r.stars === 4 && r.pal.join() === '#E5DFC9,#171222,#B89A60,#9CF0DE,#E58A87', 'every icon paints; the one four-star constellation; the palette', r.icons);
     // v484 XD: the difficulty pass's numbers (measured with tests/_xd-bench.js: Rift 12 = 125 against Rift 11 = 100), and the warnings it left alone
     r = await M(() => { const P = window.__pp, Rf = P.RIFT_BY_ID.threshold, RU = Rf.CATH.RULES, fd = i => { const f = P.riftDef('threshold', i).fiend; return f && [f.id, f.hpK, +(f.dmgK / f.hardK).toFixed(3), f.bars]; };
-      return { ease: [Rf.monEase, Rf.monHpK], rest: [RU.MITE.rest, RU.MOUTH.rest, RU.PILGRIM.rest, RU.RUNNER.rest], dmg: [P.MON.paradoxmite.dmg, P.MON.coffinrunner.dmg, P.MON.unbornpilgrim.dmg, P.MON.worldleech.dmg], warn: [RU.MITE.wind, RU.MITE.late, RU.MOUTH.lead, RU.PILGRIM.cast, RU.RUNNER.aim, RU.RUNNER.open], fiends: [1, 3, 5].map(fd) }; });
+      return { ease: [Rf.monEase, Rf.monHpK], rest: [RU.MITE.rest, RU.MOUTH.rest, RU.PILGRIM.rest, RU.RUNNER.rest], dmg: [P.MON.paradoxmite.dmg, P.MON.coffinrunner.dmg, P.MON.unbornpilgrim.dmg, P.MON.worldleech.dmg], warn: [RU.MITE.wind, RU.MITE.late, RU.MOUTH.lead, RU.PILGRIM.cast, RU.RUNNER.aim, RU.RUNNER.open], fiends: [2, 5, 8].map(fd) }; });
     ok(JSON.stringify(r.ease) === '[3.63,0.237]' && JSON.stringify(r.rest) === '[0.3,0.8,1.8,0.8]' && JSON.stringify(r.dmg) === '[22,17,21,20]' && JSON.stringify(r.fiends.map(f => f.slice(0, 3))) === '[["irix",0.92,2.6],["ulthess",0.56,2.65],["orryg",1,2.35]]',
       'the tuning (v484 XD, like for like, every blow under ~85% of the pet\'s health): packs monEase 3.63 / monHpK 0.237, the species\' rests, mite 22 / runner 17 / pilgrim 21 / leech 20; Irix 0.92 / 2.6, Ulthess 0.56 / 2.65, Orryg 1.0 / 2.35 (hpK / dmgK)', r);
+    // v485 YC: the three dungeons' own numbers (tests/_xd-bench.js, 48 seeds: 123 against Rift 11's fight floors = 100), the sections' untouched
+    r.dun = await M(() => { const Rf = window.__pp.RIFT_BY_ID.threshold; return { mc: Rf.monCount, share: Rf.typeShare, k: [0, 3, 6].map(i => Rf.stages[i].cathK) }; });
+    ok(r.dun.mc === 0.22 && JSON.stringify(r.dun.share) === '{"coffinrunner":0.14,"choirlessmouth":0.12}' && JSON.stringify(r.dun.k) === '[{"hp":0.585,"dmg":0.77},{"hp":0.7,"dmg":0.7},{"hp":0.62,"dmg":0.8}]', 'the dungeons\' tuning (v485 YC): monCount 0.22, runners / mouths held to a share; Light 0.585 / 0.77, Dark 0.7 / 0.7, Thunder 0.62 / 0.8 (health / blows); the packs\' numbers above unchanged', r.dun);
     ok(JSON.stringify(r.warn) === '[0.75,1,1.15,1.6,1.1,2.4]', 'the species\' warnings and windows are untouched by the tuning (mite wind 0.75 + shadow 1.0, mouth lead 1.15, pilgrim cast 1.6, runner aim 1.1, open 2.4)', r.warn);
   }
 
+  if (ONLY.includes('save')) {
+    // v485 YC: a v484 save (six stages, no ver.threshold) has its checkpoints moved to the same stage of the nine, once
+    r = await M(() => { const P = window.__pp, base = JSON.parse(JSON.stringify(P.serialize())), out = {};
+      const v484 = (p, rp) => { const o = JSON.parse(JSON.stringify(base)); o.rift = o.rift || {}; o.rift.ver = Object.assign({}, o.rift.ver || {}); delete o.rift.ver.threshold; o.rift.prog = Object.assign({}, o.rift.prog || {}); if (p == null) delete o.rift.prog.threshold; else o.rift.prog.threshold = p; if (rp) o.rift.replay = { threshold: rp }; return o; };
+      out.fresh = base.rift && base.rift.ver && base.rift.ver.threshold;
+      out.map = [0, 1, 2, 3, 4, 5].map(p => P.sanitize(v484(p)).rift.prog.threshold);
+      out.replay = [1, 2, 3, 4, 5].map(p => P.sanitize(v484(null, p)).rift.replay.threshold);
+      const s1 = P.sanitize(v484(2)); out.ver1 = s1.rift.ver.threshold; out.again = P.sanitize(JSON.parse(JSON.stringify(s1))).rift.prog.threshold;   // (once: a migrated save loaded again keeps 4)
+      const n = JSON.parse(JSON.stringify(base)); n.rift.prog = Object.assign({}, n.rift.prog, { threshold: 4 }); out.v485 = P.sanitize(n).rift.prog.threshold;   // (a v485 save is never moved)
+      const none = P.sanitize(v484(null)); out.none = [none.rift.prog.threshold, none.rift.ver.threshold];
+      out.others = (() => { const o = v484(3); o.rift.prog.choir = 5; o.rift.ver.dunes = 3; o.rift.prog.dunes = 6; const q = P.sanitize(o).rift; return [q.prog.choir, q.prog.dunes]; })();
+      return out; });
+    ok(r.fresh === 2, 'a new save starts on the nine-stage layout (rift.ver.threshold 2)', r.fresh);
+    ok(JSON.stringify(r.map) === '[0,2,4,5,7,8]' && JSON.stringify(r.replay) === '[2,4,5,7,8]', 'a v484 checkpoint moves to the same stage of the nine (Irix 1->2, ORRERY 2->4, Ulthess 3->5, FUNERAL 4->7, Orryg 5->8; 0, nothing cleared, starts at the Light dungeon); the replay checkpoint too', r);
+    ok(r.ver1 === 2 && r.again === 4 && r.v485 === 4 && r.none[0] === undefined && r.none[1] === 2 && JSON.stringify(r.others) === '[5,6]', 'once only (a migrated save loaded again, or a v485 save, is never moved again); no checkpoint stays none; other rifts untouched', r);
+  }
+
+  if (ONLY.includes('dungeons')) {
+    // v485 YC: the three elemental dungeons: generated floors of the five species only, each in its element's colourway
+    for (const [i, v, el, bio] of [[0, 'l', 'light', 'cathlight'], [3, 'd', 'dark', 'cathdark'], [6, 't', 'thunder', 'cathstorm']]) {
+      await dismiss(); await M(i => { const P = window.__pp; if (P.arc.open) P.closeArcade(true); P.st.energy = 100; P.st.unlockAll = true; P.riftState().prog.threshold = i; P.openMap(); P.dun.setMapTab('rift', true); P.startRift('threshold', i); P.st.unlockAll = false; }, i);
+      await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 600000 });
+      const card = await M(() => { const c = document.querySelector('.dun-ready'); return c ? { eyebrow: (c.querySelector('.eyebrow') || {}).textContent, facts: (c.querySelector('.dr-facts') || {}).textContent } : null; });
+      await M(() => window.__pp.beginPlay()); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 600000 }); await dismiss(); await M(() => window.__w(1.5));
+      r = await M(([v, el]) => { const P = window.__pp, D = P.arc.game._dbg, C = P.RIFT_BY_ID.threshold.CATH, E = C.ELV[v], all = D.mons.concat(D.g.reserve || []).filter(m => !m.dead && !m.fobj && !m.boss), five = ['paradoxmite', 'choirlessmouth', 'worldleech', 'unbornpilgrim', 'coffinrunner'];
+        return { kind: D.RIFT.self.S.kind, biome: D.F.biome, n: all.length, types: [...new Set(all.map(m => m.type))].sort(), other: all.filter(m => !five.includes(m.type)).map(m => m.type), bad: all.filter(m => m.cathV !== v || m.cathEl !== el || m.color !== E.color).length, map: C.VARIANT_COL[E.color], mini: D.mons.some(m => m.boss), exit: !!D.RIFT.exit, goal: D.RIFT.goal() }; }, [v, el]);
+      ok(r.kind === 'fight' && r.biome === bio && r.n >= 15 && r.other.length === 0 && r.types.length >= 3 && r.bad === 0 && r.map === el && !r.mini, `stage ${i}: a generated floor of ${bio}: ${r.n} monsters of the five species only (${r.types.join(', ')}), every one in the ${el} colourway (m.cathV '${v}', m.cathEl, m.color), no mini boss`, r);
+      ok(card && /stage \d of 9/.test(card.eyebrow) && /Dungeon/.test(card.eyebrow) && /packs of its brood/.test(card.facts) && !/mini boss/.test(card.facts), `stage ${i}: the ready card (${card && card.eyebrow})`, card);
+      if (i === 0) {   // cleared: the far door opens and the stage ends
+        r = await M(async () => { const D = window.__pp.arc.game._dbg; for (let k = 0; k < 30 && !D.RIFT.self.done; k++) { for (const m of D.mons) if (!m.dead && !m.boss && !m.fobj) { m.guardFn = null; D.hitMon(m, 1e9, { flat: true }); } await window.__w(0.4); }
+          const done = D.RIFT.self.done, e = D.RIFT.exit; await window.__w(4, () => { D.me.x = e.x; D.me.y = e.y; }, () => window.__pp.arc.state === 'end' || D.g.won); return { done, goal: D.RIFT.goal(), won: D.g.won }; });
+        await page.waitForFunction(() => window.__pp.arc.state === 'end', null, { timeout: 60000 }).catch(() => {}); await page.waitForTimeout(500);
+        const e = await M(() => ({ state: window.__pp.arc.state, h2: (document.querySelector('#arcPanel h2') || {}).textContent, prog: window.__pp.riftState().prog.threshold }));
+        ok(r.done && e.state === 'end' && e.prog === 1, 'the Light dungeon cleared: the far door opens, the stage ends, the checkpoint moves to the COFFIN (1)', Object.assign(r, e)); }
+    }
+    // the plain 2D sprites: a variant is the original picture tinted (same shape, other colours)
+    r = await M(() => { const P = window.__pp, C = P.RIFT_BY_ID.threshold.CATH, A = P.DunArt, px = s => { const d = s.cv.getContext('2d').getImageData(0, 0, s.cv.width, s.cv.height).data; let n = 0, r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 20) { n++; r += d[i]; g += d[i + 1]; b += d[i + 2]; } return [n, Math.round(r / n), Math.round(g / n), Math.round(b / n)]; };
+      return ['paradoxmite', 'coffinrunner'].map(t => [P.MON[t].color].concat(['l', 'd', 't'].map(v => C.ELV[v].color)).map(col => px(A.monSprite(t, 40, 0.1, col, '', false)))); });
+    ok(r.every(L => L.every(q => q[0] === L[0][0]) && new Set(L.map(q => q.slice(1).join())).size === 4 && L[2][1] + L[2][2] + L[2][3] < L[0][1] + L[0][2] + L[0][3]), 'the plain 2D variants: the same silhouette, four different colourings (the Dark one darker)', r);
+  }
+
   if (ONLY.includes('stages')) {
-    for (let i = 0; i < 6; i++) { await start(i); await M(() => window.__w(1.2));
+    for (let i = 0; i < 9; i++) { await start(i); await M(() => window.__w(1.2));
       r = await M(() => { const P = window.__pp, D = P.arc.game._dbg, S = D.RIFT.self.S, a = D.RIFT.self.amb; return { name: S.name, kind: S.kind, biome: D.F.biome, rift: D.F.rift.id, fiend: D.F.fiend ? D.F.fiend.id : null, lv: D.F.n, ctx: !!(a && a.C && a.C.live), goal: document.getElementById('arcGoal').textContent.slice(0, 60), placeholder: !!S.placeholder }; });
-      ok(r.rift === 'threshold' && r.ctx && r.name && (i % 2 === 0 ? r.kind === 'puzzle' : (r.kind === 'boss' ? !!r.fiend : r.kind === 'puzzle')) && errors.length === 0, `stage ${i} makes and runs: ${r.name}${r.placeholder ? ' (PLACEHOLDER)' : ''}${r.fiend ? ' (fiend ' + r.fiend + ', floor ' + r.lv + ')' : ''}`, r); }
+      ok(r.rift === 'threshold' && r.ctx && r.name && (i % 3 === 0 ? r.kind === 'fight' && r.biome === ['cathlight', 'cathdark', 'cathstorm'][i / 3] : i % 3 === 1 ? r.kind === 'puzzle' : (r.kind === 'boss' ? !!r.fiend : r.kind === 'puzzle')) && errors.length === 0, `stage ${i} makes and runs: ${r.name}${r.placeholder ? ' (PLACEHOLDER)' : ''}${r.fiend ? ' (fiend ' + r.fiend + ', floor ' + r.lv + ')' : ''}`, r); }
   }
 
   if (ONLY.includes('brood')) {
@@ -155,8 +202,8 @@ const ONLY = (process.env.ONLY || 'plan,stages,brood,seal').split(',');
   if (ONLY.includes('seal')) {
     // the seal's own flow, on a stand-in last stage (the real fight is Orryg's): the twelfth seal, the reward and R'lyeh are
     // recorded BEFORE the reveal plays; Skip ends it; the end panel follows
-    await M(() => { const P = window.__pp, Rf = P.RIFT_BY_ID.threshold, RS = P.riftState(); window.__s5 = Rf.stages[5]; Rf.stages[5] = Object.assign({ biome: 'funeral' }, Rf.CATH.placeholder('The stand-in seal', 'Walk on', null), { kind: 'puzzle', trial: true, seal: true }); delete RS.seals.threshold; RS.rlyeh = 0; P.st.accs = (P.st.accs || []).filter(a => a.sp !== 'halo'); });
-    await start(5);
+    await M(() => { const P = window.__pp, Rf = P.RIFT_BY_ID.threshold, RS = P.riftState(); window.__s5 = Rf.stages[8]; Rf.stages[8] = Object.assign({ biome: 'funeral' }, Rf.CATH.placeholder('The stand-in seal', 'Walk on', null), { kind: 'puzzle', trial: true, seal: true }); delete RS.seals.threshold; RS.rlyeh = 0; P.st.accs = (P.st.accs || []).filter(a => a.sp !== 'halo'); });
+    await start(8);
     await M(async () => { const D = window.__pp.arc.game._dbg, e = D.RIFT.exit; await window.__w(3, () => { D.me.x = e.x; D.me.y = e.y; }, () => window.__pp.arc.state === 'end' || D.g.won); });
     await page.waitForFunction(() => !!document.getElementById('cathReveal'), null, { timeout: 30000 }).catch(() => {});
     r = await M(() => { const P = window.__pp, RS = P.riftState(), halo = (P.st.accs || []).find(a => a.sp === 'halo'), saved = P.sanitize(JSON.parse(JSON.stringify(P.serialize()))); return { reveal: !!document.getElementById('cathReveal'), skip: !!document.querySelector('#cathReveal button'), seal: RS.seals.threshold, rlyeh: RS.rlyeh, prog: RS.prog.threshold, halo: halo && { t: halo.t, name: P.acc.accName(halo), svg: P.acc.accSVG(halo).length > 400 }, panel: document.getElementById('arcPanel').hidden, saved: !!(saved.rift.seals.threshold && saved.rift.rlyeh && (saved.accs || []).some(a => a.sp === 'halo')), open13: P.riftOpen('rlyeh') }; });
@@ -166,11 +213,11 @@ const ONLY = (process.env.ONLY || 'plan,stages,brood,seal').split(',');
     r = await M(() => { const p = document.getElementById('arcPanel'); return { gone: !document.getElementById('cathReveal'), panel: !p.hidden, h2: (p.querySelector('h2') || {}).textContent, lines: [...p.querySelectorAll('.rewards li')].map(li => li.textContent) }; });
     ok(r.gone && r.panel && r.h2 === 'The rift is sealed!' && r.lines.some(l => /Passage Sigil joins the lattice \(12\/12\)/.test(l)) && r.lines.some(l => /Unborn Halo/.test(l)) && r.lines.some(l => /R'lyeh rises/.test(l)) && !r.lines.some(l => /undefined|is open: a trial/.test(l)), 'Skip ends it at once and the end panel shows the seal\'s lines (no gate line: the rift has none)', r);
     // sealing it again: no second reveal, no second halo
-    await M(() => { const P = window.__pp; P.closeArcade(true); }); await start(5);
+    await M(() => { const P = window.__pp; P.closeArcade(true); }); await start(8);
     await M(async () => { const D = window.__pp.arc.game._dbg, e = D.RIFT.exit; await window.__w(3, () => { D.me.x = e.x; D.me.y = e.y; }, () => window.__pp.arc.state === 'end' || D.g.won); }); await page.waitForFunction(() => { const h = document.querySelector('#arcPanel h2'); return window.__pp.arc.state === 'end' && h && h.textContent !== 'The rift is sealed!'; }, null, { timeout: 30000 }).catch(() => {}); await page.waitForTimeout(600);
     r = await M(() => { const P = window.__pp, p = document.getElementById('arcPanel'); return { reveal: !!document.getElementById('cathReveal'), halos: P.st.accs.filter(a => a.sp === 'halo').length, h2: (p.querySelector('h2') || {}).textContent }; });
     ok(!r.reveal && r.halos === 1 && r.h2 === 'Sealed again', 'a replay of the sealed rift: no second reveal, no second halo ("Sealed again")', r);
-    await M(() => { const P = window.__pp; P.RIFT_BY_ID.threshold.stages[5] = window.__s5; P.closeArcade(true); });
+    await M(() => { const P = window.__pp; P.RIFT_BY_ID.threshold.stages[8] = window.__s5; P.closeArcade(true); });
   }
 
   ok(errors.length === 0, 'no page errors', errors.slice(0, 4));

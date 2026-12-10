@@ -236,13 +236,27 @@ const CATH = { PAL: { BONE: '#E5DFC9', BONE_HI: '#FBF7EA', BONE_D: '#A9A28C', PL
   function opening(X, o) { const C = ctx(X); const q = Object.assign({ kind: 'opening', x: 0, y: 0, a: PI / 2, sym: 0, mouth: null, lane: null, k: 0, auto: false, gpu: -1 }, o); C.openings.push(q); return q; }
   /* the opening a mouth spits from: a free authored one near it, else one made on the nearest wall it can see */
   function pairOpening(C, m) { const X = C.X; let best = null, bd = 16; for (const q of C.openings) { if (q.mouth && !q.mouth.dead && q.mouth !== m) continue; const d = Math.hypot(q.x - m.x, q.y - m.y); if (d < bd) { bd = d; best = q; } }
-    if (!best) { let br = 13, ba = -PI / 2; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, r = reach(X, m.x, m.y, a, 13, 0.5); if (r > 2.5 && r < br) { br = r; ba = a; } }
-      if (br >= 13) br = 6; best = opening(X, { x: m.x + Math.cos(ba) * (br - 0.2), y: m.y + Math.sin(ba) * (br - 0.2), a: ba + PI, auto: true, sym: C.openings.length % 3 }); }
+    if (!best) { best = opening(X, Object.assign(edgeSpot(X, m), { auto: true, sym: C.openings.length % 3 })); }
     best.mouth = m; m.op = m.pair = best; m.sym = best.sym; return best; }
-  function openingArt(c, X, q) { const T = X.Tz(), Xs = X.sx(q.x), Ys = X.sy(q.y), R = T * 0.62, lw = Math.max(1.2, T * 0.05), k = q.k; c.save(); c.translate(Xs, Ys - T * 0.55);
+  /* v485 YC: where a mouth's own opening stands: ALWAYS on a room's edge (the last floor tile before a wall or the abyss), never out
+     on the open floor (it used to fall back to six tiles out in a big generated room). A wall behind it is preferred to the abyss,
+     the room's back (north) wall most of all (the arch then reads as part of it); it faces into the room */
+  function edgeSpot(X, m) { const M = X.M; let bw = null;
+    for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, r = reach(X, m.x, m.y, a, 22, 0.25); if (r < 1.5 || r >= 22) continue;
+      const bx = Math.floor(m.x + Math.cos(a) * (r + 0.35)), by = Math.floor(m.y + Math.sin(a) * (r + 0.35)), wall = !!M && bx >= 0 && by >= 0 && bx < M.MW && by < M.MH && M.G[by * M.MW + bx] === T_SOLID;
+      const s = r + (wall ? 0 : 4) + (Math.sin(a) < -0.7 ? -3 : Math.sin(a) > 0.7 ? 2 : 0); if (!bw || s < bw.s) bw = { s, a, r }; }
+    if (!bw) { let br = 0, ba = -PI / 2; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, r = reach(X, m.x, m.y, a, 30, 0.5); if (r > br) { br = r; ba = a; } } bw = { a: ba, r: br }; }   // (no edge near: the farthest the mouth can see)
+    const d = Math.max(0.6, bw.r - 0.15); return { x: m.x + Math.cos(bw.a) * d, y: m.y + Math.sin(bw.a) * d, a: bw.a + PI }; }
+  /* v485 YC: on a dungeon stage the opening is drawn in its element's colours (white-rose-gold, black-violet, slate-gold) */
+  const OPC = { l: { hi: '#FFFAF6', lo: '#D9C3C8', in1: '#FFB3E0', in2: '#C2508F', sym: '#E89AC6', symHi: '#FFE2F2' }, d: { hi: '#4A3C66', lo: '#17111F', in1: '#C4B4FF', in2: '#6C5AA6', sym: '#9C88D6', symHi: '#D9CCFF' }, t: { hi: '#7E8798', lo: '#2E3440', in1: '#FFE98A', in2: '#B7860B', sym: '#E0B030', symHi: '#FFF1B0' } };
+  function openingArt(c, X, q) { const V = OPC[ctx(X).elv]; if (V) return openingArtV(c, X, q, V); const T = X.Tz(), Xs = X.sx(q.x), Ys = X.sy(q.y), R = T * 0.62, lw = Math.max(1.2, T * 0.05), k = q.k; c.save(); c.translate(Xs, Ys - T * 0.55);
     c.beginPath(); c.moveTo(-R, R * 0.9); c.lineTo(-R, -R * 0.2); c.arc(0, -R * 0.2, R, PI, 0); c.lineTo(R, R * 0.9); c.closePath(); c.fillStyle = cylG(c, -R, R, BONE, BONE_D); c.fill(); ink(c, lw);
     c.beginPath(); c.moveTo(-R * 0.7, R * 0.9); c.lineTo(-R * 0.7, -R * 0.14); c.arc(0, -R * 0.14, R * 0.7, PI, 0); c.lineTo(R * 0.7, R * 0.9); c.closePath(); const g = c.createRadialGradient(0, R * 0.3, 0, 0, R * 0.2, R); g.addColorStop(0, rgba(GOLD_HI, 0.15 + 0.75 * k)); g.addColorStop(0.6, rgba(GOLD_D, 0.2 + 0.4 * k)); g.addColorStop(1, VOID); c.fillStyle = g; c.fill(); ink(c, lw * 0.7);
     c.restore(); icon(c, 'tooth' + (1 + (q.sym % 3)), Xs, Ys - T * 1.36, T * 0.42, k > 0.3 ? GOLD_HI : GOLD); if (k > 0.05) glow(c, Xs, Ys - T * 0.45, T * 1.1, GOLD_HI, 0.5 * k); }
+  function openingArtV(c, X, q, V) { const T = X.Tz(), Xs = X.sx(q.x), Ys = X.sy(q.y), R = T * 0.62, lw = Math.max(1.2, T * 0.05), k = q.k; c.save(); c.translate(Xs, Ys - T * 0.55);
+    c.beginPath(); c.moveTo(-R, R * 0.9); c.lineTo(-R, -R * 0.2); c.arc(0, -R * 0.2, R, PI, 0); c.lineTo(R, R * 0.9); c.closePath(); c.fillStyle = cylG(c, -R, R, V.hi, V.lo); c.fill(); ink(c, lw);
+    c.beginPath(); c.moveTo(-R * 0.7, R * 0.9); c.lineTo(-R * 0.7, -R * 0.14); c.arc(0, -R * 0.14, R * 0.7, PI, 0); c.lineTo(R * 0.7, R * 0.9); c.closePath(); const g = c.createRadialGradient(0, R * 0.3, 0, 0, R * 0.2, R); g.addColorStop(0, rgba(V.in1, 0.15 + 0.75 * k)); g.addColorStop(0.6, rgba(V.in2, 0.2 + 0.4 * k)); g.addColorStop(1, VOID); c.fillStyle = g; c.fill(); ink(c, lw * 0.7);
+    c.restore(); icon(c, 'tooth' + (1 + (q.sym % 3)), Xs, Ys - T * 1.36, T * 0.42, k > 0.3 ? V.symHi : V.sym); if (k > 0.05) glow(c, Xs, Ys - T * 0.45, T * 1.1, V.in1, 0.5 * k); }
 
   /* ---- packs ---- */
   function pack(X, types, o) { o = o || {}; const C = ctx(X), max = o.max || 6; types = types.slice(0, max);
@@ -321,9 +335,38 @@ const CATH = { PAL: { BONE: '#E5DFC9', BONE_HI: '#FBF7EA', BONE_D: '#A9A28C', PL
   ROOM_SHAPES.coffincity = ROOM_SHAPES.orrery = ROOM_SHAPES.funeral = ['oval', 'ring', 'oval'];
   BOSS_ARENA.coffincity = BOSS_ARENA.orrery = BOSS_ARENA.funeral = 'oval';
   if (typeof DECALS !== 'undefined') { DECALS.coffincity = [['cathstar', 0.03], ['cathring', 0.02]]; DECALS.orrery = [['cathring', 0.04]]; DECALS.funeral = [['cathstar', 0.02], ['cathring', 0.03]]; }
+  /* v485 YC: the three elemental dungeons' lands (stages 0, 3, 6: the engine's generated floors). A plain 2D base of mine;
+     YE's kit (20zzk3/3b/4) lays the GPU look over them at run time and these stay the fallback whenever it is off.
+       cathlight  The Radiant Nave     white marble, a gold inlay grid, rose-pink light (E8 light)
+       cathdark   The Eclipsed Crypt   black obsidian, violet stars deep below (E8 dark)
+       cathstorm  The Storm Belfry     wet storm slate, a gold circuit inlay (E8 thunder) */
+  function marbleFloor(c, X, Y, T, h, h2, x, y) { const R = rnd(x * 4111 + y * 77003 + 71); c.save(); c.beginPath(); c.rect(X, Y, T, T); c.clip();
+    for (let i = 0; i < 2; i++) { c.strokeStyle = `rgba(170,150,160,${0.12 + R() * 0.12})`; c.lineWidth = Math.max(0.6, T * 0.012); c.beginPath(); c.moveTo(X + R() * T, Y); c.quadraticCurveTo(X + R() * T, Y + T * 0.5, X + R() * T, Y + T); c.stroke(); }
+    if ((x + 2 * y) % 5 === 0) { c.fillStyle = 'rgba(255,179,224,.16)'; c.beginPath(); star4(c, X + T / 2, Y + T / 2, T * 0.16); c.fill(); }
+    bevel(c, X, Y, T, 'rgba(184,154,96,.62)', 0.4); c.restore(); }
+  function cryptFloor(c, X, Y, T, h, h2, x, y) { const R = rnd(x * 7307 + y * 99991 + 73); c.save(); c.beginPath(); c.rect(X, Y, T, T); c.clip();
+    const g = c.createLinearGradient(X, Y, X + T, Y + T); g.addColorStop(0, 'rgba(156,136,214,.14)'); g.addColorStop(0.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.24)'); c.fillStyle = g; c.fillRect(X, Y, T, T);
+    const n = 1 + Math.floor(R() * 3); for (let i = 0; i < n; i++) { const sx = X + R() * T, sy = Y + R() * T, big = R() < 0.2; c.fillStyle = `rgba(${big ? '208,196,255' : '156,136,214'},${0.25 + R() * 0.4})`; c.beginPath(); if (big) star4(c, sx, sy, Math.max(1.2, T * 0.05)); else c.arc(sx, sy, Math.max(0.6, T * 0.014), 0, TAU); c.fill(); }
+    bevel(c, X, Y, T, 'rgba(92,72,140,.32)', 0.05); c.restore(); }
+  function stormFloor(c, X, Y, T, h, h2, x, y) { const R = rnd(x * 3089 + y * 65537 + 79); c.save(); c.beginPath(); c.rect(X, Y, T, T); c.clip();
+    const g = c.createLinearGradient(X, Y, X, Y + T); g.addColorStop(0, 'rgba(170,190,215,.1)'); g.addColorStop(1, 'rgba(0,0,0,.2)'); c.fillStyle = g; c.fillRect(X, Y, T, T);
+    c.strokeStyle = 'rgba(255,212,71,.42)'; c.lineWidth = Math.max(1, T * 0.03); c.lineCap = 'square'; c.beginPath(); const k = hh(x, y, 83); if (k < 0.5) { c.moveTo(X, Y + T * 0.5); c.lineTo(X + T * 0.5, Y + T * 0.5); c.lineTo(X + T * 0.5, Y + (k < 0.25 ? 0 : T)); } else { c.moveTo(X + T * 0.5, Y); c.lineTo(X + T * 0.5, Y + T * 0.5); c.lineTo(k < 0.75 ? X + T : X, Y + T * 0.5); } c.stroke();
+    if (R() < 0.3) { c.fillStyle = 'rgba(255,240,170,.75)'; c.beginPath(); c.arc(X + T * 0.5, Y + T * 0.5, Math.max(1, T * 0.04), 0, TAU); c.fill(); }
+    bevel(c, X, Y, T, 'rgba(183,134,11,.3)', 0.06); c.restore(); }
+  BIOMES.cathlight = land({ name: 'The Radiant Nave', dark: 0.03, bg: '#241A2A', accent: '#FFB3E0', light: '#FFE7F4', bridgeCol: BONE_HI, deco: GOLD_HI, fog: '#241A2A', darkRGB: '36,26,42',
+    floor: ['#ECE6DC', '#E6DFD3', '#F3EEE6'], grout: '#B89A60', hi: '#FFFFFF', top: '#F4EEE2', face: '#E6DECD', faceD: '#9E9177', cliff: '#2C2232', grade: 'rgba(255,179,224,.05)', wallBand: GOLD_HI, floorFn: marbleFloor });
+  BIOMES.cathdark = land({ name: 'The Eclipsed Crypt', dark: 0.24, bg: '#06040B', accent: '#9C88D6', light: '#D0C4FF', bridgeCol: '#3B2F63', deco: '#9C88D6', fog: '#06040B', darkRGB: '6,4,11',
+    floor: ['#17111F', '#140F1C', '#1A1424'], grout: '#0A0712', hi: '#3B2F63', top: '#2E2546', face: '#2A2238', faceD: '#0E0A16', cliff: '#06040B', grade: 'rgba(156,136,214,.04)', wallBand: '#6C5AA6', floorFn: cryptFloor });
+  BIOMES.cathstorm = land({ name: 'The Storm Belfry', dark: 0.14, bg: '#0A0D14', accent: '#FFD447', light: '#FFF1B0', bridgeCol: '#7A6338', deco: '#C9A45A', fog: '#0A0D14', darkRGB: '10,13,20',
+    floor: ['#3A4150', '#363D4B', '#3F4656'], grout: '#1A1E27', hi: '#6E7890', top: '#4A5264', face: '#3D4454', faceD: '#1A1E27', cliff: '#0A0D14', grade: 'rgba(255,212,71,.03)', wallBand: '#B7860B', floorFn: stormFloor });
+  BIOME_ORDER.push('cathlight', 'cathdark', 'cathstorm');
+  DARK_COL.cathlight = '36,26,42'; DARK_COL.cathdark = '6,4,11'; DARK_COL.cathstorm = '10,13,20';
+  ROOM_SHAPES.cathlight = ['oval', 'oval', 'ring', 'oval']; ROOM_SHAPES.cathdark = ['oval', 'islands', 'oval', 'ring']; ROOM_SHAPES.cathstorm = ['ring', 'oval', 'islands', 'oval'];
+  BOSS_ARENA.cathlight = BOSS_ARENA.cathdark = BOSS_ARENA.cathstorm = 'oval';
+  if (typeof DECALS !== 'undefined') { DECALS.cathlight = [['cathstar', 0.025]]; DECALS.cathdark = [['cathring', 0.02]]; DECALS.cathstorm = [['cathring', 0.015]]; }
 
   /* ======================= the brood ======================= */
-  const BIO = ['coffincity', 'orrery', 'funeral'];
+  const BIO = ['coffincity', 'orrery', 'funeral', 'cathlight', 'cathdark', 'cathstorm'];   // v485 YC: + the three dungeons' lands
   Object.assign(MON, {
     paradoxmite: { name: 'Paradox mite', from: 999, hp: 200, spd: 1.9, r: 0.42, dmg: 22 /* v484 XD: 18 -> 22 */, xp: 20, coin: 1.0, color: BONE, bio: BIO, tip: 'A black teardrop hanging between two halves of a porcelain shell, on four thin gold legs. Its shadow follows one second late. Its pounce marks a short lane: the body strikes it first (1), then its late shadow repeats the same lane (2). Stay out of the lane until both have landed.', kit: [] },
     choirlessmouth: { name: 'Choirless mouth', from: 999, hp: 380, spd: 0.9, r: 0.7, dmg: 20, xp: 22, coin: 1.2, color: BONE, bio: BIO, tip: 'A broad ivory bowl on three black legs, a gold slit under its rim. It swallows a small projectile (one of yours, if one reaches it while it gapes) and spits it from the wall opening that carries the same tooth symbol. The opening shows the lane before it fires.', kit: [] },
@@ -392,6 +435,36 @@ const CATH = { PAL: { BONE: '#E5DFC9', BONE_HI: '#FBF7EA', BONE_D: '#A9A28C', PL
       c.save(); c.translate(fx + r * 0.04, top); c.rotate(plate); c.beginPath(); c.moveTo(0, 0); c.lineTo(r * 0.34, r * 0.08); c.lineTo(r * 0.4, hgt * 0.95); c.lineTo(0, hgt * 1.04); c.closePath(); c.fillStyle = porcelain(c, r * 0.6, r * 0.1, hgt * 0.3); c.fill(); stroke(c, lw); c.restore(); joint(c, fx + r * 0.04, top, r * 0.07); },
   });
   Object.assign(EXT, { paradoxmite: 3.0, choirlessmouth: 2.8, worldleech: 3.0, unbornpilgrim: 3.0, coffinrunner: 3.6 }); Object.assign(NF, { paradoxmite: 6, choirlessmouth: 6, worldleech: 6, unbornpilgrim: 6, coffinrunner: 6 });
+  /* v485 YC: the brood's ELEMENT VARIANTS for the three dungeons. One key per species (every rule, tell and test keeps working);
+     a variant is told apart by its own m.color (DunArt.monSprite caches type x size x frame x COLOUR x mode, and a painter sees
+     o.color), the same colour for all five species of an element. On a dungeon stage every monster of the five gets, the first
+     moment it exists: m.color = ELV[v].color, m.cathV = 'l' | 'd' | 't', m.cathEl = the E8 element ('light' | 'dark' | 'thunder').
+     The GPU colourways are CATH_BROOD's (20zzk5); here the plain 2D sprites take a tint (multiply + screen over the original
+     picture, its own alpha kept). The game has no monster weakness / resistance by element: m.cathEl is data (names, colours) */
+  const ELV = {
+    l: { id: 'l', el: 'light', biome: 'cathlight', name: 'Radiant', color: '#FFF4EA', mul: '#FFE2F0', scr: '#2A1420', shot: '#FFB3E0', core: '#FFF4FA' },
+    d: { id: 'd', el: 'dark', biome: 'cathdark', name: 'Eclipsed', color: '#2B2140', mul: '#7464A8', scr: '#0C0616', shot: '#9C88D6', core: '#EDE6FF' },
+    t: { id: 't', el: 'thunder', biome: 'cathstorm', name: 'Storm', color: '#5A6272', mul: '#A7B0C4', scr: '#1E1A00', shot: '#FFD447', core: '#FFFBE0' } };
+  const VARIANT_COL = {}; for (const k in ELV) VARIANT_COL[ELV[k].color] = ELV[k].el;
+  const ELV_OF_COL = {}; for (const k in ELV) ELV_OF_COL[ELV[k].color] = k;
+  const ELV_BIO = { cathlight: 'l', cathdark: 'd', cathstorm: 't' };
+  const elvOf = col => ELV_OF_COL[col] || null;
+  const BROOD = { paradoxmite: 1, choirlessmouth: 1, worldleech: 1, unbornpilgrim: 1, coffinrunner: 1 };
+  let tintTmp = null;
+  const tinted = base => function (c, r, ph, o) { const v = o && ELV_OF_COL[o.color]; base.call(this, c, r, ph, o); if (!v) return;
+    // (only on a sprite's own canvas, drawn about its centre: a painter called into another picture is left as it is)
+    const cv = c.canvas; if (!cv || !c.getTransform) return; const w = cv.width, h = cv.height, M = c.getTransform(); if (M.a !== 1 || M.d !== 1 || M.b || M.c || Math.abs(M.e - w / 2) > 1 || Math.abs(M.f - h / 2) > 1) return;
+    const E = ELV[v]; if (!tintTmp || tintTmp.width < w || tintTmp.height < h) { tintTmp = document.createElement('canvas'); tintTmp.width = Math.max(w, tintTmp ? tintTmp.width : 0); tintTmp.height = Math.max(h, tintTmp ? tintTmp.height : 0); }
+    const t = tintTmp.getContext('2d'); t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.clearRect(0, 0, tintTmp.width, tintTmp.height); t.drawImage(cv, 0, 0);
+    t.globalCompositeOperation = 'multiply'; t.fillStyle = E.mul; t.fillRect(0, 0, w, h); t.globalCompositeOperation = 'screen'; t.fillStyle = E.scr; t.fillRect(0, 0, w, h);
+    t.globalCompositeOperation = 'destination-in'; t.drawImage(cv, 0, 0); t.globalCompositeOperation = 'source-over';
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.drawImage(tintTmp, 0, 0, w, h, 0, 0, w, h); c.restore(); };
+  for (const k in BROOD) MP[k] = tinted(MP[k]);
+  /* a monster of the five takes its stage's variant (and the stage's own numbers: S.cathK { hp, dmg }), once */
+  function stampV(m, V, K) { if (!m || m.cathV0) return; m.cathV0 = 1; if (!BROOD[m.type] || m.boss || m.fobj) return;
+    m.cathV = V.id; m.cathEl = V.el; m.color = V.color;
+    if (K) { if (K.hp && K.hp !== 1) { m.maxhp *= K.hp; m.hp *= K.hp; if (m.shieldMax) { m.shieldMax *= K.hp; m.shield = (m.shield || 0) * K.hp; } } if (K.dmg && K.dmg !== 1) m.dmg *= K.dmg; } }
+  Object.assign(CATH, { ELV, VARIANT_COL, ELV_BIO, elvOf, stampV });
 
   /* ---- their rules ---- */
   const { mon, keepRange } = DunAI;
@@ -422,7 +495,7 @@ const CATH = { PAL: { BONE: '#E5DFC9', BONE_HI: '#FBF7EA', BONE_D: '#A9A28C', PL
        gulps a mote of its own. Its paired wall opening (the same tooth symbol) shows the output lane, then spits */
     choirlessmouth(m, A, X) { const C = ctx(X), RX = C.X, me = RX.me; if (!m.op || m.op.gone) pairOpening(C, m); const q = m.op;
       if (m.sp) { const S = m.sp; S.t += A.dt; q.k = clamp(S.t / MOUTH.lead, 0, 1); m.mode = S.fired ? 'spit' : 'full'; m.held = !S.fired;
-        if (!S.fired && S.t >= MOUTH.lead) { S.fired = true; q.k = 1; m.spits = (m.spits || 0) + 1; RX.eshot(q.x, q.y - 0.2, S.a, MOUTH.speed, { dmg: m.dmg * (S.pet ? 1.25 : 1), color: GOLD_HI, core: BONE_HI, r: 0.22, style: 'orb', src: m, life: S.len / MOUTH.speed + 0.1 }); sfx(RX, 'pop'); }
+        if (!S.fired && S.t >= MOUTH.lead) { S.fired = true; q.k = 1; m.spits = (m.spits || 0) + 1; RX.eshot(q.x, q.y - 0.2, S.a, MOUTH.speed, { dmg: m.dmg * (S.pet ? 1.25 : 1), color: m.cathV ? ELV[m.cathV].shot : GOLD_HI, core: m.cathV ? ELV[m.cathV].core : BONE_HI /* v485 YC: a variant spits in its element's colour */, r: 0.22, style: 'orb', src: m, life: S.len / MOUTH.speed + 0.1 }); sfx(RX, 'pop'); }
         if (S.t >= MOUTH.lead + 0.45) { m.sp = null; m.held = false; q.lane = null; q.k = 0; m.mode = null; m.cd = MOUTH.rest + Math.random() * 1.2; }
         return; }
       if (m.gp) { const G = m.gp; G.t += A.dt; m.mode = 'gulp'; q.k = 0.25;
@@ -494,7 +567,7 @@ const CATH = { PAL: { BONE: '#E5DFC9', BONE_HI: '#FBF7EA', BONE_D: '#A9A28C', PL
       if (m.type === 'paradoxmite' && m.sh && (Math.abs(m.sh.x - m.x) + Math.abs(m.sh.y - m.y) > 0.05 || m.pn)) { const Xs = X.sx(m.sh.x), Ys = X.sy(m.sh.y), r = m.r * T; c.save(); c.fillStyle = 'rgba(8,5,16,.5)'; ell(c, Xs, Ys + r * 0.6, r * 0.95, r * 0.3); c.fill(); c.globalAlpha = 0.42; c.fillStyle = '#0A0714'; ell(c, Xs, Ys - r * 0.35 - (m.sh.z || 0) * T, r * 0.6, r * 0.72); c.fill(); c.restore(); }
       if (m.type === 'worldleech' && m.tether) { const s = m.tether, x0 = X.sx(m.x), y0 = X.sy(m.y) - T * 0.3, x1 = X.sx(s.x), y1 = X.sy(s.y), t = (typeof reduceMotion !== 'undefined' && reduceMotion) || lowFx() ? 0 : C.t; c.save();   /* (reduced motion: the tether holds still) */ c.globalCompositeOperation = 'lighter'; c.shadowColor = MINT; c.shadowBlur = T * 0.25; c.strokeStyle = rgba(MINT_HI, 0.85); c.lineWidth = Math.max(1.5, T * 0.06); c.lineCap = 'round'; c.beginPath(); for (let i = 0; i <= 14; i++) { const u = i / 14, w = Math.sin(u * PI) * Math.sin(u * 9 - t * 5) * T * 0.16, nx = -(y1 - y0), ny = x1 - x0, nl = Math.hypot(nx, ny) || 1, px = x0 + (x1 - x0) * u + nx / nl * w, py = y0 + (y1 - y0) * u + ny / nl * w; i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke(); c.restore(); } } }
   function broodOver(c, C) { const X = C.X, T = X.Tz();
-    for (const m of X.mons) if (!m.dead && m.type === 'choirlessmouth' && m.op && m.gpu !== C.fr) icon(c, 'tooth' + (1 + (m.sym % 3)), X.sx(m.x), X.sy(m.y) - m.r * T * 1.7, T * 0.4, m.mode === 'gulp' || m.mode === 'full' ? GOLD_HI : GOLD);   // (the tooth symbol it shares with its wall opening)
+    for (const m of X.mons) if (!m.dead && m.type === 'choirlessmouth' && m.op && m.gpu !== C.fr) icon(c, 'tooth' + (1 + (m.sym % 3)), X.sx(m.x), X.sy(m.y) - m.r * T * 1.7, T * 0.4, m.mode === 'gulp' || m.mode === 'full' ? (OPC[C.elv] ? OPC[C.elv].symHi : GOLD_HI) : (OPC[C.elv] ? OPC[C.elv].sym : GOLD) /* v485 YC: a dungeon's element colours */);   // (the tooth symbol it shares with its wall opening)
     for (const m of X.mons) { if (m.dead || !m.pilSh || m.pilSh.gpu === C.fr || m.gpu === C.fr) continue; const Xs = X.sx(m.x), Ys = X.sy(m.y) - m.r * T * 0.5, R = m.r * T * 1.45, k = clamp(m.pilSh.t / 0.6, 0, 1); c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(Xs, Ys, R * 0.4, Xs, Ys, R); g.addColorStop(0, rgba(MINT, 0)); g.addColorStop(0.8, rgba(MINT, 0.16 * k)); g.addColorStop(1, rgba(MINT_HI, 0.5 * k)); c.fillStyle = g; c.beginPath(); c.arc(Xs, Ys, R, 0, TAU); c.fill();
       for (let i = 0; i < 3; i++) { const a = -PI / 2 + i * TAU / 3; c.strokeStyle = rgba(BONE_HI, 0.5 * k); c.lineWidth = Math.max(1.2, T * 0.04); c.beginPath(); c.arc(Xs, Ys, R, a - 0.7, a + 0.7); c.stroke(); } c.restore(); } }
   Object.assign(CATH, { shield, unshield, pairOpening });
@@ -540,31 +613,55 @@ const CATH = { PAL: { BONE: '#E5DFC9', BONE_HI: '#FBF7EA', BONE_D: '#A9A28C', PL
      opening banner is raised, so both stood stacked. A banner raised while the card shows now waits until the card has gone */
   const oneCard = X => { if (!X || !X.banner || X.banner.cathOne) return; const b = X.banner, f = function (...a) { const g = X.g; if (g && g.intro > 0.05 && X.after) X.after(g.intro + 0.2, () => b.apply(X, a)); else return b.apply(X, a); }; f.cathOne = true; X.banner = f; };
   const trial = (P0, biome, par) => Object.assign({ biome }, P0, { kind: 'puzzle', trial: true, par }, P0.make ? { make(X, self, H) { oneCard(X); return P0.make.call(this, X, self, H); } } : {});
+  /* v485 YC: an elemental dungeon: the engine's standard generated floor (kind 'fight': rooms and corridors, finite rolled packs
+     of the five species only (S.mobsOnly), no mini boss), cleared to open the way on. S.elv picks the brood's colourway; S.cathK
+     { hp, dmg } is the dungeon's own share of its monsters' health and blows (on top of the rift's monEase / monHpK, which the
+     sections share), measured with tests/_xd-bench.js against Rift 11's fight floors */
+  const dungeon = (v, name, introSub, mobs, cathK, par) => ({ kind: 'fight', biome: ELV[v].biome, elv: v, name, introSub, goal: 'Clear the dungeon: every monster', how: `The ${ELV[v].name.toLowerCase()} brood: the five species of the cathedral in the colours of ${E8[ELV[v].el] ? E8[ELV[v].el].name : ELV[v].el}. Clear every monster; the far door then opens.`,
+    mobs, mobsOnly: true, mini: null, noMini: true, mod: null, cathK, par });
   const Rf = defRift({
     ease: 0.55, monEase: 3.63, monHpK: 0.237,   // v484 XD: measured with tests/_xd-bench.js (tests/_kd-bench.js's terms + a practised player for the sections and the counters), like for like: the sections' combat per minute ~125 of Rift 11's normal combat, no single blow over ~82% of the pet's health (the mite's pounce at the top of it): the packs' blows 3.63 and health 0.86 of the floor's (monEase x monHpK), the species' rests and blows below. Provisional before: monEase 1.144, monHpK 0.795
     liveCap: 24, trialPuzzle: true,
     id: 'threshold', n: 12, name: 'The Cathedral of Uncreation', lvl: 100, sigil: 'Passage', biome: 'coffincity', aff: ['light', 'dark'], region: 'the swallowed mountain',
     blurb: 'The twelfth rift has swallowed a mountain and grown a cathedral round an unborn universe. Turn the city inside its coffin, make one living circuit of four dead worlds, rehearse tomorrow\'s funeral, and seal the last passage.', gate: null,
-    stageNote: 'Six stages: three sections, each a puzzle of its own with a few finite packs, and three beasts: Irix, Ulthess and Orryg, who seals the rift. About fifteen minutes once you know it.',
-    mapNote: 'Six stages: three puzzle sections with a few finite packs, and three beasts. About fifteen minutes once you know it.',
+    stageNote: 'Nine stages: before each section an elemental dungeon to clear (Light, Dark, Thunder), then the section, a puzzle of its own with a few finite packs, then its beast: Irix, Ulthess and Orryg, who seals the rift. About twenty-two to twenty-five minutes once you know it.',   // v485 YC
+    mapNote: 'Nine stages: three elemental dungeons (Light, Dark, Thunder), three puzzle sections with a few finite packs, and three beasts. About twenty-two to twenty-five minutes once you know it.',   // v485 YC
+    monCount: 0.22, typeShare: { coffinrunner: 0.14, choirlessmouth: 0.12 },   // v485 YC: the three dungeons' generated floors only (kind 'fight': the sections' packs are authored and the bosses' adds their own): about 30 monsters a floor, runners and mouths held to a share (and a mouth to a pack, everyStage)
     mons: ['paradoxmite', 'choirlessmouth', 'worldleech', 'unbornpilgrim', 'coffinrunner'], sealing: SEALING,
     stages: [
+      // v485 YC: nine stages: an elemental dungeon before each section (0 Light, 3 Dark, 6 Thunder; the Thunder one the hardest)
+      dungeon('l', 'The Radiant Nave', 'White marble and rose light: clear every monster', ['paradoxmite', 'unbornpilgrim', 'paradoxmite', 'choirlessmouth', 'worldleech', 'unbornpilgrim', 'coffinrunner', 'paradoxmite'], { hp: 0.585, dmg: 0.77 }, 150),
       trial(ST.COFFIN || placeholder('The City Inside the Coffin', 'Defeat the gallery\'s guards', ['paradoxmite', 'paradoxmite', 'choirlessmouth', 'unbornpilgrim']), 'coffincity', 135),
       bossStage('irix', { biome: 'coffincity', room: 'The Forecourt', bossName: 'Irix, the Walking Cathedral', par: 105 }),
+      dungeon('d', 'The Eclipsed Crypt', 'Black obsidian under a dark sun: clear every monster', ['paradoxmite', 'choirlessmouth', 'worldleech', 'paradoxmite', 'unbornpilgrim', 'coffinrunner', 'worldleech', 'paradoxmite'], { hp: 0.7, dmg: 0.7 }, 150),   // v485 YC
       trial(ST.ORRERY || placeholder('The Orrery of Stillborn Worlds', 'Defeat the dais\'s guards', ['worldleech', 'worldleech', 'choirlessmouth', 'choirlessmouth'], (X, self, H, p) => [-4, 4].map((dx, i) => hold(X, { x: p.x + dx, y: p.y + 4, r: 1.3, need: 3, socket: true, sym: i ? 'light' : 'growth', label: 'A test socket' }))), 'orrery', 135),
       bossStage('ulthess', { biome: 'orrery', room: 'The Observatory Disc', bossName: 'Ulthess, the Widow of Worlds', par: 120 }),
+      dungeon('t', 'The Storm Belfry', 'Storm slate and live gold: clear every monster', ['coffinrunner', 'paradoxmite', 'paradoxmite', 'choirlessmouth', 'coffinrunner', 'paradoxmite', 'worldleech', 'unbornpilgrim'], { hp: 0.62, dmg: 0.8 }, 160),   // v485 YC
       trial(ST.FUNERAL || placeholder('The Funeral of Tomorrow', 'Defeat the hall\'s guards', ['coffinrunner', 'paradoxmite', 'paradoxmite', 'paradoxmite']), 'funeral', 120),
       bossStage('orryg', { biome: 'funeral', room: 'The Birth Chamber', bossName: 'Orryg, the Unborn Infinity', seal: true, par: 255 }),
     ],
   });
   /* every stage: the holds, tells, sockets, openings and packs run here and are drawn here (2D) unless the GPU took them */
   Rf.everyStage = (X, self, H) => { const C = ctx(X); C.X = X; C.live = true; CUR = C; const quiet = !!(self.S && self.S.kind !== 'boss'); let ambT = 1.5, ambN = 0;
-    return { CATH, C, H,
-      update(dt) { CUR = C; C.t += dt; if (C.unwinding) C.unwind = Math.min(1, C.unwind + dt / 6);
+    // v485 YC: a dungeon stage's variant: every monster of the five, the first moment it exists (made with the floor, held back in
+    // g.reserve by the live cap, or made later by an event), takes its colourway and the dungeon's own numbers
+    const V = self.S && self.S.elv && ELV[self.S.elv] || null, VK = V ? self.S.cathK || null : null;
+    // (and the bowls never crowd a room: at most one mouth to a pack and to a room, two in a big room; a mouth over the cap becomes
+    // another of the dungeon's species, the one its pack has least of, before it is ever seen)
+    const mouthN = {}, alt = V ? (self.S.mobs || []).filter(t => t !== 'choirlessmouth' && MON[t]) : [];
+    const capMouth = m => { if (m.type !== 'choirlessmouth' || !alt.length || m.boss || m.fobj) return; const rm = X.M && X.M.rooms && X.M.rooms[m.room], big = rm && rm.w * rm.h >= 220 ? 2 : 1, kp = 'p' + m.pack, kr = 'r' + m.room;
+      let over = (mouthN[kp] || 0) >= 1 || (mouthN[kr] || 0) >= big; if (m.pack == null && m.room == null) over = X.mons.some(q => q !== m && !q.dead && q.type === 'choirlessmouth' && Math.hypot(q.x - m.x, q.y - m.y) < 7);
+      if (!over) { mouthN[kp] = (mouthN[kp] || 0) + 1; mouthN[kr] = (mouthN[kr] || 0) + 1; return; }
+      const have = {}; for (const q of X.mons.concat((X.g && X.g.reserve) || [])) if (q.pack === m.pack && q !== m) have[q.type] = (have[q.type] || 0) + 1; let t = alt[0]; for (const u of alt) if ((have[u] || 0) < (have[t] || 0)) t = u;
+      const A = MON[m.type], B = MON[t]; m.type = t; m.hp *= B.hp / A.hp; m.maxhp *= B.hp / A.hp; m.dmg *= B.dmg / A.dmg; m.spd *= B.spd / A.spd; m.r = B.r * (m.elite ? 1.35 : 1); m.xp *= B.xp / A.xp; m.mv = B.fly ? 1 : 0; if (m.ename) m.ename = m.ename.replace(A.name, B.name); };
+    const stampAll = () => { if (!V) return; const L = X.mons; for (let i = 0; i < L.length; i++) if (!L[i].cathV0) { capMouth(L[i]); stampV(L[i], V, VK); } const Rv = X.g && X.g.reserve; if (Rv) for (let i = 0; i < Rv.length; i++) if (!Rv[i].cathV0) { capMouth(Rv[i]); stampV(Rv[i], V, VK); } };
+    stampAll(); C.elv = V ? V.id : null;
+    return { CATH, C, H, V,
+      update(dt) { CUR = C; C.t += dt; if (C.unwinding) C.unwind = Math.min(1, C.unwind + dt / 6); stampAll();
         // the cathedral's own sound under the song (the sections only): a slow organic pulse, now and then a distant choral note
         if (quiet && !X.g.won) { ambT -= dt; if (ambT <= 0) { ambT = 2.6; ambN++; sfx(X, 'note', 55, 0.45, 'sine', 0.06); sfx(X, 'note', 55, 0.4, 'sine', 0.035, undefined, 0.3); if (ambN % 4 === 1) { sfx(X, 'note', 220, 2.2, 'sine', 0.022); sfx(X, 'note', 329.6, 2.2, 'sine', 0.016, undefined, 0.05); sfx(X, 'note', 440, 2.0, 'sine', 0.01, undefined, 0.1); } } }
         for (const h of C.holds) holdTick(C, h, dt); tellTick(C, dt); broodTick(C, dt); },
-      drawGround(c) { C.fr++; if (CATH.gl && CATH.gl.ground) { try { CATH.gl.ground(c, X); } catch (e) {} }
+      drawGround(c) { C.fr++; stampAll(); if (CATH.gl && CATH.gl.ground) { try { CATH.gl.ground(c, X); } catch (e) {} }
         for (const h of C.holds) if (h.gpu !== C.fr) holdArt(c, X, h);
         for (const q of C.openings) if (q.gpu !== C.fr) openingArt(c, X, q);
         for (const p of C.tells) if (p.gpu !== C.fr) tellArt(c, X, p);
@@ -574,5 +671,16 @@ const CATH = { PAL: { BONE: '#E5DFC9', BONE_HI: '#FBF7EA', BONE_D: '#A9A28C', PL
         // the order badges of whatever the 2D drew this frame, over everything standing (a GPU owner draws its own)
         const T = X.Tz(); for (const h of C.holds) if (h.gpu !== C.fr && h.n != null) badge(c, X.sx(h.x) + h.r * T * 0.86, X.sy(h.y) - h.r * T * 0.7, Math.max(14, T * 0.5), h.n);
         for (const p of C.tells) if (p.gpu !== C.fr) tellBadge(c, X, p); } }; };
+  /* v485 YC: the save. A v484 save's checkpoints (RS.prog.threshold: the next stage to play; RS.replay.threshold: a sealed rift's
+     replay checkpoint) were indices into the six stages; they move to the same stage of the nine, once, on the load (s.rift.ver
+     .threshold 2 marks it done; a new save starts at 2). 1 Irix -> 2, 2 ORRERY -> 4, 3 Ulthess -> 5, 4 FUNERAL -> 7, 5 Orryg -> 8.
+     0 stays 0: a checkpoint of 0 means nothing of the rift was cleared yet (a fresh start, a restart, or a sealed rift's reset), so
+     the run starts at the new first stage, the Light dungeon. No reward is granted by the move */
+  const MIG6 = [0, 2, 4, 5, 7, 8]; Rf.VER = 2; Rf.mapOld = p => MIG6[Math.max(0, Math.min(5, p | 0))];
+  Rf.migrate = (s, o) => { const r = s && s.rift; if (!r) return; if (!r.ver || typeof r.ver !== 'object') r.ver = {};
+    const was = o && o.rift && o.rift.ver && +o.rift.ver.threshold || 0; if (was >= 2) { r.ver.threshold = 2; return; }
+    if (r.prog && r.prog.threshold != null) r.prog.threshold = Math.min(Rf.stages.length - 1, Rf.mapOld(r.prog.threshold));
+    if (r.replay && r.replay.threshold) r.replay.threshold = Math.min(Rf.stages.length - 1, Rf.mapOld(r.replay.threshold));
+    r.ver.threshold = 2; };
   Object.assign(CATH, { SEALING, placeholder, Rf }); Rf.CATH = CATH;   // (RIFT_BY_ID.threshold.CATH: the tests' way in)
 })();

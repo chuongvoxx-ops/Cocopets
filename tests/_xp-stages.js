@@ -29,7 +29,7 @@ let fails = 0; const ok = (c, s, x) => { console.log((c ? 'ok   ' : 'FAIL ') + s
     Object.assign(X, { step, at, stand, kill, quiet, flood, away, D, mod: () => D().RIFT.self.mod, CATH: () => D().RIFT.self.amb.CATH, DT }); window.__xp = X; });
   let r;
   /* ======================= THE CITY INSIDE THE COFFIN ======================= */
-  if (!only || only === 'coffin') { await T.stage(0); await setup(); await M(() => window.__xp.step(1.6));
+  if (!only || only === 'coffin') { await T.stage(1) /* v485 YC: stage 1 of the nine (was 0) */; await setup(); await M(() => window.__xp.step(1.6));
     r = await M(() => { const { D, mod } = window.__xp, m = mod(), S = m.S; return { mons: D().mons.filter(q => !q.dead).map(q => q.type).sort().join(), ends: Object.values(S.st.rot).join(''), anchor: S.st.anchor, where: S.where, stations: m.stations.length, wins: m.wins.map(w => w.d).join(), blds: m.blds.length, goal: D().RIFT.goal() }; });
     ok(r.mons === 'choirlessmouth,paradoxmite,paradoxmite,unbornpilgrim', 'the gallery is guarded by two mites, a mouth and a pilgrim', r.mons);
     ok(r.ends === '0000' && r.anchor === null && r.where === 'gallery' && r.wins === 'NW,NE,SE,SW' && /guards/.test(r.goal), 'all four districts start north-and-east, nothing anchored; four windows (NW, NE, SE, SW); the goal names the guards', r);
@@ -92,7 +92,7 @@ let fails = 0; const ok = (c, s, x) => { console.log((c ? 'ok   ' : 'FAIL ') + s
     ok(!r.afterSW && r.doors && r.done && r.exit && r.toExit, 'both seals and both districts clear: the cathedral doors open and the street runs on to the exit', r);
     await M(() => new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q)))); }
   /* ======================= THE ORRERY OF STILLBORN WORLDS ======================= */
-  if (!only || only === 'orrery') { await T.stage(2); await setup(); await M(() => window.__xp.step(1.6));
+  if (!only || only === 'orrery') { await T.stage(4) /* v485 YC: stage 4 of the nine (was 2) */; await setup(); await M(() => window.__xp.step(1.6));
     r = await M(() => { const { D, mod } = window.__xp, m = mod(), S = m.S; return { a: m.packA.map(q => q.type).sort().join(), b: m.packB.map(q => q.type).sort().join(), plinths: m.plinths.map(p => p.id).join(), slots: S.slots, sockets: m.sockets.length, known: Object.keys(S.known).length,
       cw: m.sockets.map(s => s.name).join(' > '), sockR: m.sockets.map(s => +Math.hypot(s.x - m.C0.x, s.y - m.C0.y).toFixed(1)).join() }; });
     ok(r.a === 'choirlessmouth,choirlessmouth,worldleech,worldleech' && r.b === 'coffinrunner,paradoxmite,paradoxmite,unbornpilgrim', 'two leeches and two mouths guard the inspection side; a runner, a pilgrim and two mites the storage side', { a: r.a, b: r.b });
@@ -137,7 +137,7 @@ let fails = 0; const ok = (c, s, x) => { console.log((c ? 'ok   ' : 'FAIL ') + s
     ok(r.done && r.charge === '1,1,1,1' && r.exit && r.bridge && r.toExit && r.moreMons === 0, 'all four down: the charge completes at once, the bridge forms to the exit, no further wave', r);
     await M(() => new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q)))); }
   /* ======================= THE FUNERAL OF TOMORROW ======================= */
-  if (!only || only === 'funeral') { await T.stage(4); await setup(); await M(() => window.__xp.step(1.6));
+  if (!only || only === 'funeral') { await T.stage(7) /* v485 YC: stage 7 of the nine (was 4) */; await setup(); await M(() => window.__xp.step(1.6));
     r = await M(() => { const { D, mod } = window.__xp, m = mod(), R = m.R, P = R.P, d = (a, b) => +Math.hypot(a.x - b.x, a.y - b.y).toFixed(2); return { hall: m.hall.map(q => q.type).sort().join(), biers: m.biers.length, eyes: m.eyes.length, plan: R.S.plan, gate: R.S.gate, leverToAnchor: d(P.lever, P.anchor), court: m.FN.R * 2, beat: R.BEAT,
       padsClear: ['veil', 'catch', 'ground'].map(k => d(P.pads[k], P.lever)), recv: Object.keys(P.recv).join() }; });
     ok(r.hall === 'coffinrunner,paradoxmite,paradoxmite,paradoxmite' && r.biers === 3 && r.eyes >= 6, 'a runner and three mites guard the hall of closed eyes; three biers', r);

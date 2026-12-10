@@ -47,11 +47,13 @@ var CATH_SKY = (() => {
   const onSky = [];   // fn(c, V): a 2D drawing right after the far view, under the floors (V: { W, H, T, sx, sy, t, land })
   function ease(dt) { dt = clamp(dt, 0, 0.1); for (const k in ST) { const sp = k === 'breath' ? 6 : k === 'inside' ? 0.45 : 0.6, d = ST[k] - EV[k]; EV[k] += Math.sign(d) * Math.min(Math.abs(d), dt * sp); } if (!stillFx()) ORB += dt * 0.035 * EV.orbit * (1 - EV.still); }
   const reset = () => { for (const k in ST) ST[k] = EV[k] = 0; ORB = 0; };
+  // (v485 YE) the coffin section (its authored view, the entrance beside its way in, the grass): known by its land, whatever its index
+  const isCoffin = st => { try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.threshold, S = Rf && Rf.stages && Rf.stages[st]; return !!(S && S.biome === 'coffincity' && S.kind !== 'boss' && S.kind !== 'fight'); } catch (e) { return false; } };
 
   /* ======================= the pictures (2D, painted once each; units: tiles, the context scaled by P) ======================= */
   const CACHE = new Map();
-  function keep(key, w, h, P, dim, fn) { let s = CACHE.get(key); if (s) return s; const t0 = now(), cv = mkc(w * P, h * P), c = cv.getContext('2d'); if (!c) return null;
-    try { c.setTransform(P, 0, 0, P, 0, 0); fn(c); if (dim > 0) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; const hz = c.createLinearGradient(0, 0, 0, cv.height); hz.addColorStop(0, rgbaS('#171230', dim * 0.85)); hz.addColorStop(0.6, rgbaS('#2A2046', dim)); hz.addColorStop(1, rgbaS('#5A4A7A', Math.min(0.92, dim * 1.3))); c.fillStyle = hz; c.fillRect(0, 0, cv.width, cv.height);   /* (v484 XE takeover: a haze, thicker toward its foot: mist rising from the abyss) */ c.globalCompositeOperation = 'source-over'; } } catch (e) { if (typeof console !== 'undefined') console.warn('CATH_SKY', key, e); cv.width = cv.height = 1; return null; }
+  function keep(key, w, h, P, dim, fn, HZ) { let s = CACHE.get(key); if (s) return s; const t0 = now(), cv = mkc(w * P, h * P), c = cv.getContext('2d'); if (!c) return null; HZ = HZ || ['#171230', '#2A2046', '#5A4A7A'];   // (v485 YE: HZ the haze's colours top / middle / foot: each dungeon its own air)
+    try { c.setTransform(P, 0, 0, P, 0, 0); fn(c); if (dim > 0) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; const hz = c.createLinearGradient(0, 0, 0, cv.height); hz.addColorStop(0, rgbaS(HZ[0], dim * 0.85)); hz.addColorStop(0.6, rgbaS(HZ[1], dim)); hz.addColorStop(1, rgbaS(HZ[2], Math.min(0.92, dim * 1.3))); c.fillStyle = hz; c.fillRect(0, 0, cv.width, cv.height);   /* (v484 XE takeover: a haze, thicker toward its foot: mist rising from the abyss) */ c.globalCompositeOperation = 'source-over'; } } catch (e) { if (typeof console !== 'undefined') console.warn('CATH_SKY', key, e); cv.width = cv.height = 1; return null; }
     s = { cv, w, h, P }; CACHE.set(key, s); STATS.painted++; STATS.paintMs += now() - t0; return s; }
   const star4 = (c, x, y, s, col, core) => { c.fillStyle = col; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU - Math.PI / 2, r = i % 2 ? s * 0.2 : s; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); c.fill(); if (core) { c.fillStyle = core; c.beginPath(); c.arc(x, y, s * 0.2, 0, TAU); c.fill(); } };
   const blob = (c, x, y, r, col, a, sy) => { c.save(); c.translate(x, y); c.scale(1, sy || 1); const g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, rgbaS(col, a)); g.addColorStop(0.5, rgbaS(col, a * 0.4)); g.addColorStop(1, rgbaS(col, 0)); c.fillStyle = g; c.fillRect(-r, -r, r * 2, r * 2); c.restore(); };
@@ -213,9 +215,56 @@ var CATH_SKY = (() => {
     for (const dx of [-0.5, 0, 0.5]) { c.fillStyle = '#EFE7D0'; c.fillRect(x + dx - 0.06, 3.9 - (dx ? 0 : 0.2), 0.12, 0.42); blob(c, x + dx, 3.78 - (dx ? 0 : 0.2), 0.32, '#FFD79A', 0.9); } }
   const STAND_FLAMES = [[0.3, 3.78], [0.8, 3.58], [1.3, 3.78]];
   PIC.stand = (P, v, _, dim) => keep(`stand|${P}|${dim}`, 1.6, 6, P, dim, pStand);
+  /* ---- (v485 YE) THE ELEMENTAL DUNGEONS' FAR VIEWS: the same scenery language, re-coloured and re-mixed per element ----
+     cathlight  the Radiant Nave hangs in a bright rose-gold haze: banks of lit cloud far below, great SUN-DISC ROSE WINDOWS (gold rays,
+                rose glass, a white-gold heart) standing in the haze, the ivory colonnade ring, ivory ribs; rising pale shafts (XE-FX 1001)
+     cathdark   the Eclipsed Crypt: near-black plum, violet stars; ECLIPSED ROUND WINDOWS (a black disc across a violet corona) in shadowed
+                arcades and dark ribs, banks of ink-dark cloud drifting with violet edges
+     cathstorm  the Storm Belfry: slate storm clouds far below lit faintly from beneath, BROKEN SPIRES with copper lightning rods, and
+                SILENT SHEET LIGHTNING moving inside the clouds (YE-FX 1004; none under reduced motion, softer and rarer with fewer effects) */
+  // a picture multiplied by a colour (its own alpha kept): the rift's ivory scenery darkened into the crypt or the storm
+  function mulTint(c, col) { const cv = c.canvas; if (!cv) return; const cp = mkc(cv.width, cv.height); cp.getContext('2d').drawImage(cv, 0, 0); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'multiply'; c.fillStyle = col; c.fillRect(0, 0, cv.width, cv.height); c.globalCompositeOperation = 'destination-in'; c.drawImage(cp, 0, 0); c.restore(); cp.width = cp.height = 1; }
+  // a sun-disc rose window (6 x 6): a halo, a gold rim, sixteen gold mullions between rose-glass petals, a white-gold heart, rays past the rim
+  function pSunWin(c) { const cx = 3, cy = 3, R = 2.05; blob(c, cx, cy, 3, '#FFD8EC', 0.55); blob(c, cx, cy, 2.2, '#FFF4E0', 0.5);
+    c.strokeStyle = 'rgba(242,216,142,.8)'; c.lineCap = 'round'; for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, r1 = R * (i % 2 ? 1.22 : 1.42); c.lineWidth = i % 2 ? 0.03 : 0.055; c.beginPath(); c.moveTo(cx + Math.cos(a) * R * 1.04, cy + Math.sin(a) * R * 1.04); c.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); c.stroke(); }
+    let g = c.createRadialGradient(cx, cy, 0.1, cx, cy, R); g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.25, '#FFE6F2'); g.addColorStop(0.7, '#F49AC8'); g.addColorStop(1, '#C2508F'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill();
+    c.strokeStyle = '#E8C878'; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; c.lineWidth = 0.05; c.beginPath(); c.moveTo(cx + Math.cos(a) * R * 0.34, cy + Math.sin(a) * R * 0.34); c.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); c.stroke(); }
+    c.lineWidth = 0.045; for (let i = 0; i < 16; i++) { const a = (i + 0.5) / 16 * TAU; c.beginPath(); c.arc(cx + Math.cos(a) * R * 0.72, cy + Math.sin(a) * R * 0.72, R * 0.14, 0, TAU); c.stroke(); }
+    for (const [r, w, col] of [[R * 0.34, 0.06, '#E8C878'], [R * 0.56, 0.035, '#E8C878'], [R, 0.16, '#C9A45C'], [R * 1.04, 0.05, '#FFF2D0']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.stroke(); }
+    blob(c, cx, cy, R * 0.5, '#FFFFFF', 0.85); star4(c, cx, cy, R * 0.3, '#FFFFFF', '#FFF6E8'); }
+  // an eclipsed round window (6 x 6): a ring of black-violet stone and silver tracery, a violet corona breaking round a black disc
+  function pEclWin(c, v) { const cx = 3, cy = 3, R = 2.05, ox = v ? 0.32 : 0.06, oy = v ? -0.14 : -0.03; blob(c, cx, cy, 2.9, '#6A52B8', 0.32);
+    c.fillStyle = '#100B1E'; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill();
+    c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 40; i++) { const a = i / 40 * TAU + Math.sin(i * 7.3) * 0.08, r1 = R * (0.82 + 0.14 * Math.abs(Math.sin(i * 3.1))); c.strokeStyle = `rgba(${150 + (i % 3) * 30},${130 + (i % 3) * 20},240,.45)`; c.lineWidth = 0.05 + 0.04 * (i % 2); c.beginPath(); c.moveTo(cx + ox + Math.cos(a) * R * 0.66, cy + oy + Math.sin(a) * R * 0.66); c.lineTo(cx + ox + Math.cos(a) * r1, cy + oy + Math.sin(a) * r1); c.stroke(); }
+      blob(c, cx + ox, cy + oy, R * 0.86, '#B8A4FF', 0.55); c.restore();
+    c.fillStyle = '#05030A'; c.beginPath(); c.arc(cx + ox, cy + oy, R * 0.64, 0, TAU); c.fill(); c.strokeStyle = 'rgba(228,218,255,.8)'; c.lineWidth = 0.035; c.beginPath(); c.arc(cx + ox, cy + oy, R * 0.645, Math.PI * 0.9, Math.PI * 1.55); c.stroke();
+    for (const [r, w, col] of [[R, 0.24, '#2A2140'], [R, 0.05, '#B9A8E6'], [R * 1.1, 0.04, '#6A5C90']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.stroke(); }
+    c.fillStyle = '#B9A8E6'; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; c.beginPath(); c.arc(cx + Math.cos(a) * R * 1.0, cy + Math.sin(a) * R * 1.0, 0.07, 0, TAU); c.fill(); } }
+  // a bank of cloud (14 x 5): v 0 rose and ivory lit from above (the nave), 1 ink with violet edges (the crypt), 2 storm slate (the belfry)
+  function pCloud(c, v) { const C = [['#FFE6F0', '#C88AAE', '#FFFFFF'], ['#2A2048', '#07050E', '#8E78D8'], ['#7486A6', '#121824', '#DCE6FF']][v % 3]; cumulus(c, 7, 3.0, 13, 3.4, C[0], C[1], C[2], 91 + v * 7, v === 1 ? 0.9 : 1);
+    if (v === 2) { for (let i = 0; i < 5; i++) blob(c, 2 + i * 2.5, 4.2, 1.6, '#0A0E16', 0.45, 0.5); blob(c, 4.5, 3.2, 1.6, '#FFE79A', 0.1, 0.6); blob(c, 9.6, 2.8, 1.2, '#C8D8FF', 0.14, 0.6); } }
+  // a broken spire with a lightning rod (3 x 12; v 1 an intact needle): slate, gold-lit lancets, copper bands, the rod and its coil on top
+  function pBSpire(c, v) { const W = 3, H = 12, cx = W / 2, bw = v ? 1.2 : 1.9, top = v ? 2.6 : 4.4;
+    const stone = (x0, x1) => { const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, '#7A8498'); g.addColorStop(0.35, '#3E4656'); g.addColorStop(1, '#141820'); return g; };
+    c.fillStyle = stone(cx - bw / 2, cx + bw / 2); c.beginPath(); c.moveTo(cx - bw / 2, H); c.lineTo(cx - bw / 2, top + 0.6); if (v) { c.lineTo(cx, top - 1.6); c.lineTo(cx + bw / 2, top + 0.6); } else { c.lineTo(cx - bw * 0.3, top + 0.1); c.lineTo(cx - bw * 0.12, top + 0.5); c.lineTo(cx + bw * 0.05, top - 0.3); c.lineTo(cx + bw * 0.22, top + 0.35); c.lineTo(cx + bw / 2, top + 0.05); } c.lineTo(cx + bw / 2, H); c.closePath(); c.fill();
+    for (let k = 0; k < 3; k++) { const wy = top + 1.6 + k * 2.4, ww = bw * 0.24; blob(c, cx, wy + 0.5, ww * 2.6, '#FFD447', 0.35); c.fillStyle = k === 1 ? '#3A3010' : '#FFE79A'; ptArch(c, cx - ww / 2, cx + ww / 2, wy, wy + 1.1); c.fill(); }
+    c.fillStyle = '#C8743E'; for (const y of [top + 1.1, H - 2.2, H - 0.5]) c.fillRect(cx - bw / 2 - 0.06, y, bw + 0.12, 0.12);
+    const rt = top - (v ? 3.2 : 2.6), rb = v ? top - 1.4 : top + 0.2; c.strokeStyle = '#D8A060'; c.lineWidth = 0.08; c.beginPath(); c.moveTo(cx, rb); c.lineTo(cx, rt); c.stroke();
+    c.strokeStyle = '#C8743E'; c.lineWidth = 0.05; for (let i = 0; i < 6; i++) { const y = rb - 0.25 - i * 0.2; c.beginPath(); c.ellipse(cx, y, 0.2, 0.06, 0, 0, TAU); c.stroke(); }
+    c.strokeStyle = '#FFD447'; c.lineWidth = 0.05; for (const d of [-1, 0, 1]) { c.beginPath(); c.moveTo(cx, rt + 0.1); c.lineTo(cx + d * 0.22, rt - 0.3 + Math.abs(d) * 0.1); c.stroke(); } blob(c, cx, rt - 0.1, 0.5, '#FFE79A', 0.7); }
+  const HZ_L = { cathlight: ['#6A4460', '#8A5A7C', '#D8A8C4'], cathdark: ['#05030A', '#100A1E', '#2A2048'], cathstorm: ['#0A0E16', '#161E2C', '#34425A'] };
+  PIC.sunwin = (P, v, _, dim) => keep(`sunwin|${P}|${dim}`, 6, 6, P, dim * 0.4, pSunWin, HZ_L.cathlight);
+  PIC.eclwin = (P, v, _, dim) => keep(`eclwin|${v}|${P}|${dim}`, 6, 6, P, dim * 0.5, c => pEclWin(c, v), HZ_L.cathdark);
+  PIC.cloud = (P, v, _, dim) => keep(`cloud|${v}|${P}|${dim}`, 14, 5, P, v === 0 ? dim * 0.35 : dim * 0.6, c => pCloud(c, v), HZ_L[['cathlight', 'cathdark', 'cathstorm'][v % 3]]);
+  PIC.bspire = (P, v, _, dim) => keep(`bspire|${v}|${P}|${dim}`, 3, 12, P, dim * 0.8, c => pBSpire(c, v), HZ_L.cathstorm);
+  PIC.darcade = (P, v, _, dim) => keep(`darcade|${P}|${dim}`, 14, 3.4, P, dim, c => { pArcade(c); mulTint(c, '#5A4A88'); }, HZ_L.cathdark);
+  PIC.lcolon = (P, v, _, dim) => keep(`lcolon|${P}|${dim}`, 16, 5, P, dim * 0.4, c => { pColon(c); mulTint(c, '#FFE8F0'); }, HZ_L.cathlight);
+  PIC.ruinS = (P, v, _, dim) => keep(`ruinS|${v}|${P}|${dim}`, 12, 10, P, dim, c => { pRuin(c, v); mulTint(c, '#7E8EA8'); }, HZ_L.cathstorm);
+  const RIBT = { cathdark: '#4E4272', cathstorm: '#7A8498', cathlight: '#FFF0F4' };   // (the ribs re-coloured per element)
+  PIC.ribT = (P, v, h, dim, land) => keep(`ribT|${land}|${v}|${h}|${P}|${dim}`, h * 0.66, h, P, land === 'cathlight' ? dim * 0.4 : dim, c => { pRib(c, h, v); mulTint(c, RIBT[land] || '#FFFFFF'); }, HZ_L[land]);
   const FLAMES = [];   // [x, y, r] screen px of the candles laid this frame (their light is laid in the ground pass)
   const ANCH = {
-    coffincity: st => st !== 0 ? null : { A: [21, 12], items: [['district', 0, -8.4, 10, 1.1, 0.6, 'NW'], ['district', 1, -2.4, 11, 1.1, 0.6, 'NE'], ['district', 3, 3.6, 11, 1.1, 0.6, 'SE'], ['district', 2, 9.6, 10, 1.1, 0.6, 'SW'], ['entrance', 0, 0.5, 12, 0.66, 0.5]] },
+    coffincity: st => !isCoffin(st) ? null : { A: [21, 12], items: [['district', 0, -8.4, 10, 1.1, 0.6, 'NW'], ['district', 1, -2.4, 11, 1.1, 0.6, 'NE'], ['district', 3, 3.6, 11, 1.1, 0.6, 'SE'], ['district', 2, 9.6, 10, 1.1, 0.6, 'SW'], ['entrance', 0, 0.5, 12, 0.66, 0.5]] },
     orrery: () => { const it = [['colon', 0, -10, -13, 1.2, 0.55], ['colon', 0, 10, -13, 1.2, 0.55, 0, 1], ['colon', 0, -13, 4, 1.1, 0.55], ['colon', 0, 13, 4, 1.1, 0.55, 0, 1], ['colon', 0, 0, 19, 1.3, 0.55]];
       WORLDS.forEach((w, i) => { const a = -Math.PI / 2 + (i + 0.5) / 6 * TAU + ORB; it.push(['gworld', i, Math.cos(a) * 10.5, Math.sin(a) * 13 - 1, 3.6 + (i % 3) * 0.5, 0.42]); }); return { A: [23.5, 26.5], items: it }; },
     funeral: () => { const it = [['pearl', 0, 0, -21, 2.1, 0.45], ['rib', 0, -14, -4, 17, 0.6], ['rib', 1, 14, -4, 17, 0.6, 0, 1], ['rib', 2, -16, 8, 15, 0.6], ['rib', 3, 16, 8, 15, 0.6, 0, 1], ['rib', 4, -13, 19, 13, 0.6], ['rib', 5, 13, 19, 13, 0.6, 0, 1],
@@ -251,12 +300,26 @@ var CATH_SKY = (() => {
     funeral: { gap: 'cathfun', old: 'cathdeep', L: 'fun', mode: 2, per: 44, rowH: 30, void: '#060409', top: '#1E1228', haze: CORAL, star: 0.35,
       items: [['const', 0, 3, 22, 4, 1.6], ['pearl', 0, 3, 22, 12, 1.5], ['const', 0, 3, 3, 22, 1.4],
         ['rib', 0, 2, 9, 9, 19], ['rib', 1, 2, 35, 9, 19, 0, 1], ['rib', 2, 2, 15, 14, 14], ['rib', 3, 2, 29, 14, 14, 0, 1], ['eye', 0, 2, 4, 5, 1.5], ['eye', 0, 2, 40, 6, 1.5], ['stair', 0, 2, 37, 25, 1.0], ['eye', 0, 2, 22, 26, 1.2],
-        ['rib', 4, 1, 2, 24, 13], ['rib', 5, 1, 42, 22, 13, 0, 1], ['eye', 0, 1, 12, 27, 1.9], ['eye', 0, 1, 31, 3, 1.8], ['district', 1, 1, 22, 20, 0.9, 2]] } };
+        ['rib', 4, 1, 2, 24, 13], ['rib', 5, 1, 42, 22, 13, 0, 1], ['eye', 0, 1, 12, 27, 1.9], ['eye', 0, 1, 31, 3, 1.8], ['district', 1, 1, 22, 20, 0.9, 2]] },
+    // (v485 YE) the three elemental dungeons (blooms: the void tile's own clouds [colour, alpha, count])
+    cathlight: { gap: 'cathlit', old: 'cathdeep', L: 'lit', mode: 0, per: 46, rowH: 32, void: '#5A3852', top: '#F6D2E2', haze: '#FFC8E0', star: 0.15, blooms: [['#FFD2E8', 0.16, 7], ['#FFF0D8', 0.14, 5], ['#8A4A74', 0.2, 3]],
+      items: [['cloud', 0, 3, 8, 26, 1.4], ['cloud', 0, 3, 30, 10, 1.3], ['cloud', 0, 3, 40, 28, 1.2], ['sunwin', 0, 3, 22, 4, 1.5], ['sunwin', 0, 3, 4, 16, 1.1], ['const', 0, 3, 36, 18, 1.5],
+        ['lcolon', 0, 2, 14, 13, 1.2], ['lcolon', 0, 2, 38, 1, 1.1, 0, 1], ['sunwin', 0, 2, 30, 22, 1.0], ['cloud', 0, 2, 20, 28, 1.0], ['rib', 0, 2, 4, 30, 16], ['rib', 1, 2, 42, 12, 16, 0, 1],
+        ['cloud', 0, 1, 2, 10, 0.9], ['cloud', 0, 1, 26, 18, 0.85], ['sunwin', 0, 1, 16, 2, 0.75], ['cloud', 0, 1, 38, 4, 0.8], ['sunwin', 0, 1, 40, 24, 0.7], ['cloud', 0, 2, 4, 20, 1.0], ['cloud', 0, 2, 34, 12, 0.9], ['sunwin', 0, 2, 10, 26, 0.9]] },
+    cathdark: { gap: 'cathdrk', old: 'cathdeep', L: 'drk', mode: 1, per: 44, rowH: 30, void: '#05030A', top: '#120C22', haze: '#8A70D8', star: 1.2, blooms: [['#3B2F63', 0.26, 6], ['#9C88D6', 0.05, 3], ['#000000', 0.3, 3]],
+      items: [['const', 0, 3, 10, 6, 1.4], ['eclwin', 0, 3, 28, 7, 1.6], ['eclwin', 1, 3, 6, 23, 1.2], ['cloud', 1, 3, 38, 24, 1.3], ['cloud', 1, 3, 16, 16, 1.1],
+        ['darcade', 0, 2, 14, 12, 1.5], ['darcade', 0, 2, 38, 2, 1.3, 0, 1], ['rib', 2, 2, 30, 18, 17], ['rib', 3, 2, 4, 4, 15, 0, 1], ['eclwin', 1, 2, 36, 26, 1.0], ['cloud', 1, 2, 22, 26, 1.0],
+        ['rib', 4, 1, 20, 24, 12, 0, 1], ['eclwin', 0, 1, 8, 14, 0.8], ['cloud', 1, 1, 32, 8, 0.9], ['eclwin', 1, 1, 38, 20, 0.7], ['cloud', 1, 1, 12, 26, 0.85], ['eclwin', 0, 2, 20, 4, 1.1], ['cloud', 1, 2, 4, 14, 0.9]] },
+    cathstorm: { gap: 'cathstm', old: 'cathdeep', L: 'stm', mode: 0, storm: true, per: 44, rowH: 30, void: '#070A10', top: '#1C2434', haze: '#8CA4D0', star: 0.12, blooms: [['#2A3448', 0.3, 7], ['#8CA4D0', 0.05, 3], ['#000000', 0.25, 3]],
+      items: [['cloud', 2, 3, 8, 6, 1.5], ['cloud', 2, 3, 30, 14, 1.6], ['cloud', 2, 3, 16, 26, 1.4], ['cloud', 2, 3, 40, 28, 1.3], ['bspire', 0, 3, 22, 6, 1.3], ['bspire', 1, 3, 4, 18, 1.1],
+        ['bspire', 0, 2, 14, 16, 1.2], ['bspire', 1, 2, 34, 4, 1.1, 0, 1], ['bspire', 0, 2, 40, 20, 1.0, 0, 1], ['cloud', 2, 2, 24, 22, 1.1], ['ruinS', 0, 2, 6, 28, 0.9],
+        ['bspire', 1, 1, 10, 8, 1.0], ['bspire', 0, 1, 30, 26, 1.1, 0, 1], ['cloud', 2, 1, 20, 12, 0.9], ['cloud', 2, 1, 38, 6, 0.85], ['cloud', 2, 1, 6, 22, 0.9], ['bspire', 0, 1, 40, 16, 0.9], ['cloud', 2, 2, 30, 2, 1.0]] } };
   const LAND_OF = {}; for (const k in LANDS) LAND_OF[LANDS[k].gap] = k;
   // the void's own tile (N tiles square, wrapping): near-black, faint blooms far below, pale specks
   function voidTile(land, P) { const L = LANDS[land]; return keep(`void|${land}|${P}`, 10, 10, P, 0, c => { const R = rnd(land.length * 977 + 11), S = 10; c.fillStyle = L.void; c.fillRect(0, 0, S, S);
     const wrap = f => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) f(ox, oy); };
-    for (let i = 0; i < 9; i++) { const x = R() * S, y = R() * S, r = 1.6 + R() * 3, col = i % 3 ? L.haze : '#3A2D52', a = i % 3 ? 0.05 : 0.22; wrap((ox, oy) => blob(c, x + ox, y + oy, r, col, a)); }
+    if (L.blooms) { for (const [col, a, n] of L.blooms) for (let i = 0; i < n; i++) { const x = R() * S, y = R() * S, r = 1.4 + R() * 3.2, a2 = a * (0.6 + R() * 0.6), sy = 0.55 + R() * 0.2; wrap((ox, oy) => blob(c, x + ox, y + oy, r, col, a2, sy)); } }   // (v485 YE: each element's own depths)
+    else for (let i = 0; i < 9; i++) { const x = R() * S, y = R() * S, r = 1.6 + R() * 3, col = i % 3 ? L.haze : '#3A2D52', a = i % 3 ? 0.05 : 0.22; wrap((ox, oy) => blob(c, x + ox, y + oy, r, col, a)); }
     for (let i = 0; i < Math.round(60 * L.star) + 14; i++) { c.fillStyle = i % 5 ? `rgba(240,236,224,${0.12 + R() * 0.4})` : `rgba(156,240,222,${0.2 + R() * 0.45})`; const r = 0.018 + R() * 0.03; c.beginPath(); c.arc(R() * S, R() * S, r, 0, TAU); c.fill(); } }); }
   // an eye's opening at a time (0 shut .. 1 open): each window in its own slow turn; shut for good once the place is sealed
   const eyeOpen = (t, id) => { if (EV.still > 0.5) return 0; if (stillFx()) return md(id * 0.37, 1) > 0.5 ? 1 : 0; const u = md(t / 46 + id * 0.3137, 1); return ss(0.08, 0.3, u) * (1 - ss(0.62, 0.8, u)); };
@@ -276,7 +339,7 @@ var CATH_SKY = (() => {
     if (V.land === 'coffincity' && EV.rim > 0.02) { c.save(); c.globalAlpha = EV.rim * 0.85; const cx = W / 2 - (camX - V.ax) * T * 0.14, cy = H / 2 - (camY - V.ay) * T * 0.14, rw = Math.max(W, H) * 1.15; for (const [q, col, lw] of [[1, '#1E1730', T * 2.6], [1, GOLD, T * 0.14], [0.86, GOLD_HI, T * 0.07]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); for (let i = 0; i <= 6; i++) { const a = i / 6 * TAU + 0.26, x = cx + Math.cos(a) * rw * q * 0.6, y = cy + Math.sin(a) * rw * q * 0.82; if (i) c.lineTo(x, y); else c.moveTo(x, y); } c.closePath(); c.stroke(); } c.restore(); }
     // the scenery, far depth first
     for (let dep = 3; dep >= 0; dep--) { const D = DEP[dep], f = D.f, cxl = (camX - V.ax) * f, cyl = (camY - V.ay) * f, hwT = W / 2 / T, hhT = H / 2 / T;
-      for (let ii = 0; ii < L.items.length; ii++) { const it = L.items[ii]; if (it[2] !== dep) continue; const name = it[0], v = it[1], size = it[5] || 1, isRib = name === 'rib', sc = isRib ? 1 : size, ext = isRib ? size * 0.6 : (name === 'world' ? 2.2 : name === 'arcade' ? 7.5 : 5) * sc;
+      for (let ii = 0; ii < L.items.length; ii++) { const it = L.items[ii]; if (it[2] !== dep) continue; const name = it[0], v = it[1], size = it[5] || 1, isRib = name === 'rib', sc = isRib ? 1 : size, ext = isRib ? size * 0.6 : (name === 'world' ? 2.2 : name === 'arcade' || name === 'darcade' || name === 'cloud' || name === 'lcolon' ? 8 : name === 'bspire' ? 6.5 : 5) * sc;
         if (name === 'rib' && V.land === 'funeral' && EV.ribs > 0.98) continue;
         for (let n = Math.floor((cxl - hwT - ext - it[3]) / L.per); n <= Math.ceil((cxl + hwT + ext - it[3]) / L.per); n++) for (let m = Math.floor((cyl - hhT - ext - it[4]) / L.rowH); m <= Math.ceil((cyl + hhT + ext - it[4]) / L.rowH); m++) {
           let xl = it[3] + n * L.per + (md(m, 2) ? L.per * 0.5 : 0) - L.per / 2, yl = it[4] + m * L.rowH - L.rowH / 2;
@@ -286,10 +349,10 @@ var CATH_SKY = (() => {
           if (name === 'world') { const r = T * size * 1.7, id = WORLDS[v % 6]; c.save(); c.strokeStyle = 'rgba(230,204,142,.2)'; c.lineWidth = Math.max(1, T * 0.03); c.beginPath(); c.ellipse(X, Y, r * 1.55, r * 0.5, -0.3 + v * 0.4, 0, TAU); c.stroke(); c.restore();
             if (!worldAt(c, id, X, Y, r, t, D.dim * 0.5)) lay(c, PIC.world(pP(T * size * k * 0.9), EV.still > 0.5 ? v + 6 : v, 0, D.dim), X, Y, T * size * 0.85, 0, 0); continue; }
           if (name === 'eye') { const op = eyeOpen(t, ii + n * 7 + m * 13) * 3, f0 = Math.floor(op), fr = op - f0, s0 = PIC.eye(P2, Math.min(3, f0), 0, D.dim); lay(c, s0, X, Y, px, 0, 0); if (fr > 0.02 && f0 < 3) lay(c, PIC.eye(P2, f0 + 1, 0, D.dim), X, Y, px, 0, 0, fr); continue; }
-          const s = isRib ? PIC.rib(pP(T * k * 0.5), v, size, D.dim) : PIC[name](P2, v, 0, D.dim); lay(c, s, X, Y, isRib ? T : px, it[6] || 0, it[7], isRib && V.land === 'funeral' ? 1 - EV.ribs : null); } } }
+          const s = isRib ? (RIBT[V.land] ? PIC.ribT(pP(T * k * 0.5), v, size, D.dim, V.land) : PIC.rib(pP(T * k * 0.5), v, size, D.dim)) : PIC[name](P2, v, 0, D.dim); lay(c, s, X, Y, isRib ? T : px, it[6] || 0, it[7], isRib && V.land === 'funeral' ? 1 - EV.ribs : null); } } }
     anchored(c, V, camX, camY);
     // THE ENTRANCE (old placement beside the way in: kept only when the authored view is off)
-    if (V.ent && !o.noEnt && HAS_W && window.__CATHSKY_ANCH === 0) { const px = T * 0.6, X = V.sx(V.ent.x), Y = V.sy(V.ent.y); if (X > -9 * px && X < W + 9 * px && Y > -8 * px && Y < H + 8 * px) lay(c, PIC.entrance(pP(px * k * 0.8), 0, 0, 0.3), X, Y, px, 0, 0); }
+    if (V.ent && !o.noEnt && HAS_W && (window.__CATHSKY_ANCH === 0 || (L.L === 'lit' && V.stage === 0))) {   /* (v485 YE: the rift's way in is now the Radiant Nave: the entrance hangs beside its start) */ const px = T * 0.6, X = V.sx(V.ent.x), Y = V.sy(V.ent.y); if (X > -9 * px && X < W + 9 * px && Y > -8 * px && Y < H + 8 * px) lay(c, PIC.entrance(pP(px * k * 0.8), 0, 0, 0.3), X, Y, px, 0, 0); }
     for (const f of onSky) { try { c.save(); f(c, V); } catch (e) {} finally { c.restore(); } }
     // a veil of the dark under the floors: they hang over a deep hollow
     { const g = c.createLinearGradient(0, V.sy(V.bot), 0, V.sy(V.bot) + T * 6); g.addColorStop(0, rgbaS(L.void, 0)); g.addColorStop(1, rgbaS(L.void, 0.3)); c.fillStyle = g; c.fillRect(0, Math.max(0, V.sy(V.bot)), W, H); } }
@@ -307,15 +370,32 @@ var CATH_SKY = (() => {
       if (!same) { for (let i = 0; i < RP.length; i += 2) { RC.push(RP[i], rowStart, RP[i + 1], ty); n++; } RP.length = 0; for (const q of RQ) RP.push(q); rowStart = ty; }
       if (n > 60) return 0; }
     return n; }
-  function darkLight(Q, X) { if (off() || !LIVE || LIVE.X !== X || (HAS_W && window.__CATHSKY_GL === 0)) return 0; const L = LANDS[LIVE.land]; if (!L) return 0; const n = darkRects(X); if (!n && !FLAMES.length) return 0; const T = X.Tz(), lf = lowFx(); let m = 0;
+  function darkLight(Q, X) { if (off() || !LIVE || LIVE.X !== X || (HAS_W && window.__CATHSKY_GL === 0)) return 0; const L = LANDS[LIVE.land]; if (!L) return 0; if (L.storm) flashTick(X); const n = darkRects(X); if (!n && !FLAMES.length) return 0; const T = X.Tz(), lf = lowFx(); let m = 0;
     { const t = X.g ? X.g.t : 0, still = stillFx(); for (let i = 0; i + 2 < FLAMES.length && i < 90; i += 3) { const k = still ? 0.9 : 0.82 + 0.18 * Math.sin(t * 6.1 + i * 1.7); Q.glow(FLAMES[i], FLAMES[i + 1], Math.max(4, FLAMES[i + 2] * 1.4), '#FFD79A', (lf ? 0.22 : 0.3) * k); m++; } }   /* (v484 XE takeover: the authored views' candles) */
     // (v484 XE takeover: each rect kept 8 px inside the screen, snapped to half tiles, those sides feathered (a soft vignette): a pass whose box reaches the painter layer's edge
     //  is drawn again up to 8 times in 1-px strips (FGFX's edgeRep): the quads it sends grew ninefold for no picture)
     const ox = X.sx(0), oy = X.sy(0), W0 = X.W(), H0 = X.H(), mnX = Math.ceil((8 - ox) / T * 2) / 2, mxX = Math.floor((W0 - 8 - ox) / T * 2) / 2, mnY = Math.ceil((8 - oy) / T * 2) / 2, mxY = Math.floor((H0 - 8 - oy) / T * 2) / 2;
     for (let i = 0; i < n * 4; i += 4) { let x0 = RC[i], y0 = RC[i + 1], x1 = RC[i + 2], y1 = RC[i + 3]; let ef = landEdges(x0, y0, x1, y1); if (x0 < mnX) { x0 = mnX; ef |= 1; } if (x1 > mxX) { x1 = mxX; ef |= 2; } if (y0 < mnY) { y0 = mnY; ef |= 4; } if (y1 > mxY) { y1 = mxY; ef |= 8; } if (x1 <= x0 || y1 <= y0) continue;
       const hw = (x1 - x0) / 2, hv = (y1 - y0) / 2, cx = x0 + hw, cy = y0 + hv, q0 = L.mode + 3 * ef + 50 * Math.round(hw * 4) + 20000 * Math.round(hv * 4);
-      if (hw * 4 > 399) continue; Q.quad(1001, X.sx(cx), X.sy(cy), hw * T, 0, 0, hv * T, L.haze, (lf ? 0.5 : 0.75) * (1 + 0.2 * EV.breath), q0, cx, cy); m++; }
+      if (hw * 4 > 399) continue;
+      if (L.storm) { Q.quad(1004, X.sx(cx), X.sy(cy), hw * T, 0, 0, hv * T, FLASH.col, 0.5 + 0.5 * FLASH.k, q0, cx, cy); m++; continue; }   // (v485 YE: the storm's clouds and its sheet lightning)
+      Q.quad(1001, X.sx(cx), X.sy(cy), hw * T, 0, 0, hv * T, L.haze, (lf ? 0.5 : 0.75) * (1 + 0.2 * EV.breath) * (L.L === 'lit' ? 1.25 : 1), q0, cx, cy); m++; }
     STATS.darkQuads += m; return m; }
+  /* (v485 YE) SILENT SHEET LIGHTNING over the Storm Belfry's abyss: now and then (every 4-9 s; 7-14 s with fewer effects; never under
+     reduced motion) a flash somewhere in the clouds near the view: two or three soft flickers over about 0.7 s, lighting the clouds
+     from inside (YE-FX 1004 reads its middle from the colour). No sound, no bolt to the floor, never a strobe (the flickers are
+     soft swells, peak under 0.9). FLASH.k 0..1 the flash now; the colour carries its middle (world tiles / 64) and the clouds' strength */
+  const FLASH = { k: 0, next: 3, t0: -9, x: 32, y: 32, col: '#808080', pk: [], at: 0 };
+  const hex2 = v => { const n = Math.max(0, Math.min(255, Math.round(v))); return (n < 16 ? '0' : '') + n.toString(16); };
+  function flashTick(X) { const t = X.g ? X.g.t : now() / 1000, lf = lowFx(), base = lf ? 150 : 255; FLASH.at = t;
+    if (stillFx() || !LIVE || !LANDS[LIVE.land] || !LANDS[LIVE.land].storm) { FLASH.k = 0; return; }
+    if (t >= FLASH.next) { const T = X.Tz() || 40, W = X.W(), H = X.H(), cx = (W / 2 - X.sx(0)) / T, cy = (H / 2 - X.sy(0)) / T; FLASH.t0 = t; FLASH.x = cx + (Math.random() - 0.5) * W / T * 0.9; FLASH.y = cy + (Math.random() - 0.5) * H / T * 0.8;
+      if (RC.length >= 4) { let best = -1, ba = 0; for (let i = 0; i < RC.length; i += 4) { const a = (RC[i + 2] - RC[i]) * (RC[i + 3] - RC[i + 1]) * (0.5 + Math.random()); if (a > ba) { ba = a; best = i; } } if (best >= 0) { FLASH.x = lerp(RC[best], RC[best + 2], 0.2 + Math.random() * 0.6); FLASH.y = lerp(RC[best + 1], RC[best + 3], 0.2 + Math.random() * 0.6); } }   // (inside the abyss that is in view: a flash is always seen)
+      FLASH.pk = [[0, 0.75], [0.16 + Math.random() * 0.1, 0.45 + Math.random() * 0.4]]; if (Math.random() < 0.55) FLASH.pk.push([0.4 + Math.random() * 0.2, 0.3 + Math.random() * 0.3]);
+      FLASH.next = t + (lf ? 7 + Math.random() * 7 : 4 + Math.random() * 5); FLASH.col = '#' + hex2(md(FLASH.x, 64) * 4) + hex2(md(FLASH.y, 64) * 4) + hex2(base); STATS.flashes = (STATS.flashes || 0) + 1; }
+    if (FLASH.hold > 0 && FLASH.t0 > -9) { FLASH.k = Math.min(0.9, FLASH.hold); return; }   // (a test's still of a flash)
+    const u = t - FLASH.t0; let k = 0; for (const [a, h] of FLASH.pk) { const d = u - a; if (d > -0.05) k = Math.max(k, h * (d < 0 ? 1 + d / 0.05 : Math.exp(-d * 9))); }
+    FLASH.k = clamp(k * (lf ? 0.6 : 1), 0, 0.8); if (u > 1.2) FLASH.k = 0; if (FLASH.k <= 0 && FLASH.col.slice(5) !== hex2(base)) FLASH.col = FLASH.col.slice(0, 5) + hex2(base); }
 
   /* ======================= the backdrop past the floors (GAP_EXT) ======================= */
   if (HAS_W) window.GAP_EXT = window.GAP_EXT || {};
@@ -354,8 +434,9 @@ var CATH_SKY = (() => {
     let y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9; if (M && M.G) { const G = M.G, MW = M.MW, MH = M.MH; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const g = G[y * MW + x]; if (g !== TG && g !== TS) { if (y < y0) y0 = y; if (y > y1) y1 = y; if (x < x0) x0 = x; if (x > x1) x1 = x; } } }
     if (!(y1 >= y0)) { y0 = X.me.y - 8; y1 = X.me.y + 8; x0 = X.me.x - 8; x1 = X.me.x + 8; } const stage = F.rift ? F.rift.stage : -1;
     // (THE ENTRANCE hangs in the abyss beside the way in: on whichever side of the start has the more open dark; nowhere if neither has any)
-    let ent = null; if (stage === 0 && !F.rift.gate && M && M.G) { const G = M.G, MW = M.MW, MH = M.MH, sx0 = Math.floor(X.me.x), sy0 = Math.floor(X.me.y), cnt = d => { let n = 0; for (let y = sy0 - 4; y <= sy0 + 5; y++) for (let x = sx0 + d * 2; x !== sx0 + d * 12; x += d) { if (x < 0 || y < 0 || x >= MW || y >= MH || G[y * MW + x] === TG) n++; } return n; }, l = cnt(-1), r = cnt(1); if (Math.max(l, r) >= 40) ent = { x: X.me.x + (r > l ? 7.2 : -7.2), y: X.me.y + 0.6 }; }
-    return { X, land, top: y0, bot: y1 + 1, ax: (x0 + x1 + 1) / 2, ay: (y0 + y1 + 1) / 2, stage, ent }; }
+    const coffin = !F.rift || F.rift.gate ? false : isCoffin(stage);   // (v485 YE: the coffin is known by its land, not its index: the stages were renumbered)
+    let ent = null; if ((stage === 0 || coffin) && !F.rift.gate && M && M.G) { const G = M.G, MW = M.MW, MH = M.MH, sx0 = Math.floor(X.me.x), sy0 = Math.floor(X.me.y), cnt = d => { let n = 0; for (let y = sy0 - 4; y <= sy0 + 5; y++) for (let x = sx0 + d * 2; x !== sx0 + d * 12; x += d) { if (x < 0 || y < 0 || x >= MW || y >= MH || G[y * MW + x] === TG) n++; } return n; }, l = cnt(-1), r = cnt(1); if (Math.max(l, r) >= 40) ent = { x: X.me.x + (r > l ? 7.2 : -7.2), y: X.me.y + 0.6 }; }
+    return { X, land, top: y0, bot: y1 + 1, ax: (x0 + x1 + 1) / 2, ay: (y0 + y1 + 1) / 2, stage, ent, coffin }; }
   let EASE_ON = null;
   function hookRift() { try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.threshold; if (!Rf || Rf.__cathsky || !Rf.stages) return false; Rf.__cathsky = 1; install(); hookRelease();
     const oe = Rf.everyStage; Rf.everyStage = function (X) { let a = {}; try { a = oe ? oe.apply(this, arguments) || {} : {}; } catch (e) { a = {}; } reset(); try { LIVE = X.F && X.F.fiend ? null : stageOf(X); } catch (e) { LIVE = null; } if (off()) return a; EASE_ON = X;
@@ -368,8 +449,8 @@ var CATH_SKY = (() => {
   function warm(P) { if (off() || !P || !(P.T > 0) || !P.F) return []; const fid = P.F.fiend && P.F.fiend.id, land = fid && MINE[fid] ? MINE[fid] : LANDS[P.F.biome] ? P.F.biome : null; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T, jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
     if (fid) return jobs;   // (a fight's sky is painted once, by the fight itself)
     job(() => voidTile(land, pP(T * k * 0.5)));
-    for (const it of L.items) { const D = DEP[it[2]], size = it[5] || 1; if (it[0] === 'rib') job(() => PIC.rib(pP(T * k * 0.5), it[1], size, D.dim)); else if (it[0] === 'eye') { for (let v = 0; v < 4; v++) job(() => PIC.eye(pP(T * size * k), v, 0, D.dim)); } else if (it[0] === 'world') job(() => PIC.world(pP(T * size * k * 0.9), it[1], 0, D.dim)); else job(() => PIC[it[0]](pP(T * size * k * (it[0] === 'district' ? 0.75 : 1)), it[1], 0, D.dim)); }
-    if (P.F.rift && P.F.rift.stage === 0) job(() => PIC.entrance(pP(T * 0.6 * k * 0.8), 0, 0, 0.3));
+    for (const it of L.items) { const D = DEP[it[2]], size = it[5] || 1; if (it[0] === 'rib') job(() => (RIBT[land] ? PIC.ribT(pP(T * k * 0.5), it[1], size, D.dim, land) : PIC.rib(pP(T * k * 0.5), it[1], size, D.dim))); else if (it[0] === 'eye') { for (let v = 0; v < 4; v++) job(() => PIC.eye(pP(T * size * k), v, 0, D.dim)); } else if (it[0] === 'world') job(() => PIC.world(pP(T * size * k * 0.9), it[1], 0, D.dim)); else job(() => PIC[it[0]](pP(T * size * k * (it[0] === 'district' ? 0.75 : 1)), it[1], 0, D.dim)); }
+    if (P.F.rift && !P.F.rift.gate && (P.F.rift.stage === 0 || isCoffin(P.F.rift.stage))) job(() => PIC.entrance(pP(T * 0.6 * k * 0.8), 0, 0, 0.3));
     return jobs; }
 
   /* ======================= the arenas: each fight's cached sky ======================= */
@@ -470,7 +551,7 @@ var CATH_SKY = (() => {
     const V = { W: 760, H, T: P, sx: x => x * P + 380, sy: y => y * P + H / 2, t: 12, land: LD, top: -30, bot: 40, ax: 0, ay: 0, k: 1, ent: null }; c.save(); c.beginPath(); c.rect(0, 0, 760, H); c.clip(); vista(c, V, {}); c.restore();
     let x = 780, y = 10; for (const [n, v, sz] of [['rib', 0, 14], ['district', 0], ['district', 1], ['district', 2], ['district', 3], ['stair', 0], ['eye', 0], ['eye', 1], ['eye', 2], ['eye', 3], ['pearl', 0], ['const', 0], ['arcade', 0], ['inv', 0], ['world', 1], ['grass', 0], ['entrance', 0]]) { const s = n === 'rib' ? PIC.rib(22, v, sz, 0) : PIC[n](22, v, 0, 0); if (!s) continue; if (x + s.cv.width > W) { x = 780; y += 190; } c.drawImage(s.cv, x, y); x += s.cv.width + 8; } }
 
-  const API = { set, get, onSky, vista, view, release, warm, LANDS, DEP, PIC, stageOf, install, hook: hookRift, OLDB, voidTile, darkLight, darkRects, entrance, district, grass, studio, arenaScene, lay, pP, WORLDS, arena: { hook: hookArena, MINE, NEAR, near: arenaNear, get hd() { return ASKY; }, get cur() { return ARENA; }, set cur(v) { ARENA = v; } },
+  const API = { FLASH, flashNow: () => { FLASH.next = 0; }, set, get, onSky, vista, view, release, warm, LANDS, DEP, PIC, stageOf, install, hook: hookRift, OLDB, voidTile, darkLight, darkRects, entrance, district, grass, studio, arenaScene, lay, pP, WORLDS, arena: { hook: hookArena, MINE, NEAR, near: arenaNear, get hd() { return ASKY; }, get cur() { return ARENA; }, set cur(v) { ARENA = v; } },
     get LIVE() { return LIVE; }, set LIVE(v) { LIVE = v; }, get orb() { return ORB; },
     get stats() { return Object.assign({ cached: CACHE.size, px: [...CACHE.values()].reduce((a, q) => a + q.cv.width * q.cv.height, 0) }, STATS); } };
   if (HAS_W) window.CATH_SKY = API;

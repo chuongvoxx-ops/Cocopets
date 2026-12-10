@@ -70,7 +70,7 @@ var TRAP_ART = (() => {
     frost: 'cold', icefield: 'cold', blizzard: 'cold', glacier: 'cold', whiteout: 'cold', observatory: 'cold', coolant: 'cold', mare: 'cold', shafts: 'cold', innertide: 'cold', greyshore: 'cold',
     hell: 'warm', volcano: 'warm', desert: 'warm', sandstorm: 'warm', crag: 'warm', mountain: 'warm', engineheart: 'warm', wreckfield: 'warm', autumn: 'warm', scorehall: 'warm', breathworks: 'warm', resonance: 'warm',
     forest: 'green', jungle: 'green', swamp: 'green', bloom: 'green', glassgarden: 'green', ruins: 'green', courtyard: 'green' };
-  const lightOf = b => { b = String(b || ''); if (BIO[b]) return BIO[b]; if (/^bel/.test(b)) return 'bel'; return 'neutral'; };
+  const lightOf = b => { b = String(b || ''); if (BIO[b]) return BIO[b]; if (LT[b] && LOOK[b]) return b; if (/^bel/.test(b)) return 'bel'; return 'neutral'; };   // (v485 YE: a land may add its own light + look keyed by its biome: TRAP_ART.LT[bio] / LOOK[bio], 20zzk3)
   /* the kit's light is the Belfry's own object (BELPROPS.kit.LIGHTS.bel, its painter's default): set to a land's for one
      painting and put back (as the Dunes' props do) */
   function lit(K, name, fn) { const L = K.LIGHTS.bel, save = {}; for (const k in L) save[k] = L[k]; Object.assign(L, LT[name] || LT.neutral); try { fn(); } finally { for (const k in save) L[k] = save[k]; } }
@@ -263,6 +263,7 @@ var TRAP_ART = (() => {
   function paint(name, v, P, L) { const B = BP(); if (!B) return null; const K = B.kit, D = DEF[name]; if (!D) return null; const b = D.box(v), t0 = now(); let S = null;
     try { S = K.surface(b[0], b[1], b[2], b[3], P); if (D.flat) D.paint(K, S, v, L); else lit(K, L, () => { D.paint(K, S, v, L); S.unlock(); }); } catch (e) { if (typeof console !== 'undefined') console.warn('TRAP_ART', name, e); if (S) S.cv.width = S.cv.height = 1; return null; }
     const cv = mkc(S.w, S.h); cv.getContext('2d').drawImage(S.cv, 0, 0); S.cv.width = S.cv.height = 1;   // (the work canvas, read back often, given back at once: a plain copy is kept)
+    if (LOOK[L] && LOOK[L].grade) { try { LOOK[L].grade(cv, name); } catch (e) {} }   // (v485 YE: a land's own colour grade over the painted picture: Rift 12's dungeons' metals)
     const ms = now() - t0; STATS.painted++; STATS.paintMs += ms; budMs += ms; return { cv, ax: S.ax, ay: S.ay, P }; }
   function sprite(name, v, P, L, force) { if (!DEF[name] || !BP()) return null; P = Math.max(8, Math.round(P)); L = LT[L] ? L : 'neutral'; const key = name + '|' + v + '|' + L + '|' + P; let s = CACHE.get(key); if (s) return s;
     const t = now(); if (t - budT > 30) { budT = t; budMs = 0; } if (!force && budMs > 10) { STATS.misses++; return null; }   // (a painting budget: what does not fit waits a frame, the old art drawn meanwhile)
