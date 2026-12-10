@@ -5,7 +5,9 @@
 // never punished and the clock pushed back, the right ring's channel pausing when left, the drain: an eight-second stagger at x1.6,
 // the world dimmed; an overload left to run out: the heavy pattern, no health given back); half health (the cage opens; the Echo: "1"
 // then "2" at the same ring, the thread laid beside it never across it); her death (the bridge, the opening, the stage won); no page
-// errors; (GL=1) her buffers given back after leaving.
+// errors; (GL=1) her buffers given back after leaving. v486 ZU: her numbers (x3 / x1.4, every blow's factor), her four direct
+// strikes (the spear, the snap, the pounce, a world flung): lit before they strike, her body doing it, a still pet struck, a pet that
+// steps out untouched; none alive while an overload is live.
 // usage: HTML=test-xu.html /home/claude/work/slot.sh node tests/_xu-fight.js   env: GL=1 (the GPU path on SwiftShader), SHOTS=dir
 const { open } = require('/home/claude/work/xc/enter.js');
 const path = require('path'), fs = require('fs');
@@ -70,6 +72,33 @@ const PRE = `const D = window.__pp.arc.game._dbg, b = D.g.boss, FX = D.FD.FX, M 
   ok(r.out[0].hit === 1 && r.out[2].hit === 1 && r.out[3].hit >= 1, 'a pet that stands still six tiles before her head is struck (cone, beam, roots): ' + r.out.map(q => q.hit).join(' '));
   await shot('season');
 
+  /* ---- v486 ZU: her body on the disc: the direct strikes (each told by a glow on its spot / line and a wind-up; dodgeable) ---- */
+  r = await ev(`const RIG = FX.S.D.RIG; return { hpK: FX.FD.hpK, dmgK: +(FX.FD.dmgK / (FX.FD.hardK || 1)).toFixed(3), DMK: RIG.DMK };`);
+  ok(r.hpK === 1.68 && r.dmgK === 3.71, `her numbers: health x3 (hpK ${r.hpK}), damage x1.4 (dmgK ${r.dmgK})`);
+  ok(r.DMK.mech <= 1.15 && ['jab', 'snap', 'pounce', 'shot'].every(k => r.DMK[k] >= 0.26 && r.DMK[k] <= 0.6), 'every blow\'s own factor: the mechanics held to ' + r.DMK.mech + ' (under ~90% of the bench pet\'s health), the direct strikes ' + ['jab', 'snap', 'pounce', 'shot'].map(k => r.DMK[k]).join(' / ') + ' (20-45%)');
+  // (a monitor for the whole run: a direct strike's tell alive while an overload is live, or one struck at a pet in the right ring)
+  await ev(`window.__zuBad = 0; const mon = () => { try { if (F.live() && M.tells.some(s => s.direct && !s.done)) window.__zuBad++; } catch (e) {} requestAnimationFrame(mon); }; mon();`);
+  const DIRECT = async (k, standAt, dodge) => ev(`await idle(25); const RIG = FX.S.D.RIG, front = d => { const dx = C.x - b.x, dy = C.y - b.y, L = Math.hypot(dx, dy) || 1; return [b.x + dx / L * d, b.y + dy / L * d]; };
+    { const g2 = clock(5); while (g2() && (M.adv > 0.05 || M.walk)) { await frame(); hold(); } }   // (back on the rim, settled)
+    const p0 = ${standAt}; pin(p0[0], p0[1]); hold(); const key = arg.k + 'Hit', h0 = M.stat[key], f0 = [b.x, b.y]; await force(arg.k);
+    const kind = M.dir && M.dir.k, seen = new Set(), warn = [], lit = []; let advMax = 0, moved = 0, flew = false, raised = 0, lunge = 0, jaw = -9, glow = 0, dodged = 0; const go = clock(12);
+    while (go()) { hold(); advMax = Math.max(advMax, M.adv); moved = Math.max(moved, Math.hypot(b.x - f0[0], b.y - f0[1])); if (M.shots.some(q => q.t > 0)) flew = true; lunge = Math.max(lunge, M.lunge); jaw = Math.max(jaw, M.jaw); if (M.J && M.J.glow && M.J.glow.length) glow++;
+      if (M.dir && M.dir.Lg) raised = Math.max(raised, M.dir.Lg.tip[2] || 0);
+      for (const s of M.tells) if (s.direct && !seen.has(s)) { seen.add(s); warn.push(+s.T.toFixed(2)); }
+      if (arg.dodge) { const live = M.tells.filter(s => s.direct && !s.done && s.t - s.arm >= 0.35 && RIG.tellShape(s, me.x, me.y, me.r + 0.3)); if (live.length) { const s = live[0]; let best = null; for (const rad of [1.5, 2.2, 3, 3.8, 4.6, 5.6, 6.6]) { for (let i = 0; i < 16 && !best; i++) { const a = i / 16 * 6.283, x = me.x + Math.cos(a) * rad, y = me.y + Math.sin(a) * rad; if (Math.hypot(x - C.x, y - C.y) < R - 1.5 && !M.tells.some(q => q.direct && !q.done && RIG.tellShape(q, x, y, me.r + 0.4))) best = [x, y]; } if (best) break; } if (best) { pin(best[0], best[1]); dodged++; } } }
+      else pin(p0[0], p0[1]);
+      if (!M.dir && b.act !== 'direct') break; await frame(); }
+    return { kind, n: seen.size, warn, hit: M.stat[key] - h0, advMax, moved, flew, raised, lunge, jaw, glow, dodged };`, { k, dodge });
+  for (const [k, at] of [['jab', 'front(6.2)'], ['snap', 'front(3.4)'], ['pounce', 'front(6)'], ['shot', '[mid.x + 3, mid.y]']]) {
+    r = await DIRECT(k, at, false);
+    ok(r.kind === k && r.n >= 1 && r.warn.every(w => w >= 0.8), `${k}: ${r.n} lit tell(s) before it strikes, warned ${r.warn.join(' / ')} s (>= 0.8)`);
+    const body = k === 'jab' ? r.advMax > 1.5 && r.raised > 3.5 : k === 'snap' ? r.lunge > 1.2 && r.jaw > 0.8 : k === 'pounce' ? r.advMax > 1.5 && r.moved > 1.5 : r.flew;
+    ok(body && r.glow > 10, `${k}: her body does it (${k === 'jab' ? 'steps in ' + r.advMax.toFixed(1) + ', the leg raised to ' + r.raised.toFixed(1) : k === 'snap' ? 'the head darts ' + r.lunge.toFixed(2) + ', mandibles spread ' + r.jaw.toFixed(2) : k === 'pounce' ? 'leaps in ' + r.advMax.toFixed(1) + ', the head moves ' + r.moved.toFixed(1) : 'a world flies'}), the wind-up glows on her (${r.glow} frames)`);
+    ok(r.hit >= (k === 'jab' ? 2 : 1), `${k}: a pet standing still is struck (${r.hit})`);
+    if (k === 'jab') await shot('spear');
+    r = await DIRECT(k, at, true);
+    ok(r.kind === k && r.hit === 0 && r.dodged > 0, `${k}: stepping out of its light once it shows (0.35 s): untouched (${r.hit})`); }
+
   /* ---- The feeding cycle: wrong ring, right ring, the drain ---- */
   r = await ev(`await idle(25); pin(mid.x, mid.y); M.ovN = 0; M.taughtN = 0;   // (no season beside this one)
     const hp0 = b.hp; await force('overload'); const ov = F.ov; if (!ov) return { none: true }; const need = F.pylons[ov.need], wrong = F.pylons[(ov.need + 2) % 4], lead0 = ov.lead;
@@ -127,6 +156,8 @@ const PRE = `const D = window.__pp.arc.game._dbg, b = D.g.boss, FX = D.FD.FX, M 
   const st = await T.M(() => ({ arc: window.__pp.arc.state, done: !!(window.__pp.arc.game && window.__pp.arc.game._dbg.RIFT && window.__pp.arc.game._dbg.RIFT.done) }));
   ok(st.arc === 'end' || st.done, 'the stage is won (' + st.arc + ')');
   if (gl) { const g0 = await T.M(() => ({ n: window.__pp.FIEND_DEFS.ulthess.MODEL.G.n, buf: window.__pp.FIEND_DEFS.ulthess.MODEL.gpuCount() })); await T.M(() => { const P = window.__pp; if (P.arc.open) P.closeArcade(true); }); await page.waitForTimeout(1500); const g1 = await T.M(() => window.__pp.FIEND_DEFS.ulthess.MODEL.gpuCount()); ok(g0.n > 0 && g1 === 0, `GPU: the model drew (${g0.n} passes, ${g0.buf} buffers) and its buffers are given back after leaving (${g1})`); }
+  r = await T.M(() => ({ bad: window.__zuBad, inOv: window.__pp.arc.game && window.__pp.arc.game._dbg.FD ? window.__pp.arc.game._dbg.FD.FX.mem.stat.dirInOv : null }));
+  ok(r.bad === 0 && !r.inOv, `v486 ZU: no direct strike was ever alive while an overload was live (${r.bad} frames, ${r.inOv} steps)`);
   ok(errors.length === 0, 'no page errors ' + JSON.stringify(errors.slice(0, 3)));
   console.log(fails ? fails + ' FAILED' : 'ALL OK'); await T.browser.close(); process.exit(fails ? 1 : 0);
 })();

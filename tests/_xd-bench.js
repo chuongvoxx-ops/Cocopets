@@ -110,8 +110,49 @@ function installPlan(HOLD_ATK) {
     const want = ['veil', 'catch', 'ground']; for (let i = 0; i < 3; i++) { if (RS.plan[i] === want[i]) continue; return RS.plan.length > i ? at(Rr.pads[RS.plan[i]]) : at(Rr.pads[want[i]]); }
     if (RS.gate !== 'eye') return at(Rr.wheel); return at(Rr.lever); }
   const memOf = D => (D.FD && D.FD.S && D.FD.S.started ? D.FD.S.mem : null);
-  function irix(D, me) { const M = memOf(D); if (!M || !M.P || !M.A) return null; const P = M.P; if (M.A.k === 'bell' && M.A.step === 1 && P.armed && !P.locked) return pedFor(P, 'bell', 'plate', me); return null; }
-  function ulthess(D, me) { const M = memOf(D), F = M && M.F; if (!F || !F.ov || (F.ov.st !== 'charge' && F.ov.st !== 'echo')) return null; return pylonAt(F); }
+  /* <v486 ZI: Irix's dodge rules> its direct attacks (the talon stomp's spot, the bite's lane, the tiles' spots: RIG.dangers(M)) are
+     read once they have shown for REACT s; a pet inside one (with a margin) steps to the nearest point outside every live mark, on the
+     court and off its body, still attacking (`atk`). Its signature acts are left to KD's roll as before (HOLD_ATK bit 8, an option, off by default: also
+     step out of the Second Footfall's half, the charge's exit lane and the echo once shown). */
+  function irixDodge(D, me, M) { const RG = window.__pp.FIEND_DEFS.irix.RIG, REACT = 0.3, mg = (me.r || 0.4) + 0.45, C = D.FD.FX.C, body = D.FD.S.m, Z = [];
+    if (!(HOLD_ATK & 16)) for (const z of RG.dangers(M)) if (z.t >= REACT) Z.push(z);   // (HOLD_ATK bit 16: the direct attacks NOT read either: KD's roll alone, a measure of the worst case)
+    if (HOLD_ATK & 8) { if (M.half && M.half.s <= 2) Z.push({ shape: 'half', n: M.half.n }); if (M.A && M.A.k === 'charge' && M.A.step >= 1 && M.A.lane) Z.push(Object.assign({ shape: 'line' }, M.A.lane)); if (M.echo && !M.echo.done && M.echo.lane) Z.push(Object.assign({ shape: 'line' }, M.echo.lane)); }
+    if (!Z.length) return null;
+    const inZ = (x, y, k) => Z.some(z => { if (z.shape === 'circle') return Math.hypot(x - z.x, y - z.y) < z.r + k; if (z.shape === 'half') return (x - C.x) * z.n[0] + (y - C.y) * z.n[1] > -k;
+      const ca = Math.cos(z.a), sa = Math.sin(z.a), rx = x - z.x, ry = y - z.y, al = rx * ca + ry * sa, of = Math.abs(-rx * sa + ry * ca); return al > -k && al < z.len + k && of < z.w / 2 + k; });
+    if (!inZ(me.x, me.y, mg - 0.2)) return null;
+    const a0 = Math.atan2(me.y - body.y, me.x - body.x);
+    for (const rad of [1, 1.6, 2.2, 2.9, 3.6, 4.4, 5.4, 6.6, 8, 10]) for (let i = 0; i < 16; i++) { const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 8, x = me.x + Math.cos(a) * rad, y = me.y + Math.sin(a) * rad;
+      if (Math.hypot(x - C.x, y - C.y) > C.R - 1.6 || Math.hypot(x - body.x, y - body.y) < 3.2 || inZ(x, y, mg)) continue; return { x, y, ok: false, tol: 0.3, atk: true }; }
+    return null; }
+  function irix(D, me) { const M = memOf(D); if (!M || !M.P) return null; const P = M.P; if (M.A && M.A.k === 'bell' && M.A.step === 1 && P.armed && !P.locked) return pedFor(P, 'bell', 'plate', me); return irixDodge(D, me, M); }
+  /* </v486 ZI> */
+  /* <v486 ZU: Ulthess's dodge rules> her direct strikes (tells with s.direct: the spear's lanes, the snap's wedge, the pounce's landing,
+     a flung world's spot) are read once they have shown for REACT s; a pet inside one (with a margin) steps to the nearest point outside
+     every live tell of hers, on the disc, still attacking (`atk`, as Irix's). An overload's ring comes first (none of these runs during
+     one). Her mechanics (threads, the Orbital Step, the seasons) are left to KD's roll as before. HOLD_ATK bit 16: not read (roll alone). */
+  function ulthessDodge(D, me, M) { if (HOLD_ATK & 16) return null; const RG = window.__pp.FIEND_DEFS.ulthess.RIG, REACT = 0.3, mg = (me.r || 0.4) + 0.45, C = M.C, R = RG.R;
+    const live = M.tells.filter(s => !s.done && s.kind !== 'wave' && s.t >= s.arm), Z = live.filter(s => s.direct && s.t - s.arm >= REACT); if (!Z.length) return null;
+    if (!Z.some(s => RG.tellShape(s, me.x, me.y, mg - 0.2))) return null;
+    const bad = (x, y) => Math.hypot(x - C.x, y - C.y) > R - 1.6 || live.some(s => (s.direct ? s.t - s.arm >= REACT : true) && RG.tellShape(s, x, y, mg)), a0 = Math.atan2(me.y - C.y, me.x - C.x) + Math.PI;
+    for (const rad of [1, 1.6, 2.2, 2.9, 3.6, 4.4, 5.4, 6.6, 8]) for (let i = 0; i < 16; i++) { const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 8, x = me.x + Math.cos(a) * rad, y = me.y + Math.sin(a) * rad; if (bad(x, y)) continue; return { x, y, ok: false, tol: 0.3, atk: true }; }
+    return null; }
+  function ulthess(D, me) { const M = memOf(D), F = M && M.F; if (!F || !F.ov || (F.ov.st !== 'charge' && F.ov.st !== 'echo')) return M && M.tells ? ulthessDodge(D, me, M) : null; return pylonAt(F); }
+  /* </v486 ZU> */
+  /* <v486 ZO: Orryg's dodge rules> his direct attacks (strikes with s.direct in M.Q: the slams' and stabs' marks, the lash's line; and his
+     hunting motes) are read once a mark has shown for REACT s; a pet inside one (with a margin), or with a hunting mote closing within MOTE_R
+     tiles, steps to the nearest point outside every live mark of his (his mechanics' too, as places not to step into) and away from the motes,
+     on the solid disc, still attacking (`atk`). A mark that still follows the pet keeps it moving until it commits, which is the counter. His
+     mechanics (the door's sweep, the ceiling, the sectors, the rings, the geometry) are left to KD's roll as before. HOLD_ATK bit 16: not read. */
+  function orrygDodge(D, me, M) { if (HOLD_ATK & 16) return null; const RG = window.__pp.FIEND_DEFS.orryg.RIG, REACT = 0.3, MOTE_R = 2.6, mg = (me.r || 0.4) + 0.45, C = D.FD.FX.C, body = D.FD.S.m;
+    const live = M.Q.filter(s => !s.fired && s.t >= 0), Z = live.filter(s => s.direct && s.t >= REACT), hunt = (M.motes || []).filter(q => q.ph === 'hunt' || (q.ph === 'fall' && q.t > q.fall - 0.45));
+    const moteAt = q => ({ x: q.x + (q.vx || 0) * 0.3, y: q.y + (q.vy || 0) * 0.3 }), nearMote = (x, y, k) => hunt.some(q => { const p = moteAt(q); return Math.hypot(x - p.x, y - p.y) < k; });
+    if (!Z.some(s => RG.inStrike(s, me.x, me.y, mg - 0.2)) && !nearMote(me.x, me.y, MOTE_R)) return null;
+    const bad = (x, y) => Math.hypot(x - C.x, y - C.y) > 15.6 || Math.hypot(x - body.x - (M.heartOff ? M.heartOff[0] : 0), y - body.y - (M.heartOff ? M.heartOff[1] : 0)) < 2.2 || live.some(s => (s.direct ? s.t >= REACT : true) && RG.inStrike(s, x, y, mg)) || nearMote(x, y, MOTE_R + 0.6);
+    const away = hunt.length ? hunt.reduce((a, q) => { const d = Math.hypot(me.x - q.x, me.y - q.y) || 1; return [a[0] + (me.x - q.x) / d / d, a[1] + (me.y - q.y) / d / d]; }, [0, 0]) : [me.x - C.x, me.y - C.y], a0 = Math.atan2(away[1], away[0]);
+    for (const rad of [1, 1.6, 2.2, 2.9, 3.6, 4.4, 5.4, 6.6, 8]) for (let i = 0; i < 16; i++) { const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 8, x = me.x + Math.cos(a) * rad, y = me.y + Math.sin(a) * rad; if (bad(x, y)) continue; return { x, y, ok: false, tol: 0.3, atk: true }; }
+    return null; }
+  /* </v486 ZO> */
   function orryg(D, me, mod) { const M = memOf(D); if (!M || !M.P || !mod) return null; const P = mod.P, F = mod.F, Rr = mod.R;
     // (the report: each wound act's outcome: returned, missed, or cut short by a phase change)
     { const A = M.A && M.A.kind === 'wound' ? M.A : null; if (KD.wA && KD.wA !== A) { const W = KD.wA; KD.wo = KD.wo || { ok: 0, miss: 0, cut: 0 }; if (M.stat.woundOk > KD.wOk0) KD.wo.ok++; else if (D.FD.S.phase !== KD.wPh) KD.wo.cut++; else KD.wo.miss++; KD.wA = null; void W; }
@@ -120,7 +161,7 @@ function installPlan(HOLD_ATK) {
     if (F && F.ov && (F.ov.st === 'charge' || F.ov.st === 'echo')) { if (F.pylons.some(p => p.blocked)) { const L = D.mons.filter(q => alive(q) && q.type === 'worldleech'); if (L.length) return fight(me, L); } return pylonAt(F); }
     if (KD.TRACE && M.A && M.A.kind === 'wound' && P && (!KD.trT || KD.t - KD.trT > 0.4)) { KD.trT = KD.t; const pv = P.pv.wound; let w = null; try { w = pv ? P.solve(pv.src, pv.entry, pv.targets, 'wound') : 'nopv'; } catch (e) { w = 'err'; } (KD.trace = KD.trace || []).push([+KD.t.toFixed(1), +M.A.t.toFixed(1), +M.A.T.toFixed(1), P.pair, w, P.armed ? 1 : 0, P.locked ? 1 : 0, +me.x.toFixed(1), +me.y.toFixed(1), P.peds.map(p => (p.near ? 'N' : '-') + p.ch.toFixed(2) + '/' + p.cool.toFixed(1)).join(' '), +(Math.abs(me.vx || 0) + Math.abs(me.vy || 0)).toFixed(2), M.stat.woundOk]); }
     if (M.A && M.A.kind === 'wound' && P && P.armed && !P.locked) return pedFor(P, 'wound', 'wound', me);
-    return null; }
+    return orrygDodge(D, me, M);   /* v486 ZO: between his mechanics, his direct attacks read */ }
   KD.plan = D => { if (KD.rift !== 'threshold') return null; const R = D.RIFT, me = D.me, st = KD.stage; if (!R || !R.self) return null; const mod = R.self.mod || {};
     { let n = 0; for (const q of D.mons) if (alive(q) && !q.boss && !(D.FD && D.FD.S && D.FD.S.m === q)) n++; if (n > (KD.maxAdds || 0)) KD.maxAdds = n; }
     const FS = D.FD && D.FD.S; if (FS && FS.phase !== KD.ph) { KD.ph = FS.phase; (KD.phT = KD.phT || []).push(+KD.t.toFixed(1)); }
@@ -185,7 +226,7 @@ function installPlan(HOLD_ATK) {
       if (pl && pl.x != null) { const d = Math.hypot(pl.x - me.x, pl.y - me.y), go = !pl.ok && d > (pl.tol || 0.3); let mv = [0, 0]; if (go) { const s = D.steerTo(pl.x, pl.y); if (s) mv = s; else mv = [(pl.x - me.x) / d, (pl.y - me.y) / d]; }
         const S0 = D.stick; S0.id = 1; S0.ox = 0; S0.oy = 0; S0.x = mv[0] * 46; S0.y = mv[1] * 46; if (go) KD.walkT += dt; else KD.holdT += dt;
         // (standing in a control's ring: the normal attack only, never a Strong or an Ultimate that would carry the pet off it)
-        g.tapBuf = KD.HOLD_ATK ? 0.2 : 0; g.tapAim = null; return; }
+        g.tapBuf = (KD.HOLD_ATK || pl.atk) /* v486 ZO: a dodge step (atk) keeps attacking */ ? 0.2 : 0; g.tapAim = null; return; }
       let hp = null; try { hp = !KD.plan && R && R.hintObj ? R.hintObj() : null; } catch (e) { hp = null; }
       if (hp && R.self.done) hp = null;
       if (pl && pl.mon) { tgt = pl.mon; keep = 3.2 + (pl.mon.r || 0.4); hp = null; KD.hint = null; }

@@ -123,7 +123,7 @@ const ORRYG_GL = (() => {
   const limbR = u => { let r = 1.2 * Math.pow(1 - u, 1.3) + 0.045; for (const c of COLL) { const d = (u - c) / 0.013; r *= 1 + 0.3 * Math.exp(-d * d); if (u > c) r *= 1 - 0.07 * Math.exp(-(u - c) / 0.03); } for (const c of [0.72, 0.83]) { const d = (u - c) / 0.012; r += 0.07 * Math.exp(-d * d); } return r * (u > 0.985 ? (1 - u) / 0.015 : 1); };
   const NL = 12, NTB = NL + 3;   // (the body's tubes: twelve spires and three organ cords; the near tubes: the threading limb, the limb out of the partner gate, the heart's cord)
   const tubesB = C => C3.patches(NTB, C.tu, C.tv, (k, i, j) => [k < NL ? MAT.LIMB : MAT.LIMB + 0.1, i / C.tu, j / C.tv]);
-  const tubesN = C => C3.patches(3, C.tu, C.tv, (k, i, j) => [k < 2 ? MAT.LIMB : MAT.LIMB + 0.2, i / C.tu, j / C.tv]);
+  const tubesN = C => C3.patches(5, C.tu, C.tv, (k, i, j) => [k < 2 || k === 3 ? MAT.LIMB : MAT.LIMB + 0.2, i / C.tu, j / C.tv]);   /* v486 ZO: + the stab needle (3) and the lash's whip (4) */
   const armsMesh = C => C3.patches(2, C.au, C.av, (k, i, j) => [MAT.IVORY + 0.4, i / C.au, j / C.av * 0.98 + 2 * k]);
   const shellMesh = C => C3.patches(12, C.pu, C.pv, (k, i, j) => [k < 6 ? MAT.EGG : MAT.EGG + 0.1, j / C.pv, i / C.pu * 0.98 + 2 * (k % 6)]);
   /* a swept tube written straight into patch k (no garbage): a Catmull-Rom curve through K0; rad(u) its radius; wide / flat: an oval section (a blade); returns the curve's points (reused: read at once) */
@@ -156,6 +156,17 @@ const ORRYG_GL = (() => {
      of the fight's scale, the egg's middle SKYA tiles above the boss's point on the screen). Both ends are posed alike. */
   const layOf = (P, X, Y, T) => RIG().layOf(P, X, Y, T);   // (the fight's: the plain 2D painter uses the same two views)
 
+  /* v486 ZO: the direct attacks' near parts (the fight's scale, tiles relative to the boss's point, z up): THE STAB NEEDLE, the spire that left
+     the sky (its root where that spire hangs on the screen) reaching down onto its mark: raised while it aims, plunged as it stabs, a gold glow at
+     its point while the mark is told; THE WHIP, the heart's cord: rearing back over the heart while it winds, then whipping out along the lash's
+     line onto the floor and falling back */
+  function nearDirect(P, TN, HT, roots, toN, NH) { const S = P.stab;
+    if (S && S.k > 0.01 && roots[S.limb]) { const e = sm(S.k), r0 = toN(roots[S.limb], 8), tp = S.p, tip = lerp3(vadd(r0, [0, -0.5, -1.5]), tp, e), k1 = vadd(lerp3(r0, tip, 0.34), [0, 0.3, 1.6 * e]), k2 = vadd(lerp3(r0, tip, 0.7), [0, 0.2, 0.9 * e]);
+      tubeW(TN, 3, [r0, k1, k2, tip], u => limbR(u * 0.92) * 0.85); if (S.glow > 0.02) NH.push([tip, 1.9, COL.GOLD_HI, 0.5 * S.glow], [[tp[0], tp[1], 0.05], 1.6, COL.GOLD_HI, 0.3 * S.glow]); } else C3.phide(TN, 3);
+    const L = P.lash; if (L && (L.whip > 0.01 || L.wind > 0.02)) { const d0 = Math.cos(L.a), d1 = Math.sin(L.a), b = vadd(HT, [0, 0, -1.3]), w = L.whip, wd = L.wind;
+      if (w > 0.01) { const Ln = L.len * w, ex = [L.o[0] + d0 * Ln, L.o[1] + d1 * Ln, 0.25], sw = 1.4 * (1 - w); tubeW(TN, 4, [b, vadd(lerp3(b, ex, 0.3), [-d1 * sw, d0 * sw, 1.2]), vadd(lerp3(b, ex, 0.65), [d1 * sw * 0.6, -d0 * sw * 0.6, 0.7]), ex], u => lerp(0.27, 0.07, u)); NH.push([ex, 1.8, COL.MINT_HI, 0.45 * w]); }
+      else tubeW(TN, 4, [b, vadd(b, [-d0 * 0.8 * wd, -d1 * 0.8 * wd, 1.3 * wd]), vadd(b, [-d0 * 1.7 * wd, -d1 * 1.7 * wd, 2.9 * wd]), vadd(b, [-d0 * 1.0 * wd, -d1 * 1.0 * wd, 4.2 * wd + 0.05])], u => lerp(0.26, 0.08, u));
+      NH.push([HT, 3.2, COL.MINT_HI, 0.3 * Math.max(wd, w)]); } else C3.phide(TN, 4); }
   /* ---------- posing from the fight's state ---------- */
   const STN = [[-16.5, 9.5, -9], [17, 11, -18], [15, 7.5, 15]], RNRM = [vnrm([-0.35, 0.2, 0.9]), vnrm([0.3, 0.12, 0.94]), vnrm([0.24, 0.46, 0.85])], ANCH = [[0.42, 2.7], [0.3, 0.75], [0.7, 1.0]];
   const SKY = [[-10.5, -9, 17], [0, -13, 25], [10.5, -9, 17]], KLIMB = [];
@@ -184,28 +195,28 @@ const ORRYG_GL = (() => {
     const RIBM = []; for (let k = 0; k < 6; k++) { const az = RIBA[k], front = k < 2, back = k > 3, sp = (1 - P.fold) * (0.5 + 0.08 * (k % 3)) + 0.022 * br * still * (1 - P.flower) + ins * (0.34 + 0.22 * K.hash(k * 7.7)) + P.flower * (front ? 1.12 : back ? 1.62 : 1.55) * (1 + 0.06 * K.hash(k * 3.3)),   /* (the flower: folded out and down round the bud) */
         off = (1 - P.fold) * (9 + 2 * (k % 2)) + ins * 5 + P.flower * 4, dz = -(1 - P.fold) * 3 + ins * (6 - 9 * K.hash(k * 5.1 + 2)) - P.flower * (front ? 6 : 10), ca = Math.cos(az), sa = Math.sin(az), cs = Math.cos(sp), ss = Math.sin(sp);
       const R = K.mm(Rb, M3([ca * cs, sa * cs, -ss], [-sa, ca, 0], [ca * ss, sa * ss, cs])), H = RIB_HINGE, hw = [R.x[0] * H[0] + R.z[0] * H[2], R.x[1] * H[0] + R.z[1] * H[2], R.x[2] * H[0] + R.z[2] * H[2]], h0 = Wb([ca * (H[0] + off), sa * (H[0] + off), H[2] + dz]), ob = [h0[0] - hw[0] * sB, h0[1] - hw[1] * sB, h0[2] - hw[2] * sB];
-      RIBM.push({ R, o: ob }); BI.push({ mesh: ME['rib' + L], R, o: ob, sc: sc3, glow: (0.55 + 0.35 * br + 0.5 * P.charge) * lit, glow2: fl2 * 0.25, spill: k, fx: dim, wear: 0.2 + 0.13 * k, outline: false }); }
+      RIBM.push({ R, o: ob }); BI.push({ mesh: ME['rib' + L], R, o: ob, sc: sc3, glow: (0.55 + 0.35 * br + 0.5 * P.charge + 0.35 * (P.windK || 0) /* v486 ZO: a direct attack's wind-up */) * lit, glow2: fl2 * 0.25, spill: k, fx: dim, wear: 0.2 + 0.13 * k, outline: false }); }
     const ribPt = (k, p) => { const Q = RIBM[k], R = Q.R; return [Q.o[0] + (R.x[0] * p[0] + R.y[0] * p[1] + R.z[0] * p[2]) * sB, Q.o[1] + (R.x[1] * p[0] + R.y[1] * p[1] + R.z[1] * p[2]) * sB, Q.o[2] + (R.x[2] * p[0] + R.y[2] * p[1] + R.z[2] * p[2]) * sB]; };
     const GB = ME['grpB' + L], GN = ME['grpN' + L], GJ = ME['grpJ' + L], putB = (nm, R, p, s3) => S3.gput(GB, SLB[nm], R, p, s3), hideB = nm => S3.ghide(GB, SLB[nm]), putN = (nm, R, p, s3) => S3.gput(GN, SLN[nm], R, p, s3), I3 = K.I3();
     // the rings and their organs (phase 3: up into the sky, the organs spread into watchful discs); thin cords of darkness to the shell
     const TB = ME['tubB' + L], TN = ME['tubN' + L], RC = [];
     for (let i = 0; i < 3; i++) { const dr = [Math.sin(t * 0.21 + i * 2) * 1.2 * still, Math.cos(t * 0.17 + i) * 0.8 * still, Math.sin(t * 0.26 + i * 4) * 0.9 * still], c0 = Wb(vadd(STN[i], dr)), c = lerp3(c0, vadd(SKY[i], [0, 0, 0.6 * Math.sin(t * 0.4 + i * 2) * still]), sm(ins)), nn = vnrm(lerp3(RNRM[i], [0, 0.7071, 0.7071], sm(ins))), Fr = frameOf(nn);
       const sp = t * (i % 2 ? -0.22 : 0.27) * still, cs = Math.cos(sp), sn = Math.sin(sp), Rr = K.mm(Fr, M3([cs, sn, 0], [-sn, cs, 0], [0, 0, 1])), rs = 1 + 0.2 * sm(ins); putB('ring' + i, Rr, c, [rs, rs, rs]); RC.push(c);
-      const os = (1 + 0.05 * Math.sin(t * 1.1 + i * 2.1) * still) * (1 - sm(ins / 0.7)) * (1 - 0.25 * dim), so = t * 0.5 * still + i, Ro = K.mm(Fr, M3([Math.cos(so), Math.sin(so), 0], [-Math.sin(so), Math.cos(so), 0], [0, 0, 1])), pulse = 1 + 0.06 * Math.sin(t * 1.6 + i * 2) * still;
+      const os = (1 + 0.05 * Math.sin(t * 1.1 + i * 2.1) * still) * (1 - sm(ins / 0.7)) * (1 - 0.25 * dim) * (1 + 0.2 * (P.moteK || 0) * (0.7 + 0.3 * Math.sin(t * 9 + i * 2) * still)) /* v486 ZO: the organs flare as they shed motes */, so = t * 0.5 * still + i, Ro = K.mm(Fr, M3([Math.cos(so), Math.sin(so), 0], [-Math.sin(so), Math.cos(so), 0], [0, 0, 1])), pulse = 1 + 0.06 * Math.sin(t * 1.6 + i * 2) * still;
       if (os > 0.02) { putB('org' + i, Ro, c, [os * 1.55, os * 1.55, os * 1.55]); S3.gput(GJ, SLJ['bell' + i], Ro, c, [os * 1.55 * pulse, os * 1.55 * pulse, os * 1.55 * (2 - pulse)]); } else { hideB('org' + i); S3.ghide(GJ, SLJ['bell' + i]); }
       const ds = 6.4 * sm((ins - 0.3) / 0.7) * (1 - 0.18 * P.discDim); if (ds > 0.05) { const Rd = M3(nn, Fr.x, Fr.y), lk = P.look; putB('disc' + i, Rd, c, [1, ds, ds]); putB('pup' + i, Rd, vadd(vadd(c, vmul(nn, 0.12)), vadd(vmul(Fr.x, lk[0] * ds * 0.28), vmul(Fr.y, -lk[1] * ds * 0.2))), [1, ds * 0.34, ds * 0.34]); } else { hideB('disc' + i); hideB('pup' + i); }
-      BO.push([c[0], c[1], c[2], 2.2 * (1 - sm(ins))]); const ok = (0.5 + 0.25 * Math.sin(t * 1.1 + i * 2.1) * still + 0.5 * P.charge) * lit; const dd = 1 - 0.65 * P.discDim * sm(ins); BH.push([c, 5.4 + 3 * sm(ins), COL.MINT, 0.3 * ok * dd], [c, 2.0 + 3 * sm(ins), COL.MINT_HI, 0.26 * ok * dd]);
+      BO.push([c[0], c[1], c[2], 2.2 * (1 - sm(ins))]); const ok = (0.5 + 0.25 * Math.sin(t * 1.1 + i * 2.1) * still + 0.5 * P.charge + 1.1 * (P.moteK || 0)) * lit; const dd = 1 - 0.65 * P.discDim * sm(ins); BH.push([c, 5.4 + 3 * sm(ins), COL.MINT, 0.3 * ok * dd], [c, 2.0 + 3 * sm(ins), COL.MINT_HI, 0.26 * ok * dd]);
       // its cord: from the ring's rim nearest the egg to its place on the shell, sagging
       if (bodyA > 0.3) { const an = Wb([eggR(ANCH[i][0]) * Math.cos(ANCH[i][1]) * 0.97, eggR(ANCH[i][0]) * Math.sin(ANCH[i][1]) * 0.97, eggZ(ANCH[i][0])]), d = vnrm(vsub(an, c)), dp = vnrm(vsub(d, vmul(nn, vdot(d, nn)))), a0 = vadd(c, vmul(dp, 6.6)), md = vadd(lerp3(a0, an, 0.5), [0, 1.2, -2.6]); tubeW(TB, NL + i, [a0, lerp3(a0, md, 0.6), md, lerp3(md, an, 0.6), an], () => 0.17); } else C3.phide(TB, NL + i); }
     // the twelve limbs: inverted spires hanging from under the bowl, swaying; one folds away and rethreads; the one that threads a gate leaves the sky for the floor
     const TH = P.thread, sway = (0.55 + 0.9 * P.sway) * still * (1 - dim), roots = [];
     for (let i = 0; i < NL; i++) { const KL = KLIMB[i] || (KLIMB[i] = { a: i * PI / 6 + PI / 12, in: i % 2 === 0, h: K.hash(i * 3.7 + 1) }), a = KL.a, ca = Math.cos(a), sa = Math.sin(a), tt = KL.in ? 0.03 : 0.085, rr = eggR(tt) * (KL.in ? 0.5 : 0.82), root = Wb([ca * rr, sa * rr, eggZ(tt) + 0.5]); roots.push(root);
-      const thr = TH && TH.limb === i ? sm(TH.k) : 0;
+      const thr = Math.max(TH && TH.limb === i ? sm(TH.k) : 0, P.stab && P.stab.limb === i ? sm(P.stab.k) : 0);   /* v486 ZO: the spire that comes down as the stab needle folds away here */
       let Lg = (17.5 + 4.5 * Math.max(0, sa) + 2.4 * KL.h + (KL.in ? 2.4 : 0)) * (1 - 0.72 * (i === P.reIdx ? P.reK : 0)) * (1 - 0.82 * sm(ins)) * (1 - 0.25 * dim) * (1 - 0.94 * thr) * lerp(0.68, 1, P.trueK) * (1 - 0.45 * P.flower);   /* (the flower curls them up; shorter in the sky's view: they end about the heart's level, not over the play) */ const spl = ((KL.in ? 0.16 : 0.52) + 0.1 * P.sway + 0.5 * sm(ins)) * lerp(1.6, 1, P.trueK), dir = vnrm([ca * spl * 1.45, sa * spl * 0.8 + 0.1, -1]);
       const sw = [Math.sin(t * 0.6 + i * 1.7) * sway, Math.cos(t * 0.5 + i * 2.3) * sway * 0.7, 0], tip = vadd(vadd(root, vmul(dir, Lg)), sw), k1 = vadd(vadd(root, vmul(dir, Lg * 0.33)), vmul(sw, 0.12)), k2 = vadd(vadd(root, vmul(dir, Lg * 0.66)), vmul(sw, 0.45));
       if (Lg < 0.6 || bodyA < 0.02) { C3.phide(TB, i); continue; }
       const kr = KL.in ? 1.9 : 1.55; tubeW(TB, i, [root, k1, k2, tip], u => limbR(u) * kr); }
-    C3.pdone(TB); BI.push({ mesh: TB, glow: (0.55 + 0.3 * br + 0.6 * P.charge) * lit, glow2: fl2 * 0.3, fx: dim, wear: 0.5, outline: false });
+    C3.pdone(TB); BI.push({ mesh: TB, glow: (0.55 + 0.3 * br + 0.6 * P.charge + 0.45 * (P.windK || 0)) * lit, glow2: fl2 * 0.3, fx: dim, wear: 0.5, outline: false });
     S3.gdone(GB); BI.push({ mesh: GB, kind: 2, glow: (0.5 + 0.4 * P.beat + 0.5 * P.charge + 0.6 * P.stun) * lit * (1 - 0.7 * P.discDim * sm(ins)), spill: 0, glow2: fl2 * 0.6, fx: Math.max(dim, 0.6 * P.discDim * sm(ins)), wear: 0.5, outline: false });
     S3.gdone(GJ); if (bodyA > 0.05 || ins < 0.7) BI.push({ mesh: GJ, kind: 2, al: 0.62 * (1 - sm(ins / 0.7)) + 0.001, glow: (0.6 + 0.3 * br + 0.5 * P.charge) * lit, fx: dim, wear: 0.5, outline: false });
     // his own light in the sky: the cavity, the rib faces' eyes
@@ -220,11 +231,14 @@ const ORRYG_GL = (() => {
         // (a rib's curve: bowed outward and a little up, then down onto its tip; it does not hang level)
         const sw = 0.25 * Math.sin(t * 0.7 + i) * still * (1 - limp), bw = (1 - 0.7 * limp) * lw, K0 = [S, vadd(lerp3(S, tip, 0.3), [sg * 1.5 * bw, 0.4, (1.6 + 0.8 * lift) * bw + sw]), vadd(lerp3(S, tip, 0.66), [sg * 1.4 * bw, 0.5, (1.5 + 1.2 * lift) * bw + sw]), vadd(lerp3(S, tip, 0.9), [sg * 0.4 * bw, 0.2, 0.5 * bw]), tip];
         tubeW(AM, i, K0, u => (lerp(0.8, 0.12, Math.pow(u, 0.75)) * (1 + 0.14 * Math.exp(-((u - 0.45) / 0.04) * ((u - 0.45) / 0.04)))) * (u > 0.97 ? (1 - u) / 0.03 * 0.9 + 0.1 : 1), 1, 0.5, [0, 0.7071, 0.7071]);   // (its broad face to the camera)
+        if ((P.armGlow || [0, 0])[i] > 0.02) NH.push([tip, 2.6, COL.GOLD_HI, 0.55 * P.armGlow[i]], [tip, 1.1, COL.IVORY, 0.4 * P.armGlow[i]]);   /* v486 ZO: a tip winding up to slam */
         const pe = tcAt(AM, 0.45), ps = tcAt(AM, 0.02); putN('j' + i, I3, ps, [0.62, 0.62, 0.62]); putN('j' + (2 + i), I3, pe, [0.4, 0.4, 0.4]); NO.push([pe[0], pe[1], pe[2], 0.7]);
         if (P.wound > 0.03 && i === R0.WOUND_ARM) { const pw = tcAt(AM, 0.7); NH.push([pw, 3.2, COL.GOLD_HI, 0.5 * P.wound * (0.75 + 0.25 * Math.sin(t * 7))]); } }
       C3.pdone(AM); NI.push({ mesh: AM, glow: (0.4 + 0.3 * br) * lit, spill: P.wound, glow2: fl2 * 0.6, fx: dim, wear: R0.WOUND_ARM, outline: false }); }
     // the heart on its cord: lowered into reach; it beats; at zero it splits
-    const HT = lerp3(toN(Wb([0, 2.5, -HZ - 2.5]), 7.5), [0, 0, R0.HEARTZ + 0.22 * Math.sin(t * 1.3) * still * lit - 1.1 * dim], sm(P.lower)), hs = P.heartSplit, hb = P.beat;
+    const HT0 = lerp3(toN(Wb([0, 2.5, -HZ - 2.5]), 7.5), [0, 0, R0.HEARTZ + 0.22 * Math.sin(t * 1.3) * still * lit - 1.1 * dim], sm(P.lower)), hs = P.heartSplit, hb = P.beat;
+    // v486 ZO: the heart LOWERED into the arena toward the pet to lash (P.heart), rearing back and up while the cord winds
+    const hoff = P.heart || ZERO3, lwd = P.lash ? P.lash.wind : 0, lwk = sm(P.lower), HT = vadd(HT0, [hoff[0] * lwk, (hoff[1] - 0.9 * lwd) * lwk, (hoff[2] + 1.3 * lwd) * lwk]);
     { const sz = (1 + 0.07 * hb) * (1 - 0.1 * dim), a = 0.5 * hs, c = Math.cos(a), s = Math.sin(a);
       putN('hL', M3([c, 0, -s], [0, 1, 0], [s, 0, c]), vadd(HT, [-1.0 * hs, 0, -0.35 * hs]), [sz, sz, sz]); putN('hR', M3([c, 0, s], [0, 1, 0], [-s, 0, c]), vadd(HT, [1.0 * hs, 0, -0.35 * hs]), [sz, sz, sz]);
       const ca = Math.cos(t * 0.35 * still), sa = Math.sin(t * 0.35 * still), tl = 0.16 * (1 - hs); putN('cage', K.mm(M3([1, 0, 0], [0, Math.cos(tl), Math.sin(tl)], [0, -Math.sin(tl), Math.cos(tl)]), M3([ca, sa, 0], [-sa, ca, 0], [0, 0, 1])), HT, [1 + 0.25 * hs, 1 + 0.25 * hs, 1]);
@@ -236,8 +250,9 @@ const ORRYG_GL = (() => {
     if (TH && TH.out && TH.out.k > 0.01) { const O = TH.out, e = sm(O.k), d = [Math.cos(O.a), Math.sin(O.a), 0], Lo = O.len * e, g0 = O.p; tubeW(TN, 1, [g0, vadd(vadd(g0, vmul(d, Lo * 0.33)), [0, 0, 1.3]), vadd(vadd(g0, vmul(d, Lo * 0.66)), [0, 0, 1.5]), vadd(vadd(g0, vmul(d, Lo)), [0, 0, 0.35])], u => limbR(0.36 + 0.64 * u) * 2.3); } else C3.phide(TN, 1);
     // the heart's cord: from under the bowl down to the heart, hanging toward the party
     { const eb = toN(Wb([0, 1.6, -HZ + 0.6]), 8.5), top = vadd(HT, [0, 0, 2.9]), md = vadd(lerp3(eb, top, 0.5), [0, 1.2 * sm(P.lower), 0.6]); tubeW(TN, 2, [eb, lerp3(eb, md, 0.55), md, vadd(lerp3(md, top, 0.6), [0, 0.4, 0.3]), top], u => lerp(0.26, 0.15, u)); }
-    C3.pdone(TN); NI.push({ mesh: TN, glow: (0.55 + 0.3 * br + 0.6 * P.charge) * lit, glow2: fl2 * 0.3, fx: dim, wear: 0.5, outline: false });
-    S3.gdone(GN); NI.push({ mesh: GN, kind: 2, glow: (0.5 + 0.4 * hb + 0.5 * P.charge + 0.6 * P.stun) * lit, spill: hs, glow2: fl2 * 0.6, fx: dim, wear: 0.5, outline: false });
+    nearDirect(P, TN, HT, roots, toN, NH);   /* v486 ZO: the stab needle, the lash's whip */
+    C3.pdone(TN); NI.push({ mesh: TN, glow: (0.55 + 0.3 * br + 0.6 * P.charge + 0.4 * (P.windK || 0)) * lit, glow2: fl2 * 0.3, fx: dim, wear: 0.5, outline: false });
+    S3.gdone(GN); NI.push({ mesh: GN, kind: 2, glow: (0.5 + 0.4 * hb + 0.5 * P.charge + 0.6 * P.stun + 0.6 * lwd) * lit, spill: hs, glow2: fl2 * 0.6, fx: dim, wear: 0.5, outline: false });
     INFO.lod = L; return { BI, BH, BO, NI, NH, NO, LB, P, EC, HT, RC, Wb, ribPt, toN }; }
 
   // one layer: only what reaches the screen is drawn

@@ -22,7 +22,10 @@
    panels, four gold chamfers: gold-edged), a piston across each knee, a broad six-sided foot with a gold base and arches.
    Draws: the hull, the three roof plates, one group (legs, jaw halves, pendulum): 5 (and their outline hulls). The run's ghost is a
    second pass while a charge winds up (the same meshes, a mint silhouette). Detail levels: MOON3's (0 on High; 1 otherwise).
-   The gates' and pedestals' pictures for CATH_PASSAGE (GATE_GL) are made here too: still meshes kept as pictures per zoom. */
+   The gates' and pedestals' pictures for CATH_PASSAGE (GATE_GL) are made here too: still meshes kept as pictures per zoom.
+   (v486 ZI) Its direct attacks drawn from the same skeleton: the talon stomp's raised foot, the bite's coiled crouch and wide mouth
+   (the gable halves swing to 0.3 rad), the shrug's heaving roof plates (RIG.shrugZ), the flung roof tiles tumbling in the group (six slots,
+   RIG.tilePos), its apertures flaring while a direct attack winds up (M.tell). */
 const IRIX_GL = (() => {
   const MN = MOON3, Y = YUG3, A = AUR3, K = GB_KIT, { TAU, lerp, vadd, vsub, vmul, vnrm, vcross, vdot, vlen, M3 } = K, nowMs = K.nowMs;
   const S3 = {}; for (const k of ['group', 'gput', 'ghide', 'gdone']) S3[k] = (...a) => BAS3[k](...a);
@@ -139,6 +142,10 @@ const IRIX_GL = (() => {
     if (C.det) for (let f = 0; f < 6; f++) { const a = (f + 0.5) / 6 * TAU, c = Math.cos(a), s = Math.sin(a), rr = 0.92 * 0.866 + 0.01; B.push([s, -c, 0], [0.809 * c, 0.809 * s, 0.588], [-0.588 * c, -0.588 * s, 0.809], [c * rr, s * rr, 0.22]);
         tubes(B, [[-0.2, 0.012, 0.03]].concat(gothic(0.2, 0.2, 2).map(p => [p[0], 0.012, p[1]]), [[0.2, 0.012, 0.03]]), 0.024, Gd, 4); B.pop(); }
     return B.done(); }
+  // (v486 ZI) a roof tile flung by the shrug: a slab of the roof's marble (a little curved), a gold lip along its lower edge (centred, ~1 x 0.66)
+  function utile(C) { const B = GLM.builder(C.q); B.surf((u, v) => { const x = (u - 0.5) * 1.0, y = (v - 0.5) * 0.66; return [x, y, 0.06 - 0.1 * y * y]; }, 3, 3, () => MAT.ROOF, { e: u => u, a: (u, v) => v });
+    B.surf((u, v) => { const x = (u - 0.5) * 1.0, y = (v - 0.5) * 0.66; return [x, -y, -0.04 - 0.1 * y * y]; }, 2, 2, () => MAT.WALL, { e: u => u, a: (u, v) => v });
+    B.box([0, -0.33, 0.0], [0.5, 0.05, 0.07], 0.025, MAT.GOLD); B.box([0, -0.39, 0.0], [0.44, 0.03, 0.05], 0.015, MAT.LAMP); B.box([0, 0.33, 0.0], [0.46, 0.035, 0.05], 0.015, MAT.GOLD); return B.done(); }   // (a lit lip: it reads in the air against the roof)
   const ucyl = (C, m, sides) => { const B = GLM.builder(C.q); B.surf((u, v) => { const a = v * TAU; return [u, Math.cos(a), Math.sin(a)]; }, 2, Math.max(5, Math.round(sides * C.q)), () => m, { e: u => u, a: (u, v) => v }); return B.done(); };
   // a half of the front gable (sd +1 the left): its wall from the opening's edge out to the corner and up under the roof, a pier of
   // square blocks, voussoirs up to the point, gold along the arch, a lantern. Its own frame: the hinge at the wall's outer corner
@@ -164,12 +171,13 @@ const IRIX_GL = (() => {
     B.ell([-0.03, 0, -L], [0.05, 0.63, 0.31], MAT.GOLD, { seg: 14, rings: 6 }); B.torX([0.04, 0, -L], 0.22, 0.045, MAT.POLISH, { seg: 14, rseg: 5 }); B.sph([0.05, 0, -L], 0.15, MAT.EYE, 10);
     B.spike([0, 0, -L - 0.34], [0, 0, -L - 0.8], 0.07, MAT.POLISH, { seg: 5 }); B.sph([0, 0.7, -L], 0.065, MAT.POLISH, 6); B.sph([0, -0.7, -L], 0.065, MAT.POLISH, 6); return B.done(); }
 
-  const SL = {}; let NSL = 0;
+  const SL = {}; let NSL = 0; const NTILE = 6;
   function set(L) { if (SETS[L] && G.MESH && G.MESH['grp' + L]) return SETS[L]; const t0 = nowMs(), C = CFG[L], R0 = RIG(), out = {};
     out['hull' + L] = hullMesh(R0, C); for (let k = 0; k < 3; k++) out['roof' + k + L] = roofMesh(R0, C, k);
     const thigh = ubeam(C, 0.8, MAT.LAC), shin = ubeam(C, 0.72, MAT.LAC), disc = udisc(C), foot = ufoot(C), sleeve = ucyl(C, MAT.IRON, 8), rod = ucyl(C, MAT.POLISH, 6), list = []; NSL = 0; const add = (nm, mesh) => { SL[nm] = NSL++; list.push(mesh); };
     for (let i = 0; i < 6; i++) { add('hp' + i, disc); add('th' + i, thigh); add('kn' + i, disc); add('sh' + i, shin); add('an' + i, disc); add('ft' + i, foot); add('ps' + i, sleeve); add('pr' + i, rod); }
     add('jawL', jawMesh(R0, C, 1)); add('jawR', jawMesh(R0, C, -1)); add('pend', pendMesh(R0, C));
+    { const tl = utile(C); for (let i = 0; i < NTILE; i++) add('tl' + i, tl); }   // (v486 ZI: the flung tiles, in the same group)
     out['grp' + L] = S3.group(list); Object.assign(G.MESH, out); SETS[L] = { C, ms: nowMs() - t0 }; return SETS[L]; }
 
   /* ---------- posing on the fight's skeleton ---------- */
@@ -177,10 +185,10 @@ const IRIX_GL = (() => {
     const Rb = A.frameOf(P.W0, sc), SC = [sc, sc, sc], items = [], halo = [], occ = [], fx = o.ghost ? 2 : M.dim || 0, al = o.ghost ? o.ghost : 1, fl2 = o.flash ? 1 : 0, bt = P.bt, bell = M.bellK || 0, lift = M.lift || 0;
     const base = x => Object.assign({ fx, al, glow2: fl2 * 0.5, outline: o.ghost ? false : undefined }, x);
     // the hull: its apertures' light (flickering when staggered), the lit plate (signed by its flank), the corridor's glow
-    const stag = M.stag || 0, wl = (1 - 0.55 * stag * (0.5 + 0.5 * Math.sin(bt * 23))) * (1 + 0.5 * bell);
+    const stag = M.stag || 0, wl = (1 - 0.55 * stag * (0.5 + 0.5 * Math.sin(bt * 23))) * (1 + 0.5 * bell) * (1 + 0.7 * (M.tell || 0));   // (v486 ZI: its apertures flare while a direct attack winds up)
     items.push(base({ mesh: ME['hull' + L], R: Rb, o: rel(P.W0(0, 0, 0)), sc: SC, glow: wl, spill: (M.plateSide || 1) * Math.max(bell, 0.001) + (lift > 0.02 ? 0 : 0), wear: Math.max(M.plateHit || 0, (M.vuln || 0) > 0 ? 0.55 : 0), kind: lift > 0.5 ? 1 : 0 }));
     // the roof plates: each lifts off the walls (the front most), tipping a little; a slight shiver after a stamp
-    for (let k = 0; k < 3; k++) { const Rf = Gg.ROOF[k], xc = (Rf.x0 + Rf.x1) / 2, hl = (Rf.x1 - Rf.x0) / 2, up = lift * (0.5 - k * 0.1) + (M.slam || 0) * 0.05 * (k + 1), tip = lift * (0.27 - k * 0.055) * (1 + 0.04 * Math.sin(bt * 0.9 + k * 2)), ct = Math.cos(tip), st = Math.sin(tip);
+    for (let k = 0; k < 3; k++) { const Rf = Gg.ROOF[k], xc = (Rf.x0 + Rf.x1) / 2, hl = (Rf.x1 - Rf.x0) / 2, sh = R0.shrugZ ? R0.shrugZ(M, k) : 0, up = lift * (0.5 - k * 0.1) + (M.slam || 0) * 0.05 * (k + 1) + sh, tip = lift * (0.27 - k * 0.055) * (1 + 0.04 * Math.sin(bt * 0.9 + k * 2)) + sh * 0.12, ct = Math.cos(tip), st = Math.sin(tip);   // (v486 ZI: + the shrug)
       const Rk = M3(vadd(vmul(Rb.x, ct), vmul(Rb.z, st)), Rb.y, vadd(vmul(Rb.z, ct), vmul(Rb.x, -st))), rear = P.W0(xc - hl, 0, Rf.ze + up); items.push(base({ mesh: ME['roof' + k + L], R: Rk, o: rel(vadd(rear, vmul(Rk.x, hl * sc))), sc: SC, glow: 0.2 + lift })); }
     // the group: the six limbs, the jaw's halves, the pendulum
     const GR = ME['grp' + L], put = (nm, R, p, s) => S3.gput(GR, SL[nm], R, rel(p), s), seg = (nm, a, b, w, d, up) => { const dv = vsub(b, a), Lq = vlen(dv); if (Lq < 1e-3) { S3.ghide(GR, SL[nm]); return; } S3.gput(GR, SL[nm], K.frameXZ(dv, up || [0, 0, 1]), rel(a), [Lq, w, d]); };
@@ -201,12 +209,16 @@ const IRIX_GL = (() => {
     { const jw = M.jaw || 0; for (const sd of [1, -1]) { const th = sd * jw * 0.2, c = Math.cos(th), s = Math.sin(th), Rj = M3(vadd(vmul(Rb.x, c), vmul(Rb.y, s)), vadd(vmul(Rb.y, c), vmul(Rb.x, -s)), Rb.z); put(sd > 0 ? 'jawL' : 'jawR', Rj, P.W0(Gg.X1, sd * (Gg.HW + jw * 0.08), 0), SC); } }
     // the pendulum, swung about the body's long axis
     { const pp = R0.pendPose(P, M), c = Math.cos(pp.a), s = Math.sin(pp.a), Rp = M3(Rb.x, vadd(vmul(Rb.y, c), vmul(Rb.z, -s)), vadd(vmul(Rb.z, c), vmul(Rb.y, s))); put('pend', Rp, pp.top, SC); if (!o.ghost) halo.push([pp.bob, 1.5 + bell * 2.2, bell > 0.05 ? COL.HOT : COL.GOLD_HI, (0.1 + 0.55 * bell) * (1 - (M.dim || 0))]); }
+    // (v486 ZI) the flung roof tiles: tumbling along their arcs (world places from the fight's own tilePos), hidden when none fly
+    { const TL = (!o.ghost && M.tiles) || [], tp = R0.tilePos; let j = 0; for (const q of TL) { if (j >= NTILE || !tp) break; if (!(q.t >= 0) || q.done) continue; const w = tp(q), a1 = q.t * q.spin + q.ax, a2 = q.t * q.spin * 0.7 + q.ax, c1 = Math.cos(a1), s1 = Math.sin(a1), c2 = Math.cos(a2), s2 = Math.sin(a2), xa = [c1, s1, 0], ya = [-s1 * c2, c1 * c2, s2];
+        put('tl' + j, M3(xa, ya, vcross(xa, ya)), [w.x, w.y, w.z], [1.25 * sc, 1.25 * sc, 1.25 * sc]); j++; }
+      for (; j < NTILE; j++) S3.ghide(GR, SL['tl' + j]); }
     S3.gdone(GR);
     items.push(base({ mesh: GR, kind: 2, glow: 0.4 + bell * 1.6, wear: 0.5 }));
     // occluders (soft shadows and occlusion between the parts): the nave's bulk, the roof
     for (const u of [3.0, 0.2, -2.6]) occ.push([...rel(P.W0(u, 0, 4.1 + lift * 0.4)), 2.1 * sc]);
     if (!o.ghost) { // the mouth's light on the air before it; the flank's mint
-      const mo = P.W0(Gg.MOUTH.x + 0.3, 0, 4.6); halo.push([mo, 3.0 + bell * 1.5, COL.WARM, (0.2 + 0.2 * (M.jaw || 0) + 0.3 * bell) * (1 - (M.hidden || 0))]);
+      const mo = P.W0(Gg.MOUTH.x + 0.3, 0, 4.6); halo.push([mo, 3.0 + bell * 1.5, COL.WARM, Math.min(0.85, 0.2 + 0.2 * (M.jaw || 0) + 0.3 * bell) * (1 - (M.hidden || 0))]);   // (v486 ZI: capped, the bite opens it to 1.5)
       if (lift > 0.05) halo.push([P.W0(0, 0, Gg.Z1 + 0.4), 4.5, COL.MINT, 0.22 * lift * (1 - (M.dim || 0))]); }
     INFO.lod = L; return { items, halo, occ, P }; }
 

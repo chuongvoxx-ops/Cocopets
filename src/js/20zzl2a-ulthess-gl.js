@@ -17,7 +17,11 @@
    come down out of others far round the rim (drawn where the fight puts them: raised over a sector, stabbing, holding a thread).
    ITS MOMENTS (from the fight's own clock): slow single steps along the rim; braced low with the mandibles spread while a tell runs;
    the stagger (head on the floor, the legs sagging, the eye dimmed); the cage opening; her death: the worlds rise out and away, the
-   cage and head fade, the eight legs lay themselves down bone by bone into a ring: the bridge.
+   cage and head fade, the eight legs lay themselves down bone by bone into a ring: the bridge. (v486 ZU) Her direct strikes on the
+   fight's skeleton: on the disc, a front leg raised out to her side, its tip lit, a fine line of light to the spot, driven down twice;
+   the head drawn back with the mandibles spread wide and lit, then darting forward as they shut; coiled low on the rim with her front
+   tips lit, the leap; a small world (a copy of one of hers, the feed's worldParts) swelling lit out of its opening, then flying a high
+   arc with a trail and a shadow that darkens as it falls.
    Draws: the cage's two halves, the thorax, the legs (one group), the head / neck / waist (one group), the four worlds: 9 items.
    On the floor and in the air (the FGFX painter, XU-FX 1055..1060, through the rift's ground / over pass when it runs, a pass of its
    own otherwise): the star apertures, the threads, the numbered sectors, the seasons' patterns, the feed's rings and channel, the
@@ -131,7 +135,7 @@ const ULTHESS_GL = (() => {
       const H = J.head, hs = H.s || 1, RH = M3(vmul(H.hx, hs), vmul(H.hy, hs), vmul(H.hz, hs)); put('head', RH, H.hb, null); put('eye', RH, vadd(vadd(H.hb, vmul(H.hx, 1.02 * hs)), vmul(H.hz, (0.5 * Math.pow(0.6, 0.7) + 0.045) * hs)), null);
       occ.push([...rel(vadd(H.hb, vmul(H.hx, 0.9 * hs))), 0.62 * hs]);
       // the mandibles: two a side, thin gold, spread sideways; they open wide while she is braced to strike, hang loose in the stagger
-      const spr = 0.95 + 0.4 * brace + 0.1 * Math.sin(bt * 1.7) * (1 - stag) - 0.3 * stag;
+      const jaw = H.jaw || 0, spr = Math.max(0.12, 0.95 + 0.4 * brace + 0.1 * Math.sin(bt * 1.7) * (1 - stag) - 0.3 * stag + 0.45 * jaw);   // (v486 ZU: jaw: spread wide for a snap (1), shut on the bite (-1))
       for (let i = 0; i < 4; i++) { const sd = i < 2 ? 1 : -1, k = i % 2, base = vadd(vadd(vadd(H.hb, vmul(H.hx, (1.35 + k * 0.42) * hs)), vmul(H.hy, sd * (0.42 - k * 0.12) * hs)), vmul(H.hz, -0.06 * hs)), an = spr * (1 + k * 0.25) + k * 0.12;
         const d = vnrm(vadd(vadd(vmul(H.hx, Math.cos(an)), vmul(H.hy, sd * Math.sin(an))), vmul(H.hz, -0.22 - 0.2 * stag))), yv = vnrm(vcross(H.hz, d)), zv = vcross(d, yv), len = (1.9 - k * 0.45) * hs;
         put('m' + i, M3(vmul(d, len), vmul(yv, sd * len), vmul(zv, len)), base, null); }
@@ -144,6 +148,11 @@ const ULTHESS_GL = (() => {
       S3.gdone(GH); const eyeK = (1 - stag * 0.75) * (1 - dead) * (0.85 + 0.25 * brace + 0.1 * Math.sin(bt * 3));
       items.push({ mesh: GH, kind: 2, glow: eyeK, glow2: fl2 * 0.5, fx: dead * 0.6, spill: stag, wear: 0.5 });
       halo.push([H.eye, 1.5 + 0.4 * brace, COL.MINT, 0.42 * eyeK * fade], [H.eye, 0.5, COL.MINT_HI, 0.35 * eyeK * fade]); }
+    // (v486 ZU) the flung worlds (a small copy of one of hers, swelling out of its opening, then in flight) and the wind-up's light on her body
+    for (const q of (J.shots || [])) { const r = q.r; for (const pq of FD.worldParts(q.w, { glow: 1.4 + 0.6 * q.k, dim: 0, t: bt * 1.6 })) { if (!pq || !pq.mesh) continue; const s = r * (pq.s == null ? 1 : pq.s), qo = pq.o || [0, 0, 0];
+        items.push({ mesh: pq.mesh, R: pq.R || K.I3(), o: rel([q.p[0] + qo[0] * r, q.p[1] + qo[1] * r, q.p[2] + qo[2] * r]), sc: [s, s, s], glow: pq.glow || 0, spill: pq.spill || 0, kind: pq.kind || 0, fx: pq.fx == null ? 0 : pq.fx, outline: false }); }
+      halo.push([q.p, r * (2.2 + 0.8 * q.k), R0.WCOL[q.w], 0.5 * q.k]); }
+    for (const g of (J.glow || [])) halo.push([g.p, g.r, g.col, 0.75 * g.k], [g.p, g.r * 0.4, COL.WHITE, 0.4 * g.k]);
     INFO.lod = L; return { items, halo, occ, J, fade, fold }; }
 
   function draw(c, FX, m, X, Y0, T, t) { if (!gpu()) return false; const M = FX.mem || {}; let R;
@@ -191,7 +200,8 @@ const ULTHESS_GL = (() => {
         if (!s.live) { sector(Q, X, Y0, s.ra * T, s.rb * T, ga, sp, col, 0.55, 0, u); sector(Q, X, Y0, 0, s.rb * T, s.ga, s.gw * 0.92, COL.MINT, 0.8, 3, 1 - u * 0.5); n += 2; }
         sector(Q, X, Y0, s.r0 * T, s.r1 * T, ga, sp, col, 1, s.live ? 2 : 1, s.live ? 0.25 : u); n++; } }
     // a leg's strike in its sector: the shock running out from where it came down
-    for (const k of (M.strikes || [])) { const u = k.t / 0.7; Q.ring(sx(k.x), sy(k.y), T * (1 + u * 5.5), COL.GOLD_HI, 0.7 * (1 - u), T * 0.3); Q.glow(sx(k.x), sy(k.y), T * 2.2, COL.WHITE, 0.5 * (1 - u) * (1 - u)); n += 2; }
+    for (const k of (M.strikes || [])) { const u = k.t / (k.life || 0.7), rk = k.r || 1; Q.ring(sx(k.x), sy(k.y), T * rk * (1 + u * 5.5), k.col || COL.GOLD_HI, 0.7 * (1 - u), T * 0.3 * rk); Q.glow(sx(k.x), sy(k.y), T * 2.2 * rk, COL.WHITE, 0.5 * (1 - u) * (1 - u)); n += 2; }   // (v486 ZU: each its own size, life and colour)
+    for (const q of (J.shots || [])) if (q.fly) { shadow(Q, sx(q.p[0]), sy(q.p[1]), T * q.r * 1.1, T * q.r * 0.55, 0.25 + 0.35 * q.u); n++; }   // (v486 ZU: a flung world's shadow, darkening as it falls)
     n += M.F.layGround(Q, R0.vOf(FX, T, t)); return n; }
   function overlay(c, FX, t, T) { const M = FX.mem, m = FX.m; if (!M || !M.stat || !m) return false; if (!G.on() || !RIG() || !A.fg()) return false;
     return lay(c, 'g', FX, t, T, ground, c2 => { if (M.end) RIG().procession(c2, M.end, FX.sx(M.end.bc[0]), FX.sy(M.end.bc[1]), (M.end.br - 1.15) * T, t); RIG().overLabels(c2, FX, t, T); }); }
@@ -207,8 +217,12 @@ const ULTHESS_GL = (() => {
       for (const [x, y] of [[s.x0, s.y0], [s.x1, s.y1]]) { Q.star(sx(x), sy(y) - z, T * (0.5 + 0.3 * u), 0.9 * a, COL.GOLD_HI); n++; } }
     // the worlds hung over her head (half health on): a thread of each one's light back to the opening it came from
     if (!E) for (const w of J.worlds) if (w.fwd > 0.05) { const a = P(w.p), b = P(w.win); Q.rbeam(a[0], a[1], b[0], b[1], T * 0.1, R0.WCOL[w.w], 0.22 * w.fwd, 1, 0.15); n++; }
+    // (v486 ZU) the spear's aim: a fine line of light from its raised tip down to the spot it will strike
+    for (const g of (J.glow || [])) if (g.aim && !E) { const a = P(g.p), b = P(g.aim); Q.rbeam(a[0], a[1], b[0], b[1], T * 0.12, g.col, 0.25 + 0.45 * g.k, 1, 1); Q.star(a[0], a[1], T * (0.5 + 0.4 * g.k), 0.9 * g.k, COL.WHITE); n += 2; }
     // the lending world's light reaching down to her eye (Borrowed Season)
     if (M.season >= 0 && (M.seasonK || 0) > 0.05 && !E) { const w = J.worlds[M.season], a = P(w.p), b = P(J.head.eye), col = R0.WCOL[w.w]; Q.rbeam(a[0], a[1], b[0], b[1], T * 0.22, col, 0.3 * M.seasonK, 1, 0.4); Q.glow(b[0], b[1], T * 1.3, col, 0.35 * M.seasonK); n += 2; }
+    for (const q of (M.shots || [])) if (q.t > 0.03 && R0.shotAt) { const A1 = R0.shotAt(q, J), A0 = R0.shotAt(Object.assign({}, q, { t: Math.max(0, q.t - 0.14 * q.fly) }), J); if (!A1 || !A0) continue; const a = P(A1.p), b = P(A0.p);   // (v486 ZU: a flung world's trail)
+      Q.rbeam(b[0], b[1], a[0], a[1], T * q.r * 0.9, R0.WCOL[q.w], 0.35, 0, 1); Q.glow(a[0], a[1], T * q.r * 2.4, R0.WCOL[q.w], 0.35); n += 2; }
     n += M.F.layOver(Q, R0.vOf(FX, T, t));
     // the stagger: stars round her head, a ring that drains with it (no numbers)
     if (m.stunT > 0 && M.stunKind === 'drain' && !m.dead) { const h = P(vadd(J.head.hb, [0, 0, 1.6])), bt = M.bt || t; for (let i = 0; i < 5; i++) { const a = bt * 3 + i * TAU / 5; Q.star(h[0] + Math.cos(a) * T * 1.3, h[1] + Math.sin(a) * T * 0.4, T * (i % 2 ? 0.46 : 0.34), 0.9, i % 2 ? COL.WHITE : COL.MINT); n++; }

@@ -1078,6 +1078,76 @@ void main() {
     col += emi * (1.0 - dead * 0.92) + vec3(1.0, 0.98, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
   /*</XP-CATH-MAT>*/
+  /*<ZP-CATH-MAT ids 1640..1659 (v486 ZP: 20zzk3c-cath-sculpt.js, CATH_SCULPT: the fifteen abstract breakable sculptures of Rift 12's three elemental dungeons, baked into idle frames once a stage). A standalone block (it always returns), separate ifs inside. uSpill the element: 1 Light, 2 Dark, 3 Thunder. uGlow the part's inner light 0..2, uGlow2 a flash, uKind a per-part seed (a prism's hue, a void's stars), uTime the frame's phase in s (crawling arcs, twinkling stars, shimmering glass). Lit as the brood (XM-CATH-MAT): the land's key in uAmb, its rim in uRim, the pass's occluder spheres. 1640 stone: .0 polished (Light: white marble, faint rose-grey veins, a little light through it; Dark: obsidian glass, flow bands, a violet sheen at grazing angles; Thunder: storm slate in thin strata, honed), .1 the same split by a net of seams (Light rose-gold kintsugi, Dark violet void cracks, Thunder electric gold arcs crawling with uTime), .2 a cut face (honed, paler; its rim vA.y lit with the element's light by uGlow); 1641 metal: .0 rose gold, .1 violet silver, .2 copper (verdigris in the hollows), .3 brass (brushed), .4 bright gold wire (a little light of its own); 1642 glass (its own alpha, premultiplied): .0 prism glass splitting light into spectra, .1 black glass (its edges lit violet), .2 storm crystal (smoky gold, charged inside by uGlow); 1643 light (unlit): .0 a core (the element's light, a white-hot heart facing the eye), .1 a void full of stars (two layers deep, a faint nebula, the stars twinkling), .2 an arc's hot line>*/
+  if (id >= 1640 && id <= 1659) {
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5);
+    float ndv0 = max(0.0, dot(n, uV)), hm = dot(n, uUP), tt = uTime, gl = clamp(uGlow, 0.0, 3.0), frs0 = pow(1.0 - ndv0, 2.0), eg = clamp(edge, 0.0, 1.0), sd = uKind * 7.31;
+    float e1 = step(0.5, uSpill) * step(uSpill, 1.5), e2 = step(1.5, uSpill) * step(uSpill, 2.5), e3 = step(2.5, uSpill);
+#define ZPEL(l, d, t) ((l) * e1 + (d) * e2 + (t) * e3)
+    vec3 LC = ZPEL(vec3(1.0, 0.6, 0.82), vec3(0.6, 0.46, 1.0), vec3(1.0, 0.84, 0.3)), HOT = ZPEL(vec3(1.95, 1.55, 1.75), vec3(1.4, 1.22, 2.0), vec3(2.0, 1.92, 1.25)), hq0 = normalize(uLK + uV);
+    if (id == 1643) { vec3 c = vec3(0.0);
+      if (sk == 0) { float fl = 0.9 + 0.12 * vn(L.xy * 6.0 + vec2(tt * 1.3, -tt)); c = mix(LC * 1.05, HOT, pow(ndv0, 1.4)) * (0.5 + 0.62 * gl) * fl; }
+      if (sk == 1) { float s = 0.0;
+        for (int k = 0; k < 2; k++) { float fk = float(k); vec3 q = (L - uV * (0.12 + 0.3 * fk)) * (8.0 + 7.0 * fk) + sd; vec3 ci = floor(q), f = fract(q) - 0.5; float h = hs(ci.xy + ci.z * 7.31 + fk * 13.0);
+          vec3 o = vec3(hs(ci.xy + 1.3), hs(ci.yz + 2.7), hs(ci.xz + 4.1)) - 0.5; float d = length(f - o * 0.6);
+          s += smoothstep(0.13 - 0.04 * fk, 0.0, d) * step(0.78, h) * (0.55 + 0.45 * sin(tt * 2.6 + h * 40.0)) * (1.0 - 0.35 * fk); }
+        float neb = vn(L.xy * 1.7 + L.z * 1.3 + sd) * vn(L.yz * 2.9 - L.x + sd * 0.5);
+        c = ZPEL(vec3(0.03, 0.012, 0.03), vec3(0.008, 0.004, 0.02), vec3(0.01, 0.012, 0.025)) + LC * (0.06 + neb * 0.5) + mix(LC, vec3(1.0), 0.65) * s * 1.6 + LC * frs0 * 0.45 * (0.6 + 0.4 * gl); }
+      if (sk == 2) { float fl = 0.75 + 0.35 * vn(vec2(L.x * 9.0 + L.y * 7.0 + L.z * 5.0, tt * 9.0)); c = mix(LC * 1.2, HOT, 0.6 + 0.4 * eg) * (0.55 + 0.5 * gl) * fl; }
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    float oSH = 1.0, occ = clamp(ao, 0.0, 1.0) * 0.4 + 0.6; if (uNOcc > 0.5 && uLow < 0.5) { occ *= occAO(vW, n); oSH = occSH(vW, uLK); }
+    float ndl0 = dot(n, uLK), ndl = max(0.0, ndl0) * oSH, nh = max(0.0, dot(n, hq0));
+    if (id == 1642) { float spec = pow(nh, 90.0) * ndl, spc2 = pow(nh, 18.0) * ndl, fe = smoothstep(0.7, 1.0, eg), a = 0.5; vec3 c = vec3(0.0);
+      if (sk == 0) { float hue = fract(dot(n, vec3(0.7, 0.45, 0.6)) * 1.6 + L.z * 0.8 + uKind * 0.37 + tt * 0.04);
+        vec3 rb = 0.5 + 0.5 * cos(6.2832 * (hue + vec3(0.0, 0.33, 0.67)));
+        float cs = pow(abs(sin((L.x * 3.1 + L.y * 2.3 - L.z * 4.0) * 3.0 + tt * 0.7 + sd)), 10.0), cs2 = pow(abs(sin((L.y * 4.3 - L.x * 1.7 + L.z * 2.6) * 2.4 - tt * 0.5)), 14.0);
+        c = vec3(0.92, 0.94, 1.0) * uAmb * 0.16 + rb * (0.55 * frs0 + 0.5 * cs + 0.3 * cs2) * ZPEL(1.0, 0.7, 0.85) + vec3(1.0) * spec * 2.6 + rb * spc2 * 0.35 + LC * gl * (0.22 + 0.4 * frs0) + mix(rb, vec3(1.0), 0.5) * fe * 0.7;
+        a = clamp(0.2 + 0.55 * frs0 + 0.4 * fe + 0.25 * cs + spec, 0.0, 0.92); }
+      if (sk == 1) { c = ZPEL(vec3(0.05, 0.03, 0.05), vec3(0.012, 0.008, 0.03), vec3(0.02, 0.02, 0.03)) * (0.6 + 0.4 * ndl) + LC * frs0 * 0.55 + vec3(1.0) * spec * 1.6 + LC * fe * (0.35 + 0.6 * gl);
+        a = clamp(0.62 + 0.35 * frs0 + 0.3 * fe, 0.0, 0.97); }
+      if (sk == 2) { float vein = smoothstep(0.06, 0.0, abs(vn(L.xy * 5.0 + L.z * 3.0 + sd) - 0.5)) * (0.6 + 0.4 * sin(tt * 5.0 + L.z * 8.0));
+        c = vec3(0.32, 0.29, 0.2) * uAmb * 0.35 * (0.5 + 0.5 * ndl) + LC * (pow(ndv0, 1.5) * gl * 0.55 + vein * (0.3 + 0.5 * gl)) + HOT * fe * 0.35 * (0.4 + gl * 0.5) + vec3(1.0) * spec * 2.0 + LC * frs0 * 0.4;
+        a = clamp(0.48 + 0.42 * frs0 + 0.3 * fe + vein * 0.2, 0.0, 0.95); }
+      c += vec3(1.0, 0.98, 0.95) * clamp(uGlow2, 0.0, 1.0) * 0.6; a = min(1.0, a + clamp(uGlow2, 0.0, 1.0) * 0.3);
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * a * uAlpha, a * uAlpha); return; }
+    vec3 a = vec3(0.5), emi = vec3(0.0), thru = vec3(0.0); float rg = 0.4, cc = 0.0, mt = 0.0;
+    float w1 = vn(L.xy * 3.1 + L.z * 1.9 + sd), w2 = vn(L.yz * 8.0 + L.x * 4.0 + sd * 0.7);
+    if (id == 1640) { vec3 an3 = abs(NL); vec2 pp = L.xy; if (an3.x >= an3.y && an3.x >= an3.z) pp = L.yz; else if (an3.y >= an3.z) pp = L.xz;
+      float wv = vn(L.xy * 1.3 + L.z * 1.7 + sd) + 0.5 * vn(L.yz * 3.1 + L.x * 2.0), vein = smoothstep(0.45, 0.5, abs(fract(wv * 2.6) - 0.5)) * (0.5 + 0.5 * vn(pp * 4.0));
+      float band = vn(vec2(dot(L, vec3(1.0, 0.6, 0.3)) * 5.0 + w1 * 1.5, L.z * 0.7)), strata = 0.5 + 0.5 * sin(L.z * 26.0 + vn(L.xy * 2.5 + sd) * 5.0), grain = vn(pp * 22.0 + sd);
+      a = ZPEL(mix(vec3(0.9, 0.88, 0.89), vec3(0.98, 0.96, 0.96), w1) - vec3(0.22, 0.26, 0.24) * vein, vec3(0.035, 0.028, 0.058) + vec3(0.05, 0.03, 0.09) * band, mix(vec3(0.16, 0.18, 0.22), vec3(0.27, 0.3, 0.35), strata * 0.7 + grain * 0.3));
+      rg = ZPEL(0.16 + 0.1 * vein, 0.05 + 0.04 * band, 0.5 + 0.15 * grain); cc = ZPEL(0.9, 1.9, 0.2); thru = ZPEL(vec3(1.0, 0.86, 0.9) * 0.14, vec3(0.0), vec3(0.0));
+      emi += ZPEL(vec3(0.0), LC * (0.5 * pow(1.0 - ndv0, 2.2) * (0.5 + 0.5 * band) + 0.32 * eg), vec3(0.0));
+      a = mix(a, a * 1.12 + ZPEL(vec3(0.03), vec3(0.03, 0.025, 0.05), vec3(0.06)), eg * 0.5);
+      if (sk == 1) { vec2 q = pp * 1.9 + sd; q += (vec2(vn(q * 1.6), vn(q * 1.6 + 7.3)) - 0.5) * 0.6; vec2 c1 = lbC(q); float cd = c1.y - c1.x, crack = 1.0 - smoothstep(0.03, 0.09, cd), ridge = 1.0 - smoothstep(0.0, 0.04, cd);
+        float crawl = 0.55 + 0.9 * vn(q * 3.0 + vec2(tt * 2.3, -tt * 1.9));
+        a = mix(a, ZPEL(mix(vec3(0.86, 0.5, 0.42), vec3(1.0, 0.78, 0.7), ridge), vec3(0.01, 0.005, 0.02), vec3(0.08, 0.07, 0.04)), crack);
+        mt = mix(mt, ZPEL(1.0, 0.0, 0.3), crack); rg = mix(rg, 0.2, crack); cc *= 1.0 - crack * 0.7;
+        emi += crack * ZPEL(vec3(0.6, 0.26, 0.3) * (0.4 + 0.4 * ridge), LC * (0.8 + 0.6 * ridge) * (0.7 + 0.5 * gl), HOT * crawl * (0.5 + 0.4 * ridge) * (0.7 + 0.5 * gl)) * (1.0 - uLow * 0.3); }
+      if (sk == 2) { a = mix(a, a * 1.08 + vec3(0.04), 0.5); rg = max(rg, ZPEL(0.35, 0.3, 0.6)); cc *= 0.4; float rl = smoothstep(0.55, 1.0, eg); emi += LC * rl * (0.15 + 0.85 * gl) + HOT * pow(rl, 3.0) * gl * 0.4; } }
+    if (id == 1641) { float br = smoothstep(0.35, 0.75, vn(vec2(L.x * 60.0 + L.y * 7.0, L.z * 3.0 + sd))), grv = smoothstep(0.55, 0.85, w2);
+      vec3 m0 = vec3(0.86, 0.52, 0.45), m1 = vec3(1.0, 0.8, 0.72); float r0 = 0.2;
+      if (sk == 1) { m0 = vec3(0.4, 0.36, 0.6); m1 = vec3(0.8, 0.76, 0.98); r0 = 0.16; }
+      if (sk == 2) { m0 = vec3(0.62, 0.28, 0.14); m1 = vec3(0.95, 0.56, 0.36); r0 = 0.26; }
+      if (sk == 3) { m0 = vec3(0.58, 0.44, 0.18); m1 = vec3(0.9, 0.74, 0.38); r0 = 0.32; }
+      if (sk == 4) { m0 = vec3(0.92, 0.7, 0.32); m1 = vec3(1.0, 0.9, 0.6); r0 = 0.14; emi += LC * 0.12 + vec3(0.25, 0.18, 0.06) * gl; }
+      a = mix(m0, m1, w1 * 0.5 + br * 0.3) * (1.0 - grv * 0.18); a = mix(a, m1 * 1.1, eg * 0.45); mt = 1.0; rg = r0 + 0.12 * br;
+      if (sk == 2) { float vg = smoothstep(0.75, 0.35, clamp(ao, 0.0, 1.0)) * smoothstep(0.35, 0.7, vn(L.xy * 7.0 + L.z * 3.0 + sd)); a = mix(a, vec3(0.2, 0.5, 0.44), vg * 0.8); mt = mix(mt, 0.0, vg); rg = mix(rg, 0.7, vg); } }
+    float wrap = max(0.0, (ndl0 + 0.45) / 1.45) * mix(0.6, 1.0, oSH);
+    vec3 key = uAmb, ambC = mix(uAmb * 0.18 + vec3(0.05, 0.04, 0.07), uRim * 0.14 + uAmb * 0.26 + vec3(0.04, 0.045, 0.055), 0.5 + 0.5 * hm) * (0.55 + 0.45 * occ);
+    float pw2 = 2.0 / (rg * rg + 0.004), spec = pow(nh, pw2) * (pw2 + 2.0) / 8.0 * ndl, frs = pow(1.0 - ndv0, 5.0);
+    vec3 rr2 = 2.0 * dot(n, uV) * n - uV; float ru = dot(rr2, uUP);
+    vec3 envC = ru > 0.0 ? mix(uAmb * 0.42, uRim * 0.42 + uAmb * 0.22, smoothstep(0.0, 0.6, ru)) : mix(uAmb * 0.36, uAmb * 0.14 + vec3(0.03, 0.03, 0.06), smoothstep(0.0, -0.4, ru));
+    envC += uAmb * 1.2 * smoothstep(0.86, 0.97, dot(rr2, uLS)) / (1.0 + rg * 5.0);
+    vec3 Fr = mix(mix(vec3(0.04), a, mt), vec3(1.0), frs * (1.0 - rg * 0.6));
+    vec3 col = a * (1.0 - mt * 0.82) * (mix(ndl, wrap, 0.5) * key + ambC) + (envC * (0.9 / (1.0 + rg * 2.5)) * occ + spec * key * 0.9) * (Fr * (0.35 + 0.65 * mt) + 0.65 * (1.0 - mt) * Fr);
+    if (cc > 0.0) col += cc * (pow(nh, 220.0) * 3.0 * ndl + 0.3 * frs * envC) * occ;
+    col += thru * (0.6 + 0.4 * max(0.0, -ndl0)) * uAmb;
+    col += pow(1.0 - ndv0, 2.4) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.55 * occ;
+    col *= 1.0 - (1.0 - occ) * 0.4;
+    col += emi + vec3(1.0, 0.98, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
+  /*</ZP-CATH-MAT>*/
   /*<GB-MAT 980..999 (v475 GM: 02f8 Gabriel; ids in its api)>*/
   if(id>=980&&id<=999){
     float gF=vA.x-float(id),gG=clamp(uGlow,0.0,4.0),gG2=clamp(uGlow2,0.0,4.0),gT=uTime,gDE=0.0;
