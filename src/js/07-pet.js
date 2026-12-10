@@ -542,6 +542,7 @@ function renderPet(dt) {
   if (parts.circle) { const CK = typeof petCircleK === 'function' ? petCircleK('room', t, moving, false) : null;   // v478f: flickering, fading away (2 s) as it walks and back when it stands (the user)
     parts.circle.style.transform = `translateY(${(-pet.perch).toFixed(1)}px) scale(${s.toFixed(3)})`;
     if (CK) { const v = CK.v * CK.v * (3 - 2 * CK.v); parts.circle.style.opacity = (v * (0.3 + 0.7 * CK.fk)).toFixed(3); } }
+  if (typeof CATH_FINALE !== 'undefined') CATH_FINALE.room(parts, st, t);   /* v484 XC: the Unborn Halo (Rift 12's seal) behind the pet in the room, when it wears it */
   parts.bubble.style.bottom = Math.round(pb * s * 0.82 + lift + 8) + 'px';
   parts.stink.hidden = st.clean >= 25 || pet.mode === 'bathe';
   if (!parts.stink.hidden) parts.stink.style.bottom = '';

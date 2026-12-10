@@ -550,6 +550,68 @@ void main() {
     col += emi * (1.0 - dead * 0.9) + vec3(1.0, 0.98, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
   /*</BM-BAS-MAT>*/
+  /*<XM-CATH-MAT ids 1550..1569 (v484 XM: 20zzk5-cath-brood-gl.js, Rift 12's brood baked into sprite frames once). A standalone block (not in the else-if chain: SwiftShader mis-shades deep chains); it always returns; separate ifs inside. Its passes carry the land's key light in uAmb and its rim in uRim. Patterns from the surface's own coordinates (vL, the face picked by vNL); the occluder spheres (uOcc) give occlusion and soft key shadows between parts. 1550 porcelain and gold: .0 glazed ivory porcelain, kintsugi-cracked (a net of fine gold seams, metal, over faint hair crazing and a marbled cream body; vA.y 1 = a broken edge, raw bisque; uGlow mint light on its rim; uKind 2: a capsule's segment, its pattern round its own axis), .1 the inside of a shell (paler, satin, no gold seams to speak of; uGlow the light inside it: mint, uKind 1 gold), .2 gold filigree (raised, bright), .3 polished gold (thin legs, finials), .4 brass (joints, hinges, claws: warmer, darker, brushed); 1551 black: .0 a glossy black teardrop (mirror lacquer; uGlow mint light in its heart), .1 black lacquer (limbs: plum-black, a clear coat, gold wear on the edges vA.y), .2 a faceted dark ring (each facet's rim vA.y brighter; uGlow mint in the facets' edges), .3 a black star (matte, a mint rim on its bevels vA.y; uGlow), .4 a dark interior (uGlow light inside it: mint, uKind 1 gold); 1552 lights (unlit): .0 mint light, .1 an eye (a unit sphere looking down its +x: a mint-white iris, a slit pupil, wider with uKind 0..1), .2 a gold-lit slit (vA.y 0 its upper lip .. 1 its lower, vA.z along it 0..1), .3 light in a crack. uFx the dead look (greyed, lights out)>*/
+  if (id >= 1550 && id <= 1569) {   /* ---- (v484 XM) the Cathedral's brood */
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5);
+    float ndv0 = max(0.0, dot(n, uV)), hm = dot(n, uUP), tt = uTime, sd = uWear * 17.0, gl = clamp(uGlow, 0.0, 3.0), dead = clamp(uFx, 0.0, 1.0), frs0 = pow(1.0 - ndv0, 2.0);
+    float w1 = vn(L.xy * 3.1 + L.z * 1.9 + sd), w2 = vn(L.yz * 8.0 + L.x * 4.0 + sd * 0.7);
+    vec3 MI = vec3(0.61, 0.94, 0.87), GLD = vec3(1.0, 0.78, 0.36), hq0 = normalize(uLK + uV);
+    if (id == 1552) { vec3 c = vec3(0.0);
+      if (sk == 0) { float fl = 0.92 + 0.1 * vn(L.xy * 7.0 + vec2(tt, -tt)); c = mix(MI * 1.1, vec3(1.15, 1.8, 1.62), pow(ndv0, 1.6)) * (0.4 + 0.6 * gl) * fl; }
+      if (sk == 1) { vec3 e = normalize(L); float d = length(e.yz), pw = 0.075 + 0.13 * clamp(uKind, 0.0, 1.0), pz = max(0.0, 1.0 - e.z * e.z / 0.27);
+        float pup = e.x > 0.0 ? (1.0 - smoothstep(pw * pz * 0.55, pw * pz + 0.012, abs(e.y))) * step(0.001, pz) : 0.0, iris = (1.0 - smoothstep(0.62, 0.72, d)) * step(0.0, e.x);
+        float streak = 0.75 + 0.25 * vn(vec2(atan(e.z, e.y) * 9.0, d * 3.0 + sd));
+        vec3 ic = mix(vec3(1.55, 1.95, 1.8), MI * 0.7, smoothstep(0.08, 0.64, d)) * streak;
+        c = mix(vec3(0.015, 0.03, 0.035), ic, iris) * (0.5 + 0.6 * gl); c = mix(c, vec3(0.0, 0.008, 0.012), pup);
+        c += vec3(1.0) * smoothstep(0.9, 0.985, dot(n, normalize(uLS + vec3(-0.25, 0.3, 0.0)))) * 0.85; }
+      if (sk == 2) { float x = clamp(ao, 0.0, 1.0) * 2.0 - 1.0, ey = clamp(edge, 0.0, 1.0), sh = smoothstep(0.0, 0.5, ey), endf = 1.0 - x * x * x * x;
+        c = mix(vec3(0.05, 0.02, 0.02), mix(vec3(0.95, 0.56, 0.14), vec3(1.9, 1.5, 0.75), smoothstep(0.35, 0.95, ey)), sh) * (0.4 + 0.6 * endf) * (0.5 + 0.65 * gl); }
+      if (sk == 3) c = mix(MI, vec3(1.8, 1.95, 1.9), pow(ndv0, 2.0)) * (0.4 + 0.8 * gl);
+      c *= 1.0 - dead * 0.9;
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    vec3 a = vec3(0.5), emi = vec3(0.0), thru = vec3(0.0); float rg = 0.5, cvv = 0.0, cc = 0.0, mt = 0.0, occ = clamp(ao, 0.0, 1.0) * 0.4 + 0.6, eg = clamp(edge, 0.0, 1.0);
+    if (id == 1550) {
+      if (sk == 0 || sk == 1) { vec3 an3 = abs(NL); vec2 pp = L.xy; if (an3.x >= an3.y && an3.x >= an3.z) pp = L.yz; else if (an3.y >= an3.z) pp = L.xz;
+        float ks = uKind > 1.5 ? 1.2 : 2.4; vec2 q = (uKind > 1.5 ? vec2(L.x, atan(L.z, L.y)) : pp + (L.x + L.y + L.z) * 0.11) * ks + sd; q += (vec2(vn(q * 1.6), vn(q * 1.6 + 7.3)) - 0.5) * 0.6;
+        vec2 c1 = lbC(q), c2 = lbC(q * 2.6 + 5.3); float cw = (uKind > 1.5 ? 0.13 : 0.1) * (0.8 + 0.4 * vn(q * 1.3 + 2.0)), cd = c1.y - c1.x, crack = (1.0 - smoothstep(cw * 0.35, cw, cd)) * (0.8 + 0.2 * smoothstep(0.2, 0.6, vn(q * 0.9 + 11.0))), ridge = 1.0 - smoothstep(0.0, cw * 0.45, cd), hair = (1.0 - smoothstep(0.0, 0.05, c2.y - c2.x)) * smoothstep(0.3, 0.65, vn(q * 0.6 + 4.0));
+        float cl = vn(q * 0.8 + 3.0), mar = vn(q * 2.3 + vec2(cl * 1.5, -cl));
+        a = mix(vec3(0.8, 0.735, 0.61), vec3(0.93, 0.895, 0.79), cl * 0.6 + 0.3) * (0.95 + 0.07 * mar); a = mix(a, vec3(0.7, 0.55, 0.33), hair * 0.42);
+        rg = 0.2 + 0.08 * mar; cc = 1.1; thru = vec3(0.95, 0.72, 0.55) * 0.15;
+        if (sk == 0) { a = mix(a, vec3(0.7, 0.6, 0.44), eg * 0.4); cc *= 1.0 - eg * 0.7; rg += eg * 0.3; crack *= 1.0 - eg * 0.5;
+          /* (the kintsugi seams: wide enough to read at game zoom, bright gold, a raised centre line catching the light, a faint glint where the key light grazes them) */
+          float glint = crack * pow(max(0.0, dot(n, hq0)), 18.0) * (0.6 + 0.8 * smoothstep(0.55, 0.9, vn(q * 3.7 + 5.0)));
+          a = mix(a, mix(vec3(0.95, 0.7, 0.27), vec3(1.0, 0.86, 0.5), ridge), crack); mt = crack * 0.55; rg = mix(rg, 0.22, crack); cc *= 1.0 - crack * 0.6;
+          emi += vec3(0.75, 0.52, 0.17) * crack * (0.42 + 0.22 * ridge) * (1.0 - uLow * 0.3) + vec3(1.0, 0.92, 0.7) * glint * 0.9 + MI * gl * 0.5 * frs0; }
+        if (sk == 1) { vec3 LC = uKind > 0.5 && uKind < 1.5 ? GLD : MI; a *= vec3(0.95, 0.955, 0.93); a = mix(a, vec3(0.86, 0.7, 0.4), crack * 0.3); cc = 0.55; rg = 0.36; occ *= 0.84;
+          a = mix(a, a * LC * 0.7, clamp(gl * 0.5, 0.0, 0.85)); emi += LC * LC * gl * (0.3 + 0.3 * ndv0) * (0.8 + 0.2 * mar); thru += LC * gl * 0.15; } }
+      if (sk >= 2) { float br = smoothstep(0.35, 0.75, vn(vec2(L.x * 60.0 + L.y * 7.0, L.z * 3.0 + sd))), grv = smoothstep(0.55, 0.85, w2);
+        a = sk == 4 ? mix(vec3(0.55, 0.38, 0.17), vec3(0.78, 0.58, 0.28), w1 * 0.5 + br * 0.3) : mix(vec3(0.72, 0.55, 0.26), vec3(0.94, 0.77, 0.42), w1 * 0.5 + br * 0.3);
+        a *= 1.0 - grv * (sk == 4 ? 0.35 : 0.14); a = mix(a, vec3(1.0, 0.9, 0.62), eg * 0.4); mt = 1.0; rg = (sk == 3 ? 0.2 : (sk == 4 ? 0.36 : 0.26)) + 0.14 * br;
+        if (sk == 2) emi += vec3(0.5, 0.36, 0.14) * 0.12; } }
+    if (id == 1551) {
+      if (sk == 0) { a = vec3(0.012, 0.01, 0.018); rg = 0.05; cc = 2.2; occ = 1.0; emi += MI * gl * (0.22 * frs0 + 0.5 * pow(ndv0, 6.0)); }
+      if (sk == 1) { float ge = smoothstep(0.86, 0.96, eg); a = mix(vec3(0.03, 0.025, 0.04), vec3(0.075, 0.055, 0.08), w1); a = mix(a, vec3(0.95, 0.74, 0.34), ge * 0.85); mt = ge * 0.9; rg = 0.14 + 0.1 * w2 - ge * 0.06; cc = 1.5 * (1.0 - ge * 0.6); emi += vec3(0.4, 0.28, 0.1) * ge * 0.25; }   /* (a lacquer plate's facet rims (vA.y near 1): gold edging) */
+      if (sk == 2) { float fe = smoothstep(0.72, 1.0, eg); a = vec3(0.035, 0.03, 0.05) * (0.8 + 0.5 * w1); a = mix(a, vec3(0.2, 0.17, 0.25), fe * 0.6); rg = 0.12; cc = 1.3; occ = 1.0;
+        emi += MI * (0.04 + gl * 0.85) * fe + MI * gl * 0.18 * frs0; }
+      if (sk == 3) { a = vec3(0.01, 0.008, 0.016); rg = 0.85; occ = 1.0; emi += MI * (0.16 + 0.4 * gl) * smoothstep(0.6, 1.0, eg); }
+      if (sk == 4) { vec3 LC = uKind > 0.5 ? GLD : MI; a = vec3(0.03, 0.022, 0.04); rg = 0.7; occ *= 0.7; emi += LC * gl * (0.22 + 0.5 * pow(ndv0, 1.5)); } }
+    float oSH = 1.0; if (uNOcc > 0.5 && uLow < 0.5) { occ *= occAO(vW, n); oSH = occSH(vW, uLK); }
+    float ndl0 = dot(n, uLK), ndl = max(0.0, ndl0) * oSH, wrap = max(0.0, (ndl0 + 0.45) / 1.45) * mix(0.6, 1.0, oSH);
+    vec3 key = uAmb, ambC = mix(uAmb * 0.18 + vec3(0.05, 0.04, 0.07), uRim * 0.14 + uAmb * 0.26 + vec3(0.04, 0.045, 0.055), 0.5 + 0.5 * hm) * (0.55 + 0.45 * occ);
+    float nh = max(0.0, dot(n, hq0)), pw2 = 2.0 / (rg * rg + 0.004), spec = pow(nh, pw2) * (pw2 + 2.0) / 8.0 * ndl, frs = pow(1.0 - ndv0, 5.0);
+    vec3 rr2 = 2.0 * dot(n, uV) * n - uV; float ru = dot(rr2, uUP);
+    vec3 envC = ru > 0.0 ? mix(uAmb * 0.42, uRim * 0.42 + uAmb * 0.22, smoothstep(0.0, 0.6, ru)) : mix(uAmb * 0.36, uAmb * 0.14 + vec3(0.03, 0.03, 0.06), smoothstep(0.0, -0.4, ru));
+    envC += uAmb * 1.2 * smoothstep(0.86, 0.97, dot(rr2, uLS)) / (1.0 + rg * 5.0);
+    vec3 Fr = mix(mix(vec3(0.04), a, mt), vec3(1.0), frs * (1.0 - rg * 0.6));
+    vec3 col = a * (1.0 - mt * 0.82) * (mix(ndl, wrap, 0.5) * key + ambC) + (envC * (0.9 / (1.0 + rg * 2.5)) * occ + spec * key * 0.9) * (Fr * (0.35 + 0.65 * mt) + 0.65 * (1.0 - mt) * Fr);
+    if (cc > 0.0) col += cc * (pow(nh, 220.0) * 3.0 * ndl + 0.3 * frs * envC) * occ;
+    col += thru * (0.6 + 0.4 * max(0.0, -ndl0)) * uAmb;
+    col += pow(1.0 - ndv0, 2.4) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.55 * occ;
+    col *= 1.0 - min(0.8, cvv * 0.5 + (1.0 - occ) * 0.4);
+    if (dead > 0.0) { float lum = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, vec3(lum) * vec3(0.78, 0.76, 0.8), dead * 0.75); }
+    col += emi * (1.0 - dead * 0.9) + vec3(1.0, 0.98, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
+  /*</XM-CATH-MAT>*/
   /*<CM-COL-MAT ids 1330..1349 (v481 CM: 20zo5-colours-brood-gl.js, Rift 10's brood baked into sprite frames once). A standalone block (not in the else-if chain: SwiftShader mis-shades deep chains); it always returns; separate ifs inside. Its passes carry the land's key light in uAmb and its rim in uRim (the shore's pale overcast and lilac, the reefs' aqua-white and the shallows' light, the deep's dim starlight and the fallen colour's magenta). Every pattern from the surface's own coordinates (vL, vNL). uSpill carries a colour's hue (1 + hue; 0 none: the husk's own grey). 1330 the greyling's husk: .0 its shell (bleached grey chitin, chalky, mottled, fine crazing; painted (uSpill): a wet coat of its hue, the grey showing in the crazing; uGlow the crazing lit with the colours it drinks), .1 legs and claws (darker grey, ringed joints), .2 an empty eye (a milky grey globe, a faint grey iris and pupil along +x, a wet glint), .3 its belly plates, .4 a crack (dark; uGlow the stolen colours running along it); 1331 glass: .0 a manta's clear glass (pale aqua, light through it, caustic veins, a spectrum at its edges (vA.y) and grazing angles), .1 a shell plate (thick cut glass, a rainbow caught in each plate (its hue from the facet's own normal), bright bevels; uGlow light gathering in it), .2 star-glass (a wraith's blade: near-white, the unseen colour in its fresnel), .3 a rainbow (an emissive spectrum along it), .4 comet ice (frosted, pitted, its hue (uSpill) through it); 1332 colour: .0 liquid paint (an orb of its hue (uSpill) marbled with its neighbours, lit from within; uKind 1 rippling as it swells; uGlow its inner light), .1 a drip / drop / splash of the same paint, .2 the unseen colour (a wraith's cloth: magenta and sea-green shifting with height, view and time, starlit, its hem (vA.y) darkening; uGlow its own light), .3 a dark hollow (a hood's depth, a brow), .4 the dark lead between glass plates (uGlow lit faintly); 1333 .0 sea-green scaled skin, .1 a glossy dark eye, .2 pale horn (plastron, beak, claws), .3 white (a fang); 1334 light (emissive white: an eye, a gathering point of light; uGlow its strength); uGlow2 a white flash, uFx a death's drain of colour, uWear the part's seed>*/
   if (id >= 1330 && id <= 1349) {   // ---- (v481 CM) the Sea of Fallen Colours' brood
     int sk = int((vA.x - float(id)) * 10.0 + 0.5);
@@ -685,6 +747,124 @@ void main() {
     col += emi * (1.0 - dead * 0.9) + vec3(1.0, 0.98, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
   /*</KM-CHO-MAT>*/
+  /*<XI-CATH-MAT ids 1570..1589 (v484 XI: 20zzl1a-irix-gl.js: Irix the Walking Cathedral, Rift 12's first boss, and CATH_PASSAGE's gates and pedestals). A standalone block (it always returns; SwiftShader mis-shades deep else-if chains), separate ifs inside. Lit as Rift 03's / Rift 11's bosses: albedo, roughness, clear coat, cavity, the pass's occluder spheres (occlusion, soft key shadows between parts), a sky / floor bounce, a reflected environment, the rim, normal detail from noise. uKind >= 2: a part placed in a group (its positions not its own: patterns from edge / ao only). uGlow2 a blow's flash, uFx 0..1 the death (the light and colour drain out), uFx 2 the ghost of a run (a mint silhouette).
+     1570 bone porcelain: .0 a roof plate (its own frame: |L.y| down the slope from the ridge, L.x along it): marble tiles in staggered courses, each its own tone, rosy veins, kintsugi gold in the cracks that cross them; .1 ashlar (a wall in its own frame: courses up L.z, staggered along the wall), weathered, a few gold-mended cracks; .2 a block / carved trim (edge its worn arris)
+     1571 black lacquer: .0 a limb's face (edge along it 0..1, ao across it 0..1): plum-black under a deep clear coat, an inset panel, a gold inlay line round it, gold scrollwork in it, scuffs; .1 cast iron (riveted); .2 a foot's lacquered face (plain)
+     1572 gold: .0 tarnished (patina in the hollows, hammered), .1 a joint's turned brass face (edge its radius 0..1, ao its angle 0..1): turned rings, a cross of four lobes cut in, bolts round the rim, a mint light at the hub; .3 polished; .4 the cracked plate on a flank (the hull's frame, round (1.02, 4.25)): crazed, its cracks filling with the bell's light (uSpill, signed by the flank) and bursting mint as the beam returns (uWear)
+     1573 light (emissive; uGlow its strength): .0 a flank's door-shaped aperture (the hull's frame): a mullion and a roundel in shadow across it, each blinking in its own time (a lid of dark coming down), going out one by one in death; .1 mint; .2 a warm lantern; .3 the pendulum's pupil
+     1574 the impossible insides (emissive): .0 the lit corridor through the mouth (edge across 0..1, ao up 0..1): a hall in one-point perspective (piers, lit windows between them, a polished floor, ribs) whose vanishing point follows the eye, its far end a white-gold light; uKind 1: night and stars at its far end (the shell lifted); .1 the stars under the lifted shell (parallax); .2 a gate's opening (edge / ao as .0): night, stars, a low mint mist>*/
+  if (id >= 1570 && id <= 1589) {
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5); bool gp = uKind > 1.5;
+    float ndv0 = max(0.0, dot(n, uV)), tt = uTime, gl = clamp(uGlow, 0.0, 3.0), fl2 = clamp(uGlow2, 0.0, 1.5), fx = clamp(uFx, 0.0, 1.0), hm = dot(n, uUP);
+    vec3 MINT = vec3(0.61, 0.94, 0.87), GOLDC = vec3(0.95, 0.76, 0.42), WARM = vec3(1.0, 0.78, 0.46);
+    if (uFx > 1.5) { float fr = pow(1.0 - ndv0, 1.5), bd = 0.5 + 0.5 * sin(vW.z * 40.0 - tt * 4.0), ga = uAlpha * (0.2 + 0.8 * fr) * (0.8 + 0.2 * bd); gl_FragColor = vec4(MINT * (0.5 + 0.8 * fr) * ga, ga); return; }
+    /* ---- 1574 the impossible insides ---- */
+    if (id == 1574) { vec3 c = vec3(0.0);
+      if (sk == 1) { vec3 rf = refract(-uV, n, 0.7); vec2 uq = L.xy * 0.9 + rf.xy * 1.6; float st = 0.0;
+        for (int k = 0; k < 2; k++) { vec2 q = uq * (1.0 + float(k) * 0.8) + rf.xy * float(k) * 1.3 + float(k) * 3.7, qi = floor(q * 4.0); st += step(0.86, hs(qi)) * smoothstep(0.38, 0.0, length(fract(q * 4.0) - 0.5)) * (0.55 + 0.45 * sin(tt * 2.0 + hs(qi + 3.0) * 6.2832)); }
+        float neb = lbF(uq * 0.45 + vec2(tt * 0.02, 0.0)); c = vec3(0.03, 0.02, 0.07) + vec3(0.3, 0.16, 0.55) * neb * neb * 1.3 + MINT * st * 2.4 + MINT * 0.35 * pow(1.0 - ndv0, 2.0) + MINT * 0.12; c *= (0.6 + 0.7 * gl) * (1.0 - 0.75 * fx); }
+      if (sk != 1) { vec3 Tn = normalize(cross(n, uUP) + vec3(1e-5, 0.0, 0.0)), dv = -uV; float dI = max(0.3, dot(dv, -n)), dT = dot(dv, Tn), deep = sk == 2 ? 1.0 : 0.6 * step(0.5, uKind), asp = sk == 0 ? 0.84 : 0.66;
+        vec2 vp = vec2(clamp(0.5 + 0.4 * dT / dI, 0.16, 0.84), sk == 0 ? 0.25 : 0.42), p = vec2(edge, ao), q = (p - vp) * vec2(asp, 1.0);
+        float kx = q.x < 0.0 ? -q.x / (vp.x * asp) : q.x / ((1.0 - vp.x) * asp), ky = q.y < 0.0 ? -q.y / vp.y : q.y / (1.0 - vp.y), k = max(max(kx, ky), 0.004), z = 1.0 / k - 1.0;
+        vec2 hp = vp + (p - vp) / k; bool wall = kx > ky; bool flo = !wall && q.y < 0.0;
+        float zz = z * 1.15, bay = fract(zz), pier = 1.0 - smoothstep(0.13, 0.19, min(bay, 1.0 - bay)), fog = 1.0 - exp(-z * 0.2), far = exp(-dot(q, q) * 70.0), far2 = exp(-dot(q, q) * 9.0);
+        vec3 wc, fc, rc;
+        { float hy = hp.y, win = (1.0 - pier) * smoothstep(0.16, 0.24, hy) * (1.0 - smoothstep(0.6, 0.84, hy + abs(bay - 0.5) * abs(bay - 0.5) * 0.9)), cap = smoothstep(0.02, 0.0, abs(hy - 0.88)) + smoothstep(0.02, 0.0, abs(hy - 0.1));
+          wc = mix(vec3(0.3, 0.17, 0.075), vec3(0.56, 0.36, 0.16), hy); wc = mix(wc, vec3(0.09, 0.05, 0.03), pier * 0.9); wc += vec3(1.0, 0.84, 0.52) * win * 1.5 + GOLDC * cap * 0.5 * (1.0 - pier); }
+        { float cx = abs(hp.x - 0.5), refl = (1.0 - pier) * (0.35 + 0.65 * smoothstep(0.5, 0.25, cx)), lane = exp(-cx * cx * 30.0), tile = smoothstep(0.03, 0.0, abs(fract(zz * 2.0) - 0.5) - 0.47) + smoothstep(0.02, 0.0, abs(fract(hp.x * 4.0) - 0.5) - 0.47);
+          fc = vec3(0.1, 0.055, 0.03) + vec3(0.95, 0.66, 0.3) * refl * 0.55 + vec3(1.0, 0.88, 0.6) * lane * 0.7; fc *= 1.0 - 0.35 * tile; }
+        { float cx = abs(hp.x - 0.5); rc = mix(vec3(0.3, 0.19, 0.09), vec3(0.1, 0.06, 0.04), pier) + GOLDC * smoothstep(0.03, 0.0, cx) * 0.4; }
+        c = wall ? wc : (flo ? fc : rc);
+        c = mix(c, WARM * 1.05 + 0.1, fog * 0.8); c += vec3(1.0, 0.93, 0.76) * far * 2.6 + WARM * far2 * 0.35;
+        if (deep > 0.0) { vec2 s2 = vec2((wall ? hp.y : hp.x) * 9.0, zz * 3.0 + (wall ? 0.0 : 5.0)); float sn = step(0.9, hs(floor(s2))) * smoothstep(0.4, 0.0, length(fract(s2) - 0.5)) * (0.6 + 0.4 * sin(tt * 2.5 + hs(floor(s2) + 2.0) * 6.2832));
+          vec3 nc = vec3(0.03, 0.02, 0.07) + vec3(0.16, 0.1, 0.3) * (1.0 - fog) * 0.4 + MINT * sn * 1.5 + MINT * far * 1.3 + MINT * 0.22 * fog; float dk = sk == 2 ? 1.0 : deep * smoothstep(0.6, 2.4, z);
+          if (sk == 2) nc += MINT * (0.14 + 0.5 * gl) * smoothstep(0.38, 0.0, p.y) * (0.6 + 0.4 * vn(vec2(p.x * 5.0 + tt * 0.3, p.y * 3.0 - tt * 0.2)));
+          c = mix(c, nc, dk); }
+        c *= (0.62 + 0.55 * gl) * (1.0 - 0.25 * fx); }
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    /* ---- 1573 light ---- */
+    if (id == 1573) { vec3 c = MINT * (0.35 + gl);
+      if (sk == 0) { float wi = floor((L.x + 5.2) / 3.1), u = (L.x - (-3.65 + wi * 3.1)) / 0.42, v = (L.z - 3.55) / 1.2, ph = hs(vec2(wi, L.y > 0.0 ? 1.0 : 0.0) * 7.3 + 1.0);
+        float cyc = fract(tt * (0.09 + 0.05 * ph) + ph), open = smoothstep(0.0, 0.05, cyc) * (1.0 - smoothstep(0.88, 0.95, cyc)), dead = step(ph * 0.8 + 0.1, fx);
+        float mul = smoothstep(0.05, 0.1, abs(u)), tr = smoothstep(0.03, 0.07, abs(length(vec2(u, (v - 0.74) * 1.5)) - 0.34)), bar = smoothstep(0.02, 0.05, abs(v - 0.42));
+        float lid = step(v, open * 1.1), lum = (0.5 + 0.7 * (1.0 - v)) * (0.25 + 0.75 * mul * tr * bar) * lid * (1.0 - dead);
+        c = MINT * lum * (0.6 + 1.1 * gl) + vec3(0.02, 0.035, 0.04) + vec3(0.9, 1.0, 0.97) * lum * exp(-(u * u + (v - 0.3) * (v - 0.3)) * 5.0) * 0.5 * gl; }
+      if (sk == 1) c *= (0.7 + 0.3 * ndv0) * (1.0 - 0.8 * fx);
+      if (sk == 2) c = WARM * (0.8 + gl) * (0.7 + 0.3 * ndv0) * (1.0 - 0.6 * fx);
+      if (sk == 3) { c = mix(GOLDC * 1.1, vec3(1.0, 0.97, 0.86) * 2.0, smoothstep(0.55, 0.95, ndv0)) * (0.45 + 1.1 * gl) * (1.0 - 0.8 * fx); c = mix(c, vec3(0.02, 0.01, 0.02), smoothstep(0.93, 0.98, ndv0) * 0.85); }
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    vec3 sky = uRim * 0.1 + uAmb * 0.06 + vec3(0.04, 0.03, 0.06), gnd = uAmb * vec3(0.1, 0.085, 0.12) + uRim * 0.07;
+    vec3 a = vec3(0.5), emi = vec3(0.0), thru = vec3(0.0), F0m = vec3(0.04); float rg = 0.5, cc = 0.0, cvv = 0.0, occ = 1.0, met = 0.0, dsat = 0.0, gold = 0.0;
+    vec2 g2 = vec2(edge * 3.0, ao * 4.0);
+    /* ---- 1570 bone porcelain ---- */
+    if (id == 1570) { vec3 Q = gp ? vec3(g2, ao * 2.0) : L * 1.7; float w1 = vn(Q.xy * 1.3 + Q.z * 0.8 + 2.0), w2 = lbF(Q.yz * 1.1 + Q.x * 0.7 + 5.0), w3 = vn(Q.xz * 11.0 + Q.y * 7.0);
+      a = mix(vec3(0.66, 0.62, 0.52), vec3(0.93, 0.9, 0.81), w1); rg = 0.34; cc = 0.5; thru = vec3(0.3, 0.2, 0.14) * 0.08;
+      if (sk == 0 && !gp) { float sl = abs(L.y) * 1.2, row = floor(sl / 0.36), ro = fract(sl / 0.36), cl2 = L.x / 0.48 + 0.5 * mod(row, 2.0), co = fract(cl2), th = hs(vec2(floor(cl2), row));
+        float jv = smoothstep(0.04, 0.0, min(co, 1.0 - co)), jh = smoothstep(0.12, 0.0, ro), lip = smoothstep(0.82, 1.0, ro);
+        a *= 0.84 + 0.24 * th; a = mix(a, vec3(0.8, 0.7, 0.68), smoothstep(0.45, 0.85, w2) * 0.4);
+        float vein = smoothstep(0.035, 0.0, abs(lbF(vec2(L.x, sl) * 2.1 + 7.0) - 0.5)); a = mix(a, vec3(0.52, 0.45, 0.44), vein * 0.4);
+        a = mix(a, a * 0.5, max(jv * 0.7, jh * 0.65)); a = mix(a, a * 1.12, lip * 0.5); cvv += jv * 0.3 + jh * 0.45;
+        vec2 kc = lbC(vec2(L.x, sl) * 0.62 + 3.0); gold = smoothstep(0.06, 0.02, kc.y - kc.x) * step(0.34, vn(vec2(L.x, sl) * 0.33 + 9.0)) * step(0.02, L.z);
+        rg = 0.24 + 0.22 * th; cc = 0.75 * (1.0 - jh);
+        if (uLow < 0.5) n = normalize(n + (vec3(vn(L.xy * 9.0), vn(L.yz * 9.0 + 3.0), vn(L.zx * 9.0 + 7.0)) - 0.5) * 0.1 + uUP * (ro - 0.5) * 0.24 + vec3(co - 0.5, 0.0, 0.0) * 0.06); }
+      if (sk == 1) { float al = gp ? edge : (abs(NL.y) > 0.5 ? L.x : L.y), hz = gp ? ao : L.z, row = floor(hz / 0.4), ro = fract(hz / 0.4), cl2 = al / 0.8 + 0.5 * mod(row, 2.0), co = fract(cl2), th = hs(vec2(floor(cl2), row) + 4.0);
+        float j = max(smoothstep(0.05, 0.0, min(co, 1.0 - co)), smoothstep(0.08, 0.0, min(ro, 1.0 - ro)));
+        a *= 0.82 + 0.22 * th; a = mix(a, vec3(0.44, 0.39, 0.38), smoothstep(0.5, 0.85, vn(vec2(al * 2.4, hz * 0.5) + 3.0)) * 0.4); a = mix(a, vec3(0.2, 0.17, 0.18), j * 0.75); cvv += j * 0.5; rg = 0.5; cc = 0.22 * (1.0 - j);
+        vec2 kc = lbC(vec2(al, hz) * 0.8 + 11.0); gold = smoothstep(0.045, 0.014, kc.y - kc.x) * step(0.55, vn(vec2(al, hz) * 0.35 + 2.0));
+        if (uLow < 0.5) n = normalize(n + (vec3(vn(vec2(al, hz) * 8.0), vn(vec2(hz, al) * 8.0 + 3.0), vn(vec2(al, hz) * 5.0 + 7.0)) - 0.5) * 0.14 * (1.0 - j)); }
+      if (sk == 2 || (gp && sk != 1)) { float arr = smoothstep(0.35, 1.0, edge); a = mix(a, a * 1.14, arr * 0.5); a *= 0.88 + 0.22 * w3; a = mix(a, vec3(0.46, 0.41, 0.4), smoothstep(0.55, 0.85, w2) * 0.35); cvv += smoothstep(0.8, 1.0, edge) * 0.2; rg = 0.42; cc = 0.4;
+        gold = max(gold, smoothstep(0.03, 0.008, abs(lbF((gp ? g2 * 1.9 : L.xy * 1.3 + L.z * 1.1) + 3.0) - 0.5)) * step(0.6, vn((gp ? g2 * 0.9 : L.yz * 0.6 + L.x * 0.4) + 6.0)));
+        if (uLow < 0.5) n = normalize(n + (vec3(vn(g2 * 6.0 + Q.xy), vn(g2 * 6.0 + 3.0 + Q.yz), vn(g2 * 6.0 + 7.0)) - 0.5) * 0.12); }
+      if (gold > 0.5) { met = 1.0; F0m = vec3(0.92, 0.72, 0.36) * (0.85 + 0.25 * w3); rg = 0.22; cc = 0.0; }
+      if (gold <= 0.5) a = mix(a, vec3(0.3, 0.22, 0.12), smoothstep(0.0, 0.5, gold) * 0.6);
+      dsat = fx * 0.45; }
+    /* ---- 1571 black lacquer ---- */
+    if (id == 1571) { vec3 Q = gp ? vec3(g2, ao * 2.0) : L * 2.0; float w1 = vn(Q.xy * 1.6 + Q.z + 1.0), w2 = lbF(Q.yz * 1.3 + Q.x * 0.6 + 4.0), w3 = vn(Q.xz * 12.0 + Q.y * 8.0);
+      if (sk == 0 || sk == 2) { float ax = abs(ao - 0.5) * 2.0, ay = abs(edge - 0.5) * 2.0, pan = sk == 0 ? (1.0 - smoothstep(0.74, 0.78, ax)) * (1.0 - smoothstep(0.9, 0.93, ay)) : 0.0;
+        float inl = sk == 0 ? smoothstep(0.04, 0.0, abs(ax - 0.76)) * step(ay, 0.92) + smoothstep(0.014, 0.0, abs(ay - 0.915)) * step(ax, 0.76) : 0.0;
+        a = mix(vec3(0.03, 0.022, 0.045), vec3(0.08, 0.05, 0.11), w1); a = mix(a, a * 0.6, pan * 0.5); rg = 0.12 + 0.1 * w2; cc = 1.5;
+        float scuff = smoothstep(0.6, 0.85, w2) * 0.5; rg += scuff * 0.3; a += vec3(0.05, 0.045, 0.05) * scuff;
+        float fil = 0.0; if (sk == 0) { vec2 fq = vec2(edge * 9.0, (ao - 0.5) * 3.0); fil = smoothstep(0.08, 0.03, abs(sin(fq.x * 3.14159) * 0.34 - fq.y)) * pan; fil = max(fil, smoothstep(0.05, 0.02, abs(length(vec2(fract(fq.x) - 0.5, fq.y * 0.8)) - 0.2)) * pan * 0.9); }
+        float g = max(inl, fil * 0.9) * (1.0 - uLow * 0.3);
+        if (g > 0.5) { met = 1.0; F0m = vec3(0.9, 0.7, 0.34) * (0.8 + 0.3 * w3); rg = 0.24; cc = 0.0; }
+        cvv += pan * 0.1;
+        if (uLow < 0.5) n = normalize(n + (vec3(vn(g2 * 20.0), vn(g2 * 20.0 + 3.0), 0.5) - 0.5) * 0.04); }
+      if (sk == 1) { a = vec3(0.06, 0.055, 0.075) * (0.7 + 0.6 * w1); rg = 0.5; cc = 0.12; vec2 rf = fract(Q.xy * 2.2 + Q.z * 1.1) - 0.5; float riv = smoothstep(0.16, 0.1, length(rf)) * (gp ? 0.0 : 1.0); a += vec3(0.24, 0.19, 0.11) * riv; cvv += smoothstep(0.24, 0.16, length(rf)) * (1.0 - riv) * (gp ? 0.0 : 0.4); }
+      dsat = fx * 0.3; }
+    /* ---- 1572 gold ---- */
+    if (id == 1572) { vec3 Q = gp ? vec3(edge * 4.0, ao * 3.0, 0.0) : L * 2.5; float w1 = vn(Q.xy * 2.0 + Q.z * 1.3), w2 = lbF(Q.yz * 1.4 + Q.x * 0.9 + 2.0), hmr = vn(Q.xz * 9.0 + Q.y * 6.0);
+      met = 1.0; float tarn = smoothstep(0.45, 0.75, w2) * (sk == 3 ? 0.25 : 1.0);
+      F0m = mix(vec3(0.72, 0.56, 0.3), vec3(0.97, 0.82, 0.5), hmr * 0.6 + (sk == 3 ? 0.4 : 0.0)); rg = (sk == 3 ? 0.14 : 0.28) + 0.12 * hmr;
+      F0m = mix(F0m, vec3(0.14, 0.12, 0.07) * (0.7 + 0.6 * w1), tarn * 0.8); rg = mix(rg, 0.75, tarn); cvv += tarn * 0.22;
+      if (sk == 1) { float r = edge, an = ao * 6.2832; vec2 pp = vec2(cos(an), sin(an)) * r;
+        float ring = smoothstep(0.03, 0.0, abs(r - 0.86)) + smoothstep(0.02, 0.0, abs(r - 0.64)), turn = 0.5 + 0.5 * sin(r * 90.0), lobe = 9.0;
+        for (int k = 0; k < 4; k++) { float ak = float(k) * 1.5708; lobe = min(lobe, length(pp - vec2(cos(ak), sin(ak)) * 0.4) - 0.2); }
+        float cut = smoothstep(0.02, -0.02, lobe), hub = smoothstep(0.16, 0.12, r), ba = fract(ao * 8.0 + 0.5) - 0.5, bolt = smoothstep(0.07, 0.04, length(vec2(ba * 0.6, r - 0.72)));
+        F0m *= 0.9 + 0.1 * turn; F0m = mix(F0m, vec3(0.05, 0.04, 0.05), max(cut * (1.0 - hub), ring * 0.8) * 0.9); rg = mix(rg, 0.7, cut); cvv += cut * 0.5 + ring * 0.4; F0m = mix(F0m, vec3(1.0, 0.86, 0.55), bolt * 0.7);
+        emi += MINT * hub * 0.9 * (0.4 + 0.6 * gl) * (1.0 - fx);
+        if (uLow < 0.5) n = normalize(n + (vec3(turn) - 0.5) * 0.06); }
+      if (sk == 4 && !gp) { vec2 pc = vec2(L.x - 1.02, L.z - 4.25); float r = length(pc) / 0.8, sg = L.y > 0.0 ? 1.0 : -1.0, lit = clamp(uSpill * sg, 0.0, 1.5), hk = clamp(uWear, 0.0, 1.0) * step(0.0, uSpill * sg);
+        vec2 kc = lbC(pc * 3.2 + 2.0); float crk = smoothstep(0.08, 0.02, kc.y - kc.x), eng = smoothstep(0.03, 0.0, abs(r - 0.62)) + smoothstep(0.025, 0.0, abs(r - 0.3));
+        F0m = mix(F0m, vec3(0.06, 0.04, 0.03), crk * 0.9 + eng * 0.5); rg = mix(rg, 0.8, crk); cvv += crk * 0.5 + eng * 0.2;
+        emi += (mix(vec3(1.0, 0.8, 0.45), vec3(1.0, 0.96, 0.85), lit * 0.6) * lit * 2.2 * (0.7 + 0.3 * sin(tt * 7.0 - r * 6.0)) + MINT * hk * 3.0) * crk * (1.0 - fx) + GOLDC * lit * 0.25 * (1.0 - r) * (1.0 - fx); }
+      dsat = fx * 0.4;
+      if (uLow < 0.5) n = normalize(n + (vec3(vn(Q.yz * 11.0), vn(Q.zx * 11.0 + 3.0), vn(Q.xy * 11.0 + 7.0)) - 0.5) * 0.1); }
+    /* ---- the shared light: key, soft shadows and occlusion from the pass's occluders, sky / floor bounce, reflected environment, specular, clear coat, rim ---- */
+    float oAO = 1.0, oSH = 1.0; if (uNOcc > 0.5 && uLow < 0.5) { oAO = occAO(vW, n); oSH = occSH(vW, uLK); } occ *= oAO;
+    vec3 hq = normalize(uLK + uV);
+    float nd0 = dot(n, uLK), ndl = max(0.0, nd0) * oSH, wrap = max(0.0, (nd0 + 0.4) / 1.4) * mix(1.0, oSH, 0.7), nv = max(0.0, dot(n, uV)), fr5 = pow(1.0 - nv, 5.0);
+    vec3 rr = reflect(-uV, n), ambC = mix(gnd, sky, 0.5 + 0.5 * dot(n, uUP)) * (0.55 + 0.45 * occ); float ru = dot(rr, uUP), nhh = max(0.0, dot(n, hq)), pw = 2.0 / (rg * rg + 0.004), spec = pow(nhh, pw) * (pw + 2.0) / 8.0 * ndl;
+    vec3 envC = mix(gnd * 0.8, sky * 1.7, smoothstep(-0.35, 0.4, ru)) + uAmb * 0.9 * smoothstep(0.85, 0.97, dot(rr, uLS)) / (1.0 + rg * 5.0), col;
+    if (met > 0.5) { vec3 Fr = F0m + (1.0 - F0m) * fr5; col = Fr * (envC * 1.3 * occ + spec * uAmb * 1.4) + F0m * 0.4 * (wrap * uAmb + ambC); }
+    if (met <= 0.5) col = a * (mix(ndl, wrap, 0.45) * uAmb + ambC) + (envC * (0.9 / (1.0 + rg * 2.5)) * occ + spec * uAmb * 0.9) * (0.04 + 0.96 * fr5 * (1.0 - rg * 0.6));
+    { float ink = id == 1570 ? 0.42 : id == 1572 ? 0.4 : 0.25; col *= 1.0 - ink * smoothstep(0.74, 0.97, 1.0 - nv) * (gp ? 0.6 : 1.0) * (1.0 - uLow * 0.3); }
+    if (cc > 0.0) col += cc * (pow(nhh, 200.0) * 3.2 * ndl * uAmb + 0.28 * fr5 * envC) * occ;
+    col += thru * (0.45 + 0.55 * max(0.0, -nd0)) * uAmb + pow(1.0 - nv, 2.4) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.6 * occ;
+    col *= 1.0 - min(0.8, cvv * 0.5 + (1.0 - occ) * 0.45);
+    if (dsat > 0.0) { float lum = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, vec3(lum) * vec3(0.78, 0.76, 0.84) * 0.72, dsat); }
+    col += emi + vec3(1.0, 0.96, 0.9) * fl2 * (0.22 + 0.45 * pow(1.0 - nv, 2.0));
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
+  /*</XI-CATH-MAT>*/
   /*<TP-MAT ids 1270..1299 (v479 TP: Pocket Town's plants, props and townsfolk, 24f-hub-flora.js / 24g-hub-folk.js, baked into pictures once). A standalone block (separate ifs: SwiftShader mis-shades deep else-if chains); it always returns. The town's cel look: three soft bands (a cool violet shadow, the colour, a warm light cap) with a sky/ground tint, a pale rim, and each surface's own pattern drawn from its local coordinates (vL, model units); no tone curve, so the palette's colours come out as painted. The ink is GLM's outline pass. 1270 foliage (.0 oak .1 apple .2 willow .3 shrub .4 crop leaf), 1271 blossom and petals (.0 cherry crown .1 rose .2 pink .3 butter .4 white; uKind 1: violet), 1272 pine needles, 1273 bark and stems (.0 oak .1 cherry .2 pine .3 green stem .4 dry straw), 1274 stone (.0 rock .1 mossy rock .2 pebble), 1275 fruit (.0 apple red .1 sunberry .2 carrot .3 pumpkin .4 starfruit), 1276 reeds (.0 blade .1 cattail), 1280 fur (.0 lavender .1 grey .2 brown velvet .3 cream .4 charcoal), 1281 cloth (.0 navy starry .1 red .2 tan leather .3 sky blue .4 white), 1282 skin (.0 frog green .1 tortoise green .2 pink .3 orange horn .4 pale belly), 1283 metal (.0 brass .1 gold .2 iron), 1284 eyes (.0 glossy black .1 white .2 lid line), 1285 golem stone (.0 stone .1 moss .2 rune light), 1286 shell (.0 olive plates), 1287 glass and pearl (.0 cyan lens .1 pearl .2 egg), 1288 wood (.0 cane .1 dark)>*/
   if (id >= 1270 && id <= 1299) {   // ---- (v479 TP) Pocket Town's flora and folk
     int sk = int((vA.x - float(id)) * 10.0 + 0.5);
@@ -798,6 +978,96 @@ void main() {
     col += emi;
     gl_FragColor = vec4(clamp(col, 0.0, 1.0) * uAlpha, uAlpha); return; }
   /*</TP-MAT>*/
+  /*<XP-CATH-MAT ids 1530..1549 (v484 XP: 20zzk2-cath-trials-gl.js, CATH_TRIALS_GL: Rift 12's puzzle pieces (the coffin, its model city, the districts beyond the windows, the walked city's buildings, the orrery's plinths and sockets, the funeral's biers, eyes, pearl, receivers) and THE SIX DEAD WORLDS (also inside Ulthess's abdomen and Orryg's cavity)). A standalone block (it always returns), separate ifs inside. Its passes carry the land's key light in uAmb and its rim in uRim. Patterns from the part's own coordinates (L); vA.y an edge value (a facet's rim, a leaf's across), vA.z occlusion or a leaf's length. uGlow a part's light (a lit joint, a window, a world working 1 / overloading 2), uFx 0..1 quiet stone (the colour and the light drain out), uGlow2 a flash.
+     1530 bone porcelain: .0 glazed ivory, kintsugi gold in its cracks, a gold line on its edges; .1 engraved gold filigree; .2 a lit window (emissive amber); .3 mint glass (emissive); .4 coral cloth / blossom
+     1531 dark stone: .0 polished black stone, gold veins, stars far under its surface, gold on its edges; .1 a plum slab (inlaid gold grid); .2 bone street paving (uGlow: its joint lit mint); .3 the void (unlit: black with small stars); .4 black lacquer
+     1532 gold: .0 tarnished, worn bright at its edges; .1 bright, lit by uGlow; .2 dark brass
+     1533 the districts' roofs: .0 mint-white glaze, .1 violet slate, .2 coral blossom, .3 ivory ribbed with gold, .4 dark wood
+     1535 Cinder: .0 its cracked ember shell (basalt plates, the open seam and the cracks between plates lit by uGlow), .1 burnt roots (their tips glowing)
+     1536 Tide: .0 the ocean (moving swell, foam; warm light entering with uGlow), .1 the bowl's porcelain, .2 vapour (emissive)
+     1537 Prism: .0 crystal facets (frosted bright edges), .1 its white beam (emissive)
+     1538 Seed: .0 the pale core (green-gold continents), .1 a leaf (vA.y across, vA.z along: midrib, veins, light through it), .2 its gold cradle
+     1539 Maw: .0 the bone ring, .1 a tooth, .2 the throat (a red plume with uGlow)
+     1540 Crown: .0 old dented gold, .1 its interior heating (uGlow)
+     1541 the funeral: .0 mint silk, .1 a closed eyelid (plum skin), .2 the black pearl, .3 a lit doorway (emissive), .4 gold lashes>*/
+  if (id >= 1530 && id <= 1549) {
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5);
+    float ndv0 = max(0.0, dot(n, uV)), hm = dot(n, uUP), tt = uTime, sd = uWear * 17.0, gl = clamp(uGlow, 0.0, 3.0), dead = clamp(uFx, 0.0, 1.0), frs0 = pow(1.0 - ndv0, 2.0);
+    float w1 = vn(L.xy * 3.1 + L.z * 1.9 + sd), w2 = vn(L.yz * 8.0 + L.x * 4.0 + sd * 0.7), w3 = vn(L.xz * 23.0 + L.y * 11.0 + sd);
+    vec3 MI = vec3(0.61, 0.94, 0.87), GO = vec3(0.92, 0.76, 0.44), IV = mix(vec3(0.8, 0.77, 0.66), vec3(0.94, 0.91, 0.81), w1), hq0 = normalize(uLK + uV);
+    vec3 a = vec3(0.5), emi = vec3(0.0), thru = vec3(0.0); float rg = 0.5, cvv = 0.0, cc = 0.0, mt = 0.0, occ = clamp(ao, 0.0, 1.0) * 0.4 + 0.6, eg = clamp(edge, 0.0, 1.0);
+    vec2 kc = lbC(L.xy * 1.9 + L.z * vec2(1.3, -1.1) + sd); float crack = (1.0 - smoothstep(0.0, 0.05, kc.y - kc.x)) * step(0.3, w1), trim = smoothstep(0.7, 0.82, eg);
+    if (id == 1531 && sk == 3) { vec2 g1 = L.xy * 5.0 + L.z * 3.0, c1 = floor(g1); float a1 = hs(c1 + 7.1); vec2 d1 = fract(g1) - 0.5 - (vec2(hs(c1 + 1.3), hs(c1 + 4.7)) - 0.5) * 0.6;
+      float s1 = step(0.7, a1) * exp(-dot(d1, d1) / 0.006) * (0.7 + 0.3 * sin(tt * (0.8 + a1 * 2.0) + a1 * 40.0));
+      vec3 c = vec3(0.012, 0.008, 0.022) + mix(vec3(1.0, 0.92, 0.78), MI, a1) * s1 * 0.9 * (1.0 - dead * 0.8) + vec3(0.2, 0.12, 0.35) * vn(L.xy * 0.8 + sd) * 0.08;
+      gl_FragColor = vec4(c * uAlpha, uAlpha); return; }
+    if ((id == 1537 && sk == 1) || (id == 1541 && sk == 3)) { vec3 c = (id == 1537 ? vec3(1.5, 1.55, 1.6) * (0.35 + 0.8 * gl) : vec3(1.5, 1.28, 0.86) * (0.8 + 0.3 * gl)) * (1.0 - dead * 0.85);
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    if (id == 1530) {
+      if (sk == 0) { a = IV * (0.94 + 0.08 * w3); a = mix(a, GO, crack * 0.9); a = mix(a, GO * 0.92, trim * 0.85); mt = max(crack, trim) * 0.9; rg = 0.27 + 0.1 * w2; cc = 0.9 * (1.0 - mt); thru = vec3(0.9, 0.7, 0.55) * 0.1; cvv += crack * 0.1; }
+      if (sk == 1) { float sc = sin(L.x * 26.0 + sin(L.z * 18.0) * 1.6) * sin(L.z * 22.0 + L.y * 9.0); a = GO * (0.72 + 0.3 * w1) * (1.0 - 0.35 * smoothstep(0.2, 0.6, sc)); mt = 1.0; rg = 0.3 + 0.15 * w2; cvv += smoothstep(0.2, 0.6, sc) * 0.2; }
+      if (sk == 2) { a = vec3(0.3, 0.2, 0.1); rg = 0.3; emi = vec3(1.0, 0.8, 0.46) * (0.9 + 0.5 * gl) * (0.75 + 0.25 * vn(L.xz * 9.0 + L.y * 5.0 + sd)); }
+      if (sk == 3) { a = MI * 0.3; rg = 0.12; cc = 1.2; emi = MI * (0.45 + 0.9 * gl) * (0.6 + 0.4 * pow(ndv0, 1.5)); }
+      if (sk == 4) { a = mix(vec3(0.8, 0.4, 0.4), vec3(0.96, 0.66, 0.62), w1 * 0.8); rg = 0.7; thru = vec3(0.9, 0.5, 0.48) * 0.25; cvv += (1.0 - w3) * 0.15; } }
+    if (id == 1531) { trim = 0.0;   /* (stone carries no edge gilding: an extruded side's edge value is 1 all over; its gold bands are meshes) */
+      if (sk == 0) { float v = 1.0 - smoothstep(0.0, 0.03, abs(vn(L.xy * 1.7 + L.z * 1.3 + sd) - 0.5)); a = vec3(0.1, 0.075, 0.145) * (0.8 + 0.5 * w1); a = mix(a, GO * 0.8, max(v * 0.55, trim * 0.9)); mt = max(v * 0.8, trim); rg = 0.12 + 0.1 * w2 + trim * 0.2; cc = 1.4 * (1.0 - trim);
+        vec2 g1 = (L.xy + L.z * 0.7) * 7.0, d1 = fract(g1) - 0.5; emi += vec3(0.8, 0.9, 1.0) * step(0.93, hs(floor(g1))) * exp(-dot(d1, d1) / 0.02) * 0.5 * pow(ndv0, 2.0) * (1.0 - trim); }
+      if (sk == 1) { float ln = 1.0 - smoothstep(0.0, 0.03, min(abs(fract(L.x * 0.5) - 0.5), abs(fract(L.y * 0.5) - 0.5))); a = vec3(0.13, 0.095, 0.18) * (0.85 + 0.3 * w1); a = mix(a, GO * 0.6, ln * 0.4); rg = 0.55; cc = 0.25; }
+      if (sk == 2) { vec2 fc = lbC(L.xy * 1.5 + sd); a = vec3(0.86, 0.82, 0.7) * (0.9 + 0.12 * w3) * (1.0 - 0.25 * (1.0 - smoothstep(0.0, 0.06, fc.y - fc.x))); rg = 0.5; emi = vec3(1.0, 0.9, 0.7) * 0.06 + MI * gl * 0.5; }
+      if (sk == 4) { a = vec3(0.05, 0.04, 0.07) * (0.8 + 0.4 * w1); a = mix(a, GO * 0.8, trim * 0.8); mt = trim; rg = 0.2; cc = 1.2 * (1.0 - trim); } }
+    if (id == 1532 || (id == 1538 && sk == 2) || (id == 1541 && sk == 4)) { a = mix(vec3(0.5, 0.4, 0.22), vec3(0.8, 0.65, 0.37), w1 * 0.6 + 0.2); a = mix(a, vec3(0.3, 0.32, 0.24), smoothstep(0.6, 0.9, w2) * 0.3); a = mix(a, vec3(1.0, 0.9, 0.62), eg * 0.45); mt = 1.0; rg = 0.36 + 0.14 * w2 - eg * 0.1;
+      if (id == 1532 && sk == 1) { a = GO; rg = 0.25; emi = vec3(1.0, 0.85, 0.5) * gl * 0.8; }
+      if (id == 1532 && sk == 2) { a = vec3(0.3, 0.24, 0.14) * (0.8 + 0.3 * w1); rg = 0.45; } }
+    if (id == 1533) {
+      if (sk == 0) { a = mix(vec3(0.7, 0.9, 0.84), vec3(0.92, 0.98, 0.95), w1); rg = 0.3; cc = 0.8; thru = MI * 0.12; }
+      if (sk == 1) { a = mix(vec3(0.3, 0.22, 0.42), vec3(0.46, 0.36, 0.6), w1) * (1.0 - 0.2 * smoothstep(0.35, 0.5, abs(fract(L.z * 6.0) - 0.5))); rg = 0.45; cc = 0.3; }
+      if (sk == 2) { float bl = vn(L.xy * 9.0 + L.z * 7.0 + sd); a = mix(vec3(0.84, 0.43, 0.44), vec3(0.98, 0.72, 0.68), bl); rg = 0.75; thru = vec3(0.95, 0.55, 0.5) * 0.3; cvv += (1.0 - vn(L.xy * 14.0 + L.z * 11.0)) * 0.25; }
+      if (sk == 3) { a = mix(vec3(0.85, 0.78, 0.6), vec3(0.96, 0.92, 0.78), w1); a = mix(a, GO, step(0.86, fract(atan(L.y, L.x) * 1.9099)) * 0.7); rg = 0.32; cc = 0.7; }
+      if (sk == 4) { a = vec3(0.2, 0.14, 0.13) * (0.8 + 0.4 * w3); rg = 0.8; } }
+    if (id == 1535) {
+      if (sk == 0) { vec2 pc = lbC(L.xy * 2.6 + L.z * vec2(1.9, -1.4) + 3.0); float pl = smoothstep(0.0, 0.09, pc.y - pc.x), seam = 1.0 - smoothstep(0.02, 0.13, abs(L.z - 0.12 * sin(L.x * 5.0 + sd) - 0.1 * sin(L.y * 7.0)));
+        a = mix(vec3(0.09, 0.06, 0.07), vec3(0.2, 0.15, 0.15), w1) * (0.6 + 0.4 * pl); rg = 0.75; cvv += (1.0 - pl) * 0.3;
+        emi = vec3(1.0, 0.38, 0.12) * (seam * (0.5 + 1.4 * gl) + (1.0 - pl) * (0.08 + 0.5 * gl)) * (0.8 + 0.2 * sin(tt * 3.0 + L.x * 6.0)) + vec3(1.0, 0.8, 0.4) * seam * seam * gl * 0.6; }
+      if (sk == 1) { a = vec3(0.16, 0.1, 0.08) * (0.7 + 0.5 * w3); rg = 0.85; emi = vec3(1.0, 0.4, 0.12) * gl * 0.5 * smoothstep(0.5, 1.0, eg); } }
+    if (id == 1536) {
+      if (sk == 0) { float wv = sin(L.x * 9.0 + tt * 1.4 + sin(L.y * 6.0 + tt) * 1.2) * 0.5 + 0.5, foam = smoothstep(0.62, 0.9, wv * (0.5 + 0.6 * vn(L.xy * 6.0 + tt * 0.3)));
+        a = mix(vec3(0.03, 0.22, 0.24), vec3(0.1, 0.5, 0.48), wv * 0.6 + 0.2 * w1); a = mix(a, vec3(0.9, 1.0, 0.97), foam * 0.8); rg = 0.08 + 0.3 * foam; cc = 1.5; emi = MI * 0.08 + vec3(1.0, 0.6, 0.3) * gl * 0.25 * (1.0 - smoothstep(0.0, 0.9, length(L.xy))); }
+      if (sk == 1) { a = IV * (0.94 + 0.08 * w3); a = mix(a, GO, max(crack, trim) * 0.9); mt = max(crack, trim) * 0.9; rg = 0.28; cc = 0.9 * (1.0 - mt); }
+      if (sk == 2) { a = vec3(0.8, 0.9, 0.95); rg = 1.0; emi = vec3(0.8, 0.92, 1.0) * (0.25 + 0.6 * gl) * (0.5 + 0.5 * ndv0); } }
+    if (id == 1537) { a = mix(vec3(0.6, 0.72, 0.86), vec3(0.92, 0.97, 1.0), w1 * 0.5 + 0.5 * frs0) + 0.1 * vec3(sin(ndv0 * 9.0), sin(ndv0 * 9.0 + 2.1), sin(ndv0 * 9.0 + 4.2));
+      rg = 0.06; cc = 1.8; thru = vec3(0.6, 0.75, 0.9) * 0.3; emi = vec3(0.75, 0.9, 1.0) * (0.08 + 0.5 * gl) * pow(ndv0, 3.0) + vec3(1.0) * eg * eg * 0.22 * (0.5 + gl); }
+    if (id == 1538) {
+      if (sk == 0) { float ct = smoothstep(0.5, 0.62, vn(L.xy * 2.2 + L.z * 1.7 + 5.0)); a = mix(vec3(0.86, 0.84, 0.7), vec3(0.97, 0.96, 0.88), w1); a = mix(a, vec3(0.45, 0.66, 0.42), ct * 0.5); a = mix(a, GO, crack * 0.6); rg = 0.3; cc = 0.9; thru = vec3(0.7, 0.9, 0.6) * 0.15; emi = vec3(0.8, 1.0, 0.7) * gl * 0.25 * frs0; }
+      if (sk == 1) { float al = clamp(ao, 0.0, 1.0), rib = 1.0 - smoothstep(0.0, 0.06, abs(eg - 0.5)), vv = (1.0 - smoothstep(0.0, 0.07, abs(fract(al * 7.0 + abs(eg - 0.5) * 3.0) - 0.5))) * 0.3;
+        a = mix(vec3(0.2, 0.47, 0.23), vec3(0.5, 0.8, 0.42), al) * (0.85 + 0.3 * w3); a = mix(a, vec3(0.75, 0.9, 0.6), max(rib * 0.6, vv)); rg = 0.5; cc = 0.4; occ = 0.95; thru = vec3(0.5, 0.85, 0.35) * 0.5; emi = vec3(0.6, 1.0, 0.5) * gl * 0.12; } }
+    if (id == 1539) {
+      if (sk == 0) { a = IV * (1.0 - 0.2 * smoothstep(0.6, 0.9, w3)); a = mix(a, GO, crack * 0.85); mt = crack * 0.9; rg = 0.45; cc = 0.4 * (1.0 - mt); }
+      if (sk == 1) { a = vec3(0.95, 0.93, 0.86); rg = 0.25; cc = 1.0; thru = vec3(0.9, 0.6, 0.5) * 0.15; emi = vec3(1.0, 0.35, 0.2) * gl * 0.25 * (1.0 - eg); }
+      if (sk == 2) { a = vec3(0.05, 0.02, 0.03); rg = 0.7; emi = vec3(1.0, 0.3, 0.15) * (0.15 + 0.9 * gl) * pow(ndv0, 1.3) * (0.7 + 0.3 * vn(L.xy * 5.0 + tt)); } }
+    if (id == 1540) { a = mix(vec3(0.5, 0.4, 0.22), vec3(0.8, 0.65, 0.37), w1 * 0.6 + 0.2); a = mix(a, vec3(1.0, 0.9, 0.62), eg * 0.4); mt = 1.0; rg = 0.38 + 0.14 * w2; cvv += smoothstep(0.55, 0.85, w2) * 0.3; emi = vec3(1.0, 0.75, 0.35) * gl * 0.22 * frs0;
+      if (sk == 1) { a = vec3(0.3, 0.18, 0.08); mt = 0.0; rg = 0.6; emi = vec3(1.0, 0.72, 0.3) * (0.2 + 1.2 * gl) * (0.7 + 0.3 * vn(L.xy * 4.0 + tt * 0.8)); } }
+    if (id == 1541) {
+      if (sk == 0) { a = mix(vec3(0.55, 0.8, 0.74), vec3(0.8, 0.96, 0.9), w1) * (1.0 - 0.25 * smoothstep(0.3, 0.5, abs(fract(L.x * 3.0 + w1 * 0.4) - 0.5))); rg = 0.4; cc = 0.3; thru = MI * 0.2; }
+      if (sk == 1) { a = vec3(0.17, 0.12, 0.21) * (0.8 + 0.4 * w1) * (1.0 - 0.15 * smoothstep(0.4, 0.5, abs(fract(L.z * 14.0 + w2) - 0.5))); rg = 0.55; cc = 0.25; }
+      if (sk == 2) { a = vec3(0.03, 0.025, 0.05); rg = 0.06; cc = 2.0; emi = vec3(0.35, 0.3, 0.6) * frs0 * 0.35 + 0.05 * (vec3(sin(ndv0 * 7.0), sin(ndv0 * 7.0 + 2.0), sin(ndv0 * 7.0 + 4.0)) + 1.0) * frs0; } }
+    if (uSpill > 0.01) { a *= uSpill; thru *= uSpill; }
+    float oSH = 1.0; if (uNOcc > 0.5 && uLow < 0.5) { occ *= occAO(vW, n); oSH = occSH(vW, uLK); }
+    float ndl0 = dot(n, uLK), ndl = max(0.0, ndl0) * oSH, wrap = max(0.0, (ndl0 + 0.45) / 1.45) * mix(0.6, 1.0, oSH);
+    vec3 key = uAmb, ambC = mix(uAmb * 0.18 + vec3(0.05, 0.04, 0.07), uRim * 0.14 + uAmb * 0.26 + vec3(0.04, 0.04, 0.06), 0.5 + 0.5 * hm) * (0.55 + 0.45 * occ);
+    float nh = max(0.0, dot(n, hq0)), pw2 = 2.0 / (rg * rg + 0.004), spec = pow(nh, pw2) * (pw2 + 2.0) / 8.0 * ndl, frs = pow(1.0 - ndv0, 5.0);
+    vec3 rr2 = 2.0 * dot(n, uV) * n - uV; float ru = dot(rr2, uUP);
+    vec3 envC = ru > 0.0 ? mix(uAmb * 0.42, uRim * 0.42 + uAmb * 0.22, smoothstep(0.0, 0.6, ru)) : mix(uAmb * 0.36, uAmb * 0.16 + vec3(0.03, 0.03, 0.06), smoothstep(0.0, -0.4, ru));
+    envC += uAmb * 1.2 * smoothstep(0.86, 0.97, dot(rr2, uLS)) / (1.0 + rg * 5.0);
+    vec3 Fr = mix(mix(vec3(0.04), a, mt), vec3(1.0), frs * (1.0 - rg * 0.6));
+    vec3 col = a * (1.0 - mt * 0.82) * (mix(ndl, wrap, 0.5) * key + ambC) + (envC * (0.9 / (1.0 + rg * 2.5)) * occ + spec * key * 0.9) * (Fr * (0.35 + 0.65 * mt) + 0.65 * (1.0 - mt) * Fr);
+    if (cc > 0.0) col += cc * (pow(nh, 220.0) * 3.0 * ndl + 0.3 * frs * envC) * occ;
+    col += thru * (0.6 + 0.4 * max(0.0, -ndl0)) * uAmb;
+    col += pow(1.0 - ndv0, 2.4) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.55 * occ;
+    col *= 1.0 - min(0.8, cvv * 0.5 + (1.0 - occ) * 0.4);
+    if (dead > 0.0) { float lum = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, vec3(lum) * vec3(0.78, 0.76, 0.8), dead * 0.85); }
+    col += emi * (1.0 - dead * 0.92) + vec3(1.0, 0.98, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
+  /*</XP-CATH-MAT>*/
   /*<GB-MAT 980..999 (v475 GM: 02f8 Gabriel; ids in its api)>*/
   if(id>=980&&id<=999){
     float gF=vA.x-float(id),gG=clamp(uGlow,0.0,4.0),gG2=clamp(uGlow2,0.0,4.0),gT=uTime,gDE=0.0;
@@ -1116,6 +1386,98 @@ void main() {
     vec3 cz = vec3(0.6, 0.6, 0.65) * (0.4 + 0.6 * wrapL); gl_FragColor = vec4(cz * uAlpha, uAlpha); return; }
 #undef tone
   /*</CB-COL-MAT>*/
+  /*<XU-CATH-MAT ids 1590..1609 (v484 XU: 20zzl2a-ulthess-gl.js (ULTHESS_GL) and 20zzl2b-cath-feed.js (CATH_FEED's pylons and its own four worlds): Rift 12's second boss, the Widow of Worlds). A standalone block (it always returns), separate ifs inside. Lit as Rift 11's bosses (albedo, roughness, clear coat, cavity, the pass's occluder spheres, a sky / floor bounce, a reflected environment, light through thin parts, the rim, normal detail from noise) under the Cathedral's light: a warm ivory key, a cold mint rim from the abyss. uKind >= 2: a part placed in a group (patterns from edge / ao only). uGlow2 a blow's flash, uFx the death / a drained world (the colour and the light go out of it).
+     1590 bone porcelain (kintsugi: gold in its cracks; fine crazing; a deep glaze): .0 a rib of the cage (edge |across| 0..1: a gold line let in beside each edge; ao 1 its outer face .. 0 its inner: darker, lit by uGlow from the worlds), .1 a limb bone in a group (edge along, ao round: gold pinstripes down its sides, darker toward its joints), .2 a plain piece (a pylon's plinth), .3 a leg's last bone (edge along: its needle dipped in gold)
+     1591 gold: .0 tarnished gold, engraved (a group part: edge along, ao round: filigree scrolls), .1 a thin blade worn bright toward its tip (edge along), .2 a polished brass bead, .3 a bright thin wire (an orbit ring, the eye's lid)
+     1592 black lacquer: .0 the head (edge along, ao round: a gold line down each side crease; a mint light along its turning edges, uGlow the eye's), .1 a joint's core / the thorax under its plates
+     1593 the flat eye (edge its radius 0..1, ao its angle): mint light, fine rings, a pale slit; uGlow its strength, uSpill the stagger (dimmed)
+     1595 Cinder: .0 the cracked ember shell (L its own unit globe; edge: how near the open seam): dark plates, hot seams (uGlow the overload), .1 a lifted shard
+     1596 Tide: .0 the glazed bowl, .1 the water and its wave (edge 0 centre .. 1 the rim / across the wave, ao up the wave: foam)
+     1597 Prism: .0 the crystal (flat facets: edge their rims), .1 a girdle shard
+     1598 Seed: .0 the pale lit core, .1 a leaf (edge across, ao along), .2 the stem
+     1599 light (emissive): .0 mint (a plinth's dish)>*/
+  if (id >= 1590 && id <= 1609) {
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5); bool gp = uKind > 1.5;
+    float ndv0 = max(0.0, dot(n, uV)), tt = uTime, gl = clamp(uGlow, 0.0, 3.0), fl2 = clamp(uGlow2, 0.0, 1.5), fx = clamp(uFx, 0.0, 1.0), hm = dot(n, uUP);
+    vec3 hq = normalize(uLK + uV), MINT = vec3(0.42, 1.0, 0.84), GOLDF = vec3(0.93, 0.72, 0.36), HOT = vec3(1.0, 0.42, 0.26);
+    vec3 sky = uRim * 0.06 + uAmb * 0.1 + vec3(0.035, 0.03, 0.06), gnd = uAmb * vec3(0.075, 0.065, 0.1) + uRim * 0.05;
+    vec3 a = vec3(0.5), emi = vec3(0.0), thru = vec3(0.0), F0m = vec3(0.04); float rg = 0.5, cc = 0.0, cvv = 0.0, occ = 1.0, met = 0.0, dsat = 0.0, ink = 0.0, rimK = 1.0;
+    /* ---- 1599 light ---- */
+    if (id == 1599) { vec3 c = MINT * (0.5 + gl) * (0.7 + 0.3 * ndv0) * (1.0 - 0.8 * fx); gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    /* ---- 1590 bone porcelain ---- */
+    if (id == 1590) { vec3 Q = gp ? vec3(edge * 7.0, ao * 2.4, ao * 1.1) : L * 0.5; float w1 = vn(Q.xy * 1.3 + Q.z * 0.9 + 2.0), w2 = lbF(Q.yz * 1.9 + Q.x * 1.1 + 5.0), w3 = vn(Q.xz * 13.0 + Q.y * 8.0);
+      vec2 cq = gp ? vec2(edge * 4.6 + ao * 0.7, ao * 2.2 + edge * 0.6) : Q.xy * 1.15 + Q.z * 0.83, ce = lbC(cq);
+      float crack = smoothstep(0.075, 0.022, ce.y - ce.x) * step(0.34, hs(floor(cq * 0.5) + 3.0)) * (1.0 - uLow * 0.25);   // (kintsugi: some of the cells' borders mended in gold)
+      float hair = smoothstep(0.035, 0.0, abs(vn(cq * 3.1 + 3.0) - 0.5)) * (1.0 - uLow), stain = smoothstep(0.52, 0.8, w2);
+      a = mix(vec3(0.8, 0.75, 0.62), vec3(0.98, 0.95, 0.86), w1); a = mix(a, vec3(0.66, 0.58, 0.46), stain * 0.35); a *= 1.0 - hair * 0.2;
+      rg = 0.16 + 0.1 * w3 + stain * 0.12; cc = 1.25; thru = vec3(0.66, 0.46, 0.3) * 0.16; cvv += hair * 0.1; float trim = 0.0; ink = 0.3; rimK = 0.45;
+      if (sk == 0) { float outer = smoothstep(0.25, 0.6, ao); trim = (smoothstep(0.66, 0.72, edge) - smoothstep(0.88, 0.94, edge)) * outer + (smoothstep(0.36, 0.39, edge) - smoothstep(0.43, 0.46, edge)) * outer * 0.8;
+        a = mix(a, a * vec3(0.5, 0.46, 0.56), (1.0 - outer) * 0.75); cvv += (1.0 - outer) * 0.3 + smoothstep(0.93, 1.0, edge) * 0.25; emi += MINT * gl * (1.0 - outer) * 0.16 * (1.0 - fx);
+        a *= 1.0 - 0.25 * (smoothstep(0.7, 0.74, edge) - smoothstep(0.91, 0.95, edge)) * outer; }
+      if (sk == 1) { float jt = smoothstep(0.16, 0.0, edge) + smoothstep(0.86, 1.0, edge), sd2 = abs(fract(ao * 2.0 + 0.5) - 0.5); trim = smoothstep(0.035, 0.02, abs(sd2 - 0.07)) * smoothstep(0.1, 0.2, edge) * smoothstep(0.92, 0.82, edge);
+        a = mix(a, a * 0.62, jt * 0.6); cvv += jt * 0.3; a *= 0.94 + 0.1 * sin(edge * 46.0 + w1 * 4.0); }
+      if (sk == 3) { float tip = smoothstep(0.8, 0.9, edge), bandT = smoothstep(0.03, 0.015, abs(edge - 0.74)) + smoothstep(0.02, 0.01, abs(edge - 0.69)); trim = max(tip, bandT); a = mix(a, a * 0.7, smoothstep(0.12, 0.0, edge) * 0.6); }
+      float gd = clamp(max(crack, trim), 0.0, 1.0); a = mix(a, vec3(0.5, 0.36, 0.15), gd);
+      if (gd > 0.55) { met = 1.0; F0m = mix(vec3(0.74, 0.55, 0.26), vec3(1.0, 0.86, 0.52), w3) * (0.9 + 0.2 * w1); rg = 0.2 + 0.12 * w3; cc = 0.0; }
+      dsat = fx * 0.55;
+      if (uLow < 0.5) { vec3 dn = gp ? vec3(vn(cq * 5.0), vn(cq * 5.0 + 3.0), vn(cq * 5.0 + 7.0)) : vec3(vn(Q.yz * 6.0), vn(Q.zx * 6.0 + 3.0), vn(Q.xy * 6.0 + 7.0)); n = normalize(n + (dn - 0.5) * 0.07 + vec3(0.0, 0.0, gd * 0.08)); } }
+    /* ---- 1591 gold ---- */
+    if (id == 1591) { vec3 Q = gp ? vec3(edge * 3.0, ao * 4.0, 0.0) : L * 2.2; float w1 = vn(Q.xy * 2.0 + Q.z * 1.3), w2 = lbF(Q.yz * 1.5 + Q.x * 0.9 + 2.0), hmr = vn(Q.xz * 10.0 + Q.y * 7.0);
+      met = 1.0; float worn = sk == 1 ? smoothstep(0.35, 1.0, edge) : sk == 2 || sk == 3 ? 0.85 : 0.35, tarn = smoothstep(0.46, 0.76, w2) * (1.0 - worn);
+      F0m = mix(vec3(0.7, 0.52, 0.24), vec3(1.0, 0.86, 0.52), worn) * (0.86 + 0.14 * hmr); rg = mix(0.34, 0.12, worn) + 0.08 * hmr;
+      F0m = mix(F0m, vec3(0.12, 0.11, 0.07) * (0.7 + 0.6 * w1), tarn * 0.8); rg = mix(rg, 0.78, tarn); cvv += tarn * 0.22; ink = 0.35;
+      if (sk == 0 && gp) { float sc = sin(ao * 6.2832 * 5.0 + sin(edge * 9.4248) * 1.8), eng = smoothstep(0.16, 0.04, abs(sc)) * smoothstep(0.12, 0.25, edge) * smoothstep(0.88, 0.75, edge) * (1.0 - uLow * 0.5), rimL = smoothstep(0.05, 0.02, abs(edge - 0.1)) + smoothstep(0.05, 0.02, abs(edge - 0.9));
+        F0m = mix(F0m, vec3(0.1, 0.085, 0.05), max(eng, rimL * 0.8) * 0.85); rg = mix(rg, 0.7, eng); cvv += eng * 0.45 + rimL * 0.3; if (uLow < 0.5) n = normalize(n + vec3(0.0, cos(ao * 6.2832 * 5.0) * eng * 0.3, 0.0)); }
+      dsat = fx * 0.45;
+      if (uLow < 0.5) n = normalize(n + (vec3(vn(Q.yz * 11.0), vn(Q.zx * 11.0 + 3.0), vn(Q.xy * 11.0 + 7.0)) - 0.5) * 0.1); }
+    /* ---- 1592 black lacquer ---- */
+    if (id == 1592) { vec3 Q = gp ? vec3(edge * 4.0, ao * 3.0, 0.0) : L * 2.0; float w1 = vn(Q.xy * 2.2 + Q.z), w2 = vn(Q.yz * 8.0 + Q.x * 5.0 + 4.0);
+      a = vec3(0.02, 0.016, 0.03) * (0.8 + 0.5 * w1); rg = 0.12 + 0.1 * w2; cc = 1.5; emi += MINT * pow(1.0 - ndv0, 3.5) * (0.06 + 0.2 * gl) * (1.0 - fx) + vec3(0.2, 0.12, 0.4) * pow(1.0 - ndv0, 4.0) * 0.1;
+      if (sk == 0) { float cr = abs(fract(ao * 2.0 + 0.5) - 0.5), line = smoothstep(0.02, 0.008, cr) * smoothstep(0.06, 0.16, edge) * smoothstep(0.99, 0.93, edge); if (line > 0.5) { met = 1.0; F0m = vec3(0.95, 0.76, 0.42); rg = 0.2; cc = 0.0; } a = mix(a, vec3(0.4, 0.3, 0.14), line); }
+      if (uLow < 0.5) n = normalize(n + (vec3(vn(Q.yz * 5.0), vn(Q.zx * 5.0 + 3.0), vn(Q.xy * 5.0 + 7.0)) - 0.5) * 0.06);
+      dsat = fx * 0.3; }
+    /* ---- 1593 the eye ---- */
+    if (id == 1593) { float r = edge, an = ao * 6.2832, dm = clamp(uSpill, 0.0, 1.0), rings = smoothstep(0.05, 0.0, abs(fract(r * 3.5 - tt * 0.25) - 0.5) - 0.4), slit = smoothstep(0.16, 0.02, abs(sin(an)) * r) * smoothstep(0.95, 0.4, r);
+      vec3 c = mix(MINT * 0.75, vec3(0.9, 1.0, 0.97), slit) * (0.55 + 1.1 * gl) * (1.0 - 0.3 * rings) * (0.65 + 0.35 * smoothstep(1.0, 0.2, r)) * (1.0 - 0.7 * dm) * (1.0 - 0.9 * fx) + vec3(0.02, 0.05, 0.05);
+      c += vec3(1.0) * pow(max(0.0, dot(n, hq)), 120.0) * 0.6 + vec3(1.0, 0.97, 0.9) * fl2 * 0.3; gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    /* ---- 1595 Cinder ---- */
+    if (id == 1595) { vec3 Q = L * 2.6; float w1 = vn(Q.xy * 1.7 + Q.z * 1.1), w3 = vn(Q.xz * 9.0 + Q.y * 6.0); vec2 ce = lbC(Q.xy * 1.5 + Q.z * 1.07 + 4.0), ce2 = lbC(Q.yz * 3.3 + Q.x * 2.1);
+      float crk = smoothstep(0.1, 0.0, ce.y - ce.x), fine = smoothstep(0.06, 0.0, ce2.y - ce2.x) * 0.5, seam = sk == 0 ? smoothstep(0.25, 0.9, edge) : 0.0, pu = 0.7 + 0.3 * sin(tt * 2.3 + w1 * 6.0), heat = clamp(crk * 0.75 + fine * 0.3 + seam * 1.6, 0.0, 1.8);
+      a = mix(vec3(0.05, 0.04, 0.045), vec3(0.17, 0.13, 0.12), w1) * (0.8 + 0.4 * w3); a = mix(a, vec3(0.02, 0.01, 0.01), clamp(heat, 0.0, 1.0) * 0.6); rg = 0.82; cvv += crk * 0.3;
+      emi += mix(HOT, vec3(1.0, 0.82, 0.5), clamp(heat - 0.8, 0.0, 1.0)) * heat * (0.5 + 0.5 * pu) * (0.55 + 1.4 * gl) * (1.0 - fx); dsat = fx * 0.4;
+      if (uLow < 0.5) n = normalize(n + (vec3(vn(Q.yz * 7.0), vn(Q.zx * 7.0 + 3.0), vn(Q.xy * 7.0 + 7.0)) - 0.5) * 0.3); }
+    /* ---- 1596 Tide ---- */
+    if (id == 1596) { if (sk == 0) { float w1 = vn(L.xy * 5.0 + L.z * 3.0); a = mix(vec3(0.07, 0.1, 0.15), vec3(0.16, 0.22, 0.28), w1); rg = 0.2; cc = 1.3; cvv += smoothstep(0.2, -0.6, L.z) * 0.2; ink = 0.3; }
+      else { float fo = smoothstep(0.55, 0.98, ao) + smoothstep(0.82, 1.0, edge) * 0.5 * step(ao, 0.1), rp = 0.5 + 0.5 * sin(length(L.xy) * 26.0 - tt * 2.4 + atan(L.y, L.x) * 2.0), fm = vn(L.xy * 22.0 + tt * 0.6);
+        a = mix(vec3(0.01, 0.16, 0.24), vec3(0.06, 0.48, 0.5), rp * 0.5 + 0.3 * ao); a = mix(a, vec3(0.86, 0.98, 0.96), clamp(fo * (0.5 + 0.7 * fm), 0.0, 1.0)); rg = 0.07 + 0.3 * fo; cc = 1.4 * (1.0 - fo);
+        thru = vec3(0.1, 0.7, 0.62) * 0.4; emi += MINT * (0.07 + 0.5 * gl) * (0.4 + 0.6 * rp) * (1.0 - fx); if (uLow < 0.5) n = normalize(n + vec3(vn(L.xy * 14.0 + tt * 0.5) - 0.5, vn(L.yx * 14.0 - tt * 0.4 + 3.0) - 0.5, 0.0) * 0.4); }
+      dsat = fx * 0.6; }
+    /* ---- 1597 Prism ---- */
+    if (id == 1597) { float fr = pow(1.0 - ndv0, 2.0), ph = dot(n, vec3(0.4, 0.7, 0.3)) * 2.2 + L.z * 0.8 + tt * 0.12; vec3 ir = 0.5 + 0.5 * cos(6.2832 * (ph + vec3(0.0, 0.33, 0.67)));
+      a = mix(vec3(0.62, 0.76, 0.8), vec3(0.95, 0.98, 1.0), 0.5 + 0.5 * n.z) * mix(vec3(1.0), ir, 0.3); rg = 0.04; cc = 2.2; thru = vec3(0.6, 0.95, 0.9) * 0.6;
+      emi += (ir * 0.2 + vec3(0.85, 1.0, 0.96) * (0.12 + 0.2 * fr)) * (0.75 + 1.2 * gl) * (1.0 - fx) + vec3(1.0) * smoothstep(0.8, 1.0, edge) * (0.16 + 0.4 * gl) * (1.0 - fx); dsat = fx * 0.7; }
+    /* ---- 1598 Seed ---- */
+    if (id == 1598) { if (sk == 0) { float w1 = vn(L.xy * 6.0 + L.z * 4.0), vv = smoothstep(0.05, 0.0, abs(vn(L.xz * 4.0 + L.y * 3.0 + 2.0) - 0.5)); a = mix(vec3(0.6, 0.74, 0.36), vec3(0.9, 0.96, 0.66), w1); rg = 0.3; cc = 0.9; thru = vec3(0.7, 0.9, 0.35) * 0.6;
+        emi += vec3(0.78, 1.0, 0.5) * (0.3 + 0.9 * gl) * (0.6 + 0.4 * pow(ndv0, 1.5)) * (1.0 - vv * 0.5) * (1.0 - fx); }
+      else if (sk == 1) { float mid = smoothstep(0.09, 0.0, edge), vein = smoothstep(0.07, 0.0, abs(fract(ao * 7.0 - edge * 1.6) - 0.5) - 0.4) * smoothstep(0.05, 0.25, edge); a = mix(vec3(0.12, 0.36, 0.1), vec3(0.4, 0.66, 0.2), 0.3 + 0.7 * ao); a = mix(a, vec3(0.72, 0.9, 0.42), mid * 0.7 + vein * 0.35);
+        rg = 0.34; cc = 0.8; thru = vec3(0.55, 0.95, 0.2) * (0.55 + 0.5 * gl); emi += vec3(0.6, 1.0, 0.4) * (mid + vein * 0.4) * (0.08 + 0.4 * gl) * (1.0 - fx); cvv += vein * 0.15; }
+      else { a = vec3(0.3, 0.5, 0.16); rg = 0.4; cc = 0.5; }
+      dsat = fx * 0.7; }
+    /* ---- the shared light: key, soft shadows and occlusion from the pass's occluders, sky / floor bounce, reflected environment, specular, clear coat, light through, rim ---- */
+    float oAO = 1.0, oSH = 1.0; if (uNOcc > 0.5 && uLow < 0.5) { oAO = occAO(vW, n); oSH = occSH(vW, uLK); } occ *= oAO;
+    float nd0 = dot(n, uLK), ndl = max(0.0, nd0) * oSH, wrap = max(0.0, (nd0 + 0.4) / 1.4) * mix(1.0, oSH, 0.7), nv = max(0.0, dot(n, uV)), fr5 = pow(1.0 - nv, 5.0);
+    vec3 rr = reflect(-uV, n), ambC = mix(gnd, sky, 0.5 + 0.5 * dot(n, uUP)) * (0.55 + 0.45 * occ); float ru = dot(rr, uUP), nhh = max(0.0, dot(n, hq)), pw = 2.0 / (rg * rg + 0.004), spec = pow(nhh, pw) * (pw + 2.0) / 8.0 * ndl;
+    vec3 envC = mix(gnd * 0.8, sky * 1.7, smoothstep(-0.35, 0.4, ru)) + uAmb * 0.9 * smoothstep(0.85, 0.97, dot(rr, uLS)) / (1.0 + rg * 5.0), col;
+    if (met > 0.5) { vec3 Fr = F0m + (1.0 - F0m) * fr5; col = Fr * (envC * 1.35 * occ + spec * uAmb * 1.4) + F0m * 0.42 * (wrap * uAmb + ambC); }
+    else col = a * (mix(ndl, wrap, 0.5) * uAmb + ambC) + (envC * (0.9 / (1.0 + rg * 2.5)) * occ + spec * uAmb * 0.9) * (0.04 + 0.96 * fr5 * (1.0 - rg * 0.6));
+    col *= 1.0 - ink * smoothstep(0.76, 0.97, 1.0 - nv) * (gp ? 0.6 : 1.0) * (1.0 - uLow * 0.3);
+    if (cc > 0.0) col += cc * (pow(nhh, 220.0) * 3.0 * ndl * uAmb + 0.26 * fr5 * envC) * occ;
+    col += thru * (0.45 + 0.55 * max(0.0, -nd0)) * uAmb + pow(1.0 - nv, 2.4) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.6 * rimK * occ;
+    col *= 1.0 - min(0.8, cvv * 0.5 + (1.0 - occ) * 0.45);
+    if (dsat > 0.0) { float lum = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, vec3(lum) * vec3(0.8, 0.8, 0.84) * 0.72, dsat); }
+    col += emi + vec3(1.0, 0.97, 0.92) * fl2 * (0.2 + 0.45 * pow(1.0 - nv, 2.0));
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
+  /*</XU-CATH-MAT>*/
   /*<KB-CHO-MAT ids 1450..1459 (v482 KB: 20zz1a-tammor-gl.js (CHO3 kit, TAMMOR_GL), 20zz2a-veyra-gl.js, 20zz3a-heart-gl.js: the Choir Before Creation's bosses). A standalone block (it always returns; SwiftShader mis-shades deep else-if chains), separate ifs inside. Lit as Rift 03's / Rift 10's bosses: albedo, roughness, clear coat, cavity, the pass's occluder spheres (occlusion, soft key shadows between parts), a sky / floor bounce, a reflected environment, light through thin parts, the rim, normal detail from noise. uKind >= 2: a part placed in a group (its positions not its own: patterns from edge / ao only). uGlow2 a blow's flash, uFx the death (the colour and the life drain out).
      1450 maroon shell: .0 Tammor's lacquered plates (L its body frame; edge the bevels: chipped through the lacquer to the pale ground, pitted, coral-stained low), .1 jointed leg chitin (edge along, ao round: ringed joints), .2 the eyeless head (edge along, ao round), .3 the dark inside of the hoop
      1451 membrane: .0 the drum skin (edge r / the skin's radius, over 1 the skin drawn over the lip; ao its angle 0..1): fine radial fibres, tension rings, mottling, coral veins under it, lit from within (uGlow), uSpill slack (wrinkles), uWear the silence's still heat; .1 a wing membrane (edge across its panel 0..1, ao out from the wrist 0..1 + 2 x the panel): thin maroon skin, veins from the wrist, light through it, uSpill the fold's creases; .2 the Heart's listening membrane (edge r, ao angle): rings trembling (uGlow the beat), uSpill the open ring's coral
@@ -1290,6 +1652,125 @@ void main() {
     col += emi + vec3(1.0, 0.95, 0.92) * fl2 * (0.22 + 0.45 * pow(1.0 - nv, 2.0));
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
   /*</KB-CHO-MAT>*/
+  /*<XO-CATH-MAT ids 1610..1639 (v484 XO: 20zzl3a-orryg-gl.js, ORRYG_GL: Orryg the Unborn Infinity, the Cathedral of Uncreation's last guardian). A standalone block (it always returns; separate ifs inside). Lit as Rift 11's bosses: albedo, roughness, clear coat, cavity, the pass's occluder spheres (occlusion and soft key shadows between the egg, the ribs and the organs), a sky / floor bounce, a reflected environment, light through thin parts, the rim, normal detail from noise. uGlow his light (breath, charge), uGlow2 a blow's flash, uFx the death (his lights go out, the colour drains). Patterns come from edge / ao (the parts are rewritten or placed every frame).
+     1610 the egg: .0 a petal's outer face (edge along it base 0 .. tip 1, ao across it 0..1 + 2 x the petal): overlapping obsidian feather plates under a lacquer coat; .1 its inner face (the cavity's lining, star-flecked); .2 the bowl (edge its height, ao round it): the same plates, and the three birth scars facing the party (uSpill 3 bits: which are lit, uWear the newest one's flare)
+     1611 ivory: .0 a rib's face (edge along it 0 foot .. 1 crown, ao across it 0 outer edge .. 1 inner edge; uSpill which rib, uWear its seed): glazed bone porcelain, pearl-pink, kintsugi cracks filled with gold, gold filigree along both edges, a row of pointed doorways holding miniature cities, seas and lit doors (rows of small eyes from afar), small oculi above them; .2 a flat luminous disc eye (edge 0 its middle .. 1 its gold rim); .3 a pinnacle / a hanging spire (edge along, gold tip, lit windows); .4 a lowered rib arm (edge along it, ao round it + 2 x the arm): gold collars, filigree, and on arm uWear the gold-filled fracture and the wound's sign (uSpill its light)
+     1612 gold (tarnished): .0 a ring's band (ao round it, edge round its section: engraved ticks), .1 studs, finials, spokes (brighter), .2 brass joints and the heart's cage (riveted)
+     1613 organ (mint jelly, lit from within): .0 lobes, .1 a hot core / the heart's cut face, .2 the heart's halves (gold veins), .3 a watchful disc (edge its radius), .4 its pupil, .5 a jellyfish bell (see-through: drawn in a group of its own below 1 alpha), .6 a tentacle (edge along it)
+     1614 limb: .0 an inverted spire (edge along it root 0 .. needle point 1, ao round it): black lacquer, brass collars, lit lancets in every tier, a needle with two knobs; .1 a cord of darkness; .2 the heart's cord (brass ferrules)
+     1615 the cavity: .0 its moving stars (unlit: L its own place), .1 the little arena, .2 the party's tiny silhouettes, .3 the four tiny worlds (ao which one + round it; uSpill 1 + the one overloading)
+     1616 light: .0 mint, .1 gold, .2 coral, .3 white>*/
+  if (id >= 1610 && id <= 1639) {
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5); bool gp = uKind > 1.5;
+    float tt = uTime, gl = clamp(uGlow, 0.0, 3.0), fl2 = clamp(uGlow2, 0.0, 1.5), fx = clamp(uFx, 0.0, 1.0), lit = 1.0 - fx, sp = clamp(uSpill, 0.0, 1.0);
+    vec3 hq = normalize(uLK + uV), MINT = vec3(0.61, 0.94, 0.87), CORL = vec3(0.9, 0.54, 0.53), GLD = vec3(1.0, 0.8, 0.46);
+    vec3 sky = uRim * 0.13 + uAmb * 0.08 + vec3(0.03, 0.02, 0.05), gnd = uAmb * vec3(0.1, 0.085, 0.11) + uRim * 0.05;
+    vec3 a = vec3(0.5), emi = vec3(0.0), thru = vec3(0.0), F0m = vec3(0.04); float rg = 0.5, cc = 0.0, cvv = 0.0, occ = 1.0, met = 0.0, dsat = 0.0;
+    /* ---- 1616 light ---- */
+    if (id == 1616) { vec3 lc = sk == 0 ? MINT : sk == 1 ? GLD : sk == 2 ? CORL : vec3(1.0); vec3 c = lc * (0.35 + gl) * lit; gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    /* ---- 1615 the cavity ---- */
+    if (id == 1615) {
+      if (sk == 0) { vec2 q = L.xz * 0.14 + vec2(L.y * 0.06, 0.0); float nb = lbF(q * 1.4 + vec2(tt * 0.015, -tt * 0.02)), nb2 = vn(q * 3.1 - vec2(0.0, tt * 0.03) + 7.0);
+        vec3 c = mix(vec3(0.03, 0.012, 0.06), vec3(0.3, 0.1, 0.42), smoothstep(0.3, 0.72, nb)); c += vec3(0.75, 0.3, 0.55) * smoothstep(0.58, 0.9, nb) * nb2 * 0.6;
+        float d0 = length((L.xz - vec2(0.0, -2.4)) * vec2(1.0, 0.7)); c += vec3(0.85, 0.6, 0.95) * exp(-d0 * d0 / 40.0) * 0.5;
+        for (int k = 0; k < 2; k++) { float sc = k == 0 ? 6.0 : 13.0; vec2 sq = q * sc + vec2(0.0, -tt * (k == 0 ? 0.12 : 0.05)) + float(k) * 13.7, ci = floor(sq), f = fract(sq) - 0.5 - (vec2(hs(ci), hs(ci + 5.1)) - 0.5) * 0.6; float h = hs(ci + 9.3), tw = 0.6 + 0.4 * sin(tt * (1.5 + 4.0 * h) + h * 40.0); c += vec3(1.0, 0.95, 0.98) * smoothstep(0.11 * (0.4 + h), 0.0, length(f)) * step(0.55, h) * tw * (k == 0 ? 1.4 : 0.8); }
+        c *= (0.75 + 0.5 * gl) * (1.0 - 0.85 * fx); gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+      if (sk == 1) { float r = length(L.xy - vec2(0.0, 4.6)), rn = clamp(smoothstep(0.09, 0.03, abs(r - 1.3)) + smoothstep(0.09, 0.03, abs(r - 2.5)) + smoothstep(0.12, 0.04, abs(r - 3.5)), 0.0, 1.0); a = mix(vec3(0.7, 0.6, 0.68), vec3(0.8, 0.66, 0.4), rn); rg = 0.3; cc = 0.5; emi = vec3(1.0, 0.84, 0.66) * (0.62 + 0.4 * gl) * lit * (0.55 + 0.45 * smoothstep(3.8, 0.5, r)) + GLD * rn * 0.5 * lit; }
+      if (sk == 2) { a = vec3(0.012, 0.008, 0.02); rg = 0.6; emi = MINT * pow(1.0 - max(0.0, dot(n, uV)), 2.0) * 0.55 * lit; }
+      if (sk == 3) { float wi = floor(ao + 0.01), av = fract(ao), lat = edge, ov = step(abs(uSpill - 1.0 - wi), 0.4), pu = 0.6 + 0.4 * sin(tt * 7.0);
+        vec3 wc = wi < 0.5 ? vec3(0.16, 0.07, 0.06) : wi < 1.5 ? vec3(0.12, 0.36, 0.46) : wi < 2.5 ? vec3(0.78, 0.84, 0.9) : vec3(0.42, 0.62, 0.3), oc = wi < 0.5 ? vec3(1.0, 0.45, 0.3) : wi < 1.5 ? vec3(0.7, 0.98, 0.94) : wi < 2.5 ? vec3(1.0, 0.95, 0.8) : vec3(0.72, 0.95, 0.5);
+        float w1 = vn(vec2(av * 9.0, lat * 6.0) + wi * 7.0), seam = wi < 0.5 ? smoothstep(0.05, 0.0, abs(lat - 0.5 - 0.12 * sin(av * 18.0))) : wi < 1.5 ? smoothstep(0.45, 0.4, lat) * 0.5 : wi < 2.5 ? step(0.5, fract(av * 6.0 + lat * 3.0)) * 0.4 : smoothstep(0.12, 0.0, abs(fract(av * 3.0) - 0.5) - 0.2 * (1.0 - lat));
+        a = wc * (0.7 + 0.6 * w1); rg = (wi > 1.5 && wi < 2.5) ? 0.15 : 0.5; cc = 0.4; emi = oc * (seam * 0.5 + ov * gl * (0.7 + 0.8 * pu)) * lit; }
+      dsat = fx * 0.6; }
+    /* ---- 1610 the egg ---- */
+    if (id == 1610) { float pa = sk == 2 ? fract(ao * 6.0) : fract(ao * 0.5) * 2.0, pb = edge;
+      vec2 sc = vec2(pa * 2.0, pb * (sk == 2 ? 3.0 : 5.5)); sc.x += 0.5 * mod(floor(sc.y), 2.0); vec2 f = fract(sc);
+      float chev = abs(f.x - 0.5) - (0.5 - 0.46 * f.y), seam = smoothstep(0.035, 0.0, abs(chev)), fib = vn(vec2(pa * 70.0, pb * 5.0)), w1 = vn(vec2(pa * 3.0, pb * 4.0) + 3.0), tipS = smoothstep(0.45, 1.0, f.y) * step(chev, 0.0), quill = smoothstep(0.04, 0.0, abs(f.x - 0.5)) * (1.0 - f.y) * step(chev, 0.0);
+      a = mix(vec3(0.022, 0.016, 0.036), vec3(0.07, 0.048, 0.105), fib * 0.5 + w1 * 0.5); a *= 1.0 - 0.6 * seam; a += vec3(0.035, 0.022, 0.055) * tipS + vec3(0.02, 0.014, 0.03) * quill;
+      rg = 0.2 + 0.18 * fib; cc = 1.3 * (1.0 - seam * 0.7); cvv += seam * 0.5 + smoothstep(0.22, 0.0, f.y) * 0.3 * step(chev, 0.0);
+      if (sk != 2) { float brd = smoothstep(0.05, 0.0, min(pa, 0.98 - pa)); cvv += brd * 0.45; emi += vec3(0.25, 0.1, 0.4) * brd * 0.06 * gl * lit; }
+      if (sk == 1) { a = vec3(0.03, 0.012, 0.05); cc = 0.3; rg = 0.5; emi = vec3(0.3, 0.11, 0.42) * (0.12 + 0.2 * gl) * (0.5 + 0.5 * w1) * lit + vec3(0.9, 0.85, 1.0) * step(0.985, hs(floor(vec2(pa * 60.0, pb * 90.0)))) * 0.6 * lit; }
+      if (sk == 2) { float bits = floor(uSpill + 0.5); for (int k = 0; k < 3; k++) { float uc = 0.25 + (float(k) - 1.0) * 0.06, vv = clamp((edge - 0.3) / 0.62, 0.0, 1.0), wd = 0.012 * sin(vv * 3.1416) + 0.0015, d = abs(ao - uc) - wd * (0.6 + 0.5 * vn(vec2(edge * 30.0, float(k)))), on = mod(floor(bits / pow(2.0, float(k)) + 0.001), 2.0), ln = smoothstep(0.004, 0.0, d) * step(0.3, edge) * step(edge, 0.92);
+          a = mix(a, vec3(0.5, 0.4, 0.2), ln * 0.85); rg = mix(rg, 0.3, ln); cc *= 1.0 - ln; emi += mix(GLD, MINT, 0.35) * ln * on * (1.1 + 0.9 * clamp(uWear, 0.0, 1.0)) * lit + GLD * smoothstep(0.03, 0.0, d) * on * 0.25 * lit; } }
+      dsat = fx * 0.3; if (uLow < 0.5) n = normalize(n + (vec3(vn(sc * 5.0), vn(sc * 5.0 + 3.0), vn(sc * 5.0 + 7.0)) - 0.5) * 0.1 + vec3(0.0, 0.0, (f.y - 0.5) * 0.12 * step(chev, 0.0))); }
+    /* ---- 1611 ivory ---- */
+    if (id == 1611) { float s = edge, v = fract(ao * 0.5) * 2.0;
+      if (sk == 2) { float r = edge, pu = 0.85 + 0.15 * sin(tt * 1.3 + uWear * 20.0); if (r < 0.83) { vec3 c = mix(vec3(1.0, 1.0, 0.95), MINT, smoothstep(0.15, 0.95, r)) * (0.9 + 0.7 * gl) * pu * lit + vec3(0.05, 0.06, 0.07); gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; } met = 1.0; F0m = vec3(0.9, 0.74, 0.42); rg = 0.22; }
+      else { vec2 pq = sk == 4 ? vec2(s * 14.0, v * 4.0) : sk == 3 ? vec2(s * 3.0, v * 2.0) : vec2(s * 30.0, v * 6.0); float w1 = vn(pq * 0.5 + uWear * 9.0), w2 = lbF(pq * 0.22 + 5.0 + uWear * 3.0), w3 = vn(pq * 4.0);
+        a = mix(vec3(0.8, 0.76, 0.68), vec3(0.97, 0.94, 0.88), w1); a = mix(a, vec3(0.94, 0.78, 0.8), smoothstep(0.45, 0.8, w2) * 0.38); a = mix(a, vec3(0.62, 0.57, 0.5), smoothstep(0.6, 0.88, vn(pq * 0.9 + 11.0)) * 0.25);
+        rg = 0.3 + 0.15 * w3; cc = 0.6; thru = vec3(0.5, 0.3, 0.3) * 0.08;
+        vec2 ce = lbC(pq * (sk == 4 ? 0.55 : 0.32) + uWear * 17.0); float crk = smoothstep(0.05, 0.0, ce.y - ce.x) * smoothstep(0.42, 0.6, vn(pq * 0.12 + 3.0 + uWear * 5.0)) * (1.0 - uLow * 0.3), gold = crk, emis = 0.0; vec3 ec = vec3(0.0);
+        if (sk == 0) { float trim = smoothstep(0.012, 0.004, abs(v - 0.045)) + smoothstep(0.012, 0.004, abs(v - 0.955)) + 0.6 * smoothstep(0.006, 0.002, abs(v - 0.1));
+          float cs = (s - 0.1) / 0.84 * 15.0, ci = floor(cs), cf = fract(cs) - 0.5, vv = (v - 0.5) / 0.42, inr = step(0.0, cs) * step(cs, 15.0), hw = 0.37 * (1.0 - pow(1.0 - clamp(vv * 1.7, 0.0, 1.0), 2.2)), d = hw - abs(cf), inA = smoothstep(0.0, 0.02, d) * step(0.0, vv) * step(vv, 0.97) * inr, rim = smoothstep(0.05, 0.015, abs(d)) * step(-0.05, vv) * step(vv, 1.0) * inr, h = hs(vec2(ci, 3.0 + floor(uSpill + 0.5)));
+          gold = max(gold, max(trim, rim));
+          if (inA > 0.01) { float dep = smoothstep(0.0, 0.25, d); vec3 sc0 = vec3(0.07, 0.035, 0.1);
+            if (h < 0.46) { float bx = cf * 9.0 + h * 13.0, bi = floor(bx), bh = 0.25 + 0.6 * hs(vec2(bi, ci)), bld = step(1.0 - vv, bh), win = step(0.6, hs(floor(vec2(bx * 3.0, vv * 22.0)) + ci)) * bld; sc0 = mix(sc0, mix(vec3(0.55, 0.25, 0.3), vec3(0.95, 0.56, 0.5), hs(vec2(bi, 7.0))), bld * 0.9); ec = sc0 * bld * 0.55 + vec3(1.0, 0.8, 0.5) * win * 0.9; }
+            else if (h < 0.72) { float sea = smoothstep(0.62, 0.68, vv), fall = smoothstep(0.03, 0.0, abs(cf - (h - 0.6) * 1.5)) * step(0.2, vv) * step(vv, 0.68); sc0 = mix(sc0, vec3(0.2, 0.55, 0.52), sea); ec = MINT * (sea * (0.45 + 0.3 * sin(vv * 90.0 + tt * 2.0 + cf * 9.0)) + fall * 0.9); }
+            else { float door = smoothstep(0.1, 0.03, abs(cf)) * smoothstep(0.25, 0.4, vv), hal = exp(-cf * cf * 30.0) * smoothstep(0.1, 0.6, vv); ec = vec3(1.0, 0.85, 0.6) * (door * 1.3 + hal * 0.35); }
+            a = mix(a, sc0, inA); emis = inA; cvv += inA * (1.0 - dep) * 0.5; cc *= 1.0 - inA; gold = max(gold * (1.0 - inA), rim); }
+          float os = (s - 0.14) / 0.76 * 26.0, od = length(vec2(fract(os) - 0.5, (v - 0.33) * 3.64)), oin = step(0.0, os) * step(os, 26.0), ocu = smoothstep(0.2, 0.15, od) * oin, orim = smoothstep(0.05, 0.02, abs(od - 0.22)) * oin;
+          a = mix(a, vec3(0.1, 0.07, 0.12), ocu); ec += mix(vec3(1.0), MINT, 0.5) * ocu * (0.5 + 0.5 * step(0.5, hs(vec2(floor(os), 9.0)))) * 0.8; emis = max(emis, ocu); gold = max(gold * (1.0 - ocu), orim); }
+        if (sk == 3) { gold = max(gold, smoothstep(0.78, 0.9, s)); float wn = step(0.72, hs(floor(vec2(s * 7.0, v * 5.0)))) * step(s, 0.7) * step(0.1, s); ec += CORL * wn * 0.9; emis = max(emis, wn); }
+        if (sk == 4) { float arm = floor(ao * 0.5 + 0.01), col1 = smoothstep(0.02, 0.01, abs(s - 0.03)) + smoothstep(0.025, 0.012, abs(s - 0.5)) + smoothstep(0.012, 0.006, abs(s - 0.44)) + smoothstep(0.012, 0.006, abs(s - 0.56)) + smoothstep(0.86, 0.92, s); gold = max(gold, clamp(col1, 0.0, 1.0));
+          float fil = smoothstep(0.455, 0.475, abs(fract(v * 2.0) - 0.5)) * step(0.08, s) * step(s, 0.84); gold = max(gold, fil * 0.9);
+          if (abs(arm - uWear) < 0.5) { float zz = abs(fract(v * 2.0 + 0.25) - 0.5) - 0.25, jag = zz + 0.035 * sin(s * 90.0) + 0.02 * sin(s * 37.0 + 1.0), band = step(0.56, s) * step(s, 0.86), wcr = smoothstep(0.03, 0.008, abs(jag)) * band; vec2 wp = vec2((s - 0.71) * 9.0, zz * 6.0); float wr = length(wp), sg2 = smoothstep(0.12, 0.05, abs(wr - 0.62)) * step(0.14, abs(wp.y)), wg = clamp(wcr + sg2, 0.0, 1.0);
+            gold = max(gold, wg); ec += GLD * wg * (0.35 + 2.2 * sp * (0.75 + 0.25 * sin(tt * 7.0))); emis = max(emis, wg * (0.3 + 0.7 * sp)); cvv += smoothstep(0.08, 0.02, abs(jag)) * (1.0 - wcr) * 0.4 * band; } }
+        if (gold > 0.5) { met = 1.0; F0m = mix(vec3(0.66, 0.5, 0.26), vec3(0.98, 0.83, 0.5), w3); rg = 0.2 + 0.2 * w1; cc = 0.0; } else cvv += gold * 0.3;
+        emi += ec * (0.35 + 0.65 * min(gl, 1.5)) * lit; if (emis > 0.5 && gold < 0.5) rg = 0.6;
+        if (uLow < 0.5) n = normalize(n + (vec3(vn(pq * 2.3), vn(pq * 2.3 + 3.0), vn(pq * 2.3 + 7.0)) - 0.5) * 0.14); }
+      dsat = fx * 0.55; }
+    /* ---- 1612 gold ---- */
+    if (id == 1612) { met = 1.0; vec2 pq = vec2(ao * 60.0, edge * 6.0); float w1 = vn(pq * 0.7), w2 = lbF(pq * 0.3 + 2.0), bru = vn(vec2(pq.x * 3.0, pq.y * 40.0)), tarn = smoothstep(0.5, 0.8, w2) * (sk == 1 ? 0.5 : 1.0);
+      F0m = (sk == 2 ? mix(vec3(0.62, 0.45, 0.22), vec3(0.86, 0.66, 0.34), w1) : mix(vec3(0.72, 0.58, 0.32), vec3(0.98, 0.84, 0.52), w1)) * (0.85 + 0.25 * bru); rg = (sk == 1 ? 0.16 : 0.24) + 0.14 * bru;
+      F0m = mix(F0m, vec3(0.1, 0.11, 0.07), tarn * 0.75); rg = mix(rg, 0.75, tarn); cvv += tarn * 0.2;
+      if (sk == 0) { float tick = smoothstep(0.08, 0.03, abs(fract(ao * 96.0) - 0.5)) * step(0.3, fract(edge + 0.1)) * step(fract(edge + 0.1), 0.7) * step(0.4, hs(vec2(floor(ao * 96.0), 1.0))); F0m = mix(F0m, vec3(0.07, 0.07, 0.05), tick * 0.85); rg = mix(rg, 0.7, tick); cvv += tick * 0.4; }
+      if (sk == 2) { vec2 rc = vec2(ao * 8.0, edge * 5.0), rf = fract(rc) - 0.5; float riv = smoothstep(0.2, 0.12, length(rf)) * step(0.7, hs(floor(rc))); F0m = mix(F0m, vec3(0.95, 0.8, 0.5), riv); rg = mix(rg, 0.15, riv); }
+      dsat = fx * 0.4; if (uLow < 0.5) n = normalize(n + (vec3(vn(pq * 3.0), vn(pq * 3.0 + 3.0), vn(pq * 3.0 + 7.0)) - 0.5) * 0.1); }
+    /* ---- 1613 organ ---- */
+    if (id == 1613) { float ndv = max(0.0, dot(n, uV)), pu = 0.75 + 0.25 * sin(tt * 2.2 + uWear * 9.0);
+      if (sk == 3 || sk == 4) { float r = edge; vec3 c = mix(vec3(0.02, 0.1, 0.1), vec3(0.1, 0.42, 0.4), smoothstep(0.3, 1.0, r)) + MINT * smoothstep(0.82, 1.0, r) * 0.7;
+        if (sk == 3) { float rn = 0.5 + 0.5 * sin(r * 38.0 - tt * 1.2); c = mix(vec3(1.0, 1.0, 0.96), MINT, smoothstep(0.2, 1.0, r)) * (1.0 + 0.4 * gl) * (0.9 + 0.1 * rn) + GLD * smoothstep(0.9, 0.97, r) * 0.6; }
+        c *= lit; gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+      float fres = pow(1.0 - ndv, 1.6);
+      if (sk == 5) { /* the bell: a see-through frilled membrane, bright at its grazing edges and its frill, gold-flecked radial canals (alpha from the angle) */ float can = smoothstep(0.05, 0.0, abs(fract(ao * 16.0) - 0.5) - 0.42) * step(0.08, edge), frl = smoothstep(0.82, 1.0, edge), ring = smoothstep(0.03, 0.0, abs(edge - 0.62));
+        vec3 c = mix(vec3(0.1, 0.36, 0.34), vec3(0.85, 1.0, 0.96), fres) * (0.25 + 1.25 * fres) + MINT * (can * 0.35 + frl * 0.6 + ring * 0.45) + vec3(1.0, 0.94, 0.86) * pow(max(0.0, dot(n, hq)), 60.0) * 0.8; c *= (0.6 + 0.5 * gl) * pu * lit + 0.04;
+        float al = uAlpha * clamp(0.2 + 0.8 * fres + 0.35 * frl + 0.2 * can, 0.0, 1.0); gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * al, al * 0.85); return; }
+      float rb = 0.5 + 0.5 * sin(edge * (sk == 2 ? 26.0 : sk == 6 ? 40.0 : 34.0) + sin(ao * 6.2832 * 3.0) * 1.5), vein = smoothstep(0.06, 0.0, abs(vn(vec2(ao * 14.0, edge * 9.0) + uWear) - 0.5));
+      /* jelly: a deep sea-green body that lets the light through, bright mint at the grazing edges, ribbed; a hot pale core */
+      a = mix(vec3(0.1, 0.27, 0.26), vec3(0.32, 0.6, 0.55), 0.3 + 0.5 * rb); rg = 0.16; cc = 1.0; thru = MINT * 0.6;
+      emi = (vec3(0.12, 0.42, 0.38) * (0.4 + 0.3 * rb) + mix(MINT, vec3(0.92, 1.0, 0.97), fres) * fres * 1.15) * (0.55 + 0.5 * gl) * pu * lit;
+      if (sk == 1) emi = mix(vec3(0.95, 1.0, 0.97), MINT, 0.3 * fres) * (0.95 + 0.8 * gl) * pu * lit;
+      if (sk == 6) { a *= 0.8; emi = mix(vec3(0.2, 0.6, 0.55), vec3(0.85, 1.0, 0.95), 0.5 + 0.5 * rb) * (0.3 + 0.7 * fres + 0.4 * smoothstep(0.75, 1.0, edge)) * (0.5 + 0.5 * gl) * pu * lit; }
+      if (sk == 2) { a = mix(a, vec3(0.9, 0.75, 0.42), vein * 0.85); emi *= (1.0 - 0.75 * vein); emi += GLD * vein * 0.4 * lit + vec3(0.9, 1.0, 0.96) * pow(rb, 6.0) * 0.12 * (0.5 + gl) * lit; cvv += (1.0 - rb) * 0.25; if (vein > 0.5) { met = 1.0; F0m = vec3(0.9, 0.72, 0.4); rg = 0.25; cc = 0.0; } }
+      a = mix(a, vec3(0.36, 0.4, 0.4), fx * 0.8); dsat = fx * 0.5; }
+    /* ---- 1614 limb ---- */
+    if (id == 1614) { float u = edge, v = ao;
+      if (sk == 0) { float w1 = vn(vec2(u * 40.0, v * 16.0)), col1 = 0.0, t0 = 0.0, t1 = 0.06;
+        for (int k = 0; k < 5; k++) { float c = k == 0 ? 0.06 : k == 1 ? 0.19 : k == 2 ? 0.33 : k == 3 ? 0.47 : 0.6; col1 = max(col1, smoothstep(0.016, 0.008, abs(u - c))); if (u > c) { t0 = c; t1 = k == 0 ? 0.19 : k == 1 ? 0.33 : k == 2 ? 0.47 : k == 3 ? 0.6 : 0.66; } }
+        col1 = max(col1, smoothstep(0.012, 0.005, abs(u - 0.72)) + smoothstep(0.012, 0.005, abs(u - 0.83)));
+        float tf = clamp((u - t0) / (t1 - t0), 0.0, 1.0), wv = fract(v * 8.0) - 0.5, tin = step(0.2, tf) * step(tf, 0.86) * step(0.06, u) * step(u, 0.6), lanc = step(abs(wv), 0.17 * (1.0 - pow(max(0.0, 1.0 - (tf - 0.2) / 0.25), 2.0))) * tin, flk = 0.75 + 0.25 * sin(tt * 3.0 + floor(v * 8.0) * 2.4 + t0 * 40.0), frm = smoothstep(0.06, 0.02, abs(abs(wv) - 0.2)) * tin;
+        a = vec3(0.022, 0.018, 0.034) * (0.7 + 0.6 * w1); rg = 0.24 + 0.1 * w1; cc = 1.1; cvv += smoothstep(0.4, 0.5, abs(wv)) * 0.35;
+        if (col1 > 0.5 || frm > 0.6) { met = 1.0; F0m = mix(vec3(0.6, 0.45, 0.22), vec3(0.95, 0.78, 0.45), w1); rg = 0.22; cc = 0.0; }
+        else if (lanc > 0.5) { a = vec3(0.1, 0.05, 0.03); emi = vec3(1.0, 0.7, 0.34) * (0.55 + 0.6 * gl) * flk * (0.6 + 0.4 * (1.0 - tf)) * lit; cc = 0.0; }
+        if (u > 0.9) emi += GLD * smoothstep(0.9, 1.0, u) * 0.3 * lit; }
+      else { float tw = 0.5 + 0.5 * sin(u * 120.0 + v * 6.2832 * 2.0); a = vec3(0.014, 0.01, 0.022) * (0.7 + 0.5 * tw); rg = 0.55; cc = 0.25; cvv += (1.0 - tw) * 0.2;
+        emi = vec3(0.3, 0.14, 0.42) * 0.05 * lit + MINT * smoothstep(0.985, 1.0, fract(u * 3.0 - tt * 0.25)) * 0.5 * gl * lit;
+        if (sk == 2 && abs(fract(u * 4.0) - 0.5) < 0.015) { met = 1.0; F0m = vec3(0.85, 0.66, 0.34); rg = 0.25; cc = 0.0; } }
+      dsat = fx * 0.4; }
+    /* ---- the shared light: key, soft shadows and occlusion from the pass's occluders, sky / floor bounce, reflected environment, specular, clear coat, light through, rim ---- */
+    float oAO = 1.0, oSH = 1.0; if (uNOcc > 0.5 && uLow < 0.5) { oAO = occAO(vW, n); oSH = occSH(vW, uLK); } occ *= oAO;
+    float nd0 = dot(n, uLK), ndl = max(0.0, nd0) * oSH, wrap = max(0.0, (nd0 + 0.4) / 1.4) * mix(1.0, oSH, 0.7), nv = max(0.0, dot(n, uV)), fr5 = pow(1.0 - nv, 5.0);
+    vec3 rr = reflect(-uV, n), ambC = mix(gnd, sky, 0.5 + 0.5 * dot(n, uUP)) * (0.55 + 0.45 * occ); float ru = dot(rr, uUP), nhh = max(0.0, dot(n, hq)), pw = 2.0 / (rg * rg + 0.004), spec = pow(nhh, pw) * (pw + 2.0) / 8.0 * ndl;
+    vec3 envC = mix(gnd * 0.8, sky * 1.7, smoothstep(-0.35, 0.4, ru)) + uAmb * 0.9 * smoothstep(0.85, 0.97, dot(rr, uLS)) / (1.0 + rg * 5.0), col;
+    if (met > 0.5) { vec3 Fr = F0m + (1.0 - F0m) * fr5; col = Fr * (envC * 1.3 * occ + spec * uAmb * 1.4) + F0m * 0.4 * (wrap * uAmb + ambC); }
+    else col = a * (mix(ndl, wrap, 0.45) * uAmb + ambC) + (envC * (0.9 / (1.0 + rg * 2.5)) * occ + spec * uAmb * 0.9) * (0.04 + 0.96 * fr5 * (1.0 - rg * 0.6));
+    if (cc > 0.0) col += cc * (pow(nhh, 200.0) * 3.2 * ndl * uAmb + 0.28 * fr5 * envC) * occ;
+    col += thru * (0.45 + 0.55 * max(0.0, -nd0)) * uAmb + pow(1.0 - nv, 2.4) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.6 * occ;
+    col *= 1.0 - min(0.8, cvv * 0.5 + (1.0 - occ) * 0.45);
+    if (dsat > 0.0) { float lum = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, vec3(lum) * vec3(0.8, 0.78, 0.86) * 0.62, dsat); }
+    col += emi + vec3(1.0, 0.97, 0.92) * fl2 * (0.2 + 0.4 * pow(1.0 - nv, 2.0));
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
+  /*</XO-CATH-MAT>*/
   vec3 alb = vec3(0.03, 0.026, 0.038), F0 = vec3(0.17, 0.16, 0.21), em = vec3(0.0); float rough = 0.27, metal = 1.0, cav = 0.0, wear = 0.0, coat = 0.0;
   if (id == 1) { alb = vec3(0.12, 0.12, 0.13); F0 = vec3(0.55, 0.56, 0.6); rough = 0.3; }
   else if (id == 2) { alb = vec3(0.3, 0.3, 0.32); F0 = vec3(0.95, 0.95, 0.98); rough = 0.16; }

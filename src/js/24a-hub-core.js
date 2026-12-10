@@ -565,6 +565,7 @@ function hubDrawPet(c, p, e, me, X, Y, k, t) {
   if (!S) { hubDrawPetStandIn(c, X, Y, h, e.face, sx, sy); return; }
   // the dash leaves two fading copies behind (the plain picture: cheap)
   if (me && hub.dashT > 0) { const fl = petFloatOf(form, h / 1.02, t), yB = Y - z - fl; [[0.3, 14], [0.18, 28]].forEach(([a, ox]) => drawPetSprite(c, X - e.face * ox * k, yB, h, { sprites: S, flip: e.face < 0, face: 'normal', sx, sy, rot, alpha: a })); }
+  if (typeof CATH_FINALE !== 'undefined') CATH_FINALE.petHalo(c, p, X, Y - z - petFloatOf(form, h / 1.02, t), h, t, e.face < 0);   /* v484 XC: the Unborn Halo (Rift 12's seal), behind the pet that wears it */
   drawPetFull(c, X, Y, h, { sprites: S, form, t, face, moving, walk: e.walk || 0, wingPh: e.wph || 0, flip: e.face < 0, z, sx, sy, rot, el, rig: true });
   const top = Y - z - petFloatOf(form, h / 1.02, t) - h - (S.rig && S.rig.legW && S.rig.legW.length ? 16 * k : 0);   // (a Legendary's wings rise above its head: the label and emote sit over them)
   if (em) { c.save(); c.translate(X, top - 20 * k); c.scale(k, k); drawEmote(c, 0, 0, em); c.restore(); }

@@ -67,6 +67,7 @@ const RiftSealFX = (() => {
     star(c) { c.moveTo(0, -1); c.quadraticCurveTo(0.12, -0.12, 1, 0); c.quadraticCurveTo(0.12, 0.12, 0, 1); c.quadraticCurveTo(-0.12, 0.12, -1, 0); c.quadraticCurveTo(-0.12, -0.12, 0, -1); c.closePath(); },
   };
   GLYPH.veil = GLYPH.truth; GLYPH.bell = GLYPH.rhythm;
+  GLYPH.passage = GLYPH.key;   /* v484 XC: Rift 12's sigil is shown as "Passage": the same key it has always been */
   /* the sigil itself: a gold coin-like emblem, turning (turn: its angle about the upright axis), the rift's light in its face */
   function drawSigil(c, x, y, R, turn, a, glyph, P) { if (R < 1 || a <= 0.01) return; const k = Math.cos(turn), face = k >= 0, ak = Math.max(0.08, Math.abs(k));
     c.save(); c.translate(x, y); c.globalAlpha = cl(a);
@@ -376,5 +377,5 @@ const RiftSealFX = (() => {
       return { x: a1 * cxs + b1 * mx + c1 * tx, y: a1 * cys + b1 * my + c1 * ty, R: R0 * (1 - 0.7 * u), turn: turn + u * TAU, a: 1 - 0.5 * sm((u - 0.7) / 0.3), fly }; }
     return mod;
   }
-  return { install, TL };
+  return { install, TL, GLYPH /* v484 XC: the twelve glyphs, for Rift 12's reveal (20zzk9) */ };
 })();

@@ -1,0 +1,456 @@
+/* ---------- (v484 XO) ORRYG, THE UNBORN INFINITY ----------
+   The Cathedral of Uncreation's last guardian, in the Birth Chamber: a forty-four-tile platform (a solid thirty-four-tile disc and
+   four broad outer alcoves on the diagonals), four symbolic gates at the disc's cardinal edges, two routing pedestals south of the
+   centre and the central Cocopet anchor (the stage builds them: CATH_ORRYG.make, registered with CATH.defArena). Orryg is far larger
+   than the screen: a black egg forty-eight tiles high inside six ivory ribs hangs beyond the NORTH edge (ORRYG_GL, 20zzl3a); into the
+   playable area he lowers two rib tips and the heart organ on its cord. Those three share ONE health pool, take full damage
+   throughout, and are always in reach; the windows he gives amplify damage (x2), they never open it.
+   I   THE CATHEDRAL OPENS (100-70%): each taught alone first, then paired with one lingering shadow and a safe pedestal:
+       ANATOMY OF A DOOR  one limb threads a marked gate and comes out of its partner; the preview shows the entry symbol, the exit
+                          symbol and the sweep it makes (CATH_PASSAGE: a pedestal may still re-route it until it commits).
+       THE CEILING REMEMBERS  two broad lanes under falling rib shadows; the impact "1" is followed by one echo "2" on the same lanes.
+       RETURN TO THE WOUND  he plants his cracked rib before the north gate and charges a star beam toward another gate: turn a
+                          pedestal so the beam leaves by the north gate into the gold wound: twelve seconds of double damage. A miss
+                          is a clearly marked line strike; the next cycle offers it again.
+   II  A UNIVERSE UNDER THE SKIN (70-35%): the petals open on four tiny worlds. One overloads at a time: its output's symbol
+       brightens and the pet stands in the pylon of the world that consumes it, projected beside the anchor (CATH_FEED). A drain
+       staggers him and lights one of three birth scars (decoration: they lock nothing); a failed drain is a marked heavy ring.
+       During a drain UNFINISHED CREATION raises three numbered sectors as translucent columns that erupt in that order (the floor
+       stays; the centre, its pylons and three ways out stay clear). Once, two world leeches tether the pet support while two mites
+       close in: the drain waits until the leeches are down. One resource problem and one movement pattern at a time.
+   III THE WORLD THAT HAS ALREADY ENDED (35-0%): the cathedral folds inward (CATH_SKY 'inside'); his ribs a broken crown, his organs
+       three watchful discs. A FUNERAL IN REVERSE: the prepared echo plays Veil -> Catch -> Ground over three six-second beats on the
+       floor's score (CATH_RITUAL, no programming screen); the player turns the gate to the Eye, fires, and carries the star to the
+       anchor while the delayed blast lands on the firing position. Delivered: the star strikes his heart, fifteen seconds of double
+       damage. Failed: a heavy pulse that spares the anchor, and another attempt next cycle. Between rituals THE LAST GEOMETRY: a short
+       forecast shows a committed gate sweep "1" and a delayed shadow "2" that falls where the pet stands when the sweep lands; the
+       links are fixed for the whole sequence.
+   At zero everything pending stops: the heart splits and gives up the Passage Sigil, the ribs lose their light and settle into a
+   silent open flower, and the sealing follows (the rift's own). Without WebGL: paint2D below and the kits' plain drawings. */
+const CATH_ORRYG = { arena: null, make: null, RIG: null };
+RiftFiend.define({ id: 'orryg', hpK: 1.0, dmgK: 2.35,   /* v484 XD: measured (tests/_xd-bench.js): a practised clear ~4:15 with the wound, every drain and every ritual done (the pet's channels and carries counted), the hardest of the three; before 4.2 / 3.2 */ name: 'Orryg', title: 'The Unborn Infinity', color: '#171222', glow: '#9CF0DE', accent: '#F2E1A6', biome: 'funeral', r: 2.0, els: ['light', 'dark'], phases: 3, cuts: [1, 0.7, 0.35] }, (() => {
+  const { TAU } = RiftFiend, PI = Math.PI;
+  const decay = (v, dt, k) => Math.max(0, (v || 0) - dt * k), toward = (v, w, dt, k) => (v || 0) + (w - (v || 0)) * Math.min(1, dt * k), lerp = (a, b, u) => a + (b - a) * u, cl = (x, a, b) => x < (a == null ? 0 : a) ? (a == null ? 0 : a) : x > (b == null ? 1 : b) ? (b == null ? 1 : b) : x, sm = u => { u = cl(u); return u * u * (3 - 2 * u); };
+  const sf = (FX, k, ...a) => { const s = FX.H && FX.H.sfx; if (s && s[k]) try { s[k](...a); } catch (e) {} };
+  const CA = () => (typeof CATH !== 'undefined' ? CATH : null), PK = () => (typeof CATH_PASSAGE !== 'undefined' ? CATH_PASSAGE : null), FK = () => (typeof CATH_FEED !== 'undefined' ? CATH_FEED : null), RK = () => (typeof CATH_RITUAL !== 'undefined' && CATH_RITUAL.create ? CATH_RITUAL : null);
+  const sky = (k, v) => { try { if (typeof CATH_SKY !== 'undefined' && CATH_SKY && CATH_SKY.set) CATH_SKY.set(k, v); } catch (e) {} };
+  const lowFx = () => { try { const C = CA(); return !!(C && C.lowFx ? C.lowFx() : (typeof st !== 'undefined' && st && st.lowFx)); } catch (e) { return false; } };
+  const still = () => { try { return lowFx() || (typeof reduceMotion !== 'undefined' && !!reduceMotion); } catch (e) { return false; } };
+  /* the palette (the rift's): bone porcelain, near-black plum, tarnished gold, cold mint, restrained coral */
+  const BONE = '#E5DFC9', BONE_HI = '#FBF7EA', BONE_D = '#A9A28C', PLUM = '#171222', PLUM_HI = '#4A3C66', GOLD = '#B89A60', GOLD_HI = '#F2E1A6', MINT = '#9CF0DE', MINT_HI = '#DFFFF6', CORAL = '#E58A87', CORAL_HI = '#F7BDB6', VOID = '#07050C';
+  const rgba = (h, a) => { const n = parseInt(String(h).slice(1, 7), 16) || 0; return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${cl(a)})`; };
+  /* where he is (tiles; the boss's point is the floor under the heart): the egg's axis beyond the north edge, the two rib tips, the
+     wound's spot before the north gate, the heart's height */
+  const MY = -12.5, EGG = { y: -14.5, z: 36 }, TIPS = [[-7.2, 1.0], [7.2, 1.0]], WSPOT = [0, 4.7], HEARTZ = 2.3, WOUND_ARM = 0, DISC = 17, RAD = 22;
+  const ARENA = (CA() && CA().ARENAS && CA().ARENAS.orryg) || { R: RAD, disc: DISC, carve(set, C) { for (let y = -24; y <= 24; y++) for (let x = -24; x <= 24; x++) { const tx = Math.floor(C.x) + x, ty = Math.floor(C.y) + y, dx = tx + 0.5 - C.x, dy = ty + 0.5 - C.y, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx); let ok = d < DISC; if (!ok && d < RAD) for (let k = 0; k < 4; k++) { let da = a - (PI / 4 + k * PI / 2); while (da > PI) da -= TAU; while (da < -PI) da += TAU; if (Math.abs(da) < 0.42) ok = true; } set(tx, ty, ok ? T_FLOOR : T_SOLID); } }, start(C) { return { x: C.x + 0.5, y: C.y + DISC - 3.2 }; } };
+  const GG = () => (typeof ORRYG_GL !== 'undefined' ? ORRYG_GL : null), ggGPU = () => { const o = GG(); return !!(o && o.gpu()); };
+  /* the two views of his body (ORRYG_GL and the plain 2D alike): trueK 1 = its true place and size (the reveal's and the flower's
+     wide shots); 0 = the sky's backdrop for the play camera: SKYK of the fight's scale, the egg's middle SKYA tiles above the boss's point
+     on the screen, so the egg, its cavity, the ribs, rings and spires are all in view over the north edge (in phase 3 a little larger) */
+  const SKYK = 0.33, SKYA = 7.4;
+  function layOf(P, X, Y, T) { const u = P.trueK || 0, si = sm(P.inside || 0), kb = lerp(SKYK * (1 + 0.22 * si), 1, u), Tb = T * kb, yE = lerp(Y - (SKYA + 4.0 * si) * T, Y + (EGG.y - EGG.z) * T, u); return { X, Y: yE - (EGG.y - EGG.z) * Tb, T: Tb, yE }; }
+  // the camera's wide shots (the reveal, the flower): 0..1, shared by camFocus and the body's view
+  function viewU(FX, m) { const M = FX.mem; if (m.dead) { if (M.deadT == null || M.deadT > 6) return 0; return sm((M.deadT - 0.3) / 1.2) * (1 - sm((M.deadT - 4.6) / 1.4)); } const e = M.entT; return e < 7.4 ? sm((e - 0.2) / 1.2) * (1 - sm((e - 5.4) / 1.9)) : 0; }
+  const RXC = new WeakMap();
+  function rxOf(FX) { if (!FX || !FX.g || !(FX.S && FX.S.started) || !CA()) return null; if (RXC.has(FX)) return RXC.get(FX); let X = null; try { const C = CA().ctx({ g: FX.g }); X = C && C.X && C.X.rift ? C.X : null; } catch (e) { X = null; } if (X) RXC.set(FX, X); return X; }
+  const modOf = FX => { const RX = rxOf(FX); return RX && RX.rift && RX.rift.self ? RX.rift.self.mod : null; };
+  const say = (FX, key, s, sub, col) => { const M = FX.mem, first = !M.seen[key]; M.seen[key] = true; FX.H.banner(s, sub, col || MINT_HI, first ? 2.8 : 1.3, true); };
+  const mote = (FX, x, y, col) => FX.H.part({ kind: 'spark', x, y, vx: FX.rnd(-1, 1), vy: FX.rnd(-2.4, -0.8), g: 1.2, life: 0.9, max: 0.9, size: 2, color: col });
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+
+  /* ================= the stage: the gates, the pedestals, the anchor (and, when their phases come, the pylons and the ritual) ================= */
+  function make(X, self, H) { const C = X.M.FC || { x: 28, y: 28, R: RAD }, me = X.me, K = PK();
+    const P = K ? K.make({ C, R: DISC, pedestals: [{ id: 'pL', x: C.x - 6.5, y: C.y + 6, dir: -1 }, { id: 'pR', x: C.x + 6.5, y: C.y + 6, dir: 1 }], laneW: 5 }) : null; if (P) { P.objs(H, X); P.armed = false;
+      // the north gate stands in front of his bowl and cavity in play: its picture is drawn smaller about its foot (its place, lanes and beams are the kit's, unchanged)
+      const gN = P.gate && P.gate('N'); if (gN && gN.obj && gN.obj.draw) { const d0 = gN.obj.draw; gN.obj.draw = function (c, Xs, Ys, T) { const bx = X.sx(gN.x), by = X.sy(gN.y); c.save(); c.translate(bx, by); c.scale(0.64, 0.64); c.translate(-bx, -by); try { d0.call(this, c, Xs, Ys, T); } finally { c.restore(); } }; } }
+    const V = { sx: X.sx, sy: X.sy, T: 1, t: 0 }, mod = { C, P, F: null, R: null, H, X, V, fight: null, anchorOn: true, t: 0 };
+    // the central anchor: a low ivory dais and its sign (the ritual brings its own in phase 3)
+    mod.anchor = H.obj({ x: C.x, y: C.y, kind: 'cathanchor', r: 0.1, h: 1.4, label: '', draw(c, Xs, Ys, T) { if (mod.anchorOn) anchorArt(c, Xs, Ys, T, mod.t); } });
+    mod.update = dt => { mod.t += dt; V.T = X.Tz(); V.t = mod.t; if (P) P.update(dt, me); if (mod.F) mod.F.update(dt, me); if (mod.R) mod.R.update(dt); };
+    mod.drawGround = c => { V.T = X.Tz(); V.t = mod.t; if (P) P.draw(c, X, V, 'g'); const F = mod.F, R = mod.R; if (R && R.drawGround) { try { R.drawGround(c); } catch (e) {} }
+      if (F) { if (!layKit(c, 'orrygF', 'g', X, F, V)) F.drawGround(c, V); }
+      if (mod.fight) groundMarks(c, mod.fight, X, V); };
+    mod.drawOver = c => { V.T = X.Tz(); if (P) { P.draw(c, X, V, 'o'); P.labels(c, V); } const F = mod.F; if (F) { if (!layKit(c, 'orrygF', 'o', X, F, V)) F.drawOver(c, V); F.labels(c, V); }
+      if (mod.fight) overMarks(c, mod.fight, X, V); };
+    mod.goal = () => (mod.fight && mod.fight.m && mod.fight.m.dead ? 'The Passage Sigil is free' : 'Orryg, the Unborn Infinity');
+    return mod; }
+  const layKit = (c, key, which, X, F, V) => { const K = PK(); return !!(K && K.lay(c, key, which, X, { F, V }, which === 'o' ? (Q, s) => s.F.layOver(Q, s.V) : (Q, s) => s.F.layGround(Q, s.V))); };
+  function anchorArt(c, X, Y, T, t) { c.save(); c.translate(X, Y); c.lineJoin = 'round'; c.strokeStyle = '#2A2233'; c.lineWidth = Math.max(1.5, T * 0.05);
+    c.fillStyle = BONE_D; c.beginPath(); c.ellipse(0, 0, T * 1.05, T * 0.5, 0, 0, TAU); c.fill(); c.stroke(); c.fillStyle = BONE; c.beginPath(); c.ellipse(0, -T * 0.16, T * 0.92, T * 0.42, 0, 0, TAU); c.fill(); c.stroke();
+    c.strokeStyle = GOLD; c.lineWidth = Math.max(1.5, T * 0.07); c.beginPath(); c.ellipse(0, -T * 0.16, T * 0.66, T * 0.3, 0, 0, TAU); c.stroke();
+    const C = CA(); let ok = false; c.save(); c.translate(0, -T * 0.16); c.scale(1, 0.48); try { ok = !!(C && C.icon && C.icon(c, 'anchor', 0, 0, T * 0.5, GOLD_HI)); } catch (e) { ok = false; } if (!ok) { c.fillStyle = GOLD_HI; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, r = i % 2 ? T * 0.14 : T * 0.42; i ? c.lineTo(Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); } c.restore();
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.3 + (still() ? 0 : 0.12 * Math.sin(t * 2)); if (typeof glowSprite === 'function') blitSized(c, glowSprite(MINT), -T * 1.3, -T * 1.1, T * 2.6, T * 1.8); c.restore(); }
+  CATH_ORRYG.arena = ARENA; CATH_ORRYG.make = make;
+  try { if (CA() && CA().defArena) CA().defArena('orryg', { make }); } catch (e) { /* (the rift's skeleton is not there: the fight still runs on a plain arena) */ }
+
+  /* ================= the definition ================= */
+  const DEF = {
+    arenaR: ARENA.R, carve: ARENA.carve, firstAct: 'arrive', artY: 0.86,
+    artPoses: [{ name: 'phase 1: folded round the egg, the shell split, the rib tips and heart lowered', mem: {} },
+      { name: 'before the entrance: the ribs still part of the chamber, the egg shut', mem: { fold: 0, split: 0, lower: 0 } },
+      { name: 'the entrance: the ribs folding in, the upper shell splitting', mem: { fold: 0.7, split: 0.55, lower: 0 } },
+      { name: 'anatomy of a door: a limb threads the west gate and comes out of the east', mem: { demoThread: 1 } },
+      { name: 'the ceiling remembers: both rib arms raised', mem: { armLift: [1, 1], sway: 1 } },
+      { name: 'return to the wound: the cracked rib planted, the star beam charged, the wound lit', mem: { charge: 1, wound: 1, plant: 1 } },
+      { name: 'phase 2: the petals open, four worlds, one overloading, two scars lit', mem: { bloom: 1, worlds: 1, over: 1, overK: 1, scars: 2 } },
+      { name: 'staggered: a drain has gone through him', mem: { bloom: 1, worlds: 1, stun: 1, scars: 3 } },
+      { name: 'phase 3: inside him; the ribs a broken crown, the organs watchful discs', mem: { inside: 1, bloom: 1 } },
+      { name: 'zero: the heart splitting', mem: { dead: 1, dim: 0.5, heartSplit: 0.7, flower: 0.25, bloom: 0.3 } },
+      { name: 'fallen: the ribs a silent open flower', mem: { dead: 1, dim: 1, heartSplit: 1, flower: 1, bloom: 0 } }],
+    phaseNames: ['The Cathedral Opens', 'A Universe Under the Skin', 'The World That Has Already Ended'],
+    start(C) { return ARENA.start(C); },
+    props() { return []; },
+    drawProp(c, FX, p, X, Y, T, t) { if (p.kind === 'remains' && FX.m) { const o = GG(), Xm = FX.sx(FX.m.x), Ym = FX.sy(FX.m.y); if (o && o.draw(c, FX, FX.m, Xm, Ym, T, t)) return; c.save(); paint2DNear(c, FX, FX.m, Xm, Ym, T, t); c.restore(); } },
+    paintGround(c, A2) { try { if (typeof CATH_PIECES !== 'undefined' && CATH_PIECES.arenaFloor && CATH_PIECES.arenaFloor(c, 'orryg', A2)) return; } catch (e) { /* (the plain floor below) */ } paintFloor(c, A2); },
+    sky(c, W, H, t, cam, T) { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0B0812'); g.addColorStop(0.6, PLUM); g.addColorStop(1, '#221A30'); c.fillStyle = g; c.fillRect(0, 0, W, H); },
+    RIG: { EGG, TIPS, WSPOT, HEARTZ, WOUND_ARM, MY, poseOf: (FX, M) => poseOf(FX, M), demoMem: (FX, m) => demoMem(FX, m), layOf: (P, X, Y, T) => layOf(P, X, Y, T) },
+    get MODEL() { return GG(); }, preload(P) { const o = GG(); return o ? o.preload(P) : []; },
+    camFocus(FX, m) { const M = FX.mem, C = FX.C; if (!M.P) return null;
+      if (m.dead) { if (M.deadT == null || M.deadT > 6) return null; const u = viewU(FX, m); return { x: C.x, y: lerp(m.y - 6, C.y - 36, u), k: lerp(0.5, 1, u), zoom: lerp(0.34, 0.12, u) }; }   // (the flower: the whole of him once more)
+      const e = M.entT; if (e < 7.4) { const u = viewU(FX, m); return { x: C.x, y: lerp(m.y - 6, C.y - 56, u), k: lerp(0.5, 1, u), zoom: lerp(0.34, 0.104, u) }; }   // (the reveal: the whole of him, then down to the edge)
+      if (M.inK > 0.02 && M.inK < 0.98) return { x: C.x, y: m.y - 14, k: 0.5, zoom: 0.3 };
+      if (M.rit && M.rit.S && (M.rit.S.mode === 'run' || M.rit.S.mode === 'rehearse')) return { x: C.x, y: C.y - 3, k: 0.55, zoom: 0.36 };
+      if (M.A && (M.A.kind === 'over' || M.A.kind === 'wound' || M.A.kind === 'geometry')) return { x: C.x, y: C.y - 5, k: 0.5, zoom: 0.34 };
+      return { x: C.x, y: m.y - 8, k: 0.38, zoom: 0.34 }; },
+    /* ---- the fight ---- */
+    init(FX) { const M = FX.mem, m = FX.m, C = FX.C; m.act = 'enter'; m.noTouch = true; m.touchK = 0; m.x = C.x; m.y = C.y + MY;
+      Object.assign(M, { bt: 0, entT: 0, picks: 0, nextAct: null, seen: {}, A: null, Q: [], fold: 0, split: 0, lower: 0, mirror: 0, bobV: 0, bloom: 0, bloomW: 0, worlds: 0, over: -1, overK: 0, scars: 0, scarNew: 0, inK: 0, inW: 0, armLift: [0, 0], armLiftW: [0, 0], armHit: [0, 0], plant: 0, plantW: 0, wound: 0, vuln: 0, vulnK: 1, charge: 0, chargeW: 0, sway: 0, swayW: 0, stunK: 0, recoil: 0, thread: null, reIdx: -1, reK: 0, reT: 6, dim: 0, flower: 0, heartSplit: 0, sigil: 0, adds: [], socks: null, leeched: false, taught: {}, log: [],
+        stat: { doors: 0, doorHit: 0, ceilings: 0, ceilHit: 0, wounds: 0, woundOk: 0, overs: 0, drains: 0, fails: 0, sectors: 0, sectorHit: 0, leeches: 0, rituals: 0, ritualOk: 0, geos: 0, geoHit: 0 } });
+      M.P = { ok: 1 }; const mod = modOf(FX); if (mod) mod.fight = FX; sky('ribs', 0); sky('inside', 0); },
+    phase(FX, p, lv) { const M = FX.mem, m = FX.m; resetAll(FX, m); M.recoil = 1; FX.H.flash(0.2, MINT_HI);
+      if (lv === 2) { M.bloomW = 1; M.picks = 0; M.nextAct = 'over'; FX.H.banner('A UNIVERSE UNDER THE SKIN', 'The petals open on four tiny worlds. When one overloads, stand in the pylon of the world that consumes what it makes', MINT_HI, 3.2, true); startFeed(FX); }
+      if (lv >= 3) { M.bloomW = 1; M.inW = 1; M.picks = 0; M.nextAct = 'funeral'; endFeed(FX); sky('inside', 1); FX.H.banner('THE WORLD THAT HAS ALREADY ENDED', 'The cathedral folds inward: you stand inside him. The funeral runs in reverse: Veil, Catch, Ground', MINT_HI, 3.4, true); startRitual(FX); } },
+    ai(FX, m, dt) { const M = FX.mem, lv = FX.S.lv; m.actT += dt; m.noTouch = true;
+      switch (m.act) {
+        case 'arrive': if (M.entT > 7.2) { m.act = 'idle'; m.actT = 0; } break;
+        case 'idle': if (lv >= 3 && M.inK < 0.92 && M.inW > 0) break;   // (the fold finishes before anything is asked of the player)
+          if (m.actT > (lv >= 3 ? 1.1 : lv >= 2 ? 1.2 : 1.4) / FX.S.fast) choose(FX, m); break;
+        case 'act': { const A = M.A; if (!A) { endAct(FX, m); break; } A.t += dt; if (A.tick(FX, m, A, dt)) endAct(FX, m); break; }
+        default: endAct(FX, m);
+      }
+      FX.parts(partsList(FX, m)); },
+    stunned(FX, m, dt) { const M = FX.mem; m.noTouch = true; M.shT = (M.shT || 0) - dt;
+      if (M.shT <= 0 && !lowFx()) { M.shT = 0.22; const a = Math.random() * TAU; FX.H.part({ kind: 'spark', x: m.x + Math.cos(a) * 1.4, y: m.y - 2 + Math.sin(a), vx: Math.cos(a) * 0.6, vy: -1.2, g: -0.4, life: 1.0, max: 1.0, size: 2, color: Math.random() < 0.5 ? MINT_HI : GOLD_HI }); }
+      strikeTick(FX, dt); FX.parts(partsList(FX, m)); },
+    update(FX, dt) { const M = FX.mem, m = FX.m, me = FX.me; if (!m || !M.P) return; M.bt += dt; M.entT += dt; const mod = modOf(FX); if (mod && !mod.fight) mod.fight = FX;
+      if (m.dead) { deadTick(FX, m, dt, mod); easePose(FX, m, dt); M.trueK = viewU(FX, m); return; }
+      M.trueK = viewU(FX, m);
+      // the entrance: the ribs leave the chamber's walls and fold round the egg; the shell splits; for a moment the whole of him
+      // moves as the pet moves; then the rib tips and the heart come down into reach
+      { const e = M.entT; M.fold = sm((e - 0.3) / 2.7); M.split = Math.max(M.split, sm((e - 2.6) / 1.6)); M.lower = sm((e - 5.2) / 1.8); M.mirror = sm((e - 3.6) / 0.5) * (1 - sm((e - 5.6) / 0.6)); sky('ribs', M.fold);
+        if (e < 3.2 && !lowFx() && Math.random() < dt * 8) mote(FX, m.x + FX.rnd(-14, 14), m.y - 6 + FX.rnd(-3, 3), BONE_HI);
+        if (!M.landed && e > 6.9) { M.landed = true; for (let i = 0; i < 2; i++) { const p = tipPos(FX, i); FX.H.ring(p.x, p.y, 0.3, 2.6, 0.45, BONE_HI, 0.4); for (let k = 0; k < 6; k++) mote(FX, p.x, p.y, GOLD_HI); } FX.H.shake(8, 0.3); sf(FX, 'thud'); } }
+      // the pet's idle, mirrored by the whole silhouette for a moment (a picture only: the controls stay the player's)
+      { const bob = Math.sin((me.bob != null ? me.bob : M.bt * 5.2)) * (still() ? 0.3 : 1); M.bobV = toward(M.bobV, bob * M.mirror, dt, 10); }
+      M.recoil = decay(M.recoil, dt, 2.4); M.armHit[0] = decay(M.armHit[0], dt, 3); M.armHit[1] = decay(M.armHit[1], dt, 3);
+      const stun = m.stunT > 0; M.stunK = toward(M.stunK, stun ? 1 : 0, dt, 3);
+      // the windows: the wound (12 s), a drain (8 s), the ritual's star (15 s): damage x2 (x1.5 a drain); never a lock
+      if (M.vuln > 0) { M.vuln -= dt; if (M.vuln <= 0) { M.vuln = 0; M.vulnK = 1; FX.H.text(m.x, m.y - 5, 'The window closes', MINT_HI, 13); } }
+      M.wound = toward(M.wound, M.vuln > 0 && M.vulnKind === 'wound' ? 1 : M.A && M.A.kind === 'wound' ? 0.45 : 0, dt, 4);
+      // the pet is eased out from under the heart and the planted tips (walked round, not through)
+      if (!me.dead && M.lower > 0.9) { for (const [x, y, r0] of [[m.x, m.y, 1.25], ...[0, 1].map(i => { const p = tipPos(FX, i); return [p.x, p.y, 0.9]; })]) { const dx = me.x - x, dy = me.y - y, d = Math.hypot(dx, dy); if (d < r0 && d > 1e-4) FX.push(dx / d * (r0 - d), dy / d * (r0 - d)); } }
+      // idle: now and then a limb folds away into nothing and rethreads itself
+      M.reT -= dt; if (M.reT <= 0 && M.reIdx < 0 && !M.thread) { M.reIdx = Math.floor(Math.random() * 12); M.reU = 0; } if (M.reIdx >= 0) { M.reU += dt / 3.2; M.reK = Math.sin(PI * cl(M.reU)); if (M.reU >= 1) { M.reIdx = -1; M.reK = 0; M.reT = still() ? 14 : 5 + Math.random() * 4; } }
+      strikeTick(FX, dt); addsTick(FX, dt);
+      // phase 3: his watchful discs dim while a beat's or a strike's tells are up (the floor's marks read first)
+      { const R = M.rit, busy = FX.S.lv >= 3 && ((R && R.S && R.S.mode === 'run') || M.Q.some(s => !s.fired) || (M.A && M.A.kind === 'geometry')); M.discDim = toward(M.discDim || 0, busy ? 1 : 0, dt, 2.5); }
+      // his breathing is the architecture's
+      sky('breath', 0.5 + 0.5 * Math.sin(M.bt * 1.38));
+      easePose(FX, m, dt); },
+    dmgK(FX, m) { const M = FX.mem; M.recoil = Math.max(M.recoil || 0, 0.4); return M.vuln > 0 ? M.vulnK : 1; },
+    get keep() { return null; },
+    // his body is drawn under the play (after the floor, before every tell and creature): the GPU model's sky layer, else the plain 2D
+    overlay(c, FX, t, T) { const m = FX.m, M = FX.mem; if (!m || !M || !M.P) return; const X = FX.sx(m.x), Y = FX.sy(m.y), stamp = FX.g ? FX.g.t : 1; let ok = false;
+      { const o = GG(); try { ok = !!(o && o.overlay && o.overlay(c, FX, t, T)); } catch (e) { ok = false; } }
+      if (!ok) { c.save(); paint2DBody(c, FX, m, X, Y, T, t); c.restore(); } M.bodyAt = stamp; },
+    draw(c, FX, m, X, Y, T, t) { Y += (m.z || 0) * T * 4; c.globalAlpha = 1; { const o = GG(); if (o && (FX.S && FX.S.started ? !(m.dead && !FX.mem.rem) : true) && o.draw(c, FX, m, X, Y, T, t)) return; }
+      const M = FX.mem, started = FX.S && FX.S.started; if (!started || !M || M.bodyAt !== (FX.g ? FX.g.t : 1)) paint2DBody(c, FX, m, X, Y, T, t); paint2DNear(c, FX, m, X, Y, T, t); },
+    drawFx(c, FX, T, t) { /* (his marks are laid by the stage: groundMarks / overMarks, through the rift's own passes) */ },
+  };
+  CATH_ORRYG.RIG = DEF.RIG;
+
+  /* ================= the pose the model reads (numbers only; everything on the fight's clock) ================= */
+  const tipPos = (FX, i) => { const M = FX.mem, m = FX.m, pl = i === WOUND_ARM ? sm(M.plant || 0) : 0; return { x: m.x + lerp(TIPS[i][0], WSPOT[0], pl), y: m.y + lerp(TIPS[i][1], WSPOT[1], pl) }; };
+  function demoMem(FX, m) { const M = FX.mem || (FX.mem = {}); if (!M.P) { Object.assign(M, Object.assign({ trueK: 1, bt: 2.4, entT: 99, fold: 1, split: 1, lower: 1, bloom: 0, worlds: 0, over: -1, overK: 0, scars: 0, scarNew: 0, inside: 0, armLift: [0, 0], armHit: [0, 0], plant: 0, wound: 0, charge: 0, sway: 0, stun: 0, recoil: 0, dim: 0, flower: 0, heartSplit: 0, bobV: 0, reIdx: -1, reK: 0 }, M));
+      if (M.inside != null) M.inK = M.inside; if (M.stun) M.stunK = M.stun;
+      if (M.demoThread) M.thread = { limb: 5, pin: [-16.2, 12.5, 2.2], k: 1, out: { p: [16.2, 12.5, 1.2], a: PI + 0.25, len: 15, k: 1 } };
+      M.P = { demo: 1 }; } return M; }
+  function poseOf(FX, M) { const m = FX.m || { x: 0, y: 0 }, me = FX.me || { x: 0, y: 8 }, bt = M.bt || 0, lx = me.x - m.x, ly = me.y - (m.y - 9), ll = Math.hypot(lx, ly) || 1;
+    const tips = [0, 1].map(i => { const pl = i === WOUND_ARM ? sm(M.plant || 0) : 0; return [lerp(TIPS[i][0], WSPOT[0], pl), lerp(TIPS[i][1], WSPOT[1], pl)]; });
+    return { t: bt, breath: still() ? 0.5 : 0.5 + 0.5 * Math.sin(bt * 1.38), beat: still() ? 0.3 : Math.pow(0.5 + 0.5 * Math.sin(bt * 3.4), 6),
+      fold: M.fold == null ? 1 : M.fold, split: M.split == null ? 1 : M.split, bloom: M.bloom || 0, inside: M.inK || 0, lower: M.lower == null ? 1 : M.lower, bob: M.bobV || 0,
+      armLift: M.armLift || [0, 0], armHit: M.armHit || [0, 0], tips, wound: M.wound || 0, scarBits: (1 << Math.min(3, M.scars || 0)) - 1, scarNew: M.scarNew || 0, over: M.over == null ? -1 : M.over, overK: M.overK || 0, worlds: M.worlds || 0,
+      thread: M.thread || null, charge: M.charge || 0, recoil: M.recoil || 0, stun: M.stunK || 0, sway: M.sway || 0, reIdx: M.reIdx == null ? -1 : M.reIdx, reK: M.reK || 0,
+      dim: M.dim || 0, flower: M.flower || 0, heartSplit: M.heartSplit || 0, sigil: M.sigil || 0, trueK: M.trueK || 0, discDim: M.discDim || 0, look: [cl(lx / ll, -1, 1), cl(ly / ll, -1, 1)] }; }
+  function easePose(FX, m, dt) { const M = FX.mem;
+    M.bloom = toward(M.bloom, M.bloomW || 0, dt, 0.9); M.worlds = toward(M.worlds, M.bloom > 0.5 && !(M.inW > 0) ? 1 : 0, dt, 1.5); M.inK = toward(M.inK, M.inW || 0, dt, 0.55); if (Math.abs(M.inK - (M.inW || 0)) < 0.01) M.inK = M.inW || 0;
+    for (let i = 0; i < 2; i++) M.armLift[i] = toward(M.armLift[i], M.armLiftW[i] || 0, dt, M.armLiftW[i] ? 2.4 : 14);
+    M.plant = toward(M.plant, M.plantW || 0, dt, 2.2); M.charge = toward(M.charge, M.chargeW || 0, dt, M.chargeW ? 1.4 : 4); M.sway = toward(M.sway, M.swayW || 0, dt, 2); M.overK = toward(M.overK, M.over >= 0 ? 1 : 0, dt, 3); M.scarNew = decay(M.scarNew, dt, 0.5); }
+  function partsList(FX, m) { const M = FX.mem; if (!(M.lower > 0.85) || m.dead) return []; const a = tipPos(FX, 0), b = tipPos(FX, 1); return [{ key: 'tipL', dx: a.x - m.x, dy: a.y - m.y, r: 1.25 }, { key: 'tipR', dx: b.x - m.x, dy: b.y - m.y, r: 1.25 }, { key: 'heart', dx: 0, dy: -HEARTZ + 0.5, r: 1.6 }]; }
+
+  /* ================= his own strikes: every one announced, drawn as a glow, numbered where it is one of a sequence ================= */
+  /* a strike: { kind 'lane' | 'cone' | 'sector' | 'ring' | 'disc', its numbers, T (the warning: >= 2 s), n (its order badge), echo
+     (the dashed second outline), dmg, vis ('shadow': a falling rib's shadow; 'column': a rising column; 'sweep'), dyn() (its shape
+     until it commits at T - lock), fn(hit) } */
+  function strike(FX, o) { const s = Object.assign({ t: 0, T: 2.4, n: null, echo: false, dmg: 0, vis: '', lock: 0, fired: false, seed: Math.random() * 40, col: CORAL }, o); if (s.T < 2) s.T = 2; FX.mem.Q.push(s); return s; }
+  function inStrike(s, x, y, pad) { const dx = x - s.x, dy = y - s.y, d = Math.hypot(dx, dy); pad = pad || 0;
+    if (s.kind === 'lane') { const ca = Math.cos(s.a), sa = Math.sin(s.a), u = dx * ca + dy * sa, v = -dx * sa + dy * ca; return u > -pad && u < s.len + pad && Math.abs(v) < s.w / 2 + pad; }
+    if (s.kind === 'cone') { let da = Math.atan2(dy, dx) - s.a; while (da > PI) da -= TAU; while (da < -PI) da += TAU; return d < s.len + pad && (Math.abs(da) < s.spread || d < pad + 0.3); }
+    if (s.kind === 'sector') { let da = Math.atan2(dy, dx) - s.a; while (da > PI) da -= TAU; while (da < -PI) da += TAU; return d > s.r0 - pad && d < s.r1 + pad && Math.abs(da) < s.spread; }
+    if (s.kind === 'ring') return d > s.r0 - pad && d < s.r1 + pad;
+    return d < s.r + pad; }
+  function strikeTick(FX, dt) { const M = FX.mem, me = FX.me, m = FX.m, Q = M.Q;
+    for (let i = Q.length - 1; i >= 0; i--) { const s = Q[i]; s.t += dt;
+      if (!s.fired && s.dyn && s.t < s.T - s.lock) Object.assign(s, s.dyn(s));
+      if (!s.fired && s.t >= s.T) { s.fired = true; const mod = modOf(FX), safe = !!(mod && mod.F && mod.F.safe && mod.F.safe(me.x, me.y, 0.1));
+        const hit = !m.dead && !me.dead && !me.dodge && !safe && inStrike(s, me.x, me.y, me.r * 0.35); if (hit && s.dmg > 0) FX.hurt(s.dmg); if (s.fn) { try { s.fn(hit, s); } catch (e) {} } }
+      if (s.t > s.T + 0.55) Q.splice(i, 1); } }
+  const cancelStrikes = FX => { FX.mem.Q.length = 0; };
+  function endAct(FX, m) { const M = FX.mem, mod = modOf(FX); m.act = 'idle'; m.actT = 0; M.A = null; M.armLiftW = [0, 0]; M.chargeW = 0; M.swayW = 0; M.plantW = 0; M.thread = null; if (mod && mod.P) { mod.P.locked = false; mod.P.armed = false; mod.P.hide(); } }
+  function resetAll(FX, m) { const M = FX.mem; cancelStrikes(FX); FX.S.tele.length = 0; endAct(FX, m); m.stunT = 0; const mod = modOf(FX); if (mod && mod.F) mod.F.cancel(); M.over = -1; }
+  const CYC1 = ['door', 'wound', 'ceiling'], CYC2 = ['over', 'door', 'over', 'ceiling'], CYC3 = ['funeral', 'geometry', 'geometry'];
+  function choose(FX, m) { const M = FX.mem, lv = FX.S.lv, mod = modOf(FX); m.actT = 0; let a = M.nextAct; M.nextAct = null;
+    if (!a) { if (lv === 1 && !M.taught.all) { a = !M.taught.door ? 'door' : !M.taught.ceiling ? 'ceiling' : 'wound'; } else { const cyc = lv >= 3 ? CYC3 : lv >= 2 ? CYC2 : CYC1; a = cyc[M.picks++ % cyc.length]; } }
+    if (!mod || !mod.P) a = 'ceiling';   // (no stage round him: only what needs no gate)
+    if (a === 'over' && !(mod && mod.F)) a = 'ceiling'; if (a === 'funeral' && !(mod && mod.R)) a = 'geometry';
+    if (a === 'over' && lv === 2 && !M.leeched && M.stat.overs >= 1) { M.leeched = true; spawnLeeches(FX); }
+    const first = !M.taught[a]; M.taught[a] = true; if (M.taught.door && M.taught.ceiling && M.taught.wound) M.taught.all = true;
+    M.log.push({ a, t: +FX.g.t.toFixed(1), lv }); if (M.log.length > 40) M.log.shift();
+    m.act = 'act'; M.A = ACTS[a](FX, m, { first, paired: lv === 1 && M.taught.all && !first }); if (!M.A) endAct(FX, m); }
+
+  const ACTS = {
+    /* ---- Anatomy of a Door: a limb through a marked gate and out of its partner, sweeping ---- */
+    door(FX, m, o) { const M = FX.mem, mod = modOf(FX), P = mod.P, C = FX.C, f = FX.S.fast, me = FX.me; M.stat.doors++;
+      // the entry: a gate away from the pet, so the way to either pedestal is not through its sill
+      const far = P.gates.filter(q => q.id !== 'S').sort((a, b) => Math.hypot(b.x - me.x, b.y - me.y) - Math.hypot(a.x - me.x, a.y - me.y)), entry = pick(far.slice(0, 2)).id   /* (never the south gate: his limb would lie across the whole platform to reach it) */, side = Math.random() < 0.5 ? -1 : 1, T = (o.first ? 4.2 : 3.4) / f;
+      const area = () => { const X = P.gate(P.partner(entry)); return { kind: 'cone', x: X.x, y: X.y, a: X.a + side * 0.34, len: 16, spread: 0.6 }; };
+      const A = { kind: 'door', t: 0, entry, T, end: T + 1.2 }, limb = { N: 2, E: 0, S: 3, W: 5 }[entry], E = P.gate(entry);
+      P.armed = true; P.locked = false; const pvArea = () => { const q = area(); return { shape: 'cone', x: q.x, y: q.y, a: q.a, len: q.len, spread: q.spread }; }; P.show('door', { kind: 'sweep', src: () => ({ x: C.x, y: C.y - 21 }), entry, k: 0, n: 1, area: pvArea(), col: GOLD_HI });
+      const S = strike(FX, Object.assign(area(), { T, n: 1, dmg: m.dmg * 1.5, vis: 'sweep', quiet: true, lock: 0.9, dyn: area, fn: hit => { if (hit) M.stat.doorHit++; FX.H.shake(7, 0.25); sf(FX, 'crash'); const X = P.gate(P.partner(entry)); FX.H.ring(X.x, X.y, 0.6, 9, 0.5, CORAL_HI, 0.35); } }));
+      M.thread = { limb, pin: [E.x - m.x, E.y - m.y, 2.2], k: 0, out: { p: [0, 0, 1.2], a: 0, len: 15.5, k: 0 } };
+      say(FX, 'door', 'ANATOMY OF A DOOR', 'A limb goes in at the lit gate and comes out of its partner: read both symbols, stand clear of the sweep (a pedestal still turns the links)', GOLD_HI); sf(FX, 'hum');
+      if (o.paired) shadowLane(FX, m, { T: T + 0.9, avoid: 'ped' });
+      A.tick = (FX2, m2, A2) => { const u = cl(A2.t / T), pv = P.pv.door; if (pv) { pv.k = u; if (A2.t < T - 0.9) pv.area = pvArea(); } if (A2.t > T - 0.9) P.locked = true;
+        const X = P.gate(P.partner(entry)), th = M.thread; th.k = sm(A2.t / (T * 0.55)); th.out.p = [X.x - m.x, X.y - m.y, 1.2];
+        if (A2.t < T) { th.out.k = 0.14 * sm((A2.t - T * 0.5) / (T * 0.3)); th.out.a = S.a - S.spread * side; } else { const w = sm((A2.t - T) / 0.42); th.out.k = Math.min(1, 0.14 + w * 3); th.out.a = S.a + S.spread * side * (2 * w - 1); if (A2.t > T + 0.7) { th.out.k = 1 - sm((A2.t - T - 0.7) / 0.5); th.k = th.out.k; } P.hide('door'); }
+        return A2.t >= A2.end; };
+      return A; },
+    /* ---- The Ceiling Remembers: two broad lanes under falling rib shadows; the impact, then one numbered echo ---- */
+    ceiling(FX, m, o) { const M = FX.mem, f = FX.S.fast, C = FX.C; M.stat.ceilings++;
+      const a = pick([0, PI / 2, PI / 4, -PI / 4]), off = 5.0 + Math.random() * 1.2, T = (o.first ? 3.4 : 2.8) / f, gap = 2.0, A = { kind: 'ceiling', t: 0, T, end: T + gap + 0.8 };
+      for (const sg of [-1, 1]) laneAt(FX, m, a, sg * off, T, gap, 1);
+      M.armLiftW = [1, 1]; M.swayW = 1;
+      say(FX, 'ceiling', 'THE CEILING REMEMBERS', 'Two lanes darken under falling ribs. They strike at "1" and once more at "2": step out once and stay out until both have landed', GOLD_HI); sf(FX, 'hum');
+      A.tick = (FX2, m2, A2) => { if (A2.t > T - 0.12 && A2.t < T + 0.5) M.armLiftW = [0, 0]; else if (A2.t > T + 0.7 && A2.t < T + gap - 0.12) M.armLiftW = [0.6, 0.6]; else if (A2.t >= T + gap - 0.12) M.armLiftW = [0, 0]; if (A2.t > T + gap) M.swayW = 0; return A2.t >= A2.end; };
+      return A; },
+    /* ---- Return to the Wound: the star beam through the gates into the cracked rib ---- */
+    wound(FX, m, o) { const M = FX.mem, mod = modOf(FX), P = mod.P, C = FX.C, f = FX.S.fast, me = FX.me; M.stat.wounds++;
+      const W = { key: 'wound', x: m.x + WSPOT[0], y: m.y + WSPOT[1], r: 1.5 }, targets = [W, { key: 'anchor', x: C.x, y: C.y, r: 1.1 }], src = { x: m.x, y: m.y - 0.4 };
+      // an entry the present links do NOT already send to the north gate (there is always something to read and to turn)
+      const cand = ['E', 'S', 'W'].filter(id => P.partner(id) !== 'N'), entry = pick(cand.length ? cand : ['E']);
+      const reach = Math.max(...P.peds.map(p => Math.hypot(p.x - me.x, p.y - me.y))), T = Math.max(o.first ? 9.5 : 8, reach / 4.4 + 4.6) / f;
+      const A = { kind: 'wound', t: 0, entry, T, end: T + 1.4, fired: false };
+      P.armed = true; P.locked = false; P.show('wound', { kind: 'beam', src, entry, targets, want: 'wound', k: 0, col: GOLD_HI, w: 3 });
+      M.plantW = 1; M.chargeW = 1;
+      say(FX, 'wound', 'RETURN TO THE WOUND', 'He plants his cracked rib before the north gate and charges a star beam. Turn a pedestal until the beam leaves by the north gate, into the gold wound', GOLD_HI); sf(FX, 'hum');
+      if (o.paired) shadowLane(FX, m, { T: Math.min(T - 2.2, 4.2), avoid: 'ped' });
+      A.tick = (FX2, m2, A2) => { const pv = P.pv.wound; if (pv) pv.k = cl(A2.t / T); if (A2.t > T - 0.6) P.locked = true;
+        if (!A2.fired && A2.t >= T) { A2.fired = true; const rt = P.route(src, entry, targets, { want: 'wound' }); P.hide('wound'); M.chargeW = 0; sf(FX, 'crash');
+          P.fire(rt, { dur: 0.55, col: GOLD_HI, col2: rt.hit ? MINT_HI : CORAL_HI, h: 3.2, h2: 1.6, w: 0.6, onImpact: () => { if (m.dead) return;
+            if (rt.hit) { M.stat.woundOk++; M.vuln = 12; M.vulnK = 2; M.vulnKind = 'wound'; m.stunT = Math.max(m.stunT, 2.2); M.recoil = 1; M.armHit[WOUND_ARM] = 1; FX.H.flash(0.25, GOLD_HI); FX.H.shake(10, 0.35); FX.H.banner('THE WOUND OPENS', 'Twelve seconds: every blow counts double', GOLD_HI, 2.4, true, true); for (let k = 0; k < 14; k++) mote(FX, W.x, W.y, GOLD_HI); }
+            else { const X = P.gate(rt.exit); strike(FX, { kind: 'lane', x: X.x, y: X.y, a: rt.a, len: rt.len + 1.5, w: 3.2, T: 2.0, dmg: m.dmg * 1.5, vis: 'line', fn: () => { FX.H.shake(6, 0.2); sf(FX, 'thud'); } }); FX.H.text(X.x, X.y - 3, 'The beam missed the wound', CORAL_HI, 14); A2.end = T + 2.9; } } }); }
+        if (A2.t > T + 1.0) M.plantW = M.vuln > 0 ? 1 : 0; return A2.t >= A2.end; };
+      return A; },
+    /* ---- phase 2: one world overloads (CATH_FEED); during the drain, Unfinished Creation ---- */
+    over(FX, m, o) { const M = FX.mem, mod = modOf(FX), F = mod.F, f = FX.S.fast, me = FX.me, C = FX.C; M.stat.overs++;
+      const ws = ['cinder', 'tide', 'prism', 'seed'], w = pick(ws.filter(q => q !== M.lastW)); M.lastW = w; const lead = (o.first ? 10 : 8.5) / f, ov = F.start(w, { echo: false, lead }); if (!ov) return null;
+      M.over = ws.indexOf(w); const A = { kind: 'over', t: 0, w, ov, uc: !o.first, ucAt: 1.6, done: false };
+      say(FX, 'over', 'A WORLD OVERLOADS', 'Its output is lit: stand in the pylon of the world that CONSUMES it, beside the anchor. A wrong pylon only tells you why', MINT_HI); sf(FX, 'hum');
+      A.tick = (FX2, m2, A2) => { if (A2.uc && A2.t >= A2.ucAt) { A2.uc = false; unfinished(FX, m); }
+        if (F.ov !== ov || ov.st === 'drained' || ov.st === 'failed') { M.over = -1; return A2.t > 1 && !M.Q.some(s => s.vis === 'column' && !s.fired); } return false; };
+      return A; },
+    /* ---- phase 3: A Funeral in Reverse (CATH_RITUAL): the prepared echo, three six-second beats ---- */
+    funeral(FX, m, o) { const M = FX.mem, mod = modOf(FX), R = mod.R; if (!R) return null; let ok = true; try { if (R.S && R.S.done) { R.S.done = false; R.S.mode = 'idle'; } ok = R.begin(); } catch (e) { ok = false; } if (ok !== true) return ACTS.geometry(FX, m, o);
+      M.stat.rituals++; const A = { kind: 'funeral', t: 0 }; say(FX, 'funeral', 'A FUNERAL IN REVERSE', 'Your echo holds Veil, Catch, Ground. Turn the gate to the Eye (it accepts Light), fire from the lever, carry the star to the anchor: and leave where you fired from', MINT_HI); sf(FX, 'hum');
+      A.tick = (FX2, m2, A2) => { const S = R.S || {}; return A2.t > 1 && S.mode !== 'run' && !(R.busy && R.busy()); };
+      return A; },
+    /* ---- The Last Geometry: a forecast of one committed gate sweep "1" and one delayed shadow "2"; the links fixed throughout ---- */
+    geometry(FX, m, o) { const M = FX.mem, mod = modOf(FX), P = mod.P, f = FX.S.fast, me = FX.me, C = FX.C; M.stat.geos++;
+      const far = P.gates.filter(q => q.id !== 'S').sort((a, b) => Math.hypot(b.x - me.x, b.y - me.y) - Math.hypot(a.x - me.x, a.y - me.y)), entry = pick(far.slice(0, 2)).id   /* (never the south gate: his limb would lie across the whole platform to reach it) */, X = P.gate(P.partner(entry)), side = Math.random() < 0.5 ? -1 : 1;
+      const T1 = (o.first ? 4.6 : 3.8) / f, gap = 2.2, cone = { kind: 'cone', x: X.x, y: X.y, a: X.a + side * 0.3, len: 19, spread: 0.72 }, A = { kind: 'geometry', t: 0, T1, end: T1 + gap + 1.0, dropped: false }, E = P.gate(entry);
+      P.locked = true; P.armed = false; P.show('geo', { kind: 'sweep', src: () => ({ x: C.x, y: C.y - 21 }), entry, k: 0, n: 1, area: { shape: 'cone', x: cone.x, y: cone.y, a: cone.a, len: cone.len, spread: cone.spread }, col: GOLD_HI });
+      const S1 = strike(FX, Object.assign({}, cone, { T: T1, n: 1, dmg: m.dmg * 1.6, vis: 'sweep', quiet: true, fn: hit => { if (hit) M.stat.geoHit++; FX.H.shake(8, 0.25); sf(FX, 'crash'); } }));
+      // "2": the shadow follows the pet through the forecast and commits where it stands as the sweep lands; it falls gap seconds later
+      const S2 = strike(FX, { kind: 'disc', x: me.x, y: me.y, r: 4.2, T: T1 + gap, n: 2, dmg: m.dmg * 1.5, vis: 'shadow', lock: gap, dyn: () => ({ x: me.x, y: me.y }), fn: hit => { if (hit) M.stat.geoHit++; FX.H.shake(8, 0.3); sf(FX, 'thud'); FX.H.ring(S2.x, S2.y, 0.5, 5, 0.45, BONE_HI, 0.4); } });
+      M.thread = { limb: { N: 2, E: 0, S: 3, W: 5 }[entry], pin: [E.x - m.x, E.y - m.y, 2.2], k: 0, out: { p: [X.x - m.x, X.y - m.y, 1.2], a: cone.a - cone.spread * side, len: 18.5, k: 0 } }; M.armLiftW = [1, 0];
+      say(FX, 'geo', 'THE LAST GEOMETRY', '"1" the gate sweep, "2" a shadow that falls where you stand when the sweep lands. Put the shadow where you will not need to walk; the links are fixed', GOLD_HI); sf(FX, 'hum');
+      A.tick = (FX2, m2, A2) => { const pv = P.pv.geo; if (pv) pv.k = cl(A2.t / T1); const th = M.thread; th.k = sm(A2.t / (T1 * 0.55));
+        if (A2.t < T1) th.out.k = 0.14 * sm((A2.t - T1 * 0.5) / (T1 * 0.3)); else { const w = sm((A2.t - T1) / 0.42); th.out.k = Math.min(1, 0.14 + w * 3); th.out.a = cone.a + cone.spread * side * (2 * w - 1); if (A2.t > T1 + 0.7) { th.out.k = 1 - sm((A2.t - T1 - 0.7) / 0.5); th.k = th.out.k; } P.hide('geo'); }
+        if (A2.t > T1 + gap - 0.12) M.armLiftW = [0, 0]; return A2.t >= A2.end; };
+      void S1; return A; },
+  };
+  /* a broad lane across the platform under a falling rib's shadow: the impact "1" and its echo "2" (numbered from the start) */
+  function laneAt(FX, m, a, off, T, gap, k) { const M = FX.mem, C = FX.C, ca = Math.cos(a), sa = Math.sin(a), L = 46, x = C.x - sa * off - ca * L / 2, y = C.y + ca * off - sa * L / 2, w = 5.6;
+    strike(FX, { kind: 'lane', x, y, a, len: L, w, T, n: 1, dmg: m.dmg * 1.45, vis: 'shadow', fn: hit => { if (hit) M.stat.ceilHit++; FX.H.shake(9, 0.3); sf(FX, 'thud'); if (!lowFx()) for (let i = 0; i < 6; i++) mote(FX, C.x - sa * off + ca * FX.rnd(-14, 14), C.y + ca * off + sa * FX.rnd(-14, 14), BONE_HI); } });
+    strike(FX, { kind: 'lane', x, y, a, len: L, w, T: T + gap, n: 2, echo: true, dmg: m.dmg * 1.25, vis: 'shadow', fn: hit => { if (hit) M.stat.ceilHit++; FX.H.shake(6, 0.25); sf(FX, 'thud'); } }); void k; }
+  // one lingering shadow beside a gate action: it never lies on both pedestals (one control stays safe and reachable)
+  function shadowLane(FX, m, o) { const mod = modOf(FX), P = mod && mod.P, C = FX.C, opts = [[PI / 2, 5.4], [PI / 2, -5.4], [0, -6], [0, 9.5]];
+    const ok = opts.filter(([a, off]) => { if (!P) return true; const ca = Math.cos(a), sa = Math.sin(a), on = P.peds.filter(p => Math.abs(-(p.x - C.x) * sa + (p.y - C.y) * ca - off) < 2.8 + 1.4).length; return on < P.peds.length; }), q = pick(ok.length ? ok : opts);
+    laneAt(FX, m, q[0], q[1], Math.max(2.4, o.T), 2.0, 1); }
+  /* Unfinished Creation: three of the six outer sectors rise as translucent columns and erupt in their numbered order; the centre
+     (the anchor and its pylons) and the three sectors between them stay clear */
+  function unfinished(FX, m) { const M = FX.mem, C = FX.C, f = FX.S.fast, par = Math.random() < 0.5 ? 0 : 1, ord = [0, 1, 2].sort(() => Math.random() - 0.5), T0 = 3.0 / f, gap = 1.15;
+    M.stat.sectors++; ord.forEach((k, i) => strike(FX, { kind: 'sector', x: C.x, y: C.y, a: -PI / 2 + (par + 2 * k) * PI / 3 + PI / 6, spread: PI / 6 - 0.02, r0: 6.6, r1: DISC + 0.4, T: T0 + i * gap, n: i + 1, dmg: m.dmg * 1.4, vis: 'column', fn: hit => { if (hit) M.stat.sectorHit++; FX.H.shake(6, 0.22); sf(FX, 'thud'); } }));
+    say(FX, 'uc', 'UNFINISHED CREATION', 'Three sectors rise as columns and erupt in the order shown. The centre and the sectors between them stay whole', GOLD_HI); }
+
+  /* ---- phase 2's pylons (CATH_FEED), projected beside the anchor ---- */
+  function startFeed(FX) { const mod = modOf(FX), K = FK(), M = FX.mem, m = FX.m, C = FX.C; if (!mod || !K || mod.F) return;
+    try { const RX = rxOf(FX), CC = CA(); if (CC && CC.socket && RX && !M.socks) M.socks = [-1, 1].map(sg => CC.socket(RX, { x: C.x + sg * 1.6, y: C.y + 0.4, r: 0.9, label: 'The pet support' }));
+      mod.F = K.make({ C, r: 4.2, small: true, channel: 2.2, lead: 8.5, src: w => { const k = ['cinder', 'tide', 'prism', 'seed'].indexOf(w), a = M.bt * 0.45 + k * PI / 2 + 0.6; return { x: m.x + Math.cos(a) * 4.4, y: m.y + EGG.y + Math.sin(a) * 4.4, z: EGG.z + 4.5 }; },
+        blocked: () => !!(M.socks && CC && CC.suppressed && M.socks.some(s => CC.suppressed(s))),
+        onDrain: () => { if (m.dead) return; M.stat.drains++; M.scars = Math.min(3, M.scars + 1); M.scarNew = 1; m.stunT = Math.max(m.stunT, 4); M.vuln = 8; M.vulnK = 1.5; M.vulnKind = 'drain'; M.recoil = 1; FX.H.flash(0.2, MINT_HI); FX.H.banner('DRAINED', 'He staggers: a birth scar lights', MINT_HI, 1.8, true); sf(FX, 'chime', 520, 0.6); },
+        onFail: () => { if (m.dead) return; M.stat.fails++; strike(FX, { kind: 'ring', x: C.x, y: C.y, r0: 6.4, r1: RAD + 0.6, T: 2.6, dmg: m.dmg * 1.6 /* v484 XD: 1.8 -> 1.6, heavy but survivable */, vis: 'ring', fn: () => { FX.H.shake(10, 0.35); sf(FX, 'crash'); FX.H.ring(C.x, C.y, 6, RAD, 0.6, CORAL_HI, 0.4); } }); FX.H.banner('THE WORLD BREAKS LOOSE', 'A heavy ring: stand inside, by the anchor', CORAL_HI, 2.2, true); } });
+      mod.Fobjs = mod.F.objs(mod.H) || []; } catch (e) { mod.F = null; if (typeof console !== 'undefined') console.warn('Orryg: feed', e); } }
+  function endFeed(FX) { const mod = modOf(FX), M = FX.mem; if (mod && mod.F) { try { mod.F.cancel(); mod.F.hidden = true; if (mod.F.release) mod.F.release(); } catch (e) {} mod.F = null; if (mod.X && mod.X.rift && mod.X.rift.objs) { const L = mod.X.rift.objs; for (let i = L.length - 1; i >= 0; i--) if (L[i].kind === 'feedpylon' || (mod.Fobjs && mod.Fobjs.indexOf(L[i]) >= 0)) L.splice(i, 1); } mod.Fobjs = null; }
+    if (M.socks) { const CC = CA(), RX = rxOf(FX); for (const s of M.socks) { s.immune = true; try { if (CC && CC.unsocket && RX) CC.unsocket(RX, s); } catch (e) {} } M.socks = null; } M.over = -1; }
+  function spawnLeeches(FX) { const M = FX.mem, C = FX.C; M.stat.leeches++;
+    for (const sg of [-1, 1]) { M.adds.push(FX.minion('worldleech', C.x + sg * 8, C.y - 3, { orrygAdd: true })); M.adds.push(FX.minion('paradoxmite', C.x + sg * 11, C.y + 7, { orrygAdd: true })); }
+    FX.H.banner('THE SUPPORT IS TETHERED', 'Two world leeches pause the drain: strike them free. Two mites close in', CORAL_HI, 2.6, true); }
+  function addsTick(FX, dt) { const M = FX.mem; if (M.adds.length) M.adds = M.adds.filter(q => q && !q.dead); }
+  /* ---- phase 3's ritual (CATH_RITUAL): the prepared echo, no programming ---- */
+  function startRitual(FX) { const mod = modOf(FX), K = RK(), M = FX.mem, m = FX.m, C = FX.C; if (!mod || !K || mod.R) return;
+    try { mod.anchorOn = false;
+      // (every piece within 8 tiles of the axis: the ritual camera shows about 9.5 either side on a phone)
+      mod.R = K.create(mod.X, mod.H, { anchor: { x: C.x, y: C.y }, lever: { x: C.x, y: C.y + 7 }, wheel: { x: C.x - 4.5, y: C.y + 8 }, source: { x: C.x + 7.4, y: C.y + 5.6 }, gate: { x: C.x + 5, y: C.y - 1.5 }, seal: { x: C.x, y: C.y - 9.5 }, score: { x: C.x, y: C.y + 3.2 }, rest: { x: C.x - 2.6, y: C.y + 1.4 },
+        pads: { veil: { x: C.x - 7, y: C.y + 2.5 }, catch: { x: C.x - 4.6, y: C.y - 4.6 }, ground: { x: C.x + 3.6, y: C.y + 4.2 } }, recv: { crown: { x: C.x + 7.6, y: C.y - 6.2 }, root: { x: C.x + 7.9, y: C.y - 2.6 }, eye: { x: C.x + 4.2, y: C.y - 8.7 } },
+        plan: ['veil', 'catch', 'ground'], locked: true, gate0: 'crown', auto: true, label: true, terse: true,   /* (terse: XP's opt-in: words only where the current beat needs them) */ dmg: m.dmg * 1.25 /* v484 XD: 1.3 -> 1.25 (its delayed blast x1.25 stays under the cap) */, canRehearse: () => false,   // (no rehearsal and no programming in the fight: the prepared echo is used as it is)
+       
+        mites: () => { const room = Math.max(0, 4 - M.adds.filter(q => q && !q.dead).length), a = [-1, 1].slice(0, Math.min(2, room)).map(sg => FX.minion('paradoxmite', C.x + sg * 10, C.y + 10, { orrygAdd: true })); M.adds.push(...a); return a; },   /* v484 XD: the spec's cap: at most four adds alive at once */
+        onEnd: (ok, res) => { if (m.dead) return; if (ok) { M.stat.ritualOk++; { const RS = mod.R && mod.R.S; if (RS && RS.mites) { for (const q of RS.mites) if (q && !q.dead) { q.dead = true; q.hp = 0; q.cathGone = true; } RS.mites = []; } }   /* v484 XD: a delivered run recalls its surviving mites (as a failed run does): never more than four adds */ M.vuln = 15; M.vulnK = 2; M.vulnKind = 'star'; m.stunT = Math.max(m.stunT, 3); M.recoil = 1; FX.H.flash(0.3, MINT_HI); FX.H.shake(12, 0.4); FX.H.banner('THE STAR STRIKES HIS HEART', 'Fifteen seconds: every blow counts double', GOLD_HI, 2.6, true, true); sf(FX, 'crash'); }
+          else { strike(FX, { kind: 'ring', x: C.x, y: C.y, r0: 3.2, r1: RAD + 0.6, T: 2.6, dmg: m.dmg * 1.6 /* v484 XD: 1.8 -> 1.6, heavy but survivable */, vis: 'ring', fn: () => { FX.H.shake(10, 0.35); sf(FX, 'crash'); FX.H.ring(C.x, C.y, 3, RAD, 0.6, CORAL_HI, 0.4); } }); FX.H.banner('THE FUNERAL BREAKS', (res && res.text ? res.text + ' · ' : '') + 'A heavy pulse: stand on the anchor. It will be offered again', CORAL_HI, 2.6, true); } } });
+      M.rit = mod.R; } catch (e) { mod.R = null; mod.anchorOn = true; if (typeof console !== 'undefined') console.warn('Orryg: ritual', e); } }
+
+  /* ================= zero: everything pending stops; the heart splits; the ribs settle into a silent open flower ================= */
+  function deadTick(FX, m, dt, mod) { const M = FX.mem;
+    if (M.deadT == null) { M.deadT = 0; cancelStrikes(FX); FX.S.tele.length = 0; FX.S.hz.length = 0; M.A = null; M.thread = null; M.armLiftW = [0, 0]; M.chargeW = 0; M.swayW = 0; M.plantW = 0; M.vuln = 0; M.over = -1; M.inW = 0; M.bloomW = 0; sky('inside', 0);   /* (the petals close into a dark bud: the open flower is the ribs') */
+      if (mod) { if (mod.P) { mod.P.hide(); mod.P.locked = true; mod.P.armed = false; mod.P.beams.length = 0; } if (mod.F) { try { mod.F.cancel(); } catch (e) {} } if (mod.R) { try { if (mod.R.abort) mod.R.abort(); } catch (e) {} } }
+      try { const CC = CA(), RX = rxOf(FX); if (CC && RX) { const Cx = CC.ctx(RX); for (const p of Cx.tells) p.cancel(); Cx.waves.length = 0; } } catch (e) {}
+      for (const q of M.adds) if (q && !q.dead) { try { FX.H.hitMon(q, 1e9, { flat: true }); } catch (e) {} } M.adds = [];
+      FX.S.props.push(M.rem = { kind: 'remains', x: m.x, y: m.y + 0.2 }); M.recoil = 1; }
+    M.deadT += dt; const T = M.deadT; M.split = toward(M.split, 0, dt, 2.2);   /* (the bud closes) */ M.dim = sm((T - 0.15) / 1.7); M.heartSplit = sm((T - 0.35) / 1.0); M.flower = sm((T - 0.6) / 2.6); M.sigil = sm((T - 1.1) / 1.0); sky('breath', 0.5 * (1 - M.dim));
+    if (!M.sigilSaid && T > 1.1) { M.sigilSaid = true; FX.H.text(m.x, m.y - 5.5, 'the Passage Sigil', GOLD_HI, 15); sf(FX, 'chime', 392, 1.2); } }
+
+  /* ================= his marks on the floor and in the air: the rift's own passes (XE's queues) when they run, else a pass of our own,
+     else the plain 2D ================= */
+  function groundMarks(c, FX, X, V) { const M = FX.mem; if (!M || !M.P) return; const K = PK(), took = K ? K.lay(c, 'orryg', 'g', X, { FX, V }, (Q, s) => layGround(Q, s.FX, s.V)) : false; if (!took) ground2D(c, FX, V); }
+  function overMarks(c, FX, X, V) { const M = FX.mem; if (!M || !M.P) return; const K = PK(), took = K ? K.lay(c, 'orryg', 'o', X, { FX, V }, (Q, s) => layOver(Q, s.FX, s.V)) : false; if (!took) over2D(c, FX, V); labels(c, FX, V); }
+  const KQ = { SHADOW: 1065, COLUMN: 1066, SECTOR: 1067, WOUND: 1068 };
+  const uOf = s => (s.fired ? 1 + cl((s.t - s.T) / 0.55) : cl(s.t / s.T) * 0.999);
+  function layGround(Q, FX, V) { const M = FX.mem, m = FX.m, T = V.T, sx = V.sx, sy = V.sy, mod = modOf(FX), P = mod && mod.P, calm = still() ? 1 : 0; let n = 0;
+    // under him: the heart's and the tips' soft shadows, the heart's light on the floor
+    if (M.lower > 0.3) { Q.quad(932, sx(m.x), sy(m.y) + T * 0.1, T * 2.2, 0, 0, T * 1.5, VOID, 1, 0.7 * M.lower, 3.1, 0); n++; for (let i = 0; i < 2; i++) { const p = tipPos(FX, i), lf = M.armLift[i]; Q.quad(932, sx(p.x), sy(p.y), T * (1.7 + lf), 0, 0, T * (1.2 + lf * 0.6), VOID, 1, 0.75 * M.lower * (1 - 0.5 * lf), 1.7 + i, 0); n++; }
+      const hk = (0.16 + 0.2 * (M.charge || 0) + 0.3 * M.stunK) * (1 - M.dim); if (hk > 0.01) { Q.glow(sx(m.x), sy(m.y), T * 4.2, MINT, hk); n++; } }
+    // the wound's place before the north gate: a gold mark while it is planted
+    if (M.plant > 0.05 && !m.dead) { const p = tipPos(FX, WOUND_ARM); Q.quad(KQ.WOUND, sx(p.x), sy(p.y), T * 2.3, 0, 0, T * 1.75, GOLD_HI, 0.95 * M.plant, M.wound, M.vuln > 0 && M.vulnKind === 'wound' ? cl(M.vuln / 12) : 1, calm); n++; }
+    for (const s of M.Q) { const u = uOf(s), al = s.fired ? 1 : 0.95, md = s.echo ? 1 : 0;
+      if (s.kind === 'lane') { const ca = Math.cos(s.a), sa = Math.sin(s.a), hl = s.len / 2 * T, hw = s.w / 2 * T;
+        if (s.vis === 'shadow') { Q.quad(KQ.SHADOW, sx(s.x + ca * s.len / 2), sy(s.y + sa * s.len / 2), -sa * hw / 0.9, ca * hw / 0.9, ca * hl / 0.96, sa * hl / 0.96, CORAL, al, u, s.len / s.w, md + 10 * calm + 100 * Math.floor(s.seed)); n++; }
+        else if (P) n += P.laneQ(Q, V, s, CORAL, al, u, md); }
+      else if (s.kind === 'cone') { if (!s.quiet || s.fired) { if (P) n += P.sectorQ(Q, V, s.x, s.y, s.len, s.a, s.spread, CORAL, al, u, md); } }
+      else if (s.kind === 'sector' || s.kind === 'ring') { const R1 = s.r1 * T / 0.96; Q.quad(KQ.SECTOR, sx(s.x), sy(s.y), R1, 0, 0, R1, CORAL, al, u + 10 * (s.vis === 'column' ? 1 : 0) + 100 * calm, s.kind === 'ring' ? 0 : s.a, (s.kind === 'ring' ? 3.2 : s.spread) + 10 * Math.round(s.r0 / s.r1 * 99)); n++; }
+      else { const R1 = s.r * T / 0.9; Q.quad(KQ.SHADOW, sx(s.x), sy(s.y), R1, 0, 0, R1, CORAL, al, u, 1, 2 + 10 * calm + 100 * Math.floor(s.seed)); n++; } }
+    return n; }
+  function layOver(Q, FX, V) { const M = FX.mem, m = FX.m, T = V.T, sx = V.sx, sy = V.sy, calm = still(); let n = 0;
+    // Unfinished Creation's columns: translucent while they rise, bright as they erupt (the floor under them stays)
+    for (const s of M.Q) if (s.vis === 'column') { const u = uOf(s), am = s.a, rm = (s.r0 + s.r1) / 2, cx = s.x + Math.cos(am) * rm, cy = s.y + Math.sin(am) * rm, wv = rm * Math.sin(s.spread) * 1.5, h = (s.fired ? 9 : 2.5 + 4.5 * u) * T; Q.quad(KQ.COLUMN, sx(cx), sy(cy) - h / 2 + T * 1.2, wv * T, 0, 0, h / 2 + T * 1.2, s.fired ? MINT_HI : MINT, s.fired ? 0.85 * (1 - cl((s.t - s.T) / 0.55)) : 0.42, u, s.seed, calm ? 1 : 0); n++; }
+      else if (s.vis === 'shadow' && s.fired && s.t - s.T < 0.4) { const k = 1 - (s.t - s.T) / 0.4; if (s.kind === 'lane') { const ca = Math.cos(s.a), sa = Math.sin(s.a); Q.rbeam(sx(s.x + ca * 3), sy(s.y + sa * 3), sx(s.x + ca * (s.len - 3)), sy(s.y + sa * (s.len - 3)), T * s.w * 0.7, BONE_HI, 0.5 * k, 1, 0.3); n++; } else { Q.glow(sx(s.x), sy(s.y), T * s.r * 1.3, BONE_HI, 0.6 * k); n++; } }
+    // the star beam gathering at his heart
+    if (M.charge > 0.03 && !m.dead) { const X = sx(m.x), Y = sy(m.y) - HEARTZ * T, pu = calm ? 0.7 : 0.6 + 0.4 * Math.sin(M.bt * 9); Q.glow(X, Y, T * (2 + 2.4 * M.charge), GOLD_HI, 0.5 * M.charge * pu); Q.star(X, Y, T * (0.8 + 1.4 * M.charge), 0.9 * M.charge, GOLD_HI); n += 2; }
+    // a window open: a gold ring breathing round the heart (damage doubled)
+    if (M.vuln > 0 && !m.dead) { const X = sx(m.x), Y = sy(m.y) - HEARTZ * T, k = cl(M.vuln / 1.2), pu = calm ? 0.6 : 0.5 + 0.5 * Math.sin(M.bt * 6); Q.ring(X, Y, T * (2.5 + 0.2 * pu), GOLD_HI, (0.55 + 0.35 * pu) * k, Math.max(2, T * 0.14)); Q.quad(787, X, Y + T * 3.3, T * 0.75, 0, 0, T * 0.47, GOLD_HI, 0.9 * k, cl(M.vuln / (M.vulnKind === 'star' ? 15 : M.vulnKind === 'drain' ? 8 : 12)), 0, 0); n += 2; }
+    // staggered: the heart's stars
+    if (M.stunK > 0.05 && !m.dead) { const X = sx(m.x), Y = sy(m.y) - (HEARTZ + 2.6) * T; for (let i = 0; i < 4; i++) { const a = (calm ? 0 : M.bt * 2.4) + i * TAU / 4; Q.star(X + Math.cos(a) * T * 1.6, Y + Math.sin(a) * T * 0.4, T * 0.42, 0.9 * M.stunK, i % 2 ? GOLD_HI : MINT_HI); n++; } }
+    // the Passage Sigil rising out of the split heart
+    if (M.sigil > 0.01) { const X = sx(m.x), Y = sy(m.y) - (HEARTZ + 1.2 + 2.6 * M.sigil) * T; Q.glow(X, Y, T * 3.2, GOLD_HI, 0.55 * M.sigil); Q.ring(X, Y, T * 1.15, GOLD_HI, 0.85 * M.sigil, T * 0.09); Q.star(X, Y, T * 1.9, 0.5 * M.sigil, BONE_HI); n += 3; }
+    return n; }
+  /* the words and badges the painter does not write: order badges on every numbered strike; the sigil's own shape (the rift's Passage icon) */
+  function labels(c, FX, V) { const M = FX.mem, m = FX.m, T = V.T, K = PK(), CC = CA();
+    for (const s of M.Q) { if (s.n == null || s.fired) continue; let x = s.x, y = s.y; if (s.kind === 'lane') { const d = Math.min(s.len / 2, 23) + (s.echo ? 2.2 : -2.2); x = s.x + Math.cos(s.a) * d; y = s.y + Math.sin(s.a) * d; } else if (s.kind === 'cone') { x = s.x + Math.cos(s.a) * Math.min(6, s.len / 2); y = s.y + Math.sin(s.a) * Math.min(6, s.len / 2); } else if (s.kind === 'sector') { const r = (s.r0 + s.r1) / 2; x = s.x + Math.cos(s.a) * r; y = s.y + Math.sin(s.a) * r; }
+      if (s.kind === 'cone' && s.quiet) continue;   // (the passage kit badges its own sweep)
+      const col = s.echo ? BONE_HI : CORAL_HI; if (K) K.badge(c, V.sx(x), V.sy(y), T * 0.56, s.n, col); else if (CC && CC.badge) CC.badge(c, V.sx(x), V.sy(y), T * 0.56, s.n, col); }
+    if (M.sigil > 0.05) { const X = V.sx(m.x), Y = V.sy(m.y) - (HEARTZ + 1.2 + 2.6 * M.sigil) * T; c.save(); c.globalAlpha = cl(M.sigil); let ok = false; try { ok = !!(CC && CC.icon && CC.icon(c, 'passage', X, Y, T * 1.5, GOLD_HI)); } catch (e) { ok = false; } if (!ok) { c.strokeStyle = GOLD_HI; c.lineWidth = Math.max(2, T * 0.12); c.lineCap = 'round'; c.beginPath(); c.arc(X, Y - T * 0.45, T * 0.3, 0, TAU); c.moveTo(X, Y - T * 0.15); c.lineTo(X, Y + T * 0.7); c.moveTo(X, Y + T * 0.4); c.lineTo(X + T * 0.28, Y + T * 0.4); c.moveTo(X, Y + T * 0.66); c.lineTo(X + T * 0.2, Y + T * 0.66); c.stroke(); } c.restore(); }
+    if (M.vuln > 0 && !m.dead && M.lower > 0.9) { const X = V.sx(m.x), Y = V.sy(m.y) - (HEARTZ + 3.6) * T; c.save(); c.font = `900 ${Math.round(Math.max(10, T * 0.42))}px ${typeof arcFont !== 'undefined' ? arcFont : 'sans-serif'}`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.fillStyle = GOLD_HI; const s = M.vulnK >= 2 ? 'x2' : 'x1.5'; c.strokeText(s, X, Y); c.fillText(s, X, Y); c.restore(); } }
+  /* ---- the plain 2D (no WebGL, or the painter lost): the same marks as washes and outlines ---- */
+  function shape2D(c, s, V, fillA, lineA, dash) { const T = V.T, X = V.sx(s.x), Y = V.sy(s.y); c.beginPath();
+    if (s.kind === 'lane') { const ca = Math.cos(s.a), sa = Math.sin(s.a), hw = s.w / 2; for (const [u, v] of [[0, -hw], [s.len, -hw], [s.len, hw], [0, hw]]) { const x = V.sx(s.x + ca * u - sa * v), y = V.sy(s.y + sa * u + ca * v); u === 0 && v < 0 ? c.moveTo(x, y) : c.lineTo(x, y); } c.closePath(); }
+    else if (s.kind === 'cone') { c.moveTo(X, Y); c.arc(X, Y, s.len * T, s.a - s.spread, s.a + s.spread); c.closePath(); }
+    else if (s.kind === 'sector') { c.arc(X, Y, s.r1 * T, s.a - s.spread, s.a + s.spread); c.arc(X, Y, s.r0 * T, s.a + s.spread, s.a - s.spread, true); c.closePath(); }
+    else if (s.kind === 'ring') { c.arc(X, Y, s.r1 * T, 0, TAU); c.moveTo(X + s.r0 * T, Y); c.arc(X, Y, s.r0 * T, 0, TAU, true); }
+    else c.arc(X, Y, s.r * T, 0, TAU);
+    c.fillStyle = rgba(s.fired ? BONE_HI : CORAL, fillA); c.fill('evenodd'); c.lineWidth = Math.max(2, T * 0.08); c.strokeStyle = rgba(s.fired ? BONE_HI : CORAL_HI, lineA); if (dash) c.setLineDash([T * 0.45, T * 0.3]); c.stroke(); c.setLineDash([]); }
+  function ground2D(c, FX, V) { const M = FX.mem, m = FX.m, T = V.T; c.save();
+    if (M.plant > 0.05 && !m.dead) { const p = tipPos(FX, WOUND_ARM), X = V.sx(p.x), Y = V.sy(p.y); c.strokeStyle = rgba(GOLD_HI, 0.5 + 0.4 * M.wound); c.lineWidth = Math.max(2, T * 0.1); c.beginPath(); c.ellipse(X, Y, T * 1.9, T * 1.4, 0, 0, TAU); c.stroke(); }
+    for (const s of M.Q) { if (s.kind === 'cone' && s.quiet && !s.fired) continue; const u = cl(s.t / s.T), f = s.fired ? 1 - cl((s.t - s.T) / 0.55) : 1; shape2D(c, s, V, (s.fired ? 0.4 : 0.07 + 0.16 * u) * f, (0.5 + 0.4 * u) * f, s.echo); }
+    c.restore(); }
+  function over2D(c, FX, V) { const M = FX.mem, m = FX.m, T = V.T; c.save(); c.globalCompositeOperation = 'lighter'; const gs = typeof glowSprite === 'function';
+    const X = V.sx(m.x), Y = V.sy(m.y) - HEARTZ * T; if (gs && M.charge > 0.03 && !m.dead) { c.globalAlpha = 0.6 * M.charge; blitSized(c, glowSprite(GOLD_HI), X - T * 3, Y - T * 3, T * 6, T * 6); }
+    if (M.vuln > 0 && !m.dead) { c.globalAlpha = 0.8; c.strokeStyle = GOLD_HI; c.lineWidth = Math.max(2, T * 0.12); c.beginPath(); c.arc(X, Y, T * 2.5, -PI / 2, -PI / 2 + TAU * cl(M.vuln / (M.vulnKind === 'star' ? 15 : M.vulnKind === 'drain' ? 8 : 12))); c.stroke(); }
+    if (gs && M.sigil > 0.01) { c.globalAlpha = 0.6 * M.sigil; const Ys = V.sy(m.y) - (HEARTZ + 1.2 + 2.6 * M.sigil) * T; blitSized(c, glowSprite(GOLD_HI), X - T * 3, Ys - T * 3, T * 6, T * 6); }
+    c.restore(); }
+
+  /* ================= the plain 2D painting of him (no WebGL): the same forms, flat ================= */
+  function paintFloor(c, A2) { const R = A2.R; c.save(); const g = c.createRadialGradient(0, 0, 2, 0, 0, R + 1); g.addColorStop(0, '#231B33'); g.addColorStop(0.75, '#15101F'); g.addColorStop(1, 'rgba(11,8,18,0)'); c.fillStyle = g;
+    c.beginPath(); c.arc(0, 0, DISC, 0, TAU); c.fill(); for (let k = 0; k < 4; k++) { const a = PI / 4 + k * PI / 2; c.beginPath(); c.arc(0, 0, RAD, a - 0.42, a + 0.42); c.arc(0, 0, DISC - 0.5, a + 0.42, a - 0.42, true); c.closePath(); c.fill(); }
+    c.strokeStyle = rgba(GOLD, 0.55); c.lineWidth = 0.14; for (const r of [DISC - 0.2, 11, 6.2]) { c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); } c.restore(); }
+  /* the two views' shared numbers for the plain painter: the body's layer (sky scale) and where its shoulders / bowl land on the screen */
+  function bodyView(FX, m, X, Y, T) { const started = FX.S && FX.S.started, M = started ? FX.mem : demoMem(FX, m), P = poseOf(FX, M), L = layOf(P, X, Y, T); return { M, P, L, Tb: L.T, ex: L.X, ey: L.yE }; }
+  function ribPts2D(B, az, P, s0, s1, v0, v1, n) { const Tb = B.Tb, ca = Math.cos(az), sa = Math.sin(az), fr = Math.abs(Math.sin(az)) > 0.5 && Math.sin(az) > 0 ? 1.1 : 1.55, sp = (1 - P.fold) * 0.5 + P.inside * 0.4 + P.flower * fr, out = [];
+    const at = (s, v) => { const th = lerp(-1.47, 1.36, s), w = 8 * (s < 0.55 ? Math.pow(Math.sin(PI / 2 * s / 0.55), 0.8) : lerp(1, 0.42, Math.pow((s - 0.55) / 0.45, 1.5))), rin = 2.5 + 13 * Math.cos(th), r0 = lerp(rin + w, rin, v), z0 = 2 + 29 * Math.sin(th) + 27, r = r0 * Math.cos(sp) + z0 * Math.sin(sp) + (1 - P.fold) * 9 + P.flower * 4, z = -r0 * Math.sin(sp) + z0 * Math.cos(sp) - 27 - P.flower * 7; return [B.ex + ca * r * Tb, B.ey + (sa * r - z) * Tb]; };
+    if (n == null) return at(s0, v0); for (let i = 0; i <= n; i++) out.push(at(lerp(s0, s1, i / n), v0)); for (let i = n; i >= 0; i--) out.push(at(lerp(s0, s1, i / n), v1)); return out; }
+  function poly(c, pts) { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); }
+  function paint2DBody(c, FX, m, X, Y, T, t) { const B = bodyView(FX, m, X, Y, T), P = B.P, Tb = B.Tb, ex = B.ex, ey = B.ey, lit = 1 - P.dim, bodyA = 1 - sm((P.inside - 0.25) / 0.6), HZ = 24 * Tb * (1 - 0.3 * P.flower), RXp = 10.5 * Tb * (1 - 0.12 * P.flower), ins = sm(P.inside);   /* (the flower: a smaller closed bud) */
+    c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+    // the sky behind him: a feathered violet-pink bank
+    if (typeof glowSprite === 'function') { c.globalCompositeOperation = 'lighter'; for (const [dx, dy, r, col, al] of [[0, 4, 46, '#5A2E6A', 0.45], [-17, 18, 24, '#C98AB4', 0.2], [18, 16, 26, '#C98AB4', 0.18], [0, 26, 30, '#7C3E74', 0.25]]) { c.globalAlpha = al * (1 - 0.6 * P.trueK) * (0.55 + 0.45 * lit); blitSized(c, glowSprite(col), ex + dx * Tb - r * Tb, ey + dy * Tb - r * Tb, 2 * r * Tb, 2 * r * Tb); } c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
+    const rib = (az, front) => { const pts = ribPts2D(B, az, P, 0, 1, 0, 1, 18), a0 = ribPts2D(B, az, P, 0.5, 0, 0, 0), a1 = ribPts2D(B, az, P, 0.5, 0, 1, 1), g = c.createLinearGradient(a0[0], a0[1], a1[0], a1[1]), b0 = lerpC(front ? BONE_HI : BONE, '#5A5466', P.dim), b1 = lerpC(front ? BONE_D : '#7E7768', '#3E3A4A', P.dim);
+      g.addColorStop(0, b1); g.addColorStop(0.35, b0); g.addColorStop(1, lerpC(b1, '#E8C8C8', 0.25)); poly(c, pts); c.fillStyle = g; c.fill(); c.strokeStyle = rgba(GOLD, 0.75 * lit + 0.25); c.lineWidth = Math.max(1, Tb * 0.22); c.stroke();
+      // the inner face: a band of pointed doorways holding cities (warm), seas (mint) and lit doors; two flat disc eyes
+      if (Tb > 1.6) for (let i = 0; i < 14; i++) { const s = 0.12 + i * 0.055, p = ribPts2D(B, az, P, s, 0, 0.62, 0.62), w = Tb * 1.3, h = Tb * 2.4, k = (i * 7 + Math.round(az * 3)) % 5; c.fillStyle = '#1E1426'; c.beginPath(); c.moveTo(p[0] - w / 2, p[1] + h / 2); c.lineTo(p[0] - w / 2, p[1] - h * 0.1); c.quadraticCurveTo(p[0], p[1] - h * 0.75, p[0] + w / 2, p[1] - h * 0.1); c.lineTo(p[0] + w / 2, p[1] + h / 2); c.closePath(); c.fill();
+          c.fillStyle = k < 2 ? rgba(CORAL_HI, 0.85 * lit + 0.1) : k < 4 ? rgba(MINT, 0.7 * lit + 0.1) : rgba(GOLD_HI, 0.9 * lit); c.fillRect(p[0] - w * 0.3, p[1] + h * (k < 2 ? 0.05 : 0.25), w * 0.6, h * (k < 2 ? 0.4 : 0.2)); if (k >= 2 && k < 4) c.fillRect(p[0] - w * 0.05, p[1] - h * 0.3, w * 0.1, h * 0.6); }
+      for (const s of [0.4, 0.67]) { const p = ribPts2D(B, az, P, s, 0, 0.36, 0.36), r = Tb * 1.3; c.fillStyle = rgba(lerpC(MINT_HI, '#6C7A78', P.dim), 1); c.beginPath(); c.ellipse(p[0], p[1], r * 1.2, r * 0.7, 0, 0, TAU); c.fill(); c.strokeStyle = GOLD; c.lineWidth = Math.max(1, Tb * 0.18); c.stroke(); } };
+    for (const az of [232, 308].map(d => d * PI / 180)) rib(az, false);
+    if (bodyA > 0.02) { c.globalAlpha = bodyA; c.beginPath(); c.moveTo(ex, ey - HZ); c.bezierCurveTo(ex + RXp * 1.25, ey - HZ * 0.55, ex + RXp * 1.15, ey + HZ * 0.5, ex, ey + HZ); c.bezierCurveTo(ex - RXp * 1.15, ey + HZ * 0.5, ex - RXp * 1.25, ey - HZ * 0.55, ex, ey - HZ); c.closePath();
+      const g = c.createRadialGradient(ex - RXp * 0.45, ey - HZ * 0.25, Tb, ex, ey, HZ * 1.05); g.addColorStop(0, '#3A2C52'); g.addColorStop(0.45, '#15101F'); g.addColorStop(1, '#050309'); c.fillStyle = g; c.fill(); c.strokeStyle = PLUM_HI; c.lineWidth = Math.max(1, Tb * 0.16); c.stroke();
+      c.strokeStyle = rgba('#6A5A8A', 0.45); c.lineWidth = Math.max(1, Tb * 0.12); for (const f of [-0.62, -0.3, 0.3, 0.62]) { c.beginPath(); c.moveTo(ex, ey - HZ); c.quadraticCurveTo(ex + RXp * f * 1.6, ey - HZ * 0.1, ex + RXp * f * 0.7, ey + HZ * 0.82); c.stroke(); }
+      if (P.split > 0.03) { const w = RXp * (0.3 + 0.25 * P.bloom) * P.split; c.beginPath(); c.moveTo(ex, ey - HZ * 0.86); c.quadraticCurveTo(ex + w, ey - HZ * 0.1, ex, ey + HZ * 0.38); c.quadraticCurveTo(ex - w, ey - HZ * 0.1, ex, ey - HZ * 0.86); c.closePath(); const g2 = c.createRadialGradient(ex, ey - HZ * 0.15, 1, ex, ey - HZ * 0.15, HZ * 0.6); g2.addColorStop(0, rgba('#B48AE0', 0.9 * lit + 0.1)); g2.addColorStop(0.6, '#3A1E5A'); g2.addColorStop(1, '#160A28'); c.fillStyle = g2; c.fill(); c.strokeStyle = rgba(GOLD, 0.7); c.lineWidth = Math.max(1, Tb * 0.14); c.stroke();
+        c.fillStyle = rgba(BONE_HI, 0.9 * lit); for (let i = 0; i < 22; i++) { const s = Math.max(1, Tb * (i % 4 ? 0.12 : 0.24)); c.fillRect(ex + ((i * 37) % 17 / 17 - 0.5) * w * 0.9, ey - HZ * (0.7 - ((i * 53) % 19) / 19 * 0.95), s, s); } c.fillStyle = rgba(GOLD_HI, 0.9 * lit); c.beginPath(); c.ellipse(ex, ey - HZ * 0.05, w * 0.5, w * 0.16, 0, 0, TAU); c.fill(); }
+      c.globalAlpha = 1; }
+    // the limbs: twelve black spires under the egg, gold collars, lit lancets
+    if (bodyA > 0.02) for (let i = 0; i < 12; i++) { const a = i * PI / 6 + PI / 12, L = (15 + 4 * Math.max(0, Math.sin(a)) + (i % 2 ? 0 : 2.4)) * (1 - 0.8 * P.inside) * lerp(0.62, 1, P.trueK), x0 = ex + Math.cos(a) * 3.2 * Tb, y0 = ey + HZ - Tb * 0.8 + Math.sin(a) * 2.4 * Tb * 0.4, x1 = x0 + Math.cos(a) * L * 0.3 * Tb, y1 = y0 + L * Tb, w = Tb * (i % 2 ? 0.9 : 1.25);
+      c.beginPath(); c.moveTo(x0 - w, y0); c.lineTo(x1, y1); c.lineTo(x0 + w, y0); c.closePath(); const g = c.createLinearGradient(x0 - w, y0, x0 + w, y0); g.addColorStop(0, '#2A2238'); g.addColorStop(0.5, '#0B0812'); g.addColorStop(1, '#1A1426'); c.fillStyle = g; c.fill();
+      for (const f of [0.12, 0.3, 0.48]) { const xx = lerp(x0, x1, f), yy = lerp(y0, y1, f), ww = w * (1 - f); c.strokeStyle = rgba(GOLD, 0.85); c.lineWidth = Math.max(1, Tb * 0.16); c.beginPath(); c.moveTo(xx - ww, yy); c.lineTo(xx + ww, yy); c.stroke(); c.fillStyle = rgba(GOLD_HI, 0.7 * lit); c.fillRect(xx - ww * 0.15, yy + Tb * 0.4, ww * 0.3, Tb * 1.1); } }
+    for (const az of [180, 0, 128, 52].map(d => d * PI / 180)) rib(az, true);
+    // the three rings and their jellyfish organs (phase 3: enormous watchful discs)
+    [[-16.5, 9.5, -9], [17, 11, -18], [15, 7.5, 15]].forEach((p, i) => { const sk = [[-10.5, -9, 17], [0, -13, 25], [10.5, -9, 17]][i], k = ins, x = B.L.X + lerp(p[0], sk[0], k) * Tb, y = B.L.Y + (lerp(EGG.y + p[1], sk[1], k) - lerp(EGG.z + p[2], sk[2], k)) * Tb, r = 6.6 * Tb * (1 + 0.2 * k);
+      if (k < 0.6) { const jr = Tb * 2.6 * (1 - k); c.strokeStyle = rgba(MINT, 0.5 * lit + 0.1); c.lineWidth = Math.max(1, Tb * 0.12); for (let q = 0; q < 7; q++) { const xx = x + (q - 3) * jr * 0.28; c.beginPath(); c.moveTo(xx, y); c.quadraticCurveTo(xx + Math.sin(t * 0.8 + q) * Tb, y + jr * 1.4, xx + (q - 3) * Tb * 0.3, y + jr * 2.6); c.stroke(); }
+        const g = c.createRadialGradient(x, y - jr * 0.2, jr * 0.1, x, y, jr); g.addColorStop(0, rgba(MINT_HI, 0.95 * lit + 0.05)); g.addColorStop(0.55, rgba('#2F8A7E', 0.85)); g.addColorStop(1, rgba(MINT_HI, 0.9 * lit + 0.1)); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, jr, jr * 0.75, 0, PI, TAU); c.ellipse(x, y, jr, jr * 0.32, 0, 0, PI); c.fill(); }
+      c.strokeStyle = GOLD; c.lineWidth = Math.max(1.5, Tb * 0.34); c.beginPath(); c.ellipse(x, y, r, r * lerp(0.42, 1, k), 0.2 * (i - 1) * (1 - k), 0, TAU); c.stroke(); c.strokeStyle = rgba(GOLD_HI, 0.6); c.lineWidth = Math.max(1, Tb * 0.1); c.beginPath(); c.ellipse(x, y, r * 0.92, r * 0.92 * lerp(0.42, 1, k), 0.2 * (i - 1) * (1 - k), 0, TAU); c.stroke();
+      if (k > 0.5) { const dr = r * 0.85 * sm((k - 0.5) / 0.5); c.fillStyle = rgba(lerpC(MINT_HI, '#7C8C8A', P.dim), 1 - 0.5 * (P.discDim || 0)); c.beginPath(); c.arc(x, y, dr, 0, TAU); c.fill(); c.fillStyle = '#2E6F66'; c.beginPath(); c.ellipse(x + P.look[0] * dr * 0.3, y + P.look[1] * dr * 0.22, dr * 0.36, dr * 0.22, 0, 0, TAU); c.fill(); } });
+    c.restore(); }
+  function paint2DNear(c, FX, m, X, Y, T, t) { const B = bodyView(FX, m, X, Y, T), P = B.P, Tb = B.Tb, ex = B.ex, ey = B.ey, lit = 1 - P.dim, HZ = 24 * Tb;
+    if (!(P.lower > 0.05)) return; c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+    // the two lowered rib arms: tapering ivory blades from the front ribs' shoulders down to their tips on the floor (gold collars; the wound's crack)
+    for (let i = 0; i < 2; i++) { const sg = i ? 1 : -1, sh = ribPts2D(B, (i ? 52 : 128) * PI / 180, P, 0.42, 0, 0.25, 0.25), tx = X + P.tips[i][0] * T, ty = Y + (P.tips[i][1] - 6 * P.armLift[i]) * T - (1 - P.lower) * 9 * T, sx0 = lerp(sh[0], tx, 0), sy0 = sh[1], elx = (sx0 + tx) / 2 + sg * 3 * T, ely = (sy0 + ty) / 2 - 3 * T;
+      const N = 14, L = [], R = []; for (let k = 0; k <= N; k++) { const u = k / N, x = (1 - u) * (1 - u) * sx0 + 2 * u * (1 - u) * elx + u * u * tx, y = (1 - u) * (1 - u) * sy0 + 2 * u * (1 - u) * ely + u * u * ty, dx = 2 * (1 - u) * (elx - sx0) + 2 * u * (tx - elx), dy = 2 * (1 - u) * (ely - sy0) + 2 * u * (ty - ely), dl = Math.hypot(dx, dy) || 1, w = T * lerp(1.15, 0.08, Math.pow(u, 0.8)); L.push([x - dy / dl * w, y + dx / dl * w]); R.push([x + dy / dl * w, y - dx / dl * w]); }
+      poly(c, L.concat(R.reverse())); const g = c.createLinearGradient(sx0, sy0, tx, ty); g.addColorStop(0, lerpC(BONE_D, '#4A4656', P.dim)); g.addColorStop(0.5, lerpC(BONE_HI, '#5A5466', P.dim)); g.addColorStop(1, lerpC(BONE, '#5A5466', P.dim)); c.fillStyle = g; c.fill(); c.strokeStyle = '#2A2233'; c.lineWidth = Math.max(1.5, T * 0.06); c.stroke();
+      R.reverse(); c.strokeStyle = rgba(GOLD, 0.9); c.lineWidth = Math.max(1.5, T * 0.12); for (const k of [2, 7, 11]) { c.beginPath(); c.moveTo(L[k][0], L[k][1]); c.lineTo(R[k][0], R[k][1]); c.stroke(); }
+      if (i === WOUND_ARM) { c.strokeStyle = rgba(GOLD_HI, 0.6 + 0.4 * P.wound); c.lineWidth = Math.max(1.5, T * 0.2); const a = L[8], b = R[9], d = L[10]; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo((b[0] + a[0]) / 2 + T * 0.3, (b[1] + a[1]) / 2); c.lineTo(d[0], d[1]); c.stroke(); } }
+    // the heart on its cord, in its gold cage (it splits at zero)
+    const hy = Y - HEARTZ * T - (1 - P.lower) * 9 * T; c.strokeStyle = '#0E0B16'; c.lineWidth = Math.max(2, T * 0.45); c.beginPath(); c.moveTo(ex, ey + HZ * 0.95); c.quadraticCurveTo(X, hy - 5 * T, X, hy - 1.5 * T); c.stroke();
+    const hs = P.heartSplit * T; for (const sg of [-1, 1]) { const cx = X + sg * (0.02 * T + hs), g = c.createRadialGradient(cx, hy - T * 0.4, T * 0.1, cx, hy, T * 1.6); g.addColorStop(0, rgba(lerpC(MINT_HI, '#9AA8A6', P.dim), 1)); g.addColorStop(0.6, rgba(lerpC('#3E9C8E', '#5A6664', P.dim), 1)); g.addColorStop(1, rgba(lerpC(MINT_HI, '#7C8C8A', P.dim), 1)); c.fillStyle = g; c.beginPath(); c.ellipse(cx, hy, T * 0.8, T * 1.6, 0, sg < 0 ? PI / 2 : -PI / 2, sg < 0 ? PI * 1.5 : PI / 2); c.fill(); c.strokeStyle = rgba(GOLD, 0.9); c.lineWidth = Math.max(1, T * 0.06); c.stroke(); }
+    c.strokeStyle = GOLD; c.lineWidth = Math.max(1.5, T * 0.16); c.beginPath(); c.ellipse(X, hy, T * 2.2, T * 0.9, 0, 0, TAU); c.stroke(); for (const sg of [-1, 1]) { c.beginPath(); c.moveTo(X + sg * T * 2.2, hy); c.quadraticCurveTo(X + sg * T * 1.8, hy - T * 2.6, X, hy - T * 2.9); c.stroke(); }
+    c.globalCompositeOperation = 'lighter'; if (typeof glowSprite === 'function') { c.globalAlpha = 0.3 * lit; blitSized(c, glowSprite(MINT), X - T * 2.6, hy - T * 2.6, T * 5.2, T * 5.2); }
+    c.restore(); }
+  function lerpC(a, b, u) { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), f = (s) => Math.round(lerp((A >> s) & 255, (B >> s) & 255, cl(u))); return '#' + ((1 << 24) | (f(16) << 16) | (f(8) << 8) | f(0)).toString(16).slice(1); }
+  return DEF;
+})());

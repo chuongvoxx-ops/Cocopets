@@ -12,7 +12,7 @@ const RIFT_PLAN = [
   { id: 'basilica', n: 9, name: 'The Basilica of the Veiled Eye', lvl: 85, region: 'The petrified sanctuary', sigil: 'Veil', gate: { anima: 'libra', name: 'The Suspended Garden', what: 'Guide a pearl by balancing a board', mins: '3–5' }, icon: 'eye' },
   { id: 'colours', n: 10, name: 'The Sea of Fallen Colours', lvl: 90, region: 'The stellar sea', sigil: 'Balance', gate: { anima: 'sagittarius', name: "The Archer's Horizon", what: 'Reflected trick shots', mins: '3–5' }, icon: 'pool' },
   { id: 'choir', n: 11, name: 'The Choir Before Creation', lvl: 95, region: 'The primordial heights', sigil: 'Rhythm', gate: { anima: 'leo', name: 'The Crown Chase', what: 'Cooperative tag', mins: '3–5' }, icon: 'spire' },
-  { id: 'threshold', n: 12, name: 'The Threshold of All Doors', lvl: 100, region: 'The final threshold', sigil: 'Key', gate: { anima: 'aries', name: "The Ram's Switchyard", what: 'Route a moving astral cart', mins: '3–5' }, icon: 'doors' },
+  { id: 'threshold', n: 12, name: 'The Cathedral of Uncreation', lvl: 100, region: 'The swallowed mountain', sigil: 'Passage', gate: null, icon: 'egg' },   /* v484 XC: Rift 12 built (20zzk): the id stays 'threshold' (a save's seal, checkpoint and map unlock carry over; formerly "The Threshold of All Doors", sigil "Key"); no gate of its own: the Aries gate is the Caldera's Ramforge */
   { id: 'rlyeh', n: 13, name: "R'lyeh Above the World", lvl: 100, region: 'The sky wound', sigil: null, gate: null, icon: 'city', final: true },
   /* (v386) Rift 0, the introductory rift: open from the start, its seal kept apart from the twelve (no constellation gate, no
      Tower floors behind it, Rift 1 keeps its own rule). Kept last in the list so the twelve keep their places (RIFT_PLAN[n]) */
@@ -53,6 +53,8 @@ function riftIconSVG(icon, sealed, big) {
     pool: `<ellipse cx="30" cy="36" rx="22" ry="9" fill="${c}" stroke="#2B2433" stroke-width="2.5"/><path d="M22 28l2-8 2 8M36 30l2-10 2 10" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>`,
     spire: `<path d="M24 48l6-36 6 36z" fill="${c}" stroke="#2B2433" stroke-width="2.5" stroke-linejoin="round"/><path d="M26 40h8M27 32h6M28 24h4" stroke="${k}" stroke-width="2"/>`,
     doors: `${[0, 1, 2].map(i => `<rect x="${10 + i * 15}" y="18" width="10" height="28" rx="5" fill="${c}" stroke="#2B2433" stroke-width="2.5"/>`).join('')}`,
+    /* v484 XC: the Cathedral of Uncreation: a split egg, two ribs round a black opening, a gold path */
+    egg: `<path d="M27 8C15 12 8 26 9 40c1 6 4 10 8 12l10-4z" fill="${sealed ? c : '#E5DFC9'}" stroke="#2B2433" stroke-width="2.5" stroke-linejoin="round"/><path d="M33 8c12 4 19 18 18 32-1 6-4 10-8 12l-10-4z" fill="${sealed ? c : '#E5DFC9'}" stroke="#2B2433" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="30" cy="34" rx="8" ry="13" fill="#171222" stroke="#2B2433" stroke-width="2"/><path d="M19 22q-5 12 1 24M41 22q5 12-1 24" fill="none" stroke="${k}" stroke-width="2" stroke-linecap="round"/><path d="M28 54l2-12 2 12z" fill="#E6CD92" stroke="#2B2433" stroke-width="1.2" stroke-linejoin="round"/><circle cx="30" cy="27" r="1.6" fill="#9CF0DE"/>`,
     caldera: `<path d="M6 50l14-26h20l14 26z" fill="#3A2A30" stroke="#2B2433" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 24q10 6 20 0" fill="none" stroke="#FF6A1E" stroke-width="3"/><path d="M27 30l3 14 3-14" fill="#FF8A3D" stroke="#2B2433" stroke-width="1.5"/><path d="M14 44l4-9 3 9z M42 44l3-8 4 8z" fill="${c}" stroke="#2B2433" stroke-width="1.6"/>`,
     city: `<path d="M8 48l8-22 6 10 8-28 8 30 6-12 8 22z" fill="#1C3A2E" stroke="#2B2433" stroke-width="2.5" stroke-linejoin="round"/><circle cx="30" cy="14" r="4" fill="#7FFFD4"/>`,
   }[icon] || '';
@@ -136,11 +138,11 @@ function riftFinish(win, msg, data) {
     else { const RP = RS.replay || (RS.replay = {}); if (last) delete RP[R.id]; else RP[R.id] = Math.min(Rf.stages.length - 1, R.stage + 1); }
     if (last) {
       if (!riftSealed(R.id)) { sealedNow = true; gemsWon.push(...gemDrops('seal')) /* v480 MG */; RS.seals[R.id] = 1; RS.prog[R.id] = 0; st.crystals = (st.crystals || 0) + 300; st.pearls = (st.pearls || 0) + 30; lines.push([ICON.crystal, '+300 crystals for the seal']); lines.push([ICON.pearl, '+30 pearls']);
-        const SPECIAL = { colours: 'orbit', basilica: 'veil', choir: 'bell', caldera: 'ember', belfry: 'tide' /* v391 B1 */ }[R.id], acc = SPECIAL === 'ember' ? rollAccessory(1, { r: 2, t: ACC_SPECIAL.ember.t }) /* (QA v386: Rift 0's charm a beginner's reward: Rare, starter stats) */ : SPECIAL ? rollAccessory(Math.round(Rf.lvl / 2), { bonus: 30, min: 4, t: ACC_SPECIAL[SPECIAL].t }) : rollAccessory(Math.round(Rf.lvl / 2), { bonus: 20, min: 2 }); if (SPECIAL) acc.sp = SPECIAL; acc.n = `${Rf.sigil} ${acc.n || ''}`.trim(); const got = accBank([acc]); got.kept.forEach(a => lines.push([accSVG(a), a.sp ? `${ACC_R[a.r].name} ${accName(a)}: ${ACC_SPECIAL[a.sp].what}` : `A ${Rf.sigil}-themed accessory: ${ACC_R[a.r].name} ${accName(a)}`]));
+        const SPECIAL = { colours: 'orbit', basilica: 'veil', choir: 'bell', caldera: 'ember', belfry: 'tide' /* v391 B1 */, threshold: 'halo' /* v484 XC: the Unborn Halo */ }[R.id], acc = SPECIAL === 'ember' ? rollAccessory(1, { r: 2, t: ACC_SPECIAL.ember.t }) /* (QA v386: Rift 0's charm a beginner's reward: Rare, starter stats) */ : SPECIAL ? rollAccessory(Math.round(Rf.lvl / 2), { bonus: 30, min: 4, t: ACC_SPECIAL[SPECIAL].t }) : rollAccessory(Math.round(Rf.lvl / 2), { bonus: 20, min: 2 }); if (SPECIAL) acc.sp = SPECIAL; acc.n = `${Rf.sigil} ${acc.n || ''}`.trim(); const got = accBank([acc]); got.kept.forEach(a => lines.push([accSVG(a), a.sp ? `${ACC_R[a.r].name} ${accName(a)}: ${ACC_SPECIAL[a.sp].what}` : `A ${Rf.sigil}-themed accessory: ${ACC_R[a.r].name} ${accName(a)}`]));
         const PL = RIFT_PLAN.find(r => r.id === R.id);
         if (PL.zero) { lines.push([ICON.trophy, `The ${Rf.sigil} Sigil is yours: the caldera is sealed`]); if (PL.gate && RIFT_GATES[PL.id]) lines.push([ICON.door, `${PL.gate.name} is open: a trial for the ${ANIMAS[PL.gate.anima].name}`]); }   // v435 AG
-        else { lines.push([ICON.trophy, `The ${Rf.sigil} Sigil joins the lattice (${sealCount()}/12)`]); lines.push([ICON.door, `${PL.gate.name} is open: a trial for the ${ANIMAS[PL.gate.anima].name}`]); }
-        const nx = PL.zero ? null : RIFT_PLAN[Rf.n]; if (PL.zero) lines.push([ICON.map, riftOpen('belfry') ? 'The Drowned Belfry is open on the map' : 'The Drowned Belfry opens once Tower floor 10 is beaten']); if (nx) lines.push([ICON.map, `${nx.name} is open on the map`]); if (sealCount() >= 12) { RS.rlyeh = 1; lines.push([ICON.star, "R'lyeh rises above the world"]); } }
+        else { lines.push([ICON.trophy, `The ${Rf.sigil} Sigil joins the lattice (${sealCount()}/12)`]); if (PL.gate) /* v484 XC: Rift 12 has no gate of its own */ lines.push([ICON.door, `${PL.gate.name} is open: a trial for the ${ANIMAS[PL.gate.anima].name}`]); }
+        const nx = PL.zero || (RIFT_PLAN[Rf.n] || {}).final /* v484 XC: R'lyeh has its own line below */ ? null : RIFT_PLAN[Rf.n]; if (PL.zero) lines.push([ICON.map, riftOpen('belfry') ? 'The Drowned Belfry is open on the map' : 'The Drowned Belfry opens once Tower floor 10 is beaten']); if (nx) lines.push([ICON.map, `${nx.name} is open on the map`]); if (sealCount() >= 12) { RS.rlyeh = 1; lines.push([ICON.star, "R'lyeh rises above the world"]); } }
       else { st.crystals = (st.crystals || 0) + 60; lines.push([ICON.crystal, '+60 crystals (the rift is already sealed)']); }
     }
     /* v480 MG: a cleared stage before the last pays the crystals the arcade stages used to (CRYSTALS_PER_STAGE), and, with
@@ -151,7 +153,7 @@ function riftFinish(win, msg, data) {
   } else { addXP(3); lines.push([ICON.heart, '+3 bond for trying']); }
   saveSoon(); updateHud();
   const nextStage = win && !last ? R.stage + 1 : null;
-  setTimeout(() => {
+  const showEnd = () => {   /* v484 XC: named, so Rift 12's reveal (below) can play before it */
     if (!arc.open) return;
     arcPanel.innerHTML = `<div class="ar-card end dun-end"><p class="eyebrow">${esc(Rf.name)} · ${riftStageLabel(Rf, R.stage)}</p><h2>${win ? (last ? (sealedNow ? 'The rift is sealed!' : 'Sealed again') : R.kind === 'boss' ? `${esc(S.bossName)} defeated!` : R.kind === 'fight' ? 'Dungeon cleared!' : 'Puzzle solved!') : 'The party fell'}</h2>
       ${win ? '' : `<p class="ar-goal">${esc(msg || 'The stage restarts from its start; the earlier stages stay done.')}</p>`}
@@ -159,7 +161,11 @@ function riftFinish(win, msg, data) {
       <ul class="rewards">${lines.map(l => `<li>${l[0] || ''}<span>${esc(l[1])}</span></li>`).join('')}</ul>
       <div class="ar-row"><button class="btn" type="button" data-arc="map">${ICON.door}Lobby</button><button class="btn" type="button" data-arc="retry">${win ? 'Replay stage' : 'Retry'}</button>${nextStage != null ? `<button class="btn primary" type="button" data-arc="next">${esc(Rf.stages[nextStage].name)}${ICON.play}</button>` : ''}</div></div>`;
     arcPanel.hidden = false; if (win) sfx.fanfare();
-  }, win ? 450 : 650);
+  };
+  /* v484 XC: the twelfth rift's first seal: the reveal of R'lyeh plays before the end panel (skippable). The seal, the reward
+     and st.rift.rlyeh are already set above and written now, so a skip, a reload or a closed app loses nothing */
+  if (sealedNow && R.id === 'threshold' && typeof CATH_FINALE !== 'undefined' && CATH_FINALE.reveal) { try { saveLocalNow(); } catch (e) {} setTimeout(() => { if (!arc.open) return; try { CATH_FINALE.reveal({ rlyeh: !!RS.rlyeh, seals: sealCount() }, showEnd); } catch (e) { showEnd(); } }, 450); }
+  else setTimeout(showEnd, win ? 450 : 650);
 }
 
 /* ---- the Anima gates: short pet activities, one beside each rift ---- */

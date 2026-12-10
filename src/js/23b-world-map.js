@@ -16,7 +16,7 @@ const WorldMap = (() => {
   /* ---- where everything is ---- */
   const PLACES = {
     town: { x: 400, y: 825, name: 'Pocket Town' }, tower: { x: 868, y: 540, name: 'Tower of Oblivion' }, great: { x: 600, y: 62, name: 'The Great Rift' },
-    rifts: { caldera: { x: 820, y: 190 }, belfry: { x: 176, y: 748 }, garden: { x: 520, y: 1040 }, dunes: { x: 850, y: 1000 }, sepulchre: { x: 985, y: 760 }, aurora: { x: 262, y: 330 }, yuggoth: { x: 900, y: 300 }, library: { x: 250, y: 1000 }, moon: { x: 1080, y: 1180 }, basilica: { x: 700, y: 420 }, colours: { x: 1050, y: 170 }, choir: { x: 560, y: 230 }, threshold: { x: 480, y: 92 }, rlyeh: { x: 600, y: 28 } },
+    rifts: { caldera: { x: 820, y: 190 }, belfry: { x: 176, y: 748 }, garden: { x: 520, y: 1040 }, dunes: { x: 850, y: 1000 }, sepulchre: { x: 985, y: 760 }, aurora: { x: 262, y: 330 }, yuggoth: { x: 900, y: 300 }, library: { x: 250, y: 1000 }, moon: { x: 1080, y: 1180 }, basilica: { x: 700, y: 420 }, colours: { x: 1050, y: 170 }, choir: { x: 560, y: 230 }, threshold: { x: 442, y: 96 /* v484 XC: 480, 92: the egg mountain is broader and taller than the old ring of doors: clear of the Great Rift's west end */ }, rlyeh: { x: 600, y: 28 } },
     gates: { belfry: { x: 244, y: 800 }, garden: { x: 604, y: 1112 }, dunes: { x: 924, y: 1080 }, sepulchre: { x: 1004, y: 846 }, aurora: { x: 336, y: 404 }, yuggoth: { x: 964, y: 382 }, library: { x: 326, y: 1066 }, moon: { x: 1014, y: 1262 }, basilica: { x: 768, y: 486 }, colours: { x: 1100, y: 98 }, choir: { x: 646, y: 294 }, threshold: { x: 394, y: 126 }, caldera: { x: 728, y: 150 } /* v435 AG: the Gate of Aries, beside Rift 0 */ },
     extras: [
       { name: 'Harborlight', x: 300, y: 610, kind: 'port', note: 'a fishing port on the bay' }, { name: 'Fernway', x: 570, y: 900, kind: 'village', note: 'a village in the hollow' }, { name: 'Cinderpass', x: 740, y: 300, kind: 'pass', note: 'the high road north' },
@@ -254,16 +254,35 @@ const WorldMap = (() => {
         c.fillStyle = ICYL(c, px - w - 1, px + w + 1, '#F2EAD6'); c.beginPath(); c.ellipse(px, top, w + 1, 1.8, 0, 0, TAU); c.fill(); IINK(c, 0.8); });
       glowAt(c, 0, -76, 16, '#FFE37A', 0.85); c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(255,230,140,.6)'; c.lineWidth = 1; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, -76, 6 + i * 4, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); } c.restore();
       c.restore(); },
-    // the Threshold of All Doors: a ring of standing doors on a round stone dais, each door open on a light of its own
-    threshold(c, x, y) { c.save(); c.translate(x, y); IGND(c, 0, 8, 62, 20, '#2E3058', 0.7); ISH(c, 6, 9, 50, 12);
-      c.fillStyle = ILG(c, 0, -12, 0, 20, [[0, '#4A4C78'], [1, '#1E2040']]); c.beginPath(); c.ellipse(0, 6, 48, 16, 0, 0, TAU); c.fill(); IINK(c, 1.2); c.fillStyle = ILG(c, 0, -10, 0, 14, [[0, '#6A6C9E'], [1, '#2E3058']]); c.beginPath(); c.ellipse(0, 3, 44, 13.5, 0, 0, TAU); c.fill(); IINK(c, 0.9);
-      c.strokeStyle = 'rgba(200,210,255,.45)'; c.lineWidth = 0.8; c.beginPath(); c.ellipse(0, 3, 22, 6.5, 0, 0, TAU); c.stroke(); glowAt(c, 0, 2, 18, '#BFE6FF', 0.4);
-      const doors = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.26; doors.push([Math.cos(a) * 33, Math.sin(a) * 9.5, a]); } doors.sort((p, q) => p[1] - q[1]);
-      const LIT = ['#A8DEF2', '#FFD27A', '#FF9BD2', '#8FE0A6', '#C8A8FF', '#FFFFFF'];
-      doors.forEach(([px, py, a], i) => { const sw = 0.55 + 0.45 * Math.abs(Math.cos(a)) * 0 + 0.45, w = 6.2, h = 24;
-        c.fillStyle = ILG(c, px - w, 0, px + w, 0, [[0, '#F0F2F8'], [0.6, '#B8BCD0'], [1, '#7A7E98']]); c.beginPath(); c.moveTo(px - w, py); c.lineTo(px - w, py - h + 5); c.quadraticCurveTo(px - w, py - h, px, py - h - 1); c.quadraticCurveTo(px + w, py - h, px + w, py - h + 5); c.lineTo(px + w, py); c.closePath(); c.fill(); IINK(c, 1);
-        const col = LIT[Math.round((a / TAU) * 6) % 6]; glowAt(c, px, py - 10, 9, col, 0.6); c.fillStyle = ILG(c, px, py - h + 3, px, py, [[0, '#FFFFFF'], [0.5, col], [1, shade(col, 0.6)]]); c.beginPath(); c.moveTo(px - w + 2.2, py); c.lineTo(px - w + 2.2, py - h + 6); c.quadraticCurveTo(px - w + 2.2, py - h + 2.5, px, py - h + 2); c.quadraticCurveTo(px + w - 2.2, py - h + 2.5, px + w - 2.2, py - h + 6); c.lineTo(px + w - 2.2, py); c.closePath(); c.fill();
-        c.fillStyle = 'rgba(40,30,60,.55)'; IP(c, [[px + w - 2.2, py], [px + w - 2.2, py - h + 6], [px + w + 3, py - h + 4], [px + w + 3, py - 1]]); c.fill(); IINK(c, 0.6); c.fillStyle = '#C7943E'; c.beginPath(); c.arc(px + w + 1.8, py - 11, 0.8, 0, TAU); c.fill(); });
+    // v484 XC: the Cathedral of Uncreation (Rift 12, id 'threshold'; it was the Threshold of All Doors' ring of doors): a split
+    // ivory mountain shaped like a broken egg, cracked with gold; six curved ribs, three a side, round a black circular opening;
+    // an inverted city hanging inside it; a slender golden path running from Gaia into its centre; a patch of ordinary grass
+    // afloat above it, its roots toward a star
+    threshold(c, x, y) { c.save(); c.translate(x, y); c.scale(0.72, 0.72); IGND(c, 0, 9, 66, 19, '#C9C2AC', 0.6); ISH(c, 6, 11, 52, 12, 0.3);
+      glowAt(c, 0, -30, 60, '#9CF0DE', 0.16);
+      // the black opening, far mint-lit spires deep inside it
+      c.fillStyle = IRG(c, 0, -34, 4, 0, -30, 36, [[0, '#241A38'], [0.7, '#120D1C'], [1, '#07050C']]); c.beginPath(); c.ellipse(0, -30, 28, 38, 0, 0, TAU); c.fill();
+      [[-9, -6], [6, -3], [-2, -12], [11, -10]].forEach(([a, b], i) => { glowAt(c, a, b, 5, '#9CF0DE', 0.35); c.fillStyle = '#1E3A3A'; IP(c, [[a - 1.6, b + 3], [a, b - 4 - (i % 2) * 2], [a + 1.6, b + 3]]); c.fill(); });
+      // the inverted city: its ground up against the shell, its spires hanging down, lit windows, two coral banners
+      c.fillStyle = ILG(c, 0, -62, 0, -34, [[0, '#7A6686'], [1, '#2A2238']]); IP(c, [[-19, -63], [-17, -52], [-14, -57], [-11, -44], [-8, -55], [-5, -48], [-2, -56], [0, -36], [3, -55], [6, -46], [9, -56], [12, -43], [15, -57], [17, -51], [19, -63]]); c.fill(); IINK(c, 0.8);
+      [[-11, -52], [-5, -54], [0, -48], [0, -42], [6, -52], [12, -50], [-15, -57], [15, -56]].forEach(([a, b]) => { c.fillStyle = '#FFD98A'; c.fillRect(a - 0.6, b - 1, 1.2, 2); }); glowAt(c, 0, -50, 17, '#FFC878', 0.32);
+      [[-13.5, -50, 5], [9, -49, 6]].forEach(([a, b, h]) => { c.fillStyle = '#E58A87'; IP(c, [[a - 1, b], [a + 1, b], [a + 1, b + h], [a, b + h - 1.5], [a - 1, b + h]]); c.fill(); });
+      // the golden path
+      c.fillStyle = ILG(c, 0, 26, 0, -20, [[0, '#FFF2B8'], [0.5, '#D9B25E'], [1, '#8A6A2E']]); IP(c, [[-5, 26], [5, 26], [0.7, -20], [-0.7, -20]]); c.fill(); IINK(c, 0.7); IHL(c, -1.5, 22, -0.3, -14, 0.5);
+      // the two halves of the shell, kintsugi-cracked
+      const half = s => { c.save(); c.scale(s, s > 0 ? 0.95 : 1);
+        c.fillStyle = ILG(c, -60, -70, -8, 0, [[0, s < 0 ? '#FBF7EA' : '#EDE7D2'], [0.5, '#E5DFC9'], [1, '#9A937C']]);
+        c.beginPath(); c.moveTo(-12, 10); c.bezierCurveTo(-60, 11, -68, -50, -24, -86); c.lineTo(-17, -77); c.lineTo(-24, -69); c.lineTo(-14, -62); c.lineTo(-23, -54); c.bezierCurveTo(-40, -34, -38, -8, -23, 3); c.closePath(); c.fill(); IINK(c, 1.2);
+        c.strokeStyle = '#B89A60'; c.lineWidth = 0.9; c.lineCap = 'round'; [[[-52, -30], [-44, -38], [-46, -50], [-37, -58]], [[-48, -14], [-40, -10], [-36, -20]], [[-41, -62], [-33, -66], [-31, -75]], [[-31, -1], [-38, -6]]].forEach(pts => { c.beginPath(); pts.forEach(([a, b], i) => i ? c.lineTo(a, b) : c.moveTo(a, b)); c.stroke(); });
+        IHL(c, -54, -22, -42, -60, 0.5); c.restore(); };
+      half(-1); half(1);
+      // six curved ribs, nested: bone, a gold edge
+      for (let k = 2; k >= 0; k--) for (const s of [-1, 1]) { const bx = s * (11 + k * 8), by = 9 - k * 1.5, ox = s * (30 + k * 9), tx = s * (7 + k * 6), ty = -46 - k * 10, my = (by + ty) / 2 + 4;
+        c.fillStyle = ILG(c, bx, 0, ox, 0, [[0, '#A9A28C'], [0.5, '#F4EFDD'], [1, '#D9D2BA']]); c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(ox * 1.16, my, tx, ty); c.quadraticCurveTo(ox * 0.9, my + 3, bx - s * 5.5, by + 1); c.closePath(); c.fill(); IINK(c, 1);
+        c.strokeStyle = '#B89A60'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(bx - s * 2.6, by); c.quadraticCurveTo(ox * 1.02, my + 1.5, tx, ty + 1.5); c.stroke(); }
+      // the floating grass and its star
+      c.fillStyle = '#6B5338'; IP(c, [[-8, -93], [8, -93], [3, -89], [0, -85], [-3, -89]]); c.fill(); IINK(c, 0.7); c.fillStyle = ILG(c, 0, -97, 0, -92, [[0, '#B6DC7A'], [1, '#5E9A4A']]); c.beginPath(); c.ellipse(0, -93.5, 9, 2.6, 0, 0, TAU); c.fill(); IINK(c, 0.7);
+      c.strokeStyle = '#8A6A44'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(0, -85); c.lineTo(0, -80); c.moveTo(-2, -88); c.lineTo(-3, -83); c.moveTo(2, -88); c.lineTo(3, -84); c.stroke(); glowAt(c, 0, -77, 6, '#FFFFFF', 0.9); c.fillStyle = '#FFFFFF'; IP(c, [[0, -80], [0.8, -77.8], [3, -77], [0.8, -76.2], [0, -74], [-0.8, -76.2], [-3, -77], [-0.8, -77.8]]); c.fill();
       c.restore(); },
     // (v386) the Blackfire Caldera: a broken volcanic cone of black basalt, its crater a lake of molten light, lava running
     // down its flanks in glowing seams, dark fire crystals breaking from its sides, smoke and embers over it
@@ -494,7 +513,7 @@ const WorldMap = (() => {
     road(c, bez([[tx + 36, ty - 4], [500, 790], [600, 760], [700, 700], [790, 640], [850, 580]]));
     const open = id => data.open && data.open[id];
     for (let i = 0; i < ORDER.length - 1; i++) { const a = RP[ORDER[i]], b = RP[ORDER[i + 1]], mid = [(a.x + b.x) / 2 + (i % 2 ? 40 : -40), (a.y + b.y) / 2 + (i % 3 ? -30 : 30)]; road(c, bez([[a.x, a.y + 10], mid, [b.x, b.y + 10]]), { w: 3, col: open(ORDER[i + 1]) ? 'rgba(255,227,122,.9)' : 'rgba(185,131,245,.55)', shadow: 'rgba(40,30,60,.3)', dash: [4, 7] }); }
-    const GORDER = ORDER.concat(RIFT_PLAN.some(r => r.id === 'caldera' && r.gate) ? ['caldera'] : []);   // v435 AG: the twelve gates and Rift 0's
+    const GORDER = ORDER.filter(id => (RIFT_PLAN.find(r => r.id === id) || {}).gate) /* v484 XC: a rift without a gate of its own (Rift 12) draws none */.concat(RIFT_PLAN.some(r => r.id === 'caldera' && r.gate) ? ['caldera'] : []);   // v435 AG: the twelve gates and Rift 0's
     GORDER.forEach(id => { const a = RP[id], b = PLACES.gates[id]; road(c, [[a.x, a.y + 8], [b.x, b.y + 6]], { w: 3, col: data.gates && data.gates[id] ? GOLD : data.seals && data.seals[id] ? 'rgba(255,255,255,.8)' : 'rgba(255,255,255,.3)', shadow: 'rgba(40,30,60,.25)', dash: [3, 5] }); });
     // the Tower of Oblivion on its crag
     const Tx = PLACES.tower.x, Ty = PLACES.tower.y + 42;
@@ -512,7 +531,7 @@ const WorldMap = (() => {
     serpent(c, 1000, 1420); whale(c, 60, 1300); whale(c, 1130, 640); boat(c, 60, 480); boat(c, 1140, 900, true); boat(c, 700, 1400); boat(c, 960, 60, true);
     // labels: seas and regions in italic, places on plaques
     label(c, 60, 1000, 'Rose Sea', { size: 24, color: '#1F4F4A', halo: 'rgba(200,235,225,.6)', rot: -1.2 }); label(c, 180, 520, 'Harbor Bay', { size: 15, color: '#1F4F4A', halo: 'rgba(200,235,225,.6)', rot: -0.5 }); label(c, 1140, 760, 'Endless Ocean', { size: 22, color: '#1F4F4A', halo: 'rgba(200,235,225,.6)', rot: 1.3 }); label(c, 600, 1440, 'The Tides of Time', { size: 22, color: '#1F4F4A', halo: 'rgba(200,235,225,.6)' }); label(c, 980, 1440, 'The Stellar Sea', { size: 18, color: '#1F4F4A', halo: 'rgba(200,235,225,.6)' });
-    [['Greenhollow', 480, 700], ['Mossgrove', 700, 860], ['Skyreach Peaks', 560, 380], ['The Polar Range', 280, 200], ['The Sunscorch', 920, 940], ['The Temporal Ruins', 980, 665], ['The Dream Archive', 240, 940], ['The Petrified Sanctuary', 730, 365], ['The Lunar Isles', 1080, 1100], ['The Crash Steppe', 900, 230], ['The Primordial Heights', 560, 160], ['The Final Threshold', 480, 40], ['Southern Marsh', 320, 1240], ['The Drowned Coast', 170, 690]].forEach(([t, x, y]) => label(c, x, y, t, { size: 15, w: 600, color: '#2E3A28', spacing: 1 }));
+    [['Greenhollow', 480, 700], ['Mossgrove', 700, 860], ['Skyreach Peaks', 560, 380], ['The Polar Range', 280, 200], ['The Sunscorch', 920, 940], ['The Temporal Ruins', 980, 665], ['The Dream Archive', 240, 940], ['The Petrified Sanctuary', 730, 365], ['The Lunar Isles', 1080, 1100], ['The Crash Steppe', 900, 230], ['The Primordial Heights', 560, 160], /* v484 XC: (the region label 'The Final Threshold', 480, 40, is gone: the egg mountain stands there, named by its plaque) */['Southern Marsh', 320, 1240], ['The Drowned Coast', 170, 690]].forEach(([t, x, y]) => label(c, x, y, t, { size: 15, w: 600, color: '#2E3A28', spacing: 1 }));
     { const p = RP.caldera; plaque(c, p.x, p.y + 26, 'The Blackfire Caldera', { size: 14, bg: recover('caldera') ? 'rgba(90,70,20,.92)' : 'rgba(46,40,52,.92)', color: recover('caldera') ? '#FFE9A8' : '#FFF8E8' }); plaque(c, p.x, p.y + 46, recover('caldera') ? 'Sealed' : 'Rift 0 · Lv 1', { size: 10, bg: 'rgba(0,0,0,.35)', border: 'rgba(0,0,0,0)', color: '#FFF8E8' }); }
     ORDER.forEach(id => { const p = RP[id], pl = RIFT_PLAN.find(r => r.id === id); plaque(c, p.x, p.y + 26, pl.name, { size: 14, bg: recover(id) ? 'rgba(90,70,20,.92)' : open(id) ? 'rgba(46,40,52,.92)' : 'rgba(40,36,46,.75)', color: recover(id) ? '#FFE9A8' : open(id) ? '#FFF8E8' : '#B9B2CC' }); plaque(c, p.x, p.y + 46, recover(id) ? 'Sealed' : open(id) ? `Rift ${pl.n} · Lv ${pl.lvl}` : `Seal rift ${pl.n - 1} first`, { size: 10, bg: 'rgba(0,0,0,.35)', border: 'rgba(0,0,0,0)', color: '#FFF8E8' }); });
     /* v435 AG */ GORDER.forEach(id => { const g = PLACES.gates[id], pl = RIFT_PLAN.find(r => r.id === id), done = data.gates && data.gates[id], av = recover(id); plaque(c, g.x, g.y + 22, pl.gate.name, { size: 11, bg: done ? 'rgba(90,70,20,.92)' : av ? 'rgba(60,40,90,.92)' : 'rgba(40,36,46,.75)', color: done ? '#FFE9A8' : '#FFF8E8' }); plaque(c, g.x, g.y + 40, done ? 'Anima unlocked' : av ? 'Trial available' : `Clear ${pl.name.replace(/^The /, '')}`, { size: 9, bg: 'rgba(0,0,0,.35)', border: 'rgba(0,0,0,0)', color: '#FFF8E8' }); });

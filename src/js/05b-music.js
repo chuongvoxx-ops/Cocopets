@@ -31,7 +31,7 @@ const music = (() => {
   const has = k => EMBED ? !!MUSIC_DATA[k] : !!FILES[k], FALL = { belfort: 'charge', rift2: 'charge', desert: 'charge', hours: 'charge', library: 'charge', waltz: 'charge', crown: 'carta', gates: 'carta' };
   const pick = k => !k || has(k) ? k : FALL[k] && has(FALL[k]) ? FALL[k] : null;
   // each rift's own song for its dungeons and trials
-  const RIFT_SONG = { belfry: 'belfort', garden: 'rift2', dunes: 'desert', sepulchre: 'hours', library: 'library', moon: 'waltz' };
+  const RIFT_SONG = { belfry: 'belfort', garden: 'rift2', dunes: 'desert', sepulchre: 'hours', library: 'library', moon: 'waltz', threshold: 'crown' /* v484 XC: the Cathedral's sections are puzzles: the quiet puzzle song (its own distant choral note and slow pulse are laid over it by 20zzk) */ };
   // the Tower's floors: one of the rifts' dungeon songs, picked at random as each floor starts (kept for that floor)
   const TOWER_SONGS = ['charge', 'belfort', 'rift2', 'desert', 'hours', 'library', 'waltz'], towerSong = new WeakMap();
   function floorSong(game) { let k = towerSong.get(game); if (!k) { const ok = TOWER_SONGS.filter(has); k = ok[Math.floor(Math.random() * ok.length)] || 'charge'; towerSong.set(game, k); } return k; }
