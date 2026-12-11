@@ -271,8 +271,9 @@ function drinkNow(k) {
 
 /* ---------- playing a floor ---------- */
 function startDungeon(n, seed) {
-  if (!dunFloorOpen(n)) return;
-  if (!st.unlockAll && st.energy < 8) { tiredToast(); return; }
+  const dev = devPass('tower') && n >= 1 && n <= TOWER_TOP;   // v489 DV: a floor from the developer's Level chooser (09b): no lock, no energy
+  if (!dunFloorOpen(n) && !dev) return;
+  if (!st.unlockAll && !dev && st.energy < 8) { tiredToast(); return; }
   const S = floorDef(n);
   if (seed) S.seed = seed;
   S.party = partyPets().map(p => { const k = petKit(p); k.name = p.name; return { p, kit: k }; });

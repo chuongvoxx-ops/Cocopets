@@ -519,7 +519,7 @@ async function launchArc(W, S, w, s, mode, title, sub) {
 }
 function beginPlay() {
   if (arc.state !== 'ready') return;
-  if (!st.unlockAll) { st.energy = Math.max(0, st.energy - 3); updateHud(); }
+  if (!st.unlockAll && !devRun /* v489 DV: (the Level chooser's runs are free, 09b) */) { st.energy = Math.max(0, st.energy - 3); updateHud(); }
   arcReady.hidden = true;
   arc.state = 'play'; arc.last = performance.now();
   if (arc.game.start) arc.game.start();
@@ -577,7 +577,7 @@ arcPanel.addEventListener('click', e => {
   else if (k === 'feed') { if (arc.game && arc.game.feed && arc.game.feed(b.dataset.k)) { sfx.yum(); const m = document.querySelector('#arcPanel .ar-feed'); if (m) m.outerHTML = feedMenuHTML(); } }
   else if ((k === 'retry' || k === 'next') && arc.mode === 'dungeon' && arc.api && arc.api.def && arc.api.def.rift) { const R = arc.api.def.rift; closeArcade(true); if (R.gate) startGate(R.id); else startRift(R.id, k === 'next' ? R.stage + 1 : R.stage); }
   else if (k === 'retry' && arc.mode === 'dungeon') { const n = arc.s; closeArcade(true); startDungeon(n); }
-  else if (k === 'next' && arc.mode === 'dungeon') { const n = arc.s + 1; closeArcade(true); if (dunFloorOpen(n)) { dunSel = n; startDungeon(n); } else renderDungeon(); }
+  else if (k === 'next' && arc.mode === 'dungeon') { const n = arc.s + 1; closeArcade(true); if (dunFloorOpen(n) || (devPass('tower') && n <= TOWER_TOP) /* v489 DV */) { dunSel = n; startDungeon(n); } else renderDungeon(); }
   else if (k === 'quit' || k === 'map') closeArcade();
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { arcReleaseAll(); if (arc.open && arc.state === 'play' && !arc.paused) togglePause(true); } });
@@ -604,6 +604,7 @@ function closeArcade(quiet) {
   arcEl.hidden = true; arcPanel.hidden = true; arcReady.hidden = true; document.body.classList.remove('in-arcade');
   arcCtx.setTransform(1, 0, 0, 1, 0, 0); arcCtx.clearRect(0, 0, arcCanvas.width, arcCanvas.height);
   lastStatAt = Date.now();
+  if (!quiet) devRun = null;   // v489 DV: a real leave ends the Level chooser's pass (09b); a Retry or Next (quiet) keeps it
   if (!quiet && mapOpen) renderMapTab();
   if (arc.mode === 'dungeon') saveSoon();
   arc.mode = null;

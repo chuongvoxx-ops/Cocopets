@@ -41,6 +41,7 @@ function renderDev() {
     </div>
     <h3 class="sec">Adventure</h3>
     <div class="setting"><div><span id="unlockLbl">Unlock all floors and rifts</span><p class="note">Every Tower floor, rift and Anima gate is open, and energy is free. On a rift, tap any stage on its strip to play it.</p></div><button class="switch" type="button" role="switch" data-go="dev-unlock" aria-checked="${!!st.unlockAll}" aria-labelledby="unlockLbl"></button></div>
+    ${devLevelHTML() /* v489 DV: the Level chooser */}
     <h3 class="sec">House and pets</h3>
     <div class="evo-actions">
       <button class="btn small" type="button" data-go="dev-ripen">${ICON.sprout}Ripen all crops</button>
@@ -71,6 +72,7 @@ function renderDev() {
     </div>`;
   sheetEl.innerHTML = `<div class="sheet-grab" aria-hidden="true"></div><button class="icon-btn sheet-close" type="button" data-sheet-close aria-label="Close">${ICON.close}</button>${html}`;
   sheetEl.querySelectorAll('select[data-dev-skill]').forEach(el => el.addEventListener('change', () => devPickSkill(el.dataset.devSkill, el.value)));   // (v451 K)
+  devLvBind();   // v489 DV
 }
 /* (v451 K, the user: "I need a function where I can test out all the skills and ults. Have it in the developer's tool as a
    setting where I can select the skills") the skill tester: pick any Strong attack (both slots) or Ultimate of any pool for the
@@ -114,6 +116,7 @@ function devAction(k, btn) {
       return;
     }
     case 'shuffle': makeDevPreview(); renderDev(); sfx.pop(); return;
+    case 'lvplay': case 'lvgate': case 'lvfloor': case 'lvcheck': devLvAction(k); return;   // v489 DV: the Level chooser
     case 'jump': {
       const n = +btn.dataset.n;
       if (!(n >= 1 && n <= 7) || n === st.stage) return;
@@ -163,4 +166,79 @@ function devAction(k, btn) {
     case 'pearls': st.pearls += 100; updateHud(); saveSoon(); sfx.coin(); toast('+100 pearls'); return;
     case 'gems': GEM_ORDER.forEach(g => { st.gems[g] = (st.gems[g] || 0) + 1; }); updateHud(); saveSoon(); sfx.sparkle(); toast('One of each gemstone added'); return;
   }
+}
+/* v489 DV (the user, 2026-12-11: "For development sake, add a individual level chooser in the developer tool, I need to be able
+   to go back to previous floor to test it out") the Level chooser: any built rift's stage (Rift 0 to Rift 12), its Anima gate, or
+   any Tower floor, played now whatever its lock, seal or checkpoint, without "Unlock all". It goes in through the game's own
+   entries (startRift, startGate, startDungeon), so the ready card, rewards, the checkpoint a win moves, deaths, Retry, Next and
+   the Lobby behave as in a normal run. devRun is the session's pass for the run it starts (its retries and Next included): no
+   lock and no energy cost; a real leave (closeArcade not quiet: the Lobby, Quit) ends it. Nothing of it is saved. "Set
+   checkpoint here" moves the rift's saved checkpoint (st.rift.prog, or st.rift.replay for a sealed rift) back or forward */
+let devRun = null;
+const devLv = { rift: '', stages: {}, floor: 0 };   // (the last choices, for the session)
+const devPass = (k, id) => !!devRun && devRun.k === k && (id == null || devRun.id === id);
+const devLvRifts = () => RIFT_PLAN.filter(r => riftBuilt(r.id)).sort((a, b) => a.n - b.n);
+const devLvCk = id => { const Rf = RIFT_BY_ID[id], RS = riftState(); return Rf ? Math.max(0, Math.min(Rf.stages.length - 1, (riftSealed(id) ? (RS.replay || {})[id] : RS.prog[id]) || 0)) : 0; };
+function devLvCur() {
+  const rifts = devLvRifts(); if (!rifts.length) return null;
+  if (!rifts.some(r => r.id === devLv.rift)) devLv.rift = (rifts.find(r => r.id === riftSel) || rifts[0]).id;
+  const P = RIFT_PLAN.find(r => r.id === devLv.rift), Rf = RIFT_BY_ID[P.id], n = Rf.stages.length;
+  let i = devLv.stages[P.id]; if (!(i >= 0 && i < n)) i = devLv.stages[P.id] = devLvCk(P.id);
+  return { rifts, P, Rf, i };
+}
+function devLevelHTML() {
+  if (typeof RIFT_PLAN === 'undefined' || !devLvRifts().length) return '';
+  return `<h3 class="sec">Level chooser</h3>
+    <p class="note">Play any rift stage, Anima gate or Tower floor now, locked or not, sealed or not, with free energy (no need for "Unlock all"). Rewards, deaths and leaving work as normal; a won stage still moves that rift's checkpoint to the stage after it.</p>
+    <div id="devLv">${devLevelBody()}</div>`;
+}
+function devLevelBody() {
+  const C = devLvCur(); if (!C) return '';
+  const { rifts, P, Rf, i } = C, sealed = riftSealed(P.id), ck = devLvCk(P.id), G = P.gate && typeof RIFT_GATES !== 'undefined' && RIFT_GATES[P.id];
+  const stOf = r => riftSealed(r.id) ? 'sealed' : riftOpen(r.id) ? 'open' : 'locked';
+  const rOpts = rifts.map(r => `<option value="${r.id}"${r.id === P.id ? ' selected' : ''}>Rift ${r.n} · ${esc(r.name)} (${stOf(r)})</option>`).join('');
+  const sOpts = Rf.stages.map((S, k) => `<option value="${k}"${k === i ? ' selected' : ''}>${k + 1} · ${esc(S.name)} · ${esc(riftStageLabel(Rf, k))}${k === ck ? ' · checkpoint' : ''}</option>`).join('');
+  const best = st.dun.best || 0, top = typeof TOWER_TOP !== 'undefined' ? TOWER_TOP : 120;
+  const f = devLv.floor = Math.max(1, Math.min(top, devLv.floor || Math.min(best + 1, top)));
+  const fName = n => { if (n % 10 || typeof FIENDS === 'undefined' || !FIENDS.length) return ''; const F = FIENDS[(n / 10 - 1) % FIENDS.length]; return F && F.name ? ` · Super Fiend ${F.name}` : ' · Super Fiend'; };
+  const fOpts = Array.from({ length: top }, (_, k) => k + 1).map(n => `<option value="${n}"${n === f ? ' selected' : ''}>Floor ${n}${esc(fName(n))}${n <= best ? ' · cleared' : n === best + 1 ? ' · next' : ''}</option>`).join('');
+  return `<div class="dev-sk">
+      <label class="dev-sk-row"><span>Rift</span><select class="dev-sk-sel" data-dev-lv="rift">${rOpts}</select></label>
+      <label class="dev-sk-row"><span>Stage</span><select class="dev-sk-sel" data-dev-lv="stage">${sOpts}</select><small>Saved checkpoint${sealed ? ' (sealed: its replay checkpoint)' : ''}: stage ${ck + 1} of ${Rf.stages.length} · ${esc(Rf.stages[ck].name)}</small></label>
+    </div>
+    <div class="evo-actions">
+      <button class="btn small primary" type="button" data-go="dev-lvplay">${ICON.play}Play stage ${i + 1}</button>
+      <button class="btn small" type="button" data-go="dev-lvcheck"${i === ck ? ' disabled' : ''}>Set checkpoint here</button>
+      ${G ? `<button class="btn small" type="button" data-go="dev-lvgate">${ICON.door}Gate: ${esc(P.gate.name)}</button>` : ''}
+    </div>
+    <div class="dev-sk"><label class="dev-sk-row"><span>Tower floor</span><select class="dev-sk-sel" data-dev-lv="floor">${fOpts}</select><small>Best cleared: floor ${best} of ${top}</small></label></div>
+    <div class="evo-actions"><button class="btn small primary" type="button" data-go="dev-lvfloor">${ICON.play}Play floor ${f}</button></div>`;
+}
+function devLvBind() { if (sheetKind !== 'dev') return; sheetEl.querySelectorAll('select[data-dev-lv]').forEach(el => el.addEventListener('change', () => devLvPick(el.dataset.devLv, el.value))); }
+function devLvRender() { const box = sheetKind === 'dev' && sheetEl.querySelector('#devLv'); if (!box) return; box.innerHTML = devLevelBody(); devLvBind(); }
+function devLvPick(k, v) {
+  if (!st) return;
+  if (k === 'rift' && RIFT_BY_ID[v]) devLv.rift = v;
+  else if (k === 'stage') { const C = devLvCur(); if (C) devLv.stages[C.P.id] = Math.max(0, Math.min(C.Rf.stages.length - 1, +v || 0)); }
+  else if (k === 'floor') devLv.floor = +v || 1;
+  sfx.boop(); devLvRender();
+}
+function devLvAction(k) {
+  const C = devLvCur();
+  if (k === 'lvcheck') {
+    if (!C) return; const { P, Rf, i } = C, RS = riftState();
+    if (riftSealed(P.id)) { const RP = RS.replay || (RS.replay = {}); if (i) RP[P.id] = i; else delete RP[P.id]; } else RS.prog[P.id] = i;
+    saveSoon(); sfx.pop(); toast(`${Rf.name}: checkpoint set to stage ${i + 1} · ${Rf.stages[i].name}`);
+    devLvRender(); if (mapOpen) renderMapTab(); return;
+  }
+  const go = (kind, id, fn) => {
+    closeSheet(); if (arc.open) closeArcade(true);
+    if (id) riftSel = id;
+    if (!mapOpen) openMap(); setMapTab(kind === 'tower' ? 'dungeon' : 'rift', true);
+    devRun = { k: kind, id };
+    try { fn(); } finally { if (!arc.open) devRun = null; }   // (refused: no pass left behind)
+  };
+  if (k === 'lvplay' && C) { const id = C.P.id, i = C.i; go('rift', id, () => startRift(id, i)); }
+  else if (k === 'lvgate' && C && RIFT_GATES[C.P.id]) { const id = C.P.id; go('gate', id, () => startGate(id)); }
+  else if (k === 'lvfloor') { const n = devLv.floor || 1; go('tower', null, () => startDungeon(n)); }
 }

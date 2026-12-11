@@ -1,4 +1,4 @@
-// (v484 XO; v486 ZO: + ONLY=dir, the direct attacks) Orryg in his fight (Rift 12, stage 5) at 390 x 844: the entrance, each phase-1 move forced in turn (its tell, its strike),
+// (v484 XO; v486 ZO: + ONLY=dir, the direct attacks; v489 ZO: + ONLY=life, his idle life at 0.7 of his size) Orryg in his fight (Rift 12, stage 5) at 390 x 844: the entrance, each phase-1 move forced in turn (its tell, its strike),
 // the wound's window, phase 2 (an overload drained, one failed, Unfinished Creation, the leeches), phase 3 (the fold, v487 ZO: Return to the Heart missed and returned,
 // The Last Geometry), the death (everything pending stopped, the heart split, the open flower), then the stage left: GPU buffers.
 // GL=0: the plain 2D of everything (no WebGL path); default: the GPU model (window.__AUR_GL = 1 on a software rasteriser).
@@ -34,6 +34,10 @@ let fails = 0; const ok = (c, s, x) => { console.log((c ? 'ok   ' : 'FAIL ') + s
   if (want('enter')) { await until('M.entT > 1.2', 20); await shot('enter-ribs-detach'); await until('M.entT > 3.4', 20); await shot('enter-reveal'); await until('M.entT > 4.6', 20); await shot('enter-mirror'); }
   await until("M.entT > 7.4 && b.act !== 'enter' && b.act !== 'arrive'", 60); r = await ev('return { act: b.act, fold: M.fold, split: M.split, lower: M.lower, parts: Object.keys(FX.S.partsMap || {}), hp: b.hp / b.maxhp };');
   ok(r.fold === 1 && r.lower === 1 && r.parts.length === 3, 'the entrance ends: folded, split, the two rib tips and the heart lowered as three targets (one pool)', r); await shot('awake'); console.log('  view', JSON.stringify(await ev('const T = FX.Tz(), tr = D.g && document.querySelector("canvas"); return { T: +T.toFixed(2), X: +FX.sx(b.x).toFixed(1), Y: +FX.sy(b.y).toFixed(1), me: [+FX.sx(D.me.x).toFixed(1), +FX.sy(D.me.y).toFixed(1)], items: (window.__pp.FIEND_DEFS.orryg.MODEL || {}).info ? window.__pp.FIEND_DEFS.orryg.MODEL.info() : null };')));
+  // v489 ZO (ONLY=life): his life at rest: the petals and ribs breathing, rippling and fluttering, a strip of frames; the north gate a floor portal
+  if (want('life')) { await idle(); await ev('D.me.x = C.x + 3; D.me.y = C.y + 3;'); const hold = secs => until("(b.act === 'idle' ? (b.actT = -99) : 0, false)", secs);
+    r = await ev("const R = window.__pp.FIEND_DEFS.orryg.RIG, P0 = R.poseOf(FX, M); return { SZ: R.SZ, calm: P0.calm, tips: P0.tips.map(q => q.map(v => +v.toFixed(2))), heartZ: R.HEARTZ, gate: typeof mod.P.gate('N').obj.draw };"); ok(r.SZ === 0.7 && Math.abs(r.tips[0][0] + 7.2 * 0.7) < 0.01 && r.gate === 'function', 'his size 0.7: the rib tips come down 0.7 as far out; the north gate has its own picture (a floor portal)', r);
+    for (let i = 0; i < 5; i++) { await shot('life-' + i); await hold(2.2); } }
   // every target passes its damage to the one pool, undiminished
   r = await ev('const P0 = FX.S.partsMap, h0 = b.hp, out = {}; for (const key of Object.keys(P0)) { const o = P0[key], a = b.hp; D.hitMon(o, 1000, { flat: true }); out[key] = Math.round(a - b.hp); } return out;'); ok(r.tipL > 0 && r.tipL === r.tipR && r.tipR === r.heart, 'a blow on either rib tip or the heart takes the same from the one health pool', r);
   if (want('p1')) {

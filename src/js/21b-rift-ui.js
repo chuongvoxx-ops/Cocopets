@@ -97,8 +97,9 @@ riftInner.addEventListener('click', e => {
 });
 /* into a rift: its next stage */
 function startRift(id, stage) {
-  if (!riftOpen(id) || !riftBuilt(id)) return;
-  if (!st.unlockAll && st.energy < 8) { tiredToast(); return; }
+  const dev = devPass('rift', id);   // v489 DV: a run from the developer's Level chooser (09b): any stage, no lock, no energy
+  if (!(riftOpen(id) || dev) || !riftBuilt(id)) return;
+  if (!st.unlockAll && !dev && st.energy < 8) { tiredToast(); return; }
   const RS = riftState(), Rf = RIFT_BY_ID[id]; if (stage == null) stage = Math.min((riftSealed(id) ? (RS.replay || {})[id] : RS.prog[id]) || 0, Rf.stages.length - 1);   // v466 CF: (a sealed rift: its replay checkpoint)
   const S = riftDef(id, stage);
   S.party = partyPets().map(p => { const k = petKit(p); k.name = p.name; return { p, kit: k }; });
@@ -170,8 +171,9 @@ function riftFinish(win, msg, data) {
 
 /* ---- the Anima gates: short pet activities, one beside each rift ---- */
 function startGate(id) {
-  const G = RIFT_GATES[id]; if (!G || !gateOpen(id)) return;
-  if (!st.unlockAll && st.energy < 8) { tiredToast(); return; }
+  const dev = devPass('gate', id);   // v489 DV: (the Level chooser, 09b)
+  const G = RIFT_GATES[id]; if (!G || !(gateOpen(id) || dev)) return;
+  if (!st.unlockAll && !dev && st.energy < 8) { tiredToast(); return; }
   const S = riftDef(id, 0); S.rift = { id, stage: -1, kind: 'gate', name: G.name, total: 1, gate: true }; S.bossKind = BOSSES[0]; S.bossName = ''; S.boss = false; S.biome = G.biome || S.biome; S.band = null; S.rules = null; Object.assign(S, { rooms: 1, pack: 0, packsPer: 0, maxMons: 60, types: [], nests: 0, elite: 0, gremlin: 0, shrines: 0, hazards: false, traps: 0, stones: 0, events: false });   // (a gate is a trial: no floor rules, no rolled packs)
   S.party = partyPets().map(p => { const k = petKit(p); k.name = p.name; return { p, kit: k }; });
   S.pet = S.party[0].kit; const teamAnima = animaKitFor(partyPets()); S.party.forEach(m => { m.kit.anima = teamAnima; });
