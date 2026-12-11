@@ -362,13 +362,14 @@ var CATH_SKY = (() => {
   function landEdges(x0, y0, x1, y1) { const o = OPEN; let f = 0; for (let y = y0; y < y1 && !(f & 1); y++) if (!o(x0 - 1, y)) f |= 1; for (let y = y0; y < y1 && !(f & 2); y++) if (!o(x1, y)) f |= 2;
     for (let x = x0; x < x1 && !(f & 4); x++) if (!o(x, y0 - 1)) f |= 4; for (let x = x0; x < x1 && !(f & 8); x++) if (!o(x, y1)) f |= 8; return f; }
   function darkRects(X) { const M = X.M; if (!M || !M.G) return 0; const G = M.G, MW = M.MW, MH = M.MH, T = X.Tz(), W = X.W(), H = X.H(), ox = X.sx(0), oy = X.sy(0); if (!(T > 0)) return 0;
-    const TG = typeof T_GAP !== 'undefined' ? T_GAP : 2, gap = (x, y) => { if (x < 0 || y < 0 || x >= MW || y >= MH) return true; return G[y * MW + x] === TG; }, open = (x, y) => gap(x, y) && gap(x, y - 1);
+    const TG = typeof T_GAP !== 'undefined' ? T_GAP : 2, gap = (x, y) => { if (x < 0 || y < 0 || x >= MW || y >= MH) return true; return G[y * MW + x] === TG; }, open0 = (x, y) => gap(x, y) && gap(x, y - 1);
+    const MK = typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.skyMask ? STORM_ISLES_GL.skyMask(X) : null, open = MK ? (x, y) => open0(x, y) && !MK(x, y) : open0;   /* v488 WV: the Storm Belfry's tall cliff faces hide the clouds behind them (so a high island's face reads to its foot) */
     const tx0 = Math.floor(-ox / T) - 1, tx1 = Math.floor((W - ox) / T) + 1, ty0 = Math.floor(-oy / T) - 1, ty1 = Math.floor((H - oy) / T) + 1;
     OPEN = open; RC.length = 0; RP.length = 0; let n = 0, rowStart = ty0;
     for (let ty = ty0; ty <= ty1 + 1; ty++) { RQ.length = 0; if (ty <= ty1) { let s = null; for (let tx = tx0; tx <= tx1 + 1; tx++) { const v = tx <= tx1 && open(tx, ty); if (v && s === null) s = tx; else if (!v && s !== null) { RQ.push(s, tx); s = null; } } }
       const same = RQ.length === RP.length && RQ.every((q, i) => q === RP[i]);
       if (!same) { for (let i = 0; i < RP.length; i += 2) { RC.push(RP[i], rowStart, RP[i + 1], ty); n++; } RP.length = 0; for (const q of RQ) RP.push(q); rowStart = ty; }
-      if (n > 60) return 0; }
+      if (n > (MK ? 110 : 60)) return 0; }   /* v488 WV: more rects round the cliffs' masks */
     return n; }
   function darkLight(Q, X) { if (off() || !LIVE || LIVE.X !== X || (HAS_W && window.__CATHSKY_GL === 0)) return 0; const L = LANDS[LIVE.land]; if (!L) return 0; if (L.storm) flashTick(X); const n = darkRects(X); if (!n && !FLAMES.length) return 0; const T = X.Tz(), lf = lowFx(); let m = 0;
     { const t = X.g ? X.g.t : 0, still = stillFx(); for (let i = 0; i + 2 < FLAMES.length && i < 90; i += 3) { const k = still ? 0.9 : 0.82 + 0.18 * Math.sin(t * 6.1 + i * 1.7); Q.glow(FLAMES[i], FLAMES[i + 1], Math.max(4, FLAMES[i + 2] * 1.4), '#FFD79A', (lf ? 0.22 : 0.3) * k); m++; } }   /* (v484 XE takeover: the authored views' candles) */

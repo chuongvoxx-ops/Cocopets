@@ -109,7 +109,7 @@ function genFloor(F, R) {
     const isArena = F.boss && rooms.length === want - 1;
     const from = isArena ? rooms.reduce((a, b) => (Math.hypot(b.x + b.w / 2 - first.x - 4.5, b.y + b.h / 2 - first.y - 4.5) > Math.hypot(a.x + a.w / 2 - first.x - 4.5, a.y + a.h / 2 - first.y - 4.5) ? b : a), rooms[0]) : rooms[Math.floor(R() * rooms.length)];
     const dir = Math.floor(R() * 4);
-    const w = isArena ? 18 : ri(10, 16), h = isArena ? 16 : ri(9, 13), gap = ri(3, 6), jx = Math.floor((R() - 0.5) * 6), jy = Math.floor((R() - 0.5) * 6);
+    const w = isArena ? 18 : ri(10, 16), h = isArena ? 16 : ri(9, 13), gap = F.roomGap ? F.roomGap(rooms, from, R) /* v488 WC: a floor's own gaps (Rift 12's islands, 20zzk3d) */ : ri(3, 6), jx = Math.floor((R() - 0.5) * 6), jy = Math.floor((R() - 0.5) * 6);
     let x, y;
     if (dir === 0) { x = from.x + from.w + gap; y = from.y + ((from.h - h) >> 1) + jy; }
     else if (dir === 1) { x = from.x - gap - w; y = from.y + ((from.h - h) >> 1) + jy; }

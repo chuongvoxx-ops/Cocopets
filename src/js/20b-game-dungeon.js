@@ -576,7 +576,7 @@ GAMES.dungeon = {
     function hurtPet(d, src, o) {
       if (me.dead || g.won) return false;
       if (me.dodge) { if (me.dodge.t < 0.24 && !(o && o.dot)) perfectDodge(); return false; }
-      if (me.inv > 0 || me.dash || g.shieldT > 0 || g.phoenixT > 0 || (me.spin && me.spin.guard) || me.leap) { if (g.shieldT > 0) ring(me.x, me.y, 0.6, 1.1, 0.2, '#7FD3F2', 0.1); return false; }
+      if (me.inv > 0 || me.ride /* v488 WC: riding a zip line or a launcher (Rift 12's islands, 20zzk3d): safe */ || me.dash || g.shieldT > 0 || g.phoenixT > 0 || (me.spin && me.spin.guard) || me.leap) { if (g.shieldT > 0) ring(me.x, me.y, 0.6, 1.1, 0.2, '#7FD3F2', 0.1); return false; }
       if (RX) d *= RX.petHurtK();
       if (src && typeof src === 'object' && src.belHard) d *= src.belHard;   /* (v400: the Belfry's bosses hit 5x as hard, the user 2026-11-17) */
       { const fk = F.rift && F.rift.foeK; if (fk && fk.dmg !== 1 && (src && typeof src === 'object' && src.maxhp != null ? src : wornBy)) d *= fk.dmg; }   /* v430 BD: a rift's foe blows (riftDef's F.rift.foeK.dmg), once a hit: a monster's or boss's own (src), or one it set going (its turn, timers, shots, zones: wornBy, as Winds of Oblivion's below); traps and terrain name none */
@@ -629,7 +629,7 @@ GAMES.dungeon = {
       if (i === cur && !forced) return false; const m = party[i]; if (!m || m.down || g.over) return false;
       if (!forced && RULES && RULES.blocks('noswitch')) { text(me.x, me.y - 1.2, 'Cursed: bound', '#E07BF0', 12); api.sfx.wrong(); return false; }
       if (!forced && g.trialLock) { lockSay(); return false; }   /* v391 B2: no party switching in a move-and-roll trial */
-      if (!forced && (g.swapCd > 0 || me.dodge || me.dash || me.leap || me.beam || me.swIn || g.exitIn || (AN && AN.S.cine))) return false;   /* (v388 E: g.exitIn, no swap while walking into the exit) */
+      if (!forced && (g.swapCd > 0 || me.dodge || me.dash || me.leap || me.ride /* v488 WC */ || me.beam || me.swIn || g.exitIn || (AN && AN.S.cine))) return false;   /* (v388 E: g.exitIn, no swap while walking into the exit) */
       if (vehOn() && VEH.onSwitch) VEH.onSwitch();   /* (Sports Car: the driver leaves the car first; its cooldown starts, then is saved below) */
       const old = party[cur], oldS = SIZE; old.hp = me.hp; old.mp = me.mp; old.cd = { cdS: g.cdS, cdS2: g.cdS2, cdS3: g.cdS3, cdU: g.cdU };
       cur = i; P = m.p; PI = m.kit; AB = PI.AB; KIT = PI.kit; TW = AB.twist; ST = m.ST; SSL = ['strong', 'strong2', 'strong3'].filter(k => KIT[k]); SIZE = dunPetSize(P, formOf(P)); OY = 0.25 * SIZE;
@@ -817,7 +817,7 @@ GAMES.dungeon = {
     /* one normal attack toward A, if the pet is ready for it */
     function tryFire(A) {
       if (g.trialLock) return false;   /* v391 B2: a trial that allows only movement and the dodge roll (the Belfry's Hundredfold Roll) */
-      if (me.dead || g.won || g.intro > 1.9 || g.bossIntro > 0.6 || me.dodge || me.dash || me.leap || me.swIn || g.normalT > 0) return false;
+      if (me.dead || g.won || g.intro > 1.9 || g.bossIntro > 0.6 || me.dodge || me.dash || me.leap || me.ride /* v488 WC */ || me.swIn || g.normalT > 0) return false;
       if (vehOn()) { if (VEH.basic && VEH.basic(A)) { g.normalT = normalRate(); return true; } return false; }   /* (Sports Car: no ordinary attacks while driving; Susano O's robot (20k5w, VEH.basic) swings its sword instead, at the normal-attack cadence) */
       const melee = KIT.normal.key === 'shadowclaw';
       if (melee && A.t && hyp(A.t.x - me.x, A.t.y - me.y) > 3 + A.t.r) { const d = hyp(A.t.x - me.x, A.t.y - me.y); moveEnt(me, (A.t.x - me.x) / d * 0.5, (A.t.y - me.y) / d * 0.5, 0); }
@@ -833,8 +833,9 @@ GAMES.dungeon = {
     }
     let mxIn = 0, myIn = 0;
     /* (Sports Car round 4, 20k4p) the car's Jump: its HUD button above Drift, or J on a keyboard; nothing on foot */
-    function carJump() { if (vehOn() && VEH.jump && !me.dead && !g.won) VEH.jump(mxIn, myIn); }
+    function carJump() { if (vehOn() && VEH.jump && !me.dead && !g.won && !me.ride /* v488 WC */) VEH.jump(mxIn, myIn); }
     function dodge() {
+      if (me.ride) return;   /* v488 WC: riding a device (Rift 12's islands): no roll */
       if (vehOn()) { if (!me.dead && !g.won) VEH.dodge(mxIn, myIn); return; }   /* (Sports Car: Dodge becomes Drift) */
       if (me.dead || g.won || me.dodge || g.dodgeCd > 0 || me.leap || me.dash || me.swIn || g.intro > 1.9 || g.bossIntro > 0.6) return;
       let dx = mxIn, dy = myIn;
@@ -898,6 +899,7 @@ GAMES.dungeon = {
     /* ---------- strong attacks ---------- */
     let SSL = ['strong', 'strong2', 'strong3'].filter(k => KIT[k]); const CDK = { strong: 'cdS', strong2: 'cdS2', strong3: 'cdS3' };
     function useStrong(slot) {
+      if (me.ride) return;   /* v488 WC: riding a device: no skills */
       /* (Sports Car: the Strong buttons are Shooting Star and Love Sensation while driving; a skill curse still holds) */
       if (vehOn()) { if (me.dead || g.won) return; if (RULES && RULES.blocks('noskill')) { text(me.x, me.y - 1.1, 'Cursed: no skills', '#E07BF0', 13); api.sfx.wrong(); return; } VEH.strong(slot || 'strong'); return; }
       if (g.trialLock) { lockSay(); return; }   /* v391 B2 */
@@ -944,6 +946,7 @@ GAMES.dungeon = {
     let beamUlt = null, petalT = 0, blizT = 0, supernova = 0, swarmQ = 0, novaR = 11, STAR = null, ELEM = null, RES = null;
     const dragons = [];
     function useUlt() {
+      if (me.ride) return;   /* v488 WC: riding a device: no Ultimate */
       if (g.trialLock) { lockSay(); return; }   /* v391 B2 */
       const ab = KIT.ult;
       if (me.dead || g.won || g.intro > 1.9 || g.bossIntro > 0.6 || me.swIn) return;
@@ -1278,7 +1281,8 @@ GAMES.dungeon = {
         const n = F.n >= 12 ? 2 : 1, dmg = 11 * F.dmgMul, kind = h.kind, col = HZ_COL[kind] || '#FF4D6D';
         if (kind === 'laser') {
           // a security grid: a laser line sweeps through the room
-          const x = me.x + (Math.random() - 0.5) * 2, y = me.y + (Math.random() - 0.5) * 2, a = Math.random() * 6.283, len = 5;
+          const x = me.x + (Math.random() - 0.5) * 2, y = me.y + (Math.random() - 0.5) * 2, a = Math.random() * 6.283, len = M.clipLen ? M.clipLen(x, y, a, 5) : 5;   /* v488 WC: held to the island floor it sweeps (Rift 12's islands, 20zzk3d: never out over the abyss) */
+          if (!(len >= 1)) return;
           warnZone({ shape: 'line', x: x - Math.cos(a) * len, y: y - Math.sin(a) * len, a, len: len * 2, w: 0.6, life: 1.0, max: 1.0, color: col, drawn: (self.YUG_PROPS ? YUG_PROPS.lineTell(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6, 1.0) : undefined) /* v472 YE: in the Yuggoth Engine its tell is a glow along the line (20u6d) */ || (self.LIB_PROPS ? LIB_PROPS.lineTell(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6, 1.0) : undefined) /* v474 LE: in the Library a line of script light (20zb3) */ || (self.MOON_PROPS ? MOON_PROPS.lineTell(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6, 1.0) : undefined) /* v476 HE: on the Hollow Moon a fracture of moonlight (20zi3) */ || (self.BAS_PROPS ? BAS_PROPS.lineTell(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6, 1.0) : undefined) /* v478 BE: in the Basilica a gaze line of red light (20zt3) */ || (self.COL_PROPS ? COL_PROPS.lineTell(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6, 1.0) : undefined) /* v481 CE: in the Sea of Fallen Colours a line of light kindling (20zo3) */ || (self.CHO_PROPS ? CHO_PROPS.lineTell(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6, 1.0) : undefined) /* v482 KE: in the Choir a line of coral light kindling (20zy3) */, fn: () => { X.beamFx(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, col); if (inLine(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6)) hurtPet(dmg, null); for (const m of mons) if (!m.dead && !m.boss) { const rx = m.x - x, ry = m.y - y, of = Math.abs(-rx * Math.sin(a) + ry * Math.cos(a)); if (of < 0.5 + m.r && Math.abs(rx * Math.cos(a) + ry * Math.sin(a)) < len) hitMon(m, dmg * 2, { el: 'spark', src: 'hazard' }); } api.sfx.crash(); } });
           return;
         }
@@ -1567,7 +1571,8 @@ GAMES.dungeon = {
       const spd = 4.3 * (1 + accK('spd')) * (RULES ? RULES.spdK() : 1) * (g.phoenixT > 0 ? 1.35 : 1) * (g.buff.haste > 0 ? 1.3 : 1) * (me.chill > 0 && zephK('mv') === 1 ? 0.6 : 1) * (tile === T_MUD && zephK('mv') === 1 ? 0.62 : 1) * (g.pw.giant ? 0.92 : 1) * zephK('mv') * mvModK();   /* (mvModK: keyed session modifiers, Dark's Susano O, 20k5w: x1.35 once, removed once) */
       /* (Zephyr's Windguard: a hit it blocked cannot knock the pet back; any push laid on just after the block is dropped) */
       if (me.push && g.zephyr && g.zephyr.guardT > 0 && me.push !== g.zephyr.prePush) me.push = null;
-      if (vehOn() && !me.dead) VEH.drive(mx, my, dt, spd);   /* (spd: the stat system's movement speed, for Susano O's robot) */   /* (Sports Car: the stick and keys drive and steer; the form moves `me`) */
+      if (me.ride) { me.vx = me.vy = 0; }   /* v488 WC: riding a zip line or a launcher (Rift 12's islands, 20zzk3d): the ride moves the pet (the rift's update, before this) */
+      else if (vehOn() && !me.dead) VEH.drive(mx, my, dt, spd);   /* (spd: the stat system's movement speed, for Susano O's robot) */   /* (Sports Car: the stick and keys drive and steer; the form moves `me`) */
       else if (me.dodge) {
         const D = me.dodge; D.t += dt; const k2 = 1 - Math.pow(D.t / D.dur, 2) * 0.6;
         moveEnt(me, D.vx * dt * k2, D.vy * dt * k2, 0);
@@ -1602,8 +1607,8 @@ GAMES.dungeon = {
       // shrines
       for (const s of shrines) { s.t += dt; if (!s.used && hyp(s.x - me.x, s.y - me.y) < 0.95 && !me.dead) useShrine(s); }
       // explore (and clear the fog)
-      const ex0 = Math.floor(me.x - 7), ex1 = Math.floor(me.x + 7), ey0 = Math.floor(me.y - 7), ey1 = Math.floor(me.y + 7);
-      for (let ty = ey0; ty <= ey1; ty++) for (let tx = ex0; tx <= ex1; tx++) if (inMap(tx, ty) && !explored[ty * MW + tx] && (tx + 0.5 - me.x) ** 2 + (ty + 0.5 - me.y) ** 2 < 52) { explored[ty * MW + tx] = 1; fogDirty = true; fogMark(tx, ty) /* v467 CF */; expV++; if (miniNew.length < 4096) miniNew.push(ty * MW + tx); else miniNew.full = true; }
+      const eyc = me.y - (me.ride ? Math.min(me.z || 0, 8) * 0.7 : 0) /* v488 WC: a pet high on a ride sees round where it is drawn (20zzk3d) */, ex0 = Math.floor(me.x - 7), ex1 = Math.floor(me.x + 7), ey0 = Math.floor(eyc - 7), ey1 = Math.floor(eyc + 7);
+      for (let ty = ey0; ty <= ey1; ty++) for (let tx = ex0; tx <= ex1; tx++) if (inMap(tx, ty) && !explored[ty * MW + tx] && (tx + 0.5 - me.x) ** 2 + (ty + 0.5 - eyc) ** 2 < 52) { explored[ty * MW + tx] = 1; fogDirty = true; fogMark(tx, ty) /* v467 CF */; expV++; if (miniNew.length < 4096) miniNew.push(ty * MW + tx); else miniNew.full = true; }
       flowT -= dt; if (flowT <= 0) { flowT = 0.25; buildFlow(); }
       // the loot gremlin appears
       if (M.gremlin && !g.gremlin && hyp(M.gremlin.x - me.x, M.gremlin.y - me.y) < 7.5 && explored[Math.floor(M.gremlin.y) * MW + Math.floor(M.gremlin.x)]) {
@@ -1749,7 +1754,7 @@ GAMES.dungeon = {
           const age = z.max - z.life;
           if (age > z.warm) { z.a += z.va * edt; z.hitT -= edt; if (z.hitT <= 0 && inLine(z.x, z.y, z.a, z.len, z.w)) { if (hurtPet(z.dmg, z.src)) z.hitT = 0.4; } if (Math.random() < 0.6) sparks(z.x + Math.cos(z.a) * z.len * Math.random(), z.y + Math.sin(z.a) * z.len * Math.random(), '#FFE37A', 1, 4); light(z.x + Math.cos(z.a) * 4, z.y + Math.sin(z.a) * 4, 4, 0.1); }
         }
-        if (z.pull && z.life > 0) { const dd = hyp(z.x - me.x, z.y - me.y); if (dd < z.r * 2.2 && dd > 0.3 && !me.dodge) moveEnt(me, (z.x - me.x) / dd * z.pull * dt, (z.y - me.y) / dd * z.pull * dt, 0); }
+        if (z.pull && z.life > 0) { const dd = hyp(z.x - me.x, z.y - me.y); if (dd < z.r * 2.2 && dd > 0.3 && !me.dodge && !me.ride /* v488 WC */) moveEnt(me, (z.x - me.x) / dd * z.pull * dt, (z.y - me.y) / dd * z.pull * dt, 0); }
         if (z.kind === 'web' && !me.dodge && hyp(z.x - me.x, z.y - me.y) < z.r + me.r * 0.5) me.chill = Math.max(me.chill, 0.3);
         if (z.kind === 'stall' && hyp(z.x - me.x, z.y - me.y) < z.r + me.r * 0.5) me.chill = Math.max(me.chill, 0.3);   // (a second-eater's stopped patch)
         if (z.dps) { z.tick -= dt; if (z.tick <= 0) { z.tick = 0.3; if (z.own === 'pet') { for (const m of mons) if (!m.dead && hyp(m.x - z.x, m.y - z.y) < z.r + m.r) hitMon(m, z.dps * 0.3, { dot: true, dotC: z.kind === 'fire' ? '#FFB066' : '#D7B9FF' }); } else { if (hyp(me.x - z.x, me.y - z.y) < z.r) hurtPet(z.dps * 0.3, null, { dot: true }); if (z.hurtsMons) for (const m of mons) if (!m.dead && !m.boss && hyp(m.x - z.x, m.y - z.y) < z.r + m.r) hitMon(m, z.dps * 0.6, { dot: true, dotC: '#B6F09C' }); } } if (z.kind === 'fire' || z.kind === 'efire') { if (Math.random() < 0.5) part({ kind: 'ember', x: z.x + (Math.random() - 0.5) * z.r * 1.6, y: z.y + (Math.random() - 0.5) * z.r * 1.2, vx: 0, vy: -1.5 - Math.random() * 2, life: 0.6, max: 0.6, size: 4 + Math.random() * 4, color: z.kind === 'efire' ? '#FF5C8A' : '#FF9F43' }); light(z.x, z.y, z.r * 1.8, 0.1); } if (z.kind === 'poison' && Math.random() < 0.4) part({ kind: 'bubble', x: z.x + (Math.random() - 0.5) * z.r * 1.6, y: z.y + (Math.random() - 0.5) * z.r, vx: 0, vy: -1, life: 0.8, max: 0.8, size: 3 + Math.random() * 3, color: '#9BE07A' }); if (z.kind === 'evoid' && Math.random() < 0.6) { const aa = Math.random() * 6.283; part({ kind: 'spark', x: z.x + Math.cos(aa) * z.r, y: z.y + Math.sin(aa) * z.r, vx: -Math.cos(aa) * 3, vy: -Math.sin(aa) * 3, life: 0.5, max: 0.5, size: 2.5, color: '#B07CF0' }); } }
@@ -2695,7 +2700,7 @@ GAMES.dungeon = {
         lx.globalCompositeOperation = 'destination-out';
         const put = (x, y, r, a) => { const s2 = r * T * k3, X = sx(x) * k3, Y = sy(y) * k3; if (s2 < 1 || X + s2 < 0 || Y + s2 < 0 || X - s2 > cw || Y - s2 > ch) return; const h = holeSprite(s2); lx.globalAlpha = a; lx.drawImage(h.cv, dpr >= 1.5 ? Math.round(X - h.R) : X - h.R, dpr >= 1.5 ? Math.round(Y - h.R) : Y - h.R); };
         const pr = (g.phoenixT > 0 ? 7.5 : 6.2) * (0.92 + 0.08 * SIZE);
-        put(me.x, me.y - 0.3, pr, 1); put(me.x, me.y - 0.3, 3, 0.6);
+        { const pz = me.ride ? Math.min(me.z || 0, 8) * 0.7 : 0; put(me.x, me.y - 0.3 - pz, pr, 1); put(me.x, me.y - 0.3 - pz, 3, 0.6); }   /* v488 WC: (pz) its light goes up with a pet riding high (20zzk3d) */
         for (const t of M.lights) { if (Math.abs(t.x - cam.x) > 14 || Math.abs(t.y - cam.y) > 18) continue; const f = 0.9 + 0.1 * Math.sin(g.t * 11 + t.ph); put(t.x, t.y + (t.kind === 'torch' ? 0.4 : -0.3), t.r * f, 0.85); }
         for (const l of lights) put(l.x, l.y, l.r, clamp(l.life / l.max, 0, 1));
         // (green fireflies light the night sand about them)
@@ -2795,7 +2800,8 @@ GAMES.dungeon = {
         const sc = mm / (26 * cpx); let sx0 = (cxm - 13) * cpx, sy0 = (cym - 13) * cpx, sw = 26 * cpx, sh = 26 * cpx, dx = mx0, dy = my0;
         if (sx0 < 0) { dx -= sx0 * sc; sw += sx0; sx0 = 0; } if (sy0 < 0) { dy -= sy0 * sc; sh += sy0; sy0 = 0; }
         sw = Math.min(sw, miniMap.cv.width - sx0); sh = Math.min(sh, miniMap.cv.height - sy0);
-        if (sw > 0 && sh > 0) c.drawImage(miniMap.cv, sx0, sy0, sw, sh, dx, dy, sw * sc, sh * sc); }
+        if (sw > 0 && sh > 0) c.drawImage(miniMap.cv, sx0, sy0, sw, sh, dx, dy, sw * sc, sh * sc);
+        { const rm2 = RIFT && RIFT.self && RIFT.self.mod; if (rm2 && rm2.mini) try { rm2.mini(c, { x0: mx0, y0: my0, mm, cell, cx: cxm, cy: cym, cpx }); } catch (e) {} } }   /* v488 WC: a stage's own marks on the map (Rift 12's islands and their zip lines / launchers, 20zzk3d) */
       const left = mons.filter(m => !m.dead);
       for (const s of shrines) if (!s.used && isExp(s.x, s.y)) { c.fillStyle = SHRINES[s.kind].color; c.beginPath(); c.arc(mx0 + (s.x - cxm + 13) * cell, my0 + (s.y - cym + 13) * cell, 3, 0, 6.283); c.fill(); }
       // the monsters within the map's window, a path for each kind of dot

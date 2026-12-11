@@ -1,0 +1,393 @@
+/* ---------- v488 WC: THE STORM BELFRY IN ISLANDS (Rift 12, stage 6, biome 'cathstorm').
+   The user (2026-12-11): the dungeon broken into subsections the pet travels between freely, joined not only by stairs and
+   bridges but by zip lines and a jumping machine that throws the pet up high, so the floor has levels and is not flat.
+   The floor is still the engine's generated floor (genFloor, wrapped here for this one stage) but grown with wide gaps between
+   groups of rooms; the corridors between groups are cut, so the floor is 4-6 ISLANDS (one to three rooms each) over the storm
+   abyss, at three LEVELS (0 low, 1 mid, 2 high). The level is a look only: every island stays on the one tile plane (collision,
+   the monsters, everything standing is drawn as before); its height reads through its cliffs, the masts and the launch arc.
+   Neighbouring islands are joined by DEVICES:
+     zip line  a mast at each end and one brass trolley on a copper cable, ridden both ways: stand at a mast for a moment (the
+               stage's usual stand-to-use) and the pet hangs from the trolley and slides across; downhill fast, uphill and the empty
+               trolley's return by motor (it comes to the end the pet waits at)
+     launcher  a coiled pad on each island: step on it and stay a moment, and it throws the pet in a tall arc to the other pad
+     bridge    now and then an ordinary bridge (a stair, drawn, when the levels differ)
+   Every island is reachable both ways from the start, and every walkable tile with it (checked when the map is made; a failed
+   layout is made again). The monsters are the floor's own packs, room by room, so they are spread over the islands (none on the
+   start island) and never on a device; each stays on its island (fliers are held to it). While it rides the pet takes no
+   orders and no damage; the camera follows it in the air. The far door stands on the exit island, the highest, and opens when
+   the floor is clear, as before.
+   Data for the pictures and the bench: M.isles (see /home/claude/work/v488-notes.md, "DATA FOR WV"): islands (tiles, level),
+   devices (kind, both ends, the cable's curve, live state) and the riding pet (X.me.ride). Pictures: CATH_ISLES.art (set by the
+   visuals' file); without it the plain debug drawing below. window.__WC_ISLES = 0 turns the islands off (the old floor) ---------- */
+const CATH_ISLES = (() => {
+  const TAU = Math.PI * 2, HAS_W = typeof window !== 'undefined';
+  const RMo = () => typeof reduceMotion !== 'undefined' && !!reduceMotion;
+  const LOW = () => !!(typeof st !== 'undefined' && st && st.lowFx);
+  const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v, sm = u => { u = clamp01(u); return u * u * (3 - 2 * u); }, lerpN = (a, b, u) => a + (b - a) * u;
+  /* the numbers: cable anchors (tiles above the plane), the pet's hang under the wheels, ride speeds (tiles/s) and accelerations,
+     the trolley's call speed, the brake run at the far end; the launcher's charge (s), its pad's reach, the landing's hold */
+  const ZIP = { base: 2.3, step: 1.2, hang: 1.0, board: 0.36, drop: 0.32, vDown: 8.4, aDown: 7.5, vMotor: 5.6, aMotor: 7, vCall: 7, vEnd: 2.2, aBrake: 11, minLen: 6.5, maxLen: 19 };
+  const LAU = { charge: 0.42, r: 0.8, land: 0.28, minLen: 6, maxLen: 23 };
+  const GAP_IN = [2, 3], GAP_OUT = [8, 11];   // (between rooms of one island; between islands)
+  const want = F => !!(F && F.rift && F.rift.id === 'threshold' && !F.rift.gate && F.rift.kind === 'fight' && F.biome === 'cathstorm') && !(HAS_W && window.__WC_ISLES === 0);
+
+  /* ================= the map ================= */
+  /* the growth's hook (20a: F.roomGap(rooms, from, R) -> the gap before the next room): each new room either joins its parent's
+     island (a narrow gap, joined by land later) or starts an island of its own (a wide gap of abyss). D.dec[i] keeps room i's
+     last decision (a placement that fails is tried again and decides again) */
+  function gapHook(F, D) {
+    const nWant = F.rooms;
+    return (rooms, from, R) => {
+      const i = rooms.length, fi = Math.max(0, rooms.indexOf(from)), isl = [0], cnt = [1]; let n = 1;
+      for (let k = 1; k < i; k++) { const d = D.dec[k]; if (d && d.same) { isl[k] = isl[d.fi]; cnt[isl[k]]++; } else { isl[k] = n; cnt[n] = 1; n++; } }
+      const isF = isl[fi] || 0, cap = isF === 0 ? 1 : 2,   /* (the start island: the first room alone, a calm place to set out from) */
+        left = nWant - i, need = D.target - n;
+      const same = cnt[isF] >= cap ? false : need >= left ? false : need <= 0 ? true : R() < 0.38;
+      D.dec[i] = { same, fi };
+      const gp = same ? GAP_IN : GAP_OUT; return gp[0] + Math.floor(R() * (gp[1] - gp[0] + 1));
+    };
+  }
+  const cableZ = (d, u) => d.a.z + (d.b.z - d.a.z) * u - d.sag * 4 * u * (1 - u);
+  const cablePt = (d, u) => ({ x: lerpN(d.a.tx, d.b.tx, u), y: lerpN(d.a.ty, d.b.ty, u), z: cableZ(d, u) });
+  const arcPt = (d, u, from) => { const p = from === 'b' ? d.b : d.a, q = from === 'b' ? d.a : d.b; return { x: lerpN(p.x, q.x, u), y: lerpN(p.y, q.y, u), z: d.arcH * 4 * u * (1 - u) }; };
+
+  /* the islands made out of the grown floor; null when this layout will not do (then another is grown) */
+  function build(M, F, R, D) {
+    const no = w => { (D.why = D.why || []).push(w); return null; };
+    const { MW, MH, G, RM, props, rooms } = M, N = MW * MH, walk = k => T_WALK[G[k]] === 1, tx = k => k % MW, ty = k => (k / MW) | 0;
+    const nR = rooms.length, risl = new Int16Array(nR).fill(-1); risl[0] = 0; let nI = 1;
+    for (let i = 1; i < nR; i++) { const d = D.dec[i], fi = rooms.indexOf(rooms[i].from); if (!d || d.fi !== fi) return no(2); risl[i] = d.same ? risl[fi] : nI++; }
+    if (nI < 4 || nI > 6) return no(3);
+    // the corridors (floor of no room) are cut: the abyss again
+    for (let k = 0; k < N; k++) if (RM[k] < 0 && walk(k)) { G[k] = T_GAP; props.delete(k); }
+    // the pieces left, each given to the island most of its room tiles belong to
+    const label = () => { const comp = new Int16Array(N).fill(-1), cs = [];
+      for (let k0 = 0; k0 < N; k0++) { if (!walk(k0) || comp[k0] >= 0) continue; const c = { tiles: [], votes: new Map() }, q = [k0]; comp[k0] = cs.length;
+        for (let h = 0; h < q.length; h++) { const k = q[h]; c.tiles.push(k); if (RM[k] >= 0) { const is = risl[RM[k]]; c.votes.set(is, (c.votes.get(is) || 0) + 1); }
+          for (const dk of [1, -1, MW, -MW]) { const kk = k + dk; if (kk >= 0 && kk < N && comp[kk] < 0 && walk(kk)) { comp[kk] = cs.length; q.push(kk); } } }
+        let best = -1, bv = 0; c.votes.forEach((v, is) => { if (v > bv) { bv = v; best = is; } }); c.isle = best; cs.push(c); }
+      return { comp, cs }; };
+    let L = label();
+    const kill = c => { for (const k of c.tiles) { G[k] = T_GAP; props.delete(k); } };
+    // join the pieces of one island by land (three tiles wide); crumbs of fewer than four tiles fall away
+    const carve = (x0, y0, x1, y1, rm) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 3) + 1;
+      for (let i = 0; i <= n; i++) { const px = lerpN(x0, x1, i / n), py = lerpN(y0, y1, i / n);
+        for (let yy = Math.floor(py - 1.3); yy <= Math.floor(py + 1.3); yy++) for (let xx = Math.floor(px - 1.3); xx <= Math.floor(px + 1.3); xx++) {
+          if (xx < 2 || yy < 2 || xx > MW - 3 || yy > MH - 3 || Math.hypot(xx + 0.5 - px, yy + 0.5 - py) > 1.25) continue; const k = yy * MW + xx;
+          if (!walk(k)) { G[k] = T_FLOOR; props.delete(k); if (RM[k] < 0) RM[k] = rm; } } } };
+    for (let is = 0; is < nI; is++) {
+      const mine = L.cs.filter(c => c.isle === is).sort((a, b) => b.tiles.length - a.tiles.length);
+      if (!mine.length) return no(4);
+      const keep = mine[0].tiles.slice();
+      for (const c of mine.slice(1)) { if (c.tiles.length < 4) { kill(c); continue; }
+        let bd = 1e9, bp = null; for (const a of c.tiles) { const ax = tx(a), ay = ty(a); for (const b of keep) { const d = (tx(b) - ax) ** 2 + (ty(b) - ay) ** 2; if (d < bd) { bd = d; bp = [a, b]; } } }
+        if (!bp || bd > 14 * 14) { kill(c); continue; }
+        carve(tx(bp[0]) + 0.5, ty(bp[0]) + 0.5, tx(bp[1]) + 0.5, ty(bp[1]) + 0.5, RM[bp[1]] >= 0 ? RM[bp[1]] : RM[bp[0]]); keep.push(...c.tiles); }
+    }
+    for (const c of L.cs) if (c.isle < 0) kill(c);
+    L = label();
+    if (L.cs.length !== nI || L.cs.some(c => c.isle < 0) || new Set(L.cs.map(c => c.isle)).size !== nI) return no(5);
+    // the islands
+    const of = new Int8Array(N).fill(-1), list = [];
+    for (const c of L.cs) for (const k of c.tiles) of[k] = c.isle;
+    for (let is = 0; is < nI; is++) { const c = L.cs.find(q => q.isle === is); let sx = 0, sy = 0, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (const k of c.tiles) { const x = tx(k), y = ty(k); sx += x + 0.5; sy += y + 0.5; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+      list.push({ id: is, level: 0, tiles: c.tiles, rooms: [], cx: sx / c.tiles.length, cy: sy / c.tiles.length, x0, y0, x1, y1, start: is === 0, exit: false }); }
+    rooms.forEach((r, i) => list[risl[i]].rooms.push(i));
+    // (a prop standing on an island's floor is land of that island too)
+    props.forEach((kind, k) => { if (of[k] >= 0) return; for (const dk of [1, -1, MW, -MW]) { const kk = k + dk; if (kk >= 0 && kk < N && of[kk] >= 0) { of[k] = of[kk]; list[of[kk]].tiles.push(k); break; } } });
+    // the tree of islands (each new island grew off one room of another) and the exit: the island of the room farthest from the start
+    const par = new Int16Array(nI).fill(-1); for (let i = 1; i < nR; i++) if (!D.dec[i].same) par[risl[i]] = risl[D.dec[i].fi];
+    let far = 0, fd = -1; rooms.forEach((r, i) => { const d = Math.hypot(r.x + r.w / 2 - M.start.x, r.y + r.h / 2 - M.start.y); if (d > fd) { fd = d; far = i; } });
+    const exitI = risl[far]; if (exitI === 0) return no(6);
+    const depth = new Int16Array(nI); for (let is = 1; is < nI; is++) { let d = 0, p = is; while (p > 0 && d < 9) { p = par[p]; d++; } depth[is] = d; }
+    for (const isl of list) isl.level = isl.id === 0 ? 0 : isl.id === exitI ? 2 : depth[isl.id] >= 2 ? (R() < 0.3 ? 1 : 2) : 1;
+    list[exitI].exit = true;
+    // the rims: floor tiles beside the abyss
+    const rim = list.map(isl => isl.tiles.filter(k => walk(k) && G[k] !== T_BRIDGE && [1, -1, MW, -MW].some(dk => G[k + dk] === T_GAP)));
+    const open = (x, y) => { const X0 = Math.floor(x), Y0 = Math.floor(y); for (let yy = Y0 - 1; yy <= Y0 + 1; yy++) for (let xx = X0 - 1; xx <= X0 + 1; xx++) { const k = yy * MW + xx; if (!walk(k) && !props.has(k)) return false; } return true; };
+    const isleAtXY = (x, y) => { const X0 = Math.floor(x), Y0 = Math.floor(y); return X0 < 0 || Y0 < 0 || X0 >= MW || Y0 >= MH ? -1 : of[Y0 * MW + X0]; };
+    // the exit spot: in the farthest room, near its middle, on open floor
+    const fr = rooms[far]; let exitAt = null; { let bd = 1e9; for (const k of list[exitI].tiles) { if (RM[k] !== far || !walk(k) || props.has(k) || G[k] === T_BRIDGE) continue; const x = tx(k) + 0.5, y = ty(k) + 0.5; if (!open(x, y)) continue; const d = Math.hypot(x - fr.x - fr.w / 2, y - fr.y - fr.h / 2); if (d < bd) { bd = d; exitAt = { x, y }; } } }
+    if (!exitAt) return no(7);
+    // the links: the tree's edges, and one more between two islands the tree does not join when a pair lies well
+    const gapD = (a, b) => { let bd = 1e9; for (const p of rim[a]) { const px = tx(p), py = ty(p); for (const q of rim[b]) { const d = (tx(q) - px) ** 2 + (ty(q) - py) ** 2; if (d < bd) bd = d; } } return Math.sqrt(bd); };
+    const E = []; for (let is = 1; is < nI; is++) E.push({ a: par[is], b: is, d: gapD(par[is], is), tree: true });
+    { let best = null; for (let a = 0; a < nI; a++) for (let b = a + 1; b < nI; b++) { if (par[b] === a || par[a] === b) continue; const d = gapD(a, b); if (d >= 7 && d <= 17 && (!best || d < best.d)) best = { a, b, d, tree: false }; } if (best) E.push(best); }
+    // kinds: one launcher (two with six links), the longest and steepest of the links; an ordinary bridge for one short tree link when
+    // there are four or more; zip lines for the rest (at least two)
+    const lv = i => list[i].level;
+    E.forEach(e => { e.kind = 'zip'; });
+    const lauScore = e => e.d + 2.5 * Math.abs(lv(e.a) - lv(e.b)), byLau = E.slice().sort((p, q) => lauScore(q) - lauScore(p));   // (the longest, steepest link: too far for a cable, a throw up high)
+    const nLau = E.length >= 6 ? 2 : 1; byLau.slice(0, nLau).forEach(e => { e.kind = 'launch'; });
+    if (E.length >= 4) { const br = E.filter(e => e.tree && e.kind === 'zip' && e.d <= 11 && e.a !== 0 && e.b !== 0 && e.a !== exitI && e.b !== exitI).sort((p, q) => p.d - q.d)[0]; if (br && R() < 0.55) br.kind = 'bridge'; }   // (never the start's or the exit's: those are ridden)
+    if (E.filter(e => e.kind === 'zip').length < 2) E.forEach(e => { if (e.kind === 'bridge') e.kind = 'zip'; });
+    // the ends: the closest pair of rim tiles that leaves room for a boarding spot / pad on open floor, well apart from every other end
+    const ends = [], devs = [];
+    const farFromEnds = (x, y, r) => ends.every(e => Math.hypot(e.x - x, e.y - y) >= r && Math.hypot(e.tx - x, e.ty - y) >= r - 0.8);
+    const crosses = (ax, ay, bx, by, A, B) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) * 4); for (let i = 1; i < n; i++) { const o = isleAtXY(lerpN(ax, bx, i / n), lerpN(ay, by, i / n)); if (o >= 0 && o !== A && o !== B) return true; } return false; };
+    function place(e) {
+      const pairs = []; for (const p of rim[e.a]) for (const q of rim[e.b]) { const d = Math.hypot(tx(q) - tx(p), ty(q) - ty(p)); if (d < 26) pairs.push([d, p, q]); }
+      pairs.sort((u, v) => u[0] - v[0]);
+      for (let i = 0; i < pairs.length && i < 900; i++) {
+        const [, p, q] = pairs[i], px = tx(p) + 0.5, py = ty(p) + 0.5, qx = tx(q) + 0.5, qy = ty(q) + 0.5, L0 = Math.hypot(qx - px, qy - py), ux = (qx - px) / L0, uy = (qy - py) / L0;
+        if (e.kind === 'bridge') { if (L0 > 13 || crosses(px, py, qx, qy, e.a, e.b) || !farFromEnds(px, py, 3) || !farFromEnds(qx, qy, 3)) continue; return { a: { x: px, y: py, tx: px, ty: py }, b: { x: qx, y: qy, tx: qx, ty: qy }, len: L0 }; }
+        const inset = e.kind === 'zip' ? 1.25 : 1.7, ax = px - ux * inset, ay = py - uy * inset, bx = qx + ux * inset, by = qy + uy * inset;
+        if (isleAtXY(ax, ay) !== e.a || isleAtXY(bx, by) !== e.b || !open(ax, ay) || !open(bx, by)) continue;
+        if (Math.hypot(ax - M.start.x, ay - M.start.y) < 2.8 || Math.hypot(bx - M.start.x, by - M.start.y) < 2.8 || Math.hypot(ax - exitAt.x, ay - exitAt.y) < 4 || Math.hypot(bx - exitAt.x, by - exitAt.y) < 4) continue;
+        if (!farFromEnds(ax, ay, 4.5) || !farFromEnds(bx, by, 4.5)) continue;
+        if (e.kind === 'zip') { if (L0 < ZIP.minLen || L0 > ZIP.maxLen || crosses(px, py, qx, qy, e.a, e.b)) continue; return { a: { x: ax, y: ay, tx: px, ty: py }, b: { x: bx, y: by, tx: qx, ty: qy }, len: L0 }; }
+        const LL = Math.hypot(bx - ax, by - ay); if (LL < LAU.minLen || LL > LAU.maxLen) continue;
+        return { a: { x: ax, y: ay, tx: ax, ty: ay }, b: { x: bx, y: by, tx: bx, ty: by }, len: LL };
+      }
+      return null;
+    }
+    // (launchers first: they need the most room; a link that finds no place tries the next kind)
+    const order = E.slice().sort((p, q) => (p.kind === 'launch' ? 0 : p.kind === 'zip' ? 1 : 2) - (q.kind === 'launch' ? 0 : q.kind === 'zip' ? 1 : 2));
+    for (const e of order) {
+      let pl = place(e); if (!pl && e.kind === 'launch') { e.kind = 'zip'; pl = place(e); } if (!pl && e.kind === 'zip') { e.kind = 'launch'; pl = place(e); } if (!pl && e.tree) { e.kind = 'bridge'; pl = place(e); }
+      if (!pl) { if (e.tree) return no(9); continue; }
+      const d = { id: devs.length, kind: e.kind, a: Object.assign(pl.a, { isle: e.a, level: lv(e.a) }), b: Object.assign(pl.b, { isle: e.b, level: lv(e.b) }), len: pl.len, tree: e.tree };
+      d.a.face = Math.atan2(d.b.ty - d.a.ty, d.b.tx - d.a.tx); d.b.face = d.a.face + Math.PI;
+      if (d.kind === 'zip') { const lo = Math.min(d.a.level, d.b.level); d.a.z = ZIP.base + ZIP.step * (d.a.level - lo); d.b.z = ZIP.base + ZIP.step * (d.b.level - lo); d.sag = Math.max(0.25, Math.min(0.8, 0.045 * d.len)); }
+      if (d.kind === 'launch') d.arcH = Math.max(5, Math.min(8, 3.6 + d.len * 0.26));
+      if (d.kind === 'bridge') { d.tiles = []; const n = Math.ceil(d.len * 4); for (let i = 0; i <= n; i++) { const px = lerpN(d.a.x, d.b.x, i / n), py = lerpN(d.a.y, d.b.y, i / n); for (const [ox, oy] of [[0, 0], [0.5, 0.5], [-0.5, 0.5], [0.5, -0.5], [-0.5, -0.5]]) { const k = Math.floor(py + oy * 0.9) * MW + Math.floor(px + ox * 0.9); if (G[k] === T_GAP) { G[k] = T_BRIDGE; d.tiles.push(k); } } } }
+      if (d.kind !== 'bridge') ends.push(d.a, d.b);
+      devs.push(d);
+    }
+    if (devs.filter(d => d.kind === 'zip').length < 2 || !devs.some(d => d.kind === 'launch')) return no(10);
+    // everything near an end cleared: the props on its floor, pots, traps, hazards, shrines, stones; packs moved away
+    const nearEnd = (x, y, r) => ends.some(e => Math.hypot(e.x - x, e.y - y) < r || Math.hypot(e.tx - x, e.ty - y) < r);
+    for (const e of ends) for (const [cx, cy] of [[e.x, e.y], [e.tx, e.ty]]) for (let yy = Math.floor(cy - 2); yy <= Math.floor(cy + 2); yy++) for (let xx = Math.floor(cx - 2); xx <= Math.floor(cx + 2); xx++) { const k = yy * MW + xx; if ((Math.hypot(xx + 0.5 - cx, yy + 0.5 - cy) < 1.75 || Math.abs(xx - Math.floor(cx)) <= 1 && Math.abs(yy - Math.floor(cy)) <= 1) && props.has(k) && of[k] >= 0) { props.delete(k); G[k] = T_FLOOR; } }
+    const onLand = (x, y) => { const k = Math.floor(y) * MW + Math.floor(x); return walk(k) && of[k] >= 0; };
+    const segD = (px, py, ax, ay, bx, by) => { const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy || 1, u = clamp01(((px - ax) * vx + (py - ay) * vy) / l2); return Math.hypot(px - ax - vx * u, py - ay - vy * u); };
+    M.pots = M.pots.filter(p => onLand(p.x, p.y) && !nearEnd(p.x, p.y, 1.7));
+    M.traps = M.traps.filter(t => onLand(t.x, t.y) && !nearEnd(t.x, t.y, 3.2) && !ends.some(e => (t.x0 != null && segD(e.x, e.y, t.x0, t.y0, t.x1, t.y1) < 2.6) || (t.x1 != null && segD(e.x, e.y, t.x, t.y, t.x1, t.y1) < 2.6)));
+    /* v488 WC: a trap's rail or line held to its own island: a saw's track and a fence clipped to the part on the trap's island
+       (dropped when under 2 tiles are left), an arrow / flame jet's reach cut where its island's floor ends (dropped under 2) */
+    const isleOk = (x, y, is) => { const k = Math.floor(y) * MW + Math.floor(x); return walk(k) && of[k] === is; };
+    const reachOn = (x, y, ux, uy, max, is) => { let d = 0; while (d + 0.25 <= max && isleOk(x + ux * (d + 0.25), y + uy * (d + 0.25), is)) d += 0.25; return d; };
+    const trapN = { kept: 0, clipped: 0, dropped: 0 };
+    M.traps = M.traps.filter(t => { const is = of[Math.floor(t.y) * MW + Math.floor(t.x)]; if (is < 0 || !isleOk(t.x, t.y, is)) { trapN.dropped++; return false; }
+      if (t.x0 != null && t.x1 != null) { const L = Math.hypot(t.x1 - t.x0, t.y1 - t.y0) || 1, ux = (t.x1 - t.x0) / L, uy = (t.y1 - t.y0) / L, a = Math.hypot(t.x - t.x0, t.y - t.y0), b = Math.hypot(t.x1 - t.x, t.y1 - t.y), a2 = reachOn(t.x, t.y, -ux, -uy, a, is), b2 = reachOn(t.x, t.y, ux, uy, b, is);
+        if (a2 + b2 < 2) { trapN.dropped++; return false; } if (a2 < a - 1e-6 || b2 < b - 1e-6) { t.x0 = t.x - ux * a2; t.y0 = t.y - uy * a2; t.x1 = t.x + ux * b2; t.y1 = t.y + uy * b2; trapN.clipped++; } else trapN.kept++; return true; }
+      if (t.x1 != null) { const L = Math.hypot(t.x1 - t.x, t.y1 - t.y) || 1, ux = (t.x1 - t.x) / L, uy = (t.y1 - t.y) / L, b2 = reachOn(t.x, t.y, ux, uy, L, is);
+        if (b2 < 2) { trapN.dropped++; return false; } if (b2 < L - 1e-6) { t.x1 = t.x + ux * b2; t.y1 = t.y + uy * b2; trapN.clipped++; } else trapN.kept++; return true; }
+      if (t.dx != null && t.len != null) { const b2 = reachOn(t.x, t.y, t.dx, t.dy, t.len, is); if (b2 < 2) { trapN.dropped++; return false; } if (b2 < t.len - 1e-6) { t.len = b2; trapN.clipped++; } else trapN.kept++; return true; }
+      trapN.kept++; return true; });
+    M.islesTraps = trapN;
+    // (the rooms' sweeping laser, 20b: its half-length held to the island under its middle, the same both ways)
+    M.clipLen = (x, y, a, L) => { if (M.isleRide) return 0; const is = of[Math.floor(y) * MW + Math.floor(x)]; if (is == null || is < 0 || !isleOk(x, y, is)) return 0; const ux = Math.cos(a), uy = Math.sin(a); const st = (x0, y0, sx, sy) => { let d = 0; while (d + 0.1 <= L && isleOk(x0 + sx * (d + 0.1), y0 + sy * (d + 0.1), is)) d += 0.1; return d; }; return Math.max(0, Math.min(st(x, y, ux, uy), st(x, y, -ux, -uy)) - 0.15); };
+    M.hazards = M.hazards.filter(h => h.area || (onLand(h.x, h.y) && !nearEnd(h.x, h.y, 2.6)));
+    M.shrines = M.shrines.filter(s => onLand(s.x, s.y) && !nearEnd(s.x, s.y, 2.4));
+    M.stones = M.stones.filter(s => onLand(s.x, s.y) && !nearEnd(s.x, s.y, 2.4));
+    M.decals = M.decals.filter(d => onLand(d.x, d.y));
+    if (M.gremlin && (!onLand(M.gremlin.x, M.gremlin.y) || nearEnd(M.gremlin.x, M.gremlin.y, 3))) M.gremlin = null;
+    const PACK_R = 4.7;
+    M.packs = M.packs.filter(p => { if (onLand(p.x, p.y) && !nearEnd(p.x, p.y, PACK_R)) return true;
+      const rm = rooms[p.room]; if (!rm) return false; let best = null, bd = -1;
+      for (let j = 0; j < 60; j++) { const x = rm.x + 2 + Math.floor(R() * Math.max(1, rm.w - 4)) + 0.5, y = rm.y + 2 + Math.floor(R() * Math.max(1, rm.h - 4)) + 0.5, k = Math.floor(y) * MW + Math.floor(x); if (RM[k] !== p.room || !open(x, y) || !onLand(x, y) || nearEnd(x, y, PACK_R)) continue; const d = Math.min(...M.packs.filter(q => q !== p).map(q => Math.hypot(q.x - x, q.y - y)), 99); if (d > bd) { bd = d; best = { x, y }; } }
+      if (!best) return false; p.x = best.x; p.y = best.y; return true; });
+    // the strand check: every walkable tile reached from the start, walking and riding (both ways)
+    const seen = new Uint8Array(N), q = [Math.floor(M.start.y) * MW + Math.floor(M.start.x)]; if (!walk(q[0])) return no(11); seen[q[0]] = 1;
+    const links = new Map(); for (const d of devs) if (d.kind !== 'bridge') for (const [p, r2] of [[d.a, d.b], [d.b, d.a]]) { const k = Math.floor(p.y) * MW + Math.floor(p.x); if (!walk(k)) return no(12); links.set(k, Math.floor(r2.y) * MW + Math.floor(r2.x)); }
+    for (let h = 0; h < q.length; h++) { const k = q[h]; for (const dk of [1, -1, MW, -MW]) { const kk = k + dk; if (kk >= 0 && kk < N && !seen[kk] && walk(kk)) { seen[kk] = 1; q.push(kk); } } const l = links.get(k); if (l != null && !seen[l]) { seen[l] = 1; q.push(l); } }
+    for (let k = 0; k < N; k++) if (walk(k) && !seen[k]) return no(13);
+    const roomIsle = Array.from(risl);
+    return { list, of, devs, start: 0, exit: exitI, exitAt, roomIsle, par: Array.from(par), MW, MH };
+  }
+  /* the stage's floor: grown and cut into islands (a few tries); the old floor if none will do */
+  function hookGen() {
+    if (typeof genFloor !== 'function' || genFloor.__isles) return;
+    const og = genFloor;
+    const f = function (F, R) {
+      if (!want(F)) return og.apply(this, arguments);
+      const whys = [];
+      for (let tr = 0; tr < 8; tr++) {
+        const D = { dec: [], target: R() < 0.2 ? 4 : R() < 0.85 ? 5 : 6 }; let M = null;
+        F.roomGap = gapHook(F, D);
+        try { M = og.call(this, F, R); } finally { delete F.roomGap; }
+        let I = null; try { I = build(M, F, R, D); } catch (e) { I = null; if (typeof console !== 'undefined') console.warn('CATH_ISLES build', e); }
+        if (I) { M.isles = I; M.islesTries = tr + 1; return M; } whys.push((D.why || []).join('/'));
+      }
+      const M0 = og.call(this, F, R); M0.islesWhy = whys; return M0;
+    };
+    f.__isles = 1; genFloor = f;   // eslint-disable-line no-global-assign
+  }
+
+  /* ================= the stage ================= */
+  let CUR = null;
+  function stage(X, self, H) {
+    const { M, me, g } = X, I = M.isles; if (!I) return null;
+    const S = { X, M, I, devs: I.devs, ride: null, lastIsle: I.start, left: I.list.map(() => 0), live: I.list.map(() => 0), leftT: 0, seen: 0, self, pend: null, told: false };
+    CUR = S;
+    if (I.exitAt) H.setExit(I.exitAt.x, I.exitAt.y, 'The way on');
+    for (const d of I.devs) {
+      d.st = d.kind === 'zip' ? { mode: 'park', u: 0, v: 0, motor: 0, spark: 0, chA: 0, chB: 0, ev: null } : d.kind === 'launch' ? { mode: 'idle', at: 'a', charge: 0, land: 0, ev: null } : {};
+      if (d.kind === 'bridge') continue;
+      for (const side of ['a', 'b']) { const e = d[side]; e.arm = true; e.ch = 0;
+        e.obj = H.obj({ x: e.x, y: e.y, r: d.kind === 'zip' ? 0.55 : 0.2, kind: 'isle', h: 1.35, label: d.kind === 'zip' ? 'Zip line' : 'Launch pad', end: e, dev: d, side,
+          use: d.kind === 'zip' ? () => zipUse(S, d, side) : null,
+          draw: (c, Xs, Ys, T) => { const A = api.art; if (A && A.drawEnd) { try { A.drawEnd(c, Xs, Ys, T, e, d, X); } catch (er) {} } else if (!A) drawEnd2D(c, X, e, d, side, T); } }); }
+    }
+    X.after(5.2, () => { if (!X.g.won) X.banner('ISLANDS IN THE STORM', 'Stand at a zip line to ride it; step on a launch pad to fly', '#FFD447', 2.8); });
+    const ev = (d, k, at) => { d.st.ev = { k, at, t: g.t }; };
+    const sfx = (k, ...a) => { try { const f = X.sfx && X.sfx[k]; if (f) f(...a); } catch (e) {} };
+    S.ev = ev; S.sfx = sfx;
+    /* ---- the island under the pet, the monsters' islands ---- */
+    const isleAt = (x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return tx < 0 || ty < 0 || tx >= I.MW || ty >= I.MH ? -1 : I.of[ty * I.MW + tx]; };
+    S.isleAt = isleAt;
+    function tagMon(m) { if (m.isle != null) return; let is = m.room != null && I.roomIsle[m.room] != null ? I.roomIsle[m.room] : -1; const t = isleAt(m.x, m.y); if (t >= 0) is = t; if (is < 0) for (let r = 1; r <= 3 && is < 0; r++) for (let k = 0; k < 8 && is < 0; k++) { const o = isleAt(m.x + Math.cos(k * 0.785) * r, m.y + Math.sin(k * 0.785) * r); if (o >= 0) is = o; } m.isle = is; m.isleX = m.x; m.isleY = m.y; }
+    // (a walker that ends up where it cannot stand, made there by something else: set down on the nearest floor of its island)
+    function rescue(m) { const is = m.isle, k0x = Math.floor(m.x), k0y = Math.floor(m.y); let best = null, bd = 1e9;
+      for (let r = 1; r <= 8 && !best; r++) for (let yy = k0y - r; yy <= k0y + r; yy++) for (let xx = k0x - r; xx <= k0x + r; xx++) { if (xx < 0 || yy < 0 || xx >= I.MW || yy >= I.MH) continue; const k = yy * I.MW + xx; if (T_WALK[M.G[k]] !== 1 || (is >= 0 && I.of[k] !== is)) continue; const d = Math.hypot(xx + 0.5 - m.x, yy + 0.5 - m.y); if (d < bd) { bd = d; best = [xx + 0.5, yy + 0.5]; } }
+      if (best) { m.x = best[0]; m.y = best[1]; m.isleX = m.x; m.isleY = m.y; } }
+    function leash(m) { if (m.isle == null || m.dead || m.boss || m.fobj) return; if (!m.mv && !m.under && m.falling == null && T_WALK[M.G[Math.floor(m.y) * I.MW + Math.floor(m.x)]] !== 1) { rescue(m); if (m.isle < 0) m.isle = isleAt(m.x, m.y); } if (m.isle < 0) return; const t = isleAt(m.x, m.y);
+      if (t === m.isle) { m.isleX = m.x; m.isleY = m.y; return; }
+      const d = Math.hypot(m.x - m.isleX, m.y - m.isleY); if (t >= 0 || d > 2.2) { const k = t >= 0 ? 1 : 0.35; m.x += (m.isleX - m.x) * k; m.y += (m.isleY - m.y) * k; if (m.kbx) m.kbx = 0; if (m.kby) m.kby = 0; } }
+    /* ---- the way between islands (for the hint and the bench) ---- */
+    const adj = I.list.map(() => []); for (const d of I.devs) { adj[d.a.isle].push({ d, from: 'a', to: d.b.isle }); adj[d.b.isle].push({ d, from: 'b', to: d.a.isle }); }
+    S.adj = adj;
+    // the first link of a shortest way from island `a` to the nearest island where want(i) holds: { d, from, to, n (links), goal }
+    S.route = (a, wantI) => { if (a < 0) return null; const prev = new Array(I.list.length).fill(null), seen = new Uint8Array(I.list.length), q = [a]; seen[a] = 1;
+      for (let h = 0; h < q.length; h++) { const i = q[h]; if (i !== a && wantI(i)) { let n = 0, j = i, step = null; while (j !== a) { step = prev[j]; j = d0(step); n++; } return Object.assign({ n, goal: i }, step); }
+        for (const l of adj[i]) if (!seen[l.to]) { seen[l.to] = 1; prev[l.to] = Object.assign({ fromI: i }, l); q.push(l.to); } }
+      return null; };
+    const d0 = st2 => st2.fromI;
+    // where to walk for that link: a device's end on this island, or a bridge's far end (the pet crosses it)
+    // the floor not clear: the nearest island with monsters in play (the live cap holds some back, unseen: their islands only after)
+    S.next = here => S.route(here, i => i !== here && S.live[i] > 0) || S.route(here, i => i !== here && S.left[i] > 0);
+    S.walkTo = l => { if (!l) return null; const e = l.d[l.from], o = l.d[l.from === 'a' ? 'b' : 'a']; if (l.d.kind === 'bridge') return { x: o.x, y: o.y, label: 'Bridge', h: 1.2, bridge: true, end: o, dev: l.d }; return e.obj || e; };
+    /* ---- the zip line ---- */
+    const dockU = side => side === 'a' ? 0 : 1;
+    function call(d, side) { const s = d.st; if (s.mode === 'ride' || Math.abs(s.u - dockU(side)) < 1e-3) return; if (s.mode !== 'call' || s.to !== side) { s.mode = 'call'; s.to = side; ev(d, 'call', side); sfx('note', 196, 0.5, 'sawtooth', 0.035, 262); } }
+    function zipUse(S2, d, side) { if (S.ride || me.dead || g.won) return; if (d.st.mode === 'park' && Math.abs(d.st.u - dockU(side)) < 1e-3) board(d, side); else { call(d, side); S.pend = { d, side }; } }
+    function board(d, side) { const e0 = d[side], e1 = d[side === 'a' ? 'b' : 'a'], down = e1.z < e0.z - 0.4;
+      me.dodge = me.dash = me.leap = me.push = me.spin = me.beam = null; me.vx = me.vy = 0;
+      S.ride = { kind: 'zip', dev: d, from: side, ph: 'board', t: 0, u: 0, s: 0, v: 0, x: me.x, y: me.y, z: 0, x0: me.x, y0: me.y, hang: ZIP.hang, sway: 0, spd: 0, down, e0, e1, len: d.len };
+      me.ride = S.ride; d.st.mode = 'ride'; d.st.u = dockU(side); S.pend = null; ev(d, 'board', side); sfx('twang'); sfx('note', 523, 0.08, 'square', 0.05, 784);
+      if (Math.abs(e1.tx - e0.tx) > 0.3) me.face = e1.tx > e0.tx ? 1 : -1; }
+    function zipTick(R, dt) { const d = R.dev, s = d.st, e0 = R.e0, e1 = R.e1, fromA = R.from === 'a', rm = RMo();
+      R.t += dt;
+      if (R.ph === 'board') { const k = clamp01(R.t / ZIP.board), kk = sm(k); R.x = lerpN(R.x0, e0.tx, kk); R.y = lerpN(R.y0, e0.ty, kk); R.z = (e0.z - R.hang) * kk + Math.sin(k * Math.PI) * 0.35; R.u = 0;
+        if (k >= 1) { R.ph = 'slide'; R.t = 0; R.v = R.down ? 2.4 : 1.2; ev(d, 'depart', R.from); sfx(R.down ? 'whoosh' : 'note', 110, 0.6, 'sawtooth', 0.04, 165); }
+        return; }
+      if (R.ph === 'slide') { const vmax = R.down ? ZIP.vDown : ZIP.vMotor, acc = R.down ? ZIP.aDown : ZIP.aMotor, rest = R.len - R.s;
+        R.v = Math.min(vmax, R.v + acc * dt, Math.sqrt(ZIP.vEnd * ZIP.vEnd + 2 * ZIP.aBrake * Math.max(0, rest))); R.s = Math.min(R.len, R.s + R.v * dt);
+        const u = R.s / R.len, U = fromA ? u : 1 - u; R.u = u; s.u = U; s.v = R.v * (fromA ? 1 : -1); s.motor = R.down ? 0 : 1; s.spark = R.down ? clamp01((R.v - 3) / 5) : 0; R.spd = R.v;
+        R.x = lerpN(e0.tx, e1.tx, u); R.y = lerpN(e0.ty, e1.ty, u); R.z = cableZ(d, U) - R.hang;
+        R.sway = rm ? 0 : 0.11 * Math.sin(R.t * 6.2) * (0.35 + 0.65 * clamp01(R.v / 6)) * (1 - u * 0.5);
+        if (!api.art && s.spark > 0.2 && !LOW() && Math.random() < dt * 40 * s.spark) X.sparks(R.x, R.y - R.z - R.hang, '#FFE08A', 1, 4, { g: 9 });
+        if (R.s >= R.len - 1e-6) { R.ph = 'drop'; R.t = 0; R.sway = 0; s.mode = 'park'; s.v = 0; s.motor = 0; s.spark = 0; s.u = dockU(R.from === 'a' ? 'b' : 'a'); ev(d, 'arrive', R.from === 'a' ? 'b' : 'a'); sfx('thud'); }
+        return; }
+      const k = clamp01(R.t / ZIP.drop); R.x = lerpN(e1.tx, e1.x, k); R.y = lerpN(e1.ty, e1.y, k); R.z = (e1.z - R.hang) * (1 - sm(k)) + Math.sin(k * Math.PI) * 0.25; R.u = 1;
+      if (k >= 1) endRide(R, e1); }
+    function trolleyTick(d, dt) { const s = d.st; if (d.kind !== 'zip') return;
+      if (s.mode === 'call') { const to = dockU(s.to), dir = Math.sign(to - s.u); s.u += dir * ZIP.vCall * dt / d.len; s.v = dir * ZIP.vCall; s.motor = 1; s.spark = 0;
+        if ((dir > 0 && s.u >= to) || (dir < 0 && s.u <= to) || dir === 0) { s.u = to; s.mode = 'park'; s.v = 0; s.motor = 0; ev(d, 'arrive', s.to); sfx('kick'); } }
+      else if (s.mode === 'park') { s.motor = Math.max(0, s.motor - dt * 3); }
+      s.chA = d.a.obj ? clamp01(d.a.obj.ch / 0.75) : 0; s.chB = d.b.obj ? clamp01(d.b.obj.ch / 0.75) : 0; }
+    /* ---- the launcher ---- */
+    function launch(d, side) { const p = d[side], q = d[side === 'a' ? 'b' : 'a'];
+      me.dodge = me.dash = me.leap = me.push = me.spin = me.beam = null; me.vx = me.vy = 0; me.x = p.x; me.y = p.y;
+      S.ride = { kind: 'launch', dev: d, from: side, ph: 'fly', t: 0, u: 0, x: p.x, y: p.y, z: 0, hang: 0, sway: 0, spd: d.len / (1.05 + d.len * 0.03), dur: 1.05 + d.len * 0.03, H: RMo() ? Math.min(d.arcH, 3.8) : d.arcH, p, q };
+      me.ride = S.ride; d.st.mode = 'fly'; d.st.at = side; d.st.charge = 0; p.ch = 0; ev(d, 'launch', side); sfx('jump'); sfx('whoosh'); sfx('note', 220, 0.5, 'triangle', 0.06, 880);
+      if (!RMo()) X.shake(3, 0.15);
+      if (!api.art) { X.ring(p.x, p.y, 0.3, 1.8, 0.35, '#FFD447', 0.25); if (!LOW()) X.sparks(p.x, p.y, '#FFE08A', 10, 6); }
+      if (Math.abs(q.x - p.x) > 0.3) me.face = q.x > p.x ? 1 : -1; }
+    function launchTick(R, dt) { const d = R.dev; R.t += dt;
+      if (R.ph === 'fly') { const u = clamp01(R.t / R.dur); R.u = u; R.x = lerpN(R.p.x, R.q.x, u); R.y = lerpN(R.p.y, R.q.y, u); R.z = R.H * 4 * u * (1 - u); R.sway = RMo() ? 0 : (u - 0.5) * 0.5 * (R.q.x >= R.p.x ? 1 : -1);
+        if (!api.art && !LOW() && Math.random() < dt * 25) X.part({ kind: 'spark', x: R.x, y: R.y - R.z - 0.4, vx: 0, vy: 0, life: 0.35, max: 0.35, size: 2.5, color: '#FFE08A' });
+        if (u >= 1) { R.ph = 'land'; R.t = 0; R.z = 0; R.sway = 0; d.st.mode = 'land'; d.st.land = 1; R.q.arm = false; ev(d, 'land', R.from === 'a' ? 'b' : 'a'); me.sq = 1; sfx('stomp'); sfx('thud'); if (!RMo()) X.shake(5, 0.2); if (!api.art) X.ring(R.q.x, R.q.y, 0.3, 1.6, 0.3, '#FFD447', 0.2); }
+        return; }
+      R.x = R.q.x; R.y = R.q.y; R.z = 0; if (R.t >= LAU.land) { d.st.mode = 'idle'; endRide(R, R.q); } }
+    function padTick(d, dt) { const s = d.st; if (d.kind !== 'launch') return; s.land = Math.max(0, (s.land || 0) - dt * 2.5);
+      for (const side of ['a', 'b']) { const e = d[side], dd = Math.hypot(me.x - e.x, me.y - e.y);
+        if (!e.arm) { if (dd > 1.3) e.arm = true; e.ch = 0; continue; }
+        if (!S.ride && !me.dead && !g.won && !me.dodge && !g.exitIn && dd < LAU.r) { e.ch += dt; s.mode = 'charge'; s.at = side; s.charge = clamp01(e.ch / LAU.charge); if (e.ch - dt <= 0) { ev(d, 'charge', side); sfx('note', 330, 0.4, 'sawtooth', 0.04, 660); } if (e.ch >= LAU.charge) launch(d, side); }
+        else if (e.ch > 0) { e.ch = Math.max(0, e.ch - dt * 2); if (s.at === side && s.mode === 'charge') { s.charge = clamp01(e.ch / LAU.charge); if (e.ch <= 0) s.mode = 'idle'; } } } }
+    function endRide(R, e1) { me.x = e1.x; me.y = e1.y; me.z = 0; me.vx = me.vy = 0; me.sq = Math.max(me.sq || 0, 0.6); S.ride = null; me.ride = null; if (e1.obj) e1.obj.used = true; S.lastIsle = e1.isle; }
+    /* ---- the camera: on the pet in the air, a little wider for a launch ---- */
+    const cam = () => { const R = S.ride; if (!R) return null; const z = R.z + (R.kind === 'zip' ? R.hang * 0.5 : 0), rm = RMo(); return { x: R.x, y: R.y - z * 0.6, k: 1, zoom: rm ? 1 : R.kind === 'launch' ? 0.8 : 0.92 }; };
+    /* ---- the hint: the island clear, the way to the nearest one with monsters (or, the floor clear, to the exit's island) ---- */
+    const hint = () => { if (S.ride || g.won) return null; const here = S.lastIsle; let l = null;
+      if (self.done) { if (here === I.exit) return null; l = S.route(here, i => i === I.exit); }
+      else { if (S.live[here] > 0) return null; l = S.next(here); }
+      return S.walkTo(l); };
+    /* ---- the minimap: the islands by level (faint until explored ground covers them) and the devices' links ---- */
+    let mPic = null;
+    const LVC = ['rgba(120,138,170,.34)', 'rgba(176,186,214,.40)', 'rgba(255,226,150,.46)'];
+    function mini(c, V) {
+      const cpx = V.cpx; if (!mPic || mPic.cpx !== cpx) { const cv = mPic ? mPic.cv : document.createElement('canvas'); cv.width = Math.ceil(I.MW * cpx); cv.height = Math.ceil(I.MH * cpx); const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height);
+        for (const isl of I.list) { x.fillStyle = LVC[isl.level] || LVC[1]; for (const k of isl.tiles) { const tx = k % I.MW, ty = (k / I.MW) | 0, X0 = Math.round(tx * cpx), Y0 = Math.round(ty * cpx); x.fillRect(X0, Y0, Math.round((tx + 1) * cpx) - X0, Math.round((ty + 1) * cpx) - Y0); } }
+        mPic = { cv, cpx }; }
+      const sc = V.mm / (26 * cpx); let sx0 = (V.cx - 13) * cpx, sy0 = (V.cy - 13) * cpx, sw = 26 * cpx, sh = 26 * cpx, dx = V.x0, dy = V.y0;
+      if (sx0 < 0) { dx -= sx0 * sc; sw += sx0; sx0 = 0; } if (sy0 < 0) { dy -= sy0 * sc; sh += sy0; sy0 = 0; } sw = Math.min(sw, mPic.cv.width - sx0); sh = Math.min(sh, mPic.cv.height - sy0);
+      if (sw > 0 && sh > 0) c.drawImage(mPic.cv, sx0, sy0, sw, sh, dx, dy, sw * sc, sh * sc);
+      const P = (wx, wy) => [V.x0 + (wx - V.cx + 13) * V.cell, V.y0 + (wy - V.cy + 13) * V.cell];
+      c.save(); c.lineCap = 'round';
+      for (const d of I.devs) { const [ax, ay] = P(d.a.tx, d.a.ty), [bx, by] = P(d.b.tx, d.b.ty);
+        if (d.kind === 'zip') { c.strokeStyle = 'rgba(20,14,8,.55)'; c.lineWidth = 3; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.strokeStyle = '#E09A52'; c.lineWidth = 1.4; c.stroke(); }
+        else if (d.kind === 'launch') { const mx = (ax + bx) / 2, my = (ay + by) / 2 - Math.hypot(bx - ax, by - ay) * 0.32; c.setLineDash([2.5, 2.5]); c.strokeStyle = '#FFD447'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(mx, my, bx, by); c.stroke(); c.setLineDash([]); }
+        else { c.strokeStyle = 'rgba(232,180,120,.7)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); }
+        if (d.kind !== 'bridge') for (const e of [d.a, d.b]) { const [ex, ey] = P(e.x, e.y); c.fillStyle = d.kind === 'zip' ? '#E09A52' : '#FFD447'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1; c.beginPath(); c.arc(ex, ey, 2.1, 0, TAU); c.fill(); c.stroke(); } }
+      c.restore(); }
+    /* ---- the goal line: a word when this island is clear ---- */
+    let goal0 = null;
+    const goal = () => { const s = goal0 ? goal0() : ''; if (self.done || S.ride) return s; const here = S.lastIsle, other = S.left.some((n, i) => i !== here && n > 0); return here >= 0 && S.left[here] === 0 && other ? s + ' · this island is clear' : s; };
+    /* ---- every frame, before the pet moves ---- */
+    function update(dt) {
+      const mod = self.mod; if (mod && !mod.__isles) { mod.__isles = 1; mod.cam = cam; mod.hint = hint; mod.mini = mini; goal0 = mod.goal ? mod.goal.bind(mod) : null; mod.goal = goal; }
+      S.seen = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+      for (const m of X.mons) if (!m.dead && !m.boss && !m.fobj) { if (m.isle == null) tagMon(m); leash(m); }
+      S.leftT -= dt; if (S.leftT <= 0) { S.leftT = 0.4; S.left.fill(0); S.live.fill(0); const cnt = (m, lv) => { if (m.dead || m.boss || m.fobj || m.optional) return; if (m.isle == null) tagMon(m); if (m.isle >= 0) { S.left[m.isle]++; if (lv) S.live[m.isle]++; } }; for (const m of X.mons) cnt(m, true); if (g.reserve) for (const m of g.reserve) cnt(m, false); }
+      if (!S.ride) { const t = isleAt(me.x, me.y); if (t >= 0) S.lastIsle = t; }
+      for (const d of I.devs) { trolleyTick(d, dt); padTick(d, dt); }
+      // (the trolley called ahead: the pet near an end it is not at)
+      if (!S.ride && !me.dead) for (const d of I.devs) if (d.kind === 'zip' && d.st.mode === 'park') for (const side of ['a', 'b']) { const e = d[side]; if (Math.abs(d.st.u - dockU(side)) > 1e-3 && Math.hypot(me.x - e.x, me.y - e.y) < 3.2) call(d, side); }
+      if (S.pend && !S.ride) { const P0 = S.pend, e = P0.d[P0.side]; if (Math.hypot(me.x - e.x, me.y - e.y) > 1.3 || me.dead) S.pend = null; else if (P0.d.st.mode === 'park' && Math.abs(P0.d.st.u - dockU(P0.side)) < 1e-3) board(P0.d, P0.side); }
+      M.isleRide = !!S.ride;   // (no room laser sweeps round a riding pet: 20b asks M.clipLen)
+      if (S.ride && g.eventT < 1.5) g.eventT = 1.5;   // (no floor event while the pet is in the air: an ambush made round it would stand on the abyss)
+      if (S.ride) { const R = S.ride; me.vx = me.vy = 0; me.dodge = me.dash = me.leap = me.push = null; if (R.kind === 'zip') zipTick(R, dt); else launchTick(R, dt); if (S.ride) { me.x = R.x; me.y = R.y; me.z = R.z; me.ride = R; } }
+      else if (me.ride) me.ride = null;
+    }
+    function drawGround(c) { const A = api.art; if (A) { if (A.ground) try { A.ground(c, X); } catch (e) {} return; } drawGround2D(c, X, S); }
+    function drawOver(c) { const A = api.art; if (A) { if (A.over) try { A.over(c, X); } catch (e) {} return; } drawOver2D(c, X, S); }
+    return { update, drawGround, drawOver, S };
+  }
+
+  /* ================= the plain debug drawing (only while no picture file has set CATH_ISLES.art) ================= */
+  function drawEnd2D(c, X, e, d, side, T) {
+    const xs = X.sx(e.x), ys = X.sy(e.y);
+    c.save(); c.lineWidth = 2; c.strokeStyle = d.kind === 'zip' ? '#E09A52' : '#FFD447'; c.globalAlpha = 0.9;
+    c.beginPath(); c.ellipse(xs, ys, T * 0.5, T * 0.22, 0, 0, TAU); c.stroke();
+    if (d.kind === 'zip') { const fx = X.sx(e.tx), fy = X.sy(e.ty); c.strokeStyle = '#8A6A3A'; c.lineWidth = Math.max(2, T * 0.1); c.beginPath(); c.moveTo(fx, fy); c.lineTo(fx, fy - (e.z + 0.35) * T); c.stroke(); c.fillStyle = '#FFD447'; c.beginPath(); c.arc(fx, fy - (e.z + 0.35) * T, T * 0.08, 0, TAU); c.fill(); }
+    else { const k = d.st && d.st.at === side ? d.st.charge || 0 : 0; c.fillStyle = `rgba(255,212,71,${0.15 + 0.5 * k})`; c.beginPath(); c.ellipse(xs, ys, T * 0.5, T * 0.22, 0, 0, TAU); c.fill(); }
+    c.restore(); }
+  function drawGround2D(c, X, S) {}
+  function drawOver2D(c, X, S) { const T = X.Tz();
+    c.save(); c.lineCap = 'round';
+    for (const d of S.devs) { if (d.kind !== 'zip') continue; c.strokeStyle = '#C07A3A'; c.lineWidth = Math.max(1.5, T * 0.05); c.beginPath(); for (let i = 0; i <= 16; i++) { const p = cablePt(d, i / 16), x = X.sx(p.x), y = X.sy(p.y) - p.z * T; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+      const p = cablePt(d, d.st.u), x = X.sx(p.x), y = X.sy(p.y) - p.z * T; c.fillStyle = '#D8B060'; c.fillRect(x - T * 0.16, y - T * 0.05, T * 0.32, T * 0.22); }
+    const R = S.ride; if (R && R.kind === 'launch') { const d = R.dev; c.strokeStyle = 'rgba(255,212,71,.35)'; c.setLineDash([4, 6]); c.lineWidth = 2; c.beginPath(); for (let i = 0; i <= 20; i++) { const u = i / 20, px = lerpN(R.p.x, R.q.x, u), py = lerpN(R.p.y, R.q.y, u), z = R.H * 4 * u * (1 - u), x = X.sx(px), y = X.sy(py) - z * T; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); c.setLineDash([]); void d; }
+    c.restore(); }
+
+  /* ================= hooks ================= */
+  hookGen();
+  try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.threshold; if (Rf) for (const S of Rf.stages) if (S.kind === 'fight' && S.biome === 'cathstorm') { const old = S.extra; S.extra = (X, self, H) => { const a = old ? old(X, self, H) || {} : {}, b = (X.M && X.M.isles && !(HAS_W && window.__WC_ISLES === 0)) ? stage(X, self, H) || {} : {}; return { update(dt) { if (a.update) a.update(dt); if (b.update) b.update(dt); }, drawGround(c) { if (a.drawGround) a.drawGround(c); if (b.drawGround) b.drawGround(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); if (b.drawOver) b.drawOver(c); }, isles: b.S || null }; }; } } catch (e) {}
+
+  const api = {
+    art: null, ZIP, LAU, cableZ, cablePt, arcPt,
+    /* the live state of stage 6 (null elsewhere or once it is left): { X, M, I, devs, ride, lastIsle, left, route, walkTo, isleAt };
+       cur(X) answers only for that game */
+    cur(X) { const S = CUR; if (!S) return null; if (X && X.M && X.M !== S.M) return null; if (!X) { const now = typeof performance !== 'undefined' ? performance.now() : Date.now(); if (now - S.seen > 1500 || S.X.g.over) return null; } return S; },
+    /* tests: put the pet on an end and start that ride at once */
+    go(id, side) { const S = CUR; if (!S) return false; const d = S.devs[id]; if (!d || d.kind === 'bridge') return false; side = side === 'b' ? 'b' : 'a'; const me = S.X.me, e = d[side]; me.x = e.x; me.y = e.y;
+      if (d.kind === 'zip') { d.st.mode = 'park'; d.st.u = side === 'a' ? 0 : 1; S.pend = { d, side }; } else { e.arm = true; e.ch = LAU.charge; }
+      return true; },
+    /* a stage-6 map made outside a game (a studio page, the overview picture) */
+    T: { WALK: T_WALK, BRIDGE: T_BRIDGE, GAP: T_GAP, FLOOR: T_FLOOR },
+    sample(seed) { const Rf = RIFT_BY_ID.threshold, i = Rf.stages.findIndex(s => s.kind === 'fight' && s.biome === 'cathstorm'); const F = riftDef('threshold', i); F.seed = seed >>> 0; return genFloor(F, mulberry32(F.seed)); },
+  };
+  if (HAS_W) window.CATH_ISLES = api;
+  return api;
+})();

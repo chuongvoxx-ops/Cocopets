@@ -164,15 +164,34 @@ function installPlan(HOLD_ATK) {
     if (M.A && M.A.kind === 'wound' && P && P.armed && !P.locked) return pedFor(P, 'wound', 'wound', me);
     if (M.A && M.A.kind === 'heart' && P && P.armed && !P.locked) return pedFor(P, 'heart', 'heart', me);   /* v487 ZO: Return to the Heart, as the wound */
     return orrygDodge(D, me, M);   /* v486 ZO: between his mechanics, his direct attacks read */ }
+  /* <v488 WC: the Storm Belfry's islands (stage 6)> the player fights the monsters on its own island (KD's nearest-monster rule,
+     held to the island); when the island is clear (its held-back monsters too) it walks to the device on the shortest way to the
+     nearest island with monsters left (the floor clear: to the exit's island) and rides it as a player does: stands at a zip
+     line's end until the trolley takes it, steps onto a launch pad, walks over a bridge. Off the device's end first if it has just
+     arrived there (an end is used once a visit). Riding: no orders. Counters for the report: rides by kind */
+  function isles(D, me, R) { const CI = window.CATH_ISLES, S = CI && CI.cur(), I = D.M && D.M.isles; if (!S || !I) return null;
+    if (!KD.isl || KD.isl.key !== KD.seed) KD.isl = { key: KD.seed, zip: 0, launch: 0, bridge: 0, rideT: 0 };
+    if (me.ride) { if (KD.isl.cur !== me.ride) { KD.isl.cur = me.ride; KD.isl[me.ride.kind]++; } KD.isl.rideT += 1 / 30; return { x: me.x, y: me.y, ok: true, tol: 99 }; }
+    const here = S.lastIsle, done = R.self.done;
+    const bri = new Set([here]); for (const d of I.devs) if (d.kind === 'bridge' && (d.a.isle === here || d.b.isle === here)) bri.add(d.a.isle === here ? d.b.isle : d.a.isle);   // (across a bridge is in reach)
+    if (!done) { const L = D.mons.filter(q => alive(q) && !q.optional && !q.boss && (q.isle === here || (bri.has(q.isle) && dist(q, me) < 6))); if (L.length) { const f = fight(me, L); if (f) return f; } }
+    const l = done ? (here === I.exit ? null : S.route(here, i => i === I.exit)) : S.live[here] > 0 ? null : S.next(here);
+    if (!l) { if (!done && S.left[here] > 0) return null; return null; }
+    const e = l.d[l.from], dk = l.d.kind;
+    if (dk === 'bridge') { const o = l.d[l.from === 'a' ? 'b' : 'a'], a = o.face + Math.PI; return { x: o.x + Math.cos(a) * 2, y: o.y + Math.sin(a) * 2, ok: false, tol: 0.6 }; }   // (over it and onto the island)
+    const d = dist(e, me), used = dk === 'zip' ? e.obj && e.obj.used : !e.arm;
+    if (used && d < 1.6) { const a = e.face + Math.PI; return { x: e.x + Math.cos(a) * 2.2, y: e.y + Math.sin(a) * 2.2, ok: false, tol: 0.4 }; }
+    return { x: e.x, y: e.y, ok: d < 0.3, tol: 0.25 }; }
+  /* </v488 WC> */
   KD.plan = D => { if (KD.rift !== 'threshold') return null; const R = D.RIFT, me = D.me, st = KD.stage; if (!R || !R.self) return null; const mod = R.self.mod || {};
     { let n = 0; for (const q of D.mons) if (alive(q) && !q.boss && !(D.FD && D.FD.S && D.FD.S.m === q)) n++; if (n > (KD.maxAdds || 0)) KD.maxAdds = n; }
     const FS = D.FD && D.FD.S; if (FS && FS.phase !== KD.ph) { KD.ph = FS.phase; (KD.phT = KD.phT || []).push(+KD.t.toFixed(1)); }
-    const pl = st === 1 ? coffin(D, me, mod, R) : st === 2 ? irix(D, me) : st === 4 ? orrery(D, me, mod, R) : st === 5 ? ulthess(D, me) : st === 7 ? orryg(D, me, mod) : null;   // v485 YC: the stages (0 / 3 / 6, the dungeons: KD's own player); v487 YC: eight, the FUNERAL dropped (funeral() kept for its code), Orryg 7
+    const pl = st === 1 ? coffin(D, me, mod, R) : st === 2 ? irix(D, me) : st === 4 ? orrery(D, me, mod, R) : st === 5 ? ulthess(D, me) : st === 7 ? orryg(D, me, mod) : st === 6 ? isles(D, me, R) /* v488 WC */ : null;   // v485 YC: the stages (0 / 3 / 6, the dungeons: KD's own player); v487 YC: eight, the FUNERAL dropped (funeral() kept for its code), Orryg 7
     // (ADDS=1, an option, off by default: in a boss fight, an add within 3.5 tiles is struck when no counter is due)
     if (!pl && KD.ADDS && (st === 2 || st === 5 || st === 7) /* v485 YC; v487 YC: Orryg 7 */) { const L = D.mons.filter(q => alive(q) && !q.boss && !(D.FD && D.FD.S && D.FD.S.m === q) && dist(q, me) < 3.5); if (L.length) return fight(me, L); }
     return pl; };
   // what the report reads: the boss's own tallies (numbers only), its phases' start times, the section's
-  KD.ext = D => { const o = { phT: KD.phT || null, maxMons: KD.maxAdds || 0, trace: KD.trace || undefined, wo: KD.wo || undefined }, M = memOf(D); if (M && M.stat) for (const k in M.stat) if (typeof M.stat[k] === 'number') o[k] = M.stat[k];
+  KD.ext = D => { const o = { phT: KD.phT || null, maxMons: KD.maxAdds || 0, trace: KD.trace || undefined, wo: KD.wo || undefined, isl: KD.stage === 6 && KD.isl ? Object.assign({}, KD.isl, { cur: undefined, rideT: +KD.isl.rideT.toFixed(1) }) : undefined /* v488 WC */ }, M = memOf(D); if (M && M.stat) for (const k in M.stat) if (typeof M.stat[k] === 'number') o[k] = M.stat[k];
     const mod = D.RIFT && D.RIFT.self && D.RIFT.self.mod; if (mod && mod.S && KD.stage === 1 /* v485 YC: the coffin */) Object.assign(o, { turns: mod.S.turns, where: mod.S.where });
     if (mod && mod.R && mod.R.S) Object.assign(o, { runs: mod.R.S.runs, ritual: mod.R.S.mode }); if (mod && mod.F && mod.F.stat) o.feed = Object.assign({}, mod.F.stat); return o; };
   KD.begin0 = KD.begin0 || KD.begin; KD.begin = (stage, kind, seed) => { KD.begin0(stage, kind, seed); KD.ph = null; KD.phT = []; KD.maxAdds = 0; KD.trace = null; KD.trT = 0; KD.wA = null; KD.wo = null; KD.solK = null; KD.sol = null; };
