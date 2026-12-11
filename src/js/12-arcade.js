@@ -56,7 +56,7 @@ async function makeRig(f, extra) {
     // (the boxes are measured one after another, in the hidden copy; the pictures are then all made at once)
     const L = R0.leg ? R0.leg.wings : [], jobs = [[R0.back, R0], [R0.front, R0], [Rh.front, Rh], [Rd.front, Rd], [R0.foot, R0], [R0.arm, R0], [R0.wing, R0]].concat(L.map(w => [w.g, R0])).concat([[Rb.front, Rb], [R0.paul, R0]]).map(([ct, R]) => ct ? [ct, bboxOf(ct, R.defs), R.defs] : null);
     const got = await Promise.all(jobs.map(j => j && j[1] ? tight(j[0], j[1], j[2]) : null));
-    const out = { back: got[0], front: { normal: got[1], happy: got[2], hurt: got[3], blink: got[7 + L.length] }, foot: got[4], footPv: R0.footPv, arm: got[5], armPv: R0.armPv, paul: got[8 + L.length], paulPv: R0.paulPv, footOver: !!R0.footOver /* v478d PP */, wing: got[6], wingPv: R0.wingPv, legW: null, flap: null };
+    const out = { back: got[0], front: { normal: got[1], happy: got[2], hurt: got[3], blink: got[7 + L.length] }, foot: got[4], footPv: R0.footPv, arm: got[5], armPv: R0.armPv, paul: got[8 + L.length], paulPv: R0.paulPv, footOver: !!R0.footOver /* v478d PP */, armSc: R0.sc || 1 /* v492 PH */, wing: got[6], wingPv: R0.wingPv, legW: null, flap: null };
     if (R0.leg) { out.legW = L.map((w, i) => Object.assign(got[7 + i] || {}, { pv: w.pv, lag: w.lag, k: w.k, th: 180 + w.mid })); out.flap = R0.leg.flap; out.beat = R0.leg.beat || [1, 1, 1]; }
     return out;
   } finally { box.remove(); }
@@ -112,6 +112,10 @@ function drawPetRig(c, RG, S, h, o) {
     return F2; };
   const lay = (F2, side) => { if (!F2) return; if (side < 0) { c.save(); c.scale(-1, 1); } c.drawImage(F2.cv, F2.x0 * k, F2.y0 * k, F2.w * k, F2.h * k); if (side < 0) c.restore(); };
   const D2R = Math.PI / 180, ph = P.walk || 0, mv = P.moving ? 1 : 0, cast = P.cast || 0, castUlt = !!P.ult;
+  // v492 PH: hanging from a zip line's grip (pose.hang: PET_HANG, 02h2): the arms raised and lengthened to the bar, the feet
+  // dangling, the pet swung about the grip (c turned here); a pet with no arms gets small stretchy arms and paws on the bar
+  const HG = P.hang > 0.001 && typeof PET_HANG !== 'undefined' ? PET_HANG.rig(c, RG, S, k, P) : null;
+  if (HG && !HG.armed) PET_HANG.paws(c, HG, k, S.form, false);
   // on the GPU (PetGL, 2.5D): the same pose, the arms and plates growing from behind the body, a little turn; the parts
   // below draw it as before when it cannot be drawn that way (no WebGL, its layers not made yet). A Legendary's wings
   // beat as in the room; its lights (o.glLights) and the aurora round it (o.aurora: the dungeons and the Rift) too
@@ -124,7 +128,9 @@ function drawPetRig(c, RG, S, h, o) {
     let Y = PGL_YAW.get(S); if (!Y) { Y = { y: 0, t: P.t || 0 }; PGL_YAW.set(S, Y); } const ydt = clamp((P.t || 0) - Y.t, 0, 0.1); Y.t = P.t || 0; Y.y += ((mv ? 0.3 : 0) - Y.y) * (1 - Math.exp(-ydt * 6));
     const GP = { t: P.t || 0, yaw: P.yaw ? P.yaw : Y.y, face: o.face || 'normal', footL: fs(1), footR: fs(-1), armL: arm(1), armR: arm(-1), wing: Math.sin(P.wingPh || 0) * (P.wingAmp || 8), tail: Math.sin((P.t || 0) * 2.4 + ph) * (mv ? 12 : 6),
       legPh: P.wingPh || 0, legAmp: P.wingAmp || 8 };
-    if (PetGL.draw(c, S.form, k, GP, { lite: true, lights: !!o.glLights, aurora: o.aurora || 0, mirror: !!o.flip, live: true /* v478e: drawn every frame */ })) return;
+    if (HG) { const fa = PET_HANG.foot(HG, 1), fb = PET_HANG.foot(HG, -1); GP.yaw = 0; GP.footL = [GP.footL[0] + fa[0], GP.footL[1] + fa[1]]; GP.footR = [GP.footR[0] + fb[0], GP.footR[1] + fb[1]]; GP.hangTop = -(HG.gy + HG.pr + 10);   /* v492 PH */
+      if (HG.armed) { GP.armL = lerp(GP.armL, HG.gl.deg, HG.w); GP.armR = lerp(GP.armR, HG.gl.deg, HG.w); GP.armStr = { hv: HG.G.hv, cut: HG.G.cut, ext: HG.gl.ext * HG.w }; } }
+    if (PetGL.draw(c, S.form, k, GP, { lite: true, lights: !!o.glLights, aurora: o.aurora || 0, mirror: !!o.flip, live: true /* v478e: drawn every frame */ })) { if (HG && !HG.armed) PET_HANG.paws(c, HG, k, S.form, true); return; }   /* v492 PH (the paws on the bar) */
   }
   // wings: a Legendary's pairs beat as they do in the room (rise and close, sweep down and open; each a moment after
   // the main one); an ordinary pet's wings flutter
@@ -164,20 +170,22 @@ function drawPetRig(c, RG, S, h, o) {
   else if (RG.wing) { const F2 = baked(RG.wing, RG.wingPv, Math.sin(P.wingPh || 0) * (P.wingAmp || 8)); lay(F2, 1); lay(F2, -1); }
   put(RG.back, 1);
   // feet: stepping, one up as the other comes down, and shuffled a little; still, they rest
-  const feet = () => { if (RG.foot) [1, -1].forEach(sd => { const q = Math.sin(ph + (sd < 0 ? Math.PI : 0)), lift = mv * Math.max(0, q) * 5.2, sh = mv * Math.cos(ph + (sd < 0 ? Math.PI : 0)) * 1.8;
-    c.save(); if (sd < 0) c.scale(-1, 1); c.translate(sh * k, (-lift + (P.hopFoot || 0)) * k); put(RG.foot, 1); c.restore(); }); };
+  const feet = () => { if (RG.foot) [1, -1].forEach(sd => { const q = Math.sin(ph + (sd < 0 ? Math.PI : 0)), lift = mv * Math.max(0, q) * 5.2, sh = mv * Math.cos(ph + (sd < 0 ? Math.PI : 0)) * 1.8, fd = HG ? PET_HANG.foot(HG, sd) : [0, 0];   /* v492 PH (fd: dangling) */
+    c.save(); if (sd < 0) c.scale(-1, 1); c.translate((sh + fd[0]) * k, (-lift + (P.hopFoot || 0) + fd[1]) * k); put(RG.foot, 1); c.restore(); }); };
   if (!RG.footOver) feet();   // v478d PP (footOver: the painted feet lie over the body, as on the GPU: their ankles over its outline)   /* (hopFoot: the Trampoline's feet dangle in the air, 20k2b) */
   // arms: swinging opposite the feet as it walks, breathing at rest; a skill lifts them forward, an Ultimate high overhead.
   // They grow out from behind the body (drawn before it), each with its shoulder plate over its root
   if (RG.arm || RG.paul) [1, -1].forEach(sd => {
     const sw = mv ? Math.sin(ph + (sd < 0 ? 0 : Math.PI)) * 26 : Math.sin((P.t || 0) * 2.2) * 3;
     const env = cast > 0 ? Math.max(0, Math.min(1, cast * 5, (1 - cast) * 3)) : 0, lift = env * (castUlt ? 112 : -62);
-    const deg = sw * (1 - Math.min(1, Math.abs(lift) / 55)) + lift + (P.hopArm || 0) + (P.hopArmS ? P.hopArmS[sd > 0 ? 0 : 1] || 0 : 0);   /* (+ hopArm: Earth's Shockwave Trampoline swings them through its jumps, 20k2b; hopArmS: each arm its own, Earth's Rocky, 20k2k) */
-    if (RG.arm) lay(baked(RG.arm, RG.armPv, deg), sd);
+    const deg0 = sw * (1 - Math.min(1, Math.abs(lift) / 55)) + lift + (P.hopArm || 0) + (P.hopArmS ? P.hopArmS[sd > 0 ? 0 : 1] || 0 : 0);   /* (+ hopArm: Earth's Shockwave Trampoline swings them through its jumps, 20k2b; hopArmS: each arm its own, Earth's Rocky, 20k2k) */
+    const HA = HG && HG.armed, deg = HA ? lerp(deg0, HG.d2.deg, HG.w) : deg0, ext = HA ? HG.d2.ext * HG.w : 0;   // v492 PH (raised and lengthened to a zip line's grip)
+    if (RG.arm) lay(ext > 0.75 ? PET_HANG.arm2D(RG.arm, RG.armPv, ppu, HG.G, ext, deg) || baked(RG.arm, RG.armPv, deg) : baked(RG.arm, RG.armPv, deg), sd);
     if (RG.paul && RG.paulPv) lay(baked(RG.paul, RG.paulPv, deg * 0.18), sd);
   });
   put(RG.front[o.face || 'normal'] || RG.front.normal, 1);
   if (RG.footOver) feet();
+  if (HG && !HG.armed) PET_HANG.paws(c, HG, k, S.form, true);   // v492 PH
 }
 /* the pet turned by yaw about its upright axis: each part placed at its own 3D spot (x' = x cos - z sin, depth =
    x sin + z cos; z toward the viewer), drawn far to near round the body. The body keeps its outline and its light (a
@@ -336,7 +344,7 @@ function drawPetFull(c, X, Ybase, h, o) {
   if (o.body === false) return;
   let sx = o.sx || 1, sy = o.sy || 1;
   // stepping squashes it a little with each footfall; standing, it breathes
-  if (o.breathe !== false) { if (moving) { const s2 = Math.sin(walk * 2) * 0.06; sx *= 1 + s2; sy *= 1 - s2; } else { const br = Math.sin(t * 2.4) * 0.025; sx *= 1 + br; sy *= 1 - br; } }
+  if (o.breathe !== false && !(o.pose && o.pose.hang > 0.01) /* v492 PH: (hanging from a grip: held still, so the paws stay on it) */) { if (moving) { const s2 = Math.sin(walk * 2) * 0.06; sx *= 1 + s2; sy *= 1 - s2; } else { const br = Math.sin(t * 2.4) * 0.025; sx *= 1 + br; sy *= 1 - br; } }
   // a six-star's lights circle it: drawn behind the pet on the far side of their rings, after it on the near side (one
   // small picture for each, laid down unturned)
   const NLt = o.lights !== false && PF.x && PF.x.gold && PF.x.leg && PF.x.lights ? (PF.x.lights >= 4 ? 4 : 2) : 0, LGeo = NLt ? legLightGeo(PF) : null, kU = NLt ? h / ((PF.legs.len || 0) + 9 + PF.body.h) : 0;
@@ -347,6 +355,7 @@ function drawPetFull(c, X, Ybase, h, o) {
       const rr = 15 * kU * (ring ? 0.78 : 1), im = legLightCanvas(PF.x.leg.c, rr * 2 * sc1); if (im) c.drawImage(im, X + (o.flip ? -lx : lx) * kU - rr, Y + ly * kU - rr, rr * 2, rr * 2); } };
   lights(false);
   const pose = o.pose || { walk, moving, t, cast: o.cast || 0, ult: !!o.ult, wingPh: o.wingPh || 0, wingAmp: o.wingAmp != null ? o.wingAmp : moving ? 14 : fl ? 11 : 8, wingSmooth: !!o.wingSmooth };
+  if (pose.hang > 0.001) { pose.hangSy = Math.abs(sy) || 1; pose.hangSx = Math.abs(sx) || 1; }   // v492 PH (PET_HANG: the grip in the pet's own units)
   drawPetSprite(c, X, Y, h, { sprites: S, flip: !!o.flip, face: o.face || 'normal', sx, sy, rot: o.rot || 0, rig: o.rig !== false, pose, snap: o.snap, alpha: o.alpha, glLights: glL, aurora: o.aurora || 0 });
   lights(true);
 }

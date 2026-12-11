@@ -42,7 +42,13 @@
    lands; a violet boarding ring under it), the rail between them ONE strip of violet energy (WV-FX 1116: two bright walls, chevrons
    running the way it last shot) with its shadow far below; riding it: a streak along the rail behind the pet, afterimages, zaps, and
    the pet drawn stretched along its way (the engine's me.hopSq, set back when the ride ends). THE BOARDING LEAPS (JB's me.jump 'leap',
-   and a ride's own leaping phases): a short ribbon of the land's light under the leaping pet, a puff of light where it takes off. */
+   and a ride's own leaping phases): a short ribbon of the land's light under the leaping pet, a puff of light where it takes off.
+   v491 WV: behind the islands an abstract ethereal backdrop per land (backdrop(), asked first by 20zzk4's far views) in place of the
+   far architecture and the abyss's light rectangles. v492 WV: the backdrop's veils one repeating pattern (no tile seams); the 2D wash
+   smooth (baked, bilinear); every ray feathered (tower tips, motor sparks, prongs and zaps soft fading rays, no jagged bolts; the cable's
+   pulse cross-faded link to link; shadow lines feathered at their ends; the zoom rail and its streak fade in at their ends); BRIDGES one
+   finished span each (bridgeSpan: shadow, arched underside, bevelled deck with parapets, coping, posts and inlay, a landing slab and
+   finials at each end; the land's bridge texture is left off their tiles, ownsBridge); the Crypt's arrow / flame throwers in Dark's look. */
 var STORM_ISLES_GL = (() => {
   const TAU = Math.PI * 2, HAS_W = typeof window !== 'undefined';
   const off = () => HAS_W && (window.__WV === 0);
@@ -63,7 +69,7 @@ var STORM_ISLES_GL = (() => {
      dark   the Eclipsed Crypt: obsidian, violet silver, silver, black lacquer; violet light, an ink-violet mist (and the zooming machine) */
   const PALS = {
     storm: { i: 0, glow: '#FFD447', hi: '#FFF3B8', spark: '#FFE79A', haze: '#56688A', cl: '#141C2A', zoom: '#B48CFF', c2: null },
-    light: { i: 1, glow: '#FFB3E0', hi: '#FFF0F8', spark: '#FFD8EE', haze: '#F4D2E4', cl: '#9A6A8C', zoom: '#FFB3E0',
+    light: { i: 1, glow: '#FFB3E0', hi: '#FFF0F8', spark: '#FFD8EE', haze: '#F4D2E4', cl: '#6A4262' /* v491 WV: toward the backdrop's rose-mauve */, zoom: '#FFB3E0',
       c2: { '#3A4250': '#E8E0E4', '#262C36': '#C8B8C2', '#5A6474': '#F6F0F2', '#1E242E': '#B8A6B2', '#C8743E': '#E8A49A', '#2A2E36': '#E6E0EA', '#D8A84E': '#F2D49A', '#E8C060': '#FFE8C0', '#7A4424': '#C88A80', '#36404E': '#F0E8EC', '#232A36': '#D8C8D2' } },
     dark: { i: 2, glow: '#B9A4FF', hi: '#ECE4FF', spark: '#CDBEFF', haze: '#3C2E6E', cl: '#0A0716', zoom: '#B48CFF',
       c2: { '#3A4250': '#1A1428', '#262C36': '#0E0A18', '#5A6474': '#2E2448', '#1E242E': '#08060E', '#C8743E': '#9C90C8', '#2A2E36': '#120E1C', '#D8A84E': '#C8C4DC', '#E8C060': '#E4E0F4', '#7A4424': '#7A6AA8', '#36404E': '#221A36', '#232A36': '#120C20' } } };
@@ -87,17 +93,17 @@ var STORM_ISLES_GL = (() => {
     const M = S.M, I = S.I; if (!M || !M.G || !I || !I.list) return null; if (BK && BK.I === I && BK.M === M) return BK;
     const t0 = (typeof performance !== 'undefined' ? performance.now() : 0);
     const MW = M.MW, MH = M.MH, G = M.G, N = MW * MH, tg = TG(), tb = TB(), ts = TSo(), PR = M.props;
-    const lvOf = new Int8Array(N).fill(-1), isOf = new Int16Array(N).fill(-1);
+    const lvOf = new Int8Array(N).fill(-1), isOf = new Int16Array(N).fill(-1), BRT = new Set(); for (const d of S.devs || []) if (d.kind === 'bridge' && d.tiles) for (const k of d.tiles) BRT.add(k);
     if (I.of) for (let k = 0; k < N; k++) { const i = I.of[k]; if (i >= 0 && I.list[i]) { lvOf[k] = I.list[i].level | 0; isOf[k] = i; } }
     for (const L of I.list) for (const k of (L.tiles || [])) if (lvOf[k] < 0) { lvOf[k] = L.level | 0; isOf[k] = L.id; }
-    const gap = k => G[k] === tg, ground = k => G[k] !== tg && !(G[k] === ts && !(PR && PR.has && PR.has(k)));
+    const gap = k => G[k] === tg || (G[k] === tb && BRT.has(k)) /* v492 WV: an island bridge's tiles are open abyss to the cliffs, the mask and the shadow (its span is laid over them whole) */, ground = k => G[k] !== tg && !(G[k] === ts && !(PR && PR.has && PR.has(k)));
     // the cliffs: every island tile with open abyss under it; the face runs down until the first thing that is not abyss
     const edges = [], edgeAt = new Map();
-    for (let x = 0; x < MW; x++) for (let y = 0; y < MH - 1; y++) { const k = y * MW + x; if (lvOf[k] < 0 || !ground(k) || G[k] === tb || !gap(k + MW)) continue;
+    for (let x = 0; x < MW; x++) for (let y = 0; y < MH - 1; y++) { const k = y * MW + x; if (lvOf[k] < 0 || !ground(k) || (G[k] === tb && BRT.has(k)) || !gap(k + MW)) continue;   /* v492 WV: a stray bridge tile is island floor */
       let c = 0, yy = y + 1; for (; yy < MH && gap(yy * MW + x); yy++) c++; if (yy >= MH) c = 99;
       const lv = clamp(lvOf[k], 0, 2), H = Math.min(DEP[lv], c - TOP - 0.06); if (H < 0.35) continue;
       const e = { x, y, lv, is: isOf[k], H: Math.round(H * 16) / 16, D: DEP[lv] }; edges.push(e); edgeAt.set(k, e); }
-    const sameNear = (x, y, is) => { if (x < 0 || x >= MW) return false; for (let d = -3; d <= 3; d++) { const yy = y + d; if (yy < 0 || yy >= MH) continue; const e = edgeAt.get(yy * MW + x); if (e && e.is === is) return true; } return false; };
+    const sameNear = (x, y, is) => { if (x < 0 || x >= MW) return false; for (let d = 0; d <= 0; d++) {   /* v491 WV: only a face on the same row continues this one; a step's end tapers (no straight seam down the cliff) */ const yy = y + d; if (yy < 0 || yy >= MH) continue; const e = edgeAt.get(yy * MW + x); if (e && e.is === is) return true; } return false; };
     edges.sort((p, q) => p.y - q.y || p.x - q.x);
     const runs = []; let r = null;
     for (const e of edges) { if (r && e.y === r.y && e.x === r.x1 + 1 && e.is === r.is && e.H === r.H && e.x - r.x0 < 60) { r.x1 = e.x; continue; } r = { x0: e.x, x1: e.x, y: e.y, lv: e.lv, is: e.is, H: e.H, D: e.D }; runs.push(r); }
@@ -117,7 +123,7 @@ var STORM_ISLES_GL = (() => {
     const CW = MW + 1, CS = new Float32Array(CW * (MH + 1)), CH = new Float32Array(CW * (MH + 1)), HZ = [1, 0.3, 0];
     for (let cy = 0; cy <= MH; cy++) for (let cx = 0; cx <= MW; cx++) { let s = 0, n = 0, hv = 9, ok = true;
       for (let q = 0; q < 4; q++) { const x = cx - 1 + (q & 1), y = cy - 1 + (q >> 1); if (x < 0 || y < 0 || x >= MW || y >= MH) { ok = false; continue; } const k = y * MW + x; s += F[k]; n++;
-        if (lvOf[k] < 0 || !ground(k) || G[k] === tb) ok = false; else hv = Math.min(hv, HZ[clamp(lvOf[k], 0, 2)]); }
+        if (lvOf[k] < 0 || !ground(k) || (G[k] === tb && BRT.has(k))) ok = false; else hv = Math.min(hv, HZ[clamp(lvOf[k], 0, 2)]); }
       CS[cy * CW + cx] = n ? s / n : 0; CH[cy * CW + cx] = ok && hv < 9 ? hv : 0; }
     const WK = [], WV = [];
     for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const k = y * MW + x, c0 = y * CW + x, c1 = c0 + 1, c2 = c0 + CW, c3 = c2 + 1;
@@ -191,11 +197,53 @@ var STORM_ISLES_GL = (() => {
   function stairs(Q, X, S, dev, T) { const la = lvE(S, dev.a), lb = lvE(S, dev.b); if (la === lb) return 0; const lo = la < lb ? dev.a : dev.b, hi = la < lb ? dev.b : dev.a;
     const dx = hi.x - lo.x, dy = hi.y - lo.y, L = Math.hypot(dx, dy); if (L < 1) return 0; const ux = dx / L, uy = dy / L, px = -uy, py = ux, m = Math.floor(L / 0.42); let n = 0;
     if (!onScr(X, X.sx((lo.x + hi.x) / 2), X.sy((lo.y + hi.y) / 2), T * (L / 2 + 2))) return 0;
-    for (let i = 1; i < m; i++) { const f = i / m, cx = lo.x + dx * f, cy = lo.y + dy * f, a = X.sx(cx - px * 0.85), b = X.sy(cy - py * 0.85), c = X.sx(cx + px * 0.85), d = X.sy(cy + py * 0.85);
+    for (let i = 1; i < m; i++) { const f = i / m, cx = lo.x + dx * f, cy = lo.y + dy * f, a = X.sx(cx - px * BRW * 0.66), b = X.sy(cy - py * BRW * 0.66), c = X.sx(cx + px * BRW * 0.66), d = X.sy(cy + py * BRW * 0.66);   /* v492 WV: inside the parapets */
       const sx2 = -ux * T * 0.06, sy2 = -uy * T * 0.06, LL = Math.hypot(c - a, d - b) || 1, w = T * 0.11;
       Q.quad(1112, (a + c) / 2 + sx2, (b + d) / 2 + sy2, (c - a) / 2, (d - b) / 2, -(d - b) / LL * w, (c - a) / LL * w, '#020306', 0.55, 6, 0, 0);   // (the riser's shadow on the lower side)
       Q.beam(a, b, c, d, Math.max(1, T * 0.03), GOLD, 0.3 + 0.25 * f); n += 2; }
     return n; }
+  /* ---- (v492 WV) a bridge between two islands: ONE finished span in place of the tiles' cut texture (the user: "the edges are too sharp,
+     looks like it was cropped off"). The cathedral's bridge texture is left off its tiles (20zzk3 asks ownsBridge) and the span is laid
+     here, straight from end to end: its soft shadow on the deep, an arched underside under its front edge, the deck (bevelled plates, a
+     parapet down each side with a gold coping and posts, a lit inlay), a rounded landing slab at each end set into the island's rim
+     with two finials. GPU: WV-FX 1112 mode 7 (+ mode 6 the shadow), 5 to 9 quads a bridge; 2D: the same shapes, plain. ---- */
+  const BRW = 0.78;   // (its half width, tiles: the tiles laid for it are about this wide along a slant)
+  function brGeo(dev) { const a = dev.a, b = dev.b, dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1; return { a, b, ux: dx / L, uy: dy / L, L, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, hl: L / 2 + 0.3 }; }
+  function bridgeSpan(Q, X, S, dev, T) { const G = brGeo(dev), cx = X.sx(G.cx), cy = X.sy(G.cy); if (!onScr(X, cx, cy, T * (G.hl + 3))) return 0;
+    const ux = G.ux, uy = G.uy, an = Math.atan2(uy, ux), hl = G.hl * T, hw = BRW * T, md = 7 + 128 * PI; let n = 0;
+    Q.quad(1112, cx + T * 0.3, cy + T * 1.15, ux * hl, uy * hl, -uy * hw * 1.15, ux * hw * 1.15, '#020306', 0.42, 6, 3, 0); n++;   // (its shadow far below)
+    if (Math.abs(ux) > 0.2) { const sg = ux > 0 ? 1 : -1, D = T * 1.0 * Math.min(1, Math.abs(ux) * 1.3), ex = cx - uy * sg * hw, ey = cy + ux * sg * hw;   // (the underside, under the edge lower on screen)
+      Q.quad(1112, ex, ey + D / 2, ux * hl * 0.97, uy * hl * 0.97, 0, D / 2, WHITE, 1, md, G.hl * 0.97, an + 20); n++; }
+    Q.quad(1112, cx, cy, ux * hl, uy * hl, -uy * hw, ux * hw, WHITE, 1, md, G.hl / BRW, an); n++;
+    for (const [E, s] of [[G.a, -1], [G.b, 1]]) { const ox = X.sx(E.x) + ux * s * T * 0.2, oy = X.sy(E.y) + uy * s * T * 0.2, la = T * 0.5, wa = hw * 1.3;   // (the landing slabs and their finials)
+      Q.quad(1112, ox, oy, ux * la, uy * la, -uy * wa, ux * wa, WHITE, 1, md, la / wa, an + 10); n++;
+      for (const q of [-1, 1]) { const fx = ox - ux * s * T * 0.22 - uy * q * wa * 0.86, fy = oy - uy * s * T * 0.22 + ux * q * wa * 0.86; ball(Q, fx, fy - T * 0.06, T * 0.1, MT.brass, WHITE); n++; } }
+    return n; }
+  function bridge2D(c, X, dev, T) { const G = brGeo(dev), cx = X.sx(G.cx), cy = X.sy(G.cy); if (!onScr(X, cx, cy, T * (G.hl + 3))) return;
+    const ux = G.ux, uy = G.uy, an = Math.atan2(uy, ux), hl = G.hl * T, hw = BRW * T;
+    const rr = (x, y, w, h, r) => { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+    c.save(); c.translate(cx + T * 0.3, cy + T * 1.15); c.rotate(an); c.fillStyle = 'rgba(2,3,6,.26)'; rr(-hl, -hw, hl * 2, hw * 2, hw); c.fill(); c.restore();
+    if (Math.abs(ux) > 0.2) { const sg = ux > 0 ? 1 : -1, D = T * 1.0 * Math.min(1, Math.abs(ux) * 1.3), ex = cx - uy * sg * hw, ey = cy + ux * sg * hw, x0 = ex - ux * hl * 0.97, y0 = ey - uy * hl * 0.97, x1 = ex + ux * hl * 0.97, y1 = ey + uy * hl * 0.97;
+      const g = c.createLinearGradient(0, Math.min(y0, y1), 0, Math.max(y0, y1) + D); g.addColorStop(0, K2('#36404E')); g.addColorStop(0.5, K2('#232A36')); g.addColorStop(1, rgba(CLHAZE, 0)); c.fillStyle = g;
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); const m = Math.max(4, Math.round(G.hl * 6)); for (let j = m; j >= 0; j--) { const f = j / m, px = lerp(x0, x1, f), py = lerp(y0, y1, f), along = f * G.hl * 2 * 0.97, fa = (along / 2.2) % 1 - 0.5, ar = Math.sqrt(Math.max(0, 1 - (fa * 2 / 0.78) * (fa * 2 / 0.78))); c.lineTo(px, py + D * (1 - 0.68 * ar)); } c.closePath(); c.fill(); }
+    c.save(); c.translate(cx, cy); c.rotate(an);
+    { const g = c.createLinearGradient(0, -hw, 0, hw); g.addColorStop(0, K2('#5A6474')); g.addColorStop(0.5, K2('#3A4250')); g.addColorStop(1, K2('#262C36')); c.fillStyle = g; rr(-hl, -hw, hl * 2, hw * 2, hw * 0.34); c.fill(); }
+    c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = Math.max(1, T * 0.025); c.beginPath(); for (let x = -hl + hw * 0.9; x < hl; x += hw * 0.9) { c.moveTo(x, -hw * 0.7); c.lineTo(x, hw * 0.7); } c.stroke();
+    for (const s of [-1, 1]) { c.fillStyle = K2('#262C36'); c.fillRect(-hl + hw * 0.2, s > 0 ? hw * 0.7 : -hw, hl * 2 - hw * 0.4, hw * 0.3); c.strokeStyle = K2('#D8A84E'); c.lineWidth = Math.max(1, T * 0.04); c.beginPath(); c.moveTo(-hl + hw * 0.2, s * hw * 0.85); c.lineTo(hl - hw * 0.2, s * hw * 0.85); c.stroke();
+      c.fillStyle = K2('#E8C060'); for (let x = -hl + hw * 0.7; x < hl - hw * 0.3; x += hw * 1.4) { c.beginPath(); c.arc(x, s * hw * 0.85, T * 0.07, 0, TAU); c.fill(); } }
+    c.fillStyle = rgba(GOLD, 0.7); for (let x = -hl + hw * 0.45; x < hl; x += hw * 0.9) { c.beginPath(); c.moveTo(x - hw * 0.15, 0); c.lineTo(x, -hw * 0.1); c.lineTo(x + hw * 0.15, 0); c.lineTo(x, hw * 0.1); c.closePath(); c.fill(); }
+    c.restore();
+    for (const [E, s] of [[G.a, -1], [G.b, 1]]) { const ox = X.sx(E.x) + ux * s * T * 0.2, oy = X.sy(E.y) + uy * s * T * 0.2, la = T * 0.5, wa = hw * 1.3; c.save(); c.translate(ox, oy); c.rotate(an);
+      c.fillStyle = K2('#3A4250'); rr(-la, -wa, la * 2, wa * 2, la * 0.6); c.fill(); c.strokeStyle = K2('#D8A84E'); c.lineWidth = Math.max(1, T * 0.04); rr(-la + T * 0.08, -wa + T * 0.08, la * 2 - T * 0.16, wa * 2 - T * 0.16, la * 0.45); c.stroke();
+      c.fillStyle = K2('#E8C060'); for (const q of [-1, 1]) { c.beginPath(); c.arc(-s * T * 0.22, q * wa * 0.86 - T * 0.06, T * 0.1, 0, TAU); c.fill(); } c.restore(); } }
+  // (the bridge's tiles are ours to draw: the land's bridge texture leaves them alone, 20zzk3)
+  let OWN = null;
+  function ownsBridge(x, y) { if (off()) return false; const C = CI(); let S = null; try { S = C && C.cur ? C.cur({}) : null; } catch (e) { S = null; } if (!S || !S.M || !S.devs || !S.M.G) return false;   /* (cur({}): the floor as built, even before its first frame is seen: the chunks are painted then) */
+    if (!OWN || OWN.M !== S.M) { const set = new Set(); for (const d of S.devs) if (d.kind === 'bridge' && d.tiles) for (const k of d.tiles) set.add(k); OWN = { M: S.M, set }; }
+    const k = y * S.M.MW + x; return OWN.set.has(k) && S.M.G[k] === TB(); }
+  // (a bridge tile no device owns: a scrap of the stage's old corridors left inside an island's floor; it is painted as the island's floor, 20zzk3)
+  function strayBridge(x, y) { if (off()) return false; ownsBridge(x, y); if (!OWN) return false; const C = CI(); let S = null; try { S = C && C.cur ? C.cur({}) : null; } catch (e) { S = null; } if (!S || !S.M || S.M !== OWN.M || !S.M.G) return false;
+    const k = y * S.M.MW + x; return x >= 0 && y >= 0 && x < S.M.MW && y < S.M.MH && S.M.G[k] === TB() && !OWN.set.has(k); }
   // ---- a zip line's station: the plinth (always on the ground), the tower (ground or over: see where), the boarding ring ----
   function towerPass(S, dev, E) { const me = S.X.me, O = E === dev.a ? dev.b : dev.a, fy = O.ty - E.ty, fx = O.tx - E.tx, dl = Math.hypot(fx, fy) || 1;
     if (me && Math.abs(me.x - E.tx) < 2.4 && me.y > E.ty - 5.5 && me.y < E.ty + 3) return me.y >= E.ty - 0.05 ? 'g' : 'o';   // (the pet near: in front -> under it, behind -> over it)
@@ -228,7 +276,7 @@ var STORM_ISLES_GL = (() => {
     Q.glow(Fx, tip, T * 0.65, GOLD, 0.22 * k); Q.star(Fx, tip, T * 0.2, 0.6 * k, GOLD_HI); let n = 2;
     { const yH = Fy - (Z - 0.05) * T + T * 0.08; Q.glow(Fx, yH, T * 0.42, GOLD, (busy ? 0.3 : 0.18) * (stl ? 1 : 0.85 + 0.15 * Math.sin(t * 3.1 + E.ty))); n++; }   // (the storm lamp on its head)
     if (!stl && !lowFx()) { const fr = Math.floor(t * 9 + E.tx * 3); for (let j = 0; j < 2; j++) { if (hh(fr, j, E.ty * 7) < (busy ? 0.25 : 0.6)) continue; const a = -Math.PI / 2 + (hh(fr, j, 3) - 0.5) * 2.4, l = T * (0.35 + 0.4 * hh(fr, j, 5)), ex = Fx + Math.cos(a) * l, ey = tip + Math.sin(a) * l;
-        Q.quad(571, (Fx + ex) / 2, (tip + ey) / 2, (ex - Fx) / 2, (ey - tip) / 2, -(ey - tip) / l * T * 0.12, (ex - Fx) / l * T * 0.12, GOLD, 0.8, hh(fr, j, 9) * 50, 0.2, 0.6); n++; } }
+        Q.rbeam(Fx, tip, ex, ey, T * 0.07, GOLD, 0.5, 1, 0); Q.glow(ex, ey, T * 0.12, GOLD, 0.18); n += 2; } }   /* v492 WV: a soft ray fading out from the tip (no jagged bolt: they read as dotted shafts) */
     return n; }
 
   // ---- the cable and the trolley (over pass) ----
@@ -236,11 +284,11 @@ var STORM_ISLES_GL = (() => {
   function cable(Q, X, S, dev, T) { const lf = lowFx(), n = lf ? 16 : 26; let vis = false; for (let i = 0; i <= n; i++) { const p = scr(X, cablePt(dev, i / n)); CB[i] = p; if (onScr(X, p[0], p[1], T)) vis = true; } if (!vis) return 0;
     const w = Math.max(1.8, T * 0.075); for (let i = 0; i < n; i++) rod(Q, CB[i][0], CB[i][1], CB[i + 1][0], CB[i + 1][1], w, MT.cable, 0, WHITE);
     // a pulse of live gold running down it now and then
-    const t = CABLEP + dev.id * 1.7, per = 4.2, u = (t % per) / 1.3; if (u < 1 && !still()) { const f = u * n, i0 = Math.floor(f); for (let j = -2; j <= 1; j++) { const i = i0 + j; if (i < 0 || i >= n) continue; const k = 1 - Math.abs(i + 0.5 - f) / 2.5; if (k <= 0) continue; Q.beam(CB[i][0], CB[i][1], CB[i + 1][0], CB[i + 1][1], T * 0.07, GOLD, 0.5 * k); } }
+    const t = CABLEP + dev.id * 1.7, per = 4.2, u = (t % per) / 1.3; if (u < 1 && !still()) { const f = u * n, i0 = Math.floor(f); for (let j = -2; j <= 1; j++) { const i = i0 + j; if (i < 0 || i >= n) continue; const k = 1 - Math.abs(i + 0.5 - f) / 2.5; if (k <= 0) continue; const ax = CB[i][0], ay = CB[i][1], bx = CB[i + 1][0], by = CB[i + 1][1], ex = (bx - ax) * 0.125, ey = (by - ay) * 0.125; Q.beam(ax - ex, ay - ey, bx + ex, by + ey, T * 0.07, GOLD, 0.5 * k); } }   /* v492 WV: each link a little longer, so the feathered ends of two links cross-fade (no beads of light down the cable) */
     return n; }
   // (its shadow on the ground far below: a soft dark line, cast down and to the right by its height)
   function cableShadow(Q, X, dev, T) { const n = lowFx() ? 10 : 16; let vis = false; for (let i = 0; i <= n; i++) { const p = cablePt(dev, i / n), q = [X.sx(p.x + p.z * 0.3), X.sy(p.y + p.z * 0.24)]; CB[i] = q; if (onScr(X, q[0], q[1], T)) vis = true; } if (!vis) return 0;
-    for (let i = 0; i < n; i++) { const a = CB[i], b = CB[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 0.5) continue; const w = T * 0.16; Q.quad(1112, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, dx / 2, dy / 2, -dy / L * w, dx / L * w, '#04060A', 0.32, 6, 0, 0); } return n; }
+    for (let i = 0; i < n; i++) { const a = CB[i], b = CB[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 0.5) continue; const w = T * 0.16; Q.quad(1112, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, dx / 2, dy / 2, -dy / L * w, dx / L * w, '#04060A', 0.32, 6, (i === 0 ? 1 : 0) + (i === n - 1 ? 2 : 0) /* v492 WV: feathered ends */, 0); } return n; }
   function trolley(Q, X, S, dev, T) { const st = dev.st || {}, R = ride(S), me = X.me, riding = R && R.dev === dev && R.kind === 'zip', ed = Math.min(0.45, 0.45 / Math.max(1, dev.len || 8)) * 1.6, u = clamp(st.u || 0, ed, 1 - ed);   // (docked a little out from the pulley, so both read)
     const p = scr(X, cablePt(dev, u)), pa = scr(X, cablePt(dev, clamp(u - 0.03, 0, 1))), pb = scr(X, cablePt(dev, clamp(u + 0.03, 0, 1))); let tx = pb[0] - pa[0], ty = pb[1] - pa[1]; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
     if (!onScr(X, p[0], p[1], T * 3)) return 0; const nx = ty, ny = -tx, up = ny < 0 ? 1 : -1;   // (the normal pointing up the screen)
@@ -249,14 +297,17 @@ var STORM_ISLES_GL = (() => {
     let gx = p[0], gy = p[1] + T * 0.62; if (riding && me) { gx = X.sx(me.x); gy = X.sy(me.y) - ((me.z || 0) + petH(me) * 0.9) * T; }
     const fx = p[0] - nx * up * T * 0.1, fy = p[1] - ny * up * T * 0.1;
     rod(Q, fx, fy, gx, gy, T * 0.05, MT.gun, 2, WHITE);
-    const ga = riding && R.sway ? R.sway : 0, cx2 = Math.cos(ga) * T * 0.2, cy2 = Math.sin(ga) * T * 0.2; rod(Q, gx - cx2, gy - cy2, gx + cx2, gy + cy2, T * 0.065, MT.brass, 3, WHITE);
+    const ga = riding && R.sway ? R.sway : 0, cx2 = Math.cos(ga) * T * 0.2, cy2 = Math.sin(ga) * T * 0.2;
+    const HB = riding && typeof PET_HANG !== 'undefined' ? PET_HANG.bar(T) : null;   // v492 PH: the pet hangs by its paws: the bar out to them, left out under each paw (they close round it)
+    if (HB) { const ux = Math.cos(ga), uy = Math.sin(ga), seg = (a, b) => rod(Q, gx + ux * a, gy + uy * a, gx + ux * b, gy + uy * b, T * 0.065, MT.brass, 3, WHITE); if (HB.gaps) { const [i0, o0] = HB.gaps; seg(-i0, i0); if (HB.half > o0 + T * 0.02) { seg(-HB.half, -o0); seg(o0, HB.half); } } else seg(-HB.half, HB.half); }
+    else rod(Q, gx - cx2, gy - cy2, gx + cx2, gy + cy2, T * 0.065, MT.brass, 3, WHITE);
     // the frame, the wheels on the cable, the brass motor
     rod(Q, W1[0] - nx * up * T * 0.1, W1[1] - ny * up * T * 0.1, W2[0] - nx * up * T * 0.1, W2[1] - ny * up * T * 0.1, T * 0.12, MT.gun, 3, WHITE);
     const wr = T * 0.085; for (const Wp of [W1, W2]) { Q.quad(1112, Wp[0], Wp[1], tx * wr, ty * wr, nx * wr * 0.95, ny * wr * 0.95, WHITE, 1, 2 + 16 * MT.brass + 128 * PI, 2, u * 90); STATS.parts++; }
     ball(Q, fx, fy, T * 0.085, MT.brass, WHITE); return 6; }
   function trolleyLight(Q, X, S, dev, T) { const st = dev.st || {}, u = clamp(st.u || 0, 0, 1), t = S.X.g ? S.X.g.t : 0, p = scr(X, cablePt(dev, u)); if (!onScr(X, p[0], p[1], T * 3)) return 0; let n = 0;
     const mo = clamp(st.motor || 0, 0, 1), sk = clamp(st.spark || 0, 0, 1);
-    if (mo > 0.02) { Q.glow(p[0], p[1] + T * 0.08, T * 0.5, GOLD, 0.3 * mo * (0.8 + 0.2 * Math.sin(t * 30))); n++; if (!still() && Math.random() < 0.5) { const a = Math.random() * TAU, l = T * 0.25; Q.quad(571, p[0] + Math.cos(a) * l / 2, p[1] + T * 0.08 + Math.sin(a) * l / 2, Math.cos(a) * l / 2, Math.sin(a) * l / 2, -Math.sin(a) * T * 0.08, Math.cos(a) * T * 0.08, GOLD, 0.6 * mo, Math.random() * 40, 0.2, 0.5); n++; } }
+    if (mo > 0.02) { Q.glow(p[0], p[1] + T * 0.08, T * 0.5, GOLD, 0.3 * mo * (0.8 + 0.2 * Math.sin(t * 30))); n++; if (!still() && Math.random() < 0.5) { const a = Math.random() * TAU, l = T * 0.25; Q.rbeam(p[0], p[1] + T * 0.08, p[0] + Math.cos(a) * l, p[1] + T * 0.08 + Math.sin(a) * l, T * 0.05, GOLD, 0.5 * mo, 1, 0); n++; } }   /* v492 WV: a soft fading spark */
     if (sk > 0.02) { const fl = still() ? 1 : 0.75 + 0.25 * Math.sin(t * 41); Q.glow(p[0], p[1], T * 0.7, SPARK, 0.5 * sk * fl); Q.glow(p[0], p[1], T * 0.22, GOLD_HI, 0.8 * sk); Q.star(p[0], p[1], T * 0.42, 0.9 * sk * fl, GOLD_HI); n += 3; }
     // wind streaks past a fast rider
     const R = ride(S), me = X.me; if (R && R.dev === dev && R.kind === 'zip' && me && !lowFx() && !still() && (R.spd || 0) > 2.5) { const k = clamp(((R.spd || 0) - 2.5) / 4, 0, 1), px = X.sx(me.x), py = X.sy(me.y) - ((me.z || 0) + 0.5) * T, pa = scr(X, cablePt(dev, clamp(u - 0.05, 0, 1))), pb = scr(X, cablePt(dev, clamp(u + 0.05, 0, 1)));
@@ -279,7 +330,7 @@ var STORM_ISLES_GL = (() => {
     const ev = st.ev, since = ev && ev.k === 'launch' && (ev.at === 'b' ? dev.b : dev.a) === E ? t - ev.t : 9, bu = since < 0.9 ? since / 0.9 : ld > 0 ? 1 - ld : 0;
     let n = 1; Q.quad(1113, Cx, Cy, T * 1.0, 0, 0, T * 0.6, GOLD, 1, (target ? 20 : 0) + (target ? (flying ? 0.8 : 0.4) : Math.max(ch, stl ? 0.1 : 0.08 + 0.05 * Math.sin(t * 2 + E.x))), E.x * 0.31, bu);
     if (ch > 0.3 && !lowFx()) { const fr = Math.floor(t * (stl ? 3 : 14)); for (let j = 0; j < 4; j++) { if (hh(fr, j, E.y * 5) > ch * 0.9) continue; const a = 0.785 + j * 1.571, px = Cx + Math.cos(a) * T * 0.86, py = Cy + Math.sin(a) * T * 0.53 - T * 0.48, ex = Cx, ey = Cy - T * 0.12, l = Math.hypot(ex - px, ey - py) || 1;
-        Q.quad(571, (px + ex) / 2, (py + ey) / 2, (ex - px) / 2, (ey - py) / 2, -(ey - py) / l * T * 0.14, (ex - px) / l * T * 0.14, GOLD, 0.85 * ch, hh(fr, j, 11) * 60, 0.15, 0.7); n++; } }
+        Q.rbeam(px, py, ex, ey, T * 0.07, GOLD, 0.7 * ch, 1, 0.35); Q.glow(px, py, T * 0.14, GOLD_HI, 0.3 * ch); n += 2; } }   /* v492 WV: soft current from the prongs (no jagged bolt) */
     if (ch > 0) { Q.glow(Cx, Cy - T * 0.15, T * (0.8 + 0.6 * ch), GOLD, 0.25 * ch); n++; }
     // the arc it will fly, faintly, while it charges (so the far pad is known)
     if (mine && st.mode === 'charge') { const from = st.at || 'a', m = 16; let pp = null; for (let i = 0; i <= m; i++) { const q = scr(X, arcPt(dev, i / m, from)); if (pp && i % 2) Q.beam(pp[0], pp[1], q[0], q[1], T * 0.035, GOLD, 0.22 * ch); pp = q; } n += 8; }
@@ -305,7 +356,7 @@ var STORM_ISLES_GL = (() => {
   const tubePt = (dev, u) => { const p = zoomPt(dev, u); p.z += (ringZ(dev.a) - (dev.a.z || 0.9)) * (1 - u) + (ringZ(dev.b) - (dev.b.z || 0.9)) * u; return p; };   // (the rail met at the rings' middles)
   const ringAxes = (X, dev, E, R, T) => { const O = E === dev.a ? dev.b : dev.a, gx = O.x - E.x, gy = O.y - E.y, gl = Math.hypot(gx, gy) || 1; let ux = -gy / gl * R * T, uy = gx / gl * R * T; if (Math.abs(ux) < R * T * 0.62) ux = (ux < 0 ? -1 : 1) * R * T * 0.62; return [ux, uy]; };
   function gateRing(Q, X, S, dev, E, T) { const p = tubePt(dev, E === dev.a ? 0 : 1), C = scr(X, p), Fx = X.sx(E.x), Fy = X.sy(E.y), R = RG; if (!onScr(X, C[0], C[1], T * 3)) return 0; const [ux, uy] = ringAxes(X, dev, E, R, T);
-    const yb = C[1] + R * T; if (Fy - yb > T * 0.12) column(Q, Fx, yb - T * 0.05, Fy - T * 0.28, T * 0.32, 0.8, MT.slate, WHITE);   // (a short pillar under a ring that stands higher)
+    const yb = C[1] + R * T; if (Fy - yb > T * 0.12) { rod(Q, Fx, yb - T * 0.02, Fx, Fy - T * 0.3, T * 0.16, MT.gun, 3, WHITE); ball(Q, Fx, yb + T * 0.01, T * 0.09, MT.brass, WHITE); }   // (a stem under a ring that stands higher; v492 WV: a slender rounded stem with a silver knuckle, not a flat-topped block (it read as a dark notch under the rail's end))
     Q.quad(1112, C[0], C[1], ux, uy, 0, -R * T, WHITE, 1, 2 + 16 * MT.slate + 128 * PI, 4, 0); STATS.parts++;
     ball(Q, C[0] + ux, C[1] + uy, T * 0.09, MT.copper, WHITE); ball(Q, C[0] - ux, C[1] - uy, T * 0.09, MT.copper, WHITE); return 4; }
   function gatePlinth(Q, X, E, T) { const Fx = X.sx(E.x), Fy = X.sy(E.y); if (!onScr(X, Fx, Fy, T * 3)) return 0; Q.sshadow(Fx + T * 0.2, Fy + T * 0.12, T * 1.0, T * 0.36, 0.42, '#020106');
@@ -314,21 +365,21 @@ var STORM_ISLES_GL = (() => {
     const rdy = (st.mode === 'ready' && st.at === side) ? 1 : (st.mode === 'zoom' ? 0.6 : 0.2), fla = clamp(side === 'a' ? st.flashA || 0 : st.flashB || 0, 0, 1);
     Q.quad(1115, C[0], C[1], ux, uy, 0, -R * T, PL.zoom, 1, rdy, E.x * 0.13, fla); Q.glow(C[0], C[1], T * (1.5 + 0.6 * fla), PL.zoom, 0.16 + 0.14 * rdy + 0.3 * fla); Q.quad(1113, X.sx(E.x), X.sy(E.y), T * 0.8, 0, 0, T * 0.48, PL.zoom, 0.8, 10 + rdy, E.x * 0.37, fla); return 3; }   // (+ its boarding ring on the floor)
   function zoomShadow(Q, X, dev, T) { const n = 12; let vis = false; for (let i = 0; i <= n; i++) { const p = zoomPt(dev, i / n), q = [X.sx(p.x + p.z * 0.3), X.sy(p.y + p.z * 0.24)]; CB[i] = q; if (onScr(X, q[0], q[1], T)) vis = true; } if (!vis) return 0;
-    for (let i = 0; i < n; i++) { const a = CB[i], b = CB[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 0.5) continue; const w = T * 0.3; Q.quad(1112, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, dx / 2, dy / 2, -dy / L * w, dx / L * w, '#030208', 0.22, 6, 0, 0); } return n; }
+    for (let i = 0; i < n; i++) { const a = CB[i], b = CB[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 0.5) continue; const w = T * 0.3; Q.quad(1112, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, dx / 2, dy / 2, -dy / L * w, dx / L * w, '#030208', 0.22, 6, (i === 0 ? 1 : 0) + (i === n - 1 ? 2 : 0) /* v492 WV: feathered ends */, 0); } return n; }
   // the rail: ONE strip of violet energy (WV-FX 1116), its chevrons running the way it last shot, brighter while it carries the pet
   const ZDIR = new Map();
   function zoomTube(Q, X, S, dev, T) { const n = lowFx() ? 14 : 22, Xs = [], Ys = [], HW = [], AL = [], st = dev.st || {}, busy = st.mode === 'zoom'; let vis = false;
     if (st.v) ZDIR.set(dev, st.v > 0 ? 1 : -1); const dir = ZDIR.get(dev) || 1;
-    for (let i = 0; i <= n; i++) { const q = scr(X, tubePt(dev, i / n)); Xs.push(q[0]); Ys.push(q[1]); HW.push(T * 0.3); AL.push(busy ? 1 : 0.7); if (onScr(X, q[0], q[1], T)) vis = true; } if (!vis) return 0;
+    const Ld = Math.max(2, dev.len || 10); for (let i = 0; i <= n; i++) { const q = scr(X, tubePt(dev, i / n)), fe = ss(0, 0.7, Math.min(i, n - i) * Ld / n); Xs.push(q[0]); Ys.push(q[1]); HW.push(T * (0.3 - 0.08 * (1 - fe))); AL.push((busy ? 1 : 0.7) * (0.15 + 0.85 * fe)); if (onScr(X, q[0], q[1], T)) vis = true; } if (!vis) return 0;   /* v492 WV: the rail fades in at each end inside its ring (no square end) */
     Q.lstrip(1116, n + 1, Xs, Ys, HW, AL, PL.zoom, (dev.id * 3.7) % 40 + (dir < 0 ? 50 : 0), T * 0.5); return 1; }
   // riding it: a streak along the rail behind the pet, afterimages, zaps crackling round it
   function zoomRide(Q, X, S, dev, T) { const R = ride(S), me = X.me; if (!R || R.dev !== dev || R.kind !== 'zoom' || R.ph !== 'zoom' || !me) return 0; const st = dev.st || {}, u = clamp(st.u != null ? st.u : (R.from === 'b' ? 1 - R.u : R.u), 0, 1), sg = R.from === 'b' ? 1 : -1, L = Math.max(4, dev.len || 10), du = Math.min(0.5, 7 / L), lf = lowFx(), stl = still(), t = S.X.g ? S.X.g.t : 0;
     const head = scr(X, { x: me.x, y: me.y, z: (me.z || 0) + 0.45 }), m = 14, Xs = [], Ys = [], HW = [], AL = []; let n = 0;
-    for (let i = m; i >= 0; i--) { const w = 1 - i / m, uu = clamp(u + sg * du * (i / m) + sg * 0.25 / L, 0, 1), q = scr(X, zoomPt(dev, uu)); Xs.push(q[0]); Ys.push(q[1] - T * 0.35 * w); HW.push(T * (0.08 + 0.34 * w)); AL.push(0.9 * w * w); }
+    for (let i = m; i >= 0; i--) { const w = 1 - i / m, uu = clamp(u + sg * du * (i / m) + sg * 0.25 / L, 0, 1), q = scr(X, zoomPt(dev, uu)); Xs.push(q[0]); Ys.push(q[1] - T * 0.35 * w); HW.push(T * (0.08 + 0.34 * w)); AL.push(0.9 * w * w * (i === 0 ? 0.2 : i === 1 ? 0.7 : 1)); }   /* v492 WV: its head fades into the pet (no blunt bright end) */
     Q.lstrip(1114, m + 1, Xs, Ys, HW, AL, PL.zoom, 0.71, T * 0.5); n++;
     if (!stl) for (let k = 1; k <= 3; k++) { const q = scr(X, zoomPt(dev, clamp(u + sg * du * k * 0.18, 0, 1))); Q.glow(q[0], q[1] - T * 0.45, T * (0.55 - k * 0.08), PL.zoom, 0.3 - k * 0.07); n++; }
     Q.glow(head[0], head[1], T * 0.9, PL.zoom, 0.3); Q.star(head[0], head[1], T * 0.5, 0.6, '#F4EEFF'); n += 2;
-    if (!stl) { const fr = Math.floor(t * 20); for (let j = 0; j < (lf ? 1 : 3); j++) { const a = hh(fr, j, 3) * TAU, l = T * (0.5 + 0.5 * hh(fr, j, 5)), ex = head[0] + Math.cos(a) * l, ey = head[1] + Math.sin(a) * l * 0.8; Q.quad(571, (head[0] + ex) / 2, (head[1] + ey) / 2, (ex - head[0]) / 2, (ey - head[1]) / 2, -(ey - head[1]) / l * T * 0.14, (ex - head[0]) / l * T * 0.14, PL.zoom, 0.85, hh(fr, j, 7) * 50, 0.15, 0.7); n++; } }
+    if (!stl) { const fr = Math.floor(t * 20); for (let j = 0; j < (lf ? 1 : 3); j++) { const a = hh(fr, j, 3) * TAU, l = T * (0.5 + 0.5 * hh(fr, j, 5)), ex = head[0] + Math.cos(a) * l, ey = head[1] + Math.sin(a) * l * 0.8; Q.rbeam(head[0], head[1], ex, ey, T * 0.08, PL.zoom, 0.6, 1, 0); n++; } }   /* v492 WV: soft wisps fading out */
     return n; }
   // the leap's arc (WV-FX 1114, thin): a short ribbon of the land's light under the leaping pet, gone a moment after it lands
   function leapArc(Q, X, S, T) { const L = LEAP; if (L.pts.length < 9) return 0; const m = L.pts.length / 3, a0 = clamp(L.fade, 0, 1), me = X.me, live = !!L.R, Xs = [], Ys = [], HW = [], AL = [], col = L.R && L.R.kind === 'zoom' ? PL.zoom : GOLD;
@@ -336,15 +387,57 @@ var STORM_ISLES_GL = (() => {
     for (let i = 0; i < m; i++) { const x = X.sx(L.pts[i * 3]), y = X.sy(L.pts[i * 3 + 1]) - L.pts[i * 3 + 2] * T, w = i / (m - 1); if (live && i > m - 4 && Math.hypot(x - px, y - py) < T * 0.4) continue; if (Xs.length && Math.hypot(x - Xs[Xs.length - 1], y - Ys[Ys.length - 1]) < 1.5) continue; Xs.push(x); Ys.push(y); HW.push(T * (0.06 + 0.14 * w)); AL.push(a0 * 0.8 * w); }
     if (Xs.length < 2) return 0; Q.lstrip(1114, Xs.length, Xs, Ys, HW, AL, col, 0.33, T * 0.5); return 1; }
 
+  /* ======================= (v492 WV) THE CRYPT'S THROWERS: WC's arrow and flame throwers on the Dark islands' rims (t.cathX) =======================
+     In Dark's look, as the other Dark traps: a rounded obsidian housing with a violet-silver trim (WV-FX 1112 mode 7 piece 1, Dark's
+     palette), a gloss-black barrel aimed in over the floor, a silver muzzle ring and fins (the arrow's) or a vent collar (the flame's),
+     a violet glow at the muzzle: faint at rest, pulsing on the tell, bright as it fires (the flame's breath a soft feathered violet
+     plume; the engine's embers and bolts in violet too, t.cols). The engine's plain launcher picture is left off (CATH_PROPS.trap is
+     asked first). GPU: the runtime traps the engine hands to CATH_PROPS.trap are kept (THR) and laid in the NEXT ground pass under the
+     pets; 2D: drawn there and then. */
+  const THR = new Set(), THC = ['#B9A4FF', '#E4DAFF', '#9C88D6'];
+  const thrK = (tr, t, stl) => tr.on > 0 ? 1 : tr.st === 'warn' ? (stl ? 0.8 : 0.55 + 0.45 * Math.sin(t * 20)) : (stl ? 0.3 : 0.24 + 0.08 * Math.sin(t * 2.6 + (tr.ph || 0)));
+  function throwers(Q, X, S, T) { if (!THR.size || landOf(S) !== 'dark') return 0; const t = X.g ? X.g.t : 0, stl = still(), md = 7 + 128 * PI; let n = 0;
+    for (const tr of THR) { const x = X.sx(tr.x), y = X.sy(tr.y); if (!onScr(X, x, y, T * 2)) continue; let dx = tr.dx || 0, dy = tr.dy || 0; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl; if (!dx && !dy) dx = 1;
+      const an = Math.atan2(dy, dx), fl = tr.kind === 'flame', k = thrK(tr, t, stl), h = T * 0.2, bx = x - dx * T * 0.06, by = y - dy * T * 0.06, mx = x + dx * T * 0.3, my = y + dy * T * 0.3 - h;
+      Q.sshadow(x + T * 0.1, y + T * 0.12, T * 0.52, T * 0.24, 0.42, '#020106');
+      Q.quad(1112, bx, by, dx * T * 0.44, dy * T * 0.44, -dy * T * 0.36, dx * T * 0.36, WHITE, 1, md, 0.44 / 0.36, an + 10);   // (the housing's slab)
+      column(Q, x - dx * T * 0.08, y - dy * T * 0.08 - h, y - dy * T * 0.08 + T * 0.02, T * 0.3, 0.75, MT.slate, WHITE);   // (its body, up to the barrel)
+      rod(Q, x - dx * T * 0.2, y - dy * T * 0.2 - h, mx, my, T * (fl ? 0.24 : 0.18), MT.gun, 3, WHITE);   // (the barrel)
+      if (fl) { const cx2 = x + dx * T * 0.1, cy2 = y + dy * T * 0.1 - h; rod(Q, cx2 - dy * T * 0.15, cy2 + dx * T * 0.15, cx2 + dy * T * 0.15, cy2 - dx * T * 0.15, T * 0.07, MT.brass, 3, WHITE); }   // (the flame's vent collar)
+      else for (const q of [-1, 1]) rod(Q, x - dx * T * 0.16, y - dy * T * 0.16 - h, x - dx * T * 0.3 - dy * q * T * 0.14, y - dy * T * 0.3 + dx * q * T * 0.14 - h, T * 0.05, MT.brass, 3, WHITE);   // (the arrow's fins)
+      ball(Q, mx, my, T * 0.1, MT.brass, WHITE); ball(Q, mx + dx * T * 0.02, my + dy * T * 0.02, T * 0.055, MT.gun, '#3A3050');   // (the muzzle ring, its bore)
+      n += 8; }
+    STATS.thr = n; return n; }
+  // (their light, in the over pass: the muzzle's glow, a star on the tell and the shot, the flame's breath)
+  function throwerLight(Q, X, S, T) { if (!THR.size || landOf(S) !== 'dark') return 0; const t = X.g ? X.g.t : 0, stl = still(); let n = 0;
+    for (const tr of THR) { const x = X.sx(tr.x), y = X.sy(tr.y); if (!onScr(X, x, y, T * 4)) continue; let dx = tr.dx || 0, dy = tr.dy || 0; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl; if (!dx && !dy) dx = 1;
+      const fl = tr.kind === 'flame', k = thrK(tr, t, stl), mx = x + dx * T * 0.3, my = y + dy * T * 0.3 - T * 0.2;
+      Q.glow(x, y - T * 0.08, T * 0.62, THC[2], 0.12); Q.glow(mx, my, T * (0.3 + 0.45 * k), THC[0], 0.18 + 0.4 * k); n += 2;   // (a faint violet halo round the housing, so the obsidian reads on the dark floor)
+      if (k > 0.5) { Q.star(mx, my, T * (0.18 + 0.2 * k), 0.5 * k, THC[1]); n++; }
+      if (fl && tr.on > 0) { const L = (tr.len || 3) * T * 0.8, a = clamp(tr.on, 0, 1); Q.rbeam(mx, my, mx + dx * L, my + dy * L, T * 0.55, THC[2], 0.3 * a, 1, 0); Q.rbeam(mx, my, mx + dx * L * 0.6, my + dy * L * 0.6, T * 0.22, THC[1], 0.35 * a, 1, 0); n += 2; } }
+    return n; }
+  function thrower2D(c, tr, sx, sy, T, gt) { const x = sx(tr.x), y = sy(tr.y), stl = still(), k = thrK(tr, gt, stl), fl = tr.kind === 'flame'; let dx = tr.dx || 0, dy = tr.dy || 0; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl; if (!dx && !dy) dx = 1;
+    c.save(); try { c.fillStyle = 'rgba(2,1,6,.35)'; c.beginPath(); c.ellipse(x + T * 0.1, y + T * 0.12, T * 0.5, T * 0.22, 0, 0, TAU); c.fill();
+      c.translate(x, y - T * 0.1); c.rotate(Math.atan2(dy, dx)); const rr = (X0, Y0, w, h, r) => { c.beginPath(); c.moveTo(X0 + r, Y0); c.arcTo(X0 + w, Y0, X0 + w, Y0 + h, r); c.arcTo(X0 + w, Y0 + h, X0, Y0 + h, r); c.arcTo(X0, Y0 + h, X0, Y0, r); c.arcTo(X0, Y0, X0 + w, Y0, r); c.closePath(); };
+      const g = c.createLinearGradient(0, -T * 0.3, 0, T * 0.3); g.addColorStop(0, '#2E2448'); g.addColorStop(1, '#0E0A18'); c.fillStyle = g; rr(-T * 0.38, -T * 0.3, T * 0.7, T * 0.6, T * 0.14); c.fill(); c.strokeStyle = '#C8C4DC'; c.lineWidth = Math.max(1, T * 0.04); c.stroke();
+      c.fillStyle = '#120E1C'; rr(-T * 0.18, -T * (fl ? 0.12 : 0.09), T * 0.5, T * (fl ? 0.24 : 0.18), T * 0.08); c.fill(); c.strokeStyle = '#9C90C8'; c.lineWidth = Math.max(1, T * 0.03); c.stroke();
+      c.fillStyle = '#C8C4DC'; c.beginPath(); c.arc(T * 0.32, 0, T * 0.1, 0, TAU); c.fill(); c.fillStyle = '#1A1428'; c.beginPath(); c.arc(T * 0.33, 0, T * 0.055, 0, TAU); c.fill();
+      c.globalCompositeOperation = 'lighter'; const gr = c.createRadialGradient(T * 0.32, 0, 0, T * 0.32, 0, T * (0.3 + 0.45 * k)); gr.addColorStop(0, `rgba(185,164,255,${(0.25 + 0.5 * k).toFixed(3)})`); gr.addColorStop(1, 'rgba(185,164,255,0)'); c.fillStyle = gr; c.beginPath(); c.arc(T * 0.32, 0, T * (0.3 + 0.45 * k), 0, TAU); c.fill();
+      if (fl && tr.on > 0) { const L = (tr.len || 3) * T * 0.8, a = clamp(tr.on, 0, 1), pg = c.createLinearGradient(T * 0.32, 0, T * 0.32 + L, 0); pg.addColorStop(0, `rgba(156,136,214,${(0.45 * a).toFixed(3)})`); pg.addColorStop(1, 'rgba(156,136,214,0)'); c.fillStyle = pg; c.beginPath(); c.moveTo(T * 0.32, -T * 0.12); c.lineTo(T * 0.32 + L, -L * 0.3); c.lineTo(T * 0.32 + L, L * 0.3); c.lineTo(T * 0.32, T * 0.12); c.closePath(); c.fill(); }
+    } finally { c.restore(); } }
+  function hookTrap() { const C = CP(); if (!C || !C.trap) return false; if (C.trap.__wv) return true; const ot = C.trap;
+    const f = function (c, t, sx, sy, T, gt) { try { if (t && t.cathX && (t.kind === 'arrow' || t.kind === 'flame') && !off()) { const S = cur(); if (S && landOf(S) === 'dark') { if (!t.cols) t.cols = THC; if (THR.size < 240) THR.add(t); if (!live(S.X)) thrower2D(c, t, sx, sy, T, gt); return true; } } } catch (e) {} return ot.apply(this, arguments); };
+    for (const k in ot) f[k] = ot[k]; f.__wv = 1; C.trap = f; return true; }
   /* ======================= the two passes ======================= */
   function ground(Q, X) { if (off() || (HAS_W && window.__WV_GL === 0)) return 0; const S = cur(X); if (!S) { BK = null; return 0; } const B = bake(S); if (!B) return 0; setLand(S); tick(S); STATS.frames++;
     const T = X.Tz(); let n = layWash(Q, X, B) + layCliffs(Q, X, B);
-    for (const dev of S.devs) if (dev.kind === 'bridge') n += stairs(Q, X, S, dev, T);
+    for (const dev of S.devs) if (dev.kind === 'bridge') n += bridgeSpan(Q, X, S, dev, T) + stairs(Q, X, S, dev, T);   /* v492 WV: the span, then its treads */
     { const R = ride(S), me = X.me; if (R && R.kind === 'launch' && R.ph === 'fly' && me) { const z = me.z || 0, k = clamp(z / 3, 0, 1); Q.sshadow(X.sx(me.x + z * 0.08), X.sy(me.y + z * 0.05), T * (0.42 + 0.25 * k), T * (0.17 + 0.1 * k), 0.4 - 0.12 * k, '#020306'); n++; } }   // (the pet's shadow far below it in flight)
     for (const dev of S.devs) { if (dev.kind === 'zip') { n += cableShadow(Q, X, dev, T); for (const E of [dev.a, dev.b]) { n += plinth(Q, X, E, T); if (towerPass(S, dev, E) === 'g') { n += tower(Q, X, S, dev, E, T); STATS.towersG++; } } }
       else if (dev.kind === 'launch') { n += pad(Q, X, S, dev, dev.a, T) + pad(Q, X, S, dev, dev.b, T); n += padLight(Q, X, S, dev, dev.a, T) + padLight(Q, X, S, dev, dev.b, T); }
       else if (dev.kind === 'zoom') { n += zoomShadow(Q, X, dev, T); for (const E of [dev.a, dev.b]) { n += gatePlinth(Q, X, E, T); if (towerPass(S, dev, E) === 'g') { n += gateRing(Q, X, S, dev, E, T) + gateLight(Q, X, S, dev, E, T); } } } }
     for (const dev of S.devs) if (dev.kind === 'zip') for (const E of [dev.a, dev.b]) n += boardRing(Q, X, S, dev, E, T);
+    n += throwers(Q, X, S, T);   /* v492 WV: the Crypt's throwers */
     return n; }
   function boardRing(Q, X, S, dev, E, T) { const st = dev.st || {}, busy = st.mode === 'ride' || st.mode === 'call', ch = clamp(E === dev.a ? st.chA || 0 : st.chB || 0, 0, 1), bx = X.sx(E.x), by = X.sy(E.y); if (!onScr(X, bx, by, T * 2)) return 0; Q.quad(1113, bx, by, T * 0.62, 0, 0, T * 0.38, GOLD, busy ? 0.55 : 0.85, 10 + ch, E.tx * 0.37, 0); return 1; }
   function over(Q, X) { if (off() || (HAS_W && window.__WV_GL === 0)) return 0; const S = cur(X); if (!S || !BK) return 0; setLand(S); const T = X.Tz(); let n = 0;
@@ -352,26 +445,32 @@ var STORM_ISLES_GL = (() => {
     for (const dev of S.devs) if (dev.kind === 'zoom') { for (const E of [dev.a, dev.b]) if (towerPass(S, dev, E) === 'o') n += gateRing(Q, X, S, dev, E, T) + gateLight(Q, X, S, dev, E, T); n += zoomTube(Q, X, S, dev, T) + zoomRide(Q, X, S, dev, T); }
     for (const dev of S.devs) if (dev.kind === 'zip') { n += cable(Q, X, S, dev, T); n += trolley(Q, X, S, dev, T); }
     for (const dev of S.devs) if (dev.kind === 'zip') { for (const E of [dev.a, dev.b]) n += towerLight(Q, X, S, dev, E, T); n += trolleyLight(Q, X, S, dev, T); } else if (dev.kind === 'launch') n += trail(Q, X, S, dev, T);
-    n += leapArc(Q, X, S, T) + sparksBursts(Q, X, T); STATS.light = n; return n; }
+    n += leapArc(Q, X, S, T) + sparksBursts(Q, X, T) + throwerLight(Q, X, S, T) /* v492 WV */; STATS.light = n; return n; }
   let HOOKED = false;
   function hook() { if (HOOKED) return true; const C = CP(); if (!C || !C.onGround || !C.onOver) return false; HOOKED = true; C.onGround.push((Q, X) => ground(Q, X)); C.onOver.push((Q, X) => over(Q, X)); return true; }
 
   /* ======================= the plain 2D (no painter): CATH_ISLES.art ======================= */
   const live = X => { const C = CP(); try { return !!(C && C.live && C.live(X)) && !(HAS_W && window.__WV_GL === 0); } catch (e) { return false; } };
   const rgba = (h, a) => { const n = parseInt(String(h).slice(1, 7), 16) || 0; return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${clamp(a, 0, 1).toFixed(3)})`; };
+  function wash2D(B) { if (B.W2D !== undefined) return B.W2D; B.W2D = null; if (typeof document === 'undefined') return null; const MW = B.MW, MH = B.MH, N = 4, cv = document.createElement('canvas'); cv.width = MW * N; cv.height = MH * N; const g = cv.getContext('2d'); if (!g) return null;   /* v492 WV */
+    const im = g.createImageData(MW * N, MH * N), d = im.data, hz = (n => [n >> 16 & 255, n >> 8 & 255, n & 255])(parseInt(String(HAZE).slice(1, 7), 16) || 0);
+    for (let i = 0; i < B.n; i++) { const k = B.WK[i], x = k % MW, y = (k / MW) | 0, o = i * 8; for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) { const fx = (px + 0.5) / N, fy = (py + 0.5) / N, bl = j => lerp(lerp(B.WV[o + j], B.WV[o + j + 1], fx), lerp(B.WV[o + j + 2], B.WV[o + j + 3], fx), fy), s = bl(0), h = bl(4), q = ((y * N + py) * MW * N + x * N + px) * 4;
+        if (s > h) { d[q] = 2; d[q + 1] = 3; d[q + 2] = 6; d[q + 3] = Math.round(255 * clamp(s * 0.6, 0, 1)); } else { d[q] = hz[0]; d[q + 1] = hz[1]; d[q + 2] = hz[2]; d[q + 3] = Math.round(255 * clamp(h * 0.28, 0, 1)); } } }
+    g.putImageData(im, 0, 0); B.W2D = cv; return cv; }
   function ground2D(c, X) { if (off()) return; const S = cur(X); if (!S) { BK = null; return; } if (live(X)) return; const B = bake(S); if (!B) return; setLand(S); tick(S); STATS.g2d++; const T = X.Tz(), W = X.W(), Hh = X.H(), ox = X.sx(0), oy = X.sy(0), MW = B.MW;
     c.save(); try {
-      // the wash: the shadow and the haze, a flat tone a tile (its corners' mean)
-      for (let i = 0; i < B.n; i++) { const k = B.WK[i], x = k % MW, y = (k / MW) | 0, X0 = ox + x * T, Y0 = oy + y * T; if (X0 > W || Y0 > Hh || X0 + T < 0 || Y0 + T < 0) continue; const o = i * 8, s = (B.WV[o] + B.WV[o + 1] + B.WV[o + 2] + B.WV[o + 3]) / 4, h = (B.WV[o + 4] + B.WV[o + 5] + B.WV[o + 6] + B.WV[o + 7]) / 4;
-        if (s > 0.02) { c.fillStyle = `rgba(2,3,6,${(s * 0.6).toFixed(3)})`; c.fillRect(X0, Y0, T + 0.5, T + 0.5); } if (h > 0.02) { c.fillStyle = rgba(HAZE, h * 0.28); c.fillRect(X0, Y0, T + 0.5, T + 0.5); } }
+      // the wash: the shadow and the haze (v492 WV: baked once into a small picture, 4 px a tile, bilinear in each tile and laid smoothed:
+      // no flat square a tile any more, which read as hard-edged blocks in the void)
+      { const WC = wash2D(B); if (WC) { const tx0 = Math.max(0, Math.floor(-ox / T)), ty0 = Math.max(0, Math.floor(-oy / T)), tx1 = Math.min(MW, Math.ceil((W - ox) / T) + 1), ty1 = Math.min(B.MH, Math.ceil((Hh - oy) / T) + 1);
+        if (tx1 > tx0 && ty1 > ty0) { c.imageSmoothingEnabled = true; c.drawImage(WC, tx0 * 4, ty0 * 4, (tx1 - tx0) * 4, (ty1 - ty0) * 4, ox + tx0 * T, oy + ty0 * T, (tx1 - tx0) * T, (ty1 - ty0) * T); } } }
       // the cliffs: a slate face with a jagged underside, strata, the gold traces, fading into the storm
       for (const r of B.runs) { const X0 = X.sx(r.x0), X1 = X.sx(r.x1 + 1), Yt = X.sy(r.y + 1 + TOP); if (X1 < 0 || X0 > W || Yt > Hh || Yt + r.D * T < 0) continue;
         const gr = c.createLinearGradient(0, Yt, 0, Yt + r.D * T); gr.addColorStop(0, K2('#36404E')); gr.addColorStop(0.45, K2('#232A36')); gr.addColorStop(1, rgba(CLHAZE, 0)); c.fillStyle = gr;
         c.beginPath(); c.moveTo(X0, Yt); c.lineTo(X1, Yt); const nn = Math.max(2, Math.round((r.x1 + 1 - r.x0) * 3)); for (let j = nn; j >= 0; j--) { const wx = r.x0 + (r.x1 + 1 - r.x0) * j / nn, bs = wx / 2.7 + 0.37, bf = bs - Math.floor(bs) - 0.5, bp = Math.exp(-(bf / 0.17) * (bf / 0.17));
           const e = Math.min((r.fl & 1) ? wx - r.x0 : 9, (r.fl & 2) ? r.x1 + 1 - wx : 9), d = Math.min(r.H, r.D * (0.58 + 0.44 * bp) * lerp(0.4, 1, ss(0, 2.4, e))); c.lineTo(X.sx(wx), Yt + d * T); } c.closePath(); c.fill();
-        c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = Math.max(1, T * 0.03); c.beginPath(); for (let d = 0.6; d < r.H * 0.5; d += 0.55) { c.moveTo(X0, Yt + d * T); c.lineTo(X1, Yt + (d + 0.05) * T); } c.stroke();
-        c.strokeStyle = rgba(K2('#C8743E'), 0.8); c.lineWidth = Math.max(1, T * 0.06); c.beginPath(); c.moveTo(X0, Yt + 0.24 * T); c.lineTo(X1, Yt + 0.24 * T); c.stroke();
+        /* (v491 WV: no strata lines or seam across the face in 2D either: they read as lines under every island) */
         c.strokeStyle = rgba(GOLD, 0.7); c.lineWidth = Math.max(1, T * 0.04); c.beginPath(); for (let gx = Math.ceil((r.x0 - 1.5) / 6) * 6 + 1.5; gx < r.x1 + 1; gx += 6) { if (gx < r.x0) continue; c.moveTo(X.sx(gx), Yt + 0.1 * T); c.lineTo(X.sx(gx), Yt + Math.min(r.H, r.D * 0.5) * T); } c.stroke(); }
+      for (const dev of S.devs) if (dev.kind === 'bridge') bridge2D(c, X, dev, T);   /* v492 WV: the bridges' spans */
       // the boarding rings and the pads' light rings
       for (const dev of S.devs) if (dev.kind === 'zip') for (const E of [dev.a, dev.b]) { const st = dev.st || {}, ch = clamp(E === dev.a ? st.chA || 0 : st.chB || 0, 0, 1); c.strokeStyle = rgba(GOLD, 0.45 + 0.5 * ch); c.lineWidth = Math.max(1.5, T * 0.06); c.beginPath(); c.ellipse(X.sx(E.x), X.sy(E.y), T * 0.5, T * 0.3, 0, 0, TAU); c.stroke(); }
     } finally { c.restore(); } }
@@ -403,7 +502,8 @@ var STORM_ISLES_GL = (() => {
       for (const dev of S.devs) { if (dev.kind !== 'zip') continue; const n = 20; c.strokeStyle = K2('#7A4424'); c.lineWidth = Math.max(1.5, T * 0.075); c.beginPath(); for (let i = 0; i <= n; i++) { const p = scr(X, cablePt(dev, i / n)); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); } c.stroke();
         c.strokeStyle = rgba(GOLD_HI, 0.5); c.lineWidth = Math.max(1, T * 0.025); c.stroke();
         const st = dev.st || {}, u = clamp(st.u || 0, 0, 1), p = scr(X, cablePt(dev, u)), riding = R && R.dev === dev && R.kind === 'zip'; let gx = p[0], gy = p[1] + T * 0.62; if (riding && me) { gx = X.sx(me.x); gy = X.sy(me.y) - ((me.z || 0) + petH(me) * 0.9) * T; }
-        c.strokeStyle = K2('#2A2E36'); c.lineWidth = T * 0.05; c.beginPath(); c.moveTo(p[0], p[1] + T * 0.08); c.lineTo(gx, gy); c.stroke(); c.strokeStyle = K2('#D8A84E'); c.lineWidth = T * 0.065; c.beginPath(); c.moveTo(gx - T * 0.2, gy); c.lineTo(gx + T * 0.2, gy); c.stroke();
+        c.strokeStyle = K2('#2A2E36'); c.lineWidth = T * 0.05; c.beginPath(); c.moveTo(p[0], p[1] + T * 0.08); c.lineTo(gx, gy); c.stroke(); c.strokeStyle = K2('#D8A84E'); c.lineWidth = T * 0.065; c.beginPath(); { const HB = riding && typeof PET_HANG !== 'undefined' ? PET_HANG.bar(T) : null, ga = riding && R.sway ? R.sway : 0, ux = Math.cos(ga), uy = Math.sin(ga), seg = (a, b) => { c.moveTo(gx + ux * a, gy + uy * a); c.lineTo(gx + ux * b, gy + uy * b); };   /* v492 PH: (as the GPU's: the bar to the paws, under them left out; it swings with the ride) */
+          if (!HB) seg(-T * 0.2, T * 0.2); else if (HB.gaps) { seg(-HB.gaps[0], HB.gaps[0]); if (HB.half > HB.gaps[1] + T * 0.02) { seg(-HB.half, -HB.gaps[1]); seg(HB.gaps[1], HB.half); } } else seg(-HB.half, HB.half); } c.stroke();
         c.fillStyle = K2('#2A2E36'); c.fillRect(p[0] - T * 0.2, p[1] - T * 0.02, T * 0.4, T * 0.14); c.fillStyle = K2('#E8C060'); for (const s of [-1, 1]) { c.beginPath(); c.arc(p[0] + s * T * 0.15, p[1] - T * 0.04, T * 0.08, 0, TAU); c.fill(); } }
       c.globalCompositeOperation = 'lighter';
       for (const dev of S.devs) { if (dev.kind !== 'zoom') continue; const n = 16; c.beginPath(); for (let i = 0; i <= n; i++) { const p = scr(X, tubePt(dev, i / n)); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }   // (v490 WV: the rail, a band of violet light)
@@ -415,12 +515,57 @@ var STORM_ISLES_GL = (() => {
     } finally { c.restore(); } }
   const ART = { ground: (c, X) => ground2D(c, X), drawEnd: (c, Xs, Ys, T, E, dev, X) => end2D(c, Xs, Ys, T, E, dev, X), over: (c, X) => over2D(c, X), wv: true };
   // (the stage closes: drop the floor's bake and the live bits; DunWorld.dropProps is called by the engine when a stage is left)
-  function release() { BK = null; LAST = null; P.length = 0; EVS.clear(); TR.clear(); BURST.length = 0; LEAP.pts.length = 0; LEAP.R = null; HOPSET = false; }
+  function release() { BK = null; LAST = null; P.length = 0; EVS.clear(); TR.clear(); BURST.length = 0; LEAP.pts.length = 0; LEAP.R = null; HOPSET = false; THR.clear(); OWN = null; /* v492 WV */ }
   function hookDrop() { try { if (typeof DunWorld === 'undefined' || !DunWorld.dropProps || DunWorld.dropProps.__wv) return; const od = DunWorld.dropProps, f = function () { try { return od.apply(this, arguments); } finally { release(); } }; for (const k in od) f[k] = od[k]; f.__wv = 1; DunWorld.dropProps = f; } catch (e) {} }
-  function install() { hook(); hookDrop(); const C = CI(); if (C && !off() && (!C.art || !C.art.wv)) C.art = ART; return !!(C && C.art === ART); }
+  function install() { hook(); hookDrop(); hookTrap();   /* v492 WV */ const C = CI(); if (C && !off() && (!C.art || !C.art.wv)) C.art = ART; return !!(C && C.art === ART); }
   if (!install() && typeof setTimeout === 'function') { let n = 0; const again = () => { if (!install() && ++n < 40) setTimeout(again, 250); }; setTimeout(again, 0); }
+  /* ======================= (v491 WV) THE ETHEREAL BACKDROP behind the three island dungeons =======================
+     The user (iPhone, v490): "some weird lines in the background ... simplify ... just an abstract nice ethereal background". So behind
+     the islands the far views (districts, colonnades, rose windows, ribs, arcade bands, cloud bands, the entrance) and the abyss's GPU
+     light rectangles are gone (20zzk4 asks backdrop() first for these lands): instead, per land, soft drifting veils of nebula, slow
+     light blooms, a few faint stars, all with no edge anywhere. Painted ONCE per land into three small wrapping textures (value noise,
+     ~100 px each, ~5 ms) and a bloom sprite; per frame: one fill, the textures laid tiled and smoothed up at their own slow parallax
+     and drift (a handful of drawImage), a few blooms. Thunder keeps its silent sheet lightning as a soft glow in the clouds (FLASH).
+     Reduced motion: no drift, no pulse. window.__WV_BG = 0: the old far views. */
+  const BGP = {
+    light: { base: '#4E2E48', top: '#7A4E70', veil: [[242, 198, 220], [247, 217, 160]], va: [0.42, 0.24], stars: [255, 240, 248], bloom: [['#FFD8EC', 0.34], ['#FFE6B8', 0.22], ['#F4B6D8', 0.26]] },
+    dark: { base: '#07050F', top: '#140E26', veil: [[96, 66, 176], [40, 26, 86]], va: [0.46, 0.34], stars: [214, 206, 240], bloom: [['#7A5ACC', 0.3], ['#B9A4FF', 0.16], ['#3B2A78', 0.34]] },
+    storm: { base: '#080B12', top: '#161E2E', veil: [[78, 96, 132], [38, 48, 70]], va: [0.56, 0.4], stars: [220, 228, 245], bloom: [['#E8C060', 0.14], ['#5A6E96', 0.24], ['#FFD447', 0.08]] } };
+  const BGC = new Map();
+  function noiseTex(N, cells, seed, fn) { const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); if (!g) return null; const im = g.createImageData(N, N), d = im.data;
+    const lat = (c, i, j, o) => hh(((i % c) + c) % c, ((j % c) + c) % c, seed + o), sm = t => t * t * (3 - 2 * t);
+    const vn = (x, y, c, o) => { const fx = x * c, fy = y * c, i = Math.floor(fx), j = Math.floor(fy), u = sm(fx - i), v = sm(fy - j); return lerp(lerp(lat(c, i, j, o), lat(c, i + 1, j, o), u), lerp(lat(c, i, j + 1, o), lat(c, i + 1, j + 1, o), u), v); };
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const X = x / N, Y = y / N, n1 = vn(X, Y, cells, 1) * 0.55 + vn(X, Y, cells * 2, 2) * 0.28 + vn(X, Y, cells * 4, 3) * 0.17, n2 = vn(X, Y, cells, 7) * 0.6 + vn(X, Y, cells * 2, 8) * 0.4; const r = fn(n1, n2), k = (y * N + x) * 4; d[k] = r[0]; d[k + 1] = r[1]; d[k + 2] = r[2]; d[k + 3] = r[3]; }
+    g.putImageData(im, 0, 0); return cv; }
+  function bgSet(land) { let B = BGC.get(land); if (B) return B; const P = BGP[land], t0 = (typeof performance !== 'undefined' ? performance.now() : 0), [c1, c2] = P.veil, [a1, a2] = P.va;
+    const veil = (n1, n2, a) => { const k = ss(0.38, 0.82, n1), m = ss(0.3, 0.75, n2); return [lerp(c1[0], c2[0], m), lerp(c1[1], c2[1], m), lerp(c1[2], c2[2], m), Math.round(255 * a * k)]; };
+    B = { far: noiseTex(64, 3, 11 + land.length, (n1, n2) => veil(n1, n2, a1)), mid: noiseTex(64, 4, 29 + land.length, (n1, n2) => veil(n1, 1 - n2, a2)),
+      stars: noiseTex(64, 16, 53, (n1, n2) => { const v = hh(Math.round(n1 * 977), Math.round(n2 * 613), 5), on = n1 > 0.74 && v > 0.82; return [P.stars[0], P.stars[1], P.stars[2], on ? Math.round(255 * (0.25 + 0.5 * (n1 - 0.74) * 4)) : 0]; }), blooms: [] };
+    for (const [col, a] of P.bloom) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'); if (!g) continue; const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, rgba(col, a)); gr.addColorStop(0.45, rgba(col, a * 0.45)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); B.blooms.push(cv); }
+    B.ms = Math.round(((typeof performance !== 'undefined' ? performance.now() : 0) - t0) * 10) / 10; STATS.bgMs = B.ms; BGC.set(land, B); return B; }
+  const BG_LAND = { cathlight: 'light', cathdark: 'dark', cathstorm: 'storm' };
+  function tiled(c, cv, W, H, size, ox, oy, a) { if (!cv || !(size > 4)) return; c.globalAlpha = a;   /* v492 WV: one repeating pattern, wrapped by the sampler: no tile seams (the old overlapping 1 px tiles drew faint grid lines where they doubled) */
+    let pt = PATS.get(cv); if (!pt || pt.c !== c) { let p = null; try { p = c.createPattern(cv, 'repeat'); } catch (e) {} pt = { c, p }; PATS.set(cv, pt); }
+    if (pt.p) { const s = size / cv.width; c.save(); c.translate(ox, oy); c.scale(s, s); c.fillStyle = pt.p; c.fillRect(-ox / s, -oy / s, W / s, H / s); c.restore(); return; }
+    const x0 = ((ox % size) + size) % size - size, y0 = ((oy % size) + size) % size - size; for (let x = x0; x < W; x += size) for (let y = y0; y < H; y += size) c.drawImage(cv, x, y, size, size); }
+  const PATS = new WeakMap();
+  function backdrop(c, V, FL) { const land = BG_LAND[V.land]; if (!land || off() || (HAS_W && window.__WV_BG === 0)) return false; const B = bgSet(land), P = BGP[land]; if (!B || !B.far) return false; STATS.bg = (STATS.bg || 0) + 1;
+    const W = V.W, H = V.H, T = V.T, stl = still(), t = stl ? 0 : V.t, camX = (W / 2 - V.sx(0)) / T, camY = (H / 2 - V.sy(0)) / T;
+    c.save(); try { c.imageSmoothingEnabled = true; c.globalCompositeOperation = 'source-over';
+      { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, P.top); g.addColorStop(1, P.base); c.fillStyle = g; c.fillRect(0, 0, W, H); }   // (a screen-fixed wash: no band in the world)
+      tiled(c, B.stars, W, H, T * 11, -camX * T * 0.05, -camY * T * 0.05, stl ? 0.8 : 0.62 + 0.18 * Math.sin(t * 0.7));
+      tiled(c, B.far, W, H, T * 26, -camX * T * 0.08 + t * T * 0.06, -camY * T * 0.08 + t * T * 0.02, 1);
+      // the blooms: a few great soft lights hanging far off, breathing slowly
+      c.globalCompositeOperation = 'lighter'; const per = 34;
+      for (let i = 0; i < 6; i++) { const bx = (i * 13.7 + 5) % per, by = (i * 9.3 + 3) % per, wx = bx - camX * 0.12, wy = by - camY * 0.12, R = T * (7 + 3 * ((i * 0.37) % 1)), sxp = ((W / 2 + wx * T) % (per * T) + per * T) % (per * T) - R, syp = ((H / 2 + wy * T) % (per * T) + per * T) % (per * T) - R;
+        const cv = B.blooms[i % B.blooms.length]; c.globalAlpha = stl ? 0.85 : 0.7 + 0.3 * Math.sin(t * 0.25 + i * 1.9); for (const ox of [0, per * T]) for (const oy of [0, per * T]) { const X0 = sxp - ox, Y0 = syp - oy; if (X0 > W || Y0 > H || X0 + R * 2 < 0 || Y0 + R * 2 < 0) continue; c.drawImage(cv, X0, Y0, R * 2, R * 2); } }
+      c.globalCompositeOperation = 'source-over';
+      tiled(c, B.mid, W, H, T * 17, -camX * T * 0.22 - t * T * 0.1, -camY * T * 0.22 + t * T * 0.03, 0.9);
+      // the storm's silent sheet lightning: a soft swell of light inside the veils, no bolt
+      if (land === 'storm' && FL && FL.k > 0.01) { const X = V.sx(FL.x), Y = V.sy(FL.y), R = T * 9, g = c.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, `rgba(210,222,255,${(FL.k * 0.28).toFixed(3)})`); g.addColorStop(0.5, `rgba(150,170,220,${(FL.k * 0.1).toFixed(3)})`); g.addColorStop(1, 'rgba(150,170,220,0)'); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1; c.fillStyle = g; c.fillRect(X - R, Y - R, R * 2, R * 2); }
+    } finally { c.restore(); } return true; }
   // (20zzk4's abyss light asks this: the tiles its clouds leave out, or null)
   function skyMask(X) { if (off() || (HAS_W && window.__WV_GL === 0) || !BK) return null; const S = cur(X); return S && S.M === BK.M ? BK.mk : null; }
-  return { STATS, DEP, TOP, bake, skyMask, release, ground, over, ground2D, over2D, end2D, install, ART, get BK() { return BK; }, P, TR, BURST, cur };
+  return { gripZ: me => petH(me) * 0.9 /* v492 PH: the grip's height over the rider's ground point (tiles), for PET_HANG (02h2) */, STATS, DEP, TOP, bake, skyMask, release, backdrop, BG_LAND, ownsBridge, strayBridge /* v492 WV */, ground, over, ground2D, over2D, end2D, install, ART, get BK() { return BK; }, P, TR, BURST, cur };
 })();
 if (typeof window !== 'undefined') window.STORM_ISLES_GL = STORM_ISLES_GL;

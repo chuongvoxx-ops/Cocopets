@@ -45,7 +45,10 @@ const path = require('path');
     const x0 = me.x, y0 = me.y; tap(Jb.x, Jb.y); out.tapHops = !!me.jump && me.jump.kind === 'hop'; out.jPressed = SLEEK.pressed('j');
     let zMax = 0, airT = 0, sqMin = 0, sqMax = 0; for (let i = 0; i < 60 && me.jump; i++) { step(1); zMax = Math.max(zMax, me.z); if (me.jump) airT += 1 / 60; sqMin = Math.min(sqMin, me.hopSq || 0); sqMax = Math.max(sqMax, me.hopSq || 0); }
     step(1); out.hop = { zMax: +zMax.toFixed(2), airT: +airT.toFixed(2), landedZ: me.z, stretch: +sqMin.toFixed(2), squash: +sqMax.toFixed(2), landSquash: g.jLand > 0 || (me.hopSq || 0) > 0 };
-    out.cdAfterLanding = +g.jumpCd.toFixed(2); tap(Jb.x, Jb.y); out.noHopInCd = !me.jump; step(45); out.cdDone = g.jumpCd === 0;
+    tap(Jb.x, Jb.y); out.noCooldown = !!me.jump; step(50);   // v491 JB: a hop again at once after landing
+    // v491 JB: the double jump: a second press in the air goes higher, a third does nothing
+    { tap(Jb.x, Jb.y); step(12); const j1 = me.jump; tap(Jb.x, Jb.y); const j2 = me.jump; out.dbl = !!(j2 && j2.dbl && j2 !== j1); step(3); G.key('jump', true); out.noThird = me.jump === j2;
+      let zM = 0; for (let i = 0; i < 80 && me.jump; i++) { step(1); zM = Math.max(zM, me.z); } out.dblPeak = +zM.toFixed(2); step(20); }
     out.stats0 = Object.assign({}, J.stats);
     // 2) the key (Space)
     G.key('jump', true); out.keyHops = !!me.jump; step(80);
@@ -83,15 +86,19 @@ const path = require('path');
     // 7) the trial lock hides it, a vehicle has its own
     { g.trialLock = true; g.jumpCd = 0; G.key('jump', true); out.trialNoHop = !me.jump; g.trialLock = false; step(5); }
     out.stats = Object.assign({}, J.stats);
-    // the floor's own draw with the button (+ a morph for the preview)
-    step(2); draw();
+    // v491 JB: no name over a device and no '◀ name' edge pointer: every text drawn on the canvas recorded (by a device, on storm)
+    { const S = self.CATH_ISLES && self.CATH_ISLES.cur && self.CATH_ISLES.cur({ M: D.M }); const d = S && S.devs && S.devs.find(q => q.kind !== 'bridge'); if (d) { me.x = d.a.x + 0.6; me.y = d.a.y + 0.6; step(30); }
+      const seen = [], f0 = c.fillText, s0 = c.strokeText; c.fillText = function (t) { seen.push(String(t)); return f0.apply(this, arguments); }; c.strokeText = function (t) { seen.push(String(t)); return s0.apply(this, arguments); };
+      try { step(2); draw(); if (d) { me.x = d.b.x + 9; me.y = d.b.y; step(2); draw(); } } finally { c.fillText = f0; c.strokeText = s0; }
+      out.deviceNear = !!d; out.texts = seen.length; out.noDeviceText = !seen.some(t => /Zip line|Launch pad|Zoom ring|Bridge|◀/.test(t)); }
     return out;
   }, { where, shot: !!SHOT });
-  const need = ['tapHops', 'jPressed', 'noHopInCd', 'cdDone', 'keyHops', 'steers', 'trialNoHop'].concat(r.strongCasts ? ['strongWaits', 'strongOnLanding', 'noHopMidCast', 'noHopMidRoll'] : []);
+  const need = ['tapHops', 'jPressed', 'noCooldown', 'dbl', 'noThird', 'noDeviceText', 'keyHops', 'steers', 'trialNoHop'].concat(r.strongCasts ? ['strongWaits', 'strongOnLanding', 'noHopMidCast', 'noHopMidRoll'] : []);
   const fails = need.filter(k => r[k] !== true);
   const G2 = r.ground || {}; for (const k of ['airborne', 'groundSkipped', 'plainHits', 'airFlagHits', 'waveInAir', 'shotInAir']) if (G2[k] !== true) fails.push('ground.' + k);
   if (G2.circleInAir !== false) fails.push('ground.circleInAir'); if (G2.circleOnGround !== true) fails.push('ground.circleOnGround'); if (G2.coneInAir !== true) fails.push('ground.coneInAir');
   const Mo = r.morph || {}; if (Mo.launch !== 'SUPER JUMP' || Mo.zip !== 'ZIP' || Mo.zoom !== 'ZOOM') fails.push('morph.labels'); for (const k of ['goCalled', 'leaping', 'leapLanded', 'backToJump', 'refusedNoHop']) if (Mo[k] !== true) fails.push('morph.' + k);
+  if (!(r.dblPeak > 1.6)) fails.push('dblPeak');
   if (!(r.hop.zMax > 0.85 && r.hop.zMax < 1.15 && r.hop.airT > 0.5 && r.hop.airT < 0.6 && r.hop.landedZ === 0)) fails.push('hop.shape');
   if (!r.layout.clearOfMinimap || !r.layout.clearOfButtons) fails.push('layout');
   console.log(JSON.stringify(r));

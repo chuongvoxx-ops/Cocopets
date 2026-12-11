@@ -19,7 +19,14 @@ const DunResidue = (() => {
   function create(X) {
     const { me, g, mons, props, M } = X, zones = [], byTile = new Map();
     props.forEach(p => { p.hp = p.kind === 'pillar' || p.kind === 'marble' || p.kind === 'boulder' || p.kind === 'peakrock' ? 3 : 2; p.el = PROP_EL[p.kind] || 'gold'; p.flash = 0; byTile.set(p.k, p); });
-    const propAt = (tx, ty) => { const p = byTile.get(ty * M.MW + tx); return p && !p.broken ? p : null; };
+    /* v491 ZP: two more kinds of breakable, both registered by a stage (Rift 12, 20zzk3f), nothing in any other floor:
+       EXTRA standing pieces that are not tile props (e.g. the walked city's buildings: they turn with their district, so no tile is
+       theirs): { x, y (feet), r (reach for areas / swings), hp, el, at(tx, ty) -> distance (>= 0: a shot stopped on that solid tile
+       hits the nearest such piece) or -1, onBreak(o) } (the tile stays as it is: breaking one never opens a way), and a BODY on a tile
+       prop ({ hw, h } tiles: a pet shot crossing the prop's picture above its foot tile hits it, as the eye expects) */
+    const extra = [], bodies = [];
+    const extraAt = (tx, ty) => { let best = null, bd = 1e9; for (const e of extra) { if (e.broken || !e.at) continue; const d = e.at(tx, ty); if (d >= 0 && d < bd) { bd = d; best = e; } } return best; };
+    const propAt = (tx, ty) => { const p = byTile.get(ty * M.MW + tx); if (p && !p.broken) return p; return extra.length ? extraAt(tx, ty) : null; };
     const col = el => el === 'prism' ? '#FFE9A8' : (X.EL(el) || X.EL('gold')).color;
     /* (o.quiet: one of several smashed at once, e.g. by Light's Sports Car: no crash or name of its own) */
     function hitProp(p, el, n, o) {
@@ -31,6 +38,7 @@ const DunResidue = (() => {
     }
     function breakProp(p, o) {
       const quiet = !!(o && o.quiet);
+      if (p.extra) { p.broken = true; try { if (p.onBreak) p.onBreak(o || {}); } catch (e) {} if (!quiet) X.sfx.crash(); if (Math.random() < 0.35) X.drop('coin', p.x, p.y); return; }   // v491 ZP: an extra piece breaks its own way
       p.broken = true; byTile.delete(p.k);
       M.G[p.k] = X.T_FLOOR;
       const c = col(p.el);
@@ -58,10 +66,31 @@ const DunResidue = (() => {
       return true;
     }
     const at = (x, y, r) => zones.filter(z => z.life > 0 && Math.hypot(z.x - x, z.y - y) < z.r + (r || 0));
-    function shotAt(b) { if (!b.el) return; for (const z of at(b.x, b.y, b.r)) if (touch(z, b.el, b.dmg, b)) return; }
+    function shotAt(b) { if (bodies.length && b.life > 0) bodyHit(b); if (!b.el) return; for (const z of at(b.x, b.y, b.r)) if (touch(z, b.el, b.dmg, b)) return; }
+    /* v491 ZP: a pet shot inside a registered prop's picture (its column above the feet, the foot row included) hits it once; a
+       boomerang or a piercing shot flies on */
+    const nOf = b => (b.src === 'ult' ? 3 : b.src === 'strong' ? 2 : 1);
+    function bodyHit(b) { for (const p of bodies) { if (p.broken || !p.body) continue; const B = p.body; if (Math.abs(b.x - p.x) > B.hw + (b.r || 0.1) * 0.5 || b.y > p.y + 0.05 || b.y < p.y - B.h) continue; if (b.ph && b.ph.has(p)) continue;
+        hitProp(p, b.el, nOf(b)); if (b.boom || b.pierce > 0) { (b.ph || (b.ph = new Set())).add(p); if (!b.boom) b.pierce--; } else b.life = 0; return; } }
+    // (a swing: everything breakable within reach and half-angle `half` of the way `a` it faces; the nearest along an aim)
+    const ctr = p => [p.x, p.y - 0.45];
+    function arcHit(x, y, reach, a, half, el, n) { let k = 0; const each = p => { if (p.broken) return; const [px, py] = ctr(p), d = Math.hypot(px - x, py - y); if (d > reach + (p.r || 0.45)) return; let da = Math.atan2(py - y, px - x) - a; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; if (d > 0.6 && Math.abs(da) > half) return; hitProp(p, el, n || 1); k++; };
+      for (const p of props) each(p); for (const e of extra) each(e);
+      // (a swing that strikes an extra's lot (a solid tile it answers for) hits the nearest one there, as a shot stopped on it would)
+      if (!k && extra.length) for (const f of [0.5, 0.8, 1]) { const e = extraAt(Math.floor(x + Math.cos(a) * reach * f), Math.floor(y + Math.sin(a) * reach * f)); if (e) { hitProp(e, el, n || 1); k++; break; } }
+      return k; }
+    // (aimed at: the aim passes within `half` of the piece's picture, from its foot up to its top)
+    const wrapA = v => { while (v > Math.PI) v -= 6.283; while (v < -Math.PI) v += 6.283; return v; };
+    function aimProp(x, y, a, maxD, half) { let best = null, bd = maxD; const each = p => { if (p.broken) return; const [px, py] = ctr(p), d = Math.hypot(px - x, py - y) - (p.r || 0.45) * 0.5; if (d > bd) return;
+        const a0 = Math.atan2(p.y - 0.2 - y, px - x), a1 = Math.atan2(p.y - (p.body ? p.body.h : p.h || 0.9) - y, px - x), w = wrapA(a1 - a0), m = wrapA(a - a0);
+        const da = (w >= 0 ? m >= 0 && m <= w : m <= 0 && m >= w) ? 0 : Math.min(Math.abs(m), Math.abs(wrapA(a - a1))); if (da > half) return; bd = d; best = p; };
+      for (const p of props) each(p); for (const e of extra) each(e); return best; }
+    function addExtra(o) { o.extra = true; o.hp = o.hp || 3; o.flash = 0; o.el = o.el || 'gold'; o.broken = false; extra.push(o); return o; }
+    function setBody(p, hw, h) { if (!p || p.broken) return; p.body = { hw, h }; if (bodies.indexOf(p) < 0) bodies.push(p); }
     function areaHit(x, y, r, dmg, o) {
       // props in the blast break, patches in it react
       for (const p of props) if (!p.broken && Math.hypot(p.x - x, p.y - (y + 0.3)) < r + 0.4) hitProp(p, o && o.el, o && (o.src === 'ult') ? 3 : 1);
+      for (const e of extra) if (!e.broken && Math.hypot(e.x - x, e.y - (y + 0.3)) < r + (e.r || 0.4)) hitProp(e, o && o.el, o && (o.src === 'ult') ? 3 : 1);   // v491 ZP
       if (o && o.el && !o.react && !o.dot) for (const z of at(x, y, r)) touch(z, o.el, dmg, o);
     }
     function update(dt) {
@@ -72,6 +101,7 @@ const DunResidue = (() => {
         if (Math.random() < 0.25) ambient(z);
       }
       for (const p of props) if (p.flash > 0) p.flash -= dt;
+      for (const e of extra) if (e.flash > 0) e.flash -= dt;   // v491 ZP
     }
     function ambient(z) {
       const a = Math.random() * TAU, d = Math.random() * z.r * 0.8, x = z.x + Math.cos(a) * d, y = z.y + Math.sin(a) * d * 0.7;
@@ -106,7 +136,7 @@ const DunResidue = (() => {
         c.restore();
       }
     }
-    return { zones, propAt, hitProp, shotAt, areaHit, update, drawGround };
+    return { zones, propAt, hitProp, shotAt, areaHit, update, drawGround, arcHit, aimProp, addExtra, setBody, extra, bodies /* v491 ZP */ };
   }
   return { create };
 })();

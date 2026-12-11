@@ -189,6 +189,38 @@ const CATH_ISLES = (() => {
     // (the rooms' sweeping laser, 20b: its half-length held to the island under its middle, the same both ways)
     M.clipLen = (x, y, a, L) => { if (M.isleRide) return 0; const is = of[Math.floor(y) * MW + Math.floor(x)]; if (is == null || is < 0 || !isleOk(x, y, is)) return 0; const ux = Math.cos(a), uy = Math.sin(a); const st = (x0, y0, sx, sy) => { let d = 0; while (d + 0.1 <= L && isleOk(x0 + sx * (d + 0.1), y0 + sy * (d + 0.1), is)) d += 0.1; return d; }; return Math.max(0, Math.min(st(x, y, ux, uy), st(x, y, -ux, -uy)) - 0.15); };
     M.hazards = M.hazards.filter(h => h.area || (onLand(h.x, h.y) && !nearEnd(h.x, h.y, 2.6)));
+    /* v492 WC: the Eclipsed Crypt gets about twice the traps (the user, 2026-12-11: "More traps in this dungeon"): as many again as the
+       engine laid, at least two more, of every kind (saws on a track, laser fences, mines, and on an island's rim arrow and flame
+       throwers aimed in over its floor, which the engine lays only against walls, so never on these open islands), each wholly on one
+       island's floor (never the start island, a bridge, a device's end or the far door), apart from one another; and the room laser in
+       every room, a second in a big one */
+    if (land === 'dark') {
+      const near = (x, y, L, r) => L.some(q => Math.hypot(q.x - x, q.y - y) < r);
+      const openOn = (x, y, is) => { const X0 = Math.floor(x), Y0 = Math.floor(y); for (let yy = Y0 - 1; yy <= Y0 + 1; yy++) for (let xx = X0 - 1; xx <= X0 + 1; xx++) if (!isleOk(xx + 0.5, yy + 0.5, is) || G[yy * MW + xx] === T_BRIDGE || props.has(yy * MW + xx)) return false; return true; };
+      const okAt = (x, y, is) => is > 0 && openOn(x, y, is) && !nearEnd(x, y, 3.4) && Math.hypot(x - exitAt.x, y - exitAt.y) > 2.8 && Math.hypot(x - M.start.x, y - M.start.y) > 5 && !near(x, y, M.traps, 2.6) && !near(x, y, M.shrines, 2) && !near(x, y, M.stones, 2) && !near(x, y, M.packs, 1.6);
+      const combat = []; rooms.forEach((rm, i) => { if (i > 0 && risl[i] > 0) combat.push(i); });
+      const want = M.traps.length + Math.max(2, M.traps.length), KINDS = ['saw', 'saw', 'saw', 'mine', 'mine', 'fence', 'fence', 'flame', 'flame', 'arrow'];
+      const tileIn = i => { const rm = rooms[i]; for (let j = 0; j < 40; j++) { const x = rm.x + 1 + Math.floor(R() * Math.max(1, rm.w - 2)) + 0.5, y = rm.y + 1 + Math.floor(R() * Math.max(1, rm.h - 2)) + 0.5, k = Math.floor(y) * MW + Math.floor(x); if (RM[k] === i) return { x, y, is: of[k] }; } return null; };
+      let added = 0;
+      for (let tries = 0; M.traps.length < want && tries < 400 && combat.length; tries++) {
+        const i = combat[Math.floor(R() * combat.length)], kind = KINDS[Math.floor(R() * KINDS.length)], p0 = tileIn(i); if (!p0 || !okAt(p0.x, p0.y, p0.is)) continue;
+        const { x, y, is } = p0, ph = R() * 3;
+        if (kind === 'saw' || kind === 'fence') { const hz = R() < 0.5, dx = hz ? 1 : 0, dy = hz ? 0 : 1, a = Math.min(3, reachOn(x, y, -dx, -dy, 3, is)), b = Math.min(kind === 'fence' ? 5 : 3, reachOn(x, y, dx, dy, kind === 'fence' ? 5 : 3, is));
+          if (kind === 'saw') { if (a + b < 3) continue; M.traps.push({ kind, x, y, x0: x - dx * Math.floor(a), y0: y - dy * Math.floor(a), x1: x + dx * Math.floor(b), y1: y + dy * Math.floor(b), room: i, ph, spd: 2.2 + R() * 1.2, cathX: 1 }); }
+          else { if (b < 3) continue; const L = Math.floor(b); M.traps.push({ kind, x, y, x1: x + dx * L, y1: y + dy * L, room: i, ph, cathX: 1 }); } }
+        else if (kind === 'mine') M.traps.push({ kind, x, y, room: i, ph, cathX: 1 });
+        else { // (a thrower: on the nearest rim tile of this island, aimed in, away from the abyss behind it)
+          let best = null, bd = 6; for (const k of rim[is]) { const rx = tx(k) + 0.5, ry = ty(k) + 0.5, d = Math.hypot(rx - x, ry - y); if (d < bd && RM[k] === i) { bd = d; best = k; } } if (best == null) continue;
+          const rx = tx(best) + 0.5, ry = ty(best) + 0.5; let gx = 0, gy = 0; for (const [ddx, ddy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (G[best + ddy * MW + ddx] === T_GAP) { gx += ddx; gy += ddy; } if (!gx && !gy) continue; if (gx && gy) gy = 0;
+          const dx = -Math.sign(gx), dy = -Math.sign(gy), len = reachOn(rx, ry, dx, dy, kind === 'flame' ? 3.5 : 7, is);
+          if (len < 3 || nearEnd(rx, ry, 3.4) || near(rx, ry, M.traps, 2.6) || Math.hypot(rx - exitAt.x, ry - exitAt.y) < 2.8 || props.has(best)) continue;
+          M.traps.push({ kind, x: rx, y: ry, dx, dy, len: Math.max(2, len - 0.1), room: i, ph, cathX: 1 }); }
+        added++; }
+      trapN.added = added;
+      // (the room laser: one in every room, two in a big one)
+      const hzK = BIOMES[F.biome] && BIOMES[F.biome].hazard || 'laser';
+      for (const i of combat) { const have = M.hazards.filter(h => h.area && h.room === i).length, n = (rooms[i].tiles || 0) >= 110 ? 2 : 1; for (let j = have; j < n; j++) M.hazards.push({ kind: hzK, fam: 'area', room: i, area: true, ph: 1 + R() * 2, cathX: 1 }); }
+    }
     M.shrines = M.shrines.filter(s => onLand(s.x, s.y) && !nearEnd(s.x, s.y, 2.4));
     M.stones = M.stones.filter(s => onLand(s.x, s.y) && !nearEnd(s.x, s.y, 2.4));
     M.decals = M.decals.filter(d => onLand(d.x, d.y));
@@ -246,7 +278,7 @@ const CATH_ISLES = (() => {
       d.st = d.kind === 'zip' ? { mode: 'park', u: 0, v: 0, motor: 0, spark: 0, chA: 0, chB: 0, ev: null } : d.kind === 'launch' ? { mode: 'idle', at: 'a', charge: 0, land: 0, ev: null } : d.kind === 'zoom' ? { mode: 'idle', at: 'a', u: 0, v: 0, flashA: 0, flashB: 0, ev: null } : {};
       if (d.kind === 'bridge') continue;
       for (const side of ['a', 'b']) { const e = d[side]; e.arm = true; e.ch = 0;
-        e.obj = H.obj({ x: e.x, y: e.y, r: d.kind === 'zip' ? 0.55 : 0.2, kind: 'isle', h: 1.35, label: LABEL[d.kind], end: e, dev: d, side,
+        e.obj = H.obj({ x: e.x, y: e.y, r: d.kind === 'zip' ? 0.55 : 0.2, kind: 'isle', h: 1.35, label: null /* v491 JB: no name over a device (the user: its glowing circle is enough; LABEL kept for the record) */, end: e, dev: d, side,
           use: d.kind === 'zip' && !jb() ? () => zipUse(S, d, side) : null,   /* v490 WC: with the Jump button the zip is boarded by pressing it (no stand-still channel) */
           draw: (c, Xs, Ys, T) => { const A = api.art; if (A && A.drawEnd) { try { A.drawEnd(c, Xs, Ys, T, e, d, X); } catch (er) {} } else if (!A) drawEnd2D(c, X, e, d, side, T); } }); }
     }

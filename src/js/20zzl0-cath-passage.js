@@ -127,7 +127,7 @@ const CATH_PASSAGE = (() => {
         if (B.done) { const q = B.t - B.dur; Q.glow(V.sx(rt.impact.x), V.sy(rt.impact.y) - B.h2 * T, T * (2 + q * 5), B.col2, cl(1 - q / 0.45)); Q.ring(V.sx(rt.impact.x), V.sy(rt.impact.y) - B.h2 * T, T * (0.6 + q * 6), PAL.HOT, cl(1 - q / 0.45) * 0.8, T * 0.3); n += 2; } }
       return n; };
     // the words and marks the painter does not write: order badges, each gate's partner told beside it
-    P.labels = (c, V) => { const T = V.T; for (const it of pvList()) { const pv = it.pv; if (pv.n == null) continue; const rt = it.rt, at = pv.kind === 'beam' ? [rt.impact.x, rt.impact.y - 1.5] : [it.lane.x + Math.cos(it.lane.a) * Math.min(4.5, it.lane.len / 2), it.lane.y + Math.sin(it.lane.a) * Math.min(4.5, it.lane.len / 2)]; badge(c, V.sx(at[0]), V.sy(at[1]), T * 0.52, pv.n, pv.kind === 'beam' ? PAL.GOLD_HI : PAL.CORAL_HI); } };
+    P.labels = (c, V) => { const T = V.T; for (const it of pvList()) { const pv = it.pv; if (pv.n == null) continue; const rt = it.rt, at = pv.kind === 'beam' ? [rt.impact.x, rt.impact.y - 1.5] : [it.lane.x + Math.cos(it.lane.a) * Math.min(4.5, it.lane.len / 2), it.lane.y + Math.sin(it.lane.a) * Math.min(4.5, it.lane.len / 2)]; if (typeof CATH !== 'undefined' && CATH.orderGlow) CATH.orderGlow(c, V.sx(at[0]), V.sy(at[1]), T * 1.04, pv.n, pv.kind === 'beam' ? PAL.GOLD_HI : PAL.CORAL_HI); /* v492 JB: a strike's order by glow, no digit */ else badge(c, V.sx(at[0]), V.sy(at[1]), T * 0.52, pv.n, pv.kind === 'beam' ? PAL.GOLD_HI : PAL.CORAL_HI); } };
 
     /* ---- the plain 2D drawing (no WebGL): everything the painter shows, as strokes and washes ---- */
     const path2 = (c, V, pts) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(V.sx(p[0]), V.sy(p[1])) : c.moveTo(V.sx(p[0]), V.sy(p[1]))); };

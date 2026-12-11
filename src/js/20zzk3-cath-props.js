@@ -557,12 +557,15 @@ var CATH_PROPS = (() => {
     if (!isWall(x - 1, y)) { c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(X, Y, Math.max(1, T * 0.05), T); } if (!isWall(x + 1, y)) { c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(X + T * 0.94, Y, T * 0.06, T); } }; }
   function landCliff(bio) { const L = BIO_L[bio]; return function (c, x, y, X, Y, T, lw, B, isGap) { const t = tex('cliff:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     const sx = md(x, WN) * P, k = P / T; c.drawImage(t.cv, sx, 0, P, t.cv.height, X, Y - T * 0.02, T, t.cv.height / k); }; }
-  function landBridge(bio) { const L = BIO_L[bio]; return function (c, x, y, X, Y, T, isGap, tt) { const t = tex('bridge:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
+  const WV_OWN = (L, x, y) => (L === 'lit' || L === 'drk' || L === 'stm') && typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.ownsBridge && STORM_ISLES_GL.ownsBridge(x, y);   /* v492 WV: an island bridge's tiles: its span is laid whole by 20zzk3e (finished ends, parapets, underside), not tile by tile here */
+  const WV_STRAY = (L, x, y) => (L === 'lit' || L === 'drk' || L === 'stm') && typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.strayBridge && STORM_ISLES_GL.strayBridge(x, y);   /* v492 WV: a scrap of old corridor bridge inside an island: the island's floor (no cut-off lattice) */
+  function landBridge(bio) { const L = BIO_L[bio]; return function (c, x, y, X, Y, T, isGap, tt, lw) { if (WV_OWN(L, x, y)) return;   /* v492 WV */
+    if (WV_STRAY(L, x, y)) { const TS = typeof T_SOLID !== 'undefined' ? T_SOLID : 0; return landFloor(bio)(c, X, Y, T, 0.5, 0.5, x, y, lw, isGap(x, y - 1), isGap(x, y + 1), isGap(x - 1, y), isGap(x + 1, y), (xx, yy) => tt(xx, yy) === TS); }   /* v492 WV */ const t = tex('bridge:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     const gNS = isGap(x, y - 1) || isGap(x, y + 1), gWE = isGap(x - 1, y) || isGap(x + 1, y), TB = typeof T_BRIDGE !== 'undefined' ? T_BRIDGE : -1;
     const run = (dx, dy) => { let n = 0; for (const s of [-1, 1]) for (let k = 1; k <= 6 && tt(x + dx * k * s, y + dy * k * s) === TB; k++) n++; return n; };
     const horiz = gNS && !gWE ? true : gWE && !gNS ? false : run(1, 0) >= run(0, 1);
     c.save(); try { c.translate(X, Y); if (!horiz) c.transform(0, 1, 1, 0, 0, 0); c.drawImage(t.cv, md(horiz ? x : y, WN) * P, 0, P, P, 0, 0, T + 0.02, T + 0.02); } finally { c.restore(); } }; }
-  function landBridgeEdge(bio) { const L = BIO_L[bio]; return function (c, x, y, X, Y, T) { const t = tex('bunder:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
+  function landBridgeEdge(bio) { const L = BIO_L[bio]; return function (c, x, y, X, Y, T, lw, B) { if (WV_OWN(L, x, y)) return;   /* v492 WV */ if (WV_STRAY(L, x, y)) return landCliff(bio)(c, x, y, X, Y, T, lw, B);   /* v492 WV */ const t = tex('bunder:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     c.drawImage(t.cv, md(x, WN) * P, 0, P, t.cv.height, X, Y - T * 0.02, T + 0.02, t.cv.height * T / P); }; }
 
   /* ======================= the props in their lands: installed ======================= */

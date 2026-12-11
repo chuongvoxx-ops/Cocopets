@@ -150,7 +150,11 @@ const DunRift = (() => {
     function finish() { self.done = true; }
     const hintObj = () => (mod.hint ? mod.hint() : null) || (self.done && exit ? exit : null);
     /* a pointer over something to go to: a bobbing arrow and a glow */
-    function pointer(c, wx, wy, col, lift) { const T = X.Tz(), Xs = X.sx(wx), Ys = X.sy(wy) - T * (lift || 1.4) - Math.abs(Math.sin(self.t * 4)) * T * 0.25; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45 + 0.25 * Math.sin(self.t * 5); blitSized(c, glowSprite(col), X.sx(wx) - T * 1.1, X.sy(wy) - T * 0.9, T * 2.2, T * 1.6); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = col; c.strokeStyle = '#2B2433'; c.lineWidth = 2; c.lineJoin = 'round'; c.beginPath(); c.moveTo(Xs, Ys); c.lineTo(Xs - T * 0.34, Ys - T * 0.42); c.lineTo(Xs - T * 0.14, Ys - T * 0.42); c.lineTo(Xs - T * 0.14, Ys - T * 0.9); c.lineTo(Xs + T * 0.14, Ys - T * 0.9); c.lineTo(Xs + T * 0.14, Ys - T * 0.42); c.lineTo(Xs + T * 0.34, Ys - T * 0.42); c.closePath(); c.fill(); c.stroke(); c.restore(); }
+    /* v491 JB: (the user) no big arrow and no name over a point to go to: a soft glowing circle on the ground under it, pulsing
+       gently (still with reduced motion) */
+    function pointer(c, wx, wy, col) { const T = X.Tz(), Xs = X.sx(wx), Ys = X.sy(wy), p = typeof reduceMotion !== 'undefined' && reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin(self.t * 3.2), s = T * (0.78 + 0.07 * p);
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.3 + 0.22 * p; blitSized(c, glowSprite(col), Xs - s * 1.35, Ys - s * 0.62, s * 2.7, s * 1.24);
+      c.globalAlpha = 0.55 + 0.3 * p; blitSized(c, shockSprite(col), Xs - s, Ys - s * 0.5, s * 2, s); c.restore(); }
     /* an arrow at the screen's edge toward something off it */
     function edgeArrow(c, wx, wy, col, label) { const W = X.W(), Hh = X.H(), Xs = X.sx(wx), Ys = X.sy(wy); if (Xs > 30 && Xs < W - 30 && Ys > 90 && Ys < Hh - 150) return; const cx = W / 2, cy = Hh / 2, dx = Xs - cx, dy = Ys - cy, a = Math.atan2(dy, dx); let k = 1; const bx = W / 2 - 34, by = Hh / 2 - 130; k = Math.min(Math.abs(bx / (dx || 1e-6)), Math.abs(by / (dy || 1e-6))); const ex = cx + dx * k, ey = cy + dy * k;
       c.save(); c.translate(ex, ey); c.globalAlpha = 0.85 + 0.15 * Math.sin(self.t * 6); c.fillStyle = col; c.strokeStyle = '#2B2433'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 16, 0, Math.PI * 2); c.fill(); c.stroke(); c.rotate(a); c.fillStyle = '#2B2433'; c.beginPath(); c.moveTo(9, 0); c.lineTo(-4, -7); c.lineTo(-4, 7); c.closePath(); c.fill(); c.rotate(-a); if (label) { c.font = `800 11px ${arcFont}`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.fillStyle = '#FFFFFF'; c.strokeText(label, 0, 30); c.fillText(label, 0, 30); } c.restore(); }
@@ -159,13 +163,13 @@ const DunRift = (() => {
       if (exit) riftGate(c, X.sx(exit.x), X.sy(exit.y), T, self.done, self.t, exit.label);
       if (mod.drawGround) mod.drawGround(c);
       if (amb.drawGround) amb.drawGround(c);
-      const hp = hintObj(); if (hp && !self.cine) pointer(c, hp.x, hp.y, hp === exit ? '#8FE0A6' : '#FFE37A', hp === exit ? 3.9 : (hp.h || 1.2) + 0.5);   // (QA v386: the exit's arrow 2.6 -> 3.9 tiles up: at 2.6 it sat on the archway's label, "To F⬇ Flan")
+      const hp = hintObj(); if (hp && !self.cine) pointer(c, hp.x, hp.y, hp === exit ? '#8FE0A6' : '#FFE37A');   /* v491 JB: the ground glow (no arrow) */   // (QA v386: the exit's arrow 2.6 -> 3.9 tiles up: at 2.6 it sat on the archway's label, "To F⬇ Flan")
       // the channel ring over an object being used
       for (const o of objs) if (o.ch > 0) { const Xs = X.sx(o.x), Ys = X.sy(o.y) - T * 0.9; c.save(); c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(Xs, Ys, T * 0.3, 0, 6.283); c.stroke(); c.strokeStyle = '#FFFFFF'; c.beginPath(); c.arc(Xs, Ys, T * 0.3, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.min(1, o.ch / 0.75)); c.stroke(); c.restore(); }
     }
     function drawObj(c, o) { const T = X.Tz(), Xs = X.sx(o.x), Ys = X.sy(o.y); if (o.draw) o.draw(c, Xs, Ys, T, o);
       if (o.label && Math.hypot(me.x - o.x, me.y - o.y) < 4) { c.save(); c.font = `800 ${Math.round(T * 0.24)}px ${arcFont}`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.55)'; c.fillStyle = '#FFFFFF'; const s = typeof o.label === 'function' ? o.label(o) : o.label; c.strokeText(s, Xs, Ys - T * (o.h || 1.1)); c.fillText(s, Xs, Ys - T * (o.h || 1.1)); c.restore(); } }
-    function drawOver(c) { if (mod.drawOver) mod.drawOver(c); if (amb.drawOver) amb.drawOver(c); const hp = hintObj(); if (hp && !self.cine && !me.dead) edgeArrow(c, hp.x, hp.y, hp === exit ? '#8FE0A6' : '#FFE37A', hp === exit ? exit.label : (typeof hp.label === 'function' ? hp.label(hp) : hp.label) || ''); if (self.cine && mod.drawCine) mod.drawCine(c, self.cine); }
+    function drawOver(c) { if (mod.drawOver) mod.drawOver(c); if (amb.drawOver) amb.drawOver(c); const hp = hintObj(); if (hp && hp === exit && !self.cine && !me.dead) edgeArrow(c, hp.x, hp.y, '#8FE0A6', '');   /* v491 JB: an edge pointer only toward the open exit, with no words (no '◀ Zip line'); the rest show only their ground glow */ if (self.cine && mod.drawCine) mod.drawCine(c, self.cine); }
     const goal = () => { const g = mod.goal ? mod.goal() : self.goalText; return g + (self.done && !/^Cleared!/.test(g || '') ? ' · go on' : ''); };   // (v388: no ' · go on' after a goal that already says where to go)
     function onBossDeath(m) { return mod.onBossDeath ? mod.onBossDeath(m) : false; }
     function startCine(kind) { self.cine = { kind, t: 0, step: 0 }; }

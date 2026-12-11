@@ -147,10 +147,23 @@ const CATH = { PAL: { BONE: '#E5DFC9', BONE_HI: '#FBF7EA', BONE_D: '#A9A28C', PL
   /* an order badge: an ivory disc, a gold rim, the number in plum. It marks sequence; nothing on it moves */
   function badge(c, x, y, s, n, col) { const r = s / 2; c.save(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = rgba(PLUM, 0.86); c.fill(); c.lineWidth = Math.max(1.5, r * 0.2); c.strokeStyle = col || GOLD_HI; c.stroke();
     c.font = `900 ${Math.round(r * 1.2)}px ${arcFont}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = BONE_HI; c.fillText(String(n), x, y + r * 0.06); c.restore(); }
+  /* v492 JB: (the user: "remove the counting numbers in the targeted aoe area, it's distracting") a struck area's order shown by
+     glow, never a digit: the next to land (the lowest order drawn last frame) a bright pulsing pearl of light with a white heart,
+     the later ones a faint, smaller glow. One per area, at its badge's old place. (Puzzle plates and receivers keep their numbers.) */
+  const OG = { k: null, w: 0, min: 1e9, prev: 1e9 };
+  function orderGlow(c, x, y, s, n, col) {
+    const fk = typeof arc !== 'undefined' && arc ? arc.last : 0, now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (fk !== OG.k || now - OG.w > 60) { OG.k = fk; OG.prev = OG.min; OG.min = 1e9; } OG.w = now;
+    const v = +n || 1; OG.min = Math.min(OG.min, v); CATH.ogN = (CATH.ogN || 0) + 1;   /* (a count for the tests) */
+    const next = v <= Math.min(OG.prev, OG.min), cc = typeof col === 'string' && col[0] === '#' ? col : GOLD_HI;
+    const rm = typeof reduceMotion !== 'undefined' && reduceMotion, pu = rm ? 0.9 : 0.8 + 0.2 * Math.sin(now / 1000 * 6);
+    if (next) { glow(c, x, y, s * 1.6, cc, 0.85 * pu); glow(c, x, y, s * 0.75, cc, 1); glow(c, x, y, s * 0.42, '#FFFFFF', 0.95 * pu); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.7 * pu; blitSized(c, shockSprite(cc), x - s * 0.95, y - s * 0.95, s * 1.9, s * 1.9); c.restore(); }
+    else { glow(c, x, y, s * 0.95, cc, 0.42); glow(c, x, y, s * 0.42, cc, 0.5); } }
   function constellation(c, x, y, w, o) { o = o || {}; const k = o.k == null ? 0.6 : o.k, col = o.col || MINT_HI, h = w / 2, S = CONSTELLATION, pt = s => [x + s.x * h, y + s.y * h * 0.62]; c.save();
     if (o.links !== false) { c.strokeStyle = rgba(GOLD_HI, 0.25 + 0.45 * k); c.lineWidth = Math.max(0.8, w * 0.006); c.beginPath(); for (const [a, b] of S.links) { const p = pt(S.stars[a]), q = pt(S.stars[b]); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); } c.stroke(); }
     for (const s of S.stars) { const p = pt(s), r = w * 0.07 * s.s; glow(c, p[0], p[1], r * 2.6, col, 0.25 + 0.5 * k); c.fillStyle = GOLD_HI; c.beginPath(); star4(c, p[0], p[1], r); c.fill(); c.fillStyle = col; c.beginPath(); star4(c, p[0], p[1], r * 0.5); c.fill(); }
     c.restore(); }
+  CATH.orderGlow = orderGlow;   /* v492 JB */
   Object.assign(CATH, { RES, WORLDS, WORLD_ORDER, CAGED, feeds, consumerOf, circuit, GATES, GATE, GATE_ICON, RECEIVERS, ECHO, ECHO_INFO, CONSTELLATION, ICONS, icon, emboss, badge, constellation, glow, label, lowFx, star4 });
 
   /* ======================= the running context ======================= */
@@ -227,7 +240,7 @@ const CATH = { PAL: { BONE: '#E5DFC9', BONE_HI: '#FBF7EA', BONE_D: '#A9A28C', PL
     c.shadowColor = col; c.shadowBlur = T * 0.22; tellPath(c, X, p); c.strokeStyle = rgba(col, (0.45 + 0.4 * u) * soft); c.lineWidth = Math.max(1.2, T * 0.045); c.stroke(); c.restore(); }
   /* its order badge, drawn in the OVER layer (over the creatures and the pet, so a mite or the pet never hides it); an echo's
      "2" sits further along the lane than the body's "1" (tellAnchor), so the two never cover each other */
-  function tellBadge(c, X, p) { if (p.n == null || p.fired || p.done) return; const T = X.Tz(), a = tellAnchor(p); badge(c, X.sx(a[0]), X.sy(a[1]), Math.max(16, T * 0.56), p.n, p.n > 1 ? P.ORDER : CORAL_HI); }
+  function tellBadge(c, X, p) { if (p.n == null || p.fired || p.done) return; const T = X.Tz(), a = tellAnchor(p); orderGlow(c, X.sx(a[0]), X.sy(a[1]), Math.max(16, T * 0.56), p.n, p.n > 1 ? P.ORDER : CORAL_HI); }   /* v492 JB: its order by glow, no digit */
   function waveArt(c, X, w) { const T = X.Tz(), u = clamp(w.t / w.dur, 0, 1), col = w.col || CORAL_HI; c.save(); c.globalCompositeOperation = 'lighter'; c.shadowColor = col; c.shadowBlur = T * 0.3; c.strokeStyle = rgba(col, 0.85 * (1 - u * 0.6)); c.lineWidth = Math.max(2, w.w * T * 0.5); c.beginPath(); c.ellipse(X.sx(w.x), X.sy(w.y), w.r * T, w.r * T, 0, 0, TAU); c.stroke(); c.restore(); }
 
   /* ---- leech sockets, mouth openings ---- */

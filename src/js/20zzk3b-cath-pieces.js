@@ -118,7 +118,7 @@ var CATH_PIECES = (() => {
       else { let R = p.r1 * T, r0 = 0, hs = PI, a = 0; if (p.shape === 'ring') r0 = (p.r0 || 0) / p.r1; else if (p.shape === 'cone') { R = p.len * T; hs = p.spread; a = p.a; } else if (p.shape === 'sector') { r0 = (p.r0 || 0) / p.r1; hs = (p.a1 - p.a0) / 2; a = (p.a0 + p.a1) / 2; }
         const ca = Math.cos(a), sa = Math.sin(a), q = R / 0.94; Q.quad(902, Xs, Ys, ca * q, sa * q, -sa * q, ca * q, cc, al, q0, r0, hs); }
       p.gpu = fr; n++; STATS.tells++;
-      if (p.n != null && !fired && C0.badge) { const an = tellAnchor(p), bx = X.sx(an[0]), by = X.sy(an[1]); LG.push(c => { try { C0.badge(c, bx, by, Math.max(16, T * 0.56), p.n, p.n > 1 ? (C0.PAL && C0.PAL.ORDER) || GOLD_HI : CORAL_HI); } catch (e) {} }); } }
+      if (p.n != null && !fired && C0.badge) { const an = tellAnchor(p), bx = X.sx(an[0]), by = X.sy(an[1]); LG.push(c => { try { (C0.orderGlow || C0.badge)(c, bx, by, Math.max(16, T * 0.56), p.n, p.n > 1 ? (C0.PAL && C0.PAL.ORDER) || GOLD_HI : CORAL_HI); /* v492 JB: a struck area's order by glow, no digit */ } catch (e) {} }); } }
     return n; }
   A.onGround.push(marks);
 

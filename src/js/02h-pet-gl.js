@@ -13,10 +13,12 @@ const PetGL = (() => {
   let cv = null, gl = null, U = {}, aP = -1, failed = false, G1 = null, G2 = null, gen = 0;
   const VS = `attribute vec2 aP;
 uniform vec4 uBox, uBase, uView, uBend, uP, uP2; uniform vec3 uA0, uA1; uniform float uWrap, uYaw, uWhole;
+uniform vec4 uStr; uniform vec3 uStr2;
 varying vec2 vUV, vBase; varying float vFace;
 varying vec2 vLoc;
 void main() {
   vec2 p = uBox.xy + aP * uBox.zw; vUV = aP; vFace = 1.0; vLoc = p;
+  if (uStr2.z > 0.0) { float sa = dot(p - uStr.xy, uStr.zw); p += uStr.zw * uStr2.z * clamp((sa - uStr2.x) / max(uStr2.y - uStr2.x, 0.001), 0.0, 1.0); }   // v492 PH: an arm lengthened past its cut (PET_HANG, 02h2: hanging from a zip line's grip)
   if (uBend.w > 0.0) { vec2 d = p - uBend.xy; float k = clamp(length(d) / uBend.w, 0.0, 1.0); float a = uBend.z * (0.3 + 0.7 * k * k); float c = cos(a), s = sin(a); p = uBend.xy + vec2(c * d.x - s * d.y, s * d.x + c * d.y); }
   if (uWrap > 0.0) { float x = clamp(p.x / uWrap, -0.999, 0.999), a = asin(x) + uYaw; vFace = cos(a); p.x = uWrap * sin(a); }
   p = vec2(uA0.x * p.x + uA0.y * p.y + uA0.z, uA1.x * p.x + uA1.y * p.y + uA1.z);
@@ -103,7 +105,7 @@ void main() { float u = vUV.x, v = vUV.y, T = uAT.x, S = uAT.y;
       const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
       gl.useProgram(pr); aP = gl.getAttribLocation(pr, 'aP');
-      for (const k of ['uBox', 'uBase', 'uView', 'uBend', 'uP', 'uP2', 'uA0', 'uA1', 'uWrap', 'uYaw', 'uWhole', 'uT', 'uB', 'uWrapF', 'uAlpha', 'uDark', 'uMask', 'uGlow', 'uErode', 'uJoint', 'uJr', 'uJp', 'uTe', 'uJc']) U[k] = gl.getUniformLocation(pr, k);
+      for (const k of ['uBox', 'uBase', 'uView', 'uBend', 'uP', 'uP2', 'uA0', 'uA1', 'uWrap', 'uYaw', 'uWhole', 'uT', 'uB', 'uWrapF', 'uAlpha', 'uDark', 'uMask', 'uGlow', 'uErode', 'uJoint', 'uJr', 'uJp', 'uTe', 'uJc', 'uStr', 'uStr2' /* v492 PH */]) U[k] = gl.getUniformLocation(pr, k);
       gl.uniform1i(U.uT, 0); gl.uniform1i(U.uB, 1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST);
       G1 = grid(40); G2 = grid(3);
       try { const pa = gl.createProgram(); gl.attachShader(pa, sh(gl.VERTEX_SHADER, VSA)); gl.attachShader(pa, sh(gl.FRAGMENT_SHADER, FSA)); gl.linkProgram(pa);
@@ -247,7 +249,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
       const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FSH)); gl.linkProgram(pr);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
       const u = {}; for (const k of ['uBox', 'uBase', 'uView', 'uBend', 'uP', 'uP2', 'uA0', 'uA1', 'uWrap', 'uYaw', 'uWhole', 'uT', 'uB', 'uWrapF', 'uAlpha', 'uDark', 'uMask', 'uGlow', 'uErode',
-        'uHB', 'uH', 'uMode', 'uPx', 'uMir', 'uS', 'uTime', 'uHS', 'uTS', 'uHSB', 'uTSB', 'uNR', 'uFur', 'uBz', 'uFace', 'uFlowB', 'uCoat', 'uUVx', 'uJoint', 'uJr', 'uJp', 'uTe', 'uJ2', 'uJr2', 'uMat', 'uLimb', 'uJc']) u[k] = gl.getUniformLocation(pr, k);
+        'uHB', 'uH', 'uMode', 'uPx', 'uMir', 'uS', 'uTime', 'uHS', 'uTS', 'uHSB', 'uTSB', 'uNR', 'uFur', 'uBz', 'uFace', 'uFlowB', 'uCoat', 'uUVx', 'uJoint', 'uJr', 'uJp', 'uTe', 'uJ2', 'uJr2', 'uMat', 'uLimb', 'uJc', 'uStr', 'uStr2' /* v492 PH */]) u[k] = gl.getUniformLocation(pr, k);
       gl.useProgram(pr); gl.uniform1i(u.uT, 0); gl.uniform1i(u.uB, 1); gl.uniform1i(u.uHB, 2); gl.uniform1i(u.uH, 3); gl.useProgram(PR);
       PH = pr; UH = u; aPH = gl.getAttribLocation(pr, 'aP'); return true;
     } catch (e) { hqFailed = true; PH = null; try { gl.useProgram(PR); } catch (e2) {} return false; }
@@ -520,6 +522,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, L.t);
     gl.uniform4f(U.uBox, b[0], b[1], b[2], b[3]);
     gl.uniform3fv(U.uA0, A[0]); gl.uniform3fv(U.uA1, A[1]); gl.uniform4f(U.uBend, B ? B[0] : 0, B ? B[1] : 0, B ? B[2] : 0, B ? B[3] : 0);
+    if (U.uStr2) { const st = o.str; if (st) { gl.uniform4f(U.uStr, st[0], st[1], st[2], st[3]); gl.uniform3f(U.uStr2, st[4], st[4] + 0.6, st[5]); } else gl.uniform3f(U.uStr2, 0, 0, 0); }   // v492 PH (o.str: [shoulder x, y, the arm's way x, y, its cut, the length added])
     gl.uniform1f(U.uWrap, o.wrap || 0); gl.uniform1f(U.uWrapF, o.wrap ? 1 : 0); gl.uniform1f(U.uWhole, o.free ? 0 : 1); gl.uniform1f(U.uAlpha, o.alpha == null ? 1 : o.alpha);
     gl.uniform1f(U.uDark, o.dark || 0); gl.uniform1f(U.uMask, o.mask && curBase ? 1 : 0); gl.uniform1f(U.uGlow, o.glow || 0);
     // v477e PP: (an arm: its shoulder; the joint pass)
@@ -547,7 +550,8 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     P = P || {}; const C = E.C, L = E.L, t = P.t || 0;
     const yaw = clamp(P.yaw || 0, -0.62, 0.62), cw = Math.cos(yaw), sw = Math.sin(yaw), bw = C.bw || 30, nar = 0.88 + 0.12 * Math.abs(cw);
     // the frame: the picture's box with room round it for a raised arm, a beating wing, a hop
-    const fb = E.fb, hop = Math.max(0, P.hop || 0), fx = fb[0], fy = fb[1] - hop, fw = fb[2], fh = fb[3] + hop;
+    const fb = E.fb, hop = Math.max(0, P.hop || 0), fx = fb[0], fw = fb[2]; let fy = fb[1] - hop, fh = fb[3] + hop;
+    if (P.hangTop != null && P.hangTop < fy) { fh += fy - P.hangTop; fy = P.hangTop; }   // v492 PH (room over the head for paws raised to a zip line's grip)
     let W = Math.ceil(fw * ppu), H = Math.ceil(fh * ppu); const big = Math.max(W, H); if (big > 1400) { W = Math.ceil(W * 1400 / big); H = Math.ceil(H * 1400 / big); }
     if (W < 2 || H < 2) return false;
     // (what a frame costs is kept for each size of frame: a big one (a menu's, at a phone's full sharpness) that is slow to
@@ -662,7 +666,8 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
       const ax0 = C.armPv[0], ay0 = C.armPv[1], pv = C.paulPv, sides = [[1, -(P.armL || 0) * D, L.arm, L.paul], [-1, -(P.armR || 0) * D, L.armR, L.paulR]]; if (sw > 0) sides.reverse();
       // v477e PP: (a lifted arm moves only a little out and up: its shoulder stays on the body)
       const sh = (sd, a2) => { const lift = ss(0.6, 2.2, Math.abs(a2)); return { nw: 1 - 0.15 * Math.max(0, -sd * sw), out: -sd * 2 * lift, up: -1.5 * lift }; };
-      sides.forEach(([sd, a2, tx]) => { if (!tx) return; const q = sh(sd, a2), A = place(sd * ax0, ay0, q.nw, -sd * a2, q.out, q.up), jp = [sd * ax0, ay0]; layArm = true; lay(tx, { A, jp, jr: C.armJr }); layArm = false; if (L.arm) AJ.push([tx, A, jp, [sd * ax0 + q.out, ay0 + q.up]]); });
+      const AS = P.armStr && P.armStr.ext > 0.05 ? P.armStr : null;   // v492 PH (an arm lengthened to reach a zip line's grip: PET_HANG, 02h2; on the fine grid)
+      sides.forEach(([sd, a2, tx]) => { if (!tx) return; const q = sh(sd, a2), A = place(sd * ax0, ay0, q.nw, -sd * a2, q.out, q.up), jp = [sd * ax0, ay0], str = AS ? [sd * ax0, ay0, sd * AS.hv[0], AS.hv[1], AS.cut, AS.ext] : null; layArm = true; lay(tx, { A, jp, jr: C.armJr, str, fine: !!str }); layArm = false; if (L.arm) AJ.push([tx, A, jp, [sd * ax0 + q.out, ay0 + q.up], str]); });
       if (pv) sides.forEach(([sd, a2, , tx]) => { if (!tx) return; const q = sh(sd, a2); lay(tx, { A: place(sd * pv[0], pv[1], q.nw, -sd * a2 * 0.18, q.out, q.up * 0.6) }); });
     }
     lights(false);
@@ -671,7 +676,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     if (L.dirt && P.dirt > 0.01) lay(L.dirt, { fine: true, alpha: Math.min(1, P.dirt) });
     // v477e PP: where each arm grows out of the body, the body's outline over it painted out
     if (window.__pglOnly) window.__pglJ = AJ.map(a => a[3]);
-    if (C.armJr && window.__pglOnly !== 'arms') AJ.forEach(([tx, A, jp]) => lay(tx, AJ.length === 2 ? { A, joint: true, jp, jr: C.armJr, hq: HQJ, jr2: C.armJr * 0.8, j2: [AJ[0][3][0], AJ[0][3][1], AJ[1][3][0], AJ[1][3][1]] } : { A, joint: true, jp, jr: C.armJr, hq: HQJ }));
+    if (C.armJr && window.__pglOnly !== 'arms') AJ.forEach(([tx, A, jp, , str]) => lay(tx, AJ.length === 2 ? { A, joint: true, jp, jr: C.armJr, hq: HQJ, jr2: C.armJr * 0.8, j2: [AJ[0][3][0], AJ[0][3][1], AJ[1][3][0], AJ[1][3][1]], str, fine: !!str } : { A, joint: true, jp, jr: C.armJr, hq: HQJ, str, fine: !!str }));   /* v492 PH (str) */
     const fe = featFor(E, P.face || 'normal') || E.feats.get(faceKey('normal')), lk = P.look || [0, 0];
     gl.uniform1f(U.uYaw, yaw * 0.62); lay(fe, { fine: true, wrap: bw * 1.08, mask: true, A: place(0, 0, 1, 0, 0, lk[1] * 3), hq: HQF }); gl.uniform1f(U.uYaw, yaw);   // v477 PP (hq: HQF)
     // the feet on the floor, forward of the middle; the far one first

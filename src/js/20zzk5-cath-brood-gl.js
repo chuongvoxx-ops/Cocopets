@@ -629,7 +629,7 @@ const CATH_BROOD = (() => {
       has() { const C = LAY.C; if (LAY.bursts.length) return true; if (C) { for (const t of C.tells) if (myTell(t)) return true; for (const w of C.waves) if (myWave(w)) return true; }
         for (const m of X.mons) if (!m.dead && ((m.tether && spOf(m.type) === 'worldleech') || shadowShown(m) || (m.mode === 'open' && spOf(m.type) === 'coffinrunner'))) return true; return false; },
       hasOver() { if (LAY.sh.size) return true; for (const m of X.mons) if (!m.dead && m.op && spOf(m.type) === 'choirlessmouth') return true; return false; },
-      badgesDraw(c) { const A = CA(); if (!A || !A.badge || !LAY.badges.length) return; const T = X.Tz(); for (const [wx, wy, n, al] of LAY.badges) { c.save(); c.globalAlpha = al; try { A.badge(c, X.sx(wx), X.sy(wy), Math.max(16, T * 0.56), n, n > 1 ? A.PAL.ORDER : A.PAL.CORAL_HI); } catch (e) { /* */ } c.restore(); ST.fx.badges++; } LAY.badges.length = 0; },
+      badgesDraw(c) { const A = CA(); if (!A || !A.badge || !LAY.badges.length) return; const T = X.Tz(); for (const [wx, wy, n, al] of LAY.badges) { c.save(); c.globalAlpha = al; try { (A.orderGlow || A.badge)(c, X.sx(wx), X.sy(wy), Math.max(16, T * 0.56), n, n > 1 ? A.PAL.ORDER : A.PAL.CORAL_HI); /* v492 JB: the mark's order by glow, no digit */ } catch (e) { /* */ } c.restore(); ST.fx.badges++; } LAY.badges.length = 0; },
       drawGround(c) { const g = X.g; if (!active()) return;
         if (LAY.floorT !== g.t) { try { drawCorpses(c, X, LAY); drawShadows(c, X); } catch (e) { /* */ } }
         if (!fxOn()) return;
