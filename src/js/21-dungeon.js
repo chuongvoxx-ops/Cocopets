@@ -221,9 +221,10 @@ function renderDungeon() {
       <h3 class="sec">How to play</h3>
       <ul class="howto">
         <li><b>Move</b><span>Drag anywhere on the screen (or use the arrow keys or WASD).</span></li>
-        <li><b>Attack</b><span>Tap a monster, or tap anywhere to attack in that direction (Space or a click on a keyboard). Nothing fires by itself: every hit is yours, and every hit earns MP.</span></li>
+        <li><b>Attack</b><span>Tap a monster, or tap anywhere to attack in that direction (F or a click on a keyboard). Nothing fires by itself: every hit is yours, and every hit earns MP.</span></li>
         <li><b>Strong and Ult</b><span>Tap the buttons on the right (1 and E on a keyboard). They cost MP. HP and MP never refill on their own: earn MP with hits, and pick up red and blue orbs.</span></li>
         <li><b>Dodge</b><span>Tap Dodge (or Shift) to roll through anything. Red shapes on the ground show where an attack will land. Purple "!!" means a monster is using its ult. Roll just as it hits for a Perfect dodge: time slows and your next hits do +60% damage.</span></li>
+        <li><b>Jump</b><span>Tap Jump, just above Dodge (or Space), to hop over ground attacks: shockwaves, strikes on the floor, traps and hazards. Shots and bodies still hit you. At a launch pad, a zip line or a zoom machine it becomes SUPER JUMP, ZIP or ZOOM: tap it to ride.</span></li><!-- v490 JB -->
         <li><b>Bosses</b><span>Every floor has one. Beat all the monsters and the floor's guardian drops in; on the act finale, the land's own boss waits in its arena. Bosses get faster and meaner at 66% and 33% health.</span></li>
         <li><b>Power stones</b><span>Glowing stones on the floor give you powers for the rest of the floor: orbiting blades, auto lasers, chainsaws, double shots and more. Pick the same one again to level it up.</span></li>
         <li><b>Traps and events</b><span>Arrow launchers, saw blades, mines, flame jets and laser fences hurt monsters as much as you: lure them in. Ambushes, meteor showers, blood moons and coin rain can happen at any moment.</span></li>
@@ -290,7 +291,7 @@ function dunReadyHTML(S) {
     <div class="dr-stats"><span>Level <b>${st2.L}</b></span><span class="hp">HP <b>${st2.hp}</b></span><span class="mp">MP <b>${st2.mp}</b></span></div>
     <div class="dr-kit">${kitSlots(st).map(sl => { const a = K.kit[sl], E = ELEMENTS[a.el] || ELEMENTS.spark; return `<span class="dr-ab"><span class="ds-art" style="--ec:${E.color};--ed:${E.dark}">${glyphSVG(a.glyph)}</span><small>${SLOT_INFO[sl].short}</small><b>${esc(a.name)}</b></span>`; }).join('')}</div>
     ${S.party && S.party.length > 1 ? `<div class="dr-party">${S.party.map((m, i) => { const el = petElement(m.p); return `<span class="dr-pm${i ? '' : ' lead'}" style="--ec:${E8[el].color}"><span class="dr-pa">${petSVG(formOf(m.p), { frame: 'fit' })}</span><b>${esc(m.p.name)}</b><small>${E8[el].name} · Lv ${m.p.dlv || 1}</small></span>`; }).join('')}</div><p class="note">Tap the portrait in the top-left (or Tab) to switch pets. A second element on a marked monster sets off a reaction.</p>` : ''}
-    <p class="note">Move with the stick on the left. Tap a monster, or anywhere, to attack that way: nothing fires on its own. Hits earn MP. Tap Strong, Ult and Dodge (on a keyboard: 1, 3 and 4 for Strong, 2 or E for Ult, Shift to dodge, Space attacks, Tab switches pets).</p>
+    <p class="note">Move with the stick on the left. Tap a monster, or anywhere, to attack that way: nothing fires on its own. Hits earn MP. Tap Strong, Ult and Dodge (on a keyboard: 1, 3 and 4 for Strong, 2 or E for Ult, Shift to dodge, Space jumps, F attacks, Tab switches pets).</p>
     <button class="btn primary" type="button">${ICON.play}Start</button></div>`;
 }
 /* experience outside a fight (floor clear bonus): levels up quietly */

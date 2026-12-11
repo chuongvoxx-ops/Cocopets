@@ -204,6 +204,7 @@ GAMES.dungeon = {
     function skyBolt(x, y) { const pts = []; let px = x + (Math.random() - 0.5) * 2, py = y - 7; for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push([lerp(px, x, t) + (i < 8 ? (Math.random() - 0.5) * 0.8 : 0), lerp(py, y, t)]); } return pts; }
     const timers = [];
     let wornBy = null;   // (Winds of Oblivion's attribution: see byRun, above hurtPet)
+    let gndHit = false; const GND = { ground: true };   /* v490 JB: ground-only harm being resolved (a circle tell's strike, hazards, traps): a jumping pet clears it (hurtPet) */
     function after(t, f) { timers.push({ t, f, by: wornBy }); }   /* (by: the monster whose turn set it, for Winds of Oblivion's attack cut) */
     const hexA = (h, a) => { const [r, gg, b] = hexRGB(h); return `rgba(${r},${gg},${b},${clamp(a, 0, 1)})`; };
 
@@ -575,6 +576,7 @@ GAMES.dungeon = {
     /* returns true if the hit landed */
     function hurtPet(d, src, o) {
       if (me.dead || g.won) return false;
+      if ((gndHit || (o && o.ground)) && !(o && o.air) && jumpAir()) { jumpCleared(); return false; }   /* v490 JB: in the air over ground-only harm (not projectiles or bodies) */
       if (me.dodge) { if (me.dodge.t < 0.24 && !(o && o.dot)) perfectDodge(); return false; }
       if (me.inv > 0 || me.ride /* v488 WC: riding a zip line or a launcher (Rift 12's islands, 20zzk3d): safe */ || me.dash || g.shieldT > 0 || g.phoenixT > 0 || (me.spin && me.spin.guard) || me.leap) { if (g.shieldT > 0) ring(me.x, me.y, 0.6, 1.1, 0.2, '#7FD3F2', 0.1); return false; }
       if (RX) d *= RX.petHurtK();
@@ -629,7 +631,7 @@ GAMES.dungeon = {
       if (i === cur && !forced) return false; const m = party[i]; if (!m || m.down || g.over) return false;
       if (!forced && RULES && RULES.blocks('noswitch')) { text(me.x, me.y - 1.2, 'Cursed: bound', '#E07BF0', 12); api.sfx.wrong(); return false; }
       if (!forced && g.trialLock) { lockSay(); return false; }   /* v391 B2: no party switching in a move-and-roll trial */
-      if (!forced && (g.swapCd > 0 || me.dodge || me.dash || me.leap || me.ride /* v488 WC */ || me.beam || me.swIn || g.exitIn || (AN && AN.S.cine))) return false;   /* (v388 E: g.exitIn, no swap while walking into the exit) */
+      if (!forced && (g.swapCd > 0 || me.dodge || me.dash || me.leap || me.ride /* v488 WC */ || me.jump /* v490 JB */ || me.beam || me.swIn || g.exitIn || (AN && AN.S.cine))) return false;   /* (v388 E: g.exitIn, no swap while walking into the exit) */
       if (vehOn() && VEH.onSwitch) VEH.onSwitch();   /* (Sports Car: the driver leaves the car first; its cooldown starts, then is saved below) */
       const old = party[cur], oldS = SIZE; old.hp = me.hp; old.mp = me.mp; old.cd = { cdS: g.cdS, cdS2: g.cdS2, cdS3: g.cdS3, cdU: g.cdU };
       cur = i; P = m.p; PI = m.kit; AB = PI.AB; KIT = PI.kit; TW = AB.twist; ST = m.ST; SSL = ['strong', 'strong2', 'strong3'].filter(k => KIT[k]); SIZE = dunPetSize(P, formOf(P)); OY = 0.25 * SIZE;
@@ -847,6 +849,60 @@ GAMES.dungeon = {
       api.sfx.whoosh(); if (typeof accBellChime === 'function') accBellChime();
       for (let i = 0; i < 8; i++) { const a = Math.atan2(-dy, -dx) + (Math.random() - 0.5) * 1.4, v = 2 + Math.random() * 3; part({ kind: 'smoke', x: me.x, y: me.y + 0.15, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.45, max: 0.45, size: 0.18 + Math.random() * 0.12, color: 'rgba(230,230,255,' }); }
     }
+    /* ---------- v490 JB: the Jump button (above Dodge; Space on a keyboard). A hop: 0.55 s, a tile high, steered like walking,
+       its shadow left on the floor, a squash on take-off and landing and a puff of dust; 0.6 s to recover after landing. In the
+       air the pet clears GROUND-ONLY harm (hurtPet's o.ground, or gndHit: a circle tell's strike, waves, pools, floor lasers,
+       hazards, traps, slams), never projectiles or bodies. No hop mid-cast, mid-roll, riding or in a vehicle (there the car's
+       own Jump); a Strong or the Ult pressed in the air is cast on landing. A traversal device near the pet (JUMP.offer, 20b4j)
+       turns the button into its action (SUPER JUMP / ZIP / ZOOM) and JUMP.leap is the boarding leap.
+       me.jump = { kind: 'hop' | 'leap', t, dur, h, z, z0, z1, x0, y0, x1, y1, done, q } */
+    const JHOP = { dur: 0.55, h: 1.0, cd: 0.6 };
+    const jLow = () => !!(typeof st !== 'undefined' && st && st.lowFx);
+    const jumpAir = () => !!(me.jump && me.jump.z > 0.2);
+    const jumpShown = () => !g.trialLock && !(RIFT && RIFT.hud && RIFT.hud());
+    function jumpCleared() { JUMP.stats.cleared++; if (g.t - (g.jClrT == null ? -9 : g.jClrT) > 0.8) { g.jClrT = g.t; text(me.x, me.y - 1.6, 'Cleared!', '#BFFFE6', 12); sparks(me.x, me.y + 0.1, '#BFFFE6', jLow() ? 3 : 6, 3); } }
+    function jumpBusy(hopOk) { return me.dead || g.won || g.over || me.ride || (me.jump && !(hopOk && me.jump.kind === 'hop')) || me.dodge || me.dash || me.leap || me.spin || me.beam || me.swIn || me.castT > 0 || (!me.jump && (me.z || 0) > 0.01) || me.hopDX || me.hopLean || g.intro > 1.9 || g.bossIntro > 0.6 || g.exitIn || g.cineT > 0 || (AN && AN.S.cine); }
+    function jumpPuff(k, ring2) {
+      const n = jLow() ? 4 : 9, s = 0.8 + 0.25 * SIZE;
+      for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Math.random() * 0.5, v = (1.5 + Math.random() * 1.5) * k; part({ kind: 'smoke', x: me.x + Math.cos(a) * 0.18, y: me.y + 0.12 + Math.sin(a) * 0.08, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.42 - 0.15, life: 0.4, max: 0.4, size: (0.13 + Math.random() * 0.1) * s, color: 'rgba(236,236,255,' }); }
+      if (ring2) ring(me.x, me.y + 0.06, 0.15, 0.55 + 0.2 * SIZE, 0.24, '#FFFFFF', 0.12);
+    }
+    function jumpStart(o) {
+      me.jump = Object.assign({ kind: 'hop', t: 0, dur: JHOP.dur, h: JHOP.h, z: 0, z0: 0, z1: 0, q: null }, o);
+      me.hopSq = 0.42; g.jLand = 0; g.movedOnce = true; jumpPuff(0.7, false);
+      if (api.sfx.jump) api.sfx.jump();
+    }
+    function jumpHop() {
+      if (vehOn()) { carJump(); return false; }   /* (a vehicle: its own Jump) */
+      if (!jumpShown() || g.jumpCd > 0 || jumpBusy(false)) return false;
+      jumpStart({}); g.jumpCd = JHOP.dur + JHOP.cd; JUMP.stats.hops++; return true;
+    }
+    /* the boarding leap (JUMP.leap): from where the pet is (mid-hop too) onto (x, y), ending at height o.z1; o.done() on touch-down */
+    function jumpLeap(x, y, o) {
+      if (jumpBusy(true) || !(x === x && y === y)) return false;
+      const z0 = me.jump ? me.jump.z : 0;
+      jumpStart({ kind: 'leap', dur: o.dur || 0.34, h: o.h == null ? 1.2 : o.h, z0, z1: o.z1 || 0, x0: me.x, y0: me.y, x1: x, y1: y, done: o.done });
+      if (Math.abs(x - me.x) > 0.05) me.face = x > me.x ? 1 : -1;
+      JUMP.stats.leaps++; return true;
+    }
+    /* the button or Space: a device's action while one is offered, else a hop */
+    function jumpPress() { if (me.dead || g.won) return; if (JUMP.ctx()) { JUMP.press(); return; } jumpHop(); }
+    function jumpTick(dt) {
+      if (g.jumpCd > 0) g.jumpCd = Math.max(0, g.jumpCd - dt);
+      const J = me.jump;
+      if (!J) { if (g.jLand > 0) { g.jLand = me.castT > 0 || me.hopDX || me.hopLean || (me.z || 0) > 0.01 ? 0 : Math.max(0, g.jLand - dt); me.hopSq = g.jLand > 0 ? 0.55 * Math.pow(g.jLand / 0.16, 1.4) : 0; } return; }   /* (the landing's squash; let go at once if a cast or a move takes the pet) */
+      if (me.ride || me.swIn || me.dead || g.won || g.exitIn) { me.jump = null; me.hopSq = 0; g.jLand = 0; if (!me.ride && !me.swIn) me.z = 0; return; }   /* (something else took the pet: let go) */
+      J.t += dt; const u = clamp(J.t / J.dur, 0, 1);
+      if (J.kind === 'leap') { me.x = lerp(J.x0, J.x1, u); me.y = lerp(J.y0, J.y1, u); me.vx = me.vy = 0; }
+      J.z = J.z0 + (J.z1 - J.z0) * u + J.h * 4 * u * (1 - u); me.z = J.z;
+      me.hopSq = u < 0.1 ? lerp(0.42, -0.3, u / 0.1) : u < 0.5 ? lerp(-0.3, 0, (u - 0.1) / 0.4) : u < 0.88 ? lerp(0, -0.14, (u - 0.5) / 0.38) : lerp(-0.14, 0, (u - 0.88) / 0.12);
+      if (u < 1) return;
+      me.jump = null; me.z = J.z1; me.hopSq = 0;
+      if (J.kind === 'leap') { me.x = J.x1; me.y = J.y1; if (J.done) { try { J.done(); } catch (e) { if (typeof console !== 'undefined') console.warn('JUMP leap done', e); } } if (me.ride || J.z1 > 0) return; }
+      g.jLand = 0.16; me.hopSq = 0.55; jumpPuff(1, true); if (api.sfx.note) api.sfx.note(170, 0.07, 'sine', 0.16, 110);
+      if (J.q && !me.dead) { g.jLand = 0; me.hopSq = 0; if (J.q === 'ult') useUlt(); else useStrong(J.q); }
+    }
+    const jLive = { me, air: jumpAir, leap: jumpLeap }; JUMP.live = jLive; JUMP.reset();   /* (and again by update(): the game that runs is the one bound, whatever was made or dropped since) */
 
     /* ---------- pet projectiles ---------- */
     function shot(o) {
@@ -900,6 +956,7 @@ GAMES.dungeon = {
     let SSL = ['strong', 'strong2', 'strong3'].filter(k => KIT[k]); const CDK = { strong: 'cdS', strong2: 'cdS2', strong3: 'cdS3' };
     function useStrong(slot) {
       if (me.ride) return;   /* v488 WC: riding a device: no skills */
+      if (me.jump) { if (me.jump.kind === 'hop' && !me.dead) me.jump.q = slot || 'strong'; return; }   /* v490 JB: pressed in the air: cast on landing */
       /* (Sports Car: the Strong buttons are Shooting Star and Love Sensation while driving; a skill curse still holds) */
       if (vehOn()) { if (me.dead || g.won) return; if (RULES && RULES.blocks('noskill')) { text(me.x, me.y - 1.1, 'Cursed: no skills', '#E07BF0', 13); api.sfx.wrong(); return; } VEH.strong(slot || 'strong'); return; }
       if (g.trialLock) { lockSay(); return; }   /* v391 B2 */
@@ -947,6 +1004,7 @@ GAMES.dungeon = {
     const dragons = [];
     function useUlt() {
       if (me.ride) return;   /* v488 WC: riding a device: no Ultimate */
+      if (me.jump) { if (me.jump.kind === 'hop' && !me.dead) me.jump.q = 'ult'; return; }   /* v490 JB: pressed in the air: cast on landing */
       if (g.trialLock) { lockSay(); return; }   /* v391 B2 */
       const ab = KIT.ult;
       if (me.dead || g.won || g.intro > 1.9 || g.bossIntro > 0.6 || me.swIn) return;
@@ -1003,7 +1061,7 @@ GAMES.dungeon = {
     const inLine = (x, y, a, len, w) => { const rx = me.x - x, ry = me.y - y, al = rx * Math.cos(a) + ry * Math.sin(a), of = Math.abs(-rx * Math.sin(a) + ry * Math.cos(a)); return al > -me.r && al < len + me.r && of < w / 2 + me.r; };
     const inCone = (x, y, a, len, spread) => { const d = hyp(me.x - x, me.y - y); if (d > len + me.r) return false; return Math.abs(DunAI.angTo(a, Math.atan2(me.y - y, me.x - x))) < spread + me.r / Math.max(0.5, d); };
     function slam(x, y, r, dmg, color, src, quiet) {
-      if (hyp(me.x - x, me.y - y) < r + me.r) hurtPet(dmg, src);
+      if (hyp(me.x - x, me.y - y) < r + me.r) hurtPet(dmg, src, GND /* v490 JB: a slam strikes the ground */);
       if (!quiet) boom(x, y, r, color || '#FF7A8A', '#FFFFFF', { n: 14, shake: 5, smoke: 4 });
       else ring(x, y, 0.3, r, 0.3, color || '#FFFFFF', 0.25);
       api.sfx.thud();
@@ -1283,7 +1341,7 @@ GAMES.dungeon = {
           // a security grid: a laser line sweeps through the room
           const x = me.x + (Math.random() - 0.5) * 2, y = me.y + (Math.random() - 0.5) * 2, a = Math.random() * 6.283, len = M.clipLen ? M.clipLen(x, y, a, 5) : 5;   /* v488 WC: held to the island floor it sweeps (Rift 12's islands, 20zzk3d: never out over the abyss) */
           if (!(len >= 1)) return;
-          warnZone({ shape: 'line', x: x - Math.cos(a) * len, y: y - Math.sin(a) * len, a, len: len * 2, w: 0.6, life: 1.0, max: 1.0, color: col, drawn: (self.YUG_PROPS ? YUG_PROPS.lineTell(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6, 1.0) : undefined) /* v472 YE: in the Yuggoth Engine its tell is a glow along the line (20u6d) */ || (self.LIB_PROPS ? LIB_PROPS.lineTell(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6, 1.0) : undefined) /* v474 LE: in the Library a line of script light (20zb3) */ || (self.MOON_PROPS ? MOON_PROPS.lineTell(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6, 1.0) : undefined) /* v476 HE: on the Hollow Moon a fracture of moonlight (20zi3) */ || (self.BAS_PROPS ? BAS_PROPS.lineTell(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6, 1.0) : undefined) /* v478 BE: in the Basilica a gaze line of red light (20zt3) */ || (self.COL_PROPS ? COL_PROPS.lineTell(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6, 1.0) : undefined) /* v481 CE: in the Sea of Fallen Colours a line of light kindling (20zo3) */ || (self.CHO_PROPS ? CHO_PROPS.lineTell(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6, 1.0) : undefined) /* v482 KE: in the Choir a line of coral light kindling (20zy3) */, fn: () => { X.beamFx(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, col); if (inLine(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6)) hurtPet(dmg, null); for (const m of mons) if (!m.dead && !m.boss) { const rx = m.x - x, ry = m.y - y, of = Math.abs(-rx * Math.sin(a) + ry * Math.cos(a)); if (of < 0.5 + m.r && Math.abs(rx * Math.cos(a) + ry * Math.sin(a)) < len) hitMon(m, dmg * 2, { el: 'spark', src: 'hazard' }); } api.sfx.crash(); } });
+          warnZone({ shape: 'line', x: x - Math.cos(a) * len, y: y - Math.sin(a) * len, a, len: len * 2, w: 0.6, life: 1.0, max: 1.0, color: col, drawn: (self.YUG_PROPS ? YUG_PROPS.lineTell(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6, 1.0) : undefined) /* v472 YE: in the Yuggoth Engine its tell is a glow along the line (20u6d) */ || (self.LIB_PROPS ? LIB_PROPS.lineTell(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6, 1.0) : undefined) /* v474 LE: in the Library a line of script light (20zb3) */ || (self.MOON_PROPS ? MOON_PROPS.lineTell(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6, 1.0) : undefined) /* v476 HE: on the Hollow Moon a fracture of moonlight (20zi3) */ || (self.BAS_PROPS ? BAS_PROPS.lineTell(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6, 1.0) : undefined) /* v478 BE: in the Basilica a gaze line of red light (20zt3) */ || (self.COL_PROPS ? COL_PROPS.lineTell(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6, 1.0) : undefined) /* v481 CE: in the Sea of Fallen Colours a line of light kindling (20zo3) */ || (self.CHO_PROPS ? CHO_PROPS.lineTell(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6, 1.0) : undefined) /* v482 KE: in the Choir a line of coral light kindling (20zy3) */, fn: () => { X.beamFx(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, col); if (inLine(x - Math.cos(a) * len, y - Math.sin(a) * len, a, len * 2, 0.6)) hurtPet(dmg, null, GND /* v490 JB: the room's floor laser */); for (const m of mons) if (!m.dead && !m.boss) { const rx = m.x - x, ry = m.y - y, of = Math.abs(-rx * Math.sin(a) + ry * Math.cos(a)); if (of < 0.5 + m.r && Math.abs(rx * Math.cos(a) + ry * Math.sin(a)) < len) hitMon(m, dmg * 2, { el: 'spark', src: 'hazard' }); } api.sfx.crash(); } });
           return;
         }
         for (let i = 0; i < n; i++) {
@@ -1441,6 +1499,38 @@ GAMES.dungeon = {
     const btnS = () => btnSs()[0];
     const btnSw = () => ({ x: SSL.length > 1 || vehOn() ? api.W - 218 : api.W - 128, y: SSL.length > 1 || vehOn() ? HB() - 16 : HB() - 96, r: 22 });   /* (vehOn: the Sports Car always shows two Strong buttons) */
     const btnD = () => SSL.length >= 3 ? { x: api.W - 34, y: HB() - 154, r: 26 } : { x: api.W - 52, y: HB() - 138, r: 27 };
+    /* v490 JB: Jump, right above Dodge (as the Sports Car's Jump sits above Drift); on a screen too short for that (landscape) the
+       first of a few places up and left of Dodge that keeps clear of the minimap, the Ult, the Strongs and the switch */
+    const JPL = { k: '', b: null };
+    const btnJ = () => { const D = btnD(), W = api.W, H = api.H, mm = Math.min(88, W * 0.24), k = W + '|' + H + '|' + SSL.length + '|' + party.length + '|' + vehOn();
+      if (JPL.k === k) return JPL.b;
+      const B = vehOn() ? vehBtns() : null, others = [B ? B.u : btnU()].concat(B ? B.s : btnSs()), sw = party.length > 1 ? btnSw() : null; if (sw) others.push(sw);
+      const ok = q => hyp(Math.max(W - mm - 14 - q.x, 0), Math.max(q.y - mm - 14, 0)) > q.r + 6 /* (the minimap's box) */ && q.y - q.r > 8 && q.y + q.r < H - 6 && q.x - q.r > 6 && others.every(o => hyp(q.x - o.x, q.y - o.y) > q.r + o.r + 6);
+      const C = [{ x: D.x, y: D.y - 72, r: 26 }, { x: D.x - 76, y: D.y - 34, r: 24 }, { x: D.x - 118, y: D.y - 6, r: 24 }, { x: D.x - 70, y: D.y - 62, r: 22 }, { x: D.x - 150, y: D.y + 20, r: 22 }];
+      const tall = C[0].y - C[0].r - 6 > mm + 22;   /* (the tall layout: right above Dodge, as before) */
+      JPL.k = k; JPL.b = tall ? C[0] : C.slice(1).find(ok) || C[1]; return JPL.b; };
+    /* (v490 JB) the button: JUMP (mint), or with a device offered its action (SUPER JUMP gold, ZIP cyan, ZOOM violet): the glyph,
+       the rim and the label change, a halo breathes round it with three sparks circling, it pops as it turns (not with reduced
+       motion), and a tag under the pet names the action (with its key on a keyboard). In a vehicle only the device's action shows
+       (over the car's own Jump) */
+    const JBS = { key: null, t0: -9 };
+    function drawJumpBtn(c) {
+      const L = JUMP.look(); if ((vehOn() && !L) || !jumpShown()) return;
+      const b = btnJ(), now = g.t, rm = !!reduceMotion, low = jLow(), key = L ? L.key : null; JUMP.btn = b;   /* (where it was last drawn: for the tests) */
+      if (key !== JBS.key) { JBS.key = key; JBS.t0 = now; if (L) JUMP.stats.morphs++; }
+      const tIn = now - JBS.t0, sc = L && !rm && tIn < 0.3 ? 1 + 0.24 * Math.sin(tIn / 0.3 * Math.PI) : 1;
+      const col = L ? L.col : JUMP.LOOK.jump.col, ready = L ? L.ready && !me.dead : g.jumpCd <= 0 && !jumpBusy(false);
+      c.save();
+      if (L) { const br = rm || low ? 0.8 : 0.62 + 0.38 * Math.sin(now * 5.5), s = b.r * 2.7 * sc; c.globalCompositeOperation = 'lighter'; c.globalAlpha = (ready ? 0.6 : 0.28) * br; blitSized(c, glowSprite(col), b.x - s, b.y - s, s * 2, s * 2);
+        if (ready && !rm && !low) for (let i = 0; i < 3; i++) { const a = now * 3.2 + i * 2.094, rr = b.r * sc + 6, ss = 5.5; c.globalAlpha = 0.9; blitSized(c, glowSprite('#FFFFFF'), b.x + Math.cos(a) * rr - ss, b.y + Math.sin(a) * rr - ss, ss * 2, ss * 2); }
+        c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
+      if (sc !== 1) { c.translate(b.x, b.y); c.scale(sc, sc); c.translate(-b.x, -b.y); }
+      SLEEK.btn(c, b, { slot: 'j', col, ready, cd: L ? 0 : g.jumpCd, cdMax: JHOP.dur + JHOP.cd, glyph: L ? L.icon : 'hop', noText: true, pulse: !!L, dim: L && !ready ? 0.75 : undefined });
+      c.restore();
+      SLEEK.label(c, [[L ? L.label : 'JUMP', L ? col : '#DFFFF2']], b.x, b.y + b.r + 9, L ? { size: 10.5, weight: 800 } : undefined);
+      if (L && !me.dead) { const T = Tz(), Y = sy(me.y) + T * 0.42 + 12 + (rm ? 0 : Math.sin(now * 4) * 1.5);   /* (under its feet: the device's own name sits over it) */
+        SLEEK.label(c, touchUI ? [[L.label, col]] : [['SPACE ', '#FFFFFF'], [L.label, col]], sx(me.x), Y, { size: 11, weight: 800, alpha: ready ? 0.95 : 0.6 }); }
+    }
     /* (Sports Car, 20k4p) its buttons while driving: the Ult's place (the Supernova meter), two Strongs as a pet with two
        has them (Shooting Star, Love Sensation), Drift where Dodge is for that layout */
     const vehBtns = () => { const U = btnU(); return { u: U, d: { x: api.W - 52, y: HB() - 138, r: 27 }, j: /* (shared by Sports Car and, from its round 2, Thunder's Beast Machine) */ HB() - 232 < Math.min(88, api.W * 0.24) + 24 ? { x: api.W - 124, y: HB() - 176, r: 24 } : { x: api.W - 52, y: HB() - 206, r: 26 } /* (round 4: Jump, right above Drift; on a screen too short for that (landscape) it would reach the minimap, so up and left of Drift) */, s: ['strong', 'strong2'].map((k, i) => { const a = STRONG_ANG[1][i] * Math.PI / 180; return { k, x: U.x + Math.cos(a) * 90, y: U.y - Math.sin(a) * 90, r: STRONG_R[1] }; }) }; };
@@ -1516,6 +1606,7 @@ GAMES.dungeon = {
       // the camera pulls back a little while a boss is up
       { const bossUp = g.boss && !g.boss.dead && g.boss.act !== 'sleep', fz = camPick() /* (Fire's Nidhogg, 20k6g: its flight zoom and Ultima framing) */, want = (fz && fz.zoom ? fz.zoom : FD ? (bossUp ? 0.66 : 0.78) : bossUp ? 0.86 : 1) * g.zoomP * (g.camK = F.rift && F.rift.kind === 'boss' ? 1.2 : 1) /* (v401: rift boss fights closer, 1.6; v404: eased back 25% to 1.2, the user 2026-11-19) */ /* (v404 BF: kept as g.camK, so a boss's framing can still fit its warnings on screen) */; g.zoom += (want - g.zoom) * Math.min(1, dtReal * 3); if (Math.abs(g.zoom - want) < 0.002) g.zoom = want; }
       if (g.hitStop > 0) { g.hitStop -= dtReal; return; }
+      JUMP.tick(); if (JUMP.live !== jLive) JUMP.live = jLive;   /* v490 JB: a new frame for the devices' offers (20b4j); this game is the live one */
       g.ts = g.slowT > 0 ? 0.3 : 1; if (g.slowT > 0) g.slowT -= dtReal;
       const dt = dtReal * g.ts; curDt = dt;
       if (!g.won && !me.dead) g.elapsed += dt;
@@ -1572,6 +1663,7 @@ GAMES.dungeon = {
       /* (Zephyr's Windguard: a hit it blocked cannot knock the pet back; any push laid on just after the block is dropped) */
       if (me.push && g.zephyr && g.zephyr.guardT > 0 && me.push !== g.zephyr.prePush) me.push = null;
       if (me.ride) { me.vx = me.vy = 0; }   /* v488 WC: riding a zip line or a launcher (Rift 12's islands, 20zzk3d): the ride moves the pet (the rift's update, before this) */
+      else if (me.jump && me.jump.kind === 'leap') { me.vx = me.vy = 0; }   /* v490 JB: the boarding leap moves the pet (jumpTick) */
       else if (vehOn() && !me.dead) VEH.drive(mx, my, dt, spd);   /* (spd: the stat system's movement speed, for Susano O's robot) */   /* (Sports Car: the stick and keys drive and steer; the form moves `me`) */
       else if (me.dodge) {
         const D = me.dodge; D.t += dt; const k2 = 1 - Math.pow(D.t / D.dur, 2) * 0.6;
@@ -1599,6 +1691,7 @@ GAMES.dungeon = {
         { const mvW = !!(mx || my); me.wph = (me.wph || 0) + dt * (mvW ? 9 : 3.4); }
         if (mx || my) { const mm = hyp(mx, my); me.ax = mx / mm; me.ay = my / mm; me.bob += dt * 12; if (Math.random() < dt * 6) part({ kind: 'smoke', x: me.x - mx * 0.2, y: me.y + 0.12, vx: -mx * 0.6, vy: -0.3, life: 0.4, max: 0.4, size: 0.1 + 0.06 * SIZE, color: PB.out ? 'rgba(220,230,210,' : 'rgba(200,190,230,' }); }
       }
+      jumpTick(dt);   /* v490 JB: the hop / the boarding leap */
       if (g.exitIn) exitWalkTick(dtReal);   /* (v388 E: the walk into the doorway, on the real clock) */
       if (g.navFrom && nav.goal) { const moved = hyp(me.x - g.navFrom[0], me.y - g.navFrom[1]); if (moved < spd * dt * 0.15) { nav.stuck += dt; if (nav.stuck > 0.45) { nav.goal = null; nav.mon = null; } } else nav.stuck = 0; }
       if (nav.mark > 0) nav.mark -= dtReal;
@@ -1616,8 +1709,10 @@ GAMES.dungeon = {
         banner('A LOOT GREMLIN!', 'Catch it before it escapes!', '#9BD15E', 2.2, true); api.sfx.giggle && api.sfx.giggle(); ring(M.gremlin.x, M.gremlin.y, 0.3, 2.4, 0.5, '#9BD15E', 0.3);
         newMonster(g.gremlin);
       }
+      gndHit = true; try {   /* v490 JB: hazards and traps are ground harm */
       for (const h of hazards) hazardTick(h, dt);
       for (const t of traps) trapTick(t, dt);
+      } finally { gndHit = false; }
       // power stones on the floor
       for (const s of stones) { if (s.got) continue; s.t += dt; if (s.fresh > 0) s.fresh -= dt; if (!me.dead && !g.won && hyp(s.x - me.x, s.y - me.y) < 0.75 + me.r) takeStone(s); }
       for (let i = stones.length - 1; i >= 0; i--) if (stones[i].got) stones.splice(i, 1);
@@ -1742,22 +1837,22 @@ GAMES.dungeon = {
         wornBy = z.wby || (z.src && typeof z.src === 'object' ? z.src : null);   // (whose zone it is, for Winds of Oblivion's attack cut)
         z.life -= z.own === 'enemy' && (g.stopT > 0 || g.cineT > 0) ? 0 : dt;
         if (z.follow && !z.follow.dead) { z.x = z.follow.x; z.y = z.follow.y; }
-        if (z.kind === 'warn') { if (z.life <= 0 && z.fn) z.fn(); continue; }
+        if (z.kind === 'warn') { if (z.life <= 0 && z.fn) { gndHit = !z.shape || z.shape === 'circle' || !!z.hz; try { z.fn(); } finally { gndHit = false; } } continue; }   /* v490 JB: a circle tell's strike (and a room hazard's) is ground harm */
         if (z.kind === 'vortex') { if (z.follow) { z.x = me.x; z.y = me.y; } for (const m of mons) if (!m.dead && !m.boss && !m.still) { const dd = hyp(z.x - m.x, z.y - m.y); if (dd < z.r && dd > 0.2) moveEnt(m, (z.x - m.x) / dd * 3.4 * dt, (z.y - m.y) / dd * 3.4 * dt); } if (Math.random() < 0.9) { const aa = Math.random() * 6.283; part({ kind: 'spark', x: z.x + Math.cos(aa) * z.r, y: z.y + Math.sin(aa) * z.r, vx: -Math.cos(aa) * 6 - Math.sin(aa) * 4, vy: -Math.sin(aa) * 6 + Math.cos(aa) * 4, life: 0.5, max: 0.5, size: 2.5, color: '#B07CF0' }); } light(z.x, z.y, 3, 0.1); if (z.life <= 0) { hitArea(z.x, z.y, 2.5, z.end || 0, { el: z.el || 'cosmic', src: 'strong', kb: 6 }); boom(z.x, z.y, 2.5, '#B07CF0', '#FFFFFF', { n: 30, shake: 9 }); } }
         if (z.kind === 'ring') {
           z.r += z.speed * edt; z.hitT -= edt;
           const pd = hyp(me.x - z.x, me.y - z.y);
-          if (Math.abs(pd - z.r) < z.w && z.hitT <= 0) { let ang = Math.atan2(me.y - z.y, me.x - z.x) - z.off; ang = ((ang % 6.283) + 6.283) % 6.283; const seg = 6.283 / z.gaps; if ((ang % seg) > seg * 0.3) { if (hurtPet(z.dmg, null) && z.chill) chillPet(z.chill); z.hitT = 0.6; } }
+          if (Math.abs(pd - z.r) < z.w && z.hitT <= 0) { let ang = Math.atan2(me.y - z.y, me.x - z.x) - z.off; ang = ((ang % 6.283) + 6.283) % 6.283; const seg = 6.283 / z.gaps; if ((ang % seg) > seg * 0.3) { if (hurtPet(z.dmg, null, GND /* v490 JB: a ground wave */) && z.chill) chillPet(z.chill); z.hitT = 0.6; } }
         }
         if (z.kind === 'sweep') {
           if (z.src && !z.src.dead) { z.x = z.src.x; z.y = z.src.y; }
           const age = z.max - z.life;
-          if (age > z.warm) { z.a += z.va * edt; z.hitT -= edt; if (z.hitT <= 0 && inLine(z.x, z.y, z.a, z.len, z.w)) { if (hurtPet(z.dmg, z.src)) z.hitT = 0.4; } if (Math.random() < 0.6) sparks(z.x + Math.cos(z.a) * z.len * Math.random(), z.y + Math.sin(z.a) * z.len * Math.random(), '#FFE37A', 1, 4); light(z.x + Math.cos(z.a) * 4, z.y + Math.sin(z.a) * 4, 4, 0.1); }
+          if (age > z.warm) { z.a += z.va * edt; z.hitT -= edt; if (z.hitT <= 0 && inLine(z.x, z.y, z.a, z.len, z.w)) { if (hurtPet(z.dmg, z.src, GND /* v490 JB: a sweep along the floor */)) z.hitT = 0.4; } if (Math.random() < 0.6) sparks(z.x + Math.cos(z.a) * z.len * Math.random(), z.y + Math.sin(z.a) * z.len * Math.random(), '#FFE37A', 1, 4); light(z.x + Math.cos(z.a) * 4, z.y + Math.sin(z.a) * 4, 4, 0.1); }
         }
         if (z.pull && z.life > 0) { const dd = hyp(z.x - me.x, z.y - me.y); if (dd < z.r * 2.2 && dd > 0.3 && !me.dodge && !me.ride /* v488 WC */) moveEnt(me, (z.x - me.x) / dd * z.pull * dt, (z.y - me.y) / dd * z.pull * dt, 0); }
         if (z.kind === 'web' && !me.dodge && hyp(z.x - me.x, z.y - me.y) < z.r + me.r * 0.5) me.chill = Math.max(me.chill, 0.3);
         if (z.kind === 'stall' && hyp(z.x - me.x, z.y - me.y) < z.r + me.r * 0.5) me.chill = Math.max(me.chill, 0.3);   // (a second-eater's stopped patch)
-        if (z.dps) { z.tick -= dt; if (z.tick <= 0) { z.tick = 0.3; if (z.own === 'pet') { for (const m of mons) if (!m.dead && hyp(m.x - z.x, m.y - z.y) < z.r + m.r) hitMon(m, z.dps * 0.3, { dot: true, dotC: z.kind === 'fire' ? '#FFB066' : '#D7B9FF' }); } else { if (hyp(me.x - z.x, me.y - z.y) < z.r) hurtPet(z.dps * 0.3, null, { dot: true }); if (z.hurtsMons) for (const m of mons) if (!m.dead && !m.boss && hyp(m.x - z.x, m.y - z.y) < z.r + m.r) hitMon(m, z.dps * 0.6, { dot: true, dotC: '#B6F09C' }); } } if (z.kind === 'fire' || z.kind === 'efire') { if (Math.random() < 0.5) part({ kind: 'ember', x: z.x + (Math.random() - 0.5) * z.r * 1.6, y: z.y + (Math.random() - 0.5) * z.r * 1.2, vx: 0, vy: -1.5 - Math.random() * 2, life: 0.6, max: 0.6, size: 4 + Math.random() * 4, color: z.kind === 'efire' ? '#FF5C8A' : '#FF9F43' }); light(z.x, z.y, z.r * 1.8, 0.1); } if (z.kind === 'poison' && Math.random() < 0.4) part({ kind: 'bubble', x: z.x + (Math.random() - 0.5) * z.r * 1.6, y: z.y + (Math.random() - 0.5) * z.r, vx: 0, vy: -1, life: 0.8, max: 0.8, size: 3 + Math.random() * 3, color: '#9BE07A' }); if (z.kind === 'evoid' && Math.random() < 0.6) { const aa = Math.random() * 6.283; part({ kind: 'spark', x: z.x + Math.cos(aa) * z.r, y: z.y + Math.sin(aa) * z.r, vx: -Math.cos(aa) * 3, vy: -Math.sin(aa) * 3, life: 0.5, max: 0.5, size: 2.5, color: '#B07CF0' }); } }
+        if (z.dps) { z.tick -= dt; if (z.tick <= 0) { z.tick = 0.3; if (z.own === 'pet') { for (const m of mons) if (!m.dead && hyp(m.x - z.x, m.y - z.y) < z.r + m.r) hitMon(m, z.dps * 0.3, { dot: true, dotC: z.kind === 'fire' ? '#FFB066' : '#D7B9FF' }); } else { if (hyp(me.x - z.x, me.y - z.y) < z.r) hurtPet(z.dps * 0.3, null, { dot: true, ground: true /* v490 JB: a pool on the floor */ }); if (z.hurtsMons) for (const m of mons) if (!m.dead && !m.boss && hyp(m.x - z.x, m.y - z.y) < z.r + m.r) hitMon(m, z.dps * 0.6, { dot: true, dotC: '#B6F09C' }); } } if (z.kind === 'fire' || z.kind === 'efire') { if (Math.random() < 0.5) part({ kind: 'ember', x: z.x + (Math.random() - 0.5) * z.r * 1.6, y: z.y + (Math.random() - 0.5) * z.r * 1.2, vx: 0, vy: -1.5 - Math.random() * 2, life: 0.6, max: 0.6, size: 4 + Math.random() * 4, color: z.kind === 'efire' ? '#FF5C8A' : '#FF9F43' }); light(z.x, z.y, z.r * 1.8, 0.1); } if (z.kind === 'poison' && Math.random() < 0.4) part({ kind: 'bubble', x: z.x + (Math.random() - 0.5) * z.r * 1.6, y: z.y + (Math.random() - 0.5) * z.r, vx: 0, vy: -1, life: 0.8, max: 0.8, size: 3 + Math.random() * 3, color: '#9BE07A' }); if (z.kind === 'evoid' && Math.random() < 0.6) { const aa = Math.random() * 6.283; part({ kind: 'spark', x: z.x + Math.cos(aa) * z.r, y: z.y + Math.sin(aa) * z.r, vx: -Math.cos(aa) * 3, vy: -Math.sin(aa) * 3, life: 0.5, max: 0.5, size: 2.5, color: '#B07CF0' }); } }
       }
       wornBy = null; for (let i = zones.length - 1; i >= 0; i--) if (zones[i].life <= 0) zones.splice(i, 1);
       // pickups
@@ -2309,6 +2404,7 @@ GAMES.dungeon = {
       const moving = (me.vx || me.vy) && !me.dead, L2 = petLook();
       // (a six-star's aurora fades away quickly as it dodges, and back in once it has: it would spin with the roll)
       { const want = me.dodge || me.dead ? 0 : 1, dA = clamp(g.t - (me.aurT == null ? g.t : me.aurT), 0, 0.1); me.aurT = g.t; me.aurK = me.aurK == null ? want : me.aurK + (want - me.aurK) * (1 - Math.exp(-dA * (want < me.aurK ? 30 : 4))); }
+      if (me.jump && z > 1) { const k = Math.max(0, 1 - me.jump.z / 2.6), w = h * (0.62 + 0.3 * k), a0 = c.globalAlpha; c.globalAlpha = a0 * 0.5 * (0.45 + 0.55 * k); blitSized(c, glowSprite('#05030C'), X - w, Y0 + T * 0.18 - w * 0.26, w * 2, w * 0.52); c.globalAlpha = a0; }   /* v490 JB: a hop's shadow stays on the floor, smaller and fainter the higher it goes */
       drawPetFull(c, X, Y0 + T * 0.18, h, { sprites: arc.sprites, form: PF, t: g.t, unit: T * SIZE * PET_K, tile: T, float: !me.dead, el: party[cur].el, z, moving, walk: me.bob, flip: me.face < 0, face: L2.face, pose: L2.pose, sx: sxs, sy: sys, rot, rig: !me.dead, snap: petSnapF, body: !blink, aurora: me.aurK, pre: () => {
         if (typeof CATH_FINALE !== 'undefined' && !me.dead) CATH_FINALE.petHalo(c, P, X, Y0 + T * 0.18 - z - fl, h, g.t, me.face < 0);   /* v484 XC: the Unborn Halo (Rift 12's seal), behind the pet that wears it */
         if (g.phoenixT > 0) { c.save(); c.globalCompositeOperation = 'lighter'; const wg = Math.sin(g.t * 10) * 0.3, cy = Y0 - T * 0.45 - z, fadeP = Math.min(1, g.phoenixT * 2);
@@ -2864,6 +2960,7 @@ GAMES.dungeon = {
         SLEEK.btn(c, dB, { slot: 'd', col: '#7FD3F2', ready, cd: g.dodgeCd, cdMax: 0.85 * (g.dodgeK || 1), glyph: 'dodge', noText: true });
         SLEEK.label(c, [['DODGE', '#D8F3FF']], dB.x, dB.y + dB.r + 9); }
       }
+      drawJumpBtn(c);   /* v490 JB: Jump above Dodge (or a device's SUPER JUMP / ZIP / ZOOM) */
       if (party.length > 1 && !g.trialLock) { const b = btnSw(), nxt = party[(cur + [1, 2, 3].find(k => !party[(cur + k) % party.length].down && (cur + k) % party.length !== cur) || 0) % party.length], EE = E8[nxt.el], ready = g.swapCd <= 0; c.save();
         /* v483 UB: the switch as a sleek GPU-drawn widget (SLEEK, 20b4): the next pet's element on the rim, the turning arrow kept with it, the next pet's portrait over it */
         SLEEK.btn(c, b, { slot: 'sw', col: EE.color, ready, cd: g.swapCd, cdMax: 1.1, noText: true, glyph: 'swap', glyphFn: (x, cx, cy) => { const R = b.r + 5, a1 = -0.9, hx = cx + Math.cos(a1) * R, hy = cy + Math.sin(a1) * R; x.save(); x.strokeStyle = '#FFFFFF'; x.lineWidth = 2.2; x.lineCap = 'round'; x.lineJoin = 'round'; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 3; x.beginPath(); x.arc(cx, cy, R, -2.35, a1); x.stroke(); x.beginPath(); x.moveTo(hx - 5, hy - 1); x.lineTo(hx + 1, hy); x.lineTo(hx - 1, hy - 6); x.stroke(); x.restore(); } });
@@ -2871,7 +2968,7 @@ GAMES.dungeon = {
         SLEEK.label(c, [['SWITCH', '#FFFFFF']], b.x, b.y + b.r + 10); c.restore(); }
       else if (!vehOn() && !g.trialLock) { const nx = SSL.length > 1 ? W - 218 : W - 128, ny = SSL.length > 1 ? HB() - 10 : HB() - 96, E = EL(KIT.normal.el), ready = g.normalT <= 0.01; c.globalAlpha = 0.9;   /* (no tap-attack hint while driving: there are none) */
         SLEEK.btn(c, { x: nx, y: ny, r: 13 }, { slot: 'tap', col: E.color, ready, glyph: KIT.normal.glyph });   /* v483 UB: sleek, GPU-drawn (SLEEK, 20b4) */
-        SLEEK.label(c, [[touchUI ? 'TAP' : 'SPACE', '#FFFFFF']], nx, ny + 20, { size: 7.5 }); c.globalAlpha = 1; }
+        SLEEK.label(c, [[touchUI ? 'TAP' : 'F', '#FFFFFF']], nx, ny + 20, { size: 7.5 }); /* v490 JB: Space jumps now; F attacks */ c.globalAlpha = 1; }
       }
       if (HPF) HPF('hud:btns'); if (AN && PI.anima && !RH) AN.drawBtn(c); if (HPF) HPF('hud:anima');
       // the move stick, resting faintly on the left until a thumb picks it up
@@ -3110,6 +3207,7 @@ GAMES.dungeon = {
         try { if (typeof GOLDEAGLE_GL !== 'undefined') GOLDEAGLE_GL.release(); } catch (e) {}   /* v451 GE: Golden Eagle's GPU buffers given back with the stage (its meshes kept for the next one) */
         try { if (typeof TIAMAT_GL !== 'undefined') TIAMAT_GL.release(); } catch (e) {}   /* v451 TM: Tiamat's GPU buffers given back with the stage (its meshes kept for the next one) */
         try { SLEEK.release(); } catch (e) {}   /* v483 UB: the controls' kept pictures given back with the stage (WebKit's canvas memory) */
+        try { if (JUMP.live && JUMP.live.me === me) JUMP.live = null; JUMP.reset(); } catch (e) {}   /* v490 JB: no offers or leaps past the stage */
         // v404 IF: (the user, iPhone: the Ifrit fight "doesn't load") the closed stage's canvases are given back now, not when the
         // collector next runs: WebKit caps a page's canvas memory, and the next stage (Ifrit's, last in Rift 0) wants it at once
         try { const free = v => { const cv = v && v.cv ? v.cv : v; if (cv && cv.width != null && cv.getContext) cv.width = cv.height = 1; };
@@ -3126,6 +3224,7 @@ GAMES.dungeon = {
         if (teamOk()) { const tb = btnTeam(); if (hyp(x - tb.x, y - tb.y) < tb.r + 8) { openRunTeam(); return; } }
         if (RIFT && RIFT.tap(x, y)) return;   // (a rift stage that takes the whole screen's taps: the Sandstorm Flight)
         if (!RHd && party.length > 1) { if (x < 60 && y < 62) { switchNext(); return; } const b = btnSw(); if (hyp(x - b.x, y - b.y) < b.r + 8) { SLEEK.press('sw'); /* v483 UB */ switchNext(); return; } if (y > 56 && y < 84 && x > 50 && x < 60 + party.length * 48) { const k = Math.floor((x - 52) / 48); let idx = -1, seen = 0; for (let i = 0; i < party.length; i++) { if (i === cur) continue; if (seen === k) { idx = i; break; } seen++; } if (idx >= 0) { if (!switchTo(idx)) text(me.x, me.y - 1.2, party[idx].down ? 'Knocked out' : 'Not yet', '#CFE2FF', 12); return; } } }
+        if (!RHd && jumpShown() && (!vehOn() || JUMP.ctx())) { const jb = btnJ(), dB2 = btnD(), dj = hyp(x - jb.x, y - jb.y); if (dj < jb.r + 8 && dj < hyp(x - dB2.x, y - dB2.y)) { SLEEK.press('j'); jumpPress(); return; } }   /* v490 JB: Jump (the nearer of it and Dodge takes a touch between them) */
         if (!RHd && vehOn()) { const VB = vehBtns(); if (onBtn(VB.u, x, y)) { useUlt(); return; } for (const b of VB.s) if (hyp(x - b.x, y - b.y) < b.r + 6) { useStrong(b.k); return; } const dj = VB.j ? hyp(x - VB.j.x, y - VB.j.y) : 1e9; if (VB.j && dj < VB.j.r + 8 && dj < hyp(x - VB.d.x, y - VB.d.y)) { carJump(); return; } if (onBtn(VB.d, x, y)) { dodge(); return; } }   /* (Sports Car: its own two-Strong layout; Jump above Drift, the nearer of the two takes a touch between them) */
         if (!RHd) if (onBtn(btnU(), x, y)) { SLEEK.press('u'); /* v483 UB: the pressed look */ useUlt(); return; }
         if (!RHd) for (const b of btnSs()) if (hyp(x - b.x, y - b.y) < b.r + 6) { SLEEK.press('s' + (SSL.indexOf(b.k) + 1)); /* v483 UB */ useStrong(b.k); return; }
@@ -3155,7 +3254,7 @@ GAMES.dungeon = {
       up(x, y, id) {
         if (id === stick.id) { const quick = !stick.adopt && x >= 0 && stick.far < 12 && g.t - stick.t0 < 0.35, ox = stick.ox, oy = stick.oy; stick.id = null; if (quick) tapAt(ox, oy); return; }   // a quick tap there still attacks
         holds.delete(id); },
-      key(kk, on) { if (!on) return; { const pk = { ab2: 'u', dodge: 'd', ab1: 's1', ab3: 's2', ab4: 's3', swap: 'sw' }[kk]; if (pk) SLEEK.press(RIFT && RIFT.hud && RIFT.hud() && (kk === 'ab1' || kk === 'ab2') ? 'rh' : pk); }   /* v483 UB: a key shows its button pressed */ if (RIFT && (kk === 'tap' || kk === 'up' || kk === 'jump') && RIFT.tap(0, 0)) return; if (RIFT && RIFT.hud && RIFT.hud()) { if (kk === 'ab2' || kk === 'ab1') RIFT.act(); if (kk !== 'tap') return; } if (kk === 'swap') { switchNext(); return; } if (kk === 'carjump') { carJump(); return; } /* (Sports Car's Jump, J: nothing on foot) */ if (kk === 'ab2') useUlt(); else if (kk === 'dodge') dodge(); else if (kk === 'ab1' || kk === 'jump' || kk === 'drop') useStrong('strong'); else if (kk === 'ab3') useStrong('strong2'); else if (kk === 'ab4') useStrong('strong3'); else if (kk === 'ab5') { if (AN) AN.summon(); } else if (kk === 'tap') { g.tapAim = Object.assign(aim(), { key: true }); g.tapBuf = 0.3; if (tryFire(g.tapAim)) g.tapBuf = 0; } g.movedOnce = true; },
+      key(kk, on) { if (!on) return; { const pk = { ab2: 'u', dodge: 'd', ab1: 's1', ab3: 's2', ab4: 's3', swap: 'sw', jump: 'j' /* v490 JB */ }[kk]; if (pk) SLEEK.press(RIFT && RIFT.hud && RIFT.hud() && (kk === 'ab1' || kk === 'ab2') ? 'rh' : pk); }   /* v483 UB: a key shows its button pressed */ if (RIFT && (kk === 'tap' || kk === 'up' || kk === 'jump') && RIFT.tap(0, 0)) return; if (RIFT && RIFT.hud && RIFT.hud()) { if (kk === 'ab2' || kk === 'ab1') RIFT.act(); if (kk !== 'tap') return; } if (kk === 'swap') { switchNext(); return; } if (kk === 'carjump') { carJump(); return; } /* (Sports Car's Jump, J: nothing on foot) */ if (kk === 'ab2') useUlt(); else if (kk === 'dodge') dodge(); else if (kk === 'jump') jumpPress(); /* v490 JB: Space jumps (a device's action when one is offered; the car's Jump in a vehicle) */ else if (kk === 'ab1' || kk === 'drop') useStrong('strong'); else if (kk === 'ab3') useStrong('strong2'); else if (kk === 'ab4') useStrong('strong3'); else if (kk === 'ab5') { if (AN) AN.summon(); } else if (kk === 'tap') { g.tapAim = Object.assign(aim(), { key: true }); g.tapBuf = 0.3; if (tryFire(g.tapAim)) g.tapBuf = 0; } g.movedOnce = true; },
       update, draw,
       idle(dt) { update(dt * 0.5); },
     };

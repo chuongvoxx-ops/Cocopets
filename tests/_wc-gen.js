@@ -4,7 +4,9 @@
 // end on open floor of its own island, every walkable tile reachable from the start walking and riding (a BFS of its own, both
 // ways), every pack on land, on an island other than the start's, and >= 4.5 tiles from every end, no trap / pot / shrine / stone
 // on or beside an end, nothing standing on the abyss.
-// usage: HTML=/abs/test.html node tests/_wc-gen.js [N=300] [FROM=1]
+// v490 WC: all three dungeons (BIOME=cathlight | cathdark | cathstorm, default all three): Dark needs a zooming machine, a launcher
+// and a zip line; Light and Thunder two zip lines and a launcher.
+// usage: HTML=/abs/test.html node tests/_wc-gen.js [N=300] [FROM=1] [BIOME=...]
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path');
 const A = Object.assign({}, process.env); for (const a of process.argv.slice(2)) { const m = /^([A-Z_]+)=(.*)$/.exec(a); if (m) A[m[1]] = m[2]; }
@@ -13,11 +15,11 @@ const A = Object.assign({}, process.env); for (const a of process.argv.slice(2))
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } }); const errors = []; page.on('pageerror', e => errors.push(e.message));
   const html = A.HTML || 'test.html'; await page.goto('file://' + (path.isAbsolute(html) ? html : path.resolve(__dirname, '..', html)));
   await page.waitForFunction(() => window.__pp, null, { timeout: 300000 }); await page.waitForTimeout(300);
-  const out = await page.evaluate(([N, FROM]) => {
+  const allOut = {}; for (const BIO of (A.BIOME || 'cathlight,cathdark,cathstorm').split(',')) { const out = await page.evaluate(([N, FROM, BIO]) => {
     const P = window.__pp; P.quickStart('Gen'); const CI = window.CATH_ISLES, fails = [], stat = { isl: {}, zips: [], laus: [], brs: 0, extra: 0, tries: {}, packs: [], zipLen: [], lauLen: [], levels: {}, fallback: 0 };
     const TW = CI.T.WALK, TB = CI.T.BRIDGE;
     for (let s = FROM; s < FROM + N; s++) {
-      const M = CI.sample(s), I = M.isles, bad = w => fails.push(s + ': ' + w);
+      const M = CI.sample(s, BIO), I = M.isles, bad = w => fails.push(s + ': ' + w);
       if (!I) { stat.fallback++; bad("no islands (old floor) " + (M.islesWhy || []).join(",")); continue; }
       const { MW, MH, G } = M, NN = MW * MH, walk = k => TW[G[k]] === 1, nI = I.list.length;
       if (s < FROM + 12) stat.kinds = (stat.kinds || []).concat([s + ': ' + nI + ' isl L' + I.list.map(l => l.level).join('') + ' ' + I.devs.map(d => d.kind[0] + (d.tree ? '' : '*') + d.a.isle + d.b.isle + ':' + d.len.toFixed(0)).join(' ')]);
@@ -26,7 +28,8 @@ const A = Object.assign({}, process.env); for (const a of process.argv.slice(2))
       if (I.list[I.start].level !== 0) bad('start not low'); if (I.list[I.exit].level !== 2 || I.exit === I.start) bad('exit not high');
       I.list.forEach(l => { stat.levels[l.level] = (stat.levels[l.level] || 0) + 1; });
       const zips = I.devs.filter(d => d.kind === 'zip'), laus = I.devs.filter(d => d.kind === 'launch'); stat.zips.push(zips.length); stat.laus.push(laus.length); stat.brs += I.devs.filter(d => d.kind === 'bridge').length; stat.extra += I.devs.filter(d => !d.tree).length;
-      if (zips.length < 2) bad('zips ' + zips.length); if (laus.length < 1) bad('no launcher');
+      const zooms = I.devs.filter(d => d.kind === 'zoom'); stat.zooms = (stat.zooms || []).concat([zooms.length]); zooms.forEach(d => { (stat.zoomLen = stat.zoomLen || []).push(d.len); if (d.len < 8 || d.len > 26.5) bad('zoom len ' + d.len.toFixed(1)); });
+      if (BIO === 'cathdark') { if (!zooms.length) bad('no zoom'); if (!zips.length) bad('no zip'); } else { if (zips.length < 2) bad('zips ' + zips.length); if (zooms.length) bad('a zoom outside the Crypt'); } if (laus.length < 1) bad('no launcher');
       zips.forEach(d => { stat.zipLen.push(d.len); if (d.len < 5 || d.len > 19.5) bad('zip len ' + d.len.toFixed(1)); for (let i = 0; i <= 10; i++) if (CI.cableZ(d, i / 10) - CI.ZIP.hang < 0.3) bad('cable too low'); });
       laus.forEach(d => { stat.lauLen.push(d.len); if (d.len < 6 || d.len > 23.5) bad('launch len ' + d.len.toFixed(1)); });
       const ofAt = (x, y) => I.of[Math.floor(y) * MW + Math.floor(x)], ends = [];
@@ -58,9 +61,10 @@ const A = Object.assign({}, process.env); for (const a of process.argv.slice(2))
       if (Math.hypot(I.exitAt.x - M.start.x, I.exitAt.y - M.start.y) < 10) bad('exit near the start');
     }
     const med = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[b.length >> 1] : 0; };
-    return { fails: fails.slice(0, 40), nFail: fails.length, isl: stat.isl, tries: stat.tries, levels: stat.levels, zips: med(stat.zips), laus: med(stat.laus), bridges: stat.brs, extra: stat.extra, packs: [Math.min(...stat.packs), med(stat.packs), Math.max(...stat.packs)], zipLen: [Math.min(...stat.zipLen).toFixed(1), med(stat.zipLen).toFixed(1), Math.max(...stat.zipLen).toFixed(1)], lauLen: [Math.min(...stat.lauLen).toFixed(1), med(stat.lauLen).toFixed(1), Math.max(...stat.lauLen).toFixed(1)], fallback: stat.fallback, traps: stat.trap, laser: stat.laser, kinds: stat.kinds };
-  }, [+(A.N || 300), +(A.FROM || 1)]);
-  console.log(JSON.stringify(out, null, 1));
-  console.log(out.nFail ? 'FAILURES ' + out.nFail : 'ALL OK', 'page errors', JSON.stringify(errors.slice(0, 5)));
+    return { fails: fails.slice(0, 40), nFail: fails.length, isl: stat.isl, tries: stat.tries, levels: stat.levels, zips: med(stat.zips), laus: med(stat.laus), bridges: stat.brs, extra: stat.extra, packs: [Math.min(...stat.packs), med(stat.packs), Math.max(...stat.packs)], zipLen: [Math.min(...stat.zipLen).toFixed(1), med(stat.zipLen).toFixed(1), Math.max(...stat.zipLen).toFixed(1)], lauLen: [Math.min(...stat.lauLen).toFixed(1), med(stat.lauLen).toFixed(1), Math.max(...stat.lauLen).toFixed(1)], fallback: stat.fallback, zooms: med(stat.zooms || [0]), zoomLen: stat.zoomLen ? [Math.min(...stat.zoomLen).toFixed(1), med(stat.zoomLen).toFixed(1), Math.max(...stat.zoomLen).toFixed(1)] : null, traps: stat.trap, laser: stat.laser, kinds: stat.kinds };
+  }, [+(A.N || 300), +(A.FROM || 1), BIO]);
+  console.log(BIO, JSON.stringify(Object.assign({}, out, { kinds: (out.kinds || []).slice(0, 4) })));
+  console.log(BIO, out.nFail ? 'FAILURES ' + out.nFail : 'ALL OK'); allOut[BIO] = out.nFail; }
+  console.log(Object.values(allOut).some(n => n) ? 'FAILURES' : 'ALL OK (every land)', 'page errors', JSON.stringify(errors.slice(0, 5)));
   await browser.close();
 })();

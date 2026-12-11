@@ -1,7 +1,8 @@
 // v488 WC: an overview picture of generated Storm Belfry floors (Rift 12 stage 6): each island in its level's colour with a cliff
 // as deep as its level, the zip lines (copper, masts as dots, the cable's fall marked by the higher end), the launchers (dashed
 // arcs), the bridges, the start, the far door, the packs. Seeds side by side. No game is played: CATH_ISLES.sample(seed).
-// usage: /home/claude/work/slot.sh env HTML=/abs/test.html node tests/_wc-overview.js SEEDS=1,2,3 OUT=/abs/out.png
+// v490 WC: BIOMES=cathlight,cathdark,cathstorm (one per seed, in turn; default cathstorm): the zooming machine drawn as a violet rail.
+// usage: /home/claude/work/slot.sh env HTML=/abs/test.html node tests/_wc-overview.js SEEDS=1,2,3 [BIOMES=...] OUT=/abs/out.png
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path');
 const A = Object.assign({}, process.env); for (const a of process.argv.slice(2)) { const m = /^([A-Z_]+)=(.*)$/.exec(a); if (m) A[m[1]] = m[2]; }
@@ -10,11 +11,11 @@ const A = Object.assign({}, process.env); for (const a of process.argv.slice(2))
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--disable-3d-apis', '--disable-gpu', '--mute-audio'] });
   const page = await browser.newPage({ viewport: { width: W * seeds.length, height: H } }); const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.goto('file://' + path.resolve(A.HTML)); await page.waitForFunction(() => window.__pp, null, { timeout: 300000 }); await page.waitForTimeout(300);
-  const info = await page.evaluate(([seeds, C, W, H]) => { window.__pp.quickStart('Ov'); const CI = window.CATH_ISLES, out = [];
+  const BIOS = (A.BIOMES || 'cathstorm').split(','); const info = await page.evaluate(([seeds, C, W, H, BIOS]) => { window.__pp.quickStart('Ov'); const CI = window.CATH_ISLES, out = [];
     const cv = document.createElement('canvas'); cv.width = W * seeds.length; cv.height = H; cv.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483647;display:block'; document.body.appendChild(cv); const c = cv.getContext('2d');
-    const TOP = ['#55617A', '#8E9AB6', '#E7D3A0'], SIDE = ['#2A3142', '#454E66', '#6E6250'], DEPTH = [0.6, 1.4, 2.3];
-    seeds.forEach((sd, si) => { const M = CI.sample(sd), I = M.isles, ox = si * W, oy = 40, MW = M.MW, G = M.G;
-      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0B0F18'); g.addColorStop(1, '#151B29'); c.fillStyle = g; c.fillRect(ox, 0, W, H);
+    const PAL = { cathstorm: [['#55617A', '#8E9AB6', '#E7D3A0'], ['#2A3142', '#454E66', '#6E6250'], ['#0B0F18', '#151B29']], cathlight: [['#A898A0', '#E2D4D2', '#FFF0D2'], ['#5A4A58', '#80707C', '#A08A6A'], ['#2A1E2A', '#3A2A36']], cathdark: [['#3A2E52', '#5E4A86', '#9E84D6'], ['#160F22', '#241A38', '#3A2C5A'], ['#06040B', '#0E0A18']] }, DEPTH = [0.6, 1.4, 2.3];   /* v490 WC: each land's own colours */
+    seeds.forEach((sd, si) => { const BIO = BIOS[si % BIOS.length], TOP = PAL[BIO][0], SIDE = PAL[BIO][1], NAME = { cathlight: 'The Radiant Nave', cathdark: 'The Eclipsed Crypt', cathstorm: 'The Storm Belfry' }[BIO], M = CI.sample(sd, BIO), I = M.isles, ox = si * W, oy = 40, MW = M.MW, G = M.G;
+      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, PAL[BIO][2][0]); g.addColorStop(1, PAL[BIO][2][1]); c.fillStyle = g; c.fillRect(ox, 0, W, H);
       c.fillStyle = 'rgba(255,255,255,.06)'; for (let i = 0; i < 90; i++) c.fillRect(ox + (i * 977 % W), (i * 613 % H), 1.5, 1.5);
       if (!I) { c.fillStyle = '#fff'; c.fillText('seed ' + sd + ': no islands', ox + 10, 20); out.push(null); return; }
       const P = (x, y) => [ox + x * C, oy + y * C];
@@ -38,12 +39,15 @@ const A = Object.assign({}, process.env); for (const a of process.argv.slice(2))
       for (const d of I.devs) { if (d.kind === 'zip') { for (const e of [d.a, d.b]) { const [X0, Y0] = P(e.tx, e.ty); c.strokeStyle = '#3A2A18'; c.lineWidth = 4; c.beginPath(); c.moveTo(X0, Y0); c.lineTo(X0, Y0 - (e.z + 0.35) * C); c.stroke(); c.strokeStyle = '#D9A15A'; c.lineWidth = 2; c.stroke(); const [bx, by] = P(e.x, e.y); c.strokeStyle = '#FFD447'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(bx, by, 5, 2.5, 0, 0, 6.283); c.stroke(); }
           c.strokeStyle = '#E8954A'; c.lineWidth = 2; c.beginPath(); for (let i = 0; i <= 24; i++) { const p = CI.cablePt(d, i / 24), [X0, Y0] = P(p.x, p.y); i ? c.lineTo(X0, Y0 - p.z * C) : c.moveTo(X0, Y0 - p.z * C); } c.stroke();
           const hi = d.a.z > d.b.z ? d.a : d.b.z > d.a.z ? d.b : null, lo = hi === d.a ? d.b : d.a; if (hi) { const mid = CI.cablePt(d, 0.5), [mx, my] = P(mid.x, mid.y); c.fillStyle = '#FFE9B0'; c.font = 'bold 10px sans-serif'; c.fillText('zip ' + d.len.toFixed(0), mx, my - mid.z * C - 6); } else { const mid = CI.cablePt(d, 0.5), [mx, my] = P(mid.x, mid.y); c.fillStyle = '#FFE9B0'; c.font = 'bold 10px sans-serif'; c.fillText('zip ' + d.len.toFixed(0), mx, my - mid.z * C - 6); } void lo; }
+        else if (d.kind === 'zoom') { c.strokeStyle = 'rgba(40,10,70,.8)'; c.lineWidth = 7; c.beginPath(); for (let i = 0; i <= 20; i++) { const p = CI.zoomPt(d, i / 20), [X0, Y0] = P(p.x, p.y); i ? c.lineTo(X0, Y0 - p.z * C) : c.moveTo(X0, Y0 - p.z * C); } c.stroke(); c.strokeStyle = '#C77DFF'; c.lineWidth = 3; c.stroke(); c.strokeStyle = '#F1E0FF'; c.lineWidth = 1; c.stroke();
+          for (const e of [d.a, d.b]) { const [X0, Y0] = P(e.x, e.y); c.strokeStyle = '#C77DFF'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(X0, Y0 - e.z * C, 5, 9, 0, 0, 6.283); c.stroke(); }
+          const p = CI.zoomPt(d, 0.5), [mx, my] = P(p.x, p.y); c.fillStyle = '#F1E0FF'; c.font = 'bold 10px sans-serif'; c.fillText('zoom ' + d.len.toFixed(0), mx, my - p.z * C - 8); }
         else if (d.kind === 'launch') { c.setLineDash([5, 5]); c.strokeStyle = '#FFD447'; c.lineWidth = 2; c.beginPath(); for (let i = 0; i <= 30; i++) { const p = CI.arcPt(d, i / 30, 'a'), [X0, Y0] = P(p.x, p.y); i ? c.lineTo(X0, Y0 - p.z * C) : c.moveTo(X0, Y0 - p.z * C); } c.stroke(); c.setLineDash([]);
           for (const e of [d.a, d.b]) { const [X0, Y0] = P(e.x, e.y); c.fillStyle = 'rgba(255,212,71,.35)'; c.beginPath(); c.ellipse(X0, Y0, 8, 4, 0, 0, 6.283); c.fill(); c.strokeStyle = '#FFD447'; c.lineWidth = 2; c.stroke(); }
           const p = CI.arcPt(d, 0.5, 'a'), [mx, my] = P(p.x, p.y); c.fillStyle = '#FFE9B0'; c.font = 'bold 10px sans-serif'; c.fillText('launch ' + d.len.toFixed(0), mx, my - p.z * C - 6); } }
-      c.fillStyle = '#FFFFFF'; c.font = 'bold 15px sans-serif'; c.textAlign = 'left'; c.fillText(`The Storm Belfry · seed ${sd} · ${I.list.length} islands · ${I.devs.filter(d => d.kind === 'zip').length} zip lines · ${I.devs.filter(d => d.kind === 'launch').length} launcher${I.devs.filter(d => d.kind === 'launch').length === 1 ? '' : 's'} · ${I.devs.filter(d => d.kind === 'bridge').length} bridge${I.devs.filter(d => d.kind === 'bridge').length === 1 ? '' : 's'} · ${M.packs.length} packs`, ox + 10, 22);
+      c.fillStyle = '#FFFFFF'; c.font = 'bold 15px sans-serif'; c.textAlign = 'left'; c.fillText(`${NAME} · seed ${sd} · ${I.list.length} islands · ${I.devs.filter(d => d.kind === 'zip').length} zip line${I.devs.filter(d => d.kind === 'zip').length === 1 ? '' : 's'} · ${I.devs.filter(d => d.kind === 'launch').length} launcher${I.devs.filter(d => d.kind === 'launch').length === 1 ? '' : 's'} ${I.devs.some(d => d.kind === 'zoom') ? ' · ' + I.devs.filter(d => d.kind === 'zoom').length + ' zooming machine' + (I.devs.filter(d => d.kind === 'zoom').length === 1 ? '' : 's') : ''} · ${I.devs.filter(d => d.kind === 'bridge').length} bridge${I.devs.filter(d => d.kind === 'bridge').length === 1 ? '' : 's'} · ${M.packs.length} packs`, ox + 10, 22);
       out.push({ seed: sd, n: I.list.length, levels: I.list.map(l => l.level).join(''), devs: I.devs.map(d => d.kind + ':' + d.a.isle + '-' + d.b.isle).join(' ') }); });
-    return out; }, [seeds, C, W, H]);
+    return out; }, [seeds, C, W, H, BIOS]);
   await page.screenshot({ path: A.OUT || '/tmp/overview.png' });
   console.log(JSON.stringify(info), 'page errors', JSON.stringify(errors.slice(0, 3)));
   await browser.close();

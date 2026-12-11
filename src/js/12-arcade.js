@@ -372,8 +372,9 @@ function keyDown(k) { if (!arc.keys[k]) { arc.keys[k] = true; if (arc.state === 
 function keyUp(k) { if (arc.keys[k]) { arc.keys[k] = false; if (arc.game && arc.game.key) arc.game.key(k, false); } }
 /* the Tower and the rifts on a keyboard: the arrows move, and the letters under the left hand fire: D strong, S the
    second strong, A ult, F normal attack (hold to keep attacking), W switch pet, E summon the anima; Shift dodges,
-   Space attacks too; J jumps Light's Sports Car (nothing on foot) */
-const DUN_KEYMAP = { d: 'ab1', s: 'ab3', a: 'ab2', f: 'tap', w: 'swap', e: 'ab5', ' ': 'tap', Shift: 'dodge', j: 'carjump' /* (the Sports Car's Jump; nothing on foot) */, ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Tab: 'swap', Enter: 'space' };
+   Space jumps (v490 JB: the Jump button; a traversal device's action when one is offered, the car's Jump while driving); J jumps
+   Light's Sports Car (nothing on foot) */
+const DUN_KEYMAP = { d: 'ab1', s: 'ab3', a: 'ab2', f: 'tap', w: 'swap', e: 'ab5', ' ': 'jump', Shift: 'dodge', j: 'carjump' /* (the Sports Car's Jump; nothing on foot) */, ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Tab: 'swap', Enter: 'space' };
 const arcKey = e => DUN_KEYMAP[e.key.length === 1 ? e.key.toLowerCase() : e.key];
 document.addEventListener('keydown', e => {
   if (!arc.open) return;
@@ -381,7 +382,7 @@ document.addEventListener('keydown', e => {
   const k = arcKey(e);
   if (!k) return;
   e.preventDefault();
-  if (arc.state === 'ready' && (k === 'space' || k === 'up' || k === 'tap')) { beginPlay(); return; }
+  if (arc.state === 'ready' && (k === 'space' || k === 'up' || k === 'tap' || k === 'jump' /* v490 JB */)) { beginPlay(); return; }
   keyDown(k === 'space' ? 'tap' : k);
 }, true);
 document.addEventListener('keyup', e => {

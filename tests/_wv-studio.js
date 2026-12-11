@@ -1,4 +1,4 @@
-// v488 WV: the Storm Belfry's islands and devices, looked at in the real stage 6 (studio shots).
+// v488 WV (+ v490 WV: STAGE=light|dark|storm, scenes zoom / blur0): the Rift 12 dungeons' islands and devices, looked at in the real stage 6 (studio shots).
 //   HTML=<test.html> /home/claude/work/slot.sh node tests/_wv-studio.js <outdir> [scenes=overview,zip,launch] (env GL=1 / NOWEBGL=1 / LOWFX=1 / DPR)
 // When CATH_ISLES (WC, 20zzk3d) is in the build it is used as is (its own islands and devices, CATH_ISLES.go to ride); without it a
 // MOCK of its data (the posted API) is made from the stage's own map: rooms as islands at levels, each bridge removed and replaced
@@ -7,7 +7,7 @@ const { open } = require('/home/claude/work/yc/enter.js'); const fs = require('f
 (async () => {
   const out = process.argv[2] || '/home/claude/work/wv/shots', scenes = (process.argv[3] || 'overview,zip,launch').split(','); fs.mkdirSync(out, { recursive: true });
   const T = await open({ html: process.env.HTML, gl: process.env.GL ? true : process.env.NOWEBGL ? false : undefined, noWebGL: !!process.env.NOWEBGL, lowFx: !!process.env.LOWFX, dpr: +process.env.DPR || 1 });
-  await T.stage('storm'); await T.run(+process.env.WAIT || 9);
+  await T.stage(process.env.STAGE || 'storm'); await T.run(+process.env.WAIT || 9);
   const info = await T.M(() => { const D = window.__pp.arc.game._dbg, M = D.M, CP = window.CATH_PROPS, X = CP && CP.L ? CP.L.X : D.X;
     if (typeof CATH_ISLES !== 'undefined' && CATH_ISLES.cur && CATH_ISLES.cur() && !window.__WV_MOCK) { const S = CATH_ISLES.cur(); return { real: true, isles: S.I.list.map(l => l.level), devs: S.devs.map(d => d.kind) }; }
     // ---- the mock ----
@@ -69,6 +69,9 @@ const { open } = require('/home/claude/work/yc/enter.js'); const fs = require('f
         else { const ds = S.devs.filter(d => d.kind === (sc === 'tower' ? 'zip' : 'launch')), d = ds.find(d => d.a.isle === S.I.start || d.b.isle === S.I.start) || ds[0], e = d.a.isle === S.I.start || !d.b ? d.a : d.b; x = e.tx != null ? e.tx : e.x; y = (e.ty != null ? e.ty : e.y) - (sc === 'tower' ? 1.8 : 0); }
         mod.__cam0 = mod.__cam0 || mod.cam; mod.cam = () => ({ x, y, k: 1, zoom: z }); }, [sc, +process.env.ZOOM2 || 1.25]); await T.run(1.2); await T.shot(out + '/' + sc + '.png'); await T.M(() => { const mod = window.__pp.arc.game._dbg.RIFT.self.mod; if (mod.__cam0) mod.cam = mod.__cam0; }); }
     if (sc === 'overview') { await T.M(z => { const D = window.__pp.arc.game._dbg, S = window.CATH_ISLES.cur(), mod = D.RIFT.self.mod, L = S.I.list; let x = 0, y = 0; for (const l of L) { x += l.cx; y += l.cy; } x /= L.length; y /= L.length; mod.__cam0 = mod.cam; mod.cam = () => ({ x, y, k: 1, zoom: z }); }, +process.env.ZOOM || 0.42); await T.run(3.5, 30); await T.shot(out + '/overview.png'); await T.M(() => { const mod = window.__pp.arc.game._dbg.RIFT.self.mod; mod.cam = mod.__cam0; }); await T.run(0.5); }
+    if (sc === 'zoom') { console.log(await drive({ kind: 'zoom', at: +process.env.ZMAT || 0.45, u: 0.5, fit: !!process.env.FIT })); await freeze(); await T.shot(out + '/zoom.png'); await thaw(); }
+    if (sc === 'blur0') { await T.M(() => { const D = window.__pp.arc.game._dbg, S = window.CATH_ISLES.cur(), mod = D.RIFT.self.mod; let x1 = 0, cy = 0; for (const l of S.I.list) { x1 = Math.max(x1, l.x1 != null ? l.x1 : l.cx); cy += l.cy; } cy /= S.I.list.length; mod.__cam0 = mod.__cam0 || mod.cam; mod.cam = () => ({ x: x1 + 3, y: cy, k: 1, zoom: 0.8 }); }); await T.run(2.5, 30); await freeze();
+      await T.M(() => { window.__CATH_LBLUR = 0; }); await T.page.waitForTimeout(2500); await T.shot(out + '/blur0.png'); await T.M(() => { window.__CATH_LBLUR = 1; }); await T.page.waitForTimeout(2500); await T.shot(out + '/blur1.png'); await thaw(); await T.M(() => { const mod = window.__pp.arc.game._dbg.RIFT.self.mod; if (mod.__cam0) mod.cam = mod.__cam0; }); console.log('blur', JSON.stringify(await T.M(() => { const s = CATH_SKY.stats; return { blurred: s.blurred, blurMs: Math.round(s.blurMs || 0), painted: s.painted, paintMs: Math.round(s.paintMs), cached: s.cached, px: s.px }; }))); }
     if (sc === 'nomask') { await T.M(() => { STORM_ISLES_GL.__sm = STORM_ISLES_GL.skyMask; STORM_ISLES_GL.skyMask = () => null; }); await T.page.waitForTimeout(800); await T.shot(out + '/nomask.png'); await T.M(() => { STORM_ISLES_GL.skyMask = STORM_ISLES_GL.__sm; }); }
     if (sc === 'nowv') { await T.M(() => { window.__WV = 0; }); await T.page.waitForTimeout(800); await T.shot(out + '/nowv.png'); await T.M(() => { window.__WV = 1; }); }
     if (sc === 'nocam') { await T.M(() => { const mod = window.__pp.arc.game._dbg.RIFT.self.mod; if (mod.__cam0) { mod.cam = mod.__cam0; mod.__cam0 = null; } }); }

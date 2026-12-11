@@ -148,8 +148,9 @@ function installPlan(HOLD_ATK) {
   function orrygDodge(D, me, M) { if (HOLD_ATK & 16) return null; const RG = window.__pp.FIEND_DEFS.orryg.RIG, REACT = 0.3, MOTE_R = 2.6, mg = (me.r || 0.4) + 0.45, C = D.FD.FX.C, body = D.FD.S.m;
     const live = M.Q.filter(s => !s.fired && s.t >= 0), Z = live.filter(s => s.direct && s.t >= REACT), hunt = (M.motes || []).filter(q => q.ph === 'hunt' || (q.ph === 'fall' && q.t > q.fall - 0.45));
     const moteAt = q => ({ x: q.x + (q.vx || 0) * 0.3, y: q.y + (q.vy || 0) * 0.3 }), nearMote = (x, y, k) => hunt.some(q => { const p = moteAt(q); return Math.hypot(x - p.x, y - p.y) < k; });
-    if (!Z.some(s => RG.inStrike(s, me.x, me.y, mg - 0.2)) && !nearMote(me.x, me.y, MOTE_R)) return null;
-    const bad = (x, y) => Math.hypot(x - C.x, y - C.y) > 15.6 || Math.hypot(x - body.x - (M.heartOff ? M.heartOff[0] : 0), y - body.y - (M.heartOff ? M.heartOff[1] : 0)) < 2.2 || live.some(s => (s.direct ? s.t >= REACT : true) && RG.inStrike(s, x, y, mg)) || nearMote(x, y, MOTE_R + 0.6);
+    /* v490 ZO: his barrage's shards: a shard that will pass within reach in the next half second is read like a mark */ const shots = (M.shots || []).filter(q => !q.hit), nearShot = (x, y, k) => shots.some(q => { for (const tt of [0, 0.15, 0.3, 0.45]) if (Math.hypot(x - q.x - q.vx * tt, y - q.y - q.vy * tt) < k) return true; return false; });
+    if (!Z.some(s => RG.inStrike(s, me.x, me.y, mg - 0.2)) && !nearMote(me.x, me.y, MOTE_R) && !nearShot(me.x, me.y, mg + 0.15)) return null;
+    const bad = (x, y) => Math.hypot(x - C.x, y - C.y) > 15.6 || Math.hypot(x - body.x - (M.heartOff ? M.heartOff[0] : 0), y - body.y - (M.heartOff ? M.heartOff[1] : 0)) < 2.2 || live.some(s => (s.direct ? s.t >= REACT : true) && RG.inStrike(s, x, y, mg)) || nearMote(x, y, MOTE_R + 0.6) || nearShot(x, y, mg + 0.3) /* v490 ZO */;
     const away = hunt.length ? hunt.reduce((a, q) => { const d = Math.hypot(me.x - q.x, me.y - q.y) || 1; return [a[0] + (me.x - q.x) / d / d, a[1] + (me.y - q.y) / d / d]; }, [0, 0]) : [me.x - C.x, me.y - C.y], a0 = Math.atan2(away[1], away[0]);
     for (const rad of [1, 1.6, 2.2, 2.9, 3.6, 4.4, 5.4, 6.6, 8]) for (let i = 0; i < 16; i++) { const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 8, x = me.x + Math.cos(a) * rad, y = me.y + Math.sin(a) * rad; if (bad(x, y)) continue; return { x, y, ok: false, tol: 0.3, atk: true }; }
     return null; }
@@ -170,7 +171,7 @@ function installPlan(HOLD_ATK) {
      line's end until the trolley takes it, steps onto a launch pad, walks over a bridge. Off the device's end first if it has just
      arrived there (an end is used once a visit). Riding: no orders. Counters for the report: rides by kind */
   function isles(D, me, R) { const CI = window.CATH_ISLES, S = CI && CI.cur(), I = D.M && D.M.isles; if (!S || !I) return null;
-    if (!KD.isl || KD.isl.key !== KD.seed) KD.isl = { key: KD.seed, zip: 0, launch: 0, bridge: 0, rideT: 0 };
+    if (!KD.isl || KD.isl.key !== KD.seed + ':' + KD.stage) KD.isl = { key: KD.seed + ':' + KD.stage, zip: 0, launch: 0, zoom: 0, bridge: 0, rideT: 0 };   /* v490 WC: + zoom, per stage */
     if (me.ride) { if (KD.isl.cur !== me.ride) { KD.isl.cur = me.ride; KD.isl[me.ride.kind]++; } KD.isl.rideT += 1 / 30; return { x: me.x, y: me.y, ok: true, tol: 99 }; }
     const here = S.lastIsle, done = R.self.done;
     const bri = new Set([here]); for (const d of I.devs) if (d.kind === 'bridge' && (d.a.isle === here || d.b.isle === here)) bri.add(d.a.isle === here ? d.b.isle : d.a.isle);   // (across a bridge is in reach)
@@ -179,19 +180,20 @@ function installPlan(HOLD_ATK) {
     if (!l) { if (!done && S.left[here] > 0) return null; return null; }
     const e = l.d[l.from], dk = l.d.kind;
     if (dk === 'bridge') { const o = l.d[l.from === 'a' ? 'b' : 'a'], a = o.face + Math.PI; return { x: o.x + Math.cos(a) * 2, y: o.y + Math.sin(a) * 2, ok: false, tol: 0.6 }; }   // (over it and onto the island)
-    const d = dist(e, me), used = dk === 'zip' ? e.obj && e.obj.used : !e.arm;
+    const d = dist(e, me), used = !e.arm || (dk === 'zip' && e.obj && e.obj.use && e.obj.used);   /* v490 WC: (every end disarmed on arrival; obj.used only for the old stand-still zip) */
     if (used && d < 1.6) { const a = e.face + Math.PI; return { x: e.x + Math.cos(a) * 2.2, y: e.y + Math.sin(a) * 2.2, ok: false, tol: 0.4 }; }
+    if (d < 0.5 && S.touch && S.touch.d === l.d && S.touch.side === l.from && !S.pend && S.board) S.board(l.d, l.from);   /* v490 WC: at the ring: press the Jump button (its offer's go(): the same call) */
     return { x: e.x, y: e.y, ok: d < 0.3, tol: 0.25 }; }
   /* </v488 WC> */
   KD.plan = D => { if (KD.rift !== 'threshold') return null; const R = D.RIFT, me = D.me, st = KD.stage; if (!R || !R.self) return null; const mod = R.self.mod || {};
     { let n = 0; for (const q of D.mons) if (alive(q) && !q.boss && !(D.FD && D.FD.S && D.FD.S.m === q)) n++; if (n > (KD.maxAdds || 0)) KD.maxAdds = n; }
     const FS = D.FD && D.FD.S; if (FS && FS.phase !== KD.ph) { KD.ph = FS.phase; (KD.phT = KD.phT || []).push(+KD.t.toFixed(1)); }
-    const pl = st === 1 ? coffin(D, me, mod, R) : st === 2 ? irix(D, me) : st === 4 ? orrery(D, me, mod, R) : st === 5 ? ulthess(D, me) : st === 7 ? orryg(D, me, mod) : st === 6 ? isles(D, me, R) /* v488 WC */ : null;   // v485 YC: the stages (0 / 3 / 6, the dungeons: KD's own player); v487 YC: eight, the FUNERAL dropped (funeral() kept for its code), Orryg 7
+    const pl = st === 1 ? coffin(D, me, mod, R) : st === 2 ? irix(D, me) : st === 4 ? orrery(D, me, mod, R) : st === 5 ? ulthess(D, me) : st === 7 ? orryg(D, me, mod) : (st === 6 || st === 0 || st === 3) ? isles(D, me, R) /* v488 WC; v490 WC: all three dungeons are islands */ : null;   // v485 YC: the stages (0 / 3 / 6, the dungeons: KD's own player); v487 YC: eight, the FUNERAL dropped (funeral() kept for its code), Orryg 7
     // (ADDS=1, an option, off by default: in a boss fight, an add within 3.5 tiles is struck when no counter is due)
     if (!pl && KD.ADDS && (st === 2 || st === 5 || st === 7) /* v485 YC; v487 YC: Orryg 7 */) { const L = D.mons.filter(q => alive(q) && !q.boss && !(D.FD && D.FD.S && D.FD.S.m === q) && dist(q, me) < 3.5); if (L.length) return fight(me, L); }
     return pl; };
   // what the report reads: the boss's own tallies (numbers only), its phases' start times, the section's
-  KD.ext = D => { const o = { phT: KD.phT || null, maxMons: KD.maxAdds || 0, trace: KD.trace || undefined, wo: KD.wo || undefined, isl: KD.stage === 6 && KD.isl ? Object.assign({}, KD.isl, { cur: undefined, rideT: +KD.isl.rideT.toFixed(1) }) : undefined /* v488 WC */ }, M = memOf(D); if (M && M.stat) for (const k in M.stat) if (typeof M.stat[k] === 'number') o[k] = M.stat[k];
+  KD.ext = D => { const o = { phT: KD.phT || null, maxMons: KD.maxAdds || 0, trace: KD.trace || undefined, wo: KD.wo || undefined, isl: (KD.stage === 6 || KD.stage === 0 || KD.stage === 3) && KD.isl ? /* v490 WC */ Object.assign({}, KD.isl, { cur: undefined, rideT: +KD.isl.rideT.toFixed(1) }) : undefined /* v488 WC */ }, M = memOf(D); if (M && M.stat) for (const k in M.stat) if (typeof M.stat[k] === 'number') o[k] = M.stat[k];
     const mod = D.RIFT && D.RIFT.self && D.RIFT.self.mod; if (mod && mod.S && KD.stage === 1 /* v485 YC: the coffin */) Object.assign(o, { turns: mod.S.turns, where: mod.S.where });
     if (mod && mod.R && mod.R.S) Object.assign(o, { runs: mod.R.S.runs, ritual: mod.R.S.mode }); if (mod && mod.F && mod.F.stat) o.feed = Object.assign({}, mod.F.stat); return o; };
   KD.begin0 = KD.begin0 || KD.begin; KD.begin = (stage, kind, seed) => { KD.begin0(stage, kind, seed); KD.ph = null; KD.phT = []; KD.maxAdds = 0; KD.trace = null; KD.trT = 0; KD.wA = null; KD.wo = null; KD.solK = null; KD.sol = null; };

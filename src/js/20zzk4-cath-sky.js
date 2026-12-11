@@ -52,9 +52,23 @@ var CATH_SKY = (() => {
 
   /* ======================= the pictures (2D, painted once each; units: tiles, the context scaled by P) ======================= */
   const CACHE = new Map();
-  function keep(key, w, h, P, dim, fn, HZ) { let s = CACHE.get(key); if (s) return s; const t0 = now(), cv = mkc(w * P, h * P), c = cv.getContext('2d'); if (!c) return null; HZ = HZ || ['#171230', '#2A2046', '#5A4A7A'];   // (v485 YE: HZ the haze's colours top / middle / foot: each dungeon its own air)
+  /* v490 WV: THE LENS BLUR of the far scenery (the user: "a background blur ... in the distance like a lens blur ... not taxing"): a
+     picture laid at a depth is softened ONCE when it is painted (keep): shrunk in halving steps with smoothing, then one soft 4-tap
+     pass, and kept at that smaller size (lay() draws it at its own size, smoothed up): the farther its layer, the more (BLD: 1.3 the
+     near layer .. 3.3 the farthest, by the anchored views' slide f, the arena skies 1.6, the void's wrapping tile 2 without the tap
+     pass so it stays seamless). The play floors are never touched. Per frame it costs nothing (the pictures are smaller); the bake time
+     is STATS.blurMs, the count STATS.blurred. window.__CATH_LBLUR = 0: as before (sharp) */
+  let BLD = 0, BWRAP = false; const LBF = [1.3, 1.8, 2.5, 3.3], lbOn = () => !(HAS_W && window.__CATH_LBLUR === 0), lbF = f => (f >= 1 ? 0 : 1 + (1 - f) * 2.6);
+  function soften(cv, f, wrap) { const W0 = cv.width, H0 = cv.height, tw = Math.max(2, Math.round(W0 / f)), th = Math.max(2, Math.round(H0 / f)); let src = cv, w = W0, h = H0;
+    const step = (dw, dh) => { const n = mkc(dw, dh), g = n.getContext('2d'); if (!g) return null; g.imageSmoothingEnabled = true; try { g.imageSmoothingQuality = 'high'; } catch (e) {} g.drawImage(src, 0, 0, dw, dh); if (src !== cv) src.width = src.height = 1; src = n; w = dw; h = dh; return n; };
+    while (w / 2 >= tw * 1.08 && h / 2 >= th * 1.08) if (!step(Math.round(w / 2), Math.round(h / 2))) return null;
+    if (w !== tw || h !== th) if (!step(tw, th)) return null;
+    if (wrap) return src;
+    const o = mkc(tw, th), g = o.getContext('2d'); if (!g) return src; g.imageSmoothingEnabled = true; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.25; for (const [dx, dy] of [[-0.6, -0.2], [0.6, 0.2], [0.2, -0.6], [-0.2, 0.6]]) g.drawImage(src, dx, dy); if (src !== cv) src.width = src.height = 1; return o; }
+  function keep(key, w, h, P, dim, fn, HZ) { const bf = lbOn() && BLD > 1.05 ? Math.round(BLD * 4) / 4 : 0; if (bf) key += '|lb' + bf + (BWRAP ? 'w' : ''); let s = CACHE.get(key); if (s) return s; const t0 = now(), cv = mkc(w * P, h * P), c = cv.getContext('2d'); if (!c) return null;   /* v490 WV: the blur's factor in the key */ HZ = HZ || ['#171230', '#2A2046', '#5A4A7A'];   // (v485 YE: HZ the haze's colours top / middle / foot: each dungeon its own air)
     try { c.setTransform(P, 0, 0, P, 0, 0); fn(c); if (dim > 0) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; const hz = c.createLinearGradient(0, 0, 0, cv.height); hz.addColorStop(0, rgbaS(HZ[0], dim * 0.85)); hz.addColorStop(0.6, rgbaS(HZ[1], dim)); hz.addColorStop(1, rgbaS(HZ[2], Math.min(0.92, dim * 1.3))); c.fillStyle = hz; c.fillRect(0, 0, cv.width, cv.height);   /* (v484 XE takeover: a haze, thicker toward its foot: mist rising from the abyss) */ c.globalCompositeOperation = 'source-over'; } } catch (e) { if (typeof console !== 'undefined') console.warn('CATH_SKY', key, e); cv.width = cv.height = 1; return null; }
-    s = { cv, w, h, P }; CACHE.set(key, s); STATS.painted++; STATS.paintMs += now() - t0; return s; }
+    s = { cv, w, h, P }; if (bf) { const t1 = now(), sm = soften(cv, bf, BWRAP); if (sm && sm !== cv) { cv.width = cv.height = 1; s.cv = sm; s.P = sm.width / w; STATS.blurred = (STATS.blurred || 0) + 1; } STATS.blurMs = (STATS.blurMs || 0) + now() - t1; }   /* v490 WV */
+    CACHE.set(key, s); STATS.painted++; STATS.paintMs += now() - t0; return s; }
   const star4 = (c, x, y, s, col, core) => { c.fillStyle = col; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU - Math.PI / 2, r = i % 2 ? s * 0.2 : s; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); c.fill(); if (core) { c.fillStyle = core; c.beginPath(); c.arc(x, y, s * 0.2, 0, TAU); c.fill(); } };
   const blob = (c, x, y, r, col, a, sy) => { c.save(); c.translate(x, y); c.scale(1, sy || 1); const g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, rgbaS(col, a)); g.addColorStop(0.5, rgbaS(col, a * 0.4)); g.addColorStop(1, rgbaS(col, 0)); c.fillStyle = g; c.fillRect(-r, -r, r * 2, r * 2); c.restore(); };
   // a giant rib: a crescent of cracked ivory plates (some cracks filled with gold), its inner edge a band of gold tracery with rose circles
@@ -199,7 +213,7 @@ var CATH_SKY = (() => {
   const LADDER = [8, 12, 16, 22, 30, 40, 54];
   const pP = want => LADDER.find(q => q >= want) || LADDER[LADDER.length - 1];
   // lay a picture with its middle at (X, Y), s px per tile of it, turned by quarter turns, flipped
-  function lay(c, s, X, Y, px, rot, flip, a) { if (!s) return; const k = px / s.P; c.save(); c.translate(X, Y); if (rot) c.rotate(rot * Math.PI / 2); if (flip) c.scale(-1, 1); if (a != null) c.globalAlpha *= a; c.drawImage(s.cv, -s.cv.width * k / 2, -s.cv.height * k / 2, s.cv.width * k, s.cv.height * k); c.restore(); STATS.items++; }
+  function lay(c, s, X, Y, px, rot, flip, a) { if (!s) return; const k = px / s.P; c.save(); c.imageSmoothingEnabled = true;   /* v490 WV: a softened picture is drawn smoothed up */ c.translate(X, Y); if (rot) c.rotate(rot * Math.PI / 2); if (flip) c.scale(-1, 1); if (a != null) c.globalAlpha *= a; c.drawImage(s.cv, -s.cv.width * k / 2, -s.cv.height * k / 2, s.cv.width * k, s.cv.height * k); c.restore(); STATS.items++; }
 
   /* ---- (v484 XE takeover) THE THREE MAJOR VIEWS, authored where the camera goes (map tiles; each group has an anchor A: an item at
      offset (x, y) from A is seen there when the camera stands on A, and slides by f of the camera's moves: f < 1 is far) ----
@@ -274,7 +288,7 @@ var CATH_SKY = (() => {
   // items: [picture, variant, x, y (offset from A: the picture's middle; 'stand' / 'hallwall' / 'rib': its foot), size, f, district, flip]
   function anchored(c, V, camX, camY) { const fn = ANCH[V.land]; if (!fn || (HAS_W && window.__CATHSKY_ANCH === 0)) return; const G = fn(V.stage); if (!G) return; const W = V.W, H = V.H, T = V.T, k = V.k || 1, t = V.t, A = G.A;
     let mod = null; try { const L = HAS_W && window.CATH_PROPS && window.CATH_PROPS.L; mod = L && L.self && L.self.mod; } catch (e) {}
-    for (const it of G.items) { const [name, v, dx, dy, size, f, dd, flip] = it, sx = dx - (camX - A[0]) * f, sy = dy - (camY - A[1]) * f, X = W / 2 + sx * T, Y = H / 2 + sy * T, dim = name === 'entrance' ? 0.15 : f >= 1 ? 0.12 : clamp(1.05 - f, 0.2, 0.62);
+    for (const it of G.items) { BLD = lbF(it[5]);   /* v490 WV: an authored view's item by its slide (f 1: on the floor's plane, sharp) */ const [name, v, dx, dy, size, f, dd, flip] = it, sx = dx - (camX - A[0]) * f, sy = dy - (camY - A[1]) * f, X = W / 2 + sx * T, Y = H / 2 + sy * T, dim = name === 'entrance' ? 0.15 : f >= 1 ? 0.12 : clamp(1.05 - f, 0.2, 0.62);
       if (name === 'gworld') { const r = size * T, id = WORLDS[v]; if (X < -r * 1.6 || X > W + r * 1.6 || Y < -r * 1.6 || Y > H + r * 1.6) continue; c.save(); c.strokeStyle = 'rgba(230,204,142,.16)'; c.lineWidth = Math.max(1, T * 0.03); c.beginPath(); c.ellipse(X, Y, r * 1.5, r * 0.42, -0.25 + v * 0.3, 0, TAU); c.stroke(); c.restore();
         blob(c, X, Y, r * 1.6, (WCOL[id] || WCOL.maw)[0], 0.07 * (1 - EV.still)); if (!worldAt(c, id, X, Y, r, t, 0.25)) lay(c, PIC.world(pP(T * size * k * 0.6), EV.still > 0.5 ? v + 6 : v, 0, 0.25), X, Y, r / 1.7, 0, 0);
         { c.save(); c.beginPath(); c.arc(X, Y, r * 1.02, 0, TAU); c.clip(); const g2 = c.createRadialGradient(X - r * 0.45, Y - r * 0.5, r * 0.2, X - r * 0.1, Y - r * 0.1, r * 1.35); g2.addColorStop(0, 'rgba(10,6,22,0)'); g2.addColorStop(0.6, 'rgba(10,6,22,.25)'); g2.addColorStop(1, 'rgba(8,5,18,.78)'); c.fillStyle = g2; c.fillRect(X - r * 1.1, Y - r * 1.1, r * 2.2, r * 2.2); c.restore(); }   /* (its night side: a body, not a disc) */
@@ -316,7 +330,8 @@ var CATH_SKY = (() => {
         ['bspire', 1, 1, 10, 8, 1.0], ['bspire', 0, 1, 30, 26, 1.1, 0, 1], ['cloud', 2, 1, 20, 12, 0.9], ['cloud', 2, 1, 38, 6, 0.85], ['cloud', 2, 1, 6, 22, 0.9], ['bspire', 0, 1, 40, 16, 0.9], ['cloud', 2, 2, 30, 2, 1.0]] } };
   const LAND_OF = {}; for (const k in LANDS) LAND_OF[LANDS[k].gap] = k;
   // the void's own tile (N tiles square, wrapping): near-black, faint blooms far below, pale specks
-  function voidTile(land, P) { const L = LANDS[land]; return keep(`void|${land}|${P}`, 10, 10, P, 0, c => { const R = rnd(land.length * 977 + 11), S = 10; c.fillStyle = L.void; c.fillRect(0, 0, S, S);
+  function voidTile(land, P) { const b0 = BLD; BLD = 2; BWRAP = true; try { return voidTile0(land, P); } finally { BLD = b0; BWRAP = false; } }   /* v490 WV: the void's tile softened (seamless) */
+  function voidTile0(land, P) { const L = LANDS[land]; return keep(`void|${land}|${P}`, 10, 10, P, 0, c => { const R = rnd(land.length * 977 + 11), S = 10; c.fillStyle = L.void; c.fillRect(0, 0, S, S);
     const wrap = f => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) f(ox, oy); };
     if (L.blooms) { for (const [col, a, n] of L.blooms) for (let i = 0; i < n; i++) { const x = R() * S, y = R() * S, r = 1.4 + R() * 3.2, a2 = a * (0.6 + R() * 0.6), sy = 0.55 + R() * 0.2; wrap((ox, oy) => blob(c, x + ox, y + oy, r, col, a2, sy)); } }   // (v485 YE: each element's own depths)
     else for (let i = 0; i < 9; i++) { const x = R() * S, y = R() * S, r = 1.6 + R() * 3, col = i % 3 ? L.haze : '#3A2D52', a = i % 3 ? 0.05 : 0.22; wrap((ox, oy) => blob(c, x + ox, y + oy, r, col, a)); }
@@ -339,6 +354,7 @@ var CATH_SKY = (() => {
     if (V.land === 'coffincity' && EV.rim > 0.02) { c.save(); c.globalAlpha = EV.rim * 0.85; const cx = W / 2 - (camX - V.ax) * T * 0.14, cy = H / 2 - (camY - V.ay) * T * 0.14, rw = Math.max(W, H) * 1.15; for (const [q, col, lw] of [[1, '#1E1730', T * 2.6], [1, GOLD, T * 0.14], [0.86, GOLD_HI, T * 0.07]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); for (let i = 0; i <= 6; i++) { const a = i / 6 * TAU + 0.26, x = cx + Math.cos(a) * rw * q * 0.6, y = cy + Math.sin(a) * rw * q * 0.82; if (i) c.lineTo(x, y); else c.moveTo(x, y); } c.closePath(); c.stroke(); } c.restore(); }
     // the scenery, far depth first
     for (let dep = 3; dep >= 0; dep--) { const D = DEP[dep], f = D.f, cxl = (camX - V.ax) * f, cyl = (camY - V.ay) * f, hwT = W / 2 / T, hhT = H / 2 / T;
+      BLD = LBF[dep];   /* v490 WV: this depth's blur */
       for (let ii = 0; ii < L.items.length; ii++) { const it = L.items[ii]; if (it[2] !== dep) continue; const name = it[0], v = it[1], size = it[5] || 1, isRib = name === 'rib', sc = isRib ? 1 : size, ext = isRib ? size * 0.6 : (name === 'world' ? 2.2 : name === 'arcade' || name === 'darcade' || name === 'cloud' || name === 'lcolon' ? 8 : name === 'bspire' ? 6.5 : 5) * sc;
         if (name === 'rib' && V.land === 'funeral' && EV.ribs > 0.98) continue;
         for (let n = Math.floor((cxl - hwT - ext - it[3]) / L.per); n <= Math.ceil((cxl + hwT + ext - it[3]) / L.per); n++) for (let m = Math.floor((cyl - hhT - ext - it[4]) / L.rowH); m <= Math.ceil((cyl + hhT + ext - it[4]) / L.rowH); m++) {
@@ -350,8 +366,9 @@ var CATH_SKY = (() => {
             if (!worldAt(c, id, X, Y, r, t, D.dim * 0.5)) lay(c, PIC.world(pP(T * size * k * 0.9), EV.still > 0.5 ? v + 6 : v, 0, D.dim), X, Y, T * size * 0.85, 0, 0); continue; }
           if (name === 'eye') { const op = eyeOpen(t, ii + n * 7 + m * 13) * 3, f0 = Math.floor(op), fr = op - f0, s0 = PIC.eye(P2, Math.min(3, f0), 0, D.dim); lay(c, s0, X, Y, px, 0, 0); if (fr > 0.02 && f0 < 3) lay(c, PIC.eye(P2, f0 + 1, 0, D.dim), X, Y, px, 0, 0, fr); continue; }
           const s = isRib ? (RIBT[V.land] ? PIC.ribT(pP(T * k * 0.5), v, size, D.dim, V.land) : PIC.rib(pP(T * k * 0.5), v, size, D.dim)) : PIC[name](P2, v, 0, D.dim); lay(c, s, X, Y, isRib ? T : px, it[6] || 0, it[7], isRib && V.land === 'funeral' ? 1 - EV.ribs : null); } } }
-    anchored(c, V, camX, camY);
+    BLD = 0; anchored(c, V, camX, camY); BLD = 0;   /* v490 WV */
     // THE ENTRANCE (old placement beside the way in: kept only when the authored view is off)
+    BLD = 0;   /* v490 WV */
     if (V.ent && !o.noEnt && HAS_W && (window.__CATHSKY_ANCH === 0 || (L.L === 'lit' && V.stage === 0))) {   /* (v485 YE: the rift's way in is now the Radiant Nave: the entrance hangs beside its start) */ const px = T * 0.6, X = V.sx(V.ent.x), Y = V.sy(V.ent.y); if (X > -9 * px && X < W + 9 * px && Y > -8 * px && Y < H + 8 * px) lay(c, PIC.entrance(pP(px * k * 0.8), 0, 0, 0.3), X, Y, px, 0, 0); }
     for (const f of onSky) { try { c.save(); f(c, V); } catch (e) {} finally { c.restore(); } }
     // a veil of the dark under the floors: they hang over a deep hollow
@@ -447,11 +464,11 @@ var CATH_SKY = (() => {
   function hookRelease() { try { if (typeof DunWorld === 'undefined' || !DunWorld.dropProps || DunWorld.dropProps.__cathsky) return; const od = DunWorld.dropProps; const f = function () { try { return od.apply(this, arguments); } finally { release(); LIVE = null; ARENA = null; EASE_ON = null; reset(); } }; for (const k in od) f[k] = od[k]; f.__cathsky = 1; DunWorld.dropProps = f; } catch (e) {} }
   if (!hookRift() && typeof setTimeout === 'function') setTimeout(() => { hookRift(); }, 0);
   if (HAS_W && window.CATH_PROPS && window.CATH_PROPS.onGround) window.CATH_PROPS.onGround.unshift(darkLight);   // (first: under everything else in the pass)
-  function warm(P) { if (off() || !P || !(P.T > 0) || !P.F) return []; const fid = P.F.fiend && P.F.fiend.id, land = fid && MINE[fid] ? MINE[fid] : LANDS[P.F.biome] ? P.F.biome : null; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T, jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
+  function warm(P) { if (off() || !P || !(P.T > 0) || !P.F) return []; const fid = P.F.fiend && P.F.fiend.id, land = fid && MINE[fid] ? MINE[fid] : LANDS[P.F.biome] ? P.F.biome : null; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T, jobs = [], job = f => { const bd = BLD; jobs.push(() => { const b0 = BLD; BLD = bd; try { f(); } catch (e) {} finally { BLD = b0; } }); };   /* v490 WV: each job warms its picture at its depth's blur */
     if (fid) return jobs;   // (a fight's sky is painted once, by the fight itself)
     job(() => voidTile(land, pP(T * k * 0.5)));
-    for (const it of L.items) { const D = DEP[it[2]], size = it[5] || 1; if (it[0] === 'rib') job(() => (RIBT[land] ? PIC.ribT(pP(T * k * 0.5), it[1], size, D.dim, land) : PIC.rib(pP(T * k * 0.5), it[1], size, D.dim))); else if (it[0] === 'eye') { for (let v = 0; v < 4; v++) job(() => PIC.eye(pP(T * size * k), v, 0, D.dim)); } else if (it[0] === 'world') job(() => PIC.world(pP(T * size * k * 0.9), it[1], 0, D.dim)); else job(() => PIC[it[0]](pP(T * size * k * (it[0] === 'district' ? 0.75 : 1)), it[1], 0, D.dim)); }
-    if (P.F.rift && !P.F.rift.gate && (P.F.rift.stage === 0 || isCoffin(P.F.rift.stage))) job(() => PIC.entrance(pP(T * 0.6 * k * 0.8), 0, 0, 0.3));
+    for (const it of L.items) { BLD = LBF[it[2]]; const D = DEP[it[2]], size = it[5] || 1; if (it[0] === 'rib') job(() => (RIBT[land] ? PIC.ribT(pP(T * k * 0.5), it[1], size, D.dim, land) : PIC.rib(pP(T * k * 0.5), it[1], size, D.dim))); else if (it[0] === 'eye') { for (let v = 0; v < 4; v++) job(() => PIC.eye(pP(T * size * k), v, 0, D.dim)); } else if (it[0] === 'world') job(() => PIC.world(pP(T * size * k * 0.9), it[1], 0, D.dim)); else job(() => PIC[it[0]](pP(T * size * k * (it[0] === 'district' ? 0.75 : 1)), it[1], 0, D.dim)); }
+    BLD = 0; if (P.F.rift && !P.F.rift.gate && (P.F.rift.stage === 0 || isCoffin(P.F.rift.stage))) job(() => PIC.entrance(pP(T * 0.6 * k * 0.8), 0, 0, 0.3));
     return jobs; }
 
   /* ======================= the arenas: each fight's cached sky ======================= */
@@ -528,12 +545,12 @@ var CATH_SKY = (() => {
     const clip = grow => { c.beginPath(); c.rect(-W * 4, -H * 4, W * 9, H * 9); c.save(); c.translate(cx, cy); c.scale(T, T); if (PC && PC.outline) PC.outline(c, id, R, grow, true); else { c.moveTo(R + grow, 0); c.arc(0, 0, R + grow, 0, TAU); c.closePath(); } c.restore(); c.clip('evenodd'); };
     // the sky: one copy, outside the platform and its falling rim
     const k = Math.min(1.5, dk), key = Math.round(W) + 'x' + Math.round(H) + '|' + k + '|' + insideStep() + ribStep() + stillStep() + orbStep(); let sk = ASKY[id];
-    if (!sk || sk.key !== key) { if (sk && sk.cv) sk.cv.width = sk.cv.height = 1; const t0 = now(), cv = mkc(W * k, H * k), g = cv.getContext('2d'); if (!g) { ASKY[id] = null; return; } g.scale(k, k); arenaScene(g, W, H, id, T); sk = ASKY[id] = { key, cv }; STATS.hd++; STATS.paintMs += now() - t0; }
-    c.save(); clip(1.3); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(sk.cv, 0, 0, c.canvas.width, c.canvas.height); c.restore();
-    const L = NEAR[id] || [], ox = cx - W / 2, oy = cy - H / 2, put = it => { const [name, v, dx, dy, s, f, fl] = it, sc = s * T * (0.55 + 0.45 * f), dim = f >= 1 ? (EV.inside > 0.5 ? 0.25 : 0) : clamp(1.15 - f * 1.25, 0.15, 0.6), P = PIC[name](pP(sc * dk), v, 0, Math.round(dim * 20) / 20); if (!P) return;
+    if (!sk || sk.key !== key) { if (sk && sk.cv) sk.cv.width = sk.cv.height = 1; const t0 = now(), cv = mkc(W * k, H * k), g = cv.getContext('2d'); if (!g) { ASKY[id] = null; return; } g.scale(k, k); arenaScene(g, W, H, id, T); let cv2 = cv; if (lbOn()) { const t1 = now(), sm = soften(cv, 1.6, false); if (sm && sm !== cv) { cv.width = cv.height = 1; cv2 = sm; STATS.blurred = (STATS.blurred || 0) + 1; } STATS.blurMs = (STATS.blurMs || 0) + now() - t1; } sk = ASKY[id] = { key, cv: cv2 }; STATS.hd++; STATS.paintMs += now() - t0; }   /* v490 WV: the arena's sky softened once (lens blur) */
+    c.save(); clip(1.3); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true; /* v490 WV */ c.drawImage(sk.cv, 0, 0, c.canvas.width, c.canvas.height); c.restore();
+    const L = NEAR[id] || [], ox = cx - W / 2, oy = cy - H / 2, put = it => { BLD = lbF(it[5]);   /* v490 WV */ const [name, v, dx, dy, s, f, fl] = it, sc = s * T * (0.55 + 0.45 * f), dim = f >= 1 ? (EV.inside > 0.5 ? 0.25 : 0) : clamp(1.15 - f * 1.25, 0.15, 0.6), P = PIC[name](pP(sc * dk), v, 0, Math.round(dim * 20) / 20); if (!P) return;
       const dw = P.w * sc, dh = P.h * sc, X = W / 2 + (ox + dx * T) * f, Y = H / 2 + (oy + dy * T) * f; if (X + dw / 2 < 0 || X - dw / 2 > W || Y < 0 || Y - dh > H) return;
       if (fl) { c.save(); c.translate(X, Y); c.scale(-1, 1); c.drawImage(P.cv, -dw / 2, -dh, dw, dh); c.restore(); } else c.drawImage(P.cv, X - dw / 2, Y - dh, dw, dh); STATS.near++; };
-    for (const it of L) if (it[5] < 1) put(it); c.restore();
+    for (const it of L) if (it[5] < 1) put(it); BLD = 0; /* v490 WV */ c.restore();
     // (on the platform's edge: the tall ones clipped at the coping, the short pinnacles laid whole)
     c.save(); clip(0.12); for (const it of L) if (it[5] >= 1 && !(it[0] === 'spire' && it[1])) put(it); c.restore(); for (const it of L) if (it[5] >= 1 && it[0] === 'spire' && it[1]) put(it); }
   function wrapOver(id) { try { const D = typeof FIEND_DEFS !== 'undefined' && FIEND_DEFS[id]; if (!D || D.__cathov) return; D.__cathov = 1; const oo = typeof D.overlay === 'function' ? D.overlay : null;

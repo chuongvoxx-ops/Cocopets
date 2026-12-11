@@ -243,6 +243,12 @@ void main() {
     dodge: [['s', 'M18.9 7.4A8.6 8.6 0 1 0 20.5 13.9'], ['s', 'M15.2 6.3l3.9 1.1-1 3.9']],
     star: [['f', 'M12 2.6l2.7 6.1 6.6.6-5 4.4 1.5 6.5L12 16.8l-5.8 3.4 1.5-6.5-5-4.4 6.6-.6z']],
     lock: [['f', 'M6.5 11h11a1.5 1.5 0 0 1 1.5 1.5v6A1.5 1.5 0 0 1 17.5 20h-11A1.5 1.5 0 0 1 5 18.5v-6A1.5 1.5 0 0 1 6.5 11z'], ['s', 'M8.5 11V8.2a3.5 3.5 0 0 1 7 0V11']],
+    /* v490 JB: the Jump button (20b4j): a hop (an arrow up off the ground), SUPER JUMP (two chevrons over a spring), ZIP (a trolley
+       on a cable), ZOOM (streaks into a gate ring) */
+    hop: [['s', 'M12 16.5V5.5'], ['s', 'M7.4 10.1L12 5.5l4.6 4.6'], ['s', 'M6.5 20.2h11']],
+    hop2: [['s', 'M6.8 10.2L12 5l5.2 5.2'], ['s', 'M6.8 15.2L12 10l5.2 5.2'], ['s', 'M6.5 20.6l2.2-1.5 2.2 1.5 2.2-1.5 2.2 1.5 2.2-1.5']],
+    zipl: [['s', 'M2.8 5.2l18.4 7.4'], ['f', 'M12 6.6a2.4 2.4 0 1 1 0 4.8a2.4 2.4 0 1 1 0-4.8z'], ['s', 'M12 11v5.2'], ['s', 'M8.6 16.6h6.8'], ['s', 'M4.5 19.8l3-1.2M9.5 21.2l3-1.2']],
+    zoomr: [['s', 'M16.6 6.8a5.2 5.2 0 1 1 0 10.4a5.2 5.2 0 1 1 0-10.4z'], ['f', 'M16.6 10.2a1.8 1.8 0 1 1 0 3.6a1.8 1.8 0 1 1 0-3.6z'], ['s', 'M2.6 9.3h7.6M1.8 12h9.4M2.6 14.7h7.6']],
   };
   const OWNP = {};
   function glyphParts(id) {
@@ -478,7 +484,7 @@ void main() {
     // (the small ones' stack: its first centred at 60% of the height as before, lifted (never above 46%) so a tall stack (long
     // descriptions wrapped) stays clear of the combat buttons)
     let ys = H * 0.6, first = true;
-    { let tot = 0, h0 = 0; for (const b of list) if (!b.big && (b.t || 0) < (b.life || 1.6)) { const p = bannerPic(b, W); if (!h0) h0 = p.h; tot += p.h + 6; } if (tot) ys = Math.max(H * 0.46 + h0 / 2, Math.min(ys, H - 226 - tot + h0 / 2 + 6)); }
+    { let tot = 0, h0 = 0; for (const b of list) if (!b.big && (b.t || 0) < (b.life || 1.6)) { const p = bannerPic(b, W); if (!h0) h0 = p.h; tot += p.h + 6; } if (tot) ys = Math.max(H * 0.46 + h0 / 2, Math.min(ys, H - 296 /* v490 JB: clear of the Jump button too (it sits 72 px over Dodge) */ - tot + h0 / 2 + 6)); }
     for (const b of list) {
       const ast = b.big && b.astral, life = b.life || 1.6, t = b.t || 0;
       const xa = ast ? clamp01((life - t) / 0.35) : clamp01((life - t) / (life * 0.2)), e = clamp01(t / (ast ? 0.16 : 0.22));

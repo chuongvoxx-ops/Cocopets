@@ -905,6 +905,8 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
      1111 a cliff face under an island's southern edge (uv.x across the run of columns, uv.y -1 its top .. 1 the drawn depth): v_q.x the run's middle (world x), v_q.y round(half width x 4) + 256 x round(drawn depth x 16), v_q.z round(the level's full depth x 16) + 256 x ends (1 the left end free, 2 the right) + 1024 x level; v_c the haze's colour: wet slate in strata, buttress columns lit from the left, a copper seam under the lip, the floor's gold circuit traces running on down it, an underside of hanging spires fading into the storm (lower islands hazier).
      1112 a part of a station or a pad, shaded in its matter (v_q.x mode + 16 x matter: 0 slate, 1 copper, 2 brass, 3 gunmetal, 4 copper cable (twisted), 5 live gold): mode 0 an upright column (uv.y -1 top .. 1 foot; v_q.z its top's share of its width), 1 a rod between two points (uv.x along, uv.y across; v_q.z its screen angle; v_q.y round(half length / half width x 10) x 4 + caps (1 the start round, 2 the end round)), 2 a disc (uv the unit disc; v_q.y its face: 0 plain, 1 a coiled storm pad seen from above, 2 a pulley wheel (v_q.z its turn), 3 a plate with the bolt emblem), 3 a ball, 4 a panel (uv -1..1; v_q.z 0 a top face, 1 a front face, 2 a side; v_q.y 0 plain, 1 gold circuit, 2 riveted), 5 a ring (a torus seen from above: its tube from radius v_q.z to 1).
      1113 a storm pad's light (uv the unit disc, an ellipse on the floor): v_q.x charge 0..1 + 10 x mode (0 a launcher: a spiral of current winding in, faster and brighter as it charges, crackling near full; 1 a zip station's boarding ring: a slow gold pulse; 2 a landing pad's target rings), v_q.y seed, v_q.z the burst 0..1 (a flash and a ring racing out).
+     v490 WV: 1111 / 1112 take a land (pal 0 storm slate + copper + brass, 1 the Radiant Nave's white marble + rose gold + pale gold, 2 the Eclipsed Crypt's obsidian + violet silver + silver: 1111 v_q.z + 4096 x pal, 1112 v_q.x + 128 x pal); 1112 disc face 4 a gate ring on its edge;
+     1115 a gate ring's membrane of energy (added; uv the unit disc in the ring's plane): v_q.x how ready, v_q.z a flash; 1116 the zooming machine's rail, ONE strip with Q.lstrip (added): a violet tube, chevrons of light running the way it last shot (v_q.x seed + 50: b -> a).
      1114 a launch's arc trail, added light, laid as ONE strip with Q.lstrip (no links, no beads): a gold-white core, two crackling filaments writhing about it, beads of light running to the head; v_q.x seed, v_q.y the share of the way to its head (its alpha per station fades the tail).
      (1112 mode 6: a soft shadow line on the ground, e.g. a cable's far below it: col its colour, v_c.a its darkness.)>*/
   if (v_k > 1109.5 && v_k < 1119.5) { float tt = u_t;
@@ -913,10 +915,12 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       float s = mix(mix(s00, s10, f.x), mix(s01, s11, f.x), f.y) / 31.0, h = mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y) / 31.0, tz = floor(v_q.z + 0.5);
       vec2 p = vec2(mod(tz, 1024.0), floor(tz / 1024.0 + 0.001)) + f;
       float as = s * 0.7 * (0.82 + 0.3 * n2(p * 0.45 + vec2(tt * 0.02, 0.0))), wi = n2(p * 0.3 + vec2(tt * 0.05, tt * 0.017)) * 0.66 + n2(p * 0.71 - vec2(tt * 0.03, tt * 0.05)) * 0.34, wi2 = n2(p * 0.9 - vec2(tt * 0.08, 0.0)), ah = h * (0.2 + 0.34 * smoothstep(0.35, 0.78, wi) + 0.08 * wi2);   /* (three plain noises, no fbm: the wash covers much of the screen) */
-      vec3 SH = vec3(0.01, 0.014, 0.024), HZ = col * (0.85 + 0.4 * smoothstep(0.5, 0.85, wi));
+      vec3 SH = col * 0.07, HZ = col * (0.85 + 0.4 * smoothstep(0.5, 0.85, wi));
       float A = clamp(ah + as * (1.0 - ah), 0.0, 0.95) * v_c.a; vec3 P = (HZ * ah + SH * as * (1.0 - ah)) * v_c.a;
       gl_FragColor = vec4(P, A); return; }
-    if (v_k < 1111.5) { float qy = floor(v_q.y + 0.5), hw = mod(qy, 256.0) / 4.0, H = floor(qy / 256.0 + 0.001) / 16.0, qz = floor(v_q.z + 0.5), D = max(mod(qz, 256.0) / 16.0, 0.3), fl = mod(floor(qz / 256.0 + 0.001), 4.0), lv = floor(qz / 1024.0 + 0.001);
+    if (v_k < 1111.5) { float qy = floor(v_q.y + 0.5), hw = mod(qy, 256.0) / 4.0, H = floor(qy / 256.0 + 0.001) / 16.0, qz = floor(v_q.z + 0.5), D = max(mod(qz, 256.0) / 16.0, 0.3), fl = mod(floor(qz / 256.0 + 0.001), 4.0), lv = mod(floor(qz / 1024.0 + 0.001), 4.0), pal = floor(qz / 4096.0 + 0.001);   /* (v490 WV: pal 0 the storm's slate, 1 the Radiant Nave's white marble, 2 the Eclipsed Crypt's obsidian) */
+      vec3 BASE = pal < 0.5 ? vec3(0.32, 0.36, 0.43) : pal < 1.5 ? vec3(0.86, 0.82, 0.85) : vec3(0.12, 0.1, 0.17), RIM = pal < 0.5 ? vec3(0.42, 0.52, 0.7) : pal < 1.5 ? vec3(1.0, 0.86, 0.93) : vec3(0.62, 0.5, 1.0), UC = pal < 0.5 ? vec3(0.15, 0.17, 0.22) : pal < 1.5 ? vec3(0.64, 0.54, 0.6) : vec3(0.035, 0.028, 0.06);
+      vec3 ULT = pal < 0.5 ? vec3(0.95, 0.68, 0.26) : pal < 1.5 ? vec3(1.0, 0.7, 0.86) : vec3(0.6, 0.45, 1.0), TRC = pal < 0.5 ? vec3(1.0, 0.84, 0.34) : pal < 1.5 ? vec3(1.0, 0.88, 0.62) : vec3(0.78, 0.68, 1.0), SEAM = pal < 0.5 ? vec3(0.66, 0.36, 0.19) : pal < 1.5 ? vec3(0.93, 0.64, 0.58) : vec3(0.6, 0.55, 0.82);
       float fx = v_q.x + u.x * hw, d = (u.y * 0.5 + 0.5) * H, eL = mod(fl, 2.0) > 0.5 ? fx - (v_q.x - hw) : 9.0, eR = fl > 1.5 ? (v_q.x + hw) - fx : 9.0, ee = min(eL, eR);
       float bs = fx / 2.7 + 0.37, bi = floor(bs), bf = fract(bs) - 0.5, bw = 0.2 + 0.07 * h1(vec2(bi, 3.1)), bp = exp(-sq(bf / bw)), dp = -2.0 * bf / (bw * bw) * bp;   /* (a buttress every ~2.7 tiles: its slope across lights its left side) */
       float bs2 = fx / 1.1 + 5.3, bp2 = exp(-sq((fract(bs2) - 0.5) / 0.2)) * h1(vec2(floor(bs2), 9.1));   /* (smaller roots between them) */
@@ -926,17 +930,17 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       float sh = clamp(d / max(bot, 0.3), 0.0, 1.0), wall = 1.0 - smoothstep(D * 0.36, D * 0.6, d);
       float strata = fbm(vec2(fx * 0.32 + 3.0, d * 2.4)), grain = n2(vec2(fx * 6.0, d * 10.0)), crack = 1.0 - smoothstep(0.0, 0.045, abs(n2(vec2(fx * 2.1, d * 0.8 + 4.0)) - 0.5));
       float band = smoothstep(0.42, 0.58, fract(d * 1.1 + strata * 0.9)) * 0.14, wet = smoothstep(0.55, 0.8, n2(vec2(fx * 3.0, d * 0.35 - tt * 0.15)));
-      vec3 C = vec3(0.32, 0.36, 0.43) * (0.72 + 0.42 * strata + 0.14 * grain - band);
+      vec3 C = BASE * (0.72 + 0.42 * strata + 0.14 * grain - band);
       float ln = exp(-sq((fract(d * 1.7 + strata * 0.7) - 0.5) / 0.07)); C *= 1.0 - 0.4 * ln * wall;   /* (the bedding lines of the slate) */
-      C *= clamp(0.34 + 0.72 * bp + clamp(dp * 0.075, -0.36, 0.52) + 0.14 * bp2, 0.18, 1.65) * (0.5 + 0.5 * smoothstep(0.0, 0.4, d));   /* (deep recesses between the buttresses, their lit left sides; the lip's shadow) */ C *= mix(1.0, 0.45, crack * 0.65 * wall); C += vec3(0.14, 0.16, 0.2) * wet * 0.4 * wall;
-      C += vec3(0.42, 0.52, 0.7) * 0.22 * clamp(dp * 0.04, 0.0, 1.0) * wall; C *= mix(1.0, 0.62, smoothstep(0.0, D * 0.8, d));   /* (a cool rim on each buttress's lit side; darker as it goes down) */
-      vec3 UND = vec3(0.15, 0.17, 0.22) * (0.7 + 0.6 * n2(vec2(fx * 3.1, d * 0.6 - fx)) + 0.5 * bp + clamp(dp * 0.05, -0.3, 0.4)) + vec3(0.95, 0.68, 0.26) * 0.2 * smoothstep(0.55, 1.0, sh) * (0.5 + 0.5 * n2(vec2(fx * 1.3, tt * 0.3))); C = mix(C, UND, (1.0 - wall) * 0.85);   /* (the underside catches the storm's gold from below) */
+      C *= clamp(0.34 + 0.72 * bp + clamp(dp * 0.075, -0.36, 0.52) + 0.14 * bp2, 0.18, 1.65) * (0.5 + 0.5 * smoothstep(0.0, 0.4, d));   /* (deep recesses between the buttresses, their lit left sides; the lip's shadow) */ C *= mix(1.0, 0.45, crack * 0.65 * wall); C += (pal > 1.5 ? vec3(0.42, 0.34, 0.8) * 1.6 : pal > 0.5 ? vec3(0.0) : vec3(0.14, 0.16, 0.2)) * wet * 0.4 * wall;
+      C += RIM * (pal > 1.5 ? 0.5 : 0.22) * clamp(dp * 0.04, 0.0, 1.0) * wall; C *= mix(1.0, pal > 0.5 && pal < 1.5 ? 0.78 : 0.62, smoothstep(0.0, D * 0.8, d));   /* (a cool rim on each buttress's lit side; darker as it goes down) */
+      vec3 UND = UC * (0.7 + 0.6 * n2(vec2(fx * 3.1, d * 0.6 - fx)) + 0.5 * bp + clamp(dp * 0.05, -0.3, 0.4)) + ULT * 0.2 * smoothstep(0.55, 1.0, sh) * (0.5 + 0.5 * n2(vec2(fx * 1.3, tt * 0.3))); C = mix(C, UND, (1.0 - wall) * 0.85);   /* (the underside catches the storm's gold from below) */
       float tr = exp(-sq((mod(fx, 6.0) - 1.5) / 0.035)) * (1.0 - smoothstep(0.1, D * 0.5, d)), pul = 0.5 + 0.5 * sin(d * 3.0 - tt * 2.2 + fx);
-      C = mix(C, vec3(1.0, 0.84, 0.34) * (0.8 + 0.3 * pul), tr * 0.9);
-      float cop = exp(-sq((d - 0.24) / 0.05)) * wall; C = mix(C, vec3(0.66, 0.36, 0.19) * (0.75 + 0.5 * clamp(0.5 - bf, 0.0, 1.0)), cop * 0.85);
+      C = mix(C, TRC * (0.8 + 0.3 * pul), tr * 0.9);
+      float cop = exp(-sq((d - 0.24) / 0.05)) * wall; C = mix(C, SEAM * (0.75 + 0.5 * clamp(0.5 - bf, 0.0, 1.0)), cop * 0.85);
       float hz = clamp(sh * (0.42 + 0.14 * (2.0 - lv)) + 0.07 * (2.0 - lv), 0.0, 0.85); C = mix(C, col, hz);
       a *= v_c.a; gl_FragColor = vec4(C * a, a); return; }
-    if (v_k < 1112.5) { float qx = floor(v_q.x + 0.5), md = mod(qx, 16.0), mt = floor(qx / 16.0 + 0.001), sd = v_q.y, a = 0.0; vec3 N = vec3(0.0, 0.0, 1.0); vec2 tp = u;
+    if (v_k < 1112.5) { float qx = floor(v_q.x + 0.5), md = mod(qx, 16.0), mt = mod(floor(qx / 16.0 + 0.001), 8.0), pal = floor(qx / 128.0 + 0.001), sd = v_q.y, a = 0.0;   /* (v490 WV: pal as 1111's: each matter in its land's own) */ vec3 N = vec3(0.0, 0.0, 1.0); vec2 tp = u;
       if (md < 0.5) { float w = mix(clamp(v_q.z, 0.05, 1.0), 1.0, u.y * 0.5 + 0.5), x = u.x / w; a = (1.0 - smoothstep(0.84, 1.0, abs(x))) * (1.0 - smoothstep(0.96, 1.0, abs(u.y))); N = vec3(x, 0.0, sqrt(max(0.0, 1.0 - x * x))); tp = vec2(x * 1.2, u.y * 3.0); }
       else if (md < 1.5) { float qq = floor(v_q.y + 0.5), cap = mod(qq, 4.0), asp = max(floor(qq / 4.0 + 0.001) / 10.0, 1.0), y = u.y, ax = u.x * asp; sd = 0.0;
         if ((u.x < 0.0 && mod(cap, 2.0) > 0.5) || (u.x > 0.0 && cap > 1.5)) { float cx = sign(u.x) * (asp - 1.0); if (abs(ax) > abs(cx)) y = length(vec2(ax - cx, u.y)); }
@@ -946,6 +950,8 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
           mt = r > 0.82 ? 2.0 : r < 0.22 ? 2.0 : coil > 0.5 ? 1.0 : 0.0; if (coil > 0.0 && r > 0.22 && r < 0.8) { float cs = (s - 0.5) / 0.22; N = normalize(vec3(u.x / max(r, 0.01) * cs * 0.8, 0.7 - u.y / max(r, 0.01) * cs * 0.5, 0.75)); } else if (r >= 0.22 && r <= 0.82) N = normalize(vec3(0.0, 0.62, 0.78)) * 0.7; }
         else if (fc > 1.5 && fc < 2.5) { float an = atan(u.y, u.x) + v_q.z, sp = pow(abs(cos(an * 3.0)), 18.0), gro = exp(-sq((r - 0.9) / 0.03));
           a *= step(0.76, r) + (1.0 - step(0.76, r)) * max(step(r, 0.3), smoothstep(0.3, 0.8, sp)); mt = 2.0; N = normalize(vec3(u.x * 0.3, -u.y * 0.3, 1.0)); if (r < 0.3) N = normalize(vec3(u.x, -u.y, 0.9)); N *= 1.0 - gro * 0.6; }
+        else if (fc > 3.5) { float t = (r - 0.72) / 0.28, an = atan(u.y, u.x); a *= smoothstep(-0.08, 0.06, t); float th = clamp(t, 0.0, 1.0) * 3.1416; N = normalize(vec3(u.x / max(r, 0.01), -u.y / max(r, 0.01), 0.0) * -cos(th) * 0.9 + vec3(0.0, 0.0, 1.0) * sin(th) + vec3(0.0, 0.25, 0.0));   /* (v490 WV, face 4: a gate ring standing on its edge (the quad's axes turn it): its tube, trims and runes) */
+          mt = abs(t - 0.12) < 0.07 || abs(t - 0.9) < 0.07 ? 1.0 : 0.0; if (abs(t - 0.5) < 0.12 && pow(abs(cos(an * 6.0)), 30.0) > 0.4) mt = 5.0; tp = vec2(an * 3.0, t * 2.0); }
         else if (fc > 2.5) { vec2 p = u; float dd = 9.0; vec2 A1 = vec2(-0.1, -0.62), B1 = vec2(0.16, -0.06), C1 = vec2(-0.1, 0.02), D1 = vec2(0.12, 0.64);
           vec2 e = B1 - A1, w2 = p - A1; dd = min(dd, length(w2 - e * clamp(dot(w2, e) / dot(e, e), 0.0, 1.0))); e = C1 - B1; w2 = p - B1; dd = min(dd, length(w2 - e * clamp(dot(w2, e) / dot(e, e), 0.0, 1.0))); e = D1 - C1; w2 = p - C1; dd = min(dd, length(w2 - e * clamp(dot(w2, e) / dot(e, e), 0.0, 1.0)));
           if (dd < 0.07 && r < 0.8) mt = 5.0; else if (r > 0.84) mt = 2.0; } }
@@ -960,15 +966,15 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       if (a < 0.004) { gl_FragColor = vec4(0.0); return; }
       vec3 L = normalize(vec3(-0.55, 0.62, 0.56)); N = normalize(N); vec3 R = reflect(-L, N); float dif = max(dot(N, L), 0.0), sp0 = max(R.z, 0.0);
       vec3 AMB = mix(vec3(0.06, 0.07, 0.095), vec3(0.19, 0.21, 0.27), N.y * 0.5 + 0.5), alb = vec3(0.29, 0.33, 0.39); float spc = 0.14, sp = 16.0, met = 0.0;
-      if (mt < 0.5) { alb *= 0.8 + 0.4 * fbm(tp * 2.5 + sd); }
-      else if (mt < 1.5) { float pat = smoothstep(0.6, 0.78, fbm(tp * 3.5 + sd * 3.0)); alb = mix(vec3(0.76, 0.41, 0.21), vec3(0.3, 0.58, 0.52), pat * 0.5); spc = 0.8 * (1.0 - pat * 0.6); sp = 26.0; met = 1.0 - pat; }
-      else if (mt < 2.5) { alb = vec3(0.88, 0.67, 0.31) * (0.92 + 0.12 * n2(tp * 6.0)); spc = 1.0; sp = 34.0; met = 1.0; }
-      else if (mt < 3.5) { alb = vec3(0.16, 0.17, 0.2); spc = 0.5; sp = 24.0; met = 0.6; }
-      else if (mt < 4.5) { alb = vec3(0.72, 0.4, 0.21) * (0.72 + 0.28 * sin(tp.x * 26.0 + tp.y * 3.0)); spc = 0.75; sp = 20.0; met = 0.8; }
+      if (mt < 0.5) { alb = pal < 0.5 ? alb : pal < 1.5 ? vec3(0.9, 0.86, 0.88) : vec3(0.06, 0.055, 0.09); alb *= 0.8 + 0.4 * fbm(tp * 2.5 + sd); if (pal > 1.5) { spc = 0.7; sp = 44.0; } }
+      else if (mt < 1.5) { float pat = smoothstep(0.6, 0.78, fbm(tp * 3.5 + sd * 3.0)) * step(pal, 0.5); alb = pal < 0.5 ? mix(vec3(0.76, 0.41, 0.21), vec3(0.3, 0.58, 0.52), pat * 0.5) : pal < 1.5 ? vec3(0.93, 0.66, 0.58) : vec3(0.62, 0.58, 0.82); spc = 0.8 * (1.0 - pat * 0.6); sp = 26.0; met = 1.0 - pat; }
+      else if (mt < 2.5) { alb = (pal < 0.5 ? vec3(0.88, 0.67, 0.31) : pal < 1.5 ? vec3(0.98, 0.85, 0.6) : vec3(0.8, 0.8, 0.9)) * (0.92 + 0.12 * n2(tp * 6.0)); spc = 1.0; sp = 34.0; met = 1.0; }
+      else if (mt < 3.5) { alb = pal < 0.5 ? vec3(0.16, 0.17, 0.2) : pal < 1.5 ? vec3(0.9, 0.88, 0.93) : vec3(0.04, 0.03, 0.06); spc = pal > 1.5 ? 0.9 : 0.5; sp = pal > 1.5 ? 60.0 : 24.0; met = pal > 0.5 && pal < 1.5 ? 0.3 : 0.6; }
+      else if (mt < 4.5) { alb = (pal < 0.5 ? vec3(0.72, 0.4, 0.21) : pal < 1.5 ? vec3(0.93, 0.66, 0.58) : vec3(0.64, 0.6, 0.86)) * (0.72 + 0.28 * sin(tp.x * 26.0 + tp.y * 3.0)); spc = 0.75; sp = 20.0; met = 0.8; }
       vec3 ENV = mix(vec3(0.06, 0.07, 0.1), vec3(0.55, 0.6, 0.72), smoothstep(-0.3, 0.9, R.y)) + vec3(0.9, 0.7, 0.3) * 0.25 * smoothstep(0.2, -0.8, R.y);
       vec3 C = alb * (AMB * (1.6 - met * 0.9) + dif * vec3(1.06, 1.02, 0.97) * (1.0 - met * 0.35)) + alb * ENV * met * 0.55 + spc * pow(sp0, sp) * mix(vec3(1.0), alb, met * 0.5);
-      C += vec3(1.0, 0.8, 0.35) * pow(1.0 - clamp(N.z, 0.0, 1.0), 3.0) * clamp(-N.y + 0.3, 0.0, 1.0) * 0.22;   /* (the circuits' gold under it, catching its lower rims) */
-      if (mt > 4.5) C = vec3(1.0, 0.85, 0.36) * (1.05 + 0.15 * sin(tt * 3.0 + sd));
+      C += (pal < 0.5 ? vec3(1.0, 0.8, 0.35) : pal < 1.5 ? vec3(1.0, 0.72, 0.86) : vec3(0.7, 0.55, 1.0)) * pow(1.0 - clamp(N.z, 0.0, 1.0), 3.0) * clamp(-N.y + 0.3, 0.0, 1.0) * 0.22;   /* (the circuits' gold under it, catching its lower rims) */
+      if (mt > 4.5) C = (pal < 0.5 ? vec3(1.0, 0.85, 0.36) : pal < 1.5 ? vec3(1.0, 0.8, 0.92) : vec3(0.76, 0.64, 1.0)) * (1.05 + 0.15 * sin(tt * 3.0 + sd));
       C *= col; a *= v_c.a; gl_FragColor = vec4(C * a, a); return; }
     if (v_k < 1113.5) { float qx = v_q.x, md = floor(qx / 10.0 + 0.001), ch = clamp(qx - md * 10.0, 0.0, 1.0), bu = v_q.z, an = atan(u.y, u.x), sd = v_q.y * 13.0, fe = 1.0 - smoothstep(0.86, 1.0, r); vec3 G = col, W = vec3(1.0, 0.98, 0.86), Lc = vec3(0.0);
       if (md < 0.5) { float sw = an / 6.2832 + r * 2.4 - tt * (0.3 + 2.4 * ch * ch), arm = pow(0.5 + 0.5 * cos(sw * 6.2832 * 3.0), 6.0) * smoothstep(0.14, 0.36, r) * (1.0 - smoothstep(0.76, 0.9, r));
@@ -985,6 +991,14 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       float fl = step(0.3, h1(vec2(floor(tt * 24.0), sd))), thr = exp(-fs * fs / 0.006) * (0.55 + 0.45 * fl), thr2 = exp(-fs2 * fs2 / 0.004) * (1.0 - fl) * 0.7;
       float core = exp(-s * s / 0.03), glo = exp(-s * s / 0.3), bead = pow(0.5 + 0.5 * sin(ar * 2.4 - tt * 11.0 + sd), 14.0) * core;
       vec3 W = vec3(1.0, 0.98, 0.88), Lc = col * (glo * 0.32 + core * 0.5 + (thr + thr2) * 0.55) + W * (core * (0.35 + 0.4 * al) + bead * 0.7 + (thr + thr2) * 0.3);
+      Lc = min(Lc * fe * v_c.a, vec3(1.0)); gl_FragColor = vec4(Lc, max(max(Lc.r, Lc.g), Lc.b)); return; }
+    if (v_k < 1115.5) { float qx = v_q.x, rdy = clamp(qx, 0.0, 1.0), fla = clamp(v_q.z, 0.0, 1.0), sd = v_q.y * 9.0, an = atan(u.y, u.x), s = r / 0.74;   /* (v490 WV 1115: a gate ring's membrane, uv the unit disc in the ring's plane (the quad's axes): v_q.x how ready 0..1, v_q.y seed, v_q.z a flash 0..1) */
+      float ins = 1.0 - smoothstep(0.86, 1.0, s), sw = an + s * 3.2 - tt * (0.8 + 2.2 * rdy), arms = pow(0.5 + 0.5 * cos(sw * 3.0), 5.0) * smoothstep(0.1, 0.6, s), fog = fbm(vec2(cos(sw), sin(sw)) * 1.4 * s + sd), core = exp(-s * s * 3.0), lip = exp(-sq((s - 0.95) / 0.06));
+      vec3 W = vec3(0.96, 0.92, 1.0), Lc = (col * (fog * 0.22 + arms * (0.18 + 0.4 * rdy) + core * (0.12 + 0.3 * rdy)) + W * core * rdy * 0.25) * ins + col * lip * (0.35 + 0.4 * rdy) + W * fla * (exp(-s * s * 1.5) * 0.9 + lip * 0.6);
+      Lc = min(Lc * v_c.a, vec3(1.0)); gl_FragColor = vec4(Lc, max(max(Lc.r, Lc.g), Lc.b)); return; }
+    if (v_k < 1116.5) { float s = u.y, ar = u.x, q0 = v_q.x, dir = q0 > 49.5 ? -1.0 : 1.0, sd = mod(q0, 50.0), al = clamp(v_q.y, 0.0, 1.0), fe = 1.0 - smoothstep(0.86, 1.0, abs(s));   /* (v490 WV 1116: the zooming machine's rail, ONE strip (Q.lstrip): a tube of violet energy: two bright walls, a faint core, chevrons of light running along it (v_q.x seed + 50 for the way b -> a)) */
+      float wall = exp(-sq((abs(s) - 0.78) / 0.07)), inner = exp(-s * s / 0.35) * 0.25, fl = n2(vec2(ar * 0.9 - tt * 3.0 * dir, sd)), chev = pow(0.5 + 0.5 * sin((ar - abs(s) * 0.9 * dir) * 2.2 - tt * 9.0 * dir + sd), 10.0) * (1.0 - smoothstep(0.55, 0.85, abs(s)));
+      vec3 W = vec3(0.95, 0.92, 1.0), Lc = col * (wall * (0.45 + 0.25 * fl) + inner * (0.6 + 0.4 * fl) + chev * 0.5) + W * (wall * 0.18 + chev * 0.35);
       Lc = min(Lc * fe * v_c.a, vec3(1.0)); gl_FragColor = vec4(Lc, max(max(Lc.r, Lc.g), Lc.b)); return; }
     gl_FragColor = vec4(0.0); return; }
   /*</WV-FX>*/

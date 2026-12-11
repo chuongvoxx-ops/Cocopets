@@ -1,4 +1,4 @@
-// v488 WV: checks for the Storm Belfry's level / device pictures (20zzk3e-storm-isles-gl.js).
+// v488 WV: checks for the Storm Belfry's level / device pictures (20zzk3e-storm-isles-gl.js). v490 WV: STAGE=light|dark|storm (default storm); rides zip / launch / zoom.
 //   HTML=<test.html> /home/claude/work/slot.sh node tests/_wv-check.js [gl|nogl|lowfx|others]
 //   gl     : stage 6 on the GPU path: my hooks run (1 ground + 1 over pass a frame, no pass of mine), painter quads a frame with and
 //            without my layer (window.__WV = 0), a zip ride and a launch ridden through CATH_ISLES.go, 0 page errors, the bake and
@@ -16,7 +16,7 @@ const mode = process.argv[2] || 'gl'; let fails = 0; const ok = (c, m) => { cons
     await T.M(() => { const P = window.__pp; if (P.arc.open) P.closeArcade(true); P.st.energy = 100; P.riftState().prog.choir = 0; P.openMap(); P.dun.setMapTab('rift', true); P.startRift('choir', 0); });
     await T.page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 600000 }); await T.M(() => window.__pp.beginPlay()); await T.page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 600000 }); await T.run(1.5);
     ok(true, 'rift 11 stage 0 plays'); ok(T.errors.length === 0, 'page errors: ' + JSON.stringify(T.errors.slice(0, 3))); await T.browser.close(); process.exit(fails ? 1 : 0); }
-  await T.stage('storm'); await T.run(4);
+  await T.stage(process.env.STAGE || 'storm'); await T.run(4);
   const S0 = await T.M(() => { const S = CATH_ISLES.cur(); return { isles: S.I.list.map(l => l.level), devs: S.devs.map(d => d.kind), art: !!(CATH_ISLES.art && CATH_ISLES.art.wv) }; });
   console.log(JSON.stringify(S0)); ok(S0.art, 'CATH_ISLES.art is mine');
   if (mode !== 'nogl') {
@@ -29,12 +29,12 @@ const mode = process.argv[2] || 'gl'; let fails = 0; const ok = (c, m) => { cons
     console.log(JSON.stringify(q)); ok(q.on.gp <= 1.01 && q.on.op <= 1.01, `one ground + one over pass a frame (${q.on.gp} / ${q.on.op})`); ok(q.on.quads - q.off.quads < 900, `my quads a frame ~${q.on.quads - q.off.quads} (on ${q.on.quads}, off ${q.off.quads})`);
   }
   // both rides, through the gameplay's own test hook
-  for (const kind of ['zip', 'launch']) {
+  for (const kind of ['zip', 'launch', 'zoom']) {
     const r = await T.M(async kind => { const D = window.__pp.arc.game._dbg, S = CATH_ISLES.cur(), d = S.devs.find(x => x.kind === kind); if (!d) return { none: true }; const fr = () => new Promise(r => requestAnimationFrame(r)); CATH_ISLES.go(d.id, 'a'); const t0 = D.g.t; let maxP = 0, rode = false, tr = 0;
       let dq0 = CATH_SKY.stats.darkQuads, dqMin = 1e9, dqMax = 0;
       while (D.g.t - t0 < 9) { await fr(); { const dq = CATH_SKY.stats.darkQuads; if (D.me.ride) { dqMin = Math.min(dqMin, dq - dq0); dqMax = Math.max(dqMax, dq - dq0); } dq0 = dq; } if (D.me.ride) rode = true; maxP = Math.max(maxP, STORM_ISLES_GL.P.length); const T2 = STORM_ISLES_GL.TR.get(d); if (T2) tr = Math.max(tr, T2.pts.length / 3); if (rode && !D.me.ride) break; }
-      return { rode, done: !D.me.ride, maxSparks: maxP, trail: tr, secs: +(D.g.t - t0).toFixed(1), skyQuads: [dqMin, dqMax] }; }, kind);
-    console.log(kind, JSON.stringify(r)); if (!r.none) { ok(r.rode && r.done, `${kind}: ridden to the far end (${r.secs} s)`); if (kind === 'launch') ok(r.trail > 5, `launch: a trail recorded (${r.trail} points)`); if (mode === 'lowfx') ok(r.maxSparks <= 50, `lowFx: sparks capped (${r.maxSparks})`); if (mode === 'gl') ok(r.skyQuads[0] > 0, `${kind}: the abyss's clouds laid in every ride frame (quads a frame ${r.skyQuads[0]}..${r.skyQuads[1]})`); }
+      return { rode, done: !D.me.ride, hop: D.me.hopSq || 0, maxSparks: maxP, trail: tr, secs: +(D.g.t - t0).toFixed(1), skyQuads: [dqMin, dqMax] }; }, kind);
+    console.log(kind, JSON.stringify(r)); if (!r.none) { ok(r.rode && r.done, `${kind}: ridden to the far end (${r.secs} s)`); if (kind === 'launch') ok(r.trail > 5, `launch: a trail recorded (${r.trail} points)`); if (kind === 'zoom') ok(r.hop === 0, `zoom: the pet's stretch set back after the ride (${r.hop})`); if (mode === 'lowfx') ok(r.maxSparks <= 50, `lowFx: sparks capped (${r.maxSparks})`); if (mode === 'gl') ok(r.skyQuads[0] > 0, `${kind}: the abyss's clouds laid in every ride frame (quads a frame ${r.skyQuads[0]}..${r.skyQuads[1]})`); }
   }
   if (mode === 'nogl') { const s = await T.M(() => STORM_ISLES_GL.STATS); ok(s.g2d > 0 && s.o2d > 0 && s.e2d > 0 && s.frames === 0, `plain 2D drawn (ground ${s.g2d}, ends ${s.e2d}, over ${s.o2d}), no GPU frames`); }
   else { const s = await T.M(() => STORM_ISLES_GL.STATS); ok(s.frames > 0 && s.g2d === 0, `GPU frames ${s.frames}, no 2D`); }
