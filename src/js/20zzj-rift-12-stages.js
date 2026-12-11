@@ -298,7 +298,10 @@ const CATH_RITUAL = {};
     /* ---- the two rooms: down the stair into the city, back up the return threshold ---- */
     function spawnCity() { if (S.packsUp) return; S.packsUp = true; const sw = DC.SW, se = DC.SE, put = (type, o, dx, dy, list, D) => { const m = spawnAt(X, type, { x: o.x + dx, y: o.y + dy }, list, false, D === 'SW' ? 1221 : 1222); m.cathD = D; return m; };
       put('coffinrunner', sw, 0, 1.6, packSW, 'SW'); put('paradoxmite', sw, -1.6, -0.8, packSW, 'SW'); put('paradoxmite', sw, 1.6, -0.8, packSW, 'SW'); put('paradoxmite', sw, 0, -1.8, packSW, 'SW');
-      put('worldleech', se, 0.9, 1.3, packSE, 'SE'); put('choirlessmouth', se, -1.6, 0.6, packSE, 'SE'); put('paradoxmite', se, 1.5, -1.2, packSE, 'SE'); put('paradoxmite', se, -1.2, -1.6, packSE, 'SE'); }
+      put('worldleech', se, 0.9, 1.3, packSE, 'SE'); put('choirlessmouth', se, -1.6, 0.6, packSE, 'SE'); put('paradoxmite', se, 1.5, -1.2, packSE, 'SE'); put('paradoxmite', se, -1.2, -1.6, packSE, 'SE');
+      // v487 YC: both district packs doubled (4 -> 8), the second half a step outside the first
+      put('coffinrunner', sw, -2.6, 2.4, packSW, 'SW'); put('paradoxmite', sw, -3.0, -1.4, packSW, 'SW'); put('paradoxmite', sw, 3.0, -1.4, packSW, 'SW'); put('unbornpilgrim', sw, 2.6, 2.4, packSW, 'SW');
+      put('worldleech', se, 2.8, 2.0, packSE, 'SE'); put('unbornpilgrim', se, -3.0, 1.8, packSE, 'SE'); put('paradoxmite', se, 3.0, -2.2, packSE, 'SE'); put('paradoxmite', se, -2.6, -2.8, packSE, 'SE'); }
     function descend() { const first = !S.open; S.open = true; if (first) { X.shake(4, 0.5); sfx(X, 'crash'); X.banner('THE COFFIN OPENS', 'A stair goes down into the model: walk the city as you assembled it', PAL.GOLD_HI, 3, true, true); }
       S.busy = true; X.after(first ? 1.1 : 0.15, () => { S.busy = false; if (me.dead) return; spawnCity(); S.where = 'city'; sky('city', 1); S.descents++; me.x = arrive.x; me.y = arrive.y; me.vx = me.vy = 0; X.flash(0.5, '#0B0812');
         if (S.descents === 1) X.banner('THE CITY INSIDE THE COFFIN', 'The districts stand as the model stands. Lit joints carry the street across; the stair behind you always leads back', PAL.MINT, 4, true, true); }); }
@@ -426,7 +429,7 @@ const CATH_RITUAL = {};
     return mod;
   }
   CATH_STAGES.COFFIN = { name: 'The City Inside the Coffin', goal: 'Join the model city\'s street, then walk it', how: 'A model city lies in an open black coffin in the gallery: four square districts, each with an L-shaped main street, and beyond the four windows the same districts hang at full size. Clear the gallery\'s guards (two mites, a mouth, a pilgrim), then work the model. Stand at a district\'s plinth: the model and the small diagram preview BOTH changes (this district a quarter turn clockwise, the next one round the square a quarter turn back); hold still to confirm. The mint socket beside a plinth sets the Resonance anchor on that district: an anchored district is not turned by its neighbour, and cannot be turned itself until the anchor is lifted or moved (only one anchor). Undo and Reset stand at the coffin\'s head. Joints light where two street ends meet; join the street from the entrance (west of the north-west district) through the bell seal (south-west) and the open-eye seal (south-east) to the exit (east of the north-east district). The stair at the coffin\'s foot goes down into the city at full size: walk your route, defeat each seal\'s guards (a leech tethers the open-eye seal until it is down) and collect both seals. You may come back up at any time to adjust the model: collected seals stay collected. Both seals and both districts clear: the cathedral doors open.',
-    cathKeep: [[20.5, 11.5, 9.5], [73, 15, 23]], layout: CF_LAYOUT, legend: { E: {}, q: { mons: ['paradoxmite'] }, o: { mons: ['choirlessmouth'] }, p: { mons: ['unbornpilgrim'] } }, make: makeCoffin };
+    cathKeep: [[20.5, 11.5, 9.5], [73, 15, 23]], layout: CF_LAYOUT, legend: { E: {}, q: { mons: ['paradoxmite', 'paradoxmite'] }, o: { mons: ['choirlessmouth', 'paradoxmite'] }, p: { mons: ['unbornpilgrim', 'unbornpilgrim'] } }, make: makeCoffin };   // v487 YC: the gallery's guards doubled (4 -> 8; the second at the mouth's mark a mite, so the gallery holds one bowl)
 
   /* ======================= THE ORRERY OF STILLBORN WORLDS ======================= */
   const OR = { W: 45, H: 49, C: [22.5, 25.5], RO: 13.3, RI: 7.6, RD: 3.7, RS: 10.45, LOBE: 15.4, LR: 3.7,
@@ -477,8 +480,9 @@ const CATH_RITUAL = {};
     /* ---- the guards: two leeches and two mouths at the first inspection dais (west), a runner, a pilgrim and two mites on the storage side (east) ---- */
     const packA = [], packB = [], defs = []; let PA = null, PB = null, PD = null;
     const mkPack = (types, at, list, tag) => { if (CA && CA.pack) { const P = CA.pack(X, types, { x: at[0][0], y: at[0][1], at, tag }); for (const m of P.mons) list.push(m); return P; } types.forEach((t, j) => spawnAt(X, t, { x: at[j][0], y: at[j][1] }, list, false, 1230)); return null; };
-    PA = mkPack(['worldleech', 'worldleech', 'choirlessmouth', 'choirlessmouth'], [[C0.x - 13.2, C0.y - 1.6], [C0.x - 13.2, C0.y + 1.6], [C0.x - 10.2, C0.y - 3.2], [C0.x - 10.2, C0.y + 3.2]], packA, 'A');
-    PB = mkPack(['coffinrunner', 'unbornpilgrim', 'paradoxmite', 'paradoxmite'], [[C0.x + 10.4, C0.y], [C0.x + 12.6, C0.y - 2], [C0.x + 9.6, C0.y - 3.4], [C0.x + 9.6, C0.y + 3.4]], packB, 'B');
+    // v487 YC: the orrery's three packs doubled (4 -> 8 each; the extras stand a step off the authored spots, CATH.pack)
+    PA = mkPack(['worldleech', 'worldleech', 'choirlessmouth', 'choirlessmouth', 'worldleech', 'paradoxmite', 'unbornpilgrim', 'paradoxmite'],[[C0.x - 13.2, C0.y - 1.6], [C0.x - 13.2, C0.y + 1.6], [C0.x - 10.2, C0.y - 3.2], [C0.x - 10.2, C0.y + 3.2]], packA, 'A');
+    PB = mkPack(['coffinrunner', 'unbornpilgrim', 'paradoxmite', 'paradoxmite', 'coffinrunner', 'unbornpilgrim', 'paradoxmite', 'paradoxmite'],[[C0.x + 10.4, C0.y], [C0.x + 12.6, C0.y - 2], [C0.x + 9.6, C0.y - 3.4], [C0.x + 9.6, C0.y + 3.4]], packB, 'B');
     g.total = X.mons.length;
     const guardsLeft = () => alive(packA).length + alive(packB).length;
     function close() { S.closed = true; S.carry = null; for (const p of plinths) p.obj.immune = true; for (const id of WIDS) if (S.pos[id].at === 'carry') home(id);
@@ -487,7 +491,7 @@ const CATH_RITUAL = {};
       X.banner('THE CIRCUIT CLOSES', 'The giant worlds begin to turn overhead. Its keepers come: two leeches for opposite sockets, two mites for you. Defeat all four', PAL.MINT, 4, true, true); sfx(X, 'fanfare');
       // the last defence: finite, four in all
       const a = sockets[0], b = sockets[2], out = (s, k) => [C0.x + Math.cos(s.a) * (OR.RS + k), C0.y + Math.sin(s.a) * (OR.RS + k)];
-      PD = mkPack(['worldleech', 'worldleech', 'paradoxmite', 'paradoxmite'], [out(a, 2.2), out(b, 2.2), [C0.x - 1.5, C0.y + 9.6], [C0.x + 1.5, C0.y - 9.6]], defs, 'D'); for (const m of defs) { m.aggro = true; } g.total = X.mons.length; }
+      PD = mkPack(['worldleech', 'worldleech', 'paradoxmite', 'paradoxmite', 'worldleech', 'worldleech', 'paradoxmite', 'paradoxmite'] /* v487 YC: doubled */,[out(a, 2.2), out(b, 2.2), [C0.x - 1.5, C0.y + 9.6], [C0.x + 1.5, C0.y - 9.6]], defs, 'D'); for (const m of defs) { m.aggro = true; } g.total = X.mons.length; }
     function win() { S.done = true; self.done = true; for (let i = 0; i < 4; i++) S.charge[i] = 1; for (const s of sockets) s.obj.immune = true;
       X.banner('THE OBSERVATORY LIVES', 'A tiny working cosmos: a bridge forms to the north, and the giant Seed opens like a flower', PAL.MINT, 3.6, true, true); sfx(X, 'fanfare'); X.shake(3, 0.4);
       const rows = [...new Set(bridgeT.map(t => t.ty))].sort((p, q) => q - p); rows.forEach((ty, k) => X.after(0.4 + k * 0.22, () => { for (const t of bridgeT) if (t.ty === ty) X.setTile(t.tx, t.ty, T_BRIDGE); X.retile(); X.ring(C0.x, ty + 0.5, 0.2, 1.6, 0.3, PAL.MINT, 0.3); sfx(X, 'thud'); }));

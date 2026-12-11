@@ -1,3 +1,4 @@
+// v487 YC: eight stages now (the FUNERAL dropped): sections 1 / 4, beasts 2 / 5 / 7 (Orryg 7), dungeons 0 / 3 / 6 unchanged.
 // v485 YC: Rift 12 has nine stages: its three elemental dungeons (0 Light, 3 Dark, 6 Thunder: kind 'fight', played by KD's own
 // player as every rift's fight floors are) before the sections (1, 4, 7) and the beasts (2, 5, 8); the practised player's stage
 // numbers follow. TUNE also takes "stages": { "<i>": { any stage entry keys, e.g. "cathK": { "hp": 1.1, "dmg": 0.9 } } }.
@@ -157,17 +158,18 @@ function installPlan(HOLD_ATK) {
     // (the report: each wound act's outcome: returned, missed, or cut short by a phase change)
     { const A = M.A && M.A.kind === 'wound' ? M.A : null; if (KD.wA && KD.wA !== A) { const W = KD.wA; KD.wo = KD.wo || { ok: 0, miss: 0, cut: 0 }; if (M.stat.woundOk > KD.wOk0) KD.wo.ok++; else if (D.FD.S.phase !== KD.wPh) KD.wo.cut++; else KD.wo.miss++; KD.wA = null; void W; }
       if (A && !KD.wA) { KD.wA = A; KD.wOk0 = M.stat.woundOk; KD.wPh = D.FD.S.phase; } }
-    if (Rr && Rr.S && Rr.S.mode === 'run') return ritualRun(D, me, Rr);
+    void Rr;   /* v487 ZO: no ritual in his phase 3 any more (Return to the Heart: a pedestal, below) */
     if (F && F.ov && (F.ov.st === 'charge' || F.ov.st === 'echo')) { if (F.pylons.some(p => p.blocked)) { const L = D.mons.filter(q => alive(q) && q.type === 'worldleech'); if (L.length) return fight(me, L); } return pylonAt(F); }
     if (KD.TRACE && M.A && M.A.kind === 'wound' && P && (!KD.trT || KD.t - KD.trT > 0.4)) { KD.trT = KD.t; const pv = P.pv.wound; let w = null; try { w = pv ? P.solve(pv.src, pv.entry, pv.targets, 'wound') : 'nopv'; } catch (e) { w = 'err'; } (KD.trace = KD.trace || []).push([+KD.t.toFixed(1), +M.A.t.toFixed(1), +M.A.T.toFixed(1), P.pair, w, P.armed ? 1 : 0, P.locked ? 1 : 0, +me.x.toFixed(1), +me.y.toFixed(1), P.peds.map(p => (p.near ? 'N' : '-') + p.ch.toFixed(2) + '/' + p.cool.toFixed(1)).join(' '), +(Math.abs(me.vx || 0) + Math.abs(me.vy || 0)).toFixed(2), M.stat.woundOk]); }
     if (M.A && M.A.kind === 'wound' && P && P.armed && !P.locked) return pedFor(P, 'wound', 'wound', me);
+    if (M.A && M.A.kind === 'heart' && P && P.armed && !P.locked) return pedFor(P, 'heart', 'heart', me);   /* v487 ZO: Return to the Heart, as the wound */
     return orrygDodge(D, me, M);   /* v486 ZO: between his mechanics, his direct attacks read */ }
   KD.plan = D => { if (KD.rift !== 'threshold') return null; const R = D.RIFT, me = D.me, st = KD.stage; if (!R || !R.self) return null; const mod = R.self.mod || {};
     { let n = 0; for (const q of D.mons) if (alive(q) && !q.boss && !(D.FD && D.FD.S && D.FD.S.m === q)) n++; if (n > (KD.maxAdds || 0)) KD.maxAdds = n; }
     const FS = D.FD && D.FD.S; if (FS && FS.phase !== KD.ph) { KD.ph = FS.phase; (KD.phT = KD.phT || []).push(+KD.t.toFixed(1)); }
-    const pl = st === 1 ? coffin(D, me, mod, R) : st === 2 ? irix(D, me) : st === 4 ? orrery(D, me, mod, R) : st === 5 ? ulthess(D, me) : st === 7 ? funeral(D, me, mod, R) : st === 8 ? orryg(D, me, mod) : null;   // v485 YC: the nine stages (0 / 3 / 6, the dungeons: KD's own player)
+    const pl = st === 1 ? coffin(D, me, mod, R) : st === 2 ? irix(D, me) : st === 4 ? orrery(D, me, mod, R) : st === 5 ? ulthess(D, me) : st === 7 ? orryg(D, me, mod) : null;   // v485 YC: the stages (0 / 3 / 6, the dungeons: KD's own player); v487 YC: eight, the FUNERAL dropped (funeral() kept for its code), Orryg 7
     // (ADDS=1, an option, off by default: in a boss fight, an add within 3.5 tiles is struck when no counter is due)
-    if (!pl && KD.ADDS && (st === 2 || st === 5 || st === 8) /* v485 YC */) { const L = D.mons.filter(q => alive(q) && !q.boss && !(D.FD && D.FD.S && D.FD.S.m === q) && dist(q, me) < 3.5); if (L.length) return fight(me, L); }
+    if (!pl && KD.ADDS && (st === 2 || st === 5 || st === 7) /* v485 YC; v487 YC: Orryg 7 */) { const L = D.mons.filter(q => alive(q) && !q.boss && !(D.FD && D.FD.S && D.FD.S.m === q) && dist(q, me) < 3.5); if (L.length) return fight(me, L); }
     return pl; };
   // what the report reads: the boss's own tallies (numbers only), its phases' start times, the section's
   KD.ext = D => { const o = { phT: KD.phT || null, maxMons: KD.maxAdds || 0, trace: KD.trace || undefined, wo: KD.wo || undefined }, M = memOf(D); if (M && M.stat) for (const k in M.stat) if (typeof M.stat[k] === 'number') o[k] = M.stat[k];

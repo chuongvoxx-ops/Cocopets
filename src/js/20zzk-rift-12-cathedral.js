@@ -259,9 +259,11 @@ const CATH = { PAL: { BONE: '#E5DFC9', BONE_HI: '#FBF7EA', BONE_D: '#A9A28C', PL
     c.restore(); icon(c, 'tooth' + (1 + (q.sym % 3)), Xs, Ys - T * 1.36, T * 0.42, k > 0.3 ? V.symHi : V.sym); if (k > 0.05) glow(c, Xs, Ys - T * 0.45, T * 1.1, V.in1, 0.5 * k); }
 
   /* ---- packs ---- */
-  function pack(X, types, o) { o = o || {}; const C = ctx(X), max = o.max || 6; types = types.slice(0, max);
+  // v487 YC: a section's pack may now hold up to twelve (the user asked for the packs doubled); a boss passes its own max (4)
+  function pack(X, types, o) { o = o || {}; const C = ctx(X), max = o.max || 12; types = types.slice(0, max);
     const Pk = { id: 400 + (C.packN++), tag: o.tag || '', mons: [], done: false, onClear: o.onClear || null, x: o.x, y: o.y };
-    types.forEach((t, j) => { const a = j / types.length * TAU + (o.rot || 0), R0 = o.r == null ? 1.6 : o.r, at = o.at && o.at[j], px = at ? at[0] : o.x + Math.cos(a) * R0, py = at ? at[1] : o.y + Math.sin(a) * R0, q = (X.freeSpot && X.freeSpot(px, py, 0.4)) || { x: px, y: py };
+    types.forEach((t, j) => { const a = j / types.length * TAU + (o.rot || 0), R0 = o.r == null ? 1.6 : o.r, nA = o.at ? o.at.length : 0, a0 = nA && j >= nA ? o.at[j % nA] : null,   /* (v487 YC: more monsters than authored spots: each extra one stands a step off the spot it shares) */
+      at = o.at && (o.at[j] || (a0 && [a0[0] + Math.cos(j * 2.4) * 1.1, a0[1] + Math.sin(j * 2.4) * 1.1])), px = at ? at[0] : o.x + Math.cos(a) * R0, py = at ? at[1] : o.y + Math.sin(a) * R0, q = (X.freeSpot && X.freeSpot(px, py, 0.4)) || { x: px, y: py };
       const m = X.spawnMon(t, q.x, q.y, Object.assign({ pack: Pk.id, room: 0, flank: a, rift: true, rmark: Pk.tag, cathPack: Pk }, o.mon || {})); if (o.aggro) m.aggro = true; Pk.mons.push(m); });
     if (X.g) X.g.total = Math.max(X.g.total || 0, X.mons.length);
     Pk.alive = () => Pk.mons.filter(m => !m.dead).length;
@@ -621,23 +623,23 @@ const CATH = { PAL: { BONE: '#E5DFC9', BONE_HI: '#FBF7EA', BONE_D: '#A9A28C', PL
     mobs, mobsOnly: true, mini: null, noMini: true, mod: null, cathK, par });
   const Rf = defRift({
     ease: 0.55, monEase: 3.63, monHpK: 0.237,   // v484 XD: measured with tests/_xd-bench.js (tests/_kd-bench.js's terms + a practised player for the sections and the counters), like for like: the sections' combat per minute ~125 of Rift 11's normal combat, no single blow over ~82% of the pet's health (the mite's pounce at the top of it): the packs' blows 3.63 and health 0.86 of the floor's (monEase x monHpK), the species' rests and blows below. Provisional before: monEase 1.144, monHpK 0.795
-    liveCap: 24, trialPuzzle: true,
+    liveCap: 48, trialPuzzle: true,   // v487 YC: 24 -> 48 alive at once (the dungeons' x5 floors; measured on the GPU path: 72 brood on screen at DPR 3 = ~27 WebGL draws and ~214 drawImage a frame once baked, 48 = ~170; Rift 11 ships 60)
     id: 'threshold', n: 12, name: 'The Cathedral of Uncreation', lvl: 100, sigil: 'Passage', biome: 'coffincity', aff: ['light', 'dark'], region: 'the swallowed mountain',
-    blurb: 'The twelfth rift has swallowed a mountain and grown a cathedral round an unborn universe. Turn the city inside its coffin, make one living circuit of four dead worlds, rehearse tomorrow\'s funeral, and seal the last passage.', gate: null,
-    stageNote: 'Nine stages: before each section an elemental dungeon to clear (Light, Dark, Thunder), then the section, a puzzle of its own with a few finite packs, then its beast: Irix, Ulthess and Orryg, who seals the rift. About twenty-two to twenty-five minutes once you know it.',   // v485 YC
-    mapNote: 'Nine stages: three elemental dungeons (Light, Dark, Thunder), three puzzle sections with a few finite packs, and three beasts. About twenty-two to twenty-five minutes once you know it.',   // v485 YC
-    monCount: 0.22, typeShare: { coffinrunner: 0.14, choirlessmouth: 0.12 },   // v485 YC: the three dungeons' generated floors only (kind 'fight': the sections' packs are authored and the bosses' adds their own): about 30 monsters a floor, runners and mouths held to a share (and a mouth to a pack, everyStage)
+    blurb: 'The twelfth rift has swallowed a mountain and grown a cathedral round an unborn universe. Turn the city inside its coffin, clear its three elemental naves, make one living circuit of four dead worlds, and seal the last passage.', gate: null,   // v487 YC: (the Funeral of Tomorrow dropped)
+    stageNote: 'Eight stages: three elemental dungeons to clear (Light, Dark, Thunder), two puzzle sections with their own packs (the coffin city, the orrery), and three beasts: Irix, Ulthess and Orryg, who seals the rift. About fifty to sixty minutes once you know it, best played over several sittings: every stage is a checkpoint.',   // v487 YC (v485: nine stages)
+    mapNote: 'Eight stages: three elemental dungeons, two puzzle sections and three beasts. About fifty to sixty minutes once you know it; every stage is a checkpoint.',   // v487 YC
+    monCount: 1.0 /* v487 YC: x5 the dungeons' monsters (the user): ~112 a floor (was ~23 at 0.22) */, typeShare: { coffinrunner: 0.14, choirlessmouth: 0.12 },   // v485 YC: the three dungeons' generated floors only (kind 'fight': the sections' packs are authored and the bosses' adds their own): about 30 monsters a floor, runners and mouths held to a share (and a mouth to a pack, everyStage)
     mons: ['paradoxmite', 'choirlessmouth', 'worldleech', 'unbornpilgrim', 'coffinrunner'], sealing: SEALING,
     stages: [
       // v485 YC: nine stages: an elemental dungeon before each section (0 Light, 3 Dark, 6 Thunder; the Thunder one the hardest)
-      dungeon('l', 'The Radiant Nave', 'White marble and rose light: clear every monster', ['paradoxmite', 'unbornpilgrim', 'paradoxmite', 'choirlessmouth', 'worldleech', 'unbornpilgrim', 'coffinrunner', 'paradoxmite'], { hp: 0.585, dmg: 0.77 }, 150),
+      dungeon('l', 'The Radiant Nave', 'White marble and rose light: clear every monster', ['paradoxmite', 'unbornpilgrim', 'paradoxmite', 'choirlessmouth', 'worldleech', 'unbornpilgrim', 'coffinrunner', 'paradoxmite'], { hp: 0.585, dmg: 0.46 /* v487 YC: 0.77 -> 0.46 with the x5 floor (48 alive): see the report */ }, 150),
       trial(ST.COFFIN || placeholder('The City Inside the Coffin', 'Defeat the gallery\'s guards', ['paradoxmite', 'paradoxmite', 'choirlessmouth', 'unbornpilgrim']), 'coffincity', 135),
       bossStage('irix', { biome: 'coffincity', room: 'The Forecourt', bossName: 'Irix, the Walking Cathedral', par: 105 }),
-      dungeon('d', 'The Eclipsed Crypt', 'Black obsidian under a dark sun: clear every monster', ['paradoxmite', 'choirlessmouth', 'worldleech', 'paradoxmite', 'unbornpilgrim', 'coffinrunner', 'worldleech', 'paradoxmite'], { hp: 0.7, dmg: 0.7 }, 150),   // v485 YC
+      dungeon('d', 'The Eclipsed Crypt', 'Black obsidian under a dark sun: clear every monster', ['paradoxmite', 'choirlessmouth', 'worldleech', 'paradoxmite', 'unbornpilgrim', 'coffinrunner', 'worldleech', 'paradoxmite'], { hp: 0.7, dmg: 0.42 /* v487 YC: 0.7 -> 0.42 */ }, 150),   // v485 YC
       trial(ST.ORRERY || placeholder('The Orrery of Stillborn Worlds', 'Defeat the dais\'s guards', ['worldleech', 'worldleech', 'choirlessmouth', 'choirlessmouth'], (X, self, H, p) => [-4, 4].map((dx, i) => hold(X, { x: p.x + dx, y: p.y + 4, r: 1.3, need: 3, socket: true, sym: i ? 'light' : 'growth', label: 'A test socket' }))), 'orrery', 135),
       bossStage('ulthess', { biome: 'orrery', room: 'The Observatory Disc', bossName: 'Ulthess, the Widow of Worlds', par: 120 }),
-      dungeon('t', 'The Storm Belfry', 'Storm slate and live gold: clear every monster', ['coffinrunner', 'paradoxmite', 'paradoxmite', 'choirlessmouth', 'coffinrunner', 'paradoxmite', 'worldleech', 'unbornpilgrim'], { hp: 0.62, dmg: 0.8 }, 160),   // v485 YC
-      trial(ST.FUNERAL || placeholder('The Funeral of Tomorrow', 'Defeat the hall\'s guards', ['coffinrunner', 'paradoxmite', 'paradoxmite', 'paradoxmite']), 'funeral', 120),
+      dungeon('t', 'The Storm Belfry', 'Storm slate and live gold: clear every monster', ['coffinrunner', 'paradoxmite', 'paradoxmite', 'choirlessmouth', 'coffinrunner', 'paradoxmite', 'worldleech', 'unbornpilgrim'], { hp: 0.62, dmg: 0.48 /* v487 YC: 0.8 -> 0.48 */ }, 160),   // v485 YC
+      // v487 YC: the Funeral of Tomorrow (CATH_STAGES.FUNERAL, XP's) is no longer a stage (the user: the rift felt too bloated); its code stays in 20zzj
       bossStage('orryg', { biome: 'funeral', room: 'The Birth Chamber', bossName: 'Orryg, the Unborn Infinity', seal: true, par: 255 }),
     ],
   });
@@ -676,11 +678,16 @@ const CATH = { PAL: { BONE: '#E5DFC9', BONE_HI: '#FBF7EA', BONE_D: '#A9A28C', PL
      .threshold 2 marks it done; a new save starts at 2). 1 Irix -> 2, 2 ORRERY -> 4, 3 Ulthess -> 5, 4 FUNERAL -> 7, 5 Orryg -> 8.
      0 stays 0: a checkpoint of 0 means nothing of the rift was cleared yet (a fresh start, a restart, or a sealed rift's reset), so
      the run starts at the new first stage, the Light dungeon. No reward is granted by the move */
-  const MIG6 = [0, 2, 4, 5, 7, 8]; Rf.VER = 2; Rf.mapOld = p => MIG6[Math.max(0, Math.min(5, p | 0))];
+  /* v487 YC: version 3, eight stages (the FUNERAL dropped): a v485 / v486 checkpoint (version 2, nine stages) keeps 0..6 and both 7 (the
+     FUNERAL next) and 8 (Orryg next) become 7, Orryg. A v484 save (version 0/1) goes through both steps in turn (6 -> 9 -> 8):
+     0 0, 1 2, 2 4, 3 5, 4 7, 5 7. Once, on the load (ver.threshold 3) */
+  const MIG6 = [0, 2, 4, 5, 7, 8], MIG9 = [0, 1, 2, 3, 4, 5, 6, 7, 7]; Rf.VER = 3; Rf.mapOld = p => MIG6[Math.max(0, Math.min(5, p | 0))];   // (v485's six -> nine, then v487's nine -> eight)
+  Rf.map9 = p => MIG9[Math.max(0, Math.min(8, p | 0))];
   Rf.migrate = (s, o) => { const r = s && s.rift; if (!r) return; if (!r.ver || typeof r.ver !== 'object') r.ver = {};
-    const was = o && o.rift && o.rift.ver && +o.rift.ver.threshold || 0; if (was >= 2) { r.ver.threshold = 2; return; }
-    if (r.prog && r.prog.threshold != null) r.prog.threshold = Math.min(Rf.stages.length - 1, Rf.mapOld(r.prog.threshold));
-    if (r.replay && r.replay.threshold) r.replay.threshold = Math.min(Rf.stages.length - 1, Rf.mapOld(r.replay.threshold));
-    r.ver.threshold = 2; };
+    const was = o && o.rift && o.rift.ver && +o.rift.ver.threshold || 0; if (was >= 3) { r.ver.threshold = 3; return; }
+    const mv = p => { let q = p | 0; if (was < 2) q = Rf.mapOld(q); return Math.min(Rf.stages.length - 1, Rf.map9(q)); };
+    if (r.prog && r.prog.threshold != null) r.prog.threshold = mv(r.prog.threshold);
+    if (r.replay && r.replay.threshold) r.replay.threshold = mv(r.replay.threshold);
+    r.ver.threshold = 3; };
   Object.assign(CATH, { SEALING, placeholder, Rf }); Rf.CATH = CATH;   // (RIFT_BY_ID.threshold.CATH: the tests' way in)
 })();

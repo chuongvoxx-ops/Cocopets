@@ -19,10 +19,10 @@
        stays; the centre, its pylons and three ways out stay clear). Once, two world leeches tether the pet support while two mites
        close in: the drain waits until the leeches are down. One resource problem and one movement pattern at a time.
    III THE WORLD THAT HAS ALREADY ENDED (35-0%): the cathedral folds inward (CATH_SKY 'inside'); his ribs a broken crown, his organs
-       three watchful discs. A FUNERAL IN REVERSE: the prepared echo plays Veil -> Catch -> Ground over three six-second beats on the
-       floor's score (CATH_RITUAL, no programming screen); the player turns the gate to the Eye, fires, and carries the star to the
-       anchor while the delayed blast lands on the firing position. Delivered: the star strikes his heart, fifteen seconds of double
-       damage. Failed: a heavy pulse that spares the anchor, and another attempt next cycle. Between rituals THE LAST GEOMETRY: a short
+       three watchful discs. (v487 ZO: the ritual is gone; the Passage rule once more, nothing new to learn) RETURN TO THE HEART: his
+       heart charges a star beam toward a gate; turn a pedestal until the beam leaves by the north gate, back into the heart's lit crack.
+       Returned: fifteen seconds of double damage. Missed: a heavy pulse that spares the anchor, and another try next cycle. From the
+       second one on, one lingering shadow lies beside it, never on both pedestals. No adds in this phase. Between them THE LAST GEOMETRY: a short
        forecast shows a committed gate sweep "1" and a delayed shadow "2" that falls where the pet stands when the sweep lands; the
        links are fixed for the whole sequence.
    (v486 ZO) BETWEEN his mechanics he no longer waits: a burst of DIRECT ATTACKS on the pet (one after each mechanic while phase 1
@@ -36,7 +36,7 @@
        ORGAN MOTES    the three organs flare and shed mint motes; each falls onto a glowing spot near the pet, then hunts it, slower
                           than a pet runs and turning wide: outrun them or sidestep as they close; they fade after a few seconds.
        Every one is told by a glow on its spot or line and a wind-up in his model (both layers) and the plain 2D; none starts during
-       a mechanic, so nothing unannounced lands on a channel, the drain, the ritual's safe route or a gate act; the adds stay <= 4.
+       a mechanic, so nothing unannounced lands on a channel, the drain or a gate act (v487 ZO: the heart's beam is a gate act); the adds stay <= 4.
    At zero everything pending stops: the heart splits and gives up the Passage Sigil, the ribs lose their light and settle into a
    silent open flower, and the sealing follows (the rift's own). Without WebGL: paint2D below and the kits' plain drawings. */
 const CATH_ORRYG = { arena: null, make: null, RIG: null };
@@ -44,7 +44,7 @@ RiftFiend.define({ id: 'orryg', hpK: 3.0, dmgK: 3.29,   /* v486 ZO: the user's x
   const { TAU } = RiftFiend, PI = Math.PI;
   const decay = (v, dt, k) => Math.max(0, (v || 0) - dt * k), toward = (v, w, dt, k) => (v || 0) + (w - (v || 0)) * Math.min(1, dt * k), lerp = (a, b, u) => a + (b - a) * u, cl = (x, a, b) => x < (a == null ? 0 : a) ? (a == null ? 0 : a) : x > (b == null ? 1 : b) ? (b == null ? 1 : b) : x, sm = u => { u = cl(u); return u * u * (3 - 2 * u); };
   const sf = (FX, k, ...a) => { const s = FX.H && FX.H.sfx; if (s && s[k]) try { s[k](...a); } catch (e) {} };
-  const CA = () => (typeof CATH !== 'undefined' ? CATH : null), PK = () => (typeof CATH_PASSAGE !== 'undefined' ? CATH_PASSAGE : null), FK = () => (typeof CATH_FEED !== 'undefined' ? CATH_FEED : null), RK = () => (typeof CATH_RITUAL !== 'undefined' && CATH_RITUAL.create ? CATH_RITUAL : null);
+  const CA = () => (typeof CATH !== 'undefined' ? CATH : null), PK = () => (typeof CATH_PASSAGE !== 'undefined' ? CATH_PASSAGE : null), FK = () => (typeof CATH_FEED !== 'undefined' ? CATH_FEED : null);   /* v487 ZO: the ritual's kit is no longer read */
   const sky = (k, v) => { try { if (typeof CATH_SKY !== 'undefined' && CATH_SKY && CATH_SKY.set) CATH_SKY.set(k, v); } catch (e) {} };
   const lowFx = () => { try { const C = CA(); return !!(C && C.lowFx ? C.lowFx() : (typeof st !== 'undefined' && st && st.lowFx)); } catch (e) { return false; } };
   const still = () => { try { return lowFx() || (typeof reduceMotion !== 'undefined' && !!reduceMotion); } catch (e) { return false; } };
@@ -70,16 +70,16 @@ RiftFiend.define({ id: 'orryg', hpK: 3.0, dmgK: 3.29,   /* v486 ZO: the user's x
   const mote = (FX, x, y, col) => FX.H.part({ kind: 'spark', x, y, vx: FX.rnd(-1, 1), vy: FX.rnd(-2.4, -0.8), g: 1.2, life: 0.9, max: 0.9, size: 2, color: col });
   const pick = a => a[Math.floor(Math.random() * a.length)];
 
-  /* ================= the stage: the gates, the pedestals, the anchor (and, when their phases come, the pylons and the ritual) ================= */
+  /* ================= the stage: the gates, the pedestals, the anchor (and, in phase 2, the pylons) ================= */
   function make(X, self, H) { const C = X.M.FC || { x: 28, y: 28, R: RAD }, me = X.me, K = PK();
     const P = K ? K.make({ C, R: DISC, pedestals: [{ id: 'pL', x: C.x - 6.5, y: C.y + 6, dir: -1 }, { id: 'pR', x: C.x + 6.5, y: C.y + 6, dir: 1 }], laneW: 5 }) : null; if (P) { P.objs(H, X); P.armed = false;
       // the north gate stands in front of his bowl and cavity in play: its picture is drawn smaller about its foot (its place, lanes and beams are the kit's, unchanged)
       const gN = P.gate && P.gate('N'); if (gN && gN.obj && gN.obj.draw) { const d0 = gN.obj.draw; gN.obj.draw = function (c, Xs, Ys, T) { const bx = X.sx(gN.x), by = X.sy(gN.y); c.save(); c.translate(bx, by); c.scale(0.64, 0.64); c.translate(-bx, -by); try { d0.call(this, c, Xs, Ys, T); } finally { c.restore(); } }; } }
     const V = { sx: X.sx, sy: X.sy, T: 1, t: 0 }, mod = { C, P, F: null, R: null, H, X, V, fight: null, anchorOn: true, t: 0 };
-    // the central anchor: a low ivory dais and its sign (the ritual brings its own in phase 3)
+    // the central anchor: a low ivory dais and its sign
     mod.anchor = H.obj({ x: C.x, y: C.y, kind: 'cathanchor', r: 0.1, h: 1.4, label: '', draw(c, Xs, Ys, T) { if (mod.anchorOn) anchorArt(c, Xs, Ys, T, mod.t); } });
-    mod.update = dt => { mod.t += dt; V.T = X.Tz(); V.t = mod.t; if (P) P.update(dt, me); if (mod.F) mod.F.update(dt, me); if (mod.R) mod.R.update(dt); };
-    mod.drawGround = c => { V.T = X.Tz(); V.t = mod.t; if (P) P.draw(c, X, V, 'g'); const F = mod.F, R = mod.R; if (R && R.drawGround) { try { R.drawGround(c); } catch (e) {} }
+    mod.update = dt => { mod.t += dt; V.T = X.Tz(); V.t = mod.t; if (P) P.update(dt, me); if (mod.F) mod.F.update(dt, me); };
+    mod.drawGround = c => { V.T = X.Tz(); V.t = mod.t; if (P) P.draw(c, X, V, 'g'); const F = mod.F;
       if (F) { if (!layKit(c, 'orrygF', 'g', X, F, V)) F.drawGround(c, V); }
       if (mod.fight) groundMarks(c, mod.fight, X, V); };
     mod.drawOver = c => { V.T = X.Tz(); if (P) { P.draw(c, X, V, 'o'); P.labels(c, V); } const F = mod.F; if (F) { if (!layKit(c, 'orrygF', 'o', X, F, V)) F.drawOver(c, V); F.labels(c, V); }
@@ -121,18 +121,18 @@ RiftFiend.define({ id: 'orryg', hpK: 3.0, dmgK: 3.29,   /* v486 ZO: the user's x
       if (m.dead) { if (M.deadT == null || M.deadT > 6) return null; const u = viewU(FX, m); return { x: C.x, y: lerp(m.y - 6, C.y - 36, u), k: lerp(0.5, 1, u), zoom: lerp(0.34, 0.12, u) }; }   // (the flower: the whole of him once more)
       const e = M.entT; if (e < 7.4) { const u = viewU(FX, m); return { x: C.x, y: lerp(m.y - 6, C.y - 56, u), k: lerp(0.5, 1, u), zoom: lerp(0.34, 0.104, u) }; }   // (the reveal: the whole of him, then down to the edge)
       if (M.inK > 0.02 && M.inK < 0.98) return { x: C.x, y: m.y - 14, k: 0.5, zoom: 0.3 };
-      if (M.rit && M.rit.S && (M.rit.S.mode === 'run' || M.rit.S.mode === 'rehearse')) return { x: C.x, y: C.y - 3, k: 0.55, zoom: 0.36 };
+      if (M.A && M.A.kind === 'heart') return { x: C.x, y: C.y - 7.5, k: 0.5, zoom: 0.34 };   /* v487 ZO: the heart, the north gate and both pedestals in one view */
       if (M.A && (M.A.kind === 'over' || M.A.kind === 'wound' || M.A.kind === 'geometry')) return { x: C.x, y: C.y - 5, k: 0.5, zoom: 0.34 };
       return { x: C.x, y: m.y - 8, k: 0.38, zoom: 0.34 }; },
     /* ---- the fight ---- */
     init(FX) { const M = FX.mem, m = FX.m, C = FX.C; m.act = 'enter'; m.noTouch = true; m.touchK = 0; m.x = C.x; m.y = C.y + MY;
       Object.assign(M, { bt: 0, entT: 0, picks: 0, nextAct: null, seen: {}, A: null, Q: [], fold: 0, split: 0, lower: 0, mirror: 0, bobV: 0, bloom: 0, bloomW: 0, worlds: 0, over: -1, overK: 0, scars: 0, scarNew: 0, inK: 0, inW: 0, armLift: [0, 0], armLiftW: [0, 0], armHit: [0, 0], plant: 0, plantW: 0, wound: 0, vuln: 0, vulnK: 1, charge: 0, chargeW: 0, sway: 0, swayW: 0, stunK: 0, recoil: 0, thread: null, reIdx: -1, reK: 0, reT: 6, dim: 0, flower: 0, heartSplit: 0, sigil: 0, adds: [], socks: null, leeched: false, taught: {}, log: [],
         /* v486 ZO: the direct attacks' state: the burst left, the last kind, the drift along the edge, the motes, the arms' overrides, the stab needle, the lash, the heart lowered */ burst: 0, lastD: '', driftW: 0, motes: [], tipOv: [null, null], armGlow: [0, 0], stab: null, lash: null, heartOff: [0, 0, 0], heartW: [0, 0, 0], moteK: 0, windK: 0,
-        stat: { doors: 0, doorHit: 0, ceilings: 0, ceilHit: 0, wounds: 0, woundOk: 0, overs: 0, drains: 0, fails: 0, sectors: 0, sectorHit: 0, leeches: 0, rituals: 0, ritualOk: 0, geos: 0, geoHit: 0, slams: 0, slamHit: 0, stabs: 0, stabHit: 0, lashes: 0, lashHit: 0, motes: 0, moteHit: 0 } });
+        stat: { doors: 0, doorHit: 0, ceilings: 0, ceilHit: 0, wounds: 0, woundOk: 0, overs: 0, drains: 0, fails: 0, sectors: 0, sectorHit: 0, leeches: 0, hearts: 0, heartOk: 0 /* v487 ZO (was the ritual's) */, geos: 0, geoHit: 0, slams: 0, slamHit: 0, stabs: 0, stabHit: 0, lashes: 0, lashHit: 0, motes: 0, moteHit: 0 } });
       M.P = { ok: 1 }; const mod = modOf(FX); if (mod) mod.fight = FX; sky('ribs', 0); sky('inside', 0); },
     phase(FX, p, lv) { const M = FX.mem, m = FX.m; resetAll(FX, m); M.recoil = 1; FX.H.flash(0.2, MINT_HI);
       if (lv === 2) { M.bloomW = 1; M.picks = 0; M.nextAct = 'over'; FX.H.banner('A UNIVERSE UNDER THE SKIN', 'The petals open on four tiny worlds. When one overloads, stand in the pylon of the world that consumes what it makes', MINT_HI, 3.2, true); startFeed(FX); }
-      if (lv >= 3) { M.bloomW = 1; M.inW = 1; M.picks = 0; M.nextAct = 'funeral'; endFeed(FX); sky('inside', 1); FX.H.banner('THE WORLD THAT HAS ALREADY ENDED', 'The cathedral folds inward: you stand inside him. The funeral runs in reverse: Veil, Catch, Ground', MINT_HI, 3.4, true); startRitual(FX); } },
+      if (lv >= 3) { M.bloomW = 1; M.inW = 1; M.picks = 0; M.nextAct = 'heart'; endFeed(FX); sky('inside', 1); FX.H.banner('THE WORLD THAT HAS ALREADY ENDED', 'The cathedral folds inward: you stand inside him. Turn his own star back into his heart', MINT_HI, 3.4, true); /* v487 ZO: no ritual */ } },
     ai(FX, m, dt) { const M = FX.mem, lv = FX.S.lv; m.actT += dt; m.noTouch = true;
       switch (m.act) {
         case 'arrive': if (M.entT > 7.2) { m.act = 'idle'; m.actT = 0; } break;
@@ -157,9 +157,10 @@ RiftFiend.define({ id: 'orryg', hpK: 3.0, dmgK: 3.29,   /* v486 ZO: the user's x
       { const bob = Math.sin((me.bob != null ? me.bob : M.bt * 5.2)) * (still() ? 0.3 : 1); M.bobV = toward(M.bobV, bob * M.mirror, dt, 10); }
       M.recoil = decay(M.recoil, dt, 2.4); M.armHit[0] = decay(M.armHit[0], dt, 3); M.armHit[1] = decay(M.armHit[1], dt, 3);
       const stun = m.stunT > 0; M.stunK = toward(M.stunK, stun ? 1 : 0, dt, 3);
-      // the windows: the wound (12 s), a drain (8 s), the ritual's star (15 s): damage x2 (x1.5 a drain); never a lock
+      // the windows: the wound (12 s), a drain (8 s), the star returned into his heart (15 s): damage x2 (x1.5 a drain); never a lock
       if (M.vuln > 0) { M.vuln -= dt; if (M.vuln <= 0) { M.vuln = 0; M.vulnK = 1; FX.H.text(m.x, m.y - 5, 'The window closes', MINT_HI, 13); } }
       M.wound = toward(M.wound, M.vuln > 0 && M.vulnKind === 'wound' ? 1 : M.A && M.A.kind === 'wound' ? 0.45 : 0, dt, 4);
+      M.crack = toward(M.crack || 0, M.vuln > 0 && M.vulnKind === 'star' ? 1 : M.A && M.A.kind === 'heart' ? 0.6 + 0.4 * (M.charge || 0) : 0, dt, 4);   /* v487 ZO: the heart's crack, lit while it is the target and while its window is open */
       // the pet is eased out from under the heart and the planted tips (walked round, not through)
       directTick(FX, m, dt);   /* v486 ZO: the drift, the motes, the arms' and the heart's poses */
       if (!me.dead && M.lower > 0.9) { for (const [x, y, r0] of [[m.x + M.heartOff[0], m.y + M.heartOff[1], 1.25], ...[0, 1].map(i => { const p = tipPos(FX, i); return [p.x, p.y, M.armLift[i] > 0.3 ? 0 : 0.9 /* v486 ZO: a raised tip does not shove */]; })]) { const dx = me.x - x, dy = me.y - y, d = Math.hypot(dx, dy); if (d < r0 && d > 1e-4) FX.push(dx / d * (r0 - d), dy / d * (r0 - d)); } }
@@ -167,7 +168,7 @@ RiftFiend.define({ id: 'orryg', hpK: 3.0, dmgK: 3.29,   /* v486 ZO: the user's x
       M.reT -= dt; if (M.reT <= 0 && M.reIdx < 0 && !M.thread) { M.reIdx = Math.floor(Math.random() * 12); M.reU = 0; } if (M.reIdx >= 0) { M.reU += dt / 3.2; M.reK = Math.sin(PI * cl(M.reU)); if (M.reU >= 1) { M.reIdx = -1; M.reK = 0; M.reT = still() ? 14 : 5 + Math.random() * 4; } }
       strikeTick(FX, dt); addsTick(FX, dt);
       // phase 3: his watchful discs dim while a beat's or a strike's tells are up (the floor's marks read first)
-      { const R = M.rit, busy = FX.S.lv >= 3 && ((R && R.S && R.S.mode === 'run') || M.Q.some(s => !s.fired) || (M.A && M.A.kind === 'geometry')); M.discDim = toward(M.discDim || 0, busy ? 1 : 0, dt, 2.5); }
+      { const busy = FX.S.lv >= 3 && (M.Q.some(s => !s.fired) || (M.A && (M.A.kind === 'geometry' || M.A.kind === 'heart' /* v487 ZO */))); M.discDim = toward(M.discDim || 0, busy ? 1 : 0, dt, 2.5); }
       // his breathing is the architecture's
       sky('breath', 0.5 + 0.5 * Math.sin(M.bt * 1.38));
       easePose(FX, m, dt); },
@@ -197,7 +198,7 @@ RiftFiend.define({ id: 'orryg', hpK: 3.0, dmgK: 3.29,   /* v486 ZO: the user's x
       fold: M.fold == null ? 1 : M.fold, split: M.split == null ? 1 : M.split, bloom: M.bloom || 0, inside: M.inK || 0, lower: M.lower == null ? 1 : M.lower, bob: M.bobV || 0,
       armLift: M.armLift || [0, 0], armHit: M.armHit || [0, 0], tips, wound: M.wound || 0, scarBits: (1 << Math.min(3, M.scars || 0)) - 1, scarNew: M.scarNew || 0, over: M.over == null ? -1 : M.over, overK: M.overK || 0, worlds: M.worlds || 0,
       thread: M.thread || null, charge: M.charge || 0, recoil: M.recoil || 0, stun: M.stunK || 0, sway: M.sway || 0, reIdx: M.reIdx == null ? -1 : M.reIdx, reK: M.reK || 0,
-      dim: M.dim || 0, flower: M.flower || 0, heartSplit: M.heartSplit || 0, sigil: M.sigil || 0, trueK: M.trueK || 0, discDim: M.discDim || 0, look: [cl(lx / ll, -1, 1), cl(ly / ll, -1, 1)],
+      dim: M.dim || 0, flower: M.flower || 0, heartSplit: Math.max(M.heartSplit || 0, 0.12 * (M.crack || 0)) /* v487 ZO: the crack opens a little while it is the target */, crack: M.crack || 0, sigil: M.sigil || 0, trueK: M.trueK || 0, discDim: M.discDim || 0, look: [cl(lx / ll, -1, 1), cl(ly / ll, -1, 1)],
       /* v486 ZO: the direct attacks' pose (tiles relative to the boss's point): the heart lowered (dx, dy, dz), the stab needle (its spire, its point, its height,
          its presence), the lash (its root, its angle, its length, the wind-up 0..1, the whip out 0..1), the arms' wind-up glow, the organs' flare, the body's wind-up glow */
       heart: ho, stab: st && st.k > 0.005 ? { limb: st.limb, p: [st.x - m.x, st.y - m.y, st.z], k: st.k, glow: st.glow || 0 } : null,
@@ -229,7 +230,7 @@ RiftFiend.define({ id: 'orryg', hpK: 3.0, dmgK: 3.29,   /* v486 ZO: the user's x
   function endAct(FX, m) { const M = FX.mem, mod = modOf(FX); m.act = 'idle'; m.actT = 0; M.A = null; M.armLiftW = [0, 0]; M.chargeW = 0; M.swayW = 0; M.plantW = 0; M.thread = null; if (mod && mod.P) { mod.P.locked = false; mod.P.armed = false; mod.P.hide(); }
     /* v486 ZO: a direct attack's limbs go home (eased in directTick) */ M.heartW = [0, 0, 0]; for (const o of M.tipOv || []) if (o) o.back = true; if (M.stab) M.stab.back = true; if (M.lash) M.lash.back = true; M.armGlow = [0, 0]; }
   function resetAll(FX, m) { const M = FX.mem; cancelStrikes(FX); FX.S.tele.length = 0; endAct(FX, m); m.stunT = 0; const mod = modOf(FX); if (mod && mod.F) mod.F.cancel(); M.over = -1; M.burst = 0; /* v486 ZO */ }
-  const CYC1 = ['door', 'wound', 'ceiling'], CYC2 = ['over', 'door', 'over', 'ceiling'], CYC3 = ['funeral', 'geometry', 'geometry'];
+  const CYC1 = ['door', 'wound', 'ceiling'], CYC2 = ['over', 'door', 'over', 'ceiling'], CYC3 = ['heart', 'geometry', 'geometry'];   /* v487 ZO: 'heart' replaces the ritual */
   const DIRECT = ['slam', 'stab', 'lash', 'motes'];   /* v486 ZO: the direct attacks (a burst of them after each mechanic) */
   function choose(FX, m) { const M = FX.mem, lv = FX.S.lv, mod = modOf(FX); m.actT = 0;
     // v486 ZO: between his mechanics a burst of direct attacks; a mechanic (or a forced act) waits until he is back on the axis and no mote is left
@@ -238,9 +239,9 @@ RiftFiend.define({ id: 'orryg', hpK: 3.0, dmgK: 3.29,   /* v486 ZO: the user's x
     let a = M.nextAct; M.nextAct = null;
     if (!a) { if (lv === 1 && !M.taught.all) { a = !M.taught.door ? 'door' : !M.taught.ceiling ? 'ceiling' : 'wound'; } else { const cyc = lv >= 3 ? CYC3 : lv >= 2 ? CYC2 : CYC1; a = cyc[M.picks++ % cyc.length]; } }
     if (DIRECT.includes(a)) { m.act = 'act'; M.A = ACTS[a](FX, m, { first: !M.taught[a] }); M.taught[a] = true; if (!M.A) endAct(FX, m); return; }   /* (a forced direct attack: tests) */
-    M.burst = lv >= 2 || M.taught.all ? 2 : 1;   /* v486 ZO: the burst that follows this mechanic (one while phase 1 still teaches) */
+    M.burst = lv >= 3 ? 3 : lv >= 2 || M.taught.all ? 2 : 1;   /* v486 ZO: the burst that follows this mechanic (one while phase 1 still teaches); v487 ZO: three in phase 3 (its ritual and adds are gone) */
     if (!mod || !mod.P) a = 'ceiling';   // (no stage round him: only what needs no gate)
-    if (a === 'over' && !(mod && mod.F)) a = 'ceiling'; if (a === 'funeral' && !(mod && mod.R)) a = 'geometry';
+    if (a === 'over' && !(mod && mod.F)) a = 'ceiling';
     if (a === 'over' && lv === 2 && !M.leeched && M.stat.overs >= 1) { M.leeched = true; spawnLeeches(FX); }
     const first = !M.taught[a]; M.taught[a] = true; if (M.taught.door && M.taught.ceiling && M.taught.wound) M.taught.all = true;
     M.log.push({ a, t: +FX.g.t.toFixed(1), lv }); if (M.log.length > 40) M.log.shift();
@@ -297,10 +298,22 @@ RiftFiend.define({ id: 'orryg', hpK: 3.0, dmgK: 3.29,   /* v486 ZO: the user's x
       A.tick = (FX2, m2, A2) => { if (A2.uc && A2.t >= A2.ucAt) { A2.uc = false; unfinished(FX, m); }
         if (F.ov !== ov || ov.st === 'drained' || ov.st === 'failed') { M.over = -1; return A2.t > 1 && !M.Q.some(s => s.vis === 'column' && !s.fired); } return false; };
       return A; },
-    /* ---- phase 3: A Funeral in Reverse (CATH_RITUAL): the prepared echo, three six-second beats ---- */
-    funeral(FX, m, o) { const M = FX.mem, mod = modOf(FX), R = mod.R; if (!R) return null; let ok = true; try { if (R.S && R.S.done) { R.S.done = false; R.S.mode = 'idle'; } ok = R.begin(); } catch (e) { ok = false; } if (ok !== true) return ACTS.geometry(FX, m, o);
-      M.stat.rituals++; const A = { kind: 'funeral', t: 0 }; say(FX, 'funeral', 'A FUNERAL IN REVERSE', 'Your echo holds Veil, Catch, Ground. Turn the gate to the Eye (it accepts Light), fire from the lever, carry the star to the anchor: and leave where you fired from', MINT_HI); sf(FX, 'hum');
-      A.tick = (FX2, m2, A2) => { const S = R.S || {}; return A2.t > 1 && S.mode !== 'run' && !(R.busy && R.busy()); };
+    /* ---- v487 ZO, phase 3: RETURN TO THE HEART: the Passage rule once more (as the wound): his heart charges a star beam toward a gate; a
+       pedestal turned until the beam leaves by the north gate sends it back into the heart's lit crack (the heart hangs south of that gate) ---- */
+    heart(FX, m, o) { const M = FX.mem, mod = modOf(FX), P = mod.P, C = FX.C, f = FX.S.fast, me = FX.me; M.stat.hearts++;
+      const hx = () => m.x + M.heartOff[0], hy = () => m.y + M.heartOff[1], targets = () => [{ key: 'heart', x: hx(), y: hy(), r: 1.6 }, { key: 'anchor', x: C.x, y: C.y, r: 1.1 }], src = () => ({ x: hx(), y: hy() - 0.4 });
+      const cand = ['E', 'S', 'W'].filter(id => P.partner(id) !== 'N'), entry = pick(cand.length ? cand : ['E']);   // (never already solved: there is always one pedestal step to make)
+      const reach = Math.max(...P.peds.map(p => Math.hypot(p.x - me.x, p.y - me.y))), T = Math.max(o.first ? 9.5 : 8, reach / 4.4 + 4.6) / f;
+      const A = { kind: 'heart', t: 0, entry, T, end: T + 1.4, fired: false };
+      P.armed = true; P.locked = false; P.show('heart', { kind: 'beam', src, entry, targets, want: 'heart', k: 0, col: GOLD_HI, w: 3 }); M.chargeW = 1;
+      say(FX, 'heart', 'RETURN TO THE HEART', 'His heart charges a star beam at a gate. As with the wound: turn a pedestal until the beam leaves by the north gate, back into his heart', GOLD_HI); sf(FX, 'hum');
+      if (!o.first) shadowLane(FX, m, { T: Math.min(T - 2.2, 4.2), avoid: 'ped' });   // (from the second on: one lingering shadow, never on both pedestals)
+      A.tick = (FX2, m2, A2) => { const pv = P.pv.heart; if (pv) pv.k = cl(A2.t / T); if (A2.t > T - 0.6) P.locked = true;
+        if (!A2.fired && A2.t >= T) { A2.fired = true; const rt = P.route(src(), entry, targets(), { want: 'heart' }); P.hide('heart'); M.chargeW = 0; sf(FX, 'crash');
+          P.fire(rt, { dur: 0.55, col: GOLD_HI, col2: rt.hit ? MINT_HI : CORAL_HI, h: 3.2, h2: 2.2, w: 0.6, onImpact: () => { if (m.dead) return;
+            if (rt.hit) { M.stat.heartOk++; M.vuln = 15; M.vulnK = 2; M.vulnKind = 'star'; m.stunT = Math.max(m.stunT, 3); M.recoil = 1; FX.H.flash(0.3, MINT_HI); FX.H.shake(12, 0.4); FX.H.banner('THE STAR STRIKES HIS HEART', 'Fifteen seconds: every blow counts double', GOLD_HI, 2.6, true, true); sf(FX, 'crash'); for (let k = 0; k < 16; k++) mote(FX, hx(), hy() - 2, GOLD_HI); }
+            else { strike(FX, { kind: 'ring', x: C.x, y: C.y, r0: 3.2, r1: RAD + 0.6, T: 2.6, dmg: m.dmg * 1.22 /* (the ritual's failure pulse, as it was) */, vis: 'ring', fn: () => { FX.H.shake(10, 0.35); sf(FX, 'crash'); FX.H.ring(C.x, C.y, 3, RAD, 0.6, CORAL_HI, 0.4); } }); FX.H.banner('THE STAR BREAKS LOOSE', 'A heavy pulse: stand on the anchor. He will charge again', CORAL_HI, 2.4, true); A2.end = T + 3.2; } } }); }
+        return A2.t >= A2.end; };
       return A; },
     /* ---- The Last Geometry: a forecast of one committed gate sweep "1" and one delayed shadow "2"; the links fixed throughout ---- */
     geometry(FX, m, o) { const M = FX.mem, mod = modOf(FX), P = mod.P, f = FX.S.fast, me = FX.me, C = FX.C; M.stat.geos++;
@@ -419,23 +432,11 @@ RiftFiend.define({ id: 'orryg', hpK: 3.0, dmgK: 3.29,   /* v486 ZO: the user's x
     for (const sg of [-1, 1]) { M.adds.push(FX.minion('worldleech', C.x + sg * 8, C.y - 3, { orrygAdd: true })); M.adds.push(FX.minion('paradoxmite', C.x + sg * 11, C.y + 7, { orrygAdd: true })); }
     FX.H.banner('THE SUPPORT IS TETHERED', 'Two world leeches pause the drain: strike them free. Two mites close in', CORAL_HI, 2.6, true); }
   function addsTick(FX, dt) { const M = FX.mem; if (M.adds.length) M.adds = M.adds.filter(q => q && !q.dead); }
-  /* ---- phase 3's ritual (CATH_RITUAL): the prepared echo, no programming ---- */
-  function startRitual(FX) { const mod = modOf(FX), K = RK(), M = FX.mem, m = FX.m, C = FX.C; if (!mod || !K || mod.R) return;
-    try { mod.anchorOn = false;
-      // (every piece within 8 tiles of the axis: the ritual camera shows about 9.5 either side on a phone)
-      mod.R = K.create(mod.X, mod.H, { anchor: { x: C.x, y: C.y }, lever: { x: C.x, y: C.y + 7 }, wheel: { x: C.x - 4.5, y: C.y + 8 }, source: { x: C.x + 7.4, y: C.y + 5.6 }, gate: { x: C.x + 5, y: C.y - 1.5 }, seal: { x: C.x, y: C.y - 9.5 }, score: { x: C.x, y: C.y + 3.2 }, rest: { x: C.x - 2.6, y: C.y + 1.4 },
-        pads: { veil: { x: C.x - 7, y: C.y + 2.5 }, catch: { x: C.x - 4.6, y: C.y - 4.6 }, ground: { x: C.x + 3.6, y: C.y + 4.2 } }, recv: { crown: { x: C.x + 7.6, y: C.y - 6.2 }, root: { x: C.x + 7.9, y: C.y - 2.6 }, eye: { x: C.x + 4.2, y: C.y - 8.7 } },
-        plan: ['veil', 'catch', 'ground'], locked: true, gate0: 'crown', auto: true, label: true, terse: true,   /* (terse: XP's opt-in: words only where the current beat needs them) */ dmg: m.dmg * 0.98 /* v484 XD: 1.3 -> 1.25 (its delayed blast x1.25 stays under the cap); v486 ZO: 0.98 (x1.4 blows: the blast x1.25 stays under ~90%) */, canRehearse: () => false,   // (no rehearsal and no programming in the fight: the prepared echo is used as it is)
-       
-        mites: () => { const room = Math.max(0, 4 - M.adds.filter(q => q && !q.dead).length), a = [-1, 1].slice(0, Math.min(2, room)).map(sg => FX.minion('paradoxmite', C.x + sg * 10, C.y + 10, { orrygAdd: true })); M.adds.push(...a); return a; },   /* v484 XD: the spec's cap: at most four adds alive at once */
-        onEnd: (ok, res) => { if (m.dead) return; if (ok) { M.stat.ritualOk++; { const RS = mod.R && mod.R.S; if (RS && RS.mites) { for (const q of RS.mites) if (q && !q.dead) { q.dead = true; q.hp = 0; q.cathGone = true; } RS.mites = []; } }   /* v484 XD: a delivered run recalls its surviving mites (as a failed run does): never more than four adds */ M.vuln = 15; M.vulnK = 2; M.vulnKind = 'star'; m.stunT = Math.max(m.stunT, 3); M.recoil = 1; FX.H.flash(0.3, MINT_HI); FX.H.shake(12, 0.4); FX.H.banner('THE STAR STRIKES HIS HEART', 'Fifteen seconds: every blow counts double', GOLD_HI, 2.6, true, true); sf(FX, 'crash'); }
-          else { strike(FX, { kind: 'ring', x: C.x, y: C.y, r0: 3.2, r1: RAD + 0.6, T: 2.6, dmg: m.dmg * 1.22 /* v484 XD: 1.8 -> 1.6; v486 ZO: 1.22 (x1.4 blows) */, vis: 'ring', fn: () => { FX.H.shake(10, 0.35); sf(FX, 'crash'); FX.H.ring(C.x, C.y, 3, RAD, 0.6, CORAL_HI, 0.4); } }); FX.H.banner('THE FUNERAL BREAKS', (res && res.text ? res.text + ' · ' : '') + 'A heavy pulse: stand on the anchor. It will be offered again', CORAL_HI, 2.6, true); } } });
-      M.rit = mod.R; } catch (e) { mod.R = null; mod.anchorOn = true; if (typeof console !== 'undefined') console.warn('Orryg: ritual', e); } }
 
   /* ================= zero: everything pending stops; the heart splits; the ribs settle into a silent open flower ================= */
   function deadTick(FX, m, dt, mod) { const M = FX.mem;
     if (M.deadT == null) { M.deadT = 0; cancelStrikes(FX); FX.S.tele.length = 0; FX.S.hz.length = 0; M.A = null; M.thread = null; M.armLiftW = [0, 0]; M.chargeW = 0; M.swayW = 0; M.plantW = 0; M.vuln = 0; M.over = -1; M.inW = 0; M.bloomW = 0; sky('inside', 0);   /* (the petals close into a dark bud: the open flower is the ribs') */
-      if (mod) { if (mod.P) { mod.P.hide(); mod.P.locked = true; mod.P.armed = false; mod.P.beams.length = 0; } if (mod.F) { try { mod.F.cancel(); } catch (e) {} } if (mod.R) { try { if (mod.R.abort) mod.R.abort(); } catch (e) {} } }
+      if (mod) { if (mod.P) { mod.P.hide(); mod.P.locked = true; mod.P.armed = false; mod.P.beams.length = 0; } if (mod.F) { try { mod.F.cancel(); } catch (e) {} } }
       try { const CC = CA(), RX = rxOf(FX); if (CC && RX) { const Cx = CC.ctx(RX); for (const p of Cx.tells) p.cancel(); Cx.waves.length = 0; } } catch (e) {}
       for (const q of M.adds) if (q && !q.dead) { try { FX.H.hitMon(q, 1e9, { flat: true }); } catch (e) {} } M.adds = [];
       FX.S.props.push(M.rem = { kind: 'remains', x: m.x, y: m.y + 0.2 }); M.recoil = 1; }
@@ -455,6 +456,8 @@ RiftFiend.define({ id: 'orryg', hpK: 3.0, dmgK: 3.29,   /* v486 ZO: the user's x
       const hk = (0.16 + 0.2 * (M.charge || 0) + 0.3 * M.stunK) * (1 - M.dim); if (hk > 0.01) { Q.glow(sx(m.x), sy(m.y), T * 4.2, MINT, hk); n++; } }
     // the wound's place before the north gate: a gold mark while it is planted
     if (M.plant > 0.05 && !m.dead) { const p = tipPos(FX, WOUND_ARM); Q.quad(KQ.WOUND, sx(p.x), sy(p.y), T * 2.3, 0, 0, T * 1.75, GOLD_HI, 0.95 * M.plant, M.wound, M.vuln > 0 && M.vulnKind === 'wound' ? cl(M.vuln / 12) : 1, calm); n++; }
+    // v487 ZO: the heart's crack lit: its gold fracture mark on the floor under it (the beam's target)
+    if (M.crack > 0.05 && !m.dead) { const ho = M.heartOff || [0, 0, 0]; Q.quad(KQ.WOUND, sx(m.x + ho[0]), sy(m.y + ho[1]) + T * 0.3, T * 2.5, 0, 0, T * 1.9, GOLD_HI, 0.95 * M.crack, M.crack, M.vuln > 0 && M.vulnKind === 'star' ? cl(M.vuln / 15) : 1, calm); n++; }
     for (const s of M.Q) { const u = uOf(s), al = s.fired ? 1 : 0.95, md = s.echo ? 1 : 0; if (s.t < 0) continue; if (s.direct) { n += layDirect(Q, s, V, calm); continue; }   /* v486 ZO */
       if (s.kind === 'lane') { const ca = Math.cos(s.a), sa = Math.sin(s.a), hl = s.len / 2 * T, hw = s.w / 2 * T;
         if (s.vis === 'shadow') { Q.quad(KQ.SHADOW, sx(s.x + ca * s.len / 2), sy(s.y + sa * s.len / 2), -sa * hw / 0.9, ca * hw / 0.9, ca * hl / 0.96, sa * hl / 0.96, CORAL, al, u, s.len / s.w, md + 10 * calm + 100 * Math.floor(s.seed)); n++; }
@@ -514,6 +517,7 @@ RiftFiend.define({ id: 'orryg', hpK: 3.0, dmgK: 3.29,   /* v486 ZO: the user's x
     else c.arc(X, Y, s.r * T, 0, TAU);
     c.fillStyle = rgba(s.fired ? BONE_HI : CORAL, fillA); c.fill('evenodd'); c.lineWidth = Math.max(2, T * 0.08); c.strokeStyle = rgba(s.fired ? BONE_HI : CORAL_HI, lineA); if (dash) c.setLineDash([T * 0.45, T * 0.3]); c.stroke(); c.setLineDash([]); }
   function ground2D(c, FX, V) { const M = FX.mem, m = FX.m, T = V.T; c.save();
+    if (M.crack > 0.05 && !m.dead) { const ho = M.heartOff || [0, 0, 0], X = V.sx(m.x + ho[0]), Y = V.sy(m.y + ho[1]) + T * 0.3; c.strokeStyle = rgba(GOLD_HI, 0.5 * M.crack); c.lineWidth = Math.max(2, T * 0.1); c.beginPath(); c.ellipse(X, Y, T * 2.1, T * 1.5, 0, 0, TAU); c.stroke(); }   /* v487 ZO */
     if (M.plant > 0.05 && !m.dead) { const p = tipPos(FX, WOUND_ARM), X = V.sx(p.x), Y = V.sy(p.y); c.strokeStyle = rgba(GOLD_HI, 0.5 + 0.4 * M.wound); c.lineWidth = Math.max(2, T * 0.1); c.beginPath(); c.ellipse(X, Y, T * 1.9, T * 1.4, 0, 0, TAU); c.stroke(); }
     for (const s of M.Q) { if (s.kind === 'cone' && s.quiet && !s.fired) continue; if (s.t < 0) continue; if (s.direct) { direct2D(c, s, V); continue; }   /* v486 ZO */ const u = cl(s.t / s.T), f = s.fired ? 1 - cl((s.t - s.T) / 0.55) : 1; shape2D(c, s, V, (s.fired ? 0.4 : 0.07 + 0.16 * u) * f, (0.5 + 0.4 * u) * f, s.echo); }
     c.restore(); }
@@ -595,7 +599,7 @@ RiftFiend.define({ id: 'orryg', hpK: 3.0, dmgK: 3.29,   /* v486 ZO: the user's x
     const hy = Y - HEARTZ * T - (1 - P.lower) * 9 * T; c.strokeStyle = '#0E0B16'; c.lineWidth = Math.max(2, T * 0.45); c.beginPath(); c.moveTo(ex, ey + HZ * 0.95); c.quadraticCurveTo(X, hy - 5 * T, X, hy - 1.5 * T); c.stroke();
     const hs = P.heartSplit * T; for (const sg of [-1, 1]) { const cx = X + sg * (0.02 * T + hs), g = c.createRadialGradient(cx, hy - T * 0.4, T * 0.1, cx, hy, T * 1.6); g.addColorStop(0, rgba(lerpC(MINT_HI, '#9AA8A6', P.dim), 1)); g.addColorStop(0.6, rgba(lerpC('#3E9C8E', '#5A6664', P.dim), 1)); g.addColorStop(1, rgba(lerpC(MINT_HI, '#7C8C8A', P.dim), 1)); c.fillStyle = g; c.beginPath(); c.ellipse(cx, hy, T * 0.8, T * 1.6, 0, sg < 0 ? PI / 2 : -PI / 2, sg < 0 ? PI * 1.5 : PI / 2); c.fill(); c.strokeStyle = rgba(GOLD, 0.9); c.lineWidth = Math.max(1, T * 0.06); c.stroke(); }
     c.strokeStyle = GOLD; c.lineWidth = Math.max(1.5, T * 0.16); c.beginPath(); c.ellipse(X, hy, T * 2.2, T * 0.9, 0, 0, TAU); c.stroke(); for (const sg of [-1, 1]) { c.beginPath(); c.moveTo(X + sg * T * 2.2, hy); c.quadraticCurveTo(X + sg * T * 1.8, hy - T * 2.6, X, hy - T * 2.9); c.stroke(); }
-    c.globalCompositeOperation = 'lighter'; if (typeof glowSprite === 'function') { c.globalAlpha = 0.3 * lit + 0.4 * (P.lash ? P.lash.wind : 0); blitSized(c, glowSprite(MINT), X - T * 2.6, hy - T * 2.6, T * 5.2, T * 5.2); }
+    c.globalCompositeOperation = 'lighter'; if (typeof glowSprite === 'function') { c.globalAlpha = 0.3 * lit + 0.4 * (P.lash ? P.lash.wind : 0); blitSized(c, glowSprite(MINT), X - T * 2.6, hy - T * 2.6, T * 5.2, T * 5.2); if (P.crack > 0.02) { c.globalAlpha = 0.55 * P.crack; blitSized(c, glowSprite(GOLD_HI), X - T * 2, hy - T * 2, T * 4, T * 4); } /* v487 ZO: the crack lit */ }
     // v486 ZO: the lash: the cord rears back over the heart while it winds, then whips out along its line and falls back
     if (P.lash) { const L = P.lash, ca = Math.cos(L.a), sa = Math.sin(L.a), w = L.whip, wd = L.wind; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.strokeStyle = '#0E0B16'; c.lineCap = 'round';
       if (w > 0.01) { const Ln = L.len * w, x1 = X + ca * Ln * T, y1 = hy + sa * Ln * T + T * 1.6, mx = X + ca * Ln * 0.5 * T - sa * T * 1.2 * (1 - w), my = hy + sa * Ln * 0.5 * T + ca * T * 1.2 * (1 - w); c.lineWidth = Math.max(2, T * 0.34); c.beginPath(); c.moveTo(X, hy + T * 1.2); c.quadraticCurveTo(mx, my, x1, y1); c.stroke(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = rgba(MINT_HI, 0.55 * w); c.lineWidth = Math.max(1, T * 0.1); c.stroke(); }

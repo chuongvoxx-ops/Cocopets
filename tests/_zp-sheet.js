@@ -14,6 +14,7 @@ const { open } = require('/home/claude/work/yc/enter.js');
     const g = mine.filter(q => Math.hypot(q.x - best.x, q.y - best.y) < 6), cx = g.reduce((a, q) => a + q.x, 0) / g.length, cy = g.reduce((a, q) => a + q.y, 0) / g.length, W = D.M.MW;
     for (const [dx, dy] of [[0, 2], [0, 1], [0, 3], [1, 1], [-1, 1], [0, 0], [2, 0], [-2, 0]]) { const x = cx + dx, y = cy + dy, k = Math.floor(y) * W + Math.floor(x); if ([0, 1, 0, 1, 1, 1][D.M.G[k]] && !D.M.props.has(k)) { D.me.x = x; D.me.y = y; break; } } });
   await T.run(1.5); await calm(); await T.run(0.6); await T.shot(out + '/' + w + '-room.png');
+  if (process.env.ROOMONLY) { console.log(w, 'room only, page errors:', JSON.stringify(T.errors.slice(0, 5))); await T.browser.close(); return; }
   const kinds = await T.M(() => { const D = window.__pp.arc.game._dbg, S = window.CATH_SCULPT; return [...new Set(D.propList.filter(p => S.DEF[p.kind]).map(p => p.kind))]; });
   for (const kd of kinds) {
     const p = await T.M(kd => { const D = window.__pp.arc.game._dbg, S = window.CATH_SCULPT, W = D.M.MW; const c = D.propList.filter(q => q.kind === kd && !q.broken); c.sort((a, b) => Math.hypot(a.x - D.me.x, a.y - D.me.y) - Math.hypot(b.x - D.me.x, b.y - D.me.y)); const p = c[0]; if (!p) return null;

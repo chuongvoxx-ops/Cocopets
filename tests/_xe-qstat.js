@@ -1,7 +1,7 @@
 // v484 XE: where the GPU painter's quads come from in Rift 12's stages: per frame, the vertices drawn per WebGL canvas (FGFX's layer vs
-// GLM's), the queued calls by name (CATH_PROPS's ground / over queues), the passes. env: HTML, STAGES (comma list, default 1,4,7: v485's sections), FRAMES (20)
+// GLM's), the queued calls by name (CATH_PROPS's ground / over queues), the passes. env: HTML, STAGES (comma list, default 1,4: the sections), FRAMES (20)
 const { open } = require('./_xe-lib');
-(async () => { const stages = (process.env.STAGES || '1,4,7' /* v485 YC: the three sections in the nine stages (were 0,2,4) */).split(',').map(Number), FR = +(process.env.FRAMES || 20);
+(async () => { const stages = (process.env.STAGES || '1,4' /* v485 YC: the sections; v487 YC: two (the FUNERAL dropped) */).split(',').map(Number), FR = +(process.env.FRAMES || 20);
   const T = await open({ dpr: +(process.env.DPR || 2), fast: true }); const RIFT = process.env.RIFT || 'threshold';
   await T.page.evaluate(() => { const C = window.__GLV = { by: new Map() }; for (const P of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) { if (!P) continue; const p = P.prototype, da = p.drawArrays, de = p.drawElements;
     p.drawArrays = function (m, f, n) { const k = (this.canvas && (this.canvas.__id || (this.canvas.__id = 'cv' + C.by.size + '_' + this.canvas.width + 'x' + this.canvas.height))) || '?'; const e = C.by.get(k) || { arr: 0, el: 0, calls: 0 }; e.arr += n; e.calls++; C.by.set(k, e);

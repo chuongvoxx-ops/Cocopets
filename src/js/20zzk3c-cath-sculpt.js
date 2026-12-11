@@ -1,4 +1,5 @@
 /* ---------- v486 ZP: CATH_SCULPT: fifteen abstract breakable sculptures in Rift 12's three elemental dungeons ----------
+   (v487 ZP: TEN a dungeon now: five more, more elaborate, listed at 'FIFTEEN MORE' below.)
    Each dungeon (stage 0 the Radiant Nave 'cathlight', 3 the Eclipsed Crypt 'cathdark', 6 the Storm Belfry 'cathstorm') gets five
    sculptures of its own, original and abstract, built as true-3D GLM models in the element's matter (ZP-CATH-MAT 1640..1643 in
    20k5uz: marble / obsidian / slate, rose gold / violet silver / copper / brass / gold wire, prism glass / black glass / storm crystal,
@@ -19,7 +20,7 @@
               cxgyro    a broken brass gyroscope: one hoop snapped open, two turning, a slate disc spinning in the middle
               cxspike   charged storm crystals bursting from a slate rock, the charge running from one to the next
    COST: never drawn live. On the loading screen (Rf.preload) each sculpture the stage holds is rendered ONCE into a loop of idle
-   frames (12; 8 with fewer effects; 1 under reduced motion) at the screen's sharpness, the whole model in one GLM pass a frame
+   frames (v487: 10; 6 with fewer effects; 1 under reduced motion; up to 64 px a tile) at the screen's sharpness, the whole model in one GLM pass a frame
    (opaque parts, then glass). In play a sculpture is one or two drawImages a frame (the loop's two nearest frames cross-faded) plus
    its light in CATH_PROPS's one GPU ground / over pass (queued: no pass of its own). Only the current dungeon's five are made; all of
    it (pictures, meshes' GPU buffers) is let go when the stage closes.
@@ -61,10 +62,12 @@ var CATH_SCULPT = (() => {
 
   /* ======================= matter (ZP-CATH-MAT, 20k5uz) ======================= */
   const STONE = 1640, SEAM = 1640.1, CUT = 1640.2, RGOLD = 1641, VSILV = 1641.1, COPPER = 1641.2, BRASS = 1641.3, WIRE = 1641.4, PRISMG = 1642, BGLASS = 1642.1, CRYST = 1642.2, CORE = 1643, VOID = 1643.1, ARC = 1643.2;
+  /* (v487 ZP: ten kinds a land now: a loop of 10 frames (6 with fewer effects) at up to 64 px a tile keeps a land's pictures near the v486 five's) */
+  const NF_HI = 10, NF_LO = 6, PCAP = 64;
   const isGlass = m => Math.floor(m + 1e-4) === 1642;
   /* each element's light for its pictures (the brood's own for the same dungeons, 20zzk5) */
   const LIGHT_EL = { 1: { lk: vnrm([-0.45, 0.42, 0.8]), ls: vnrm([0.28, 0.28, 0.92]), lr: vnrm([0.5, -0.78, 0.4]), key: [1.62, 1.56, 1.58], rim: [1.28, 1.0, 1.18] },
-    2: { lk: vnrm([-0.42, 0.45, 0.8]), ls: vnrm([0.3, 0.25, 0.9]), lr: vnrm([0.5, -0.75, 0.42]), key: [1.2, 1.12, 1.36], rim: [1.0, 0.78, 1.7] },
+    2: { lk: vnrm([-0.42, 0.45, 0.8]), ls: vnrm([0.3, 0.25, 0.9]), lr: vnrm([0.5, -0.75, 0.42]), key: [1.5, 1.4, 1.72], rim: [1.5, 1.2, 2.4] },   /* (v487 ZP: brighter, a stronger violet rim: the crypt's floor is near black) */
     3: { lk: vnrm([-0.5, 0.4, 0.78]), ls: vnrm([0.3, 0.25, 0.92]), lr: vnrm([-0.5, -0.78, 0.38]), key: [1.3, 1.34, 1.46], rim: [1.6, 1.32, 0.55] } };
   /* each element's colours on the screen: glow, hot heart, deep, motes, and the debris of a break */
   const ELC = { 1: { glow: '#FFB3E0', hi: '#FFF0F8', deep: '#E07AB8', mote: '#FFC4E6', gold: '#F2C9A8', shard: ['#FFFFFF', '#F2D88E', '#FFB3E0'], dust: 'rgba(240,220,226,', pool: '#FFC8E8' },
@@ -72,7 +75,7 @@ var CATH_SCULPT = (() => {
     3: { glow: '#FFD447', hi: '#FFFBE0', deep: '#C88A1A', mote: '#FFE79A', gold: '#E0A060', shard: ['#5A6474', '#3A4250', '#FFD447'], dust: 'rgba(90,96,112,', pool: '#FFD447' } };
   const SPEC = ['#FF6A8A', '#FFB060', '#FFF080', '#80FFB0', '#70C8FF', '#B48CFF'];
   const BIO_EL = { cathlight: 1, cathdark: 2, cathstorm: 3 };
-  const OUTC = [0.045, 0.03, 0.07], OUTC_D = [0.2, 0.14, 0.34], OUTC_L = [0.3, 0.17, 0.24];   /* (Dark: a violet line, so black obsidian parts from the black floor; Light: a rose-brown one on white marble) */
+  const OUTC = [0.045, 0.03, 0.07], OUTC_D = [0.42, 0.33, 0.66], OUTC_L = [0.3, 0.17, 0.24];   /* (Dark: a violet line, so black obsidian parts from the black floor; Light: a rose-brown one on white marble) */
 
   /* ======================= mesh helpers ======================= */
   const ZUP = B => B.push([0, 0, 1], [0, 1, 0], [-1, 0, 0]);   /* (a lathe round z: its axis x turned up) */
@@ -272,6 +275,223 @@ var CATH_SCULPT = (() => {
       return out; },
     pose(ph) { const R = rz(0.08 * W2(ph)), tips = SPIKES.map(([o, d, L]) => mv(R, vadd(o, vmul(vnrm(d), L)))); return { parts: [P_('rock', [0, 0, 0], R), P_('spikes', [0, 0, 0], R, { glow: 0.8 + 0.6 * Math.max(0, W2(ph * 2)), kind: 0.2 })], cores: [[0, 0, 0.75, 0.6]], tips, occ: [] }; },
     plain(c, u, E) { pl.drum(c, u, 0.5, 0.3, '#3A4250'); c.save(); for (const [o, d, L, r] of SPIKES) { const dn = vnrm(d); c.fillStyle = '#E8D890'; c.strokeStyle = '#5A5030'; c.lineWidth = Math.max(1, u * 0.03); c.beginPath(); c.moveTo(u * (o[0] - r), -u * o[2]); c.lineTo(u * (o[0] + dn[0] * L), -u * (o[2] + dn[2] * L)); c.lineTo(u * (o[0] + r), -u * o[2]); c.closePath(); c.fill(); c.stroke(); } c.restore(); } };
+  /* ======================= (v487 ZP) FIFTEEN MORE: compound, nested, interlocking, several moving parts each =======================
+     LIGHT    cxhalo    three nested halos (two marble rings turning on crossed axes, one precessing) round a pink core, pearls orbiting,
+                        on a stepped dais
+              cxlotus   a lotus of marble blades on a rose-gold stem: two whorls opening and closing and turning against each other
+                        round a glowing heart (pearl inner blades)
+              cxstair   a spiral of marble steps breathing round a glass column, beads of light rising up inside it (tall)
+              cxorrery  a rose-gold orrery: glass prisms tumbling round a pink core on one ring, pearls on a tilted second ring
+              cxknot    a trefoil knot of marble banded in rose gold, three beads of light running along it
+     DARK     cxeclipse two obsidian discs sliding across a violet sun inside a silver corona of black-glass rays
+              cxcage    a tesseract: a violet-silver cube frame balanced on its corner, a second turning inside it, a cracked
+                        obsidian cube turning the other way inside that, a void of stars at the heart
+              cxobelisk three black-pearl obelisks circling a void of stars, tips inward, rising and falling
+              cxspiral  a nautilus horn of cracked obsidian wound in a spiral, violet-silver septa, rocking in its cradle
+              cxphases  a silver hoop of black-pearl moons wheeling round a sphere of stars, a violet ring tilting across it
+     THUNDER  cxtesla   twin slate pylons crowned with brass toroids, a charged brass ball shuttling between them
+              cxdynamo  three meshing gears of brass and copper turning on a slate housing under a copper coil
+              cxcloud   a slate storm cloud cracked with gold, crystal bolts hanging from it, arcs leaping down them
+              cxpendul  three slate pendulums on copper wires swinging out of step under a brass gantry, sparks between them
+              cxhelix   a copper double helix turning round a charged storm-crystal column (tall)
+     Dark's set made readable on its black floor (v487): a brighter key and violet rim in its pictures, violet-silver edges, a lighter
+     outline, a stronger inner glow, and a pale violet backlight laid under each one in the ground pass. */
+  const NACRE = 1640.3;
+  const gearPts = (R, n, d) => { const pts = [], w = TAU / n; for (let k = 0; k < n; k++) { const a = k * w; for (const [f, r] of [[-0.3, R - d], [-0.16, R], [0.16, R], [0.3, R - d]]) pts.push([r * Math.cos(a + f * w), r * Math.sin(a + f * w)]); } return pts; };
+  const XZ = M3([1, 0, 0], [0, 0, 1], [0, -1, 0]);   /* (a frame whose z faces the viewer: things built in xy stand up in the xz plane) */
+  /* ---- LIGHT ---- */
+  const HA_Z = 1.5;
+  DEF.cxhalo = { el: 1, hp: 4, ext: [1.2, 2.5], per: 9, mat: 'stone', mix: 'iron', fx: 'halo', yaw: 0.2,
+    build(q) { const B0 = () => GLM.builder(q), out = {};
+      out.dais = (() => { const B = B0(); lathe(B, [[0, 0, STONE], [0, 0.6, STONE], [0.12, 0.6, STONE], [0.12, 0.6, RGOLD], [0.14, 0.56, RGOLD], [0.14, 0.46, STONE], [0.25, 0.46, STONE], [0.25, 0.46, RGOLD], [0.27, 0.42, RGOLD], [0.27, 0.3, NACRE], [0.37, 0.3, NACRE], [0.37, 0.16, NACRE], [0.41, 0.12, NACRE], [0.41, 0, NACRE]], STONE, 30); return B.done(); })();
+      const ring = (R, r, dash) => { const B = B0(); B.tor([0, 0, 0], R, r, STONE, { seg: 60, rseg: 10 }); for (let i = 0; i < dash; i++) { const a = i / dash * TAU; B.tor([0, 0, 0], R, r * 1.12, RGOLD, { seg: 8, rseg: 8, ph0: a, ph1: a + TAU / dash * 0.35 }); } return B.done(); };
+      out.ringA = ring(0.72, 0.05, 6); out.ringB = ring(0.56, 0.042, 4); out.ringC = ring(0.42, 0.034, 6);
+      out.core = (() => { const B = B0(); B.sph([0, 0, 0], 0.17, CORE, 18); B.tor([0, 0, 0], 0.24, 0.016, RGOLD, { seg: 32, rseg: 5 }); return B.done(); })();
+      out.pearl = (() => { const B = B0(); B.sph([0, 0, 0], 0.075, NACRE, 12); return B.done(); })();
+      return out; },
+    pose(ph) { const c = [0, 0, HA_Z + 0.05 * W2(ph)], parts = [P_('dais'), P_('core', c, R3(0.6, 0, ph * TAU), { glow: 1.2 + 0.4 * W2(ph * 2) })];
+      parts.push(P_('ringA', c, mm(rz(ph * PI), rx(PI / 2)), { glow: 0.3 })); parts.push(P_('ringB', c, mm(rx(0.55 * W2(ph)), ry(0.55 * C2(ph))), { glow: 0.3 })); parts.push(P_('ringC', c, mm(rz(-ph * PI + PI / 2), rx(PI / 2)), { glow: 0.3 }));
+      for (let j = 0; j < 3; j++) { const a = TAU * (j / 3 + ph / 3); parts.push(P_('pearl', vadd(c, mv(rx(0.45), [0.92 * Math.cos(a), 0.92 * Math.sin(a), 0])), I3())); }
+      return { parts, cores: [[c[0], c[1], c[2], 0.65]], occ: [[c[0], c[1], c[2], 0.18]] }; },
+    plain(c, u, E) { pl.drum(c, u, 0.6, 0.3, '#F3ECEA'); c.save(); c.lineWidth = Math.max(1.5, u * 0.08); for (const [rx2, ry2, col] of [[0.72, 0.2, '#F6F0EE'], [0.2, 0.56, '#E8B4A6'], [0.42, 0.42, '#F6F0EE']]) { c.strokeStyle = col; c.beginPath(); c.ellipse(0, -u * HA_Z, u * rx2, u * ry2, 0, 0, TAU); c.stroke(); } c.restore(); pl.orb(c, u, 0, HA_Z, 0.17, E.glow); } };
+  const LO_Z = 1.15;
+  const petalF = (L, W, cup) => (u, v) => { const w = W * Math.sin(PI * Math.pow(u, 0.75)) * (1 - 0.15 * u); return [u * L, v * w, 0.18 * u * u * L + cup * v * v * w]; };
+  DEF.cxlotus = { el: 1, hp: 3, ext: [1.4, 2.2], per: 8, mat: 'stone', fx: 'halo', yaw: 0,
+    build(q) { const B0 = () => GLM.builder(q), out = {};
+      out.base = (() => { const B = B0(); lathe(B, [[0, 0, STONE], [0, 0.42, STONE], [0.1, 0.42, STONE], [0.1, 0.42, RGOLD], [0.13, 0.38, RGOLD], [0.13, 0.2, STONE], [0.2, 0.14, STONE], [0.2, 0, STONE]], STONE, 26);
+        chain(B, [[0, 0, 0.2], [0.04, 0, 0.5], [-0.02, 0, 0.8], [0, 0, LO_Z - 0.05]], 0.04, RGOLD, 8); B.tor([0, 0, LO_Z - 0.04], 0.11, 0.025, RGOLD, { seg: 24, rseg: 5 }); return B.done(); })();
+      const petal = (L, W, m) => { const B = B0(), f = petalF(L, W, 0.35); thick(B, f, Math.round(14 * q) + 2, 6, m, 0.018); const pts = []; for (let i = 0; i <= 12; i++) pts.push(f(i / 12, 1)); for (let i = 11; i >= 0; i--) pts.push(f(i / 12, -1)); chain(B, pts, 0.016, RGOLD, 5); return B.done(); };
+      out.outer = petal(0.78, 0.2, STONE); out.inner = petal(0.55, 0.16, NACRE);
+      out.core = (() => { const B = B0(); B.sph([0, 0, 0], 0.13, CORE, 16); return B.done(); })();
+      return out; },
+    pose(ph) { const o = 0.5 + 0.5 * W2(ph), parts = [P_('base'), P_('core', [0, 0, LO_Z + 0.08], I3(), { glow: 1.0 + 0.8 * o })];
+      for (let i = 0; i < 8; i++) parts.push(P_('outer', [0, 0, LO_Z], mm(rz(i / 8 * TAU + ph * TAU / 8), mm(rx(0), ry(-(0.15 + 0.55 * o)))), { glow: 0.3 }));
+      for (let i = 0; i < 6; i++) parts.push(P_('inner', [0, 0, LO_Z + 0.02], mm(rz(i / 6 * TAU + PI / 6 - ph * TAU / 6), ry(-(0.85 + 0.45 * (1 - o)))), { glow: 0.5 }));
+      return { parts, cores: [[0, 0, LO_Z + 0.1, 0.45 + 0.2 * o]], occ: [[0, 0, LO_Z + 0.08, 0.14]] }; },
+    plain(c, u, E) { pl.drum(c, u, 0.42, 0.2, '#F3ECEA'); c.save(); c.strokeStyle = '#E8A898'; c.lineWidth = Math.max(1, u * 0.06); c.beginPath(); c.moveTo(0, -u * 0.2); c.lineTo(0, -u * LO_Z); c.stroke(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; c.fillStyle = '#F6F0EE'; c.strokeStyle = '#B08890'; c.beginPath(); c.ellipse(u * Math.cos(a) * 0.4, -u * (LO_Z + 0.12 + Math.sin(a) * 0.1), u * 0.36, u * 0.1, a, 0, TAU); c.fill(); c.stroke(); } c.restore(); pl.orb(c, u, 0, LO_Z + 0.1, 0.14, E.glow); } };
+  DEF.cxstair = { el: 1, hp: 4, tall: 1, ext: [1.1, 3.0], per: 9, mat: 'stone', mix: 'glass', fx: 'seams', yaw: 0,
+    build(q) { const B0 = () => GLM.builder(q), out = {};
+      out.base = (() => { const B = B0(); lathe(B, [[0, 0, STONE], [0, 0.5, STONE], [0.1, 0.52, STONE], [0.1, 0.52, RGOLD], [0.13, 0.48, RGOLD], [0.13, 0.3, NACRE], [0.24, 0.26, NACRE], [0.24, 0, NACRE]], STONE, 30);
+        B.sph([0, 0, 2.72], 0.1, RGOLD, 14); B.tor([0, 0, 2.6], 0.14, 0.03, RGOLD, { seg: 24, rseg: 5 }); return B.done(); })();
+      out.col = (() => { const B = B0(); B.tube([0, 0, 0.24], [0, 0, 2.6], 0.13, 0.12, PRISMG, { seg: 16, cap0: false, cap1: 'flat' }); return B.done(); })();
+      out.step = (() => { const B = B0(); B.box([0.2, 0, 0], [0.17, 0.09, 0.035], 0.02, STONE); B.box([0.36, 0, 0.012], [0.012, 0.09, 0.03], 0.006, RGOLD); return B.done(); })();
+      out.bead = (() => { const B = B0(); B.sph([0, 0, 0], 0.07, CORE, 12); return B.done(); })();
+      return out; },
+    pose(ph) { const parts = [P_('base')], br = W2(ph), cores = [];
+      for (let i = 0; i < 15; i++) { const a = i * (0.62 + 0.06 * br) + 0.3 * W2(ph + i / 15), z = 0.36 + i * 0.15; parts.push(P_('step', [0.11 * Math.cos(a), 0.11 * Math.sin(a), z], mm(rz(a), rx(0.06 * Math.sin(ph * TAU + i))), { s: 1 + 0.08 * Math.sin(ph * TAU * 2 + i * 0.7), glow: 0.3 })); }
+      for (let j = 0; j < 3; j++) { const u = (ph + j / 3) % 1, z = 0.35 + u * 2.15, s = Math.sin(u * PI); parts.push(P_('bead', [0, 0, z], I3(), { s: 0.4 + 0.8 * s, glow: 1.3 })); cores.push([0, 0, z, 0.3 * s + 0.1]); }
+      parts.push(P_('col', [0, 0, 0], I3(), { glow: 0.5, kind: 0.6, outline: false })); return { parts, cores, occ: [] }; },
+    plain(c, u, E) { pl.drum(c, u, 0.5, 0.3, '#F3ECEA'); c.save(); c.fillStyle = 'rgba(200,230,255,.5)'; c.fillRect(-u * 0.12, -u * 2.6, u * 0.24, u * 2.3); for (let i = 0; i < 15; i++) { const a = i * 0.62, x = Math.cos(a) * 0.3; c.fillStyle = Math.sin(a) > 0 ? '#F6F0EE' : '#E0D4D4'; c.strokeStyle = '#8A6A70'; c.lineWidth = 1; c.fillRect(u * (x - 0.17), -u * (0.4 + i * 0.15), u * 0.34, u * 0.06); c.strokeRect(u * (x - 0.17), -u * (0.4 + i * 0.15), u * 0.34, u * 0.06); } c.restore(); pl.orb(c, u, 0, 1.4, 0.1, E.glow); } };
+  const OR_Z = 1.45;
+  DEF.cxorrery = { el: 1, hp: 3, ext: [1.3, 2.4], per: 9, mat: 'glass', mix: 'iron', fx: 'spectrum', yaw: 0.15,
+    build(q) { const B0 = () => GLM.builder(q), out = {};
+      out.base = (() => { const B = B0(); lathe(B, [[0, 0, STONE], [0, 0.46, STONE], [0.1, 0.46, STONE], [0.14, 0.34, NACRE], [0.4, 0.2, NACRE], [0.4, 0.2, RGOLD], [0.44, 0.24, RGOLD], [0.47, 0.2, RGOLD], [0.47, 0, RGOLD]], STONE, 28);
+        chain(B, [[0, 0, 0.45], [0.05, 0, 0.8], [-0.1, 0, 1.0], [-0.32, 0, OR_Z - 0.62], [-0.55, 0, OR_Z - 0.38], [-0.72, 0, OR_Z - 0.03]], 0.035, RGOLD, 8);
+        B.tor([0, 0, OR_Z], 0.74, 0.03, RGOLD, { seg: 64, rseg: 6 }); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; B.sph([0.74 * Math.cos(a), 0.74 * Math.sin(a), OR_Z], 0.04, RGOLD, 6); } return B.done(); })();
+      out.ring2 = (() => { const B = B0(); B.tor([0, 0, 0], 0.46, 0.022, RGOLD, { seg: 48, rseg: 5 }); return B.done(); })();
+      out.core = (() => { const B = B0(); B.sph([0, 0, 0], 0.16, CORE, 16); return B.done(); })();
+      out.prism = (() => { const B = B0(); B.prism([[0.1, 0], [-0.05, 0.087], [-0.05, -0.087]], -0.2, 0.2, PRISMG, { b: 0.012 }); return B.done(); })();
+      out.pearl = (() => { const B = B0(); B.sph([0, 0, 0], 0.08, NACRE, 12); return B.done(); })();
+      return out; },
+    pose(ph) { const c = [0, 0, OR_Z], parts = [P_('base'), P_('core', c, I3(), { glow: 1.3 + 0.3 * W2(ph * 3) })], R2 = mm(rx(0.7), rz(-ph * PI));
+      parts.push(P_('ring2', c, R2));
+      for (let j = 0; j < 2; j++) { const a = j * PI; parts.push(P_('pearl', vadd(c, mv(R2, [0.46 * Math.cos(a), 0.46 * Math.sin(a), 0])), I3())); }
+      for (let j = 0; j < 3; j++) { const a = TAU * (j / 3 + ph / 3), p = [0.74 * Math.cos(a), 0.74 * Math.sin(a), OR_Z + 0.16], tan = [-Math.sin(a), Math.cos(a), 0.4]; parts.push(P_('prism', p, mm(frameZ(tan), rz(ph * TAU / 3 + j)), { kind: j * 0.3, glow: 0.7, outline: false })); }
+      return { parts, cores: [[0, 0, OR_Z, 0.6]], occ: [[0, 0, OR_Z, 0.17]] }; },
+    plain(c, u, E) { pl.drum(c, u, 0.46, 0.2, '#F3ECEA'); c.save(); c.strokeStyle = '#E8B070'; c.lineWidth = Math.max(1.5, u * 0.05); c.beginPath(); c.ellipse(0, -u * OR_Z, u * 0.74, u * 0.26, 0, 0, TAU); c.stroke(); c.beginPath(); c.moveTo(0, -u * 0.45); c.quadraticCurveTo(-u * 0.2, -u * 1.1, -u * 0.72, -u * OR_Z); c.stroke(); c.fillStyle = '#B8E0FF'; for (let j = 0; j < 3; j++) { const a = j / 3 * TAU; c.fillRect(u * (Math.cos(a) * 0.74 - 0.06), -u * (OR_Z + 0.1 + Math.sin(a) * 0.26), u * 0.12, u * 0.2); } c.restore(); pl.orb(c, u, 0, OR_Z, 0.16, E.glow); } };
+  const KN_Z = 1.4, knot = t => [0.17 * (Math.sin(t) + 2 * Math.sin(2 * t)), 0.17 * (Math.cos(t) - 2 * Math.cos(2 * t)), -0.17 * Math.sin(3 * t)];
+  DEF.cxknot = { el: 1, hp: 3, ext: [1.2, 2.3], per: 9, mat: 'stone', fx: 'halo', yaw: 0,
+    build(q) { const B0 = () => GLM.builder(q), out = {};
+      out.base = (() => { const B = B0(); lathe(B, [[0, 0, STONE], [0, 0.5, STONE], [0.08, 0.5, STONE], [0.08, 0.5, RGOLD], [0.11, 0.46, RGOLD], [0.11, 0.36, NACRE], [0.16, 0.3, NACRE], [0.16, 0, NACRE]], STONE, 28);
+        for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.5; chain(B, [[0.24 * Math.cos(a), 0.24 * Math.sin(a), 0.15], [0.18 * Math.cos(a), 0.18 * Math.sin(a), 0.55], [0.08 * Math.cos(a), 0.08 * Math.sin(a), KN_Z - 0.55]], 0.026, RGOLD, 6); } return B.done(); })();
+      out.knot = (() => { const B = B0(), n = Math.round(90 * q); for (let i = 0; i < n; i++) { const a = knot(i / n * TAU), b = knot((i + 1) / n * TAU); B.tube(a, b, 0.085, 0.085, i % 15 < 2 ? RGOLD : STONE, { seg: 10, cap0: false, cap1: false }); } return B.done(); })();
+      out.bead = (() => { const B = B0(); B.sph([0, 0, 0], 0.1, CORE, 12); return B.done(); })();
+      return out; },
+    pose(ph) { const R = mm(rz(0.3 * W2(ph)), rx(0.75)), c = [0, 0, KN_Z], parts = [P_('base'), P_('knot', c, R, { glow: 0.3 })], cores = [];
+      for (let j = 0; j < 3; j++) { const p = vadd(c, mv(R, vmul(knot(TAU * (ph / 3 + j / 3)), 1.0))), q2 = vadd(p, mv(R, [0, 0, 0])); parts.push(P_('bead', q2, I3(), { glow: 1.3, s: 1.05 })); cores.push([q2[0], q2[1], q2[2], 0.3]); }
+      cores.unshift([0, 0, KN_Z, 0.5]); return { parts, cores, occ: [] }; },
+    plain(c, u, E) { pl.drum(c, u, 0.5, 0.16, '#F3ECEA'); c.save(); c.strokeStyle = '#F6F0EE'; c.lineWidth = u * 0.14; c.beginPath(); for (let i = 0; i <= 60; i++) { const p = knot(i / 60 * TAU); const x = u * p[0] * 1.0, y = -u * (KN_Z + p[1] * 0.55 + p[2] * 0.6); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); c.restore(); pl.orb(c, u, 0, KN_Z, 0.12, E.glow); } };
+  /* ---- DARK ---- */
+  const EC_Z = 1.5;
+  DEF.cxeclipse = { el: 2, hp: 4, ext: [1.3, 2.5], per: 8, mat: 'glass', mix: 'stone', fx: 'void', yaw: 0.15,
+    build(q) { const B0 = () => GLM.builder(q), out = {};
+      out.stand = (() => { const B = B0(); lathe(B, [[0, 0, STONE], [0, 0.55, STONE], [0.1, 0.55, STONE], [0.1, 0.55, VSILV], [0.13, 0.5, VSILV], [0.13, 0.42, STONE], [0.22, 0.34, STONE], [0.22, 0, STONE]], STONE, 28);
+        for (const s of [-1, 1]) chain(B, [[s * 0.18, 0, 0.2], [s * 0.42, 0, 0.55], [s * 0.66, 0, EC_Z - 0.45], [s * 0.7, 0, EC_Z]], 0.035, VSILV, 7); return B.done(); })();
+      out.sun = (() => { const B = B0(); B.ell([0, 0, 0], [0.44, 0.05, 0.44], CORE, { seg: 32, rings: 8 }); B.torY([0, 0, 0], 0.56, 0.04, VSILV, { seg: 56, rseg: 7 }); B.torY([0, 0, 0], 0.7, 0.022, VSILV, { seg: 64, rseg: 5 }); return B.done(); })();
+      out.rays = (() => { const B = B0(); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, d = [Math.cos(a), 0, Math.sin(a)]; B.crystal(vmul(d, 0.6), vmul(d, 0.6 + (i % 2 ? 0.26 : 0.42)), 0.05, BGLASS, { n: 4, base: 0.4, seed: i, belly: 0.2 }); } return B.done(); })();
+      out.disc = (() => { const B = B0(); B.push(XZ.x, XZ.y, XZ.z, [0, 0, 0]); lathe(B, [[-0.07, 0, STONE], [-0.07, 0.36, STONE], [-0.05, 0.4, VSILV], [0.05, 0.4, VSILV], [0.07, 0.36, STONE], [0.07, 0, STONE]], STONE, 36); B.pop(); return B.done(); })();
+      return out; },
+    pose(ph) { const c = [0, 0, EC_Z], s = W2(ph), parts = [P_('stand'), P_('sun', c, I3(), { glow: 1.5 + 0.5 * (1 - Math.abs(s)) }), P_('rays', c, rz(0), { glow: 1.0 })];
+      { const a = ph * TAU / 6; parts[2].R = M3([Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [-Math.sin(a), 0, Math.cos(a)]); }
+      parts.push(P_('disc', [0.5 * s, -0.16, EC_Z + 0.05 * C2(ph)], I3(), { glow: 0.6 }), P_('disc', [-0.42 * s, 0.16, EC_Z - 0.04 * C2(ph)], I3(), { s: 0.85, glow: 0.6 }));
+      return { parts, cores: [[0, 0, EC_Z, 0.8]], occ: [] }; },
+    plain(c, u, E) { pl.drum(c, u, 0.55, 0.34, '#1A1428'); c.save(); c.strokeStyle = '#9C88D6'; c.lineWidth = Math.max(1.5, u * 0.06); c.beginPath(); c.arc(0, -u * EC_Z, u * 0.56, 0, TAU); c.stroke(); c.restore(); pl.orb(c, u, 0, EC_Z, 0.4, E.glow); c.save(); c.fillStyle = '#0A0612'; c.beginPath(); c.arc(u * 0.2, -u * EC_Z, u * 0.36, 0, TAU); c.fill(); c.restore(); } };
+  const CG_Z = 1.3, CUBE_V = (() => { const v = []; for (let i = 0; i < 8; i++) v.push([i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1]); return v; })(), CUBE_E = (() => { const e = []; for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) { const d = (i ^ j); if (d === 1 || d === 2 || d === 4) e.push([i, j]); } return e; })();
+  const ONC = (() => { const z = vnrm([1, 1, 1]), x = vnrm(vcross([0, 0, 1], z)), y = vcross(z, x); return M3([x[0], y[0], z[0]], [x[1], y[1], z[1]], [x[2], y[2], z[2]]); })();   /* (a cube stood on its corner: its diagonal (1,1,1) turned to z) */
+  DEF.cxcage = { el: 2, hp: 4, ext: [1.2, 2.5], per: 9, mat: 'iron', mix: 'glass', fx: 'void', yaw: 0,
+    build(q) { const B0 = () => GLM.builder(q), out = {};
+      out.base = (() => { const B = B0(); lathe(B, [[0, 0, STONE], [0, 0.48, STONE], [0.08, 0.48, STONE], [0.08, 0.48, VSILV], [0.11, 0.44, VSILV], [0.11, 0.3, STONE], [0.2, 0.08, STONE], [0.24, 0, STONE]], STONE, 6); B.tube([0, 0, 0.22], [0, 0, CG_Z - 0.68], 0.035, 0.02, VSILV, { seg: 8, cap1: 'round' }); return B.done(); })();
+      const frame = (h, r, m, bead) => { const B = B0(); for (const [i, j] of CUBE_E) B.tube(vmul(CUBE_V[i], h), vmul(CUBE_V[j], h), r, r, m, { seg: 7, cap0: false, cap1: false }); for (const v of CUBE_V) B.sph(vmul(v, h), r * (bead ? 1.9 : 1.4), bead || m, 8); return B.done(); };
+      out.outer = frame(0.42, 0.028, VSILV); out.inner = frame(0.25, 0.022, VSILV, CORE);
+      out.cube = (() => { const B = B0(); B.box([0, 0, 0], [0.12, 0.12, 0.12], 0.025, SEAM); return B.done(); })();
+      out.voidS = (() => { const B = B0(); B.sph([0, 0, 0], 0.08, VOID, 14); return B.done(); })();
+      return out; },
+    pose(ph) { const c = [0, 0, CG_Z + 0.04 * W2(ph)], spin = a => mm(rz(a), ONC);
+      return { parts: [P_('base'), P_('outer', c, spin(0.3 * W2(ph)), { glow: 0.8 }), P_('inner', c, spin(ph * TAU / 3), { glow: 1.4 }), P_('cube', c, spin(-ph * TAU / 3 + 0.4), { glow: 1.2 }), P_('voidS', vadd(c, [0, -0.2, 0.05]), I3(), { glow: 1, kind: 0.4 })], cores: [[c[0], c[1], c[2], 0.7]], occ: [] }; },
+    plain(c, u, E) { pl.drum(c, u, 0.48, 0.3, '#1A1428'); c.save(); c.strokeStyle = '#B9A8E6'; c.lineWidth = Math.max(1, u * 0.04); for (const h of [0.7, 0.42]) { c.save(); c.translate(0, -u * CG_Z); c.rotate(PI / 4); c.strokeRect(-u * h / 1.41, -u * h / 1.41, u * h * 1.41, u * h * 1.41); c.restore(); } c.restore(); pl.orb(c, u, 0, CG_Z, 0.14, E.glow); } };
+  const OB_Z = 1.4;
+  DEF.cxobelisk = { el: 2, hp: 3, ext: [1.4, 2.5], per: 9, mat: 'glass', mix: 'stone', fx: 'void', yaw: 0,
+    build(q) { const B0 = () => GLM.builder(q), out = {};
+      out.base = (() => { const B = B0(); lathe(B, [[0, 0, STONE], [0, 0.62, STONE], [0.06, 0.64, VSILV], [0.12, 0.6, VSILV], [0.12, 0.5, STONE], [0.18, 0.3, STONE], [0.2, 0, STONE]], STONE, 30); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; B.crystal([0.4 * Math.cos(a), 0.4 * Math.sin(a), 0.16], [0.47 * Math.cos(a), 0.47 * Math.sin(a), 0.6], 0.05, VSILV, { n: 4, seed: i }); } return B.done(); })();
+      out.ob = (() => { const B = B0(); lathe(B, [[0, 0, NACRE], [0, 0.11, NACRE], [0.1, 0.12, NACRE], [0.1, 0.12, VSILV], [0.15, 0.12, VSILV], [0.15, 0.115, NACRE], [0.72, 0.085, NACRE], [0.72, 0.085, VSILV], [0.76, 0.08, VSILV], [0.76, 0.08, NACRE], [0.98, 0, NACRE]], NACRE, 4); return B.done(); })();
+      out.heart = (() => { const B = B0(); B.sph([0, 0, 0], 0.2, VOID, 20); B.tor([0, 0, 0], 0.27, 0.018, CORE, { seg: 36, rseg: 5 }); return B.done(); })();
+      return out; },
+    pose(ph) { const c = [0, 0, OB_Z], parts = [P_('base'), P_('heart', c, R3(0.9, 0.2, ph * TAU / 3), { glow: 1.2, kind: 0.9 })];
+      for (let j = 0; j < 3; j++) { const a = TAU * (j / 3 + ph / 3), r = 0.66, bob = 0.12 * Math.sin(3 * a), p = [r * Math.cos(a), r * Math.sin(a), OB_Z + bob], dir = vnrm([-Math.cos(a), -Math.sin(a), 0.9 + 0.3 * Math.sin(3 * a)]);
+        parts.push(P_('ob', vsub(p, vmul(dir, 0.45)), frameZ(dir), { glow: 0.7, s: 1.3 })); }
+      return { parts, cores: [[0, 0, OB_Z, 0.75]], occ: [[0, 0, OB_Z, 0.2]] }; },
+    plain(c, u, E) { pl.drum(c, u, 0.6, 0.3, '#1A1428'); c.save(); c.fillStyle = '#120C1E'; c.strokeStyle = '#B9A8E6'; c.lineWidth = Math.max(1, u * 0.03); for (const s of [-1, 0, 1]) { c.beginPath(); c.moveTo(u * (s * 0.6 - 0.1), -u * (OB_Z - 0.5 + Math.abs(s) * 0.1)); c.lineTo(u * s * 0.25, -u * (OB_Z + 0.4)); c.lineTo(u * (s * 0.6 + 0.1), -u * (OB_Z - 0.5 + Math.abs(s) * 0.1)); c.closePath(); c.fill(); c.stroke(); } c.restore(); pl.orb(c, u, 0, OB_Z, 0.2, E.glow); } };
+  const SP_Z = 1.45, SPI = 3.2 * PI, spR = t => 0.07 * Math.exp(0.21 * t), spC = t => [spR(t) * Math.cos(t), 0, spR(t) * Math.sin(t)];
+  DEF.cxspiral = { el: 2, hp: 4, ext: [1.3, 2.4], per: 9, mat: 'glass', mix: 'stone', fx: 'void', yaw: 0.35,
+    build(q) { const B0 = () => GLM.builder(q), out = {};
+      out.stand = (() => { const B = B0(); lathe(B, [[0, 0, STONE], [0, 0.5, STONE], [0.08, 0.5, STONE], [0.08, 0.5, VSILV], [0.11, 0.46, VSILV], [0.11, 0.32, STONE], [0.2, 0.22, STONE], [0.2, 0, STONE]], STONE, 26);
+        for (const s of [-1, 1]) chain(B, [[s * 0.12, 0, 0.18], [s * 0.3, 0.05, 0.45], [s * 0.34, 0.1, 0.72]], 0.03, VSILV, 6); return B.done(); })();
+      out.shell = (() => { const B = B0(), f = (u, v) => { const t = u * SPI + 0.4, c0 = spC(t), r = 0.42 * spR(t), ph = v * TAU, rad = [Math.cos(t), 0, Math.sin(t)]; return vadd(c0, vadd(vmul(rad, r * Math.cos(ph)), [0, r * Math.sin(ph), 0])); };
+        B.surf(f, Math.round(80 * q), 14, (u, v) => (Math.abs(v - 0.5) < 0.12 ? NACRE : SEAM), { e: (u, v) => 0 });
+        for (let k = 1; k < 9; k++) { const t = k / 9 * SPI + 0.4, c0 = spC(t), r = 0.42 * spR(t) * 1.04, tan = vnrm(vsub(spC(t + 0.01), c0)); B.push(vcross([0, 1, 0], tan), [0, 1, 0], tan, c0); B.tor([0, 0, 0], r, 0.012 + r * 0.06, VSILV, { seg: 20, rseg: 4 }); B.pop(); }
+        const te = SPI + 0.4, ce = spC(te), re = 0.42 * spR(te); B.push([0, 1, 0], vcross(vnrm(vsub(spC(te + 0.01), ce)), [0, 1, 0]), vnrm(vsub(spC(te + 0.01), ce)), ce); B.ell([0, 0, 0], [re * 0.97, re * 0.97, 0.02], VOID, { seg: 24, rings: 4 }); B.pop(); return B.done(); })();
+      return out; },
+    pose(ph) { const R = mm(ry(0.3 * W2(ph)), rz(0.12 * C2(ph))); return { parts: [P_('stand'), P_('shell', [0, 0, SP_Z], R, { glow: 1.1 + 0.4 * W2(ph * 2), kind: 0.3 })], cores: [[0, 0, SP_Z, 0.7]], occ: [] }; },
+    plain(c, u, E) { pl.drum(c, u, 0.5, 0.22, '#1A1428'); c.save(); c.strokeStyle = '#2A2140'; c.lineCap = 'round'; for (let i = 0; i < 40; i++) { const t = i / 40 * SPI + 0.4, p = spC(t), p2 = spC(t + SPI / 40); c.lineWidth = Math.max(1, u * 0.8 * spR(t)); c.beginPath(); c.moveTo(u * p[0], -u * (SP_Z + p[2])); c.lineTo(u * p2[0], -u * (SP_Z + p2[2])); c.stroke(); } c.restore(); pl.orb(c, u, 0, SP_Z, 0.12, E.glow); } };
+  const PH_Z = 1.45;
+  DEF.cxphases = { el: 2, hp: 3, ext: [1.2, 2.5], per: 9, mat: 'glass', mix: 'iron', fx: 'void', yaw: 0.2,
+    build(q) { const B0 = () => GLM.builder(q), out = {};
+      out.stand = (() => { const B = B0(); lathe(B, [[0, 0, STONE], [0, 0.5, STONE], [0.08, 0.5, STONE], [0.08, 0.5, VSILV], [0.11, 0.46, VSILV], [0.11, 0.3, STONE], [0.2, 0.22, STONE], [0.2, 0, STONE]], STONE, 26); chain(B, [[0, 0, 0.2], [0, 0, PH_Z - 0.78]], 0.05, VSILV, 8); return B.done(); })();
+      out.hoop = (() => { const B = B0(); B.torY([0, 0, 0], 0.74, 0.03, VSILV, { seg: 64, rseg: 7 }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; B.sph([0.74 * Math.cos(a), 0, 0.74 * Math.sin(a)], 0.12, NACRE, 14); B.torY([0.74 * Math.cos(a), 0, 0.74 * Math.sin(a)], 0.135, 0.012, VSILV, { seg: 20, rseg: 4 }); } return B.done(); })();
+      out.heart = (() => { const B = B0(); B.sph([0, 0, 0], 0.3, VOID, 22); return B.done(); })();
+      out.band = (() => { const B = B0(); B.tor([0, 0, 0], 0.45, 0.025, CORE, { seg: 48, rseg: 5 }); B.tor([0, 0, 0], 0.5, 0.012, VSILV, { seg: 48, rseg: 4 }); return B.done(); })();
+      return out; },
+    pose(ph) { const c = [0, 0, PH_Z], a = ph * TAU / 8; return { parts: [P_('stand'), P_('heart', c, rz(ph * 0.5), { glow: 1.2, kind: 0.2 }), P_('hoop', c, M3([Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [-Math.sin(a), 0, Math.cos(a)]), { glow: 0.7 }), P_('band', c, mm(rx(0.9 + 0.25 * W2(ph)), ry(0.3 * C2(ph))), { glow: 1.3 })], cores: [[0, 0, PH_Z, 0.85]], occ: [[0, 0, PH_Z, 0.3]] }; },
+    plain(c, u, E) { pl.drum(c, u, 0.5, 0.3, '#1A1428'); c.save(); c.strokeStyle = '#B9A8E6'; c.lineWidth = Math.max(1, u * 0.05); c.beginPath(); c.arc(0, -u * PH_Z, u * 0.74, 0, TAU); c.stroke(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; c.fillStyle = '#2A2140'; c.beginPath(); c.arc(u * 0.74 * Math.cos(a), -u * (PH_Z + 0.74 * Math.sin(a)), u * 0.12, 0, TAU); c.fill(); c.stroke(); } c.restore(); pl.orb(c, u, 0, PH_Z, 0.28, E.glow); } };
+  /* ---- THUNDER ---- */
+  const TE_X = 0.46, TE_Z = 1.78;
+  DEF.cxtesla = { el: 3, hp: 4, ext: [1.4, 2.4], per: 6, mat: 'iron', mix: 'stone', fx: 'link', yaw: 0.12,
+    build(q) { const B0 = () => GLM.builder(q), out = {};
+      out.base = (() => { const B = B0(); B.box([0, 0, 0.09], [0.72, 0.3, 0.09], 0.04, STONE); B.box([0, 0, 0.19], [0.64, 0.24, 0.02], 0.01, COPPER);
+        for (const s of [-1, 1]) { const x = s * TE_X; B.push([1, 0, 0], [0, 1, 0], [0, 0, 1], [x, 0, 0]); lathe(B, [[0.2, 0, STONE], [0.2, 0.2, STONE], [0.3, 0.2, STONE], [0.34, 0.12, SEAM], [TE_Z - 0.18, 0.08, SEAM], [TE_Z - 0.18, 0.05, BRASS], [TE_Z, 0.05, BRASS]], STONE, 16); for (let k = 0; k < 4; k++) B.tor([0, 0, 0.62 + k * 0.24], 0.15 - k * 0.015, 0.03, COPPER, { seg: 24, rseg: 6 }); B.tor([0, 0, TE_Z], 0.2, 0.075, BRASS, { seg: 32, rseg: 10 }); B.pop(); }
+        return B.done(); })();
+      out.ball = (() => { const B = B0(); B.sph([0, 0, 0], 0.12, BRASS, 16); B.tor([0, 0, 0], 0.15, 0.015, COPPER, { seg: 24, rseg: 4 }); return B.done(); })();
+      out.spark = (() => { const B = B0(); B.sph([0, 0, 0], 0.07, ARC, 10); return B.done(); })();
+      return out; },
+    pose(ph) { const bx = 0.27 * W2(ph), bz = TE_Z - 0.05 + 0.1 * Math.abs(C2(ph)), b = [bx, 0, bz];
+      return { parts: [P_('base', [0, 0, 0], I3(), { glow: 0.8 }), P_('ball', b, rz(ph * TAU), { glow: 0.8 }), P_('spark', b, I3(), { glow: 1.2, s: 0.8 + 0.4 * Math.abs(W2(ph)) })], cores: [b.concat([0.45])], gaps: [[-TE_X, 0, TE_Z + 0.08], b, [TE_X, 0, TE_Z + 0.08]], occ: [] }; },
+    plain(c, u, E) { c.save(); c.fillStyle = '#4A5262'; c.strokeStyle = '#1E2430'; c.lineWidth = Math.max(1, u * 0.04); c.fillRect(-u * 0.72, -u * 0.2, u * 1.44, u * 0.2); for (const s of [-1, 1]) { c.fillRect(u * (s * TE_X - 0.08), -u * TE_Z, u * 0.16, u * (TE_Z - 0.2)); c.strokeStyle = '#D8B060'; c.lineWidth = Math.max(2, u * 0.1); c.beginPath(); c.ellipse(u * s * TE_X, -u * TE_Z, u * 0.2, u * 0.08, 0, 0, TAU); c.stroke(); } c.restore(); pl.orb(c, u, 0, TE_Z, 0.12, E.glow); } };
+  const DY = { A: [-0.12, 0, 1.0, 0.4, 10], B: [0.5, 0, 0.98, 0.24, 6], C: [-0.42, 0, 1.53, 0.24, 6] };
+  DEF.cxdynamo = { el: 3, hp: 4, ext: [1.4, 2.4], per: 6, mat: 'iron', mix: 'stone', fx: 'arcs3', yaw: 0.25,
+    build(q) { const B0 = () => GLM.builder(q), out = {};
+      out.base = (() => { const B = B0(); B.box([0.08, 0, 0.18], [0.66, 0.32, 0.18], 0.06, STONE); B.box([0.08, 0, 0.39], [0.6, 0.27, 0.03], 0.015, BRASS); B.box([0.08, 0.33, 0.18], [0.5, 0.02, 0.06], 0.01, COPPER);
+        for (const k of ['A', 'B', 'C']) { const [x, , z] = DY[k]; B.tube([x, -0.12, z], [x, 0.14, z], 0.045, 0.045, BRASS, { seg: 10 }); if (z < 1.3) B.box([x, 0.14, (z + 0.42) / 2], [0.05, 0.05, (z - 0.42) / 2], 0.015, BRASS); }
+        B.tube([DY.A[0], 0.14, DY.A[2]], [DY.C[0], 0.14, DY.C[2]], 0.035, 0.035, BRASS, { seg: 8 });
+        const coil = []; for (let i = 0; i <= 48; i++) { const t = i / 48 * 8 * PI; coil.push([0.62 + 0.07 * Math.cos(t), 0.07 * Math.sin(t), 0.45 + i / 48 * 0.32]); } chain(B, coil, 0.02, COPPER, 5); B.sph([0.62, 0, 0.85], 0.07, CRYST, 10); return B.done(); })();
+      const gear = (R, n, m) => { const B = B0(); B.push(XZ.x, XZ.y, XZ.z, [0, 0, 0]); B.prism(gearPts(R, n, 0.065), -0.05, 0.05, m, { b: 0.012 }); B.pop(); B.ell([0, 0, 0], [R * 0.42, 0.09, R * 0.42], SEAM, { seg: 18, rings: 8 }); for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; B.tube([R * 0.45 * Math.cos(a), -0.055, R * 0.45 * Math.sin(a)], [R * 0.72 * Math.cos(a), -0.055, R * 0.72 * Math.sin(a)], 0.022, 0.022, m === BRASS ? COPPER : BRASS, { seg: 5 }); } return B.done(); };
+      out.gA = gear(DY.A[3], DY.A[4], BRASS); out.gB = gear(DY.B[3], DY.B[4], COPPER); out.gC = gear(DY.C[3], DY.C[4], COPPER);
+      return out; },
+    pose(ph) { const rot = a => M3([Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [-Math.sin(a), 0, Math.cos(a)]), parts = [P_('base', [0, 0, 0], I3(), { glow: 0.7 })];
+      parts.push(P_('gA', DY.A.slice(0, 3), rot(ph * TAU / 10), { glow: 0.9 }), P_('gB', DY.B.slice(0, 3), rot(-ph * TAU / 6 + 0.26), { glow: 0.9 }), P_('gC', DY.C.slice(0, 3), rot(-ph * TAU / 6 + 0.1), { glow: 0.9 }));
+      return { parts, cores: [[DY.A[0], 0, DY.A[2], 0.5], [0.62, 0, 0.85, 0.3]], tips: [[0.27, -0.05, 0.99], [-0.3, -0.05, 1.3], [0.62, 0, 0.85], [DY.A[0], -0.1, DY.A[2]]], occ: [] }; },
+    plain(c, u, E) { c.save(); c.fillStyle = '#4A5262'; c.strokeStyle = '#1E2430'; c.lineWidth = Math.max(1, u * 0.04); c.fillRect(-u * 0.58, -u * 0.42, u * 1.32, u * 0.42); c.strokeRect(-u * 0.58, -u * 0.42, u * 1.32, u * 0.42); for (const k of ['A', 'B', 'C']) { const [x, , z, R] = DY[k]; c.fillStyle = k === 'A' ? '#C8A048' : '#C8743E'; c.beginPath(); c.arc(u * x, -u * z, u * R, 0, TAU); c.fill(); c.stroke(); c.fillStyle = '#3A4250'; c.beginPath(); c.arc(u * x, -u * z, u * R * 0.4, 0, TAU); c.fill(); } c.restore(); } };
+  const CL_Z = 1.75, CLOUD = [[0, 0, 0, 0.34], [0.32, 0.05, -0.05, 0.26], [-0.33, -0.04, -0.04, 0.27], [0.12, 0.12, 0.18, 0.24], [-0.14, -0.1, 0.16, 0.22], [0.5, -0.06, -0.14, 0.16], [-0.52, 0.06, -0.12, 0.17]];
+  const BOLTS = [[[-0.2, 0, -0.2], [-0.32, 0.02, -0.5], [-0.18, 0.04, -0.72], [-0.3, 0.02, -1.02]], [[0.08, 0, -0.25], [0.2, -0.02, -0.55], [0.06, 0, -0.8], [0.18, -0.03, -1.12]], [[0.36, 0, -0.18], [0.5, 0.02, -0.42], [0.42, 0, -0.62]]];
+  DEF.cxcloud = { el: 3, hp: 3, ext: [1.3, 2.4], per: 6, mat: 'stone', mix: 'crystal', fx: 'crawl', yaw: 0.1,
+    build(q) { const B0 = () => GLM.builder(q), out = {};
+      out.base = (() => { const B = B0(); B.ell([0, 0, 0.03], [0.52, 0.42, 0.06], STONE, { seg: 24, rings: 6, th1: PI / 2 }); B.tor([0, 0, 0.03], 0.5, 0.025, BRASS, { seg: 40, rseg: 5 }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; B.crystal([0.3 * Math.cos(a), 0.25 * Math.sin(a), 0.03], [0.34 * Math.cos(a), 0.28 * Math.sin(a), 0.2], 0.05, CRYST, { n: 5, seed: i }); } return B.done(); })();
+      out.cloud = (() => { const B = B0(); CLOUD.forEach(([x, y, z, r], i) => B.ell([x, y, z], [r, r * 0.9, r * 0.8], i % 2 ? STONE : SEAM, { seg: 18, rings: 10 })); return B.done(); })();
+      out.bolts = (() => { const B = B0(); for (const b of BOLTS) for (let i = 1; i < b.length; i++) B.crystal(b[i - 1], b[i], 0.045, CRYST, { n: 4, belly: 0.5, base: 0.9, seed: i, jit: 0.05 }); return B.done(); })();
+      return out; },
+    pose(ph) { const c = [0, 0, CL_Z + 0.07 * W2(ph)], R = mm(rz(0.2 * W2(ph)), rx(0.05 * C2(ph))), flick = 0.8 + 0.8 * Math.max(0, Math.sin(ph * TAU * 3));
+      return { parts: [P_('base'), P_('cloud', c, R, { glow: 0.9 + 0.5 * flick }), P_('bolts', c, R, { glow: flick, kind: 0.5 })], cores: [[c[0], c[1], c[2] - 0.2, 0.7]], chips: BOLTS.map(b => vadd(c, mv(R, b[b.length - 1]))), occ: [[0, 0, c[2], 0.34]] }; },
+    plain(c, u, E) { pl.drum(c, u, 0.52, 0.05, '#4A5262'); c.save(); c.fillStyle = '#3A4250'; c.strokeStyle = '#1E2430'; c.lineWidth = Math.max(1, u * 0.04); for (const [x, , z, r] of CLOUD) { c.beginPath(); c.arc(u * x, -u * (CL_Z + z), u * r, 0, TAU); c.fill(); c.stroke(); } c.strokeStyle = E.glow; c.lineWidth = Math.max(1.5, u * 0.05); for (const b of BOLTS) { c.beginPath(); b.forEach((p, i) => (i ? c.lineTo(u * p[0], -u * (CL_Z + p[2])) : c.moveTo(u * p[0], -u * (CL_Z + p[2])))); c.stroke(); } c.restore(); } };
+  const PE_Z = 2.15, PE_L = 1.15, PE_X = [-0.42, 0, 0.42];
+  DEF.cxpendul = { el: 3, hp: 3, ext: [1.3, 2.4], per: 6, mat: 'iron', mix: 'stone', fx: 'arcs3', yaw: 0.2,
+    build(q) { const B0 = () => GLM.builder(q), out = {};
+      out.frame = (() => { const B = B0(); B.box([0, 0, 0.08], [0.72, 0.3, 0.08], 0.04, STONE); for (const s of [-1, 1]) { B.tube([s * 0.66, 0, 0.16], [s * 0.62, 0, PE_Z], 0.05, 0.04, BRASS, { seg: 10 }); B.sph([s * 0.62, 0, PE_Z + 0.02], 0.08, BRASS, 12); }
+        B.tube([-0.62, 0, PE_Z], [0.62, 0, PE_Z], 0.035, 0.035, BRASS, { seg: 10, cap0: false, cap1: false }); for (const x of PE_X) B.tor([x, 0, PE_Z], 0.05, 0.015, COPPER, { seg: 14, rseg: 4 }); return B.done(); })();
+      out.pend = (() => { const B = B0(); B.tube([0, 0, 0], [0, 0, -PE_L + 0.16], 0.012, 0.012, COPPER, { seg: 5, cap0: false, cap1: false }); B.ell([0, 0, -PE_L], [0.16, 0.16, 0.16], SEAM, { seg: 18, rings: 10 }); B.tor([0, 0, -PE_L], 0.165, 0.018, BRASS, { seg: 24, rseg: 4 }); B.crystal([0, 0, -PE_L - 0.14], [0, 0, -PE_L - 0.3], 0.04, CRYST, { n: 4 }); return B.done(); })();
+      return out; },
+    pose(ph) { const parts = [P_('frame')], tips = [];
+      PE_X.forEach((x, i) => { const a = 0.42 * Math.sin(ph * TAU + i * 2.1), R = M3([Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [-Math.sin(a), 0, Math.cos(a)]); parts.push(P_('pend', [x, 0, PE_Z], R, { glow: 0.8 + 0.5 * Math.abs(Math.sin(ph * TAU + i * 2.1)) })); tips.push(vadd([x, 0, PE_Z], mv(R, [0, 0, -PE_L]))); });
+      return { parts, cores: [tips[1].concat([0.4])], tips, occ: [] }; },
+    plain(c, u, E) { c.save(); c.fillStyle = '#4A5262'; c.fillRect(-u * 0.72, -u * 0.16, u * 1.44, u * 0.16); c.strokeStyle = '#D8B060'; c.lineWidth = Math.max(1.5, u * 0.06); c.beginPath(); c.moveTo(-u * 0.66, 0); c.lineTo(-u * 0.62, -u * PE_Z); c.lineTo(u * 0.62, -u * PE_Z); c.lineTo(u * 0.66, 0); c.stroke(); c.lineWidth = 1; for (const x of PE_X) { c.strokeStyle = '#C8743E'; c.beginPath(); c.moveTo(u * x, -u * PE_Z); c.lineTo(u * x, -u * (PE_Z - PE_L)); c.stroke(); c.fillStyle = '#3A4250'; c.beginPath(); c.arc(u * x, -u * (PE_Z - PE_L), u * 0.16, 0, TAU); c.fill(); } c.restore(); } };
+  DEF.cxhelix = { el: 3, hp: 4, tall: 1, ext: [1.0, 2.9], per: 6, mat: 'crystal', mix: 'iron', fx: 'arcs3', yaw: 0,
+    build(q) { const B0 = () => GLM.builder(q), out = {};
+      out.base = (() => { const B = B0(); lathe(B, [[0, 0, STONE], [0, 0.48, STONE], [0.08, 0.5, STONE], [0.08, 0.5, BRASS], [0.12, 0.46, BRASS], [0.12, 0.4, STONE], [0.3, 0.3, SEAM], [0.36, 0.2, SEAM], [0.36, 0, SEAM]], STONE, 28);
+        B.tor([0, 0, 0.42], 0.34, 0.035, BRASS, { seg: 36, rseg: 6 }); B.tor([0, 0, 2.42], 0.3, 0.03, BRASS, { seg: 36, rseg: 6 }); B.sph([0, 0, 2.62], 0.08, BRASS, 12); return B.done(); })();
+      out.col = (() => { const B = B0(); B.crystal([0, 0, 0.35], [0, 0, 2.55], 0.17, CRYST, { n: 6, belly: 0.5, base: 0.85, jit: 0.05 }); return B.done(); })();
+      out.helix = (() => { const B = B0(); for (const o of [0, PI]) { const pts = []; for (let i = 0; i <= 72; i++) { const t = i / 72, a = o + t * 3 * TAU; pts.push([0.32 * Math.cos(a), 0.32 * Math.sin(a), 0.45 + t * 1.95]); } chain(B, pts, 0.032, COPPER, 6); } for (let i = 0; i < 9; i++) { const z = 0.6 + i * 0.2, a = (z - 0.45) / 1.95 * 3 * TAU; B.tube([0.32 * Math.cos(a), 0.32 * Math.sin(a), z], [-0.32 * Math.cos(a), -0.32 * Math.sin(a), z], 0.012, 0.012, BRASS, { seg: 5 }); } return B.done(); })();
+      return out; },
+    pose(ph) { const R = rz(ph * PI), tips = []; for (let i = 0; i < 4; i++) { const z = 0.7 + i * 0.5, a = (z - 0.45) / 1.95 * 3 * TAU + ph * PI; tips.push([0.32 * Math.cos(a), 0.32 * Math.sin(a), z]); }
+      return { parts: [P_('base', [0, 0, 0], I3(), { glow: 0.6 }), P_('helix', [0, 0, 0], R, { glow: 0.5 }), P_('col', [0, 0, 0], I3(), { glow: 1.0 + 0.6 * Math.max(0, W2(ph * 2)), kind: 0.3 })], cores: [[0, 0, 1.5, 0.6], [0, 0, 2.62, 0.3]], tips, occ: [] }; },
+    plain(c, u, E) { pl.drum(c, u, 0.48, 0.4, '#4A5262'); c.save(); c.fillStyle = '#E8D890'; c.globalAlpha = 0.8; c.fillRect(-u * 0.14, -u * 2.55, u * 0.28, u * 2.2); c.globalAlpha = 1; c.strokeStyle = '#C8743E'; c.lineWidth = Math.max(1.5, u * 0.06); for (const o of [0, PI]) { c.beginPath(); for (let i = 0; i <= 60; i++) { const t = i / 60, a = o + t * 3 * TAU; const x = u * 0.32 * Math.cos(a), y = -u * (0.45 + t * 1.95 + 0.1 * Math.sin(a)); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } c.restore(); } };
   const KINDS = Object.keys(DEF);
   const KIND_OF = { 1: KINDS.filter(k => DEF[k].el === 1), 2: KINDS.filter(k => DEF[k].el === 2), 3: KINDS.filter(k => DEF[k].el === 3) };
 
@@ -310,12 +530,12 @@ var CATH_SCULPT = (() => {
     for (const it of order) { const mesh = M[it.m]; if (!mesh) continue; const Rw = mm(V, it.R), s = sc3(it), Tt = mv(V, it.o);
       const g = GLI[n] || (GLI[n] = { R0: new Float32Array(3), R1: new Float32Array(3), R2: new Float32Array(3), T: new Float32Array(3) }); n++;
       g.mesh = mesh; for (let i = 0; i < 3; i++) { g.R0[i] = Rw.x[i] * s[0]; g.R1[i] = Rw.y[i] * s[1]; g.R2[i] = Rw.z[i] * s[2]; g.T[i] = Tt[i]; }
-      g.alpha = it.alpha || 1; g.glow = it.glow || 0; g.glow2 = it.glow2 || 0; g.spill = el; g.kind = it.kind || 0; g.wear = 0.4; g.fx = 0; g.outline = it.outline; g.first = 0; g.cnt = 0; items.push(g); }
+      g.alpha = it.alpha || 1; g.glow = (it.glow || 0) * (el === 2 ? 1.4 : 1); g.glow2 = it.glow2 || 0; g.spill = el; g.kind = it.kind || 0; g.wear = 0.4; g.fx = 0; g.outline = it.outline; g.first = 0; g.cnt = 0; items.push(g); }
     const cvs = GLM.render(W, H, S, items); if (!cvs) return false; c.drawImage(cvs, 0, 0, W, H, 0, 0, W, H); return true; }
   const GLASS_C = {}; const isGlassPart = (kind, p) => { const k = kind + '.' + p.m; let v = GLASS_C[k]; if (v == null) { const M = MESH[kind][p.m]; v = GLASS_C[k] = !!(M && M.att && isGlass(M.att[0])); } return v; };
   /* a sculpture's loop: every frame's pose, the one box that holds them all, each frame rendered once (one job a frame) */
   const PICS = {};   /* kind -> { P, el, nf, W, H, ax, ay, cv: [frames], cores: [[[dx, dy, r] ...] a frame], arcs, ready } */
-  function plan(kind, P, el) { const D = DEF[kind]; if (!meshes(kind)) return null; const nf = stillFx() ? 1 : lowFx() ? 8 : 12, V = VIEW(kind), acc = [1e9, 1e9, -1e9, -1e9], poses = [];
+  function plan(kind, P, el) { const D = DEF[kind]; if (!meshes(kind)) return null; const nf = stillFx() ? 1 : lowFx() ? NF_LO : NF_HI, V = VIEW(kind), acc = [1e9, 1e9, -1e9, -1e9], poses = [];
     for (let f = 0; f < nf; f++) { const Ps = D.pose(f / nf); poses.push(Ps); for (const pt of Ps.parts) partBox(kind, pt, V, acc); }
     const pad = 3 + P * 0.06, res = lowFx() ? 0.85 : 1, Pr = Math.max(12, Math.round(P * res)), k = Pr / P;
     const X0 = Math.ceil(-acc[0] * Pr + pad), Y0 = Math.ceil(-acc[1] * Pr + pad), W = Math.ceil((acc[2] - acc[0]) * Pr + pad * 2), H = Math.ceil(Math.max(acc[3], 0.3) * Pr - acc[1] * Pr + pad * 2);
@@ -339,7 +559,7 @@ var CATH_SCULPT = (() => {
   const EMPTY = (() => { try { const cv = mkc(8, 8); return { cv, ax: 4, ay: 8 }; } catch (e) { return null; } })();
   function stateOf(p) { const D = DEF[p.kind]; if (!p.zpHp && !p.broken) { p.zpHp = 1; p.hp = Math.max(p.hp || 0, D.hp); } return { p, ph: hh(p.k | 0, 7, 3), sp: 1, hit: 0, jolt: 0, jd: 1, hp0: p.hp, fl0: 0, vis: false, gone: false, t: 0 }; }
   function update(dt) { const L = LIVE; if (!L) return; L.t += dt; const still = stillFx();
-    if (L.queue.length && glOK()) { const t0 = nowMs(); while (L.queue.length && nowMs() - t0 < 5) { const k = L.queue[0]; let K = PICS[k]; if (!K || K.el !== L.el) { delete PICS[k]; if (!L.P) { let tz = 40; try { tz = L.X.Tz(); } catch (e) {} L.P = Math.max(16, Math.min(72, Math.round(tz * (HAS_W ? window.devicePixelRatio || 1 : 1)))); } K = plan(k, LIVE_P || L.P, L.el); } if (!K || K.failed || K.ready) { L.queue.shift(); continue; }
+    if (L.queue.length && glOK()) { const t0 = nowMs(); while (L.queue.length && nowMs() - t0 < 5) { const k = L.queue[0]; let K = PICS[k]; if (!K || K.el !== L.el) { delete PICS[k]; if (!L.P) { let tz = 40; try { tz = L.X.Tz(); } catch (e) {} L.P = Math.max(16, Math.min(PCAP, Math.round(tz * (HAS_W ? window.devicePixelRatio || 1 : 1)))); } K = plan(k, LIVE_P || L.P, L.el); } if (!K || K.failed || K.ready) { L.queue.shift(); continue; }
         const f = K.cv.indexOf(null); if (f < 0 || !bakeFrame(k, f)) { if (!K.failed) break; } else STATS.lazy++; } }
     for (const s of L.list) { const p = s.p; if (s.gone) continue; if (p.broken) { s.gone = true; continue; }
       const D = DEF[p.kind], hp = p.hp, struck = (p.flash || 0) > s.fl0 + 0.01 || (hp != null && s.hp0 != null && hp < s.hp0);
@@ -363,7 +583,7 @@ var CATH_SCULPT = (() => {
   function layOver(Q, X) { const L = LIVE; if (!L || L.X !== X || off()) return 0; const T = X.Tz(), t = L.t, still = stillFx(), lf = lowFx(), E = ELC[L.el], me = X.me; let n = 0;
     for (const s of L.list) { if (!s.vis || s.gone) continue; const p = s.p, D = DEF[p.kind], K = PICS[p.kind]; if (!K) continue; const fi = s.fi | 0, cs = K.cores[fi] || K.cores[0], ex = K.extra[fi] || K.extra[0], sg = s.flip ? -1 : 1, Xs = X.sx(p.x), Ys = X.sy(p.y);
       const d = me ? Math.hypot(p.x - me.x, p.y - me.y) : 0, dim = clamp(1.35 - d / 12, 0.35, 1), pul = still ? 0.85 : 0.75 + 0.25 * Math.sin(t * 1.7 + s.ph * TAU * 3 + p.k), hk = s.hit * s.hit;
-      for (const [dx, dy, r] of cs) { const x = Xs + sg * dx * T, y = Ys + dy * T, R = T * r; Q.glow(x, y, R * 1.9, E.glow, (0.13 + 0.06 * pul) * dim + hk * 0.3); Q.glow(x, y, R * 0.7, E.hi, (0.16 + 0.08 * pul) * dim + hk * 0.35); n += 2;
+      for (const [dx, dy, r] of cs) { const x = Xs + sg * dx * T, y = Ys + dy * T, R = T * r; const gk = L.el === 2 ? 1.5 : 1; Q.glow(x, y, R * 1.9, E.glow, (0.13 + 0.06 * pul) * dim * gk + hk * 0.3); Q.glow(x, y, R * 0.7, E.hi, (0.16 + 0.08 * pul) * dim * gk + hk * 0.35); n += 2;
         if (hk > 0.01) { Q.ring(x, y, R * (0.9 + (1 - s.hit) * 2.2), E.glow, 0.5 * hk, R * 0.35 * (0.5 + s.hit)); Q.star(x, y, Math.min(T * 0.3, R * (0.4 + 0.4 * hk)), 0.7 * hk, E.hi); n += 2; } }
       const c0 = cs[0]; if (!c0) continue; const cx = Xs + sg * c0[0] * T, cy = Ys + c0[1] * T;
       if (D.fx === 'halo' && !lf) { Q.star(cx, cy, T * Math.min(0.24, c0[2] * (0.3 + 0.1 * pul)), 0.42 * dim, E.hi); Q.ring(cx, cy, T * c0[2] * 1.25, E.gold, 0.12 * dim * pul, T * 0.05); n += 2; }
@@ -375,6 +595,7 @@ var CATH_SCULPT = (() => {
       else if (D.fx === 'crawl') { if (!lf) Q.glow(cx, cy, T * 0.9, E.glow, 0.08 * dim * pul); if (!still && !lf) { const fr = Math.floor(t * 7 + p.k); for (const ch of ex.chips) { if (hh(fr, ch[0] * 99 | 0, 4) < 0.45) continue; arcPath(Q, cx, cy, Xs + sg * ch[0] * T, Ys + ch[1] * T, T, fr + (ch[1] * 77 | 0), E.hi, 0.6 * dim, Math.max(1, T * 0.022)); n += 4; } } }
       else if (D.fx === 'tip') { if (!still && !lf) { Q.star(cx, cy, T * 0.22 * (0.7 + 0.3 * pul), 0.6 * dim, E.hi); n++; } }
       else if (D.fx === 'arcs2' && !still && !lf && ex.gaps.length === 2) { const fr = Math.floor(t * 8 + p.k); if (hh(fr, 1, p.k) < 0.6) { const [g0, g1] = ex.gaps; arcPath(Q, Xs + sg * g0[0] * T, Ys + g0[1] * T, Xs + sg * g1[0] * T, Ys + g1[1] * T, T, fr, E.hi, 0.8 * dim, Math.max(1, T * 0.03)); Q.glow(Xs + sg * g0[0] * T, Ys + g0[1] * T, T * 0.3, E.glow, 0.2 * dim); Q.glow(Xs + sg * g1[0] * T, Ys + g1[1] * T, T * 0.3, E.glow, 0.2 * dim); n += 6; } }
+      else if (D.fx === 'link' && !still && !lf && ex.gaps.length > 1) { const fr = Math.floor(t * 10 + p.k), G2 = ex.gaps; for (let i = 0; i + 1 < G2.length; i++) { if (hh(fr, i, p.k) < 0.25) continue; arcPath(Q, Xs + sg * G2[i][0] * T, Ys + G2[i][1] * T, Xs + sg * G2[i + 1][0] * T, Ys + G2[i + 1][1] * T, T, fr * 5 + i, E.hi, 0.85 * dim, Math.max(1, T * 0.03)); n += 4; } for (const g2 of G2) { Q.glow(Xs + sg * g2[0] * T, Ys + g2[1] * T, T * 0.35, E.glow, 0.18 * dim); n++; } }
       else if (D.fx === 'arcs3' && !still && !lf && ex.tips.length > 1) { const fr = Math.floor(t * 6 + p.k), A = ex.tips, i = Math.floor(hh(fr, 2, p.k) * A.length), j = (i + 1 + Math.floor(hh(fr, 3, p.k) * (A.length - 1))) % A.length; arcPath(Q, Xs + sg * A[i][0] * T, Ys + A[i][1] * T, Xs + sg * A[j][0] * T, Ys + A[j][1] * T, T, fr, E.hi, 0.7 * dim, Math.max(1, T * 0.025)); for (const k2 of [i, j]) Q.star(Xs + sg * A[k2][0] * T, Ys + A[k2][1] * T, T * 0.12, 0.6 * dim, E.hi); n += 6; }
       STATS.lights++; }
     n += burstsDraw(Q, X); return n; }
@@ -382,6 +603,7 @@ var CATH_SCULPT = (() => {
   function layGround(Q, X) { const L = LIVE; if (!L || L.X !== X || off()) return 0; const T = X.Tz(), E = ELC[L.el], me = X.me, lf = lowFx(); let n = 0;
     for (const s of L.list) { if (!s.vis || s.gone) continue; const p = s.p, D = DEF[p.kind], Xs = X.sx(p.x), Ys = X.sy(p.y), d = me ? Math.hypot(p.x - me.x, p.y - me.y) : 0, dim = clamp(1.3 - d / 12, 0.3, 1);
       Q.glow(Xs, Ys - T * 0.05, T * 1.5, E.pool, (L.el === 1 ? 0.1 : 0.13) * dim, 0.42); n++;
+      if (L.el === 2) { const K = PICS[p.kind], c0 = K && (K.cores[s.fi | 0] || K.cores[0] || [])[0]; if (c0) { Q.glow(Xs + (s.flip ? -1 : 1) * c0[0] * T, Ys + c0[1] * T * 0.8, T * 1.7, '#8A74D8', 0.2 * dim); n++; } }   /* (v487 ZP) */
       if (D.fx === 'spectrum' && !lf) { const sg = s.flip ? -1 : 1; for (let i = 0; i < 6; i++) { Q.glow(Xs + sg * T * (0.6 + i * 0.22), Ys + T * (0.25 + i * 0.07), T * 0.35, SPEC[i], 0.12 * dim, 0.5); n++; } } }
     return n; }
 
@@ -433,13 +655,13 @@ var CATH_SCULPT = (() => {
       const ring8 = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]], free8 = ring8.every(([dx, dy]) => fl(x + dx, y + dy));
       if (gp(x, y - 1) && gp(x - 1, y - 1) && gp(x + 1, y - 1) && fl(x - 1, y) && fl(x + 1, y) && fl(x, y + 1) && fl(x - 1, y + 1) && fl(x + 1, y + 1)) north.push([x, y]);
       else if (free8) { let edge = false; for (let yy = y - 2; yy <= y + 2 && !edge; yy++) for (let xx = x - 2; xx <= x + 2; xx++) if (!fl(xx, yy) && !props.has(id(xx, yy)) && gp(xx, yy)) { edge = true; break; } if (edge) band.push([x, y]); } }
-    const nT = rm.tiles || cells.length || 80, want = nT < 70 ? 2 : nT < 140 ? 3 : nT < 240 ? 4 : 5, list = KIND_OF[el], placed = []; let n = 0;
+    const nT = rm.tiles || cells.length || 80, want = nT < 70 ? 2 : nT < 140 ? 3 : nT < 240 ? 5 : 6, list = KIND_OF[el], placed = []; let n = 0;
     if (FLOOR.G !== G) FLOOR = { G, n: {} }; const cnt = FLOOR.n;
     const far = (x, y) => placed.every(q => Math.hypot(q[0] - x, q[1] - y) >= 3.5);
     /* (the kind this floor has least of, the room's own turn breaking ties; a tall one only where nothing of the room stands behind it) */
     const pick = tallOK => { let best = null, bn = 1e9; for (let t = 0; t < list.length; t++) { const kd = list[(t + i) % list.length]; if (DEF[kd].tall && !tallOK) continue; const c2 = cnt[kd] || 0; if (c2 < bn) { bn = c2; best = kd; } } return best; };
     const take = (C, isN) => { while (C.length && n < want) { const k0 = Math.floor(R() * C.length), [x, y] = C[k0]; C.splice(k0, 1); if (!far(x, y) || crowd(x, y) || !fl(x, y)) continue;
-        const kind = pick(isN || !fl(x, y - 2)); if (!kind) continue; cnt[kind] = (cnt[kind] || 0) + 1;
+        const tl = isN ? list.filter(k2 => DEF[k2].tall && !cnt[k2]) : [], kind = tl.length ? tl[i % tl.length] : pick(isN || !fl(x, y - 2)); if (!kind) continue;   /* (v487 ZP: a north rim goes first to a tall kind the floor has none of) */ cnt[kind] = (cnt[kind] || 0) + 1;
         const k = id(x, y); G[k] = TS; props.set(k, kind); placed.push([x, y]); n++; } };
     take(north, true); take(band, false); STATS.placed += n; STATS.rooms++; return n; }
   let FLOOR = { G: null, n: {} };
@@ -464,9 +686,9 @@ var CATH_SCULPT = (() => {
   /* the loading screen: the stage's sculptures' meshes, then their frames, one job a frame */
   function warm(P) { LIVE_P = 0; STATS.warm = 'no stage'; if (!P || !P.F || off()) return []; const el = BIO_EL[P.F.biome]; STATS.warm = 'not a dungeon'; if (!el || !P.M || !P.M.props) return []; const kinds = new Set(); P.M.props.forEach(k => { if (isMine(k)) kinds.add(k); }); STATS.warm = 'none here'; if (!kinds.size) return [];
     STATS.warm = 'no GPU'; if (!(P.gl || forced()) || !glOK()) return []; STATS.warm = 'warmed ' + kinds.size;
-    const Pp = Math.max(16, Math.min(lowFx() ? 60 : 72, Math.round(P.T * P.k))); LIVE_P = Pp; const jobs = [];
+    const Pp = Math.max(16, Math.min(lowFx() ? 52 : PCAP, Math.round(P.T * P.k))); LIVE_P = Pp; const jobs = [];
     for (const k of kinds) { jobs.push(() => { if (!PICS[k] || PICS[k].el !== el || PICS[k].P !== Math.round(Pp * (lowFx() ? 0.85 : 1))) { delete PICS[k]; plan(k, Pp, el); } });
-      const nf = stillFx() ? 1 : lowFx() ? 8 : 12; for (let f = 0; f < nf; f++) jobs.push(() => { const K = PICS[k]; if (K && f < K.nf) bakeFrame(k, f); }); }
+      const nf = stillFx() ? 1 : lowFx() ? NF_LO : NF_HI; for (let f = 0; f < nf; f++) jobs.push(() => { const K = PICS[k]; if (K && f < K.nf) bakeFrame(k, f); }); }
     return jobs; }
   install(); hookDress();
   if (!hookRift() && typeof setTimeout === 'function') setTimeout(() => { hookRift(); }, 0);

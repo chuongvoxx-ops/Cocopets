@@ -242,7 +242,8 @@ const ORRYG_GL = (() => {
     { const sz = (1 + 0.07 * hb) * (1 - 0.1 * dim), a = 0.5 * hs, c = Math.cos(a), s = Math.sin(a);
       putN('hL', M3([c, 0, -s], [0, 1, 0], [s, 0, c]), vadd(HT, [-1.0 * hs, 0, -0.35 * hs]), [sz, sz, sz]); putN('hR', M3([c, 0, s], [0, 1, 0], [-s, 0, c]), vadd(HT, [1.0 * hs, 0, -0.35 * hs]), [sz, sz, sz]);
       const ca = Math.cos(t * 0.35 * still), sa = Math.sin(t * 0.35 * still), tl = 0.16 * (1 - hs); putN('cage', K.mm(M3([1, 0, 0], [0, Math.cos(tl), Math.sin(tl)], [0, -Math.sin(tl), Math.cos(tl)]), M3([ca, sa, 0], [-sa, ca, 0], [0, 0, 1])), HT, [1 + 0.25 * hs, 1 + 0.25 * hs, 1]);
-      NO.push([HT[0], HT[1], HT[2], 1.5]); const hk = (0.3 + 0.3 * hb + 0.5 * P.charge + 0.6 * P.stun + hs) * lit; NH.push([HT, 3.4 + hb * 0.8, COL.MINT, 0.22 * hk], [HT, 1.3, COL.MINT_HI, 0.08 * hk]); }
+      NO.push([HT[0], HT[1], HT[2], 1.5]); const hk = (0.3 + 0.3 * hb + 0.5 * P.charge + 0.6 * P.stun + hs) * lit; NH.push([HT, 3.4 + hb * 0.8, COL.MINT, 0.22 * hk], [HT, 1.3, COL.MINT_HI, 0.08 * hk]);
+      if (P.crack > 0.02) NH.push([HT, 2.8, COL.GOLD_HI, 0.6 * P.crack * (0.75 + 0.25 * Math.sin(t * 6) * still)], [vadd(HT, [0, 0, -0.2]), 0.9, COL.IVORY, 0.4 * P.crack]); }   /* v487 ZO: the heart's crack lit while it is the beam's target / its window is open */
     // the limb that threads the entry gate: it leaves the sky (its spire there folds away) and comes down to the gate on the floor
     if (TH && TH.k > 0.001 && TH.limb >= 0 && TH.limb < NL) { const e = sm(TH.k), r0 = toN(roots[TH.limb], 8), pin = TH.pin, k1 = vadd(lerp3(r0, pin, 0.3), [0, 0.6, 2.6]), k2 = vadd(lerp3(r0, pin, 0.68), [0, 0.8, 2.4]), tip = lerp3(vadd(r0, [0, -0.5, -1.5]), pin, e);
       tubeW(TN, 0, [r0, lerp3(r0, k1, e), lerp3(r0, k2, e), tip], u => limbR(u * 0.92) * 0.9); } else C3.phide(TN, 0);

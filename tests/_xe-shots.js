@@ -7,7 +7,8 @@ const SCENES = [['coffin', 0, 'wide'], ['coffin-props', 0, 'props'], ['coffin-ga
   if (process.env.STILL) await T.M(() => { window.__CATH_STILL = 1; });
   console.log('opened', ((Date.now() - t00) / 1000).toFixed(0) + 's'); let last = -1;
   for (const [name, si, what] of SCENES) { if (only && !only.includes(name)) continue; const t0 = Date.now();
-    try { if (si !== last) { await T.stage([1, 2, 4, 5, 7, 8][si]) /* v485 YC: SCENES keep the v484 indices 0..5; the stage of the nine */; last = si; console.log('  stage', si, 'in play', ((Date.now() - t0) / 1000).toFixed(0) + 's'); }
+    if (si === 4) continue;   // v487 YC: the FUNERAL is no longer a stage
+    try { if (si !== last) { await T.stage([1, 2, 4, 5, -1, 7][si]) /* v485 YC: SCENES keep the v484 indices 0..5; v487 YC: the stage of the eight */; last = si; console.log('  stage', si, 'in play', ((Date.now() - t0) / 1000).toFixed(0) + 's'); }
       await T.freeze(); await T.M(() => { const D = window.__pp.arc.game._dbg; if (D.banners) D.banners.length = 0; });
       if (what === 'props') { const r = await T.toProp(process.env.KIND ? process.env.KIND.split(',') : null); console.log(name, JSON.stringify(r)); }
       else if (what === 'gap') { const r = await T.M(() => { const D = window.__pp.arc.game._dbg, M = D.M || (D.RIFT && D.RIFT.X && D.RIFT.X.M), me = D.me; if (!M || !M.G) return 'no map'; let best = null, bd = 1e9; for (let y = 2; y < M.MH - 2; y++) for (let x = 2; x < M.MW - 2; x++) { if (M.G[y * M.MW + x] !== 1) continue; let g = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const v = M.G[(y + j) * M.MW + x + i]; if (v === 2) g++; } if (g < 14) continue; const d = Math.hypot(x - me.x, y - me.y) - g * 0.3; if (d < bd) { bd = d; best = [x + 0.5, y + 0.5, g]; } } if (best) { me.x = best[0]; me.y = best[1]; if (D.cam) { D.cam.x = me.x; D.cam.y = me.y; } } return best; }); console.log(name, JSON.stringify(r)); }

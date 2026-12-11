@@ -9,7 +9,7 @@ let fails = 0; const ok = (c, s, x) => { console.log((c ? 'ok   ' : 'FAIL ') + s
   const T = await open({ html, gl: mode === 'gl' ? true : undefined, noWebGL: mode === 'nogl', lowFx: mode === 'lowfx', dpr: 1 }); const M = T.M;
   if (mode === 'gl') await M(() => { window.__CATHT_GL = 1; });
   const frames = n => M(async n => { for (let i = 0; i < n; i++) await new Promise(r => requestAnimationFrame(r)); }, n);
-  for (const st of [0, 2, 4]) { await T.stage([1, 4, 7][st / 2]) /* v485 YC: the sections are stages 1, 4, 7 of the nine (st keeps the old section keys 0 / 2 / 4 below) */; await T.run(2.2, 30);
+  for (const st of [0, 2]) { await T.stage([1, 4, 7][st / 2]) /* v485 YC: the sections are stages 1, 4 (st keeps the old section keys 0 / 2 below); v487 YC: the FUNERAL (key 4) is no longer a stage */; await T.run(2.2, 30);
     // put the stage in a state that shows its pieces: the coffin's model turned and the city walked; worlds placed and one carried; the ritual running
     await M(async st => { const D = window.__pp.arc.game._dbg, m = D.RIFT.self.mod, kill = L => { for (const q of L) if (!q.dead) { q.guardFn = null; D.hitMon(q, 1e9, { flat: true }); } }; window.__G = m.CS.GL();
       if (st === 0) { kill(m.guards); m.turn('NE'); m.anchor('NE'); } if (st === 2) { kill(m.packA); kill(m.packB); m.lift('cinder', {}); m.place(0); m.lift('tide', {}); m.place(1); m.lift('seed', {}); }

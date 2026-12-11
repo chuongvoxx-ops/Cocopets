@@ -137,7 +137,7 @@ let fails = 0; const ok = (c, s, x) => { console.log((c ? 'ok   ' : 'FAIL ') + s
     ok(r.done && r.charge === '1,1,1,1' && r.exit && r.bridge && r.toExit && r.moreMons === 0, 'all four down: the charge completes at once, the bridge forms to the exit, no further wave', r);
     await M(() => new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q)))); }
   /* ======================= THE FUNERAL OF TOMORROW ======================= */
-  if (!only || only === 'funeral') { await T.stage(7) /* v485 YC: stage 7 of the nine (was 4) */; await setup(); await M(() => window.__xp.step(1.6));
+  if (only === 'funeral' && false) { await T.stage(7) /* v487 YC: the FUNERAL is no longer a stage of the rift (dropped by the user); this section is kept for its code but never runs */; await setup(); await M(() => window.__xp.step(1.6));
     r = await M(() => { const { D, mod } = window.__xp, m = mod(), R = m.R, P = R.P, d = (a, b) => +Math.hypot(a.x - b.x, a.y - b.y).toFixed(2); return { hall: m.hall.map(q => q.type).sort().join(), biers: m.biers.length, eyes: m.eyes.length, plan: R.S.plan, gate: R.S.gate, leverToAnchor: d(P.lever, P.anchor), court: m.FN.R * 2, beat: R.BEAT,
       padsClear: ['veil', 'catch', 'ground'].map(k => d(P.pads[k], P.lever)), recv: Object.keys(P.recv).join() }; });
     ok(r.hall === 'coffinrunner,paradoxmite,paradoxmite,paradoxmite' && r.biers === 3 && r.eyes >= 6, 'a runner and three mites guard the hall of closed eyes; three biers', r);
