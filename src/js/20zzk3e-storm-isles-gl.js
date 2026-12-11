@@ -47,7 +47,7 @@
    far architecture and the abyss's light rectangles. v492 WV: the backdrop's veils one repeating pattern (no tile seams); the 2D wash
    smooth (baked, bilinear); every ray feathered (tower tips, motor sparks, prongs and zaps soft fading rays, no jagged bolts; the cable's
    pulse cross-faded link to link; shadow lines feathered at their ends; the zoom rail and its streak fade in at their ends); BRIDGES one
-   finished span each (bridgeSpan: shadow, arched underside, bevelled deck with parapets, coping, posts and inlay, a landing slab and
+   finished span each (bridgeSpan: shadow, (v493: no underside) bevelled deck with parapets, coping, posts and inlay, a landing slab and
    finials at each end; the land's bridge texture is left off their tiles, ownsBridge); the Crypt's arrow / flame throwers in Dark's look. */
 var STORM_ISLES_GL = (() => {
   const TAU = Math.PI * 2, HAS_W = typeof window !== 'undefined';
@@ -61,7 +61,7 @@ var STORM_ISLES_GL = (() => {
   const TG = () => (typeof T_GAP !== 'undefined' ? T_GAP : 2), TB = () => (typeof T_BRIDGE !== 'undefined' ? T_BRIDGE : 5), TSo = () => (typeof T_SOLID !== 'undefined' ? T_SOLID : 0);
   const STATS = { frames: 0, wash: 0, cliffs: 0, parts: 0, light: 0, sparks: 0, bakes: 0, bakeMs: 0, g2d: 0, o2d: 0, e2d: 0, towersG: 0, towersO: 0 };
   // the levels' cliffs: full depth under the rim's arcade (tiles), the face's top under the edge (XE's arcade is 1.25 tall)
-  const DEP = [1.5, 3.3, 5.4], TOP = 1.0;
+  const DEP = [2.0, 3.6, 5.6], TOP = 0.15;   /* v493 WV: the footing starts right under the cornice (20zzk3 lays only the cornice of its cliff texture now: no arcade of teeth) */
   let HAZE = '#56688A', CLHAZE = '#141C2A', GOLD = '#FFD447', GOLD_HI = '#FFF3B8', SPARK = '#FFE79A'; const WHITE = '#FFFFFF';
   /* (v490 WV) the islands of all three dungeons, each in its land's own matter and light (WV-FX 1111 / 1112 take the land's index):
      storm  the Storm Belfry: slate, copper, brass, gunmetal; electric gold light (v488)
@@ -101,19 +101,23 @@ var STORM_ISLES_GL = (() => {
     const edges = [], edgeAt = new Map();
     for (let x = 0; x < MW; x++) for (let y = 0; y < MH - 1; y++) { const k = y * MW + x; if (lvOf[k] < 0 || !ground(k) || (G[k] === tb && BRT.has(k)) || !gap(k + MW)) continue;   /* v492 WV: a stray bridge tile is island floor */
       let c = 0, yy = y + 1; for (; yy < MH && gap(yy * MW + x); yy++) c++; if (yy >= MH) c = 99;
-      const lv = clamp(lvOf[k], 0, 2), H = Math.min(DEP[lv], c - TOP - 0.06); if (H < 0.35) continue;
-      const e = { x, y, lv, is: isOf[k], H: Math.round(H * 16) / 16, D: DEP[lv] }; edges.push(e); edgeAt.set(k, e); }
-    const sameNear = (x, y, is) => { if (x < 0 || x >= MW) return false; for (let d = 0; d <= 0; d++) {   /* v491 WV: only a face on the same row continues this one; a step's end tapers (no straight seam down the cliff) */ const yy = y + d; if (yy < 0 || yy >= MH) continue; const e = edgeAt.get(yy * MW + x); if (e && e.is === is) return true; } return false; };
+      const lv = clamp(lvOf[k], 0, 2); if (c - TOP - 0.06 < 0.35) continue;
+      const e = { x, y, lv, is: isOf[k], c, D: DEP[lv] }; edges.push(e); edgeAt.set(k, e); }
+    /* v493 WV: each island's KEEL: its base line (its lowest rim) and its width; every face under it runs down to one smooth rounded
+       underside (no face cut short at a step, no gaps between steps), so H is set per edge from the base line */
+    const KL = new Map(); for (const e of edges) { let q = KL.get(e.is); if (!q) KL.set(e.is, q = { y: e.y, x0: e.x, x1: e.x }); q.y = Math.max(q.y, e.y); q.x0 = Math.min(q.x0, e.x); q.x1 = Math.max(q.x1, e.x); }
+    for (const e of edges) { const q = KL.get(e.is), kb = q.y - e.y, H = Math.min(15.5, kb + 0.35 + e.D + 0.1, e.c - TOP - 0.06); e.H = Math.round(H * 16) / 16; e.kb = kb; e.kcx = (q.x0 + q.x1 + 1) / 2; e.khw = Math.min(30, (q.x1 + 1 - q.x0) / 2 + 0.25); }
     edges.sort((p, q) => p.y - q.y || p.x - q.x);
     const runs = []; let r = null;
-    for (const e of edges) { if (r && e.y === r.y && e.x === r.x1 + 1 && e.is === r.is && e.H === r.H && e.x - r.x0 < 60) { r.x1 = e.x; continue; } r = { x0: e.x, x1: e.x, y: e.y, lv: e.lv, is: e.is, H: e.H, D: e.D }; runs.push(r); }
-    for (const q of runs) q.fl = (sameNear(q.x0 - 1, q.y, q.is) ? 0 : 1) + (sameNear(q.x1 + 1, q.y, q.is) ? 0 : 2);
+    for (const e of edges) { if (r && e.y === r.y && e.x === r.x1 + 1 && e.is === r.is && e.H === r.H && e.x - r.x0 < 60) { r.x1 = e.x; continue; } r = { x0: e.x, x1: e.x, y: e.y, lv: e.lv, is: e.is, H: e.H, D: e.D, kb: e.kb, kcx: e.kcx, khw: e.khw }; runs.push(r); }
+    const colHas = new Set(); for (const e of edges) colHas.add(e.is * 4096 + e.x);   /* v493 WV: an end is free only where the island's footing ends (no edge of it in that column in any row): a step's end joins the next row's face under the shared keel */
+    for (const q of runs) q.fl = (colHas.has(q.is * 4096 + q.x0 - 1) ? 0 : 1) + (colHas.has(q.is * 4096 + q.x1 + 1) ? 0 : 2);
     // the sky's mask: the abyss tiles behind the faces' upright part (20zzk4 lays no clouds there, so a face reads down to its foot)
     const MASK = new Uint8Array(N); for (const q of runs) for (let x = q.x0; x <= q.x1; x++) { const end = Math.min((q.fl & 1) ? x - q.x0 + 0.5 : 9, (q.fl & 2) ? q.x1 - x + 0.5 : 9), dd = (TOP + q.H * 0.72) * (end < 1.2 ? 0.55 : 1);
       for (let y = q.y + 1; y <= q.y + 1 + Math.floor(dd) && y < MH; y++) { const k = y * MW + x; if (gap(k)) MASK[k] = 1; } }
     // the shadow on the abyss: each island's tiles cast down (by its cliff and a little more) and right, blurred twice; open abyss only
     const F = new Float32Array(N), F2 = new Float32Array(N);
-    for (const L of I.list) { const lv = clamp(L.level | 0, 0, 2), D = DEP[lv], ox = Math.round(0.35 * D + 0.6), oy = Math.round(TOP + 1.25 + D * 0.9 + 0.8), k0 = 0.5 + 0.14 * lv;
+    for (const L of I.list) { const lv = clamp(L.level | 0, 0, 2), D = DEP[lv], ox = Math.round(0.35 * D + 0.6), oy = Math.round(1.0 + 1.25 + D * 0.9 + 0.8), k0 = 0.5 + 0.14 * lv;
       for (const k of (L.tiles || [])) { const x = k % MW + ox, y = ((k / MW) | 0) + oy; if (x < MW && y < MH) { const j = y * MW + x; if (F[j] < k0) F[j] = k0; } } }
     const blur = (A, B) => { for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { let s = 0, n = 0; for (let d = -2; d <= 2; d++) { const xx = x + d; if (xx < 0 || xx >= MW) continue; s += A[y * MW + xx]; n++; } B[y * MW + x] = s / n; }
       for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { let s = 0, n = 0; for (let d = -2; d <= 2; d++) { const yy = y + d; if (yy < 0 || yy >= MH) continue; s += B[yy * MW + x]; n++; } A[y * MW + x] = s / n; } };
@@ -189,7 +193,7 @@ var STORM_ISLES_GL = (() => {
   // ---- the cliffs ----
   function layCliffs(Q, X, B) { const T = X.Tz(), W = X.W(), Hh = X.H(); let n = 0;
     for (const r of B.runs) { const X0 = X.sx(r.x0), X1 = X.sx(r.x1 + 1), Yt = X.sy(r.y + 1 + TOP), Yb = Yt + r.H * T; if (X1 < -4 || X0 > W + 4 || Yb < -4 || Yt > Hh + 4) continue;
-      const hw = (r.x1 + 1 - r.x0) / 2; Q.quad(1111, (X0 + X1) / 2, (Yt + Yb) / 2, (X1 - X0) / 2, 0, 0, (Yb - Yt) / 2, CLHAZE, 1, r.x0 + hw, Math.round(hw * 4) + 256 * Math.round(r.H * 16), Math.round(r.D * 16) + 256 * r.fl + 1024 * r.lv + 4096 * PI); n++; }
+      const hw = (r.x1 + 1 - r.x0) / 2, mid = r.x0 + hw; Q.quad(1111, (X0 + X1) / 2, (Yt + Yb) / 2, (X1 - X0) / 2, 0, 0, (Yb - Yt) / 2, CLHAZE, 1, Math.round(mid * 2) + 1024 * Math.round(r.khw * 2), Math.round(hw * 4) + 256 * Math.round(r.H * 16) + 65536 * Math.round(clamp(r.kcx - mid, -60, 60) * 2 + 128), Math.round(r.D * 16) + 256 * r.fl + 1024 * r.lv + 4096 * PI + 16384 * Math.round(r.kb * 4)); n++; }   /* v493 WV: the footing's packing (20k6h 1111) */
     STATS.cliffs = n; return n; }
 
   // ---- a bridge between islands of two levels is a STAIR: treads across it, each a gold nosing over the shadow of its riser ----
@@ -204,7 +208,7 @@ var STORM_ISLES_GL = (() => {
     return n; }
   /* ---- (v492 WV) a bridge between two islands: ONE finished span in place of the tiles' cut texture (the user: "the edges are too sharp,
      looks like it was cropped off"). The cathedral's bridge texture is left off its tiles (20zzk3 asks ownsBridge) and the span is laid
-     here, straight from end to end: its soft shadow on the deep, an arched underside under its front edge, the deck (bevelled plates, a
+     here, straight from end to end: its soft shadow on the deep (v493 WV: no arched underside), the deck (bevelled plates, a
      parapet down each side with a gold coping and posts, a lit inlay), a rounded landing slab at each end set into the island's rim
      with two finials. GPU: WV-FX 1112 mode 7 (+ mode 6 the shadow), 5 to 9 quads a bridge; 2D: the same shapes, plain. ---- */
   const BRW = 0.78;   // (its half width, tiles: the tiles laid for it are about this wide along a slant)
@@ -212,8 +216,7 @@ var STORM_ISLES_GL = (() => {
   function bridgeSpan(Q, X, S, dev, T) { const G = brGeo(dev), cx = X.sx(G.cx), cy = X.sy(G.cy); if (!onScr(X, cx, cy, T * (G.hl + 3))) return 0;
     const ux = G.ux, uy = G.uy, an = Math.atan2(uy, ux), hl = G.hl * T, hw = BRW * T, md = 7 + 128 * PI; let n = 0;
     Q.quad(1112, cx + T * 0.3, cy + T * 1.15, ux * hl, uy * hl, -uy * hw * 1.15, ux * hw * 1.15, '#020306', 0.42, 6, 3, 0); n++;   // (its shadow far below)
-    if (Math.abs(ux) > 0.2) { const sg = ux > 0 ? 1 : -1, D = T * 1.0 * Math.min(1, Math.abs(ux) * 1.3), ex = cx - uy * sg * hw, ey = cy + ux * sg * hw;   // (the underside, under the edge lower on screen)
-      Q.quad(1112, ex, ey + D / 2, ux * hl * 0.97, uy * hl * 0.97, 0, D / 2, WHITE, 1, md, G.hl * 0.97, an + 20); n++; }
+    /* (v493 WV: no underside / arches under the span: the user, "the bridges doesn't need these weird legs at all": it floats, its soft shadow far below) */
     Q.quad(1112, cx, cy, ux * hl, uy * hl, -uy * hw, ux * hw, WHITE, 1, md, G.hl / BRW, an); n++;
     for (const [E, s] of [[G.a, -1], [G.b, 1]]) { const ox = X.sx(E.x) + ux * s * T * 0.2, oy = X.sy(E.y) + uy * s * T * 0.2, la = T * 0.5, wa = hw * 1.3;   // (the landing slabs and their finials)
       Q.quad(1112, ox, oy, ux * la, uy * la, -uy * wa, ux * wa, WHITE, 1, md, la / wa, an + 10); n++;
@@ -223,9 +226,7 @@ var STORM_ISLES_GL = (() => {
     const ux = G.ux, uy = G.uy, an = Math.atan2(uy, ux), hl = G.hl * T, hw = BRW * T;
     const rr = (x, y, w, h, r) => { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
     c.save(); c.translate(cx + T * 0.3, cy + T * 1.15); c.rotate(an); c.fillStyle = 'rgba(2,3,6,.26)'; rr(-hl, -hw, hl * 2, hw * 2, hw); c.fill(); c.restore();
-    if (Math.abs(ux) > 0.2) { const sg = ux > 0 ? 1 : -1, D = T * 1.0 * Math.min(1, Math.abs(ux) * 1.3), ex = cx - uy * sg * hw, ey = cy + ux * sg * hw, x0 = ex - ux * hl * 0.97, y0 = ey - uy * hl * 0.97, x1 = ex + ux * hl * 0.97, y1 = ey + uy * hl * 0.97;
-      const g = c.createLinearGradient(0, Math.min(y0, y1), 0, Math.max(y0, y1) + D); g.addColorStop(0, K2('#36404E')); g.addColorStop(0.5, K2('#232A36')); g.addColorStop(1, rgba(CLHAZE, 0)); c.fillStyle = g;
-      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); const m = Math.max(4, Math.round(G.hl * 6)); for (let j = m; j >= 0; j--) { const f = j / m, px = lerp(x0, x1, f), py = lerp(y0, y1, f), along = f * G.hl * 2 * 0.97, fa = (along / 2.2) % 1 - 0.5, ar = Math.sqrt(Math.max(0, 1 - (fa * 2 / 0.78) * (fa * 2 / 0.78))); c.lineTo(px, py + D * (1 - 0.68 * ar)); } c.closePath(); c.fill(); }
+    /* (v493 WV: no underside in 2D either) */
     c.save(); c.translate(cx, cy); c.rotate(an);
     { const g = c.createLinearGradient(0, -hw, 0, hw); g.addColorStop(0, K2('#5A6474')); g.addColorStop(0.5, K2('#3A4250')); g.addColorStop(1, K2('#262C36')); c.fillStyle = g; rr(-hl, -hw, hl * 2, hw * 2, hw * 0.34); c.fill(); }
     c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = Math.max(1, T * 0.025); c.beginPath(); for (let x = -hl + hw * 0.9; x < hl; x += hw * 0.9) { c.moveTo(x, -hw * 0.7); c.lineTo(x, hw * 0.7); } c.stroke();
@@ -463,13 +464,13 @@ var STORM_ISLES_GL = (() => {
       // no flat square a tile any more, which read as hard-edged blocks in the void)
       { const WC = wash2D(B); if (WC) { const tx0 = Math.max(0, Math.floor(-ox / T)), ty0 = Math.max(0, Math.floor(-oy / T)), tx1 = Math.min(MW, Math.ceil((W - ox) / T) + 1), ty1 = Math.min(B.MH, Math.ceil((Hh - oy) / T) + 1);
         if (tx1 > tx0 && ty1 > ty0) { c.imageSmoothingEnabled = true; c.drawImage(WC, tx0 * 4, ty0 * 4, (tx1 - tx0) * 4, (ty1 - ty0) * 4, ox + tx0 * T, oy + ty0 * T, (tx1 - tx0) * T, (ty1 - ty0) * T); } } }
-      // the cliffs: a slate face with a jagged underside, strata, the gold traces, fading into the storm
-      for (const r of B.runs) { const X0 = X.sx(r.x0), X1 = X.sx(r.x1 + 1), Yt = X.sy(r.y + 1 + TOP); if (X1 < 0 || X0 > W || Yt > Hh || Yt + r.D * T < 0) continue;
-        const gr = c.createLinearGradient(0, Yt, 0, Yt + r.D * T); gr.addColorStop(0, K2('#36404E')); gr.addColorStop(0.45, K2('#232A36')); gr.addColorStop(1, rgba(CLHAZE, 0)); c.fillStyle = gr;
-        c.beginPath(); c.moveTo(X0, Yt); c.lineTo(X1, Yt); const nn = Math.max(2, Math.round((r.x1 + 1 - r.x0) * 3)); for (let j = nn; j >= 0; j--) { const wx = r.x0 + (r.x1 + 1 - r.x0) * j / nn, bs = wx / 2.7 + 0.37, bf = bs - Math.floor(bs) - 0.5, bp = Math.exp(-(bf / 0.17) * (bf / 0.17));
-          const e = Math.min((r.fl & 1) ? wx - r.x0 : 9, (r.fl & 2) ? r.x1 + 1 - wx : 9), d = Math.min(r.H, r.D * (0.58 + 0.44 * bp) * lerp(0.4, 1, ss(0, 2.4, e))); c.lineTo(X.sx(wx), Yt + d * T); } c.closePath(); c.fill();
-        /* (v491 WV: no strata lines or seam across the face in 2D either: they read as lines under every island) */
-        c.strokeStyle = rgba(GOLD, 0.7); c.lineWidth = Math.max(1, T * 0.04); c.beginPath(); for (let gx = Math.ceil((r.x0 - 1.5) / 6) * 6 + 1.5; gx < r.x1 + 1; gx += 6) { if (gx < r.x0) continue; c.moveTo(X.sx(gx), Yt + 0.1 * T); c.lineTo(X.sx(gx), Yt + Math.min(r.H, r.D * 0.5) * T); } c.stroke(); }
+      // the footing (v493 WV, as the GPU's): stone under the cornice down to the island's base line, then one rounded keel fading into the deep
+      for (const r of B.runs) { const X0 = X.sx(r.x0), X1 = X.sx(r.x1 + 1), Yt = X.sy(r.y + 1 + TOP), full = r.kb + 0.35 + r.D; if (X1 < 0 || X0 > W || Yt > Hh || Yt + full * T < 0) continue;
+        const gr = c.createLinearGradient(0, Yt, 0, Yt + full * T), kf = clamp(r.kb / full, 0, 0.9); gr.addColorStop(0, K2('#36404E')); gr.addColorStop(kf, K2('#232A36')); gr.addColorStop(Math.min(0.97, kf + (1 - kf) * 0.45), rgba(CLHAZE, 0.75)); gr.addColorStop(1, rgba(CLHAZE, 0)); c.fillStyle = gr;
+        c.beginPath(); c.moveTo(X0, Yt); c.lineTo(X1, Yt); const nn = Math.max(2, Math.round((r.x1 + 1 - r.x0) * 3));
+        for (let j = nn; j >= 0; j--) { const wx = r.x0 + (r.x1 + 1 - r.x0) * j / nn, kx = (wx - r.kcx) / r.khw, prof = Math.pow(Math.max(0, 1 - kx * kx), 0.6), e = Math.min((r.fl & 1) ? wx - r.x0 : 9, (r.fl & 2) ? r.x1 + 1 - wx : 9);
+          const d = Math.min(r.H, r.kb + (0.35 + r.D * prof) * ss(0, 1.2, e + 0.3)); c.lineTo(X.sx(wx), Yt + d * T); } c.closePath(); c.fill();
+        c.fillStyle = rgba(GOLD_HI, 0.16); c.fillRect(X0, Yt + T * 0.04, X1 - X0, Math.max(1, T * 0.06)); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(X0, Yt + T * 0.15, X1 - X0, Math.max(1, T * 0.07)); }   // (the moulding's light and its shadow)
       for (const dev of S.devs) if (dev.kind === 'bridge') bridge2D(c, X, dev, T);   /* v492 WV: the bridges' spans */
       // the boarding rings and the pads' light rings
       for (const dev of S.devs) if (dev.kind === 'zip') for (const E of [dev.a, dev.b]) { const st = dev.st || {}, ch = clamp(E === dev.a ? st.chA || 0 : st.chB || 0, 0, 1); c.strokeStyle = rgba(GOLD, 0.45 + 0.5 * ch); c.lineWidth = Math.max(1.5, T * 0.06); c.beginPath(); c.ellipse(X.sx(E.x), X.sy(E.y), T * 0.5, T * 0.3, 0, 0, TAU); c.stroke(); }
@@ -566,6 +567,6 @@ var STORM_ISLES_GL = (() => {
     } finally { c.restore(); } return true; }
   // (20zzk4's abyss light asks this: the tiles its clouds leave out, or null)
   function skyMask(X) { if (off() || (HAS_W && window.__WV_GL === 0) || !BK) return null; const S = cur(X); return S && S.M === BK.M ? BK.mk : null; }
-  return { gripZ: me => petH(me) * 0.9 /* v492 PH: the grip's height over the rider's ground point (tiles), for PET_HANG (02h2) */, STATS, DEP, TOP, bake, skyMask, release, backdrop, BG_LAND, ownsBridge, strayBridge /* v492 WV */, ground, over, ground2D, over2D, end2D, install, ART, get BK() { return BK; }, P, TR, BURST, cur };
+  return { gripZ: me => petH(me) * 0.9 /* v492 PH: the grip's height over the rider's ground point (tiles), for PET_HANG (02h2) */, STATS, DEP, TOP, bake, skyMask, release, backdrop, BG_LAND, ownsBridge, strayBridge /* v492 WV */, footing: () => !off() /* v493 WV: 20zzk3 lays only its cliff's cornice */, ground, over, ground2D, over2D, end2D, install, ART, get BK() { return BK; }, P, TR, BURST, cur };
 })();
 if (typeof window !== 'undefined') window.STORM_ISLES_GL = STORM_ISLES_GL;

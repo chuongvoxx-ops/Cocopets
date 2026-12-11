@@ -578,7 +578,7 @@ GAMES.dungeon = {
       if (me.dead || g.won) return false;
       if ((gndHit || (o && o.ground)) && !(o && o.air) && jumpAir()) { jumpCleared(); return false; }   /* v490 JB: in the air over ground-only harm (not projectiles or bodies) */
       if (me.dodge) { if (me.dodge.t < 0.24 && !(o && o.dot)) perfectDodge(); return false; }
-      if (me.inv > 0 || me.ride /* v488 WC: riding a zip line or a launcher (Rift 12's islands, 20zzk3d): safe */ || me.dash || g.shieldT > 0 || g.phoenixT > 0 || (me.spin && me.spin.guard) || me.leap) { if (g.shieldT > 0) ring(me.x, me.y, 0.6, 1.1, 0.2, '#7FD3F2', 0.1); return false; }
+      if (me.inv > 0 || me.ride /* v488 WC: riding a zip line or a launcher (Rift 12's islands, 20zzk3d): safe */ || me.dash || g.shieldT > 0 || g.phoenixT > 0 || (me.spin && me.spin.guard) || me.leap || (me.jump && me.jump.kind === 'smash') /* v493 SM: diving */) { if (g.shieldT > 0) ring(me.x, me.y, 0.6, 1.1, 0.2, '#7FD3F2', 0.1); return false; }
       if (RX) d *= RX.petHurtK();
       if (src && typeof src === 'object' && src.belHard) d *= src.belHard;   /* (v400: the Belfry's bosses hit 5x as hard, the user 2026-11-17) */
       { const fk = F.rift && F.rift.foeK; if (fk && fk.dmg !== 1 && (src && typeof src === 'object' && src.maxhp != null ? src : wornBy)) d *= fk.dmg; }   /* v430 BD: a rift's foe blows (riftDef's F.rift.foeK.dmg), once a hit: a monster's or boss's own (src), or one it set going (its turn, timers, shots, zones: wornBy, as Winds of Oblivion's below); traps and terrain name none */
@@ -839,7 +839,7 @@ GAMES.dungeon = {
     function dodge() {
       if (me.ride) return;   /* v488 WC: riding a device (Rift 12's islands): no roll */
       if (vehOn()) { if (!me.dead && !g.won) VEH.dodge(mxIn, myIn); return; }   /* (Sports Car: Dodge becomes Drift) */
-      if (me.dead || g.won || me.dodge || g.dodgeCd > 0 || me.leap || me.dash || me.swIn || g.intro > 1.9 || g.bossIntro > 0.6) return;
+      if (me.dead || g.won || me.dodge || g.dodgeCd > 0 || me.leap || me.dash || me.swIn || g.intro > 1.9 || g.bossIntro > 0.6 || (me.jump && me.jump.kind === 'smash') /* v493 SM */) return;
       let dx = mxIn, dy = myIn;
       if (!dx && !dy) { const t = nearestMon(me.x, me.y, 6); if (t) { dx = me.x - t.x; dy = me.y - t.y; } else { dx = me.ax; dy = me.ay; } }
       const d = hyp(dx, dy) || 1;
@@ -885,8 +885,51 @@ GAMES.dungeon = {
         const C = EL(AB.el).color; sparks(me.x, me.y - J0.z * 0.85, '#FFFFFF', jLow() ? 4 : 9, 4); sparks(me.x, me.y - J0.z * 0.85, C, jLow() ? 3 : 7, 3);
         if (api.sfx.note) { api.sfx.note(587, 0.1, 'triangle', 0.12, 1175); api.sfx.note(880, 0.14, 'sine', 0.08, 1320, 0.05); } else if (api.sfx.jump) api.sfx.jump();
         return true; }
+      if (J0 && J0.kind === 'hop' && J0.dbl) return jumpSmash(J0);   /* v493 SM: a third press in a double jump is the SMASH */
       if (J0 || jumpBusy(false)) return false;   /* (no third jump) */
       jumpStart({}); JUMP.stats.hops++; return true;
+    }
+    /* ---------- v493 SM (the user): "With the double jump, the third tap will change the command to smash and the pet will smash
+       down to the ground dealing big elemental damage, same as a strong attack." While the pet is up in a DOUBLE jump the button
+       says SMASH (its glyph and label morph as at a device, in the pet's element colour). A third press (or Space): a beat's hang
+       as it gathers itself, then straight down, fast, unsteered, safe from harm while it dives (as the Strong Slam's leap is).
+       It lands where it is: a hop is steered like walking, so that is floor; if it is not, unstick() puts it back on open ground
+       first, the game's own rule for anything that ends up over a drop. The blow is the Strong SLAM's landing (s_slam: ST.atk x
+       the Strong's mult x 2.8, 2.6 tiles round, stun 0.6, knock-back 4, src 'strong') in the pet's own element; props in it break
+       (the engine's areaHit, struck as hard as an Ultimate strikes them), pots too. Its feel: a squash, the element's shockwave
+       rings (GPU waves, the 2D sprite without WebGL), a glow, sparks, dust and shards (fewer with lowFx), a small shake (none with
+       reduced motion). No MP, no cooldown (the button has none); one per double jump; a Strong or the Ult pressed on the way
+       down is cast on landing. Not riding, not in a vehicle, not where Jump is hidden; a device's offer still takes the press
+       first (jumpPress) and the button shows the device then. me.jump = { kind: 'smash', t, dur, hang, z0, z, q } */
+    const JSM = { hang: 0.07, rise: 0.14, r: 2.6, k: 2.8 };
+    const smashLook = () => { const J = me.jump; if (!J || !(J.kind === 'smash' || (J.kind === 'hop' && J.dbl)) || me.ride || me.dead || vehOn()) return null; const S = JUMP.LOOK.smash, E = EL(AB.el); return { kind: 'smash', label: S.label, icon: S.icon, col: (E && E.color) || S.col, ready: true, key: 'smash' }; };
+    function jumpSmash(J0) {
+      if (!J0 || J0.kind !== 'hop' || !J0.dbl || me.dead || g.won || me.ride || me.swIn || g.exitIn || vehOn() || !jumpShown()) return false;
+      const z0 = Math.max(0.05, J0.z), fall = clamp(0.09 + 0.045 * (z0 + JSM.rise), 0.1, 0.2);
+      me.jump = { kind: 'smash', t: 0, dur: JSM.hang + fall, hang: JSM.hang, z0, z: z0, z1: 0, h: 0, q: J0.q };
+      me.vx = me.vy = 0; g.movedOnce = true;
+      sparks(me.x, me.y - z0 * 0.85, EL(AB.el).color, jLow() ? 3 : 8, 3);
+      if (api.sfx.note) { api.sfx.note(660, 0.06, 'triangle', 0.1, 330); api.sfx.note(196, 0.16, 'sawtooth', 0.05, 82, 0.06); } if (api.sfx.whoosh) api.sfx.whoosh();
+      return true;
+    }
+    function smashLand(J) {
+      me.jump = null; me.z = 0;
+      if (blocked(me.x, me.y, me.r, 0)) unstick(me);   /* (not floor under it: back onto open ground first) */
+      const ab = KIT.strong, el = AB.el, E = EL(el), base = ST.atk * (ab ? ab.mult : 1), dmg = base * JSM.k, R = JSM.r, x = me.x, y = me.y, low = jLow(), rm = !!reduceMotion;
+      const n = hitArea(x, y, R, dmg, { el, src: 'strong', stun: 0.6, kb: 4 });
+      if (RES) RES.areaHit(x, y, R, 0, { el, src: 'ult', react: true });   /* (the props it lands among: struck as an Ultimate strikes them, so they break) */
+      JUMP.stats.smashes++; JUMP.stats.lastSmash = { x, y, r: R, dmg, el, mult: ab ? ab.mult : 1, k: JSM.k, hits: n, t: g.t };
+      g.jLand = 0.22; me.hopSq = 0.85;   /* (the landing's squash, deeper than a hop's; jumpTick lets it go) */
+      ring(x, y + 0.04, 0.2, R, 0.42, E.color, 0.36); ring(x, y + 0.04, 0.45, R * 0.7, 0.26, '#FFFFFF', 0.14); if (!low) ring(x, y + 0.04, 0.4, R * 1.3, 0.62, E.color, 0.12);
+      part({ kind: 'glow', x, y, vx: 0, vy: 0, life: 0.34, max: 0.34, size: R * 1.1, color: E.color }); part({ kind: 'glow', x, y, vx: 0, vy: 0, life: 0.12, max: 0.12, size: R * 0.35, color: E.core || '#FFFFFF' });
+      sparks(x, y, E.color, low ? 8 : 20, R * 5); sparks(x, y, '#FFFFFF', low ? 3 : 9, R * 3.5);
+      const nd = low ? 5 : 12; for (let i = 0; i < nd; i++) { const a = i / nd * 6.283 + Math.random() * 0.4, v = 2.4 + Math.random() * 2.2; part({ kind: 'smoke', x: x + Math.cos(a) * 0.3, y: y + 0.1 + Math.sin(a) * 0.15, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.45 - 0.2, life: 0.55, max: 0.55, size: 0.2 + Math.random() * 0.14, color: 'rgba(236,236,255,' }); }
+      const ns = low ? 4 : 10; for (let i = 0; i < ns; i++) { const a = Math.random() * 6.283; part({ kind: 'shard', x, y, vx: Math.cos(a) * 4.5, vy: Math.sin(a) * 4.5 - 2, g: 10, life: 0.55, max: 0.55, size: 4, rot: a, vr: 10, color: i % 3 ? PB.top : E.color }); }
+      light(x, y, R * 2.6, 0.45);
+      if (!rm) { shake(7, 0.2); flash(0.07, E.color); }
+      if (n) hitstop(0.04);
+      api.sfx.crash(); if (api.sfx.note) api.sfx.note(110, 0.16, 'sine', 0.2, 55);
+      if (J.q && !me.dead) { g.jLand = 0; me.hopSq = 0; if (J.q === 'ult') useUlt(); else useStrong(J.q); }
     }
     /* the boarding leap (JUMP.leap): from where the pet is (mid-hop too) onto (x, y), ending at height o.z1; o.done() on touch-down */
     function jumpLeap(x, y, o) {
@@ -903,6 +946,10 @@ GAMES.dungeon = {
       if (!J) { if (g.jLand > 0) { g.jLand = me.castT > 0 || me.hopDX || me.hopLean || (me.z || 0) > 0.01 ? 0 : Math.max(0, g.jLand - dt); me.hopSq = g.jLand > 0 ? 0.55 * Math.pow(g.jLand / 0.16, 1.4) : 0; } return; }   /* (the landing's squash; let go at once if a cast or a move takes the pet) */
       if (me.ride || me.swIn || me.dead || g.won || g.exitIn) { me.jump = null; me.hopSq = 0; g.jLand = 0; if (!me.ride && !me.swIn) me.z = 0; return; }   /* (something else took the pet: let go) */
       J.t += dt; const u = clamp(J.t / J.dur, 0, 1);
+      if (J.kind === 'smash') {   /* v493 SM: the hang (up a touch, gathered), then the dive (falling faster and faster, stretched) */
+        const zt = J.z0 + JSM.rise; if (J.t < J.hang) { const k = J.t / J.hang; J.z = J.z0 + JSM.rise * Math.sin(k * Math.PI / 2); me.hopSq = 0.34 * Math.sin(k * Math.PI / 2); }
+        else { const v = clamp((J.t - J.hang) / (J.dur - J.hang), 0, 1); J.z = zt * (1 - v * v); me.hopSq = -0.2 - 0.32 * v; }
+        me.z = J.z; me.vx = me.vy = 0; if (J.t >= J.dur) smashLand(J); return; }
       if (J.kind === 'leap') { me.x = lerp(J.x0, J.x1, u); me.y = lerp(J.y0, J.y1, u); me.vx = me.vy = 0; }
       J.z = J.z0 + (J.z1 - J.z0) * u + J.h * 4 * u * (1 - u); me.z = J.z;
       me.hopSq = J.dbl ? (u < 0.45 ? lerp(-0.36, 0, u / 0.45) : u < 0.88 ? lerp(0, -0.16, (u - 0.45) / 0.43) : lerp(-0.16, 0, (u - 0.88) / 0.12)) /* v491 JB: a double jump starts stretched */ : u < 0.1 ? lerp(0.42, -0.3, u / 0.1) : u < 0.5 ? lerp(-0.3, 0, (u - 0.1) / 0.4) : u < 0.88 ? lerp(0, -0.14, (u - 0.5) / 0.38) : lerp(-0.14, 0, (u - 0.88) / 0.12);
@@ -969,7 +1016,7 @@ GAMES.dungeon = {
     let SSL = ['strong', 'strong2', 'strong3'].filter(k => KIT[k]); const CDK = { strong: 'cdS', strong2: 'cdS2', strong3: 'cdS3' };
     function useStrong(slot) {
       if (me.ride) return;   /* v488 WC: riding a device: no skills */
-      if (me.jump) { if (me.jump.kind === 'hop' && !me.dead) me.jump.q = slot || 'strong'; return; }   /* v490 JB: pressed in the air: cast on landing */
+      if (me.jump) { if ((me.jump.kind === 'hop' || me.jump.kind === 'smash' /* v493 SM */) && !me.dead) me.jump.q = slot || 'strong'; return; }   /* v490 JB: pressed in the air: cast on landing */
       /* (Sports Car: the Strong buttons are Shooting Star and Love Sensation while driving; a skill curse still holds) */
       if (vehOn()) { if (me.dead || g.won) return; if (RULES && RULES.blocks('noskill')) { text(me.x, me.y - 1.1, 'Cursed: no skills', '#E07BF0', 13); api.sfx.wrong(); return; } VEH.strong(slot || 'strong'); return; }
       if (g.trialLock) { lockSay(); return; }   /* v391 B2 */
@@ -1017,7 +1064,7 @@ GAMES.dungeon = {
     const dragons = [];
     function useUlt() {
       if (me.ride) return;   /* v488 WC: riding a device: no Ultimate */
-      if (me.jump) { if (me.jump.kind === 'hop' && !me.dead) me.jump.q = 'ult'; return; }   /* v490 JB: pressed in the air: cast on landing */
+      if (me.jump) { if ((me.jump.kind === 'hop' || me.jump.kind === 'smash' /* v493 SM */) && !me.dead) me.jump.q = 'ult'; return; }   /* v490 JB: pressed in the air: cast on landing */
       if (g.trialLock) { lockSay(); return; }   /* v391 B2 */
       const ab = KIT.ult;
       if (me.dead || g.won || g.intro > 1.9 || g.bossIntro > 0.6 || me.swIn) return;
@@ -1528,7 +1575,7 @@ GAMES.dungeon = {
        (over the car's own Jump) */
     const JBS = { key: null, t0: -9 };
     function drawJumpBtn(c) {
-      const L = JUMP.look(); if ((vehOn() && !L) || !jumpShown()) return;
+      const L = JUMP.look() || smashLook(); JUMP.shown = L ? L.label : 'JUMP'; if ((vehOn() && !L) || !jumpShown()) return;   /* v493 SM: SMASH in a double jump (a device's offer first); JUMP.shown: for the tests */
       const b = btnJ(), now = g.t, rm = !!reduceMotion, low = jLow(), key = L ? L.key : null; JUMP.btn = b;   /* (where it was last drawn: for the tests) */
       if (key !== JBS.key) { JBS.key = key; JBS.t0 = now; if (L) JUMP.stats.morphs++; }
       const tIn = now - JBS.t0, sc = L && !rm && tIn < 0.3 ? 1 + 0.24 * Math.sin(tIn / 0.3 * Math.PI) : 1;
@@ -1675,7 +1722,7 @@ GAMES.dungeon = {
       /* (Zephyr's Windguard: a hit it blocked cannot knock the pet back; any push laid on just after the block is dropped) */
       if (me.push && g.zephyr && g.zephyr.guardT > 0 && me.push !== g.zephyr.prePush) me.push = null;
       if (me.ride) { me.vx = me.vy = 0; }   /* v488 WC: riding a zip line or a launcher (Rift 12's islands, 20zzk3d): the ride moves the pet (the rift's update, before this) */
-      else if (me.jump && me.jump.kind === 'leap') { me.vx = me.vy = 0; }   /* v490 JB: the boarding leap moves the pet (jumpTick) */
+      else if (me.jump && (me.jump.kind === 'leap' || me.jump.kind === 'smash' /* v493 SM: straight down */)) { me.vx = me.vy = 0; }   /* v490 JB: the boarding leap moves the pet (jumpTick) */
       else if (vehOn() && !me.dead) VEH.drive(mx, my, dt, spd);   /* (spd: the stat system's movement speed, for Susano O's robot) */   /* (Sports Car: the stick and keys drive and steer; the form moves `me`) */
       else if (me.dodge) {
         const D = me.dodge; D.t += dt; const k2 = 1 - Math.pow(D.t / D.dur, 2) * 0.6;
@@ -2422,6 +2469,10 @@ GAMES.dungeon = {
       { const want = me.dodge || me.dead ? 0 : 1, dA = clamp(g.t - (me.aurT == null ? g.t : me.aurT), 0, 0.1); me.aurT = g.t; me.aurK = me.aurK == null ? want : me.aurK + (want - me.aurK) * (1 - Math.exp(-dA * (want < me.aurK ? 30 : 4))); }
       if (me.jump && z > 1) { const k = Math.max(0, 1 - me.jump.z / 2.6), w = h * (0.62 + 0.3 * k), a0 = c.globalAlpha; c.globalAlpha = a0 * 0.5 * (0.45 + 0.55 * k); blitSized(c, glowSprite('#05030C'), X - w, Y0 + T * 0.18 - w * 0.26, w * 2, w * 0.52); c.globalAlpha = a0; }
       if (me.jump && me.jump.dbl && me.jump.t < 0.34) { const k = me.jump.t / 0.34, w = h * (0.45 + (reduceMotion ? 0.3 : 0.95) * k), yz = Y0 + T * 0.18 - me.jump.z0 * T; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.85 * (1 - k); blitSized(c, shockSprite(EL(AB.el).color), X - w, yz - w * 0.3, w * 2, w * 0.6); c.globalAlpha = 0.5 * (1 - k); blitSized(c, shockSprite('#FFFFFF'), X - w * 0.7, yz - w * 0.21, w * 1.4, w * 0.42); c.restore(); }   /* v491 JB: the double jump kicks off a ring of light in the air */   /* v490 JB: a hop's shadow stays on the floor, smaller and fainter the higher it goes */
+      if (me.jump && me.jump.kind === 'smash') { const J = me.jump, C = EL(AB.el).color, dv = J.t > J.hang, k = dv ? clamp((J.t - J.hang) / (J.dur - J.hang), 0, 1) : 0, yg = Y0 + T * 0.18; c.save(); c.globalCompositeOperation = 'lighter';
+        { const w = h * (0.45 + 0.55 * k); c.globalAlpha = 0.3 + 0.5 * k; blitSized(c, glowSprite(C), X - w, yg - w * 0.32, w * 2, w * 0.64); }   /* (the spot it will strike, gathering light) */
+        if (dv) { const top = yg - (J.z0 + JSM.rise) * T - h * 0.55, bot = yg - z - h * 0.45, ww = h * 0.42; if (bot - top > 2) { c.globalAlpha = 0.85; blitSized(c, glowSprite(C), X - ww, top, ww * 2, bot - top + ww); c.globalAlpha = 0.6; blitSized(c, glowSprite('#FFFFFF'), X - ww * 0.4, top + (bot - top) * 0.35, ww * 0.8, (bot - top) * 0.65 + ww * 0.5); } }   /* (the streak of its dive) */
+        c.restore(); }   /* v493 SM: the smash's dive: a streak of the element behind it and its mark on the floor (glow only) */
       drawPetFull(c, X, Y0 + T * 0.18, h, { sprites: arc.sprites, form: PF, t: g.t, unit: T * SIZE * PET_K, tile: T, float: !me.dead, el: party[cur].el, z, moving, walk: me.bob, flip: me.face < 0, face: L2.face, pose: L2.pose, sx: sxs, sy: sys, rot, rig: !me.dead, snap: petSnapF, body: !blink, aurora: me.aurK, pre: () => {
         if (typeof CATH_FINALE !== 'undefined' && !me.dead) CATH_FINALE.petHalo(c, P, X, Y0 + T * 0.18 - z - fl, h, g.t, me.face < 0);   /* v484 XC: the Unborn Halo (Rift 12's seal), behind the pet that wears it */
         if (g.phoenixT > 0) { c.save(); c.globalCompositeOperation = 'lighter'; const wg = Math.sin(g.t * 10) * 0.3, cy = Y0 - T * 0.45 - z, fadeP = Math.min(1, g.phoenixT * 2);

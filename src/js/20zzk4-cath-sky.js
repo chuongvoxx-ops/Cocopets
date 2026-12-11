@@ -346,8 +346,108 @@ var CATH_SKY = (() => {
     if (o.rn > 0) { const R = o.rects; c.save(); try { c.beginPath(); for (let i = 0; i < o.rn * 4; i += 4) c.rect(R[i], R[i + 1], R[i + 2] - R[i], R[i + 3] - R[i + 1]); c.clip(); vistaIn(c, V, o, L); } finally { c.restore(); } return; }
     vistaIn(c, V, o, L); }
   function worldAt(c, id, X, Y, r, t, dimK) { STATS.worlds++; const G = HAS_W && window.CATH_TRIALS_GL && window.CATH_TRIALS_GL.world; if (G && G.draw && !(HAS_W && window.__CATHSKY_W === 0)) { try { c.save(); c.globalAlpha *= 0.95; G.draw(c, id, X, Y, r, { t: EV.orbit > 0.02 && !stillFx() ? t : undefined, glow: EV.orbit * (1 - EV.still), dim: Math.max(dimK, EV.still), open: id === 'seed' ? EV.orbit : 0, giant: true, halo: false }); c.restore(); return true; } catch (e) { try { c.restore(); } catch (e2) {} } } return false; }
+  /* ======================= v493 PX: THE ISLAND DUNGEONS' BACKDROP IN DEPTH LAYERS (parallax) =======================
+     The user (iPhone, v491): "the background can use a proper parallaxing effect so it's properly juxtaposed to the foreground, rift
+     2 and 3 done a good job of this. Just copy what they've done". What Rift 2 (20p3 vistaAnchored, v428 GA) and Rift 3 (20r3
+     DUNE_SKY, v433 DS) do: the far view is LAID OUT OVER THE STAGE (a thing's place on the screen is its place minus the camera, a
+     layout repeating every period so any stage is covered), built of separate depths painted ONCE into cached pictures (Rift 3: four
+     ranges of dunes back to front, each hazier and softer the farther it is, then the things standing among them; Rift 2: the starry
+     void, the floating isles, the moons, low mist), so the camera reveals the view instead of a screen-fixed filter sliding by. v491's
+     ethereal backdrop (WV, 20zzk3e backdrop()) moved at 5..22 % of the floor's speed: it read as a filter. Here the same ethereal
+     palette in SIX depths, each moving with the camera at its own share of the floor's speed (back to front):
+       0 the wash (screen-fixed: the sky's colour only)  1 stars 0.16  2 the far veils 0.26  3 the great blooms 0.42
+       4 far floating islets 0.58 (small, deep in haze, the most blurred) + the slow veils 0.62
+       5 near floating islets 0.8 and cloud banks 0.92 (larger, clearer: they slide almost with the islands, under and beside them)
+     The islets: abstract floating rocks in the land's matter (Light rose-pearl, Dark violet-ink, Thunder slate with gold), soft and
+     blurred (no hard edge: the v490 lens blur), lights on their tops. lowFx: the stars, the far islets and the cloud banks left out
+     (the wash, both veils, the blooms, the near islets stay); reduced motion: no idle drift or bob (the camera's parallax stays). Cost: pictures painted once per land and
+     sharpness (~4 islets + 2 cloud banks + 3 tiles, a few ms, given back with the stage); a frame: 1 fill + 3 pattern fills + ~4
+     blooms + ~4-10 pictures, clipped to the seen gaps. window.__PX493 = 0: v491's backdrop. */
+  const PXP = {
+    cathlight: { L: 'light', base: '#4E2E48', top: '#7A4E70', veil: [[242, 198, 220], [247, 217, 160]], va: [0.42, 0.24], stars: [255, 240, 248], bloom: [['#FFD8EC', 0.34], ['#FFE6B8', 0.22], ['#F4B6D8', 0.26]],
+      body: ['#D2A6C2', '#8A5A80', '#5E3A58'], topc: '#F8E2EC', rim: '#FFF6FA', lamp: '#FFD8EC', HZ: ['#7A4E70', '#6E4666', '#5A3852'], cloud: 0 },
+    cathdark: { L: 'dark', base: '#07050F', top: '#140E26', veil: [[96, 66, 176], [40, 26, 86]], va: [0.46, 0.34], stars: [214, 206, 240], bloom: [['#7A5ACC', 0.3], ['#B9A4FF', 0.16], ['#3B2A78', 0.34]],
+      body: ['#54448C', '#2C2256', '#160F30'], topc: '#7462AE', rim: '#D6C8FF', lamp: '#B9A4FF', HZ: ['#140E26', '#100B20', '#07050F'], cloud: 1 },
+    cathstorm: { L: 'storm', base: '#080B12', top: '#161E2E', veil: [[78, 96, 132], [38, 48, 70]], va: [0.56, 0.4], stars: [220, 228, 245], bloom: [['#E8C060', 0.14], ['#5A6E96', 0.24], ['#FFD447', 0.08]],
+      body: ['#6E7E9C', '#3A4560', '#1C2436'], topc: '#94A2BE', rim: '#FFE79A', lamp: '#FFD447', HZ: ['#161E2E', '#121826', '#080B12'], cloud: 2 } };
+  const PXD = { stars: 0.16, far: 0.26, bloom: 0.42, isleF: 0.58, mid: 0.62, isleN: 0.8, cloud: 0.92 };
+  const PX_ON = () => !(HAS_W && window.__PX493 === 0);
+  const pxh = (x, y, s) => { let n = (x * 374761393 + y * 668265263 + s * 982451653) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  // a wrapping value-noise texture (as v491's veils: N px, `cells` across), each pixel's colour from fn(n1, n2)
+  function pxNoise(N, cells, seed, fn) { const cv = mkc(N, N), g = cv.getContext('2d'); if (!g) return null; const im = g.createImageData(N, N), d = im.data;
+    const lat = (c, i, j, o) => pxh(md(i, c), md(j, c), seed + o), sm = t => t * t * (3 - 2 * t);
+    const vn = (x, y, c, o) => { const fx = x * c, fy = y * c, i = Math.floor(fx), j = Math.floor(fy), u = sm(fx - i), v = sm(fy - j); return lerp(lerp(lat(c, i, j, o), lat(c, i + 1, j, o), u), lerp(lat(c, i, j + 1, o), lat(c, i + 1, j + 1, o), u), v); };
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const X = x / N, Y = y / N, n1 = vn(X, Y, cells, 1) * 0.55 + vn(X, Y, cells * 2, 2) * 0.28 + vn(X, Y, cells * 4, 3) * 0.17, n2 = vn(X, Y, cells, 7) * 0.6 + vn(X, Y, cells * 2, 8) * 0.4, r = fn(n1, n2), k = (y * N + x) * 4; d[k] = r[0]; d[k + 1] = r[1]; d[k + 2] = r[2]; d[k + 3] = r[3]; }
+    g.putImageData(im, 0, 0); return cv; }
+  const PXC = new Map();
+  function pxTex(land) { let B = PXC.get(land); if (B) return B; const P = PXP[land], [c1, c2] = P.veil, [a1, a2] = P.va, t0 = now();
+    const veil = (n1, n2, a) => { const k = ss(0.38, 0.82, n1), m = ss(0.3, 0.75, n2); return [lerp(c1[0], c2[0], m), lerp(c1[1], c2[1], m), lerp(c1[2], c2[2], m), Math.round(255 * a * k)]; };
+    B = { far: pxNoise(64, 3, 11 + land.length, (n1, n2) => veil(n1, n2, a1)), mid: pxNoise(64, 4, 29 + land.length, (n1, n2) => veil(n1, 1 - n2, a2)),
+      stars: pxNoise(64, 16, 53, (n1, n2) => { const v = pxh(Math.round(n1 * 977), Math.round(n2 * 613), 5), on = n1 > 0.74 && v > 0.82; return [P.stars[0], P.stars[1], P.stars[2], on ? Math.round(255 * (0.25 + 0.5 * (n1 - 0.74) * 4)) : 0]; }), blooms: [] };
+    for (const [col, a] of P.bloom) { const cv = mkc(64, 64), g = cv.getContext('2d'); if (!g) continue; const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, rgbaS(col, a)); gr.addColorStop(0.45, rgbaS(col, a * 0.45)); gr.addColorStop(1, rgbaS(col, 0)); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); B.blooms.push(cv); }
+    STATS.pxTexMs = Math.round((now() - t0) * 10) / 10; PXC.set(land, B); return B; }
+  // a floating islet (8 x 6 tiles, its middle at (4, 3)): a lit lip, an underside of strata tapering to a point and fading into the
+  // air, a few lights on its top; v: its shape
+  function pIslet(c, land, v) { const P = PXP[land], R = rnd(700 + v * 31 + land.length * 7), cx = 4 + (R() - 0.5) * 0.4, ty = 1.7, rx = 3.35 - v * 0.2, ry = 0.55, N = 40;
+    // the top: a rim wobbling round an ellipse; the underside: the deepest of a few hanging lobes (one main mass, smaller ones, a spur)
+    const wob = []; for (let i = 0; i < 6; i++) wob.push([R() * TAU, 0.03 + R() * 0.05, 1 + Math.floor(R() * 4)]);
+    const rim = a => 1 + wob.reduce((q, [p, am, f]) => q + am * Math.sin(a * f + p), 0);
+    const lobes = [[0.45 + (R() - 0.5) * 0.2, 0.26, 3.9 - v * 0.35], [0.2 + R() * 0.15, 0.16, 1.5 + R() * 0.8], [0.7 + R() * 0.15, 0.15, 1.3 + R() * 0.9], [0.3 + R() * 0.45, 0.05, 1.4 + R() * 1.2]];
+    const prof = u => { let d = 0.35 * Math.sin(u * Math.PI); for (const [m, w, dp] of lobes) d = Math.max(d, dp * Math.exp(-Math.pow((u - m) / w, 2)) * Math.pow(Math.sin(u * Math.PI), 0.6)); return d; };
+    c.save(); c.beginPath(); for (let i = 0; i <= N; i++) { const a = Math.PI + i / N * Math.PI, r = rim(a); c.lineTo(cx + Math.cos(a) * rx * r, ty + Math.sin(a) * ry * r); }
+    let deep = 0; for (let i = N; i >= 0; i--) { const u = i / N, a = u * Math.PI, d = prof(u) * (1 + (R() - 0.5) * 0.12); deep = Math.max(deep, d); c.lineTo(cx - Math.cos(a) * rx * rim(a), ty + 0.05 + d); } c.closePath();
+    let g = c.createLinearGradient(0, ty - ry, 0, ty + deep); g.addColorStop(0, P.body[0]); g.addColorStop(0.3, P.body[1]); g.addColorStop(1, P.body[2]); c.fillStyle = g; c.fill(); c.clip();
+    for (let i = 0; i < 6; i++) { const y = ty + 0.3 + i * 0.5 + (R() - 0.5) * 0.15; c.fillStyle = rgbaS(i % 2 ? P.rim : P.body[2], i % 2 ? 0.07 : 0.2); c.beginPath(); c.moveTo(0, y); for (let x = 0; x <= 8; x += 0.5) c.lineTo(x, y + Math.sin(x * 1.3 + i) * 0.06); c.lineTo(8, y + 0.12); c.lineTo(0, y + 0.12); c.fill(); }
+    g = c.createLinearGradient(cx - rx, 0, cx + rx, 0); g.addColorStop(0, rgbaS(P.rim, 0.18)); g.addColorStop(0.45, 'rgba(0,0,0,0)'); g.addColorStop(1, rgbaS(P.body[2], 0.4)); c.fillStyle = g; c.fillRect(0, 0, 8, 6);   // (lit from the left, as the islands' cliffs)
+    g = c.createLinearGradient(0, ty + 0.4 + deep * 0.6, 0, ty + deep + 0.1); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.75)'); c.globalCompositeOperation = 'destination-out'; c.fillStyle = g; c.fillRect(0, ty, 8, 6); c.globalCompositeOperation = 'source-over'; c.restore();   // (its points fading into the air)
+    c.save(); c.beginPath(); for (let i = 0; i <= N * 2; i++) { const a = i / (N * 2) * TAU, r = rim(a); c.lineTo(cx + Math.cos(a) * rx * r, ty + Math.sin(a) * ry * r); } c.closePath(); g = c.createLinearGradient(0, ty - ry, 0, ty + ry); g.addColorStop(0, P.rim); g.addColorStop(0.45, P.topc); g.addColorStop(1, P.body[1]); c.fillStyle = g; c.fill(); c.restore();
+    for (let i = 0; i < 3 + v; i++) { const a = R() * TAU, r = R() * 0.8; blob(c, cx + Math.cos(a) * rx * r * 0.8, ty - 0.1 + Math.sin(a) * ry * r * 0.6, 0.3, P.lamp, 0.8); }
+    blob(c, cx, ty, rx * 1.1, P.lamp, 0.12, 0.35); }
+  // the pictures of a land's depths, painted once per sharpness (the farther, the more blurred: v490's lens blur, keep())
+  function pxPic(land, kind, v, P) { const b0 = BLD; BLD = kind === 'isleF' ? 3.0 : kind === 'isleN' ? 2.0 : 2.4; try {
+      if (kind === 'cloud') return keep(`pxcloud|${land}|${v}|${P}`, 14, 6, P, 0, c => { c.translate(0, 0.6); pCloud(c, PXP[land].cloud); });
+      return keep(`pxisle|${land}|${kind}|${v}|${P}`, 8, 6, P, kind === 'isleF' ? 0.55 : 0.28, c => pIslet(c, land, v), PXP[land].HZ); } finally { BLD = b0; } }
+  const PXPAT = new WeakMap();
+  function pxTiled(c, cv, W, H, size, ox, oy, a) { if (!cv || !(size > 4) || !(a > 0.004)) return; c.globalAlpha = a;
+    let pt = PXPAT.get(cv); if (!pt || pt.c !== c) { let p = null; try { p = c.createPattern(cv, 'repeat'); } catch (e) {} pt = { c, p }; PXPAT.set(cv, pt); }
+    if (pt.p) { const s = size / cv.width; c.save(); c.translate(ox, oy); c.scale(s, s); c.fillStyle = pt.p; c.fillRect(-ox / s, -oy / s, W / s, H / s); c.restore(); return; }
+    const x0 = md(ox, size) - size, y0 = md(oy, size) - size; for (let x = x0; x < W; x += size) for (let y = y0; y < H; y += size) c.drawImage(cv, x, y, size, size); }
+  // the layout of a depth over the stage: items (fx, fy in its period PX x PY tiles) seen where the camera reveals them; f: its share
+  // of the floor's speed. (screen x = middle + (place - camera * f) * T: f 1 is anchored like the floor, as Rift 2 / 3's views)
+  function pxEach(V, f, PX, PY, items, cb) { const W = V.W, H = V.H, T = V.T, camX = (W / 2 - V.sx(0)) / T, camY = (H / 2 - V.sy(0)) / T, pw = PX * T, ph = PY * T;
+    for (let i = 0; i < items.length; i++) { const it = items[i], x0 = md(W / 2 + (it[0] * PX - camX * f) * T + pw * 0.3, pw) - pw * 0.3, y0 = md(H / 2 + (it[1] * PY - camY * f) * T + ph * 0.3, ph) - ph * 0.3;
+      for (const x of [x0, x0 - pw, x0 + pw]) for (const y of [y0, y0 - ph, y0 + ph]) if (x > -pw * 0.3 && x < W + pw * 0.3 && y > -ph * 0.3 && y < H + ph * 0.3) cb(x, y, it, i); } }
+  // (fx, fy, scale (tiles of the picture's width), variant, phase): each depth its own scatter, so no two line up
+  const PX_ISLE_F = [[0.08, 0.18, 3.4, 0], [0.47, 0.05, 2.6, 2], [0.71, 0.42, 3.2, 1], [0.27, 0.63, 2.4, 2], [0.88, 0.78, 3.0, 0], [0.55, 0.9, 2.2, 1], [0.36, 0.33, 2.0, 0]];
+  const PX_ISLE_N = [[0.14, 0.4, 6.0, 1], [0.6, 0.16, 5.2, 0], [0.82, 0.66, 6.6, 2], [0.36, 0.88, 4.8, 1], [0.95, 0.3, 4.4, 0]];
+  const PX_CLOUD = [[0.05, 0.55, 15, 0], [0.52, 0.3, 12, 1], [0.74, 0.92, 16, 0], [0.3, 0.08, 11, 1]];
+  const PX_BLOOM = [[0.15, 0.2, 8, 0], [0.55, 0.12, 10, 1], [0.8, 0.55, 7, 2], [0.32, 0.7, 9, 0], [0.66, 0.86, 8, 1]];
+  function pxBackdrop(c, V, FL) { const P = PXP[V.land]; if (!P || !PX_ON()) return false; const B = pxTex(V.land); if (!B || !B.far) return false; STATS.pxFrames = (STATS.pxFrames || 0) + 1;
+    const W = V.W, H = V.H, T = V.T, k = V.k || 1, stl = stillFx(), lf = lowFx(), t = stl ? 0 : V.t, camX = (W / 2 - V.sx(0)) / T, camY = (H / 2 - V.sy(0)) / T;
+    const off2 = f => [-camX * T * f, -camY * T * f];
+    c.save(); try { c.imageSmoothingEnabled = true; c.globalCompositeOperation = 'source-over';
+      { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, P.top); g.addColorStop(1, P.base); c.fillStyle = g; c.globalAlpha = 1; c.fillRect(0, 0, W, H); }   // 0 the wash
+      if (!lf) { const [ox, oy] = off2(PXD.stars); pxTiled(c, B.stars, W, H, T * 11, ox, oy, stl ? 0.8 : 0.62 + 0.18 * Math.sin(t * 0.7)); }   // 1 the stars
+      { const [ox, oy] = off2(PXD.far); pxTiled(c, B.far, W, H, T * 26, ox + t * T * 0.06, oy + t * T * 0.02, 1); }   // 2 the far veils
+      c.globalCompositeOperation = 'lighter';   // 3 the blooms: great soft lights hanging far off
+      pxEach(V, PXD.bloom, 40, 34, PX_BLOOM, (x, y, it, i) => { const R = T * it[2], cv = B.blooms[it[3] % B.blooms.length]; if (x + R < 0 || x - R > W || y + R < 0 || y - R > H) return; c.globalAlpha = stl ? 0.85 : 0.72 + 0.28 * Math.sin(t * 0.25 + i * 1.9); c.drawImage(cv, x - R, y - R, R * 2, R * 2); });
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+      const pI = pP(T * k * 0.75), pC = pP(T * k * 0.5);
+      // 4 the far islets, small and deep in the haze (left out with fewer effects), then the slow veils over them
+      if (!lf) pxEach(V, PXD.isleF, 28, 24, PX_ISLE_F, (x, y, it, i) => { const s = pxPic(V.land, 'isleF', it[3], pI); if (!s) return; const px = T * it[2] / 8, bob = stl ? 0 : Math.sin(t * 0.3 + i * 2.1) * T * 0.12; if (x + T * it[2] < 0 || x - T * it[2] > W || y + T * it[2] < 0 || y - T * it[2] > H) return; lay(c, s, x, y + bob, px, 0, i % 2, 0.62); });
+      { const [ox, oy] = off2(PXD.mid); pxTiled(c, B.mid, W, H, T * 17, ox - t * T * 0.1, oy + t * T * 0.03, lf ? 0.7 : 0.85); }
+      // 5 the near islets and the cloud banks: larger, clearer, sliding almost with the islands
+      pxEach(V, PXD.isleN, 34, 28, PX_ISLE_N, (x, y, it, i) => { const s = pxPic(V.land, 'isleN', it[3], pI); if (!s) return; const px = T * it[2] / 8, bob = stl ? 0 : Math.sin(t * 0.22 + i * 1.7) * T * 0.18; if (x + T * it[2] < 0 || x - T * it[2] > W || y + T * it[2] < 0 || y - T * it[2] > H) return; lay(c, s, x, y + bob, px, 0, (i + 1) % 2, 0.92); });
+      if (!lf) pxEach(V, PXD.cloud, 44, 32, PX_CLOUD, (x, y, it, i) => { const s = pxPic(V.land, 'cloud', 0, pC); if (!s) return; const px = T * it[2] / 14, dx = stl ? 0 : md(t * T * 0.25 + i * T * 9, T * 44) - T * 22; const X = x + dx * 0.2; if (X + T * it[2] < 0 || X - T * it[2] > W || y + T * 6 < 0 || y - T * 6 > H) return; lay(c, s, X, y, px, 0, i % 2, V.land === 'cathlight' ? 0.5 : 0.62); });
+      // the storm's silent sheet lightning: a soft swell of light inside the veils, no bolt (as v491)
+      if (V.land === 'cathstorm' && FL && FL.k > 0.01) { const X = V.sx(FL.x), Y = V.sy(FL.y), R = T * 9, g = c.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, `rgba(210,222,255,${(FL.k * 0.28).toFixed(3)})`); g.addColorStop(0.5, `rgba(150,170,220,${(FL.k * 0.1).toFixed(3)})`); g.addColorStop(1, 'rgba(150,170,220,0)'); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1; c.fillStyle = g; c.fillRect(X - R, Y - R, R * 2, R * 2); }
+    } finally { c.restore(); } return true; }
+  // (the loading screen: a land's textures and pictures made before the first frame)
+  function pxWarm(land, T, k) { if (!PXP[land] || !PX_ON()) return []; const pI = pP(T * k * 0.75), pC = pP(T * k * 0.5), jobs = [() => pxTex(land)];
+    for (let v = 0; v < 3; v++) { jobs.push(() => pxPic(land, 'isleN', v, pI)); if (!lowFx()) jobs.push(() => pxPic(land, 'isleF', v, pI)); } if (!lowFx()) jobs.push(() => pxPic(land, 'cloud', 0, pC)); return jobs; }
   const ISLE_BG = () => typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.backdrop && !(HAS_W && window.__WV_BG === 0);   /* v491 WV: the island dungeons' ethereal backdrop (20zzk3e) instead of the far views */
-  function vistaIn(c, V, o, L) { FLAMES.length = 0; if (ISLE_BG() && STORM_ISLES_GL.BG_LAND[V.land]) { try { if (STORM_ISLES_GL.backdrop(c, V, FLASH)) return; } catch (e) {} }   /* v491 WV */ const W = V.W, H = V.H, T = V.T, k = V.k || 1, t = o.still ? 0 : V.t, camX = (W / 2 - V.sx(0)) / T, camY = (H / 2 - V.sy(0)) / T;
+  function vistaIn(c, V, o, L) { FLAMES.length = 0; if (PXP[V.land] && PX_ON() && !off()) { try { if (pxBackdrop(c, V, FLASH)) return; } catch (e) { if (!vistaIn.pxw && typeof console !== 'undefined') { vistaIn.pxw = 1; console.warn('CATH_SKY px', e); } } }   /* v493 PX: the depth layers */
+    if (ISLE_BG() && STORM_ISLES_GL.BG_LAND[V.land]) { try { if (STORM_ISLES_GL.backdrop(c, V, FLASH)) return; } catch (e) {} }   /* v491 WV */ const W = V.W, H = V.H, T = V.T, k = V.k || 1, t = o.still ? 0 : V.t, camX = (W / 2 - V.sx(0)) / T, camY = (H / 2 - V.sy(0)) / T;
     // the void (its tile sliding at a tenth of the floor's speed: the farthest thing there is), a faint light toward the vault above
     { const tl = voidTile(V.land, pP(T * k * 0.5)), S2 = 10 * T, ox = md(W / 2 - camX * T * 0.1, S2) - S2, oy = md(H / 2 - camY * T * 0.1, S2) - S2; if (tl) for (let x = ox; x < W; x += S2) for (let y = oy; y < H; y += S2) c.drawImage(tl.cv, x, y, S2 + 0.5, S2 + 0.5); else { c.fillStyle = L.void; c.fillRect(0, 0, W, H); }
       const yt = V.sy(V.top), g = c.createLinearGradient(0, yt - T * 8, 0, yt + T * 2); g.addColorStop(0, rgbaS(L.top, 0.8)); g.addColorStop(1, rgbaS(L.top, 0)); c.fillStyle = g; c.fillRect(0, 0, W, H); }
@@ -461,12 +561,13 @@ var CATH_SKY = (() => {
     const oe = Rf.everyStage; Rf.everyStage = function (X) { let a = {}; try { a = oe ? oe.apply(this, arguments) || {} : {}; } catch (e) { a = {}; } reset(); try { LIVE = X.F && X.F.fiend ? null : stageOf(X); } catch (e) { LIVE = null; } if (off()) return a; EASE_ON = X;
       return Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); ease(dt); skyTick(X); } }); };
     const op = Rf.preload; Rf.preload = function (P) { let a = []; try { a = op ? op.apply(this, arguments) || [] : []; } catch (e) {} let b = []; try { hookArena(); b = warm(P); } catch (e) {} return a.concat(b); }; return true; } catch (e) { return false; } }
-  function release() { freeHD(); const n = CACHE.size; CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); CACHE.clear(); STATS.released += n; }
+  function release() { freeHD(); PXC.forEach(B => { for (const cv of [B.far, B.mid, B.stars, ...B.blooms]) if (cv) cv.width = cv.height = 1; }); PXC.clear();   /* v493 PX */ const n = CACHE.size; CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); CACHE.clear(); STATS.released += n; }
   function hookRelease() { try { if (typeof DunWorld === 'undefined' || !DunWorld.dropProps || DunWorld.dropProps.__cathsky) return; const od = DunWorld.dropProps; const f = function () { try { return od.apply(this, arguments); } finally { release(); LIVE = null; ARENA = null; EASE_ON = null; reset(); } }; for (const k in od) f[k] = od[k]; f.__cathsky = 1; DunWorld.dropProps = f; } catch (e) {} }
   if (!hookRift() && typeof setTimeout === 'function') setTimeout(() => { hookRift(); }, 0);
   if (HAS_W && window.CATH_PROPS && window.CATH_PROPS.onGround) window.CATH_PROPS.onGround.unshift(darkLight);   // (first: under everything else in the pass)
   function warm(P) { if (off() || !P || !(P.T > 0) || !P.F) return []; const fid = P.F.fiend && P.F.fiend.id, land = fid && MINE[fid] ? MINE[fid] : LANDS[P.F.biome] ? P.F.biome : null; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T, jobs = [], job = f => { const bd = BLD; jobs.push(() => { const b0 = BLD; BLD = bd; try { f(); } catch (e) {} finally { BLD = b0; } }); };   /* v490 WV: each job warms its picture at its depth's blur */
     if (fid) return jobs;   // (a fight's sky is painted once, by the fight itself)
+    if (PXP[land] && PX_ON()) return pxWarm(land, T, k);   // v493 PX: the island dungeons show only their depth layers (the far views below are not drawn there)
     job(() => voidTile(land, pP(T * k * 0.5)));
     for (const it of L.items) { BLD = LBF[it[2]]; const D = DEP[it[2]], size = it[5] || 1; if (it[0] === 'rib') job(() => (RIBT[land] ? PIC.ribT(pP(T * k * 0.5), it[1], size, D.dim, land) : PIC.rib(pP(T * k * 0.5), it[1], size, D.dim))); else if (it[0] === 'eye') { for (let v = 0; v < 4; v++) job(() => PIC.eye(pP(T * size * k), v, 0, D.dim)); } else if (it[0] === 'world') job(() => PIC.world(pP(T * size * k * 0.9), it[1], 0, D.dim)); else job(() => PIC[it[0]](pP(T * size * k * (it[0] === 'district' ? 0.75 : 1)), it[1], 0, D.dim)); }
     BLD = 0; if (P.F.rift && !P.F.rift.gate && (P.F.rift.stage === 0 || isCoffin(P.F.rift.stage))) job(() => PIC.entrance(pP(T * 0.6 * k * 0.8), 0, 0, 0.3));

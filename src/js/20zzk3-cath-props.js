@@ -556,7 +556,9 @@ var CATH_PROPS = (() => {
     if (!isWall(x, y + 1)) { c.fillStyle = 'rgba(230,204,142,.5)'; c.fillRect(X, Y + T * 0.9, T + 0.5, Math.max(1, T * 0.06)); }
     if (!isWall(x - 1, y)) { c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(X, Y, Math.max(1, T * 0.05), T); } if (!isWall(x + 1, y)) { c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(X + T * 0.94, Y, T * 0.06, T); } }; }
   function landCliff(bio) { const L = BIO_L[bio]; return function (c, x, y, X, Y, T, lw, B, isGap) { const t = tex('cliff:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
-    const sx = md(x, WN) * P, k = P / T; c.drawImage(t.cv, sx, 0, P, t.cv.height, X, Y - T * 0.02, T, t.cv.height / k); }; }
+    const sx = md(x, WN) * P, k = P / T;
+    if ((L === 'lit' || L === 'drk' || L === 'stm') && typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.footing && STORM_ISLES_GL.footing()) { const ch = Math.min(t.cv.height, Math.round(P * 0.17)); c.drawImage(t.cv, sx, 0, P, ch, X, Y - T * 0.02, T, ch / k); return; }   /* v493 WV: on the island lands only the cornice (its lip and gold band): the arcade of teeth under it gave way to the islands' footing (20zzk3e) */
+    c.drawImage(t.cv, sx, 0, P, t.cv.height, X, Y - T * 0.02, T, t.cv.height / k); }; }
   const WV_OWN = (L, x, y) => (L === 'lit' || L === 'drk' || L === 'stm') && typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.ownsBridge && STORM_ISLES_GL.ownsBridge(x, y);   /* v492 WV: an island bridge's tiles: its span is laid whole by 20zzk3e (finished ends, parapets, underside), not tile by tile here */
   const WV_STRAY = (L, x, y) => (L === 'lit' || L === 'drk' || L === 'stm') && typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.strayBridge && STORM_ISLES_GL.strayBridge(x, y);   /* v492 WV: a scrap of old corridor bridge inside an island: the island's floor (no cut-off lattice) */
   function landBridge(bio) { const L = BIO_L[bio]; return function (c, x, y, X, Y, T, isGap, tt, lw) { if (WV_OWN(L, x, y)) return;   /* v492 WV */

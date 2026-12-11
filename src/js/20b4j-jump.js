@@ -9,6 +9,9 @@
      JUMP.leap(x, y, o)  the boarding leap for go(): the pet hops onto (x, y) (o.dur s, o.h tiles high, ending at height o.z1)
                      and o.done() runs on touch-down; false when the pet can't leap now.
      JUMP.air()      true while the pet is high enough in a hop or a leap to clear ground-only harm.
+   v493 SM: the game's own morph, SMASH (LOOK.smash): while the pet is up in a DOUBLE jump the button says SMASH (in the pet's
+   element colour); a third press dives it straight down into the ground for the Strong Slam's blow round where it lands
+   (20b, jumpSmash). A device's offer still wins over it. stats.smashes counts them, stats.lastSmash is the last blow's numbers.
    The game binds JUMP.live = { air, leap, me } when a stage starts and clears it when it ends; JUMP.tick() once an update. */
 const JUMP = (() => {
   const LOOK = {
@@ -16,9 +19,10 @@ const JUMP = (() => {
     launch: { label: 'SUPER JUMP', icon: 'hop2', col: '#FFD447' },
     zip: { label: 'ZIP', icon: 'zipl', col: '#7FE8FF' },
     zoom: { label: 'ZOOM', icon: 'zoomr', col: '#C77DFF' },
+    smash: { label: 'SMASH', icon: 'smash', col: '#FF9A5C' },   /* v493 SM (col: a fallback; the game tints it to the pet's element) */
   };
   let fr = 0, best = null;
-  const stats = { hops: 0, leaps: 0, offers: 0, goes: 0, cleared: 0, morphs: 0 };
+  const stats = { hops: 0, leaps: 0, offers: 0, goes: 0, cleared: 0, morphs: 0, smashes: 0 /* v493 SM */, lastSmash: null };
   const J = {
     LOOK, stats, live: null,
     tick() { fr++; },
