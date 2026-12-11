@@ -1213,6 +1213,73 @@ void main() {
     gC+=PK*smoothstep(1.2,3.0,gG)*0.8+PK*gDE*2.0+WH*gDE*gDE;
     gl_FragColor=vec4(vec3(tone(gC.r),tone(gC.g),tone(gC.b))*uAlpha,uAlpha);return;}
   /*</GB-MAT>*/
+  /*<JORM-MAT 1660..1689 (v495 JM: 02f9 Jormungandr, the World Serpent; ids in its api). A standalone block, separate ifs (SwiftShader mis-shades deep else-if chains); it always returns. 1660 pearl armour (.2 underside, .3 engraved with inlaid gold waves; edge 1 a gold trim), 1661 antique gold (.2 engraved lines lit by uGlow2, .3 dark), 1662 platinum (.2 ribbed titanium, .3 a recess of flowing water), 1663 dark cobalt (.2 ribbed machinery), 1664 a water conduit (aux along it; uKind > 1.5: a vertebra batch, aux = its index + along, the flow running from the reactor; uGlow2 the flow), 1665 an eye, 1666 sapphire (.2 the lit nucleus, .3 a see-through shell), 1667 a feather-blade (aux along, edge across; .2 a sapphire crystal feather, .3 a slender platinum blade; uSpill turns it to translucent water), 1668 liquid water (.0 the swirling core, .2 a see-through shell), 1669 light, 1670 horn (.2 a fang), 1671 a rune ring (.2 a rune strip along aux), 1672 the throat (uGlow2 its charge). uFx: the spectral water-glass serpent; uSpill: the dissolve into water>*/
+  if(id>=1660&&id<=1689){   // v495 JM
+    float jF=vA.x-float(id),jG=clamp(uGlow,0.0,4.0),jG2=clamp(uGlow2,0.0,4.0),jT=uTime,jDE=0.0;
+    if(uSpill>0.0){float dn=vn(L.xy*6.0+vec2(0.0,jT*0.7)+L.z*4.1)*0.55+vn(L.yz*15.0+L.x*6.0-vec2(jT*0.5,0.0))*0.3+vn(L.xz*33.0+3.0)*0.15,th=uSpill*1.15-0.08;if(dn<th&&id!=1667)discard;jDE=smoothstep(th+0.1,th,dn);}
+    float jNV=max(0.001,dot(n,uV)),jNL=dot(n,uLK),jFr=pow(1.0-jNV,5.0),jHm=0.5+0.5*dot(n,uUP);
+    float jOc=uNOcc>0.5?occAO(vW,n):1.0,jSh=uNOcc>0.5&&uLow<0.5?occSH(vW,uLK):1.0,jDif=max(jNL,0.0)*jSh;
+    vec3 jR=2.0*jNV*n-uV;float jUp=dot(jR,uUP),jSb=max(dot(jR,uLK),0.0)*jSh,jHz=jUp-0.06;
+    vec3 jEv=(jUp>0.0?mix(vec3(0.46,0.54,0.66),vec3(1.0,1.04,1.12),pow(clamp(jUp,0.0,1.0),1.2)):mix(vec3(0.26,0.34,0.48),vec3(0.16,0.22,0.34),clamp(-jUp*2.5,0.0,1.0)))+vec3(0.45,0.8,1.05)*exp(-jHz*jHz/0.005)*0.45;
+    vec3 jKEY=vec3(1.45,1.45,1.5),jAmb=mix(vec3(0.1,0.13,0.2),vec3(0.42,0.46,0.56),jHm)*jOc,jRim=pow(1.0-jNV,2.4)*max(0.0,dot(n,uLR)+0.35)*vec3(0.6,1.0,1.4);
+    vec3 SA=vec3(0.1,0.38,1.25),CY=vec3(0.32,1.1,1.6),WH=vec3(1.5,1.65,1.8),DB=vec3(0.02,0.06,0.2),jC=vec3(0.0);float jEd=smoothstep(0.8,0.95,edge);
+    if(uFx>0.75){float fr=pow(1.0-jNV,2.0),lw=0.4+0.6*pow(clamp(jNL*0.5+0.5,0.0,1.0),1.3),cir=(id==1664||id==1665||id==1666||id==1668)?1.0:0.0,eg=smoothstep(0.82,1.0,edge),fl=vn(vec2(L.x*1.1+L.y*0.8,L.z*1.4-jT*1.1)),cs=pow(1.0-abs(sin((L.x+L.y*0.7)*3.0+fl*4.0+jT)),6.0);
+    vec3 c=mix(SA*0.8,CY,0.45+0.3*fl)*lw+WH*fr*0.8+CY*eg*0.5+WH*cir*0.6+WH*cs*0.35+CY*jDE*2.0;c=vec3(tone(c.r),tone(c.g),tone(c.b));float a=clamp(0.3+0.45*fr+0.2*fl+eg*0.2+cir*0.3,0.0,0.92);gl_FragColor=vec4(c*a*uAlpha,a*uAlpha);return;}
+    vec3 g0=(id==1661&&jF>0.25)?vec3(0.74,0.52,0.28):vec3(1.0,0.78,0.42),jF0=g0+(1.0-g0)*jFr;
+    vec3 jGold=(g0*(0.28+0.6*jDif)*jKEY*0.6+jF0*mix(jEv,vec3(dot(jEv,vec3(0.33)))*vec3(1.0,0.84,0.62),0.5)*1.45*jOc+vec3(1.0,0.92,0.78)*(pow(jSb,70.0)*3.0+pow(jSb,9.0)*0.4)+jRim*0.3)*1.4+vec3(0.3,0.2,0.08);
+    if(id==1660){float und=step(0.15,jF)*step(jF,0.25),eng=step(0.25,jF),gr=vn(L.xy*13.0+L.z*6.0)*0.05;
+    vec3 alb=vec3(0.95,0.96,0.98)*(und>0.5?0.78:1.0)*mix(vec3(1.02,0.98,0.96),vec3(0.9,0.97,1.06),0.5+0.5*sin(jNV*5.0+L.z*1.7+L.x));
+    vec3 c=alb*((0.12+0.7*jDif)*jKEY*(1.0-gr)+jAmb*1.45+0.04*jOc)+jEv*(0.06+0.7*jFr)*jOc+vec3(0.96,0.99,1.0)*(pow(jSb,80.0)*1.6+pow(jSb,10.0)*0.3)+mix(vec3(0.75,0.85,1.0),vec3(1.0,0.95,0.92),jNV)*pow(1.0-jNV,2.0)*0.22+jRim*0.4;
+    if(eng>0.5&&uLow<0.5){vec2 q=vec2(L.x*3.0+L.y*2.3,L.z*3.0+L.y*0.7);float wv=abs(fract(q.y*1.6+0.22*sin(q.x*5.0))-0.5),ln=smoothstep(0.045,0.015,wv)*step(0.35,vn(floor(q*1.3)+0.5)),dt2=smoothstep(0.07,0.03,length(fract(q*2.2)-0.5))*step(0.7,hs(floor(q*2.2))),fil=max(ln,dt2*0.8);
+    c=mix(c,jGold*0.95,fil*0.85);c+=CY*fil*(0.05+0.3*jG2);}
+    jC=mix(c*2.0+vec3(0.3,0.38,0.5)*0.25+SA*pow(1.0-jNV,2.0)*0.15,jGold,jEd*(1.0-und));}
+    if(id==1661){float ln=(1.0-uLow)*step(0.15,jF)*step(jF,0.25)*smoothstep(0.06,0.02,abs(fract(L.x*5.0+L.z*4.0+0.6*sin(L.y*7.0))-0.5));jC=jGold*(1.0-ln*0.45)+CY*ln*(0.15+0.5*jG2)+CY*jG*0.06;}
+    if(id==1662){float rib=step(0.15,jF)*step(jF,0.25),rec=step(0.25,jF),br=vn(vec2(L.x*40.0+L.y*40.0,L.z*2.0)),rg=0.22+0.08*br;
+    vec3 T0=vec3(0.74,0.76,0.8)*(0.85+0.2*br),TF=T0+(1.0-T0)*jFr,c=T0*(0.1+0.6*jDif)*jKEY*0.45*jOc+TF*jEv*1.1*jOc+vec3(0.97,0.99,1.0)*pow(jSb,2.0/(rg*rg))*0.9+jRim*0.4;
+    if(rib>0.5&&uLow<0.5){float rb=abs(fract(L.z*9.0+L.x*2.0)-0.5);c*=0.7+0.45*smoothstep(0.1,0.3,rb);c+=CY*smoothstep(0.07,0.0,rb)*(0.04+0.35*jG2);}
+    if(rec>0.5){float fl=vn(vec2(L.z*1.5-jT*0.8,atan(L.y,L.x)*2.0));c=c*0.25+mix(SA*0.6,CY,fl)*(0.45+0.3*jG+0.5*jG2)*(0.8+0.25*sin(jT*2.0+L.z*3.0));}
+    jC=c;}
+    if(id==1663){float rib=step(0.15,jF),br=vn(vec2(L.x*30.0,L.z*30.0+L.y*20.0));vec3 T0=vec3(0.1,0.17,0.32)*(0.85+0.25*br),TF=T0+(vec3(0.7,0.8,0.95)-T0)*jFr;
+    vec3 c=T0*(0.15+0.6*jDif)*jKEY*0.6*jOc+TF*jEv*0.9*jOc+vec3(0.8,0.9,1.0)*pow(jSb,30.0)*0.8+jRim*0.3;
+    if(rib>0.5&&uLow<0.5){float rb=abs(fract(L.x*7.0+L.z*7.0)-0.5);c*=0.75+0.4*smoothstep(0.08,0.25,rb);c+=CY*smoothstep(0.05,0.0,rb)*(0.05+0.3*jG+0.3*jG2);}
+    jC=c+SA*0.04*jG;}
+    if(id==1664){float s=uKind>1.5?abs(ao/uKind-0.21)*6.0:ao+uKind,e2=abs(edge*2.0-1.0),w1=vn(vec2(s*7.0-jT*1.3,edge*2.5)),w2=vn(vec2(s*17.0-jT*3.1,edge*4.0+7.0)),fq=clamp(jG2*0.45,0.0,1.0),fl=mix(w1,w2,fq*0.6+0.2),crest=smoothstep(0.62,0.9,fl);
+    vec2 bq=vec2(s*26.0-jT*4.0,edge*3.0);float bub=step(0.93,hs(floor(bq)))*smoothstep(0.35,0.1,length(fract(bq)-0.5));
+    vec3 c=mix(SA*0.75,SA*1.25+CY*0.2,0.3+0.6*fl)+CY*crest*(0.6+0.6*fq)+WH*(crest*crest*0.45+bub*0.7)*(0.5+fq);
+    c*=(0.95+0.3*jG+0.3*jG2)*(1.0-0.4*smoothstep(0.6,1.0,e2));c+=vec3(0.9,0.97,1.0)*pow(jSb,40.0)*0.5;jC=c;}
+    if(id==1665)jC=mix(SA*1.2,WH,0.25+0.55*jNV*jNV)*(1.1+0.4*jG+0.5*jG2)*(0.94+0.06*sin(jT*5.0))+vec3(1.0)*pow(jSb,60.0)*2.0;
+    if(id==1666){float nuc=step(0.15,jF)*step(jF,0.25),shl=step(0.25,jF);vec3 rf=refract(-uV,n,0.7),p1=L*1.1+rf*0.6;
+    float w1=vn(p1.xy*2.2+p1.z*1.6+vec2(0.0,-jT*0.3)),cau=pow(1.0-abs(sin((p1.x+p1.y*0.7+w1*2.0)*4.0-jT*1.2)),6.0),dep=clamp(0.3+0.7*jNV,0.0,1.0),ec,ev=env(jR,0.04,ec);
+    vec3 c=mix(vec3(0.3,0.7,1.3),vec3(0.04,0.16,0.62),dep*0.75)*(0.7+0.4*w1)*(0.6+0.5*max(0.0,jNL*0.5+0.5))+(ev*(0.04+0.9*pow(1.0-jNV,4.0))+pow(max(0.0,dot(n,normalize(uLK+uV))),220.0)*10.0*max(0.0,jNL))*vec3(0.95,1.0,1.05);
+    c+=SA*(0.35+0.4*jG)+CY*cau*(0.25+0.6*jG)+CY*pow(1.0-jNV,2.5)*0.5+WH*smoothstep(0.82,1.0,edge)*(0.25+0.3*jG);
+    if(nuc>0.5)c=c*1.1+mix(CY,WH,0.4+0.3*jG2)*(0.45+0.2*sin(jT*2.4)+0.4*jG2)*(1.0-0.4*dep)+CY*0.25*jG;
+    if(shl>0.5){float a=clamp(0.1+0.55*pow(1.0-jNV,1.8)+0.35*smoothstep(0.85,1.0,edge),0.0,0.9)*(1.0-jDE);c=vec3(tone(c.r),tone(c.g),tone(c.b));gl_FragColor=vec4(c*a*uAlpha,a*uAlpha);return;}
+    jC=c;}
+    if(id==1667){float cry=step(0.15,jF)*step(jF,0.25),sln=step(0.25,jF),ac=edge,al=clamp(ao,0.0,1.0),run=jG2*pow(max(0.0,1.0-abs(al-fract(jT*0.6+uKind*0.4))*5.0),2.0);vec3 c;
+    if(cry>0.5){vec3 rf=refract(-uV,n,0.72);float w1=vn(vec2(al*7.0,ac*3.0)+rf.xy*2.0),cau=pow(1.0-abs(sin((al*6.0+ac*2.0+w1*2.0)-jT*1.4)),8.0),ec,ev=env(jR,0.05,ec);
+    c=mix(vec3(0.16,0.5,1.35),vec3(0.02,0.1,0.6),clamp(0.3+0.6*jNV,0.0,1.0))*(0.75+0.35*w1)+vec3(0.9,1.0,1.05)*(ev*(0.03+0.6*pow(1.0-jNV,4.0))+pow(max(0.0,dot(n,normalize(uLK+uV))),200.0)*6.0)+CY*cau*(0.3+0.5*jG)+SA*pow(1.0-jNV,2.0)*0.5+mix(CY,WH,0.3)*run*1.2+SA*(0.3+jG*0.3);   // v495 JM pass 2: deep sapphire, not white
+    float eh=max(smoothstep(0.7,0.97,abs(ac*2.0-1.0)),smoothstep(0.86,1.0,1.0-al)),fw=vn(vec2(al*5.0-jT*1.3,ac*2.5+uKind*3.0)),st3=pow(0.5+0.5*sin(al*18.0-jT*4.0+ac*3.0),6.0);c=c+SA*0.25+CY*(0.12+0.35*fw)*(0.6+0.4*jG2)+mix(CY,WH,0.4)*st3*(0.15+0.35*jG2)*smoothstep(0.1,0.5,al)+CY*eh*(0.3+0.25*jG);}   // v495 JM pass 2: flowing water light, not frost
+    else{float grv=smoothstep(0.06,0.0,abs(fract(abs(ac*2.0-1.0)*4.0-al*0.4)-0.5)-0.42)*(1.0-uLow),spine=smoothstep(0.035,0.0,abs(ac-0.5)),fr3=max(smoothstep(0.93,0.995,abs(ac*2.0-1.0)),smoothstep(0.95,1.0,al));
+    vec3 alb=sln>0.5?vec3(0.86,0.9,0.95):vec3(0.97,0.97,1.0);
+    c=alb*((0.3+0.6*clamp((jNL+0.6)/1.6,0.0,1.0)*jSh)*jKEY+jAmb*1.5)*(1.0-grv*0.14)+jEv*(0.06+0.7*jFr)*jOc+vec3(0.96,0.99,1.0)*pow(jSb,60.0)*1.3+jRim*0.4;
+    float vn2=smoothstep(0.025,0.0,abs(fract(al*3.0-abs(ac*2.0-1.0)*0.7)-0.5)-0.47)*step(0.2,al)*step(abs(ac*2.0-1.0),0.7)*(1.0-uLow);
+    c=mix(c*2.05+vec3(0.3,0.38,0.5)*0.3+SA*pow(1.0-jNV,1.5)*0.25+CY*smoothstep(0.6,1.0,al)*0.18*(sln+0.4),jGold,max(fr3,spine*0.6)*0.8)+CY*vn2*(0.3+0.5*jG2)*(0.7+0.3*vn(vec2(al*6.0-jT*1.5,ac*2.0)))+mix(CY,WH,0.3)*(run*1.6+jG2*0.15)*(0.4+0.6*spine)+CY*smoothstep(0.55,1.0,al)*(0.12+jG*0.3);}   // v495 JM pass 2: cyan water veins
+    if(uSpill>0.0){float fr=pow(1.0-jNV,2.0),fw=vn(vec2(al*6.0-jT*1.5,ac*3.0));vec3 cw=mix(SA,CY,0.4+0.4*fw)+WH*fr*0.6;c=mix(c,cw,smoothstep(0.0,0.4,uSpill));c=vec3(tone(c.r),tone(c.g),tone(c.b));float aa=clamp(clamp(1.0-uSpill*1.25,0.0,1.0)*(0.5+0.5*fr+0.3*fw),0.0,1.0);gl_FragColor=vec4(c*aa*uAlpha,aa*uAlpha);return;}
+    jC=c;}
+    if(id==1668){float shl=step(0.15,jF);vec3 P=normalize(L+vec3(0.0001));float an=atan(P.y,P.x),zz=P.z,sw=vn(vec2(an*2.0+zz*3.0+jT*0.7,zz*4.0-jT*0.4)),sw2=vn(vec2(an*5.0-zz*2.0-jT*1.3,zz*9.0+jT*0.6)),cau=pow(1.0-abs(sin((an*3.0+zz*5.0+sw*3.0)-jT*1.1)),7.0);
+    vec2 bq=vec2(an*8.0,zz*8.0-jT*1.5);float bub=step(0.92,hs(floor(bq)))*smoothstep(0.4,0.1,length(fract(bq)-0.5));
+    vec3 c=mix(SA*0.6,SA*1.25+CY*0.2,0.3+0.6*sw)+CY*(sw2*0.45+cau*(0.7+0.4*jG))+WH*(cau*cau*0.35+bub*0.8)+CY*pow(1.0-jNV,2.0)*0.7;c*=0.8+0.35*jG+0.15*jG2;   // v495 JM pass 2: a brighter sea in the reactor and the turbines
+    if(shl>0.5){float fr=pow(1.0-jNV,1.6),a=clamp(0.12+0.6*fr+0.25*cau,0.0,0.9)*(1.0-jDE);c=c*0.8+WH*fr*0.4+vec3(1.0)*pow(max(0.0,dot(n,normalize(uLK+uV))),120.0)*3.0;c=vec3(tone(c.r),tone(c.g),tone(c.b));gl_FragColor=vec4(c*a*uAlpha,a*uAlpha);return;}
+    jC=c;}
+    if(id==1669){float fl=0.6+0.4*vn(L.xy*3.0+jT);vec3 c=mix(SA,WH,0.4+0.4*jNV)*fl*(0.6+0.5*jG);c=vec3(tone(c.r),tone(c.g),tone(c.b));float a=clamp((0.3+0.55*jNV*jNV)*fl,0.0,1.0);gl_FragColor=vec4(c*a*uAlpha,a*uAlpha);return;}
+    if(id==1670){float al=clamp(ao,0.0,1.0);if(jF>0.15){vec3 c=vec3(0.9,0.95,1.0)*((0.2+0.7*jDif)*jKEY+jAmb*1.4)*1.5+vec3(1.0)*pow(jSb,80.0)*1.6+jEv*jFr*0.7+jRim*0.3;jC=c;}
+    else{float rg=smoothstep(0.1,0.0,abs(fract(al*12.0)-0.5)-0.38)*(1.0-uLow);vec3 c=vec3(0.95,0.96,0.98)*((0.14+0.7*jDif)*jKEY+jAmb*1.45)*(1.0-rg*0.25)+jEv*(0.06+0.7*jFr)*jOc+vec3(1.0)*pow(jSb,70.0)*1.3+jRim*0.4;jC=mix(c*1.9,jGold,smoothstep(0.72,0.95,al));}}
+    if(id==1671){float strp=step(0.15,jF),an=strp>0.5?ao*40.0:atan(L.y,L.x)*7.6394+24.0,cell=floor(an),dd=fract(an)-0.5,ac=strp>0.5?edge*2.0-1.0:NL.z,h=hs(vec2(cell,9.0)),wv=smoothstep(0.1,0.04,abs(ac-0.35*sin(dd*6.2832)))*step(abs(dd),0.42),stem=smoothstep(0.1,0.05,abs(dd-(h-0.5)*0.2))*step(abs(ac),0.6),rune=max(wv*step(0.45,h),stem*step(h,0.3)),pl=pow(0.5+0.5*sin(an*0.4-jT*2.0),6.0);
+    jC=jGold*(strp>0.5?0.85:1.05)*(1.0-rune*0.6)+mix(SA,CY,0.5+0.5*pl)*rune*(0.7+0.5*jG+0.6*pl);}
+    if(id==1672){float fl=vn(L.xy*4.0-jT*1.2);jC=vec3(0.03,0.05,0.12)*(0.5+jAmb.b)+mix(SA,CY,0.5+0.5*fl)*(0.05+0.9*jG2)*(0.6+0.4*fl)+CY*jG*0.05;}
+    jC+=CY*smoothstep(1.2,3.0,jG)*0.7+CY*jDE*2.0+WH*jDE*jDE;
+    gl_FragColor=vec4(vec3(tone(jC.r),tone(jC.g),tone(jC.b))*uAlpha,uAlpha);return;}
+  /*</JORM-MAT>*/
   /*<BB-BAS-MAT ids 1160..1199 (v478 BB: 20zva-eshra-gl.js (BAS3 kit, ESHRA_GL), 20zwa-thessarym-gl.js, 20zxa-gharaal-gl.js: the Basilica of the Veiled Eye's bosses). A standalone block before the chain (it always returns; SwiftShader mis-shades deep else-if chains), separate if blocks inside. Lit by BAS3's passes (YUG3's camera) in their arenas' light: the key's colour in uAmb, the ceiling slits' red rim in uRim. Patterns from the local position L / vA only.
      1160 calcite (heavy pale stone: mottled, grained, crust nodules, ochre dust in the hollows and on low faces, chipped bright edges; uFx its death: washed pale as it calcifies, or with uKind 1 greyed and settled); .1 a dorsal plate(local x along the body, y across, z up, its origin the top's centre: a closed eye carved across it, uSpill cracking it open red); .2 a ruined column(local x its axis 0..1: drums, flutes, an ochre band); .3 a calcite crystal(the node: clear-coated, a red heart lit by uGlow); .4 carved facets(ochre-stained seams at the facets' edges).
      1161 basalt (volcanic near-black grey, vesicles, a glassy sheen, ochre dust low); .1 a limb; .2 a brow plate (bevel-lit); .3 a slab (its top cracked and dusted).

@@ -660,91 +660,7 @@ const AnimaArt = (() => {
       nose(c, 0, hy + hr * 0.46, 2.2, '#16242C'); mouth(c, 0, hy + hr * 0.68, 2.1);
       [-1, 1].forEach(sx => blush(c, sx * hr * 0.68, hy + hr * 0.32, 3.6));
     },
-    // Zadkiel: a sea serpent of the celestial river. A round-eyed hatchling coiled on the water grows into a great winged
-    // serpent: sapphire scales and pale belly plates, translucent fin-wings on bony rays, a frilled head and flowing whiskers,
-    // with ribbons of water spiralling round it
-    aquarius(c, k, t, L) {
-      const sc = '#2F64C4', scHi = '#7FB8FF', belly = '#DDEFFF', finA = 'rgba(160,236,255,.88)', finB = 'rgba(70,140,235,.7)', finC = 'rgba(150,120,255,.75)', ray = '#BFE6FF', sw = Math.sin(t * 2) * 2.5;
-      const L0 = (-0.6), L1 = (-0.8);
-      // geometry along the body: normals and half-widths, so fins, scales and shading all follow the curve
-      const geom = (pts, wf) => { const N = pts.length - 1, nrm = [], W = []; for (let i = 0; i <= N; i++) { const p = pts[Math.max(0, i - 1)], q = pts[Math.min(N, i + 1)], dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy) || 1; nrm.push([-dy / d, dx / d]); W.push(wf(i / N) / 2); } const off = (i, f) => [pts[i][0] + nrm[i][0] * W[i] * f, pts[i][1] + nrm[i][1] * W[i] * f]; const band = (f0, f1, i0, i1, fv) => { c.beginPath(); for (let i = i0; i <= i1; i++) { const [x, y] = off(i, typeof f0 === 'function' ? f0(i) : f0); i === i0 ? c.moveTo(x, y) : c.lineTo(x, y); } for (let i = i1; i >= i0; i--) { const [x, y] = off(i, typeof f1 === 'function' ? f1(i) : f1); c.lineTo(x, y); } c.closePath(); }; return { N, nrm, W, off, band }; };
-      // a fin along the back: spines with webbing scalloped between them
-      const dorsal = (G, side, i0, i1, step, hf) => { const tips = []; for (let i = i0; i <= i1; i += step) { const base = G.off(i, side * 0.85), n = G.nrm[i], h = hf((i - i0) / Math.max(1, i1 - i0)), lean = 0.45; const tx = base[0] + n[0] * side * h - (G.off(Math.min(G.N, i + 1), 0)[0] - G.off(i, 0)[0]) * lean * h * 0.4, ty = base[1] + n[1] * side * h - (G.off(Math.min(G.N, i + 1), 0)[1] - G.off(i, 0)[1]) * lean * h * 0.4; tips.push([base, [tx, ty]]); }
-        if (tips.length < 2) return; c.beginPath(); c.moveTo(tips[0][0][0], tips[0][0][1]); tips.forEach(([b, tp], j) => { if (!j) { c.lineTo(tp[0], tp[1]); return; } const pb = tips[j - 1][1]; c.quadraticCurveTo((pb[0] + tp[0]) / 2 * 0.6 + b[0] * 0.4, (pb[1] + tp[1]) / 2 * 0.6 + b[1] * 0.4, tp[0], tp[1]); }); for (let j = tips.length - 1; j >= 0; j--) c.lineTo(tips[j][0][0], tips[j][0][1]); c.closePath();
-        const g = c.createLinearGradient(tips[0][0][0], tips[0][0][1], tips[tips.length - 1][1][0], tips[tips.length - 1][1][1]); g.addColorStop(0, finB); g.addColorStop(0.5, finA); g.addColorStop(1, finC); c.fillStyle = g; c.fill(); c.lineWidth = 0.8; c.strokeStyle = 'rgba(20,50,130,.7)'; c.stroke();
-        tips.forEach(([b, tp]) => limb(c, b[0], b[1], tp[0], tp[1], 1.6, 0.5, ray, { lw: 0.5, line: '#2A5AA8' })); };
-      // the body: scales shaded like a cylinder, a pale band of belly plates, a highlight ridge toward the light
-      const body = (pts, wf, bs) => { const G = geom(pts, wf), N = G.N, full = () => G.band(-1, 1, 0, N);
-        full(); c.fillStyle = sc; c.fill();
-        c.save(); full(); c.clip();
-        G.band(bs * 0.2, bs * 1.02, 0, N); c.fillStyle = lit(c, 0, 0, 60, belly, { hi: '#FFFFFF' }); c.fill();
-        c.globalAlpha = 0.55; c.fillStyle = tex('scale'); c.fillRect(-120, -140, 240, 200); c.globalAlpha = 1;
-        c.strokeStyle = 'rgba(60,90,150,.55)'; c.lineWidth = 0.8; for (let i = 1; i < N; i++) { const a = G.off(i, bs * 0.22), b = G.off(i, bs * 1.02), d = [pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]]; c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo((a[0] + b[0]) / 2 + d[0] * 0.5, (a[1] + b[1]) / 2 + d[1] * 0.5, b[0], b[1]); c.stroke(); }
-        for (let j = 0; j < 4; j++) { const f = 1 - 0.16 * (j + 1); c.fillStyle = 'rgba(8,14,50,.13)'; G.band(f, 1.03, 0, N); c.fill(); G.band(-1.03, -f, 0, N); c.fill(); }
-        const hc = i => 0.42 * (G.nrm[i][0] * L0 * MIR + G.nrm[i][1] * L1);
-        c.fillStyle = 'rgba(200,235,255,.22)'; G.band(i => hc(i) - 0.16, i => hc(i) + 0.16, 0, N); c.fill(); c.fillStyle = 'rgba(255,255,255,.28)'; G.band(i => hc(i) - 0.05, i => hc(i) + 0.05, 0, N); c.fill();
-        c.restore();
-        full(); c.lineWidth = 1.2; c.strokeStyle = '#142E70'; c.lineJoin = 'round'; c.stroke();
-        return G; };
-      // a fin-wing: bony rays fanned from the shoulder, translucent webbing scalloped between their tips
-      const finWing = (x, y, S, a0, a1, n) => { const tips = []; for (let i = 0; i < n; i++) { const u = i / (n - 1), a = a0 + (a1 - a0) * u, Lr = S * (0.55 + 0.45 * Math.sin(Math.min(1, u * 1.3) * Math.PI * 0.62 + 0.4)); tips.push([x + Math.cos(a) * Lr, y + Math.sin(a) * Lr]); }
-        const path = () => { c.beginPath(); c.moveTo(x, y); tips.forEach(([tx, ty], i) => { if (!i) { c.lineTo(tx, ty); return; } const [px, py] = tips[i - 1], mx = (px + tx) / 2, my = (py + ty) / 2; c.quadraticCurveTo(x + (mx - x) * 0.8, y + (my - y) * 0.8, tx, ty); }); c.closePath(); };
-        const g = c.createRadialGradient(x, y, S * 0.05, x, y, S); g.addColorStop(0, finB); g.addColorStop(0.55, finA); g.addColorStop(1, finC); path(); c.fillStyle = g; c.fill();
-        c.save(); path(); c.clip(); c.globalAlpha = 0.45; c.fillStyle = tex('water'); c.fillRect(x - S, y - S, S * 2, S * 2); c.globalAlpha = 1; soft(c, x + (tips[1][0] - x) * 0.5, y + (tips[1][1] - y) * 0.5, S * 0.35, S * 0.15, 0, '#FFFFFF', 0.4); c.restore();
-        path(); c.lineWidth = 0.9; c.strokeStyle = 'rgba(20,50,130,.75)'; c.stroke();
-        tips.forEach(([tx, ty]) => limb(c, x, y, tx, ty, 2.6, 0.7, ray, { lw: 0.6, line: '#2A5AA8' }));
-        return tips; };
-      // a cute round head turned toward you: big glossy eyes, a soft muzzle and smile, fin frills and a little crest
-      const head = (hx, hy, hs, wob) => { c.save(); c.translate(hx, hy); c.scale(hs, hs); c.rotate(wob);
-        const fin = (x0, y0, a0, a1, n, len) => { const tips = []; for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) : 0.5, a = a0 + (a1 - a0) * u, Lr = len * (0.7 + 0.3 * Math.sin(u * Math.PI)); tips.push([x0 + Math.cos(a) * Lr, y0 + Math.sin(a) * Lr]); }
-          const p = () => { c.beginPath(); c.moveTo(x0, y0); tips.forEach(([tx, ty], i) => { if (!i) { c.lineTo(tx, ty); return; } const [px, py] = tips[i - 1]; c.quadraticCurveTo(x0 + ((px + tx) / 2 - x0) * 0.82, y0 + ((py + ty) / 2 - y0) * 0.82, tx, ty); }); c.closePath(); };
-          const g = c.createRadialGradient(x0, y0, 1, x0, y0, len); g.addColorStop(0, finB); g.addColorStop(0.55, finA); g.addColorStop(1, finC); p(); c.fillStyle = g; c.fill(); c.lineWidth = 0.7; c.strokeStyle = 'rgba(20,50,130,.7)'; c.stroke();
-          tips.forEach(([tx, ty]) => limb(c, x0, y0, tx, ty, 1.4, 0.45, ray, { lw: 0.4, line: '#2A5AA8' })); };
-        // fin frills fanned out from behind each cheek, and a crest on top
-        fin(-9, -1, Math.PI + 0.75, Math.PI - 0.35, 4, k === 3 ? 15 : 12); fin(9, -1, -0.75, 0.35, 4, k === 3 ? 15 : 12);
-        fin(0, -9, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55, 3, k === 1 ? 7 : 10);
-        if (k >= 2) [-1, 1].forEach(sx => horn(c, sx * 5.5, -9.5, k === 3 ? 9 : 6, -Math.PI / 2 + sx * 0.75, sx * 0.55, 3, '#D6ECFF', { lw: 0.7, line: '#2A4A88' }));
-        const skull = blob(c, [[0, -12], [9.5, -9.5], [13, -1], [10.5, 7.5], [0, 10.5], [-10.5, 7.5], [-13, -1], [-9.5, -9.5]]);
-        form(c, skull, 0, -1, 13, sc, { hi: scHi, dk: '#163A86', specA: 0.5, spR: 0.32, line: '#142E70', lw: 1.1, soft: () => { c.globalAlpha = 0.28; c.fillStyle = tex('scale'); c.fillRect(-14, -14, 28, 12); c.globalAlpha = 1; c.fillStyle = lit(c, 0, 5, 12, belly, { hi: '#FFFFFF' }); c.beginPath(); c.ellipse(0, 6, 10.5, 6.8, 0, 0, TAU); c.fill(); soft(c, -4 * MIR, -8, 6, 2.6, -0.3 * MIR, '#FFFFFF', 0.4); } });
-        orb(c, 0, 4.2, 4, 2.6, mix(belly, '#FFFFFF', 0.5), { lw: 0, specA: 0.6, dk: '#D0E0F4' });
-        [-1, 1].forEach(sx => eye(c, sx * 5.3, -2.2, 4.8, '#3A8AF0', { side: -sx, tall: 1.14, irisK: 1.08, line: '#0E1E50', cute: true }));
-        c.strokeStyle = '#142E70'; c.lineWidth = 0.9; c.lineCap = 'round'; c.beginPath(); c.moveTo(-2.4, 7); c.quadraticCurveTo(-1.2, 8.3, 0, 7.2); c.quadraticCurveTo(1.2, 8.3, 2.4, 7); c.stroke();
-        [-1, 1].forEach(sx => blush(c, sx * 9, 3.5, 3.4, '#FF8AC0'));
-        c.restore();
-        L.fx(g => [-1, 1].forEach(sx => glow(g, hx + sx * 5.6 * hs, hy - 2.6 * hs, 6 * hs, '#7FF0FF', 0.25 + k * 0.08)));
-      };
-      L.back(g => { glow(g, 0, 10, 60, '#5FD4FF', 0.25); });
-      if (k === 1) {
-        finWing(4, 12, 11, -2.4, -1.4, 4); finWing(14, 14, 9, -2.0, -1.0, 4);
-        const pts = bez([34, 30 + sw * 0.3], [40, 46], [-22, 46], [-20, 26], 18).concat(bez([-20, 26], [-18, 10], [4, 10], [0, -2], 10).slice(1));
-        const G = geom(pts, u => u < 0.7 ? 3 + 17 * Math.pow(u / 0.7, 0.55) : 20 - 4 * (u - 0.7) / 0.3);
-        dorsal(G, -1, 4, G.N - 6, 2, u => 4 + 2 * Math.sin(u * Math.PI));
-        body(pts, u => u < 0.7 ? 3 + 17 * Math.pow(u / 0.7, 0.55) : 20 - 4 * (u - 0.7) / 0.3, 1);
-        head(-1, -10, 1.15, Math.sin(t * 1.6) * 0.05);
-        c.save(); c.globalAlpha = 0.9; orb(c, 14, -26, 5.5, 5.5, '#BFEFFF', { lw: 0.9, line: '#2A5AA8', specA: 0.85, hi: '#FFFFFF' }); c.restore();
-        return;
-      }
-      // the coil: tail on the water, a rising body, an S-curved neck lifting the head
-      const pts = k === 3
-        ? bez([60, 30 + sw], [46, 48], [-36, 50], [-40, 28], 16).concat(bez([-40, 28], [-44, 6], [12, 10], [14, -14], 12).slice(1)).concat(bez([14, -14], [16, -34], [-12, -34], [-8, -54], 12).slice(1))
-        : bez([50, 30 + sw], [40, 46], [-30, 46], [-32, 28], 14).concat(bez([-32, 28], [-36, 10], [10, 10], [10, -8], 10).slice(1)).concat(bez([10, -8], [11, -20], [-8, -22], [-6, -34], 8).slice(1));
-      const wf = u => u < 0.5 ? 2.5 + (k === 3 ? 16 : 13) * Math.pow(u / 0.5, 0.6) : (k === 3 ? 18.5 : 15.5) - (k === 3 ? 7 : 5.5) * (u - 0.5) / 0.5;
-      const G0 = geom(pts, wf), sh0 = G0.off(Math.floor(G0.N * 0.62), 0);
-      const S = k === 3 ? 62 : 38, flap = Math.sin(t * 2.6) * 0.08;
-      finWing(sh0[0] + 5, sh0[1] - 3, S * 0.9, -1.55 + flap, -0.2 + flap, k === 3 ? 8 : 6);
-      dorsal(G0, -1, 3, G0.N - 8, 2, u => (k === 3 ? 7 : 5) * (0.5 + 0.5 * Math.sin(u * Math.PI)));
-      body(pts, wf, 1);
-      finWing(sh0[0] - 5, sh0[1] + 1, S, -3.05 - flap, -1.7 - flap, k === 3 ? 8 : 6);
-      const end = pts[pts.length - 1];
-      head(end[0], end[1] - (k === 3 ? 9 : 7), k === 3 ? 1.38 : 1.2, Math.sin(t * 1.6) * 0.05);
-      // ribbons of water spiralling round the serpent, with droplets and bubbles
-      L.fx(g => { g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
-        const rib = (a0, rx, ry, cy, span, col) => { const P = []; for (let i = 0; i <= 24; i++) { const a = a0 + i / 24 * span; P.push([Math.cos(a) * rx, cy + Math.sin(a) * ry - i * (k === 3 ? 1.6 : 1.1)]); } [[7, 0.1, col], [3, 0.28, col], [1, 0.45, '#FFFFFF']].forEach(([w, a, cc]) => { g.globalAlpha = FA * a; g.strokeStyle = cc; g.lineWidth = w; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }); return P; };
-        const P1 = rib(t * 0.9, k === 3 ? 58 : 44, 14, 34, 4.4, '#5FD4FF'), P2 = k === 3 ? rib(t * 0.9 + Math.PI, 50, 12, 16, 3.6, '#8FB8FF') : null;
-        [P1, P2].forEach(P => { if (!P) return; for (let i = 0; i < 4; i++) { const q = P[(i * 6 + Math.floor(t * 8)) % P.length]; g.globalAlpha = FA * 0.8; blitSized(g, glowSprite('#DDF6FF'), q[0] - 3, q[1] - 3, 6, 6); } });
-        for (let i = 0; i < 4 + k * 2; i++) { const ph = (t * 0.4 + i / (4 + k * 2)) % 1, x = -40 + i * (80 / (3 + k * 2)) + Math.sin(t + i) * 4, y = 36 - ph * 86; g.globalAlpha = FA * (0.8 * (1 - ph)); g.strokeStyle = '#DDF6FF'; g.lineWidth = 0.9; g.beginPath(); g.arc(x, y, 1.6 + (i % 3) * 0.8, 0, TAU); g.stroke(); g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(x - 0.6, y - 0.6, 0.6, 0, TAU); g.fill(); }
-        g.restore(); });
-    },
+    // (v495 JM) the old 2D Zadkiel painter is gone: Jörmungandr draws as its GPU model (02f9) or its cel model (02f2 MODELS.aquarius)
     // Leviathan: twin koi of light and shadow, circling in a yin-yang; at last broken chains orbit them
     pisces(c, k, t, L) {
       const A = t * 1.3, R = 15 + k * 4, fl = [13, 18, 25][k - 1], ks = [1.25, 1.32, 1.42][k - 1];
@@ -943,6 +859,11 @@ const AnimaArt = (() => {
       if (o.bloom || o.aura !== false) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (o.alpha == null ? 1 : o.alpha) * (o.bloom ? 0.26 : 0.12); const gs = size * 0.8; blitSized(c, glowSprite('#FF9BD2'), x - gs, y - size * 0.6 - gs, gs * 2, gs * 2); c.restore(); }
       if (GABRIEL_GL.drawAnima(c, k, x, y, size, t, o)) return;
     }
+    // v495 JM: Jörmungandr, The World Serpent, is a real 3D model on the GPU (02f9); without it, the cel-shaded serpent of the same design (02f2)
+    if (id === 'aquarius' && !o.legacy && typeof JORM_GL !== 'undefined' && JORM_GL.usable()) {
+      if (o.bloom || o.aura !== false) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (o.alpha == null ? 1 : o.alpha) * (o.bloom ? 0.26 : 0.16); const gs = size * 0.85; blitSized(c, glowSprite('#3FA8FF'), x - gs, y - size * 0.62 - gs, gs * 2, gs * 2); c.restore(); }
+      if (JORM_GL.drawAnima(c, k, x, y, size, t, o)) return;
+    }
     if (id === 'taurus' && o.yaw != null) o = Object.assign({}, o, { yaw: undefined });   // (v426 BL) the cel model keeps its own three-quarter view, like the GPU one
     if (typeof Anima3D !== 'undefined' && Anima3D.has(id) && !o.legacy) return draw3d(c, id, k, x, y, size, t, o);
     const p = P[id]; if (!p) return;
@@ -990,7 +911,7 @@ const AnimaArt = (() => {
     const dpr = 2, w = Math.round(px * 1.3), h = Math.round(px * 1.3); cv = document.createElement('canvas'); cv.width = w * dpr; cv.height = h * dpr;
     const c = cv.getContext('2d'); c.scale(dpr, dpr);
     const fy = h * 0.86; c.fillStyle = 'rgba(20,10,40,.22)'; c.beginPath(); c.ellipse(w / 2, fy, px * 0.34, px * 0.065, 0, 0, TAU); c.fill();
-    draw(c, id, k, w / 2, fy, px * 0.78, 0.7, { dpr, bloom: o.bloom == null ? px * 0.06 : o.bloom, aura: o.aura, yaw: 0.42 });
+    draw(c, id, k, w / 2, fy, px * (id === 'aquarius' ? 0.66 : 0.78) /* v495 JM: the eight wings fit the square */, 0.7, { dpr, bloom: o.bloom == null ? px * 0.06 : o.bloom, aura: o.aura, yaw: 0.42 });
     stills.set(key, cv); return cv;
   }
   function picture(id, k, px) { const key = id + k + '|' + px; let u = pics.get(key); if (u) return u; u = still(id, k, px).toDataURL(); pics.set(key, u); return u; }

@@ -737,42 +737,71 @@ const Anima3D = (() => {
   };
   MODELS.virgo.yaw = 0.14;
 
-  /* Zadkiel (Aquarius): a sea serpent of the celestial river. A round-eyed hatchling coiled on the water grows into a great
-     winged serpent: sapphire scales, pale belly, translucent fin-wings on bony rays, a frilled head, whiskers and ribbons of water */
+  /* (v495 JM) Jörmungandr, The World Serpent (Aquarius), cel-shaded: the same design as its GPU model (02f9) for devices without one: a
+     pearl serpent in a tall S-coil (gold rings at its vertebrae, a sapphire conduit along its side), the long mechanical skull with swept
+     horns, crest blades and narrow sapphire eyes, the gold laurel round the sapphire reactor, eight wings in four pairs (Celestial up,
+     Horizon wide, Abyssal down, Seraphic behind) of pearl blades tipped with sapphire, turbines at their roots, lanterns on chains. Its
+     pose comes from the fight (o.inst.jmS: path, fly, wings, jaw, reactor, pressure) or rest */
   MODELS.aquarius = (k, t, o) => {
-    const mv = clamp01(o.mv || 0), ph = o.ph || 0, s = [1.05, 1.15, 1.25][k - 1], S = strikeOf(o.atk, o.atkBig), sc = '#3A6AD8', scSh = '#2440A0', scHi = '#8AB4FF', belly = '#C8E4FF', fin = '#9FD8FF', ln = '#142A6A';
-    // the water it coils on
-    fx(c => { const q = P([0, 0, 0]); c.save(); c.globalAlpha = R.alpha * 0.55; c.strokeStyle = '#8FE0FF'; c.lineWidth = Math.max(1, R.u * 1.4); for (let i = 0; i < 3; i++) { const ph2 = (t * 0.5 + i / 3) % 1; c.globalAlpha = R.alpha * 0.5 * (1 - ph2); c.beginPath(); c.ellipse(q[0], q[1], (16 + ph2 * 18) * R.u * s, (5 + ph2 * 5) * R.u * s, 0, 0, TAU); c.stroke(); } c.restore(); }, true);
-    // the body: a coil rising from the water to the head, rippling as it swims
-    const H0 = [26, 42, 54][k - 1] * s, n = 22, pts = [];
-    for (let i = 0; i <= n; i++) { const u = i / n, a = -0.6 + u * (k === 1 ? 4.2 : 4.8) + Math.sin(t * 1.5) * 0.1, r = (13 - u * 7) * s * (1 + (k - 1) * 0.15), wav = Math.sin(u * 7 - t * 3 - ph) * 1.6 * s * (1 - u);
-      pts.push([Math.cos(a) * r - u * 4 * s + S.hit * 6 * u * u, Math.sin(a) * r + wav, 3 * s + Math.pow(u, 1.6) * H0]); }
-    const wf = u => (u < 0.08 ? 4 + u / 0.08 * 3 : 7 - u * 1.5) * s * (1 + (k - 1) * 0.12);
-    // split the coil where it passes behind itself so each run sorts by its own depth
-    for (let j = 0; j < 4; j++) { const a0 = Math.floor(j * n / 4), a1 = Math.min(n, Math.floor((j + 1) * n / 4) + 1), seg = pts.slice(a0, a1 + 1); tube(seg, u => wf((a0 + u * (a1 - a0)) / n), { col: sc, shade: scSh, hi: scHi, line: ln, d2: 0.35, inner: c => { const sp = seg.map(P); c.fillStyle = rgba(belly, 0.55); sp.forEach((p2, i) => { if (i % 2) return; c.beginPath(); c.ellipse(p2[0], p2[1] + wf((a0 + i) / n) * R.u * 0.4, wf((a0 + i) / n) * R.u * 0.55, wf((a0 + i) / n) * R.u * 0.3, 0, 0, TAU); c.fill(); }); } }); }
-    const top = pts[n], nk = norm(sub(pts[n], pts[n - 2]));
-    // the fin-wings: translucent fans on bony rays, from the upper body
-    if (k >= 2) [-1, 1].forEach(q => { const b = pts[Math.round(n * 0.62)], span = (k === 3 ? 26 : 18) * s, fl = Math.sin(t * 2.4 + q) * 0.2, rays = 6; for (let i = 0; i < rays; i++) { const a = -0.4 + i / (rays - 1) * 1.6 + fl, d = [-Math.sin(a) * 0.4, q * Math.cos(a), Math.sin(a) * 0.9 + 0.2], tip = add(b, mul(norm(d), span * (0.75 + Math.sin(i * 1.7) * 0.15))); tube([b, mix3(b, tip, 0.5), tip], u => 1.1 * s, { col: '#D8F0FF', shade: '#8AB4E0', hi: '#FFFFFF', line: ln, z: 3 }); if (i) { const a2 = -0.4 + (i - 1) / (rays - 1) * 1.6 + fl, tip2 = add(b, mul(norm([-Math.sin(a2) * 0.4, q * Math.cos(a2), Math.sin(a2) * 0.9 + 0.2]), span * (0.75 + Math.sin((i - 1) * 1.7) * 0.15))); blob([b, tip2, mix3(tip2, tip, 0.5), tip], { col: fin, shade: '#5AA0E0', hi: '#E0F6FF', line: false, alpha: 0.55, z: 3.2, sharp: true }); } } });
-    // the head: round, big-eyed, with frills and whiskers
-    const F = frame(add(top, [2 * s, 0, 4 * s]), Math.sin(t * 0.8) * 0.25, -0.05 + Math.sin(t * 1.4) * 0.06 + S.hit * 0.2, Math.sin(t * 1.1) * 0.08), at = F.at, hr = (10.5 + k) * s;
-    [-1, 1].forEach(q => { for (let i = 0; i < 3; i++) { const b = at(-hr * 0.2, q * hr * 0.75, hr * (0.4 - i * 0.35)), tp = add(b, F.dir(-hr * 0.4, q * hr * (0.6 + (k - 1) * 0.15), hr * (0.25 - i * 0.2) + Math.sin(t * 3 + i) * 0.6)); blob([b, add(mix3(b, tp, 0.5), F.dir(0, 0, 2.5 * s)), tp, add(mix3(b, tp, 0.5), F.dir(0, 0, -2.5 * s))], { col: fin, shade: '#5AA0E0', hi: '#E0F6FF', line: ln, z: 1 }); } });
-    if (k >= 2) for (let i = 0; i < 4; i++) { const b = at(-hr * 0.4 + i * 0.1 * hr, 0, hr * 0.85 - i * 0.12 * hr), tp = add(b, F.dir(-hr * 0.5, 0, hr * (0.5 - i * 0.08))); blob([add(b, F.dir(1.5 * s, 0, 0)), tp, add(b, F.dir(-1.5 * s, 0, 0))], { col: scHi, shade: sc, hi: '#E0ECFF', line: ln, z: 1.2, sharp: true }); }
-    ell(F.c, [hr * 0.92, hr, hr * 0.9], { B: F.B, col: sc, shade: scSh, hi: scHi, line: ln, spec: 0.6 });
-    // the muzzle: a rounded dragon snout pushing out from the face, a pale underjaw beneath it
-    const mzl = k === 1 ? 0.5 : 0.62;
-    ell(at(hr * (0.62 + mzl * 0.5), 0, -hr * 0.42), [hr * mzl * 0.95, hr * 0.48, hr * 0.2], { B: F.B, col: belly, shade: '#8AB4E0', hi: '#FFFFFF', line: ln, z: -0.6 });
-    ell(at(hr * (0.6 + mzl * 0.55), 0, -hr * 0.2), [hr * mzl, hr * 0.5, hr * 0.32], { B: F.B, col: sc, shade: scSh, hi: scHi, line: ln, spec: 0.55, z: -0.8 });
-    [-1, 1].forEach(q => mark(at(hr * (0.6 + mzl * 1.38), q * hr * 0.16, -hr * 0.1), F.dir(0.55, q * 0.15, 0.8), hr * 0.07, (c, r) => { c.fillStyle = '#142A6A'; c.beginPath(); c.ellipse(0, 0, r, r * 0.6, q * 0.4, 0, TAU); c.fill(); }, -1.2));
-    if (k >= 2) for (let i = 0; i < 3; i++) sphere(at(hr * (0.75 + i * 0.22), 0, hr * (0.1 - i * 0.02)), (1.4 - i * 0.25) * s, { col: scHi, shade: sc, hi: '#E0ECFF', line: ln, z: -1 });
-    [-1, 1].forEach(q => { eye(at(hr * 0.6, q * hr * 0.45, hr * 0.22), F.dir(0.7, q * 0.6, 0.2), 4.8 * s, { iris: '#5FD4FF', blink: o.blink, irisR: 0.86, look: [0.2, 0.1], line: ln });
-      mark(at(hr * 0.58, q * hr * 0.72, -hr * 0.12), F.dir(0.5, q * 0.8, -0.15), 3.2 * s, (c, r) => { c.fillStyle = 'rgba(255,150,190,.5)'; c.beginPath(); c.ellipse(0, 0, r, r * 0.6, 0, 0, TAU); c.fill(); });
-      const wb = at(hr * (0.65 + mzl), q * hr * 0.4, -hr * 0.22), wt = bez3(wb, add(wb, F.dir(3 * s, q * 3 * s, -1 * s)), add(wb, F.dir(2 * s, q * 7 * s, -4 * s)), add(wb, F.dir(-1 * s, q * (9 + k * 2) * s, -2 * s + Math.sin(t * 2 + q) * 2)), 6); tube(wt, u => 0.9 * s * (1 - u * 0.6), { col: '#E0F6FF', shade: '#8AB4E0', hi: '#FFFFFF', line: ln, z: -1 }); });
-    mark(at(hr * (0.6 + mzl * 1.5), 0, -hr * 0.34), F.dir(1, 0, -0.25), 2.4 * s, (c, r) => { c.strokeStyle = ln; c.lineWidth = r * 0.3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-r * 1.3, -r * 0.2); c.quadraticCurveTo(-r * 0.6, r * 0.5, 0, 0); c.quadraticCurveTo(r * 0.6, r * 0.5, r * 1.3, -r * 0.2); c.stroke(); }, -1.3);
-    if (k === 1) { const bb = at(hr * 0.2, -hr * 0.9, hr * 1.1); sphere(add(bb, [0, 0, Math.sin(t * 2) * 1.5]), 3 * s, { col: '#E0F6FF', shade: '#8AD0FF', hi: '#FFFFFF', line: ln, spec: 0.9, z: -2 }); }
-    // ribbons of water spiralling round it
-    if (k >= 2) for (let j = 0; j < k - 1; j++) fx(c => { c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; const rp = []; for (let i = 0; i <= 30; i++) { const u = i / 30, a = u * 5 + t * (1.4 + j * 0.3) + j * 2, r = (20 + j * 6) * s * (1 - u * 0.3); rp.push(P([Math.cos(a) * r, Math.sin(a) * r * 0.9, 4 * s + u * H0 * 0.8])); } [[5, 0.15, '#5FD4FF'], [2, 0.6, '#C9F3FF'], [0.8, 0.9, '#FFFFFF']].forEach(([w, a, col]) => { c.globalAlpha = R.alpha * a; c.strokeStyle = col; c.lineWidth = Math.max(0.6, w * R.u); c.beginPath(); rp.forEach((p2, i) => i ? c.lineTo(p2[0], p2[1]) : c.moveTo(p2[0], p2[1])); c.stroke(); }); c.restore(); });
-    for (let i = 0; i < 2 + k; i++) { const ph2 = (t * 0.4 + i / (2 + k)) % 1; fx(c => { const q = P([Math.sin(i * 3.7) * 16 * s, Math.cos(i * 2.1) * 12 * s, ph2 * H0]); c.save(); c.globalAlpha = R.alpha * Math.sin(ph2 * Math.PI) * 0.8; c.strokeStyle = '#C9F3FF'; c.lineWidth = Math.max(0.8, R.u); c.beginPath(); c.arc(q[0], q[1], (1.5 + i % 2) * R.u * s, 0, TAU); c.stroke(); c.restore(); }); }
+    const PZ = (o.inst && o.inst.jmS) || {}, s = [1, 1.03, 1.06][k - 1], G = 110 / 48, br = Math.sin(t * 0.9), uT = (o.tile || R.u * 110 / 2.6) / R.u, prs = Math.max(0, Math.min(8, PZ.pressure || 0));
+    const PE = { col: '#F4F7FC', shade: '#BCC8DA', hi: '#FFFFFF', line: '#26365A' }, GD = { col: '#E8BE62', shade: '#A97E2C', hi: '#FFF0B8', line: '#5A3C10' }, SAP = { col: '#4A9BFF', shade: '#1F4AB0', hi: '#CFEFFF', line: '#0B2050' }, W = (st, x) => Object.assign({}, st, x);
+    const zl = (PZ.fly != null ? Math.max(14, PZ.fly * uT) : 30 * G) + br * 0.8, L0 = [-0.8 * G, 0, zl + 0.5 * G], RC = [1.75 * G, 0, zl - 0.3 * G], CB = [-1.05 * G, 0, zl - 4.1 * G];
+    // the lower body: its own S-coil, or the fight's path (world tiles from the anchor -> model units for this view)
+    const RK = [[0, 0, 0], [1.5, -3.5, -2], [3, -8.5, -4.2], [2.6, -11, -7.2], [0.5, -9, -10], [-1.5, -3, -11.4], [-1.2, 3.5, -12.4], [0.8, 9, -14.2], [2.6, 10.6, -17.2], [2.4, 7, -20.2], [1.2, 1, -21.6], [1.8, -4.5, -22], [3.4, -8, -20.6], [4.2, -9, -17.4]];   // (v495 JM pass 2: the GPU model's bolder S, two loops)
+    const body = [], usePath = Array.isArray(PZ.path) && PZ.path.length > 2 && (PZ.pathMix || 0) > 0.5;
+    if (usePath) { body.push(CB); for (let i = 1; i < PZ.path.length; i++) { const p = PZ.path[i], X = (p[0] || 0) * uT, Y = -(p[1] || 0) * uT * 1.6; body.push([X * R.sy - Y * R.cy, X * R.cy + Y * R.sy, Math.max(1, (p[2] || 0) * uT - 4 * G)]); } }
+    else for (let i = 0; i <= 24; i++) { const u = i / 24, f = u * (RK.length - 1), j = Math.min(RK.length - 2, Math.floor(f)), v = f - j, a = RK[j], b = RK[j + 1], wv = Math.sin(u * 10 - t * 2) * 0.9 * u; body.push([CB[0] + (a[0] + (b[0] - a[0]) * v) * G, CB[1] + ((a[1] + (b[1] - a[1]) * v) * 1.2 + wv) * G, Math.max(1.5, CB[2] + (a[2] + (b[2] - a[2]) * v) * G)]); }
+    const nb = body.length - 1, bw = u => 2.4 * G * s * (1 - 0.74 * Math.pow(u, 1.1)), bands = (seg, w0) => c => { const sp = seg.map(P); for (let i = 1; i < sp.length; i++) { const a = sp[i - 1], b = sp[i], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, wd = w0(i) * R.u;
+      c.strokeStyle = 'rgba(232,190,98,.95)'; c.lineWidth = Math.max(0.8, R.u * 0.9); c.beginPath(); c.moveTo(b[0] - dy / l * wd, b[1] + dx / l * wd); c.lineTo(b[0] + dy / l * wd, b[1] - dx / l * wd); c.stroke();
+      c.strokeStyle = 'rgba(70,170,255,.9)'; c.lineWidth = Math.max(0.8, R.u * 0.7); c.beginPath(); c.moveTo(a[0] + dy / l * wd * 0.55, a[1] - dx / l * wd * 0.55); c.lineTo(b[0] + dy / l * wd * 0.55, b[1] - dx / l * wd * 0.55); c.stroke(); } };
+    for (let j = 0; j < 6; j++) { const a0 = Math.floor(j * nb / 6), a1 = Math.min(nb, Math.floor((j + 1) * nb / 6) + 1), seg = body.slice(a0, a1 + 1), w0 = i => bw((a0 + i) / nb); tube(seg, u => w0(u * (seg.length - 1)), W(PE, { d2: 0.35, inner: bands(seg, w0) })); }
+    { const tp = body[nb], d = norm(sub(body[nb], body[nb - 1])); blob([add(tp, [0, 0, 1.2 * G]), add(tp, mul(d, 5 * G)), add(tp, [0, 0, -1.2 * G])], W(SAP, { z: -0.5, sharp: true })); }
+    // the neck (a swan's S) and the head: the long skull, the jaw, horns, crest blades, narrow sapphire eyes
+    const hd = PZ.head || {}, jaw = Math.max(0, Math.min(1, (PZ.jaw || 0) + (PZ.cry || 0) * 0.6)), NB = [-0.9 * G, 0, zl + 3.9 * G];
+    const F = frame([3 * G, 0, zl + 14.5 * G + br * 0.4], 0.62 + (hd.yaw || 0) + Math.sin(t * 0.5) * 0.12, -0.18 + (hd.pitch || 0), 0), at = F.at, hk = 1.6 * G * s;
+    tube(bez3(NB, add(NB, [-1.4 * G, 0, 7 * G]), sub(F.c, F.dir(4.4 * G, 0, 1.2 * G)), F.c, 10), u => (1.8 - 0.45 * u) * G * s, W(PE, { z: 0.5, inner: bands(bez3(NB, add(NB, [-1.4 * G, 0, 7 * G]), sub(F.c, F.dir(4.4 * G, 0, 1.2 * G)), F.c, 10), i => (1.8 - 0.045 * i) * G * s) }));
+    [-1, 1].forEach(q => { tube(bez3(at(0.2 * hk, q * 0.55 * hk, 0.9 * hk), at(-1.6 * hk, q * 0.9 * hk, 1.5 * hk), at(-3.2 * hk, q * 1.2 * hk, 2.4 * hk), at(-3.6 * hk, q * 1.3 * hk, 3.4 * hk), 6), u => (0.2 - 0.18 * u) * hk, W(PE, { z: 1, hi: '#FFFFFF' }));
+      tube([at(0, q * 0.86 * hk, 0.1 * hk), at(-1.4 * hk, q * 1.3 * hk, -0.1 * hk), at(-2.3 * hk, q * 1.6 * hk, 0.5 * hk)], u => (0.14 - 0.12 * u) * hk, W(PE, { z: 1 })); });
+    for (let i = 0; i < 3 + 2 * k; i++) { const u = i / (2 + 2 * k), b0 = at((2.2 - 3.1 * u) * hk, 0, (1.18 - 0.3 * u * u) * hk), tp = add(b0, F.dir(-(0.8 + 0.3 * u) * hk * (1 + Math.sin(Math.PI * u)), 0, (0.6 + 0.4 * (1 - u)) * hk * (1 + Math.sin(Math.PI * u)))); blob([add(b0, F.dir(0.3 * hk, 0, 0)), tp, add(b0, F.dir(-0.3 * hk, 0, 0))], W(PE, { z: 1.2, sharp: true, line: '#8A6A2A' })); }
+    ell(at(0.75 * hk, 0, 0.4 * hk), [1.6 * hk, 1.0 * hk, 0.92 * hk], W(PE, { B: F.B, spec: 0.5 }));
+    ell(at(3.9 * hk, 0, 0.2 * hk), [2.6 * hk, 0.72 * hk, 0.55 * hk], W(PE, { B: F.B, spec: 0.6, z: -0.6 }));
+    const jb = at(0.6 * hk, 0, -0.5 * hk), jd = F.dir(Math.cos(jaw * 0.78), 0, -Math.sin(jaw * 0.78));
+    blob([add(jb, F.dir(0, 0.8 * hk, 0)), add(jb, mul(jd, 5 * hk)), add(jb, F.dir(0, -0.8 * hk, 0)), add(jb, F.dir(0, 0, -0.5 * hk))], W(PE, { B: F.B, z: -0.4 }));
+    if (jaw > 0.05) decal(at(3 * hk, 0, -0.45 * hk), (c, p) => { c.fillStyle = `rgba(80,190,255,${0.3 + 0.5 * (PZ.throat || 0)})`; c.beginPath(); c.ellipse(p[0], p[1], 1.6 * hk * R.u, 0.4 * hk * R.u * (0.4 + jaw), 0, 0, TAU); c.fill(); }, -0.5);
+    [-1, 1].forEach(q => { const ep = at(3.0 * hk, q * 0.86 * hk, 0.62 * hk); mark(ep, F.dir(0.3, q * 1, 0.2), 0.32 * hk, (c, r) => { c.fillStyle = '#7FE0FF'; c.beginPath(); c.ellipse(0, 0, r * 1.8, r * 0.35, -0.12, 0, TAU); c.fill(); c.fillStyle = '#FFFFFF'; c.beginPath(); c.ellipse(r * 0.3, 0, r * 0.5, r * 0.15, 0, 0, TAU); c.fill(); }, -1.6); glowAt(ep, 0.8 * hk, '#4FC3FF', 0.45); });
+    mark(at(2.55 * hk, 0, 1.12 * hk), F.dir(0.5, 0, 1), 0.22 * hk, (c, r) => { c.fillStyle = '#4A9BFF'; c.beginPath(); c.moveTo(0, -r * 1.3); c.lineTo(r, 0); c.lineTo(0, r * 1.3); c.lineTo(-r, 0); c.closePath(); c.fill(); c.strokeStyle = '#E8BE62'; c.lineWidth = r * 0.3; c.stroke(); }, -1.7);
+    // the laurel round the reactor (two gold arches with leaves), the reactor (a sapphire sea in a gold cage), its glow
+    const ro = Math.max(0, Math.min(1, PZ.reactorOpen || 0)), rr = 2.1 * G * s;
+    decal(L0, (c, p) => { const rx = 5.6 * G * s * R.u, ry = 6.4 * G * s * R.u * 0.93; c.save(); c.lineCap = 'round';
+      for (const q of [-1, 1]) { c.strokeStyle = '#5A3C10'; c.lineWidth = Math.max(2, 1.3 * R.u * G); c.beginPath(); c.ellipse(p[0], p[1], rx, ry, 0, Math.PI / 2 + q * 0.17, Math.PI / 2 + q * 2.75, q < 0); c.stroke(); c.strokeStyle = '#E8BE62'; c.lineWidth = Math.max(1.4, 0.9 * R.u * G); c.stroke();
+        for (let i = 0; i < 5 + 2 * k; i++) { const a = Math.PI / 2 + q * (0.4 + i / (4 + 2 * k) * 2.2), x = p[0] + Math.cos(a) * rx, y = p[1] + Math.sin(a) * ry, tg = a - q * Math.PI / 2 * 0.8; c.fillStyle = i % 2 ? '#F4F7FC' : '#F0C566'; c.beginPath(); c.ellipse(x + Math.cos(tg) * 1.2 * R.u * G, y + Math.sin(tg) * 1.2 * R.u * G, 1.4 * R.u * G, 0.45 * R.u * G, tg, 0, TAU); c.fill(); } }
+      c.restore(); }, 3);
+    decal(RC, (c, p) => { const r = rr * R.u, g = c.createRadialGradient(p[0] - r * 0.2, p[1] - r * 0.25, r * 0.08, p[0], p[1], r); g.addColorStop(0, '#E6F8FF'); g.addColorStop(0.35, '#4FB8FF'); g.addColorStop(1, '#0B2A66'); c.fillStyle = g; c.beginPath(); c.arc(p[0], p[1], r, 0, TAU); c.fill();
+      c.strokeStyle = '#E8BE62'; c.lineWidth = Math.max(1, 0.5 * R.u * G); for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(p[0] + (i - 1) * r * ro * 0.6, p[1], r * Math.abs(Math.cos(i * 1.05 + t * 0.4)) + 0.5, r, 0, 0, TAU); c.stroke(); } c.beginPath(); c.ellipse(p[0], p[1], r * 1.04, r * 0.3, 0, 0, TAU); c.stroke(); }, -2);
+    glowAt(RC, rr * 2.2, '#3FA8FF', 0.4 + prs * 0.04); if (PZ.nucleusRise) glowAt(add(RC, [0, 0, PZ.nucleusRise * uT]), rr * (PZ.nucleusScale || 1), '#BFEFFF', 0.6);
+    // the eight wings: per pair its mount on the laurel, its sweep and elevation, its bones; pearl blades fanned from the trailing edge,
+    // sapphire crystal blades at the tips; a turbine at the root (lit by the pressure), lanterns hung from the elbows
+    const PR = [[0.92, 0, [7.2, 9.6, 8.4], [0.1, 0.98, 0.2, 0.66, 0.3, 0.34], [-0.25, 0.3, -1], 10], [0.3, 0, [7.4, 11, 9.6], [0.05, 0.3, 0.12, 0.08, 0.22, -0.1], [-0.25, 0.15, -1], 10], [-0.62, 0, [5.6, 7.6, 6.6], [0.12, -0.36, 0.2, -0.66, 0.3, -0.92], [-0.15, -0.15, -1], 7], [0.62, -2.8, [5.2, 7, 6.4], [0.45, 1.2, 0.55, 1.02, 0.65, 0.78], [-0.3, 1, -0.55], 6]];
+    const sprA = PZ.wSpread, kL = 1 + 0.08 * (k - 1);
+    PR.forEach(([a, bx, L, A, tr, nF], p) => [-1, 1].forEach(q => { const w = p * 2 + (q > 0 ? 0 : 1), sp = Math.max(0.15, Math.min(1, sprA && sprA[w] != null ? sprA[w] : 0.86)), fl = Math.sin(t * (1.4 + p * 0.3) + q * 0.3) * 0.06 * (p === 2 ? 0.5 : 1);
+      const dirW = (sw, el) => norm([-Math.sin(sw) * Math.cos(el), q * Math.cos(sw) * Math.cos(el), Math.sin(el)]), root = add(L0, [bx * G, q * 6.4 * G * s * Math.cos(a), 7.4 * G * s * Math.sin(a)]);
+      const d1 = dirW(A[0] + (1 - sp) * 0.9, A[1] + fl), d2 = dirW(A[2] + (1 - sp) * 1.5, A[3] + fl * 1.4 - (1 - sp) * 1.1), d3 = dirW(A[4] + (1 - sp) * 1.6, A[5] + fl * 1.8 - (1 - sp) * 1.4);
+      const E = add(root, mul(d1, L[0] * G * kL)), Wr = add(E, mul(d2, L[1] * G * kL)), Tp = add(Wr, mul(d3, L[2] * G * kL * 0.75)), arm = [root, E, Wr, Tp], zz = (p === 3 ? 9 : 6) - p * 0.4;
+      const nfe = nF + (k - 1) * 2, trl = [tr[0], q * tr[1], tr[2]];
+      for (let i = 0; i < nfe; i++) { const u = i / (nfe - 1), f = u * 2.999, j = Math.floor(f), b0 = mix3(arm[j], arm[j + 1], f - j), bd = norm(sub(arm[j + 1], arm[j])), fan = (0.15 + 1.25 * Math.pow(u, 1.2)) * sp, dd = norm(add(mul(norm(sub(trl, mul(bd, dot(trl, bd)))), Math.cos(fan)), mul(bd, Math.sin(fan)))), Lf = (p === 2 ? 7 : p === 3 ? 6 : 9) * G * kL * (0.6 + 0.6 * u), tp = add(b0, mul(dd, Lf)), side = norm(cross(dd, [1, 0, 0])), wd = (1.3 + 0.3 * (1 - u)) * G;
+        blob([add(b0, mul(side, wd)), add(mix3(b0, tp, 0.55), mul(side, wd * 1.1)), tp, sub(mix3(b0, tp, 0.55), mul(side, wd * 0.9)), sub(b0, mul(side, wd))], W(u > 0.62 ? SAP : PE, { z: zz + 0.3 - u * 0.2, line: u > 0.62 ? '#1F4AB0' : '#7A8AA8', lw: Math.max(0.8, R.u * 0.8) }));
+        if (i % 2 === 0) blob([add(b0, mul(side, wd * 0.8)), add(b0, mul(dd, Lf * 0.45)), sub(b0, mul(side, wd * 0.8))], W(PE, { z: zz - 0.2, line: '#8A6A2A' })); }
+      tube(arm, u => (0.75 - 0.35 * u) * G, W(PE, { z: zz - 0.6, line: '#5A3C10', inner: c => { const sp2 = arm.map(P); c.fillStyle = '#E8BE62'; for (let i = 1; i < 3; i++) { c.beginPath(); c.arc(sp2[i][0], sp2[i][1], 0.8 * G * R.u, 0, TAU); c.fill(); } } }));
+      const lit = prs > p * 2 + (q > 0 ? 0 : 1) ? 1 : 0, ang = t * (1 + prs * 0.4) * q;
+      decal(root, (c, pp) => { const r = (p === 3 ? 1.6 : 2.0) * G * s * R.u; c.fillStyle = '#5A3C10'; c.beginPath(); c.arc(pp[0], pp[1], r * 1.18, 0, TAU); c.fill(); c.fillStyle = '#E8BE62'; c.beginPath(); c.arc(pp[0], pp[1], r * 1.05, 0, TAU); c.fill(); c.fillStyle = '#26365A'; c.beginPath(); c.arc(pp[0], pp[1], r * 0.86, 0, TAU); c.fill();
+        c.strokeStyle = '#D8E2F0'; c.lineWidth = Math.max(1, r * 0.14); for (let i = 0; i < 6; i++) { const b = ang + i / 6 * TAU; c.beginPath(); c.moveTo(pp[0] + Math.cos(b) * r * 0.3, pp[1] + Math.sin(b) * r * 0.3); c.lineTo(pp[0] + Math.cos(b + 0.5) * r * 0.8, pp[1] + Math.sin(b + 0.5) * r * 0.8); c.stroke(); }
+        const g = c.createRadialGradient(pp[0], pp[1], 0, pp[0], pp[1], r * 0.36); g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, lit ? '#4FC3FF' : '#2E6BD8'); c.fillStyle = g; c.beginPath(); c.arc(pp[0], pp[1], r * 0.34, 0, TAU); c.fill(); }, zz - 1);
+      if (lit) glowAt(root, 3 * G, '#3FA8FF', 0.4);
+      if (p === 1 || p === 2 || (k >= 2 && p === 0) || (k >= 3 && p === 3)) { const hk2 = add(E, [0, 0, -0.6 * G]), lb = add(hk2, [Math.sin(t * 1.1 + w) * 0.4 * G, 0, -3.5 * G]); tube([hk2, lb], () => 0.12 * G, W(GD, { z: zz - 1.2 }));
+        decal(lb, (c, pp) => { const r = 0.9 * G * R.u; c.fillStyle = '#E8BE62'; c.fillRect(pp[0] - r * 0.6, pp[1], r * 1.2, r * 0.35); c.fillRect(pp[0] - r * 0.6, pp[1] + r * 2.1, r * 1.2, r * 0.35); const g = c.createLinearGradient(0, pp[1], 0, pp[1] + r * 2.4); g.addColorStop(0, '#CFEFFF'); g.addColorStop(1, '#2E6BD8'); c.fillStyle = g; c.fillRect(pp[0] - r * 0.4, pp[1] + r * 0.35, r * 0.8, r * 1.75); }, zz - 1.4);
+        glowAt(add(lb, [0, 0, -1.2 * G]), 1.6 * G, '#3FA8FF', 0.35 * (0.5 + (PZ.lanternGlow == null ? 0.5 : PZ.lanternGlow))); } }));
   };
+  MODELS.aquarius.yaw = 0.2;
 
   /* Leviathan (Pisces): twin koi of light and shadow circling in a yin-yang; a ring of light round them, then broken chains */
   MODELS.pisces = (k, t, o) => {

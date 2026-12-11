@@ -241,16 +241,25 @@ const AnimaPortrait = (() => {
         rock(c, w * 0.5, h * 0.84, w * 0.5, w * 0.62, h * 0.2, '#3A4A50', R, { cap: 'rgba(190,220,230,.4)' });
         return { fy: h * 0.85, light: '#FFE37A', grade: ['#FFD447', 0.1] };
       }, front(c, w, h, k, R) { particles(c, w, h, 10 + k * 8, R, 'coin', ['#FFD447'], { s: 0.8 }); particles(c, w, h, 14, R, 'spark', ['#FFF7C2'], { s: 0.8 }); } },
-    // Zadkiel: a celestial waterfall pouring stars into a glowing sea, auroras above
+    // (v495 JM) Jörmungandr, The World Serpent: a drowned celestial ocean at night: a slow maelstrom of sapphire light behind it, shafts
+    // falling through the water, the silhouettes of sunken towers with lit windows, a sea glowing sapphire, lanterns hung in the dark
     aquarius: { back(c, w, h, k, R) {
-        sky(c, w, h, [[0, '#040A2A'], [0.4, '#0E2A70'], [0.7, '#1F5AB0'], [1, '#04102A']]);
-        stars(c, w, h, 90, R, { y1: 0.6, glow: '#C9F3FF' });
-        add(c, () => { for (let j = 0; j < 3; j++) { const y0 = h * (0.12 + j * 0.07), col = ['#5FFFD8', '#5FD4FF', '#B983F5'][j]; for (let i = 0; i < 40; i++) { const x = i / 40 * w, y = y0 + Math.sin(i * 0.3 + j) * h * 0.04; c.globalAlpha = 0.12; blitSized(c, beamSprite(col), x - 4, y, 8, h * 0.16); } } });
-        const fx = w * 0.5; add(c, () => { for (let i = 0; i < 26; i++) { const x = fx + (R() - 0.5) * w * 0.22; c.globalAlpha = 0.18 + R() * 0.2; c.save(); c.translate(x, h * 0.05); c.rotate(Math.PI / 2); blitSized(c, beamSprite(R() < 0.5 ? '#9FE8FF' : '#FFFFFF'), 0, -w * 0.012, h * 0.68, w * 0.024); c.restore(); } blot(c, fx, h * 0.72, w * 0.35, '#C9F3FF', 0.55); });
-        ridge(c, w, h * 0.72, h * 0.3, 3, R, '#0A1A40', '#081430', { rim: '#5FD4FF', rimA: 0.5, shape: x => Math.pow(Math.abs(x - 0.5) * 2, 1.3) + 0.05 });
-        waterSurface(c, w, h * 0.72, h, '#1F5AB0', '#041028', R, { n: 110, col: '#C9F3FF', a: 0.38, rx: fx, rcol: '#FFFFFF' });
-        return { fy: h * 0.83, light: '#C9F3FF', reflect: 0.3, grade: ['#5FD4FF', 0.12] };
-      }, front(c, w, h, k, R) { particles(c, w, h, 14 + k * 6, R, 'bubble', ['#DDF6FF'], { s: 0.8 }); particles(c, w, h, 14, R, 'spark', ['#C9F3FF'], { s: 0.7 }); } },
+        sky(c, w, h, [[0, '#020818'], [0.35, '#071E4A'], [0.62, '#0E3C86'], [0.74, '#0A2A64'], [1, '#020814']]);
+        stars(c, w, h, 80, R, { y1: 0.55, glow: '#BFE6FF' });
+        nebula(c, w * 0.5, h * 0.3, w * 0.5, h * 0.18, ['#2E6BFF', '#3FA8FF', '#6FD8FF'], 14, R, 0.14 + k * 0.04);
+        const vx = w * 0.5, vy = h * 0.42, na = 5 + k;
+        add(c, () => { for (let a = 0; a < na; a++) { c.strokeStyle = `rgba(111,216,255,${0.14 + 0.04 * k})`; c.lineWidth = w * (0.005 + 0.003 * (a % 2)); c.beginPath(); for (let i = 0; i <= 60; i++) { const u = i / 60, th = a / na * TAU + u * 4.2, r = w * (0.04 + 0.5 * u), x = vx + Math.cos(th) * r, y = vy + Math.sin(th) * r * 0.38; if (i) c.lineTo(x, y); else c.moveTo(x, y); } c.stroke(); }
+          blot(c, vx, vy, w * 0.24, '#3FA8FF', 0.28 + k * 0.05); blot(c, vx, vy, w * 0.07, '#E6F8FF', 0.4); });
+        rays(c, w * 0.5, -h * 0.05, 10 + k * 2, h * 1.0, w * 0.05, '#9FE0FF', 0.07 + k * 0.03, R, Math.PI * 0.3, Math.PI * 0.7);
+        const base = h * 0.72, tower = (x, tw, th) => { c.fillStyle = lin(c, 0, base - th, 0, base, [[0, '#0C2456'], [1, '#06163A']]); c.fillRect(x - tw / 2, base - th, tw, th); c.beginPath(); c.moveTo(x - tw * 0.62, base - th); c.lineTo(x, base - th - tw * 1.3); c.lineTo(x + tw * 0.62, base - th); c.closePath(); c.fill();
+          add(c, () => { c.fillStyle = 'rgba(111,216,255,.32)'; for (let j = 0; j < 3; j++) c.fillRect(x - tw * 0.12, base - th * (0.3 + j * 0.22), tw * 0.24, th * 0.07); }); };
+        for (const [x, tw, th] of [[0.06, 0.05, 0.42], [0.16, 0.035, 0.3], [0.86, 0.045, 0.38], [0.95, 0.04, 0.5], [0.27, 0.025, 0.18], [0.74, 0.03, 0.22]]) tower(w * x, w * tw, h * th);
+        waterSurface(c, w, base, h, '#1E5AC8', '#020C26', R, { n: 120, col: '#BFEFFF', a: 0.4, rx: vx, rcol: '#FFFFFF' });
+        return { fy: h * 0.84, light: '#9FE0FF', reflect: 0.28, grade: ['#3FA8FF', 0.12], scale: 0.94 };
+      }, front(c, w, h, k, R) {
+        const lan = (x, y, s) => { c.strokeStyle = 'rgba(232,184,80,.6)'; c.lineWidth = Math.max(1, s * 0.1); c.beginPath(); c.moveTo(x, -2); c.lineTo(x, y - s); c.stroke(); add(c, () => blot(c, x, y, s * 2.8, '#3FA8FF', 0.35)); c.fillStyle = '#E8B850'; c.fillRect(x - s * 0.5, y - s, s, s * 0.25); c.fillRect(x - s * 0.5, y + s * 0.75, s, s * 0.25); c.fillStyle = lin(c, 0, y - s, 0, y + s, [[0, '#BFEFFF'], [1, '#2E6BFF']]); c.fillRect(x - s * 0.3, y - s * 0.75, s * 0.6, s * 1.5); };
+        lan(w * 0.1, h * 0.22, w * 0.016); lan(w * 0.9, h * 0.3, w * 0.016); if (k >= 2) { lan(w * 0.2, h * 0.12, w * 0.012); lan(w * 0.8, h * 0.14, w * 0.012); }
+        particles(c, w, h, 16 + k * 6, R, 'bubble', ['#DDF6FF'], { s: 0.8 }); particles(c, w, h, 12, R, 'spark', ['#BFEFFF'], { s: 0.7 }); } },
     // Leviathan: the deep, cosmic ocean: shafts of light from above, stars in the water, broken chains drifting
     pisces: { back(c, w, h, k, R) {
         sky(c, w, h, [[0, '#4A3A9A'], [0.25, '#2A1E64'], [0.65, '#120C34'], [1, '#04020E']]);

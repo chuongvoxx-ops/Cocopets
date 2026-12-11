@@ -78,10 +78,14 @@ const ANIMAS = {
     color: '#FFE37A', glow: '#FFF7C2', dark: '#1F3A48', forms: ['Coinfin Kid', 'Stormhorn Seagoat', 'Mammon the Lost'],
     skill: 'Blasts lightning everywhere: bolts leap from monster to monster and strike from the sky.',
     finisher: 'Avarice Tempest', finDesc: 'A storm of lightning that showers the floor with gold coins.' },
-  aquarius: { sign: 'Aquarius', name: 'Zadkiel', title: 'The Brave', role: 'Tidecaller', realm: 'heaven', el: 'bubble', gem: 'sapphire', floor: 17, opp: 'leo',
-    color: '#5FD4FF', glow: '#C9F3FF', dark: '#1F4AA8', forms: ['Droplet Wyrmling', 'Rillfin Drake', 'Zadkiel the Brave'],
-    skill: 'Shoots orbs of celestial water that splash, knock monsters back and wash over groups.',
-    finisher: 'Celestial Deluge', finDesc: 'A tidal wave rolls out from Zadkiel and sweeps the room.' },
+  // v495 JM: Jörmungandr remade as The World Serpent, Zodiac Anima No. 11: an ancient biomechanical sea serpent with eight mechanical
+  // wings on the Eightfold Laurel and the Heart of the Endless Ocean in its chest; Water (the game's 'bubble'), Heavy DPS / Controller
+  // (the same 'aquarius' key, sign, gem, floor and opposite, so saves, gems, ascension and unlocks carry over). Model 02f9, moves 20g8
+  aquarius: { sign: 'Aquarius', name: 'Jörmungandr', title: 'The World Serpent', role: 'Heavy DPS · Controller', realm: 'heaven', el: 'bubble', elems: 'Water', no: 11, gem: 'sapphire', floor: 17, opp: 'leo',
+    color: '#4FB8FF', glow: '#D6F2FF', dark: '#0B2A66', forms: ['The Celestial Serpent', 'The Abyssal Sovereign', 'The Endless Ocean'],
+    tag: 'Zodiac Anima No. 11 · Water · an ancient celestial machine-serpent whose eight wings and endless reactor circulate an impossible ocean through its body.',
+    skill: 'Controls the field with Water: Tidal Lance fires a converging pressure beam from its jaws, Aether Current raises a vortex that drags monsters in, Coiling Deluge sends the serpent itself sweeping through groups, and World Bind coils round a pack inside a crushing cylinder of water. Its hits build Abyssal Pressure in its eight turbines; at eight, Ocean Sovereignty strengthens every power.',   // v495 JA
+    finisher: 'Drowned World', finDesc: 'The room sinks under a celestial ocean: currents circle and drag monsters in, the sea is crushed into one sphere and detonates in heavy Water damage, strengthened by every Abyssal Pressure stack.' },   // v495 JA
   pisces: { sign: 'Pisces', name: 'Leviathan', title: 'The Breaker of Chains', role: 'Liberator', realm: 'void', el: 'cosmic', gem: 'amethyst', floor: 23, opp: 'virgo',
     color: '#B9A6FF', glow: '#EAF2FF', dark: '#2A1E5C', forms: ['Twin Minnows', 'Silkfin Koi', 'Leviathan the Breaker of Chains'],
     skill: 'Breaks every chain: frees your pet from slows and curses, refills cooldowns, shatters monster shields, and its whirlpool drags monsters in.',
