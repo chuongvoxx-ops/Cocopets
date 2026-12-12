@@ -55,7 +55,8 @@ const JORM_MOVES = (() => {
     rib(Q, x0, y0, cx, cy, x1, y1, w0, w1, a, spd, col, sty, n) { n = n || 12; if (!(a > 0.01)) return; for (let i = 0; i < n; i++) { const u = i / (n - 1), v = 1 - u; RX[i] = v * v * x0 + 2 * u * v * cx + u * u * x1; RY[i] = v * v * y0 + 2 * u * v * cy + u * u * y1; RW[i] = lerp(w0, w1, u); RA[i] = a; }
       Q.lstrip(1120, n, RX, RY, RW, RA, col || COL.cyan, (spd || 1) + 100 * (sty || 0), 30); },
     strip(Q, n, a, col, spd, sty) { if (n > 1) Q.lstrip(1120, n, RX, RY, RW, RA, col || COL.cyan, (spd || 1) + 100 * (sty || 0), 30); void a; },
-    beam(Q, x0, y0, x1, y1, w, pw, seed, a) { const dx = (x1 - x0) / 2, dy = (y1 - y0) / 2, L = hypot(dx, dy); if (L > 1) Q.quad(1121, x0 + dx, y0 + dy, dx, dy, -dy / L * w, dx / L * w, '#FFFFFF', a == null ? 1 : a, pw, seed || 0, L / max(1, w)); },
+    beam(Q, x0, y0, x1, y1, w, pw, seed, a) { const Lf = hypot(x1 - x0, y1 - y0); if (Lf < 2 || !(w > 0.5)) return; const ux = (x1 - x0) / Lf, uy = (y1 - y0) / Lf, c0 = 1.2 * w, c1 = 1.6 * w, hl = (Lf + c0 + c1) / 2, hw = 1.6 * w, cx = x0 + ux * (hl - c0), cy = y0 + uy * (hl - c0);   // (v498 JA: margins round the beam so the shader feathers inside the quad)
+      Q.quad(1121, cx, cy, ux * hl, uy * hl, -uy * hw, ux * hw, '#FFFFFF', a == null ? 1 : a, pw, seed || 0, Lf / w); },
     vortex(Q, x, y, R, k, lay, spin, coll, a, sy) { if (R > 3 && a > 0.01) { Q.quad(1131, x, y, R, 0, 0, R * (sy || FSY), '#FFFFFF', a, k, spin, 0); Q.shape(1122, x, y, R, 0, 0, R * (sy || FSY), COL.cyan, a, k + 10 * (lay || 1), spin, coll || 0, 0, 1); } },
     wall(Q, x, y, R, Hh, ris, spin, pr, lay, a) { if (R > 3 && a > 0.01 && ris > 0.005) { const hh = Hh / 2 + R * FSY, E = cl(R * FSY / hh); Q.quad(1123, x, y - Hh / 2, R, 0, 0, hh, COL.cyan, a, floor(E * 999) + min(0.998, ris), spin, min(0.99, pr) + 10 * (lay || 1)); } },
     flood(Q, x, y, R, dry, dep, seed, drain, a, sy) { if (R > 4 && a > 0.01 && dry < 0.995) { Q.quad(1124, x, y, R, 0, 0, R * (sy || FSY), '#FFFFFF', a, dry, dep, seed); Q.quad(1125, x, y, R, 0, 0, R * (sy || FSY), COL.cyan, a, dry, dep, (drain ? -1 : 1) * (0.5 + (seed % 40))); } },
@@ -76,6 +77,8 @@ const JORM_MOVES = (() => {
     const glOn = () => { const G = GLJ(); try { return !!(G && G.ok()); } catch (e) { return false; } };
     const fgOpen = c => { const F = NMv().FGFX; F.flush(c); return F.begin(c, null); };
     const fgClose = c => { const F = NMv().FGFX; F.flush(c); F.begin(c, null); };
+    // (v498 JA) a power / ultimate layer that throws is skipped for that frame, but said once on the console (tests read it; never silent)
+    const WARN = new Set(), wn = (w, e) => { const k = w + ':' + (e && e.message); if (WARN.has(k) || WARN.size > 40) return; WARN.add(k); try { console.warn('Jormungandr ' + w + ': ' + (e && e.message)); } catch (e2) {} };
     const sf = X.sfx || {}, sfx = n => { try { if (sf[n]) sf[n](); } catch (e) {} };
     const note = (f, d, ty, v, f1, dl) => { try { if (sf.note) sf.note(f, d, ty, v, f1, dl); } catch (e) {} }, hiss = (d, v, f, dl) => { try { if (sf.hiss) sf.hiss(d, v, f, dl); } catch (e) {} };
     /* the voice: deep oceanic resonance, turbines, whale-like tones, pressurised release, crystal, waves (05-sfx's notes and noise) */
@@ -450,7 +453,7 @@ const JORM_MOVES = (() => {
       for (let i = 0; i < 8; i++) { const sd = i % 2 ? -1 : 1; W[i] = cl(W[i] + 0.14 * ab.bank * sd); Wl[i] += -0.22 * ab.bank * sd; }
       // the entrance: the four pairs unfold in turn (the model's own assembly runs on S.enter)
       let enter = 1; if (ab.en >= 0 && !ab.ready) { const e = ab.en; enter = sstep(1.0, 3.6, e); for (let i = 0; i < 8; i++) { const p = i >> 1, o = [3, 2, 1, 0][p] * 0.22; W[i] *= sstep(2.4 + o, 2.9 + o, e); } shape = e > 3.3 ? 'spread' : 'fold'; beat = 0.2; }
-      if (UL && inU && UL.pose) { try { const o = UL.pose(a, P, ab, dt); if (o) { shape = o.shape || shape; beat = o.beat == null ? beat : o.beat; scl = o.scale || scl; enter = o.enter == null ? enter : o.enter; } } catch (e) {} }
+      if (UL && inU && UL.pose) { try { const o = UL.pose(a, P, ab, dt); if (o) { shape = o.shape || shape; beat = o.beat == null ? beat : o.beat; scl = o.scale || scl; enter = o.enter == null ? enter : o.enter; } } catch (e) { wn('ult pose', e); } }
       // (v496 JA) speed, acceleration, climb, turns. The model keeps its own staggered strokes (each pair its pace, the bones lagging one
       // another); JA sets each pair's role on top: the Celestial pair strokes big and slow when it climbs, attacks or speeds, the Horizon
       // pair holds out broad and steady (it answers the turns and the bank), the Abyssal pair makes small quick corrections, the Seraphic
@@ -486,7 +489,7 @@ const JORM_MOVES = (() => {
       if ((ab.chgT || 0) > 0) ab.chg = min(1, ab.chg + dt / 0.55); else ab.chg = max(0, ab.chg - dt * 2.5); ab.chgL += (cl(ab.chgT || 0) - ab.chgL) * ex(5, dt);
       P.charge = ab.chg; P.chargeTo = ab.chgTo; P.chargeLevel = ab.chgL; P.machine = cl(ab.pr / 8 * 0.4 + 0.6 * actK + 0.4 * ab.chgL + 0.3 * fin); P.crest = cl(0.7 * actK + 0.3 * fin + 0.2 * decK);
       P.stretch = (1 + ab.E) * (ab.stK || 1);
-      if (UL && inU && UL.pose2) { try { UL.pose2(a, P, ab, dt); } catch (e) {} }
+      if (UL && inU && UL.pose2) { try { UL.pose2(a, P, ab, dt); } catch (e) { wn('ult pose2', e); } }
     }
 
     /* ---- the fighter's loop (20g's tick in 'fight'). Its time counts only from combat-ready (the entrance done) ---- */
@@ -609,7 +612,7 @@ const JORM_MOVES = (() => {
       if (VORT) { const V = VORT, C = CFG.curr, X0 = sx(V.x), Y0 = sy(V.y), grow = sstep(0, C.form, V.t), coll = sstep(V.dur - C.end, V.dur, V.t), R = V.R * Tz * (0.3 + 0.7 * grow) * (1 - 0.55 * coll);
         FXP.vortex(Q, X0, Y0, R, (0.6 + 0.4 * grow) * (1 - 0.3 * coll), V.k, 2.2 * V.dir, coll, 1); Q.glow(X0, Y0, R * 1.1, COL.sap, 0.25, FSY); }
       for (const f of FX) groundOne(Q, f, Tz);
-      if (UL) try { UL.drawGround(c, Q); } catch (e) {}
+      if (UL) try { UL.drawGround(c, Q); } catch (e) { wn('ult drawGround', e); }
       fgClose(c);
     }
     /* the air layer */
@@ -664,17 +667,26 @@ const JORM_MOVES = (() => {
     function pp(L, m, X0, Y0, s, yaw, tilt, a, gl, kind) { const e = PPL[PPN] || (PPL[PPN] = {}); PPN++; e.m = m; e.X = X0; e.Y = Y0; e.s = s; e.yaw = yaw || 0; e.tilt = tilt || 0; e.roll = 0; e.R = null; e.a = a; e.g = gl || 1; e.g2 = 0; e.kind = kind || 0; e.sp = 0; e.z = Y0; L.push(e); }
     function drawFx(c) {
       const Tz = T(), L = list();
-      if (UL && UL.tint) try { UL.tint(c); } catch (e) {}
+      if (UL && UL.tint) try { UL.tint(c); } catch (e) { wn('ult tint', e); }
       if (gpu() && (FX.length || L.length || VORT || ulOn())) { PARTS.length = 0; PPN = 0; const Q = fgOpen(c), parts = PARTS;
         vortAir(Q, Tz);
         for (const a of L) { actAir(Q, a, Tz, parts); trailAir(Q, a, Tz); }
         for (const f of FX) airOne(Q, f, Tz);
-        if (UL) try { UL.drawFx(c, Q, parts); } catch (e) {}
+        if (UL) try { UL.drawFx(c, Q, parts); } catch (e) { wn('ult drawFx', e); }
         fgClose(c);
-        const G = GLJ(); if (parts.length && glOn() && G && G.drawParts) { parts.sort((p, q) => p.z - q.z); c.save(); try { G.drawParts(c, parts); } catch (e) {} c.restore(); }
-        if (UL) try { UL.drawSpec(c); } catch (e) {} }
-      else if (UL) try { UL.drawFx(c); } catch (e) {}
+        const G = GLJ(); if (parts.length && glOn() && G && G.drawParts) { parts.sort((p, q) => p.z - q.z); c.save(); try { G.drawParts(c, parts); } catch (e) { wn('drawParts', e); } c.restore(); }
+        if (UL) try { UL.drawSpec(c); } catch (e) { wn('ult drawSpec', e); } }
+      else { if (!gpu()) for (const a of L) beam2D(c, a, Tz); if (UL) try { UL.drawFx(c); } catch (e) { wn('ult drawFx 2D', e); } }
     }
+    /* (v498 JA) the Tidal Lance without the painter (plain 2D canvas): the same feathered beam from layered round-capped strokes (wide and
+       faint to narrow and bright, so the sides and both ends fall off softly) and round glows at the mouth and the impact; never a box */
+    function beam2D(c, a, Tz) { const ab = a.jr, A = ab && ab.act; if (!A || A.kind !== 'lance' || !BM.on) return; const r = anc(a), m = r && r.mouth ? r.mouth : null; let mx, my;
+      if (m) { mx = m.x; my = m.y; } else { mouthW(a, MW); const P = W2S(MW.x, MW.y, MW.z); mx = P[0]; my = P[1]; } const P2 = W2S(BM.ex, BM.ey, 0), ex2 = P2[0], ey2 = P2[1], pw = BM.pw, w = Tz * (0.55 + 0.25 * pw) * (A.k >= 2 ? 1.1 : 1), lq = LQ();
+      if (!(pw > 0.02) || !isFinite(mx + my + ex2 + ey2)) return; c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+      const LY = lq < 1 ? [[1.6, 0.14, '95,212,255'], [0.55, 0.55, '235,250,255']] : [[2.2, 0.08, '40,120,240'], [1.5, 0.14, '95,212,255'], [0.95, 0.24, '170,236,255'], [0.45, 0.55, '240,252,255']];
+      for (const [k, al, col] of LY) { c.strokeStyle = `rgba(${col},${al * min(1, pw)})`; c.lineWidth = max(1, w * k); c.beginPath(); c.moveTo(mx, my); c.lineTo(ex2, ey2); c.stroke(); }
+      const glow = (x, y, R, al) => { const g2 = c.createRadialGradient(x, y, 0, x, y, R); g2.addColorStop(0, `rgba(235,250,255,${al})`); g2.addColorStop(0.4, `rgba(95,212,255,${al * 0.45})`); g2.addColorStop(1, 'rgba(40,120,240,0)'); c.fillStyle = g2; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill(); };
+      glow(mx, my, w * 1.6, 0.5 * min(1, pw)); glow(ex2, ey2, w * 2.4, 0.45 * min(1, pw)); c.restore(); }
     /* over the body: the throat's pressure, the newest turbine's flare, the mouth's charge (light only, small: the model reads on its own) */
     function drawBodyFx(c, a) { const ab = a.jr; if (!ab || !gpu()) return; const r = anc(a); if (!r) return; const al = a.alpha == null ? 1 : a.alpha, A = ab.act;
       if (!(ab.thr > 0.05) && !(ab.prT > 0.05) && !(A && A.kind === 'lance')) return; const Q = fgOpen(c), Tz = T();
@@ -685,7 +697,7 @@ const JORM_MOVES = (() => {
     function drawCine(c, W, Hh) {
       let dim = 0; for (const a of list()) if (a.jr && a.jr.en >= 0 && !a.jr.ready) dim = max(dim, 0.32 * (1 - sstep(3.4, CFG.enter, max(0, a.jr.en))));
       if (dim > 0.005) { c.save(); const gr = c.createRadialGradient(W / 2, Hh * 0.45, min(W, Hh) * 0.2, W / 2, Hh * 0.45, max(W, Hh) * 0.75); gr.addColorStop(0, `rgba(4,16,40,${dim * 0.1})`); gr.addColorStop(1, `rgba(2,10,30,${min(0.9, dim * 1.1)})`); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); c.restore(); }
-      if (UL) try { UL.drawCine(c, W, Hh); } catch (e) {}
+      if (UL) try { UL.drawCine(c, W, Hh); } catch (e) { wn('ult drawCine', e); }
     }
     /* the summon button: the time left (a sapphire arc) and the eight pressure turbines as pips (gold when Ocean Sovereignty) */
     function drawBtn(c, b) {

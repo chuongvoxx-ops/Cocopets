@@ -66,9 +66,9 @@ const JORM_GL = (() => {
   }
   /* a machined blade (along +z unit long, across y, thin in x): a platinum backing a little larger than the blade (a dark seam), the
      bevelled blade of material m, a gold spine and rim, two rivets. shape 0 broad, 1 long (pointed, curving back), 2 slender */
-  const BW = [u => 0.5 * pow(sin(PI * min(1, 0.02 + pow(u, 0.82) * 0.98)), 0.62) + 0.008, u => 0.4 * pow(sin(PI * min(1, 0.03 + pow(u, 0.7) * 0.97)), 0.85) * (1 - 0.2 * u) + 0.006, u => 0.28 * pow(sin(PI * min(1, 0.03 + pow(u, 0.75) * 0.97)), 0.8) + 0.005];
+  const BWK = 1.45, BW = [u => BWK * 0.5 * pow(sin(PI * min(1, 0.02 + pow(u, 0.82) * 0.98)), 0.62) + 0.008, u => BWK * 0.4 * pow(sin(PI * min(1, 0.03 + pow(u, 0.7) * 0.97)), 0.85) * (1 - 0.2 * u) + 0.006, u => BWK * 0.28 * pow(sin(PI * min(1, 0.03 + pow(u, 0.75) * 0.97)), 0.8) + 0.005];   // (v498 JM: broader blades that overlap into a closed wing surface: no floor showing between the feathers)
   function mblade(B, m, shp, Q, LOQ) {   // (v496 JM: a real thickness, a bevelled edge wall all round, the underside its own pearl; curvature is posed per blade)
-    const W = BW[shp], bw = u => 0.08 * sin(PI * u) + (shp === 1 ? 0.12 * u * u : 0), TH = u => (shp === 2 ? 0.09 : 0.115) * (1 - 0.45 * u), X = (q, u) => TH(u) * (0.32 + 0.68 * min(1, (1 - abs(q)) * 4));
+    const W = BW[shp], bw = u => 0.08 * sin(PI * u) + (shp === 1 ? 0.12 * u * u : 0), TH = u => (shp === 2 ? 0.12 : 0.15) * (1 - 0.45 * u), X = (q, u) => TH(u) * (0.22 + 0.78 * sqrt(max(0, 1 - q * q)));   // (v498 JM: thicker, a rounded crown across the blade: a volume that shades, not a flat card)
     const nu = Q(12), nq = Q(6), em = shp === 1 ? BLD + 0.2 : GOLD;
     B.surf((u, v) => { const q = v * 2 - 1; return [bw(u) + X(q, u), q * W(u), u]; }, nu, nq, () => m, { e: (u, v) => abs(v * 2 - 1), a: u => u });
     B.surf((u, v) => { const q = v * 2 - 1; return [bw(u) - X(q, u) * 0.55, q * W(u) * 1.02, u]; }, nu, nq, () => PRL + 0.2, { e: () => 0, a: u => u, flip: true });
@@ -80,7 +80,7 @@ const JORM_GL = (() => {
   }
 
   /* ================= the anatomy (model units; x forward, y its left, z up; the floor at z 0) ================= */
-  const HEIGHT = [0, 48, 49, 50], FACE0 = 1.62, YAWLIM = 0.75, ZL = 30;
+  const HEIGHT = [0, 48, 49, 50], FACE0 = 1.62, YAWLIM = 0.75, ZL = 30, Q34 = 0.6, BODYK = 1.25;   // (v498 JM: BODYK: a fuller body, 1.25x the v496 girth, for a solid read at fight size)
   /* (v496 JM) the 20% size increase, applied here and only here: every pose and pass takes its unit from unitOf (the 2D cel model in 02f2
      multiplies its own unit by JORM_GL.SCALE once). Anchors, bounds and emitters follow the unit */
   const SCALE = 1.2, unitOf = (size, k) => size * SCALE / HEIGHT[k];
@@ -289,7 +289,7 @@ const JORM_GL = (() => {
       latheZ(B, [[-0.1, 0.24, GOLD], [0.0, 0.34, GOLD, 1], [0.1, 0.24, GOLD]], GOLD, Q(14)); });
     M.tcore = mk(B => { gem(B, 0.36, SAP + 0.2, 1, 0.12); B.tor([0, 0, 0], 0.5, 0.07, LIQ, { seg: Q(18), rseg: 6 }); B.ell([0, 0, -0.12], [0.86, 0.86, 0.06], LIQ, { seg: Q(24), rings: Q(6) }); });   // (pass 2: a disc of water behind the blades: the turbine reads as a sapphire disc)
     M.wbone = K3((B, k) => {
-      latheZ(B, [[0, 0.36, GOLD], [0.06, 0.44, GOLD, 1], [0.14, 0.36, PRL], [0.5, 0.33, PRL], [0.53, 0.38, GOLD, 1], [0.56, 0.33, PRL], [0.85, 0.29, PRL], [0.92, 0.36, GOLD, 1], [1.0, 0.28, GOLD]], PRL, Q(12));
+      latheZ(B, [[0, 0.36, GOLD], [0.06, 0.44, GOLD, 1], [0.14, 0.36, COB + 0.2], [0.5, 0.33, COB + 0.2], [0.53, 0.38, GOLD, 1], [0.56, 0.33, COB + 0.2], [0.85, 0.29, COB + 0.2], [0.92, 0.36, GOLD, 1], [1.0, 0.28, GOLD]], COB + 0.2, Q(12));   // (v498 JM: the spar's core dark cobalt machinery under its pearl plate: contrast, depth)
       fpl(B, [[0, 0.3, 0.04], [0.05, 0.46, 0.35], [0.03, 0.43, 0.65], [0, 0.3, 0.96]], [0, 1, 0], 0.4, PRL, { nu: Q(6), th: 0.07, cup: -0.8 });
       if (k >= 2) fpl(B, [[0.05, 0.42, 0.2], [0.08, 0.55, 0.42], [0.06, 0.52, 0.62], [0.04, 0.42, 0.8]], [0, 1, 0], 0.26, PRL + 0.3, { nu: Q(5), th: 0.05, cup: -0.8 });
       if (!LOQ) for (let i = 0; i < 6; i++) for (const s2 of [1, -1]) B.ell([s2 * 0.28, 0.14, 0.2 + i * 0.12], [0.03, 0.03, 0.03], GOLD, { seg: 6, rings: 3 });
@@ -328,7 +328,7 @@ const JORM_GL = (() => {
     OUT.M = M; let nv = 0, nt = 0; eachOf(M, m => { nv += m.nv; nt += m.ntri; }); OUT.nv = nv; OUT.nt = nt; OUT.ready = true;
   }
   function eachOf(M, f) { for (const k in M) { const v = M[k]; if (Array.isArray(v)) v.forEach(m => { if (m && m.pos) f(m); }); else if (v && v.pos) f(v); } }
-  const LODPX = 560, OUTL = new Set(['vert', 'skull', 'jaw', 'laurel', 'wbone', 'thouse', 'mount', 'lfrm', 'ttip', 'rcage']);
+  const LODPX = 560, OUTL = new Set(['vcU', 'vcM', 'vcT', 'vpU', 'vpM', 'vpT', 'fl', 'fb', 'skull', 'jaw', 'laurel', 'wbone', 'thouse', 'mount', 'lfrm', 'ttip', 'rcage']);   // (v498 JM: the in-fight ink outline on the body (v496 renamed its meshes vc*/vp* and so had silently lost it) and the feathers, as Belial inks every part: each volume reads against the floor)
   function data(lo) { if (lo) return DL || (DL = { ready: false, up: false, it: null, q: 0.45 }); return D || (D = { ready: false, up: false, it: null, q: 1 }); }
   function step(ms, lo) { const d = data(lo); if (d.ready) return true; if (typeof GLM === 'undefined') return false; d.it = d.it || gen(d.q, d); const until = nowMs() + ms; while (!d.ready && nowMs() < until) d.it.next(); return d.ready; }
   /* ================= the GPU's state ================= */
@@ -395,7 +395,10 @@ const JORM_GL = (() => {
     const flow = f1(st, 'flow', max(0, num(S.flow, 0.8 + 0.15 * k + prs * 0.12 + glw * 0.8)), 3, dt, snap), rGl = num(S.reactorGlow, 0) + 0.25 * (k - 1) + pr8 * 0.8 + glw * 0.8 + sov * 0.5;
     /* ---- the heading, the hover, the lean ---- */
     const face = num(S.face, FACE0); let yawT = atan2(sin(face) / SE, cos(face));
-    if (!S.faceFree) yawT = PI / 2 + max(-YAWLIM * 1.07, min(YAWLIM * 1.07, angD(yawT, PI / 2)));   // (pass 2: +-0.8 rad: the eight wings keep facing the camera; the head turns further on its own)
+    if (!S.faceFree) yawT = PI / 2 + max(-YAWLIM * 1.07, min(YAWLIM * 1.07, angD(yawT, PI / 2)));
+    // (v498 JM) in the world (a fight) it never faces the camera square on: at least a three-quarter turn (as Belial's 0.62), to the side it
+    // last turned to, so its depth reads (near wings large, far wings foreshortened and passing behind the body); cards keep their view
+    if (!S.faceFree && S.wx != null) { const d = angD(yawT, PI / 2), sd = st.ySd || (st.ySd = d < 0 ? -1 : 1); if (d * sd < -0.25) st.ySd = -sd; yawT = PI / 2 + st.ySd * max(Q34, abs(d)); }   // (pass 2: +-0.8 rad: the eight wings keep facing the camera; the head turns further on its own)
     const yaw = fa(st, 'yaw', yawT, 3, dt, snap), yr = st.yaw0 == null || !dt ? 0 : angD(yaw, st.yaw0) / dt; st.yaw0 = yaw; const yrs = f1(st, 'yr', yr, 8, dt, snap);
     const flyT = S.fly != null ? max(6, num(S.fly, 0) * zT) : ZL, fly = f2(st, 'fly', flyT, 3, 0.85, dt, snap), flyV = f1(st, 'flyV', dt > 0 && st.fly0 != null ? (fly - st.fly0) / dt : 0, 6, dt, snap); st.fly0 = fly;
     // (v496 JM) the motion inputs for secondary motion: speed / accel / turn from the moves, else estimated from the anchor's travel
@@ -507,7 +510,7 @@ const JORM_GL = (() => {
     for (let i = 0; i < NV; i++) { const T = norm(sub(VP[i + 1], VP[i])), az = abs(dot(T, up0)), pref = add(mv(Mb, [-az, 0, 1 - az]), mul(norm(cross(T, up0)), 0.02)); let d = sub(pref, mul(T, dot(T, pref))); if (len(d) < 0.15 && VD.length) d = VD[VD.length - 1]; VD.push(norm(d)); }
     for (let pass = 0; pass < 2; pass++) for (let i = 1; i < NV - 1; i++) VD[i] = norm(add(add(VD[i - 1], mul(VD[i], 2)), VD[i + 1]));
     const nThk = SPL ? lerp(1, max(1, min(1.35, sqrt(SPL.cs / max(0.1, 0.3 * size / tile)))), pm0) : 1;   // (v496 JM: a longer head-led neck is thicker, so it reads strong)
-    const rad = i => { const s = VS[i]; if (s < neckL) return lerp(1.5, 2.15, s / neckL) * (1 + 0.04 * (k - 1)) * lerp(nThk, 1, sstep(0.7, 1, s / neckL)); if (s < neckL + chestL) return 2.45 * (1 + 0.04 * (k - 1)); const u = (s - neckL - chestL) / LB; return 2.4 * (1 - 0.76 * pow(u, 1.1)) * (1 + 0.04 * (k - 1)); };
+    const rad = i => BODYK * rad0(i), rad0 = i => { const s = VS[i]; if (s < neckL) return lerp(1.5, 2.15, s / neckL) * (1 + 0.04 * (k - 1)) * lerp(nThk, 1, sstep(0.7, 1, s / neckL)); if (s < neckL + chestL) return 2.45 * (1 + 0.04 * (k - 1)); const u = (s - neckL - chestL) / LB; return 2.4 * (1 - 0.76 * pow(u, 1.1)) * (1 + 0.04 * (k - 1)); };
     const gR = st.gR = (st.gR || 0) + dt * (1 + flow * 2.5);
     out.nB = NV; const ob = out.body; ob.length = NV;
     // (v496 JM) each vertebra: its region's core (tapered toward the next one's radius: one continuous body) and its dorsal plate, which
@@ -654,7 +657,7 @@ const JORM_GL = (() => {
   const STATS = { ms: 0, n: 0, items: 0, W: 0, H: 0, calls: 0, tris: 0, passes: 0, batches: 0 }, RES = { k: 1 };
   const PXB = [[0.6e6, 0.42e6, 0.3e6, 0.3e6], [0.42e6, 0.3e6, 0.2e6, 0.2e6], [0.35e6, 0.25e6, 0.18e6, 0.18e6]];
   const hq = () => { if (lowFx()) return false; try { return typeof GQ === 'undefined' || !GQ.level || GQ.level() === 0; } catch (e) { return true; } };
-  const budget = j => { if (hq()) return j === 2 ? 0.7e6 : 1.6e6; try { if (typeof GQ === 'undefined' || typeof arc === 'undefined' || !arc.game || arc.mode !== 'dungeon') return 1e12; return PXB[j][max(0, min(3, GQ.level() | 0))]; } catch (e) { return 1e12; } };
+  const budget = j => (j === 2 ? 0.7e6 : 1e12);   // (v498 JM: no pixel budget in fights, as Belial: the serpent's image at the same resolution as the screen (GLCAP and the quality's animaK still apply); v496's caps (0.2-0.42 Mpx at Balanced/Performance) rendered it below screen resolution: the pixelation)
   const OCC = new Float32Array(48);
   /* one GL image of a group of items laid on the canvas (box in canvas units) */
   function blit(c, items, box, Sv0, bud, opts, comp) {
@@ -773,11 +776,23 @@ const JORM_GL = (() => {
     o = o || {}; if (!usable()) return false;
     const ip = o.inst && o.inst.jmS; let S = ip;
     if (!S) { const key = 'k' + k; S = STILLS[key] || (STILLS[key] = idle(k === 3 ? 7 : k === 2 ? 4 : 1, 0)); S.t = t || 0; S.face = FACE0 + (o.flip ? -0.3 : 0); S.lanternGlow = 0.7; }
-    const r = pass(c, S, x, y, size, { alpha: o.alpha == null ? 1 : o.alpha, still: !ip && !o.live, tile: o.tile, full: !ip, bloom: ip ? 0.5 : 1 }, null);
+    if (ip && o.inst.jmOut && o.tile > 0) groundShadow(c, o.inst.jmOut, x, y, o.tile, o.alpha == null ? 1 : o.alpha);   // (v498 JM: grounded: the body's own soft shadow on the floor, under the model)
+    const r = pass(c, S, x, y, size, { alpha: o.alpha == null ? 1 : o.alpha, still: !ip && !o.live, tile: o.tile, full: !ip, bloom: ip ? 0 : 1 /* v498 JM: no bloom haze over it in fights (Belial has none): it washed the wings out into a pale see-through glow */ }, null);
     if (o.inst && ip) o.inst.jmOut = r;
     if (r && o.light !== false && size >= 60) { if (ip) glows2D(c, r, S, o.alpha == null ? 1 : o.alpha); else lights(c, r, S, o.alpha == null ? 1 : o.alpha); }   // (pass 2: in the fight its glows as plain sprites, independent of the FGFX painter's batches)
     return !!r;
   }
+  /* (v498 JM) the soft shadow the serpent casts on the floor: under each vertebra (its floor point: the anchor + its tile offset), fainter
+     and wider the higher it flies, and a broad soft shade under the wings; from the last frame's anchors (tile offsets, so the camera's
+     move does not matter). Plain canvas sprites, under the model */
+  function groundShadow(c, r, x, y, T, al) {
+    try { if (typeof glowSprite !== 'function' || typeof blitSized !== 'function' || !r.body || !r.body.length) return; const spr = glowSprite('#000000'), n = r.body.length, step = lowFx() ? 3 : 2;
+      c.save(); c.globalCompositeOperation = 'source-over';
+      for (let i = 0; i < n; i += step) { const b = r.body[i]; if (!b || !isFinite(b.tx)) continue; const h = max(0, b.tz), a = 0.42 * exp(-h * 0.24) * al, rr = (b.r || T * 0.2) * (1.4 + 0.3 * h); if (a < 0.02) continue;
+        c.globalAlpha = min(1, a); blitSized(c, spr, x + b.tx * T - rr, y + b.ty * T - rr * 0.45, rr * 2, rr * 0.9); }
+      if (r.wTip && r.wTip.length) { let x0 = 1e9, x1 = -1e9; for (const p of r.wTip) if (p) { x0 = min(x0, p.x); x1 = max(x1, p.x); } const b0 = r.body[min(n - 1, 8)], h = b0 ? max(0, b0.tz) : 2, rw = max(T, (x1 - x0) * 0.42);
+        c.globalAlpha = min(1, 0.22 * exp(-h * 0.25) * al); blitSized(c, spr, x - rw, y - rw * 0.22, rw * 2, rw * 0.44); }
+      c.restore(); } catch (e) {} }
   /* the model's own glows on the shared GPU painter: the reactor's light, the nucleus, the lit turbines, the lanterns, the eyes, the mouth */
   function lights(c, r, S, al) {
     try { const N = typeof self !== 'undefined' && self.NIDHOGG_MOVES, F = N && N.FGFX; if (!F || !F.usable() || !r || !r.reactor) return false; al = al == null ? 1 : al;

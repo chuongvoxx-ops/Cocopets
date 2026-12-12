@@ -726,12 +726,18 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       vec2 bc = vec2(x * 2.0 - tt * sp * 1.8, ys * 2.6); float bd = length(fract(bc) - 0.5), bb = step(0.86, h1(floor(bc))) * exp(-sq((bd - 0.17) / 0.045)), hl = exp(-sq((ys + 0.35) / 0.16)) * (0.5 + 0.5 * sin(x * 1.3 - tt * sp * 2.0)) * (1.0 - wk);
       float ends = smoothstep(0.0, 0.12, al) * (1.0 - smoothstep(0.82, 1.0, al)) * (1.0 - smoothstep(0.7, 1.0, ay));
       L = (mix(SA, col, 0.6) * body * (0.4 + 0.35 * st) * (1.0 - 0.35 * wk) + WB * core * (0.22 + 0.35 * st) + WB * foam * 0.55 + WB * bb * 0.5 + WB * hl * 0.25) * ends * pk; }
-    else if (v_k < 1121.5) { float pw = v_q.x, asp = max(v_q.z, 1.0), xu = u.x * 0.5 + 0.5, x = xu * asp, ys = u.y + sin(x * 1.6 - tt * 14.0 + v_q.y) * 0.12 * (0.3 + 0.7 * xu), wd = mix(0.45, 1.0, sqrt(xu)), y = ys / wd, ay = abs(y);
-      float core = exp(-y * y / (0.03 * (0.6 + 0.4 * pw))), dense = exp(-y * y / 0.16), sp2 = 0.5 + 0.5 * sin(x * 2.2 + tt * 17.0 - y * 5.0), spiral = exp(-sq((ay - 0.42 - 0.08 * sin(x * 2.5 - tt * 16.0)) / 0.09)) * (0.5 + 0.5 * sin(x * 3.0 - tt * 22.0 + y * 4.0));
-      float turb = n2(vec2(x * 4.0 - tt * 30.0, y * 3.0 + v_q.y)), edg = smoothstep(0.45, 0.9, ay) * (1.0 - smoothstep(0.9, 1.0, ay)) * smoothstep(0.5, 0.8, turb);
-      vec2 dc = vec2(x * 6.0 - tt * 38.0, y * 4.0), df = fract(dc) - 0.5; float dr = step(0.86, h1(floor(dc) + v_q.y)) * exp(-dot(df, df) / 0.012) * (1.0 - core);
-      float ends = smoothstep(0.0, 0.04, xu) * (1.0 - smoothstep(0.9, 1.0, xu)) * (1.0 - smoothstep(0.85, 1.0, ay)), bst = exp(-sq((xu - 0.97) / 0.04)) * (1.0 - smoothstep(0.3, 1.0, ay));
-      L = ((WB * core * 1.4 + mix(SA, CY, 0.6) * dense * (0.5 + 0.3 * sp2) + CY * spiral * 0.7 + WB * edg * 0.8 + WB * dr * 0.9) * ends + WB * bst * 0.6) * pw * pk; }
+    else if (v_k < 1121.5) {   // (v498 JA) a fully feathered beam: the quad carries margins (1.2 w behind the mouth, 1.6 w past the end, 1.6 w each
+      // side; FXP.beam), s = 0 at the mouth .. S at the end, in beam half-widths. Soft tapered sides, a round glow at the mouth, a soft
+      // fading end with a round splash of light, and every term reaches 0 before the quad's edge (no rectangular cut anywhere)
+      float pw = v_q.x, S = max(v_q.z, 1.0), xu = u.x * 0.5 + 0.5, s = xu * (S + 2.8) - 1.2, yq = u.y * 1.6, sn = clamp(s / S, 0.0, 1.0);
+      float wob = sin(s * 0.8 - tt * 14.0 + v_q.y) * 0.1 * (0.3 + 0.7 * sn), wd = mix(0.5, 1.0, sqrt(sn)), y = (yq + wob) / wd, ay = abs(y);
+      float core = exp(-y * y / (0.05 * (0.6 + 0.4 * pw))), dense = exp(-y * y / 0.22), sp2 = 0.5 + 0.5 * sin(s * 1.1 + tt * 17.0 - y * 5.0), spiral = exp(-sq((ay - 0.42 - 0.08 * sin(s * 1.25 - tt * 16.0)) / 0.12)) * (0.5 + 0.5 * sin(s * 1.5 - tt * 22.0 + y * 4.0));
+      float turb = n2(vec2(s * 2.0 - tt * 30.0, y * 3.0 + v_q.y)), edg = exp(-sq((ay - 0.68) / 0.16)) * smoothstep(0.45, 0.8, turb);
+      vec2 dc = vec2(s * 3.0 - tt * 38.0, y * 4.0), df = fract(dc) - 0.5; float dr = step(0.86, h1(floor(dc) + v_q.y)) * exp(-dot(df, df) / 0.012) * (1.0 - core) * exp(-ay * ay / 0.7);
+      float body = smoothstep(-0.4, 1.0, s) * (1.0 - smoothstep(S - 1.6, S + 0.4, s)) * (1.0 - smoothstep(0.7, 1.3, ay));
+      float d0 = s * s + yq * yq, mth = exp(-d0 / 0.35) * 0.7 + exp(-d0 / 0.08) * 0.5, ds = s - S, d1 = ds * ds * 0.8 + yq * yq, imp = exp(-d1 / 0.6) * 0.5 + exp(-d1 / 0.15) * 0.3;
+      float win = smoothstep(-1.2, -0.4, s) * (1.0 - smoothstep(S + 0.9, S + 1.6, s)) * (1.0 - smoothstep(0.75, 1.0, abs(u.y)));
+      L = ((WB * core * 0.8 + mix(SA, CY, 0.6) * dense * (0.45 + 0.3 * sp2) + CY * spiral * 0.55 + CY * edg * 0.5 + WB * dr * 0.8) * body + mix(CY, WB, 0.6) * mth + mix(CY, WB, 0.45) * imp) * win * pw * pk; }
     else if (v_k < 1122.5) { float lay = floor(v_q.x / 10.0 + 0.001), k = v_q.x - lay * 10.0, sd = v_q.y < 0.0 ? -1.0 : 1.0, spd = abs(v_q.y), rr = r / max(0.05, 1.0 - 0.5 * v_q.z), lr = log(max(rr, 0.03));
       float arms = pow(0.5 + 0.5 * sin(3.0 * (an * sd - tt * spd) + 6.0 * lr + 1.5 * n2(u * 3.0 + tt * 0.3)), 3.0), arms2 = lay > 1.5 ? pow(0.5 + 0.5 * sin(4.0 * (-an * sd - tt * spd * 1.3) + 5.0 * lr + 2.0), 4.0) * 0.6 : 0.0;
       float rim = exp(-sq((rr - 0.88) / 0.06)) * (0.6 + 0.6 * n2(vec2(an * 8.0 - tt * spd * sd * 1.5, tt))), inw = exp(-sq((fract(rr * 4.0 + tt * 1.1) - 0.5) / 0.1)) * arms * 0.5, thr = exp(-rr * rr / 0.03) * (0.5 + 0.5 * n2(u * 9.0 + tt * 3.0));
@@ -752,12 +758,12 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       float surf = exp(-sq((u.y + 1.0) / 0.22)) * (0.4 + 0.8 * caus(vec2(u.x * 3.0, u.y * 6.0) + vec2(tt * 0.1, 0.0), tt * 0.5)) * ov; vec2 bc = vec2(u.x * 9.0, u.y * 6.0 + tt * 0.9); float bd = length(fract(bc) - 0.5), bub = step(0.93, h1(floor(bc))) * exp(-sq((bd - 0.12) / 0.03)), sil = 0.0;
       if (v_q.z > 0.01) { for (int i = 0; i < 2; i++) { float fi = float(i), px = fract(tt * 0.015 * (1.0 + fi) + fi * 0.43) * 3.0 - 1.5, py = -0.55 + fi * 0.35 + 0.05 * sin(tt * 0.3 + fi), e = length(vec2((u.x - px) / 0.32, (u.y - py + 0.04 * sin((u.x - px) * 9.0 + tt)) / 0.06)); sil += exp(-sq((e - 1.0) / 0.15)) * 0.3; } sil *= v_q.z; }
       L = (SA * sh * 0.16 + CY * bub * 0.22 + SA * sil) * und + CY * lin * 0.35 + CY * surf * 0.2; }   // v496 JA: sapphire, restrained (no white wash)
-    else if (v_k < 1127.5) { float ag = clamp(v_q.x, 0.0, 1.0), yb = u.y * 0.5 + 0.5, ax = abs(u.x), top = 1.0 - sin(3.1416 * min(1.0, ag * 1.4)) * (0.75 + 0.25 * n2(vec2(u.x * 6.0, v_q.y))), prof = 1.0 - smoothstep(0.55, 1.0, ax);
-      float sheet = smoothstep(top - 0.05, top + 0.12, yb) * prof * (0.5 + 0.5 * ax), lp = exp(-sq((yb - top) / 0.035)) * prof; vec2 dc = vec2(u.x * 5.0, (yb - top) * 6.0 + ag * 4.0), df = fract(dc) - 0.5;
+    else if (v_k < 1127.5) { float ag = clamp(v_q.x, 0.0, 1.0), yb = u.y * 0.5 + 0.5, ax = abs(u.x), top = max(0.14, 1.0 - sin(3.1416 * min(1.0, ag * 1.4)) * (0.75 + 0.25 * n2(vec2(u.x * 6.0, v_q.y)))) /* v498 JA: the lip never reaches the quad's top */ + 0.42 * ax * ax /* v498 JA: a domed crown, never a flat top */, prof = 1.0 - smoothstep(0.35, 0.95, ax);
+      float sheet = smoothstep(top - 0.05, top + 0.12, yb) * prof * (0.5 + 0.5 * ax), lp = exp(-sq((yb - top) / 0.05)) * prof * 0.8; vec2 dc = vec2(u.x * 5.0, (yb - top) * 6.0 + ag * 4.0), df = fract(dc) - 0.5;
       float drp = step(0.8, h1(floor(dc) + v_q.y)) * exp(-dot(df, df) / 0.02) * step(yb, top) * (1.0 - smoothstep(0.0, 0.5, top - yb));
-      L = (mix(SA, CY, 0.7) * sheet * 0.45 + WB * lp * 0.85 + WB * drp * 0.8) * (1.0 - smoothstep(0.6, 1.0, ag)) * (1.0 - smoothstep(0.9, 1.0, yb)) * pk; }
+      L = (mix(SA, CY, 0.7) * sheet * 0.45 + WB * lp * 0.85 + WB * drp * 0.8) * (1.0 - smoothstep(0.6, 1.0, ag)) * (1.0 - smoothstep(0.62, 1.0, yb)) * (1.0 - smoothstep(0.8, 1.0, ax)) * pk; }   // v498 JA: a soft foot, soft sides
     else if (v_k < 1128.5) { float fr = v_q.x, band = exp(-sq((r - fr) / 0.035)), e1 = exp(-sq((r - fr * 0.82) / 0.025)) * 0.5, e2 = exp(-sq((r - fr * 0.66) / 0.02)) * 0.25, wob = n2(vec2(an * 10.0, tt * 3.0 + v_q.y)), shim = step(r, fr) * exp((r - fr) / 0.12) * 0.25 * (0.5 + 0.5 * sin(r * 60.0 - tt * 10.0));
-      L = (WB * band * (0.7 + 0.5 * wob) + CY * e1 + SA * e2 + CY * shim) * v_q.z * (1.0 - smoothstep(0.94, 1.0, r)); }
+      L = (WB * band * (0.7 + 0.5 * wob) + CY * e1 + SA * e2 + CY * shim) * v_q.z * (1.0 - smoothstep(0.8, 1.0, r)) * (1.0 - smoothstep(0.82, 1.0, fr) * 0.6); }   // v498 JA: the ring fades out before the disc's edge
     else if (v_k < 1129.5) { float ag = clamp(v_q.x, 0.0, 1.0), md = mod(v_q.z, 10.0), dn = floor(v_q.z / 10.0 + 0.001) / 9.0, s = 0.0;
       for (int i = 0; i < 3; i++) { float fi = float(i); vec2 p = md < 0.5 ? u * (5.0 + fi * 4.0) / (0.2 + 0.8 * ag) + v_q.y * (fi + 1.0) : md < 1.5 ? u * (5.0 + fi * 3.0) + vec2(v_q.y * (fi + 1.0), tt * (0.6 + 0.3 * fi)) : u * (6.0 + fi * 4.0) + vec2(v_q.y + sin(tt * 0.3 + fi) * 0.5, tt * 0.12);
         vec2 gi = floor(p), gf = fract(p) - 0.5 - (vec2(h1(gi + 2.0), h1(gi + 5.0)) - 0.5) * 0.5; float on = step(1.0 - dn * 0.5, h1(gi + fi * 13.0)), d2 = dot(gf, gf);

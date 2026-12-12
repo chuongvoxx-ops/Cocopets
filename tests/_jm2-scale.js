@@ -3,7 +3,7 @@
 // size; world-tile fields are not scaled (a body following a world path lands on the same tiles); the 2D cel model's every path point is
 // exactly 1.2x v495's. Any double application would show 1.44. usage: node tests/_jm2-scale.js [gitref=HEAD]
 const fs = require('fs'), path = require('path'), vm = require('vm'), cp = require('child_process');
-const REF = process.argv[2] || 'HEAD', ROOT = path.join(__dirname, '..'), JS = f => path.join(ROOT, 'src/js', f), old = f => cp.execSync(`git show ${REF}:src/js/${f}`, { cwd: ROOT, maxBuffer: 1 << 26 }).toString();
+const REF = process.argv[2] || '7095c01' /* v495, the last build before the 1.2x */, ROOT = path.join(__dirname, '..'), JS = f => path.join(ROOT, 'src/js', f), old = f => cp.execSync(`git show ${REF}:src/js/${f}`, { cwd: ROOT, maxBuffer: 1 << 26 }).toString();
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } };
 const base = () => ({ console, Math, Float32Array, Float64Array, Uint16Array, Uint32Array, Int32Array, Set, Map, Object, Array, performance: { now: () => 0 } });
 const load = model => { const ctx = base(); vm.createContext(ctx); vm.runInContext([fs.readFileSync(JS('20k5uz-gl-mesh.js'), 'utf8'), fs.readFileSync(JS('02f7-raziel-model.js'), 'utf8'), model].join('\n') + '\nthis.J = JORM_GL;', ctx); return ctx.J; };
@@ -17,7 +17,7 @@ for (const ev of [1, 4, 7]) {
   const PA = pts(a), PB = pts(b); let worst = 0, n = 0, wk = '';
   for (const kk in PA) { if (!PB[kk]) continue; const ax = PA[kk].x - X0, ay = PA[kk].y - Y0, bx = PB[kk].x - X0, by = PB[kk].y - Y0; const e = Math.max(Math.abs(bx - 1.2 * ax), Math.abs(by - 1.2 * ay)); if (e > worst) { worst = e; wk = kk; } n++; }
   ok(worst < 1e-6, `form ev${ev}: ${n} anchors at 1.2x (worst ${worst.toExponential(2)} px at ${wk})`);
-  ok(Math.abs(b.unit / a.unit - 1.2) < 1e-9 && Math.abs(b.bodyLenT / a.bodyLenT - 1.2) < 1e-9 && Math.abs(b.body[3].r / a.body[3].r - 1.2) < 1e-9, `form ev${ev}: unit ${(b.unit / a.unit).toFixed(6)} bodyLen ${(b.bodyLenT / a.bodyLenT).toFixed(6)} radius ${(b.body[3].r / a.body[3].r).toFixed(6)}`);
+  ok(Math.abs(b.unit / a.unit - 1.2) < 1e-9 && Math.abs(b.bodyLenT / a.bodyLenT - 1.2) < 1e-9 && Math.abs(b.body[3].r / a.body[3].r - 1.2 * 1.25) < 1e-9 /* (v498 JM: the girth 1.25x on top, a design change (BODYK), not a scale) */, `form ev${ev}: unit ${(b.unit / a.unit).toFixed(6)} bodyLen ${(b.bodyLenT / a.bodyLenT).toFixed(6)} radius ${(b.body[3].r / a.body[3].r).toFixed(6)}`);
   // the drawn extent (bounding box of every anchor, wing tips included): ~1.2x (tips vary a little: v496 varies each feather's length)
   const ext = o => { const xs = [], ys = []; for (const p of Object.values(pts(o)).concat(o.wTip)) { xs.push(p.x); ys.push(p.y); } return [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)]; };
   const ea = ext(a), eb = ext(b); console.log(`ev${ev} extent v495 ${ea.map(v => v.toFixed(1))} v496 ${eb.map(v => v.toFixed(1))} ratio ${(eb[0] / ea[0]).toFixed(3)} x ${(eb[1] / ea[1]).toFixed(3)}`);
