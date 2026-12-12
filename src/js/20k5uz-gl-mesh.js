@@ -1229,7 +1229,8 @@ void main() {
     vec3 jGold=(g0*(0.28+0.6*jDif)*jKEY*0.6+jF0*mix(jEv,vec3(dot(jEv,vec3(0.33)))*vec3(1.0,0.84,0.62),0.5)*1.45*jOc+vec3(1.0,0.92,0.78)*(pow(jSb,70.0)*3.0+pow(jSb,9.0)*0.4)+jRim*0.3)*1.4+vec3(0.3,0.2,0.08);
     if(id==1660){float und=step(0.15,jF)*step(jF,0.25),eng=step(0.25,jF),gr=vn(L.xy*13.0+L.z*6.0)*0.05;
     vec3 alb=vec3(0.95,0.96,0.98)*(und>0.5?0.78:1.0)*mix(vec3(1.02,0.98,0.96),vec3(0.9,0.97,1.06),0.5+0.5*sin(jNV*5.0+L.z*1.7+L.x));
-    vec3 c=alb*((0.12+0.7*jDif)*jKEY*(1.0-gr)+jAmb*1.45+0.04*jOc)+jEv*(0.06+0.7*jFr)*jOc+vec3(0.96,0.99,1.0)*(pow(jSb,80.0)*1.6+pow(jSb,10.0)*0.3)+mix(vec3(0.75,0.85,1.0),vec3(1.0,0.95,0.92),jNV)*pow(1.0-jNV,2.0)*0.22+jRim*0.4;
+    float jCv=0.3+0.7*clamp(ao,0.0,1.0),jMn=vn(L.xy*31.0+L.z*17.0),jRg=0.55+0.45*vn(L.yz*5.0+L.x*3.0);vec3 jN2=normalize(n+(vec3(jMn,vn(L.zx*29.0),vn(L.xy*23.0+5.0))-0.5)*0.12);float jSb2=max(dot(2.0*max(0.001,dot(jN2,uV))*jN2-uV,uLK),0.0)*jSh;   // v496 JM: cover / cavity from the plate's aux, micro-relief, roughness varying across the ceramic
+    vec3 c=alb*((0.12+0.7*jDif)*jKEY*(1.0-gr)*mix(0.55,1.0,jCv)+jAmb*1.45*jCv+0.04*jOc)+jEv*(0.06+0.7*jFr)*jOc*jCv+vec3(0.96,0.99,1.0)*(pow(jSb2,40.0+80.0*jRg)*(1.0+1.2*jRg)+pow(jSb,10.0)*0.3)*jCv+vec3(1.0)*pow(jSb,300.0)*2.5*jCv+mix(vec3(0.75,0.85,1.0),vec3(1.0,0.95,0.92),jNV)*pow(1.0-jNV,2.0)*0.22+jRim*0.4;
     if(eng>0.5&&uLow<0.5){vec2 q=vec2(L.x*3.0+L.y*2.3,L.z*3.0+L.y*0.7);float wv=abs(fract(q.y*1.6+0.22*sin(q.x*5.0))-0.5),ln=smoothstep(0.045,0.015,wv)*step(0.35,vn(floor(q*1.3)+0.5)),dt2=smoothstep(0.07,0.03,length(fract(q*2.2)-0.5))*step(0.7,hs(floor(q*2.2))),fil=max(ln,dt2*0.8);
     c=mix(c,jGold*0.95,fil*0.85);c+=CY*fil*(0.05+0.3*jG2);}
     jC=mix(c*2.0+vec3(0.3,0.38,0.5)*0.25+SA*pow(1.0-jNV,2.0)*0.15,jGold,jEd*(1.0-und));}
@@ -1239,15 +1240,15 @@ void main() {
     if(rib>0.5&&uLow<0.5){float rb=abs(fract(L.z*9.0+L.x*2.0)-0.5);c*=0.7+0.45*smoothstep(0.1,0.3,rb);c+=CY*smoothstep(0.07,0.0,rb)*(0.04+0.35*jG2);}
     if(rec>0.5){float fl=vn(vec2(L.z*1.5-jT*0.8,atan(L.y,L.x)*2.0));c=c*0.25+mix(SA*0.6,CY,fl)*(0.45+0.3*jG+0.5*jG2)*(0.8+0.25*sin(jT*2.0+L.z*3.0));}
     jC=c;}
-    if(id==1663){float rib=step(0.15,jF),br=vn(vec2(L.x*30.0,L.z*30.0+L.y*20.0));vec3 T0=vec3(0.1,0.17,0.32)*(0.85+0.25*br),TF=T0+(vec3(0.7,0.8,0.95)-T0)*jFr;
-    vec3 c=T0*(0.15+0.6*jDif)*jKEY*0.6*jOc+TF*jEv*0.9*jOc+vec3(0.8,0.9,1.0)*pow(jSb,30.0)*0.8+jRim*0.3;
+    if(id==1663){float rib=step(0.15,jF),br=vn(vec2(L.x*30.0,L.z*30.0+L.y*20.0)),jCv=0.25+0.75*clamp(ao,0.0,1.0);vec3 T0=vec3(0.05,0.09,0.2)*(0.85+0.25*br),TF=T0+(vec3(0.6,0.7,0.88)-T0)*jFr;   // v496 JM: darker internals, cavity
+    vec3 c=(T0*(0.15+0.6*jDif)*jKEY*0.6*jOc+TF*jEv*0.9*jOc+vec3(0.8,0.9,1.0)*pow(jSb,30.0)*0.8)*jCv+jRim*0.25;
     if(rib>0.5&&uLow<0.5){float rb=abs(fract(L.x*7.0+L.z*7.0)-0.5);c*=0.75+0.4*smoothstep(0.08,0.25,rb);c+=CY*smoothstep(0.05,0.0,rb)*(0.05+0.3*jG+0.3*jG2);}
     jC=c+SA*0.04*jG;}
-    if(id==1664){float s=uKind>1.5?abs(ao/uKind-0.21)*6.0:ao+uKind,e2=abs(edge*2.0-1.0),w1=vn(vec2(s*7.0-jT*1.3,edge*2.5)),w2=vn(vec2(s*17.0-jT*3.1,edge*4.0+7.0)),fq=clamp(jG2*0.45,0.0,1.0),fl=mix(w1,w2,fq*0.6+0.2),crest=smoothstep(0.62,0.9,fl);
+    if(id==1664){float jKb=floor(uKind/1000.0),jKt=max(1.0,uKind-jKb*1000.0),s=uKind>1.5?abs((jKb+ao)/jKt-0.27)*6.0:ao+uKind,e2=abs(edge*2.0-1.0),wq=vn(vec2(s*3.0-jT*0.7,edge*1.5+3.0)),w1=vn(vec2(s*7.0-jT*1.3+wq*1.6,edge*2.5+wq)),w2=vn(vec2(s*17.0-jT*3.1+w1*1.2,edge*4.0+7.0)),fq=clamp(jG2*0.45,0.0,1.0),fl=mix(w1,w2,fq*0.6+0.2),crest=smoothstep(0.62,0.9,fl);   // v496 JM: the vertebra's index from the batch (base*1000 + count), domain-warped turbulent flow
     vec2 bq=vec2(s*26.0-jT*4.0,edge*3.0);float bub=step(0.93,hs(floor(bq)))*smoothstep(0.35,0.1,length(fract(bq)-0.5));
     vec3 c=mix(SA*0.75,SA*1.25+CY*0.2,0.3+0.6*fl)+CY*crest*(0.6+0.6*fq)+WH*(crest*crest*0.45+bub*0.7)*(0.5+fq);
     c*=(0.95+0.3*jG+0.3*jG2)*(1.0-0.4*smoothstep(0.6,1.0,e2));c+=vec3(0.9,0.97,1.0)*pow(jSb,40.0)*0.5;jC=c;}
-    if(id==1665)jC=mix(SA*1.2,WH,0.25+0.55*jNV*jNV)*(1.1+0.4*jG+0.5*jG2)*(0.94+0.06*sin(jT*5.0))+vec3(1.0)*pow(jSb,60.0)*2.0;
+    if(id==1665){float jPu=smoothstep(0.035,0.012,abs(L.x-3.12))*smoothstep(0.2,0.05,abs(L.z-0.61));jC=mix(SA*1.2,WH,0.25+0.55*jNV*jNV)*(1.1+0.4*jG+0.5*jG2)*(0.94+0.06*sin(jT*5.0))*(1.0-0.75*jPu)+vec3(1.0)*pow(jSb,60.0)*2.0;}   // v496 JM: a narrow slit pupil
     if(id==1666){float nuc=step(0.15,jF)*step(jF,0.25),shl=step(0.25,jF);vec3 rf=refract(-uV,n,0.7),p1=L*1.1+rf*0.6;
     float w1=vn(p1.xy*2.2+p1.z*1.6+vec2(0.0,-jT*0.3)),cau=pow(1.0-abs(sin((p1.x+p1.y*0.7+w1*2.0)*4.0-jT*1.2)),6.0),dep=clamp(0.3+0.7*jNV,0.0,1.0),ec,ev=env(jR,0.04,ec);
     vec3 c=mix(vec3(0.3,0.7,1.3),vec3(0.04,0.16,0.62),dep*0.75)*(0.7+0.4*w1)*(0.6+0.5*max(0.0,jNL*0.5+0.5))+(ev*(0.04+0.9*pow(1.0-jNV,4.0))+pow(max(0.0,dot(n,normalize(uLK+uV))),220.0)*10.0*max(0.0,jNL))*vec3(0.95,1.0,1.05);

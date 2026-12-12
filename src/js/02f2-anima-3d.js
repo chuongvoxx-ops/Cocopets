@@ -743,13 +743,14 @@ const Anima3D = (() => {
      Horizon wide, Abyssal down, Seraphic behind) of pearl blades tipped with sapphire, turbines at their roots, lanterns on chains. Its
      pose comes from the fight (o.inst.jmS: path, fly, wings, jaw, reactor, pressure) or rest */
   MODELS.aquarius = (k, t, o) => {
-    const PZ = (o.inst && o.inst.jmS) || {}, s = [1, 1.03, 1.06][k - 1], G = 110 / 48, br = Math.sin(t * 0.9), uT = (o.tile || R.u * 110 / 2.6) / R.u, prs = Math.max(0, Math.min(8, PZ.pressure || 0));
+    const PZ = (o.inst && o.inst.jmS) || {}, s = [1, 1.03, 1.06][k - 1], G = 110 / 48 * (typeof JORM_GL !== 'undefined' ? JORM_GL.SCALE : 1.2) /* v496 JM: the 20% size increase, once (the constant lives in 02f9) */, br = Math.sin(t * 0.9), uT = (o.tile || R.u * 110 / 2.6) / R.u, prs = Math.max(0, Math.min(8, PZ.pressure || 0));
     const PE = { col: '#F4F7FC', shade: '#BCC8DA', hi: '#FFFFFF', line: '#26365A' }, GD = { col: '#E8BE62', shade: '#A97E2C', hi: '#FFF0B8', line: '#5A3C10' }, SAP = { col: '#4A9BFF', shade: '#1F4AB0', hi: '#CFEFFF', line: '#0B2050' }, W = (st, x) => Object.assign({}, st, x);
-    const zl = (PZ.fly != null ? Math.max(14, PZ.fly * uT) : 30 * G) + br * 0.8, L0 = [-0.8 * G, 0, zl + 0.5 * G], RC = [1.75 * G, 0, zl - 0.3 * G], CB = [-1.05 * G, 0, zl - 4.1 * G];
+    const zl = (PZ.fly != null ? Math.max(14, PZ.fly * uT) : 30 * G) + br * 0.8 * G * 48 / 110 /* v496 JM: the breath scales with the model */, L0 = [-0.8 * G, 0, zl + 0.5 * G], RC = [1.75 * G, 0, zl - 0.3 * G], CB = [-1.05 * G, 0, zl - 4.1 * G];
     // the lower body: its own S-coil, or the fight's path (world tiles from the anchor -> model units for this view)
     const RK = [[0, 0, 0], [1.5, -3.5, -2], [3, -8.5, -4.2], [2.6, -11, -7.2], [0.5, -9, -10], [-1.5, -3, -11.4], [-1.2, 3.5, -12.4], [0.8, 9, -14.2], [2.6, 10.6, -17.2], [2.4, 7, -20.2], [1.2, 1, -21.6], [1.8, -4.5, -22], [3.4, -8, -20.6], [4.2, -9, -17.4]];   // (v495 JM pass 2: the GPU model's bolder S, two loops)
-    const body = [], usePath = Array.isArray(PZ.path) && PZ.path.length > 2 && (PZ.pathMix || 0) > 0.5;
-    if (usePath) { body.push(CB); for (let i = 1; i < PZ.path.length; i++) { const p = PZ.path[i], X = (p[0] || 0) * uT, Y = -(p[1] || 0) * uT * 1.6; body.push([X * R.sy - Y * R.cy, X * R.cy + Y * R.sy, Math.max(1, (p[2] || 0) * uT - 4 * G)]); } }
+    const SPL = PZ.pathHead && typeof JORM_GL !== 'undefined' && JORM_GL.splitPath ? JORM_GL.splitPath(PZ) : null, PTH = SPL ? SPL.low : PZ.path;   // (v496 JM: a head-led path (api v3): the body from the chest on)
+    const body = [], usePath = Array.isArray(PTH) && PTH.length > 2 && (PZ.pathMix || 0) > 0.5;
+    if (usePath) { body.push(CB); for (let i = 1; i < PTH.length; i++) { const p = PTH[i], X = (p[0] || 0) * uT, Y = -(p[1] || 0) * uT * 1.6; body.push([X * R.sy - Y * R.cy, X * R.cy + Y * R.sy, Math.max(1, (p[2] || 0) * uT - 4 * G)]); } }
     else for (let i = 0; i <= 24; i++) { const u = i / 24, f = u * (RK.length - 1), j = Math.min(RK.length - 2, Math.floor(f)), v = f - j, a = RK[j], b = RK[j + 1], wv = Math.sin(u * 10 - t * 2) * 0.9 * u; body.push([CB[0] + (a[0] + (b[0] - a[0]) * v) * G, CB[1] + ((a[1] + (b[1] - a[1]) * v) * 1.2 + wv) * G, Math.max(1.5, CB[2] + (a[2] + (b[2] - a[2]) * v) * G)]); }
     const nb = body.length - 1, bw = u => 2.4 * G * s * (1 - 0.74 * Math.pow(u, 1.1)), bands = (seg, w0) => c => { const sp = seg.map(P); for (let i = 1; i < sp.length; i++) { const a = sp[i - 1], b = sp[i], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, wd = w0(i) * R.u;
       c.strokeStyle = 'rgba(232,190,98,.95)'; c.lineWidth = Math.max(0.8, R.u * 0.9); c.beginPath(); c.moveTo(b[0] - dy / l * wd, b[1] + dx / l * wd); c.lineTo(b[0] + dy / l * wd, b[1] - dx / l * wd); c.stroke();
@@ -758,7 +759,9 @@ const Anima3D = (() => {
     { const tp = body[nb], d = norm(sub(body[nb], body[nb - 1])); blob([add(tp, [0, 0, 1.2 * G]), add(tp, mul(d, 5 * G)), add(tp, [0, 0, -1.2 * G])], W(SAP, { z: -0.5, sharp: true })); }
     // the neck (a swan's S) and the head: the long skull, the jaw, horns, crest blades, narrow sapphire eyes
     const hd = PZ.head || {}, jaw = Math.max(0, Math.min(1, (PZ.jaw || 0) + (PZ.cry || 0) * 0.6)), NB = [-0.9 * G, 0, zl + 3.9 * G];
-    const F = frame([3 * G, 0, zl + 14.5 * G + br * 0.4], 0.62 + (hd.yaw || 0) + Math.sin(t * 0.5) * 0.12, -0.18 + (hd.pitch || 0), 0), at = F.at, hk = 1.6 * G * s;
+    const m2 = p => { const X = (p[0] || 0) * uT, Y = -(p[1] || 0) * uT * 1.6; return [X * R.sy - Y * R.cy, X * R.cy + Y * R.sy, (p[2] || 0) * uT - 4 * G]; }, HC0 = [3 * G, 0, zl + 14.5 * G + br * 0.4 * G * 48 / 110];
+    const HC = SPL && SPL.neck.length > 1 ? (() => { const h = m2(SPL.neck[0]), c = m2(SPL.low[0]), u = Math.max(0, Math.min(1, PZ.pathMix || 0)); return HC0.map((v, q) => v + (h[q] + NB[q] - c[q] - v) * u); })() : HC0;   // (v496 JM: the head follows JA's head point, carried onto the chest top like the GPU model)
+    const F = frame(HC, 0.62 + (hd.yaw || 0) + Math.sin(t * 0.5) * 0.12, -0.18 + (hd.pitch || 0), 0), at = F.at, hk = 1.6 * G * s;
     tube(bez3(NB, add(NB, [-1.4 * G, 0, 7 * G]), sub(F.c, F.dir(4.4 * G, 0, 1.2 * G)), F.c, 10), u => (1.8 - 0.45 * u) * G * s, W(PE, { z: 0.5, inner: bands(bez3(NB, add(NB, [-1.4 * G, 0, 7 * G]), sub(F.c, F.dir(4.4 * G, 0, 1.2 * G)), F.c, 10), i => (1.8 - 0.045 * i) * G * s) }));
     [-1, 1].forEach(q => { tube(bez3(at(0.2 * hk, q * 0.55 * hk, 0.9 * hk), at(-1.6 * hk, q * 0.9 * hk, 1.5 * hk), at(-3.2 * hk, q * 1.2 * hk, 2.4 * hk), at(-3.6 * hk, q * 1.3 * hk, 3.4 * hk), 6), u => (0.2 - 0.18 * u) * hk, W(PE, { z: 1, hi: '#FFFFFF' }));
       tube([at(0, q * 0.86 * hk, 0.1 * hk), at(-1.4 * hk, q * 1.3 * hk, -0.1 * hk), at(-2.3 * hk, q * 1.6 * hk, 0.5 * hk)], u => (0.14 - 0.12 * u) * hk, W(PE, { z: 1 })); });

@@ -911,7 +911,7 @@ const AnimaArt = (() => {
     const dpr = 2, w = Math.round(px * 1.3), h = Math.round(px * 1.3); cv = document.createElement('canvas'); cv.width = w * dpr; cv.height = h * dpr;
     const c = cv.getContext('2d'); c.scale(dpr, dpr);
     const fy = h * 0.86; c.fillStyle = 'rgba(20,10,40,.22)'; c.beginPath(); c.ellipse(w / 2, fy, px * 0.34, px * 0.065, 0, 0, TAU); c.fill();
-    draw(c, id, k, w / 2, fy, px * (id === 'aquarius' ? 0.66 : 0.78) /* v495 JM: the eight wings fit the square */, 0.7, { dpr, bloom: o.bloom == null ? px * 0.06 : o.bloom, aura: o.aura, yaw: 0.42 });
+    draw(c, id, k, w / 2, fy, px * (id === 'aquarius' ? 0.55 : 0.78) /* v495 JM: the eight wings fit the square; v496 JM: 0.66 / 1.2, the model itself now 1.2x: the same frame */, 0.7, { dpr, bloom: o.bloom == null ? px * 0.06 : o.bloom, aura: o.aura, yaw: 0.42 });
     stills.set(key, cv); return cv;
   }
   function picture(id, k, px) { const key = id + k + '|' + px; let u = pics.get(key); if (u) return u; u = still(id, k, px).toDataURL(); pics.set(key, u); return u; }
