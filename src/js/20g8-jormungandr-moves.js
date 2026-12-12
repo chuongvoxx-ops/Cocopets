@@ -557,7 +557,7 @@ const JORM_MOVES = (() => {
     /* the anchors: the model's (canvas px), else an estimate from the rig (the same shape: mouth, head, reactor, nucleus, laurel, turb, wTip, lant, tailTip) */
     function anc(a) { const r = a.jmOut; if (r && r.mouth && r.turb && r.turb.length === 8) return r; return est(a); }
     const WA = [[0.18, -0.2, -0.95, 1.15], [0.17, -0.08, -0.15, 1.35], [0.15, 0.06, 0.6, 0.85], [0.1, -0.14, -0.55, 0.95]];
-    function est(a) { const ab = a.jr; if (!ab) return null; const E = ab.E || (ab.E = { mouth: { x: 0, y: 0, dx: 1, dy: 0 }, mouthT: { x: 0, y: 0, z: 0 }, head: { x: 0, y: 0 }, reactor: { x: 0, y: 0, r: 1 }, nucleus: { x: 0, y: 0, r: 1 }, laurel: { x: 0, y: 0, r: 1 },
+    function est(a) { const ab = a.jr; if (!ab) return null; const E = ab.EA || (ab.EA = { /* v496b: not ab.E (the rig's stretch number) */ mouth: { x: 0, y: 0, dx: 1, dy: 0 }, mouthT: { x: 0, y: 0, z: 0 }, head: { x: 0, y: 0 }, reactor: { x: 0, y: 0, r: 1 }, nucleus: { x: 0, y: 0, r: 1 }, laurel: { x: 0, y: 0, r: 1 },
         turb: [], wTip: [], wRoot: [], lant: [], tailTip: { x: 0, y: 0 }, droplet: { x: 0, y: 0 }, unit: 1, est: true });
       if (!E.turb.length) for (let i = 0; i < 8; i++) { E.turb.push({ x: 0, y: 0, ang: 0, r: 1, lit: 0 }); E.wTip.push({ x: 0, y: 0 }); E.wRoot.push({ x: 0, y: 0 }); if (i < 6) E.lant.push({ x: 0, y: 0, g: 0 }); }
       const Tz = T(), h = sizeT(a), u = h * Tz, P = a.jmS || {}, cx = sx(a.x), cy = sy(a.y) - ab.alt * Tz, fs = sin(ab.face) >= 0 ? 1 : -1;
