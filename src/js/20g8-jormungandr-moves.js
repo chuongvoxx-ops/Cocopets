@@ -37,8 +37,8 @@ const JORM_MOVES = (() => {
   /* the numbers: damage x P (the pet's attack x ANIMA_POWER[form]) x formK; [a, b, c] by form */
   const CFG = {
     life: 30, enter: 4.2, formK: [1.2, 1.15, 1.0], fight: 1.4, k: 1,
-    body: { len: 3.0, fly: 0.72, neck: 0.32 },
-    move: { fly: 5.2, cruise: 2.4, acc: 2.2, arrive: 1.4, up: 2.0, maxR: 4.6, maxRy: 3.2, keep: 2.1 },
+    body: { len: 3.0, fly: 0.2, neck: 0.32, head: 0.32, hover: 0.1, floor: 0.16 },   // (v499 JA: chest 0.2 x size up, head 0.32 (+0.1 hovering), the body on the floor)
+    move: { fly: 5.2, cruise: 2.4, acc: 2.2, arrive: 1.4, up: 2.0, maxR: 5.2, maxRy: 3.6, keep: 3.0, keepB: 3.0, keepC: 3.0 },   // (v499 JA: keep 3 tiles from the pet; keepB the head path's no-go disc, keepC the chest's)
     pr: { max: 8, perCast: 2, sov: 1.2, pull: 1.4, ult: 0.035 },
     lance: { n: [1, 2, 3], wind: 0.85, sweep: 0.95, gap: 0.22, arc: 0.6, reach: 8.5, w: 0.55, hit: 1.5, tick: 0.12, tickD: 0.16, imp: 0.38, impR: 1.0, impT: 0.24, conv: 3.0, convR: 3.0, shock: 1.6, shockR: 2.6, rec: 0.45 },
     curr: { dur: [4, 6, 8], R: [2.6, 3.1, 3.6], cast: 1.6, spawn: 0.5, form: 0.6, tick: 0.5, dmg: 0.3, pull: [1.5, 2.1, 2.7], burst: [2.2, 2.6, 3.4], burstR: [2.2, 2.6, 3.2], end: 0.45 },
@@ -105,7 +105,7 @@ const JORM_MOVES = (() => {
     /* ---- the ultimate (20g8b) ---- */
     let UL = null;
     const H2 = Object.assign({}, H, { pwr0: a => H.P(a), liv, body: a => stOf(a), NB: 34, RX, RY, RW, RA, pp: (L, m, X0, Y0, s, yaw, tilt, a, gl, kind) => pp(L, m, X0, Y0, s, yaw, tilt, a, gl, kind), pose: a => a.jmS, rig: a => stOf(a), kOf, sizeT, anchors: a => anc(a), bodyL: a => bodyLen(a), neckL: a => neckL(a), MS: () => MS(), headAlt: a => headAlt(a), restAlt: a => restAlt(a), mouthW: (a, o) => mouthW(a, o), water: (a, m, d, o) => water(a, m, d, o), pwr, pullable, pull: (m, x, y, v, dt, sw) => pull(m, x, y, v, dt, sw),
-      headTo: (a, x, y, z, dt) => headTo(a, x, y, z, dt), steer: (a, dt, x, y, z, v, o) => steer(a, dt, x, y, z, v, o), relax: (a, k) => { stOf(a).relaxT = k; }, pulse: a => { const ab = stOf(a); ab.pulseK = 1; ab.pulseS = 0; }, FXP, CFG, COL, fx, fxl: () => FX, gpu, glOn, fgOpen, fgClose, sfx, SND, shk, fla, rmo, LQ, rnd, W2S: (x, y, z) => W2S(x, y, z), crowd: (x, y, r, rr) => crowd(x, y, r, rr), consume: a => consume(a), lowFx });
+      headTo: (a, x, y, z, dt) => headTo(a, x, y, z, dt), steer: (a, dt, x, y, z, v, o) => steer(a, dt, x, y, z, v, o), relax: (a, k) => { stOf(a).relaxT = k; }, floor: (a, k) => { stOf(a).floorT = k; }, pulse: a => { const ab = stOf(a); ab.pulseK = 1; ab.pulseS = 0; }, FXP, CFG, COL, fx, fxl: () => FX, gpu, glOn, fgOpen, fgClose, sfx, SND, shk, fla, rmo, LQ, rnd, W2S: (x, y, z) => W2S(x, y, z), crowd: (x, y, r, rr) => crowd(x, y, r, rr), consume: a => consume(a), lowFx });
     try { if (typeof JORM_ULT !== 'undefined') { UL = JORM_ULT.create(H2); if (UL && UL.warm) setTimeout(() => { try { UL.warm(); } catch (e) {} }, 400); } } catch (e) { UL = null; }
     const ulOn = () => { try { return !!(UL && UL.active()); } catch (e) { return false; } };
 
@@ -149,7 +149,7 @@ const JORM_MOVES = (() => {
         P.look = { x: a.x, y: a.y + 2 }; P.neck = { yaw: 0, pitch: 0, reach: 0 };
         const ab = a.jr = { act: null, last: null, last2: null, ready: false, en: -1, beats: {}, clock: 0, fightT: 0, gap: 0.4, vx: 0, vy: 0, alt: 1, face: FACE0, bank: 0, trS: 0, hd: null,
           dealt: 0, casts: {}, pr: 0, prT: 0, sov: false, sovT: 0, ph: rnd() * 6,
-          hx: a.x, hy: a.y, hz: 0.6, hvx: 0, hvy: 0, hvz: 0, hyaw: PI / 2, hsp: 0, wv: rnd() * 6, ax: 0, ay: 0, az: 0, E: 0, Ev: 0, relaxK: 0, relaxT: 0, pulseK: 0, pulseS: 0, turnS: 0,
+          hx: a.x, hy: a.y, hz: 0.6, hvx: 0, hvy: 0, hvz: 0, hyaw: PI / 2, hsp: 0, wv: rnd() * 6, ax: 0, ay: 0, az: 0, E: 0, Ev: 0, relaxK: 0, relaxT: 0, floorK: 0, floorT: 1, pulseK: 0, pulseS: 0, turnS: 0,
           hist: new Float32Array(HN * 3), hn: 0, hi: 0, P: new Float32Array(NB * 3), Q: new Float32Array(NB * 3), R: new Float32Array(NB * 3), cx0: a.x, cy0: a.y,
           wS: new Float32Array(8).fill(0.1), wW: new Float32Array(8), wL: new Float32Array(8), wT: new Float32Array(8).fill(0.8), wTw: new Float32Array(8), wTl: new Float32Array(8), spinT: new Float32Array(8).fill(1), lit: new Float32Array(8),
           wph: new Float32Array(8), wst: new Float32Array(8), chg: 0, chgL: 0, chgT: 0, chgTo: 'mouth',
@@ -195,6 +195,12 @@ const JORM_MOVES = (() => {
       const sp = ab.hsp, spK = cl(sp / 5), along = sp > 0.3 ? (ab.ax * ab.hvx + ab.ay * ab.hvy) / sp : 0;
       if (dt > 0) { const Et = max(-0.07, min(0.09, along * 0.016)), w = 7.5; ab.Ev += (w * w * (Et - ab.E) - 2 * 0.42 * w * ab.Ev) * min(dt, 0.04); ab.E += ab.Ev * min(dt, 0.04); }
       sampleHist(ab, seg, ab.E, P);
+      // (v499 JA) the body lies on the floor plane (its curves recede and come toward the camera), only the neck and chest raised: the
+      // neck falls from the head to the chest's height, the body from the chest to the floor within ~a neck's length; floorK 0 keeps the
+      // flown heights (the entrance's column, the ultimate's coils), eased so it rises and settles smoothly
+      ab.floorK += ((ab.floorT == null ? 1 : ab.floorT) - ab.floorK) * ex(ab.floorT > ab.floorK ? 1.6 : 3, dt);
+      if (ab.floorK > 0.005) { const zc = restAlt(a), zf = CFG.body.floor * sizeT(a) * MS() * 0.35 + 0.12, fk = ab.floorK;
+        for (let i = 1; i < NB; i++) { const s = i * seg, k = i * 3 + 2, zt = s < nl ? lerp(ab.hz, zc, sstep(0, nl, s)) : lerp(zc, zf, sstep(nl, nl * 1.9 + 0.4, s)); P[k] = lerp(P[k], zt, fk); } }
       // hovering: the body settles into its upright S, and the history follows it
       ab.relaxK += (ab.relaxT - ab.relaxK) * ex(ab.relaxT > ab.relaxK ? 1.2 : 5, dt);
       const ci = nl / seg, cI = floor(ci);
@@ -227,13 +233,19 @@ const JORM_MOVES = (() => {
     function headTo(a, x, y, z, dt) { const ab = stOf(a); if (!(dt > 0)) return; const vx = (x - ab.hx) / dt, vy = (y - ab.hy) / dt, vz = (z - ab.hz) / dt; ab.hsp += (hypot(vx, vy) - ab.hsp) * ex(10, dt); if (hypot(vx, vy) > 0.2) ab.hyaw = atan2(vy, vx); setHead(a, x, y, z, dt, vx, vy, vz); }
     function clampT(a, tx, ty, alt) { const M = CFG.move;
       { const ox = tx - me.x, oy = ty - me.y, q = hypot(ox / M.maxR, oy / M.maxRy); if (q > 1) { tx = me.x + ox / q; ty = me.y + oy / q; } }
-      { const ox = tx - me.x, oy = (ty - me.y) / 0.8, d = hypot(ox, oy); if (d < M.keep) { if (d > 0.05) { tx = me.x + ox * M.keep / d; ty = me.y + oy * 0.8 * M.keep / d; } else ty = me.y - M.keep * 0.8; } }
       try { const W = X.W ? X.W() : 0, Hh = X.H ? X.H() : 0, s0 = sx(me.x), kx = sx(me.x + 1) - s0, y0 = sy(me.y), ky = sy(me.y + 1) - y0;
-        if (W > 0 && Hh > 0 && kx > 1 && ky > 1) { const xl = me.x + (W * 0.24 - s0) / kx, xr = me.x + (W * 0.76 - s0) / kx, yt = me.y + (Hh * 0.1 + (alt + sizeT(a) * MS() * 0.8) * kx - y0) / ky, yb = me.y + (Hh * 0.7 - y0) / ky;
+        if (W > 0 && Hh > 0 && kx > 1 && ky > 1) { const xl = me.x + (W * 0.24 - s0) / kx, xr = me.x + (W * 0.76 - s0) / kx, yt = me.y + (Hh * 0.08 + (alt + sizeT(a) * MS() * 0.45) * kx - y0) / ky, yb = me.y + (Hh * 0.7 - y0) / ky;
           if (xl < xr) tx = max(xl, min(xr, tx)); if (yt < yb) ty = max(yt, min(yb, ty)); } } catch (e) {}
+      // (v499 JA: the pet's keep-clear distance last, after the view's bounds: the pet's readability wins over the margin)
+      { const ox = (tx - me.x) / 1.15, dy = ty - me.y, oy = dy / 0.8 * (dy > 0 ? 1.35 : 1), d = hypot(ox, oy); if (d < M.keep) { if (d > 0.05) { const k = M.keep / d; tx = me.x + (tx - me.x) * k; ty = me.y + dy * k; } else ty = me.y - M.keep * 0.8; } }   // (beside: 3.45 tiles; behind: 2.4; in front: 1.8 x 1/1.35 scaled)
       TG[0] = tx; TG[1] = ty; return TG; }
     function steer(a, dt, tx, ty, tz, vmax, o) {
-      const ab = a.jr, M = CFG.move; if (!(dt > 0)) return 0; if (!(o && o.free)) { clampT(a, tx, ty, tz); tx = TG[0]; ty = TG[1]; }
+      const ab = a.jr, M = CFG.move; if (!(dt > 0)) return 0; if (!(o && o.free)) { clampT(a, tx, ty, tz); tx = TG[0]; ty = TG[1];
+        // (v499 JA) never across the pet: when the straight way to the target passes within keepB of the pet (in front of it counts more:
+        // the wings rise over whatever is behind them on screen), it swims round by a waypoint on the near side of the disc
+        const Rk = M.keepB, pm = dy => dy / 0.8 * (dy > 0 ? 1.35 : 1), px = (ab.hx - me.x) / 1.15, py = pm(ab.hy - me.y), qx = (tx - me.x) / 1.15, qy = pm(ty - me.y), vx = qx - px, vy = qy - py, vl2 = vx * vx + vy * vy;
+        if (vl2 > 1e-4 && hypot(qx, qy) >= Rk * 0.98) { const u = cl(-(px * vx + py * vy) / vl2), cx = px + vx * u, cy = py + vy * u, cd = hypot(cx, cy);
+          if (cd < Rk && u > 0.02 && u < 0.98) { let nx = cx, ny = cy; if (cd < 0.05) { nx = -vy; ny = vx; if (ny > 0) { nx = -nx; ny = -ny; } } const nl = hypot(nx, ny) || 1; tx = me.x + nx / nl * (Rk + 0.8) * 1.15; ty = me.y + ny / nl * (Rk + 0.8) * 0.8; } } }
       const dx = tx - ab.hx, dy = ty - ab.hy, d = hypot(dx, dy); let want = min(vmax, d * M.arrive); if (o && o.swim) want = max(want, o.swim);
       const turnMax = (o && o.turn) || lerp(3.2, 1.7, cl(ab.hsp / 6));
       ab.wv += dt * TAU * max(0.12, ab.hsp / 4.6); const weave = (o && o.weave != null ? o.weave : 0.3) * cl((ab.hsp - 0.5) / 2.5) * sin(ab.wv);
@@ -245,23 +257,28 @@ const JORM_MOVES = (() => {
       const tr = sp > 0.6 && ab.hd != null && dt > 0 ? max(-4, min(4, -angD(hd, ab.hd) / dt)) : 0; ab.trS += (tr - ab.trS) * ex(6, dt); if (sp > 0.3) ab.hd = hd;
       ab.bank += (max(-1, min(1, ab.trS * 0.55 * min(1, sp / 3) - ab.turnS * 0.12)) - ab.bank) * ex(4, dt); }
     const restAlt = a => CFG.body.fly * sizeT(a) * MS();   // (the head's cruising height: the chest hangs below it)
-    const headAlt = a => restAlt(a) * 1.05 + neckL(a) * 0.8 * (a.jr ? a.jr.relaxK : 1);   // (v496 JA: travelling, the neck lies along the flight, so the head flies at the chest's height; hovering, it rises above it)
+    const headAlt = a => sizeT(a) * MS() * (CFG.body.head + CFG.body.hover * (a.jr ? a.jr.relaxK : 1));   // (v499 JA: cobra-like: the head ~1.2-1.6 tiles up, the chest lower, the body along the floor)   // (v496 JA: travelling, the neck lies along the flight, so the head flies at the chest's height; hovering, it rises above it)
     /* between powers: the head swims back and forth over the fight (behind it, up the screen), turning to watch; calm: it hovers by the pet,
        circling its spot slowly (never motionless), the body settling into the upright S */
     function guard(a, dt) {
       const ab = a.jr, dp = hypot(me.x - a.x, me.y - a.y), side = a.side || -1; ab.gcT = (ab.gcT || 0) - dt; if (ab.gcT <= 0) { ab.gcT = 0.5; ab.gc = crowd(me.x, me.y, 9, 2.8); } const c = ab.gc;
       if (dp > 15) { const p = X.walkPoint(me.x + side * 2.4, me.y - 1.6, { r: 0.6, mv: 0, x: me.x, y: me.y }); ab.hx = p.x; ab.hy = p.y; seed(a, 'rest'); return; }
       ab.waveK = 1;
-      let P = ab.pl; if (!P || P.t >= P.dur) { P = ab.pl = ab.pl || {}; P.t = 0; P.dur = 3.5 + rnd() * 3; P.dir = rnd() < 0.5 ? -1 : 1; P.R = 2.6 + rnd() * 1.2; P.th0 = PI + 0.5 + rnd() * (PI - 1.0); P.k = c && rnd() < 0.6 ? 'sway' : 'hover'; P.ox = (rnd() - 0.5) * 2; P.oy = (rnd() - 0.5) * 0.8; }
+      let P = ab.pl; if (!P || P.t >= P.dur) { P = ab.pl = ab.pl || {}; P.t = 0; P.dur = 3.5 + rnd() * 3; P.dir = rnd() < 0.5 ? -1 : 1; P.R = 3.4 + rnd() * 0.8; P.k = c && rnd() < 0.6 ? 'sway' : 'hover'; P.ox = (rnd() - 0.5) * 0.8; P.oy = (rnd() - 0.5) * 0.5;
+        // (v499 JA) its side of the pet: away from the enemies, and away from the screen's edge when the pet is near one; behind / beside
+        let sd = c ? (me.x >= c.x ? 1 : -1) : (a.side || -1); try { const W = X.W ? X.W() : 0, xs = sx(me.x); if (W > 0) { if (xs < W * 0.36) sd = 1; else if (xs > W * 0.64) sd = -1; } } catch (e) {} P.sd = sd; P.th0 = -PI / 2 + sd * (0.3 + rnd() * 0.4); }   /* (behind more than beside: the view is narrow in portrait) */
       // (v496 JA) the pet's speed (from its moves): Jörmungandr keeps up with a running pet, and catches up when it falls behind
       if (dt > 0 && ab.pmx != null) { ab.pvx += ((me.x - ab.pmx) / dt - ab.pvx) * ex(4, dt); ab.pvy += ((me.y - ab.pmy) / dt - ab.pvy) * ex(4, dt); } else { ab.pvx = 0; ab.pvy = 0; } ab.pmx = me.x; ab.pmy = me.y; ab.psp = min(12, hypot(ab.pvx, ab.pvy) || 0);
       const vC = max(1, ab.psp * 1.15 + 0.6 * max(0, dp - 3.5)), run = cl((ab.psp - 0.8) / 2), lx = ab.pvx * 0.7 * run, ly = ab.pvy * 0.7 * run, sw = max(0.3, ab.psp * 0.9 * run);   // (running: it leads the pet a little, never slower than it)
       P.t += dt; let cx = me.x, cy = me.y; if (c) { cx = lerp(me.x, c.x, 0.5); cy = lerp(me.y, c.y, 0.5); }
       const hz = headAlt(a) * (1 + 0.06 * sin(ab.clock * 0.9));
-      if (P.k === 'sway') { const th = P.th0 + P.dir * 0.9 * sin(P.t / P.dur * PI); steer(a, dt, cx + cos(th) * P.R + lx, cy + sin(th) * P.R * 0.7 - 0.4 + ly, hz, max(vC, CFG.move.cruise * (dp > 6 ? 1.8 : 1)), { swim: run > 0 ? sw : 0 }); }
-      else { const t = ab.clock, sx2 = me.x + side * 2.4 + P.ox + (me.vx || 0) * 0.4 + 0.8 * sin(t * 0.33), sy2 = me.y - 1.7 + P.oy + (me.vy || 0) * 0.4 + 0.45 * sin(t * 0.47 + 1);
+      void cx; void cy; if (P.k === 'sway') { const th = P.th0 + P.dir * 0.5 * sin(P.t / P.dur * PI); steer(a, dt, me.x + cos(th) * P.R + lx, me.y + sin(th) * P.R * 0.75 + ly, hz, max(vC, CFG.move.cruise * (dp > 6 ? 1.8 : 1)), { swim: run > 0 ? sw : 0 }); }
+      else { const t = ab.clock, sd = P.sd || side, sx2 = me.x + sd * 1.6 + P.ox + 0.4 * sin(t * 0.33), sy2 = me.y - 2.7 + P.oy + 0.3 * sin(t * 0.47 + 1);
         steer(a, dt, sx2 + lx, sy2 + ly, hz, max(vC, CFG.move.cruise * (dp > 6 ? 1.8 : 0.9)), { swim: sw, turn: run > 0.3 ? 0 : 1.1, weave: run > 0.3 ? 0.3 : 0.12 }); }
       ab.relaxT = ab.hsp < 1.3 && ab.psp < 1 ? 1 : 0;
+      // (v499 JA) the pet walked into it: the whole serpent (head, body history) slides away until the chest is keepC from the pet
+      { const mt = (dx, dy) => hypot(dx / 1.15, dy / 0.8 * (dy > 0 ? 1.35 : 1)), pf = mt(a.x - me.x - (ab.pvx || 0) * 0.35, a.y - me.y - (ab.pvy || 0) * 0.35) < mt(a.x - me.x, a.y - me.y) ? 0.35 : 0, fx0 = me.x + (ab.pvx || 0) * pf, fy0 = me.y + (ab.pvy || 0) * pf, dy0 = a.y - fy0, py = dy0 / 0.8 * (dy0 > 0 ? 1.35 : 1), px = (a.x - fx0) / 1.15, d = hypot(px, py), Rk = CFG.move.keepC;   /* (the nearer of now and 0.35 s ahead) */ if (d < Rk && dt > 0) { const k = (Rk - d) * min(1, dt * 12),   /* (where the pet is going, 0.35 s ahead) */ nx = d > 0.05 ? px / d : (P.sd || side), ny = d > 0.05 ? py / d : -0.5, mx = nx * k * 1.15, my = ny * k * 0.8, Hh = ab.hist;
+        for (let i = 0; i < ab.hn; i++) { const q = (((ab.hi - 1 - i) % HN) + HN) % HN * 3; Hh[q] += mx; Hh[q + 1] += my; } ab.hx += mx; ab.hy += my; } }
       ab.wisp -= dt; if (ab.wisp <= 0) { ab.wisp = 1.6 + rnd() * 2.4; const f = fx('wisp', a.x, a.y, 1.2, 1, 1, 0, floor(rnd() * 8)); f.a = a; }
     }
 
@@ -319,7 +336,7 @@ const JORM_MOVES = (() => {
       const sw = t < C.wind ? -1 : floor((t - C.wind) / (C.sweep + C.gap)), su = t < C.wind ? 0 : (t - C.wind - sw * (C.sweep + C.gap)) / C.sweep, live = sw >= 0 && sw < A.n && su <= 1;
       // (v496 JA) the head pulls back and up through the wind-up (the neck curving into the attack), lunges a little at each release and
       // swings with the sweep; the body breathes under it (it is never left standing still)
-      if (A.bx == null) { clampT(a, ab.hx, ab.hy, ab.hz); A.bx = TG[0]; A.by = TG[1]; A.bz = ab.hz; }   // (where it fires from: kept in the view, the head eased there)
+      if (A.bx == null) { clampT(a, ab.hx, ab.hy, ab.hz); const bx0 = lerp(TG[0], me.x, 0.3), by0 = lerp(TG[1], me.y - 0.6, 0.2); clampT(a, bx0, by0, ab.hz); A.bx = TG[0]; A.by = TG[1]; A.bz = ab.hz; }   // (v499 JA: a little nearer the middle: the low body lies out behind the head)   // (where it fires from: kept in the view, the head eased there)
       { const dx = A.tx - A.bx, dy = A.ty - A.by, dl = hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl, hh = sizeT(a) * MS(), pb = bump(t, 0.05, C.wind - 0.05, A.end - C.rec, A.end), ln = live ? 0.35 * exp(-su * 4) : 0, sv = live ? sin(A.dir * (sw % 2 ? -1 : 1) * C.arc * (2 * sstep(0, 1, su) - 1)) : 0, bx = 0.12 * hh * sin(t * 1.7);
         headTo(a, lerp(ab.hx, A.bx - ux * hh * (0.42 * pb - ln) - uy * hh * (0.28 * sv + bx), ex(6, dt)), lerp(ab.hy, A.by - uy * hh * (0.42 * pb - ln) + ux * hh * (0.28 * sv + bx), ex(6, dt)), lerp(ab.hz, A.bz + hh * (0.24 * pb - 0.1 * ln), ex(6, dt)), dt); }
       ab.relaxT = 0.55; ab.waveK = 0.7; ab.chgTo = 'mouth'; ab.chgT = t < C.wind ? sstep(0, C.wind, t) : live ? 0.6 : 0;
@@ -382,7 +399,7 @@ const JORM_MOVES = (() => {
         if (A.win !== j + 1) { A.win = j + 1; A.wid = SWP++; A.hitW = 0; G.th = atan2(ab.hy - G.y, ab.hx - G.x); SND.sweep(); ab.kick = 1; }
         loopAt(A, j, u, C.R + 0.25 * j, LP); const bl = sstep(0, 0.28, u), x = lerp(A.sx, LP.x, bl), y = lerp(A.sy, LP.y, bl);
         // (v496 JA) the head slithers the loop low and fast; the whole body follows its path and the tail completes the sweep
-        headTo(a, lerp(ab.hx, x, ex(16, dt)), lerp(ab.hy, y, ex(16, dt)), lerp(ab.hz, (0.36 * h + 0.25 * sin(PI * u)) * MS() + 0.2, ex(6, dt)), dt); A.sx = ab.hx; A.sy = ab.hy; ab.lk.x = G.x; ab.lk.y = G.y;
+        headTo(a, lerp(ab.hx, x, ex(16, dt)), lerp(ab.hy, y, ex(16, dt)), lerp(ab.hz, (0.2 * h + 0.12 * sin(PI * u)) * MS() + 0.15, ex(6, dt)), dt); A.sx = ab.hx; A.sy = ab.hy; ab.lk.x = G.x; ab.lk.y = G.y;
         if (u > 0.1 && u < 0.97) { const sp = ab.Q, wM = C.w * MS(); for (const m of liv()) { if (m.jrD === A.wid) continue; for (let i = 0; i < NB; i += 2) { if (sp[i * 3 + 2] > 0.6 * h * MS()) continue; if (hypot(m.x - sp[i * 3], m.y - sp[i * 3 + 1]) < wM + m.r) { m.jrD = A.wid; water(a, m, P0 * C.hit, { kb: 3, big: true }); A.hitW++; fx('spray', m.x, m.y, 0.5, 0.8, 1); break; } } } }
         if (u > 0.82 && !(A.rv & (1 << j))) { A.rv |= 1 << j; ab.kick = 1; const tx = ab.Q[(NB - 1) * 3], ty = ab.Q[(NB - 1) * 3 + 1]; let n = 0;
           for (const m of liv()) if (hypot(m.x - tx, m.y - ty) < C.waveR + m.r) { water(a, m, P0 * C.wave, { kb: 2 }); n++; } fx('crest', tx, ty, 1.0, C.waveR, 1.1); fx('spray', tx, ty, 0.7, 1.4, 1); if (A.hitW || n) gain(a, A, 1); SND.impact(); shk(5, 0.2);
@@ -399,7 +416,7 @@ const JORM_MOVES = (() => {
       A.th += A.dir * (1.0 + 0.7 * sstep(tH, A.tB, t)) * dt; ab.stK = t < A.tB + C.imp ? 1.25 : 1;
       // (v496 JA) the head swims a spiral that tightens as the pressure climbs (each contraction pulls it in), so the body wraps the prison
       // gradually; at the collapse it recoils outward and up, then it swims back to its hover
-      const rc = sstep(A.tB + C.imp, A.tB + C.imp + 0.5, t), Rc = max(0.9, A.rr * 1.05 + 0.25 - 0.2 * ab.pr / 8 * sstep(tH, tH + 1, t)) + 1.4 * (1 - sstep(0, tH + 1.0, t)) + 2.2 * rc, hz = lerp(headAlt(a), 0.7 * h * MS() + 0.5, sstep(0, C.rise, t)) + 0.4 * h * rc;
+      const rc = sstep(A.tB + C.imp, A.tB + C.imp + 0.5, t), Rc = max(0.9, A.rr * 1.05 + 0.25 - 0.2 * ab.pr / 8 * sstep(tH, tH + 1, t)) + 1.4 * (1 - sstep(0, tH + 1.0, t)) + 2.2 * rc, hz = lerp(headAlt(a), 0.42 * h * MS() + 0.3, sstep(0, C.rise, t)) + 0.3 * h * rc;
       if (t < A.tB + C.imp + 0.6) { const kx = sstep(0, C.rise, t); headTo(a, lerp(ab.hx, lerp(ab.hx, A.cx + cos(A.th) * Rc, kx), ex(8, dt)), lerp(ab.hy, lerp(ab.hy, A.cy + sin(A.th) * Rc * 0.9, kx), ex(8, dt)), lerp(ab.hz, hz, ex(4, dt)), dt); ab.relaxT = 0; if (cross(A.tB + C.imp)) { ab.pulseK = 1; ab.pulseS = 0; } }
       else { ab.relaxT = 1; steer(a, dt, ab.hx, ab.hy - 0.5, headAlt(a), 2); }
       ab.chgTo = 'turbines'; ab.chgT = bump(t, 0.1, C.rise, C.rise + C.form, C.rise + C.form + 0.4);
@@ -447,6 +464,10 @@ const JORM_MOVES = (() => {
       else if (A && A.kind === 'del') { const C = CFG.del, tw = A.t - C.fold, u = tw < 0 ? 0 : (tw % C.sweep) / C.sweep, rev = tw >= 0 && tw < A.n * C.sweep ? bump(u, 0.74, 0.84, 0.95, 1) : 0, fold = sstep(0, C.fold, A.t) * (1 - sstep(C.fold + A.n * C.sweep, A.end - 0.2, A.t));
         shape = rev > 0.3 ? 'spread' : fold > 0.3 ? 'aero' : 'rest'; for (let i = 0; i < 8; i++) { W[i] = lerp(W[i], lerp(0.3, 1, rev), fold); Wsw[i] = lerp(Wsw[i], lerp(-0.85, 0.2, rev), fold); ab.spinT[i] = spinK + 1.5 * fold; } beat = 0.2 + 0.6 * rev; }
       else if (A && A.kind === 'bind') { const C = CFG.bind, on = bump(A.t, 0.1, C.rise + 0.3, A.tB + C.imp, A.end - 0.2); shape = A.t > A.tB && A.t < A.tB + C.imp + 0.2 ? 'contract' : 'spread'; for (let i = 0; i < 8; i++) { W[i] = lerp(W[i], shape === 'contract' ? 0.55 : 1, on); ab.spinT[i] = spinK + 2 * on; } beat = 0.3; }
+      // (v499 JA) a power that brings it near the pet folds the wings (the pet stays readable)
+      if (A && !inU) { const dy0 = a.y - me.y, dn = hypot(a.x - me.x, dy0 / 0.8 * (dy0 > 0 ? 1.35 : 1)), fk = 1 - sstep(2.4, 4.2, dn); if (fk > 0.01) for (let i = 0; i < 8; i++) { W[i] *= 1 - 0.5 * fk; Wsw[i] -= 0.35 * fk; } }
+      // (v499 JA) resting / hovering: the wings partly folded (a heavy coiled pose), spreading again as it moves or attacks
+      if (!A && !inU && ab.relaxK > 0.02) for (let i = 0; i < 8; i++) { W[i] *= 1 - 0.38 * ab.relaxK; Wsw[i] -= 0.25 * ab.relaxK; }
       // the last 5 s: the turbines race, the wings lift a little
       if (fin > 0) for (let i = 0; i < 8; i++) W[i] = min(1, W[i] + 0.08 * fin);
       // banking: the outer wings spread, the inner tuck, to steady the body
@@ -489,6 +510,7 @@ const JORM_MOVES = (() => {
       if ((ab.chgT || 0) > 0) ab.chg = min(1, ab.chg + dt / 0.55); else ab.chg = max(0, ab.chg - dt * 2.5); ab.chgL += (cl(ab.chgT || 0) - ab.chgL) * ex(5, dt);
       P.charge = ab.chg; P.chargeTo = ab.chgTo; P.chargeLevel = ab.chgL; P.machine = cl(ab.pr / 8 * 0.4 + 0.6 * actK + 0.4 * ab.chgL + 0.3 * fin); P.crest = cl(0.7 * actK + 0.3 * fin + 0.2 * decK);
       P.stretch = (1 + ab.E) * (ab.stK || 1);
+      P.ground = !A && !inU && !(ab.en >= 0 && !ab.ready) ? cl(ab.relaxK * ab.floorK) : 0;   // (v499 JA: JM's grounded coil while it rests; travelling, powers, entrance and ultimate follow the path)
       if (UL && inU && UL.pose2) { try { UL.pose2(a, P, ab, dt); } catch (e) { wn('ult pose2', e); } }
     }
 
@@ -506,8 +528,8 @@ const JORM_MOVES = (() => {
     /* (v496 JA) the entrance's flight: the head rises in the column (the body hanging below it), then swims out in an arc; the body
        follows it out of the column and settles into its upright S */
     function enterFly(a, dt) { const ab = a.jr, e = ab.en, x0 = ab.ex0 == null ? ab.hx : ab.ex0, y0 = ab.ey0 == null ? ab.hy : ab.ey0;
-      if (e < 3.0) { headTo(a, lerp(ab.hx, x0, ex(4, dt)), lerp(ab.hy, y0, ex(4, dt)), lerp(ab.hz, lerp(0.6, headAlt(a) * 1.3, sstep(0.8, 3.0, e)), ex(3, dt)), dt); ab.relaxT = 0; }
-      else { const th = (e - 3.0) * 2.2, sd = a.side || -1; headTo(a, lerp(ab.hx, x0 + sd * sin(th) * 1.3, ex(5, dt)), lerp(ab.hy, y0 - (1 - cos(th)) * 0.7, ex(5, dt)), lerp(ab.hz, headAlt(a), ex(2.5, dt)), dt); ab.relaxT = sstep(3.5, 4.1, e); } }
+      if (e < 3.0) { headTo(a, lerp(ab.hx, x0, ex(4, dt)), lerp(ab.hy, y0, ex(4, dt)), lerp(ab.hz, lerp(0.6, max(headAlt(a) * 2.2, 2.6), sstep(0.8, 3.0, e)), ex(3, dt)), dt); ab.relaxT = 0; ab.floorT = 0; }   // (v499 JA: it rises out of the floor in a column, then lies down on it)
+      else { const th = (e - 3.0) * 2.2, sd = a.side || -1; headTo(a, lerp(ab.hx, x0 + sd * sin(th) * 1.3, ex(5, dt)), lerp(ab.hy, y0 - (1 - cos(th)) * 0.7, ex(5, dt)), lerp(ab.hz, headAlt(a), ex(2.5, dt)), dt); ab.relaxT = sstep(3.5, 4.1, e); ab.floorT = 1; } }
     /* ---- the end of its time: Drowned World (20g8b), once ---- */
     function fin(a) { begin(a); }
     function begin(a) { const ab = stOf(a); if (a.jrUlt) return; a.jrUlt = true; interrupt(a); a.hold = true; ab.vx = ab.vy = 0;

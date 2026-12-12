@@ -93,11 +93,11 @@ const JORM_ULT = (() => {
        dissolves. Each step eases the head toward a moving target (never a jump). */
     function motion(J, a, dt, t) { const ab = a.jr; if (!ab || !(dt > 0)) return; const h = H.sizeT(a), ms = H.MS(), hA = H.headAlt(a), P = a.jmS;
       const go = (x, y, z, k) => { const e = ex(k, dt); H.headTo(a, ab.hx + (x - ab.hx) * e, ab.hy + (y - ab.hy) * e, ab.hz + (z - ab.hz) * e, dt); };
-      ab.waveK = 1; ab.stK = 1;
+      ab.waveK = 1; ab.stK = 1; const hU = 2.6 * ms; H.floor(a, t < UT.p6 + 0.6 ? 0 : 1);   // (v499 JA: it leaves the floor only for its ultimate: risen, coiling in the air; it lies down again as the sea drains)
       if (t < UT.p2) { H.relax(a, t < 0.6 ? 0.6 : 0); const u = sstep(0, UT.p2, t), tx = lerp(J.ax0, J.cx + cos(J.th) * 5, u), ty = lerp(J.ay0, J.cy + sin(J.th) * 5 * 0.8 - 1.0 * bump(t, 0, 1, 1.4, UT.p2), u);
-        go(tx, ty, lerp(J.az0, hA * 1.45, sstep(0, 1.6, t)), 2.2); ab.stK = 1 + 0.12 * bump(t, 0.3, 1.2, 1.8, UT.p2); ab.lk.x = J.cx; ab.lk.y = J.cy; J.rc = 5; return; }
+        go(tx, ty, lerp(J.az0, hU * 1.25, sstep(0, 1.6, t)), 2.2); ab.stK = 1 + 0.12 * bump(t, 0.3, 1.2, 1.8, UT.p2); ab.lk.x = J.cx; ab.lk.y = J.cy; J.rc = 5; return; }
       if (t < UT.p4 + 0.3) { H.relax(a, 0); const w = t < UT.p3 ? 0.85 : 1.15; J.th += J.dir * w * dt; J.rc += ((t < UT.p3 ? 5 : 4.3) - J.rc) * ex(1.2, dt);
-        const z = lerp(hA * 1.45, hA * 1.05, sstep(UT.p2, UT.p2 + 1.2, t)) + 0.25 * ms * sin(J.th * 2);
+        const z = lerp(hU * 1.25, hU, sstep(UT.p2, UT.p2 + 1.2, t)) + 0.25 * ms * sin(J.th * 2);
         go(J.cx + cos(J.th) * J.rc, J.cy + sin(J.th) * J.rc * 0.8, z, 4); ab.lk.x = J.cx; ab.lk.y = J.cy; return; }
       if (t < UT.det) { H.relax(a, 0);   // the helix: tighter and lower turn by turn round the sphere, tightest at the compression
         const comp = sstep(UT.p5, UT.det - 0.05, t), Rc = SPH.r * 1.05 + 0.55 * ms - 0.25 * ms * comp; J.rc += (Rc - J.rc) * ex(1.6 + 3 * comp, dt);
@@ -106,7 +106,7 @@ const JORM_ULT = (() => {
         ab.stK = 1 + 0.15 * sstep(UT.p4, UT.p4 + 1.2, t) - 0.06 * comp; ab.waveK = 0.6 - 0.4 * comp; ab.lk.x = SPH.x; ab.lk.y = SPH.y; return; }
       if (t < UT.p6 + 0.6) { H.relax(a, 0); if (!J.rel) { J.rel = 1; H.pulse(a); }   // the release: the coil springs open, the head thrown out and up
         const u = eout((t - UT.det) / 0.9); J.th += J.dir * lerp(2.2, 0.6, u) * dt; J.rc = lerp(J.rc, 5.2, ex(2.5, dt));
-        go(J.cx + cos(J.th) * J.rc, J.cy + sin(J.th) * J.rc * 0.8, lerp(1.7, hA * 1.3, u), 5); ab.stK = 1.08; ab.waveK = 1.4; ab.lk.x = J.cx + cos(J.th) * 9; ab.lk.y = J.cy + sin(J.th) * 9; return; }
+        go(J.cx + cos(J.th) * J.rc, J.cy + sin(J.th) * J.rc * 0.8, lerp(1.7, hU * 1.1, u), 5); ab.stK = 1.08; ab.waveK = 1.4; ab.lk.x = J.cx + cos(J.th) * 9; ab.lk.y = J.cy + sin(J.th) * 9; return; }
       // VI: the drain: one last serpentine pass (an S across the arena behind C), the head lifting, the body settling as it dissolves
       if (J.fx == null) { J.fx = ab.hx; J.fy = ab.hy; J.fs = J.cx - Math.sign(ab.hx - J.cx || 1) * 2.5; }
       const u = sstep(UT.p6 + 0.6, UT.len - 0.4, t), sx2 = lerp(J.fx, J.fs, u), sy2 = lerp(J.fy, J.cy - 2.2, u) + 1.4 * sin(u * TAU) * (1 - u * 0.5);
@@ -159,7 +159,7 @@ const JORM_ULT = (() => {
       // (v496 JA) the nucleus hands over to WS's sphere (JM's nucleusAlpha) as the sphere forms; the charge runs to every emitter while it feeds
       P.nucleusAlpha = WSo() && t < UT.det ? 1 - sstep(UT.p2 - 1.0, UT.p2 - 0.2, t) : 1; P.charge = bump(t, 0.4, 1.6, UT.det - 0.1, UT.det + 0.3); P.chargeTo = 'all'; P.chargeLevel = P.charge; P.machine = max(P.machine || 0, 0.8 * bump(t, 0.3, 1.5, UT.p6, UT.home)); }
     function end(done) { if (!UL) return; const J = UL, a = J.a; UL = null; { const W = WSo(); if (W) W.end(); }   /* v496 WS */ if (g.cineT > 0 && J.t < UT.p6 && !J.boss) g.cineT = 0; g.zoomP = 1; g.zoomT = 0;   // (v496 JA: the WS tag had commented out the camera / freeze restore)
-      a.judg = false; a.hold = false; a.jA = 1; const P = a.jmS; if (P) { P.reactorOpen = 0; P.nucleusRise = 0; P.nucleusScale = 1; P.lanternBeam = 0; P.stretch = 1; } if (a.jr) { a.jr.stK = 1; a.jr.waveK = 1; }
+      a.judg = false; a.hold = false; a.jA = 1; const P = a.jmS; if (P) { P.reactorOpen = 0; P.nucleusRise = 0; P.nucleusScale = 1; P.lanternBeam = 0; P.stretch = 1; } if (a.jr) { a.jr.stK = 1; a.jr.waveK = 1; a.jr.floorT = 1; }
       if (done) { a.st = 'leave'; a.lv = 0.8; a.alpha = 0; a.waved = true; } }
     function stop() { end(false); }
     const CAM = { x: 0, y: 0, k: 0 };
