@@ -80,7 +80,7 @@ const JORM_GL = (() => {
   }
 
   /* ================= the anatomy (model units; x forward, y its left, z up; the floor at z 0) ================= */
-  const HEIGHT = [0, 48, 49, 50], FACE0 = 1.62, YAWLIM = 0.75, ZL = 30, Q34 = 0.6, BODYK = 1.25;   // (v498 JM: BODYK: a fuller body, 1.25x the v496 girth, for a solid read at fight size)
+  const HEIGHT = [0, 48, 49, 50], FACE0 = 1.62, YAWLIM = 0.75, ZL = 30, Q34 = 0.6, BODYK = 1.25, FLYG = 17.1;   // (v498 JM: BODYK: a fuller body, 1.25x the v496 girth, for a solid read at fight size)
   /* (v496 JM) the 20% size increase, applied here and only here: every pose and pass takes its unit from unitOf (the 2D cel model in 02f2
      multiplies its own unit by JORM_GL.SCALE once). Anchors, bounds and emitters follow the unit */
   const SCALE = 1.2, unitOf = (size, k) => size * SCALE / HEIGHT[k];
@@ -113,6 +113,9 @@ const JORM_GL = (() => {
   // (pass 2: a bold S, a wide swing out, back across, a second swing the other way, then the tail curling round under it: two loops)
   const RK = [[0, 0, 0], [1.5, -3.5, -2.0], [3.0, -8.5, -4.2], [2.6, -11.0, -7.2], [0.5, -9.0, -10.0], [-1.5, -3.0, -11.4], [-1.2, 3.5, -12.4], [0.8, 9.0, -14.2], [2.6, 10.6, -17.2], [2.4, 7.0, -20.2], [1.2, 1.0, -21.6], [1.8, -4.5, -22.0], [3.4, -8.0, -20.6], [4.2, -9.0, -17.4]];
   const RKC = RK.map(p => [p[0], p[1] * 0.58, p[2] * 0.74]);
+  // (v499 JM) the grounded rest: from under the chest down to the floor at its side, then a spiral lying on the floor round and under it
+  // (receding behind, coming round in front of the chest toward the camera, the inner turn inside the outer), the tail at its heart; as RK, offsets from the chest's foot (the floor is set below)
+  const RKG = [[0, 0, 0], [-0.8, 3.6, -6.0], [-3.0, 5.83, -10.0], [-8.56, 3.42, -10.0], [-10.06, -1.34, -10.0], [-7.05, -5.21, -10.0], [-1.95, -5.91, -10.0], [1.82, -3.41, -10.0], [2.1, 0.28, -10.0], [-0.75, 2.72, -10.0], [-4.47, 2.59, -10.0], [-6.6, 0.43, -10.0], [-6.14, -2.03, -10.0], [-3.93, -3.21, -10.0]];
   /* the lanterns: on the laurel (side, angle) and on the wings (wing pair, joint 1 the elbow 2 the wrist), by form */
   const LANT = [{ t: 'l', a: -1.05 }, { t: 'w', p: 1, j: 1 }, { t: 'w', p: 2, j: 1 }, { t: 'w', p: 0, j: 2 }, { t: 'w', p: 3, j: 1 }], NLAN = [0, 3, 4, 5];   // (pairs of lanterns: 6 / 8 / 10)
 
@@ -328,6 +331,7 @@ const JORM_GL = (() => {
     OUT.M = M; let nv = 0, nt = 0; eachOf(M, m => { nv += m.nv; nt += m.ntri; }); OUT.nv = nv; OUT.nt = nt; OUT.ready = true;
   }
   function eachOf(M, f) { for (const k in M) { const v = M[k]; if (Array.isArray(v)) v.forEach(m => { if (m && m.pos) f(m); }); else if (v && v.pos) f(v); } }
+  const MID = new Set(['vpU', 'vpM', 'vpT', 'skull', 'jaw', 'mount']);
   const LODPX = 560, OUTL = new Set(['vcU', 'vcM', 'vcT', 'vpU', 'vpM', 'vpT', 'fl', 'fb', 'skull', 'jaw', 'laurel', 'wbone', 'thouse', 'mount', 'lfrm', 'ttip', 'rcage']);   // (v498 JM: the in-fight ink outline on the body (v496 renamed its meshes vc*/vp* and so had silently lost it) and the feathers, as Belial inks every part: each volume reads against the floor)
   function data(lo) { if (lo) return DL || (DL = { ready: false, up: false, it: null, q: 0.45 }); return D || (D = { ready: false, up: false, it: null, q: 1 }); }
   function step(ms, lo) { const d = data(lo); if (d.ready) return true; if (typeof GLM === 'undefined') return false; d.it = d.it || gen(d.q, d); const until = nowMs() + ms; while (!d.ready && nowMs() < until) d.it.next(); return d.ready; }
@@ -406,7 +410,10 @@ const JORM_GL = (() => {
     const mSpd = f1(st, 'mSpd', S.speed != null ? cl(num(S.speed, 0)) : spdE, 4, dt, snap), mAcc = f2(st, 'mAcc', S.accel != null ? max(-1, min(1, num(S.accel, 0))) : accE, 6, 0.6, dt, snap), mTrn = f2(st, 'mTrn', S.turn != null ? max(-1, min(1, num(S.turn, 0))) : max(-1, min(1, yrs * 0.6)), 5, 0.65, dt, snap);
     const prK = S.pressureK != null ? cl(num(S.pressureK, 0)) : pr8 * 0.7, mach = f1(st, 'mach', cl(max(num(S.machine, 0), 0.85 * prK)), 3, dt, snap), plt = f2(st, 'plt', cl(num(S.plates, 0)), 4, 0.7, dt, snap);
     const bank = f2(st, 'bank', max(-1, min(1, num(S.bank, 0) * 0.4 - yrs * 0.12)), 3, 0.7, dt, snap), lean = f2(st, 'lean', max(-1, min(1, num(S.pitch, 0))) * 0.35 - flyV * 0.004 + 0.04, 3, 0.8, dt, snap);
-    const brth = sin(t * 1.1) * lv, lift = fly - ZL + 0.45 * sin(t * 0.9) * lv + (1 - evE([0.0, 0.5])) * -6;
+    // (v499 JM) grounded (S.ground 0..1; by default, in a fight with the wings in their 'rest' shape (no power's shape), from its speed: slow =
+    // coiled on the floor, travelling = stretched along its path; a power's shape (bind, sweep, beam, vortex...) keeps its path): the coils lie on the floor, the chest rises from them like a cobra (its foot at FLYG - 4.1 units), the moves' path / trail fade
+    const GRD = f1(st, 'grd', S.ground != null ? cl(num(S.ground, 0)) : S.wx != null && (S.wingShape == null || S.wingShape === 'rest') ? 1 - sstep(0.35, 0.8, mSpd) : 0, 1.6, dt, snap), flyE = lerp(fly, FLYG, GRD);
+    const brth = sin(t * 1.1) * lv, lift = flyE - ZL + 0.45 * sin(t * 0.9) * lv + (1 - evE([0.0, 0.5])) * -6;
     const BODYC = [0, 0, ZL], Mb = mm(rx(bank), ry(lean + num(S.viewPitch, 0))), tbo = [0, 0, lift];
     const BP = p => add(add(mv(Mb, sub(p, BODYC)), BODYC), tbo), BR = R => mm(Mb, R);
     const Rroot = rz(yaw), W3 = p => { const q2 = mv(Rroot, p); return [q2[0] * WS, q2[1] * WS, q2[2] * WS]; };
@@ -459,7 +466,7 @@ const JORM_GL = (() => {
     if (AIM && S.wx != null && S.wy != null) { const dx = (num(AIM.x, 0) - S.wx) * xT, dy = (num(AIM.y, 0) - S.wy) * yT, b = w2b([dx, dy, -(fly + 10)]); aimY = atan2(b[1], max(0.3, b[0])); aimP = atan2(b[2], hypot(b[0], b[1])) * 0.7; }
     else { aimY = 0.62 + 0.3 * hold(t, 3.4, 1.7) * lv; aimP = -0.18 + 0.08 * hold(t, 2.6, 4.1) * lv; }   // (idle: the head turned three-quarters, looking about)
     // (v496 JM, api v3) the head-led path: the skull faces S.headDir (world, unit) or the path's own direction at the head
-    const pm0 = cl(num(S.pathMix, 0)), SPL = pm0 > 0.01 ? splitPath(S) : null, toB = p => { const b = w2b([p[0] * xT, p[1] * yT, 0]); b[2] = p[2] * zT; return b; };
+    const pm0 = cl(num(S.pathMix, 0)) * (1 - GRD), SPL = pm0 > 0.01 ? splitPath(S) : null, toB = p => { const b = w2b([p[0] * xT, p[1] * yT, 0]); b[2] = p[2] * zT; return b; };
     if (SPL) { const hv = Array.isArray(S.headDir) ? S.headDir : null, d = hv ? toB([num(hv[0], 0), num(hv[1], 0), num(hv[2], 0)]) : sub(toB(SPL.Q[0]), toB(SPL.Q[1]));
       if (len(d) > 1e-4) { aimY = lerp(aimY, atan2(d[1], max(0.3, d[0])), pm0); aimP = lerp(aimP, atan2(d[2], hypot(d[0], d[1])), pm0); } }
     const chMouth = (S.chargeTo == null || S.chargeTo === 'mouth' || S.chargeTo === 'all') ? sstep(0.85, 1, num(S.charge, 0)) * cl(num(S.chargeLevel, 1)) : 0, jaw = f2(st, 'jaw', cl(num(S.jaw, 0) + num(S.cry, 0) * 0.6), 9, 0.7, dt, snap), thr = f1(st, 'thr', cl(max(num(S.throat, 0), chMouth)), 4, dt, snap), rec = f2(st, 'rec', cl(num(S.recoil, 0)), 9, 0.35, dt, snap), rch = f2(st, 'rch', cl(num(nk.reach, 0)), 4, 0.75, dt, snap);
@@ -481,7 +488,7 @@ const JORM_GL = (() => {
     // the lower body: its own coil (undulating), the trail behind the anchor, the moves' path; blended by arc length
     const stretch = max(0.6, min(2, num(S.stretch, 1))), nlb = lod ? round(NLB[k] * 0.62) : NLB[k], LB = LBL[k] * stretch, sway = cl(num(S.sway, 0.5)) * lv, coil = f1(st, 'coil', cl(num(S.coil, 0)), 2.5, dt, snap);
     const swp = st.swp = (st.swp || 0) + dt * TAU * 0.32 * num(S.swim, 1), tsw = f2(st, 'tsw', max(-1, min(1, num(S.tailSwish, 0) - yrs * 0.15)), 3, 0.6, dt, snap);
-    const RKp = RK.map((p, i) => lerp3(p, RKC[i], coil).map((v, j) => v * RKS[j])), rest = []; for (let i = 0; i <= 48; i++) { const p = crm(RKp, i / 48); rest.push(BP(add(CB0, p))); }
+    const RKp = RK.map((p, i) => lerp3(lerp3(p, RKC[i], coil), RKG[i], GRD).map((v, j) => v * RKS[j])), rest = []; for (let i = 0; i <= 48; i++) { const p = crm(RKp, i / 48); rest.push(BP(add(CB0, p))); }
     const restC = cumL(rest), rs = restC[restC.length - 1] > 1 ? LB / restC[restC.length - 1] : 1;
     // the trail: where the anchor has been (world tiles), followed when it travels
     let trW = 0; const TR = st.trail || (st.trail = []);
@@ -494,9 +501,10 @@ const JORM_GL = (() => {
     const NS = 64; for (let i = 0; i <= NS; i++) { const s = i / NS * LB * 1.02, u = s / LB; let p = samp(rest, restC, s / rs, sl);
       const A = sway * (0.35 + 1.1 * u) * sstep(0, 0.12, u), ph = u * TAU * 1.6 - swp, side = norm(cross(sub(samp(rest, restC, (s + 0.5) / rs, { i: 0 }), p), up0));
       p = add(p, add(mul(side, A * sin(ph) + tsw * 3 * u * u), [A * 0.4 * cos(ph * 0.7), 0, A * 0.35 * sin(ph + 1)]));
-      if (trP) { let q = samp(trP, trC, s, sl2); q = add(q, mul(side, A * 0.8 * sin(ph))); p = lerp3(p, q, trW * sstep(0, 0.08, u)); }
+      if (trP) { let q = samp(trP, trC, s, sl2); q = add(q, mul(side, A * 0.8 * sin(ph))); p = lerp3(p, q, trW * (1 - GRD) * sstep(0, 0.08, u)); }
       if (paP) { const q = samp(paP, paC, s, sl3); p = lerp3(p, q, pm * sstep(0, 0.04, u)); }
       if (p[2] < 0.9 + 0.4 * (1 - u)) p[2] = 0.9 + 0.4 * (1 - u) - 0.3 * sstep(-6, 0, p[2] - 0.9);
+      if (GRD > 0.01) p[2] = lerp(p[2], BODYK * 2.75 * (1 - 0.78 * pow(u, 0.9)) * 0.92 + 0.15, GRD * sstep(0.1, 0.2, u));   // (v499 JM: grounded: the coils resting on the floor)
       LOW.push(p); }
     for (let i = 1; i < LOW.length; i++) SP.push(LOW[i]);
     const SPC = cumL(SP), neckL = SPC[neckN - 1], chestL = SPC[neckN + 1] - neckL;
@@ -510,7 +518,7 @@ const JORM_GL = (() => {
     for (let i = 0; i < NV; i++) { const T = norm(sub(VP[i + 1], VP[i])), az = abs(dot(T, up0)), pref = add(mv(Mb, [-az, 0, 1 - az]), mul(norm(cross(T, up0)), 0.02)); let d = sub(pref, mul(T, dot(T, pref))); if (len(d) < 0.15 && VD.length) d = VD[VD.length - 1]; VD.push(norm(d)); }
     for (let pass = 0; pass < 2; pass++) for (let i = 1; i < NV - 1; i++) VD[i] = norm(add(add(VD[i - 1], mul(VD[i], 2)), VD[i + 1]));
     const nThk = SPL ? lerp(1, max(1, min(1.35, sqrt(SPL.cs / max(0.1, 0.3 * size / tile)))), pm0) : 1;   // (v496 JM: a longer head-led neck is thicker, so it reads strong)
-    const rad = i => BODYK * rad0(i), rad0 = i => { const s = VS[i]; if (s < neckL) return lerp(1.5, 2.15, s / neckL) * (1 + 0.04 * (k - 1)) * lerp(nThk, 1, sstep(0.7, 1, s / neckL)); if (s < neckL + chestL) return 2.45 * (1 + 0.04 * (k - 1)); const u = (s - neckL - chestL) / LB; return 2.4 * (1 - 0.76 * pow(u, 1.1)) * (1 + 0.04 * (k - 1)); };
+    const rad = i => BODYK * rad0(i), rad0 = i => { const s = VS[i]; if (s < neckL) return lerp(1.55, 2.5, pow(s / neckL, 1.3)) * (1 + 0.04 * (k - 1)) * lerp(nThk, 1, sstep(0.7, 1, s / neckL)); if (s < neckL + chestL) return 2.8 * (1 + 0.04 * (k - 1)); const u = (s - neckL - chestL) / LB; return 2.75 * (1 - 0.78 * pow(u, 0.9)) * (1 + 0.04 * (k - 1));   /* (v499 JM: heavier at the chest, tapering: mass) */ };
     const gR = st.gR = (st.gR || 0) + dt * (1 + flow * 2.5);
     out.nB = NV; const ob = out.body; ob.length = NV;
     // (v496 JM) each vertebra: its region's core (tapered toward the next one's radius: one continuous body) and its dorsal plate, which
@@ -535,7 +543,7 @@ const JORM_GL = (() => {
     // the occluders (spheres: the chest, the reactor, the head, along the lower body) for soft shadows between the parts
     const occ = st.occ || (st.occ = []); occ.length = 0; const oc4 = (p, r) => occ.push([p[0], p[1], p[2], r]);
     oc4(BP([-1.4, 0, ZL]), 1.5); oc4(RCP, RR * 0.6); oc4(add(hlag, mul(hx, 2.4 * hsc)), 0.7 * hsc); for (let i = NNK[k] + 3; i < NV && occ.length < 12; i += 3) oc4(VP[i], rad(i) * 0.5);   // (pass 2: well inside the parts: soft shadows on the wings, no self-darkening of the armour)
-    const rT = out.restT || (out.restT = []); rT.length = 0; for (let i = 0; i <= 48; i += 4) rT.push(tiles(rest[i]));
+    const rT = out.restT || (out.restT = []); rT.length = 0; { const RG = RKG.map(p => p.map((v, j) => v * RKS[j])), dz = FLYG - flyE; for (let i = 0; i <= 48; i += 4) { const q = BP(add(CB0, crm(RG, i / 48))); q[2] += dz; rT.push(tiles(q)); } }   // (v499 JM: restT is always the grounded coil (JA relaxes its hover path toward it), the chest at its grounded height)
     /* ---- the head's parts ---- */
     { const o0 = { d0: 0.55, glow: 0.3 + glw * 0.4 + thr * 0.6, g2: thr }, hw = [0.42, 0.58];
       put('skull', k, mm(Rhd, scl3(hsc)), hlag, 1, o0, hw);
@@ -567,12 +575,15 @@ const JORM_GL = (() => {
     // S.wStroke the model draws the whole stroke; without it (JA's own stroke in wLift) the model's is phase-locked to JA's at 0.4 depth
     const hasPh = Array.isArray(S.wPhase), wStk = hasPh && num(S.wStroke, 0) > 0.5, SWq = f => (((f / TAU + 0.21) % 1) + 1) % 1, SW = f => { const q = SWq(f); return q < 0.42 ? cos(PI * q / 0.42) : -cos(PI * (q - 0.42) / 0.58); };   // (top at q 0, bottom at 0.42 = JA's lift trough at 0.21 of wPhase)
     const LSW = S.lanternSwing, lsB = LSW ? w2b([max(-1, min(1, num(LSW.x, 0))), max(-1, min(1, num(LSW.y, 0))), 0]) : null;
+    // (v499 JM) in the world: each pair at its own sweep / dihedral (near and far wings differ in depth), and partly folded into solid masses
+    // in ordinary poses ('rest'); a big attack's shape (beam, vortex, spread, contract...) opens them fully
+    const wldK = S.wx != null ? 1 : 0, wFoldK = wldK * (1 - f1(st, 'wOpen', shN === 'rest' ? 0 : 1, 3, dt, snap));
     const lantAt = [], WP = st.WP || (st.WP = []); out.wTip.length = 8; out.wMid.length = 8; out.wRoot.length = 8; out.turb.length = 8;
     for (let w = 0; w < 8; w++) { const p = w >> 1, sg = w & 1 ? -1 : 1, PP = PAIR[p], sh = WSH[shN], ov = sh[4] && sh[4][p] ? sh[4][p] : null;
       const tg = [lerp(WSH.rest[0], ov && ov[0] ? ov[0] : sh[0], wMix), lerp(WSH.rest[1], sh[1] + (ov ? ov[1] : 0), wMix), lerp(WSH.rest[2], sh[2] + (ov ? ov[2] : 0), wMix), lerp(WSH.rest[3], sh[3], wMix)];
       const oi = [3, 2, 1, 0][p], wo = [0.68 + 0.055 * oi, 0.8 + 0.055 * oi], wE = evE([wo[0] + 0.03, wo[1] + 0.035]);   // (the pairs unfold in turn: Seraphic, Abyssal, Horizon, Celestial)
       const spT = cl(wingArr(S.wSpread, w, tg[0]) * wE), o4 = w * 4; for (let j = 0; j < 4; j++) { const v = j === 0 ? spT : tg[j]; shp[o4 + j] = snap ? v : lerp(shp[o4 + j], v, 1 - exp(-dt * (j ? 4 : 3.2))); }
-      const spr = cl(shp[o4] - max(0, mAcc) * 0.12 * (p === 2 ? 0.5 : 1) + max(0, -mAcc) * 0.08), swS = shp[o4 + 1] - wingArr(S.wSweep, w, 0) * 0.6 + max(0, mAcc) * 0.3 * [0.8, 1, 0.6, 0.5][p], elS = shp[o4 + 2] + wingArr(S.wLift, w, 0) * 0.5 + sg * bank * [0.1, 0.18, 0.12, 0.06][p] + mach * 0.04 * sin(t * 7 + w * 1.3), fanK = shp[o4 + 3] * (1 - 0.15 * max(0, mAcc));
+      const spr = cl(shp[o4] - max(0, mAcc) * 0.12 * (p === 2 ? 0.5 : 1) + max(0, -mAcc) * 0.08) * lerp(1, [0.62, 0.7, 0.5, 0.55][p], wFoldK), swS = shp[o4 + 1] - wingArr(S.wSweep, w, 0) * 0.6 + max(0, mAcc) * 0.3 * [0.8, 1, 0.6, 0.5][p] + wldK * [0.3, 0.12, 0.5, 0.65][p], elS = shp[o4 + 2] + wingArr(S.wLift, w, 0) * 0.5 + wldK * [0.12, -0.04, -0.12, 0.18][p] + sg * bank * [0.1, 0.18, 0.12, 0.06][p] + mach * 0.04 * sin(t * 7 + w * 1.3), fanK = shp[o4 + 3] * (1 - 0.15 * max(0, mAcc));
       // its own beat: each pair its pace and size, each side a little out of step, small independent corrections
       const ba = beatG * wingArr(S.wBeat, w, 1) * PP.amp * (hasPh && !wStk ? 0.4 : 1), ph = hasPh ? num(S.wPhase[w], 0) : Wph[p] + (sg < 0 ? 0.32 : 0) + 0.25 * hold(t, 2.3 + p * 0.4, w * 1.7) * lv, adj = 0.06 * hold(t, 1.7 + p * 0.3, w * 3.1) * lv;
       const flap = SW(ph) * ba * 0.22 * spr, flap2 = SW(ph - 0.7) * ba * 0.3 * spr, flap3 = SW(ph - 1.3) * ba * 0.34 * spr;
@@ -715,9 +726,9 @@ const JORM_GL = (() => {
     try {
       const M = DS.M, k = kOf(S), K = unitOf(size, k), kk = K / WS, sw = WS, dis = cl(num(S.dissolve, 0)), low = !!(S.lowFx || lowFx() || opts.low), fxS = spec ? 1 : 0, fadeS = cl(num(opts.fade, 0));
       ITEMS.length = 0; TRANS.length = 0; NP = 0; for (const L of BL) L.n = 0; BL.length = 0; const BX = [[1e9, 1e9, -1e9, -1e9], [1e9, 1e9, -1e9, -1e9]];
-      const HID = opts.hide ? new Set(opts.hide) : null; let yawC = 0, ent = 1, lifC = 0;
+      const HID = opts.hide ? new Set(opts.hide) : null, MIDM = lodM && !low && D && D.ready ? D.M : null; let yawC = 0, ent = 1, lifC = 0;   // (v499 JM: MIDM, the fight detail: the full meshes for the parts where detail pays most (dorsal plates, head, wing mounts); lowFx unchanged)
       const put = (nm, ix, R, T, sc, op, ordW) => {
-        if (HID && HID.has(nm)) return null; let mesh = M[nm]; if (!mesh) return null; if (ix != null) mesh = mesh[ix]; if (!mesh) return null;
+        if (HID && HID.has(nm)) return null; let mesh = MIDM && MID.has(nm) ? MIDM[nm] || M[nm] : M[nm]; if (!mesh) return null; if (ix != null) mesh = mesh[ix]; if (!mesh) return null;
         sc = sc || 1; let ga = 0, al = op.alpha == null ? 1 : op.alpha;
         // (the summoning: each part gathers out of the water column at its turn, turning, small, glowing)
         if (ent < 0.999 && ordW) { const a = sstep(ordW[0], ordW[1], ent); if (a < 0.02) return null; const dir = sub(T, [0, 0, ZL * 0.6 + lifC]), ax = norm([hash(T[0] * 3.1 + T[2]) - 0.5, hash(T[1] * 5.7 + 1) - 0.5, 0.7]);
