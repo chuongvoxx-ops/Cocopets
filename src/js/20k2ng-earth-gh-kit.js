@@ -70,7 +70,7 @@ const GH_KIT = (() => {
   /* item: { mesh, R (9: part -> world, scaled), T (world, x tiles; y tiles / 0.55; z height), alpha, glow, glow2, spill, kind, wear, first, cnt, outline }
      o: { X0, Y0 (the screen point of world 0, 0, 0), k (px a world unit), bb [x0, y0, x1, y1] (screen px: what to render), alpha, pet [x, y, r] (a soft hole) }.
      Returns false when it cannot draw (the caller then draws its 2D picture). */
-  const POOL = [], ITEMS = [];
+  const POOL = [], ITEMS = [], gk = () => { try { return typeof GQ !== 'undefined' && GQ.partsK ? GQ.partsK() : 1; } catch (e) { return 1; } };
   function render(c, list, o) {
     if (!glmOK()) return false;
     try {
@@ -84,7 +84,7 @@ const GH_KIT = (() => {
       if (!(bx1 > bx0 + 1 && by1 > by0 + 1)) return true;
       // (opaque ones first, nearer first: the depth test spares the hidden ones' shading; see-through ones last)
       ITEMS.sort((p, q) => (p.alpha > 0.995 ? 0 : 1) - (q.alpha > 0.995 ? 0 : 1) || q.depth - p.depth);
-      const soft = GLM.soft && !flag('__GH_GLHQ'), dev = Math.max(0.25, Math.hypot(m.a, m.b)) * (soft ? 0.5 : 1);
+      const soft = GLM.soft && !flag('__GH_GLHQ'), dev = Math.min(1.5, Math.max(0.25, Math.hypot(m.a, m.b))) * (soft ? 0.5 : 1) * gk();   /* (v510 EP: the fist at most 1.5 device px a point and at the visual quality's model scale: it was drawn at the full 2, a big model filling much of the screen at the blow) */
       let W = Math.ceil((bx1 - bx0) * dev), H = Math.ceil((by1 - by0) * dev); const sc = Math.min(1, GLCAP / Math.max(W, H)); W = Math.max(2, Math.ceil(W * sc)); H = Math.max(2, Math.ceil(H * sc));
       const bw = bx1 - bx0, bh = by1 - by0, k = o.k, X0 = o.X0, Y0 = o.Y0;
       const S = { px: PXW, py: PYW, pd: PDW, cl: [2 * k / bw, 2 * (X0 - bx0) / bw - 1, -2 * k / bh, 1 - 2 * (Y0 - by0) / bh], v: PDW, lk: LK, ls: SBW, lr: LR, up: UPW, low: lowFx(), t: nowMs() / 1000 % 1000,

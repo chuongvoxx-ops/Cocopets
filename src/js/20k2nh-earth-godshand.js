@@ -147,13 +147,13 @@
       X.shake(Math.min(18, 10 + 3 * tier), 0.32); X.hitstop(0.05 + 0.015 * tier); X.flash(0.1 + 0.05 * tier, tier === 2 ? '#FFE8B8' : '#FFD08A'); X.light(tx, ty, RAD * 1.7, 0.35);
       X.sfx.crash && X.sfx.crash(); X.sfx.thud && X.sfx.thud();
       // the dust and stone thrown out by the same blow (pictures only)
-      const nd = H.n(10 + 4 * tier), nc = H.n(16 + 8 * tier);
+      const nd = H.n(7 + 3 * tier), nc = H.n(11 + 5 * tier);   // (v510 EP: was 10+4 and 16+8: the dust is a noise quad each, drawn big)
       for (let i = 0; i < nd; i++) { const a = i / nd * TAU + RN() * 0.4, r0 = Sz * 0.35 + RN() * 0.3, v = 1.2 + RN() * 1.6; f.dust.push({ x: tx + Math.cos(a) * r0, y: ty + Math.sin(a) * r0 * 0.75, z: 0.05, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7, vz: 0.6 + RN() * 1.1, t: 0, life: 1.0 + RN() * 0.7, s: 0.45 + RN() * 0.35 + 0.1 * tier, sd: RN() * 9 + 1, warm: 0.4 }); }
       for (let i = 0; i < nc; i++) { const a = RN() * TAU, v = 2 + RN() * 4.5; chip(f, tx + Math.cos(a) * Sz * 0.3, ty + Math.sin(a) * Sz * 0.22, 0.2 + RN() * 0.5, Math.cos(a) * v, Math.sin(a) * v * 0.7, 3 + RN() * 4.5, 0.08 + RN() * 0.08 + 0.02 * tier); }
-      for (let i = 0; i < H.n(8 + 4 * tier); i++) { const a = RN() * TAU, r0 = RN() * RAD * 0.8; f.specks.push({ x: tx + Math.cos(a) * r0, y: ty + Math.sin(a) * r0 * 0.7, z: 0.1 + RN() * 0.6, t: -RN() * 0.3, life: 0.4 + RN() * 0.3, s: 0.16 + RN() * 0.12 }); }
+      for (let i = 0; i < H.n(6 + 3 * tier); i++) { const a = RN() * TAU, r0 = RN() * RAD * 0.8; f.specks.push({ x: tx + Math.cos(a) * r0, y: ty + Math.sin(a) * r0 * 0.7, z: 0.1 + RN() * 0.6, t: -RN() * 0.3, life: 0.4 + RN() * 0.3, s: 0.16 + RN() * 0.12 }); }
     }
     function puff(f, x, y, z, s, life) { if (RN() > H.Q() + 0.15) return; f.dust.push({ x, y, z, vx: (RN() - 0.5) * 0.6, vy: (RN() - 0.5) * 0.4, vz: 0.4 + RN() * 0.4, t: 0, life: life || 0.6, s: s || 0.35, sd: RN() * 9 + 1 }); }
-    function chip(f, x, y, z, vx, vy, vz, s) { if (f.chips.length > 70) return; f.chips.push({ x, y, z, vx, vy, vz, rot: RN() * TAU, vr: (RN() - 0.5) * 14, t: 0, life: 0.9 + RN() * 0.6, s, md: RN() < 0.85 ? 5 : 0, sd: Math.floor(RN() * 40) + 1 }); }
+    function chip(f, x, y, z, vx, vy, vz, s) { if (f.chips.length > 44) return; f.chips.push({ x, y, z, vx, vy, vz, rot: RN() * TAU, vr: (RN() - 0.5) * 14, t: 0, life: 0.9 + RN() * 0.6, s, md: RN() < 0.85 ? 5 : 0, sd: Math.floor(RN() * 40) + 1 }); }
 
     /* a part's pose at t: [R (9), T (3)] in the world, or null when it is not to be drawn (still in the floor, or fallen through it) */
     const RF = { t: -1, R: null, Tf: null };

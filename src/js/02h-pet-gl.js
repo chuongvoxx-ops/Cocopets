@@ -557,7 +557,14 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     // (what a frame costs is kept for each size of frame: a big one (a menu's, at a phone's full sharpness) that is slow to
     // hand over is drawn a little softer, step by step, and only if it is still slow at half its sharpness does that size
     // go back to the picture; the small ones, the Tower's and the town's, are left as they are)
-    const bk = Math.max(0, Math.round(Math.log2(W * H / 2e4))); let CB = COST.by.get(bk); if (!CB) { CB = { ema: 0, n: 0, q: 1, slow: false }; COST.by.set(bk, CB); }
+    // v510 WG: the size class a frame's cost is kept under, from the pet's own frame (not the room a hop adds over its head) and
+    // held steady: a big Legendary (a dragon's three or four pairs) sat on the line between two classes, so as it hopped and
+    // its wings beat it crossed back and forth, one class slow and the other not, and its wings swapped every few frames
+    // between the GPU's beat and the flat picture's (the user's iPhone: "glitching and flickering")
+    const bkf = Math.log2(Math.max(1, Math.ceil(fw * ppu) * Math.ceil(fb[3] * ppu)) / 2e4); if (E.bk == null || Math.abs(bkf - E.bk) > 0.8) E.bk = Math.max(0, Math.round(bkf));
+    const bk = E.bk; let CB = COST.by.get(bk); if (!CB) { CB = { ema: 0, n: 0, q: 1, slow: false }; COST.by.set(bk, CB); }
+    // v510 WG: (a size class marked slow while an ultimate held the frames down is tried again once they have been smooth a while)
+    if (CB.slow && performance.now() - (CB.slowAt || 0) > 12000 && FRAME.ema < 17.5) { CB.slow = false; CB.q = Math.max(CB.q, 0.64); CB.n = 0; }
     E.slowLast = CB.slow && !window.__forcePetGL; if (E.slowLast) return false;
     if (CB.q < 1) { W = Math.max(2, Math.ceil(W * CB.q)); H = Math.max(2, Math.ceil(H * CB.q)); }
     // v478e: a live pet while the frames run short: its last picture again, unless this is its frame to be painted (or its
@@ -705,7 +712,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     if (o.bake) return true;   // v477i PP (a picture made once, 09c: not a frame of play, so not counted in what a frame costs)
     const dt = performance.now() - tg; COST.ema = COST.n ? COST.ema * 0.92 + dt * 0.08 : dt; COST.n++;
     CB.ema = CB.n ? CB.ema * 0.9 + dt * 0.1 : dt; CB.n++;
-    if (CB.n > 30 && CB.ema > 3.5 && !window.__forcePetGL && framesSlow()) {   /* v478b: only when the frames themselves are slow */ if (E.hq && typeof petHQSlow !== 'undefined' && !petHQSlow) { petHQSlow = true; CB.n = 0; } /* v477h: too slow: the hq drawing goes first */ else if (CB.q > 0.55) { CB.q *= 0.8; CB.n = 0; } else CB.slow = true; }
+    if (CB.n > 30 && CB.ema > 3.5 && !window.__forcePetGL && framesSlow()) {   /* v478b: only when the frames themselves are slow */ if (E.hq && typeof petHQSlow !== 'undefined' && !petHQSlow) { petHQSlow = true; CB.n = 0; } /* v477h: too slow: the hq drawing goes first */ else if (CB.q > 0.55) { CB.q *= 0.8; CB.n = 0; } else { CB.slow = true; CB.slowAt = performance.now(); } }
     return true;
   }
   // (whether draw would draw this pet now, its layers made: a caller that draws a Legendary's lights itself otherwise)
