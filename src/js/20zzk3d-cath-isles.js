@@ -32,18 +32,23 @@ const CATH_ISLES = (() => {
   const ZOOM = { enter: 0.22, exit: 0.25, minLen: 8, maxLen: 26, vTop: 26, dMin: 0.6, dMax: 1.0 };   // v490 WC: the zooming machine (Dark): its leap in, its pop out, its rail's length range, top speed, the shot's time range (s)
   /* v490 WC: all three of the rift's elemental dungeons are islands now (the user: "apply this same redesign of the storm belfrey to
      all the dungeons in this rift"): Light zip lines + launchers, Dark + the zooming machine, Thunder as v488 */
-  const LAND = { cathlight: 'light', cathdark: 'dark', cathstorm: 'storm', garden: 'garden', garden2: 'garden2', garden3: 'garden3', belfoundry: 'foundry', belstorm: 'gale', ashen: 'ember', rimeforge: 'rime', glassheart: 'glass' };   /* v508 RZ: Rift 0's three dungeons (the Cinder Galleries, the Rimebound Forge, the Glass Heart) as islands rising out of the lava */   // v505 BF: the Drowned Belfry's Bell Foundry Undercroft (bunkers over the flooded deep) and Storm Galleries (platforms in the storm)   // v500 EO: the Egg Orchard (Rift 02's garden) in islands too; v502 EO: and its Glassless Conservatory (garden2, islands in purple water) and Thorn Walks (garden3)
+  const LAND = { cathlight: 'light', cathdark: 'dark', cathstorm: 'storm', garden: 'garden', garden2: 'garden2', garden3: 'garden3', belfoundry: 'foundry', belstorm: 'gale', ashen: 'ember', rimeforge: 'rime', glassheart: 'glass', dunes: 'sand', mesa: 'rust', nightdune: 'bone' };   /* v509 DS: Rift 3's three (the Buried Road, the Rust Flats, the Moonlit Barrows): low platforms on the sand and high islands and mesas over it */   /* v508 RZ: Rift 0's three dungeons (the Cinder Galleries, the Rimebound Forge, the Glass Heart) as islands rising out of the lava */   // v505 BF: the Drowned Belfry's Bell Foundry Undercroft (bunkers over the flooded deep) and Storm Galleries (platforms in the storm)   // v500 EO: the Egg Orchard (Rift 02's garden) in islands too; v502 EO: and its Glassless Conservatory (garden2, islands in purple water) and Thorn Walks (garden3)
   const isG = l => l === 'garden' || l === 'garden2' || l === 'garden3';   // v502 EO: the garden's three lands
   /* v505 BF: the lands whose devices have a look of their own (d.g, the garden's way: the tree's links only, then extras): the garden's
      three and the Belfry's two. isB: the Belfry's two (its rift and its biomes) */
-  const isB = l => l === 'foundry' || l === 'gale' || l === 'belfoundry' || l === 'belstorm', isC = l => l === 'ember' || l === 'rime' || l === 'glass' || l === 'ashen' || l === 'rimeforge' || l === 'glassheart', isD = l => isG(l) || isB(l) || isC(l);   /* v508 RZ: isC, the caldera's three */
+  const isB = l => l === 'foundry' || l === 'gale' || l === 'belfoundry' || l === 'belstorm', isC = l => l === 'ember' || l === 'rime' || l === 'glass' || l === 'ashen' || l === 'rimeforge' || l === 'glassheart', isS = l => l === 'sand' || l === 'rust' || l === 'bone' || l === 'dunes' || l === 'mesa' || l === 'nightdune', isD = l => isG(l) || isB(l) || isC(l) || isS(l);   /* v508 RZ: isC, the caldera's three */
   /* v505 BF: swinging rides (a pendulum under a hanging point: always at hand): the vine and the Galleries' bell rope */
-  const SWG = g => g === 'vine' || g === 'rope' || g === 'chain';   /* v508 RZ: and the fire chain */
-  const BCOL = { whirl: '#7FE0E8', piston: '#FFB066', hook: '#E0A050', cart: '#FFC27A', bolt: '#CFE0FF', spout: '#9FD8FF', rope: '#E8C88A', glide: '#E4ECFF', geyser: '#FF8A3C', surf: '#FFB347', chain: '#FF6A2A', stones: '#FFA060', steam: '#BFE8FF', slide: '#9FE0FF', cannon: '#FF5A6A' };   // v505 BF: (the minimap's colours)
+  /* v509 DS: the desert's rides play as the caldera's seven (PM: each one's way of being played; d.pg): the sandworm and the coffin boat as the
+     raft, the rib catapult and the grave hand as the eruption, the jaw-tooth, hoodoo and spine hops as the stones, the fang and the soul
+     chain as the fire chain, the tumbleweed and the bone wyrm as the chute, the crystal cannon as the cannon, the dust devil as the valve */
+  const PM = { worm: 'surf', coffin: 'surf', rib: 'geyser', hand: 'geyser', tooth: 'stones', hoodoo: 'stones', spine: 'stones', fang: 'chain', soul: 'chain', tumble: 'slide', wyrm: 'slide', prism: 'cannon', devil: 'steam' };
+  const SWG = g => g === 'vine' || g === 'rope' || g === 'chain' || PM[g] === 'chain';   /* v508 RZ: and the fire chain */
+  const BCOL = { whirl: '#7FE0E8', piston: '#FFB066', hook: '#E0A050', cart: '#FFC27A', bolt: '#CFE0FF', spout: '#9FD8FF', rope: '#E8C88A', glide: '#E4ECFF', geyser: '#FF8A3C', surf: '#FFB347', chain: '#FF6A2A', stones: '#FFA060', steam: '#BFE8FF', slide: '#9FE0FF', cannon: '#FF5A6A', worm: '#E8B060', rib: '#F2E2C0', tooth: '#FFE6B0', fang: '#62BFC9', tumble: '#D9A060', prism: '#FF5FC4', devil: '#FFB08A', hoodoo: '#FF8A5A', wyrm: '#7CFF6A', hand: '#B8FF9A', coffin: '#9FE8C0', soul: '#6AFFC8', spine: '#E0F0D0' };   // v505 BF: (the minimap's colours)
   /* v502 EO: the Thorn Walks' four devices: the wind pocket and the vine, the dandelion drift (a slow glide under a seed puff, a zoom
      underneath) and the spore hops (bouncing over floating mushroom caps, a launcher underneath) */
   const GKIND = { wind: 'launch', vine: 'zip', seed: 'zoom', spore: 'launch', puffb: 'launch', jelly: 'zoom',
-    whirl: 'zoom', piston: 'launch', hook: 'zip', cart: 'zoom', bolt: 'zip', spout: 'launch', rope: 'zip', glide: 'zoom', geyser: 'launch', surf: 'zoom', chain: 'zip', stones: 'launch', steam: 'launch', slide: 'zoom', cannon: 'launch' };
+    whirl: 'zoom', piston: 'launch', hook: 'zip', cart: 'zoom', bolt: 'zip', spout: 'launch', rope: 'zip', glide: 'zoom', geyser: 'launch', surf: 'zoom', chain: 'zip', stones: 'launch', steam: 'launch', slide: 'zoom', cannon: 'launch',
+    worm: 'zoom', rib: 'launch', tooth: 'launch', fang: 'zip', tumble: 'zoom', prism: 'launch', devil: 'launch', hoodoo: 'launch', wyrm: 'zoom', hand: 'launch', coffin: 'zoom', soul: 'zip', spine: 'launch' };
   /* v505 BF: the Undercroft's four: the whirlpool (the sea's current drags the pet round and across, a zoom underneath), the steam piston
      (a launcher that throws it up to a higher bunker), the crane hook (a trolley on an iron gantry, a zip) and the ore cart (a rattling
      cart on a trestle rail, a zoom). The Galleries' four: the lightning arc (a spark rides a bolt between two rods, a zip), the
@@ -51,7 +56,7 @@ const CATH_ISLES = (() => {
      the storm kite (a slow glide under a canvas kite, a zoom) */
   /* v503 EO: the Glassless Conservatory's own two: the puffball cannon (a giant puffball squeezes and blasts the pet high over the void in a
      cloud of spores, a launcher underneath) and the jelly-cap ferry (a glowing jellyfish mushroom the pet rides across, pulsing, a zoom underneath) */
-  const GCY = { garden2: ['puffb', 'jelly', 'wind', 'vine'], garden3: ['seed', 'spore', 'wind', 'vine'], foundry: ['whirl', 'piston', 'hook', 'cart'], gale: ['bolt', 'spout', 'rope', 'glide'], ember: ['geyser', 'surf', 'chain', 'stones'], rime: ['steam', 'slide', 'chain', 'stones'], glass: ['cannon', 'surf', 'geyser', 'chain'] };
+  const GCY = { garden2: ['puffb', 'jelly', 'wind', 'vine'], garden3: ['seed', 'spore', 'wind', 'vine'], foundry: ['whirl', 'piston', 'hook', 'cart'], gale: ['bolt', 'spout', 'rope', 'glide'], ember: ['geyser', 'surf', 'chain', 'stones'], rime: ['steam', 'slide', 'chain', 'stones'], glass: ['cannon', 'surf', 'geyser', 'chain'], sand: ['worm', 'rib', 'fang', 'tooth'], rust: ['tumble', 'prism', 'devil', 'hoodoo'], bone: ['wyrm', 'hand', 'coffin', 'soul', 'spine'] };   /* v509 DS: the Buried Road's four, the Rust Flats' four, the Barrows' five (death and the undead) */
   /* v508 RZ: the caldera's seven, each one played, not only ridden (the user: "Transitional devices Must be fun and interactive to the player"):
      the eruption vent (geyser: a launcher; the pressure swells and falls: ERUPT at its peak for a PERFECT eruption, higher, a ring of fire
      where it lands), the lava-crust raft (surf: a zoom across the lava; magma bubbles swell in its path: HOP over each), the fire chain (chain:
@@ -60,7 +65,7 @@ const CATH_ISLES = (() => {
      fast to build the pressure), the coolant chute (slide: a zoom down a frozen pipe; BOOST through each frost ring) and the magma cannon
      (cannon: a launcher; a reticle sweeps over the far pad: FIRE on it for a BULLSEYE). Nothing in any of them can fail the crossing: a
      miss only means a plainer ride, and a pet left alone is carried over all the same */
-  const want = F => !!(F && F.rift && (F.rift.id === 'threshold' || F.rift.id === 'garden' && isG(F.biome) || F.rift.id === 'belfry' && isB(F.biome) || F.rift.id === 'caldera' && isC(F.biome)) && !F.rift.gate && F.rift.kind === 'fight' && LAND[F.biome]) && !(HAS_W && window.__WC_ISLES === 0);
+  const want = F => !!(F && F.rift && (F.rift.id === 'threshold' || F.rift.id === 'garden' && isG(F.biome) || F.rift.id === 'belfry' && isB(F.biome) || F.rift.id === 'caldera' && isC(F.biome) || F.rift.id === 'dunes' && isS(F.biome)) && !F.rift.gate && F.rift.kind === 'fight' && LAND[F.biome]) && !(HAS_W && window.__WC_ISLES === 0);
 
   /* ================= the map ================= */
   /* the growth's hook (20a: F.roomGap(rooms, from, R) -> the gap before the next room): each new room either joins its parent's
@@ -89,7 +94,7 @@ const CATH_ISLES = (() => {
     const { MW, MH, G, RM, props, rooms } = M, N = MW * MH, walk = k => T_WALK[G[k]] === 1, tx = k => k % MW, ty = k => (k / MW) | 0;
     /* v505 BF: the Undercroft: its rooms carved in solid rock become bunkers standing in the flooded deep (the user: "it cannot be a
        floating island, keep the rooms as is, however they're now like underground bunkers"): the rock round them is the dark sea */
-    if (F.biome === 'belfoundry' || isC(F.biome)) for (let k = 0; k < N; k++) if (G[k] === T_SOLID && !props.has(k)) G[k] = T_GAP;
+    if (F.biome === 'belfoundry' || isC(F.biome) || isS(F.biome)) for (let k = 0; k < N; k++) if (G[k] === T_SOLID && !props.has(k)) G[k] = T_GAP;
     const nR = rooms.length, risl = new Int16Array(nR).fill(-1); risl[0] = 0; let nI = 1;
     for (let i = 1; i < nR; i++) { const d = D.dec[i], fi = rooms.indexOf(rooms[i].from); if (!d || d.fi !== fi) return no(2); risl[i] = d.same ? risl[fi] : nI++; }
     if (nI < 4 || nI > (F.biome === 'garden3' ? 7 : 6)) return no(3);
@@ -135,7 +140,7 @@ const CATH_ISLES = (() => {
     let far = 0, fd = -1; rooms.forEach((r, i) => { const d = Math.hypot(r.x + r.w / 2 - M.start.x, r.y + r.h / 2 - M.start.y); if (d > fd) { fd = d; far = i; } });
     const exitI = risl[far]; if (exitI === 0) return no(6);
     const depth = new Int16Array(nI); for (let is = 1; is < nI; is++) { let d = 0, p = is; while (p > 0 && d < 9) { p = par[p]; d++; } depth[is] = d; }
-    for (const isl of list) isl.level = isl.id === 0 ? 0 : isl.id === exitI ? 2 : depth[isl.id] >= 2 ? (R() < 0.3 ? 1 : 2) : 1;
+    for (const isl of list) isl.level = isl.id === 0 ? 0 : isl.id === exitI ? 2 : isS(F.biome) ? (R() < 0.4 ? 0 : depth[isl.id] >= 2 ? (R() < 0.45 ? 1 : 2) : 1) : depth[isl.id] >= 2 ? (R() < 0.3 ? 1 : 2) : 1;   /* v509 DS: the desert: about four in ten low on the sand, the rest high */
     list[exitI].exit = true;
     // the rims: floor tiles beside the abyss
     const rim = list.map(isl => isl.tiles.filter(k => walk(k) && G[k] !== T_BRIDGE && [1, -1, MW, -MW].some(dk => G[k + dk] === T_GAP)));
@@ -154,7 +159,7 @@ const CATH_ISLES = (() => {
     E.forEach(e => { e.kind = 'zip'; });
     const lauScore = e => e.d + 2.5 * Math.abs(lv(e.a) - lv(e.b)), byLau = E.slice().sort((p, q) => lauScore(q) - lauScore(p));   // (the longest, steepest link: too far for a cable, a throw up high)
     const nLau = E.length >= 6 ? 2 : 1; byLau.slice(0, nLau).forEach(e => { e.kind = 'launch'; });
-    if (E.length >= 4) { const br = E.filter(e => e.tree && e.kind === 'zip' && e.d <= 11 && e.a !== 0 && e.b !== 0 && e.a !== exitI && e.b !== exitI).sort((p, q) => p.d - q.d)[0]; if (br && R() < 0.55) br.kind = 'bridge'; }   // (never the start's or the exit's: those are ridden)
+    if (E.length >= 4) { const br = E.filter(e => e.tree && e.kind === 'zip' && e.d <= 11 && e.a !== 0 && e.b !== 0 && e.a !== exitI && e.b !== exitI).sort((p, q) => p.d - q.d)[0]; if (br && !isS(F.biome) && R() < 0.55) br.kind = 'bridge'; }   /* v509 DS: (the desert: every crossing a ride) */   // (never the start's or the exit's: those are ridden)
     if (E.filter(e => e.kind === 'zip').length < 2) E.forEach(e => { if (e.kind === 'bridge') e.kind = 'zip'; });
     // v490 WC: the Crypt's zooming machine takes the longest link (two with five links or more); the launcher moves to the next
     const land = LAND[F.biome] || 'storm';
@@ -162,12 +167,12 @@ const CATH_ISLES = (() => {
     /* v500 EO: the Egg Orchard: exactly six devices, wind pockets (a launcher underneath) and flowering vines (a zip underneath), no extra
        links beyond the tree's, then optional ones (every other pair at 5-20 tiles, nearest first, and a second device on a tree link) placed
        only while there are fewer than six, each taking the kind there are fewer of */
-    const G3 = land === 'garden3', CY = GCY[land], GT = !!CY, GMAX = G3 ? 10 : GT ? 8 : 6;   // v503 EO: the Conservatory: eight, of four kinds   // v502 EO: the Thorn Walks: ten devices, of four kinds
+    const G3 = land === 'garden3', CY = GCY[land], GT = !!CY, GMAX = G3 ? 10 : GT && CY.length > 4 ? 10 : GT ? 8 : 6;   // v503 EO: the Conservatory: eight, of four kinds   // v502 EO: the Thorn Walks: ten devices, of four kinds
     if (isD(land)) {
       for (let i = E.length - 1; i >= 0; i--) if (!E[i].tree) E.splice(i, 1);
       const tr = E.filter(e => e.kind !== 'bridge').sort((p, q) => q.d - p.d), nW = Math.min(3, Math.ceil(tr.length / 2));
       tr.forEach((e, i) => { e.kind = i < nW ? 'launch' : 'zip'; });
-      if (GT) { tr.forEach((e, i) => { e.gt = CY[(i + D.h) % 4]; e.kind = GKIND[e.gt]; }); }   // (the longest links take the drifts and the hops first)
+      if (GT) { tr.forEach((e, i) => { e.gt = CY[(i + D.h) % CY.length]; e.kind = GKIND[e.gt]; }); }   // (the longest links take the drifts and the hops first)
       const ex = []; for (let a = 0; a < nI; a++) for (let b = a + 1; b < nI; b++) { if (par[b] === a || par[a] === b) continue; const d = gapD(a, b); if (d >= 5 && d <= 20) ex.push({ a, b, d, tree: false, opt: true, kind: 'zip' }); }
       ex.sort((p, q) => p.d - q.d); for (let r = 0; r < (GT ? 2 : 1); r++) for (const e of tr) ex.push({ a: e.a, b: e.b, d: e.d, tree: false, opt: true, kind: 'zip' }); E.push(...ex);
     }
@@ -211,9 +216,9 @@ const CATH_ISLES = (() => {
       if (d.kind === 'zip') { const lo = Math.min(d.a.level, d.b.level); d.a.z = ZIP.base + ZIP.step * (d.a.level - lo); d.b.z = ZIP.base + ZIP.step * (d.b.level - lo); d.sag = Math.max(0.25, Math.min(0.8, 0.045 * d.len)); }
       if (d.kind === 'zoom') { const lo = Math.min(d.a.level, d.b.level); d.a.z = 0.9 + 0.6 * (d.a.level - lo); d.b.z = 0.9 + 0.6 * (d.b.level - lo); }   // v490 WC
       if (d.kind === 'launch') d.arcH = Math.max(5, Math.min(8, 3.6 + d.len * 0.26));
-      if (isD(land) && d.kind !== 'bridge') { d.g = GT ? e.gt : d.kind === 'launch' ? 'wind' : 'vine';
+      if (isD(land) && d.kind !== 'bridge') { d.g = GT ? e.gt : d.kind === 'launch' ? 'wind' : 'vine'; d.pg = PM[d.g] || d.g;   /* v509 DS */
         if (d.g === 'seed') { const lo = Math.min(d.a.level, d.b.level); d.a.z = 1.5 + 0.5 * (d.a.level - lo); d.b.z = 1.5 + 0.5 * (d.b.level - lo); }   /* v502 EO: the dandelion drift: high over the void */
-        if (d.g === 'spore' || d.g === 'stones') { d.hops = Math.max(2, Math.min(4, Math.round(d.len / 4.5))); d.caps = []; for (let j = 1; j < d.hops; j++) { const u = j / d.hops; d.caps.push({ x: lerpN(d.a.x, d.b.x, u), y: lerpN(d.a.y, d.b.y, u), z: 0.9 + 0.5 * R(), ph: R() * TAU, r: 0.55 + 0.15 * R(), hit: -9 }); } }   /* v502 EO: the spore hops: the floating caps between its pads */ if (d.kind === 'zip') d.sag = Math.max(0.6, Math.min(1.5, 0.1 * d.len)); if (d.kind === 'launch') d.arcH = Math.max(5.5, Math.min(8.5, 4.2 + d.len * 0.26));
+        if (d.g === 'spore' || d.pg === 'stones') { d.hops = Math.max(2, Math.min(4, Math.round(d.len / 4.5))); d.caps = []; for (let j = 1; j < d.hops; j++) { const u = j / d.hops; d.caps.push({ x: lerpN(d.a.x, d.b.x, u), y: lerpN(d.a.y, d.b.y, u), z: 0.9 + 0.5 * R(), ph: R() * TAU, r: 0.55 + 0.15 * R(), hit: -9 }); } }   /* v502 EO: the spore hops: the floating caps between its pads */ if (d.kind === 'zip') d.sag = Math.max(0.6, Math.min(1.5, 0.1 * d.len)); if (d.kind === 'launch') d.arcH = Math.max(5.5, Math.min(8.5, 4.2 + d.len * 0.26));
         if (d.g === 'puffb') d.arcH = Math.max(7, Math.min(10, 5.4 + d.len * 0.3));   /* v503 EO: the puffball cannon throws higher */
         if (d.g === 'whirl') { d.a.z = d.b.z = 0.15; }   /* v505 BF: the whirlpool's current runs low, through the sea's skin */
         if (d.g === 'cart') { const lo = Math.min(d.a.level, d.b.level); d.a.z = 0.7 + 0.55 * (d.a.level - lo); d.b.z = 0.7 + 0.55 * (d.b.level - lo); }   /* v505 BF: the cart's rail on its trestle */
@@ -222,18 +227,18 @@ const CATH_ISLES = (() => {
         if (d.g === 'spout') d.arcH = Math.max(7, Math.min(10, 5.4 + d.len * 0.3));
         if (d.g === 'bolt') d.sag = Math.max(0.3, Math.min(0.7, 0.04 * d.len));   /* (the arc barely sags) */
         if (d.g === 'hook') d.sag = Math.max(0.15, Math.min(0.35, 0.025 * d.len));   /* (an iron gantry: nearly straight) */
-        if (d.g === 'stones') { for (const q of d.caps) { q.z = 0.3 + 0.35 * R(); q.r = 0.5 + 0.12 * R(); q.col = 1; } }   /* v508 RZ: the basalt columns stand low, just out of the lava */
-        if (d.g === 'geyser') d.arcH = Math.max(7, Math.min(9.5, 5.4 + d.len * 0.28));   /* v508 RZ: the eruption throws high */
-        if (d.g === 'steam') d.arcH = Math.max(6.5, Math.min(9.5, 5.2 + d.len * 0.28));
-        if (d.g === 'cannon') d.arcH = Math.max(6, Math.min(9, 4.6 + d.len * 0.26));
-        if (d.g === 'surf') { d.a.z = d.b.z = 0.12; }   /* v508 RZ: the raft rides the lava's crust */
-        if (d.g === 'slide') { const lo = Math.min(d.a.level, d.b.level); d.a.z = 0.95 + 0.55 * (d.a.level - lo); d.b.z = 0.95 + 0.55 * (d.b.level - lo); }   /* v508 RZ: the chute on its frozen struts */
+        if (d.pg === 'stones') { for (const q of d.caps) { q.z = 0.3 + 0.35 * R(); q.r = 0.5 + 0.12 * R(); q.col = 1; } }   /* v508 RZ: the basalt columns stand low, just out of the lava */
+        if (d.pg === 'geyser') d.arcH = Math.max(7, Math.min(9.5, 5.4 + d.len * 0.28));   /* v508 RZ: the eruption throws high */
+        if (d.pg === 'steam') d.arcH = Math.max(6.5, Math.min(9.5, 5.2 + d.len * 0.28));
+        if (d.pg === 'cannon') d.arcH = Math.max(6, Math.min(9, 4.6 + d.len * 0.26));
+        if (d.pg === 'surf') { d.a.z = d.b.z = d.g === 'worm' ? 0.42 : d.g === 'coffin' ? 0.2 : 0.12; }   /* v509 DS: the worm's back rides higher */   /* v508 RZ: the raft rides the lava's crust */
+        if (d.pg === 'slide') { const lo = Math.min(d.a.level, d.b.level); d.a.z = 0.95 + 0.55 * (d.a.level - lo); d.b.z = 0.95 + 0.55 * (d.b.level - lo); }   /* v508 RZ: the chute on its frozen struts */
         if (d.g === 'jelly') { const lo = Math.min(d.a.level, d.b.level); d.a.z = 0.55 + 0.45 * (d.a.level - lo); d.b.z = 0.55 + 0.45 * (d.b.level - lo); } }   /* v503 EO: the jelly-cap hovers low, to hop onto */   // v500 EO: d.g, the garden's look and feel
       if (d.kind === 'bridge') { d.tiles = []; const n = Math.ceil(d.len * 4); for (let i = 0; i <= n; i++) { const px = lerpN(d.a.x, d.b.x, i / n), py = lerpN(d.a.y, d.b.y, i / n); for (const [ox, oy] of [[0, 0], [0.5, 0.5], [-0.5, 0.5], [0.5, -0.5], [-0.5, -0.5]]) { const k = Math.floor(py + oy * 0.9) * MW + Math.floor(px + ox * 0.9); if (G[k] === T_GAP) { G[k] = T_BRIDGE; d.tiles.push(k); } } } }
       if (d.kind !== 'bridge') ends.push(d.a, d.b);
       devs.push(d);
     }
-    { const n = k => devs.filter(d => d.kind === k).length; if (GT ? (devs.filter(d => d.g).length < (G3 ? (D.h < 12 ? 9 : D.h < 20 ? 8 : 7) : (D.h < 12 ? 7 : D.h < 20 ? 6 : 5)) || CY.some(t => gN(t) < (G3 ? (D.h < 20 ? 2 : 1) : (D.h < 8 ? 2 : 1)))) : isG(land) ? (n('zip') + n('launch') !== 6 || (D.h < 10 ? n('zip') !== 3 : (n('zip') < 2 || n('launch') < 2))) : land === 'dark' ? (!n('zoom') || !n('launch') || !n('zip')) : (n('zip') < 2 || !n('launch'))) return no(10); }   // v500 EO: the Orchard: six devices exactly (three of each on the first ten tries, two of each at least after)   // v490 WC: Dark: a zoom, a launcher and a zip at least
+    { const n = k => devs.filter(d => d.kind === k).length; if (GT ? (devs.filter(d => d.g).length < (G3 ? (D.h < 12 ? 9 : D.h < 20 ? 8 : 7) : (D.h < 12 ? 7 : D.h < 20 ? 6 : 5)) || CY.some(t => gN(t) < (G3 ? (D.h < 20 ? 2 : 1) : CY.length > 4 ? 1 : (D.h < 8 ? 2 : 1)))) : isG(land) ? (n('zip') + n('launch') !== 6 || (D.h < 10 ? n('zip') !== 3 : (n('zip') < 2 || n('launch') < 2))) : land === 'dark' ? (!n('zoom') || !n('launch') || !n('zip')) : (n('zip') < 2 || !n('launch'))) return no(10); }   // v500 EO: the Orchard: six devices exactly (three of each on the first ten tries, two of each at least after)   // v490 WC: Dark: a zoom, a launcher and a zip at least
     // everything near an end cleared: the props on its floor, pots, traps, hazards, shrines, stones; packs moved away
     const nearEnd = (x, y, r) => ends.some(e => Math.hypot(e.x - x, e.y - y) < r || Math.hypot(e.tx - x, e.ty - y) < r);
     for (const e of ends) for (const [cx, cy] of [[e.x, e.y], [e.tx, e.ty]]) for (let yy = Math.floor(cy - 2); yy <= Math.floor(cy + 2); yy++) for (let xx = Math.floor(cx - 2); xx <= Math.floor(cx + 2); xx++) { const k = yy * MW + xx; if ((Math.hypot(xx + 0.5 - cx, yy + 0.5 - cy) < 1.75 || Math.abs(xx - Math.floor(cx)) <= 1 && Math.abs(yy - Math.floor(cy)) <= 1) && props.has(k) && of[k] >= 0) { props.delete(k); G[k] = T_FLOOR; } }
@@ -368,11 +373,11 @@ const CATH_ISLES = (() => {
           use: d.kind === 'zip' && !jb() ? () => zipUse(S, d, side) : null,   /* v490 WC: with the Jump button the zip is boarded by pressing it (no stand-still channel) */
           draw: (c, Xs, Ys, T) => { const A = api.art; if (A && A.drawEnd) { try { A.drawEnd(c, Xs, Ys, T, e, d, X); } catch (er) {} } else if (!A) drawEnd2D(c, X, e, d, side, T); } }); }
     }
-    { const T0 = { light: ['ISLANDS OF LIGHT', '#FFE3B0'], dark: ['ISLANDS IN THE ECLIPSE', '#C9A6FF'], storm: ['ISLANDS IN THE STORM', '#FFD447'], garden: ['ISLANDS OF THE ORCHARD', '#B8F5C8'], garden2: ['ISLANDS OF THE CONSERVATORY', '#D9B8FF'], garden3: ['ISLANDS OF THE THORN WALKS', '#AFC6FF'], foundry: ['THE FLOODED BUNKERS', '#FFB066'], gale: ['PLATFORMS IN THE STORM', '#B9C8FF'], ember: ['ISLANDS IN THE CINDER SEA', '#FF9A4A'], rime: ['ISLANDS OF THE RIMEBOUND FORGE', '#BFE8FF'], glass: ['ISLANDS OF THE GLASS HEART', '#FF8AA8'] }[I.land || 'storm'];   // v508 RZ   // v490 WC
-      X.after(5.2, () => { if (!X.g.won) X.banner(T0[0], isC(I.land) ? (jb() ? ({ ember: 'Geysers, lava rafts, fire chains and basalt stones: press the button on one, then again mid-ride to play it', rime: 'Steam valves, frozen chutes, fire chains and basalt stones: press the button on one, then again mid-ride to play it', glass: 'Magma cannons, lava rafts, geysers and fire chains: press the button on one, then again mid-ride to play it' })[I.land] : 'Step on a geyser, raft, chain or stone to cross') : I.land === 'foundry' ? (jb() ? 'Whirlpools, steam pistons, crane hooks and ore carts link the bunkers: step on one and press the button' : 'Step on a whirlpool, piston, hook or cart to cross') : I.land === 'gale' ? (jb() ? 'Lightning arcs, waterspouts, bell ropes and storm kites link the platforms: step on one and press the button' : 'Step on an arc, spout, rope or kite to cross') : I.land === 'garden2' ? (jb() ? 'Wind pockets, vines, puffballs and jelly-caps carry you across: step on one and press the button' : 'Step on a wind pocket, vine, puffball or jelly-cap to cross') : I.land === 'garden3' ? (jb() ? 'Wind pockets, vines, dandelions and spore caps carry you across: step on one and press the button' : 'Step on a wind pocket, vine, dandelion or spore cap to cross') : isG(I.land) ? (jb() ? 'Step into a wind pocket or reach for a vine, then press the button to cross' : 'Step into a wind pocket to fly; stand under a vine to swing') : jb() ? `Touch a ${I.land === 'dark' ? 'zip line, launch pad or zoom ring' : 'zip line or launch pad'} and press JUMP to ride` : 'Stand at a zip line to ride it; step on a launch pad to fly', T0[1], 2.8); }); }
+    { const T0 = { light: ['ISLANDS OF LIGHT', '#FFE3B0'], dark: ['ISLANDS IN THE ECLIPSE', '#C9A6FF'], storm: ['ISLANDS IN THE STORM', '#FFD447'], garden: ['ISLANDS OF THE ORCHARD', '#B8F5C8'], garden2: ['ISLANDS OF THE CONSERVATORY', '#D9B8FF'], garden3: ['ISLANDS OF THE THORN WALKS', '#AFC6FF'], foundry: ['THE FLOODED BUNKERS', '#FFB066'], gale: ['PLATFORMS IN THE STORM', '#B9C8FF'], ember: ['ISLANDS IN THE CINDER SEA', '#FF9A4A'], rime: ['ISLANDS OF THE RIMEBOUND FORGE', '#BFE8FF'], glass: ['ISLANDS OF THE GLASS HEART', '#FF8AA8'], sand: ['THE BURIED ROAD ISLANDS', '#FFD08A'], rust: ['THE RUST FLATS MESAS', '#FF9A7A'], bone: ['THE BARROWS OF THE RISEN', '#9CFF8A'] }[I.land || 'storm'];   // v509 DS   // v508 RZ   // v490 WC
+      X.after(5.2, () => { if (!X.g.won) X.banner(T0[0], isS(I.land) ? (jb() ? ({ sand: 'Sandworms, rib catapults, fang swings and jaw-tooth hops: press the button on one, then again mid-ride to play it', rust: 'Tumbleweeds, crystal cannons, dust devils and hoodoo hops: press the button on one, then again mid-ride to play it', bone: 'Bone wyrms, grave hands, coffin boats, soul chains and spine hops: press the button on one, then again mid-ride to play it' })[I.land] : ({ sand: 'Step on a worm, rib, fang or tooth to cross', rust: 'Step on a tumbleweed, crystal, dust devil or hoodoo to cross', bone: 'Step on a wyrm, hand, coffin, chain or spine to cross' })[I.land]) : isC(I.land) ? (jb() ? ({ ember: 'Geysers, lava rafts, fire chains and basalt stones: press the button on one, then again mid-ride to play it', rime: 'Steam valves, frozen chutes, fire chains and basalt stones: press the button on one, then again mid-ride to play it', glass: 'Magma cannons, lava rafts, geysers and fire chains: press the button on one, then again mid-ride to play it' })[I.land] : 'Step on a geyser, raft, chain or stone to cross') : I.land === 'foundry' ? (jb() ? 'Whirlpools, steam pistons, crane hooks and ore carts link the bunkers: step on one and press the button' : 'Step on a whirlpool, piston, hook or cart to cross') : I.land === 'gale' ? (jb() ? 'Lightning arcs, waterspouts, bell ropes and storm kites link the platforms: step on one and press the button' : 'Step on an arc, spout, rope or kite to cross') : I.land === 'garden2' ? (jb() ? 'Wind pockets, vines, puffballs and jelly-caps carry you across: step on one and press the button' : 'Step on a wind pocket, vine, puffball or jelly-cap to cross') : I.land === 'garden3' ? (jb() ? 'Wind pockets, vines, dandelions and spore caps carry you across: step on one and press the button' : 'Step on a wind pocket, vine, dandelion or spore cap to cross') : isG(I.land) ? (jb() ? 'Step into a wind pocket or reach for a vine, then press the button to cross' : 'Step into a wind pocket to fly; stand under a vine to swing') : jb() ? `Touch a ${I.land === 'dark' ? 'zip line, launch pad or zoom ring' : 'zip line or launch pad'} and press JUMP to ride` : 'Stand at a zip line to ride it; step on a launch pad to fly', T0[1], 2.8); }); }
     /* v508 RZ: the caldera's own extra brood (its rooms' fifty-odd, 20zz5's morePacks) were spawned before the islands' stage began:
        none of them left on the start island or by a device's end (the user: no monsters on the start island or the devices) */
-    if (isC(I.land)) { const ends = []; for (const d of I.devs) if (d.kind !== 'bridge') ends.push(d.a, d.b);
+    if (isC(I.land) || isS(I.land)) { const ends = []; for (const d of I.devs) if (d.kind !== 'bridge') ends.push(d.a, d.b);
       const bad = (x, y) => { const k = Math.floor(y) * I.MW + Math.floor(x); return !(I.of[k] > 0) || T_WALK[M.G[k]] !== 1 || ends.some(e => Math.hypot(e.x - x, e.y - y) < 3.2 || Math.hypot(e.tx - x, e.ty - y) < 2.6) || (I.exitAt && Math.hypot(I.exitAt.x - x, I.exitAt.y - y) < 2.2); };
       const cand = []; for (const L of I.list) if (L.id > 0) for (const k of L.tiles) { const x = k % I.MW + 0.5, y = ((k / I.MW) | 0) + 0.5; if (!bad(x, y) && !(M.props && M.props.has && M.props.has(k))) cand.push([x, y]); }
       let moved = 0; for (const m of X.mons) { if (m.dead || m.boss || m.fobj || m.calMini || !bad(m.x, m.y) || !cand.length) continue; const isl0 = I.of[Math.floor(m.y) * I.MW + Math.floor(m.x)];
@@ -414,7 +419,7 @@ const CATH_ISLES = (() => {
       me.dodge = me.dash = me.leap = me.push = me.spin = me.beam = null; me.vx = me.vy = 0;
       S.ride = { kind: 'zip', dev: d, from: side, ph: 'board', t: 0, u: 0, s: 0, v: 0, x: me.x, y: me.y, z: 0, x0: me.x, y0: me.y, hang: ZIP.hang, sway: 0, spd: 0, down, e0, e1, len: d.len };
       if (direct) { Object.assign(S.ride, { ph: 'slide', x: e0.tx, y: e0.ty, z: e0.z - ZIP.hang, v: down ? 2.4 : 1.2 }); }   // v490 WC: (JB's leap brought the pet up to the grip: straight onto the cable)
-      if (d.g === 'chain') Object.assign(S.ride, { play: 'chain', pumped: 0, pmiss: 0 });   // v508 RZ
+      if (d.pg === 'chain') Object.assign(S.ride, { play: 'chain', pumped: 0, pmiss: 0 });   // v508 RZ
       me.ride = S.ride; d.st.mode = 'ride'; d.st.u = dockU(side); S.pend = null; ev(d, direct ? 'depart' : 'board', side); sfx('twang'); sfx('note', 523, 0.08, 'square', 0.05, 784);
       if (Math.abs(e1.tx - e0.tx) > 0.3) me.face = e1.tx > e0.tx ? 1 : -1; }
     function zipTick(R, dt) { const d = R.dev, s = d.st, e0 = R.e0, e1 = R.e1, fromA = R.from === 'a', rm = RMo();
@@ -446,8 +451,8 @@ const CATH_ISLES = (() => {
       if (d.g === 'wind') Object.assign(S.ride, { ph: 'rise', H0: 2.4, rd: 0.8 });   // v500 EO: the wind pocket: a spiral up first
       if (d.g === 'spout') { Object.assign(S.ride, { ph: 'rise', H0: 3.2, rd: 0.95, spout: true }); sfx('whoosh'); sfx('note', 98, 0.8, 'sawtooth', 0.04, 196); }   // v505 BF: the waterspout: the column lifts the pet, turning, then throws it
       if (d.g === 'piston') { Object.assign(S.ride, { ph: 'rise', H0: 1.4, rd: 0.22, straight: true, piston: true, dur: S.ride.dur * 1.1 }); sfx('crack'); sfx('thud'); }   // v505 BF: the steam piston: a hard shove straight up in a burst of steam, then the throw
-      if (d.g === 'geyser' || d.g === 'steam' || d.g === 'cannon') { Object.assign(S.ride, { ph: 'brew', bt: 0, bmax: d.g === 'geyser' ? 2.05 : d.g === 'steam' ? 1.9 : 2.6, pw: 0, hot: false, aim: 1, play: d.g, H1: S.ride.H }); }   // v508 RZ: the vent, the valve and the cannon wait for the pet's press (or go by themselves)
-      if (d.g === 'spore' || d.g === 'stones') { const cs = side === 'a' ? d.caps.slice() : d.caps.slice().reverse(); Object.assign(S.ride, { dur: d.hops * (RMo() ? 0.62 : 0.52) * (d.g === 'stones' ? 1.25 : 1), H: 0, caps: cs, seg: 0, hops: d.hops }); if (d.g === 'stones') Object.assign(S.ride, { play: 'stones', ok: {}, miss: {}, combo: 0 }); }   // v502 EO: the spore hops: a bounce from cap to cap
+      if (d.pg === 'geyser' || d.pg === 'steam' || d.pg === 'cannon') { Object.assign(S.ride, { ph: 'brew', bt: 0, bmax: d.pg === 'geyser' ? 2.05 : d.pg === 'steam' ? 1.9 : 2.6, pw: 0, hot: false, aim: 1, play: d.pg, H1: S.ride.H }); }   // v508 RZ: the vent, the valve and the cannon wait for the pet's press (or go by themselves)
+      if (d.g === 'spore' || d.pg === 'stones') { const cs = side === 'a' ? d.caps.slice() : d.caps.slice().reverse(); Object.assign(S.ride, { dur: d.hops * (RMo() ? 0.62 : 0.52) * (d.pg === 'stones' ? 1.25 : 1), H: 0, caps: cs, seg: 0, hops: d.hops }); if (d.pg === 'stones') Object.assign(S.ride, { play: 'stones', ok: {}, miss: {}, combo: 0 }); }   // v502 EO: the spore hops: a bounce from cap to cap
       if (d.g === 'puffb') { Object.assign(S.ride, { puffb: true, dur: S.ride.dur * 1.15 }); sfx('crack'); if (!api.art && !LOW()) { X.sparks(p.x, p.y - 0.5, '#D9A6FF', 22, 8); X.sparks(p.x, p.y - 0.5, '#F4E6FF', 10, 5); } }   // v503 EO: the puffball's blast: a cloud of spores
       me.ride = S.ride; d.st.mode = S.ride.ph === 'brew' ? 'brew' : 'fly'; d.st.at = side; d.st.charge = 0; p.ch = 0; ev(d, S.ride.ph === 'brew' ? 'brew' : 'launch', side); if (S.ride.ph === 'brew') { sfx('note', 147, 0.5, 'sawtooth', 0.035, 110); if (Math.abs(q.x - p.x) > 0.3) me.face = q.x > p.x ? 1 : -1; return; } sfx('jump'); sfx('whoosh'); sfx('note', 220, 0.5, 'triangle', 0.06, 880);
       if (!RMo()) X.shake(3, 0.15);
@@ -483,6 +488,21 @@ const CATH_ISLES = (() => {
        for a flawless run); a press mistimed or none at all leaves it a plain ride: nothing here can stop the pet getting across ---- */
     const say = (x, y, t, col, sz) => { try { if (X.text) X.text(x, y, t, col, sz || 15); } catch (e) {} };
     const COLS = { geyser: '#FFB066', steam: '#CFF0FF', cannon: '#FF8A8A', stones: '#FFC27A', surf: '#FFD08A', slide: '#BFF0FF', chain: '#FF9A5C' };
+    /* v509 DS: the desert's own words for its rides (the button's word, the cheers, the misses), keyed by d.g; RC: a ride's colour */
+    const TX = {
+      worm: { label: 'HOP', dodge: 'Over!', hit: 'Thump!', flaw: 'WORM RIDER!' },
+      coffin: { label: 'HOP', dodge: 'Slipped free!', hit: 'Grabbed!', flaw: 'DEATHLESS!' },
+      rib: { label: 'LOOSE', perf: 'PERFECT FLING!', go: 'Fling!' },
+      hand: { label: 'THROW', perf: 'DEATH GRIP!', go: 'Thrown!' },
+      prism: { label: 'FIRE', perf: 'PRISM BULLSEYE!', go: 'Beam!' },
+      devil: { label: 'SPIN', perf: 'FULL TWISTER!', go: 'Whirl!' },
+      tooth: { W: ['Chomp!', 'Snap!', 'Gnash!', 'Ferocious!', 'Apex!'], flaw: 'FULL BITE!' },
+      hoodoo: { W: ['Hop!', 'Nice!', 'Great!', 'Sky-high!', 'Unstoppable!'], flaw: 'PEAK RUN!' },
+      spine: { W: ['Crack!', 'Rattle!', 'Bone-dry!', 'Grave!', 'Undying!'], flaw: 'BACKBONE!' },
+      fang: { pump: 'PUMPED!' }, soul: { pump: 'SOUL SURGE!' },
+      tumble: { boost: 'Gust!', flaw: 'TUMBLE KING!' }, wyrm: { boost: 'Soulfire!', flaw: 'BONE RIDER!' } };
+    const tx = (R, k) => { const t = R && R.dev && TX[R.dev.g]; return t && t[k]; };
+    const RC = R => (R && R.dev && BCOL[R.dev.g] && TX[R.dev.g] ? BCOL[R.dev.g] : COLS[R.play]);
     function erupt(R, perf) { const d = R.dev, p = R.p, rm = RMo(); if (R.ph !== 'brew') return;
       R.perf = !!perf; R.t = 0; d.st.mode = 'fly'; d.st.charge = 0;
       const k = R.play === 'steam' ? (perf ? 1.22 : 0.92 + 0.25 * clamp01(R.pw)) : perf ? 1.22 : 1; R.H = rm ? Math.min(R.H1 * k, 4.2) : R.H1 * k;
@@ -490,11 +510,11 @@ const CATH_ISLES = (() => {
       else if (R.play === 'steam') Object.assign(R, { ph: 'rise', H0: 1.6, rd: 0.24, straight: true, piston: true });
       else Object.assign(R, { ph: 'fly', flip: perf ? 1 : 0.5 });
       ev(d, perf ? 'perfect' : 'launch', R.from); sfx('jump'); sfx('whoosh'); sfx(R.play === 'cannon' ? 'crack' : 'thud');
-      if (perf) { sfx('note', 523, 0.25, 'square', 0.06, 1047); say(p.x, p.y - 1.4, { geyser: 'PERFECT ERUPTION!', steam: 'MAX PRESSURE!', cannon: 'BULLSEYE!' }[R.play], COLS[R.play], 18); }
-      else say(p.x, p.y - 1.3, { geyser: 'Eruption!', steam: 'Whoosh!', cannon: 'Fire!' }[R.play], '#FFE0C0', 14);
+      if (perf) { sfx('note', 523, 0.25, 'square', 0.06, 1047); say(p.x, p.y - 1.4, tx(R, 'perf') || { geyser: 'PERFECT ERUPTION!', steam: 'MAX PRESSURE!', cannon: 'BULLSEYE!' }[R.play], RC(R), 18); }
+      else say(p.x, p.y - 1.3, tx(R, 'go') || { geyser: 'Eruption!', steam: 'Whoosh!', cannon: 'Fire!' }[R.play], '#FFE0C0', 14);
       if (!rm) X.shake(perf ? 6 : 3, perf ? 0.25 : 0.15);
-      if (!api.art) { X.ring(p.x, p.y, 0.3, perf ? 2.6 : 1.8, 0.35, COLS[R.play], 0.25); if (!LOW()) X.sparks(p.x, p.y, COLS[R.play], perf ? 24 : 10, perf ? 9 : 6); } }
-    function stoneLand(R, sg) { const hit = !!R.ok[sg] && !R.miss[sg]; if (hit) { R.combo++; const W = ['Hop!', 'Nice!', 'Great!', 'Blazing!', 'Unstoppable!']; say(R.x, R.y - R.z - 1.2, W[Math.min(W.length - 1, R.combo - 1)] + (R.combo > 1 ? ' x' + R.combo : ''), COLS.stones, 13 + Math.min(4, R.combo)); sfx('note', 440 + 110 * R.combo, 0.1, 'triangle', 0.06, 880 + 110 * R.combo); if (!api.art && !LOW()) X.sparks(R.x, R.y - R.z, '#FFB066', 6 + 2 * R.combo, 5); } else R.combo = 0; }
+      if (!api.art) { X.ring(p.x, p.y, 0.3, perf ? 2.6 : 1.8, 0.35, RC(R), 0.25); if (!LOW()) X.sparks(p.x, p.y, RC(R), perf ? 24 : 10, perf ? 9 : 6); } }
+    function stoneLand(R, sg) { const hit = !!R.ok[sg] && !R.miss[sg]; if (hit) { R.combo++; const W = tx(R, 'W') || ['Hop!', 'Nice!', 'Great!', 'Blazing!', 'Unstoppable!']; say(R.x, R.y - R.z - 1.2, W[Math.min(W.length - 1, R.combo - 1)] + (R.combo > 1 ? ' x' + R.combo : ''), RC(R), 13 + Math.min(4, R.combo)); sfx('note', 440 + 110 * R.combo, 0.1, 'triangle', 0.06, 880 + 110 * R.combo); if (!api.art && !LOW()) X.sparks(R.x, R.y - R.z, '#FFB066', 6 + 2 * R.combo, 5); } else R.combo = 0; }
     /* (the press while riding: true when the button is the ride's now) */
     function rideAct(R) { if (!R || !R.play) return false; const d = R.dev, rm = RMo();
       if (R.play === 'geyser' || R.play === 'cannon') { if (R.ph !== 'brew') return false; erupt(R, R.hot); return true; }
@@ -502,29 +522,29 @@ const CATH_ISLES = (() => {
       if (R.play === 'stones') { if (R.ph !== 'fly') return false; const n = R.hops, u = clamp01(R.t / R.dur), sg = Math.min(n - 1, Math.floor(u * n)), v = u * n - sg; if (R.ok[sg] || R.miss[sg]) return true; if (v >= 0.6) R.ok[sg] = 1; else R.miss[sg] = 1; sfx('note', R.ok[sg] ? 660 : 220, 0.06, 'sine', 0.05, R.ok[sg] ? 880 : 180); return true; }
       if (R.play === 'surf') { if (R.ph !== 'zoom' || R.hopCd > 0) return false; R.hop = 0.5; R.hopCd = 0.62; sfx('note', 392, 0.08, 'triangle', 0.06, 784); return true; }
       if (R.play === 'slide') { if (R.ph !== 'zoom' || R.bcd > 0) return false; const u = R.u; let best = null; for (const r of R.rings) if (!r.st && Math.abs(r.u - u) < 0.075) best = r; R.bcd = 0.35;
-        if (best) { best.st = 1; R.boost = 0.75; say(R.x, R.y - R.z - 1.1, 'Boost!', COLS.slide, 15); sfx('whoosh'); sfx('note', 784, 0.12, 'sine', 0.06, 1175); if (!api.art && !LOW()) X.sparks(R.x, R.y - R.z - 0.3, '#DFF6FF', 10, 6); } else sfx('note', 196, 0.05, 'sine', 0.03, 160); return true; }
-      if (R.play === 'chain') { if (R.ph !== 'slide' || R.pumped || R.pmiss) return R.ph === 'slide'; if (Math.abs((R.k || 0) - 0.5) < 0.15) { R.pumped = 1; R.perf = true; say(R.x, R.y - R.z - 1.2, 'PUMPED!', COLS.chain, 17); sfx('whoosh'); sfx('note', 330, 0.2, 'sawtooth', 0.05, 660); if (!rm) X.shake(2, 0.1); } else R.pmiss = 1; return true; }
+        if (best) { best.st = 1; R.boost = 0.75; say(R.x, R.y - R.z - 1.1, tx(R, 'boost') || 'Boost!', RC(R), 15); sfx('whoosh'); sfx('note', 784, 0.12, 'sine', 0.06, 1175); if (!api.art && !LOW()) X.sparks(R.x, R.y - R.z - 0.3, '#DFF6FF', 10, 6); } else sfx('note', 196, 0.05, 'sine', 0.03, 160); return true; }
+      if (R.play === 'chain') { if (R.ph !== 'slide' || R.pumped || R.pmiss) return R.ph === 'slide'; if (Math.abs((R.k || 0) - 0.5) < 0.15) { R.pumped = 1; R.perf = true; say(R.x, R.y - R.z - 1.2, tx(R, 'pump') || 'PUMPED!', RC(R), 17); sfx('whoosh'); sfx('note', 330, 0.2, 'sawtooth', 0.05, 660); if (!rm) X.shake(2, 0.1); } else R.pmiss = 1; return true; }
       return false; }
     S.rideAct = rideAct;
     /* (each frame of a played ride: the button's word, lit when a press would be good now) */
     let rOff = null;
     function rideOffer(R) { const J = jb(); if (!J || !J.offer || !R || !R.play) return; const P = R.play;
       let label = null, ready = true;
-      if (P === 'geyser' && R.ph === 'brew') { label = 'ERUPT'; ready = R.hot; }
-      else if (P === 'steam' && R.ph === 'brew') { label = 'VENT'; ready = true; }
-      else if (P === 'cannon' && R.ph === 'brew') { label = 'FIRE'; ready = R.hot; }
+      if (P === 'geyser' && R.ph === 'brew') { label = tx(R, 'label') || 'ERUPT'; ready = R.hot; }
+      else if (P === 'steam' && R.ph === 'brew') { label = tx(R, 'label') || 'VENT'; ready = true; }
+      else if (P === 'cannon' && R.ph === 'brew') { label = tx(R, 'label') || 'FIRE'; ready = R.hot; }
       else if (P === 'stones' && R.ph === 'fly') { const n = R.hops, u = clamp01(R.t / R.dur), sg = Math.min(n - 1, Math.floor(u * n)), v = u * n - sg; label = 'HOP'; ready = v >= 0.6 && !R.ok[sg] && !R.miss[sg]; }
       else if (P === 'surf' && R.ph === 'zoom') { label = 'HOP'; ready = R.hopCd <= 0 && R.bub.some(b => !b.st && b.u > R.u && R.du > 0 && (b.u - R.u) / R.du < 0.38); }
       else if (P === 'slide' && R.ph === 'zoom') { label = 'BOOST'; ready = R.rings.some(r => !r.st && Math.abs(r.u - R.u) < 0.075); }
       else if (P === 'chain' && R.ph === 'slide') { label = 'PUMP'; ready = !R.pumped && !R.pmiss && Math.abs((R.k || 0) - 0.5) < 0.15; }
       if (!label) return;
-      if (!rOff || rOff.R !== R) rOff = { R, kind: 'launch', key: 'ride' + R.dev.id + R.from, d: 0, go: () => rideAct(R), icon: P === 'chain' ? 'zipl' : P === 'surf' || P === 'slide' ? 'zoom' : 'hop2', col: COLS[P] };
+      if (!rOff || rOff.R !== R) rOff = { R, kind: 'launch', key: 'ride' + R.dev.id + R.from, d: 0, go: () => rideAct(R), icon: P === 'chain' ? 'zipl' : P === 'surf' || P === 'slide' ? 'zoom' : 'hop2', col: RC(R) };
       rOff.label = label; rOff.ready = ready; J.offer(rOff); }
     /* (a perfect ride's landing: a ring of fire, or frost, that strikes what stands round; a flawless run of the stones, the raft or the
        chute: a little health too) */
-    function reward(R, e1) { const rm = RMo(), frost = I.land === 'rime', col = frost ? '#CFF0FF' : '#FF8A3C', col2 = frost ? '#FFFFFF' : '#FFE08A';
-      try { const ST = X.ST ? X.ST() : null, atk = ST && ST.atk ? ST.atk : 20, n = X.hitArea ? X.hitArea(e1.x, e1.y, 2.6, atk * 2.4, { src: 'isle', noProxy: true }) : 0; if (n) say(e1.x, e1.y - 1.6, frost ? 'Frost burst!' : 'Fire burst!', col, 15); } catch (e) {}
-      if (R.flaw) { try { const ST = X.ST ? X.ST() : null; if (ST && X.heal) X.heal(ST.hp * 0.06); } catch (e) {} say(e1.x, e1.y - 2.1, { stones: 'PERFECT RUN!', surf: 'FLAWLESS SURF!', slide: 'ICE COLD!' }[R.play] || 'PERFECT!', COLS[R.play] || col, 17); }
+    function reward(R, e1) { const rm = RMo(), frost = I.land === 'rime', DSB = { sand: ['#FFC27A', '#FFF0C8', 'Sand burst!'], rust: ['#FF5FC4', '#FFD0F0', 'Crystal burst!'], bone: ['#7CFF6A', '#E0FFD8', 'Soul burst!'] }[I.land], col = DSB ? DSB[0] : frost ? '#CFF0FF' : '#FF8A3C', col2 = DSB ? DSB[1] : frost ? '#FFFFFF' : '#FFE08A';   /* v509 DS */
+      try { const ST = X.ST ? X.ST() : null, atk = ST && ST.atk ? ST.atk : 20, n = X.hitArea ? X.hitArea(e1.x, e1.y, 2.6, atk * 2.4, { src: 'isle', noProxy: true }) : 0; if (n) say(e1.x, e1.y - 1.6, DSB ? DSB[2] : frost ? 'Frost burst!' : 'Fire burst!', col, 15); } catch (e) {}
+      if (R.flaw) { try { const ST = X.ST ? X.ST() : null; if (ST && X.heal) X.heal(ST.hp * 0.06); } catch (e) {} say(e1.x, e1.y - 2.1, tx(R, 'flaw') || { stones: 'PERFECT RUN!', surf: 'FLAWLESS SURF!', slide: 'ICE COLD!' }[R.play] || 'PERFECT!', RC(R) || col, 17); }
       sfx('crack'); if (!rm) X.shake(5, 0.2); if (!api.art) { X.ring(e1.x, e1.y, 0.4, 2.6, 0.4, col, 0.3); if (!LOW()) { X.sparks(e1.x, e1.y - 0.3, col, 20, 8); X.sparks(e1.x, e1.y - 0.3, col2, 8, 5); } }
       ev(R.dev, 'burst', R.from === 'a' ? 'b' : 'a'); }
     function padTick(d, dt) { const s = d.st; if (d.kind !== 'launch') return; s.land = Math.max(0, (s.land || 0) - dt * 2.5);
@@ -536,7 +556,7 @@ const CATH_ISLES = (() => {
     /* ---- v490 WC: the zooming machine (the Crypt): a leap into the gate ring, a shot along the violet rail, a pop out of the far ring ---- */
     function zoom(d, side, direct) { const p = d[side], q = d[side === 'a' ? 'b' : 'a'];
       me.dodge = me.dash = me.leap = me.push = me.spin = me.beam = null; me.vx = me.vy = 0;
-      const jl = d.g === 'jelly', wh = d.g === 'whirl', ct = d.g === 'cart', kt = d.g === 'glide', sf = d.g === 'surf', sl = d.g === 'slide', sd = d.g === 'seed' || jl || wh || ct || kt || sf || sl, dur = sf ? Math.min(3.4, 0.9 + d.len / 5.5) : sl ? Math.min(2.9, 0.8 + d.len / 7) : jl ? Math.min(3.2, 0.7 + d.len / 5.5) : wh ? Math.min(2.8, 0.9 + d.len / 6.5) : ct ? Math.min(2.3, 0.55 + d.len / 8.5) : sd ? Math.min(3.6, 0.6 + d.len / 5) : Math.max(ZOOM.dMin, Math.min(ZOOM.dMax, d.len / ZOOM.vTop + 0.15));   // v502 EO: the dandelion drift: a slow glide
+      const jl = d.g === 'jelly', wh = d.g === 'whirl', ct = d.g === 'cart', kt = d.g === 'glide', sf = d.pg === 'surf', sl = d.pg === 'slide', sd = d.g === 'seed' || jl || wh || ct || kt || sf || sl, dur = sf ? Math.min(3.4, 0.9 + d.len / 5.5) : sl ? Math.min(2.9, 0.8 + d.len / 7) : jl ? Math.min(3.2, 0.7 + d.len / 5.5) : wh ? Math.min(2.8, 0.9 + d.len / 6.5) : ct ? Math.min(2.3, 0.55 + d.len / 8.5) : sd ? Math.min(3.6, 0.6 + d.len / 5) : Math.max(ZOOM.dMin, Math.min(ZOOM.dMax, d.len / ZOOM.vTop + 0.15));   // v502 EO: the dandelion drift: a slow glide
       S.ride = { kind: 'zoom', dev: d, from: side, ph: 'enter', t: 0, u: 0, x: me.x, y: me.y, z: 0, x0: me.x, y0: me.y, hang: 0, sway: 0, spd: 0, stretch: 0, dur, dir: Math.atan2(q.y - p.y, q.x - p.x), p, q, en: sd ? (ct ? 0.4 : 0.5) : ZOOM.enter, ex: sd ? 0.5 : ZOOM.exit, seed: d.g === 'seed', glide: sd, jelly: jl, whirl: wh, cart: ct, kite: kt, surf: sf, slide: sl };
       if (sf || sl) { const n = d.len >= 14 ? 3 : 2, L = []; for (let j = 0; j < n; j++) L.push({ u: 0.24 + 0.58 * (n === 1 ? 0.5 : j / (n - 1)) + (Math.random() - 0.5) * 0.06, st: 0 }); Object.assign(S.ride, sf ? { play: 'surf', bub: L, hop: 0, hopCd: 0, slow: 0 } : { play: 'slide', rings: L, boost: 0, bcd: 0 }); if (sf) { sfx('note', 110, 0.4, 'sine', 0.04, 82); } else { sfx('whoosh'); sfx('note', 988, 0.2, 'sine', 0.03, 1319); } }   // v508 RZ: the magma bubbles in the raft's way, the frost rings down the chute   // v505 BF: the whirlpool, the ore cart and the storm kite glide too (each its own way)
       if (wh) { sfx('whoosh'); sfx('note', 196, 0.7, 'sine', 0.05, 98); } else if (ct) { sfx('kick'); sfx('note', 147, 0.3, 'square', 0.04, 220); } else if (kt) sfx('whoosh');   // v503 EO: the jelly-cap glides like the drift, the pet standing on it
@@ -559,7 +579,7 @@ const CATH_ISLES = (() => {
         if (R.cart) { R.x = lerpN(d.a.x, d.b.x, U); R.y = lerpN(d.a.y, d.b.y, U); const P = zoomPt(d, U); R.z = P.z + (rm ? 0 : 0.03 * Math.sin(R.t * 47) + 0.02 * Math.sin(R.t * 31)); R.sway = rm ? 0 : 0.05 * Math.sin(R.t * 23); if (!rm && Math.floor(R.t * 8) !== Math.floor((R.t - dt) * 8)) sfx('kick'); }
         if (R.kite) R.sway = rm ? 0 : 0.22 * Math.sin(R.t * 1.7);
         if (R.surf) { R.du = dt > 0 ? (u - (R.u0 != null ? R.u0 : u)) / dt : 0; R.u0 = u; R.x = lerpN(d.a.x, d.b.x, U); R.y = lerpN(d.a.y, d.b.y, U); const hz = R.hop > 0 ? Math.sin(Math.PI * (1 - R.hop / 0.5)) : 0; R.z = lerpN(d.a.z, d.b.z, U) + (rm ? 0 : 0.05 * Math.sin(R.t * 5)) + 0.85 * hz; R.sway = rm ? 0 : 0.08 * Math.sin(R.t * 3.3);   /* v508 RZ: the raft on the lava, the pet's hop off it */
-          for (const b of R.bub) if (!b.st && u >= b.u) { if (R.hop > 0.06) { b.st = 1; say(R.x, R.y - R.z - 1.1, 'Dodged!', COLS.surf, 14); sfx('note', 660, 0.1, 'sine', 0.05, 990); } else { b.st = 2; R.slow = 0.5; say(R.x, R.y - 1.0, 'Splash!', '#FF7A4A', 13); sfx('crack'); if (!rm) X.shake(2, 0.12); if (!api.art && !LOW()) X.sparks(R.x, R.y, '#FF7A3A', 12, 6); } ev(d, b.st === 1 ? 'dodge' : 'pop', R.from); } }
+          for (const b of R.bub) if (!b.st && u >= b.u) { if (R.hop > 0.06) { b.st = 1; say(R.x, R.y - R.z - 1.1, tx(R, 'dodge') || 'Dodged!', RC(R), 14); sfx('note', 660, 0.1, 'sine', 0.05, 990); } else { b.st = 2; R.slow = 0.5; say(R.x, R.y - 1.0, tx(R, 'hit') || 'Splash!', R.dev.g === 'coffin' ? '#7CFF6A' : R.dev.g === 'worm' ? '#E8B060' : '#FF7A4A', 13); sfx('crack'); if (!rm) X.shake(2, 0.12); if (!api.art && !LOW()) X.sparks(R.x, R.y, '#FF7A3A', 12, 6); } ev(d, b.st === 1 ? 'dodge' : 'pop', R.from); } }
         if (R.slide) { R.x = lerpN(d.a.x, d.b.x, U); R.y = lerpN(d.a.y, d.b.y, U); const P = zoomPt(d, U); R.z = P.z; R.sway = rm ? 0 : 0.04 * Math.sin(R.t * 17) + (R.boost > 0 ? 0.08 : 0); }
         if (k >= 1) { if (R.play === 'surf' && R.bub.every(b => b.st === 1)) { R.perf = true; R.flaw = true; } if (R.play === 'slide' && R.rings.every(r => r.st === 1)) { R.perf = true; R.flaw = true; } R.ph = 'exit'; R.t = 0; R.sway = 0; s.mode = 'exit'; s.v = 0; s['flash' + (fromA ? 'B' : 'A')] = 1; ev(d, 'arrive', fromA ? 'b' : 'a'); sfx('note', 523, 0.2, 'sine', 0.05, 392); }
         return; }
@@ -671,7 +691,7 @@ const CATH_ISLES = (() => {
 
   /* ================= hooks ================= */
   hookGen();
-  try { for (const Rf of typeof RIFT_BY_ID !== 'undefined' ? [RIFT_BY_ID.threshold, RIFT_BY_ID.garden, RIFT_BY_ID.belfry, RIFT_BY_ID.caldera] : []) if (Rf) for (const S of Rf.stages) if (S.kind === 'fight' && LAND[S.biome || Rf.biome]) {   /* v500 EO: and the Orchard */   /* v490 WC: the three dungeons */ const old = S.extra; S.extra = (X, self, H) => { const a = old ? old(X, self, H) || {} : {}, b = (X.M && X.M.isles && !(HAS_W && window.__WC_ISLES === 0)) ? stage(X, self, H) || {} : {}; return { update(dt) { if (a.update) a.update(dt); if (b.update) b.update(dt); }, drawGround(c) { if (a.drawGround) a.drawGround(c); if (b.drawGround) b.drawGround(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); if (b.drawOver) b.drawOver(c); }, isles: b.S || null }; }; } } catch (e) {}
+  try { for (const Rf of typeof RIFT_BY_ID !== 'undefined' ? [RIFT_BY_ID.threshold, RIFT_BY_ID.garden, RIFT_BY_ID.belfry, RIFT_BY_ID.caldera, RIFT_BY_ID.dunes] : []) if (Rf) for (const S of Rf.stages) if (S.kind === 'fight' && LAND[S.biome || Rf.biome]) {   /* v500 EO: and the Orchard */   /* v490 WC: the three dungeons */ const old = S.extra; S.extra = (X, self, H) => { const a = old ? old(X, self, H) || {} : {}, b = (X.M && X.M.isles && !(HAS_W && window.__WC_ISLES === 0)) ? stage(X, self, H) || {} : {}; return { update(dt) { if (a.update) a.update(dt); if (b.update) b.update(dt); }, drawGround(c) { if (a.drawGround) a.drawGround(c); if (b.drawGround) b.drawGround(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); if (b.drawOver) b.drawOver(c); }, isles: b.S || null }; }; } } catch (e) {}
 
   const api = {
     art: null, ZIP, LAU, ZOOM, LAND, cableZ, cablePt, arcPt, zoomPt,
@@ -684,7 +704,7 @@ const CATH_ISLES = (() => {
       return S.board(d, side); },
     /* a stage-6 map made outside a game (a studio page, the overview picture) */
     T: { WALK: T_WALK, BRIDGE: T_BRIDGE, GAP: T_GAP, FLOOR: T_FLOOR },
-    sample(seed, biome) { const rid = isG(biome) ? 'garden' : isB(biome) ? 'belfry' : isC(biome) ? 'caldera' : 'threshold', Rf = RIFT_BY_ID[rid], i = Rf.stages.findIndex(s => s.kind === 'fight' && (s.biome || Rf.biome) === (biome || 'cathstorm'));   /* v490 WC: biome 'cathlight' | 'cathdark' | 'cathstorm' */ const F = riftDef(rid, i); F.seed = seed >>> 0; return genFloor(F, mulberry32(F.seed)); },
+    sample(seed, biome) { const rid = isG(biome) ? 'garden' : isB(biome) ? 'belfry' : isC(biome) ? 'caldera' : isS(biome) ? 'dunes' : 'threshold', Rf = RIFT_BY_ID[rid], i = Rf.stages.findIndex(s => s.kind === 'fight' && (s.biome || Rf.biome) === (biome || 'cathstorm'));   /* v490 WC: biome 'cathlight' | 'cathdark' | 'cathstorm' */ const F = riftDef(rid, i); F.seed = seed >>> 0; return genFloor(F, mulberry32(F.seed)); },
   };
   if (HAS_W) window.CATH_ISLES = api;
   return api;
