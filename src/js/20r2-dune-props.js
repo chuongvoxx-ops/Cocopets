@@ -905,10 +905,35 @@ var DUNE_PROPS = (() => {
         for (const e of motes) { const a = Math.sin(e.t / e.life * Math.PI), Xs = X.sx(e.x), Ys = X.sy(e.y); if (Xs < -10 || Xs > W + 10 || Ys < -10 || Ys > Hh + 10) continue; G.Q.glow(Xs, Ys, T * 0.12 * e.s, e.col, a * 0.45); G.Q.glow(Xs, Ys, T * 0.035 * e.s, '#FFFFFF', a * 0.7); }
         gpuEnd(c, G); },
       refresh() { glows = null; } }; }
+  /* v512 DD (the user: "All these progression doors got to be rebuilt on gpu like rift 1 and 2"): every stage's exit but the
+     bosses' is the Belfry's door (BEL_DOORS, 20n9d), shaded once on the loading screen (warmDoor) with its glows on the GPU,
+     in three lights: sun-bleached sandstone with a cyan resonance gem (the Buried Road, the Sandstorm Flight), rust and ember
+     (the Rust Flats, the Echo Chamber), and moonlit grave-stone with a green soul light (the Moonlit Barrows, the Grub Mounds).
+     It reads only whether the stage is done and changes no tile. Without BELPROPS (or with __DPP 0) the old stone gate. */
+  const DOOR_TH = { dunes: 'dunsand', mesa: 'dunrust', nightdune: 'dungrave' };
+  function doorThemes() { try { if (typeof BEL_DOORS === 'undefined' || !BEL_DOORS || !BEL_DOORS.defTheme) return; const D = BEL_DOORS.defTheme;
+    D('dunsand', { light: { a0: [0.13, 0.08, 0.05], a1: [0.15, 0.12, 0.1], e0: [0.3, 0.17, 0.07], e1: [0.24, 0.22, 0.24], k: [1.08, 0.88, 0.6], rim: [0.38, 0.62, 0.66], bo: [0.4, 0.26, 0.1] },
+      gem: [0.38, 0.86, 0.92], rune: '#62BFC9', runeHi: '#E6FCFF', ring: '#9FE6EE', lit: '#FFE2A8', litFloor: '#E8A33A', caustic: '#9FE6EE', mote: '#FFF1D0', smoke: '#6A5034', drip: '#BFF2F6',
+      recess: ['#0C0806', '#3A2410', '#160E08'], glowIn: [[230, 252, 255], [120, 210, 222], [30, 90, 110]] });
+    D('dunrust', { light: { a0: [0.12, 0.06, 0.05], a1: [0.1, 0.07, 0.08], e0: [0.32, 0.12, 0.05], e1: [0.22, 0.14, 0.14], k: [0.98, 0.72, 0.52], rim: [0.72, 0.34, 0.12], bo: [0.42, 0.14, 0.04] },
+      gem: [1.0, 0.5, 0.18], rune: '#FF9A4A', runeHi: '#FFE6C4', ring: '#FFB870', lit: '#FFD49A', litFloor: '#E86A2A', caustic: '#FFB870', mote: '#FFE6C4', smoke: '#4A2A1E', drip: '#FFB878',
+      recess: ['#0C0404', '#40160A', '#160806'], glowIn: [[255, 236, 200], [255, 140, 60], [140, 40, 12]] });
+    D('dungrave', { light: { a0: [0.04, 0.07, 0.1], a1: [0.06, 0.1, 0.14], e0: [0.08, 0.1, 0.1], e1: [0.3, 0.44, 0.52], k: [0.74, 0.86, 1.0], rim: [0.34, 0.82, 0.62], bo: [0.06, 0.16, 0.12] },
+      gem: [0.45, 1.0, 0.7], rune: '#7FF0B8', runeHi: '#EAFFF4', ring: '#A8F6D0', lit: '#CDEFFF', litFloor: '#5FD8A0', caustic: '#A8F6D0', mote: '#EAFFF4', smoke: '#2A3A44', drip: '#BFFADC',
+      recess: ['#02060A', '#123A2E', '#060E12'], glowIn: [[234, 255, 244], [120, 240, 180], [20, 100, 70]] }); } catch (e) {} }
+  doorThemes();
+  const DOORS = () => (!off() && typeof BEL_DOORS !== 'undefined' && BEL_DOORS && BEL_DOORS.stage && BEL_DOORS.themed) ? BEL_DOORS : null;
+  const doorKind = (Rf, i) => { const nx = Rf.stages[i + 1]; return nx && nx.kind === 'boss' ? 'boss' : 'std'; };
+  const doorTheme = F => DOOR_TH[F && F.biome] || 'dunsand';
   function hookRift() { try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.dunes; if (!Rf || Rf.__dpp) return; Rf.__dpp = 1;
-    const oe = Rf.everyStage; Rf.everyStage = function (X, self, H) { let a = {}; try { a = oe ? oe.apply(this, arguments) || {} : {}; } catch (e) { a = {}; } if (off()) return a; let L = null; try { L = lights(X, self, H); } catch (e) { L = null; } if (!L) return a; LIVE = L; QL.length = 0;
-      return Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); L.update(dt); }, drawGround(c) { if (a.drawGround) a.drawGround(c); L.drawGround(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); L.drawOver(c); }, dpp: L }); };
-    const op = Rf.preload; Rf.preload = function (P) { let a = []; try { a = op ? op.apply(this, arguments) || [] : []; } catch (e) {} let b = []; try { b = warm(P); } catch (e) {} return a.concat(b); }; } catch (e) {} }
+    const oe = Rf.everyStage; Rf.everyStage = function (X, self, H) { let a = {}; try { a = oe ? oe.apply(this, arguments) || {} : {}; } catch (e) { a = {}; } if (off()) return a;
+      let C = null; try { const D = DOORS(), S2 = (self && self.S) || {}; if (D && S2.kind !== 'boss' && X.F.rift && !X.F.rift.gate && H && H.exit) { C = { t: 0, X, exitPos: () => H.exit() }; D.stage(X, C, doorKind(Rf, X.F.rift.stage), D.themed(doorTheme(X.F))); } } catch (e) { C = null; }
+      const tickDoor = dt => { if (!C) return; C.t += dt; try { BEL_DOORS.tick(C, dt, !!self.done); } catch (e) {} };
+      let L = null; try { L = lights(X, self, H); } catch (e) { L = null; } if (!L) return C ? Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); tickDoor(dt); }, door: C }) : a; LIVE = L; QL.length = 0;
+      return Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); L.update(dt); tickDoor(dt); }, drawGround(c) { if (a.drawGround) a.drawGround(c); L.drawGround(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); L.drawOver(c); }, dpp: L, door: C }); };
+    const op = Rf.preload; Rf.preload = function (P) { let a = []; try { a = op ? op.apply(this, arguments) || [] : []; } catch (e) {} let b = []; try { b = warm(P); } catch (e) {}
+      let d = []; try { const D = DOORS(), S2 = P && P.S; if (D && S2 && S2.kind !== 'boss' && P.F && P.F.rift && !P.F.rift.gate) d = D.warmDoor(P, doorKind(Rf, P.F.rift.stage), doorTheme(P.F)) || []; } catch (e) {}
+      return a.concat(b, d); }; } catch (e) {} }
   hookRift();
 
   /* ======================= the puzzles' pieces, drawn (20r's "v433 DE" hooks) ======================= */
