@@ -2098,12 +2098,12 @@ GAMES.dungeon = {
     const fogMark = (x, y) => { if (!fogBox) fogBox = [x, y, x, y]; else { if (x < fogBox[0]) fogBox[0] = x; if (y < fogBox[1]) fogBox[1] = y; if (x > fogBox[2]) fogBox[2] = x; if (y > fogBox[3]) fogBox[3] = y; } };
     function fogSync() { if (!fogDirty) return; fogDirty = false; const d = fogImg.data;
       if (FOGS === 1) { for (let i = 0; i < MW * MH; i++) if (explored[i]) d[i * 4 + 3] = 0; fogX.putImageData(fogImg, 0, 0); return; }
-      const B = fogBox || [0, 0, MW - 1, MH - 1]; fogBox = null; const raw = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? 1 : explored[y * MW + x] ? 0 : 1;
+      const B = fogBox || [0, 0, MW - 1, MH - 1]; fogBox = null; const cX = x => x < 0 ? 0 : x >= MW ? MW - 1 : x, cY = y => y < 0 ? 0 : y >= MH ? MH - 1 : y, raw = (x, y) => explored[cY(y) * MW + cX(x)] ? 0 : 1;   /* v515 SE: past the map's edge reads as its edge tile (it read as fog: a dark band along the edge, cut off hard where the fog stops, over the open sky) */
       const x0 = Math.max(0, B[0] - 3), y0 = Math.max(0, B[1] - 3), x1 = Math.min(MW - 1, B[2] + 3), y1 = Math.min(MH - 1, B[3] + 3);
       // two 3 x 3 box passes over the tiles (the first into fogT, the second back into fogA), a margin read round the box
-      const at = (A, x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? 1 : A[y * MW + x];
+      const at = (A, x, y) => A[cY(y) * MW + cX(x)];
       for (let y = Math.max(0, y0 - 1); y <= Math.min(MH - 1, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(MW - 1, x1 + 1); x++) { let s = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) s += raw(x + i, y + j); fogT[y * MW + x] = s / 9; }
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { let s = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const xx = x + i, yy = y + j; s += (xx < Math.max(0, x0 - 1) || yy < Math.max(0, y0 - 1) || xx > Math.min(MW - 1, x1 + 1) || yy > Math.min(MH - 1, y1 + 1)) ? at(fogA, xx, yy) : at(fogT, xx, yy); } fogA[y * MW + x] = s / 9; }
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { let s = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const xx = cX(x + i), yy = cY(y + j); s += (xx < Math.max(0, x0 - 1) || yy < Math.max(0, y0 - 1) || xx > Math.min(MW - 1, x1 + 1) || yy > Math.min(MH - 1, y1 + 1)) ? at(fogA, xx, yy) : at(fogT, xx, yy); } fogA[y * MW + x] = s / 9; }
       // sampled smoothly: each pixel between the four tile centres round it
       const px0 = Math.max(0, x0 * FOGS - FOGS), py0 = Math.max(0, y0 * FOGS - FOGS), px1 = Math.min(FW - 1, (x1 + 2) * FOGS - 1), py1 = Math.min(FH - 1, (y1 + 2) * FOGS - 1);
       for (let py = py0; py <= py1; py++) { const v = (py + 0.5) / FOGS - 0.5, ty = Math.floor(v), fy = v - ty; for (let px = px0; px <= px1; px++) { const u = (px + 0.5) / FOGS - 0.5, tx = Math.floor(u), fx = u - tx;
@@ -2827,6 +2827,14 @@ GAMES.dungeon = {
       return h;
     }
     const vigPaintD = (x, w, h) => { if (PB.grade) { x.fillStyle = PB.grade; x.fillRect(0, 0, w, h); } const gr = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.32, w / 2, h / 2, Math.hypot(w, h) / 2); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${PB.out && !(F.dark > 0.3) ? 0.28 : 0.5})`); x.fillStyle = gr; x.fillRect(0, 0, w, h); };
+    /* v515 SE (the user: "I can see the edge of the background here, blend it better and make it more seamless"): in an open land
+       the sky goes on past the map's edge, so the fog along the edge is carried on out to the screen's edge (its last pixels
+       stretched), not cut off at the map's edge. At most four copies, only where the map's edge is on the screen */
+    function fogEdge(x, k, bx0, by0, bx1, by1, T, W, H) { if (!PB.out) return; const sw = (bx1 - bx0 + 1) * FOGS, sh = (by1 - by0 + 1) * FOGS, L = sx(0), R = sx(MW), U = sy(0), D = sy(MH);
+      if (bx0 === 0 && L > 0) x.drawImage(fogC, 0, by0 * FOGS, 1, sh, 0, sy(by0) * k, L * k + 1, sh / FOGS * T * k);
+      if (bx1 === MW - 1 && R < W) x.drawImage(fogC, FW - 1, by0 * FOGS, 1, sh, R * k - 1, sy(by0) * k, (W - R) * k + 1, sh / FOGS * T * k);
+      if (by0 === 0 && U > 0) x.drawImage(fogC, bx0 * FOGS, 0, sw, 1, sx(bx0) * k, 0, sw / FOGS * T * k, U * k + 1);
+      if (by1 === MH - 1 && D < H) x.drawImage(fogC, bx0 * FOGS, FH - 1, sw, 1, sx(bx0) * k, D * k - 1, sw / FOGS * T * k, (H - D) * k + 1); }
     function drawOverlay(c) {
       const W = api.W, H = api.H, dpr = arc.dpr;
       const T = Tz(), hurtA = g.hurtV > 0 || (me.hp < ST.hp * 0.25 && !me.dead) ? Math.max(g.hurtV * 0.6, me.hp < ST.hp * 0.25 && !me.dead ? 0.22 + 0.1 * Math.sin(g.t * 6) : 0) : 0;
@@ -2844,7 +2852,7 @@ GAMES.dungeon = {
       if (!(F.dark > 0 && !SKIP.light) && !fogBig) {
         if (fx1 >= 0) { fogSync(); const fm = FOGS > 1 ? 2 : 1, bx0 = Math.max(0, fx0 - fm), by0 = Math.max(0, fy0 - fm), bx1 = Math.min(MW - 1, fx1 + fm), by1 = Math.min(MH - 1, fy1 + fm);   // v467 CF: (the soft fog reaches two tiles past the last fogged one)
           c.save(); c.imageSmoothingEnabled = true; c.globalAlpha = PB.out && !(F.dark > 0.3) ? 0.94 : 1;
-          c.drawImage(fogC, bx0 * FOGS, by0 * FOGS, (bx1 - bx0 + 1) * FOGS, (by1 - by0 + 1) * FOGS, sx(bx0), sy(by0), (bx1 - bx0 + 1) * T, (by1 - by0 + 1) * T); c.restore(); }
+          c.drawImage(fogC, bx0 * FOGS, by0 * FOGS, (bx1 - bx0 + 1) * FOGS, (by1 - by0 + 1) * FOGS, sx(bx0), sy(by0), (bx1 - bx0 + 1) * T, (by1 - by0 + 1) * T); fogEdge(c, 1, bx0, by0, bx1, by1, T, W, H); c.restore(); }
         const fw = Math.round(W * dpr), fh = Math.round(H * dpr);
         c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
         // (a Super Fiend's arena on a device that has had to give up the fiend's light passes goes without its vignette:
@@ -2885,7 +2893,7 @@ GAMES.dungeon = {
           fogSync();
           { const fm = FOGS > 1 ? 2 : 1; bx0 = Math.max(0, bx0 - fm); by0 = Math.max(0, by0 - fm); bx1 = Math.min(MW - 1, bx1 + fm); by1 = Math.min(MH - 1, by1 + fm); }   // v467 CF
           lx.imageSmoothingEnabled = true; lx.globalAlpha = PB.out && !(F.dark > 0.3) ? 0.94 : 1;
-          lx.drawImage(fogC, bx0 * FOGS, by0 * FOGS, (bx1 - bx0 + 1) * FOGS, (by1 - by0 + 1) * FOGS, sx(bx0) * k3, sy(by0) * k3, (bx1 - bx0 + 1) * T * k3, (by1 - by0 + 1) * T * k3);
+          lx.drawImage(fogC, bx0 * FOGS, by0 * FOGS, (bx1 - bx0 + 1) * FOGS, (by1 - by0 + 1) * FOGS, sx(bx0) * k3, sy(by0) * k3, (bx1 - bx0 + 1) * T * k3, (by1 - by0 + 1) * T * k3); fogEdge(lx, k3, bx0, by0, bx1, by1, T, W, H);
           lx.globalAlpha = 1;
         }
       }
