@@ -89,7 +89,7 @@ var DUNE_SKY = (() => {
       motes: '#FFE0C0', glints: '#FF7ACC', light: 'noon', cracks: true,
       sand: { lit: '#E08C4A', sh: '#B4602E', deep: '#8A421E', glint: '#FFD6A8', kind: 'clay' }, vein: '#FF5FC4' },
     nightdune: { per: 80, dark: '#050A18', starsA: [-0.04, -0.4], stars: 'cold',
-      sky: [[-1.7, '#010208'], [-1.1, '#030614'], [-0.7, '#060C22'], [-0.4, '#0A1634'], [-0.16, '#13234C'], [-0.04, '#1E3466'], [0, '#2A4680'], [0.035, '#1A2C58'], [0.2, '#0F1C3C'], [0.55, '#09122A'], [1.05, '#050A1A'], [1.7, '#03050E']],
+      sky: [[-1.7, '#010208'], [-1.1, '#030614'], [-0.7, '#060C22'], [-0.4, '#0A1634'], [-0.16, '#12264A'], [-0.04, '#1A3C5C'], [0, '#2A5E6C'], [0.035, '#183650'], [0.2, '#0F1C3C'], [0.55, '#09122A'], [1.05, '#050A1A'], [1.7, '#03050E']],
       moon: { fx: 0.3, a: -0.6, t: -6.5, r: 4.2 }, aurora: { a: -0.95, t: -12, w: 46, h: 15 }, galaxy: { fx: 0.62, a: -1.0, t: -13 },
       strips: [
         { z: 1, prof: 'dune', y: -1.5, h: 2.1, per: 40, seed: 23, waves: [[3, 0.6, 0.3, 0.72], [5, 0.3, 0.6, 0.7], [11, 0.12, 0.2, 0.66]], lit: '#40609E', sh: '#1A2A52', rim: '#B0CCFF', haze: '#2C4478', hz: 0.45, hzd: 0.3, light: [-0.7, 0.7], fade: 0.9, phase: 11 },
@@ -99,6 +99,10 @@ var DUNE_SKY = (() => {
         { z: 9, prof: 'dune', y: 13.6, h: 9, per: 64, seed: 41, waves: [[2, 0.55, 0.8, 0.76], [3, 0.32, 0.35, 0.7], [8, 0.13, 0.15, 0.64]], lit: '#16294E', sh: '#040916', rim: '#8EAEEA', haze: '#030612', hz: 0.03, hzd: 0.35, light: [-0.7, 0.7], fade: 3, phase: 41 } ],
       items: [
         { z: 2, kind: 'cage', n: 4, fx: 0.5, y: 1.3, s: 0.5, a: 0.85 }, { z: 2, kind: 'fang', v: 1, fx: 0.86, y: 1.3, s: 0.55, a: 0.85 },
+        { z: 2, kind: 'barrow', v: 1, fx: 0.2, y: 0.5, s: 0.5, a: 0.85 }, { z: 2, kind: 'graves', v: 0, fx: 0.68, y: 0.6, s: 0.5, a: 0.85 },   /* v513 BB: the barrows themselves */
+        { z: 4, kind: 'skull', v: 0, fx: 0.42, y: 3.5, s: 1.0 }, { z: 4, kind: 'graves', v: 1, fx: 0.93, y: 3.6, s: 0.9 },
+        { z: 6, kind: 'barrow', v: 0, fx: 0.08, y: 8.8, s: 1.4 }, { z: 6, kind: 'graves', v: 0, fx: 0.62, y: 9.0, s: 1.3 },
+        { z: 8, kind: 'skull', v: 0, fx: 0.78, y: 15.3, s: 1.6 }, { z: 8, kind: 'barrow', v: 1, fx: 0.3, y: 15.4, s: 1.6 },
         { z: 4, kind: 'cage', n: 3, fx: 0.12, y: 5.2, s: 0.9 }, { z: 4, kind: 'fang', v: 0, fx: 0.7, y: 5.4, s: 1.0 },
         { z: 6, kind: 'cage', n: 2, fx: 0.36, y: 11, s: 1.4 }, { z: 6, kind: 'fang', v: 2, fx: 0.93, y: 11, s: 1.5 },
         { z: 8, kind: 'cage', n: 3, fx: 0.62, y: 17.5, s: 1.3 }, { z: 8, kind: 'fang', v: 1, fx: 0.14, y: 17, s: 1.5 }, { z: 8, kind: 'rib', v: 1, fx: 0.86, y: 18, s: 1.3, flip: 1 }, { z: 8, kind: 'fang', v: 0, fx: 0.4, y: 17.4, s: 1.2 },
@@ -177,6 +181,10 @@ var DUNE_SKY = (() => {
   function boneM(K, u, v, sd, t, root) { const { M, vn } = K, n1 = vn(u * 1.3 + sd, v * 1.3 + sd * 0.3), n2 = vn(u * 4.5 + sd * 2, v * 4.5 + 1), cr = vn(u * 3.2 - sd, v * 3.2 + 3), pit = vn(u * 11 + 7, v * 11 - sd);
     let b = 0.82 + 0.24 * n1 - 0.1 * n2 - (Math.abs(cr - 0.5) < 0.012 ? 0.22 : 0) - (pit > 0.82 ? (pit - 0.82) * 2.4 : 0); const age = root ? ss(0.3, 0, t) * 0.4 : 0;
     M.r = 0.86 * b - age * 0.22; M.g = 0.77 * b - age * 0.28; M.b = 0.6 * b - age * 0.3; M.rg = 0.62 + 0.25 * n2; M.ao *= 0.8 + 0.2 * n1; }
+  // v513 BB: weathered grave stone under the moon (u, v in tiles; dk darker for the older pieces)
+  function stoneM(K, u, v, sd, dk) { const { M, vn } = K, n1 = vn(u * 1.6 + sd, v * 1.6), n2 = vn(u * 6 + sd * 2, v * 6 + 1), cr = vn(u * 3 + sd, v * 3 - 2), lich = vn(u * 2.2 - sd, v * 2.2 + 5);
+    let b = (0.6 + 0.24 * n1 - 0.12 * n2 - (Math.abs(cr - 0.5) < 0.014 ? 0.22 : 0)) * (dk || 1); M.r = 0.7 * b; M.g = 0.68 * b; M.b = 0.6 * b; if (lich > 0.7) { M.g *= 1.18; M.r *= 0.9; } M.rg = 0.78; M.ao *= 0.82 + 0.18 * n1; }
+  const ghost = (K, a) => { K.M.er += 0.1 * a; K.M.eg += 0.5 * a; K.M.eb += 0.22 * a; };
   const DEF = {
     // a fossil rib arching up out of the sand (v 0 a long sweep, 1 a tighter hook): two of them mirrored meet in an arch
     rib: { kit: true, sink: 0.7, box: () => [-1.1, -7.2, 5.0, 0.6], paint(K, S, v) { const sd = 3 + v * 7, pts = [], Lr = 9;
@@ -196,6 +204,31 @@ var DUNE_SKY = (() => {
     // the suns: v 0 the swollen dusk sun, banded by the haze; v 1 the white noon sun (P: a radius in px)
     sun: { cap: 400, box: () => [-1.6, -1.6, 1.6, 1.6], paint: paintSun },
     // the galaxy's band: dust lanes, a glow and a host of fine stars (a long picture, laid turned)
+    // v513 BB: the Moonlit Barrows' own pieces. barrow: a burial mound of drifted sand, a stone portal on its face with the
+    // tomb's green light inside, standing stones beside it (v 0 one, 1 a pair of portals)
+    barrow: { kit: true, sink: 0.5, cap: 560, box: () => [-4.4, -3.9, 4.4, 0.8], paint(K, S, v) { const { M } = K, sd = 5 + v * 9;
+      K.ball(S, 0, 0.45, 3.9, 3.1, (dx, dy, ao) => { const n = K.vn(dx * 5 + sd, dy * 5), n2 = K.vn(dx * 18, dy * 18 + sd), rip = Math.sin((dy * 9 + dx * 2 + n * 2.5) * 3.2) * 0.5 + 0.5, blk = K.vn(dx * 7 - sd, dy * 9) > 0.66; const b = (0.56 + 0.14 * n - 0.05 * n2 - rip * 0.08) * (blk ? 0.86 : 1); M.r = (blk ? 0.6 : 0.62) * b; M.g = (blk ? 0.64 : 0.6) * b; M.b = (blk ? 0.6 : 0.6) * b; M.rg = 0.92; M.ao *= 0.78 + 0.22 * n; });
+      const doors = v ? [-1.45, 1.45] : [0], hw = v ? 0.5 : 0.62, H = v ? 1.55 : 1.95;
+      for (const cx of doors) { const by = 0.55;
+        K.rbox(S, cx, by - 0.08, hw, 0.05, 0, H, 0.02, (f, u, w) => { M.r = M.g = M.b = 0.01; M.rg = 1; const q = Math.max(0, 1 - Math.hypot(u / (hw * 1.1), (w - 0.35) / (H * 0.9))); ghost(K, 0.12 + q * q * 1.6); });
+        for (const sx of [-1, 1]) K.rbox(S, cx + sx * (hw + 0.24), by, 0.24, 0.3, 0, H, 0.06, (f, u, w) => stoneM(K, u + sx * 3, w, sd + sx, 0.95));
+        K.rbox(S, cx, by, hw + 0.62, 0.34, H, H + 0.48, 0.07, (f, u, w) => stoneM(K, u, w + 7, sd + 2, 1)); }
+      for (const [x, h, w2] of [[-3.35, 1.7, 0.3], [3.2, 1.25, 0.28], [-2.55, 0.8, 0.22]]) K.rbox(S, x, 0.45, w2, 0.22, 0, h, 0.12, (f, u, w) => stoneM(K, u * 2 + x, w, sd + x, 0.85)); } },
+    // a giant skull half sunk in the sand, the dead light in its sockets
+    skull: { kit: true, sink: 0.55, cap: 520, box: () => [-2.6, -4.1, 2.6, 0.7], paint(K, S) { const { M } = K, sd = 23;
+      const bone = (u, v, ao) => { boneM(K, u, v, sd, 0.6, 0); M.r *= 0.92; M.g *= 0.9; };
+      K.ball(S, 0, -0.55, 1.55, 1.0, (dx, dy) => bone(dx * 2, dy * 2 + 4));
+      K.ball(S, 0, -2.1, 2.05, 1.85, (dx, dy) => { bone(dx * 3, dy * 3); const sut = K.vn(dx * 6 + 2, dy * 2) ; if (Math.abs(sut - 0.5) < 0.02 && dy < -0.2) { M.r *= 0.55; M.g *= 0.55; M.b *= 0.55; } });
+      for (const sx of [-1, 1]) K.ball(S, sx * 0.72, -1.55, 0.58, 0.5, (dx, dy) => { const q = Math.max(0, 1 - Math.hypot(dx, dy + 0.1) * 2.2); M.r = M.g = M.b = 0.012; M.rg = 1; ghost(K, q * q * 2.2); });
+      K.ball(S, 0, -0.95, 0.22, 0.3, () => { M.r = M.g = M.b = 0.015; M.rg = 1; });
+      for (let i = -3; i <= 3; i++) { const x = i * 0.26, L = 0.42 - Math.abs(i) * 0.03; K.tube(S, [[x, -0.42], [x, -0.42 + L]], 0.12, 0.09, (t, s2) => { boneM(K, t * 2 + i, s2 * 0.4, sd + i, 0.8, 0); K.M.cc = 0.12; }); } } },
+    // a crowd of old graves: slabs, round-topped stones and crosses, a few leaning back into the drift (v 0..1)
+    graves: { kit: true, sink: 0.4, cap: 520, box: () => [-3.7, -3.2, 3.7, 0.7], paint(K, S, v) { const R = R1(61 + v * 17), list = [];
+      for (let i = 0; i < 6; i++) list.push({ x: -2.9 + i * 1.15 + (R() - 0.5) * 0.4, by: 0.1 + R() * 0.45, kind: R() < 0.34 ? 'cross' : 'slab', h: 1.1 + R() * 1.2, w: 0.38 + R() * 0.2, sd: R() * 40 });
+      list.sort((p, q) => p.by - q.by);
+      for (const g of list) { const m = (f, u, w) => stoneM(K, u + g.sd, w, g.sd, 0.8 + 0.2 * K.vn(g.sd, 1));
+        if (g.kind === 'cross') { K.rbox(S, g.x, g.by, 0.15, 0.14, 0, g.h + 0.4, 0.05, m); K.rbox(S, g.x, g.by, 0.5, 0.13, g.h - 0.18, g.h + 0.1, 0.05, m); }
+        else K.rbox(S, g.x, g.by, g.w, 0.16, 0, g.h, g.w * 0.92, m); } } },
     galaxy: { box: () => [-20, -3.2, 20, 3.2], paint: paintGalaxy } };
   /* the Rust Flats' rocks: v 0 a broad mesa with a stepped shoulder, 1 a tall butte with a spire split from its flank, 2 a long
      mesa pierced by an arch. Each cliff's two edges wander on their own (eroded bays and buttresses), narrow a little upward
