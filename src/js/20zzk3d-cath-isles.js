@@ -32,15 +32,27 @@ const CATH_ISLES = (() => {
   const ZOOM = { enter: 0.22, exit: 0.25, minLen: 8, maxLen: 26, vTop: 26, dMin: 0.6, dMax: 1.0 };   // v490 WC: the zooming machine (Dark): its leap in, its pop out, its rail's length range, top speed, the shot's time range (s)
   /* v490 WC: all three of the rift's elemental dungeons are islands now (the user: "apply this same redesign of the storm belfrey to
      all the dungeons in this rift"): Light zip lines + launchers, Dark + the zooming machine, Thunder as v488 */
-  const LAND = { cathlight: 'light', cathdark: 'dark', cathstorm: 'storm', garden: 'garden', garden2: 'garden2', garden3: 'garden3' };   // v500 EO: the Egg Orchard (Rift 02's garden) in islands too; v502 EO: and its Glassless Conservatory (garden2, islands in purple water) and Thorn Walks (garden3)
+  const LAND = { cathlight: 'light', cathdark: 'dark', cathstorm: 'storm', garden: 'garden', garden2: 'garden2', garden3: 'garden3', belfoundry: 'foundry', belstorm: 'gale' };   // v505 BF: the Drowned Belfry's Bell Foundry Undercroft (bunkers over the flooded deep) and Storm Galleries (platforms in the storm)   // v500 EO: the Egg Orchard (Rift 02's garden) in islands too; v502 EO: and its Glassless Conservatory (garden2, islands in purple water) and Thorn Walks (garden3)
   const isG = l => l === 'garden' || l === 'garden2' || l === 'garden3';   // v502 EO: the garden's three lands
+  /* v505 BF: the lands whose devices have a look of their own (d.g, the garden's way: the tree's links only, then extras): the garden's
+     three and the Belfry's two. isB: the Belfry's two (its rift and its biomes) */
+  const isB = l => l === 'foundry' || l === 'gale' || l === 'belfoundry' || l === 'belstorm', isD = l => isG(l) || isB(l);
+  /* v505 BF: swinging rides (a pendulum under a hanging point: always at hand): the vine and the Galleries' bell rope */
+  const SWG = g => g === 'vine' || g === 'rope';
+  const BCOL = { whirl: '#7FE0E8', piston: '#FFB066', hook: '#E0A050', cart: '#FFC27A', bolt: '#CFE0FF', spout: '#9FD8FF', rope: '#E8C88A', glide: '#E4ECFF' };   // v505 BF: (the minimap's colours)
   /* v502 EO: the Thorn Walks' four devices: the wind pocket and the vine, the dandelion drift (a slow glide under a seed puff, a zoom
      underneath) and the spore hops (bouncing over floating mushroom caps, a launcher underneath) */
-  const GKIND = { wind: 'launch', vine: 'zip', seed: 'zoom', spore: 'launch', puffb: 'launch', jelly: 'zoom' };
+  const GKIND = { wind: 'launch', vine: 'zip', seed: 'zoom', spore: 'launch', puffb: 'launch', jelly: 'zoom',
+    whirl: 'zoom', piston: 'launch', hook: 'zip', cart: 'zoom', bolt: 'zip', spout: 'launch', rope: 'zip', glide: 'zoom' };
+  /* v505 BF: the Undercroft's four: the whirlpool (the sea's current drags the pet round and across, a zoom underneath), the steam piston
+     (a launcher that throws it up to a higher bunker), the crane hook (a trolley on an iron gantry, a zip) and the ore cart (a rattling
+     cart on a trestle rail, a zoom). The Galleries' four: the lightning arc (a spark rides a bolt between two rods, a zip), the
+     waterspout (a twisting column of sea throws it high, a launcher), the bell rope (a pendulum swing under a hanging bell, a zip) and
+     the storm kite (a slow glide under a canvas kite, a zoom) */
   /* v503 EO: the Glassless Conservatory's own two: the puffball cannon (a giant puffball squeezes and blasts the pet high over the void in a
      cloud of spores, a launcher underneath) and the jelly-cap ferry (a glowing jellyfish mushroom the pet rides across, pulsing, a zoom underneath) */
-  const GCY = { garden2: ['puffb', 'jelly', 'wind', 'vine'], garden3: ['seed', 'spore', 'wind', 'vine'] };
-  const want = F => !!(F && F.rift && (F.rift.id === 'threshold' || F.rift.id === 'garden' && isG(F.biome)) && !F.rift.gate && F.rift.kind === 'fight' && LAND[F.biome]) && !(HAS_W && window.__WC_ISLES === 0);
+  const GCY = { garden2: ['puffb', 'jelly', 'wind', 'vine'], garden3: ['seed', 'spore', 'wind', 'vine'], foundry: ['whirl', 'piston', 'hook', 'cart'], gale: ['bolt', 'spout', 'rope', 'glide'] };
+  const want = F => !!(F && F.rift && (F.rift.id === 'threshold' || F.rift.id === 'garden' && isG(F.biome) || F.rift.id === 'belfry' && isB(F.biome)) && !F.rift.gate && F.rift.kind === 'fight' && LAND[F.biome]) && !(HAS_W && window.__WC_ISLES === 0);
 
   /* ================= the map ================= */
   /* the growth's hook (20a: F.roomGap(rooms, from, R) -> the gap before the next room): each new room either joins its parent's
@@ -67,6 +79,9 @@ const CATH_ISLES = (() => {
   function build(M, F, R, D) {
     const no = w => { (D.why = D.why || []).push(w); return null; };
     const { MW, MH, G, RM, props, rooms } = M, N = MW * MH, walk = k => T_WALK[G[k]] === 1, tx = k => k % MW, ty = k => (k / MW) | 0;
+    /* v505 BF: the Undercroft: its rooms carved in solid rock become bunkers standing in the flooded deep (the user: "it cannot be a
+       floating island, keep the rooms as is, however they're now like underground bunkers"): the rock round them is the dark sea */
+    if (F.biome === 'belfoundry') for (let k = 0; k < N; k++) if (G[k] === T_SOLID && !props.has(k)) G[k] = T_GAP;
     const nR = rooms.length, risl = new Int16Array(nR).fill(-1); risl[0] = 0; let nI = 1;
     for (let i = 1; i < nR; i++) { const d = D.dec[i], fi = rooms.indexOf(rooms[i].from); if (!d || d.fi !== fi) return no(2); risl[i] = d.same ? risl[fi] : nI++; }
     if (nI < 4 || nI > (F.biome === 'garden3' ? 7 : 6)) return no(3);
@@ -140,7 +155,7 @@ const CATH_ISLES = (() => {
        links beyond the tree's, then optional ones (every other pair at 5-20 tiles, nearest first, and a second device on a tree link) placed
        only while there are fewer than six, each taking the kind there are fewer of */
     const G3 = land === 'garden3', CY = GCY[land], GT = !!CY, GMAX = G3 ? 10 : GT ? 8 : 6;   // v503 EO: the Conservatory: eight, of four kinds   // v502 EO: the Thorn Walks: ten devices, of four kinds
-    if (isG(land)) {
+    if (isD(land)) {
       for (let i = E.length - 1; i >= 0; i--) if (!E[i].tree) E.splice(i, 1);
       const tr = E.filter(e => e.kind !== 'bridge').sort((p, q) => q.d - p.d), nW = Math.min(3, Math.ceil(tr.length / 2));
       tr.forEach((e, i) => { e.kind = i < nW ? 'launch' : 'zip'; });
@@ -162,7 +177,7 @@ const CATH_ISLES = (() => {
         if (isleAtXY(ax, ay) !== e.a || isleAtXY(bx, by) !== e.b || !open(ax, ay) || !open(bx, by)) continue;
         if (Math.hypot(ax - M.start.x, ay - M.start.y) < 2.8 || Math.hypot(bx - M.start.x, by - M.start.y) < 2.8 || Math.hypot(ax - exitAt.x, ay - exitAt.y) < 4 || Math.hypot(bx - exitAt.x, by - exitAt.y) < 4) continue;
         if (!farFromEnds(ax, ay, 4.5) || !farFromEnds(bx, by, 4.5)) continue;
-        if (e.kind === 'zip') { if (L0 < ZIP.minLen || L0 > (isG(land) ? 15 : ZIP.maxLen) || crosses(px, py, qx, qy, e.a, e.b)) continue; return { a: { x: ax, y: ay, tx: px, ty: py }, b: { x: bx, y: by, tx: qx, ty: qy }, len: L0 }; }
+        if (e.kind === 'zip') { if (L0 < ZIP.minLen || L0 > (isD(land) ? 15 : ZIP.maxLen) || crosses(px, py, qx, qy, e.a, e.b)) continue; return { a: { x: ax, y: ay, tx: px, ty: py }, b: { x: bx, y: by, tx: qx, ty: qy }, len: L0 }; }
         const LL = Math.hypot(bx - ax, by - ay);
         if (e.kind === 'zoom') { if (LL < ZOOM.minLen || LL > ZOOM.maxLen || crosses(ax, ay, bx, by, e.a, e.b)) continue; return { a: { x: ax, y: ay, tx: ax, ty: ay }, b: { x: bx, y: by, tx: bx, ty: by }, len: LL }; }   // v490 WC
         if (LL < LAU.minLen || LL > LAU.maxLen) continue;
@@ -188,10 +203,17 @@ const CATH_ISLES = (() => {
       if (d.kind === 'zip') { const lo = Math.min(d.a.level, d.b.level); d.a.z = ZIP.base + ZIP.step * (d.a.level - lo); d.b.z = ZIP.base + ZIP.step * (d.b.level - lo); d.sag = Math.max(0.25, Math.min(0.8, 0.045 * d.len)); }
       if (d.kind === 'zoom') { const lo = Math.min(d.a.level, d.b.level); d.a.z = 0.9 + 0.6 * (d.a.level - lo); d.b.z = 0.9 + 0.6 * (d.b.level - lo); }   // v490 WC
       if (d.kind === 'launch') d.arcH = Math.max(5, Math.min(8, 3.6 + d.len * 0.26));
-      if (isG(land) && d.kind !== 'bridge') { d.g = GT ? e.gt : d.kind === 'launch' ? 'wind' : 'vine';
+      if (isD(land) && d.kind !== 'bridge') { d.g = GT ? e.gt : d.kind === 'launch' ? 'wind' : 'vine';
         if (d.g === 'seed') { const lo = Math.min(d.a.level, d.b.level); d.a.z = 1.5 + 0.5 * (d.a.level - lo); d.b.z = 1.5 + 0.5 * (d.b.level - lo); }   /* v502 EO: the dandelion drift: high over the void */
         if (d.g === 'spore') { d.hops = Math.max(2, Math.min(4, Math.round(d.len / 4.5))); d.caps = []; for (let j = 1; j < d.hops; j++) { const u = j / d.hops; d.caps.push({ x: lerpN(d.a.x, d.b.x, u), y: lerpN(d.a.y, d.b.y, u), z: 0.9 + 0.5 * R(), ph: R() * TAU, r: 0.55 + 0.15 * R(), hit: -9 }); } }   /* v502 EO: the spore hops: the floating caps between its pads */ if (d.kind === 'zip') d.sag = Math.max(0.6, Math.min(1.5, 0.1 * d.len)); if (d.kind === 'launch') d.arcH = Math.max(5.5, Math.min(8.5, 4.2 + d.len * 0.26));
         if (d.g === 'puffb') d.arcH = Math.max(7, Math.min(10, 5.4 + d.len * 0.3));   /* v503 EO: the puffball cannon throws higher */
+        if (d.g === 'whirl') { d.a.z = d.b.z = 0.15; }   /* v505 BF: the whirlpool's current runs low, through the sea's skin */
+        if (d.g === 'cart') { const lo = Math.min(d.a.level, d.b.level); d.a.z = 0.7 + 0.55 * (d.a.level - lo); d.b.z = 0.7 + 0.55 * (d.b.level - lo); }   /* v505 BF: the cart's rail on its trestle */
+        if (d.g === 'glide') { const lo = Math.min(d.a.level, d.b.level); d.a.z = 1.7 + 0.5 * (d.a.level - lo); d.b.z = 1.7 + 0.5 * (d.b.level - lo); }   /* v505 BF: the kite flies high */
+        if (d.g === 'piston') d.arcH = Math.max(6.5, Math.min(9, 5 + d.len * 0.28));   /* v505 BF: the piston throws hard and high */
+        if (d.g === 'spout') d.arcH = Math.max(7, Math.min(10, 5.4 + d.len * 0.3));
+        if (d.g === 'bolt') d.sag = Math.max(0.3, Math.min(0.7, 0.04 * d.len));   /* (the arc barely sags) */
+        if (d.g === 'hook') d.sag = Math.max(0.15, Math.min(0.35, 0.025 * d.len));   /* (an iron gantry: nearly straight) */
         if (d.g === 'jelly') { const lo = Math.min(d.a.level, d.b.level); d.a.z = 0.55 + 0.45 * (d.a.level - lo); d.b.z = 0.55 + 0.45 * (d.b.level - lo); } }   /* v503 EO: the jelly-cap hovers low, to hop onto */   // v500 EO: d.g, the garden's look and feel
       if (d.kind === 'bridge') { d.tiles = []; const n = Math.ceil(d.len * 4); for (let i = 0; i <= n; i++) { const px = lerpN(d.a.x, d.b.x, i / n), py = lerpN(d.a.y, d.b.y, i / n); for (const [ox, oy] of [[0, 0], [0.5, 0.5], [-0.5, 0.5], [0.5, -0.5], [-0.5, -0.5]]) { const k = Math.floor(py + oy * 0.9) * MW + Math.floor(px + ox * 0.9); if (G[k] === T_GAP) { G[k] = T_BRIDGE; d.tiles.push(k); } } } }
       if (d.kind !== 'bridge') ends.push(d.a, d.b);
@@ -263,7 +285,7 @@ const CATH_ISLES = (() => {
       for (let j = 0; j < 60; j++) { const x = rm.x + 2 + Math.floor(R() * Math.max(1, rm.w - 4)) + 0.5, y = rm.y + 2 + Math.floor(R() * Math.max(1, rm.h - 4)) + 0.5, k = Math.floor(y) * MW + Math.floor(x); if (RM[k] !== p.room || !open(x, y) || !onLand(x, y) || nearEnd(x, y, PACK_R)) continue; const d = Math.min(...M.packs.filter(q => q !== p).map(q => Math.hypot(q.x - x, q.y - y)), 99); if (d > bd) { bd = d; best = { x, y }; } }
       if (!best) return false; p.x = best.x; p.y = best.y; return true; });
     // v500 EO: no monsters on the Orchard's start island: a pack there moves to another island's room
-    if (isG(land)) { const away = []; rooms.forEach((rm, i) => { if (risl[i] > 0) away.push(i); });
+    if (isD(land)) { const away = []; rooms.forEach((rm, i) => { if (risl[i] > 0) away.push(i); });
       M.packs = M.packs.filter(p => { if (of[Math.floor(p.y) * MW + Math.floor(p.x)] > 0) return true;
         for (let j = 0; j < 120 && away.length; j++) { const i = away[Math.floor(R() * away.length)], rm = rooms[i], x = rm.x + 2 + Math.floor(R() * Math.max(1, rm.w - 4)) + 0.5, y = rm.y + 2 + Math.floor(R() * Math.max(1, rm.h - 4)) + 0.5, k = Math.floor(y) * MW + Math.floor(x);
           if (RM[k] !== i || !(of[k] > 0) || !open(x, y) || !onLand(x, y) || nearEnd(x, y, PACK_R) || M.packs.some(q => q !== p && Math.hypot(q.x - x, q.y - y) < 3)) continue; p.x = x; p.y = y; p.room = i; return true; }
@@ -289,7 +311,7 @@ const CATH_ISLES = (() => {
     const og = genFloor;
     const f = function (F, R) {
       if (!want(F)) return og.apply(this, arguments);
-      const whys = [], gd = isG(F.biome), g3 = F.biome === 'garden3';   // v500 EO: the Orchard: more tries (six devices exactly), five or six islands; v502 EO: the Thorn Walks six or seven
+      const whys = [], gd = isD(F.biome), g3 = F.biome === 'garden3';   // v500 EO: the Orchard: more tries (six devices exactly), five or six islands; v502 EO: the Thorn Walks six or seven
       for (let tr = 0; tr < (g3 ? 24 : gd ? 16 : 8); tr++) {
         const D = { dec: [], h: tr, target: g3 ? (R() < 0.5 ? 6 : 7) : gd ? (R() < 0.5 ? 5 : 6) : R() < 0.2 ? 4 : R() < 0.85 ? 5 : 6 }; let M = null;
         F.roomGap = gapHook(F, D);
@@ -313,23 +335,25 @@ const CATH_ISLES = (() => {
   // trolley is still on its way is offered dimmed (ready false): a press then calls it and boards as it docks)
   function offer(tc) { const J = jb(); if (!J || !J.offer || !tc) { offered = null; return; }
     const key = 'd' + tc.d.id + tc.side; if (!offered || offered.key !== key) { const d = tc.d, side = tc.side; offered = { kind: d.kind, key, dev: d, side, go: () => !!(CUR && CUR.board(d, side)) }; }
-    if (tc.d.g) Object.assign(offered, { wind: { label: 'UPDRAFT', icon: 'hop2', col: '#B8F5C8' }, vine: { label: 'SWING', icon: 'zipl', col: '#9BE38A' }, seed: { label: 'DRIFT', icon: 'zoom', col: '#EAF2FF' }, spore: { label: 'BOUNCE', icon: 'hop2', col: '#E6B8FF' }, puffb: { label: 'BLAST', icon: 'hop2', col: '#D9A6FF' }, jelly: { label: 'FLOAT', icon: 'zoom', col: '#9FF0FF' } }[tc.d.g] || {});   // v500 EO; v502 EO: the drift and the hops
-    offered.d = tc.dist; offered.ready = tc.d.kind !== 'zip' || tc.d.g === 'vine' || (tc.d.st.mode === 'park' && Math.abs(tc.d.st.u - (tc.side === 'a' ? 0 : 1)) < 1e-3); J.offer(offered); }
+    if (tc.d.g) Object.assign(offered, { wind: { label: 'UPDRAFT', icon: 'hop2', col: '#B8F5C8' }, vine: { label: 'SWING', icon: 'zipl', col: '#9BE38A' }, seed: { label: 'DRIFT', icon: 'zoom', col: '#EAF2FF' }, spore: { label: 'BOUNCE', icon: 'hop2', col: '#E6B8FF' }, puffb: { label: 'BLAST', icon: 'hop2', col: '#D9A6FF' }, jelly: { label: 'FLOAT', icon: 'zoom', col: '#9FF0FF' },
+      whirl: { label: 'DIVE', icon: 'zoom', col: '#7FE0E8' }, piston: { label: 'PISTON', icon: 'hop2', col: '#FFB066' }, hook: { label: 'HOOK', icon: 'zipl', col: '#E0A050' }, cart: { label: 'RIDE', icon: 'zoom', col: '#FFC27A' },
+      bolt: { label: 'ARC', icon: 'zipl', col: '#CFE0FF' }, spout: { label: 'SPOUT', icon: 'hop2', col: '#9FD8FF' }, rope: { label: 'SWING', icon: 'zipl', col: '#E8C88A' }, glide: { label: 'GLIDE', icon: 'zoom', col: '#E4ECFF' } }[tc.d.g] || {});   // v505 BF   // v500 EO; v502 EO: the drift and the hops
+    offered.d = tc.dist; offered.ready = tc.d.kind !== 'zip' || SWG(tc.d.g) || (tc.d.st.mode === 'park' && Math.abs(tc.d.st.u - (tc.side === 'a' ? 0 : 1)) < 1e-3); J.offer(offered); }
   function stage(X, self, H) {
     const { M, me, g } = X, I = M.isles; if (!I) return null;
     const S = { X, M, I, devs: I.devs, ride: null, lastIsle: I.start, left: I.list.map(() => 0), live: I.list.map(() => 0), leftT: 0, seen: 0, self, pend: null, told: false };
     CUR = S;
     if (I.exitAt) H.setExit(I.exitAt.x, I.exitAt.y, isG(I.land) ? '\u200B' : 'The way on');   // v500 EO: (the Orchard: no words over the exit, its glow circle only)
     for (const d of I.devs) {
-      d.st = d.kind === 'zip' ? { mode: d.g === 'vine' ? 'rest' : 'park', u: d.g === 'vine' ? 0.5 : 0, sw: 0, u0: 0.5, v: 0, motor: 0, spark: 0, chA: 0, chB: 0, ev: null } : d.kind === 'launch' ? { mode: 'idle', at: 'a', charge: 0, land: 0, ev: null } : d.kind === 'zoom' ? { mode: 'idle', at: 'a', u: 0, v: 0, flashA: 0, flashB: 0, ev: null } : {};
+      d.st = d.kind === 'zip' ? { mode: SWG(d.g) ? 'rest' : 'park', u: SWG(d.g) ? 0.5 : 0, sw: 0, u0: 0.5, v: 0, motor: 0, spark: 0, chA: 0, chB: 0, ev: null } : d.kind === 'launch' ? { mode: 'idle', at: 'a', charge: 0, land: 0, ev: null } : d.kind === 'zoom' ? { mode: 'idle', at: 'a', u: 0, v: 0, flashA: 0, flashB: 0, ev: null } : {};
       if (d.kind === 'bridge') continue;
       for (const side of ['a', 'b']) { const e = d[side]; e.arm = true; e.ch = 0;
         e.obj = H.obj({ x: e.x, y: e.y, r: d.kind === 'zip' ? 0.55 : 0.2, kind: 'isle', h: 1.35, label: null /* v491 JB: no name over a device (the user: its glowing circle is enough; LABEL kept for the record) */, end: e, dev: d, side,
           use: d.kind === 'zip' && !jb() ? () => zipUse(S, d, side) : null,   /* v490 WC: with the Jump button the zip is boarded by pressing it (no stand-still channel) */
           draw: (c, Xs, Ys, T) => { const A = api.art; if (A && A.drawEnd) { try { A.drawEnd(c, Xs, Ys, T, e, d, X); } catch (er) {} } else if (!A) drawEnd2D(c, X, e, d, side, T); } }); }
     }
-    { const T0 = { light: ['ISLANDS OF LIGHT', '#FFE3B0'], dark: ['ISLANDS IN THE ECLIPSE', '#C9A6FF'], storm: ['ISLANDS IN THE STORM', '#FFD447'], garden: ['ISLANDS OF THE ORCHARD', '#B8F5C8'], garden2: ['ISLANDS OF THE CONSERVATORY', '#D9B8FF'], garden3: ['ISLANDS OF THE THORN WALKS', '#AFC6FF'] }[I.land || 'storm'];   // v490 WC
-      X.after(5.2, () => { if (!X.g.won) X.banner(T0[0], I.land === 'garden2' ? (jb() ? 'Wind pockets, vines, puffballs and jelly-caps carry you across: step on one and press the button' : 'Step on a wind pocket, vine, puffball or jelly-cap to cross') : I.land === 'garden3' ? (jb() ? 'Wind pockets, vines, dandelions and spore caps carry you across: step on one and press the button' : 'Step on a wind pocket, vine, dandelion or spore cap to cross') : isG(I.land) ? (jb() ? 'Step into a wind pocket or reach for a vine, then press the button to cross' : 'Step into a wind pocket to fly; stand under a vine to swing') : jb() ? `Touch a ${I.land === 'dark' ? 'zip line, launch pad or zoom ring' : 'zip line or launch pad'} and press JUMP to ride` : 'Stand at a zip line to ride it; step on a launch pad to fly', T0[1], 2.8); }); }
+    { const T0 = { light: ['ISLANDS OF LIGHT', '#FFE3B0'], dark: ['ISLANDS IN THE ECLIPSE', '#C9A6FF'], storm: ['ISLANDS IN THE STORM', '#FFD447'], garden: ['ISLANDS OF THE ORCHARD', '#B8F5C8'], garden2: ['ISLANDS OF THE CONSERVATORY', '#D9B8FF'], garden3: ['ISLANDS OF THE THORN WALKS', '#AFC6FF'], foundry: ['THE FLOODED BUNKERS', '#FFB066'], gale: ['PLATFORMS IN THE STORM', '#B9C8FF'] }[I.land || 'storm'];   // v490 WC
+      X.after(5.2, () => { if (!X.g.won) X.banner(T0[0], I.land === 'foundry' ? (jb() ? 'Whirlpools, steam pistons, crane hooks and ore carts link the bunkers: step on one and press the button' : 'Step on a whirlpool, piston, hook or cart to cross') : I.land === 'gale' ? (jb() ? 'Lightning arcs, waterspouts, bell ropes and storm kites link the platforms: step on one and press the button' : 'Step on an arc, spout, rope or kite to cross') : I.land === 'garden2' ? (jb() ? 'Wind pockets, vines, puffballs and jelly-caps carry you across: step on one and press the button' : 'Step on a wind pocket, vine, puffball or jelly-cap to cross') : I.land === 'garden3' ? (jb() ? 'Wind pockets, vines, dandelions and spore caps carry you across: step on one and press the button' : 'Step on a wind pocket, vine, dandelion or spore cap to cross') : isG(I.land) ? (jb() ? 'Step into a wind pocket or reach for a vine, then press the button to cross' : 'Step into a wind pocket to fly; stand under a vine to swing') : jb() ? `Touch a ${I.land === 'dark' ? 'zip line, launch pad or zoom ring' : 'zip line or launch pad'} and press JUMP to ride` : 'Stand at a zip line to ride it; step on a launch pad to fly', T0[1], 2.8); }); }
     const ev = (d, k, at) => { d.st.ev = { k, at, t: g.t }; };
     const sfx = (k, ...a) => { try { const f = X.sfx && X.sfx[k]; if (f) f(...a); } catch (e) {} };
     S.ev = ev; S.sfx = sfx;
@@ -360,7 +384,7 @@ const CATH_ISLES = (() => {
     /* ---- the zip line ---- */
     const dockU = side => side === 'a' ? 0 : 1;
     function call(d, side) { const s = d.st; if (s.mode === 'ride' || Math.abs(s.u - dockU(side)) < 1e-3) return; if (s.mode !== 'call' || s.to !== side) { s.mode = 'call'; s.to = side; ev(d, 'call', side); sfx('note', 196, 0.5, 'sawtooth', 0.035, 262); } }
-    function zipUse(S2, d, side) { if (d.g === 'vine' && !S.ride && d.st.mode !== 'ride') { d.st.mode = 'park'; d.st.u = dockU(side); }   /* v500 EO: (a vine is always at hand) */ if (S.ride || me.dead || g.won) return; if (d.st.mode === 'park' && Math.abs(d.st.u - dockU(side)) < 1e-3) board(d, side); else { call(d, side); S.pend = { d, side }; } }
+    function zipUse(S2, d, side) { if (SWG(d.g) && !S.ride && d.st.mode !== 'ride') { d.st.mode = 'park'; d.st.u = dockU(side); }   /* v500 EO: (a vine is always at hand) */ if (S.ride || me.dead || g.won) return; if (d.st.mode === 'park' && Math.abs(d.st.u - dockU(side)) < 1e-3) board(d, side); else { call(d, side); S.pend = { d, side }; } }
     function board(d, side, direct) { const e0 = d[side], e1 = d[side === 'a' ? 'b' : 'a'], down = e1.z < e0.z - 0.4;
       me.dodge = me.dash = me.leap = me.push = me.spin = me.beam = null; me.vx = me.vy = 0;
       S.ride = { kind: 'zip', dev: d, from: side, ph: 'board', t: 0, u: 0, s: 0, v: 0, x: me.x, y: me.y, z: 0, x0: me.x, y0: me.y, hang: ZIP.hang, sway: 0, spd: 0, down, e0, e1, len: d.len };
@@ -373,18 +397,18 @@ const CATH_ISLES = (() => {
         if (k >= 1) { R.ph = 'slide'; R.t = 0; R.v = R.down ? 2.4 : 1.2; ev(d, 'depart', R.from); sfx(R.down ? 'whoosh' : 'note', 110, 0.6, 'sawtooth', 0.04, 165); }
         return; }
       if (R.ph === 'slide') { const vmax = R.down ? ZIP.vDown : ZIP.vMotor, acc = R.down ? ZIP.aDown : ZIP.aMotor, rest = R.len - R.s;
-        if (d.g === 'vine') { R.k = Math.min(1, (R.k || 0) + dt / (0.6 + R.len * 0.045)); R.s = R.k >= 1 ? R.len : R.len * (1 - Math.cos(Math.PI * R.k)) / 2; R.v = R.len * Math.PI * Math.sin(Math.PI * R.k) / (2 * (0.6 + R.len * 0.045)); R.down = false; }   // v500 EO: the vine: a pendulum swing across
+        if (SWG(d.g)) { R.k = Math.min(1, (R.k || 0) + dt / (0.6 + R.len * 0.045)); R.s = R.k >= 1 ? R.len : R.len * (1 - Math.cos(Math.PI * R.k)) / 2; R.v = R.len * Math.PI * Math.sin(Math.PI * R.k) / (2 * (0.6 + R.len * 0.045)); R.down = false; }   // v500 EO: the vine: a pendulum swing across
         else { R.v = Math.min(vmax, R.v + acc * dt, Math.sqrt(ZIP.vEnd * ZIP.vEnd + 2 * ZIP.aBrake * Math.max(0, rest))); R.s = Math.min(R.len, R.s + R.v * dt); }
         const u = R.s / R.len, U = fromA ? u : 1 - u; R.u = u; s.u = U; s.v = R.v * (fromA ? 1 : -1); s.motor = R.down ? 0 : 1; s.spark = R.down ? clamp01((R.v - 3) / 5) : 0; R.spd = R.v;
         R.x = lerpN(e0.tx, e1.tx, u); R.y = lerpN(e0.ty, e1.ty, u); R.z = cableZ(d, U) - R.hang;
         R.sway = rm ? 0 : 0.11 * Math.sin(R.t * 6.2) * (0.35 + 0.65 * clamp01(R.v / 6)) * (1 - u * 0.5);
         if (!api.art && s.spark > 0.2 && !LOW() && Math.random() < dt * 40 * s.spark) X.sparks(R.x, R.y - R.z - R.hang, '#FFE08A', 1, 4, { g: 9 });
-        if (R.s >= R.len - 1e-6) { R.ph = 'drop'; R.t = 0; R.sway = 0; s.mode = d.g === 'vine' ? 'sway' : 'park'; s.sw = 0; s.v = 0; s.motor = 0; s.spark = 0; s.u = dockU(R.from === 'a' ? 'b' : 'a'); s.u0 = s.u; ev(d, 'arrive', R.from === 'a' ? 'b' : 'a'); sfx('thud'); }
+        if (R.s >= R.len - 1e-6) { R.ph = 'drop'; R.t = 0; R.sway = 0; s.mode = SWG(d.g) ? 'sway' : 'park'; s.sw = 0; s.v = 0; s.motor = 0; s.spark = 0; s.u = dockU(R.from === 'a' ? 'b' : 'a'); s.u0 = s.u; ev(d, 'arrive', R.from === 'a' ? 'b' : 'a'); sfx('thud'); }
         return; }
       const k = clamp01(R.t / ZIP.drop); R.x = lerpN(e1.tx, e1.x, k); R.y = lerpN(e1.ty, e1.y, k); R.z = (e1.z - R.hang) * (1 - sm(k)) + Math.sin(k * Math.PI) * 0.25; R.u = 1;
       if (k >= 1) endRide(R, e1); }
     function trolleyTick(d, dt) { const s = d.st; if (d.kind !== 'zip') return;
-      if (d.g === 'vine') { if (s.mode === 'sway') { s.sw += dt; s.u = 0.5 + (s.u0 - 0.5) * Math.cos(s.sw * 2.4) * Math.exp(-s.sw * 0.7); if (s.sw > 7) { s.mode = 'rest'; s.u = 0.5; } } s.motor = 0; s.spark = 0; }   // v500 EO: the vine swings back and settles
+      if (SWG(d.g)) { if (s.mode === 'sway') { s.sw += dt; s.u = 0.5 + (s.u0 - 0.5) * Math.cos(s.sw * 2.4) * Math.exp(-s.sw * 0.7); if (s.sw > 7) { s.mode = 'rest'; s.u = 0.5; } } s.motor = 0; s.spark = 0; }   // v500 EO: the vine swings back and settles
       else if (s.mode === 'call') { const to = dockU(s.to), dir = Math.sign(to - s.u); s.u += dir * ZIP.vCall * dt / d.len; s.v = dir * ZIP.vCall; s.motor = 1; s.spark = 0;
         if ((dir > 0 && s.u >= to) || (dir < 0 && s.u <= to) || dir === 0) { s.u = to; s.mode = 'park'; s.v = 0; s.motor = 0; ev(d, 'arrive', s.to); sfx('kick'); } }
       else if (s.mode === 'park') { s.motor = Math.max(0, s.motor - dt * 3); }
@@ -394,6 +418,8 @@ const CATH_ISLES = (() => {
       me.dodge = me.dash = me.leap = me.push = me.spin = me.beam = null; me.vx = me.vy = 0; me.x = p.x; me.y = p.y;
       S.ride = { kind: 'launch', dev: d, from: side, ph: 'fly', t: 0, u: 0, x: p.x, y: p.y, z: 0, hang: 0, sway: 0, spd: d.len / (1.05 + d.len * 0.03), dur: 1.05 + d.len * 0.03, H: RMo() ? Math.min(d.arcH, 3.8) : d.arcH, p, q };
       if (d.g === 'wind') Object.assign(S.ride, { ph: 'rise', H0: 2.4, rd: 0.8 });   // v500 EO: the wind pocket: a spiral up first
+      if (d.g === 'spout') { Object.assign(S.ride, { ph: 'rise', H0: 3.2, rd: 0.95, spout: true }); sfx('whoosh'); sfx('note', 98, 0.8, 'sawtooth', 0.04, 196); }   // v505 BF: the waterspout: the column lifts the pet, turning, then throws it
+      if (d.g === 'piston') { Object.assign(S.ride, { ph: 'rise', H0: 1.4, rd: 0.22, straight: true, piston: true, dur: S.ride.dur * 1.1 }); sfx('crack'); sfx('thud'); }   // v505 BF: the steam piston: a hard shove straight up in a burst of steam, then the throw
       if (d.g === 'spore') { const cs = side === 'a' ? d.caps.slice() : d.caps.slice().reverse(); Object.assign(S.ride, { dur: d.hops * (RMo() ? 0.62 : 0.52), H: 0, caps: cs, seg: 0, hops: d.hops }); }   // v502 EO: the spore hops: a bounce from cap to cap
       if (d.g === 'puffb') { Object.assign(S.ride, { puffb: true, dur: S.ride.dur * 1.15 }); sfx('crack'); if (!api.art && !LOW()) { X.sparks(p.x, p.y - 0.5, '#D9A6FF', 22, 8); X.sparks(p.x, p.y - 0.5, '#F4E6FF', 10, 5); } }   // v503 EO: the puffball's blast: a cloud of spores
       me.ride = S.ride; d.st.mode = 'fly'; d.st.at = side; d.st.charge = 0; p.ch = 0; ev(d, 'launch', side); sfx('jump'); sfx('whoosh'); sfx('note', 220, 0.5, 'triangle', 0.06, 880);
@@ -404,7 +430,7 @@ const CATH_ISLES = (() => {
       if (R.ph === 'hop') { const k = clamp01(R.t / LAU.charge), kk = sm(k); R.x = lerpN(R.x0, R.p.x, kk); R.y = lerpN(R.y0, R.p.y, kk); R.z = Math.sin(k * Math.PI) * 0.7; d.st.charge = k;   // v490 WC
         if (k >= 1) { const side = R.from; S.ride = null; me.ride = null; me.x = R.p.x; me.y = R.p.y; launch(d, side); }
         return; }
-      if (R.ph === 'rise') { const k = clamp01(R.t / R.rd), r = 0.55 * Math.sin(Math.PI * k), a = k * TAU * 2.25; R.x = R.p.x + Math.cos(a) * r; R.y = R.p.y + Math.sin(a) * r * 0.6; R.z = R.H0 * sm(k); R.sway = 0;   // v500 EO
+      if (R.ph === 'rise') { const k = clamp01(R.t / R.rd), r = R.straight ? 0 : 0.55 * Math.sin(Math.PI * k), a = k * TAU * 2.25; R.x = R.p.x + Math.cos(a) * r; R.y = R.p.y + Math.sin(a) * r * 0.6; R.z = R.H0 * sm(k); R.sway = 0;   // v500 EO
         if (k >= 1) { R.ph = 'fly'; R.t = 0; R.x = R.p.x; R.y = R.p.y; }
         return; }
       if (R.ph === 'fly' && R.caps) {   // v502 EO: the spore hops: each hop an arc from one cap's top to the next (the last onto the far pad); each cap squashes and boings
@@ -427,8 +453,9 @@ const CATH_ISLES = (() => {
     /* ---- v490 WC: the zooming machine (the Crypt): a leap into the gate ring, a shot along the violet rail, a pop out of the far ring ---- */
     function zoom(d, side, direct) { const p = d[side], q = d[side === 'a' ? 'b' : 'a'];
       me.dodge = me.dash = me.leap = me.push = me.spin = me.beam = null; me.vx = me.vy = 0;
-      const jl = d.g === 'jelly', sd = d.g === 'seed' || jl, dur = jl ? Math.min(3.2, 0.7 + d.len / 5.5) : sd ? Math.min(3.6, 0.6 + d.len / 5) : Math.max(ZOOM.dMin, Math.min(ZOOM.dMax, d.len / ZOOM.vTop + 0.15));   // v502 EO: the dandelion drift: a slow glide
-      S.ride = { kind: 'zoom', dev: d, from: side, ph: 'enter', t: 0, u: 0, x: me.x, y: me.y, z: 0, x0: me.x, y0: me.y, hang: 0, sway: 0, spd: 0, stretch: 0, dur, dir: Math.atan2(q.y - p.y, q.x - p.x), p, q, en: sd ? 0.5 : ZOOM.enter, ex: sd ? 0.5 : ZOOM.exit, seed: sd && !jl, glide: sd, jelly: jl };   // v503 EO: the jelly-cap glides like the drift, the pet standing on it
+      const jl = d.g === 'jelly', wh = d.g === 'whirl', ct = d.g === 'cart', kt = d.g === 'glide', sd = d.g === 'seed' || jl || wh || ct || kt, dur = jl ? Math.min(3.2, 0.7 + d.len / 5.5) : wh ? Math.min(2.8, 0.9 + d.len / 6.5) : ct ? Math.min(2.3, 0.55 + d.len / 8.5) : sd ? Math.min(3.6, 0.6 + d.len / 5) : Math.max(ZOOM.dMin, Math.min(ZOOM.dMax, d.len / ZOOM.vTop + 0.15));   // v502 EO: the dandelion drift: a slow glide
+      S.ride = { kind: 'zoom', dev: d, from: side, ph: 'enter', t: 0, u: 0, x: me.x, y: me.y, z: 0, x0: me.x, y0: me.y, hang: 0, sway: 0, spd: 0, stretch: 0, dur, dir: Math.atan2(q.y - p.y, q.x - p.x), p, q, en: sd ? (ct ? 0.4 : 0.5) : ZOOM.enter, ex: sd ? 0.5 : ZOOM.exit, seed: d.g === 'seed', glide: sd, jelly: jl, whirl: wh, cart: ct, kite: kt };   // v505 BF: the whirlpool, the ore cart and the storm kite glide too (each its own way)
+      if (wh) { sfx('whoosh'); sfx('note', 196, 0.7, 'sine', 0.05, 98); } else if (ct) { sfx('kick'); sfx('note', 147, 0.3, 'square', 0.04, 220); } else if (kt) sfx('whoosh');   // v503 EO: the jelly-cap glides like the drift, the pet standing on it
       if (direct) Object.assign(S.ride, { ph: 'zoom', x: p.x, y: p.y, z: p.z });   // (JB's leap brought it into the ring)
       me.ride = S.ride; d.st.mode = 'zoom'; d.st.at = side; d.st.u = side === 'a' ? 0 : 1; d.st['flash' + side.toUpperCase()] = 1; ev(d, 'enter', side); sfx('jump'); sfx('note', 660, 0.25, 'sawtooth', 0.05, 1320);
       if (Math.abs(q.x - p.x) > 0.3) me.face = q.x > p.x ? 1 : -1; }
@@ -439,6 +466,11 @@ const CATH_ISLES = (() => {
       if (R.ph === 'zoom' && R.glide) {   // v502 EO: the drift: eased along, rising in a long bow over the void, bobbing and swaying under the puff
         const k = clamp01(R.t / R.dur), u = k - Math.sin(TAU * k) / TAU, U = fromA ? u : 1 - u, rm = RMo(), bw = 4 * u * (1 - u), px = -Math.sin(R.dir), py = Math.cos(R.dir), wob = rm ? 0 : 0.35 * Math.sin(R.t * 1.6) * bw;
         R.spd = d.len / R.dur * (1 - Math.cos(TAU * k)); R.stretch = 0; R.u = u; R.x = lerpN(d.a.x, d.b.x, U) + px * wob; R.y = lerpN(d.a.y, d.b.y, U) + py * wob; R.z = lerpN(d.a.z, d.b.z, U) + (R.jelly ? 0.45 : 1.0) * bw + (rm ? 0 : R.jelly ? 0.2 * Math.max(0, Math.sin(R.t * 4.2)) : 0.12 * Math.sin(R.t * 3.1)); R.sway = rm ? 0 : (R.jelly ? 0.07 : 0.16) * Math.sin(R.t * 2.2); s.u = U; s.v = R.spd * (fromA ? 1 : -1);
+        /* v505 BF: the whirlpool: the current swings the pet round and round as it carries it, low in the water; the ore cart: along its rail
+           with a small hump, rattling; the kite: high and swaying */
+        if (R.whirl) { const sp = rm ? 0 : 0.55 * Math.min(1, bw * 2.2), an = R.t * 10; R.x = lerpN(d.a.x, d.b.x, U) + Math.cos(an) * sp; R.y = lerpN(d.a.y, d.b.y, U) + Math.sin(an) * sp * 0.6; R.z = lerpN(d.a.z, d.b.z, U) + 0.25 * bw + (rm ? 0 : 0.06 * Math.sin(R.t * 7)); R.sway = rm ? 0 : 0.35 * Math.sin(an); if (!rm && Math.floor(R.t * 6) !== Math.floor((R.t - dt) * 6)) sfx('note', 120 + 60 * Math.random(), 0.12, 'sine', 0.03, 80); }
+        if (R.cart) { R.x = lerpN(d.a.x, d.b.x, U); R.y = lerpN(d.a.y, d.b.y, U); const P = zoomPt(d, U); R.z = P.z + (rm ? 0 : 0.03 * Math.sin(R.t * 47) + 0.02 * Math.sin(R.t * 31)); R.sway = rm ? 0 : 0.05 * Math.sin(R.t * 23); if (!rm && Math.floor(R.t * 8) !== Math.floor((R.t - dt) * 8)) sfx('kick'); }
+        if (R.kite) R.sway = rm ? 0 : 0.22 * Math.sin(R.t * 1.7);
         if (k >= 1) { R.ph = 'exit'; R.t = 0; R.sway = 0; s.mode = 'exit'; s.v = 0; s['flash' + (fromA ? 'B' : 'A')] = 1; ev(d, 'arrive', fromA ? 'b' : 'a'); sfx('note', 523, 0.2, 'sine', 0.05, 392); }
         return; }
       if (R.ph === 'zoom') { const k = clamp01(R.t / R.dur), u = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k), U = fromA ? u : 1 - u, P = zoomPt(d, U);   // (eased in and out: the shot itself is ~2-3x a sprint at its middle)
@@ -459,7 +491,7 @@ const CATH_ISLES = (() => {
       return best; }
     // (with JB's JUMP.leap the boarding is the button's own leap: onto the pad, up to the trolley's grip, into the ring; the ride starts
     // as it lands. Without it, the rides' own board / hop / enter phases)
-    function boardEnd(d, side) { if (S.ride || me.dead || g.won || me.jump) return false; if (d.g === 'vine' && d.st.mode !== 'ride') { d.st.mode = 'park'; d.st.u = dockU(side); }   /* v500 EO */ const e = d[side], J = jb(), L = J && J.leap && J.live; e.ch = 0;   /* (the leap only once the game has bound it: JUMP.live) */
+    function boardEnd(d, side) { if (S.ride || me.dead || g.won || me.jump) return false; if (SWG(d.g) && d.st.mode !== 'ride') { d.st.mode = 'park'; d.st.u = dockU(side); }   /* v500 EO */ const e = d[side], J = jb(), L = J && J.leap && J.live; e.ch = 0;   /* (the leap only once the game has bound it: JUMP.live) */
       if (d.kind === 'zip') { if (!(d.st.mode === 'park' && Math.abs(d.st.u - dockU(side)) < 1e-3)) { call(d, side); S.pend = { d, side }; return true; }
         S.pend = null; if (!L || !J.leap(e.tx, e.ty, { dur: ZIP.board, h: 0.5, z1: e.z - ZIP.hang, done: () => board(d, side, true) })) { board(d, side); return true; } ev(d, 'leap', side); return true; }   /* (a leap the game refuses now: the ride's own boarding instead: a press always boards) */
       if (d.kind === 'launch') { if (!L || !J.leap(e.x, e.y, { dur: 0.34, h: 1.0, done: () => launch(d, side) })) { hopLaunch(d, side); return true; } d.st.mode = 'charge'; d.st.at = side; d.st.charge = 1; ev(d, 'charge', side); return true; }
@@ -490,18 +522,22 @@ const CATH_ISLES = (() => {
       const P = (wx, wy) => [V.x0 + (wx - V.cx + 13) * V.cell, V.y0 + (wy - V.cy + 13) * V.cell];
       c.save(); c.lineCap = 'round';
       for (const d of I.devs) { const [ax, ay] = P(d.a.tx, d.a.ty), [bx, by] = P(d.b.tx, d.b.ty);
-        if (d.kind === 'zip') { c.strokeStyle = 'rgba(20,14,8,.55)'; c.lineWidth = 3; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.strokeStyle = d.g ? '#9BE38A' : '#E09A52'; c.lineWidth = 1.4; c.stroke(); }
-        else if (d.kind === 'launch') { const mx = (ax + bx) / 2, my = (ay + by) / 2 - Math.hypot(bx - ax, by - ay) * 0.32; c.setLineDash([2.5, 2.5]); c.strokeStyle = d.g === 'spore' ? '#E6B8FF' : d.g === 'puffb' ? '#D9A6FF' : d.g ? '#B8F5C8' : '#FFD447'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(mx, my, bx, by); c.stroke(); c.setLineDash([]); }
-        else if (d.kind === 'zoom') { c.strokeStyle = 'rgba(30,10,50,.6)'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.strokeStyle = d.g === 'jelly' ? '#9FF0FF' : d.g ? '#EAF2FF' : '#C9A6FF'; c.lineWidth = 1.8; c.stroke(); }   // v490 WC
+        if (d.kind === 'zip') { c.strokeStyle = 'rgba(20,14,8,.55)'; c.lineWidth = 3; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.strokeStyle = BCOL[d.g] || (d.g ? '#9BE38A' : '#E09A52'); c.lineWidth = 1.4; c.stroke(); }
+        else if (d.kind === 'launch') { const mx = (ax + bx) / 2, my = (ay + by) / 2 - Math.hypot(bx - ax, by - ay) * 0.32; c.setLineDash([2.5, 2.5]); c.strokeStyle = BCOL[d.g] ? BCOL[d.g] : d.g === 'spore' ? '#E6B8FF' : d.g === 'puffb' ? '#D9A6FF' : d.g ? '#B8F5C8' : '#FFD447'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(mx, my, bx, by); c.stroke(); c.setLineDash([]); }
+        else if (d.kind === 'zoom') { c.strokeStyle = 'rgba(30,10,50,.6)'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.strokeStyle = BCOL[d.g] ? BCOL[d.g] : d.g === 'jelly' ? '#9FF0FF' : d.g ? '#EAF2FF' : '#C9A6FF'; c.lineWidth = 1.8; c.stroke(); }   // v490 WC
         else { c.strokeStyle = 'rgba(232,180,120,.7)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); }
-        if (d.kind !== 'bridge') for (const e of [d.a, d.b]) { const [ex, ey] = P(e.x, e.y); c.fillStyle = d.g === 'vine' ? '#9BE38A' : d.g === 'seed' ? '#EAF2FF' : d.g === 'spore' ? '#E6B8FF' : d.g === 'puffb' ? '#D9A6FF' : d.g === 'jelly' ? '#9FF0FF' : d.g ? '#B8F5C8' : d.kind === 'zip' ? '#E09A52' : d.kind === 'zoom' ? '#C9A6FF' : '#FFD447'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1; c.beginPath(); c.arc(ex, ey, 2.1, 0, TAU); c.fill(); c.stroke(); } }
+        if (d.kind !== 'bridge') for (const e of [d.a, d.b]) { const [ex, ey] = P(e.x, e.y); c.fillStyle = BCOL[d.g] ? BCOL[d.g] : d.g === 'vine' ? '#9BE38A' : d.g === 'seed' ? '#EAF2FF' : d.g === 'spore' ? '#E6B8FF' : d.g === 'puffb' ? '#D9A6FF' : d.g === 'jelly' ? '#9FF0FF' : d.g ? '#B8F5C8' : d.kind === 'zip' ? '#E09A52' : d.kind === 'zoom' ? '#C9A6FF' : '#FFD447'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1; c.beginPath(); c.arc(ex, ey, 2.1, 0, TAU); c.fill(); c.stroke(); } }
       c.restore(); }
     /* ---- the goal line: a word when this island is clear ---- */
-    let goal0 = null;
+    let goal0 = null, myHint = null, myCam = null;
     const goal = () => { const s = goal0 ? goal0() : ''; if (self.done || S.ride) return s; const here = S.lastIsle, other = S.left.some((n, i) => i !== here && n > 0); return here >= 0 && S.left[here] === 0 && other ? s + ' · this island is clear' : s; };
     /* ---- every frame, before the pet moves ---- */
     function update(dt) {
-      const mod = self.mod; if (mod && !mod.__isles) { mod.__isles = 1; mod.cam = cam; mod.hint = hint; mod.mini = mini; goal0 = mod.goal ? mod.goal.bind(mod) : null; mod.goal = goal; }
+      const mod = self.mod; if (mod && !mod.__isles) { mod.__isles = 1; mod.mini = mini; }
+      if (mod && mod.cam !== myCam) { const c0 = mod.cam ? mod.cam.bind(mod) : null; myCam = c0 ? () => cam() || c0() : cam; mod.cam = myCam; }
+      /* v505 BF: the hint and the goal line, kept wrapped even when a rift sets its own later (the Belfry's guardian, valves and door) */
+      if (mod && mod.hint !== myHint) { const h0 = mod.hint ? mod.hint.bind(mod) : null; myHint = h0 && isB(I.land) ? () => hint() || h0() : hint; mod.hint = myHint; }
+      if (mod && mod.goal !== goal) { goal0 = mod.goal ? mod.goal.bind(mod) : null; mod.goal = goal; }
       S.seen = (typeof performance !== 'undefined' ? performance.now() : Date.now());
       for (const m of X.mons) if (!m.dead && !m.boss && !m.fobj) { if (m.isle == null) tagMon(m); leash(m); }
       S.leftT -= dt; if (S.leftT <= 0) { S.leftT = 0.4; S.left.fill(0); S.live.fill(0); const cnt = (m, lv) => { if (m.dead || m.boss || m.fobj || m.optional) return; if (m.isle == null) tagMon(m); if (m.isle >= 0) { S.left[m.isle]++; if (lv) S.live[m.isle]++; } }; for (const m of X.mons) cnt(m, true); if (g.reserve) for (const m of g.reserve) cnt(m, false); }
@@ -544,7 +580,7 @@ const CATH_ISLES = (() => {
 
   /* ================= hooks ================= */
   hookGen();
-  try { for (const Rf of typeof RIFT_BY_ID !== 'undefined' ? [RIFT_BY_ID.threshold, RIFT_BY_ID.garden] : []) if (Rf) for (const S of Rf.stages) if (S.kind === 'fight' && LAND[S.biome || Rf.biome]) {   /* v500 EO: and the Orchard */   /* v490 WC: the three dungeons */ const old = S.extra; S.extra = (X, self, H) => { const a = old ? old(X, self, H) || {} : {}, b = (X.M && X.M.isles && !(HAS_W && window.__WC_ISLES === 0)) ? stage(X, self, H) || {} : {}; return { update(dt) { if (a.update) a.update(dt); if (b.update) b.update(dt); }, drawGround(c) { if (a.drawGround) a.drawGround(c); if (b.drawGround) b.drawGround(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); if (b.drawOver) b.drawOver(c); }, isles: b.S || null }; }; } } catch (e) {}
+  try { for (const Rf of typeof RIFT_BY_ID !== 'undefined' ? [RIFT_BY_ID.threshold, RIFT_BY_ID.garden, RIFT_BY_ID.belfry] : []) if (Rf) for (const S of Rf.stages) if (S.kind === 'fight' && LAND[S.biome || Rf.biome]) {   /* v500 EO: and the Orchard */   /* v490 WC: the three dungeons */ const old = S.extra; S.extra = (X, self, H) => { const a = old ? old(X, self, H) || {} : {}, b = (X.M && X.M.isles && !(HAS_W && window.__WC_ISLES === 0)) ? stage(X, self, H) || {} : {}; return { update(dt) { if (a.update) a.update(dt); if (b.update) b.update(dt); }, drawGround(c) { if (a.drawGround) a.drawGround(c); if (b.drawGround) b.drawGround(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); if (b.drawOver) b.drawOver(c); }, isles: b.S || null }; }; } } catch (e) {}
 
   const api = {
     art: null, ZIP, LAU, ZOOM, LAND, cableZ, cablePt, arcPt, zoomPt,
@@ -557,7 +593,7 @@ const CATH_ISLES = (() => {
       return S.board(d, side); },
     /* a stage-6 map made outside a game (a studio page, the overview picture) */
     T: { WALK: T_WALK, BRIDGE: T_BRIDGE, GAP: T_GAP, FLOOR: T_FLOOR },
-    sample(seed, biome) { const rid = isG(biome) ? 'garden' : 'threshold', Rf = RIFT_BY_ID[rid], i = Rf.stages.findIndex(s => s.kind === 'fight' && (s.biome || Rf.biome) === (biome || 'cathstorm'));   /* v490 WC: biome 'cathlight' | 'cathdark' | 'cathstorm' */ const F = riftDef(rid, i); F.seed = seed >>> 0; return genFloor(F, mulberry32(F.seed)); },
+    sample(seed, biome) { const rid = isG(biome) ? 'garden' : isB(biome) ? 'belfry' : 'threshold', Rf = RIFT_BY_ID[rid], i = Rf.stages.findIndex(s => s.kind === 'fight' && (s.biome || Rf.biome) === (biome || 'cathstorm'));   /* v490 WC: biome 'cathlight' | 'cathdark' | 'cathstorm' */ const F = riftDef(rid, i); F.seed = seed >>> 0; return genFloor(F, mulberry32(F.seed)); },
   };
   if (HAS_W) window.CATH_ISLES = api;
   return api;
