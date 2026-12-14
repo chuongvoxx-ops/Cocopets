@@ -36,7 +36,10 @@ const CATH_ISLES = (() => {
   const isG = l => l === 'garden' || l === 'garden2' || l === 'garden3';   // v502 EO: the garden's three lands
   /* v502 EO: the Thorn Walks' four devices: the wind pocket and the vine, the dandelion drift (a slow glide under a seed puff, a zoom
      underneath) and the spore hops (bouncing over floating mushroom caps, a launcher underneath) */
-  const GKIND = { wind: 'launch', vine: 'zip', seed: 'zoom', spore: 'launch' };
+  const GKIND = { wind: 'launch', vine: 'zip', seed: 'zoom', spore: 'launch', puffb: 'launch', jelly: 'zoom' };
+  /* v503 EO: the Glassless Conservatory's own two: the puffball cannon (a giant puffball squeezes and blasts the pet high over the void in a
+     cloud of spores, a launcher underneath) and the jelly-cap ferry (a glowing jellyfish mushroom the pet rides across, pulsing, a zoom underneath) */
+  const GCY = { garden2: ['puffb', 'jelly', 'wind', 'vine'], garden3: ['seed', 'spore', 'wind', 'vine'] };
   const want = F => !!(F && F.rift && (F.rift.id === 'threshold' || F.rift.id === 'garden' && isG(F.biome)) && !F.rift.gate && F.rift.kind === 'fight' && LAND[F.biome]) && !(HAS_W && window.__WC_ISLES === 0);
 
   /* ================= the map ================= */
@@ -136,14 +139,14 @@ const CATH_ISLES = (() => {
     /* v500 EO: the Egg Orchard: exactly six devices, wind pockets (a launcher underneath) and flowering vines (a zip underneath), no extra
        links beyond the tree's, then optional ones (every other pair at 5-20 tiles, nearest first, and a second device on a tree link) placed
        only while there are fewer than six, each taking the kind there are fewer of */
-    const G3 = land === 'garden3', GMAX = G3 ? 10 : 6;   // v502 EO: the Thorn Walks: ten devices, of four kinds
+    const G3 = land === 'garden3', CY = GCY[land], GT = !!CY, GMAX = G3 ? 10 : GT ? 8 : 6;   // v503 EO: the Conservatory: eight, of four kinds   // v502 EO: the Thorn Walks: ten devices, of four kinds
     if (isG(land)) {
       for (let i = E.length - 1; i >= 0; i--) if (!E[i].tree) E.splice(i, 1);
       const tr = E.filter(e => e.kind !== 'bridge').sort((p, q) => q.d - p.d), nW = Math.min(3, Math.ceil(tr.length / 2));
       tr.forEach((e, i) => { e.kind = i < nW ? 'launch' : 'zip'; });
-      if (G3) { const CY = ['seed', 'spore', 'wind', 'vine']; tr.forEach((e, i) => { e.gt = CY[(i + D.h) % 4]; e.kind = GKIND[e.gt]; }); }   // (the longest links take the drifts and the hops first)
+      if (GT) { tr.forEach((e, i) => { e.gt = CY[(i + D.h) % 4]; e.kind = GKIND[e.gt]; }); }   // (the longest links take the drifts and the hops first)
       const ex = []; for (let a = 0; a < nI; a++) for (let b = a + 1; b < nI; b++) { if (par[b] === a || par[a] === b) continue; const d = gapD(a, b); if (d >= 5 && d <= 20) ex.push({ a, b, d, tree: false, opt: true, kind: 'zip' }); }
-      ex.sort((p, q) => p.d - q.d); for (let r = 0; r < (G3 ? 2 : 1); r++) for (const e of tr) ex.push({ a: e.a, b: e.b, d: e.d, tree: false, opt: true, kind: 'zip' }); E.push(...ex);
+      ex.sort((p, q) => p.d - q.d); for (let r = 0; r < (GT ? 2 : 1); r++) for (const e of tr) ex.push({ a: e.a, b: e.b, d: e.d, tree: false, opt: true, kind: 'zip' }); E.push(...ex);
     }
     // the ends: the closest pair of rim tiles that leaves room for a boarding spot / pad on open floor, well apart from every other end
     const ends = [], devs = [];
@@ -172,27 +175,29 @@ const CATH_ISLES = (() => {
     const gN = t => devs.filter(d => d.g === t).length;
     for (const e of order) {
       if (e.opt) { const D6 = devs.filter(d => d.kind !== 'bridge'), nL = D6.filter(d => d.kind === 'launch').length; if (D6.length >= GMAX) continue; e.kind = nL <= D6.length - nL ? 'launch' : 'zip'; }   // v500 EO
-      if (G3) {   // v502 EO: the Thorn Walks: the kind there are fewest of first (a tree link its own first), the others after; a tree link a bridge at last
-        const ts = ['seed', 'spore', 'wind', 'vine'].sort((p, q) => gN(p) - gN(q) || (p === e.gt ? -1 : q === e.gt ? 1 : 0)); if (e.gt && !e.opt) { ts.splice(ts.indexOf(e.gt), 1); ts.unshift(e.gt); }
+      if (GT) {   // v502 EO: the Thorn Walks: the kind there are fewest of first (a tree link its own first), the others after; a tree link a bridge at last
+        const ts = CY.slice().sort((p, q) => gN(p) - gN(q) || (p === e.gt ? -1 : q === e.gt ? 1 : 0)); if (e.gt && !e.opt) { ts.splice(ts.indexOf(e.gt), 1); ts.unshift(e.gt); }
         let pl = null; for (const t of ts) { e.kind = GKIND[t]; e.gt = t; pl = place(e); if (pl) break; }
         if (!pl && e.tree) { e.kind = 'bridge'; e.gt = null; pl = place(e); }
         if (!pl) { if (e.tree) return no(9); continue; }
         e.pl = pl; }
-      let pl = e.pl || (G3 ? null : place(e)); e.pl = null; if (G3 && !pl) continue; if (!pl && e.kind === 'zoom') { e.kind = 'launch'; pl = place(e); }   /* v490 WC */ if (!pl && e.kind === 'launch') { e.kind = 'zip'; pl = place(e); } if (!pl && e.kind === 'zip') { e.kind = 'launch'; pl = place(e); } if (!pl && e.tree) { e.kind = 'bridge'; pl = place(e); }
+      let pl = e.pl || (GT ? null : place(e)); e.pl = null; if (GT && !pl) continue; if (!pl && e.kind === 'zoom') { e.kind = 'launch'; pl = place(e); }   /* v490 WC */ if (!pl && e.kind === 'launch') { e.kind = 'zip'; pl = place(e); } if (!pl && e.kind === 'zip') { e.kind = 'launch'; pl = place(e); } if (!pl && e.tree) { e.kind = 'bridge'; pl = place(e); }
       if (!pl) { if (e.tree) return no(9); continue; }
       const d = { id: devs.length, kind: e.kind, a: Object.assign(pl.a, { isle: e.a, level: lv(e.a) }), b: Object.assign(pl.b, { isle: e.b, level: lv(e.b) }), len: pl.len, tree: e.tree };
       d.a.face = Math.atan2(d.b.ty - d.a.ty, d.b.tx - d.a.tx); d.b.face = d.a.face + Math.PI;
       if (d.kind === 'zip') { const lo = Math.min(d.a.level, d.b.level); d.a.z = ZIP.base + ZIP.step * (d.a.level - lo); d.b.z = ZIP.base + ZIP.step * (d.b.level - lo); d.sag = Math.max(0.25, Math.min(0.8, 0.045 * d.len)); }
       if (d.kind === 'zoom') { const lo = Math.min(d.a.level, d.b.level); d.a.z = 0.9 + 0.6 * (d.a.level - lo); d.b.z = 0.9 + 0.6 * (d.b.level - lo); }   // v490 WC
       if (d.kind === 'launch') d.arcH = Math.max(5, Math.min(8, 3.6 + d.len * 0.26));
-      if (isG(land) && d.kind !== 'bridge') { d.g = G3 ? e.gt : d.kind === 'launch' ? 'wind' : 'vine';
+      if (isG(land) && d.kind !== 'bridge') { d.g = GT ? e.gt : d.kind === 'launch' ? 'wind' : 'vine';
         if (d.g === 'seed') { const lo = Math.min(d.a.level, d.b.level); d.a.z = 1.5 + 0.5 * (d.a.level - lo); d.b.z = 1.5 + 0.5 * (d.b.level - lo); }   /* v502 EO: the dandelion drift: high over the void */
-        if (d.g === 'spore') { d.hops = Math.max(2, Math.min(4, Math.round(d.len / 4.5))); d.caps = []; for (let j = 1; j < d.hops; j++) { const u = j / d.hops; d.caps.push({ x: lerpN(d.a.x, d.b.x, u), y: lerpN(d.a.y, d.b.y, u), z: 0.9 + 0.5 * R(), ph: R() * TAU, r: 0.55 + 0.15 * R(), hit: -9 }); } }   /* v502 EO: the spore hops: the floating caps between its pads */ if (d.kind === 'zip') d.sag = Math.max(0.6, Math.min(1.5, 0.1 * d.len)); if (d.kind === 'launch') d.arcH = Math.max(5.5, Math.min(8.5, 4.2 + d.len * 0.26)); }   // v500 EO: d.g, the garden's look and feel
+        if (d.g === 'spore') { d.hops = Math.max(2, Math.min(4, Math.round(d.len / 4.5))); d.caps = []; for (let j = 1; j < d.hops; j++) { const u = j / d.hops; d.caps.push({ x: lerpN(d.a.x, d.b.x, u), y: lerpN(d.a.y, d.b.y, u), z: 0.9 + 0.5 * R(), ph: R() * TAU, r: 0.55 + 0.15 * R(), hit: -9 }); } }   /* v502 EO: the spore hops: the floating caps between its pads */ if (d.kind === 'zip') d.sag = Math.max(0.6, Math.min(1.5, 0.1 * d.len)); if (d.kind === 'launch') d.arcH = Math.max(5.5, Math.min(8.5, 4.2 + d.len * 0.26));
+        if (d.g === 'puffb') d.arcH = Math.max(7, Math.min(10, 5.4 + d.len * 0.3));   /* v503 EO: the puffball cannon throws higher */
+        if (d.g === 'jelly') { const lo = Math.min(d.a.level, d.b.level); d.a.z = 0.55 + 0.45 * (d.a.level - lo); d.b.z = 0.55 + 0.45 * (d.b.level - lo); } }   /* v503 EO: the jelly-cap hovers low, to hop onto */   // v500 EO: d.g, the garden's look and feel
       if (d.kind === 'bridge') { d.tiles = []; const n = Math.ceil(d.len * 4); for (let i = 0; i <= n; i++) { const px = lerpN(d.a.x, d.b.x, i / n), py = lerpN(d.a.y, d.b.y, i / n); for (const [ox, oy] of [[0, 0], [0.5, 0.5], [-0.5, 0.5], [0.5, -0.5], [-0.5, -0.5]]) { const k = Math.floor(py + oy * 0.9) * MW + Math.floor(px + ox * 0.9); if (G[k] === T_GAP) { G[k] = T_BRIDGE; d.tiles.push(k); } } } }
       if (d.kind !== 'bridge') ends.push(d.a, d.b);
       devs.push(d);
     }
-    { const n = k => devs.filter(d => d.kind === k).length; if (G3 ? (devs.filter(d => d.g).length < (D.h < 12 ? 9 : D.h < 20 ? 8 : 7) || ['seed', 'spore', 'wind', 'vine'].some(t => gN(t) < (D.h < 20 ? 2 : 1))) : isG(land) ? (n('zip') + n('launch') !== 6 || (D.h < 10 ? n('zip') !== 3 : (n('zip') < 2 || n('launch') < 2))) : land === 'dark' ? (!n('zoom') || !n('launch') || !n('zip')) : (n('zip') < 2 || !n('launch'))) return no(10); }   // v500 EO: the Orchard: six devices exactly (three of each on the first ten tries, two of each at least after)   // v490 WC: Dark: a zoom, a launcher and a zip at least
+    { const n = k => devs.filter(d => d.kind === k).length; if (GT ? (devs.filter(d => d.g).length < (G3 ? (D.h < 12 ? 9 : D.h < 20 ? 8 : 7) : (D.h < 12 ? 7 : D.h < 20 ? 6 : 5)) || CY.some(t => gN(t) < (G3 ? (D.h < 20 ? 2 : 1) : (D.h < 8 ? 2 : 1)))) : isG(land) ? (n('zip') + n('launch') !== 6 || (D.h < 10 ? n('zip') !== 3 : (n('zip') < 2 || n('launch') < 2))) : land === 'dark' ? (!n('zoom') || !n('launch') || !n('zip')) : (n('zip') < 2 || !n('launch'))) return no(10); }   // v500 EO: the Orchard: six devices exactly (three of each on the first ten tries, two of each at least after)   // v490 WC: Dark: a zoom, a launcher and a zip at least
     // everything near an end cleared: the props on its floor, pots, traps, hazards, shrines, stones; packs moved away
     const nearEnd = (x, y, r) => ends.some(e => Math.hypot(e.x - x, e.y - y) < r || Math.hypot(e.tx - x, e.ty - y) < r);
     for (const e of ends) for (const [cx, cy] of [[e.x, e.y], [e.tx, e.ty]]) for (let yy = Math.floor(cy - 2); yy <= Math.floor(cy + 2); yy++) for (let xx = Math.floor(cx - 2); xx <= Math.floor(cx + 2); xx++) { const k = yy * MW + xx; if ((Math.hypot(xx + 0.5 - cx, yy + 0.5 - cy) < 1.75 || Math.abs(xx - Math.floor(cx)) <= 1 && Math.abs(yy - Math.floor(cy)) <= 1) && props.has(k) && of[k] >= 0) { props.delete(k); G[k] = T_FLOOR; } }
@@ -308,7 +313,7 @@ const CATH_ISLES = (() => {
   // trolley is still on its way is offered dimmed (ready false): a press then calls it and boards as it docks)
   function offer(tc) { const J = jb(); if (!J || !J.offer || !tc) { offered = null; return; }
     const key = 'd' + tc.d.id + tc.side; if (!offered || offered.key !== key) { const d = tc.d, side = tc.side; offered = { kind: d.kind, key, dev: d, side, go: () => !!(CUR && CUR.board(d, side)) }; }
-    if (tc.d.g) Object.assign(offered, { wind: { label: 'UPDRAFT', icon: 'hop2', col: '#B8F5C8' }, vine: { label: 'SWING', icon: 'zipl', col: '#9BE38A' }, seed: { label: 'DRIFT', icon: 'zoom', col: '#EAF2FF' }, spore: { label: 'BOUNCE', icon: 'hop2', col: '#E6B8FF' } }[tc.d.g] || {});   // v500 EO; v502 EO: the drift and the hops
+    if (tc.d.g) Object.assign(offered, { wind: { label: 'UPDRAFT', icon: 'hop2', col: '#B8F5C8' }, vine: { label: 'SWING', icon: 'zipl', col: '#9BE38A' }, seed: { label: 'DRIFT', icon: 'zoom', col: '#EAF2FF' }, spore: { label: 'BOUNCE', icon: 'hop2', col: '#E6B8FF' }, puffb: { label: 'BLAST', icon: 'hop2', col: '#D9A6FF' }, jelly: { label: 'FLOAT', icon: 'zoom', col: '#9FF0FF' } }[tc.d.g] || {});   // v500 EO; v502 EO: the drift and the hops
     offered.d = tc.dist; offered.ready = tc.d.kind !== 'zip' || tc.d.g === 'vine' || (tc.d.st.mode === 'park' && Math.abs(tc.d.st.u - (tc.side === 'a' ? 0 : 1)) < 1e-3); J.offer(offered); }
   function stage(X, self, H) {
     const { M, me, g } = X, I = M.isles; if (!I) return null;
@@ -324,7 +329,7 @@ const CATH_ISLES = (() => {
           draw: (c, Xs, Ys, T) => { const A = api.art; if (A && A.drawEnd) { try { A.drawEnd(c, Xs, Ys, T, e, d, X); } catch (er) {} } else if (!A) drawEnd2D(c, X, e, d, side, T); } }); }
     }
     { const T0 = { light: ['ISLANDS OF LIGHT', '#FFE3B0'], dark: ['ISLANDS IN THE ECLIPSE', '#C9A6FF'], storm: ['ISLANDS IN THE STORM', '#FFD447'], garden: ['ISLANDS OF THE ORCHARD', '#B8F5C8'], garden2: ['ISLANDS OF THE CONSERVATORY', '#D9B8FF'], garden3: ['ISLANDS OF THE THORN WALKS', '#AFC6FF'] }[I.land || 'storm'];   // v490 WC
-      X.after(5.2, () => { if (!X.g.won) X.banner(T0[0], I.land === 'garden3' ? (jb() ? 'Wind pockets, vines, dandelions and spore caps carry you across: step on one and press the button' : 'Step on a wind pocket, vine, dandelion or spore cap to cross') : isG(I.land) ? (jb() ? 'Step into a wind pocket or reach for a vine, then press the button to cross' : 'Step into a wind pocket to fly; stand under a vine to swing') : jb() ? `Touch a ${I.land === 'dark' ? 'zip line, launch pad or zoom ring' : 'zip line or launch pad'} and press JUMP to ride` : 'Stand at a zip line to ride it; step on a launch pad to fly', T0[1], 2.8); }); }
+      X.after(5.2, () => { if (!X.g.won) X.banner(T0[0], I.land === 'garden2' ? (jb() ? 'Wind pockets, vines, puffballs and jelly-caps carry you across: step on one and press the button' : 'Step on a wind pocket, vine, puffball or jelly-cap to cross') : I.land === 'garden3' ? (jb() ? 'Wind pockets, vines, dandelions and spore caps carry you across: step on one and press the button' : 'Step on a wind pocket, vine, dandelion or spore cap to cross') : isG(I.land) ? (jb() ? 'Step into a wind pocket or reach for a vine, then press the button to cross' : 'Step into a wind pocket to fly; stand under a vine to swing') : jb() ? `Touch a ${I.land === 'dark' ? 'zip line, launch pad or zoom ring' : 'zip line or launch pad'} and press JUMP to ride` : 'Stand at a zip line to ride it; step on a launch pad to fly', T0[1], 2.8); }); }
     const ev = (d, k, at) => { d.st.ev = { k, at, t: g.t }; };
     const sfx = (k, ...a) => { try { const f = X.sfx && X.sfx[k]; if (f) f(...a); } catch (e) {} };
     S.ev = ev; S.sfx = sfx;
@@ -390,6 +395,7 @@ const CATH_ISLES = (() => {
       S.ride = { kind: 'launch', dev: d, from: side, ph: 'fly', t: 0, u: 0, x: p.x, y: p.y, z: 0, hang: 0, sway: 0, spd: d.len / (1.05 + d.len * 0.03), dur: 1.05 + d.len * 0.03, H: RMo() ? Math.min(d.arcH, 3.8) : d.arcH, p, q };
       if (d.g === 'wind') Object.assign(S.ride, { ph: 'rise', H0: 2.4, rd: 0.8 });   // v500 EO: the wind pocket: a spiral up first
       if (d.g === 'spore') { const cs = side === 'a' ? d.caps.slice() : d.caps.slice().reverse(); Object.assign(S.ride, { dur: d.hops * (RMo() ? 0.62 : 0.52), H: 0, caps: cs, seg: 0, hops: d.hops }); }   // v502 EO: the spore hops: a bounce from cap to cap
+      if (d.g === 'puffb') { Object.assign(S.ride, { puffb: true, dur: S.ride.dur * 1.15 }); sfx('crack'); if (!api.art && !LOW()) { X.sparks(p.x, p.y - 0.5, '#D9A6FF', 22, 8); X.sparks(p.x, p.y - 0.5, '#F4E6FF', 10, 5); } }   // v503 EO: the puffball's blast: a cloud of spores
       me.ride = S.ride; d.st.mode = 'fly'; d.st.at = side; d.st.charge = 0; p.ch = 0; ev(d, 'launch', side); sfx('jump'); sfx('whoosh'); sfx('note', 220, 0.5, 'triangle', 0.06, 880);
       if (!RMo()) X.shake(3, 0.15);
       if (!api.art) { X.ring(p.x, p.y, 0.3, 1.8, 0.35, '#FFD447', 0.25); if (!LOW()) X.sparks(p.x, p.y, '#FFE08A', 10, 6); }
@@ -407,9 +413,9 @@ const CATH_ISLES = (() => {
         R.u = u; R.x = lerpN(R.p.x, R.q.x, u); R.y = lerpN(R.p.y, R.q.y, u); R.z = lerpN(z0, z1, v) + H * 4 * v * (1 - v); R.sway = RMo() ? 0 : (v - 0.5) * 0.4 * (R.q.x >= R.p.x ? 1 : -1);
         if (u >= 1) { R.ph = 'land'; R.t = 0; R.z = 0; R.sway = 0; d.st.mode = 'land'; d.st.land = 1; R.q.arm = false; ev(d, 'land', R.from === 'a' ? 'b' : 'a'); me.sq = 1; sfx('stomp'); sfx('note', 660, 0.12, 'sine', 0.06, 990); }
         return; }
-      if (R.ph === 'fly') { const u = clamp01(R.t / R.dur); R.u = u; R.x = lerpN(R.p.x, R.q.x, u); R.y = lerpN(R.p.y, R.q.y, u); R.z = R.H * 4 * u * (1 - u) + (R.H0 || 0) * (1 - u); R.sway = RMo() ? 0 : (u - 0.5) * 0.5 * (R.q.x >= R.p.x ? 1 : -1);
-        if (!api.art && !LOW() && Math.random() < dt * 25) X.part({ kind: 'spark', x: R.x, y: R.y - R.z - 0.4, vx: 0, vy: 0, life: 0.35, max: 0.35, size: 2.5, color: '#FFE08A' });
-        if (u >= 1) { R.ph = 'land'; R.t = 0; R.z = 0; R.sway = 0; d.st.mode = 'land'; d.st.land = 1; R.q.arm = false; ev(d, 'land', R.from === 'a' ? 'b' : 'a'); me.sq = 1; sfx('stomp'); sfx('thud'); if (!RMo()) X.shake(5, 0.2); if (!api.art) X.ring(R.q.x, R.q.y, 0.3, 1.6, 0.3, '#FFD447', 0.2); }
+      if (R.ph === 'fly') { const u = clamp01(R.t / R.dur); R.u = u; R.x = lerpN(R.p.x, R.q.x, u); R.y = lerpN(R.p.y, R.q.y, u); R.z = R.H * 4 * u * (1 - u) + (R.H0 || 0) * (1 - u); R.sway = RMo() ? 0 : (u - 0.5) * (R.puffb ? 1.1 : 0.5) * (R.q.x >= R.p.x ? 1 : -1);
+        if (!api.art && !LOW() && Math.random() < dt * (R.puffb ? 45 : 25)) X.part({ kind: 'spark', x: R.x, y: R.y - R.z - 0.4, vx: 0, vy: 0, life: R.puffb ? 0.6 : 0.35, max: R.puffb ? 0.6 : 0.35, size: R.puffb ? 3.5 : 2.5, color: R.puffb ? (Math.random() < 0.5 ? '#D9A6FF' : '#F4E6FF') : '#FFE08A' });
+        if (u >= 1) { R.ph = 'land'; R.t = 0; R.z = 0; R.sway = 0; d.st.mode = 'land'; d.st.land = 1; R.q.arm = false; ev(d, 'land', R.from === 'a' ? 'b' : 'a'); me.sq = 1; sfx('stomp'); sfx('thud'); if (!RMo()) X.shake(5, 0.2); if (!api.art) X.ring(R.q.x, R.q.y, 0.3, 1.6, 0.3, R.puffb ? '#D9A6FF' : '#FFD447', 0.2); if (R.puffb && !api.art && !LOW()) X.sparks(R.q.x, R.q.y - 0.4, '#D9A6FF', 16, 6); }
         return; }
       R.x = R.q.x; R.y = R.q.y; R.z = 0; if (R.t >= LAU.land) { d.st.mode = 'idle'; endRide(R, R.q); } }
     function padTick(d, dt) { const s = d.st; if (d.kind !== 'launch') return; s.land = Math.max(0, (s.land || 0) - dt * 2.5);
@@ -421,18 +427,18 @@ const CATH_ISLES = (() => {
     /* ---- v490 WC: the zooming machine (the Crypt): a leap into the gate ring, a shot along the violet rail, a pop out of the far ring ---- */
     function zoom(d, side, direct) { const p = d[side], q = d[side === 'a' ? 'b' : 'a'];
       me.dodge = me.dash = me.leap = me.push = me.spin = me.beam = null; me.vx = me.vy = 0;
-      const sd = d.g === 'seed', dur = sd ? Math.min(3.6, 0.6 + d.len / 5) : Math.max(ZOOM.dMin, Math.min(ZOOM.dMax, d.len / ZOOM.vTop + 0.15));   // v502 EO: the dandelion drift: a slow glide
-      S.ride = { kind: 'zoom', dev: d, from: side, ph: 'enter', t: 0, u: 0, x: me.x, y: me.y, z: 0, x0: me.x, y0: me.y, hang: 0, sway: 0, spd: 0, stretch: 0, dur, dir: Math.atan2(q.y - p.y, q.x - p.x), p, q, en: sd ? 0.5 : ZOOM.enter, ex: sd ? 0.5 : ZOOM.exit, seed: sd };
+      const jl = d.g === 'jelly', sd = d.g === 'seed' || jl, dur = jl ? Math.min(3.2, 0.7 + d.len / 5.5) : sd ? Math.min(3.6, 0.6 + d.len / 5) : Math.max(ZOOM.dMin, Math.min(ZOOM.dMax, d.len / ZOOM.vTop + 0.15));   // v502 EO: the dandelion drift: a slow glide
+      S.ride = { kind: 'zoom', dev: d, from: side, ph: 'enter', t: 0, u: 0, x: me.x, y: me.y, z: 0, x0: me.x, y0: me.y, hang: 0, sway: 0, spd: 0, stretch: 0, dur, dir: Math.atan2(q.y - p.y, q.x - p.x), p, q, en: sd ? 0.5 : ZOOM.enter, ex: sd ? 0.5 : ZOOM.exit, seed: sd && !jl, glide: sd, jelly: jl };   // v503 EO: the jelly-cap glides like the drift, the pet standing on it
       if (direct) Object.assign(S.ride, { ph: 'zoom', x: p.x, y: p.y, z: p.z });   // (JB's leap brought it into the ring)
       me.ride = S.ride; d.st.mode = 'zoom'; d.st.at = side; d.st.u = side === 'a' ? 0 : 1; d.st['flash' + side.toUpperCase()] = 1; ev(d, 'enter', side); sfx('jump'); sfx('note', 660, 0.25, 'sawtooth', 0.05, 1320);
       if (Math.abs(q.x - p.x) > 0.3) me.face = q.x > p.x ? 1 : -1; }
     function zoomTick(R, dt) { const d = R.dev, s = d.st, fromA = R.from === 'a'; R.t += dt;
       if (R.ph === 'enter') { const k = clamp01(R.t / (R.en || ZOOM.enter)), kk = sm(k), z0 = (fromA ? d.a : d.b).z; R.x = lerpN(R.x0, R.p.x, kk); R.y = lerpN(R.y0, R.p.y, kk); R.z = z0 * kk + Math.sin(k * Math.PI) * 0.5; R.u = 0;
-        if (k >= 1) { R.ph = 'zoom'; R.t = 0; ev(d, 'zoom', R.from); if (R.seed) { sfx('whoosh'); sfx('note', 784, 0.6, 'sine', 0.04, 1175); } else { sfx('whoosh'); sfx('crack'); if (!RMo()) X.shake(2, 0.12); } }
+        if (k >= 1) { R.ph = 'zoom'; R.t = 0; ev(d, 'zoom', R.from); if (R.glide) { sfx('whoosh'); sfx('note', 784, 0.6, 'sine', 0.04, 1175); } else { sfx('whoosh'); sfx('crack'); if (!RMo()) X.shake(2, 0.12); } }
         return; }
-      if (R.ph === 'zoom' && R.seed) {   // v502 EO: the drift: eased along, rising in a long bow over the void, bobbing and swaying under the puff
+      if (R.ph === 'zoom' && R.glide) {   // v502 EO: the drift: eased along, rising in a long bow over the void, bobbing and swaying under the puff
         const k = clamp01(R.t / R.dur), u = k - Math.sin(TAU * k) / TAU, U = fromA ? u : 1 - u, rm = RMo(), bw = 4 * u * (1 - u), px = -Math.sin(R.dir), py = Math.cos(R.dir), wob = rm ? 0 : 0.35 * Math.sin(R.t * 1.6) * bw;
-        R.spd = d.len / R.dur * (1 - Math.cos(TAU * k)); R.stretch = 0; R.u = u; R.x = lerpN(d.a.x, d.b.x, U) + px * wob; R.y = lerpN(d.a.y, d.b.y, U) + py * wob; R.z = lerpN(d.a.z, d.b.z, U) + 1.0 * bw + (rm ? 0 : 0.12 * Math.sin(R.t * 3.1)); R.sway = rm ? 0 : 0.16 * Math.sin(R.t * 2.2); s.u = U; s.v = R.spd * (fromA ? 1 : -1);
+        R.spd = d.len / R.dur * (1 - Math.cos(TAU * k)); R.stretch = 0; R.u = u; R.x = lerpN(d.a.x, d.b.x, U) + px * wob; R.y = lerpN(d.a.y, d.b.y, U) + py * wob; R.z = lerpN(d.a.z, d.b.z, U) + (R.jelly ? 0.45 : 1.0) * bw + (rm ? 0 : R.jelly ? 0.2 * Math.max(0, Math.sin(R.t * 4.2)) : 0.12 * Math.sin(R.t * 3.1)); R.sway = rm ? 0 : (R.jelly ? 0.07 : 0.16) * Math.sin(R.t * 2.2); s.u = U; s.v = R.spd * (fromA ? 1 : -1);
         if (k >= 1) { R.ph = 'exit'; R.t = 0; R.sway = 0; s.mode = 'exit'; s.v = 0; s['flash' + (fromA ? 'B' : 'A')] = 1; ev(d, 'arrive', fromA ? 'b' : 'a'); sfx('note', 523, 0.2, 'sine', 0.05, 392); }
         return; }
       if (R.ph === 'zoom') { const k = clamp01(R.t / R.dur), u = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k), U = fromA ? u : 1 - u, P = zoomPt(d, U);   // (eased in and out: the shot itself is ~2-3x a sprint at its middle)
@@ -485,10 +491,10 @@ const CATH_ISLES = (() => {
       c.save(); c.lineCap = 'round';
       for (const d of I.devs) { const [ax, ay] = P(d.a.tx, d.a.ty), [bx, by] = P(d.b.tx, d.b.ty);
         if (d.kind === 'zip') { c.strokeStyle = 'rgba(20,14,8,.55)'; c.lineWidth = 3; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.strokeStyle = d.g ? '#9BE38A' : '#E09A52'; c.lineWidth = 1.4; c.stroke(); }
-        else if (d.kind === 'launch') { const mx = (ax + bx) / 2, my = (ay + by) / 2 - Math.hypot(bx - ax, by - ay) * 0.32; c.setLineDash([2.5, 2.5]); c.strokeStyle = d.g === 'spore' ? '#E6B8FF' : d.g ? '#B8F5C8' : '#FFD447'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(mx, my, bx, by); c.stroke(); c.setLineDash([]); }
-        else if (d.kind === 'zoom') { c.strokeStyle = 'rgba(30,10,50,.6)'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.strokeStyle = d.g ? '#EAF2FF' : '#C9A6FF'; c.lineWidth = 1.8; c.stroke(); }   // v490 WC
+        else if (d.kind === 'launch') { const mx = (ax + bx) / 2, my = (ay + by) / 2 - Math.hypot(bx - ax, by - ay) * 0.32; c.setLineDash([2.5, 2.5]); c.strokeStyle = d.g === 'spore' ? '#E6B8FF' : d.g === 'puffb' ? '#D9A6FF' : d.g ? '#B8F5C8' : '#FFD447'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(mx, my, bx, by); c.stroke(); c.setLineDash([]); }
+        else if (d.kind === 'zoom') { c.strokeStyle = 'rgba(30,10,50,.6)'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.strokeStyle = d.g === 'jelly' ? '#9FF0FF' : d.g ? '#EAF2FF' : '#C9A6FF'; c.lineWidth = 1.8; c.stroke(); }   // v490 WC
         else { c.strokeStyle = 'rgba(232,180,120,.7)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); }
-        if (d.kind !== 'bridge') for (const e of [d.a, d.b]) { const [ex, ey] = P(e.x, e.y); c.fillStyle = d.g === 'vine' ? '#9BE38A' : d.g === 'seed' ? '#EAF2FF' : d.g === 'spore' ? '#E6B8FF' : d.g ? '#B8F5C8' : d.kind === 'zip' ? '#E09A52' : d.kind === 'zoom' ? '#C9A6FF' : '#FFD447'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1; c.beginPath(); c.arc(ex, ey, 2.1, 0, TAU); c.fill(); c.stroke(); } }
+        if (d.kind !== 'bridge') for (const e of [d.a, d.b]) { const [ex, ey] = P(e.x, e.y); c.fillStyle = d.g === 'vine' ? '#9BE38A' : d.g === 'seed' ? '#EAF2FF' : d.g === 'spore' ? '#E6B8FF' : d.g === 'puffb' ? '#D9A6FF' : d.g === 'jelly' ? '#9FF0FF' : d.g ? '#B8F5C8' : d.kind === 'zip' ? '#E09A52' : d.kind === 'zoom' ? '#C9A6FF' : '#FFD447'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1; c.beginPath(); c.arc(ex, ey, 2.1, 0, TAU); c.fill(); c.stroke(); } }
       c.restore(); }
     /* ---- the goal line: a word when this island is clear ---- */
     let goal0 = null;
