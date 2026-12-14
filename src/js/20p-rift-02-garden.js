@@ -179,7 +179,7 @@
      Thorn hedges and rolling moss boulders thin the army. Two bloom posts are checkpoints. At the end, the Milkcap
      Colossus: a big number to shoot down and then hack at, while roots burst and spores fall in rose rings. Lose every
      seedling and the pet marches alone on three hearts; out of hearts, the march begins again at the last bloom post */
-  const ML = 200, LX0 = 4, LX1 = 12, LXM = 8, M_SPD = 3.6, M_TREAD = 2.4, M_CAP = 90, M_SP = 0.25, GA = Math.PI * (3 - Math.sqrt(5)), BOSS_HP = 12000, B_CONTACT = 2.9, TOUGH = 3;
+  const ML = 200, LX0 = 4, LX1 = 12, LXM = 8, M_SPD = 3.6, M_TREAD = 2.4, M_CAP = 90, M_SP = 0.25, GA = Math.PI * (3 - Math.sqrt(5)), BOSS_HP = 14000, B_STAGE = [2 / 3, 1 / 3], B_CONTACT = 2.9, TOUGH = 3;
   const MINT = '#6FE3B4', BAD = '#FF6A8E', MOSS = '#3F7B61';
   const marchLayout = (() => { const rows = []; for (let y = 0; y < ML; y++) { let r = ''; for (let x = 0; x < 14; x++) r += x < 3 || x > 10 ? '~' : y === ML - 4 && x === 7 ? 'S' : '.'; rows.push(r); } return rows; })();
   // the course, by distance up the lane from the start (L and R: the left and right gate of a pair, [op, n])
@@ -187,20 +187,20 @@
     { d: 10, k: 'gate', L: ['+', 10], R: ['-', 5], tip: ['PICK THE GREEN GATE', 'Green grows your army · rose shrinks it'] },
     { d: 22, k: 'block', x: 8, hp: 15, gift: 'bow', tip: ['SHOOT THE BLOCK', 'Steer under it · break it to win its prize'] },
     { d: 34, k: 'gate', L: ['+', 6], R: ['x', 2] },
-    { d: 46, k: 'crowd', x: 8, n: 30, tip: ['THORNLINGS!', 'Shoot them thin, then crash in: number against number'] },
+    { d: 46, k: 'crowd', x: 8, n: 36, tip: ['THORNLINGS!', 'Shoot them thin before they close in: they spit thorns at your army'] },
     { d: 57, k: 'hedge', x0: 4, x1: 8.4 },
     { d: 66, k: 'boulder', x: 10, hp: 6 },
     { d: 72, k: 'gate', L: ['/', 2], R: ['+', 12] },
     { d: 80, k: 'cp' },
     { d: 92, k: 'block', x: 5.8, hp: 34, gift: 'spread' },
-    { d: 94, k: 'crowd', x: 10.6, n: 12 },
+    { d: 94, k: 'crowd', x: 10.6, n: 16 },
     { d: 106, k: 'gate', L: ['-', 20], R: ['x', 2] },
-    { d: 118, k: 'crowd', x: 8, n: 60, egg: true },
+    { d: 118, k: 'crowd', x: 8, n: 72, egg: true },
     { d: 124, k: 'boulder', x: 5.4, hp: 8 }, { d: 129, k: 'boulder', x: 10.6, hp: 8 },
     { d: 136, k: 'hedge', x0: 4, x1: 6.0 }, { d: 136, k: 'hedge', x0: 10.0, x1: 12 },
     { d: 146, k: 'block', x: 10, hp: 30, gift: 'troop' },
     { d: 154, k: 'gate', L: ['+', 20], R: ['x', 2] },
-    { d: 166, k: 'crowd', x: 8, n: 90, egg: true },
+    { d: 166, k: 'crowd', x: 8, n: 100, egg: true },
     { d: 174, k: 'cp' },
     { d: 178, k: 'boss' },
   ];
@@ -222,7 +222,7 @@
     const me = X.me, g = X.g, Y0 = X.M.start.y, SK = () => Math.min((typeof arc !== 'undefined' && arc.dpr) || 1, 2);
     const S = { mode: 'intro', t: 0, d: 0, y: Y0, n: 8, hearts: 3, inv: 0, bow: false, spread: false, fireT: 0.6, vol: 0, phase: 'course', clash: null, clashT: 0, tread: 0, scroll: 0, next: 0, wait: 0, alone: false, restarts: 0,
       ax: LXM, cx: LXM, cy: Y0, R: 1, compT: 0, popT: 0, best: 8, gates: 0, blocks: 0, crowds: 0, clashes: 0, exitY: null, cp: { d: 0, n: 8, bow: false, spread: false } };
-    const sol = [], bolts = [], jumps = [], flyers = [], rings = [], floats = {};
+    const sol = [], bolts = [], jumps = [], flyers = [], rings = [], floats = {}, thorns = [];
     let E = [], B = null, uid = 0, order = [];
     me.x = LXM; me.y = Y0;
     /* ---- the army: a sunflower of seedlings round a point just behind the pet; each keeps its own place, holes close up ---- */
@@ -248,9 +248,9 @@
     function objOf(e) { e.o = H.obj({ x: e.x == null ? LXM : e.x, y: e.y, kind: 'march', r: 0, label: '', draw: (c, Xs, Ys, T) => DRAW[e.k](c, e, Xs, Ys, T) }); }
     function unobj(e) { if (!e.o) return; const i = self.objs.indexOf(e.o); if (i >= 0) self.objs.splice(i, 1); e.o = null; }
     function remove(e) { e.gone = true; unobj(e); if (S.clash === e) S.clash = null; }
-    function spawn(it, y) { const e = Object.assign({ id: ++uid, t: 0, hitT: 0 }, JSON.parse(JSON.stringify(it)), { y: y != null ? y : Y0 - it.d }); if (e.k === 'crowd') { e.n0 = e.n; e.hp = e.n * TOUGH; } if (e.k === 'block') e.hp0 = e.hp; if (e.k === 'boulder') { e.hp0 = e.hp = e.hp || 6; e.rot = 0; e.r = 0.62; e.on = false; } if (e.k === 'hedge') e.x = (e.x0 + e.x1) / 2; E.push(e); objOf(e); return e; }
+    function spawn(it, y) { const e = Object.assign({ id: ++uid, t: 0, hitT: 0 }, JSON.parse(JSON.stringify(it)), { y: y != null ? y : Y0 - it.d }); if (e.k === 'crowd') { e.n0 = e.n; e.hp = e.n * (e.tough || TOUGH); } if (e.k === 'block') e.hp0 = e.hp; if (e.k === 'boulder') { e.hp0 = e.hp = e.hp || 6; e.rot = 0; e.r = 0.62; e.on = false; } if (e.k === 'hedge') e.x = (e.x0 + e.x1) / 2; E.push(e); objOf(e); return e; }
     const crowdR = e => 0.26 * Math.sqrt(Math.max(1, Math.min(e.n, 80))) + 0.34;
-    function clearLane() { for (const e of E) unobj(e); E = []; B = null; bolts.length = 0; jumps.length = 0; flyers.length = 0; rings.length = 0; S.clash = null; }
+    function clearLane() { for (const e of E) unobj(e); E = []; B = null; bolts.length = 0; jumps.length = 0; flyers.length = 0; rings.length = 0; thorns.length = 0; S.clash = null; }
     function place(d) { S.d = d; S.y = Y0 - d; me.y = S.y; S.next = M_COURSE.findIndex(it => it.d > d); if (S.next < 0) S.next = M_COURSE.length; }
     function restart() { clearLane(); const cp = S.cp; place(cp.d); me.x = LXM; S.ax = LXM; S.n = cp.n; S.bow = cp.bow; S.spread = cp.spread; S.hearts = 3; S.inv = 1.2; S.alone = false; S.phase = 'course'; S.tread = 0; sol.length = 0; sync(); for (const q of sol) q.k = 0;
       S.restarts++; S.mode = 'ready'; S.wait = 1.5; X.flash(0.4, MINT); X.banner('THE MARCH BEGINS AGAIN', `From the bloom post · ${S.n} seedlings`, MINT, 1.8, true); X.sfx.chime(); }
@@ -263,19 +263,42 @@
     function grant(kind) { const G = GIFTS[kind]; S.blocks++; if (kind === 'bow') S.bow = true; else if (kind === 'spread') S.spread = true; else { grow(25, me.x, me.y - 1); X.text(me.x, me.y - 2.2, '+25', MINT, 22); }
       S.tip = null; X.banner(G.name + '!', G.sub, G.col, 1.7, true); X.flash(0.25, G.col); X.ring(me.x, me.y, 0.3, 3, 0.5, G.col, 0.3); X.sfx.fanfare(); }
     function killCrowd(e, how) { X.boom(e.x, e.y, 1.0 + crowdR(e), '#B98BE0', CREAM, { n: 18, shake: 7 }); for (let i = 0; i < 14; i++) { const a = Math.random() * TAU; X.part({ kind: 'confetti', x: e.x, y: e.y, vx: Math.cos(a) * 6, vy: Math.sin(a) * 6 - 2, g: 9, life: 0.8, max: 0.8, size: 4, rot: a, vr: 9, color: Math.random() < 0.5 ? '#7A4C9E' : CREAM }); } X.text(e.x, e.y - 1.4, how, MINT, 18); X.sfx.crash(); S.crowds++; remove(e); }
-    function startBoss() { S.phase = 'boss'; B = spawn({ k: 'boss', x: LXM }, S.y - 15); Object.assign(B, { gap: 13, want: 7, hp: BOSS_HP, hp0: BOSS_HP, atkT: 3.4, act: null, acts: 0, lift: 0, sq: 0, contact: false, hackT: 0, recruitT: 5.5, enter: true });
-      X.banner('THE MILKCAP COLOSSUS', 'Shoot its number down · keep out of the rose rings', BAD, 3.2, true, true); X.shake(10, 0.9); X.sfx.hum(); }
+    function startBoss() { S.phase = 'boss'; B = spawn({ k: 'boss', x: LXM }, S.y - 15); Object.assign(B, { gap: 13, want: 7, hp: BOSS_HP, hp0: BOSS_HP, atkT: 3.4, act: null, acts: 0, lift: 0, sq: 0, contact: false, hackT: 0, recruitT: 5.5, enter: true, ph: 0, trans: 0, walk: 0, mouth: 0, mouthT: 0, blink: 2, look: 0, roar: 0, puffT: 1 });
+      X.banner('THE MILKCAP COLOSSUS', 'Three stages · shoot its number down · keep out of the rose rings', BAD, 3.2, true, true); X.shake(10, 0.9); X.sfx.hum(); }
     function bossDown() { const e = B; e.dead = true; e.fallT = 0; S.phase = 'exit'; self.done = true; S.exitY = S.y - 7; H.setExit(LXM, S.exitY, 'The Garden\'s heart'); rings.length = 0;
       for (const q of E) if (q.k === 'crowd' && !q.gone) killCrowd(q, ''); X.flash(0.8, '#FFFFFF'); X.sfx.fanfare(); X.banner('THE COLOSSUS FALLS', 'The Garden\'s heart is open · march on', MINT, 3, true, true);
       for (let i = 0; i < 8; i++) X.after(i * 0.14, () => X.boom(e.x + (Math.random() - 0.5) * 3.5, e.y - 1 - Math.random() * 2.5, 1.6, i % 2 ? CREAM : ROSE, '#FFFFFF', { n: 20, shake: 12 }));
       for (let i = 0; i < 40; i++) { const a = Math.random() * TAU; X.part({ kind: 'confetti', x: e.x, y: e.y - 2, vx: Math.cos(a) * 8, vy: Math.sin(a) * 8 - 4, g: 9, life: 1.4, max: 1.4, size: 5, rot: a, vr: 9, color: [MINT, GOLD, '#F7B8D8', CREAM][i % 4] }); }
       X.after(1.3, () => remove(e)); }
     // the Colossus: roots burst under a ring round the army, spores rain on three more, and thornling squads run at you
-    function bossAct(e) { const acts = e.contact ? ['roots', 'spores'] : ['roots', 'spores', 'squad', 'roots', 'squad', 'spores'], a = acts[e.acts++ % acts.length], tx = S.n ? S.cx : me.x, ty = S.n ? S.cy : me.y, hard = e.hp < e.hp0 * 0.5;
-      if (a === 'roots') { rings.push({ kind: 'roots', x: Math.max(LX0 + 1.6, Math.min(LX1 - 1.6, tx)), y: ty, r: 1.75, t: 0, warn: hard ? 0.95 : 1.15 }); e.lift = 1; X.sfx.grumble && X.sfx.grumble(); }
-      else if (a === 'spores') { for (let i = 0; i < (hard ? 4 : 3); i++) rings.push({ kind: 'spore', x: LX0 + 1 + Math.random() * (LX1 - LX0 - 2), y: ty + (Math.random() - 0.5) * 2, r: 1.05, t: -i * 0.18, warn: 1.3, fx: e.x + (i - 1) * 0.8, fy: e.y - 3.2 }); X.sfx.whoosh(); }
-      else { const sq = spawn({ k: 'crowd', x: Math.max(LX0 + 1.5, Math.min(LX1 - 1.5, e.x + (Math.random() - 0.5) * 3)), n: 8 + Math.round((1 - e.hp / e.hp0) * 16) }, e.y + 1.6); sq.squad = true; X.text(sq.x, sq.y - 1.4, 'A thornling squad!', BAD, 14); X.sfx.stomp(); }
-      e.atkT = hard ? 2.2 : 2.8; }
+    const laneX = x => Math.max(LX0 + 1.4, Math.min(LX1 - 1.4, x));
+    /* v504 CB: three stages (the user: "this should have 3 stages not just one"). Stage 1 as before: roots under the army, spores
+       in rose rings, thornling squads. Stage 2 (the cap cracks, two thirds down): walls of roots across the lane with one gap
+       to steer through, thorns fanned from its crown, tougher squads. Stage 3 (it burns, one third down): faster still, two
+       root bursts at once, a rain of spores, nine-thorn fans and squads with eggs in them. Between stages it rears back,
+       shrugs off every blow for a moment and a gate rolls down the lane: green regrows the army, rose halves it */
+    function bossAct(e) { const ph = e.ph || 0, tx = S.n ? S.cx : me.x, ty = S.n ? S.cy : me.y;
+      const acts = [e.contact ? ['roots', 'spores'] : ['roots', 'spores', 'squad', 'roots', 'squad', 'spores'],
+        e.contact ? ['roots', 'wall', 'crown'] : ['wall', 'roots', 'squad', 'crown', 'spores', 'wall', 'squad'],
+        e.contact ? ['roots', 'crown', 'wall', 'rain'] : ['wall', 'rain', 'crown', 'squad', 'roots', 'wall', 'crown', 'squad']][ph], a = acts[e.acts++ % acts.length], hard = ph > 0 || e.hp < e.hp0 * 0.5;
+      e.mouth = 1; e.mouthT = 0.6;
+      if (a === 'roots') { for (let i = 0; i < (ph === 2 ? 2 : 1); i++) rings.push({ kind: 'roots', x: laneX(tx + (i ? (Math.random() < 0.5 ? -2.2 : 2.2) : 0)), y: ty, r: 1.75 + ph * 0.12, t: -i * 0.4, warn: [1.15, 1.0, 0.9][ph] }); e.lift = 1; X.sfx.grumble && X.sfx.grumble(); }
+      else if (a === 'spores' || a === 'rain') { const n = a === 'rain' ? 7 : (hard ? 4 : 3); for (let i = 0; i < n; i++) rings.push({ kind: 'spore', x: LX0 + 1 + Math.random() * (LX1 - LX0 - 2), y: ty + (Math.random() - 0.5) * 2.4, r: 1.05, t: -i * 0.16, warn: 1.3, fx: e.x + (i - 1) * 0.8, fy: e.y - 3.2 }); X.sfx.whoosh(); }
+      else if (a === 'wall') { const gw = ph === 2 ? 2.1 : 2.6, gx = LX0 + gw / 2 + 0.35 + Math.random() * (LX1 - LX0 - gw - 0.7);
+        for (let x = LX0 + 0.55; x < LX1 - 0.2; x += 1.1) if (Math.abs(x - gx) > gw / 2 + 0.5) rings.push({ kind: 'roots', x, y: ty - 0.15, r: 0.85, t: 0, warn: ph === 2 ? 1.3 : 1.5, wall: true });
+        rings.push({ kind: 'gap', x: gx, y: ty - 0.15, r: gw / 2, t: 0, warn: ph === 2 ? 1.3 : 1.5 }); e.lift = 1; X.text(gx, ty - 2.3, 'FIND THE GAP!', MINT, 15); X.sfx.grumble && X.sfx.grumble(); }
+      else if (a === 'crown') { const n = ph === 2 ? 9 : 7; for (let i = 0; i < n; i++) { const u = i - (n - 1) / 2, ang = u * 0.16; thorns.push({ x: e.x + u * 0.3, y: e.y - 2.6, vx: Math.sin(ang) * 6.5, vy: Math.cos(ang) * 6.5, t: 0, big: true }); } X.sfx.whoosh(); X.shake(4, 0.15); }
+      else { const sq = spawn({ k: 'crowd', x: Math.max(LX0 + 1.5, Math.min(LX1 - 1.5, e.x + (Math.random() - 0.5) * 3)), n: 8 + Math.round((1 - e.hp / e.hp0) * 16) + ph * 4, tough: TOUGH + ph, egg: ph === 2 }, e.y + 1.6); sq.squad = true; X.text(sq.x, sq.y - 1.4, 'A thornling squad!', BAD, 14); X.sfx.stomp(); }
+      e.atkT = [hard ? 2.2 : 2.8, 2.1, 1.65][ph]; }
+    function bossHit(e, d) { if (e.dead || e.trans > 0 || e.enter) return false; e.hp -= d; const at = e.hp0 * B_STAGE[e.ph || 0];
+      if ((e.ph || 0) < 2 && e.hp <= at) { e.hp = at; bossStage(e); } else if (e.hp <= 0) bossDown(); return true; }
+    function bossStage(e) { e.ph = (e.ph || 0) + 1; e.trans = 2.4; e.roar = 1; e.mouth = 1; e.mouthT = 2; e.want = 7.5; e.atkT = 3.4; e.acts = 0; rings.length = 0; thorns.length = 0; S.clash = null;
+      for (const q of E) if (q.k === 'crowd' && !q.gone && q.squad) killCrowd(q, '');
+      const col = e.ph === 1 ? BAD : GOLD; X.flash(0.6, col); X.shake(16, 0.9); X.sfx.hum(); X.sfx.crash();
+      X.banner(e.ph === 1 ? 'STAGE 2 · THE CAP CRACKS' : 'STAGE 3 · THE COLOSSUS BURNS', e.ph === 1 ? 'Walls of roots sweep the lane · steer for the gap' : 'Its last stand · thorns fly from its crown and spores rain down', col, 3, true, true);
+      for (let i = 0; i < 26; i++) { const a = Math.random() * TAU; X.part({ kind: 'confetti', x: e.x, y: e.y - 2.4, vx: Math.cos(a) * 7, vy: Math.sin(a) * 7 - 3, g: 10, life: 1.1, max: 1.1, size: 6, rot: a, vr: 9, color: e.ph === 1 ? (i % 2 ? '#F2E4C4' : '#FF7FA8') : (i % 2 ? GOLD : '#FF8A5C') }); }
+      X.ring(e.x, e.y - 1, 0.5, 6, 0.6, col, 0.6);
+      const gq = spawn({ k: 'gate', L: ['+', 25], R: ['/', 2] }, e.y + 2.4); if (Math.random() < 0.5) { const t2 = gq.L; gq.L = gq.R; gq.R = t2; } }
     function fire(x, y, dmg, pet, base) { const fan = S.spread ? [-0.17, 0, 0.17] : [0]; for (const a of fan) { if (bolts.length > 280) bolts.shift(); bolts.push({ x, y, vx: Math.sin(a) * 16, vy: -Math.cos(a) * 16, dmg, base: base == null ? dmg : base, life: 0.6, bow: S.bow, pet }); } }
     // what a bolt at (x, y) strikes
     function hitTest(x, y) { for (const e of E) { if (e.gone || e.dead) continue;
@@ -285,9 +308,9 @@
         if (e.k === 'boss' && !e.enter && Math.abs(x - e.x) < 2.0 && y < e.y + 0.4 && y > e.y - 3) return e; } return null; }
     function damage(e, b) { e.hitT = 0.1;
       if (e.k === 'block') { e.hp -= b.dmg; if (Math.random() < 0.4) X.sparks(b.x, e.y - 0.3, GOLD, 3, 3); if (e.hp <= 0) breakBlock(e, true); }
-      else if (e.k === 'crowd') { e.hp -= b.base != null ? b.base : b.dmg;   /* (crowds are fought number against number: the army's full volley is for blocks and the Colossus) */ e.n = Math.max(0, Math.ceil(e.hp / TOUGH)); X.sparks(b.x, b.y, '#B98BE0', 3, 3); if (S.popT < 14) { S.popT++; X.part({ kind: 'confetti', x: b.x, y: b.y, vx: (Math.random() - 0.5) * 4, vy: -3, g: 9, life: 0.5, max: 0.5, size: 3, rot: 0, vr: 9, color: '#7A4C9E' }); } if (e.n <= 0) killCrowd(e, 'SCATTERED!'); }
+      else if (e.k === 'crowd') { e.hp -= b.base != null ? b.base : b.dmg;   /* (crowds are fought number against number: the army's full volley is for blocks and the Colossus) */ e.n = Math.max(0, Math.ceil(e.hp / (e.tough || TOUGH))); X.sparks(b.x, b.y, '#B98BE0', 3, 3); if (S.popT < 14) { S.popT++; X.part({ kind: 'confetti', x: b.x, y: b.y, vx: (Math.random() - 0.5) * 4, vy: -3, g: 9, life: 0.5, max: 0.5, size: 3, rot: 0, vr: 9, color: '#7A4C9E' }); } if (e.n <= 0) killCrowd(e, 'SCATTERED!'); }
       else if (e.k === 'boulder') { e.hp -= b.dmg; X.sparks(b.x, b.y, '#8FB89A', 3, 3); if (e.hp <= 0) { X.boom(e.x, e.y - 0.4, 1.2, '#8FB89A', '#FFFFFF', { n: 14, shake: 5 }); for (let i = 0; i < 8; i++) { const a = Math.random() * TAU; X.part({ kind: 'confetti', x: e.x, y: e.y - 0.4, vx: Math.cos(a) * 5, vy: Math.sin(a) * 5 - 2, g: 10, life: 0.7, max: 0.7, size: 5, rot: a, vr: 8, color: Math.random() < 0.5 ? JADE : '#2F5F4E' }); } X.text(e.x, e.y - 1.2, 'SMASHED!', CREAM, 15); X.sfx.crack(); remove(e); } }
-      else if (e.k === 'boss') { e.hp -= b.dmg; if (Math.random() < 0.25) X.sparks(b.x, b.y, CREAM, 3, 3); if (e.hp <= 0 && !e.dead) bossDown(); } }
+      else if (e.k === 'boss') { if (e.trans > 0) { if (Math.random() < 0.15) X.sparks(b.x, b.y, '#FFFFFF', 2, 2); return; } bossHit(e, b.dmg); if (Math.random() < 0.25) X.sparks(b.x, b.y, CREAM, 3, 3); } }
     X.after(1.2, () => { X.banner('THE SEEDLING MARCH', 'Steer left and right · green gates grow your army · your seedlings shoot by themselves', MINT, 3.6, true, true); X.sfx.chirp(); S.mode = 'ready'; S.wait = 2.6; });
     sync();
     /* ---- each kind of thing on the lane, frame by frame ---- */
@@ -296,6 +319,12 @@
       block(e) { if (e.dead) return; if (e.y >= S.y - 0.35 && e.y < S.y + 1.2) { const lost = crush((x) => Math.abs(x - e.x) < 0.95, BAD, e.id, Math.ceil(S.n * 0.5)), bonk = !S.n && Math.abs(me.x - e.x) < 1.25; if (bonk) loseHeart('Bonk!'); if (lost || bonk) { X.text(e.x, e.y - 1.8, 'It crushes them!', BAD, 14); breakBlock(e, false); } } },
       crowd(e, dt) { if (e.dead || S.clash === e) return; const ahead = S.y - e.y, rc = crowdR(e);
         if (ahead < 13) { const want = Math.max(LX0 + rc, Math.min(LX1 - rc, S.cx)); e.x += Math.max(-1, Math.min(1, want - e.x)) * 1.1 * dt; e.y += (e.squad ? 1.6 : 0.9) * dt; }
+        // v504 CB: thornling crowds spit thorns down the lane at the army as they close in (steer aside, or shoot them thin first)
+        if (ahead < 12 && ahead > 1.8 && S.mode === 'run' && e.n > 0) { e.fireT = (e.fireT == null ? 0.6 + Math.random() * 0.8 : e.fireT) - dt;
+          if (e.fireT <= 0) { e.fireT = Math.max(0.95, 2.0 - e.n / 90); e.hunch = 0.4; const k = Math.min(e.squad ? 6 : 5, 1 + Math.floor(e.n / 14));
+            for (let i = 0; i < k; i++) { const a = Math.random() * TAU, sx = e.x + Math.cos(a) * rc * 0.7, sy = e.y + Math.sin(a) * rc * 0.5, tx2 = (S.n ? S.cx : me.x) + (Math.random() - 0.5) * S.R * 1.6, d = Math.hypot(tx2 - sx, S.y - sy) || 1; thorns.push({ x: sx, y: sy, vx: (tx2 - sx) / d * 6.5, vy: (S.y - sy) / d * 6.5, t: -i * 0.06 }); }
+            X.sfx.blip && X.sfx.blip(); } }
+        if (e.hunch > 0) e.hunch -= dt;
         if (e.y + rc * 0.8 >= S.y - 0.55 && e.y < S.y + 1) { const meets = Math.abs(e.x - S.cx) < rc + S.R * 0.85 || Math.abs(e.x - me.x) < rc + 0.4; if (!meets) return;
           if (S.n > 0 && S.mode === 'run') { S.clash = e; S.clashT = 0; e.clashN = e.n; e.armyN = S.n; S.clashes++; X.sfx.stomp(); X.shake(7, 0.3); X.flash(0.15, '#FFFFFF'); }
           else if (S.mode === 'run') { loseHeart('Overrun!'); killCrowd(e, ''); } } },
@@ -308,18 +337,24 @@
       cp(e) { if (e.done || S.y > e.y) return; e.done = true; S.cp = { d: e.d, n: Math.max(S.n, 12), bow: S.bow, spread: S.spread }; S.hearts = 3; S.tip = { a: 'BLOOM POST · CHECKPOINT', b: 'If the march falters, it begins again here', col: MINT, t: 0 }; X.sfx.chime(); X.ring(LXM, e.y, 0.3, 4, 0.6, MINT, 0.3); },
       boss(e, dt) { if (e.dead) { e.fallT += dt; return; }
         if (e.enter) { e.gap += (e.want - e.gap) * Math.min(1, dt * 1.2); if (Math.random() < dt * 3) X.shake(4, 0.15); if (e.gap < e.want + 0.4) { e.enter = false; X.sfx.stomp(); X.shake(9, 0.4); } }
+        else if (e.trans > 0) { e.trans -= dt; e.want = 7.5; e.gap += (e.want - e.gap) * Math.min(1, dt * 2.2); if (Math.random() < dt * 6) X.shake(5, 0.12); }
         else { e.want = S.n > 0 ? Math.max(B_CONTACT, e.want - 0.42 * dt) : Math.min(7, e.want + 3 * dt); e.gap += (e.want - e.gap) * Math.min(1, dt * 1.6); }
+        // (its life: the legs' stride, the maw, the eyes that follow the army and blink, spores puffed from the cap)
+        e.walk += dt * (e.enter ? 3.2 : e.contact ? 1.4 : 3.8); e.mouthT -= dt; e.mouth += ((e.mouthT > 0 ? 1 : 0.14 + 0.1 * Math.sin(e.t * 3.1)) - e.mouth) * Math.min(1, dt * 9);
+        e.blink -= dt; if (e.blink < -0.13) e.blink = 1.8 + Math.random() * 3; e.look += (Math.max(-1, Math.min(1, ((S.n ? S.cx : me.x) - e.x) / 2.5)) - e.look) * Math.min(1, dt * 4); e.roar = Math.max(0, e.roar - dt * 0.45);
+        e.puffT -= dt; if (e.puffT <= 0) { const ph = e.ph || 0; e.puffT = [0.6, 0.38, 0.2][ph]; X.part({ kind: 'smoke', x: e.x + (Math.random() - 0.5) * 2.6, y: e.y - 2.4 - Math.random() * 0.8, vx: (Math.random() - 0.5) * 0.7, vy: -1.1, life: 1.3, max: 1.3, size: 0.42, color: ph === 2 ? 'rgba(255,160,90,' : ph ? 'rgba(255,127,168,' : 'rgba(247,184,216,' });
+          if (ph === 2) X.part({ kind: 'ember', x: e.x + (Math.random() - 0.5) * 2.4, y: e.y - 2.6, vx: (Math.random() - 0.5) * 1.5, vy: -2.5, g: 0, life: 0.9, max: 0.9, size: 4, color: Math.random() < 0.5 ? GOLD : '#FF8A5C' }); }
         e.y = S.y - e.gap; e.x += (LXM + Math.sin(e.t * 0.6) * 1.0 - e.x) * Math.min(1, dt * 2); e.lift = Math.max(0, e.lift - dt * 1.1); e.sq = Math.max(0, e.sq - dt * 3);
-        e.contact = !e.enter && S.n > 0 && e.gap <= B_CONTACT + 0.2;
-        if (e.contact && S.mode === 'run') { e.hackT -= dt; while (e.hackT <= 0 && S.n > 0 && e.hp > 0) { e.hackT += 0.07; const k = Math.max(1, Math.ceil(S.n / 30)); loseFront(k, e.x, e.y - 0.2); e.hp -= k * 12; float('boss', e.x + (Math.random() - 0.5) * 2, e.y - 3.6, -k * 12, GOLD); X.sparks(e.x + (Math.random() - 0.5) * 2.4, e.y - 0.4, CREAM, 4, 4); if (Math.random() < 0.3) X.sfx.pop(); } if (e.hp <= 0) { bossDown(); return; } }
-        if (!e.enter && S.mode === 'run') { e.atkT -= dt; if (e.atkT <= 0) bossAct(e); e.recruitT -= dt; if (e.recruitT <= 0 && e.gap > 5.2) { e.recruitT = S.n < 15 ? 3.6 : 6; const gq = spawn({ k: 'gate', L: S.n ? (Math.random() < 0.5 ? ['x', 2] : ['-', 10]) : ['+', 15], R: S.n ? ['+', 12] : ['+', 6] }, e.y + 1.4); if (Math.random() < 0.5) { const t2 = gq.L; gq.L = gq.R; gq.R = t2; } } } },
+        e.contact = !e.enter && !(e.trans > 0) && S.n > 0 && e.gap <= B_CONTACT + 0.2;
+        if (e.contact && S.mode === 'run') { e.hackT -= dt; while (e.hackT <= 0 && S.n > 0 && e.hp > 0 && !e.dead && !(e.trans > 0)) { e.hackT += 0.07; const k = Math.max(1, Math.ceil(S.n / 30)); loseFront(k, e.x, e.y - 0.2); bossHit(e, k * 12); float('boss', e.x + (Math.random() - 0.5) * 2, e.y - 3.6, -k * 12, GOLD); X.sparks(e.x + (Math.random() - 0.5) * 2.4, e.y - 0.4, CREAM, 4, 4); if (Math.random() < 0.3) X.sfx.pop(); } if (e.dead) return; }
+        if (!e.enter && !(e.trans > 0) && S.mode === 'run') { e.atkT -= dt; if (e.atkT <= 0) bossAct(e); e.recruitT -= dt; if (e.recruitT <= 0 && e.gap > 5.2) { e.recruitT = S.n < 15 ? 3.6 : 6; const gq = spawn({ k: 'gate', L: S.n ? (Math.random() < 0.5 ? ['x', 2] : ['-', 10]) : ['+', 15], R: S.n ? ['+', 12] : ['+', 6] }, e.y + 1.4); if (Math.random() < 0.5) { const t2 = gq.L; gq.L = gq.R; gq.R = t2; } } } },
     };
     /* the SUPER SHOT: the march's one button. A great glowing seed comet flies up the lane, piercing everything it
        passes once; its blow grows with the army (60 + 4 a seedling); then an 8 s cooldown */
     const SUPER_CD = 8, supers = [];
     function superShot() { if (S.mode !== 'run' || S.phase === 'exit' || (S.superCd || 0) > 0) return false; S.superCd = SUPER_CD;
       supers.push({ x: me.x, y: me.y - 0.6, t: 0, hit: new Set(), dmg: 60 + 4 * S.n }); X.shake(5, 0.15); X.flash && X.flash(0.08, MINT); X.sfx.whoosh && X.sfx.whoosh(); X.ring(me.x, me.y, 0.3, 1.6, 0.3, MINT, 0.5); return true; }
-    const mod = { S, sol, bolts, rings,
+    const mod = { S, sol, bolts, rings, thorns,
       hud() { return S.mode === 'run' || S.mode === 'ready' ? { label: 'SUPER SHOT', cd: Math.max(0, S.superCd || 0), max: SUPER_CD, col: MINT } : null; },
       act: superShot, get E() { return E; }, get B() { return B; }, course: M_COURSE, Y0, loseHeart, restart, sync,
       // (for the tests: put the army at a distance up the lane, the course behind it cleared)
@@ -357,7 +392,7 @@
         E = E.filter(e => !e.gone);
         // the clash: number against number
         if (S.clash && S.mode === 'run') { const c0 = S.clash, cx = (c0.x + S.cx) / 2, cy = S.y - 0.7; S.clashT -= dt;
-          while (S.clashT <= 0 && c0.n > 0 && S.n > 0) { S.clashT += 0.05; const k = Math.min(Math.max(1, Math.ceil(Math.min(S.n, c0.n) / 22)), S.n, c0.n); c0.n -= k; c0.hp = c0.n * TOUGH; loseFront(k, cx, cy); X.sparks(cx + (Math.random() - 0.5) * 2, cy - 0.2, Math.random() < 0.5 ? '#B98BE0' : MINT, 4, 5); if (Math.random() < 0.35) X.sfx.pop(); }
+          while (S.clashT <= 0 && c0.n > 0 && S.n > 0) { S.clashT += 0.05; const k = Math.min(Math.max(1, Math.ceil(Math.min(S.n, c0.n) / 22)), S.n, c0.n); c0.n -= k; c0.hp = c0.n * (c0.tough || TOUGH); loseFront(k, cx, cy); X.sparks(cx + (Math.random() - 0.5) * 2, cy - 0.2, Math.random() < 0.5 ? '#B98BE0' : MINT, 4, 5); if (Math.random() < 0.35) X.sfx.pop(); }
           if (c0.n <= 0) { S.clash = null; killCrowd(c0, 'CRUSHED!'); } else if (S.n <= 0) { S.clash = null; loseHeart('Overrun!'); killCrowd(c0, ''); } }
         // the volleys: more seedlings, more bolts
         if (S.mode === 'run' && S.phase !== 'exit') { const iv = S.bow ? 0.28 : 0.4, dk = S.bow ? 2 : 1, sh = S.n ? Math.min(16, 2 + Math.floor(Math.sqrt(S.n) * 1.1)) : 0;
@@ -365,6 +400,9 @@
           S.fireT -= dt; if (S.fireT <= 0) { S.fireT = iv; S.vol++; fire(me.x, me.y - 0.8, (S.n ? 1.5 : 5) * dk, true); if (S.vol % 3 === 0) X.sfx.blip && X.sfx.blip(); } }
         for (const b of bolts) { if (b.life <= 0) continue; b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.x < LX0 || b.x > LX1) b.life = 0; if (b.life <= 0) continue; const e = hitTest(b.x, b.y); if (e) { damage(e, b); b.life = 0; } }
         for (let i = bolts.length - 1; i >= 0; i--) if (bolts[i].life <= 0) bolts.splice(i, 1);
+        for (let i = thorns.length - 1; i >= 0; i--) { const q = thorns[i]; q.t += dt; if (q.t < 0) continue; q.x += q.vx * dt; q.y += q.vy * dt; let gone = q.t > 3 || q.x < LX0 - 0.5 || q.x > LX1 + 0.5;
+          if (!gone && S.mode === 'run' && q.y > S.y - 0.7) { if (S.n > 0) { if (crush((x, y) => Math.hypot(x - q.x, y - q.y) < 0.36, '#B98BE0', 'thorn', q.big ? 2 : 1)) gone = true; } else if (Math.hypot(me.x - q.x, me.y - q.y) < 0.45) { loseHeart('Thorned!'); gone = true; } }
+          if (!gone && q.y > S.y + (S.R + 0.4) * 1.6 + 1) gone = true; if (gone) thorns.splice(i, 1); }
         if (S.superCd > 0) S.superCd = Math.max(0, S.superCd - dt);
         for (let i = supers.length - 1; i >= 0; i--) { const q = supers[i]; q.t += dt; q.y -= 13 * dt; q.x += (me.x - q.x) * 0; if (Math.random() < 0.9) X.part({ kind: 'ember', x: q.x + (Math.random() - 0.5) * 0.6, y: q.y + 0.3, vx: (Math.random() - 0.5) * 2, vy: 2, g: 0, life: 0.5, max: 0.5, size: 4, color: Math.random() < 0.5 ? MINT : GOLD });
           for (const e of E) { if (e.gone || e.dead || q.hit.has(e)) continue; const near = e.k === 'boss' ? (!e.enter && Math.abs(q.x - e.x) < 2.2 && q.y < e.y + 0.6 && q.y > e.y - 3) : Math.abs(q.x - e.x) < 1.6 && Math.abs(q.y - e.y) < 1.2; if (near) { q.hit.add(e); damage(e, { x: q.x, y: q.y, dmg: q.dmg, bow: true }); X.ring(q.x, q.y, 0.2, 1.4, 0.3, GOLD, 0.5); X.sparks(q.x, q.y, GOLD, 10, 6); X.shake(4, 0.1); } }
@@ -372,21 +410,22 @@
         // the pet's own taps and powers strike too
         for (const b of (X.shots || [])) { if (b.life <= 0 || b.own === 'enemy') continue; const e = hitTest(b.x, b.y); if (e) { damage(e, { x: b.x, y: b.y, dmg: 3, bow: false }); b.life = 0; } }
         // the Colossus's rings: a warning, then roots burst or a spore lands
-        for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; if (r.t >= r.warn && !r.hit) { r.hit = true; const inR = (x, y) => Math.hypot(x - r.x, y - r.y) < r.r;
+        for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; if (r.kind === 'gap') { if (r.t > r.warn + 0.5) rings.splice(i, 1); continue; } if (r.t >= r.warn && !r.hit) { r.hit = true; const inR = (x, y) => Math.hypot(x - r.x, y - r.y) < r.r;
             crush(inR, r.kind === 'roots' ? ROSE : GOLD, 'ring' + i); if (!S.n && inR(me.x, me.y)) loseHeart(r.kind === 'roots' ? 'Roots!' : 'Spored!');
-            if (r.kind === 'roots') { X.shake(11, 0.3); X.sfx.stomp(); if (B) B.sq = 1; X.boom(r.x, r.y, r.r, ROSE, CREAM, { n: 16, shake: 9 }); } else { X.boom(r.x, r.y, r.r, GOLD, CREAM, { n: 12, shake: 5 }); X.sfx.splash(); } }
+            if (r.kind === 'roots') { if (!r.wall || r.x < LX0 + 1.2) { X.shake(11, 0.3); X.sfx.stomp(); if (B) B.sq = 1; } X.boom(r.x, r.y, r.r, ROSE, CREAM, { n: r.wall ? 8 : 16, shake: r.wall ? 3 : 9 }); } else { X.boom(r.x, r.y, r.r, GOLD, CREAM, { n: 12, shake: 5 }); X.sfx.splash(); } }
           if (r.t > r.warn + 0.5) rings.splice(i, 1); } },
       goal() { if (self.done) return 'The Colossus falls · march into the Garden\'s heart'; if (S.mode === 'intro') return 'The Seedling March';
         const hearts = '♥'.repeat(Math.max(0, S.hearts)) + '♡'.repeat(Math.max(0, 3 - S.hearts)), kit = (S.bow ? ' · crossbow' : '') + (S.spread ? ' · spread' : '');
-        if (S.phase === 'boss' && B) return `Milkcap Colossus ${Math.max(0, Math.ceil(B.hp))} · seedlings ${S.n}${S.n ? '' : ' ' + hearts}`;
+        if (S.phase === 'boss' && B) return `Milkcap Colossus · stage ${(B.ph || 0) + 1} of 3 · ${Math.max(0, Math.ceil(B.hp))} · seedlings ${S.n}${S.n ? '' : ' ' + hearts}`;
         return S.n ? `Seedlings ${S.n}${kit} · steer for the green gates` : `Marching alone ${hearts} · find a green gate`; },
       drawGround(c) { paintLane(c); const T = X.Tz(), t = S.t; if (self.done && S.exitY != null) riftGate(c, X.sx(LXM), X.sy(S.exitY), T, true, t, 'The Garden\'s heart');
         // the rings where roots will burst or spores land (v423 GE: on the GPU a glow-only tell, feathered: a pool of light filling
         // its circle as the blow nears, a soft rim; the 2D dashed ring stays where the GPU painter cannot run)
         const Gr = rings.length ? GPU(c) : null;
-        if (Gr) { for (const r of rings) { if (r.t < 0 || r.hit) continue; const Xs = X.sx(r.x), Ys = X.sy(r.y), R = r.r * T, u = Math.min(1, r.t / r.warn), col = r.kind === 'roots' ? '#FF7FA8' : GOLD, p = 0.5 + 0.5 * Math.sin(t * (8 + u * 14));
+        if (Gr) { for (const r of rings) { if (r.t < 0 || r.hit || r.kind === 'gap') continue; const Xs = X.sx(r.x), Ys = X.sy(r.y), R = r.r * T, u = Math.min(1, r.t / r.warn), col = r.kind === 'roots' ? '#FF7FA8' : GOLD, p = 0.5 + 0.5 * Math.sin(t * (8 + u * 14));
           Gr.Q.glow(Xs, Ys, R * (0.55 + 0.6 * u), col, 0.18 + 0.32 * u); Gr.Q.ring(Xs, Ys, R * 0.98, col, 0.22 + 0.3 * u + 0.12 * p * u, R * 0.16); } GPUend(c, Gr); }
         for (const r of rings) { if (r.t < 0) continue; const Xs = X.sx(r.x), Ys = X.sy(r.y), R = r.r * T, u = Math.min(1, r.t / r.warn), col = r.kind === 'roots' ? BAD : GOLD;
+          if (r.kind === 'gap') { if (r.t < r.warn) { const p = 0.5 + 0.5 * Math.sin(t * 14); glowAt(c, Xs, Ys, R * 1.4, MINT, 0.45 + 0.25 * p); c.save(); c.strokeStyle = MINT; c.lineWidth = 3; c.setLineDash([7, 6]); c.lineDashOffset = t * 30; c.strokeRect(Xs - R, Ys - T * 0.5, R * 2, T); c.restore(); label(c, '▲', Xs, Ys - T * (0.9 + 0.15 * p), T * 0.5, MINT); } continue; }
           if (!r.hit) { if (Gr) continue; c.save(); c.globalAlpha = 0.16 + 0.22 * u; c.fillStyle = col; c.beginPath(); c.arc(Xs, Ys, R * u, 0, TAU); c.fill(); c.globalAlpha = 0.75 + 0.25 * Math.sin(t * 22); c.strokeStyle = col; c.lineWidth = 3; c.setLineDash([9, 7]); c.lineDashOffset = -t * 30; c.beginPath(); c.arc(Xs, Ys, R, 0, TAU); c.stroke(); c.restore(); label(c, '!', Xs, Ys + T * 0.15, T * 0.55, col); }
           else if (r.kind === 'roots') { const k = Math.sin(Math.min(1, (r.t - r.warn) / 0.5) * Math.PI); for (let j = 0; j < 9; j++) { const a = j * 2.4 + r.x, d = R * 0.75 * Math.sqrt((j + 0.5) / 9), px = Xs + Math.cos(a) * d, py = Ys + Math.sin(a) * d * 0.8, hh = T * (0.7 + (j % 3) * 0.25) * k; c.fillStyle = '#5A3570'; c.strokeStyle = INK; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px - T * 0.14, py); c.quadraticCurveTo(px - T * 0.05, py - hh * 0.5, px + T * 0.02, py - hh); c.lineTo(px + T * 0.14, py); c.closePath(); c.fill(); c.stroke(); c.fillStyle = CREAM; c.beginPath(); c.arc(px + T * 0.02, py - hh, T * 0.04, 0, TAU); c.fill(); } } }
         // the bolts
@@ -397,6 +436,10 @@
       drawOver(c) { const T = X.Tz(), Hh = X.H(), W = X.W(), t = S.t;
         // spores in flight, arcing from the Colossus's cap
         for (const r of rings) { if (r.kind !== 'spore' || r.hit || r.t < 0) continue; const u = Math.min(1, r.t / r.warn), x = r.fx + (r.x - r.fx) * u, y = r.fy + (r.y - r.fy) * u, Xs = X.sx(x), Ys = X.sy(y) - Math.sin(u * Math.PI) * T * 3.5; if (Ys < 150) continue; glowAt(c, Xs, Ys, T * 0.7, GOLD, 0.6); c.save(); c.fillStyle = '#F7E2B0'; c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.arc(Xs, Ys, T * 0.26, 0, TAU); c.fill(); c.stroke(); c.fillStyle = ROSE; for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(Xs + Math.cos(k * 2.1 + t * 5) * T * 0.12, Ys + Math.sin(k * 2.1 + t * 5) * T * 0.12, T * 0.06, 0, TAU); c.fill(); } c.restore(); }
+        // v504 CB: the thorns the thornlings and the Colossus's crown spit down the lane: a dark barb with a violet trail
+        if (thorns.length) { c.save(); c.lineCap = 'round'; for (const q of thorns) { if (q.t < 0) continue; const Xs = X.sx(q.x), Ys = X.sy(q.y) - T * 0.4, sp = Math.hypot(q.vx, q.vy) || 1, ux = q.vx / sp, uy = q.vy / sp, L = T * (q.big ? 0.62 : 0.42), w = T * (q.big ? 0.11 : 0.075);
+          c.globalCompositeOperation = 'lighter'; c.strokeStyle = q.big ? 'rgba(255,140,90,.45)' : 'rgba(185,139,224,.45)'; c.lineWidth = w * 2.2; c.beginPath(); c.moveTo(Xs, Ys); c.lineTo(Xs - ux * L * 2.2, Ys - uy * L * 2.2); c.stroke();
+          c.globalCompositeOperation = 'source-over'; c.fillStyle = q.big ? '#5A2A3A' : '#3E2257'; c.strokeStyle = q.big ? '#FFB27A' : '#D9B8FF'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(Xs + ux * L * 0.55, Ys + uy * L * 0.55); c.lineTo(Xs - ux * L * 0.45 - uy * w, Ys - uy * L * 0.45 + ux * w); c.lineTo(Xs - ux * L * 0.45 + uy * w, Ys - uy * L * 0.45 - ux * w); c.closePath(); c.fill(); c.stroke(); } c.restore(); }
         // seedlings leaping into a clash
         for (const j of jumps) { const u = j.t / 0.24, x = j.x + (j.tx - j.x) * u, y = j.y + (j.ty - j.y) * u; seedAt(c, X.sx(x), X.sy(y) - Math.sin(u * Math.PI) * T * 0.9, T, j.ph, 1 - u * 0.3); }
         // gifts flying home from a broken block
@@ -419,7 +462,7 @@
     function label(c, s, x, y, size, col) { c.save(); c.font = `900 ${Math.round(size)}px ${arcFont}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = Math.max(3, size * 0.2); c.strokeStyle = INK; c.fillStyle = col || '#FFFFFF'; c.strokeText(s, x, y); c.fillText(s, x, y); c.restore(); }
     function pill(c, x, y, s, bg, fg, size) { c.save(); c.font = `900 ${Math.round(size)}px ${arcFont}`; const w = Math.max(size * 1.6, c.measureText(s).width + size * 0.9), h = size * 1.3; c.fillStyle = 'rgba(0,0,0,.35)'; GFX.rr(c, x - w / 2 + 2, y - h / 2 + 3, w, h, h / 2); c.fill(); c.fillStyle = bg; GFX.rr(c, x - w / 2, y - h / 2, w, h, h / 2); c.fill(); c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke(); c.fillStyle = 'rgba(255,255,255,.35)'; GFX.rr(c, x - w / 2 + 4, y - h / 2 + 3, w - 8, h * 0.32, h * 0.16); c.fill(); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y + size * 0.05); c.restore(); return w; }
     function sprite(type, rt, ph, col, T) { const k = SK(); return [DunArt.monSprite(type, Math.round(rt * T * k), ph, col, '', false), 1 / k]; }
-    function seedAt(c, Xs, Ys, T, ph, k) { const [s, k2] = sprite('seedling', 0.3, ph, '#C8EEB4', T), w = s.half * k2 * (k == null ? 1 : k); c.drawImage(s.cv, Xs - w, Ys - w, w * 2, w * 2); }
+    function seedAt(c, Xs, Ys, T, ph, k) { const G = GPP(); if (G && G.draw(c, 'msprout', 1, Xs, Ys + T * 0.2, T * 0.78 * (k == null ? 1 : k))) return; const [s, k2] = sprite('seedling', 0.3, ph, '#C8EEB4', T), w = s.half * k2 * (k == null ? 1 : k); c.drawImage(s.cv, Xs - w, Ys - w, w * 2, w * 2); }
     function giftIcon(c, kind, x, y, s) { c.save(); c.translate(x, y); c.lineJoin = 'round'; c.lineCap = 'round';
       if (kind === 'bow') { c.strokeStyle = INK; c.lineWidth = s * 0.34; c.beginPath(); c.arc(0, s * 0.55, s * 0.85, -Math.PI * 0.85, -Math.PI * 0.15); c.stroke(); c.strokeStyle = '#B9774A'; c.lineWidth = s * 0.18; c.stroke(); c.strokeStyle = '#F7E9C8'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(Math.cos(-Math.PI * 0.85) * s * 0.85, s * 0.55 + Math.sin(-Math.PI * 0.85) * s * 0.85); c.lineTo(0, s * 0.3); c.lineTo(Math.cos(-Math.PI * 0.15) * s * 0.85, s * 0.55 + Math.sin(-Math.PI * 0.15) * s * 0.85); c.stroke();
         c.fillStyle = '#8A5A3C'; c.strokeStyle = INK; c.lineWidth = 1.5; c.fillRect(-s * 0.1, -s * 0.1, s * 0.2, s * 0.95); c.strokeRect(-s * 0.1, -s * 0.1, s * 0.2, s * 0.95); c.fillStyle = GOLD; c.beginPath(); c.moveTo(0, -s * 0.85); c.lineTo(s * 0.17, -s * 0.45); c.lineTo(-s * 0.17, -s * 0.45); c.closePath(); c.fill(); c.stroke(); }
@@ -442,7 +485,7 @@
       const Gq = typeof st !== 'undefined' && st && st.lowFx ? null : GPU(c); if (Gq) { const wy = ys => S.y + (ys - X.sy(S.y)) / T, q0 = Math.floor(wy(Math.max(0, Yt)) - S.tread) - 1, q1 = Math.ceil(wy(Math.min(Hh, Yb)) - S.tread) + 1;
         for (let q = q0; q <= q1; q++) { const y = q + S.tread; if (y < 1 || y > ML + 1) continue; for (const [x0, dir] of [[X.sx(LX0), -1], [X.sx(LX1), 1]]) { const hr = hsh(q * 4.7 + dir); if (hr < 0.82) continue; const col = hr > 0.92 ? ROSE : GOLD; Gq.Q.glow(x0 - dir * T * 0.2, X.sy(y) + T * 0.5, T * 0.7, col, 0.4 + 0.15 * Math.sin(t * 4 + q)); } }
         GPUend(c, Gq); }
-      { const Xs = X.sx(LXM), Ys = X.sy(3.5); if (Ys > -T * 6) { glowAt(c, Xs, Ys, T * 7, ROSE, 0.5); glowAt(c, Xs, Ys, T * 3.5, GOLD, 0.6); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + t * 0.1; c.fillStyle = i % 2 ? '#F7B8D8' : ROSE; c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.ellipse(Xs + Math.cos(a) * T * 1.4, Ys + Math.sin(a) * T * 1.0, T * 1.1, T * 0.55, a, 0, TAU); c.fill(); c.stroke(); } c.fillStyle = GOLD; c.beginPath(); c.arc(Xs, Ys, T * 0.7, 0, TAU); c.fill(); c.stroke(); } }
+      { const Xs = X.sx(LXM), Ys = X.sy(3.5); if (Ys > -T * 6 && !heartBloom(c, Xs, Ys, T, t)) { glowAt(c, Xs, Ys, T * 7, ROSE, 0.5); glowAt(c, Xs, Ys, T * 3.5, GOLD, 0.6); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + t * 0.1; c.fillStyle = i % 2 ? '#F7B8D8' : ROSE; c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.ellipse(Xs + Math.cos(a) * T * 1.4, Ys + Math.sin(a) * T * 1.0, T * 1.1, T * 0.55, a, 0, TAU); c.fill(); c.stroke(); } c.fillStyle = GOLD; c.beginPath(); c.arc(Xs, Ys, T * 0.7, 0, TAU); c.fill(); c.stroke(); } }
       c.restore(); return true; }
     function paintLane(c) { if (paintLaneGP(c)) return; const T = X.Tz(), W = X.W(), Hh = X.H(), t = S.t, par = S.scroll * T;
       c.save(); const vg = c.createLinearGradient(0, 0, 0, Hh); vg.addColorStop(0, '#0D0717'); vg.addColorStop(0.55, '#1C0F2D'); vg.addColorStop(1, '#2B1541'); c.fillStyle = vg; c.fillRect(0, 0, W, Hh);
@@ -472,12 +515,23 @@
         if (Yb < Hh) { c.fillStyle = '#1F3D35'; c.fillRect(Xa, Yb - 3, Xb - Xa, 6); }
       }
       // the Garden's heart, far up the lane: a great blossom of light
-      { const Xs = X.sx(LXM), Ys = X.sy(3.5); if (Ys > -T * 6) { glowAt(c, Xs, Ys, T * 7, ROSE, 0.5); glowAt(c, Xs, Ys, T * 3.5, GOLD, 0.6); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + t * 0.1; c.fillStyle = i % 2 ? '#F7B8D8' : ROSE; c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.ellipse(Xs + Math.cos(a) * T * 1.4, Ys + Math.sin(a) * T * 1.0, T * 1.1, T * 0.55, a, 0, TAU); c.fill(); c.stroke(); } c.fillStyle = GOLD; c.beginPath(); c.arc(Xs, Ys, T * 0.7, 0, TAU); c.fill(); c.stroke(); } }
+      { const Xs = X.sx(LXM), Ys = X.sy(3.5); if (Ys > -T * 6 && !heartBloom(c, Xs, Ys, T, t)) { glowAt(c, Xs, Ys, T * 7, ROSE, 0.5); glowAt(c, Xs, Ys, T * 3.5, GOLD, 0.6); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + t * 0.1; c.fillStyle = i % 2 ? '#F7B8D8' : ROSE; c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.ellipse(Xs + Math.cos(a) * T * 1.4, Ys + Math.sin(a) * T * 1.0, T * 1.1, T * 0.55, a, 0, TAU); c.fill(); c.stroke(); } c.fillStyle = GOLD; c.beginPath(); c.arc(Xs, Ys, T * 0.7, 0, TAU); c.fill(); c.stroke(); } }
       c.restore(); }
+    /* v504 CB: the Garden's heart as a real bloom (GARDEN_PROPS heartbloom: its outer petals, leaves and sepals, then the inner
+       cup and stamens turning slowly against them), breathing, with its light and pollen drifting up. False (the old flat
+       flower then) until both pictures are painted */
+    function heartBloom(c, Xs, Ys, T, t) { const G = GPP(); if (!G) return false; const br = Math.sin(t * 1.3);
+      glowAt(c, Xs, Ys, T * 7.5, ROSE, 0.42 + 0.06 * br); glowAt(c, Xs, Ys - T * 0.2, T * 3.2, GOLD, 0.5 + 0.08 * br);
+      if (!G.draw(c, 'heartbloom', 0, Xs, Ys, T, { rot: Math.sin(t * 0.35) * 0.06, sx: 1 + br * 0.02, sy: 1 + br * 0.02 })) return false;
+      if (!G.draw(c, 'heartbloom', 1, Xs, Ys - T * 0.15, T, { rot: -Math.sin(t * 0.35 + 0.8) * 0.09, sx: 1 + br * 0.035, sy: 1 + br * 0.035 })) return true;
+      c.save(); c.globalCompositeOperation = 'lighter'; glowAt(c, Xs, Ys - T * 0.35, T * (1.1 + 0.15 * br), GOLD, 0.55);
+      for (let i = 0; i < 14; i++) { const h = hsh(i * 5.3 + 2), u = (t * (0.18 + h * 0.15) + h) % 1, px = Xs + Math.sin(t * 0.8 + i * 2.1) * T * (0.4 + h * 1.8) * (0.4 + u), py = Ys - T * 0.4 - u * T * 4.2; c.globalAlpha = Math.sin(u * Math.PI) * 0.9; c.fillStyle = h > 0.6 ? '#FFF1B8' : '#FFD27A'; c.beginPath(); c.arc(px, py, T * (0.035 + h * 0.035), 0, TAU); c.fill(); }
+      c.restore(); return true; }
     function drawArmy(c, side) { const T = X.Tz(), t = S.t, k = SK(), marching = S.mode === 'run';
       if (side < 0 && sol.length) { glowAt(c, X.sx(S.cx), X.sy(S.cy), T * (S.R + 1.2), MINT, 0.22); }
       for (const [[x, y], q] of order) { if (side < 0 ? y >= S.y : y < S.y) continue; const Xs = X.sx(x), Ys = X.sy(y), hop = marching ? Math.abs(Math.sin(t * 11 + q.ph * TAU)) * T * 0.1 : 0, sc = q.k;
         c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(Xs, Ys + T * 0.2, T * 0.22 * sc, T * 0.08 * sc, 0, 0, TAU); c.fill();
+        const G = GPP(); if (G && G.draw(c, 'msprout', Math.sin(t * 11 + q.ph * TAU) > 0.3 ? 1 : 0, Xs, Ys - hop + T * 0.2 * sc, T * 0.78 * sc, { flip: (q.s & 1) === 1, rot: Math.sin(t * 5.5 + q.ph * TAU) * 0.08 })) continue;   // v504 CB: the painted sprout
         const s = DunArt.monSprite('seedling', Math.round(0.3 * T * k), q.ph, '#C8EEB4', '', false), w = s.half / k * sc; c.drawImage(s.cv, Xs - w, Ys - hop - w * 0.95, w * 2, w * 2); } }
     const armyObjs = [-1, 1].map(side => H.obj({ x: LXM, y: Y0, kind: 'march-army', r: 0, label: '', draw: c => drawArmy(c, side) }));
     const armyTick = () => { armyObjs[0].x = armyObjs[1].x = me.x; armyObjs[0].y = S.y - 0.03; armyObjs[1].y = S.y + 0.05; };
@@ -515,6 +569,7 @@
         glowAt(c, Xs, Ys, T * (crowdR(e) + 1), '#7A4C9E', 0.3);
         for (const [ox, oy, i] of e._ord) { const px = Xs + ox * T + (clash ? Math.sin(t * 30 + i) * 2 : 0), py = Ys + oy * T - Math.abs(Math.sin(t * 9 + i * 1.7)) * T * 0.06, egg = e.egg && i % 4 === 3;
           c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(px, py + T * 0.2, T * 0.22, T * 0.08, 0, 0, TAU); c.fill();
+          if (!egg) { const G = GPP(); if (G && G.draw(c, 'mthorn', e.hunch > 0 || Math.sin(t * 6 + i * 1.3) > 0.75 ? 1 : 0, px, py + T * 0.2, T * 0.8, { flip: i % 2 === 1, rot: Math.sin(t * 4 + i) * 0.06 })) { if (e.hitT > 0 && i % 6 === 0) { c.save(); c.globalCompositeOperation = 'lighter'; G.draw(c, 'mthorn', 0, px, py + T * 0.2, T * 0.8, { flip: i % 2 === 1, alpha: 0.6 }); c.restore(); } continue; } }   // v504 CB: the painted thornling
           const s = DunArt.monSprite(egg ? 'egg' : 'thornling', Math.round(0.32 * T * k), egg ? 0 : (t * 0.8 + i * 0.37) % 1, egg ? CREAM : '#7A4C9E', '', e.hitT > 0 && i % 6 === 0), w = s.half / k;
           if (!egg && i % 2) { c.save(); c.translate(px, py); c.scale(-1, 1); c.drawImage(s.cv, -w, -w * 0.95, w * 2, w * 2); c.restore(); } else c.drawImage(s.cv, px - w, py - w * 0.95, w * 2, w * 2); }
         pill(c, Xs, Ys - (crowdR(e) * 0.82 + 0.95) * T, `${Math.max(0, Math.ceil(e.n))}`, BAD, '#FFFFFF', T * 0.62); },
@@ -533,8 +588,9 @@
           c.strokeStyle = INK; c.lineWidth = T * 0.18; c.lineCap = 'round'; c.beginPath(); c.moveTo(Xp, Ys); c.quadraticCurveTo(Xp + T * 0.2, Ys - T * 1, Xp, Ys - T * 1.9); c.stroke(); c.strokeStyle = '#3E7A5E'; c.lineWidth = T * 0.1; c.stroke();
           glowAt(c, Xp, Ys - T * 2.1, T * 1.1, col, 0.7 + 0.2 * Math.sin(S.t * 4)); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU - Math.PI / 2; c.fillStyle = on ? '#BFF5DE' : '#F7B8D8'; c.strokeStyle = INK; c.lineWidth = 1.3; c.beginPath(); c.ellipse(Xp + Math.cos(a) * T * 0.2, Ys - T * 2.1 + Math.sin(a) * T * 0.2, T * 0.17, T * 0.1, a, 0, TAU); c.fill(); c.stroke(); } c.fillStyle = col; c.beginPath(); c.arc(Xp, Ys - T * 2.1, T * 0.12, 0, TAU); c.fill(); }
         c.save(); c.globalAlpha = 0.6; c.strokeStyle = on ? MINT : GOLD; c.lineWidth = 3; c.setLineDash([8, 8]); c.lineDashOffset = -S.t * 20; c.beginPath(); c.moveTo(X.sx(LX0 + 0.35), Ys - T * 0.1); c.lineTo(X.sx(LX1 - 0.35), Ys - T * 0.1); c.stroke(); c.restore(); label(c, on ? 'BLOOM POST ✓' : 'BLOOM POST', Xs, Ys - T * 0.5, T * 0.3, on ? MINT : GOLD); },
-      boss(c, e, Xs, Ys, T) { const R = T * 1.95, fall = e.dead ? Math.min(1, e.fallT / 1.2) : 0, t = S.t;
-        c.save(); c.globalAlpha = 1 - fall * 0.85; c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(Xs, Ys + T * 0.1, R * 1.25, R * 0.38, 0, 0, TAU); c.fill(); glowAt(c, Xs, Ys - R * 1.2, R * 2.4, ROSE, 0.35);
+      boss(c, e, Xs, Ys, T) { const R = T * 1.95, fall = e.dead ? Math.min(1, e.fallT / 1.2) : 0, t = S.t, ph = e.ph || 0, G0 = GPP();
+        c.save(); c.globalAlpha = 1 - fall * 0.85; c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(Xs, Ys + T * 0.1, R * 1.25, R * 0.38, 0, 0, TAU); c.fill(); glowAt(c, Xs, Ys - R * 1.2, R * 2.4, ph === 2 ? '#FF8A5C' : ROSE, 0.35 + ph * 0.1);
+        if (G0 && colossusLive(c, G0, e, Xs, Ys, R * 0.95, t, fall)) { c.restore(); bossBar(c, e, Xs, Ys - R * 0.95 * 3.2 - e.lift * R * 0.1, T, R); return; }
         c.translate(Xs, Ys - R * 0.85 + fall * R * 0.6); c.rotate(fall * 0.5); c.translate(0, -e.lift * R * 0.28 * (0.5 + 0.5 * Math.sin(t * 30))); c.scale(1 + e.sq * 0.14, 1 - e.sq * 0.12 + Math.sin(t * 2) * 0.02);
         const Gc = GPP(), gpc = Gc && Gc.draw(c, 'colossus', e.lift > 0.3 ? 1 : 0, 0, 0, R);   // v423 GE: the painted Colossus (its eyes and spots the live light below)
         if (!gpc) { MP.milkcap(c, R, (t * 0.7) % 1, { color: JADE, mode: e.lift > 0.3 ? 'block' : null });
@@ -545,9 +601,58 @@
         for (const [px, py, rr] of [[-0.55, -0.85, 0.13], [0.3, -1.0, 0.1], [0.62, -0.6, 0.09], [-0.15, -1.1, 0.08]]) glowAt(c, px * R, py * R, rr * R * 2.5, ROSE, 0.5 + 0.3 * Math.sin(t * 3 + px * 5));
         for (const sd of [-1, 1]) { glowAt(c, sd * R * 0.3, R * 0.05, R * 0.35, BAD, 0.9); c.fillStyle = '#FFE3F0'; c.beginPath(); c.arc(sd * R * 0.3, R * 0.05, R * 0.06, 0, TAU); c.fill(); }
         if (e.hitT > 0 && !e.dead) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25; blitSized(c, glowSprite('#FFFFFF'), -R * 1.2, -R * 1.5, R * 2.4, R * 2.4); }
-        c.restore();
-        if (!e.dead) { const py = Ys - R * 1.55 - e.lift * R * 0.1; pill(c, Xs, py, `${Math.max(0, Math.ceil(e.hp))}`, BAD, '#FFFFFF', T * 0.85); c.save(); const bw = R * 1.7; c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(Xs - bw / 2, py + T * 0.65, bw, 6); c.fillStyle = BAD; c.fillRect(Xs - bw / 2, py + T * 0.65, bw * Math.max(0, e.hp / e.hp0), 6); c.restore(); } },
+        c.restore(); bossBar(c, e, Xs, Ys - R * 1.55 - e.lift * R * 0.1, T, R); },
     };
+    /* v504 CB: the number over the Colossus and its bar, cut in three for its three stages (the stage it is in lit, the ones
+       it has lost dim, a notch at each third) */
+    function bossBar(c, e, Xs, py, T, R) { if (e.dead) return; const ph = e.ph || 0, col = [BAD, '#FF4F7B', '#FF9A4A'][ph];
+      pill(c, Xs, py, `${Math.max(0, Math.ceil(e.hp))}`, e.trans > 0 ? '#FFFFFF' : col, e.trans > 0 ? col : '#FFFFFF', T * 0.85);
+      c.save(); const bw = R * 1.9, by = py + T * 0.62, bh = 8, x0 = Xs - bw / 2; c.fillStyle = 'rgba(0,0,0,.55)'; GFX.rr(c, x0 - 2, by - 2, bw + 4, bh + 4, 5); c.fill();
+      c.fillStyle = col; c.fillRect(x0, by, bw * Math.max(0, e.hp / e.hp0), bh);
+      c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x0, by, bw * Math.max(0, e.hp / e.hp0), bh * 0.35);
+      c.fillStyle = INK; for (const q of B_STAGE) c.fillRect(x0 + bw * q - 1.5, by - 3, 3, bh + 6);
+      for (let i = 0; i < 3; i++) { const cx = x0 + bw * (5 - 2 * i) / 6, on = i === ph; c.globalAlpha = on ? 1 : i < ph ? 0.35 : 0.6; c.fillStyle = on ? col : '#FFFFFF'; c.beginPath(); c.arc(cx, by + bh + 9, on ? 4 : 3, 0, TAU); c.fill(); }
+      c.restore(); }
+    /* v504 CB: the living Colossus, put together each frame from its painted parts (GARDEN_PROPS colleg, colbody, colcap) so it
+       moves: four legs that stride and plant (a step each in turn), a body that breathes and sways, a cap that lags its bob,
+       lifts before a blow and slams down, a maw that gapes when it attacks or roars, eyes that follow the army and blink, lit
+       rose, then hot pink, then gold as it burns. The cap is the stage's picture: whole, then cracked with rose light, then
+       plum and split with fire. U: the picture's unit (feet at Xs, Ys). False until every part is painted (the old art then) */
+    function colossusLive(c, G, e, Xs, Ys, U, t, fall) { const ph = e.ph || 0;
+      if (!e._art) { let ok = G.draw(c, 'colleg', 0, -1e5, -1e5, U * 1.24, { alpha: 0 }); ok = G.draw(c, 'colbody', 0, -1e5, -1e5, U, { alpha: 0 }) && ok; for (let v = 0; v < 3; v++) ok = G.draw(c, 'colcap', v, -1e5, -1e5, U, { alpha: 0 }) && ok; if (!ok) return false; e._art = true; }
+      const wk = e.walk || 0, tr = e.trans > 0 ? e.trans : 0, rear = tr > 0 ? Math.sin(Math.min(1, (2.4 - tr) / 1.1) * Math.PI * 0.5) * Math.min(1, tr / 0.5) : 0, mo = Math.max(e.mouth || 0, rear), lift = e.lift || 0, sq = e.sq || 0;
+      const stride = e.enter ? 1 : e.contact ? 0.45 : 0.8, br = Math.sin(t * 2.2 + ph), shiver = (tr > 0 ? Math.sin(t * 47) * 0.012 : 0) + (ph === 2 ? Math.sin(t * 31) * 0.004 : 0);
+      c.save(); if (fall) { c.translate(Xs, Ys); c.rotate(fall * 0.45); c.translate(-Xs, -Ys + fall * U * 0.7); }
+      // the legs: diagonal pairs stride together, the far pair first (behind the body)
+      const bx = Xs + (Math.sin(wk) * 0.035 + shiver) * U, lean = Math.sin(wk) * 0.03 - rear * 0.05, hipY = Ys - 0.68 * U;
+      for (const i of [1, 2, 0, 3]) { const hx = [-0.62, -0.22, 0.22, 0.62][i], p = wk * 2 + (i === 0 || i === 3 ? 0 : Math.PI) + (i > 1 ? Math.PI * 0.5 : 0), up = Math.max(0, Math.sin(p)) * stride, sw = Math.cos(p) * 0.16 * stride;
+        G.draw(c, 'colleg', 0, bx + hx * U * 1.02, hipY - up * 0.1 * U - rear * 0.08 * U, U * 1.24, { rot: sw * (hx < 0 ? -1 : 1) + hx * 0.12, flip: hx < 0, sy: 1 - up * 0.08 }); }
+      // the body, breathing; a squash when the roots burst
+      const by = Ys - (1.0 + Math.abs(Math.sin(wk * 2)) * 0.025 * stride + rear * 0.16 - sq * 0.05) * U - lift * 0.06 * U;
+      c.save(); c.translate(bx, by); c.rotate(lean); G.draw(c, 'colbody', 0, 0, 0, U, { sx: 1 + br * 0.025 + sq * 0.1, sy: 1 - br * 0.02 - sq * 0.08 });
+      // the maw: gaping when it strikes or roars, a rose fire inside, fangs top and bottom
+      { const mw = 0.36 * U, mh = (0.05 + 0.22 * mo) * U, my = 0.38 * U; c.save(); c.translate(0, my);
+        c.fillStyle = '#1A0B1C'; c.beginPath(); c.moveTo(-mw, 0); c.quadraticCurveTo(0, -0.06 * U, mw, 0); c.quadraticCurveTo(mw * 0.7, mh * 1.1, 0, mh * 1.25); c.quadraticCurveTo(-mw * 0.7, mh * 1.1, -mw, 0); c.closePath(); c.fill();
+        if (mo > 0.2) { c.save(); c.clip(); c.globalCompositeOperation = 'lighter'; glowAt(c, 0, mh * 0.8, mw * 1.1, ph === 2 ? GOLD : ROSE, 0.35 + 0.5 * mo); c.restore(); }
+        c.fillStyle = '#F2E8CF'; c.strokeStyle = 'rgba(30,16,30,.6)'; c.lineWidth = 1;
+        for (let i = 0; i < 6; i++) { const fx = -mw * 0.82 + i * mw * 0.33, fl = (0.07 + 0.05 * mo + (i === 1 || i === 4 ? 0.04 : 0)) * U; c.beginPath(); c.moveTo(fx - 0.035 * U, -0.02 * U * (1 - Math.abs(fx / mw))); c.lineTo(fx, fl); c.lineTo(fx + 0.035 * U, -0.02 * U * (1 - Math.abs(fx / mw))); c.closePath(); c.fill(); c.stroke(); }
+        if (mo > 0.25) for (let i = 0; i < 5; i++) { const fx = -mw * 0.6 + i * mw * 0.3, fy = mh * 1.15 - Math.abs(fx / mw) * mh * 0.35, fl = (0.05 + 0.05 * mo) * U; c.beginPath(); c.moveTo(fx - 0.03 * U, fy); c.lineTo(fx, fy - fl); c.lineTo(fx + 0.03 * U, fy); c.closePath(); c.fill(); c.stroke(); }
+        c.restore(); }
+      // the shade of the cap on the body, then the eyes: they follow the army, blink, and burn the stage's colour
+      { c.save(); c.globalAlpha = 0.45; const sg = c.createRadialGradient(0, -0.3 * U, 0.2 * U, 0, -0.3 * U, 1.0 * U); sg.addColorStop(0, 'rgba(10,6,16,.7)'); sg.addColorStop(1, 'rgba(10,6,16,0)'); c.fillStyle = sg; c.beginPath(); c.ellipse(0, -0.28 * U, 1.0 * U, 0.26 * U, 0, 0, TAU); c.fill(); c.restore(); }
+      { const col = [BAD, '#FF3D6E', '#FFB347'][ph], open = e.blink < 0 ? 0.12 : 1 - rear * 0.25, lx = (e.look || 0) * 0.03 * U;
+        for (const sd of [-1, 1]) { const ex = sd * 0.3 * U, ey = 0.05 * U; c.fillStyle = '#140812'; c.beginPath(); c.ellipse(ex, ey, 0.12 * U, 0.085 * U * Math.max(0.35, open), sd * 0.18, 0, TAU); c.fill();
+          glowAt(c, ex + lx, ey, U * (0.32 + 0.06 * Math.sin(t * 5)), col, 0.85);
+          if (open > 0.2) { c.save(); c.beginPath(); c.ellipse(ex, ey, 0.11 * U, 0.075 * U * open, sd * 0.18, 0, TAU); c.clip(); const ig = c.createRadialGradient(ex + lx, ey, 0, ex + lx, ey, 0.075 * U); ig.addColorStop(0, '#FFFFFF'); ig.addColorStop(0.35, col); ig.addColorStop(1, '#3A0A1C'); c.fillStyle = ig; c.beginPath(); c.arc(ex + lx, ey, 0.075 * U, 0, TAU); c.fill();
+            c.fillStyle = '#12060E'; c.beginPath(); c.ellipse(ex + lx * 1.2, ey, 0.014 * U * (1 + mo * 0.5), 0.05 * U, 0, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(ex + lx - 0.025 * U, ey - 0.025 * U, 0.014 * U, 0, TAU); c.fill(); c.restore(); }
+          c.strokeStyle = '#140812'; c.lineWidth = 0.06 * U; c.lineCap = 'round'; c.beginPath(); c.moveTo(sd * 0.47 * U, -0.07 * U - mo * 0.02 * U); c.lineTo(sd * 0.16 * U, 0.0 - mo * 0.03 * U); c.stroke(); } }
+      // the cap: it lags the body's bob, rises before a blow and slams down, shakes while it rears
+      const capY = -0.35 * U + Math.sin(wk * 2 - 0.7) * 0.03 * U * stride - lift * 0.2 * U * (0.6 + 0.4 * Math.sin(t * 30)) - rear * 0.1 * U, capR = Math.sin(wk) * 0.04 + (e.look || 0) * 0.025 + (tr > 0 ? Math.sin(t * 23) * 0.04 * rear : 0);
+      if (ph) { c.save(); c.globalCompositeOperation = 'lighter'; glowAt(c, 0, capY - 0.55 * U, U * 1.55, ph === 2 ? '#FF7A2E' : ROSE, 0.18 + 0.1 * Math.sin(t * 4)); c.restore(); }
+      G.draw(c, 'colcap', ph, 0, capY, U, { rot: capR, sx: 1 + br * 0.015, sy: 1 - br * 0.015 });
+      if (ph) { c.save(); c.globalCompositeOperation = 'lighter'; G.draw(c, 'colcap', ph, 0, capY, U, { rot: capR, sx: 1 + br * 0.015, sy: 1 - br * 0.015, alpha: (0.1 + 0.08 * Math.sin(t * (ph === 2 ? 7 : 4))) * ph }); c.restore(); }
+      if ((e.hitT > 0 || tr > 2.1) && !e.dead) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = tr > 2.1 ? 0.6 : 0.25; blitSized(c, glowSprite('#FFFFFF'), -U * 1.3, -U * 1.8, U * 2.6, U * 2.6); }
+      c.restore(); c.restore(); return true; }
     return mod;
   }
   const MARCH = { name: 'The Seedling March', goal: 'Lead the seedling army up the lane and fell the Milkcap Colossus', how: 'Lead an army of seedling sprites up a long moss lane over the void. The march goes by itself: you only steer, left and right (the move stick or the arrow keys; dodge for a quick side-step). Every seedling shoots up the lane on its own, so the bigger your army, the more bolts fly. Gates stand across the lane in pairs: run through the green one (+ adds seedlings, × multiplies them), not the rose one (− takes them away, ÷ divides them). A stone block shows how tough it is: steer under it and shoot it down to win what sits on top (the seed crossbow: faster bolts that each fell two; the thorn spread: three thorns from every seedling; or more seedlings). A block that reaches you unbroken crushes the seedlings that run into it. Thornling crowds carry a number too: shoot them thin, then the two crowds clash and the numbers eat each other down. Thorn hedges and rolling moss boulders (shoot them!) thin your army: steer round them. Bloom posts are checkpoints. At the end waits the Milkcap Colossus: shoot its big number down, and when your army reaches it the seedlings charge and hack at it. Step out of the rose rings where its roots burst and its spores land. Lose every seedling and your pet marches alone on three hearts (a green gate regrows the army); out of hearts, the march starts again from the last bloom post.',

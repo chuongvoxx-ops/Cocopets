@@ -507,6 +507,72 @@ var GARDEN_PROPS = (() => {
         if (cl.d < 0.3 && hh(cl.id, 1, 86) < 0.5) { const k = ss(0.3, 0.18, cl.d); M.r = lerp(M.r, 0.66, k); M.g = lerp(M.g, 0.36, k); M.b = lerp(M.b, 0.53, k); M.er += 0.08 * k; M.eb += 0.05 * k; } if (h < 0.08) M.ao *= 0.8; }, top: false, floorAO: 0.3 }); S.unlock();
       for (let i = 0; i < 7; i++) { const u = (i - 3) / 3, px = u * 0.85, py = -1.25 + Math.abs(u) * 0.45 + tip * 0.6; K.tube(S, [[px, py + 0.06], [px + u * 0.12, py - 0.38]], 0.1, 0.008, (t2) => { M.r = lerp(0.34, 0.7, t2); M.g = lerp(0.18, 0.42, t2); M.b = lerp(0.46, 0.85, t2); M.rg = 0.35; M.cc = 0.6; }); } S.unlock();
       K.glint(c, -0.45, -1.15 + tip, 0.22, 0.6); K.ink(S, INK, 0.55); } },
+    /* v504 CB: the Colossus remade in parts so it can move (the user: "make the boss more lively and animate more"), each in
+       units of its radius: a leg (origin the hip; a fleshy stalk, a club foot, three claws), the body (origin its centre:
+       mottled jade flesh, glowing pores, a frilled veil ring under the cap; the maw and eyes are live), the cap (origin the
+       middle of its rim; v 0 whole, v 1 cracked and glowing rose in its second phase, v 2 burning in its third, the crown of
+       thorns longer each phase) */
+    colleg: { box: () => [-0.34, -0.12, 0.34, 0.62], paint(K, S) { const M = K.M;
+      K.tube(S, [[0, -0.04], [0.03, 0.2], [0, 0.42]], 0.17, 0.12, (t, s2) => { const f = K.vn(s2 * 5 + 3, t * 18), w = K.vn(s2 * 2, t * 4 + 7); M.r = 0.2 * (0.78 + 0.3 * f + 0.1 * w); M.g = 0.43 * (0.78 + 0.3 * f + 0.1 * w); M.b = 0.38 * (0.78 + 0.3 * f + 0.1 * w); M.rg = 0.6; M.cc = 0.18; M.ao *= 0.62 + 0.38 * (1 - t * 0.5); if (Math.abs(Math.sin(s2 * 9 + t * 2)) < 0.12) M.ao *= 0.82; });
+      S.unlock(); K.ball(S, 0, 0.45, 0.2, 0.1, (dx, dy) => { const w = K.vn(dx * 6 + 9, dy * 6); M.r = 0.15 * (0.8 + 0.3 * w); M.g = 0.33 * (0.8 + 0.3 * w); M.b = 0.3 * (0.8 + 0.3 * w); M.rg = 0.7; if (dy > 0.3) M.ao *= 0.7; }); S.unlock();
+      for (const x of [-0.13, 0, 0.13]) K.tube(S, [[x, 0.48], [x * 1.25, 0.55], [x * 1.4, 0.575]], 0.04, 0.006, (t) => thornM(K, 0.35 + t * 0.6, 0)); S.unlock(); K.ink(S, INK, 0.5); } },
+    colbody: { box: () => [-1.0, -0.72, 1.0, 0.92], paint(K, S) { const M = K.M;
+      lump(K, S, 0, 0.2, 0.82, 0.6, { amp: 0.05, fr: 1.6, sd: 93, bump: 0.32, leaf: 7, mat: (dx, dy, ao, e, nz, wx, wy) => { const w = K.vn(wx * 4 + 3, wy * 4), sp = K.vn(wx * 13 + 1, wy * 13), m2 = ss(0.55, 0.75, K.vn(wx * 2.2 + 11, wy * 2.2));
+        M.r = lerp(0.22, 0.14, m2) * (0.82 + 0.32 * w); M.g = lerp(0.47, 0.34, m2) * (0.82 + 0.32 * w); M.b = lerp(0.41, 0.36, m2) * (0.82 + 0.32 * w); M.rg = 0.52; M.cc = 0.28;
+        if (sp > 0.82) { M.r += 0.05; M.g += 0.08; M.b += 0.05; } if (sp < 0.12) M.ao *= 0.78; if (dy < -0.55) M.ao *= 0.55 + 0.45 * ss(-0.95, -0.55, dy); if (dy > 0.55) M.ao *= 0.75;
+        { const pc = pcell(wx * 5 + 2, wy * 5, 4096, 94); if (pc.d < 0.11 && hh(pc.id, 2, 94) < 0.35 && dy > -0.5) { const k = ss(0.11, 0.04, pc.d); M.r = lerp(M.r, 0.1, k * 0.5); M.er = 0.2 * k; M.eg = 0.85 * k; M.eb = 0.6 * k; } } } }); S.unlock();
+      // the veil: a ring of cream frills hanging under the cap's rim
+      for (let i = 0; i < 11; i++) { const u = (i - 5) / 5.4, x = u * 0.74, y0 = -0.22 + (1 - Math.cos(u * 1.2)) * 0.12, l = 0.16 + PH(i, 3, 93) * 0.07; ribbon(K, S, [[x, y0], [x * 1.04, y0 + l * 0.5], [x * 1.07, y0 + l]], t => 0.07 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.08)), 0.6), (t, s2) => { M.r = 0.93; M.g = 0.86; M.b = 0.74; M.rg = 0.5; M.cc = 0.2; M.ao *= 0.75 + 0.25 * t; if (Math.abs(s2) > 0.8) M.ao *= 0.85; }, { cup: 0.8, face: [u * 0.4, 0.8, 0.2] }); }
+      S.unlock(); K.ink(S, INK, 0.5); } },
+    colcap: { box: () => [-1.32, -1.95, 1.32, 0.42], paint(K, S, v) { const M = K.M, ph = v | 0;
+      K.rev(S, 0, 0, h => 1.12 * Math.sqrt(Math.max(0, 1 - Math.pow(h / 1.05, 2))) * (1 + 0.05 * Math.max(0, 1 - h / 0.07)), 0, 1.05, { bump: 0.09, floorAO: 0.25, top: false, mat: (u, h, ao) => {
+        const cl = pcell(u * 2.3 + 7, h * 3.1, 64, 85), fib = K.vn(u * 14, h * 2.2 + 5), w = K.vn(u * 4, h * 4 + 2), crack = cl.d2 - cl.d;
+        M.r = 0.96 * (0.9 + 0.1 * w) * (0.95 + 0.06 * fib); M.g = 0.9 * (0.9 + 0.1 * w) * (0.95 + 0.06 * fib); M.b = 0.79 * (0.9 + 0.1 * w); M.rg = 0.42; M.cc = 0.42;
+        if (ph === 2) { M.r = lerp(M.r, 0.62, 0.45); M.g = lerp(M.g, 0.42, 0.5); M.b = lerp(M.b, 0.52, 0.45); }
+        if (cl.d < 0.3 && hh(cl.id, 1, 86) < 0.55) { const k = ss(0.3, 0.16, cl.d); M.r = lerp(M.r, 0.64, k); M.g = lerp(M.g, 0.33, k); M.b = lerp(M.b, 0.52, k); if (ph >= 1) { M.er += 0.18 * k * ph; M.eb += 0.08 * k * ph; M.eg += 0.03 * k; } }
+        if (ph >= 1 && crack < 0.11 && hh(cl.id, 3, 87) < (ph === 2 ? 0.85 : 0.5) && h > 0.08) { const k = ss(0.11, 0.02, crack); M.r = lerp(M.r, 0.18, k); M.g = lerp(M.g, 0.05, k); M.b = lerp(M.b, 0.12, k); M.er += (ph === 2 ? 1.0 : 0.75) * k; M.eg += (ph === 2 ? 0.55 : 0.18) * k; M.eb += (ph === 2 ? 0.2 : 0.4) * k; }
+        if (h < 0.07) M.ao *= 0.72; } }); S.unlock();
+      const n = 7 + ph * 2; for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) / ((n - 1) / 2), px = u * 0.88, py = -1.03 + Math.pow(Math.abs(u), 1.6) * 0.62, L = (0.42 + ph * 0.14) * (1 - Math.abs(u) * 0.3) * (0.85 + PH(i, ph, 88) * 0.3);
+        K.tube(S, [[px, py + 0.08], [px + u * 0.08, py - L * 0.5], [px + u * 0.2, py - L]], 0.1 + ph * 0.012, 0.008, (t2) => { M.r = lerp(0.3, 0.72, t2); M.g = lerp(0.14, 0.42, t2); M.b = lerp(0.42, 0.86, t2); M.rg = 0.32; M.cc = 0.65; if (ph >= 1 && t2 > 0.72) { const k = (t2 - 0.72) / 0.28; M.er += (ph === 2 ? 1.0 : 0.6) * k; M.eg += (ph === 2 ? 0.5 : 0.15) * k; M.eb += 0.3 * k; } }); }
+      S.unlock(); K.glint(S.c, -0.45, -0.78, 0.24, 0.55); K.ink(S, INK, 0.55); } },
+    /* v504 CB: the Garden's heart, a great real-looking bloom at the lane's end (units: tiles, origin its centre; v 0 the sepals,
+       leaves and the two outer rings of petals, v 1 the inner cup and its glowing stamens, drawn turning against each other) */
+    heartbloom: { box: v => v ? [-1.7, -1.9, 1.7, 1.3] : [-3.4, -2.9, 3.4, 3.0], paint(K, S, v) { const M = K.M;
+      const bloomM = (t, s2, c0, c1, glow, sd) => { const u = ss(0, 0.95, t); M.r = lerp(c0[0], c1[0], u); M.g = lerp(c0[1], c1[1], u); M.b = lerp(c0[2], c1[2], u); M.rg = 0.46; M.cc = 0.25;
+        const vein = Math.abs(Math.sin(s2 * Math.PI * 4.5 + (K.vn(t * 3 + sd, sd) - 0.5) * 2.2)); if (vein < 0.14 && t < 0.9) { const k = 1 - vein / 0.14; M.r *= 1 - 0.16 * k; M.g *= 1 - 0.2 * k; M.b *= 1 - 0.12 * k; }
+        if (Math.abs(s2) > 0.84) { M.r = Math.min(1, M.r * 1.07); M.g = Math.min(1, M.g * 1.07); M.b = Math.min(1, M.b * 1.05); }
+        if (t < 0.28 && K.vn(s2 * 9 + sd, t * 30) > 0.78) { M.r *= 0.6; M.g *= 0.45; M.b *= 0.6; }
+        const k = glow * Math.pow(Math.max(0, 1 - t), 2); M.er = 0.55 * k; M.eg = 0.32 * k; M.eb = 0.36 * k; if (Math.abs(s2) < 0.08) M.ao *= 0.86; };
+      const ring = (n, a0, L, W, yk, c0, c1, glow, sd, lift) => { const P = []; for (let i = 0; i < n; i++) P.push(a0 + i / n * TAU + (PH(i, sd, 7) - 0.5) * 0.18); P.sort((a, b) => Math.sin(a) - Math.sin(b));
+        for (const a of P) { const ca = Math.cos(a), sa = Math.sin(a), l = L * (0.9 + PH(Math.round(a * 100), sd, 5) * 0.2), cv = (PH(Math.round(a * 50), sd, 6) - 0.5) * 0.25;
+          const pts = []; for (let j = 0; j <= 9; j++) { const t = j / 9, r = l * t, bend = Math.sin(t * Math.PI) * cv * l; pts.push([ca * r - sa * bend, (sa * r + ca * bend) * yk - Math.sin(t * Math.PI * 0.85) * lift * l]); }
+          ribbon(K, S, pts, t => W * Math.pow(Math.sin(Math.PI * Math.min(1, t * 0.93 + 0.05)), 0.55) * (1 - 0.15 * t), (t, s2) => bloomM(t, s2, c0, c1, glow, sd + a), { cup: 0.75, face: [ca * 0.32, 0.42 - sa * 0.22, 0.85] }); } S.unlock(); };
+      if (!v) { contact(K, S, 2.4, 0.9, 0.35);
+        for (const sd2 of [-1, 1]) ribbon(K, S, ptsQ(sd2 * 0.4, 0.6, sd2 * 1.8, 1.4, sd2 * 3.0, 0.9, 10), t => 0.42 * Math.sin(Math.PI * Math.min(1, t * 1.02 + 0.02)), (t, s2) => leafM(K, t * 3 + sd2, s2, 61, PAL.fern, 0.1), { cup: 0.6, face: [sd2 * 0.2, 0.6, 0.77] });
+        S.unlock(); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.26, l = 2.75; ribbon(K, S, [[0, 0], [Math.cos(a) * l * 0.5, Math.sin(a) * l * 0.5 * 0.78], [Math.cos(a) * l, Math.sin(a) * l * 0.78]], t => 0.16 * Math.pow(Math.sin(Math.PI * Math.min(1, t + 0.04)), 0.8), (t, s2) => leafM(K, t * 2 + i, s2, 62, PAL.jade2, 0), { cup: 0.5 }); } S.unlock();
+        ring(11, 0.1, 2.55, 0.62, 0.78, [0.42, 0.1, 0.3], [0.96, 0.66, 0.84], 0.25, 3, 0.04); ring(9, 0.45, 1.95, 0.56, 0.74, [0.58, 0.14, 0.4], [1.0, 0.76, 0.88], 0.4, 4, 0.1); K.ink(S, INK, 0.4); }
+      else { ring(8, 0.2, 1.3, 0.46, 0.6, [0.7, 0.2, 0.46], [1.0, 0.84, 0.92], 0.6, 5, 0.32); ring(6, 0.7, 0.85, 0.36, 0.5, [0.82, 0.32, 0.54], [1.0, 0.9, 0.95], 0.85, 6, 0.5);
+        halo(S.c, 0, -0.18, 0.9, GOLD, 0.5); K.ball(S, 0, -0.12, 0.34, 0.24, (dx, dy) => { const w = K.vn(dx * 9, dy * 9); M.r = 0.95; M.g = 0.68 * (0.85 + 0.2 * w); M.b = 0.26; M.rg = 0.7; M.er = 0.45; M.eg = 0.28; M.eb = 0.05; }); S.unlock();
+        for (let i = 0; i < 26; i++) { const a = i * 2.39996, r = 0.12 + 0.22 * Math.sqrt((i + 0.5) / 26), x = Math.cos(a) * r, y = -0.12 + Math.sin(a) * r * 0.6, h = 0.18 + PH(i, 9, 9) * 0.14; K.tube(S, [[x, y], [x * 1.25, y - h]], 0.014, 0.01, () => { M.r = 0.95; M.g = 0.86; M.b = 0.6; M.rg = 0.5; }); K.ball(S, x * 1.25, y - h, 0.034, 0.034, () => { M.r = 1; M.g = 0.82; M.b = 0.3; M.er = 0.8; M.eg = 0.55; M.eb = 0.12; M.cc = 0.5; }); }
+        S.unlock(); K.glint(S.c, -0.12, -0.3, 0.3, 0.5); K.ink(S, INK, 0.35); } } },
+    /* v504 CB: the March's seedlings and thornlings painted (units: tiles, feet at the origin; v 0..1 two poses of the leaves,
+       of the thornling: 1 hunched to fire) */
+    msprout: { box: () => [-0.34, -0.9, 0.34, 0.06], paint(K, S, v) { const M = K.M;
+      for (const sd2 of [-1, 1]) K.ball(S, sd2 * 0.1, -0.02, 0.075, 0.042, () => { M.r = 0.16; M.g = 0.36; M.b = 0.28; M.rg = 0.6; }); S.unlock();
+      K.tube(S, [[0, -0.46], [0.012, -0.56], [0, -0.64]], 0.028, 0.02, (t, s2) => vineM(K, t, s2, 4, 1.1)); S.unlock();
+      for (const sd2 of [-1, 1]) { const ex = sd2 * (v ? 0.26 : 0.22), ey = v ? -0.7 : -0.84; ribbon(K, S, ptsQ(sd2 * 0.01, -0.63, sd2 * 0.1, -0.76, ex, ey, 7), t => 0.085 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 0.95 + 0.05)), 0.7), (t, s2) => leafM(K, t * 2 + sd2, s2, 71, sd2 < 0 ? PAL.fern2 : PAL.fern, 0), { cup: 0.6, face: [sd2 * 0.25, 0.55, 0.8] }); }
+      S.unlock(); K.ball(S, 0, -0.27, 0.24, 0.26, (dx, dy) => { const w = K.vn(dx * 5 + 2, dy * 5), sv = Math.abs(Math.sin(dx * 5.5 + w)); M.r = 0.78 * (0.92 + 0.12 * w); M.g = 0.92 * (0.92 + 0.12 * w); M.b = 0.66 * (0.9 + 0.12 * w); M.rg = 0.42; M.cc = 0.35; M.er = 0.04; M.eg = 0.08; M.eb = 0.02;
+        if (sv < 0.1 && dy < 0.6) M.ao *= 0.88; if (dy > 0.4) { M.r *= 0.86; M.g *= 0.9; } const bl = Math.max(0, 1 - Math.hypot(Math.abs(dx) - 0.55, dy - 0.15) / 0.22); if (bl > 0) { M.r = lerp(M.r, 1.0, bl * 0.45); M.g = lerp(M.g, 0.62, bl * 0.45); M.b = lerp(M.b, 0.66, bl * 0.45); } }); S.unlock();
+      for (const sd2 of [-1, 1]) K.ball(S, sd2 * 0.085, -0.29, 0.034, 0.046, () => { M.r = 0.05; M.g = 0.04; M.b = 0.07; M.rg = 0.12; M.cc = 1; }); S.unlock();
+      const c = S.c; for (const sd2 of [-1, 1]) K.glint(c, sd2 * 0.085 - 0.012, -0.305, 0.03, 0.9); c.save(); c.strokeStyle = 'rgba(40,20,40,.85)'; c.lineWidth = 0.014; c.lineCap = 'round'; c.beginPath(); c.arc(0, -0.235, 0.035, 0.35, Math.PI - 0.35); c.stroke(); c.restore(); K.glint(c, -0.09, -0.4, 0.09, 0.45); K.ink(S, INK, 0.5); } },
+    mthorn: { box: () => [-0.5, -0.92, 0.5, 0.06], paint(K, S, v) { const M = K.M, hun = v === 1, cy = hun ? -0.27 : -0.33, ry = hun ? 0.25 : 0.3;
+      for (const [x, d] of [[-0.18, -1], [0.02, 0], [0.2, 1]]) K.tube(S, [[x * 0.7, cy + 0.12], [x + d * 0.04, -0.08], [x + d * 0.09, 0.01]], 0.045, 0.012, (t) => { M.r = 0.2; M.g = 0.11; M.b = 0.27; M.rg = 0.45; M.cc = 0.4; if (t > 0.8) thornM(K, 0.9, 0); }); S.unlock();
+      const spikes = front => { for (let i = 0; i < 12; i++) { const a = -Math.PI + (i + 0.5) / 12 * Math.PI * 1.15 - 0.08, fr = Math.sin(a * 3.1) > 0; if (fr !== front) continue; const bx = Math.cos(a) * 0.24, by = cy + Math.sin(a) * ry * 0.9, L = (hun && Math.cos(a) > 0.3 ? 0.26 : 0.17) + PH(i, v, 31) * 0.06;
+        K.tube(S, [[bx, by], [bx + Math.cos(a) * L, by + Math.sin(a) * L]], 0.045, 0.004, (t) => thornM(K, t, 0)); } S.unlock(); };
+      spikes(false); lump(K, S, 0, cy, 0.27, ry, { amp: 0.06, fr: 2, sd: 31 + v, bump: 0.35, leaf: 12, mat: (dx, dy, ao, e, nz, wx, wy) => { const seam = Math.abs(Math.sin(dx * 4.6 + K.vn(wy * 6, 3) * 0.8)), sp = K.vn(wx * 30, wy * 30);
+        M.r = 0.4 * (0.85 + 0.25 * sp); M.g = 0.2 * (0.85 + 0.2 * sp); M.b = 0.55 * (0.85 + 0.25 * sp); M.rg = 0.3; M.cc = 0.6; if (seam < 0.12) { M.ao *= 0.7; M.r *= 0.8; } if (dy > 0.5) { M.r *= 0.7; M.g *= 0.7; M.b *= 0.75; } if (sp > 0.86) { M.r += 0.15; M.g += 0.1; M.b += 0.12; } } }); S.unlock(); spikes(true);
+      K.ball(S, 0.1, cy - 0.04, 0.075, hun ? 0.05 : 0.07, (dx, dy) => { M.r = 1; M.g = 0.78; M.b = 0.25; M.er = 0.9; M.eg = 0.55; M.eb = 0.05; M.cc = 1; M.rg = 0.2; }); S.unlock();
+      const c = S.c; c.save(); c.fillStyle = '#1A0820'; c.beginPath(); c.ellipse(0.115, cy - 0.04, 0.018, hun ? 0.035 : 0.05, 0, 0, TAU); c.fill(); c.restore(); K.glint(c, 0.08, cy - 0.08, 0.04, 0.8); K.glint(c, -0.1, cy - 0.16, 0.1, 0.4); K.ink(S, INK, 0.55); } },
     /* the Falling Nursery: the star-bud's stem and leaves, its head at four stages of opening (3: bloomed), a falling star, a void shard */
     sbud: { box: () => [-0.75, -1.45, 0.75, 0.35], paint(K, S) { contact(K, S, 0.6, 0.2, 0.55); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.55, L = 0.55 + hh(i, 2, 3) * 0.2; ribbon(K, S, ptsQ(0, -0.02, Math.cos(a) * L * 0.4, Math.sin(a) * L * 0.5, Math.cos(a) * L * 0.75, Math.sin(a) * L * 0.75 + 0.06, 8), t => 0.12 * Math.sin(Math.PI * Math.min(1, t * 1.05 + 0.04)), (t, s2) => leafM(K, t * 3 + i, s2, 33, i % 2 ? PAL.fern2 : PAL.fern, 0), { cup: 0.7 }); }
       S.unlock(); K.tube(S, ptsQ(0, 0, 0.15, -0.7, 0, -1.32, 10), 0.07, 0.045, (t, s2) => vineM(K, t * 2, s2, 11, 1.0)); S.unlock(); K.ink(S, INK, 0.45); } },
@@ -694,7 +760,9 @@ var GARDEN_PROPS = (() => {
     return jobs; }
   const EXTRA_WARM = [   // (the puzzles' and arenas' own pictures, by the stage being loaded)
     (P, PB) => { const S2 = P.S || {}, n = S2.name || '', jobs = [], sp = (nm, v, Pq) => jobs.push(() => sprite(nm, v, Pq || PB, true)), k = P.k || 1;
-      if (/Seedling March/.test(n)) { for (const j of texJobs('mlane', qP(PB * 0.78))) jobs.push(j); sp('colossus', 0, qP(PB * 0.78 * 1.95)); sp('colossus', 1, qP(PB * 0.78 * 1.95)); sp('mpost', 0); sp('mblock', 0); sp('mboulder', 0); sp('mhedge', 0); sp('mhedge', 1); sp('mbloom', 0); sp('mbloom', 1); }
+      if (/Seedling March/.test(n)) { for (const j of texJobs('mlane', qP(PB * 0.78))) jobs.push(j); sp('colossus', 0, qP(PB * 0.78 * 1.95)); sp('colossus', 1, qP(PB * 0.78 * 1.95)); sp('mpost', 0); sp('mblock', 0); sp('mboulder', 0); sp('mhedge', 0); sp('mhedge', 1); sp('mbloom', 0); sp('mbloom', 1);
+        // v504 CB: the living Colossus's parts (all three stages of its cap), the heart bloom, the painted sprouts and thornlings
+        const PC = qP(PB * 0.78 * 1.95 * 0.95); sp('colbody', 0, PC); sp('colleg', 0, qP(PB * 0.78 * 1.95 * 0.95 * 1.24)); for (let v = 0; v < 3; v++) sp('colcap', v, PC); sp('heartbloom', 0, qP(PB * 0.78)); sp('heartbloom', 1, qP(PB * 0.78)); for (let v = 0; v < 2; v++) { sp('msprout', v, qP(PB * 0.78 * 0.78)); sp('mthorn', v, qP(PB * 0.78 * 0.8)); } }
       else if (/Falling Nursery/.test(n)) { sp('sbud', 0); for (let v = 0; v < 4; v++) sp('sbloom', v); sp('sstar', 0); sp('sshard', 0); }
       else if (/Seedshot Gallery/.test(n)) { for (let v = 0; v < 4; v++) sp('pod', v); sp('ghedge', 0); sp('ghedge', 1); }
       if (S2.kind === 'boss') { const PA = Math.min(64, qP(PB)); for (const j of texJobs('floor', PA)) jobs.push(j); for (const d of ['dtuft', 'dflower', 'dfern', 'droot', 'dmoss']) for (let v = 0; v < 4; v++) sp(d, v, Math.round(PA * 1.25)); for (const kk of KINDS) { sp(kk, 0); sp(kk, 1); } }
