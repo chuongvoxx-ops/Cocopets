@@ -681,7 +681,7 @@ const DunWorld = (() => {
       case 'coolant': { pat(pattern('coolant', k), 1, W / 2 + t * 5, H / 2 + Math.sin(t * 0.5) * 6); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.16 + 0.05 * Math.sin(t * 1.7); bigGlow(c, P, '#3FE0C8', W * 0.2 - (wx * 0.05) % W, H * 0.3, W * 0.9); c.restore(); break; }
       case 'plasma': { pat(pattern('plasma', k), 0.4, t * 3, 0); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.28 + 0.08 * Math.sin(t * 2.3); bigGlow(c, P, '#8A2BD8', W * 0.05 - (wx * 0.06) % W, H * 0.2, W * 1.1); c.restore(); break; }
       case 'pond': { pat(pattern('pond', k), 1, W / 2 + t * 4, H / 2 + Math.sin(t * 0.8) * 5); break; }
-      default: if (window.GAP_EXT && GAP_EXT[kind]) GAP_EXT[kind].back(c, { pat, grad, pattern, k, P, W, H, t, wx, wy, bigGlow }); else grad('#0C0918', '#040308');
+      default: if (window.GAP_EXT && GAP_EXT[kind]) GAP_EXT[kind].back(c, { pat, grad, pattern, k, P, W, H, t, wx, wy, bigGlow, T, camX, camY });   /* v507 BF: (T and the camera, for a sea fixed to the world) */ else grad('#0C0918', '#040308');
     }
   }
   /* a single gap tile drawn in another land's style (a lava pool on a sky floor and so on) */

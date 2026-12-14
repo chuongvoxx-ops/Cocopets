@@ -673,7 +673,7 @@ var STORM_ISLES_GL = (() => {
     const fl = (ex, ey) => { const x = Math.floor(ex), y = Math.floor(ey); return x >= 0 && y >= 0 && x < EW && y < EH && FL[y * EW + x] === 1; };
     const W = EW * PXW, H = EH * PXW, cv = document.createElement('canvas'), fo = document.createElement('canvas'); cv.width = fo.width = W; cv.height = fo.height = H;
     const g = cv.getContext('2d'), gf = fo.getContext('2d'); if (!g || !gf) return null;
-    const im = g.createImageData(W, H), fim = gf.createImageData(W, H), D = im.data, F = fim.data, ip = 1 / PXW, rpc = SEA ? document.createElement('canvas') : null; if (rpc) { rpc.width = W; rpc.height = H; } const gr2 = rpc && rpc.getContext('2d'), rim = gr2 ? gr2.createImageData(W, H) : null, RP = rim ? rim.data : new Uint8ClampedArray(4);
+    const im = g.createImageData(W, H), fim = gf.createImageData(W, H), D = im.data, F = fim.data, ip = 1 / PXW, rpc = null; if (rpc) { rpc.width = W; rpc.height = H; } const gr2 = rpc && rpc.getContext('2d'), rim = gr2 ? gr2.createImageData(W, H) : null, RP = rim ? rim.data : new Uint8ClampedArray(4);
     for (let py = 0; py < H; py++) { const ey = (py + 0.5) * ip; for (let px = 0; px < W; px++) { const ex = (px + 0.5) * ip, q = (py * W + px) * 4;
       if (fl(ex, ey)) continue;   // (the floor's own tiles: clear)
       const d0 = Math.max(0, dAt(ex - 0.5, ey - 0.5) - 0.5), d = Math.max(0, d0 + (vn2(ex * 1.4, ey * 1.4, 523) - 0.5) * 0.55 * ss(0, 0.5, d0)), a1 = ss(0.1, 1.25, d), a2 = ss(1.25, 6, d);
@@ -681,14 +681,18 @@ var STORM_ISLES_GL = (() => {
       const st = vn2(ex * 0.5, ey * 1.6, 503), lt = 14 * ss(0.58, 0.8, st) * (0.4 + 0.6 * a1) - 8 * ss(0.38, 0.18, st) + 8 * (1 - ss(0, 1.2, d)) * vn2(ex * 2.1, ey * 2.1, 505); r += lt; gg += lt; b += lt * 0.7;
       const sh = (fl(ex, ey - 0.7) ? 0.5 : 0) + (fl(ex, ey - 1.4) ? 0.3 : 0) + (fl(ex, ey - 2.1) ? 0.2 : 0); if (sh > 0) { const k = 1 - 0.22 * sh * (1 - ss(0, 2.6, d)); r *= k; gg *= k; b *= k; }   // (the island's shadow on the water south of it)
       const br = 0.5 + 0.5 * ss(0.3, 0.62, vn2(ex * 2.7, ey * 2.7, 507)), f1 = Math.max(0, 1 - Math.abs(d - 0.42) / 0.16) * br; if (f1 > 0) { r = lerp(r, FM[0], 0.75 * f1); gg = lerp(gg, FM[1], 0.75 * f1); b = lerp(b, FM[2], 0.75 * f1); }   // (the foam on the shore)
-      D[q] = r; D[q + 1] = gg; D[q + 2] = b; D[q + 3] = 255;
+      if (SEA) {   /* v507 BF: the Undercroft's water is see-through: the animated seabed and caustics under it show; pale and clear by the walls, a deepening blue away from them, the foam and the wall's shadow over that */
+        const aS = 0.42 * (1 - a1), aD = 0.06 + 0.62 * a2, k2 = aD / Math.max(1e-3, aS + aD); let A = clamp(aS + aD, 0, 0.8), cr = lerp(WCOL.sh[0], WCOL.dp[0], k2), cg = lerp(WCOL.sh[1], WCOL.dp[1], k2), cb = lerp(WCOL.sh[2], WCOL.dp[2], k2);
+        if (sh > 0) { const k3 = 0.5 * sh * (1 - ss(0, 2.6, d)); cr *= 1 - k3; cg *= 1 - k3; cb *= 1 - k3; A = A + (1 - A) * k3 * 0.9; }
+        if (f1 > 0) { const k4 = 0.8 * f1; cr = lerp(cr, FM[0], k4); cg = lerp(cg, FM[1], k4); cb = lerp(cb, FM[2], k4); A = A + (1 - A) * k4; }
+        D[q] = cr; D[q + 1] = cg; D[q + 2] = cb; D[q + 3] = 255 * A; } else { D[q] = r; D[q + 1] = gg; D[q + 2] = b; D[q + 3] = 255; }
       const f2 = Math.max(0, 1 - Math.abs(d - 0.86) / 0.13) * (0.35 + 0.65 * ss(0.35, 0.65, vn2(ex * 2.2 + 9, ey * 2.2, 511))); if (f2 > 0.02) { F[q] = FM[0]; F[q + 1] = FM[1]; F[q + 2] = FM[2]; F[q + 3] = 200 * f2; }
-      if (SEA) { const cv2 = fb2(ex * 0.55 + 3, ey * 1.1, 531), cl = Math.abs(((cv2 * 5) % 1) - 0.5) * 2, a3 = 0.7 * ss(0.45, 0.95, cl) * (0.35 + 0.65 * ss(0.2, 0.8, vn2(ex * 0.4, ey * 0.4, 533))) * (1 - 0.5 * a2); if (a3 > 0.02) { const qq = q; RP[qq] = 200; RP[qq + 1] = 246; RP[qq + 2] = 244; RP[qq + 3] = 255 * a3; } } } }   // v506 BF: (the sea's light ripples, a layer that slides)   // (the outer ring of foam that comes and goes)
+      if (false) { const cv2 = fb2(ex * 0.55 + 3, ey * 1.1, 531), cl = Math.abs(((cv2 * 5) % 1) - 0.5) * 2, a3 = 0.7 * ss(0.45, 0.95, cl) * (0.35 + 0.65 * ss(0.2, 0.8, vn2(ex * 0.4, ey * 0.4, 533))) * (1 - 0.5 * a2); if (a3 > 0.02) { const qq = q; RP[qq] = 200; RP[qq + 1] = 246; RP[qq + 2] = 244; RP[qq + 3] = 255 * a3; } } } }   // v506 BF: (the sea's light ripples, a layer that slides)   // (the outer ring of foam that comes and goes)
     g.putImageData(im, 0, 0); gf.putImageData(fim, 0, 0); if (gr2) gr2.putImageData(rim, 0, 0);
     const GL = []; for (let y = 0; y < EH; y++) for (let x = 0; x < EW; x++) { const dd = DI[y * EW + x]; if (dd < 1.6 || dd > 9 || hh(x, y, 509) > (lf ? 0.1 : 0.2)) continue; GL.push({ x: x - MG + hh(x, y, 513), y: y - MG + hh(x, y, 515), ph: hh(x, y, 517) * TAU, sp: 0.8 + 0.9 * hh(x, y, 519) }); }
     B.WT = { cv, fo, rp: gr2 ? rpc : null, MG, PXW, EW, EH, GL, WCOL }; STATS.wtMs = Math.round(((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0) * 10) / 10; return B.WT; }
   function water2D(c, X, S, B, T, W, Hh, ox, oy) { const WT = waterBake(S, B); if (!WT) return; const t = X.g ? X.g.t || 0 : 0, mv = still() ? 0 : 1, sx0 = ox - WT.MG * T, sy0 = oy - WT.MG * T, sw = WT.EW * T, sh = WT.EH * T;
-    const WC = WT.WCOL || WCOL; c.fillStyle = `rgb(${WC.dp[0]},${WC.dp[1]},${WC.dp[2]})`; if (sx0 > 0) c.fillRect(0, 0, sx0 + 1, Hh); if (sx0 + sw < W) c.fillRect(sx0 + sw - 1, 0, W - sx0 - sw + 1, Hh); if (sy0 > 0) c.fillRect(0, 0, W, sy0 + 1); if (sy0 + sh < Hh) c.fillRect(0, sy0 + sh - 1, W, Hh - sy0 - sh + 1);   // (past the margin: the deep)
+    const WC = WT.WCOL || WCOL; c.fillStyle = WC !== WCOL0 ? `rgba(${WC.dp[0]},${WC.dp[1]},${WC.dp[2]},.68)` : `rgb(${WC.dp[0]},${WC.dp[1]},${WC.dp[2]})`; if (sx0 > 0) c.fillRect(0, 0, sx0 + 1, Hh); if (sx0 + sw < W) c.fillRect(sx0 + sw - 1, 0, W - sx0 - sw + 1, Hh); if (sy0 > 0) c.fillRect(0, 0, W, sy0 + 1); if (sy0 + sh < Hh) c.fillRect(0, sy0 + sh - 1, W, Hh - sy0 - sh + 1);   // (past the margin: the deep)
     const vx0 = clamp(Math.floor(-sx0 / T), 0, WT.EW), vy0 = clamp(Math.floor(-sy0 / T), 0, WT.EH), vx1 = clamp(Math.ceil((W - sx0) / T) + 1, 0, WT.EW), vy1 = clamp(Math.ceil((Hh - sy0) / T) + 1, 0, WT.EH); if (vx1 <= vx0 || vy1 <= vy0) return;
     const P = WT.PXW, lay = cv => c.drawImage(cv, vx0 * P, vy0 * P, (vx1 - vx0) * P, (vy1 - vy0) * P, sx0 + vx0 * T, sy0 + vy0 * T, (vx1 - vx0) * T, (vy1 - vy0) * T);
     c.imageSmoothingEnabled = true; lay(WT.cv); if (!lowFx()) { c.globalAlpha = mv ? 0.42 + 0.38 * Math.sin(t * 1.25) : 0.6; lay(WT.fo); c.globalAlpha = 1; }   // (on a slow machine: no second layer)
@@ -998,6 +1002,67 @@ var STORM_ISLES_GL = (() => {
     if (pt.p) { const s = size / cv.width; c.save(); c.translate(ox, oy); c.scale(s, s); c.fillStyle = pt.p; c.fillRect(-ox / s, -oy / s, W / s, H / s); c.restore(); return; }
     const x0 = ((ox % size) + size) % size - size, y0 = ((oy % size) + size) % size - size; for (let x = x0; x < W; x += size) for (let y = y0; y < H; y += size) c.drawImage(cv, x, y, size, size); }
   const PATS = new WeakMap();
+  /* v507 BF: the Belfry's two seas, alive and light (the user, on v506: "very low quality ... I need the water in dungeon 2 to be clearer
+     and more realistic and beautiful, at the moment it's just a still image, perhaps a loopable animation? I still need it to not be
+     taxing on the performance"; "Same with dungeon 3"). Everything is baked once into small tiling pictures and laid each frame as a
+     few pattern fills (no per-pixel work a frame):
+       the Undercroft (fixed to the world, under the bunkers): a sandy, rocky seabed seen through clear teal water (a little parallax
+       for depth), a 16-frame looping caustic net sliding over it (two frames cross-faded, so the light ripples smoothly), and a
+       slow surface shimmer above it; water2D lays the shallows, the deepening blue away from the walls and the foam over that.
+       the Storm Galleries (far below the platforms): rolling swells in two layers drifting against each other, a 12-frame loop of
+       whitecaps breaking and fading, a haze toward the horizon and the lightning thrown back off the water.
+     Baking is spread over frames (one picture or a few frames a frame); lowFx lays one layer fewer. */
+  const pvn = (x, y, P, s) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), m = a => ((a % P) + P) % P, a = hh(m(xi), m(yi), s), b = hh(m(xi + 1), m(yi), s), c = hh(m(xi), m(yi + 1), s), d = hh(m(xi + 1), m(yi + 1), s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+  const pfb = (x, y, P, s) => pvn(x, y, P, s) * 0.55 + pvn(x * 2, y * 2, P * 2, s + 1) * 0.3 + pvn(x * 4, y * 4, P * 4, s + 2) * 0.15;
+  function texBake(S, fn) { if (typeof document === 'undefined') return null; const cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'); if (!g) return null; const im = g.createImageData(S, S), d = im.data; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) fn(x / S, y / S, d, (y * S + x) * 4); g.putImageData(im, 0, 0); return cv; }
+  const SEA = { jobs: [], tex: {}, pats: new WeakMap() };
+  function seaTex(key, mk) { if (key in SEA.tex) return SEA.tex[key]; SEA.tex[key] = null; SEA.jobs.push(() => { SEA.tex[key] = mk(); }); return null; }
+  function seaWork(budget) { const t0 = Date.now(); while (SEA.jobs.length && Date.now() - t0 < budget) { try { SEA.jobs.shift()(); } catch (e) {} } }
+  function seaPat(c, cv) { if (!cv) return null; let m = SEA.pats.get(c); if (!m) SEA.pats.set(c, m = new Map()); let p = m.get(cv); if (!p) { try { p = c.createPattern(cv, 'repeat'); } catch (e) { p = null; } m.set(cv, p); } return p; }
+  function layTex(c, cv, sc, ex, ey, W, H, a, op) { const p = seaPat(c, cv); if (!p || !(a > 0.004) || !(sc > 0)) return; const S = cv.width * sc, ox = ((ex % S) + S) % S, oy = ((ey % S) + S) % S; c.save(); c.globalAlpha = Math.min(1, a); if (op) c.globalCompositeOperation = op; c.translate(ox - S, oy - S); c.scale(sc, sc); c.fillStyle = p; c.fillRect(0, 0, (W + S * 2) / sc, (H + S * 2) / sc); c.restore(); }   // (the pattern placed by the context's own transform: no DOMMatrix needed; the offset kept within one picture so the numbers stay small)
+  // the frames of a loop: bake one frame at a time; until all are in, the first frame stands for the rest
+  function loopTex(key, N, S, fn) { const L = SEA.tex[key] || (SEA.tex[key] = { fr: new Array(N).fill(null), n: 0 }); if (L.n < N && !L.q) { L.q = 1; for (let f = 0; f < N; f++) SEA.jobs.push(() => { L.fr[f] = texBake(S, (u, v, d, q) => fn(f / N, u, v, d, q)); L.n++; }); } return L; }
+  function layLoop(c, L, ph, sc, ex, ey, W, H, a, op) { const N = L.fr.length; if (!L.n) return; const fx = (((ph % 1) + 1) % 1) * N, i0 = Math.floor(fx) % N, i1 = (i0 + 1) % N, f = fx - Math.floor(fx), A = L.fr[i0] || L.fr[0], B = L.fr[i1] || A;
+    if (!A) return; if (lowFx() || B === A) { layTex(c, cv0(A, B, f), sc, ex, ey, W, H, a, op); return; } layTex(c, A, sc, ex, ey, W, H, a * (1 - f), op); layTex(c, B, sc, ex, ey, W, H, a * f, op); }
+  const cv0 = (A, B, f) => (f < 0.5 ? A : B);
+  // the Undercroft's seabed (14 tiles across a picture: soft sand, ripples and a few stones, low contrast as seen through water), its caustic net
+  // (16 frames, 8 tiles across) and the sun's soft glints (two layers drifting apart)
+  const BED = 14, CAU = 9, SHM = 11, DPT = 23;
+  const bedTex = () => texBake(lowFx() ? 192 : 256, (u, v, d, q) => { const n = pfb(u * 3, v * 3, 3, 601), n2 = pvn(u * 9, v * 9, 9, 603), rk = pfb(u * 4 + 0.3, v * 4 + 0.7, 4, 607), rock = ss(0.72, 0.78, rk) * 0.7, weed = ss(0.6, 0.7, pfb(u * 3 + 0.5, v * 3, 3, 609)) * (1 - rock) * 0.5;
+    const sand = 0.35 + 0.45 * n + 0.2 * n2; let r = lerp(40, 82, sand), g = lerp(116, 168, sand), b = lerp(124, 160, sand);
+    const sg = Math.sin((u * 4 + v * 9 + pvn(u * 3, v * 3, 3, 617) * 1.1) * TAU * 2), rip = ss(0.4, 1, sg) - ss(-0.2, -1, sg) * 0.6; r += 9 * rip; g += 11 * rip; b += 9 * rip;   // (sand ripples)
+    r = lerp(r, 26, weed); g = lerp(g, 84, weed); b = lerp(b, 82, weed);   // (patches of weed)
+    const rs = 0.75 + 0.25 * pvn(u * 24, v * 24, 24, 613), lit = ss(0.73, 0.8, rk) * (1 - ss(0.8, 0.9, rk)); r = lerp(r, 30 * rs + 10 * lit, rock); g = lerp(g, 78 * rs + 22 * lit, rock); b = lerp(b, 88 * rs + 20 * lit, rock);
+    const pb = ss(0.88, 0.94, pvn(u * 56, v * 56, 56, 611)) * (1 - rock); r += 22 * pb; g += 24 * pb; b += 20 * pb;   // (pebbles)
+    d[q] = r; d[q + 1] = g; d[q + 2] = b; d[q + 3] = 255; });
+  const causticFn = (ph, u, v, d, q) => { const G = 5, A = ph * TAU, wu = u + (pvn(u * 3, v * 3, 3, 621) - 0.5) * 0.05, wv = v + (pvn(u * 3 + 5, v * 3, 3, 623) - 0.5) * 0.05, px = wu * G, py = wv * G, ci = Math.floor(px), cj = Math.floor(py); let f1 = 9, f2 = 9;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const i = ci + di, j = cj + dj, mi = ((i % G) + G) % G, mj = ((j % G) + G) % G, a0 = hh(mi, mj, 625) * TAU, k = hh(mi, mj, 627) < 0.5 ? 1 : 2, r0 = 0.16 + 0.1 * hh(mi, mj, 629), cx = i + 0.5 + (hh(mi, mj, 631) - 0.5) * 0.45 + Math.cos(A * k + a0) * r0, cy = j + 0.5 + (hh(mi, mj, 633) - 0.5) * 0.45 + Math.sin(A * k + a0 * 1.3) * r0, dd = Math.hypot(px - cx, py - cy); if (dd < f1) { f2 = f1; f1 = dd; } else if (dd < f2) f2 = dd; }
+    const e = f2 - f1, br = Math.pow(1 - ss(0, 0.2, e), 2.6) * (0.5 + 0.5 * ss(0.1, 0.45, f1)) * (0.35 + 0.65 * pvn(u * 3, v * 3, 3, 635)); d[q] = 200; d[q + 1] = 255; d[q + 2] = 240; d[q + 3] = 255 * clamp(br, 0, 1); };
+  // the deeps: soft dark hollows on a picture of another size, so the seabed's own repeat never lines up with them
+  const deepTex = () => texBake(64, (u, v, d, q) => { const n = pfb(u * 2, v * 2, 2, 691); d[q] = 10; d[q + 1] = 52; d[q + 2] = 70; d[q + 3] = 255 * 0.75 * ss(0.38, 0.72, n); });
+  const shimTex = () => texBake(lowFx() ? 96 : 128, (u, v, d, q) => { const w = pfb(u * 2, v * 2, 2, 641), sp = ss(0.72, 0.9, pvn(u * 10, v * 10, 10, 643)), a = ss(0.5, 0.85, w) * (0.55 + 0.45 * sp); d[q] = 224; d[q + 1] = 255; d[q + 2] = 250; d[q + 3] = 255 * 0.5 * a; });
+  // the storm's sea: swells (a picture most of a screen across), a fine chop over them, and whitecaps (12 frames)
+  const swellTex = () => texBake(lowFx() ? 256 : 384, (u, v, d, q) => { const w = pvn(u * 3, v * 3, 3, 651), w2 = pvn(u * 6 + 2, v * 6, 6, 653), ph = (u * 2 + v * 5 + w * 0.9 + w2 * 0.25) * TAU, s = Math.sin(ph), cr = ss(0.45, 1, s), tr = ss(-0.2, -1, s), n = pvn(u * 16, v * 16, 16, 655);
+    let r = 30 + 30 * cr - 12 * tr + 7 * n, g = 40 + 36 * cr - 14 * tr + 7 * n, b = 66 + 50 * cr - 18 * tr + 9 * n; const st = ss(0.62, 0.9, pvn(u * 12, v * 12, 12, 657)) * ss(0.75, 1, s); r += 46 * st; g += 52 * st; b += 64 * st; d[q] = r; d[q + 1] = g; d[q + 2] = b; d[q + 3] = 255; });
+  const chopTex = () => texBake(lowFx() ? 96 : 160, (u, v, d, q) => { const w = pvn(u * 4, v * 4, 4, 671), s = Math.sin((u * 3 + v * 8 + w * 1.4) * TAU), m = pvn(u * 6, v * 6, 6, 673), a = ss(0.72, 1, s) * ss(0.45, 0.8, m); d[q] = 170; d[q + 1] = 192; d[q + 2] = 240; d[q + 3] = 255 * 0.6 * a; });
+  const capFn = (ph, u, v, d, q) => { let a = 0; for (let i = 0; i < 26; i++) { const x0 = hh(i, 1, 661), y0 = hh(i, 2, 663), p = hh(i, 3, 665), fz = ((ph + p) % 1), k = Math.max(0, Math.sin(fz * TAU)), life = k * k; if (life < 0.02) continue; let dx = u - x0 - 0.05 * fz, dy = v - y0 - 0.012 * Math.sin((u - x0) * 40); dx -= Math.round(dx); dy -= Math.round(dy); const L = 0.035 + 0.05 * hh(i, 4, 667), Wd = 0.007 * (0.5 + life), e = (dx * dx) / (L * L) + (dy * dy) / (Wd * Wd); if (e < 1) { const br = Math.pow(1 - e, 0.6) * life * ss(0.3, 0.65, pvn(u * 64, v * 64, 64, 669 + (i & 3))); a = Math.max(a, br); } }
+    d[q] = 236; d[q + 1] = 244; d[q + 2] = 255; d[q + 3] = 255 * clamp(a * 1.4, 0, 1); };
+  function seaBack(c, o, kind) { const W = o.W, H = o.H, t = o.t || 0, mv = still() ? 0 : 1; seaWork(lowFx() ? 4 : 7);
+    if (kind === 'foundry') { const T = o.T || 32, cx = o.camX != null ? o.camX : (o.wx || 0) / T, cy = o.camY != null ? o.camY : (o.wy || 0) / T, P = GPAL.foundry.sea;
+      c.fillStyle = `rgb(${P.dp[0]},${P.dp[1]},${P.dp[2]})`; c.fillRect(0, 0, W, H);
+      const dep = 0.94, bx = W / 2 - cx * T * dep, by = H / 2 - cy * T * dep, bed = seaTex('bed', bedTex); if (bed) layTex(c, bed, BED * T * dep / bed.width, bx, by, W, H, 1); const dpt = seaTex('deep', deepTex); if (dpt) layTex(c, dpt, DPT * T * dep / dpt.width, bx + 7 * T, by + 3 * T, W, H, 1);
+      const nC = lowFx() ? 96 : 128, CA = loopTex('caus', lowFx() ? 10 : 16, nC, causticFn); layLoop(c, CA, t * mv / 6, CAU * T * dep / nC, bx + Math.sin(t * 0.13) * T * 0.4 * mv, by + Math.cos(t * 0.1) * T * 0.3 * mv, W, H, 0.3, 'lighter');
+      const sh = seaTex('shim', shimTex); if (sh) { const s2 = SHM * T / sh.width, ex = W / 2 - cx * T, ey = H / 2 - cy * T; layTex(c, sh, s2, ex + t * T * 0.25 * mv, ey + t * T * 0.08 * mv, W, H, 0.22, 'lighter'); if (!lowFx()) layTex(c, sh, s2 * 1.37, ex - t * T * 0.17 * mv, ey + t * T * 0.14 * mv, W, H, 0.16, 'lighter'); }
+      return true; }
+    if (kind === 'gale') { const wx = o.wx || 0, wy = o.wy || 0, s = typeof window !== 'undefined' && window.BEL_STRIKE ? window.BEL_STRIKE(t) : { k: 0 }, S0 = Math.max(W, H) * 0.85, T = o.T || 32, par = 0.22;
+      const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0B101E'); gr.addColorStop(0.5, '#141D34'); gr.addColorStop(1, '#1A2640'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+      const sw = seaTex('swell', swellTex), ox = -wx * par - t * 20 * mv, oy = -wy * par + t * 6 * mv; if (sw) layTex(c, sw, S0 / sw.width, ox, oy, W, H, 0.92);
+      const ch = seaTex('chop', chopTex); if (ch) { const k = T * 8 / ch.width; layTex(c, ch, k, -wx * par * 1.1 - t * 34 * mv, -wy * par * 1.1 + t * 12 * mv, W, H, 0.22, 'lighter'); if (!lowFx()) layTex(c, ch, k * 1.7, -wx * par * 1.1 - t * 12 * mv, -wy * par * 1.1 + t * 20 * mv, W, H, 0.14, 'lighter'); }
+      const nW = lowFx() ? 128 : 192, WC = loopTex('caps', lowFx() ? 8 : 12, nW, capFn); layLoop(c, WC, t * mv / 6, S0 * 0.7 / nW, ox, oy, W, H, 0.8);
+      const hz = c.createLinearGradient(0, 0, 0, H * 0.45); hz.addColorStop(0, 'rgba(18,22,40,.8)'); hz.addColorStop(1, 'rgba(18,22,40,0)'); c.fillStyle = hz; c.fillRect(0, 0, W, H * 0.45);   // (haze toward the horizon)
+      if (s.k > 0.03) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(150,140,230,${(0.2 * s.k).toFixed(3)})`; c.fillRect(0, 0, W, H); c.restore(); if (sw) layTex(c, sw, S0 / sw.width, ox, oy, W, H, 0.4 * s.k, 'lighter'); }   // (the lightning off the water)
+      return true; }
+    return false; }
   function backdrop(c, V, FL) { const land = BG_LAND[V.land]; if (!land || off() || (HAS_W && window.__WV_BG === 0)) return false; const B = bgSet(land), P = BGP[land]; if (!B || !B.far) return false; STATS.bg = (STATS.bg || 0) + 1;
     const W = V.W, H = V.H, T = V.T, stl = still(), t = stl ? 0 : V.t, camX = (W / 2 - V.sx(0)) / T, camY = (H / 2 - V.sy(0)) / T;
     c.save(); try { c.imageSmoothingEnabled = true; c.globalCompositeOperation = 'source-over';
@@ -1015,6 +1080,6 @@ var STORM_ISLES_GL = (() => {
     } finally { c.restore(); } return true; }
   // (20zzk4's abyss light asks this: the tiles its clouds leave out, or null)
   function skyMask(X) { if (off() || (HAS_W && window.__WV_GL === 0) || !BK) return null; const S = cur(X); return S && S.M === BK.M ? BK.mk : null; }
-  return { gripZ: me => petH(me) * 0.9 /* v492 PH: the grip's height over the rider's ground point (tiles), for PET_HANG (02h2) */, STATS, DEP, TOP, bake, skyMask, release, backdrop, BG_LAND, ownsBridge, strayBridge /* v492 WV */, footing: () => !off() /* v493 WV: 20zzk3 lays only its cliff's cornice */, gardenIsle: () => { if (off()) return false; const S = cur(); return !!(S && S.I && isGL(S.I.land)); } /* v500 EO: for the garden props (20p3) */, ground, over, ground2D, over2D, end2D, install, ART, get BK() { return BK; }, P, TR, BURST, cur };
+  return { seaBack /* v507 BF */, seaWork, gripZ: me => petH(me) * 0.9 /* v492 PH: the grip's height over the rider's ground point (tiles), for PET_HANG (02h2) */, STATS, DEP, TOP, bake, skyMask, release, backdrop, BG_LAND, ownsBridge, strayBridge /* v492 WV */, footing: () => !off() /* v493 WV: 20zzk3 lays only its cliff's cornice */, gardenIsle: () => { if (off()) return false; const S = cur(); return !!(S && S.I && isGL(S.I.land)); } /* v500 EO: for the garden props (20p3) */, ground, over, ground2D, over2D, end2D, install, ART, get BK() { return BK; }, P, TR, BURST, cur };
 })();
 if (typeof window !== 'undefined') window.STORM_ISLES_GL = STORM_ISLES_GL;
