@@ -32,8 +32,8 @@ const CATH_ISLES = (() => {
   const ZOOM = { enter: 0.22, exit: 0.25, minLen: 8, maxLen: 26, vTop: 26, dMin: 0.6, dMax: 1.0 };   // v490 WC: the zooming machine (Dark): its leap in, its pop out, its rail's length range, top speed, the shot's time range (s)
   /* v490 WC: all three of the rift's elemental dungeons are islands now (the user: "apply this same redesign of the storm belfrey to
      all the dungeons in this rift"): Light zip lines + launchers, Dark + the zooming machine, Thunder as v488 */
-  const LAND = { cathlight: 'light', cathdark: 'dark', cathstorm: 'storm' };
-  const want = F => !!(F && F.rift && F.rift.id === 'threshold' && !F.rift.gate && F.rift.kind === 'fight' && LAND[F.biome]) && !(HAS_W && window.__WC_ISLES === 0);
+  const LAND = { cathlight: 'light', cathdark: 'dark', cathstorm: 'storm', garden: 'garden' };   // v500 EO: the Egg Orchard (Rift 02's garden) in islands too
+  const want = F => !!(F && F.rift && (F.rift.id === 'threshold' || F.rift.id === 'garden' && F.biome === 'garden') && !F.rift.gate && F.rift.kind === 'fight' && LAND[F.biome]) && !(HAS_W && window.__WC_ISLES === 0);
 
   /* ================= the map ================= */
   /* the growth's hook (20a: F.roomGap(rooms, from, R) -> the gap before the next room): each new room either joins its parent's
@@ -129,6 +129,16 @@ const CATH_ISLES = (() => {
     // v490 WC: the Crypt's zooming machine takes the longest link (two with five links or more); the launcher moves to the next
     const land = LAND[F.biome] || 'storm';
     if (land === 'dark') { const byLen = E.slice().sort((p, q) => q.d - p.d), nZ = E.length >= 5 ? 2 : 1; byLen.slice(0, nZ).forEach(e => { e.kind = 'zoom'; }); if (!E.some(e => e.kind === 'launch')) { const l = byLau.find(e => e.kind === 'zip'); if (l) l.kind = 'launch'; } }
+    /* v500 EO: the Egg Orchard: exactly six devices, wind pockets (a launcher underneath) and flowering vines (a zip underneath), no extra
+       links beyond the tree's, then optional ones (every other pair at 5-20 tiles, nearest first, and a second device on a tree link) placed
+       only while there are fewer than six, each taking the kind there are fewer of */
+    if (land === 'garden') {
+      for (let i = E.length - 1; i >= 0; i--) if (!E[i].tree) E.splice(i, 1);
+      const tr = E.filter(e => e.kind !== 'bridge').sort((p, q) => q.d - p.d), nW = Math.min(3, Math.ceil(tr.length / 2));
+      tr.forEach((e, i) => { e.kind = i < nW ? 'launch' : 'zip'; });
+      const ex = []; for (let a = 0; a < nI; a++) for (let b = a + 1; b < nI; b++) { if (par[b] === a || par[a] === b) continue; const d = gapD(a, b); if (d >= 5 && d <= 20) ex.push({ a, b, d, tree: false, opt: true, kind: 'zip' }); }
+      ex.sort((p, q) => p.d - q.d); for (const e of tr) ex.push({ a: e.a, b: e.b, d: e.d, tree: false, opt: true, kind: 'zip' }); E.push(...ex);
+    }
     // the ends: the closest pair of rim tiles that leaves room for a boarding spot / pad on open floor, well apart from every other end
     const ends = [], devs = [];
     const farFromEnds = (x, y, r) => ends.every(e => Math.hypot(e.x - x, e.y - y) >= r && Math.hypot(e.tx - x, e.ty - y) >= r - 0.8);
@@ -143,7 +153,7 @@ const CATH_ISLES = (() => {
         if (isleAtXY(ax, ay) !== e.a || isleAtXY(bx, by) !== e.b || !open(ax, ay) || !open(bx, by)) continue;
         if (Math.hypot(ax - M.start.x, ay - M.start.y) < 2.8 || Math.hypot(bx - M.start.x, by - M.start.y) < 2.8 || Math.hypot(ax - exitAt.x, ay - exitAt.y) < 4 || Math.hypot(bx - exitAt.x, by - exitAt.y) < 4) continue;
         if (!farFromEnds(ax, ay, 4.5) || !farFromEnds(bx, by, 4.5)) continue;
-        if (e.kind === 'zip') { if (L0 < ZIP.minLen || L0 > ZIP.maxLen || crosses(px, py, qx, qy, e.a, e.b)) continue; return { a: { x: ax, y: ay, tx: px, ty: py }, b: { x: bx, y: by, tx: qx, ty: qy }, len: L0 }; }
+        if (e.kind === 'zip') { if (L0 < ZIP.minLen || L0 > (land === 'garden' ? 15 : ZIP.maxLen) || crosses(px, py, qx, qy, e.a, e.b)) continue; return { a: { x: ax, y: ay, tx: px, ty: py }, b: { x: bx, y: by, tx: qx, ty: qy }, len: L0 }; }
         const LL = Math.hypot(bx - ax, by - ay);
         if (e.kind === 'zoom') { if (LL < ZOOM.minLen || LL > ZOOM.maxLen || crosses(ax, ay, bx, by, e.a, e.b)) continue; return { a: { x: ax, y: ay, tx: ax, ty: ay }, b: { x: bx, y: by, tx: bx, ty: by }, len: LL }; }   // v490 WC
         if (LL < LAU.minLen || LL > LAU.maxLen) continue;
@@ -152,8 +162,9 @@ const CATH_ISLES = (() => {
       return null;
     }
     // (launchers first: they need the most room; a link that finds no place tries the next kind)
-    const rank = k => k === 'zoom' ? -1 : k === 'launch' ? 0 : k === 'zip' ? 1 : 2, order = E.slice().sort((p, q) => rank(p.kind) - rank(q.kind));
+    const rank = k => k === 'zoom' ? -1 : k === 'launch' ? 0 : k === 'zip' ? 1 : 2, order = E.slice().sort((p, q) => (p.opt ? 9 : 0) - (q.opt ? 9 : 0) || rank(p.kind) - rank(q.kind));
     for (const e of order) {
+      if (e.opt) { const D6 = devs.filter(d => d.kind !== 'bridge'), nL = D6.filter(d => d.kind === 'launch').length; if (D6.length >= 6) continue; e.kind = nL <= D6.length - nL ? 'launch' : 'zip'; }   // v500 EO
       let pl = place(e); if (!pl && e.kind === 'zoom') { e.kind = 'launch'; pl = place(e); }   /* v490 WC */ if (!pl && e.kind === 'launch') { e.kind = 'zip'; pl = place(e); } if (!pl && e.kind === 'zip') { e.kind = 'launch'; pl = place(e); } if (!pl && e.tree) { e.kind = 'bridge'; pl = place(e); }
       if (!pl) { if (e.tree) return no(9); continue; }
       const d = { id: devs.length, kind: e.kind, a: Object.assign(pl.a, { isle: e.a, level: lv(e.a) }), b: Object.assign(pl.b, { isle: e.b, level: lv(e.b) }), len: pl.len, tree: e.tree };
@@ -161,11 +172,12 @@ const CATH_ISLES = (() => {
       if (d.kind === 'zip') { const lo = Math.min(d.a.level, d.b.level); d.a.z = ZIP.base + ZIP.step * (d.a.level - lo); d.b.z = ZIP.base + ZIP.step * (d.b.level - lo); d.sag = Math.max(0.25, Math.min(0.8, 0.045 * d.len)); }
       if (d.kind === 'zoom') { const lo = Math.min(d.a.level, d.b.level); d.a.z = 0.9 + 0.6 * (d.a.level - lo); d.b.z = 0.9 + 0.6 * (d.b.level - lo); }   // v490 WC
       if (d.kind === 'launch') d.arcH = Math.max(5, Math.min(8, 3.6 + d.len * 0.26));
+      if (land === 'garden' && d.kind !== 'bridge') { d.g = d.kind === 'launch' ? 'wind' : 'vine'; if (d.kind === 'zip') d.sag = Math.max(0.6, Math.min(1.5, 0.1 * d.len)); if (d.kind === 'launch') d.arcH = Math.max(5.5, Math.min(8.5, 4.2 + d.len * 0.26)); }   // v500 EO: d.g, the garden's look and feel
       if (d.kind === 'bridge') { d.tiles = []; const n = Math.ceil(d.len * 4); for (let i = 0; i <= n; i++) { const px = lerpN(d.a.x, d.b.x, i / n), py = lerpN(d.a.y, d.b.y, i / n); for (const [ox, oy] of [[0, 0], [0.5, 0.5], [-0.5, 0.5], [0.5, -0.5], [-0.5, -0.5]]) { const k = Math.floor(py + oy * 0.9) * MW + Math.floor(px + ox * 0.9); if (G[k] === T_GAP) { G[k] = T_BRIDGE; d.tiles.push(k); } } } }
       if (d.kind !== 'bridge') ends.push(d.a, d.b);
       devs.push(d);
     }
-    { const n = k => devs.filter(d => d.kind === k).length; if (land === 'dark' ? (!n('zoom') || !n('launch') || !n('zip')) : (n('zip') < 2 || !n('launch'))) return no(10); }   // v490 WC: Dark: a zoom, a launcher and a zip at least
+    { const n = k => devs.filter(d => d.kind === k).length; if (land === 'garden' ? (n('zip') + n('launch') !== 6 || (D.h < 10 ? n('zip') !== 3 : (n('zip') < 2 || n('launch') < 2))) : land === 'dark' ? (!n('zoom') || !n('launch') || !n('zip')) : (n('zip') < 2 || !n('launch'))) return no(10); }   // v500 EO: the Orchard: six devices exactly (three of each on the first ten tries, two of each at least after)   // v490 WC: Dark: a zoom, a launcher and a zip at least
     // everything near an end cleared: the props on its floor, pots, traps, hazards, shrines, stones; packs moved away
     const nearEnd = (x, y, r) => ends.some(e => Math.hypot(e.x - x, e.y - y) < r || Math.hypot(e.tx - x, e.ty - y) < r);
     for (const e of ends) for (const [cx, cy] of [[e.x, e.y], [e.tx, e.ty]]) for (let yy = Math.floor(cy - 2); yy <= Math.floor(cy + 2); yy++) for (let xx = Math.floor(cx - 2); xx <= Math.floor(cx + 2); xx++) { const k = yy * MW + xx; if ((Math.hypot(xx + 0.5 - cx, yy + 0.5 - cy) < 1.75 || Math.abs(xx - Math.floor(cx)) <= 1 && Math.abs(yy - Math.floor(cy)) <= 1) && props.has(k) && of[k] >= 0) { props.delete(k); G[k] = T_FLOOR; } }
@@ -230,6 +242,12 @@ const CATH_ISLES = (() => {
       const rm = rooms[p.room]; if (!rm) return false; let best = null, bd = -1;
       for (let j = 0; j < 60; j++) { const x = rm.x + 2 + Math.floor(R() * Math.max(1, rm.w - 4)) + 0.5, y = rm.y + 2 + Math.floor(R() * Math.max(1, rm.h - 4)) + 0.5, k = Math.floor(y) * MW + Math.floor(x); if (RM[k] !== p.room || !open(x, y) || !onLand(x, y) || nearEnd(x, y, PACK_R)) continue; const d = Math.min(...M.packs.filter(q => q !== p).map(q => Math.hypot(q.x - x, q.y - y)), 99); if (d > bd) { bd = d; best = { x, y }; } }
       if (!best) return false; p.x = best.x; p.y = best.y; return true; });
+    // v500 EO: no monsters on the Orchard's start island: a pack there moves to another island's room
+    if (land === 'garden') { const away = []; rooms.forEach((rm, i) => { if (risl[i] > 0) away.push(i); });
+      M.packs = M.packs.filter(p => { if (of[Math.floor(p.y) * MW + Math.floor(p.x)] > 0) return true;
+        for (let j = 0; j < 120 && away.length; j++) { const i = away[Math.floor(R() * away.length)], rm = rooms[i], x = rm.x + 2 + Math.floor(R() * Math.max(1, rm.w - 4)) + 0.5, y = rm.y + 2 + Math.floor(R() * Math.max(1, rm.h - 4)) + 0.5, k = Math.floor(y) * MW + Math.floor(x);
+          if (RM[k] !== i || !(of[k] > 0) || !open(x, y) || !onLand(x, y) || nearEnd(x, y, PACK_R) || M.packs.some(q => q !== p && Math.hypot(q.x - x, q.y - y) < 3)) continue; p.x = x; p.y = y; p.room = i; return true; }
+        return false; }); }
     // the strand check: every walkable tile reached from the start, walking and riding (both ways)
     const seen = new Uint8Array(N), q = [Math.floor(M.start.y) * MW + Math.floor(M.start.x)]; if (!walk(q[0])) return no(11); seen[q[0]] = 1;
     const links = new Map(); for (const d of devs) if (d.kind !== 'bridge') for (const [p, r2] of [[d.a, d.b], [d.b, d.a]]) { const k = Math.floor(p.y) * MW + Math.floor(p.x); if (!walk(k)) return no(12); links.set(k, Math.floor(r2.y) * MW + Math.floor(r2.x)); }
@@ -244,9 +262,9 @@ const CATH_ISLES = (() => {
     const og = genFloor;
     const f = function (F, R) {
       if (!want(F)) return og.apply(this, arguments);
-      const whys = [];
-      for (let tr = 0; tr < 8; tr++) {
-        const D = { dec: [], target: R() < 0.2 ? 4 : R() < 0.85 ? 5 : 6 }; let M = null;
+      const whys = [], gd = F.biome === 'garden';   // v500 EO: the Orchard: more tries (six devices exactly), five or six islands
+      for (let tr = 0; tr < (gd ? 16 : 8); tr++) {
+        const D = { dec: [], h: tr, target: gd ? (R() < 0.5 ? 5 : 6) : R() < 0.2 ? 4 : R() < 0.85 ? 5 : 6 }; let M = null;
         F.roomGap = gapHook(F, D);
         try { M = og.call(this, F, R); } finally { delete F.roomGap; }
         let I = null; try { I = build(M, F, R, D); } catch (e) { I = null; if (typeof console !== 'undefined') console.warn('CATH_ISLES build', e); }
@@ -268,22 +286,23 @@ const CATH_ISLES = (() => {
   // trolley is still on its way is offered dimmed (ready false): a press then calls it and boards as it docks)
   function offer(tc) { const J = jb(); if (!J || !J.offer || !tc) { offered = null; return; }
     const key = 'd' + tc.d.id + tc.side; if (!offered || offered.key !== key) { const d = tc.d, side = tc.side; offered = { kind: d.kind, key, dev: d, side, go: () => !!(CUR && CUR.board(d, side)) }; }
-    offered.d = tc.dist; offered.ready = tc.d.kind !== 'zip' || (tc.d.st.mode === 'park' && Math.abs(tc.d.st.u - (tc.side === 'a' ? 0 : 1)) < 1e-3); J.offer(offered); }
+    if (tc.d.g) Object.assign(offered, tc.d.g === 'wind' ? { label: 'UPDRAFT', icon: 'hop2', col: '#B8F5C8' } : { label: 'SWING', icon: 'zipl', col: '#9BE38A' });   // v500 EO
+    offered.d = tc.dist; offered.ready = tc.d.kind !== 'zip' || tc.d.g === 'vine' || (tc.d.st.mode === 'park' && Math.abs(tc.d.st.u - (tc.side === 'a' ? 0 : 1)) < 1e-3); J.offer(offered); }
   function stage(X, self, H) {
     const { M, me, g } = X, I = M.isles; if (!I) return null;
     const S = { X, M, I, devs: I.devs, ride: null, lastIsle: I.start, left: I.list.map(() => 0), live: I.list.map(() => 0), leftT: 0, seen: 0, self, pend: null, told: false };
     CUR = S;
-    if (I.exitAt) H.setExit(I.exitAt.x, I.exitAt.y, 'The way on');
+    if (I.exitAt) H.setExit(I.exitAt.x, I.exitAt.y, I.land === 'garden' ? '\u200B' : 'The way on');   // v500 EO: (the Orchard: no words over the exit, its glow circle only)
     for (const d of I.devs) {
-      d.st = d.kind === 'zip' ? { mode: 'park', u: 0, v: 0, motor: 0, spark: 0, chA: 0, chB: 0, ev: null } : d.kind === 'launch' ? { mode: 'idle', at: 'a', charge: 0, land: 0, ev: null } : d.kind === 'zoom' ? { mode: 'idle', at: 'a', u: 0, v: 0, flashA: 0, flashB: 0, ev: null } : {};
+      d.st = d.kind === 'zip' ? { mode: d.g === 'vine' ? 'rest' : 'park', u: d.g === 'vine' ? 0.5 : 0, sw: 0, u0: 0.5, v: 0, motor: 0, spark: 0, chA: 0, chB: 0, ev: null } : d.kind === 'launch' ? { mode: 'idle', at: 'a', charge: 0, land: 0, ev: null } : d.kind === 'zoom' ? { mode: 'idle', at: 'a', u: 0, v: 0, flashA: 0, flashB: 0, ev: null } : {};
       if (d.kind === 'bridge') continue;
       for (const side of ['a', 'b']) { const e = d[side]; e.arm = true; e.ch = 0;
         e.obj = H.obj({ x: e.x, y: e.y, r: d.kind === 'zip' ? 0.55 : 0.2, kind: 'isle', h: 1.35, label: null /* v491 JB: no name over a device (the user: its glowing circle is enough; LABEL kept for the record) */, end: e, dev: d, side,
           use: d.kind === 'zip' && !jb() ? () => zipUse(S, d, side) : null,   /* v490 WC: with the Jump button the zip is boarded by pressing it (no stand-still channel) */
           draw: (c, Xs, Ys, T) => { const A = api.art; if (A && A.drawEnd) { try { A.drawEnd(c, Xs, Ys, T, e, d, X); } catch (er) {} } else if (!A) drawEnd2D(c, X, e, d, side, T); } }); }
     }
-    { const T0 = { light: ['ISLANDS OF LIGHT', '#FFE3B0'], dark: ['ISLANDS IN THE ECLIPSE', '#C9A6FF'], storm: ['ISLANDS IN THE STORM', '#FFD447'] }[I.land || 'storm'];   // v490 WC
-      X.after(5.2, () => { if (!X.g.won) X.banner(T0[0], jb() ? `Touch a ${I.land === 'dark' ? 'zip line, launch pad or zoom ring' : 'zip line or launch pad'} and press JUMP to ride` : 'Stand at a zip line to ride it; step on a launch pad to fly', T0[1], 2.8); }); }
+    { const T0 = { light: ['ISLANDS OF LIGHT', '#FFE3B0'], dark: ['ISLANDS IN THE ECLIPSE', '#C9A6FF'], storm: ['ISLANDS IN THE STORM', '#FFD447'], garden: ['ISLANDS OF THE ORCHARD', '#B8F5C8'] }[I.land || 'storm'];   // v490 WC
+      X.after(5.2, () => { if (!X.g.won) X.banner(T0[0], I.land === 'garden' ? (jb() ? 'Step into a wind pocket or reach for a vine, then press the button to cross' : 'Step into a wind pocket to fly; stand under a vine to swing') : jb() ? `Touch a ${I.land === 'dark' ? 'zip line, launch pad or zoom ring' : 'zip line or launch pad'} and press JUMP to ride` : 'Stand at a zip line to ride it; step on a launch pad to fly', T0[1], 2.8); }); }
     const ev = (d, k, at) => { d.st.ev = { k, at, t: g.t }; };
     const sfx = (k, ...a) => { try { const f = X.sfx && X.sfx[k]; if (f) f(...a); } catch (e) {} };
     S.ev = ev; S.sfx = sfx;
@@ -310,11 +329,11 @@ const CATH_ISLES = (() => {
     // where to walk for that link: a device's end on this island, or a bridge's far end (the pet crosses it)
     // the floor not clear: the nearest island with monsters in play (the live cap holds some back, unseen: their islands only after)
     S.next = here => S.route(here, i => i !== here && S.live[i] > 0) || S.route(here, i => i !== here && S.left[i] > 0);
-    S.walkTo = l => { if (!l) return null; const e = l.d[l.from], o = l.d[l.from === 'a' ? 'b' : 'a']; if (l.d.kind === 'bridge') return { x: o.x, y: o.y, label: 'Bridge', h: 1.2, bridge: true, end: o, dev: l.d }; return e.obj || e; };
+    S.walkTo = l => { if (!l) return null; const e = l.d[l.from], o = l.d[l.from === 'a' ? 'b' : 'a']; if (l.d.kind === 'bridge') return { x: o.x, y: o.y, label: I.land === 'garden' ? '\u200B' : 'Bridge', h: 1.2, bridge: true, end: o, dev: l.d }; return e.obj || e; };
     /* ---- the zip line ---- */
     const dockU = side => side === 'a' ? 0 : 1;
     function call(d, side) { const s = d.st; if (s.mode === 'ride' || Math.abs(s.u - dockU(side)) < 1e-3) return; if (s.mode !== 'call' || s.to !== side) { s.mode = 'call'; s.to = side; ev(d, 'call', side); sfx('note', 196, 0.5, 'sawtooth', 0.035, 262); } }
-    function zipUse(S2, d, side) { if (S.ride || me.dead || g.won) return; if (d.st.mode === 'park' && Math.abs(d.st.u - dockU(side)) < 1e-3) board(d, side); else { call(d, side); S.pend = { d, side }; } }
+    function zipUse(S2, d, side) { if (d.g === 'vine' && !S.ride && d.st.mode !== 'ride') { d.st.mode = 'park'; d.st.u = dockU(side); }   /* v500 EO: (a vine is always at hand) */ if (S.ride || me.dead || g.won) return; if (d.st.mode === 'park' && Math.abs(d.st.u - dockU(side)) < 1e-3) board(d, side); else { call(d, side); S.pend = { d, side }; } }
     function board(d, side, direct) { const e0 = d[side], e1 = d[side === 'a' ? 'b' : 'a'], down = e1.z < e0.z - 0.4;
       me.dodge = me.dash = me.leap = me.push = me.spin = me.beam = null; me.vx = me.vy = 0;
       S.ride = { kind: 'zip', dev: d, from: side, ph: 'board', t: 0, u: 0, s: 0, v: 0, x: me.x, y: me.y, z: 0, x0: me.x, y0: me.y, hang: ZIP.hang, sway: 0, spd: 0, down, e0, e1, len: d.len };
@@ -327,17 +346,19 @@ const CATH_ISLES = (() => {
         if (k >= 1) { R.ph = 'slide'; R.t = 0; R.v = R.down ? 2.4 : 1.2; ev(d, 'depart', R.from); sfx(R.down ? 'whoosh' : 'note', 110, 0.6, 'sawtooth', 0.04, 165); }
         return; }
       if (R.ph === 'slide') { const vmax = R.down ? ZIP.vDown : ZIP.vMotor, acc = R.down ? ZIP.aDown : ZIP.aMotor, rest = R.len - R.s;
-        R.v = Math.min(vmax, R.v + acc * dt, Math.sqrt(ZIP.vEnd * ZIP.vEnd + 2 * ZIP.aBrake * Math.max(0, rest))); R.s = Math.min(R.len, R.s + R.v * dt);
+        if (d.g === 'vine') { R.k = Math.min(1, (R.k || 0) + dt / (0.6 + R.len * 0.045)); R.s = R.k >= 1 ? R.len : R.len * (1 - Math.cos(Math.PI * R.k)) / 2; R.v = R.len * Math.PI * Math.sin(Math.PI * R.k) / (2 * (0.6 + R.len * 0.045)); R.down = false; }   // v500 EO: the vine: a pendulum swing across
+        else { R.v = Math.min(vmax, R.v + acc * dt, Math.sqrt(ZIP.vEnd * ZIP.vEnd + 2 * ZIP.aBrake * Math.max(0, rest))); R.s = Math.min(R.len, R.s + R.v * dt); }
         const u = R.s / R.len, U = fromA ? u : 1 - u; R.u = u; s.u = U; s.v = R.v * (fromA ? 1 : -1); s.motor = R.down ? 0 : 1; s.spark = R.down ? clamp01((R.v - 3) / 5) : 0; R.spd = R.v;
         R.x = lerpN(e0.tx, e1.tx, u); R.y = lerpN(e0.ty, e1.ty, u); R.z = cableZ(d, U) - R.hang;
         R.sway = rm ? 0 : 0.11 * Math.sin(R.t * 6.2) * (0.35 + 0.65 * clamp01(R.v / 6)) * (1 - u * 0.5);
         if (!api.art && s.spark > 0.2 && !LOW() && Math.random() < dt * 40 * s.spark) X.sparks(R.x, R.y - R.z - R.hang, '#FFE08A', 1, 4, { g: 9 });
-        if (R.s >= R.len - 1e-6) { R.ph = 'drop'; R.t = 0; R.sway = 0; s.mode = 'park'; s.v = 0; s.motor = 0; s.spark = 0; s.u = dockU(R.from === 'a' ? 'b' : 'a'); ev(d, 'arrive', R.from === 'a' ? 'b' : 'a'); sfx('thud'); }
+        if (R.s >= R.len - 1e-6) { R.ph = 'drop'; R.t = 0; R.sway = 0; s.mode = d.g === 'vine' ? 'sway' : 'park'; s.sw = 0; s.v = 0; s.motor = 0; s.spark = 0; s.u = dockU(R.from === 'a' ? 'b' : 'a'); s.u0 = s.u; ev(d, 'arrive', R.from === 'a' ? 'b' : 'a'); sfx('thud'); }
         return; }
       const k = clamp01(R.t / ZIP.drop); R.x = lerpN(e1.tx, e1.x, k); R.y = lerpN(e1.ty, e1.y, k); R.z = (e1.z - R.hang) * (1 - sm(k)) + Math.sin(k * Math.PI) * 0.25; R.u = 1;
       if (k >= 1) endRide(R, e1); }
     function trolleyTick(d, dt) { const s = d.st; if (d.kind !== 'zip') return;
-      if (s.mode === 'call') { const to = dockU(s.to), dir = Math.sign(to - s.u); s.u += dir * ZIP.vCall * dt / d.len; s.v = dir * ZIP.vCall; s.motor = 1; s.spark = 0;
+      if (d.g === 'vine') { if (s.mode === 'sway') { s.sw += dt; s.u = 0.5 + (s.u0 - 0.5) * Math.cos(s.sw * 2.4) * Math.exp(-s.sw * 0.7); if (s.sw > 7) { s.mode = 'rest'; s.u = 0.5; } } s.motor = 0; s.spark = 0; }   // v500 EO: the vine swings back and settles
+      else if (s.mode === 'call') { const to = dockU(s.to), dir = Math.sign(to - s.u); s.u += dir * ZIP.vCall * dt / d.len; s.v = dir * ZIP.vCall; s.motor = 1; s.spark = 0;
         if ((dir > 0 && s.u >= to) || (dir < 0 && s.u <= to) || dir === 0) { s.u = to; s.mode = 'park'; s.v = 0; s.motor = 0; ev(d, 'arrive', s.to); sfx('kick'); } }
       else if (s.mode === 'park') { s.motor = Math.max(0, s.motor - dt * 3); }
       s.chA = d.a.obj ? clamp01(d.a.obj.ch / 0.75) : 0; s.chB = d.b.obj ? clamp01(d.b.obj.ch / 0.75) : 0; }
@@ -345,6 +366,7 @@ const CATH_ISLES = (() => {
     function launch(d, side) { const p = d[side], q = d[side === 'a' ? 'b' : 'a'];
       me.dodge = me.dash = me.leap = me.push = me.spin = me.beam = null; me.vx = me.vy = 0; me.x = p.x; me.y = p.y;
       S.ride = { kind: 'launch', dev: d, from: side, ph: 'fly', t: 0, u: 0, x: p.x, y: p.y, z: 0, hang: 0, sway: 0, spd: d.len / (1.05 + d.len * 0.03), dur: 1.05 + d.len * 0.03, H: RMo() ? Math.min(d.arcH, 3.8) : d.arcH, p, q };
+      if (d.g) Object.assign(S.ride, { ph: 'rise', H0: 2.4, rd: 0.8 });   // v500 EO: the wind pocket: a spiral up first
       me.ride = S.ride; d.st.mode = 'fly'; d.st.at = side; d.st.charge = 0; p.ch = 0; ev(d, 'launch', side); sfx('jump'); sfx('whoosh'); sfx('note', 220, 0.5, 'triangle', 0.06, 880);
       if (!RMo()) X.shake(3, 0.15);
       if (!api.art) { X.ring(p.x, p.y, 0.3, 1.8, 0.35, '#FFD447', 0.25); if (!LOW()) X.sparks(p.x, p.y, '#FFE08A', 10, 6); }
@@ -353,7 +375,10 @@ const CATH_ISLES = (() => {
       if (R.ph === 'hop') { const k = clamp01(R.t / LAU.charge), kk = sm(k); R.x = lerpN(R.x0, R.p.x, kk); R.y = lerpN(R.y0, R.p.y, kk); R.z = Math.sin(k * Math.PI) * 0.7; d.st.charge = k;   // v490 WC
         if (k >= 1) { const side = R.from; S.ride = null; me.ride = null; me.x = R.p.x; me.y = R.p.y; launch(d, side); }
         return; }
-      if (R.ph === 'fly') { const u = clamp01(R.t / R.dur); R.u = u; R.x = lerpN(R.p.x, R.q.x, u); R.y = lerpN(R.p.y, R.q.y, u); R.z = R.H * 4 * u * (1 - u); R.sway = RMo() ? 0 : (u - 0.5) * 0.5 * (R.q.x >= R.p.x ? 1 : -1);
+      if (R.ph === 'rise') { const k = clamp01(R.t / R.rd), r = 0.55 * Math.sin(Math.PI * k), a = k * TAU * 2.25; R.x = R.p.x + Math.cos(a) * r; R.y = R.p.y + Math.sin(a) * r * 0.6; R.z = R.H0 * sm(k); R.sway = 0;   // v500 EO
+        if (k >= 1) { R.ph = 'fly'; R.t = 0; R.x = R.p.x; R.y = R.p.y; }
+        return; }
+      if (R.ph === 'fly') { const u = clamp01(R.t / R.dur); R.u = u; R.x = lerpN(R.p.x, R.q.x, u); R.y = lerpN(R.p.y, R.q.y, u); R.z = R.H * 4 * u * (1 - u) + (R.H0 || 0) * (1 - u); R.sway = RMo() ? 0 : (u - 0.5) * 0.5 * (R.q.x >= R.p.x ? 1 : -1);
         if (!api.art && !LOW() && Math.random() < dt * 25) X.part({ kind: 'spark', x: R.x, y: R.y - R.z - 0.4, vx: 0, vy: 0, life: 0.35, max: 0.35, size: 2.5, color: '#FFE08A' });
         if (u >= 1) { R.ph = 'land'; R.t = 0; R.z = 0; R.sway = 0; d.st.mode = 'land'; d.st.land = 1; R.q.arm = false; ev(d, 'land', R.from === 'a' ? 'b' : 'a'); me.sq = 1; sfx('stomp'); sfx('thud'); if (!RMo()) X.shake(5, 0.2); if (!api.art) X.ring(R.q.x, R.q.y, 0.3, 1.6, 0.3, '#FFD447', 0.2); }
         return; }
@@ -394,7 +419,7 @@ const CATH_ISLES = (() => {
       return best; }
     // (with JB's JUMP.leap the boarding is the button's own leap: onto the pad, up to the trolley's grip, into the ring; the ride starts
     // as it lands. Without it, the rides' own board / hop / enter phases)
-    function boardEnd(d, side) { if (S.ride || me.dead || g.won || me.jump) return false; const e = d[side], J = jb(), L = J && J.leap && J.live; e.ch = 0;   /* (the leap only once the game has bound it: JUMP.live) */
+    function boardEnd(d, side) { if (S.ride || me.dead || g.won || me.jump) return false; if (d.g === 'vine' && d.st.mode !== 'ride') { d.st.mode = 'park'; d.st.u = dockU(side); }   /* v500 EO */ const e = d[side], J = jb(), L = J && J.leap && J.live; e.ch = 0;   /* (the leap only once the game has bound it: JUMP.live) */
       if (d.kind === 'zip') { if (!(d.st.mode === 'park' && Math.abs(d.st.u - dockU(side)) < 1e-3)) { call(d, side); S.pend = { d, side }; return true; }
         S.pend = null; if (!L || !J.leap(e.tx, e.ty, { dur: ZIP.board, h: 0.5, z1: e.z - ZIP.hang, done: () => board(d, side, true) })) { board(d, side); return true; } ev(d, 'leap', side); return true; }   /* (a leap the game refuses now: the ride's own boarding instead: a press always boards) */
       if (d.kind === 'launch') { if (!L || !J.leap(e.x, e.y, { dur: 0.34, h: 1.0, done: () => launch(d, side) })) { hopLaunch(d, side); return true; } d.st.mode = 'charge'; d.st.at = side; d.st.charge = 1; ev(d, 'charge', side); return true; }
@@ -425,11 +450,11 @@ const CATH_ISLES = (() => {
       const P = (wx, wy) => [V.x0 + (wx - V.cx + 13) * V.cell, V.y0 + (wy - V.cy + 13) * V.cell];
       c.save(); c.lineCap = 'round';
       for (const d of I.devs) { const [ax, ay] = P(d.a.tx, d.a.ty), [bx, by] = P(d.b.tx, d.b.ty);
-        if (d.kind === 'zip') { c.strokeStyle = 'rgba(20,14,8,.55)'; c.lineWidth = 3; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.strokeStyle = '#E09A52'; c.lineWidth = 1.4; c.stroke(); }
-        else if (d.kind === 'launch') { const mx = (ax + bx) / 2, my = (ay + by) / 2 - Math.hypot(bx - ax, by - ay) * 0.32; c.setLineDash([2.5, 2.5]); c.strokeStyle = '#FFD447'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(mx, my, bx, by); c.stroke(); c.setLineDash([]); }
+        if (d.kind === 'zip') { c.strokeStyle = 'rgba(20,14,8,.55)'; c.lineWidth = 3; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.strokeStyle = d.g ? '#9BE38A' : '#E09A52'; c.lineWidth = 1.4; c.stroke(); }
+        else if (d.kind === 'launch') { const mx = (ax + bx) / 2, my = (ay + by) / 2 - Math.hypot(bx - ax, by - ay) * 0.32; c.setLineDash([2.5, 2.5]); c.strokeStyle = d.g ? '#B8F5C8' : '#FFD447'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(mx, my, bx, by); c.stroke(); c.setLineDash([]); }
         else if (d.kind === 'zoom') { c.strokeStyle = 'rgba(30,10,50,.6)'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.strokeStyle = '#C9A6FF'; c.lineWidth = 1.8; c.stroke(); }   // v490 WC
         else { c.strokeStyle = 'rgba(232,180,120,.7)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); }
-        if (d.kind !== 'bridge') for (const e of [d.a, d.b]) { const [ex, ey] = P(e.x, e.y); c.fillStyle = d.kind === 'zip' ? '#E09A52' : d.kind === 'zoom' ? '#C9A6FF' : '#FFD447'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1; c.beginPath(); c.arc(ex, ey, 2.1, 0, TAU); c.fill(); c.stroke(); } }
+        if (d.kind !== 'bridge') for (const e of [d.a, d.b]) { const [ex, ey] = P(e.x, e.y); c.fillStyle = d.g === 'vine' ? '#9BE38A' : d.g ? '#B8F5C8' : d.kind === 'zip' ? '#E09A52' : d.kind === 'zoom' ? '#C9A6FF' : '#FFD447'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1; c.beginPath(); c.arc(ex, ey, 2.1, 0, TAU); c.fill(); c.stroke(); } }
       c.restore(); }
     /* ---- the goal line: a word when this island is clear ---- */
     let goal0 = null;
@@ -479,7 +504,7 @@ const CATH_ISLES = (() => {
 
   /* ================= hooks ================= */
   hookGen();
-  try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.threshold; if (Rf) for (const S of Rf.stages) if (S.kind === 'fight' && LAND[S.biome]) {   /* v490 WC: the three dungeons */ const old = S.extra; S.extra = (X, self, H) => { const a = old ? old(X, self, H) || {} : {}, b = (X.M && X.M.isles && !(HAS_W && window.__WC_ISLES === 0)) ? stage(X, self, H) || {} : {}; return { update(dt) { if (a.update) a.update(dt); if (b.update) b.update(dt); }, drawGround(c) { if (a.drawGround) a.drawGround(c); if (b.drawGround) b.drawGround(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); if (b.drawOver) b.drawOver(c); }, isles: b.S || null }; }; } } catch (e) {}
+  try { for (const Rf of typeof RIFT_BY_ID !== 'undefined' ? [RIFT_BY_ID.threshold, RIFT_BY_ID.garden] : []) if (Rf) for (const S of Rf.stages) if (S.kind === 'fight' && LAND[S.biome || Rf.biome]) {   /* v500 EO: and the Orchard */   /* v490 WC: the three dungeons */ const old = S.extra; S.extra = (X, self, H) => { const a = old ? old(X, self, H) || {} : {}, b = (X.M && X.M.isles && !(HAS_W && window.__WC_ISLES === 0)) ? stage(X, self, H) || {} : {}; return { update(dt) { if (a.update) a.update(dt); if (b.update) b.update(dt); }, drawGround(c) { if (a.drawGround) a.drawGround(c); if (b.drawGround) b.drawGround(c); }, drawOver(c) { if (a.drawOver) a.drawOver(c); if (b.drawOver) b.drawOver(c); }, isles: b.S || null }; }; } } catch (e) {}
 
   const api = {
     art: null, ZIP, LAU, ZOOM, LAND, cableZ, cablePt, arcPt, zoomPt,
@@ -492,7 +517,7 @@ const CATH_ISLES = (() => {
       return S.board(d, side); },
     /* a stage-6 map made outside a game (a studio page, the overview picture) */
     T: { WALK: T_WALK, BRIDGE: T_BRIDGE, GAP: T_GAP, FLOOR: T_FLOOR },
-    sample(seed, biome) { const Rf = RIFT_BY_ID.threshold, i = Rf.stages.findIndex(s => s.kind === 'fight' && s.biome === (biome || 'cathstorm'));   /* v490 WC: biome 'cathlight' | 'cathdark' | 'cathstorm' */ const F = riftDef('threshold', i); F.seed = seed >>> 0; return genFloor(F, mulberry32(F.seed)); },
+    sample(seed, biome) { const rid = biome === 'garden' ? 'garden' : 'threshold', Rf = RIFT_BY_ID[rid], i = Rf.stages.findIndex(s => s.kind === 'fight' && (s.biome || Rf.biome) === (biome || 'cathstorm'));   /* v490 WC: biome 'cathlight' | 'cathdark' | 'cathstorm' */ const F = riftDef(rid, i); F.seed = seed >>> 0; return genFloor(F, mulberry32(F.seed)); },
   };
   if (HAS_W) window.CATH_ISLES = api;
   return api;

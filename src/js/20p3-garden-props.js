@@ -444,7 +444,8 @@ var GARDEN_PROPS = (() => {
   function landCliff(c, x, y, X, Y, T, lw, B, isGap) { const t = tex('cliff', Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return OLDB.cliffTint ? OLDB.cliffTint.apply(null, arguments) : undefined;
     const rr = T * 0.38, l = isGap && isGap(x - 1, y) ? rr : 0, r = isGap && isGap(x + 1, y) ? rr : 0, sx = md(x, WN) * P, k = P / T;
     c.save(); if (l || r) { c.beginPath(); c.moveTo(X + l, Y - 1); c.lineTo(X + T - r, Y - 1); c.lineTo(X + T - r * 0.6, Y + T * 1.3); c.lineTo(X + l * 0.6, Y + T * 1.3); c.closePath(); c.clip(); }
-    c.drawImage(t.cv, sx, 0, P, t.cv.height, X, Y - T * 0.02, T, t.cv.height / k); c.restore(); }
+    const Hh = typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.gardenIsle && STORM_ISLES_GL.gardenIsle() ? Math.min(t.cv.height, Math.round(P * 0.17)) : t.cv.height;   // v500 EO: on the Orchard's islands only the cliff's mossy lip (the islands' own roots and earth hang below it)
+    c.drawImage(t.cv, sx, 0, P, Hh, X, Y - T * 0.02, T, Hh / k); c.restore(); }
 
   /* ======================= the undergrowth (decals laid into the floor) ======================= */
   Object.assign(DEF, {
@@ -553,7 +554,7 @@ var GARDEN_PROPS = (() => {
     for (const [on, y0, dir] of [[sideA, 0.1, -1], [sideB, 0.9, 1]]) if (on) for (let k = 0; k < 3; k++) { const u = (k + 0.2 + hh(x, y, 100 + k + (dir > 0 ? 10 : 0)) * 0.6) / 3, a = dir * Math.PI / 2 + (hh(x, y, 120 + k) - 0.5) * 0.9, sc = 0.8 + hh(x, y, 130 + k) * 0.5;
       const sp = sprite('thorn', 0, Math.round(P * 1.2), true); if (sp) { const f = T / sp.P * sc; c.save(); c.translate(u * T, y0 * T); c.rotate(a); c.drawImage(sp.cv, -sp.ax * f, -sp.ay * f, sp.cv.width * f, sp.cv.height * f); c.restore(); } }
     c.restore(); }
-  function landBridgeEdge(c, x, y, X, Y, T, lw, B) { const t = tex('bunder', Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return OLDB.bridgeEdge ? OLDB.bridgeEdge.apply(null, arguments) : undefined;
+  function landBridgeEdge(c, x, y, X, Y, T, lw, B) { if (typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.gardenIsle && STORM_ISLES_GL.gardenIsle()) return;   /* v500 EO: no legs under the Orchard's island bridges */ const t = tex('bunder', Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return OLDB.bridgeEdge ? OLDB.bridgeEdge.apply(null, arguments) : undefined;
     c.drawImage(t.cv, md(x, 2) * P, 0, P, t.cv.height, X, Y - T * 0.02, T + 0.02, t.cv.height * T / P); }
 
   /* ======================= the void under the garden: the gap's far view ======================= */

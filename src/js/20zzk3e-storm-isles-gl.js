@@ -72,7 +72,9 @@ var STORM_ISLES_GL = (() => {
     light: { i: 1, glow: '#FFB3E0', hi: '#FFF0F8', spark: '#FFD8EE', haze: '#F4D2E4', cl: '#6A4262' /* v491 WV: toward the backdrop's rose-mauve */, zoom: '#FFB3E0',
       c2: { '#3A4250': '#E8E0E4', '#262C36': '#C8B8C2', '#5A6474': '#F6F0F2', '#1E242E': '#B8A6B2', '#C8743E': '#E8A49A', '#2A2E36': '#E6E0EA', '#D8A84E': '#F2D49A', '#E8C060': '#FFE8C0', '#7A4424': '#C88A80', '#36404E': '#F0E8EC', '#232A36': '#D8C8D2' } },
     dark: { i: 2, glow: '#B9A4FF', hi: '#ECE4FF', spark: '#CDBEFF', haze: '#3C2E6E', cl: '#0A0716', zoom: '#B48CFF',
-      c2: { '#3A4250': '#1A1428', '#262C36': '#0E0A18', '#5A6474': '#2E2448', '#1E242E': '#08060E', '#C8743E': '#9C90C8', '#2A2E36': '#120E1C', '#D8A84E': '#C8C4DC', '#E8C060': '#E4E0F4', '#7A4424': '#7A6AA8', '#36404E': '#221A36', '#232A36': '#120C20' } } };
+      c2: { '#3A4250': '#1A1428', '#262C36': '#0E0A18', '#5A6474': '#2E2448', '#1E242E': '#08060E', '#C8743E': '#9C90C8', '#2A2E36': '#120E1C', '#D8A84E': '#C8C4DC', '#E8C060': '#E4E0F4', '#7A4424': '#7A6AA8', '#36404E': '#221A36', '#232A36': '#120C20' } },
+    garden: { i: 3, glow: '#B8F5C8', hi: '#F2FFE8', spark: '#E8FFC8', haze: '#6A4E86', cl: '#1E0F26', zoom: '#B8F5C8',   // v500 EO: the Egg Orchard: earth, roots, glowing moss
+      c2: { '#3A4250': '#5A3A2A', '#262C36': '#3A2418', '#5A6474': '#7A5236', '#1E242E': '#2A180E', '#C8743E': '#6FBF6A', '#2A2E36': '#3A2A1E', '#D8A84E': '#F2D8A1', '#E8C060': '#FFE9B8', '#7A4424': '#4C8A3E', '#36404E': '#4A3020', '#232A36': '#2A1A12' } } };
   let PL = PALS.storm, PI = 0;
   const K2 = h => (PL.c2 && PL.c2[h]) || h;
   const landOf = S => { const I = S && S.I; if (I && I.land && PALS[I.land]) return I.land; const b = S && S.X && S.X.F && S.X.F.biome; return b === 'cathlight' ? 'light' : b === 'cathdark' ? 'dark' : 'storm'; };
@@ -433,23 +435,59 @@ var STORM_ISLES_GL = (() => {
   function hookTrap() { const C = CP(); if (!C || !C.trap) return false; if (C.trap.__wv) return true; const ot = C.trap;
     const f = function (c, t, sx, sy, T, gt) { try { if (t && t.cathX && (t.kind === 'arrow' || t.kind === 'flame') && !off()) { const S = cur(); if (S && landOf(S) === 'dark') { if (!t.cols) t.cols = THC; if (THR.size < 240) THR.add(t); if (!live(S.X)) thrower2D(c, t, sx, sy, T, gt); return true; } } } catch (e) {} return ot.apply(this, arguments); };
     for (const k in ot) f[k] = ot[k]; f.__wv = 1; C.trap = f; return true; }
+  /* v500 EO: the Egg Orchard's devices (d.g): glow circles on the ground for the wind pockets, the vines' boarding spots and the exit;
+     over the scene, a column of petals and star motes rising from each wind pocket, and each vine hanging from its floating bloom */
+  function gardenGlow(Q, X, S, T) { const t = X.g ? X.g.t : 0; let n = 0;
+    for (const d of S.devs) { if (!d.g) continue; const st = d.st || {};
+      for (const E of [d.a, d.b]) { const sx = X.sx(E.x), sy = X.sy(E.y); if (!onScr(X, sx, sy, T * 3)) continue;
+        const w = d.g === 'wind', ch = clamp(w ? (E.ch || 0) / 0.42 + (st.mode === 'fly' && st.at === (E === d.a ? 'a' : 'b') ? 1 : 0) : E === d.a ? st.chA || 0 : st.chB || 0, 0, 1);
+        Q.sshadow(sx + T * 0.1, sy + T * 0.14, T * 0.75, T * 0.32, 0.32, '#05070C');
+        Q.quad(1113, sx, sy, T * (w ? 0.9 : 0.62), 0, 0, T * (w ? 0.52 : 0.38), w ? '#B8F5C8' : '#9BE38A', w ? 0.8 : 0.85, (w ? 0 : 10) + ch * (w ? 0.5 : 1), E.x * 0.37, 0); n += 2; } }   // (1113 mode 0: the spiral; 10+: the ring)
+    const ex = S.I.exitAt; if (ex) { const sx = X.sx(ex.x), sy = X.sy(ex.y); if (onScr(X, sx, sy, T * 3)) { Q.quad(1113, sx, sy, T * 0.95, 0, 0, T * 0.58, '#8FE0A6', 0.8, 10.5 + 0.5 * Math.sin(t * 2), ex.x * 0.37, 0); n++; } }
+    return n; }
+  function gardenOver(Q, X, S, T) { const t = X.g ? X.g.t : 0, lo = lowFx(), me = X.me, R = ride(S); let n = 0;
+    for (const d of S.devs) {
+      if (d.g === 'wind') { for (const E of [d.a, d.b]) { const sx = X.sx(E.x), sy = X.sy(E.y); if (!onScr(X, sx, sy - T * 1.5, T * 4)) continue;
+          const nP = lo ? 5 : 10; for (let i = 0; i < nP; i++) { const k = (t * 0.5 + i / nP + E.x * 0.13) % 1, an = i * 2.4 + t * 2.4 + k * 6, rr = T * (0.16 + 0.32 * k), px = sx + Math.cos(an) * rr, py = sy - k * T * 2.8 + Math.sin(an) * rr * 0.35, al = Math.sin(k * Math.PI);
+            if (i % 3 === 2) Q.star(px, py, T * 0.1, 0.75 * al, '#FFF6D8'); else Q.glow(px, py, T * (0.06 + 0.04 * (i % 2)), i % 2 ? '#F7B8D8' : '#F2D8A1', 0.75 * al); n++; }
+          Q.glow(sx, sy - T * 0.8, T * 0.95, '#B8F5C8', 0.1 + 0.05 * Math.sin(t * 2 + E.x)); n++; }
+        continue; }
+      if (d.g !== 'vine') continue;
+      const zA = Math.max(d.a.z, d.b.z) + 1.4 + d.len * 0.22, P = scr(X, { x: (d.a.tx + d.b.tx) / 2, y: (d.a.ty + d.b.ty) / 2, z: zA }); if (!onScr(X, P[0], P[1], T * (d.len * 0.7 + 4))) continue;
+      const st = d.st || {}, ri = R && R.dev === d && R.kind === 'zip' && me;
+      const Qp = ri ? [X.sx(me.x), X.sy(me.y) - ((me.z || 0) + petH(me) * 0.9) * T] : scr(X, cablePt(d, clamp(st.u == null ? 0.5 : st.u, 0, 1)));
+      const dx = Qp[0] - P[0], dy = Qp[1] - P[1], dl = Math.hypot(dx, dy) || 1, nx = -dy / dl, ny = dx / dl, bw = dl * 0.06 * Math.sin(t * 1.3 + d.id), nS = lo ? 6 : 10;
+      let px = P[0], py = P[1]; const lw = Math.max(1.6, T * 0.075);
+      for (let i = 1; i <= nS; i++) { const k = i / nS, b = Math.sin(k * Math.PI) * bw, qx = P[0] + dx * k + nx * b, qy = P[1] + dy * k + ny * b;   // (the vine: a strand with leaves and buds along it)
+        rod(Q, px, py, qx, qy, lw, MT.cable, i === 1 ? 1 : i === nS ? 2 : 0, WHITE); n++;
+        if (i < nS && i % 2 === 0) { ball(Q, qx + nx * T * 0.12, qy + ny * T * 0.12, T * 0.11, MT.copper, WHITE); n++; }
+        if (i < nS && i % 3 === 1) { ball(Q, qx - nx * T * 0.1, qy - ny * T * 0.1, T * 0.08, MT.brass, WHITE); n++; }
+        px = qx; py = qy; }
+      Q.glow(P[0], P[1], T * 1.1, '#F7B8D8', 0.16); n++;   // (the bloom: petals round a golden heart)
+      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + t * 0.4; ball(Q, P[0] + Math.cos(a) * T * 0.26, P[1] + Math.sin(a) * T * 0.16 - T * 0.04, T * 0.17, MT.brass, WHITE); n++; }
+      ball(Q, P[0] - T * 0.42, P[1] + T * 0.08, T * 0.15, MT.copper, WHITE); ball(Q, P[0] + T * 0.42, P[1] + T * 0.08, T * 0.15, MT.copper, WHITE); ball(Q, P[0], P[1] - T * 0.04, T * 0.13, MT.gold, '#FFE9B8'); Q.glow(P[0], P[1] - T * 0.04, T * 0.35, '#FFE9B8', 0.35); n += 4;
+      if (!ri) { Q.glow(Qp[0], Qp[1], T * 0.3, '#9BE38A', 0.25); n++; } }
+    return n; }
   /* ======================= the two passes ======================= */
   function ground(Q, X) { if (off() || (HAS_W && window.__WV_GL === 0)) return 0; const S = cur(X); if (!S) { BK = null; return 0; } const B = bake(S); if (!B) return 0; setLand(S); tick(S); STATS.frames++;
     const T = X.Tz(); let n = layWash(Q, X, B) + layCliffs(Q, X, B);
-    for (const dev of S.devs) if (dev.kind === 'bridge') n += bridgeSpan(Q, X, S, dev, T) + stairs(Q, X, S, dev, T);   /* v492 WV: the span, then its treads */
+    const gd = S.I.land === 'garden';   // v500 EO: (the Orchard's bridges are the garden's own, without legs)
+    for (const dev of S.devs) if (dev.kind === 'bridge' && !gd) n += bridgeSpan(Q, X, S, dev, T) + stairs(Q, X, S, dev, T);   /* v492 WV: the span, then its treads */
     { const R = ride(S), me = X.me; if (R && R.kind === 'launch' && R.ph === 'fly' && me) { const z = me.z || 0, k = clamp(z / 3, 0, 1); Q.sshadow(X.sx(me.x + z * 0.08), X.sy(me.y + z * 0.05), T * (0.42 + 0.25 * k), T * (0.17 + 0.1 * k), 0.4 - 0.12 * k, '#020306'); n++; } }   // (the pet's shadow far below it in flight)
-    for (const dev of S.devs) { if (dev.kind === 'zip') { n += cableShadow(Q, X, dev, T); for (const E of [dev.a, dev.b]) { n += plinth(Q, X, E, T); if (towerPass(S, dev, E) === 'g') { n += tower(Q, X, S, dev, E, T); STATS.towersG++; } } }
+    for (const dev of S.devs) { if (dev.g) { /* v500 EO: the Orchard's devices: gardenGlow */ } else if (dev.kind === 'zip') { n += cableShadow(Q, X, dev, T); for (const E of [dev.a, dev.b]) { n += plinth(Q, X, E, T); if (towerPass(S, dev, E) === 'g') { n += tower(Q, X, S, dev, E, T); STATS.towersG++; } } }
       else if (dev.kind === 'launch') { n += pad(Q, X, S, dev, dev.a, T) + pad(Q, X, S, dev, dev.b, T); n += padLight(Q, X, S, dev, dev.a, T) + padLight(Q, X, S, dev, dev.b, T); }
       else if (dev.kind === 'zoom') { n += zoomShadow(Q, X, dev, T); for (const E of [dev.a, dev.b]) { n += gatePlinth(Q, X, E, T); if (towerPass(S, dev, E) === 'g') { n += gateRing(Q, X, S, dev, E, T) + gateLight(Q, X, S, dev, E, T); } } } }
-    for (const dev of S.devs) if (dev.kind === 'zip') for (const E of [dev.a, dev.b]) n += boardRing(Q, X, S, dev, E, T);
+    for (const dev of S.devs) if (dev.kind === 'zip' && !dev.g) for (const E of [dev.a, dev.b]) n += boardRing(Q, X, S, dev, E, T);
+    if (gd) n += gardenGlow(Q, X, S, T);
     n += throwers(Q, X, S, T);   /* v492 WV: the Crypt's throwers */
     return n; }
   function boardRing(Q, X, S, dev, E, T) { const st = dev.st || {}, busy = st.mode === 'ride' || st.mode === 'call', ch = clamp(E === dev.a ? st.chA || 0 : st.chB || 0, 0, 1), bx = X.sx(E.x), by = X.sy(E.y); if (!onScr(X, bx, by, T * 2)) return 0; Q.quad(1113, bx, by, T * 0.62, 0, 0, T * 0.38, GOLD, busy ? 0.55 : 0.85, 10 + ch, E.tx * 0.37, 0); return 1; }
   function over(Q, X) { if (off() || (HAS_W && window.__WV_GL === 0)) return 0; const S = cur(X); if (!S || !BK) return 0; setLand(S); const T = X.Tz(); let n = 0;
-    for (const dev of S.devs) if (dev.kind === 'zip') for (const E of [dev.a, dev.b]) if (towerPass(S, dev, E) === 'o') { n += tower(Q, X, S, dev, E, T); STATS.towersO++; }
+    for (const dev of S.devs) if (dev.kind === 'zip' && !dev.g) for (const E of [dev.a, dev.b]) if (towerPass(S, dev, E) === 'o') { n += tower(Q, X, S, dev, E, T); STATS.towersO++; }
     for (const dev of S.devs) if (dev.kind === 'zoom') { for (const E of [dev.a, dev.b]) if (towerPass(S, dev, E) === 'o') n += gateRing(Q, X, S, dev, E, T) + gateLight(Q, X, S, dev, E, T); n += zoomTube(Q, X, S, dev, T) + zoomRide(Q, X, S, dev, T); }
-    for (const dev of S.devs) if (dev.kind === 'zip') { n += cable(Q, X, S, dev, T); n += trolley(Q, X, S, dev, T); }
-    for (const dev of S.devs) if (dev.kind === 'zip') { for (const E of [dev.a, dev.b]) n += towerLight(Q, X, S, dev, E, T); n += trolleyLight(Q, X, S, dev, T); } else if (dev.kind === 'launch') n += trail(Q, X, S, dev, T);
+    for (const dev of S.devs) if (dev.kind === 'zip' && !dev.g) { n += cable(Q, X, S, dev, T); n += trolley(Q, X, S, dev, T); }
+    for (const dev of S.devs) if (dev.kind === 'zip' && !dev.g) { for (const E of [dev.a, dev.b]) n += towerLight(Q, X, S, dev, E, T); n += trolleyLight(Q, X, S, dev, T); } else if (dev.kind === 'launch') n += trail(Q, X, S, dev, T);
+    if (S.I.land === 'garden') n += gardenOver(Q, X, S, T);   // v500 EO
     n += leapArc(Q, X, S, T) + sparksBursts(Q, X, T) + throwerLight(Q, X, S, T) /* v492 WV */; STATS.light = n; return n; }
   let HOOKED = false;
   function hook() { if (HOOKED) return true; const C = CP(); if (!C || !C.onGround || !C.onOver) return false; HOOKED = true; C.onGround.push((Q, X) => ground(Q, X)); C.onOver.push((Q, X) => over(Q, X)); return true; }
@@ -475,11 +513,12 @@ var STORM_ISLES_GL = (() => {
         for (let j = nn; j >= 0; j--) { const wx = r.x0 + (r.x1 + 1 - r.x0) * j / nn, kx = (wx - r.kcx) / r.khw, prof = Math.pow(Math.max(0, 1 - kx * kx), 0.6), e = Math.min((r.fl & 1) ? wx - r.x0 : 9, (r.fl & 2) ? r.x1 + 1 - wx : 9);
           const d = Math.min(r.H, r.kb + (0.35 + r.D * prof) * ss(0, 1.2, e + 0.3)); c.lineTo(X.sx(wx), Yt + d * T); } c.closePath(); c.fill();
         c.fillStyle = rgba(GOLD_HI, 0.16); c.fillRect(X0, Yt + T * 0.04, X1 - X0, Math.max(1, T * 0.06)); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(X0, Yt + T * 0.15, X1 - X0, Math.max(1, T * 0.07)); }   // (the moulding's light and its shadow)
-      for (const dev of S.devs) if (dev.kind === 'bridge') bridge2D(c, X, dev, T);   /* v492 WV: the bridges' spans */
+      for (const dev of S.devs) if (dev.kind === 'bridge' && S.I.land !== 'garden') bridge2D(c, X, dev, T);   /* v492 WV: the bridges' spans */
       // the boarding rings and the pads' light rings
       for (const dev of S.devs) if (dev.kind === 'zip') for (const E of [dev.a, dev.b]) { const st = dev.st || {}, ch = clamp(E === dev.a ? st.chA || 0 : st.chB || 0, 0, 1); c.strokeStyle = rgba(GOLD, 0.45 + 0.5 * ch); c.lineWidth = Math.max(1.5, T * 0.06); c.beginPath(); c.ellipse(X.sx(E.x), X.sy(E.y), T * 0.5, T * 0.3, 0, 0, TAU); c.stroke(); }
     } finally { c.restore(); } }
-  function end2D(c, Xs, Ys, T, E, dev, X) { if (off() || live(X)) return; setLand(cur(X)); STATS.e2d++; c.save(); try { c.lineJoin = 'round'; c.lineCap = 'round'; const ink = 'rgba(10,12,18,.85)', lw = Math.max(1, T * 0.04);
+  function end2D(c, Xs, Ys, T, E, dev, X) { if (dev.g && !(off() || live(X))) { c.save(); c.strokeStyle = dev.g === 'vine' ? 'rgba(155,227,138,.9)' : 'rgba(184,245,200,.9)'; c.lineWidth = Math.max(1.5, T * 0.06); c.beginPath(); c.ellipse(Xs, Ys, T * 0.5, T * 0.24, 0, 0, TAU); c.stroke(); c.restore(); return; }   // v500 EO: (the Orchard's plain glow ring)
+    if (off() || live(X)) return; setLand(cur(X)); STATS.e2d++; c.save(); try { c.lineJoin = 'round'; c.lineCap = 'round'; const ink = 'rgba(10,12,18,.85)', lw = Math.max(1, T * 0.04);
       if (dev.kind === 'zip') { const Fx = X.sx(E.tx), Fy = X.sy(E.ty), Z = E.z || 2.6, yTop = Fy - (Z - 0.28) * T, yH = Fy - (Z - 0.05) * T, yM1 = Fy - (Z + 1.45) * T;
         c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(Fx + T * 0.25, Fy + T * 0.12, T * 0.8, T * 0.3, 0, 0, TAU); c.fill();
         c.fillStyle = K2('#3A4250'); c.fillRect(Fx - T * 0.48, Fy - T * 0.55, T * 0.96, T * 0.6); c.fillStyle = K2('#262C36'); c.fillRect(Fx - T * 0.48, Fy + T * 0.05, T * 0.96, T * 0.3); c.strokeStyle = ink; c.lineWidth = lw; c.strokeRect(Fx - T * 0.48, Fy - T * 0.55, T * 0.96, T * 0.9);
@@ -504,7 +543,10 @@ var STORM_ISLES_GL = (() => {
         if (ch > 0) { c.globalCompositeOperation = 'lighter'; c.fillStyle = rgba(GOLD, 0.35 * ch); c.beginPath(); c.ellipse(Cx, Cy, T * 1.0, T * 0.6, 0, 0, TAU); c.fill(); } }
     } finally { c.restore(); } }
   function over2D(c, X) { if (off()) return; const S = cur(X); if (!S || live(X)) return; setLand(S); STATS.o2d++; const T = X.Tz(), me = X.me, R = ride(S); c.save(); try { c.lineCap = 'round'; c.lineJoin = 'round';
-      for (const dev of S.devs) { if (dev.kind !== 'zip') continue; const n = 20; c.strokeStyle = K2('#7A4424'); c.lineWidth = Math.max(1.5, T * 0.075); c.beginPath(); for (let i = 0; i <= n; i++) { const p = scr(X, cablePt(dev, i / n)); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); } c.stroke();
+      for (const dev of S.devs) { if (dev.kind !== 'zip') continue;
+        if (dev.g) { const P = scr(X, { x: (dev.a.tx + dev.b.tx) / 2, y: (dev.a.ty + dev.b.ty) / 2, z: Math.max(dev.a.z, dev.b.z) + 1.4 + dev.len * 0.22 }), ri = R && R.dev === dev && me, Q = ri ? [X.sx(me.x), X.sy(me.y) - ((me.z || 0) + petH(me) * 0.9) * T] : scr(X, cablePt(dev, clamp((dev.st || {}).u ?? 0.5, 0, 1)));   // v500 EO: the vine and its bloom
+          c.strokeStyle = '#4C8A3E'; c.lineWidth = Math.max(1.5, T * 0.07); c.beginPath(); c.moveTo(P[0], P[1]); c.lineTo(Q[0], Q[1]); c.stroke(); c.fillStyle = '#F7B8D8'; c.beginPath(); c.arc(P[0], P[1], T * 0.28, 0, TAU); c.fill(); c.fillStyle = '#FFE9B8'; c.beginPath(); c.arc(P[0], P[1], T * 0.1, 0, TAU); c.fill(); continue; }
+        const n = 20; c.strokeStyle = K2('#7A4424'); c.lineWidth = Math.max(1.5, T * 0.075); c.beginPath(); for (let i = 0; i <= n; i++) { const p = scr(X, cablePt(dev, i / n)); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); } c.stroke();
         c.strokeStyle = rgba(GOLD_HI, 0.5); c.lineWidth = Math.max(1, T * 0.025); c.stroke();
         const st = dev.st || {}, u = clamp(st.u || 0, 0, 1), p = scr(X, cablePt(dev, u)), riding = R && R.dev === dev && R.kind === 'zip'; let gx = p[0], gy = p[1] + T * 0.62; if (riding && me) { gx = X.sx(me.x); gy = X.sy(me.y) - ((me.z || 0) + petH(me) * 0.9) * T; }
         c.strokeStyle = K2('#2A2E36'); c.lineWidth = T * 0.05; c.beginPath(); c.moveTo(p[0], p[1] + T * 0.08); c.lineTo(gx, gy); c.stroke(); c.strokeStyle = K2('#D8A84E'); c.lineWidth = T * 0.065; c.beginPath(); { const HB = riding && typeof PET_HANG !== 'undefined' ? PET_HANG.bar(T) : null, ga = riding && R.sway ? R.sway : 0, ux = Math.cos(ga), uy = Math.sin(ga), seg = (a, b) => { c.moveTo(gx + ux * a, gy + uy * a); c.lineTo(gx + ux * b, gy + uy * b); };   /* v492 PH: (as the GPU's: the bar to the paws, under them left out; it swings with the ride) */
@@ -574,6 +616,6 @@ var STORM_ISLES_GL = (() => {
     } finally { c.restore(); } return true; }
   // (20zzk4's abyss light asks this: the tiles its clouds leave out, or null)
   function skyMask(X) { if (off() || (HAS_W && window.__WV_GL === 0) || !BK) return null; const S = cur(X); return S && S.M === BK.M ? BK.mk : null; }
-  return { gripZ: me => petH(me) * 0.9 /* v492 PH: the grip's height over the rider's ground point (tiles), for PET_HANG (02h2) */, STATS, DEP, TOP, bake, skyMask, release, backdrop, BG_LAND, ownsBridge, strayBridge /* v492 WV */, footing: () => !off() /* v493 WV: 20zzk3 lays only its cliff's cornice */, ground, over, ground2D, over2D, end2D, install, ART, get BK() { return BK; }, P, TR, BURST, cur };
+  return { gripZ: me => petH(me) * 0.9 /* v492 PH: the grip's height over the rider's ground point (tiles), for PET_HANG (02h2) */, STATS, DEP, TOP, bake, skyMask, release, backdrop, BG_LAND, ownsBridge, strayBridge /* v492 WV */, footing: () => !off() /* v493 WV: 20zzk3 lays only its cliff's cornice */, gardenIsle: () => { if (off()) return false; const S = cur(); return !!(S && S.I && S.I.land === 'garden'); } /* v500 EO: for the garden props (20p3) */, ground, over, ground2D, over2D, end2D, install, ART, get BK() { return BK; }, P, TR, BURST, cur };
 })();
 if (typeof window !== 'undefined') window.STORM_ISLES_GL = STORM_ISLES_GL;
