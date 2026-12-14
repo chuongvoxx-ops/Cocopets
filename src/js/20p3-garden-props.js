@@ -444,7 +444,8 @@ var GARDEN_PROPS = (() => {
   function landCliff(c, x, y, X, Y, T, lw, B, isGap) { const t = tex('cliff', Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return OLDB.cliffTint ? OLDB.cliffTint.apply(null, arguments) : undefined;
     const rr = T * 0.38, l = isGap && isGap(x - 1, y) ? rr : 0, r = isGap && isGap(x + 1, y) ? rr : 0, sx = md(x, WN) * P, k = P / T;
     c.save(); if (l || r) { c.beginPath(); c.moveTo(X + l, Y - 1); c.lineTo(X + T - r, Y - 1); c.lineTo(X + T - r * 0.6, Y + T * 1.3); c.lineTo(X + l * 0.6, Y + T * 1.3); c.closePath(); c.clip(); }
-    const Hh = typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.gardenIsle && STORM_ISLES_GL.gardenIsle() ? Math.min(t.cv.height, Math.round(P * 0.17)) : t.cv.height;   // v500 EO: on the Orchard's islands only the cliff's mossy lip (the islands' own roots and earth hang below it)
+    if (typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.gardenIsle && STORM_ISLES_GL.gardenIsle()) { c.restore(); return; }   // v501 EO: on the Orchard's islands no cliff band at all (20zzk3e lays their wild lips and rocky undersides)
+    const Hh = t.cv.height;
     c.drawImage(t.cv, sx, 0, P, Hh, X, Y - T * 0.02, T, Hh / k); c.restore(); }
 
   /* ======================= the undergrowth (decals laid into the floor) ======================= */

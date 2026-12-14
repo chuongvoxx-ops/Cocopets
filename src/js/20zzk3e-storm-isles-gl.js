@@ -500,6 +500,127 @@ var STORM_ISLES_GL = (() => {
     for (let i = 0; i < B.n; i++) { const k = B.WK[i], x = k % MW, y = (k / MW) | 0, o = i * 8; for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) { const fx = (px + 0.5) / N, fy = (py + 0.5) / N, bl = j => lerp(lerp(B.WV[o + j], B.WV[o + j + 1], fx), lerp(B.WV[o + j + 2], B.WV[o + j + 3], fx), fy), s = bl(0), h = bl(4), q = ((y * N + py) * MW * N + x * N + px) * 4;
         if (s > h) { d[q] = 2; d[q + 1] = 3; d[q + 2] = 6; d[q + 3] = Math.round(255 * clamp(s * 0.6, 0, 1)); } else { d[q] = hz[0]; d[q + 1] = hz[1]; d[q + 2] = hz[2]; d[q + 3] = Math.round(255 * clamp(h * 0.28, 0, 1)); } } }
     g.putImageData(im, 0, 0); B.W2D = cv; return cv; }
+  /* v501 EO: the Orchard's islands drawn as floating rock (the 2D path, which the garden uses). Each island is baked once a floor into
+     its own picture: a jagged underside of earth and rock (facets, strata, cracks, moss, glowing specks, hanging roots) softened by
+     green mist, and a wild mossy lip round every edge over the void (no ruler-straight line: its silhouette is world noise, so the
+     tiles' square edges are hidden under it). Drawn over the floor, under the props and the pets; soft mist drifts over the keels. */
+  const vn2 = (x, y, s) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), a = hh(xi, yi, s), b = hh(xi + 1, yi, s), c = hh(xi, yi + 1, s), d = hh(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+  const fb2 = (x, y, s) => vn2(x, y, s) * 0.55 + vn2(x * 2.07 + 5.3, y * 2.07 + 1.9, s + 1) * 0.3 + vn2(x * 4.31 + 2.1, y * 4.31 + 7.7, s + 2) * 0.15;
+  const vn1 = (x, s) => { const xi = Math.floor(x), f = x - xi, u = f * f * (3 - 2 * f), a = hh(xi, 7, s), b = hh(xi + 1, 7, s); return a + (b - a) * u; };
+  let MIST = null;
+  function mistSprite() { if (MIST !== null) return MIST; MIST = false; if (typeof document === 'undefined') return MIST; const N = 64, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); if (!g) return MIST;
+    const gr = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2); gr.addColorStop(0, 'rgba(150,232,175,.55)'); gr.addColorStop(0.45, 'rgba(120,210,150,.26)'); gr.addColorStop(1, 'rgba(100,190,135,0)'); g.fillStyle = gr; g.fillRect(0, 0, N, N); MIST = cv; return cv; }
+  function gardenBake(S, B) { if (B.GD !== undefined) return B.GD; B.GD = null; if (typeof document === 'undefined') return null;
+    const M = S.M, I = S.I, G = M.G, MW = M.MW, MH = M.MH, tg = TG(), tb = TB(), BRT = new Set(); for (const d of S.devs || []) if (d.kind === 'bridge' && d.tiles) for (const k of d.tiles) BRT.add(k);
+    const inb = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH, gapT = (x, y) => !inb(x, y) || G[y * MW + x] === tg, floorOf = (x, y) => { if (!inb(x, y)) return -1; const k = y * MW + x; if (G[k] === tg || (G[k] === tb && BRT.has(k))) return -1; const i = I.of ? I.of[k] : -1; return i == null ? -1 : i; };
+    const out = [], lf = lowFx(), now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    const one = i => { const L = I.list[i]; let bx0 = 1e9, bx1 = -1, by0 = 1e9, by1 = -1; const own = new Set();
+      for (const k of (L.tiles || [])) { const x = k % MW, y = (k / MW) | 0; if (floorOf(x, y) !== i) continue; own.add(k); bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by0 = Math.min(by0, y); by1 = Math.max(by1, y); }
+      if (bx1 < 0) return; const wd = bx1 + 1 - bx0, lv = clamp(L.level | 0, 0, 2), isl = (x, y) => inb(x, y) && own.has(y * MW + x);
+      // the keel: under each column's southernmost edge over the void, down to one jagged underside
+      const top = new Float32Array(wd).fill(-1); let yb = 0; for (let x = bx0; x <= bx1; x++) for (let y = by1; y >= by0; y--) if (isl(x, y)) { if (gapT(x, y + 1)) { top[x - bx0] = y + 1; yb = Math.max(yb, y + 1); } break; }
+      const Dk = clamp(0.45 * wd, 3, 8) * (0.8 + 0.15 * lv), xa = bx0 + Math.min(0.45, wd * 0.2), xb = bx1 + 1 - Math.min(0.45, wd * 0.2), kc = (xa + xb) / 2, hw = (xb - xa) / 2 + 0.05, sd0 = i * 131 + 17;   /* (the keel tucked in under the lip's rounded corners) */
+      const PTS = [], step = 0.125; let sx = bx0 - 0.15, tooth = null;
+      const segs = []; for (let x = bx0 - 0.2, j = 0; x < bx1 + 1.2; j++) { const w = 0.32 + 0.7 * hh(j, i, sd0), h = (0.25 + 1.25 * Math.pow(hh(j, i, sd0 + 1), 1.6)); segs.push({ x0: x, x1: x + w, pk: x + w * (0.3 + 0.4 * hh(j, i, sd0 + 2)), h }); x += w; }
+      const toothAt = x => { for (const s of segs) if (x >= s.x0 && x < s.x1) return s.h * (x < s.pk ? (x - s.x0) / (s.pk - s.x0) : (s.x1 - x) / (s.x1 - s.pk)); return 0; };
+      const topAt = x => { const c = clamp(Math.floor(x) - bx0, 0, wd - 1); let v = top[c]; if (v < 0) { for (let d = 1; d < wd && v < 0; d++) { if (c - d >= 0 && top[c - d] >= 0) v = top[c - d]; else if (c + d < wd && top[c + d] >= 0) v = top[c + d]; } } return v < 0 ? yb : v; };
+      const topS = x => { let t = 0, n = 0; for (let d = -1.5; d <= 1.5; d += 0.5) { t += topAt(clamp(x + d, xa, xb)); n++; } return t / n; };   // (the keel follows the edges smoothed, so it has no steps)
+      const botAt = x => { const kx = (x - kc) / hw, prof = Math.pow(Math.max(0, 1 - kx * kx), 0.55), tp = Math.max(topAt(x), topS(x)), base = yb + 0.25 + Dk * prof * (0.75 + 0.5 * vn1(x * 0.7, sd0 + 5)); return Math.max(tp + 0.18, lerp(tp + 0.3, base, ss(0, Math.max(1.2, Math.min(wd * 0.35, Dk * 0.9)), Math.min(x - xa, xb - x))) + toothAt(x) * (0.3 + 0.7 * prof) + (hh(Math.floor(x * 8), i, sd0 + 9) - 0.5) * 0.08); };   /* (the keel tapers to its ends) */
+      let ymax = yb; for (let x = xa; x <= xb + 0.0001; x += step) ymax = Math.max(ymax, botAt(x));
+      const gx0 = bx0 - 2, gy0 = by0 - 2, gx1 = bx1 + 3, gy1 = Math.ceil(ymax + 1.8), tw = gx1 - gx0, th = gy1 - gy0, PX = clamp(Math.floor(Math.sqrt(1.0e6 / (tw * th)) / 4) * 4, 12, 28);   /* (a whole number of pixels to each quarter tile) */
+      const cv = document.createElement('canvas'); cv.width = tw * PX; cv.height = th * PX; const g = cv.getContext('2d'); if (!g) return;
+      const U = v => v * PX, WX = x => (x - gx0) * PX, WY = y => (y - gy0) * PX;
+      // the underside's outline (its top runs along the columns' edges, a hair under the lip)
+      g.beginPath(); g.moveTo(WX(xa), WY(topAt(xa) - 0.06)); for (let c = 0; c < wd; c++) { const x0c = Math.max(xa, bx0 + c), x1c = Math.min(xb, bx0 + c + 1); if (x1c <= x0c) continue; const tp = Math.min(topAt(bx0 + c + 0.5), topAt(Math.max(xa, bx0 + c - 0.5)), topAt(Math.min(xb, bx0 + c + 1.5))) - 0.06; g.lineTo(WX(x0c), WY(tp)); g.lineTo(WX(x1c), WY(tp)); }   /* (a notch in the edge shows the rock behind it, not the void) */
+      const bots = []; for (let x = xb; x >= xa - 0.0001; x -= step) { const b = botAt(x); bots.push([x, b]); g.lineTo(WX(x), WY(b)); } g.closePath();
+      const PK = []; for (let c = 1; c < wd - 1; c++) { const x = bx0 + c; for (let y = by0; y < top[c] - 1; y++) if (isl(x, y) && gapT(x, y + 1)) { let y2 = y + 1; while (y2 < top[c] && gapT(x, y2)) y2++; g.rect(WX(x), WY(y + 1 - 0.06), PX, U(y2 - y - 1 + 0.12)); PK.push([x, y + 1, y2]); } }   /* (the rock under an inner edge too: a cleft between two parts of the island) */
+      g.save(); g.clip();
+      { const gr = g.createLinearGradient(0, WY(yb - 0.6), 0, WY(ymax)); gr.addColorStop(0, '#6E4C34'); gr.addColorStop(0.18, '#523726'); gr.addColorStop(0.5, '#33221A'); gr.addColorStop(0.8, '#21160F'); gr.addColorStop(1, '#170F0A'); g.fillStyle = gr; g.fillRect(WX(bx0 - 1), WY(by0), U(wd + 2), U(ymax - by0 + 1)); }
+      // the rock: chiselled facets (lit ones up and to the left, shadowed ones down and right)
+      const facet = (f, cx, cy) => { const r = 0.18 + 0.5 * hh(f, i, sd0 + 23), n = 3 + Math.floor(hh(f, i, sd0 + 24) * 3), a0 = hh(f, i, sd0 + 25) * TAU;
+        g.beginPath(); for (let q = 0; q < n; q++) { const a = a0 + q / n * TAU + (hh(f, q, sd0 + 26) - 0.5) * 0.9, rr = r * (0.6 + 0.6 * hh(f, q, sd0 + 27)); const px = WX(cx + Math.cos(a) * rr), py = WY(cy + Math.sin(a) * rr * 0.8); if (q) g.lineTo(px, py); else g.moveTo(px, py); } g.closePath();
+        const lit = hh(f, i, sd0 + 28), dk = (cy - yb) / Math.max(1, ymax - yb); g.fillStyle = lit < 0.4 ? `rgba(255,214,170,${(0.1 * (1 - dk * 0.7)).toFixed(3)})` : lit < 0.85 ? `rgba(0,0,0,${(0.16 + 0.12 * dk).toFixed(3)})` : `rgba(120,86,60,${(0.22 * (1 - dk)).toFixed(3)})`; g.fill();
+        if (lit < 0.4) { g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = Math.max(1, PX * 0.03); g.stroke(); } };
+      const area = wd * (ymax - yb + 1), nf = Math.round(area * (lf ? 3 : 5)); for (let f = 0; f < nf; f++) { const cx = bx0 - 0.3 + hh(f, i, sd0 + 21) * (wd + 0.6), b = botAt(clamp(cx, bx0, bx1 + 1)), tpp = topAt(cx); facet(f, cx, tpp + hh(f, i, sd0 + 22) * (b - tpp)); }
+      for (const [x, y1, y2] of PK) for (let f = 0; f < Math.round((y2 - y1) * (lf ? 3 : 5)); f++) facet(9000 + f * 7 + x * 131 + y1, x + hh(f, x, sd0 + 29), y1 + hh(f, y1, sd0 + 30) * (y2 - y1));   /* (the clefts' rock) */
+      // the strata (wavy seams near the top) and the cracks
+      g.lineCap = 'round'; for (let s = 0; s < 3; s++) { const y0 = yb + 0.25 + s * 0.42 + hh(s, i, sd0 + 31) * 0.15; g.strokeStyle = `rgba(0,0,0,${(0.28 - s * 0.06).toFixed(3)})`; g.lineWidth = Math.max(1, PX * 0.035); g.beginPath();
+        for (let x = bx0 - 0.5; x <= bx1 + 1.5; x += 0.25) { const y = y0 + (vn1(x * 1.3, sd0 + 40 + s) - 0.5) * 0.35; if (x === bx0 - 0.5) g.moveTo(WX(x), WY(y)); else g.lineTo(WX(x), WY(y)); } g.stroke();
+        g.strokeStyle = 'rgba(255,220,180,.07)'; g.beginPath(); for (let x = bx0 - 0.5; x <= bx1 + 1.5; x += 0.25) { const y = y0 - 0.05 + (vn1(x * 1.3, sd0 + 40 + s) - 0.5) * 0.35; if (x === bx0 - 0.5) g.moveTo(WX(x), WY(y)); else g.lineTo(WX(x), WY(y)); } g.stroke(); }
+      const ncr = Math.max(2, Math.round(wd * 0.6)); g.strokeStyle = 'rgba(0,0,0,.4)'; for (let q = 0; q < ncr; q++) { let x = bx0 + hh(q, i, sd0 + 51) * wd, y = topAt(x) + 0.2 + hh(q, i, sd0 + 52) * 0.6; const b = botAt(clamp(x, bx0, bx1 + 1)); g.lineWidth = Math.max(1, PX * 0.04); g.beginPath(); g.moveTo(WX(x), WY(y));
+        for (let s = 0; s < 6 && y < b - 0.2; s++) { x += (hh(q, s, sd0 + 53) - 0.5) * 0.5; y += 0.2 + hh(q, s, sd0 + 54) * 0.35; g.lineTo(WX(x), WY(y)); } g.stroke(); }
+      // the light: lit from the left, the right side and the deep in shadow
+      { const gr = g.createLinearGradient(WX(bx0), 0, WX(bx1 + 1), 0); gr.addColorStop(0, 'rgba(255,224,180,.08)'); gr.addColorStop(0.45, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = gr; g.fillRect(WX(bx0 - 1), WY(by0), U(wd + 2), U(ymax - by0 + 1)); }
+      // moss along the top of the face, with drips hanging from it, and glowing specks
+      for (let x = bx0; x < bx1 + 1; x += 0.2) { const tp = topAt(x), m = fb2(x * 1.7, i * 3.1, sd0 + 61); if (m < 0.38) continue; const hgt = 0.12 + (m - 0.38) * 1.2; g.fillStyle = `rgba(70,128,58,${(0.5 + 0.3 * m).toFixed(3)})`; g.beginPath(); g.ellipse(WX(x + 0.1), WY(tp + hgt * 0.4), U(0.17), U(hgt * 0.6), 0, 0, TAU); g.fill();
+        if (hh(Math.floor(x * 5), i, sd0 + 62) < 0.32) { const L2 = 0.25 + hh(Math.floor(x * 5), i, sd0 + 63) * 0.8, xx = x + 0.1; g.strokeStyle = 'rgba(80,140,64,.75)'; g.lineWidth = Math.max(1, PX * 0.05); g.beginPath(); g.moveTo(WX(xx), WY(tp + 0.1)); g.quadraticCurveTo(WX(xx + 0.06), WY(tp + L2 * 0.6), WX(xx - 0.03), WY(tp + L2)); g.stroke(); } }
+      const nsp = Math.round(wd * (lf ? 1.2 : 2.4)); for (let q = 0; q < nsp; q++) { const x = bx0 + hh(q, i, sd0 + 71) * wd, b = botAt(x), tp = topAt(x), y = tp + 0.15 + hh(q, i, sd0 + 72) * (b - tp - 0.3) * 0.7, r = 0.03 + 0.04 * hh(q, i, sd0 + 73);
+        const gr = g.createRadialGradient(WX(x), WY(y), 0, WX(x), WY(y), U(r * 4)); gr.addColorStop(0, 'rgba(184,245,200,.5)'); gr.addColorStop(1, 'rgba(184,245,200,0)'); g.fillStyle = gr; g.fillRect(WX(x) - U(r * 4), WY(y) - U(r * 4), U(r * 8), U(r * 8)); g.fillStyle = '#D8FFE4'; g.beginPath(); g.arc(WX(x), WY(y), U(r), 0, TAU); g.fill(); }
+      // the green mist gathering over the lower rock
+      { const gr = g.createLinearGradient(0, WY(yb + 0.4), 0, WY(ymax)); gr.addColorStop(0, 'rgba(120,210,150,0)'); gr.addColorStop(0.6, 'rgba(120,210,150,.12)'); gr.addColorStop(1, 'rgba(140,228,170,.3)'); g.fillStyle = gr; g.fillRect(WX(bx0 - 1), WY(yb), U(wd + 2), U(ymax - yb + 1)); }
+      for (const [x, y1, y2] of PK) { const gr = g.createLinearGradient(0, WY(y1), 0, WY(y1 + 1.8)); gr.addColorStop(0, 'rgba(12,7,5,0)'); gr.addColorStop(0.5, 'rgba(12,7,5,.55)'); gr.addColorStop(1, 'rgba(14,20,14,.88)'); g.fillStyle = gr; g.fillRect(WX(x), WY(y1), PX, U(y2 - y1));
+        const gm = g.createLinearGradient(0, WY(y1 + 0.6), 0, WY(y1 + 2.4)); gm.addColorStop(0, 'rgba(120,210,150,0)'); gm.addColorStop(1, 'rgba(130,220,160,.22)'); g.fillStyle = gm; g.fillRect(WX(x), WY(y1), PX, U(y2 - y1)); }   /* (a cleft falls away into the dark and the mist) */
+      g.restore();
+      // the roots hanging from the tips, and the mist that softens the jagged underside
+      g.lineCap = 'round'; for (let q = 0; q < bots.length; q += 2) { const [x, b] = bots[q]; if (hh(q, i, sd0 + 81) > 0.3) continue; const L2 = 0.3 + 1.0 * hh(q, i, sd0 + 82), sw = (hh(q, i, sd0 + 83) - 0.5) * 0.6; g.strokeStyle = 'rgba(74,48,30,.9)'; g.lineWidth = Math.max(1, PX * (0.03 + 0.03 * hh(q, i, sd0 + 84)));
+        g.beginPath(); g.moveTo(WX(x), WY(b - 0.05)); g.bezierCurveTo(WX(x + sw), WY(b + L2 * 0.35), WX(x - sw), WY(b + L2 * 0.7), WX(x + sw * 0.5), WY(b + L2)); g.stroke(); if (hh(q, i, sd0 + 85) < 0.4) { g.fillStyle = 'rgba(184,245,200,.75)'; g.beginPath(); g.arc(WX(x + sw * 0.5), WY(b + L2), U(0.035), 0, TAU); g.fill(); } }
+      for (let q = 0; q < bots.length; q += 3) { const [x, b] = bots[q], r = 0.7 + 0.8 * hh(q, i, sd0 + 91), y = b - 0.25 + (hh(q, i, sd0 + 92) - 0.3) * 0.6; const gr = g.createRadialGradient(WX(x), WY(y), 0, WX(x), WY(y), U(r)); gr.addColorStop(0, 'rgba(150,232,175,.24)'); gr.addColorStop(0.5, 'rgba(125,215,155,.1)'); gr.addColorStop(1, 'rgba(110,200,140,0)'); g.fillStyle = gr; g.fillRect(WX(x - r), WY(y - r), U(r * 2), U(r * 2)); }
+      // nothing of the underside or its mist over any floor (its own, a nearer island's, a bridge): the abyss only
+      g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; for (let y = gy0; y < gy1; y++) for (let x = gx0; x < gx1; x++) if (!gapT(x, y)) g.fillRect(WX(x), WY(y), PX, PX); g.globalCompositeOperation = 'source-over';
+      // the wild lip: a band of moss whose outer edge is world noise (it overhangs the void by up to half a tile, tufted) and whose
+      // inner edge melts into the floor; a dark earth rim under its silhouette
+      const W = cv.width, H = cv.height, im = g.getImageData(0, 0, W, H), D = im.data, ip = 1 / PX;
+      // (a smooth field of the island's tiles: its contours round every corner and cut across every staircase, so the lip follows the
+      //  island's shape, not its grid)
+      // (the tiles round it as a grid: 1 its floor, 2 the void, 0 anything else; and a smooth field of its floor, laid at a quarter
+      //  tile: the field's contours round every corner and cut across every staircase, so the lip follows the island's shape, not its grid)
+      const OM = 3, OW = tw + OM * 2, OH = th + OM * 2, OCC = new Uint8Array(OW * OH); for (let y = 0; y < OH; y++) for (let x = 0; x < OW; x++) { const wx = gx0 - OM + x, wy = gy0 - OM + y; OCC[y * OW + x] = isl(wx, wy) ? 1 : gapT(wx, wy) ? 2 : 0; }
+      const oc = (x, y) => OCC[(y - gy0 + OM) * OW + x - gx0 + OM], FS = 4, FW = tw * FS + 1, FH = th * FS + 1, FG = new Float32Array(FW * FH), NG = new Float32Array(FW * FH), RG = new Float32Array(FW * FH), TG2 = new Float32Array(FW * FH), KR2 = 1.6 * 1.6;
+      for (let j = 0; j < FH; j++) for (let k = 0; k < FW; k++) { const x = gx0 + k / FS, y = gy0 + j / FS, fx = Math.floor(x), fy = Math.floor(y); let s = 0, w = 0;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const cx = fx + dx + 0.5 - x, cy = fy + dy + 0.5 - y, d2 = (cx * cx + cy * cy) / KR2; if (d2 >= 1) continue; const q = (1 - d2) * (1 - d2); if (oc(fx + dx, fy + dy) === 1) s += q; w += q; }
+        const o = j * FW + k; FG[o] = w ? s / w : 0; if (FG[o] > 0.005 && FG[o] < 0.995) { NG[o] = fb2(x * 1.3, y * 1.3, 301) * 0.45 + fb2(x * 0.5 + 9.1, y * 0.5 + 4.3, 331) * 0.55; RG[o] = fb2(x * 2.1 + 40, y * 2.1, 311); TG2[o] = fb2(x * 0.9 + 11, y * 0.9 + 3, 321); } }
+      let BO = 0, BU = 0, BV = 0; const bil = A => (A[BO] * (1 - BU) + A[BO + 1] * BU) * (1 - BV) + (A[BO + FW] * (1 - BU) + A[BO + FW + 1] * BU) * BV;
+      for (let ty = gy0; ty < gy1; ty++) for (let tx = gx0; tx < gx1; tx++) { const ot = oc(tx, ty); if (ot === 0) continue; const me = ot === 1;
+        let adj = false; for (let dy = -1; dy <= 1 && !adj; dy++) for (let dx = -1; dx <= 1; dx++) if (oc(tx + dx, ty + dy) === (me ? 2 : 1)) { adj = true; break; }
+        if (!adj) { if (me) continue; let mf = 0; const k0 = (tx - gx0) * FS, j0 = (ty - gy0) * FS; for (let j = j0; j <= j0 + FS && j < FH; j++) for (let k = k0; k <= k0 + FS && k < FW; k++) mf = Math.max(mf, FG[j * FW + k]); if (mf < 0.06) continue; }
+        const BS = PX / FS, k0 = (tx - gx0) * FS, j0 = (ty - gy0) * FS, NB = []; if (adj) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (oc(tx + dx, ty + dy) === (me ? 2 : 1)) NB.push(tx + dx, ty + dy);   /* (the squares across the edge, to measure to) */
+        for (let cj = 0; cj < FS; cj++) for (let ck = 0; ck < FS; ck++) { const o0 = (j0 + cj) * FW + k0 + ck, cm = Math.max(FG[o0], FG[o0 + 1], FG[o0 + FW], FG[o0 + FW + 1]); if (!adj && cm < 0.06) continue;   /* (a block of the void too far out for any moss) */
+        BO = o0; for (let py = cj * BS; py < (cj + 1) * BS; py++) { const y = ty + (py + 0.5) * ip; BV = (py - cj * BS + 0.5) / BS; for (let px = ck * BS; px < (ck + 1) * BS; px++) { const x = tx + (px + 0.5) * ip;
+          BU = (px - ck * BS + 0.5) / BS; const F = bil(FG); if (!adj && F < 0.06) continue;
+          let sd = 9; if (adj) { for (let q = 0; q < NB.length; q += 2) { const nx = NB[q], ny = NB[q + 1], ex = x < nx ? nx - x : x > nx + 1 ? x - nx - 1 : 0, ey = y < ny ? ny - y : y > ny + 1 ? y - ny - 1 : 0, d = ex * ex + ey * ey; if (d < sd) sd = d; } sd = Math.sqrt(sd); }
+          if (me) { if (sd > 0.6 && F > 0.9) continue; sd = -sd; } else if (sd > 0.3 && F < 0.03) continue;
+          const n1 = me ? 0 : bil(NG), n3 = me ? 0 : vn2(x * 21, y * 21, 309);
+          let r, gg, b, a;
+          if (!me) { const n2 = vn2(x * 9, y * 9, 307), nO = 0.02 + 0.16 * n1 + 0.05 * n3, tO = 0.5 - 0.46 * ss(0.28, 0.72, n1) - 0.16 * Math.abs(n2 - 0.5) - 0.06 * n3,   /* (wide lobes, crags and tufts) */ eF = 0.9 * ip;
+            const am = Math.max(1 - ss(nO - 0.8 * ip, nO + 0.8 * ip, sd), ss(tO - eF, tO + eF, F)), rim = Math.max(1 - ss(nO, nO + 0.1, sd), ss(tO - 0.07, tO, F));
+            if (am < 0.02) { if (rim < 0.02) continue; r = 22; gg = 14; b = 10; a = 0.82 * rim * rim; }
+            else { const q = Math.max(nO - sd, (F - tO) * 1.7), tx2 = vn2(x * 5.3, y * 5.3, 313), sp = vn2(x * 13, y * 13, 317); r = lerp(34, 92, tx2); gg = lerp(62, 150, tx2); b = lerp(30, 70, tx2); if (sp > 0.78) { r += 40; gg += 50; b += 30; }
+              const dk = lerp(0.42, 1, ss(0, 0.08, q)); r *= dk; gg *= dk; b *= dk; if (q > 0.08 && q < 0.15) { r += 16; gg += 24; b += 10; }
+              if (hh(Math.floor(x * 16), Math.floor(y * 16), 319) > 0.985 && q > 0.06) { r = 216; gg = 255; b = 228; }
+              a = am + (1 - am) * 0.82 * rim * rim; r = (r * am + 22 * (a - am)) / a; gg = (gg * am + 14 * (a - am)) / a; b = (b * am + 10 * (a - am)) / a; } }
+          else { const rI = 0.05 + 0.3 * ss(0.25, 0.75, bil(RG)), tI = 0.55 + 0.42 * ss(0.25, 0.75, bil(TG2));
+            a = Math.max(ss(-rI, -rI + 0.08, sd), 1 - ss(tI - 0.07, tI, F)); if (a < 0.02) continue;
+            const tx2 = vn2(x * 5.3, y * 5.3, 313), sp = vn2(x * 13, y * 13, 317); r = lerp(34, 92, tx2); gg = lerp(62, 150, tx2); b = lerp(30, 70, tx2); if (sp > 0.78) { r += 40; gg += 50; b += 30; }
+            if (hh(Math.floor(x * 16), Math.floor(y * 16), 319) > 0.985) { r = 216; gg = 255; b = 228; } a *= 0.97; }
+          const o = ((ty - gy0) * PX + py) * W * 4 + ((tx - gx0) * PX + px) * 4, a0 = D[o + 3] / 255, ao = a + a0 * (1 - a);
+          const ka = a0 * (1 - a); D[o] = (r * a + D[o] * ka) / ao; D[o + 1] = (gg * a + D[o + 1] * ka) / ao; D[o + 2] = (b * a + D[o + 2] * ka) / ao; D[o + 3] = ao * 255;   /* (a clamped array rounds) */ } } } }
+      g.putImageData(im, 0, 0);
+      // the mist's drifting puffs (anchors under the keel, each kept clear of any floor)
+      const MA = []; for (let q = 0; q < bots.length; q += Math.max(3, Math.round(bots.length / (lf ? 4 : 8)))) { const [x, b] = bots[q]; const y = b - 0.2, r0 = 1.1 + 0.7 * hh(q, i, sd0 + 95); let r = r0;
+        for (let yy = Math.floor(y - r0); yy <= Math.floor(y + r0); yy++) for (let xx = Math.floor(x - r0); xx <= Math.floor(x + r0); xx++) if (!gapT(xx, yy)) { const ex = Math.max(xx - x, 0, x - xx - 1), ey = Math.max(yy - y, 0, y - yy - 1); r = Math.min(r, Math.hypot(ex, ey)); }
+        if (r > 0.5) MA.push({ x, y, r, ph: hh(q, i, sd0 + 96) * TAU }); }
+      out.push({ i, cv, gx0, gy0, tw, th, yb, MA }); out.sort((p, q) => p.yb - q.yb); };
+    // (baked a few at a time: the islands nearest the pet first, the rest over the next frames, each frame's share kept short)
+    const me = S.X && S.X.me, cen = i => { const t = I.list[i].tiles || []; let sx = 0, sy = 0; for (const k of t) { sx += k % MW; sy += (k / MW) | 0; } return t.length ? [sx / t.length, sy / t.length] : [0, 0]; },
+      pend = I.list.map((L, i) => i).sort((p, q) => { if (!me) return p - q; const a = cen(p), b = cen(q); return Math.hypot(a[0] - me.x, a[1] - me.y) - Math.hypot(b[0] - me.x, b[1] - me.y); });
+    const GD = { out, pend, ms: 0, step(budget) { const t1 = now(); let n = 0; while (this.pend.length && (n === 0 || now() - t1 < budget)) { one(this.pend.shift()); n++; } this.ms += now() - t1; STATS.gdMs = Math.round(this.ms * 10) / 10; return this.out; } };
+    B.GD = GD; return GD; }
+  function garden2D(c, X, S, B, T, W, Hh, ox, oy) { const G0 = gardenBake(S, B); if (!G0) return false; const GD = G0.pend.length ? G0.step(10) : G0.out; c.imageSmoothingEnabled = true;
+    for (const d of GD) { const x0 = ox + d.gx0 * T, y0 = oy + d.gy0 * T, w = d.tw * T, h = d.th * T; if (x0 > W || y0 > Hh || x0 + w < 0 || y0 + h < 0) continue; c.drawImage(d.cv, x0, y0, w, h); }
+    const sp = mistSprite(); if (sp) { const t = X.g ? X.g.t || 0 : 0, mv = still() ? 0 : 1;
+      for (const d of GD) for (const m of d.MA) { const dx = Math.sin(t * 0.21 + m.ph) * 0.35 * mv, dy = Math.sin(t * 0.13 + m.ph * 1.7) * 0.12 * mv, r = m.r * (0.9 + 0.1 * Math.sin(t * 0.3 + m.ph)) * T, px = ox + (m.x + dx) * T, py = oy + (m.y + dy) * T; if (!onScr(X, px, py, r)) continue;
+        c.globalAlpha = 0.55 + 0.25 * Math.sin(t * 0.4 + m.ph * 2) * mv; c.drawImage(sp, px - r, py - r * 0.7, r * 2, r * 1.4); } c.globalAlpha = 1; }
+    return true; }
   function ground2D(c, X) { if (off()) return; const S = cur(X); if (!S) { BK = null; return; } if (live(X)) return; const B = bake(S); if (!B) return; setLand(S); tick(S); STATS.g2d++; const T = X.Tz(), W = X.W(), Hh = X.H(), ox = X.sx(0), oy = X.sy(0), MW = B.MW;
     c.save(); try {
       // the wash: the shadow and the haze (v492 WV: baked once into a small picture, 4 px a tile, bilinear in each tile and laid smoothed:
@@ -507,7 +628,7 @@ var STORM_ISLES_GL = (() => {
       { const WC = wash2D(B); if (WC) { const tx0 = Math.max(0, Math.floor(-ox / T)), ty0 = Math.max(0, Math.floor(-oy / T)), tx1 = Math.min(MW, Math.ceil((W - ox) / T) + 1), ty1 = Math.min(B.MH, Math.ceil((Hh - oy) / T) + 1);
         if (tx1 > tx0 && ty1 > ty0) { c.imageSmoothingEnabled = true; c.drawImage(WC, tx0 * 4, ty0 * 4, (tx1 - tx0) * 4, (ty1 - ty0) * 4, ox + tx0 * T, oy + ty0 * T, (tx1 - tx0) * T, (ty1 - ty0) * T); } } }
       // the footing (v493 WV, as the GPU's): stone under the cornice down to the island's base line, then one rounded keel fading into the deep
-      for (const r of B.runs) { const X0 = X.sx(r.x0), X1 = X.sx(r.x1 + 1), Yt = X.sy(r.y + 1 + TOP), full = r.kb + 0.35 + r.D; if (X1 < 0 || X0 > W || Yt > Hh || Yt + full * T < 0) continue;
+      if (S.I.land === 'garden' && garden2D(c, X, S, B, T, W, Hh, ox, oy)) { /* v501 EO: the Orchard's floating rock */ } else for (const r of B.runs) { const X0 = X.sx(r.x0), X1 = X.sx(r.x1 + 1), Yt = X.sy(r.y + 1 + TOP), full = r.kb + 0.35 + r.D; if (X1 < 0 || X0 > W || Yt > Hh || Yt + full * T < 0) continue;
         const gr = c.createLinearGradient(0, Yt, 0, Yt + full * T), kf = clamp(r.kb / full, 0, 0.9); gr.addColorStop(0, K2('#36404E')); gr.addColorStop(kf, K2('#232A36')); gr.addColorStop(Math.min(0.97, kf + (1 - kf) * 0.45), rgba(CLHAZE, 0.75)); gr.addColorStop(1, rgba(CLHAZE, 0)); c.fillStyle = gr;
         c.beginPath(); c.moveTo(X0, Yt); c.lineTo(X1, Yt); const nn = Math.max(2, Math.round((r.x1 + 1 - r.x0) * 3));
         for (let j = nn; j >= 0; j--) { const wx = r.x0 + (r.x1 + 1 - r.x0) * j / nn, kx = (wx - r.kcx) / r.khw, prof = Math.pow(Math.max(0, 1 - kx * kx), 0.6), e = Math.min((r.fl & 1) ? wx - r.x0 : 9, (r.fl & 2) ? r.x1 + 1 - wx : 9);
