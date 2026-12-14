@@ -102,6 +102,7 @@ const PET_HANG = (() => {
   // how far into the hang the pet is: reaching up in the boarding leap, the ride's board, the slide, letting go in the drop
   function weight(me) {
     if (!me || me.dead || off()) return 0; const R = me.ride, C = CI(), Z = (C && C.ZIP) || {};
+    if (R && R.kind === 'zoom' && R.seed) { if (R.ph === 'enter') return sm(R.t / ((R.en || 0.5) * 0.85)); if (R.ph === 'zoom') return 1; if (R.ph === 'exit') return 1 - sm(R.t / ((R.ex || 0.5) * 0.7)); return 0; }   // v502 EO: hanging under the dandelion's puff
     if (R) { if (R.kind !== 'zip') return 0; if (R.ph === 'board') return sm(R.t / ((Z.board || 0.36) * 0.85)); if (R.ph === 'slide') return 1; if (R.ph === 'drop') return 1 - sm(R.t / ((Z.drop || 0.32) * 0.7)); return 0; }
     const J = me.jump; if (J && J.kind === 'leap' && J.z1 > 0 && C) { const S = C.cur(); if (S) for (const d of S.devs) if (d.kind === 'zip' && ((d.a.tx === J.x1 && d.a.ty === J.y1) || (d.b.tx === J.x1 && d.b.ty === J.y1))) return sm((J.t / (J.dur || 0.36) - 0.15) / 0.75); }
     return 0; }
@@ -112,7 +113,7 @@ const PET_HANG = (() => {
   function zip(pose, me, T, h, fl) {
     const w = weight(me); if (!(w > 0.001) || !pose || !(h > 0)) return pose;
     const R = me.ride, rm = typeof reduceMotion !== 'undefined' && !!reduceMotion;
-    pose.hang = w; pose.hangGy = (T * 0.18 - (fl || 0) + gripZ(me) * T) / h; pose.hangSw = (R && R.kind === 'zip' ? R.sway || 0 : 0) * (me.face < 0 ? -1 : 1); pose.hangKick = rm ? 0 : 1;
+    pose.hang = w; pose.hangGy = (T * 0.18 - (fl || 0) + gripZ(me) * T) / h; pose.hangSw = (R && (R.kind === 'zip' || R.seed) ? R.sway || 0 : 0) * (me.face < 0 ? -1 : 1); pose.hangKick = rm ? 0 : 1;
     pose.yaw = 0; pose.cast = 0; return pose; }
   // 20zzk3e's trolley: the bar's half-length and the gaps under the paws (px along the bar from its middle), while the pet hangs
   function bar(T) { const L = LAST; if (!L || now() - L.ts > 700 || off()) return null; const full = L.hx + L.pr + T * 0.07, half = lerp(T * 0.2, Math.max(T * 0.2, full), sm(L.w / 0.6)), cap = T * 0.035;   // (cap: the rod's round end)

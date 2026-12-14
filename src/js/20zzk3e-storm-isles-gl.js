@@ -75,6 +75,9 @@ var STORM_ISLES_GL = (() => {
       c2: { '#3A4250': '#1A1428', '#262C36': '#0E0A18', '#5A6474': '#2E2448', '#1E242E': '#08060E', '#C8743E': '#9C90C8', '#2A2E36': '#120E1C', '#D8A84E': '#C8C4DC', '#E8C060': '#E4E0F4', '#7A4424': '#7A6AA8', '#36404E': '#221A36', '#232A36': '#120C20' } },
     garden: { i: 3, glow: '#B8F5C8', hi: '#F2FFE8', spark: '#E8FFC8', haze: '#6A4E86', cl: '#1E0F26', zoom: '#B8F5C8',   // v500 EO: the Egg Orchard: earth, roots, glowing moss
       c2: { '#3A4250': '#5A3A2A', '#262C36': '#3A2418', '#5A6474': '#7A5236', '#1E242E': '#2A180E', '#C8743E': '#6FBF6A', '#2A2E36': '#3A2A1E', '#D8A84E': '#F2D8A1', '#E8C060': '#FFE9B8', '#7A4424': '#4C8A3E', '#36404E': '#4A3020', '#232A36': '#2A1A12' } } };
+  PALS.garden2 = Object.assign({}, PALS.garden, { glow: '#A8FFF0', hi: '#EFFFFC', spark: '#E0FFF6', zoom: '#A8FFF0' });   // v502 EO: the Glassless Conservatory (islands in purple water)
+  PALS.garden3 = Object.assign({}, PALS.garden, { glow: '#AFC6FF', hi: '#EEF3FF', spark: '#DCE6FF', haze: '#4E5A96', cl: '#0E1430', zoom: '#EAF2FF' });   // v502 EO: the Thorn Walks
+  const isGL = l => l === 'garden' || l === 'garden2' || l === 'garden3';   // v502 EO: the garden's three lands
   let PL = PALS.storm, PI = 0;
   const K2 = h => (PL.c2 && PL.c2[h]) || h;
   const landOf = S => { const I = S && S.I; if (I && I.land && PALS[I.land]) return I.land; const b = S && S.X && S.X.F && S.X.F.biome; return b === 'cathlight' ? 'light' : b === 'cathdark' ? 'dark' : 'storm'; };
@@ -471,12 +474,12 @@ var STORM_ISLES_GL = (() => {
   /* ======================= the two passes ======================= */
   function ground(Q, X) { if (off() || (HAS_W && window.__WV_GL === 0)) return 0; const S = cur(X); if (!S) { BK = null; return 0; } const B = bake(S); if (!B) return 0; setLand(S); tick(S); STATS.frames++;
     const T = X.Tz(); let n = layWash(Q, X, B) + layCliffs(Q, X, B);
-    const gd = S.I.land === 'garden';   // v500 EO: (the Orchard's bridges are the garden's own, without legs)
+    const gd = isGL(S.I.land);   // v500 EO: (the Orchard's bridges are the garden's own, without legs)
     for (const dev of S.devs) if (dev.kind === 'bridge' && !gd) n += bridgeSpan(Q, X, S, dev, T) + stairs(Q, X, S, dev, T);   /* v492 WV: the span, then its treads */
     { const R = ride(S), me = X.me; if (R && R.kind === 'launch' && R.ph === 'fly' && me) { const z = me.z || 0, k = clamp(z / 3, 0, 1); Q.sshadow(X.sx(me.x + z * 0.08), X.sy(me.y + z * 0.05), T * (0.42 + 0.25 * k), T * (0.17 + 0.1 * k), 0.4 - 0.12 * k, '#020306'); n++; } }   // (the pet's shadow far below it in flight)
     for (const dev of S.devs) { if (dev.g) { /* v500 EO: the Orchard's devices: gardenGlow */ } else if (dev.kind === 'zip') { n += cableShadow(Q, X, dev, T); for (const E of [dev.a, dev.b]) { n += plinth(Q, X, E, T); if (towerPass(S, dev, E) === 'g') { n += tower(Q, X, S, dev, E, T); STATS.towersG++; } } }
       else if (dev.kind === 'launch') { n += pad(Q, X, S, dev, dev.a, T) + pad(Q, X, S, dev, dev.b, T); n += padLight(Q, X, S, dev, dev.a, T) + padLight(Q, X, S, dev, dev.b, T); }
-      else if (dev.kind === 'zoom') { n += zoomShadow(Q, X, dev, T); for (const E of [dev.a, dev.b]) { n += gatePlinth(Q, X, E, T); if (towerPass(S, dev, E) === 'g') { n += gateRing(Q, X, S, dev, E, T) + gateLight(Q, X, S, dev, E, T); } } } }
+      else if (dev.kind === 'zoom' && !dev.g) { n += zoomShadow(Q, X, dev, T); for (const E of [dev.a, dev.b]) { n += gatePlinth(Q, X, E, T); if (towerPass(S, dev, E) === 'g') { n += gateRing(Q, X, S, dev, E, T) + gateLight(Q, X, S, dev, E, T); } } } }
     for (const dev of S.devs) if (dev.kind === 'zip' && !dev.g) for (const E of [dev.a, dev.b]) n += boardRing(Q, X, S, dev, E, T);
     if (gd) n += gardenGlow(Q, X, S, T);
     n += throwers(Q, X, S, T);   /* v492 WV: the Crypt's throwers */
@@ -484,10 +487,10 @@ var STORM_ISLES_GL = (() => {
   function boardRing(Q, X, S, dev, E, T) { const st = dev.st || {}, busy = st.mode === 'ride' || st.mode === 'call', ch = clamp(E === dev.a ? st.chA || 0 : st.chB || 0, 0, 1), bx = X.sx(E.x), by = X.sy(E.y); if (!onScr(X, bx, by, T * 2)) return 0; Q.quad(1113, bx, by, T * 0.62, 0, 0, T * 0.38, GOLD, busy ? 0.55 : 0.85, 10 + ch, E.tx * 0.37, 0); return 1; }
   function over(Q, X) { if (off() || (HAS_W && window.__WV_GL === 0)) return 0; const S = cur(X); if (!S || !BK) return 0; setLand(S); const T = X.Tz(); let n = 0;
     for (const dev of S.devs) if (dev.kind === 'zip' && !dev.g) for (const E of [dev.a, dev.b]) if (towerPass(S, dev, E) === 'o') { n += tower(Q, X, S, dev, E, T); STATS.towersO++; }
-    for (const dev of S.devs) if (dev.kind === 'zoom') { for (const E of [dev.a, dev.b]) if (towerPass(S, dev, E) === 'o') n += gateRing(Q, X, S, dev, E, T) + gateLight(Q, X, S, dev, E, T); n += zoomTube(Q, X, S, dev, T) + zoomRide(Q, X, S, dev, T); }
+    for (const dev of S.devs) if (dev.kind === 'zoom' && !dev.g) { for (const E of [dev.a, dev.b]) if (towerPass(S, dev, E) === 'o') n += gateRing(Q, X, S, dev, E, T) + gateLight(Q, X, S, dev, E, T); n += zoomTube(Q, X, S, dev, T) + zoomRide(Q, X, S, dev, T); }
     for (const dev of S.devs) if (dev.kind === 'zip' && !dev.g) { n += cable(Q, X, S, dev, T); n += trolley(Q, X, S, dev, T); }
     for (const dev of S.devs) if (dev.kind === 'zip' && !dev.g) { for (const E of [dev.a, dev.b]) n += towerLight(Q, X, S, dev, E, T); n += trolleyLight(Q, X, S, dev, T); } else if (dev.kind === 'launch') n += trail(Q, X, S, dev, T);
-    if (S.I.land === 'garden') n += gardenOver(Q, X, S, T);   // v500 EO
+    if (isGL(S.I.land)) n += gardenOver(Q, X, S, T);   // v500 EO
     n += leapArc(Q, X, S, T) + sparksBursts(Q, X, T) + throwerLight(Q, X, S, T) /* v492 WV */; STATS.light = n; return n; }
   let HOOKED = false;
   function hook() { if (HOOKED) return true; const C = CP(); if (!C || !C.onGround || !C.onOver) return false; HOOKED = true; C.onGround.push((Q, X) => ground(Q, X)); C.onOver.push((Q, X) => over(Q, X)); return true; }
@@ -507,25 +510,32 @@ var STORM_ISLES_GL = (() => {
   const vn2 = (x, y, s) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), a = hh(xi, yi, s), b = hh(xi + 1, yi, s), c = hh(xi, yi + 1, s), d = hh(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
   const fb2 = (x, y, s) => vn2(x, y, s) * 0.55 + vn2(x * 2.07 + 5.3, y * 2.07 + 1.9, s + 1) * 0.3 + vn2(x * 4.31 + 2.1, y * 4.31 + 7.7, s + 2) * 0.15;
   const vn1 = (x, s) => { const xi = Math.floor(x), f = x - xi, u = f * f * (3 - 2 * f), a = hh(xi, 7, s), b = hh(xi + 1, 7, s); return a + (b - a) * u; };
-  let MIST = null;
-  function mistSprite() { if (MIST !== null) return MIST; MIST = false; if (typeof document === 'undefined') return MIST; const N = 64, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); if (!g) return MIST;
-    const gr = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2); gr.addColorStop(0, 'rgba(150,232,175,.55)'); gr.addColorStop(0.45, 'rgba(120,210,150,.26)'); gr.addColorStop(1, 'rgba(100,190,135,0)'); g.fillStyle = gr; g.fillRect(0, 0, N, N); MIST = cv; return cv; }
+  /* v502 EO: each garden land's matter for the islands: the Orchard's earth and green moss; the Conservatory's wet jade bank, its foot in
+     the purple water (water: no keel, no roots, no mist); the Thorn Walks' blue slate, blue-teal moss and pale blue mist */
+  const GPAL = {
+    garden: { earth: ['#6E4C34', '#523726', '#33221A', '#21160F', '#170F0A'], facet: [255, 214, 170], fdk: [120, 86, 60], moss: [70, 128, 58], drip: [80, 140, 64], speck: [184, 245, 200], speckC: '#D8FFE4', mist: [120, 210, 150], mist2: [140, 228, 170], mist3: [150, 232, 175], cleft: [14, 20, 14], root: [74, 48, 30], lip0: [34, 62, 30], lip1: [92, 150, 70], lipB: [40, 50, 30], hl: [16, 24, 10], rim: [22, 14, 10], spark: [216, 255, 228], light: [255, 224, 180], seam: [255, 220, 180] },
+    garden2: { water: true, earth: ['#35584C', '#284438', '#1C3029', '#13211C', '#0C1612'], facet: [200, 255, 232], fdk: [60, 104, 88], moss: [40, 122, 100], drip: [52, 140, 116], speck: [168, 255, 240], speckC: '#E0FFF8', mist: [170, 140, 235], mist2: [190, 160, 245], mist3: [190, 160, 245], cleft: [24, 14, 44], root: [30, 52, 44], lip0: [22, 62, 56], lip1: [82, 172, 150], lipB: [30, 50, 44], hl: [10, 24, 20], rim: [10, 22, 20], spark: [222, 255, 246], light: [200, 255, 236], seam: [200, 255, 236] },
+    garden3: { earth: ['#4E5880', '#384062', '#272D4A', '#191D33', '#101320'], facet: [200, 216, 255], fdk: [72, 82, 124], moss: [52, 94, 152], drip: [64, 110, 172], speck: [175, 198, 255], speckC: '#E6EEFF', mist: [140, 170, 240], mist2: [160, 190, 255], mist3: [170, 196, 255], cleft: [10, 12, 26], root: [36, 42, 72], lip0: [26, 44, 92], lip1: [96, 142, 214], lipB: [40, 50, 90], hl: [12, 18, 30], rim: [12, 14, 28], spark: [226, 236, 255], light: [200, 216, 255], seam: [200, 216, 255] } };
+  const rgbS = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${typeof a === 'number' ? a.toFixed(3) : a})`;
+  const MIST = {};
+  function mistSprite(land) { const P = GPAL[land] || GPAL.garden, key = land in GPAL ? land : 'garden'; if (MIST[key] !== undefined) return MIST[key]; MIST[key] = false; if (typeof document === 'undefined') return false; const N = 64, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); if (!g) return false;
+    const gr = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2); gr.addColorStop(0, rgbS(P.mist3, 0.55)); gr.addColorStop(0.45, rgbS(P.mist, 0.26)); gr.addColorStop(1, rgbS(P.mist, 0)); g.fillStyle = gr; g.fillRect(0, 0, N, N); MIST[key] = cv; return cv; }
   function gardenBake(S, B) { if (B.GD !== undefined) return B.GD; B.GD = null; if (typeof document === 'undefined') return null;
     const M = S.M, I = S.I, G = M.G, MW = M.MW, MH = M.MH, tg = TG(), tb = TB(), BRT = new Set(); for (const d of S.devs || []) if (d.kind === 'bridge' && d.tiles) for (const k of d.tiles) BRT.add(k);
     const inb = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH, gapT = (x, y) => !inb(x, y) || G[y * MW + x] === tg, floorOf = (x, y) => { if (!inb(x, y)) return -1; const k = y * MW + x; if (G[k] === tg || (G[k] === tb && BRT.has(k))) return -1; const i = I.of ? I.of[k] : -1; return i == null ? -1 : i; };
-    const out = [], lf = lowFx(), now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    const out = [], lf = lowFx(), PG = GPAL[I.land] || GPAL.garden, WTR = !!PG.water, now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
     const one = i => { const L = I.list[i]; let bx0 = 1e9, bx1 = -1, by0 = 1e9, by1 = -1; const own = new Set();
       for (const k of (L.tiles || [])) { const x = k % MW, y = (k / MW) | 0; if (floorOf(x, y) !== i) continue; own.add(k); bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by0 = Math.min(by0, y); by1 = Math.max(by1, y); }
       if (bx1 < 0) return; const wd = bx1 + 1 - bx0, lv = clamp(L.level | 0, 0, 2), isl = (x, y) => inb(x, y) && own.has(y * MW + x);
       // the keel: under each column's southernmost edge over the void, down to one jagged underside
       const top = new Float32Array(wd).fill(-1); let yb = 0; for (let x = bx0; x <= bx1; x++) for (let y = by1; y >= by0; y--) if (isl(x, y)) { if (gapT(x, y + 1)) { top[x - bx0] = y + 1; yb = Math.max(yb, y + 1); } break; }
-      const Dk = clamp(0.45 * wd, 3, 8) * (0.8 + 0.15 * lv), xa = bx0 + Math.min(0.45, wd * 0.2), xb = bx1 + 1 - Math.min(0.45, wd * 0.2), kc = (xa + xb) / 2, hw = (xb - xa) / 2 + 0.05, sd0 = i * 131 + 17;   /* (the keel tucked in under the lip's rounded corners) */
+      const Dk = WTR ? 0.42 : clamp(0.45 * wd, 3, 8) * (0.8 + 0.15 * lv), xa = bx0 + Math.min(0.45, wd * 0.2), xb = bx1 + 1 - Math.min(0.45, wd * 0.2), kc = (xa + xb) / 2, hw = (xb - xa) / 2 + 0.05, sd0 = i * 131 + 17;   /* (the keel tucked in under the lip's rounded corners) */
       const PTS = [], step = 0.125; let sx = bx0 - 0.15, tooth = null;
       const segs = []; for (let x = bx0 - 0.2, j = 0; x < bx1 + 1.2; j++) { const w = 0.32 + 0.7 * hh(j, i, sd0), h = (0.25 + 1.25 * Math.pow(hh(j, i, sd0 + 1), 1.6)); segs.push({ x0: x, x1: x + w, pk: x + w * (0.3 + 0.4 * hh(j, i, sd0 + 2)), h }); x += w; }
       const toothAt = x => { for (const s of segs) if (x >= s.x0 && x < s.x1) return s.h * (x < s.pk ? (x - s.x0) / (s.pk - s.x0) : (s.x1 - x) / (s.x1 - s.pk)); return 0; };
       const topAt = x => { const c = clamp(Math.floor(x) - bx0, 0, wd - 1); let v = top[c]; if (v < 0) { for (let d = 1; d < wd && v < 0; d++) { if (c - d >= 0 && top[c - d] >= 0) v = top[c - d]; else if (c + d < wd && top[c + d] >= 0) v = top[c + d]; } } return v < 0 ? yb : v; };
       const topS = x => { let t = 0, n = 0; for (let d = -1.5; d <= 1.5; d += 0.5) { t += topAt(clamp(x + d, xa, xb)); n++; } return t / n; };   // (the keel follows the edges smoothed, so it has no steps)
-      const botAt = x => { const kx = (x - kc) / hw, prof = Math.pow(Math.max(0, 1 - kx * kx), 0.55), tp = Math.max(topAt(x), topS(x)), base = yb + 0.25 + Dk * prof * (0.75 + 0.5 * vn1(x * 0.7, sd0 + 5)); return Math.max(tp + 0.18, lerp(tp + 0.3, base, ss(0, Math.max(1.2, Math.min(wd * 0.35, Dk * 0.9)), Math.min(x - xa, xb - x))) + toothAt(x) * (0.3 + 0.7 * prof) + (hh(Math.floor(x * 8), i, sd0 + 9) - 0.5) * 0.08); };   /* (the keel tapers to its ends) */
+      const botAt = x => { const kx = (x - kc) / hw, prof = Math.pow(Math.max(0, 1 - kx * kx), 0.55), tp = Math.max(topAt(x), topS(x)), base = yb + 0.25 + Dk * prof * (0.75 + 0.5 * vn1(x * 0.7, sd0 + 5)); return Math.max(tp + 0.18, lerp(tp + 0.3, base, ss(0, Math.max(1.2, Math.min(wd * 0.35, Dk * 0.9)), Math.min(x - xa, xb - x))) + toothAt(x) * (WTR ? 0.1 : 0.3 + 0.7 * prof) + (hh(Math.floor(x * 8), i, sd0 + 9) - 0.5) * 0.08); };   /* (the keel tapers to its ends) */
       let ymax = yb; for (let x = xa; x <= xb + 0.0001; x += step) ymax = Math.max(ymax, botAt(x));
       const gx0 = bx0 - 2, gy0 = by0 - 2, gx1 = bx1 + 3, gy1 = Math.ceil(ymax + 1.8), tw = gx1 - gx0, th = gy1 - gy0, PX = clamp(Math.floor(Math.sqrt(1.0e6 / (tw * th)) / 4) * 4, 12, 28);   /* (a whole number of pixels to each quarter tile) */
       const cv = document.createElement('canvas'); cv.width = tw * PX; cv.height = th * PX; const g = cv.getContext('2d'); if (!g) return;
@@ -535,41 +545,42 @@ var STORM_ISLES_GL = (() => {
       const bots = []; for (let x = xb; x >= xa - 0.0001; x -= step) { const b = botAt(x); bots.push([x, b]); g.lineTo(WX(x), WY(b)); } g.closePath();
       const PK = []; for (let c = 1; c < wd - 1; c++) { const x = bx0 + c; for (let y = by0; y < top[c] - 1; y++) if (isl(x, y) && gapT(x, y + 1)) { let y2 = y + 1; while (y2 < top[c] && gapT(x, y2)) y2++; g.rect(WX(x), WY(y + 1 - 0.06), PX, U(y2 - y - 1 + 0.12)); PK.push([x, y + 1, y2]); } }   /* (the rock under an inner edge too: a cleft between two parts of the island) */
       g.save(); g.clip();
-      { const gr = g.createLinearGradient(0, WY(yb - 0.6), 0, WY(ymax)); gr.addColorStop(0, '#6E4C34'); gr.addColorStop(0.18, '#523726'); gr.addColorStop(0.5, '#33221A'); gr.addColorStop(0.8, '#21160F'); gr.addColorStop(1, '#170F0A'); g.fillStyle = gr; g.fillRect(WX(bx0 - 1), WY(by0), U(wd + 2), U(ymax - by0 + 1)); }
+      { const gr = g.createLinearGradient(0, WY(yb - 0.6), 0, WY(ymax)); gr.addColorStop(0, PG.earth[0]); gr.addColorStop(0.18, PG.earth[1]); gr.addColorStop(0.5, PG.earth[2]); gr.addColorStop(0.8, PG.earth[3]); gr.addColorStop(1, PG.earth[4]); g.fillStyle = gr; g.fillRect(WX(bx0 - 1), WY(by0), U(wd + 2), U(ymax - by0 + 1)); }
       // the rock: chiselled facets (lit ones up and to the left, shadowed ones down and right)
       const facet = (f, cx, cy) => { const r = 0.18 + 0.5 * hh(f, i, sd0 + 23), n = 3 + Math.floor(hh(f, i, sd0 + 24) * 3), a0 = hh(f, i, sd0 + 25) * TAU;
         g.beginPath(); for (let q = 0; q < n; q++) { const a = a0 + q / n * TAU + (hh(f, q, sd0 + 26) - 0.5) * 0.9, rr = r * (0.6 + 0.6 * hh(f, q, sd0 + 27)); const px = WX(cx + Math.cos(a) * rr), py = WY(cy + Math.sin(a) * rr * 0.8); if (q) g.lineTo(px, py); else g.moveTo(px, py); } g.closePath();
-        const lit = hh(f, i, sd0 + 28), dk = (cy - yb) / Math.max(1, ymax - yb); g.fillStyle = lit < 0.4 ? `rgba(255,214,170,${(0.1 * (1 - dk * 0.7)).toFixed(3)})` : lit < 0.85 ? `rgba(0,0,0,${(0.16 + 0.12 * dk).toFixed(3)})` : `rgba(120,86,60,${(0.22 * (1 - dk)).toFixed(3)})`; g.fill();
+        const lit = hh(f, i, sd0 + 28), dk = (cy - yb) / Math.max(1, ymax - yb); g.fillStyle = lit < 0.4 ? rgbS(PG.facet, 0.1 * (1 - dk * 0.7)) : lit < 0.85 ? `rgba(0,0,0,${(0.16 + 0.12 * dk).toFixed(3)})` : rgbS(PG.fdk, 0.22 * (1 - dk)); g.fill();
         if (lit < 0.4) { g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = Math.max(1, PX * 0.03); g.stroke(); } };
       const area = wd * (ymax - yb + 1), nf = Math.round(area * (lf ? 3 : 5)); for (let f = 0; f < nf; f++) { const cx = bx0 - 0.3 + hh(f, i, sd0 + 21) * (wd + 0.6), b = botAt(clamp(cx, bx0, bx1 + 1)), tpp = topAt(cx); facet(f, cx, tpp + hh(f, i, sd0 + 22) * (b - tpp)); }
       for (const [x, y1, y2] of PK) for (let f = 0; f < Math.round((y2 - y1) * (lf ? 3 : 5)); f++) facet(9000 + f * 7 + x * 131 + y1, x + hh(f, x, sd0 + 29), y1 + hh(f, y1, sd0 + 30) * (y2 - y1));   /* (the clefts' rock) */
       // the strata (wavy seams near the top) and the cracks
       g.lineCap = 'round'; for (let s = 0; s < 3; s++) { const y0 = yb + 0.25 + s * 0.42 + hh(s, i, sd0 + 31) * 0.15; g.strokeStyle = `rgba(0,0,0,${(0.28 - s * 0.06).toFixed(3)})`; g.lineWidth = Math.max(1, PX * 0.035); g.beginPath();
         for (let x = bx0 - 0.5; x <= bx1 + 1.5; x += 0.25) { const y = y0 + (vn1(x * 1.3, sd0 + 40 + s) - 0.5) * 0.35; if (x === bx0 - 0.5) g.moveTo(WX(x), WY(y)); else g.lineTo(WX(x), WY(y)); } g.stroke();
-        g.strokeStyle = 'rgba(255,220,180,.07)'; g.beginPath(); for (let x = bx0 - 0.5; x <= bx1 + 1.5; x += 0.25) { const y = y0 - 0.05 + (vn1(x * 1.3, sd0 + 40 + s) - 0.5) * 0.35; if (x === bx0 - 0.5) g.moveTo(WX(x), WY(y)); else g.lineTo(WX(x), WY(y)); } g.stroke(); }
+        g.strokeStyle = rgbS(PG.seam, 0.07); g.beginPath(); for (let x = bx0 - 0.5; x <= bx1 + 1.5; x += 0.25) { const y = y0 - 0.05 + (vn1(x * 1.3, sd0 + 40 + s) - 0.5) * 0.35; if (x === bx0 - 0.5) g.moveTo(WX(x), WY(y)); else g.lineTo(WX(x), WY(y)); } g.stroke(); }
       const ncr = Math.max(2, Math.round(wd * 0.6)); g.strokeStyle = 'rgba(0,0,0,.4)'; for (let q = 0; q < ncr; q++) { let x = bx0 + hh(q, i, sd0 + 51) * wd, y = topAt(x) + 0.2 + hh(q, i, sd0 + 52) * 0.6; const b = botAt(clamp(x, bx0, bx1 + 1)); g.lineWidth = Math.max(1, PX * 0.04); g.beginPath(); g.moveTo(WX(x), WY(y));
         for (let s = 0; s < 6 && y < b - 0.2; s++) { x += (hh(q, s, sd0 + 53) - 0.5) * 0.5; y += 0.2 + hh(q, s, sd0 + 54) * 0.35; g.lineTo(WX(x), WY(y)); } g.stroke(); }
       // the light: lit from the left, the right side and the deep in shadow
-      { const gr = g.createLinearGradient(WX(bx0), 0, WX(bx1 + 1), 0); gr.addColorStop(0, 'rgba(255,224,180,.08)'); gr.addColorStop(0.45, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = gr; g.fillRect(WX(bx0 - 1), WY(by0), U(wd + 2), U(ymax - by0 + 1)); }
+      { const gr = g.createLinearGradient(WX(bx0), 0, WX(bx1 + 1), 0); gr.addColorStop(0, rgbS(PG.light, 0.08)); gr.addColorStop(0.45, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = gr; g.fillRect(WX(bx0 - 1), WY(by0), U(wd + 2), U(ymax - by0 + 1)); }
       // moss along the top of the face, with drips hanging from it, and glowing specks
-      for (let x = bx0; x < bx1 + 1; x += 0.2) { const tp = topAt(x), m = fb2(x * 1.7, i * 3.1, sd0 + 61); if (m < 0.38) continue; const hgt = 0.12 + (m - 0.38) * 1.2; g.fillStyle = `rgba(70,128,58,${(0.5 + 0.3 * m).toFixed(3)})`; g.beginPath(); g.ellipse(WX(x + 0.1), WY(tp + hgt * 0.4), U(0.17), U(hgt * 0.6), 0, 0, TAU); g.fill();
-        if (hh(Math.floor(x * 5), i, sd0 + 62) < 0.32) { const L2 = 0.25 + hh(Math.floor(x * 5), i, sd0 + 63) * 0.8, xx = x + 0.1; g.strokeStyle = 'rgba(80,140,64,.75)'; g.lineWidth = Math.max(1, PX * 0.05); g.beginPath(); g.moveTo(WX(xx), WY(tp + 0.1)); g.quadraticCurveTo(WX(xx + 0.06), WY(tp + L2 * 0.6), WX(xx - 0.03), WY(tp + L2)); g.stroke(); } }
+      for (let x = bx0; x < bx1 + 1; x += 0.2) { const tp = topAt(x), m = fb2(x * 1.7, i * 3.1, sd0 + 61); if (m < 0.38) continue; const hgt = 0.12 + (m - 0.38) * 1.2; g.fillStyle = rgbS(PG.moss, 0.5 + 0.3 * m); g.beginPath(); g.ellipse(WX(x + 0.1), WY(tp + hgt * 0.4), U(0.17), U(hgt * 0.6), 0, 0, TAU); g.fill();
+        if (hh(Math.floor(x * 5), i, sd0 + 62) < 0.32) { const L2 = 0.25 + hh(Math.floor(x * 5), i, sd0 + 63) * 0.8, xx = x + 0.1; g.strokeStyle = rgbS(PG.drip, 0.75); g.lineWidth = Math.max(1, PX * 0.05); g.beginPath(); g.moveTo(WX(xx), WY(tp + 0.1)); g.quadraticCurveTo(WX(xx + 0.06), WY(tp + L2 * 0.6), WX(xx - 0.03), WY(tp + L2)); g.stroke(); } }
       const nsp = Math.round(wd * (lf ? 1.2 : 2.4)); for (let q = 0; q < nsp; q++) { const x = bx0 + hh(q, i, sd0 + 71) * wd, b = botAt(x), tp = topAt(x), y = tp + 0.15 + hh(q, i, sd0 + 72) * (b - tp - 0.3) * 0.7, r = 0.03 + 0.04 * hh(q, i, sd0 + 73);
-        const gr = g.createRadialGradient(WX(x), WY(y), 0, WX(x), WY(y), U(r * 4)); gr.addColorStop(0, 'rgba(184,245,200,.5)'); gr.addColorStop(1, 'rgba(184,245,200,0)'); g.fillStyle = gr; g.fillRect(WX(x) - U(r * 4), WY(y) - U(r * 4), U(r * 8), U(r * 8)); g.fillStyle = '#D8FFE4'; g.beginPath(); g.arc(WX(x), WY(y), U(r), 0, TAU); g.fill(); }
+        const gr = g.createRadialGradient(WX(x), WY(y), 0, WX(x), WY(y), U(r * 4)); gr.addColorStop(0, rgbS(PG.speck, 0.5)); gr.addColorStop(1, rgbS(PG.speck, 0)); g.fillStyle = gr; g.fillRect(WX(x) - U(r * 4), WY(y) - U(r * 4), U(r * 8), U(r * 8)); g.fillStyle = PG.speckC; g.beginPath(); g.arc(WX(x), WY(y), U(r), 0, TAU); g.fill(); }
       // the green mist gathering over the lower rock
-      { const gr = g.createLinearGradient(0, WY(yb + 0.4), 0, WY(ymax)); gr.addColorStop(0, 'rgba(120,210,150,0)'); gr.addColorStop(0.6, 'rgba(120,210,150,.12)'); gr.addColorStop(1, 'rgba(140,228,170,.3)'); g.fillStyle = gr; g.fillRect(WX(bx0 - 1), WY(yb), U(wd + 2), U(ymax - yb + 1)); }
-      for (const [x, y1, y2] of PK) { const gr = g.createLinearGradient(0, WY(y1), 0, WY(y1 + 1.8)); gr.addColorStop(0, 'rgba(12,7,5,0)'); gr.addColorStop(0.5, 'rgba(12,7,5,.55)'); gr.addColorStop(1, 'rgba(14,20,14,.88)'); g.fillStyle = gr; g.fillRect(WX(x), WY(y1), PX, U(y2 - y1));
-        const gm = g.createLinearGradient(0, WY(y1 + 0.6), 0, WY(y1 + 2.4)); gm.addColorStop(0, 'rgba(120,210,150,0)'); gm.addColorStop(1, 'rgba(130,220,160,.22)'); g.fillStyle = gm; g.fillRect(WX(x), WY(y1), PX, U(y2 - y1)); }   /* (a cleft falls away into the dark and the mist) */
+      if (WTR) { const gr = g.createLinearGradient(0, WY(yb + 0.05), 0, WY(ymax)); gr.addColorStop(0, rgbS(PG.mist, 0)); gr.addColorStop(0.55, rgbS(PG.mist, 0.35)); gr.addColorStop(1, rgbS(PG.mist2, 0.85)); g.fillStyle = gr; g.fillRect(WX(bx0 - 1), WY(yb), U(wd + 2), U(ymax - yb + 1)); }   /* v502 EO: (the bank's foot sunk in the water) */
+      else { const gr = g.createLinearGradient(0, WY(yb + 0.4), 0, WY(ymax)); gr.addColorStop(0, rgbS(PG.mist, 0)); gr.addColorStop(0.6, rgbS(PG.mist, 0.12)); gr.addColorStop(1, rgbS(PG.mist2, 0.3)); g.fillStyle = gr; g.fillRect(WX(bx0 - 1), WY(yb), U(wd + 2), U(ymax - yb + 1)); }
+      for (const [x, y1, y2] of PK) { const gr = g.createLinearGradient(0, WY(y1), 0, WY(y1 + 1.8)); gr.addColorStop(0, 'rgba(12,7,5,0)'); gr.addColorStop(0.5, 'rgba(12,7,5,.55)'); gr.addColorStop(1, rgbS(PG.cleft, 0.88)); g.fillStyle = gr; g.fillRect(WX(x), WY(y1), PX, U(y2 - y1));
+        const gm = g.createLinearGradient(0, WY(y1 + 0.6), 0, WY(y1 + 2.4)); gm.addColorStop(0, rgbS(PG.mist, 0)); gm.addColorStop(1, rgbS(PG.mist2, WTR ? 0.6 : 0.22)); g.fillStyle = gm; g.fillRect(WX(x), WY(y1), PX, U(y2 - y1)); }   /* (a cleft falls away into the dark and the mist) */
       g.restore();
       // the roots hanging from the tips, and the mist that softens the jagged underside
-      g.lineCap = 'round'; for (let q = 0; q < bots.length; q += 2) { const [x, b] = bots[q]; if (hh(q, i, sd0 + 81) > 0.3) continue; const L2 = 0.3 + 1.0 * hh(q, i, sd0 + 82), sw = (hh(q, i, sd0 + 83) - 0.5) * 0.6; g.strokeStyle = 'rgba(74,48,30,.9)'; g.lineWidth = Math.max(1, PX * (0.03 + 0.03 * hh(q, i, sd0 + 84)));
-        g.beginPath(); g.moveTo(WX(x), WY(b - 0.05)); g.bezierCurveTo(WX(x + sw), WY(b + L2 * 0.35), WX(x - sw), WY(b + L2 * 0.7), WX(x + sw * 0.5), WY(b + L2)); g.stroke(); if (hh(q, i, sd0 + 85) < 0.4) { g.fillStyle = 'rgba(184,245,200,.75)'; g.beginPath(); g.arc(WX(x + sw * 0.5), WY(b + L2), U(0.035), 0, TAU); g.fill(); } }
-      for (let q = 0; q < bots.length; q += 3) { const [x, b] = bots[q], r = 0.7 + 0.8 * hh(q, i, sd0 + 91), y = b - 0.25 + (hh(q, i, sd0 + 92) - 0.3) * 0.6; const gr = g.createRadialGradient(WX(x), WY(y), 0, WX(x), WY(y), U(r)); gr.addColorStop(0, 'rgba(150,232,175,.24)'); gr.addColorStop(0.5, 'rgba(125,215,155,.1)'); gr.addColorStop(1, 'rgba(110,200,140,0)'); g.fillStyle = gr; g.fillRect(WX(x - r), WY(y - r), U(r * 2), U(r * 2)); }
+      g.lineCap = 'round'; for (let q = 0; q < bots.length; q += 2) { const [x, b] = bots[q]; if (WTR || hh(q, i, sd0 + 81) > 0.3) continue; const L2 = 0.3 + 1.0 * hh(q, i, sd0 + 82), sw = (hh(q, i, sd0 + 83) - 0.5) * 0.6; g.strokeStyle = rgbS(PG.root, 0.9); g.lineWidth = Math.max(1, PX * (0.03 + 0.03 * hh(q, i, sd0 + 84)));
+        g.beginPath(); g.moveTo(WX(x), WY(b - 0.05)); g.bezierCurveTo(WX(x + sw), WY(b + L2 * 0.35), WX(x - sw), WY(b + L2 * 0.7), WX(x + sw * 0.5), WY(b + L2)); g.stroke(); if (hh(q, i, sd0 + 85) < 0.4) { g.fillStyle = rgbS(PG.speck, 0.75); g.beginPath(); g.arc(WX(x + sw * 0.5), WY(b + L2), U(0.035), 0, TAU); g.fill(); } }
+      for (let q = 0; q < (WTR ? 0 : bots.length); q += 3) { const [x, b] = bots[q], r = 0.7 + 0.8 * hh(q, i, sd0 + 91), y = b - 0.25 + (hh(q, i, sd0 + 92) - 0.3) * 0.6; const gr = g.createRadialGradient(WX(x), WY(y), 0, WX(x), WY(y), U(r)); gr.addColorStop(0, rgbS(PG.mist3, 0.24)); gr.addColorStop(0.5, rgbS(PG.mist, 0.1)); gr.addColorStop(1, rgbS(PG.mist, 0)); g.fillStyle = gr; g.fillRect(WX(x - r), WY(y - r), U(r * 2), U(r * 2)); }
       // nothing of the underside or its mist over any floor (its own, a nearer island's, a bridge): the abyss only
       g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; for (let y = gy0; y < gy1; y++) for (let x = gx0; x < gx1; x++) if (!gapT(x, y)) g.fillRect(WX(x), WY(y), PX, PX); g.globalCompositeOperation = 'source-over';
       // the wild lip: a band of moss whose outer edge is world noise (it overhangs the void by up to half a tile, tufted) and whose
       // inner edge melts into the floor; a dark earth rim under its silhouette
-      const W = cv.width, H = cv.height, im = g.getImageData(0, 0, W, H), D = im.data, ip = 1 / PX;
+      const W = cv.width, H = cv.height, im = g.getImageData(0, 0, W, H), D = im.data, ip = 1 / PX, L0 = PG.lip0, L1 = PG.lip1, LB = PG.lipB, HL = PG.hl;
       // (a smooth field of the island's tiles: its contours round every corner and cut across every staircase, so the lip follows the
       //  island's shape, not its grid)
       // (the tiles round it as a grid: 1 its floor, 2 the void, 0 anything else; and a smooth field of its floor, laid at a quarter
@@ -593,20 +604,20 @@ var STORM_ISLES_GL = (() => {
           let r, gg, b, a;
           if (!me) { const n2 = vn2(x * 9, y * 9, 307), nO = 0.02 + 0.16 * n1 + 0.05 * n3, tO = 0.5 - 0.46 * ss(0.28, 0.72, n1) - 0.16 * Math.abs(n2 - 0.5) - 0.06 * n3,   /* (wide lobes, crags and tufts) */ eF = 0.9 * ip;
             const am = Math.max(1 - ss(nO - 0.8 * ip, nO + 0.8 * ip, sd), ss(tO - eF, tO + eF, F)), rim = Math.max(1 - ss(nO, nO + 0.1, sd), ss(tO - 0.07, tO, F));
-            if (am < 0.02) { if (rim < 0.02) continue; r = 22; gg = 14; b = 10; a = 0.82 * rim * rim; }
-            else { const q = Math.max(nO - sd, (F - tO) * 1.7), tx2 = vn2(x * 5.3, y * 5.3, 313), sp = vn2(x * 13, y * 13, 317); r = lerp(34, 92, tx2); gg = lerp(62, 150, tx2); b = lerp(30, 70, tx2); if (sp > 0.78) { r += 40; gg += 50; b += 30; }
-              const dk = lerp(0.42, 1, ss(0, 0.08, q)); r *= dk; gg *= dk; b *= dk; if (q > 0.08 && q < 0.15) { r += 16; gg += 24; b += 10; }
-              if (hh(Math.floor(x * 16), Math.floor(y * 16), 319) > 0.985 && q > 0.06) { r = 216; gg = 255; b = 228; }
-              a = am + (1 - am) * 0.82 * rim * rim; r = (r * am + 22 * (a - am)) / a; gg = (gg * am + 14 * (a - am)) / a; b = (b * am + 10 * (a - am)) / a; } }
+            if (am < 0.02) { if (rim < 0.02) continue; r = PG.rim[0]; gg = PG.rim[1]; b = PG.rim[2]; a = 0.82 * rim * rim; }
+            else { const q = Math.max(nO - sd, (F - tO) * 1.7), tx2 = vn2(x * 5.3, y * 5.3, 313), sp = vn2(x * 13, y * 13, 317); r = lerp(L0[0], L1[0], tx2); gg = lerp(L0[1], L1[1], tx2); b = lerp(L0[2], L1[2], tx2); if (sp > 0.78) { r += LB[0]; gg += LB[1]; b += LB[2]; }
+              const dk = lerp(0.42, 1, ss(0, 0.08, q)); r *= dk; gg *= dk; b *= dk; if (q > 0.08 && q < 0.15) { r += HL[0]; gg += HL[1]; b += HL[2]; }
+              if (hh(Math.floor(x * 16), Math.floor(y * 16), 319) > 0.985 && q > 0.06) { r = PG.spark[0]; gg = PG.spark[1]; b = PG.spark[2]; }
+              a = am + (1 - am) * 0.82 * rim * rim; r = (r * am + PG.rim[0] * (a - am)) / a; gg = (gg * am + PG.rim[1] * (a - am)) / a; b = (b * am + PG.rim[2] * (a - am)) / a; } }
           else { const rI = 0.05 + 0.3 * ss(0.25, 0.75, bil(RG)), tI = 0.55 + 0.42 * ss(0.25, 0.75, bil(TG2));
             a = Math.max(ss(-rI, -rI + 0.08, sd), 1 - ss(tI - 0.07, tI, F)); if (a < 0.02) continue;
-            const tx2 = vn2(x * 5.3, y * 5.3, 313), sp = vn2(x * 13, y * 13, 317); r = lerp(34, 92, tx2); gg = lerp(62, 150, tx2); b = lerp(30, 70, tx2); if (sp > 0.78) { r += 40; gg += 50; b += 30; }
-            if (hh(Math.floor(x * 16), Math.floor(y * 16), 319) > 0.985) { r = 216; gg = 255; b = 228; } a *= 0.97; }
+            const tx2 = vn2(x * 5.3, y * 5.3, 313), sp = vn2(x * 13, y * 13, 317); r = lerp(L0[0], L1[0], tx2); gg = lerp(L0[1], L1[1], tx2); b = lerp(L0[2], L1[2], tx2); if (sp > 0.78) { r += LB[0]; gg += LB[1]; b += LB[2]; }
+            if (hh(Math.floor(x * 16), Math.floor(y * 16), 319) > 0.985) { r = PG.spark[0]; gg = PG.spark[1]; b = PG.spark[2]; } a *= 0.97; }
           const o = ((ty - gy0) * PX + py) * W * 4 + ((tx - gx0) * PX + px) * 4, a0 = D[o + 3] / 255, ao = a + a0 * (1 - a);
           const ka = a0 * (1 - a); D[o] = (r * a + D[o] * ka) / ao; D[o + 1] = (gg * a + D[o + 1] * ka) / ao; D[o + 2] = (b * a + D[o + 2] * ka) / ao; D[o + 3] = ao * 255;   /* (a clamped array rounds) */ } } } }
       g.putImageData(im, 0, 0);
       // the mist's drifting puffs (anchors under the keel, each kept clear of any floor)
-      const MA = []; for (let q = 0; q < bots.length; q += Math.max(3, Math.round(bots.length / (lf ? 4 : 8)))) { const [x, b] = bots[q]; const y = b - 0.2, r0 = 1.1 + 0.7 * hh(q, i, sd0 + 95); let r = r0;
+      const MA = []; for (let q = 0; q < (WTR ? 0 : bots.length); q += Math.max(3, Math.round(bots.length / (lf ? 4 : 8)))) { const [x, b] = bots[q]; const y = b - 0.2, r0 = 1.1 + 0.7 * hh(q, i, sd0 + 95); let r = r0;
         for (let yy = Math.floor(y - r0); yy <= Math.floor(y + r0); yy++) for (let xx = Math.floor(x - r0); xx <= Math.floor(x + r0); xx++) if (!gapT(xx, yy)) { const ex = Math.max(xx - x, 0, x - xx - 1), ey = Math.max(yy - y, 0, y - yy - 1); r = Math.min(r, Math.hypot(ex, ey)); }
         if (r > 0.5) MA.push({ x, y, r, ph: hh(q, i, sd0 + 96) * TAU }); }
       out.push({ i, cv, gx0, gy0, tw, th, yb, MA }); out.sort((p, q) => p.yb - q.yb); };
@@ -615,9 +626,78 @@ var STORM_ISLES_GL = (() => {
       pend = I.list.map((L, i) => i).sort((p, q) => { if (!me) return p - q; const a = cen(p), b = cen(q); return Math.hypot(a[0] - me.x, a[1] - me.y) - Math.hypot(b[0] - me.x, b[1] - me.y); });
     const GD = { out, pend, ms: 0, step(budget) { const t1 = now(); let n = 0; while (this.pend.length && (n === 0 || now() - t1 < budget)) { one(this.pend.shift()); n++; } this.ms += now() - t1; STATS.gdMs = Math.round(this.ms * 10) / 10; return this.out; } };
     B.GD = GD; return GD; }
-  function garden2D(c, X, S, B, T, W, Hh, ox, oy) { const G0 = gardenBake(S, B); if (!G0) return false; const GD = G0.pend.length ? G0.step(10) : G0.out; c.imageSmoothingEnabled = true;
+  /* v502 EO: the Glassless Conservatory's purple water round its islands (the user: "make sure that the water isn't too taxing on the
+     performance"). Baked once a floor into one picture (6 px a tile, 4 with lowFx; the map and 12 tiles of margin): pale lavender in
+     the shallows by the shores, deep violet away from them, soft wind streaks, a shadow under each island's south side, a foam line
+     round every shore; the floor's own tiles left clear. Each frame: that picture laid once (only the part on screen), a second
+     baked foam ring laid over it at a slowly breathing strength, and a few dozen twinkling glints. Reduced motion: still. */
+  const WCOL = { sh: [184, 152, 238], md: [140, 102, 216], dp: [72, 42, 146] };
+  function waterBake(S, B) { if (B.WT !== undefined) return B.WT; B.WT = null; if (typeof document === 'undefined') return null;
+    const M = S.M, G = M.G, MW = M.MW, MH = M.MH, tg = TG(), lf = lowFx(), PXW = lf ? 4 : 6, MG = 12, EW = MW + MG * 2, EH = MH + MG * 2, t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    const DI = new Float32Array(EW * EH).fill(99), FL = new Uint8Array(EW * EH);
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (G[y * MW + x] !== tg) { const o = (y + MG) * EW + x + MG; DI[o] = 0; FL[o] = 1; }
+    const R2 = Math.SQRT2;
+    for (let y = 0; y < EH; y++) for (let x = 0; x < EW; x++) { const o = y * EW + x; let v = DI[o]; if (x > 0) v = Math.min(v, DI[o - 1] + 1); if (y > 0) { v = Math.min(v, DI[o - EW] + 1); if (x > 0) v = Math.min(v, DI[o - EW - 1] + R2); if (x < EW - 1) v = Math.min(v, DI[o - EW + 1] + R2); } DI[o] = v; }
+    for (let y = EH - 1; y >= 0; y--) for (let x = EW - 1; x >= 0; x--) { const o = y * EW + x; let v = DI[o]; if (x < EW - 1) v = Math.min(v, DI[o + 1] + 1); if (y < EH - 1) { v = Math.min(v, DI[o + EW] + 1); if (x < EW - 1) v = Math.min(v, DI[o + EW + 1] + R2); if (x > 0) v = Math.min(v, DI[o + EW - 1] + R2); } DI[o] = v; }
+    const dAt = (ex, ey) => { const fx = Math.floor(ex), fy = Math.floor(ey), u = ex - fx, v = ey - fy, x0 = clamp(fx, 0, EW - 1), x1 = clamp(fx + 1, 0, EW - 1), y0 = clamp(fy, 0, EH - 1), y1 = clamp(fy + 1, 0, EH - 1);
+      return (DI[y0 * EW + x0] * (1 - u) + DI[y0 * EW + x1] * u) * (1 - v) + (DI[y1 * EW + x0] * (1 - u) + DI[y1 * EW + x1] * u) * v; };
+    const fl = (ex, ey) => { const x = Math.floor(ex), y = Math.floor(ey); return x >= 0 && y >= 0 && x < EW && y < EH && FL[y * EW + x] === 1; };
+    const W = EW * PXW, H = EH * PXW, cv = document.createElement('canvas'), fo = document.createElement('canvas'); cv.width = fo.width = W; cv.height = fo.height = H;
+    const g = cv.getContext('2d'), gf = fo.getContext('2d'); if (!g || !gf) return null;
+    const im = g.createImageData(W, H), fim = gf.createImageData(W, H), D = im.data, F = fim.data, ip = 1 / PXW;
+    for (let py = 0; py < H; py++) { const ey = (py + 0.5) * ip; for (let px = 0; px < W; px++) { const ex = (px + 0.5) * ip, q = (py * W + px) * 4;
+      if (fl(ex, ey)) continue;   // (the floor's own tiles: clear)
+      const d0 = Math.max(0, dAt(ex - 0.5, ey - 0.5) - 0.5), d = Math.max(0, d0 + (vn2(ex * 1.4, ey * 1.4, 523) - 0.5) * 0.55 * ss(0, 0.5, d0)), a1 = ss(0.1, 1.25, d), a2 = ss(1.25, 6, d);
+      let r = lerp(lerp(WCOL.sh[0], WCOL.md[0], a1), WCOL.dp[0], a2), gg = lerp(lerp(WCOL.sh[1], WCOL.md[1], a1), WCOL.dp[1], a2), b = lerp(lerp(WCOL.sh[2], WCOL.md[2], a1), WCOL.dp[2], a2);
+      const st = vn2(ex * 0.5, ey * 1.6, 503), lt = 14 * ss(0.58, 0.8, st) * (0.4 + 0.6 * a1) - 8 * ss(0.38, 0.18, st) + 8 * (1 - ss(0, 1.2, d)) * vn2(ex * 2.1, ey * 2.1, 505); r += lt; gg += lt; b += lt * 0.7;
+      const sh = (fl(ex, ey - 0.7) ? 0.5 : 0) + (fl(ex, ey - 1.4) ? 0.3 : 0) + (fl(ex, ey - 2.1) ? 0.2 : 0); if (sh > 0) { const k = 1 - 0.22 * sh * (1 - ss(0, 2.6, d)); r *= k; gg *= k; b *= k; }   // (the island's shadow on the water south of it)
+      const br = 0.5 + 0.5 * ss(0.3, 0.62, vn2(ex * 2.7, ey * 2.7, 507)), f1 = Math.max(0, 1 - Math.abs(d - 0.42) / 0.16) * br; if (f1 > 0) { r = lerp(r, 248, 0.75 * f1); gg = lerp(gg, 240, 0.75 * f1); b = lerp(b, 255, 0.75 * f1); }   // (the foam on the shore)
+      D[q] = r; D[q + 1] = gg; D[q + 2] = b; D[q + 3] = 255;
+      const f2 = Math.max(0, 1 - Math.abs(d - 0.86) / 0.13) * (0.35 + 0.65 * ss(0.35, 0.65, vn2(ex * 2.2 + 9, ey * 2.2, 511))); if (f2 > 0.02) { F[q] = 250; F[q + 1] = 242; F[q + 2] = 255; F[q + 3] = 200 * f2; } } }   // (the outer ring of foam that comes and goes)
+    g.putImageData(im, 0, 0); gf.putImageData(fim, 0, 0);
+    const GL = []; for (let y = 0; y < EH; y++) for (let x = 0; x < EW; x++) { const dd = DI[y * EW + x]; if (dd < 1.6 || dd > 9 || hh(x, y, 509) > (lf ? 0.1 : 0.2)) continue; GL.push({ x: x - MG + hh(x, y, 513), y: y - MG + hh(x, y, 515), ph: hh(x, y, 517) * TAU, sp: 0.8 + 0.9 * hh(x, y, 519) }); }
+    B.WT = { cv, fo, MG, PXW, EW, EH, GL }; STATS.wtMs = Math.round(((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0) * 10) / 10; return B.WT; }
+  function water2D(c, X, S, B, T, W, Hh, ox, oy) { const WT = waterBake(S, B); if (!WT) return; const t = X.g ? X.g.t || 0 : 0, mv = still() ? 0 : 1, sx0 = ox - WT.MG * T, sy0 = oy - WT.MG * T, sw = WT.EW * T, sh = WT.EH * T;
+    c.fillStyle = `rgb(${WCOL.dp[0]},${WCOL.dp[1]},${WCOL.dp[2]})`; if (sx0 > 0) c.fillRect(0, 0, sx0 + 1, Hh); if (sx0 + sw < W) c.fillRect(sx0 + sw - 1, 0, W - sx0 - sw + 1, Hh); if (sy0 > 0) c.fillRect(0, 0, W, sy0 + 1); if (sy0 + sh < Hh) c.fillRect(0, sy0 + sh - 1, W, Hh - sy0 - sh + 1);   // (past the margin: the deep)
+    const vx0 = clamp(Math.floor(-sx0 / T), 0, WT.EW), vy0 = clamp(Math.floor(-sy0 / T), 0, WT.EH), vx1 = clamp(Math.ceil((W - sx0) / T) + 1, 0, WT.EW), vy1 = clamp(Math.ceil((Hh - sy0) / T) + 1, 0, WT.EH); if (vx1 <= vx0 || vy1 <= vy0) return;
+    const P = WT.PXW, lay = cv => c.drawImage(cv, vx0 * P, vy0 * P, (vx1 - vx0) * P, (vy1 - vy0) * P, sx0 + vx0 * T, sy0 + vy0 * T, (vx1 - vx0) * T, (vy1 - vy0) * T);
+    c.imageSmoothingEnabled = true; lay(WT.cv); if (!lowFx()) { c.globalAlpha = mv ? 0.42 + 0.38 * Math.sin(t * 1.25) : 0.6; lay(WT.fo); c.globalAlpha = 1; }   // (on a slow machine: no second layer)
+    const cap = lowFx() ? 14 : 36; let n = 0; c.globalCompositeOperation = 'lighter';
+    for (const q of WT.GL) { if (n >= cap) break; const px = ox + q.x * T, py = oy + q.y * T; if (px < -T || py < -T || px > W + T || py > Hh + T) continue; const k = mv ? Math.sin(t * q.sp + q.ph) : 0.4; if (k < 0.55) continue; const a = (k - 0.55) / 0.45, L = T * (0.12 + 0.12 * a), w = Math.max(1, T * 0.025);
+      c.fillStyle = `rgba(255,246,255,${(0.75 * a).toFixed(3)})`; c.fillRect(px - L, py - w / 2, L * 2, w); c.fillRect(px - w / 2, py - L * 0.6, w, L * 1.2); n++; }
+    c.globalCompositeOperation = 'source-over'; STATS.wglint = n; }
+  /* v502 EO: the Thorn Walks' new devices drawn (the 2D path): the dandelion drift's stalk and puff at each end (the puff carried away
+     by the rider while it drifts, a big one over the pet), the spore hops' mushroom pad at each end and its caps floating over the void */
+  function puff(c, x, y, r, t, al, sd) { const n = 22; c.save(); c.globalAlpha = al;
+    const gr = c.createRadialGradient(x, y, 0, x, y, r * 1.25); gr.addColorStop(0, 'rgba(240,246,255,.55)'); gr.addColorStop(0.6, 'rgba(220,232,255,.22)'); gr.addColorStop(1, 'rgba(210,225,255,0)'); c.fillStyle = gr; c.beginPath(); c.arc(x, y, r * 1.25, 0, TAU); c.fill();
+    c.strokeStyle = 'rgba(245,248,255,.85)'; c.lineWidth = Math.max(1, r * 0.04); c.beginPath(); for (let i = 0; i < n; i++) { const a = i / n * TAU + hh(i, sd, 41) * 0.25 + Math.sin(t * 1.3 + i) * 0.03, L = r * (0.8 + 0.2 * hh(i, sd, 43)); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L * 0.92); } c.stroke();
+    c.fillStyle = '#FFFFFF'; for (let i = 0; i < n; i++) { const a = i / n * TAU + hh(i, sd, 41) * 0.25 + Math.sin(t * 1.3 + i) * 0.03, L = r * (0.8 + 0.2 * hh(i, sd, 43)); c.beginPath(); c.arc(x + Math.cos(a) * L, y + Math.sin(a) * L * 0.92, Math.max(0.8, r * 0.07), 0, TAU); c.fill(); }
+    c.fillStyle = '#C8D4F0'; c.beginPath(); c.arc(x, y, r * 0.16, 0, TAU); c.fill(); c.restore(); }
+  function dandelion(c, x, y, T, E, dev, X) { const t = X.g ? X.g.t || 0 : 0, mv = still() ? 0 : 1, R = ride(cur(X)), side = E === dev.a ? 'a' : 'b', away = R && R.dev === dev && R.from === side && (R.ph === 'zoom' || R.ph === 'enter'), bx = x + T * 0.42, sw = Math.sin(t * 1.1 + E.x) * T * 0.08 * mv, hx = bx + sw, hy = y - T * 2.0;
+    c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(bx, y + T * 0.04, T * 0.32, T * 0.1, 0, 0, TAU); c.fill();
+    c.fillStyle = '#3E7A86'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(bx, y); for (let i = 0; i <= 5; i++) { const k = i / 5; c.lineTo(bx + s * T * (0.15 + 0.45 * k), y - T * (0.04 + 0.12 * Math.sin(k * Math.PI)) - (i % 2) * T * 0.07); } c.lineTo(bx, y - T * 0.05); c.closePath(); c.fill(); }   // (its jagged leaves)
+    c.strokeStyle = '#7FB2A4'; c.lineWidth = Math.max(1.5, T * 0.06); c.beginPath(); c.moveTo(bx, y); c.quadraticCurveTo(bx - T * 0.1, y - T * 1.1, hx, hy); c.stroke();
+    if (away) { c.fillStyle = '#C8D4F0'; c.beginPath(); c.arc(hx, hy, T * 0.1, 0, TAU); c.fill(); } else puff(c, hx, hy, T * 0.5, t * mv, 1, (E.x * 7 + E.y * 13) | 0); }
+  function shroom(c, x, y, rx, ry, k, gl) { const h = ry * (1 - 0.35 * k), w = rx * (1 + 0.18 * k);
+    if (gl) { c.globalCompositeOperation = 'lighter'; const g0 = c.createRadialGradient(x, y, 0, x, y, w * 1.6); g0.addColorStop(0, 'rgba(230,184,255,.35)'); g0.addColorStop(1, 'rgba(230,184,255,0)'); c.fillStyle = g0; c.beginPath(); c.arc(x, y, w * 1.6, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over'; }
+    c.fillStyle = '#5E3A7E'; c.beginPath(); c.ellipse(x, y, w, h * 0.36, 0, 0, TAU); c.fill();   // (the gills under the rim)
+    const gr = c.createRadialGradient(x - w * 0.3, y - h * 0.8, w * 0.1, x, y - h * 0.3, w * 1.1); gr.addColorStop(0, '#FBE6FF'); gr.addColorStop(0.35, '#E6B8FF'); gr.addColorStop(1, '#8A4FC8'); c.fillStyle = gr;
+    c.beginPath(); c.ellipse(x, y - h * 0.05, w, h, 0, Math.PI, TAU); c.ellipse(x, y - h * 0.05, w, h * 0.3, 0, 0, Math.PI); c.fill();
+    c.fillStyle = 'rgba(255,250,255,.85)'; for (const [u, v, s] of [[-0.45, -0.45, 0.13], [0.1, -0.75, 0.11], [0.5, -0.4, 0.1], [-0.1, -0.3, 0.08]]) { c.beginPath(); c.ellipse(x + u * w, y + v * h, s * w, s * w * 0.6, 0, 0, TAU); c.fill(); } }
+  function shroomPad(c, x, y, T, E, dev, X) { const st = dev.st || {}, side = E === dev.a ? 'a' : 'b', ch = st.at === side ? clamp(st.charge || 0, 0, 1) : 0, ld = (st.land || 0) * (st.at !== side ? 1 : 0);
+    c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(x, y + T * 0.05, T * 0.62, T * 0.2, 0, 0, TAU); c.fill();
+    c.fillStyle = '#E8DDF4'; c.fillRect(x - T * 0.12, y - T * 0.32, T * 0.24, T * 0.34);
+    shroom(c, x, y - T * 0.3, T * 0.62, T * 0.38, Math.max(ch, ld), true); }
+  function caps2D(c, X, dev, T, t, mv) { for (const q of dev.caps || []) { const z = q.z + (mv ? 0.08 * Math.sin(t * 1.5 + q.ph) : 0), p = scr(X, { x: q.x, y: q.y, z }); if (!onScr(X, p[0], p[1], T * 2)) continue; const k = Math.exp(-Math.max(0, t - q.hit) * 7);
+      c.strokeStyle = 'rgba(200,170,240,.55)'; c.lineWidth = Math.max(1, T * 0.03); c.beginPath(); for (const s of [-0.18, 0, 0.2]) { c.moveTo(p[0] + s * T, p[1] + T * 0.12); c.quadraticCurveTo(p[0] + s * T * 1.6, p[1] + T * 0.4, p[0] + s * T * 0.8 + Math.sin(t + s * 9) * T * 0.05 * mv, p[1] + T * (0.55 + Math.abs(s))); } c.stroke();   // (its trailing roots)
+      shroom(c, p[0], p[1] + T * q.r * 0.62, T * q.r, T * q.r * 0.62, k, true); } }
+  function seedRide2D(c, X, S, T) { const R = ride(S), me = X.me; if (!R || !R.seed || !me) return; const t = X.g ? X.g.t || 0 : 0, mv = still() ? 0 : 1, gx = X.sx(me.x), gy = X.sy(me.y) - ((me.z || 0) + petH(me) * 0.9) * T, sw = R.sway || 0, hx = gx + Math.sin(sw) * T * 0.9, hy = gy - Math.cos(sw) * T * 0.9;
+    c.strokeStyle = '#7FB2A4'; c.lineWidth = Math.max(1.5, T * 0.06); c.beginPath(); c.moveTo(gx, gy); c.lineTo(hx, hy); c.stroke();
+    puff(c, hx, hy - T * 0.3, T * 0.7, t * mv, 1, 7);
+    if (mv && !lowFx()) { c.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 6; i++) { const k = (t * 0.6 + i / 6) % 1, ax = hx - Math.cos(R.dir || 0) * T * 2.2 * k + Math.sin(t * 2 + i) * T * 0.3, ay = hy - T * 0.3 - Math.sin(R.dir || 0) * T * 1.2 * k - T * 0.5 * k; c.globalAlpha = 1 - k; c.beginPath(); c.arc(ax, ay, T * 0.04, 0, TAU); c.fill(); } c.globalAlpha = 1; } }
+  function garden2D(c, X, S, B, T, W, Hh, ox, oy) { const G0 = gardenBake(S, B); if (!G0) return false; if ((GPAL[S.I.land] || {}).water) water2D(c, X, S, B, T, W, Hh, ox, oy); const GD = G0.pend.length ? G0.step(10) : G0.out; c.imageSmoothingEnabled = true;
     for (const d of GD) { const x0 = ox + d.gx0 * T, y0 = oy + d.gy0 * T, w = d.tw * T, h = d.th * T; if (x0 > W || y0 > Hh || x0 + w < 0 || y0 + h < 0) continue; c.drawImage(d.cv, x0, y0, w, h); }
-    const sp = mistSprite(); if (sp) { const t = X.g ? X.g.t || 0 : 0, mv = still() ? 0 : 1;
+    const sp = mistSprite(S.I.land); if (sp) { const t = X.g ? X.g.t || 0 : 0, mv = still() ? 0 : 1;
       for (const d of GD) for (const m of d.MA) { const dx = Math.sin(t * 0.21 + m.ph) * 0.35 * mv, dy = Math.sin(t * 0.13 + m.ph * 1.7) * 0.12 * mv, r = m.r * (0.9 + 0.1 * Math.sin(t * 0.3 + m.ph)) * T, px = ox + (m.x + dx) * T, py = oy + (m.y + dy) * T; if (!onScr(X, px, py, r)) continue;
         c.globalAlpha = 0.55 + 0.25 * Math.sin(t * 0.4 + m.ph * 2) * mv; c.drawImage(sp, px - r, py - r * 0.7, r * 2, r * 1.4); } c.globalAlpha = 1; }
     return true; }
@@ -625,20 +705,21 @@ var STORM_ISLES_GL = (() => {
     c.save(); try {
       // the wash: the shadow and the haze (v492 WV: baked once into a small picture, 4 px a tile, bilinear in each tile and laid smoothed:
       // no flat square a tile any more, which read as hard-edged blocks in the void)
-      { const WC = wash2D(B); if (WC) { const tx0 = Math.max(0, Math.floor(-ox / T)), ty0 = Math.max(0, Math.floor(-oy / T)), tx1 = Math.min(MW, Math.ceil((W - ox) / T) + 1), ty1 = Math.min(B.MH, Math.ceil((Hh - oy) / T) + 1);
+      { const WC = (GPAL[S.I.land] || {}).water ? null : wash2D(B); if (WC) {   /* v502 EO: (under the Conservatory's water the wash is never seen) */ const tx0 = Math.max(0, Math.floor(-ox / T)), ty0 = Math.max(0, Math.floor(-oy / T)), tx1 = Math.min(MW, Math.ceil((W - ox) / T) + 1), ty1 = Math.min(B.MH, Math.ceil((Hh - oy) / T) + 1);
         if (tx1 > tx0 && ty1 > ty0) { c.imageSmoothingEnabled = true; c.drawImage(WC, tx0 * 4, ty0 * 4, (tx1 - tx0) * 4, (ty1 - ty0) * 4, ox + tx0 * T, oy + ty0 * T, (tx1 - tx0) * T, (ty1 - ty0) * T); } } }
       // the footing (v493 WV, as the GPU's): stone under the cornice down to the island's base line, then one rounded keel fading into the deep
-      if (S.I.land === 'garden' && garden2D(c, X, S, B, T, W, Hh, ox, oy)) { /* v501 EO: the Orchard's floating rock */ } else for (const r of B.runs) { const X0 = X.sx(r.x0), X1 = X.sx(r.x1 + 1), Yt = X.sy(r.y + 1 + TOP), full = r.kb + 0.35 + r.D; if (X1 < 0 || X0 > W || Yt > Hh || Yt + full * T < 0) continue;
+      if (isGL(S.I.land) && garden2D(c, X, S, B, T, W, Hh, ox, oy)) { /* v501 EO: the Orchard's floating rock */ } else for (const r of B.runs) { const X0 = X.sx(r.x0), X1 = X.sx(r.x1 + 1), Yt = X.sy(r.y + 1 + TOP), full = r.kb + 0.35 + r.D; if (X1 < 0 || X0 > W || Yt > Hh || Yt + full * T < 0) continue;
         const gr = c.createLinearGradient(0, Yt, 0, Yt + full * T), kf = clamp(r.kb / full, 0, 0.9); gr.addColorStop(0, K2('#36404E')); gr.addColorStop(kf, K2('#232A36')); gr.addColorStop(Math.min(0.97, kf + (1 - kf) * 0.45), rgba(CLHAZE, 0.75)); gr.addColorStop(1, rgba(CLHAZE, 0)); c.fillStyle = gr;
         c.beginPath(); c.moveTo(X0, Yt); c.lineTo(X1, Yt); const nn = Math.max(2, Math.round((r.x1 + 1 - r.x0) * 3));
         for (let j = nn; j >= 0; j--) { const wx = r.x0 + (r.x1 + 1 - r.x0) * j / nn, kx = (wx - r.kcx) / r.khw, prof = Math.pow(Math.max(0, 1 - kx * kx), 0.6), e = Math.min((r.fl & 1) ? wx - r.x0 : 9, (r.fl & 2) ? r.x1 + 1 - wx : 9);
           const d = Math.min(r.H, r.kb + (0.35 + r.D * prof) * ss(0, 1.2, e + 0.3)); c.lineTo(X.sx(wx), Yt + d * T); } c.closePath(); c.fill();
         c.fillStyle = rgba(GOLD_HI, 0.16); c.fillRect(X0, Yt + T * 0.04, X1 - X0, Math.max(1, T * 0.06)); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(X0, Yt + T * 0.15, X1 - X0, Math.max(1, T * 0.07)); }   // (the moulding's light and its shadow)
-      for (const dev of S.devs) if (dev.kind === 'bridge' && S.I.land !== 'garden') bridge2D(c, X, dev, T);   /* v492 WV: the bridges' spans */
+      for (const dev of S.devs) if (dev.kind === 'bridge' && !isGL(S.I.land)) bridge2D(c, X, dev, T);   /* v492 WV: the bridges' spans */
       // the boarding rings and the pads' light rings
       for (const dev of S.devs) if (dev.kind === 'zip') for (const E of [dev.a, dev.b]) { const st = dev.st || {}, ch = clamp(E === dev.a ? st.chA || 0 : st.chB || 0, 0, 1); c.strokeStyle = rgba(GOLD, 0.45 + 0.5 * ch); c.lineWidth = Math.max(1.5, T * 0.06); c.beginPath(); c.ellipse(X.sx(E.x), X.sy(E.y), T * 0.5, T * 0.3, 0, 0, TAU); c.stroke(); }
     } finally { c.restore(); } }
-  function end2D(c, Xs, Ys, T, E, dev, X) { if (dev.g && !(off() || live(X))) { c.save(); c.strokeStyle = dev.g === 'vine' ? 'rgba(155,227,138,.9)' : 'rgba(184,245,200,.9)'; c.lineWidth = Math.max(1.5, T * 0.06); c.beginPath(); c.ellipse(Xs, Ys, T * 0.5, T * 0.24, 0, 0, TAU); c.stroke(); c.restore(); return; }   // v500 EO: (the Orchard's plain glow ring)
+  function end2D(c, Xs, Ys, T, E, dev, X) { if (dev.g && !(off() || live(X))) { c.save(); c.strokeStyle = { vine: 'rgba(155,227,138,.9)', seed: 'rgba(234,242,255,.9)', spore: 'rgba(230,184,255,.9)' }[dev.g] || 'rgba(184,245,200,.9)'; c.lineWidth = Math.max(1.5, T * 0.06); c.beginPath(); c.ellipse(Xs, Ys, T * 0.5, T * 0.24, 0, 0, TAU); c.stroke();
+      try { if (dev.g === 'seed') dandelion(c, Xs, Ys, T, E, dev, X); else if (dev.g === 'spore') shroomPad(c, Xs, Ys, T, E, dev, X); } catch (e) {} c.restore(); return; }   /* v502 EO: the drift's dandelion, the hops' mushroom */   // v500 EO: (the Orchard's plain glow ring)
     if (off() || live(X)) return; setLand(cur(X)); STATS.e2d++; c.save(); try { c.lineJoin = 'round'; c.lineCap = 'round'; const ink = 'rgba(10,12,18,.85)', lw = Math.max(1, T * 0.04);
       if (dev.kind === 'zip') { const Fx = X.sx(E.tx), Fy = X.sy(E.ty), Z = E.z || 2.6, yTop = Fy - (Z - 0.28) * T, yH = Fy - (Z - 0.05) * T, yM1 = Fy - (Z + 1.45) * T;
         c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(Fx + T * 0.25, Fy + T * 0.12, T * 0.8, T * 0.3, 0, 0, TAU); c.fill();
@@ -673,8 +754,9 @@ var STORM_ISLES_GL = (() => {
         c.strokeStyle = K2('#2A2E36'); c.lineWidth = T * 0.05; c.beginPath(); c.moveTo(p[0], p[1] + T * 0.08); c.lineTo(gx, gy); c.stroke(); c.strokeStyle = K2('#D8A84E'); c.lineWidth = T * 0.065; c.beginPath(); { const HB = riding && typeof PET_HANG !== 'undefined' ? PET_HANG.bar(T) : null, ga = riding && R.sway ? R.sway : 0, ux = Math.cos(ga), uy = Math.sin(ga), seg = (a, b) => { c.moveTo(gx + ux * a, gy + uy * a); c.lineTo(gx + ux * b, gy + uy * b); };   /* v492 PH: (as the GPU's: the bar to the paws, under them left out; it swings with the ride) */
           if (!HB) seg(-T * 0.2, T * 0.2); else if (HB.gaps) { seg(-HB.gaps[0], HB.gaps[0]); if (HB.half > HB.gaps[1] + T * 0.02) { seg(-HB.half, -HB.gaps[1]); seg(HB.gaps[1], HB.half); } } else seg(-HB.half, HB.half); } c.stroke();
         c.fillStyle = K2('#2A2E36'); c.fillRect(p[0] - T * 0.2, p[1] - T * 0.02, T * 0.4, T * 0.14); c.fillStyle = K2('#E8C060'); for (const s of [-1, 1]) { c.beginPath(); c.arc(p[0] + s * T * 0.15, p[1] - T * 0.04, T * 0.08, 0, TAU); c.fill(); } }
+      { const t = X.g ? X.g.t || 0 : 0, mv = still() ? 0 : 1; for (const dev of S.devs) if (dev.g === 'spore') caps2D(c, X, dev, T, t, mv); seedRide2D(c, X, S, T); }   // v502 EO: the floating caps, the drifting puff
       c.globalCompositeOperation = 'lighter';
-      for (const dev of S.devs) { if (dev.kind !== 'zoom') continue; const n = 16; c.beginPath(); for (let i = 0; i <= n; i++) { const p = scr(X, tubePt(dev, i / n)); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }   // (v490 WV: the rail, a band of violet light)
+      for (const dev of S.devs) { if (dev.kind !== 'zoom' || dev.g) continue; const n = 16; c.beginPath(); for (let i = 0; i <= n; i++) { const p = scr(X, tubePt(dev, i / n)); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }   // (v490 WV: the rail, a band of violet light)
         c.strokeStyle = rgba(PL.zoom, 0.22); c.lineWidth = T * 0.5; c.stroke(); c.strokeStyle = rgba(PL.zoom, 0.6); c.lineWidth = Math.max(1, T * 0.06); c.stroke();
         const st = dev.st || {}; if (R && R.dev === dev && R.kind === 'zoom' && R.ph === 'zoom' && me) { const u = clamp(st.u != null ? st.u : R.u, 0, 1), sg = R.from === 'b' ? 1 : -1, du = Math.min(0.5, 7 / Math.max(4, dev.len || 10)); c.lineCap = 'round'; for (let k = 0; k < 6; k++) { const a = scr(X, zoomPt(dev, clamp(u + sg * du * k / 6, 0, 1))), b = scr(X, zoomPt(dev, clamp(u + sg * du * (k + 1) / 6, 0, 1))); for (const [wk, ak, cc] of [[0.3, 0.22, PL.zoom], [0.1, 0.55, PL.zoom], [0.03, 0.8, '#FFFFFF']]) { c.strokeStyle = rgba(cc, ak * (1 - k / 6)); c.lineWidth = Math.max(1, T * wk * (1 - k / 6)); c.beginPath(); c.moveTo(a[0], a[1] - T * 0.35); c.lineTo(b[0], b[1] - T * 0.35); c.stroke(); } } } }   /* v494 WV: halo, tight glow, white core */
       c.lineCap = 'butt'; for (const dev of S.devs) { const tr = TR.get(dev); if (!tr || tr.pts.length < 6) continue; const m = tr.pts.length / 3, a0 = clamp(tr.fade, 0, 1);   /* v494 WV: as the GPU's: a soft halo, a tight glow and a white-hot core, the tail fading out, a glow point at the head */
@@ -737,6 +819,6 @@ var STORM_ISLES_GL = (() => {
     } finally { c.restore(); } return true; }
   // (20zzk4's abyss light asks this: the tiles its clouds leave out, or null)
   function skyMask(X) { if (off() || (HAS_W && window.__WV_GL === 0) || !BK) return null; const S = cur(X); return S && S.M === BK.M ? BK.mk : null; }
-  return { gripZ: me => petH(me) * 0.9 /* v492 PH: the grip's height over the rider's ground point (tiles), for PET_HANG (02h2) */, STATS, DEP, TOP, bake, skyMask, release, backdrop, BG_LAND, ownsBridge, strayBridge /* v492 WV */, footing: () => !off() /* v493 WV: 20zzk3 lays only its cliff's cornice */, gardenIsle: () => { if (off()) return false; const S = cur(); return !!(S && S.I && S.I.land === 'garden'); } /* v500 EO: for the garden props (20p3) */, ground, over, ground2D, over2D, end2D, install, ART, get BK() { return BK; }, P, TR, BURST, cur };
+  return { gripZ: me => petH(me) * 0.9 /* v492 PH: the grip's height over the rider's ground point (tiles), for PET_HANG (02h2) */, STATS, DEP, TOP, bake, skyMask, release, backdrop, BG_LAND, ownsBridge, strayBridge /* v492 WV */, footing: () => !off() /* v493 WV: 20zzk3 lays only its cliff's cornice */, gardenIsle: () => { if (off()) return false; const S = cur(); return !!(S && S.I && isGL(S.I.land)); } /* v500 EO: for the garden props (20p3) */, ground, over, ground2D, over2D, end2D, install, ART, get BK() { return BK; }, P, TR, BURST, cur };
 })();
 if (typeof window !== 'undefined') window.STORM_ISLES_GL = STORM_ISLES_GL;

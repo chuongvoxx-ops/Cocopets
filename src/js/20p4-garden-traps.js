@@ -241,7 +241,7 @@ var GARDEN_TRAPS = (() => {
     const flo = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && (G[y * MW + x] === T_FLOOR || G[y * MW + x] === T_MUD) && !(props && props.has(y * MW + x));
     // (and nothing standing in front of it, down the screen, whose picture would hide the trap and its tell)
     const PX = typeof PROP_EXT !== 'undefined' ? PROP_EXT : {}, hidden = (x, y) => { if (!props) return false; for (let dy = 1; dy <= 3; dy++) for (let dx = -1; dx <= 1; dx++) { const kp = props.get((y + dy) * MW + x + dx); if (kp == null) continue; const E = PX[kp] || [2.4, 2.9]; if (E[1] >= dy + 1.3 && (dx === 0 ? true : E[0] >= 2.6 && dy <= 2)) return true; } return false; };
-    const plain = (x, y) => { if (!isF(x, y) || hidden(x, y)) return false; let pr = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; if (flo(x + dx, y + dy)) continue; if (dx && dy && props && props.has((y + dy) * MW + x + dx) && pr < 2) { pr++; continue; } return false; } return true; };
+    const plain = (x, y) => { if (!isF(x, y) || hidden(x, y)) return false; if (o.loose) return flo(x - 1, y) && flo(x + 1, y) && flo(x, y - 1) && flo(x, y + 1);   /* v502 EO: (the Thorn Walks: up to the islands' rims) */ let pr = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; if (flo(x + dx, y + dy)) continue; if (dx && dy && props && props.has((y + dy) * MW + x + dx) && pr < 2) { pr++; continue; } return false; } return true; };
     // what is kept clear: the start, the way on and its mini boss, the packs' spawn points, shrines, stones, pots, nests, the loot gremlin, the floor's thorns, the Tower's traps (their tracks)
     const keep = [{ x: start.x, y: start.y, r: 4.5 }, { x: ex.x, y: ex.y, r: 3.6 }].concat(o.avoid || []), segs = [];
     for (const p of M.packs || []) keep.push({ x: p.x, y: p.y, r: 1.3 }); for (const p of M.shrines || []) keep.push({ x: p.x, y: p.y, r: 2.0 }); for (const p of M.stones || []) keep.push({ x: p.x, y: p.y, r: 1.6 }); for (const p of M.pots || []) keep.push({ x: p.x, y: p.y, r: 1.0 });
@@ -310,7 +310,7 @@ var GARDEN_TRAPS = (() => {
   function stop(F) { F.live = false; try { const g = F.X.g; if (g && g.mvMods) { delete g.mvMods.gtsap; delete g.mvMods.gtpollen; } } catch (e) {} for (const tp of F.traps) tp.obj = null; F.LG.length = F.LL.length = 0; }
   function clear() { for (const F of FIELDS) stop(F); FIELDS.length = 0; }
   function release() { clear(); releasePics(); }
-  function dmgOf(F, kind) { const K = KINDS[kind], X = F.X, hp = X.ST().hp, base = 12 * ((X.F && X.F.dmgMul) || 1) * (K.dmgK || 0); return K.dmgK ? clamp(base, hp * 0.04, hp * 0.14) : 0; }
+  function dmgOf(F, kind) { const K = KINDS[kind], X = F.X, hp = X.ST().hp, base = 12 * ((X.F && X.F.dmgMul) || 1) * (K.dmgK || 0); return K.dmgK ? (F.hard ? clamp(base * 1.6, hp * 0.06, hp * 0.22) : clamp(base, hp * 0.04, hp * 0.14)) : 0; }   /* v502 EO: the Thorn Walks' islands hit harder */
 
   /* ---------------- the cycle ---------------- */
   const groundMon = m => !m.dead && !m.boss && !m.fiend && !m.lesser && !m.fobj && !(typeof MON !== 'undefined' && MON[m.type] && MON[m.type].fly);
@@ -442,7 +442,13 @@ var GARDEN_TRAPS = (() => {
   /* ======================= the garden's fight stages ======================= */
   function stageTraps(X, self, H, sec, n) { if (off() || !BP()) return null; LSEC = clamp(sec || 1, 1, 3);   // v437 GR: (the section's light)
     if (!BASE) { try { BASE = Math.round(X.Tz() * Math.min(2, (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1)); } catch (e) { BASE = 48; } }
-    clear(); const F = place(X, H, { sec, n }); self.gtraps = F;
+    /* v502 EO: on the floating islands (20zzk3d) nothing stands at a ride's end (its landing), and on the Thorn Walks' islands (the
+       third dungeon) the traps come nearly twice as thick, closer together, faster (each one's beat 0.78 of its usual, its warning
+       the same) and hit 1.6 times as hard (up to 22% of the pet's health a blow) */
+    const IS = X.M && X.M.isles, G3 = !!(IS && IS.land === 'garden3'), sp = (SPEC[clamp(sec || 1, 1, 3)] || SPEC[1])[clamp((n || 1) - 1, 0, 1)], avoid = [];
+    if (IS && IS.devs) for (const d of IS.devs) { if (d.kind === 'bridge') continue; for (const E of [d.a, d.b]) if (E) avoid.push({ x: E.x, y: E.y, r: 1.5 }); }
+    clear(); const F = place(X, H, G3 ? { sec, n, avoid, count: Math.round(sp.n * 1.9), br: sp.br + 2, minGap: 1.6, loose: true } : { sec, n, avoid }); self.gtraps = F;
+    if (G3) { F.hard = true; for (const tp of F.traps) if (tp.K.per) { tp.period *= 0.78; tp.t *= 0.78; } }
     return { update(dt) { if (F.live && !F.freeze) F.tick(Math.min(dt, 0.1)); }, drawGround(c) { F.drawGround(c); }, drawOver(c) { F.drawOver(c); } }; }
   function merge(a, b) { if (!b) return a; const o = Object.assign({}, a);
     o.update = dt => { if (a.update) a.update(dt); b.update(dt); }; o.drawGround = c => { if (a.drawGround) a.drawGround(c); b.drawGround(c); }; o.drawOver = c => { if (a.drawOver) a.drawOver(c); b.drawOver(c); }; return o; }

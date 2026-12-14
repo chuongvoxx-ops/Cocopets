@@ -244,7 +244,7 @@ GAMES.dungeon = {
     const shareOk = (t, inPack) => !tShare || tShare[t] == null || ((tCount[t] || 0) < tShare[t] * (tAll + 1) && (inPack[t] || 0) < 3);
     const otherType = (avoid, inPack) => { const pool = F.types.filter(q => q !== 'nest' && q !== 'totem' && shareOk(q, inPack) && !(MON[q] && MON[q].still)); return pool.length ? pool[Math.floor(R() * pool.length)] : avoid; };
     M.packs.forEach((p, i) => {
-      const n = F.pack + (R() < 0.5 ? 1 : 0), mainT = packType(p.biome, 'totem'), altT = packType(p.biome);
+      const n0 = F.pack + (R() < 0.5 ? 1 : 0), n = p.n > 0 ? p.n : n0, mainT = packType(p.biome, 'totem'), altT = packType(p.biome);
       const eliteHere = R() < F.elite;
       let totems = 0; const inPack = {};
       for (let j = 0; j < n; j++) {
