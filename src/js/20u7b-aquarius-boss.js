@@ -139,14 +139,24 @@ const AQUARIUS_BOSS = (() => {
   function introTick(da) {
     const t0 = S.introT; S.introT += da; const t = S.introT, X = S.X, cross = x => t0 < x && t >= x;
     if (cross(0.2)) X.banner('THE WORLD SERPENT', 'The Yuggoth Lake', COL.cyan, 2.4, true, true);
-    if (cross(2.0)) { X.shake(rmo() ? 0 : 8, 0.5); sfx('whoosh'); }
-    if (cross(4.4)) { X.banner('JÖRMUNGANDR', 'The World Serpent', COL.white, 2.6, true, true); note(250, 1.2, 'sine', 0.09, 165); note(55, 1.6, 'sine', 0.3, 46); if (!rmo()) X.flash(0.15, '#BFEFFF'); }
+    if (cross(2.0)) { X.shake(rmo() ? 0 : 8, 0.5); sfx('whoosh'); lakeFx('rise', S.a.x, S.a.y, 3.2); }
+    if (cross(4.4)) { X.banner('JÖRMUNGANDR', 'The World Serpent', COL.white, 2.6, true, true); note(250, 1.2, 'sine', 0.09, 165); note(55, 1.6, 'sine', 0.3, 46); if (!rmo()) X.flash(0.15, '#BFEFFF'); lakeFx('roar', S.a.x, S.a.y, 5.5); }
     if (t >= 4.2 && S.a.st === 'enter') S.a.st = 'fight';
     if (cross(4.3)) { const J = ab(); if (J) { J.hsp = 0; J.relaxT = 1; } }   // (out of the entrance's swim: it settles, then hovers over the lake)
     if (t >= TUNE.intro) { S.g.bossIntro = 0; S.m.act = 'fight'; S.mode = 'fight'; S.a.st = 'fight'; S.idleT = 1.4; S.stat.phaseAt[1] = S.t; say('PHASE I', 'Jörmungandr · ' + PHN[1], COL.cyan, 2.0); }
   }
   const say = (a, b, col, d) => { try { S.X.banner(a, b, col, d, true); } catch (e) {} };
   const realK = () => (S ? S.m.hp / S.m.maxhp : 1);
+  /* (v532) the lake answering the serpent's big moments (look only: the pooled water effects and particles of its moves, never a hit) */
+  const PJ = () => (S && S.JR && S.JR.parts) || null;
+  function lakeFx(kind, x, y, R, k) { const P = PJ(); if (!P) return; try {
+    if (kind === 'rise') { P.fx('column', x, y, 2.2, 1, 1); P.fx('crest', x, y, 1.4, R, 1.2); P.ring(x, y, 0.1, 22, 0.8, 3.0, 7, 1.3); P.mist(x, y, 0.5, 5, 1.4, 2.0); P.light(x, y, R * 1.3, 0.3); }
+    else if (kind === 'roar') { P.fx('shock', x, y, 1.5, R, 1.1); P.fx('crest', x, y, 1.5, R * 0.8, 1.0); P.mist(x, y, 0.6, 6, R * 0.4, 2.2); P.light(x, y, R, 0.35); }
+    else if (kind === 'phase') { P.fx('blast', x, y, 1.4, R, k || 1); P.fx('shock', x, y, 1.6, R * 1.6, 1.1); P.ring(x, y, 0.2, 26, R * 0.4, R * 1.3, 6, 1.3); P.bubs(x, y, 0.3, 10, R * 0.6, 1.2); }
+    else if (kind === 'fall') { P.fx('blast', x, y, 1.6, R, 1.4); P.fx('crest', x, y, 1.6, R * 1.3, 1.3); P.ring(x, y, 0.2, 30, R * 0.4, R * 1.4, 7.5, 1.4); P.mist(x, y, 0.5, 8, R * 0.6, 2.4); P.foam(x, y, 14, R, 1.4); }
+    else if (kind === 'sink') { P.fx('crest', x, y, 1.8, R, 1.3); P.fx('impact', x, y, 1.0, 1, 1.6); P.drops(x, y, 0.3, 30, 2.6, 8, 1.3); P.mist(x, y, 0.4, 7, R * 0.5, 2.2); P.foam(x, y, 16, R * 0.9, 1.4); P.light(x, y, R * 1.2, 0.3); }
+    else if (kind === 'diss') { for (let i = 0; i < 2; i++) { const an = Math.random() * TAU, d = Math.random() * R; P.bead(x + cos(an) * d, y + sin(an) * d * 0.8, 0.1, x + cos(an) * d * 0.4, y + sin(an) * d * 0.3, 3 + 2 * Math.random(), 1.0 + 0.4 * Math.random(), 1.2); } P.bubs(x, y, 0.2, 1, R * 0.8, 1.3); }
+  } catch (e) {} }
 
   function fightTick(da) {
     // a phase threshold crossed: the serpent rears, the current act runs out, then the next phase
@@ -178,7 +188,7 @@ const AQUARIUS_BOSS = (() => {
   }
   function startTrans(ph) {
     S.mode = 'trans'; S.trans = { ph, t: 0 }; S.tel = null; S.phase = ph; S.stat.phaseAt[ph] = S.t; const J = ab(); if (J) J.relaxT = 1;
-    say('PHASE ' + ROMAN[ph], 'Jörmungandr · ' + PHN[ph], ph >= 4 ? COL.gold : COL.cyan, 2.2); note(250, 1.2, 'sine', 0.09, 165); note(375, 0.9, 'sine', 0.035, 240, 0.2); S.X.shake(rmo() ? 0 : 9, 0.5);
+    say('PHASE ' + ROMAN[ph], 'Jörmungandr · ' + PHN[ph], ph >= 4 ? COL.gold : COL.cyan, 2.2); note(250, 1.2, 'sine', 0.09, 165); note(375, 0.9, 'sine', 0.035, 240, 0.2); S.X.shake(rmo() ? 0 : 9, 0.5); lakeFx('phase', S.a.x, S.a.y, 2.8, ph >= 4 ? 1.4 : 1.1);
     if (ph >= 4 && J) { J.pr = 8; J.sov = true; J.sovT = 0; }
   }
   function transTick(da) { const T0 = S.trans; T0.t += da; const J = ab(); if (T0.t >= TUNE.trans && !(J && J.act)) { S.trans = null; S.mode = 'fight'; S.idleT = 0.8; } }
@@ -192,17 +202,18 @@ const AQUARIUS_BOSS = (() => {
     const m = S.m, X = S.X, g = S.g; if (S.mode === 'dead' || S.mode === 'over') return; S.tel = null; S.chain = null;
     try { if (S.JR) S.JR.interrupt(S.a, true); } catch (e) {}
     m.dead = false; m.hp = 1; S.mode = 'dead'; S.dead = { t: 0, won: false }; S.cine = true; g.cineT = max(g.cineT || 0, 0.1); m.guardFn = () => 0;
-    if (!rmo()) { X.flash(0.5, '#FFFFFF'); X.shake(14, 0.7); } g.hitStop = max(g.hitStop || 0, 0.08); S.stat.wonAt = S.t;
+    if (!rmo()) { X.flash(0.5, '#FFFFFF'); X.shake(14, 0.7); } g.hitStop = max(g.hitStop || 0, 0.08); S.stat.wonAt = S.t; lakeFx('fall', S.a.x, S.a.y, 3.4);
     const J = ab(); if (J) { J.relaxT = 1; J.sov = false; } S.a.st = 'leave';
   }
   const DEF = { cry: 0.5, sink: 1.8, diss: 3.4, text: 6.6, win: 9.4 };
   function deadTick(dt) {
     const D = S.dead, t0 = D.t; D.t += dt; const t = D.t, X = S.X, cross = x => t0 < x && t >= x, P = S.a.jmS;
     if (cross(DEF.cry)) { note(196, 0.55, 'triangle', 0.12, 131); note(147, 0.7, 'sine', 0.09, 98, 0.08); sfx('crash'); }
-    if (cross(DEF.sink)) { note(70, 1.2, 'sine', 0.2, 40); try { X.splash(S.a.x, S.a.y, 3); } catch (e) {} }
+    if (cross(DEF.sink)) { note(70, 1.2, 'sine', 0.2, 40); try { X.splash(S.a.x, S.a.y, 3); } catch (e) {} lakeFx('sink', S.a.x, S.a.y, 4.0); }
     if (cross(DEF.diss)) { [392, 494, 587, 784].forEach((f, i) => note(f, 1.4, 'sine', 0.05, null, i * 0.12)); }
     if (P) { P.dissolve = sstep(DEF.diss, DEF.text + 0.8, t); P.lanternGlow = 1 - sstep(DEF.sink, DEF.diss, t) * 0.8; P.wingShape = 'fold'; }
     S.a.alpha = 1 - sstep(DEF.text - 0.6, DEF.text + 1.2, t);
+    if (t > DEF.diss && t < DEF.text + 0.6 && Math.random() < dt * 12) lakeFx('diss', S.a.x, S.a.y, 2.4);
     if (t > DEF.diss && t < DEF.text + 1 && Math.random() < dt * 14) X.part({ kind: 'star', x: S.a.x + (Math.random() - 0.5) * 4, y: S.a.y - Math.random() * 3, vx: (Math.random() - 0.5) * 0.6, vy: -1.4 - Math.random(), life: 1.3, max: 1.3, size: 3, color: Math.random() < 0.5 ? COL.cyan : COL.pale });
     if (cross(DEF.text)) { const done = (() => { try { return typeof gateDone === 'function' && gateDone('yuggoth'); } catch (e) { return false; } })(); D.first = !done; X.banner('AQUARIUS GATE CONQUERED', 'JÖRMUNGANDR — THE WORLD SERPENT', COL.white, 3.0, true, true); sfx('fanfare'); }
     if (t >= DEF.win && !D.won) { D.won = true; const X2 = X; finish(); try { X2.winStage(); } catch (e) { /* (already ended) */ } }
@@ -236,7 +247,34 @@ const AQUARIUS_BOSS = (() => {
   function safe(c, f) { if (!S || S.mode === 'over') return; c.save(); try { f(c); } catch (e) { if (!S.drawErr) { S.drawErr = 1; try { console.warn('Jormungandr boss draw: ' + (e && e.message || e)); } catch (e2) {} } } c.restore(); }
   const sx = x => S.X.sx(x), sy = y => S.X.sy(y), Tz = () => S.X.Tz();
   // a lit disc on the floor (a true circle in tiles, the hit volume's own): a soft fill, a bright rim, and a sweep of light round it
+  /* (v532) the telegraphs on the painter: the same exact reach as the 2D ones (the disc's rim and the wedge's edges and arc sit on the hit
+     area itself), dressed as water: caustic light inside the disc, waves flowing in, a bright double rim with glints running round it, the
+     closing ring; the wedge filled with light that brightens towards its reach, its edges and arc as bright water lines, and pressure
+     waves running out through it. The 2D versions stay for when the painter cannot draw (and lowFx thins the GPU ones) */
+  let TQ = null;
+  const lowF = () => !!(typeof st !== 'undefined' && st && st.lowFx);
+  const fgU = () => { try { const N = NMv(); return N && N.FGFX && N.FGFX.usable() ? N.FGFX : null; } catch (e) { return null; } };
+  function gDisc(Q, x, y, r, u, col, ring) {
+    const T = Tz(), X0 = sx(x), Y0 = sy(y), R = r * T, a = 0.5 + 0.5 * sin(S.t * 10), lo = lowF(), sd = (x * 7.3 + y * 3.1) % 40, w = max(1.6, T * 0.075);
+    if (!(R > 1)) return;
+    if (!ring) { if (!lo) Q.caustic(X0, Y0, R, col, 0.2 + 0.22 * u, sd + S.t * 0.35, 1); Q.glow(X0, Y0, R, col, 0.12 + 0.12 * u, 1);
+      if (!lo) for (let i = 0; i < 2; i++) { const v = (S.t * 0.55 + i * 0.5) % 1; Q.ring(X0, Y0, R * (1 - 0.8 * v), COL.pale, 0.24 * u * sin(PI * v), max(1, T * 0.035), 1); } }
+    Q.ring(X0, Y0, R, col, 0.5 + 0.4 * a * u, w, 1); Q.ring(X0, Y0, R, '#FFFFFF', 0.2 + 0.35 * u, max(1, T * 0.025), 1);
+    if (u < 1) Q.ring(X0, Y0, R * (1.6 - 0.6 * u), COL.white, 0.55, max(1, T * 0.04), 1);
+    if (!lo) for (let i = 0; i < 4; i++) { const an = S.t * 1.3 + i * TAU / 4 + sd; Q.star(X0 + cos(an) * R, Y0 + sin(an) * R, T * (0.2 + 0.1 * a), 0.5 * (0.4 + 0.6 * u), '#FFFFFF'); }
+  }
+  function gWedge(Q, c, x, y, th, half, len, u) {
+    const T = Tz(), X0 = sx(x), Y0 = sy(y), L = len * T, lo = lowF(), e0 = th - half, e1 = th + half, w = max(1.2, T * 0.05); if (!(L > 2)) return;
+    c.globalCompositeOperation = 'lighter'; const gr = c.createRadialGradient(X0, Y0, 0, X0, Y0, L); gr.addColorStop(0, 'rgba(95,212,255,0)'); gr.addColorStop(0.4, `rgba(95,212,255,${0.07 + 0.07 * u})`); gr.addColorStop(1, `rgba(191,239,255,${0.15 + 0.15 * u})`);
+    c.fillStyle = gr; c.beginPath(); c.moveTo(X0, Y0); c.arc(X0, Y0, L, e0, e1); c.closePath(); c.fill(); c.globalCompositeOperation = 'source-over';
+    for (const e of [e0, e1]) Q.rbeam(X0, Y0, X0 + cos(e) * L, Y0 + sin(e) * L, w, COL.pale, 0.55 + 0.35 * u, 0.2, 1);
+    const n = lo ? 8 : 16; for (let i = 0; i < n; i++) { const a0 = e0 + (e1 - e0) * i / n, a1 = e0 + (e1 - e0) * (i + 1) / n; Q.rbeam(X0 + cos(a0) * L, Y0 + sin(a0) * L, X0 + cos(a1) * L, Y0 + sin(a1) * L, w * 1.2, COL.pale, 0.6 + 0.35 * u, 1, 1); }
+    if (!lo) { for (let k = 0; k < 3; k++) { const v = (S.t * 0.9 + k / 3) % 1, rr = L * (0.15 + 0.85 * v), al = 0.4 * u * sin(PI * v), m = 10;
+        for (let i = 0; i < m; i++) { const a0 = e0 + (e1 - e0) * i / m, a1 = e0 + (e1 - e0) * (i + 1) / m; Q.rbeam(X0 + cos(a0) * rr, Y0 + sin(a0) * rr, X0 + cos(a1) * rr, Y0 + sin(a1) * rr, w * 0.8, COL.cyan, al, 1, 1); } }
+      for (const e of [e0, e1]) Q.star(X0 + cos(e) * L, Y0 + sin(e) * L, T * 0.32, 0.6 * u, '#FFFFFF'); }
+  }
   function litDisc(c, x, y, r, u, col, ring) {
+    if (TQ) { gDisc(TQ, x, y, r, u, col, ring); return; }
     const T = Tz(), X0 = sx(x), Y0 = sy(y), R = r * T, a = 0.5 + 0.5 * sin(S.t * 10);
     c.globalCompositeOperation = 'lighter';
     if (!ring) { c.globalAlpha = 0.10 + 0.10 * u; c.fillStyle = col; c.beginPath(); c.arc(X0, Y0, R, 0, TAU); c.fill(); }
@@ -246,6 +284,7 @@ const AQUARIUS_BOSS = (() => {
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   }
   function litWedge(c, x, y, th, half, len, u) {
+    if (TQ) { gWedge(TQ, c, x, y, th, half, len, u); return; }
     const T = Tz(), X0 = sx(x), Y0 = sy(y), L = len * T; c.globalCompositeOperation = 'lighter';
     c.globalAlpha = 0.10 + 0.12 * u; c.fillStyle = COL.cyan; c.beginPath(); c.moveTo(X0, Y0); c.arc(X0, Y0, L, th - half, th + half); c.closePath(); c.fill();
     c.globalAlpha = 0.55 + 0.35 * sin(S.t * 12) * u; c.strokeStyle = COL.pale; c.lineWidth = max(1.2, T * 0.05); c.stroke();
@@ -266,7 +305,7 @@ const AQUARIUS_BOSS = (() => {
     const V = S.JR && S.JR.vortex; if (V && V.a === S.a) { const left = V.dur - V.t; if (left < 1.4) litDisc(c, V.x, V.y, C.curr.burstR[(V.k || 3) - 1], cl(1 - left / 1.4), COL.gold); else litDisc(c, V.x, V.y, V.R + 0.6, 1, COL.cyan, true); }
   }
   const bindR = () => JORM_MOVES.CFG.bind.R[2], currR = () => JORM_MOVES.CFG.curr.R[2];
-  function drawGroundLayer(c) { if (S.JR) { try { S.JR.drawGround(c); } catch (e) {} } if (S.mode === 'fight' || S.mode === 'trans') drawTells(c); }
+  function drawGroundLayer(c) { if (S.JR) { try { S.JR.drawGround(c); } catch (e) {} } if (S.mode === 'fight' || S.mode === 'trans') { const F = fgU(); if (F) { try { F.flush(c); TQ = F.begin(c, null); drawTells(c); } finally { TQ = null; try { F.flush(c); F.begin(c, null); } catch (e) {} } } else drawTells(c); } }
   function drawBodyLayer(c) {
     const a = S.a; if (!(a.alpha > 0.01)) return; const T = Tz(), X0 = sx(a.x), Y0 = sy(a.y), size = T * ANIMA_SIZE[3] * (JORM_MOVES.BIG || 1);
     if (typeof AnimaArt !== 'undefined') AnimaArt.draw(c, 'aquarius', 3, X0, Y0 - T * 0.02, size, a.at, { inst: a, fk: a.face, flip: false, alpha: a.alpha, mv: 0, ph: 0, tile: T });

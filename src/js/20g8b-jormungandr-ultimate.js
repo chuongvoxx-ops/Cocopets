@@ -68,21 +68,32 @@ const JORM_ULT = (() => {
       if (cross(0.25)) { if (a.jr) a.jr.cry = 1; SND.cry(); }
       if (cross(0.9)) SND.turb(); if (cross(1.5)) { SND.crystal(); shk(4, 0.4); }
       if (cross(UT.p2)) { SND.res(); sfx('whoosh'); } if (cross(UT.p2 + 1)) SND.whale(); if (cross(UT.p3)) { SND.res(); try { if (typeof music !== 'undefined' && music.duck) music.duck(0.6, UT.p5 - UT.p3); } catch (e) {} }
-      for (const tp of UT.pulses) if (cross(tp)) { hitAll(J, CFG.R, CFG.pulse, 0, 0, { kb: 0, chill: true }); SND.swirl(); shk(3, 0.2); }
-      for (const tp of UT.lc) if (cross(tp)) { hitAll(J, CFG.R * 0.8, CFG.lc, 0, 0, { kb: 0 }); SND.release(); shk(5, 0.3); }
+      for (const tp of UT.pulses) if (cross(tp)) { hitAll(J, CFG.R, CFG.pulse, 0, 0, { kb: 0, chill: true }); SND.swirl(); shk(3, 0.2); pz('pulse', J); }
+      for (const tp of UT.lc) if (cross(tp)) { hitAll(J, CFG.R * 0.8, CFG.lc, 0, 0, { kb: 0 }); SND.release(); shk(5, 0.3); pz('lc', J); }
+      if (t > UT.p3 && t < UT.det && gpu()) { J.pzT = (J.pzT || 0) - dtReal; if (J.pzT <= 0) { J.pzT = 0.06; pz('flow', J); } }
       if (cross(UT.p4)) SND.res(); if (cross(8.0)) note2(110, 0.9); if (cross(8.6)) note2(147, 0.9); if (cross(9.2)) note2(196, 1.0); if (cross(9.7)) note2(262, 0.6);   // (the crescendo)
       if (cross(UT.comp)) { try { if (X.sfx && X.sfx.duck) X.sfx.duck(0.05, UT.det - UT.comp + 0.15); if (typeof music !== 'undefined' && music.duck) music.duck(0.15, UT.det - UT.comp + 0.3); } catch (e) {} note2(41, 1.0); }
       if (cross(UT.det)) det(J);
-      if (cross(UT.last)) { hitAll(J, CFG.lastR, CFG.last, 0, 0, { kb: 6, big: true }); SND.impact(); shk(12, 0.5); if (!gpu()) X.ring(J.cx, J.cy, 0.5, CFG.lastR, 0.8, COL.cyan, 0.35); }
+      if (cross(UT.last)) { hitAll(J, CFG.lastR, CFG.last, 0, 0, { kb: 6, big: true }); SND.impact(); shk(12, 0.5); if (!gpu()) X.ring(J.cx, J.cy, 0.5, CFG.lastR, 0.8, COL.cyan, 0.35); pz('last', J); }
       if (cross(UT.home - 0.2)) SND.crystal(); if (cross(UT.diss)) { if (a.jr) a.jr.cry = 0.5; SND.whale(); if (a.jr) a.jr.kick = 1; }
-      if (cross(UT.drop + 0.45)) { SND.ripple(); sfx('bubble'); }
+      if (cross(UT.drop + 0.45)) { SND.ripple(); sfx('bubble'); pz('drop', J); }
       if (t >= UT.len) end(true);
     }
+    /* (v532) the water the ultimate throws (look only: H.parts are 20g8's pooled droplets, mist, bubbles, foam and beads): spray off the
+       pulses' wave fronts, droplets flung off the closing currents, the rupture's crown of water, the last wave's ring, the sphere's drop */
+    function pz(kind, J) { const P = H.parts; if (!P || !gpu()) return; const x = J.cx, y = J.cy, R = CFG.R, rn = Math.random; try {
+      if (kind === 'pulse') { P.ring(x, y, 0.1, 18, R * 0.85, 2.2, 3.6, 1.0); P.mist(x, y, 0.3, 3, R * 0.7, 1.8); }
+      else if (kind === 'lc') { P.ring(x, y, 0.2, 16, R * 0.6, -2.4, 4.8, 1.1); P.bubs(x, y, 0.3, 6, R * 0.5, 1.2); }
+      else if (kind === 'flow') { const an = rn() * TAU, d = R * (0.55 + 0.35 * rn()), dir = J.dir || 1; P.bead(x + cos(an) * d, y + sin(an) * d * 0.8, 0.2, x + cos(an + 0.7 * dir) * d * 0.6, y + sin(an + 0.7 * dir) * d * 0.48, 1.4 + 1.6 * rn(), 0.7, 1.1); if (rn() < 0.4) P.mist(x + cos(an) * d, y + sin(an) * d * 0.8, 0.3, 1, 0.6, 1.4); }
+      else if (kind === 'det') { P.drops(x, y, 0.6, 40, 5.5, 9, 1.5); P.ring(x, y, 0.3, 28, 1.2, 4.5, 7, 1.4); P.mist(x, y, 0.8, 9, 3, 2.8); P.bubs(x, y, 0.6, 12, 2.5, 1.4); P.foam(x, y, 18, R * 0.6, 1.5); }
+      else if (kind === 'last') { P.ring(x, y, 0.1, 30, R * 0.5, 4.2, 5.5, 1.3); P.mist(x, y, 0.3, 6, R * 0.7, 2.2); P.light(x, y, CFG.lastR, 0.3); }
+      else if (kind === 'drop') { P.drops(x, y, 0.3, 20, 2.4, 6.5, 1.2); P.foam(x, y, 10, 2, 1.3); P.mist(x, y, 0.3, 4, 1.4, 2.0); }
+    } catch (e) {} }
     function note2(f, d) { try { if (X.sfx && X.sfx.note) X.sfx.note(f, d, 'sine', 0.4, f * 0.9); } catch (e) {} }
     /* the detonation: stacks consumed, the major Water damage at the visible blast */
     function det(J) { const a = J.a, n = H.consume(a), k = 1 + H.CFG.pr.ult * min(8, n); J.prUsed = n; { const W = WSo(); if (W) W.burst(); }   // v496 WS: the sphere ruptures on the damage frame
       hitAll(J, CFG.R, CFG.det * k, CFG.core, CFG.coreK, { kb: 6, big: true, noCrit: true }); /* v496 JA: no screen flash (WS's rupture carries it; a bounded core in drawFx) */ shk(26, 0.9); g.hitStop = max(g.hitStop || 0, 0.08); SND.impact(); SND.release(); sfx('crash'); X.after && X.after(0.2, () => sfx('fanfare'));
-      X.light && X.light(J.cx, J.cy, 5, 0.5); /* v496 JA: a small light, not the field */ if (!gpu()) { X.boom(J.cx, J.cy, 5, '#5FD4FF', '#E6F8FF', { n: 40, shake: 0, smoke: 0 }); X.ring(J.cx, J.cy, 0.5, CFG.R, 0.8, '#BFEFFF', 0.4); X.splash(J.cx, J.cy, 3); } }
+      X.light && X.light(J.cx, J.cy, 5, 0.5); pz('det', J); /* v496 JA: a small light, not the field */ if (!gpu()) { X.boom(J.cx, J.cy, 5, '#5FD4FF', '#E6F8FF', { n: 40, shake: 0, smoke: 0 }); X.ring(J.cx, J.cy, 0.5, CFG.R, 0.8, '#BFEFFF', 0.4); X.splash(J.cx, J.cy, 3); } }
     /* the serpent's path through it: rises (I), a great circle round the rising sea (II, III), faster and closing (IV), a coil round the
        sinking sphere (IV, V; tightened, then flung open), released (VI) */
     /* (v496 JA) the serpent's flight: its HEAD flies and the body follows its path (20g8's rig), so every coil here is the head swimming it:

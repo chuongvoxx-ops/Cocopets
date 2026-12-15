@@ -100,11 +100,72 @@ const JORM_MOVES = (() => {
     const FX = [], POOL = [];
     let released = true, VORT = null;
     /* (pooled effects: kind, a world point, a life, and a few numbers; never allocated while a frame plays) */
-    function fx(kind, x, y, life, R, k, z, d, cine) { const f = POOL.pop() || {}; f.kind = kind; f.x = x; f.y = y; f.t = 0; f.life = life; f.R = R == null ? 1 : R; f.k = k == null ? 1 : k; f.z = z || 0; f.d = d || 0; f.cine = cine ? 1 : 0; f.s = rnd() * 40; f.a = null; FX.push(f); return f; }
+    function fx(kind, x, y, life, R, k, z, d, cine) { const f = POOL.pop() || {}; f.kind = kind; f.x = x; f.y = y; f.t = 0; f.life = life; f.R = R == null ? 1 : R; f.k = k == null ? 1 : k; f.z = z || 0; f.d = d || 0; f.cine = cine ? 1 : 0; f.s = rnd() * 40; f.a = null; FX.push(f); fxSpawn(f); return f; }
+    /* ===== (v532) the water's own particles =====
+       droplets that arc and fall (a streak with a bright head and now and then a glint), mist that drifts up and swells, bubbles that rise
+       and wobble, foam flecks left on the floor where droplets land, and weightless beads that stream to a point. One pooled typed array,
+       aged in real time; capped (a lighter cap under lowFx), and the painter only: the 2D fallback keeps its own effects */
+    const JPN = 300, JPF = 11, JPD = new Float32Array(JPN * JPF); let JPC = 0;
+    const prn = Math.random;   // (the visuals' own dice: the moves' seeded rolls are left exactly as they were)
+    const jcap = () => lowFx() ? 110 : JPN, rndr = Math.round;
+    function pt(kind, x, y, z, vx, vy, vz, life, s) { if (JPC >= jcap() || !(x === x && y === y)) return; const j = JPC * JPF; JPD[j] = x; JPD[j + 1] = y; JPD[j + 2] = z; JPD[j + 3] = vx; JPD[j + 4] = vy; JPD[j + 5] = vz; JPD[j + 6] = 0; JPD[j + 7] = life; JPD[j + 8] = s; JPD[j + 9] = kind; JPD[j + 10] = prn(); JPC++; }
+    function pDrops(x, y, z, n, sp, up, s) { n = rndr(n * LQ()); for (let i = 0; i < n; i++) { const an = prn() * TAU, v = sp * (0.3 + 0.7 * prn()); pt(0, x, y, z, cos(an) * v, sin(an) * v * 0.8, up * (0.45 + 0.75 * prn()), 0.7 + 0.8 * prn(), (s || 1) * (0.6 + 0.7 * prn())); } }
+    function pRing(x, y, z, n, R, sp, up, s) { n = rndr(n * LQ()); const o = prn() * TAU; for (let i = 0; i < n; i++) { const an = o + i / n * TAU + prn() * 0.2, v = sp * (0.8 + 0.4 * prn()); pt(0, x + cos(an) * R, y + sin(an) * R * 0.8, z, cos(an) * v, sin(an) * v * 0.8, up * (0.7 + 0.5 * prn()), 0.9 + 0.6 * prn(), (s || 1) * (0.7 + 0.5 * prn())); } }
+    function pMist(x, y, z, n, R, s) { n = max(1, rndr(n * LQ())); for (let i = 0; i < n; i++) { const an = prn() * TAU, d = R * sqrt(prn()); pt(1, x + cos(an) * d, y + sin(an) * d, z, cos(an) * 0.5, sin(an) * 0.4, 0.4 + 0.6 * prn(), 1.0 + 1.0 * prn(), (s || 1) * (0.7 + 0.6 * prn())); } }
+    function pBubs(x, y, z, n, R, s) { n = rndr(n * LQ()); for (let i = 0; i < n; i++) { const an = prn() * TAU, d = R * sqrt(prn()); pt(2, x + cos(an) * d, y + sin(an) * d, z, 0, 0, 0.8 + 1.2 * prn(), 0.9 + 0.9 * prn(), (s || 1) * (0.6 + 0.8 * prn())); } }
+    function pFoam(x, y, n, R, s) { n = rndr(n * LQ()); for (let i = 0; i < n; i++) { const an = prn() * TAU, d = R * sqrt(prn()); pt(3, x + cos(an) * d, y + sin(an) * d, 0, 0, 0, 0, 1.0 + 0.9 * prn(), (s || 1) * (0.7 + 0.6 * prn())); } }
+    function pBead(x, y, z, tx, ty, tz, tt, s) { pt(4, x, y, z, (tx - x) / tt, (ty - y) / tt, (tz - z) / tt, tt, s || 1); }
+    const jlight = (x, y, r, a) => { if (X.light) try { X.light(x, y, r, a); } catch (e) {} };
+    function jkill(i) { JPC--; if (i !== JPC) JPD.copyWithin(i * JPF, JPC * JPF, JPC * JPF + JPF); }
+    function ptStep(dt) { if (!JPC) return; const dr = exp(-1.8 * dt), dz = exp(-0.9 * dt);
+      for (let i = JPC - 1; i >= 0; i--) { const j = i * JPF, k = JPD[j + 9]; JPD[j + 6] += dt; if (JPD[j + 6] >= JPD[j + 7]) { jkill(i); continue; }
+        if (k === 0) { JPD[j + 5] -= 13 * dt; JPD[j] += JPD[j + 3] * dt; JPD[j + 1] += JPD[j + 4] * dt; JPD[j + 2] += JPD[j + 5] * dt;
+          if (JPD[j + 2] <= 0) { const x = JPD[j], y = JPD[j + 1], s = JPD[j + 8], r = JPD[j + 10]; jkill(i); if (r < 0.4) pt(3, x, y, 0, 0, 0, 0, 0.6 + 0.6 * r, s * 0.7); } }
+        else if (k === 1) { JPD[j + 3] *= dr; JPD[j + 4] *= dr; JPD[j + 5] *= dz; JPD[j] += JPD[j + 3] * dt; JPD[j + 1] += JPD[j + 4] * dt; JPD[j + 2] += JPD[j + 5] * dt; }
+        else if (k === 2) { JPD[j + 2] += JPD[j + 5] * dt; JPD[j] += sin(JPD[j + 6] * 9 + JPD[j + 10] * 20) * 0.5 * dt; }
+        else if (k === 4) { JPD[j] += JPD[j + 3] * dt; JPD[j + 1] += JPD[j + 4] * dt; JPD[j + 2] += JPD[j + 5] * dt; } } }
+    function ptAir(Q, Tz) { if (!JPC) return;
+      for (let i = 0; i < JPC; i++) { const j = i * JPF, k = JPD[j + 9]; if (k === 3) continue; const u = JPD[j + 6] / JPD[j + 7], s = JPD[j + 8], X0 = sx(JPD[j]), Y0 = sy(JPD[j + 1]) - JPD[j + 2] * Tz;
+        if (k === 0 || k === 4) { const b = k ? 0.06 : 0.04, X1 = sx(JPD[j] - JPD[j + 3] * b), Y1 = sy(JPD[j + 1] - JPD[j + 4] * b) - (JPD[j + 2] - JPD[j + 5] * b) * Tz, a = k ? sstep(0, 0.25, u) : 1 - u * u;
+          Q.rbeam(X1, Y1, X0, Y0, Tz * 0.045 * s + 0.6, k ? COL.cyan : COL.pale, 0.8 * a, 0.05, 1); Q.glow(X0, Y0, Tz * 0.085 * s + 1, COL.foam, 0.85 * a);
+          if (JPD[j + 10] > 0.78) Q.star(X0, Y0, Tz * 0.17 * s * (0.55 + 0.45 * sin(JPD[j + 6] * 28 + JPD[j + 10] * 40)), 0.75 * a, '#FFFFFF'); }
+        else if (k === 1) Q.spray(X0, Y0, s * Tz * (0.45 + 0.9 * u), COL.pale, 0.32 * (1 - u) * sstep(0, 0.12, u), JPD[j + 10] * 40, 0.4 + 0.6 * u, 0.8);
+        else if (k === 2) { const a = sstep(0, 0.1, u) * (1 - sstep(0.75, 1, u)), r = Tz * 0.075 * s + 1; Q.ring(X0, Y0, r, COL.pale, 0.75 * a, r * 0.35); Q.glow(X0 - r * 0.35, Y0 - r * 0.35, r * 0.45, '#FFFFFF', 0.65 * a); } } }
+    function ptGround(Q, Tz) { if (!JPC) return;
+      for (let i = 0; i < JPC; i++) { const j = i * JPF, k = JPD[j + 9]; const u = JPD[j + 6] / JPD[j + 7], s = JPD[j + 8], X0 = sx(JPD[j]), Y0 = sy(JPD[j + 1]);
+        if (k === 3) Q.ripple(X0, Y0, Tz * 0.24 * s * (0.45 + 0.8 * eout(u)), COL.foam, 0.6 * (1 - u), JPD[j + 10] * 30, FSY, 0.16);
+        else if (k === 0 && JPD[j + 2] > 0.05) Q.sshadow(X0, Y0, Tz * 0.05 * s + 0.8, Tz * 0.025 * s + 0.4, 0.18 * cl(1 - JPD[j + 2] / 3), '#04101F'); } }
+    /* (v532) what the powers keep throwing while they run: beads of water drawn into the mouth through the lance's wind-up, spray, mist and
+       foam where the beam strikes, the Deluge's body tearing the floor water up as it swims low, water climbing the Bind's wall and bubbles
+       inside it, and the vortex's rim flinging droplets round with it (20 times a second, a handful each; lowFx thins all of it) */
+    let JE = 0;
+    function jEmit(dt, dtR) { if (!gpu() || !(dtR > 0)) return; JE += dtR; if (JE < 0.05) return; JE = 0;
+      for (const a of list()) { const ab = a.jr, A = ab && ab.act; if (!A || A.pre > 0) continue;
+        if (A.kind === 'lance') { const C = CFG.lance;
+          if (A.t > 0.15 && A.t < C.wind - 0.05) for (let i = 0; i < 2; i++) { const an = prn() * TAU, d = 1.3 + prn() * 0.9; pBead(BM.mx + cos(an) * d, BM.my + sin(an) * d * 0.6, max(0.2, BM.mz + (prn() - 0.35) * d), BM.mx, BM.my, BM.mz, 0.3 + 0.15 * prn(), 0.9); }
+          if (BM.on && BM.pw > 0.2) { pDrops(BM.ex, BM.ey, 0.2, 2, 2.2, 5, 0.9); pFoam(BM.ex, BM.ey, 1, 0.6, 1.1); if (prn() < 0.45) pMist(BM.ex, BM.ey, 0.3, 1, 0.5, 1.3); } }
+        else if (A.kind === 'bind' && A.ris > 0.1) { const an = prn() * TAU, R = A.rr, h = sizeT(a) * MS() * 0.9 * A.ris;
+          pBead(A.cx + cos(an) * R, A.cy + sin(an) * R * 0.8, 0.05, A.cx + cos(an + 0.5 * A.dir) * R, A.cy + sin(an + 0.5 * A.dir) * R * 0.8, h, 0.55, 1.1);
+          if (prn() < 0.6) pBubs(A.cx, A.cy, 0.3, 1, R * 0.7, 1); if (prn() < 0.3) pMist(A.cx + cos(an) * R, A.cy + sin(an) * R * 0.8, 0.2, 1, 0.3, 1.2); }
+        else if (A.kind === 'del' && ab.Q) { const sp = ab.Q; for (let q = 0; q < 2; q++) { const i = floor(prn() * NB), z = sp[i * 3 + 2]; if (z > 1.0 * MS()) continue; pDrops(sp[i * 3], sp[i * 3 + 1], 0.15, 2, 1.8, 4, 0.9); if (prn() < 0.3) pMist(sp[i * 3], sp[i * 3 + 1], 0.2, 1, 0.3, 1.2); } } }
+      const V = VORT; if (V) { const an = prn() * TAU, R = V.R * 0.9, tx = -sin(an) * V.dir, ty = cos(an) * V.dir;
+        pt(0, V.x + cos(an) * R, V.y + sin(an) * R * 0.8, 0.2, tx * 3.2 + cos(an) * 0.8, (ty * 3.2 + sin(an) * 0.8) * 0.8, 2.8 + 2 * prn(), 0.8, 1);
+        if (prn() < 0.7) pBubs(V.x, V.y, 0.2, 1, R * 0.6, 1.1); if (prn() < 0.25) pMist(V.x, V.y, 0.4, 1, R * 0.6, 1.5); } }
+    /* what each pooled effect throws into the air when it starts (the anima's moves, its ultimate and the Aquarius boss share these) */
+    function fxSpawn(f) { if (!gpu()) return; const x = f.x, y = f.y, k = f.k || 1, R = f.R || 1;
+      switch (f.kind) {
+        case 'impact': pDrops(x, y, 0.15, 5 * k, 2.8, 4.6, 0.9); if (prn() < 0.5) pMist(x, y, 0.3, 1, 0.4, 1.1); break;
+        case 'spray': pDrops(x, y, 0.15, 5 * R, 2.4 * R, 4.4, 1); pMist(x, y, 0.3, 2, 0.6 * R, 1.2); pFoam(x, y, 3, 0.7 * R); break;
+        case 'crest': pRing(x, y, 0.1, 16, R * 0.3, R * 1.3, 4.2, 1.1); pMist(x, y, 0.2, 3, R * 0.5, 1.6); break;
+        case 'blast': pDrops(x, y, 0.2, 24 * min(1.5, k), 2.4 * R, 7.5, 1.25); pRing(x, y, 0.1, 14, R * 0.5, R * 1.4, 3.2, 1); pMist(x, y, 0.4, 5, R * 0.6, 2.0); pFoam(x, y, 10, R * 0.9, 1.3); jlight(x, y, R * 1.6, 0.35); break;
+        case 'shock': pRing(x, y, 0.05, 12, R * 0.25, R * 1.1, 2.6, 0.9); pMist(x, y, 0.2, 3, R * 0.4, 1.5); jlight(x, y, R, 0.2); break;
+        case 'burst': pDrops(x, y, f.z || 0, 14, 3.4, 3.2, 1); pBubs(x, y, f.z || 0, 5, 0.8, 1); break;
+        case 'column': pDrops(x, y, 0.2, 10, 1.6, 6, 1); pMist(x, y, 0.3, 3, 0.8, 1.6); break;
+      } }
 
     /* ---- the ultimate (20g8b) ---- */
     let UL = null;
-    const H2 = Object.assign({}, H, { pwr0: a => H.P(a), liv, body: a => stOf(a), NB: 34, RX, RY, RW, RA, pp: (L, m, X0, Y0, s, yaw, tilt, a, gl, kind) => pp(L, m, X0, Y0, s, yaw, tilt, a, gl, kind), pose: a => a.jmS, rig: a => stOf(a), kOf, sizeT, anchors: a => anc(a), bodyL: a => bodyLen(a), neckL: a => neckL(a), MS: () => MS(), headAlt: a => headAlt(a), restAlt: a => restAlt(a), mouthW: (a, o) => mouthW(a, o), water: (a, m, d, o) => water(a, m, d, o), pwr, pullable, pull: (m, x, y, v, dt, sw) => pull(m, x, y, v, dt, sw),
+    const H2 = Object.assign({}, H, { parts: { drops: pDrops, ring: pRing, mist: pMist, bubs: pBubs, foam: pFoam, bead: pBead, light: jlight }, pwr0: a => H.P(a), liv, body: a => stOf(a), NB: 34, RX, RY, RW, RA, pp: (L, m, X0, Y0, s, yaw, tilt, a, gl, kind) => pp(L, m, X0, Y0, s, yaw, tilt, a, gl, kind), pose: a => a.jmS, rig: a => stOf(a), kOf, sizeT, anchors: a => anc(a), bodyL: a => bodyLen(a), neckL: a => neckL(a), MS: () => MS(), headAlt: a => headAlt(a), restAlt: a => restAlt(a), mouthW: (a, o) => mouthW(a, o), water: (a, m, d, o) => water(a, m, d, o), pwr, pullable, pull: (m, x, y, v, dt, sw) => pull(m, x, y, v, dt, sw),
       headTo: (a, x, y, z, dt) => headTo(a, x, y, z, dt), steer: (a, dt, x, y, z, v, o) => steer(a, dt, x, y, z, v, o), relax: (a, k) => { stOf(a).relaxT = k; }, floor: (a, k) => { stOf(a).floorT = k; }, pulse: a => { const ab = stOf(a); ab.pulseK = 1; ab.pulseS = 0; }, FXP, CFG, COL, fx, fxl: () => FX, gpu, glOn, fgOpen, fgClose, sfx, SND, shk, fla, rmo, LQ, rnd, W2S: (x, y, z) => W2S(x, y, z), crowd: (x, y, r, rr) => crowd(x, y, r, rr), consume: a => consume(a), lowFx });
     try { if (typeof JORM_ULT !== 'undefined') { UL = JORM_ULT.create(H2); if (UL && UL.warm) setTimeout(() => { try { UL.warm(); } catch (e) {} }, 400); } } catch (e) { UL = null; }
     const ulOn = () => { try { return !!(UL && UL.active()); } catch (e) { return false; } };
@@ -376,7 +437,7 @@ const JORM_MOVES = (() => {
     }
     function vortEnd(V, early) { if (V.done) return; V.done = 1; const a = V.a, C = CFG.curr, R = C.burstR[V.k - 1] * (early ? 0.8 : 1), P0 = pwr(a); let n = 0;
       for (const m of liv()) { const d = hypot(m.x - V.x, m.y - V.y); if (d < R + m.r) { water(a, m, P0 * C.burst[V.k - 1] * (early ? 0.6 : 1) * (1 - 0.3 * cl(d / R)), { kb: 3, big: true }); n++; } }
-      if (n) gain(a, V, 1); fx('blast', V.x, V.y, 1.2, R, V.k >= 3 ? 1.3 : 1); SND.impact(); shk(V.k >= 3 ? 10 : 6, 0.35); if (!gpu()) X.ring(V.x, V.y, 0.4, R, 0.5, COL.cyan, 0.3);
+      if (n) gain(a, V, 1); fx('blast', V.x, V.y, 1.2, R, V.k >= 3 ? 1.3 : 1); SND.impact(); shk(V.k >= 3 ? 10 : 6, 0.35); fla(0.06, '#DDF6FF'); g.hitStop = max(g.hitStop || 0, 0.04); if (!gpu()) X.ring(V.x, V.y, 0.4, R, 0.5, COL.cyan, 0.3);
       if (a.jr && a.jr.sov && !early) { for (const m of liv()) if (hypot(m.x - V.x, m.y - V.y) < CFG.lance.shockR + m.r) water(a, m, P0 * CFG.lance.shock * 0.8, { kb: 2 }); fx('shock', V.x, V.y, 1.1, CFG.lance.shockR, 1); }
       if (VORT === V) VORT = null; }
     function vortStep(V, dt) {
@@ -551,8 +612,9 @@ const JORM_MOVES = (() => {
         else if (G && G.anchors) { try { const r = G.anchors(a.jmS); if (r) a.jmOut = r; } catch (e) {} }
         trail(a, dtReal); released = false; if (a.jr.sov) a.jr.sovT += dt; }
       if (VORT) vortStep(VORT, dt);
+      ptStep(dtReal); jEmit(dt, dtReal);
       for (let i = FX.length - 1; i >= 0; i--) { const f = FX[i]; f.t += f.cine ? dtReal : dt; if (f.t >= f.life) { FX[i] = FX[FX.length - 1]; FX.pop(); f.a = null; POOL.push(f); } }
-      if (!L.length && !ulOn()) { if (!released) { released = true; for (const f of FX) { f.a = null; POOL.push(f); } FX.length = 0; cleanup(); } }   // (Jörmungandr gone: its effects go with it, and every GPU buffer)
+      if (!L.length && !ulOn()) { if (!released) { released = true; JPC = 0; for (const f of FX) { f.a = null; POOL.push(f); } FX.length = 0; cleanup(); } }   // (Jörmungandr gone: its effects go with it, and every GPU buffer)
       if (me.dead) for (const a of L) interrupt(a);
     }
     function cleanup() { VORT = null; freeGL(); }
@@ -618,8 +680,22 @@ const JORM_MOVES = (() => {
       else if (f.kind === 'impact') { FXP.ring(Q, X0, Y0, Tz * 1.3 * f.k, eout(u), 0.9 * (1 - u), FSY, f.s); Q.glow(X0, Y0, Tz * 0.9, COL.cyan, 0.5 * (1 - u), FSY); }
       else if (f.kind === 'wings') { const a = f.a; if (a && lq > 0.6) for (let i = 0; i < 8; i++) { const an = i / 8 * TAU + f.s, x = X0 + cos(an) * f.R * Tz * eout(u) * 0.8, y = Y0 + sin(an) * f.R * Tz * eout(u) * 0.8 * FSY; FXP.ring(Q, x, y, Tz * 1.1, eout(u), 0.9 * (1 - u), FSY, i); } FXP.ring(Q, X0, Y0, f.R * Tz, eout(u), 1.1 * (1 - u), FSY, f.s); }
     }
+    /* (v532) the layers under and over each pooled effect: the struck water's caustic light and foam ripples on the floor; light shafts,
+       the white core flash and glints in the air (the hit areas are drawn by the effects above; these only dress them) */
+    function groundPlus(Q, f, Tz) { const X0 = sx(f.x), Y0 = sy(f.y), u = f.t / f.life, lo = lowFx(), k = f.k || 1;
+      if (f.kind === 'blast') { const R = f.R * Tz; if (!lo) Q.caustic(X0, Y0, R * (0.55 + 0.6 * eout(u)), COL.cyan, 0.4 * (1 - u), f.s, FSY); Q.ripple(X0, Y0, R * (0.35 + 0.9 * eout(u)), COL.foam, 0.75 * (1 - u), f.s, FSY, 0.09); if (u > 0.15 && !lo) { const v = (u - 0.15) / 0.85; Q.ripple(X0, Y0, R * (0.2 + 0.8 * eout(v)), COL.pale, 0.5 * (1 - v), f.s + 5, FSY, 0.07); } }
+      else if (f.kind === 'impact') { Q.ripple(X0, Y0, Tz * k * (0.45 + 1.0 * eout(u)), COL.foam, 0.6 * (1 - u), f.s, FSY, 0.12); if (!lo) Q.caustic(X0, Y0, Tz * 1.1 * k, COL.cyan, 0.3 * (1 - u), f.s, FSY); }
+      else if (f.kind === 'crest' || f.kind === 'spray') { const R = (f.kind === 'crest' ? f.R : f.R * 1.2) * Tz; Q.ripple(X0, Y0, R * (0.3 + 0.75 * eout(u)), COL.foam, 0.55 * (1 - u), f.s + 2, FSY, 0.1); }
+      else if (f.kind === 'shock') { const R = f.R * Tz; if (!lo) Q.caustic(X0, Y0, R * 0.9 * eout(u), COL.sap, 0.3 * (1 - u), f.s, FSY); Q.ripple(X0, Y0, R * (0.2 + 0.85 * eout(u)), COL.foam, 0.55 * (1 - u), f.s, FSY, 0.08); } }
+    function airPlus(Q, f, Tz) { const u = f.t / f.life, lo = lowFx(), k = f.k || 1;
+      if (f.kind === 'blast') { const [X0, Y0] = W2S(f.x, f.y, 0), R = f.R * Tz, e = u < 0.2 ? 1 - u / 0.2 : 0;
+        if (!lo) Q.shafts(X0, Y0, X0, Y0 - R * (1.2 + 2.2 * eout(u)), R * 0.9, COL.pale, 0.55 * (1 - u) * sstep(0, 0.06, u), f.s);
+        if (e > 0) { Q.glow(X0, Y0 - R * 0.25, R * (0.5 + 0.4 * e), '#FFFFFF', 0.7 * e); Q.star(X0, Y0 - R * 0.3, R * 1.3 * e, 0.85 * e, '#FFFFFF'); } }
+      else if (f.kind === 'impact') { const [X0, Y0] = W2S(f.x, f.y, 0), e = u < 0.25 ? 1 - u / 0.25 : 0; if (e > 0) { Q.glow(X0, Y0 - Tz * 0.25, Tz * 0.7 * k, '#FFFFFF', 0.45 * e); Q.star(X0, Y0 - Tz * 0.3, Tz * 0.9 * k * e, 0.6 * e, '#FFFFFF'); } }
+      else if (f.kind === 'shock' && !lo) { const [X0, Y0] = W2S(f.x, f.y, 0), R = f.R * Tz; Q.shafts(X0, Y0, X0, Y0 - R * 1.3 * eout(u), R * 0.7, COL.pale, 0.35 * (1 - u), f.s); }
+      else if (f.kind === 'crest' && !lo && u < 0.5) { const [X0, Y0] = W2S(f.x, f.y, 0), R = f.R * Tz, n = 5; for (let i = 0; i < n; i++) { const an = f.s + i / n * TAU, rr = R * (0.3 + 0.7 * eout(u)); Q.star(X0 + cos(an) * rr, Y0 + sin(an) * rr * FSY - Tz * 0.4, Tz * 0.35 * (1 - 2 * u), 0.7 * (1 - 2 * u), '#FFFFFF'); } } }
     function drawGround(c) {
-      const L = list(); if (!FX.length && !L.length && !VORT && !ulOn()) return;
+      const L = list(); if (!FX.length && !L.length && !VORT && !ulOn() && !JPC) return;
       if (!gpu()) return; const Tz = T(), Q = fgOpen(c), lq = LQ();
       for (const a of L) { const al = a.alpha == null ? 1 : a.alpha, ab = a.jr; if (!ab || !(al > 0.02)) continue; const sp = ab.Q, h = sizeT(a) * MS();
         for (let i = 2; i < NB; i += 3) { const z = sp[i * 3 + 2], k2 = cl(1 - z / (1.6 * h)); if (k2 < 0.05) continue; Q.sshadow(sx(sp[i * 3]), sy(sp[i * 3 + 1]), Tz * 0.32 * (0.6 + 0.4 * k2), Tz * 0.12 * (0.6 + 0.4 * k2), 0.22 * k2 * al, '#04101F'); }
@@ -633,7 +709,8 @@ const JORM_MOVES = (() => {
       }
       if (VORT) { const V = VORT, C = CFG.curr, X0 = sx(V.x), Y0 = sy(V.y), grow = sstep(0, C.form, V.t), coll = sstep(V.dur - C.end, V.dur, V.t), R = V.R * Tz * (0.3 + 0.7 * grow) * (1 - 0.55 * coll);
         FXP.vortex(Q, X0, Y0, R, (0.6 + 0.4 * grow) * (1 - 0.3 * coll), V.k, 2.2 * V.dir, coll, 1); Q.glow(X0, Y0, R * 1.1, COL.sap, 0.25, FSY); }
-      for (const f of FX) groundOne(Q, f, Tz);
+      for (const f of FX) { groundOne(Q, f, Tz); groundPlus(Q, f, Tz); }
+      ptGround(Q, Tz);
       if (UL) try { UL.drawGround(c, Q); } catch (e) { wn('ult drawGround', e); }
       fgClose(c);
     }
@@ -690,10 +767,11 @@ const JORM_MOVES = (() => {
     function drawFx(c) {
       const Tz = T(), L = list();
       if (UL && UL.tint) try { UL.tint(c); } catch (e) { wn('ult tint', e); }
-      if (gpu() && (FX.length || L.length || VORT || ulOn())) { PARTS.length = 0; PPN = 0; const Q = fgOpen(c), parts = PARTS;
+      if (gpu() && (FX.length || L.length || VORT || ulOn() || JPC)) { PARTS.length = 0; PPN = 0; const Q = fgOpen(c), parts = PARTS;
         vortAir(Q, Tz);
         for (const a of L) { actAir(Q, a, Tz, parts); trailAir(Q, a, Tz); }
-        for (const f of FX) airOne(Q, f, Tz);
+        for (const f of FX) { airOne(Q, f, Tz); airPlus(Q, f, Tz); }
+        ptAir(Q, Tz);
         if (UL) try { UL.drawFx(c, Q, parts); } catch (e) { wn('ult drawFx', e); }
         fgClose(c);
         const G = GLJ(); if (parts.length && glOn() && G && G.drawParts) { parts.sort((p, q) => p.z - q.z); c.save(); try { G.drawParts(c, parts); } catch (e) { wn('drawParts', e); } c.restore(); }
@@ -740,6 +818,7 @@ const JORM_MOVES = (() => {
     function cast(a, kind) { const ab = stOf(a); ab.ready = true; if (ab.act) interrupt(a); if (!H.near(me.x, me.y, 10.5).length) return false; start(a, kind); return true; }
     return { tick, fin, cast, choose, update, stop, outK, descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, gain, consume, water, CFG,
       camFocus: () => { try { if (UL && UL.active()) return UL.cam ? UL.cam() : null; return camPow(); } catch (e) { return null; } },
+      parts: { drops: pDrops, ring: pRing, mist: pMist, bubs: pBubs, foam: pFoam, bead: pBead, light: jlight, fx: (k, x, y, life, R, kk, z) => fx(k, x, y, life, R, kk, z, 0, true), get n() { return JPC; } },
       get ul() { return UL; }, get fx() { return FX; }, get vortex() { return VORT; }, seed: v => { RS = (abs(v | 0) % 2147483646) + 1; } };
   }
   return { create, CFG, BIG, FXP, EVO, COL };
