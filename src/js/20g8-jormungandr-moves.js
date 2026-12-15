@@ -105,9 +105,9 @@ const JORM_MOVES = (() => {
        droplets that arc and fall (a streak with a bright head and now and then a glint), mist that drifts up and swells, bubbles that rise
        and wobble, foam flecks left on the floor where droplets land, and weightless beads that stream to a point. One pooled typed array,
        aged in real time; capped (a lighter cap under lowFx), and the painter only: the 2D fallback keeps its own effects */
-    const JPN = 300, JPF = 11, JPD = new Float32Array(JPN * JPF); let JPC = 0;
+    const JPN = 220, JPF = 11, JPD = new Float32Array(JPN * JPF); let JPC = 0;
     const prn = Math.random;   // (the visuals' own dice: the moves' seeded rolls are left exactly as they were)
-    const jcap = () => lowFx() ? 110 : JPN, rndr = Math.round;
+    const jcap = () => lowFx() ? 80 : JPN, rndr = Math.round;
     function pt(kind, x, y, z, vx, vy, vz, life, s) { if (JPC >= jcap() || !(x === x && y === y)) return; const j = JPC * JPF; JPD[j] = x; JPD[j + 1] = y; JPD[j + 2] = z; JPD[j + 3] = vx; JPD[j + 4] = vy; JPD[j + 5] = vz; JPD[j + 6] = 0; JPD[j + 7] = life; JPD[j + 8] = s; JPD[j + 9] = kind; JPD[j + 10] = prn(); JPC++; }
     function pDrops(x, y, z, n, sp, up, s) { n = rndr(n * LQ()); for (let i = 0; i < n; i++) { const an = prn() * TAU, v = sp * (0.3 + 0.7 * prn()); pt(0, x, y, z, cos(an) * v, sin(an) * v * 0.8, up * (0.45 + 0.75 * prn()), 0.7 + 0.8 * prn(), (s || 1) * (0.6 + 0.7 * prn())); } }
     function pRing(x, y, z, n, R, sp, up, s) { n = rndr(n * LQ()); const o = prn() * TAU; for (let i = 0; i < n; i++) { const an = o + i / n * TAU + prn() * 0.2, v = sp * (0.8 + 0.4 * prn()); pt(0, x + cos(an) * R, y + sin(an) * R * 0.8, z, cos(an) * v, sin(an) * v * 0.8, up * (0.7 + 0.5 * prn()), 0.9 + 0.6 * prn(), (s || 1) * (0.7 + 0.5 * prn())); } }
@@ -131,10 +131,10 @@ const JORM_MOVES = (() => {
           if (JPD[j + 10] > 0.78) Q.star(X0, Y0, Tz * 0.17 * s * (0.55 + 0.45 * sin(JPD[j + 6] * 28 + JPD[j + 10] * 40)), 0.75 * a, '#FFFFFF'); }
         else if (k === 1) Q.spray(X0, Y0, s * Tz * (0.45 + 0.9 * u), COL.pale, 0.32 * (1 - u) * sstep(0, 0.12, u), JPD[j + 10] * 40, 0.4 + 0.6 * u, 0.8);
         else if (k === 2) { const a = sstep(0, 0.1, u) * (1 - sstep(0.75, 1, u)), r = Tz * 0.075 * s + 1; Q.ring(X0, Y0, r, COL.pale, 0.75 * a, r * 0.35); Q.glow(X0 - r * 0.35, Y0 - r * 0.35, r * 0.45, '#FFFFFF', 0.65 * a); } } }
-    function ptGround(Q, Tz) { if (!JPC) return;
+    function ptGround(Q, Tz) { if (!JPC) return; const lo = lowFx();
       for (let i = 0; i < JPC; i++) { const j = i * JPF, k = JPD[j + 9]; const u = JPD[j + 6] / JPD[j + 7], s = JPD[j + 8], X0 = sx(JPD[j]), Y0 = sy(JPD[j + 1]);
         if (k === 3) Q.ripple(X0, Y0, Tz * 0.24 * s * (0.45 + 0.8 * eout(u)), COL.foam, 0.6 * (1 - u), JPD[j + 10] * 30, FSY, 0.16);
-        else if (k === 0 && JPD[j + 2] > 0.05) Q.sshadow(X0, Y0, Tz * 0.05 * s + 0.8, Tz * 0.025 * s + 0.4, 0.18 * cl(1 - JPD[j + 2] / 3), '#04101F'); } }
+        else if (k === 0 && !lo && JPD[j + 8] > 0.95 && JPD[j + 2] > 0.05 && JPD[j + 2] < 2.5) Q.sshadow(X0, Y0, Tz * 0.05 * s + 0.8, Tz * 0.025 * s + 0.4, 0.18 * cl(1 - JPD[j + 2] / 3), '#04101F'); } }
     /* (v532) what the powers keep throwing while they run: beads of water drawn into the mouth through the lance's wind-up, spray, mist and
        foam where the beam strikes, the Deluge's body tearing the floor water up as it swims low, water climbing the Bind's wall and bubbles
        inside it, and the vortex's rim flinging droplets round with it (20 times a second, a handful each; lowFx thins all of it) */
@@ -792,6 +792,16 @@ const JORM_MOVES = (() => {
       if (!(ab.thr > 0.05) && !(ab.prT > 0.05) && !(A && A.kind === 'lance')) return; const Q = fgOpen(c), Tz = T();
       if (ab.thr > 0.05 && r.mouth) { Q.glow(r.mouth.x, r.mouth.y, Tz * (0.3 + 0.5 * ab.thr), COL.cyan, 0.6 * ab.thr * al); if (r.throat) Q.glow(r.throat.x, r.throat.y, Tz * 0.5, COL.sap, 0.5 * ab.thr * al); }
       if (ab.prT > 0.05) { const Tb = r.turb[max(0, min(7, ab.pr - 1))]; if (Tb) { Q.glow(Tb.x, Tb.y, Tz * 0.9, COL.pale, 0.8 * ab.prT * al); FXP.ring(Q, Tb.x, Tb.y, Tz * (0.4 + 0.8 * (1 - ab.prT)), 0.85, ab.prT * al, 1, 3); } }
+      // (v532) the lance's wind-up and release at the mouth: water gathering into a churning sphere with rings closing on it, a glint as it
+      // peaks, then each sweep's muzzle burst (a white core, a star, a ring thrown forward along the aim); look only, over the model
+      if (A && A.kind === 'lance' && !(A.pre > 0) && r.mouth) { const C = CFG.lance, m = r.mouth, t = A.t, lo = lowFx();
+        if (t < C.wind + 0.1) { const k = sstep(0.1, C.wind * 0.8, t) * (1 - sstep(C.wind, C.wind + 0.1, t)), rr = Tz * (0.12 + 0.26 * k);
+          if (k > 0.02) { FXP.sphere(Q, m.x, m.y, rr, 0.9, 5, 3, 0.9 * k * al); Q.glow(m.x, m.y, rr * 2.6, COL.cyan, 0.5 * k * al);
+            if (!lo) for (let i = 0; i < 2; i++) { const v = (t * 2.2 + i * 0.5) % 1; Q.ring(m.x, m.y, rr * (3.2 - 2.4 * v), COL.pale, 0.5 * k * sin(PI * v) * al, max(1, Tz * 0.03)); }
+            if (t > C.wind * 0.75) Q.star(m.x, m.y, rr * 2.2 * k, 0.8 * k * al, '#FFFFFF'); } }
+        else { const cyc = C.sweep + C.gap, sw = floor((t - C.wind) / cyc), ts = t - C.wind - sw * cyc, k = sw < (A.n || 1) ? 1 - sstep(0, 0.22, ts) : 0;
+          if (k > 0.02) { Q.glow(m.x, m.y, Tz * (0.5 + 0.5 * (1 - k)), '#FFFFFF', 0.75 * k * al); Q.star(m.x, m.y, Tz * (0.9 + 0.6 * (1 - k)), 0.85 * k * al, '#FFFFFF');
+            const d = Tz * (0.3 + 1.1 * (1 - k)); FXP.ring(Q, m.x + m.dx * d, m.y + m.dy * d, Tz * (0.35 + 0.5 * (1 - k)), 0.85, k * al, 1.0, sw); } } }
       fgClose(c); }
     /* screen space: the entrance's deep-sea dusk; the ultimate's own */
     function drawCine(c, W, Hh) {
