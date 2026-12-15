@@ -159,9 +159,16 @@ const AUR_RIDES = (() => {
   /* ======================= drib: the dragon spine ======================= */
   const foot = (X, dev, E, O) => { const dx = E.x - O.x, dy = E.y - O.y, L = Math.hypot(dx, dy) || 1; return scr(X, { x: E.x + dx / L * 0.5, y: E.y + dy / L * 0.5, z: 0 }); };
   XR.zip.drib = (c, X, dev, T, R, me) => { const t = tT(X), mv = MV(), st = dev.st || {}, rd = R && R.dev === dev && R.kind === 'zip' && me, hot = rd && R.pumped ? 1 : 0;
-    const P = scr(X, { x: (dev.a.tx + dev.b.tx) / 2, y: (dev.a.ty + dev.b.ty) / 2, z: Math.max(dev.a.z, dev.b.z) + 1.4 + dev.len * 0.22 }), Q = rd ? [X.sx(me.x), X.sy(me.y) - ((me.z || 0) + petH(me) * 0.9) * T] : scr(X, cablePt(dev, clamp(st.u ?? 0.5, 0, 1)));
-    const A = foot(X, dev, dev.a, dev.b), B = foot(X, dev, dev.b, dev.a), top = [P[0], P[1] - T * 0.35], n = Math.max(10, Math.round(dev.len * 1.6));
-    const S1 = quadPts(A, [A[0] + (top[0] - A[0]) * 0.1, top[1] - T * 0.2], top, n), S2 = quadPts(top, [B[0] + (top[0] - B[0]) * 0.1, top[1] - T * 0.2], B, n), SP = S1.concat(S2.slice(1)), N = SP.length - 1;
+    const P = scr(X, { x: (dev.a.tx + dev.b.tx) / 2, y: (dev.a.ty + dev.b.ty) / 2, z: Math.max(dev.a.z, dev.b.z) + 1.4 + dev.len * 0.22 });
+    let Q = rd ? [X.sx(me.x), X.sy(me.y) - ((me.z || 0) + petH(me) * 0.9) * T] : scr(X, cablePt(dev, clamp(st.u ?? 0.5, 0, 1)));
+    const A = foot(X, dev, dev.a, dev.b), B = foot(X, dev, dev.b, dev.a), n = Math.max(10, Math.round(dev.len * 1.6));
+    /* v542 DS (the user, 2026-12-15, on Rime's stage: "The bones here are glitching, fix them"): the arch bends off the line between its feet
+       on the screen, up over a gap that runs across and sideways out of one that runs up the screen, never higher than a share of its own span
+       (before, a span running up the screen threw its crown straight up past its far foot, a pole of bone across the islands and the HUD) */
+    const sdx = B[0] - A[0], sdy = B[1] - A[1], Ls = Math.hypot(sdx, sdy) || 1, dx0 = sdx / Ls, dy0 = sdy / Ls; let anx = dy0, any = -dx0; if (any > 0 || (Math.abs(any) < 0.2 && anx < 0 && (dev.a.tx + dev.b.tx) % 2 < 1)) { anx = -anx; any = -any; }
+    const Mx = (A[0] + B[0]) / 2, My = (A[1] + B[1]) / 2, ah = clamp(Math.max(T * 0.9, My - P[1] + T * 0.35) * (0.45 + 0.55 * Math.abs(dx0)), T * 0.7, Math.min(T * 3.6, Ls * 0.42)), top = [Mx + anx * ah, My + any * ah];
+    const cpt = (sg) => [Mx + dx0 * Ls * 0.45 * sg + anx * (ah + T * 0.2), My + dy0 * Ls * 0.45 * sg + any * (ah + T * 0.2)];
+    const S1 = quadPts(A, cpt(-1), top, n), S2 = quadPts(top, cpt(1), B, n), SP = S1.concat(S2.slice(1)), N = SP.length - 1;
     const Cc = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], NR = [], vs0 = vertSpr();
     for (let i = 0; i <= N; i++) { const p = SP[i], q = SP[Math.min(N, i + 1)], o = SP[Math.max(0, i - 1)], tx = q[0] - o[0], ty = q[1] - o[1], tl = Math.hypot(tx, ty) || 1; let nx = ty / tl, ny = -tx / tl; if (nx * (p[0] - Cc[0]) + ny * (p[1] - Cc[1]) < 0) { nx = -nx; ny = -ny; } NR.push([nx, ny]); }
     for (let i = 2; i < N - 1; i += 2) { const p = SP[i], [nx, ny] = NR[i], len = T * (0.8 + 0.35 * Math.sin(Math.PI * i / N)) * (0.8 + 0.4 * hh(i, 5, 3));   // (ribs curling off the inner side of the spine)
@@ -170,6 +177,7 @@ const AUR_RIDES = (() => {
     let acc = 0; for (let i = 1; i <= N; i++) { const p = SP[i], o = SP[i - 1]; acc += Math.hypot(p[0] - o[0], p[1] - o[1]); if (acc < T * 0.3 && i < N) continue; acc = 0; const [nx, ny] = NR[i], f = Math.abs(i / N - 0.5) * 2, sc = T * (0.62 + 0.32 * f), tw = Math.sin(i * 0.45) * 0.35;   // (the vertebrae, big at its feet, small at its crown, the blades twisting as they go)
       if (vs0) { c.save(); c.translate(p[0], p[1]); c.rotate(Math.atan2(nx, -ny) + tw); c.drawImage(vs0.cv, -sc * 0.5, -sc * 0.63, sc, sc); c.restore(); } }
     c.fillStyle = 'rgba(190,230,250,.85)'; for (let i = 1; i < N; i += 2) { const p = SP[i], [nx, ny] = NR[i]; if (ny > 0.3) continue; icicle(c, p[0] - nx * T * 0.08, p[1] - ny * T * 0.08 + T * 0.08, T * (0.14 + 0.12 * hh(i, 7, 3)), T * 0.03); }   // (icicles hanging off it)
+    if (!rd && Math.abs(dx0) < 0.6) Q = [top[0] + Math.sin(t * 0.9) * T * 0.08 * mv, top[1] + T * 2.2];   /* v542 DS: (off a span up the screen, the tail hangs straight down from the crown) */
     const hx = top[0], hy = top[1] + T * 0.05, L = Math.hypot(Q[0] - hx, Q[1] - hy) || 1, ux = (Q[0] - hx) / L, uy = (Q[1] - hy) / L;
     lit(c, () => glowA(c, hx, hy, T * (0.9 + 0.5 * hot), FROST, 0.14 + 0.3 * hot));
     if (mv && rd) for (let k = 1; k <= 3; k++) { const a = Math.atan2(ux, uy) - (R.sway || 0) * 0.08 * k * Math.sign(ux || 1); c.strokeStyle = rgba(ICEH, 0.2 / k); c.lineWidth = Math.max(1, T * 0.06); c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + Math.sin(a) * L, hy + Math.cos(a) * L); c.stroke(); }   // (the blur of the swing)
