@@ -21,7 +21,10 @@ var SEP_DREAM = (() => {
   const STATS = { baked: 0, bakeMs: 0, draws: 0 };
   const C = new Map();
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  function bake(key, w, h, P, f) { const k = key + '|' + P; let s = C.get(k); if (s !== undefined) return s; s = null; const t0 = now();
+  const HP = new Map();   // v524 SQ: the sharpness each piece is held at (one painting a piece: a smaller ask is served by it, a sharper one replaces it)
+  function bake(key, w, h, P, f) { const hp = HP.get(key); if (hp != null && hp >= P) { const q = C.get(key + '|' + hp); if (q !== undefined) return q; }
+    const k = key + '|' + P; let s = C.get(k); if (s !== undefined) return s; s = null; const t0 = now();
+    if (hp != null) { const o = C.get(key + '|' + hp); if (o && o.cv) o.cv.width = o.cv.height = 1; C.delete(key + '|' + hp); } HP.set(key, P);
     try { if (typeof document !== 'undefined') { const cv = mkc(w * P, h * P), g = cv.getContext('2d'); g.scale(P, P); g.lineJoin = 'round'; g.lineCap = 'round'; f(g, P); s = { cv, w, h }; } } catch (e) { s = null; }
     STATS.baked++; STATS.bakeMs += now() - t0; C.set(k, s); return s; }
   const blit = (c, s, x, y, T, ax, ay, rot, al, sc) => { if (!s) return; sc = sc || 1; STATS.draws++; const a0 = c.globalAlpha; if (al != null) c.globalAlpha = a0 * al;
@@ -36,14 +39,26 @@ var SEP_DREAM = (() => {
   const glow = (c, x, y, r, col, a) => { const s = glowS(col); if (!s || !(r > 1) || !(a > 0.005)) return; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a; c.drawImage(s.cv, x - r, y - r, r * 2, r * 2); c.restore(); };
 
   /* ---------- the hung hall / the folded city (a strip a period wide, bent as it goes) ---------- */
-  function bend(src, w, h, P, amp, seed) { const out = mkc(w * P, (h + amp * 2) * P), g = out.getContext('2d'), n = Math.ceil(w); for (let i = 0; i < n; i++) { const u = i / w, dy = amp * (1 + 0.65 * Math.sin(TAU * u * 2 + seed) + 0.35 * Math.sin(TAU * u * 3 + seed * 2)); g.drawImage(src, i * P, 0, P + 1, h * P, i * P, dy * P, P + 1, h * P); } return out; }
+  function bend(src, w, h, P, amp, seed) { const out = mkc(w * P, (h + amp * 2) * P), g = out.getContext('2d'), q = Math.max(1, Math.min(8, Math.round(P / 3))), n = Math.ceil(w * q), sw = P / q; g.imageSmoothingEnabled = true;   /* v524 SQ: slices a few pixels wide (were a tile wide: the fold was a stair of slabs, the 'blocky' windows) */
+    for (let i = 0; i < n; i++) { const u = (i + 0.5) / q / w, dy = amp * (1 + 0.65 * Math.sin(TAU * u * 2 + seed) + 0.35 * Math.sin(TAU * u * 3 + seed * 2)), x = i * sw; g.drawImage(src, x, 0, Math.min(sw + 1, src.width - x), h * P, x, dy * P, Math.min(sw + 1, src.width - x), h * P); } return out; }
   function hallStrip(land, per, P) { return bake('hall|' + land, per, 12.4, P, (g0) => { const pal = palOf(land), w = per, h = 10, src = mkc(w * P, h * P), g = src.getContext('2d'); g.scale(P, P); const R = R1(17 + per);
     for (let r = 0; r < 7; r++) { const y0 = 2.4 * (r / 7) ** 1.5, y1 = 2.4 * ((r + 1) / 7) ** 1.5, cw = 0.5 + r * 0.12; for (let x = 0, j = 0; x < w; x += cw, j++) { g.fillStyle = ((r + j) & 1) ? pal.mA : pal.mB; g.fillRect(x, y0, cw + 0.02, y1 - y0 + 0.02); } }   // (its floor, seen from below)
     g.fillStyle = pal.gdD; g.fillRect(0, 2.4, w, 0.2); g.fillStyle = pal.gd; g.fillRect(0, 2.42, w, 0.06);
     const sg = g.createLinearGradient(0, 2.6, 0, 9); sg.addColorStop(0, pal.stH); sg.addColorStop(1, pal.st); g.fillStyle = sg; g.fillRect(0, 2.6, w, 6.4);
-    for (let x = 0; x < w; x += 4) { const ox = x + 0.8, ow = 2.4, yt = 2.9, yb = 6.6, rr = ow / 2; const wg = g.createLinearGradient(0, yt, 0, yb + rr); wg.addColorStop(0, pal.win[0]); wg.addColorStop(0.6, pal.win[1]); wg.addColorStop(1, pal.gdD); g.fillStyle = wg;   // (its windows, arches upside down, lit from beyond)
-      g.beginPath(); g.moveTo(ox, yt); g.lineTo(ox, yb); g.arc(ox + rr, yb, rr, Math.PI, 0, true); g.lineTo(ox + ow, yt); g.closePath(); g.fill(); g.strokeStyle = pal.gd; g.lineWidth = 0.07; g.stroke();
-      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 0.05; g.beginPath(); g.moveTo(ox + rr, yt); g.lineTo(ox + rr, yb + rr); for (let k = 1; k < 4; k++) { g.moveTo(ox, yt + k * 1.0); g.lineTo(ox + ow, yt + k * 1.0); } g.stroke();
+    for (let x = 0; x < w; x += 0.5) { g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(x, 2.6, 0.02, 6.0); }   // v524 SQ: (the courses of its ashlar)
+    for (let y = 3.1; y < 8.4; y += 0.42) { g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(0, y, w, 0.025); g.fillStyle = 'rgba(255,255,255,.035)'; g.fillRect(0, y + 0.025, w, 0.02); }
+    for (let x = 0; x < w; x += 4) { const ox = x + 0.8, ow = 2.4, yt = 2.9, yb = 6.6, rr = ow / 2;
+      const arch = (i, cl) => { g.beginPath(); g.moveTo(ox + i, yt); g.lineTo(ox + i, yb); g.arc(ox + rr, yb, rr - i, Math.PI, 0, true); g.lineTo(ox + ow - i, yt); if (cl) g.closePath(); };
+      { const pg = g.createLinearGradient(x + 3.55, 0, x + 4.25, 0); pg.addColorStop(0, pal.stD); pg.addColorStop(0.35, pal.stH); pg.addColorStop(1, pal.st); g.fillStyle = pg; g.fillRect(x + 3.55, 2.6, 0.7, 6.0); g.fillStyle = pal.gdD; g.fillRect(x + 3.5, 7.35, 0.8, 0.14); g.fillRect(x + 3.5, 2.75, 0.8, 0.12); }   // (a pilaster between the windows, its capital and its base)
+      g.fillStyle = pal.stD; arch(-0.22, true); g.fill(); g.fillStyle = pal.stH; g.globalAlpha = 0.5; arch(-0.12, true); g.fill(); g.globalAlpha = 1;   // (the deep reveal round the glass)
+      const wg = g.createLinearGradient(0, yt, 0, yb + rr); wg.addColorStop(0, pal.win[2]); wg.addColorStop(0.35, pal.win[0]); wg.addColorStop(0.75, pal.win[1]); wg.addColorStop(1, pal.gdD); g.fillStyle = wg;   // (its windows, arches upside down, lit from beyond)
+      arch(0, true); g.fill();
+      const hg = g.createRadialGradient(ox + rr, yb - 0.6, 0.1, ox + rr, yb - 0.6, 2.2); hg.addColorStop(0, 'rgba(255,255,240,.55)'); hg.addColorStop(1, 'rgba(255,255,240,0)'); g.fillStyle = hg; arch(0, true); g.fill();   // (the light beyond the glass, brightest at its heart)
+      g.strokeStyle = 'rgba(40,24,8,.55)'; g.lineWidth = 0.045; g.beginPath(); for (let k = 1; k < 4; k++) { g.moveTo(ox, yt + k * 0.92); g.lineTo(ox + ow, yt + k * 0.92); } for (const fx of [0.25, 0.5, 0.75]) { g.moveTo(ox + ow * fx, yt); g.lineTo(ox + ow * fx, yb + (fx === 0.5 ? rr : 0.25)); } g.stroke();   // (its leading)
+      g.strokeStyle = pal.gd; g.lineWidth = 0.09; g.beginPath(); g.moveTo(ox + rr, yt); g.lineTo(ox + rr, yb); g.stroke(); g.lineWidth = 0.07; g.beginPath(); g.arc(ox + rr * 0.5, yb, rr * 0.5, Math.PI, 0, true); g.arc(ox + rr * 1.5, yb, rr * 0.5, Math.PI, 0, true); g.stroke();   // (tracery: a mullion, two lancets)
+      g.beginPath(); g.arc(ox + rr, yb + rr * 0.52, rr * 0.34, 0, TAU); g.stroke(); g.lineWidth = 0.035; g.beginPath(); for (let k = 0; k < 6; k++) { const a = k * TAU / 6; g.moveTo(ox + rr, yb + rr * 0.52); g.lineTo(ox + rr + Math.cos(a) * rr * 0.34, yb + rr * 0.52 + Math.sin(a) * rr * 0.34); } g.stroke();   // (a rose at the arch's head)
+      g.strokeStyle = pal.gd; g.lineWidth = 0.08; arch(0, false); g.stroke(); g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 0.05; arch(-0.2, false); g.stroke();
+      g.fillStyle = pal.gdD; g.beginPath(); g.moveTo(ox + rr - 0.2, yb + rr + 0.18); g.lineTo(ox + rr + 0.2, yb + rr + 0.18); g.lineTo(ox + rr + 0.12, yb + rr + 0.5); g.lineTo(ox + rr - 0.12, yb + rr + 0.5); g.closePath(); g.fill(); g.fillStyle = pal.gd; g.fillRect(ox + rr - 0.2, yb + rr + 0.18, 0.4, 0.05);   // (a keystone)
       g.fillStyle = pal.gdD; g.fillRect(x + 0.2, 7.9, 0.4, 0.5); g.fillStyle = pal.gd; g.beginPath(); g.arc(x + 0.4, 8.6, 0.16, 0, TAU); g.fill();   // (a lamp hanging the wrong way)
       g.strokeStyle = 'rgba(255,240,200,.18)'; g.lineWidth = 0.04; g.beginPath(); g.moveTo(x + 0.4, 8.4); g.lineTo(x + 0.4, 7.9); g.stroke(); }
     g.fillStyle = pal.stD; g.fillRect(0, 8.6, w, 0.4); g.fillStyle = pal.gd; g.fillRect(0, 8.6, w, 0.05);
@@ -56,6 +71,7 @@ var SEP_DREAM = (() => {
       const bg = g.createLinearGradient(x0, 0, x1, 0); bg.addColorStop(0, tone > 0.5 ? pal.stH : '#2A2048'); bg.addColorStop(1, pal.stD); g.fillStyle = bg; g.fillRect(x0, Math.min(ya, yb), x1 - x0, Math.abs(yb - ya));
       for (let wy = 1.2; wy < 0.8 + bh - 0.4; wy += 0.55) for (let wx = x0 + 0.22; wx < x1 - 0.2; wx += 0.42) { const r = R(); if (r > 0.38) continue; g.fillStyle = pal.win[Math.floor(R() * 3)]; g.globalAlpha = 0.55 + r; g.fillRect(wx, Y(wy) - (up ? 0.26 : 0), 0.2, 0.26); } g.globalAlpha = 1;   // (lit windows)
       g.fillStyle = pal.stD; g.fillRect(x0 - 0.06, yb - (up ? 0.12 : 0), x1 - x0 + 0.12, 0.12);
+      g.fillStyle = `rgba(${pal.gl},.28)`; g.fillRect(x0, Math.min(ya, yb), 0.05, Math.abs(yb - ya)); g.fillStyle = 'rgba(0,0,0,.25)'; for (let fy = 1.4; fy < bh; fy += 1.65) g.fillRect(x0, Y(0.8 + fy), x1 - x0, 0.05);   // v524 SQ: (a rim of the dream's light down its edge; its floors)
       const kind = R(); g.strokeStyle = pal.stD; g.lineWidth = 0.06; if (kind < 0.25) { const ax = lerp(x0, x1, 0.3); g.beginPath(); g.moveTo(ax, yb); g.lineTo(ax, Y(0.8 + bh + 1.2)); g.stroke(); g.fillStyle = '#FF6A8A'; g.beginPath(); g.arc(ax, Y(0.8 + bh + 1.2), 0.07, 0, TAU); g.fill(); }   // (an aerial)
       else if (kind < 0.42) { const tx = lerp(x0, x1, 0.6); g.fillStyle = pal.stD; g.fillRect(tx - 0.3, Math.min(yb, Y(0.8 + bh + 0.9)), 0.6, 0.6); }   // (a water tank)
       else if (kind < 0.55) { g.fillStyle = pal.stD; g.beginPath(); g.moveTo(x0, yb); g.lineTo((x0 + x1) / 2, Y(0.8 + bh + 1.0)); g.lineTo(x1, yb); g.closePath(); g.fill(); } }   // (a spire)
@@ -119,7 +135,9 @@ var SEP_DREAM = (() => {
     gramo(g, p) { g.fillStyle = '#5A3A1C'; g.fillRect(0.3, 1.05, 0.8, 0.4); g.strokeStyle = p.gdD; g.lineWidth = 0.06; g.beginPath(); g.moveTo(0.7, 1.05); g.lineTo(0.85, 0.75); g.stroke(); g.fillStyle = p.gd; g.beginPath(); g.moveTo(0.85, 0.78); g.quadraticCurveTo(1.0, 0.65, 1.1, 0.25); g.lineTo(1.55, 0.6); g.quadraticCurveTo(1.15, 0.7, 0.9, 0.82); g.closePath(); g.fill(); }
   };
   const PARADE = { sepulchre: ['gclock', 'hglass', 'teapot', 'watch', 'candles', 'gramo', 'gclock', 'lantern', 'watch', 'hglass', 'teapot', 'drum'], borrowed: ['umbrella', 'lantern', 'drum', 'gift', 'robot', 'crane', 'trumpet', 'horse', 'phone', 'soldier', 'balloons', 'teapot', 'gift', 'umbrella'], twoages: ['crane', 'balloons', 'umbrella', 'watch', 'crane', 'lantern'] };
-  const objS = (land, nm, P) => bake('obj|' + land + '|' + nm, 1.6, 1.8, P, g => { try { OBJ[nm](g, palOf(land)); } catch (e) {} });
+  const objS = (land, nm, P) => bake('obj|' + land + '|' + nm, 1.6, 1.8, P, g => { try { OBJ[nm](g, palOf(land)); } catch (e) {}
+    try { g.globalCompositeOperation = 'source-atop'; const lg = g.createLinearGradient(0.2, 0, 1.4, 1.8); lg.addColorStop(0, 'rgba(255,250,235,.22)'); lg.addColorStop(0.45, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(6,4,16,.42)'); g.fillStyle = lg; g.fillRect(0, 0, 1.6, 1.8);   // v524 SQ: (each toy modelled: lit from above left, its far side in shadow)
+      const pl = palOf(land), rg = g.createLinearGradient(1.6, 0, 1.0, 0); rg.addColorStop(0, `rgba(${pl.gl},.4)`); rg.addColorStop(1, `rgba(${pl.gl},0)`); g.fillStyle = rg; g.fillRect(1.0, 0, 0.6, 1.8); g.globalCompositeOperation = 'source-over'; } catch (e) {} });   // (and the dream's own light along its edge)
 
   /* ---------- where each land puts them (x: fraction of the land's period; y: tiles from its horizon) ---------- */
   const LAY = {
@@ -127,29 +145,37 @@ var SEP_DREAM = (() => {
     borrowed: { city: { y: -21, y2: 10 }, melt: [[0.2, -9, 1, 0.9], [0.66, 8, 0, 1.0], [0.9, -17, 3, 0.8]], vortex: [[0.42, 14, 1.2]], hallway: [[0.78, -10, 1.0], [0.08, 17, 1.2]], doors: [[0.15, -14, 0.2], [0.35, -5, -0.3], [0.52, 4, 3.14], [0.72, -19, 0.6], [0.95, 6, -0.15], [0.6, 20, 0.1]], parade: { y: -8.5, sp: 0.7, gap: 4.2, amp: 1.8, s: 1.5 } },
     twoages: { hall: { y: -26, a: 0.35 }, melt: [[0.3, -8, 0, 0.9], [0.78, -12, 2, 1.0]], vortex: [], hallway: [], doors: [[0.12, -10, 0.2], [0.55, -6, -0.3], [0.88, -14, 0.1]], parade: { y: -15, sp: 0.4, gap: 7, amp: 1, s: 1.3 } } };
 
-  const qP = (T, k) => { const want = T * Math.min(1.5, k || 1) * (lowFx() ? 0.4 : 0.6); return [8, 10, 12, 14, 18, 22, 28][Math.max(0, [8, 10, 12, 14, 18, 22, 28].findIndex(q => q >= want))] || 28; };
-  function draw(c, V, L, pass, U) { const land = V.land, Y = LAY[land]; if (!Y || (typeof window !== 'undefined' && window.__SDREAM === 0)) return; const T = V.T, W = V.W, H = V.H, t = V.t || 0, per = L.per, P = qP(T, V.k), Pf = Math.max(8, Math.round(P * 0.7)), yo = U.yo, each = U.each, mv = (typeof reduceMotion !== 'undefined' && reduceMotion) ? 0 : 1;
-    const seen = (y, r) => y + r > 0 && y - r < H;
+  /* v524 SQ: the sharpness, as many pixels to the tile as the piece covers on the screen (its scale, the zoom and the screen's own
+     density, to 2 pixels a point; was at most 28, about a third of a sharp phone's, the pieces blown up 3 times and soft); the
+     bands within a budget of pixels; a piece is painted once at the sharpest asked (bake holds it) */
+  const LAD = [8, 10, 12, 14, 18, 22, 28, 34, 40, 48, 56, 64];
+  const qP = (T, k, s) => { const want = T * (s || 1) * clamp(k || 1, 1, 2) * (lowFx() ? 0.5 : 0.92); return LAD.find(q => q >= want) || LAD[LAD.length - 1]; };
+  const bandP = (T, k, per, h) => { const cap = lowFx() ? 3e5 : 1.2e6; let i = LAD.indexOf(qP(T, k, 0.9)); while (i > 0 && per * h * LAD[i] * LAD[i] > cap) i--; return LAD[Math.max(0, i)]; };
+  function draw(c, V, L, pass, U) { const land = V.land, Y = LAY[land]; if (!Y || (typeof window !== 'undefined' && window.__SDREAM === 0)) return; const T = V.T, W = V.W, H = V.H, t = V.t || 0, per = L.per, P = qP(T, V.k), Pf = bandP(T, V.k, per, 13.4), Ps = s => qP(T, V.k, s), yo = U.yo, each = U.each, mv = (typeof reduceMotion !== 'undefined' && reduceMotion) ? 0 : 1;
+    const seen = (y, r) => y + r > 0 && y - r < H, sm0 = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true;   // (v524 SQ: the pictures enlarged smoothly whatever was set before)
+    try { drawIn(); } finally { c.imageSmoothingEnabled = sm0; }
+    function drawIn() {
     if (pass === 0) {
       // the hall hung over the land, or the city folded round it
       const band = (s, yTop, al) => { if (!s) return; const Yt = yo(yTop), Hp = s.h * T; if (Yt > H || Yt + Hp < 0) return; const wp = per * T; let x = md(V.sx(0), wp) - wp; const a0 = c.globalAlpha; c.globalAlpha = a0 * (al == null ? 0.85 : al); for (; x < W; x += wp) if (x + wp > 0) c.drawImage(s.cv, x, Yt, wp + 0.6, Hp); c.globalAlpha = a0; STATS.draws++; };
       if (Y.hall) band(hallStrip(land, per, Pf), Y.hall.y, Y.hall.a);
       if (Y.city) { band(cityStrip(land, per, Pf, false), Y.city.y, 1); band(cityStrip(land, per, Pf, true), Y.city.y2, 0.75); }
       // the stair spirals and the hallways, turning slowly
-      for (const [fx, y, s] of Y.vortex) each(V, per, fx, 6 * s, xw => { const X = V.sx(xw), Yc = yo(y); if (!seen(Yc, 6 * s * T)) return; glow(c, X, Yc, T * 5 * s, PAL[land].gl, 0.5); blit(c, vortex(land, P), X, Yc, T, 5, 5, -t * 0.05 * mv + fx * 9, 1, s); });
-      for (const [fx, y, s] of Y.hallway) each(V, per, fx, 5 * s, xw => { const X = V.sx(xw), Yc = yo(y); if (!seen(Yc, 5 * s * T)) return; glow(c, X, Yc, T * 4.6 * s, PAL[land].gl, 0.4); blit(c, corridor(land, P), X, Yc, T, 4.5, 4.5, t * 0.035 * mv + fx * 5, 0.95, s); });
+      for (const [fx, y, s] of Y.vortex) each(V, per, fx, 6 * s, xw => { const X = V.sx(xw), Yc = yo(y); if (!seen(Yc, 6 * s * T)) return; glow(c, X, Yc, T * 5 * s, PAL[land].gl, 0.5); blit(c, vortex(land, Ps(s)), X, Yc, T, 5, 5, -t * 0.05 * mv + fx * 9, 1, s); });
+      for (const [fx, y, s] of Y.hallway) each(V, per, fx, 5 * s, xw => { const X = V.sx(xw), Yc = yo(y); if (!seen(Yc, 5 * s * T)) return; glow(c, X, Yc, T * 4.6 * s, PAL[land].gl, 0.4); blit(c, corridor(land, Ps(s)), X, Yc, T, 4.5, 4.5, t * 0.035 * mv + fx * 5, 0.95, s); });
       // the parade, marching on along a wave across the sky
       { const pd = Y.parade, list = PARADE[land], n = Math.floor(per / pd.gap), yb = yo(pd.y); if (seen(yb, 4 * T)) each(V, per, 0, per, xw => { for (let k = 0; k < n; k++) { const xx = xw + md(k * pd.gap + t * pd.sp * mv, per), X = V.sx(xx); if (X < -2 * T || X > W + 2 * T) continue;
         const ph = xx * 0.17, hop = mv ? Math.abs(Math.sin(t * 4 + k * 1.3)) : 0, Yk = yb + Math.sin(ph) * pd.amp * T - hop * T * 0.18, s = pd.s, nm = list[k % list.length];
         c.strokeStyle = land === 'twoages' ? 'rgba(120,110,150,.7)' : 'rgba(10,8,20,.85)'; c.lineWidth = Math.max(1, T * 0.05); const st2 = mv ? Math.sin(t * 8 + k * 1.3) * 0.18 : 0; c.beginPath(); c.moveTo(X - T * 0.15 * s, Yk - T * 0.2); c.lineTo(X - T * (0.15 + st2) * s, Yk + T * 0.18 * s); c.moveTo(X + T * 0.15 * s, Yk - T * 0.2); c.lineTo(X + T * (0.15 - st2) * s, Yk + T * 0.18 * s); c.stroke();   // (its little legs)
-        blit(c, objS(land, nm, P), X, Yk, T, 0.8, 1.45, mv ? Math.sin(t * 4 + k) * 0.08 : 0, 0.95, s); } }); }
+        blit(c, objS(land, nm, Ps(s)), X, Yk, T, 0.8, 1.45, mv ? Math.sin(t * 4 + k) * 0.08 : 0, 0.95, s); } }); }
       return; }
     // (pass 1, over the ranges) the melting clocks, the doors
-    for (const [fx, y, v, s] of Y.melt) each(V, per, fx, 6 * s, xw => { const X = V.sx(xw), Yc = yo(y) + (mv ? Math.sin(t * 0.4 + fx * 7) * T * 0.25 : 0); if (!seen(Yc, 6 * s * T)) return; const sp = meltClock(land, v, P); if (v & 1) { c.save(); c.translate(X, Yc); c.scale(-1, 1); blit(c, sp, 0, 0, T, 3, 3.5, 0, 0.95, s); c.restore(); } else blit(c, sp, X, Yc, T, 3, 3.5, 0, 0.95, s);
+    for (const [fx, y, v, s] of Y.melt) each(V, per, fx, 6 * s, xw => { const X = V.sx(xw), Yc = yo(y) + (mv ? Math.sin(t * 0.4 + fx * 7) * T * 0.25 : 0); if (!seen(Yc, 6 * s * T)) return; const sp = meltClock(land, v, Ps(s)); if (v & 1) { c.save(); c.translate(X, Yc); c.scale(-1, 1); blit(c, sp, 0, 0, T, 3, 3.5, 0, 0.95, s); c.restore(); } else blit(c, sp, X, Yc, T, 3, 3.5, 0, 0.95, s);
       if (mv && !lowFx()) { const k = (t * 0.35 + fx * 3) % 1, dx = X + (v & 1 ? -1 : 1) * T * s * (2.7 - 3 + 0.4), dy = Yc + T * s * (2.2 + 3.5 * k); c.fillStyle = PAL[land].gd; c.globalAlpha = 1 - k; c.beginPath(); c.ellipse(dx, dy, T * 0.08 * s, T * 0.12 * s, 0, 0, TAU); c.fill(); c.globalAlpha = 1; } });   // (a drop falling off it now and then)
-    for (const [fx, y, rot] of Y.doors) each(V, per, fx, 3, xw => { const X = V.sx(xw), Yc = yo(y) + (mv ? Math.sin(t * 0.6 + fx * 11) * T * 0.3 : 0); if (!seen(Yc, 3 * T)) return; glow(c, X, Yc, T * 2.4, PAL[land].gl, 0.3); blit(c, doorS(land, P), X, Yc, T, 1, 1.6, rot + (mv ? Math.sin(t * 0.3 + fx * 5) * 0.05 : 0), 0.95, 1.1); });
+    for (const [fx, y, rot] of Y.doors) each(V, per, fx, 3, xw => { const X = V.sx(xw), Yc = yo(y) + (mv ? Math.sin(t * 0.6 + fx * 11) * T * 0.3 : 0); if (!seen(Yc, 3 * T)) return; glow(c, X, Yc, T * 2.4, PAL[land].gl, 0.3); blit(c, doorS(land, Ps(1.1)), X, Yc, T, 1, 1.6, rot + (mv ? Math.sin(t * 0.3 + fx * 5) * 0.05 : 0), 0.95, 1.1); });
+    }
   }
-  function release() { C.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); C.clear(); }
+  function release() { C.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); C.clear(); HP.clear(); }
   draw.release = release;
   SK.dream = draw;
   return { draw, release, STATS, LAY, PAL, _dbg: { hallStrip, cityStrip, corridor, vortex } };

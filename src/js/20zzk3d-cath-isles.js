@@ -123,7 +123,7 @@ const CATH_ISLES = (() => {
       for (const c of mine.slice(1)) { if (c.tiles.length < 4) { kill(c); continue; }
         let bd = 1e9, bp = null; for (const a of c.tiles) { const ax = tx(a), ay = ty(a); for (const b of keep) { const d = (tx(b) - ax) ** 2 + (ty(b) - ay) ** 2; if (d < bd) { bd = d; bp = [a, b]; } } }
         if (!bp || bd > 14 * 14) { kill(c); continue; }
-        carve(tx(bp[0]) + 0.5, ty(bp[0]) + 0.5, tx(bp[1]) + 0.5, ty(bp[1]) + 0.5, RM[bp[1]] >= 0 ? RM[bp[1]] : RM[bp[0]]); keep.push(...c.tiles); }
+        { const ax = tx(bp[0]) + 0.5, ay = ty(bp[0]) + 0.5, bx = tx(bp[1]) + 0.5, by = ty(bp[1]) + 0.5, rmj = RM[bp[1]] >= 0 ? RM[bp[1]] : RM[bp[0]]; if (isR(F.biome)) { carve(ax, ay, bx, ay, rmj); carve(bx, ay, bx, by, rmj); } else carve(ax, ay, bx, by, rmj); }   /* v524 BR: (Rift 4's brutalist islands: joined by straight, square walkways, never a diagonal) */ keep.push(...c.tiles); }
     }
     for (const c of L.cs) if (c.isle < 0) kill(c);
     L = label();
@@ -153,6 +153,27 @@ const CATH_ISLES = (() => {
       const ws = list => { let w = 0; for (const c of L.cs) if (c.isle === list) w = c.tiles.length; return w; };
       const sz = new Float32Array(nI); for (let is = 0; is < nI; is++) sz[is] = Math.sqrt(ws(is));
       const ate = [], grew = [];
+      const BRT = isR(F.biome);   /* v524 BR (the user: "the edges of these dungeons could be more uniform and structured so that it's different than the other
+         rifts. Yes the edges can be straight. Take inspiration from brutalist building designs"): Rift 4's islands keep straight sides.
+         No noise: square setbacks cut out of their outer corners (one or two tiles each way, stepped like a ziggurat), and square
+         terraces cantilevered out over the void from their long straight sides; later tries of a layout do less */
+      if (BRT) { if (SG > 0) {
+        const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], ownAt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH ? -1 : own[y * MW + x]), rnd = (a, b, c) => hn(a, b, sd + c);
+        for (let k = 0; k < N; k++) { const is = own[k]; if (is < 0) continue; const x = tx(k), y = ty(k);
+          for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { if (ownAt(x + dx, y) === is || ownAt(x, y + dy) === is) continue;   // (an outer corner of the island)
+            if (rnd(x, y, 41 + dx * 3 + dy) > 0.62) continue; const sw = 1 + (rnd(x, y, 43) < 0.45 * SG ? 1 : 0), sh = 1 + (rnd(x, y, 47) < 0.45 * SG ? 1 : 0); let ok = true; const blk = [];
+            for (let yy = 0; yy < sh && ok; yy++) for (let xx = 0; xx < sw; xx++) { const q = (y - dy * yy) * MW + (x - dx * xx); if (own[q] !== is || keep[q] || G[q] === T_BRIDGE || din[q] > 3 || [1, -1, MW, -MW, MW + 1, MW - 1, -MW + 1, -MW - 1].some(dk => G[q + dk] !== T_GAP && !walk(q + dk))) { ok = false; break; } blk.push(q); }
+            if (ok) ate.push(...blk); } }
+        // (terraces: a straight run of edge facing the void, part of it pushed out as a slab one to three tiles deep)
+        const seen = new Set();
+        for (let k = 0; k < N; k++) { const is = own[k]; if (is < 0) continue; const x0 = tx(k), y0 = ty(k);
+          for (let d = 0; d < 4; d++) { const [nx, ny] = D4[d]; if (ownAt(x0 + nx, y0 + ny) !== -1 || seen.has(k * 4 + d)) continue; const ux = ny ? 1 : 0, uy = nx ? 1 : 0;
+            if (ownAt(x0 - ux, y0 - uy) === is && ownAt(x0 - ux + nx, y0 - uy + ny) === -1) continue;   // (only from the start of a run)
+            let L = 0; while (ownAt(x0 + ux * L, y0 + uy * L) === is && ownAt(x0 + ux * L + nx, y0 + uy * L + ny) === -1) { seen.add(((y0 + uy * L) * MW + x0 + ux * L) * 4 + d); L++; }
+            if (L < 4 || rnd(x0, y0, 61 + d) > 0.55) continue; const ln = Math.min(L - 1, 3 + Math.floor(rnd(x0, y0, 63) * 4)), off = Math.floor(rnd(x0, y0, 67) * (L - ln)), dp = 1 + Math.floor(rnd(x0, y0, 71) * (1 + 2 * SG)), tl = [];
+            let ok = true; for (let e = 1; e <= dp && ok; e++) for (let t = 0; t < ln; t++) { const xx = x0 + ux * (off + t) + nx * e, yy = y0 + uy * (off + t) + ny * e; if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) { ok = false; break; } const q = yy * MW + xx; if (G[q] !== T_GAP || bnd(q) || own2[q] >= 0 || wo[q] !== is || !clear(q, is)) { ok = false; break; } tl.push(q); }
+            if (ok) for (const q of tl) { grew.push(q); own2[q] = is; } } } } }
+      else {
       for (let k = 0; k < N; k++) { const is = own[k];
         if (is >= 0) { if (keep[k] || G[k] === T_BRIDGE || !walk(k) && !props.has(k)) continue; const x = tx(k), y = ty(k), Em = Math.min(3.4, 0.8 + sz[is] * 0.2) * SG;
           let gc = 0; for (let yy = y - 2; yy <= y + 2; yy++) for (let xx = x - 2; xx <= x + 2; xx++) if (own[yy * MW + xx] !== is) gc++;
@@ -162,6 +183,7 @@ const CATH_ISLES = (() => {
         else if (G[k] === T_GAP && wo[k] >= 0 && dou[k] <= 5 && !bnd(k)) { const x = tx(k), y = ty(k), w2 = wo[k], Gm = Math.min(4.2, 1.2 + sz[w2] * 0.24) * SG;
           const lob = smt(clamp01((fbn(x / 5.5 + 31, y / 5.5 + 17, sd + 9) - 0.48) / 0.28)), g = Gm * lob + SG * 1.1 * Math.pow(vn(x / 2.1 + 9, y / 2.1 + 4, sd + 11), 2) - 0.35;
           if (dou[k] <= Math.floor(g) && clear(k, w2)) { grew.push(k); own2[k] = w2; } } }
+      }
       const oG = new Map(), oR = new Map(); const set = (k, g, rm) => { if (!oG.has(k)) { oG.set(k, G[k]); oR.set(k, RM[k]); if (props.has(k)) { oP.set(k, props.get(k)); props.delete(k); } } G[k] = g; RM[k] = rm; };
       // (a tile is eaten only while the floor round it stays in one piece, shallowest first, so no island comes apart)
       const R8 = [-MW - 1, -MW, -MW + 1, 1, MW + 1, MW, MW - 1, -1];
@@ -170,10 +192,17 @@ const CATH_ISLES = (() => {
       ate.sort((a, b) => din[a] - din[b]); for (const k of ate) if (!walk(k) || simple(k)) set(k, T_GAP, RM[k]);
       for (const k of grew) set(k, T_FLOOR, RM[nr[k]]);
       // (one pass of smoothing: crumbs and notches of a tile)
-      for (let it = 0; it < 2; it++) { const fix = [];
+      for (let it = 0; it < (BRT ? 0 : 2); it++) { const fix = [];
         oG.forEach((g0, k) => { let n = 0; for (const dk of [1, -1, MW, -MW, MW + 1, MW - 1, -MW + 1, -MW - 1]) if (walk(k + dk)) n++;
           if (walk(k) && n <= 2) fix.push([k, T_GAP]); else if (!walk(k) && n >= 6) fix.push([k, T_FLOOR]); });
         for (const [k, g] of fix) { if (g === T_GAP && (keep[k] || !simple(k))) continue; if (g === T_FLOOR && (bnd(k) || !(oG.get(k) === T_FLOOR || wo[k] >= 0 && clear(k, wo[k])))) continue; let rm = RM[k]; if (g === T_FLOOR && rm < 0) { for (const dk of [1, -1, MW, -MW]) if (walk(k + dk) && RM[k + dk] >= 0) { rm = RM[k + dk]; break; } } set(k, g, rm); } }
+      /* v524 BR: the brutalist islands squared off: a one-tile slot or dent in a straight wall is filled (three passes), so the sides
+         read as long, clean planes and broad steps, never a comb of single-tile teeth */
+      if (BRT) for (let it = 0; it < 3; it++) { const fix = [];
+        for (let k = MW; k < N - MW; k++) { if (walk(k) || G[k] !== T_GAP || bnd(k)) continue; const nb = [1, -1, MW, -MW].map(dk => walk(k + dk) || G[k + dk] !== T_GAP), n = nb[0] + nb[1] + nb[2] + nb[3];
+          if (!(n >= 3 || nb[0] && nb[1] || nb[2] && nb[3])) continue; let is = -1, one = true; for (const dk of [1, -1, MW, -MW]) if (walk(k + dk)) { const o = own2[k + dk]; if (o < 0) continue; if (is < 0) is = o; else if (o !== is) one = false; }
+          if (!one || is < 0) continue; let rm = -1; for (const dk of [1, -1, MW, -MW]) if (walk(k + dk) && RM[k + dk] >= 0) { rm = RM[k + dk]; break; } fix.push([k, is, rm]); }
+        if (!fix.length) break; for (const [k, is, rm] of fix) { set(k, T_FLOOR, rm); own2[k] = is; } }
       const undo = ks => { for (const k of ks) { G[k] = oG.get(k); RM[k] = oR.get(k); if (oP.has(k)) props.set(k, oP.get(k)); } };
       L = label();
       for (let is = 0; is < nI; is++) { const pcs = L.cs.filter(c => c.isle === is).sort((a, b) => b.tiles.length - a.tiles.length); if (pcs.length < 2) continue;

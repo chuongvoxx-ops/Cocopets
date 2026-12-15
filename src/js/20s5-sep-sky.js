@@ -222,7 +222,7 @@ var SEP_SKY = (() => {
     c.putImageData(img, 0, 0); s = { cv, P, w: per, h: sp.h }; STRC.set(key, s); STATS.painted++; STATS.paintMs += now() - t0; return s; }
   // a range's sharpness, held once chosen (one painting a range per stage, not one per step of a zoom)
   const HELD = new Map();
-  const stripP = (sp, T, k) => { let P = qP(clamp(T * Math.min(2, k) * 0.6, 10, 26)); while (sp.per * P * sp.h * P > 170000 && P > 7) P = qP(P * 0.85); const h = HELD.get(sp); if (h && P < h * 1.4) return h; if (!h || P > h) HELD.set(sp, P); return P; };
+  const stripP = (sp, T, k) => { const lf = lowFx(); let P = qP(clamp(T * clamp(k, 1, 2) * (lf ? 0.6 : 0.8), 10, lf ? 26 : 40)); while (sp.per * P * sp.h * P > (lf ? 170000 : 400000) && P > 7) P = qP(P * 0.85);   /* v524 SQ: sharper (to 40 pixels a tile, 400k a range; was 26 and 170k: the near arcade painted at 14 and blown up 5 times on a sharp phone) */ const h = HELD.get(sp); if (h && P < h * 1.4) return h; if (!h || P > h) HELD.set(sp, P); return P; };
 
   /* ======================= the painted pieces (BELPROPS.kit) ======================= */
   const M0 = K => { if (K.M0) K.M0(); };
@@ -407,7 +407,7 @@ var SEP_SKY = (() => {
       for (const [k2, s2] of [...CACHE]) if (k2.startsWith(pre) && s2.P < P) { s2.cv.width = s2.cv.height = 1; CACHE.delete(k2); }   // (a smaller painting of it given back: the new one serves it)
       CACHE.set(key, s); } return s; }
   const LADDER = [16, 28, 48, 80, 140, 240];
-  function picP(name, v, T, k, s) { const b = DEF[name].box(v), ext = Math.max(b[2] - b[0], b[3] - b[1]), want = T * Math.min(1.5, k) * s * 0.92, cap = Math.floor((DEF[name].cap || 600) / ext); let P = LADDER.find(q => q >= want) || LADDER[LADDER.length - 1]; return Math.max(6, Math.min(P, cap)); }
+  function picP(name, v, T, k, s) { const b = DEF[name].box(v), ext = Math.max(b[2] - b[0], b[3] - b[1]), want = T * clamp(k, 1, 2) * s * 0.92, cap = Math.floor((DEF[name].cap || 600) / ext); let P = LADDER.find(q => q >= want) || LADDER[LADDER.length - 1]; return Math.max(6, Math.min(P, cap)); }
   const lightOf = (name, v, V) => (DEF[name].light ? DEF[name].light(v) : V.light);
   function drawPic(c, V, name, v, x, y, s, o) { o = o || {}; const T = V.T, P = picP(name, v, T, V.k, s), sp = pic(name, v, lightOf(name, v, V), P, o.force); if (!sp) return false;
     const f = T * s / sp.P; c.save(); if (o.alpha != null) c.globalAlpha *= o.alpha; c.translate(x, y); if (o.rot) c.rotate(o.rot); if (o.flip) c.scale(-1, 1); c.drawImage(sp.cv, -sp.ax * f, -sp.ay * f, sp.cv.width * f, sp.cv.height * f); c.restore(); STATS.pics++; return true; }
@@ -436,7 +436,8 @@ var SEP_SKY = (() => {
   const GRC = [];
   function coarse(R, n) { GRC.length = 0; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, a = 0; for (let i = 0; i < n * 4; i += 4) { x0 = Math.min(x0, R[i]); y0 = Math.min(y0, R[i + 1]); x1 = Math.max(x1, R[i + 2]); y1 = Math.max(y1, R[i + 3]); a += (R[i + 2] - R[i]) * (R[i + 3] - R[i + 1]); }
     if (n <= 4 && a < (x1 - x0) * (y1 - y0) * 0.6) { for (let i = 0; i < n * 4; i++) GRC.push(R[i]); return n; } GRC.push(x0, y0, x1, y1); return 1; }
-  function vistaIn(c, V, o, L) { const W = V.W, H = V.H, T = V.T, ya = a => V.sy(V.hy + a * V.span), yo = dy => V.sy(V.hy + dy), lf = lowFx(); STATS.frames++;
+  function vistaIn(c, V, o, L) { const sm0 = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true; try { vistaIn2(c, V, o, L); } finally { c.imageSmoothingEnabled = sm0; } }   // v524 SQ: (its pictures enlarged smoothly, whatever the screen's drawing had set)
+  function vistaIn2(c, V, o, L) { const W = V.W, H = V.H, T = V.T, ya = a => V.sy(V.hy + a * V.span), yo = dy => V.sy(V.hy + dy), lf = lowFx(); STATS.frames++;
     const camY = V.hy + (H / 2 - V.sy(V.hy)) / T, top = camY - H / 2 / T, bot = camY + H / 2 / T;   // (the rows of the world on the screen)
     // the sky's column (and the ruin's, laid over it through its mask, period by period)
     const col = column(V.land), y0 = ya(A0), y1 = ya(A1); c.save(); c.imageSmoothingEnabled = true;

@@ -43,7 +43,7 @@ const KHY_GL = (() => {
   const gpu = () => KG.on() && !!fg();   // (the whole GPU path: the model and its light; else the 2D one, whole)
 
   /* ================= the meshes ================= */
-  const NR = 15, FE = 9.6, NU = 56, NV = 32, NLM = 22, NLK = 72, LEGW = [0.42, 0.3, 0.2, 0.12], MASS = 1.16, VS = 1.6, UPV = 3.9, TNU = 18, TNV = 10, HL = 1.8, HU0 = 2.98, KSW = 3.0, KWD = VS * 2.1, KLIFT = (KSW - 1.45) * 0.9;   // (FE: the body's surface runs from the rump to where the neck meets the skull; HL: the head's length (skeleton units), its back at HU0 along the skeleton; KSW: the greatswords' length over the old spearheads')   // (VS: the model drawn 1.6x the 2D skeleton, scaled about its head (UPV along it): the head stays where the fight puts it)
+  const NR = 15, FE = 9.6, NU = 56, NV = 32, NLM = 22, NLK = 72, LEGW = [0.42, 0.3, 0.2, 0.12], MASS = 1.16, VS = 1.2, UPV = 3.9, TNU = 18, TNV = 10, HL = 1.8, HU0 = 2.98, KSW = 3.3, KWD = VS * 2.5, KLIFT = (KSW - 1.45) * 0.9;   // (FE: the body's surface runs from the rump to where the neck meets the skull; HL: the head's length (skeleton units), its back at HU0 along the skeleton; KSW: the greatswords' length over the old spearheads')   // (VS: the model drawn 1.6x the 2D skeleton, scaled about its head (UPV along it): the head stays where the fight puts it)
   const sq = x => x * x, crv = (a, b, c, d, t) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t), sgp = (x, e) => Math.sign(x) * Math.pow(Math.abs(x), e);
   /* a mesh of loose quads (4 vertices each, flat), its positions and normals rewritten every frame; att set once */
   function quadMesh(nq) { const nv = nq * 4, idx = new Uint16Array(nq * 6); for (let q = 0; q < nq; q++) { const b = q * 4, o = q * 6; idx[o] = b; idx[o + 1] = b + 1; idx[o + 2] = b + 2; idx[o + 3] = b; idx[o + 4] = b + 2; idx[o + 5] = b + 3; }
@@ -190,7 +190,7 @@ const KHY_GL = (() => {
   const frameZX = (z, xd) => { const x = vnrm(vsub(xd, vmul(z, vdot(xd, z)))); return { x, y: vcross(z, x), z }; };
   /* P: the 2D pose (poseOf); mx, my the boss's floor point; S the swords' states ([{ st, t, from }] or null); o: { flash, dead, slitK, menace } */
   function rig(P, mx, my, S, o) {
-    const R0 = RIG(), BS0 = R0.BS, BS = BS0 * VS, P2 = Object.assign({}, P, { jaw: Math.max(P.jaw || 0, 0.04) }), Bd = scaleBd(R0.build(P2), P, BS0), inst = [], A = { slits: [], eyes: [], spears: [] }; BSV = BS;
+    const R0 = RIG(), BS0 = R0.BS, BS = BS0 * VS, P2 = Object.assign({}, P, { jaw: Math.max(P.jaw || 0, 0.07 + 0.06 * Math.sin((P.bt || 0) * 3.2)) }), Bd = scaleBd(R0.build(P2), P, BS0), inst = [], A = { slits: [], eyes: [], spears: [] }; BSV = BS;
     const mp = p => [p[0] - mx, (p[1] - my) / GY, p[2] / ZK], md = d => vnrm([d[0], d[1] / GY, d[2] / ZK]), toW = p => [p[0] + mx, p[1] * GY + my, p[2] * ZK];
     const fl = o && o.flash ? 1 : 0, dead = o && o.dead || 0, slitK = Math.max(P.stuck || 0, o && o.slitK || 0), menace = o && o.menace || 0, bt = P.bt || 0;
     const I = (part, R, oo, ex) => { const it = { part, R, o: oo, s: 1, al: 1, glow: 0, glow2: fl * 0.85, spill: 0, kind: 0, fx: dead, wear: 0.5 }; if (ex) Object.assign(it, ex); inst.push(it); return it; };
@@ -247,8 +247,8 @@ const KHY_GL = (() => {
       { const bend = vadd(vnrm(vsub(pts[0], pts[1])), vnrm(vsub(pts[2], pts[1]))), ov = vlen3(bend) > 1e-3 ? vmul(vnrm(bend), -1) : fwm, r = 0.24 * BS * (Lg.front ? 1.05 : 1.15); I('cop', frameXZ(sv, ov), vadd(pts[1], vmul(ov, 0.12 * BS)), { s: r, sc: [1, 1.15, 1], wear: 0.6 }); }
       I('paw', frameXZ(fwm, [0, 0, 1]), pts[3], { s: VS * (Lg.front ? 1.2 : 1.05), wear: 0.8 }); }
     // the tail: out of the haunches, hanging and bushy, swaying with the gait
-    { const TM = M.tail, TJ = TM.jit, b0 = lp(AX[1], AX[0], 0.55), bk = vnrm(vsub(AX[0], AX[2])), side = vnrm(vcross(bk, [0, 0, 1])), TL = 3.1 * BS, ph = (P.gait || 0) * 0.5 + bt * 1.5, lun = P.lunge || 0, Pt = [], Tn = [];
-      for (let i = 0; i <= TNU; i++) { const s2 = i / TNU, sway = Math.sin(ph - s2 * 2.4) * 0.28 * s2 * (1 - 0.6 * lun), lift = (0.05 * s2 - 0.55 * s2 * s2 + lun * 0.35 * s2) * TL + (P.stuck || 0) * Math.sin(bt * 9 + s2 * 4) * 0.12 * s2 * TL;
+    { const TM = M.tail, TJ = TM.jit, b0 = lp(AX[1], AX[0], 0.55), bk = vnrm(vsub(AX[0], AX[2])), side = vnrm(vcross(bk, [0, 0, 1])), TL = 3.1 * BS, ph = (P.gait || 0) * 0.5 + bt * 2.3, lun = P.lunge || 0, Pt = [], Tn = [];
+      for (let i = 0; i <= TNU; i++) { const s2 = i / TNU, sway = (Math.sin(ph - s2 * 2.4) * 0.4 + Math.sin(bt * 0.7 - s2 * 1.3) * 0.18) * s2 * (1 - 0.6 * lun), lift = (0.05 * s2 - 0.55 * s2 * s2 + lun * 0.35 * s2) * TL + (P.stuck || 0) * Math.sin(bt * 9 + s2 * 4) * 0.12 * s2 * TL;
         Pt.push([b0[0] + bk[0] * s2 * TL * 0.8 + side[0] * sway * TL * 0.3, b0[1] + bk[1] * s2 * TL * 0.8 + side[1] * sway * TL * 0.3, b0[2] + bk[2] * s2 * TL * 0.8 + lift]); }
       for (let i = 0; i <= TNU; i++) Tn.push(vnrm(vsub(Pt[Math.min(TNU, i + 1)], Pt[Math.max(0, i - 1)])));
       const P3 = TM.pos, N3 = TM.nrm, W2 = TNU + 1;

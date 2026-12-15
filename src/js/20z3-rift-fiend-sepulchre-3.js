@@ -268,9 +268,9 @@ RiftFiend.define({ id: 'khyros', name: 'Khyros', title: 'The Hound Beyond the An
      body, faces between them; the lower jaw a hinged wedge; the legs as joint chains; the three spears */
   function build(P) {
     const cf = Math.cos(P.th), sf = Math.sin(P.th), W = (u, v, h) => [P.x + (cf * u - sf * v) * BS, P.y + (sf * u + cf * v) * BS, h * BS];
-    const bob = Math.sin(P.gait * 2) * 0.05 * P.spdK + P.br * 0.02 - P.crouch * 0.5 + P.stuck * 0.05 * Math.sin(P.bt * 13), roll = P.stuck * Math.sin(P.bt * 9) * 0.17 + Math.sin(P.gait) * 0.05 * P.spdK, st = 1 + P.lunge * 0.08, yaw = clamp(P.look, -0.8, 0.8) * (1 - P.lunge) + P.stuck * Math.sin(P.bt * 7) * 0.25, cr = Math.cos(roll), sr = Math.sin(roll), axisH = 1.62 + bob;
+    const idle = Math.max(0, 1 - P.spdK * 1.4) * (1 - P.lunge) * (1 - P.stuck), bob = Math.sin(P.gait * 2) * 0.07 * P.spdK + P.br * 0.045 - P.crouch * 0.5 + P.stuck * 0.05 * Math.sin(P.bt * 13), roll = P.stuck * Math.sin(P.bt * 9) * 0.17 + Math.sin(P.gait) * 0.07 * P.spdK + Math.sin(P.bt * 0.8) * 0.04 * idle, st = 1 + P.lunge * 0.08, yaw = clamp(P.look + Math.sin(P.bt * 0.47) * 0.26 * idle + Math.sin(P.bt * 1.9) * 0.05 * idle, -0.8, 0.8) * (1 - P.lunge) + P.stuck * Math.sin(P.bt * 7) * 0.25, cr = Math.cos(roll), sr = Math.sin(roll), axisH = 1.62 + bob;
     const loc = (u, v, h) => { let uu = u * st, vv = v, hh = h + bob + u * P.lean * 0.06;
-      if (u > 2.2) { const k = Math.min(1, (u - 2.2) / 1.0), du = (u - 2.2) * st, a = yaw * k, ca = Math.cos(a), sa = Math.sin(a); uu = 2.2 * st + du * ca - vv * sa; vv = du * sa + vv * ca; hh += (P.recoil * 0.45 + P.howl * 0.75) * (u - 2.2) * 0.42 - P.crouch * 0.22 * k - P.lunge * 0.1 * k; }
+      if (u > 2.2) { const k = Math.min(1, (u - 2.2) / 1.0), du = (u - 2.2) * st, a = yaw * k, ca = Math.cos(a), sa = Math.sin(a); uu = 2.2 * st + du * ca - vv * sa; vv = du * sa + vv * ca; hh += (P.recoil * 0.45 + P.howl * 0.75) * (u - 2.2) * 0.42 - P.crouch * 0.22 * k - P.lunge * 0.1 * k + (Math.sin(P.bt * 0.9) * 0.05 + Math.sin(P.gait * 2 + 0.6) * 0.06 * P.spdK) * k * (u - 2.2); }
       if (roll) { const v0 = vv, dh = hh - axisH; vv = v0 * cr - dh * sr; hh = axisH + v0 * sr + dh * cr; }
       return W(uu, vv, hh); };
     const rings = [], axes = [];
@@ -291,8 +291,9 @@ RiftFiend.define({ id: 'khyros', name: 'Khyros', title: 'The Hound Beyond the An
       let J1, J2; if (Lg.front) { J2 = addv(addv(F, fw, 0.2 * BS), up, (0.55 - P.crouch * 0.18 + P.lunge * 0.05) * BS); J1 = addv(addv(addv(mid(S, J2), fw, -0.52 * BS), up, -0.08 * BS), side, 0.12 * BS); }
       else { J2 = addv(addv(F, fw, -0.66 * BS), up, (0.82 - P.crouch * 0.3) * BS); J1 = addv(addv(addv(mid(S, J2), fw, 0.6 * BS), up, -0.32 * BS), side, 0.1 * BS); }
       return { pts: [S, J1, J2, F], sd, front: Lg.front, near: cf * sd * 0.9 + sf * Math.sign(Lg.u0) * 0.6 > 0, lift }; });
-    // the spears: three loose spearheads in line behind it, bobbing one after another
-    let prev = loc(-2.55, 0, 1.62); const spears = [0, 1, 2].map(i => { const u = -3.05 - i * 0.82 - P.lunge * 0.3 * (i + 1), p = loc(u, Math.sin(P.bt * 1.25 - i * 0.9) * 0.1 * (i + 1) - yaw * 0.25 * (i + 1), 1.66 + i * 0.07 + 0.16 * Math.sin(P.bt * 2.4 - i * 1.05) - P.crouch * 0.25 * (i + 1) * 0.5 + P.howl * 0.2 * i), d = norm(sub(p, prev)); prev = p; return { p, d, L: [0.78, 0.72, 1.0][i] * BS }; });
+    // the spears (greatswords): three circling it, hovering round its body, each bobbing in turn (v524 KW: the user: "they should surround the wolf")
+    const spears = [0, 1, 2].map(i => { const a = P.bt * 0.55 + i * TAU / 3, ru = 4.7, rv = 3.0, cu = 1.0 - P.lunge * 1.4, ca = Math.cos(a), sa = Math.sin(a), hh = 2.15 + 0.18 * Math.sin(P.bt * 2.1 - i * 2.1) + P.howl * 0.35 - P.crouch * 0.2;
+      const p = W(cu + ca * ru, sa * rv, hh), q = W(cu - sa * ru, ca * rv, hh), d = norm(sub(q, W(cu, 0, hh))); return { p, d, L: [0.78, 0.72, 1.0][i] * BS }; });
     return { faces, rings, axes, legs, spears, jr, fw, side: [-sf, cf, 0], cf, sf };
   }
   /* the shading: matte black planes, lit dull grey-violet toward the light, a violet bounce from the floor underneath */
