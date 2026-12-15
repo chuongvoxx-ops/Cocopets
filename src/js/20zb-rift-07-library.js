@@ -373,7 +373,7 @@ const LIB = { INK: '#1D1A28', PARCH: '#E4D3AF', PARCH_D: '#C9B48A', PARCH_HI: '#
     monHpK: 3.75, miniHpK: 1, foeDmgK: 2.5,
     bossHpK: 7, bossDmgK: 7 / 2.5,
     id: 'library', n: 7, name: 'The Library of Unwritten Lives', lvl: 70, sigil: 'Truth', biome: 'catalogue', aff: ['dark', 'light'], region: 'the dream archive',
-    blurb: 'An endless library come loose into the dark of a dream, where something writes in the margins. Find the true doors, mend the broken story, and walk the real procession home.', gate: { anima: 'virgo', name: 'The Starseed Conservatory' },
+    blurb: 'An endless library come loose into the dark of a dream, where something writes in the margins. Find the true doors, mend the broken story, and walk the real procession home.', gate: { anima: 'virgo', name: 'The Oracle\'s Light' },
     mons: ['marginworm', 'inkstalker', 'falsefolio'], sealing: SEALING,
     stages: riftSections([
       { biome: 'catalogue', pattern: ['trial', 'fight', 'boss'], mods: ['random'], fights: ['The Reading Galleries'], minis: ['quillpet'], miniHp: 0.6, extra: shelvesExtra, trials: [ST.CATALOGUE || placeholder('The Catalogue of Truth', 'Find the true doors')], boss: 'syllax', bossName: 'Syllax the Bookwyrm', bossRoom: 'The Reading Circle' },
