@@ -116,12 +116,34 @@ var SEP_SKY = (() => {
       hang: [{ kind: 'flight', v: 1, fx: 0.15, t: -5, s: 1.2, flip: 1 }, { kind: 'frame', v: 0, fx: 0.4, t: -7.5, s: 1.4, rot: -0.25 }, { kind: 'bridge', v: 2, fx: 0.66, t: -4.5, s: 1.2 }, { kind: 'flight', v: 2, fx: 0.9, t: -9, s: 1.5 }, { kind: 'frame', v: 2, fx: 0.55, t: -12, s: 1.1, rot: 0.3, a: 0.8 }, { kind: 'flight', v: 0, fx: 0.3, t: -13, s: 1.0, a: 0.8 }],
       currents: [{ a2: -0.75, w: 60, h: 14, fx: 0.2, col: '#7A4CE0', rose: 0.6 }, { y: 3, w: 54, h: 9, fx: 0.7, col: '#5A3CC0', rose: 0.3 }, { y: 13, w: 66, h: 14, fx: 0.4, col: '#4A2CA0', rose: 0.8 }],
       veils: [{ y: -0.2, w: 40, h: 1.8, col: '#6A50B0', a: 0.24, spd: 0.3 }, { y: 4.6, w: 46, h: 3, col: '#3A2A70', a: 0.28, spd: 0.25 }, { y: 12, w: 50, h: 4, col: '#2A1E54', a: 0.26, spd: 0.2 }],
-      motes: '#D8C8FF', hours: '#E8D8FF' } };
-  const LAND_OF = { sepdark: 'sepulchre', agesky: 'twoages', stairvoid: 'borrowed' };
+      motes: '#D8C8FF', hours: '#E8D8FF' },
+    // v525 DO: the Drowsing Orrery, a midnight-teal night under a huge sleeping moon; moonlit cloud banks, clock faces like
+    // little moons drifting over them, slow pendulums, floating islets, and ribbons of dream current in aqua and rose
+    orrery: { per: 88, light: 'moon', stars: true, base: '#06121A',
+      sky: [[-1.7, '#01060A'], [-1.1, '#031018'], [-0.7, '#062030'], [-0.42, '#0C3040'], [-0.2, '#16424E'], [-0.08, '#2A5A62'], [-0.025, '#5A7E86'], [0, '#9CC8C8'], [0.03, '#6A8C96'], [0.1, '#2E4A5A'], [0.3, '#142A3A'], [0.7, '#0A1A26'], [1.2, '#050E16'], [1.7, '#02070C']],
+      suns: [{ fx: 0.62, t: -8, a: -0.6, r: 3.2, v: 2 }],
+      strips: [
+        { z: 0, prof: 'cloud', y: -10, h: 2.4, per: 88, seed: 53, nj: 2, soft: 0.22, lit: '#B8E6E4', sh: '#2A4C5E', rim: '#E8FFFC', haze: '#1E3E50', hz: 0.45, hzd: 0.3, light: [0.5, 0.86], fade: 1.6 },
+        { z: 1, prof: 'cloud', y: -1.1, h: 2.2, per: 88, seed: 61, soft: 0.14, lit: '#C8EEEC', sh: '#5A6C86', rim: '#F4FFFE', haze: '#3A5C6A', hz: 0.42, hzd: 0.2, light: [0.5, 0.86], fade: 0.9 },
+        { z: 3, prof: 'cloud', y: 0.7, h: 3.6, per: 88, seed: 67, soft: 0.16, lit: '#9ED6D6', sh: '#3E4A6E', rim: '#F2D4E0', haze: '#24404E', hz: 0.24, hzd: 0.3, light: [0.5, 0.86], fade: 1.4 },
+        { z: 5, prof: 'cloud', y: 4.4, h: 5.6, per: 88, seed: 71, soft: 0.2, lit: '#7EBCC0', sh: '#2A3256', rim: '#E8C8DC', haze: '#142A3A', hz: 0.12, hzd: 0.35, light: [0.5, 0.86], fade: 2.2 },
+        { z: 7, prof: 'cloud', y: 10.8, h: 8, per: 88, seed: 79, soft: 0.26, lit: '#5E9CA4', sh: '#1A2240', rim: '#D4B4CE', haze: '#0A1A26', hz: 0.06, hzd: 0.35, light: [0.5, 0.86], fade: 3.2 } ],
+      items: [
+        { z: 2, kind: 'dial', v: 2, fx: 0.14, y: -0.8, s: 0.9, haze: 0.5, ring: 1 }, { z: 2, kind: 'dial', v: 1, fx: 0.38, y: -0.6, s: 0.7, haze: 0.5, ring: 1 }, { z: 2, kind: 'gear', v: 0, fx: 0.55, y: -0.9, s: 0.8, haze: 0.5, rot: 0.08 }, { z: 2, kind: 'gear', v: 2, fx: 0.86, y: -0.9, s: 0.7, haze: 0.5, ring: 1 },
+        { z: 4, kind: 'dial', v: 0, fx: 0.06, y: 2.6, s: 0.7, haze: 0.22 }, { z: 4, kind: 'dial', v: 0, fx: 0.32, y: 3.0, s: 1.4, haze: 0.22, ring: 1 }, { z: 4, kind: 'gear', v: 1, fx: 0.62, y: 2.8, s: 0.7, haze: 0.22 }, { z: 4, kind: 'gear', v: 2, fx: 0.9, y: 3.2, s: 1.5, haze: 0.22, rot: -0.06 },
+        { z: 6, kind: 'dial', v: 1, fx: 0.22, y: 9.6, s: 2.6, ring: 1 }, { z: 6, kind: 'dial', v: 2, fx: 0.52, y: 9.0, s: 1.2 }, { z: 6, kind: 'gear', v: 1, fx: 0.8, y: 10.2, s: 2.2, rot: 0.1 },
+        { z: 8, kind: 'gear', v: 0, fx: 0.4, y: 18, s: 1.9 }, { z: 8, kind: 'dial', v: 2, fx: 0.88, y: 18.5, s: 3.4, ring: 1 } ],
+      hang: [{ kind: 'dial', v: 1, fx: 0.18, t: -7, s: 2.2, a: 0.85, ring: 1 }, { kind: 'dial', v: 1, fx: 0.42, t: -5.5, s: 0.85 }, { kind: 'pend', v: 1, fx: 0.3, t: -13, s: 0.85, sw: 0.1, ph: 1.1 }, { kind: 'gear', v: 2, fx: 0.94, t: -6.5, s: 1.0 },
+        { kind: 'pend', v: 2, fx: 0.82, t: -16, s: 1.0, sw: -0.08, ph: 2.6 }, { kind: 'dial', v: 0, fx: 0.56, t: -15, s: 1.6, a: 0.7, ring: 1 }, { kind: 'gear', v: 2, fx: 0.06, t: -12, s: 1.5, a: 0.7, rot: 0.15 }, { kind: 'dial', v: 0, fx: 0.7, t: -20, s: 1.5 }],
+      currents: [{ a2: -0.7, w: 62, h: 12, fx: 0.25, col: '#3AB8B4', rose: 0.7 }, { y: 3.4, w: 54, h: 8, fx: 0.72, col: '#2A8AA0', rose: 0.4 }, { y: 13, w: 66, h: 13, fx: 0.42, col: '#1E6A84', rose: 0.9 }],
+      veils: [{ y: -0.3, w: 40, h: 1.7, col: '#A8E0DC', a: 0.22, spd: 0.35 }, { y: 2.6, w: 46, h: 2.6, col: '#5A8C9A', a: 0.26, spd: 0.3 }, { y: 7.5, w: 50, h: 3.6, col: '#2A4C60', a: 0.3, spd: 0.25 }, { a2: -0.65, w: 44, h: 2, col: '#C8F0EE', a: 0.14, spd: 0.25 }],
+      motes: '#BFF4F2', hours: '#E8FFFE' } };
+  const LAND_OF = { sepdark: 'sepulchre', agesky: 'twoages', stairvoid: 'borrowed', orrnight: 'orrery' };
   // the lights the painted pieces are shaded in (BELPROPS.kit's light, swapped in for the painting)
   const LIGHT = { halls: { a0: [0.035, 0.04, 0.075], a1: [0.03, 0.035, 0.07], e0: [0.03, 0.028, 0.045], e1: [0.42, 0.3, 0.14], k: [1.1, 0.86, 0.52], rim: [0.75, 0.52, 0.22], bo: [0.16, 0.11, 0.05] },
     dawn: { a0: [0.3, 0.26, 0.28], a1: [0.12, 0.14, 0.22], e0: [0.34, 0.3, 0.32], e1: [0.6, 0.66, 0.86], k: [1.45, 1.22, 0.98], rim: [0.6, 0.46, 0.3], bo: [0.42, 0.34, 0.34] },
     ruin: { a0: [0.16, 0.13, 0.17], a1: [0.07, 0.06, 0.1], e0: [0.16, 0.13, 0.15], e1: [0.36, 0.3, 0.38], k: [0.95, 0.72, 0.62], rim: [0.5, 0.34, 0.28], bo: [0.2, 0.15, 0.18] },
+    moon: { a0: [0.05, 0.1, 0.12], a1: [0.04, 0.07, 0.11], e0: [0.04, 0.08, 0.09], e1: [0.26, 0.5, 0.56], k: [0.82, 1.08, 1.12], rim: [0.86, 0.66, 0.82], bo: [0.08, 0.16, 0.18] },
     void: { a0: [0.07, 0.05, 0.13], a1: [0.06, 0.04, 0.14], e0: [0.05, 0.04, 0.1], e1: [0.34, 0.26, 0.6], k: [0.92, 0.8, 1.25], rim: [0.7, 0.5, 1.2], bo: [0.16, 0.08, 0.3] } };
   function lit(K, name, fn) { const L = K.LIGHTS.bel, save = {}; for (const k in L) save[k] = L[k]; Object.assign(L, LIGHT[name] || LIGHT.halls); try { fn(); } finally { for (const k in save) L[k] = save[k]; } }
 
@@ -330,8 +352,30 @@ var SEP_SKY = (() => {
     if (I.ivy) { const R = R1(sd); for (let i = 0; i < 7; i++) { let x = (R() - 0.5) * I.w * 1.7, y = edgeY(x) + 0.04; const pts = [[x, y]], Ln = 0.9 + R() * 2.6, ph = R() * 6; for (let k = 1; k <= 14; k++) { y += Ln / 14; pts.push([x + Math.sin(k * 0.9 + ph) * 0.09, y]); }
         K.tube(S, pts, 0.032, 0.016, () => { M.r = 0.14; M.g = 0.24; M.b = 0.1; M.rg = 0.75; });
         for (let k = 1; k < pts.length; k++) { if (R() < 0.35) continue; const sx = k % 2 ? 1 : -1, g = 0.32 + R() * 0.14; K.ball(S, pts[k][0] + sx * (0.06 + R() * 0.05), pts[k][1] + (R() - 0.5) * 0.04, 0.065 * (1 - k / 20), 0.045 * (1 - k / 20), () => { M.r = 0.16 + R() * 0.06; M.g = g; M.b = 0.12; M.rg = 0.5; M.cc = 0.2; }); } } } }
+  // v525 DO: the orrery's sleeping moon: a pale aqua disc with soft maria and craters, a gibbous shadow cut across it, a
+  // faint rose rim and a closed, sleeping eyelid drawn in its shadowed half (Paprika's dreaming moon)
+  function paintMoon(K, S) { const c = S.c, P = S.P; c.save(); c.setTransform(1, 0, 0, 1, S.ax, S.ay);
+    const halo = c.createRadialGradient(0, 0, P * 0.9, 0, 0, P * 1.6); halo.addColorStop(0, 'rgba(170,236,232,.42)'); halo.addColorStop(1, 'rgba(120,200,210,0)'); c.fillStyle = halo; c.fillRect(-P * 1.6, -P * 1.6, P * 3.2, P * 3.2);
+    const g = c.createRadialGradient(-P * 0.25, -P * 0.25, 0, 0, 0, P); g.addColorStop(0, '#FBFFFE'); g.addColorStop(0.55, '#DDF4F2'); g.addColorStop(0.9, '#A8D8D8'); g.addColorStop(1, '#8CC4C8');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, P, 0, TAU); c.fill();
+    c.save(); c.beginPath(); c.arc(0, 0, P * 0.995, 0, TAU); c.clip();
+    const mar = [[-0.3, -0.2, 0.32, 0.22], [0.15, 0.25, 0.28, 0.18], [-0.05, 0.5, 0.2, 0.12], [0.35, -0.35, 0.18, 0.14]];
+    for (const [x, y, rx, ry] of mar) { c.fillStyle = 'rgba(120,170,180,.28)'; c.beginPath(); c.ellipse(x * P, y * P, rx * P, ry * P, 0.4, 0, TAU); c.fill(); }
+    const cr = [[-0.5, 0.3, 0.07], [0.4, 0.05, 0.05], [-0.15, -0.55, 0.06], [0.1, 0.65, 0.045], [0.55, 0.5, 0.04], [-0.62, -0.1, 0.035]];
+    for (const [x, y, r] of cr) { c.fillStyle = 'rgba(100,150,165,.35)'; c.beginPath(); c.arc(x * P, y * P, r * P, 0, TAU); c.fill(); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = Math.max(0.6, P * 0.012); c.beginPath(); c.arc(x * P - r * P * 0.2, y * P - r * P * 0.2, r * P, Math.PI * 0.9, Math.PI * 1.7); c.stroke(); }
+    // the shadow: a disc offset to the right, soft edged
+    const sg = c.createRadialGradient(P * 0.62, P * 0.1, P * 0.55, P * 0.62, P * 0.1, P * 1.05); sg.addColorStop(0, 'rgba(14,34,50,.86)'); sg.addColorStop(0.8, 'rgba(18,40,58,.78)'); sg.addColorStop(1, 'rgba(18,40,58,0)');
+    c.fillStyle = sg; c.beginPath(); c.arc(P * 0.62, P * 0.1, P * 1.05, 0, TAU); c.fill();
+    // the sleeping eye in the shadowed half: a closed lid, lashes, a faint blush
+    c.strokeStyle = 'rgba(200,236,236,.55)'; c.lineWidth = Math.max(1, P * 0.03); c.lineCap = 'round';
+    c.beginPath(); c.arc(P * 0.42, P * 0.02, P * 0.2, Math.PI * 0.15, Math.PI * 0.85); c.stroke();
+    for (let i = 0; i < 4; i++) { const a = Math.PI * (0.25 + i * 0.17), x = P * 0.42 + Math.cos(a) * P * 0.2, y = P * 0.02 + Math.sin(a) * P * 0.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * P * 0.07, y + Math.sin(a) * P * 0.07); c.stroke(); }
+    const bl = c.createRadialGradient(P * 0.5, P * 0.32, 0, P * 0.5, P * 0.32, P * 0.16); bl.addColorStop(0, 'rgba(240,170,200,.35)'); bl.addColorStop(1, 'rgba(240,170,200,0)'); c.fillStyle = bl; c.fillRect(P * 0.3, P * 0.12, P * 0.4, P * 0.4);
+    c.restore();
+    c.strokeStyle = 'rgba(244,200,220,.4)'; c.lineWidth = Math.max(0.8, P * 0.02); c.beginPath(); c.arc(0, 0, P * 0.99, Math.PI * 0.5, Math.PI * 1.5); c.stroke();
+    c.restore(); }
   // the suns (P: a radius in px): v 0 the dawn's, white gold; 1 the ruin's old sun, a veiled rose disc banded by the haze
-  function paintSun(K, S, v) { const c = S.c, P = S.P; c.save(); c.setTransform(1, 0, 0, 1, S.ax, S.ay);
+  function paintSun(K, S, v) { if (v === 2) return paintMoon(K, S); const c = S.c, P = S.P; c.save(); c.setTransform(1, 0, 0, 1, S.ax, S.ay);
     const halo = c.createRadialGradient(0, 0, P * 0.9, 0, 0, P * 1.6); halo.addColorStop(0, v ? 'rgba(230,170,160,.4)' : 'rgba(255,236,190,.55)'); halo.addColorStop(1, 'rgba(255,220,180,0)'); c.fillStyle = halo; c.fillRect(-P * 1.6, -P * 1.6, P * 3.2, P * 3.2);
     const g = c.createRadialGradient(-P * 0.1, -P * 0.12, 0, 0, 0, P); if (!v) { g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.6, '#FFF8E6'); g.addColorStop(0.9, '#FFE6B0'); g.addColorStop(1, 'rgba(255,220,160,0)'); }
     else { g.addColorStop(0, '#F2D0C0'); g.addColorStop(0.6, '#D8A498'); g.addColorStop(0.92, '#B07C80'); g.addColorStop(1, 'rgba(160,110,120,0)'); }
@@ -449,7 +493,7 @@ var SEP_SKY = (() => {
     // the far lights of the void (anchored to the stage)
     if (L.stars) { const yb = ya(0.15); if (yb > 0) { const sp = starTile(V.k), m = new DOMMatrix([sp.S / sp.N, 0, 0, sp.S / sp.N, md(V.sx(0), sp.S), md(V.sy(0), sp.S)]); try { sp.pat.setTransform(m); } catch (e) {} c.save(); c.fillStyle = sp.pat; c.globalAlpha = 0.85; c.fillRect(0, 0, W, Math.min(H, yb)); c.restore(); } }
     // the suns (two ages), low over the clouds
-    if (L.suns) for (const sn of L.suns) each(V, L.per, sn.fx, sn.r * 4, xw => { const X = V.sx(xw), Y = skyY(V, sn), R = sn.r * T; if (Y < -R * 4 || Y > H + R * 4) return; if (typeof blitSized === 'function' && typeof glowSprite === 'function') { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = sn.v ? 0.3 : 0.45; blitSized(c, glowSprite(sn.v ? '#C88C90' : '#FFD8A0'), X - R * 6, Y - R * 6, R * 12, R * 12); c.restore(); } drawPic(c, V, 'sun', sn.v, X, Y, sn.r); });
+    if (L.suns) for (const sn of L.suns) each(V, L.per, sn.fx, sn.r * 4, xw => { const X = V.sx(xw), Y = skyY(V, sn), R = sn.r * T; if (Y < -R * 4 || Y > H + R * 4) return; if (typeof blitSized === 'function' && typeof glowSprite === 'function') { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = sn.v ? 0.3 : 0.45; blitSized(c, glowSprite(sn.v === 2 ? '#8FD8D8' : sn.v ? '#C88C90' : '#FFD8A0'), X - R * 6, Y - R * 6, R * 12, R * 12); c.restore(); } drawPic(c, V, 'sun', sn.v, X, Y, sn.r); });
     if (DREAM) try { DREAM(c, V, L, 0, { each, yo, ya, top, bot }); } catch (e) {}   // v522 SD
     // what hangs over the land: the great dials, the pendulums, the floating pieces
     if (L.hang) for (const it of L.hang) { const reach = (it.kind === 'pend' ? PENDL[it.v % 3] + 1.2 : 6) * it.s; each(V, L.per, it.fx, reach + 2, xw => { const Y = skyY(V, it); if (it.kind === 'pend' ? (Y > H || Y + reach * T < 0) : (Y + reach * T < 0 || Y - reach * T > H)) return;
@@ -513,7 +557,7 @@ var SEP_SKY = (() => {
   const GAPX = HAS_W ? window.GAP_EXT : {};
   for (const [gap, land] of Object.entries(LAND_OF)) { const L = LANDS[land], base = L.sky[Math.max(0, L.sky.findIndex(q => q[0] >= 0) + 2)][1];
     GAPX[gap] = { base,
-      paint(c, S, R) { c.fillStyle = base; c.fillRect(0, 0, S, S); for (let i = 0; i < 24; i++) { c.fillStyle = land === 'twoages' ? `rgba(255,255,255,${0.1 + R() * 0.2})` : `rgba(255,226,180,${0.1 + R() * 0.35})`; c.beginPath(); c.arc(R() * S, R() * S, R() < 0.1 ? 1.2 : 0.6, 0, TAU); c.fill(); } },
+      paint(c, S, R) { c.fillStyle = base; c.fillRect(0, 0, S, S); for (let i = 0; i < 24; i++) { c.fillStyle = land === 'twoages' ? `rgba(255,255,255,${0.1 + R() * 0.2})` : land === 'orrery' ? `rgba(200,250,248,${0.1 + R() * 0.35})` : `rgba(255,226,180,${0.1 + R() * 0.35})`; c.beginPath(); c.arc(R() * S, R() * S, R() < 0.1 ? 1.2 : 0.6, 0, TAU); c.fill(); } },
       back(c, o) { let V = null; const Lv = LIVE;
         if (Lv && Lv.X && !Lv.fiend && Lv.land === land) { try { V = view(Lv.X, land); V.W = o.W; V.H = o.H; V.k = o.k || 1; V.t = o.t; } catch (e) { V = null; } }
         if (!V) { const T = Math.max(24, Math.min(o.W, o.H) / 10), cx = o.wx / T, cy = o.wy / T; V = { W: o.W, H: o.H, T, sx: x => (x - cx) * T + o.W / 2, sy: y => (y - cy) * T + o.H / 2, t: o.t, land, light: L.light, hy: cy + 2, span: 18, k: o.k || 1 }; }

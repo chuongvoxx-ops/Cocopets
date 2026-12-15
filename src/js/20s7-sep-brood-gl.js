@@ -33,11 +33,12 @@ const SEP_BROOD = (() => {
   const win = k => { try { return typeof window !== 'undefined' ? window[k] : undefined; } catch (e) { return undefined; } };
   const lowFx = () => typeof st !== 'undefined' && st && !!st.lowFx;
   const I3 = () => ({ x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] });
-  const LANDS = { sepulchre: 1, twoages: 1, borrowed: 1 };
+  const LANDS = { sepulchre: 1, twoages: 1, borrowed: 1, orrery: 1 };
   /* the lights (world: x east, y south toward the viewer, z up): each land's key colour (uAmb) and rim (uRim) */
   const LIGHT = {
     sepulchre: { lk: vnrm([-0.55, 0.35, 0.76]), ls: vnrm([0.3, 0.2, 0.93]), lr: vnrm([0.55, -0.78, 0.3]), key: [1.42, 1.18, 0.82], rim: [0.62, 0.78, 1.25] },
     twoages: { lk: vnrm([-0.45, 0.4, 0.8]), ls: vnrm([0.25, 0.3, 0.92]), lr: vnrm([0.5, -0.8, 0.35]), key: [1.6, 1.55, 1.45], rim: [1.25, 1.02, 0.62] },
+    orrery: { lk: vnrm([0.5, 0.35, 0.8]), ls: vnrm([-0.25, 0.25, 0.93]), lr: vnrm([-0.5, -0.8, 0.33]), key: [1.0, 1.32, 1.38], rim: [1.3, 0.92, 1.2] },   // v525 DO: moonlight, rose rim
     borrowed: { lk: vnrm([-0.5, 0.3, 0.8]), ls: vnrm([0.3, 0.25, 0.9]), lr: vnrm([-0.45, -0.8, 0.38]), key: [1.12, 1.0, 1.42], rim: [0.98, 0.6, 1.55] } };
   const OUTC = [0.05, 0.035, 0.08], UPW = [0, 0, 1], GLCAP = 1400, GLI = [], GLJ = [];
   /* ---- a model's GL state: meshes built once on first use (lowFx: fewer segments), failures counted ---- */
@@ -304,7 +305,10 @@ const SEP_BROOD = (() => {
     hourpet: { name: 'Tock the Hour-Thief', short: 'Tock', el: 'dark', seed: 412, sub: 'A Rift-touched Cocopet keeps the stopped hours', hint: { horns: 'ram', wings: 'crystal' },
       palette: { tint: '#222A42', tintK: 0.85, pal: { sec: GOLDH, cheek: '#2A2238' }, col: GOLDH, glow: '#C9A24A', core: '#FFF4D0' } },
     kennelpet: { name: 'Howl the Corner Hound', short: 'Howl', el: 'dark', seed: 1187, sub: 'A Rift-touched Cocopet guards the kennels', hint: { horns: 'devil', wings: 'bat', tail: 'devil' },
-      palette: { tint: '#1C1630', tintK: 0.88, pal: { sec: VIO, cheek: '#24183E' }, col: VIO, glow: VIOD, core: '#F1E8FF' } } };
+      palette: { tint: '#1C1630', tintK: 0.88, pal: { sec: VIO, cheek: '#24183E' }, col: VIO, glow: VIOD, core: '#F1E8FF' }  },
+    // v525 DO: the Drowsing Orrery's guardian, a sleepy moon-teal Cocopet with ram horns and glass wings
+    dreampet: { name: 'Lull the Dozing Moon', short: 'Lull', el: 'dark', seed: 2525, sub: 'A Rift-touched Cocopet dreams the orrery round', hint: { horns: 'ram', wings: 'crystal' },
+      palette: { tint: '#163038', tintK: 0.86, pal: { sec: '#9FE3E0', cheek: '#2A3A4A' }, col: '#9FE3E0', glow: '#5ABCBC', core: '#E8FFFE' } } };
   const EMI = () => { try { return (typeof self !== 'undefined' && self.EVIL_MINI) || null; } catch (e) { return null; } };
   const SPECS = {};
   function miniSpec(id, B) { if (SPECS[id]) return SPECS[id]; const E = EMI(), L = MINI_LOOK[id]; if (!E || !E.specOf || !L) return null;

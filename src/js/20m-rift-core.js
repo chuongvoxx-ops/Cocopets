@@ -32,7 +32,7 @@ function riftStageLabel(Rf, i) { const S = Rf.stages[i], P = riftStagePos(Rf, i)
 function riftSections(sections) {
   const out = [];
   sections.forEach((sec, si) => { const pat = sec.pattern || RIFT_SECTIONS[si] || RIFT_SECTIONS[0]; let fi = 0, pi = 0, ti = 0; for (const kind of pat) {
-    if (kind === 'fight') { const mods = sec.mods || (si === 2 ? ['boon', 'curse'] : []); out.push({ kind: 'fight', biome: sec.biome, extra: sec.extra, name: sec.fights[fi] || `Section ${si + 1} dungeon ${fi + 1}`, mini: sec.minis ? sec.minis[fi % sec.minis.length] : null, goal: 'Clear the dungeon: every monster and its mini boss', mobs: sec.mobs, hpK: sec.miniHp, mod: mods[fi] || null }); fi++; }
+    if (kind === 'fight') { const mods = sec.mods || (si === 2 ? ['boon', 'curse'] : []); out.push({ kind: 'fight', biome: sec.fightBiome || sec.biome, extra: sec.extra, name: sec.fights[fi] || `Section ${si + 1} dungeon ${fi + 1}`, mini: sec.minis ? sec.minis[fi % sec.minis.length] : null, goal: 'Clear the dungeon: every monster and its mini boss', mobs: sec.mobs, hpK: sec.miniHp, mod: mods[fi] || null }); fi++; }
     else if (kind === 'puzzle') { const P = sec.puzzles[pi] || sec.puzzles[0]; out.push(Object.assign({ biome: sec.biome }, P, { kind: 'puzzle' })); pi++; }
     // (a dungeon with a challenge of its own: drawn like a puzzle, fought like a dungeon, counted as one)
     else if (kind === 'trial') { const P = sec.trials[ti] || sec.trials[0]; out.push(Object.assign({ biome: sec.biome }, P, { kind: 'puzzle', trial: true })); ti++; }

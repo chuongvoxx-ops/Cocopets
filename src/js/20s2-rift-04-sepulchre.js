@@ -6,12 +6,11 @@
    III The Borrowed Stairs: violet stairs hanging in a starless void, square corners where hounds look out.
    Monsters: second-eaters (silver hourglasses that slow a marked patch), corner pups (angular black hounds that
    lunge along a shown line), mourning discs (gold rings with an eye that strike where you were a moment ago).
-   Stages: I  The Clockless Hall (dungeon) · The Memory Loom (dungeon: leave an echo behind) · The Borrowed Beast
-              (puzzle) · Threnn the Second Eater
-           II The Hall in Two Ages (dungeon: Past and Present) · The Three Lying Guardians (puzzle) · Vaul the
-              Mourning Reflection
-           III The Corner Kennels (dungeon) · Borrowed Pursuit (dungeon: outrun your own echo) · Khyros the Hound
-              Beyond the Angles, then the sealing. */
+   Stages: I  The Clockless Hall (dungeon) · The Hour Court (trial) · The Borrowed Beast (puzzle) · Threnn the Second Eater
+           II The Drowsing Orrery (dungeon: stay awake; v525, in place of the Hall in Two Ages) · The Three Statues (puzzle) ·
+              Vaul the Mourning Reflection
+           III The Corner Kennels (dungeon) · The Rolling Hour (dungeon music; v525: the Room That Remembers cut) · Khyros the
+              Hound Beyond the Angles, then the sealing. */
 const SEP = { INK: '#2B2433', STONE: '#202836', STONE_HI: '#36425A', SILVER: '#A9B5C5', SILVER_HI: '#E4EAF2', GOLD: '#B2965D', GOLD_HI: '#E8CF8E', VIOLET: '#8E6BD0', VIOLET_HI: '#C9B0FF' };
 (() => {
   const TAU = Math.PI * 2, { INK, STONE, SILVER, SILVER_HI, GOLD, GOLD_HI, VIOLET, VIOLET_HI } = SEP;
@@ -25,8 +24,14 @@ const SEP = { INK: '#2B2433', STONE: '#202836', STONE_HI: '#36425A', SILVER: '#A
   BIOMES.borrowed = { name: 'The Borrowed Stairs', rift: true, glassBridge: true, tile: 'heaven', out: true, dark: 0.22, bg: '#07040C', gap: 'void', ambient: 'wisps', accent: VIOLET_HI, light: '#E2D4FF',
     floor: ['#2D2349', '#2A2044', '#32284F'], grout: '#4A3A7C', hi: '#4E4088', top: '#1C1634', face: '#130F24', faceD: '#0B0816', cliff: '#130F24', deco: VIOLET, path: ['#3A2E5E', '#362A58'],
     props: ['voidobelisk', 'stairstub', 'voidobelisk', 'cornerglow'], hazard: 'holy', grade: 'rgba(140,100,220,.1)', fog: '#07040C', darkRGB: '10,4,20' };
-  BIOME_ORDER.push('sepulchre', 'twoages', 'borrowed');
-  DARK_COL.sepulchre = '6,8,16'; DARK_COL.twoages = '0,0,0'; DARK_COL.borrowed = '10,4,20';
+  /* v525 DO: the Drowsing Orrery (section two's battle dungeon, in place of the Hall in Two Ages; the user: "a standard battle dungeon ...
+     unique and different than the other 2 while centred on the theme of dream and time"): a sleeping astronomer's observatory adrift in
+     a night of dreams, where the hours are told by moons. Midnight teal stone with silver star inlays, pale aqua moonlight, dream rose */
+  BIOMES.orrery = { name: 'The Drowsing Orrery', rift: true, tile: 'keep', out: true, dark: 0.26, bg: '#06121A', gap: 'void', ambient: 'wisps', accent: '#9FE3E0', light: '#DDF4F6',
+    floor: ['#1E3442', '#1B2F3C', '#223A49'], grout: '#0F1E28', hi: '#3A5A6C', top: '#16303D', face: '#0E1F29', faceD: '#08141B', cliff: '#0E1F29', deco: '#9FE3E0', path: ['#284556', '#243F4F'],
+    props: ['orrerybrass', 'dreambed', 'moonpillar', 'candleclock', 'orrerybrass', 'moonpillar'], hazard: 'holy', grade: 'rgba(120,220,220,.07)', fog: '#06121A', darkRGB: '4,12,18' };
+  BIOME_ORDER.push('sepulchre', 'twoages', 'orrery', 'borrowed');
+  DARK_COL.sepulchre = '6,8,16'; DARK_COL.twoages = '0,0,0'; DARK_COL.borrowed = '10,4,20'; DARK_COL.orrery = '4,12,18';
 
   /* ---- props ---- */
   const { PROPS } = DunWorld, { LN, shade, stroke, spec, lwOf, MP, EXT, NF } = DunArt;
@@ -66,9 +71,9 @@ const SEP = { INK: '#2B2433', STONE: '#202836', STONE_HI: '#36425A', SILVER: '#A
 
   /* ---- the brood ---- */
   Object.assign(MON, {
-    seceater: { name: 'Second-eater', from: 999, hp: 170, spd: 1.3, r: 0.4, dmg: 12, xp: 12, coin: 0.7, color: SILVER, bio: ['sepulchre', 'twoages', 'borrowed'], fly: true, tip: 'Marks a small patch under you: a stopped clock face. Stand in it when it closes and you are slowed. Step out of the circle.', kit: [] },
-    cornerpup: { name: 'Corner pup', from: 999, hp: 150, spd: 1.9, r: 0.42, dmg: 15, xp: 11, coin: 0.7, color: '#1C1826', bio: ['sepulchre', 'twoages', 'borrowed'], tip: 'Crouches, a violet line shows its lunge, then it flies along it. Step off the line.', kit: [] },
-    mourndisc: { name: 'Mourning disc', from: 999, hp: 130, spd: 1.2, r: 0.42, dmg: 14, xp: 12, coin: 0.8, color: GOLD, bio: ['sepulchre', 'twoages', 'borrowed'], fly: true, tip: 'Remembers where you stood a moment ago: a ghost of you appears there and the ground under it bursts. Keep moving. Hit it as it mourns to interrupt.', kit: [] },
+    seceater: { name: 'Second-eater', from: 999, hp: 170, spd: 1.3, r: 0.4, dmg: 12, xp: 12, coin: 0.7, color: SILVER, bio: ['sepulchre', 'twoages', 'orrery', 'borrowed'], fly: true, tip: 'Marks a small patch under you: a stopped clock face. Stand in it when it closes and you are slowed. Step out of the circle.', kit: [] },
+    cornerpup: { name: 'Corner pup', from: 999, hp: 150, spd: 1.9, r: 0.42, dmg: 15, xp: 11, coin: 0.7, color: '#1C1826', bio: ['sepulchre', 'twoages', 'orrery', 'borrowed'], tip: 'Crouches, a violet line shows its lunge, then it flies along it. Step off the line.', kit: [] },
+    mourndisc: { name: 'Mourning disc', from: 999, hp: 130, spd: 1.2, r: 0.42, dmg: 14, xp: 12, coin: 0.8, color: GOLD, bio: ['sepulchre', 'twoages', 'orrery', 'borrowed'], fly: true, tip: 'Remembers where you stood a moment ago: a ghost of you appears there and the ground under it bursts. Keep moving. Hit it as it mourns to interrupt.', kit: [] },
   });
   const limb = (c, x0, y0, x1, y1, w, col) => { c.lineCap = 'round'; c.strokeStyle = LN; c.lineWidth = w + 2.2; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
   Object.assign(MP, {
@@ -241,6 +246,77 @@ const SEP = { INK: '#2B2433', STONE: '#202836', STONE_HI: '#36425A', SILVER: '#A
       drawOver(c) { if (!(g.frostbite > 0)) return; const W = X.W(), x = W / 2, y = 128; c.save(); c.fillStyle = 'rgba(20,40,60,.8)'; c.strokeStyle = '#BFEFFF'; c.lineWidth = 1.5; GFX.rr(c, x - 130, y - 14, 260, 26, 12); c.fill(); c.stroke(); c.font = `800 12px ${arcFont}`; c.textAlign = 'center'; c.fillStyle = '#E8F8FF'; c.fillText(`FROSTBITE ${Math.ceil(g.frostbite)}s · healing items do nothing`, x, y + 4); c.restore(); } };
   }
 
+  /* v525 DO: the Drowsing Orrery's props: a brass orrery (rings round a sleeping moon), a dreamer's canopy bed adrift on a cloud, a moon
+     pillar (a stone shaft crowned with a moon that waxes and wanes), a candle clock (a tall candle banded with the hours, a wick of moonlight) */
+  const MOON = '#9FE3E0', MOON_HI = '#E8FFFE', ROSE = '#F2A7C6', TEALS = '#16303D', TEALD = '#0E1F29', STARC = '#DDEBF5';
+  const nowT = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+  Object.assign(PROPS, {
+    orrerybrass(c, T, v) { const lw = lw0(T), t = nowT() * 0.35 + (v || 0) * 1.7; shadowEll(c, T, 0.62, 0.3);
+      box(c, -T * 0.34, -T * 0.32, T * 0.68, T * 0.32, '#2A4656', TEALD, lw); c.fillStyle = GOLD; c.fillRect(-T * 0.34, -T * 0.24, T * 0.68, T * 0.05);
+      c.strokeStyle = '#8A6A30'; c.lineWidth = lw * 1.4; c.beginPath(); c.moveTo(0, -T * 0.32); c.lineTo(0, -T * 1.25); c.stroke();
+      const cy = -T * 1.55; glowIn(c, 0, cy, T * 1.2, MOON, 0.35);
+      for (let k = 0; k < 3; k++) { const rx = T * (0.62 + k * 0.22), ry = rx * (0.28 + 0.1 * k), a = t * (k % 2 ? -1 : 1) * (0.6 + k * 0.25) + k;
+        c.strokeStyle = k === 1 ? GOLD_HI : GOLD; c.lineWidth = lw * (k === 1 ? 1.1 : 0.8); c.beginPath(); c.ellipse(0, cy, rx, ry, 0.25 * (k - 1), 0, TAU); c.stroke();
+        const px = Math.cos(a) * rx, py = Math.sin(a) * ry, ca = Math.cos(0.25 * (k - 1)), sa = Math.sin(0.25 * (k - 1)), qx = px * ca - py * sa, qy = px * sa + py * ca;
+        c.fillStyle = [ROSE, STARC, MOON][k]; c.beginPath(); c.arc(qx, cy + qy, T * (0.07 + 0.02 * k), 0, TAU); c.fill(); stroke(c, lw * 0.6); }
+      const mg = c.createRadialGradient(-T * 0.08, cy - T * 0.08, T * 0.02, 0, cy, T * 0.3); mg.addColorStop(0, '#FFFFFF'); mg.addColorStop(0.6, MOON_HI); mg.addColorStop(1, '#7FB8C2'); c.fillStyle = mg; c.beginPath(); c.arc(0, cy, T * 0.28, 0, TAU); c.fill(); stroke(c, lw);
+      c.strokeStyle = 'rgba(30,52,66,.8)'; c.lineWidth = lw * 0.7; c.beginPath(); c.arc(-T * 0.1, cy + T * 0.02, T * 0.05, 0.2, Math.PI - 0.2); c.moveTo(T * 0.15, cy + T * 0.02); c.arc(T * 0.1, cy + T * 0.02, T * 0.05, 0.2, Math.PI - 0.2); c.stroke(); },
+    dreambed(c, T, v) { const lw = lw0(T), bob = Math.sin(nowT() * 1.3 + (v || 0)) * T * 0.06;
+      c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(0, 0, T * 0.85, T * 0.24, 0, 0, TAU); c.fill(); c.save(); c.translate(0, bob - T * 0.25);
+      c.fillStyle = 'rgba(232,255,254,.85)'; for (const [x, y, r] of [[-0.6, 0.05, 0.28], [-0.25, 0.12, 0.34], [0.2, 0.1, 0.32], [0.6, 0.04, 0.26], [0, -0.02, 0.3]]) { c.beginPath(); c.arc(x * T, y * T, r * T, 0, TAU); c.fill(); }
+      box(c, -T * 0.66, -T * 0.42, T * 1.32, T * 0.3, '#F4E8F0', '#B98AA6', lw); c.fillStyle = ROSE; c.fillRect(-T * 0.66, -T * 0.44, T * 0.9, T * 0.1); stroke(c, lw * 0.7);
+      c.fillStyle = '#FFFFFF'; c.beginPath(); c.ellipse(T * 0.42, -T * 0.5, T * 0.2, T * 0.09, 0, 0, TAU); c.fill(); stroke(c, lw * 0.7);
+      c.strokeStyle = '#6E5A3A'; c.lineWidth = lw * 1.1; for (const x of [-0.62, 0.62]) { c.beginPath(); c.moveTo(x * T, -T * 0.2); c.lineTo(x * T, -T * 1.35); c.stroke(); }
+      c.fillStyle = 'rgba(159,227,224,.55)'; c.beginPath(); c.moveTo(-T * 0.7, -T * 1.35); c.quadraticCurveTo(0, -T * 1.05, T * 0.7, -T * 1.35); c.lineTo(T * 0.62, -T * 0.9); c.quadraticCurveTo(T * 0.5, -T * 1.1, T * 0.4, -T * 1.2); c.lineTo(-T * 0.4, -T * 1.2); c.quadraticCurveTo(-T * 0.5, -T * 1.1, -T * 0.62, -T * 0.9); c.closePath(); c.fill(); stroke(c, lw * 0.7);
+      const zt = (nowT() * 0.6 + (v || 0) * 0.3) % 1; c.globalAlpha = 1 - zt; c.fillStyle = MOON_HI; c.font = `800 ${Math.round(T * (0.3 + zt * 0.2))}px ${arcFont}`; c.fillText('z', T * 0.5 + zt * T * 0.4, -T * 0.7 - zt * T * 0.8); c.globalAlpha = 1; c.restore(); },
+    moonpillar(c, T, v) { const lw = lw0(T), h = T * (1.7 + ((v || 0) % 2) * 0.25), ph = (nowT() * 0.12 + (v || 0) * 0.37) % 1; shadowEll(c, T, 0.45, 0.28);
+      box(c, -T * 0.36, -T * 0.24, T * 0.72, T * 0.24, '#2A4656', TEALD, lw); const g = c.createLinearGradient(-T * 0.24, 0, T * 0.24, 0); g.addColorStop(0, '#355466'); g.addColorStop(0.45, '#22404F'); g.addColorStop(1, '#0C1A22'); c.fillStyle = g; c.fillRect(-T * 0.24, -h, T * 0.48, h - T * 0.24); c.strokeStyle = INK; c.lineWidth = lw; c.strokeRect(-T * 0.24, -h, T * 0.48, h - T * 0.24);
+      c.fillStyle = 'rgba(221,235,245,.8)'; for (let k = 0; k < 4; k++) { const yy = -T * 0.45 - k * (h - T * 0.7) / 3; c.beginPath(); c.arc(0, yy, T * 0.035, 0, TAU); c.fill(); }
+      box(c, -T * 0.34, -h - T * 0.06, T * 0.68, T * 0.14, '#3A5A6C', '#1B3240', lw); const my = -h - T * 0.42; glowIn(c, 0, my, T * 0.9, MOON, 0.5);
+      c.fillStyle = '#1B3240'; c.beginPath(); c.arc(0, my, T * 0.28, 0, TAU); c.fill(); c.save(); c.beginPath(); c.arc(0, my, T * 0.28, 0, TAU); c.clip(); c.fillStyle = MOON_HI; c.beginPath(); c.arc(0, my, T * 0.28, -Math.PI / 2, Math.PI / 2); const w = Math.cos(ph * TAU) * T * 0.28; c.ellipse(0, my, Math.abs(w), T * 0.28, 0, Math.PI / 2, -Math.PI / 2, w > 0); c.fill(); c.restore(); c.beginPath(); c.arc(0, my, T * 0.28, 0, TAU); stroke(c, lw); },
+    candleclock(c, T, v) { const lw = lw0(T), f = Math.sin(nowT() * 9 + (v || 0)) * 0.1; shadowEll(c, T, 0.32, 0.28); c.fillStyle = GOLD; c.beginPath(); c.ellipse(0, -T * 0.05, T * 0.3, T * 0.1, 0, 0, TAU); c.fill(); stroke(c, lw * 0.7);
+      const h = T * 1.15; c.fillStyle = '#EAF4F6'; c.fillRect(-T * 0.13, -h, T * 0.26, h - T * 0.05); c.strokeStyle = INK; c.lineWidth = lw * 0.8; c.strokeRect(-T * 0.13, -h, T * 0.26, h - T * 0.05);
+      c.fillStyle = '#2A4656'; c.font = `700 ${Math.round(T * 0.13)}px ${arcFont}`; c.textAlign = 'center'; for (let k = 1; k <= 4; k++) { const yy = -h + k * h / 5; c.fillRect(-T * 0.13, yy, T * 0.26, T * 0.02); c.fillText(['I', 'II', 'III', 'IV'][k - 1], 0, yy - T * 0.03); }
+      glowIn(c, 0, -h - T * 0.18, T * 0.6, MOON, 0.6); c.fillStyle = MOON_HI; c.beginPath(); c.moveTo(0, -h - T * (0.34 + f)); c.quadraticCurveTo(T * 0.09, -h - T * 0.12, 0, -h - T * 0.04); c.quadraticCurveTo(-T * 0.09, -h - T * 0.12, 0, -h - T * (0.34 + f)); c.fill(); },
+  });
+  /* ---- v525 DO: the Drowsing Orrery's twist: stay awake. Drowsiness creeps up while monsters are near (a dark, dreaming haze closing
+     in); each kill shakes it off a little, and a moon lantern clears it. Let it fill and the pet nods off for a moment while a
+     nightmare or two slips out of the dream. Nothing like the halls' hourglasses or the kennels' ice: here the clock runs against you ---- */
+  const DR_UP = 3.6, DR_KILL = 10, DR_SLEEP = 2.4;
+  function drowseExtra(X, self, H) {
+    const me = X.me, g = X.g, S = { v: 0, kills: g.kills || 0, sleepT: 0, at: null, n: 0, warned: false, t: 0 };
+    const riding = () => { try { const C = typeof CATH_ISLES !== 'undefined' && CATH_ISLES.cur(X); return !!(C && C.ride); } catch (e) { return false; } };
+    const rooms = (X.M.rooms || []).slice(1).sort(() => Math.random() - 0.5).slice(0, 5), lamps = [];
+    for (const rm of rooms) { const q = X.freeSpot(rm.x + rm.w * 0.5, rm.y + rm.h * 0.5, 0.8); if (!q) continue; const L = { x: q.x, y: q.y, cd: 0 };
+      L.obj = H.obj({ x: q.x, y: q.y, kind: 'moonlamp', r: 0.8, h: 1.2, label: () => (L.cd > 0 ? `The lantern gathers moonlight · ${Math.ceil(L.cd)}s` : 'Moon lantern: clears your drowsiness'),
+        use() { if (L.cd > 0) return; L.cd = 25; S.v = 0; X.ring(L.x, L.y, 0.3, 4.5, 0.6, '#9FE3E0', 0.35); X.text(me.x, me.y - 1.6, 'Wide awake!', '#E8FFFE', 16); if (X.sfx.chime) X.sfx.chime(); else if (X.sfx.fanfare) X.sfx.fanfare(); },
+        draw(c, sx, sy, T) { const k = L.cd > 0 ? 0.35 : 1, tt = S.t; c.save(); c.translate(sx, sy); c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(0, 0, T * 0.4, T * 0.13, 0, 0, TAU); c.fill();
+          c.strokeStyle = '#B2965D'; c.lineWidth = Math.max(1.5, T * 0.06); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -T * 1.2); c.quadraticCurveTo(T * 0.05, -T * 1.45, T * 0.3, -T * 1.42); c.stroke();
+          c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.55 * k + 0.15 * Math.sin(tt * 2.2); blitSized(c, glowSprite('#9FE3E0'), T * 0.3 - T * 0.9, -T * 1.1 - T * 0.9, T * 1.8, T * 1.8); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+          c.fillStyle = k < 1 ? '#5E8A90' : '#E8FFFE'; c.beginPath(); c.arc(T * 0.3, -T * 1.1, T * 0.2, 0, TAU); c.fill(); c.strokeStyle = '#B2965D'; c.lineWidth = Math.max(1, T * 0.04); c.stroke();
+          c.fillStyle = 'rgba(14,31,41,.85)'; c.beginPath(); c.arc(T * 0.38, -T * 1.14, T * 0.16, 0, TAU); c.fill(); c.restore(); } });
+      lamps.push(L); }
+    return {
+      update(dt) { S.t += dt; for (const L of lamps) if (L.cd > 0) L.cd -= dt;
+        const k = g.kills || 0; if (k > S.kills) { S.v = Math.max(0, S.v - DR_KILL * (k - S.kills)); S.kills = k; }
+        if (S.sleepT > 0) { S.sleepT -= dt; me.x = S.at.x; me.y = S.at.y; me.vx = me.vy = 0; me.dodge = null; if (S.sleepT <= 0) { X.text(me.x, me.y - 1.6, 'Awake!', '#E8FFFE', 15); } return; }
+        if (me.dead || g.won || g.over || riding()) return;
+        let near = false; for (const m of X.mons) if (!m.dead && !m.optional && Math.hypot(m.x - me.x, m.y - me.y) < 9) { near = true; break; }
+        S.v = near ? Math.min(100, S.v + DR_UP * dt) : Math.max(0, S.v - 7 * dt);
+        if (S.v >= 70 && !S.warned) { S.warned = true; X.banner('YOUR EYES GROW HEAVY', 'Defeat monsters or touch a moon lantern to stay awake', '#9FE3E0', 2, true); }
+        if (S.v < 50) S.warned = false;
+        if (S.v >= 100) { S.v = 35; S.sleepT = DR_SLEEP; S.at = { x: me.x, y: me.y }; S.n++; X.banner('YOU NODDED OFF', 'A nightmare slips out of the dream', ROSE, 2.2, true); X.flash(0.35, '#0B1A26');
+          const types = ['mourndisc', 'cornerpup', 'seceater']; for (let i = 0; i < 2; i++) { const a = Math.random() * TAU, q = X.freeSpot(me.x + Math.cos(a) * 3, me.y + Math.sin(a) * 3, 0.4); if (!q) continue; X.ring(q.x, q.y, 0.2, 1.4, 0.5, ROSE, 0.3); X.spawnMon(types[(S.n + i) % 3], q.x, q.y, { aggro: true, pack: 791 }); g.total++; } } },
+      drawOver(c) { const W = X.W(), Hh = X.H ? X.H() : (c.canvas.height / (typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1)), v = S.sleepT > 0 ? 1 : S.v / 100;
+        if (v > 0.25) { const a = Math.min(0.62, (v - 0.25) * 0.85) * (S.sleepT > 0 ? 1.2 : 1) + (v > 0.7 ? 0.05 * Math.sin(S.t * 3) : 0), gr = c.createRadialGradient(W / 2, Hh / 2, Math.min(W, Hh) * (0.62 - 0.32 * v), W / 2, Hh / 2, Math.max(W, Hh) * 0.72);
+          gr.addColorStop(0, 'rgba(6,18,26,0)'); gr.addColorStop(0.7, `rgba(6,18,26,${(a * 0.8).toFixed(3)})`); gr.addColorStop(1, `rgba(20,10,30,${a.toFixed(3)})`); c.save(); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); c.restore(); }
+        if (S.sleepT > 0 || v > 0.7) { const T = X.Tz(), px = X.sx(me.x), py = X.sy(me.y) - T * 1.4; c.save(); c.font = `800 ${Math.round(T * 0.42)}px ${arcFont}`; c.textAlign = 'center'; c.fillStyle = '#E8FFFE'; c.strokeStyle = 'rgba(6,18,26,.7)'; c.lineWidth = 3;
+          for (let i = 0; i < 3; i++) { const u = (S.t * 0.7 + i / 3) % 1; c.globalAlpha = 1 - u; const s = i ? 'z' : 'Z'; c.strokeText(s, px + T * (0.2 + u * 0.6), py - u * T * 1.2); c.fillText(s, px + T * (0.2 + u * 0.6), py - u * T * 1.2); } c.restore(); }
+        const x = W / 2, y = 128, bw = 220, f = S.sleepT > 0 ? 1 : S.v / 100; c.save(); c.fillStyle = 'rgba(6,18,26,.82)'; c.strokeStyle = f > 0.7 ? ROSE : '#9FE3E0'; c.lineWidth = 1.5; GFX.rr(c, x - bw / 2 - 10, y - 14, bw + 20, 26, 12); c.fill(); c.stroke();
+        c.fillStyle = 'rgba(159,227,224,.18)'; GFX.rr(c, x - bw / 2 + 64, y - 5, bw - 70, 9, 4); c.fill(); const gg = c.createLinearGradient(x - bw / 2 + 64, 0, x + bw / 2, 0); gg.addColorStop(0, '#9FE3E0'); gg.addColorStop(1, ROSE); c.fillStyle = gg; GFX.rr(c, x - bw / 2 + 64, y - 5, Math.max(4, (bw - 70) * f), 9, 4); c.fill();
+        c.font = `800 11px ${arcFont}`; c.textAlign = 'left'; c.fillStyle = '#E8FFFE'; c.fillText(S.sleepT > 0 ? 'ASLEEP' : 'DROWSY', x - bw / 2, y + 4); c.restore(); },
+      S };
+  }
   /* ---- the stages (the dungeons with their own challenges and the puzzles are filled in by SEP_STAGES) ---- */
   const SEALING = { fall: 'THE FALLING STONE LANDS', sub: 'The gold echoes bow their heads and vanish', sigil: 'THE MEMORY SIGIL', name: 'The Sepulchre of Borrowed Hours', color: VIOLET_HI };
   const ST = (typeof SEP_STAGES !== 'undefined' && SEP_STAGES) || {};
@@ -256,15 +332,27 @@ const SEP = { INK: '#2B2433', STONE: '#202836', STONE_HI: '#36425A', SILVER: '#A
        mini bosses and traps are not touched by these two. One pair of keys shared with SA's Threnn and Vaul: nothing stacks */
     bossHpK: 7, bossDmgK: 7 / 2.5,
     id: 'sepulchre', n: 4, name: 'The Sepulchre of Borrowed Hours', lvl: 40, sigil: 'Memory', biome: 'sepulchre', aff: ['dark', 'light'], region: 'the temporal ruins',
-    blurb: 'A royal tomb repeating the same few seconds forever. Leave an echo behind, turn the age of a hall, outrun yourself.', gate: { anima: 'gemini', name: 'The Twin Reflection' },
+    blurb: 'A royal tomb repeating the same few seconds forever. Leave an echo behind, stay awake in a dreaming orrery, outrun yourself.', gate: { anima: 'gemini', name: 'The Twin Reflection' },
     mons: ['seceater', 'cornerpup', 'mourndisc'], sealing: SEALING,
     stages: riftSections([
       { biome: 'sepulchre', pattern: ['fight', 'trial', 'puzzle', 'boss'], mods: ['random'], fights: ['The Clockless Hall'], minis: ['hourpet'], extra: hourglassExtra, trials: [ST.COURT || placeholder('The Hour Court', 'Dodge and gather')], puzzles: [ST.BEAST || placeholder('The Borrowed Beast', 'Wake the stone guardian')], boss: 'threnn', bossName: 'Threnn the Second Eater', bossRoom: 'The Tomb Court' },
-      { biome: 'twoages', pattern: ['trial', 'puzzle', 'boss'], trials: [ST.AGES || placeholder('The Hall in Two Ages', 'Carry the bridge across time')], puzzles: [ST.SIEGE || placeholder('The Three Statues', 'Break the statues')], boss: 'vaul', bossName: 'Vaul the Mourning Reflection', bossRoom: 'The Raised Gallery' },
-      { biome: 'borrowed', pattern: ['fight', 'puzzle', 'puzzle', 'boss'], mods: ['curse'], fights: ['The Corner Kennels'], minis: ['kennelpet'], extra: iceExtra, puzzles: [ST.REMEMBER || placeholder('The Room That Remembers', 'Change the Past'), ST.ROLL || placeholder('The Rolling Hour', 'Roll through them')], boss: 'khyros', bossName: 'Khyros the Hound Beyond the Angles', bossRoom: 'The Final Sanctuary' },
+      { biome: 'twoages', fightBiome: 'orrery', pattern: ['fight', 'puzzle', 'boss'], fights: ['The Drowsing Orrery'], minis: ['dreampet'], extra: drowseExtra, puzzles: [ST.SIEGE || placeholder('The Three Statues', 'Break the statues')], boss: 'vaul', bossName: 'Vaul the Mourning Reflection', bossRoom: 'The Raised Gallery' },
+      { biome: 'borrowed', pattern: ['fight', 'puzzle', 'boss'], mods: ['curse'], fights: ['The Corner Kennels'], minis: ['kennelpet'], extra: iceExtra, puzzles: [Object.assign({}, ST.ROLL || placeholder('The Rolling Hour', 'Roll through them'), { song: 'fight' })], boss: 'khyros', bossName: 'Khyros the Hound Beyond the Angles', bossRoom: 'The Final Sanctuary' },
     ]),
   });
+  /* v525 DO: a save from the eleven-stage route (0-3 the first section; 4 the Hall in Two Ages, 5 the Three Statues, 6 Vaul;
+     7 the Corner Kennels, 8 the Room That Remembers, 9 the Rolling Hour, 10 the final boss) moves to the ten-stage one: 4 is now
+     the Drowsing Orrery, 8 the Rolling Hour, 9 the final boss. Once, on the load (04-state's sanitize), keyed by
+     st.rift.ver.sepulchre (2 from now on); seals untouched, no reward granted by the move */
+  try { const RfS = RIFT_BY_ID.sepulchre, MIG11 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 8, 9];
+    RfS.VER = 2; RfS.mapOld = p => MIG11[Math.max(0, Math.min(10, p | 0))];
+    RfS.migrate = (s, o) => { const r = s && s.rift; if (!r) return; if (!r.ver || typeof r.ver !== 'object') r.ver = {};
+      const was = o && o.rift && o.rift.ver && +o.rift.ver.sepulchre || 0; if (was >= 2) { r.ver.sepulchre = 2; return; }
+      const n = RfS.stages.length - 1; if (r.prog && r.prog.sepulchre != null) r.prog.sepulchre = Math.min(n, RfS.mapOld(r.prog.sepulchre));
+      if (r.replay && r.replay.sepulchre != null) r.replay.sepulchre = Math.min(n, RfS.mapOld(r.replay.sepulchre));
+      r.ver.sepulchre = 2; }; } catch (e) {}
   BOSSES.push(
     { id: 'hourpet', rift: true, name: 'Tock', title: 'A Rift-touched Cocopet', hp: 34000, dmg: 26, r: 1.3, spd: 1.8, color: '#3A4560', glow: GOLD_HI, biome: 'sepulchre', el: 'dark' },
+    { id: 'dreampet', rift: true, name: 'Lull the Dozing Moon', title: 'A Rift-touched Cocopet', hp: 40000, dmg: 28, r: 1.4, spd: 1.7, color: '#1E3442', glow: '#9FE3E0', biome: 'orrery', el: 'dark' },
     { id: 'kennelpet', rift: true, name: 'Howl', title: 'A Rift-touched Cocopet', hp: 46000, dmg: 30, r: 1.5, spd: 1.6, color: '#1C1626', glow: VIOLET_HI, biome: 'borrowed', el: 'dark' });
 })();

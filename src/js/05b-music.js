@@ -61,7 +61,7 @@ const music = (() => {
           const fight = ph === 'boss' || ph === 'won' || (ph == null && D.g && D.g.boss && !D.g.boss.dead && !D.g.won);
           return fight ? (has('summon') ? 'summon' : 'triumph') : 'gates'; }
         let S = null; try { S = RIFT_BY_ID[R.id].stages[R.stage]; } catch (e) {}
-        return R.kind === 'fight' || (S && S.trial) ? RIFT_SONG[R.id] || 'charge' : 'crown'; }
+        return R.kind === 'fight' || (S && (S.trial || S.song === 'fight')) ? RIFT_SONG[R.id] || 'charge' : 'crown'; }   /* (v525: a puzzle marked song 'fight' plays the dungeons' song: the Rolling Hour) */
       return held && arc.state === 'play' && has(held) ? held : F.fiend || (D.g && D.g.boss && !D.g.won) ? 'triumph' : floorSong(arc.game);
     }
     if (!introEl.hidden || !splashEl.hidden) return null;
