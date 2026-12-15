@@ -94,6 +94,7 @@ const sfx = (() => {
     stomp: () => { tone(300, 0.08, 'square', 0.14, 120); noise(0.05, 0.3, 900); },
     twang: () => tone(160, 0.25, 'sawtooth', 0.12, 520),
     crash: () => noise(0.22, 0.42, 650),
+    thunder: (k) => { k = Math.max(0.4, Math.min(1, k || 1)); noise(0.38, 0.09 * k, 260); [[0.22, 0.1, 120], [0.55, 0.08, 100], [0.9, 0.06, 85], [1.25, 0.035, 75]].forEach(([d, v, f]) => noise(0.4, v * k, f, d)); tone(52, 1.4, 'sine', 0.07 * k, 34, 0.08); },   /* v537 YS: a far roll of thunder, quiet, after the storm's flash (a crack, then the noise rolling away in pieces, the noise buffer being short) */
     // pitched cues for fights that speak in tones: a struck note, a breath of noise, and a hush over everything
     note: (f, dur, type, vol, f1, delay) => tone(f, dur || 0.3, type || 'sine', vol == null ? 0.3 : vol, f1, delay),
     hiss: (dur, vol, freq, delay) => noise(dur || 0.2, vol == null ? 0.2 : vol, freq || 1200, delay),

@@ -155,6 +155,163 @@ var YUG_SKY = (() => {
   function blitPart(c, cv, x, y, w, h, W, H) { const a0 = Math.max(0, -x / w), a1 = Math.min(1, (W - x) / w), b0 = Math.max(0, -y / h), b1 = Math.min(1, (H - y) / h); if (a1 <= a0 || b1 <= b0) return;
     c.drawImage(cv, a0 * cv.width, b0 * cv.height, (a1 - a0) * cv.width, (b1 - b0) * cv.height, x + a0 * w, y + b0 * h, (a1 - a0) * w, (b1 - b0) * h); }
   const gpuF = () => { try { if (HAS_W && (window.__DUN_GL === 0 || window.__YSKY_GL === 0)) return null; const F = HAS_W && window.NIDHOGG_MOVES && window.NIDHOGG_MOVES.FGFX; return F && F.usable() ? F : null; } catch (e) { return null; } };
+  /* v537 YS (the user: "mechanical futuristic sci-fi inspired level, take inspiration from Aliens, Predators, Terminator, Cyberpunk
+     ... polish up the background too so it's higher in quality. With thunder and lightning effects in mind ... twisting metal
+     plates, metallic spikes and dark giant mechanical armour suits as props and in background. Render them all on gpu"): two far
+     fields in parallax behind the floating wrecks, each a square of the void that wraps both ways, painted once per land and
+     sharpness: the far one (a quarter of the camera's speed) giant dark armour suits adrift (a horned helm with its visor slit,
+     spiked pauldrons, a reactor in the chest, long spikes off the back, arms hung down to claws or a cannon, the legs lost in the
+     haze), chunks of a cyberpunk megacity torn loose (towers on a jagged underside of torn plates and spikes, window grids, neon
+     signs and billboards, cables slung between them) and a derelict ship's ribbed crescent; the near one (half the camera's speed)
+     twisted plates, spike clusters and girders adrift, cables trailing. Each a dark metal silhouette rimmed in the land's light.
+     Their lights (visors, reactors, joints, neon signs, beacons, searchlights) are the GPU's, their places kept with the picture;
+     the storm over all of it (clouds, forked lightning, the sky's flash, rain) is the GPU's too (stormLight) */
+  const FARC = { wreckfield: { body: '#0C0918', mid: '#17122B', hi: '#2C2450', rim: '#A88CFF', neon: ['#7CFF9A', '#C452FF', '#9CFFE0'], visor: '#7CFF6A', win: '#B8FFD8', cloud: '#1A1232', bolt: '#D8C8FF', rain: '#B8A8FF', far: 0.72, near: 0.92, suits: 2, towers: 1, ship: 1 },
+    coolant: { body: '#06121B', mid: '#0D2131', hi: '#1A3A56', rim: '#6FF4FF', neon: ['#5FF2FF', '#FF4FD8', '#FFE066'], visor: '#5FF2FF', win: '#FFD88A', cloud: '#0C1C2C', bolt: '#C8F6FF', rain: '#9FE8FF', far: 0.72, near: 0.92, suits: 1, towers: 3, ship: 0 },
+    engineheart: { body: '#12080C', mid: '#221115', hi: '#40232A', rim: '#FF9A6A', neon: ['#FF5A3C', '#FFB23F', '#FF6FB0'], visor: '#FF2A1A', win: '#FFB070', cloud: '#22101A', bolt: '#FFDCC8', rain: '#FFC0A8', far: 0.72, near: 0.92, suits: 3, towers: 1, ship: 0 } };
+  const FAR = { far: { f: 0.26, z: 0.7, S: 60, cap: 40 }, near: { f: 0.5, z: 0.9, S: 36, cap: 30 } };   /* (wide squares, so a suit comes round again only every few screens) */
+  function farTile(land, layer, P) { const C = FARC[land], Ly = FAR[layer], S = Ly.S; return keep(`far|${land}|${layer}|${P}`, () => {
+    const cv = mkc(S * P, S * P), g = cv.getContext('2d'), R = (q => () => (q = (q * 16807) % 2147483647) / 2147483647)((land.length * 131 + (layer === 'far' ? 7 : 3)) * 977 + 13), out = { cv, P, S, eyes: [], cores: [], joints: [], signs: [], beacons: [], beams: [] };
+    g.scale(P, P);
+    const wrap = (x, y, r, f) => { for (const dy of [-S, 0, S]) for (const dx of [-S, 0, S]) { const X = x + dx, Y = y + dy; if (X + r < 0 || X - r > S || Y + r < 0 || Y - r > S) continue; f(X, Y); } };
+    // (a piece painted once on its own canvas, w x h tiles, its origin at (ax, ay), then laid into the square at each wrap)
+    const piece = (w, h, ax, ay, draw) => { const pc = mkc(w * P, h * P), q = pc.getContext('2d'); q.scale(P, P); q.save(); q.translate(ax, ay); q.lineJoin = 'miter'; q.lineCap = 'butt'; draw(q); q.restore(); return pc; };
+    const lay = (pc, x, y, ax, ay, w, h) => wrap(x - ax + w / 2, y - ay + h / 2, Math.max(w, h) / 2 + 1, (X, Y) => g.drawImage(pc, X - w / 2, Y - h / 2, w, h));
+    const path = (q, pts) => { q.beginPath(); pts.forEach(([a, b], k) => k ? q.lineTo(a, b) : q.moveTo(a, b)); q.closePath(); };
+    // (a plate of dark metal: lit from the upper left down to the body's shade, a cold rim along its edge)
+    const plate = (q, pts, rw, ra) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [a, b] of pts) { x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, a); y1 = Math.max(y1, b); }
+      const gr = q.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, C.hi); gr.addColorStop(0.42, C.mid); gr.addColorStop(1, C.body); q.fillStyle = gr; path(q, pts); q.fill();
+      q.strokeStyle = C.rim; q.globalAlpha = ra == null ? 0.32 : ra; q.lineWidth = rw || 0.08; q.stroke(); q.globalAlpha = 1; };
+    const seam = (q, a, b, c2, d, w) => { q.strokeStyle = 'rgba(0,0,0,.5)'; q.lineWidth = w || 0.07; q.beginPath(); q.moveTo(a, b); q.lineTo(c2, d); q.stroke(); };
+    const spikeT = (q, bx, by, ang, L, w) => { const ca = Math.cos(ang), sa = Math.sin(ang), nx = -sa, ny = ca; plate(q, [[bx + nx * w, by + ny * w], [bx + ca * L, by + sa * L], [bx - nx * w, by - ny * w]], 0.05, 0.45); };
+    /* a giant armour suit (local units, about 27 tall; sz tiles a unit, dir its facing, tilt its lean): drawn back to front */
+    const suit = (x, y, sz, dir, tilt) => { const W2 = 22 * sz, H2 = 30 * sz, ax = W2 / 2, ay = 15 * sz, ca = Math.cos(tilt), sa = Math.sin(tilt), tf = (lx, ly) => [x + (ca * lx * dir - sa * ly) * sz, y + (sa * lx * dir + ca * ly) * sz];
+      const pc = piece(W2, H2, ax, ay, q => { q.rotate(tilt); q.scale(sz * dir, sz);
+        for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 - 0.9 + i * 0.45 + (R() - 0.5) * 0.1; spikeT(q, (i - 2) * 1.1, -6.4, a, 4.2 + R() * 3.2 - Math.abs(i - 2) * 0.6, 0.32); }   // (long spikes off its back)
+        for (const s of [-1, 1]) {   // (legs: thigh, knee, shin, lost in the haze)
+          plate(q, [[s * 0.6, 1.6], [s * 3.3, 1.4], [s * 3.7, 6.6], [s * 3.0, 7.6], [s * 1.4, 7.6], [s * 1.0, 6.8]].map(([a, b]) => [a, b]));
+          plate(q, [[s * 1.1, 8.2], [s * 3.4, 8.1], [s * 3.7, 13.5], [s * 0.8, 13.5]]); seam(q, s * 1.2, 10, s * 3.5, 9.8); }
+        plate(q, [[-3.4, -0.4], [3.4, -0.4], [2.8, 2.2], [-2.8, 2.2]]); for (let k = 0; k < 3; k++) seam(q, -2.9 + k * 0.2, 0.3 + k * 0.6, 2.9 - k * 0.2, 0.3 + k * 0.6, 0.06);   // (the waist's segments)
+        plate(q, [[-4.6, -7.2], [4.6, -7.2], [5.3, -4.7], [3.6, -0.2], [-3.6, -0.2], [-5.3, -4.7]], 0.1, 0.4); seam(q, 0, -7.0, 0, -0.4, 0.09); seam(q, -4.9, -4.6, 4.9, -4.6, 0.06); seam(q, -3.9, -2.2, 3.9, -2.2, 0.06);   // (the chest)
+        q.fillStyle = C.body; q.beginPath(); q.arc(0, -4.6, 1.05, 0, TAU); q.fill(); q.strokeStyle = C.rim; q.globalAlpha = 0.4; q.lineWidth = 0.1; q.stroke(); q.globalAlpha = 1;   // (the reactor's housing)
+        for (const s of [-1, 1]) {   // (arms: upper arm, elbow, forearm, then claws (left) or a cannon (right))
+          plate(q, [[s * 6.2, -4.6], [s * 8.4, -4.4], [s * 8.6, 1.0], [s * 6.6, 1.2]]);
+          q.fillStyle = C.body; q.beginPath(); q.arc(s * 7.6, 1.6, 1.05, 0, TAU); q.fill();
+          plate(q, [[s * 6.2, 2.2], [s * 9.0, 2.0], [s * 9.4, 7.4], [s * 6.4, 7.6]]); seam(q, s * 6.3, 4.4, s * 9.2, 4.2);
+          spikeT(q, s * 9.2, 3.0, s > 0 ? -0.5 : Math.PI + 0.5, 2.2, 0.22); spikeT(q, s * 9.3, 4.8, s > 0 ? -0.2 : Math.PI + 0.2, 1.8, 0.2);   // (blades off the forearm)
+          if (s < 0) for (let k = 0; k < 3; k++) spikeT(q, -6.8 - k * 0.9, 7.5, Math.PI / 2 + (k - 1) * 0.18, 2.4 - Math.abs(k - 1) * 0.5, 0.28);
+          else { plate(q, [[6.6, 7.4], [8.9, 7.4], [8.6, 11.6], [6.9, 11.6]]); seam(q, 7.75, 7.6, 7.75, 11.4, 0.12); } }
+        for (const s of [-1, 1]) {   // (pauldrons, stacked plates, spikes up off them)
+          for (let k = 2; k >= 0; k--) plate(q, [[s * (4.0 + k * 0.4), -7.8 + k * 1.1], [s * (8.8 + k * 0.5), -6.9 + k * 1.2], [s * (9.2 + k * 0.4), -4.0 + k * 1.1], [s * (5.4 + k * 0.3), -4.6 + k * 1.1]], 0.08, 0.36 - k * 0.08);
+          for (let k = 0; k < 3; k++) spikeT(q, s * (5.6 + k * 1.3), -7.7 + k * 0.35, -Math.PI / 2 + s * (0.25 + k * 0.22), 1.9 + (2 - k) * 0.6, 0.26); }
+        plate(q, [[-1.3, -8.6], [1.3, -8.6], [1.2, -7.1], [-1.2, -7.1]]); seam(q, -0.6, -8.5, -0.6, -7.2, 0.1); seam(q, 0.6, -8.5, 0.6, -7.2, 0.1);   // (the neck's pistons)
+        spikeT(q, 0, -12.6, -Math.PI / 2, 2.2, 0.38); for (const s of [-1, 1]) { spikeT(q, s * 2.2, -11.4, -Math.PI / 2 + s * 0.55, 2.6, 0.24); spikeT(q, s * 2.5, -10.2, s > 0 ? -0.15 : Math.PI + 0.15, 1.4, 0.16); }   // (the helm's crest and horns)
+        plate(q, [[-2.2, -8.5], [-2.7, -10.6], [-1.7, -12.5], [0, -13.0], [1.7, -12.5], [2.7, -10.6], [2.2, -8.5], [0, -7.9]], 0.1, 0.45);
+        q.fillStyle = '#05030A'; path(q, [[-2.0, -11.0], [2.0, -11.0], [1.5, -10.15], [-1.5, -10.15]]); q.fill();   // (the visor's slit)
+        seam(q, 0, -12.9, 0, -11.1, 0.08); seam(q, -1.4, -9.6, 1.4, -9.6, 0.06);
+        // (the legs lost in the haze)
+        q.setTransform(P, 0, 0, P, 0, 0); q.globalCompositeOperation = 'destination-out'; const fg = q.createLinearGradient(0, ay + 6 * sz, 0, ay + 14 * sz); fg.addColorStop(0, 'rgba(0,0,0,0)'); fg.addColorStop(1, 'rgba(0,0,0,1)'); q.fillStyle = fg; q.fillRect(0, ay + 6 * sz, W2, H2); q.globalCompositeOperation = 'source-over'; });
+      lay(pc, x, y, ax, ay, W2, H2);
+      out.eyes.push([...tf(0, -10.58), sz, tilt]); out.cores.push([...tf(0, -4.6), sz]); for (const s of [-1, 1]) out.joints.push([...tf(s * 7.6, 1.6), sz], [...tf(s * 2.3, 7.85), sz]); };
+    /* a chunk of the megacity torn loose: towers on a platform, its underside a jagged mass of torn plates and spikes */
+    const city = (x, y, w) => { const W2 = w + 4, H2 = 26, ax = W2 / 2, ay = 18, nT = Math.max(3, Math.round(w / 2.4)), tw = [];
+      const pc = piece(W2, H2, ax, ay, q => {
+        const und = []; und.push([-w / 2, 0.6]); for (let x2 = -w / 2; x2 <= w / 2 + 0.01; x2 += 0.55) { const e = 1 - Math.abs(x2) / (w / 2), d = 0.8 + (2.6 + 3.2 * R()) * Math.pow(e, 0.7) + (R() < 0.12 ? 2.5 * R() * e : 0); und.push([x2 + 0.27, 0.6 + d]); und.push([x2 + 0.5, 0.6 + d * (0.55 + 0.25 * R())]); } und.push([w / 2, 0.6]);
+        plate(q, und, 0.06, 0.25);
+        for (let k = 0; k < 5; k++) { const sx = (R() - 0.5) * w * 0.8; spikeT(q, sx, 1.4 + R() * 1.2, Math.PI / 2 + (R() - 0.5) * 0.7, 2.2 + R() * 2.6, 0.18); }   // (spikes and girders torn out of its underside)
+        for (let k = 0; k < 3; k++) { const sx = (R() - 0.5) * w * 0.7, L2 = 2 + R() * 3; q.strokeStyle = C.body; q.lineWidth = 0.07; q.beginPath(); q.moveTo(sx, 1.5); q.bezierCurveTo(sx + 0.4, 1.5 + L2 * 0.4, sx - 0.6, 1.5 + L2 * 0.7, sx + 0.2, 1.5 + L2); q.stroke(); }   // (cables hanging)
+        let xx = -w / 2 + 0.4; for (let i = 0; i < nT && xx < w / 2 - 0.8; i++) { const bw = 1.1 + R() * 1.6, mid = 1 - Math.abs((xx + bw / 2) / (w / 2)), hT = 4 + (6 + 9 * R()) * (0.35 + 0.65 * mid); tw.push([xx, bw, hT]); xx += bw + 0.15 + R() * 0.5; }
+        tw.sort((a, b) => a[2] - b[2]);
+        for (const [x0, bw, hT] of tw) { const st = 0.62 + 0.2 * R(), top = -hT;
+          plate(q, [[x0, 0.7], [x0, top * st], [x0 + bw * 0.15, top * st], [x0 + bw * 0.15, top], [x0 + bw * 0.85, top], [x0 + bw * 0.85, top * st], [x0 + bw, top * st], [x0 + bw, 0.7]], 0.05, 0.28);
+          for (let yy = top + 0.4; yy < 0.3; yy += 0.36) for (let xw = x0 + 0.12; xw < x0 + bw - 0.15; xw += 0.26) { if (yy < top * st && (xw < x0 + bw * 0.15 || xw > x0 + bw * 0.82)) continue; const v = R(); if (v < 0.13) { q.fillStyle = C.win; q.globalAlpha = 0.35 + 0.4 * R(); q.fillRect(xw, yy, 0.13, 0.09); q.globalAlpha = 1; } }
+          seam(q, x0 + bw * 0.5, top + 0.2, x0 + bw * 0.5, 0.6, 0.05);
+          const an = x0 + bw * (0.3 + 0.4 * R()), aL = 1 + R() * 2.4; spikeT(q, an, top + 0.05, -Math.PI / 2, aL, 0.07); out.beacons.push([x - ax + ax + an, y + top - aL, R()]);
+          if (R() < 0.55) { const vs = R() < 0.55, sw = vs ? 0.45 : Math.min(bw * 0.9, 2.2), shh = vs ? 1.6 + R() * 1.6 : 0.8 + R() * 0.5, sx = vs ? (R() < 0.5 ? x0 - sw * 0.3 : x0 + bw - sw * 0.7) : x0 + (bw - sw) / 2, sy = top * (0.2 + 0.5 * R()), ci = Math.floor(R() * C.neon.length);
+            q.fillStyle = C.neon[ci]; q.globalAlpha = 0.5; q.fillRect(sx, sy, sw, shh); q.globalAlpha = 0.7; q.fillStyle = C.body; q.fillRect(sx + sw * 0.12, sy + shh * 0.1, sw * 0.76, shh * 0.8); q.globalAlpha = 1;
+            out.signs.push([x + sx + sw / 2, y + sy + shh / 2, sw / 2, shh / 2, ci, vs ? 4 + Math.floor(R() * 3) : 2]); } }
+        // (the platform's deck and its rim, cables slung between the towers)
+        plate(q, [[-w / 2 - 0.3, 0.0], [w / 2 + 0.3, 0.0], [w / 2, 0.8], [-w / 2, 0.8]], 0.08, 0.5);
+        for (let k = 0; k + 1 < tw.length; k++) { const A = tw[k], B = tw[k + 1], y0 = -Math.min(A[2], B[2]) * (0.3 + 0.4 * R()); q.strokeStyle = C.body; q.lineWidth = 0.05; q.beginPath(); q.moveTo(A[0] + A[1] / 2, y0); q.quadraticCurveTo((A[0] + B[0] + A[1] / 2 + B[1] / 2) / 2, y0 + 1.2, B[0] + B[1] / 2, y0 - 0.3); q.stroke(); }
+        const tl = tw[tw.length - 1]; out.beams.push([x + tl[0] + tl[1] / 2, y - tl[2] - 0.2, R()]); });
+      lay(pc, x, y, ax, ay, W2, H2); };
+    /* a derelict ship's ribbed crescent (a horseshoe opening downward, ribs across it) */
+    const ship = (x, y, Rx, Ry) => { const W2 = Rx * 2 + 3, H2 = Ry * 2 + 3, ax = W2 / 2, ay = Ry + 1.5;
+      const pc = piece(W2, H2, ax, ay, q => { const o = [], ri = []; for (let k = 0; k <= 40; k++) { const th = Math.PI * (1.08 - k / 40 * 1.16); o.push([Math.cos(th) * Rx, -Math.sin(th) * Ry]); ri.push([Math.cos(th) * Rx * 0.66, -Math.sin(th) * Ry * 0.5 + Ry * 0.12]); }
+        plate(q, o.concat(ri.reverse()), 0.12, 0.42); ri.reverse();
+        for (let k = 1; k < 40; k += 2) { seam(q, o[k][0], o[k][1], ri[k][0], ri[k][1], 0.14); q.strokeStyle = C.rim; q.globalAlpha = 0.18; q.lineWidth = 0.06; q.beginPath(); q.moveTo(o[k][0] - 0.12, o[k][1]); q.lineTo(ri[k][0] - 0.12, ri[k][1]); q.stroke(); q.globalAlpha = 1; } });
+      lay(pc, x, y, ax, ay, W2, H2); out.cores.push([x, y + Ry * 0.25, Rx * 0.12, 1]); };
+    /* debris: a twisted plate (two faces about a curved crease), a spike cluster, a girder trailing a cable */
+    const twist = (x, y, s) => { const W2 = 4 * s, ax = W2 / 2, ro = R() * TAU;
+      const pc = piece(W2, W2, ax, ax, q => { q.rotate(ro); const L2 = 1.5 * s, w2 = 0.55 * s, tw2 = (R() - 0.5) * 0.9 * s;
+        plate(q, [[-L2, -w2], [0, -w2 + tw2], [L2, -w2 * 0.6], [L2 * 0.9, 0], [0, tw2 * 0.4], [-L2 * 1.05, 0.1]], 0.05, 0.4);
+        q.fillStyle = C.body; path(q, [[-L2 * 1.05, 0.1], [0, tw2 * 0.4], [L2 * 0.9, 0], [L2 * 0.8, w2 * 0.8], [0, w2 + tw2 * 0.5], [-L2 * 0.95, w2]]); q.fill();
+        for (let k = 0; k < 5; k++) { q.fillStyle = C.rim; q.globalAlpha = 0.35; q.fillRect(-L2 * 0.8 + k * L2 * 0.4, -w2 * 0.7 + tw2 * 0.2, 0.06 * s, 0.06 * s); } q.globalAlpha = 1; });
+      lay(pc, x, y, ax, ax, W2, W2); if (R() < 0.3) out.beacons.push([x, y, R()]); };
+    const spikes = (x, y, s) => { const W2 = 7 * s, ax = W2 / 2;
+      const pc = piece(W2, W2, ax, ax, q => { const n = 4 + Math.floor(R() * 4); for (let k = 0; k < n; k++) spikeT(q, 0, 0, R() * TAU, (1.4 + 1.6 * R()) * s, 0.2 * s); plate(q, [[-0.7 * s, -0.4 * s], [0.1 * s, -0.75 * s], [0.75 * s, -0.1 * s], [0.4 * s, 0.6 * s], [-0.5 * s, 0.5 * s]], 0.05, 0.4); });
+      lay(pc, x, y, ax, ax, W2, W2); };
+    const girder = (x, y, s) => { const W2 = 7 * s, ax = W2 / 2, ro = (R() - 0.5) * 1.6;
+      const pc = piece(W2, W2, ax, ax, q => { q.rotate(ro); const L2 = 2.6 * s, w2 = 0.22 * s; plate(q, [[-L2, -w2], [L2, -w2], [L2 + 0.3 * s, w2 * 1.4], [-L2, w2]], 0.04, 0.4);
+        q.strokeStyle = 'rgba(0,0,0,.55)'; q.lineWidth = 0.05 * s; q.beginPath(); for (let k = 0; k < 10; k++) { const a = -L2 + k * L2 * 0.2; q.moveTo(a, -w2); q.lineTo(a + L2 * 0.1, w2); q.lineTo(a + L2 * 0.2, -w2); } q.stroke();
+        q.strokeStyle = C.body; q.lineWidth = 0.06 * s; q.beginPath(); q.moveTo(L2, 0); q.bezierCurveTo(L2 + 0.8 * s, 1.2 * s, L2 - 0.6 * s, 2.0 * s, L2 + 0.2 * s, 3.0 * s); q.stroke(); });
+      lay(pc, x, y, ax, ax, W2, W2); };
+    if (layer === 'far') {
+      if (C.ship) ship(S * 0.55, S * 0.6, 11, 6);
+      const SU = [[0.2, 0.34, 1.05, 1, -0.1], [0.74, 0.8, 0.72, -1, 0.16], [0.86, 0.22, 0.55, -1, -0.2]];
+      const CI = [[0.66, 0.32, 15], [0.18, 0.84, 11], [0.44, 0.08, 9]];
+      for (let i = 0; i < C.towers; i++) city(S * CI[i][0], S * CI[i][1], CI[i][2]);
+      for (let i = 0; i < C.suits; i++) suit(S * SU[i][0], S * SU[i][1], SU[i][2], SU[i][3], SU[i][4]);
+      for (let i = 0; i < 6; i++) (i % 2 ? spikes : twist)(S * ((i * 0.37 + 0.11) % 1), S * ((i * 0.53 + 0.62) % 1), 0.7 + R() * 0.6); }
+    else for (let i = 0; i < 9; i++) [twist, spikes, girder][i % 3](S * ((i * 0.41 + 0.07) % 1), S * ((i * 0.29 + 0.18) % 1), 0.6 + R() * 0.7);
+    return out; }); }
+  // the far fields' squares on the screen (each layer anchored to the world at its own speed): f(x, y, s) its corner and scale
+  const farSc = (V, layer) => Math.min(V.T * FAR[layer].z, V.H / FAR[layer].cap), farP = (V, layer) => Math.min(layer === 'far' ? 18 : 24, pP(farSc(V, layer) * (V.k || 1)));
+  function farEach(V, layer, f) { const Ly = FAR[layer], T = V.T, sc = farSc(V, layer), Sp = Ly.S * sc, camX = (V.W / 2 - V.sx(0)) / T, camY = (V.H / 2 - V.sy(0)) / T, x0 = md(V.W / 2 - camX * T * Ly.f, Sp) - Sp, y0 = md(V.H / 2 - camY * T * Ly.f + (layer === 'far' ? 0.37 : 0.71) * Sp, Sp) - Sp;
+    for (let y = y0; y < V.H; y += Sp) for (let x = x0; x < V.W; x += Sp) if (x + Sp > 0 && y + Sp > 0) f(x, y, sc); }
+  function farLayer(c, V, layer) { const C = FARC[V.land]; if (!C) return; const s = farTile(V.land, layer, farP(V, layer)); if (!s) return;
+    c.save(); c.globalAlpha = C[layer]; farEach(V, layer, (x, y, sc) => blitPart(c, s.cv, x, y, s.S * sc + 0.5, s.S * sc + 0.5, V.W, V.H)); c.restore(); }
+  // the fields' lights on the GPU: visors (brighter in a flash), reactors, joints, neon signs buzzing, beacons blinking, searchlights sweeping
+  function farLight(Q, V, lf, t, fl) { const C = FARC[V.land]; if (!C) return; const on = (X, Y, m) => X > -m && Y > -m && X < V.W + m && Y < V.H + m;
+    for (const layer of lf ? ['far'] : ['far', 'near']) { const s = CACHE.get(`far|${V.land}|${layer}|${farP(V, layer)}`); if (!s) continue;
+      farEach(V, layer, (x, y, sc) => {
+        for (const [ex, ey, sz, ti] of s.eyes) { const X = x + ex * sc, Y = y + ey * sc, Ls = sz * sc; if (!on(X, Y, Ls * 8)) continue; const pu = 0.8 + 0.2 * Math.sin(t * 1.7 + ex) + 0.6 * fl;
+          Q.glow(X, Y, Ls * 5.5, C.visor, 0.16 * pu, 0.35); Q.glow(X, Y, Ls * 2.4, C.visor, 0.5 * pu, 0.22); Q.glow(X, Y, Ls * 1.2, '#FFFFFF', 0.35 * pu, 0.2); }
+        for (const [cx, cy, sz, dim] of s.cores) { const X = x + cx * sc, Y = y + cy * sc, Ls = sz * sc; if (!on(X, Y, Ls * 6)) continue; const pu = dim ? 0.35 : 0.75 + 0.25 * Math.sin(t * 2.3 + cx * 3); Q.glow(X, Y, Ls * 4, C.neon[0], 0.22 * pu); if (!dim) Q.glow(X, Y, Ls * 1.1, '#FFFFFF', 0.4 * pu); }
+        if (!lf) for (const [jx, jy, sz] of s.joints) { const X = x + jx * sc, Y = y + jy * sc; if (!on(X, Y, sz * sc * 3)) continue; Q.glow(X, Y, sz * sc * 1.6, C.neon[1], 0.12 + 0.06 * Math.sin(t * 3.1 + jx)); }
+        for (let i = 0; i < s.signs.length; i++) { const [cx, cy, hw, hh2, ci, rows] = s.signs[i], X = x + cx * sc, Y = y + cy * sc; if (!on(X, Y, (hw + hh2) * sc * 3)) continue; const col = C.neon[ci];
+          Q.quad(580, X, Y, hw * sc * 1.15, 0, 0, hh2 * sc * 1.15, col, 0.95, i * 0.37 + cx, i % 3 === 0 ? 0.8 : 0.15, rows); if (!lf) Q.glow(X, Y, (hw + hh2) * sc * 1.6, col, 0.1); }
+        for (const [bx, by, ph] of s.beacons) { const X = x + bx * sc, Y = y + by * sc; if (!on(X, Y, 20)) continue; const b = md(t * 0.8 + ph, 1) < 0.18 ? 1 : 0.15; Q.glow(X, Y, sc * 0.9, '#FF3A3A', 0.5 * b); }
+        if (!lf) for (const [lx, ly, ph] of s.beams) { const X = x + lx * sc, Y = y + ly * sc; if (!on(X, Y, sc * 40)) continue; const a = -Math.PI / 2 + 0.75 * Math.sin(t * 0.25 + ph * 9), L = sc * 26, wd = sc * 5, dx = Math.cos(a), dy = Math.sin(a);
+          Q.quad(579, X + dx * L, Y + dy * L, -dy * wd, dx * wd, dx * L, dy * L, C.neon[ph < 0.5 ? 0 : 2], 0.5, ph, 0.55 + 0.4 * fl); } }); } }
+  /* the storm: banks of cloud drifting through the gulf, forked lightning striking every few seconds (the sky flashing with it, the
+     banks lit from within, the suits' visors flaring), a far roll of thunder a moment after, rain falling over all of it */
+  const STORM = { next: 0, last: -1, cur: null, boom: 0 };
+  function strike(V, t, lf) { const T = V.T, camX = (V.W / 2 - V.sx(0)) / T, camY = (V.H / 2 - V.sy(0)) / T, x0 = camX + (Math.random() - 0.5) * V.W / T * 0.8, y0 = camY - V.H / T * (0.3 + 0.2 * Math.random()), L = (8 + Math.random() * 10), sl = (Math.random() - 0.5) * 0.8, segs = [];
+    const run = (xa, ya, len, ang, n, w, main) => { let x = xa, y = ya; const pts = [[x, y]]; for (let i = 0; i < n; i++) { const a = ang + (Math.random() - 0.5) * 0.9, l = len / n * (0.7 + 0.6 * Math.random()); x += Math.sin(a) * l; y += Math.cos(a) * l; pts.push([x, y]); }
+      for (let i = 0; i + 1 < pts.length; i++) segs.push([pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], w, main ? 0 : 0.1 + 0.25 * Math.random(), Math.random() * 90]); return pts; };
+    const P2 = run(x0, y0, L, sl, 5, 1, true), nb = lf ? 1 : 2 + Math.floor(Math.random() * 2); for (let b = 0; b < nb; b++) { const p = P2[1 + Math.floor(Math.random() * (P2.length - 2))]; run(p[0], p[1], L * (0.3 + 0.3 * Math.random()), sl + (Math.random() < 0.5 ? -1 : 1) * (0.5 + 0.5 * Math.random()), 3, 0.6, false); }
+    STORM.cur = { t0: t, x: x0, y: y0 + L * 0.35, str: 0.65 + 0.35 * Math.random(), segs }; STORM.boom = t + 0.35 + Math.random() * 0.9; STORM.boomed = false; STATS.strikes = (STATS.strikes || 0) + 1; }
+  const flashOf = dt => dt < 0 ? 0 : Math.exp(-dt * 9) + (dt > 0.13 ? 0.8 * Math.exp(-(dt - 0.13) * 7) : 0) + (dt > 0.32 ? 0.45 * Math.exp(-(dt - 0.32) * 5) : 0);
+  function stormTick(V, t, lf) { if (t < STORM.last - 0.5) { STORM.next = 0; STORM.cur = null; } STORM.last = t; if (!STORM.next) STORM.next = t + 1.5 + Math.random() * 2;
+    if (t >= STORM.next) { strike(V, t, lf); STORM.next = t + (lf ? 8 : 3.6) + Math.random() * (lf ? 6 : 4.4); }
+    const S = STORM.cur; if (S && !STORM.boomed && t >= STORM.boom) { STORM.boomed = true; try { const L = LIVE; if (L && L.X && !(L.X.F && L.X.F.fiend) && typeof sfx !== 'undefined' && sfx.thunder) sfx.thunder(S.str); } catch (e) {} }
+    return S ? flashOf(t - S.t0) * S.str : 0; }
+  function stormLight(Q, V, lf, t, fl) { const C = FARC[V.land]; if (!C) return; const T = V.T, W = V.W, H = V.H, S = STORM.cur, dt = S ? t - S.t0 : 9;
+    // (the banks: world-anchored every 13 rows, three to a stretch of the land, lit from within near the strike)
+    const r0 = Math.floor(((H * 0 - V.sy(0)) / T) / 13) - 1, r1 = Math.ceil(((H - V.sy(0)) / T) / 13) + 1, per = 30;
+    for (let r = r0; r <= r1; r++) { if (lf && (r & 1)) continue; const yw = r * 13 + 4, Y = V.sy(yw); if (Y < -T * 7 || Y > H + T * 7) continue;
+      each(V, per, md(0.13 + 0.41 * r, 1), per * 0.4, xw => { const X = V.sx(xw + Math.sin(t * 0.02 + r) * 2), f2 = S ? fl * Math.exp(-Math.abs(xw - S.x) / 18 - Math.abs(yw - S.y) / 22) : 0;
+        Q.quad(576, X, Y, per * 0.36 * T, 0, 0, T * 4.2, C.cloud, 0.7, md(r * 0.37 + xw * 0.013, 1), f2, 0.3); }); }
+    // (the strike: its forks, the sky's flash)
+    if (S && dt < 0.55) { for (const [ax, ay, bx, by, w, dl, sd] of S.segs) { const u = (dt - dl) / 0.42; if (u < 0 || u > 1) continue; const AX = V.sx(ax), AY = V.sy(ay), BX = V.sx(bx), BY = V.sy(by), dx = (BX - AX) / 2, dy = (BY - AY) / 2, l = Math.hypot(dx, dy) || 1, wv = T * 0.9 * w;
+        Q.quad(571, AX + dx, AY + dy, dx, dy, -dy / l * wv, dx / l * wv, C.bolt, 0.95 * w, sd, u, 0.5); }
+      Q.glow(V.sx(S.x), V.sy(S.segs[0][1]), T * 3, '#FFFFFF', 0.25 * fl); }
+    if (fl > 0.01) { const X = V.sx(S.x), Y = V.sy(S.y), Rr = Math.max(W, H) * 0.95; Q.quad(577, X, Y, Rr, 0, 0, Rr, C.bolt, 0.42, md(S.t0 * 0.37, 1), fl); }
+  }
+  // (rain over the screen, over the wrecks too)
+  function rainLight(Q, V, lf, fl) { const C = FARC[V.land]; if (!C || lf) return; Q.quad(578, V.W / 2, V.H / 2, V.W / 2, 0, 0, V.H / 2, C.rain, 0.3 + 0.25 * fl, 0.37, 0.55, 0.22); }
+
   function vista(c, V, o) { o = o || {}; const L = LANDS[V.land]; if (!L) return; STATS.frames++;
     if (o.rn > 0) { const R = o.rects; c.save(); try { c.beginPath(); for (let i = 0; i < o.rn * 4; i += 4) c.rect(R[i], R[i + 1], R[i + 2] - R[i], R[i + 3] - R[i + 1]); c.clip(); vistaIn(c, V, o, L); } finally { c.restore(); } return; }
     vistaIn(c, V, o, L); }
@@ -173,10 +330,12 @@ var YUG_SKY = (() => {
         c.save(); c.beginPath(); c.rect(0, Y0, W, H - Y0); c.clip(); for (let x = ox; x < W; x += S2) for (let y = oy; y < H; y += S2) if (y + S2 > Y0) c.drawImage(dt.cv, x, y, S2 + 0.5, S2 + 0.5);
         const g = c.createLinearGradient(0, Y0, 0, Y0 + T * 5), dc = hex(L.deep); g.addColorStop(0, `rgba(${dc[0]},${dc[1]},${dc[2]},.92)`); g.addColorStop(0.5, `rgba(${dc[0]},${dc[1]},${dc[2]},.45)`); g.addColorStop(1, `rgba(${dc[0]},${dc[1]},${dc[2]},.18)`); c.fillStyle = g; c.fillRect(0, Y0, W, H - Y0); c.restore(); } }
     else { const s = seaStrip(V.land, sP(T * k)), wp = L.per * T, Hp = 6 * T, Y = yb(3.5); if (Y < H && Y + Hp > 0) { for (let x = md(V.sx(0) + t * T * (L.depth === 'coolant' ? 0.02 : 0.05), wp) - wp; x < W; x += wp) if (x + wp > 0) blitPart(c, s.cv, x, Y, wp + 0.6, Hp, W, H); if (Y + Hp < H) { c.fillStyle = L.seaSh; c.fillRect(0, Y + Hp - 1, W, H - Y - Hp + 1); } } }
+    farLayer(c, V, 'far'); if (!lf) farLayer(c, V, 'near');   /* v537 YS: over the gulf's floor, under the wrecks */
+    let fl = 0; if (F) { try { const Q = F.begin(c, null); if (o.gn > 0 && Q.clipTo) Q.clipTo(o.grects, o.gn); fl = stormTick(V, t, lf); stormLight(Q, V, lf, t, fl); farLight(Q, V, lf, t, fl); if (Q.nl || Q.ns) { STATS.quads += (Q.nl + Q.ns) / 6; STATS.passes = (STATS.passes || 0) + 1; F.flush(c); } } catch (e) {} }   /* v537 YS: the far fields' lights and the storm */
     for (const it of L.isles) { const P2 = pP(T * k * it.s), base = it.b != null ? yb(it.b) : yt(it.t); each(V, L.per, it.fx, 4 * it.s + 2, xw => { const X = V.sx(xw), Y = base + (L.depth === 'coolant' ? 0 : Math.sin(t * 0.4 + it.fx * 9) * T * 0.12); if (Y < -T * 6 || Y > H + T * 5) return;
       const s = isle(V.land, it.v, P2); if (!s) return; const f = T * it.s / s.P; c.drawImage(s.cv, X - s.ax * f, Y - s.ay * f, s.cv.width * f, s.cv.height * f);
       if (it.prop && HAS_W && window.YUG_PROPS) window.YUG_PROPS.piece(c, it.prop, it.v % 2, X, Y - T * 0.12 * it.s, T * it.s * 0.7, { L: L.L }); }); }
-    if (F) { try { const Q = F.begin(c, null); if (o.gn > 0 && Q.clipTo) Q.clipTo(o.grects, o.gn); if (!rngOn) skyLight(Q, V, L, lf, t); airLight(Q, V, L, lf, t); if (Q.nl || Q.ns) { STATS.quads += (Q.nl + Q.ns) / 6; STATS.passes = (STATS.passes || 0) + 1; F.flush(c); } } catch (e) {} }
+    if (F) { try { const Q = F.begin(c, null); if (o.gn > 0 && Q.clipTo) Q.clipTo(o.grects, o.gn); if (!rngOn) skyLight(Q, V, L, lf, t); airLight(Q, V, L, lf, t); rainLight(Q, V, lf, fl); if (Q.nl || Q.ns) { STATS.quads += (Q.nl + Q.ns) / 6; STATS.passes = (STATS.passes || 0) + 1; F.flush(c); } } catch (e) {} }
   }
   // (the arenas' still sky, no GPU: a soft painted glow where the light would be)
   function skyStill(c, V, L) { const T = V.T, yt = dy => V.sy(V.top + dy); const g = (x, y, r, col, a) => { c.save(); c.globalCompositeOperation = 'lighter'; const gg = c.createRadialGradient(x, y, 0, x, y, r); const n = hex(col); gg.addColorStop(0, `rgba(${n[0]},${n[1]},${n[2]},${a})`); gg.addColorStop(1, `rgba(${n[0]},${n[1]},${n[2]},0)`); c.fillStyle = gg; c.fillRect(x - r, y - r, r * 2, r * 2); c.restore(); };
@@ -262,6 +421,7 @@ var YUG_SKY = (() => {
   hookRelease();
   function warm(P) { if (off() || !P || !(P.T > 0) || !P.F) return []; const land = LANDS[P.F.biome] ? P.F.biome : null; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T, jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
     job(() => rangeStrip(land, 'range2', sP(T * k))); job(() => rangeStrip(land, 'range', sP(T * k))); job(() => (L.depth === 'void' ? seaStrip(land, sP(T * k)) : depthTile(land, sP(T * k)))); if (L.stars) job(() => starTile(Math.min(2, k)));
+    for (const layer of ['far', 'near']) job(() => farTile(land, layer, Math.min(layer === 'far' ? 18 : 24, pP(Math.min(T * FAR[layer].z, (P.H || 1e9) / FAR[layer].cap) * k))));   /* v537 YS */
     if (P.F.fiend) return jobs;
     for (const it of L.isles) { job(() => isle(land, it.v, pP(T * k * it.s))); if (it.prop && HAS_W && window.YUG_PROPS) job(() => window.YUG_PROPS.sprite(it.prop, it.v % 2, Math.round(T * k * it.s * 0.7), L.L)); }
     return jobs; }
@@ -286,7 +446,7 @@ var YUG_SKY = (() => {
   function hookArena() { for (const id in MINE) { wrapDef(id); wrapGround(id); } }
   if (typeof setTimeout === 'function') setTimeout(() => hookArena(), 0);
 
-  const API = { vista, view, release, warm, LANDS, stageOf, install, OLDB, rangeStrip, seaStrip, isle, seenRects, arena: { hook: hookArena, MINE },
+  const API = { vista, view, release, warm, LANDS, FARC, farTile, STORM, stageOf, install, OLDB, rangeStrip, seaStrip, isle, seenRects, arena: { hook: hookArena, MINE },
     get LIVE() { return LIVE; }, set LIVE(v) { LIVE = v; },
     get stats() { return Object.assign({ cached: CACHE.size, px: [...CACHE.values()].reduce((a, q) => a + q.cv.width * q.cv.height, 0) }, STATS); } };
   if (HAS_W) window.YUG_SKY = API;
