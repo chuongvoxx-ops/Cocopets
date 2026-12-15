@@ -243,7 +243,8 @@ const SEP = { INK: '#2B2433', STONE: '#202836', STONE_HI: '#36425A', SILVER: '#A
     for (const rm of rooms) { const q = X.freeSpot(rm.x + rm.w * (0.3 + Math.random() * 0.4), rm.y + rm.h * (0.3 + Math.random() * 0.4), 1.1); if (!q) continue; const m = X.spawnMon('icecrystal', q.x, q.y, { pack: 790, rift: true }); m.optional = true; m.aggro = false; }
     return {
       drawGround(c) { if (!(g.frostbite > 0)) return; const T = X.Tz(); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35 + 0.15 * Math.sin(g.t * 5); blitSized(c, glowSprite('#BFEFFF'), X.sx(me.x) - T, X.sy(me.y) - T * 1.4, T * 2, T * 2); c.restore(); },
-      drawOver(c) { if (!(g.frostbite > 0)) return; const W = X.W(), x = W / 2, y = 128; c.save(); c.fillStyle = 'rgba(20,40,60,.8)'; c.strokeStyle = '#BFEFFF'; c.lineWidth = 1.5; GFX.rr(c, x - 130, y - 14, 260, 26, 12); c.fill(); c.stroke(); c.font = `800 12px ${arcFont}`; c.textAlign = 'center'; c.fillStyle = '#E8F8FF'; c.fillText(`FROSTBITE ${Math.ceil(g.frostbite)}s · healing items do nothing`, x, y + 4); c.restore(); } };
+      drawOver(c) { if (!(g.frostbite > 0)) return; hudPill(c, X.W(), 128, `FROSTBITE ${Math.ceil(g.frostbite)}s · healing items do nothing`); },   // v526 HP: (the box sized to its words, 12b)
+      objectives() { return g.frostbite > 0 ? [{ t: `Frostbite ${Math.ceil(g.frostbite)}s: healing items do nothing`, col: '#BFEFFF' }] : []; } };
   }
 
   /* v525 DO: the Drowsing Orrery's props: a brass orrery (rings round a sleeping moon), a dreamer's canopy bed adrift on a cloud, a moon
@@ -312,9 +313,10 @@ const SEP = { INK: '#2B2433', STONE: '#202836', STONE_HI: '#36425A', SILVER: '#A
           gr.addColorStop(0, 'rgba(6,18,26,0)'); gr.addColorStop(0.7, `rgba(6,18,26,${(a * 0.8).toFixed(3)})`); gr.addColorStop(1, `rgba(20,10,30,${a.toFixed(3)})`); c.save(); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); c.restore(); }
         if (S.sleepT > 0 || v > 0.7) { const T = X.Tz(), px = X.sx(me.x), py = X.sy(me.y) - T * 1.4; c.save(); c.font = `800 ${Math.round(T * 0.42)}px ${arcFont}`; c.textAlign = 'center'; c.fillStyle = '#E8FFFE'; c.strokeStyle = 'rgba(6,18,26,.7)'; c.lineWidth = 3;
           for (let i = 0; i < 3; i++) { const u = (S.t * 0.7 + i / 3) % 1; c.globalAlpha = 1 - u; const s = i ? 'z' : 'Z'; c.strokeText(s, px + T * (0.2 + u * 0.6), py - u * T * 1.2); c.fillText(s, px + T * (0.2 + u * 0.6), py - u * T * 1.2); } c.restore(); }
-        const x = W / 2, y = 128, bw = 220, f = S.sleepT > 0 ? 1 : S.v / 100; c.save(); c.fillStyle = 'rgba(6,18,26,.82)'; c.strokeStyle = f > 0.7 ? ROSE : '#9FE3E0'; c.lineWidth = 1.5; GFX.rr(c, x - bw / 2 - 10, y - 14, bw + 20, 26, 12); c.fill(); c.stroke();
+        const bw = 220, SP = hudSpot(W, 128, bw + 20), x = SP.x, y = SP.y, f = S.sleepT > 0 ? 1 : S.v / 100; c.save(); c.fillStyle = 'rgba(6,18,26,.82)'; c.strokeStyle = f > 0.7 ? ROSE : '#9FE3E0'; c.lineWidth = 1.5; GFX.rr(c, x - bw / 2 - 10, y - 14, bw + 20, 26, 12); c.fill(); c.stroke();
         c.fillStyle = 'rgba(159,227,224,.18)'; GFX.rr(c, x - bw / 2 + 64, y - 5, bw - 70, 9, 4); c.fill(); const gg = c.createLinearGradient(x - bw / 2 + 64, 0, x + bw / 2, 0); gg.addColorStop(0, '#9FE3E0'); gg.addColorStop(1, ROSE); c.fillStyle = gg; GFX.rr(c, x - bw / 2 + 64, y - 5, Math.max(4, (bw - 70) * f), 9, 4); c.fill();
         c.font = `800 11px ${arcFont}`; c.textAlign = 'left'; c.fillStyle = '#E8FFFE'; c.fillText(S.sleepT > 0 ? 'ASLEEP' : 'DROWSY', x - bw / 2, y + 4); c.restore(); },
+      objectives() { return [{ t: S.sleepT > 0 ? 'Asleep! Wake up' : 'Stay awake: fight or find a moon lantern', p: 1 - (S.sleepT > 0 ? 1 : S.v / 100), col: S.v > 70 || S.sleepT > 0 ? ROSE : '#9FE3E0' }]; },   // v526 OB: (the objectives panel under the map, 20b)
       S };
   }
   /* ---- the stages (the dungeons with their own challenges and the puzzles are filled in by SEP_STAGES) ---- */

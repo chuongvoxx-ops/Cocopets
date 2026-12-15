@@ -135,7 +135,7 @@ const AUR = { INK: '#2B2433', SNOW: '#E4EDF0', NAVY: '#172C4D', ICE: '#86B7D0', 
     const M = X.M, list = []; const rooms = M.rooms.slice(1).sort(() => Math.random() - 0.5);
     for (const rm of rooms) { if (list.length >= 4) break; const q = X.freeSpot(rm.x + rm.w * 0.5, rm.y + rm.h * 0.5, 1.0); if (!q) continue; const m = X.spawnMon('aurcrystal', q.x, q.y, { pack: 890, rift: true }); m.aggro = false; list.push(m); }
     return { list, left: () => list.filter(m => !m.dead).length,
-      drawOver(c) { const n = list.filter(m => !m.dead).length; if (!n || self.done) return; const W = X.W(); c.save(); c.fillStyle = 'rgba(14,26,48,.8)'; c.strokeStyle = ICE_HI; c.lineWidth = 1.5; GFX.rr(c, W / 2 - 92, 120, 184, 24, 11); c.fill(); c.stroke(); c.font = `800 12px ${arcFont}`; c.textAlign = 'center'; c.fillStyle = '#E8F8FF'; c.fillText(`Great ice crystals left: ${n} of ${list.length}`, W / 2, 136); c.restore(); } };
+      objectives() { const n = list.filter(m => !m.dead).length; return list.length ? [{ t: `Break the great ice crystals: ${list.length - n} of ${list.length}`, p: (list.length - n) / list.length, col: ICE_HI, done: !n }] : []; } };   // v526 OB: (was a pill in the middle of the screen; now a line of the objectives panel under the map, 20b)
   }
 
   /* ---- the mini bosses: Rift-touched Cocopets with the cold's tricks ---- */

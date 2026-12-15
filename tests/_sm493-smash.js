@@ -60,7 +60,7 @@ const path = require('path');
     if (m) { { const sp = [[-1.1, 0], [1.1, 0], [0, 1.1], [0, -1.1], [-0.8, 0.8], [0.8, 0.8]].find(([dx, dy]) => !D.blocked(m.x + dx, m.y + dy, me.r, 0)); if (sp) { me.x = m.x + sp[0]; me.y = m.y + sp[1]; me.vx = me.vy = 0; } T.step(3); }   /* (to the monster's own floor: Rift 12's island monsters keep to their island) */
       const calm = () => { g.counterT = 0; g.stopT = 0; g.bloodT = 0; if (g.buff) g.buff.fury = 0; m.stun = 0; m.stunT = 0; m.burn = 0; m.venom = 0; }, R0 = Math.random, OFF = [[1.1, 0], [-1.1, 0], [0, 1.1], [0, -1.1], [0.8, 0.8], [-0.8, 0.8]].find(([dx, dy]) => !D.blocked(me.x + dx, me.y + dy, m.r, 0)) || [1.1, 0], mx = () => { m.x = me.x + OFF[0]; m.y = me.y + OFF[1]; m.aggro = true; m.vx = m.vy = 0; if (m.trail) { m.trail = null; m.sh = null; } }   /* (Rift 12's paradox mite is struck at its late shadow: kept on it) */; const snap = {}; for (const k in m) if (m[k] == null || typeof m[k] !== 'object') snap[k] = m[k];
       m.hp = m.maxHp = m.maxhp = 1e7; snap.hp = snap.maxHp = snap.maxhp = 1e7; snap.dead = false; mx(); T.step(2, mx);
-      const want = D.ST.atk * D.KITR.strong.mult * 2.8;
+      const want = D.ST.atk * D.KITR.strong.mult * 2.8 / 3;
       // the smash
       const smashOnce = () => { Object.assign(m, snap); mx(); tap(); T.step(8, mx); tap(); T.step(10, mx); Math.random = () => 0.97; calm(); tap(); let d = 0, cK = 0; for (let i = 0; i < 60 && me.jump; i++) { calm(); const h1 = m.hp; T.step(1, mx); if (!me.jump) { d = h1 - m.hp; cK = g.counterT; } } Math.random = R0; T.step(40, mx); return d; };
       const dSmash = smashOnce(), L = J.stats.lastSmash;
