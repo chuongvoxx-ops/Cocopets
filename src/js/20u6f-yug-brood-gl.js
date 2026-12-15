@@ -216,7 +216,7 @@ const YUG_BROOD = (() => {
      aims, 'block', and fires, 'fire') and a striped belly plate, missile pods on its shoulders (four tubes each, glowing amber in the
      salvo), an arm cannon on its near side (its muzzle lit as it aims) ---- */
   const HULL6 = [[-0.86, 0.12], [-0.78, 0.5], [-0.42, 0.68], [0.42, 0.68], [0.78, 0.5], [0.86, 0.12], [0.62, -0.56], [-0.62, -0.56]];
-  DEF.warmech = { ext: 2.2, nf: 6, faced: true, head: 0.85, modes: ['', 'block', 'fire'], foot: 1.0,
+  DEF.warmech = { ext: 2.2, nf: 4, faced: false, yaw: 0.85,   /* v540 MP: four frames, one facing (mirrored): a third of the pictures to bake and keep */ modes: ['', 'block', 'fire'], foot: 1.0,
     G: model('warmech', q => { const out = {}, Bd = () => GLM.builder(q);
       out.hull = (() => { const B = Bd(); B.push([0, 1, 0], [0, 0, 1], [1, 0, 0], [0, 0, 0]); B.prism(HULL6.map(([y, z]) => [y, z]), -0.44, 0.44, 830.2, { b: 0.07 }); B.pop(); B.box([-0.48, 0, 0.05], [0.06, 0.6, 0.45], 0.04, 830.1); return B.done(); })();
       out.visor = Bd().box([0, 0, 0], [0.04, 0.46, 0.09], 0.025, 831).done();

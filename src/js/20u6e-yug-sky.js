@@ -227,6 +227,18 @@ var YUG_SKY = (() => {
         q.setTransform(P, 0, 0, P, 0, 0); q.globalCompositeOperation = 'destination-out'; const fg = q.createLinearGradient(0, ay + 6 * sz, 0, ay + 14 * sz); fg.addColorStop(0, 'rgba(0,0,0,0)'); fg.addColorStop(1, 'rgba(0,0,0,1)'); q.fillStyle = fg; q.fillRect(0, ay + 6 * sz, W2, H2); q.globalCompositeOperation = 'source-over'; });
       lay(pc, x, y, ax, ay, W2, H2);
       out.eyes.push([...tf(0, -10.58), sz, tilt]); out.cores.push([...tf(0, -4.6), sz]); for (const s of [-1, 1]) out.joints.push([...tf(s * 7.6, 1.6), sz], [...tf(s * 2.3, 7.85), sz]); };
+
+    /* v540 ST (the user, 2026-12-15, on the far armour suits: "Rebuilt these mechs in the background, they're meant to be like very realistic
+       statues/mechanical statues in the background"): the suits rebuilt as colossal mechanical statues standing in the haze, each its own
+       design: the Warden (a faceless helm under a swept crest and two great curved horns, one snapped off; stacked pauldrons; both gauntlets
+       resting on the pommel of a sword planted point down; a cloak of ribbed plates falling to a stepped plinth) and the Sentinel (hooded,
+       its head bowed, a tall ringed staff in one hand, the other over its chest, folded vanes at its back). Each surface shaded as a solid
+       (limbs and blades round, slabs lit from the upper left, a cold rim behind), carved grooves, cracks, rain streaks and grain, a cold
+       light from above, the plinth sunk in fog. Only a faint ember in the eye slit and a dim rune on the chest light up: no joints */
+    const statue = (x, y, sz, dir, v) => { const W2 = 26 * sz, H2 = 41 * sz, ax = W2 / 2, ay = 22 * sz, tf = (lx, ly) => [x + lx * dir * sz, y + ly * sz];
+      const pc = piece(W2, H2, ax, ay, q => { q.scale(sz * dir, sz); MSTAT.paint(q, v, { hi: C.hi, body: C.body, mid: C.mid, rim: C.rim }, R, { plinth: true }); });
+      lay(pc, x, y, ax, ay, W2, H2);
+      out.eyes.push([...tf(0, -12.82 + (v === 1 ? 1.3 : 0)), sz * 0.45, 0]); out.cores.push([...tf(0, -6.5), sz * 0.7, 1]); };
     /* a chunk of the megacity torn loose: towers on a platform, its underside a jagged mass of torn plates and spikes */
     const city = (x, y, w) => { const W2 = w + 4, H2 = 26, ax = W2 / 2, ay = 18, nT = Math.max(3, Math.round(w / 2.4)), tw = [];
       const pc = piece(W2, H2, ax, ay, q => {
@@ -422,10 +434,12 @@ var YUG_SKY = (() => {
       const SU = [[0.2, 0.34, 1.05, 1, -0.1], [0.74, 0.8, 0.72, -1, 0.16], [0.86, 0.22, 0.55, -1, -0.2]];
       const CI = [[0.66, 0.32, 15], [0.18, 0.84, 11], [0.44, 0.08, 9]];
       for (let i = 0; i < C.towers; i++) city(S * CI[i][0], S * CI[i][1], CI[i][2]);
-      for (let i = 0; i < (RM ? Math.min(1, C.suits) : C.suits); i++) suit(S * SU[i][0], S * SU[i][1], SU[i][2], SU[i][3], SU[i][4]);   /* v539 YB: one suit, not up to three */
+      if (!RM) for (let i = 0; i < C.suits; i++) suit(S * SU[i][0], S * SU[i][1], SU[i][2], SU[i][3], SU[i][4]);   /* v540 ST: (statues instead, after the haze, when the remains are on) */
       if (RM) { pods(S * 0.86, S * 0.62, 0.55); pods(S * 0.32, S * 0.58, 0.45); ribs(S * 0.08, S * 0.58, 0.42, -1); }
       for (let i = 0; i < 6; i++) (i % 2 ? spikes : twist)(S * ((i * 0.37 + 0.11) % 1), S * ((i * 0.53 + 0.62) % 1), 0.7 + R() * 0.6);
-      if (RM) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; const sk = hex(LANDS[land].sky); g.fillStyle = `rgba(${sk[0]},${sk[1]},${sk[2]},0.55)`; g.fillRect(0, 0, cv.width, cv.height); g.restore(); } }   /* v539 YB: the wrecks sunk into the haze, behind the remains in weight */
+      if (RM) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; const sk = hex(LANDS[land].sky); g.fillStyle = `rgba(${sk[0]},${sk[1]},${sk[2]},0.62)`; g.fillRect(0, 0, cv.width, cv.height); g.restore();
+        /* v540 ST: two statues, the Warden and the Sentinel (which one first by land), drawn over the haze, solid */
+        const v0 = land === 'coolant' ? 1 : 0; statue(S * 0.2, S * 0.36, 0.95, 1, v0); statue(S * 0.72, S * 0.74, 0.7, -1, 1 - v0); } }   /* v539 YB: the wrecks sunk into the haze, behind the remains in weight */
     else for (let i = 0; i < 9; i++) [twist, spikes, girder][i % 3](S * ((i * 0.41 + 0.07) % 1), S * ((i * 0.29 + 0.18) % 1), 0.6 + R() * 0.7);
     return out; }); }
   // the far fields' squares on the screen (each layer anchored to the world at its own speed): f(x, y, s) its corner and scale
@@ -433,7 +447,7 @@ var YUG_SKY = (() => {
   function farEach(V, layer, f) { const Ly = FAR[layer], T = V.T, sc = farSc(V, layer), Sp = Ly.S * sc, camX = (V.W / 2 - V.sx(0)) / T, camY = (V.H / 2 - V.sy(0)) / T, x0 = md(V.W / 2 - camX * T * Ly.f, Sp) - Sp, y0 = md(V.H / 2 - camY * T * Ly.f + (layer === 'far' ? 0.37 : layer === 'deep' ? 0.12 : 0.71) * Sp, Sp) - Sp;
     for (let y = y0; y < V.H; y += Sp) for (let x = x0; x < V.W; x += Sp) if (x + Sp > 0 && y + Sp > 0) f(x, y, sc); }
   function farLayer(c, V, layer) { const C = FARC[V.land]; if (!C) return; if (layer === 'deep' && !remOn()) return; const s = farTile(V.land, layer, farP(V, layer)); if (!s) return;
-    c.save(); c.globalAlpha = layer === 'deep' ? REMC[V.land].alpha : C[layer] * (layer === 'far' && remOn() ? 0.82 : 1); farEach(V, layer, (x, y, sc) => blitPart(c, s.cv, x, y, s.S * sc + 0.5, s.S * sc + 0.5, V.W, V.H)); c.restore(); }
+    c.save(); c.globalAlpha = layer === 'deep' ? REMC[V.land].alpha : C[layer] * (layer === 'far' && remOn() ? 1.25 : 1);   /* v540 ST: (the statues solid: the haze is painted into the field itself) */ farEach(V, layer, (x, y, sc) => blitPart(c, s.cv, x, y, s.S * sc + 0.5, s.S * sc + 0.5, V.W, V.H)); c.restore(); }
   // the fields' lights on the GPU: visors (brighter in a flash), reactors, joints, neon signs buzzing, beacons blinking, searchlights sweeping
   function farLight(Q, V, lf, t, fl) { const C = FARC[V.land]; if (!C) return; const on = (X, Y, m) => X > -m && Y > -m && X < V.W + m && Y < V.H + m;
     for (const layer of lf ? ['far'] : ['far', 'near']) { const s = CACHE.get(`far|${V.land}|${layer}|${farP(V, layer)}|${remOn() ? 1 : 0}`); if (!s) continue;

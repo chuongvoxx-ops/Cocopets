@@ -46,7 +46,7 @@
 
   /* ---- the war machines ---- */
   Object.assign(MON, {
-    warmech: { name: 'War mech', from: 999, hp: 2100, spd: 0.8, r: 1.3, dmg: 26, xp: 46, coin: 2.4, color: '#4E5668', bio: ['wreckfield', 'coolant', 'engineheart'], tip: 'A giant walking war machine. It fires a missile salvo onto shown circles round you, and an arm cannon along a shown line. Its armour is thick: lead it into charge cells.', kit: [] },
+    warmech: { name: 'War mech', from: 999, hp: 1260,   /* v540 MP: 40% less (the user, 2026-12-15: "Reduce the hp of these big tech enemies by 40%"); before: 2100 */ spd: 0.8, r: 1.3, dmg: 26, xp: 46, coin: 2.4, color: '#4E5668', bio: ['wreckfield', 'coolant', 'engineheart'], tip: 'A giant walking war machine. It fires a missile salvo onto shown circles round you, and an arm cannon along a shown line. Its armour is thick: lead it into charge cells.', kit: [] },
     mechhound: { name: 'Mech hound', from: 999, hp: 460, spd: 2.5, r: 0.62, dmg: 18, xp: 18, coin: 1, color: '#5A6278', bio: ['wreckfield', 'coolant', 'engineheart'], tip: 'A steel hound with a blade along its spine. It circles you, then pounces onto a shown circle.', kit: [] },
     mechegg: { name: 'Engine egg', from: 999, hp: 300, spd: 0, r: 0.75, dmg: 0, xp: 6, coin: 0.4, color: '#3A3240', bio: ['engineheart'], still: true, tip: 'Come close and it cracks open: little mechanical crawlers pour out. Break it from a distance first and only a couple escape.', kit: [],
       onDeath(m, X) { hatch(m, X, m.opened ? 0 : 2); } },
@@ -139,7 +139,12 @@
   /* the rift's sections: war machines in every dungeon, eggs in the Engine Heart, and its Rift-touched are mechas */
   const Rf = RIFT_BY_ID.yuggoth; Rf.mechaMinis = true;
   /* v539 MP: the war mech's pictures held at 0.62 of full resolution and drawn scaled up (DunArt.RES, 20c): about 2.6x fewer pixels to bake, keep and draw */
-  if (DunArt.RES) DunArt.RES.warmech = 0.62;
+  if (DunArt.RES) DunArt.RES.warmech = 0.55;
+  /* v540 MP (the user: "whenever they're on screen the frame rate slow to 30 fps"): its pictures overflowed the GPU brood's cap (3 poses x 6 frames x
+     2 facings, and as many again white for a hit) and were let go and baked again over and over, a GPU bake each. Now 3 x 4, one facing
+     (mirrored, 20u6f), held at 0.55, and no white copies: a hit flashes it by drawing the same picture again added on (DunArt.LITEFL, 20b):
+     12 pictures, about a tenth of the pixels */
+  if (DunArt.LITEFL) DunArt.LITEFL.warmech = 1;
   /* war mechs are placed, not rolled: five to ten on a floor, one to a room, never in the first room */
   function mechsExtra(X, self, H) { const M = X.M, rooms = M.rooms.slice(1).sort(() => Math.random() - 0.5), want = 5 + Math.floor(Math.random() * 4), list = [];   /* v539 MP: at most 8 to a dungeon (the user, 2026-12-15: "limit to just 8 on each dungeon"); before: 5..10 */
     for (const rm of rooms.concat(rooms)) { if (list.length >= want) break; const q = X.freeSpot(rm.x + rm.w * (0.3 + Math.random() * 0.4), rm.y + rm.h * (0.3 + Math.random() * 0.4), 1.2); if (!q) continue; const m = X.spawnMon('warmech', q.x, q.y, { pack: 850 + list.length, rift: true }); X.g.total++; list.push(m); }

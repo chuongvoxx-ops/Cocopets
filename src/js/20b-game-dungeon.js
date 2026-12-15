@@ -2419,6 +2419,7 @@ GAMES.dungeon = {
       c.scale(sxk, syk);
       if (m.type === 'wisp' || m.type === 'gremlin' && m.life < 3 && Math.floor(g.t * 10) % 2) c.globalAlpha = m.type === 'wisp' ? 0.85 : 0.5;
       c.drawImage(s.cv, -s.half * k2, -s.half * k2, s.half * 2 * k2, s.half * 2 * k2);
+      if (m.flash > 0 && !m.boss && DunArt.LITEFL && DunArt.LITEFL[m.type]) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6; c.drawImage(s.cv, -s.half * k2, -s.half * k2, s.half * 2 * k2, s.half * 2 * k2); }   /* v540 MP: (a hit's flash: the picture added on, no white copy kept) */
       c.restore();
       if (m.elite) DunArt.crown(c, X, Yg - z - r * 1.05, r * 0.7);
       if (m.shield > 0) { c.save(); c.globalAlpha = 0.35 + 0.2 * (m.shield / m.shieldMax); c.strokeStyle = '#8FE3F0'; c.lineWidth = 2.5; c.beginPath(); c.arc(X, Yg - z, r * 1.3, 0, 6.283); c.stroke(); c.fillStyle = 'rgba(143,227,240,.15)'; c.fill(); c.restore(); }
