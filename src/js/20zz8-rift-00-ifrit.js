@@ -584,6 +584,7 @@ const CAL_IFRIT = (() => {
       { name: 'fallen: a dark inert statue', mem: { P: { frac: 1, kneel: 1, heat: 0, dead: 1 } } }],
     /* ---- the painting ---- */
     paintGround(c, A2) { paintFloor(c, A2); },
+    skyFx(c, W, H, t) { if (typeof CAL !== 'undefined' && CAL.arenaLife) CAL.arenaLife(c, W, H, t, 'river'); },
     sky(c, W, H, t, cam, T) { paintCaldera(c, W, H, T); },
     overlay(c, FX, t, T) { drawOverlay(c, FX, t, T); },
     drawProp(c, FX, p, X, Y, T, t) { drawPropArt(c, FX, p, X, Y, T, t); },
@@ -908,8 +909,8 @@ const CAL_IFRIT = (() => {
     // the floor: hexagonal column tops, each its own shade, dark joints between
     c.save(); c.beginPath(); c.arc(0, 0, R - 0.05, 0, TAU); c.clip();
     c.fillStyle = '#2B2321'; c.fillRect(-R, -R, R * 2, R * 2);
-    const hs = 0.92, hw = hs * Math.sqrt(3);
-    for (let row = -Math.ceil(R / (hs * 1.5)) - 1; row <= Math.ceil(R / (hs * 1.5)) + 1; row++) for (let col = -Math.ceil(R / hw) - 1; col <= Math.ceil(R / hw) + 1; col++) {
+    const hs = 0.92, hw = hs * Math.sqrt(3), grOk = typeof CAL !== 'undefined' && CAL.grFill ? CAL.grFill(c, -R - 1, -R - 1, R + 1, R + 1, 'ash') : false;   /* v516 GR: the lit lava-crust ground (the hex columns where it cannot be had) */
+    if (!grOk) for (let row = -Math.ceil(R / (hs * 1.5)) - 1; row <= Math.ceil(R / (hs * 1.5)) + 1; row++) for (let col = -Math.ceil(R / hw) - 1; col <= Math.ceil(R / hw) + 1; col++) {
       const cx = col * hw + (row & 1 ? hw / 2 : 0), cy = row * hs * 1.5, d = Math.hypot(cx, cy); if (d > R + 1) continue;
       const v = rnd(), warm = rnd(), ash = cy < -R * 0.6 ? 0.06 : 0, base = 50 + v * 22 + ash * 60;
       c.fillStyle = `rgb(${Math.round(base + 6 + warm * 6)},${Math.round(base - 4)},${Math.round(base - 8)})`;
@@ -922,7 +923,7 @@ const CAL_IFRIT = (() => {
     // soot pooled toward the rim, a faint warm sheen toward the moat
     g = c.createRadialGradient(0, 0, R * 0.35, 0, 0, R); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.8, 'rgba(8,3,2,.18)'); g.addColorStop(1, 'rgba(255,90,20,.16)'); c.fillStyle = g; c.fillRect(-R, -R, R * 2, R * 2);
     // a few deep seams of old heat (dim red, thin)
-    for (let i = 0; i < 7; i++) { let a = rnd() * TAU, d = 3 + rnd() * (R - 5), px = Math.cos(a) * d, py = Math.sin(a) * d; c.beginPath(); c.moveTo(px, py); for (let k = 0; k < 7; k++) { a += (rnd() - 0.5) * 1.1; px += Math.cos(a) * 0.7; py += Math.sin(a) * 0.7; c.lineTo(px, py); }
+    for (let i = 0; i < (grOk ? 0 : 7); i++) { let a = rnd() * TAU, d = 3 + rnd() * (R - 5), px = Math.cos(a) * d, py = Math.sin(a) * d; c.beginPath(); c.moveTo(px, py); for (let k = 0; k < 7; k++) { a += (rnd() - 0.5) * 1.1; px += Math.cos(a) * 0.7; py += Math.sin(a) * 0.7; c.lineTo(px, py); }
       c.strokeStyle = 'rgba(60,8,4,.7)'; c.lineWidth = 0.14; c.stroke(); c.strokeStyle = 'rgba(200,50,14,.32)'; c.lineWidth = 0.05; c.stroke(); }
     // the cracked ring round the throne (north), and the growths' scorched feet
     const Ty = -R + 1.25; c.strokeStyle = 'rgba(14,7,6,.85)'; c.lineWidth = 0.55; c.beginPath(); c.arc(0, Ty, 3.6, 0.15, Math.PI - 0.15); c.stroke(); c.strokeStyle = 'rgba(92,76,70,.6)'; c.lineWidth = 0.32; c.beginPath(); c.arc(0, Ty, 3.6, 0.15, Math.PI - 0.15); c.stroke();
@@ -931,11 +932,23 @@ const CAL_IFRIT = (() => {
     for (const w of ARENA.wells({ x: 0, y: 0 })) { g = c.createRadialGradient(w.x, w.y, 0.8, w.x, w.y, 3.2); g.addColorStop(0, 'rgba(190,230,255,.22)'); g.addColorStop(0.55, 'rgba(150,200,240,.08)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(w.x, w.y, 3.2, 0, TAU); c.fill();
       c.strokeStyle = 'rgba(210,240,255,.18)'; c.lineWidth = 0.04; for (let k = 0; k < 9; k++) { const a = k / 9 * TAU + rnd() * 0.3; c.beginPath(); c.moveTo(w.x + Math.cos(a) * 1.2, w.y + Math.sin(a) * 1.2); c.lineTo(w.x + Math.cos(a) * (2.0 + rnd()), w.y + Math.sin(a) * (2.0 + rnd())); c.stroke(); } }
     c.restore();
-    // the rim: a ring of broken basalt blocks, lit orange from the moat below
-    for (let i = 0; i < 64; i++) { const a0 = i / 64 * TAU, a1 = a0 + TAU / 64 * (0.82 + rnd() * 0.1), r0 = R - 0.55 - rnd() * 0.15, r1 = R + 0.08 + rnd() * 0.12;
-      c.beginPath(); c.moveTo(Math.cos(a0) * r0, Math.sin(a0) * r0); c.lineTo(Math.cos(a1) * r0, Math.sin(a1) * r0); c.lineTo(Math.cos(a1) * r1, Math.sin(a1) * r1); c.lineTo(Math.cos(a0) * r1, Math.sin(a0) * r1); c.closePath();
-      const sh = 38 + rnd() * 16; c.fillStyle = `rgb(${sh + 8},${sh},${sh - 4})`; c.fill(); c.strokeStyle = 'rgba(10,4,3,.85)'; c.lineWidth = 0.06; c.stroke();
-      c.strokeStyle = 'rgba(255,120,40,.45)'; c.lineWidth = 0.06; c.beginPath(); c.moveTo(Math.cos(a0) * r1, Math.sin(a0) * r1); c.lineTo(Math.cos(a1) * r1, Math.sin(a1) * r1); c.stroke(); } }
+    /* the rim: a ring of broken basalt blocks, lit orange from the moat below. v516 GR (the user: "The edges on most of rift 0
+       rocks and platforms are very straight, I need them to be jagged, pointy and chaotic and organic"): each block a
+       chunk of broken lava rock, its outer face splintered into points, faceted (a lit face, a shaded one), the moat's
+       light on its outer edge; the chunks overlap a little, so the ring never shows a straight line */
+    for (let i = 0; i < 58; i++) { const a0 = i / 58 * TAU + (rnd() - 0.5) * 0.03, a1 = a0 + TAU / 58 * (1.05 + rnd() * 0.25), r0 = R - 0.5 - rnd() * 0.3, r1 = R + 0.05 + rnd() * 0.2, n = 2 + Math.floor(rnd() * 3), pts = [];
+      const P2 = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
+      pts.push(P2(a0, r0 + rnd() * 0.12)); for (let k = 1; k < 3; k++) pts.push(P2(lerp(a0, a1, k / 3), r0 - rnd() * 0.14)); pts.push(P2(a1, r0 + rnd() * 0.12));
+      pts.push(P2(a1 + 0.004, lerp(r0, r1, 0.5 + rnd() * 0.3)));
+      for (let k = n; k >= 1; k--) { const u = (k - 0.5) / n, am = lerp(a0, a1, u); pts.push(P2(am + (rnd() - 0.5) * 0.02, r1 + 0.18 + rnd() * 0.42)); pts.push(P2(lerp(a0, a1, (k - 1) / n) + 0.006, r1 - rnd() * 0.12)); }
+      pts.push(P2(a0 - 0.004, lerp(r0, r1, 0.4 + rnd() * 0.3)));
+      const am = (a0 + a1) / 2, cx = Math.cos(am) * (r0 + r1) / 2, cy = Math.sin(am) * (r0 + r1) / 2, sh = 34 + rnd() * 18;
+      c.beginPath(); pts.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath();
+      const lg = c.createLinearGradient(cx - 0.5, cy - 0.5, cx + 0.5, cy + 0.5); lg.addColorStop(0, `rgb(${sh + 14},${sh + 6},${sh + 2})`); lg.addColorStop(0.55, `rgb(${sh},${sh - 6},${sh - 9})`); lg.addColorStop(1, `rgb(${sh - 16},${sh - 20},${sh - 22})`); c.fillStyle = lg; c.fill();
+      c.strokeStyle = 'rgba(8,3,2,.85)'; c.lineWidth = 0.05; c.stroke();
+      // a facet ridge across the chunk, and the moat's light on its outer points
+      c.strokeStyle = 'rgba(255,225,200,.12)'; c.lineWidth = 0.035; c.beginPath(); c.moveTo(pts[1][0], pts[1][1]); c.lineTo(pts[5][0], pts[5][1]); c.stroke();
+      c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(255,${100 + Math.floor(rnd() * 40)},40,.4)`; c.lineWidth = 0.05; c.beginPath(); for (let k = 4; k < pts.length - 1; k++) { const p = pts[k]; k > 4 ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); } c.stroke(); c.restore(); } }
   /* ---- the caldera beyond (a still backdrop): the crater's walls, its smoke, the glow of the lava far below ---- */
   function paintCaldera(c, W, H, T) { const rnd = mulb(31);
     let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#120605'); g.addColorStop(0.45, '#2A0B06'); g.addColorStop(0.8, '#4A1408'); g.addColorStop(1, '#1A0604'); c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -950,6 +963,24 @@ const CAL_IFRIT = (() => {
   /* ---- over the ground every frame: the moat's flowing light, the lavafalls down the caldera walls (north), the lava
      climbing the walls during Hellfire, distant eruptions; all of it outside the platform, never over its floor ---- */
   const FALLS = [-2.55, -2.1, -1.72, -1.4, -1.0, -0.6, 2.4, 0.75];
+  /* v516: the lavafalls' two sprites, made once: the stream's soft body (its three bands of heat, feathered at the
+     sides, deepening toward the foot) and the bright threads that pour down its middle (repeating top to bottom) */
+  let FALL_S = null;
+  function fallSprites() { if (FALL_S !== null) return FALL_S; FALL_S = false;
+    try { const ss = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+      const mk = (w, h, fn) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); if (!g) return null; const im = g.createImageData(w, h), d = im.data;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = fn((x + 0.5) / w * 2 - 1, (y + 0.5) / h), a = Math.min(1, Math.max(q[0], q[1], q[2]) / 255); if (a <= 0.002) continue; const j = (y * w + x) * 4; d[j] = q[0] / a; d[j + 1] = q[1] / a; d[j + 2] = q[2] / a; d[j + 3] = a * 255; }
+        g.putImageData(im, 0, 0); return cv; };
+      const BANDS = [[1, 0, 0.16, [255, 60, 10], [255, 90, 20]], [0.625, 0.25, 0.5, [255, 110, 30], [255, 150, 50]], [0.26, 0.35, 0.8, [255, 190, 90], [255, 236, 170]]];
+      const body = mk(40, 192, (u, v) => { const q = [0, 0, 0], au = Math.abs(u), ft = 1 - ss(0.9, 1, v) * 0.6;
+        for (const [hw, a0, a1, c0, c1] of BANDS) { const am = (a0 + a1) / 2, al = (v < 0.6 ? a0 + (am - a0) * v / 0.6 : am + (a1 - am) * (v - 0.6) / 0.4) * (1 - ss(hw * 0.25, hw, au)) * ft;
+          for (let k = 0; k < 3; k++) q[k] += (c0[k] + (c1[k] - c0[k]) * v) * al; }
+        return q; });
+      const streak = mk(24, 96, (u, v) => { const f = 1 - ss(0.12, 0.75, Math.abs(u)), P2 = Math.PI * 2;
+        const s1 = Math.pow(Math.max(0, Math.sin(P2 * (2 * v + 0.35 * Math.sin(u * 9)))), 6), s2 = Math.pow(Math.max(0, Math.sin(P2 * (3 * v + 0.5 * Math.cos(u * 7 + 1) + 0.3))), 8) * 0.7, s3 = Math.pow(Math.max(0, Math.sin(P2 * (v + 0.2 * Math.sin(u * 5 + 2) + 0.6))), 10) * 0.5;
+        const k = (s1 + s2 + s3) * f * 0.75; return [255 * k, 236 * k, 180 * k]; });
+      if (body && streak) FALL_S = { body, streak }; } catch (e) { FALL_S = false; }
+    return FALL_S; }
   function drawOverlay(c, FX, t, T) { const C = FX.C, M = FX.mem || {}, calm = M.calm || 0, climb = M.climb || 0, X0 = FX.sx(C.x), Y0 = FX.sy(C.y), R = C.R * T, cv = c.canvas, m0 = c.getTransform(), W = cv.width / (m0.a || 1), H = cv.height / (m0.d || 1), sx0 = -m0.e / (m0.a || 1), sy0 = -m0.f / (m0.d || 1);
     const lf = lowFx(), act = 1 - 0.7 * calm;
     c.save(); c.beginPath(); c.rect(sx0 - 10, sy0 - 10, W + 20, H + 20); c.arc(X0, Y0, R - 2, 0, TAU, true); c.clip('evenodd');
@@ -963,11 +994,19 @@ const CAL_IFRIT = (() => {
     // the lavafalls: streams pouring down the walls behind the north rim into the moat
     for (let i = 0; i < FALLS.length; i++) { const a = FALLS[i], bx = X0 + Math.cos(a) * (R + T * 1.1), by = Y0 + Math.sin(a) * (R + T * 1.1); if (by > Y0 - R * 0.1) continue; const top = Math.min(sy0 - 10, by - T * 30), w = T * (0.55 + 0.25 * (i % 3)) * (1 + 0.6 * climb);
       if (bx < sx0 - w * 3 || bx > sx0 + W + w * 3 || by < sy0 - 20) continue;
-      const L = by - top, sh = (y, k) => Math.sin(y * 0.02 + t * 1.3 + i * 2) * w * 0.12 * k;
+      const L = by - top, sh = (y, k) => Math.sin(y * 0.02 + t * 1.3 + i * 2) * w * 0.12 * k, FS = fallSprites();
+      if (FS) {   // (v516: the streams as soft, feathered light, a sprite drawn in slices that sway, with bright threads pouring down it)
+        const SL = lf ? 8 : 20, B = FS.body, Sk = FS.streak, aa = Math.min(1, act + 0.45 * climb), bh = B.height / SL, Lr = T * 8, sp = (60 + i * 7) * (1 - 0.6 * calm), off = ((t * sp) % Lr + Lr) % Lr, sa = 0.6 * act + 0.3 * climb, SH = Sk.height;
+        for (let k = 0; k < SL; k++) { const y0 = top + L * k / SL, y1 = top + L * (k + 1) / SL, hh = y1 - y0 + 0.75, x = bx + sh((y0 + y1) / 2, 1), tp = 0.35 + 0.65 * (k + 0.5) / SL, wf = w * 2 * tp;
+          c.globalAlpha = aa; c.drawImage(B, 0, bh * k, B.width, bh, x - wf / 2, y0, wf, hh);
+          if (!lf) { const ws = w * 1.1 * tp; let p = ((((y0 - top - off) / Lr) % 1) + 1) % 1, yy = y0, left = hh; c.globalAlpha = sa;
+            while (left > 0.5) { const n = Math.min(left, (1 - p) * Lr); c.drawImage(Sk, 0, p * SH, Sk.width, Math.max(0.5, n / Lr * SH), x - ws / 2, yy, ws, n); yy += n; left -= n; p = 0; } } }
+        c.globalAlpha = 1;
+      } else {
       for (const [kw, a0, a1, c0, c1] of [[1.6, 0.0, 0.16, '255,60,10', '255,90,20'], [1.0, 0.25, 0.5, '255,110,30', '255,150,50'], [0.42, 0.35, 0.8, '255,190,90', '255,236,170']]) {
         const g = c.createLinearGradient(0, top, 0, by); g.addColorStop(0, `rgba(${c0},${a0 * act})`); g.addColorStop(0.6, `rgba(${c0},${(a0 + a1) / 2 * act + 0.2 * climb})`); g.addColorStop(1, `rgba(${c1},${a1 * act + 0.3 * climb})`); c.fillStyle = g;
         c.beginPath(); for (let k = 0; k <= 10; k++) { const y = top + L * k / 10, ww = w * kw * (0.35 + 0.65 * k / 10) / 2; c.lineTo(bx - ww + sh(y, 1), y); } for (let k = 10; k >= 0; k--) { const y = top + L * k / 10, ww = w * kw * (0.35 + 0.65 * k / 10) / 2; c.lineTo(bx + ww + sh(y, 1), y); } c.closePath(); c.fill(); }
-      if (!lf) { c.fillStyle = `rgba(255,236,180,${0.3 * act})`; for (let k = 0; k < 5; k++) { const y = top + (((t * (60 + i * 7) * (1 - 0.6 * calm) + k * 97 + i * 31) % (L + 60)) + (L + 60)) % (L + 60), ww = w * (0.35 + 0.65 * (y - top) / L) * 0.18; c.fillRect(bx - ww + sh(y, 1), y, ww * 2, T * 0.8); } }
+      if (!lf) { c.fillStyle = `rgba(255,236,180,${0.3 * act})`; for (let k = 0; k < 5; k++) { const y = top + (((t * (60 + i * 7) * (1 - 0.6 * calm) + k * 97 + i * 31) % (L + 60)) + (L + 60)) % (L + 60), ww = w * (0.35 + 0.65 * (y - top) / L) * 0.18; c.fillRect(bx - ww + sh(y, 1), y, ww * 2, T * 0.8); } } }
       gl2(c, bx, by, T * 2.2 * (1 + climb), '#FF6A1E', (0.35 + 0.2 * pul) * act + 0.3 * climb); }
     // distant eruptions: a burst of light and a fountain beyond the rim now and then
     if (!lf && calm < 0.5) { const per = 6.5, k0 = Math.floor(t / per), u = (t / per) % 1; if (u < 0.45) { const r2 = mulb(k0 * 13 + 7), a = -Math.PI * (0.15 + 0.7 * r2()), ex = X0 + Math.cos(a) * (R + T * 6), ey = Y0 + Math.sin(a) * (R + T * 6), e = Math.sin(u / 0.45 * Math.PI);

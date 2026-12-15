@@ -491,6 +491,7 @@ const CALFLAN = (() => {
     propKeep: { every: 20, box: p => [-2.2 * p.s, -5.6 * p.s, 2.2 * p.s, 0.8 * p.s] },
     drawProp(c, FX, p, X, Y, T) { if (typeof DunWorld !== 'undefined' && DunWorld.PROPS && DunWorld.PROPS[p.kind] && p.kind !== 'column') { c.translate(X, Y); DunWorld.PROPS[p.kind](c, T * p.s, p.v); return; } if (p.kind === 'column') basaltColumn(c, X, Y, T * p.s, p.v); else blackCrystal(c, X, Y, T * p.s, p.v, FX.S ? FX.S.t : 0); },
     paintGround(c, A2) { paintPit(c, A2); },
+    skyFx(c, W, H, t) { if (typeof CAL !== 'undefined' && CAL.arenaLife) CAL.arenaLife(c, W, H, t, 'crust'); },
     sky(c, W, H, t, cam, T) { if (typeof CAL !== 'undefined' && CAL.paintSky) CAL.paintSky(c, W, H, T); else paintCaldera(c, W, H, T); },
     overlay(c, FX, t, T) { const M = FX.mem, A = (M && M.A) || arenaOf(FX); drawRim(c, FX, t, T); if (M && M.marks) drawMarks(c, FX, M, T, t); if (A) drawZones(c, FX, A, T, t); },
     init(FX) { const M = FX.mem, m = FX.m; m.noTouch = true; m.act = 'enter'; m.touchK = 0.8;

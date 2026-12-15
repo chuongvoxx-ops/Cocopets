@@ -452,6 +452,7 @@ const CALBOMB_FIGHT = (() => {
         c.save(); if (behind) c.globalAlpha = 0.55; drawShelter(c, FX, p, T, t); c.restore(); void v; return; } drawRimProp(c, FX, p, X, Y, T); },
     drawPropLive(c, FX, p, X, Y, T, t) { if (p.kind !== 'shelter') drawRimLive(c, FX, p, X, Y, T, t); },
     paintGround(c, A) { paintGround(c, A); },
+    skyFx(c, W, H, t) { if (typeof CAL !== 'undefined' && CAL.arenaLife) CAL.arenaLife(c, W, H, t, 'ice'); },
     sky(c, W, H, t, cam, T) { paintSky(c, W, H, t, cam, T); },
     overlay(c, FX, t, T) { overlay(c, FX, t, T); },
     init(FX) { const m = FX.m, M = FX.mem; m.noTouch = true; m.r = 2.6;

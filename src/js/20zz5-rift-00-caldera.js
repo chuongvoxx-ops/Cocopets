@@ -385,6 +385,99 @@ CAL.bossMake = CAL.bossMake || {};
     paint(c, S, R) { const cv = document.createElement('canvas'); cv.width = cv.height = S; src.paint(cv.getContext('2d'), S, R); wrapBlur(cv, S, FAR.r, FAR.passes); c.save(); c.imageSmoothingEnabled = true; c.drawImage(cv, 0, 0, S, S); c.restore(); } }; }
   const farHaze = (c, o, col) => { if (FAR.off || !FAR.here) return; c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = col; c.fillRect(0, 0, o.W, o.H); c.restore(); };
   farGap('calderalava'); farGap('calderaflow'); CAL.FAR = FAR;
+  /* v516 LB (the user: "Polish up the background on all stages in this rift. I need it more animating and Alive, it looks very
+     dead at the moment", and the lava "like in rift 2 and 3"): the lava below is worked out afresh at the screen's own
+     resolution (it was a 128 px tile enlarged, which read soft and cartoonish, a stained-glass net of even cells) over a
+     wider tile: plates of crust of many sizes on seams that wander, the seams white-hot at the core, orange, then red, their
+     heat bleeding onto the plates' edges; the plates rough, domed and lit, fine cracks in them glowing faintly, a few
+     plates still molten under a wrinkled skin. Over it, life: bubbles that swell and burst (each with a flash and a ring),
+     embers rising, smoke drifting across, slow pulses of heat. All of it a few sprites a frame; less of it on lowFx */
+  const LBM = { crust: { G: 9, sw: 1.5, heat: 5.5, mol: 0.9, rough: 1, c0: [30, 16, 13], c1: [62, 34, 26], hot: [255, 92, 22], core: [255, 236, 160], lip: [255, 150, 40] },
+    ice: { G: 8, sw: 1.2, heat: 3.2, mol: 0.95, rough: 1, c0: [70, 86, 104], c1: [170, 196, 220], hot: [255, 110, 40], core: [255, 230, 170], lip: [255, 170, 90], ice: true },
+    river: { G: 6, sw: 3.4, heat: 8, mol: 0.78, rough: 0.8, c0: [22, 9, 12], c1: [52, 22, 26], hot: [255, 74, 30], core: [255, 222, 150], lip: [255, 120, 50] } };
+  const lbH = (x, y, s) => { let n = (x * 374761393 + y * 668265263 + s * 982451653) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const lbVn = (x, y, p, s) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), X0 = ((xi % p) + p) % p, Y0 = ((yi % p) + p) % p, X1 = (X0 + 1) % p, Y1 = (Y0 + 1) % p;
+    const a = lbH(X0, Y0, s), b = lbH(X1, Y0, s), c2 = lbH(X0, Y1, s), d = lbH(X1, Y1, s); return a + (b - a) * u + (c2 - a) * v + (a - b - c2 + d) * u * v; };
+  const lbFb = (x, y, p, s) => lbVn(x, y, p, s) * 0.5 + lbVn(x * 2, y * 2, p * 2, s + 5) * 0.3 + lbVn(x * 4, y * 4, p * 4, s + 9) * 0.2;
+  const LBV = { d1: 0, d2: 0, id: 0 };
+  function lbCell(x, y, G, s) { const xi = Math.floor(x), yi = Math.floor(y); let d1 = 9, d2 = 9, id = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const cx = xi + i, cy = yi + j, wx = ((cx % G) + G) % G, wy = ((cy % G) + G) % G, px = cx + 0.1 + 0.8 * lbH(wx, wy, s), py = cy + 0.1 + 0.8 * lbH(wx, wy, s + 1), dd = (x - px) * (x - px) + (y - py) * (y - py);
+      if (dd < d1) { d2 = d1; d1 = dd; id = wy * G + wx; } else if (dd < d2) d2 = dd; }
+    LBV.d1 = Math.sqrt(d1); LBV.d2 = Math.sqrt(d2); LBV.id = id; return LBV; }
+  const lbSs = (a, b, v) => { const u = Math.min(1, Math.max(0, (v - a) / (b - a))); return u * u * (3 - 2 * u); };
+  const LB_L = 256;   // (the tile's size in screen px: about five tiles of the floor across)
+  function lbTile(mode, N) { const Mo = LBM[mode] || LBM.crust, G = Mo.G, sc = LB_L / G, cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d'), img = c.createImageData(N, N), d = img.data;
+    const E = new Float32Array(N * N), HT = new Float32Array(N * N), K = N / LB_L, s0 = mode === 'ice' ? 31 : mode === 'river' ? 61 : 11;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N * G, v = y / N * G, wu = u + 0.42 * (lbVn(u * 1.3, v * 1.3, Math.round(G * 1.3) || 1, s0) - 0.5) + 0.14 * (lbVn(u * 4, v * 4, G * 4, s0 + 3) - 0.5), wv = v + 0.42 * (lbVn(u * 1.3 + 5, v * 1.3, Math.round(G * 1.3) || 1, s0 + 1) - 0.5) + 0.14 * (lbVn(u * 4 + 2, v * 4, G * 4, s0 + 4) - 0.5);
+      const C1 = lbCell(wu, wv, G, s0 + 7), e = (C1.d2 - C1.d1) * sc, id = C1.id, mol = lbH(id, 3, s0 + 9) > Mo.mol, w = Mo.sw * (0.45 + 1.1 * lbVn(u * 2, v * 2, G * 2, s0 + 11)) * (lbH(id, 4, s0 + 13) < 0.3 ? 1.6 : 1);
+      const C2 = lbCell(wu * 3.1 + 0.3, wv * 3.1 + 0.7, G * 3, s0 + 15), e2 = (C2.d2 - C2.d1) * sc / 3.1, rough = lbFb(u * 3, v * 3, G * 3, s0 + 17), fine = lbVn(u * 14, v * 14, G * 14, s0 + 19);
+      const i = y * N + x; E[i] = mol ? -1 : e / w; HT[i] = mol ? 0.2 + 0.3 * rough : Math.min(1, e / (w * 4)) * 0.7 + 0.25 * rough + 0.06 * fine - (e2 < 0.6 ? 0.15 * (1 - e2 / 0.6) : 0);
+      d[i * 4] = Math.min(255, e2 * 60); d[i * 4 + 1] = rough * 255; d[i * 4 + 2] = fine * 255; d[i * 4 + 3] = mol ? Math.round(lbFb(u * 2.2 + 7, v * 2.2, Math.round(G * 2.2) || 1, s0 + 21) * 255) : 0; }
+    const lx = -0.6, ly = -0.7, km = 1.6 * K;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, q = i * 4, e = E[i], e2 = d[q] / 60, rough = d[q + 1] / 255, fine = d[q + 2] / 255, ma = d[q + 3] / 255;
+      let r, g, b;
+      if (e < 0) { /* a plate still molten: bright, under a wrinkled darker skin */ const sk = lbSs(0.42, 0.62, ma) * (0.6 + 0.4 * fine), t2 = 0.75 + 0.25 * rough; r = lerp(Mo.lip[0], Mo.hot[0] * 0.45, sk) * t2; g = lerp(Mo.lip[1] * 0.9, Mo.hot[1] * 0.3, sk) * t2; b = lerp(Mo.lip[2], Mo.hot[2] * 0.4, sk) * t2; if (ma < 0.3) { const f = 1 - ma / 0.3; r = lerp(r, Mo.core[0], f * 0.6); g = lerp(g, Mo.core[1], f * 0.6); b = lerp(b, Mo.core[2], f * 0.6); } }
+      else { const xl = x > 0 ? i - 1 : i + N - 1, yu = y > 0 ? i - N : i + N * (N - 1), xr = x < N - 1 ? i + 1 : i - N + 1, yd = y < N - 1 ? i + N : i - N * (N - 1), hx = (HT[xr] - HT[xl]) * km * 4, hy = (HT[yd] - HT[yu]) * km * 4, l = Math.hypot(hx, hy, 1), lit = Math.max(0, (-hx * lx - hy * ly + 0.55) / l);
+        const t2 = (0.55 + 0.6 * rough) * (0.55 + 0.75 * lit) * (fine > 0.8 ? 0.8 : 1);
+        r = lerp(Mo.c0[0], Mo.c1[0], rough) * t2; g = lerp(Mo.c0[1], Mo.c1[1], rough) * t2; b = lerp(Mo.c0[2], Mo.c1[2], rough) * t2;
+        if (Mo.ice && rough > 0.62) { const f = (rough - 0.62) * 2; r = lerp(r, 236, f * 0.4); g = lerp(g, 246, f * 0.4); b = lerp(b, 255, f * 0.4); }
+        const heat = Math.exp(-e * Mo.sw / Mo.heat * 1.8), core = Math.exp(-e * e * 1.6), lipk = Math.exp(-e * 0.9);
+        r += Mo.hot[0] * heat * 0.55; g += Mo.hot[1] * heat * 0.4; b += Mo.hot[2] * heat * 0.3;
+        r = lerp(r, Mo.lip[0], lipk * 0.85); g = lerp(g, Mo.lip[1], lipk * 0.85); b = lerp(b, Mo.lip[2], lipk * 0.85);
+        r = lerp(r, Mo.core[0], core); g = lerp(g, Mo.core[1], core); b = lerp(b, Mo.core[2], core);
+        if (e2 < 0.5 && e > 2.5) { const f = (1 - e2 / 0.5) * 0.55; r = lerp(r, 8, f * 0.6) + Mo.hot[0] * f * 0.35 * heat * 3; g = lerp(g, 4, f * 0.6) + Mo.hot[1] * f * 0.15; b = lerp(b, 3, f * 0.6); } }
+      d[q] = r > 255 ? 255 : r; d[q + 1] = g > 255 ? 255 : g; d[q + 2] = b > 255 ? 255 : b; d[q + 3] = 255; }
+    c.putImageData(img, 0, 0); return cv; }
+  const LBP = new Map();
+  function lbPat(c, mode, k, far) { const N = Math.min(lowFx() ? 512 : 768, Math.max(128, Math.round(LB_L * k))), key = mode + (far ? 'F' : '') + '@' + N; let p = LBP.get(key); if (p) return p;
+    let cv; try { cv = lbTile(mode, N); if (far) wrapBlur(cv, N, Math.max(1, Math.round(2 * N / LB_L)), 3); } catch (e) { return null; }
+    p = { pat: c.createPattern(cv, 'repeat'), N, k: N / LB_L }; LBP.set(key, p); if (LBP.size > 6) LBP.delete(LBP.keys().next().value); return p; }
+  const pinP = (c, p, e, f) => { try { const M = c.getTransform(); if (p.pat.setTransform) p.pat.setTransform(new DOMMatrix([1 / p.k, 0, 0, 1 / p.k, e, f])); } catch (e2) {} };
+  /* the sprites of the life on it, made once each */
+  const LBS = new Map();
+  function lbSprite(kind, col) { const key = kind + col; let s = LBS.get(key); if (s) return s; s = document.createElement('canvas'); const n = kind === 'smoke' ? 128 : 64; s.width = s.height = n; const g = s.getContext('2d'), h = n / 2, [r, gg, b] = col;
+    if (kind === 'bub') { let gr = g.createRadialGradient(h * 0.8, h * 0.75, 0, h, h, h * 0.92); gr.addColorStop(0, `rgba(255,246,200,1)`); gr.addColorStop(0.35, `rgba(${r},${gg},${b},1)`); gr.addColorStop(0.78, `rgba(${r * 0.7 | 0},${gg * 0.4 | 0},${b * 0.3 | 0},1)`); gr.addColorStop(0.92, `rgba(${r * 0.3 | 0},${gg * 0.12 | 0},${b * 0.1 | 0},.9)`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(h, h, h, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,240,.7)'; g.beginPath(); g.ellipse(h * 0.72, h * 0.62, h * 0.2, h * 0.11, -0.6, 0, TAU); g.fill(); }
+    else if (kind === 'ring') { g.strokeStyle = `rgba(${r},${gg},${b},1)`; g.lineWidth = n * 0.05; g.beginPath(); g.arc(h, h, h * 0.85, 0, TAU); g.stroke(); g.strokeStyle = `rgba(255,240,200,.6)`; g.lineWidth = n * 0.02; g.beginPath(); g.arc(h, h, h * 0.8, 0, TAU); g.stroke(); }
+    else if (kind === 'smoke') { const gr = g.createRadialGradient(h, h, 0, h, h, h); gr.addColorStop(0, `rgba(${r},${gg},${b},.8)`); gr.addColorStop(0.5, `rgba(${r},${gg},${b},.35)`); gr.addColorStop(1, `rgba(${r},${gg},${b},0)`); g.fillStyle = gr; g.fillRect(0, 0, n, n); }
+    LBS.set(key, s); return s; }
+  const LBC = { crust: { bub: [255, 140, 40], ember: '#FFB060', smoke: [30, 18, 16], heat: '#FF6A1E', n: 1 }, ice: { bub: [255, 150, 70], ember: '#E6F6FF', smoke: [150, 170, 190], heat: '#FF8A3A', n: 0.6 }, river: { bub: [255, 96, 60], ember: '#FF8FB0', smoke: [26, 10, 16], heat: '#FF4A2A', n: 1.2 } };
+  /* life over the lava (screen px; the plane the bubbles sit in moves as the lava's pattern does) */
+  function lbLife(c, o, mode, par, sx, sy) { const { W, H, t, wx, wy } = o, by0 = o.bubY || 0, Lc = LBC[mode] || LBC.crust, lf = lowFx(), ox = -wx * par + sx, oy = -wy * par + sy, CS = 74;
+    c.save();
+    // bubbles: each cell of the lava's plane holds one now and then, swelling, then bursting in a flash and a ring
+    const bs = lbSprite('bub', Lc.bub), rs = lbSprite('ring', Lc.bub), gs = glowSprite(Lc.heat);
+    for (let j = Math.floor(-oy / CS) - 1; j <= Math.floor((H - oy) / CS); j++) for (let i = Math.floor(-ox / CS) - 1; i <= Math.floor((W - ox) / CS); i++) { const h0 = lbH(i, j, 701); if (h0 > 0.42 * Lc.n) continue;
+      const pr = 2.6 + 4.2 * lbH(i, j, 703), u = ((t + lbH(i, j, 705) * pr) % pr) / pr, cx = ox + (i + 0.2 + 0.6 * lbH(i, j, 707)) * CS, cy = oy + (j + 0.2 + 0.6 * lbH(i, j, 709)) * CS, rm = 3 + 7 * lbH(i, j, 711);
+      if (cx < -30 || cy < by0 - 30 || cx > W + 30 || cy > H + 30 || u > 0.92) continue;
+      if (u < 0.7) { const g2 = u / 0.7, r = rm * Math.sqrt(g2); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.25 + 0.65 * g2; c.drawImage(bs, cx - r, cy - r, r * 2, r * 2); }
+      else { const f = (u - 0.7) / 0.22, r = rm * (1 + f * 1.8); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - f) * 0.9; c.drawImage(gs, cx - r * 1.6, cy - r * 1.6, r * 3.2, r * 3.2); if (!lf) { c.globalAlpha = (1 - f) * 0.7; c.drawImage(rs, cx - r, cy - r, r * 2, r * 2);
+        for (let s = 0; s < 3; s++) { const a = lbH(i, j, 713 + s) * TAU, dd = r * (0.8 + f * 1.6), z = r * 1.2 * f * (1 - f) * 2.5, q = 1.2 + lbH(i, s, 717) * 1.4; c.drawImage(gs, cx + Math.cos(a) * dd - q * 2, cy + Math.sin(a) * dd * 0.6 - z - q * 2, q * 4, q * 4); } } } }
+    // slow pulses of heat: soft swells of light passing under the crust
+    c.globalCompositeOperation = 'lighter';
+    if (!lf) for (let k = 0; k < 2; k++) { const pr = 7 + k * 3, u = ((t / pr + k * 0.37) % 1), x = ((ox * 0.9 + k * 337 + t * (6 + k * 3)) % (W + 400) + W + 400) % (W + 400) - 200, y = ((oy * 0.9 + k * 211 + H * 0.3 * k) % (H + 400) + H + 400) % (H + 400) - 200, r = Math.max(W, H) * (0.17 + 0.06 * k);
+      c.globalAlpha = 0.2 * Math.sin(u * Math.PI); c.drawImage(gs, x - r, y - r, r * 2, r * 2); }
+    // embers (snow-white sparks over the ice) rising, swaying, flickering
+    const es = glowSprite(Lc.ember), ne = Math.round((lf ? 8 : 26) * Lc.n);
+    for (let k = 0; k < ne; k++) { const sp = 22 + 30 * lbH(k, 1, 721), Lh = H + 60, y = H + 30 - ((t * sp + lbH(k, 2, 723) * Lh) % Lh), x = (((lbH(k, 3, 725) * (W + 80) - wx * 0.9 + Math.sin(t * (0.6 + lbH(k, 4, 727)) + k) * 18) % (W + 80)) + W + 80) % (W + 80) - 40, q = 1.6 + 2.4 * lbH(k, 5, 729);
+      c.globalAlpha = (0.45 + 0.4 * Math.sin(t * 7 + k * 3)) * Math.min(1, (H + 30 - y) / 120); c.drawImage(es, x - q * 2, y - q * 2, q * 4, q * 4); }
+    // smoke drifting across, slower than the lava (it hangs higher)
+    if (!lf) { c.globalCompositeOperation = 'source-over'; const ss2 = lbSprite('smoke', Lc.smoke); for (let k = 0; k < 2; k++) { const r = Math.max(W, H) * (0.3 + 0.08 * k), span = W + r * 2, x = (((t * (9 + k * 4) - wx * (0.75 + k * 0.05) + k * 513) % span) + span) % span - r, y = H * (0.2 + 0.32 * k) + Math.sin(t * 0.13 + k * 2) * H * 0.08 - ((wy * 0.75) % (H * 1.5));
+      c.globalAlpha = 0.24 + 0.08 * Math.sin(t * 0.21 + k); c.drawImage(ss2, x - r, ((y % (H + r * 2)) + H + r * 2) % (H + r * 2) - r, r * 2, r * 1.4); } }
+    c.restore(); }
+  /* the backdrops themselves: the new lava under the old flow layer and glow, then the life; the old tile where the new
+     cannot be made */
+  function lbBack(name, mode, flowA, flowSp, sp) { const old = GAP_EXT[name] && GAP_EXT[name].back; if (!old) return;
+    GAP_EXT[name].back = function (c, o) { const far = name === 'calderalava' && FAR.here && !FAR.off, par = far ? FAR.par : 0.94, sx = o.W / 2 + o.t * sp[0], sy = o.H / 2 + o.t * sp[1], P0 = window.__LB_OFF ? null : lbPat(c, mode, o.k, far);
+      if (!P0) return old.call(this, c, o);
+      const P = o.P; pinP(c, P0, P.x(-o.wx * par + sx) - 0, P.y(-o.wy * par + sy)); c.fillStyle = P0.pat; c.fillRect(0, 0, o.W, o.H);
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = lowFx() ? flowA * 0.7 : flowA * (1 + 0.45 * Math.sin(o.t * 1.3)); o.pat(o.pattern(far ? 'calderaflowfar' : 'calderaflow', o.k), far ? FAR.par + 0.03 : 0.97, o.W / 2 - o.t * flowSp[0], o.H / 2 + o.t * flowSp[1]); c.restore();
+      lbLife(c, o, mode, par, sx, sy); if (name === 'calderalava') farHaze(c, o, 'rgba(46,14,8,.16)'); }; }
+  lbBack('calderalava', 'crust', 0.2, [5, 3], [2.4, 1.2]);
+  CAL.lbBack = lbBack; CAL.lbLife = lbLife; CAL.lbPat = lbPat;
+  /* v516 LB: the boss arenas' backdrop is painted once and held still; this is the life drawn over it each frame (screen,
+     under the platform): heat moving through the haze, smoke, embers, and bubbles in the lava along the bottom */
+  CAL.arenaLife = (c, W, H, t, mode) => { if (window.__LB_OFF) return; try { lbLife(c, { W, H, t, wx: 0, wy: 0, bubY: H * 0.56 }, mode || 'crust', 0, 0, 0); } catch (e) { } };
   /* (v388) the caldera's props break into their own element's residue (they were all 'Rubble' / gold before) */
   if (typeof PROP_EL !== 'undefined') Object.assign(PROP_EL, { lavafall: 'fire', forge: 'fire', vessel: 'fire', furnaceidol: 'fire', idol: 'fire', ashmound: 'fire', basaltcol: 'gold', anvil: 'gold', chains: 'gold', metalring: 'gold',
     blackcrystal: 'shadow', bigcrystal: 'shadow', glassspire: 'shadow', slabhang: 'shadow', magmaglass: 'fire',
@@ -1190,6 +1283,90 @@ CAL.bossMake = CAL.bossMake || {};
   ROOM_SHAPES.rimeforge = ['rect', 'oval', 'rect', 'islands']; ROOM_SHAPES.glassheart = ['cave', 'oval', 'islands', 'oval']; BOSS_ARENA.rimeforge = BOSS_ARENA.glassheart = 'oval';
   if (typeof DECALS !== 'undefined') { DECALS.rimeforge = [['calslag', 0.03], ['calsoot', 0.03], ['calash', 0.03]]; DECALS.glassheart = [['calvein', 0.06], ['calglass', 0.05], ['calcoal', 0.02]]; }
   Object.assign(PULSERS, { crystalforest: 1.6, magmaglass: 0.8 });
+  lbBack('rimelava', 'ice', 0.13, [3, 2], [1.4, 0.7]); lbBack('heartlava', 'river', 0.28, [8, 4], [4.5, 2.2]);   // v516 LB
+  /* v516 GR (the user: "Fix up the textures on the ground aswell I need them to be more realistic and better like in rift 2
+     and 3"): the Ashen Hollows, the Caldera, the Heartward Descent, the Rimebound Forge and the Glass Heart lay their ground
+     from a lit, wrapping texture (Rift 03's way, DUNE_PROPS' textures: a height field shaded per pixel once, 6 x 6 tiles,
+     then one drawImage a tile) in place of the flat hex lattice drawn in vectors. Cooled lava crust in broken plates, the
+     cracks wandering, the plates domed and tilted each its own way, pocked with gas holes, rough at the fine scale, ash
+     drifted into the low ground and the joints, a few deep cracks still glowing; the Rimebound Forge's the same rock gone
+     cold, frost and ice in its joints; the Glass Heart's black obsidian, glossy, rippled where it broke, violet veins.
+     World-space washes break up the repeat, and the lava's light (edgeGlow) is laid on as before. Where the textures
+     cannot be had, the old floor is drawn */
+  const GRL = { cal: { a0: [0.08, 0.05, 0.04], a1: [0.05, 0.03, 0.03], e0: [0.06, 0.03, 0.02], e1: [0.26, 0.19, 0.17], k: [1.3, 1.0, 0.8], rim: [0.2, 0.09, 0.04], bo: [0.06, 0.03, 0.01] },
+    calice: { a0: [0.05, 0.06, 0.09], a1: [0.04, 0.05, 0.08], e0: [0.04, 0.05, 0.08], e1: [0.36, 0.44, 0.56], k: [1.1, 1.14, 1.26], rim: [0.1, 0.16, 0.22], bo: [0.02, 0.03, 0.05] },
+    calglass: { a0: [0.05, 0.025, 0.05], a1: [0.03, 0.015, 0.04], e0: [0.03, 0.01, 0.03], e1: [0.26, 0.15, 0.34], k: [1.2, 0.98, 1.12], rim: [0.18, 0.07, 0.16], bo: [0.05, 0.02, 0.04] } };
+  function grFloorFn(kind) { const DP = DUNE_PROPS, K = DP._k, pvn = K.pvn, pfbm = K.pfbm, pcell = K.pcell, M = window.BELPROPS.kit.M, PH = hh, S0 = kind === 'rime' ? 600 : kind === 'glass' ? 700 : 500;
+    const sst = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
+    const set = (r, g, b) => { M.r = r; M.g = g; M.b = b; }, tint = (r, g, b, k) => { M.r = mix(M.r, r, k); M.g = mix(M.g, g, k); M.b = mix(M.b, b, k); };
+    return (x, y, mode) => {
+      // the plates: a big cell lattice (about a tile each) read through a slow warp, so the cracks wander
+      const wx = x + 0.32 * (pvn(x * 1.5, y * 1.5, 9, S0) - 0.5) + 0.12 * (pvn(x * 4, y * 4, 24, S0 + 3) - 0.5), wy = y + 0.32 * (pvn(x * 1.5 + 7.3, y * 1.5, 9, S0 + 1) - 0.5) + 0.12 * (pvn(x * 4 + 2.1, y * 4, 24, S0 + 4) - 0.5);
+      let C = pcell(wx, wy, 6, S0 + 5); const id1 = C.id, g1 = C.d2 - C.d, d1 = C.d, ox1 = C.ox, oy1 = C.oy;
+      C = pcell(wx * 2.5 + 0.37, wy * 2.5 + 0.71, 15, S0 + 7); const id2 = C.id, g2 = (C.d2 - C.d) / 2.5;
+      const w1 = (0.03 + 0.03 * PH(id1, 1, S0 + 9)) * (0.25 + 1.3 * sst(0.25, 0.75, pvn(x * 2.5, y * 2.5, 15, S0 + 8))), crk1 = sst(w1, w1 * 0.25, g1), sub = PH(id1, 2, S0 + 11) < 0.55 && PH(id2, 3, S0 + 13) < 0.7, crk2 = sub ? sst(0.022, 0.006, g2) * (1 - crk1) : 0;
+      const crack = Math.max(crk1, crk2 * 0.7), lip = sst(w1 * 3, w1, g1) * (1 - crk1);
+      const ta = PH(id1, 4, S0 + 15) * 6.283, tilt = (Math.cos(ta) * ox1 + Math.sin(ta) * oy1) * 0.03, dome = sst(0, 0.2, g1), lvl = PH(id1, 5, S0 + 17);
+      const rough = pfbm(x * 7, y * 7, 42, S0 + 19), fine = pvn(x * 26, y * 26, 156, S0 + 21), rd1 = 1 - Math.abs(2 * pvn(x * 3.5, y * 3.5, 21, S0 + 41) - 1), rd2 = 1 - Math.abs(2 * pvn(x * 9, y * 9, 54, S0 + 43) - 1);
+      // ropes: the folds of a crust that flowed and set, curved across some plates (pahoehoe), the rest left rough (clinker)
+      const fa = PH(id1, 10, S0 + 45) * 6.283, rope = PH(id1, 11, S0 + 47) < 0.5 ? Math.pow(Math.abs(Math.sin((Math.cos(fa) * ox1 + Math.sin(fa) * oy1) * 26 + 3 * pvn(x * 2, y * 2, 12, S0 + 49) + Math.hypot(ox1, oy1) * 9)), 0.6) : 0, clink = PH(id1, 12, S0 + 51) > 0.7 ? 1 : 0;
+      // gas holes (vesicles): small round pits scattered over the plates
+      C = pcell(x * 9, y * 9, 54, S0 + 23); const vd = C.d, vk = PH(C.id, 6, S0 + 25) < (kind === 'glass' ? 0.06 : 0.16) ? sst(0.1 + 0.22 * PH(C.id, 7, S0 + 26), 0.04, vd) : 0;
+      let h = 0.05 + 0.02 * dome + 0.012 * lvl + tilt - 0.07 * crk1 - 0.03 * crk2 + 0.01 * rough + (kind === 'glass' ? 0.003 : 0.012 + 0.018 * clink) * rd1 + (kind === 'glass' ? 0.001 : 0.005 + 0.008 * clink) * rd2 + 0.004 * fine + 0.005 * rope - 0.016 * vk;
+      if (kind === 'glass') h += 0.002 * Math.sin(d1 * 30 + PH(id1, 7, S0 + 27) * 6) * (1 - dome * 0.6) * sst(0.15, 0.6, pvn(x * 2, y * 2, 12, S0 + 28));   // (conchoidal ripples where the glass broke)
+      // ash (snow on the Rimebound Forge) drifted into the low ground: a level it fills to, soft at its edge
+      const dr = pfbm(x * 0.5, y * 0.5, 3, S0 + 29), ash = kind === 'glass' ? -1 : 0.03 + 0.055 * sst(0.5, 0.82, dr) + 0.004 * fine; let sk = 0;
+      if (ash > h - 0.004) { sk = sst(h - 0.004, h + 0.008, ash); h = mix(h, ash + 0.002 * rough, sk); }
+      if (!mode) return h;
+      const heat = sst(0.44, 0.7, pfbm(x * 0.5 + 3.7, y * 0.5 + 1.3, 3, S0 + 31)), t = 0.72 + 0.3 * rough + 0.2 * rd2 + 0.12 * (lvl - 0.5);
+      if (kind === 'glass') { set(0.04 * t, 0.032 * t, 0.05 * t); M.rg = 0.24; M.cc = 0.4; const mg = sst(0.55, 0.85, pfbm(x * 1.2, y * 1.2, 7.2, S0 + 33));
+        if (mg > 0) { tint(0.09, 0.02, 0.03, mg * 0.7); }   // (dull red where the magma shows through)
+        if (PH(id1, 8, S0 + 35) < 0.18) { set(0.06 * t, 0.048 * t, 0.07 * t); M.rg = 0.34; M.cc = 0.35; } }   // (a plate gone grey and matt)
+      else if (kind === 'rime') { set(0.12 * t, 0.13 * t, 0.155 * t); M.rg = 0.62; M.cc = 0.12; const ox = sst(0.6, 0.85, pfbm(x * 1.4 + 5, y * 1.4, 8.4, S0 + 33)); if (ox > 0) tint(0.13, 0.15, 0.18, ox * 0.5); }
+      else { set(0.1 * t, 0.096 * t, 0.1 * t); M.rg = 0.72; M.cc = 0.06; const tv = 0.8 + 0.4 * pfbm(x * 0.8 + 9, y * 0.8, 4.8, S0 + 53); M.r *= tv; M.g *= tv; M.b *= tv; const ox = sst(0.58, 0.86, pfbm(x * 1.4 + 5, y * 1.4, 8.4, S0 + 33)); if (ox > 0) tint(0.15 * t, 0.075 * t, 0.045 * t, ox * 0.6);   // (rust-red oxidised patches)
+        if (heat > 0) tint(0.12 * t, 0.06 * t, 0.045 * t, heat * 0.4); }
+      if (lip > 0) { M.r *= 1 + lip * 0.12; M.g *= 1 + lip * 0.1; M.b *= 1 + lip * 0.1; }
+      if (vk > 0) M.ao *= 1 - vk * 0.55;
+      if (fine > 0.82 && kind !== 'glass') M.ao *= 1 - (fine - 0.82) * 1.5;
+      if (crack > 0) { M.ao *= 1 - crack * 0.7; tint(0.03, 0.025, 0.03, crack * 0.85);
+        const glow = crk1 > 0.3 ? sst(0.3, 1, crk1) * Math.min(1, heat * 1.3) * (PH(id1, 9, S0 + 37) < 0.65 ? 1 : 0.35) : 0;
+        if (kind === 'glass') { const vv = sst(0.5, 1, crk1) * (PH(id1, 9, S0 + 37) < 0.5 ? 1 : 0.25); M.er = 0.6 * vv; M.eg = 0.12 * vv; M.eb = 0.55 * vv; }
+        else if (kind === 'rime') { const ice = sst(0.2, 0.8, crack); set(mix(M.r, 0.24, ice), mix(M.g, 0.42, ice), mix(M.b, 0.58, ice)); M.cc = ice; M.rg = mix(M.rg, 0.12, ice); M.ao = mix(M.ao, 0.85, ice * 0.6); if (glow > 0) { M.er = 0.12 * glow; M.eg = 0.3 * glow; M.eb = 0.42 * glow; } }
+        else if (glow > 0) { M.er = 1.4 * glow; M.eg = 0.48 * glow; M.eb = 0.1 * glow; } }
+      if (kind === 'ash' && crack < 0.3 && heat > 0.2) { const hz = sst(0.2, 1, heat) * sst(w1 * 6, w1, g1) * 0.5; M.er += 0.35 * hz; M.eg += 0.08 * hz; }   // (the crust beside a hot crack glows dull red)
+      if (kind === 'rime' && sk < 0.5) { const fr = sst(0.8, 1.05, rough + 0.25 * rd2) * (1 - crack); if (fr > 0) { tint(0.42, 0.48, 0.56, fr * 0.35); M.cc = Math.max(M.cc, fr * 0.4); } }   // (frost on the high spots)
+      if (sk > 0) { const at = 0.86 + 0.18 * fine; if (kind === 'rime') { tint(0.55 * at, 0.62 * at, 0.7 * at, sk); M.rg = mix(M.rg, 0.45, sk); M.cc = mix(M.cc, 0.35, sk); } else { tint(0.2 * at, 0.188 * at, 0.18 * at, sk); M.rg = mix(M.rg, 0.95, sk); M.cc *= 1 - sk; }
+        M.er *= 1 - sk; M.eg *= 1 - sk; M.eb *= 1 - sk; M.ao = mix(M.ao, 0.9 + 0.1 * dr, sk); }
+      return h; }; }
+  const GR_BIO = { ashen: 'ash', calderapit: 'ash', heartward: 'ash', rimeforge: 'rime', glassheart: 'glass' };
+  const GR_WASH = { ash: [['8,5,5', 0.3, 0.34], ['255,120,50', 0.06, 0.44], ['150,140,132', 0.13, 0.6], ['60,22,14', 0.12, 0.72], ['20,14,12', 0.18, 0.84]],
+    rime: [['6,10,18', 0.28, 0.34], ['200,230,255', 0.12, 0.5], ['120,160,200', 0.07, 0.62], ['14,18,26', 0.16, 0.76]], glass: [['4,2,8', 0.3, 0.36], ['170,60,150', 0.07, 0.48], ['255,90,40', 0.045, 0.55], ['20,8,18', 0.16, 0.7]] };
+  const grReady = () => { try { return typeof DUNE_PROPS !== 'undefined' && DUNE_PROPS.TDEF && DUNE_PROPS._k && typeof window !== 'undefined' && window.BELPROPS && window.BELPROPS.kit; } catch (e) { return false; } };
+  function grInstall() { if (!grReady() || DUNE_PROPS.TDEF['floor:calash']) return !!(grReady()); Object.assign(DUNE_PROPS.LIGHT, GRL);
+    for (const [k, L] of [['ash', 'cal'], ['rime', 'calice'], ['glass', 'calglass']]) DUNE_PROPS.TDEF['floor:cal' + k] = { w: 6, h: 6, L, fn: () => grFloorFn(k), o: { wrap: true, wrapY: true, bump: 1.3 } };
+    return true; }
+  const grK = c => { try { const m = c.getTransform(); return Math.max(0.5, Math.hypot(m.a, m.b)); } catch (e) { return 1; } };
+  const grMd = (a, n) => ((a % n) + n) % n;
+  function grWash(c, X, Y, T, x, y, list) { const G = 3.4;
+    for (let gy = Math.floor((y - 3) / G); gy <= Math.floor((y + 4) / G); gy++) for (let gx = Math.floor((x - 3) / G); gx <= Math.floor((x + 4) / G); gx++) { const kd = hh(gx, gy, 541); let col = null, a = 0;
+      for (const [cc, aa, upto] of list) if (kd < upto) { col = cc; a = aa * (0.7 + 0.6 * hh(gx, gy, 543)); break; } if (!col) continue;
+      const cx = (gx + hh(gx, gy, 553)) * G, cy = (gy + hh(gx, gy, 559)) * G, rr = 1.1 + hh(gx, gy, 561) * 1.9; if (cx + rr < x || cx - rr > x + 1 || cy + rr * 0.8 < y || cy - rr * 0.8 > y + 1) continue;
+      const px = X + (cx - x) * T, py = Y + (cy - y) * T; c.save(); c.translate(px, py); c.scale(1, 0.78); const g = c.createRadialGradient(0, 0, 0, 0, 0, rr * T); g.addColorStop(0, `rgba(${col},${a.toFixed(3)})`); g.addColorStop(0.6, `rgba(${col},${(a * 0.5).toFixed(3)})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.beginPath(); c.arc(0, 0, rr * T, 0, TAU); c.fill(); c.restore(); } }
+  const grTex = (kind, c, T) => { if (!grInstall()) return null; try { return DUNE_PROPS.tex('floor:cal' + kind, Math.round(T * grK(c))); } catch (e) { return null; } };
+  for (const id in GR_BIO) { const B = BIOMES[id], old = B && B.floorFn; if (!old || old.__gr) continue; const kind = GR_BIO[id];
+    const f = function (c, X, Y, T, h, h2, x, y, lw, gN, gS, gW, gE) { const t = grTex(kind, c, T); if (!t) return old.apply(this, arguments); const P = t.P;
+      c.save(); c.beginPath(); c.rect(X, Y, T, T); c.clip(); c.drawImage(t.cv, grMd(x, 6) * P, grMd(y, 6) * P, P, P, X, Y, T + 0.02, T + 0.02); grWash(c, X, Y, T, x, y, GR_WASH[kind]);
+      edgeGlow(c, X, Y, T, gN, gS, gW, gE, kind === 'rime' ? 0.22 : 0.32); c.restore(); };
+    f.__gr = 1; f.old = old; B.floorFn = f; }
+  /* v516 GR: the same ground over a stretch of world units (the arenas' platforms paint in tiles, one unit a tile, scaled by
+     their canvas' transform): the texture tile by tile, the washes over it. False when the texture cannot be had */
+  CAL.grFill = (c, x0, y0, x1, y1, kind) => { kind = kind || 'ash'; const t = grTex(kind, c, 1); if (!t) return false; const P = t.P;
+    for (let y = Math.floor(y0); y < Math.ceil(y1); y++) for (let x = Math.floor(x0); x < Math.ceil(x1); x++) c.drawImage(t.cv, grMd(x, 6) * P, grMd(y, 6) * P, P, P, x, y, 1.004, 1.004);
+    const WL = GR_WASH[kind], G = 3.4; for (let gy = Math.floor(y0 / G) - 1; gy <= Math.ceil(y1 / G); gy++) for (let gx = Math.floor(x0 / G) - 1; gx <= Math.ceil(x1 / G); gx++) { const kd = hh(gx, gy, 541); let col = null, a = 0;
+      for (const [cc, aa, upto] of WL) if (kd < upto) { col = cc; a = aa * (0.7 + 0.6 * hh(gx, gy, 543)); break; } if (!col) continue;
+      const cx = (gx + hh(gx, gy, 553)) * G, cy = (gy + hh(gx, gy, 559)) * G, rr = 1.1 + hh(gx, gy, 561) * 1.9; c.save(); c.translate(cx, cy); c.scale(1, 0.78); const g = c.createRadialGradient(0, 0, 0, 0, 0, rr); g.addColorStop(0, `rgba(${col},${a.toFixed(3)})`); g.addColorStop(0.6, `rgba(${col},${(a * 0.5).toFixed(3)})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.beginPath(); c.arc(0, 0, rr, 0, TAU); c.fill(); c.restore(); }
+    return true; };
+  CAL.grJobs = (P, only) => { if (!grInstall()) return []; const out = []; for (const k of only ? [only] : ['ash', 'rime', 'glass']) for (const j of DUNE_PROPS.texJobs('floor:cal' + k, P)) out.push(j); return out; };
   /* v466 CF: every Caldera floor through one wrapper: only the engine's first thirteen arguments reach the land's painter (its
      14th, isWall since v433 DE, had been taken for ashFloor's / foundryFloor's base colour), the tile and its gaps are
      handed to the lava light (EG), and the floor is painted under the props too (floorUnder: a prop's tile showed the
@@ -1427,12 +1604,15 @@ CAL.bossMake = CAL.bossMake || {};
     // the column tops: the same jittered lattice the trials' floors are made of (one tile = one unit here)
     const rows = Math.ceil(R / (1.5 * HS)) + 1, cols = Math.ceil(R / HW) + 1, cells = [];
     for (let r = -rows; r <= rows; r++) { const off = r & 1 ? HW / 2 : 0; for (let q = -cols; q <= cols; q++) { const cx = q * HW + off, cy = r * 1.5 * HS; if (Math.hypot(cx, cy) > R + HS) continue; const V = []; for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3, vx = cx + Math.cos(a) * HS, vy = cy + Math.sin(a) * HS, j = hexJit(vx, vy, 0); V.push([vx + j[0], vy + j[1]]); } cells.push({ cx, cy, q, r, h: hh(q, r, 41), h2: hh(q, r, 57), V }); } }
+    const grOk = o.hex ? false : CAL.grFill(c, -R - 1, -R - 1, R + 1, R + 1, o.kind);   /* v516 GR: the lit lava-crust ground, not the hex lattice */
+    if (!grOk) {
     for (const cl of cells) { const t = hexTone(cl, 0.16, 0.06); if (t) { poly(c, cl.V); c.closePath(); c.fillStyle = t; c.fill(); } const ash = vnoise(cl.cx / 3.5 + 9, cl.cy / 3.5, 23), soot = vnoise(cl.cx / 4.5, cl.cy / 4.5, 11); if (ash > 0.62 || soot > 0.6) { poly(c, cl.V); c.closePath(); c.fillStyle = ash > 0.62 ? `rgba(175,165,155,${(ash - 0.62) * 0.7})` : `rgba(6,4,4,${(soot - 0.6) * 1.0})`; c.fill(); } }
     c.lineJoin = 'round'; c.strokeStyle = 'rgba(6,4,5,.65)'; c.lineWidth = 0.045; c.beginPath(); for (const cl of cells) for (let k = 0; k < 6; k++) { const a = cl.V[k], b = cl.V[(k + 1) % 6]; c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); } c.stroke();
     c.strokeStyle = 'rgba(255,240,230,.09)'; c.lineWidth = 0.018; c.beginPath(); for (const cl of cells) for (const k of [3, 4]) { const a = cl.V[k], b = cl.V[(k + 1) % 6], ux = cl.cx - (a[0] + b[0]) / 2, uy = cl.cy - (a[1] + b[1]) / 2, L = Math.hypot(ux, uy) || 1; c.moveTo(a[0] + ux / L * 0.035, a[1] + uy / L * 0.035); c.lineTo(b[0] + ux / L * 0.035, b[1] + uy / L * 0.035); } c.stroke();
     if (seams > 0) for (const cl of cells) for (let k = 0; k < 6; k++) { const A = cl.V[k], B = cl.V[(k + 1) % 6], key = hh(Math.round((A[0] + B[0]) * 20), Math.round((A[1] + B[1]) * 20), 77); if (key < 0.05 * seams) seam(c, [A, B], 0.028, 0.85, 0.008); }
+    }
     // seams of cooled lava crust running across it
-    if (seams > 0) for (let i = 0; i < Math.round(R * 0.25); i++) { let a = Rn() * TAU, r0 = R * (0.25 + Rn() * 0.6), x = Math.cos(a) * r0, y = Math.sin(a) * r0; const pts = [[x, y]]; for (let k = 0; k < 6; k++) { a += (Rn() - 0.5) * 1.2; x += Math.cos(a) * 0.9; y += Math.sin(a) * 0.9; pts.push([x, y]); } seam(c, pts, 0.03, seams * 0.8, 0.008); }
+    if (seams > 0 && !grOk) for (let i = 0; i < Math.round(R * 0.25); i++) { let a = Rn() * TAU, r0 = R * (0.25 + Rn() * 0.6), x = Math.cos(a) * r0, y = Math.sin(a) * r0; const pts = [[x, y]]; for (let k = 0; k < 6; k++) { a += (Rn() - 0.5) * 1.2; x += Math.cos(a) * 0.9; y += Math.sin(a) * 0.9; pts.push([x, y]); } seam(c, pts, 0.03, seams * 0.8, 0.008); }
     c.restore();
     // the rim: a band of broken blocks, lit on top, lava light licking the edge
     c.save(); poly(c, rim); c.closePath(); c.strokeStyle = '#1A1415'; c.lineWidth = 0.5; c.stroke(); c.strokeStyle = '#5A5153'; c.lineWidth = 0.18; c.stroke(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(255,110,40,.35)'; c.lineWidth = 0.35; c.beginPath(); c.arc(0, 0.1, R * 1.0, 0.1, Math.PI - 0.1); c.stroke(); c.restore(); }
@@ -1701,5 +1881,9 @@ CAL.bossMake = CAL.bossMake || {};
       const up = a.update; a.update = function (dt) { if (up) up.call(this, dt); C.t += dt; try { BEL_DOORS.tick(C, dt, !!self.done); } catch (e) {} }; a.door = C; return a; };
     const op = Rf.preload; Rf.preload = function (P) { const a = op ? op.apply(this, arguments) || [] : []; let d = [];
       try { const D = D0(), S2 = P && P.S; if (D && S2 && S2.kind !== 'boss' && P.F && P.F.rift && !P.F.rift.gate) d = D.warmDoor(P, doorKind(P.F.rift.stage), themeOf(P.F, S2)) || []; } catch (e) {}
+      return a.concat(d); };
+    /* v516 GR: the ground's lit texture warmed in the loading pass, in slices (so the first frame does not stall on it) */
+    const op2 = Rf.preload; Rf.preload = function (P) { const a = op2 ? op2.apply(this, arguments) || [] : []; let d = [];
+      try { const kd = P && P.F && { ashen: 'ash', calderapit: 'ash', heartward: 'ash', rimeforge: 'rime', glassheart: 'glass' }[P.F.biome] || 'ash'; if (CAL.grJobs) d = CAL.grJobs(Math.round((P.T || 32) * (P.k || 1)), kd); } catch (e) {}
       return a.concat(d); }; }
 })();

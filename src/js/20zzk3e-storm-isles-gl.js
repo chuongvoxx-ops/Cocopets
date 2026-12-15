@@ -558,11 +558,11 @@ var STORM_ISLES_GL = (() => {
       const topS = x => { let t = 0, n = 0; for (let d = -1.5; d <= 1.5; d += 0.5) { t += topAt(clamp(x + d, xa, xb)); n++; } return t / n; };   // (the keel follows the edges smoothed, so it has no steps)
       const botAt = x => { if (LOW) { const tp = topAt(x); return tp + 2.1 * lerp(0.7, 1, ss(0, 0.35, Math.min(x - xa, xb - x))) + (vn1(x * 2.3, sd0 + 9) - 0.5) * 0.06; }   /* v509 DS: (the desert's own cliff, its height as the game draws it) */
         if (TWR) { const tp = Math.max(topAt(x), topS(x)); return Math.max(tp + 0.4, lerp(tp + 0.4, yb + 0.3 + Dk, ss(0, 0.6, Math.min(x - xa, xb - x)))) + (vn1(x * 2.1, sd0 + 9) - 0.5) * 0.6 + toothAt(x) * 0.4; }   /* v509 DS: (a mesa's wall, straight down to a ragged foot lost in the dust) */
-        if (LVA) { const tp = Math.max(topAt(x), topS(x)); return Math.max(tp + 0.32, lerp(tp + 0.32, yb + 0.3 + Dk, ss(0, 0.4, Math.min(x - xa, xb - x)))) + (vn1(x * 2.3, sd0 + 9) - 0.5) * 0.2 + toothAt(x) * 0.1; }   /* v508 RZ: (a cliff straight down to the lava, its foot ragged) */
+        if (LVA) { const tp = Math.max(topAt(x), topS(x)), e = Math.min(x - xa, xb - x), rw = 0.55 + 0.55 * vn1(x * 0.9, sd0 + 19); return Math.max(tp + 0.3, lerp(tp + 0.3, yb + 0.3 + Dk, ss(0, rw, e))) + (vn1(x * 2.3, sd0 + 9) - 0.5) * 0.3 + toothAt(x) * 0.5 * ss(0, 0.45, e) + (hh(Math.floor(x * 8 + 0.5), i, sd0 + 11) - 0.5) * 0.16 * ss(0, 0.3, e); }   /* v516 RL: (its sides break away in a slope of splinters, its foot a row of jagged teeth) */   /* v508 RZ: (a cliff straight down to the lava, its foot ragged) */
         if (BNK) { const tp = Math.max(topAt(x), topS(x)); return Math.max(tp + 0.3, lerp(tp + 0.3, yb + 0.3 + Dk, ss(0, 0.3, Math.min(x - xa, xb - x)))) + (hh(Math.floor(x * 3), i, sd0 + 9) - 0.5) * 0.03; }   /* v505 BF: (a bunker's wall: straight down to the water, its foot level) */
         const kx = (x - kc) / hw, prof = Math.pow(Math.max(0, 1 - kx * kx), 0.55), tp = Math.max(topAt(x), topS(x)), base = yb + 0.25 + Dk * prof * (0.75 + 0.5 * vn1(x * 0.7, sd0 + 5)); return Math.max(tp + 0.18, lerp(tp + 0.3, base, ss(0, Math.max(1.2, Math.min(wd * 0.35, Dk * 0.9)), Math.min(x - xa, xb - x))) + toothAt(x) * (WTR ? 0.1 : 0.3 + 0.7 * prof) + (hh(Math.floor(x * 8), i, sd0 + 9) - 0.5) * 0.08); };   /* (the keel tapers to its ends) */
       let ymax = yb; for (let x = xa; x <= xb + 0.0001; x += step) ymax = Math.max(ymax, botAt(x));
-      const gx0 = bx0 - 2, gy0 = by0 - 2, gx1 = bx1 + 3, gy1 = Math.ceil(ymax + 1.8), tw = gx1 - gx0, th = gy1 - gy0, PX = clamp(Math.floor(Math.sqrt(1.0e6 / (tw * th)) / 4) * 4, 12, 28);   /* (a whole number of pixels to each quarter tile) */
+      const gx0 = bx0 - 2, gy0 = by0 - 2, gx1 = bx1 + 3, gy1 = Math.ceil(ymax + 1.8), tw = gx1 - gx0, th = gy1 - gy0, PX = clamp(Math.floor(Math.sqrt((LVA ? 1.4e6 : 1.0e6) / (tw * th)) / 4) * 4, 12, LVA ? 36 : 28);   /* v516 RL: (a lava island's jagged rock edge wants sharper pixels) */   /* (a whole number of pixels to each quarter tile) */
       const cv = document.createElement('canvas'); cv.width = tw * PX; cv.height = th * PX; const g = cv.getContext('2d'); if (!g) return;
       const U = v => v * PX, WX = x => (x - gx0) * PX, WY = y => (y - gy0) * PX;
       // the underside's outline (its top runs along the columns' edges, a hair under the lip)
@@ -591,7 +591,7 @@ var STORM_ISLES_GL = (() => {
         for (let s = 0; s < 6 && y < b - 0.2; s++) { x += (hh(q, s, sd0 + 53) - 0.5) * 0.5; y += 0.2 + hh(q, s, sd0 + 54) * 0.35; g.lineTo(WX(x), WY(y)); } g.stroke(); }
       if (LVA || PG.cols || PG.veins) {   /* v508 RZ: columnar basalt (vertical joints, each column's lit edge), molten veins seeping up from the lava; frost or crystal */
         g.lineCap = 'butt';
-        if (LVA || PG.cols) for (let x = bx0 - 0.3 + hh(2, i, sd0 + 131) * 0.3, q = 0; x < bx1 + 1.2; q++) { const w = 0.42 + 0.34 * hh(q, i, sd0 + 132), xm = clamp(x + w / 2, xa, xb), tp = topAt(xm), b = botAt(xm) + 0.1, y0 = tp + 0.05; if (b - y0 > 0.25) {
+        if (PG.cols && !LVA) for (let x = bx0 - 0.3 + hh(2, i, sd0 + 131) * 0.3, q = 0; x < bx1 + 1.2; q++) { const w = 0.42 + 0.34 * hh(q, i, sd0 + 132), xm = clamp(x + w / 2, xa, xb), tp = topAt(xm), b = botAt(xm) + 0.1, y0 = tp + 0.05; if (b - y0 > 0.25) {
           g.fillStyle = rgbS(PG.facet, 0.06 + 0.05 * hh(q, i, sd0 + 137)); g.fillRect(WX(x), WY(y0), U(w * 0.38), U(b - y0)); g.fillStyle = `rgba(0,0,0,${(0.12 + 0.12 * hh(q, i, sd0 + 138)).toFixed(3)})`; g.fillRect(WX(x + w * 0.66), WY(y0), U(w * 0.34) + 1, U(b - y0));   // (each column's lit face and its shaded face)
           g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(WX(x + w) - Math.max(1, PX * 0.03), WY(y0), Math.max(1.5, PX * 0.06), U(b - y0));   // (the joint between columns)
           const nk = 1 + Math.floor(hh(q, i, sd0 + 135) * 2.2); for (let k = 0; k < nk; k++) { const yk = y0 + (b - y0) * (0.2 + 0.65 * hh(q, k, sd0 + 136)); g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(WX(x), WY(yk), U(w), Math.max(1, PX * 0.035)); g.fillStyle = rgbS(PG.facet, 0.1); g.fillRect(WX(x), WY(yk) + Math.max(1, PX * 0.035), U(w), Math.max(1, PX * 0.02)); } }   // (its cross-joints)
@@ -677,6 +677,49 @@ var STORM_ISLES_GL = (() => {
       //  island's shape, not its grid)
       // (the tiles round it as a grid: 1 its floor, 2 the void, 0 anything else; and a smooth field of its floor, laid at a quarter
       //  tile: the field's contours round every corner and cut across every staircase, so the lip follows the island's shape, not its grid)
+      /* v516 RL (the user: "the edges on most of rift 0 rocks and platforms are very straight, I need them to be jagged, pointy and
+         chaotic and organic. Like pointy lava rocks"): a lava island's lip is a crust of broken basalt shards. Its height is ridged
+         noise (sharp creases, cubed so each crease is a thin blade), the blades longer where a slow field says so; its silhouette
+         is where that height outruns the distance to the island, so each crease that meets the edge juts out as a pointed spike
+         up to most of a tile over the lava, and bites into the floor on the inside. Each facet is lit from the north west by the
+         height's slope (no hashed squares, no blotches), dark basalt, its tips lit by the lava under it */
+      const lvA = (x, y) => 0.25 + 0.75 * ss(0.2, 0.8, vn2(x * 0.55 + 3.3, y * 0.55 + 1.1, 405));
+      const lvH = (x, y) => 0.14 * fb2(x * 2.2, y * 2.2, 401) + 0.05 * vn2(x * 6.5, y * 6.5, 403);
+      // (the shards: wedges rooted a little inside each edge over the lava, a tip each; at every outer corner a longer one out
+      //  along the diagonal; short ones pointing in across the floor's edge. SB: the shards over each tile)
+      const SH = [], SB = new Map(), LVSD = sd0 + 600;
+      const addSh = (ax, ay, bx, by, cx, cy, tone) => { const o = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax), sg = o < 0 ? -1 : 1, E = [];
+        for (const [px, py, qx, qy] of [[ax, ay, bx, by], [bx, by, cx, cy], [cx, cy, ax, ay]]) { const ex = qx - px, ey = qy - py, l = Math.hypot(ex, ey) || 1; E.push([px, py, -ey / l * sg, ex / l * sg]); }
+        const mx = (ax + bx) / 2, my = (ay + by) / 2, ux = cx - mx, uy = cy - my, ul = Math.hypot(ux, uy) || 1, z = { E, mx, my, ux: ux / ul, uy: uy / ul, L: ul, tone }; SH.push(z);
+        for (let yy = Math.floor(Math.min(ay, by, cy)); yy <= Math.floor(Math.max(ay, by, cy)); yy++) for (let xx = Math.floor(Math.min(ax, bx, cx)); xx <= Math.floor(Math.max(ax, bx, cx)); xx++) { const kk = yy * 4096 + xx; let a = SB.get(kk); if (!a) SB.set(kk, a = []); a.push(z); } };
+      const shard = (ex, ey, nx, ny, w0, L, ang, q) => { const ca = Math.cos(ang), sa = Math.sin(ang), dx = nx * ca - ny * sa, dy = nx * sa + ny * ca, tx2 = -ny, ty2 = nx;
+        addSh(ex + tx2 * w0, ey + ty2 * w0, ex - tx2 * w0, ey - ty2 * w0, ex + dx * L, ey + dy * L, 0.8 + 0.4 * hh(q, 5, LVSD)); };
+      if (LVA) for (const k of own) { const x = k % MW, y = (k / MW) | 0;
+        for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { if (!gapT(x + dx, y + dy)) continue; const ex = x + 0.5 + dx * 0.5, ey = y + 0.5 + dy * 0.5, tx2 = -dy, ty2 = dx, sq = (x * 7 + y * 13) * 4 + dx + 2 * dy, n = 3 + (hh(sq, 1, LVSD) < 0.5 ? 1 : 0);
+          for (let j = 0; j < n; j++) { const q = sq * 5 + j, u = (j + 0.1 + 0.8 * hh(q, 2, LVSD)) / n - 0.5, am = lvA(ex, ey), L = (0.12 + 0.75 * Math.pow(hh(q, 3, LVSD), 1.2)) * (0.55 + 0.6 * am), w0 = 0.14 + 0.22 * hh(q, 4, LVSD) + 0.14 * L;
+            shard(ex + tx2 * u - dx * 0.12, ey + ty2 * u - dy * 0.12, dx, dy, w0, L + 0.12, (hh(q, 6, LVSD) - 0.5) * 1.2, q); }
+          for (let j = 0; j < 2; j++) { const q = sq * 5 + 40 + j, u = (j - 0.5) * 0.5 + (hh(q, 8, LVSD) - 0.5) * 0.4; if (hh(q, 7, LVSD) > 0.8) continue; shard(ex + tx2 * u + dx * 0.04, ey + ty2 * u + dy * 0.04, -dx, -dy, 0.08 + 0.12 * hh(q, 9, LVSD), 0.16 + 0.32 * hh(q, 10, LVSD), (hh(q, 11, LVSD) - 0.5) * 1.0, q); } }
+        for (const [dx, dy] of [[1, -1], [1, 1], [-1, 1], [-1, -1]]) { if (!(gapT(x + dx, y) && gapT(x, y + dy) && gapT(x + dx, y + dy))) continue; const q = (x * 7 + y * 13) * 9 + dx + 3 * dy + 400, cx = x + 0.5 + dx * 0.5, cy = y + 0.5 + dy * 0.5, L = (0.3 + 0.55 * hh(q, 1, LVSD)) * (0.6 + 0.5 * lvA(cx, cy));
+          for (let j = 0; j < 2; j++) shard(cx - dx * 0.14, cy - dy * 0.14, dx * 0.7071, dy * 0.7071, 0.16 + 0.12 * hh(q + j, 2, LVSD), (L + 0.14) * (j ? 0.6 : 1), (hh(q + j, 3, LVSD) - 0.5) * 0.9 + (j ? (hh(q, 4, LVSD) < 0.5 ? -0.5 : 0.5) : 0), q + j); } }
+      // (at a point: the best-covered shard; its coverage, how far inside it the point lies (negative outside), its facet's light)
+      const SHR = { cov: 0, dm: -9, sh: 0, tone: 1, tip: 0 };
+      const shardAt = (x, y) => { SHR.cov = 0; SHR.dm = -9; const a = SB.get(Math.floor(y) * 4096 + Math.floor(x)); if (!a) return SHR; let best = null, bd = -9;
+        for (const z of a) { let dm = 9; for (const e of z.E) { const d = (x - e[0]) * e[2] + (y - e[1]) * e[3]; if (d < dm) dm = d; } if (dm > bd || (dm > 0 && bd > 0 && dm > bd * 0.6 && z === a[a.length - 1])) { bd = dm; best = z; } }
+        SHR.dm = bd; if (!best || bd <= -0.5 * ip) return SHR; SHR.cov = clamp(bd * PX + 0.5, 0, 1); const z = best, px = x - z.mx, py = y - z.my, sd2 = z.ux * py - z.uy * px >= 0 ? 1 : -1, pnx = -z.uy * sd2, pny = z.ux * sd2;
+        SHR.sh = pnx * 0.72 * LKx + pny * 0.72 * LKy + 0.69 * LKz; SHR.tone = z.tone; SHR.tip = clamp((px * z.ux + py * z.uy) / z.L, 0, 1); return SHR; };
+      const shardCol = (S2, out) => { const lit = Math.pow(clamp(S2.sh, 0, 1), 1.3), CK = PG.crack, t = S2.tone * (0.92 + 0.16 * S2.tip);
+        let r = lerp(L0[0] * 0.6, L1[0] * 1.2, lit) * t, g2 = lerp(L0[1] * 0.6, L1[1] * 1.2, lit) * t, b2 = lerp(L0[2] * 0.6, L1[2] * 1.2, lit) * t;
+        if (S2.dm < 1.3 * ip) { r *= 0.62; g2 *= 0.62; b2 *= 0.62; }   // (each shard's own dark edge)
+        if (out) { const hot = (1 - ss(0, 0.06, S2.dm)) * (0.3 + 0.7 * (1 - lit)); r += CK[0] * 0.5 * hot; g2 += CK[1] * 0.4 * hot; b2 += CK[2] * 0.35 * hot; }
+        if (PG.ice && lit > 0.7) { const f = (lit - 0.7) * 2; r = lerp(r, 236, f * 0.45); g2 = lerp(g2, 246, f * 0.45); b2 = lerp(b2, 255, f * 0.45); }
+        return [r, g2, b2]; };
+      const LKx = -0.48, LKy = -0.58, LKz = 0.66;
+      const lvShade = (x, y) => { const e = 0.025, hx = (lvH(x + e, y) - lvH(x - e, y)) / (2 * e), hy = (lvH(x, y + e) - lvH(x, y - e)) / (2 * e), k = 0.32, nx = -hx * k, ny = -hy * k, l = Math.hypot(nx, ny, 1); return (nx * LKx + ny * LKy + LKz) / l; };
+      const lvRock = (x, y, q, out) => { const sh = clamp(lvShade(x, y), 0, 1), lit = Math.pow(sh, 1.35), gr = 0.86 + 0.28 * vn2(x * 9.5, y * 9.5, 409), CK = PG.crack;
+        let r = lerp(L0[0] * 0.7, L1[0] * 1.12, lit) * gr, g2 = lerp(L0[1] * 0.7, L1[1] * 1.12, lit) * gr, b2 = lerp(L0[2] * 0.7, L1[2] * 1.12, lit) * gr;
+        const hot = out ? (1 - ss(0, 0.07, q)) * (0.35 + 0.65 * (1 - sh)) : 0; r += CK[0] * 0.55 * hot; g2 += CK[1] * 0.45 * hot; b2 += CK[2] * 0.4 * hot;
+        if (out && PG.ice && sh > 0.72) { const f = (sh - 0.72) * 2.2; r = lerp(r, 236, f * 0.5); g2 = lerp(g2, 246, f * 0.5); b2 = lerp(b2, 255, f * 0.5); }
+        return [r, g2, b2]; };
       const OM = 3, OW = tw + OM * 2, OH = th + OM * 2, OCC = new Uint8Array(OW * OH); for (let y = 0; y < OH; y++) for (let x = 0; x < OW; x++) { const wx = gx0 - OM + x, wy = gy0 - OM + y; OCC[y * OW + x] = isl(wx, wy) ? 1 : gapT(wx, wy) ? 2 : 0; }
       const oc = (x, y) => OCC[(y - gy0 + OM) * OW + x - gx0 + OM], FS = 4, FW = tw * FS + 1, FH = th * FS + 1, FG = new Float32Array(FW * FH), NG = new Float32Array(FW * FH), RG = new Float32Array(FW * FH), TG2 = new Float32Array(FW * FH), KR2 = 1.6 * 1.6;
       for (let j = 0; j < FH; j++) for (let k = 0; k < FW; k++) { const x = gx0 + k / FS, y = gy0 + j / FS, fx = Math.floor(x), fy = Math.floor(y); let s = 0, w = 0;
@@ -691,21 +734,24 @@ var STORM_ISLES_GL = (() => {
         BO = o0; for (let py = cj * BS; py < (cj + 1) * BS; py++) { const y = ty + (py + 0.5) * ip; BV = (py - cj * BS + 0.5) / BS; for (let px = ck * BS; px < (ck + 1) * BS; px++) { const x = tx + (px + 0.5) * ip;
           BU = (px - ck * BS + 0.5) / BS; const F = bil(FG); if (!adj && F < 0.06) continue;
           let sd = 9; if (adj) { for (let q = 0; q < NB.length; q += 2) { const nx = NB[q], ny = NB[q + 1], ex = x < nx ? nx - x : x > nx + 1 ? x - nx - 1 : 0, ey = y < ny ? ny - y : y > ny + 1 ? y - ny - 1 : 0, d = ex * ex + ey * ey; if (d < sd) sd = d; } sd = Math.sqrt(sd); }
-          if (me) { if (sd > 0.6 && F > 0.9) continue; sd = -sd; } else if (sd > 0.3 && F < 0.03) continue;
+          if (me) { if (sd > 0.6 && F > 0.9) continue; sd = -sd; } else if (sd > (LVA ? 1.05 : 0.3) && F < 0.03) continue;
           const n1 = me ? 0 : bil(NG), n3 = me ? 0 : vn2(x * 21, y * 21, 309);
           let r, gg, b, a;
-          if (!me) { const n2 = vn2(x * 9, y * 9, 307), nO = (0.02 + 0.16 * n1 + 0.05 * n3) * LWK, tO = 0.5 - (0.46 * ss(0.28, 0.72, n1) + 0.16 * Math.abs(n2 - 0.5) + 0.06 * n3) * LWK,   /* (wide lobes, crags and tufts) */ eF = 0.9 * ip;
-            const am = Math.max(1 - ss(nO - 0.8 * ip, nO + 0.8 * ip, sd), ss(tO - eF, tO + eF, F)), rim = Math.max(1 - ss(nO, nO + 0.1, sd), ss(tO - 0.07, tO, F));
-            if (am < 0.02) { if (rim < 0.02) { if (!LVA || D[(((ty - gy0) * PX + py) * W + (tx - gx0) * PX + px) * 4 + 3] > 10) continue; const kq = 1 - ss(nO, 0.32, sd); if (kq < 0.03) continue; r = lerp(PG.crack[0], PG.hotC[0], kq); gg = lerp(PG.crack[1], PG.hotC[1], kq); b = lerp(PG.crack[2], PG.hotC[2], kq); a = 0.6 * kq * kq; }   /* v508 RZ: (the lava hot where it laps the island's edge) */
+          if (!me) { const n2 = vn2(x * 9, y * 9, 307), nO = LVA ? 0.03 + 0.06 * n1 + 0.3 * ss(0.38, 0.78, fb2(x * 0.8 + 13.1, y * 0.8 + 2.7, 415)) : (0.02 + 0.16 * n1 + 0.05 * n3) * LWK, tO = 0.5 - (0.46 * ss(0.28, 0.72, n1) + 0.16 * Math.abs(n2 - 0.5) + 0.06 * n3) * LWK,   /* (wide lobes, crags and tufts) */ eF = 0.9 * ip;
+            const S2 = LVA ? shardAt(x, y) : null, bA = Math.max(1 - ss(nO - 0.8 * ip, nO + 0.8 * ip, sd), ss(tO - eF, tO + eF, F)), am = LVA ? Math.max(bA, S2.cov) : bA, rim = Math.max(1 - ss(nO, nO + 0.1, sd), ss(tO - 0.07, tO, F), LVA ? 1 - ss(0, 0.08, -S2.dm) : 0);
+            if (am < 0.02) { if (rim < 0.02) { if (!LVA || D[(((ty - gy0) * PX + py) * W + (tx - gx0) * PX + px) * 4 + 3] > 10) continue; const kq = LVA ? (1 - ss(0, 0.24, Math.min(sd - nO, -S2.dm))) * (1 - ss(0.72, 0.99, sd)) : 1 - ss(nO, 0.32, sd); if (kq < 0.03) continue; r = lerp(PG.crack[0], PG.hotC[0], kq); gg = lerp(PG.crack[1], PG.hotC[1], kq); b = lerp(PG.crack[2], PG.hotC[2], kq); a = 0.6 * kq * kq; }   /* v508 RZ: (the lava hot where it laps the island's edge) */
             else { r = PG.rim[0]; gg = PG.rim[1]; b = PG.rim[2]; a = 0.82 * rim * rim; } }
-            else { const q = Math.max(nO - sd, (F - tO) * 1.7), tx2 = vn2(x * 5.3, y * 5.3, 313), sp = vn2(x * 13, y * 13, 317); r = lerp(L0[0], L1[0], tx2); gg = lerp(L0[1], L1[1], tx2); b = lerp(L0[2], L1[2], tx2); if (sp > 0.78) { r += LB[0]; gg += LB[1]; b += LB[2]; }
-              const dk = lerp(0.42, 1, ss(0, 0.08, q)); r *= dk; gg *= dk; b *= dk; if (q > 0.08 && q < 0.15) { r += HL[0]; gg += HL[1]; b += HL[2]; }
-              if (!BNK && hh(Math.floor(x * 16), Math.floor(y * 16), 319) > (LVA || DS ? 0.996 : 0.985) && q > 0.06) { r = PG.spark[0]; gg = PG.spark[1]; b = PG.spark[2]; }
+            else { const q = Math.max(nO - sd, (F - tO) * 1.7);
+              if (LVA) { [r, gg, b] = S2.cov >= bA ? shardCol(S2, true) : lvRock(x, y, q, true); }   /* v516 RL */
+              else { const tx2 = vn2(x * 5.3, y * 5.3, 313), sp = vn2(x * 13, y * 13, 317); r = lerp(L0[0], L1[0], tx2); gg = lerp(L0[1], L1[1], tx2); b = lerp(L0[2], L1[2], tx2); if (sp > 0.78) { r += LB[0]; gg += LB[1]; b += LB[2]; }
+              const dk = lerp(0.42, 1, ss(0, 0.08, q)); r *= dk; gg *= dk; b *= dk; if (q > 0.08 && q < 0.15) { r += HL[0]; gg += HL[1]; b += HL[2]; } }
+              if (!BNK && !LVA && hh(Math.floor(x * 16), Math.floor(y * 16), 319) > (DS ? 0.996 : 0.985) && q > 0.06) { r = PG.spark[0]; gg = PG.spark[1]; b = PG.spark[2]; }
               a = am + (1 - am) * 0.82 * rim * rim; r = (r * am + PG.rim[0] * (a - am)) / a; gg = (gg * am + PG.rim[1] * (a - am)) / a; b = (b * am + PG.rim[2] * (a - am)) / a; } }
-          else { const rI = (0.05 + 0.3 * ss(0.25, 0.75, bil(RG))) * (BNK ? 0.45 : 1), tI = BNK ? 0.93 : 0.55 + 0.42 * ss(0.25, 0.75, bil(TG2));
-            a = Math.max(ss(-rI, -rI + 0.08, sd), 1 - ss(tI - 0.07, tI, F)); if (a < 0.02) continue;
-            const tx2 = vn2(x * 5.3, y * 5.3, 313), sp = vn2(x * 13, y * 13, 317); r = lerp(L0[0], L1[0], tx2); gg = lerp(L0[1], L1[1], tx2); b = lerp(L0[2], L1[2], tx2); if (sp > 0.78) { r += LB[0]; gg += LB[1]; b += LB[2]; }
-            if (!BNK && hh(Math.floor(x * 16), Math.floor(y * 16), 319) > (LVA || DS ? 0.996 : 0.985)) { r = PG.spark[0]; gg = PG.spark[1]; b = PG.spark[2]; } a *= 0.97; }
+          else { const rI = LVA ? 0.04 + 0.13 * ss(0.3, 0.75, fb2(x * 1.7 + 31.7, y * 1.7 + 7.3, 411)) + 0.03 * vn2(x * 6, y * 6, 413) : (0.05 + 0.3 * ss(0.25, 0.75, bil(RG))) * (BNK ? 0.45 : 1), tI = BNK ? 0.93 : 0.55 + 0.42 * ss(0.25, 0.75, bil(TG2));
+            const S3 = LVA ? shardAt(x, y) : null, bA = ss(-rI, -rI + (LVA ? 0.035 : 0.08), sd); a = Math.max(bA, LVA ? S3.cov : 1 - ss(tI - 0.07, tI, F)); if (a < 0.02) continue;
+            if (LVA) { [r, gg, b] = S3.cov > bA ? shardCol(S3, false) : lvRock(x * 1.13 + 31.7, y * 1.13 + 7.3, 1, false); const dk = 0.62 + 0.38 * ss(0, 0.12, sd + rI); r *= dk; gg *= dk; b *= dk; }   /* v516 RL: (v516 GR: darker, to sit on the lit floor textures) (the shards' inner edge bites into the floor) */
+            else { const tx2 = vn2(x * 5.3, y * 5.3, 313), sp = vn2(x * 13, y * 13, 317); r = lerp(L0[0], L1[0], tx2); gg = lerp(L0[1], L1[1], tx2); b = lerp(L0[2], L1[2], tx2); if (sp > 0.78) { r += LB[0]; gg += LB[1]; b += LB[2]; } }
+            if (!BNK && !LVA && hh(Math.floor(x * 16), Math.floor(y * 16), 319) > (DS ? 0.996 : 0.985)) { r = PG.spark[0]; gg = PG.spark[1]; b = PG.spark[2]; } a *= 0.97; }
           const o = ((ty - gy0) * PX + py) * W * 4 + ((tx - gx0) * PX + px) * 4, a0 = D[o + 3] / 255, ao = a + a0 * (1 - a);
           const ka = a0 * (1 - a); D[o] = (r * a + D[o] * ka) / ao; D[o + 1] = (gg * a + D[o + 1] * ka) / ao; D[o + 2] = (b * a + D[o + 2] * ka) / ao; D[o + 3] = ao * 255;   /* (a clamped array rounds) */ } } } }
       g.putImageData(im, 0, 0);

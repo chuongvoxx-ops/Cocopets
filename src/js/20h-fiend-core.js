@@ -596,6 +596,7 @@ const DunFiend = (() => {
         }
         if (!rows) c.drawImage(sk, 0, 0); else rows.forEach(([y0, y1]) => { if (y1 > y0) c.drawImage(sk, 0, y0, sk.width, y1 - y0, 0, y0, sk.width, y1 - y0); });
         c.restore(); }
+        if (D.skyFx && S.skyKey === key) { c.save(); c.setTransform(k, 0, 0, k, 0, 0); D.skyFx(c, W, H2, t, FX, T); c.restore(); }   // (v516: life over the still backdrop)
       } else { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#05030A'; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); }
       // the ground at the zoom the fight holds: a new one that has held for a moment is painted afresh; a ground that
       // changes with the fight (its stage's light, say: D.groundKey) is painted afresh when it does
