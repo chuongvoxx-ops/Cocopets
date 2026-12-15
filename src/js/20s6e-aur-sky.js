@@ -95,6 +95,73 @@ var AUR_SKY = (() => {
           X.icicles(K, S, -w * 0.8, w * 0.8, 0.18, 6, 0.4, sd, L); K.ink(S, X.INK[L], 0.35); }); }
       catch (e) { if (typeof console !== 'undefined') console.warn('AUR_SKY isle', e); S.cv.width = S.cv.height = 1; return null; }
       const cv = mkc(S.w, S.h); cv.getContext('2d').drawImage(S.cv, 0, 0); S.cv.width = S.cv.height = 1; return { cv, ax: S.ax, ay: S.ay, P }; }); }
+  /* v536 AU (the user: "polish up the background too so it's higher in quality ... ice crystals ... twisting spines and bones of
+     giant dragons as remnants"): two far fields in parallax behind the floating ice, each a square of the void that wraps both ways,
+     painted once: the far one (a quarter of the camera's speed) the skeletons of giant dragons adrift (a twisting spine, its ribs
+     hung open, a horned skull) and floating spires of ice; the near one (half the camera's speed) smaller spires and shards. Each
+     piece a silhouette in the land's haze, lit on its upper edges; the skulls' eyes, the spires' tips and the Heights' avalanches are
+     the GPU's (their places kept with the picture) */
+  const FARC = { glacier: { body: '#14284A', mid: '#203C66', rim: '#9DC2E4', bone: '#34608E', boneSh: '#1E3C64', far: 0.6, near: 0.62 }, observatory: { body: '#10303A', mid: '#1A4A52', rim: '#9AF2CC', bone: '#2C6A6C', boneSh: '#17444A', far: 0.58, near: 0.62 },
+    whiteout: { body: '#7E96B0', mid: '#94AAC2', rim: '#FFFFFF', bone: '#74899F', boneSh: '#8DA0B6', far: 0.42, near: 0.45 } };
+  const FAR = { far: { f: 0.26, z: 0.7, S: 60, cap: 40 }, near: { f: 0.5, z: 0.9, S: 36, cap: 30 } };   /* (wide squares, so a skeleton comes round again only every few screens) */
+  function farTile(land, layer, P) { const C = FARC[land], Ly = FAR[layer], S = Ly.S; return keep(`far|${land}|${layer}|${P}`, () => {
+    const cv = mkc(S * P, S * P), g = cv.getContext('2d'), R = (q => () => (q = (q * 16807) % 2147483647) / 2147483647)((land.length * 131 + (layer === 'far' ? 7 : 3)) * 977 + 11), out = { cv, P, S, eyes: [], tips: [], av: [] };
+    g.scale(P, P); g.lineJoin = 'round'; g.lineCap = 'round';
+    const wrap = (x, y, r, f) => { for (const dy of [-S, 0, S]) for (const dx of [-S, 0, S]) { const X = x + dx, Y = y + dy; if (X + r < 0 || X - r > S || Y + r < 0 || Y - r > S) continue; f(X, Y); } };
+    // (a floating spire: a snow-capped top, crystals hanging under it to points, lit down their left faces; shards adrift round it)
+    const spire = (x, y, sz) => { const n = 5 + Math.floor(R() * 4), w = (0.8 + 0.5 * R()) * sz, cr = [], up = [];
+      for (let i = 0; i < n; i++) { const u = i / (n - 1) - 0.5; cr.push([u * w * 1.7 + (R() - 0.5) * 0.2 * sz, (0.5 + 2.2 * R() * (1 - Math.abs(u) * 1.4)) * sz + (Math.abs(u) < 0.2 ? 0.9 * sz : 0), (0.12 + 0.16 * R()) * sz, (R() - 0.5) * 0.3 * sz]); }
+      for (let i = 0; i < 2 + Math.floor(R() * 3); i++) up.push([(R() - 0.5) * w * 1.2, (0.4 + 1.1 * R()) * sz, (0.1 + 0.12 * R()) * sz, (R() - 0.5) * 0.35 * sz]);
+      cr.sort((a, b) => b[1] - a[1]); let tipsL = [];
+      wrap(x, y, w * 2 + 3.5 * sz, (X, Y) => { const home = X === x && Y === y;
+        const shard = (bx, by, L, cw, lean, dn) => { const tx = bx + lean, ty = by + dn * L, gr = g.createLinearGradient(bx - cw, 0, bx + cw, 0); gr.addColorStop(0, C.mid); gr.addColorStop(0.45, C.mid); gr.addColorStop(0.5, C.body); gr.addColorStop(1, C.body); g.fillStyle = gr;
+          g.beginPath(); g.moveTo(bx - cw, by); g.lineTo(bx - cw * 0.7, by + dn * L * 0.82); g.lineTo(tx, ty); g.lineTo(bx + cw * 0.7, by + dn * L * 0.78); g.lineTo(bx + cw, by); g.closePath(); g.fill();
+          g.strokeStyle = C.rim; g.globalAlpha = 0.5; g.lineWidth = 0.045 * sz; g.beginPath(); g.moveTo(bx - cw, by); g.lineTo(bx - cw * 0.7, by + dn * L * 0.82); g.lineTo(tx, ty); g.stroke(); g.globalAlpha = 0.22; g.beginPath(); g.moveTo(bx + cw * 0.05, by); g.lineTo(tx, ty); g.stroke(); g.globalAlpha = 1; return [tx, ty]; };
+        const tl = []; for (const [cx, L, cw, ln] of cr) tl.push(shard(X + cx, Y, L, cw, ln, 1));                        // (the crystals hung under it, the longest behind)
+        g.fillStyle = C.body; g.beginPath(); g.moveTo(X - w, Y + 0.08 * sz); for (let k = 0; k <= 10; k++) { const u = k / 10; g.lineTo(X - w + u * 2 * w, Y + (0.25 + 0.2 * Math.sin(u * 9 + x)) * sz * Math.sin(u * Math.PI)); } g.closePath(); g.fill();   // (its belly)
+        for (const [cx, L, cw, ln] of up) tl.push(shard(X + cx, Y - 0.05 * sz, L, cw, ln, -1));                              // (crystals breaking up through its top)
+        g.fillStyle = C.mid; g.beginPath(); g.moveTo(X - w * 1.05, Y + 0.06 * sz); for (let k = 0; k <= 12; k++) { const u = k / 12; g.lineTo(X - w * 1.05 + u * 2.1 * w, Y - (0.08 + 0.16 * Math.sin(u * Math.PI)) * sz - (k % 3 === 1 ? 0.1 * sz : 0)); } g.lineTo(X + w * 1.05, Y + 0.08 * sz); g.closePath(); g.fill();
+        g.fillStyle = C.rim; g.globalAlpha = 0.6; g.beginPath(); g.moveTo(X - w * 1.05, Y + 0.0 * sz); for (let k = 0; k <= 12; k++) { const u = k / 12; g.lineTo(X - w * 1.05 + u * 2.1 * w, Y - (0.08 + 0.16 * Math.sin(u * Math.PI)) * sz - (k % 3 === 1 ? 0.1 * sz : 0)); } for (let k = 12; k >= 0; k--) { const u = k / 12; g.lineTo(X - w * 1.05 + u * 2.1 * w, Y - (0.02 + 0.06 * Math.sin(u * Math.PI)) * sz + (k % 2) * 0.05 * sz); } g.closePath(); g.fill(); g.globalAlpha = 1;   // (its snow cap)
+        for (let k = 0; k < 4; k++) { const ax = X + (R() - 0.5) * w * 3.2, ay = Y + (-0.6 + R() * 2.6) * sz, as = (0.1 + 0.18 * R()) * sz, ro = R() * TAU; g.save(); g.translate(ax, ay); g.rotate(ro); g.fillStyle = C.mid; g.beginPath(); g.moveTo(0, -as * 1.3); g.lineTo(as * 0.45, 0); g.lineTo(0, as * 1.1); g.lineTo(-as * 0.4, 0); g.closePath(); g.fill(); g.restore(); }   // (shards adrift)
+        if (home) tipsL = tl; });
+      tipsL.sort((a, b) => b[1] - a[1]); out.tips.push(tipsL[0], tipsL[tipsL.length - 1]); };
+    // (a giant dragon's skeleton adrift: its spine a long twisting S, its vertebrae shrinking to the tail, each one's spike turned as
+    //  the spine twists; ribs hung open off the chest; a horned skull, its jaw dropped)
+    const dragon = (x0, y0, len, dir, sz) => { const A = 1.2 * sz + R() * 1.4 * sz, ph = R() * TAU, fr = 5 + R() * 4, N = Math.round(len / (0.45 * sz)), SP = u => [x0 + dir * u * len, y0 + A * Math.sin(u * Math.PI * 1.4 + ph) + u * u * 2.2 * sz];
+      wrap(x0 + dir * len / 2, y0, len / 2 + 6 * sz, (X, Y) => { const ox = X - (x0 + dir * len / 2), oy = Y - y0, P2 = u => { const [a, b] = SP(u); return [a + ox, b + oy]; };
+        for (let k = 2; k < N * 0.45; k += 1) { const u = k / N, [px, py] = P2(u), Lr = (2.2 - 2.6 * u) * sz * (0.9 + 0.2 * Math.sin(k * 1.7)); if (Lr < 0.4) continue;
+          for (const [sg, sh2] of [[-1, 0.75], [1, 1]]) { g.strokeStyle = sg < 0 ? C.boneSh : C.bone; g.lineWidth = 0.13 * sz * sh2; g.beginPath(); g.moveTo(px, py); g.bezierCurveTo(px + dir * sg * 0.15 * sz, py + 0.4 * sz, px - dir * (0.9 * sz) * sh2, py + Lr * 0.75, px - dir * 0.35 * sz * sh2, py + Lr * sh2); g.stroke(); } }
+        for (let k = 0; k < N; k++) { const u = k / N, [px, py] = P2(u), [qx, qy] = P2(u + 0.01), dl = Math.hypot(qx - px, qy - py) || 1, ax = (qx - px) / dl, ay = (qy - py) / dl, vs = (1 - 0.78 * u) * sz, tw = Math.sin(u * fr + ph), nx = -ay, ny = ax;
+          g.fillStyle = C.bone; g.beginPath(); g.ellipse(px, py, 0.26 * vs, 0.19 * vs, Math.atan2(ay, ax), 0, TAU); g.fill();
+          g.strokeStyle = C.bone; g.lineWidth = 0.11 * vs; g.beginPath(); g.moveTo(px, py); g.lineTo(px - nx * 0.6 * vs * tw * (ny > 0 ? -1 : 1), py - Math.abs(ny) * 0.6 * vs * Math.abs(tw) - 0.12 * vs); g.stroke();
+          g.globalAlpha = 0.5; g.strokeStyle = C.rim; g.lineWidth = 0.04 * vs; g.beginPath(); g.ellipse(px, py, 0.24 * vs, 0.17 * vs, Math.atan2(ay, ax), Math.PI * 1.05, Math.PI * 1.85); g.stroke(); g.globalAlpha = 1; }
+        const [hx, hy] = P2(0), s2 = 2.2 * sz, d2 = -dir, Pt = (u, v) => [hx + d2 * (u + 0.4) * s2, hy + v * s2];
+        g.strokeStyle = C.bone; g.lineWidth = 0.22 * s2 * 0.5; for (const H of [[[-0.3, -0.35], [-0.9, -1.0], [-1.4, -0.4]], [[-0.1, -0.4], [-0.5, -1.25], [-0.95, -1.15]]]) { const [a, b, e] = H.map(q => Pt(q[0], q[1])); g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(b[0], b[1], e[0], e[1]); g.stroke(); }   // (horns)
+        const SK = [[-0.45, -0.2], [-0.2, -0.45], [0.3, -0.34], [0.95, -0.12], [1.15, 0.03], [0.8, 0.12], [0.2, 0.18], [-0.32, 0.24]], JW = [[-0.2, 0.24], [0.8, 0.42], [1.0, 0.56], [-0.1, 0.48]];
+        for (const poly of [JW, SK]) { g.fillStyle = C.bone; g.beginPath(); poly.forEach(([u, v], k) => { const [a, b] = Pt(u, v); if (k) g.lineTo(a, b); else g.moveTo(a, b); }); g.closePath(); g.fill(); }
+        g.globalAlpha = 0.6; g.strokeStyle = C.rim; g.lineWidth = 0.05 * s2; g.beginPath(); SK.slice(0, 5).forEach(([u, v], k) => { const [a, b] = Pt(u, v); if (k) g.lineTo(a, b); else g.moveTo(a, b); }); g.stroke(); g.globalAlpha = 1;
+        g.fillStyle = C.boneSh; { const [a, b] = Pt(0.1, -0.16); g.beginPath(); g.ellipse(a, b, 0.14 * s2, 0.085 * s2, 0, 0, TAU); g.fill(); if (X === x0 + dir * len / 2 && Y === y0) out.eyes.push([a, b, s2]); }
+        for (let k = 0; k < 6; k++) { const [a, b] = Pt(0.25 + k * 0.14, 0.2 + k * 0.02); g.beginPath(); g.moveTo(a - 0.03 * s2, b); g.lineTo(a + 0.03 * s2, b); g.lineTo(a, b + 0.12 * s2); g.closePath(); g.fill(); } }); };   // (fangs)
+    // (the Heights: a far ice cliff, the avalanche's lip; the snow itself is the GPU's)
+    const cliff = (x, y, w, h) => wrap(x, y + h / 2, w + h, (X, Y) => { const Y0 = Y - h / 2; g.fillStyle = C.mid; g.beginPath(); g.moveTo(X - w, Y0 + h); for (let k = 0; k <= 10; k++) { const u = k / 10; g.lineTo(X - w + u * w * 1.2, Y0 + (k % 2 ? 0.25 : 0) + 0.3 * Math.sin(u * 7)); } g.lineTo(X + w * 0.2, Y0 + 0.2); for (let k = 0; k <= 8; k++) g.lineTo(X + w * 0.2 + (k % 2 ? 0.25 : 0) - k * 0.05, Y0 + k / 8 * h); g.closePath(); g.fill();
+      g.fillStyle = C.rim; g.globalAlpha = 0.6; g.fillRect(X - w, Y0 - 0.12, w * 1.2, 0.3); g.globalAlpha = 1; if (X === x && Y === y + h / 2) out.av.push([X + w * 0.12, Y0 + 0.1, h]); });
+    if (layer === 'far') { if (land === 'whiteout') { cliff(S * 0.68, S * 0.2, 5, 10); cliff(S * 0.18, S * 0.66, 4, 8); } dragon(S * 0.1, S * 0.3, S * 0.42, 1, 1.6); dragon(S * 0.94, S * 0.78, S * 0.3, -1, 1.05);
+      for (let i = 0; i < 9; i++) spire(S * ((i * 0.37 + 0.11) % 1), S * ((i * 0.53 + 0.62) % 1), 0.8 + R() * 1.3); }
+    else for (let i = 0; i < 9; i++) spire(S * ((i * 0.41 + 0.07) % 1), S * ((i * 0.29 + 0.18) % 1), 0.5 + R() * 0.8);
+    return out; }); }
+  // the far fields' squares on the screen (each layer anchored to the world at its own speed): f(x, y, s) its corner and scale
+  // (each field's size on the screen is its own, a little under the land's, and its drift the camera's times f: far and huge, not small)
+  const farSc = (V, layer) => Math.min(V.T * FAR[layer].z, V.H / FAR[layer].cap), farP = (V, layer) => Math.min(layer === 'far' ? 18 : 24, pP(farSc(V, layer) * (V.k || 1)));
+  function farEach(V, layer, f) { const Ly = FAR[layer], T = V.T, sc = farSc(V, layer), Sp = Ly.S * sc, camX = (V.W / 2 - V.sx(0)) / T, camY = (V.H / 2 - V.sy(0)) / T, x0 = md(V.W / 2 - camX * T * Ly.f, Sp) - Sp, y0 = md(V.H / 2 - camY * T * Ly.f + (layer === 'far' ? 0.37 : 0.71) * Sp, Sp) - Sp;
+    for (let y = y0; y < V.H; y += Sp) for (let x = x0; x < V.W; x += Sp) if (x + Sp > 0 && y + Sp > 0) f(x, y, sc); }
+  function farLayer(c, V, layer) { const C = FARC[V.land]; if (!C) return; const s = farTile(V.land, layer, farP(V, layer)); if (!s) return;
+    c.save(); c.globalAlpha = C[layer]; farEach(V, layer, (x, y, sc) => blitPart(c, s.cv, x, y, s.S * sc + 0.5, s.S * sc + 0.5, V.W, V.H)); c.restore(); }
+  function farLight(Q, V, L, lf, t) { const C = FARC[V.land]; if (!C) return; const ac = L.aurora ? L.aurora.col : '#FFE2B8';
+    for (const layer of lf ? ['far'] : ['far', 'near']) { const s = CACHE.get(`far|${V.land}|${layer}|${farP(V, layer)}`); if (!s) continue;
+      farEach(V, layer, (x, y, sc) => {
+        for (const [ex, ey, s2] of s.eyes) { const X = x + ex * sc, Y = y + ey * sc; if (X < -60 || Y < -60 || X > V.W + 60 || Y > V.H + 60) continue; const pu = 0.75 + 0.25 * Math.sin(t * 0.7 + ex); Q.glow(X, Y, s2 * sc * 0.9, ac, 0.32 * pu, 0.4); Q.glow(X, Y, s2 * sc * 0.25, '#FFFFFF', 0.25 * pu, 0.6); }
+        for (const [tx, ty] of s.tips) { const X = x + tx * sc, Y = y + ty * sc; if (X < -30 || Y < -30 || X > V.W + 30 || Y > V.H + 30) continue; const tw = 0.5 + 0.5 * Math.sin(t * 1.3 + tx * 3.1); Q.glow(X, Y, sc * 0.9, C.rim, 0.12 + 0.12 * tw, 0.3); if (tw > 0.6 && Q.star) Q.star(X, Y, sc * 0.6, (tw - 0.6) * 0.9, C.rim); }
+        for (const [ax, ay, h] of s.av) { const X = x + ax * sc, Y = y + ay * sc, Hh = h * sc; if (X < -Hh || X > V.W + Hh || Y > V.H || Y + Hh * 1.2 < 0) continue; Q.quad(514, X, Y + Hh * 0.55, Hh * 0.32, 0, 0, Hh * 0.62, '#FFFFFF', 0.9, ax, 0.3, 1); Q.glow(X, Y + Hh * 1.05, Hh * 0.5, '#FFFFFF', 0.22, 0.3); } }); } }
   const LADDER = [12, 18, 24, 32, 44, 60];
   const pP = want => LADDER.find(q => q >= want) || LADDER[LADDER.length - 1];
   const sP = Tk => Math.min(60, pP(Tk * 0.55));   // (the ranges and the cloud sea: far and soft, painted no sharper than 44 px a tile)
@@ -119,6 +186,7 @@ var AUR_SKY = (() => {
     if (L.stars) { const yS = H; if (yS > 0) {   /* (v470 AE 2nd pass: stars all round the floating glacier, not only over it) */ const sp = starTile(V.land, Math.min(2, k)), S2 = sp.S / Math.min(2, k); c.save(); c.globalAlpha = L.stars * 0.9; let x = md(V.sx(0), S2) - S2; for (; x < W; x += S2) for (let y = md(V.sy(0), S2) - S2; y < Math.min(H, yS); y += S2) c.drawImage(sp.cv, x, y, S2, S2); c.restore(); } }
     // the sky's light first (the GPU: the aurora and its eye, the moon / sun), so the ranges stand in front of it
     const F = o.gpu === false ? null : gpuF(), rngOn = ['range2', 'range'].some(w => { const R0 = L[w], Y = yt(R0.t) - R0.h * T; return Y < H && Y + R0.h * T > 0; }); if (F && rngOn) {   /* (only when a range is on the screen: the aurora behind it needs a pass of its own; else one pass below) */ try { const Q = F.begin(c, null); if (o.gn > 0 && Q.clipTo) Q.clipTo(o.grects, o.gn); skyLight(Q, V, L, lf, t); if (Q.nl || Q.ns) { STATS.quads += (Q.nl + Q.ns) / 6; STATS.passes = (STATS.passes || 0) + 1; F.flush(c); } } catch (e) {} }
+    farLayer(c, V, 'far');   /* v536 AU */
     // the far ranges behind the land's top edge (the farther one first)
     for (const which of ['range2', 'range']) { const R0 = L[which], Ptx = sP(T * k), s = rangeStrip(V.land, which, Ptx), wp = L.per * T, Hp = R0.h * T, Y = yt(R0.t) - Hp; if (Y > H || Y + Hp < 0) continue;
       let x = md(V.sx(which === 'range2' ? L.per * 0.37 : 0), wp) - wp; for (; x < W; x += wp) if (x + wp > 0) blitPart(c, s.cv, x, Y, wp + 0.6, Hp + 0.6, W, H);
@@ -126,12 +194,13 @@ var AUR_SKY = (() => {
       const yf = Y + Hp, g = c.createLinearGradient(0, yf - T * 0.8, 0, yf + T * 0.6), hz = L.hor; g.addColorStop(0, hz + '00'); g.addColorStop(0.6, hz); g.addColorStop(1, L.deep); c.fillStyle = g; c.fillRect(0, yf - T * 0.8, W, T * 1.4); }
     // the cloud sea far below
     { const s = seaStrip(V.land, sP(T * k)), wp = L.per * T, Hp = 6 * T, Y = yb(3.5); if (Y < H && Y + Hp > 0) { let x = md(V.sx(0) + t * T * 0.05, wp) - wp; for (; x < W; x += wp) if (x + wp > 0) blitPart(c, s.cv, x, Y, wp + 0.6, Hp, W, H); if (Y + Hp < H) { c.fillStyle = L.seaSh; c.fillRect(0, Y + Hp - 1, W, H - Y - Hp + 1); } } }
+    if (!lf) farLayer(c, V, 'near');   /* v536 AU */
     // the floating bergs (and what stands on them), bobbing slowly
     for (const it of L.isles) { const P2 = pP(T * k * it.s), base = it.b != null ? yb(it.b) : yt(it.t); each(V, L.per, it.fx, 4 * it.s + 2, xw => { const X = V.sx(xw), Y = base + Math.sin(t * 0.4 + it.fx * 9) * T * 0.12; if (Y < -T * 5 || Y > H + T * 5) return;
       const s = isle(V.land, it.v, P2); if (!s) return; const f = T * it.s / s.P; c.drawImage(s.cv, X - s.ax * f, Y - s.ay * f, s.cv.width * f, s.cv.height * f);
       if (it.prop && HAS_W && window.AUR_PROPS) window.AUR_PROPS.piece(c, it.prop, it.pv || 0, X, Y - T * 0.12 * it.s, T * it.s * 0.7, { L: L.L }); }); }
     // the light (the GPU, one pass): the aurora and its eye, the moon / sun, the cloud sea's lit rims, blowing snow, motes
-    if (F) { try { const Q = F.begin(c, null); if (o.gn > 0 && Q.clipTo) Q.clipTo(o.grects, o.gn); if (!rngOn) skyLight(Q, V, L, lf, t); airLight(Q, V, L, lf, t); if (Q.nl || Q.ns) { STATS.quads += (Q.nl + Q.ns) / 6; STATS.passes = (STATS.passes || 0) + 1; F.flush(c); } } catch (e) {} }
+    if (F) { try { const Q = F.begin(c, null); if (o.gn > 0 && Q.clipTo) Q.clipTo(o.grects, o.gn); if (!rngOn) skyLight(Q, V, L, lf, t); farLight(Q, V, L, lf, t); airLight(Q, V, L, lf, t); if (Q.nl || Q.ns) { STATS.quads += (Q.nl + Q.ns) / 6; STATS.passes = (STATS.passes || 0) + 1; F.flush(c); } } catch (e) {} }
   }
   function skyLight(Q, V, L, lf, t) { const T = V.T, W = V.W, H = V.H, yt = dy => V.sy(V.top + dy), yb = dy => V.sy(V.bot + dy);
     if (L.moon) each(V, L.per, L.moon.fx, 8, xw => { const X = V.sx(xw), Y = yt(L.moon.t), R = L.moon.r * T; if (Y < -R * 6 || Y > H + R * 6) return; Q.quad(512, X, Y, R * 4, 0, 0, R * 4, L.moon.col, 0.9, 0.22, 0.6); Q.glow(X, Y, R * 9, '#6E8CC8', 0.12, 0.2); });
@@ -146,17 +215,21 @@ var AUR_SKY = (() => {
           Q.ring(X, Yh + T * 0.2, T * 1.6, '#DFFFF0', 0.16 * br, T * 0.9, 0.35); Q.glow(X, Yh + T * 0.2, T * 1.2, '#B8F5DA', 0.18 * br, 0.4); Q.glow(X, Yh + T * 0.2, T * 0.45, '#FFFFFF', 0.12 * br, 0.5); }
         Q.quad(510, V.sx(xw - per * 0.42), Yh - T * 4.5, len * 0.32, 0, 0, T * 3.4, A.col, 0.45 * br, 7.9, A.vio, 0.3);
         if (!lf) Q.quad(510, V.sx(xw + per * 0.36), Yh - T * 3.2, len * 0.3, 0, 0, T * 3.0, A.col, 0.4 * br, 2.2, A.vio * 1.2, 0.5);
+        if (!lf) { Q.quad(510, V.sx(xw + per * 0.1), Yh - T * 6.4, len * 0.5, 0, 0, T * 4.0, '#F2A7C6', 0.26 * br, 5.3, A.vio * 1.5, 0.22);   /* v536 AU: a rose curtain high over the rest, and a wide pale one higher still */
+          Q.quad(510, V.sx(xw - per * 0.2), Yh - T * 8.6, len * 0.7, 0, 0, T * 5.2, A.col, 0.2 * br, 9.7, A.vio, 0.12); Q.glow(X, Yh - T * 5, len * 0.6, A.col, 0.035 * br, 0.15); }
       });
       // (v470 AE 2nd pass) the glacier hangs in the sky: lower bands of the aurora drift in the depths beside and under the land too,
       // fixed in the world every 15 rows, fainter the deeper they are (they only show where the far view does)
       const r0 = Math.floor((V.top + (0 - V.sy(V.top)) / T - A.t) / 15), r1 = Math.ceil((V.top + (H - V.sy(V.top)) / T - A.t) / 15);
       for (let r = Math.max(1, r0); r <= r1; r++) { const yw = V.top + A.t + r * 15, Y = V.sy(yw), fade = Math.max(0.35, 1 - r * 0.18); if (Y < -T * 6 || Y > H + T * 6) continue;
-        each(V, per, (0.2 + 0.37 * r) % 1, per * 0.5, xw => { Q.quad(510, V.sx(xw), Y, per * 0.26 * T, 0, 0, T * 3.4, A.col, 0.42 * br * fade, 3.1 + r * 1.7, A.vio * 0.8, 0.45); if (!lf) Q.glow(V.sx(xw), Y + T * 1.6, per * 0.2 * T, A.col, 0.06 * br * fade, 0.25); }); } } }
+        each(V, per, (0.2 + 0.37 * r) % 1, per * 0.5, xw => { Q.quad(510, V.sx(xw), Y, per * 0.26 * T, 0, 0, T * 3.4, A.col, 0.42 * br * fade, 3.1 + r * 1.7, A.vio * 0.8, 0.45); if (!lf) { Q.glow(V.sx(xw), Y + T * 1.6, per * 0.2 * T, A.col, 0.06 * br * fade, 0.25); Q.quad(510, V.sx(xw + per * 0.31), Y - T * 2.2, per * 0.2 * T, 0, 0, T * 2.8, r % 2 ? '#F2A7C6' : '#A8E8FF', 0.24 * br * fade, 6.2 + r * 2.3, A.vio * 1.3, 0.3); } }); } } }
   function airLight(Q, V, L, lf, t) { const T = V.T, W = V.W, H = V.H, yt = dy => V.sy(V.top + dy), yb = dy => V.sy(V.bot + dy);
     // the aurora's light on the cloud sea far below
     if (L.aurora) each(V, L.per, 0.5, L.per * 0.7, xw => { const Ys = yb(4.2); if (Ys > -T * 3 && Ys < H + T * 3) Q.glow(V.sx(xw), Ys, L.per * 0.37 * T, L.aurora.col, 0.1 * (L.aurora.bright || 1), 0.08); });
     // blowing snow streaming across the drop (whiteout), and rime motes drifting in the depths (all lands)
     if (L.snow) for (let i = 0; i < (lf ? 2 : 4); i++) { const Y = yt(-2 + i * 3.5) + Math.sin(t * 0.3 + i) * T * 0.4; Q.quad(511, W / 2, Y, W * 0.75, 0, 0, T * 1.6, '#8EA8C4', 0.55, i * 1.7, 0.6 + i * 0.2, 0.6); Q.glow(W * (0.2 + 0.25 * i), Y, T * 4, '#FFFFFF', 0.12, 0.2); }
+    { const G = 12, cX = (W / 2 - V.sx(0)) / T, cY = (H / 2 - V.sy(0)) / T, gc = L.snow ? '#FFFFFF' : '#DDF4FF';   /* v536 AU: glittering ice crystals adrift, world-anchored squares of 12 tiles, one quad each */
+      for (let gy = Math.floor((cY - H / 2 / T) / G); gy <= Math.ceil((cY + H / 2 / T) / G); gy++) for (let gx = Math.floor((cX - W / 2 / T) / G); gx <= Math.ceil((cX + W / 2 / T) / G); gx++) { const X = V.sx((gx + 0.5) * G), Y = V.sy((gy + 0.5) * G); Q.quad(515, X, Y, G * T * 0.5, 0, 0, G * T * 0.5, gc, L.snow ? 0.55 : 0.85, hh(gx, gy, 95) * 9, lf ? 0.12 : 0.22, 18); } }
     const C = 5, camX = (W / 2 - V.sx(0)) / T, camY = (H / 2 - V.sy(0)) / T, gx0 = Math.floor((camX - W / 2 / T) / C) - 1, gx1 = Math.ceil((camX + W / 2 / T) / C) + 1, gy0 = Math.floor((camY - H / 2 / T) / C) - 1, gy1 = Math.ceil((camY + H / 2 / T) / C) + 1;
     const mc = L.snow ? '#FFFFFF' : L.aurora ? '#DFF6FF' : '#FFFFFF';
     for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) { if (hh(gx, gy, 91) > (lf ? 0.3 : 0.6)) continue; const ph = hh(gx, gy, 92), u = md(t * 0.04 * (0.6 + ph) + ph, 1), xw = (gx + hh(gx, gy, 93)) * C + (u - 0.5) * C * (L.snow ? 3 : 1), yw = (gy + hh(gx, gy, 94)) * C + (u - 0.5) * C * 1.4;
@@ -213,6 +286,7 @@ var AUR_SKY = (() => {
   hookRelease();
   function warm(P) { if (off() || !P || !(P.T > 0) || !P.F) return []; const land = LANDS[P.F.biome] ? P.F.biome : null; if (!land || P.F.fiend) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T, jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
     job(() => rangeStrip(land, 'range2', sP(T * k))); job(() => rangeStrip(land, 'range', sP(T * k))); job(() => seaStrip(land, sP(T * k))); if (L.stars) job(() => starTile(land, Math.min(2, k)));
+    for (const layer of ['far', 'near']) job(() => farTile(land, layer, Math.min(layer === 'far' ? 18 : 24, pP(T * FAR[layer].z * k))));   /* v536 AU */
     for (const it of L.isles) { job(() => isle(land, it.v, pP(T * k * it.s))); if (it.prop && HAS_W && window.AUR_PROPS) job(() => window.AUR_PROPS.sprite(it.prop, it.pv || 0, Math.round(T * k * it.s * 0.7), L.L)); }
     return jobs; }
 
