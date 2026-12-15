@@ -244,7 +244,7 @@ const SEP = { INK: '#2B2433', STONE: '#202836', STONE_HI: '#36425A', SILVER: '#A
     return {
       drawGround(c) { if (!(g.frostbite > 0)) return; const T = X.Tz(); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35 + 0.15 * Math.sin(g.t * 5); blitSized(c, glowSprite('#BFEFFF'), X.sx(me.x) - T, X.sy(me.y) - T * 1.4, T * 2, T * 2); c.restore(); },
       drawOver(c) { if (!(g.frostbite > 0)) return; hudPill(c, X.W(), 128, `FROSTBITE ${Math.ceil(g.frostbite)}s · healing items do nothing`); },   // v526 HP: (the box sized to its words, 12b)
-      objectives() { return g.frostbite > 0 ? [{ t: `Frostbite ${Math.ceil(g.frostbite)}s: healing items do nothing`, col: '#BFEFFF' }] : []; } };
+      objectives() { return g.frostbite > 0 ? [{ t: `Frostbite ${Math.ceil(g.frostbite)}s: no healing`, col: '#BFEFFF' }] : []; } };
   }
 
   /* v525 DO: the Drowsing Orrery's props: a brass orrery (rings round a sleeping moon), a dreamer's canopy bed adrift on a cloud, a moon
@@ -316,7 +316,7 @@ const SEP = { INK: '#2B2433', STONE: '#202836', STONE_HI: '#36425A', SILVER: '#A
         const bw = 220, SP = hudSpot(W, 128, bw + 20), x = SP.x, y = SP.y, f = S.sleepT > 0 ? 1 : S.v / 100; c.save(); c.fillStyle = 'rgba(6,18,26,.82)'; c.strokeStyle = f > 0.7 ? ROSE : '#9FE3E0'; c.lineWidth = 1.5; GFX.rr(c, x - bw / 2 - 10, y - 14, bw + 20, 26, 12); c.fill(); c.stroke();
         c.fillStyle = 'rgba(159,227,224,.18)'; GFX.rr(c, x - bw / 2 + 64, y - 5, bw - 70, 9, 4); c.fill(); const gg = c.createLinearGradient(x - bw / 2 + 64, 0, x + bw / 2, 0); gg.addColorStop(0, '#9FE3E0'); gg.addColorStop(1, ROSE); c.fillStyle = gg; GFX.rr(c, x - bw / 2 + 64, y - 5, Math.max(4, (bw - 70) * f), 9, 4); c.fill();
         c.font = `800 11px ${arcFont}`; c.textAlign = 'left'; c.fillStyle = '#E8FFFE'; c.fillText(S.sleepT > 0 ? 'ASLEEP' : 'DROWSY', x - bw / 2, y + 4); c.restore(); },
-      objectives() { return [{ t: S.sleepT > 0 ? 'Asleep! Wake up' : 'Stay awake: fight or find a moon lantern', p: 1 - (S.sleepT > 0 ? 1 : S.v / 100), col: S.v > 70 || S.sleepT > 0 ? ROSE : '#9FE3E0' }]; },   // v526 OB: (the objectives panel under the map, 20b)
+      objectives() { return [{ t: S.sleepT > 0 ? 'Asleep! Wake up' : 'Stay awake', p: 1 - (S.sleepT > 0 ? 1 : S.v / 100), col: S.v > 70 || S.sleepT > 0 ? ROSE : '#9FE3E0' }]; },   // v526 OB: (the objectives panel under the map, 20b)
       S };
   }
   /* ---- the stages (the dungeons with their own challenges and the puzzles are filled in by SEP_STAGES) ---- */
