@@ -116,8 +116,8 @@ var YUG_SKY = (() => {
   // caustics, ripples, foam where it laps) or the heart's pit (pipes and nerve cables crossing in tangles, lit from beneath)
   function depthTile(land, P) { const L = LANDS[land], N = 6; return keep(`depth|${land}|${P}`, () => { const W = Math.round(N * P), cv = mkc(W, W), c = cv.getContext('2d'), im = c.createImageData(W, W), d = im.data, hi = hex(L.seaHi), mid = hex(L.sea), sh = hex(L.seaSh);
     for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const u = x / P, v = y / P; let k;
-      if (L.depth === 'coolant') { const w1 = pvn(u * 1.2 + pvn(u * 0.5, v * 0.5, 3, 61) * 2, v * 1.2, N * 1.2, 63), cs = Math.abs(pvn(u * 2.2, v * 2.2 + w1 * 1.5, Math.round(N * 2.2), 65) - 0.5), web = ss(0.06, 0.0, cs), rip = Math.pow(Math.abs(Math.sin((u * 0.8 + v * 2.3 + w1 * 3) * Math.PI)), 12); k = clamp(0.3 + 0.25 * w1 + 0.55 * web + 0.15 * rip, 0, 1); }
-      else { const pp = pvn(u * 0.7, v * 0.7, Math.round(N * 0.7), 71), pipe = Math.abs(Math.sin((v * 2.2 + pp * 2.5) * Math.PI)), pipe2 = Math.abs(Math.sin((u * 1.6 - v * 0.4 + pvn(u, v, N, 73) * 2) * Math.PI)), top2 = Math.max(Math.pow(pipe, 0.6) * (pvn(u * 3, v * 3, N * 3, 75) > 0.35 ? 1 : 0.5), Math.pow(pipe2, 0.7) * 0.8), gapL = ss(0.2, 0.0, Math.min(pipe, pipe2)); k = clamp(0.12 + 0.4 * top2 + 0.55 * gapL * pvn(u * 1.5, v * 1.5, Math.round(N * 1.5), 77), 0, 1); }
+      if (L.depth === 'coolant') { const w1 = pvn(u * 7 / N + pvn(u * 0.5, v * 0.5, 3, 61) * 2, v * 7 / N, 7, 63), cs = Math.abs(pvn(u * 13 / N, v * 13 / N + w1 * 1.5, 13, 65) - 0.5), web = ss(0.06, 0.0, cs), rip = Math.pow(Math.abs(Math.sin((u * 5 / N + v * 14 / N + w1 * 3) * Math.PI)), 12);   /* v542 YL (the user: "There are lines in the background there, fix them"): every wave a whole number of times across the tile, so it wraps with no seam */ k = clamp(0.3 + 0.25 * w1 + 0.55 * web + 0.15 * rip, 0, 1); }
+      else { const pp = pvn(u * 4 / N, v * 4 / N, 4, 71), pipe = Math.abs(Math.sin((v * 13 / N + pp * 2.5) * Math.PI)), pipe2 = Math.abs(Math.sin((u * 10 / N - v * 3 / N + pvn(u, v, N, 73) * 2) * Math.PI)),   /* v542 YL: (seamless) */ top2 = Math.max(Math.pow(pipe, 0.6) * (pvn(u * 3, v * 3, N * 3, 75) > 0.35 ? 1 : 0.5), Math.pow(pipe2, 0.7) * 0.8), gapL = ss(0.2, 0.0, Math.min(pipe, pipe2)); k = clamp(0.12 + 0.4 * top2 + 0.55 * gapL * pvn(u * 1.5, v * 1.5, Math.round(N * 1.5), 77), 0, 1); }
       const i = (y * W + x) * 4; d[i] = k > 0.5 ? lerp(mid[0], hi[0], (k - 0.5) * 2) : lerp(sh[0], mid[0], k * 2); d[i + 1] = k > 0.5 ? lerp(mid[1], hi[1], (k - 0.5) * 2) : lerp(sh[1], mid[1], k * 2); d[i + 2] = k > 0.5 ? lerp(mid[2], hi[2], (k - 0.5) * 2) : lerp(sh[2], mid[2], k * 2); d[i + 3] = 255; }
     c.putImageData(im, 0, 0); return { cv, S: W, P }; }); }
   function starTile(k) { return keep(`stars|${k}`, () => { const S = Math.round(256 * k), cv = mkc(S, S), c = cv.getContext('2d'), R = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(1777);
@@ -381,35 +381,14 @@ var YUG_SKY = (() => {
     /* a giant seated on a throne grown out of machinery, its head bowed onto its chest under a crown of spines raked back; a faceless
        smooth head; its chest an open cage of ribs over pipework; the right arm hanging to its knee, the left gone to a bundle of
        cables; the throne a slab of ribbed pipe, its top broken into spines, its foot lost in the haze */
-    const seated = (x, y, sz, dir) => { const W2 = 34 * sz, H2 = 48 * sz, ax = W2 / 2, ay = 18 * sz;
+    const seated = (x, y, sz, dir) => { const W2 = 36 * sz, H2 = 51 * sz, ax = W2 / 2, ay = 23 * sz;   /* v542 CL: the colossus rebuilt in detail (MCOL, 20u6i) */
       haze(x, y - 2 * sz, 22 * sz, 28 * sz, 0.5);
-      const pc = piece(W2, H2, ax, ay, q => { q.scale(sz * dir, sz);
-        // (the throne's back: ribbed pipe, its top broken into spines)
-        mass(q, [[-12.5, 24], [-12, -4], [-11, -9], [-9, -13], [-6, -11], [-3, -15], [0, -12.4], [3, -15.6], [6, -11.5], [9, -13.4], [11, -9], [12, -4], [12.5, 24]], -15.6, 24, 0.35, 1);
-        for (let k = 0; k < 7; k++) { const px = -10.4 + k * 3.47; limb(q, [[px, -10 + Math.abs(k - 3) * 0.6], [px - 0.3, 0], [px + 0.3, 10], [px, 24]], 1.25, 0.32); }
-        for (let k = 0; k < 5; k++) horn(q, -9 + k * 4.5, -11 - (k % 2) * 2, -9.6 + k * 4.5 + (k - 2) * 0.6, -17 - (k % 2) * 3, 0.04, 0.5, 0.45);
-        mass(q, [[-13.6, 11.5], [13.6, 11.5], [14.2, 25], [-14.2, 25]], 11.5, 25, 0.42, 1); for (let k = 0; k < 6; k++) { q.fillStyle = '#000'; q.globalAlpha = 0.6; q.fillRect(-12.6 + k * 4.3, 15, 2.8, 0.45); q.fillRect(-12.6 + k * 4.3, 16.4, 2.8, 0.45); q.globalAlpha = 1; }   // (the seat, its vents)
-        // (legs: thighs forward, shins down, ribbed; feet)
-        for (const s2 of [-1, 1]) { mass(q, [[s2 * 1.2, 7.4], [s2 * 4, 6.6], [s2 * 7, 7.4], [s2 * 7.6, 11.2], [s2 * 4.4, 12.2], [s2 * 1.4, 11.6]], 6.6, 12.2, 0.45);
-          mass(q, [[s2 * 2.2, 11], [s2 * 7.4, 10.8], [s2 * 6.8, 22], [s2 * 2.8, 22]], 10.8, 22, 0.4); for (let k = 0; k < 6; k++) seam(q, s2 * 2.5, 12.8 + k * 1.5, s2 * 7.0, 12.7 + k * 1.5, 0.14);
-          mass(q, [[s2 * 1.6, 21.4], [s2 * 8.6, 21.0], [s2 * 9.2, 23.4], [s2 * 1.2, 23.4]], 21, 23.4, 0.35); }
-        // (the torso, hunched: a dark hollow, pipes in it, ribs over it, a spine ridge down its middle)
-        mass(q, [[-6.6, -5.2], [-3.4, -6.6], [3.4, -6.6], [6.6, -5.2], [5.6, 2.4], [3.6, 7.8], [-3.6, 7.8], [-5.6, 2.4]], -6.6, 7.8, 0.35);
-        q.fillStyle = '#000'; q.globalAlpha = 0.55; blob(q, [[-4.6, -3.6], [4.6, -3.6], [3.8, 3.4], [2.4, 6.6], [-2.4, 6.6], [-3.8, 3.4]]); q.fill(); q.globalAlpha = 1;
-        for (let k = 0; k < 2; k++) limb(q, [[-1.6 + k * 3.2, -3], [-2.4 + k * 4.4, 1], [-1.2 + k * 2.6, 4], [-1.8 + k * 3.6, 7]], 0.5, 0.18);   // (pipes in the hollow)
-        for (let k = 0; k < 6; k++) for (const s2 of [-1, 1]) limb(q, [[s2 * 0.4, -3.8 + k * 1.55], [s2 * 4.4, -4.2 + k * 1.4], [s2 * 5.4, -1.6 + k * 1.3], [s2 * (3.6 - k * 0.2), 0.2 + k * 1.3]], 0.6 - k * 0.04, 0.45, 0.45);   // (ribs curving down round it)
-        for (let k = 0; k < 7; k++) orb(q, 0, -3.8 + k * 1.6, 0.62, 0.55, 0, 0.4);
-        // (shoulders hunched up round the bowed head; the right arm hanging, its hand on its knee; the left gone to cables)
-        orb(q, 6.4, -5.4, 2.4, 1.9, 0.2, 0.5); limb(q, [[7.2, -4.4], [8.6, -0.6], [8.2, 3.4], [7.4, 6.4]], 1.9, 0.45, 0.25); limb(q, [[7.4, 6], [7.2, 7.6], [6, 9.2]], 1.4, 0.4, 0.2);
-        for (let k = 0; k < 4; k++) horn(q, 5.6 + k * 0.4, 9 + k * 0.3, 4.4 + k * 0.75, 11.6 + k * 0.2, -0.12, 0.28, 0.3);   // (its fingers over the knee)
-        orb(q, -6.4, -5.4, 2.4, 1.9, -0.2, 0.5); for (let k = 0; k < 6; k++) limb(q, [[-6.6 + k * 0.3, -4.4], [-8.8 - k * 0.3, 1 + k * 0.5], [-6.8 + k * 0.4, 6 + k * 0.4], [-8.4 - k * 0.5, 12 + k * 1.4]], 0.48, 0.3, 0.3);
-        // (the head, bowed onto the chest: smooth and faceless, long, grooved; the crown of spines raked back over it)
-        for (let k = 0; k < 7; k++) { const a = -Math.PI / 2 + (k - 3) * 0.3, L = 4.6 + (3 - Math.abs(k - 3)) * 1.3; horn(q, Math.cos(a) * 1.8, -6.6 + Math.sin(a) * 1.2, Math.cos(a) * (1.8 + L * 0.8), -6.6 + Math.sin(a) * (1.2 + L), (k - 3) * 0.03, 0.42, 0.5); }
-        mass(q, [[-2.7, -7.2], [-2.4, -9.0], [0, -9.8], [2.4, -9.0], [2.7, -7.2], [2.2, -4.4], [1.0, -2.2], [-1.0, -2.2], [-2.2, -4.4]], -9.8, -2.2, 0.6);
-        for (let k = -2; k <= 2; k++) seam(q, k * 0.75, -9.2 + Math.abs(k) * 0.3, k * 0.4, -3.0, 0.1);
-        grain(q, -14, -17, 14, 25, 170, 41 + land.length); });
-      fog(pc.getContext('2d'), W2, H2, 0.38, 0.92, 0.06); lay(pc, x, y, ax, ay, W2, H2); out.rays.push([x, y - 18 * sz, 11 * sz, 40 * sz, 0.22]); out.veins.push([x, y + 2 * sz, 2.4 * sz, 0.2]); };
+      const pc = piece(W2, H2, ax, ay, q => { q.scale(sz * dir, sz); MCOL.paint(q, K, R, { lift: 0.22 }); });
+      fog(pc.getContext('2d'), W2, H2, 0.42, 0.95, 0.06); lay(pc, x, y, ax, ay, W2, H2); out.rays.push([x, y - 20 * sz, 11 * sz, 42 * sz, 0.22]); out.veins.push([x, y - 3.6 * sz, 1.6 * sz, 0.18]); };
     /* a clutch of domed pods: veined ovoids, some split open, a faint light still in them */
+    /* v542 PD: a cheap lens blur, baked: the piece shrunk to a third in two steps and laid back up smooth */
+    const soft = pc => { const W0 = pc.width, H0 = pc.height, w1 = Math.max(1, W0 >> 1), h1 = Math.max(1, H0 >> 1), w2 = Math.max(1, Math.round(W0 / 3)), h2 = Math.max(1, Math.round(H0 / 3)), a = mkc(w1, h1), b = mkc(w2, h2), qa = a.getContext('2d'), qb = b.getContext('2d');
+      qa.imageSmoothingEnabled = qb.imageSmoothingEnabled = true; qa.drawImage(pc, 0, 0, w1, h1); qb.drawImage(a, 0, 0, w2, h2); const q = pc.getContext('2d'); q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, W0, H0); q.imageSmoothingEnabled = true; q.drawImage(b, 0, 0, W0, H0); q.restore(); };
     const pods = (x, y, sz) => { const W2 = 16 * sz, H2 = 12 * sz, ax = W2 / 2, ay = H2 * 0.66;
       haze(x, y - 2 * sz, 10 * sz, 6 * sz, 0.3);
       const pc = piece(W2, H2, ax, ay, q => { q.scale(sz, sz); const n = 5 + Math.floor(R() * 3), P2 = [];
@@ -418,7 +397,7 @@ var YUG_SKY = (() => {
           for (let v = 0; v < 4; v++) { q.strokeStyle = '#000'; q.globalAlpha = 0.45; q.lineWidth = 0.09; q.beginPath(); const vx = px + (v - 1.5) * pr * 0.32; q.moveTo(vx, py + pr * 0.4); q.bezierCurveTo(vx + 0.3, py - pr * 0.4, vx - 0.3, py - pr * 1.1, vx * 0.9 + px * 0.1, py - pr * 1.75); q.stroke(); q.globalAlpha = 1; }
           if (R() < 0.4) { hole(q, px, py - pr * 1.52, pr * 0.42, pr * 0.2, 0, 0.4); out.veins.push([x + px * sz, y + (py - pr * 1.5) * sz, pr * sz * 0.5, 0.32]); } }
         grain(q, -7, -6, 7, 2, 40, 51 + land.length); });
-      fog(pc.getContext('2d'), W2, H2, 0.5, 1.0, 0.05); lay(pc, x, y, ax, ay, W2, H2); };
+      fog(pc.getContext('2d'), W2, H2, 0.5, 1.0, 0.05); soft(pc); g.save(); g.globalAlpha = 0.62; lay(pc, x, y, ax, ay, W2, H2); g.restore(); };   /* v542 PD (the user: "The pots in the background are really sharp and noticeable, maybe put a lens blur on them or decrease the opacity a bit since they're far away"): blurred and fainter */
     if (layer === 'deep') {   /* v539 YB: each land its own arrangement of the remains */
       const A = { wreckfield: { sp: [0.5, 0.86, 1.5], sk: [0.26, 0.4, 1.2, 1], rb: [0.8, 0.3, 1.0, -1], pd: [[0.06, 0.92, 1], [0.66, 0.62, 0.8]] },
         coolant: { sp: [0.14, 0.4, 1.3], st: [0.42, 0.4, 0.95, 1], sk: [0.78, 0.76, 0.95, -1], pd: [[0.88, 0.32, 0.9], [0.16, 0.9, 0.8], [0.58, 0.95, 0.7]] },

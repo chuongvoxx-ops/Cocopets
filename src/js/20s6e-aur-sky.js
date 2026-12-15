@@ -41,7 +41,7 @@ var AUR_SKY = (() => {
   const LANDS = {
     glacier: { gap: 'aurglacier', base: '#0A1730', per: 36, L: 'glacier', zen: '#030817', sky: '#0B1C3C', hor: '#1C3560', deep: '#081428', sea: '#2A4468', seaHi: '#9FB8D8', seaSh: '#16284A',
       range: { t: -1.2, h: 5.5, lit: '#F2F8FC', sh: '#1E3660', rock: '#0A1428', haze: '#1C3560', seed: 11 }, range2: { t: -3.0, h: 4.2, lit: '#7E98BC', sh: '#18284A', rock: '#0C1628', haze: '#132848', seed: 17 },
-      aurora: { col: '#78D7B2', vio: 0.5, eye: true, t: -7.5, more: true }, moon: { fx: 0.72, t: -11, r: 1.4, col: '#E8F2FF' }, stars: 1,
+      aurora: { col: '#5CF08A', vio: 0.12, eye: true, t: -7.5, more: true, acc: '#8CFF9E', acc2: '#B4FF8C', tints: [['#4CF07A', '#7CF06A', '#3FE896'], ['#8AFF6C', '#4CF0A0', '#A8FF7A']] },   /* v542 IR: the Glacier's aurora, all green */ moon: { fx: 0.72, t: -11, r: 1.4, col: '#E8F2FF' }, stars: 1,
       isles: [{ fx: 0.15, b: 5, s: 1.0, v: 0, prop: 'icewedge' }, { fx: 0.55, b: 9, s: 0.8, v: 1, prop: null }, { fx: 0.85, b: 4, s: 0.7, v: 2, prop: 'snowrock' }, { fx: 0.38, t: -3.5, s: 0.55, v: 1, prop: null }] },
     observatory: { gap: 'aurobs', base: '#081428', per: 36, L: 'obs', zen: '#03080F', sky: '#0A1E2E', hor: '#16404A', deep: '#061220', sea: '#22484E', seaHi: '#A8E8CC', seaSh: '#102A34',
       range: { t: -1.2, h: 5.0, lit: '#E0F2EE', sh: '#123040', rock: '#08141C', haze: '#16404A', seed: 23, ruins: true }, range2: { t: -3.2, h: 4.4, lit: '#6E9AA0', sh: '#123040', rock: '#0A1620', haze: '#10303A', seed: 29 },
@@ -49,7 +49,7 @@ var AUR_SKY = (() => {
       isles: [{ fx: 0.2, b: 5, s: 1.0, v: 0, prop: 'obsarch', pv: 1 }, { fx: 0.62, b: 8, s: 0.85, v: 1, prop: 'telescope' }, { fx: 0.9, b: 4, s: 0.65, v: 2, prop: null }, { fx: 0.45, t: -3.4, s: 0.55, v: 0, prop: null }] },
     whiteout: { gap: 'aurwhite', base: '#C8D8E6', per: 36, L: 'white', zen: '#9FB4C8', sky: '#C8D8E6', hor: '#E4EDF4', deep: '#B4C6D6', sea: '#DCE6EE', seaHi: '#FFFFFF', seaSh: '#A8BCCE',
       range: { t: -1.2, h: 5.0, lit: '#FFFFFF', sh: '#8AA2BC', rock: '#5E7690', haze: '#E4EDF4', seed: 31 }, range2: { t: -3.2, h: 4.0, lit: '#E8F0F6', sh: '#B4C6D6', rock: '#A0B4C8', haze: '#E4EDF4', seed: 37 },
-      sun: { fx: 0.3, t: -7.5, r: 1.8, col: '#FFE2B8' }, snow: true, aurora: { col: '#5C8CFF', vio: 0.9, deepOnly: true, solid: true, more: true, depths: 1, alK: 0.55, tints: [['#4F7CFF', '#7A5CFF', '#3F9CFF'], ['#9A6CFF', '#5C8CFF', '#B86CFF']] },   /* v541 IR: the Summit's aurora, deep blue and violet veils over the blizzard's white */
+      sun: { fx: 0.3, t: -7.5, r: 1.8, col: '#FFE2B8' }, snow: true, aurora: { col: '#8CC8FF', vio: 0.1, deepOnly: true, solid: true, more: true, depths: 1, alK: 0.7, tints: [['#86C4FF', '#A6D6FF', '#74B6F6'], ['#9CCEFF', '#80BEFA', '#B4DEFF']] },   /* v542 IR: the Summit's aurora, light baby blue veils over the blizzard's white */
       isles: [{ fx: 0.3, b: 5, s: 0.9, v: 0, prop: null }, { fx: 0.75, b: 7, s: 0.7, v: 1, prop: null }] } };
   const LAND_OF = {}; for (const k in LANDS) LAND_OF[LANDS[k].gap] = k;
 
@@ -216,7 +216,7 @@ var AUR_SKY = (() => {
           Q.ring(X, Yh + T * 0.2, T * 1.6, '#DFFFF0', 0.16 * br, T * 0.9, 0.35); Q.glow(X, Yh + T * 0.2, T * 1.2, '#B8F5DA', 0.18 * br, 0.4); Q.glow(X, Yh + T * 0.2, T * 0.45, '#FFFFFF', 0.12 * br, 0.5); }
         Q.quad(510, V.sx(xw - per * 0.42), Yh - T * 4.5, len * 0.32, 0, 0, T * 3.4, A.col, 0.45 * br, 7.9, A.vio, 0.3);
         if (!lf) Q.quad(510, V.sx(xw + per * 0.36), Yh - T * 3.2, len * 0.3, 0, 0, T * 3.0, A.col, 0.4 * br, 2.2, A.vio * 1.2, 0.5);
-        if (!lf) { Q.quad(510, V.sx(xw + per * 0.1), Yh - T * 6.4, len * 0.5, 0, 0, T * 4.0, '#F2A7C6', 0.26 * br, 5.3, A.vio * 1.5, 0.22);   /* v536 AU: a rose curtain high over the rest, and a wide pale one higher still */
+        if (!lf) { Q.quad(510, V.sx(xw + per * 0.1), Yh - T * 6.4, len * 0.5, 0, 0, T * 4.0, A.acc || '#F2A7C6', 0.26 * br, 5.3, A.vio * 1.5, 0.22);   /* v536 AU: a rose curtain high over the rest, and a wide pale one higher still */
           Q.quad(510, V.sx(xw - per * 0.2), Yh - T * 8.6, len * 0.7, 0, 0, T * 5.2, A.col, 0.2 * br, 9.7, A.vio, 0.12); Q.glow(X, Yh - T * 5, len * 0.6, A.col, 0.035 * br, 0.15); }
       });
       if (A.more && !moreOff()) deepCurtains(Q, V, A, lf, br);   /* v539 AB */
@@ -224,7 +224,7 @@ var AUR_SKY = (() => {
       // fixed in the world every 15 rows, fainter the deeper they are (they only show where the far view does)
       const r0 = Math.floor((V.top + (0 - V.sy(V.top)) / T - A.t) / 15), r1 = Math.ceil((V.top + (H - V.sy(V.top)) / T - A.t) / 15);
       for (let r = Math.max(1, r0); r <= r1; r++) { const yw = V.top + A.t + r * 15, Y = V.sy(yw), fade = Math.max(0.35, 1 - r * 0.18); if (Y < -T * 6 || Y > H + T * 6) continue;
-        each(V, per, (0.2 + 0.37 * r) % 1, per * 0.5, xw => { Q.quad(510, V.sx(xw), Y, per * 0.26 * T, 0, 0, T * 3.4, A.col, 0.42 * br * fade, 3.1 + r * 1.7, A.vio * 0.8, 0.45); if (!lf) { Q.glow(V.sx(xw), Y + T * 1.6, per * 0.2 * T, A.col, 0.06 * br * fade, 0.25); Q.quad(510, V.sx(xw + per * 0.31), Y - T * 2.2, per * 0.2 * T, 0, 0, T * 2.8, r % 2 ? '#F2A7C6' : '#A8E8FF', 0.24 * br * fade, 6.2 + r * 2.3, A.vio * 1.3, 0.3); } }); } } }
+        each(V, per, (0.2 + 0.37 * r) % 1, per * 0.5, xw => { Q.quad(510, V.sx(xw), Y, per * 0.26 * T, 0, 0, T * 3.4, A.col, 0.42 * br * fade, 3.1 + r * 1.7, A.vio * 0.8, 0.45); if (!lf) { Q.glow(V.sx(xw), Y + T * 1.6, per * 0.2 * T, A.col, 0.06 * br * fade, 0.25); Q.quad(510, V.sx(xw + per * 0.31), Y - T * 2.2, per * 0.2 * T, 0, 0, T * 2.8, r % 2 ? (A.acc || '#F2A7C6') : (A.acc2 || '#A8E8FF'), 0.24 * br * fade, 6.2 + r * 2.3, A.vio * 1.3, 0.3); } }); } } }
   /* v539 AB (the user, 2026-12-15: "more Aurora borealis in background and foreground too, like floating aura", the Split Iceberg):
      the sky all round the floating glacier holds great curtains of the aurora (LE-FX 516: two folding sheets each, green at the
      hem, teal, violet then rose toward the top) at two depths, each sliding past at its own share of the camera's move (0.42 far,
@@ -245,7 +245,7 @@ var AUR_SKY = (() => {
      stay as clear as before), sliding past a little faster than the land (1.25 of the camera's move) so they read as nearer;
      fainter near the middle of the screen, where the pet is; a few motes of light drifting with them. lowFx: one ribbon, fainter,
      no motes. One GPU pass of a few quads; nothing painted per frame. */
-  const AURC = { glacier: { k: 517, c: ['#7CF0C2', '#74E2E6', '#A0F2B4'], m: '#C8FFEA', al: 0.45 }, observatory: { k: 517, c: ['#F48AC8', '#C08CFF', '#FFA0C0'], m: '#FFE0F4', al: 0.45 }, whiteout: { k: 519, c: ['#5C84FF', '#8A6CFF', '#4FA0FF'], m: null, al: 0.4 } };   /* v541 IR: each land's own aura (the Summit's laid over its white, solid) */
+  const AURC = { glacier: { k: 517, c: ['#6CF08A', '#8CF07A', '#58F0A0'], m: '#D0FFD8', al: 0.45 }, observatory: { k: 517, c: ['#F48AC8', '#C08CFF', '#FFA0C0'], m: '#FFE0F4', al: 0.45 }, whiteout: { k: 519, c: ['#86C4FF', '#A6D6FF', '#74B6F6'], m: null, al: 0.45 } };   /* v541 IR: each land's own aura (the Summit's laid over its white, solid) */
   function aura(c, X, land) { const AC = AURC[land] || AURC.glacier; if (moreOff() || !X || !X.g) return; const F = gpuF(); if (!F) return; const W = X.W(), H = X.H(), T = X.Tz(), t = X.g.t, lf = lowFx(); if (!(T > 0) || !(W > 0)) return;
     const p = 1.25, cX = (W / 2 - X.sx(0)) / T, cY = (H / 2 - X.sy(0)) / T, CW = W * 1.35, CH = H * 0.5, ox = cX * T * p + t * W * 0.012, oy = cY * T * p; let n = 0;
     let Q = null; try { Q = F.begin(c, null); } catch (e) { return; }
