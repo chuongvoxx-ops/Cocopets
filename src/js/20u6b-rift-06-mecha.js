@@ -138,8 +138,10 @@
     return { list }; }
   /* the rift's sections: war machines in every dungeon, eggs in the Engine Heart, and its Rift-touched are mechas */
   const Rf = RIFT_BY_ID.yuggoth; Rf.mechaMinis = true;
+  /* v539 MP: the war mech's pictures held at 0.62 of full resolution and drawn scaled up (DunArt.RES, 20c): about 2.6x fewer pixels to bake, keep and draw */
+  if (DunArt.RES) DunArt.RES.warmech = 0.62;
   /* war mechs are placed, not rolled: five to ten on a floor, one to a room, never in the first room */
-  function mechsExtra(X, self, H) { const M = X.M, rooms = M.rooms.slice(1).sort(() => Math.random() - 0.5), want = 5 + Math.floor(Math.random() * 6), list = [];
+  function mechsExtra(X, self, H) { const M = X.M, rooms = M.rooms.slice(1).sort(() => Math.random() - 0.5), want = 5 + Math.floor(Math.random() * 4), list = [];   /* v539 MP: at most 8 to a dungeon (the user, 2026-12-15: "limit to just 8 on each dungeon"); before: 5..10 */
     for (const rm of rooms.concat(rooms)) { if (list.length >= want) break; const q = X.freeSpot(rm.x + rm.w * (0.3 + Math.random() * 0.4), rm.y + rm.h * (0.3 + Math.random() * 0.4), 1.2); if (!q) continue; const m = X.spawnMon('warmech', q.x, q.y, { pack: 850 + list.length, rift: true }); X.g.total++; list.push(m); }
     return { list }; }
   const both = (a, b) => (X, self, H) => { const A = a ? a(X, self, H) || {} : {}, B = b(X, self, H) || {}; return { update: dt => { if (A.update) A.update(dt); if (B.update) B.update(dt); }, drawGround: c => { if (A.drawGround) A.drawGround(c); if (B.drawGround) B.drawGround(c); }, drawOver: c => { if (A.drawOver) A.drawOver(c); if (B.drawOver) B.drawOver(c); }, list: (A.list || []).concat(B.list || []) }; };

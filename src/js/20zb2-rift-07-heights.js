@@ -160,7 +160,7 @@
     seraphling(c, r, ph, o) { const lw = lwOf(r), bob = Math.sin(ph * TAU) * r * 0.12, cast = o.mode === 'block' ? 1 : 0, fl = Math.sin(ph * TAU * 2) * 0.18;
       c.fillStyle = 'rgba(120,100,60,.2)'; ell(c, 0, r * 1.15, r * 0.6, r * 0.18); c.fill();
       c.save(); c.translate(0, -r * 0.35 + bob);
-      if (cast) glowIn(c, 0, -r * 0.2, r * 2.4, '#FFE9A8', 0.6);
+      if (cast) glowIn(c, 0, -r * 0.2, r * 2.4, '#FFC4E4', 0.6);
       for (const [a, L, n] of [[-0.35 - cast * 0.5, 1.5, 5], [0.1, 1.15, 4], [0.55, 0.8, 3]]) for (const sd of [-1, 1]) wing(c, sd * r * 0.3, -r * 0.1, sd < 0 ? Math.PI - (a + fl) : a + fl, r * L, n, lw);
       c.beginPath(); c.moveTo(-r * 0.42, r * 0.1); c.quadraticCurveTo(-r * 0.5, r * 0.8, 0, r * 0.95); c.quadraticCurveTo(r * 0.5, r * 0.8, r * 0.42, r * 0.1); c.closePath(); c.fillStyle = shade(c, '#FFFFFF', r, -r * 0.2, r * 0.3, 0.25); c.fill(); stroke(c, lw);
       c.beginPath(); c.arc(0, -r * 0.25, r * 0.5, 0, TAU); c.fillStyle = shade(c, '#F7E2A8', r * 0.5, -r * 0.15, -r * 0.4, 0.35); c.fill(); stroke(c, lw);
@@ -184,7 +184,7 @@
     /* two golden rings turning through each other, studded with eyes, light at the hub */
     ophanwheel(c, r, ph, o) { const lw = lwOf(r), flare = o.mode === 'block' ? 1 : 0, sp = ph * TAU, bob = Math.sin(ph * TAU) * r * 0.1;
       c.fillStyle = 'rgba(120,100,60,.2)'; ell(c, 0, r * 1.1, r * 0.8, r * 0.22); c.fill();
-      c.save(); c.translate(0, -r * 0.4 + bob); glowIn(c, 0, 0, r * (1.8 + flare), '#FFE9A8', 0.5 + flare * 0.4);
+      c.save(); c.translate(0, -r * 0.4 + bob); glowIn(c, 0, 0, r * (1.8 + flare), '#FFC4E4', 0.5 + flare * 0.4);
       for (const [rot, sq] of [[sp * 0.5, 0.35], [-sp * 0.35 + 1.2, 0.9]]) { c.save(); c.rotate(rot); c.scale(1, sq);
         c.lineWidth = r * 0.22 + lw * 2; c.strokeStyle = LN; c.beginPath(); c.arc(0, 0, r * 0.9, 0, TAU); c.stroke(); c.lineWidth = r * 0.22; c.strokeStyle = GOLD; c.stroke(); c.lineWidth = r * 0.06; c.strokeStyle = GOLD_HI; c.stroke();
         for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + sp * 0.2, ex = Math.cos(a) * r * 0.9, ey = Math.sin(a) * r * 0.9; c.save(); c.translate(ex, ey); c.scale(1, 1 / sq); c.beginPath(); c.ellipse(0, 0, r * 0.15, r * 0.1, 0, 0, TAU); c.fillStyle = '#FFFFFF'; c.fill(); c.lineWidth = lw * 0.6; c.strokeStyle = LN; c.stroke(); c.fillStyle = flare ? '#FF9A3C' : '#4A6AC8'; c.beginPath(); c.arc(0, 0, r * 0.055, 0, TAU); c.fill(); c.restore(); }
@@ -195,55 +195,62 @@
 
   // holy fire: columns of light that fall from the sky onto a shown circle (drawn over the stage by everyStage)
   const PILLARS = [];
+  /* v539 LP: celestial pink light (rose edges, a pearl white-pink core, a faint lilac halo, fine motes), half as many: one column a
+     cast (it was two), at most HOLY_CAP falling or shown at once (lowFx: 2), a lighter boom and fewer sparks; each hit's damage kept */
+  const HOLY_ROSE = '#FF8CC6', HOLY_PEARL = '#FFE6F3', HOLY_LILAC = '#D8C2FF', HOLY_PEND = [];
+  const holyLow = () => typeof st !== 'undefined' && st && !!st.lowFx;
+  const holyBusy = X => { const t = X.g ? X.g.t : 0; for (let i = HOLY_PEND.length - 1; i >= 0; i--) if (HOLY_PEND[i] < t) HOLY_PEND.splice(i, 1); return HOLY_PEND.length + PILLARS.length >= (holyLow() ? 2 : 4); };
   function holyFire(X, x, y, r, dmg, src, delay) {
-    X.warn({ x, y, r, life: delay, max: delay, src, color: '#FFB23F', fn: () => {
+    HOLY_PEND.push((X.g ? X.g.t : 0) + delay + 0.6);
+    X.warn({ x, y, r, life: delay, max: delay, src, color: HOLY_ROSE, fn: () => {
       PILLARS.push({ x, y, r, t: 0, life: 0.55 });
-      if (!X.me.dodge && Math.hypot(X.me.x - x, X.me.y - y) < r + X.me.r * 0.5) { X.hurtPet(dmg, src); X.text(X.me.x, X.me.y - 1.4, 'Holy fire!', '#FFB23F', 13); }
-      X.boom(x, y, r * 0.9, '#FFD36B', '#FFFFFF', { n: 14, shake: 3 });
-      for (let i = 0; i < 8; i++) X.part({ kind: 'spark', x: x + (Math.random() - 0.5) * r, y, vx: (Math.random() - 0.5) * 2, vy: -3 - Math.random() * 3, life: 0.7, max: 0.7, size: 3, color: Math.random() < 0.5 ? '#FFFFFF' : '#FFD36B' }); } }); }
+      if (!X.me.dodge && Math.hypot(X.me.x - x, X.me.y - y) < r + X.me.r * 0.5) { X.hurtPet(dmg, src); X.text(X.me.x, X.me.y - 1.4, 'Holy fire!', HOLY_ROSE, 13); }
+      const lf = holyLow(); X.boom(x, y, r * 0.8, HOLY_ROSE, HOLY_PEARL, { n: lf ? 3 : 6, shake: 2 });
+      for (let i = 0, n = lf ? 2 : 4; i < n; i++) X.part({ kind: 'spark', x: x + (Math.random() - 0.5) * r, y, vx: (Math.random() - 0.5) * 2, vy: -3 - Math.random() * 3, life: 0.6, max: 0.6, size: 2.5, color: i % 2 ? HOLY_PEARL : i % 4 === 2 ? HOLY_LILAC : HOLY_ROSE }); } }); }
   const { mon, keepRange } = DunAI;
   Object.assign(mon, {
     seraphling(m, A, X) {
       if (m.castT > 0) { m.castT -= A.dt; m.mode = 'block'; if (m.castT <= 0) m.mode = null; return; }
       m.mode = null; keepRange(m, A, X, 4.5, 7.5);
-      if (m.cd <= 0 && A.d < 9) { m.cd = 5.2 + Math.random() * 2.2; m.castT = 0.9; const px = X.me.x + (X.me.vx || 0) * 0.5, py = X.me.y + (X.me.vy || 0) * 0.5;
-        holyFire(X, px, py, 1.25, m.dmg * 1.2, m, 1.15); for (let i = 0; i < 1; i++) { const a = Math.random() * TAU, d = 1.8 + Math.random() * 1.6; holyFire(X, px + Math.cos(a) * d, py + Math.sin(a) * d, 1.1, m.dmg, m, 1.15 + 0.25 * (i + 1)); } X.say(m, '✦'); }
+      if (m.cd <= 0 && A.d < 9) { if (holyBusy(X)) { m.cd = 0.8 + Math.random() * 0.8; return; }   // (enough light falling already: it waits)
+        m.cd = 5.2 + Math.random() * 2.2; m.castT = 0.9; const px = X.me.x + (X.me.vx || 0) * 0.5, py = X.me.y + (X.me.vy || 0) * 0.5;
+        holyFire(X, px, py, 1.25, m.dmg * 1.2, m, 1.15); X.say(m, '✦'); }
     },
     haloguard(m, A, X) {
       if (m.dashT > 0) { m.dashT -= A.dt; m.mode = 'dash'; X.moveEnt(m, Math.cos(m.da) * 13 * A.dt, Math.sin(m.da) * 13 * A.dt); if (!m.dhit && A.d < m.r + X.me.r + 0.3) { m.dhit = true; X.hurtPet(m.dmg * 1.35, m); X.push(m.da, 1.6); } if (m.dashT <= 0) { m.mode = null; m.cd = 2.6 + Math.random() * 1.2; } return; }
       if (m.aimT > 0) { m.aimT -= A.dt; m.mode = 'block'; m.face = Math.cos(m.da) >= 0 ? 1 : -1; if (m.aimT <= 0) { m.dashT = 0.4; m.dhit = false; } return; }
       m.mode = null; if (A.d > 2.2) A.steer(A.sp); m.face = A.dx >= 0 ? 1 : -1;
-      if (m.cd <= 0 && A.d < 5.5 && A.los()) { m.aimT = 0.65; m.da = A.a; X.warn({ shape: 'line', x: m.x, y: m.y, a: A.a, len: 5.8, w: 0.9, life: 0.65, max: 0.65, src: m, color: GOLD_HI }); }
+      if (m.cd <= 0 && A.d < 5.5 && A.los()) { m.aimT = 0.65; m.da = A.a; X.warn({ shape: 'line', x: m.x, y: m.y, a: A.a, len: 5.8, w: 0.9, life: 0.65, max: 0.65, src: m, color: HOLY_PEARL }); }
     },
     ophanwheel(m, A, X) {
-      if (m.flareT > 0) { m.flareT -= A.dt; m.mode = 'block'; if (m.flareT <= 0) { m.mode = null; const off = (m.burst = (m.burst || 0) + 1) % 2 ? Math.PI / 8 : 0; for (let i = 0; i < 8; i++) X.eshot(m.x, m.y - 0.4, off + i / 8 * TAU, 6, { dmg: m.dmg, color: '#FFE9A8', core: '#FFFFFF', r: 0.18, style: 'orb', src: m }); } return; }
+      if (m.flareT > 0) { m.flareT -= A.dt; m.mode = 'block'; if (m.flareT <= 0) { m.mode = null; const off = (m.burst = (m.burst || 0) + 1) % 2 ? Math.PI / 8 : 0; for (let i = 0; i < 8; i++) X.eshot(m.x, m.y - 0.4, off + i / 8 * TAU, 6, { dmg: m.dmg, color: HOLY_ROSE, core: HOLY_PEARL, r: 0.18, style: 'orb', src: m }); } return; }
       m.mode = null; keepRange(m, A, X, 3, 6);
-      if (m.cd <= 0 && A.d < 7) { m.cd = 2.8 + Math.random(); m.flareT = 0.7; X.warn({ x: m.x, y: m.y, r: 2.0, life: 0.7, max: 0.7, src: m, color: '#FFE9A8' }); }
+      if (m.cd <= 0 && A.d < 7) { m.cd = 5.6 + Math.random() * 2; m.flareT = 0.7; X.warn({ x: m.x, y: m.y, r: 2.0, life: 0.7, max: 0.7, src: m, color: HOLY_LILAC }); }   // (v539 LP: every 5.6..7.6 s, was 2.8..3.8)
     },
   });
 
   /* ---- over every stage of the Ascent: ribbons of light swirling in the air, rising motes, the falling holy fire ---- */
   const Rf = RIFT_BY_ID.library, prevEvery = Rf.everyStage;
   Rf.everyStage = (X, self, H) => { const base = prevEvery ? prevEvery(X, self, H) || {} : {}, holy = X.F.biome === 'archive' && X.F.rift && X.F.rift.kind !== 'boss';
-    PILLARS.length = 0; const motes = [], threads = []; let threadT = 0.5;
+    PILLARS.length = 0; HOLY_PEND.length = 0; const motes = [], threads = []; let threadT = 0.5;
     const TALL = { platpillar: 3.9, angelstatue: 3.0, haloarch: 2.7, censer: 1.9, harp: 2.4, bookcase: 3.7, cloudbank: 0.8 };
     function spawnThread() { const W = X.W(), Hh = X.H ? X.H() : 900, T = X.Tz(), on = p => { const xs = X.sx(p.x), ys = X.sy(p.y); return xs > -T * 2 && xs < W + T * 2 && ys > -T * 2 && ys < Hh + T * 4; };
-      const tall = (X.props || []).filter(p => TALL[p.kind] && !p.broken && on(p)) /* (!broken: a vehicle may smash them, 20k0v) */, r = Math.random(), col = Math.random() < 0.6 ? '#FFE9A8' : '#CFE2FF', base = { t: 0, max: 1.8 + Math.random() * 1.2, seed: Math.random() * 9, bow: (Math.random() - 0.5) * 1.2, col };
+      const tall = (X.props || []).filter(p => TALL[p.kind] && !p.broken && on(p)) /* (!broken: a vehicle may smash them, 20k0v) */, r = Math.random(), col = Math.random() < 0.6 ? '#FFD2EA' : '#DCCBFF', base = { t: 0, max: 1.8 + Math.random() * 1.2, seed: Math.random() * 9, bow: (Math.random() - 0.5) * 1.2, col };
       if (tall.length >= 2 && r < 0.6) { const a = tall[Math.floor(Math.random() * tall.length)], near = tall.filter(b => b !== a && Math.hypot(b.x - a.x, b.y - a.y) < 8); if (near.length) { const b = near[Math.floor(Math.random() * near.length)]; threads.push(Object.assign(base, { ax: a.x, ay: a.y, ah: TALL[a.kind], bx: b.x, by: b.y, bh: TALL[b.kind] })); return; } }
       if (tall.length && r < 0.85) { const a = tall[Math.floor(Math.random() * tall.length)]; threads.push(Object.assign(base, { ax: a.x, ay: a.y, ah: TALL[a.kind], bx: a.x, by: a.y, bh: 0, sky: true, skx: (Math.random() - 0.5) * 6 })); return; }
       const x = X.me.x + (Math.random() - 0.5) * 10, y = X.me.y + (Math.random() - 0.5) * 12, a = Math.random() * TAU, d = 2.5 + Math.random() * 3; threads.push(Object.assign(base, { ax: x, ay: y, ah: 1.5 + Math.random(), bx: x + Math.cos(a) * d, by: y + Math.sin(a) * d * 0.6, bh: 1.5 + Math.random() })); }
     return {
       update(dt) { if (base.update) base.update(dt); for (const p of PILLARS) p.t += dt; for (let i = PILLARS.length - 1; i >= 0; i--) if (PILLARS[i].t > PILLARS[i].life) PILLARS.splice(i, 1);
         if (holy) { threadT -= dt; for (const th of threads) th.t += dt; for (let i = threads.length - 1; i >= 0; i--) if (threads[i].t >= threads[i].max) threads.splice(i, 1);
-          if (threadT <= 0 && threads.length < 6) { threadT = 0.35 + Math.random() * 0.45; spawnThread(); }
-          if (motes.length < 12 && Math.random() < 0.25) motes.push({ x: Math.random(), y: 1.05, v: 0.04 + Math.random() * 0.06, s: 1 + Math.random() * 2, ph: Math.random() * 6 }); for (const q of motes) q.y -= q.v * dt; for (let i = motes.length - 1; i >= 0; i--) if (motes[i].y < -0.05) motes.splice(i, 1); } },
+          if (threadT <= 0 && threads.length < (holyLow() ? 3 : 6)) { threadT = 0.35 + Math.random() * 0.45; spawnThread(); }
+          if (motes.length < (holyLow() ? 6 : 12) && Math.random() < 0.25) motes.push({ x: Math.random(), y: 1.05, v: 0.04 + Math.random() * 0.06, s: 1 + Math.random() * 2, ph: Math.random() * 6 }); for (const q of motes) q.y -= q.v * dt; for (let i = motes.length - 1; i >= 0; i--) if (motes[i].y < -0.05) motes.splice(i, 1); } },
       drawGround(c) { if (base.drawGround) base.drawGround(c); },
       drawOver(c) { if (base.drawOver) base.drawOver(c); const T = X.Tz(), t = X.g.t, W = X.W(), Hh = X.H ? X.H() : 900;
-        // the holy fire: a column of white-gold light falling onto its circle
+        // the holy fire: a column of celestial pink light falling onto its circle
         // (feathered all round: a stretched soft glow for the column, a softer core, a pool of light where it lands)
         if (!(LIB.pillarsGL && LIB.pillarsGL())) /* v474 LM: on the GPU while the brood's layer paints (20zb5) */ for (const p of PILLARS) { const k = Math.sin(Math.PI * Math.min(1, p.t / p.life)) * 0.9, Xs = X.sx(p.x), Ys = X.sy(p.y), w = p.r * T * 0.85, top = Ys - Math.min(Hh * 0.8, T * 9);
-          c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.55 * k; blitSized(c, glowSprite('#FFD36B'), Xs - w * 1.6, top, w * 3.2, (Ys - top) * 1.25); c.globalAlpha = 0.5 * k; blitSized(c, glowSprite('#FFFFFF'), Xs - w * 0.55, top + (Ys - top) * 0.15, w * 1.1, (Ys - top) * 1.0); c.restore();
-          glowIn(c, Xs, Ys, w * 2.4, '#FFD36B', 0.8 * k); glowIn(c, Xs, Ys, w * 1.2, '#FFFFFF', 0.6 * k); }
+          c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.4 * k; blitSized(c, glowSprite(HOLY_ROSE), Xs - w * 1.2, top, w * 2.4, (Ys - top) * 1.2); if (!holyLow()) { c.globalAlpha = 0.45 * k; blitSized(c, glowSprite(HOLY_PEARL), Xs - w * 0.4, top + (Ys - top) * 0.15, w * 0.8, (Ys - top) * 1.0); } c.restore();
+          glowIn(c, Xs, Ys, w * 1.8, HOLY_ROSE, 0.6 * k); }
         if (!holy) return;
         if (typeof LIB_PROPS !== 'undefined' && LIB_PROPS.threads && LIB_PROPS.threads(X, threads, motes)) return;   // v474 LE: the threads and motes on the GPU (20zb3)
         // thin threads of soft light weaving between the holy things (and down from the sky), fading in and out
@@ -255,10 +262,10 @@
           c.globalAlpha = 0.16 * k; c.strokeStyle = th.col; c.lineWidth = Math.max(3, T * 0.12); c.stroke();
           c.globalAlpha = 0.5 * k; c.strokeStyle = '#FFFFFF'; c.lineWidth = 1.3; c.stroke();
           // a bead of light running along it
-          const u = (th.t / th.max * 1.4) % 1, px = (1 - u) * (1 - u) * ax + 2 * (1 - u) * u * cx + u * u * bx, py = (1 - u) * (1 - u) * ay + 2 * (1 - u) * u * cy + u * u * by; c.globalAlpha = 0.7 * k; c.fillStyle = '#FFF6D0'; c.beginPath(); c.arc(px, py, 2.2, 0, TAU); c.fill(); }
+          const u = (th.t / th.max * 1.4) % 1, px = (1 - u) * (1 - u) * ax + 2 * (1 - u) * u * cx + u * u * bx, py = (1 - u) * (1 - u) * ay + 2 * (1 - u) * u * cy + u * u * by; c.globalAlpha = 0.7 * k; c.fillStyle = HOLY_PEARL; c.beginPath(); c.arc(px, py, 2.2, 0, TAU); c.fill(); }
         c.restore();
         c.save(); c.globalCompositeOperation = 'lighter';
-        for (const q of motes) { const x = q.x * W + Math.sin(t + q.ph) * 12, y = q.y * Hh; c.globalAlpha = 0.35 + 0.25 * Math.sin(t * 3 + q.ph); c.fillStyle = '#FFF6D0'; c.beginPath(); c.arc(x, y, q.s, 0, TAU); c.fill(); }
+        for (const q of motes) { const x = q.x * W + Math.sin(t + q.ph) * 12, y = q.y * Hh; c.globalAlpha = 0.35 + 0.25 * Math.sin(t * 3 + q.ph); c.fillStyle = HOLY_PEARL; c.beginPath(); c.arc(x, y, q.s, 0, TAU); c.fill(); }
         c.restore(); },
     }; };
   LIB.holyFire = holyFire; LIB.PILLARS = PILLARS;   // v474 LM: (the falling columns, for the brood's GPU layer, 20zb5)

@@ -26,7 +26,8 @@
    / 'celestial' while window.__LSKY is 0 or the painter is off) with their GAP_EXT backdrops; RIFT_BY_ID.library.everyStage
    (chained: the stage's horizon) and .preload (chained: the pictures painted on the loading screen).
    v538 LS: the dream (kaleidoscope, sunburst, veils, far and near fields, their lights, cloud, bokeh): see DREAM below; LE-FX 625..629.
-   window.__LSKY = 0 turns all of it off; __LSKY_GL = 0 the GPU's part only. API (global LIB_SKY). */
+   v539 LK: three deeper views per land in parallax (far horizon, colossal pieces adrift, nearer pieces): see DL / DEEP below.
+   window.__LSKY = 0 turns all of it off; __LSKY_GL = 0 the GPU's part only; __LSKY2 = 0 the v539 deep views only. API (global LIB_SKY). */
 var LIB_SKY = (() => {
   const TAU = Math.PI * 2, HAS_W = typeof window !== 'undefined';
   const off = () => HAS_W && (window.__LSKY === 0 || window.__LIBP === 0);
@@ -38,7 +39,7 @@ var LIB_SKY = (() => {
   const mkc = (w, h) => { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w)); cv.height = Math.max(1, Math.ceil(h)); return cv; };
   const hex = h => { const n = parseInt(String(h).slice(1, 7), 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
   const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return m ? Math.max(0.5, Math.min(3, Math.hypot(m.a, m.b))) : 1; };
-  const STATS = { painted: 0, paintMs: 0, frames: 0, quads: 0, released: 0, arena: 0, arenaFloor: 0, aprops: 0, afall: 0 };
+  const STATS = { deepN: 0, painted: 0, paintMs: 0, frames: 0, quads: 0, released: 0, arena: 0, arenaFloor: 0, aprops: 0, afall: 0 };
   function pvn(x, y, p, s) { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), q = p | 0 || 1;
     const X0 = ((xi % q) + q) % q, X1 = (X0 + 1) % q, Y0 = ((yi % q) + q) % q, Y1 = (Y0 + 1) % q, a = hh(X0, Y0, s), b = hh(X1, Y0, s), c = hh(X0, Y1, s), d = hh(X1, Y1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
   const pn1 = (x, p, s) => pvn(x, 0.5, p, s), pf1 = (x, p, s) => pn1(x, p, s) * 0.55 + pn1(x * 2, p * 2, s + 3) * 0.28 + pn1(x * 4, p * 4, s + 5) * 0.12 + pn1(x * 8, p * 8, s + 7) * 0.05;
@@ -254,6 +255,288 @@ var LIB_SKY = (() => {
         Q.quad(626, X, Y, rw, 0, 0, rh, C.cloud, 0.55, hh(gx, gy, 817) * 9, hh(gx, gy, 818), 0.5); } }
     if (!lf) Q.quad(629, W / 2, H / 2, W / 2, 0, 0, H / 2, C.bokeh, L.sun ? 0.5 : 0.38, V.land.length * 0.21, 0.55, W / Math.max(1, H)); }
 
+  /* ======================= v539 LK: the deep views ======================= */
+  /* (the user: "For the background I need more polish across all dungeons, more unique elements and design on each dungeons. And
+     better parallaxing effect please. Expansive and realistic like rift 3"): three deeper views per land in parallax, each painted
+     once per land and sharpness and drawn as a few blits a frame. d0, at a twentieth of the camera's speed, is the land's far
+     horizon over the gulf: a luminous band of mist with the land's distant shapes standing in it, paler and softer the farther
+     they are. d1, at a seventh, holds colossal pieces adrift in the haze. d2, at two fifths (between the dream's far and near
+     fields), holds a few nearer pieces, clearer and warmer. Each drifts slowly sideways and the nearest bobs.
+       catalogue: brutalist concrete stacks of shelving receding into violet haze (reading lamps lit in their bays), giant stone
+         stairways and arches, loose pages;
+       binding: a mirrored silver horizon under colossal hanging quills and open books, silver rings, floating mirror shards and
+         crystalline frames catching pastel light;
+       archive: towering pink cloudscapes with sunlit rims at several depths, golden-pink gates and colonnades far off, soft
+         celestial rays, floating cloud islands.
+     lowFx drops d2; window.__LSKY2 = 0 turns the three off. */
+  const DL = { d0: { f: 0.05, z: 0.34, S: 100, cap: 58, pc: 10, dx: 0.02, ph: 0 }, d1: { f: 0.14, z: 0.52, S: 84, cap: 46, pc: 20, dx: 0.035, ph: 0.37 }, d2: { f: 0.4, z: 1.0, S: 70, cap: 30, pc: 32, dx: 0.06, ph: 0.71, bob: 0.22 } };
+  const deepOn = () => !(HAS_W && window.__LSKY2 === 0);
+  const DEEP = {
+    catalogue: { lit: '#8E86A6', mid: '#5C5474', dk: '#2A2438', hi: '#B6AECC', void: '#120E1C', rim: '#F2D28A', lamp: '#FFC870', lampHi: '#FFF4D0', shade: '#5E9A7E',
+      spines: ['#7A3E54', '#3E5480', '#4E6640', '#806A3E', '#62407E', '#9A7A5A'], pg: '#EDE2C8', haze: '#2E2444', hazeFar: '#4E4070', band: '#3A2C56', glow: '#A48AC8', rose: '#D49AC0', teal: '#7EB0C4' },
+    binding: { lit: '#DCE2F2', mid: '#9AA4C2', dk: '#4A5272', hi: '#F8FAFF', edge: '#5A6488', nib: '#3A4058', pastel: ['#F4D2EA', '#D2DEFF', '#CBEFF4', '#E4D4FF', '#FFF0DC', '#E8EEFA'],
+      pg: '#EEF2FF', haze: '#36405E', hazeFar: '#6C78A0', band: '#3E4A72', glow: '#DCE4FF', rose: '#E8BCDC', teal: '#A8D8E8' },
+    archive: { cl: '#FFDCEA', clHi: '#FFF8F0', clSh: '#EEC2DC', clDk: '#C8A2D0', gold: '#F2C47A', goldHi: '#FFF0C8', marble: '#FFF2EE',
+      haze: '#F2D8EA', hazeFar: '#FAE8F2', band: '#FFE2EE', glow: '#FFF6EA', rose: '#FFC2DA', teal: '#CFE2FF' } };
+  const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const rgba = (h, a) => { const v = hex(h); return `rgba(${v[0]},${v[1]},${v[2]},${a})`; };
+  // a piece painted on its own canvas, w x h units at P px each, drawn in units from its top left
+  function sub(w, h, P, draw) { const cv = mkc(w * P, h * P), q = cv.getContext('2d'); q.scale(P, P); q.lineJoin = 'round'; q.lineCap = 'round'; draw(q); return { cv, w, h, q }; }
+  const overAll = (q, w, h, fill, a, op) => { q.save(); q.globalCompositeOperation = op || 'source-atop'; q.globalAlpha = a; q.fillStyle = fill; q.fillRect(-1, -1, w + 2, h + 2); q.restore(); };
+  const vgrad = (q, y0, y1, stops) => { const g = q.createLinearGradient(0, y0, 0, y1); for (const [o, c] of stops) g.addColorStop(o, c); return g; };
+  // the air between: the piece mixed toward the haze, more so toward its foot, and its foot dissolved into it
+  function aerial(sp, col, a, foot) { const q = sp.q, w = sp.w, h = sp.h; if (a > 0) overAll(q, w, h, col, a);
+    if (foot) { overAll(q, w, h, vgrad(q, h * (1 - foot), h, [[0, rgba(col, 0)], [1, rgba(col, Math.min(1, a + 0.45))]]), 1); overAll(q, w, h, vgrad(q, h * (1 - foot * 0.55), h, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,1)']]), 1, 'destination-out'); }
+    return sp; }
+  const thin = (sp, a) => { overAll(sp.q, sp.w, sp.h, '#000', a, 'destination-out'); return sp; };
+  const putW = (g, sp, x, y, S) => { for (const dx of [-S, 0, S]) { const X = x + dx; if (X + sp.w < 0 || X > S) continue; g.drawImage(sp.cv, X, y, sp.w, sp.h); } sp.cv.width = sp.cv.height = 1; sp.q = null; };   // (a piece of the horizon, given back once laid)
+
+  /* ---- the Catalogue's pieces: brutalist concrete ---- */
+  // a stack: a concrete monolith (front lit to the left, its side and top faces), bays of shelving in rows, spines in every bay,
+  // reading lamps lit in a few, cantilevered reading rooms out of its left, the moon's gold on its top edge, its foot broken off
+  function brut(P, w, h, C, R, o) { o = o || {}; const sd = Math.min(1.8, w * 0.32), cw = Math.max(o.cant ? 2.4 : 0.3, o.cap ? 1.4 : 0);
+    return sub(w + sd + cw + (o.cap ? 1.4 : 0) + 0.6, h + sd * 0.5 + 3, P, q => { const x0 = cw + 0.2, y0 = 0.4 + sd * 0.5, x1 = x0 + w, y1 = y0 + h;
+      q.fillStyle = vgrad(q, y0, y1, [[0, C.mid], [1, C.dk]]); q.beginPath(); q.moveTo(x1, y0); q.lineTo(x1 + sd, y0 - sd * 0.5); q.lineTo(x1 + sd, y1 - sd * 0.5); q.lineTo(x1, y1); q.closePath(); q.fill();
+      q.fillStyle = C.hi; q.beginPath(); q.moveTo(x0, y0); q.lineTo(x0 + sd, y0 - sd * 0.5); q.lineTo(x1 + sd, y0 - sd * 0.5); q.lineTo(x1, y0); q.closePath(); q.fill();
+      const fg = q.createLinearGradient(x0, y0, x1, y1); fg.addColorStop(0, C.lit); fg.addColorStop(1, C.mid); q.fillStyle = fg; q.fillRect(x0, y0, w, h);
+      q.save(); q.globalAlpha = 0.2; const pg2 = q.createLinearGradient(x0, y0, x1, y1); pg2.addColorStop(0, C.rose); pg2.addColorStop(1, C.teal); q.fillStyle = pg2; q.fillRect(x0, y0, w, h); q.restore();   // (pastel light washing the concrete)
+      q.fillStyle = C.dk; q.globalAlpha = 0.16; for (let x = x0 + 0.4; x < x1 - 0.1; x += 0.45 + R() * 0.35) q.fillRect(x, y0, 0.03, h); q.globalAlpha = 0.12; for (let k = 0; k < 5; k++) q.fillRect(x0 + R() * w, y0 + R() * h * 0.4, 0.1 + R() * 0.25, h * (0.2 + R() * 0.5)); q.globalAlpha = 1;
+      const rh = o.rh || 0.8, bw = o.bw || 1.7, mx = Math.min(0.4, w * 0.08);
+      for (let y = y0 + 0.5; y + rh < y1 - 0.2; y += rh) { if (R() < 0.1) continue; const nb = Math.max(1, Math.round((w - mx * 2) / bw)), bwr = (w - mx * 2) / nb;
+        for (let b = 0; b < nb; b++) { const bx = x0 + mx + b * bwr + 0.07, by = y + 0.1, ww = bwr - 0.14, hb = rh - 0.28; q.fillStyle = C.void; q.fillRect(bx, by, ww, hb);
+          if (!o.plain) { let sx = bx + 0.04; while (sx < bx + ww - 0.07) { const sw = 0.06 + R() * 0.08, sh = hb * (0.68 + R() * 0.3); q.fillStyle = C.spines[Math.floor(R() * C.spines.length)]; q.fillRect(sx, by + hb - sh, sw * 0.85, sh); sx += sw; } }
+          q.fillStyle = 'rgba(0,0,0,.5)'; q.fillRect(bx, by, ww, hb * 0.28);
+          if (R() < (o.lamps != null ? o.lamps : 0.07)) { const lx = bx + ww / 2, ly = by + hb * 0.4, g = q.createRadialGradient(lx, ly, 0, lx, ly, ww * 0.95); g.addColorStop(0, rgba(C.lamp, 0.95)); g.addColorStop(0.3, rgba(C.lamp, 0.5)); g.addColorStop(1, rgba(C.lamp, 0)); q.fillStyle = g; q.fillRect(lx - ww, ly - ww, ww * 2, ww * 2); q.fillStyle = C.lampHi; q.fillRect(lx - 0.06, ly - 0.05, 0.12, 0.08); } }
+        q.fillStyle = 'rgba(0,0,0,.35)'; q.fillRect(x0, y + rh - 0.08, w, 0.08); q.fillStyle = C.hi; q.globalAlpha = 0.7; q.fillRect(x0, y + rh - 0.2, w, 0.12); q.globalAlpha = 1;
+        { const nb = Math.max(1, Math.round((w - mx * 2) / bw)), bwr = (w - mx * 2) / nb; for (let b = 1; b < nb; b++) { const fx = x0 + mx + b * bwr; q.fillStyle = C.lit; q.fillRect(fx - 0.09, y, 0.12, rh); q.fillStyle = 'rgba(0,0,0,.3)'; q.fillRect(fx + 0.03, y, 0.06, rh); } } }
+      if (o.cap) { const ch = 0.9 + R() * 0.6, ov = 0.5 + R() * 0.7; q.fillStyle = C.hi; q.beginPath(); q.moveTo(x0 - ov, y0); q.lineTo(x0 - ov + sd, y0 - sd * 0.5); q.lineTo(x1 + ov + sd, y0 - sd * 0.5); q.lineTo(x1 + ov, y0); q.closePath(); q.fill(); q.fillStyle = vgrad(q, y0, y0 + ch, [[0, C.lit], [1, C.mid]]); q.fillRect(x0 - ov, y0, w + ov * 2, ch); q.fillStyle = 'rgba(0,0,0,.4)'; q.fillRect(x0 - ov, y0 + ch, w + ov * 2, 0.14); q.fillStyle = C.void; for (let x = x0 - ov + 0.3; x < x1 + ov - 0.5; x += 0.7) q.fillRect(x, y0 + ch * 0.3, 0.4, ch * 0.4); }
+      q.strokeStyle = C.rim; q.globalAlpha = 0.6; q.lineWidth = 0.08; q.beginPath(); q.moveTo(x0, y0); q.lineTo(x0 + sd, y0 - sd * 0.5); q.lineTo(x1 + sd, y0 - sd * 0.5); q.stroke(); q.globalAlpha = 0.35; q.beginPath(); q.moveTo(x0, y0); q.lineTo(x0, y1); q.stroke(); q.globalAlpha = 1;
+      for (let k = 0; k < (o.cant || 0); k++) { const ch = 1 + R() * 1.4, cy = y0 + h * (0.12 + R() * 0.55), ccw = cw * (0.6 + R() * 0.4), cx = x0 - ccw;
+        q.fillStyle = C.hi; q.beginPath(); q.moveTo(cx, cy); q.lineTo(cx + sd * 0.5, cy - sd * 0.25); q.lineTo(x0, cy - sd * 0.25); q.lineTo(x0, cy); q.closePath(); q.fill();
+        q.fillStyle = vgrad(q, cy, cy + ch, [[0, C.lit], [1, C.mid]]); q.fillRect(cx, cy, ccw, ch); q.fillStyle = C.void; q.fillRect(cx + 0.15, cy + 0.25, ccw - 0.3, ch * 0.45);
+        if (R() < 0.7) { q.fillStyle = rgba(C.lamp, 0.6); q.fillRect(cx + 0.2, cy + 0.3, ccw - 0.4, ch * 0.33); }
+        q.fillStyle = 'rgba(0,0,0,.35)'; q.fillRect(cx, cy + ch - 0.12, ccw, 0.12); }
+      q.save(); q.globalCompositeOperation = 'destination-out'; q.beginPath(); q.moveTo(-1, y1 + 4); q.lineTo(-1, y1 - 0.4); let xx = -1; while (xx < x1 + sd + 1) { xx += 0.3 + R() * 0.7; q.lineTo(xx, y1 - 0.2 - R() * Math.min(2.4, h * 0.12)); } q.lineTo(x1 + sd + 1, y1 + 4); q.closePath(); q.fill(); q.restore();
+      for (let k = 0; k < 4; k++) { q.save(); q.translate(x0 + R() * w, y1 + 0.3 + R() * 2.2); q.rotate(R() * TAU); const s = 0.2 + R() * 0.35; q.fillStyle = R() < 0.5 ? C.mid : C.spines[Math.floor(R() * C.spines.length)]; q.fillRect(-s, -s * 0.6, s * 2, s * 1.2); q.restore(); } }); }
+  // a stairway of stone: a flight of n steps climbing to the right on its own soffit, its far side and its treads lit
+  function stair(P, n, C, R, o) { o = o || {}; const run = 0.9, rise = 0.62, th = 1.0, sd = 1.1, w = n * run, h = n * rise, land = o.land ? 2.4 : 0;
+    return sub(w + land + sd + 1.4, h + th + sd * 0.5 + (o.lamp ? 3 : 1.2), P, q => { const ox = 0.4, oy = h + sd * 0.5 + (o.lamp ? 2.4 : 0.6), pts = [[ox, oy]];
+      for (let k = 0; k < n; k++) { pts.push([ox + k * run, oy - (k + 1) * rise]); pts.push([ox + (k + 1) * run, oy - (k + 1) * rise]); }
+      const tx = ox + w + land, ty = oy - h; if (land) pts.push([tx, ty]); pts.push([tx, ty + th]); if (land) pts.push([ox + w, ty + th]); pts.push([ox, oy + th]);
+      const poly = (dx, dy) => { q.beginPath(); pts.forEach(([x, y], i) => i ? q.lineTo(x + dx, y + dy) : q.moveTo(x + dx, y + dy)); q.closePath(); };
+      q.fillStyle = C.dk; poly(sd, -sd * 0.5); q.fill();
+      for (let k = 0; k < n; k++) { const x = ox + k * run, y = oy - (k + 1) * rise, x2 = k === n - 1 ? x + run + land : x + run; q.fillStyle = C.hi; q.beginPath(); q.moveTo(x, y); q.lineTo(x + sd, y - sd * 0.5); q.lineTo(x2 + sd, y - sd * 0.5); q.lineTo(x2, y); q.closePath(); q.fill(); }
+      q.fillStyle = C.mid; q.beginPath(); q.moveTo(tx, ty); q.lineTo(tx + sd, ty - sd * 0.5); q.lineTo(tx + sd, ty + th - sd * 0.5); q.lineTo(tx, ty + th); q.closePath(); q.fill();
+      const fg = q.createLinearGradient(ox, oy - h, ox + w, oy + th); fg.addColorStop(0, C.lit); fg.addColorStop(1, C.mid); q.fillStyle = fg; poly(0, 0); q.fill();
+      q.save(); poly(0, 0); q.clip(); q.globalAlpha = 0.18; q.fillStyle = vgrad(q, oy - h, oy + th, [[0, C.rose], [1, C.teal]]); q.fillRect(0, 0, w + land + 3, h + th + 4); q.globalAlpha = 0.3; q.fillStyle = C.dk; for (let k = 0; k < n; k++) q.fillRect(ox + k * run, oy - (k + 1) * rise, run, 0.12); q.restore();
+      q.strokeStyle = C.rim; q.globalAlpha = 0.45; q.lineWidth = 0.06; q.beginPath(); for (let k = 0; k < n; k++) { const x = ox + k * run, y = oy - (k + 1) * rise; q.moveTo(x, y); q.lineTo(x + run, y); } q.stroke(); q.globalAlpha = 1;
+      if (o.lamp) lamp(q, tx - land * 0.45, ty, 1.0, C); }); }
+  // a reading lamp: its stand, a green glass shade, the warm light pooled under it
+  function lamp(q, x, y, s, C) { const g = q.createRadialGradient(x, y - s * 0.9, 0, x, y - s * 0.9, s * 2.6); g.addColorStop(0, rgba(C.lamp, 0.55)); g.addColorStop(0.4, rgba(C.lamp, 0.18)); g.addColorStop(1, rgba(C.lamp, 0)); q.fillStyle = g; q.fillRect(x - s * 2.6, y - s * 3.5, s * 5.2, s * 5.2);
+    q.fillStyle = rgba(C.lamp, 0.22); q.beginPath(); q.moveTo(x - s * 0.5, y - s * 1.05); q.lineTo(x + s * 0.5, y - s * 1.05); q.lineTo(x + s * 1.2, y); q.lineTo(x - s * 1.2, y); q.closePath(); q.fill();
+    q.fillStyle = '#2A2230'; q.fillRect(x - s * 0.3, y - s * 0.12, s * 0.6, s * 0.12); q.fillRect(x - s * 0.04, y - s * 1.0, s * 0.08, s * 0.9);
+    q.fillStyle = vgrad(q, y - s * 1.35, y - s * 1.0, [[0, '#9AD8B4'], [1, C.shade]]); q.beginPath(); q.moveTo(x - s * 0.55, y - s * 1.0); q.quadraticCurveTo(x, y - s * 1.55, x + s * 0.55, y - s * 1.0); q.closePath(); q.fill();
+    q.strokeStyle = C.rim; q.lineWidth = s * 0.05; q.stroke(); q.fillStyle = C.lampHi; q.fillRect(x - s * 0.35, y - s * 1.02, s * 0.7, s * 0.05); }
+  // a great arch: a block of concrete with a round-headed opening through it, its inner wall seen to one side
+  function portal(P, w, h, C, R) { const sd = 1.3; return sub(w + sd + 1.2, h + sd * 0.5 + 2.6, P, q => { const x0 = 0.4, y0 = 0.4 + sd * 0.5, x1 = x0 + w, y1 = y0 + h, ow = w * 0.48, ox = x0 + (w - ow) / 2, oy = y0 + h * 0.3;
+      q.fillStyle = vgrad(q, y0, y1, [[0, C.mid], [1, C.dk]]); q.beginPath(); q.moveTo(x1, y0); q.lineTo(x1 + sd, y0 - sd * 0.5); q.lineTo(x1 + sd, y1 - sd * 0.5); q.lineTo(x1, y1); q.closePath(); q.fill();
+      q.fillStyle = C.hi; q.beginPath(); q.moveTo(x0, y0); q.lineTo(x0 + sd, y0 - sd * 0.5); q.lineTo(x1 + sd, y0 - sd * 0.5); q.lineTo(x1, y0); q.closePath(); q.fill();
+      const fg = q.createLinearGradient(x0, y0, x1, y1); fg.addColorStop(0, C.lit); fg.addColorStop(1, C.mid); q.fillStyle = fg; q.fillRect(x0, y0, w, h);
+      q.save(); q.globalAlpha = 0.2; q.fillStyle = vgrad(q, y0, y1, [[0, C.teal], [1, C.rose]]); q.fillRect(x0, y0, w, h); q.globalAlpha = 0.14; q.fillStyle = C.dk; for (let y = y0 + 0.8; y < y1; y += 0.8) q.fillRect(x0, y, w, 0.04); q.restore();
+      const hole = (dx, dy) => { q.beginPath(); q.moveTo(ox + dx, y1 + dy + 0.01); q.lineTo(ox + dx, oy + ow / 2 + dy); q.arc(ox + ow / 2 + dx, oy + ow / 2 + dy, ow / 2, Math.PI, 0); q.lineTo(ox + ow + dx, y1 + dy + 0.01); q.closePath(); };
+      q.save(); hole(0, 0); q.clip(); q.fillStyle = vgrad(q, oy, y1, [[0, C.dk], [1, C.void]]); q.fillRect(x0, y0, w + sd, h); q.globalCompositeOperation = 'destination-out'; hole(sd * 0.9, -sd * 0.45); q.fill(); q.restore();
+      q.strokeStyle = C.rim; q.globalAlpha = 0.55; q.lineWidth = 0.08; q.beginPath(); q.arc(ox + ow / 2, oy + ow / 2, ow / 2, Math.PI, 0); q.stroke(); q.beginPath(); q.moveTo(x0, y0); q.lineTo(x0 + sd, y0 - sd * 0.5); q.lineTo(x1 + sd, y0 - sd * 0.5); q.stroke(); q.globalAlpha = 1;
+      q.save(); q.globalCompositeOperation = 'destination-out'; q.beginPath(); q.moveTo(-1, y1 + 3); q.lineTo(-1, y1 - 0.3); let xx = -1; while (xx < x1 + sd + 1) { xx += 0.4 + R() * 0.8; q.lineTo(xx, y1 - 0.1 - R() * 1.2); } q.lineTo(x1 + sd + 1, y1 + 3); q.closePath(); q.fill(); q.restore(); }); }
+  // loose pages adrift along a curve
+  function pages(P, w, C, R) { return sub(w + 1, w * 0.6 + 1, P, q => { const n = 5 + Math.floor(R() * 4), a0 = R() * TAU;
+      for (let k = 0; k < n; k++) { const u = k / (n - 1), x = 0.5 + u * w, y = 0.5 + w * 0.3 + Math.sin(u * 3 + a0) * w * 0.2, s = 0.45 + R() * 0.35; q.save(); q.translate(x, y); q.rotate(R() * TAU); q.scale(1, 0.4 + R() * 0.6);
+        q.fillStyle = vgrad(q, -s, s, [[0, C.pg], [1, '#C8B490']]); q.fillRect(-s * 0.75, -s, s * 1.5, s * 2); q.strokeStyle = 'rgba(60,40,70,.3)'; q.lineWidth = 0.03; for (let j = 0; j < 5; j++) { q.beginPath(); q.moveTo(-s * 0.55, -s * 0.7 + j * s * 0.32); q.lineTo(s * (0.2 + R() * 0.35), -s * 0.7 + j * s * 0.32); q.stroke(); } q.restore(); } }); }
+
+  /* ---- the Bindery's pieces: silver, mirrors and glass ---- */
+  // a mirror shard: an irregular blade of silvered glass, its thickness, pastel light across it, the horizon reflected, a streak
+  function shard(P, w, h, C, R) { return sub(w + 1, h + 1, P, q => { const cx = (w + 1) / 2, cy = (h + 1) / 2, n = 4 + Math.floor(R() * 3), a0 = R() * TAU, pts = [];
+      for (let k = 0; k < n; k++) { const a = a0 + (k + R() * 0.6) / n * TAU; pts.push([cx + Math.cos(a) * w * 0.5 * (0.65 + R() * 0.35), cy + Math.sin(a) * h * 0.5 * (0.65 + R() * 0.35)]); }
+      const path = (dx, dy) => { q.beginPath(); pts.forEach(([x, y], i) => i ? q.lineTo(x + dx, y + dy) : q.moveTo(x + dx, y + dy)); q.closePath(); };
+      q.fillStyle = C.edge; path(0.16, 0.12); q.fill();
+      const ga = R() * TAU, gx = Math.cos(ga) * w / 2, gy = Math.sin(ga) * h / 2, g = q.createLinearGradient(cx - gx, cy - gy, cx + gx, cy + gy), ps = C.pastel;
+      g.addColorStop(0, ps[Math.floor(R() * ps.length)]); g.addColorStop(0.35, C.lit); g.addColorStop(0.62, ps[Math.floor(R() * ps.length)]); g.addColorStop(1, C.mid); q.fillStyle = g; path(0, 0); q.fill();
+      q.save(); path(0, 0); q.clip(); const hy = cy + (R() - 0.5) * h * 0.4;
+      q.fillStyle = vgrad(q, hy - h * 0.18, hy + h * 0.25, [[0, 'rgba(255,255,255,0)'], [0.45, 'rgba(255,255,255,.6)'], [0.55, rgba(C.dk, 0.35)], [1, rgba(C.dk, 0)]]); q.fillRect(0, 0, w + 1, h + 1);
+      q.translate(cx, cy); q.rotate(0.5 + R() * 0.6); for (const [o, ww, a] of [[-w * 0.15, w * 0.14, 0.75], [w * 0.12, w * 0.05, 0.55]]) { const sg = q.createLinearGradient(o - ww, 0, o + ww, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, `rgba(255,255,255,${a})`); sg.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = sg; q.fillRect(o - ww, -h, ww * 2, h * 2); }
+      q.restore(); q.strokeStyle = 'rgba(255,255,255,.95)'; q.lineWidth = 0.07; path(0, 0); q.stroke(); q.strokeStyle = rgba(C.edge, 0.6); q.lineWidth = 0.04; path(0.05, 0.05); q.stroke(); }); }
+  // a crystalline frame: a hexagon or a lozenge of bevelled silver, faint glass in it, its facets, a glint on a corner
+  function frame(P, r, C, R) { const n = R() < 0.5 ? 6 : 4, el = n === 4 ? 1.4 : 1.1, rot = R() * 0.6 - 0.3; return sub(r * 2 + 1.6, r * 2 * el + 1.6, P, q => { const cx = r + 0.8, cy = r * el + 0.8, pts = [];
+      for (let k = 0; k < n; k++) { const a = rot + k / n * TAU - Math.PI / 2; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * el]); }
+      const path = s => { q.beginPath(); pts.forEach(([x, y], i) => { const X = cx + (x - cx) * s, Y = cy + (y - cy) * s; i ? q.lineTo(X, Y) : q.moveTo(X, Y); }); q.closePath(); };
+      const g = q.createLinearGradient(cx - r, cy - r, cx + r, cy + r); g.addColorStop(0, rgba(C.pastel[0], 0.4)); g.addColorStop(0.5, rgba(C.pastel[2], 0.16)); g.addColorStop(1, rgba(C.pastel[3], 0.4)); q.fillStyle = g; path(0.92); q.fill();
+      q.strokeStyle = 'rgba(255,255,255,.22)'; q.lineWidth = 0.05; q.beginPath(); for (const [x, y] of pts) { q.moveTo(cx, cy); q.lineTo(x, y); } q.stroke();
+      q.lineWidth = r * 0.17; q.strokeStyle = C.dk; path(0.96); q.stroke(); q.lineWidth = r * 0.1; q.strokeStyle = C.mid; path(0.96); q.stroke(); q.lineWidth = r * 0.035; q.strokeStyle = C.hi; path(1.0); q.stroke();
+      const [gx, gy] = pts[0], gg = q.createRadialGradient(gx, gy, 0, gx, gy, r * 0.5); gg.addColorStop(0, 'rgba(255,255,255,.95)'); gg.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = gg; q.fillRect(gx - r * 0.5, gy - r * 0.5, r, r);
+      q.strokeStyle = 'rgba(255,255,255,.9)'; q.lineWidth = 0.05; q.beginPath(); q.moveTo(gx - r * 0.35, gy); q.lineTo(gx + r * 0.35, gy); q.moveTo(gx, gy - r * 0.35); q.lineTo(gx, gy + r * 0.35); q.stroke(); }); }
+  // a silver ring tilted toward us: its far half in shadow, its near half lit, a line of light along it
+  function ring(P, rx, ry, th, C, R) { const rot = (R() - 0.5) * 0.6, M = Math.max(rx, ry) + th + 0.5; return sub(M * 2, M * 2, P, q => { const cx = M, cy = M;
+      q.lineWidth = th; q.strokeStyle = C.dk; q.beginPath(); q.ellipse(cx, cy, rx, ry, rot, Math.PI, TAU); q.stroke();
+      const g = q.createLinearGradient(cx - rx, cy, cx + rx, cy); g.addColorStop(0, C.mid); g.addColorStop(0.3, C.hi); g.addColorStop(0.6, C.lit); g.addColorStop(1, C.dk); q.strokeStyle = g; q.beginPath(); q.ellipse(cx, cy, rx, ry, rot, 0, Math.PI); q.stroke();
+      q.lineWidth = th * 0.22; q.strokeStyle = 'rgba(255,255,255,.85)'; q.beginPath(); q.ellipse(cx, cy - th * 0.25, rx, ry, rot, 0.25, Math.PI - 0.25); q.stroke();
+      q.lineWidth = th * 0.18; q.strokeStyle = rgba(C.pastel[0], 0.6); q.beginPath(); q.ellipse(cx, cy + th * 0.25, rx, ry, rot, 0.6, 1.6); q.stroke(); }); }
+  // a quill, the feather above and the silver nib below, hung on a thread from out of sight (hang: the thread's length)
+  function quill(P, len, wv, C, R, hang) { hang = hang || 0; return sub(wv * 2.4 + 1, len + hang + 1, P, q => { const cx = wv * 1.3 + 0.5, y0 = hang + 0.4, yn = y0 + len, vb = yn - len * 0.22;
+      if (hang) { q.strokeStyle = rgba(C.lit, 0.55); q.lineWidth = 0.08; q.beginPath(); q.moveTo(cx, 0); q.lineTo(cx, y0 + 0.4); q.stroke(); }
+      const vane = () => { q.beginPath(); q.moveTo(cx + wv * 0.1, y0); q.bezierCurveTo(cx - wv * 0.9, y0 + len * 0.02, cx - wv * 1.1, y0 + len * 0.32, cx - wv * 0.85, vb - len * 0.14); q.quadraticCurveTo(cx - wv * 0.5, vb - len * 0.02, cx - 0.05, vb); q.lineTo(cx + 0.05, vb); q.quadraticCurveTo(cx + wv * 0.32, vb - len * 0.04, cx + wv * 0.48, vb - len * 0.2); q.bezierCurveTo(cx + wv * 0.62, y0 + len * 0.3, cx + wv * 0.55, y0 + len * 0.04, cx + wv * 0.1, y0); q.closePath(); };
+      const g = q.createLinearGradient(cx - wv, 0, cx + wv, 0); g.addColorStop(0, C.mid); g.addColorStop(0.42, C.lit); g.addColorStop(0.55, C.hi); g.addColorStop(1, C.mid); q.fillStyle = g; vane(); q.fill();
+      q.save(); vane(); q.clip(); q.strokeStyle = rgba(C.dk, 0.3); q.lineWidth = 0.05; for (let y = y0 + 0.3; y < vb; y += 0.26 + R() * 0.12) { q.beginPath(); q.moveTo(cx, y); q.quadraticCurveTo(cx - wv * 0.5, y + 0.45, cx - wv * 1.2, y + 1.5); q.moveTo(cx, y); q.quadraticCurveTo(cx + wv * 0.4, y + 0.4, cx + wv, y + 1.3); q.stroke(); }
+        q.globalAlpha = 0.32; q.fillStyle = vgrad(q, y0, vb, [[0, C.rose], [0.5, C.teal], [1, C.pastel[3]]]); q.fillRect(cx - wv * 1.3, y0, wv * 2.6, vb - y0);
+        q.globalCompositeOperation = 'destination-out'; q.globalAlpha = 1; for (let k = 0; k < 3; k++) { const y = y0 + len * (0.2 + R() * 0.45), sg = R() < 0.5 ? -1 : 1; q.beginPath(); q.moveTo(cx + sg * wv * 0.15, y); q.lineTo(cx + sg * wv * 1.3, y + 0.9); q.lineTo(cx + sg * wv * 1.3, y + 1.05); q.closePath(); q.lineWidth = 0.09; q.stroke(); } q.restore();
+      q.strokeStyle = rgba(C.hi, 0.5); q.lineWidth = 0.05; for (let k = 0; k < 14; k++) { const y = vb - len * 0.03 + R() * len * 0.08, sg = R() < 0.5 ? -1 : 1, l = wv * (0.3 + R() * 0.5); q.beginPath(); q.moveTo(cx, y); q.quadraticCurveTo(cx + sg * l * 0.6, y - 0.2, cx + sg * l, y + 0.3 + R() * 0.4); q.stroke(); }
+      q.strokeStyle = C.hi; q.lineWidth = Math.max(0.1, wv * 0.09); q.beginPath(); q.moveTo(cx, y0 + 0.3); q.lineTo(cx, yn - len * 0.1); q.stroke();
+      q.fillStyle = vgrad(q, yn - len * 0.13, yn, [[0, C.nib], [1, '#141824']]); q.beginPath(); q.moveTo(cx - wv * 0.16, yn - len * 0.13); q.lineTo(cx + wv * 0.16, yn - len * 0.13); q.lineTo(cx, yn); q.closePath(); q.fill();
+      q.strokeStyle = 'rgba(255,255,255,.75)'; q.lineWidth = 0.05; q.beginPath(); q.moveTo(cx - wv * 0.07, yn - len * 0.12); q.lineTo(cx, yn - 0.12); q.stroke(); }); }
+  // a colossal book lying open in the sky, its pages fanned up from the spine
+  function bookO(P, w, C, R) { const h = w * 0.5; return sub(w + 1, h + 1.6, P, q => { const cx = (w + 1) / 2, sy = h + 0.4;
+      for (const sg of [-1, 1]) { q.fillStyle = C.dk; q.beginPath(); q.moveTo(cx, sy + 0.4); q.quadraticCurveTo(cx + sg * w * 0.26, sy - h * 0.2 + 0.4, cx + sg * w * 0.5, sy - h * 0.12 + 0.3); q.lineTo(cx + sg * w * 0.5, sy - h * 0.12 + 0.62); q.quadraticCurveTo(cx + sg * w * 0.26, sy - h * 0.14 + 0.7, cx, sy + 0.75); q.closePath(); q.fill();
+        for (let k = 0; k < 7; k++) { const lift = k / 6, ox = sg * w * (0.47 - lift * 0.06), oy = sy - h * (0.15 + lift * 0.45 + (k === 6 ? 0.25 : 0));
+          q.fillStyle = vgrad(q, oy, sy, [[0, C.pg], [1, k === 6 ? C.lit : C.mid]]); q.beginPath(); q.moveTo(cx, sy); q.quadraticCurveTo(cx + ox * 0.45, oy - h * 0.1, cx + ox, oy); q.lineTo(cx + ox, oy + 0.28); q.quadraticCurveTo(cx + ox * 0.45, oy + 0.28 - h * 0.05, cx, sy + 0.22); q.closePath(); q.fill(); q.strokeStyle = rgba(C.dk, 0.35); q.lineWidth = 0.04; q.stroke(); }
+        q.strokeStyle = rgba(C.dk, 0.25); q.lineWidth = 0.05; for (let j = 0; j < 6; j++) { const yy = sy - h * 0.55 + j * h * 0.06; q.beginPath(); q.moveTo(cx + sg * w * 0.06, yy + h * 0.08); q.quadraticCurveTo(cx + sg * w * 0.2, yy - h * 0.05, cx + sg * w * 0.36, yy + h * 0.02); q.stroke(); } }
+      q.strokeStyle = C.hi; q.lineWidth = 0.08; q.beginPath(); q.moveTo(cx, sy - 0.1); q.lineTo(cx, sy + 0.7); q.stroke(); }); }
+
+  /* ---- the Ascent's pieces: pink cloud and gold ---- */
+  // billows: shade among them first, then each lit from above to the left, its sunlit rim
+  function billows(q, ps, C, w, h) { for (const [x, y, r] of ps) { const g = q.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, C.cl); g.addColorStop(0.7, C.cl); g.addColorStop(1, rgba(C.cl, 0)); q.fillStyle = g; q.fillRect(x - r, y - r, r * 2, r * 2); }
+    let y0 = 1e9, y1 = -1e9; for (const [, y, r] of ps) { y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); }
+    overAll(q, w, h, vgrad(q, y0, y1, [[0, rgba(C.clHi, 0.85)], [0.35, rgba(C.cl, 0)], [0.7, rgba(C.clSh, 0.45)], [1, rgba(C.clDk, 0.7)]]), 1);
+    q.save(); q.globalCompositeOperation = 'source-atop';
+    for (const [x, y, r] of ps) { const g = q.createRadialGradient(x + r * 0.35, y + r * 0.5, 0, x + r * 0.35, y + r * 0.5, r * 0.75); g.addColorStop(0, rgba(C.clSh, 0.3)); g.addColorStop(1, rgba(C.clSh, 0)); q.fillStyle = g; q.fillRect(x - r, y - r, r * 2.2, r * 2.2); }
+    for (const [x, y, r] of ps) { const g = q.createRadialGradient(x - r * 0.3, y - r * 0.4, 0, x - r * 0.3, y - r * 0.4, r * 0.7); g.addColorStop(0, rgba(C.clHi, 0.55)); g.addColorStop(1, rgba(C.clHi, 0)); q.fillStyle = g; q.fillRect(x - r, y - r * 1.1, r * 1.6, r * 1.6); }
+    q.restore(); }
+  // a towering cloud (o.tower) or a bank of cumulus: billows climbing, narrowing, their tops gilded, lilac in the shadow at the base
+  function cumulus(P, w, h, C, R, o) { o = o || {}; return sub(w + 2, h + 2, P, q => { const cx = (w + 2) / 2, by = h + 1.2, ps = [], r0 = Math.min(o.tower ? w * 0.16 : w * 0.12, h * 0.4), nr = Math.max(1, Math.round((h - r0) / (r0 * 0.85)));
+      // rows of billows from the base up, each overlapping the next, narrowing as they climb (a tower's quickly), the top row domed
+      for (let i = 0; i <= nr; i++) { const u = i / Math.max(1, nr), wi = w * (1 - Math.pow(u, 1.25) * (o.tower ? 0.68 : 0.5)) * (0.9 + R() * 0.15), y = by - r0 * 0.7 - u * Math.max(0, h - r0 * 1.7), rr = r0 * (1 + u * (o.tower ? 0.25 : 0.1)), m = Math.max(1, Math.ceil(wi / (rr * 0.85))), off = (R() - 0.5) * w * 0.08 * u;
+        for (let k = 0; k < m; k++) { const x = cx + off - wi / 2 + rr * 0.55 + (m > 1 ? k / (m - 1) : 0.5) * Math.max(0, wi - rr * 1.1); ps.push([x + (R() - 0.5) * rr * 0.4, y + (R() - 0.5) * rr * 0.35 - (i === nr ? R() * rr * 0.3 : 0), rr * (0.8 + R() * 0.4)]); } }
+      ps.sort((a, b) => a[1] - b[1]); billows(q, ps, C, w + 2, h + 2);
+      overAll(q, w + 2, h + 2, vgrad(q, 0, h * 0.35, [[0, rgba(C.goldHi, 0.3)], [1, rgba(C.goldHi, 0)]]), 1);
+      overAll(q, w + 2, h + 2, vgrad(q, by - h * 0.5, by, [[0, rgba(C.clDk, 0)], [1, rgba(C.clDk, 0.45)]]), 1);
+      overAll(q, w + 2, h + 2, vgrad(q, by - 0.4, by + 0.8, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,1)']]), 1, 'destination-out'); }); }
+  // a colonnade of gold and rose marble: its steps, columns lit down one side, its entablature and pediment (base at by)
+  function colonnade(q, x, by, w, h, C, n) { q.fillStyle = C.marble; q.fillRect(x - w * 0.06, by - h * 0.1, w * 1.12, h * 0.1); q.fillStyle = C.goldHi; q.fillRect(x - w * 0.03, by - h * 0.17, w * 1.06, h * 0.07);
+    const cw = w / n * 0.42; for (let k = 0; k < n; k++) { const cx = x + (k + 0.5) / n * w, g = q.createLinearGradient(cx - cw / 2, 0, cx + cw / 2, 0); g.addColorStop(0, C.goldHi); g.addColorStop(0.6, C.marble); g.addColorStop(1, C.gold); q.fillStyle = g; q.fillRect(cx - cw / 2, by - h * 0.82, cw, h * 0.65); }
+    q.fillStyle = C.gold; q.fillRect(x - w * 0.04, by - h * 0.94, w * 1.08, h * 0.12); q.fillStyle = C.goldHi; q.beginPath(); q.moveTo(x - w * 0.06, by - h * 0.94); q.lineTo(x + w / 2, by - h * 1.25); q.lineTo(x + w * 1.06, by - h * 0.94); q.closePath(); q.fill(); q.strokeStyle = C.gold; q.lineWidth = h * 0.03; q.stroke(); }
+  // a gate of heaven: two pylons, the arch between, its bars, a halo over it, light behind (base at by)
+  function hgate(q, x, by, w, h, C) { const g = q.createRadialGradient(x, by - h * 0.55, 0, x, by - h * 0.55, h * 0.9); g.addColorStop(0, rgba(C.glow, 0.85)); g.addColorStop(0.5, rgba(C.goldHi, 0.35)); g.addColorStop(1, rgba(C.goldHi, 0)); q.fillStyle = g; q.fillRect(x - h, by - h * 1.5, h * 2, h * 2);
+    for (const sg of [-1, 1]) { const px = x + sg * w * 0.5, pg = q.createLinearGradient(px - w * 0.08, 0, px + w * 0.08, 0); pg.addColorStop(0, C.goldHi); pg.addColorStop(1, C.gold); q.fillStyle = pg; q.fillRect(px - w * 0.08, by - h * 0.7, w * 0.16, h * 0.7); q.fillStyle = C.goldHi; q.fillRect(px - w * 0.11, by - h * 0.74, w * 0.22, h * 0.05); }
+    q.strokeStyle = C.gold; q.lineWidth = w * 0.07; q.beginPath(); q.arc(x, by - h * 0.7, w * 0.5, Math.PI, 0); q.stroke(); q.lineWidth = w * 0.02; q.strokeStyle = C.goldHi;
+    for (let k = -3; k <= 3; k++) { const bx = x + k * w * 0.12, top = by - h * 0.7 - Math.sqrt(Math.max(0, 0.25 * w * w - (k * w * 0.12) ** 2)); q.beginPath(); q.moveTo(bx, by); q.lineTo(bx, top + w * 0.05); q.stroke(); }
+    q.lineWidth = w * 0.035; q.globalAlpha = 0.85; q.beginPath(); q.ellipse(x, by - h * 1.05, w * 0.22, w * 0.07, 0, 0, TAU); q.stroke(); q.globalAlpha = 1; }
+  // a cloud island: a temple or a gate standing on billows, lilac wisps trailing under it
+  function cisland(P, w, C, R, kind) { const h = w * 0.85; return sub(w + 2, h + 2, P, q => { const cx = (w + 2) / 2, top = h * 0.5;
+      if (kind === 'gate') hgate(q, cx, top + 0.6, w * 0.32, w * 0.5, C); else if (kind === 'temple') colonnade(q, cx - w * 0.22, top + 0.5, w * 0.44, w * 0.3, C, 5);
+      const ps = []; for (let k = 0; k < 16; k++) { const u = R() * 2 - 1, r = w * (0.09 + R() * 0.08) * (1 - Math.abs(u) * 0.4); ps.push([cx + u * w * 0.42, top + 0.4 + R() * h * 0.12 + Math.abs(u) * h * 0.08, r]); }
+      for (let k = 0; k < 6; k++) { const u = R() * 2 - 1, r = w * (0.06 + R() * 0.05); ps.push([cx + u * w * 0.25, top + h * 0.22 + R() * h * 0.12, r]); }
+      ps.sort((a, b) => a[1] - b[1]); billows(q, ps, C, w + 2, h + 2);
+      overAll(q, w + 2, h + 2, vgrad(q, top, h + 1, [[0, rgba(C.clDk, 0)], [1, rgba(C.clDk, 0.55)]]), 1);
+      overAll(q, w + 2, h + 2, vgrad(q, top + h * 0.15, h + 1, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,1)']]), 1, 'destination-out'); }); }
+
+  /* ---- the far horizon (d0): one wrapping tile, its horizon across the middle ---- */
+  function washOf(land, P, S, C, R) { const cv = mkc(S * P, S * P), g = cv.getContext('2d'); g.scale(P, P); const hy = S * 0.55;
+    const band = (y0, y1, stops) => { g.fillStyle = vgrad(g, y0, y1, stops); g.fillRect(0, y0, S, y1 - y0); };
+    const lobes = (n, cols, a, ry) => { for (let k = 0; k < n; k++) { const x = R() * S, y = hy + (R() - 0.6) * 6, r = 12 + R() * 14, col = cols[k % cols.length]; for (const dx of [-S, 0, S]) { const X = x + dx; if (X + r < 0 || X - r > S) continue; g.save(); g.translate(X, y); g.scale(1, ry); const gg = g.createRadialGradient(0, 0, 0, 0, 0, r); gg.addColorStop(0, rgba(col, a)); gg.addColorStop(1, rgba(col, 0)); g.fillStyle = gg; g.fillRect(-r, -r, r * 2, r * 2); g.restore(); } } };
+    if (land === 'catalogue') {
+      band(hy - 30, hy + 22, [[0, rgba(C.band, 0)], [0.45, rgba(C.band, 0.55)], [0.58, rgba(C.glow, 0.42)], [0.7, rgba(C.band, 0.45)], [1, rgba(C.band, 0)]]); lobes(8, [C.rose, C.teal, C.glow], 0.22, 0.35);
+      // the farthest stacks, rank on rank along the horizon, nearly lost in the haze; then a nearer rank, then a few adrift above
+      for (let x = 0; x < S; x += 1.4 + R() * 2.6) { const w = 1.2 + R() * 1.8, h = 3 + R() * 9; putW(g, thin(aerial(brut(P, w, h, C, R, { rh: 0.6, bw: 1.0, lamps: 0.12, cap: R() < 0.3 }), C.glow, 0.66, 0.45), 0.45), x, hy - h + 1, S); }
+      // (the nearer rank: some standing in the mist, some adrift above it on broken feet, some stepped back in tiers, walkways between)
+      const tops = []; for (let k = 0; k < 9; k++) { const w = 2.6 + R() * 2.6, h = 8 + R() * 14, x = (k + R() * 0.7) / 9 * S, fl = R() < 0.4, y = fl ? hy - h - 4 - R() * 10 : hy - h + 3 + R() * 2;
+        putW(g, thin(aerial(brut(P, w, h, C, R, { rh: 0.7, bw: 1.3, lamps: 0.1, cant: R() < 0.4 ? 1 : 0, cap: !fl && R() < 0.3 }), C.hazeFar, 0.52, fl ? 0.15 : 0.5), 0.15), x, y, S);
+        if (!fl && R() < 0.45) { const w2 = w * (0.45 + R() * 0.2), h2 = 2.5 + R() * 4; putW(g, thin(aerial(brut(P, w2, h2, C, R, { rh: 0.7, bw: 1.1, lamps: 0.15 }), C.hazeFar, 0.55, 0), 0.15), x + (w - w2) * (0.2 + R() * 0.6), y - h2 + 1.8, S); }
+        tops.push([x, y, w]); }
+      for (let k = 0; k < 3; k++) { const [x, y, w] = tops[Math.floor(R() * tops.length)], L = 6 + R() * 8; putW(g, thin(aerial(brut(P, L, 0.9 + R() * 0.5, C, R, { rh: 0.5, bw: 0.7, lamps: 0.25, plain: 1 }), C.hazeFar, 0.55, 0), 0.2), x + w * 0.6, y + 2 + R() * 4, S); }
+      for (let k = 0; k < 4; k++) { const w = 2 + R() * 2, h = 6 + R() * 8, x = (k + R() * 0.6) / 4 * S; putW(g, aerial(brut(P, w, h, C, R, { rh: 0.8, bw: 0.9, lamps: 0.1 }), C.hazeFar, 0.62, 0.2), x, S * (0.16 + R() * 0.16), S); }
+      for (let k = 0; k < 2; k++) { const n = 7 + Math.floor(R() * 4); putW(g, aerial(stair(P, n, C, R), C.hazeFar, 0.6, 0), R() * S, S * (0.3 + R() * 0.08), S); }
+      band(hy - 5, hy + 8, [[0, rgba(C.glow, 0)], [0.55, rgba(C.glow, 0.5)], [1, rgba(C.band, 0)]]);
+      band(hy - 2, hy + 30, [[0, rgba(C.band, 0)], [0.2, rgba(C.band, 0.35)], [1, rgba(C.band, 0)]]);
+      g.fillStyle = rgba(C.glow, 0.08); for (let k = 0; k < 26; k++) g.fillRect(R() * S, hy + 2 + R() * 20, 4 + R() * 12, 0.12); }
+    else if (land === 'binding') {
+      const up = mkc(S * P, hy * P), u = up.getContext('2d'); u.scale(P, P);
+      u.fillStyle = vgrad(u, hy - 30, hy, [[0, rgba(C.band, 0)], [0.6, rgba(C.band, 0.5)], [1, rgba(C.glow, 0.62)]]); u.fillRect(0, hy - 30, S, 30);
+      for (let k = 0; k < 7; k++) { const x = R() * S, y = hy + (R() - 0.8) * 5, r = 10 + R() * 14, col = C.pastel[k % C.pastel.length]; for (const dx of [-S, 0, S]) { const X = x + dx; if (X + r < 0 || X - r > S) continue; u.save(); u.translate(X, y); u.scale(1, 0.3); const gg = u.createRadialGradient(0, 0, 0, 0, 0, r); gg.addColorStop(0, rgba(col, 0.35)); gg.addColorStop(1, rgba(col, 0)); u.fillStyle = gg; u.fillRect(-r, -r, r * 2, r * 2); u.restore(); } }
+      // colossal quills hanging out of the sky, open books and silver rings far off
+      for (let k = 0; k < 4; k++) { const len = 18 + R() * 16, wv = 1.6 + R() * 1.6, hang = 6 + R() * 6, sp = aerial(quill(P, len, wv, C, R, hang), C.hazeFar, 0.5, 0); overAll(sp.q, sp.w, sp.h, vgrad(sp.q, 0, hang + 2, [[0, 'rgba(0,0,0,1)'], [1, 'rgba(0,0,0,0)']]), 1, 'destination-out'); putW(u, sp, (k + R() * 0.6) / 4 * S, hy - 6 - len - hang - R() * 8, S); }
+      for (let k = 0; k < 2; k++) { const w = 10 + R() * 6; putW(u, aerial(bookO(P, w, C, R), C.hazeFar, 0.48, 0), R() * S, S * (0.22 + R() * 0.14), S); }
+      for (let k = 0; k < 3; k++) { const rx = 5 + R() * 6; putW(u, aerial(ring(P, rx, rx * (0.25 + R() * 0.15), 0.5 + R() * 0.3, C, R), C.hazeFar, 0.45, 0), R() * S, hy - 10 - R() * 14, S); }
+      for (let k = 0; k < 10; k++) { const w = 1 + R() * 2; putW(u, aerial(shard(P, w, w * (1.4 + R()), C, R), C.hazeFar, 0.5, 0), R() * S, hy - 4 - R() * 26, S); }
+      g.drawImage(up, 0, 0, S, hy);
+      // the mirror: all of it again below the horizon, upside down, fainter, broken into ripples
+      g.save(); g.globalAlpha = 0.34; g.translate(0, hy * 2); g.scale(1, -1); g.drawImage(up, 0, 0, S, hy); g.restore();
+      up.width = up.height = 1;
+      g.save(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = vgrad(g, hy, hy + 34, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,1)']]); g.fillRect(0, hy, S, S - hy); g.restore();
+      band(hy - 1.2, hy + 1.6, [[0, rgba(C.glow, 0)], [0.4, 'rgba(255,255,255,.75)'], [1, rgba(C.glow, 0)]]);
+      g.fillStyle = 'rgba(255,255,255,.14)'; for (let k = 0; k < 40; k++) g.fillRect(R() * S, hy + 1 + Math.pow(R(), 1.5) * 22, 3 + R() * 14, 0.1); }
+    else {
+      band(hy - 34, hy + 24, [[0, rgba(C.band, 0)], [0.5, rgba(C.band, 0.55)], [0.62, rgba(C.glow, 0.7)], [0.75, rgba(C.band, 0.45)], [1, rgba(C.band, 0)]]); lobes(8, [C.rose, C.teal, C.goldHi], 0.3, 0.4);
+      // celestial rays slanting down out of the light above
+      for (let k = 0; k < 7; k++) { const x = R() * S, w0 = 1 + R() * 2, w1 = 6 + R() * 8, dx = 8 + R() * 8, y0 = S * 0.1, y1 = hy + 4; for (const ox of [-S, 0, S]) { g.fillStyle = vgrad(g, y0, y1, [[0, 'rgba(255,250,236,0)'], [0.25, `rgba(255,250,236,${0.18 + R() * 0.1})`], [1, 'rgba(255,250,236,0)']]); g.beginPath(); g.moveTo(x + ox, y0); g.lineTo(x + ox + w0, y0); g.lineTo(x + ox + dx + w1, y1); g.lineTo(x + ox + dx, y1); g.closePath(); g.fill(); } }
+      // far cloudscape: rank on rank of cumulus on the horizon, palest; gates and colonnades on a few of them; then towering clouds nearer
+      const far = []; for (let x = 0; x < S; x += 5 + R() * 7) far.push([x, 8 + R() * 10, 6 + R() * 8]);
+      for (const [x, w, h] of far) { const sp = cumulus(P, w, h, C, R); if (R() < 0.3) { const q = sp.q; if (R() < 0.5) hgate(q, (w + 2) / 2, h * 0.45, w * 0.18, w * 0.3, C); else colonnade(q, (w + 2) / 2 - w * 0.14, h * 0.5, w * 0.28, w * 0.18, C, 5); }
+        putW(g, aerial(sp, C.hazeFar, 0.55, 0.25), x, hy - h + 3, S); }
+      for (let k = 0; k < 5; k++) { const w = 12 + R() * 10, h = 18 + R() * 14; putW(g, aerial(cumulus(P, w, h, C, R, { tower: 1 }), C.hazeFar, 0.35, 0.3), (k + R() * 0.6) / 5 * S, hy - h + 8, S); }
+      band(hy + 2, hy + 9, [[0, rgba(C.glow, 0)], [0.4, rgba(C.glow, 0.55)], [1, rgba(C.band, 0)]]);
+      // the cloud sea below, flattening into the distance
+      for (let k = 0; k < 18; k++) { const w = 8 + R() * 10; putW(g, aerial(cumulus(P, w, 3 + R() * 3, C, R, { n: 10 }), C.hazeFar, 0.45 + R() * 0.2, 0.4), R() * S, hy + 4 + Math.pow(R(), 1.3) * 22, S); }
+      g.save(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = vgrad(g, hy + 18, S * 0.95, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,1)']]); g.fillRect(0, hy + 18, S, S); g.fillStyle = vgrad(g, 0, S * 0.12, [[0, 'rgba(0,0,0,1)'], [1, 'rgba(0,0,0,0)']]); g.fillRect(0, 0, S, S * 0.12); g.restore(); }
+    return cv; }
+
+  /* ---- the fields of pieces (d1, d2): each its own small canvas, laid round the wrapping tile ---- */
+  const BUILD = {
+    catalogue(id, P, S, C, R, put) { const near = id === 'd2', hz = near ? 0.06 : 0.42, col = near ? C.haze : C.haze;
+      const kinds = near ? ['stairL', 'block', 'pages', 'block', 'pages', 'lampf'] : ['stack', 'stair', 'stack', 'portal', 'stack', 'stair', 'stack'];
+      kinds.forEach((kd, k) => { const cx = (k + 0.15 + R() * 0.7) / kinds.length * S, cy = S * (0.12 + R() * 0.72); let sp;
+        if (kd === 'stack') sp = aerial(brut(P, 4 + R() * 3, 13 + R() * 10, C, R, { cant: Math.floor(R() * 3), lamps: 0.08, cap: R() < 0.5 }), col, hz, 0.25);
+        else if (kd === 'stair') sp = aerial(stair(P, 8 + Math.floor(R() * 5), C, R, { land: R() < 0.5 }), col, hz, 0);
+        else if (kd === 'portal') sp = aerial(portal(P, 7 + R() * 3, 9 + R() * 3, C, R), col, hz, 0);
+        else if (kd === 'stairL') sp = aerial(stair(P, 6 + Math.floor(R() * 3), C, R, { land: 1, lamp: 1 }), col, hz, 0);
+        else if (kd === 'block') sp = aerial(brut(P, 5 + R() * 3, 4.5 + R() * 3, C, R, { cant: 1, lamps: 0.22, rh: 1.1 }), col, hz, 0);
+        else if (kd === 'pages') sp = pages(P, 4 + R() * 3, C, R);
+        else sp = sub(5, 5, P, q => lamp(q, 2.5, 3.9, 1.1, C));
+        put(sp, cx - sp.w / 2, cy - sp.h / 2); }); },
+    binding(id, P, S, C, R, put) { const near = id === 'd2', hz = near ? 0.05 : 0.38;
+      const kinds = near ? ['shard', 'frame', 'shard', 'ring', 'shard'] : ['shard', 'frame', 'shard', 'ring', 'shard', 'quill', 'shard', 'frame'];
+      kinds.forEach((kd, k) => { const cx = (k + 0.15 + R() * 0.7) / kinds.length * S, cy = S * (0.12 + R() * 0.72), m = near ? 1.5 : 1; let sp;
+        if (kd === 'shard') { const w = (2.6 + R() * 3) * m; sp = shard(P, w, w * (1.4 + R() * 0.9), C, R); }
+        else if (kd === 'frame') sp = frame(P, (2.4 + R() * 1.8) * m, C, R);
+        else if (kd === 'ring') { const rx = (5 + R() * 3) * m; sp = ring(P, rx, rx * (0.28 + R() * 0.2), 0.45 * m + R() * 0.2, C, R); }
+        else sp = quill(P, 14 + R() * 6, 2 + R() * 0.8, C, R, 0);
+        put(aerial(sp, C.haze, hz, 0), cx - sp.w / 2, cy - sp.h / 2); }); },
+    archive(id, P, S, C, R, put) { const near = id === 'd2', hz = near ? 0.04 : 0.3;
+      const kinds = near ? ['island', 'puff', 'islandG', 'island', 'puff'] : ['tower', 'temple', 'tower', 'gate', 'tower', 'tower'];
+      kinds.forEach((kd, k) => { const cx = (k + 0.15 + R() * 0.7) / kinds.length * S, cy = S * (0.12 + R() * 0.72); let sp;
+        if (kd === 'tower') sp = aerial(cumulus(P, 9 + R() * 6, 14 + R() * 10, C, R, { tower: 1 }), C.haze, hz, 0.3);
+        else if (kd === 'temple') sp = aerial(cisland(P, 9 + R() * 3, C, R, 'temple'), C.haze, hz, 0);
+        else if (kd === 'gate') sp = aerial(cisland(P, 9 + R() * 3, C, R, 'gate'), C.haze, hz, 0);
+        else if (kd === 'island') sp = aerial(cisland(P, 8 + R() * 4, C, R, 'temple'), C.haze, hz, 0);
+        else if (kd === 'islandG') sp = aerial(cisland(P, 8 + R() * 3, C, R, 'gate'), C.haze, hz, 0);
+        else sp = aerial(cumulus(P, 6 + R() * 4, 3 + R() * 2, C, R, { n: 12 }), C.haze, hz, 0);
+        put(sp, cx - sp.w / 2, cy - sp.h / 2); }); } };
+  function deepLayer(land, id, P) { const C = DEEP[land]; if (!C) return null; return keep(`deep|${land}|${id}|${P}`, () => { const Ly = DL[id], S = Ly.S, R = rng((land.length * 7919 + id.charCodeAt(1) * 131) * 31 + 17), out = { cv: null, P, S, els: [], wash: null };
+      if (id === 'd0') out.cv = out.wash = washOf(land, P, S, C, R);
+      else BUILD[land](id, P, S, C, R, (sp, x, y) => { out.els.push({ cv: sp.cv, x, y, w: sp.w, h: sp.h }); sp.q = null; });
+      if (!out.cv) out.cv = { width: out.els.reduce((a, e) => a + e.cv.width * e.cv.height, 0), height: 1 };   // (for the cache's pixel count; release() resets each piece below)
+      return out; }); }
+  const dkP = (V, id) => { const Ly = DL[id], sc = Math.min(V.T * Ly.z, V.H / Ly.cap); return { sc, P: Math.min(Ly.pc, pP(sc * (V.k || 1))) }; };
+  function blitIn(c, cv, x, y, w, h, X0, Y0, X1, Y1) { const a0 = Math.max(0, (X0 - x) / w), a1 = Math.min(1, (X1 - x) / w), b0 = Math.max(0, (Y0 - y) / h), b1 = Math.min(1, (Y1 - y) / h); if (a1 <= a0 || b1 <= b0) return;
+    c.drawImage(cv, a0 * cv.width, b0 * cv.height, (a1 - a0) * cv.width, (b1 - b0) * cv.height, x + a0 * w, y + b0 * h, (a1 - a0) * w, (b1 - b0) * h); }
+  // a deep view on the screen: its tile placed by the camera times its speed (its middle at the land's middle row), drifting
+  function deepDraw(c, V, id, Ycut) { const Ly = DL[id]; if (!DEEP[V.land]) return; const T = V.T, W = V.W, H = V.H, { sc, P } = dkP(V, id), s = deepLayer(V.land, id, P); if (!s) return;
+    const Sp = Ly.S * sc, t = V.t || 0, camX = (W / 2 - V.sx(0)) / T, camY = (H / 2 - V.sy(0)) / T, ay = (V.top + V.bot) / 2, bob = Ly.bob ? Math.sin(t * 0.2) * T * Ly.bob : 0;
+    const ox = W / 2 - camX * T * Ly.f + t * Ly.dx * T + Ly.ph * Sp, oy = H / 2 + (ay - camY) * T * Ly.f - Sp / 2 + bob;
+    if (s.wash) { const Y0 = clamp(Ycut, 0, H), F = T * 2.5, cv = s.wash; if (Y0 >= H) return; c.save();
+      for (let ty = md(oy, Sp) - Sp; ty < H; ty += Sp) for (let tx = md(ox, Sp) - Sp; tx < W; tx += Sp) { if (tx + Sp <= 0 || ty + Sp <= Y0) continue;
+        for (let i = 0; i < 4; i++) { const a = Y0 + F * i / 4, b = Y0 + F * (i + 1) / 4; c.globalAlpha = (i + 0.5) / 4; blitIn(c, cv, tx, ty, Sp + 0.5, Sp + 0.5, 0, a, W, b); }
+        c.globalAlpha = 1; blitIn(c, cv, tx, ty, Sp + 0.5, Sp + 0.5, 0, Y0 + F, W, H); STATS.deepN++; }
+      c.restore(); return; }
+    for (let ty = md(oy, Sp) - Sp * 2; ty < H; ty += Sp) for (let tx = md(ox, Sp) - Sp * 2; tx < W; tx += Sp) for (const e of s.els) { const X = tx + e.x * sc, Y = ty + e.y * sc, w = e.w * sc, h = e.h * sc; if (X > W || Y > H || X + w < 0 || Y + h < 0) continue; c.drawImage(e.cv, X, Y, w, h); STATS.deepN++; } }
+  const releaseDeep = s => { if (s && s.els) for (const e of s.els) e.cv.width = e.cv.height = 1; };
+
   /* ======================= the view ======================= */
   let LIVE = null;
   function view(X, land) { const T = X.Tz(), L = LIVE; return { W: X.W(), H: X.H(), T, sx: X.sx, sy: X.sy, t: X.g ? X.g.t : now() / 1000, land, top: L ? L.top : X.me.y - 8, bot: L ? L.bot : X.me.y + 8, k: 1 }; }
@@ -271,6 +554,8 @@ var LIB_SKY = (() => {
     const F = o.gpu === false ? null : gpuF();
     // v538 LS: the dream over the sky (kaleidoscope, sunburst, veils) with the moon's corona and heaven's rays, one GPU pass; the moon / heaven's light painted over it, behind the skyline
     if (F) { try { const Q = F.begin(c, null); if (o.gn > 0 && Q.clipTo) Q.clipTo(o.grects, o.gn); dreamSky(Q, V, L, lf, t); skyLight(Q, V, L, lf, t); if (Q.nl || Q.ns) { STATS.quads += (Q.nl + Q.ns) / 6; STATS.passes = (STATS.passes || 0) + 1; F.flush(c); } } catch (e) {} }
+    // v539 LK: the far horizon and the colossal pieces adrift in the haze, behind the moon and the skyline
+    const dp = deepOn() && !!DEEP[V.land]; if (dp) { try { deepDraw(c, V, 'd0', yt(0.5)); deepDraw(c, V, 'd1'); } catch (e) {} }
     if (L.moon) each(V, L.per, L.moon.fx, L.moon.r * 3, xw => { const X = V.sx(xw), Y = yt(L.moon.t), Pm = pP(L.moon.r * T * k * 0.5), m = moonPic(V.land, Pm), sz = m.S / Pm * T; if (Y < -sz || Y > H + sz) return;
       if (!L.moon.black) { const gg = c.createRadialGradient(X, Y, 0, X, Y, L.moon.r * T * 3.2); gg.addColorStop(0, 'rgba(220,230,255,.32)'); gg.addColorStop(1, 'rgba(220,230,255,0)'); c.fillStyle = gg; c.fillRect(X - L.moon.r * T * 3.2, Y - L.moon.r * T * 3.2, L.moon.r * T * 6.4, L.moon.r * T * 6.4); }
       else if (!F) { const gg = c.createRadialGradient(X, Y, L.moon.r * T, X, Y, L.moon.r * T * 2.4); gg.addColorStop(0, 'rgba(242,210,138,.3)'); gg.addColorStop(1, 'rgba(242,210,138,0)'); c.fillStyle = gg; c.fillRect(X - L.moon.r * T * 2.4, Y - L.moon.r * T * 2.4, L.moon.r * T * 4.8, L.moon.r * T * 4.8); }
@@ -280,8 +565,8 @@ var LIB_SKY = (() => {
       for (let x = md(V.sx(which === 'range2' ? L.per * 0.37 : 0), wp) - wp; x < W; x += wp) if (x + wp > 0) blitPart(c, s.cv, x, Y, wp + 0.6, Hp + 0.6, W, H);
       const yf = Y + Hp, g = c.createLinearGradient(0, yf - T * 0.8, 0, yf + T * 0.6), hz = L.hor; g.addColorStop(0, hz + '00'); g.addColorStop(0.6, hz); g.addColorStop(1, L.deep); c.fillStyle = g; c.fillRect(0, yf - T * 0.8, W, T * 1.4); }
     { const s = seaStrip(V.land, sP(T * k)), wp = L.per * T, Hp = 6 * T, Y = yb(3.5); if (Y < H && Y + Hp > 0) { for (let x = md(V.sx(0) + t * T * 0.04, wp) - wp; x < W; x += wp) if (x + wp > 0) blitPart(c, s.cv, x, Y, wp + 0.6, Hp, W, H); if (Y + Hp < H) { c.fillStyle = L.depth === 'clouds' ? L.seaHi : L.seaSh; c.fillRect(0, Y + Hp - 1, W, H - Y - Hp + 1); } } }
-    { const vt = voidTile(V.land, sP(T * k)), S2 = vt.N * T, Y0 = Math.max(0, yt(0.5)), ox = md(V.sx(0) + t * T * 0.05, S2) - S2, oy = md(V.sy(0), S2) - S2; if (Y0 < H) for (let x = ox; x < W; x += S2) for (let y = oy; y < H; y += S2) if (y + S2 > Y0) c.drawImage(vt.cv, x, y, S2 + 0.5, S2 + 0.5); }
-    dreamLayer(c, V, 'far'); if (!lf) dreamLayer(c, V, 'near');   // v538 LS: the far and near fields in parallax
+    { if (dp) c.globalAlpha = 0.5; const vt = voidTile(V.land, sP(T * k)), S2 = vt.N * T, Y0 = Math.max(0, yt(0.5)), ox = md(V.sx(0) + t * T * 0.05, S2) - S2, oy = md(V.sy(0), S2) - S2; if (Y0 < H) for (let x = ox; x < W; x += S2) for (let y = oy; y < H; y += S2) if (y + S2 > Y0) c.drawImage(vt.cv, x, y, S2 + 0.5, S2 + 0.5); c.globalAlpha = 1; }
+    dreamLayer(c, V, 'far'); if (dp && !lf) { try { deepDraw(c, V, 'd2'); } catch (e) {} } if (!lf) dreamLayer(c, V, 'near');   // v538 LS: the far and near fields in parallax
     for (const it of L.isles) { const P2 = pP(T * k * it.s), base = it.b != null ? yb(it.b) : yt(it.t); each(V, L.per, it.fx, 4 * it.s + 2, xw => { const X = V.sx(xw), Y = base + Math.sin(t * 0.4 + it.fx * 9) * T * 0.12; if (Y < -T * 6 || Y > H + T * 5) return;
       const s = isle(V.land, it.v, P2); if (!s) return; const f = T * it.s / s.P; c.drawImage(s.cv, X - s.ax * f, Y - s.ay * f, s.cv.width * f, s.cv.height * f);
       if (it.prop && HAS_W && window.LIB_PROPS) window.LIB_PROPS.piece(c, it.prop, it.pv || 0, X, Y - T * 0.05 * it.s, T * it.s * 0.62, { L: L.L }); }); }
@@ -351,14 +636,15 @@ var LIB_SKY = (() => {
     const oe = Rf.everyStage; Rf.everyStage = function (X) { let a = {}; try { a = oe ? oe.apply(this, arguments) || {} : {}; } catch (e) { a = {}; } try { LIVE = X.F && X.F.fiend ? null : stageOf(X); } catch (e) { LIVE = null; } return a; };
     const op = Rf.preload; Rf.preload = function (P) { let a = []; try { a = op ? op.apply(this, arguments) || [] : []; } catch (e) {} let b = []; try { hookArena(); b = warm(P); } catch (e) {} return a.concat(b); }; } catch (e) {} }
   hookRift();
-  function release() { const n = CACHE.size; CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); CACHE.clear(); STATS.released += n; }
+  function release() { const n = CACHE.size; CACHE.forEach(s => { releaseDeep(s); if (s && s.cv) s.cv.width = s.cv.height = 1; }); CACHE.clear(); STATS.released += n; }
   function hookRelease() { try { if (typeof DunWorld === 'undefined' || !DunWorld.dropProps || DunWorld.dropProps.__lsky) return; const od = DunWorld.dropProps; const f = function () { try { return od.apply(this, arguments); } finally { release(); LIVE = null; } }; for (const k in od) f[k] = od[k]; f.__lsky = 1; DunWorld.dropProps = f; } catch (e) {} }
   hookRelease();
   function warm(P) { if (off() || !P || !(P.T > 0) || !P.F) return []; const land = P.F.fiend && MINE[P.F.fiend.id] ? MINE[P.F.fiend.id] : LANDS[P.F.biome] ? P.F.biome : null; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T, jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
     job(() => rangeStrip(land, 'range2', sP(T * k))); job(() => rangeStrip(land, 'range', sP(T * k))); job(() => seaStrip(land, sP(T * k))); job(() => voidTile(land, sP(T * k))); if (L.moon) job(() => moonPic(land, pP(L.moon.r * T * k * 0.5)));
     if (P.F.fiend) return jobs;
     job(() => pagePic(land, pP(T * k)));
-    { const Hh = HAS_W ? (window.innerHeight || 800) : 800; for (const layer of ['far', 'near']) job(() => dreamTile(land, layer, Math.min(layer === 'far' ? 18 : 24, pP(Math.min(T * DFAR[layer].z, Hh / DFAR[layer].cap) * k)))); }
+    { const Hh = HAS_W ? (window.innerHeight || 800) : 800; for (const layer of ['far', 'near']) job(() => dreamTile(land, layer, Math.min(layer === 'far' ? 18 : 24, pP(Math.min(T * DFAR[layer].z, Hh / DFAR[layer].cap) * k))));
+      if (deepOn() && DEEP[land]) for (const id of ['d0', 'd1', 'd2']) job(() => deepLayer(land, id, dkP({ T, H: Hh, k }, id).P)); }
     for (const it of L.isles) { job(() => isle(land, it.v, pP(T * k * it.s))); if (it.prop && HAS_W && window.LIB_PROPS) job(() => window.LIB_PROPS.sprite(it.prop, it.pv || 0, Math.round(T * k * it.s * 0.62), L.L)); }
     return jobs; }
 
@@ -381,7 +667,7 @@ var LIB_SKY = (() => {
   function hookArena() { for (const id in MINE) { wrapDef(id); wrapGround(id); } if (HAS_W && window.LIB_ARENA) window.LIB_ARENA.wrap(); }
   if (typeof setTimeout === 'function') setTimeout(() => hookArena(), 0);
 
-  const API = { vista, view, release, warm, LANDS, DREAM, dreamTile, stageOf, install, OLDB, rangeStrip, seaStrip, isle, seenRects, arena: { hook: hookArena, MINE },
+  const API = { vista, view, release, warm, LANDS, DREAM, dreamTile, DEEP, DL, deepLayer, stageOf, install, OLDB, rangeStrip, seaStrip, isle, seenRects, arena: { hook: hookArena, MINE },
     get LIVE() { return LIVE; }, set LIVE(v) { LIVE = v; },
     get stats() { return Object.assign({ cached: CACHE.size, px: [...CACHE.values()].reduce((a, q) => a + q.cv.width * q.cv.height, 0) }, STATS); } };
   if (HAS_W) window.LIB_SKY = API;

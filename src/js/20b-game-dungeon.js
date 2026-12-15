@@ -3419,6 +3419,7 @@ GAMES.dungeon = {
       c.restore();
       if (self.TRAP_ART) TRAP_ART.lay(c, DQ, sx, sy, Tz(), g.t);   /* v443 SB: the saws', spike plates' and chests' light: into this pass when it has light of its own, else from 2D pictures (no GPU copy added) */
       if (DQ && self.SEP_TRAPS && F.rift) SEP_TRAPS.lay(c, DQ);   /* v463 ST: the Sepulchre traps' light in the air into this pass (no GPU copy of their own) */
+      if (DQ && self.AUR_TRAPS && F.rift) AUR_TRAPS.lay(c, DQ);   /* v539 AT: the Last Shelter's traps' light in the air into this pass */
       dqEnd(c);
       if (PF) PF('dragons');
       { const fall = parts.some(p => p.kind === 'rockfall' || p.kind === 'iciclefall'); if (fall) dqBegin(c); drawParts(c, false); if (fall) dqEnd(c); } if (PF) PF('parts');   // (v358: falling rocks and icicles stream on the GPU)

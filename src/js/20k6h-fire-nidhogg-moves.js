@@ -3985,16 +3985,22 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
     /*</YM-FX>*/
     /*<LM-FX kinds 640..647 (v474 LM: 20zb5-lib-brood-gl.js, Rift 07's brood and its mini bosses: their tells, shots, ink pools, bursts, the seraphlings' holy fire, dash streaks, the teetering shelves' fall lines and the false folios' glint). All laid over (solid: the Library's floors are parchment, white marble and near-white cloud, where added light would not show), every edge feathered, glow only (no hard outline, no numbers); v_c its colour (ink violet, deep gold, burgundy, holy amber)>*/
     else if (v_k > 639.5 && v_k < 647.5) { float tt = u_t, an = atan(u.y, u.x), A = 0.0; vec3 C = col;
+      float cel = step(99.5, v_q.y); vec3 PRL = vec3(1.0, 0.92, 0.97), LIL = vec3(0.82, 0.73, 1.0);   // v539 LP: seed + 100 a celestial tell (pink light: soft, no script, pearl inside, lilac rim, motes)
       if (v_k < 640.5) { // 640 a lane (uv.x -1 its source .. 1 its far end, uv.y across): v_q.x 0..1 a tell (an ink stroke written out from the source: a wash filling behind a bright nib, rails of script dashes), 1 + k its strike (a stroke racing down it, fading), 2 + s a teetering shelf's fall line at strength s (a soft band, chevrons drifting the way it falls); v_q.y seed, v_q.z its length in its widths
         float xu = u.x * 0.5 + 0.5, ay = abs(u.y), x = xu * max(v_q.z, 1.0), side = 1.0 - smoothstep(0.55, 1.0, ay), ends = smoothstep(0.0, 0.05, xu) * (1.0 - smoothstep(0.86, 1.0, xu));
-        float rail = exp(-sq((ay - 0.74) / 0.08)) * (0.45 + 0.55 * step(0.38, n2(vec2(x * 5.0 + v_q.y, floor(u.y * 2.0 + 1.0) * 7.0))));
+        float rail = exp(-sq((ay - 0.74) / (0.08 + 0.06 * cel))) * mix(0.45 + 0.55 * step(0.38, n2(vec2(x * 5.0 + v_q.y, floor(u.y * 2.0 + 1.0) * 7.0))), 0.6, cel);
         if (v_q.x < 1.0) { float k = clamp(v_q.x, 0.0, 1.0), front = 1.0 - smoothstep(k - 0.05, k + 0.02, xu), nib = exp(-sq((xu - k) / 0.03)) * side, wash = 0.75 + 0.5 * fbm(vec2(x * 1.6 + v_q.y, u.y * 1.4 + tt * 0.6));
-          A = (side * (0.1 + 0.24 * k) * front * wash + rail * (0.22 + 0.42 * k) * (0.35 + 0.65 * front) + nib * (0.5 + 0.35 * k)) * ends; C = mix(col, vec3(1.0, 0.97, 0.9), nib * 0.25); }
-        else if (v_q.x < 2.0) { float k = clamp(v_q.x - 1.0, 0.0, 1.0), cr = exp(-sq((xu - k * 1.1) / 0.08)) * side; A = (side * 0.42 * (1.0 - k) + cr * 0.65) * (1.0 - k * 0.7) * ends; C = mix(col, vec3(1.0, 0.97, 0.9), cr * 0.25); }
+          A = (side * (0.1 + 0.24 * k) * front * wash + rail * (0.22 + 0.42 * k) * (0.35 + 0.65 * front) + nib * (0.5 + 0.35 * k)) * ends; C = mix(col, mix(vec3(1.0, 0.97, 0.9), PRL, cel), nib * (0.25 + 0.4 * cel) + cel * side * front * 0.35); }
+        else if (v_q.x < 2.0) { float k = clamp(v_q.x - 1.0, 0.0, 1.0), cr = exp(-sq((xu - k * 1.1) / 0.08)) * side; A = (side * 0.42 * (1.0 - k) + cr * 0.65) * (1.0 - k * 0.7) * ends * (1.0 - 0.25 * cel); C = mix(col, mix(vec3(1.0, 0.97, 0.9), PRL, cel), cr * (0.25 + 0.4 * cel)); }
         else { float s = clamp(v_q.x - 2.0, 0.0, 1.0), chev = smoothstep(0.6, 0.8, fract(x * 0.9 - ay * 0.55 - tt * 1.4)) * (1.0 - smoothstep(0.65, 0.95, ay)); A = (side * 0.14 + rail * 0.3 + chev * 0.32) * s * ends; } }
       else if (v_k < 641.5) { // 641 a ring tell (uv a unit disc): v_q.x 0..1 a band of script round the rim, a wash creeping in toward the middle as the blow nears; 1 + k its strike (an ink splash ring racing out, the wash fading); v_q.y seed
         float fe = 1.0 - smoothstep(0.86, 1.0, r);
-        if (v_q.x < 1.0) { float k = clamp(v_q.x, 0.0, 1.0), inner = 0.9 - k * 0.82, reach = smoothstep(inner - 0.14, inner + 0.02, r), band = exp(-sq((r - 0.82) / 0.07)), dash = step(0.36, n2(vec2(an * 7.0 + v_q.y + tt * 0.4, floor(r * 10.0)))), lines = exp(-sq((fract(r * 5.0 - tt * 0.3) - 0.5) / 0.12)) * reach;
+        if (cel > 0.5) { // (celestial: a feathered rose rim, a pearl wash rising to the middle, a lilac haze at the edge, a few motes twinkling; its strike a soft pearl ring)
+          vec2 mc = vec2(an * 2.546 + v_q.y, r * 6.0 - tt * 0.8); float mh = h1(floor(mc) + v_q.y), mt = step(0.82, mh) * exp(-dot(fract(mc) - 0.5, fract(mc) - 0.5) / 0.018) * (0.5 + 0.5 * sin(tt * 7.0 + mh * 40.0)) * (1.0 - smoothstep(0.75, 0.95, r));
+          if (v_q.x < 1.0) { float k = clamp(v_q.x, 0.0, 1.0), band = exp(-sq((r - 0.8) / 0.1)), wash = 1.0 - smoothstep(0.0, 0.85, r), haze = exp(-sq((r - 0.93) / 0.06));
+            A = ((0.05 + 0.1 * k) * (1.0 - smoothstep(0.7, 0.95, r)) + band * (0.26 + 0.32 * k) + wash * k * k * 0.3 + haze * 0.12 + mt * 0.4) * fe; C = mix(mix(col, LIL, haze * 0.7), PRL, clamp(wash * k * 0.8 + mt, 0.0, 1.0)); }
+          else { float k = clamp(v_q.x - 1.0, 0.0, 1.0), band = exp(-sq((r - (0.25 + 0.7 * k)) / 0.1)), fl = (1.0 - smoothstep(0.0, 0.8, r)) * sq(1.0 - k); A = (band * 0.5 + fl * 0.3) * (1.0 - k) * fe; C = mix(col, PRL, fl * 0.7 + band * 0.3); } }
+        else if (v_q.x < 1.0) { float k = clamp(v_q.x, 0.0, 1.0), inner = 0.9 - k * 0.82, reach = smoothstep(inner - 0.14, inner + 0.02, r), band = exp(-sq((r - 0.82) / 0.07)), dash = step(0.36, n2(vec2(an * 7.0 + v_q.y + tt * 0.4, floor(r * 10.0)))), lines = exp(-sq((fract(r * 5.0 - tt * 0.3) - 0.5) / 0.12)) * reach;
           A = ((0.05 + 0.12 * k) + reach * (0.12 + 0.24 * k) + band * (0.3 + 0.4 * k) * (0.5 + 0.5 * dash) + lines * 0.08) * fe; }
         else { float k = clamp(v_q.x - 1.0, 0.0, 1.0), rr0 = 0.2 + 0.75 * k + (n2(vec2(an * 5.0, v_q.y)) - 0.5) * 0.08, band = exp(-sq((r - rr0) / 0.08)), fl = (1.0 - smoothstep(0.0, 0.85, r)) * sq(1.0 - k); A = (band * 0.75 + fl * 0.4) * (1.0 - k) * fe; C = mix(col, vec3(1.0, 0.97, 0.9), fl * 0.2); } }
       else if (v_k < 642.5) { // 642 a cone tell (uv a unit disc about its apex): v_q.x 0..1 filling from the apex, pages' streaks along it, its sides and far arc inked; 1 + k the throw (a crescent racing out); v_q.y its middle angle, v_q.z its half spread
@@ -4006,7 +4012,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
         float fe = 1.0 - smoothstep(0.8, 1.0, r);
         if (v_q.x < 0.5) { float hw = (0.62 - u.x) * 0.5, inside = smoothstep(0.0, 0.05, hw - abs(u.y)) * step(-0.52, u.x), rim = inside * (1.0 - smoothstep(0.0, 0.07, hw - abs(u.y))), crease = exp(-sq(u.y / 0.03)) * inside, wake = exp(-sq(u.y / 0.22)) * smoothstep(-1.0, -0.2, u.x) * (1.0 - smoothstep(-0.3, 0.2, u.x));
           vec3 paper = mix(vec3(0.98, 0.95, 0.86), vec3(0.85, 0.78, 0.62), step(0.0, u.y) * 0.5 + crease * 0.4); C = mix(mix(col, paper, inside), vec3(0.16, 0.11, 0.2), rim * 0.85); A = (inside * 0.95 + wake * 0.35 * (1.0 - inside) + exp(-r * 3.0) * 0.15 * (1.0 - inside)) * fe; }
-        else { float core = exp(-sq(r / 0.18)), ray = pow(max(abs(cos(an * 2.0 + tt * 3.0 + v_q.y)), 0.0), 18.0) * exp(-r * 2.6), halo = exp(-r * 3.4); C = mix(col, vec3(1.0, 0.98, 0.9), core * 0.8 + ray * 0.4); A = (core * 0.95 + ray * 0.5 + halo * 0.4) * fe; } }
+        else { float core = exp(-sq(r / 0.18)), ray = pow(max(abs(cos(an * 2.0 + tt * 3.0 + v_q.y)), 0.0), 18.0) * exp(-r * 2.6), halo = exp(-r * 3.4); C = mix(mix(col, LIL, smoothstep(0.35, 0.8, r) * 0.6), PRL, core * 0.85 + ray * 0.35); A = (core * 0.9 + ray * 0.35 + halo * 0.35) * fe; } }   // (v539 LP: a bead of celestial pink light)
       else if (v_k < 644.5) { // 644 a pool of ink on the floor (uv a unit disc, squashed by its quad): a ragged blot, its rim darker, a wet violet gloss, a few drips round it; v_q.x its strength (0..1), v_q.y seed
         float s = clamp(v_q.x, 0.0, 1.0), edge0 = 0.72 + 0.16 * fbm(vec2(an * 1.6 + v_q.y, v_q.y)) + 0.05 * sin(an * 5.0 + v_q.y), body = 1.0 - smoothstep(edge0 - 0.07, edge0, r), dr = 0.0;
         for (int i = 0; i < 4; i++) { float fi = float(i); vec2 c0 = vec2(cos(fi * 1.9 + v_q.y), sin(fi * 1.9 + v_q.y)) * (0.8 + 0.12 * h1(vec2(fi, v_q.y))); dr = max(dr, 1.0 - smoothstep(0.05, 0.11, length(u - c0))); }
@@ -4018,10 +4024,12 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
           A = (sp * 0.8 * (1.0 - smoothstep(0.6, 1.0, k)) + ring * 0.55 + fl * 0.5) * fe; }
         else { for (int i = 0; i < 6; i++) { float fi = float(i), ra = fi * 1.047 + v_q.y, dd = abs(mod(an - ra + 3.1416, 6.2832) - 3.1416) * r; sp = max(sp, exp(-sq(dd / 0.04)) * (1.0 - smoothstep(0.3, 0.95 * smoothstep(0.0, 0.3, k), r))); }
           A = (sp * 0.6 * (1.0 - k) + ring * 0.65 + fl * 0.55) * fe; C = mix(col, vec3(1.0, 0.98, 0.9), fl * 0.5 + sp * 0.3); } }
-      else if (v_k < 646.5) { // 646 holy fire (uv.x -1 .. 1 across its column, uv.y -1 its top .. 1 its foot): a column of white-gold light falling, streaks running down it, a pool of light where it lands; v_q.x 0..1 its life, v_q.y seed
-        float k = sin(3.1416 * clamp(v_q.x, 0.0, 1.0)), yy = u.y * 0.5 + 0.5, w = 0.32 + 0.12 * yy, col0 = exp(-sq(u.x / w)) * smoothstep(0.0, 0.35, yy) * (1.0 - smoothstep(0.82, 0.92, yy)), core = exp(-sq(u.x / (w * 0.35))) * smoothstep(0.1, 0.45, yy) * (1.0 - smoothstep(0.84, 0.92, yy));
-        float st = smoothstep(0.55, 0.9, fbm(vec2(u.x * 4.0 + v_q.y, yy * 3.0 - tt * 5.0))), pool = exp(-(sq(u.x / 0.85) + sq((yy - 0.9) / 0.08)));
-        C = mix(col, vec3(1.0, 0.97, 0.86), core * 0.7 + pool * 0.3); A = (col0 * (0.45 + 0.35 * st) + core * 0.4 + pool * 0.6) * k; }
+      else if (v_k < 646.5) { // 646 holy fire (uv.x -1 .. 1 across its column, uv.y -1 its top .. 1 its foot): a column of celestial pink light falling, streaks running down it, a pool of light where it lands; v_q.x 0..1 its life, v_q.y seed
+        // (v539 LP: celestial pink light: rose at its feathered edges, a pearl white-pink core, a faint lilac halo, fine motes drifting down (v_q.z 1 lowFx: none), a soft pool where it lands)
+        float k = sin(3.1416 * clamp(v_q.x, 0.0, 1.0)), yy = u.y * 0.5 + 0.5, w = 0.3 + 0.1 * yy, vis = smoothstep(0.0, 0.3, yy) * (1.0 - smoothstep(0.84, 0.93, yy)), col0 = exp(-sq(u.x / w)) * vis, core = exp(-sq(u.x / (w * 0.3))) * smoothstep(0.08, 0.4, yy) * (1.0 - smoothstep(0.85, 0.93, yy)), halo = exp(-sq(u.x / 0.72)) * vis;
+        float st = smoothstep(0.6, 0.92, fbm(vec2(u.x * 3.0 + v_q.y, yy * 2.5 - tt * 3.0))), pool = exp(-(sq(u.x / 0.8) + sq((yy - 0.9) / 0.07)));
+        vec2 mc = vec2(u.x * 6.0, yy * 14.0 - tt * 4.0); float mh = h1(floor(mc) + v_q.y), mt = step(0.86, mh) * exp(-dot(fract(mc) - 0.5, fract(mc) - 0.5) / 0.02) * vis * (1.0 - smoothstep(0.2, 1.0, abs(u.x))) * (1.0 - step(0.5, v_q.z));
+        C = mix(LIL, col, clamp(col0 * 1.4 + pool, 0.0, 1.0)); C = mix(C, PRL, clamp(core * 0.85 + pool * 0.35 + mt * 0.8, 0.0, 1.0)); A = (halo * 0.1 + col0 * (0.32 + 0.22 * st) + core * 0.38 + pool * 0.45 + mt * 0.5) * k; }
       else { // 647 v_q.x 0..1 a dash streak (uv.x -1 its tail .. 1 its head, uv.y across: speed lines tapering back), 2 + s a glint at strength s (a four-pointed twinkle, a soft bloom); v_q.y seed
         if (v_q.x < 1.0) { float s = clamp(v_q.x, 0.0, 1.0), xu = u.x * 0.5 + 0.5, ln = 0.0; for (int i = 0; i < 3; i++) { float fi = float(i), yy = (h1(vec2(fi, v_q.y)) - 0.5) * 1.2; ln = max(ln, exp(-sq((u.y - yy) / (0.07 + 0.05 * xu))) * smoothstep(0.1 + 0.25 * h1(vec2(fi + 3.0, v_q.y)), 1.0, xu)); }
           A = (ln * 0.55 + exp(-sq(u.y / 0.45)) * 0.18 * xu) * s * (1.0 - smoothstep(0.92, 1.0, xu)) * smoothstep(0.0, 0.2, xu); }
@@ -4142,7 +4150,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       float a = clamp(A * v_c.a, 0.0, 0.92); gl_FragColor = vec4(C * a, a); return; }
     /*</HB-FX>*/
     /*<AE-FX kinds 510..513 (v470 AE: 20s6e-aur-sky.js, 20s6d-aur-props.js, 20s6d2-aur-pieces.js: the Pale Aurora's sky, its blowing snow and frost). 510 and 512 added (over the dark sky), 511 and 513 laid over (solid: they must read on near-white snow); every edge feathered, glow only, no outline or numbers>*/
-    else if (v_k > 509.5 && v_k < 515.5) { float tt = u_t;
+    else if (v_k > 509.5 && v_k < 517.5) { float tt = u_t;   /* v539 AB: 516 a great aurora curtain, 517 a floating aura ribbon (the Split Iceberg's sky and its air; added light) */
       if (v_k < 510.5) { // 510 a curtain of the aurora (uv.x along -1..1, uv.y -1 its top .. 1 under its hem): folded sheets of rays hanging from the dark, brightest along the hem (its colour), rose and violet toward the top; the folds drift, the rays flicker; v_q.x seed, v_q.y how much violet, v_q.z its pace
         float sd = v_q.x * 13.0, pc = 0.5 + v_q.z, xf = u.x + 0.18 * sin(u.x * 2.6 + tt * 0.11 * pc + sd) + 0.07 * sin(u.x * 7.1 - tt * 0.23 * pc + sd * 2.0);
         float hem = 0.5 + 0.12 * sin(u.x * 3.3 + tt * 0.09 * pc + sd * 1.3), dy = u.y - hem;
@@ -4173,13 +4181,33 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
         float body = (1.0 - smoothstep(0.45, 1.0, ax)) * smoothstep(-1.0, -0.82, u.y) * (1.0 - smoothstep(0.7, 1.0, u.y));
         float A = body * mix(smoothstep(0.3, 0.72, fall), 0.25 + 0.75 * smoothstep(0.25, 0.8, puff), smoothstep(0.15, 0.85, k));
         float a = clamp(A * v_c.a * v_q.z, 0.0, 0.9); gl_FragColor = vec4(mix(col, vec3(1.0), 0.35 * (1.0 - k)) * a, a); return; }
-      else { // 515 (v536 AU) glittering ice crystals adrift (a quad: uv -1..1): a lattice of cells, a crystal in some of them, drifting down and turning, each twinkling as a six-point star; v_q.x seed, v_q.y density 0..1, v_q.z cells across
+      else if (v_k < 515.5) { // 515 (v536 AU) glittering ice crystals adrift (a quad: uv -1..1): a lattice of cells, a crystal in some of them, drifting down and turning, each twinkling as a six-point star; v_q.x seed, v_q.y density 0..1, v_q.z cells across
         float nC = max(4.0, v_q.z); vec2 p = (u * 0.5 + 0.5) * nC; p.y -= tt * 0.06; p.x += 0.25 * sin(p.y * 0.6 + v_q.x * 5.0 + tt * 0.05);
         vec2 ci = floor(p), f = fract(p) - 0.5; float hc = h1(ci + v_q.x * 17.0), on = step(hc, v_q.y);
         vec2 d = f - (vec2(h1(ci + 3.1), h1(ci + 7.7)) - 0.5) * 0.5; float rr = length(d), an = atan(d.y, d.x) + tt * (0.2 + hc * 0.4), tw = pow(0.5 + 0.5 * sin(tt * (1.1 + 1.8 * hc) + hc * 40.0), 5.0);
         float star = exp(-rr * rr / 0.0016) + exp(-sq(rr * sin(an * 3.0) / 0.012)) * exp(-rr / 0.09) * 0.8;
         float fe = (1.0 - smoothstep(0.85, 1.0, abs(u.x))) * (1.0 - smoothstep(0.85, 1.0, abs(u.y)));
-        L = col * star * (0.1 + 0.9 * tw) * on * fe; } }
+        L = col * star * (0.1 + 0.9 * tw) * on * fe; }
+      else if (v_k < 516.5) { // 516 (v539 AB) a great aurora curtain (uv.x along -1..1, uv.y -1 its top .. 1 under its hem): two sheets folding one behind the other, rays hanging from each wavering hem, green at the hem, teal through it, violet then rose toward its top; folds travel along it and the rays shimmer; v_q.x seed, v_q.y how much violet, v_q.z its pace
+        float sd = v_q.x * 11.0, pc = 0.4 + v_q.z, sh = 0.6 + 0.4 * n2(vec2(u.x * 3.0 - sd, u.y * 1.4 - tt * 0.05 * pc)); vec3 A = vec3(0.0);
+        for (int i = 0; i < 2; i++) { float fi = float(i), w = 1.0 - fi * 0.38;
+          float xf = u.x * (1.0 + fi * 0.4) + 0.24 * sin(u.x * (2.1 + fi * 0.8) + tt * 0.07 * pc + sd + fi * 2.3) + 0.08 * sin(u.x * 6.3 - tt * 0.17 * pc + sd * 1.7 + fi);
+          float hem = 0.42 - fi * 0.22 + 0.15 * sin(xf * 2.4 + tt * 0.05 * pc + sd + fi * 1.9) + 0.04 * sin(xf * 7.0 + tt * 0.12 * pc), dy = u.y - hem;
+          float hg = 0.55 + 0.75 * n2(vec2(xf * 1.6 + sd + fi * 5.0, tt * 0.025 * pc)), h = clamp(-dy / (hg * 1.3), 0.0, 1.0);
+          float body = dy < 0.0 ? exp(dy * 0.85 / hg) * (0.55 + 0.45 * exp(dy * 3.0)) : exp(-dy * dy / 0.004), hemL = exp(-dy * dy / 0.0011) * 0.8;
+          float rays = 0.12 + 0.88 * pow(n2(vec2(xf * 20.0 + sd + fi * 7.0, tt * 0.25 * pc)), 2.0) * sh + 0.3 * pow(n2(vec2(xf * 55.0 - sd + fi * 3.0, tt * 0.5 * pc)), 3.0);
+          vec3 c2 = mix(col, vec3(0.3, 0.95, 0.85), smoothstep(0.08, 0.45, h)); c2 = mix(c2, vec3(0.62, 0.38, 1.0), smoothstep(0.35, 0.8, h) * v_q.y); c2 = mix(c2, vec3(0.95, 0.52, 0.78), smoothstep(0.8, 1.0, h) * 0.45 * v_q.y);
+          A += (c2 * (body * rays * 0.8 + hemL * rays) + col * exp(-dy * dy / 0.02) * 0.12) * w; }
+        float ends = (1.0 - smoothstep(0.5, 1.0, abs(u.x))) * (1.0 - smoothstep(0.82, 1.0, u.y)) * smoothstep(-1.0, -0.65, u.y);
+        L = A * ends + col * exp(-sq(u.y - 0.4) / 0.09) * 0.05 * ends; }
+      else { // 517 (v539 AB) a floating aura ribbon (uv.x along -1..1, uv.y across -1..1): a band of aurora light winding through the quad, a bright fringe along its lower edge, a veil of rays rising from it and fading, green to teal to violet along it, a pulse of light running down it; v_q.x seed, v_q.y how far it winds 0..1, v_q.z its pace
+        float sd = v_q.x * 9.0, pc = 0.5 + v_q.z, cy = v_q.y * (0.36 * sin(u.x * 2.3 + tt * 0.13 * pc + sd) + 0.14 * sin(u.x * 5.1 - tt * 0.21 * pc + sd * 1.3));
+        float th = 0.26 + 0.07 * sin(u.x * 3.7 + tt * 0.17 * pc + sd * 0.7), d = (u.y - cy) / th - 0.3;
+        float veil = d < 0.0 ? exp(d * 0.45) : exp(-d * d / 0.06), fringe = exp(-d * d / 0.05);
+        float rays = 0.25 + 0.75 * pow(n2(vec2(u.x * 15.0 + sd, tt * 0.35 * pc)), 2.0) + 0.2 * pow(n2(vec2(u.x * 41.0 - sd, tt * 0.6 * pc)), 3.0), wave = 0.6 + 0.4 * sin(u.x * 6.0 - tt * 0.7 * pc + sd);
+        vec3 c2 = mix(col, vec3(0.36, 0.95, 0.88), 0.5 + 0.5 * sin(u.x * 1.7 + sd)); c2 = mix(c2, vec3(0.64, 0.44, 1.0), clamp(-d * 0.32 + 0.1 + 0.3 * sin(u.x * 2.0 + sd + tt * 0.05), 0.0, 1.0));
+        float ends = (1.0 - smoothstep(0.45, 1.0, abs(u.x))) * (1.0 - smoothstep(0.6, 1.0, abs(u.y)));
+        L = (c2 * (veil * rays * 1.1 + fringe * rays * 1.5) * wave + col * exp(-d * d / 0.6) * 0.22) * ends; } }
     /*</AE-FX>*/
     /*<YE-FX kinds 570..575 (v472 YE: 20u6d-yug-props.js, 20u6d2-yug-pieces.js, 20u6e-yug-sky.js: the Yuggoth Engine's light: its void, its lightning, its coolant, steam, the meltdown's plasma, its live floor). All added light, every edge feathered, glow only (no outline, no numbers)>*/
     else if (v_k > 569.5 && v_k < 575.5) { float tt = u_t, an = atan(u.y, u.x);

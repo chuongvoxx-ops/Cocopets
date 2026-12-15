@@ -169,9 +169,23 @@ var YUG_SKY = (() => {
   const FARC = { wreckfield: { body: '#0C0918', mid: '#17122B', hi: '#2C2450', rim: '#A88CFF', neon: ['#7CFF9A', '#C452FF', '#9CFFE0'], visor: '#7CFF6A', win: '#B8FFD8', cloud: '#1A1232', bolt: '#D8C8FF', rain: '#B8A8FF', far: 0.72, near: 0.92, suits: 2, towers: 1, ship: 1 },
     coolant: { body: '#06121B', mid: '#0D2131', hi: '#1A3A56', rim: '#6FF4FF', neon: ['#5FF2FF', '#FF4FD8', '#FFE066'], visor: '#5FF2FF', win: '#FFD88A', cloud: '#0C1C2C', bolt: '#C8F6FF', rain: '#9FE8FF', far: 0.72, near: 0.92, suits: 1, towers: 3, ship: 0 },
     engineheart: { body: '#12080C', mid: '#221115', hi: '#40232A', rim: '#FF9A6A', neon: ['#FF5A3C', '#FFB23F', '#FF6FB0'], visor: '#FF2A1A', win: '#FFB070', cloud: '#22101A', bolt: '#FFDCC8', rain: '#FFC0A8', far: 0.72, near: 0.92, suits: 3, towers: 1, ship: 0 } };
-  const FAR = { far: { f: 0.26, z: 0.7, S: 60, cap: 40 }, near: { f: 0.5, z: 0.9, S: 36, cap: 30 } };   /* (wide squares, so a suit comes round again only every few screens) */
-  function farTile(land, layer, P) { const C = FARC[land], Ly = FAR[layer], S = Ly.S; return keep(`far|${land}|${layer}|${P}`, () => {
-    const cv = mkc(S * P, S * P), g = cv.getContext('2d'), R = (q => () => (q = (q * 16807) % 2147483647) / 2147483647)((land.length * 131 + (layer === 'far' ? 7 : 3)) * 977 + 13), out = { cv, P, S, eyes: [], cores: [], joints: [], signs: [], beacons: [], beams: [] };
+  /* v539 YB (the user, 2026-12-15: "Polish up the mechs in the background, I want more dark, realistic giant remnants of creatures in
+     the background like in the concept arts"): a third field, the deepest (a seventh of the camera's speed), of colossal dead
+     things adrift in the haze, each its own design: a fossil skull with two pairs of horns swept back, three sockets in a row, tusks and a
+     split jaw, cables grown into it; a spine and tail arching through the haze, vertebra by vertebra, a dorsal blade on each; a rib
+     cage hung off a length of spine; a giant seated on a throne of machinery, head bowed under a crown of spines, half its body
+     ribbed pipework, one arm lost to a bundle of cables; clutches of domed pods, veined. Dark, lit from above by a cold light (the
+     land's own: green-teal in the Torn Hull, teal in the Vaults, ember in the Heart), sunk into fog toward their feet; shafts of
+     light falling through the haze on them and slow banks of haze drifting across (GPU: rbeam, smoke). The far field keeps fewer
+     armour suits (the wrecks now tangled with remains: pods and bones there too). window.__YREM = 0: none of it (the fields as
+     before); st.lowFx: no rays or haze */
+  const REMC = { wreckfield: { body: '#05050B', mid: '#100F1B', hi: '#2A2C40', rim: '#9FEAD2', fog: '#130C25', fogA: 0.82, vein: '#7CFF9A', ray: '#A8FFE4', alpha: 0.9 },
+    coolant: { body: '#03070C', mid: '#09131D', hi: '#1E3446', rim: '#8ADFFF', fog: '#071620', fogA: 0.84, vein: '#5FF2FF', ray: '#BDF4FF', alpha: 0.9 },
+    engineheart: { body: '#080406', mid: '#170B10', hi: '#3A1E24', rim: '#FF9C74', fog: '#190A18', fogA: 0.84, vein: '#FF5A3C', ray: '#FFCBA6', alpha: 0.9 } };
+  const remOn = () => !(HAS_W && window.__YREM === 0);
+  const FAR = { deep: { f: 0.14, z: 0.55, S: 84, cap: 56 }, far: { f: 0.26, z: 0.7, S: 60, cap: 40 }, near: { f: 0.5, z: 0.9, S: 36, cap: 30 } };   /* (wide squares, so a suit comes round again only every few screens) */
+  function farTile(land, layer, P) { const C = FARC[land], Ly = FAR[layer], S = Ly.S, RM = remOn(); return keep(`far|${land}|${layer}|${P}|${RM ? 1 : 0}`, () => {
+    const cv = mkc(S * P, S * P), g = cv.getContext('2d'), R = (q => () => (q = (q * 16807) % 2147483647) / 2147483647)((land.length * 131 + (layer === 'far' ? 7 : layer === 'deep' ? 11 : 3)) * 977 + 13), out = { cv, P, S, eyes: [], cores: [], joints: [], signs: [], beacons: [], beams: [], rays: [], veins: [] };
     g.scale(P, P);
     const wrap = (x, y, r, f) => { for (const dy of [-S, 0, S]) for (const dx of [-S, 0, S]) { const X = x + dx, Y = y + dy; if (X + r < 0 || X - r > S || Y + r < 0 || Y - r > S) continue; f(X, Y); } };
     // (a piece painted once on its own canvas, w x h tiles, its origin at (ax, ay), then laid into the square at each wrap)
@@ -256,24 +270,173 @@ var YUG_SKY = (() => {
         q.strokeStyle = 'rgba(0,0,0,.55)'; q.lineWidth = 0.05 * s; q.beginPath(); for (let k = 0; k < 10; k++) { const a = -L2 + k * L2 * 0.2; q.moveTo(a, -w2); q.lineTo(a + L2 * 0.1, w2); q.lineTo(a + L2 * 0.2, -w2); } q.stroke();
         q.strokeStyle = C.body; q.lineWidth = 0.06 * s; q.beginPath(); q.moveTo(L2, 0); q.bezierCurveTo(L2 + 0.8 * s, 1.2 * s, L2 - 0.6 * s, 2.0 * s, L2 + 0.2 * s, 3.0 * s); q.stroke(); });
       lay(pc, x, y, ax, ax, W2, W2); };
+    /* ---- v539 YB: the remains ---- */
+    const K = REMC[land], KF = hex(K.fog), KR = hex(K.ray), mixA = (u, a) => `rgba(${Math.round(lerp(KF[0], KR[0], u))},${Math.round(lerp(KF[1], KR[1], u))},${Math.round(lerp(KF[2], KR[2], u))},${a.toFixed(3)})`;
+    // (a smooth closed outline through the points: no straight cut edges on bone and grown hide; sharp: a plain polygon, for teeth and blades)
+    const blob = (q, pts) => { const n = pts.length; q.beginPath(); const m = (i, j) => [(pts[i % n][0] + pts[j % n][0]) / 2, (pts[i % n][1] + pts[j % n][1]) / 2]; let [a, b] = m(n - 1, 0); q.moveTo(a, b);
+      for (let i = 0; i < n; i++) { const [c2, d] = m(i, i + 1); q.quadraticCurveTo(pts[i][0], pts[i][1], c2, d); } q.closePath(); };
+    const shade = (q, y0, y1, hiA) => { const gr = q.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, K.hi); gr.addColorStop(hiA || 0.28, K.mid); gr.addColorStop(1, K.body); return gr; };
+    // (its rim: the shape filled with the rim's light, then the shaded shape over it moved a little down, so only a crescent of light along its upper edge stays)
+    const mass = (q, pts, y0, y1, ra, sharp) => { const sh = () => sharp ? path(q, pts) : blob(q, pts); if (ra) { q.fillStyle = K.rim; q.globalAlpha = ra * 0.55; sh(); q.fill(); q.globalAlpha = 1; q.save(); sh(); q.clip(); q.translate(0.06, 0.26); }
+      q.fillStyle = shade(q, y0, y1); sh(); q.fill(); if (ra) q.restore(); };
+    // (a rounded mass lit from above, a cold rim on its upper edge)
+    const orb = (q, x, y, rx, ry, rot, ra) => { q.save(); q.translate(x, y); q.rotate(rot || 0); const gr = q.createRadialGradient(-rx * 0.2, -ry * 0.55, 0, 0, 0, Math.max(rx, ry) * 1.1); gr.addColorStop(0, K.hi); gr.addColorStop(0.5, K.mid); gr.addColorStop(1, K.body);
+      q.fillStyle = gr; q.beginPath(); q.ellipse(0, 0, rx, ry, 0, 0, TAU); q.fill(); if (ra) { q.strokeStyle = K.rim; q.globalAlpha = ra * 0.65; q.lineWidth = Math.max(0.05, ry * 0.08); q.beginPath(); q.ellipse(0, ry * 0.04, rx * 0.94, ry * 0.94, 0, Math.PI * 1.15, Math.PI * 1.85); q.stroke(); q.globalAlpha = 1; } q.restore(); };
+    // (a bone or a cable along a curve, thick, lit along its upper side; taper: thinner at its far end)
+    const limb = (q, pts, w, lit, taper) => { const n = 18, bz = (u, k) => { if (pts.length === 3) { const v = 1 - u; return v * v * pts[0][k] + 2 * v * u * pts[1][k] + u * u * pts[2][k]; } const v = 1 - u; return v * v * v * pts[0][k] + 3 * v * v * u * pts[1][k] + 3 * v * u * u * pts[2][k] + u * u * u * pts[3][k]; };
+      const L = [], Rr = []; for (let i = 0; i <= n; i++) { const u = i / n, u2 = Math.min(1, u + 0.02), u1 = Math.max(0, u - 0.02), X = bz(u, 0), Y = bz(u, 1), a = Math.atan2(bz(u2, 1) - bz(u1, 1), bz(u2, 0) - bz(u1, 0)), ww = w * 0.5 * (1 - (taper || 0) * u);
+        L.push([X - Math.sin(a) * ww, Y + Math.cos(a) * ww]); Rr.push([X + Math.sin(a) * ww, Y - Math.cos(a) * ww]); }
+      const ys = L.concat(Rr).map(p => p[1]), y0 = Math.min(...ys), y1 = Math.max(...ys), up = L.map((p, i) => p[1] < Rr[i][1] ? p : Rr[i]); q.fillStyle = shade(q, y0 - 0.2, y1, 0.4); path(q, L.concat(Rr.slice().reverse())); q.fill();
+      if (lit) { q.save(); q.clip(); q.strokeStyle = K.rim; q.globalAlpha = lit * 0.65; q.lineWidth = w * 0.16; q.beginPath(); up.forEach(([a, b], i) => i ? q.lineTo(a, b) : q.moveTo(a, b)); q.stroke(); q.restore(); } };
+    // (a curved horn or tusk: a crescent from its root to its point)
+    const horn = (q, x0, y0, x1, y1, bend, w, ra) => { const mx = (x0 + x1) / 2 - (y1 - y0) * bend, my = (y0 + y1) / 2 + (x1 - x0) * bend, nx = -(y1 - y0), ny = x1 - x0, l = Math.hypot(nx, ny) || 1, ox = nx / l * w, oy = ny / l * w;
+      q.fillStyle = shade(q, Math.min(y0, y1), Math.max(y0, y1) + 0.5, 0.35); q.beginPath(); q.moveTo(x0 + ox, y0 + oy); q.quadraticCurveTo(mx + ox * 0.6, my + oy * 0.6, x1, y1); q.quadraticCurveTo(mx - ox * 0.6, my - oy * 0.6, x0 - ox, y0 - oy); q.closePath(); q.fill();
+      if (ra) { q.strokeStyle = K.rim; q.globalAlpha = ra * 0.65; q.lineWidth = w * 0.22; q.beginPath(); q.moveTo(x0 + (oy < 0 ? ox : -ox), y0 + (oy < 0 ? oy : -oy)); q.quadraticCurveTo(mx + (oy < 0 ? ox : -ox) * 0.6, my + (oy < 0 ? oy : -oy) * 0.6, x1, y1); q.stroke(); q.globalAlpha = 1; } };
+    // (fine ridges and pits over what is already painted: old bone, grown metal)
+    const grain = (q, x0, y0, x1, y1, n, sd) => { q.save(); q.globalCompositeOperation = 'source-atop'; const Rg = (z => () => (z = (z * 16807) % 2147483647) / 2147483647)(sd * 7919 + 17);
+      for (let i = 0; i < n; i++) { const x = x0 + (x1 - x0) * Rg(), y = y0 + (y1 - y0) * Rg(), L = 0.4 + Rg() * 1.6, a = Math.PI / 2 + (Rg() - 0.5) * 0.9;
+        const dk = Rg() < 0.6; q.strokeStyle = dk ? '#000' : K.hi; q.globalAlpha = dk ? 0.28 + 0.2 * Rg() : 0.16 + 0.14 * Rg(); q.lineWidth = 0.05 + 0.07 * Rg(); q.beginPath(); q.moveTo(x, y); q.quadraticCurveTo(x + Math.cos(a) * L * 0.5 + (Rg() - 0.5) * 0.4, y + Math.sin(a) * L * 0.5, x + Math.cos(a) * L, y + Math.sin(a) * L); q.stroke(); }
+      for (let i = 0; i < n * 0.35; i++) { q.fillStyle = '#000'; q.globalAlpha = 0.32; q.beginPath(); q.arc(x0 + (x1 - x0) * Rg(), y0 + (y1 - y0) * Rg(), 0.05 + 0.14 * Rg(), 0, TAU); q.fill(); }
+      q.restore(); q.globalAlpha = 1; };
+    // (the haze: its lower part sunk into fog, its foot gone; all: the whole piece a little fogged, as far things are)
+    const fog = (q, W2, H2, f0, f1, all) => { q.save(); q.setTransform(P, 0, 0, P, 0, 0); q.globalCompositeOperation = 'source-atop'; const gr = q.createLinearGradient(0, H2 * f0, 0, H2 * f1);
+      gr.addColorStop(0, `rgba(${KF[0]},${KF[1]},${KF[2]},${(all || 0).toFixed(3)})`); gr.addColorStop(1, `rgba(${KF[0]},${KF[1]},${KF[2]},${K.fogA})`); q.fillStyle = gr; q.fillRect(0, 0, W2, H2);
+      q.globalCompositeOperation = 'destination-out'; const g2 = q.createLinearGradient(0, H2 * (f1 - 0.1), 0, H2); g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(0,0,0,1)'); q.fillStyle = g2; q.fillRect(0, H2 * (f1 - 0.1), W2, H2); q.restore(); };
+    // (lit mist behind a piece, so its dark shape stands out against it; baked, no cost on the screen)
+    const haze = (x, y, rx, ry, a) => { const W2 = rx * 2, H2 = ry * 2, pc = piece(W2, H2, rx, ry, q => { q.scale(1, ry / rx); const gr = q.createRadialGradient(0, 0, 0, 0, 0, rx); gr.addColorStop(0, mixA(0.42, Math.min(1, a * 1.4))); gr.addColorStop(0.5, mixA(0.24, a * 0.7)); gr.addColorStop(1, mixA(0, 0)); q.fillStyle = gr; q.fillRect(-rx, -rx, W2, W2); }); lay(pc, x, y, rx, ry, W2, H2); };
+    const hole = (q, x, y, rx, ry, rot, ra) => { q.fillStyle = '#000'; q.beginPath(); q.ellipse(x, y, rx, ry, rot || 0, 0, TAU); q.fill(); if (ra) { q.strokeStyle = K.rim; q.globalAlpha = ra * 0.65; q.lineWidth = ry * 0.18; q.beginPath(); q.ellipse(x, y + ry * 0.1, rx * 1.02, ry * 1.02, rot || 0, 0.2, Math.PI - 0.2); q.stroke(); q.globalAlpha = 1; } };
+    /* the fossil skull (beak toward -x at dir 1): a long cranium sweeping back and up, a knobbed crest along its top, two pairs of
+       horns swept back; a great hollow in the temple over the cheekbone's arch; three sockets in a row under a heavy brow; a long
+       hooked upper jaw with teeth, a split lower jaw hanging open; two tusks curving down from the cheek; a collar of grown rings
+       where the neck was, cables out of the back trailing into the haze */
+    const skull = (x, y, sz, dir) => { const W2 = 54 * sz, H2 = 40 * sz, ax = W2 * 0.46, ay = H2 * 0.56;
+      haze(x + dir * 2 * sz, y - 2 * sz, 30 * sz, 20 * sz, 0.5);
+      const pc = piece(W2, H2, ax, ay, q => { q.scale(sz * dir, sz);
+        for (let k = 0; k < 4; k++) limb(q, [[12 + k * 0.5, -1 + k * 0.9], [17 + k, 2 + k], [14 + k * 1.5, 8 + k], [19 + k * 0.4, 15.5]], 0.9 - k * 0.12, 0.25, 0.6);   // (cables out of its back)
+        // (two pairs of long horns swept back from the back of the skull, the far pair darker)
+        horn(q, 9, -7.5, 24, -13.5, -0.2, 1.5, 0.25); horn(q, 11, -4.5, 25.5, -3, -0.24, 1.3, 0.2);
+        q.save(); q.globalAlpha = 0.55; horn(q, 7, -8.5, 19, -17, -0.18, 1.2, 0); q.restore();
+        // (the cranium, long, sweeping back and up, a bony crest along its top with knobs)
+        mass(q, [[-9, 0.4], [-7.6, -3.8], [-2.5, -6.8], [4, -9.0], [10, -9.6], [13.8, -7.2], [13.6, -2.4], [9, 2.0], [2.5, 3.4], [-4.5, 3.4]], -9.6, 3.4, 0.5);
+        mass(q, [[-6.6, -4.6], [-2, -7.6], [4, -10.2], [10, -10.8], [12.8, -8.6], [10, -9.2], [4, -8.6], [-2, -6.4], [-6.2, -3.8]], -10.8, -4, 0.6);
+        for (let k = 0; k < 6; k++) orb(q, -3 + k * 2.7, -7.4 - k * 0.55, 0.62, 0.5, -0.3, 0.5);
+        // (a great hollow in its temple behind the sockets, the arch of the cheekbone under it)
+        q.fillStyle = '#000'; q.globalAlpha = 0.85; blob(q, [[4.4, -5.2], [8.4, -6.2], [11.2, -4.4], [10.4, -1.8], [6.8, -1.2], [4.2, -2.4]]); q.fill(); q.globalAlpha = 1;
+        limb(q, [[-2, 1.6], [4, 0.8], [8, 0.6], [12.4, -1.4]], 1.4, 0.55, 0.25);
+        for (let k = 0; k < 3; k++) { q.strokeStyle = '#000'; q.globalAlpha = 0.4; q.lineWidth = 0.18; q.beginPath(); q.moveTo(-6 + k * 3.4, -3.6 - k * 1.2); q.quadraticCurveTo(-4.6 + k * 3.2, -1.6, -5.2 + k * 3.0, 1.6); q.stroke(); q.globalAlpha = 1; }
+        grain(q, -10, -11, 15, 4, 110, 3 + land.length);
+        mass(q, [[-9.6, -0.6], [-6, -2.8], [-1, -3.8], [3, -3.6], [3.4, -2.4], [-1, -2.2], [-6, -1.0], [-9.8, 0.6]], -3.8, 0.6, 0.55);   // (the heavy brow)
+        for (let k = 0; k < 3; k++) { const sx = -7.2 + k * 3.6, sw = 1.35 - k * 0.2; hole(q, sx, -0.5 - k * 0.6, sw, sw * 0.62, -0.12, 0.3); out.veins.push([x + dir * sx * sz, y + (-0.5 - k * 0.6) * sz, sw * sz * 0.55, 0.3]); }
+        // (the upper jaw, long and hooked, teeth under it)
+        for (let k = 0; k < 13; k++) { const tx = -19 + k * 1.1, tl = 0.6 + 0.5 * Math.abs(Math.sin(k * 1.7)); mass(q, [[tx - 0.26, 2.6 + k * 0.04], [tx + 0.05, 2.6 + tl + k * 0.04], [tx + 0.3, 2.6 + k * 0.04]], 2.6, 4, 0, 1); }
+        mass(q, [[-8.6, 0.2], [-14, 0.6], [-19.5, 1.8], [-21.6, 3.6], [-20.6, 5.2], [-19.4, 3.4], [-15, 3.0], [-9, 3.2], [-4, 3.4]], 0.2, 5.2, 0.5);
+        // (the lower jaw, split in two, hanging open)
+        for (const [o, a] of [[1.4, 0.28], [0, 0.42]]) mass(q, [[-3.5, 3.4 + o * 0.4], [-9, 5.2 + o], [-16.5, 7.6 + o * 1.8], [-18.4, 8.4 + o * 1.9], [-16.6, 9.2 + o * 1.9], [-9.5, 7.4 + o], [-3.4, 6.2 + o * 0.5]], 3.4, 9.6 + o, a);
+        horn(q, -4.6, 3.4, -8.6, 13.6, -0.16, 0.95, 0.45); horn(q, -1.4, 3.6, -3.6, 12.2, -0.14, 0.8, 0.4);   // (tusks)
+        grain(q, -22, 0, -3, 12, 60, 9 + land.length);
+        // (the collar of grown machinery at the back of its skull)
+        for (let k = 3; k >= 0; k--) { orb(q, 13.2 + k * 1.5, -0.6 + k * 0.5, 1.1, 2.6 - k * 0.2, 0.25, 0.45); q.strokeStyle = '#000'; q.globalAlpha = 0.5; q.lineWidth = 0.14; q.beginPath(); q.ellipse(13.2 + k * 1.5, -0.6 + k * 0.5, 0.6, 2.3 - k * 0.2, 0.25, 0, TAU); q.stroke(); q.globalAlpha = 1; }   // (a collar of grown rings where the neck was)
+      });
+      fog(pc.getContext('2d'), W2, H2, 0.55, 0.97, 0.06); lay(pc, x, y, ax, ay, W2, H2);
+      out.rays.push([x - dir * 1 * sz, y - 12 * sz, 10 * sz, 30 * sz, 0.18]); };
+    /* a spine and tail arching through the haze: vertebrae along a curve, each lit from above, a dorsal blade and side processes on
+       each, cables along it; it thins to a whip at the tail */
+    const spine = (x, y, sz, pts, n, r0, r1) => { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), mx = Math.min(...xs) - 6, Mx = Math.max(...xs) + 6, my = Math.min(...ys) - 7, My = Math.max(...ys) + 6, W2 = (Mx - mx) * sz, H2 = (My - my) * sz, ax = -mx * sz, ay = -my * sz;
+      haze(x + (mx + Mx) / 2 * sz, y + (my + My) / 2 * sz, (Mx - mx) * sz * 0.55, (My - my) * sz * 0.6, 0.38);
+      const bz = (u, k) => { const v = 1 - u; return v * v * v * pts[0][k] + 3 * v * v * u * pts[1][k] + 3 * v * u * u * pts[2][k] + u * u * u * pts[3][k]; };
+      const pc = piece(W2, H2, ax, ay, q => { q.scale(sz, sz);
+        for (let c2 = 0; c2 < 2; c2++) { const off = c2 ? 0.95 : -0.6, tw = c2 ? 0.34 : 0.22, L2 = []; for (let i = 0; i <= 50; i++) { const u = i / 50, a = Math.atan2(bz(Math.min(1, u + 0.01), 1) - bz(Math.max(0, u - 0.01), 1), bz(Math.min(1, u + 0.01), 0) - bz(Math.max(0, u - 0.01), 0)), rr = lerp(r0, r1, u) * off + Math.sin(u * 23 + c2) * 0.25 * (1 - u);
+          L2.push([bz(u, 0) - Math.sin(a) * rr, bz(u, 1) + Math.cos(a) * rr]); } q.strokeStyle = K.body; q.lineWidth = tw; q.beginPath(); L2.forEach(([a, b], i) => i ? q.lineTo(a, b) : q.moveTo(a, b)); q.stroke(); }
+        for (let i = n - 1; i >= 0; i--) { const u = i / (n - 1), u2 = Math.min(1, u + 0.012), u1 = Math.max(0, u - 0.012), X = bz(u, 0), Y = bz(u, 1), a = Math.atan2(bz(u2, 1) - bz(u1, 1), bz(u2, 0) - bz(u1, 0)), r = lerp(r0, r1, Math.pow(u, 0.8)), seg = r * 1.3;
+          const nx = Math.sin(a), ny = -Math.cos(a), up = ny < 0 ? 1 : -1, bl = r * (1.9 + 0.7 * Math.sin(i * 0.9)) * (u < 0.8 ? 1 : 0.55);
+          horn(q, X + nx * up * r * 0.5, Y + ny * up * r * 0.5, X - Math.cos(a) * seg * 0.9 + nx * up * (r + bl), Y - Math.sin(a) * seg * 0.9 + ny * up * (r + bl), 0.06, r * 0.42, 0.45);   // (its dorsal blade, raked back)
+          for (const s2 of [-1, 1]) horn(q, X, Y, X + nx * s2 * r * 1.9 - Math.cos(a) * r * 0.5, Y + ny * s2 * r * 1.9 - Math.sin(a) * r * 0.5, 0.1 * s2, r * 0.3, 0.2);   // (side processes)
+          orb(q, X, Y, seg * 0.6, r, a, 0.45);
+          q.strokeStyle = '#000'; q.globalAlpha = 0.6; q.lineWidth = Math.max(0.06, r * 0.14); q.beginPath(); q.moveTo(X + Math.cos(a) * seg * 0.58 + nx * r * 0.9, Y + Math.sin(a) * seg * 0.58 + ny * r * 0.9); q.lineTo(X + Math.cos(a) * seg * 0.58 - nx * r * 0.9, Y + Math.sin(a) * seg * 0.58 - ny * r * 0.9); q.stroke(); q.globalAlpha = 1;
+          if (i % 4 === 1) out.veins.push([x + X * sz, y + Y * sz, r * sz * 0.4, 0.14]); }
+        grain(q, mx, my, Mx, My, 140, 21 + land.length); });
+      fog(pc.getContext('2d'), W2, H2, 0.5, 1.0, 0.1); lay(pc, x, y, ax, ay, W2, H2);
+      out.rays.push([x + bz(0.45, 0) * sz, y + (bz(0.45, 1) - 10) * sz, 9 * sz, 28 * sz, 0.14]); };
+    /* a rib cage still hung off a length of sagging spine: ribs curving down and in, two broken, a dark hollow behind them */
+    const ribs = (x, y, sz, dir) => { const W2 = 34 * sz, H2 = 28 * sz, ax = W2 / 2, ay = 7 * sz;
+      haze(x, y + 6 * sz, 20 * sz, 15 * sz, 0.42);
+      const pc = piece(W2, H2, ax, ay, q => { q.scale(sz * dir, sz); const sy = k => 0.5 * Math.sin((k + 1) / 12 * Math.PI) * 2;
+        for (let k = 0; k < 10; k++) { const bx = -12.5 + k * 2.6, by = sy(k), L = 14 - Math.abs(k - 4.5) * 1.1, br = k === 3 || k === 7, w = 1.0 - Math.abs(k - 4.5) * 0.05;
+          limb(q, [[bx, by + 0.4], [bx + 4.2, by + 2.4 + L * 0.12], [bx + 4.8, by + L * (br ? 0.42 : 0.72)], [bx + 1.8 + (k - 4.5) * 0.32, by + L * (br ? 0.5 : 1)]], w, 0.5, 0.55); }
+        for (let k = 10; k >= 0; k--) { const bx = -13.2 + k * 2.6, by = sy(k); horn(q, bx, by - 0.6, bx - 1.8, by - 4 - (k % 3) * 0.7, 0.05, 0.42, 0.4); orb(q, bx, by, 1.5, 1.15, 0.12, 0.5); }   // (the spine they hang from, its blades)
+        grain(q, -15, -5, 16, 18, 90, 33 + land.length); });
+      fog(pc.getContext('2d'), W2, H2, 0.3, 0.97, 0.06); lay(pc, x, y, ax, ay, W2, H2); out.rays.push([x + 2 * sz * dir, y - 9 * sz, 9 * sz, 26 * sz, 0.14]); };
+    /* a giant seated on a throne grown out of machinery, its head bowed onto its chest under a crown of spines raked back; a faceless
+       smooth head; its chest an open cage of ribs over pipework; the right arm hanging to its knee, the left gone to a bundle of
+       cables; the throne a slab of ribbed pipe, its top broken into spines, its foot lost in the haze */
+    const seated = (x, y, sz, dir) => { const W2 = 34 * sz, H2 = 48 * sz, ax = W2 / 2, ay = 18 * sz;
+      haze(x, y - 2 * sz, 22 * sz, 28 * sz, 0.5);
+      const pc = piece(W2, H2, ax, ay, q => { q.scale(sz * dir, sz);
+        // (the throne's back: ribbed pipe, its top broken into spines)
+        mass(q, [[-12.5, 24], [-12, -4], [-11, -9], [-9, -13], [-6, -11], [-3, -15], [0, -12.4], [3, -15.6], [6, -11.5], [9, -13.4], [11, -9], [12, -4], [12.5, 24]], -15.6, 24, 0.35, 1);
+        for (let k = 0; k < 7; k++) { const px = -10.4 + k * 3.47; limb(q, [[px, -10 + Math.abs(k - 3) * 0.6], [px - 0.3, 0], [px + 0.3, 10], [px, 24]], 1.25, 0.32); }
+        for (let k = 0; k < 5; k++) horn(q, -9 + k * 4.5, -11 - (k % 2) * 2, -9.6 + k * 4.5 + (k - 2) * 0.6, -17 - (k % 2) * 3, 0.04, 0.5, 0.45);
+        mass(q, [[-13.6, 11.5], [13.6, 11.5], [14.2, 25], [-14.2, 25]], 11.5, 25, 0.42, 1); for (let k = 0; k < 6; k++) { q.fillStyle = '#000'; q.globalAlpha = 0.6; q.fillRect(-12.6 + k * 4.3, 15, 2.8, 0.45); q.fillRect(-12.6 + k * 4.3, 16.4, 2.8, 0.45); q.globalAlpha = 1; }   // (the seat, its vents)
+        // (legs: thighs forward, shins down, ribbed; feet)
+        for (const s2 of [-1, 1]) { mass(q, [[s2 * 1.2, 7.4], [s2 * 4, 6.6], [s2 * 7, 7.4], [s2 * 7.6, 11.2], [s2 * 4.4, 12.2], [s2 * 1.4, 11.6]], 6.6, 12.2, 0.45);
+          mass(q, [[s2 * 2.2, 11], [s2 * 7.4, 10.8], [s2 * 6.8, 22], [s2 * 2.8, 22]], 10.8, 22, 0.4); for (let k = 0; k < 6; k++) seam(q, s2 * 2.5, 12.8 + k * 1.5, s2 * 7.0, 12.7 + k * 1.5, 0.14);
+          mass(q, [[s2 * 1.6, 21.4], [s2 * 8.6, 21.0], [s2 * 9.2, 23.4], [s2 * 1.2, 23.4]], 21, 23.4, 0.35); }
+        // (the torso, hunched: a dark hollow, pipes in it, ribs over it, a spine ridge down its middle)
+        mass(q, [[-6.6, -5.2], [-3.4, -6.6], [3.4, -6.6], [6.6, -5.2], [5.6, 2.4], [3.6, 7.8], [-3.6, 7.8], [-5.6, 2.4]], -6.6, 7.8, 0.35);
+        q.fillStyle = '#000'; q.globalAlpha = 0.55; blob(q, [[-4.6, -3.6], [4.6, -3.6], [3.8, 3.4], [2.4, 6.6], [-2.4, 6.6], [-3.8, 3.4]]); q.fill(); q.globalAlpha = 1;
+        for (let k = 0; k < 2; k++) limb(q, [[-1.6 + k * 3.2, -3], [-2.4 + k * 4.4, 1], [-1.2 + k * 2.6, 4], [-1.8 + k * 3.6, 7]], 0.5, 0.18);   // (pipes in the hollow)
+        for (let k = 0; k < 6; k++) for (const s2 of [-1, 1]) limb(q, [[s2 * 0.4, -3.8 + k * 1.55], [s2 * 4.4, -4.2 + k * 1.4], [s2 * 5.4, -1.6 + k * 1.3], [s2 * (3.6 - k * 0.2), 0.2 + k * 1.3]], 0.6 - k * 0.04, 0.45, 0.45);   // (ribs curving down round it)
+        for (let k = 0; k < 7; k++) orb(q, 0, -3.8 + k * 1.6, 0.62, 0.55, 0, 0.4);
+        // (shoulders hunched up round the bowed head; the right arm hanging, its hand on its knee; the left gone to cables)
+        orb(q, 6.4, -5.4, 2.4, 1.9, 0.2, 0.5); limb(q, [[7.2, -4.4], [8.6, -0.6], [8.2, 3.4], [7.4, 6.4]], 1.9, 0.45, 0.25); limb(q, [[7.4, 6], [7.2, 7.6], [6, 9.2]], 1.4, 0.4, 0.2);
+        for (let k = 0; k < 4; k++) horn(q, 5.6 + k * 0.4, 9 + k * 0.3, 4.4 + k * 0.75, 11.6 + k * 0.2, -0.12, 0.28, 0.3);   // (its fingers over the knee)
+        orb(q, -6.4, -5.4, 2.4, 1.9, -0.2, 0.5); for (let k = 0; k < 6; k++) limb(q, [[-6.6 + k * 0.3, -4.4], [-8.8 - k * 0.3, 1 + k * 0.5], [-6.8 + k * 0.4, 6 + k * 0.4], [-8.4 - k * 0.5, 12 + k * 1.4]], 0.48, 0.3, 0.3);
+        // (the head, bowed onto the chest: smooth and faceless, long, grooved; the crown of spines raked back over it)
+        for (let k = 0; k < 7; k++) { const a = -Math.PI / 2 + (k - 3) * 0.3, L = 4.6 + (3 - Math.abs(k - 3)) * 1.3; horn(q, Math.cos(a) * 1.8, -6.6 + Math.sin(a) * 1.2, Math.cos(a) * (1.8 + L * 0.8), -6.6 + Math.sin(a) * (1.2 + L), (k - 3) * 0.03, 0.42, 0.5); }
+        mass(q, [[-2.7, -7.2], [-2.4, -9.0], [0, -9.8], [2.4, -9.0], [2.7, -7.2], [2.2, -4.4], [1.0, -2.2], [-1.0, -2.2], [-2.2, -4.4]], -9.8, -2.2, 0.6);
+        for (let k = -2; k <= 2; k++) seam(q, k * 0.75, -9.2 + Math.abs(k) * 0.3, k * 0.4, -3.0, 0.1);
+        grain(q, -14, -17, 14, 25, 170, 41 + land.length); });
+      fog(pc.getContext('2d'), W2, H2, 0.38, 0.92, 0.06); lay(pc, x, y, ax, ay, W2, H2); out.rays.push([x, y - 18 * sz, 11 * sz, 40 * sz, 0.22]); out.veins.push([x, y + 2 * sz, 2.4 * sz, 0.2]); };
+    /* a clutch of domed pods: veined ovoids, some split open, a faint light still in them */
+    const pods = (x, y, sz) => { const W2 = 16 * sz, H2 = 12 * sz, ax = W2 / 2, ay = H2 * 0.66;
+      haze(x, y - 2 * sz, 10 * sz, 6 * sz, 0.3);
+      const pc = piece(W2, H2, ax, ay, q => { q.scale(sz, sz); const n = 5 + Math.floor(R() * 3), P2 = [];
+        for (let k = 0; k < n; k++) P2.push([(R() - 0.5) * 10, (R() - 0.5) * 1.6, 1.4 + R() * 1.6]); P2.sort((a, b) => a[1] - b[1]);
+        for (const [px, py, pr] of P2) { orb(q, px, py - pr * 0.7, pr * 0.8, pr * 1.18, (R() - 0.5) * 0.3, 0.5);
+          for (let v = 0; v < 4; v++) { q.strokeStyle = '#000'; q.globalAlpha = 0.45; q.lineWidth = 0.09; q.beginPath(); const vx = px + (v - 1.5) * pr * 0.32; q.moveTo(vx, py + pr * 0.4); q.bezierCurveTo(vx + 0.3, py - pr * 0.4, vx - 0.3, py - pr * 1.1, vx * 0.9 + px * 0.1, py - pr * 1.75); q.stroke(); q.globalAlpha = 1; }
+          if (R() < 0.4) { hole(q, px, py - pr * 1.52, pr * 0.42, pr * 0.2, 0, 0.4); out.veins.push([x + px * sz, y + (py - pr * 1.5) * sz, pr * sz * 0.5, 0.32]); } }
+        grain(q, -7, -6, 7, 2, 40, 51 + land.length); });
+      fog(pc.getContext('2d'), W2, H2, 0.5, 1.0, 0.05); lay(pc, x, y, ax, ay, W2, H2); };
+    if (layer === 'deep') {   /* v539 YB: each land its own arrangement of the remains */
+      const A = { wreckfield: { sp: [0.5, 0.86, 1.5], sk: [0.26, 0.4, 1.2, 1], rb: [0.8, 0.3, 1.0, -1], pd: [[0.06, 0.92, 1], [0.66, 0.62, 0.8]] },
+        coolant: { sp: [0.14, 0.4, 1.3], st: [0.42, 0.4, 0.95, 1], sk: [0.78, 0.76, 0.95, -1], pd: [[0.88, 0.32, 0.9], [0.16, 0.9, 0.8], [0.58, 0.95, 0.7]] },
+        engineheart: { sp: [0.66, 0.72, 1.35], rb: [0.24, 0.34, 1.15, 1], st: [0.8, 0.28, 0.75, -1], pd: [[0.42, 0.9, 1], [0.06, 0.66, 0.8]] } }[land] || {};
+      if (A.sp) spine(S * A.sp[0], S * A.sp[1], A.sp[2], [[-18, 6], [-12, -12], [8, -16], [20, 2]], 28, 1.3, 0.3);
+      if (A.st) seated(S * A.st[0], S * A.st[1], A.st[2], A.st[3]);
+      if (A.rb) ribs(S * A.rb[0], S * A.rb[1], A.rb[2], A.rb[3]);
+      if (A.sk) skull(S * A.sk[0], S * A.sk[1], A.sk[2], A.sk[3]);
+      for (const [a, b, z] of A.pd || []) pods(S * a, S * b, z);
+      return out; }
     if (layer === 'far') {
       if (C.ship) ship(S * 0.55, S * 0.6, 11, 6);
       const SU = [[0.2, 0.34, 1.05, 1, -0.1], [0.74, 0.8, 0.72, -1, 0.16], [0.86, 0.22, 0.55, -1, -0.2]];
       const CI = [[0.66, 0.32, 15], [0.18, 0.84, 11], [0.44, 0.08, 9]];
       for (let i = 0; i < C.towers; i++) city(S * CI[i][0], S * CI[i][1], CI[i][2]);
-      for (let i = 0; i < C.suits; i++) suit(S * SU[i][0], S * SU[i][1], SU[i][2], SU[i][3], SU[i][4]);
-      for (let i = 0; i < 6; i++) (i % 2 ? spikes : twist)(S * ((i * 0.37 + 0.11) % 1), S * ((i * 0.53 + 0.62) % 1), 0.7 + R() * 0.6); }
+      for (let i = 0; i < (RM ? Math.min(1, C.suits) : C.suits); i++) suit(S * SU[i][0], S * SU[i][1], SU[i][2], SU[i][3], SU[i][4]);   /* v539 YB: one suit, not up to three */
+      if (RM) { pods(S * 0.86, S * 0.62, 0.55); pods(S * 0.32, S * 0.58, 0.45); ribs(S * 0.08, S * 0.58, 0.42, -1); }
+      for (let i = 0; i < 6; i++) (i % 2 ? spikes : twist)(S * ((i * 0.37 + 0.11) % 1), S * ((i * 0.53 + 0.62) % 1), 0.7 + R() * 0.6);
+      if (RM) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; const sk = hex(LANDS[land].sky); g.fillStyle = `rgba(${sk[0]},${sk[1]},${sk[2]},0.55)`; g.fillRect(0, 0, cv.width, cv.height); g.restore(); } }   /* v539 YB: the wrecks sunk into the haze, behind the remains in weight */
     else for (let i = 0; i < 9; i++) [twist, spikes, girder][i % 3](S * ((i * 0.41 + 0.07) % 1), S * ((i * 0.29 + 0.18) % 1), 0.6 + R() * 0.7);
     return out; }); }
   // the far fields' squares on the screen (each layer anchored to the world at its own speed): f(x, y, s) its corner and scale
-  const farSc = (V, layer) => Math.min(V.T * FAR[layer].z, V.H / FAR[layer].cap), farP = (V, layer) => Math.min(layer === 'far' ? 18 : 24, pP(farSc(V, layer) * (V.k || 1)));
-  function farEach(V, layer, f) { const Ly = FAR[layer], T = V.T, sc = farSc(V, layer), Sp = Ly.S * sc, camX = (V.W / 2 - V.sx(0)) / T, camY = (V.H / 2 - V.sy(0)) / T, x0 = md(V.W / 2 - camX * T * Ly.f, Sp) - Sp, y0 = md(V.H / 2 - camY * T * Ly.f + (layer === 'far' ? 0.37 : 0.71) * Sp, Sp) - Sp;
+  const farSc = (V, layer) => Math.min(V.T * FAR[layer].z, V.H / FAR[layer].cap), farP = (V, layer) => Math.min(layer === 'deep' ? 12 : layer === 'far' ? 18 : 24, pP(farSc(V, layer) * (V.k || 1)));
+  function farEach(V, layer, f) { const Ly = FAR[layer], T = V.T, sc = farSc(V, layer), Sp = Ly.S * sc, camX = (V.W / 2 - V.sx(0)) / T, camY = (V.H / 2 - V.sy(0)) / T, x0 = md(V.W / 2 - camX * T * Ly.f, Sp) - Sp, y0 = md(V.H / 2 - camY * T * Ly.f + (layer === 'far' ? 0.37 : layer === 'deep' ? 0.12 : 0.71) * Sp, Sp) - Sp;
     for (let y = y0; y < V.H; y += Sp) for (let x = x0; x < V.W; x += Sp) if (x + Sp > 0 && y + Sp > 0) f(x, y, sc); }
-  function farLayer(c, V, layer) { const C = FARC[V.land]; if (!C) return; const s = farTile(V.land, layer, farP(V, layer)); if (!s) return;
-    c.save(); c.globalAlpha = C[layer]; farEach(V, layer, (x, y, sc) => blitPart(c, s.cv, x, y, s.S * sc + 0.5, s.S * sc + 0.5, V.W, V.H)); c.restore(); }
+  function farLayer(c, V, layer) { const C = FARC[V.land]; if (!C) return; if (layer === 'deep' && !remOn()) return; const s = farTile(V.land, layer, farP(V, layer)); if (!s) return;
+    c.save(); c.globalAlpha = layer === 'deep' ? REMC[V.land].alpha : C[layer] * (layer === 'far' && remOn() ? 0.82 : 1); farEach(V, layer, (x, y, sc) => blitPart(c, s.cv, x, y, s.S * sc + 0.5, s.S * sc + 0.5, V.W, V.H)); c.restore(); }
   // the fields' lights on the GPU: visors (brighter in a flash), reactors, joints, neon signs buzzing, beacons blinking, searchlights sweeping
   function farLight(Q, V, lf, t, fl) { const C = FARC[V.land]; if (!C) return; const on = (X, Y, m) => X > -m && Y > -m && X < V.W + m && Y < V.H + m;
-    for (const layer of lf ? ['far'] : ['far', 'near']) { const s = CACHE.get(`far|${V.land}|${layer}|${farP(V, layer)}`); if (!s) continue;
+    for (const layer of lf ? ['far'] : ['far', 'near']) { const s = CACHE.get(`far|${V.land}|${layer}|${farP(V, layer)}|${remOn() ? 1 : 0}`); if (!s) continue;
       farEach(V, layer, (x, y, sc) => {
         for (const [ex, ey, sz, ti] of s.eyes) { const X = x + ex * sc, Y = y + ey * sc, Ls = sz * sc; if (!on(X, Y, Ls * 8)) continue; const pu = 0.8 + 0.2 * Math.sin(t * 1.7 + ex) + 0.6 * fl;
           Q.glow(X, Y, Ls * 5.5, C.visor, 0.16 * pu, 0.35); Q.glow(X, Y, Ls * 2.4, C.visor, 0.5 * pu, 0.22); Q.glow(X, Y, Ls * 1.2, '#FFFFFF', 0.35 * pu, 0.2); }
@@ -284,6 +447,15 @@ var YUG_SKY = (() => {
         for (const [bx, by, ph] of s.beacons) { const X = x + bx * sc, Y = y + by * sc; if (!on(X, Y, 20)) continue; const b = md(t * 0.8 + ph, 1) < 0.18 ? 1 : 0.15; Q.glow(X, Y, sc * 0.9, '#FF3A3A', 0.5 * b); }
         if (!lf) for (const [lx, ly, ph] of s.beams) { const X = x + lx * sc, Y = y + ly * sc; if (!on(X, Y, sc * 40)) continue; const a = -Math.PI / 2 + 0.75 * Math.sin(t * 0.25 + ph * 9), L = sc * 26, wd = sc * 5, dx = Math.cos(a), dy = Math.sin(a);
           Q.quad(579, X + dx * L, Y + dy * L, -dy * wd, dx * wd, dx * L, dy * L, C.neon[ph < 0.5 ? 0 : 2], 0.5, ph, 0.55 + 0.4 * fl); } }); } }
+  /* v539 YB: the remains' light: shafts of cold light falling on them through the haze (brighter in a flash), the faint glow left in
+     sockets and split pods, slow banks of haze drifting across the deep field */
+  function remLight(Q, V, lf, t, fl) { const K = REMC[V.land]; if (!K || !remOn()) return; const s = CACHE.get(`far|${V.land}|deep|${farP(V, 'deep')}|1`); if (!s) return; const on = (X, Y, m) => X > -m && Y > -m && X < V.W + m && Y < V.H + m;
+    farEach(V, 'deep', (x, y, sc) => {
+      if (!lf) for (let i = 0; i < s.rays.length; i++) { const [rx, ry, w, L, a] = s.rays[i], X = x + rx * sc, Y = y + ry * sc; if (!on(X, Y, L * sc)) continue; const br = (0.75 + 0.25 * Math.sin(t * 0.21 + i * 2.3)) * (1 + 0.8 * fl), sl = sc * L * 0.22;
+        Q.rbeam(X - sl, Y - L * sc * 0.5, X + sl, Y + L * sc * 0.55, w * sc * 1.6, K.ray, a * 0.45 * br, 1, 0); Q.rbeam(X - sl * 0.7, Y - L * sc * 0.45, X + sl * 0.9, Y + L * sc * 0.5, w * sc * 0.6, K.ray, a * 0.6 * br, 1, 0.1); }
+      for (let i = 0; i < s.veins.length; i++) { const [vx, vy, r, a] = s.veins[i], X = x + vx * sc, Y = y + vy * sc; if (!on(X, Y, r * sc * 4)) continue; Q.glow(X, Y, r * sc * 3, K.vein, a * (0.5 + 0.5 * Math.sin(t * 0.9 + i * 1.7)) * 0.5); } });
+    if (!lf) { const T = V.T, sc = farSc(V, 'deep'), camX = (V.W / 2 - V.sx(0)) / T; for (let i = 0; i < 5; i++) { const per = V.W + sc * 30, X = md(i * 0.37 * per + t * sc * (0.25 + 0.1 * i) - camX * T * 0.14, per) - sc * 15, Y = V.H * (0.25 + 0.16 * i) + Math.sin(t * 0.1 + i) * sc * 3;
+        Q.smoke(X, Y, sc * (14 + 3 * i), 0.22, i * 13.7 + 3, K.fog, 0.15); } } }
   /* the storm: banks of cloud drifting through the gulf, forked lightning striking every few seconds (the sky flashing with it, the
      banks lit from within, the suits' visors flaring), a far roll of thunder a moment after, rain falling over all of it */
   const STORM = { next: 0, last: -1, cur: null, boom: 0 };
@@ -330,8 +502,8 @@ var YUG_SKY = (() => {
         c.save(); c.beginPath(); c.rect(0, Y0, W, H - Y0); c.clip(); for (let x = ox; x < W; x += S2) for (let y = oy; y < H; y += S2) if (y + S2 > Y0) c.drawImage(dt.cv, x, y, S2 + 0.5, S2 + 0.5);
         const g = c.createLinearGradient(0, Y0, 0, Y0 + T * 5), dc = hex(L.deep); g.addColorStop(0, `rgba(${dc[0]},${dc[1]},${dc[2]},.92)`); g.addColorStop(0.5, `rgba(${dc[0]},${dc[1]},${dc[2]},.45)`); g.addColorStop(1, `rgba(${dc[0]},${dc[1]},${dc[2]},.18)`); c.fillStyle = g; c.fillRect(0, Y0, W, H - Y0); c.restore(); } }
     else { const s = seaStrip(V.land, sP(T * k)), wp = L.per * T, Hp = 6 * T, Y = yb(3.5); if (Y < H && Y + Hp > 0) { for (let x = md(V.sx(0) + t * T * (L.depth === 'coolant' ? 0.02 : 0.05), wp) - wp; x < W; x += wp) if (x + wp > 0) blitPart(c, s.cv, x, Y, wp + 0.6, Hp, W, H); if (Y + Hp < H) { c.fillStyle = L.seaSh; c.fillRect(0, Y + Hp - 1, W, H - Y - Hp + 1); } } }
-    farLayer(c, V, 'far'); if (!lf) farLayer(c, V, 'near');   /* v537 YS: over the gulf's floor, under the wrecks */
-    let fl = 0; if (F) { try { const Q = F.begin(c, null); if (o.gn > 0 && Q.clipTo) Q.clipTo(o.grects, o.gn); fl = stormTick(V, t, lf); stormLight(Q, V, lf, t, fl); farLight(Q, V, lf, t, fl); if (Q.nl || Q.ns) { STATS.quads += (Q.nl + Q.ns) / 6; STATS.passes = (STATS.passes || 0) + 1; F.flush(c); } } catch (e) {} }   /* v537 YS: the far fields' lights and the storm */
+    farLayer(c, V, 'deep'); farLayer(c, V, 'far'); if (!lf) farLayer(c, V, 'near');   /* v537 YS: over the gulf's floor, under the wrecks */
+    let fl = 0; if (F) { try { const Q = F.begin(c, null); if (o.gn > 0 && Q.clipTo) Q.clipTo(o.grects, o.gn); fl = stormTick(V, t, lf); remLight(Q, V, lf, t, fl); stormLight(Q, V, lf, t, fl); farLight(Q, V, lf, t, fl); if (Q.nl || Q.ns) { STATS.quads += (Q.nl + Q.ns) / 6; STATS.passes = (STATS.passes || 0) + 1; F.flush(c); } } catch (e) {} }   /* v537 YS: the far fields' lights and the storm */
     for (const it of L.isles) { const P2 = pP(T * k * it.s), base = it.b != null ? yb(it.b) : yt(it.t); each(V, L.per, it.fx, 4 * it.s + 2, xw => { const X = V.sx(xw), Y = base + (L.depth === 'coolant' ? 0 : Math.sin(t * 0.4 + it.fx * 9) * T * 0.12); if (Y < -T * 6 || Y > H + T * 5) return;
       const s = isle(V.land, it.v, P2); if (!s) return; const f = T * it.s / s.P; c.drawImage(s.cv, X - s.ax * f, Y - s.ay * f, s.cv.width * f, s.cv.height * f);
       if (it.prop && HAS_W && window.YUG_PROPS) window.YUG_PROPS.piece(c, it.prop, it.v % 2, X, Y - T * 0.12 * it.s, T * it.s * 0.7, { L: L.L }); }); }
@@ -421,7 +593,7 @@ var YUG_SKY = (() => {
   hookRelease();
   function warm(P) { if (off() || !P || !(P.T > 0) || !P.F) return []; const land = LANDS[P.F.biome] ? P.F.biome : null; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T, jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
     job(() => rangeStrip(land, 'range2', sP(T * k))); job(() => rangeStrip(land, 'range', sP(T * k))); job(() => (L.depth === 'void' ? seaStrip(land, sP(T * k)) : depthTile(land, sP(T * k)))); if (L.stars) job(() => starTile(Math.min(2, k)));
-    for (const layer of ['far', 'near']) job(() => farTile(land, layer, Math.min(layer === 'far' ? 18 : 24, pP(Math.min(T * FAR[layer].z, (P.H || 1e9) / FAR[layer].cap) * k))));   /* v537 YS */
+    for (const layer of ['deep', 'far', 'near']) job(() => farTile(land, layer, Math.min(layer === 'deep' ? 12 : layer === 'far' ? 18 : 24, pP(Math.min(T * FAR[layer].z, (P.H || 1e9) / FAR[layer].cap) * k))));   /* v539 YB: and the deep field */   /* v537 YS */
     if (P.F.fiend) return jobs;
     for (const it of L.isles) { job(() => isle(land, it.v, pP(T * k * it.s))); if (it.prop && HAS_W && window.YUG_PROPS) job(() => window.YUG_PROPS.sprite(it.prop, it.v % 2, Math.round(T * k * it.s * 0.7), L.L)); }
     return jobs; }

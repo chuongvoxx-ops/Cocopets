@@ -41,7 +41,7 @@ var AUR_SKY = (() => {
   const LANDS = {
     glacier: { gap: 'aurglacier', base: '#0A1730', per: 36, L: 'glacier', zen: '#030817', sky: '#0B1C3C', hor: '#1C3560', deep: '#081428', sea: '#2A4468', seaHi: '#9FB8D8', seaSh: '#16284A',
       range: { t: -1.2, h: 5.5, lit: '#F2F8FC', sh: '#1E3660', rock: '#0A1428', haze: '#1C3560', seed: 11 }, range2: { t: -3.0, h: 4.2, lit: '#7E98BC', sh: '#18284A', rock: '#0C1628', haze: '#132848', seed: 17 },
-      aurora: { col: '#78D7B2', vio: 0.5, eye: true, t: -7.5 }, moon: { fx: 0.72, t: -11, r: 1.4, col: '#E8F2FF' }, stars: 1,
+      aurora: { col: '#78D7B2', vio: 0.5, eye: true, t: -7.5, more: true }, moon: { fx: 0.72, t: -11, r: 1.4, col: '#E8F2FF' }, stars: 1,
       isles: [{ fx: 0.15, b: 5, s: 1.0, v: 0, prop: 'icewedge' }, { fx: 0.55, b: 9, s: 0.8, v: 1, prop: null }, { fx: 0.85, b: 4, s: 0.7, v: 2, prop: 'snowrock' }, { fx: 0.38, t: -3.5, s: 0.55, v: 1, prop: null }] },
     observatory: { gap: 'aurobs', base: '#081428', per: 36, L: 'obs', zen: '#03080F', sky: '#0A1E2E', hor: '#16404A', deep: '#061220', sea: '#22484E', seaHi: '#A8E8CC', seaSh: '#102A34',
       range: { t: -1.2, h: 5.0, lit: '#E0F2EE', sh: '#123040', rock: '#08141C', haze: '#16404A', seed: 23, ruins: true }, range2: { t: -3.2, h: 4.4, lit: '#6E9AA0', sh: '#123040', rock: '#0A1620', haze: '#10303A', seed: 29 },
@@ -218,11 +218,43 @@ var AUR_SKY = (() => {
         if (!lf) { Q.quad(510, V.sx(xw + per * 0.1), Yh - T * 6.4, len * 0.5, 0, 0, T * 4.0, '#F2A7C6', 0.26 * br, 5.3, A.vio * 1.5, 0.22);   /* v536 AU: a rose curtain high over the rest, and a wide pale one higher still */
           Q.quad(510, V.sx(xw - per * 0.2), Yh - T * 8.6, len * 0.7, 0, 0, T * 5.2, A.col, 0.2 * br, 9.7, A.vio, 0.12); Q.glow(X, Yh - T * 5, len * 0.6, A.col, 0.035 * br, 0.15); }
       });
+      if (A.more && !moreOff()) deepCurtains(Q, V, A, lf, br);   /* v539 AB */
       // (v470 AE 2nd pass) the glacier hangs in the sky: lower bands of the aurora drift in the depths beside and under the land too,
       // fixed in the world every 15 rows, fainter the deeper they are (they only show where the far view does)
       const r0 = Math.floor((V.top + (0 - V.sy(V.top)) / T - A.t) / 15), r1 = Math.ceil((V.top + (H - V.sy(V.top)) / T - A.t) / 15);
       for (let r = Math.max(1, r0); r <= r1; r++) { const yw = V.top + A.t + r * 15, Y = V.sy(yw), fade = Math.max(0.35, 1 - r * 0.18); if (Y < -T * 6 || Y > H + T * 6) continue;
         each(V, per, (0.2 + 0.37 * r) % 1, per * 0.5, xw => { Q.quad(510, V.sx(xw), Y, per * 0.26 * T, 0, 0, T * 3.4, A.col, 0.42 * br * fade, 3.1 + r * 1.7, A.vio * 0.8, 0.45); if (!lf) { Q.glow(V.sx(xw), Y + T * 1.6, per * 0.2 * T, A.col, 0.06 * br * fade, 0.25); Q.quad(510, V.sx(xw + per * 0.31), Y - T * 2.2, per * 0.2 * T, 0, 0, T * 2.8, r % 2 ? '#F2A7C6' : '#A8E8FF', 0.24 * br * fade, 6.2 + r * 2.3, A.vio * 1.3, 0.3); } }); } } }
+  /* v539 AB (the user, 2026-12-15: "more Aurora borealis in background and foreground too, like floating aura", the Split Iceberg):
+     the sky all round the floating glacier holds great curtains of the aurora (LE-FX 516: two folding sheets each, green at the
+     hem, teal, violet then rose toward the top) at two depths, each sliding past at its own share of the camera's move (0.42 far,
+     0.72 near) so the sky has depth; cells of the screen's own size in that slid space, a curtain in most of them, its place,
+     tint and size from the cell, so at most two or three are on the screen at once. lowFx: the far depth only.
+     window.__AURB = 0 turns these and the floating aura (below) off. */
+  const moreOff = () => HAS_W && window.__AURB === 0;
+  const DEEP = [{ p: 0.42, cw: 1.25, ch: 0.95, hw: 0.5, hh: 0.36, al: 0.7, vio: 0.8, s: 41, tint: ['#5CF0A0', '#62E6C0', '#86F29C'] }, { p: 0.72, cw: 1.6, ch: 1.2, hw: 0.62, hh: 0.46, al: 0.6, vio: 1.1, s: 57, tint: ['#6CF2B4', '#5ED8E0', '#94F0A0'] }];
+  function deepCurtains(Q, V, A, lf, br) { const W = V.W, H = V.H, T = V.T, cX = (W / 2 - V.sx(0)) / T, cY = (H / 2 - V.sy(0)) / T;
+    for (let d = 0; d < (lf ? 1 : 2); d++) { const D = DEEP[d], CW = W * D.cw, CH = H * D.ch, ox = cX * T * D.p, oy = cY * T * D.p;
+      for (let j = Math.floor((oy - H) / CH); j <= Math.floor((oy + H) / CH); j++) for (let i = Math.floor((ox - W) / CW); i <= Math.floor((ox + W) / CW); i++) { if (hh(i, j, D.s) > 0.88) continue;
+        const sc = 0.8 + 0.4 * hh(i, j, D.s + 3), X = (i + 0.2 + 0.6 * hh(i, j, D.s + 1)) * CW - ox + W / 2, Y = (j + 0.25 + 0.5 * hh(i, j, D.s + 2)) * CH - oy + H / 2, hw = W * D.hw * sc, hv = H * D.hh * sc;
+        if (X + hw < 0 || X - hw > W || Y + hv < 0 || Y - hv > H) continue;
+        Q.quad(516, X, Y, hw, 0, 0, hv, D.tint[(hh(i, j, D.s + 4) * 3) | 0], D.al * br, hh(i, j, D.s + 5) * 9, D.vio * A.vio, 0.2 + 0.3 * hh(i, j, D.s + 6));
+        if (!lf) Q.glow(X, Y + hv * 0.35, hw * 0.8, A.col, 0.04 * br, 0.2); } } }
+  /* the floating aura over the play field (v539 AB): ribbons of aurora light (LE-FX 517) winding over the islands and the drop
+     in the dungeon's own light (the stage's ground layer: over the floors, under the monsters, the pet and their marks, so they
+     stay as clear as before), sliding past a little faster than the land (1.25 of the camera's move) so they read as nearer;
+     fainter near the middle of the screen, where the pet is; a few motes of light drifting with them. lowFx: one ribbon, fainter,
+     no motes. One GPU pass of a few quads; nothing painted per frame. */
+  function aura(c, X) { if (moreOff() || !X || !X.g) return; const F = gpuF(); if (!F) return; const W = X.W(), H = X.H(), T = X.Tz(), t = X.g.t, lf = lowFx(); if (!(T > 0) || !(W > 0)) return;
+    const p = 1.25, cX = (W / 2 - X.sx(0)) / T, cY = (H / 2 - X.sy(0)) / T, CW = W * 1.35, CH = H * 0.5, ox = cX * T * p + t * W * 0.012, oy = cY * T * p; let n = 0;
+    let Q = null; try { Q = F.begin(c, null); } catch (e) { return; }
+    for (let j = Math.floor((oy - H) / CH); j <= Math.floor((oy + H) / CH); j++) for (let i = Math.floor((ox - W) / CW); i <= Math.floor((ox + W) / CW); i++) { if (hh(i, j, 71) > 0.8 || (lf && n >= 1)) continue;
+      const X0 = (i + 0.5 + 0.3 * (hh(i, j, 72) - 0.5)) * CW - ox + W / 2, Y0 = (j + 0.5) * CH - oy + H / 2 + Math.sin(t * 0.21 + i * 1.7 + j) * H * 0.03, hw = W * (0.7 + 0.25 * hh(i, j, 73)), hv = H * (0.13 + 0.05 * hh(i, j, 74));
+      if (X0 + hw < 0 || X0 - hw > W || Y0 + hv < -H * 0.1 || Y0 - hv > H * 1.1) continue; n++;
+      const an = (hh(i, j, 75) - 0.5) * 0.36 + Math.sin(t * 0.07 + i) * 0.04, ca = Math.cos(an), sa = Math.sin(an), mid = Math.abs(Y0 - H / 2) / H, k = (0.4 + 0.6 * ss(0.06, 0.32, mid)) * (lf ? 0.6 : 1);
+      Q.quad(517, X0, Y0, hw * ca, hw * sa, -hv * sa, hv * ca, ['#7CF0C2', '#74E2E6', '#A0F2B4'][(hh(i, j, 76) * 3) | 0], 0.45 * k, hh(i, j, 77) * 9, 0.6 + 0.4 * hh(i, j, 78), 0.2 + 0.25 * hh(i, j, 79));
+      if (!lf) for (let m = 0; m < 4; m++) { const u = md(t * 0.03 * (0.6 + hh(m, i, 80)) + hh(m, j, 81), 1), mx = X0 + (u * 2 - 1) * hw * ca * 0.8, my = Y0 + (u * 2 - 1) * hw * sa * 0.8 - hv * 0.4 + Math.sin(t * 0.6 + m * 2.1) * hv * 0.3, a = Math.sin(u * Math.PI) * 0.35 * k;
+        Q.glow(mx, my, T * 0.22, '#C8FFEA', a * 0.5); Q.glow(mx, my, T * 0.06, '#FFFFFF', a); } }
+    if (Q.nl || Q.ns) { STATS.aura = (STATS.aura || 0) + 1; try { F.flush(c); } catch (e) {} } }
   function airLight(Q, V, L, lf, t) { const T = V.T, W = V.W, H = V.H, yt = dy => V.sy(V.top + dy), yb = dy => V.sy(V.bot + dy);
     // the aurora's light on the cloud sea far below
     if (L.aurora) each(V, L.per, 0.5, L.per * 0.7, xw => { const Ys = yb(4.2); if (Ys > -T * 3 && Ys < H + T * 3) Q.glow(V.sx(xw), Ys, L.per * 0.37 * T, L.aurora.col, 0.1 * (L.aurora.bright || 1), 0.08); });
@@ -278,7 +310,9 @@ var AUR_SKY = (() => {
     let y0 = 1e9, y1 = -1e9; if (M && M.G) { const G = M.G, MW = M.MW, MH = M.MH; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const g = G[y * MW + x]; if (g !== TG && g !== TS) { if (y < y0) y0 = y; if (y > y1) y1 = y; } } }
     if (!(y1 >= y0)) { y0 = X.me.y - 8; y1 = X.me.y + 8; } return { X, land, top: y0, bot: y1 + 1 }; }
   function hookRift() { try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.aurora; if (!Rf || Rf.__asky) return; Rf.__asky = 1;
-    const oe = Rf.everyStage; Rf.everyStage = function (X) { let a = {}; try { a = oe ? oe.apply(this, arguments) || {} : {}; } catch (e) { a = {}; } try { LIVE = X.F && X.F.fiend ? null : stageOf(X); } catch (e) { LIVE = null; } return a; };
+    const oe = Rf.everyStage; Rf.everyStage = function (X) { let a = {}; try { a = oe ? oe.apply(this, arguments) || {} : {}; } catch (e) { a = {}; } try { LIVE = X.F && X.F.fiend ? null : stageOf(X); } catch (e) { LIVE = null; }
+      if (LIVE && LIVE.land === 'glacier' && X.F && X.F.biome === 'glacier' && !off()) { const g0 = a.drawGround; a = Object.assign({}, a, { drawGround(c) { if (g0) g0.call(this, c); try { aura(c, X); } catch (e) {} } }); }   /* v539 AB: the floating aura */
+      return a; };
     const op = Rf.preload; Rf.preload = function (P) { let a = []; try { a = op ? op.apply(this, arguments) || [] : []; } catch (e) {} let b = []; try { hookArena(); b = warm(P); } catch (e) {} return a.concat(b); }; } catch (e) {} }
   hookRift();
   function release() { const n = CACHE.size; CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); CACHE.clear(); STATS.released += n; }
@@ -310,7 +344,7 @@ var AUR_SKY = (() => {
   function hookArena() { for (const id in MINE) { wrapDef(id); wrapGround(id); } }
   if (typeof setTimeout === 'function') setTimeout(() => hookArena(), 0);   // (the boss files load after this one)
 
-  const API = { vista, view, release, warm, LANDS, stageOf, install, OLDB, rangeStrip, seaStrip, isle, seenRects, arena: { hook: hookArena, MINE },
+  const API = { vista, view, release, warm, aura, LANDS, stageOf, install, OLDB, rangeStrip, seaStrip, isle, seenRects, arena: { hook: hookArena, MINE },
     get LIVE() { return LIVE; }, set LIVE(v) { LIVE = v; },
     get stats() { return Object.assign({ cached: CACHE.size, px: [...CACHE.values()].reduce((a, q) => a + q.cv.width * q.cv.height, 0) }, STATS); } };
   if (HAS_W) window.AUR_SKY = API;

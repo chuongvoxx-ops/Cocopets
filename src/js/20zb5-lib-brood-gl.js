@@ -380,14 +380,18 @@ const LIB_BROOD = (() => {
   const FGX = () => { try { const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; return F && F.usable() ? F : null; } catch (e) { return null; } };
   const fxOn = () => win('__LIB_FX') !== 0 && win('__DUN_GL') !== 0 && !!FGX();
   /* each land's colours for them: deep enough to read on parchment, marble and cloud */
-  const PAL = { catalogue: { ink: '#2E2244', violet: '#6A40C4', gold: '#A8721C', burg: '#7A2050', holy: '#C47414', bead: '#E0A030', glint: '#FFE6A0' },
-    binding: { ink: '#262240', violet: '#5E4CC0', gold: '#8C7036', burg: '#6A2A5A', holy: '#B47420', bead: '#D8A040', glint: '#FFFFFF' },
-    archive: { ink: '#3A2E5A', violet: '#7656D6', gold: '#B87C10', burg: '#8A3060', holy: '#CC8208', bead: '#E09A20', glint: '#FFF2C0' } };
+  const PAL = { catalogue: { ink: '#2E2244', violet: '#6A40C4', gold: '#A8721C', burg: '#7A2050', holy: '#C47414', bead: '#EE78B8', glint: '#FFE6A0', rose: '#E8649F', lilac: '#9C7AE0' },
+    binding: { ink: '#262240', violet: '#5E4CC0', gold: '#8C7036', burg: '#6A2A5A', holy: '#B47420', bead: '#E874B4', glint: '#FFFFFF', rose: '#E0609C', lilac: '#9A80E4' },
+    archive: { ink: '#3A2E5A', violet: '#7656D6', gold: '#B87C10', burg: '#8A3060', holy: '#CC8208', bead: '#F07CBC', glint: '#FFF2C0', rose: '#F06AAA', lilac: '#A888EE' } };
+  /* v539 LP: the holy fire, the halo guards' lances and the ophan wheels' flares in celestial pink light (20zb2's colours, their tells
+     and strikes drawn soft: LM-FX's celestial look, seed + 100), the seraphlings' own strike left to the column */
+  const CEL = { '#FF8CC6': 'rose', '#FFE6F3': 'rose', '#D8C2FF': 'lilac' };
   const pal = () => PAL[bio()] || PAL.catalogue;
   const hexRGB0 = h => { const s = String(h || '').replace('#', ''); if (s.length < 6) return [255, 255, 255]; return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)]; };
   const KNOWN = { '#F4EAD2': 'ink', '#F2DC9A': 'gold', '#CFAD62': 'gold', '#FFE9A8': 'gold', '#FFF1B8': 'gold', '#E2B64A': 'gold', '#8A5BD0': 'violet', '#CDB4FF': 'violet', '#9A4A72': 'burg', '#6B324F': 'burg', '#FFB23F': 'holy', '#FF4D6D': 'violet', '#FF5A4A': 'holy' };
   function tellKey(c0) { const k = KNOWN[String(c0 || '').toUpperCase()]; if (k) return k; const [r, g, b] = hexRGB0(c0); if (r > 225 && g > 215 && b > 190) return 'ink'; if (r > 200 && g > 140 && b < 140) return 'gold'; if (b > r && b > g) return 'violet'; if (r > g + 60 && b > g) return 'burg'; return 'violet'; }
-  const tellCol = c0 => pal()[tellKey(c0)];
+  const tellCol = c0 => pal()[CEL[String(c0 || '').toUpperCase()] || tellKey(c0)];
+  const celOf = z => !!(z && CEL[String(z.color || '').toUpperCase()]);
   /* what the AI makes, tagged: a shot gets its painter, a tell (and an ink patch) its 'drawn' hook (the engine leaves it to this layer
      while the layer paints), the default red tells made violet for the 2D too (no red circles) */
   const LAY = { g: null, ft: -1e9, zones: null, tells: [], pools: [], bursts: [], dash: new Map(), seen: new WeakSet(), shelves: null, pillars: false };
@@ -432,7 +436,8 @@ const LIB_BROOD = (() => {
         if (!LAY.zones && X.zones) LAY.zones = X.zones;
         for (let i = LAY.tells.length - 1; i >= 0; i--) { const z = LAY.tells[i]; if (live(z)) continue; LAY.tells.splice(i, 1);
           // (its strike: the same shape flaring out where it was)
-          if (on && LAY.bursts.length < 32) LAY.bursts.push({ strike: z.shape || 'ring', x: z.x, y: z.y, a: z.a || 0, len: z.len || 0, w: z.w || 0, spread: z.spread || 0, R: z.r || 1, col: tellCol(z.color), t: 0, max: 0.35, sd: z.lmSd || 0 }); }
+          const cel = celOf(z); if (cel && (lowFx() || (z.src && z.src.type === 'seraphling'))) continue;   // (the column is its strike; lowFx: no flare)
+          if (on && LAY.bursts.length < 32) LAY.bursts.push({ strike: z.shape || 'ring', x: z.x, y: z.y, a: z.a || 0, len: z.len || 0, w: z.w || 0, spread: z.spread || 0, R: z.r || 1, col: tellCol(z.color), t: 0, max: cel ? 0.28 : 0.35, sd: (z.lmSd || 0) + (cel ? 100 : 0) }); }
         for (let i = LAY.pools.length - 1; i >= 0; i--) if (!live(LAY.pools[i])) LAY.pools.splice(i, 1);
         for (let i = LAY.bursts.length - 1; i >= 0; i--) { const b = LAY.bursts[i]; b.t += dt; if (b.t >= b.max) LAY.bursts.splice(i, 1); }
         // (a dash: where it set off, for its streak)
@@ -445,11 +450,11 @@ const LIB_BROOD = (() => {
         const lane = (ax, ay, a, len, w, col, q0, sd) => { const dx = Math.cos(a), dy = Math.sin(a), L2 = len * T / 2, W2 = Math.max(0.5, w) * T * 0.62; Q.quad(640, ax + dx * L2, ay + dy * L2, dx * L2, dy * L2, -dy * W2, dx * W2, col, 1, q0, sd, len / Math.max(0.3, w)); };
         try {
           let px = 1e9, py = 1e9; for (const z of LAY.pools) { if (Math.abs(z.x - px) + Math.abs(z.y - py) < 0.3) continue; px = z.x; py = z.y; const s = Math.max(0, Math.min(1, z.life / 0.6, (z.max - z.life) / 0.2 + 0.15)), R = z.r * T * 1.15;   /* (a trail's patches laid 0.07 s apart: one picture for a run of them that overlap) */ Q.quad(644, X.sx(z.x), X.sy(z.y), R, 0, 0, R * 0.78, p.ink, 1, s, z.lmSd || 0); ST.fx.pools++; }
-          for (const m of near) { const a = Math.atan2(m.y - X.me.y, m.x - X.me.x), s = Math.min(1, (5.5 - Math.hypot(X.me.x - m.x, X.me.y - m.y)) / 1.2 + 0.3) * (0.8 + 0.2 * Math.sin(g.t * 6)); lane(X.sx(m.x), X.sy(m.y), a, FALL, FALLW, p.gold, 2 + s, m.x * 3.7 + m.y); ST.fx.falls++; }
-          for (const z of LAY.tells) { const u = z.max ? Math.max(0, Math.min(1, 1 - z.life / z.max)) : 0.5, col = tellCol(z.color), Xs = X.sx(z.x), Ys = X.sy(z.y); ST.fx.tells++;
-            if (z.shape === 'line') lane(Xs, Ys, z.a, z.len, z.w, col, u, z.lmSd);
+          for (const m of near) { const a = Math.atan2(m.y - X.me.y, m.x - X.me.x), s = Math.min(1, (5.5 - Math.hypot(X.me.x - m.x, X.me.y - m.y)) / 1.2 + 0.3) * (0.8 + 0.2 * Math.sin(g.t * 6)); lane(X.sx(m.x), X.sy(m.y), a, FALL, FALLW, p.gold, 2 + s, (m.x * 3.7 + m.y) % 40);   /* (seed under 100: 100+ is the celestial look) */ ST.fx.falls++; }
+          for (const z of LAY.tells) { const u = z.max ? Math.max(0, Math.min(1, 1 - z.life / z.max)) : 0.5, col = tellCol(z.color), Xs = X.sx(z.x), Ys = X.sy(z.y), sd = (z.lmSd || 0) + (celOf(z) ? 100 : 0); ST.fx.tells++;
+            if (z.shape === 'line') lane(Xs, Ys, z.a, z.len, z.w, col, u, sd);
             else if (z.shape === 'cone') { const R = z.len * T * 1.06; Q.quad(642, Xs, Ys, R, 0, 0, R, col, 1, u, z.a, z.spread); }
-            else { const R = z.r * T * 1.1; Q.quad(641, Xs, Ys, R, 0, 0, R, col, 1, u, z.lmSd); } }
+            else { const R = z.r * T * 1.1; Q.quad(641, Xs, Ys, R, 0, 0, R, col, 1, u, sd); } }
           for (const [m, D] of LAY.dash) { const ex = D.ex != null ? D.ex : m.x, ey = D.ey != null ? D.ey : m.y, s = D.ex != null ? Math.max(0, 1 - D.t / 0.25) : 1, dl = Math.hypot(ex - D.x, ey - D.y); if (dl < 0.3) continue;
             const ax = X.sx(D.x), ay = X.sy(D.y) - T * 0.3, bx = X.sx(ex), by = X.sy(ey) - T * 0.3, hx = (bx - ax) / 2, hy = (by - ay) / 2, l = Math.hypot(hx, hy) || 1, w = T * 0.42;
             Q.quad(647, ax + hx, ay + hy, hx, hy, -hy / l * w, hx / l * w, m.type === 'inkstalker' ? p.ink : m.type === 'haloguard' ? p.gold : p.violet, 1, 0.85 * s, D.x * 7.3); ST.fx.dashes++; }
@@ -465,7 +470,7 @@ const LIB_BROOD = (() => {
         if (!(PLs && PLs.length) && !gl.length) return; const F = FGX(); if (!F) return; let Q = null; try { Q = F.begin(c, null); } catch (e) { Q = null; } if (!Q) return;
         const T = X.Tz(), p = pal(), t = X.g.t, Hh = X.H ? X.H() : 900, n0 = (Q.nl || 0) + (Q.ns || 0), tq = nowMs();
         try {
-          if (PLs) for (const q of PLs) { const Xs = X.sx(q.x), Ys = X.sy(q.y), top = Ys - Math.min(Hh * 0.8, T * 9), h2 = (Ys - top) / 2, w = q.r * T * 1.25; Q.quad(646, Xs, top + h2 + T * 0.15, w, 0, 0, h2 + T * 0.3, p.holy, 1, Math.min(1, q.t / q.life), q.x * 3.1 + q.y); ST.fx.pillars++; }
+          if (PLs) { const lf = lowFx(); for (const q of PLs) { const Xs = X.sx(q.x), Ys = X.sy(q.y), top = Ys - Math.min(Hh * 0.6, T * (lf ? 5 : 7)), h2 = (Ys - top) / 2, w = q.r * T * 1.05; Q.quad(646, Xs, top + h2 + T * 0.15, w, 0, 0, h2 + T * 0.3, p.rose, 1, Math.min(1, q.t / q.life), q.x * 3.1 + q.y, lf ? 1 : 0); ST.fx.pillars++; } }   // (v539 LP: narrower and shorter, w 1.25 → 1.05 r, top 9 → 7 tiles)
           for (const m of gl) { const k = Math.max(0, Math.sin(t * TAU * 0.75 + m.x)), R = m.r * T * (0.9 + 0.5 * k), Xs = X.sx(m.x) + m.r * T * 0.3, Ys = X.sy(m.y) - (m.z || 0) * T - m.r * T * 1.0; if (k < 0.05) continue; Q.quad(647, Xs, Ys, R, 0, 0, R, p.glint, 1, 2 + k, m.x); ST.fx.glints++; }
         } catch (e) { /* */ }
         ST.fx.quads += Math.round(((Q.nl || 0) + (Q.ns || 0) - n0) / 6); ST.fx.passes++; try { F.flush(c); } catch (e) { /* */ } ST.fx.ms += nowMs() - tq; } };

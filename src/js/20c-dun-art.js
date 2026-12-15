@@ -491,7 +491,7 @@ const DunArt = (() => {
   const EXT = { bat: 2.3, harpy: 2.2, eye: 1.9, totem: 2.1, cherub: 1.9, imp: 1.8, knight: 1.6, golem: 1.7, crab: 1.9, toad: 1.6, frost: 1.6, blob: 1.6, gremlin: 1.6, roller: 1.5, bomb: 1.9, spore: 1.5, splitter: 1.4, jelly: 1.4, wisp: 1.4, nest: 1.4, skull: 1.5,
     scorpion: 1.9, cactus: 1.7, penguin: 1.5, magmite: 1.5, goat: 1.7, drone: 1.9, bot: 1.6, gearbug: 1.6, spiderling: 1.7, wolf: 1.8, bee: 1.6, tulip: 1.6, goblin: 1.8, kitten: 1.7 };
   const NF = { bat: 6, harpy: 6, cherub: 6, imp: 4, eye: 4, wisp: 6, toad: 4, drone: 6, bee: 6, penguin: 4, wolf: 4, goat: 4, gearbug: 6 };
-  const monCache = new Map(); let monHits = 0;
+  const monCache = new Map(); let monHits = 0; const RES = {};
   /* one frame of a monster at body radius rpx (device pixels). Returns {cv, half} */
   function monSprite(type, rpx, ph, color, mode, flash) {
     const nf = NF[type] || 4, fi = Math.floor(((ph % 1) + 1) % 1 * nf), r = Math.max(4, Math.round(rpx));
@@ -503,8 +503,10 @@ const DunArt = (() => {
       c.drawImage(base.cv, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(255,255,255,.82)'; c.fillRect(0, 0, cv.width, cv.height);
       s = { cv, half: base.half };
     } else {
-      const ext = EXT[type] || 1.6, half = Math.ceil(r * ext + 3), cv = mk(half * 2, half * 2), c = cv.getContext('2d');
-      c.translate(half, half);
+      /* v539 MP: a big monster's pictures may be held at a lower resolution (RES[type] < 1: Rift 06's war mech): the canvas is that much
+         smaller, its half still the full one, so every drawImage that sizes it by half draws it at its full size, scaled up */
+      const ext = EXT[type] || 1.6, half = Math.ceil(r * ext + 3), rs = RES[type] || 1, hc = rs < 1 ? Math.max(4, Math.ceil(half * rs)) : half, cv = mk(hc * 2, hc * 2), c = cv.getContext('2d');
+      c.translate(hc, hc); if (hc !== half) c.scale(hc / half, hc / half);
       try { (MP[type] || MP.blob)(c, r, fi / nf, { color, mode }); } catch (e) { console.error(e); }
       s = { cv, half };
     }
@@ -514,5 +516,5 @@ const DunArt = (() => {
     monCache.set(key, s);
     return s;
   }
-  return { LN, mk, rgba, shade, vgrad, spec, stroke, face, cuteFace, crown, th, lwOf, monSprite, MP, NF, EXT, monCache };
+  return { LN, mk, rgba, shade, vgrad, spec, stroke, face, cuteFace, crown, th, lwOf, monSprite, MP, NF, EXT, RES, monCache };
 })();
