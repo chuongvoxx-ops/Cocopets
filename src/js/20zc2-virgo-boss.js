@@ -46,6 +46,7 @@ const VIRGO_BOSS = (() => {
     heart: { n: 7, tell: 1.6, fly: 0.6, R: 2.4, k: 1.8, burst: 0.7 },
     eden: { at: [0.33, 0.12], tell: [[2.4, 1.7, 1.7], [2.1, 1.45, 1.45, 1.45]], act: 0.35, k: 2.0, rise: 1.6, expose: 4.0, expK: 1.5 },
     heal: 0.04, healCd: 1.4,
+    volley: { every: 20, tell: 0.75, dur: 4.0, k: 0.55, oz: 2.4 },   // (v534) the pink energy-ball barrage (20t9): every 20 s of fight, 4 s of orbs to dodge; an orb 0.55 units
   };
   const PHN = [null, 'The Bound Seraph', 'The Heart of Mercy', 'Eden Incarnate'];
   const ROMAN = [null, 'I', 'II', 'III'];
@@ -71,6 +72,7 @@ const VIRGO_BOSS = (() => {
       eden: null, edenN: 0, vuln: null, trans: null, dead: null, healAcc: 0, healCd: 0, cine: false,
       B: { at: 0, fly: TUNE.fly, flyT: TUNE.fly, face: P.face != null ? P.face : PI / 2, pose: 'rest', poseT: 0, cast: 0, cry: 0, glow: 0, obs: 1, A: null, vx: 0, vy: 0, orb: Math.random() * TAU },
       stat: { t0: g.t, dmgIn: 0, hits: {}, eden: [], phaseAt: {}, healed: 0, broke: 0, arrived: 0 } };
+    S.vol = typeof ORB_VOLLEY !== 'undefined' ? ORB_VOLLEY.create({ pal: 'pink', k: TUNE.volley.k, tell: TUNE.volley.tell, dur: TUNE.volley.dur, every: TUNE.volley.every }) : null;   // (v534)
     X.mons.push(m); g.boss = m; g.bossShow = null; g.shownBoss = true; g.bossIntro = TUNE.intro;
     m.ownBar = (c, W) => safeHud(c, W); m.goalFn = () => goalText(); m.guardFn = (mm, o) => guard(mm, o);
     if (H && H.obj) {
@@ -118,6 +120,7 @@ const VIRGO_BOSS = (() => {
       if (S.healAcc > m.maxhp / TUNE.bars * TUNE.heal && S.healCd <= 0) { S.healAcc = 0; S.healCd = TUNE.healCd; const an = Math.random() * TAU; try { S.X.drop('hp', m.x + Math.cos(an) * (m.r + 0.8), m.y + Math.sin(an) * (m.r + 0.8)); } catch (e) {} } }
     S.lastM = m.hp;
     hazTick(da); partTick(da); fxTick(da); moveTick(da); poseTick(dt);
+    if (S.vol) S.vol.tick(da, { ox: m.x, oy: m.y, oz: TUNE.volley.oz, me: S.me, hurt: k => hurt(k, 'orb'), cx: AR.cx, cy: AR.cy, R: AR.R });
     for (const o of S.objs) { o.x = m.x; o.y = m.y; }
     if (S.cine) g.cineT = Math.max(g.cineT || 0, 0.05);
   }
@@ -136,15 +139,16 @@ const VIRGO_BOSS = (() => {
 
   /* ---- the fight: a rotation of moves, the phase gates, the great judgement at 33% and 12% ---- */
   function fightTick(da) {
-    const k = realK();
+    const k = realK(), vd = S.vol && !(S.act && S.act.kind === 'volley') ? S.vol.due(da) : false;   // (v534) the barrage's clock runs through the blows
     const ei = S.edenN; if (ei < TUNE.eden.at.length && k <= TUNE.eden.at[ei] && !S.act) { startEden(); return; }
     if (S.phase === 1 && k <= TUNE.phaseAt[2]) { startTrans(2); return; }
     if (S.vuln) { S.vuln.t += da; if (S.vuln.t >= S.vuln.dur) S.vuln = null; }
     if (S.act) { actTick(S.act, da); return; }
     if (S.vuln) return;
+    if (vd) { startAct('volley'); return; }   // (v534) a barrage is due: it waits for the blow in flight, then has the floor to itself
     S.idleT -= da; if (S.idleT <= 0) { const L = MOVES[S.phase]; let kind; do { kind = L[Math.floor(Math.random() * L.length)]; } while (L.length > 1 && kind === S.last); if (kind === 'bloom' && S.parts.length) kind = 'halo'; startAct(kind); }
   }
-  function startTrans(ph) { abortAct(); S.haz.length = 0; S.trans = { t: 0, ph }; S.mode = 'trans'; S.B.cry = 1; cue.cry(); S.X.flash(0.3, COL.blush); S.X.shake(9, 0.6); }
+  function startTrans(ph) { abortAct(); S.haz.length = 0; if (S.vol) S.vol.clear(); S.trans = { t: 0, ph }; S.mode = 'trans'; S.B.cry = 1; cue.cry(); S.X.flash(0.3, COL.blush); S.X.shake(9, 0.6); }
   function transTick(da) { const T = S.trans; T.t += da; if (T.t >= TUNE.trans) { S.phase = T.ph; S.m.phase = T.ph; S.dmgK = TUNE.dmgK[T.ph]; S.trans = null; S.mode = 'fight'; S.idleT = 1.0; S.stat.phaseAt[S.phase] = S.t; say('PHASE ' + ROMAN[S.phase], 'Gabriel · ' + PHN[S.phase], S.phase === 3 ? COL.gold : COL.pink, 2.2); } }
   function abortAct() { S.act = null; S.B.pose = 'rest'; }
 
@@ -164,6 +168,7 @@ const VIRGO_BOSS = (() => {
     else if (kind === 'bloom') { const C = TUNE.bloom; S.B.pose = 'open'; A.end = 1.2; cue.choir(); const hp = Math.round(TUNE.hp / TUNE.bars * C.hpBar);
       for (let i = 0; i < C.n; i++) { const a = S.B.orb + i * TAU / C.n, p = clampA({ x: m.x + Math.cos(a) * C.r0, y: m.y + Math.sin(a) * C.r0 * 0.8 }, 1.2); const Pt = part(p.x, p.y, 0.55, hp); if (Pt) { Pt.a = a; Pt.r0 = Math.hypot(p.x - m.x, p.y - m.y); Pt.t = 0; Pt.fly = C.fly; } }
       S.X.banner('BLOOM OF MERCY', 'Break the crystal hearts before they reach Gabriel', COL.rose, 2.2, true); }
+    else if (kind === 'volley') { const C = TUNE.volley; S.B.pose = 'open'; cue.choir(); cue.bell(1.5); S.vol.start(S.phase); A.end = C.tell + C.dur + 0.5; }
     else if (kind === 'heart') { const C = TUNE.heart; S.B.pose = 'raise2'; cue.bell(1.25); const q = clampA({ x: me.x, y: me.y }, 2.0); A.end = C.tell + C.fly + C.burst + 0.8;
       for (let i = 0; i < C.n; i++) { const a = -PI / 2 + i * TAU / C.n, x0 = AR.cx + Math.cos(a) * (AR.R - 0.6), y0 = AR.cy + Math.sin(a) * (AR.R - 0.6), bend = 1.6 * (i % 2 ? 1 : -1), ex = q.x - x0, ey = q.y - y0, L = Math.hypot(ex, ey) || 1;
         haz({ kind: 'blade', x0, y0, x1: q.x, y1: q.y, cx: (x0 + q.x) / 2 - ey / L * bend, cy: (y0 + q.y) / 2 + ex / L * bend, tell: C.tell, act: C.fly, r: 0.5, k: 1.0, x: q.x, y: q.y, src: 'heart' }); }
@@ -195,7 +200,7 @@ const VIRGO_BOSS = (() => {
 
   /* ---- Eden Reborn: Gabriel rises over the sanctum's heart; the petals burst in waves, a pair always spared, moving one petal round each wave ---- */
   function startEden() {
-    abortAct(); S.haz.length = 0; const C = TUNE.eden, ei = S.edenN, tells = C.tell[ei]; S.edenN++; S.mode = 'eden'; S.B.pose = 'spread'; S.B.cry = 1; cue.cry(); cue.choir();
+    abortAct(); S.haz.length = 0; if (S.vol) S.vol.clear(); const C = TUNE.eden, ei = S.edenN, tells = C.tell[ei]; S.edenN++; S.mode = 'eden'; S.B.pose = 'spread'; S.B.cry = 1; cue.cry(); cue.choir();
     const s0 = (secOf(S.me.x, S.me.y) + 3 + (Math.random() < 0.5 ? 0 : 2)) % 8, dir = Math.random() < 0.5 ? 1 : 7;
     const E = { t: 0, waves: [], ei, done: false, endT: 0, hits0: S.stat.dmgIn }; let t = C.rise;
     tells.forEach((tl, w) => { const safe = [(s0 + dir * w) % 8, (s0 + dir * w + 1) % 8]; let mask = 255; for (const s of safe) mask &= ~(1 << s); E.waves.push({ at: t, tell: tl, mask, safe, spawned: false }); t += tl + C.act + 0.1; });
@@ -328,7 +333,7 @@ const VIRGO_BOSS = (() => {
   const DEF = { cry: 0.5, bind: 1.6, fold: 2.8, diss: 4.4, text: 7.4, win: 10.2 };
   function startDefeat() {
     const m = S.m, X = S.X, g = S.g; if (S.mode === 'dead' || S.mode === 'over') return;
-    S.act = null; S.eden = null; S.trans = null; S.vuln = null; S.haz.length = 0; for (const P of S.parts.slice()) dropPart(P);
+    S.act = null; S.eden = null; S.trans = null; S.vuln = null; S.haz.length = 0; if (S.vol) S.vol.clear(); for (const P of S.parts.slice()) dropPart(P);
     m.dead = false; m.hp = 1; S.mode = 'dead'; S.dead = { t: 0, won: false }; S.cine = true; g.cineT = Math.max(g.cineT || 0, 0.1); m.guardFn = () => 0; S.B.flyT = 0.3;
     X.flash(0.5, '#FFFFFF'); X.shake(14, 0.7); g.hitStop = Math.max(g.hitStop || 0, 0.08); S.stat.wonAt = S.t;
   }
@@ -345,7 +350,7 @@ const VIRGO_BOSS = (() => {
   function finish() { if (!S) return; const m = S.m; cleanup(); try { if (m && !m.dead) { m.hp = 0; m.dead = true; } } catch (e) {} S.mode = 'over'; }
   function cleanup() {
     if (!S) return; const g = S.g, m = S.m;
-    try { S.act = null; S.haz.length = 0; S.eden = null; S.vuln = null; } catch (e) {}
+    try { S.act = null; S.haz.length = 0; S.eden = null; S.vuln = null; if (S.vol) S.vol.clear(); } catch (e) {}
     try { for (const P of S.parts.slice()) dropPart(P); S.parts.length = 0; } catch (e) {}
     try { if (S.me && S.me.chill > 0) S.me.chill = 0; } catch (e) {}
     try { if (S.cine) { S.cine = false; if (g.cineT > 0) g.cineT = 0; } g.zoomP = 1; } catch (e) {}
@@ -392,7 +397,7 @@ const VIRGO_BOSS = (() => {
       for (let i = 0; i < 8; i++) { const a = i * PI / 4 - PI / 8; c.beginPath(); c.moveTo(X0 + Math.cos(a) * T * 1.2, Y0 + Math.sin(a) * T * 1.2); c.lineTo(X0 + Math.cos(a) * R, Y0 + Math.sin(a) * R); c.stroke(); } c.restore(); }
     c.save(); c.lineCap = 'round';
     for (const h of S.haz) { const u = cl(h.t / Math.max(0.01, h.tell)), live = h.t >= h.tell, out = h.t > h.tell + h.act ? 1 - cl((h.t - h.tell - h.act) / h.fade) : 1; if (h.t < 0) continue;
-      if (h.kind === 'blade') { if (h.t > h.tell + h.act) continue; c.globalAlpha = (0.25 + 0.45 * u) * out; c.strokeStyle = hexA(COL.pink, 0.55); c.lineWidth = h.r * 2 * T; lanePath(c, h); c.stroke(); c.globalAlpha = (0.5 + 0.5 * u) * out; c.strokeStyle = COL.blush; c.lineWidth = Math.max(1, T * 0.06); lanePath(c, h); c.stroke(); }
+      if (h.kind === 'blade') { if (h.t > h.tell + h.act) continue; c.lineCap = 'round'; for (const [wk, ak] of [[2.8, 0.18], [2, 0.3], [1.1, 0.35]]) { c.globalAlpha = (0.25 + 0.45 * u) * out * ak; c.strokeStyle = COL.pink; c.lineWidth = h.r * wk * T; lanePath(c, h); c.stroke(); } c.globalAlpha = (0.3 + 0.3 * u) * out; c.strokeStyle = COL.blush; c.lineWidth = Math.max(1, T * 0.06); lanePath(c, h); c.stroke(); c.lineCap = 'butt'; }
       else if (h.kind === 'disc') { const X0 = sx(h.x), Y0 = sy(h.y), R = h.R * T; c.globalAlpha = live ? out : 0.3 + 0.5 * u; c.fillStyle = hexA(live ? COL.white : COL.pink, live ? 0.55 : 0.12 + 0.18 * u); c.beginPath(); c.arc(X0, Y0, R, 0, TAU); c.fill(); c.strokeStyle = h.crystal ? COL.rose : COL.pink; c.lineWidth = Math.max(1.5, T * 0.07); c.stroke(); if (!live) { c.beginPath(); c.arc(X0, Y0, R * u, 0, TAU); c.stroke(); } }
       else if (h.kind === 'ring') { const X0 = sx(h.x), Y0 = sy(h.y); if (!live) { c.globalAlpha = 0.25 * u; c.strokeStyle = COL.rose; c.lineWidth = 1; c.setLineDash && c.setLineDash([4, 5]); c.beginPath(); c.arc(X0, Y0, h.r1 * T, 0, TAU); c.stroke(); c.setLineDash && c.setLineDash([]); continue; } if (h.t > h.tell + h.act) continue;
         const r = lerp(h.r0, h.r1, cl((h.t - h.tell) / h.act)); c.globalAlpha = 0.85; c.strokeStyle = hexA(COL.pink, 0.7); c.lineWidth = h.w * 2 * T; c.beginPath(); c.arc(X0, Y0, r * T, 0, TAU); c.stroke(); c.strokeStyle = COL.white; c.lineWidth = Math.max(1, T * 0.05); c.stroke(); }
@@ -430,6 +435,7 @@ const VIRGO_BOSS = (() => {
       else if (h.kind === 'cage' && h.t < h.tell + h.act && Q && FX && !lo) FX.dome(Q, sx(h.x), sy(h.y), h.R * T, h.R * T * 1.1, cl(h.t / h.tell), h.t >= h.tell ? 1 : 0, 0.7, 1); }
     for (const P of S.parts) { const X0 = sx(P.x), Y0 = sy(P.y) - T * 0.9, s = T * 0.42; if (Q) Q.glow(X0, Y0, T * 1.0, COL.rose, 0.45); c.save(); const gr = c.createRadialGradient(X0 - s * 0.3, Y0 - s * 0.3, s * 0.1, X0, Y0, s * 1.3); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(0.5, COL.rose); gr.addColorStop(1, COL.mag); c.fillStyle = gr; heartPath(c, X0, Y0, s); c.fill(); c.strokeStyle = COL.gold; c.lineWidth = 1.2; c.stroke();
       const m = P.m; if (m && m.maxhp) { const w = T * 0.9; c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(X0 - w / 2, Y0 - s * 1.5, w, 3); c.fillStyle = COL.rose; c.fillRect(X0 - w / 2, Y0 - s * 1.5, w * cl(m.hp / m.maxhp), 3); } c.restore(); }
+    if (S.vol) S.vol.draw2D(c, sx, sy, T);
     if (Q) { if (S.mode === 'eden' && FX) { const m = S.m; FX.seal(Q, sx(AR.cx), sy(AR.cy), AR.R * T * 0.35, 1, t * 0.4, 0.5, 1); Q.glow(sx(m.x), sy(m.y) - T * 3, T * 3, COL.gold, 0.35); }
       if (S.mode === 'dead' && S.dead) { const D = S.dead, m = S.m, u = sstep(DEF.diss, DEF.text, D.t), k = 1 - sstep(DEF.win - 1.5, DEF.win, D.t); if (D.t > DEF.diss) { Q.glow(sx(m.x), sy(m.y) - T * 3, T * (2 + 3 * u), COL.pearl, 0.5 * k); if (FX) FX.seal(Q, sx(m.x), sy(m.y) - T * 3, T * (1.2 + u), u, D.t * 0.3, 0.6 * k, 1); } }
       F.flush(c); }
@@ -481,14 +487,21 @@ const VIRGO_BOSS = (() => {
     const Q = F.begin(c, null);
     // the sanctum: a faint ring of gold light and its eight petals' seams (bright in Eden Reborn)
     { const X0 = sx(AR.cx), Y0 = sy(AR.cy), R = AR.R * T, ek = S.mode === 'eden' ? 1 : 0.3; Q.ring(X0, Y0, R, PC.gold, 0.35 + 0.4 * ek, Math.max(2, T * 0.08), 1);
-      for (let i = 0; i < 8; i++) { const a = i * PI / 4 - PI / 8; Q.rbeam(X0 + Math.cos(a) * T * 1.2, Y0 + Math.sin(a) * T * 1.2, X0 + Math.cos(a) * R, Y0 + Math.sin(a) * R, Math.max(1, T * 0.05), PC.amber, 0.25 + 0.35 * ek, 1, 0.3); } }
+      for (let i = 0; i < 8; i++) { const a = i * PI / 4 - PI / 8, ax = X0 + Math.cos(a) * T * 1.2, ay = Y0 + Math.sin(a) * T * 1.2, bx = X0 + Math.cos(a) * R, by = Y0 + Math.sin(a) * R;   // (v534) a soft seam: a wide faint haze, a gentle core fading toward the rim
+        Q.rbeam(ax, ay, bx, by, T * 0.42, PC.amber, 0.06 + 0.12 * ek, 1, 0.15); Q.rbeam(ax, ay, bx, by, T * 0.1, PC.gold, 0.08 + 0.2 * ek, 1, 0.05); } }
     for (const h of S.haz) { if (h.t < 0) continue; const u = cl(h.t / Math.max(0.01, h.tell)), live = h.t >= h.tell, act = live && h.t <= h.tell + h.act, post = h.t > h.tell + h.act, out = post ? 1 - cl((h.t - h.tell - h.act) / h.fade) : 1;
       if (h.kind === 'blade' && K) { if (post) continue;
         // the lane: a strip of soft pink light exactly 2 r wide, bright edges, a pearl thread down its middle; once the heart flies, only
         // what is still ahead of it; sparkles run down it while it is told
-        const ub = live ? cl((h.t - h.tell) / h.act) : 0, n = lo ? 8 : 14, pts = laneP(h, ub, 1, n, 0), w = h.r * T, al = (0.25 + 0.5 * u) * out;
-        K.gStrip(Q, pts, w, PC.rose, uu => al * 0.55 * (0.6 + 0.4 * uu)); K.gStrip(Q, pts, Math.max(1, T * 0.05), PC.pearl, uu => al * 0.9);
-        for (const sd of [1, -1]) K.gStrip(Q, laneEdge(pts, sd * w), Math.max(1, T * 0.035), PC.blush, uu => al * 0.85);
+        const ub = live ? cl((h.t - h.tell) / h.act) : 0, n = lo ? 10 : 22, pts = laneP(h, ub, 1, n, 0), w = h.r * T, al = (0.25 + 0.5 * u) * out;
+        // (v534) its body is a chain of round soft glows, not straight slabs: no saw-teeth on a bend's outer side, and it melts into
+        // the floor past its edge; the edge itself is only a gentle seam of light, the middle a soft pearl thread
+        { let Lp = 0; for (let i = 1; i < pts.length; i++) Lp += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+          const Ro = w * 1.5, Ri = w * 0.75, sp = (lo ? 0.62 : 0.42) * Ro, m = Math.max(2, Math.min(lo ? 24 : 48, Math.ceil(Lp / sp))), ao = al * 0.62 * sp / Ro, ai = al * 0.34 * sp / Ri * (lo ? 2 : 1);
+          for (let i = 0; i <= m; i++) { const q = i / m; bez(h, lerp(ub, 1, q), TMP); const X = sx(TMP.x), Y = sy(TMP.y), e = Math.min(1, 0.35 + 3.9 * Math.min(q, 1 - q)) * (0.6 + 0.4 * q);
+            Q.glow(X, Y, Ro, PC.rose, ao * e); if (!lo || i % 2 === 0) Q.glow(X, Y, Ri, PC.blush, ai * e); } }
+        K.gStrip(Q, pts, Math.max(1.5, T * 0.16), PC.pearl, uu => al * 0.3); K.gStrip(Q, pts, Math.max(1, T * 0.05), PC.pearl, uu => al * 0.42);
+        for (const sd of [1, -1]) K.gStrip(Q, laneEdge(pts, sd * w), Math.max(2, T * 0.24), PC.blush, uu => al * 0.24 * (0.7 + 0.3 * uu));
         if (!live) for (let i = 0; i < 3 * nQ + 1; i++) { const q = (t * 1.1 + i / 3 + (h.x0 * 0.13)) % 1; bez(h, q, TMP); qStar(Q, sx(TMP.x), sy(TMP.y), T * 0.32, t * 2 + i, PC.pearl, al * Math.sin(PI * q)); }
         if (!live && u > 0.3 && !lo) for (let i = 1; i < 4; i++) { bez(h, i / 4, TMP); lHeart(Q, sx(TMP.x), sy(TMP.y), T * 0.5 * sstep(0.3, 1, u), Math.sin(t * 2 + i) * 0.2, PC.blush, 0.55 * al); } }
       else if (h.kind === 'disc') { const X0 = sx(h.x), Y0 = sy(h.y), R = h.R * T;
@@ -510,7 +523,7 @@ const VIRGO_BOSS = (() => {
       else if (h.kind === 'cage') { const X0 = sx(h.x), Y0 = sy(h.y), R = h.R * T;
         if (!live) { // the circle's edge, bars of light closing in from it, hearts orbiting along it
           Q.glow(X0, Y0, R, PC.violet, 0.08 + 0.16 * u, 1); Q.ring(X0, Y0, R, PC.lav, 0.6 + 0.35 * u, Math.max(2, T * 0.1), 1);
-          const NB = lo ? 6 : 10; for (let i = 0; i < NB; i++) { const a = i * TAU / NB + h.t * 0.6, r0 = R, r1 = R * (1 - 0.92 * u); Q.rbeam(X0 + Math.cos(a) * r0, Y0 + Math.sin(a) * r0, X0 + Math.cos(a) * r1, Y0 + Math.sin(a) * r1, Math.max(1.5, T * 0.07), PC.pearl, 0.5 + 0.4 * u, 0.8, 1); }
+          const NB = lo ? 6 : 10; for (let i = 0; i < NB; i++) { const a = i * TAU / NB + h.t * 0.6, r0 = R, r1 = R * (1 - 0.92 * u); const ax = X0 + Math.cos(a) * r0, ay = Y0 + Math.sin(a) * r0, bx = X0 + Math.cos(a) * r1, by = Y0 + Math.sin(a) * r1; Q.rbeam(ax, ay, bx, by, T * 0.4, PC.lav, 0.14 + 0.16 * u, 0.5, 1); Q.rbeam(ax, ay, bx, by, Math.max(1.5, T * 0.08), PC.pearl, 0.3 + 0.35 * u, 0.4, 1); }   // (v534: a soft halo round each bar, its core gentler)
           const NO = lo ? 4 : 7; for (let i = 0; i < NO; i++) { const a = i * TAU / NO - h.t * 1.3, X = X0 + Math.cos(a) * R, Y = Y0 + Math.sin(a) * R - T * 0.4; Q.glow(X, Y, T * 0.55, PC.rose, 0.3); qHeart(Q, X, Y, T * 0.6, Math.sin(h.t * 3 + i) * 0.3, 0.6 + 0.4 * u); }
           if (FX && !lo) FX.ground(Q, X0, Y0, R * 0.95, u, 0.35, h.x * 7 | 0, 1); }
         else if (!post) { Q.glow(X0, Y0, R * 1.1, PC.pearl, 0.6, 1); Q.ring(X0, Y0, R, PC.white, 0.9, Math.max(3, T * 0.16), 1); }
@@ -521,6 +534,7 @@ const VIRGO_BOSS = (() => {
           else if (!live) { if (K) K.gFillHeart(Q, cx2, cy2, T * 2.4 * (0.4 + 0.6 * u), 1, PC.candy, 0.25 + 0.4 * u, 0.4 + 0.5 * u, 0.03, 1, a + PI / 2); for (let j = 0; j < 2; j++) { const q = (t * 0.9 + j * 0.5 + i * 0.13) % 1, rr = R * lerp(0.2, 0.95, q); qStar(Q, X0 + Math.cos(a) * rr, Y0 + Math.sin(a) * rr, T * 0.3, t * 3, PC.pearl, 0.6 * Math.sin(PI * q) * u); } }
           else { const v = cl((h.t - h.tell) / Math.max(0.05, h.act)); Q.glow(cx2, cy2, R * 0.5, PC.rose, 0.5 * out, 1); if (K) K.gFillHeart(Q, cx2, cy2, T * (2.6 + 1.6 * v), 1, PC.blush, 0.7 * out, 0.6, 0.03, 2, a + PI / 2); } } } }
     if (S.vuln) Q.glow(sx(S.m.x), sy(S.m.y), T * 2.5, PC.white, 0.3);
+    if (S.vol) S.vol.drawGround(Q, sx, sy, T, lo);   // (v534) each orb's soft shadow: where it hits
     F.flush(c);
   }
   // the 2D under-picture the painter keeps: the Eden petals' slices (the exact area, soft) and nothing else
@@ -560,6 +574,7 @@ const VIRGO_BOSS = (() => {
       Q.glow(X0, Y0, T * 1.3, PC.rose, 0.4); if (FX) FX.heart(Q, X0, Y0, s * 1.5, Math.sin(t * 1.7 + P.a) * 0.2, 0, 0.7 + 0.3 * Math.sin(t * 5), 1, 0); else qHeart(Q, X0, Y0, s * 2, 0, 1);
       for (let i = 0; i < (lo ? 2 : 3); i++) { const a = t * 2.2 + i * TAU / 3 + P.a, rr = T * 0.95; qStar(Q, X0 + Math.cos(a) * rr, Y0 + Math.sin(a) * rr * 0.5, T * 0.3, a, PC.pearl, 0.85); }
       if (FX && FX.thread && !lo) FX.thread(Q, X0, Y0, sx(m.x), sy(m.y) - T * 2.5, T * 0.25, 0.35, t * 1.5, 0.3, PC.candy); }
+    if (S.vol) S.vol.draw(Q, sx, sy, T, lo);
     fxDraw(Q, T);
     if (S.mode === 'eden' && FX) { const m = S.m; FX.seal(Q, sx(AR.cx), sy(AR.cy), AR.R * T * 0.35, 1, t * 0.4, 0.5, 1); Q.glow(sx(m.x), sy(m.y) - T * 3, T * 3, PC.gold, 0.35); }
     if (S.mode === 'dead' && S.dead) { const D = S.dead, m = S.m, u = sstep(DEF.diss, DEF.text, D.t), k = 1 - sstep(DEF.win - 1.5, DEF.win, D.t); if (D.t > DEF.diss) { Q.glow(sx(m.x), sy(m.y) - T * 3, T * (2 + 3 * u), PC.pearl, 0.5 * k); if (FX) FX.seal(Q, sx(m.x), sy(m.y) - T * 3, T * (1.2 + u), u, D.t * 0.3, 0.6 * k, 1); } }

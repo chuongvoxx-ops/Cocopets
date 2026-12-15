@@ -36,6 +36,7 @@ const AQUARIUS_BOSS = (() => {
     intro: 6.4, trans: 2.6, phaseAt: [1, 1, 0.72, 0.45, 0.18],
     tel: [0, 1.25, 1.05, 0.9, 0.8], gap: [0, [2.4, 3.0], [1.9, 2.5], [1.5, 2.0], [1.1, 1.5]], dmgK: [0, 1, 1, 1.05, 1.15],
     kinds: [null, ['lance', 'del'], ['lance', 'del', 'curr'], ['lance', 'del', 'curr', 'bind'], ['lance', 'del', 'curr', 'bind']],
+    volley: { every: 20, tell: 0.8, dur: 4.0, k: 0.4, oz: 1.8 },   // (v534) the water-ball barrage (20t9): every 20 s of fight, 4 s of orbs to dodge; an orb 0.4 units
     coef: 0.45, kindK: { del: 0.8 }, cap: 1.5, tickCap: 0.2, tickGap: 0.45, hitGap: 0.6, pullK: 0.55, wander: 2.2,
   };
   const COL = { cyan: '#5FD4FF', pale: '#BFEFFF', white: '#FFFFFF', gold: '#E8C26A', warn: '#FFD36B' };
@@ -79,6 +80,7 @@ const AQUARIUS_BOSS = (() => {
         near: (x, y, r) => nearFn(x, y, r), living: () => PL, hit: (mm, d, o) => hitFn(mm, d, o), emote: () => {} });
       S.JR.seed(7331);
     } catch (e) { S.JR = null; try { console.warn('Jormungandr boss: ' + (e && e.message)); } catch (e2) {} }
+    S.vol = typeof ORB_VOLLEY !== 'undefined' ? ORB_VOLLEY.create({ pal: 'water', k: TUNE.volley.k, tell: TUNE.volley.tell, dur: TUNE.volley.dur, every: TUNE.volley.every }) : null;   // (v534)
     X.mons.push(m); g.boss = m; g.bossShow = null; g.shownBoss = true; g.bossIntro = TUNE.intro;
     m.ownBar = (c, W) => safe(c, cc => drawHud(cc, W)); m.goalFn = () => goalText(); m.guardFn = mm => guard(mm);
     if (H && H.obj) {
@@ -106,6 +108,9 @@ const AQUARIUS_BOSS = (() => {
     if (ok) { const dd = max(0, before - me.hp), J = ab(), kd = (J && J.act && J.act.kind) || (S.JR && S.JR.vortex ? 'vortex' : 'other'); S.stat.dmgIn += dd; S.stat.by[kd] = (S.stat.by[kd] || 0) + Math.round(dd); if (!tick) S.stat.hits++; if (k >= 1.2) S.stat.big++; return dd; } return 0;
   }
 
+  // (v534) an orb of the barrage: its own small blow, through the pet's usual harm
+  function orbHurt(k) { const me = S.me, before = me.hp; let ok = false; try { ok = S.X.hurtPet(U() * k, S.m, { el: 'bubble' }); } catch (e) { ok = false; } if (ok) { const dd = max(0, before - me.hp); S.stat.dmgIn += dd; S.stat.by.orb = (S.stat.by.orb || 0) + Math.round(dd); S.stat.hits++; } return ok; }
+
   /* ================= the step ================= */
   function update(dt) {
     if (!S) return; const g = S.g; if (S.lastG === g.t) return; S.lastG = g.t;
@@ -129,6 +134,7 @@ const AQUARIUS_BOSS = (() => {
         JR.update(da, held ? 0 : dt); } catch (e) { if (S.err++ < 3) try { console.warn('Jormungandr boss: ' + (e && e.message)); } catch (e2) {} }
     }
     m.x = a.x; m.y = a.y; m.face = a.face;
+    if (S.vol && (S.mode === 'fight' || S.mode === 'trans')) { const J = ab(); S.vol.tick(da, { ox: J && J.hx != null ? J.hx : m.x, oy: J && J.hy != null ? J.hy : m.y, oz: J && J.hz > 0 ? min(3, max(0.8, J.hz)) : TUNE.volley.oz, me, hurt: orbHurt, cx: S.cx, cy: S.cy, R: S.R }); }
     for (const o of S.objs) { o.x = m.x; o.y = m.y; }
     if (S.cine) g.cineT = max(g.cineT || 0, 0.05);
   }
@@ -161,9 +167,12 @@ const AQUARIUS_BOSS = (() => {
   function fightTick(da) {
     // a phase threshold crossed: the serpent rears, the current act runs out, then the next phase
     const nx = S.phase + 1; if (nx <= 4 && realK() <= TUNE.phaseAt[nx]) { startTrans(nx); return; }
+    const vd = S.vol ? S.vol.due(da) : false;   // (v534) the barrage's clock runs through the blows; it starts once the blow in flight has ended
     if (S.tel) { telTick(da); return; }
     const J = ab(); if (J && J.act) { S.lastAct = J.act.kind; return; }
     if (S.lastAct) { S.lastAct = null; S.idleT = lerp(TUNE.gap[S.phase][0], TUNE.gap[S.phase][1], Math.random()); if (S.chain) { const k = S.chain; S.chain = null; S.idleT = 0.35; S.nextKind = k; } }
+    if (S.vol && S.vol.busy) return;
+    if (vd) { S.vol.start(S.phase >= 3 ? 2 : 1); S.chain = null; note(392, 0.6, 'sine', 0.06, 784); note(587, 0.5, 'triangle', 0.03, null, 0.1); S.X.shake(rmo() ? 0 : 3, 0.3); S.idleT = 0.6; return; }
     S.idleT -= da; if (S.idleT > 0) return;
     const kind = S.nextKind || pick(); S.nextKind = null; startTel(kind);
   }
@@ -187,7 +196,7 @@ const AQUARIUS_BOSS = (() => {
     else S.idleT = 0.6;
   }
   function startTrans(ph) {
-    S.mode = 'trans'; S.trans = { ph, t: 0 }; S.tel = null; S.phase = ph; S.stat.phaseAt[ph] = S.t; const J = ab(); if (J) J.relaxT = 1;
+    S.mode = 'trans'; S.trans = { ph, t: 0 }; S.tel = null; if (S.vol) S.vol.stop(); S.phase = ph; S.stat.phaseAt[ph] = S.t; const J = ab(); if (J) J.relaxT = 1;
     say('PHASE ' + ROMAN[ph], 'Jörmungandr · ' + PHN[ph], ph >= 4 ? COL.gold : COL.cyan, 2.2); note(250, 1.2, 'sine', 0.09, 165); note(375, 0.9, 'sine', 0.035, 240, 0.2); S.X.shake(rmo() ? 0 : 9, 0.5); lakeFx('phase', S.a.x, S.a.y, 2.8, ph >= 4 ? 1.4 : 1.1);
     if (ph >= 4 && J) { J.pr = 8; J.sov = true; J.sovT = 0; }
   }
@@ -199,7 +208,7 @@ const AQUARIUS_BOSS = (() => {
   }
   /* ---- the fall: it rears, the wings fold, the turbines go dark, the body sinks into the lake and dissolves into light ---- */
   function startDefeat() {
-    const m = S.m, X = S.X, g = S.g; if (S.mode === 'dead' || S.mode === 'over') return; S.tel = null; S.chain = null;
+    const m = S.m, X = S.X, g = S.g; if (S.mode === 'dead' || S.mode === 'over') return; S.tel = null; S.chain = null; if (S.vol) S.vol.clear();
     try { if (S.JR) S.JR.interrupt(S.a, true); } catch (e) {}
     m.dead = false; m.hp = 1; S.mode = 'dead'; S.dead = { t: 0, won: false }; S.cine = true; g.cineT = max(g.cineT || 0, 0.1); m.guardFn = () => 0;
     if (!rmo()) { X.flash(0.5, '#FFFFFF'); X.shake(14, 0.7); } g.hitStop = max(g.hitStop || 0, 0.08); S.stat.wonAt = S.t; lakeFx('fall', S.a.x, S.a.y, 3.4);
@@ -222,7 +231,7 @@ const AQUARIUS_BOSS = (() => {
   /* ================= clean-up ================= */
   function finish() { if (!S) return; const m = S.m; cleanup(); try { if (m && !m.dead) { m.hp = 0; m.dead = true; } } catch (e) {} S.mode = 'over'; }
   function cleanup() {
-    if (!S) return; const g = S.g, m = S.m; S.tel = null; PL.length = 0;
+    if (!S) return; const g = S.g, m = S.m; S.tel = null; PL.length = 0; if (S.vol) S.vol.clear();
     try { if (S.JR) { S.JR.stop(); if (S.LIST) S.LIST.length = 0; S.JR.update(0, 0); } } catch (e) {}
     try { if (S.cine) { S.cine = false; if (g.cineT > 0) g.cineT = 0; } } catch (e) {}
     try { const R = S.X && S.X.rift, list = R && R.objs; if (list) for (const o of S.objs) { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); } for (const o of S.objs) o.draw = null; S.objs.length = 0; } catch (e) {}
@@ -305,7 +314,7 @@ const AQUARIUS_BOSS = (() => {
     const V = S.JR && S.JR.vortex; if (V && V.a === S.a) { const left = V.dur - V.t; if (left < 1.4) litDisc(c, V.x, V.y, C.curr.burstR[(V.k || 3) - 1], cl(1 - left / 1.4), COL.gold); else litDisc(c, V.x, V.y, V.R + 0.6, 1, COL.cyan, true); }
   }
   const bindR = () => JORM_MOVES.CFG.bind.R[2], currR = () => JORM_MOVES.CFG.curr.R[2];
-  function drawGroundLayer(c) { if (S.JR) { try { S.JR.drawGround(c); } catch (e) {} } if (S.mode === 'fight' || S.mode === 'trans') { const F = fgU(); if (F) { try { F.flush(c); TQ = F.begin(c, null); drawTells(c); } finally { TQ = null; try { F.flush(c); F.begin(c, null); } catch (e) {} } } else drawTells(c); } }
+  function drawGroundLayer(c) { if (S.JR) { try { S.JR.drawGround(c); } catch (e) {} } if (S.mode === 'fight' || S.mode === 'trans') { const F = fgU(); if (F) { try { F.flush(c); TQ = F.begin(c, null); drawTells(c); if (S.vol) S.vol.drawGround(TQ, sx, sy, Tz(), lowF()); } finally { TQ = null; try { F.flush(c); F.begin(c, null); } catch (e) {} } } else drawTells(c); } }
   function drawBodyLayer(c) {
     const a = S.a; if (!(a.alpha > 0.01)) return; const T = Tz(), X0 = sx(a.x), Y0 = sy(a.y), size = T * ANIMA_SIZE[3] * (JORM_MOVES.BIG || 1);
     if (typeof AnimaArt !== 'undefined') AnimaArt.draw(c, 'aquarius', 3, X0, Y0 - T * 0.02, size, a.at, { inst: a, fk: a.face, flip: false, alpha: a.alpha, mv: 0, ph: 0, tile: T });
@@ -313,7 +322,8 @@ const AQUARIUS_BOSS = (() => {
     // its body is struck at the chest: a faint lit ring marks it for the pet
     if (S.mode === 'fight' || S.mode === 'trans') { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.18 + 0.08 * sin(S.t * 3); c.strokeStyle = COL.cyan; c.lineWidth = max(1, T * 0.04); c.beginPath(); c.arc(X0, Y0, TUNE.bodyR * T, 0, TAU); c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   }
-  function drawSkyLayer(c) { if (S.JR) { try { S.JR.drawFx(c); } catch (e) {} } }
+  function drawSkyLayer(c) { if (S.JR) { try { S.JR.drawFx(c); } catch (e) {} }
+    const V = S.vol; if (V && (V.busy || V.orbs.length || V.pops.length)) { const F = fgU(); if (F) { const Q = F.begin(c, null); V.draw(Q, sx, sy, Tz(), lowF()); F.flush(c); } else V.draw2D(c, sx, sy, Tz()); } }   // (v534) the barrage
   function drawHud(c, W) {
     if (S.mode === 'over') return; const m = S.m, bar = m.maxhp / TUNE.bars, left = S.mode === 'dead' ? 0 : max(0, m.hp);
     const n = max(0, Math.ceil(left / bar - 1e-9)), cur = n ? (left - (n - 1) * bar) / bar : 0;
