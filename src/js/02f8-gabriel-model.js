@@ -368,8 +368,8 @@ const GABRIEL_GL = (() => {
     const bph = ownB ? (st.bph = (st.bph || 0) + dt * (0.55 + 0.35 * toff + 0.2 * spd) * TAU) : num(S.wingPhase, 0), bq = ((bph / TAU) % 1 + 1) % 1, bw = bq < 0.42 ? 0.5 * bq / 0.42 : 0.5 + 0.5 * (bq - 0.42) / 0.58, flap = cos(TAU * bw) * beatA;
     const kick = f2(st, 'kick', cl(num(S.wingKick, 0)), 9, 0.5, dt, snap), heave = -sin(TAU * bw) * beatA * 0.6 + kick * 0.4;
     const bank = f2(st, 'bank', max(-1, min(1, num(S.bank, 0) * 0.45 + air * max(-0.5, min(0.5, -yrs * 0.3)))), 4, 0.75, dt, snap);
-    const brth = sin(t * 1.2) * lv, pitch = air * (0.3 * spd + 0.4 * dive - 0.3 * (1 - spd) - 0.25 * toff - 0.2 * land) + 0.02 * brth;   // (hovering it leans back: the front toward the game's camera)
-    const lift = fly + air * (0.35 * sin(t * 1.5) + heave) + (1 - evE([0.3, 0.6])) * -2 + 0.06 * brth;
+    const brth = sin(t * 1.2) * lv, pitch = air * (0.05 * num(S.bob, 1) * cos(t * 1.25) * (1 - spd) + 0.3 * spd + 0.4 * dive - 0.3 * (1 - spd) - 0.25 * toff - 0.2 * land) + 0.02 * brth;   // (hovering it leans back: the front toward the game's camera)
+    const bobA = num(S.bob, 1) * (1 - 0.6 * spd) * lv, lift = fly + air * (bobA * (1.7 * sin(t * 1.25) + 0.55 * sin(t * 2.7 + 1.1)) + heave * 1.9) + (1 - evE([0.3, 0.6])) * -2 + 0.06 * brth;
     const BODYC = [0, 0, 14], Mb = mm(rx(bank), ry(pitch + num(S.viewPitch, 0))), tbo = [0, 0, lift];
     const BP = p => add(add(mv(Mb, sub(p, BODYC)), BODYC), tbo), BR = R => mm(Mb, R);
     const Rroot = rz(yaw), W3 = p => { const q2 = mv(Rroot, p); return [q2[0] * WS, q2[1] * WS, q2[2] * WS]; };
@@ -559,16 +559,19 @@ const GABRIEL_GL = (() => {
       for (const [a3, d3, L3] of [[W0, dh, L0], [E, df, L1], [Wr, dn, L2 * 0.8]]) { const [bx, by] = bF(d3); let nn = norm(cross(d3, by)); if (dot(nn, cF) < 0) nn = mul(nn, -1); put('wfil', null, colsR(mul(nn, 1.2), mul(by, 1.2), mul(d3, L3)), add(add(a3, mul(by, 0.55)), mul(nn, 0.9)), 1, { d0: 0.3, glow: 0.15 + glw * 0.3 }, [0.78, 0.95]); }
       out['wingTip' + Ls] = scrO(tipP, out['wingTip' + Ls] || {}); out['wingRoot' + Ls] = scrO(W0, out['wingRoot' + Ls] || {}); }
     /* ---- the legs: two-bone IK hip -> ankle, the tarsus to the foot, toes and talons; folded in flight ---- */
-    const lfT = S.legsFold == null ? sstep(0.6, 3, fly) * (1 - 0.7 * land) : cl(num(S.legsFold, 0)), lfo = f1(st, 'lf', lfT, 5, dt, snap);
+    const lfT = S.legsFold == null ? sstep(0.6, 3, fly) * (1 - 0.7 * land) * (0.5 + 0.5 * max(spd, glide)) : cl(num(S.legsFold, 0)), lfo = f1(st, 'lf', lfT, 5, dt, snap);
+    const hang = air * (1 - 0.45 * max(spd, glide)) * lv * (low ? 0.7 : 1), VBl = st.vB || [0, 0, 0], lgx = max(-2.2, min(2.2, -VBl[0] * 0.045)), lgy = max(-1.5, min(1.5, -VBl[1] * 0.035)), lgz = max(-1.2, min(1.2, -1.1 * cos(t * 1.25) * num(S.bob, 1)));
     for (const sg of [1, -1]) { const Ls = sg > 0 ? 'R' : 'L', hip = BP([HIP[0], sg * HIP[1], HIP[2]]);
-      const ftW = BP(lerp3([0.9, sg * 2.7, 0.35], [-1.8 - 0.8 * spd, sg * 2.0, 5.6], lfo)), ankW = BP(lerp3([-0.4, sg * 2.75, 3.9], [-0.6, sg * 2.2, 6.9], lfo));
+      const pL = t * 1.9 + (sg > 0 ? 0 : 2.6) + 0.4 * sin(t * 0.53 + sg), sw1 = sin(pL), sw2 = sin(pL * 0.5 + sg) * 0.6 + 0.35 * sin(t * 3.1 + sg * 1.7);
+      const lgO = [hang * (3.2 * sw1 + lgx), hang * (sg * 1.1 * sw2 + lgy), hang * (2.2 * max(0, -cos(pL)) - 1.2 + lgz)], lgA = [hang * (1.4 * sw1 + lgx * 0.6), hang * (sg * 0.6 * sw2 + lgy * 0.5), hang * (1.1 * max(0, -cos(pL)) + lgz * 0.6)];
+      const ftW = BP(add(lerp3([0.9, sg * 2.7, 0.35], [-1.8 - 0.8 * spd, sg * 2.0, 5.6], lfo), lgO)), ankW = BP(add(lerp3([-0.4, sg * 2.75, 3.9], [-0.6, sg * 2.2, 6.9], lfo), lgA));
       if (air < 0.2) { const dz = ftW[2] - 0.3; ftW[2] = 0.3; ankW[2] -= dz * 0.6; }
       const r = ik(hip, ankW, LF1, LF2, mv(Mb, [1, sg * 0.15, 0])), Kn = r.K, An = r.A;
       put('thigh', null, mm(frameZ(norm(sub(hip, Kn)), mv(Mb, [1, 0, 0])), scl3(1.9, 1.8, 1.45)), lerp3(hip, Kn, 0.42), 1, { d0: 0.4 }, [0.5, 0.62]);
       const sh2 = norm(sub(An, Kn)); put('shank', null, mm(frameZ(sh2, [1, 0, 0]), scl3(3.9, 3.9, len(sub(An, Kn)))), Kn, 1, { d0: 0.4 }, [0.5, 0.62]);
       const td = norm(sub(ftW, An)); put('tars', null, mm(frameZ(td, mv(Mb, [1, 0, 0])), scl3(4.0, 4.0, LTA)), An, 1, { d0: 0.4 }, [0.52, 0.62]);
       put('wjoint', null, scl3(1.05), An, 1, { d0: 0.4 }, [0.52, 0.62]); put('wjoint', null, scl3(0.95), Kn, 1, { d0: 0.4 }, [0.52, 0.62]);
-      const ft = add(An, mul(td, LTA)), fwd = mv(Mb, [1, 0, 0]), curl = 0.15 + 1.0 * lfo + 0.1 * sin(t) * (1 - lfo) * 0;
+      const ft = add(An, mul(td, LTA)), fwd = mv(Mb, [1, 0, 0]), curl = 0.15 + 1.0 * lfo + hang * (0.35 + 0.3 * sin(pL + 1.2));
       for (let f = 0; f < 4; f++) { const back = f === 3, a = back ? PI : (f - 1) * 0.45 * (1 - 0.5 * lfo), dirT = norm(mv(Mb, [cos(a), sg * sin(a) * 1 - 0 * sg, 0])), L1 = back ? 1.15 : f === 1 ? 1.75 : 1.5;
         let P = ft, Rt = colsR(dirT, norm(cross([0, 0, 1], dirT)), [0, 0, 1]); for (let j = 0; j < (lod ? 1 : 2); j++) { const L2 = lod ? 1.8 : j ? 0.8 : 1; Rt = mm(Rt, ry(curl * (j ? 0.7 : 0.4) + (j ? 0.25 : 0.12))); put('toe', null, mm(Rt, scl3(L1 * L2 * 1.2, 2.9, 2.9)), P, 1, { d0: 0.4 }, [0.55, 0.64]); P = add(P, mul(mv(Rt, [1, 0, 0]), L1 * L2 * 1.2)); }
         put('claw', null, mm(Rt, scl3(3.5)), P, 1, { d0: 0.4 }, [0.56, 0.65]); }
@@ -629,11 +632,11 @@ const GABRIEL_GL = (() => {
       /* (v531 GP) the flow: an underdamped spring per ribbon (it trails behind the body's motion, swings past and back when it turns or
          stops), the yaw's sideways pull as before; capped. Its offset grows along the ribbon (u^1.5), and a travelling flutter of two
          harmonics runs down it, stronger with the motion */
-      if (dt > 0) { const V = RFL.v, K = 16, C = 3.4, dk = min(dt, 0.05); let tx = -V[0] * 0.16, ty = -V[1] * 0.16 - (flyV * 0.08 + yrs * 0.5) * 3, tz = -V[2] * 0.12; const tl = hypot(tx, ty, tz), cap = 10; if (tl > cap) { tx *= cap / tl; ty *= cap / tl; tz *= cap / tl; }
+      if (dt > 0) { const V = RFL.v, K = 16, C = 3.4, dk = min(dt, 0.05); const tlK = key.charCodeAt(0) === 116 && key.charCodeAt(1) === 114 ? 1.5 : 1; let tx = -V[0] * 0.16 * tlK, ty = -V[1] * 0.16 * tlK - (flyV * 0.08 + yrs * 0.5) * 3, tz = -V[2] * 0.12 * tlK; const tl = hypot(tx, ty, tz), cap = 10; if (tl > cap) { tx *= cap / tl; ty *= cap / tl; tz *= cap / tl; }
         lagS.vx += (K * (tx - lagS.x) - C * lagS.vx) * dk; lagS.vy += (K * (ty - lagS.y) - C * lagS.vy) * dk; lagS.vz += (K * (tz - lagS.z) - C * lagS.vz) * dk; lagS.x += lagS.vx * dk; lagS.y += lagS.vy * dk; lagS.z += lagS.vz * dk;
         const l2 = hypot(lagS.x, lagS.y, lagS.z); if (l2 > 13) { const q = 13 / l2; lagS.x *= q; lagS.y *= q; lagS.z *= q; } }
-      const sp = hypot(RFL.v[0], RFL.v[1]), fA = (RFL.low ? 0.6 : 1) * RFL.k * (silk ? 1.0 : 0.55) * (0.7 + min(1.2, sp * 0.03)), ph = lagS.ph, tt = RFL.t, LX = lagS.x, LY = lagS.y, LZ = lagS.z;
-      const off = u => { const e = pow(u, 1.5), q = pow(u, 1.3) * fA; return [LX * e + q * 0.35 * sin(u * 4.3 - tt * 2.2 + ph * 0.7), LY * e + q * (sin(u * 7 - tt * 3.1 + ph) + 0.4 * sin(u * 13 - tt * 5.3 + ph * 1.7)), LZ * e + q * 0.7 * sin(u * 5.5 - tt * 2.6 + ph + 1)]; };
+      const tail = key.charCodeAt(0) === 116 && key.charCodeAt(1) === 114 ? (RFL.low ? 0.7 : 1) : 0, sp = hypot(RFL.v[0], RFL.v[1]), fA = (RFL.low ? 0.6 : 1) * RFL.k * (silk ? 1.0 : 0.55) * (0.7 + min(1.2, sp * 0.03)) * (1 + 2.2 * tail), ph = lagS.ph, tt = RFL.t, LX = lagS.x, LY = lagS.y, LZ = lagS.z;
+      const off = u => { const e = pow(u, 1.5), q = pow(u, 1.3) * fA; const g = tail ? pow(u, 1.2) * tail : 0; return [LX * e + q * 0.35 * sin(u * 4.3 - tt * 2.2 + ph * 0.7) + g * 2.2 * sin(u * 3.0 - tt * 1.4 + ph), LY * e + q * (sin(u * 7 - tt * 3.1 + ph) + 0.4 * sin(u * 13 - tt * 5.3 + ph * 1.7)) + g * 5.0 * sin(u * 2.6 - tt * 1.25 + ph), LZ * e + q * 0.7 * sin(u * 5.5 - tt * 2.6 + ph + 1) + g * 3.4 * sin(u * 2.2 - tt * 1.05 + ph + 2)]; };
       RBN.push({ pool, ix, root, f, w, taper, off, view: w2b([0, CE, SE]) });
       put(pool, ix, I3, [0, 0, 0], 1, { d0, glow, alpha: 0.99, rib: RBN.length - 1, noInk: 1 }, [0.55, 0.75]);
       return add(root, add(f(1), off(1)));
