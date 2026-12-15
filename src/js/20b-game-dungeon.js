@@ -988,12 +988,12 @@ GAMES.dungeon = {
        effect., and then if dive bomb is press a third time the pet will jump up and do a final smash attack. This is important attack
        combo as it's the main melee attack combo player can do regularly." So the dive's landing rolls into a SIDE SPIN (the dodge's
        roll, turned on the spot: one turn, 2.5 tiles round, a blade of its element sweeping round it, three hits of 0.1); Dodge (now
-       DOUBLE SPIN) again within a beat: two turns, 3.1 tiles round, two blades and a shock ring each turn (seven hits of 0.07); Dodge
+       DOUBLE SPIN) again within a beat: two turns over 0.8 s, 3.1 tiles round, two blades and a shock ring each turn (eight hits of 0.07), running free with the stick (v528); Dodge
        (now FINAL SMASH) a third time: a leap up, a somersault, and a slam (3 tiles round, 1.2 of the Strong Slam's base, stun,
        a big knock-back). A press during a move is kept for when it ends. The whole combo comes to about 3.0 of the Strong's base,
        near one Strong Slam, with no MP and no cooldown. me.cspin = { step, t, dur, turns, r, every, tick, dmg, el, dir }; g.dvc =
        { step (the last move begun), win (the beat left to press after it), q (a kept press) } */
-    const JCB = { win: 0.8, s1: { turns: 1, dur: 0.42, r: 2.5, every: 0.14, k: 0.1, kb: 2 }, s2: { turns: 2, dur: 0.62, r: 3.1, every: 0.095, k: 0.07, kb: 3 }, fin: { rise: 1.7, up: 0.24, hang: 0.07, fall: 0.13, r: 3.0, k: 1.2, reach: 1.4 } };
+    const JCB = { win: 0.8, s1: { turns: 1, dur: 0.42, r: 2.5, every: 0.14, k: 0.1, kb: 2 }, s2: { turns: 2, dur: 0.8, r: 3.1, every: 0.1, k: 0.07, kb: 3 }, fin: { rise: 1.7, up: 0.24, hang: 0.07, fall: 0.13, r: 3.0, k: 1.2, reach: 1.4 } };
     const comboOK = () => !!(g.dvc && g.dvc.step < 3 && !me.dead && !g.won && !me.ride && !me.swIn && !g.exitIn && !vehOn() && !g.trialLock && !me.dodge && !me.dash && !me.leap && (!me.jump || me.jump.kind === 'dive'));
     const comboBusy = () => !!(me.cspin || (me.jump && (me.jump.kind === 'dive' || me.jump.kind === 'dfin')));
     function comboPress() { if (!comboOK()) return; if (comboBusy()) { g.dvc.q = Math.min(2, (g.dvc.q | 0) + 1); return; } comboNext(); }   /* (up to two presses kept) */
@@ -1852,7 +1852,9 @@ GAMES.dungeon = {
       if (me.ride) { me.vx = me.vy = 0; }   /* v488 WC: riding a zip line or a launcher (Rift 12's islands, 20zzk3d): the ride moves the pet (the rift's update, before this) */
       else if (me.jump && (me.jump.kind === 'leap' || me.jump.kind === 'smash' /* v493 SM: straight down */)) { me.vx = me.vy = 0; }   /* v490 JB: the boarding leap moves the pet (jumpTick) */
       else if (vehOn() && !me.dead) VEH.drive(mx, my, dt, spd);   /* (spd: the stat system's movement speed, for Susano O's robot) */   /* (Sports Car: the stick and keys drive and steer; the form moves `me`) */
-      else if (me.cspin) { moveEnt(me, mx * spd * 0.35 * dt, my * spd * 0.35 * dt, 0); me.vx = me.vy = 0; }   /* v527 DC: spinning: a slow drift with the stick */
+      else if (me.cspin) {   /* v528 DC: the user (2026-12-15): "The second spin need to move around though not just lock up. The point is to make it feel free and powerful". Spinning, the pet runs with the stick, a touch faster than walking in the double spin, with a little momentum and a trail of dust */
+        const kS = me.cspin.step === 2 ? 1.2 : 1.0, ek = Math.min(1, dt * 14); me.vx += (mx * spd * kS - me.vx) * ek; me.vy += (my * spd * kS - me.vy) * ek; moveEnt(me, me.vx * dt, me.vy * dt, 0);
+        if (mx || my) { const mm = hyp(mx, my); me.ax = mx / mm; me.ay = my / mm; if (Math.random() < dt * 14) part({ kind: 'smoke', x: me.x - mx * 0.3, y: me.y + 0.12, vx: -mx * 1.2, vy: -0.4, life: 0.35, max: 0.35, size: 0.14, color: 'rgba(230,230,255,' }); } }
       else if (me.dodge) {
         const D = me.dodge; D.t += dt; const k2 = 1 - Math.pow(D.t / D.dur, 2) * 0.6;
         moveEnt(me, D.vx * dt * k2, D.vy * dt * k2, 0);
