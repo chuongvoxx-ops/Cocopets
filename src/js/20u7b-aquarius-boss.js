@@ -32,11 +32,11 @@ const AQUARIUS_BOSS = (() => {
   const { sin, cos, hypot, max, min, atan2, PI } = Math, TAU = PI * 2;
   const cl = u => (u < 0 ? 0 : u > 1 ? 1 : u), lerp = (a, b, u) => a + (b - a) * u, sstep = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); };
   const TUNE = {
-    hp: 3840000, bars: 40, dmg: 268, bodyR: 1.5,
+    hp: 3840000, bars: 40, dmg: 536, bodyR: 1.5,   // (v535: doubled at the user's word, every blow and orb x2; was 268)
     intro: 6.4, trans: 2.6, phaseAt: [1, 1, 0.72, 0.45, 0.18],
     tel: [0, 1.25, 1.05, 0.9, 0.8], gap: [0, [2.4, 3.0], [1.9, 2.5], [1.5, 2.0], [1.1, 1.5]], dmgK: [0, 1, 1, 1.05, 1.15],
     kinds: [null, ['lance', 'del'], ['lance', 'del', 'curr'], ['lance', 'del', 'curr', 'bind'], ['lance', 'del', 'curr', 'bind']],
-    volley: { every: 20, tell: 0.8, dur: 4.0, k: 0.4, oz: 1.8 },   // (v534) the water-ball barrage (20t9): every 20 s of fight, 4 s of orbs to dodge; an orb 0.4 units
+    volley: { every: 10, tell: 0.8, dur: 4.0, k: 0.4, oz: 1.8 },   // (v534) the blue water-ball barrage (20t9): every 10 s of fight (v535), 4 s of orbs to dodge; an orb 0.4 units
     coef: 0.45, kindK: { del: 0.8 }, cap: 1.5, tickCap: 0.2, tickGap: 0.45, hitGap: 0.6, pullK: 0.55, wander: 2.2,
   };
   const COL = { cyan: '#5FD4FF', pale: '#BFEFFF', white: '#FFFFFF', gold: '#E8C26A', warn: '#FFD36B' };

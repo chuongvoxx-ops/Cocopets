@@ -1,5 +1,5 @@
 /* ---------- (v534) the energy-ball barrage shared by the gate bosses: Gabriel's pink orbs (20zc2), Jörmungandr's water orbs (20u7b) ----------
-   Every 20 s of fight the boss gathers light for a moment, then pours out orbs in a pattern for 4 s: a turning spiral, staggered rings,
+   Every 10 s of fight (v535; was 20) the boss gathers light for a moment, then pours out orbs in a pattern for 4 s: a turning spiral, staggered rings,
    aimed fans or two counter-turning streams. The pet dodges them. An orb hits on the floor exactly where its soft shadow lies (a circle of
    r tiles; harmless for its first 0.3 s while it is still dropping from the mouth), drawn on the GPU painter (20k6h) as glows, candy hearts and stars of light (pink) or lit bubbles (water); a plain 2D fallback.
    Light: at most CAP orbs, a handful of quads each (fewer in low effects). */
@@ -9,7 +9,7 @@ const ORB_VOLLEY = (() => {
   const CAP = 170;
   const PAL = {
     pink: { haze: '#FF5CCB', body: '#FF8FDB', core: '#FFF4FC', rim: '#FFD4EE', shadow: '#FF5CCB', star: '#FFF4FC' },
-    water: { haze: '#3FA8FF', body: '#5FD4FF', core: '#E6F8FF', rim: '#BFEFFF', shadow: '#2F7BE0', star: '#FFFFFF' },
+    water: { haze: '#2E64FF', body: '#4A86FF', core: '#DCE8FF', rim: '#9CC0FF', shadow: '#2550E0', star: '#FFFFFF' },   // (v535: a clear blue)
   };
   // the patterns: dt between emissions, and what each emission sends (angles from a0, speed in tiles/s)
   const PAT = {

@@ -34,7 +34,7 @@ const VIRGO_BOSS = (() => {
      lasts about as long and a blow costs about the same share of the pet's health as Raziel's: hp and dmg below (see the report).
      Blows in units of dmg: blade 1.0, spear 1.6, heart wave 1.1, cage 2.2, crystal heart 1.8, an Eden petal 2.0. */
   const TUNE = {
-    hp: 4400000, bars: 36, dmg: 316,   // (measured: the pet at level 40 has 560 health, 72 attack; at 70, 920 and 120: 2640000 x 120/72, 192 x 920/560)
+    hp: 4400000, bars: 36, dmg: 632,   // (v535: doubled at the user's word, every blow and orb x2; was 316) (measured: the pet at level 40 has 560 health, 72 attack; at 70, 920 and 120: 2640000 x 120/72, 192 x 920/560)
     size: 4.8, bodyR: 1.5, keep: 4.6, spd: [1.2, 1.4, 1.75], fly: 0.55,
     intro: 6.6, idle: [1.7, 1.4, 1.1], dmgK: [1, 1, 1.1, 1.2], trans: 2.0,
     phaseAt: [1, 1, 0.66, 0.33],
@@ -46,7 +46,7 @@ const VIRGO_BOSS = (() => {
     heart: { n: 7, tell: 1.6, fly: 0.6, R: 2.4, k: 1.8, burst: 0.7 },
     eden: { at: [0.33, 0.12], tell: [[2.4, 1.7, 1.7], [2.1, 1.45, 1.45, 1.45]], act: 0.35, k: 2.0, rise: 1.6, expose: 4.0, expK: 1.5 },
     heal: 0.04, healCd: 1.4,
-    volley: { every: 20, tell: 0.75, dur: 4.0, k: 0.55, oz: 2.4 },   // (v534) the pink energy-ball barrage (20t9): every 20 s of fight, 4 s of orbs to dodge; an orb 0.55 units
+    volley: { every: 10, tell: 0.75, dur: 4.0, k: 0.55, oz: 2.4 },   // (v534) the pink energy-ball barrage (20t9): every 10 s of fight (v535), 4 s of orbs to dodge; an orb 0.55 units
   };
   const PHN = [null, 'The Bound Seraph', 'The Heart of Mercy', 'Eden Incarnate'];
   const ROMAN = [null, 'I', 'II', 'III'];
