@@ -45,11 +45,11 @@ var AUR_SKY = (() => {
       isles: [{ fx: 0.15, b: 5, s: 1.0, v: 0, prop: 'icewedge' }, { fx: 0.55, b: 9, s: 0.8, v: 1, prop: null }, { fx: 0.85, b: 4, s: 0.7, v: 2, prop: 'snowrock' }, { fx: 0.38, t: -3.5, s: 0.55, v: 1, prop: null }] },
     observatory: { gap: 'aurobs', base: '#081428', per: 36, L: 'obs', zen: '#03080F', sky: '#0A1E2E', hor: '#16404A', deep: '#061220', sea: '#22484E', seaHi: '#A8E8CC', seaSh: '#102A34',
       range: { t: -1.2, h: 5.0, lit: '#E0F2EE', sh: '#123040', rock: '#08141C', haze: '#16404A', seed: 23, ruins: true }, range2: { t: -3.2, h: 4.4, lit: '#6E9AA0', sh: '#123040', rock: '#0A1620', haze: '#10303A', seed: 29 },
-      aurora: { col: '#8AF0C4', vio: 0.85, eye: true, t: -7, bright: 1.35 }, stars: 0.7,
+      aurora: { col: '#8AF0C4', vio: 0.85, eye: true, t: -7, bright: 1.35, more: true, tints: [['#F07AC4', '#B07CF4', '#FF94B8'], ['#E28CFF', '#F4A2D4', '#9A8CFF']] }, stars: 0.7,   /* v541 IR: the Observatory's own aurora, rose and violet */
       isles: [{ fx: 0.2, b: 5, s: 1.0, v: 0, prop: 'obsarch', pv: 1 }, { fx: 0.62, b: 8, s: 0.85, v: 1, prop: 'telescope' }, { fx: 0.9, b: 4, s: 0.65, v: 2, prop: null }, { fx: 0.45, t: -3.4, s: 0.55, v: 0, prop: null }] },
     whiteout: { gap: 'aurwhite', base: '#C8D8E6', per: 36, L: 'white', zen: '#9FB4C8', sky: '#C8D8E6', hor: '#E4EDF4', deep: '#B4C6D6', sea: '#DCE6EE', seaHi: '#FFFFFF', seaSh: '#A8BCCE',
       range: { t: -1.2, h: 5.0, lit: '#FFFFFF', sh: '#8AA2BC', rock: '#5E7690', haze: '#E4EDF4', seed: 31 }, range2: { t: -3.2, h: 4.0, lit: '#E8F0F6', sh: '#B4C6D6', rock: '#A0B4C8', haze: '#E4EDF4', seed: 37 },
-      sun: { fx: 0.3, t: -7.5, r: 1.8, col: '#FFE2B8' }, snow: true,
+      sun: { fx: 0.3, t: -7.5, r: 1.8, col: '#FFE2B8' }, snow: true, aurora: { col: '#5C8CFF', vio: 0.9, deepOnly: true, solid: true, more: true, depths: 1, alK: 0.55, tints: [['#4F7CFF', '#7A5CFF', '#3F9CFF'], ['#9A6CFF', '#5C8CFF', '#B86CFF']] },   /* v541 IR: the Summit's aurora, deep blue and violet veils over the blizzard's white */
       isles: [{ fx: 0.3, b: 5, s: 0.9, v: 0, prop: null }, { fx: 0.75, b: 7, s: 0.7, v: 1, prop: null }] } };
   const LAND_OF = {}; for (const k in LANDS) LAND_OF[LANDS[k].gap] = k;
 
@@ -143,7 +143,7 @@ var AUR_SKY = (() => {
         g.fillStyle = C.boneSh; { const [a, b] = Pt(0.1, -0.16); g.beginPath(); g.ellipse(a, b, 0.14 * s2, 0.085 * s2, 0, 0, TAU); g.fill(); if (X === x0 + dir * len / 2 && Y === y0) out.eyes.push([a, b, s2]); }
         for (let k = 0; k < 6; k++) { const [a, b] = Pt(0.25 + k * 0.14, 0.2 + k * 0.02); g.beginPath(); g.moveTo(a - 0.03 * s2, b); g.lineTo(a + 0.03 * s2, b); g.lineTo(a, b + 0.12 * s2); g.closePath(); g.fill(); } }); };   // (fangs)
     // (the Heights: a far ice cliff, the avalanche's lip; the snow itself is the GPU's)
-    const cliff = (x, y, w, h) => wrap(x, y + h / 2, w + h, (X, Y) => { const Y0 = Y - h / 2; g.fillStyle = C.mid; g.beginPath(); g.moveTo(X - w, Y0 + h); for (let k = 0; k <= 10; k++) { const u = k / 10; g.lineTo(X - w + u * w * 1.2, Y0 + (k % 2 ? 0.25 : 0) + 0.3 * Math.sin(u * 7)); } g.lineTo(X + w * 0.2, Y0 + 0.2); for (let k = 0; k <= 8; k++) g.lineTo(X + w * 0.2 + (k % 2 ? 0.25 : 0) - k * 0.05, Y0 + k / 8 * h); g.closePath(); g.fill();
+    const cliff = (x, y, w, h) => wrap(x, y + h / 2, w + h, (X, Y) => { const Y0 = Y - h / 2, cg = g.createLinearGradient(0, Y0, 0, Y0 + h); cg.addColorStop(0, C.mid); cg.addColorStop(0.55, C.mid); cg.addColorStop(1, C.mid + '00'); g.fillStyle = cg; g.beginPath(); g.moveTo(X - w, Y0 + h);   /* v541 IR: (its foot fades into the snow haze, no straight edge) */ for (let k = 0; k <= 10; k++) { const u = k / 10; g.lineTo(X - w + u * w * 1.2, Y0 + (k % 2 ? 0.25 : 0) + 0.3 * Math.sin(u * 7)); } g.lineTo(X + w * 0.2, Y0 + 0.2); for (let k = 0; k <= 8; k++) g.lineTo(X + w * 0.2 + (k % 2 ? 0.25 : 0) - k * 0.05, Y0 + k / 8 * h); g.closePath(); g.fill();
       g.fillStyle = C.rim; g.globalAlpha = 0.6; g.fillRect(X - w, Y0 - 0.12, w * 1.2, 0.3); g.globalAlpha = 1; if (X === x && Y === y + h / 2) out.av.push([X + w * 0.12, Y0 + 0.1, h]); });
     if (layer === 'far') { if (land === 'whiteout') { cliff(S * 0.68, S * 0.2, 5, 10); cliff(S * 0.18, S * 0.66, 4, 8); } dragon(S * 0.1, S * 0.3, S * 0.42, 1, 1.6); dragon(S * 0.94, S * 0.78, S * 0.3, -1, 1.05);
       for (let i = 0; i < 9; i++) spire(S * ((i * 0.37 + 0.11) % 1), S * ((i * 0.53 + 0.62) % 1), 0.8 + R() * 1.3); }
@@ -156,7 +156,7 @@ var AUR_SKY = (() => {
     for (let y = y0; y < V.H; y += Sp) for (let x = x0; x < V.W; x += Sp) if (x + Sp > 0 && y + Sp > 0) f(x, y, sc); }
   function farLayer(c, V, layer) { const C = FARC[V.land]; if (!C) return; const s = farTile(V.land, layer, farP(V, layer)); if (!s) return;
     c.save(); c.globalAlpha = C[layer]; farEach(V, layer, (x, y, sc) => blitPart(c, s.cv, x, y, s.S * sc + 0.5, s.S * sc + 0.5, V.W, V.H)); c.restore(); }
-  function farLight(Q, V, L, lf, t) { const C = FARC[V.land]; if (!C) return; const ac = L.aurora ? L.aurora.col : '#FFE2B8';
+  function farLight(Q, V, L, lf, t) { const C = FARC[V.land]; if (!C) return; const ac = L.aurora && !L.aurora.deepOnly ? L.aurora.col : '#FFE2B8';
     for (const layer of lf ? ['far'] : ['far', 'near']) { const s = CACHE.get(`far|${V.land}|${layer}|${farP(V, layer)}`); if (!s) continue;
       farEach(V, layer, (x, y, sc) => {
         for (const [ex, ey, s2] of s.eyes) { const X = x + ex * sc, Y = y + ey * sc; if (X < -60 || Y < -60 || X > V.W + 60 || Y > V.H + 60) continue; const pu = 0.75 + 0.25 * Math.sin(t * 0.7 + ex); Q.glow(X, Y, s2 * sc * 0.9, ac, 0.32 * pu, 0.4); Q.glow(X, Y, s2 * sc * 0.25, '#FFFFFF', 0.25 * pu, 0.6); }
@@ -181,7 +181,7 @@ var AUR_SKY = (() => {
   function vistaIn(c, V, o, L) { const W = V.W, H = V.H, T = V.T, k = V.k || 1, t = V.t, yt = dy => V.sy(V.top + dy), yb = dy => V.sy(V.bot + dy), lf = lowFx();
     // the sky's column: the zenith over the land, the horizon at its top edge, the depths beside it, the cloud sea's glow below
     { const y0 = yt(-18), y1 = yt(0), y2 = yb(2), y3 = yb(9), g = c.createLinearGradient(0, y0, 0, y3), span = Math.max(1, y3 - y0), at = y => clamp((y - y0) / span, 0, 1);
-      g.addColorStop(0, L.zen); g.addColorStop(at(y1 - T * 3), L.sky); g.addColorStop(at(y1), L.hor); g.addColorStop(clamp(at(y1) + 0.02, 0, 1), L.deep); g.addColorStop(at(y2), L.deep); g.addColorStop(1, L.sea); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+      g.addColorStop(0, L.zen); g.addColorStop(at(y1 - T * 3), L.sky); g.addColorStop(at(y1), L.hor); g.addColorStop(clamp(at(y1 + T * 3.2), at(y1), 1), L.deep); g.addColorStop(Math.max(at(y2), clamp(at(y1 + T * 3.2), 0, 1)), L.deep);   /* v541 IR (the user: "Fix the line in the background, blend in it better"): the horizon eases into the depths over three tiles, not at once */ g.addColorStop(1, L.sea); c.fillStyle = g; c.fillRect(0, 0, W, H); }
     // the stars (anchored), above the ranges
     if (L.stars) { const yS = H; if (yS > 0) {   /* (v470 AE 2nd pass: stars all round the floating glacier, not only over it) */ const sp = starTile(V.land, Math.min(2, k)), S2 = sp.S / Math.min(2, k); c.save(); c.globalAlpha = L.stars * 0.9; let x = md(V.sx(0), S2) - S2; for (; x < W; x += S2) for (let y = md(V.sy(0), S2) - S2; y < Math.min(H, yS); y += S2) c.drawImage(sp.cv, x, y, S2, S2); c.restore(); } }
     // the sky's light first (the GPU: the aurora and its eye, the moon / sun), so the ranges stand in front of it
@@ -191,7 +191,7 @@ var AUR_SKY = (() => {
     for (const which of ['range2', 'range']) { const R0 = L[which], Ptx = sP(T * k), s = rangeStrip(V.land, which, Ptx), wp = L.per * T, Hp = R0.h * T, Y = yt(R0.t) - Hp; if (Y > H || Y + Hp < 0) continue;
       let x = md(V.sx(which === 'range2' ? L.per * 0.37 : 0), wp) - wp; for (; x < W; x += wp) if (x + wp > 0) blitPart(c, s.cv, x, Y, wp + 0.6, Hp + 0.6, W, H);
       // the haze under it (the ranges sink into the depths: no hard foot)
-      const yf = Y + Hp, g = c.createLinearGradient(0, yf - T * 0.8, 0, yf + T * 0.6), hz = L.hor; g.addColorStop(0, hz + '00'); g.addColorStop(0.6, hz); g.addColorStop(1, L.deep); c.fillStyle = g; c.fillRect(0, yf - T * 0.8, W, T * 1.4); }
+      const yf = Y + Hp, g = c.createLinearGradient(0, yf - T * 0.8, 0, yf + T * 2.8), hz = L.hor; g.addColorStop(0, hz + '00'); g.addColorStop(0.28, hz); g.addColorStop(0.5, hz + 'B0'); g.addColorStop(1, hz + '00'); c.fillStyle = g; c.fillRect(0, yf - T * 0.8, W, T * 3.6); }   /* v541 IR: (the haze fades out below the range's foot instead of ending in a hard edge of the depths' colour) */
     // the cloud sea far below
     { const s = seaStrip(V.land, sP(T * k)), wp = L.per * T, Hp = 6 * T, Y = yb(3.5); if (Y < H && Y + Hp > 0) { let x = md(V.sx(0) + t * T * 0.05, wp) - wp; for (; x < W; x += wp) if (x + wp > 0) blitPart(c, s.cv, x, Y, wp + 0.6, Hp, W, H); if (Y + Hp < H) { c.fillStyle = L.seaSh; c.fillRect(0, Y + Hp - 1, W, H - Y - Hp + 1); } } }
     if (!lf) farLayer(c, V, 'near');   /* v536 AU */
@@ -205,7 +205,8 @@ var AUR_SKY = (() => {
   function skyLight(Q, V, L, lf, t) { const T = V.T, W = V.W, H = V.H, yt = dy => V.sy(V.top + dy), yb = dy => V.sy(V.bot + dy);
     if (L.moon) each(V, L.per, L.moon.fx, 8, xw => { const X = V.sx(xw), Y = yt(L.moon.t), R = L.moon.r * T; if (Y < -R * 6 || Y > H + R * 6) return; Q.quad(512, X, Y, R * 4, 0, 0, R * 4, L.moon.col, 0.9, 0.22, 0.6); Q.glow(X, Y, R * 9, '#6E8CC8', 0.12, 0.2); });
     if (L.sun) each(V, L.per, L.sun.fx, 10, xw => { const X = V.sx(xw), Y = yt(L.sun.t), R = L.sun.r * T; if (Y < -R * 8 || Y > H + R * 8) return; Q.quad(512, X, Y, R * 5, 0, 0, R * 5, L.sun.col, 0.8, 0.3, 0.4); Q.glow(X, Y, R * 12, '#FFF2DC', 0.25, 0.2); });
-    if (L.aurora) { const A = L.aurora, br = A.bright || 1, per = L.per;
+    if (L.aurora && L.aurora.deepOnly) { if (!moreOff()) deepCurtains(Q, V, L.aurora, lf, L.aurora.bright || 1); }   /* v541 IR: (the Summit: only the great curtains, laid over its white) */
+    else if (L.aurora) { const A = L.aurora, br = A.bright || 1, per = L.per;
       // the curtains: long folded sheets across the sky; over the land, two of them close into the eye
       each(V, per, 0.5, per * 0.7, xw => { const X = V.sx(xw), Yh = yt(A.t), len = per * 0.62 * T;
         if (Yh + 7 * T < 0 || Yh - 9 * T > H) return;
@@ -233,31 +234,32 @@ var AUR_SKY = (() => {
   const moreOff = () => HAS_W && window.__AURB === 0;
   const DEEP = [{ p: 0.42, cw: 1.25, ch: 0.95, hw: 0.5, hh: 0.36, al: 0.7, vio: 0.8, s: 41, tint: ['#5CF0A0', '#62E6C0', '#86F29C'] }, { p: 0.72, cw: 1.6, ch: 1.2, hw: 0.62, hh: 0.46, al: 0.6, vio: 1.1, s: 57, tint: ['#6CF2B4', '#5ED8E0', '#94F0A0'] }];
   function deepCurtains(Q, V, A, lf, br) { const W = V.W, H = V.H, T = V.T, cX = (W / 2 - V.sx(0)) / T, cY = (H / 2 - V.sy(0)) / T;
-    for (let d = 0; d < (lf ? 1 : 2); d++) { const D = DEEP[d], CW = W * D.cw, CH = H * D.ch, ox = cX * T * D.p, oy = cY * T * D.p;
+    for (let d = 0; d < (lf ? 1 : A.depths || 2); d++) { const D = DEEP[d], TN = A.tints ? A.tints[d] : D.tint, CW = W * D.cw, CH = H * D.ch, ox = cX * T * D.p, oy = cY * T * D.p;
       for (let j = Math.floor((oy - H) / CH); j <= Math.floor((oy + H) / CH); j++) for (let i = Math.floor((ox - W) / CW); i <= Math.floor((ox + W) / CW); i++) { if (hh(i, j, D.s) > 0.88) continue;
         const sc = 0.8 + 0.4 * hh(i, j, D.s + 3), X = (i + 0.2 + 0.6 * hh(i, j, D.s + 1)) * CW - ox + W / 2, Y = (j + 0.25 + 0.5 * hh(i, j, D.s + 2)) * CH - oy + H / 2, hw = W * D.hw * sc, hv = H * D.hh * sc;
         if (X + hw < 0 || X - hw > W || Y + hv < 0 || Y - hv > H) continue;
-        Q.quad(516, X, Y, hw, 0, 0, hv, D.tint[(hh(i, j, D.s + 4) * 3) | 0], D.al * br, hh(i, j, D.s + 5) * 9, D.vio * A.vio, 0.2 + 0.3 * hh(i, j, D.s + 6));
-        if (!lf) Q.glow(X, Y + hv * 0.35, hw * 0.8, A.col, 0.04 * br, 0.2); } } }
+        Q.quad(A.solid ? 518 : 516, X, Y, hw, 0, 0, hv, TN[(hh(i, j, D.s + 4) * 3) | 0], D.al * br * (A.alK || 1), hh(i, j, D.s + 5) * 9, D.vio * A.vio, 0.2 + 0.3 * hh(i, j, D.s + 6) + (A.tints ? 10 : 0));
+        if (!lf && !A.solid) Q.glow(X, Y + hv * 0.35, hw * 0.8, A.col, 0.04 * br, 0.2); } } }
   /* the floating aura over the play field (v539 AB): ribbons of aurora light (LE-FX 517) winding over the islands and the drop
      in the dungeon's own light (the stage's ground layer: over the floors, under the monsters, the pet and their marks, so they
      stay as clear as before), sliding past a little faster than the land (1.25 of the camera's move) so they read as nearer;
      fainter near the middle of the screen, where the pet is; a few motes of light drifting with them. lowFx: one ribbon, fainter,
      no motes. One GPU pass of a few quads; nothing painted per frame. */
-  function aura(c, X) { if (moreOff() || !X || !X.g) return; const F = gpuF(); if (!F) return; const W = X.W(), H = X.H(), T = X.Tz(), t = X.g.t, lf = lowFx(); if (!(T > 0) || !(W > 0)) return;
+  const AURC = { glacier: { k: 517, c: ['#7CF0C2', '#74E2E6', '#A0F2B4'], m: '#C8FFEA', al: 0.45 }, observatory: { k: 517, c: ['#F48AC8', '#C08CFF', '#FFA0C0'], m: '#FFE0F4', al: 0.45 }, whiteout: { k: 519, c: ['#5C84FF', '#8A6CFF', '#4FA0FF'], m: null, al: 0.4 } };   /* v541 IR: each land's own aura (the Summit's laid over its white, solid) */
+  function aura(c, X, land) { const AC = AURC[land] || AURC.glacier; if (moreOff() || !X || !X.g) return; const F = gpuF(); if (!F) return; const W = X.W(), H = X.H(), T = X.Tz(), t = X.g.t, lf = lowFx(); if (!(T > 0) || !(W > 0)) return;
     const p = 1.25, cX = (W / 2 - X.sx(0)) / T, cY = (H / 2 - X.sy(0)) / T, CW = W * 1.35, CH = H * 0.5, ox = cX * T * p + t * W * 0.012, oy = cY * T * p; let n = 0;
     let Q = null; try { Q = F.begin(c, null); } catch (e) { return; }
     for (let j = Math.floor((oy - H) / CH); j <= Math.floor((oy + H) / CH); j++) for (let i = Math.floor((ox - W) / CW); i <= Math.floor((ox + W) / CW); i++) { if (hh(i, j, 71) > 0.8 || (lf && n >= 1)) continue;
       const X0 = (i + 0.5 + 0.3 * (hh(i, j, 72) - 0.5)) * CW - ox + W / 2, Y0 = (j + 0.5) * CH - oy + H / 2 + Math.sin(t * 0.21 + i * 1.7 + j) * H * 0.03, hw = W * (0.7 + 0.25 * hh(i, j, 73)), hv = H * (0.13 + 0.05 * hh(i, j, 74));
       if (X0 + hw < 0 || X0 - hw > W || Y0 + hv < -H * 0.1 || Y0 - hv > H * 1.1) continue; n++;
       const an = (hh(i, j, 75) - 0.5) * 0.36 + Math.sin(t * 0.07 + i) * 0.04, ca = Math.cos(an), sa = Math.sin(an), mid = Math.abs(Y0 - H / 2) / H, k = (0.4 + 0.6 * ss(0.06, 0.32, mid)) * (lf ? 0.6 : 1);
-      Q.quad(517, X0, Y0, hw * ca, hw * sa, -hv * sa, hv * ca, ['#7CF0C2', '#74E2E6', '#A0F2B4'][(hh(i, j, 76) * 3) | 0], 0.45 * k, hh(i, j, 77) * 9, 0.6 + 0.4 * hh(i, j, 78), 0.2 + 0.25 * hh(i, j, 79));
-      if (!lf) for (let m = 0; m < 4; m++) { const u = md(t * 0.03 * (0.6 + hh(m, i, 80)) + hh(m, j, 81), 1), mx = X0 + (u * 2 - 1) * hw * ca * 0.8, my = Y0 + (u * 2 - 1) * hw * sa * 0.8 - hv * 0.4 + Math.sin(t * 0.6 + m * 2.1) * hv * 0.3, a = Math.sin(u * Math.PI) * 0.35 * k;
-        Q.glow(mx, my, T * 0.22, '#C8FFEA', a * 0.5); Q.glow(mx, my, T * 0.06, '#FFFFFF', a); } }
+      Q.quad(AC.k, X0, Y0, hw * ca, hw * sa, -hv * sa, hv * ca, AC.c[(hh(i, j, 76) * 3) | 0], AC.al * k, hh(i, j, 77) * 9, 0.6 + 0.4 * hh(i, j, 78), 0.2 + 0.25 * hh(i, j, 79) + (land && land !== 'glacier' ? 10 : 0));
+      if (!lf && AC.m) for (let m = 0; m < 4; m++) { const u = md(t * 0.03 * (0.6 + hh(m, i, 80)) + hh(m, j, 81), 1), mx = X0 + (u * 2 - 1) * hw * ca * 0.8, my = Y0 + (u * 2 - 1) * hw * sa * 0.8 - hv * 0.4 + Math.sin(t * 0.6 + m * 2.1) * hv * 0.3, a = Math.sin(u * Math.PI) * 0.35 * k;
+        Q.glow(mx, my, T * 0.22, AC.m, a * 0.5); Q.glow(mx, my, T * 0.06, '#FFFFFF', a); } }
     if (Q.nl || Q.ns) { STATS.aura = (STATS.aura || 0) + 1; try { F.flush(c); } catch (e) {} } }
   function airLight(Q, V, L, lf, t) { const T = V.T, W = V.W, H = V.H, yt = dy => V.sy(V.top + dy), yb = dy => V.sy(V.bot + dy);
     // the aurora's light on the cloud sea far below
-    if (L.aurora) each(V, L.per, 0.5, L.per * 0.7, xw => { const Ys = yb(4.2); if (Ys > -T * 3 && Ys < H + T * 3) Q.glow(V.sx(xw), Ys, L.per * 0.37 * T, L.aurora.col, 0.1 * (L.aurora.bright || 1), 0.08); });
+    if (L.aurora && !L.aurora.deepOnly) each(V, L.per, 0.5, L.per * 0.7, xw => { const Ys = yb(4.2); if (Ys > -T * 3 && Ys < H + T * 3) Q.glow(V.sx(xw), Ys, L.per * 0.37 * T, L.aurora.col, 0.1 * (L.aurora.bright || 1), 0.08); });
     // blowing snow streaming across the drop (whiteout), and rime motes drifting in the depths (all lands)
     if (L.snow) for (let i = 0; i < (lf ? 2 : 4); i++) { const Y = yt(-2 + i * 3.5) + Math.sin(t * 0.3 + i) * T * 0.4; Q.quad(511, W / 2, Y, W * 0.75, 0, 0, T * 1.6, '#8EA8C4', 0.55, i * 1.7, 0.6 + i * 0.2, 0.6); Q.glow(W * (0.2 + 0.25 * i), Y, T * 4, '#FFFFFF', 0.12, 0.2); }
     { const G = 12, cX = (W / 2 - V.sx(0)) / T, cY = (H / 2 - V.sy(0)) / T, gc = L.snow ? '#FFFFFF' : '#DDF4FF';   /* v536 AU: glittering ice crystals adrift, world-anchored squares of 12 tiles, one quad each */
@@ -311,7 +313,7 @@ var AUR_SKY = (() => {
     if (!(y1 >= y0)) { y0 = X.me.y - 8; y1 = X.me.y + 8; } return { X, land, top: y0, bot: y1 + 1 }; }
   function hookRift() { try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.aurora; if (!Rf || Rf.__asky) return; Rf.__asky = 1;
     const oe = Rf.everyStage; Rf.everyStage = function (X) { let a = {}; try { a = oe ? oe.apply(this, arguments) || {} : {}; } catch (e) { a = {}; } try { LIVE = X.F && X.F.fiend ? null : stageOf(X); } catch (e) { LIVE = null; }
-      if (LIVE && LIVE.land === 'glacier' && X.F && X.F.biome === 'glacier' && !off()) { const g0 = a.drawGround; a = Object.assign({}, a, { drawGround(c) { if (g0) g0.call(this, c); try { aura(c, X); } catch (e) {} } }); }   /* v539 AB: the floating aura */
+      if (LIVE && AURC[LIVE.land] && X.F && X.F.biome === LIVE.land && !off()) { const g0 = a.drawGround, ld = LIVE.land; a = Object.assign({}, a, { drawGround(c) { if (g0) g0.call(this, c); try { aura(c, X, ld); } catch (e) {} } }); }   /* v541 IR: all three lands */   /* v539 AB: the floating aura */
       return a; };
     const op = Rf.preload; Rf.preload = function (P) { let a = []; try { a = op ? op.apply(this, arguments) || [] : []; } catch (e) {} let b = []; try { hookArena(); b = warm(P); } catch (e) {} return a.concat(b); }; } catch (e) {} }
   hookRift();
