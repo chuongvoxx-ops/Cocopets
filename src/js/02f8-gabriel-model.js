@@ -349,6 +349,7 @@ const GABRIEL_GL = (() => {
   const LW = norm([-0.45, 0.42, 0.8]), SBW = norm([-0.3, -0.2, 0.92]), RIMW = norm([0.65, -0.62, 0.42]), PXW = [1, 0, 0], PYW = [0, SE, -CE], PDW = [0, CE, SE], UPW = [0, 0, 1];
   const RIMC = [1.25, 0.82, 1.05], AMBC = [1.05, 1.0, 1.04], OUTC = [0.06, 0.03, 0.06], GLCAP = 1600;
   const RBN = []; let NRB = 0, NRE = 0;   // (the ribbons this pass: their centrelines)
+  const RFL = { v: [0, 0, 0], t: 0, k: 1, low: false };   // (v531 GP: the body's motion and the flow's strength this pass)
   function solve0(S, X0, Y0, size, opts, put, spec, lod) {
     opts = opts || {}; const k = kOf(S), K = size / HEIGHT[k], tile = opts.tile || size / 2.6, still = !!opts.still, low = !!(S.lowFx || lowFx() || opts.low);
     let st = S._gb || (S._gb = {}); const t = num(S.t, 0); let dt = st.t == null || still ? 0 : t - st.t; if (!(dt >= 0) || dt > 0.5) { if (st.t != null && !still) { S._gb = st = {}; } dt = 0; } dt = min(dt, 0.1);
@@ -376,6 +377,9 @@ const GABRIEL_GL = (() => {
     const scrO = (p, o2) => { const s2 = scr(p); o2.x = s2[0]; o2.y = s2[1]; return o2; };
     const Ry0 = rz(-yaw), w2b = p => mv(Ry0, p), b2w = p => mv(Rroot, p);   // (world-aligned model units <-> body frame)
     const tiles = p => { const w = b2w(p); return [w[0] / xT, w[1] / yT, w[2] / zT]; };
+    /* (v531 GP) the body's own motion for the ribbons' flow: its world velocity (S.velX / velY, tiles/s, optional) in the body frame
+       (model units/s) with the climb, smoothed a little so a step in the steering never snaps a ribbon */
+    { const vw = w2b([num(S.velX, 0) * xT, num(S.velY, 0) * yT, 0]), vk = dt > 0 ? min(1, dt * 10) : 1, VB = st.vB || (st.vB = [0, 0, 0]); VB[0] += (vw[0] - VB[0]) * vk; VB[1] += (vw[1] - VB[1]) * vk; VB[2] += (vw[2] + flyV - VB[2]) * vk; RFL.v = VB; RFL.t = t; RFL.k = 0.6 + 0.6 * cl(num(S.ribbons, 0.5)); RFL.low = low; }
         /* ---- the torso ---- */
     put('torso', null, Mb, BP([0, 0, 0]), 1, { d0: 0.5 }, [0.35, 0.55]);
     out.body = scrO(BP([0, 0, 15]), out.body || {}); out.body.r = 8 * K; out.shadow = scrO([0.3, 0, 0], out.shadow || {}); out.shadow.r = 6.5 * K * (1 - 0.4 * air); out.flyH = fly / zT;
@@ -621,17 +625,25 @@ const GABRIEL_GL = (() => {
     }
     /* a ribbon: root, a path f(u) (offsets from the root, body frame), width w, its taper, silk or light; returns its end */
     function ribbonPath(root, f, w, taper, silk, key, d0, glow) {
-      const pool = silk ? 'ribS' : 'ribE', ix = silk ? NRB++ : NRE++; const lagS = st[key] || (st[key] = { x: 0, y: 0 }); if (dt > 0) { lagS.x += (-(flyV * 0.08 + yrs * 0.5) - lagS.x) * min(1, dt * 3); }
-      RBN.push({ pool, ix, root, f, w, taper, lag: lagS.x, view: w2b([0, CE, SE]) });
+      const pool = silk ? 'ribS' : 'ribE', ix = silk ? NRB++ : NRE++; const lagS = st[key] || (st[key] = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ph: hash(key.length * 7.3 + key.charCodeAt(key.length - 1)) * TAU });
+      /* (v531 GP) the flow: an underdamped spring per ribbon (it trails behind the body's motion, swings past and back when it turns or
+         stops), the yaw's sideways pull as before; capped. Its offset grows along the ribbon (u^1.5), and a travelling flutter of two
+         harmonics runs down it, stronger with the motion */
+      if (dt > 0) { const V = RFL.v, K = 16, C = 3.4, dk = min(dt, 0.05); let tx = -V[0] * 0.16, ty = -V[1] * 0.16 - (flyV * 0.08 + yrs * 0.5) * 3, tz = -V[2] * 0.12; const tl = hypot(tx, ty, tz), cap = 10; if (tl > cap) { tx *= cap / tl; ty *= cap / tl; tz *= cap / tl; }
+        lagS.vx += (K * (tx - lagS.x) - C * lagS.vx) * dk; lagS.vy += (K * (ty - lagS.y) - C * lagS.vy) * dk; lagS.vz += (K * (tz - lagS.z) - C * lagS.vz) * dk; lagS.x += lagS.vx * dk; lagS.y += lagS.vy * dk; lagS.z += lagS.vz * dk;
+        const l2 = hypot(lagS.x, lagS.y, lagS.z); if (l2 > 13) { const q = 13 / l2; lagS.x *= q; lagS.y *= q; lagS.z *= q; } }
+      const sp = hypot(RFL.v[0], RFL.v[1]), fA = (RFL.low ? 0.6 : 1) * RFL.k * (silk ? 1.0 : 0.55) * (0.7 + min(1.2, sp * 0.03)), ph = lagS.ph, tt = RFL.t, LX = lagS.x, LY = lagS.y, LZ = lagS.z;
+      const off = u => { const e = pow(u, 1.5), q = pow(u, 1.3) * fA; return [LX * e + q * 0.35 * sin(u * 4.3 - tt * 2.2 + ph * 0.7), LY * e + q * (sin(u * 7 - tt * 3.1 + ph) + 0.4 * sin(u * 13 - tt * 5.3 + ph * 1.7)), LZ * e + q * 0.7 * sin(u * 5.5 - tt * 2.6 + ph + 1)]; };
+      RBN.push({ pool, ix, root, f, w, taper, off, view: w2b([0, CE, SE]) });
       put(pool, ix, I3, [0, 0, 0], 1, { d0, glow, alpha: 0.99, rib: RBN.length - 1, noInk: 1 }, [0.55, 0.75]);
-      return add(root, f(1));
+      return add(root, add(f(1), off(1)));
     }
   }
   const angD = (a, b) => { let d = (a - b) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
   /* rewrite a ribbon's strip along its path (body frame), facing the viewer as much as it can */
   function buildRibbon(mesh, R, N) {
     const P = mesh.pos, Nr = mesh.nrm; let cx = 0, cy = 0, cz = 0, rr = 0; const pts = [];
-    for (let i = 0; i <= N; i++) { const u = i / N, o = R.f(u); pts.push(add(R.root, add(o, [0, R.lag * 3 * u * u, 0]))); }
+    for (let i = 0; i <= N; i++) { const u = i / N, o = R.f(u); pts.push(add(R.root, add(o, R.off ? R.off(u) : [0, (R.lag || 0) * 3 * u * u, 0]))); }
     for (let i = 0; i <= N; i++) { const p = pts[i], T = norm(sub(pts[min(N, i + 1)], pts[max(0, i - 1)])); let sd = cross(T, R.view); if (len(sd) < 1e-4) sd = cross(T, [0, 0, 1]); sd = norm(sd); const nn = cross(sd, T), w = R.w * R.taper(i / N);
       for (let j = 0; j <= 2; j++) { const q = (j - 1) * w, vi = (j * (N + 1) + i) * 3, x = p[0] + sd[0] * q + nn[0] * (j === 1 ? 0.04 : 0), y = p[1] + sd[1] * q + nn[1] * (j === 1 ? 0.04 : 0), z = p[2] + sd[2] * q + nn[2] * (j === 1 ? 0.04 : 0);
         P[vi] = x; P[vi + 1] = y; P[vi + 2] = z; Nr[vi] = nn[0]; Nr[vi + 1] = nn[1]; Nr[vi + 2] = nn[2]; cx += x; cy += y; cz += z; } }

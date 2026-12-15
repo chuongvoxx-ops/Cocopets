@@ -67,7 +67,7 @@ const VIRGO_BOSS = (() => {
       chill: 0, freeze: 0, stun: 0, kbx: 0, kby: 0, atkCd: 0, mv: 2, hitSq: 0, ph: 0, wob: 0, face: 1, step: 0, flank: 0, still: true, landed: true, noTouch: true };
     const G = GLR(); let P = {}; try { P = G && G.idle ? G.idle(7, 0) : {}; } catch (e) { P = {}; }
     P.evo = 7; P.enter = 0; P.fly = TUNE.fly; P.orHandL = { open: 0, g: 'rest' }; P.orHandR = { open: 0, g: 'rest' }; P.orHead = P.orHead || { yaw: 0, pitch: 0, roll: 0 }; P.orTorso = P.orTorso || { lean: 0, twist: 0, bend: 0 };
-    S = { X, H, self, g, me, m, A, P, face0: P.face != null ? P.face : PI / 2, mode: 'intro', t: 0, introT: 0, phase: 1, dmgK: 1, act: null, haz: [], parts: [], objs: [], idleT: 2.0, last: '', lastM: hp, lastG: null,
+    S = { X, H, self, g, me, m, A, P, face0: P.face != null ? P.face : PI / 2, mode: 'intro', t: 0, introT: 0, phase: 1, dmgK: 1, act: null, haz: [], parts: [], fx: [], objs: [], idleT: 2.0, last: '', lastM: hp, lastG: null,
       eden: null, edenN: 0, vuln: null, trans: null, dead: null, healAcc: 0, healCd: 0, cine: false,
       B: { at: 0, fly: TUNE.fly, flyT: TUNE.fly, face: P.face != null ? P.face : PI / 2, pose: 'rest', poseT: 0, cast: 0, cry: 0, glow: 0, obs: 1, A: null, vx: 0, vy: 0, orb: Math.random() * TAU },
       stat: { t0: g.t, dmgIn: 0, hits: {}, eden: [], phaseAt: {}, healed: 0, broke: 0, arrived: 0 } };
@@ -117,7 +117,7 @@ const VIRGO_BOSS = (() => {
     if (S.mode !== 'intro' && S.mode !== 'dead') { S.healAcc += took; S.healCd -= da;
       if (S.healAcc > m.maxhp / TUNE.bars * TUNE.heal && S.healCd <= 0) { S.healAcc = 0; S.healCd = TUNE.healCd; const an = Math.random() * TAU; try { S.X.drop('hp', m.x + Math.cos(an) * (m.r + 0.8), m.y + Math.sin(an) * (m.r + 0.8)); } catch (e) {} } }
     S.lastM = m.hp;
-    hazTick(da); partTick(da); moveTick(da); poseTick(dt);
+    hazTick(da); partTick(da); fxTick(da); moveTick(da); poseTick(dt);
     for (const o of S.objs) { o.x = m.x; o.y = m.y; }
     if (S.cine) g.cineT = Math.max(g.cineT || 0, 0.05);
   }
@@ -179,14 +179,14 @@ const VIRGO_BOSS = (() => {
   function hazTick(da) {
     const me = S.me, pr = (me.r || 0.3) * 0.5;
     for (let i = S.haz.length - 1; i >= 0; i--) { const h = S.haz[i], t0 = h.t; h.t += da; const on = h.t >= h.tell && h.t <= h.tell + h.act;
-      if (t0 < h.tell && h.t >= h.tell) { if (h.kind === 'disc' || h.kind === 'cage' || h.kind === 'sector') { cue.strike(); S.X.shake(h.kind === 'sector' ? 8 : 5, 0.3); } }
+      if (t0 < h.tell && h.t >= h.tell) { S.B.kick = 1; S.B.kickT = S.B.at; onStrike(h); } if (t0 < h.tell && h.t >= h.tell) { if (h.kind === 'disc' || h.kind === 'cage' || h.kind === 'sector') { cue.strike(); S.X.shake(h.kind === 'sector' ? 8 : 5, 0.3); } }
       if (on && !h.done && !me.dead) { let hit = false;
         if (h.kind === 'blade') { bez(h, cl((h.t - h.tell) / h.act), TMP); h.bx = TMP.x; h.by = TMP.y; hit = Math.hypot(me.x - TMP.x, me.y - TMP.y) < h.r + pr; }
         else if (h.kind === 'disc' || h.kind === 'cage') hit = Math.hypot(me.x - h.x, me.y - h.y) < h.R + pr;
         else if (h.kind === 'ring') { const r = lerp(h.r0, h.r1, cl((h.t - h.tell) / h.act)); hit = Math.abs(Math.hypot(me.x - h.x, me.y - h.y) - r) < h.w + pr; }
         else if (h.kind === 'sector') hit = inSector(h.mask, me.x, me.y);
         if (hit) { h.done = true; if (hurt(h.k, h.src, h.o) && h.kind === 'cage') me.chill = Math.max(me.chill || 0, TUNE.cage.chill); } }
-      if (h.kind === 'blade' && h.t >= h.tell) { bez(h, cl((h.t - h.tell) / h.act), TMP); h.bx = TMP.x; h.by = TMP.y; }
+      if (h.kind === 'blade' && h.t >= h.tell) { bez(h, cl((h.t - h.tell) / h.act), TMP); h.bx = TMP.x; h.by = TMP.y; if (h.t <= h.tell + h.act && da > 0) bladeFx(h, da); }
       if (h.t > h.tell + h.act + h.fade) S.haz.splice(i, 1); }
   }
   // the eight petals of the sanctum's floor: 0 east, clockwise on the screen (2 south, 4 west, 6 north), each 45 degrees
@@ -205,7 +205,7 @@ const VIRGO_BOSS = (() => {
   function edenTick(da) {
     const E = S.eden, C = TUNE.eden; E.t += da; const m = S.m;
     // Gabriel rises to the heart of the sanctum
-    const k = Math.min(1, da * 2.5); m.x += (AR.cx - m.x) * k; m.y += (AR.cy - 0.5 - m.y) * k; S.B.flyT = 1.0;
+    S.B.flyT = 1.0;   // (v531 GP: moveTick steers it there)
     for (const w of E.waves) if (!w.spawned && E.t >= w.at) { w.spawned = true; haz({ kind: 'sector', x: AR.cx, y: AR.cy, mask: w.mask, safe: w.safe, tell: w.tell, act: C.act, k: C.k, src: 'eden' }); cue.tell(); }
     if (E.t >= E.endT) { const clean = S.stat.dmgIn === E.hits0; S.stat.eden.push(clean ? 'clean' : 'hit'); S.eden = null; S.mode = 'fight'; S.B.pose = 'rest'; S.B.flyT = 0.0;
       S.vuln = { t: 0, dur: C.expose }; S.idleT = C.expose + 0.8; cue.pass(); S.X.banner('GABRIEL FALTERS', 'The Oracle is exposed: strike!', COL.white, 2.0, true);
@@ -222,42 +222,100 @@ const VIRGO_BOSS = (() => {
   function partTick(da) {
     const bm = S.m;
     for (let i = S.parts.length - 1; i >= 0; i--) { const P = S.parts[i], m = P.m; P.t += da;
-      if (!m || m.dead || m.hp <= 0) { S.stat.broke++; try { S.X.sparks(P.x, P.y, COL.rose, 14); } catch (e) {} cue.bell(1.5); dropPart(P); continue; }
+      if (!m || m.dead || m.hp <= 0) { S.stat.broke++; try { S.X.sparks(P.x, P.y, COL.rose, 14); } catch (e) {} burst(P.x, P.y, 0.9, 16, 3.5, { hk: 0.6, up: 2.4 }); cue.bell(1.5); dropPart(P); continue; }
       const u = cl(P.t / P.fly), r = P.r0 * (1 - u * u), a = P.a + P.t * 0.5; P.x = bm.x + Math.cos(a) * r; P.y = bm.y + Math.sin(a) * r * 0.8; m.x = P.x; m.y = P.y;
       if (u >= 1) { const n = Math.round(bm.maxhp * TUNE.bloom.heal); bm.hp = Math.min(bm.maxhp, bm.hp + n); S.lastM = bm.hp; S.stat.healed += n; S.stat.arrived++; try { S.X.text(bm.x, bm.y - 3, '+' + n, COL.rose, 14); } catch (e) {} note(784, 0.6, 'sine', 0.05); dropPart(P); } }
   }
 
-  /* ---- movement: it hovers at a distance from the pet, circling it slowly, inside the sanctum; still while it casts ---- */
+  /* ---- (v531 GP) movement: steered, never set. It keeps a velocity and turns it toward where it wants to be (an orbit round the pet whose
+     radius breathes, a slow figure-eight drift on top), so every path curves; now and then between blows it swoops round to another side
+     (a faster sweep, a shorter radius); while it casts or lies exposed it drifts on the spot instead of freezing; in Eden Reborn it glides
+     to the sanctum's heart ---- */
   function moveTick(da) {
-    const m = S.m, me = S.me, B = S.B; if (S.mode === 'eden' || S.mode === 'dead' || S.mode === 'intro') { B.vx = B.vy = 0; return; }
-    B.orb += da * 0.25 * (S.phase >= 3 ? 1.4 : 1);
-    const want = clampA({ x: me.x + Math.cos(B.orb) * TUNE.keep, y: me.y - Math.abs(Math.sin(B.orb)) * TUNE.keep * 0.9 - 0.8 }, 2.0);
-    const still = (S.act && S.act.kind !== 'bloom') || S.vuln || S.mode === 'trans'; const sp = still ? 0 : TUNE.spd[S.phase - 1];
-    const dx = want.x - m.x, dy = want.y - m.y, d = Math.hypot(dx, dy); if (d > 0.05 && sp > 0) { const s = Math.min(d, sp * da); m.x += dx / d * s; m.y += dy / d * s; B.vx = dx / d * sp; B.vy = dy / d * sp; } else B.vx = B.vy = 0;
-    if (!S.vuln) B.flyT = TUNE.fly;
+    const m = S.m, me = S.me, B = S.B, ph = S.phase, mode = S.mode; if (!(da > 0)) return;
+    B.wt = (B.wt || 0) + da; if (B.dir == null) { B.dir = 1; B.o0 = Math.random() * TAU; }
+    const w = B.wt, drx = 0.6 * Math.sin(w * 0.53 + B.o0) + 0.2 * Math.sin(w * 1.37), dry = 0.38 * Math.sin(w * 1.06 + B.o0 * 2) + 0.12 * Math.sin(w * 2.1);
+    let gx, gy, vmax, acc = 2.0;
+    if (mode === 'eden') { gx = AR.cx + drx * 0.3; gy = AR.cy - 0.5 + dry * 0.3; vmax = 4.5; acc = 2.6; B.hold = null; }
+    else if (mode === 'intro' || mode === 'dead') { if (!B.home) B.home = { x: m.x, y: m.y }; gx = B.home.x + drx * 0.5; gy = B.home.y + dry * 0.5; vmax = 0.9; acc = 1.5; }
+    else {
+      const still = (S.act && S.act.kind !== 'bloom') || S.vuln || mode === 'trans';
+      if (still) { if (!B.hold) B.hold = { x: m.x, y: m.y }; gx = B.hold.x + drx; gy = B.hold.y + dry; vmax = 1.0; acc = 1.6; }
+      else { B.hold = null; B.swT = (B.swT == null ? 3.5 : B.swT) - da;
+        if (B.swT <= 0 && !S.act) { if (Math.random() < 0.35) B.dir = -B.dir; B.orbT = B.orb + B.dir * (1.3 + Math.random() * 1.2); B.swT = [7, 5.5, 4.2][ph - 1] * (0.7 + Math.random() * 0.6); B.swoop = 1.8; }
+        if (B.orbT != null) { const d = B.orbT - B.orb; B.orb += Math.sign(d) * Math.min(Math.abs(d), da * 1.15); if (Math.abs(d) < 0.04) B.orbT = null; } else B.orb += da * 0.25 * (ph >= 3 ? 1.4 : 1) * B.dir;
+        B.swoop = Math.max(0, (B.swoop || 0) - da);
+        const R = TUNE.keep * (1 + 0.16 * Math.sin(w * 0.37) + 0.07 * Math.sin(w * 0.91 + 1)) * (B.swoop > 0 ? 0.8 : 1);
+        const q = clampA({ x: me.x + Math.cos(B.orb) * R + drx, y: me.y - Math.abs(Math.sin(B.orb)) * R * 0.9 - 0.8 + dry }, 2.0); gx = q.x; gy = q.y;
+        vmax = TUNE.spd[ph - 1] * (B.swoop > 0 ? 2.1 : 1.3); }
+    }
+    const dx = gx - m.x, dy = gy - m.y, d = Math.hypot(dx, dy), want = Math.min(vmax, d * 1.5), k = 1 - Math.exp(-acc * da);
+    B.vx += ((d > 0.01 ? dx / d * want : 0) - B.vx) * k; B.vy += ((d > 0.01 ? dy / d * want : 0) - B.vy) * k;
+    m.x += B.vx * da; m.y += B.vy * da;
+    if (mode === 'fight' || mode === 'trans') { const p = clampA({ x: m.x, y: m.y }, 2.0); m.x = p.x; m.y = p.y; }
+    if (!S.vuln && mode !== 'eden' && mode !== 'dead') B.flyT = TUNE.fly;
   }
 
-  /* ---- the pose: GABRIEL_GL's own fields (02f8), set from the fight's state ---- */
+  /* ---- the pose: GABRIEL_GL's own fields (02f8), set from the fight's state. (v531 GP) As alive as the summoned Anima's (20g7 poseOf):
+     its own wingbeat rhythm (quick and strong as a blow winds up, deep while it sweeps, held in a glide, never metronomic), a kick on every
+     strike and a damped settle after it, the bank from its turns, the tail on a spring that swings past and back, the head following the
+     pet a beat late, the neck and the Oracle breathing, the Oracle leaning with the bank, the ribbons stronger with the motion ---- */
+  const bump = (t, a, b, c, d) => sstep(a, b, t) * (1 - sstep(c, d, t)), exk = (r, dt) => 1 - Math.exp(-r * dt);
+  const faceTo = (an) => PI / 2 + Math.max(-1.05, Math.min(1.05, angD(an, PI / 2) * 0.6));
   function poseTick(dt) {
-    const P = S.P, B = S.B, m = S.m, me = S.me, t = B.at, mode = S.mode;
-    B.fly += (B.flyT - B.fly) * Math.min(1, dt * 2.0); B.cry = Math.max(0, B.cry - dt * 0.8);
-    const lookA = me.dead ? PI / 2 : Math.atan2(me.y - m.y, me.x - m.x); const face = S.face0 + Math.max(-0.6, Math.min(0.6, angD(lookA, PI / 2) * 0.45));
-    B.face += angD(face, B.face) * Math.min(1, dt * 3);
+    const P = S.P, B = S.B, m = S.m, me = S.me, t = B.at, mode = S.mode, d1 = Math.max(dt, 1e-3);
+    B.cry = Math.max(0, B.cry - dt * 0.8);
+    const sp = Math.hypot(B.vx, B.vy), hd = Math.atan2(B.vy, B.vx);
+    // the beats of a blow: the wind-up before the nearest hazard strikes, the kick as it does, the settle after
+    let rem = 9; for (const h of S.haz) { if (h.t < 0 || h.t > h.tell) continue; rem = Math.min(rem, h.tell - h.t); }
+    const wuT = mode === 'fight' && S.act ? sstep(0.6, 0.1, rem) : 0; B.wu = (B.wu || 0) + (wuT - (B.wu || 0)) * exk(8, dt); const wu = B.wu;
+    B.kick = Math.max(0, (B.kick || 0) - dt * 2.5); B.st = (B.st || 0) + dt; const fo = B.kickT != null ? Math.exp(-(t - B.kickT) * 3.2) * Math.sin((t - B.kickT) * 8) : 0;
+    // the turns: the bank, the sideways pull, the tail's spring
+    const tr = sp > 0.5 && B.hd != null ? Math.max(-4, Math.min(4, -angD(hd, B.hd) / d1)) : 0; B.trS = (B.trS || 0) + (tr - (B.trS || 0)) * exk(6, dt); if (sp > 0.3) B.hd = hd;
+    const bk = Math.max(-1, Math.min(1, B.trS * 0.62 * Math.min(1, sp / 2.5) + 0.12 * Math.sin(t * 0.41))); B.bank = (B.bank || 0) + (bk - (B.bank || 0)) * exk(4, dt);
+    const ax = (B.vx - (B.pvx || 0)) / d1; B.pvx = B.vx; B.axs = (B.axs || 0) + (ax - (B.axs || 0)) * exk(6, dt);
+    { const tg = Math.max(-1, Math.min(1, -0.7 * B.bank - 0.06 * B.axs)), k2 = Math.min(dt, 0.04); B.tsV = (B.tsV || 0) + (30 * (tg - (B.tsw || 0)) - 5 * (B.tsV || 0)) * k2; B.tsw = (B.tsw || 0) + B.tsV * k2; }
+    const bank = Math.max(-1, Math.min(1, B.bank - 0.012 * B.axs));
+    // the height: its hover, a slow breathing bob, a dip as a blow winds up and a lift as it strikes; the climb and dive it shows
+    const flyW = B.flyT + (B.flyT > 0.2 ? 0.07 * Math.sin(t * 1.1) + 0.04 * Math.sin(t * 2.3 + 1) - 0.08 * wu + 0.1 * Math.max(0, fo) : 0);
+    const f0 = B.fly; B.fly += (flyW - B.fly) * Math.min(1, dt * 2.0); const flyV = (B.fly - f0) / d1; B.flyVs = (B.flyVs || 0) + (flyV - (B.flyVs || 0)) * exk(5, dt);
+    const air = cl(B.fly / 0.25), speed = air * cl(sp / 3), cruise = air * cl((sp - 1.4) / 2.2) * (1 - cl(B.flyVs * 4));
+    B.glT = sp > 2.2 && B.axs * B.vx < 0 ? 1 : 0; B.glS = (B.glS || 0) + (B.glT - (B.glS || 0)) * exk(3, dt); const glide = B.glS * air;
+    // the wingbeat: its own phase, quicker winding up and in the later phases, slow and deep sweeping, stilled in a glide; a drift of its rate
+    const rv = 1 + 0.08 * Math.sin(B.st * 0.71) + 0.06 * Math.sin(B.st * 1.93 + 1);
+    B.ph = (B.ph || 0) + dt * TAU * (0.5 + 0.12 * S.phase + 0.6 * wu + 0.5 * cl(B.flyVs * 3)) * rv * (1 - 0.3 * cruise) * (1 - 0.75 * glide) * (0.4 + 0.6 * air);
+    const wingBeat = air * (0.45 + 0.4 * wu + 0.3 * cruise + 0.1 * S.phase) * (1 - glide);
+    // where it looks: the pet, a beat late
+    const L = B.lk || (B.lk = { x: me.x, y: me.y }), lk2 = exk(3.5, dt); L.x += (me.x - L.x) * lk2; L.y += (me.y - L.y) * lk2;
+    const lookA = me.dead ? PI / 2 : Math.atan2(L.y - m.y, L.x - m.x);
+    const faceT = sp > 1.6 && !S.act && mode === 'fight' ? PI / 2 + Math.max(-1.1, Math.min(1.1, angD(hd, PI / 2) * 0.55)) * 0.6 + (faceTo(lookA) - PI / 2) * 0.4 : faceTo(lookA);
+    B.face += angD(faceT, B.face) * exk(3, dt);
     const enter = mode === 'intro' ? sstep(0.4, 3.4, S.introT) : 1, dis = mode === 'dead' && S.dead ? sstep(DEF.diss, DEF.diss + 3.0, S.dead.t) : 0;
     const exposed = S.vuln ? sstep(0, 0.4, S.vuln.t) * (1 - sstep(S.vuln.dur - 0.5, S.vuln.dur, S.vuln.t)) : 0;
     const pose = mode === 'dead' ? (S.dead.t < DEF.bind ? 'raise2' : 'pray') : mode === 'trans' ? 'spread' : exposed > 0.3 ? 'rest' : B.pose;
     P.t = t; P.evo = 7; P.lowFx = lowFx(); P.face = B.face; P.fly = B.fly * (1 - 0.8 * exposed); P.enter = enter; P.dissolve = dis; P.alpha = 1;
+    P.velX = B.vx; P.velY = B.vy; P.speed = speed; P.glide = glide; P.dive = Math.max(-1, Math.min(1, -B.flyVs * 2.2 * air - 0.35 * wu + 0.45 * fo)); P.bank = bank; P.legsFold = null;
     P.orPose = pose; P.orPoseMix = 1; P.orSide = me.x < m.x ? 'L' : 'R';
     P.wingShape = mode === 'eden' ? 'ult' : pose === 'cast' || pose === 'raise2' ? 'attack' : mode === 'dead' && S.dead.t > DEF.fold ? 'heart' : exposed > 0.3 ? 'fold' : 'full';
-    P.wing = 1; P.beat = t * (1.6 + 0.3 * S.phase); P.wingBeat = null;
-    P.haloSpin = 0.6 + 0.4 * S.phase + (mode === 'eden' ? 2 : 0); P.haloGlow = 0.4 + 0.2 * S.phase + B.cast * 0.3; P.haloScale = 1 + (mode === 'eden' ? 0.25 : 0);
+    P.wing = Math.min(1, 0.86 + 0.1 * air + 0.04 * Math.sin(t * 0.83) + 0.1 * wu); P.beat = 0; P.wingPhase = B.fly > 0.06 ? B.ph : null; P.wingBeat = wingBeat; P.wingKick = B.kick; P.wingPulse = Math.max(0.6 * wu, Math.max(0, fo) * 0.8);
+    P.look = L; P.neck = Math.max(0, Math.min(1, 0.45 + 0.08 * Math.sin(t * 1.5 + 1) - 0.18 * wu + 0.25 * Math.min(1, Math.max(0, fo)) + 0.2 * B.cry));
+    P.headYaw = 0.1 * Math.sin(t * 0.57) + 0.05 * Math.sin(t * 1.31); P.headPitch = 0.06 * Math.sin(t * 0.77 + 2) - 0.12 * wu;
+    P.tailSwish = Math.max(-1, Math.min(1, B.tsw + 0.22 * Math.sin(t * 1.3) + 0.1 * Math.sin(t * 2.9 + 1)));
+    P.tailSpread = Math.min(1, 0.35 + 0.35 * B.cast + 0.2 * wu + 0.25 * cl(B.flyVs * 3) - 0.15 * cruise + 0.12 * Math.sin(t * 0.7) + (mode === 'eden' ? 0.4 : 0));
+    P.haloSpin = 0.6 + 0.4 * S.phase + (mode === 'eden' ? 2 : 0) + 1.5 * wu; P.haloGlow = 0.4 + 0.2 * S.phase + B.cast * 0.3; P.haloScale = 1 + (mode === 'eden' ? 0.25 : 0);
     P.heartPulse = 0.5 + 0.5 * Math.sin(t * (2.2 + S.phase * 0.6)); P.heartGlow = 0.3 + 0.25 * S.phase; P.orGlow = 0.3 + 0.5 * B.cast + (mode === 'eden' ? 0.5 : 0);
-    P.cry = B.cry; P.beakOpen = B.cry * 0.8; P.orStruggle = exposed + (mode === 'trans' ? 0.6 : 0);
+    P.cry = B.cry; P.beakOpen = Math.max(B.cry * 0.8, 0.3 * Math.max(0, fo)); P.orStruggle = exposed + (mode === 'trans' ? 0.6 : 0) + 0.25 * wu;
     P.restraintsOpen = mode === 'dead' ? sstep(DEF.bind - 0.4, DEF.bind + 0.6, S.dead.t) : S.phase >= 3 ? 0.65 : S.phase >= 2 ? 0.3 : 0;
-    P.wristOpen = P.restraintsOpen; P.crownOpen = S.phase >= 3 || mode === 'eden' ? 1 : 0.2; P.ribbons = 0.5 + 0.3 * S.phase / 3;
+    P.wristOpen = P.restraintsOpen; P.crownOpen = S.phase >= 3 || mode === 'eden' ? 1 : 0.2;
+    P.ribbons = Math.min(1, 0.55 + 0.1 * S.phase + 0.3 * speed + 0.2 * Math.abs(bank) + 0.08 * Math.sin(t * 0.9));
+    // the Oracle breathes, leans with the bank (swung out as a turn begins, then into it), its head kept level
+    const OT = P.orTorso || (P.orTorso = { lean: 0, twist: 0, bend: 0 }), OH = P.orHead || (P.orHead = { yaw: 0, pitch: 0, roll: 0 });
+    B.bkS = (B.bkS || 0) + (bank - (B.bkS || 0)) * exk(2.2, dt);
+    OT.lean = 0.035 * Math.sin(t * 1.4) - 0.08 * wu + 0.06 * Math.min(1, Math.max(0, fo)) + 0.1 * Math.max(0, P.dive); OT.twist = 0.05 * Math.sin(t * 0.6) + 0.12 * B.bkS; OT.bend = 0.03 * Math.sin(t * 0.9 + 2) + 0.25 * B.bkS + 0.35 * (B.bkS - bank);
+    OH.roll = 0.04 * Math.sin(t * 0.8) - 0.3 * bank; OH.yaw = 0.22 * Math.sin(t * 0.37); OH.pitch = 0.08 * Math.sin(t * 0.6) + (pose === 'pray' ? -0.4 : 0);
     if (P.orHandL) { P.orHandL.open = pose === 'rest' ? 0 : 1; P.orHandL.g = pose === 'cast' ? 'cast' : pose === 'pray' ? 'prayer' : pose === 'rest' ? 'rest' : 'open'; }
     if (P.orHandR) { P.orHandR.open = P.orHandL ? P.orHandL.open : 0; P.orHandR.g = P.orHandL ? P.orHandL.g : 'rest'; }
-    if (P.petals) for (let i = 0; i < P.petals.length; i++) { const q = P.petals[i]; q.open = mode === 'eden' ? 1 : 0.3 + 0.2 * S.phase; q.glow = 0.3 + 0.2 * S.phase + (mode === 'eden' ? 0.4 : 0); }
+    if (P.petals) for (let i = 0; i < P.petals.length; i++) { const q = P.petals[i]; q.open = mode === 'eden' ? 1 : 0.3 + 0.2 * S.phase + 0.3 * Math.max(0, Math.sin(t * 1.7 - i * 0.52)) * wu; q.glow = 0.3 + 0.2 * S.phase + (mode === 'eden' ? 0.4 : 0) + 0.4 * wu; }
     P.x = m.x; P.y = m.y;
   }
 
@@ -327,7 +385,7 @@ const VIRGO_BOSS = (() => {
   function lanePath(c, h) { c.beginPath(); c.moveTo(sx(h.x0), sy(h.y0)); c.quadraticCurveTo(sx(h.cx), sy(h.cy), sx(h.x1), sy(h.y1)); }
   function pie(c, i, R) { const X0 = sx(AR.cx), Y0 = sy(AR.cy), a0 = i * PI / 4 - PI / 8; c.beginPath(); c.moveTo(X0, Y0); c.arc(X0, Y0, R, a0, a0 + PI / 4); c.closePath(); }
   // the ground: every tell, drawn exactly as it strikes (2D shapes, with the GPU's glow over them where it runs)
-  function drawGroundLayer(c) {
+  function drawGround2D(c) {
     const T = Tz(), lo = lowFx(), F = gpu() ? NMv().FGFX : null, FX = FXP();
     // the sanctum's ring of petals (faint; bright during Eden Reborn)
     { const X0 = sx(AR.cx), Y0 = sy(AR.cy), R = AR.R * T, ek = S.mode === 'eden' ? 1 : 0.25; c.save(); c.strokeStyle = hexA(COL.gold, 0.25 + 0.35 * ek); c.lineWidth = 2; c.beginPath(); c.arc(X0, Y0, R, 0, TAU); c.stroke();
@@ -353,15 +411,14 @@ const VIRGO_BOSS = (() => {
   // the body: the Anima's own model (GABRIEL_GL), or its 2D art without the GPU
   function drawBodyLayer(c) {
     const B = S.B, m = S.m, me = S.me, T = Tz(), X0 = sx(m.x), Y0 = sy(m.y), size = T * TUNE.size, G = GLR(), P = S.P;
-    const bb = B.A && B.A.bb, ps = { x: sx(me.x), y: sy(me.y) }, behind = bb && me.y < m.y + 0.3 && ps.x > bb[0] + 10 && ps.x < bb[2] - 10 && ps.y > bb[1] && ps.y < bb[3];
-    B.obs += ((behind ? 0.42 : 1) - B.obs) * 0.15; const al = B.obs * (S.mode === 'intro' ? sstep(0.2, 2.0, S.introT) : 1);
+    const al = S.mode === 'intro' ? sstep(0.2, 2.0, S.introT) : 1;   // (v531 GP: never see-through when the pet comes near; the intro's fade-in alone)
     c.save(); c.globalAlpha = 0.28 * al * (1 - (P.dissolve || 0)); c.fillStyle = '#2A1030'; c.beginPath(); c.ellipse(X0, Y0 + T * 0.1, T * 1.6, T * 0.45, 0, 0, TAU); c.fill(); c.restore();
     if (G && glOn()) { let r = null; try { r = G.draw(c, X0, Y0, size, P, { tile: T, alpha: al }); } catch (e) { r = null; } if (r) { S.glN = (S.glN || 0) + 1; B.A = r; if (gpu() && G.lights) { try { G.lights(c, r, P, al); } catch (e) {} } return; } }
     try { if (G && G.solve) B.A = G.solve(X0, Y0, size, P, { tile: T }); } catch (e) {}
     c.save(); try { AnimaArt.draw(c, 'virgo', 3, X0, Y0 - B.fly * T * 1.2, size, B.at, { alpha: al * (1 - (P.dissolve || 0)), aura: false }); } catch (e) {} c.restore();
   }
   // the air: the blades in flight, the spears' fall, the cages' walls, the crystal hearts, Eden's light, the defeat's light
-  function drawSkyLayer(c) {
+  function drawSky2D(c) {
     const T = Tz(), F = gpu() ? NMv().FGFX : null, FX = FXP(), lo = lowFx(), t = S.t;
     const Q = F ? F.begin(c, null) : null;
     for (const h of S.haz) { if (h.t < 0) continue;
@@ -377,6 +434,140 @@ const VIRGO_BOSS = (() => {
       if (S.mode === 'dead' && S.dead) { const D = S.dead, m = S.m, u = sstep(DEF.diss, DEF.text, D.t), k = 1 - sstep(DEF.win - 1.5, DEF.win, D.t); if (D.t > DEF.diss) { Q.glow(sx(m.x), sy(m.y) - T * 3, T * (2 + 3 * u), COL.pearl, 0.5 * k); if (FX) FX.seal(Q, sx(m.x), sy(m.y) - T * 3, T * (1.2 + u), u, D.t * 0.3, 0.6 * k, 1); } }
       F.flush(c); }
   }
+
+  /* ================= (v531 GP) the blows in light, on the GPU (the shared painter 20k6h) at the pink ults' level =================
+     Built from the pink moves' own pieces (20k4b LU1: the candy heart kind 41, hearts of light 44 / 48, stars of light 50, strips of light)
+     and Gabriel's (20g7 FXP: the crystal heart 690, the seal 694, the pillar 695, the dome 697). Every tell still shows the exact hit area:
+     a lane's strip is 2 x blade.r wide with bright edges, a disc's and a cage's edge is its circle, the wave's band its width, a petal its
+     slice. A small world particle list (hearts, stars, motes of pink light) carries the hits and bursts. The 2D pictures above stay for a
+     device without the painter. */
+  const PC = { rose: '#FF5CCB', candy: '#FF8FDB', mag: '#E83EAC', blush: '#FFD4EE', pearl: '#FFF4FC', gold: '#FFC86B', amber: '#FFE2A0', lav: '#D5C4FF', violet: '#C9A8FF', white: '#FFFFFF' };
+  const LU = () => (typeof globalThis !== 'undefined' && globalThis.LU1) || null;
+  const FXL = () => { const lo = lowFx(); return { n: lo ? 0.5 : 1, cap: lo ? 90 : 180 }; };
+  // the particles: k 'h' a heart (candy when c is set, else of light), 's' a star, 'm' a mote; world tiles, z its height
+  function fxAdd(k, x, y, z, vx, vy, vz, life, sz, col, o) { const L = S.fx || (S.fx = []); if (L.length >= FXL().cap) return; L.push(Object.assign({ k, x, y, z, vx, vy, vz, t: 0, life, s: sz, col, g: 0, drag: 1.6, rot: (Math.random() - 0.5) * 1.2, vr: (Math.random() - 0.5) * 3 }, o || {})); }
+  function burst(x, y, z, n, spd, o) { o = o || {}; n = Math.max(1, Math.round(n * FXL().n));
+    for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = spd * (0.4 + 0.6 * Math.random()), r = Math.random(), k = r < (o.hk == null ? 0.45 : o.hk) ? 'h' : r < 0.8 ? 's' : 'm';
+      const col = k === 'h' ? (Math.random() < 0.6 ? PC.rose : PC.candy) : k === 's' ? (Math.random() < 0.5 ? PC.pearl : (o.gold ? PC.gold : PC.blush)) : (Math.random() < 0.5 ? PC.rose : PC.pearl);
+      fxAdd(k, x, y, z, Math.cos(a) * v, Math.sin(a) * v * 0.7, (o.up == null ? 1.5 : o.up) * (0.5 + Math.random()), (o.life || 0.9) * (0.7 + 0.6 * Math.random()), (k === 'h' ? 0.22 : k === 's' ? 0.2 : 0.14) * (o.sz || 1) * (0.7 + 0.6 * Math.random()), col, { g: o.g == null ? 2.2 : o.g }); } }
+  function fxTick(da) { const L = S.fx; if (!L) return; for (let i = L.length - 1; i >= 0; i--) { const p = L[i]; p.t += da; if (p.t >= p.life) { L.splice(i, 1); continue; } const k = Math.exp(-p.drag * da); p.vx *= k; p.vy *= k; p.vz = p.vz * k - p.g * da; p.x += p.vx * da; p.y += p.vy * da; p.z = Math.max(0, p.z + p.vz * da); } }
+  // the moment a blow lands (a hazard's tell runs out): its bloom of light
+  function onStrike(h) {
+    if (h.kind === 'disc' && h.spear) { burst(h.x, h.y, 0.1, 16, 3.2, { up: 2.2, gold: 1 }); h.fl = 1; }
+    else if (h.kind === 'disc' && h.crystal) { burst(h.x, h.y, 0.6, 26, 4.2, { up: 2.6, hk: 0.6, sz: 1.2 }); h.fl = 1; }
+    else if (h.kind === 'disc') { burst(h.x, h.y, 0.1, 12, 2.8); h.fl = 1; }
+    else if (h.kind === 'cage') { for (let i = 0; i < 10; i++) { const a = i * TAU / 10; burst(h.x + Math.cos(a) * h.R, h.y + Math.sin(a) * h.R, 0.2, 1.4, 1.5, { up: 2.5 }); } burst(h.x, h.y, 0.5, 8, 2.5); }
+    else if (h.kind === 'ring') burst(h.x, h.y, 0.1, 8, 2.4);
+    else if (h.kind === 'sector') { for (let i = 0; i < 8; i++) if (h.mask & (1 << i)) { const a = i * PI / 4; for (const f of [0.4, 0.75]) burst(AR.cx + Math.cos(a) * AR.R * f, AR.cy + Math.sin(a) * AR.R * f, 0.3, 3, 2.5, { up: 3.2 }); } }
+  }
+  // the flight of a blade: its trail (world points), little hearts and stars shed as it goes
+  function bladeFx(h, da) { const tr = h.tr || (h.tr = []); tr.push(h.bx, h.by); if (tr.length > 24) tr.splice(0, 2); h.em = (h.em || 0) + da * 16 * FXL().n; while (h.em >= 1) { h.em -= 1; const r = Math.random(); fxAdd(r < 0.5 ? 'h' : r < 0.85 ? 's' : 'm', h.bx + (Math.random() - 0.5) * 0.4, h.by + (Math.random() - 0.5) * 0.3, 0.9 + (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.6, 0.3 + Math.random() * 0.6, 0.55 + Math.random() * 0.35, r < 0.5 ? 0.16 : 0.15, r < 0.5 ? (Math.random() < 0.5 ? PC.rose : PC.candy) : PC.pearl, { g: 0.6, drag: 2.4 }); } }
+  // small pieces: a candy heart of the pink moves (kind 41), a heart of light (48), a star of light (50), a soft light
+  const qHeart = (Q, X, Y, r, ro, a) => { const hy = r * 0.6, c = Math.cos(ro), s2 = Math.sin(ro); Q.quad(41, X, Y, c * hy, s2 * hy, -s2 * hy, c * hy, '#FFFFFF', a, 0.15, 1.7, 1); };
+  const lHeart = (Q, X, Y, r, ro, col, a) => { const hy = r * 0.66, c = Math.cos(ro), s2 = Math.sin(ro); Q.quad(48, X, Y, c * hy, s2 * hy, -s2 * hy, c * hy, col, a, 0.06, 0.45, 0); };
+  const qStar = (Q, X, Y, r, ro, col, a) => Q.quad(50, X, Y, r * 0.8, 0, 0, r * 0.8, col, a, 0.6, ro || 0, 0);
+  function fxDraw(Q, T) { const L = S.fx; if (!L || !L.length) return;
+    for (const p of L) { const u = p.t / p.life, a = Math.min(1, u * 6) * (1 - u), r = p.s * T * (1 - 0.3 * u); if (a < 0.02) continue; const X = sx(p.x), Y = sy(p.y) - p.z * T, ro = p.rot + p.vr * p.t * 0.3;
+      if (p.k === 'h') { Q.glow(X, Y, r * 1.6, p.col, a * 0.22); if (p.col === PC.rose || p.col === PC.candy) qHeart(Q, X, Y, r * 1.6, ro, a); else lHeart(Q, X, Y, r * 1.6, ro, p.col, a * 0.8); }
+      else if (p.k === 's') { Q.glow(X, Y, r * 1.4, p.col, a * 0.4); qStar(Q, X, Y, r * 1.3, ro, p.col, a); }
+      else { Q.glow(X, Y, r * 1.8, p.col, a * 0.5); Q.star(X, Y, r * 0.9, a * 0.8, PC.pearl); } } }
+  // a lane's points on the screen from u0 to u1 (n of them), lifted z px
+  function laneP(h, u0, u1, n, z) { const out = []; for (let i = 0; i <= n; i++) { bez(h, lerp(u0, u1, i / n), TMP); out.push([sx(TMP.x), sy(TMP.y) - (z || 0)]); } return out; }
+  // the same lane pushed sideways by d px (its edge)
+  function laneEdge(pts, d) { const out = []; for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; out.push([pts[i][0] - dy / L * d, pts[i][1] + dx / L * d]); } return out; }
+
+  function gpuGround(c, F) {
+    const T = Tz(), K = LU(), FX = FXP(), lo = lowFx(), t = S.t, nQ = lo ? 0.5 : 1;
+    const Q = F.begin(c, null);
+    // the sanctum: a faint ring of gold light and its eight petals' seams (bright in Eden Reborn)
+    { const X0 = sx(AR.cx), Y0 = sy(AR.cy), R = AR.R * T, ek = S.mode === 'eden' ? 1 : 0.3; Q.ring(X0, Y0, R, PC.gold, 0.35 + 0.4 * ek, Math.max(2, T * 0.08), 1);
+      for (let i = 0; i < 8; i++) { const a = i * PI / 4 - PI / 8; Q.rbeam(X0 + Math.cos(a) * T * 1.2, Y0 + Math.sin(a) * T * 1.2, X0 + Math.cos(a) * R, Y0 + Math.sin(a) * R, Math.max(1, T * 0.05), PC.amber, 0.25 + 0.35 * ek, 1, 0.3); } }
+    for (const h of S.haz) { if (h.t < 0) continue; const u = cl(h.t / Math.max(0.01, h.tell)), live = h.t >= h.tell, act = live && h.t <= h.tell + h.act, post = h.t > h.tell + h.act, out = post ? 1 - cl((h.t - h.tell - h.act) / h.fade) : 1;
+      if (h.kind === 'blade' && K) { if (post) continue;
+        // the lane: a strip of soft pink light exactly 2 r wide, bright edges, a pearl thread down its middle; once the heart flies, only
+        // what is still ahead of it; sparkles run down it while it is told
+        const ub = live ? cl((h.t - h.tell) / h.act) : 0, n = lo ? 8 : 14, pts = laneP(h, ub, 1, n, 0), w = h.r * T, al = (0.25 + 0.5 * u) * out;
+        K.gStrip(Q, pts, w, PC.rose, uu => al * 0.55 * (0.6 + 0.4 * uu)); K.gStrip(Q, pts, Math.max(1, T * 0.05), PC.pearl, uu => al * 0.9);
+        for (const sd of [1, -1]) K.gStrip(Q, laneEdge(pts, sd * w), Math.max(1, T * 0.035), PC.blush, uu => al * 0.85);
+        if (!live) for (let i = 0; i < 3 * nQ + 1; i++) { const q = (t * 1.1 + i / 3 + (h.x0 * 0.13)) % 1; bez(h, q, TMP); qStar(Q, sx(TMP.x), sy(TMP.y), T * 0.32, t * 2 + i, PC.pearl, al * Math.sin(PI * q)); }
+        if (!live && u > 0.3 && !lo) for (let i = 1; i < 4; i++) { bez(h, i / 4, TMP); lHeart(Q, sx(TMP.x), sy(TMP.y), T * 0.5 * sstep(0.3, 1, u), Math.sin(t * 2 + i) * 0.2, PC.blush, 0.55 * al); } }
+      else if (h.kind === 'disc') { const X0 = sx(h.x), Y0 = sy(h.y), R = h.R * T;
+        if (!live) { // the tell: its circle's edge, a soft fill rising, a ring closing in from it; the seal (a spear) or a heart drawing itself (the crystal heart's burst)
+          Q.glow(X0, Y0, R, h.crystal ? PC.candy : PC.rose, 0.1 + 0.18 * u, 1); Q.ring(X0, Y0, R, h.crystal ? PC.candy : PC.rose, 0.55 + 0.4 * u, Math.max(2, T * 0.09), 1); Q.ring(X0, Y0, R * (1 - 0.85 * u) + 2, PC.blush, 0.35 + 0.4 * u, Math.max(1.5, T * 0.05), 1);
+          if (h.spear && FX) FX.seal(Q, X0, Y0, R * 0.92, u, t * 0.6, 0.3 + 0.45 * u, 1);
+          else if (K) K.gFloorHeart(Q, X0, Y0, R * 1.25, 1, PC.candy, 0.4 + 0.5 * u, u * 1.1, 0.035, 0.6); }
+        else if (!post) { const v = cl((h.t - h.tell) / Math.max(0.05, h.act)); // the landing: a bloom of pink light (no flat disc), a ring flung out, a heart of light filling
+          Q.glow(X0, Y0, R * 1.15, PC.rose, 0.55 * (1 - 0.5 * v), 1); Q.glow(X0, Y0, R * 0.55, PC.pearl, 0.5 * (1 - v), 1); Q.ring(X0, Y0, R * (0.85 + 0.35 * v), PC.pearl, 0.8 * (1 - v), Math.max(2, T * 0.12), 1);
+          if (K) K.gFillHeart(Q, X0, Y0, R * (1.1 + 0.4 * v), 1, h.crystal ? PC.candy : PC.blush, 0.7 * (1 - v), 0.55, 0.03, 1, 0); }
+        else { const v = 1 - out; Q.ring(X0, Y0, R * (1.2 + 0.4 * v), PC.blush, 0.4 * out, Math.max(1.5, T * 0.06), 1); if (K) K.gFloorHeart(Q, X0, Y0, R * (1.5 + 0.5 * v), 1, PC.rose, 0.45 * out, 1.1, 0.03, 0.4); } }
+      else if (h.kind === 'ring') { const X0 = sx(h.x), Y0 = sy(h.y);
+        if (!live) { Q.ring(X0, Y0, h.r1 * T, PC.candy, 0.18 + 0.25 * u, Math.max(1, T * 0.035), 1); continue; } if (post) continue;
+        // the wave: a band of pink light exactly 2 w wide with pearl edges, hearts riding round its crest, stars between them
+        const v = cl((h.t - h.tell) / h.act), r = lerp(h.r0, h.r1, v) * T, al = 0.9 * (1 - 0.35 * v);
+        Q.ring(X0, Y0, r, PC.rose, al * 0.6, h.w * 2 * T, 1); Q.ring(X0, Y0, r + h.w * T, PC.pearl, al * 0.7, Math.max(1.5, T * 0.05), 1); Q.ring(X0, Y0, Math.max(1, r - h.w * T), PC.blush, al * 0.5, Math.max(1.5, T * 0.04), 1);
+        const NH = Math.round((lo ? 7 : 12) + r / T); for (let i = 0; i < NH; i++) { const a = i * TAU / NH + v * 0.6, X = X0 + Math.cos(a) * r, Y = Y0 + Math.sin(a) * r - T * 0.35;
+          if (i % 2) qStar(Q, X, Y, T * 0.34, a + t * 3, PC.pearl, al); else { Q.glow(X, Y, T * 0.5, PC.rose, al * 0.3); qHeart(Q, X, Y, T * 0.55, Math.sin(t * 4 + i) * 0.3, al); } } }
+      else if (h.kind === 'cage') { const X0 = sx(h.x), Y0 = sy(h.y), R = h.R * T;
+        if (!live) { // the circle's edge, bars of light closing in from it, hearts orbiting along it
+          Q.glow(X0, Y0, R, PC.violet, 0.08 + 0.16 * u, 1); Q.ring(X0, Y0, R, PC.lav, 0.6 + 0.35 * u, Math.max(2, T * 0.1), 1);
+          const NB = lo ? 6 : 10; for (let i = 0; i < NB; i++) { const a = i * TAU / NB + h.t * 0.6, r0 = R, r1 = R * (1 - 0.92 * u); Q.rbeam(X0 + Math.cos(a) * r0, Y0 + Math.sin(a) * r0, X0 + Math.cos(a) * r1, Y0 + Math.sin(a) * r1, Math.max(1.5, T * 0.07), PC.pearl, 0.5 + 0.4 * u, 0.8, 1); }
+          const NO = lo ? 4 : 7; for (let i = 0; i < NO; i++) { const a = i * TAU / NO - h.t * 1.3, X = X0 + Math.cos(a) * R, Y = Y0 + Math.sin(a) * R - T * 0.4; Q.glow(X, Y, T * 0.55, PC.rose, 0.3); qHeart(Q, X, Y, T * 0.6, Math.sin(h.t * 3 + i) * 0.3, 0.6 + 0.4 * u); }
+          if (FX && !lo) FX.ground(Q, X0, Y0, R * 0.95, u, 0.35, h.x * 7 | 0, 1); }
+        else if (!post) { Q.glow(X0, Y0, R * 1.1, PC.pearl, 0.6, 1); Q.ring(X0, Y0, R, PC.white, 0.9, Math.max(3, T * 0.16), 1); }
+        else Q.ring(X0, Y0, R * (1 + 0.3 * (1 - out)), PC.lav, 0.5 * out, Math.max(2, T * 0.08), 1); }
+      else if (h.kind === 'sector') { const X0 = sx(AR.cx), Y0 = sy(AR.cy), R = AR.R * T;
+        for (let i = 0; i < 8; i++) { const safe = !(h.mask & (1 << i)), a = i * PI / 4, cx2 = X0 + Math.cos(a) * R * 0.55, cy2 = Y0 + Math.sin(a) * R * 0.55;
+          if (safe) { Q.glow(cx2, cy2, R * 0.42, PC.gold, 0.32 * out, 1); if (K) K.gFloorHeart(Q, cx2, cy2, T * 2.2, 1, PC.amber, 0.75 * out, 1.1, 0.04, 0.8); }
+          else if (!live) { if (K) K.gFillHeart(Q, cx2, cy2, T * 2.4 * (0.4 + 0.6 * u), 1, PC.candy, 0.25 + 0.4 * u, 0.4 + 0.5 * u, 0.03, 1, a + PI / 2); for (let j = 0; j < 2; j++) { const q = (t * 0.9 + j * 0.5 + i * 0.13) % 1, rr = R * lerp(0.2, 0.95, q); qStar(Q, X0 + Math.cos(a) * rr, Y0 + Math.sin(a) * rr, T * 0.3, t * 3, PC.pearl, 0.6 * Math.sin(PI * q) * u); } }
+          else { const v = cl((h.t - h.tell) / Math.max(0.05, h.act)); Q.glow(cx2, cy2, R * 0.5, PC.rose, 0.5 * out, 1); if (K) K.gFillHeart(Q, cx2, cy2, T * (2.6 + 1.6 * v), 1, PC.blush, 0.7 * out, 0.6, 0.03, 2, a + PI / 2); } } } }
+    if (S.vuln) Q.glow(sx(S.m.x), sy(S.m.y), T * 2.5, PC.white, 0.3);
+    F.flush(c);
+  }
+  // the 2D under-picture the painter keeps: the Eden petals' slices (the exact area, soft) and nothing else
+  function sector2D(c) { const T = Tz(); for (const h of S.haz) { if (h.kind !== 'sector' || h.t < 0) continue; const u = cl(h.t / Math.max(0.01, h.tell)), live = h.t >= h.tell, out = h.t > h.tell + h.act ? 1 - cl((h.t - h.tell - h.act) / h.fade) : 1, R = AR.R * T;
+    c.save(); for (let i = 0; i < 8; i++) { const safe = !(h.mask & (1 << i)); pie(c, i, R); if (safe) { c.globalAlpha = 0.45 * out; c.fillStyle = hexA(COL.gold, 0.25); c.fill(); c.strokeStyle = COL.gold; c.lineWidth = 2.5; c.stroke(); } else { c.globalAlpha = (live ? 0.7 : 0.2 + 0.35 * u) * out; c.fillStyle = live ? hexA(COL.blush, 0.5) : hexA(COL.pink, 0.35); c.fill(); c.strokeStyle = hexA(COL.rose, 0.8); c.lineWidth = 1.5; c.stroke(); } } c.restore(); } }
+  function drawGroundLayer(c) { const F = gpu() ? NMv().FGFX : null; if (!F) return drawGround2D(c); sector2D(c); gpuGround(c, F); }
+
+  function gpuSky(c, F) {
+    const T = Tz(), K = LU(), FX = FXP(), lo = lowFx(), t = S.t;
+    const Q = F.begin(c, null);
+    for (const h of S.haz) { if (h.t < 0) continue;
+      if (h.kind === 'blade' && h.t >= h.tell && h.t <= h.tell + h.act && h.bx != null) {
+        // a spinning candy heart, a ribbon of pink light trailing it, a pearl thread inside the ribbon
+        const X0 = sx(h.bx), Y0 = sy(h.by) - T * 0.9, ang = Math.atan2(h.y1 - h.y0, h.x1 - h.x0), tr = h.tr;
+        if (K && tr && tr.length >= 6) { const pts = []; for (let i = 0; i < tr.length; i += 2) pts.push([sx(tr[i]), sy(tr[i + 1]) - T * 0.9]); pts.push([X0, Y0]);
+          K.gStrip(Q, pts, uu => T * 0.42 * uu, PC.rose, uu => 0.7 * uu); K.gStrip(Q, pts, uu => T * 0.12 * uu, PC.pearl, uu => 0.9 * uu); }
+        Q.glow(X0, Y0, T * 1.0, PC.rose, 0.45);
+        if (K) K.gHeart(Q, X0, Y0, T * 0.95, h.t * 9, Math.cos(ang) * 0.35, 1, 0.4, 2, 0, 0.8, (h.t * 1.5) % 1); else Q.star(X0, Y0, T * 0.55, 0.9, PC.blush); }
+      else if (h.kind === 'disc' && h.spear && h.t < h.tell + 0.45) {
+        // a beam of starlight falling from the sky, a star at its head; after it lands, a column of light that fades
+        const u = cl(h.t / h.tell), X0 = sx(h.x), Y0 = sy(h.y);
+        if (h.t < h.tell) { if (u > 0.45) { const top = Y0 - T * (10 * (1 - u * u) + 0.2), v = sstep(0.45, 0.7, u); Q.rbeam(X0, top - T * 3.2, X0, top, T * 0.42, PC.rose, 0.55 * v, 0, 1); Q.rbeam(X0, top - T * 2.4, X0, top, T * 0.13, PC.pearl, 0.9 * v, 0, 1);
+            Q.glow(X0, top, T * 1.0, PC.rose, 0.55 * v); qStar(Q, X0, top, T * 0.9, t * 4, PC.pearl, v); Q.star(X0, top, T * 0.6, v, PC.gold); } }
+        else { const v = cl((h.t - h.tell) / 0.45); if (FX) FX.pillar(Q, X0, Y0, T * 1.1 * (1 - 0.4 * v), T * 6.5, 0.8 * (1 - v), 0, 1); else Q.rbeam(X0, Y0 - T * 6, X0, Y0, T * 0.6, PC.blush, 0.7 * (1 - v), 0, 1); } }
+      else if (h.kind === 'disc' && h.crystal && h.t > h.tell - TUNE.heart.burst && h.t < h.tell + 0.2) {
+        // the converged blades' crystal heart, swelling and spinning faster until it bursts
+        const X0 = sx(h.x), Y0 = sy(h.y) - T * 1.0, u = cl((h.t - h.tell + TUNE.heart.burst) / TUNE.heart.burst);
+        Q.glow(X0, Y0, T * (1.6 + 1.2 * u), PC.rose, 0.35 + 0.3 * u); if (FX) FX.heart(Q, X0, Y0, T * (0.7 + 0.5 * u), Math.sin(t * (4 + 10 * u)) * 0.25, 0, 0.6 + 0.4 * u, 1, 0);
+        for (let i = 0; i < (lo ? 3 : 5); i++) { const a = t * (2 + 3 * u) + i * TAU / 5, rr = T * (1.4 - 0.6 * u); qStar(Q, X0 + Math.cos(a) * rr, Y0 + Math.sin(a) * rr * 0.6, T * 0.35, a, PC.pearl, 0.8); } }
+      else if (h.kind === 'cage' && h.t < h.tell + h.act && FX && !lo) FX.dome(Q, sx(h.x), sy(h.y), h.R * T, h.R * T * 1.1, cl(h.t / h.tell), h.t >= h.tell ? 1 : 0, 0.7, 1);
+      else if (h.kind === 'sector' && h.t >= h.tell && h.t <= h.tell + h.act + h.fade && FX) {
+        // pillars of light rising out of each bursting petal
+        const v = cl((h.t - h.tell) / (h.act + h.fade)), X0 = sx(AR.cx), Y0 = sy(AR.cy), R = AR.R * T;
+        for (let i = 0; i < 8; i++) { if (!(h.mask & (1 << i))) continue; const a = i * PI / 4; for (const f of lo ? [0.6] : [0.38, 0.72]) FX.pillar(Q, X0 + Math.cos(a) * R * f, Y0 + Math.sin(a) * R * f, T * 1.0 * (1 - 0.3 * v), T * 7, 0.75 * (1 - v), 0, 1); } } }
+    // the Bloom of Mercy's crystal hearts: Gabriel's crystal heart in its gold frame, a rose glow, stars orbiting, a thread of light to Gabriel
+    for (const P of S.parts) { const X0 = sx(P.x), Y0 = sy(P.y) - T * 0.9 + Math.sin(t * 2.4 + P.a) * T * 0.12, s = T * 0.55, m = S.m;
+      Q.glow(X0, Y0, T * 1.3, PC.rose, 0.4); if (FX) FX.heart(Q, X0, Y0, s * 1.5, Math.sin(t * 1.7 + P.a) * 0.2, 0, 0.7 + 0.3 * Math.sin(t * 5), 1, 0); else qHeart(Q, X0, Y0, s * 2, 0, 1);
+      for (let i = 0; i < (lo ? 2 : 3); i++) { const a = t * 2.2 + i * TAU / 3 + P.a, rr = T * 0.95; qStar(Q, X0 + Math.cos(a) * rr, Y0 + Math.sin(a) * rr * 0.5, T * 0.3, a, PC.pearl, 0.85); }
+      if (FX && FX.thread && !lo) FX.thread(Q, X0, Y0, sx(m.x), sy(m.y) - T * 2.5, T * 0.25, 0.35, t * 1.5, 0.3, PC.candy); }
+    fxDraw(Q, T);
+    if (S.mode === 'eden' && FX) { const m = S.m; FX.seal(Q, sx(AR.cx), sy(AR.cy), AR.R * T * 0.35, 1, t * 0.4, 0.5, 1); Q.glow(sx(m.x), sy(m.y) - T * 3, T * 3, PC.gold, 0.35); }
+    if (S.mode === 'dead' && S.dead) { const D = S.dead, m = S.m, u = sstep(DEF.diss, DEF.text, D.t), k = 1 - sstep(DEF.win - 1.5, DEF.win, D.t); if (D.t > DEF.diss) { Q.glow(sx(m.x), sy(m.y) - T * 3, T * (2 + 3 * u), PC.pearl, 0.5 * k); if (FX) FX.seal(Q, sx(m.x), sy(m.y) - T * 3, T * (1.2 + u), u, D.t * 0.3, 0.6 * k, 1); } }
+    F.flush(c);
+    // the crystal hearts' health (2D, small)
+    for (const P of S.parts) { const m = P.m; if (!m || !m.maxhp) continue; const X0 = sx(P.x), Y0 = sy(P.y) - T * 0.9, w = T * 0.9; c.save(); c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(X0 - w / 2, Y0 - T * 1.05, w, 3); c.fillStyle = COL.rose; c.fillRect(X0 - w / 2, Y0 - T * 1.05, w * cl(m.hp / m.maxhp), 3); c.restore(); }
+  }
+  function drawSkyLayer(c) { const F = gpu() ? NMv().FGFX : null; if (!F) return drawSky2D(c); gpuSky(c, F); }
 
   /* ================= the HUD: the stacked bars (36), their count, the phase pips, as the other gates' ================= */
   const BARCOL = ['#FF6FB5', '#FFC86B', '#FF9BD2', '#C9A8FF', '#FF2E9A', '#FFE2B0', '#FFB8DA', '#A8D8FF'];

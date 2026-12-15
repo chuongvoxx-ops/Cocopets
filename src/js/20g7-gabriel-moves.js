@@ -479,7 +479,7 @@ const GABRIEL_MOVES = (() => {
       if (inU) { Sx.wingPhase = null; Sx.faceFree = false; return; }
       Sx.faceFree = (ab.freeT || 0) > ab.clock;
       const sp = hypot(ab.vx, ab.vy), air = cl(ab.alt / (0.3 * hT));
-      Sx.fly = cl(ab.alt / hT); Sx.speed = air * cl(sp / CFG.move.fly); Sx.glide = air * cl((sp - 2.5) / 3) * (1 - cl(ab.altV * 2)); Sx.dive = air * max(-1, min(1, -ab.altV * 0.6)); Sx.bank = ab.bank; Sx.legsFold = null;
+      Sx.fly = cl(ab.alt / hT); Sx.speed = air * cl(sp / CFG.move.fly); Sx.glide = air * cl((sp - 2.5) / 3) * (1 - cl(ab.altV * 2)); Sx.dive = air * max(-1, min(1, -ab.altV * 0.6)); Sx.bank = ab.bank; Sx.legsFold = null; Sx.velX = ab.vx; Sx.velY = ab.vy;   /* (v531 GP: the ribbons' flow) */
       // (v475d GA) every power's beats: a wind-up (it sinks, leans back, wings lift, the beats quicken), the strike (one powerful downstroke,
       // a lunge forward and up), the settle (a damped sway back to rest); the strike times are each power's own
       let wu = 0, fo = 0; if (A) { const tp = A.tp == null ? -1 : A.tp; A.tp = A.t; for (const ts of strikes(A)) { wu = max(wu, bump(A.t, ts - 0.5, ts - 0.12, ts - 0.03, ts + 0.06)); fo += settle(A.t, ts, 8, 3.2); if (tp < ts && A.t >= ts) ab.kick = 1; } }
