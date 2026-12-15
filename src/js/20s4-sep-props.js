@@ -927,7 +927,7 @@ var SEP_PROPS = (() => {
     const lip = bio === 'borrowed' ? '201,176,255' : bio === 'twoages' ? '255,255,255' : '232,207,142';
     if (!isWall(x, y - 1)) { c.fillStyle = `rgba(${lip},.18)`; c.fillRect(X, Y, T + 0.5, Math.max(1, T * 0.06)); }
     if (!isWall(x - 1, y)) { c.fillStyle = `rgba(${lip},.1)`; c.fillRect(X, Y, Math.max(1, T * 0.05), T); } if (!isWall(x + 1, y)) { c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(X + T * 0.94, Y, T * 0.06, T); } }; }
-  function landCliff(bio) { const L = LN_OF[bio]; return function (c, x, y, X, Y, T, lw, B, isGap) { const t = tex('cliff:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
+  function landCliff(bio) { const L = LN_OF[bio]; return function (c, x, y, X, Y, T, lw, B, isGap) { if (typeof STORM_ISLES_GL !== 'undefined' && STORM_ISLES_GL.gardenIsle && STORM_ISLES_GL.gardenIsle()) return;   /* v521 SP: (Rift 4's islands draw their own cliffs) */ const t = tex('cliff:' + L, Math.round(T * kOf(c))), P = t ? t.P : 0; if (!t) return;
     const rr = B && B.out ? T * 0.38 : 0, l = isGap && isGap(x - 1, y) ? rr : 0, r = isGap && isGap(x + 1, y) ? rr : 0, sx = md(x, WN) * P, k = P / T;
     c.save(); if (l || r) { c.beginPath(); c.moveTo(X + l, Y - 1); c.lineTo(X + T - r, Y - 1); c.lineTo(X + T - r * 0.6, Y + T * 1.3); c.lineTo(X + l * 0.6, Y + T * 1.3); c.closePath(); c.clip(); }
     c.drawImage(t.cv, sx, 0, P, t.cv.height, X, Y - T * 0.02, T, t.cv.height / k); c.restore(); }; }
