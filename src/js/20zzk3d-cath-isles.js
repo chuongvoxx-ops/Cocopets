@@ -127,6 +127,62 @@ const CATH_ISLES = (() => {
     for (const c of L.cs) if (c.isle < 0) kill(c);
     L = label();
     if (L.cs.length !== nI || L.cs.some(c => c.isle < 0) || new Set(L.cs.map(c => c.isle)).size !== nI) return no(5);
+    /* v520 RS: Rift 0's islands no longer stand on their rooms' rectangles (the user, after v519: yes to "reshape those island outlines";
+       before it: "organic and wild, all shapes and size, mayhem"). In the caldera's three each island's own floor is eaten back from its
+       edge (more at the corners, in wide bites) and grown out over the lava in lobes and capes of every size, from noise on the tiles;
+       later tries of a layout are milder (so every map still finds room for its rides); two passes of smoothing take off single-tile crumbs and notches. Kept: the start (a prop on an eaten tile goes with it), the rooms' cores,
+       and seven tiles of lava to any other island (so the rides still fit). An island that would come apart is put back as it was;
+       the pots, traps, packs and the rest are moved or dropped later as before, and the strand check still has the last word */
+    if (isC(F.biome)) {
+      const sd = 1 + Math.floor(R() * 9e5), SG = D.h < 6 ? 1 : D.h < 11 ? 0.65 : D.h < 16 ? 0.35 : 0, smt = u => u * u * (3 - 2 * u);
+      const hn = (x, y, s) => { let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1442695041)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+      const vn = (x, y, s) => { const xi = Math.floor(x), yi = Math.floor(y), u = smt(x - xi), v = smt(y - yi), a = hn(xi, yi, s), b = hn(xi + 1, yi, s), c = hn(xi, yi + 1, s), d = hn(xi + 1, yi + 1, s); return lerpN(lerpN(a, b, u), lerpN(c, d, u), v); };
+      const fbn = (x, y, s) => 0.6 * vn(x, y, s) + 0.3 * vn(x * 2.1 + 5.3, y * 2.1 + 1.7, s + 7) + 0.1 * vn(x * 4.3, y * 4.3, s + 13);
+      const own = new Int16Array(N).fill(-1); for (const c of L.cs) for (const k of c.tiles) own[k] = c.isle;
+      const bnd = k => { const x = tx(k), y = ty(k); return x < 3 || y < 3 || x > MW - 4 || y > MH - 4; };
+      const keep = new Uint8Array(N), oP = new Map();
+      for (let k = 0; k < N; k++) if (Math.hypot(tx(k) + 0.5 - M.start.x, ty(k) + 0.5 - M.start.y) < 3.6) keep[k] = 1;
+      // (depth into the floor from the lava, and out over it, with the nearest island)
+      const din = new Int16Array(N).fill(99), dq = []; for (let k = 0; k < N; k++) if (own[k] < 0) { din[k] = 0; dq.push(k); }
+      for (let h = 0; h < dq.length; h++) { const k = dq[h]; for (const dk of [1, -1, MW, -MW]) { const kk = k + dk; if (kk >= 0 && kk < N && din[kk] > din[k] + 1) { din[kk] = din[k] + 1; dq.push(kk); } } }
+      const dou = new Int16Array(N).fill(99), wo = new Int16Array(N).fill(-1), nr = new Int32Array(N).fill(-1), oq = []; for (let k = 0; k < N; k++) if (own[k] >= 0) { dou[k] = 0; wo[k] = own[k]; nr[k] = k; oq.push(k); }
+      for (let h = 0; h < oq.length; h++) { const k = oq[h]; if (dou[k] >= 6) continue; for (const dk of [1, -1, MW, -MW]) { const kk = k + dk; if (kk >= 0 && kk < N && dou[kk] > dou[k] + 1) { dou[kk] = dou[k] + 1; wo[kk] = wo[k]; nr[kk] = nr[k]; oq.push(kk); } } }
+      const own2 = own.slice();
+      const clear = (k, is) => { const x = tx(k), y = ty(k); for (let yy = y - 7; yy <= y + 7; yy++) for (let xx = x - 7; xx <= x + 7; xx++) { if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue; const q = yy * MW + xx, o = own2[q]; if (o >= 0 && o !== is && (xx - x) * (xx - x) + (yy - y) * (yy - y) < 50) return false; } return true; };
+      const ws = list => { let w = 0; for (const c of L.cs) if (c.isle === list) w = c.tiles.length; return w; };
+      const sz = new Float32Array(nI); for (let is = 0; is < nI; is++) sz[is] = Math.sqrt(ws(is));
+      const ate = [], grew = [];
+      for (let k = 0; k < N; k++) { const is = own[k];
+        if (is >= 0) { if (keep[k] || G[k] === T_BRIDGE || !walk(k) && !props.has(k)) continue; const x = tx(k), y = ty(k), Em = Math.min(3.4, 0.8 + sz[is] * 0.2) * SG;
+          let gc = 0; for (let yy = y - 2; yy <= y + 2; yy++) for (let xx = x - 2; xx <= x + 2; xx++) if (own[yy * MW + xx] !== is) gc++;
+          const bite = smt(clamp01((fbn(x / 6.5, y / 6.5, sd) - 0.42) / 0.3)), e = Em * (0.15 + 0.85 * bite) + SG * (0.9 * vn(x / 2.3, y / 2.3, sd + 3) + (gc >= 13 ? 1.2 * vn(x / 3, y / 3, sd + 5) + 0.4 : 0));
+          if (din[k] <= Math.floor(e) && e >= 1) { let nd = 99; for (let yy = y - 13; yy <= y + 13; yy++) for (let xx = x - 13; xx <= x + 13; xx++) { if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue; const o = own[yy * MW + xx]; if (o >= 0 && o !== is) { const d = Math.hypot(xx - x, yy - y); if (d < nd) nd = d; } }
+            if (din[k] <= Math.floor(e * smt(clamp01((nd - 9) / 5)))) ate.push(k); } }   // (a shore that faces another island across a short gap is eaten less: the ride between them must still reach)
+        else if (G[k] === T_GAP && wo[k] >= 0 && dou[k] <= 5 && !bnd(k)) { const x = tx(k), y = ty(k), w2 = wo[k], Gm = Math.min(4.2, 1.2 + sz[w2] * 0.24) * SG;
+          const lob = smt(clamp01((fbn(x / 5.5 + 31, y / 5.5 + 17, sd + 9) - 0.48) / 0.28)), g = Gm * lob + SG * 1.1 * Math.pow(vn(x / 2.1 + 9, y / 2.1 + 4, sd + 11), 2) - 0.35;
+          if (dou[k] <= Math.floor(g) && clear(k, w2)) { grew.push(k); own2[k] = w2; } } }
+      const oG = new Map(), oR = new Map(); const set = (k, g, rm) => { if (!oG.has(k)) { oG.set(k, G[k]); oR.set(k, RM[k]); if (props.has(k)) { oP.set(k, props.get(k)); props.delete(k); } } G[k] = g; RM[k] = rm; };
+      // (a tile is eaten only while the floor round it stays in one piece, shallowest first, so no island comes apart)
+      const R8 = [-MW - 1, -MW, -MW + 1, 1, MW + 1, MW, MW - 1, -1];
+      const simple = k => { const f = R8.map(dk => walk(k + dk)); let n = 0, st = -1; for (let i = 0; i < 8; i++) if (f[i]) { n++; if (st < 0) st = i; } if (!n) return false;
+        const sn = new Uint8Array(8), q = [st]; sn[st] = 1; let c = 1; for (let h = 0; h < q.length; h++) { const i = q[h]; for (const j of [(i + 1) & 7, (i + 7) & 7].concat(i & 1 ? [] : [])) if (f[j] && !sn[j] && (i & 1 || j & 1 || true)) { if (!(i & 1) && !(j & 1)) continue; sn[j] = 1; c++; q.push(j); } } return c === n; };
+      ate.sort((a, b) => din[a] - din[b]); for (const k of ate) if (!walk(k) || simple(k)) set(k, T_GAP, RM[k]);
+      for (const k of grew) set(k, T_FLOOR, RM[nr[k]]);
+      // (one pass of smoothing: crumbs and notches of a tile)
+      for (let it = 0; it < 2; it++) { const fix = [];
+        oG.forEach((g0, k) => { let n = 0; for (const dk of [1, -1, MW, -MW, MW + 1, MW - 1, -MW + 1, -MW - 1]) if (walk(k + dk)) n++;
+          if (walk(k) && n <= 2) fix.push([k, T_GAP]); else if (!walk(k) && n >= 6) fix.push([k, T_FLOOR]); });
+        for (const [k, g] of fix) { if (g === T_GAP && (keep[k] || !simple(k))) continue; if (g === T_FLOOR && (bnd(k) || !(oG.get(k) === T_FLOOR || wo[k] >= 0 && clear(k, wo[k])))) continue; let rm = RM[k]; if (g === T_FLOOR && rm < 0) { for (const dk of [1, -1, MW, -MW]) if (walk(k + dk) && RM[k + dk] >= 0) { rm = RM[k + dk]; break; } } set(k, g, rm); } }
+      const undo = ks => { for (const k of ks) { G[k] = oG.get(k); RM[k] = oR.get(k); if (oP.has(k)) props.set(k, oP.get(k)); } };
+      L = label();
+      for (let is = 0; is < nI; is++) { const pcs = L.cs.filter(c => c.isle === is).sort((a, b) => b.tiles.length - a.tiles.length); if (pcs.length < 2) continue;
+        if (pcs[1].tiles.length < 8) { for (const c of pcs.slice(1)) kill(c); continue; }   // (a crumb cut off by the smoothing falls away)
+        M.islesShapeUndo = (M.islesShapeUndo || 0) + 1; const ks = []; oG.forEach((g, k) => { if (own[k] === is || wo[k] === is) ks.push(k); }); undo(ks); }
+      L = label(); for (const c of L.cs) if (c.isle < 0 || c.tiles.length < 4) kill(c); L = label();
+      if (L.cs.length !== nI || L.cs.some(c => c.isle < 0) || new Set(L.cs.map(c => c.isle)).size !== nI) { undo(Array.from(oG.keys())); L = label(); }
+      M.islesShaped = { ate: ate.length, grew: grew.length };
+    }
+    if (L.cs.length !== nI || L.cs.some(c => c.isle < 0) || new Set(L.cs.map(c => c.isle)).size !== nI) return no(5);
     // the islands
     const of = new Int8Array(N).fill(-1), list = [];
     for (const c of L.cs) for (const k of c.tiles) of[k] = c.isle;
@@ -331,7 +387,7 @@ const CATH_ISLES = (() => {
     const f = function (F, R) {
       if (!want(F)) return og.apply(this, arguments);
       const whys = [], gd = isD(F.biome), g3 = F.biome === 'garden3';   // v500 EO: the Orchard: more tries (six devices exactly), five or six islands; v502 EO: the Thorn Walks six or seven
-      for (let tr = 0; tr < (g3 ? 24 : gd ? 16 : 8); tr++) {
+      for (let tr = 0; tr < (g3 ? 24 : isC(F.biome) ? 22 : gd ? 16 : 8); tr++) {   /* v520 RS: (the caldera: six tries more, its last ones unshaped) */
         const D = { dec: [], h: tr, target: g3 ? (R() < 0.5 ? 6 : 7) : gd ? (R() < 0.5 ? 5 : 6) : R() < 0.2 ? 4 : R() < 0.85 ? 5 : 6 }; let M = null;
         F.roomGap = gapHook(F, D);
         try { M = og.call(this, F, R); } finally { delete F.roomGap; }
