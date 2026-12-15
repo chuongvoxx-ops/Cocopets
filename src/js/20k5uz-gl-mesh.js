@@ -2956,47 +2956,62 @@ void main() {
     col += emi * (1.0 - dead * 0.92) + vec3(1.0, 0.95, 0.9) * clamp(uGlow2, 0.0, 1.0) * (0.22 + 0.45 * pow(1.0 - ndv0, 2.0));   // (a blow's flash)
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha * fa, uAlpha * fa); return; }
   /*</SA-SEP-MAT>*/
-  /*<SK-KHYROS-MAT ids 570..579 (v463 SK: 20z3a-khyros-gl.js, Khyros the Hound Beyond the Angles)>*/
-  else if (id >= 570 && id <= 579) {   // ---- (v463 SK) Rift 04's last boss and its arena's still pieces, lit by the void (KHY_GL's pass: the key's colour in uAmb, the violet rim in uRim). 570 the hull's obsidian plates (vA.z its side + the ring / 15 along it, 0 the tail .. 14 the snout; vA.y across the plate 0..1: dark seams at each ring, engraved chevrons pointing to the snout that carry a violet wave by uGlow (menace), white by uKind (wedged)); 570.2 the chamfer along a plate's long edge (a bright bevel); 570.4 a leg's prism or knuckle (a facet: vA.y 0 its centre .. 1 its rim, the rim lit). 571 a flank slit (vA.z its index + along it, vA.y across: a burning core in a wave from shoulder to waist by uTime, uGlow, white-hot by uKind), 572 an eye (white-violet), 573 the mouth (lit violet by uGlow, the jaw's opening), 574 silver (the teeth; 574.2 a claw: dark, silver along its facet rims), 575 a spearhead (black glass, its facet rims burning violet by uGlow), 577 gold (the loom's frame; 577.2 a thread, lit by uGlow), 578 violet stone (the dais, the plate; 578.2 silver inlay). uGlow2 a blow's flash, uFx dead
+  /*<SK-KHYROS-MAT ids 570..579 (v523: 20z3a-khyros-gl.js, Khyros rebuilt as an armoured wolf)>*/
+  else if (id >= 570 && id <= 579) {   // ---- (v523) Rift 04's last boss, an armoured wolf (KHY_GL's pass: its warm key in uAmb, the cool rim in uRim), and its arena's still pieces (lit by the void). 570 fur (vA.y round 0..1 from the ridge, vA.z along: the body / 15; 570.1 the head 0..1; 570.3 a limb; 570.4 the inner ear), 571 an ember vent (vA.z its index + along it, vA.y across: a wave from shoulder to waist by uTime, uGlow, white-hot by uKind), 572 ember light (the eyes, the swords' stones), 573 the mouth (573.1 the tongue, 573.2 the wet black nose; lit from within by uGlow as it gapes), 574 ivory teeth (574.2 dark claws), 575 a greatsword's blade (vA.y 0 its spine .. 1 its edge, vA.z hilt to tip: dark steel, its edges and fuller molten red by uGlow; 575.2 gold, 575.4 the grip), 576 the mane's locks (vA.z root to tip; 576.2 the tail), 577 gold (the loom; 577.2 a thread), 578 violet stone (578.2 silver inlay), 579 black lacquered armour (vA.y 0 its middle .. 1 its rim: gold rims, engraving, ember in its inset groove; 579.2 the helm and cops; 579.4 a banded greave, vA.z along the leg). uGlow2 a blow's flash, uFx dead
     int sk = int((vA.x - float(id)) * 10.0 + 0.5);
     float ndv0 = max(0.0, dot(n, uV)), hm = dot(n, uUP), tt = uTime, sd = uWear * 17.0, gl = clamp(uGlow, 0.0, 2.5), dead = clamp(uFx, 0.0, 1.0), kk = clamp(uKind, 0.0, 1.0);
-    vec3 VI = vec3(0.56, 0.34, 1.0), VH = vec3(0.86, 0.72, 1.22), WV = vec3(1.0, 0.95, 1.12), GO = vec3(1.0, 0.78, 0.42);
-    if (id == 571 || id == 572) { float si = floor(ao + 0.001), al = fract(ao), ac = abs(clamp(edge, 0.0, 1.0) - 0.5) * 2.0, core = exp(-ac * ac * 5.0), hot = exp(-ac * ac * 30.0), ends = smoothstep(0.0, 0.2, al) * smoothstep(1.0, 0.8, al);
-      float pul = id == 571 ? 0.35 + 0.65 * max(0.0, sin(tt * 3.4 - si * 0.75)) * (0.6 + 0.4 * min(gl, 1.0)) + kk * 0.6 : 0.85 + 0.45 * min(gl, 1.0);
-      vec3 lc = mix(vec3(0.62, 0.36, 1.25), WV, clamp((id == 572 ? 0.5 : kk * 0.8) + hot * 0.45, 0.0, 1.0)), c = vec3(0.015, 0.008, 0.03) * (1.0 - core) + lc * core * ends * (0.6 + 1.6 * pul) + VI * (1.0 - core) * ends * pul * 0.8;
-      c += vec3(1.0, 0.95, 1.0) * clamp(uGlow2, 0.0, 1.0) * 0.3; c = mix(c, vec3(0.05, 0.045, 0.06), dead * 0.85);
+    vec3 EM = vec3(1.0, 0.34, 0.1), EH = vec3(1.0, 0.66, 0.36), EW = vec3(1.0, 0.92, 0.8), GO = vec3(1.0, 0.78, 0.42);
+    if (id == 571) { float si = floor(ao + 0.001), al = fract(ao), ac = abs(clamp(edge, 0.0, 1.0) - 0.5) * 2.0, core = exp(-ac * ac * 5.0), hot = exp(-ac * ac * 30.0), ends = smoothstep(0.0, 0.2, al) * smoothstep(1.0, 0.8, al);
+      float pul = 0.35 + 0.65 * max(0.0, sin(tt * 3.4 - si * 0.75)) * (0.6 + 0.4 * min(gl, 1.0)) + kk * 0.6;
+      vec3 lc = mix(EM * 1.3, EW, clamp(kk * 0.8 + hot * 0.45, 0.0, 1.0)), c = vec3(0.02, 0.008, 0.004) * (1.0 - core) + lc * core * ends * (0.6 + 1.6 * pul) + EM * (1.0 - core) * ends * pul * 0.6;
+      c += vec3(1.0, 0.95, 0.9) * clamp(uGlow2, 0.0, 1.0) * 0.3; c = mix(c, vec3(0.05, 0.045, 0.04), dead * 0.85);
       gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
-    vec3 a = vec3(0.04), emi = vec3(0.0), thru = vec3(0.0); float rg = 0.55, cvv = 0.0, cc = 0.0, occ = 1.0, mtl = 0.0;
-    if (id == 570 && sk == 4) { float rim = smoothstep(0.8, 1.0, edge), g = vn(L.xy * 9.0 + L.z * 5.0 + sd);
-      a = vec3(0.085, 0.075, 0.11) * (0.85 + 0.3 * g); a = mix(a, vec3(0.36, 0.33, 0.48), rim * 0.6); rg = mix(0.48, 0.28, rim); cc = 0.3; cvv += smoothstep(0.97, 1.0, edge) * 0.3; emi += VI * smoothstep(0.92, 1.0, edge) * (0.03 + 0.08 * gl); }
-    else if (id == 570) {   // (v463 SK rework) 570 the body (vA.y round it 0..1 from the ridge, vA.z the ring / 15), 570.3 a limb (vA.y round, vA.z along), 570.2 an armour plate (a facet: vA.y 0 its centre .. 1 its rim): polished obsidian in staggered plates, each of two facets turned its own way about a crease, grooves between, bevels edged in silver, violet runes engraved in some; the belly bare dark muscle in cords, violet light through it
-      if (sk == 2) { float rim = smoothstep(0.8, 0.97, edge), cr = smoothstep(0.975, 1.0, edge);
-        a = mix(vec3(0.03, 0.026, 0.045), vec3(0.42, 0.43, 0.52), rim); mtl = rim * 0.7; rg = 0.34; cc = 0.3 * (1.0 - rim); cvv += cr * 0.5 + (1.0 - smoothstep(0.0, 0.5, edge)) * 0.15;
-        emi += VI * smoothstep(0.55, 0.75, edge) * (1.0 - rim) * (0.05 + 0.3 * gl) + WV * kk * rim * 0.25; }
-      else { float f = sk == 3 ? ao * 9.0 : ao * 15.0, v = fract(edge + 1.0), belly = (sk == 3 || f < 0.0) ? 0.0 : smoothstep(0.35, 0.43, v) * smoothstep(0.65, 0.57, v);
-        // (v463 SK third pass) the plates follow the anatomy: big over the haunches, back and shoulders, small down the waist, the neck, the limbs and the tail; each a scale whose chevron rear edge lies over the plate behind, its front tucked under the plate before it
-        float cols = 9.0, rows = 1.0, f0 = 0.0;
-        if (sk == 3) { cols = 4.0; rows = 1.5; } else if (f < 0.0) { cols = 6.0; rows = 3.2; } else if (f < 3.0) { cols = 8.0; rows = 0.9; } else if (f < 5.0) { cols = 10.0; rows = 1.5; f0 = 3.0; } else if (f < 8.0) { cols = 7.0; rows = 0.8; f0 = 5.0; } else if (f < 9.8) { cols = 12.0; rows = 2.4; f0 = 8.0; } else { cols = 8.0; rows = 1.3; f0 = 9.8; }
-        vec2 g = vec2(v * cols, (f - f0) * rows); float row = floor(g.y); g.x += mod(row, 2.0) * 0.5; vec2 cid = vec2(floor(g.x), row + f0 * 17.0 + float(sk) * 31.0), q = fract(g) - 0.5;
-        float dr = q.y - (-0.5 + 0.34 * abs(q.x) * 2.0 * 0.5), groove = dr < 0.0 ? 1.0 : smoothstep(0.045, 0.0, dr), sg = smoothstep(0.045, 0.01, 0.5 - abs(q.x)), seam = max(groove, sg), lip = dr > 0.0 ? smoothstep(0.12, 0.045, dr) * (1.0 - sg) : 0.0, tuck = smoothstep(0.12, 0.5, q.y);
-        float h1 = hs(cid + sd), h2 = hs(cid * 1.7 + 3.1), h3 = hs(cid * 2.3 + 7.7), wave = 0.55 + 0.45 * sin(tt * 3.4 - f * 0.75);
+    if (id == 572) { float core = pow(ndv0, 1.5), fl = 0.85 + 0.15 * sin(tt * 9.0 + sd); vec3 c = mix(EM * 1.4, EW * 1.5, core * 0.7) * (0.7 + 0.5 * core) * fl * (1.0 + 0.5 * min(gl, 1.0) + 0.6 * kk);
+      c += vec3(1.0) * clamp(uGlow2, 0.0, 1.0) * 0.25; c = mix(c, vec3(0.06, 0.05, 0.05), dead * 0.9);
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    vec3 a = vec3(0.04), emi = vec3(0.0), thru = vec3(0.0); float rg = 0.55, cvv = 0.0, cc = 0.0, occ = 1.0, mtl = 0.0, fuzz = 0.0;
+    bool wolf = id != 577 && id != 578;
+    if (id == 570) {
+      if (sk == 4) { a = vec3(0.17, 0.095, 0.09); rg = 0.7; cvv += 0.35; fuzz = 0.2; }
+      else { float v = fract(edge + 1.0), al = sk == 1 ? ao : (sk == 3 ? ao * 3.0 : ao * 15.0), belly = 0.0;
+        if (sk == 0) belly = smoothstep(0.28, 0.42, v) * smoothstep(0.72, 0.58, v);
+        vec2 fc = sk == 1 ? vec2(v * 70.0, al * 9.0) : vec2(v * 90.0, al * 2.6);
+        float s1 = vn(fc + sd), s2 = vn(fc * vec2(2.3, 1.7) + 5.3), s3 = vn(fc * vec2(0.35, 0.5) + 11.0), str = s1 * 0.6 + s2 * 0.4;
+        vec3 dk = vec3(0.075, 0.068, 0.066), mdc = vec3(0.2, 0.185, 0.175), ltc = vec3(0.56, 0.54, 0.52);
+        a = mix(dk, mdc, clamp(smoothstep(0.25, 0.85, str) * 0.8 + s3 * 0.3, 0.0, 1.0));
+        if (sk == 1) { float lw = smoothstep(0.1, 0.28, v) * smoothstep(0.9, 0.72, v), nose = smoothstep(0.86, 1.0, al); a = mix(a, ltc * (0.75 + 0.35 * str), lw * 0.75 * (1.0 - nose * 0.8)); a = mix(a, dk * 0.7, nose * 0.5); }
+        if (sk == 3) a *= 0.85;
+        a = mix(a, mdc * 1.5 + vec3(0.03), belly * 0.55);
         vec3 lat = normalize(cross(n, uUP) + vec3(1e-4, 0.0, 0.0));
-        n = normalize(n + (lat * q.x * 0.5 + (vec3(h1, h2, h3) - 0.5) * 0.08) * (1.0 - belly) * (1.0 - seam));   // (each plate curved across, glints running along it)
-        float rn = 0.0; if (h2 > 0.6 && cols < 9.5 && belly < 0.5 && sk != 3) { vec2 r1 = (q - vec2(0.0, 0.06)) * vec2(1.1, 1.3), pa = r1 - vec2(-0.24, -0.18), ba = vec2(0.24, 0.38); float d = length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
-          pa = r1 - vec2(0.0, 0.2); ba = vec2(0.24, -0.38); d = min(d, length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)));
-          pa = r1 - vec2(-0.2 + 0.4 * h3, -0.26); ba = vec2(0.0, 0.38); d = min(d, length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)));
-          if (h1 > 0.5) { pa = r1 - vec2(-0.22, 0.02); ba = vec2(0.44, 0.0); d = min(d, length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0))); }
-          rn = smoothstep(0.045, 0.018, d); }
-        a = vec3(0.034, 0.03, 0.048) * (0.8 + 0.35 * h1); rg = 0.3 + 0.1 * h3; cc = 0.45;
-        a = mix(a, vec3(0.36, 0.37, 0.46), lip * 0.75); mtl = lip * 0.7; rg = mix(rg, 0.3, lip);   // (the rear lip edged in dull silver)
-        a = mix(a, vec3(0.004, 0.003, 0.008), seam); cc *= 1.0 - seam; cvv += seam * 0.75 + tuck * 0.4;   // (deep in the seams, shadowed under the plate before)
-        a = mix(a, vec3(0.006, 0.004, 0.01), rn); emi += VI * rn * (0.3 + 0.9 * gl * wave) + WV * rn * kk * 0.8 + VI * seam * (0.07 + 0.3 * gl * wave);   // (runes; the seams' faint violet)
-        if (belly > 0.0) { float cord = 0.5 + 0.5 * sin(f * 26.0 + sin(v * 40.0) * 0.6); a = mix(a, vec3(0.07, 0.035, 0.1) * (0.7 + 0.5 * cord), belly); rg = mix(rg, 0.45, belly); cc = mix(cc, 0.2, belly); mtl *= 1.0 - belly; cvv = mix(cvv, (1.0 - cord) * 0.3, belly); thru = VI * 0.35 * belly; emi += VI * belly * (0.04 + 0.2 * gl * wave) * cord; } }
-      a = mix(a, a * 0.7 + vec3(0.02, 0.01, 0.04), smoothstep(-0.2, -0.8, hm) * 0.4); }
-    else if (id == 573) { a = vec3(0.05, 0.02, 0.08); rg = 0.4; cc = 0.4; cvv += 0.4; emi += VI * (0.03 + 0.9 * smoothstep(0.25, 1.0, gl)) * (0.75 + 0.25 * sin(tt * 7.0)); }   // (v463 SK third pass: dark until it gapes)
-    else if (id == 574) { if (sk == 2) { float rim = smoothstep(0.72, 1.0, edge); a = mix(vec3(0.05, 0.045, 0.07), vec3(0.8, 0.84, 0.92), rim); rg = mix(0.45, 0.16, rim); cc = 0.4 + 0.5 * rim; mtl = rim; }
-      else { a = vec3(0.8, 0.84, 0.92) * (0.85 + 0.2 * vn(L.xz * 30.0 + sd)); rg = 0.16; cc = 0.9; mtl = 1.0; } }
-    else if (id == 575) { float rim = smoothstep(0.66, 1.0, edge); a = vec3(0.025, 0.02, 0.04); rg = 0.14; cc = 1.1; emi += mix(VI, VH, rim * 0.45) * rim * rim * (0.22 + 0.5 * gl) + VI * 0.05 * gl; cc = 0.6; }
+        n = normalize(n + lat * (s1 - 0.5) * 0.45 + uUP * (s2 - 0.5) * 0.15);
+        cvv += (1.0 - str) * 0.35; rg = 0.78; fuzz = 0.55; } }
+    else if (id == 576) { float v = fract(edge + 1.0), al = clamp(ao, 0.0, 1.0);
+      vec2 fc = sk == 2 ? vec2(v * 40.0, al * 30.0) : vec2(v * 9.0 + sd * 3.1, al * 3.0);
+      float s1 = vn(fc + sd * 1.7), s2 = vn(fc * vec2(2.7, 1.9) + 3.3), str = s1 * 0.6 + s2 * 0.4;
+      if (sk == 2) { a = mix(vec3(0.07, 0.065, 0.062), vec3(0.26, 0.245, 0.235), smoothstep(0.3, 0.9, str)); a = mix(a, vec3(0.62, 0.6, 0.58) * (0.8 + 0.3 * str), smoothstep(0.7, 0.95, al) * 0.75); }
+      else { a = mix(vec3(0.3, 0.29, 0.285), vec3(0.86, 0.85, 0.83), smoothstep(0.05, 0.45, al)) * (0.78 + 0.32 * str); a = mix(a, vec3(0.95, 0.94, 0.92), smoothstep(0.6, 1.0, s2) * 0.3); }
+      vec3 lat = normalize(cross(n, uUP) + vec3(1e-4, 0.0, 0.0)); n = normalize(n + lat * (s1 - 0.5) * 0.5);
+      cvv += (1.0 - str) * 0.3; rg = 0.7; fuzz = 0.7; }
+    else if (id == 579) { float rimT = 0.0, ins = 0.0, eng = 0.0;
+      if (sk == 4) { float bnd = fract(ao * 16.0); rimT = smoothstep(0.84, 0.9, bnd) * smoothstep(1.0, 0.95, bnd); cvv += smoothstep(0.08, 0.0, bnd) * 0.6; }
+      else { rimT = smoothstep(0.84, 0.9, edge); ins = smoothstep(0.62, 0.66, edge) * smoothstep(0.74, 0.7, edge);
+        float wv = abs(sin(ao * 18.0 + sin(edge * 9.0 + ao * 4.0) * 1.5)); eng = smoothstep(0.12, 0.03, wv) * (1.0 - smoothstep(0.52, 0.58, edge)) * 0.8; }
+      a = vec3(0.045, 0.043, 0.05); mtl = 0.35; rg = 0.22; cc = 0.7;
+      a = mix(a, GO * 0.55, eng * (1.0 - rimT)); mtl = mix(mtl, 0.9, eng * (1.0 - rimT));
+      a = mix(a, GO * 0.85, rimT); rg = mix(rg, 0.22, rimT); mtl = mix(mtl, 1.0, rimT); cc *= 1.0 - rimT * 0.5;
+      cvv += ins * 0.6;
+      emi += EM * ins * (0.06 + 0.35 * gl) + EM * eng * (1.0 - rimT) * 0.05 * gl + EW * kk * rimT * 0.15; }
+    else if (id == 573) { if (sk == 2) { a = vec3(0.02, 0.018, 0.02); rg = 0.16; cc = 1.0; cvv += 0.1; }
+      else { a = sk == 1 ? vec3(0.34, 0.08, 0.08) : vec3(0.18, 0.04, 0.045); rg = 0.35; cc = 0.5; cvv += 0.3; emi += EM * 0.55 * smoothstep(0.3, 1.0, gl) * (0.8 + 0.2 * sin(tt * 7.0)); } }
+    else if (id == 574) { if (sk == 2) { a = vec3(0.06, 0.05, 0.045); rg = 0.3; cc = 0.7; }
+      else { a = vec3(0.86, 0.82, 0.72) * (0.85 + 0.2 * vn(L.xz * 30.0 + sd)); rg = 0.3; cc = 0.6; } }
+    else if (id == 575) {
+      if (sk == 2) { a = GO * (0.62 + 0.3 * vn(L.xy * 14.0 + sd)); rg = 0.24; cc = 0.6; mtl = 1.0; emi += EM * gl * 0.03; }
+      else if (sk == 4) { a = vec3(0.06, 0.04, 0.035) * (0.7 + 0.5 * smoothstep(0.3, 0.7, fract(L.x * 55.0))); rg = 0.6; }
+      else { float ed = smoothstep(0.82, 0.98, edge), ful = smoothstep(0.22, 0.05, edge), hot = 0.6 + 0.4 * sin(tt * 2.2 + ao * 9.0 - sd);
+        a = vec3(0.07, 0.068, 0.075) * (0.85 + 0.25 * vn(vec2(ao * 40.0, edge * 6.0) + sd)); mtl = 0.9; rg = 0.2; cc = 0.4;
+        a = mix(a, vec3(0.35, 0.33, 0.34), ed * 0.5);
+        emi += EM * ed * (0.35 + 0.9 * gl) * hot + mix(EM, EH, 0.4) * ful * (0.3 + 1.1 * gl) * hot * smoothstep(0.02, 0.12, ao) * smoothstep(0.98, 0.85, ao) + EW * ful * kk * 0.2; } }
     else if (id == 577) { if (sk == 2) { a = GO * 0.45; rg = 0.3; emi += GO * (0.12 + 1.2 * gl) * (0.75 + 0.25 * sin(tt * 6.0 + L.x * 9.0)); }
       else { a = GO * (0.6 + 0.3 * vn(L.xz * 14.0 + sd)); rg = 0.22; cc = 0.7; mtl = 1.0; emi += GO * gl * 0.05; } }
     else { if (sk == 2) { a = vec3(0.8, 0.84, 0.92); rg = 0.18; cc = 0.8; mtl = 1.0; emi += vec3(0.9, 0.85, 1.0) * gl * 0.12; }
@@ -3004,20 +3019,20 @@ void main() {
     if (uLow < 0.5 && (id == 577 || id == 578)) n = normalize(n + (vec3(vn(L.yz * 9.0 + sd), vn(L.zx * 9.0 + 3.0), vn(L.xy * 9.0 + 7.0)) - 0.5) * 0.12);
     float oAO = 1.0, oSH = 1.0; if (uNOcc > 0.5 && uLow < 0.5) { oAO = occAO(vW, n); oSH = occSH(vW, uLK); } occ *= oAO;
     float ndl0 = dot(n, uLK), ndl = max(0.0, ndl0) * oSH, wrap = max(0.0, (ndl0 + 0.4) / 1.4) * mix(1.0, oSH, 0.7);
-    vec3 key = uAmb, sky = uRim * 0.08 + vec3(0.1, 0.09, 0.14), gnd = vec3(0.16, 0.1, 0.3) * 0.7;
+    vec3 key = uAmb, sky = uRim * 0.08 + (wolf ? vec3(0.1, 0.1, 0.12) : vec3(0.1, 0.09, 0.14)), gnd = wolf ? vec3(0.12, 0.09, 0.13) * 0.7 : vec3(0.16, 0.1, 0.3) * 0.7;
     vec3 ambC = mix(gnd, sky, 0.5 + 0.5 * hm) * (0.55 + 0.45 * occ);
     vec3 hh = normalize(uLK + uV); float nh = max(0.0, dot(n, hh)), pw = 2.0 / (rg * rg + 0.004), spec = pow(nh, pw) * (pw + 2.0) / 8.0 * ndl, frs = pow(1.0 - ndv0, 5.0);
     vec3 rr = 2.0 * dot(n, uV) * n - uV; float ru = dot(rr, uUP), sp2 = pow(max(0.0, dot(n, normalize(uLS + uV))), pw * 0.7) * 0.4;
-    vec3 envC = mix(gnd * 0.9, sky * 1.8 + vec3(0.06, 0.04, 0.1), smoothstep(-0.35, 0.4, ru)) + key * 0.9 * smoothstep(0.85, 0.97, dot(rr, uLS)) / (1.0 + rg * 5.0) + vec3(0.5, 0.46, 0.72) * smoothstep(0.12, 0.3, ru) * (1.0 - smoothstep(0.5, 0.8, ru)) * 0.22 / (1.0 + rg * 4.0), tint = mix(vec3(1.0), a * 1.4, mtl);   // (v463 SK rework: a soft band of the void's light in the reflections, the obsidian's glints)
-    if (id == 570) tint *= vec3(0.82, 0.74, 1.12);   // (the obsidian's sheen goes violet)
-    vec3 col = a * (mix(ndl, wrap, 0.4) * key + ambC) * (1.0 - mtl * 0.6) + (envC * (0.62 / (1.0 + rg * 2.5)) * occ + (spec + sp2) * key * 0.9) * tint * mix(0.1 + 0.9 * frs * (1.0 - rg * 0.6), 1.0, mtl * 0.85);
+    vec3 envC = mix(gnd * 0.9, sky * 1.8 + vec3(0.06, 0.05, 0.08), smoothstep(-0.35, 0.4, ru)) + key * 0.9 * smoothstep(0.85, 0.97, dot(rr, uLS)) / (1.0 + rg * 5.0) + vec3(0.5, 0.48, 0.6) * smoothstep(0.12, 0.3, ru) * (1.0 - smoothstep(0.5, 0.8, ru)) * 0.22 / (1.0 + rg * 4.0), tint = mix(vec3(1.0), a * 1.4, mtl);
+    vec3 col = a * (mix(ndl, wrap, 0.4 + fuzz * 0.3) * key + ambC) * (1.0 - mtl * 0.6) + (envC * (0.62 / (1.0 + rg * 2.5)) * occ + (spec + sp2) * key * 0.9) * tint * mix(0.1 + 0.9 * frs * (1.0 - rg * 0.6), 1.0, mtl * 0.85);
     col += thru * (0.5 + 0.5 * max(0.0, -ndl0)) * key;
-    if (cc > 0.0) col += cc * (pow(nh, 70.0) * 1.5 * ndl * key + 0.28 * frs * envC) * occ;   // (v463 SK third pass: a soft clear-coat sheen, no hard white)
-    col += pow(1.0 - ndv0, 2.2) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.8 * occ;   // (the violet rim from behind)
-    col += vec3(0.3, 0.18, 0.55) * max(0.0, -hm) * 0.12 * occ;   // (the stone's violet bounce under it)
+    if (cc > 0.0) col += cc * (pow(nh, 70.0) * 1.5 * ndl * key + 0.28 * frs * envC) * occ;
+    if (fuzz > 0.0) col += fuzz * pow(1.0 - ndv0, 2.0) * (0.45 * wrap * key + 0.6 * uRim * max(0.0, dot(n, uLR) + 0.5)) * (a + vec3(0.06)) * occ;   // (the fur's soft sheen at its edges)
+    col += pow(1.0 - ndv0, 2.2) * max(0.0, dot(n, uLR) + 0.35) * uRim * (wolf ? 0.55 : 0.8) * occ;
+    col += vec3(0.3, 0.18, 0.55) * max(0.0, -hm) * (wolf ? 0.07 : 0.12) * occ;
     col *= 1.0 - min(0.8, cvv * 0.5 + (1.0 - occ) * 0.45);
     col += emi * (1.0 - dead * 0.85);
-    col += vec3(1.0, 0.94, 1.0) * clamp(uGlow2, 0.0, 1.0) * (0.22 + 0.45 * pow(1.0 - ndv0, 2.0));
+    col += vec3(1.0, 0.94, 0.9) * clamp(uGlow2, 0.0, 1.0) * (0.22 + 0.45 * pow(1.0 - ndv0, 2.0));
     if (dead > 0.0) { float lum = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, vec3(lum) * vec3(0.8, 0.78, 0.85) * 0.7, dead * 0.7); }
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
   /*</SK-KHYROS-MAT>*/
