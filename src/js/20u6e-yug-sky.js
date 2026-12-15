@@ -377,7 +377,7 @@ var YUG_SKY = (() => {
           limb(q, [[bx, by + 0.4], [bx + 4.2, by + 2.4 + L * 0.12], [bx + 4.8, by + L * (br ? 0.42 : 0.72)], [bx + 1.8 + (k - 4.5) * 0.32, by + L * (br ? 0.5 : 1)]], w, 0.5, 0.55); }
         for (let k = 10; k >= 0; k--) { const bx = -13.2 + k * 2.6, by = sy(k); horn(q, bx, by - 0.6, bx - 1.8, by - 4 - (k % 3) * 0.7, 0.05, 0.42, 0.4); orb(q, bx, by, 1.5, 1.15, 0.12, 0.5); }   // (the spine they hang from, its blades)
         grain(q, -15, -5, 16, 18, 90, 33 + land.length); });
-      fog(pc.getContext('2d'), W2, H2, 0.3, 0.97, 0.06); lay(pc, x, y, ax, ay, W2, H2); out.rays.push([x + 2 * sz * dir, y - 9 * sz, 9 * sz, 26 * sz, 0.14]); };
+      fog(pc.getContext('2d'), W2, H2, 0.3, 0.97, 0.06); g.save(); g.globalAlpha = 0.7; lay(pc, x, y, ax, ay, W2, H2); g.restore(); out.rays.push([x + 2 * sz * dir, y - 9 * sz, 9 * sz, 26 * sz, 0.1]); };   /* v544 RB (the user, 2026-12-15, circling the rib cage in Overload's dungeon: "Reduce the opacity of this by 30%"): laid at 70% */
     /* a giant seated on a throne grown out of machinery, its head bowed onto its chest under a crown of spines raked back; a faceless
        smooth head; its chest an open cage of ribs over pipework; the right arm hanging to its knee, the left gone to a bundle of
        cables; the throne a slab of ribbed pipe, its top broken into spines, its foot lost in the haze */
