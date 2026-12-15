@@ -246,7 +246,7 @@ const YUG = { INK: '#2B2433', HULL: '#2A2F3E', HULL_HI: '#4A5268', VIOLET: '#C45
     monHpK: 2.5, miniHpK: 1, foeDmgK: 2.5,   // v472 lead: miniHpK 1 (2.5 put Arc at ~11M, ~4x Rift 05's Rime, which the user had just found too tanky; at 1 the minis keep their pre-v472 ~4.5-5M, ~1.5x Rime)
     bossHpK: 7, bossDmgK: 7 / 2.5,
     id: 'yuggoth', n: 6, name: 'The Yuggoth Engine', lvl: 60, sigil: 'Charge', biome: 'wreckfield', aff: ['spark', 'dark'], region: 'the crash site',
-    blurb: 'A living engine fell out of the dark and broke open on the plain, still humming. Hunt live monsters to power its circuits, outrun its spinning coil, and escape the meltdown.', gate: { anima: 'aquarius', name: 'The Raincatcher Array' },
+    blurb: 'A living engine fell out of the dark and broke open on the plain, still humming. Hunt live monsters to power its circuits, outrun its spinning coil, and escape the meltdown.', gate: { anima: 'aquarius', name: 'The Serpent Sluice' },
     mons: ['sparkmite', 'hullwing', 'coilsentry'], sealing: SEALING,
     stages: riftSections([
       { biome: 'wreckfield', pattern: ['fight', 'trial', 'boss'], mods: ['random'], fights: ['The Torn Hull'], minis: ['arcpet'], extra: cellsExtra, trials: [ST.CONDUCTOR || placeholder('The Conductor Hunt', 'Power the three circuits')], boss: 'khaal', bossName: 'Kh\'aal the Hull-Eater', bossRoom: 'The Breach' },
