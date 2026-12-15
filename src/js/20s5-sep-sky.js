@@ -44,6 +44,7 @@ var SEP_SKY = (() => {
   const mix3 = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
   const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return m ? Math.max(0.2, Math.hypot(m.a, m.b)) : 1; };
   const qP = P => Math.max(6, Math.round(Math.exp(Math.round(Math.log(Math.max(1, P)) * 8) / 8)));   // (steps of ~13%)
+  let DREAM = null;   // v522 SD: the dream layer (20s5b: folding cities, melting clocks, the parade), laid in the far view
   const STATS = { painted: 0, paintMs: 0, released: 0, frames: 0, quads: 0, pics: 0, misses: 0, arena: 0 };
   // wrapping value noise (p cells across)
   function pvn(x, y, p, s) { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), q = p | 0 || 1;
@@ -448,6 +449,7 @@ var SEP_SKY = (() => {
     if (L.stars) { const yb = ya(0.15); if (yb > 0) { const sp = starTile(V.k), m = new DOMMatrix([sp.S / sp.N, 0, 0, sp.S / sp.N, md(V.sx(0), sp.S), md(V.sy(0), sp.S)]); try { sp.pat.setTransform(m); } catch (e) {} c.save(); c.fillStyle = sp.pat; c.globalAlpha = 0.85; c.fillRect(0, 0, W, Math.min(H, yb)); c.restore(); } }
     // the suns (two ages), low over the clouds
     if (L.suns) for (const sn of L.suns) each(V, L.per, sn.fx, sn.r * 4, xw => { const X = V.sx(xw), Y = skyY(V, sn), R = sn.r * T; if (Y < -R * 4 || Y > H + R * 4) return; if (typeof blitSized === 'function' && typeof glowSprite === 'function') { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = sn.v ? 0.3 : 0.45; blitSized(c, glowSprite(sn.v ? '#C88C90' : '#FFD8A0'), X - R * 6, Y - R * 6, R * 12, R * 12); c.restore(); } drawPic(c, V, 'sun', sn.v, X, Y, sn.r); });
+    if (DREAM) try { DREAM(c, V, L, 0, { each, yo, ya, top, bot }); } catch (e) {}   // v522 SD
     // what hangs over the land: the great dials, the pendulums, the floating pieces
     if (L.hang) for (const it of L.hang) { const reach = (it.kind === 'pend' ? PENDL[it.v % 3] + 1.2 : 6) * it.s; each(V, L.per, it.fx, reach + 2, xw => { const Y = skyY(V, it); if (it.kind === 'pend' ? (Y > H || Y + reach * T < 0) : (Y + reach * T < 0 || Y - reach * T > H)) return;
       if (it.kind === 'pend') drawPic(c, V, 'pend', it.v, V.sx(xw), Y, it.s, { rot: pendA(it, V.t), alpha: it.a });
@@ -458,6 +460,7 @@ var SEP_SKY = (() => {
         let x = V.sx(sp.phase || 0); x = md(x, wp) - wp; for (; x < W; x += wp) if (x + wp > 0) blitPart(c, s.cv, x, Yt, wp + 0.6, Hp, W, H); continue; }
       const it = e.it, Y = yo(it.y), ext = it.kind === 'isle' ? 6 : it.kind === 'flight' || it.kind === 'bridge' ? 7 : 1.2; if (Y < -T * ext * it.s * 1.2 || Y > H + T * ext * it.s) continue;
       each(V, L.per, it.fx, ext * it.s + 1, xw => drawPic(c, V, it.kind, it.v, V.sx(xw), Y, it.s, { alpha: (it.a == null ? 1 : it.a) * (it.haze ? 1 - it.haze * 0.7 : 1), flip: it.flip, rot: it.rot })); }   /* (aerial perspective: the far ones let the hazy horizon through) */
+    if (DREAM) try { DREAM(c, V, L, 1, { each, yo, ya, top, bot }); } catch (e) {}   // v522 SD
     // the light (the GPU, one pass over everything: two copies, its veils and its light): the coronas, the far radiance, the
     // shafts, the currents; veils of mist, the dials' light, the borrowed hours, glints, the dust
     const F = o.gpu === false ? null : gpuF(); if (F) { try { const Q = F.begin(c, null); if (o.rn > 0 && Q.clipTo) { const g = coarse(o.grects || o.rects || SRC, o.gn > 0 ? o.gn : o.rn); Q.clipTo(GRC, g); } skyLight(Q, V, L, lf, top, bot); airLight(Q, V, L, lf, top, bot); if (Q.nl || Q.ns) { STATS.quads += (Q.nl + Q.ns) / 6; F.flush(c); } } catch (e) {} }
@@ -625,7 +628,7 @@ var SEP_SKY = (() => {
   if (typeof setTimeout === 'function') setTimeout(() => hookArena(), 0);   // (the boss files load after this one)
 
   /* ======================= release and warm-up ======================= */
-  function release(keepCols) { const n = CACHE.size + STRC.size; CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); CACHE.clear();
+  function release(keepCols) { try { if (DREAM && DREAM.release) DREAM.release(); } catch (e) {} const n = CACHE.size + STRC.size; CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); CACHE.clear();
     if (!keepCols) { STRC.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); STRC.clear(); STARC.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); STARC.clear(); COLC.forEach(cv => { cv.width = cv.height = 1; }); COLC.clear(); HELD.clear(); FPC = null; }
     STATS.released += n; }
   function hookRelease() { try { if (typeof DunWorld === 'undefined' || !DunWorld.dropProps || DunWorld.dropProps.__ssky) return; const od = DunWorld.dropProps; const f = function () { try { return od.apply(this, arguments); } finally { release(); LIVE = null; } }; for (const k in od) f[k] = od[k]; f.__ssky = 1; DunWorld.dropProps = f; } catch (e) {} }
@@ -640,7 +643,7 @@ var SEP_SKY = (() => {
     for (const [nm, vv, ln, P2] of W8.values()) job(() => pic(nm, vv, ln, P2, true));
     return jobs; }
 
-  const API = { vista, view, release, warm, LANDS, DEF, LIGHT, get LIVE() { return LIVE; }, set LIVE(v) { LIVE = v; }, stageOf, install, OLDB, pic, strip, column, footprint, arena: { draw: arenaDraw, hook: () => hookArena(), DRESS, MINE },
+  const API = { get dream() { return DREAM; }, set dream(f) { DREAM = f; }, vista, view, release, warm, LANDS, DEF, LIGHT, get LIVE() { return LIVE; }, set LIVE(v) { LIVE = v; }, stageOf, install, OLDB, pic, strip, column, footprint, arena: { draw: arenaDraw, hook: () => hookArena(), DRESS, MINE },
     get stats() { const px = [...CACHE.values()].reduce((a, q) => a + q.cv.width * q.cv.height, 0) + [...STRC.values()].reduce((a, q) => a + q.cv.width * q.cv.height, 0) + [...STARC.values()].reduce((a, q) => a + q.cv.width * q.cv.height, 0) + [...COLC.values()].reduce((a, q) => a + q.width * q.height, 0); return Object.assign({ cached: CACHE.size, strips: STRC.size, px }, STATS); } };
   if (HAS_W) window.SEP_SKY = API;
   return API;
