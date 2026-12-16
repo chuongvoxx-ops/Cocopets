@@ -126,6 +126,10 @@ RiftFiend.define({ id: 'nhalex', name: 'Nhalex', title: 'The Unwritten Mind', co
       M.ringA += dt * (0.11 + (M.hd ? 0.5 : 0) + M.P.boil * 0.3) * (1 - M.P.dk);
       easePose(FX, m, dt);
       const B = brainAt(FX); m.x = B[0]; M.fx = toward(M.fx, B[0], dt, 0.9);
+      // (v547b) the pet cannot walk in behind its stalk and body (it would be drawn standing on the boss): kept out of a band from its foot to the back wall, rounded at the pool
+      if (!m.dead && me && !me.dead) { const fy = C.y + FOOT_Y, rr = (me.r || 0.5) * 0.5, X = lerp(M.fx, B[0], clamp((fy - me.y) / 3, 0, 1)), hw = 2.7 + rr, dx = me.x - X;
+        if (me.y < fy) { if (Math.abs(dx) < hw) me.x = X + (dx < 0 ? -hw : hw); }
+        else { const ry = 1.3 + rr, dy = (me.y - fy) / ry, e = (dx / hw) ** 2 + dy * dy; if (e < 1) { if (e < 1e-4) me.y = fy + ry; else { const k = 1 / Math.sqrt(e); me.x = X + dx * k; me.y = fy + dy * k * ry; } } } }
       // the eyes: they follow the pet, blink now and then, close one by one for its projections, squint when struck
       M.look[0] = toward(M.look[0], clamp((me.x - B[0]) / 12, -1, 1), dt, 6); M.look[1] = toward(M.look[1], clamp((me.y - B[1]) / 14, -0.4, 1), dt, 6);
       for (const e of M.eyes) { e.bt -= dt; if (e.bt <= 0) { e.bt = 2.2 + Math.random() * 3.5; e.bl = 1; } e.bl = decay(e.bl, dt, 5);
@@ -250,7 +254,7 @@ RiftFiend.define({ id: 'nhalex', name: 'Nhalex', title: 'The Unwritten Mind', co
 
   /* ---- False Salvation: two shelters, one real (double gold ring, gold shadow), one decoy (dashed violet); a numbered line between ---- */
   function startSalvation(FX, m) { const M = FX.mem, me = FX.me, C = FX.C, f = FX.S.fast; m.act = 'salvation'; m.actT = 0; M.q.length = 0;
-    const pick = (ok) => { for (let i = 0; i < 60; i++) { const a = Math.random() * TAU, d = 2 + Math.random() * 12, x = C.x + Math.cos(a) * d, y = C.y + Math.sin(a) * d; if (inOct(x - C.x, y - C.y, 3.4) && ok(x, y)) return { x, y }; } return null; };
+    const pick = (ok) => { for (let i = 0; i < 60; i++) { const a = Math.random() * TAU, d = 2 + Math.random() * 12, x = C.x + Math.cos(a) * d, y = C.y + Math.sin(a) * d; if (inOct(x - C.x, y - C.y, 3.4) && !(Math.abs(x - M.fx) < 3.4 && y < C.y + FOOT_Y + 2) && ok(x, y)) return { x, y };   /* (v547b not behind its stalk, where the pet is kept out) */ } return null; };
     const R = pick((x, y) => { const d = Math.hypot(x - me.x, y - me.y); return d > 7 && d < 11; }) || inside(C, me.x + 8, me.y, 3.4);
     const CAST = 7.4 / f, a = Math.atan2(R.y - me.y, R.x - me.x) + Math.PI / 2, mx = (me.x + R.x) / 2, my = (me.y + R.y) / 2, x = mx - Math.cos(a) * 20, y = my - Math.sin(a) * 20;
     // (the decoy well away from the real one, from the pet, and off the numbered line)
