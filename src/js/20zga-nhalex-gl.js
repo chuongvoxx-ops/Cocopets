@@ -9,7 +9,9 @@
    its own lobe's curve, darting in quick saccades and blinking on their own; all of them shut together for its projections.
    THE SPINE (964, 965): the old plume becomes a living spinal cord of ink, swaying in an S, peristaltic swells running down it, gold
    vertebra rings riding it, two thin ink strands winding round it, its pool rippling at the foot.
-   THE NERVES: seven fine nerve threads hanging from the brain's underside, swaying, a bead of light at each tip.
+   THE BODY (v547): a ribbed ink thorax hangs under the brain, banded in gold, the spine growing from its foot and the six tendrils
+   from gold sockets round its middle; it swells on each heartbeat. Raised tendrils arc out to the side, never across the brain.
+   THE NERVES: fine nerve threads hanging from the brain's underside, swaying, a bead of light at each tip.
    THE TENDRILS: the six ink tendrils on the fight's own curves, with a travelling writhe layered on them (none at the tip, so a stab
    still lands where it is shown), ribbed swells running along them, four gold rings each, the gold nib.
    The page ring (966, 967) and the model of Gaia (968) as before; motes of gold and rose orbiting the mind.
@@ -26,6 +28,7 @@ const NHALEX_GL = (() => {
     { q: 0.6, hu: 56, hv: 34, bu: 22, bv: 24, cu: 22, cv: 12, pu: 28, pr: 10, tu: 20, tr: 7, fu: 8, fr: 4, xu: 0, pg: 7, es: 14, nf: 4, mo: 4 }];
   const SQ = Math.SQRT1_2, EX = [1, 0, 0], ED = vnrm([0, 1, 1]), EW = vnrm([0, -1, 1]);   // (the facing plane: right, toward the camera, up the screen; heights built x SQ so a ball reads round)
   const LOBE_D = [0, 0, 0.55, 0.55, 1.05];   // (the frontal lobes' depth toward the viewer: LOBE_D[4], where the core sits behind them)
+  const BODY = { D: 0.0, W: -2.95, ru: 2.25, rw: 1.95, rootW: -2.6 };   // (v547 the thorax under the brain: its centre (depth D, height W), radius, height; the sockets' height)
   const HEMI = { cx: 1.66, cw: 0.45, ru: 2.5, rw: 2.25, rd: 2.7, D: -0.25 }, CERE = { w: -1.5, D: -1.15, ru: 2.0, rw: 0.95, rd: 1.15 };
   // the seven eyes: [u, w (facing plane), radius, squash, roll, main eye (the fight's 0..2) or -1]; the copy's index picks its pupil (round, slit, small round)
   const EYES7 = [[-1.7, 0.78, 0.9, 0.9, 0.1, 0], [2.45, -0.45, 0.6, 0.62, -0.25, 1], [1.45, 1.45, 0.42, 1.0, 0.2, 2], [-3.05, -0.35, 0.34, 0.95, 0.3, -1], [-0.78, 1.95, 0.27, 0.62, -0.1, -1], [0.8, 0.55, 0.31, 1.0, 0.0, -1], [3.25, 0.65, 0.3, 0.95, -0.3, -1]];
@@ -58,6 +61,12 @@ const NHALEX_GL = (() => {
     { const B = GLM.builder(1), E = CERE; B.surf((u, v) => { const ph = u * TAU, th = 0.001 + v * (Math.PI - 0.002), sx = Math.sin(th) * Math.cos(ph), sz = Math.sin(th) * Math.sin(ph), sy = Math.cos(th), st = Math.abs(Math.sin(sz * 9 + sx * 0.6)), k = 1 - 0.05 * Math.pow(1 - st, 6);
         return [sx * E.ru * k, E.D + sy * E.rd * k, (E.w + sz * E.rw * k) * SQ]; }, C.cu, C.cv, () => M_LOBE, { e: (u, v) => 0.3, a: (u, v) => { const th = 0.001 + v * (Math.PI - 0.002), ph = u * TAU, sz = Math.sin(th) * Math.sin(ph), sx = Math.sin(th) * Math.cos(ph); return 0.75 * Math.pow(1 - Math.abs(Math.sin(sz * 9 + sx * 0.6)), 8); } }); out['cereb' + L] = B.done(); }
     for (const [nm, h] of [['browL', -1], ['browR', 1]]) { const B = GLM.builder(1); brow(B, R0.LOBES[4], C.bu, C.bv, h); out[nm + L] = B.done(); }
+    // (v547) the body: a ribbed ink thorax, wide where it meets the brain, tapering to the spine; gold bands round it
+    { const B = GLM.builder(1), Bd = BODY, at = (u, v) => { const ph = u * TAU, th = 0.001 + v * (Math.PI - 0.002), sz = Math.cos(th), rr = Math.sin(th), rib = Math.pow(0.5 + 0.5 * Math.cos(v * TAU * 4.5), 3), k = (1 + 0.16 * sz) * (1 - 0.1 * rib) * (1 - 0.05 * Math.max(0, -sz) * Math.max(0, -sz));
+        return [Math.cos(ph) * rr * Bd.ru * k, Bd.D + Math.sin(ph) * rr * Bd.ru * k, (Bd.W + sz * Bd.rw) * SQ]; };
+      B.surf((u, v) => at(u, v), Math.round(C.hu * 0.45), Math.round(C.hv * 0.6), () => M_INK, { e: u => u, a: (u, v) => v });
+      for (const v of [0.24, 0.62]) { const th = v * Math.PI, rr = Math.sin(th) * Bd.ru * (1 + 0.16 * Math.cos(th)) * 0.985; B.push([1, 0, 0], [0, 1, 0], [0, 0, 1], [0, Bd.D, (Bd.W + Math.cos(th) * Bd.rw) * SQ]); B.tor([0, 0, 0], rr, 0.1, M_NIB, { seg: 30, rseg: 6 }); B.pop(); }
+      out['body' + L] = B.done(); }
     { const B = GLM.builder(C.q); B.sph([0, 0, 0], 1, M_CORE, 28); out['core' + L] = B.done(); }
     { const B = GLM.builder(1); B.sph([0, 0, 0], 1, M_EYE, C.es); out['eye' + L] = Y.copies(L3.eyeAtt(B.done()), 14); }
     { const B = GLM.builder(C.q); B.ell([0, 0, 0], [1.12, 1.12, 1.12], M_LID, { seg: 20, rings: 8, th0: 0, th1: Math.PI / 2 + 0.06 }); B.tor([0, 0, Math.cos(Math.PI / 2 + 0.06) * 1.12], Math.sin(Math.PI / 2 + 0.06) * 1.12, 0.1, M_LID + 0.2, { seg: 20, rseg: 5 }); out['lid' + L] = Y.copies(B.done(), 28); }
@@ -110,6 +119,10 @@ const NHALEX_GL = (() => {
   const across = (pts, i) => { const n = pts.length - 1, d = vnrm(vsub(pts[Math.min(n, i + 1)], pts[Math.max(0, i - 1)])); let a = vcross(d, [0, 0, 1]); if (vlen(a) < 1e-3) a = [1, 0, 0]; a = vnrm(a); return [a, vcross(a, d)]; };
   function pose(FX, m, M, o) { const R0 = RIG(), L = L3.lod(), S = set(L), C0 = S.C, ME = G.MESH, ox = m.x, oy = m.y, rel = p => [p[0] - ox, p[1] - oy, p[2]], C = FX.C, P = M.P, bt = M.bt || 0, B = R0.brainAt(FX), halo = [], pre = [], items = [];
     const fl2 = o.flash ? 1 : 0, dk = P.dk || 0, boil = P.boil || 0, fx = dk * 0.6, life = 1 - dk, hb = beat(bt) * life;
+    // (v547) the body's frame (the brain's), and a tendril's socket on it: raised, a back socket slides round to the side so the limb leaves clear of the brain
+    const Bc = rel(B), Rbd = plane(M.roll || 0), bodyW = (u, d, w) => vadd(Bc, mv(Rbd, [u, d, w * SQ]));
+    const sockAt = (k, lf) => { const ph = k * TAU / 6 + 0.26, co = Math.cos(ph), si0 = Math.sin(ph), si = lerp(si0, Math.max(si0, -0.15), sm(lf / 0.6)), cr = Math.sign(co || 1) * Math.sqrt(Math.max(0, 1 - si * si)), rr = BODY.ru * 1.01 * 0.97;
+      return { p: bodyW(cr * rr, BODY.D + si * rr, BODY.rootW), out: vnrm(mv(Rbd, [cr, si, -0.25])), co: cr, si }; };
     if (o.raised) { tendrilsOnly(); return { items, halo, pre, occ: [] }; }
     // ---- its aura behind it, swelling on each heartbeat
     pre.push([0, rel(B), 6.5 + hb * 0.5, boil > 0.3 ? ROSE : AURA, (0.18 + boil * 0.25 + hb * 0.06) * life]);
@@ -125,7 +138,7 @@ const NHALEX_GL = (() => {
     // ---- the spine: a living cord of ink from under the brain to its pool, swaying in an S, swells running down it, gold vertebrae riding it
     const fx0 = M.fx == null ? C.x : M.fx, foot = rel([fx0, C.y + R0.FOOT_Y, 0]);
     items.push({ mesh: ME['pool' + L], o: foot, sc: [2.6 + boil * 0.8 + hb * 0.15, (2.6 + boil * 0.8 + hb * 0.15) * 0.42, 1], spill: boil, glow2: fl2, fx, wear: 0.9 });
-    if (dk < 0.6) { const top = rel([B[0], B[1] + 0.3, B[2] - R0.BH * 0.7]), pts = [], NP = 18;
+    if (dk < 0.6) { const top = bodyW(0, BODY.D + 0.15, BODY.W - BODY.rw * 0.35), pts = [], NP = 18;
       for (let i = 0; i <= NP; i++) { const u = i / NP, sw = (Math.sin(bt * 1.4 - u * 4.2) * 0.42 + Math.sin(bt * 0.9 + u * 6.3) * 0.16) * Math.sin(u * Math.PI) * life;
         pts.push([lerp(top[0], foot[0], u) + sw + boil * Math.sin(bt * 11 + u * 9) * 0.25, lerp(top[1], foot[1], u) + Math.cos(bt * 1.1 - u * 3.5) * 0.18 * Math.sin(u * Math.PI) * life, lerp(top[2], 0.05, u)]); }
       const rad = u => (u < 0.86 ? lerp(1.15, 0.5, Math.pow(u / 0.86, 0.75)) : lerp(0.5, 1.15, (u - 0.86) / 0.14)) * (1 + boil * 0.22 * Math.sin(bt * 9 + u * 7)) * (1 - dk * 0.6), swell = u => 1 + 0.16 * Math.pow(0.5 + 0.5 * Math.sin(u * 30 - bt * 4.5), 3) * life + 0.06 * hb * (1 - u);
@@ -137,17 +150,33 @@ const NHALEX_GL = (() => {
         const Mh = ME['helix' + h + L]; Y.sweep(Mh, hp, () => 0.07); items.push({ mesh: Mh, spill: boil, glow2: fl2, fx, wear: 0.7 + h * 0.1, outline: false }); } }
     // ---- the tendrils, then the brain and its eyes
     tendrilsOnly();
-    function tendrilsOnly() { const RG = ME['ring' + L]; let nr = 0; (M.tend || []).forEach((tn, k) => { if (!tn.pts) return; const up = tn.lift >= 0.15 && !m.dead; if (o.raised ? !up : up) return;
-        const raw = tn.pts.map(rel), n = raw.length - 1, amp = (0.38 - 0.28 * cl(tn.lift || 0)) * life, pts = raw.map((p, i) => { const u = i / n, [a1, a2] = across(raw, i), env = Math.sin(u * Math.PI) * (1 - u * 0.35);
+    function tendrilsOnly() { const RG = ME['ring' + L]; let nr = 0; const bs = [Bc[0], Bc[1] - Bc[2]];
+      (M.tend || []).forEach((tn, k) => { if (!tn.pts) return; const up = tn.lift >= 0.15 && !m.dead, lf = m.dead ? 0 : cl(tn.lift || 0), S = sockAt(k, lf);
+        const sock = d => { if (!o.raised) { const r = 0.6; K.place(RG, nr++, Y.along(d), vadd(S.p, vmul(d, 0.04)), [r * 0.5, r, r]); } };
+        if (o.raised ? !up : up) { sock(S.out); return; }
+        const raw = tn.pts.map(rel), n = raw.length - 1, T = raw[n], R = vadd(S.p, vmul(S.out, -0.25)), d0 = vsub(R, raw[0]), Lr = sm(lf / 0.8);
+        // the resting curve, its root moved onto the socket; the raised one: out to the side from the socket, then down onto the tip from above
+        const sx = Math.max(-1, Math.min(1, (T[0] - Bc[0]) / 4 + S.co * 0.7)), P1 = vadd(R, [S.co * 1.2 + sx * 3.2, 1.3 + Math.max(0, S.si) * 0.6, -0.9]), P2 = vadd(T, [sx * 1.6, -0.5, 3.0 + lf * 0.6]);
+        let pts = raw.map((p, i) => { const u = i / n, a = vadd(p, vmul(d0, 1 - sm(u / 0.45))); if (Lr <= 0) return a; const q = 1 - u, b = vadd(vadd(vmul(R, q * q * q), vmul(P1, 3 * q * q * u)), vadd(vmul(P2, 3 * q * u * u), vmul(T, u * u * u)));
+          return [lerp(a[0], b[0], Lr), lerp(a[1], b[1], Lr), Math.max(0.2, lerp(a[2], b[2], Lr))]; });
+        const amp = (0.38 - 0.28 * lf) * life; pts = pts.map((p, i) => { const u = i / n, [a1, a2] = across(pts, i), env = Math.sin(u * Math.PI) * (1 - u * 0.35);
           return vadd(p, vadd(vmul(a1, Math.sin(u * 9.5 - bt * 4.6 + k * 1.7) * amp * env), vmul(a2, Math.cos(u * 7.2 - bt * 3.7 + k * 2.3) * amp * 0.6 * env))); });
+        // keep a lifted tendril off the brain: any point over its face (on screen) is pushed out to its side, or down under it
+        if (Lr > 0) { const rx = 4.75, ry = 2.85, cy = bs[1] - 0.35, push = () => { for (let i = 1; i < n; i++) { const u = i / n, wq = Lr * sm(u / 0.16) * sm((1 - u) / 0.1); if (wq <= 0) continue; const p = pts[i], X = (p[0] - bs[0]) / rx, Yq = (p[1] - p[2] - cy) / ry;
+              if (X * X + Yq * Yq >= 1) continue; const sg = Math.sign(X || sx || 1), dx = (sg * Math.sqrt(1 - Yq * Yq) - X) * rx, dyd = Yq > -0.2 ? (Math.sqrt(1 - X * X) - Yq) * ry : 1e9;
+              if (Math.abs(dx) <= dyd) p[0] += dx * wq; else { const dz = Math.min(dyd * wq, p[2] - 0.2); p[2] -= dz; p[1] += dyd * wq - dz; } } };
+          push(); for (let it = 0; it < 2; it++) { const q = pts.map(p => p.slice()); for (let i = 1; i < n; i++) for (let j = 0; j < 3; j++) pts[i][j] = q[i][j] * 0.5 + (q[i - 1][j] + q[i + 1][j]) * 0.25; } push(); }
+        sock(vnrm(vadd(vsub(pts[2], pts[0]), vmul(S.out, 0.6))));
         const w0 = 1.0 * (1 - dk * 0.3), rad = u => w0 * (1 - u * 0.6) * 0.5, Mt = ME['tend' + k + L];
         Y.sweep(Mt, pts, u => rad(u) * (1 + 0.11 * Math.pow(0.5 + 0.5 * Math.sin(u * 26 - bt * 5 + k), 3) * life)); items.push({ mesh: Mt, spill: boil, glow2: fl2, fx, wear: 0.1 + k * 0.15 });
         for (const u of [0.3, 0.45, 0.6, 0.74]) { const i = Math.round(u * n), p = pts[i], d = vnrm(vsub(pts[Math.min(n, i + 1)], pts[Math.max(0, i - 1)])), r = rad(u) * 1.08; K.place(RG, nr++, Y.along(d), p, [r * 0.35, r, r]); }
         const d = vnrm(vsub(pts[n], pts[n - 1])), Rn = Y.along(d, Math.abs(d[2]) > 0.85 ? [0, 1, 0] : [0, 0, 1]); items.push({ mesh: ME['nib' + L], R: Rn, o: vsub(pts[n], vmul(d, 0.1)), glow2: fl2, fx, wear: k * 0.17 }); });
       const used = nr; for (; nr < 32; nr++) K.hide(RG, nr); K.commit(RG); if (used) items.push({ mesh: RG, glow2: fl2, fx, wear: 0.3, outline: false }); }
     const br = brainItems(ME, L, M, rel(B), 1, { flash: o.flash }, items, halo, 0, false);
+    // ---- (v547) the body under it, swelling on each heartbeat
+    items.push({ mesh: ME['body' + L], R: Rbd, o: vadd(Bc, mv(Rbd, [0, 0, -0.06 * hb * SQ])), sc: [br.sc[0] * (1 + 0.035 * hb), br.sc[1] * (1 + 0.035 * hb), br.sc[2]], spill: boil, glow2: fl2, fx, wear: 0.45 });
     // ---- the nerve threads hanging from its underside, swaying, a bead of light at each tip
-    if (dk < 0.8) for (let k = 0; k < C0.nf; k++) { const N = NERVES[Math.round(k * (NERVES.length - 1) / Math.max(1, C0.nf - 1))], a = br.toW(N[0], 0.35, N[1]), len = N[2] * (1 - dk * 0.5), np = [];
+    if (dk < 0.8) for (let k = 0; k < C0.nf; k++) { const N = NERVES[Math.round(k * (NERVES.length - 1) / Math.max(1, C0.nf - 1))]; if (Math.abs(N[0]) < 1.3) continue; const a = br.toW(N[0], 0.35, N[1]), len = N[2] * (1 - dk * 0.5), np = [];
       for (let i = 0; i <= 8; i++) { const u = i / 8, sw = Math.sin(bt * 1.7 - u * 3 + k * 1.3) * 0.55 * u * u + Math.sin(bt * 2.9 + k) * 0.12 * u; np.push([a[0] + sw, a[1] + Math.cos(bt * 1.3 + k * 2.1 - u * 2.5) * 0.35 * u * u, Math.max(0.15, a[2] - len * u)]); }
       const Mf = ME['fil' + k + L]; Y.sweep(Mf, np, u => 0.08 * (1 - u * 0.55)); items.push({ mesh: Mf, spill: boil, glow2: fl2, fx, wear: 0.2 + k * 0.1, outline: false });
       halo.push([0, np[8], 0.55 + 0.2 * Math.sin(bt * 3 + k), boil > 0.3 ? ROSE_HI : GOLD_HI, (0.45 + 0.25 * br.hb) * life]); }
