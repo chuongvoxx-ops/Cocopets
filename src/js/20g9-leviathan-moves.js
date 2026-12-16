@@ -86,7 +86,7 @@ const LEVI_MOVES = (() => {
     function stOf(a) { if (a.lvS && a.lvS.P) return a.lvS;
       const G = GLL(), P = G ? G.idlePose(kOf(a), 0) : { ora: {} };
       a.lvS = { P, en: -1, ready: false, clock: 0, act: null, gap: 0.6, cd: { surge: 0, vortex: 1.5, lament: 3, prison: 4 }, vx: 0, vy: 0, yaw: 0.35, face: 1, side: 0, hy: 0, hp: 0,
-        swim: 0, turn: 0, bob: -1.2, spill: 1, frost: 0.2, glow: 0, jaw: 0.05, arms: [0, 0], reach: 0, look: 0, ogl: 0.6, spin: 0, pitch: 0, react: 0.85, wave: 0, props: [], vap: 0, ult: null, beats: {}, gone: 0 };
+        swim: 0, turn: 0, bob: -1.2, spill: 1, frost: 0.2, glow: 0, jaw: 0.75, arms: [0, 0], reach: 0, look: 0, ogl: 0.6, spin: 0, pitch: 0, react: 0.85, wave: 0, props: [], vap: 0, ult: null, beats: {}, gone: 0 };
       a.lvP = P; a.lvK = CFG.lvK; a.feet = true; P.props = a.lvS.props;
       a.lvPre = () => propsScreen(a);   // (the model calls this as it draws: the pillars placed on screen with the camera of that frame)
       return a.lvS; }
@@ -172,15 +172,15 @@ const LEVI_MOVES = (() => {
     /* ---- the pose: everything the model reads, eased (all in real time, blended by dt) ---- */
     function pose(a, dt) { const L = a.lvS, P = L.P, A = L.act, U = L.ult, k = kOf(a);
       const sp = hypot(L.vx, L.vy); L.swim += (cl(sp / 4) - L.swim) * ex(3, dt);
-      let jaw = 0.05, arms0 = 0, arms1 = 0, reach = 0, ogl = 0.6, react = 0.85, pitch = 0, glow = 0, hlook = 0, hp = 0, frost = 0.22, spin = 0;
+      let jaw = 0.75, arms0 = 0, arms1 = 0, reach = 0, ogl = 0.6, react = 0.85, pitch = 0, glow = 0, hlook = 0, hp = 0, frost = 0.22, spin = 0;
       if (A) { const t = A.t;
-        if (A.kind === 'surge') { const C = CFG.surge, an = sstep(0, C.wind, t), rel = A.on || 0, rec = sstep(C.wind + C.dur, C.wind + C.dur + C.rec, t); jaw = lerp(0.05, 0.95, an * (1 - rec)); react = 0.85 + 0.9 * an * (1 - rec); pitch = 0.08 * an * (1 - rel) - 0.07 * rel;
+        if (A.kind === 'surge') { const C = CFG.surge, an = sstep(0, C.wind, t), rel = A.on || 0, rec = sstep(C.wind + C.dur, C.wind + C.dur + C.rec, t); jaw = lerp(0.75, 0.95, an * (1 - rec)); react = 0.85 + 0.9 * an * (1 - rec); pitch = 0.08 * an * (1 - rel) - 0.07 * rel;
           hp = 0.12 * (an - rec); reach = 0.4 * an * (1 - rec); arms0 = 0.25 * an * (1 - rec); glow = 0.3 * rel; frost = 0.22 + 0.4 * rel; headW(a, HW); hlook = max(-0.4, min(0.4, angD(aimYaw(A.ex - a.x, A.ey - a.y), L.yaw))); }
         else if (A.kind === 'vortex') { const C = CFG.vortex, u = bump(t, 0, 0.3, C.cast - 0.25, C.cast); arms0 = 0.55 * u; arms1 = 0.15 * u; reach = 0.6 * u; ogl = 0.6 + 0.6 * u; spin = 1.5 * u; frost = 0.3 + 0.3 * u; }
         else if (A.kind === 'lament') { const C = CFG.lament, end = C.raise + (C.n - 1) * C.gap + C.R / C.spd, u = sstep(0, C.raise, t) * (1 - sstep(end, end + C.rec, t)); arms0 = arms1 = u; ogl = 0.6 + 0.9 * u; spin = 3 * u; glow = 0.25 * u; react = 0.85 + 0.4 * u; pitch = -0.05 * u; frost = 0.25 + 0.4 * u; }
         else if (A.kind === 'prison') { const C = CFG.prison, u = bump(t, 0, C.cast, C.cast + C.tell, C.cast + C.tell + 0.4); reach = u; arms0 = 0.7 * u; arms1 = 0.3 * u; ogl = 0.6 + 0.7 * u; hp = 0.15 * u; pitch = 0.05 * u; frost = 0.3 + 0.35 * u; } }
       if (U) { const t = U.t, Cu = CFG.ult; const a1 = sstep(0, 1, t), a4 = sstep(3.6, 4.6, t) * (1 - sstep(Cu.hit + 0.2, Cu.len, t)), hitk = bump(t, Cu.hit - 0.05, Cu.hit, Cu.hit + 0.3, Cu.hit + 1.0);
-        react = 0.9 + 1.2 * a1 + 1.4 * hitk; frost = 0.4 + 0.6 * sstep(0, 2.4, t); glow = 0.25 * a1 + 0.6 * a4 + 0.8 * hitk; arms0 = arms1 = max(0.45 * a1, a4); ogl = 0.8 + 1.4 * a4 + hitk; spin = 1 + 5 * a4; reach = 0.3 * a4; pitch = -0.12 * a4 + 0.05 * hitk; jaw = 0.05 + 0.75 * a4 * (1 - hitk); hp = -0.2 * a4; }
+        react = 0.9 + 1.2 * a1 + 1.4 * hitk; frost = 0.4 + 0.6 * sstep(0, 2.4, t); glow = 0.25 * a1 + 0.6 * a4 + 0.8 * hitk; arms0 = arms1 = max(0.45 * a1, a4); ogl = 0.8 + 1.4 * a4 + hitk; spin = 1 + 5 * a4; reach = 0.3 * a4; pitch = -0.12 * a4 + 0.05 * hitk; jaw = 0.75 + 0.25 * a4 * (1 - hitk); hp = -0.2 * a4; }
       const e = ex(6, dt), e2 = ex(3.5, dt); L.jaw += (jaw - L.jaw) * e; L.arms[0] += (arms0 - L.arms[0]) * e2; L.arms[1] += (arms1 - L.arms[1]) * e2; L.reach += (reach - L.reach) * e2; L.ogl += (ogl - L.ogl) * e2; L.react += (react - L.react) * e; L.pitch += (pitch - L.pitch) * e2;
       L.glow += (glow - L.glow) * e; L.frost += (frost - L.frost) * ex(1.5, dt); L.hy += (hlook - L.hy) * e2; L.hp += (hp - L.hp) * e2; L.spin += spin * dt;
       L.wave += dt * (1.3 + 2.6 * L.swim + (U ? 0.5 : 0));
