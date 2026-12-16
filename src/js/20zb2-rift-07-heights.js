@@ -13,7 +13,7 @@
   const ink = (c, lw) => { c.strokeStyle = LN; c.lineWidth = lw; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); };
   const glowIn = (c, x, y, r, col, a) => { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.max(0, Math.min(1, a)); blitSized(c, glowSprite(col), x - r, y - r, r * 2, r * 2); c.restore(); };
   const shadowEll = (c, T, w, a) => { c.fillStyle = `rgba(120,100,60,${a || 0.22})`; ell(c, 0, T * 0.03, T * w, T * w * 0.32); c.fill(); };
-  const GOLD = '#E2B64A', GOLD_HI = '#FFF1B8', PLAT = '#E9EEF5', PLAT_D = '#B9C2D0', MARBLE = '#FBF8F0', MARBLE_D = '#DCD3BE', HOLY = '#FFF6D6', SKY = '#CFE2FF';
+  const GOLD = '#E88AB4', GOLD_HI = '#FFD8EE', PLAT = '#F8E6F0', PLAT_D = '#D6AEC4', MARBLE = '#FFF2F8', MARBLE_D = '#EAC6D8', HOLY = '#FFE0F0', SKY = '#FFD2EA';   // v545 LQ: (the Ascent all pink: rose gold, pink marble and platinum)
   const halo = (c, x, y, rx, lw, a) => { c.save(); glowIn(c, x, y, rx * 2.2, GOLD_HI, 0.5 * (a == null ? 1 : a)); c.strokeStyle = LN; c.lineWidth = lw * 2.4; ell(c, x, y, rx, rx * 0.32); c.stroke(); c.strokeStyle = GOLD; c.lineWidth = lw * 1.4; c.stroke(); c.strokeStyle = GOLD_HI; c.lineWidth = lw * 0.5; c.stroke(); c.restore(); };
   // a feathered wing: layered white blades fanning from the root
   function wing(c, x, y, a, len, n, lw, tint) { c.save(); c.translate(x, y); c.rotate(a);
@@ -197,7 +197,7 @@
   const PILLARS = [];
   /* v539 LP: celestial pink light (rose edges, a pearl white-pink core, a faint lilac halo, fine motes), half as many: one column a
      cast (it was two), at most HOLY_CAP falling or shown at once (lowFx: 2), a lighter boom and fewer sparks; each hit's damage kept */
-  const HOLY_ROSE = '#FF8CC6', HOLY_PEARL = '#FFE6F3', HOLY_LILAC = '#D8C2FF', HOLY_PEND = [];
+  const HOLY_ROSE = '#FF4FB4', HOLY_PEARL = '#FFD2EC', HOLY_LILAC = '#FF9AE0', HOLY_PEND = [];   // v545 LQ: (a brighter, hotter pink)
   const holyLow = () => typeof st !== 'undefined' && st && !!st.lowFx;
   const holyBusy = X => { const t = X.g ? X.g.t : 0; for (let i = HOLY_PEND.length - 1; i >= 0; i--) if (HOLY_PEND[i] < t) HOLY_PEND.splice(i, 1); return HOLY_PEND.length + PILLARS.length >= (holyLow() ? 2 : 4); };
   function holyFire(X, x, y, r, dmg, src, delay) {

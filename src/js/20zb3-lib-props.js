@@ -44,16 +44,16 @@ var LIB_PROPS = (() => {
   const md = (a, n) => ((a % n) + n) % n;
   const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return m ? Math.max(0.5, Math.min(3, Math.hypot(m.a, m.b))) : 1; };
   const STATS = { painted: 0, paintMs: 0, draws: 0, misses: 0, released: 0, tex: 0, texMs: 0, land: 0, pieces: 0, breaks: 0, empty: 0, hazards: 0, tells: 0, flames: 0 };
-  const GOLD = '#E8C36A', GOLD_HI = '#FFF0B8', CANDLE = '#FFB85A', INKV = '#8A5BD0', INKV_HI = '#CDB4FF', MOON = '#DCE6FF', HOLY = '#FFE9A8';
-  const E_GOLD = [1.0, 0.78, 0.35], E_CANDLE = [1.0, 0.62, 0.25], E_INK = [0.55, 0.34, 0.95], E_MOON = [0.72, 0.8, 1.0], E_HOLY = [1.0, 0.92, 0.66];
+  const GOLD = '#E8C36A', GOLD_HI = '#FFF0B8', CANDLE = '#FFB85A', INKV = '#8A5BD0', INKV_HI = '#CDB4FF', MOON = '#DCE6FF', HOLY = '#FFC2E2', ROSE_HI = '#FFD8EE', ROSEG = '#E88AB4';   // v545 LQ: (the Ascent all pink: its light, rose gold for its gilt)
+  const E_GOLD = [1.0, 0.78, 0.35], E_CANDLE = [1.0, 0.62, 0.25], E_INK = [0.55, 0.34, 0.95], E_MOON = [0.72, 0.8, 1.0], E_HOLY = [1.0, 0.7, 0.86];
 
   /* ======================= the light of each land ======================= */
   const LIGHT = {
     cat: { a0: [0.08, 0.06, 0.09], a1: [0.09, 0.06, 0.1], e0: [0.08, 0.06, 0.09], e1: [0.5, 0.38, 0.26], k: [1.16, 0.98, 0.76], rim: [0.5, 0.32, 0.78], bo: [0.2, 0.13, 0.07] },
     silver: { a0: [0.23, 0.25, 0.31], a1: [0.12, 0.14, 0.19], e0: [0.24, 0.26, 0.32], e1: [0.74, 0.8, 0.92], k: [1.08, 1.1, 1.18], rim: [0.5, 0.6, 0.85], bo: [0.2, 0.22, 0.26] },
-    holy: { a0: [0.3, 0.28, 0.25], a1: [0.16, 0.16, 0.19], e0: [0.4, 0.38, 0.35], e1: [0.8, 0.76, 0.68], k: [1.1, 1.0, 0.84], rim: [0.7, 0.56, 0.3], bo: [0.38, 0.35, 0.28] } };
+    holy: { a0: [0.32, 0.24, 0.28], a1: [0.18, 0.13, 0.17], e0: [0.42, 0.32, 0.37], e1: [0.86, 0.68, 0.78], k: [1.12, 0.9, 0.98], rim: [0.86, 0.46, 0.68], bo: [0.42, 0.28, 0.35] } };
   const BIO_L = { catalogue: 'cat', binding: 'silver', archive: 'holy' };
-  const INK = { cat: [22, 10, 26], silver: [34, 40, 62], holy: [128, 104, 64] };
+  const INK = { cat: [22, 10, 26], silver: [34, 40, 62], holy: [150, 84, 118] };
   function lit(K, name, fn) { const L = K.LIGHTS.bel, save = {}; for (const k in L) save[k] = L[k]; Object.assign(L, LIGHT[name] || LIGHT.cat); try { fn(); } finally { for (const k in save) L[k] = save[k]; } }
   const bioOf = B => { if (!B || typeof BIOMES === 'undefined') return null; return B === BIOMES.catalogue ? 'catalogue' : B === BIOMES.binding ? 'binding' : B === BIOMES.archive ? 'archive' : null; };
   // (a 2D prop call may pass only { libTheme }: the teetering shelves, 20zb, through PROPS.bookcase)
@@ -71,33 +71,34 @@ var LIB_PROPS = (() => {
   // Ascent's ivory enamel
   function woodM(K, u, v, sd, L, o) { const M = K.M, gr = K.vn(u * 3 + sd, v * 26) * 0.55 + K.vn(u * 12 - sd, v * 64) * 0.3 + K.vn(u * 1.3, v * 4 + sd) * 0.15, t = (o && o.tone) || 1;
     if (L === 'silver') { const w = 0.93 + 0.06 * gr; M.r = 0.74 * w * t; M.g = 0.77 * w * t; M.b = 0.84 * w * t; M.rg = 0.26; M.cc = 0.75; }
-    else if (L === 'holy') { const w = 0.93 + 0.07 * gr; M.r = 0.88 * w * t; M.g = 0.82 * w * t; M.b = 0.7 * w * t; M.rg = 0.3; M.cc = 0.65; }
+    else if (L === 'holy') { const w = 0.93 + 0.07 * gr; M.r = 0.94 * w * t; M.g = 0.74 * w * t; M.b = 0.83 * w * t; M.rg = 0.3; M.cc = 0.65; }
     else { const fig = ss(0.6, 0.82, K.vn(u * 2 + sd * 3, v * 9)); M.r = (0.2 + 0.13 * gr) * t * (1 - 0.35 * fig); M.g = (0.085 + 0.05 * gr) * t * (1 - 0.35 * fig); M.b = (0.055 + 0.03 * gr) * t * (1 - 0.3 * fig); M.rg = 0.3 + 0.12 * gr; M.cc = 0.55; } }
   // gilt (the Catalogue's and the Ascent's): warm metal, finely worn, dark in the hollows; silver (the Bindery's): cool, a touch tarnished
   function metalM(K, u, v, sd, L, wear) { const M = K.M, s1 = K.vn(u * 5 + sd, v * 5), s2 = K.vn(u * 19 - sd, v * 19), w = clamp(wear || 0, 0, 1); M.mt = 1;
     if (L === 'silver') { M.fr = 0.8 * (0.9 + 0.12 * s1); M.fg = 0.83 * (0.9 + 0.12 * s1); M.fb = 0.9 * (0.9 + 0.12 * s1); M.rg = lerp(0.24, 0.1, w) * (0.8 + 0.4 * s2); if (M.ao < 0.75) { M.fr *= 0.75; M.fg *= 0.75; M.fb *= 0.78; M.rg = 0.45; } return; }
+    if (L === 'holy') { M.fr = 0.96 * (0.86 + 0.18 * s1); M.fg = 0.6 * (0.86 + 0.18 * s1); M.fb = 0.66 * (0.8 + 0.3 * s2); M.rg = lerp(0.3, 0.13, w) * (0.8 + 0.4 * s2); if (M.ao < 0.75) { M.fr *= 0.74; M.fg *= 0.6; M.fb *= 0.64; M.rg = 0.48; } return; }   /* (v545 LQ: the Ascent's rose gold) */
     M.fr = 0.95 * (0.86 + 0.18 * s1); M.fg = 0.7 * (0.86 + 0.18 * s1); M.fb = 0.3 * (0.8 + 0.3 * s2); M.rg = lerp(0.3, 0.13, w) * (0.8 + 0.4 * s2); if (M.ao < 0.75) { M.fr *= 0.72; M.fg *= 0.64; M.fb *= 0.55; M.rg = 0.48; } }
   // a book's leather: fine pebbled grain, a little sheen, worn paler at its edges (e 0..1)
   function leatherM(K, u, v, sd, col, e) { const M = K.M, g = K.vn(u * 31 + sd, v * 31), w = K.fbm(u * 3 + sd, v * 3), t = 0.78 + 0.3 * w + 0.12 * (g - 0.5) + 0.25 * (e || 0); M.r = col[0] * t; M.g = col[1] * t; M.b = col[2] * t; M.rg = 0.46 + 0.14 * g; M.cc = 0.22; }
   // parchment: cream, fibrous, matte (white: the Ascent's pages)
-  function parchM(K, u, v, sd, white) { const M = K.M, f = K.vn(u * 40 + sd, v * 7), w = K.fbm(u * 2 + sd, v * 2), t = 0.84 + 0.16 * w + 0.06 * (f - 0.5); if (white) { M.r = 0.92 * t; M.g = 0.9 * t; M.b = 0.86 * t; } else { M.r = 0.88 * t; M.g = 0.78 * t; M.b = 0.58 * t; } M.rg = 0.85; }
+  function parchM(K, u, v, sd, white) { const M = K.M, f = K.vn(u * 40 + sd, v * 7), w = K.fbm(u * 2 + sd, v * 2), t = 0.84 + 0.16 * w + 0.06 * (f - 0.5); if (white) { M.r = 0.96 * t; M.g = 0.84 * t; M.b = 0.9 * t; } else { M.r = 0.88 * t; M.g = 0.78 * t; M.b = 0.58 * t; } M.rg = 0.85; }
   // marble: polished, soft clouds, veins (tint, vein colours)
   function marbleM(K, u, v, sd, tint, vc) { const M = K.M, w = K.fbm(u * 1.7 + sd, v * 1.7), q = Math.abs(K.fbm(u * 2.2 + w * 2.5, v * 2.2 - sd) - 0.5), vein = ss(0.05, 0.0, q) * 0.7; tint = tint || [0.9, 0.89, 0.86]; vc = vc || [0.5, 0.52, 0.58];
     M.r = lerp(tint[0] * (0.93 + 0.08 * w), vc[0], vein); M.g = lerp(tint[1] * (0.93 + 0.08 * w), vc[1], vein); M.b = lerp(tint[2] * (0.93 + 0.08 * w), vc[2], vein); M.rg = 0.16; M.cc = 0.55; }
-  const MARB = { cat: [[0.9, 0.82, 0.64], [0.6, 0.45, 0.3]], silver: [[0.9, 0.91, 0.93], [0.52, 0.56, 0.66]], holy: [[0.96, 0.95, 0.92], [0.84, 0.7, 0.4]] };
+  const MARB = { cat: [[0.9, 0.82, 0.64], [0.6, 0.45, 0.3]], silver: [[0.9, 0.91, 0.93], [0.52, 0.56, 0.66]], holy: [[0.98, 0.86, 0.92], [0.9, 0.48, 0.7]] };
   const marbleL = (K, u, v, sd, L) => marbleM(K, u, v, sd, MARB[L][0], MARB[L][1]);
   // wax (a candle's): ivory, soft, a warm glow toward its wick
   function waxM(K, u, v, sd, k) { const M = K.M, w = K.vn(u * 9 + sd, v * 9); M.r = 0.92 * (0.9 + 0.1 * w); M.g = 0.86 * (0.9 + 0.1 * w); M.b = 0.72 * (0.9 + 0.1 * w); M.rg = 0.5; M.cc = 0.2; glowAdd(M, E_CANDLE, 0.05 + 0.55 * (k || 0)); }
   // black glass (the inkwell): near black, mirror-glossy, a violet depth
   function inkGlassM(K, u, v, sd) { const M = K.M; M.r = 0.018; M.g = 0.014; M.b = 0.04; M.rg = 0.05; M.cc = 1; M.mt = 0.1; M.fr = 0.08; M.fg = 0.06; M.fb = 0.14; }
   // cloud: soft white, lit through
-  function cloudM(K, u, v, sd, k) { const M = K.M, w = K.fbm(u * 2 + sd, v * 2); M.r = 0.93 + 0.05 * w; M.g = 0.93 + 0.05 * w; M.b = 0.98; M.rg = 0.95; M.er += 0.2 + 0.12 * (k || 0); M.eg += 0.2 + 0.12 * (k || 0); M.eb += 0.22 + 0.12 * (k || 0); }
+  function cloudM(K, u, v, sd, k) { const M = K.M, w = K.fbm(u * 2 + sd, v * 2); M.r = 0.98; M.g = 0.84 + 0.06 * w; M.b = 0.92 + 0.04 * w; M.rg = 0.95; M.er += 0.22 + 0.12 * (k || 0); M.eg += 0.15 + 0.1 * (k || 0);   /* (v545 LQ: pink cloud) */ M.eb += 0.22 + 0.12 * (k || 0); }
   // platinum: bright cool metal, brushed along v
-  function platM(K, u, v, sd) { const M = K.M, s = K.vn(u * 4 + sd, v * 40); M.mt = 1; M.fr = 0.8 + 0.06 * s; M.fg = 0.82 + 0.06 * s; M.fb = 0.88 + 0.05 * s; M.rg = 0.16 + 0.08 * s; }
+  function platM(K, u, v, sd) { const M = K.M, s = K.vn(u * 4 + sd, v * 40); M.mt = 1; M.fr = 0.92 + 0.06 * s; M.fg = 0.7 + 0.06 * s; M.fb = 0.8 + 0.05 * s;   /* (v545 LQ: pink platinum, the Ascent's) */ M.rg = 0.16 + 0.08 * s; }
   // the books' colours per land
   const BOOKS = { cat: [[0.34, 0.08, 0.15], [0.08, 0.12, 0.26], [0.1, 0.22, 0.13], [0.42, 0.26, 0.08], [0.28, 0.08, 0.17], [0.2, 0.12, 0.32], [0.46, 0.1, 0.1], [0.08, 0.22, 0.22]],
     silver: [[0.1, 0.14, 0.3], [0.84, 0.86, 0.9], [0.42, 0.5, 0.68], [0.24, 0.26, 0.4], [0.62, 0.7, 0.82], [0.07, 0.09, 0.2], [0.66, 0.6, 0.8], [0.3, 0.4, 0.62]],
-    holy: [[0.94, 0.92, 0.88], [0.92, 0.8, 0.52], [0.72, 0.82, 0.96], [0.84, 0.78, 0.96], [0.96, 0.85, 0.72], [0.7, 0.8, 0.92], [0.95, 0.93, 0.86], [0.82, 0.64, 0.3]] };
+    holy: [[0.96, 0.84, 0.9], [0.92, 0.56, 0.74], [0.86, 0.68, 0.94], [0.98, 0.72, 0.84], [0.8, 0.4, 0.6], [0.94, 0.78, 0.96], [0.98, 0.9, 0.94], [0.86, 0.5, 0.66]] };
   const bookCol = (L, R) => BOOKS[L][Math.floor(R() * 8)];
 
   /* ======================= primitives (the kit's and Rift 06's) ======================= */
@@ -106,11 +107,11 @@ var LIB_PROPS = (() => {
   function book(K, S, x, by, bw, bd, z0, h, col, sd, L, o) { o = o || {};
     K.rbox(S, x, by, bw, bd, z0, z0 + h, Math.min(bw * 0.85, 0.06), (f, u, vv, ao, e) => { if (f === 't') { parchM(K, u * 20, vv * 20, sd, L === 'holy'); if (Math.abs(u) > bw * 0.7 || Math.abs(vv) > bd * 0.8) leatherM(K, u * 9, vv * 9, sd, col, 0.3); return; }
       const r = (vv - z0) / h; leatherM(K, u * 9, vv * 4, sd, col, e * 0.6); const bd2 = Math.min(Math.abs(r - 0.1), Math.abs(r - 0.18), Math.abs(r - 0.82), Math.abs(r - 0.9));
-      if (bd2 < 0.018) metalM(K, u * 3, vv * 3, sd, L, 0.4); else if (o.label && r > 0.44 && r < 0.6 && Math.abs(u) < bw * 0.6) { const M = K.M; if (L === 'holy') { M.r = 0.7; M.g = 0.52; M.b = 0.22; } else { M.r = 0.05; M.g = 0.035; M.b = 0.04; } M.rg = 0.3; if (Math.abs(r - 0.52) < 0.015) metalM(K, u, vv, sd, L, 0.5); } }); }
+      if (bd2 < 0.018) metalM(K, u * 3, vv * 3, sd, L, 0.4); else if (o.label && r > 0.44 && r < 0.6 && Math.abs(u) < bw * 0.6) { const M = K.M; if (L === 'holy') { M.r = 0.78; M.g = 0.34; M.b = 0.52; } else { M.r = 0.05; M.g = 0.035; M.b = 0.04; } M.rg = 0.3; if (Math.abs(r - 0.52) < 0.015) metalM(K, u, vv, sd, L, 0.5); } }); }
 
   /* ======================= the props ======================= */
   // (box: the picture's box about its feet in tiles; paint(K, S, v, L); mat: what BREAK_FX breaks it into; el: its element; hp)
-  const WOODC = { cat: ['#6A3A2A', '#3A1E18', '#A87050'], silver: ['#DCE1EA', '#9AA4B6', '#FFFFFF'], holy: ['#F2ECDC', '#CFC2A0', '#FFFFFF'] };
+  const WOODC = { cat: ['#6A3A2A', '#3A1E18', '#A87050'], silver: ['#DCE1EA', '#9AA4B6', '#FFFFFF'], holy: ['#FADCEA', '#DDA6C2', '#FFFFFF'] };
   const DEF = {
     /* a giant bookcase: a carcass of polished wood (white lacquer, ivory), four shelves of standing books (each spine rounded, gilt
        banded, a few lying in stacks), fluted posts, a cornice with a gilt strip, a curved pediment with a gilt arc and a finial */
@@ -229,7 +230,7 @@ var LIB_PROPS = (() => {
           for (const a of front ? [0.7, 2.2] : [3.9, 5.3]) { const x = Math.cos(a) * rx, y = Math.sin(a) * ry; K.ball(S, x * Math.cos(rot) - y * Math.sin(rot), cy + x * Math.sin(rot) + y * Math.cos(rot), 0.1, 0.1, (dx, dy) => { const M = K.M; M.r = 0.95; M.g = 0.93; M.b = 0.9; M.rg = 0.12; M.cc = 1; }); } S.unlock(); };
         if (v % 2 === 0) { ringArc(false, 1.45, 0.46, -0.35, 0.06);
           const Rr = 0.88, top = cy - 1.35, bot = cy + 1.05, P = [0, 1, 2, 3, 4, 5].map(k => { const a = -Math.PI / 2 + k / 6 * TAU + 0.3; return [Math.cos(a) * Rr, cy + Math.sin(a) * Rr * 0.32]; });
-          const face = (a, b, apex, nz) => { const mx = (P[a][0] + P[b][0]) / 2, my = (P[a][1] + P[b][1]) / 2 - cy; X.plate(K, S, [P[a], P[b], [0, apex]], [mx * 1.1, 0.75 + my * 0.5, nz], 0.015, (x, y) => { const M = K.M; M.mt = 0.6; M.r = 0.95; M.g = 0.86; M.b = 0.6; M.fr = 1.0; M.fg = 0.9; M.fb = 0.62; M.rg = 0.06; M.cc = 1; glowAdd(M, E_HOLY, 0.12); }); };
+          const face = (a, b, apex, nz) => { const mx = (P[a][0] + P[b][0]) / 2, my = (P[a][1] + P[b][1]) / 2 - cy; X.plate(K, S, [P[a], P[b], [0, apex]], [mx * 1.1, 0.75 + my * 0.5, nz], 0.015, (x, y) => { const M = K.M; M.mt = 0.6; M.r = 0.97; M.g = 0.74; M.b = 0.86; M.fr = 1.0; M.fg = 0.78; M.fb = 0.62; M.rg = 0.06; M.cc = 1; glowAdd(M, E_HOLY, 0.12); }); };
           for (const [a, b] of [[1, 2], [2, 3], [3, 4]]) face(a, b, bot, -0.55); for (const [a, b] of [[4, 5], [5, 0], [0, 1]]) face(a, b, top, 0.7); for (const [a, b] of [[1, 2], [2, 3], [3, 4]]) face(a, b, top, 0.55); S.unlock();
           ringArc(true, 1.45, 0.46, -0.35, 0.06); }
         else { ringArc(false, 1.2, 0.36, 0.6, 0.05); ringArc(false, 1.45, 0.46, -0.35, 0.06);
@@ -242,18 +243,18 @@ var LIB_PROPS = (() => {
         c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(0, -H - w, 0, 0); g.addColorStop(0, 'rgba(255,246,214,.32)'); g.addColorStop(1, 'rgba(255,246,214,.04)'); c.fillStyle = g; c.beginPath(); c.moveTo(-w * 0.82, 0); c.lineTo(-w * 0.82, -H); c.arc(0, -H, w * 0.82, Math.PI, 0); c.lineTo(w * 0.82, 0); c.closePath(); c.fill(); c.restore();
         for (const sx of [-1, 1]) K.rbox(S, sx * (w - 0.1), 0.02, 0.18, 0.2, 0, H, 0.05, (f, u, vv) => { metalM(K, u * 3, vv * 2, sd + sx, L, 0.4); if (f === 'f' && Math.abs(md((u - sx * (w - 0.1)) * 14 + 0.5, 1) - 0.5) < 0.12) K.M.ao *= 0.78; if (vv < 0.2 || (vv > H - 0.22 && vv < H - 0.1)) K.M.rg *= 0.6; }); S.unlock();
         const arc = []; for (let i = 0; i <= 24; i++) { const a = Math.PI + i / 24 * Math.PI; arc.push([Math.cos(a) * (w - 0.1), -H + Math.sin(a) * (w - 0.1)]); } K.tube(S, arc, 0.2, 0.2, (t, s2) => { metalM(K, t * 10, s2, sd, L, 0.4); if (Math.abs(md(t * 12, 1) - 0.5) > 0.44) K.M.ao *= 0.75; }); S.unlock();
-        K.ball(S, 0, -H - w + 0.1, 0.16, 0.2, (dx, dy) => { const M = K.M; M.r = 1; M.g = 0.96; M.b = 0.86; M.rg = 0.08; M.cc = 1; glowAdd(M, E_HOLY, 0.35); }); S.unlock();
+        K.ball(S, 0, -H - w + 0.1, 0.16, 0.2, (dx, dy) => { const M = K.M; M.r = 1; M.g = 0.86; M.b = 0.93; M.rg = 0.08; M.cc = 1; glowAdd(M, E_HOLY, 0.35); }); S.unlock();
         const hy = -H * 0.62, ring = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU; ring.push([Math.cos(a) * 0.5, hy + Math.sin(a) * 0.16]); } K.tube(S, ring, 0.045, 0.045, (t, s2) => { metalM(K, t * 9, s2, sd, L, 0.7); glowAdd(K.M, E_HOLY, 0.3); }); S.unlock();
         K.ink(S, INK[L], 0.3); } },
     /* a golden censer on three legs, a white-gold holy flame in its bowl (painted soft; its living fire the GPU's) */
-    censer: { box: () => [-0.85, -2.7, 0.85, 0.38], mat: { mat: 'iron', cols: ['#E2B64A', '#8A6A20', '#FFF1B8'] }, el: 'fire', hp: 2,
+    censer: { box: () => [-0.85, -2.7, 0.85, 0.38], mat: { mat: 'iron', cols: ['#E88AB4', '#8A3A60', '#FFD8EE'] }, el: 'fire', hp: 2,
       paint(K, S, v, L) { const sd = 121 + v, c = S.c; contact(K, S, 0.6, 0.2, 0.45);
         for (const sx of [-1, 0, 1]) K.tube(S, [[sx * 0.38, 0.02 - (sx ? 0 : 0.06)], [sx * 0.3, -0.35], [sx * 0.2, -0.72]], 0.04, 0.035, (t, s2) => metalM(K, t * 4, s2, sd + sx, L, 0.4)); S.unlock();
         K.ball(S, 0, 0.0, 0.05, 0.05, (dx, dy) => metalM(K, dx, dy, sd, L, 0.5));
         K.rev(S, 0, -0.62, h => 0.56 * Math.sin(Math.min(1, h / 0.36) * Math.PI * 0.5) + 0.03, 0, 0.36, { mat: (u, h) => { metalM(K, u * 3, h * 6, sd, L, 0.4); if (Math.abs(md(u * 7, 1) - 0.5) > 0.44) K.M.ao *= 0.78; } }); S.unlock();
-        K.rev(S, 0, -0.97, h => 0.6, 0, 0.06, { mat: (u, h) => metalM(K, u * 3, h, sd + 1, L, 0.6), top: true, capMat: (x, z, ao, q, ph, x2, ey) => { const M = K.M; if (Math.hypot(x / 0.6, ey || 0) < 0.85) { M.r = 0.9; M.g = 0.84; M.b = 0.62; M.rg = 0.9; glowAdd(M, E_HOLY, 0.6); } else metalM(K, x, 0, sd, L, 0.6); } }); S.unlock();
-        c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(0, -1.45, 0, 0, -1.45, 0.75); g.addColorStop(0, 'rgba(255,240,200,.35)'); g.addColorStop(1, 'rgba(255,230,170,0)'); c.fillStyle = g; c.fillRect(-0.75, -2.2, 1.5, 1.5); c.restore();
-        c.save(); c.beginPath(); c.moveTo(-0.2, -1.0); c.quadraticCurveTo(-0.26, -1.36, -0.04, -1.72); c.quadraticCurveTo(0.02, -1.5, 0.06, -1.62); c.quadraticCurveTo(0.24, -1.3, 0.2, -1.0); c.closePath(); const f2 = c.createLinearGradient(0, -1.72, 0, -1.0); f2.addColorStop(0, 'rgba(255,255,255,.2)'); f2.addColorStop(0.5, 'rgba(255,244,210,.75)'); f2.addColorStop(1, 'rgba(255,214,130,.9)'); c.fillStyle = f2; c.fill(); c.restore();
+        K.rev(S, 0, -0.97, h => 0.6, 0, 0.06, { mat: (u, h) => metalM(K, u * 3, h, sd + 1, L, 0.6), top: true, capMat: (x, z, ao, q, ph, x2, ey) => { const M = K.M; if (Math.hypot(x / 0.6, ey || 0) < 0.85) { M.r = 0.94; M.g = 0.74; M.b = 0.84; M.rg = 0.9; glowAdd(M, E_HOLY, 0.6); } else metalM(K, x, 0, sd, L, 0.6); } }); S.unlock();
+        c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(0, -1.45, 0, 0, -1.45, 0.75); g.addColorStop(0, 'rgba(255,210,235,.35)'); g.addColorStop(1, 'rgba(255,190,225,0)'); c.fillStyle = g; c.fillRect(-0.75, -2.2, 1.5, 1.5); c.restore();
+        c.save(); c.beginPath(); c.moveTo(-0.2, -1.0); c.quadraticCurveTo(-0.26, -1.36, -0.04, -1.72); c.quadraticCurveTo(0.02, -1.5, 0.06, -1.62); c.quadraticCurveTo(0.24, -1.3, 0.2, -1.0); c.closePath(); const f2 = c.createLinearGradient(0, -1.72, 0, -1.0); f2.addColorStop(0, 'rgba(255,255,255,.2)'); f2.addColorStop(0.5, 'rgba(255,220,238,.75)'); f2.addColorStop(1, 'rgba(255,160,210,.9)'); c.fillStyle = f2; c.fill(); c.restore();
         K.ink(S, INK[L], 0.3); } },
     /* a bank of cloud resting on the stair: soft puffs lit through, a violet-grey shade beneath */
     cloudbank: { box: () => [-1.7, -1.6, 1.7, 0.42], mat: { mat: 'cloud' }, el: 'water', hp: 1,
@@ -268,7 +269,7 @@ var LIB_PROPS = (() => {
         K.tube(S, [[-0.3 * m, -0.24], [-0.3 * m, -2.3]], 0.08, 0.07, (t, s2) => { metalM(K, t * 6, s2, sd + 1, L, 0.4); if (Math.abs(md(t * 9, 1) - 0.5) > 0.42) K.M.ao *= 0.8; }); S.unlock();
         K.tube(S, [[-0.3 * m, -2.3], [0.1 * m, -2.55], [0.55 * m, -2.05], [0.42 * m, -1.1], [0.3 * m, -0.25]], 0.075, 0.1, (t, s2) => metalM(K, t * 6, s2, sd + 2, L, 0.5)); S.unlock();
         K.ball(S, -0.3 * m, -2.38, 0.11, 0.11, (dx, dy) => metalM(K, dx, dy, sd, L, 0.6)); S.unlock();
-        c.save(); c.lineCap = 'round'; for (let i = 1; i < 7; i++) { const u = i / 7, x = m * (-0.3 + u * 0.62), top = -2.3 + (Math.sin(u * Math.PI) * -0.22 + u * 0.55); const g = c.createLinearGradient(0, top, 0, -0.3); g.addColorStop(0, 'rgba(255,250,230,.95)'); g.addColorStop(1, 'rgba(230,200,140,.8)'); c.strokeStyle = g; c.lineWidth = 0.018; c.beginPath(); c.moveTo(x, -0.3); c.lineTo(x, top); c.stroke(); } c.restore();
+        c.save(); c.lineCap = 'round'; for (let i = 1; i < 7; i++) { const u = i / 7, x = m * (-0.3 + u * 0.62), top = -2.3 + (Math.sin(u * Math.PI) * -0.22 + u * 0.55); const g = c.createLinearGradient(0, top, 0, -0.3); g.addColorStop(0, 'rgba(255,240,248,.95)'); g.addColorStop(1, 'rgba(230,150,190,.8)'); c.strokeStyle = g; c.lineWidth = 0.018; c.beginPath(); c.moveTo(x, -0.3); c.lineTo(x, top); c.stroke(); } c.restore();
         void pts; K.glint(c, 0.1 * m, -2.5, 0.12, 0.6); K.ink(S, INK[L], 0.35); } },
   };
   const KINDS = ['bookcase', 'libladder', 'lectern', 'bookstack', 'candelabra', 'inkwell', 'mirror', 'silverurn', 'platpillar', 'angelstatue', 'haloarch', 'censer', 'cloudbank', 'harp'];
@@ -305,7 +306,7 @@ var LIB_PROPS = (() => {
   function marbleT(x, y, sd, tint, vc, f) { const M = GK.M, k = f || 1, w = wn(x, y, 0.6 * k, sd) * 0.5 + wn(x, y, 1.7 * k, sd + 1) * 0.3 + wn(x, y, 4 * k, sd + 5) * 0.2, x2 = x + 0.8 * wn(x, y, 0.9 * k, sd + 6), y2 = y + 0.8 * wn(x, y, 0.9 * k, sd + 7);
     const n = wn(x2, y2, 1.2 * k, sd + 2) * 0.55 + wn(x2, y2, 2.6 * k, sd + 3) * 0.3 + wn(x2, y2, 6 * k, sd + 8) * 0.15, vein = ss(0.022, 0.0, Math.abs(n - 0.5)) * ss(0.3, 0.62, wn(x, y, 0.8 * k, sd + 9)) * 0.8 + ss(0.008, 0.0, Math.abs(wn(x2 * 1.3, y2 * 1.3, 5 * k, sd + 4) - 0.5)) * 0.3;
     M.r = lerp(tint[0] * (0.92 + 0.1 * w), vc[0], vein); M.g = lerp(tint[1] * (0.92 + 0.1 * w), vc[1], vein); M.b = lerp(tint[2] * (0.92 + 0.1 * w), vc[2], vein); M.rg = 0.16; M.cc = 0.55; return vein; }
-  function inlayT(x, y, sd, L) { const M = GK.M, s = wn(x, y, 6, sd); M.mt = 1; if (L === 'silver') { M.fr = 0.78 + 0.1 * s; M.fg = 0.81 + 0.1 * s; M.fb = 0.88 + 0.08 * s; } else { M.fr = 0.9 + 0.1 * s; M.fg = 0.66 + 0.08 * s; M.fb = 0.28 + 0.06 * s; } M.rg = 0.2 + 0.1 * s; M.r = M.g = M.b = 0; }
+  function inlayT(x, y, sd, L) { const M = GK.M, s = wn(x, y, 6, sd); M.mt = 1; if (L === 'silver') { M.fr = 0.78 + 0.1 * s; M.fg = 0.81 + 0.1 * s; M.fb = 0.88 + 0.08 * s; } else if (L === 'holy') { M.fr = 0.92 + 0.08 * s; M.fg = 0.56 + 0.08 * s; M.fb = 0.64 + 0.06 * s; } else { M.fr = 0.9 + 0.1 * s; M.fg = 0.66 + 0.08 * s; M.fb = 0.28 + 0.06 * s; } M.rg = 0.2 + 0.1 * s; M.r = M.g = M.b = 0; }
   /* ---- the floors (x, y in tiles inside the FN-square; mode 0 the height, 1 the material) ---- */
   // the Catalogue: warm parchment-marble flagstones (2 x 1.5, in a running bond), each its own tone, polished and worn paler in
   // the middle, soft veins; gilt strips inlaid in the joints with a gilt stud at every corner; old ink spills (glossy violet-black)
@@ -338,7 +339,7 @@ var LIB_PROPS = (() => {
     let h = 0.02 * ss(0.03, 0.08, dj) + 0.002 * pvn(x * 10, y * 10, 60, 411); if (strip > 0.5) h = 0.014; if (ray > 0.5) h = 0.022;
     if (!mode) return h;
     if (strip > 0.5 || ray > 0.5) { inlayT(x, y, 413, 'holy'); if (ray > 0.5) M.rg = 0.12; return h; }
-    marbleT(x * 0.7 + sid * 0.9, y * 0.7, 415 + md(sid, 7), [0.93, 0.9, 0.84], [0.78, 0.6, 0.3]); M.rg = 0.14; M.cc = 0.7; M.ao *= 0.82 + 0.18 * ss(0.04, 0.1, dj); if (joint > 0.4) M.ao *= 0.8;
+    marbleT(x * 0.7 + sid * 0.9, y * 0.7, 415 + md(sid, 7), [0.97, 0.83, 0.9], [0.88, 0.44, 0.66]); M.rg = 0.14; M.cc = 0.7; M.ao *= 0.82 + 0.18 * ss(0.04, 0.1, dj); if (joint > 0.4) M.ao *= 0.8;
     return h; }
   /* ---- the walls' faces (x across, y down 0..h; mode as above): a shelf of book spines under a cornice ---- */
   function shelfBank(L) { const Hb = 0.55; return (x, y, mode) => { const M = GK.M, bi = Math.floor(x / 0.11 + Math.floor(hh(Math.floor(x / 0.33), 3, 501) * 2) * 0.5), fx = md(x / 0.11 + Math.floor(hh(Math.floor(x / 0.33), 3, 501) * 2) * 0.5, 1), top = 0.12 + hh(md(bi, 36), 1, 503) * 0.16, corn = y < 0.075, shelf = y > 0.5;
@@ -354,7 +355,7 @@ var LIB_PROPS = (() => {
     M.ao *= 0.7 + 0.3 * ss(0, 0.15, r); void Hb; return h; }; }
   function woodLT(x, y, sd, L) { const M = GK.M, gr = wn(x, y * 0.2, 12, sd) * 0.6 + wn(x, y, 3, sd + 1) * 0.4;
     if (L === 'silver') { M.r = 0.74 * (0.94 + 0.06 * gr); M.g = 0.77 * (0.94 + 0.06 * gr); M.b = 0.84 * (0.94 + 0.06 * gr); M.rg = 0.26; M.cc = 0.7; }
-    else if (L === 'holy') { M.r = 0.88 * (0.94 + 0.06 * gr); M.g = 0.82 * (0.94 + 0.06 * gr); M.b = 0.7 * (0.94 + 0.06 * gr); M.rg = 0.3; M.cc = 0.6; }
+    else if (L === 'holy') { M.r = 0.94 * (0.94 + 0.06 * gr); M.g = 0.74 * (0.94 + 0.06 * gr); M.b = 0.83 * (0.94 + 0.06 * gr); M.rg = 0.3; M.cc = 0.6; }
     else { M.r = 0.2 + 0.12 * gr; M.g = 0.085 + 0.05 * gr; M.b = 0.055 + 0.03 * gr; M.rg = 0.32; M.cc = 0.5; } }
   // the wall tops: the carcass's top boards seen from above (planks along x, a gilt edge moulding at the front)
   function boardRoof(L) { return (x, y, mode) => { const M = GK.M, pj = Math.floor(y / 0.5), fy = y - pj * 0.5, gap = ss(0.02, 0.008, Math.min(fy, 0.5 - fy)), h = 0.015 * (1 - gap); if (!mode) return h;
@@ -368,18 +369,18 @@ var LIB_PROPS = (() => {
     if (band) { inlayT(x, y, 711, L); return h; }
     FA = ss(tear + 0.05, tear - 0.06, y); const ink = y > tear - 0.08 && dW > 0.2 ? ss(tear - 0.08, tear + 0.02, y) : 0;
     if (FA < 0.5 && ink > 0) { FA = ss(dEnd, dEnd - 0.25, y) * dW; }
-    if (L === 'holy') { parchM2(true); M.ao *= 0.8 + 0.2 * ss(0.3, 0.6, Math.abs(layer - 0.5)); M.er += 0.1 * ss(0.4, 1, y); M.eg += 0.1 * ss(0.4, 1, y); M.eb += 0.12 * ss(0.4, 1, y); return h; }
+    if (L === 'holy') { parchM2(true); M.ao *= 0.8 + 0.2 * ss(0.3, 0.6, Math.abs(layer - 0.5)); M.er += 0.12 * ss(0.4, 1, y); M.eg += 0.06 * ss(0.4, 1, y); M.eb += 0.1 * ss(0.4, 1, y); return h; }
     parchM2(false); M.ao *= (0.72 + 0.28 * ss(0.3, 0.6, Math.abs(layer - 0.5))) * (1 - 0.45 * ss(0.2, 0.9, y));
     const st = Math.max(ink, ss(tear - 0.25, tear, y) * 0.6 * dW); if (st > 0) { M.r = lerp(M.r, 0.03, st); M.g = lerp(M.g, 0.02, st); M.b = lerp(M.b, 0.05, st); M.rg = lerp(M.rg, 0.05, st); M.cc = st; glowAdd(M, E_INK, 0.06 * st); }
     if (L === 'silver') { M.r *= 0.95; M.b *= 1.05; } return h; }; }
-  function parchM2(white) { const M = GK.M; if (white) { M.r = 0.94; M.g = 0.92; M.b = 0.88; } else { M.r = 0.84; M.g = 0.74; M.b = 0.55; } M.rg = 0.85; }
+  function parchM2(white) { const M = GK.M; if (white) { M.r = 0.97; M.g = 0.86; M.b = 0.92; } else { M.r = 0.84; M.g = 0.74; M.b = 0.55; } M.rg = 0.85; }
   // the bridges: a closed book's cover laid across the drop: leather, a double gilt fillet along each long edge, a raised band and
   // a gilt lozenge alternating every tile
-  const BRC = { cat: [0.36, 0.08, 0.16], silver: [0.1, 0.14, 0.3], holy: [0.92, 0.88, 0.78] };
+  const BRC = { cat: [0.36, 0.08, 0.16], silver: [0.1, 0.14, 0.3], holy: [0.94, 0.66, 0.8] };
   function coverBridge(L) { return (x, y, mode) => { const M = GK.M, col = BRC[L], band = ss(0.1, 0.085, Math.abs(md(x, 2) - 1)), fil = Math.min(Math.abs(y - 0.18), Math.abs(y - 0.22), Math.abs(y - 0.78), Math.abs(y - 0.82)), fl = ss(0.012, 0.004, fil), lx = Math.abs(md(x, 2) - 0.0), lz = Math.abs(md(x + 1, 2) - 1) * 1.0 + Math.abs(y - 0.5) * 1.2, loz = ss(0.2, 0.18, lz) - ss(0.15, 0.13, lz) + ss(0.05, 0.03, lz);
     const g = wn(x, y, 20, 801), h = 0.012 * band - 0.004 * fl - 0.003 * loz + 0.002 * g; void lx; if (!mode) return h;
     M.r = col[0] * (0.8 + 0.3 * g); M.g = col[1] * (0.8 + 0.3 * g); M.b = col[2] * (0.8 + 0.3 * g); M.rg = 0.5; M.cc = 0.2; if (band > 0.3) { M.r *= 0.8; M.g *= 0.8; M.b *= 0.8; M.ao *= 0.9 + 0.1 * band; }
-    if (fl > 0.4 || loz > 0.4) inlayT(x, y, 803, L === 'silver' ? 'silver' : 'cat'); return h; }; }
+    if (fl > 0.4 || loz > 0.4) inlayT(x, y, 803, L === 'cat' ? 'cat' : L); return h; }; }
   // its underside over the drop: the page block (cream lines), the back cover, a soft shadow fading away
   function pageUnder(L) { return (x, y, mode) => { const M = GK.M; if (y > 0.34) { FA = 0; return 0; } const pg = y < 0.2, h = pg ? 0.01 * ss(0.3, 0.1, Math.abs(md(y * 60, 1) - 0.5)) : 0.02; if (!mode) return h;
     if (pg) { parchM2(L === 'holy'); M.ao *= 0.8 + 0.2 * ss(0.3, 0.1, Math.abs(md(y * 60, 1) - 0.5)); return h; } FA = ss(0.34, 0.27, y); const col = BRC[L]; M.r = col[0] * 0.7; M.g = col[1] * 0.7; M.b = col[2] * 0.7; M.rg = 0.5; M.ao = 0.7; return h; }; }
@@ -412,8 +413,8 @@ var LIB_PROPS = (() => {
   /* ======================= the lands: each biome's own floor, walls, wall tops, cliffs, bridges ======================= */
   // world-space washes (continuous across tiles): soft pools of the land's light laid over the floor (candlelight and ink
   // shadow; moonlight; heaven's gold)
-  const WASH = { catalogue: [['14,8,26', 0.12, 0.3], ['255,190,110', 0.06, 0.46]], binding: [['18,24,44', 0.05, 0.28], ['205,218,255', 0.05, 0.42]], archive: [['200,170,110', 0.06, 0.3], ['150,180,240', 0.06, 0.42]] };
-  const EDGE = { catalogue: ['12,8,22', 0.55], binding: ['16,22,40', 0.45], archive: ['170,150,110', 0.22] };
+  const WASH = { catalogue: [['14,8,26', 0.12, 0.3], ['255,190,110', 0.06, 0.46]], binding: [['18,24,44', 0.05, 0.28], ['205,218,255', 0.05, 0.42]], archive: [['210,120,170', 0.06, 0.3], ['255,150,205', 0.06, 0.42]] };
+  const EDGE = { catalogue: ['12,8,22', 0.55], binding: ['16,22,40', 0.45], archive: ['180,100,145', 0.22] };
   function washes(c, X, Y, T, x, y, list) { const G = 3.4;
     for (let gy = Math.floor((y - 3) / G); gy <= Math.floor((y + 4) / G); gy++) for (let gx = Math.floor((x - 3) / G); gx <= Math.floor((x + 4) / G); gx++) { const kind = hh(gx, gy, 141); let col = null, a = 0;
       for (const [cc, aa, upto] of list) if (kind < upto) { col = cc; a = aa * (0.7 + 0.6 * hh(gx, gy, 143)); break; } if (!col) continue;
@@ -453,7 +454,7 @@ var LIB_PROPS = (() => {
 
   /* ======================= the props in their lands: installed ======================= */
   const OLD = {};
-  const FLOORC = { catalogue: ['#CDB894', '#C8B28C', '#D2BE9A'], binding: ['#D8DCE4', '#D2D6DE', '#DEE2EA'], archive: ['#F4EEE2', '#F0EADC', '#F8F2E6'] };
+  const FLOORC = { catalogue: ['#CDB894', '#C8B28C', '#D2BE9A'], binding: ['#D8DCE4', '#D2D6DE', '#DEE2EA'], archive: ['#F8DCEA', '#F4D4E4', '#FCE4F0'] };
   function install() { if (typeof DunWorld === 'undefined' || !DunWorld.PROPS) return; const PR = DunWorld.PROPS, EXT = (HAS_W && (window.PROP_EXT = window.PROP_EXT || {})) || {};
     for (const k of KINDS) { if (PR[k] && PR[k].__libp) continue; const old = OLD[k] = PR[k] || function () {};
       const f = function (c, P, v, B) { const L = LOF(B); if (!L || off()) return old.apply(this, arguments); const vv = (v | 0) % 4, s = sprite(k, vv % 2, Math.max(8, Math.min(CAP, Math.round(P))), true, L); if (!s) return old.apply(this, arguments);
@@ -496,12 +497,12 @@ var LIB_PROPS = (() => {
     inkwell: { col: INKV_HI, dust: '#2A2440', n: [['shard', '#1A1626', 12], ['spore', INKV, 12], ['smoke', 'rgba(30,24,44,', 6]] },
     mirror: { col: MOON, dust: '#9AA4B6', n: [['shard', '#DCE6FF', 14], ['spark', '#FFFFFF', 10], ['smoke', 'rgba(200,210,230,', 3]] },
     silverurn: { col: MOON, dust: '#9AA4B6', n: [['shard', '#C9D0DC', 10], [PG, '#FFFFFF', 8], ['smoke', 'rgba(200,210,230,', 3]] },
-    platpillar: { col: HOLY, dust: '#D6CBAE', n: [['shard', '#E9EEF5', 12], ['spark', GOLD_HI, 8], ['smoke', 'rgba(240,232,210,', 6]] },
-    angelstatue: { col: HOLY, dust: '#E6DCC0', n: [['shard', '#FBF8F0', 14], ['spark', '#FFFFFF', 10], ['smoke', 'rgba(250,244,230,', 7]] },
-    haloarch: { col: HOLY, dust: '#E2B64A', n: [['shard', '#E2B64A', 12], ['spark', GOLD_HI, 12], ['smoke', 'rgba(250,236,200,', 4]] },
-    censer: { col: HOLY, dust: '#E2B64A', n: [['shard', '#E2B64A', 8], ['spark', '#FFFFFF', 12], ['smoke', 'rgba(255,246,220,', 6]] },
+    platpillar: { col: HOLY, dust: '#DDB0C8', n: [['shard', '#F6E2EE', 12], ['spark', ROSE_HI, 8], ['smoke', 'rgba(244,214,230,', 6]] },
+    angelstatue: { col: HOLY, dust: '#EAC6D8', n: [['shard', '#FFF0F6', 14], ['spark', '#FFFFFF', 10], ['smoke', 'rgba(252,230,240,', 7]] },
+    haloarch: { col: HOLY, dust: ROSEG, n: [['shard', ROSEG, 12], ['spark', ROSE_HI, 12], ['smoke', 'rgba(252,220,236,', 4]] },
+    censer: { col: HOLY, dust: ROSEG, n: [['shard', ROSEG, 8], ['spark', '#FFFFFF', 12], ['smoke', 'rgba(255,230,242,', 6]] },
     cloudbank: { col: '#FFFFFF', dust: '#FFFFFF', n: [['smoke', 'rgba(255,255,255,', 10]] },
-    harp: { col: HOLY, dust: '#E2B64A', n: [['shard', '#E2B64A', 10], ['spark', GOLD_HI, 10], ['smoke', 'rgba(250,236,200,', 3]] } };
+    harp: { col: HOLY, dust: ROSEG, n: [['shard', ROSEG, 10], ['spark', ROSE_HI, 10], ['smoke', 'rgba(252,220,236,', 3]] } };
   const HPK = {}; for (const k of KINDS) HPK[k] = DEF[k].hp;
   const BURSTS = [];
   function libBreak(X, p) { const D = DEBRIS[p.kind]; if (!D || !X || !X.part) return; STATS.breaks++; const lf = lowFx(), k = lf ? 0.5 : 1, R = Math.random, h = Math.max(0.6, -(DEF[p.kind].box(0)[1]) * 0.45);
@@ -545,7 +546,7 @@ var LIB_PROPS = (() => {
   const flame = (Q, x, y, s, col, a, sd, white) => { Q.quad(622, x, y - s * 0.9, s * 0.55, 0, 0, s * 1.0, col, a, sd, 0.6, white || 0); };
   function lights(X) { const F = X.F || {}, bio = BIO_L[F.biome] ? F.biome : 'catalogue', L = BIO_L[bio], fiend = !!F.fiend; let glows = null, t = 0; const motes = [], LF = lowFx;
     const collect = () => { glows = []; for (const p of (X.props || [])) { if (!BIO_L[p.biome]) continue; for (const [dx, dy, r, col, kind] of glowsOf(p.kind, p.v | 0, L)) glows.push({ p, dx, dy, r, col, kind, ph: hh(p.k || Math.round(p.x * 7 + p.y * 13), 1, 3) * TAU }); } };
-    const MCOL = { cat: [GOLD_HI, '#FFD8A0', INKV_HI], silver: ['#FFFFFF', MOON, '#C8D4F0'], holy: [GOLD_HI, '#FFFFFF', HOLY] }[L];
+    const MCOL = { cat: [GOLD_HI, '#FFD8A0', INKV_HI], silver: ['#FFFFFF', MOON, '#C8D4F0'], holy: [ROSE_HI, '#FFFFFF', HOLY] }[L];
     const onScreen = () => { const T = X.Tz(), W = X.W(), Hh = X.H(); for (const q of glows) { const p = q.p; if (p.broken) continue; const Xs = X.sx(p.x) + q.dx * T, Ys = X.sy(p.y); if (Xs > -T * 4 && Xs < W + T * 4 && Ys > -T * 3 && Ys < Hh + T * 6) return true; } return false; };
     return { X, L,
       update(dt) { t += dt; burstsTick(dt); if (!glows) { collect(); toughen(X.props); } if (QL.length > 400) QL.length = 0; if (QO.length > 400) QO.length = 0;
@@ -562,7 +563,7 @@ var LIB_PROPS = (() => {
         if (glows) for (const q of glows) { const p = q.p; if (p.broken) continue; const Xs = X.sx(p.x) + q.dx * T, Ys = X.sy(p.y) + q.dy * T; if (Xs < -T * 3 || Xs > W + T * 3 || Ys < -T * 5 || Ys > Hh + T * 3) continue;
           const k = 0.75 + 0.25 * Math.sin(t * 1.6 + q.ph);
           if (q.kind === 'flame') { const fl = 0.85 + 0.15 * Math.sin(t * 17 + q.ph * 3) * Math.sin(t * 5.3 + q.ph); flame(G.Q, Xs, Ys + T * 0.07, T * 0.2 * fl, CANDLE, 0.95, q.ph); G.Q.glow(Xs, Ys - T * 0.08, T * 0.75, CANDLE, 0.22 * fl); STATS.flames++; continue; }
-          if (q.kind === 'fire') { flame(G.Q, Xs, Ys + T * 0.45, T * 0.62, '#FFE2A0', 0.9, q.ph, 1); G.Q.glow(Xs, Ys, T * 1.3, HOLY, 0.22 * k); if (!lf) for (let i = 0; i < 3; i++) { const u = (t * 0.6 + i / 3 + q.ph) % 1; G.Q.glow(Xs + Math.sin(i * 2.3 + t + q.ph) * T * 0.2, Ys - u * T * 1.5, T * 0.07, '#FFFFFF', 0.6 * Math.sin(u * Math.PI)); } continue; }
+          if (q.kind === 'fire') { flame(G.Q, Xs, Ys + T * 0.45, T * 0.62, L === 'holy' ? '#FFC8E6' : '#FFE2A0', 0.9, q.ph, 1); G.Q.glow(Xs, Ys, T * 1.3, HOLY, 0.22 * k); if (!lf) for (let i = 0; i < 3; i++) { const u = (t * 0.6 + i / 3 + q.ph) % 1; G.Q.glow(Xs + Math.sin(i * 2.3 + t + q.ph) * T * 0.2, Ys - u * T * 1.5, T * 0.07, '#FFFFFF', 0.6 * Math.sin(u * Math.PI)); } continue; }
           if (q.kind === 'eye') { G.Q.glow(Xs, Ys, T * 0.55, q.col, 0.28 + 0.15 * Math.sin(t * 2.2 + q.ph)); G.Q.glow(Xs, Ys, T * 0.1, '#FFFFFF', 0.5); continue; }
           if (q.kind === 'halo') { G.Q.ring(Xs, Ys, q.r * T, q.col, 0.32 * k, T * 0.16, 0.6); G.Q.glow(Xs, Ys, q.r * T * 1.6, q.col, 0.12 * k); continue; }
           if (q.kind === 'fill') { if (!lf) G.Q.quad(624, Xs, Ys + T * 0.4, T * 1.0, 0, 0, T * 1.6, HOLY, 0.4 * k, q.ph, 0.6, 0); continue; }
@@ -581,7 +582,7 @@ var LIB_PROPS = (() => {
   // a laser's warning (20b: its line, then the beam): a band of light along the line kindling from its ends as the strike nears,
   // runs of script light moving along it (LE-FX 623), two glows at its ends (no dashed box)
   function lineTell(x, y, a, len, w, life) { if (off() || !LIVEBIO() || !gpuOK()) return undefined; const t0 = now(), X = LIVE.X;
-    return () => { if (!gpuOK() || !LIVE || LIVE.X !== X) return false; const u = clamp((now() - t0) / 1000 / (life || 1), 0, 1), T = X.Tz(), ax = X.sx(x), ay = X.sy(y), bx = X.sx(x + Math.cos(a) * len), by = X.sy(y + Math.sin(a) * len), L = BIO_L[LIVEBIO()], col = L === 'silver' ? '#B8C8FF' : L === 'holy' ? '#FFB23F' : INKV_HI;
+    return () => { if (!gpuOK() || !LIVE || LIVE.X !== X) return false; const u = clamp((now() - t0) / 1000 / (life || 1), 0, 1), T = X.Tz(), ax = X.sx(x), ay = X.sy(y), bx = X.sx(x + Math.cos(a) * len), by = X.sy(y + Math.sin(a) * len), L = BIO_L[LIVEBIO()], col = L === 'silver' ? '#B8C8FF' : L === 'holy' ? '#FF7CC4' : INKV_HI;
       const dx = (bx - ax) / 2, dy = (by - ay) / 2, l = Math.hypot(dx, dy) || 1, ww = T * w * (0.7 + 0.6 * u);
       ql('quad', 623, ax + dx, ay + dy, dx, dy, -dy / l * ww, dx / l * ww, col, 0.5 + 0.5 * u, Math.floor(x * 7 + y * 3), u, 0); ql('beam', ax, ay, bx, by, T * 0.06, '#FFFFFF', 0.1 + 0.35 * u * u);
       for (const [px, py] of [[ax, ay], [bx, by]]) { qo('glow', px, py - T * 0.3, T * (0.45 + 0.3 * u), col, 0.45 + 0.3 * Math.sin(now() / 40)); qo('glow', px, py - T * 0.3, T * 0.12, '#FFFFFF', 0.7); }
@@ -607,8 +608,8 @@ var LIB_PROPS = (() => {
       recess: ['#0A0610', '#3A2240', '#140C18'], glowIn: [[255, 240, 210], [255, 196, 120], [90, 40, 110]], stoneM: doorStone('cat'), metalM: doorMetal('cat') });
     D('libsilver', { light: LIGHT.silver, gem: [0.7, 0.8, 1.0], rune: '#B8C8FF', runeHi: '#FFFFFF', ring: '#DCE6FF', lit: '#EEF2FF', litFloor: '#B8C8FF', caustic: '#DCE6FF', mote: '#FFFFFF', smoke: '#5A6278', drip: '#DCE6FF',
       recess: ['#0A0E18', '#2A3456', '#121826'], glowIn: [[245, 248, 255], [190, 205, 255], [50, 60, 110]], stoneM: doorStone('silver'), metalM: doorMetal('silver') });
-    D('libholy', { light: LIGHT.holy, gem: [1.0, 0.86, 0.5], rune: '#E2B64A', runeHi: '#FFFFFF', ring: GOLD_HI, lit: '#FFFBEA', litFloor: HOLY, caustic: '#FFFFFF', mote: '#FFFFFF', smoke: '#E6DCC0', drip: GOLD_HI,
-      recess: ['#C8B88E', '#FFF1C8', '#E8DCC0'], glowIn: [[255, 255, 250], [255, 236, 180], [200, 170, 110]], stoneM: doorStone('holy'), metalM: doorMetal('holy') }); } catch (e) {} }
+    D('libholy', { light: LIGHT.holy, gem: [1.0, 0.56, 0.8], rune: ROSEG, runeHi: '#FFFFFF', ring: ROSE_HI, lit: '#FFEEF6', litFloor: HOLY, caustic: '#FFFFFF', mote: '#FFFFFF', smoke: '#EAC6D8', drip: ROSE_HI,
+      recess: ['#D2A0BC', '#FFE0EE', '#EAC4D8'], glowIn: [[255, 250, 253], [255, 200, 228], [200, 120, 165]], stoneM: doorStone('holy'), metalM: doorMetal('holy') }); } catch (e) {} }
   doorThemes();
   const DOORS = () => (!off() && typeof BEL_DOORS !== 'undefined' && BEL_DOORS && BEL_DOORS.stage && BEL_DOORS.themed) ? BEL_DOORS : null;
   const doorKind = (Rf, i) => { const nx = Rf.stages[i + 1]; return nx && nx.kind === 'boss' ? 'boss' : 'std'; };

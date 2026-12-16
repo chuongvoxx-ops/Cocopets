@@ -382,10 +382,10 @@ const LIB_BROOD = (() => {
   /* each land's colours for them: deep enough to read on parchment, marble and cloud */
   const PAL = { catalogue: { ink: '#2E2244', violet: '#6A40C4', gold: '#A8721C', burg: '#7A2050', holy: '#C47414', bead: '#EE78B8', glint: '#FFE6A0', rose: '#E8649F', lilac: '#9C7AE0' },
     binding: { ink: '#262240', violet: '#5E4CC0', gold: '#8C7036', burg: '#6A2A5A', holy: '#B47420', bead: '#E874B4', glint: '#FFFFFF', rose: '#E0609C', lilac: '#9A80E4' },
-    archive: { ink: '#3A2E5A', violet: '#7656D6', gold: '#B87C10', burg: '#8A3060', holy: '#CC8208', bead: '#F07CBC', glint: '#FFF2C0', rose: '#F06AAA', lilac: '#A888EE' } };
+    archive: { ink: '#3A2E5A', violet: '#7656D6', gold: '#D0508C', burg: '#8A3060', holy: '#E8509A', bead: '#F07CBC', glint: '#FFE0F0', rose: '#FF3EAA', lilac: '#F07ADC' } };   // (v545 LQ: the Ascent's gold rose, its holy fire a brighter pink)
   /* v539 LP: the holy fire, the halo guards' lances and the ophan wheels' flares in celestial pink light (20zb2's colours, their tells
      and strikes drawn soft: LM-FX's celestial look, seed + 100), the seraphlings' own strike left to the column */
-  const CEL = { '#FF8CC6': 'rose', '#FFE6F3': 'rose', '#D8C2FF': 'lilac' };
+  const CEL = { '#FF4FB4': 'rose', '#FFD2EC': 'rose', '#FF9AE0': 'lilac' };   // (v545 LQ: 20zb2's brighter pinks)
   const pal = () => PAL[bio()] || PAL.catalogue;
   const hexRGB0 = h => { const s = String(h || '').replace('#', ''); if (s.length < 6) return [255, 255, 255]; return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)]; };
   const KNOWN = { '#F4EAD2': 'ink', '#F2DC9A': 'gold', '#CFAD62': 'gold', '#FFE9A8': 'gold', '#FFF1B8': 'gold', '#E2B64A': 'gold', '#8A5BD0': 'violet', '#CDB4FF': 'violet', '#9A4A72': 'burg', '#6B324F': 'burg', '#FFB23F': 'holy', '#FF4D6D': 'violet', '#FF5A4A': 'holy' };

@@ -1312,3 +1312,4 @@ Every new boss painter (rift fiends, Tower bosses, minis that get their own art)
 - v542: Rift 6 background seams fixed (depth pattern now tiles seamlessly), far pods blurred and fainter, the seated giant redrawn as a detailed mechanical colossus (MCOL, 20u6i); Rift 5 Glacier aurora green, Summit aurora light baby blue.
 - v543: Rift 5 dragon spine ride fixed on spans running up the screen: the arch bows sideways within a share of its span (no pole of bone over the islands and HUD), and its tail hangs straight down.
 - v544: Rift 6 background rib cage laid at 70% opacity.
+- v545: Rift 7 backgrounds lose the hard line under the far skyline (sky, ridge foot haze and strip fade out; the Bindery's mirror horizon softened). The Ascent of Light (final dungeon) all pink: sky, clouds, temples, rays, floor marble, rose-gold inlay and props, pink light; holy fire columns and heaven's rays a brighter pink.

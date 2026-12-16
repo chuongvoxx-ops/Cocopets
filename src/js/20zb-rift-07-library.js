@@ -31,7 +31,7 @@ const LIB = { INK: '#1D1A28', PARCH: '#E4D3AF', PARCH_D: '#C9B48A', PARCH_HI: '#
   const THEMES = {
     lib: { wood: WOOD, woodD: WOOD_D, woodHi: '#7A5446', woodLo: '#2E1C18', back: '#24161A', trim: GOLD, trimHi: GOLD_HI, band: 'rgba(242,220,154,.75)', rung: '#A0745A', railA: '#8A5E44', railB: '#5A3A2E', books: BOOKCOL },
     silver: { wood: '#DCE1EA', woodD: '#9AA4B6', woodHi: '#FFFFFF', woodLo: '#7C8698', back: '#4A5266', trim: '#C9D2E2', trimHi: '#FFFFFF', band: 'rgba(235,240,250,.85)', rung: '#E6EAF2', railA: '#F2F4F8', railB: '#A9B2C2', books: ['#3C4A6A', '#E8ECF4', '#8FA0C0', '#5A5E7A', '#B7C3DA', '#2E3550', '#D7C8E8', '#6A7FA8'] },
-    holy: { wood: '#F6F1E4', woodD: '#D6CBAE', woodHi: '#FFFFFF', woodLo: '#B9AD8E', back: '#E9E0C8', trim: '#E2B64A', trimHi: '#FFF1B8', band: 'rgba(255,236,170,.9)', rung: '#F2E6C2', railA: '#FFFFFF', railB: '#E2B64A', books: ['#FFFFFF', '#F2DC9A', '#CFE3FF', '#E8D8FF', '#FFE9C8', '#BFD8F0', '#F7F2E6', '#E6C46A'] },
+    holy: { wood: '#FAE0EC', woodD: '#DDAAC4', woodHi: '#FFFFFF', woodLo: '#C890AE', back: '#F2D2E2', trim: '#E88AB4', trimHi: '#FFD8EE', band: 'rgba(255,200,228,.9)', rung: '#F6D2E4', railA: '#FFFFFF', railB: '#E88AB4', books: ['#FFFFFF', '#F7B8D6', '#E2C6FF', '#FFD0E4', '#E888B6', '#F2D4F6', '#FCE8F2', '#D8709E'] },   // v545 LQ: (pink)
   };
   let TH = THEMES.lib;
   const themeOf = B => (B && B.libTheme && THEMES[B.libTheme]) || THEMES.lib;
@@ -146,7 +146,8 @@ const LIB = { INK: '#1D1A28', PARCH: '#E4D3AF', PARCH_D: '#C9B48A', PARCH_HI: '#
       c.beginPath(); c.arc(s * 2.2 * Math.cos(d.rot), s * 1.2 * Math.sin(d.rot), s * 0.3, 0, TAU); c.fill(); },
     page(c, d, s) { c.rotate(d.rot); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(-s * 1.1 + 2, -s * 1.4 + 2, s * 2.2, s * 2.8); c.fillStyle = '#F4EAD2'; c.fillRect(-s * 1.1, -s * 1.4, s * 2.2, s * 2.8); c.strokeStyle = 'rgba(29,26,40,.35)'; c.lineWidth = 1; c.strokeRect(-s * 1.1, -s * 1.4, s * 2.2, s * 2.8);
       c.beginPath(); for (let i = 0; i < 5; i++) { c.moveTo(-s * 0.8, -s * 0.9 + i * s * 0.45); c.lineTo(s * (0.2 + (i * 37 % 5) * 0.12), -s * 0.9 + i * s * 0.45); } c.stroke(); },
-    goldleaf(c, d, s) { c.strokeStyle = 'rgba(207,173,98,.75)'; c.lineWidth = Math.max(1, s * 0.2); c.lineCap = 'round'; c.rotate(d.rot * 0.3); c.beginPath(); const g = d.v; if (g === 0) { c.arc(0, 0, s * 0.8, 0, TAU); c.moveTo(-s * 0.5, 0); c.lineTo(s * 0.5, 0); } else if (g === 1) { c.moveTo(-s * 0.7, s * 0.7); c.lineTo(0, -s * 0.8); c.lineTo(s * 0.7, s * 0.7); } else if (g === 2) { c.ellipse(0, 0, s, s * 0.45, 0, 0, TAU); c.moveTo(s * 0.12, 0); c.arc(0, 0, s * 0.12, 0, TAU); } else { c.moveTo(-s * 0.7, -s * 0.5); c.lineTo(s * 0.7, -s * 0.5); c.moveTo(0, -s * 0.5); c.lineTo(0, s * 0.8); } c.stroke(); },
+    goldleaf(c, d, s, lw, T, col) { c.strokeStyle = typeof col === 'string' ? col : 'rgba(207,173,98,.75)'; c.lineWidth = Math.max(1, s * 0.2); c.lineCap = 'round'; c.rotate(d.rot * 0.3); c.beginPath(); const g = d.v; if (g === 0) { c.arc(0, 0, s * 0.8, 0, TAU); c.moveTo(-s * 0.5, 0); c.lineTo(s * 0.5, 0); } else if (g === 1) { c.moveTo(-s * 0.7, s * 0.7); c.lineTo(0, -s * 0.8); c.lineTo(s * 0.7, s * 0.7); } else if (g === 2) { c.ellipse(0, 0, s, s * 0.45, 0, 0, TAU); c.moveTo(s * 0.12, 0); c.arc(0, 0, s * 0.12, 0, TAU); } else { c.moveTo(-s * 0.7, -s * 0.5); c.lineTo(s * 0.7, -s * 0.5); c.moveTo(0, -s * 0.5); c.lineTo(0, s * 0.8); } c.stroke(); },
+    roseleaf(c, d, s) { DECAL_EXT.goldleaf(c, d, s, 0, 0, 'rgba(232,118,172,.7)'); },   // (v545 LQ: the Ascent's leaf, rose gold)
     quillmark(c, d, s) { c.strokeStyle = 'rgba(29,26,40,.3)'; c.lineWidth = Math.max(1, s * 0.18); c.lineCap = 'round'; c.rotate(d.rot); c.beginPath(); c.moveTo(-s * 2.2, 0); for (let i = 1; i <= 8; i++) c.quadraticCurveTo(-s * 2.2 + (i - 0.5) * s * 0.55, (i % 2 ? -1 : 1) * s * 0.5, -s * 2.2 + i * s * 0.55, 0); c.stroke(); },
   });
 
@@ -213,12 +214,12 @@ const LIB = { INK: '#1D1A28', PARCH: '#E4D3AF', PARCH_D: '#C9B48A', PARCH_HI: '#
     floor: ['#E9ECF2', '#E1E5EE', '#F1F3F8'], grout: '#B4BCCC', hi: '#FFFFFF', top: '#C9D0DC', face: '#AEB7C6', faceD: '#7E889A', cliff: '#8E98AA', deco: '#DCE3F0', grade: 'rgba(220,228,245,.08)',
     props: ['bookcase', 'bookcase', 'candelabra', 'bookstack', 'lectern', 'bookcase', 'libladder', 'orrery'], propN: [5, 3], fog: '#1A2030', darkRGB: '26,32,48' });
   // III: the Ascent: a stair of white marble and gold through the clouds, platinum furniture, holy light everywhere
-  BIOMES.archive = land({ name: 'The Ascent of Light', tile: 'heaven', bg: '#FFF4DC', accent: '#FFE9A8', light: '#FFFFFF', bridgeCol: '#F2E6C8', dark: 0, gap: 'celestial', libTheme: 'holy', ambient: 'motes',
-    floor: ['#FFFDF6', '#FBF6E8', '#FFF9EE'], grout: '#E8D9A8', hi: '#FFFFFF', top: '#F4ECD6', face: '#E6DCC0', faceD: '#C9BC98', cliff: '#FFFFFF', deco: '#FFE9A8', grade: 'rgba(255,240,200,.1)',
-    props: ['platpillar', 'angelstatue', 'bookcase', 'haloarch', 'censer', 'platpillar', 'cloudbank', 'harp', 'angelstatue'], propN: [5, 3], fog: '#FFF4DC', darkRGB: '255,244,220' });
+  BIOMES.archive = land({ name: 'The Ascent of Light', tile: 'heaven', bg: '#FFE4F0', accent: '#FFC2E2', light: '#FFFFFF', bridgeCol: '#F6D4E4', dark: 0, gap: 'celestial', libTheme: 'holy', ambient: 'motes',
+    floor: ['#FFEFF6', '#FBE4EE', '#FFEAF3'], grout: '#E8A8C6', hi: '#FFFFFF', top: '#F6D8E6', face: '#EAC4D6', faceD: '#CC98B2', cliff: '#FFFFFF', deco: '#FFC2E2', grade: 'rgba(255,200,228,.1)',
+    props: ['platpillar', 'angelstatue', 'bookcase', 'haloarch', 'censer', 'platpillar', 'cloudbank', 'harp', 'angelstatue'], propN: [5, 3], fog: '#FFE4F0', darkRGB: '255,228,240' });
   BIOME_ORDER.push('catalogue', 'binding', 'archive');
-  DARK_COL.catalogue = '16,13,26'; DARK_COL.binding = '26,32,48'; DARK_COL.archive = '255,244,220';
-  if (typeof DECALS !== 'undefined') { DECALS.catalogue = [['page', 0.04], ['goldleaf', 0.05], ['quillmark', 0.03], ['inkblot', 0.02]]; DECALS.binding = [['inkblot', 0.07], ['page', 0.05], ['quillmark', 0.03], ['goldleaf', 0.02]]; DECALS.archive = [['feather', 0.05], ['goldinlay', 0.05], ['goldleaf', 0.05], ['page', 0.015]]; DECALS.binding = [['page', 0.05], ['silverleaf', 0.06], ['quillmark', 0.02]]; }
+  DARK_COL.catalogue = '16,13,26'; DARK_COL.binding = '26,32,48'; DARK_COL.archive = '255,228,240';
+  if (typeof DECALS !== 'undefined') { DECALS.catalogue = [['page', 0.04], ['goldleaf', 0.05], ['quillmark', 0.03], ['inkblot', 0.02]]; DECALS.binding = [['inkblot', 0.07], ['page', 0.05], ['quillmark', 0.03], ['goldleaf', 0.02]]; DECALS.archive = [['feather', 0.06], ['roseleaf', 0.08], ['page', 0.015]]; DECALS.binding = [['page', 0.05], ['silverleaf', 0.06], ['quillmark', 0.02]]; }
   // shelves stand round each room's rim, side by side, so long as every open tile of the room stays reachable
   const RIM = ['bookcase', 'bookcase', 'bookcase', 'libladder', 'bookstack', 'candelabra', 'bookcase'];
   function dressShelves({ rm, i, G, RM, props, R, MW, walk, okFeature, first, id }) {
