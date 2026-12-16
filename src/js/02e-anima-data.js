@@ -86,10 +86,14 @@ const ANIMAS = {
     tag: 'Zodiac Anima No. 11 · Water · an ancient celestial machine-serpent whose eight wings and endless reactor circulate an impossible ocean through its body.',
     skill: 'Controls the field with Water: Tidal Lance fires a converging pressure beam from its jaws, Aether Current raises a vortex that drags monsters in, Coiling Deluge sends the serpent itself sweeping through groups, and World Bind coils round a pack inside a crushing cylinder of water. Its hits build Abyssal Pressure in its eight turbines; at eight, Ocean Sovereignty strengthens every power.',   // v495 JA
     finisher: 'Drowned World', finDesc: 'The room sinks under a celestial ocean: currents circle and drag monsters in, the sea is crushed into one sphere and detonates in heavy Water damage, strengthened by every Abyssal Pressure stack.' },   // v495 JA
-  pisces: { sign: 'Pisces', name: 'Leviathan', title: 'The Breaker of Chains', role: 'Liberator', realm: 'void', el: 'cosmic', gem: 'amethyst', floor: 23, opp: 'virgo',
-    color: '#B9A6FF', glow: '#EAF2FF', dark: '#2A1E5C', forms: ['Twin Minnows', 'Silkfin Koi', 'Leviathan the Breaker of Chains'],
-    skill: 'Breaks every chain: frees your pet from slows and curses, refills cooldowns, shatters monster shields, and its whirlpool drags monsters in.',
-    finisher: 'Tide of Unbinding', finDesc: 'The whirlpool bursts outward, sweeps away every enemy shot and leaves your pet untouchable.' },
+  // v549 LV: Leviathan remade as The Glacial Sovereign, Zodiac Anima No. 12: an enormous mechanical whale of pearl titanium and glacier
+  // crystal, a Glacial Reactor in its chest and a masked oracle fused into its back; Ice (the game's 'frost'), Controller (the same 'pisces'
+  // key, sign, gem, floor and opposite, so saves, gems, ascension and unlocks carry over). Model 02fa, moves 20g9
+  pisces: { sign: 'Pisces', name: 'Leviathan', title: 'The Glacial Sovereign', role: 'Controller · Area Denial', realm: 'void', el: 'frost', elems: 'Ice', no: 12, gem: 'amethyst', floor: 23, opp: 'virgo',
+    color: '#9FE8FF', glow: '#EAF8FF', dark: '#14284A', forms: ['The Frost Calf', 'The Glacier Leviathan', 'The Glacial Sovereign'],
+    tag: 'Zodiac Anima No. 12 · Ice · an enormous mechanical whale with a glacial reactor for a heart, carrying the masked oracle that commands the winter.',
+    skill: 'Freezes the field with Ice: Glacial Surge breathes a tracking beam of ice that chills, Polar Vortex raises a blizzard round a group that slows and draws it in, Winter\'s Lament sends three rings of frost out from the oracle, the last one freezing, and Permafrost Prison marks a spot and raises pillars of ice with a freezing blow. Bosses resist freezing and are chilled instead.',
+    finisher: 'Exodus', finDesc: 'The winter wakes: a blizzard rises, the floor freezes over in pillars of ice, the oracle rises in its light and a dome of frost falls over the room, freezing every monster in one great Ice blow.' },
   // the thirteenth: no sign opposes it, it cannot be unsealed for crystals, and it answers only once Bahamut is at peace
   ophiuchus: { sign: 'Ophiuchus', name: 'Bahamut', title: 'The Infinite', role: 'Judge', realm: 'heaven', el: 'cosmic', gem: 'sapphire', floor: 120, opp: null, secret: true,
     color: '#FFD36B', glow: '#BFF4FF', dark: '#0A1A30', forms: ['Starling Fry', 'Gyre Seraph', 'Bahamut the Infinite'],
@@ -105,7 +109,7 @@ const RESONANCE = {
   'gemini|sagittarius': { name: 'Starfall Volley', desc: 'Streams of fire and ice cross the room as Raphael looses a thousand star arrows through them.' },   // v464 RZ-A: Fire / Ice
   'cancer|capricorn': { name: 'Abyssal Storm', desc: 'Abaddon\'s lunar tide drags every monster down and weakens it; Mammon\'s lightning strikes each one through the water.' },   // v418 AB
   'leo|aquarius': { name: 'Solar Tide', desc: 'Sunlight and celestial water become one radiant wave that crushes monsters and restores your pet.' },
-  'virgo|pisces': { name: 'Eternal Covenant', desc: 'Holy light and unbound tides: your pet is fully healed and freed, and every monster is smitten.' },
+  'virgo|pisces': { name: 'Eternal Covenant', desc: 'Holy light and the deep winter: your pet is fully healed and freed, and every monster is smitten.' },
 };
 const resKey = (a, b) => [a, b].sort((x, y) => ANIMA_ORDER.indexOf(x) - ANIMA_ORDER.indexOf(y)).join('|');
 const resonanceOf = (a, b) => (a && b && ANIMAS[a].opp === b ? RESONANCE[resKey(a, b)] : null);

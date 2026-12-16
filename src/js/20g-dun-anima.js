@@ -74,6 +74,9 @@ const DunAnima = (() => {
     // v495 JA: Jörmungandr, The World Serpent, fights through its own module (20g8): Abyssal Pressure, four powers, Drowned World (20g8b); its model is prepared now
     const JR = typeof JORM_MOVES !== 'undefined' && (kit.main.id === 'aquarius' || (kit.res && kit.res.id === 'aquarius')) ? JORM_MOVES.create({ X, me, g, S, T, ST, P, near, living, hit, emote: (a, k) => emote(a, k) }) : null;
     if (JR && typeof JORM_GL !== 'undefined') setTimeout(() => { try { JORM_GL.warm(); const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.usable(); } catch (e) {} }, 300);   // v495 JA
+    // v549 LV: Leviathan, The Glacial Sovereign, fights through its own module (20g9): four Ice powers and Exodus; its model is prepared now
+    const LV = typeof LEVI_MOVES !== 'undefined' && (kit.main.id === 'pisces' || (kit.res && kit.res.id === 'pisces')) ? LEVI_MOVES.create({ X, me, g, S, T, ST, P, near, living, hit, emote: (a, k) => emote(a, k) }) : null;
+    if (LV && typeof LEVI_GL !== 'undefined') setTimeout(() => { try { LEVI_GL.warm(); const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.usable(); } catch (e) {} }, 300);   // v549 LV
     /* ---- the gauge ---- */
     function onHurt(d, dot) { if (S.used) return; const hp = ST().hp, was = S.gauge; S.gauge = Math.min(1, S.gauge + (dot ? 0 : 0.05) + d / hp * 1.3); if (was < 1 && S.gauge >= 1) { X.sfx.chirp(); X.banner('Anima ready!', 'Tap the sigil to summon', ANIMAS[kit.main.id].glow, 1.6); } }
     /* ---- the summon ---- */
@@ -117,7 +120,7 @@ const DunAnima = (() => {
         case 'sagittarius': for (let i = 0; i < 14; i++) X.after(i * 0.05, () => S.fx.push({ kind: 'arrow', x: x + (Math.random() - 0.5) * 4, y: y + (Math.random() - 0.5) * 2, t: 0, life: 0.3, col: '#E8E0FF', dmg: 0 })); break;
         case 'capricorn': for (let i = 0; i < 5; i++) X.after(i * 0.08, () => { X.bolt(x + (Math.random() - 0.5) * 3, y + (Math.random() - 0.5) * 2, '#FFE37A'); X.light(x, y, 3, 0.25); }); for (let i = 0; i < 6; i++) X.drop('coin', x, y); break;
         case 'aquarius': if (JR) { JR.entrance(a); break; } /* v495 JA */ X.splash(x, y, 2.4); X.splash(x, y, 1.4); X.ring(x, y, 0.3, 2.4, 0.5, '#5FD4FF', 0.12); break;
-        case 'pisces': S.fx.push({ kind: 'twin', x, y: y - 1, t: 0, life: 1.6, c1: '#FFFFFF', c2: '#6A5AB0' }); X.ring(x, y, 0.3, 2.4, 0.55, '#B9A6FF', 0.12); break;
+        case 'pisces': if (LV) { LV.entrance(a); break; } /* v549 LV */ S.fx.push({ kind: 'twin', x, y: y - 1, t: 0, life: 1.6, c1: '#FFFFFF', c2: '#6A5AB0' }); X.ring(x, y, 0.3, 2.4, 0.55, '#B9A6FF', 0.12); break;
         case 'ophiuchus': for (let i = 0; i < 4; i++) X.after(i * 0.1, () => X.ring(x, y, 0.3, 1.6 + i * 0.75, 0.5, i % 2 ? '#FFD36B' : '#BFF4FF', 0.14)); for (let i = 0; i < 14; i++) S.fx.push({ kind: 'feather', x: x + (Math.random() - 0.5) * 4, y: y - 2.5 - Math.random() * 3, vy: 1 + Math.random(), t: 0, life: 1.8, rot: Math.random() * 6, col: '#FFFFFF' }); X.light(x, y, 5, 0.8); X.flash(0.3, '#FFF4D0'); break;
       }
       X.sfx.crash();
@@ -125,7 +128,7 @@ const DunAnima = (() => {
     /* ---- arrival effects that are part of the role ---- */
     function arrive(a) {
       emote(a, 'bang', true);
-      if (a.id === 'pisces') { me.chill = 0; me.push = null; for (let i = X.zones.length - 1; i >= 0; i--) { const z = X.zones[i]; if (z.own === 'enemy' && (z.kind === 'web' || z.kind === 'poison' || z.kind === 'evoid' || z.kind === 'sweep')) X.zones.splice(i, 1); } g.cdS = g.cdS2 = g.cdS3 = g.cdU = 0; X.gainMP(50); X.text(me.x, me.y - 1.4, 'CHAINS BROKEN!', '#EAF2FF', 16, { crit: true, life: 1.2, max: 1.2 }); }
+      if (a.id === 'pisces' && !LV /* v549 LV: Leviathan no longer breaks chains */) { me.chill = 0; me.push = null; for (let i = X.zones.length - 1; i >= 0; i--) { const z = X.zones[i]; if (z.own === 'enemy' && (z.kind === 'web' || z.kind === 'poison' || z.kind === 'evoid' || z.kind === 'sweep')) X.zones.splice(i, 1); } g.cdS = g.cdS2 = g.cdS3 = g.cdU = 0; X.gainMP(50); X.text(me.x, me.y - 1.4, 'CHAINS BROKEN!', '#EAF2FF', 16, { crit: true, life: 1.2, max: 1.2 }); }
     }
     /* ---- each Anima's way of fighting ---- */
     /* a companion with a mind of its own: it picks a spot a few steps from the pet (its own side, or flanking toward the
@@ -195,11 +198,11 @@ const DunAnima = (() => {
           a.cd -= dt; if (a.cd <= 0) { const tg = near(a.x, a.y, 9).slice(0, a.k >= 3 ? 3 : 2); if (tg.length) { a.cd = 0.5; tg.forEach((m, i) => X.after(i * 0.06, () => { if (m.dead) return; const an = Math.atan2(m.y - (a.y - 0.8), m.x - a.x), d = Math.hypot(m.x - a.x, m.y - (a.y - 0.8)); line(a.x, a.y - 0.8, an, d + 0.3, 0.45, 0, i % 2 ? '#FFE9A8' : '#BFF4FF'); hit(m, P(a) * 0.85, { el: 'prism' }); X.sparks(m.x, m.y, '#BFF4FF', 5, 4); })); } else a.cd = 0.25; }
           a.cd2 -= dt; if (a.cd2 <= 0) { if (near(a.x, a.y, 4).length) { a.cd2 = 1.8; area(a.x, a.y, 3.6, P(a) * 1.3, { el: 'gold', stun: 0.6 }); for (let i = 0; i < 2; i++) X.after(i * 0.1, () => X.ring(a.x, a.y - 0.6, 0.4, 3.4 + i * 0.6, 0.45, i ? '#BFF4FF' : '#FFD36B', 0.3)); X.sfx.hum(); } else a.cd2 = 0.6; } },
         aw: ['FINAL JUDGEMENT', '#FFE9A8'], fin(a) { judgement(a); } },
-      pisces: { tick(a, dt) { S.liberate = 1; me.chill = 0; heel(a, dt); a.cd -= dt; if (a.cd <= 0) { a.cd = 0.25; for (const m of near(a.x, a.y, 3)) { m.shield = 0; m.block = 0; hit(m, P(a) * 0.45, { el: 'cosmic' }); if (!m.boss && !m.still) X.moveEnt(m, (a.x - m.x) * 0.25, (a.y - m.y) * 0.25); }
+      pisces: { tick(a, dt) { if (LV) return LV.tick(a, dt); /* v549 LV */ S.liberate = 1; me.chill = 0; heel(a, dt); a.cd -= dt; if (a.cd <= 0) { a.cd = 0.25; for (const m of near(a.x, a.y, 3)) { m.shield = 0; m.block = 0; hit(m, P(a) * 0.45, { el: 'cosmic' }); if (!m.boss && !m.still) X.moveEnt(m, (a.x - m.x) * 0.25, (a.y - m.y) * 0.25); }
             /* v435 AN: the whirlpool's undertow reaches further: monsters up to 7 tiles off are drawn in toward it (no blow until they are in), so
                it is never idle while monsters are about */
             for (const m of near(a.x, a.y, 7)) { const d = Math.hypot(m.x - a.x, m.y - a.y); if (d > 3 + m.r && !m.boss && !m.still) X.moveEnt(m, (a.x - m.x) / d * Math.min(0.35, d - 2.6), (a.y - m.y) / d * Math.min(0.35, d - 2.6)); } } },
-        aw: ['TIDE OF UNBINDING', '#B9A6FF'], fin(a) { area(a.x, a.y, 6.5, P(a) * 4.2, { el: 'cosmic', kb: 7 }); X.eshots.length = 0; me.inv = Math.max(me.inv, 2.5); S.fx.push({ kind: 'twin', x: a.x, y: a.y - 0.6, t: 0, life: 1, c1: '#FFFFFF', c2: '#6A5AB0', burst: true }); X.flash(0.35, '#EAF2FF'); } },
+        aw: ['EXODUS', '#9FE8FF'], fin(a) { if (LV) return LV.fin(a); /* v549 LV */ area(a.x, a.y, 6.5, P(a) * 4.2, { el: 'frost', kb: 7 }); X.eshots.length = 0; me.inv = Math.max(me.inv, 2.5); S.fx.push({ kind: 'twin', x: a.x, y: a.y - 0.6, t: 0, life: 1, c1: '#FFFFFF', c2: '#6A5AB0', burst: true }); X.flash(0.35, '#EAF2FF'); } },
     };
     /* the Judgement of the Sun falls on the floor's boss too, wherever it stands in sight: a column of sunlight takes three
        of a Super Fiend's health bars (a lesser boss, with a single bar, loses three tenths of it). It lands as a flat share,
@@ -387,6 +390,7 @@ const DunAnima = (() => {
       if (a.id === 'gemini' && RZ) { RZ.descent(a); X.sfx.sparkle(); return; }   // v464 RZ-A: two Gemini seals, the cores descending, the body assembling round them
       if (a.id === 'virgo' && GB) { GB.descent(a); X.sfx.sparkle(); return; }   // v475 GA: the Virgo constellation, a crystal heart rising, the body assembling round it
       if (a.id === 'aquarius' && JR) { JR.descent(a); return; }   // v495 JA: the Aquarius constellation, a current, a column of water, the nucleus, the serpent assembling round it
+      if (a.id === 'pisces' && LV) { LV.descent(a); return; }   // v549 LV: a frost sigil, the whale forming out of the frost
       S.fx.push({ kind: 'heaven', a, x: a.x, y: a.y, t: 0, life: 1.75, col: a.A.glow, col2: a.A.color });
       X.light(a.x, a.y, 5, 1.2); X.sfx.sparkle();
     }
@@ -446,6 +450,7 @@ const DunAnima = (() => {
       if (RZ) RZ.update(dt, dtReal);   // v464 RZ-A
       if (GB) GB.update(dt, dtReal);   // v475 GA
       if (JR) JR.update(dt, dtReal);   // v495 JA
+      if (LV) LV.update(dt, dtReal);   // v549 LV
       if (S.theme) { if (!S.list.length || me.dead || g.won) { S.theme.stop(); S.theme = null; } else S.theme.beat(); }
       // effects
       for (let i = S.fx.length - 1; i >= 0; i--) {
@@ -461,9 +466,10 @@ const DunAnima = (() => {
     function drawAnima(c, a) {
       if (!(a.alpha > 0.01) || (a.judg && !(a.jA > 0.01))) return;
       const Tz = T(), X0 = X.sx(a.x), Y0 = X.sy(a.y), aw = a.st === 'awaken', k = aw ? 3 : a.k, size = Tz * ANIMA_SIZE[k] * (aw ? 1.18 : 1) * (0.2 + 0.8 * a.scale) * (a.id === 'ophiuchus' ? OPH_BIG : 1) * (BL && a.id === 'taurus' ? BELIAL_MOVES.BIG : 1) /* v426 BL: a colossus */ * (SM && a.id === 'aries' ? SAMAEL_MOVES.BIG : 1) /* v435 SM */ * (AS && a.id === 'scorpio' ? ASMODEUS_MOVES.BIG : 1) /* v436 AS */ * (RZ && a.id === 'gemini' ? RAZIEL_MOVES.BIG : 1) /* v464 RZ-A */ * (GB && a.id === 'virgo' ? GABRIEL_MOVES.BIG : 1) /* v475 GA */ * (JR && a.id === 'aquarius' ? JORM_MOVES.BIG : 1) /* v495 JA */, loco = AnimaArt.LOCO[a.id];
-      const hover = Tz * ((GROUNDED[loco] || (RZ && a.id === 'gemini') /* v464 RZ-A: it stands on its four legs (the model lifts itself when it flies) */ || (GB && a.id === 'virgo') /* v475 GA: the model flies by its pose's fly */ || (JR && a.id === 'aquarius') /* v495 JA: the serpent places itself by S.fly and S.path */ ? 0.02 : loco === 'fly' ? 0.55 : 0.32) + (a.dropZ || 0)), sh = 1 - Math.min(1, (a.dropZ || 0) / 6);
-      c.save(); c.globalAlpha = 0.35 * a.alpha * sh; c.fillStyle = '#000'; c.beginPath(); c.ellipse(X0, Y0 + Tz * 0.12, size * 0.32 * (0.5 + 0.5 * sh), size * 0.08 * (0.5 + 0.5 * sh), 0, 0, TAU); c.fill(); c.restore();
-      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.45 + (aw ? 0.35 : 0) + 0.1 * Math.sin(a.t * 4)) * a.alpha; const gs = size * (aw ? 1.1 : 0.85); blitSized(c, glowSprite(a.A.glow), X0 - gs, Y0 - hover - size * 0.45 - gs, gs * 2, gs * 2); c.restore();
+      const hover = Tz * ((GROUNDED[loco] || (RZ && a.id === 'gemini') /* v464 RZ-A: it stands on its four legs (the model lifts itself when it flies) */ || (GB && a.id === 'virgo') /* v475 GA: the model flies by its pose's fly */ || (LV && a.id === 'pisces') /* v549 LV: the whale hovers by its pose */ || (JR && a.id === 'aquarius') /* v495 JA: the serpent places itself by S.fly and S.path */ ? 0.02 : loco === 'fly' ? 0.55 : 0.32) + (a.dropZ || 0)), sh = 1 - Math.min(1, (a.dropZ || 0) / 6);
+      const lvW = LV && a.id === 'pisces' ? 2.4 : 1;   // (v549 LV: the whale is long: a long, soft shadow and less of the glow)
+      c.save(); c.globalAlpha = 0.35 * a.alpha * sh / lvW * 1.4; c.fillStyle = '#000'; c.beginPath(); c.ellipse(X0, Y0 + Tz * 0.12, size * 0.32 * lvW * (0.5 + 0.5 * sh), size * 0.08 * (0.5 + 0.5 * sh), 0, 0, TAU); c.fill(); c.restore();
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.45 + (aw ? 0.35 : 0) + 0.1 * Math.sin(a.t * 4)) * a.alpha / (lvW > 1 ? 3 : 1); const gs = size * (aw ? 1.1 : 0.85); blitSized(c, glowSprite(a.A.glow), X0 - gs, Y0 - hover - size * 0.45 - gs, gs * 2, gs * 2); c.restore();
       const is3d = a.id === 'ophiuchus' || (typeof Anima3D !== 'undefined' && Anima3D.has(a.id)), tk = is3d ? 1 : Math.max(0.16, Math.abs(a.fk == null ? 1 : a.fk)), fy = Y0 - hover;
       c.save(); if (tk < 0.999) { c.translate(X0, fy); c.scale(tk, 1 + (1 - tk) * 0.08); c.translate(-X0, -fy); }
       AnimaArt.draw(c, a.id, k, X0, fy, size, a.at, { inst: a, fk: a.fk == null ? a.face : a.fk, flip: (a.fk == null ? a.face : a.fk) < 0, alpha: a.alpha * (a.judg ? a.jA : 1), mv: a.mv, ph: a.ph, atk: a.atk >= 0 ? a.atk : null, atkBig: a.atkBig, lag: a.lag, sq: a.sq, blink: a.blink, vx: a.vx, fall: a.st === 'enter' ? (a.dropZ || 0) / 5 : 0, tile: Tz /* v464 RZ-A: px a tile (Raziel's heads aim at world points) */ });
@@ -475,6 +481,7 @@ const DunAnima = (() => {
       if (RZ && a.id === 'gemini') RZ.drawBodyFx(c, a);   // v464 RZ-A
       if (GB && a.id === 'virgo') GB.drawBodyFx(c, a);   // v475 GA
       if (JR && a.id === 'aquarius') JR.drawBodyFx(c, a);   // v495 JA
+      if (LV && a.id === 'pisces') LV.drawBodyFx(c, a);   // v549 LV
       if (a.emo) drawEmote(c, a, X0 + a.face * size * 0.2, Y0 - hover - size * 1.02);
       if (aw) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5 * a.alpha; AnimaArt.sigil(c, a.id, X0, Y0 - hover - size * 1.05, Tz * 0.9, a.A.color, 0.9, 2.6); c.restore(); }
     }
@@ -487,9 +494,10 @@ const DunAnima = (() => {
       if (RZ) RZ.drawFx(c);   // v464 RZ-A
       if (GB) GB.drawFx(c);   // v475 GA
       if (JR) JR.drawFx(c);   // v495 JA
+      if (LV) LV.drawFx(c);   // v549 LV
       if (S.dome > 0 || S.bulwark) { const X0 = X.sx(me.x), Y0 = X.sy(me.y - 0.4), R = Tz * (S.dome > 0 ? 1.6 : 1.15); c.globalAlpha = S.dome > 0 ? 0.9 : 0.55; blitSized(c, shockSprite('#F2C65A'), X0 - R / 0.86, Y0 - R / 0.86, R / 0.43, R / 0.43); c.globalAlpha = 1; }
       if (S.balance) { const X0 = X.sx(me.x), Y0 = X.sy(me.y), s = Tz * 1.1; c.globalAlpha = 0.5 + 0.2 * Math.sin(g.t * 4); blitSized(c, glowSprite('#FFC24D'), X0 - s, Y0 - s * 1.2, s * 2, s * 2); c.globalAlpha = 1; }
-      for (const a of S.list) if (a.id === 'pisces' && a.st === 'fight') { const X0 = X.sx(a.x), Y0 = X.sy(a.y), R = Tz * 3 / 0.86; for (let i = 0; i < 2; i++) { c.save(); c.translate(X0, Y0); c.rotate(g.t * (2 + i)); c.scale(1, 0.6); c.globalAlpha = 0.35; blitSized(c, shockSprite(i ? '#B9A6FF' : '#EAF2FF'), -R * (0.7 + i * 0.3), -R * (0.7 + i * 0.3), R * (1.4 + i * 0.6), R * (1.4 + i * 0.6)); c.restore(); } }
+      if (!LV) for (const a of S.list) if (a.id === 'pisces' && a.st === 'fight') { const X0 = X.sx(a.x), Y0 = X.sy(a.y), R = Tz * 3 / 0.86; for (let i = 0; i < 2; i++) { c.save(); c.translate(X0, Y0); c.rotate(g.t * (2 + i)); c.scale(1, 0.6); c.globalAlpha = 0.35; blitSized(c, shockSprite(i ? '#B9A6FF' : '#EAF2FF'), -R * (0.7 + i * 0.3), -R * (0.7 + i * 0.3), R * (1.4 + i * 0.6), R * (1.4 + i * 0.6)); c.restore(); } }
       for (const f of S.fx) {
         const X0 = X.sx(f.x), Y0 = X.sy(f.y), u = Math.min(1, f.t / f.life);
         if (f.kind === 'arrow') { const fall = 1 - u, hx = X0 + fall * Tz * 2, hy = Y0 - fall * Tz * 7; if (u < 1) { c.save(); c.translate(hx, hy); c.rotate(Math.atan2(-7, 2)); c.globalAlpha = 0.9; blitSized(c, beamSprite(f.col === '#FFFFFF' ? '#BFA8FF' : f.col), -Tz * 0.1, -Tz * (f.big ? 0.14 : 0.1), Tz * 2.2, Tz * (f.big ? 0.28 : 0.2)); blitSized(c, beamSprite('#FFFFFF'), -Tz * 0.05, -Tz * 0.04, Tz * 1.2, Tz * 0.08); c.restore(); const s = Tz * 0.3; blitSized(c, glowSprite(f.col), hx - s, hy - s, s * 2, s * 2); } else { c.globalAlpha = Math.max(0, 1 - (f.t - f.life) / 0.25); const s = Tz * 0.6; blitSized(c, glowSprite(f.col), X0 - s, Y0 - s * 0.5, s * 2, s); c.globalAlpha = 1; } }
@@ -532,6 +540,7 @@ const DunAnima = (() => {
       if (RZ) RZ.drawGround(c);   // v464 RZ-A
       if (GB) GB.drawGround(c);   // v475 GA
       if (JR) JR.drawGround(c);   // v495 JA
+      if (LV) LV.drawGround(c);   // v549 LV
       for (const f of S.fx) if (f.kind === 'heaven') drawHeaven(c, f, T(), X.sx(f.x), X.sy(f.y), false);
       const Cc = S.circle; if (!Cc) return;
       const t = Cc.t, grow = ease(Math.min(1, t / 0.4)), fade = Math.min(1, (Cc.life - t) / 0.55), k = grow * fade;
@@ -566,6 +575,7 @@ const DunAnima = (() => {
       if (RZ) RZ.drawCine(c, W, H);   // v464 RZ-A
       if (GB) GB.drawCine(c, W, H);   // v475 GA
       if (JR) JR.drawCine(c, W, H);   // v495 JA
+      if (LV) LV.drawCine(c, W, H);   // v549 LV
       if (S.judg) drawJudgement(c, W, H);
       if (!S.cine) return;
       const C = S.cine, A = C.a.A, t = C.t, k = Math.min(1, t / 0.25) * Math.min(1, (C.dur - t) / 0.6);
@@ -614,8 +624,8 @@ const DunAnima = (() => {
     const inK = src => (S.bulwark ? 0.35 : 1) * (S.balance ? 0.7 : 1) * (src && src.curseT > 0 ? 0.6 : 1) * (AB ? AB.inK() : 1);   // (v418 AB: the Lunar Carapace)
     const outK = m => (S.balance ? 1.5 : 1) * (m && m.curseT > 0 ? 1.3 : 1) * (AB ? AB.outK(m) : 1) * (BL ? BL.outK(m) : 1) * (SM ? SM.outK(m) : 1) /* v435 SM: Ruin */ * (AS ? AS.outK(m) : 1) /* v436 AS: the Labyrinth's lowered defence, the Sin's mark */ * (RZ ? RZ.outK(m) : 1) /* v464 RZ-A: Thermal Shock's defence break, the Revelation Circuit */ * (GB ? GB.outK(m) : 1) /* v475 GA: Judgement Marks */;   // (v418 AB: Lunar Weakness; v426 BL: Dominion's crushed defence)
     const rateK = () => (S.balance ? 1.25 : 1);
-    const stop = () => { if (S.theme) { S.theme.stop(); S.theme = null; } if (AB) AB.stop(); if (BL) BL.stop(); if (SM) SM.stop(); /* v435 SM */ if (AS) AS.stop(); /* v436 AS */ if (RZ) RZ.stop(); /* v464 RZ-A */ if (GB) GB.stop(); /* v475 GA */ if (JR) JR.stop(); /* v495 JA */ };   // (v418 AB: the stage ends: Abaddon lets everything go; v426 BL: Belial too)
-    return { S, kit, ab: AB /* v418 AB */, bl: BL /* v426 BL */, sm: SM /* v435 SM */, as: AS /* v436 AS */, rz: RZ /* v464 RZ-A */, gb: GB /* v475 GA */, jr: JR /* v495 JA */, camFocus: () => (GB && GB.camFocus()) || (JR ? JR.camFocus() : null) /* v475 GA: Eden Reborn's framing (20b camPick); v495 JA: Drowned World's */, stop, active: () => S.list.length > 0 || !!S.cine, ready, summon, onHurt, update, ents, drawAnima, drawFx, drawGround, drawCine, drawBtn, onBtn, inK, outK, rateK, liberated: () => S.liberate > 0 };
+    const stop = () => { if (S.theme) { S.theme.stop(); S.theme = null; } if (AB) AB.stop(); if (BL) BL.stop(); if (SM) SM.stop(); /* v435 SM */ if (AS) AS.stop(); /* v436 AS */ if (RZ) RZ.stop(); /* v464 RZ-A */ if (GB) GB.stop(); /* v475 GA */ if (JR) JR.stop(); /* v495 JA */ if (LV) LV.stop(); /* v549 LV */ };   // (v418 AB: the stage ends: Abaddon lets everything go; v426 BL: Belial too)
+    return { S, kit, ab: AB /* v418 AB */, bl: BL /* v426 BL */, sm: SM /* v435 SM */, as: AS /* v436 AS */, rz: RZ /* v464 RZ-A */, gb: GB /* v475 GA */, jr: JR /* v495 JA */, lv: LV /* v549 LV */, camFocus: () => (GB && GB.camFocus()) || (JR ? JR.camFocus() : null) /* v475 GA: Eden Reborn's framing (20b camPick); v495 JA: Drowned World's */, stop, active: () => S.list.length > 0 || !!S.cine, ready, summon, onHurt, update, ents, drawAnima, drawFx, drawGround, drawCine, drawBtn, onBtn, inK, outK, rateK, liberated: () => S.liberate > 0 };
   }
   return { create };
 })();

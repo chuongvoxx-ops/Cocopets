@@ -265,6 +265,10 @@ const LEVI_GL = (() => {
     M.hairTip = mk(B => B.crystal([0, 0, 0], [1, 0, 0], 0.05, CRY, { n: 4 }));
     M.ribbon = mk(B => B.surf((u, v) => [u, (v - 0.5) * 0.24 * (1 - 0.7 * u), 0.06 * sin(u * 9)], 24, 1, () => LIT, { e: (u, v) => abs(v - 0.5) * 2, a: u => u }));
     M.flake = mk(B => flake(B, 1));
+    /* (v549 LV) a pillar of ice for Permafrost Prison and Exodus: a tall crystal with shards round its foot, standing on its base (+z up) */
+    M.pillar = mk(B => { B.crystal([0, 0, -0.1], [0.05, 0.02, 2.7], 0.34, CRY, { n: 6, thin: 0.22, belly: 0.25, seed: 1 }); B.crystal([0, 0, 0.1], [0, 0, 1.9], 0.15, NUC, { n: 5, thin: 0.3, seed: 2 });
+      for (let i = 0; i < 5; i++) { const an = i / 5 * TAU + 0.4, r0 = 0.28, l = 0.8 + 0.5 * ((i * 37) % 5) / 5; B.crystal([cos(an) * r0, sin(an) * r0, -0.1], [cos(an) * (r0 + l * 0.55), sin(an) * (r0 + l * 0.55), l * 1.1], 0.14 + 0.03 * (i % 2), CRY, { n: 5, thin: 0.25, seed: 3 + i }); }
+      for (let i = 0; i < 4; i++) { const an = i / 4 * TAU + 1.1; B.crystal([cos(an) * 0.42, sin(an) * 0.42, -0.1], [cos(an) * 0.95, sin(an) * 0.95, 0.32], 0.1, ICE, { n: 4, seed: 9 + i }); } });
     const bsph = m => { let cx = 0, cy = 0, cz = 0; const n = m.nv; for (let i = 0; i < n; i++) { cx += m.pos[i * 3]; cy += m.pos[i * 3 + 1]; cz += m.pos[i * 3 + 2]; } cx /= n; cy /= n; cz /= n; let r = 0; for (let i = 0; i < n; i++) r = max(r, hypot(m.pos[i * 3] - cx, m.pos[i * 3 + 1] - cy, m.pos[i * 3 + 2] - cz)); m.bs = [cx, cy, cz, r]; };
     for (const k in M) { const v = M[k]; if (Array.isArray(v)) v.forEach(bsph); else bsph(v); }
     D.M = M; D.nv = 0; D.ntri = 0; eachMesh(m => { D.nv += m.nv; D.ntri += m.ntri; }); D.ready = true; D.msBuilt = nowMs();
@@ -385,6 +389,14 @@ const LEVI_GL = (() => {
       /* frost ribbons from its shoulders, streaming back over the body */
       if (!low) for (const mir of [false, true]) { const R = mm(rz(PI + 0.25), mm(ry(-0.35 + 0.12 * sin(L.hair * 0.7 + (mir ? 2 : 0))), rx(0.3 * sin(L.hair * 0.5 + (mir ? 1 : 0))))); const ln = 2.4 * oScale;
         put(M.ribbon, FO, [R[0] * ln, R[1], R[2], R[3] * ln, R[4], R[5], R[6] * ln, R[7], R[8]], [-0.05, 0.3 * oScale, 1.15 * oScale], 1, { alpha: 0.99, kind: 1, glow: 0.7 + (A.glow || 0) * 0.5, noInk: true }, mir); }
+      /* (v549 LV) props standing on the floor in world space (P.props: { x, y } the floor point on screen, s scale, h growth 0..1, spin, a alpha,
+         glow): ice pillars, depth-tested against the whale */
+      if (P.props) for (const q of P.props) { if (!(q.h > 0.01) || !(q.a > 0.01)) continue; const g = item(), Rq = rz(q.spin || 0), z = sw * (q.s || 1), hh = max(0.02, q.h);
+        for (let i = 0; i < 3; i++) { g.R0[i] = Rq[i * 3] * z; g.R1[i] = Rq[i * 3 + 1] * z; g.R2[i] = Rq[i * 3 + 2] * z * hh; }
+        g.T[0] = (q.x - X0) / kk; g.T[1] = (q.y - Y0) / (SE * kk); g.T[2] = 0;
+        g.mesh = M.pillar; g.alpha = q.a < 0.995 ? q.a : 1; g.glow = q.glow == null ? 0.4 : q.glow; g.glow2 = q.frost == null ? 0.6 : q.frost; g.spill = q.spill || 0; g.kind = 0; g.wear = 1; g.fx = 0; g.first = 0; g.cnt = 0; g.outline = true;
+        (g.alpha < 0.995 ? TRANS : ITEMS).push(g); const r = (q.s || 1) * K * s * 1.1, ht = (q.s || 1) * 2.9 * hh * K * s * CE;
+        if (q.x - r < bx0) bx0 = q.x - r; if (q.x + r > bx1) bx1 = q.x + r; if (q.y - ht - r < by0) by0 = q.y - ht - r; if (q.y + r * SE > by1) by1 = q.y + r * SE; }
       if (!(bx1 > bx0) || !ITEMS.length) return null;
       for (const g of TRANS) ITEMS.push(g);
       const m = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !flag('__LV_GLHQ'), dev = (m ? max(0.25, hypot(m.a, m.b)) : 1) * (soft ? 0.5 : RES.k) * (typeof GQ !== 'undefined' && GQ.animaK ? GQ.animaK() : 1);
@@ -410,7 +422,7 @@ const LEVI_GL = (() => {
      o.inst.lvP (a pose from the fight) or the form's idle turned three-quarters toward the viewer. True when drawn */
   function drawAnima(c, k, x, y, size, t, o) {
     o = o || {}; if (!ensure()) return false;
-    const ip = o.inst && o.inst.lvP, P = ip || idlePose(k, t || 0); if (!ip) { P.yaw = o.flip ? PI - 0.85 : 0.85; P.live = 0.8; }
+    const ip = o.inst && o.inst.lvP, P = ip || idlePose(k, t || 0); if (ip && o.inst.lvPre) try { o.inst.lvPre(ip); } catch (e) {} if (!ip) { P.yaw = o.flip ? PI - 0.85 : 0.85; P.live = 0.8; }
     const K = ip ? size / (o.inst.lvK || 7.5) : size / 10.5;
     const r = draw(c, { X: x, Y: y, K, P, k: P.k || k, alpha: o.alpha == null ? 1 : o.alpha });
     if (o.inst && ip) o.inst.lvOut = r; if (o.out) o.out.r = r;

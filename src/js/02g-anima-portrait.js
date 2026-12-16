@@ -260,16 +260,25 @@ const AnimaPortrait = (() => {
         const lan = (x, y, s) => { c.strokeStyle = 'rgba(232,184,80,.6)'; c.lineWidth = Math.max(1, s * 0.1); c.beginPath(); c.moveTo(x, -2); c.lineTo(x, y - s); c.stroke(); add(c, () => blot(c, x, y, s * 2.8, '#3FA8FF', 0.35)); c.fillStyle = '#E8B850'; c.fillRect(x - s * 0.5, y - s, s, s * 0.25); c.fillRect(x - s * 0.5, y + s * 0.75, s, s * 0.25); c.fillStyle = lin(c, 0, y - s, 0, y + s, [[0, '#BFEFFF'], [1, '#2E6BFF']]); c.fillRect(x - s * 0.3, y - s * 0.75, s * 0.6, s * 1.5); };
         lan(w * 0.1, h * 0.22, w * 0.016); lan(w * 0.9, h * 0.3, w * 0.016); if (k >= 2) { lan(w * 0.2, h * 0.12, w * 0.012); lan(w * 0.8, h * 0.14, w * 0.012); }
         particles(c, w, h, 16 + k * 6, R, 'bubble', ['#DDF6FF'], { s: 0.8 }); particles(c, w, h, 12, R, 'spark', ['#BFEFFF'], { s: 0.7 }); } },
-    // Leviathan: the deep, cosmic ocean: shafts of light from above, stars in the water, broken chains drifting
+    // Leviathan, The Glacial Sovereign: a polar night over a frozen sea: an aurora of cyan and pearl, glacier walls standing in
+    // the dark, a field of ice below that holds the light, and snow drifting through all of it (no bubbles: this sea is frozen)
     pisces: { back(c, w, h, k, R) {
-        sky(c, w, h, [[0, '#4A3A9A'], [0.25, '#2A1E64'], [0.65, '#120C34'], [1, '#04020E']]);
-        rays(c, w * 0.5, -h * 0.05, 12, h * 1.1, w * 0.07, '#BFB0FF', 0.12 + k * 0.03, R, Math.PI * 0.32, Math.PI * 0.68);
-        stars(c, w, h, 110, R, { y1: 1, a: 0.7, glow: '#B9A6FF' });
-        nebula(c, w * 0.5, h * 0.5, w * 0.45, h * 0.3, ['#6A5AB0', '#3A2E80', '#B983F5'], 16, R, 0.22);
-        const link = (x, y, s, a) => { c.save(); c.translate(x, y); c.rotate(a); c.lineWidth = s * 0.45; c.strokeStyle = lin(c, -s, -s, s, s, [[0, '#E8E0FF'], [0.5, '#8A7AB8'], [1, '#3A2E5C']]); c.beginPath(); c.ellipse(0, 0, s * 1.2, s * 0.7, 0, 0.6, TAU - 0.4); c.stroke(); c.restore(); };
-        for (let i = 0; i < 6 + k * 2; i++) link(R() * w, h * (0.1 + R() * 0.8), w * (0.012 + R() * 0.02), R() * TAU);
-        return { fy: h * 0.8, light: '#EAF2FF', float: true, grade: ['#7A62D0', 0.12] };
-      }, front(c, w, h, k, R) { particles(c, w, h, 20 + k * 8, R, 'bubble', ['#DDE6FF'], { s: 0.9 }); } },
+        sky(c, w, h, [[0, '#030817'], [0.3, '#0A1A3C'], [0.58, '#14284A'], [0.72, '#1C3A60'], [1, '#050B18']]);
+        stars(c, w, h, 90, R, { y1: 0.55, a: 0.8, glow: '#DFF6FF' });
+        add(c, () => { for (let b = 0; b < 3 + k; b++) { const y0 = h * (0.12 + b * 0.06), amp = h * (0.03 + 0.015 * (b % 2)), ph = R() * TAU, col = b % 2 ? '159,232,255' : '234,248,255';
+            for (let x = -10; x < w + 10; x += 7) { const y = y0 + Math.sin(x * 0.012 + ph) * amp + Math.sin(x * 0.031 + ph * 2) * amp * 0.35, hh = h * (0.08 + 0.05 * Math.sin(x * 0.02 + ph));
+              const gr = lin(c, 0, y - hh, 0, y, [[0, `rgba(${col},0)`], [0.7, `rgba(${col},${0.05 + 0.015 * k})`], [1, `rgba(${col},${0.12 + 0.03 * k})`]]); c.fillStyle = gr; c.fillRect(x, y - hh, 7.5, hh); } } });
+        blot(c, w * 0.5, h * 0.34, w * 0.3, '#9FE8FF', 0.12 + k * 0.03);
+        const base = h * 0.74, wall = (x0, x1, top, col) => { c.fillStyle = lin(c, 0, base - top, 0, base, [[0, col[0]], [0.55, col[1]], [1, col[2]]]); c.beginPath(); c.moveTo(x0, base); let x = x0; c.lineTo(x0, base - top * (0.7 + R() * 0.3));
+            while (x < x1) { x += w * (0.02 + R() * 0.04); c.lineTo(Math.min(x, x1), base - top * (0.72 + R() * 0.28)); } c.lineTo(x1, base); c.closePath(); c.fill();
+            add(c, () => { c.strokeStyle = 'rgba(223,246,255,.22)'; c.lineWidth = Math.max(1, w / 400); for (let i = 0; i < 5; i++) { const xx = x0 + (x1 - x0) * (0.1 + 0.8 * R()); c.beginPath(); c.moveTo(xx, base - top * 0.68); c.lineTo(xx + (R() - 0.5) * w * 0.02, base - top * 0.1); c.stroke(); } }); };
+        wall(-w * 0.05, w * 0.32, h * 0.3, ['#3A5E86', '#1C3456', '#0C1A30']); wall(w * 0.7, w * 1.05, h * 0.34, ['#40668E', '#1C3456', '#0C1A30']);
+        wall(w * 0.22, w * 0.44, h * 0.14, ['#5A86AE', '#2A4A70', '#14284A']); wall(w * 0.6, w * 0.8, h * 0.17, ['#5A86AE', '#2A4A70', '#14284A']);
+        c.fillStyle = lin(c, 0, base, 0, h, [[0, '#2A4E74'], [0.4, '#16304E'], [1, '#060E1C']]); c.fillRect(0, base, w, h - base);
+        add(c, () => { c.strokeStyle = 'rgba(159,232,255,.18)'; c.lineWidth = Math.max(1, w / 360); for (let i = 0; i < 9; i++) { let x = R() * w, y = base + R() * (h - base) * 0.9; c.beginPath(); c.moveTo(x, y); for (let j = 0; j < 4; j++) { x += (R() - 0.5) * w * 0.12; y += (R() - 0.3) * h * 0.03; c.lineTo(x, y); } c.stroke(); }
+          blot(c, w * 0.5, base + h * 0.06, w * 0.36, '#9FE8FF', 0.14 + k * 0.04); });
+        return { fy: h * 0.84, light: '#DFF6FF', reflect: 0.2, grade: ['#9FE8FF', 0.1], float: true };
+      }, front(c, w, h, k, R) { particles(c, w, h, 22 + k * 8, R, 'snow', ['#EAF8FF', '#BFEFFF'], { s: 0.8 }); particles(c, w, h, 8 + k * 3, R, 'spark', ['#DFF6FF'], { s: 0.7 }); } },
     // Bahamut: the summit of the Tower of Oblivion, which has no ceiling: the whole night sky, the serpent-bearer's stars
     // drawn across it, and the round night-blue platform inlaid with gold far below
     ophiuchus: { back(c, w, h, k, R) {

@@ -864,6 +864,11 @@ const AnimaArt = (() => {
       if (o.bloom || o.aura !== false) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (o.alpha == null ? 1 : o.alpha) * (o.bloom ? 0.26 : 0.16); const gs = size * 0.85; blitSized(c, glowSprite('#3FA8FF'), x - gs, y - size * 0.62 - gs, gs * 2, gs * 2); c.restore(); }
       if (JORM_GL.drawAnima(c, k, x, y, size, t, o)) return;
     }
+    // v549 LV: Leviathan, The Glacial Sovereign, is a real 3D model on the GPU (02fa): a mechanical ice whale with its oracle; without it, the cel model (02f2)
+    if (id === 'pisces' && !o.legacy && typeof LEVI_GL !== 'undefined' && LEVI_GL.usable()) {
+      if (o.bloom || o.aura !== false) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (o.alpha == null ? 1 : o.alpha) * (o.bloom ? 0.22 : 0.1); const gs = size * 0.8; blitSized(c, glowSprite('#9FE8FF'), x - gs, y - size * 0.5 - gs, gs * 2, gs * 2); c.restore(); }
+      if (LEVI_GL.drawAnima(c, k, x, y, size, t, o)) return;
+    }
     if (id === 'taurus' && o.yaw != null) o = Object.assign({}, o, { yaw: undefined });   // (v426 BL) the cel model keeps its own three-quarter view, like the GPU one
     if (typeof Anima3D !== 'undefined' && Anima3D.has(id) && !o.legacy) return draw3d(c, id, k, x, y, size, t, o);
     const p = P[id]; if (!p) return;
