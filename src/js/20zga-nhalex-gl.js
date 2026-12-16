@@ -1,127 +1,165 @@
-/* ---------- (v474 LB) NHALEX, THE UNWRITTEN MIND in three dimensions (Rift 07, the Library's last boss: the Final Archive) ----------
-   The 2D Nhalex of 20zg-rift-fiend-library-3.js rebuilt as a sculpted, textured and lit GPU model on LIB3 (20zea), the same mind from its
-   2D drawing, posed every frame on the fight's own state (its brain drifting, bobbing, rolling as it thinks and sagging when spent; its
-   front lobe parting on the golden core; the eyes following, blinking, closing one by one; the six tendrils along the fight's own
-   curves, rearing, stabbing, writing and stuck in the floor; the plume boiling on the last page; the page ring turning; the model of
-   Gaia turning and lighting its seven points at the fall), so it floats exactly where its hit areas are and its fight is untouched.
-   The brain faces the camera as the 2D's does (its lobes laid in the facing plane, their depth toward the viewer). Materials GLM
-   960..968 (LB-LIB-MAT, 20k5uz).
-   THE BRAIN (960): five broad ivory lobes, their gyri sculpted in the mesh (narrow folds between broad ridges) and the 2D's burgundy
-   grooves cut deep along their own curves; wet, light under the skin, a warm rim; boiling rose on the last page, greying in its fall.
-   Spent, its front lobe parts in two (their cut faces 960.4) on the golden core (961: molten gold, fractured light).
-   THE EYES (962, 963): three mismatched gold eyes (round, slit, small round) in lids of ivory with burgundy rims, blinking.
-   THE INK (964): the plume, a glossy black column tapering from under the brain to a pool on the floor (964.4, rings running out),
-   violet streaks flowing down it; six tendrils of the same ink, each with two gold rings and a gold quill nib (965: its slit and
-   breather hole, engraved).
-   THE PAGE RING (966, 967): four great parchment pages turning behind it, each with its gilt frame, script and its one great black
-   symbol (the eye, the spiral, the trident, the key), a folded corner; violet while the unwritten pour; the broken gilt band.
-   GAIA (968): the little model of the world in its glassless gilded frame on a stand, a tilted meridian; oceans, lands, ice; its
-   seven points lit gold at the fall.
-   THE PROJECTIONS: the real ending is the mind itself, small, out of its book; the copies stay the 2D's hollow dashed outlines.
-   LIGHT: one pass in the Final Archive's light (a pale gilt key, the void's violet rim, the bright parchment's bounce); soft shadows
-   and occlusion from spheres in its lobes. On the painter: its aura behind it, the eyes' gold, the core's light, Gaia's points.
-   LEVELS: full on High; Balanced, Performance and Fewer effects take the lighter level. GPU buffers freed with the stage. */
+/* ---------- (v546) NHALEX, THE UNWRITTEN MIND in three dimensions (Rift 07, the Library's last boss: the Final Archive) ----------
+   Rebuilt from scratch in v546 (the v474 model retired): the same fight, its hit areas and its warnings untouched, posed every frame on
+   the fight's own state, but a new mind, sculpted and far more alive.
+   THE BRAIN (960): two great hemispheres parted by a deep fissure, densely folded (two scales of gyri, the sulci cut deep and stained
+   burgundy), a striped cerebellum tucked under the back; it breathes, its heart thumps twice and pauses (the hemispheres swell and
+   part a hair on each beat, the veins and sulci flushing rose-gold with it), each hemisphere sways on its own. The two frontal lobes
+   below still part on the golden core (961) when it is spent.
+   THE EYES (962, 963): seven eyes now (the fight's three, big round, slit and small, and four more peering from the folds), each on
+   its own lobe's curve, darting in quick saccades and blinking on their own; all of them shut together for its projections.
+   THE SPINE (964, 965): the old plume becomes a living spinal cord of ink, swaying in an S, peristaltic swells running down it, gold
+   vertebra rings riding it, two thin ink strands winding round it, its pool rippling at the foot.
+   THE NERVES: seven fine nerve threads hanging from the brain's underside, swaying, a bead of light at each tip.
+   THE TENDRILS: the six ink tendrils on the fight's own curves, with a travelling writhe layered on them (none at the tip, so a stab
+   still lands where it is shown), ribbed swells running along them, four gold rings each, the gold nib.
+   The page ring (966, 967) and the model of Gaia (968) as before; motes of gold and rose orbiting the mind.
+   LEVELS: full on High; the lighter level drops the winding strands, half the nerves and most motes. GPU buffers freed with the stage. */
 const NHALEX_GL = (() => {
   const L3 = LIB3, Y = YUG3, A = AUR3, K = GB_KIT, { TAU, cl, lerp, vadd, vsub, vmul, vdot, vlen, vnrm, vcross, M3, I3, mv } = K, lowFx = K.lowFx, nowMs = K.nowMs;
   const M_LOBE = 960, M_CORE = 961, M_EYE = 962, M_LID = 963, M_INK = 964, M_NIB = 965, M_PAGE = 966, M_BAND = 967, M_GAIA = 968;
-  const GOLD = '#CFAD62', GOLD_HI = '#F2DC9A', VIOLET_HI = '#CDB4FF', ROSE = '#E2456C', IRIS = '#E9B23C', AURA = '#B89CFF', WHITE = '#FFFFFF';
+  const GOLD = '#CFAD62', GOLD_HI = '#F2DC9A', VIOLET_HI = '#CDB4FF', ROSE = '#E2456C', ROSE_HI = '#FF9DB6', IRIS = '#E9B23C', AURA = '#B89CFF', WHITE = '#FFFFFF';
   const RIG = () => { try { return typeof FIEND_DEFS !== 'undefined' && FIEND_DEFS.nhalex ? FIEND_DEFS.nhalex.RIG : null; } catch (e) { return null; } };
   const G = A.model('Nhalex', () => ({}));
   const gpu = () => !!RIG() && G.on() && !!A.fg();
   const INFO = { lod: 0, calls: 0, tris: 0, W: 0, H: 0, ms: 0, poseMs: 0 };
-  const CFG = [{ q: 1, lu: 72, lv: 44, pu: 48, pr: 20, tu: 34, tr: 10, pg: 14, es: 22 }, { q: 0.6, lu: 40, lv: 24, pu: 24, pr: 12, tu: 18, tr: 7, pg: 7, es: 14 }];
-  const SQ = Math.SQRT1_2, EX = [1, 0, 0], ED = vnrm([0, 1, 1]), EW = vnrm([0, -1, 1]);   // (the facing plane: right, toward the camera, up the screen; a local z of 1 is 1/SQ tiles up the screen, so heights are built (or scaled) x SQ: a ball reads round)
-  const LOBE_D = [0, 0, 0.55, 0.55, 1.05];   // (the lobes' depth toward the viewer: the crown behind, the brow in front)
+  const CFG = [{ q: 1, hu: 88, hv: 56, bu: 36, bv: 40, cu: 36, cv: 18, pu: 48, pr: 16, tu: 34, tr: 11, fu: 14, fr: 5, xu: 40, pg: 14, es: 22, nf: 7, mo: 10 },
+    { q: 0.6, hu: 56, hv: 34, bu: 22, bv: 24, cu: 22, cv: 12, pu: 28, pr: 10, tu: 20, tr: 7, fu: 8, fr: 4, xu: 0, pg: 7, es: 14, nf: 4, mo: 4 }];
+  const SQ = Math.SQRT1_2, EX = [1, 0, 0], ED = vnrm([0, 1, 1]), EW = vnrm([0, -1, 1]);   // (the facing plane: right, toward the camera, up the screen; heights built x SQ so a ball reads round)
+  const LOBE_D = [0, 0, 0.55, 0.55, 1.05];   // (the frontal lobes' depth toward the viewer: LOBE_D[4], where the core sits behind them)
+  const HEMI = { cx: 1.66, cw: 0.45, ru: 2.5, rw: 2.25, rd: 2.7, D: -0.25 }, CERE = { w: -1.5, D: -1.15, ru: 2.0, rw: 0.95, rd: 1.15 };
+  // the seven eyes: [u, w (facing plane), radius, squash, roll, main eye (the fight's 0..2) or -1]; the copy's index picks its pupil (round, slit, small round)
+  const EYES7 = [[-1.7, 0.78, 0.9, 0.9, 0.1, 0], [2.45, -0.45, 0.6, 0.62, -0.25, 1], [1.45, 1.45, 0.42, 1.0, 0.2, 2], [-3.05, -0.35, 0.34, 0.95, 0.3, -1], [-0.78, 1.95, 0.27, 0.62, -0.1, -1], [0.8, 0.55, 0.31, 1.0, 0.0, -1], [3.25, 0.65, 0.3, 0.95, -0.3, -1]];
+  // the nerve threads: where they hang from (u, w) and how long
+  const NERVES = [[-2.9, -1.0, 3.0], [-1.9, -1.55, 3.8], [-0.9, -2.05, 2.6], [0.6, -2.1, 3.4], [1.6, -1.6, 2.8], [2.7, -1.15, 3.6], [3.4, -0.6, 2.4]];
   const SETS = [null, null];
   const hs3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
-  // the 2D's grooves (quadratic curves in a lobe's own -1..1) as points, for the distance to them
-  const qpts = g => { const o = []; for (let i = 0; i <= 12; i++) { const t = i / 12, a = (1 - t) * (1 - t), b = 2 * t * (1 - t), c = t * t; o.push([a * g[0][0] + b * g[1][0] + c * g[2][0], a * g[0][1] + b * g[1][1] + c * g[2][1]]); } return o; };
-  const dPoly = (x, y, P) => { let d = 9; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], dx = b[0] - a[0], dy = b[1] - a[1], u = cl(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1)); d = Math.min(d, Math.hypot(x - a[0] - dx * u, y - a[1] - dy * u)); } return d; };
-  /* a lobe (L: the 2D's u, w, ru, rw, rot) in the brain's local frame (x right, y toward the viewer, z up the screen x SQ): its folds
-     sculpted (vA.y how deep in a fold), the 2D's grooves cut along their curves (vA.z); half: -1 / 1 only that half (a cut face to x 0) */
-  function lobe(B, L, li, R0, nu, nv, half) { const co = Math.cos(L.rot), si = Math.sin(L.rot), rd = Math.min(L.ru, L.rw) * 0.92, D = LOBE_D[li], GR = (R0.GROOVES[li] || []).map(qpts), q = n => n;
-    const at = (u, v) => { const ph = half ? (half < 0 ? Math.PI / 2 + u * Math.PI : -Math.PI / 2 + u * Math.PI) : u * TAU, th = 0.001 + v * (Math.PI - 0.002), sx = Math.sin(th) * Math.cos(ph), sz = Math.sin(th) * Math.sin(ph), sy = Math.cos(th);   // (sy toward the viewer: the pole faces the camera)
-      const f = Y.n3(sx * 3.6 + li * 7.1, sy * 3.0 + 2, sz * 3.6) * 0.7 + Y.n3(sx * 8, sy * 8 + li, sz * 8) * 0.3, g = Math.exp(-(((f - 0.5) / 0.06) ** 2)) * (0.4 + 0.6 * Math.max(0, sy));
-      let gv = 0; if (sy > -0.1) for (const P of GR) gv = Math.max(gv, Math.exp(-((dPoly(sx, sz, P) / 0.075) ** 2))); gv *= cl((sy + 0.1) * 3);
-      const k = 1 + 0.045 * Math.sin(3 * Math.atan2(sz, sx) + L.ph) - 0.09 * g - 0.13 * gv, x = sx * L.ru * k, z = sz * L.rw * k, y = sy * rd * k;
-      return { p: [L.u + x * co - z * si, D + y, (L.w + x * si + z * co) * SQ], g, gv }; };
+  const sm = u => { u = cl(u); return u * u * (3 - 2 * u); };
+  // the folds: two scales of gyri (where a noise crosses its middle: winding sulci), g 0 on a crest .. 1 in a sulcus
+  const gyri = (x, y, z, sd) => { const n1 = Y.n3(x * 3.0 + sd * 5.3, y * 3.0 + 1.7, z * 3.0) * 0.72 + Y.n3(x * 6.1, y * 6.1 + sd, z * 6.1) * 0.28, n2 = Y.n3(x * 6.6 + 11 + sd * 3, y * 6.6, z * 6.6 + 4);
+    return Math.max(Math.exp(-(((n1 - 0.5) / 0.052) ** 2)), 0.8 * Math.exp(-(((n2 - 0.5) / 0.05) ** 2))); };
+  /* a hemisphere (sd -1 left, 1 right) in the brain's local frame (x right, y toward the viewer, z up the screen x SQ): vA.y how deep in a
+     fold, vA.z the burgundy stain (the sulci's depths and the fissure) */
+  const hemiAt = (sd, u, v) => { const H = HEMI, ph = u * TAU, th = 0.001 + v * (Math.PI - 0.002), sq = q => Math.sign(q) * Math.pow(Math.abs(q), 0.82), sx = sq(Math.sin(th) * Math.cos(ph)), sz = sq(Math.sin(th) * Math.sin(ph)), sy = Math.cos(th);
+    const inner = Math.max(0, -sx * sd), outer = Math.max(0, sx * sd), rx = H.ru * (1 - 0.32 * Math.pow(inner, 2.5)) * (1 + 0.1 * outer * Math.max(0, -sz)), rz = H.rw * (1 + 0.08 * Math.max(0, sz) * inner + 0.06 * Math.max(0, -sy)), ry = H.rd * (1 - 0.08 * Math.max(0, -sz));
+    const g = gyri(sx, sy, sz, sd), fis = sm((inner - 0.82) / 0.15), k = 1 - 0.085 * g + 0.012 * (1 - g);
+    return { p: [sd * H.cx + sx * rx * k, H.D + sy * ry * k, (H.cw + sz * rz * k) * SQ], g, gv: Math.max(g * 0.55 * (0.4 + 0.6 * Math.max(0, sy + 0.3)), fis) }; };
+  // where a hemisphere's front is at (u, w), and its outward normal there (for the eyes)
+  const frontAt = (u, w) => { const H = HEMI, sd = u < 0 ? -1 : 1, dx = (u - sd * H.cx) / (H.ru * (u * sd < H.cx ? 0.7 : 1)), dz = (w - H.cw) / H.rw, q = Math.max(0.02, 1 - dx * dx - dz * dz), dy = Math.sqrt(q);
+    return { d: H.D + H.rd * dy * 0.955, n: vnrm([dx / H.ru, dy / H.rd, dz / H.rw]) }; };
+  // a frontal lobe (L: the fight's brow lobe u, w, ru, rw, rot): half -1 / 1, its cut face to x 0 (960.4) for the parting
+  function brow(B, L, nu, nv, half) { const co = Math.cos(L.rot), si = Math.sin(L.rot), rd = Math.min(L.ru, L.rw) * 0.92, D = LOBE_D[4];
+    const at = (u, v) => { const ph = half < 0 ? Math.PI / 2 + u * Math.PI : -Math.PI / 2 + u * Math.PI, th = 0.001 + v * (Math.PI - 0.002), sx = Math.sin(th) * Math.cos(ph), sz = Math.sin(th) * Math.sin(ph), sy = Math.cos(th);
+      const g = gyri(sx * 0.8, sy * 0.8 + 3, sz * 0.8, half * 2), inner = Math.max(0, -sx * half), k = 1 - 0.09 * g, x = sx * L.ru * k, z = sz * L.rw * k, y = sy * rd * k;
+      return { p: [L.u + x * co - z * si, D + y, (L.w + x * si + z * co) * SQ], g, gv: Math.max(g * 0.5 * Math.max(0, sy), sm((inner - 0.85) / 0.12) * 0.8) }; };
     B.surf((u, v) => at(u, v).p, nu, nv, () => M_LOBE, { e: (u, v) => at(u, v).g, a: (u, v) => at(u, v).gv });
-    if (half) B.surf((u, v) => { const th = 0.001 + v * (Math.PI - 0.002), ph = -Math.PI / 2 + u * Math.PI, r = Math.sin(th), sz = r * Math.sin(ph) * 0.97, sy = Math.cos(th) * 0.97, x = 0, z = sz * L.rw, y = sy * rd; void ph; return [L.u + x * co - z * si, D + y, (L.w + x * si + z * co) * SQ]; }, 6, Math.round(nv / 2), () => M_LOBE + 0.4, { e: () => 0.2, a: () => 0 }); }
-  function set(L) { if (SETS[L] && G.MESH && G.MESH['brain' + L]) return SETS[L]; const t0 = nowMs(), C = CFG[L], R0 = RIG(), out = {};
-    { const B = GLM.builder(1); for (let li = 0; li < 4; li++) lobe(B, R0.LOBES[li], li, R0, C.lu, C.lv, 0); out['brain' + L] = B.done(); }
-    for (const [nm, h] of [['browL', -1], ['browR', 1]]) { const B = GLM.builder(1); lobe(B, R0.LOBES[4], 4, R0, Math.round(C.lu / 2), C.lv, h); out[nm + L] = B.done(); }
+    B.surf((u, v) => { const th = 0.001 + v * (Math.PI - 0.002), ph = -Math.PI / 2 + u * Math.PI, r = Math.sin(th), sz = r * Math.sin(ph) * 0.97, sy = Math.cos(th) * 0.97, z = sz * L.rw, y = sy * rd; return [L.u - z * si, D + y, (L.w + z * co) * SQ]; }, 6, Math.round(nv / 2), () => M_LOBE + 0.4, { e: () => 0.2, a: () => 0 }); }
+  function set(L) { if (SETS[L] && G.MESH && G.MESH['hemiL' + L]) return SETS[L]; const t0 = nowMs(), C = CFG[L], R0 = RIG(), out = {};
+    for (const [nm, sd] of [['hemiL', -1], ['hemiR', 1]]) { const B = GLM.builder(1); B.surf((u, v) => hemiAt(sd, u, v).p, C.hu, C.hv, () => M_LOBE, { e: (u, v) => hemiAt(sd, u, v).g, a: (u, v) => hemiAt(sd, u, v).gv }); out[nm + L] = B.done(); }
+    { const B = GLM.builder(1), E = CERE; B.surf((u, v) => { const ph = u * TAU, th = 0.001 + v * (Math.PI - 0.002), sx = Math.sin(th) * Math.cos(ph), sz = Math.sin(th) * Math.sin(ph), sy = Math.cos(th), st = Math.abs(Math.sin(sz * 9 + sx * 0.6)), k = 1 - 0.05 * Math.pow(1 - st, 6);
+        return [sx * E.ru * k, E.D + sy * E.rd * k, (E.w + sz * E.rw * k) * SQ]; }, C.cu, C.cv, () => M_LOBE, { e: (u, v) => 0.3, a: (u, v) => { const th = 0.001 + v * (Math.PI - 0.002), ph = u * TAU, sz = Math.sin(th) * Math.sin(ph), sx = Math.sin(th) * Math.cos(ph); return 0.75 * Math.pow(1 - Math.abs(Math.sin(sz * 9 + sx * 0.6)), 8); } }); out['cereb' + L] = B.done(); }
+    for (const [nm, h] of [['browL', -1], ['browR', 1]]) { const B = GLM.builder(1); brow(B, R0.LOBES[4], C.bu, C.bv, h); out[nm + L] = B.done(); }
     { const B = GLM.builder(C.q); B.sph([0, 0, 0], 1, M_CORE, 28); out['core' + L] = B.done(); }
-    { const B = GLM.builder(1); B.sph([0, 0, 0], 1, M_EYE, C.es); out['eye' + L] = Y.copies(L3.eyeAtt(B.done()), 6); }
-    { const B = GLM.builder(C.q); B.ell([0, 0, 0], [1.12, 1.12, 1.12], M_LID, { seg: 20, rings: 8, th0: 0, th1: Math.PI / 2 + 0.06 }); B.tor([0, 0, Math.cos(Math.PI / 2 + 0.06) * 1.12], Math.sin(Math.PI / 2 + 0.06) * 1.12, 0.1, M_LID + 0.2, { seg: 20, rseg: 5 }); out['lid' + L] = Y.copies(B.done(), 12); }
+    { const B = GLM.builder(1); B.sph([0, 0, 0], 1, M_EYE, C.es); out['eye' + L] = Y.copies(L3.eyeAtt(B.done()), 14); }
+    { const B = GLM.builder(C.q); B.ell([0, 0, 0], [1.12, 1.12, 1.12], M_LID, { seg: 20, rings: 8, th0: 0, th1: Math.PI / 2 + 0.06 }); B.tor([0, 0, Math.cos(Math.PI / 2 + 0.06) * 1.12], Math.sin(Math.PI / 2 + 0.06) * 1.12, 0.1, M_LID + 0.2, { seg: 20, rseg: 5 }); out['lid' + L] = Y.copies(B.done(), 28); }
     out['plume' + L] = Y.mkGrid(C.pu, C.pr, (i, j) => [j / C.pr, i / C.pu], M_INK);
+    if (C.xu) for (let k = 0; k < 2; k++) out['helix' + k + L] = Y.mkGrid(C.xu, 4, (i, j) => [j / 4, i / C.xu], M_INK);
+    for (let k = 0; k < C.nf; k++) out['fil' + k + L] = Y.mkGrid(C.fu, C.fr, (i, j) => [j / C.fr, i / C.fu], M_INK);
     { const B = GLM.builder(C.q); B.ell([0, 0, 0], [1, 1, 0.05], M_INK + 0.4, { seg: 40, rings: 10, th1: Math.PI / 2, cap: true }); out['pool' + L] = B.done(); }
     for (let k = 0; k < 6; k++) out['tend' + k + L] = Y.mkGrid(C.tu, C.tr, (i, j) => [j / C.tr, i / C.tu], M_INK);
-    { const B = GLM.builder(C.q); B.push([0, 1, 0], [0, 0, 1], [1, 0, 0], [0, 0, 0]); B.tor([0, 0, 0], 1, 0.22, M_NIB, { seg: 16, rseg: 6 }); B.pop(); out['ring' + L] = Y.copies(B.done(), 12); }
+    { const B = GLM.builder(C.q); B.push([0, 1, 0], [0, 0, 1], [1, 0, 0], [0, 0, 0]); B.tor([0, 0, 0], 1, 0.22, M_NIB, { seg: 16, rseg: 6 }); B.pop(); out['ring' + L] = Y.copies(B.done(), 32); }
+    { const B = GLM.builder(C.q); B.push([0, 1, 0], [0, 0, 1], [1, 0, 0], [0, 0, 0]); B.tor([0, 0, 0], 1, 0.16, M_NIB, { seg: 18, rseg: 6 }); for (let k = 0; k < 4; k++) { const a = k * TAU / 4; B.ell([0, Math.cos(a) * 1.12, Math.sin(a) * 1.12], [0.18, 0.2, 0.2], M_NIB + 0.2, { seg: 8, rings: 5 }); } B.pop(); out['vert' + L] = Y.copies(B.done(), 8); }
     { const B = GLM.builder(C.q), Ln = 1.25, Wd = 0.62, pts = []; const pathPt = (t) => { if (t < 0.25) { const u = t / 0.25; return [lerp(-0.1, Ln * 0.62, u), lerp(-Wd * 0.5, -Wd * 0.22, u) - Math.sin(u * Math.PI) * 0.08]; } if (t < 0.5) { const u = (t - 0.25) / 0.25; return [lerp(Ln * 0.62, Ln, u), lerp(-Wd * 0.22, 0, u)]; } if (t < 0.75) { const u = (t - 0.5) / 0.25; return [lerp(Ln, Ln * 0.62, u), lerp(0, Wd * 0.22, u)]; } const u = (t - 0.75) / 0.25; return [lerp(Ln * 0.62, -0.1, u), lerp(Wd * 0.22, Wd * 0.5, u) + Math.sin(u * Math.PI) * 0.08]; };
       for (let i = 0; i < 24; i++) pts.push(pathPt(i / 24)); B.prism(pts, -0.06, 0.06, M_NIB + 0.2, { b: 0.025 }); out['nib' + L] = B.done(); }
     // a page of the ring (x across -1.5..1.5, y its curl toward the viewer, z up 1.95..-1.95 x SQ; vA.y across, vA.z down it)
     { const B = GLM.builder(1); B.surf((u, v) => { const x = (u - 0.5) * 3.0, z = (0.5 - v) * 3.9, cu = 0.12 * (x / 1.5) ** 2 + 0.06 * Math.sin(v * 3.1 + u * 2), fold = u > 0.8 && v > 0.86 && (u - 0.8) / 0.2 + (v - 0.86) / 0.14 >= 1 ? 0.12 : 0; return [x, cu + fold, z * SQ]; }, C.pg * 2, Math.round(C.pg * 2.6), () => M_PAGE, { e: u => u, a: (u, v) => v }); out['page' + L] = B.done(); }
-    // the ring's gilt band (unit radius in its own x-z plane, z up the screen; between the pages, every second arc broken)
-    { const B = GLM.builder(C.q); B.push([1, 0, 0], [0, 0, 1], [0, -1, 0], [0, 0, 0]); for (let k = 0; k < 4; k++) { const a0 = k * TAU / 4 + 0.42 / 1, a1 = (k + 1) * TAU / 4 - 0.42, segs = k % 2 ? [[a0, (a0 + a1) / 2 - 0.1], [(a0 + a1) / 2 + 0.13, a1]] : [[a0, a1]];
+    { const B = GLM.builder(C.q); B.push([1, 0, 0], [0, 0, 1], [0, -1, 0], [0, 0, 0]); for (let k = 0; k < 4; k++) { const a0 = k * TAU / 4 + 0.42, a1 = (k + 1) * TAU / 4 - 0.42, segs = k % 2 ? [[a0, (a0 + a1) / 2 - 0.1], [(a0 + a1) / 2 + 0.13, a1]] : [[a0, a1]];
         for (const [s0, s1] of segs) B.tor([0, 0, 0], 1, 0.035, M_BAND, { seg: 20, rseg: 6, ph0: s0, ph1: s1 }); } B.pop(); out['band' + L] = B.done(); }
-    // Gaia: the globe (its own unit sphere), the frame's ring, the stand and its foot, the meridian
     { const B = GLM.builder(C.q); B.sph([0, 0, 0], 1, M_GAIA, 36); out['gaia' + L] = B.done(); }
     { const B = GLM.builder(C.q); B.push([1, 0, 0], [0, 0, 1], [0, -1, 0], [0, 0, 0]); B.tor([0, 0, 0], 1.42, 0.085, M_BAND, { seg: 40, rseg: 7 }); B.pop(); B.tube([0, 0, -1.42], [0, 0, -2.1], 0.09, 0.09, M_BAND + 0.2, { seg: 10 }); B.ell([0, 0, -2.15], [0.55, 0.3, 0.1], M_BAND, { seg: 20, rings: 6 }); out['gframe' + L] = B.done(); }
     { const B = GLM.builder(C.q); B.tor([0, 0, 0], 1.18, 0.06, M_BAND, { seg: 36, rseg: 6 }); out['merid' + L] = B.done(); }
     Object.assign(G.MESH, out); SETS[L] = { C, ms: nowMs() - t0 }; return SETS[L]; }
 
+  /* ---------- the life in it: a breath, a double heartbeat, darting eyes ---------- */
+  const beat = bt => { const f = (bt / 1.55) % 1; return Math.exp(-(((f - 0.06) / 0.045) ** 2)) + 0.65 * Math.exp(-(((f - 0.24) / 0.05) ** 2)); };
+  // an eye's own gaze: a quick dart to a new point, then a hold
+  const sacc = (i, bt) => { const r = 0.45 + hs3(i, 1, 2) * 0.7, f = bt * r + hs3(i, 3, 5) * 9, n = Math.floor(f), e = sm((f - n) * 6), p = (q, s) => hs3(i, q, s) * 2 - 1;
+    return [lerp(p(n - 1, 7), p(n, 7), e), lerp(p(n - 1, 8), p(n, 8), e)]; };
+  const blinkOf = (i, bt) => { const f = bt * (0.2 + hs3(i, 9, 1) * 0.18) + hs3(i, 4, 4) * 7, ph = f - Math.floor(f); return ph < 0.06 ? Math.sin(ph / 0.06 * Math.PI) : 0; };
   /* ---------- posing: in the fight's world, relative to the boss's point (ox, oy) ---------- */
-  // the facing plane turned by a (counter-clockwise on the screen): its right and its up
   const plane = a => { const c = Math.cos(a), s = Math.sin(a); return M3(vadd(vmul(EX, c), vmul(EW, s)), ED, vadd(vmul(EX, -s), vmul(EW, c))); };
-  // the brain's items at B (world), its scale s, its roll, eyes' states; out: items, eye points (for the halos)
-  function brainItems(ME, L, M, B, s, o, items, halo, eyeK0, rel) { const R0 = RIG(), P = M.P || { open: 0, boil: 0, dk: 0 }, roll = M.roll || 0, kx = 1 + (M.recoil || 0) * 0.02 + (P.boil || 0) * Math.sin((M.bt || 0) * 9) * 0.015, kw = 1 - (M.recoil || 0) * 0.05;
-    const Rb = plane(roll), sc = [s * kx, s, s * kw], c0 = rel(B), op = o.open == null ? (P.open || 0) : o.open, fl2 = o.flash ? 1 : 0, dk = P.dk || 0, fx = dk * 0.6, boil = P.boil || 0, Lb = R0.LOBES[4];
+  function brainItems(ME, L, M, B, s, o, items, halo, eyeK0, small) { const R0 = RIG(), P = M.P || { open: 0, boil: 0, dk: 0 }, bt = M.bt || 0, dk = P.dk || 0, boil = P.boil || 0, life = 1 - dk;
+    const hb = beat(bt) * life, br = Math.sin(bt * 1.05) * life, roll = M.roll || 0, kx = 1 + (M.recoil || 0) * 0.02 + boil * Math.sin(bt * 9) * 0.015 + 0.02 * br + 0.028 * hb, kw = 1 - (M.recoil || 0) * 0.05 + 0.015 * br + 0.022 * hb;
+    const Rb = plane(roll), sc = [s * kx, s * (1 + 0.02 * hb), s * kw], c0 = B, op = o.open == null ? (P.open || 0) : o.open, fl2 = o.flash ? 1 : 0, fx = dk * 0.6, Lb = R0.LOBES[4], vein = 0.25 + 0.75 * hb + boil * 0.5;
     const toW = (u, d, w) => vadd(c0, mv(Rb, [u * sc[0], d * sc[1], w * SQ * sc[2]]));
-    items.push({ mesh: ME['brain' + L], R: Rb, o: c0, sc, spill: boil, glow2: fl2, fx, wear: 0.3 });
-    for (const [nm, sd] of [['browL', -1], ['browR', 1]]) items.push({ mesh: ME[nm + L], R: Rb, o: vadd(c0, mv(Rb, [sd * 1.45 * op * sc[0], 0.1 * op, -0.3 * op * SQ * sc[2]])), sc, spill: boil, glow: op, glow2: fl2, fx, wear: 0.55 + sd * 0.1 });
-    if (op > 0.02 && !o.small) { const rC = 1.3 * (0.6 + 0.4 * op) * s, cq = toW(Lb.u, LOBE_D[4] - 0.25, Lb.w - 0.05); items.push({ mesh: ME['core' + L], o: cq, sc: [rC, rC * 0.75, rC * 0.9 * SQ], glow: op, glow2: fl2, wear: 0.5 }); halo.push([0, cq, rC * 3.2, GOLD_HI, 0.55 * op], [0, cq, rC * 1.3, WHITE, 0.3 * op * (0.6 + 0.4 * Math.sin((M.bt || 0) * 7))]); }
-    // the eyes: on their lobes' fronts, gazing at the pet (look), lidded by their blinks
-    const LS = ME['eye' + L], LD = ME['lid' + L], lk = M.look || [0, 0.3], eps = [];
-    R0.EYES.forEach((E, i) => { const Lo = R0.LOBES[E[0]], co = Math.cos(Lo.rot), si = Math.sin(Lo.rot), lu = E[1] * Lo.ru, lw = E[2] * Lo.rw, sy = Math.sqrt(Math.max(0, 1 - E[1] * E[1] - E[2] * E[2])), rd = Math.min(Lo.ru, Lo.rw) * 0.92, r = E[3] * s, sq = E[4], ek = eyeK0 + i;
-      const p = toW(Lo.u + lu * co - lw * si, LOBE_D[E[0]] + sy * rd * 0.93 - E[3] * 0.25, Lo.w + lu * si + lw * co), gz = vnrm(vadd(vadd(mv(Rb, [0, 1, 0]), mv(Rb, [lk[0] * 0.45, 0, -lk[1] * 0.25])), [0, 0, 0])), rl = E[6], b = (M.eyes && M.eyes[i] ? M.eyes[i].b : 0);
-      const Rg = Y.along(gz, vadd(mv(Rb, [-Math.sin(rl), 0, Math.cos(rl)]), [0, 0, 0])); K.place(LS, ek, Rg, p, [r, r, r * sq]); eps.push([p, r, b]);
-      const RfL = Y.along(mv(Rb, [0, 1, 0]), mv(Rb, [-Math.sin(rl), 0, Math.cos(rl)])), rot = th => { const c = Math.cos(th), s2 = Math.sin(th); return M3(vadd(vmul(RfL.x, c), vmul(RfL.z, -s2)), RfL.y, vadd(vmul(RfL.x, s2), vmul(RfL.z, c))); };
+    for (const [nm, sd] of [['hemiL', -1], ['hemiR', 1]]) { const sw = Math.sin(bt * 0.7 + sd * 1.3) * 0.025 * life, Rh = plane(roll + sw); items.push({ mesh: ME[nm + L], R: Rh, o: vadd(c0, mv(Rb, [sd * 0.07 * hb * s, 0, 0.04 * Math.sin(bt * 0.9 + sd) * s * life])), sc, spill: boil, glow: vein, glow2: fl2, fx, wear: 0.3 + sd * 0.05 }); }
+    items.push({ mesh: ME['cereb' + L], R: Rb, o: c0, sc, spill: boil, glow: vein * 0.6, glow2: fl2, fx, wear: 0.6 });
+    for (const [nm, sd] of [['browL', -1], ['browR', 1]]) items.push({ mesh: ME[nm + L], R: Rb, o: vadd(c0, mv(Rb, [sd * (1.45 * op + 0.03 * hb) * sc[0], 0.1 * op, -0.3 * op * SQ * sc[2]])), sc, spill: boil, glow: Math.max(op, vein * 0.8), glow2: fl2, fx, wear: 0.55 + sd * 0.1 });
+    if (op > 0.02 && !small) { const rC = 1.3 * (0.6 + 0.4 * op) * s * (1 + 0.06 * hb), cq = toW(Lb.u, LOBE_D[4] - 0.25, Lb.w - 0.05); items.push({ mesh: ME['core' + L], o: cq, sc: [rC, rC * 0.75, rC * 0.9 * SQ], glow: op, glow2: fl2, wear: 0.5 }); halo.push([0, cq, rC * 3.2, GOLD_HI, 0.55 * op], [0, cq, rC * 1.3, WHITE, 0.3 * op * (0.6 + 0.4 * Math.sin(bt * 7))]); }
+    // the eyes: each on its lobe's curve, gazing where the fight looks plus its own darting, lidded by its own blinks (and the fight's for the three)
+    const LS = ME['eye' + L], LD = ME['lid' + L], lk = M.look || [0, 0.3], eyes = M.eyes || [], mainB = eyes.length ? eyes.reduce((t, e) => t + (e.b || 0), 0) / eyes.length : 0;
+    EYES7.forEach((E, i) => { const F0 = frontAt(E[0], E[1]), r = E[2] * s, sq = E[3], rl = E[4], ek = eyeK0 + i, mi = E[5], sa = sacc(i + eyeK0 * 3, bt);
+      const b = small ? Math.max(blinkOf(i, bt), 0.1) : mi >= 0 ? (eyes[mi] ? eyes[mi].b : 0) : Math.max(blinkOf(i, bt), mainB * 0.9, (M.recoil || 0) * 0.6, dk);
+      const p = toW(E[0], F0.d - E[2] * 0.32, E[1]), nl = vnrm(vadd(vmul([0, 1, 0], 0.45), vmul(F0.n, 0.55))), gk = mi >= 0 ? 0.22 : 0.5, lx = (mi >= 0 ? lk[0] * 0.45 : lk[0] * 0.2) + sa[0] * gk, lz = (mi >= 0 ? lk[1] * 0.25 : lk[1] * 0.1) + sa[1] * gk * 0.6;
+      const gz = vnrm(mv(Rb, vadd(nl, [lx, 0, -lz]))), upv = mv(Rb, [-Math.sin(rl), 0, Math.cos(rl)]);
+      K.place(LS, ek, Y.along(gz, upv), p, [r, r, r * sq]);
+      const RfL = Y.along(mv(Rb, nl), upv), rot = th => { const c = Math.cos(th), s2 = Math.sin(th); return M3(vadd(vmul(RfL.x, c), vmul(RfL.z, -s2)), RfL.y, vadd(vmul(RfL.x, s2), vmul(RfL.z, c))); };
       const up = -0.95 + b * (Math.PI / 2 + 0.95), dn = 1.1 - b * (Math.PI / 2 + 1.1), Ru = rot(up), Rd0 = rot(dn), Rd = M3(Rd0.x, vmul(Rd0.y, -1), vmul(Rd0.z, -1)); K.place(LD, ek * 2, Ru, p, [r, r, r * sq]); K.place(LD, ek * 2 + 1, Rd, p, [r, r, r * sq]);
-      if (!o.small) halo.push([0, p, r * 2.4, IRIS, 0.35 * (1 - b) * (1 - dk)]); });
-    return { Rb, sc, toW, eps }; }
+      if (!small) halo.push([0, p, r * 2.4, IRIS, (mi >= 0 ? 0.35 : 0.22) * (1 - b) * (1 - dk)]); });
+    return { Rb, sc, toW, vein, hb }; }
+  // a curve's frame at each point: two directions across it
+  const across = (pts, i) => { const n = pts.length - 1, d = vnrm(vsub(pts[Math.min(n, i + 1)], pts[Math.max(0, i - 1)])); let a = vcross(d, [0, 0, 1]); if (vlen(a) < 1e-3) a = [1, 0, 0]; a = vnrm(a); return [a, vcross(a, d)]; };
   function pose(FX, m, M, o) { const R0 = RIG(), L = L3.lod(), S = set(L), C0 = S.C, ME = G.MESH, ox = m.x, oy = m.y, rel = p => [p[0] - ox, p[1] - oy, p[2]], C = FX.C, P = M.P, bt = M.bt || 0, B = R0.brainAt(FX), halo = [], pre = [], items = [];
-    const fl2 = o.flash ? 1 : 0, dk = P.dk || 0, boil = P.boil || 0, fx = dk * 0.6;
+    const fl2 = o.flash ? 1 : 0, dk = P.dk || 0, boil = P.boil || 0, fx = dk * 0.6, life = 1 - dk, hb = beat(bt) * life;
     if (o.raised) { tendrilsOnly(); return { items, halo, pre, occ: [] }; }
-    // ---- its aura behind it (laid down before the model)
-    pre.push([0, rel(B), 6.5, boil > 0.3 ? ROSE : AURA, (0.18 + boil * 0.25) * (1 - dk)]);
+    // ---- its aura behind it, swelling on each heartbeat
+    pre.push([0, rel(B), 6.5 + hb * 0.5, boil > 0.3 ? ROSE : AURA, (0.18 + boil * 0.25 + hb * 0.06) * life]);
     // ---- Gaia in its frame
-    { const Gp = rel(R0.gaiaAt(FX)), rot = bt * 0.35, Rg = M3(vadd(vmul(EX, Math.cos(rot)), vmul(ED, -Math.sin(rot))), vadd(vmul(EX, Math.sin(rot)), vmul(ED, Math.cos(rot))), EW), Rgl = Rg;
+    { const Gp = rel(R0.gaiaAt(FX)), rot = bt * 0.35, Rgl = M3(vadd(vmul(EX, Math.cos(rot)), vmul(ED, -Math.sin(rot))), vadd(vmul(EX, Math.sin(rot)), vmul(ED, Math.cos(rot))), EW);
       items.push({ mesh: ME['gaia' + L], R: Rgl, o: Gp, sc: [1.05, 1.05, 1.05 * SQ], spill: M.lit || 0, glow2: fl2, wear: 0.4 }, { mesh: ME['gframe' + L], R: plane(0), o: Gp, sc: [1.05, 1.05, 1.05 * SQ], glow2: fl2, wear: 0.7 });
-      const tilt = -0.35; items.push({ mesh: ME['merid' + L], R: M3(vadd(vmul(EX, Math.cos(tilt)), vmul(EW, Math.sin(tilt))), ED, vadd(vmul(EW, Math.cos(tilt)), vmul(EX, -Math.sin(tilt)))), o: Gp, sc: [1.05, 1.05, 1.05 * SQ], glow2: fl2, wear: 0.2 });   // (the meridian about the screen's up, tilted)
+      const tilt = -0.35; items.push({ mesh: ME['merid' + L], R: M3(vadd(vmul(EX, Math.cos(tilt)), vmul(EW, Math.sin(tilt))), ED, vadd(vmul(EW, Math.cos(tilt)), vmul(EX, -Math.sin(tilt)))), o: Gp, sc: [1.05, 1.05, 1.05 * SQ], glow2: fl2, wear: 0.2 });
       const lit = M.lit || 0, GP = R0.GAIA_PTS; for (let i = 0; i < lit; i++) { const [lon, lat] = GP[i], d = [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)], w = vadd(Gp, mv(Rgl, [d[0] * 1.06, d[1] * 1.06, d[2] * 1.06 * SQ])), cz = vdot(mv(Rgl, d), ED); if (cz > 0) halo.push([0, w, 0.9, GOLD_HI, 0.9 * cz], [0, w, 0.3, WHITE, 0.9 * cz]); } }
     // ---- the page ring: four pages turning, its broken gilt band
-    { const Rc = vadd(rel(B), [0, R0.RING_DY, 0.3]), Rr = R0.RING_R, glowK = (M.hd ? 1 : 0) + boil * 0.6; items.push({ mesh: ME['band' + L], R: plane(M.ringA || 0), o: vadd(Rc, [0, 0, 0]), sc: [Rr, Rr, Rr * SQ], glow2: fl2, fx, wear: 0.6 });
-      for (let k = 0; k < 4; k++) { const th = (M.ringA || 0) + k * TAU / 4, rot = Math.PI / 2 - th + dk * (k % 2 ? 0.6 : -0.5), flut = 0.86 + 0.14 * Math.cos(bt * 0.9 + k * 1.7), pc = vadd(vadd(Rc, vadd(vmul(EX, Math.cos(th) * Rr), vmul(EW, Math.sin(th) * Rr * SQ))), [0, 0, -dk * dk * (3 + k * 1.5)]);
+    { const Rc = vadd(rel(B), [0, R0.RING_DY, 0.3]), Rr = R0.RING_R, glowK = (M.hd ? 1 : 0) + boil * 0.6; items.push({ mesh: ME['band' + L], R: plane(M.ringA || 0), o: Rc, sc: [Rr, Rr, Rr * SQ], glow2: fl2, fx, wear: 0.6 });
+      for (let k = 0; k < 4; k++) { const th = (M.ringA || 0) + k * TAU / 4, rot = Math.PI / 2 - th + dk * (k % 2 ? 0.6 : -0.5) + Math.sin(bt * 0.8 + k * 1.9) * 0.06 * life, flut = 0.86 + 0.14 * Math.cos(bt * 0.9 + k * 1.7), pc = vadd(vadd(Rc, vadd(vmul(EX, Math.cos(th) * Rr), vmul(EW, Math.sin(th) * Rr * SQ))), [0, 0, -dk * dk * (3 + k * 1.5) + Math.sin(bt * 1.2 + k) * 0.12 * life]);
         items.push({ mesh: ME['page' + L], R: plane(-rot), o: pc, sc: [flut, 1, 1], kind: k, spill: M.hd ? 1 : 0, glow2: fl2, fx, wear: 0.1 + k * 0.23 }); if (glowK > 0) halo.push([0, pc, 3.5, VIOLET_HI, 0.3 * glowK]); } }
-    // ---- the plume: from under the brain tapering to the floor, its pool; boiling on the last page
+    // ---- the spine: a living cord of ink from under the brain to its pool, swaying in an S, swells running down it, gold vertebrae riding it
     const fx0 = M.fx == null ? C.x : M.fx, foot = rel([fx0, C.y + R0.FOOT_Y, 0]);
-    items.push({ mesh: ME['pool' + L], o: foot, sc: [2.6 + boil * 0.8, (2.6 + boil * 0.8) * 0.42, 1], spill: boil, glow2: fl2, fx, wear: 0.9 });
-    if (dk < 0.6) { const top = rel([B[0], B[1] + 0.3, B[2] - R0.BH * 0.7]), pts = []; for (let i = 0; i <= 14; i++) { const u = i / 14; pts.push([lerp(top[0], foot[0], u) + Math.sin(bt * 1.8 - u * 5) * 0.28 * u + boil * Math.sin(bt * 11 + u * 9) * 0.25, lerp(top[1], foot[1], u), lerp(top[2], 0.05, u)]); }
-      const Mp = ME['plume' + L]; Y.sweep(Mp, pts, u => ((u < 0.86 ? lerp(3.3, 0.95, Math.pow(u / 0.86, 0.7)) : lerp(0.95, 2.4, (u - 0.86) / 0.14)) * (1 + boil * 0.22 * Math.sin(bt * 9 + u * 7)) * (1 - dk * 0.6)) * 0.5); items.push({ mesh: Mp, spill: boil, glow2: fl2, fx, wear: 0.5 }); }
-    // ---- the tendrils: ink, two gold rings each, a gold nib
+    items.push({ mesh: ME['pool' + L], o: foot, sc: [2.6 + boil * 0.8 + hb * 0.15, (2.6 + boil * 0.8 + hb * 0.15) * 0.42, 1], spill: boil, glow2: fl2, fx, wear: 0.9 });
+    if (dk < 0.6) { const top = rel([B[0], B[1] + 0.3, B[2] - R0.BH * 0.7]), pts = [], NP = 18;
+      for (let i = 0; i <= NP; i++) { const u = i / NP, sw = (Math.sin(bt * 1.4 - u * 4.2) * 0.42 + Math.sin(bt * 0.9 + u * 6.3) * 0.16) * Math.sin(u * Math.PI) * life;
+        pts.push([lerp(top[0], foot[0], u) + sw + boil * Math.sin(bt * 11 + u * 9) * 0.25, lerp(top[1], foot[1], u) + Math.cos(bt * 1.1 - u * 3.5) * 0.18 * Math.sin(u * Math.PI) * life, lerp(top[2], 0.05, u)]); }
+      const rad = u => (u < 0.86 ? lerp(1.15, 0.5, Math.pow(u / 0.86, 0.75)) : lerp(0.5, 1.15, (u - 0.86) / 0.14)) * (1 + boil * 0.22 * Math.sin(bt * 9 + u * 7)) * (1 - dk * 0.6), swell = u => 1 + 0.16 * Math.pow(0.5 + 0.5 * Math.sin(u * 30 - bt * 4.5), 3) * life + 0.06 * hb * (1 - u);
+      const Mp = ME['plume' + L], TP = Y.sweep(Mp, pts, u => rad(u) * swell(u)); items.push({ mesh: Mp, spill: boil, glow2: fl2, fx, wear: 0.5 });
+      const at = u => { const f = u * NP, q = Math.min(NP - 1, Math.floor(f)), t = f - q; return vadd(vmul(pts[q], 1 - t), vmul(pts[q + 1], t)); };
+      const VT = ME['vert' + L]; for (let k = 0; k < 6; k++) { const u = 0.12 + k * 0.12, p = at(u), d = vnrm(vsub(at(Math.min(1, u + 0.03)), at(Math.max(0, u - 0.03)))), r = rad(u) * swell(u) * 1.03; K.place(VT, k, Y.along(d), p, [r * 0.4, r, r]); } for (let k = 6; k < 8; k++) K.hide(VT, k);
+      K.commit(VT); items.push({ mesh: VT, glow2: fl2, fx, wear: 0.4, outline: false });
+      if (C0.xu) for (let h = 0; h < 2; h++) { const hp = []; for (let i = 0; i <= 24; i++) { const u = 0.04 + i / 24 * 0.82, p = at(u), q = Math.round(u * NP), [a1, a2] = across(pts, q), an = u * 16 + bt * 1.6 + h * Math.PI, rr = rad(u) * swell(u) + 0.12; hp.push(vadd(p, vadd(vmul(a1, Math.cos(an) * rr), vmul(a2, Math.sin(an) * rr)))); }
+        const Mh = ME['helix' + h + L]; Y.sweep(Mh, hp, () => 0.07); items.push({ mesh: Mh, spill: boil, glow2: fl2, fx, wear: 0.7 + h * 0.1, outline: false }); } }
+    // ---- the tendrils, then the brain and its eyes
     tendrilsOnly();
-    function tendrilsOnly() { const RG = ME['ring' + L]; let nr = 0; (M.tend || []).forEach((tn, k) => { if (!tn.pts) return; const up = tn.lift >= 0.15 && !m.dead; if (o.raised ? !up : up) return; const pts = tn.pts.map(rel), n = pts.length - 1, w0 = 1.0 * (1 - dk * 0.3), rad = u => w0 * (1 - u * 0.58) * 0.5, Mt = ME['tend' + k + L];
-        Y.sweep(Mt, pts, u => rad(u) * (1 + 0.04 * Math.sin(u * 30 + k))); items.push({ mesh: Mt, spill: boil, glow2: fl2, fx, wear: 0.1 + k * 0.15 });
-        for (const u of [0.45, 0.62]) { const i = Math.round(u * n), p = pts[i], d = vnrm(vsub(pts[Math.min(n, i + 1)], pts[Math.max(0, i - 1)])), r = rad(u) * 1.05; K.place(RG, nr++, Y.along(d), p, [r * 0.35, r, r]); }
+    function tendrilsOnly() { const RG = ME['ring' + L]; let nr = 0; (M.tend || []).forEach((tn, k) => { if (!tn.pts) return; const up = tn.lift >= 0.15 && !m.dead; if (o.raised ? !up : up) return;
+        const raw = tn.pts.map(rel), n = raw.length - 1, amp = (0.38 - 0.28 * cl(tn.lift || 0)) * life, pts = raw.map((p, i) => { const u = i / n, [a1, a2] = across(raw, i), env = Math.sin(u * Math.PI) * (1 - u * 0.35);
+          return vadd(p, vadd(vmul(a1, Math.sin(u * 9.5 - bt * 4.6 + k * 1.7) * amp * env), vmul(a2, Math.cos(u * 7.2 - bt * 3.7 + k * 2.3) * amp * 0.6 * env))); });
+        const w0 = 1.0 * (1 - dk * 0.3), rad = u => w0 * (1 - u * 0.6) * 0.5, Mt = ME['tend' + k + L];
+        Y.sweep(Mt, pts, u => rad(u) * (1 + 0.11 * Math.pow(0.5 + 0.5 * Math.sin(u * 26 - bt * 5 + k), 3) * life)); items.push({ mesh: Mt, spill: boil, glow2: fl2, fx, wear: 0.1 + k * 0.15 });
+        for (const u of [0.3, 0.45, 0.6, 0.74]) { const i = Math.round(u * n), p = pts[i], d = vnrm(vsub(pts[Math.min(n, i + 1)], pts[Math.max(0, i - 1)])), r = rad(u) * 1.08; K.place(RG, nr++, Y.along(d), p, [r * 0.35, r, r]); }
         const d = vnrm(vsub(pts[n], pts[n - 1])), Rn = Y.along(d, Math.abs(d[2]) > 0.85 ? [0, 1, 0] : [0, 0, 1]); items.push({ mesh: ME['nib' + L], R: Rn, o: vsub(pts[n], vmul(d, 0.1)), glow2: fl2, fx, wear: k * 0.17 }); });
-      const used = nr; for (; nr < 12; nr++) K.hide(RG, nr); K.commit(RG); if (used) items.push({ mesh: RG, glow2: fl2, fx, wear: 0.3, outline: false }); }
-    // ---- the brain, its eyes; the real projection of it out of its book (small), with its own eyes
-    const br = brainItems(ME, L, M, rel(B), 1, { flash: o.flash }, items, halo, 0, p => p);
-    for (let i = 3; i < 6; i++) { K.hide(ME['eye' + L], i); K.hide(ME['lid' + L], i * 2); K.hide(ME['lid' + L], i * 2 + 1); }
-    if (M.end && !m.dead) for (const Lq of M.end.list) if (Lq.on && !Lq.gone && Lq.real && Lq.a > 0.02) { const sm = 0.44 * (Lq.a * Lq.a * (3 - 2 * Lq.a)); if (sm < 0.04) continue; const Pq = R0.projAt(FX, Lq);
-      brainItems(ME, L, Object.assign({}, M, { roll: Math.sin(bt * 0.7 + Lq.i) * 0.08, recoil: 0, eyes: null, P: { open: 0, boil: 0, dk: 0 } }), rel(Pq), sm, { flash: false, open: 0, small: true }, items, halo, 3, p => p); }
+      const used = nr; for (; nr < 32; nr++) K.hide(RG, nr); K.commit(RG); if (used) items.push({ mesh: RG, glow2: fl2, fx, wear: 0.3, outline: false }); }
+    const br = brainItems(ME, L, M, rel(B), 1, { flash: o.flash }, items, halo, 0, false);
+    // ---- the nerve threads hanging from its underside, swaying, a bead of light at each tip
+    if (dk < 0.8) for (let k = 0; k < C0.nf; k++) { const N = NERVES[Math.round(k * (NERVES.length - 1) / Math.max(1, C0.nf - 1))], a = br.toW(N[0], 0.35, N[1]), len = N[2] * (1 - dk * 0.5), np = [];
+      for (let i = 0; i <= 8; i++) { const u = i / 8, sw = Math.sin(bt * 1.7 - u * 3 + k * 1.3) * 0.55 * u * u + Math.sin(bt * 2.9 + k) * 0.12 * u; np.push([a[0] + sw, a[1] + Math.cos(bt * 1.3 + k * 2.1 - u * 2.5) * 0.35 * u * u, Math.max(0.15, a[2] - len * u)]); }
+      const Mf = ME['fil' + k + L]; Y.sweep(Mf, np, u => 0.08 * (1 - u * 0.55)); items.push({ mesh: Mf, spill: boil, glow2: fl2, fx, wear: 0.2 + k * 0.1, outline: false });
+      halo.push([0, np[8], 0.55 + 0.2 * Math.sin(bt * 3 + k), boil > 0.3 ? ROSE_HI : GOLD_HI, (0.45 + 0.25 * br.hb) * life]); }
+    // ---- the real projection of it out of its book (small), with its own eyes
+    for (let i = 7; i < 14; i++) { K.hide(ME['eye' + L], i); K.hide(ME['lid' + L], i * 2); K.hide(ME['lid' + L], i * 2 + 1); }
+    if (M.end && !m.dead) for (const Lq of M.end.list) if (Lq.on && !Lq.gone && Lq.real && Lq.a > 0.02) { const smk = 0.44 * (Lq.a * Lq.a * (3 - 2 * Lq.a)); if (smk < 0.04) continue; const Pq = R0.projAt(FX, Lq);
+      brainItems(ME, L, Object.assign({}, M, { roll: Math.sin(bt * 0.7 + Lq.i) * 0.08, recoil: 0, eyes: null, P: { open: 0, boil: 0, dk: 0 } }), rel(Pq), smk, { flash: false, open: 0 }, items, halo, 7, true); }
     K.commit(ME['eye' + L]); K.commit(ME['lid' + L]); items.push({ mesh: ME['eye' + L], glow: 0.8 * (1 - dk), glow2: fl2, fx, outline: false }, { mesh: ME['lid' + L], glow2: fl2, fx, wear: 0.4 });
-    const occ = R0.LOBES.map((Lo, li) => br.toW(Lo.u, LOBE_D[li], Lo.w).concat([Math.min(Lo.ru, Lo.rw) * 0.8]));
+    // ---- motes of gold and rose orbiting the mind
+    { const c0 = rel(B); for (let k = 0; k < C0.mo; k++) { const a = bt * (0.35 + (k % 3) * 0.12) + k * TAU / C0.mo, rr = 5.2 + 0.8 * Math.sin(bt * 0.6 + k * 2.3), p = vadd(c0, vadd(vmul(EX, Math.cos(a) * rr), vadd(vmul(ED, Math.sin(a) * rr * 0.45), [0, 0, Math.sin(a * 2 + k) * 1.2 + 0.6])));
+        halo.push([0, p, 0.32 + 0.12 * Math.sin(bt * 4 + k), k % 3 === 1 ? ROSE_HI : GOLD_HI, 0.55 * life]); } }
+    const H = HEMI, occ = [br.toW(-H.cx, H.D, H.cw).concat([1.9]), br.toW(H.cx, H.D, H.cw).concat([1.9]), br.toW(0, LOBE_D[4], R0.LOBES[4].w).concat([1.05])];
     INFO.lod = L; return { items, halo, pre, occ }; }
 
   /* ---------- drawing: in the fight and in the previews (paintAll's place); the copies' outlines and the tethers stay 2D ---------- */

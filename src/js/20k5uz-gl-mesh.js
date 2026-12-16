@@ -3056,8 +3056,8 @@ void main() {
       if (id == 944) { float w = 0.17 * (1.0 - q.y * q.y * 0.7) * (1.0 + 0.6 * clamp(uSpill, 0.0, 1.0)); pup = smoothstep(w, w * 0.6, abs(q.x)) * smoothstep(0.95, 0.8, abs(q.y)); }
       if (id == 954) { float ax2 = abs(q.x), tp = 0.2 + 0.14 * (ax2 / 0.66) * (ax2 / 0.66), bt2 = -0.36 + 0.26 * smoothstep(0.32, 0.0, ax2);   /* (v474b LB: the 2D's glossy gold eye: a bright gradient lit from up-left, the scowling lid-mask with its W edge, a fixed catchlight) */
         pup = smoothstep(0.025, -0.015, q.y - tp) * smoothstep(-0.025, 0.015, q.y - bt2) * smoothstep(0.64, 0.56, ax2); if (uSpill > 0.5) pup = smoothstep(0.24, 0.16, rr);
-        float rc = length(q - vec2(-0.3, 0.35)); ir = rc < 0.45 ? mix(vec3(1.0, 0.95, 0.77), vec3(0.92, 0.76, 0.35), rc / 0.45) : mix(vec3(0.92, 0.76, 0.35), vec3(0.58, 0.4, 0.12), clamp((rc - 0.45) / 0.8, 0.0, 1.0)); fib = 1.0; }
-      if (id == 962) { if (inst < 0.5) pup = smoothstep(0.46, 0.4, rr); else if (inst < 1.5) pup = smoothstep(0.14, 0.09, abs(q.x)) * smoothstep(0.95, 0.8, abs(q.y)); else pup = smoothstep(0.36, 0.3, rr); }
+        float rc = length(q - vec2(-0.3, 0.35)); ir = rc < 0.45 ? mix(vec3(1.0, 0.86, 0.5), vec3(1.0, 0.3, 0.07), rc / 0.45) : mix(vec3(1.0, 0.3, 0.07), vec3(0.42, 0.03, 0.02), clamp((rc - 0.45) / 0.8, 0.0, 1.0)); fib = 1.0; }   // (v546: an ember-red glare)
+      if (id == 962) { float ik = inst - floor(inst / 3.0 + 0.01) * 3.0; if (ik < 0.5) pup = smoothstep(0.46, 0.4, rr); else if (ik < 1.5) pup = smoothstep(0.14, 0.09, abs(q.x)) * smoothstep(0.95, 0.8, abs(q.y)); else pup = smoothstep(0.36, 0.3, rr); }
       vec3 sclera = id == 962 ? vec3(1.0, 0.95, 0.84) : vec3(0.1, 0.06, 0.03); vec3 c = mix(sclera * (0.45 + 0.55 * max(0.0, dot(n, uLK))) * uAmb * 0.6, ir * fib * (0.75 + 0.5 * gl), iris);
       c = mix(c, vec3(0.03, 0.015, 0.01), pup * iris); c += ir * 0.2 * pow(1.0 - ndv0, 2.0) * gl;
       if (id == 954) c = mix(c, vec3(1.0, 0.99, 0.95), smoothstep(0.16, 0.1, length((q - vec2(-0.38, 0.4)) * vec2(1.0, 1.5))) * 0.9 * iris);   // (v474b LB)
@@ -3189,7 +3189,8 @@ void main() {
       float vein = smoothstep(0.025, 0.0, abs(vn(L.xz * 5.0 + L.y * 3.0 + sd) - 0.5)) * (1.0 - gv); a = mix(a, vec3(0.86, 0.6, 0.58), vein * 0.35);
       rg = mix(0.32, 0.6, g); cc = 0.75 * (1.0 - gv * 0.5); ssk = 0.3; shb = 0.55; thru = vec3(1.0, 0.7, 0.5) * 0.25;
       if (sk == 4) { a = mix(vec3(0.62, 0.2, 0.32), vec3(0.85, 0.45, 0.5), vn(L.xz * 6.0)); rg = 0.3; cc = 0.9; emi += GO * 0.15 * gl; }
-      emi += RO * clamp(uSpill, 0.0, 1.0) * (0.15 + 0.35 * gv + 0.25 * g) * (0.7 + 0.3 * sin(tt * 7.0 + L.x * 3.0)); }
+      emi += RO * clamp(uSpill, 0.0, 1.0) * (0.15 + 0.35 * gv + 0.25 * g) * (0.7 + 0.3 * sin(tt * 7.0 + L.x * 3.0));
+      emi += vec3(1.0, 0.42, 0.66) * (smoothstep(0.35, 0.9, gv) * 0.16 + vein * 0.22) * clamp(gl, 0.0, 1.5) * (1.0 - dead); }   // (v546: the veins and sulci flushing rose-gold with each heartbeat: uGlow)
     if (id == 961) { vec3 q = normalize(L + 1e-4); float fr = smoothstep(0.03, 0.0, abs(lbF(q.xz * 3.0 + vec2(q.y * 2.0, tt * 0.1)) - 0.5));
       a = mix(vec3(0.96, 0.66, 0.2), vec3(1.0, 0.92, 0.6), pow(ndv0, 1.2)); met = 0.55; rg = 0.18; cc = 0.6; emi += mix(GO, vec3(1.6, 1.45, 1.1), fr) * (0.35 + 0.55 * gl) * (0.85 + 0.15 * sin(tt * 7.0)) + GH * pow(1.0 - ndv0, 2.0) * 0.6 * gl; }
     if (id == 963) { a = vec3(0.86, 0.76, 0.6) * (0.9 + 0.15 * vn(L.xy * 8.0 + sd)); rg = 0.5; ssk = 0.6; cc = 0.4; thru = vec3(0.9, 0.5, 0.4) * 0.3; if (sk == 2) { a = vec3(0.32, 0.08, 0.18); rg = 0.4; } }
