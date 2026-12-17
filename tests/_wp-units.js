@@ -41,7 +41,7 @@ const path = require('path');
     const fam1 = { bs: 'BS02', cl: 'CL02', dd: 'DD01', sp: 'SP02', sa: 'SA02' }, cad = {}, dmg8 = {};
     for (const f in fam1) { const r = run(mk(fam1[f]), { noTraits: true }); cad[f] = r.dir.length; dmg8[f] = Math.round(r.dir.reduce((s, l) => s + l[1], 0)); }
     M.cadence = cad; M.damage8 = dmg8;
-    ok('cadence: 8 sword, 4 claymore, 16 dagger (v565: the original cuts again), 8 spear, 11 satellite hits (v565: 3 quick, the lance, 4 split beams, 3 quick)', cad.bs === 8 && cad.cl === 4 && cad.dd === 16 && cad.sp === 8 && cad.sa === 11, cad);
+    ok('cadence: 8 sword, 4 claymore, 16 dagger (v565: the original cuts again), 9 spear hits (v566: eight steps, plus the ground-breaker slam), 11 satellite hits (v565: 3 quick, the lance, 4 split beams, 3 quick)', cad.bs === 8 && cad.cl === 4 && cad.dd === 16 && cad.sp === 9 && cad.sa === 11, cad);
     /* ---- 3. damage: S = 100: 1040 / 1040 / 1120 / 1020 / 860 (v563: the Claymore 2x a sword hit; v565: the Daggers' original cuts, the Satellite's five-shot combo) ---- */
     ok('damage over 8 normals at S = 100', dmg8.bs === 1040 && dmg8.cl === 1040 && dmg8.dd === 1120 && dmg8.sp === 1020 && dmg8.sa === 860, dmg8);
     { const r = run(mk('SA02'), { noTraits: true, Sa: 120, N: 8 }); const v = r.dir.map(l => Math.round(l[1])); M.amp20 = v; ok('amplified example (v565 satellite combo, A = 20%): quick 84, 90, 96, lance 228, split 4 x 66, quick 84, 90, 96', v.join() === '84,90,96,228,66,66,66,66,84,90,96', v); }
@@ -62,7 +62,7 @@ const path = require('path');
     { const r = run(mk('BS09'), { boss: true, N: 4, immortal: true }); const doors = r.wlog.filter(l => l[0] === 'sec' && l[1] === 'door'); M.janus = doors.map(l => l[3]); ok('Janus: three 0.40 S door cuts on a lone boss', doors.length === 3 && doors.every(l => Math.abs(l[3] - 40) < 1e-6), doors.length); }
     { const r = run(mk('CL09'), { boss: true, N: 8, immortal: true }); const mf = r.wlog.filter(l => l[0] === 'sec' && l[1] === 'moonfall'); ok('Balmung: one delayed 2.40 S impact', mf.length === 1 && Math.abs(mf[0][3] - 240) < 1e-6, mf.length); }
     { const r = run(mk('DD09'), { N: 4, immortal: true }); const e = r.wlog.filter(l => l[0] === 'sec' && l[1] === 'echo'); ok('Chronos & Kairos: at most eight echoes', e.length > 0 && e.length <= 8, e.length); }
-    { const h0 = { mons: [[1.6, 0]] }; const r = run(mk('SP09'), Object.assign(h0, { N: 4, immortal: true })); const hz = r.wlog.filter(l => l[0] === 'sec' && l[1] === 'horizon'); ok('Longinus: two crossing hits on the target at the crossing', hz.length === 2 && hz[0][2] === hz[1][2], hz.length); }
+    { const h0 = { mons: [[1.6, 0]] }; const r = run(mk('SP09'), Object.assign(h0, { N: 8, immortal: true })); const hz = r.wlog.filter(l => l[0] === 'sec' && l[1] === 'horizon'); ok('Longinus: two crossing hits on the target at the crossing', hz.length === 2 && hz[0][2] === hz[1][2], hz.length); }
     { const r = run(mk('SA10'), { boss: true, N: 8, immortal: true }); const s = r.wlog.filter(l => l[0] === 'sec' && l[1] === 'star'); ok('Orion: three stars on a lone target', s.length === 3, s.length); }
     { const r = run(mk('BS10'), { boss: true, N: 4, immortal: true }); const s = r.wlog.filter(l => l[0] === 'sec' && l[1] === 'feather'); ok('Excalibur: seven feathers into a lone boss', s.length === 7, s.length); }
     { const r = run(mk('CL10'), { N: 8, immortal: true }); const s = r.wlog.filter(l => l[0] === 'sec' && l[1] === 'toll'); ok('Requiem: three tolls in a full chain (shots 1, 3, 5, 7)', s.length === 3, s.length); }

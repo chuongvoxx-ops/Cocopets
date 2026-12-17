@@ -22,7 +22,7 @@ const DunWeapon = (() => {
   function create(H) {
     const me = H.me, g = H.g, mons = H.mons, Wd = WEP_CFG.W;
     const S = { scars: [], w: null, d: null, F: null, pu: null, k: 0, cid: 0, ctx: null, lastT: -99, lastIv: 0.4, evs: [], fx: [], projs: [], seen: [], hide: false, fin: 0, blades: [], recov: 0,
-      stats: { normals: 0, steps: 0, hits: 0, cuts: 0, rounds: 0, wep: 0, trait: 0, sec: 0, byStep: [0, 0, 0, 0, 0] }, log: null };
+      stats: { normals: 0, steps: 0, hits: 0, cuts: 0, rounds: 0, wep: 0, trait: 0, sec: 0, byStep: [0, 0, 0, 0, 0, 0, 0, 0] }, log: null };
     const rnd = () => Math.random();
     /* ---------------- equipment ---------------- */
     function equipFrom(p) {
@@ -55,7 +55,7 @@ const DunWeapon = (() => {
     /* how far the pet can see along an angle (walls stop thrusts and lanes) */
     function wallLen(x, y, a, max) { const step = 0.15; for (let s = step; s <= max; s += step) if (H.solidAt(Math.floor(x + Math.cos(a) * s), Math.floor(y + Math.sin(a) * s))) return Math.max(0, s - step); return max; }
     /* ---------------- damage ---------------- */
-    function markK(m, step) { const k = S.w && S.w.m, M = WEP_CFG.marks; return (k === 'edge' && step < 3 ? M.edge : 0) + (k === 'crown' && step >= 3 ? M.crown : 0) + (k === 'hunt' && !bossy(m) ? M.hunt : 0) + (k === 'titan' && bossy(m) ? M.titan : 0); }
+    function markK(m, step) { const k = S.w && S.w.m, M = WEP_CFG.marks, nf = S.F && S.F.id !== 'sa' ? S.F.steps.length - 1 : 3; return (k === 'edge' && step < nf ? M.edge : 0) + (k === 'crown' && step >= nf ? M.crown : 0) + (k === 'hunt' && !bossy(m) ? M.hunt : 0) + (k === 'titan' && bossy(m) ? M.titan : 0); }
     function direct(ctx, st, m, coef, sub, extra) {
       const tb = (TR.bon ? TR.bon(ctx, st, m, sub) : 0) + (extra || 0), mk = markK(m, st.step), raw = st.Sa * coef * (1 + mk + tb);
       const hp0 = m.hp, dealt = H.hitMon(m, raw, { el: st.el, src: 'weapon', wpn: 1 }) || 0;
@@ -95,7 +95,7 @@ const DunWeapon = (() => {
       if (TR.start) TR.start(ctx, st);
       if (F.id === 'sa') { if (step < 3) quickShot(ctx, st); else if (step === 3) chargeLaser(ctx, st); else splitNova(ctx, st); return; }   // (v565: the five-shot combo)
       if (F.id === 'dd') { F.at.forEach((f, sub) => { const tc = g.t + f * T; S.blades[sub].mv = moveFor(st, sub, tc); after(f * T, () => cut(ctx, st, sub)); }); return; }
-      const dly = F.slow ? Math.max(F.slow[0], F.slow[1] * T) : F.at[0] * T, tc = g.t + dly; S.blades[0].mv = moveFor(st, 0, tc); after(dly, () => swing(ctx, st));   // (v563: the Claymore's slow, heavy fall)
+      const dly = F.slow ? Math.max(F.slow[0], F.slow[1] * T) : (F.atS ? F.atS[step] : F.at[0]) * T, tc = g.t + dly; S.blades[0].mv = moveFor(st, 0, tc); after(dly, () => swing(ctx, st));   // (v563: the Claymore's slow, heavy fall)
     }
     /* (v564 WP) the user: "if player tap south one dagger should fly south attacking while the other would fly north": the second dagger's aim is
        the opposite way: the nearest enemy in reach behind the pet (within 70 degrees of straight back), else the mirror of the aim point */
@@ -115,7 +115,7 @@ const DunWeapon = (() => {
       let sh;
       if (F.id === 'bs') sh = s < 3 ? { k: 'sec', half: 60 * D2R, R: 1.5 * W } : { k: 'disc', R: 1.8 * W };
       else if (F.id === 'cl') sh = s < 3 ? { k: 'sec', half: 72.5 * D2R, R: 1.9 * W } : { k: 'disc', R: 2.2 * W };
-      else if (F.id === 'sp') sh = s % 2 === 0 ? { k: 'sec', half: 75 * D2R, R: 1.65 * W } : { k: 'lane', w: 0.8 * W, ext: (s === 1 ? 1 : 2) * W };
+      else if (F.id === 'sp') sh = s < 3 ? { k: 'sec', half: 75 * D2R, R: 1.65 * W } : s < 7 ? { k: 'lane', w: 0.7 * W, ext: 1.5 * W } : { k: 'lane', w: 0.9 * W, ext: 1.2 * W, slam: true };   // (v566: three sweeps, four quick thrusts, the ground-breaker)
       sh.cap = F.caps[s]; sh.p = p; sh.a = a; sh.dP = dP; sh.prim = T0 && legal(T0) ? T0 : null;
       if (TR.shape) TR.shape(ctx, st, sh);
       // a sector's pivot: a little back from the point toward the pet (a compact swing at close range)
@@ -133,6 +133,10 @@ const DunWeapon = (() => {
       const sh = shapeOf(ctx, st), coef = S.F.steps[st.step][1][0], L = collect(sh, st).slice(0, sh.cap);
       st.sh = sh; st.hits = [];
       L.forEach((e, i) => { const r = direct(ctx, st, e.m, coef, 0, TR.bonOrd ? TR.bonOrd(ctx, st, e.m, i) : 0); st.hits.push(e.r); if (i === 0) st.first = { x: e.m.x, y: e.m.y }; if (r.killed) st.kills = (st.kills || 0) + 1; });
+      if (sh.slam) {   /* (v566) the ground-breaker slams into the floor where it struck: a disc, every enemy in it (the lane's too) */
+        const c0 = st.first || { x: st.from.x + Math.cos(sh.a) * Math.min(sh.len, sh.dP), y: st.from.y + Math.sin(sh.a) * Math.min(sh.len, sh.dP) }, k2 = S.F.steps[st.step][1][1] || 0;
+        st.slamAt = c0; order(inDisc(c0.x, c0.y, 1.3 * Wd, st.from), st.hits[0] || null).slice(0, sh.cap).forEach(e => { direct(ctx, st, e.m, k2, 1, 0); if (!st.hits.includes(e.r)) st.hits.push(e.r); });
+        impactAt(c0.x, c0.y, false); fxPush({ kind: 'quake', x: c0.x, y: c0.y, R: 1.3 * Wd, life: 0.55, col: S.d.look.l, ec: H.elCol(st.el), big: 1, sd: rnd() * 9 }); }
       swingFx(st, sh, L.length);
       if (TR.after) TR.after(ctx, st);
     }
@@ -270,16 +274,16 @@ const DunWeapon = (() => {
       DD08: { cut: (c, st, r) => { if ((r.n === 3 || r.n === 7) && r.hit) { const o = nearestOther(r.at.x, r.at.y, 2 * Wd, new Set([r.m])); const m = o || r.m; after(0.18, () => { if (legal(m)) secondary(c, st, m, o ? 0.5 : 0.25, 'wisp'); }); fxPush({ kind: 'wisp', x0: r.at.x, y0: r.at.y, m, life: 0.2, col: '#FF8A3A' }); } } },
       DD09: { after8: (c, st) => { const pts = c.cuts.filter(r => r && r.hit).map(r => ({ x: r.at.x, y: r.at.y, m: r.m })).reverse(); pts.forEach((p, i) => after(0.06 * (i + 1), () => { let m = p.m && legal(p.m) && hyp(p.m.x - p.x, p.m.y - p.y) < 0.9 * Wd + p.m.r ? p.m : null; if (!m) { const L = order(inDisc(p.x, p.y, 0.9 * Wd, null), null); m = L.length ? L[0].m : null; } if (m) secondary(c, st, m, 0.15, 'echo'); fxPush({ kind: 'echo', x: p.x, y: p.y, life: 0.3, col: '#FFE08A' }); })); } },
       DD10: { cut: (c, st, r) => { if (!r.hit) return; const Hh = c.t.hearts || (c.t.hearts = { half: new Map(), done: [] }); if (r.n % 2 === 0) Hh.half.set(r.n, r.m); else { const m0 = Hh.half.get(r.n - 1); if (m0 && m0 === r.m && Hh.done.length < 4) Hh.done.push(r.m); } }, after8: (c, st) => { const Hh = c.t.hearts; if (!Hh) return; Hh.done.forEach((m, i) => after(0.08 * (i + 1), () => { if (!legal(m)) return; const x = m.x, y = m.y; secondary(c, st, m, 0.3, 'heart'); othersNear(x, y, Wd, new Set([m]), 2).forEach(o => secondary(c, st, o, 0.12, 'splash')); fxPush({ kind: 'heart', x, y, life: 0.45, col: '#FF5A9A' }); })); } },
-      SP01: { shape: (c, st, sh) => { if (st.step === 3) sh.ext += 0.75 * Wd; } },
+      SP01: { shape: (c, st, sh) => { if (st.step === 7) sh.ext += 0.75 * Wd; } },
       SP02: { shape: (c, st, sh) => { if (st.step === 0) sh.half = 90 * D2R; } },
-      SP03: { shape: (c, st, sh) => { if (st.step === 1) { sh.w = 1.2 * Wd; sh.cap += 1; } } },
-      SP04: { bonOrd: (c, st, m, i) => ((st.step === 1 || st.step === 3) && i >= 1 ? 0.15 : 0) },
-      SP05: { bon: (c, st, m) => (st.step === 2 && hitBy(c, 1, m) ? 0.2 : 0) },
-      SP06: { after: (c, st) => { if ((st.step !== 1 && st.step !== 3) || !st.first) return; const p = st.first; telegraph(p.x, p.y, Wd, 0.25, '#FFC86A'); after(0.25, () => { secDisc(c, st, p.x, p.y, Wd, 0.3, 3, 'tooth', '#FFC86A'); fxPush({ kind: 'tooth', x: p.x, y: p.y, life: 0.35 }); }); } },
-      SP07: { after: (c, st) => { if (st.step !== 3) return; const a = st.sh.a, x1 = st.from.x + Math.cos(a) * st.sh.len, y1 = st.from.y + Math.sin(a) * st.sh.len; after(0.12, () => { const L = order(inLane(st.from.x, st.from.y, a, st.sh.len, Wd, null), null).slice(0, 5); L.forEach(e => { secondary(c, st, e.m, 0.55, 'tether'); if (!bossy(e.m) && !e.m.still) { const d = hyp(e.m.x - me.x, e.m.y - me.y) || 1; e.m.kbx = (e.m.kbx || 0) - (e.m.x - me.x) / d * 3; e.m.kby = (e.m.kby || 0) - (e.m.y - me.y) / d * 3; } }); fxPush({ kind: 'tether', x0: x1, y0: y1, x1: me.x, y1: me.y, life: 0.5, col: '#6AFFC0' }); }); } },
-      SP08: { after: (c, st) => { if (st.step === 0 || st.step === 2) { if (st.first) (c.t.buds || (c.t.buds = [])).push({ x: st.first.x, y: st.first.y }); return; } if (st.step !== 3) return; (c.t.buds || []).forEach((b, i) => after(0.08 * (i + 1), () => { secDisc(c, st, b.x, b.y, 1.6 * Wd, 0.35, 4, 'bloom', '#FFA8D0'); fxPush({ kind: 'bloom', x: b.x, y: b.y, life: 0.5 }); })); } },
-      SP09: { after: (c, st) => { if (st.step !== 3 || !st.first) return; const p = st.first, a = st.sh.a, Lh = 3 * Wd; [a, a + Math.PI / 2].forEach((b, i) => after(0.1 + 0.05 * i, () => secLane(c, st, p.x - Math.cos(b) * Lh, p.y - Math.sin(b) * Lh, p.x + Math.cos(b) * Lh, p.y + Math.sin(b) * Lh, 0.9 * Wd, 0.55, 5, 'horizon', '#8AFFB0'))); fxPush({ kind: 'compass', x: p.x, y: p.y, a, life: 0.5 }); } },
-      SP10: { after: (c, st) => { if (st.step === 1 && st.hits.length) { c.t.star = st.hits[0]; return; } if (st.step !== 3) return; const M = c.t.star, p = st.first || st.sh.p; if (!M || !legal(M) || hyp(M.x - me.x, M.y - me.y) > WEP_CFG.R + M.r || !H.los(me.x, me.y, M.x, M.y)) return; after(0.12, () => { if (!legal(M)) return; secLane(c, st, p.x, p.y, M.x, M.y, Wd, 1.2, 4, 'truenorth', '#C8D8FF', true); }); } },
+      SP03: { shape: (c, st, sh) => { if (st.step === 3) { sh.w = 1.2 * Wd; sh.cap += 1; } } },
+      SP04: { bonOrd: (c, st, m, i) => (st.step >= 3 && i >= 1 ? 0.15 : 0) },
+      SP05: { bon: (c, st, m) => (st.step === 7 && [3, 4, 5, 6].some(k => hitBy(c, k, m)) ? 0.2 : 0) },
+      SP06: { after: (c, st) => { if ((st.step !== 6 && st.step !== 7) || !st.first) return; const p = st.first; telegraph(p.x, p.y, Wd, 0.25, '#FFC86A'); after(0.25, () => { secDisc(c, st, p.x, p.y, Wd, 0.3, 3, 'tooth', '#FFC86A'); fxPush({ kind: 'tooth', x: p.x, y: p.y, life: 0.35 }); }); } },
+      SP07: { after: (c, st) => { if (st.step !== 7) return; const a = st.sh.a, x1 = st.from.x + Math.cos(a) * st.sh.len, y1 = st.from.y + Math.sin(a) * st.sh.len; after(0.12, () => { const L = order(inLane(st.from.x, st.from.y, a, st.sh.len, Wd, null), null).slice(0, 5); L.forEach(e => { secondary(c, st, e.m, 0.55, 'tether'); if (!bossy(e.m) && !e.m.still) { const d = hyp(e.m.x - me.x, e.m.y - me.y) || 1; e.m.kbx = (e.m.kbx || 0) - (e.m.x - me.x) / d * 3; e.m.kby = (e.m.kby || 0) - (e.m.y - me.y) / d * 3; } }); fxPush({ kind: 'tether', x0: x1, y0: y1, x1: me.x, y1: me.y, life: 0.5, col: '#6AFFC0' }); }); } },
+      SP08: { after: (c, st) => { if (st.step < 3) { if (st.first) (c.t.buds || (c.t.buds = [])).push({ x: st.first.x, y: st.first.y }); return; } if (st.step !== 7) return; (c.t.buds || []).forEach((b, i) => after(0.08 * (i + 1), () => { secDisc(c, st, b.x, b.y, 1.6 * Wd, 0.35, 4, 'bloom', '#FFA8D0'); fxPush({ kind: 'bloom', x: b.x, y: b.y, life: 0.5 }); })); } },
+      SP09: { after: (c, st) => { if (st.step !== 7 || !st.first) return; const p = st.first, a = st.sh.a, Lh = 3 * Wd; [a, a + Math.PI / 2].forEach((b, i) => after(0.1 + 0.05 * i, () => secLane(c, st, p.x - Math.cos(b) * Lh, p.y - Math.sin(b) * Lh, p.x + Math.cos(b) * Lh, p.y + Math.sin(b) * Lh, 0.9 * Wd, 0.55, 5, 'horizon', '#8AFFB0'))); fxPush({ kind: 'compass', x: p.x, y: p.y, a, life: 0.5 }); } },
+      SP10: { after: (c, st) => { if (st.step === 3 && st.hits.length) { c.t.star = st.hits[0]; return; } if (st.step !== 7) return; const M = c.t.star, p = st.first || st.sh.p; if (!M || !legal(M) || hyp(M.x - me.x, M.y - me.y) > WEP_CFG.R + M.r || !H.los(me.x, me.y, M.x, M.y)) return; after(0.12, () => { if (!legal(M)) return; secLane(c, st, p.x, p.y, M.x, M.y, Wd, 1.2, 4, 'truenorth', '#C8D8FF', true); }); } },
       SA01: { speedK: (c, st) => (st.step === 3 ? 1.25 : 1) },
       SA02: { after: (c, st) => { if (st.step !== 3 || !st.first) return; othersNear(st.first.x, st.first.y, Wd, new Set(st.hits), 2).forEach(m => secondary(c, st, m, 0.15, 'pop')); fxPush({ kind: 'ring', x: st.first.x, y: st.first.y, R: Wd, life: 0.35, col: '#BFE8FF' }); } },
       SA03: { bon: (c, st, m) => { if (st.step !== 2) return 0; const a = c.steps[0], b = c.steps[1]; return a && b && a.done && b.done && a.hits[0] && a.hits[0] === b.hits[0] && a.hits[0] === root(m) ? 0.2 : 0; } },
@@ -310,7 +314,7 @@ const DunWeapon = (() => {
       const F = S.F, s = st.step; let kind;
       if (F.id === 'bs') kind = ['arcL', 'arcR', 'rise', 'wheel'][s];
       else if (F.id === 'cl') kind = ['chop', 'cleave', 'heave', 'ground'][s];
-      else if (F.id === 'sp') kind = ['sweepL', 'thrust', 'sweepR', 'lunge'][s];
+      else if (F.id === 'sp') kind = s < 3 ? ['sweepL', 'sweepR', 'sweepL'][s] : s < 7 ? 'jab' : 'slam';   // (v566)
       else if (F.id === 'dd') kind = 'dcut';   // (v565: the Daggers' original cuts, as the user asked)
       const cl = F.id === 'cl', dd = F.id === 'dd', lead = cl ? Math.min(0.34, (tc - g.t) * 0.78) : Math.min(0.14, (tc - g.t) * 0.55), follow = cl ? 0.24 : 0.1;
       return { kind, sub, st, t0: g.t, ta: tc - lead, tc, tb: tc + follow, t1: tc + follow + (cl ? Math.max(0.4, st.T * 1.1) : Math.max(0.22, st.T * 0.8)), from: null };   // (v563: the Claymore winds up long and recovers slowly; the Daggers flick)
@@ -334,6 +338,12 @@ const DunWeapon = (() => {
       if (k === 'dwheel') { const sp = mv.sub ? -1 : 1, th = a + Math.PI + sp * TAU * u, rr = 1.8 * W * 0.55; out.x = p.x + Math.cos(th) * rr; out.y = p.y + Math.sin(th) * rr * 0.9; out.z = L * 0.32; out.yaw = th + sp * Math.PI / 2; out.pitch = 0.1; out.roll = 0.35; return out; }
       if (k === 'wheel') { const th = a + Math.PI + TAU * u, rr = 0.75 * 1.8 * W * 0.6; out.x = p.x + Math.cos(th) * rr; out.y = p.y + Math.sin(th) * rr * 0.9; out.z = L * 0.35; out.yaw = th + Math.PI / 2; out.pitch = 0.1; out.roll = 0.35; return out; }
       if (k === 'ground') { const up = u < 0.45 ? easeO(u / 0.45) : 1 - easeIO((u - 0.45) / 0.55); out.x = p.x - Math.cos(a) * len * 0.35; out.y = p.y - Math.sin(a) * len * 0.35; out.z = L * (0.15 + 1.1 * up); out.yaw = a; out.pitch = lerp(-0.5, 1.35, up); out.roll = 0; return out; }
+      if (k === 'jab') {   /* (v566) a quick thrust: the spear flies forward off the pet down the aim, past the target, and is drawn back */
+        const reach = Math.min(d + 1.5 * W, WEP_CFG.R + 1), fly = u < 0.25 ? -0.25 * sm(u / 0.25) : -0.25 + 1.25 * easeO((u - 0.25) / 0.75), base = Math.max(0, reach * fly - len * 0.55), jt = (s - 3) * 0.12 - 0.18;
+        out.x = st.from.x + Math.cos(a) * base - Math.sin(a) * jt; out.y = st.from.y + Math.sin(a) * base + Math.cos(a) * jt; out.z = L * (0.3 + 0.06 * (s % 2)); out.yaw = a; out.pitch = 0; out.roll = 0.2 + u * 6.28; return out; }
+      if (k === 'slam') {   /* (v566) the ground-breaker: up and back, then driven forward and down into the floor at the target */
+        const tgt = Math.min(d, WEP_CFG.R + 0.5), rise = u < 0.4, k1 = rise ? sm(u / 0.4) : easeO((u - 0.4) / 0.6), base = rise ? lerp(0, -0.4, k1) : lerp(-0.4, tgt - len * 0.75, k1);
+        out.x = st.from.x + Math.cos(a) * base; out.y = st.from.y + Math.sin(a) * base; out.z = rise ? L * (0.35 + 0.9 * k1) : lerp(L * 1.25, len * 0.55, k1); out.yaw = a; out.pitch = rise ? lerp(0, 0.6, k1) : lerp(0.6, -0.75, k1); out.roll = 0.2; return out; }
       if (k === 'thrust' || k === 'lunge') { const ext = (k === 'lunge' ? 2 : 1) * W, pull = u < 0.35 ? -0.6 * sm(u / 0.35) : -0.6 + (0.6 + ext / Math.max(0.3, len)) * easeO((u - 0.35) / 0.65), base = Math.max(0, d - len * 0.85) + pull * len * 0.5;
         out.x = st.from.x + Math.cos(a) * base; out.y = st.from.y + Math.sin(a) * base; out.z = L * 0.32; out.yaw = a; out.pitch = 0; out.roll = (k === 'lunge' ? Math.sin(u * Math.PI) * 0.8 : 0) + 0.2; return out; }
       if (k === 'dcut') { const sub = mv.sub, sg = (sub === 0 ? 1 : -1) * (s === 1 ? -1 : 1), across = (u - 0.5) * 2, perp = a + Math.PI / 2 * sg, rr = 0.55 * W;
@@ -441,7 +451,7 @@ const DunWeapon = (() => {
       const wc = S.d.look.l, sty = S.F.id === 'cl' ? 1 : S.F.id === 'sp' ? 3 : 0;
       if (sh.k === 'sec') { fxPush({ kind: 'arc', x: sh.px, y: sh.py, a: sh.a, half: sh.half, R: sh.R, life: S.F.id === 'cl' ? 0.34 : 0.26, col: wc, ec: col, w: S.F.id === 'cl' ? 1.6 : 1, dir: st.step % 2 ? -1 : 1, st: sty, rise: S.F.id !== 'sp' && st.step === 2, sd: rnd() * 9 }); if (S.F.id === 'cl') fxPush({ kind: 'quake', x: sh.p.x, y: sh.p.y, R: Wd * 0.95, life: 0.4, col: wc, sd: rnd() * 9 }); }
       else if (sh.k === 'disc') fxPush({ kind: S.F.id === 'cl' ? 'quake' : 'wheel', x: sh.p.x, y: sh.p.y, R: sh.R, life: S.F.id === 'cl' ? 0.6 : 0.42, col: wc, ec: col, big: 1, sd: rnd() * 9 });
-      else fxPush({ kind: 'thrust', x0: st.from.x, y0: st.from.y, a: sh.a, len: sh.len, w: sh.w, life: st.step === 3 ? 0.36 : 0.28, col: wc, fin, sd: rnd() * 9 });
+      else fxPush({ kind: 'thrust', x0: st.from.x, y0: st.from.y, a: sh.a, len: sh.len, w: sh.w, life: sh.slam ? 0.4 : S.F.id === 'sp' ? 0.2 : st.step === 3 ? 0.36 : 0.28, col: wc, fin: sh.slam || (S.F.id !== 'sp' && fin), sd: rnd() * 9 });
       if (S.F.id === 'cl') heavyImpact(st, sh, fin);
       sfxSwing(fin);
     }
@@ -629,9 +639,10 @@ const DunWeapon = (() => {
     /* the four combo pips beside the portrait (two ticks each for the Daggers; the Claymore's recovery beat dims its edge) */
     function drawHud(c, x, y) {
       if (!S.d || S.hide) return; const F = S.F, k = S.k, done = F.every === 2 ? Math.ceil(k / 2) : k, recov = F.every === 2 && k % 2 === 1, col = S.d.look.l;
-      c.save(); c.fillStyle = 'rgba(12,9,26,.72)'; GFX.rr(c, x, y, 44, 22, 8); c.fill();
-      c.strokeStyle = recov ? 'rgba(255,255,255,.16)' : col; c.globalAlpha = recov ? 1 : 0.6; c.lineWidth = 1.5; GFX.rr(c, x + 1, y + 1, 42, 20, 7); c.stroke(); c.globalAlpha = 1;   // (the Claymore's recovery beat: the edge dims)
-      const np = F.every === 2 ? 4 : F.steps.length, gap = np > 4 ? 7.6 : 9.6;
+      const np0 = F.every === 2 ? 4 : F.steps.length, bw = np0 > 5 ? 69 : np0 > 4 ? 46 : 44;   // (v566: the Spear's eight pips in a wider box)
+      c.save(); c.fillStyle = 'rgba(12,9,26,.72)'; GFX.rr(c, x, y, bw, 22, 8); c.fill();
+      c.strokeStyle = recov ? 'rgba(255,255,255,.16)' : col; c.globalAlpha = recov ? 1 : 0.6; c.lineWidth = 1.5; GFX.rr(c, x + 1, y + 1, bw - 2, 20, 7); c.stroke(); c.globalAlpha = 1;   // (the Claymore's recovery beat: the edge dims)
+      const np = np0, gap = np > 4 ? 7.6 : 9.6;
       for (let i = 0; i < np; i++) { const px = x + 7.5 + i * gap, py = y + 11, on = i < done, fin = i === np - 1;
         if (F.id === 'dd') { [0, 1].forEach(j => { const lit = on || (i === done && false); c.fillStyle = lit ? col : 'rgba(255,255,255,.2)'; c.beginPath(); c.moveTo(px - 3.2 + j * 3.4, py - 5); c.lineTo(px - 0.6 + j * 3.4, py - 5); c.lineTo(px - 1.4 + j * 3.4, py + 5); c.lineTo(px - 4 + j * 3.4, py + 5); c.closePath(); c.fill(); }); }
         else { c.fillStyle = on ? col : 'rgba(255,255,255,.2)'; c.beginPath(); const s2 = fin ? 4.8 : 3.8; c.moveTo(px, py - s2); c.lineTo(px + s2, py); c.lineTo(px, py + s2); c.lineTo(px - s2, py); c.closePath(); c.fill(); }
