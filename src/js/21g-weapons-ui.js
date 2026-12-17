@@ -51,7 +51,7 @@ function wepRowHTML(p) {
   const w = wepOf(p), d = w && wepDef(w), amp = wepAmp(p), leg = p.wepLeg > 0 ? p.wepLeg : 0, fresh = (st.weps || []).filter(x => x.nw).length;
   const tile = d ? `<button class="aslot wp-slot s${d.s}" type="button" data-wp="bag" data-uid="${p.uid}" style="--rc:${WEP_STAR_COL[d.s]}" aria-label="Weapon: ${esc(d.name)} ${wepRankText(w)}"><span class="as-art">${wepArtHTML(d, 96)}</span><small>${esc(WEP_FAM[d.f].name)}</small><b>${esc(d.name)} ${wepRankText(w)}</b>${fresh ? `<i class="as-new">${fresh}</i>` : ''}</button>`
     : `<button class="aslot empty wp-slot" type="button" data-wp="bag" data-uid="${p.uid}" aria-label="Weapon: empty"><span class="as-art wp-ghost">${ICON.sword}</span><small>Weapon</small><b>${(st.weps || []).some(x => !wepOwner(x.u)) ? 'Tap to equip' : 'Empty'}</b>${fresh ? `<i class="as-new">${fresh}</i>` : ''}</button>`;
-  const note = d ? `${esc(d.tn)}: ${esc(d.tt)}` : 'Weapons come from the Weapon Summon, main bosses (1 in 5) and every dungeon you clear. They float beside the pet in battle and follow its normal attack.';
+  const note = d ? `${esc(d.tn)}: ${esc(WEP_SHORT[d.id] || d.tt)}` : 'Weapons come from the Weapon Summon, main bosses (1 in 5) and every dungeon you clear. They float beside the pet in battle and follow its normal attack.';
   return `<div class="mb-top dp-acc-top"><h3 class="sec">Weapon</h3><span class="dp-acc-n"><b>${(st.weps || []).length}/${WEP_CFG.bag}</b> in the bag</span></div>
     <div class="wp-row">${tile}<div class="wp-row-copy"><p class="wp-amp"><b>+${wepPct(amp)}</b> attack amplification${leg && leg >= (w ? wepAmpOf(w) : 0) ? ` <span class="wp-leg">legacy minimum from its old Ring</span>` : ''}</p><p class="note">${note}</p></div></div>`;
 }
@@ -67,23 +67,20 @@ function wepDetailHTML(w, P, o) {
   // what equipping it would do: the pet's amplification and Power now and after (the legacy minimum applies: the greater, never both)
   let cmp = '';
   if (!mine && P) { const now = petCombat(P), keep = P.wep; P.wep = w.u; const then = petCombat(P); P.wep = keep;
-    const a0 = wepAmp(P), a1 = Math.max(P.wepLeg || 0, wepAmpOf(w)), legNote = P.wepLeg > 0 && P.wepLeg >= wepAmpOf(w) ? `<li class="wp-legline">Its legacy minimum (+${wepPct(P.wepLeg)}) stays higher: the amplification does not change. The weapon still adds its strikes.</li>` : '';
+    const a0 = wepAmp(P), a1 = Math.max(P.wepLeg || 0, wepAmpOf(w)), legNote = P.wepLeg > 0 && P.wepLeg >= wepAmpOf(w) ? `<li class="wp-legline">Its current bonus (+${wepPct(P.wepLeg)}) is higher, so amplification stays the same.</li>` : '';
     cmp = `<ul class="ad-cmp"><li><span>Amplification</span><b>+${wepPct(a0)}</b><i>→</i><b class="${a1 > a0 ? 'up' : a1 < a0 ? 'down' : ''}">+${wepPct(a1)}</b></li><li><span>Power</span><b>${fmtNum(Math.round(now.atk))}</b><i>→</i><b class="${then.atk > now.atk ? 'up' : then.atk < now.atk ? 'down' : ''}">${fmtNum(Math.round(then.atk))}</b></li>${legNote}</ul>`; }
   const acts = o.smith ? '' : `<div class="dp-row wp-acts">${mine ? `<button class="btn small" type="button" data-wp="off">Take off</button>` : `<button class="btn small primary" type="button" data-wp="eq" data-u="${w.u}">${who ? `Move to ${esc(P.name)}` : `Equip on ${esc(P.name)}`}</button>`}
       <button class="btn small" type="button" data-wp="lock" data-u="${w.u}" aria-pressed="${!!w.lk}">${ICON.lock}${w.lk ? 'Unlock' : 'Lock'}</button>
       <button class="btn small${armed ? ' danger' : ''}" type="button" data-wp="scrap" data-u="${w.u}"${w.lk || who ? ' aria-disabled="true"' : ''}>${armed ? `Tap again: salvage for ${fmtNum(wepSalvageValue(w))} coins` : 'Salvage'}</button></div>
-    <p class="note">${w.lk ? 'Locked: it cannot be salvaged.' : who ? `${esc(who.name)} carries it: it cannot be salvaged.` : ''} Upgrade it at the Weaponsmith (the anvil by the town workshop).</p>`;
+    <p class="note">${w.lk ? 'Locked: it cannot be salvaged.' : who ? `${esc(who.name)} carries it: it cannot be salvaged.` : ''} Upgrade it at the Weaponsmith's forge in town.</p>`;
   return `<div class="acc-detail wp-detail s${d.s}" style="--rc:${WEP_STAR_COL[d.s]};--rd:${WEP_STAR_COL[d.s]}">
     <span class="ad-art">${wepArtHTML(d, 160, 'big')}</span>
     <div class="cd-copy"><p class="eyebrow">${wepStars(d.s)} ${esc(F.name)} · ${wepRankText(w)}${w.k >= WEP_CFG.maxRank ? ' (max)' : ''}</p><h3>${esc(d.name)}</h3>
       <p class="wp-model">${esc(d.model)}</p>
       <ul class="ad-lines">
         <li class="main">+${wepPct(wepAmpOf(w))} attack amplification</li>
-        <li><b>${esc(d.tn)}</b>: ${esc(d.tt)}</li>
-        <li><b>${esc(M.name)} mark</b>: ${esc(M.what)}</li>
-        <li><b>Rhythm</b>: ${esc(F.rhythm)}</li>
-        <li><b>Shape</b>: ${esc(F.shape)} Steps: ${F.steps.map(s => `${s[0]} ×${s[1].join(' + ')}`).join(' · ')}</li>
-        <li><b>Carried by</b>: ${who ? esc(who.name) : 'nobody'} · <b>Source</b>: ${esc(wepSrcText(w))}</li>
+        <li><b>${esc(d.tn)}</b>: ${esc(WEP_SHORT[d.id] || d.tt)}</li>
+        <li><b>${esc(M.name)} mark</b>: ${esc(M.what)}</li>${who && !mine ? `<li class="wp-who">Carried by ${esc(who.name)}</li>` : ''}
       </ul>${cmp}</div></div>${acts}`;
 }
 function renderWeps() {

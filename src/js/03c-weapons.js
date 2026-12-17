@@ -64,10 +64,10 @@ const WEP_FAM = {
 };
 const WEP_FAM_ORDER = ['bs', 'cl', 'dd', 'sp', 'sa'];
 const WEP_MARKS = {
-  edge: { name: 'Edge', what: '+5% on steps 1–3' },
-  crown: { name: 'Crown', what: '+12% on step 4 (dagger cuts 7 and 8 too)' },
-  hunt: { name: 'Hunt', what: '+6% against non-boss enemies' },
-  titan: { name: 'Titan', what: '+6% against bosses' },
+  edge: { name: 'Edge', what: '+5% damage on every hit except the finisher' },
+  crown: { name: 'Crown', what: '+12% damage on the combo finisher' },
+  hunt: { name: 'Hunt', what: '+6% damage to regular enemies' },
+  titan: { name: 'Titan', what: '+6% damage to bosses' },
 };
 const WEP_MARK_IDS = ['edge', 'crown', 'hunt', 'titan'];
 /* the fifty weapons. look: the model's palette and features (02fb builds the 3D model from them, the 2D fallback paints them).
@@ -141,6 +141,59 @@ const wepDef = w => w && WEP_BY_ID[w.d] || null;
 const wepFam = w => { const d = wepDef(w); return d ? WEP_FAM[d.f] : null; };
 /* a weapon's amplification at its rank (a fraction) */
 function wepAmpOf(w) { const d = wepDef(w); if (!d) return 0; const C = WEP_CFG.amp[d.s] || [0, 0]; return Math.round((C[0] + C[1] * clamp(w.k | 0, 0, WEP_CFG.maxRank)) * 1000) / 1000; }
+/* (v570 WP) each weapon's ability in one plain line, for the cards (the user: players don't need shapes and detailed descriptions); the full rule (tt) stays for the code and tests */
+const WEP_SHORT = {
+  BS01: 'Bonus damage to healthy enemies on the first swing.',
+  BS02: 'The finishing swing reaches further.',
+  BS03: 'The third swing hits harder on enemies the second one hit.',
+  BS04: 'The finisher leaves a ring of thorns that hurts enemies who touch it.',
+  BS05: 'Hitting two or more enemies makes the next swing wider and stronger.',
+  BS06: 'The finisher sends a wave rushing back to you, hitting enemies along the way.',
+  BS07: 'Each hit opens a petal; the finisher grows bigger and stronger with every one.',
+  BS08: 'Against a lone enemy, a mirror blade follows the finisher for an extra cut.',
+  BS09: 'Each hit opens a small door; the finisher sends a cut flying from every door.',
+  BS10: 'The finisher becomes a crown and fires seven homing feathers.',
+  CL01: 'The first swing hits harder.',
+  CL02: 'The ground breaker\'s impact is bigger.',
+  CL03: 'Bonus damage to badly wounded enemies.',
+  CL04: 'The second swing sweeps wider and hits more enemies.',
+  CL05: 'The third swing throws a spark at another nearby enemy.',
+  CL06: 'The ground breaker leaves a pool of lava that keeps burning enemies.',
+  CL07: 'Each hit marks enemies with a rune; the ground breaker hits harder for every rune.',
+  CL08: 'If the target is below half health, a second blade falls on it.',
+  CL09: 'The ground breaker plants a moon shadow that crushes enemies inside a moment later.',
+  CL10: 'Each hit stores a bell toll; the ground breaker releases them as expanding rings.',
+  DD01: 'The first cut hits harder on an unharmed enemy.',
+  DD02: 'The plunge\'s second blade hits harder if both blades strike the same enemy.',
+  DD03: 'The fourth cut stains its target, making every later cut hit it harder.',
+  DD04: 'After a kill, the next cut leaps to a new enemy with bonus damage.',
+  DD05: 'Back-to-back cuts on the same enemy throw sparks for extra damage.',
+  DD06: 'Cuts leave stinging beads that all pop after the plunge.',
+  DD07: 'Each kill powers up the next cut.',
+  DD08: 'Twice a combo, a wisp flies off to strike another enemy.',
+  DD09: 'After the plunge, echoes of your last eight cuts strike again.',
+  DD10: 'Pairs of cuts draw hearts that burst after the plunge.',
+  SP01: 'The ground breaker reaches further.',
+  SP02: 'The first sweep is wider.',
+  SP03: 'The first quick thrust is wider and can hit one more enemy.',
+  SP04: 'Thrusts hit harder on every enemy after the first.',
+  SP05: 'The ground breaker hits harder on enemies the quick thrusts struck.',
+  SP06: 'Thrust tips burrow underground and erupt as fangs.',
+  SP07: 'After the ground breaker, a tether snaps back and hits enemies along its path.',
+  SP08: 'Sweeps plant buds that bloom into damage after the ground breaker.',
+  SP09: 'The ground breaker opens a cross of four beams through its target.',
+  SP10: 'The first quick thrust pins a star to an enemy; the ground breaker fires a lance through it.',
+  SA01: 'Charges its strong shot faster.',
+  SA02: 'The strong shot splashes onto nearby enemies.',
+  SA03: 'The third quick shot hits harder on the same target as the first two.',
+  SA04: 'The strong shot arcs to another enemy.',
+  SA05: 'Long-range beams hit harder.',
+  SA06: 'The strong shot leaves a pearl that bursts a moment later.',
+  SA07: 'Quick shots power up the strong shot.',
+  SA08: 'Some shots refract into extra rays.',
+  SA09: 'The strong shot pierces through a whole line of enemies.',
+  SA10: 'Quick shots wake stars that fly at enemies after the strong shot.'
+};
 /* (v564 WP) the smith's materials. The user: "Upgrading weapons should cost ingredients (stones and rare ingredients dropped by bosses,
    monsters and mini bosses) as well as money and crystals. 1000 per level upgrade. The higher level require rarer ingredients and rarer
    ingredients are harder to come by, dropped by higher level monsters, bosses and mini bosses." Five, common to rare: two stones, a shard,
