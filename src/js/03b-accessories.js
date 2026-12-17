@@ -5,7 +5,7 @@
    nothing about the pet's look changes. ---------- */
 const ACC_TYPES = ['ring', 'bracelet', 'necklace'];
 const ACC_TYPE = {
-  ring: { name: 'Ring', main: 'hp', pool: ['crit', 'critd', 'cdr', 'spd', 'gold', 'xp'], desc: 'Rings add health, with precision and haste on the rarer pieces. (Attack power now comes from the pet\'s weapon.)' },   // v561 WP: the Ring's Power moved to the weapon slot (03c); its main bonus is now HP, at the necklace's band
+  ring: { name: 'Ring', main: 'def', pool: ['crit', 'critd', 'cdr', 'spd', 'gold', 'xp'], desc: 'Rings add defence: the pet takes less damage, with precision and haste on the rarer pieces. (Attack power comes from the pet\'s weapon.)' },   // v561 WP: the Ring's Power moved to the weapon slot (03c); v562 WP (the user): its main bonus is defence (damage taken), not a second HP
   bracelet: { name: 'Bracelet', main: 'mp', pool: ['regen', 'cdr', 'crit', 'spd', 'def', 'luck'], desc: 'Bracelets add MP and MP per hit: Strong attacks and Ults come round sooner.' },
   necklace: { name: 'Necklace', main: 'hp', pool: ['def', 'regen', 'luck', 'gold', 'xp', 'critd'], desc: 'Necklaces add health: the pet can take far more before it falls.' },
 };
@@ -23,6 +23,7 @@ const ACC_MAIN = {
   atk: [[0.08, 0.15], [0.16, 0.3], [0.32, 0.55], [0.6, 0.95], [1.0, 1.45], [1.5, 2.0]],
   hp: [[0.12, 0.25], [0.28, 0.5], [0.55, 0.9], [0.95, 1.5], [1.6, 2.2], [2.3, 3.0]],
   mp: [[0.1, 0.2], [0.22, 0.4], [0.45, 0.7], [0.75, 1.1], [1.15, 1.6], [1.7, 2.4]],
+  def: [[0.03, 0.05], [0.06, 0.09], [0.1, 0.14], [0.15, 0.2], [0.21, 0.27], [0.28, 0.35]],   // (v562 WP: the Ring's defence: damage taken, capped with everything else at ACC_CAP.def)
 };
 /* the extra bonuses at their Mythic best; a rarer piece rolls closer to it */
 const ACC_AFF = {
@@ -36,7 +37,7 @@ const ACC_AFF = {
   xp: { name: 'experience', max: 0.5, epi: 'Wisdom' },
   luck: { name: 'treasure find', max: 0.5, epi: 'Luck' },
 };
-const ACC_MAIN_NAME = { atk: 'Power', hp: 'HP', mp: 'MP' };
+const ACC_MAIN_NAME = { atk: 'Power', hp: 'HP', mp: 'MP', def: 'Defence' };
 const ACC_KEYS = ['atk', 'hp', 'mp', 'rg', 'crit', 'critd', 'def', 'spd', 'cdr', 'regen', 'gold', 'xp', 'luck'];
 /* however many a pet wears, some bonuses stop somewhere */
 const ACC_CAP = { crit: 0.35, def: 0.5, spd: 0.35, cdr: 0.4 };
@@ -75,9 +76,9 @@ function accName(a) {
 const accPct = v => `${Math.round(v * 100)}%`;
 /* every bonus a piece gives, in words: the main one first */
 function accLines(a) {
-  const T = ACC_TYPE[a.t], out = [`+${accPct(a.s[T.main] || 0)} ${ACC_MAIN_NAME[T.main]}`];
+  const T = ACC_TYPE[a.t], out = [T.main === 'def' ? `−${accPct(a.s.def || 0)} damage taken` : `+${accPct(a.s[T.main] || 0)} ${ACC_MAIN_NAME[T.main]}`];
   if (a.s.rg) out.push(`+${accPct(a.s.rg)} MP per hit`);
-  for (const k in a.s) if (ACC_AFF[k]) out.push(`${ACC_AFF[k].minus ? '−' : '+'}${accPct(a.s[k])} ${ACC_AFF[k].name}`);
+  for (const k in a.s) if (ACC_AFF[k] && !(k === T.main)) out.push(`${ACC_AFF[k].minus ? '−' : '+'}${accPct(a.s[k])} ${ACC_AFF[k].name}`);
   return out;
 }
 const accMainText = a => accLines(a)[0];
@@ -112,7 +113,9 @@ function cleanAccs(list) {
   const seen = new Set();
   return (Array.isArray(list) ? list : []).filter(a => a && typeof a === 'object' && typeof a.u === 'string' && /^a[a-z0-9]{4,12}$/.test(a.u) && ACC_TYPES.includes(a.t) && !seen.has(a.u) && seen.add(a.u)).slice(0, ACC_BAG).map(a => {
     const s = {}; if (a.s && typeof a.s === 'object') ACC_KEYS.forEach(k => { const v = numOr(a.s[k], 0, 0, 5); if (v) s[k] = r3(v); });
-    if (s.atk != null) { if (a.t === 'ring' && !(s.hp > 0) && typeof ringAtkToHp === 'function') s.hp = ringAtkToHp(Math.round(numOr(a.r, 0, 0, ACC_R.length - 1)), s.atk); delete s.atk; }   // v561 WP: no accessory carries attack power any more (the weapon does)
+    if (a.t === 'ring' && !(s.def > 0) && (s.atk != null || s.hp != null) && typeof ringToDef === 'function') s.def = ringToDef(Math.round(numOr(a.r, 0, 0, ACC_R.length - 1)), s.atk != null ? 'atk' : 'hp', s.atk != null ? s.atk : s.hp);   // v562 WP: a ring's main bonus is defence: its old Power (before v561) or HP (v561) becomes defence at the same place in its band
+    if (a.t === 'ring') delete s.hp;
+    delete s.atk;   // v561 WP: no accessory carries attack power any more (the weapon does)
     return { u: a.u, t: a.t, r: Math.round(numOr(a.r, 0, 0, ACC_R.length - 1)), s, f: Math.floor(numOr(a.f, 1, 1, 999)), nm: Math.floor(numOr(a.nm, 0, 0, 1e7)), nw: a.nw ? 1 : 0, ...(ACC_SPECIAL[a.sp] && a.t === ACC_SPECIAL[a.sp].t ? { sp: a.sp } : {}), ...(a.fg ? { fg: 1 } : {}) };   // (v480 SY: fg, forged at the Armoury)
   });
 }

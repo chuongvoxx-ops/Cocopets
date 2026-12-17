@@ -8,7 +8,7 @@ const path = require('path');
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true });
   const errors = []; page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' '))); page.on('console', m => { if (/weapon|Weapon GL/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
-  await page.addInitScript(gl => { window.__WP_GL = gl ? 1 : 0; window.__NG_GL = 0; }, GL);
+  await page.addInitScript(gl => { window.__WP_GL = gl ? 1 : 0; window.__NG_GL = gl ? 1 : 0; }, GL);   // (v562: GL=1 also puts the effects on the GPU painter)
   await page.route(/googleapis|gstatic|accounts\.google/, r => r.abort());
   await page.goto('file://' + path.resolve(process.env.HTML || 'test.html'));
   await page.waitForFunction(() => window.__pp, null, { timeout: 180000 }); await page.waitForTimeout(300);

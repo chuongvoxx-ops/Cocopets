@@ -2071,3 +2071,16 @@ body.in-map .outside-btn,body.in-mansion .outside-btn,body.home-mode .outside-bt
 @media (prefers-reduced-motion: reduce){.wp-hero-i,.wp-orbit-back i{animation:none}}
 .wp-detail .ad-lines li{font-weight:500}
 .wp-detail .ad-lines li.main{font-weight:800}
+/* (v562 WP) the concept-art portraits */
+.wp-art{border-radius:12px}
+.wp-tile .wp-art{width:68px;height:68px;border-radius:10px}
+.wp-prev{padding:10px 10px 8px;overflow:hidden}
+.wp-prev-art{width:100%;max-width:224px;height:auto;margin:0 auto;border-radius:16px;animation:wpFloat 3.4s ease-in-out infinite}
+.wp-prev.lit .wp-prev-art{box-shadow:0 0 18px rgba(255,214,120,.45)}
+.wp-prev.max .wp-prev-art{box-shadow:0 0 26px rgba(255,214,120,.75),0 0 2px #FFE9A8}
+.gw-wep .wp-art{width:84%;border-radius:10px}
+.wp-hero-i .wp-art{border-radius:50%;box-shadow:0 0 16px rgba(255,220,150,.4)}
+@media (prefers-reduced-motion: reduce){.wp-prev-art{animation:none}}
+.gift-hero .wp-hero{height:168px;margin:0 auto 6px}
+.gift-hero.wp-gh{width:220px;height:auto;max-height:none;overflow:visible}
+.wp-hero-i{width:76px;height:76px}

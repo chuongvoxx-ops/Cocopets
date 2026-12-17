@@ -58,7 +58,7 @@ const DunWeapon = (() => {
     function direct(ctx, st, m, coef, sub, extra) {
       const tb = (TR.bon ? TR.bon(ctx, st, m, sub) : 0) + (extra || 0), mk = markK(m, st.step), raw = st.Sa * coef * (1 + mk + tb);
       const hp0 = m.hp, dealt = H.hitMon(m, raw, { el: st.el, src: 'weapon', wpn: 1 }) || 0;
-      S.stats.hits++; S.stats.byStep[st.step] += dealt; const part = raw > 0 ? dealt * (tb / (1 + mk + tb)) : 0; S.stats.wep += dealt - part; S.stats.trait += part;
+      S.stats.hits++; S.stats.byStep[st.step] += dealt; if (S.fx.length < 70) fxPush({ kind: 'hit', x: m.x, y: m.y, life: 0.28, col: H.elCol(st.el), k: S.F.id === 'cl' ? 1.4 : S.F.id === 'dd' ? 0.7 : 1, sd: rnd() * 9 }); const part = raw > 0 ? dealt * (tb / (1 + mk + tb)) : 0; S.stats.wep += dealt - part; S.stats.trait += part;
       if (S.log) S.log.push(['hit', st.step, sub | 0, wid(m), +raw.toFixed(3), +dealt.toFixed(3)]);
       return { dealt, killed: !!(m.dead || m.hp <= 0) && hp0 > 0 };
     }
@@ -91,7 +91,7 @@ const DunWeapon = (() => {
       const st = { step, Sa, el: ev.el, T, a, tgt, pt, t0: g.t, cid: ctx.id, hits: [], from: { x: me.x, y: me.y } };
       ctx.steps[step] = st; S.stats.steps++;
       if (TR.start) TR.start(ctx, st);
-      if (F.id === 'sa') { fireRound(ctx, st); return; }
+      if (F.id === 'sa') { chargeLaser(ctx, st); return; }
       if (F.id === 'dd') { F.at.forEach((f, sub) => { const tc = g.t + f * T; S.blades[sub].mv = moveFor(st, sub, tc); after(f * T, () => cut(ctx, st, sub)); }); return; }
       const tc = g.t + F.at[0] * T; S.blades[0].mv = moveFor(st, 0, tc); after(F.at[0] * T, () => swing(ctx, st));
     }
@@ -139,29 +139,28 @@ const DunWeapon = (() => {
       if (TR.cut) TR.cut(ctx, st, rec);
       if (n === 7 && TR.after8) TR.after8(ctx, st);
     }
-    /* ---------------- the Satellite's heavy round ---------------- */
-    function fireRound(ctx, st) {
-      const B = S.blades[0]; let ox = B.x, oy = B.y; if (H.solidAt(Math.floor(ox), Math.floor(oy))) { ox = me.x; oy = me.y; }   // (a muzzle inside cover fires from the pet instead: the safe spawn)
-      const a = st.tgt ? Math.atan2(st.tgt.y - oy, st.tgt.x - ox) : st.a, sp0 = H.shotSpeed(), reach = sp0 * 1.4, fast = TR.speedK ? TR.speedK(ctx, st) : 1, sp = sp0 * fast;
-      const pr = { ctx, st, x: ox, y: oy, x0: ox, y0: oy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 0.24 * Math.max(0.8, Math.min(1.25, H.size())), vis: 0.2 * 1.35, life: reach / sp, t: 0, trail: [], done: false };
-      S.projs.push(pr); S.stats.rounds++; B.recoil = 1; B.aimA = a; B.mv = { kind: 'recoil', t0: g.t, tc: g.t, t1: g.t + Math.max(0.25, st.T * 0.9), st };
-      if (st.step === 3) B.open = 1;
-      sfxBass(st.step === 3);
+    /* ---------------- the Satellite's focused laser (v562 WP): it charges, then fires a beam to the first enemy in its line, exploding there ---------------- */
+    function chargeLaser(ctx, st) {
+      const B = S.blades[0], ch = Math.max(0.28, 0.6 * st.T) / (TR.speedK ? TR.speedK(ctx, st) : 1);
+      if (st.tgt) B.aimA = Math.atan2(st.tgt.y - B.y, st.tgt.x - B.x); else B.aimA = st.a;
+      B.mv = { kind: 'recoil', t0: g.t, tc: g.t + ch, t1: g.t + ch + 0.3, st }; B.charge = { t0: g.t, t1: g.t + ch, st };
+      fxPush({ kind: 'charge', b: B, life: ch, col: accent(), sd: rnd() * 9 }); sfxCharge(ch);
+      after(ch, () => laser(ctx, st));
     }
-    function roundTick(pr, dt) {
-      const n = Math.max(1, Math.ceil(hyp(pr.vx, pr.vy) * dt / 0.12));
-      for (let i = 0; i < n && !pr.done; i++) { const h = dt / n; pr.x += pr.vx * h; pr.y += pr.vy * h; pr.t += h;
-        if (H.solidAt(Math.floor(pr.x), Math.floor(pr.y))) { pr.done = true; H.sparks(pr.x, pr.y, H.elCol(pr.st.el), 6, 4); break; }
-        let hitM = null, bd = 1e9; for (const m of mons) { if (!legal(m)) continue; const d = hyp(m.x - pr.x, m.y - pr.y) - m.r; if (d < pr.r && d < bd) { bd = d; hitM = m; } }
-        if (hitM) { pr.done = true; roundHit(pr, hitM); }
-        if (pr.t >= pr.life) pr.done = true; }
-      pr.trail.push([pr.x, pr.y]); if (pr.trail.length > 8) pr.trail.shift();
-    }
-    function roundHit(pr, m) {
-      const ctx = pr.ctx, st = pr.st, coef = S.F.steps[st.step][1][0], trav = hyp(pr.x - pr.x0, pr.y - pr.y0);
-      const r = direct(ctx, st, m, coef, 0, TR.roundBon ? TR.roundBon(ctx, st, m, trav) : 0);
-      st.hits = [root(m)]; st.first = { x: m.x, y: m.y }; st.launch = { x: pr.x0, y: pr.y0 }; st.killed = r.killed; st.done = true;
-      H.boom ? H.boom(m.x, m.y, 0.5 + (st.step === 3 ? 0.5 : 0), H.elCol(st.el)) : H.sparks(m.x, m.y, H.elCol(st.el), 10, 6);
+    function laser(ctx, st) {
+      if (!S.d) return; const B = S.blades[0]; B.charge = null;
+      let ox = B.x, oy = B.y; if (H.solidAt(Math.floor(ox), Math.floor(oy))) { ox = me.x; oy = me.y; }   // (a muzzle inside cover fires from the pet: the safe spawn)
+      const T0 = st.tgt && legal(st.tgt) ? st.tgt : null, px = T0 ? T0.x : st.pt.x, py = T0 ? T0.y : st.pt.y, a = Math.atan2(py - oy, px - ox), want = Math.min(WEP_CFG.R + 1, hyp(px - ox, py - oy) + 1.2);
+      const len = wallLen(ox, oy, a, want), lane = order(inLane(ox, oy, a, len, 0.45 * Wd, { x: ox, y: oy }), null), vic = lane.length ? lane[0].m : null;
+      const ix = vic ? vic.x : ox + Math.cos(a) * len, iy = vic ? vic.y : oy + Math.sin(a) * len, trav = hyp(ix - ox, iy - oy), fin = st.step === 3, Rb = (fin ? 1.4 : 0.9) * Wd;
+      const coef = S.F.steps[st.step][1][0], L = order(inDisc(ix, iy, Rb, null), vic ? root(vic) : null).slice(0, S.F.caps[st.step]);
+      st.hits = []; st.first = { x: ix, y: iy }; st.launch = { x: ox, y: oy }; st.done = true;
+      L.forEach((e, i) => { const r = direct(ctx, st, e.m, coef, 0, TR.roundBon ? TR.roundBon(ctx, st, e.m, trav) : 0); st.hits.push(e.r); if (r.killed) st.killed = true; });
+      B.recoil = 1; if (fin) B.open = 1; S.stats.rounds++;
+      fxPush({ kind: 'laser', x0: ox, y0: oy, z0: B.z, x1: ix, y1: iy, life: fin ? 0.36 : 0.26, col: accent(), fin, sd: rnd() * 9 });
+      fxPush({ kind: 'blast', x: ix, y: iy, R: Rb, life: fin ? 0.6 : 0.42, col: H.elCol(st.el), fin, sd: rnd() * 9 });
+      if (fin && H.shake) H.shake(4, 0.14);
+      sfxBass(fin); try { H.sfx.note(fin ? 880 : 1320, 0.18, 'sawtooth', 0.05, fin ? 220 : 440); } catch (e) {}
       if (TR.after) TR.after(ctx, st);
     }
     /* ---------------- secondary effect builders (the traits use them) ---------------- */
@@ -309,17 +308,19 @@ const DunWeapon = (() => {
       else if (F.id === 'sp') { s.note(1900, 0.12, 'sine', 0.05, 2600); if (fin) s.note(2400, 0.05, 'square', 0.06, 0, 0.08); }
     } catch (e) {} }
     function sfxTick() { try { H.sfx.note(2600 + rnd() * 400, 0.035, 'square', 0.05); } catch (e) {} }
+    function sfxCharge(ch) { try { H.sfx.note(300, ch, 'sine', 0.05, 1200); } catch (e) {} }
     function sfxBass(fin) { try { H.sfx.note(fin ? 62 : 74, 0.16, 'sine', 0.3, 48); if (fin) H.sfx.note(220, 0.2, 'triangle', 0.08); } catch (e) {} }
     /* ---------------- effects of the swings ---------------- */
     function swingFx(st, sh, n) {
       const col = H.elCol(st.el), fin = st.step === 3;
-      if (sh.k === 'sec') fxPush({ kind: 'arc', x: sh.px, y: sh.py, a: sh.a, half: sh.half, R: sh.R, life: 0.22, col, w: S.F.id === 'cl' ? 1.6 : 1, dir: st.step % 2 ? -1 : 1 });
-      else if (sh.k === 'disc') fxPush({ kind: S.F.id === 'cl' ? 'quake' : 'wheel', x: sh.p.x, y: sh.p.y, R: sh.R, life: S.F.id === 'cl' ? 0.45 : 0.3, col });
-      else fxPush({ kind: 'thrust', x0: st.from.x, y0: st.from.y, a: sh.a, len: sh.len, w: sh.w, life: 0.2, col });
+      const wc = S.d.look.l, sty = S.F.id === 'cl' ? 1 : S.F.id === 'sp' ? 3 : 0;
+      if (sh.k === 'sec') { fxPush({ kind: 'arc', x: sh.px, y: sh.py, a: sh.a, half: sh.half, R: sh.R, life: S.F.id === 'cl' ? 0.34 : 0.26, col: wc, ec: col, w: S.F.id === 'cl' ? 1.6 : 1, dir: st.step % 2 ? -1 : 1, st: sty, rise: S.F.id !== 'sp' && st.step === 2, sd: rnd() * 9 }); if (S.F.id === 'cl') fxPush({ kind: 'quake', x: sh.p.x, y: sh.p.y, R: Wd * 0.95, life: 0.4, col: wc, sd: rnd() * 9 }); }
+      else if (sh.k === 'disc') fxPush({ kind: S.F.id === 'cl' ? 'quake' : 'wheel', x: sh.p.x, y: sh.p.y, R: sh.R, life: S.F.id === 'cl' ? 0.6 : 0.42, col: wc, ec: col, big: 1, sd: rnd() * 9 });
+      else fxPush({ kind: 'thrust', x0: st.from.x, y0: st.from.y, a: sh.a, len: sh.len, w: sh.w, life: st.step === 3 ? 0.36 : 0.28, col: wc, fin, sd: rnd() * 9 });
       if (S.F.id === 'cl' && fin) { H.shake && H.shake(4, 0.15); for (let i = 0; i < 8; i++) { const a = rnd() * TAU, v = 2 + rnd() * 3; H.part && H.part({ kind: 'chip', x: sh.p.x, y: sh.p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 2, g: 9, life: 0.5, max: 0.5, size: 2 + rnd() * 2, color: '#B8A890' }); } }
       sfxSwing(fin);
     }
-    function cutFx(st, sub, rec) { const col = H.elCol(st.el); fxPush({ kind: 'cut', x: rec.at.x, y: rec.at.y, a: st.a + (sub ? -0.7 : 0.7) * (st.step === 1 ? -1 : 1), life: 0.16, col, x2: st.step === 3 }); sfxTick(); }
+    function cutFx(st, sub, rec) { fxPush({ kind: 'cut', x: rec.at.x, y: rec.at.y, a: st.a + (sub ? -0.7 : 0.7) * (st.step === 1 ? -1 : 1), life: 0.22, col: S.d.look.l, ec: H.elCol(st.el), x2: st.step === 3 && sub === 1, dir: sub ? -1 : 1, sd: rnd() * 9 }); sfxTick(); }
     /* ---------------- update ---------------- */
     function update(dt) {
       const p = H.pet(); equipFrom(p);
@@ -329,8 +330,6 @@ const DunWeapon = (() => {
       if (g.won && S.k) resetChain('won');
       // events (committed ones finish under their snapshot; teardown clears them)
       if (S.evs.length) { const now = g.t, due = []; for (let i = S.evs.length - 1; i >= 0; i--) if (S.evs[i].t <= now) due.push(S.evs.splice(i, 1)[0]); due.sort((a, b) => a.t - b.t); for (const e of due) { try { e.fn(); } catch (err) { try { console.warn('weapon event', err); } catch (e2) {} } } }
-      for (const pr of S.projs) roundTick(pr, dt);
-      for (let i = S.projs.length - 1; i >= 0; i--) if (S.projs[i].done) S.projs.splice(i, 1);
       // Rose Fence's thorn circle: the first three enemies touching it, once each
       const cx = S.ctx; [cx].concat(S.fenceCtx || []).forEach(c => { const f = c && c.t.fence; if (!f || g.t > f.until || f.n >= 3) return; for (const m of mons) { if (f.n >= 3) break; if (!legal(m) || f.hit.has(root(m))) continue; if (hyp(m.x - f.x, m.y - f.y) < f.R + m.r) { f.hit.add(root(m)); f.n++; secondary(c, f.st, m, 0.2, 'thorn'); } } });
       // (the fence outlives its chain: keep that chain's context while it stands)
@@ -351,7 +350,7 @@ const DunWeapon = (() => {
     }
     function drawEnt(c, B) {
       if (!S.d) return;
-      drawTrail(c, B);
+      if (!S.gpuFx) drawTrail(c, B);
       const it = bladeItem(B);
       if (!(typeof WEAPON_GL !== 'undefined' && WEAPON_GL.draw(c, [it]))) draw2D(c, it);
     }
@@ -381,8 +380,71 @@ const DunWeapon = (() => {
       if (it.glow > 0.1) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = it.glow * 0.55; c.strokeStyle = Lk.l; c.lineWidth = wdt * 1.4; c.beginPath(); c.moveTo(gx, gy); c.lineTo(tx, ty); c.stroke(); }
       c.restore();
     }
+    /* ---------------- (v562 WP) the effects on the GPU: one template per family, every weapon of the class tinted by its own light and the pet's
+       element (the FGFX painter's WP-FX kinds 1190..1196 and its stock glows, rings and energy waves; one batch with the dungeon's other GPU
+       light). Without it the 2D path below draws simpler shapes ---------------- */
+    const RB = { x: [], y: [], h: [], a: [] };
+    function ribbon(Q, n, f, style, unit) { Q.lstrip(1190, n, RB.x, RB.y, RB.h, RB.a, f, style, unit); }
+    function arcRibbon(Q, px, py, th0, th1, rr, z, hw, al, col, style, sd, ry) {
+      const T = H.Tz(), N = 16, CE = 0.835; RB.x.length = RB.y.length = RB.h.length = RB.a.length = N;
+      for (let i = 0; i < N; i++) { const k = i / (N - 1), th = lerp(th0, th1, k); RB.x[i] = H.sx(px + Math.cos(th) * rr); RB.y[i] = H.sy(py + Math.sin(th) * rr * (ry || 0.92)) - z * T * CE; RB.h[i] = hw * (0.04 + 0.96 * Math.pow(Math.sin(Math.PI * Math.pow(k, 1.6)), 0.75)); RB.a[i] = al * (0.2 + 0.8 * k) * (1 - 0.6 * sm((k - 0.9) / 0.1)); }   // (v562 WP: a crescent, tapering to a point at the head too: no cut-off end)
+      ribbon(Q, N, col, style + (sd % 1) * 0.99, T);
+      return [RB.x[N - 1], RB.y[N - 1]];
+    }
+    function beamQ(Q, kind, x0, y0, x1, y1, w, col, a, q0, q1, q2) { const dx = (x1 - x0) / 2, dy = (y1 - y0) / 2, L = Math.hypot(dx, dy); if (L < 0.5) return; Q.quad(kind, x0 + dx, y0 + dy, dx, dy, -dy / L * w, dx / L * w, col, a, q0, q1, q2); }
+    function drawFxGPU(c, Q) {
+      const T = H.Tz(), CE = 0.835, bl = bodyLen(), lift = z => z * T * CE, low = !!(st && st.lowFx);
+      for (const f of S.fx) {
+        const age = g.t - f.t0, u = cl01(age / f.life), a = 1 - u, eo = easeO(u), col = f.col || accent(), sd = f.sd || 0;
+        const X = f.x != null ? H.sx(f.x) : 0, Y = f.y != null ? H.sy(f.y) : 0;
+        switch (f.kind) {
+          case 'arc': { const p = easeO(Math.min(1, u / 0.5)), th0 = f.a - f.dir * f.half, th1 = th0 + f.dir * 2 * f.half * p, tl = th0 + f.dir * 2 * f.half * Math.max(0, (u - 0.25) / 0.75) * 0.9;
+            const z = bl * (f.st === 1 ? 0.5 : f.st === 3 ? 0.16 : f.rise ? 0.2 + 0.6 * p : 0.32), hw = T * (f.st === 1 ? 0.62 : f.st === 3 ? 0.3 : 0.44) * (0.65 + 0.35 * a);
+            const hd = arcRibbon(Q, f.x, f.y, tl, th1, f.R * 0.82, z, hw, a, col, f.st, sd);
+            if (u < 0.55) { Q.glow(hd[0], hd[1], T * (f.st === 1 ? 0.7 : 0.5), col, 0.55 * a); Q.star(hd[0], hd[1], T * 0.38, 0.8 * a, '#FFFFFF'); }
+            if (!low && f.st !== 3) arcRibbon(Q, f.x, f.y, tl, th1, f.R * 0.62, z * 0.9, hw * 0.45, a * 0.45, f.ec || col, f.st, sd + 0.37);
+            break; }
+          case 'wheel': { const p = easeO(Math.min(1, u / 0.45)), th0 = f.a != null ? f.a : -Math.PI / 2, z = bl * 0.3;
+            arcRibbon(Q, f.x, f.y, th0 + TAU * Math.max(0, p - 0.8), th0 + TAU * p, f.R * 0.85, z, T * 0.48 * (0.6 + 0.4 * a), a, col, 0, sd);
+            if (u > 0.3) { const v = (u - 0.3) / 0.7; Q.ewave(X, Y - lift(z), f.R * T * (0.6 + 0.6 * easeO(v)), col, 0.9, 1 - v, sd, 0.92, 0.14); }
+            Q.quad(1192, X, Y - lift(z), f.R * T * 1.1, 0, 0, f.R * T * 1.1, f.ec || col, 0.8 * a, u, sd, 9); break; }
+          case 'quake': { const R = f.R * T * 1.2; Q.quad(1193, X, Y, R, 0, 0, R * 0.8, col, 1, u, sd); if (f.big) { Q.quad(1192, X, Y - lift(bl * 0.2), R * 0.9, 0, 0, R * 0.9, f.ec || col, 1, u, sd, 11); if (u > 0.15) Q.ewave(X, Y, R * (0.4 + 0.8 * easeO((u - 0.15) / 0.85)), col, 0.85, 1 - u, sd, 0.8, 0.12); } break; }
+          case 'thrust': { const x0 = H.sx(f.x0), y0 = H.sy(f.y0) - lift(bl * 0.32), x1 = H.sx(f.x0 + Math.cos(f.a) * f.len), y1 = H.sy(f.y0 + Math.sin(f.a) * f.len) - lift(bl * 0.32);
+            beamQ(Q, 1196, x0, y0, x1, y1, f.w * T * (f.fin ? 1.1 : 0.85), col, 1, u, sd); if (u > 0.3) Q.quad(1192, x1, y1, T * (f.fin ? 1.1 : 0.75), 0, 0, T * (f.fin ? 1.1 : 0.75), col, 1, (u - 0.3) / 0.7, sd, 8); break; }
+          case 'cut': { const p = easeO(Math.min(1, u / 0.45)), r = Wd * 0.55, th0 = f.a - f.dir * 1.0, z = bl * 0.3;
+            arcRibbon(Q, f.x, f.y, th0 + f.dir * 2.0 * Math.max(0, (u - 0.2)), th0 + f.dir * 2.0 * p, r, z, T * 0.24 * a + 1, a, col, 2, sd);
+            if (f.x2) Q.quad(1195, X, Y - lift(z), T * 1.15, 0, 0, T * 1.15, f.ec || col, 1, u); else if (u < 0.4) Q.star(X, Y - lift(z), T * 0.35, a, '#FFFFFF'); break; }
+          case 'hit': { const s2 = T * 0.6 * (f.k || 1); Q.quad(1192, X, Y - lift(bl * 0.3), s2, 0, 0, s2, col, 0.7, u, sd, 7); break; }
+          case 'charge': { const B = f.b; if (!B || !B.charge) break; const bx = H.sx(B.x + Math.cos(B.aimA || 0) * bl * 0.3), by = H.sy(B.y + Math.sin(B.aimA || 0) * bl * 0.3) - lift(B.z); Q.quad(1194, bx, by, T * 0.8, 0, 0, T * 0.8, col, 1, u, sd); Q.glow(bx, by, T * 0.4 * (0.3 + u), '#FFFFFF', 0.5 * u); break; }
+          case 'laser': { const x0 = H.sx(f.x0), y0 = H.sy(f.y0) - lift(f.z0 || bl * 0.5), x1 = H.sx(f.x1), y1 = H.sy(f.y1) - lift(bl * 0.3), pw = (f.fin ? 1.4 : 1) * (1 - u * 0.7);
+            beamQ(Q, 1191, x0, y0, x1, y1, T * (f.fin ? 1.05 : 0.72) * (1 - 0.45 * u), col, a, pw, sd, 1); Q.glow(x0, y0, T * 0.45, '#FFFFFF', 0.7 * a); Q.glow(x1, y1, T * 0.6, col, 0.6 * a); break; }
+          case 'blast': { const R = f.R * T * (f.fin ? 1.5 : 1.3), yy = Y - lift(bl * 0.3); Q.quad(1192, X, yy, R, 0, 0, R, col, 1, u, sd, f.fin ? 13 : 9); Q.glow(X, yy, R * 0.8, col, 0.5 * a); if (u > 0.1) Q.ewave(X, Y, R * (0.5 + 0.7 * easeO((u - 0.1) / 0.9)), col, 0.9, a, sd, 0.85, 0.15); if (f.fin && !low) Q.quad(1193, X, Y, R * 0.9, 0, 0, R * 0.72, col, 1, u, sd); break; }
+          case 'ring': case 'pop': case 'echo': case 'bloom': case 'tooth': case 'heart': case 'edge': case 'moonfall': case 'mirror': case 'sparks': {
+            const R = (f.R || Wd * 0.6) * T; Q.ewave(X, Y, R * (0.45 + 0.55 * eo), col, 0.85, a, sd, 0.88, 0.16); Q.glow(X, Y - lift(bl * 0.2), R * 0.55, col, 0.45 * a);
+            if (f.kind === 'moonfall' || f.kind === 'edge' || f.kind === 'tooth') Q.quad(1192, X, Y - lift(bl * 0.2), R * 1.2, 0, 0, R * 1.2, col, 1, u, sd, 10);
+            if (f.kind === 'heart' || f.kind === 'bloom' || f.kind === 'echo') Q.star(X, Y - lift(bl * 0.4), T * 0.5, a, col); break; }
+          case 'warn': case 'thorns': case 'molten': case 'moon': { const R = f.R * T, pul = 0.6 + 0.4 * Math.sin(g.t * 10);
+            if (f.kind === 'moon') { c.save(); c.globalAlpha = 0.3; c.fillStyle = '#0C0A18'; c.beginPath(); c.ellipse(X, Y, R, R * 0.85, 0, 0, TAU); c.fill(); c.restore(); }
+            Q.ring(X, Y, R, col, 0.75, Math.max(1.5, T * (f.kind === 'moon' ? 0.05 : 0.08)), 0.85); Q.glow(X, Y, R, col, (f.kind === 'molten' ? 0.32 : 0.16) * pul); if (u > 0.05) Q.ring(X, Y, R * u, col, 0.4 * (1 - u), T * 0.05, 0.85); break; }
+          case 'lane': case 'wave': case 'tether': case 'beam': case 'ray': { const x0 = H.sx(f.x0), y0 = H.sy(f.y0) - lift(bl * 0.25), x1 = H.sx(f.x1), y1 = H.sy(f.y1) - lift(bl * 0.25);
+            beamQ(Q, 1191, x0, y0, x1, y1, (f.w || (f.kind === 'ray' ? Wd * 0.4 : Wd)) * T * 0.6, col, a, f.kind === 'beam' ? 1.2 : 0.7, sd, 1); break; }
+          case 'zap': { const x0 = H.sx(f.x0), y0 = H.sy(f.y0) - lift(bl * 0.3), x1 = H.sx(f.x1), y1 = H.sy(f.y1) - lift(bl * 0.3); let px = x0, py = y0;
+            for (let i = 1; i <= 5; i++) { const q = i / 5, nx = lerp(x0, x1, q) + (i < 5 ? (rnd() - 0.5) * T * 0.5 : 0), ny = lerp(y0, y1, q) + (i < 5 ? (rnd() - 0.5) * T * 0.5 : 0); Q.beam(px, py, nx, ny, T * 0.09, col, a); Q.beam(px, py, nx, ny, T * 0.03, '#FFFFFF', a); px = nx; py = ny; } Q.glow(x1, y1, T * 0.5, col, 0.6 * a); break; }
+          case 'compass': { for (let i = 0; i < 4; i++) { const b = f.a + i * Math.PI / 2, rr = T * (0.4 + 0.9 * eo); beamQ(Q, 1191, X, Y - lift(bl * 0.3), X + Math.cos(b) * rr, Y - lift(bl * 0.3) + Math.sin(b) * rr * 0.85, T * 0.25, '#8AFFB0', a, 0.8, sd + i, 1); } break; }
+          case 'feather': case 'wisp': case 'star': { const m = f.m, tx = m ? H.sx(m.x) : X, ty = m ? H.sy(m.y) - lift(bl * 0.3) : Y, x0 = H.sx(f.x0), y0 = H.sy(f.y0) - T * 0.6, k = easeIO(u), px = lerp(x0, tx, k), py = lerp(y0, ty, k) - Math.sin(u * Math.PI) * T * 0.8;
+            Q.glow(px, py, T * 0.35, col, 0.8); Q.star(px, py, T * 0.3, 0.9, '#FFFFFF'); if (u > 0.85) Q.quad(1192, tx, ty, T * 0.6, 0, 0, T * 0.6, col, 1, (u - 0.85) / 0.15, sd, 6); break; }
+        }
+      }
+      // the blades' trails: a ribbon from the tip's recent path (the family's style; +10 refines it)
+      if (S.d && !S.hide && !low) for (const B of S.blades) { const n = B.trail.length; if (n < 3) continue; const L = bodyLen() * S.F.len * 0.85, rk = S.w ? S.w.k | 0 : 0, sty = S.F.id === 'cl' ? 1 : S.F.id === 'dd' ? 2 : S.F.id === 'sp' ? 3 : 0;
+        RB.x.length = RB.y.length = RB.h.length = RB.a.length = n;
+        for (let i = 0; i < n; i++) { const q = B.trail[i], k = i / (n - 1), tx = q.x + Math.cos(q.yaw) * Math.cos(q.pitch) * L, ty = q.y + Math.sin(q.yaw) * Math.cos(q.pitch) * L, tz = q.z + Math.sin(q.pitch) * L; RB.x[i] = H.sx(tx); RB.y[i] = H.sy(ty) - lift(tz); RB.h[i] = T * (S.d.s >= 5 ? 0.13 : 0.09) * (rk >= 10 ? 1.3 : 1) * Math.pow(Math.sin(Math.PI * Math.pow(k, 1.6)), 0.75); RB.a[i] = 0.75 * k * (g.t - q.t < 0.18 ? 1 : 0.5); }
+        ribbon(Q, n, S.d.look.l, sty + 0.5, T); }
+      S.gpuFx = true;
+    }
     function drawFx(c) {
-      if (!S.d && !S.fx.length && !S.projs.length) return;
+      const Qg = H.gq ? H.gq() : null; if (Qg) { try { drawFxGPU(c, Qg); return; } catch (e) { S.gpuFx = false; } } else S.gpuFx = false;
+      if (!S.d && !S.fx.length) return;
       const T = H.Tz(); c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
       for (const f of S.fx) {
         const u = cl01((g.t - f.t0) / f.life), a = 1 - u, X = f.x != null ? H.sx(f.x) : 0, Y = f.y != null ? H.sy(f.y) : 0;
@@ -398,14 +460,11 @@ const DunWeapon = (() => {
           if (f.kind === 'thorns') { c.globalAlpha = 0.8; for (let i = 0; i < 10; i++) { const b = i / 10 * TAU; c.beginPath(); c.moveTo(X + Math.cos(b) * R, Y + Math.sin(b) * R * 0.85); c.lineTo(X + Math.cos(b + 0.15) * R * 1.15, Y + Math.sin(b + 0.15) * R * 0.98); c.stroke(); } } }
         else if (f.kind === 'lane' || f.kind === 'wave' || f.kind === 'tether' || f.kind === 'beam' || f.kind === 'zap' || f.kind === 'ray') { const x0 = H.sx(f.x0), y0 = H.sy(f.y0), x1 = H.sx(f.x1), y1 = H.sy(f.y1); c.strokeStyle = f.col; c.globalAlpha = 0.7 * a; c.lineWidth = Math.max(2, (f.w || (f.kind === 'zap' || f.kind === 'ray' ? 0.12 : Wd)) * T * (f.kind === 'beam' ? 1 : 0.7) * (1 - 0.4 * u)); c.beginPath(); if (f.kind === 'zap') { c.moveTo(x0, y0); for (let i = 1; i < 6; i++) { const q = i / 6; c.lineTo(lerp(x0, x1, q) + (rnd() - 0.5) * T * 0.4, lerp(y0, y1, q) + (rnd() - 0.5) * T * 0.4); } c.lineTo(x1, y1); } else { c.moveTo(x0, y0); c.lineTo(x1, y1); } c.stroke(); if (f.kind === 'beam') { c.strokeStyle = '#FFFFFF'; c.globalAlpha = 0.8 * a; c.lineWidth = Math.max(1.5, Wd * T * 0.25); c.stroke(); } }
         else if (f.kind === 'compass') { c.strokeStyle = '#8AFFB0'; c.globalAlpha = 0.85 * a; c.lineWidth = T * 0.08; for (let i = 0; i < 4; i++) { const b = f.a + i * Math.PI / 2, r = T * (0.4 + 0.6 * easeO(u)); c.beginPath(); c.moveTo(X, Y); c.lineTo(X + Math.cos(b) * r, Y + Math.sin(b) * r * 0.85); c.stroke(); } }
+        else if (f.kind === 'laser') { const x0 = H.sx(f.x0), y0 = H.sy(f.y0) - bodyLen() * 0.5 * T * 0.835, x1 = H.sx(f.x1), y1 = H.sy(f.y1) - bodyLen() * 0.3 * T * 0.835; c.strokeStyle = f.col; c.globalAlpha = 0.8 * a; c.lineWidth = T * (f.fin ? 0.3 : 0.2); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = '#FFFFFF'; c.lineWidth = T * 0.07; c.stroke(); }
+        else if (f.kind === 'blast' || f.kind === 'hit') { const R = (f.R || 0.3) * T * (0.5 + 0.8 * easeO(u)); c.fillStyle = f.col; c.globalAlpha = 0.5 * a; c.beginPath(); c.arc(X, Y - T * 0.3, R, 0, TAU); c.fill(); }
+        else if (f.kind === 'charge') { const B = f.b; if (B && B.charge) { const bx = H.sx(B.x), by = H.sy(B.y) - B.z * T * 0.835; c.fillStyle = f.col; c.globalAlpha = 0.6 * u; c.beginPath(); c.arc(bx, by, T * 0.3 * (0.3 + u), 0, TAU); c.fill(); } }
         else if (f.kind === 'feather' || f.kind === 'wisp' || f.kind === 'star') { const m = f.m, tx = m ? H.sx(m.x) : X, ty = m ? H.sy(m.y) : Y, x0 = H.sx(f.x0), y0 = H.sy(f.y0) - T * 0.6, px = lerp(x0, tx, easeIO(u)), py = lerp(y0, ty, easeIO(u)) - Math.sin(u * Math.PI) * T * 0.8; c.fillStyle = f.col || accent(); c.globalAlpha = a * 0.9 + 0.1; c.beginPath(); c.arc(px, py, T * 0.12, 0, TAU); c.fill(); }
       }
-      // the Satellite's heavy rounds: 1.35x the standard round, the pet's element, the orb's accent in its core
-      for (const pr of S.projs) { const X = H.sx(pr.x), Y = H.sy(pr.y) - bodyLen() * 0.5 * T * 0.835, r = Math.max(3, pr.vis * T), col = H.elCol(pr.st.el), fin = pr.st.step === 3;
-        c.globalCompositeOperation = 'lighter'; c.strokeStyle = col; c.lineWidth = r * 1.1; c.globalAlpha = 0.35;
-        if (pr.trail.length > 1) { c.beginPath(); pr.trail.forEach(([x, y], i) => { const qx = H.sx(x), qy = H.sy(y) - bodyLen() * 0.5 * T * 0.835; if (i) c.lineTo(qx, qy); else c.moveTo(qx, qy); }); c.stroke(); }
-        c.globalAlpha = 0.5; c.fillStyle = col; c.beginPath(); c.arc(X, Y, r * (fin ? 2.1 : 1.6), 0, TAU); c.fill();
-        c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = accent(); c.strokeStyle = '#2B2433'; c.lineWidth = 1.5; c.beginPath(); c.arc(X, Y, r * (fin ? 1.25 : 1), 0, TAU); c.fill(); c.stroke(); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(X - r * 0.3, Y - r * 0.3, r * 0.35, 0, TAU); c.fill(); }
       c.restore();
     }
     /* the four combo pips beside the portrait (two ticks each for the Daggers; the Claymore's recovery beat dims its edge) */
@@ -420,7 +479,7 @@ const DunWeapon = (() => {
       c.restore();
     }
     /* encounter teardown: every pending effect and round cancelled */
-    function end() { S.evs.length = 0; S.projs.length = 0; S.fx.length = 0; S.fenceCtx = null; resetChain('end'); }
+    function end() { S.evs.length = 0; S.fx.length = 0; for (const B of S.blades) B.charge = null; S.fenceCtx = null; resetChain('end'); }
     return { onNormal, update, ents, drawEnt, drawFx, drawHud, end, reset: () => resetChain('swap'), equipFrom, S, TRAITS, get active() { return !!S.d && !S.hide; } };
   }
   return { create };

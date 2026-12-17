@@ -1002,6 +1002,52 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       A *= (1.0 - smoothstep(0.85, 1.0, r)) * v_c.a; gl_FragColor = vec4(min(c, vec3(1.0)) * A, A); return; }
     if (v_k < 1188.5) { float A = (1.0 - smoothstep(0.2, 1.0, r)) * 0.45 * v_c.a; gl_FragColor = vec4(vec3(0.02, 0.06, 0.16) * A, A); return; }
     gl_FragColor = vec4(0.0); return; }   /*</LV-FX v554 LA>*/
+  /*<WP-FX kinds 1190..1196 (v562 WP: 20b5 DunWeapon, the weapons' attack effects: one template per family, tinted by the weapon's light and the pet's
+     element). A standalone block before the chain (always returns); all added light; every edge feathered. 1190 a swing ribbon (Q.lstrip: uv.x its length in
+     units, uv.y across; v_q.x style (0 sword, 1 claymore, 2 dagger, 3 spear) + seed / 100, v_q.y the share along it, 0 the tail .. 1 the head): a white-hot
+     edge, the colour's body, streaks running along, embers for the claymore. 1191 a focused laser (uv.x -1 the muzzle .. 1 the impact; v_q.x power, v_q.y
+     seed, v_q.z flicker): a white core, a coloured sheath, energy rippling down it, a bright muzzle. 1192 a burst (v_q.x progress 0..1, v_q.y seed, v_q.z
+     rays): a flash, spiked rays and a ring front. 1193 a ground shock (v_q.x progress, v_q.y seed): a front, glowing cracks, settling dust light. 1194 a
+     charge (v_q.x charge 0..1, v_q.y seed): motes spiralling in, a growing core, an aperture ring. 1195 a crossed flash (v_q.x progress): two streaks in an
+     X and a glint. 1196 a thrust (uv.x -1 the pet .. 1 the point; v_q.x progress, v_q.y seed): a helix of light wrapping a piercing core, a point flare>*/
+  if (v_k > 1189.5 && v_k < 1196.5) { float tt = u_t; vec3 WH = vec3(1.0, 0.98, 0.94), L = vec3(0.0);
+    if (v_k < 1190.5) { float st = floor(v_q.x), sd = fract(v_q.x) * 100.0, al = clamp(v_q.y, 0.0, 1.0), y = u.y, ay = abs(y);
+      float wc = st > 0.5 && st < 1.5 ? 0.09 : st > 1.5 && st < 2.5 ? 0.025 : st > 2.5 ? 0.03 : 0.05;
+      float core = exp(-y * y / (wc * 1.8)), body = exp(-y * y / (st > 0.5 && st < 1.5 ? 0.85 : 0.55)), stk = pow(n2(vec2(v_uv.x * 2.2 - tt * 9.0 + sd, y * 5.0 + sd)), 3.0) * 1.6;
+      float head = smoothstep(0.7, 1.0, al), tail = smoothstep(0.0, 0.45, al) * (1.0 - smoothstep(0.88, 1.0, al)), fe = 1.0 - smoothstep(0.8, 1.0, ay);
+      L = (WH * core * (0.75 + 0.9 * head) + col * body * (0.8 + 0.45 * head) + col * stk * body * 0.8 + col * 0.18) * tail * fe;
+      if (st > 0.5 && st < 1.5) { float em = step(0.93, h1(floor(vec2(v_uv.x * 6.0 - tt * 4.0, y * 4.0) + sd))) * body; L += mix(col, vec3(1.0, 0.7, 0.3), 0.5) * em * 1.4 * tail; }
+      L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1191.5) { float pw = v_q.x, sd = v_q.y, x = u.x, y = u.y, ay = abs(y);
+      float cw = 0.004 + 0.016 * pw, core = exp(-y * y / cw), sheath = exp(-y * y / (0.05 + 0.1 * pw)), halo = exp(-y * y / 0.4) * 0.35;
+      float rip = 0.6 + 0.4 * sin(x * 38.0 - tt * 40.0 + sd), wob = n2(vec2(x * 7.0 - tt * 12.0, sd)) * 0.5 + 0.5, fl = 0.85 + 0.15 * sin(tt * 61.0 + sd) * v_q.z;
+      float ends = (1.0 - smoothstep(0.92, 1.0, x)) * smoothstep(-1.0, -0.94, x), muz = exp(-sq((x + 0.97) / 0.05)) * exp(-y * y / 0.3) * 1.4;
+      L = (WH * core * 1.4 + col * sheath * rip * 1.1 + col * halo * wob + mix(col, WH, 0.5) * muz) * ends * fl * (1.0 - smoothstep(0.8, 1.0, ay));
+      L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1192.5) { float pg = clamp(v_q.x, 0.0, 1.0), sd = v_q.y, nr = max(5.0, v_q.z), an = atan(u.y, u.x), eo = 1.0 - sq(1.0 - pg);
+      float flash = exp(-r * r / (0.02 + 0.12 * eo)) * (1.0 - pg) * 1.6, ray = pow(abs(sin(an * nr * 0.5 + sd)), 18.0) * (0.6 + 0.4 * n2(vec2(an * 3.0, sd))), rl = 0.25 + 0.75 * eo;
+      float rays = ray * smoothstep(rl, rl * 0.3, r) * (1.0 - pg), front = exp(-sq((r - 0.25 - 0.7 * eo) / (0.035 + 0.05 * pg))) * (1.0 - pg) * 0.9;
+      L = (WH * flash + mix(col, WH, 0.35) * rays * 1.3 + col * front) * (1.0 - smoothstep(0.88, 1.0, r));
+      L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1193.5) { float pg = clamp(v_q.x, 0.0, 1.0), sd = v_q.y, an = atan(u.y, u.x), eo = 1.0 - sq(1.0 - pg), fr = 0.15 + 0.8 * eo;
+      float front = exp(-sq((r - fr) / (0.04 + 0.06 * pg))) * (1.0 - pg), ck = abs(n2(vec2(an * 9.0 / 6.283 * 6.0 + sd, r * 3.0 + sd)) - 0.5), crack = (1.0 - smoothstep(0.0, 0.05, ck)) * step(r, fr) * (1.0 - pg * 0.8);
+      float glo = exp(-r * r / 0.12) * (1.0 - pg) * 0.8, dust = n2(u * 4.0 + sd + vec2(tt * 0.6, 0.0)) * smoothstep(fr, fr * 0.4, r) * (1.0 - pg) * 0.25;
+      L = (mix(col, WH, 0.4) * front * 1.2 + col * crack * 1.4 + WH * glo + col * dust) * (1.0 - smoothstep(0.9, 1.0, r));
+      L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1194.5) { float ch = clamp(v_q.x, 0.0, 1.0), sd = v_q.y, an = atan(u.y, u.x), sp = fract(r * 2.2 + an / 6.283 * 3.0 + tt * 2.5 * (0.5 + ch)), arm = exp(-sq((sp - 0.5) / 0.08));
+      float mot = step(0.9, h1(floor(vec2(an * 4.0 + tt * 3.0, r * 9.0 + tt * 8.0) + sd))) * smoothstep(1.0, 0.3, r), core = exp(-r * r / (0.008 + 0.06 * ch * ch)) * (0.4 + 1.2 * ch);
+      float ap = exp(-sq((r - (0.7 - 0.45 * ch)) / 0.03)) * 0.7;
+      L = (WH * core + col * arm * smoothstep(1.0, 0.15, r) * 0.6 * ch + col * mot * 0.9 + col * ap) * (1.0 - smoothstep(0.85, 1.0, r));
+      L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1195.5) { float pg = clamp(v_q.x, 0.0, 1.0), d1 = abs(u.x - u.y) * 0.7071, d2 = abs(u.x + u.y) * 0.7071, len = 1.0 - smoothstep(0.6, 1.0, r);
+      float s1 = exp(-d1 * d1 / (0.002 + 0.01 * pg)), s2 = exp(-d2 * d2 / (0.002 + 0.01 * pg)), gl2 = exp(-(d1 * d1 + 0.0) / 0.03) + exp(-d2 * d2 / 0.03), glint = exp(-r * r / 0.01) * 2.0;
+      L = (WH * (s1 + s2) * 1.2 + col * gl2 * 0.5 + WH * glint * (1.0 - pg)) * len * (1.0 - pg);
+      L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    { float pg = clamp(v_q.x, 0.0, 1.0), sd = v_q.y, x = u.x, y = u.y, hx = -1.0 + 2.0 * min(1.0, pg * 1.6), behind = smoothstep(hx - 1.6, hx, x) * step(x, hx + 0.02);
+      float ph = x * 9.0 - tt * 22.0 + sd, h1y = sin(ph) * 0.45, h2y = sin(ph + 3.1416) * 0.45, hel = (exp(-sq((y - h1y) / 0.12)) + exp(-sq((y - h2y) / 0.12))) * 1.3, core = exp(-y * y / 0.05) * 1.3 + exp(-y * y / 0.3) * 0.3;
+      float tip = exp(-sq((x - hx) / 0.07)) * exp(-y * y / 0.25) * 1.6, fade = 1.0 - pg * 0.7;
+      L = (col * hel * 0.8 * behind + WH * core * behind * 0.9 + mix(col, WH, 0.5) * tip) * fade * (1.0 - smoothstep(0.85, 1.0, abs(y)));
+      L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; } }   /*</WP-FX v562 WP>*/
   /*<TG-FX kinds 808..810 (v479 TG: 24c3-hub-ground-gl.js, Pocket Town's water, in the town's one ground pass under everything standing). A standalone block before the chain (always returns), separate ifs inside; every edge feathered.
      All light (added). 808 the river's light: ripples catching the sky, sun glints twinkling, flow streaks, foam lace breathing at the banks, caustics in the shallows. On a stretch of the river: uv.x along, uv.y across (+ south); v_q.x the stretch's middle along the river / 100 (px), v_q.y 1000 x (its half span across x 10) + its half length (px), v_q.z its half width to the feather (px) + 1000 x (its offset across + 500); the water's edge 6 px inside that; neighbouring stretches overlap by 8 px and cross-fade there (no seam).
      809 a ripple ring (uv the unit disc): v_q.x its age 0..1. 810 the sanctuary's runes breathing (uv the ring's ellipse, the runes at r 0.84): a soft band and eight glyph glows>*/

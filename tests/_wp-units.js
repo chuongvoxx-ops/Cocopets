@@ -1,6 +1,8 @@
 // (v561 WP) the weapons' acceptance checks that need no battle: the catalogue, the cadence and damage of every family against a
 // harness of the battle runtime (DunWeapon over dummies, no crits or mitigation), the signature traits named by the design, the
 // economy (rates, pity shared with the eggs, drops, transactions, the bag) and persistence (the migration, swaps, locks, the smith).
+// (v562 WP: the Satellite fires a charged focus laser on every other shot, coefficients doubled: 4 beams in 8 normals, 1,000 at S = 100; the
+// +20% example becomes 264 / 276 / 288 / 372 over eight normals)
 // usage: HTML=test.html node tests/_wp-units.js   (prints PASS/FAIL lines and a JSON of the measured numbers)
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path');
@@ -39,10 +41,10 @@ const path = require('path');
     const fam1 = { bs: 'BS02', cl: 'CL02', dd: 'DD01', sp: 'SP02', sa: 'SA02' }, cad = {}, dmg8 = {};
     for (const f in fam1) { const r = run(mk(fam1[f]), { noTraits: true }); cad[f] = r.dir.length; dmg8[f] = Math.round(r.dir.reduce((s, l) => s + l[1], 0)); }
     M.cadence = cad; M.damage8 = dmg8;
-    ok('cadence: 8 sword, 4 claymore, 16 dagger, 8 spear, 8 satellite hits', cad.bs === 8 && cad.cl === 4 && cad.dd === 16 && cad.sp === 8 && cad.sa === 8, cad);
+    ok('cadence: 8 sword, 4 claymore, 16 dagger, 8 spear, 4 satellite beams', cad.bs === 8 && cad.cl === 4 && cad.dd === 16 && cad.sp === 8 && cad.sa === 4, cad);
     /* ---- 3. damage: S = 100: 1040 / 1120 / 1120 / 1020 / 1000 ---- */
     ok('damage over 8 normals at S = 100', dmg8.bs === 1040 && dmg8.cl === 1120 && dmg8.dd === 1120 && dmg8.sp === 1020 && dmg8.sa === 1000, dmg8);
-    { const r = run(mk('SA02'), { noTraits: true, Sa: 120, N: 4 }); const v = r.dir.map(l => Math.round(l[1])); M.amp20 = v; ok('amplified example: 132, 138, 144, 186 (A = 20%)', v.join() === '132,138,144,186' && 480 + v.reduce((a, b) => a + b, 0) === 1080, v); }
+    { const r = run(mk('SA02'), { noTraits: true, Sa: 120, N: 8 }); const v = r.dir.map(l => Math.round(l[1])); M.amp20 = v; ok('amplified example (focus laser): 264, 276, 288, 372 over eight normals (A = 20%)', v.join() === '264,276,288,372', v); }
     // a strong attack spawns no weapon step (only committed normals advance it): the runtime has no other entry point
     { const h = harness(); const D = window.DunWeapon.create(Object.assign(h.H, { wep: () => mk('BS01'), noTraits: true })); D.update(1 / 60); ok('no weapon step without a normal', D.S.stats.steps === 0 && D.S.k === 0); }
     // the idle reset: more than max(1.5 s, 2.5 T) without a normal
@@ -61,7 +63,7 @@ const path = require('path');
     { const r = run(mk('CL09'), { boss: true, N: 8, immortal: true }); const mf = r.wlog.filter(l => l[0] === 'sec' && l[1] === 'moonfall'); ok('Balmung: one delayed 2.40 S impact', mf.length === 1 && Math.abs(mf[0][3] - 240) < 1e-6, mf.length); }
     { const r = run(mk('DD09'), { N: 4, immortal: true }); const e = r.wlog.filter(l => l[0] === 'sec' && l[1] === 'echo'); ok('Chronos & Kairos: at most eight echoes', e.length > 0 && e.length <= 8, e.length); }
     { const h0 = { mons: [[1.6, 0]] }; const r = run(mk('SP09'), Object.assign(h0, { N: 4, immortal: true })); const hz = r.wlog.filter(l => l[0] === 'sec' && l[1] === 'horizon'); ok('Longinus: two crossing hits on the target at the crossing', hz.length === 2 && hz[0][2] === hz[1][2], hz.length); }
-    { const r = run(mk('SA10'), { boss: true, N: 4, immortal: true }); const s = r.wlog.filter(l => l[0] === 'sec' && l[1] === 'star'); ok('Orion: three stars on a lone target', s.length === 3, s.length); }
+    { const r = run(mk('SA10'), { boss: true, N: 8, immortal: true }); const s = r.wlog.filter(l => l[0] === 'sec' && l[1] === 'star'); ok('Orion: three stars on a lone target', s.length === 3, s.length); }
     { const r = run(mk('BS10'), { boss: true, N: 4, immortal: true }); const s = r.wlog.filter(l => l[0] === 'sec' && l[1] === 'feather'); ok('Excalibur: seven feathers into a lone boss', s.length === 7, s.length); }
     { const r = run(mk('CL10'), { N: 8, immortal: true }); const s = r.wlog.filter(l => l[0] === 'sec' && l[1] === 'toll'); ok('Requiem: three tolls in a full chain (shots 1, 3, 5, 7)', s.length === 3, s.length); }
     { const r = run(mk('BS09'), { N: 8, immortal: true }); ok('no extra combo steps from traits', r.D.S.stats.steps === 8); }
@@ -71,7 +73,7 @@ const path = require('path');
     { let bad = [], fired = 0; W.DEFS.forEach(d => { try { const r = run(mk(d.id), { N: 8, immortal: true, mons: [[1.6, 0], [2.0, 0.5], [2.1, -0.5], [2.6, 0.1], [1.3, 0.6]] }); if (r.D.S.stats.trait > 0) fired++; } catch (e) { bad.push(d.id + ':' + e.message); } }); M.traitsFired = fired; ok('every signature runs against a group', !bad.length, bad.concat([fired])); }
     /* ---- 5. the economy ---- */
     const seeded = s => { let x = s >>> 0; return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296); };
-    { W.RNG.f = seeded(11); const n = 200000, c = { 3: 0, 4: 0, 5: 0, 6: 0 }; for (let i = 0; i < n; i++) c[W.rollStars('summon')]++; const pct = s => Math.round(c[s] / n * 1000) / 10; M.summonRates = [pct(3), pct(4), pct(5), pct(6)]; ok('summon base rates 45/35/15/5', Math.abs(pct(3) - 45) < 0.5 && Math.abs(pct(4) - 35) < 0.5 && Math.abs(pct(5) - 15) < 0.4 && Math.abs(pct(6) - 5) < 0.2, M.summonRates); }
+    { W.RNG.f = seeded(11); const n = 200000, c = { 3: 0, 4: 0, 5: 0, 6: 0 }; for (let i = 0; i < n; i++) c[W.rollStars('summon')]++; const pct = s => Math.round(c[s] / n * 1000) / 10; M.summonRates = [pct(3), pct(4), pct(5), pct(6)]; ok('summon base rates 50/35/10/5 (v562: the user\'s 10% five-star, 5% six-star)', Math.abs(pct(3) - 50) < 0.5 && Math.abs(pct(4) - 35) < 0.5 && Math.abs(pct(5) - 10) < 0.4 && Math.abs(pct(6) - 5) < 0.2, M.summonRates); }
     { W.RNG.f = seeded(12); let six = 0; for (let i = 0; i < 100000; i++) { if (W.drop('boss').d && W.BY_ID[W.drop('boss').d].s >= 6) six++; if (W.BY_ID[W.drop('clear').d].s >= 6) six++; } ok('no six-star from any drop', six === 0); }
     { W.RNG.f = seeded(13); const n = 100000, f = {}, per = {}; for (let i = 0; i < n; i++) { const d = W.pick(6); f[d.f] = (f[d.f] || 0) + 1; per[d.id] = (per[d.id] || 0) + 1; } ok('six-stars: each family a fifth, each item a tenth', Object.values(f).every(v => Math.abs(v / n - 0.2) < 0.01) && Object.keys(per).length === 10 && Object.values(per).every(v => Math.abs(v / n - 0.1) < 0.01), per); }
     { W.RNG.f = seeded(14); let tot = 0; const runs = 20000; for (let i = 0; i < runs; i++) { let k = 0; for (let b = 0; b < 3; b++) if (W.bossRoll()) k++; tot += k + 1; } M.threeBossClear = Math.round(tot / runs * 1000) / 1000; ok('a three-boss clear averages 1.6 weapons', Math.abs(tot / runs - 1.6) < 0.02, M.threeBossClear); }
@@ -101,7 +103,7 @@ const path = require('path');
       const before = 1.2; const s1 = P.sanitize(JSON.parse(JSON.stringify(o))); const ser = JSON.parse(JSON.stringify(s1)); delete ser.room; const s2 = P.sanitize(ser);
       const ring1 = s1.accs.find(a => a.u === 'aring001'), ring2 = s2.accs.find(a => a.u === 'aring001');
       ok('migration: the old Ring Power is the pet\'s legacy minimum', s1.wepLeg === before && s2.wepLeg === before, [s1.wepLeg, s2.wepLeg]);
-      ok('migration: the ring keeps its other bonus and gains HP, no Power', ring1 && !ring1.s.atk && ring1.s.hp > 0 && ring1.s.crit === 0.05 && JSON.stringify(ring1.s) === JSON.stringify(ring2.s), ring1 && ring1.s);
+      ok('migration: the ring keeps its other bonus and gains defence, no Power (v562)', ring1 && !ring1.s.atk && !ring1.s.hp && ring1.s.def > 0 && ring1.s.crit === 0.05 && JSON.stringify(ring1.s) === JSON.stringify(ring2.s), ring1 && ring1.s);
       ok('migration: no weapon granted, nothing duplicated on a second load', s1.weps.length === (o.weps || []).length && s2.weps.length === s1.weps.length && s2.accs.length === 2);
       // the offensive bonus before (the ring) and after (the legacy minimum): the same Power
       const keep = st.wepLeg, keepW = st.wep; st.wepLeg = before; st.wep = null; const after = P.dun.petCombat(st).atk, base = P.dun.petCombat(Object.assign({}, st, { wepLeg: 0 })).atk; st.wepLeg = keep; st.wep = keepW;

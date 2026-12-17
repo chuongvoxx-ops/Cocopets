@@ -169,9 +169,9 @@ const WEAPON_GL = (() => {
   function build(def) {
     if (MESH[def.id]) return MESH[def.id];
     const t0 = nowMs(), fn = ITEM[def.id], parts = ITEM[def.id + '_parts'] || [];
-    const one = s => { const B = GLM.builder(1); if (fn) fn(B, def, s); else if (def.f === 'bs') swordBase(B, def, {}); else if (def.f === 'cl') clayBase(B, def, {}); else if (def.f === 'dd') daggerBase(B, def, {}, s ? SB2 : SB); else if (def.f === 'sp') spearBase(B, def, {}); else orbBase(B, def, {}); return B.done(); };
+    const one = s => { const B = GLM.builder(0.72);   /* (v562 WP: battle detail: round segments x0.72, ~30% fewer triangles) */ if (fn) fn(B, def, s); else if (def.f === 'bs') swordBase(B, def, {}); else if (def.f === 'cl') clayBase(B, def, {}); else if (def.f === 'dd') daggerBase(B, def, {}, s ? SB2 : SB); else if (def.f === 'sp') spearBase(B, def, {}); else orbBase(B, def, {}); return B.done(); };
     const body = def.f === 'dd' ? [one(0), one(1)] : [one(0)];
-    const P = parts.map(p => { const B = GLM.builder(1); p.build(B); return { mesh: B.done(), at: p.at }; });
+    const P = parts.map(p => { const B = GLM.builder(0.72); p.build(B); return { mesh: B.done(), at: p.at }; });
     const out = { body, parts: P, pal: palette(def.look), ms: nowMs() - t0, tris: body.concat(P.map(p => p.mesh)).reduce((s, m) => s + m.ntri, 0) };
     STATS.built++; STATS.buildMs += out.ms;
     return (MESH[def.id] = out);
@@ -186,7 +186,7 @@ const WEAPON_GL = (() => {
   }
   /* ================= posing ================= */
   const LK = nrm([-0.55, 0.42, 0.75]), SBW = nrm([-0.5, -0.72, 0.55]), LR = nrm([0.62, -0.62, 0.48]), PXW = [1, 0, 0], PYW = [0, SE, -CE], UPW = [0, 0, 1];
-  const OUTC = [0.03, 0.02, 0.04], GLCAP = 900, STATS = { ms: 0, n: 0, built: 0, buildMs: 0, items: 0, calls: 0, tris: 0 };
+  const OUTC = [0.03, 0.02, 0.04], GLCAP = 360, STATS = { ms: 0, n: 0, built: 0, buildMs: 0, items: 0, calls: 0, tris: 0 };
   /* the blade's frame in the world (x right, y down the screen, z up) from yaw (heading on the floor), pitch (up from the floor) and
      roll (about its own length): columns x (along it), y (across its width), z (through its thickness) */
   function frame(yaw, pitch, roll, sat) {
@@ -218,12 +218,13 @@ const WEAPON_GL = (() => {
   function draw(c, items) {
     if (!items || !items.length || !usable()) return false;
     try {
-      const m = c.getTransform(), dev0 = Math.max(0.25, Math.hypot(m.a, m.b));
+      const m = c.getTransform(), dev0 = Math.min(2, Math.max(0.25, Math.hypot(m.a, m.b))), vw = c.canvas.width / (m.a || 1), vh = c.canvas.height / (m.d || 1), vx0 = -m.e / (m.a || 1), vy0 = -m.f / (m.d || 1);   /* (v562 WP: at most 2x pixels a blade: light on a phone's GPU) */
       for (const q of items) {
         const M = build(q.def), k = q.k, s = q.len, X0 = q.X, Y0 = q.Y - q.z * k * CE;
         PI = 0; const IT = []; itemsOf(q, M, 0, 0, 0, s, IT);
         // its screen box: the blade's reach round its centre
         const ext = (q.def.f === 'sa' ? 0.75 : 1.25) * s * k + 6, bx0 = X0 - ext, by0 = Y0 - ext, bw = ext * 2, bh = ext * 2;
+        if (bx0 > vx0 + vw || by0 > vy0 + vh || bx0 + bw < vx0 || by0 + bh < vy0) continue;   // (off the screen: no pass)
         const soft = GLM.soft && !flag('__WP_GLHQ'), dev = dev0 * (soft ? 0.5 : 1); let W = Math.ceil(bw * dev), H = Math.ceil(bh * dev); const sc = Math.min(1, GLCAP / Math.max(W, H)); W = Math.max(2, Math.ceil(W * sc)); H = Math.max(2, Math.ceil(H * sc));
         // world units of the pass are tiles: T are the parts' offsets from the blade's centre (z already folded into Y0)
         const S = { px: PXW, py: PYW, pd: PDW, cl: [2 * k / bw, 2 * (X0 - bx0) / bw - 1, -2 * k / bh, 1 - 2 * (Y0 - by0) / bh], v: PDW, lk: LK, ls: SBW, lr: LR, up: UPW, low: lowFx(), t: (q.t || 0) % 1000,

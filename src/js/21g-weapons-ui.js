@@ -42,23 +42,9 @@ function wepPaint2D(def, S) {
   if (def.s >= 6) { c.globalCompositeOperation = 'lighter'; glow(72 * k, 26 * k, 14 * k, '#FFFFFF', 0.8); c.globalCompositeOperation = 'source-over'; }
   try { return (WP_ART[key] = cv.toDataURL('image/png')); } catch (e) { return ''; }
 }
-/* the menu picture: the 3D model's still where WebGL is ready (snapshots are made a few at a time, so a long list never stalls),
-   else the 2D painting */
-const WP_SNAPQ = []; let wpSnapT = 0;
-function wepArtSrc(def, S) {
-  const G = typeof WEAPON_GL !== 'undefined' ? WEAPON_GL : null, key = def.id + '|' + S;
-  if (G && G.snapCache && G.snapCache[key]) return G.snapCache[key];
-  if (G && typeof GLM !== 'undefined' && !(st && st.lowFx)) { if (!WP_SNAPQ.some(q => q[0] === def && q[1] === S)) WP_SNAPQ.push([def, S]); if (!wpSnapT) wpSnapT = setTimeout(wepSnapPump, 30); }
-  return wepPaint2D(def, S);
-}
-function wepSnapPump() {
-  wpSnapT = 0; const G = typeof WEAPON_GL !== 'undefined' ? WEAPON_GL : null; if (!G || !WP_SNAPQ.length) return;
-  if (!GLM.ready()) { wpSnapT = setTimeout(wepSnapPump, 400); return; }
-  const t0 = performance.now();
-  while (WP_SNAPQ.length && performance.now() - t0 < 24) { const [def, S] = WP_SNAPQ.shift(), url = G.snapshot(def, S); if (url) { (G.snapCache || (G.snapCache = {}))[def.id + '|' + S] = url; document.querySelectorAll(`img[data-wpart="${def.id}|${S}"]`).forEach(im => { im.src = url; }); } }
-  if (WP_SNAPQ.length) wpSnapT = setTimeout(wepSnapPump, 60);
-}
-const wepArtHTML = (def, S, cls) => `<img class="wp-art${cls ? ' ' + cls : ''}" data-wpart="${def.id}|${S}" src="${wepArtSrc(def, S)}" alt="" width="${S}" height="${S}" draggable="false">`;
+/* (v562 WP) the menu picture: the user's concept art for this weapon (03d WEP_ART), else the 2D painting */
+function wepArtSrc(def, S) { return (typeof WEP_ART !== 'undefined' && WEP_ART[def.id]) || wepPaint2D(def, S); }
+const wepArtHTML = (def, S, cls) => `<img class="wp-art${cls ? ' ' + cls : ''}" src="${wepArtSrc(def, S)}" alt="" width="${S}" height="${S}" draggable="false" decoding="async">`;
 const wepStars = s => `<span class="stars s${s} wp-stars" aria-label="${s} stars">${'★'.repeat(s)}</span>`;
 /* ---------------- the Weapon slot (Pets & Team) ---------------- */
 function wepRowHTML(p) {
@@ -136,7 +122,7 @@ function wepSummonSVG() { const D = WEP_DEFS.filter(d => d.s === 6); return `<di
 function openWepSummon() {
   const cr = st.crystals || 0, room = wepRoom(), P = WEP_CFG.price, hist = (st.wpHist || []).slice(-12).reverse();
   openSheet('summon', `<p class="eyebrow">Summon</p><h2 class="title" id="sheetTitle">Weapon summon</h2>${summonTabsHTML()}
-    <div class="gift-hero">${wepSummonSVG()}</div>
+    <div class="gift-hero wp-gh">${wepSummonSVG()}</div>
     <p class="note">Spend crystals on weapons for your pets: five families, fifty weapons, from three to six stars. You have <b>${fmtNum(cr)}</b> crystals and room for <b>${room}</b> more weapon${room === 1 ? '' : 's'}.</p>
     <div class="packs egg-buy">
       <button class="pack" type="button" data-wp="wsum" data-n="10"${cr < P.ten || room < P.n ? ' aria-disabled="true"' : ''}>${ICON.sword}<b>10 weapons</b><span class="mono">${fmtNum(P.ten)} crystals</span></button>
@@ -156,7 +142,7 @@ function doWepSummon(n) {
   const r = wepSummon(n, tx); if (!r.ok) { sfx.wrong(); toast(r.why === 'room' ? 'The weapon bag is full.' : 'Not enough crystals.', 2600); return; }
   closeSheet(); saveLocalNow(); updateHud();
   const items = r.list.map(w => ({ kind: 'weapon', w, stars: wepDef(w).s }));
-  playGiftCeremony(items, { mode: 'summon', title: n > 1 ? 'Tap the orbits!' : 'Tap the orbit!', sub: r.sure ? `${n} weapons · a ★6 weapon is guaranteed!` : `${n} weapon${n > 1 ? 's' : ''} · 45% ★3 · 35% ★4 · 15% ★5 · 5% ★6`, box: wepSummonSVG() });
+  playGiftCeremony(items, { mode: 'summon', title: n > 1 ? 'Tap the orbits!' : 'Tap the orbit!', sub: r.sure ? `${n} weapons · a ★6 weapon is guaranteed!` : `${n} weapon${n > 1 ? 's' : ''} · 50% ★3 · 35% ★4 · 10% ★5 · 5% ★6`, box: wepSummonSVG() });
 }
 /* the reveal's tile for a weapon (22-gift giftTile) */
 function wepGiftTile(it) { const d = wepDef(it.w); return { r: PET_STAR_R[d.s], html: `<span class="gw-item gw-wep s${d.s}">${wepArtHTML(d, 96)}${starsHTML(d.s)}<b>${esc(WEP_MARKS[it.w.m].name)}</b></span>`, sub: `${d.name} · ${d.tn}` }; }
@@ -172,7 +158,7 @@ function renderSmith() {
     const d = wepDef(w), who = wepOwner(w.u), cost = wepCostNext(w), max = (w.k | 0) >= WEP_CFG.maxRank, nxt = Object.assign({}, w, { k: Math.min(WEP_CFG.maxRank, (w.k | 0) + 1) });
     const tot0 = who ? wepAmp(who) : null, tot1 = who ? Math.max(who.wepLeg || 0, wepAmpOf(nxt)) : null;
     body = `<div class="wp-smith">
-      <div class="wp-prev"><canvas class="wp-prev-cv" width="240" height="240" data-wpprev="${d.id}" aria-label="${esc(d.name)}, turning"></canvas>${wepStars(d.s)}<b class="wp-prev-k">${wepRankText(w)}</b></div>
+      <div class="wp-prev s${d.s}${w.k >= 5 ? ' lit' : ''}${w.k >= WEP_CFG.maxRank ? ' max' : ''}">${wepArtHTML(d, 224, 'wp-prev-art')}${wepStars(d.s)}<b class="wp-prev-k">${wepRankText(w)}</b></div>
       <div class="cd-copy"><p class="eyebrow">${esc(WEP_FAM[d.f].name)} · ${esc(WEP_MARKS[w.m].name)} mark</p><h3>${esc(d.name)} ${wepRankText(w)}</h3>
         <ul class="ad-cmp"><li><span>Amplification</span><b>+${wepPct(wepAmpOf(w))}</b>${max ? '' : `<i>→</i><b class="up">+${wepPct(wepAmpOf(nxt))}</b>`}</li>
           ${who ? `<li><span>${esc(who.name)}'s total</span><b>+${wepPct(tot0)}</b>${max ? '' : `<i>→</i><b class="${tot1 > tot0 ? 'up' : ''}">+${wepPct(tot1)}</b>`}</li>${who.wepLeg > 0 && who.wepLeg >= wepAmpOf(nxt) ? `<li class="wp-legline">${esc(who.name)}'s legacy minimum (+${wepPct(who.wepLeg)}) is still higher, so its total stays.</li>` : ''}` : '<li class="wp-legline">Nobody carries it: equip it on Pets &amp; Team.</li>'}</ul>
@@ -185,15 +171,7 @@ function renderSmith() {
     <div class="shop-wallet"><span>${ICON.coin}${fmtNum(st.coins)}</span><span>${ICON.crystal}${fmtNum(st.crystals || 0)}</span></div>${body}${list}`);
   wepPrevStart();
 }
-function wepPrevStart() {
-  cancelAnimationFrame(wpPrevRAF); const cv = sheetEl.querySelector('canvas[data-wpprev]'); if (!cv) return;
-  const d = WEP_BY_ID[cv.dataset.wpprev], c = cv.getContext('2d'), t0 = performance.now(); let gl = typeof WEAPON_GL !== 'undefined';
-  const fallback = WP_ART[d.id + '|240'] || wepPaint2D(d, 240), im = new Image(); im.src = fallback;
-  const frame = () => { if (!cv.isConnected || sheetKind !== 'wsmith') return; const t = (performance.now() - t0) / 1000;
-    if (!(gl && WEAPON_GL.preview(c, d, t, { glow: 0.25 + 0.25 * Math.sin(t * 2) }))) { gl = false; c.clearRect(0, 0, 240, 240); c.save(); c.translate(120, 120); c.scale(Math.cos(t * 0.8) * 0.15 + 0.95, 1); c.rotate(Math.sin(t * 0.6) * 0.08); if (im.complete) c.drawImage(im, -120, -120); c.restore(); }
-    wpPrevRAF = requestAnimationFrame(frame); };
-  wpPrevRAF = requestAnimationFrame(frame);
-}
+function wepPrevStart() { cancelAnimationFrame(wpPrevRAF); }
 function wepDoUpgrade(u) {
   const r = wepUpgrade(u);
   if (!r.ok) { sfx.wrong(); toast(r.why === 'coins' ? `Not enough coins: ${fmtNum(r.need)} needed.` : r.why === 'max' ? 'Already at the maximum rank.' : 'That weapon is gone.', 2600); renderSmith(); return; }
@@ -223,7 +201,7 @@ function wepTrainRun(cv, w, P, group) {
   const sum = { pet: 0, wep: 0, trait: 0 }, el = K.kit.normal.el, col = (ELEMENTS[el] || ELEMENTS.spark).color, cam = { x: 5.6, y: 4 }, shots = [];
   const Hh = { me, g, mons, pet: () => P, los: () => true, solidAt: () => false, part: () => {}, ring: () => {}, sparks: () => {}, text: () => {}, shake: () => {}, sfx, vehOn: () => false, fd: () => null, shotSpeed: () => 11 * (K.AB.speed || 1), elCol: () => col,
     hitMon: (m, dmg, o) => { m.flash = 0.12; if (o && o.src === 'weapon') { /* (the runtime splits weapon and signature itself) */ } return dmg; }, sx: x => (x - cam.x) * TS + W / 2, sy: y => (y - cam.y) * TS + H / 2, Tz: () => TS, size: () => 1.0 };
-  Hh.wep = () => w; const R = DunWeapon.create(Hh); R.equipFrom(P);
+  let Qt = null; Hh.gq = () => Qt; Hh.wep = () => w; const R = DunWeapon.create(Hh); R.equipFrom(P);
   // the pet's own normal: its total (all its projectiles) and the representative projectile S x (1 + A)
   const base = ST.atk * (K.kit.normal.mult || 1), NK = { n_twin: [0.5, 2], n_volley: [0.37, 3], n_spread: [0.45, K.AB.count || 3], n_lance: [1.1, K.AB.count || 1], n_seeker: [0.75, K.AB.count || 1], n_wave: [0.55, 2], n_burst: [0.16, K.AB.count || 6], n_chain: [1, 1], n_orbit: [0.7, 1], n_bouncer: [0.7, 2], n_boomerang: [1, K.AB.count || 1], n_shard: [1, 1], firedart: [0.42, 1], icicle: [0.95, 1], leafblade: [0.6, 2], sparkzap: [0.9, 1], bubblebomb: [0.9, 1], shadowclaw: [1.25, 1], prismlaser: [0.6, 1], starboom: [0.72, 3], comet: [2, 1] }[K.kit.normal.key] || [1, 1];
   const Sa = base * NK[0], T = Math.max(0.3, 0.32 * (K.AB.rate || 1)) * 1.5; let n = 0, nextT = 0.4, last = performance.now(), id = 0;
@@ -236,7 +214,7 @@ function wepTrainRun(cv, w, P, group) {
       else if (e[2]) { try { R.drawEnt(c, e[1]); } catch (err) {} }
       else { const m = e[1], X = Hh.sx(m.x), Y = Hh.sy(m.y); c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(X, Y, 12, 4, 0, 0, 7); c.fill(); c.fillStyle = m.flash > 0 ? '#FFFFFF' : '#D9B872'; c.strokeStyle = '#2B2433'; c.lineWidth = 2; c.beginPath(); c.ellipse(X, Y - 16, 10, 15, 0, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#8A6A32'; c.fillRect(X - 2, Y - 2, 4, 4); } }
     c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = col; for (const s of shots) { const X = Hh.sx(me.x + Math.cos(s.a) * s.t * 11), Y = Hh.sy(me.y + Math.sin(s.a) * s.t * 11) - 18; c.beginPath(); c.arc(X, Y, 4, 0, 7); c.fill(); } c.restore();
-    R.drawFx(c);
+    { const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; let ok = false; try { if (F && F.usable()) { Qt = F.begin(c, null); R.drawFx(c); F.flush(c); ok = true; } } catch (e) {} Qt = null; if (!ok) R.drawFx(c); }   // (v562 WP: the effects on the GPU, as in battle)
     const S2 = R.S.stats, set = (k, v) => { const el2 = sheetEl.querySelector(`[data-wpt="${k}"]`); if (el2) el2.textContent = fmtNum(Math.round(v)); };
     set('pet', sum.pet); set('wep', S2.wep); set('trait', S2.trait);
   };

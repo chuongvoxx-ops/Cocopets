@@ -25,7 +25,8 @@ const WEP_CFG = {
   costK: { 3: 1, 4: 2, 5: 3, 6: 4 },   // the smith's cost factor: the next rank costs 100 x rank x factor coins
   costBase: 100,
   scrap: { 3: 60, 4: 150, 5: 400, 6: 1000 },   // coins for salvaging (plus half the coins spent upgrading it)
-  rates: { summon: [45, 35, 15, 5], boss: [55, 35, 10, 0], clear: [55, 35, 10, 0] },
+  rates: { summon: [50, 35, 10, 5],   // (v562 WP, the user: 10% five-star, 5% six-star)
+           boss: [55, 35, 10, 0], clear: [55, 35, 10, 0] },
   bossChance: 0.2,
   price: { ten: 1000, one: 120, n: 10 },   // the egg summon's prices (22-gift SUMMON_COST / SUMMON_ONE)
   /* the orbit: about 1.25 body radii out, tilted 15 degrees, one turn in about 3 s */
@@ -43,8 +44,11 @@ const WEP_FAM = {
     rhythm: 'Two cuts on every shot: eight cuts in a chain, the last pair crossing in an X.', shape: 'Each blade cuts one enemy; the second redirects once if the first target fell.' },
   sp: { id: 'sp', name: 'Spear', many: 'Spears', steps: [['Low sweep', [1.1]], ['Straight thrust', [1.2]], ['Reverse sweep', [1.3]], ['Piercing lunge', [1.5]]], at: [0.3], caps: [3, 3, 3, 5], every: 1, len: 1.8, perN: 1.275,
     rhythm: 'One step on every shot: sweep, thrust, sweep, then a piercing lunge.', shape: 'Sweeps of 150° (radius 1.65 W); thrusts down a 0.8 W lane, 1 W (then 2 W) past the target.' },
-  sa: { id: 'sa', name: 'Satellite', many: 'Satellites', steps: [['Pulse', [1.1]], ['Compressed pulse', [1.15]], ['Core shot', [1.2]], ['Nova shell', [1.55]]], at: [0], caps: [1, 1, 1, 1], every: 1, len: 0.5, perN: 1.25,
-    rhythm: 'One heavy round from the orb on every shot, the fourth a nova shell.', shape: 'A real projectile beside the pet\'s own: one direct impact per round.' },
+  /* (v562 WP) the user: "its attack could be more like focus lasers, like slow but focus and explosive": the orb charges and fires a focused beam on
+     every other shot (1, 3, 5, 7, as the Claymore), its blast striking round the first enemy the beam meets; the coefficients doubled, so its
+     sustained damage on one target stays 1.25 S per normal */
+  sa: { id: 'sa', name: 'Satellite', many: 'Satellites', steps: [['Focus beam', [2.2]], ['Compressed beam', [2.3]], ['Core lance', [2.4]], ['Nova burst', [3.1]]], at: [0.6], caps: [3, 3, 3, 5], every: 2, len: 0.5, perN: 1.25,
+    rhythm: 'Charges and fires a focused laser on every other shot (1, 3, 5, 7); the fourth beam ends in a nova burst.', shape: 'A beam to the first enemy in its line, exploding there: radius 0.9 W (the nova 1.4 W).' },
 };
 const WEP_FAM_ORDER = ['bs', 'cl', 'dd', 'sp', 'sa'];
 const WEP_MARKS = {
@@ -102,11 +106,11 @@ const WEP_DEFS = [
   { id: 'SP09', f: 'sp', s: 6, name: 'Longinus', model: 'An emerald world turns inside two intersecting compass blades.', tn: 'Four Horizons', tt: 'Four compass points open where step 4 first connects. Two perpendicular lanes (6 W long, 0.9 W wide) fire through that centre, one along the thrust, for 0.55 S to up to five enemies each. Enemies at the crossing take both.', look: { b: '#3EC87A', e: '#C8FFD8', g: '#E8C25A', h: '#2E8A5A', a: '#7AFF9A', l: '#8AFFB0', head: 'compass', shaft: 'jade' } },
   { id: 'SP10', f: 'sp', s: 6, name: 'Gungnir', model: 'A white star floats ahead of a midnight lance engraved with constellations.', tn: 'True North', tt: 'Step 2 pins a star to its first victim. If it is alive and within reach when step 4 lands, a second lance runs from the impact through it for 1.20 S to up to four enemies along a 1 W lane.', look: { b: '#E8ECF6', e: '#FFFFFF', g: '#D8DCE8', h: '#1E2A6A', a: '#FFFFFF', l: '#C8D8FF', head: 'trident', shaft: 'midnight' } },
   // ---- Satellites ----
-  { id: 'SA01', f: 'sa', s: 3, name: 'Brass Sentry', model: 'A little wooden sphere with a riveted brass cap and a spring-loaded lens.', tn: 'Snap Shot', tt: 'Launch the first heavy round 25% faster with unchanged reach.', look: { b: '#8A4A2E', e: '#C87A4A', g: '#D8A84A', h: '#5A2E1E', a: '#3ED8C8', l: '#7AF0E0', orb: 'sentry' } },
-  { id: 'SA02', f: 'sa', s: 3, name: 'Pearl Lens', model: 'A glass bubble with a fish-shaped brass pupil.', tn: 'Pop', tt: 'The fourth shell deals 0.15 S splash to up to two other enemies within 1 W.', look: { b: '#DCEEFF', e: '#FFFFFF', g: '#E0B860', h: '#F4F0F0', a: '#5AA8E8', l: '#BFE8FF', orb: 'bubble' } },
+  { id: 'SA01', f: 'sa', s: 3, name: 'Brass Sentry', model: 'A little wooden sphere with a riveted brass cap and a spring-loaded lens.', tn: 'Snap Shot', tt: 'Charges its first beam of each chain 25% faster.', look: { b: '#8A4A2E', e: '#C87A4A', g: '#D8A84A', h: '#5A2E1E', a: '#3ED8C8', l: '#7AF0E0', orb: 'sentry' } },
+  { id: 'SA02', f: 'sa', s: 3, name: 'Pearl Lens', model: 'A glass bubble with a fish-shaped brass pupil.', tn: 'Pop', tt: 'The nova burst splashes 0.15 S to up to two other enemies within 1 W.', look: { b: '#DCEEFF', e: '#FFFFFF', g: '#E0B860', h: '#F4F0F0', a: '#5AA8E8', l: '#BFE8FF', orb: 'bubble' } },
   { id: 'SA03', f: 'sa', s: 4, name: 'Amber Prism', model: 'A honey-gold orb with hexagonal shutters and two tiny antennae.', tn: 'Royal Jelly', tt: 'If shots 1 and 2 struck the same enemy, shot 3 deals +20% direct damage to it.', look: { b: '#FFA42A', e: '#FFE08A', g: '#C8862E', h: '#8A4A1A', a: '#FFD24A', l: '#FFC24A', orb: 'hive' } },
   { id: 'SA04', f: 'sa', s: 4, name: 'Tempest', model: 'A tiny storm cloud spins inside a silver weather globe.', tn: 'Forked Flash', tt: 'Shot 4 arcs to one additional enemy within 2 W for 0.40 S.', look: { b: '#5A3AA8', e: '#C8B0FF', g: '#C8CCD8', h: '#8A8EA0', a: '#B07AFF', l: '#C89AFF', orb: 'storm' } },
-  { id: 'SA05', f: 'sa', s: 4, name: 'Ice Comet', model: 'A faceted blue core trails a short fan of ice-glass fins.', tn: 'Long Tail', tt: 'Any heavy round travelling at least 0.65 R before impact deals +8% direct damage.', look: { b: '#8AC8FF', e: '#FFFFFF', g: '#C8D8F0', h: '#5A7AB8', a: '#5AB0FF', l: '#9AD8FF', orb: 'comet' } },
+  { id: 'SA05', f: 'sa', s: 4, name: 'Ice Comet', model: 'A faceted blue core trails a short fan of ice-glass fins.', tn: 'Long Tail', tt: 'Any beam reaching at least 0.65 R before it strikes deals +8% direct damage.', look: { b: '#8AC8FF', e: '#FFFFFF', g: '#C8D8F0', h: '#5A7AB8', a: '#5AB0FF', l: '#9AD8FF', orb: 'comet' } },
   { id: 'SA06', f: 'sa', s: 5, name: 'Nautilus', model: 'A copper diving bell with a rotating porthole and pearl ballast.', tn: 'Depth Charge', tt: 'Shot 4 lodges a pearl at its contact point. After 0.40 s it bursts for 0.55 S in a 1.75 W disc, up to four enemies.', look: { b: '#A8582E', e: '#E09A5A', g: '#E0B04A', h: '#F2EEE8', a: '#3ED8D0', l: '#6AFFF0', orb: 'diving' } },
   { id: 'SA07', f: 'sa', s: 5, name: 'Overdrive', model: 'A tiny three-piston reactor with bright amber circuits.', tn: 'Hot Circuit', tt: 'Shots 1–3 each light one piston on impact. Each lit piston adds 14% direct damage to shot 4. The exhaust ports open when it hits.', look: { b: '#3A3A42', e: '#8A8A96', g: '#6A6A74', h: '#2A2A30', a: '#FF9A2A', l: '#FFB04A', orb: 'reactor' } },
   { id: 'SA08', f: 'sa', s: 5, name: 'Kepler', model: 'An ivory observatory dome with a long folding telescope.', tn: 'Parallax', tt: 'Shots 2 and 4 refract on impact: up to two other enemies within 2.5 W take 0.30 S each, or one 0.25 S ray focuses on the victim if alone.', look: { b: '#F1EADA', e: '#FFF8E8', g: '#E0B860', h: '#1E2A6A', a: '#FFE08A', l: '#FFE6A8', orb: 'observatory' } },
@@ -235,6 +239,8 @@ function linkWeps(s) {
 /* the Ring's Power, as it was before v561: the HP a ring gets instead (the necklace's band at the same rarity and the same place
    in it), so no ring is left without a main bonus */
 function ringAtkToHp(r, v) { const A = ACC_MAIN.atk[r] || ACC_MAIN.atk[0], H = ACC_MAIN.hp[r] || ACC_MAIN.hp[0], u = clamp((v - A[0]) / Math.max(1e-6, A[1] - A[0]), 0, 1); return Math.round((H[0] + (H[1] - H[0]) * u) * 1000) / 1000; }
+/* (v562 WP) a ring's defence from its old main bonus (from: 'atk' before v561, 'hp' in v561): the same rarity and the same place in its band */
+function ringToDef(r, from, v) { const A = (ACC_MAIN[from] || ACC_MAIN.atk)[r] || ACC_MAIN.atk[0], D = ACC_MAIN.def[r] || ACC_MAIN.def[0], u = clamp((v - A[0]) / Math.max(1e-6, A[1] - A[0]), 0, 1); return Math.round((D[0] + (D[1] - D[0]) * u) * 1000) / 1000; }
 /* (v561 WP) the one-time migration, on the raw save o (before sanitize keeps it): every pet's old universal attack bonus (the Ring
    it wore: its Power) is captured as that pet's legacy minimum, then every ring's Power becomes HP. The original save is kept in
    this browser (pocket-pet-prewep-v1) so it stays recoverable. Runs once (o.wepV); a reload of a migrated save changes nothing */
@@ -245,8 +251,8 @@ function migrateWeapons(o) {
   const accs = Array.isArray(o.accs) ? o.accs : [], byU = new Map(accs.filter(a => a && typeof a.u === 'string').map(a => [a.u, a]));
   const pets = [o].concat(Array.isArray(o.others) ? o.others : []);
   pets.forEach(p => { if (!p || typeof p !== 'object') return; const ring = p.acc && typeof p.acc === 'object' && p.acc.ring ? byU.get(p.acc.ring) : null; const v = ring && ring.t === 'ring' && ring.s ? numOr(ring.s.atk, 0, 0, 5) : 0; p.wepLeg = v > 0 ? Math.round(v * 1000) / 1000 : 0; });
-  accs.forEach(a => { if (!a || a.t !== 'ring' || !a.s || typeof a.s !== 'object') return; const v = numOr(a.s.atk, 0, 0, 5); delete a.s.atk; if (!(a.s.hp > 0)) a.s.hp = ringAtkToHp(Math.round(numOr(a.r, 0, 0, 5)), v || ACC_MAIN.atk[Math.round(numOr(a.r, 0, 0, 5))][0]); });
+  accs.forEach(a => { if (!a || a.t !== 'ring' || !a.s || typeof a.s !== 'object') return; const rr = Math.round(numOr(a.r, 0, 0, 5)), v = numOr(a.s.atk, 0, 0, 5); delete a.s.atk; if (!(a.s.def > 0)) a.s.def = ringToDef(rr, 'atk', v || ACC_MAIN.atk[rr][0]); });   // (v562 WP: the ring's Power becomes defence)
   o.wepV = WEP_V; o.weps = Array.isArray(o.weps) ? o.weps : []; o.wpity = o.wpity | 0;
   return true;
 }
-if (typeof self !== 'undefined') self.WEAPONS = { CFG: WEP_CFG, FAM: WEP_FAM, DEFS: WEP_DEFS, BY_ID: WEP_BY_ID, MARKS: WEP_MARKS, ampOf: wepAmpOf, amp: wepAmp, of: wepOf, owner: wepOwner, costNext: wepCostNext, rollStars: wepRollStars, pick: wepPick, newW: wepNew, tenPity, bank: wepBank, equip: wepEquip, lock: wepLock, upgrade: wepUpgrade, salvage: wepSalvage, summon: wepSummon, summonRoll: wepSummonRoll, drop: wepDrop, bossRoll: wepBossRoll, runRewards: wepRunRewards, clean: cleanWeps, link: linkWeps, migrate: migrateWeapons, ringAtkToHp, RNG: WEP_RNG, room: wepRoom };
+if (typeof self !== 'undefined') self.WEAPONS = { CFG: WEP_CFG, FAM: WEP_FAM, DEFS: WEP_DEFS, BY_ID: WEP_BY_ID, MARKS: WEP_MARKS, ampOf: wepAmpOf, amp: wepAmp, of: wepOf, owner: wepOwner, costNext: wepCostNext, rollStars: wepRollStars, pick: wepPick, newW: wepNew, tenPity, bank: wepBank, equip: wepEquip, lock: wepLock, upgrade: wepUpgrade, salvage: wepSalvage, summon: wepSummon, summonRoll: wepSummonRoll, drop: wepDrop, bossRoll: wepBossRoll, runRewards: wepRunRewards, clean: cleanWeps, link: linkWeps, migrate: migrateWeapons, ringAtkToHp, ringToDef, RNG: WEP_RNG, room: wepRoom };
