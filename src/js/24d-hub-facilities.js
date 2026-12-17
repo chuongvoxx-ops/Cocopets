@@ -191,7 +191,7 @@ const HubFacilities = (() => {
     const rows = UPGRADES.map(u => { const got = !!h.up[u.id]; return `<div class="shop-row"><span class="shop-ic">${I(u.id === 'greenhouse' ? 'sprout' : u.id === 'dojo' ? 'sword' : u.id === 'shrine' ? 'crystal' : u.id === 'porch' ? 'house' : 'wrench')}</span><span class="shop-copy"><b>${E(u.name)}</b><small>${E(u.desc)}</small></span><span class="shop-buy">${got ? '<span class="mc-state done">Built</span>' : `<button class="btn small${canPay(u.cost) ? ' primary' : ''}" type="button" data-hub="up" data-k="${u.id}"${canPay(u.cost) ? '' : ' aria-disabled="true"'}>${costText(u.cost)}</button>`}</span></div>`; }).join('');
     sheet('hub-work', `<p class="eyebrow">Workshop</p><h2 class="title" id="sheetTitle">Workshop</h2>
       <div class="shop-wallet"><span>${I('coin')}${num(st.coins)}</span><span>${I('crystal')}${num(st.crystals || 0)}</span><span>${I('pearl')}${num(st.pearls || 0)}</span></div>
-      <div class="evo-actions"><button class="btn primary" type="button" data-hub="decor">${I('brush')}Decorate the house</button><button class="btn" type="button" data-hub="mansion">${I('mansion')}Rooms and building</button></div>
+      <div class="evo-actions"><button class="btn primary" type="button" data-hub="decor">${I('brush')}Decorate the house</button><button class="btn" type="button" data-hub="mansion">${I('mansion')}Rooms and building</button><button class="btn" type="button" data-wp="smith">${I('wrench')}Weaponsmith</button></div>
       <h3 class="sec">Town upgrades</h3>
       <p class="note">Built once, kept for good. The greenhouse speeds the farm; the rest change their building.</p>
       <div class="shop-list">${rows}</div>`);
@@ -212,7 +212,7 @@ const HubFacilities = (() => {
     const h = hub();
     sheet('hub-dojo', `<p class="eyebrow">Training Grounds${h.up.dojo ? ' · expanded' : ''}</p><h2 class="title" id="sheetTitle">Dojo</h2>
       <p class="note">Train the party: pick who fights, feed them for levels, equip accessories. Skills are the ability cards each pet carries into the Tower.</p>
-      <div class="evo-actions"><button class="btn primary" type="button" data-hub="go" data-k="team">${I('team')}Training</button><button class="btn" type="button" data-hub="go" data-k="cards">${I('cards')}Skills</button></div>`);
+      <div class="evo-actions"><button class="btn primary" type="button" data-hub="go" data-k="team">${I('team')}Training</button><button class="btn" type="button" data-hub="go" data-k="cards">${I('cards')}Skills</button>${typeof wepOf === 'function' && wepOf(st) ? `<button class="btn" type="button" data-wp="train" data-u="${wepOf(st).u}">${I('sword')}Weapon practice</button>` : ''}</div>`);   // (v561 WP: a full weapon chain against the dummies, 21g)
   }
   function openAltar() {
     sheet('hub-altar', `<p class="eyebrow">Elemental Sanctuary</p><h2 class="title" id="sheetTitle">The altar</h2>
@@ -334,6 +334,8 @@ const HubFacilities = (() => {
     door('riftgate', 70, 'gate', () => 'To the Rifts', () => go('rift'));
     // (v480 SY) the Armoury forges accessories (21e-armoury.js); the Science building releases pets onto Blank Cards (21f-science.js)
     door('armoury', 64, 'hammer', () => 'Armoury: forge', () => overlay(() => call(() => openArmoury())));
+    // (v561 WP) the Weaponsmith: the glowing anvil beside the workshop (its prop in the layout); upgrade weapons, preview them on the training ground
+    { const an = (HUB.props || []).find(p => p.kind === 'anvil'); if (an) P.push({ id: 'anvil', x: an.x, y: an.y + 26, r: 62, lv: lvAt(an.x, an.y), icon: 'hammer', prompt: () => 'Weaponsmith', open: () => overlay(() => call(() => openSmith())) }); }
     door('science', 64, 'gem', () => 'Science building', () => overlay(() => call(() => openScience())));
     // the townsfolk: at their stall's door, or where they stand
     NPCS.forEach(n => { const b = n.at && building(n.at), at = b ? doorOf(b) : npcPos(n); P.push({ id: 'npc-' + n.id, x: at.x, y: at.y + (b ? 0 : 10), r: 70, lv: lvAt(at.x, at.y), icon: n.act.length ? (n.act[0][0] === 'tower' ? 'gate' : 'coin') : 'star', prompt: () => `Talk to ${n.name}`, open: () => talk(n) }); });

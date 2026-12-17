@@ -85,9 +85,11 @@ function petCombat(p) {
   const sm = 1 + 0.22 * (stage - 1);   // evolving makes every ability stronger
   const f = formOf(p), AB = applyAbOv(petAbility(f, p.dna.seed), p);
   const dna = clamp(AB.power - 0.18 * (stage - 1), 0.95, 1.15);
-  // regen is the MP earned per hit of the normal attack (HP and MP never refill on their own). Accessories add to all four
-  const A = accStats(p), base = { hp: Math.round(80 + 12 * L + 25 * (stage - 1)), mp: Math.round(60 + 6 * L + 10 * (stage - 1)), regen: r1(1 + 0.03 * L), atk: r1((8 + 1.6 * L) * sm * dna) };
-  return { L, stage, sm, hp: Math.round(base.hp * (1 + (A.hp || 0))), mp: Math.round(base.mp * (1 + (A.mp || 0))), regen: r1(base.regen * (1 + (A.regen || 0))), atk: r1(base.atk * (1 + (A.atk || 0))), need: dunXpNeed(L), base, acc: A };
+  // regen is the MP earned per hit of the normal attack (HP and MP never refill on their own). Accessories add to HP, MP and
+  // regen; v561 WP: attack power comes from the weapon slot (wepAmp, 03c: the weapon's amplification or the pet's legacy minimum,
+  // the greater, never both), applied once here so every attack the stat drives carries it
+  const A = accStats(p), W = typeof wepAmp === 'function' ? wepAmp(p) : 0, base = { hp: Math.round(80 + 12 * L + 25 * (stage - 1)), mp: Math.round(60 + 6 * L + 10 * (stage - 1)), regen: r1(1 + 0.03 * L), atk: r1((8 + 1.6 * L) * sm * dna) };
+  return { L, stage, sm, hp: Math.round(base.hp * (1 + (A.hp || 0))), mp: Math.round(base.mp * (1 + (A.mp || 0))), regen: r1(base.regen * (1 + (A.regen || 0))), atk: r1(base.atk * (1 + W)), need: dunXpNeed(L), base, acc: A, wamp: W };
 }
 /* one ability, ready for the Tower: own ones come from the pet's body, cards from the collection */
 /* the extra Strong attacks a pet learns on its own: two more of its kind, chosen from its seed */

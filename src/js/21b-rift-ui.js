@@ -150,6 +150,7 @@ function riftFinish(win, msg, data) {
        the mini-games' whole bond level per play gone, a third of a bond level for the party (was a sixth), as a Tower floor */
     if (!last) { st.crystals = (st.crystals || 0) + CRYSTALS_PER_STAGE; lines.push([ICON.crystal, `+${CRYSTALS_PER_STAGE} crystals`]); }
     lines.push(...bankGems(gemsWon));
+    if (typeof wepRewardLines === 'function') lines.push(...wepRewardLines(R.kind === 'boss' ? 1 : 0, last));   // v561 WP: each boss stage a 20% weapon; the whole rift cleared (its last stage) one more
     const team = partyPets(); team.forEach(p => addBondTo(p, Math.round(bondLevelOf(p) / 3))); lines.push([ICON.heart, '+1/3 bond level for the party']);
   } else { addXP(3); lines.push([ICON.heart, '+3 bond for trying']); }
   saveSoon(); updateHud();
@@ -194,7 +195,8 @@ function gateFinish(win, msg, data) {
     /* v480 MG: a gate pays its own Anima's gemstone (what its Ascension costs) every clear, a Starstone the first time (and
        now and then after), and a third of a bond level for the party */
     lines.push(...bankGems((data.gems || []).concat(gemDrops('gate', { gem: A.gem, first: firstTime }))));
-    partyPets().forEach(p => addBondTo(p, Math.round(bondLevelOf(p) / 3))); lines.push([ICON.heart, '+1/3 bond level for the party']); }
+    partyPets().forEach(p => addBondTo(p, Math.round(bondLevelOf(p) / 3))); lines.push([ICON.heart, '+1/3 bond level for the party']);
+    if (typeof wepRewardLines === 'function') lines.push(...wepRewardLines(1, true)); }   // v561 WP: the gate's boss (20%) and the cleared gate
   else lines.push([ICON.heart, 'Retry any time: nothing is lost']);
   saveSoon(); updateHud();
   setTimeout(() => {

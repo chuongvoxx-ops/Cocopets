@@ -78,6 +78,7 @@ function renderTeam() {
       <div class="dp-slots">${SLOTS.map(sl => teamSlotHTML(sl, K.kit[sl])).join('')}${animaChip('data-go="team-anima"')}</div>
       <p class="note tm-anote">The Animas answer the whole party, whoever leads: tap to bind them.</p>
       ${accRowHTML(P, { go: 'team-acc' })}
+      ${typeof wepRowHTML === 'function' ? wepRowHTML(P) : ''}
       <p class="note dp-sig"><b>Signature: ${esc(K.AB.twistName)}.</b> ${esc(K.AB.twistDesc)}</p>
       <h3 class="sec tm-sec">Feed ${esc(P.name)}</h3>
       ${teamFeedHTML(P)}

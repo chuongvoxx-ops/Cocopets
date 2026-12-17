@@ -76,13 +76,13 @@ function buyGift(how) {
 const giftWrap = $('#giftWrap'), gwBox = $('#gwBox'), gwItems = $('#gwItems'), gwActions = $('#gwActions');
 let giftItems = null, giftStage = 0, giftT = 0;
 const PET_STAR_R = { 3: 'common', 4: 'epic', 5: 'legend', 6: 'legend' };
-const giftBest = items => items.map(i => i.kind === 'card' ? CARDS[i.id].r : i.kind === 'pet' ? PET_STAR_R[i.stars] : 'common').sort((a, b) => R_ORDER.indexOf(b) - R_ORDER.indexOf(a))[0] || 'common';
+const giftBest = items => items.map(i => i.kind === 'card' ? CARDS[i.id].r : i.kind === 'pet' || i.kind === 'weapon' ? PET_STAR_R[i.stars] : 'common').sort((a, b) => R_ORDER.indexOf(b) - R_ORDER.indexOf(a))[0] || 'common';
 let giftMode = 'box', giftTwinMsg = false;   // (v460 META: the first twins' message, shown by this reveal)
 function playGiftCeremony(items, o) {
   o = o || {}; giftItems = items; giftStage = 1; giftMode = o.mode || 'box'; giftTwinMsg = !!o.twinMsg;
   { const m = $('#gwTwinMsg'); if (m) m.remove(); } giftWrap.dataset.twins = items.some(i => i.twin) ? '1' : '';
   const best = giftBest(items);
-  giftWrap.dataset.best = best; giftWrap.dataset.mode = giftMode; giftWrap.dataset.gold = items.some(i => i.kind === 'pet' && i.stars >= 6) ? '1' : ''; giftWrap.style.setProperty('--gc', CARD_R[best].c);
+  giftWrap.dataset.best = best; giftWrap.dataset.mode = giftMode; giftWrap.dataset.gold = items.some(i => (i.kind === 'pet' || i.kind === 'weapon') && i.stars >= 6) ? '1' : ''; giftWrap.style.setProperty('--gc', CARD_R[best].c);
   $('#gwTitle').textContent = o.title || 'Tap the box!';
   $('#gwSub').textContent = o.sub || `${fmtNum(GIFT_CRYSTALS)} crystals, 3 cards, 3 gemstones, a bundle and an energy drink`;
   gwBox.innerHTML = o.box || treasureSVG({ closed: true }); gwBox.hidden = false; gwBox.className = 'gw-box idle';
@@ -114,6 +114,7 @@ function openGiftBox() {
   }, reduceMotion ? 50 : 800);
 }
 function giftTile(it) {
+  if (it.kind === 'weapon') return wepGiftTile(it);   // v561 WP
   if (it.kind === 'card') return { r: CARDS[it.id].r, html: abilityCardHTML(cardAbility(it.id, it.lv), { isNew: it.isNew, up: it.up, maxed: it.maxed }), sub: it.maxed ? `Max level: +${it.coins} coins` : it.isNew ? 'New card!' : `Level up to Lv ${it.lv}` };
   if (it.kind === 'crystals') return { r: 'crystals', html: `<span class="gw-item gw-crystals">${ICON.crystal}<b>+${fmtNum(it.n)}</b></span>`, sub: 'Crystals' };
   if (it.kind === 'pet') return { r: PET_STAR_R[it.stars], html: `<span class="gw-item gw-pet s${it.stars}">${petSVG(it.form, { frame: 'fit', eyes: 'happy', mouth: 'smile' })}${starsHTML(it.stars)}</span>`, sub: it.name };
@@ -128,22 +129,22 @@ function revealGifts() {
   gwBox.hidden = true;
   const best = giftBest(giftItems);
   const pets = giftMode === 'summon';
-  const gold = giftItems.some(i => i.kind === 'pet' && i.stars >= 6);
+  const gold = giftItems.some(i => (i.kind === 'pet' || i.kind === 'weapon') && i.stars >= 6), weps = giftItems.length && giftItems.every(i => i.kind === 'weapon');   // (v561 WP: a weapon summon)
   const twins = giftItems.filter(i => i.twin === 'a').length;   // v460 META: twin pairs
-  $('#gwTitle').textContent = pets ? (twins ? (twins > 1 ? `${twins} SETS OF SIX-STAR TWINS!` : 'SIX-STAR TWINS!') : gold ? 'A SIX-STAR LEGENDARY!' : best === 'legend' ? 'A FIVE-STAR PET!' : best === 'epic' ? 'A four-star pet!' : 'New pets!') : best === 'legend' ? 'LEGENDARY!' : best === 'epic' ? 'An epic haul!' : 'Your treasure!';
-  $('#gwSub').textContent = pets ? (twins ? `Two six-star Legendaries from one egg${twins > 1 ? ', more than once' : ''}. They have moved into your house` : 'They have moved into your house') : 'Tap Collect to keep them all';
+  $('#gwTitle').textContent = weps ? (gold ? 'A SIX-STAR WEAPON!' : best === 'legend' ? 'A FIVE-STAR WEAPON!' : best === 'epic' ? 'A four-star weapon!' : 'New weapons!') : pets ? (twins ? (twins > 1 ? `${twins} SETS OF SIX-STAR TWINS!` : 'SIX-STAR TWINS!') : gold ? 'A SIX-STAR LEGENDARY!' : best === 'legend' ? 'A FIVE-STAR PET!' : best === 'epic' ? 'A four-star pet!' : 'New pets!') : best === 'legend' ? 'LEGENDARY!' : best === 'epic' ? 'An epic haul!' : 'Your treasure!';
+  $('#gwSub').textContent = weps ? 'They are in your weapon bag: equip them on Pets & Team' : pets ? (twins ? `Two six-star Legendaries from one egg${twins > 1 ? ', more than once' : ''}. They have moved into your house` : 'They have moved into your house') : 'Tap Collect to keep them all';
   if (giftTwinMsg) { const m = document.createElement('p'); m.id = 'gwTwinMsg'; m.className = 'gw-twinmsg'; m.textContent = TWIN_MSG; $('#gwSub').after(m); giftTwinMsg = false; if (st && st.twinIntro === 1) { st.twinIntro = 2; saveSoon(); } }
   const step = reduceMotion ? 0.02 : 0.2;
   // (a twin pair is one wide tile: both pets side by side under one "Twins" ribbon)
   const shown = []; giftItems.forEach((it, i) => { if (it.twin === 'b' && shown.length && shown[shown.length - 1][0].twin === 'a') shown[shown.length - 1].push(it); else shown.push([it]); });
   gwItems.innerHTML = shown.map((grp, i) => {
     if (grp.length === 2) { const fr = grp.map(it => giftTile(it).html).join(''); return `<div class="gw-tile k-pet k-twins r-legend" style="--d:${(i * step).toFixed(2)}s"><div class="gw-flip"><div class="gw-back">${ICON.egg}</div><div class="gw-front"><span class="gw-twin-pair">${fr}</span><b class="gw-twin-rib">Twins</b></div></div><small>${esc(grp[0].name)} &amp; ${esc(grp[1].name)}${grp[1].owed ? ' · the twin waits for room in your house' : ''}</small></div>`; }
-    const it = grp[0], t = giftTile(it); return `<div class="gw-tile k-${it.kind} r-${t.r}" style="--d:${(i * step).toFixed(2)}s"><div class="gw-flip"><div class="gw-back">${it.kind === 'pet' ? ICON.egg : ICON.gift}</div><div class="gw-front">${t.html}</div></div><small>${esc(t.sub)}</small></div>`; }).join('');
+    const it = grp[0], t = giftTile(it); return `<div class="gw-tile k-${it.kind} r-${t.r}" style="--d:${(i * step).toFixed(2)}s"><div class="gw-flip"><div class="gw-back">${it.kind === 'pet' ? ICON.egg : it.kind === 'weapon' ? '<span class="wp-orbit-back"><i></i><i></i></span>' : ICON.gift}</div><div class="gw-front">${t.html}</div></div><small>${esc(t.sub)}</small></div>`; }).join('');
   gwItems.hidden = false;
   shown.forEach((grp, i) => setTimeout(() => {
     if (giftStage < 2) return;
-    const it = grp[0], r = it.kind === 'card' ? CARDS[it.id].r : it.kind === 'pet' ? PET_STAR_R[it.stars] : '';
-    if (it.kind === 'pet' && it.stars >= 6) { sfx.fanfare(); setTimeout(() => sfx.fanfare(), 380); if (grp.length > 1) setTimeout(() => sfx.fanfare(), 760); giftConfetti(grp.length > 1 ? 120 : 80, true); buzz([60, 40, 90]); }
+    const it = grp[0], r = it.kind === 'card' ? CARDS[it.id].r : it.kind === 'pet' || it.kind === 'weapon' ? PET_STAR_R[it.stars] : '';
+    if ((it.kind === 'pet' || it.kind === 'weapon') && it.stars >= 6) { sfx.fanfare(); setTimeout(() => sfx.fanfare(), 380); if (grp.length > 1) setTimeout(() => sfx.fanfare(), 760); giftConfetti(grp.length > 1 ? 120 : 80, true); buzz([60, 40, 90]); }
     else if (r === 'legend') { sfx.fanfare(); giftConfetti(40, true); buzz(60); }
     else if (r === 'epic') sfx.sparkle();
     else sfx.blip();
@@ -190,8 +191,9 @@ function summonOddsHTML() {
 }
 function openSummon() {
   const room = MAX_PETS - petCount(), cr = st.crystals || 0, free = (st.freeTen || 0) > 0;
+  summonTab = 'eggs';
   openSheet('summon', `
-    <p class="eyebrow">Summon</p><h2 class="title" id="sheetTitle">Egg summon</h2>
+    <p class="eyebrow">Summon</p><h2 class="title" id="sheetTitle">Egg summon</h2>${summonTabsHTML() /* v561 WP: Eggs | Weapons (21g) */}
     <div class="gift-hero">${eggsSVG()}</div>
     <p class="note">Spend crystals on mystery eggs. Each hatches a one-of-a-kind pet with its own star rank, element and abilities. You have <b>${fmtNum(cr)}</b> crystals and room for <b>${room}</b> more pet${room === 1 ? '' : 's'}.</p>
     <div class="packs egg-buy">

@@ -2011,3 +2011,63 @@ body.in-map .outside-btn,body.in-mansion .outside-btn,body.home-mode .outside-bt
 .gw-twin-rib{position:absolute;left:50%;top:-9px;transform:translateX(-50%);padding:2px 10px;border-radius:999px;border:2px solid #2B2433;background:linear-gradient(180deg,#FFF6C8,#FFC93C);color:#2B2433;font-family:var(--f-display);font-weight:400;font-size:12px;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 2px 0 #2B2433,0 0 14px rgba(255,201,60,.9);white-space:nowrap}
 .gw-twinmsg{margin:8px auto 0;max-width:320px;padding:8px 14px;border-radius:14px;background:rgba(255,227,122,.16);border:2px solid #FFE37A;color:#FFF6D0;font-weight:800;font-size:14px;line-height:1.3;text-align:center;animation:gw-in .5s cubic-bezier(.3,1.5,.5,1) both}
 @media (max-width:370px){.hub-tab{font-size:12.5px;gap:4px}.hub-tab svg{width:17px;height:17px}}
+/* ---- (v561 WP) weapons: the slot, the bag, the summon tab and reveal, the Weaponsmith and its training ground ---- */
+.wp-art{display:block;width:100%;height:auto;image-rendering:auto;pointer-events:none}
+.wp-row{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:center;margin:2px 0 8px}
+.wp-row .aslot{width:104px}
+.wp-row .as-art{width:64px;height:64px;display:block}
+.wp-ghost svg{width:40px;height:40px;opacity:.45}
+.wp-row-copy p{margin:2px 0}
+.wp-amp b{font-family:var(--f-display);font-weight:400;font-size:17px}
+.wp-leg,.wp-legline{font-size:12px;opacity:.8}
+.wp-legline{list-style:none;padding:2px 0}
+.wp-slot.s6{box-shadow:0 0 14px color-mix(in srgb,var(--rc) 55%,transparent)}
+.wp-filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.wp-filters .chip svg{width:13px;height:13px;vertical-align:-2px;margin-right:3px}
+.wp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin:8px 0 12px}
+.wp-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:0;padding:4px 2px 4px;border-radius:14px;border:2px solid color-mix(in srgb,var(--rc,#fff) 65%,transparent);background:linear-gradient(170deg,color-mix(in srgb,var(--rc,#2B2433) 28%,rgba(0,0,0,.22)) 0,rgba(0,0,0,.3) 100%);color:inherit;cursor:pointer;min-width:0}
+.wp-tile.on{outline:3px solid #FFE37A;outline-offset:1px}
+.wp-tile.s6{box-shadow:0 0 12px color-mix(in srgb,var(--rc) 60%,transparent)}
+.wp-tile .wp-art{width:64px;height:64px}
+.wp-t-k{position:absolute;top:3px;left:5px;font:800 11px/1 var(--f-body,sans-serif);color:#fff;text-shadow:0 1px 2px #000}
+.wp-t-lock{position:absolute;top:3px;right:4px;width:13px;height:13px;color:#fff}
+.wp-t-lock svg{width:13px;height:13px}
+.wp-t-who{position:absolute;bottom:18px;right:4px;width:17px;height:17px;border-radius:50%;background:#FFE37A;color:#2B2433;font:800 10px/17px var(--f-body,sans-serif);text-align:center}
+.wp-tile .as-new{position:absolute;top:-5px;right:-5px}
+.wp-stars{font-size:10px;letter-spacing:-1px}
+.wp-detail .ad-art{width:132px;height:132px}
+.wp-detail .ad-art .wp-art{width:132px;height:132px}
+.wp-detail .ad-lines li{font-size:13px;line-height:1.35}
+.wp-model{margin:0 0 6px;font-size:12.5px;opacity:.8;font-style:italic}
+.wp-acts{flex-wrap:wrap;gap:6px}
+.btn.danger{background:#E0344F;color:#fff}
+.wp-pool{font-size:12.5px;line-height:1.45;margin:4px 0}
+.wp-sumtabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wp-sumtabs svg{width:18px;height:18px}
+.wp-hero{position:relative;width:220px;height:150px;margin:0 auto}
+.wp-hero-i{position:absolute;width:84px;height:84px;animation:wpFloat 3.2s ease-in-out infinite}
+.wp-hero-i.i0{left:8px;top:40px}.wp-hero-i.i1{left:68px;top:4px;animation-delay:-.8s}.wp-hero-i.i2{left:128px;top:40px;animation-delay:-1.6s}.wp-hero-i.i3{left:68px;top:66px;animation-delay:-2.4s}
+.wp-orbit{position:absolute;left:20px;top:48px;width:180px;height:60px;border:2px solid rgba(255,228,140,.55);border-radius:50%;transform:rotate(-12deg);box-shadow:0 0 18px rgba(255,214,120,.35)}
+@keyframes wpFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.gw-wep{background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.9) 0,color-mix(in srgb,var(--gc,#fff) 35%,#2B2433) 100%)}
+.gw-wep .wp-art{width:70%;height:auto}
+.gw-wep.s6{box-shadow:0 0 22px rgba(255,111,216,.7)}
+.wp-orbit-back{position:relative;display:block;width:60%;aspect-ratio:1;margin:auto}
+.wp-orbit-back i{position:absolute;inset:0;border:3px solid rgba(255,236,170,.85);border-radius:50%;animation:wpSpin 1.4s linear infinite}
+.wp-orbit-back i:nth-child(2){inset:22%;border-color:rgba(160,220,255,.9);animation-duration:.9s;animation-direction:reverse}
+.wp-orbit-back i::after{content:'';position:absolute;top:-6px;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#FFF2B8;box-shadow:0 0 10px #FFE37A}
+@keyframes wpSpin{to{transform:rotate(360deg)}}
+.wp-smith{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:12px;align-items:start;margin:8px 0}
+@media (max-width:520px){.wp-smith{grid-template-columns:1fr}}
+.wp-prev{position:relative;border-radius:18px;background:radial-gradient(circle at 50% 45%,#3A3050 0,#14101F 100%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.08);text-align:center;padding-bottom:6px}
+.wp-prev-cv{display:block;width:100%;max-width:240px;height:auto;margin:0 auto;aspect-ratio:1}
+.wp-prev-k{position:absolute;top:8px;left:12px;font-family:var(--f-display);font-weight:400;font-size:20px;color:#FFE37A}
+.wp-cost{font-size:14px}
+.wp-cost svg{width:15px;height:15px;vertical-align:-2px}
+.wp-train{border-radius:16px;overflow:hidden;background:#2A2238;margin:8px 0}
+.wp-train-cv{display:block;width:100%;height:auto}
+.wp-split li b{font-family:var(--f-display);font-weight:400}
+.ar-card .rewards .wp-art.rw{flex:none;width:32px;height:32px}
+@media (prefers-reduced-motion: reduce){.wp-hero-i,.wp-orbit-back i{animation:none}}
+.wp-detail .ad-lines li{font-weight:500}
+.wp-detail .ad-lines li.main{font-weight:800}
