@@ -1281,6 +1281,61 @@ void main() {
     jC+=CY*smoothstep(1.2,3.0,jG)*0.7+CY*jDE*2.0+WH*jDE*jDE;
     gl_FragColor=vec4(vec3(tone(jC.r),tone(jC.g),tone(jC.b))*uAlpha,uAlpha);return;}
   /*</JORM-MAT>*/
+  /*<LV-MAT 1700..1719 (v557 LM: 02fa LEVI_GL, Leviathan the Glacial Sovereign and its Glacial Oracle). A standalone block, separate ifs (SwiftShader mis-shades deep else-if chains); it always returns. Shared: a cold sky-and-ice environment, the key light with the pass's occluders (AO, soft shadows), a cold rim. 1700 the Oracle's porcelain skin (wrapped light, warm subsurface at the edges, a soft sheen, faint procedural gold filigree); 1701 pearl-silver armour (polished metal with an environment reflection, crisp micro-relief specular, frost rime in the seams (edge 0.4..0.75: a plate's wall), a gold trim at edge 1; .2 engraved six-armed snowflakes and runes, faintly lit; .3 the underside, darker); 1702 gold (warm, an anisotropic brushed highlight; .2 engraved lines); 1703 ice and crystal (depth through refraction, internal fracture planes, a cool glow at the thin edges, a fresnel rim, sparkles; .2 a glowing core, .3 a translucent icicle); 1704 silk (the hair's ribbons and streamers: uKind = the place along the lock 0..1 (a pearl-to-ice gradient, translucent tips), an anisotropic band along the item's x axis (uM0) drifting along it); 1705 gown cloth (folds darker, a satin sheen, aux down it; edge 1 the embroidered gold hem; .3 its inside); 1706 an emissive core (the ice heart, eyes: a bloomed white core in cyan); 1708 brushed silver (scratches and wear, darker cavities; .2 ribbed). uSpill: the frost dissolve (as JORM)>*/
+  if(id>=1700&&id<=1719){
+    float qF=vA.x-float(id),qG=clamp(uGlow,0.0,4.0),qG2=clamp(uGlow2,0.0,4.0),qT=uTime,qDE=0.0;
+    if(uSpill>0.0){float dn=vn(L.xy*6.0+vec2(0.0,qT*0.7)+L.z*4.1)*0.55+vn(L.yz*15.0+L.x*6.0-vec2(qT*0.5,0.0))*0.3+vn(L.xz*33.0+3.0)*0.15,th=uSpill*1.15-0.08;if(dn<th)discard;qDE=smoothstep(th+0.1,th,dn);}
+    float qNV=max(0.001,dot(n,uV)),qNL=dot(n,uLK),qFr=pow(1.0-qNV,5.0),qHm=0.5+0.5*dot(n,uUP);
+    float qOc=uNOcc>0.5?occAO(vW,n):1.0,qSh=uNOcc>0.5&&uLow<0.5?occSH(vW,uLK):1.0,qDif=max(qNL,0.0)*qSh;
+    vec3 qR=2.0*qNV*n-uV,qH=normalize(uLK+uV);float qUp=dot(qR,uUP),qSb=max(dot(qR,uLK),0.0)*qSh,qHz=qUp-0.06,qEc,qE0=env(qR,0.06,qEc);
+    vec3 qEv=(qUp>0.0?mix(vec3(0.44,0.54,0.7),vec3(0.98,1.04,1.14),pow(clamp(qUp,0.0,1.0),1.2)):mix(vec3(0.24,0.32,0.48),vec3(0.12,0.18,0.32),clamp(-qUp*2.5,0.0,1.0)))+vec3(0.45,0.8,1.08)*exp(-qHz*qHz/0.004)*0.55+vec3(0.7,0.9,1.2)*qEc*0.35;
+    vec3 qKEY=vec3(1.45,1.45,1.5),qAmb=mix(vec3(0.1,0.13,0.22),vec3(0.42,0.47,0.58),qHm)*qOc,qRim=pow(1.0-qNV,2.4)*max(0.0,dot(n,uLR)+0.35)*vec3(0.55,0.95,1.45);
+    vec3 SA=vec3(0.1,0.38,1.25),CY=vec3(0.32,1.1,1.6),WH=vec3(1.5,1.65,1.8),qC=vec3(0.0);float qEd=smoothstep(0.8,0.95,edge);
+    vec3 qTg=normalize(cross(n,uUP)+vec3(1e-4,0.0,0.0));float qTH=dot(qTg,qH),qAn=pow(sqrt(max(0.0,1.0-qTH*qTH)),90.0)*qSh*step(0.0,qNL);
+    vec3 g0=vec3(1.0,0.77,0.42),gF=g0+(1.0-g0)*qFr;
+    vec3 qGold=(g0*(0.24+0.62*qDif)*qKEY*0.55+gF*mix(qEv,vec3(dot(qEv,vec3(0.33)))*vec3(1.0,0.85,0.62),0.5)*1.4*qOc+vec3(1.0,0.9,0.72)*(pow(qSb,80.0)*2.8+qAn*0.8)+qRim*0.25)*1.35+vec3(0.26,0.17,0.06);
+    if(id==1700){float wr=clamp((qNL+0.5)/1.5,0.0,1.0)*mix(1.0,qSh,0.6),ss=pow(1.0-qNV,1.6)*(0.35+0.65*wr),fq=0.0;
+      if(uLow<0.5){vec2 q=vec2(L.x*13.0+L.y*8.0,L.z*10.0-L.y*5.0);float w1=abs(fract(q.y*0.45+0.3*sin(q.x*0.8+vn(q*0.25)*3.0))-0.5);fq=smoothstep(0.03,0.01,w1)*smoothstep(0.45,0.7,vn(q*0.2+7.0));}
+      vec3 alb=vec3(0.92,0.91,0.95)*(0.97+0.06*vn(L.xy*9.0+L.z*5.0));
+      vec3 c=alb*(wr*qKEY*0.72+qAmb*1.2)+vec3(1.0,0.78,0.74)*ss*0.2+vec3(0.6,0.8,1.15)*ss*0.12+qEv*qFr*0.5+vec3(1.0,0.97,0.95)*(pow(qSb,18.0)*0.22+pow(qSb,80.0)*0.5);
+      qC=mix(c*1.45,qGold*0.95,fq*0.6)+qRim*0.35;}
+    if(id==1701||id==1708){float sil=id==1708?1.0:0.0,und=step(0.25,qF)*(1.0-sil),eng=step(0.15,qF)*step(qF,0.25)*(1.0-sil),rib=step(0.15,qF)*sil;
+      float mic=vn(L.xy*37.0+L.z*21.0),rg=0.5+0.5*vn(L.yz*5.0+L.x*3.0);vec3 n2=normalize(n+(vec3(mic,vn(L.zx*33.0),vn(L.xy*29.0+5.0))-0.5)*0.1);float sb2=max(dot(2.0*max(0.001,dot(n2,uV))*n2-uV,uLK),0.0)*qSh;
+      float scr=0.0;if(uLow<0.5){vec2 sq=vec2(L.x*22.0+L.z*9.0,L.y*22.0-L.z*7.0);scr=smoothstep(0.03,0.0,abs(fract(sq.x+0.15*vn(sq*0.3))-0.5)-0.47)*step(0.72,vn(floor(sq*0.25)+3.0))+smoothstep(0.03,0.0,abs(fract(sq.y*0.7+0.2*vn(sq*0.2))-0.5)-0.475)*step(0.8,vn(floor(sq*0.2)+9.0));}
+      vec3 alb=mix(vec3(0.86,0.89,0.96),vec3(0.76,0.79,0.85),sil)*(und>0.5?0.68:1.0);vec3 F0=mix(vec3(0.6,0.65,0.74),vec3(0.72,0.75,0.8),sil),FF=F0+(1.0-F0)*qFr;
+      float rime=smoothstep(0.38,0.5,edge)*(1.0-smoothstep(0.72,0.8,edge)),cav=1.0-0.35*rime;
+      vec3 c=alb*((0.1+0.72*qDif)*qKEY*0.8+qAmb*1.05)*cav+FF*qEv*(0.3+0.45*rg)*qOc*cav+vec3(0.97,0.99,1.0)*(pow(sb2,40.0+100.0*rg)*(1.2+1.0*rg)+pow(qSb,8.0)*0.2)*(1.0-0.6*scr)+qRim*0.45;
+      c*=1.0-0.18*scr;c+=WH*scr*pow(qSb,6.0)*0.25;if(rib>0.5){float rb=abs(fract(L.z*9.0+L.x*2.0)-0.5);c*=0.62+0.45*smoothstep(0.1,0.3,rb);}
+      if(rime>0.01&&uLow<0.5){float fz=vn(L.xy*48.0+L.z*31.0),cr=step(0.6,fz)*pow(qSb+0.3*qNV,3.0);c=mix(c,vec3(0.86,0.95,1.08)*(0.5+0.6*qHm)*1.3+WH*cr*0.6,rime*(0.55+0.35*fz));}
+      if(eng>0.5&&uLow<0.5){vec2 q=L.xy*1.8+L.z*vec2(0.9,-0.7),ce=floor(q)+0.5,d=q-ce;float r=length(d),a=atan(d.y,d.x),arm=abs(fract(a*0.95493+0.5)-0.5)*r*6.2832/6.0,br=abs(fract((a+0.5236)*0.95493+0.5)-0.5)*r*1.047*step(0.18,r)*step(r,0.3),pick=step(0.45,hs(floor(q)+1.7));
+        float flk=(smoothstep(0.022,0.008,arm)*step(r,0.4)+smoothstep(0.02,0.006,br))*pick,rn=smoothstep(0.03,0.01,abs(fract(q.x*2.0+0.3*sin(q.y*6.0))-0.5)-0.44)*step(0.6,hs(floor(q*vec2(2.0,1.0))))*(1.0-pick)*0.6;
+        float gl2=max(flk,rn);c*=1.0-0.35*gl2;c+=mix(CY,WH,0.3)*gl2*(0.12+0.3*qG2+0.12*qG);}
+      qC=mix(c*1.55,qGold,qEd*(1.0-und));}
+    if(id==1702){float eng=step(0.15,qF);float ln=(1.0-uLow)*eng*smoothstep(0.06,0.02,abs(fract(L.x*5.0+L.z*4.0+0.6*sin(L.y*7.0))-0.5));qC=qGold*(1.0-ln*0.4)+CY*ln*(0.12+0.4*qG2)+CY*qG*0.05;}
+    if(id==1703){float core=step(0.15,qF)*step(qF,0.25),icl=step(0.25,qF);vec3 rf=refract(-uV,n,0.76),p1=L*2.6+rf*0.9;
+      float f1=abs(fract(dot(p1,vec3(0.71,0.52,0.33))*1.6)-0.5),f2=abs(fract(dot(p1,vec3(-0.3,0.8,0.5))*2.3)-0.5),frc=(smoothstep(0.035,0.0,f1)*step(0.45,vn(p1.xy*1.2))+smoothstep(0.03,0.0,f2)*step(0.6,vn(p1.yz*1.5+4.0)))*(1.0-uLow);
+      float thin=pow(1.0-qNV,2.2),dep=clamp(qNV,0.0,1.0),w1=vn(p1.xy*1.7+p1.z);
+      vec3 deep=mix(vec3(0.7,0.9,1.18),vec3(0.1,0.34,0.8),dep*0.85)*(0.55+0.45*clamp(qNL*0.5+0.6,0.0,1.0))*(0.85+0.3*w1);
+      vec3 c=deep+WH*frc*0.3+CY*thin*0.6+vec3(1.0)*(qE0*qFr*0.9+pow(max(0.0,dot(n,qH)),200.0)*6.0*qSh)+WH*smoothstep(0.85,1.0,edge)*0.25+qRim*0.3;
+      c+=WH*step(0.986,hs(floor(L.xy*55.0+L.z*40.0)+floor(qT*2.0)))*pow(qSb+0.2,3.0)*1.6*(1.0-uLow);
+      if(core<0.5&&icl<0.5){vec3 fz=vec3(0.84,0.93,1.06)*((0.22+0.78*clamp((qNL+0.35)/1.35,0.0,1.0)*qSh)*qKEY*0.62+qAmb*1.15);c=mix(c,fz+c*0.3,0.5*(1.0-thin*0.6));}
+      if(core>0.5)c=c*0.75+mix(CY,WH,0.35+0.25*dep)*(0.65+0.45*qG)*(0.75+0.25*sin(qT*2.0+L.z*3.0));
+      if(icl>0.5)c=mix(c,vec3(0.85,0.95,1.08)*(0.5+0.7*qDif+0.4*qHm)+CY*thin*0.5,0.4);
+      qC=c*1.05;}
+    if(id==1704){float u=clamp(uKind+clamp(L.x,0.0,1.0)*clamp(uWear,0.0,0.5),0.0,1.0),ac=clamp(abs(L.y)*2.0,0.0,1.0);vec3 T=normalize(uM0);float th2=dot(T,qH)+0.15*sin(qT*1.3-u*9.0)-0.1,kk=sqrt(max(0.0,1.0-th2*th2)),ani=(pow(kk,16.0)*0.55+pow(kk,4.0)*0.15)*qSh;   // (uWear: the length of one link in the lock's 0..1, so the gradient runs smoothly through the links)
+      float wr=clamp((qNL+0.55)/1.55,0.0,1.0)*mix(1.0,qSh,0.6);vec3 alb=mix(vec3(0.84,0.85,0.9),vec3(0.56,0.76,1.02),smoothstep(0.3,1.0,u));
+      vec3 c=alb*(wr*qKEY*0.7+qAmb*1.25)+mix(vec3(1.0,0.98,0.96),vec3(0.8,0.95,1.15),u)*ani*(1.1+0.5*(1.0-ac))+qEv*qFr*0.35+CY*pow(1.0-qNV,1.5)*u*u*0.5+CY*ac*ac*0.12*u;
+      qC=c*1.2+qRim*0.3;}
+    if(id==1705){float ins=step(0.25,qF),u=clamp(ao,0.0,1.0),fa=atan(L.y,L.x),fold=0.5+0.5*sin(fa*11.0+0.5),fd=mix(1.0,0.62+0.38*fold,smoothstep(0.1,0.7,u));
+      vec3 T=vec3(0.0,0.0,1.0);float th2=dot(T,qH),kk=sqrt(max(0.0,1.0-th2*th2)),sat=pow(kk,30.0)*0.35*qSh;
+      vec3 alb=mix(vec3(0.95,0.95,0.99),vec3(0.84,0.9,1.0),u*0.6)*(ins>0.5?0.7:1.0);
+      vec3 c=alb*(clamp((qNL+0.4)/1.4,0.0,1.0)*qSh*qKEY*0.75+qAmb*1.2)*fd+vec3(0.95,0.97,1.0)*sat*fd+qEv*qFr*0.3+vec3(0.65,0.85,1.2)*pow(1.0-qNV,2.0)*0.15;
+      if(qEd>0.01){vec2 q=vec2(fa*18.0,L.z*60.0);float em=smoothstep(0.25,0.1,abs(fract(q.x+0.3*sin(q.y))-0.5))*0.6+smoothstep(0.12,0.04,abs(fract(q.y*0.5)-0.5));c=mix(c*1.5,mix(qGold,qGold*0.6+CY*0.3,em*(1.0-uLow)),qEd);}
+      qC=c*1.5+qRim*0.3;}
+    if(id==1706){float fl=0.85+0.15*sin(qT*3.1+L.z*20.0);vec3 c=mix(SA*0.9+CY*0.5,CY*1.1,pow(qNV,1.5))*(0.9+0.6*qG)*fl+WH*pow(qNV,12.0)*0.9+vec3(1.0)*pow(max(0.0,dot(n,qH)),160.0)*4.0;qC=c;}
+    qC+=CY*qDE*2.0+WH*qDE*qDE;
+    gl_FragColor=vec4(vec3(tone(qC.r),tone(qC.g),tone(qC.b))*uAlpha,uAlpha);return;}
+  /*</LV-MAT>*/
   /*<BB-BAS-MAT ids 1160..1199 (v478 BB: 20zva-eshra-gl.js (BAS3 kit, ESHRA_GL), 20zwa-thessarym-gl.js, 20zxa-gharaal-gl.js: the Basilica of the Veiled Eye's bosses). A standalone block before the chain (it always returns; SwiftShader mis-shades deep else-if chains), separate if blocks inside. Lit by BAS3's passes (YUG3's camera) in their arenas' light: the key's colour in uAmb, the ceiling slits' red rim in uRim. Patterns from the local position L / vA only.
      1160 calcite (heavy pale stone: mottled, grained, crust nodules, ochre dust in the hollows and on low faces, chipped bright edges; uFx its death: washed pale as it calcifies, or with uKind 1 greyed and settled); .1 a dorsal plate(local x along the body, y across, z up, its origin the top's centre: a closed eye carved across it, uSpill cracking it open red); .2 a ruined column(local x its axis 0..1: drums, flutes, an ochre band); .3 a calcite crystal(the node: clear-coated, a red heart lit by uGlow); .4 carved facets(ochre-stained seams at the facets' edges).
      1161 basalt (volcanic near-black grey, vesicles, a glassy sheen, ochre dust low); .1 a limb; .2 a brow plate (bevel-lit); .3 a slab (its top cracked and dusted).

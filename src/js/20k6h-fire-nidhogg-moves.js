@@ -987,7 +987,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       for (int i = 0; i < 3; i++) { float fi = float(i), sc = 1.0 + fi * 0.8; st += pow(n2(vec2(p.x * 1.4 * sc - tt * (5.0 + fi * 3.0), p.y * 22.0 * sc + fi * 7.0 + sd)), 7.0 - fi) * (0.9 - fi * 0.2); }
       float fog = rzF3(p * 1.6 + vec2(-tt * 0.5, tt * 0.1) + sd), fe = (1.0 - smoothstep(0.55, 1.0, r));
       float A = clamp((fog * 0.18 + st * 0.5) * fe * v_q.z * v_c.a, 0.0, 0.32); vec3 c = mix(vec3(0.42, 0.56, 0.74), IW, clamp(st * 1.4 + fog * 0.3, 0.0, 1.0)); gl_FragColor = vec4(c * A, A); return; }
-    if (v_k < 1186.5) { float md = v_q.x, tw = 0.6 + 0.4 * sin(tt * 9.0 + v_q.y * 17.0), d = exp(-r * r / 0.03), rays = (exp(-sq(u.x / 0.05)) * exp(-sq(u.y / 0.7)) + exp(-sq(u.y / 0.05)) * exp(-sq(u.x / 0.7))) * 0.7;
+    if (v_k < 1186.5) { float md = v_q.x, tw = mix(0.6 + 0.4 * sin(tt * 9.0 + v_q.y * 17.0), 0.85, step(0.5, v_q.z)),   /* (v557 LA: v_q.z 1 a steady glint: reduced motion) */ d = exp(-r * r / 0.03), rays = (exp(-sq(u.x / 0.05)) * exp(-sq(u.y / 0.7)) + exp(-sq(u.y / 0.05)) * exp(-sq(u.x / 0.7))) * 0.7;
       vec3 L = md < 0.5 ? IW * (d + rays * tw) : IP * exp(-r * r / 0.15) * 0.8; L *= 1.0 - smoothstep(0.75, 1.0, r); L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
     if (v_k < 1187.5) { float md = v_q.x; vec3 c; float A;
       if (md < 0.5) { float f = rzFlake(u * 1.05, 1.0, v_q.y), d = exp(-r * r / 0.02); c = mix(vec3(0.7, 0.84, 0.97), IW, f); A = clamp(f * 1.2 + d * 0.5, 0.0, 1.0); }

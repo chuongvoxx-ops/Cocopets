@@ -46,7 +46,7 @@ const LEVI_ICE = (() => {
 
   /* ---- the particles: one pool (x, y in tiles, z its height in tiles) ---- */
   const NP = 480, F = 18, PA = new Float32Array(NP * F); let pn = 0;
-  // fields: 0 x, 1 y, 2 z, 3 vx, 4 vy, 5 vz, 6 age, 7 life, 8 size (tiles), 9 spin, 10 spinV, 11 mode (0 flake, 1 chip, 2 dot, 3 glint, 4 shard), 12 drag, 13 grav, 14 cx, 15 cy, 16 w (orbit rad/s, 0 none), 17 seed
+  // fields: 0 x, 1 y, 2 z, 3 vx, 4 vy, 5 vz, 6 age, 7 life, 8 size (tiles), 9 spin, 10 spinV, 11 mode (0 flake, 1 chip, 2 dot, 3 glint, 4 shard, 5 a puff of cold mist growing as it fades (v557 LA)), 12 drag, 13 grav, 14 cx, 15 cy, 16 w (orbit rad/s, 0 none), 17 seed
   const cap = () => (lowFx() ? 170 : NP);
   /* o: { x, y, z, vx, vy, vz, life, size, spin, spinV, mode, drag, grav, cx, cy, w, seed } */
   function emit(o) { if (pn >= cap()) return -1; const i = pn++ * F;
@@ -58,11 +58,15 @@ const LEVI_ICE = (() => {
       PA[i + 3] *= dk; PA[i + 4] *= dk; PA[i + 5] = PA[i + 5] * dk - PA[i + 13] * dt; PA[i] += PA[i + 3] * dt; PA[i + 1] += PA[i + 4] * dt; PA[i + 2] += PA[i + 5] * dt; PA[i + 9] += PA[i + 10] * dt;
       if (PA[i + 2] < 0) { PA[i + 2] = 0; PA[i + 5] = PA[i + 13] > 0 ? -PA[i + 5] * 0.25 : 0; PA[i + 3] *= 0.4; PA[i + 4] *= 0.4; PA[i + 10] *= 0.5; } } }
   /* draw them all (sx, sy the camera; Tz px a tile): solid flakes, glints, shards */
-  function drawParts(Q, sx, sy, Tz) { for (let n = 0; n < pn; n++) { const i = n * F, u = PA[i + 6] / PA[i + 7], fa = min(1, PA[i + 6] / 0.08) * (1 - (u > 0.7 ? (u - 0.7) / 0.3 : 0)), X = sx(PA[i]), Y = sy(PA[i + 1]) - PA[i + 2] * CE * Tz, s = PA[i + 8] * Tz, md = PA[i + 11], sp = PA[i + 9];
+  const rmo = () => typeof reduceMotion !== 'undefined' && !!reduceMotion;
+  function drawParts(Q, sx, sy, Tz) { const st1 = rmo() ? 1 : 0; for (let n = 0; n < pn; n++) { const i = n * F, u = PA[i + 6] / PA[i + 7], fa = min(1, PA[i + 6] / 0.08) * (1 - (u > 0.7 ? (u - 0.7) / 0.3 : 0)), X = sx(PA[i]), Y = sy(PA[i + 1]) - PA[i + 2] * CE * Tz, s = PA[i + 8] * Tz, md = PA[i + 11], sp = PA[i + 9];
       if (md === 4) { shard(Q, X, Y, s, PA[i + 17] | 0, sp, sp * 1.7 + PA[i + 17], 0.5, fa); continue; }
+      if (md === 5) { const r = s * (0.6 + 1.5 * u); if (r > 2) Q.quad(1176, X, Y, r, 0, 0, r, '#FFFFFF', fa * 0.85 * (1 - u * 0.8), PA[i + 17], 0, 1); continue; }
       if (s < 0.6) continue; const c = cos(sp) * s, sn = sin(sp) * s;
-      if (md === 3) Q.quad(1186, X, Y, c, sn, -sn, c, '#FFFFFF', fa, 0, PA[i + 17], 0); else Q.quad(1187, X, Y, c, sn, -sn, c, '#FFFFFF', fa * 0.95, md, PA[i + 17], 0); } }
+      if (md === 3) Q.quad(1186, X, Y, c, sn, -sn, c, '#FFFFFF', fa, 0, PA[i + 17], st1); else Q.quad(1187, X, Y, c, sn, -sn, c, '#FFFFFF', fa * 0.95, md, PA[i + 17], 0); } }
   const clear = () => { pn = 0; };
-  return { spire, shard, frost, breath, mist, vortex, ring, dome, tele, charge, column, veil, shade, emit, step, drawParts, clear, get count() { return pn; }, pc };
+  /* (v557 LA) a soft glow (the painter's feathered disc), squashed by sy */
+  const glow = (Q, X, Y, r, col, a, sy) => { if (r > 1 && a > 0.004) Q.glow(X, Y, r, col, a, sy || 1); };
+  return { glow, spire, shard, frost, breath, mist, vortex, ring, dome, tele, charge, column, veil, shade, emit, step, drawParts, clear, get count() { return pn; }, pc };
 })();
 if (typeof self !== 'undefined') self.LEVI_ICE = LEVI_ICE;
