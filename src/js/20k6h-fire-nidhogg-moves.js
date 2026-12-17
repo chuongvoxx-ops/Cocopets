@@ -1013,8 +1013,8 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
   if (v_k > 1189.5 && v_k < 1200.5) { float tt = u_t; vec3 WH = vec3(1.0, 0.98, 0.94), L = vec3(0.0);
     if (v_k < 1190.5) { float st = floor(v_q.x), sd = fract(v_q.x) * 100.0, al = clamp(v_q.y, 0.0, 1.0), y = u.y, ay = abs(y);
       float wc = st > 0.5 && st < 1.5 ? 0.09 : st > 1.5 && st < 2.5 ? 0.025 : st > 2.5 ? 0.03 : 0.05;
-      float core = exp(-y * y / (wc * 1.8)), body = exp(-y * y / (st > 0.5 && st < 1.5 ? 0.85 : 0.55)), stk = pow(n2(vec2(v_uv.x * 2.2 - tt * 9.0 + sd, y * 5.0 + sd)), 3.0) * 1.6;
-      float head = smoothstep(0.7, 1.0, al), tail = smoothstep(0.0, 0.45, al) * (1.0 - smoothstep(0.88, 1.0, al)), fe = 1.0 - smoothstep(0.8, 1.0, ay);
+      float core = exp(-y * y / (wc * 3.2)) * 0.85, body = exp(-y * y / (st > 0.5 && st < 1.5 ? 0.95 : 0.65)), stk = pow(n2(vec2(v_uv.x * 1.6 - tt * 9.0 + sd, y * 3.2 + sd)), 3.0) * 1.4;   /* (v569: a touch of blur: a softer core, softer streaks) */
+      float head = smoothstep(0.7, 1.0, al), tail = smoothstep(0.0, 0.45, al) * (1.0 - smoothstep(0.88, 1.0, al)), fe = 1.0 - smoothstep(0.5, 1.0, ay);
       L = (WH * core * (0.75 + 0.9 * head) + col * body * (0.8 + 0.45 * head) + col * stk * body * 0.8 + col * 0.18) * tail * fe;
       if (st > 0.5 && st < 1.5) { float em = step(0.93, h1(floor(vec2(v_uv.x * 6.0 - tt * 4.0, y * 4.0) + sd))) * body; L += mix(col, vec3(1.0, 0.7, 0.3), 0.5) * em * 1.4 * tail; }
       L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
@@ -1044,7 +1044,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       L = (WH * (s1 + s2) * 1.2 + col * gl2 * 0.5 + WH * glint * (1.0 - pg)) * len * (1.0 - pg);
       L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
     if (v_k < 1196.5) { float pg = clamp(v_q.x, 0.0, 1.0), sd = v_q.y, x = u.x, y = u.y, hx = -1.0 + 2.0 * min(1.0, pg * 1.6), behind = smoothstep(hx - 1.6, hx, x) * (1.0 - smoothstep(hx - 0.05, hx + 0.12, x));
-      float ph = x * 7.0 - tt * 22.0 + sd, h1y = sin(ph) * 0.42, h2y = sin(ph + 3.1416) * 0.42, hel = (exp(-sq((y - h1y) / 0.13)) + exp(-sq((y - h2y) / 0.13))) * 1.2, core = exp(-y * y / 0.05) * 1.3 + exp(-y * y / 0.3) * 0.3;
+      float ph = x * 7.0 - tt * 22.0 + sd, h1y = sin(ph) * 0.42, h2y = sin(ph + 3.1416) * 0.42, hel = (exp(-sq((y - h1y) / 0.17)) + exp(-sq((y - h2y) / 0.17))) * 1.05, core = exp(-y * y / 0.075) * 1.15 + exp(-y * y / 0.35) * 0.3;   /* (v569: softened) */
       float tip = exp(-sq((x - hx) / 0.09)) * exp(-y * y / 0.25) * 1.6, fade = 1.0 - pg * 0.7, ends = smoothstep(-1.0, -0.7, x) * (1.0 - smoothstep(0.85, 1.0, x));   /* (v562 WP: both ends feathered: no hard crop at the pet) */
       L = (col * hel * 0.8 * behind + WH * core * behind * 0.9 + mix(col, WH, 0.5) * tip) * fade * ends * (1.0 - smoothstep(0.75, 1.0, abs(y)));
       L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }

@@ -598,7 +598,7 @@ const DunWeapon = (() => {
       const T = H.Tz(), col = S.d.look.l || '#FFFFFF', L = bodyLen() * S.F.len, CE = 0.835, rk = S.w ? S.w.k | 0 : 0, rf = rk >= 10 ? 1.35 : 1;   // (+10: the trail refined)
       c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
       const n = B.trail.length, tip = q => [H.sx(q.x + Math.cos(q.yaw) * Math.cos(q.pitch) * L * 0.8), H.sy(q.y + Math.sin(q.yaw) * Math.cos(q.pitch) * L * 0.8) - (q.z + Math.sin(q.pitch) * L * 0.8) * T * CE];
-      for (let i = 1; i < n; i++) { const a = B.trail[i - 1], b = B.trail[i], u = i / n, p0 = tip(a), p1 = tip(b); c.strokeStyle = col; c.globalAlpha = Math.min(0.85, 0.5 * u * (S.d.s >= 5 ? 1 : 0.6) * rf); c.lineWidth = Math.max(1, T * (S.d.s >= 5 ? 0.16 : 0.09) * u * rf); c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.stroke(); }
+      for (let i = 1; i < n; i++) { const a = B.trail[i - 1], b = B.trail[i], u = i / n, p0 = tip(a), p1 = tip(b); c.strokeStyle = col; c.globalAlpha = Math.min(0.85, 0.5 * u * (S.d.s >= 5 ? 1 : 0.6) * rf); c.lineWidth = Math.max(1, T * (S.d.s >= 5 ? 0.16 : 0.09) * u * rf * thinK()); c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.stroke(); }
       c.restore();
     }
     /* the plain 2D picture (no WebGL): the blade as a tapered shape from its grip to its tip, the guard across, the palette's colours */
@@ -632,6 +632,8 @@ const DunWeapon = (() => {
     }
     function beamQ(Q, kind, x0, y0, x1, y1, w, col, a, q0, q1, q2) { let dx = (x1 - x0) / 2, dy = (y1 - y0) / 2; const L = Math.hypot(dx, dy); if (L < 0.5) return; const k = kind === 1191 ? 1.25 : 1;   /* (v565: the laser's quad reaches a quarter past both ends: its muzzle and tip feather inside it, no hard edge) */
       Q.quad(kind, x0 + dx, y0 + dy, dx * k, dy * k, -dy / L * w, dx / L * w, col, a, q0, q1, q2); }
+    /* (v569) the user: the Daggers' and the Spear's trails 35% thinner */
+    const thinK = () => (S.F && (S.F.id === 'dd' || S.F.id === 'sp') ? 0.65 : 1);
     function drawFxGPU(c, Q) {
       const T = H.Tz(), CE = 0.835, bl = bodyLen(), lift = z => z * T * CE, low = !!(st && st.lowFx);
       for (const f of S.fx) {
@@ -639,7 +641,7 @@ const DunWeapon = (() => {
         const X = f.x != null ? H.sx(f.x) : 0, Y = f.y != null ? H.sy(f.y) : 0;
         switch (f.kind) {
           case 'arc': { const p = easeO(Math.min(1, u / 0.5)), th0 = f.a - f.dir * f.half, th1 = th0 + f.dir * 2 * f.half * p, tl = th0 + f.dir * 2 * f.half * Math.max(0, (u - 0.25) / 0.75) * 0.9;
-            const z = bl * (f.st === 1 ? 0.5 : f.st === 3 ? 0.16 : f.rise ? 0.2 + 0.6 * p : 0.32), hw = T * (f.st === 1 ? 0.62 : f.st === 3 ? 0.3 : f.st === 2 ? 0.32 : 0.44) * (0.65 + 0.35 * a);
+            const z = bl * (f.st === 1 ? 0.5 : f.st === 3 ? 0.16 : f.rise ? 0.2 + 0.6 * p : 0.32), hw = T * (f.st === 1 ? 0.62 : f.st === 3 ? 0.3 * 0.65 : f.st === 2 ? 0.32 * 0.65 : 0.44) * (0.65 + 0.35 * a);
             const hd = arcRibbon(Q, f.x, f.y, tl, th1, f.R * 0.82, z, hw, a, col, f.st, sd);
             if (u < 0.55) { Q.glow(hd[0], hd[1], T * (f.st === 1 ? 0.7 : 0.5), col, 0.55 * a); Q.star(hd[0], hd[1], T * 0.38, 0.8 * a, '#FFFFFF'); }
             if (!low && f.st !== 3) arcRibbon(Q, f.x, f.y, tl, th1, f.R * 0.62, z * 0.9, hw * 0.45, a * 0.45, f.ec || col, f.st, sd + 0.37);
@@ -649,14 +651,14 @@ const DunWeapon = (() => {
             break; }
           case 'dust': { if (low) break; for (let i = 0; i < 5; i++) { const an = sd + i * 1.257, rr = f.R * T * (0.25 + 0.75 * eo), dx = Math.cos(an) * rr, dy = Math.sin(an) * rr * 0.55; Q.smoke(X + dx, Y + dy - T * 0.15 * u, T * (0.4 + 0.5 * eo), 0.5 * a * Math.min(1, u * 6), sd + i, f.col, 0.35 * a); } break; }
           case 'wheel': { const p = easeO(Math.min(1, u / 0.45)), th0 = f.a != null ? f.a : -Math.PI / 2, z = bl * 0.3, sp = f.spin || 1;
-            arcRibbon(Q, f.x, f.y, th0 + sp * TAU * Math.max(0, p - 0.8), th0 + sp * TAU * p, f.R * 0.85, z, T * 0.48 * (0.6 + 0.4 * a), a, col, 0, sd);
+            arcRibbon(Q, f.x, f.y, th0 + sp * TAU * Math.max(0, p - 0.8), th0 + sp * TAU * p, f.R * 0.85, z, T * 0.48 * (f.st === 2 || f.st === 3 ? 0.65 : 1) * (0.6 + 0.4 * a), a, col, 0, sd);
             if (u > 0.3) { const v = (u - 0.3) / 0.7; Q.ewave(X, Y - lift(z), f.R * T * (0.6 + 0.6 * easeO(v)), col, 0.9, 1 - v, sd, 0.92, 0.14); }
             Q.quad(1192, X, Y - lift(z), f.R * T * 1.1, 0, 0, f.R * T * 1.1, f.ec || col, 0.8 * a, u, sd, 9); break; }
           case 'quake': { const R = f.R * T * 1.2; Q.quad(1193, X, Y, R, 0, 0, R * 0.8, col, 1, u, sd); if (f.big) { Q.quad(1192, X, Y - lift(bl * 0.2), R * 0.9, 0, 0, R * 0.9, f.ec || col, 1, u, sd, 11); if (u > 0.15) Q.ewave(X, Y, R * (0.4 + 0.8 * easeO((u - 0.15) / 0.85)), col, 0.85, 1 - u, sd, 0.8, 0.12); } break; }
           case 'thrust': { const x0 = H.sx(f.x0), y0 = H.sy(f.y0) - lift(bl * 0.32), x1 = H.sx(f.x0 + Math.cos(f.a) * f.len), y1 = H.sy(f.y0 + Math.sin(f.a) * f.len) - lift(bl * 0.32);
-            beamQ(Q, 1196, x0, y0, x1, y1, f.w * T * (f.fin ? 1.1 : 0.85), col, 1, u, sd); if (u > 0.3) Q.quad(1192, x1, y1, T * (f.fin ? 1.1 : 0.75), 0, 0, T * (f.fin ? 1.1 : 0.75), col, 1, (u - 0.3) / 0.7, sd, 8); break; }
+            beamQ(Q, 1196, x0, y0, x1, y1, f.w * T * (f.fin ? 1.1 : 0.85) * thinK(), col, 1, u, sd); if (u > 0.3) Q.quad(1192, x1, y1, T * (f.fin ? 1.1 : 0.75), 0, 0, T * (f.fin ? 1.1 : 0.75), col, 1, (u - 0.3) / 0.7, sd, 8); break; }
           case 'cut': { const p = easeO(Math.min(1, u / 0.45)), r = Wd * 0.55, th0 = f.a - f.dir * 1.0, z = bl * 0.3;
-            arcRibbon(Q, f.x, f.y, th0 + f.dir * 2.0 * Math.max(0, (u - 0.2)), th0 + f.dir * 2.0 * p, r, z, T * 0.24 * a + 1, a, col, 2, sd);
+            arcRibbon(Q, f.x, f.y, th0 + f.dir * 2.0 * Math.max(0, (u - 0.2)), th0 + f.dir * 2.0 * p, r, z, T * 0.24 * 0.65 * a + 1, a, col, 2, sd);
             if (f.x2) Q.quad(1195, X, Y - lift(z), T * 1.15, 0, 0, T * 1.15, f.ec || col, 1, u); else if (u < 0.4) Q.star(X, Y - lift(z), T * 0.35, a, '#FFFFFF'); break; }
           case 'hit': { const s2 = T * 0.6 * (f.k || 1); Q.quad(1192, X, Y - lift(bl * 0.3), s2, 0, 0, s2, col, 0.7, u, sd, 7); break; }
           case 'charge': { const B = f.b; if (!B || !B.charge) break; const bx = H.sx(B.x + Math.cos(B.aimA || 0) * bl * 0.3), by = H.sy(B.y + Math.sin(B.aimA || 0) * bl * 0.3) - lift(B.z); Q.quad(1194, bx, by, T * 0.8, 0, 0, T * 0.8, col, 1, u, sd); Q.glow(bx, by, T * 0.4 * (0.3 + u), '#FFFFFF', 0.5 * u); break; }
@@ -665,7 +667,7 @@ const DunWeapon = (() => {
           case 'zig': {   /* (v567) a zigzag ribbon along a dagger's lane */
             const N = 18, p = easeO(Math.min(1, u / 0.5)), tl = Math.max(0, (u - 0.25) / 0.75), ca = Math.cos(f.a), sa2 = Math.sin(f.a), z = bl * 0.34; RB.x.length = RB.y.length = RB.h.length = RB.a.length = N;
             for (let i = 0; i < N; i++) { const k = lerp(tl, p, i / (N - 1)), ds = f.len * k, off = Math.sin(k * Math.PI * 4 * 0.55 / 0.55) * 0.4 * Wd * f.zs, wx = f.x0 + ca * ds - sa2 * off, wy = f.y0 + sa2 * ds + ca * off;
-              RB.x[i] = H.sx(wx); RB.y[i] = H.sy(wy) - lift(z); const q = i / (N - 1); RB.h[i] = T * 0.26 * (0.05 + 0.95 * Math.pow(Math.sin(Math.PI * Math.pow(q, 1.4)), 0.7)); RB.a[i] = a * (0.25 + 0.75 * q) * (1 - 0.6 * sm((q - 0.9) / 0.1)); }
+              RB.x[i] = H.sx(wx); RB.y[i] = H.sy(wy) - lift(z); const q = i / (N - 1); RB.h[i] = T * 0.26 * 0.65 * (0.05 + 0.95 * Math.pow(Math.sin(Math.PI * Math.pow(q, 1.4)), 0.7)); RB.a[i] = a * (0.25 + 0.75 * q) * (1 - 0.6 * sm((q - 0.9) / 0.1)); }
             ribbon(Q, N, col, 2 + (sd % 1) * 0.99, T); break; }
           case 'blink': { const k = f.inn ? 1 - eo : eo, yy = Y - lift(f.z || bl * 0.6), R2 = T * (f.big ? 1.6 : 0.9) * (0.35 + 0.9 * k); Q.glow(X, yy, R2, col, 0.75 * a); Q.glow(X, yy, R2 * 0.4, '#FFFFFF', 0.8 * a); Q.star(X, yy, T * (f.big ? 1.2 : 0.7) * a, a, '#FFFFFF'); if (!low) Q.ring(X, yy, R2 * 1.1, col, 0.5 * a); break; }   /* (v565: the Satellite blinking out / in) */
           case 'blast': { const R = f.R * T * (f.fin ? 1.5 : 1.3), yy = Y - lift(bl * 0.3); Q.quad(1192, X, yy, R, 0, 0, R, col, 1, u, sd, f.fin ? 13 : 9); Q.glow(X, yy, R * 0.8, col, 0.5 * a); if (u > 0.1) Q.ewave(X, Y, R * (0.5 + 0.7 * easeO((u - 0.1) / 0.9)), col, 0.9, a, sd, 0.85, 0.15); if (f.fin && !low) Q.quad(1193, X, Y, R * 0.9, 0, 0, R * 0.72, col, 1, u, sd); break; }
@@ -688,7 +690,7 @@ const DunWeapon = (() => {
       // the blades' trails: a ribbon from the tip's recent path (the family's style; +10 refines it)
       if (S.d && !S.hide && !low) for (const B of S.blades) { const n = B.trail.length; if (n < 3) continue; const L = bodyLen() * S.F.len * 0.85, rk = S.w ? S.w.k | 0 : 0, sty = S.F.id === 'cl' ? 1 : S.F.id === 'dd' ? 2 : S.F.id === 'sp' ? 3 : 0;
         RB.x.length = RB.y.length = RB.h.length = RB.a.length = n;
-        for (let i = 0; i < n; i++) { const q = B.trail[i], k = i / (n - 1), tx = q.x + Math.cos(q.yaw) * Math.cos(q.pitch) * L, ty = q.y + Math.sin(q.yaw) * Math.cos(q.pitch) * L, tz = q.z + Math.sin(q.pitch) * L; RB.x[i] = H.sx(tx); RB.y[i] = H.sy(ty) - lift(tz); RB.h[i] = T * (S.d.s >= 5 ? 0.13 : 0.09) * (rk >= 10 ? 1.3 : 1) * Math.pow(Math.sin(Math.PI * Math.pow(k, 1.6)), 0.75); RB.a[i] = 0.75 * k * (g.t - q.t < 0.18 ? 1 : 0.5); }
+        for (let i = 0; i < n; i++) { const q = B.trail[i], k = i / (n - 1), tx = q.x + Math.cos(q.yaw) * Math.cos(q.pitch) * L, ty = q.y + Math.sin(q.yaw) * Math.cos(q.pitch) * L, tz = q.z + Math.sin(q.pitch) * L; RB.x[i] = H.sx(tx); RB.y[i] = H.sy(ty) - lift(tz); RB.h[i] = T * (S.d.s >= 5 ? 0.13 : 0.09) * (rk >= 10 ? 1.3 : 1) * thinK() * Math.pow(Math.sin(Math.PI * Math.pow(k, 1.6)), 0.75); RB.a[i] = 0.75 * k * (g.t - q.t < 0.18 ? 1 : 0.5); }
         ribbon(Q, n, S.d.look.l, sty + 0.5, T); }
       S.gpuFx = true;
     }
