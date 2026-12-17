@@ -41,12 +41,10 @@ const path = require('path');
     const fam1 = { bs: 'BS02', cl: 'CL02', dd: 'DD01', sp: 'SP02', sa: 'SA02' }, cad = {}, dmg8 = {};
     for (const f in fam1) { const r = run(mk(fam1[f]), { noTraits: true }); cad[f] = r.dir.length; dmg8[f] = Math.round(r.dir.reduce((s, l) => s + l[1], 0)); }
     M.cadence = cad; M.damage8 = dmg8;
-    ok('cadence: 8 sword, 4 claymore, 8 dagger (the front blade; v564: the other flies the opposite way), 8 spear, 4 satellite beams', cad.bs === 8 && cad.cl === 4 && cad.dd === 8 && cad.sp === 8 && cad.sa === 4, cad);
-    { const r = run(mk('DD01'), { noTraits: true, mons: [[1.6, 0], [-1.6, 0]] }), fr = r.dir.filter(l => l[0] === 0).length, bk = r.dir.filter(l => l[0] === 1).length; M.ddBoth = [fr, bk, Math.round(r.dir.reduce((s, l) => s + l[1], 0))];
-      ok('v564 daggers: one blade at the tap, the other at the enemy behind: 8 + 8 cuts, 1040 at S = 100', fr === 8 && bk === 8 && M.ddBoth[2] === 1040, M.ddBoth); }
-    /* ---- 3. damage: S = 100: 1040 / 1040 / 520 / 1020 / 1000 (v563: the Claymore 2x a sword hit, the Daggers half a sword hit per blade; v564: one dagger a side) ---- */
-    ok('damage over 8 normals at S = 100', dmg8.bs === 1040 && dmg8.cl === 1040 && dmg8.dd === 520 && dmg8.sp === 1020 && dmg8.sa === 1000, dmg8);
-    { const r = run(mk('SA02'), { noTraits: true, Sa: 120, N: 8 }); const v = r.dir.map(l => Math.round(l[1])); M.amp20 = v; ok('amplified example (focus laser): 264, 276, 288, 372 over eight normals (A = 20%)', v.join() === '264,276,288,372', v); }
+    ok('cadence: 8 sword, 4 claymore, 16 dagger (v565: the original cuts again), 8 spear, 11 satellite hits (v565: 3 quick, the lance, 4 split beams, 3 quick)', cad.bs === 8 && cad.cl === 4 && cad.dd === 16 && cad.sp === 8 && cad.sa === 11, cad);
+    /* ---- 3. damage: S = 100: 1040 / 1040 / 1120 / 1020 / 860 (v563: the Claymore 2x a sword hit; v565: the Daggers' original cuts, the Satellite's five-shot combo) ---- */
+    ok('damage over 8 normals at S = 100', dmg8.bs === 1040 && dmg8.cl === 1040 && dmg8.dd === 1120 && dmg8.sp === 1020 && dmg8.sa === 860, dmg8);
+    { const r = run(mk('SA02'), { noTraits: true, Sa: 120, N: 8 }); const v = r.dir.map(l => Math.round(l[1])); M.amp20 = v; ok('amplified example (v565 satellite combo, A = 20%): quick 84, 90, 96, lance 228, split 4 x 66, quick 84, 90, 96', v.join() === '84,90,96,228,66,66,66,66,84,90,96', v); }
     // a strong attack spawns no weapon step (only committed normals advance it): the runtime has no other entry point
     { const h = harness(); const D = window.DunWeapon.create(Object.assign(h.H, { wep: () => mk('BS01'), noTraits: true })); D.update(1 / 60); ok('no weapon step without a normal', D.S.stats.steps === 0 && D.S.k === 0); }
     // the idle reset: more than max(1.5 s, 2.5 T) without a normal

@@ -1021,7 +1021,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
     if (v_k < 1191.5) { float pw = v_q.x, sd = v_q.y, x = u.x, y = u.y, ay = abs(y);
       float cw = 0.004 + 0.016 * pw, core = exp(-y * y / cw), sheath = exp(-y * y / (0.05 + 0.1 * pw)), halo = exp(-y * y / 0.4) * 0.35;
       float rip = 0.6 + 0.4 * sin(x * 38.0 - tt * 40.0 + sd), wob = n2(vec2(x * 7.0 - tt * 12.0, sd)) * 0.5 + 0.5, fl = 0.85 + 0.15 * sin(tt * 61.0 + sd) * v_q.z;
-      float ends = (1.0 - smoothstep(0.92, 1.0, x)) * smoothstep(-1.0, -0.94, x), muz = exp(-sq((x + 0.97) / 0.05)) * exp(-y * y / 0.3) * 1.4;
+      float ends = (1.0 - smoothstep(0.72, 1.0, x)) * smoothstep(-1.0, -0.72, x), muz = exp(-sq((x + 0.8) / 0.06)) * exp(-y * y / 0.3) * 1.4 * smoothstep(-1.0, -0.9, x);   /* (v565: the quad runs a quarter past the muzzle and the tip (beamQ): both feather out inside it) */
       L = (WH * core * 1.4 + col * sheath * rip * 1.1 + col * halo * wob + mix(col, WH, 0.5) * muz) * ends * fl * (1.0 - smoothstep(0.8, 1.0, ay));
       L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
     if (v_k < 1192.5) { float pg = clamp(v_q.x, 0.0, 1.0), sd = v_q.y, nr = max(5.0, v_q.z), an = atan(u.y, u.x), eo = 1.0 - sq(1.0 - pg);
@@ -1035,7 +1035,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       L = (mix(col, WH, 0.4) * front * 1.2 + col * crack * 1.4 + WH * glo + col * dust) * (1.0 - smoothstep(0.9, 1.0, r));
       L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
     if (v_k < 1194.5) { float ch = clamp(v_q.x, 0.0, 1.0), sd = v_q.y, an = atan(u.y, u.x), sp = fract(r * 2.2 + an / 6.283 * 3.0 + tt * 2.5 * (0.5 + ch)), arm = exp(-sq((sp - 0.5) / 0.08));
-      float mot = step(0.9, h1(floor(vec2(an * 4.0 + tt * 3.0, r * 9.0 + tt * 8.0) + sd))) * smoothstep(1.0, 0.3, r), core = exp(-r * r / (0.008 + 0.06 * ch * ch)) * (0.4 + 1.2 * ch);
+      vec2 mc = vec2(an * 4.0 + tt * 3.0, r * 9.0 + tt * 8.0) + sd, mf = fract(mc) - 0.5; float mot = step(0.9, h1(floor(mc))) * exp(-dot(mf, mf) / 0.025) * smoothstep(1.0, 0.3, r),   /* (v565: round, soft motes, not cells) */ core = exp(-r * r / (0.008 + 0.06 * ch * ch)) * (0.4 + 1.2 * ch);
       float ap = exp(-sq((r - (0.7 - 0.45 * ch)) / 0.03)) * 0.7;
       L = (WH * core + col * arm * smoothstep(1.0, 0.15, r) * 0.6 * ch + col * mot * 0.9 + col * ap) * (1.0 - smoothstep(0.85, 1.0, r));
       L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
