@@ -585,7 +585,7 @@ arcPanel.addEventListener('click', e => {
   const k = b.dataset.arc;
   if (k === 'resume') togglePause(false);
   else if (k === 'feed') { if (arc.game && arc.game.feed && arc.game.feed(b.dataset.k)) { sfx.yum(); const m = document.querySelector('#arcPanel .ar-feed'); if (m) m.outerHTML = feedMenuHTML(); } }
-  else if ((k === 'retry' || k === 'next') && arc.mode === 'dungeon' && arc.api && arc.api.def && arc.api.def.rift) { const R = arc.api.def.rift; closeArcade(true); if (R.gate) startGate(R.id); else startRift(R.id, k === 'next' ? R.stage + 1 : R.stage); }
+  else if ((k === 'retry' || k === 'next') && arc.mode === 'dungeon' && arc.api && arc.api.def && arc.api.def.rift) { const R = arc.api.def.rift; closeArcade(true); if (R.gate) startGate(R.id); else startRift(R.id, k === 'next' ? (RIFT_BY_ID[R.id] && RIFT_BY_ID[R.id].nextAfter ? RIFT_BY_ID[R.id].nextAfter(R.stage) : R.stage + 1) : R.stage); }   /* (v571 R13: a hub's order) */
   else if (k === 'retry' && arc.mode === 'dungeon') { const n = arc.s; closeArcade(true); startDungeon(n); }
   else if (k === 'next' && arc.mode === 'dungeon') { const n = arc.s + 1; closeArcade(true); if (dunFloorOpen(n) || (devPass('tower') && n <= TOWER_TOP) /* v489 DV */) { dunSel = n; startDungeon(n); } else renderDungeon(); }
   else if (k === 'quit' || k === 'map') closeArcade();

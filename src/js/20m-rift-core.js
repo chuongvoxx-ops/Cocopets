@@ -21,7 +21,8 @@ function defGate(id, g) { RIFT_GATES[id] = g; }
 const RIFT_SECTIONS = [['fight', 'puzzle', 'fight', 'puzzle', 'boss'], ['fight', 'puzzle', 'fight', 'puzzle', 'boss'], ['fight', 'puzzle', 'fight', 'boss']];
 /* where stage i sits: { sec (1-based), n (its number among its kind in the section, 1-based) } */
 function riftStagePos(Rf, i) { let sec = 1, fights = 0, puzzles = 0; for (let k = 0; k <= i; k++) { const S = Rf.stages[k]; const dun = S.kind === 'fight' || (S.trial && !Rf.trialPuzzle); if (k === i) return { sec, n: S.kind === 'boss' ? sec : dun ? fights + 1 : puzzles + 1 }; if (S.kind === 'boss') { sec++; fights = 0; puzzles = 0; } else if (dun) fights++; else puzzles++; } return { sec, n: 1 }; }
-function riftStageLabel(Rf, i) { const S = Rf.stages[i], P = riftStagePos(Rf, i);
+function riftStageLabel(Rf, i) { if (Rf.label) return Rf.label(i);   /* v571 R13: a rift's own stage names (R'lyeh's hall and doors) */
+  const S = Rf.stages[i], P = riftStagePos(Rf, i);
   /* v460 R3: Rf.runLabels: the dungeons and puzzles numbered through the whole run (Rift 03: Dungeon 1..3, Puzzle 1..2), not
      within their section; the bosses keep their section's number. riftStagePos (the traps' density, the bosses' floors) is unchanged */
   let n = P.n; if (Rf.runLabels && S.kind !== 'boss') { const dun = s => s.kind === 'fight' || (s.trial && !Rf.trialPuzzle), d0 = dun(S); n = 0; for (let k = 0; k <= i; k++) { const s = Rf.stages[k]; if (s.kind !== 'boss' && dun(s) === d0) n++; } }
@@ -174,7 +175,7 @@ const DunRift = (() => {
     function onBossDeath(m) { return mod.onBossDeath ? mod.onBossDeath(m) : false; }
     function startCine(kind) { self.cine = { kind, t: 0, step: 0 }; }
     // (v388 R: cineCam, the sealing's own camera, asked first by 20b's camPick while it plays; hideHud, the HUD set aside then)
-    return { self, objs, update, drawGround, drawObj, drawOver, goal, finish, onBossDeath, startCine, hintObj, tap: (x, y) => !!(mod.tap && mod.tap(x, y)), cam: () => (mod.cam ? mod.cam() : null), cineCam: () => (self.cine && mod.cineCam ? mod.cineCam(self.cine) : null), hideHud: () => !!(mod.hideHud && mod.hideHud()), hud: () => (mod.hud ? mod.hud() : null), act: () => !!(mod.act && mod.act()), ents: () => objs.map(o => [o.y + (o.dy || 0), o]), get exit() { return exit; }, get done() { return self.done; } };
+    return { self, objs, update, drawGround, drawObj, drawOver, goal, finish, onBossDeath, startCine, hintObj, tap: (x, y) => !!(mod.tap && mod.tap(x, y)), cam: () => (mod.cam ? mod.cam() : null), cineCam: () => (self.cine && mod.cineCam ? mod.cineCam(self.cine) : null), hideHud: () => !!(mod.hideHud && mod.hideHud()), hud: () => (mod.hud ? mod.hud() : null), act: () => !!(mod.act && mod.act()), ents: () => objs.map(o => [o.y + (o.dy || 0), o]), get exit() { return exit; }, get done() { return self.done; }, get surfAt() { return mod.surfAt || null; }, get petSurf() { return mod.petSurf || null; } };   /* v571 R13: surfaces of other orientations (20b's camera roll) */
   }
   return { create };
 })();

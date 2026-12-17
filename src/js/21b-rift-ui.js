@@ -92,7 +92,7 @@ riftInner.addEventListener('click', e => {
   else if (k === 'tower') { const lo = +b.dataset.n * 10 + 1; if (!dunFloorOpen(lo)) { toast(floorLockText(lo)); sfx.wrong(); return; } dunSel = Math.min(Math.max(lo, (st.dun.best || 0) + 1), lo + 9, TOWER_TOP); if (!dunFloorOpen(dunSel)) dunSel = lo; sfx.boop(); setMapTab('dungeon'); }
   else if (k === 'enter') startRift(riftSel);
   else if (k === 'stage') { if (!st.unlockAll) return; startRift(riftSel, +b.dataset.i); }   /* (v429 DV) */
-  else if (k === 'restart') { riftState().prog[riftSel] = 0; if (riftState().replay) delete riftState().replay[riftSel]; /* v466 CF */ sfx.boop(); renderRift(); }
+  else if (k === 'restart') { riftState().prog[riftSel] = 0; if (riftSel === 'rlyeh' && typeof R13 !== 'undefined') R13.freshRun();   /* v571 R13: a deliberately fresh run rolls again */ if (riftState().replay) delete riftState().replay[riftSel]; /* v466 CF */ sfx.boop(); renderRift(); }
   else if (k === 'gate') startGate(b.dataset.id);
 });
 /* into a rift: its next stage */
@@ -118,6 +118,10 @@ function riftReadyHTML(S) {
 /* the end of a stage: rewards, the checkpoint, the seal */
 function riftFinish(win, msg, data) {
   const S = arc.api.def, R = S.rift, Rf = RIFT_BY_ID[R.id], RS = riftState(), lv0 = (st.dlv || 1) - (data.lvls || 0), last = R.stage === Rf.stages.length - 1;
+  /* v571 R13: a rift with a hub (R'lyeh's Hall of Three Doors): a won stage leads where Rf.nextAfter says; the hall itself is no
+     stage of its own (no rewards, no panel): walking through its open door goes straight into that door's dungeon */
+  if (win && Rf.onWin) { try { Rf.onWin(R.stage); } catch (e) {} }
+  if (win && Rf.hub === R.stage && Rf.nextAfter) { const nx = Rf.nextAfter(R.stage); RS.prog[R.id] = nx; saveSoon(); setTimeout(() => { if (!arc.open) return; closeArcade(true); startRift(R.id, nx); }, 350); return; }
   st.dun.runs = (st.dun.runs || 0) + 1; st.dun.kills = (st.dun.kills || 0) + (data.kills || 0);
   const lines = [], coins = Math.round(((data.coins || 0) + (win ? 20 + 3 * Rf.lvl : 0)) * coinMul());
   if (typeof wepMatLines === 'function') lines.push(...wepMatLines(data.mats));   // v564 WP: the smith's materials come home, win or lose
@@ -132,7 +136,7 @@ function riftFinish(win, msg, data) {
   if (win) gemsWon.push(...gemDrops(R.kind === 'boss' || last ? 'boss' : 'stage', { got: gemsWon.length, lv: Rf.lvl }));
   let sealedNow = false;
   if (win) {
-    if (!riftSealed(R.id)) RS.prog[R.id] = Math.min(Rf.stages.length - 1, R.stage + 1);
+    if (!riftSealed(R.id)) RS.prog[R.id] = Rf.nextAfter ? Rf.nextAfter(R.stage) : Math.min(Rf.stages.length - 1, R.stage + 1);   // (v571 R13: a hub's own order)
     /* v466 CF (the user: "I can't seem to progress any further after the puzzle 1 stage"): a sealed rift's checkpoint stays at
        its start for good (the seal resets it), so a replay left after Puzzle 1 (the Lobby, a reload, the app closed) began
        again at Dungeon 1 every time. A sealed rift now keeps a replay checkpoint of its own: the stage after the last one won,
@@ -155,7 +159,7 @@ function riftFinish(win, msg, data) {
     const team = partyPets(); team.forEach(p => addBondTo(p, Math.round(bondLevelOf(p) / 3))); lines.push([ICON.heart, '+1/3 bond level for the party']);
   } else { addXP(3); lines.push([ICON.heart, '+3 bond for trying']); }
   saveSoon(); updateHud();
-  const nextStage = win && !last ? R.stage + 1 : null;
+  const nextStage = win && !last ? (Rf.nextAfter ? Rf.nextAfter(R.stage) : R.stage + 1) : null;
   const showEnd = () => {   /* v484 XC: named, so Rift 12's reveal (below) can play before it */
     if (!arc.open) return;
     arcPanel.innerHTML = `<div class="ar-card end dun-end"><p class="eyebrow">${esc(Rf.name)} · ${riftStageLabel(Rf, R.stage)}</p><h2>${win ? (last ? (sealedNow ? 'The rift is sealed!' : 'Sealed again') : R.kind === 'boss' ? `${esc(S.bossName)} defeated!` : R.kind === 'fight' ? 'Dungeon cleared!' : 'Puzzle solved!') : 'The party fell'}</h2>

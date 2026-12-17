@@ -31,7 +31,7 @@ GAMES.dungeon = {
     let SIZE = dunPetSize(P, formOf(P)), OY = 0.25 * SIZE;
     const PET_K = 1.15 * 0.9;   // (v376b) the pet drawn larger than its tile-based size (Giant keeps its x1.35 on top), the camera unchanged; (v379) 10% smaller again
     const me = { x: M.start.x, y: M.start.y, r: 0.2 + 0.1 * SIZE, hp: ST.hp, mp: ST.mp, ax: 0, ay: -1, face: 1, inv: 0, hurtT: 9, dash: null, spin: null, leap: null, beam: null, dead: false, bob: 0, lvFx: 0, z: 0, vx: 0, vy: 0, dodge: null, chill: 0, push: null, tilt: 0, sq: 0, wx: M.start.x, wy: M.start.y };
-    const g = { t: 0, frostbite: 0, ts: 1, hitStop: 0, slowT: 0, won: false, over: false, coins: 0, kills: 0, xp: 0, lvls: 0, combo: 0, comboT: 0, comboBest: 0, total: 0, normalT: 0.4, cdS: 0, cdS2: 0, cdS3: 0, cdU: 0, warpT: 0, stopT: 0, shieldT: 0, phoenixT: 0, flash: 0, flashC: '#FFFFFF', hurtV: 0, zoom: 1, zoomP: 1, zoomT: 0, intro: 2.4, boss: null, bossIntro: 0, lastHit: 0, ultReady: false, shownTips: {}, dodgeCd: 0, dodges: 0, perfects: 0, counterT: 0, buff: {}, guardHP: 0, guardMax: 1, dmgTaken: 0, gems: [], accs: [], gremlin: null, elapsed: 0, hpShow: 1, movedOnce: false, seenNew: {},
+    const g = { roll: { a: 0 } /* v571 R13: the camera's roll (radians; a rift with surfaces of other orientations sets it) */, t: 0, frostbite: 0, ts: 1, hitStop: 0, slowT: 0, won: false, over: false, coins: 0, kills: 0, xp: 0, lvls: 0, combo: 0, comboT: 0, comboBest: 0, total: 0, normalT: 0.4, cdS: 0, cdS2: 0, cdS3: 0, cdU: 0, warpT: 0, stopT: 0, shieldT: 0, phoenixT: 0, flash: 0, flashC: '#FFFFFF', hurtV: 0, zoom: 1, zoomP: 1, zoomT: 0, intro: 2.4, boss: null, bossIntro: 0, lastHit: 0, ultReady: false, shownTips: {}, dodgeCd: 0, dodges: 0, perfects: 0, counterT: 0, buff: {}, guardHP: 0, guardMax: 1, dmgTaken: 0, gems: [], accs: [], gremlin: null, elapsed: 0, hpShow: 1, movedOnce: false, seenNew: {},
       taps: 0, tapBuf: 0, tapAim: null, tapFx: 0, pw: {}, pwT: 0, swordA: 0, eventT: 18 + Math.random() * 10, eventN: 0, bloodT: 0, bossWake: 0, cleared: false, stonesGot: 0, lastTapT: -9, food: {} };
     const cam = { x: me.x, y: me.y, sm: 0, st: 0 };
     let RULES = null;   // the floor's rule (20l): keys, curses, boons; made once the helpers below exist
@@ -1871,6 +1871,7 @@ GAMES.dungeon = {
         if (!mx && !my && sv) { mx = sv[0]; my = sv[1]; }
         nav.goal = null; nav.mon = null; g.navFrom = null;
         const mm = hyp(mx, my); if (mm > 1) { mx /= mm; my /= mm; }
+        if (g.roll.a && (mx || my)) { const ca = Math.cos(g.roll.a), sa = Math.sin(g.roll.a), qx = mx * ca - my * sa; my = mx * sa + my * ca; mx = qx; }   /* v571 R13: the stick and the keys in the screen's directions, whatever the camera's roll */
         if (K.dodge && !g.dodgeHeld) { g.dodgeHeld = true; dodge(); } else if (!K.dodge) g.dodgeHeld = false;
       }
       swapUpdate(dt);
@@ -2273,10 +2274,16 @@ GAMES.dungeon = {
         const a = at(fogA, tx, ty) * (1 - fx) + at(fogA, tx + 1, ty) * fx, b = at(fogA, tx, ty + 1) * (1 - fx) + at(fogA, tx + 1, ty + 1) * fx, k = a * (1 - fy) + b * fy, e = k * k * (3 - 2 * k);
         d[(py * FW + px) * 4 + 3] = Math.round(255 * e); } }
       fogX.putImageData(fogImg, 0, 0, px0, py0, px1 - px0 + 1, py1 - py0 + 1); }
+    /* v571 R13: surfaces of other orientations (a rift module's surfAt(x, y) -> radians: 0 the floor, PI a ceiling, +-PI/2 a wall); the
+       camera's roll g.roll.a is the module's to set (it eases it to the pet's surface, and turns it through a jump) */
+    const rollActive = () => !!(RIFT && RIFT.surfAt);
+    const surfAng = (x, y) => (RIFT && RIFT.surfAt ? RIFT.surfAt(x, y) || 0 : 0);
+    const petSurf = () => (RIFT && RIFT.petSurf ? RIFT.petSurf() : surfAng(me.x, me.y));
     function drawWorld(c) {
       const W = api.W, H = api.H, T = Tz();
       if (FD) { FD.drawArena(c, W, H, cam, T, g.t); return; }
-      const x0 = Math.floor(cam.x - W / 2 / T) - 1, x1 = Math.ceil(cam.x + W / 2 / T) + 1, y0 = Math.floor(cam.y - H / 2 / T) - 2, y1 = Math.ceil(cam.y + H / 2 / T) + 2;
+      const RW = g.roll.a ? Math.hypot(W, H) : W, RH = g.roll.a ? Math.hypot(W, H) : H;   /* (v571 R13: a rolled camera sees the circle round the centre) */
+      const x0 = Math.floor(cam.x - RW / 2 / T) - 1, x1 = Math.ceil(cam.x + RW / 2 / T) + 1, y0 = Math.floor(cam.y - RH / 2 / T) - 2, y1 = Math.ceil(cam.y + RH / 2 / T) + 2;
       // the backdrop shows only through the gaps and past the edge of the map: it is painted inside the box round those
       // (a tile wider all round, for the rounded corners of the ground beside a gap), and not at all when there are none
       let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
@@ -2285,7 +2292,7 @@ GAMES.dungeon = {
       for (let ty = Math.max(0, y0); ty <= Math.min(MH - 1, y1); ty++) for (let tx = Math.max(0, x0); tx <= Math.min(MW - 1, x1); tx++) if (G[ty * MW + tx] === T_GAP) box(tx, ty, tx, ty);
       const open = bx1 >= bx0;
       if (open) {
-        const X0 = Math.max(0, Math.floor(sx(bx0 - 1))), Y0 = Math.max(0, Math.floor(sy(by0 - 1))), X1 = Math.min(W, Math.ceil(sx(bx1 + 2))), Y1 = Math.min(H, Math.ceil(sy(by1 + 2)));
+        const rl = g.roll.a ? 1 : 0, X0 = Math.max(rl ? -W : 0, Math.floor(sx(bx0 - 1))), Y0 = Math.max(rl ? -H : 0, Math.floor(sy(by0 - 1))), X1 = Math.min(rl ? 2 * W : W, Math.ceil(sx(bx1 + 2))), Y1 = Math.min(rl ? 2 * H : H, Math.ceil(sy(by1 + 2)));
         if (X1 > X0 && Y1 > Y0) { c.save(); c.beginPath(); c.rect(X0, Y0, X1 - X0, Y1 - Y0); c.clip();
           if (!SKIP.backdrop) DunWorld.backdrop(c, PB.gap, W, H, cam.x, cam.y, T, g.t); else { c.fillStyle = PB.bg; c.fillRect(0, 0, W, H); }
           c.restore(); }
@@ -3314,6 +3321,7 @@ GAMES.dungeon = {
       if (typeof FXB !== 'undefined') FXB.begin(W, H);   /* v440 SQ: the cosmetic budget's frame */
       { const M = c.getTransform(); snOn = !M.b && !M.c && M.a === M.d && M.a >= 1.5; snK = M.a; snE = M.e; snF = M.f; }
       shX = cam.sm ? (Math.random() - 0.5) * cam.sm * 2 : 0; shY = cam.sm ? (Math.random() - 0.5) * cam.sm * 2 : 0;
+      const rolled = Math.abs(g.roll.a) > 1e-4; if (rolled) { c.save(); c.translate(W / 2, H / 2); c.rotate(-g.roll.a); c.translate(-W / 2, -H / 2); }   /* v571 R13: the camera's roll (Rift 13's ceilings and walls): the world turns about the screen's centre; the HUD stays upright */
       drawWorld(c); if (PF) PF('world');
       if (ELEM) ELEM.draw(c, 'floor');   /* v450 MD: an elemental move's own floor (Moby Dick's ocean), under every warning, trap and pickup */
       // fog over the unexplored
@@ -3362,7 +3370,9 @@ GAMES.dungeon = {
       if (RULES) RULES.drawGround(c);
       if (RIFT) RIFT.drawGround(c);
       if (ELEM) ELEM.draw(c, true);
+      const rollOn = rollActive();   /* v571 R13: surfaces of other orientations (Rift 13's ceilings and walls): each thing drawn upright on its own surface */
       for (const [, kind, e] of ents) {
+        let rw = false; if (rollOn) { const ex = kind === 5 ? me.x : e.x, ey = kind === 5 ? me.y : e.y; if (ex != null) { const ang = (kind === 5 ? petSurf() : surfAng(ex, ey)) - g.roll.a; if (Math.abs(ang) > 1e-3) { rw = true; const X = sx(ex), Y = sy(ey); c.save(); c.translate(X, Y); c.rotate(ang); c.translate(-X, -Y); } } }
         if (kind === 1) drawProp(c, e);
         else if (kind === 2) drawPot(c, e);
         else if (kind === 3) drawShrine(c, e);
@@ -3376,6 +3386,7 @@ GAMES.dungeon = {
         else if (kind === 12) { c.save(); e.drawEnt(c, e); c.restore(); }
         else if (kind === 13) { c.save(); try { WEAP.drawEnt(c, e); } catch (err) {} c.restore(); }
         else { c.save(); c.globalAlpha = 0.6; blitSized(c, glowSprite(e.color), sx(e.x) - TS * 0.8, sy(e.y) - TS * 1.2, TS * 1.6, TS * 1.6); const br = Math.sin(g.t * 2.4 + e.s) * 0.025; api.pet(c, sx(e.x), sy(e.y) + TS * 0.18, TS * 0.9 * SIZE, petSnapF ? { flip: me.face < 0, snap: petSnapF, sx: 1 + br, sy: 1 - br } : { flip: me.face < 0, face: 'happy' }); c.restore(); }
+        if (rw) c.restore();
       }
       petSnapF = null;
       if (self.RELICS) RELICS.over(c, sx, sy, Tz(), g.t);   /* v398 PR: the shrines' and power stones' light in one GPU pass, their bursts */
@@ -3463,7 +3474,7 @@ GAMES.dungeon = {
       drawLasers(c);
       drawZones(c, true); if (PF) PF('zones');
       if (me.lvFx > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = me.lvFx / 1.6; const X = sx(me.x), Y = sy(me.y); c.translate(X, Y + TS * 0.2); c.rotate(-Math.PI / 2); blitSized(c, pillarBeamSprite('#FFE37A'), -TS * 0.3, -TS * 0.6 * SIZE, TS * 5.6, TS * 1.2 * SIZE); blitSized(c, pillarBeamSprite('#FFFFFF'), -TS * 0.2, -TS * 0.18 * SIZE, TS * 4.2, TS * 0.36 * SIZE); c.restore(); }   /* (v388 E: the level-up column melts into the floor and dissolves upward, no cut top) */
-      for (const t of texts) { const a = clamp(t.life / t.max * 1.6, 0, 1), sc = t.crit ? 1 + Math.max(0, t.life - t.max + 0.15) * 4 : 1; c.save(); c.globalAlpha = a; c.translate(sx(t.x), sy(t.y)); c.scale(sc, sc);
+      for (const t of texts) { const a = clamp(t.life / t.max * 1.6, 0, 1), sc = t.crit ? 1 + Math.max(0, t.life - t.max + 0.15) * 4 : 1; c.save(); c.globalAlpha = a; c.translate(sx(t.x), sy(t.y)); if (g.roll.a) c.rotate(g.roll.a); c.scale(sc, sc);
         // a number still climbing (hits landing on it) is written as it is; once it has held for a few frames it is a picture
         if (t._s !== t.s || t._z !== t.size) { t._s = t.s; t._z = t.size; t._n = 0; } (++t._n > 3 ? GFX.textS : GFX.text)(c, t.crit ? t.s + '!' : t.s, 0, 0, t.size, t.color); c.restore(); }
       if (g.eclipseT > 0) { const PX = sx(me.x), PY = sy(me.y - 0.3), a2 = Math.min(1, g.eclipseT * 2) * 0.5, gr = c.createRadialGradient(PX, PY, Math.min(W, H) * 0.12, PX, PY, Math.max(W, H) * 0.7); gr.addColorStop(0, 'rgba(10,4,24,0)'); gr.addColorStop(0.5, `rgba(10,4,24,${a2 * 0.6})`); gr.addColorStop(1, `rgba(4,2,12,${a2})`); c.fillStyle = gr; c.fillRect(0, 0, W, H); }
@@ -3474,13 +3485,15 @@ GAMES.dungeon = {
       if (g.flash > 0) { const PX = sx(me.x), PY = sy(me.y - 0.4), a2 = Math.min(0.85, g.flash), gr = c.createRadialGradient(PX, PY, 0, PX, PY, Math.max(W, H) * 0.85); gr.addColorStop(0, hexA(g.flashC, a2)); gr.addColorStop(0.4, hexA(g.flashC, a2 * 0.6)); gr.addColorStop(1, hexA(g.flashC, a2 * 0.2)); c.fillStyle = gr; c.fillRect(0, 0, W, H); }
       if (AN) AN.drawCine(c, W, H);
       if (PF) PF('fx');
+      if (rolled) c.restore();
       if (!(RIFT && RIFT.hideHud && RIFT.hideHud())) drawHUD(c); if (PF) PF('hud');   /* (v388 R: the sealing plays without the HUD) */
       if (RIFT) RIFT.drawOver(c);
       drawBanners(c); if (PF) PF('banners');
     }
     prewarm();
 
-    const toWorld = (x, y) => [(x - api.W / 2 - shX) / (TS * g.zoom) + cam.x, (y - api.H / 2 - shY) / (TS * g.zoom) + cam.y];
+    const toWorld = (x, y) => { if (g.roll.a) { const cx = api.W / 2, cy = api.H / 2, ca = Math.cos(g.roll.a), sa = Math.sin(g.roll.a), dx = x - cx, dy = y - cy; x = cx + dx * ca - dy * sa; y = cy + dx * sa + dy * ca; }   /* (v571 R13: through the camera's roll) */
+      return [(x - api.W / 2 - shX) / (TS * g.zoom) + cam.x, (y - api.H / 2 - shY) / (TS * g.zoom) + cam.y]; };
     function tapAt(x, y) {
       const [wx, wy] = toWorld(x, y);
       g.tapAim = aimTap(wx, wy); g.tapBuf = 0.35; g.tapFx = 0.3; g.tapScreen = [x, y];   // one tap, one attack: it waits a moment for the cooldown if it has to
