@@ -3112,13 +3112,13 @@ GAMES.dungeon = {
       if (g.guardHP > 0) { c.fillStyle = 'rgba(143,227,240,.85)'; GFX.rr(c, bx, y0 + 1, Math.max(6, bw * clamp(g.guardHP / ST.hp, 0, 1)), 4, 2); c.fill(); }
       bar(y0 + 20, 13, me.mp, ST.mp, '#2F6FE0', '#7FB6FF', `MP ${Math.floor(me.mp)} / ${ST.mp}`);
       bar(y0 + 37, 5, P.dxp || 0, dunXpNeed(P.dlv || 1), '#E8B425', '#FFE37A', '');
-      drawParty(c, x0, y0, bw); if (WEAP) WEAP.drawHud(c, x0 - 4, y0 + 48); /* v561 WP: the combo pips, under the portrait (the level badge) */ if (ELEM) ELEM.draw(c, 'hud'); /* (an elemental move's marks on the party strip: Light's Salvation) */ if (HPF) HPF('hud:top');
+      drawParty(c, x0, y0, bw); /* (v568 WP: the weapon's combo pips are gone: the user found them unneeded) */ if (ELEM) ELEM.draw(c, 'hud'); /* (an elemental move's marks on the party strip: Light's Salvation) */ if (HPF) HPF('hud:top');
       if (teamOk()) { const tb = btnTeam(); c.save(); c.fillStyle = 'rgba(12,9,26,.72)'; c.beginPath(); c.arc(tb.x, tb.y, tb.r, 0, 6.283); c.fill(); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2; c.stroke();
         // (two little figures, the party)
         c.fillStyle = '#FFFFFF'; [[-5, 0.85], [5, 1]].forEach(([dx, k]) => { c.globalAlpha = k; c.beginPath(); c.arc(tb.x + dx, tb.y - 4, 3.6, 0, 6.283); c.fill(); c.beginPath(); c.ellipse(tb.x + dx, tb.y + 6, 5.6, 4.2, 0, Math.PI, 0); c.fill(); }); c.globalAlpha = 1;
         c.font = `800 8px ${arcFont}`; c.textAlign = 'center'; c.textBaseline = 'top'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.fillStyle = '#FFFFFF'; c.strokeText('TEAM', tb.x, tb.y + tb.r + 2); c.fillText('TEAM', tb.x, tb.y + tb.r + 2); c.restore(); }
       // power-ups from shrines and perfect dodges
-      let bxx = x0 - 2; const py0 = party.length > 1 ? 40 : WEAP && WEAP.active ? 26 : 0;   /* (v561 WP: room for the combo pips) */
+      let bxx = x0 - 2; const py0 = party.length > 1 ? 40 : 0;
       const chip = (col, label, t, max) => { c.fillStyle = 'rgba(12,9,26,.72)'; GFX.rr(c, bxx, y0 + 52 + py0, 62, 18, 9); c.fill(); c.fillStyle = col; GFX.rr(c, bxx + 2, y0 + 64 + py0, 58 * clamp(t / max, 0, 1), 3, 1.5); c.fill(); c.font = `800 9px ${arcFont}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(label, bxx + 7, y0 + 59.5 + py0); bxx += 66; };
       for (const b of SHRINE_KEYS) if (g.buff[b] > 0) chip(SHRINES[b].color, SHRINES[b].name.toUpperCase(), g.buff[b], SHRINES[b].t);
       if (g.counterT > 0) chip('#FFE37A', 'COUNTER', g.counterT, 2.6);

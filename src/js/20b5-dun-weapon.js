@@ -94,7 +94,7 @@ const DunWeapon = (() => {
       ctx.steps[step] = st; S.stats.steps++;
       if (TR.start) TR.start(ctx, st);
       if (F.id === 'sa') { if (step < 3) quickShot(ctx, st); else if (step === 3) chargeLaser(ctx, st); else splitNova(ctx, st); return; }   // (v565: the five-shot combo)
-      if (F.id === 'dd' && step >= 3) { if (step < 6) backAim(st, aimD); ddCombo(ctx, st); return; }   // (v567: the zigzags, the whirl, the plunge and the rain)
+      if (F.id === 'dd' && step >= 3) { ddCombo(ctx, st); return; }   // (v567: the zigzags, the whirl, the plunge and the rain)
       if (F.id === 'dd') { F.at.forEach((f, sub) => { const tc = g.t + f * T; S.blades[sub].mv = moveFor(st, sub, tc); after(f * T, () => cut(ctx, st, sub)); }); return; }
       const dly = F.slow ? Math.max(F.slow[0], F.slow[1] * T) : (F.atS ? F.atS[step] : F.at[0]) * T, tc = g.t + dly; S.blades[0].mv = moveFor(st, 0, tc);
       if (F.id === 'sp' && step === 7) {   // (v567: the user: two ground-breakers in a row; the signatures after the second)
@@ -169,14 +169,19 @@ const DunWeapon = (() => {
     }
     function ddCombo(ctx, st) {
       const s = st.step, T = st.T, F = S.F, wc = S.d.look.l, ec = H.elCol(st.el), from = st.from;
-      if (s < 6) {   // the zigzags: one blade toward the aim, the other the opposite way, weaving out and back, slashing all along
-        const dur = Math.max(0.26, Math.min(0.5, 0.75 * T)), tc = dur * 0.5, zs = s % 2 ? -1 : 1;
-        [0, 1].forEach(sub => { const T0 = aimT(st, sub), P0 = aimP(st, sub), tp = T0 && legal(T0) ? T0 : P0, za = Math.atan2(tp.y - from.y, tp.x - from.x) || (st.a + sub * Math.PI), d0 = hyp(tp.x - from.x, tp.y - from.y);
-          const reach = wallLen(from.x, from.y, za, Math.max(1.6 * Wd, Math.min(WEP_CFG.R, d0 + 1.2 * Wd)));
-          S.blades[sub].mv = { kind: 'zig', sub, st, t0: g.t, ta: g.t + 0.02, tc: g.t + tc, tb: g.t + dur, t1: g.t + dur + 0.12, za, reach, zs, from: null };
-          after(tc, () => { if (!S.d) return; const L = order(inLane(from.x, from.y, za, reach, 0.9 * Wd, from), T0 && legal(T0) ? root(T0) : null).slice(0, F.caps[s]);
-            ddStrike(ctx, st, sub, L, F.steps[s][1][sub], { x: from.x + Math.cos(za) * reach * 0.6, y: from.y + Math.sin(za) * reach * 0.6 });
-            fxPush({ kind: 'zig', x0: from.x, y0: from.y, a: za, len: reach, zs: zs * (sub ? -1 : 1), life: 0.3, col: wc, ec, sd: rnd() * 9 }); sfxTick(); });
+      if (s < 6) {   /* (v568) the user: after the first three hits "move chaotically, everywhere on screen ... move independently": each blade picks its
+                        own enemy anywhere in view (the two different, not the one it just struck), zigzags there from wherever it is, slashes all along
+                        the way, and hovers there till the next shot sends it on; no enemy in view: a random spot round the pet */
+        const dur = Math.max(0.28, Math.min(0.5, 0.8 * T)), tc = dur * 0.7, RS = Math.max(WEP_CFG.R * 1.6, 6.5), pool = mons.filter(m => legal(m) && hyp(m.x - me.x, m.y - me.y) < RS + m.r).map(root).filter((m, i, a) => a.indexOf(m) === i), taken = new Set();
+        S.blades.forEach((B, sub) => {
+          let cand = pool.filter(m => !taken.has(m) && m !== B.lastM); if (!cand.length) cand = pool.filter(m => !taken.has(m)); if (!cand.length) cand = pool;
+          const m = cand.length ? cand[Math.floor(rnd() * cand.length)] : null; if (m) taken.add(m); B.lastM = m;
+          const an = rnd() * TAU, rr = (1.2 + rnd() * 1.6), sx = B.x, sy = B.y, ex = m ? m.x : me.x + Math.cos(an) * rr, ey = m ? m.y : me.y + Math.sin(an) * rr * 0.9, za = Math.atan2(ey - sy, ex - sx), len = hyp(ex - sx, ey - sy), zs = rnd() < 0.5 ? -1 : 1;
+          B.mv = { kind: 'zig', sub, st, t0: g.t, ta: g.t + 0.01, tc: g.t + tc, tb: g.t + dur + 0.9, t1: g.t + dur + 1.15, sx, sy, ex, ey, m, za, len, zs, ua: tc / (dur + 0.9), from: null };
+          after(tc, () => { if (!S.d) return; const L = order(inLane(sx, sy, za, Math.max(0.3, len), 0.9 * Wd, { x: sx, y: sy }), m && legal(m) ? m : null);
+            if (m && legal(m) && !L.some(e => e.r === m)) L.unshift({ m, r: m, o: 0 });
+            ddStrike(ctx, st, sub, L.slice(0, F.caps[s]), F.steps[s][1][sub], { x: ex, y: ey });
+            fxPush({ kind: 'zig', x0: sx, y0: sy, a: za, len, zs, life: 0.3, col: wc, ec, sd: rnd() * 9 }); sfxTick(); });
         });
         if (TR.after) after(tc + 0.01, () => TR.after(ctx, st)); return;
       }
@@ -396,9 +401,11 @@ const DunWeapon = (() => {
       if (k === 'dwheel') { const sp = mv.sub ? -1 : 1, th = a + Math.PI + sp * TAU * u, rr = 1.8 * W * 0.55; out.x = p.x + Math.cos(th) * rr; out.y = p.y + Math.sin(th) * rr * 0.9; out.z = L * 0.32; out.yaw = th + sp * Math.PI / 2; out.pitch = 0.1; out.roll = 0.35; return out; }
       if (k === 'wheel') { const th = a + Math.PI + TAU * u, rr = 0.75 * 1.8 * W * 0.6; out.x = p.x + Math.cos(th) * rr; out.y = p.y + Math.sin(th) * rr * 0.9; out.z = L * 0.35; out.yaw = th + Math.PI / 2; out.pitch = 0.1; out.roll = 0.35; return out; }
       if (k === 'ground') { const up = u < 0.45 ? easeO(u / 0.45) : 1 - easeIO((u - 0.45) / 0.55); out.x = p.x - Math.cos(a) * len * 0.35; out.y = p.y - Math.sin(a) * len * 0.35; out.z = L * (0.15 + 1.1 * up); out.yaw = a; out.pitch = lerp(-0.5, 1.35, up); out.roll = 0; return out; }
-      if (k === 'zig') {   /* (v567) a blade weaving out along its lane and back, slashing as it goes */
-        const out1 = u < 0.55, ds = out1 ? mv.reach * easeO(u / 0.55) : mv.reach * (1 - easeIO((u - 0.55) / 0.45)), ph = u * Math.PI * 4, off = Math.sin(ph) * 0.4 * W * mv.zs * (mv.sub ? -1 : 1), ca = Math.cos(mv.za), sa2 = Math.sin(mv.za);
-        out.x = st.from.x + ca * ds - sa2 * off; out.y = st.from.y + sa2 * ds + ca * off; out.z = L * 0.34; out.yaw = mv.za + Math.cos(ph) * 0.7 * mv.zs * (mv.sub ? -1 : 1) + (out1 ? 0 : Math.PI); out.pitch = 0; out.roll = 0.45 * (mv.sub ? -1 : 1); return out; }
+      if (k === 'zig') {   /* (v568) a blade weaving from where it was to its own enemy, then hovering round it */
+        const ua = mv.ua, ca = Math.cos(mv.za), sa2 = Math.sin(mv.za); let x, y, yaw;
+        if (u < ua) { const k1 = easeIO(u / ua), off = Math.sin(k1 * Math.PI * 3) * 0.45 * W * mv.zs; x = lerp(mv.sx, mv.ex, k1) - sa2 * off; y = lerp(mv.sy, mv.ey, k1) + ca * off; yaw = mv.za + Math.cos(k1 * Math.PI * 3) * 0.8 * mv.zs; }
+        else { const hx = mv.m && legal(mv.m) ? mv.m.x : mv.ex, hy = mv.m && legal(mv.m) ? mv.m.y : mv.ey, th = mv.za + Math.PI + (u - ua) * 9 * mv.zs, rr = 0.55 * W; x = hx + Math.cos(th) * rr; y = hy + Math.sin(th) * rr * 0.85; yaw = th + Math.PI / 2 * mv.zs; }
+        out.x = x; out.y = y; out.z = L * 0.36; out.yaw = yaw; out.pitch = 0; out.roll = 0.45 * mv.zs; return out; }
       if (k === 'whirl') {   /* (v567) both blades circling the pet, spinning */
         const th = mv.a0 + (mv.sub ? Math.PI : 0) + TAU * 1.25 * easeIO(u), rr = 1.3 * W; out.x = me.x + Math.cos(th) * rr; out.y = me.y + Math.sin(th) * rr * 0.9; out.z = L * 0.36; out.yaw = th + Math.PI / 2; out.pitch = 0; out.roll = 0.45; return out; }
       if (k === 'plunge') {   /* (v567) rise high over the target, then drive down into the floor; planted while the copies rain */

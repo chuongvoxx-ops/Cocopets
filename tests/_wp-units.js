@@ -41,9 +41,9 @@ const path = require('path');
     const fam1 = { bs: 'BS02', cl: 'CL02', dd: 'DD01', sp: 'SP02', sa: 'SA02' }, cad = {}, dmg8 = {};
     for (const f in fam1) { const r = run(mk(fam1[f]), { noTraits: true }); cad[f] = r.dir.length; dmg8[f] = Math.round(r.dir.reduce((s, l) => s + l[1], 0)); }
     M.cadence = cad; M.damage8 = dmg8;
-    ok('cadence: 8 sword, 4 claymore, 21 dagger hits (v567: 6 cuts, 3 zigzags, 2 whirl, 2 plunge, 8 copies), 11 spear hits (v567: eight steps, the finish two ground-breakers each with its slam), 11 satellite hits (v565: 3 quick, the lance, 4 split beams, 3 quick)', cad.bs === 8 && cad.cl === 4 && cad.dd === 21 && cad.sp === 11 && cad.sa === 11, cad);
+    ok('cadence: 8 sword, 4 claymore, 24 dagger hits (v568: 6 cuts, 6 zigzag slashes (both blades find the lone foe), 2 whirl, 2 plunge, 8 copies), 11 spear hits (v567: eight steps, the finish two ground-breakers each with its slam), 11 satellite hits (v565: 3 quick, the lance, 4 split beams, 3 quick)', cad.bs === 8 && cad.cl === 4 && cad.dd === 24 && cad.sp === 11 && cad.sa === 11, cad);
     /* ---- 3. damage: S = 100: 1040 / 1040 / 1120 / 1020 / 860 (v563: the Claymore 2x a sword hit; v565: the Daggers' original cuts, the Satellite's five-shot combo) ---- */
-    ok('damage over 8 normals at S = 100', dmg8.bs === 1040 && dmg8.cl === 1040 && dmg8.dd === 1120 && dmg8.sp === 1020 && dmg8.sa === 860, dmg8);
+    ok('damage over 8 normals at S = 100', dmg8.bs === 1040 && dmg8.cl === 1040 && dmg8.dd === 1180 && dmg8.sp === 1020 && dmg8.sa === 860, dmg8);
     { const r = run(mk('SA02'), { noTraits: true, Sa: 120, N: 8 }); const v = r.dir.map(l => Math.round(l[1])); M.amp20 = v; ok('amplified example (v565 satellite combo, A = 20%): quick 84, 90, 96, lance 228, split 4 x 66, quick 84, 90, 96', v.join() === '84,90,96,228,66,66,66,66,84,90,96', v); }
     // a strong attack spawns no weapon step (only committed normals advance it): the runtime has no other entry point
     { const h = harness(); const D = window.DunWeapon.create(Object.assign(h.H, { wep: () => mk('BS01'), noTraits: true })); D.update(1 / 60); ok('no weapon step without a normal', D.S.stats.steps === 0 && D.S.k === 0); }
