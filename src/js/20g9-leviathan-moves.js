@@ -32,7 +32,7 @@ const LEVI_MOVES = (() => {
   const FSY = 0.55, SE = sin(0.62), CE = 0.835;
   /* ---- the numbers, all in one place: damage x P (the pet's attack x ANIMA_POWER[form] x 2 in a finale) x formK[form] ---- */
   const CFG = {
-    life: 30, enter: 2.4, lvK: 9, formK: [1.15, 1.1, 1.0], hover: 1.0,
+    life: 30, enter: 2.4, lvK: 9, formK: [1.15, 1.1, 1.0], dmgK: 5, hover: 1.0,
     move: { side: 1.2, up: 2.5, lean: 3.0, spd: 3.4, acc: 2.2, keep: 2.2, tele: 14, turn: 1.8 },   // (above the pet on screen, a little to its side: long as it is, it stays in view on a narrow screen)
     st: { freeze: 1.0, imm: 3.0 },   // (chill is the game's own: 2.2 s, a boss 1 s)
     surge: { wind: 0.5, dur: 1.1, rec: 0.45, reach: 8.5, w: 0.55, tick: 0.15, dmg: 0.42, track: 1.1, cd: 2.4 },
@@ -74,7 +74,7 @@ const LEVI_MOVES = (() => {
     let RS = ((Math.random() * 2147483645) | 0) + 1; const rnd = () => (RS = RS * 16807 % 2147483647) / 2147483647;
     let VS = 977; const vr = () => (VS = VS * 16807 % 2147483647) / 2147483647;   // (cosmetic dice: never the decisions')
     const kOf = a => (a.st === 'awaken' || a.lvUlt ? 3 : max(1, min(3, a.k | 0)));
-    const pwr = a => H.P(a) * CFG.formK[kOf(a) - 1];
+    const pwr = a => H.P(a) * CFG.formK[kOf(a) - 1] * CFG.dmgK; /* v560: dmgK x5 (the user: too weak) */
     const list = () => S.list.filter(a => a.id === 'pisces');
     const sizeT = a => ANIMA_SIZE[kOf(a)] * (a.st === 'awaken' || a.lvUlt ? 1.18 : 1);   // the model's size in tiles (20g's formula)
     const unitT = a => ((a.lvS && a.lvS.sz) || sizeT(a)) / CFG.lvK;                       // tiles a model unit (its eased size)

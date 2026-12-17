@@ -334,7 +334,7 @@ const DunAnima = (() => {
       if ((a.id !== 'scorpio' && a.cd > c0 + 0.02) || a.cd2 > c2 + 0.02 || (!dsh && a.dash)) strike(a, false);
       if (a.cd3 > c3 + 0.02 && healer && Math.random() < 0.35) emote(a, 'heart');
     }
-    function emote(a, kind, force) { if (!force && (a.emoCd > 0 || a.emo)) return; a.emo = { kind, t: 0, life: kind === 'bang' ? 1 : 1.5 }; a.emoCd = 2.5 + Math.random() * 2; }
+    function emote(a, kind, force) { return; /* v560: emote bubbles removed for every anima (the user: no longer suits the art direction) */ if (!force && (a.emoCd > 0 || a.emo)) return; a.emo = { kind, t: 0, life: kind === 'bang' ? 1 : 1.5 }; a.emoCd = 2.5 + Math.random() * 2; }
     function live(a, dt) {
       const loco = AnimaArt.LOCO[a.id];
       if (a.px == null) { a.px = a.x; a.py = a.y; }
