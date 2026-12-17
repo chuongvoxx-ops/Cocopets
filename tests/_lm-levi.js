@@ -45,6 +45,16 @@ const path = require('path'), fs = require('fs');
     return dst.toDataURL('image/png');
   });
   await save(TAG + '-oracle.png', ora);
+  // (v558 LM) details: the head and mask close up, a hand at rest and a hand open (windows round the anchors, drawn large)
+  const det = await page.evaluate(() => { const L = window.LEVI_GL, S2 = 560, dst = document.createElement('canvas'); dst.width = S2 * 3; dst.height = S2; const d = dst.getContext('2d'); d.fillStyle = '#0b1530'; d.fillRect(0, 0, dst.width, dst.height);
+    const tmp = document.createElement('canvas'); tmp.width = 600; tmp.height = 500; const tc = tmp.getContext('2d');
+    [[0.45, 0, 'head', 190, r => r.oraHead, 0.5], [0.25, 0, 'hand rest', 170, r => r.hands[0], 0.5], [0.6, 1, 'hand open', 170, r => r.hands[0], 0.5]].forEach(([yaw, g, nm, K2, anc, fy], i) => {
+      const mk = () => { const P = L.idlePose(3, 3.0); P.yaw = yaw; P.live = 0; if (g) { P.ora.arms = [1, 0.4]; P.ora.reach = 0.2; P.ora.open = [1, 0.6]; P.ora.snap = 1; } else { P.ora.snap = 1; } return P; };
+      const r0 = L.draw(tc, { X: 300, Y: 400, K: 10, P: mk(), k: 3 }); if (!r0) return; const f = K2 / 10, a0 = anc(r0), hx = (a0[0] - 300) * f, hy = (a0[1] - 400) * f;
+      const cv = document.createElement('canvas'); cv.width = S2; cv.height = S2; const c = cv.getContext('2d');
+      L.draw(c, { X: S2 / 2 - hx, Y: S2 * fy - hy, K: K2, P: mk(), k: 3, view: [0, 0, S2, S2] }); d.drawImage(cv, i * S2, 0); d.fillStyle = '#cde'; d.font = '20px sans-serif'; d.fillText(nm, i * S2 + 12, 28); });
+    return dst.toDataURL('image/png'); });
+  await save(TAG + '-detail.png', det);
   // (v555 LM) the oracle's motion strip: a persistent pose stepped at 30 fps through her idle clock (17 s: a hand to the halo, a palm to
   // the pet, breathing, hair ribbons rippling); 8 close-ups through a window round her
   const oms = await page.evaluate(() => { const L = window.LEVI_GL, FW = 420, N = 8, K2 = 46, cv = document.createElement('canvas'); cv.width = FW * 4; cv.height = FW * 2; const c = cv.getContext('2d'); c.fillStyle = '#0b1530'; c.fillRect(0, 0, cv.width, cv.height);

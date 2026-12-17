@@ -37,7 +37,7 @@ const LEVI_GL = (() => {
      runes, lights and the throat stay in JORM-MAT */
   const PRL = 1701, PRLU = 1701.3, PRLE = 1701.2, GOLD = 1702, GOLDE = 1702.2, TI = 1708, TIR = 1708.2, TIG = 1662.3, COB = 1663, COBM = 1663.2;
   const CH = 1664, EYE = 1665, SAP = 1666, NUC = 1706, SHELL = 1666.3, BLD = 1667, CRY = 1703, CRYB = 1703.2, SLN = 1667.3, LIT = 1669, HORN = 1670, ICE = 1703.3, RUNE = 1671, RUNES = 1671.2, MOU = 1672;
-  const SKIN = 1700, SILK = 1704, GOWN = 1705, GOWNI = 1705.3;
+  const SKIN = 1700, SILK = 1704, GOWN = 1705, GOWNI = 1705.3, ARM = 1709;   // (v558 LM: 1709 the Oracle's finely engraved armour and mask)
   const PLAT = TI, DK = COB, DKR = COBM, DKG = TIG, IVO = HORN;
 
   /* ================= the hull ================= */
@@ -245,6 +245,7 @@ const LEVI_GL = (() => {
   const SEGS = [4.55, 3.4, 2.25, 1.1, -0.05, -1.15, -2.35, -3.4, -4.55, -5.65, -6.75, -7.8, -8.6];   // (the collars: segment joints along the body)
 
   /* ================= the meshes ================= */
+  const HC = [-0.1, 0, 0.07], HR = [0.255, 0.168, 0.275];   // (v558 LM: the hair cap's centre and radii, head units)
   let D = null, ORH = [0.15, 0, 0.975];   // (v556 LM: the oracle's heart's place on her breastplate, set when she is built)
   function* gen() {
     const M = {}, mk = f => { const B = GLM.builder(1); f(B); return B.done(); }, mk3 = f => { const BB = [GLM.builder(1), GLM.builder(1), GLM.builder(1)]; f(BB); return BB.map(B => B.done()); }, rel = (o, f) => B0 => { B0.at(mul(o, -1)); f(B0); B0.pop(); };
@@ -470,7 +471,7 @@ const LEVI_GL = (() => {
     const tkI = (z, c) => { if (z <= TK[0][0]) return TK[0][c]; for (let i = 0; i < TK.length - 1; i++) if (z <= TK[i + 1][0]) { const u = (z - TK[i][0]) / (TK[i + 1][0] - TK[i][0]), s2 = u * u * (3 - 2 * u); return lerp(TK[i][c], TK[i + 1][c], s2); } return TK[TK.length - 1][c]; };
     const TOR = (z, a, d) => { const c = cos(a), s = sin(a), w = tkI(z, 1), dp = tkI(z, 2), e = 2 / 2.3; let x = dp * sign(c) * pow(abs(c), e), y = w * sign(s) * pow(abs(s), e);
       const ay = abs(y), G2 = (p, q) => exp(-p * p - q * q);
-      if (c > 0) x += c * (0.05 * (G2((y - 0.064) / 0.044, (z - 0.955) / 0.062) + G2((y + 0.064) / 0.044, (z - 0.955) / 0.062))   // (a gentle bust)
+      if (c > 0) x += c * (0.085 * (G2((y - 0.068) / 0.05, (z - 0.95) / 0.07) + G2((y + 0.068) / 0.05, (z - 0.95) / 0.07))   // (v558 LM: a fuller bust)
         + 0.011 * exp(-(((z - 1.215 + 0.06 * ay) / 0.016) ** 2)) * sstep(0.018, 0.04, ay) * (1 - sstep(0.1, 0.14, ay)));   // (the collarbones)
       if (c < 0) x -= 0.016 * G2((ay - 0.074) / 0.034, (z - 1.04) / 0.07);   // (the shoulder blades)
       if (c < -0.6) x += 0.006 * exp(-((y / 0.012) ** 2));   // (the spine's groove)
@@ -479,23 +480,22 @@ const LEVI_GL = (() => {
       return [(x + (d || 0) * x / r) * gz + xs, (y + (d || 0) * y / r) * gz, z]; };
     ORH = TOR(0.975, 0, 0.045);
     M.oTorso = mk(B => {
-      surfO(B, (u, v) => TOR(lerp(0.2, 1.55, u), v * TAU), 36, 40, () => SKIN, { e: () => 0, a: u => u }, p => [0, 0, p[2]]);
+      surfO(B, (u, v) => TOR(lerp(0.2, 1.55, u), v * TAU), 46, 52, () => SKIN, { e: () => 0, a: u => u }, p => [0, 0, p[2]]);
       const fil = (pts, w) => sweep(B, pts, u => w * (1 - 0.4 * abs(u * 2 - 1)), GOLD, 4, 0.6), ring = (z, d, r, m) => { const pts = []; for (let i = 0; i <= 40; i++) pts.push(TOR(z, i / 40 * TAU, d)); sweep(B, pts, () => r, m || GOLD, 5, 0.6); };
       /* (v556 LM) elegant armour, close to her form: a sculpted breastplate (pearl-silver, gold rims and filigree) round a glowing ice heart */
       const BA = 1.42, bpU = (u, v) => TOR(lerp(0.8, 1.2, u), lerp(-BA, BA, v), 0.026 + 0.01 * sin(u * PI));
-      surfO(B, bpU, 12, 20, () => PRL, { e: (u, v) => (v < 0.04 || v > 0.96 || u < 0.05 || u > 0.95 ? 1 : 0), a: u => u }, p => [0, 0, p[2]]);
+      surfO(B, bpU, 16, 28, () => ARM, { e: (u, v) => (v < 0.04 || v > 0.96 || u < 0.05 || u > 0.95 ? 1 : 0), a: u => u }, p => [0, 0, p[2]]);
       fil([...Array(21)].map((_, i) => bpU(1, i / 20)), 0.011); fil([...Array(21)].map((_, i) => bpU(0, i / 20)), 0.011);
+      for (let i = 1; i < 14; i++) for (const ue of [0.06, 0.94]) B.ell(TOR(lerp(0.8, 1.2, ue), lerp(-BA, BA, i / 14), 0.04 + 0.01 * sin(ue * PI)), [0.007, 0.007, 0.007], GOLD, { seg: 6, rings: 3 });   // (v558 LM: rivets along its rims)
       for (const sd of [1, -1]) { fil([...Array(9)].map((_, i) => bpU(i / 8, sd > 0 ? 1 : 0)), 0.011);
-        { const pp = (u, v) => TOR(lerp(0.9, 1.15, u), sd * lerp(0.22, 1.05, v), 0.048 + 0.012 * sin(u * PI) * sin(v * PI)); surfO(B, pp, 6, 8, () => PRL, { e: (u, v) => (u < 0.1 || u > 0.9 || v < 0.08 || v > 0.92 ? 1 : 0), a: () => 0.5 }, p => [0, 0, p[2]]);
+        { const pp = (u, v) => TOR(lerp(0.86, 1.17, u), sd * lerp(0.16, 1.12, v), 0.05 + 0.014 * sin(u * PI) * sin(v * PI)); surfO(B, pp, 10, 12, () => ARM, { e: (u, v) => (u < 0.1 || u > 0.9 || v < 0.08 || v > 0.92 ? 1 : 0), a: () => 0.5 }, p => [0, 0, p[2]]);
           const per = []; for (let i = 0; i <= 24; i++) { const q = i / 24 * 4, u = q < 1 ? q : q < 2 ? 1 : q < 3 ? 3 - q : 0, v = q < 1 ? 0 : q < 2 ? q - 1 : q < 3 ? 1 : 4 - q; per.push(pp(u, v)); } fil(per, 0.008); }   // (a raised plate over each breast)
         fil([...Array(9)].map((_, i) => TOR(lerp(0.97, 1.16, i / 8), sd * lerp(0.18, 1.05, i / 8), 0.024)), 0.0045);   // (filigree from the heart over the breast)
         fil([...Array(9)].map((_, i) => TOR(0.9 - 0.03 * sin(i / 8 * PI), sd * lerp(0.14, 1.3, i / 8), 0.024)), 0.004);
-        /* small rounded shoulder caps flowing from the breastplate, a gold rim, two crystal spikes rising from each */
-        B.ell([0, sd * 0.27, 1.17], [0.13, 0.1, 0.09], PRL, { seg: 18, rings: 9, th1: PI * 0.62 }); B.torY([0, sd * 0.288, 1.14], 0.095, 0.012, GOLD, { seg: 20, rseg: 3 }); B.ell([0, sd * 0.3, 1.2], [0.07, 0.05, 0.05], PRL, { seg: 14, rings: 7, th1: PI * 0.6 });
-        B.crystal([-0.01, sd * 0.27, 1.24], [-0.08, sd * 0.36, 1.53], 0.033, CRY, { n: 5, thin: 0.5, up: [1, 0, 0], seed: sd + 2 }); B.crystal([-0.05, sd * 0.3, 1.21], [-0.17, sd * 0.4, 1.42], 0.024, CRY, { n: 4, thin: 0.5, up: [1, 0, 0], seed: sd + 5 }); B.crystal([0.03, sd * 0.29, 1.21], [0.02, sd * 0.4, 1.36], 0.018, CRY, { n: 4, thin: 0.5, up: [1, 0, 0], seed: sd + 8 }); }
-      // (v556 LM: the ice heart is drawn apart (M.oHeart), brighter)
+        // (v558 LM: the shoulder caps went onto the arms: layered pauldrons that move with them)
+        for (const z of [0.97, 1.08]) B.ell(TOR(z, sd * 1.2, 0.05), [0.008, 0.008, 0.008], GOLD, { seg: 6, rings: 3 }); }      // (v556 LM: the ice heart is drawn apart (M.oHeart), brighter)
       /* a fitted cincher of layered plates at the waist, gold between them */
-      for (let j = 0; j < 4; j++) { const z0 = 0.47 + j * 0.075, z1 = z0 + 0.07; surfO(B, (u, v) => TOR(lerp(z0, z1, u), v * TAU, 0.01 + 0.004 * j + 0.006 * sin(u * PI)), 3, 40, () => PRL, { e: (u) => (u < 0.12 || u > 0.88 ? 1 : 0), a: () => 0.5 }, p => [0, 0, p[2]]); ring(z1 + 0.003, 0.014 + 0.004 * j, 0.004); }
+      for (let j = 0; j < 4; j++) { const z0 = 0.47 + j * 0.075, z1 = z0 + 0.07; surfO(B, (u, v) => TOR(lerp(z0, z1, u), v * TAU, 0.01 + 0.004 * j + 0.006 * sin(u * PI)), 3, 48, () => ARM, { e: (u) => (u < 0.12 || u > 0.88 ? 1 : 0), a: () => 0.5 }, p => [0, 0, p[2]]); ring(z1 + 0.003, 0.014 + 0.004 * j, 0.004); }
       ring(0.47, 0.012, 0.006); ring(0.79, 0.024, 0.006);
       /* the gorget: a crystal-and-gold necklace round the neck's base, pendants of ice hanging from it */
       ring(1.255, 0.012, 0.011); ring(1.3, 0.008, 0.007);
@@ -503,7 +503,7 @@ const LEVI_GL = (() => {
       /* layered tassets over the gown at the hips: two rows of gold-rimmed plates, the front open a little */
       for (let row = 0; row < 2; row++) for (let i = 0; i < 9; i++) { const a = (i - 4) * 0.42 + (row ? 0.21 : 0); if (abs(a) < 0.25 || abs(a) > 1.95) continue;
         const z0 = 0.4 - row * 0.07, top = TOR(z0, a, 0.03 + row * 0.014), out = norm([top[0], top[1], 0]), bot = add(top, add(mul(out, 0.11 + row * 0.02), [0, 0, -0.2 + row * 0.02]));
-        plate(B, { c: [top, add(lerp3(top, bot, 0.33), mul(out, 0.012)), add(lerp3(top, bot, 0.67), mul(out, 0.02)), bot], nrm: out, w: u => 0.05 + 0.02 * u - 0.02 * sstep(0.85, 1, u), cup: -0.3, th: 0.012, nu: 5, nv: 3, mat: PRL, under: PRL }); }
+        plate(B, { c: [top, add(lerp3(top, bot, 0.33), mul(out, 0.012)), add(lerp3(top, bot, 0.67), mul(out, 0.02)), bot], nrm: out, w: u => 0.05 + 0.02 * u - 0.02 * sstep(0.85, 1, u), cup: -0.3, th: 0.012, nu: 5, nv: 3, mat: ARM, under: PRLU }); }
       fil([...Array(9)].map((_, i) => TOR(lerp(0.32, 0.47, i / 8), 0, 0.016)), 0.003);
       // the lit veins and the choker
       for (const sd of [1, -1]) strip(B, [...Array(6)].map((_, i) => TOR(lerp(1.3, 1.5, i / 5), sd * 0.9, 0.001)), () => [1, 0, 0], 0.006, CH, 0.002);
@@ -526,24 +526,35 @@ const LEVI_GL = (() => {
           + 0.011 * G(y / 0.032, (z + 0.104) / 0.012) + 0.01 * G(y / 0.027, (z + 0.137) / 0.013) - 0.005 * G(y / 0.035, (z + 0.121) / 0.005) + 0.009 * G(y / 0.03, (z + 0.188) / 0.026) - 0.006 * G(y / 0.01, (z + 0.085) / 0.012); };
       const mask = (z, s, d) => { const a = s * AM, y = MW(z) * sin(a) / sin(AM), k = (cos(a) - cos(AM)) / (1 - cos(AM)); return [0.045 + MD(z) * k + feat(y, z) * min(1, k * 3) + (d || 0), y, z]; };
       const ms = t => sign(t) * pow(abs(t), 1.35), mz = u => lerp(-0.235, 0.2, u);
-      surfO(B, (u, v) => mask(mz(u), ms(v * 2 - 1)), 28, 26, () => SKIN, { e: () => 0 }, [-0.2, 0, 0]);
+      surfO(B, (u, v) => mask(mz(u), ms(v * 2 - 1)), 34, 32, () => ARM, { e: () => 0 }, [-0.2, 0, 0]);
       const onM = (y, z, d) => { const w = MW(z), s = Math.asin(max(-0.999, min(0.999, y * sin(AM) / w))) / AM; return mask(z, s, d); };
       // the rim of the mask (gold) and its filigree: brows sweeping to the temples, cheekbone lines, a line down the forehead
       for (const sd of [1, -1]) { sweep(B, [...Array(13)].map((_, i) => mask(mz(i / 12), sd, -0.004)), () => 0.009, GOLD, 5, 0.6);
         sweep(B, [...Array(8)].map((_, i) => onM(sd * lerp(0.012, 0.118, i / 7), 0.08 + 0.025 * sin(i / 7 * PI * 0.9) - 0.03 * pow(i / 7, 2), 0.003)), u => 0.0045 * (1 - 0.5 * u), GOLD, 4, 0.6);
         sweep(B, [...Array(7)].map((_, i) => onM(sd * lerp(0.075, 0.118, i / 6), lerp(-0.005, -0.1, i / 6), 0.003)), u => 0.004 * (1 - 0.5 * u), GOLD, 4, 0.6);
         // the eyes: glowing almond slits, a little raised at their outer corners
-        strip(B, [...Array(7)].map((_, i) => onM(sd * lerp(0.03, 0.088, i / 6), 0.028 + 0.012 * (i / 6) + 0.004 * sin(i / 6 * PI), 0.001)), () => [1, 0, 0], 0.016, LIT, 0.004);
+        strip(B, [...Array(7)].map((_, i) => onM(sd * lerp(0.026, 0.094, i / 6), 0.028 + 0.012 * (i / 6) + 0.004 * sin(i / 6 * PI), 0.001)), () => [1, 0, 0], 0.024, COB, 0.002);   // (v558 LM: the dark socket; the glowing eyes are their own item, M.oEyes)
+        // (v558 LM) raised gold scrolls on the cheeks, a curl at the temple
+        sweep(B, [...Array(10)].map((_, i) => { const u = i / 9, r = 0.03 * (1 - 0.7 * u), an = u * 4.2; return onM(sd * (0.075 + r * cos(an)), -0.045 + r * sin(an), 0.003); }), u => 0.0035 * (1 - 0.5 * u), GOLD, 4, 0.6);
+        sweep(B, [...Array(8)].map((_, i) => { const u = i / 7; return onM(sd * lerp(0.03, 0.12, u), 0.004 - 0.05 * u + 0.03 * u * u, 0.003); }), u => 0.003 * (1 - 0.4 * u), GOLD, 4, 0.6);
         // a tear of ice under each eye
         B.crystal(onM(sd * 0.07, 0.005, 0.002), onM(sd * 0.075, -0.05, 0.004), 0.007, CRY, { n: 3, thin: 0.5, up: [1, 0, 0], seed: sd }); }
       sweep(B, [...Array(5)].map((_, i) => onM(0, lerp(0.19, 0.1, i / 4), 0.003)), () => 0.004, GOLD, 4, 0.6);
-      B.at(onM(0, 0.12, 0.006)); gem(B, 0.018, NUC, 0, 0.1); B.pop();
+      { const fg = onM(0, 0.12, 0.008); B.torX(add(fg, [-0.002, 0, 0]), 0.024, 0.005, GOLD, { seg: 16, rseg: 3, teeth: 8, tooth: 0.006 }); B.at(add(fg, [0.006, 0, 0])); gem(B, 0.024, CRY, 1, 0.2); B.pop(); }   // (v558 LM: a crystal gem in a gold setting)
+      sweep(B, [...Array(6)].map((_, i) => onM(0, lerp(0.085, -0.06, i / 5), 0.004)), u => 0.0032 * (1 - 0.5 * u), GOLD, 4, 0.6);   // (the nose line)
+      sweep(B, [...Array(9)].map((_, i) => onM((i / 8 - 0.5) * 0.08, -0.17 - 0.02 * sin(i / 8 * PI), 0.003)), () => 0.003, GOLD, 4, 0.6);   // (under the lips)
+      M.oEyes = mk(B2 => { for (const sd of [1, -1]) { strip(B2, [...Array(9)].map((_, i) => onM(sd * lerp(0.03, 0.09, i / 8), 0.029 + 0.012 * (i / 8) + 0.0045 * sin(i / 8 * PI), 0.004)), () => [1, 0, 0], 0.017, NUC, 0.004);
+        strip(B2, [...Array(7)].map((_, i) => onM(sd * lerp(0.088, 0.134, i / 6), 0.041 + 0.03 * (i / 6) * (i / 6), 0.004)), () => [0.6, sd * 0.6, 0.3], 0.007, NUC, 0.004); } });   // (v558 LM: the glowing light-blue eyes and their glow trails)
+      /* (v558 LM) the hair cap: a sculpted volume of silk locks over the back and the sides of the skull (a hairline at the temples, round the
+         ears, a smooth crown under the diadem), its lower edge in lobes where the locks part; long locks fall at the temples */
+      const cap = (a, e) => { const rm = 1 + (0.032 * pow(0.5 + 0.5 * sin(a * 14 + 0.6 * sin(e * 3)), 1.5) + 0.01 * sin(a * 37)) * cos(e); return [HC[0] + HR[0] * cos(e) * cos(a) * rm, HR[1] * cos(e) * sin(a) * rm, HC[2] + HR[2] * sin(e) * rm]; };
+      surfO(B, (u, v) => { const e0 = lerp(-0.42 * PI, 0.5 * PI, u), am = lerp(0.36 * PI, 0.1 * PI, sstep(0.1 * PI, 0.36 * PI, e0)), a = lerp(am, TAU - am, v), e = e0 - pow(1 - u, 3) * 0.14 * PI * abs(sin(a * 6)); return cap(a, e); }, 18, 52, () => SILK, { e: () => 0, a: u => u }, [HC[0], 0, HC[2]]);
+      for (const sd of [1, -1]) for (const [x0, k] of [[-0.01, 1], [-0.1, 0.8]]) plate(B, { c: [[x0, sd * 0.16, 0.13], [x0 - 0.005, sd * 0.178, 0.02], [x0 - 0.01, sd * 0.18, -0.1], [x0 - 0.03, sd * 0.17, -0.24 * k]], nrm: [0.15, sd, 0], w: u => 0.034 * (1 - 0.65 * u * u), cup: -0.4, th: 0.012, nu: 8, nv: 3, mat: SILK, under: SILK, rimMat: SILK });
       // a gold crest line over the top, swept-back fins with crystal inlays
       sweep(B, [[0.13, 0, 0.215], [0.06, 0, 0.262], [-0.04, 0, 0.272], [-0.15, 0, 0.23], [-0.23, 0, 0.11], [-0.25, 0, -0.04]], u => 0.014 + 0.01 * sin(PI * u), GOLD, 6, 0.6);
       for (const sd of [1, -1]) {
         // (v555 LM: no cheek guards)
-        blade(B, [-0.08, sd * 0.19, 0.1], [-0.75, sd * 0.32, 0.6], [0, 0, 1], 0.36, 0.055, PRL, { inlay: true, shp: 1, nu: 7, nq: 3, th: 0.012 });
-        blade(B, [-0.12, sd * 0.18, 0.02], [-0.85, sd * 0.35, 0.35], [0, 0, 1], 0.26, 0.04, PRL, { inlay: true, shp: 1, nu: 6, nq: 3, th: 0.01 }); }
+        blade(B, [-0.06, sd * 0.17, 0.16], [-0.75, sd * 0.32, 0.6], [0, 0, 1], 0.32, 0.05, ARM, { inlay: true, shp: 1, nu: 7, nq: 3, th: 0.012 }); }   // (v558 LM: one fin a side, set into the hair)
       // (v555 LM: no neck lames)
       // the headpiece: a gold circlet round the brow, a winged diadem on the forehead, a tall ice spike, paired crystal tines fanned back
       sweep(B, [...Array(33)].map((_, i) => { const t = i / 32 * TAU; return [-0.045 + 0.205 * cos(t), 0.184 * sin(t), 0.15 + 0.035 * cos(t)]; }), () => 0.014, GOLD, 6, 0.6);
@@ -560,18 +571,31 @@ const LEVI_GL = (() => {
     /* (v556 LM) the arms, fuller (1.5x v555): pearl, a gold armlet; slim articulated vambraces (a gold-rimmed pearl plate down the forearm
        on gold bands, a small crystal fin); the gauntlet: a pearl back plate with gold trim and a gem */
     M.oUp = mk(B => { latheZ(B, [[-0.565, 0.0, SKIN], [-0.55, 0.04, SKIN], [-0.49, 0.044, SKIN], [-0.36, 0.055, SKIN], [-0.24, 0.066, SKIN], [-0.1, 0.075, SKIN], [0.0, 0.085, SKIN], [0.04, 0.0, SKIN]], SKIN, 18);
-      B.torZ([0, 0, -0.13], 0.077, 0.01, GOLD, { seg: 18, rseg: 3 }); B.torZ([0, 0, -0.2], 0.071, 0.006, GOLD, { seg: 18, rseg: 3 }); B.torZ([0, 0, -0.48], 0.046, 0.007, GOLD, { seg: 16, rseg: 3 }); B.sph([0, 0, -0.56], 0.044, SKIN, 12); });
+      B.torZ([0, 0, -0.13], 0.077, 0.01, GOLD, { seg: 18, rseg: 3 }); B.torZ([0, 0, -0.2], 0.071, 0.006, GOLD, { seg: 18, rseg: 3 }); B.torZ([0, 0, -0.48], 0.046, 0.007, GOLD, { seg: 16, rseg: 3 }); B.sph([0, 0, -0.56], 0.044, SKIN, 12);
+      /* (v558 LM) a fitted pauldron following the deltoid: a rounded cap and three layered bands round the shoulder's outside (engraved,
+         gold rims), a crystal accent; a couter at the elbow */
+      B.ell([0, 0.012, 0.0], [0.108, 0.104, 0.085], ARM, { seg: 22, rings: 10, th1: PI * 0.56 }); B.torZ([0, 0.012, -0.004], 0.104, 0.008, GOLD, { seg: 24, rseg: 3 });
+      for (let j = 0; j < 3; j++) { const z = -0.03 - j * 0.052, r = 0.112 - j * 0.011; plate(B, { c: [[r * 0.82, r * 0.32, z + 0.012], [r * 0.6, r * 0.98, z], [-r * 0.6, r * 0.98, z], [-r * 0.82, r * 0.32, z + 0.012]], nrm: [0, 1, 0.3], w: () => 0.03, cup: -0.35, th: 0.01, nu: 10, nv: 3, mat: ARM, under: PRLU }); }
+      B.crystal([-0.01, 0.07, 0.04], [-0.07, 0.14, 0.17], 0.02, CRY, { n: 5, thin: 0.5, up: [1, 0, 0], seed: 3 }); B.crystal([-0.04, 0.08, 0.02], [-0.11, 0.15, 0.1], 0.013, CRY, { n: 4, thin: 0.5, up: [1, 0, 0], seed: 5 });
+      B.ell([-0.034, 0, -0.56], [0.03, 0.05, 0.052], ARM, { seg: 14, rings: 7 }); B.torX([-0.05, 0, -0.56], 0.03, 0.005, GOLD, { seg: 14, rseg: 3 }); });
     M.oFore = mk(B => { latheZ(B, [[-0.5, 0.0, SKIN], [-0.49, 0.024, SKIN], [-0.45, 0.027, SKIN], [-0.33, 0.036, SKIN], [-0.17, 0.045, SKIN], [-0.05, 0.046, SKIN], [0.0, 0.043, SKIN], [0.012, 0.0, SKIN]], SKIN, 16);
       for (const [z, r] of [[-0.05, 0.05], [-0.25, 0.043], [-0.44, 0.032]]) B.torZ([0, 0, z], r, 0.007, GOLD, { seg: 16, rseg: 3 });
-      plate(B, { c: [[0.0, 0.046, -0.04], [0.007, 0.054, -0.18], [0.007, 0.049, -0.32], [0.0, 0.035, -0.45]], nrm: [0, 1, 0], w: u => 0.04 - 0.012 * u, cup: 0.7, th: 0.009, nu: 6, nv: 3, mat: PRL, under: TIR });
-      plate(B, { c: [[0.0, -0.046, -0.04], [0.007, -0.054, -0.18], [0.007, -0.049, -0.32], [0.0, -0.035, -0.45]], nrm: [0, -1, 0], w: u => 0.034 - 0.01 * u, cup: 0.7, th: 0.009, nu: 6, nv: 3, mat: PRL, under: TIR });
+      plate(B, { c: [[0.0, 0.046, -0.04], [0.007, 0.054, -0.18], [0.007, 0.049, -0.32], [0.0, 0.035, -0.45]], nrm: [0, 1, 0], w: u => 0.04 - 0.012 * u, cup: 0.7, th: 0.009, nu: 6, nv: 3, mat: ARM, under: TIR });
+      plate(B, { c: [[0.0, -0.046, -0.04], [0.007, -0.054, -0.18], [0.007, -0.049, -0.32], [0.0, -0.035, -0.45]], nrm: [0, -1, 0], w: u => 0.034 - 0.01 * u, cup: 0.7, th: 0.009, nu: 6, nv: 3, mat: ARM, under: TIR });
       for (const sd of [1, -1]) { const pts = []; for (let i = 0; i <= 8; i++) { const u = i / 8; pts.push([0.0, sd * (0.054 - 0.018 * u + 0.008 * sin(u * PI)), lerp(-0.04, -0.45, u)]); } sweep(B, pts, () => 0.005, GOLD, 4, 0.6); }
       B.crystal([-0.03, 0.04, -0.12], [-0.1, 0.066, 0.02], 0.013, CRY, { n: 4, thin: 0.5, up: [0, 1, 0], seed: 6 }); });
-    M.oHand = mk(B => { B.sph([0, 0, 0], 0.014, SKIN, 8); B.ell([0, 0, -0.048], [0.011, 0.024, 0.045], SKIN, { seg: 12, rings: 6 }); B.ell([-0.009, 0, -0.045], [0.005, 0.022, 0.034], PRL, { seg: 10, rings: 4 });
-      B.ell([-0.013, 0, -0.045], [0.002, 0.014, 0.024], GOLD, { seg: 8, rings: 3 }); B.at([-0.015, 0, -0.045]); gem(B, 0.008, NUC, 0, 0.1); B.pop(); B.torZ([0, 0, 0.002], 0.016, 0.004, GOLD, { seg: 12, rseg: 3 });
-      for (let i = 0; i < 4; i++) B.sph([0.0, (i - 1.5) * 0.0135, -0.09], 0.0065, GOLD, 6); });
-    M.oPh = mk(B => { B.sph([0, 0, 0], 0.006, GOLD, 6); B.tube([0, 0, 0], [0, 0, -1], 0.0058, 0.005, SKIN, { seg: 6, cap1: false }); });
-    M.oTip = mk(B => { B.sph([0, 0, 0], 0.0053, SKIN, 6); B.tube([0, 0, 0], [0, 0, -0.85], 0.005, 0.003, SKIN, { seg: 6, cap1: 'round' }); B.sph([0, 0, -0.86], 0.003, GOLD, 5); });
+    /* (v558 LM) the gauntlet: a palm under a solid armoured back plate (engraved, gold rims, a gem), a gold knuckle guard; the claws: three
+       armoured segments a finger (pearl-silver plates over a dark joint, gold knuckle rims), the last a curved talon ending in an ice point */
+    M.oHand = mk(B => { B.sph([0, 0, 0], 0.016, SKIN, 10); B.ell([0.002, 0, -0.05], [0.013, 0.03, 0.052], SKIN, { seg: 14, rings: 7 });
+      plate(B, { c: [[-0.012, 0, 0.004], [-0.018, 0, -0.03], [-0.018, 0, -0.065], [-0.014, 0, -0.096]], nrm: [-1, 0, 0], w: u => 0.026 + 0.01 * u, cup: 0.55, th: 0.007, nu: 6, nv: 4, mat: ARM, under: TIR });
+      B.at([-0.024, 0, -0.045]); gem(B, 0.009, NUC, 0, 0.1); B.pop(); B.torZ([0, 0, 0.004], 0.019, 0.005, GOLD, { seg: 14, rseg: 3 });
+      for (let i = 0; i < 4; i++) { B.ell([-0.004, (i - 1.5) * 0.016, -0.096], [0.011, 0.0085, 0.009], GOLD, { seg: 8, rings: 4 }); } });
+    const CLS = (L, r0, r1) => mk(B => { latheZ(B, [[0.004, 0.0, COB], [0.0, r0 * 0.85, COB], [-0.008, r0, PRL], [-L * 0.6, (r0 + r1) / 2, PRL], [-L + 0.003, r1, PRL], [-L, 0.0, PRL]], PRL, 10);
+      plate(B, { c: [[-r0 * 0.7, 0, -0.006], [-r0 * 0.95, 0, -L * 0.35], [-r1 * 0.95, 0, -L * 0.7], [-r1 * 0.7, 0, -L + 0.002]], nrm: [-1, 0, 0], w: u => lerp(r0, r1, u) * 1.05, cup: 0.8, th: 0.003, nu: 5, nv: 3, mat: ARM, under: TIR });
+      B.torZ([0, 0, -0.004], r0 * 1.02, r0 * 0.22, GOLD, { seg: 10, rseg: 3 }); });
+    M.oCl1 = CLS(0.05, 0.0105, 0.0095); M.oCl2 = CLS(0.044, 0.0095, 0.0085);
+    M.oClT = mk(B => { const P = [0, 1, 2, 3, 4, 5, 6].map(i => { const u = i / 6; return [0.026 * u * u, 0, -0.062 * u]; }); sweep(B, P.slice(0, 5), u => 0.0085 * (1 - 0.45 * u), PRL, 8, 0.4);
+      B.torZ([0, 0, -0.003], 0.0088, 0.0019, GOLD, { seg: 10, rseg: 3 }); B.crystal(P[4], add(P[6], [0.012, 0, -0.012]), 0.0048, CRY, { n: 4, thin: 0.6, up: [1, 0, 0], seed: 7 }); });
     /* the halo: a great gold ring with runes inside and ice shards round it (two forms); its snowflakes are drawn apart (M.flake), rippling */
     M.halo = [1, 2].map(kk => mk(B => { bring(B, 1.0, 0.045, 0.035, 0.012, GOLD, 72); bring(B, 0.86, 0.022, 0.025, 0.008, RUNE, 64); bring(B, 1.12, 0.015, 0.02, 0.006, GOLD, 72);
       for (let i = 0; i < (kk === 2 ? 8 : 4); i++) { const a = i / (kk === 2 ? 8 : 4) * TAU + PI / 2; B.torZ([cos(a), sin(a), 0], 0.07, 0.012, GOLD, { seg: 14, rseg: 3 }); }
@@ -770,7 +794,8 @@ const LEVI_GL = (() => {
       // the head: an elongated porcelain skull on a long neck, tilting and looking about, toward the moves' target, now and then down at the pet
       const look = (A.look || 0) + L.look + (0.25 * sin(t * 0.29) + 0.3 * gP) * idl, nod = osp('ond', (A.nod || 0) + (0.22 * gP - 0.12 * gH) * idl, 9, 0.6), tilt = osp('otl', (A.tilt || 0) + (0.12 * sin(t * 0.41 + 0.7) + 0.15 * gH) * idl, 7, 0.6);
       const HEADP = [0.035, 0, (1.79 + 0.006 * brth) * oScale], Rh0 = mm(rz(look * 0.6 + twist * 0.4), mm(ry(L.nod + nod - reach * 0.2 - 0.38 * sing), rx(tilt + roll * 0.5))), Rh = Rh0;
-      put(M.oHead, FO, colS3(Rh0, 0.95, 0.93, 1.2), HEADP, oScale, { glow: ((A.glow || 0.6) * 0.8 + 0.4 * sing) * blink });
+      put(M.oHead, FO, colS3(Rh0, 0.95, 0.93, 1.2), HEADP, oScale, { glow: (A.glow || 0.6) * 0.8 + 0.4 * sing });
+      put(M.oEyes, FO, colS3(Rh0, 0.95, 0.93, 1.2), HEADP, oScale, { glow: (1.3 + (A.glow || 0.6) * 0.8 + 0.6 * sing) * blink, noInk: true, br: 1 });   // (v558 LM: the glowing eyes, blinking, blooming)
       const hS = oScale * (k === 1 ? 0.62 : 0.74) * (1 + 0.15 * (A.glow || 0) + 0.1 * haloE), hP = add(add(HEADP, [-0.42, 0, -0.06 * oScale]), [0.015 * sin(t * 0.7) * oScale, 0, 0.02 * sin(t * 0.55) * oScale]), ha = mm(ry(PI / 2 + 0.06 * sin(t * 0.47)), rz(L.halo + (A.haloSpin || 0)));
       if (!low) { put(M.halo[k >= 3 ? 1 : 0], FO, ha, hP, hS, { glow: 0.6 + (A.glow || 0) + 0.5 * haloE + 0.3 * gH, noInk: true, br: 1 });
         // the halo's snowflakes, rippling round the ring and off its plane, each turning on its own
@@ -785,13 +810,13 @@ const LEVI_GL = (() => {
         const abd = 0.27 + la * 0.5 + 0.025 * sin(t * 0.8 + i * 2) + ar * 2.4, fwd = 0.07 + fw * 1.1 + ar * 0.2, bend = spr(SQ, 'oe' + i, 0.45 - ar * 0.3 - fw * 0.2 + bn * 1.9 + 0.04 * sin(t * 0.7 + i), 8, 0.4, dt), wfl = spr(SQ, 'ow' + i, ar * 0.6 - 0.25 * (1 - op) * (1 - ar) + 0.15 * sing + 0.06 * sin(t * 0.9 + i * 1.3), 7, 0.35, dt);
         const SH = [0, 0.29 * oScale, (1.165 + 0.01 * brth) * oScale], Ru = mm(ry(-fwd), rx(abd)), el = add(SH, mv(Ru, [0, 0, -0.56 * oScale])), Rf = mm(Ru, ry(-bend)), wr = add(el, mv(Rf, [0, 0, -0.5 * oScale]));
         put(M.oUp, FO, Ru, SH, oScale, null, mir); put(M.oFore, FO, Rf, el, oScale, null, mir);
-        const hs = oScale * 1.4, Rhd = mm(Rf, mm(rx(wfl), rz(pm * 1.2 - 1.15 * rst))); put(M.oHand, FO, Rhd, wr, hs, { glow: 0.5 + ar }, mir);   // (palms turned in toward her at rest)
-        // the fingers: long and thin, two segments each, softly curled (relaxed) .. straight and spread (open), always moving a little
-        for (let fi = 0; fi < 4; fi++) { const lf = 1 - abs(fi - 1.5) * 0.1, cu = lerp(0.42 + 0.07 * fi, 0.05, op) + 0.07 * sin(t * 1.9 + fi * 0.9 + i) + 0.03 * sin(t * 3.1 + fi), spd = (fi - 1.5) * (0.06 + 0.2 * op);
-          const R1 = mm(Rhd, mm(rx(spd), ry(-cu * 0.8))), p1 = add(wr, mv(Rhd, [0, (fi - 1.5) * 0.0135 * hs, -0.09 * hs])), L1 = 0.062 * lf, L2 = 0.068 * lf;
-          put(M.oPh, FO, colS(R1, L1), p1, hs, null, mir); const R2 = mm(R1, ry(-cu * 1.1)), p2 = add(p1, mv(R1, [0, 0, -L1 * hs])); put(M.oTip, FO, colS(R2, L2), p2, hs, null, mir); }
-        { const R1 = mm(Rhd, mm(ry(-0.5 - 0.2 * op), rx(-0.65 - 0.4 * op))), p1 = add(wr, mv(Rhd, [0.008 * hs, -0.026 * hs, -0.045 * hs])); put(M.oPh, FO, colS(R1, 0.05), p1, hs, null, mir);
-          const R2 = mm(R1, ry(-lerp(0.45, 0.1, op) - 0.05 * sin(t * 1.7 + i))); put(M.oTip, FO, colS(R2, 0.05), add(p1, mv(R1, [0, 0, -0.05 * hs])), hs, null, mir); }
+        const hs = oScale * 1.3, cs = hs * 1.4, Rhd = mm(Rf, mm(rx(wfl), rz(pm * 1.2 - 1.15 * rst))); put(M.oHand, FO, Rhd, wr, hs, { glow: 0.5 + ar }, mir);   // (palms turned in toward her at rest)
+        // (v558 LM) the claws: three armoured segments each, softly curled at rest (talons in), straight and spread when open, moving a little
+        for (let fi = 0; fi < 4; fi++) { const lf = 1 - abs(fi - 1.5) * 0.1, cu = lerp(0.36 + 0.06 * fi, 0.04, op) + 0.06 * sin(t * 1.9 + fi * 0.9 + i) + 0.025 * sin(t * 3.1 + fi), spd = (fi - 1.5) * (0.06 + 0.22 * op);
+          let R = mm(Rhd, mm(rx(spd), ry(-cu * 0.6))), pp = add(wr, mv(Rhd, [-0.004 * hs, (fi - 1.5) * 0.016 * hs, -0.1 * hs]));
+          for (const [ms_, ln_, kc] of [[M.oCl1, 0.05, 1], [M.oCl2, 0.044, 1.1], [M.oClT, 0, 0.9]]) { put(ms_, FO, colS(R, lf), pp, cs, null, mir); if (ln_) { pp = add(pp, mv(R, [0, 0, -ln_ * lf * cs])); R = mm(R, ry(-cu * kc)); } } }
+        { let R = mm(Rhd, mm(ry(-0.45 - 0.2 * op), rx(-0.7 - 0.45 * op))), pp = add(wr, mv(Rhd, [0.006 * hs, -0.03 * hs, -0.05 * hs]));
+          put(M.oCl1, FO, R, pp, cs, null, mir); pp = add(pp, mv(R, [0, 0, -0.05 * cs])); R = mm(R, ry(-lerp(0.4, 0.1, op) - 0.05 * sin(t * 1.7 + i))); put(M.oClT, FO, R, pp, cs, null, mir); }
         const fs = sstep(0.45, 0.85, op); if (!low && fs > 0.02) put(M.flake, FO, mm(Rhd, rz(t * 1.3 * (mir ? -1 : 1))), add(wr, mv(Rhd, [(0.06 + 0.04 * op) * hs, 0, (-0.12 + 0.012 * sin(t * 2.2 + i)) * hs])), 0.1 * hs * fs, { glow: 0.7 + op + (A.glow || 0) * 0.5, noInk: true, br: 1 }, mir);
         const wp = mir ? [wr[0], -wr[1], wr[2]] : wr; hands.push(add(ORA, mv(FO.R, wp))); wrists.push([wr, Rf]); }
       /* a spring chain (hair, ribbons, the train, robe panels): per link j a bend [pitch, yaw] on its own spring (stiffer at the root, so the
@@ -805,11 +830,12 @@ const LEVI_GL = (() => {
       { const nr = low ? 5 : k === 1 ? 9 : k === 2 ? 11 : 14, ns = low ? 7 : 12, Rk = Rh0;
         const DB = chainB('hr', ns, j => [max(-0.08, min(0.08, -swim * 0.022 + vzS * 0.013 - wind[2] * 0.01)), max(-0.08, min(0.08, tuS * 0.032 + wind[1] * 0.015))], 8, 0.3);
         for (let i = 0; i < nr; i++) { const lay = i % 2, q = nr > 1 ? i / (nr - 1) * 2 - 1 : 0, sp = q * 0.6, ph = i * 1.37;
-          let p = add(HEADP, mv(Rk, [(-0.12 - 0.04 * (1 - abs(q)) - 0.02 * lay) * oScale, q * 0.12 * oScale, (0.18 - 0.07 * abs(q) - 0.04 * lay) * oScale])), R = mm(Rk, mm(rz(PI + sp), mm(ry(0.5 + 0.14 * abs(q) + 0.1 * lay + 0.05 * sin(i * 2.1)), rx(1.45 + 0.25 * q))));
+          const ha_ = PI + q * 0.62 * PI, he_ = lerp(0.12 * PI, -0.12 * PI, abs(q)) - 0.09 * PI * lay, hc_ = [HC[0] + HR[0] * cos(he_) * cos(ha_) * 0.94, HR[1] * cos(he_) * sin(ha_) * 0.94, HC[2] + HR[2] * sin(he_) * 0.94];   // (v558 LM: each lock grows out of the hair cap)
+          let p = add(HEADP, mv(Rk, [hc_[0] * 0.95 * oScale, hc_[1] * 0.93 * oScale, hc_[2] * 1.2 * oScale])), R = mm(Rk, mm(rz(PI + sp), mm(ry(0.5 + 0.14 * abs(q) + 0.1 * lay + 0.05 * sin(i * 2.1)), rx(1.45 + 0.25 * q))));
           const ln = (0.29 + 0.02 * sin(i * 1.7)) * oScale * (ns === 12 ? 1 : 1.7), w0 = (0.27 - 0.04 * lay) * oScale, wr_ = ns === 12 ? 0.93 : 0.88;
           for (let j = 0; j < ns; j++) { const u = j / ns, wv3 = (0.065 + 0.05 * u) * sin(t * 2.0 - j * 0.62 + ph) + 0.022 * sin(t * 3.4 - j * 0.9 + ph * 2) + 0.06 * sin(j * 0.5 + ph), tw = 0.06 + 0.03 * sin(t * 1.3 - j * 0.42 + ph);
             R = mm(R, mm(rz(wv3 + DB[j][1]), mm(ry(-0.034 + DB[j][0] + 0.02 * sin(t * 1.9 - j * 0.55 + ph)), rx(tw))));
-            const w = w0 * pow(wr_, j); put(j === ns - 1 ? M.hairP : u < 0.66 ? M.hairR : M.hairR2, FO, colS3(R, ln, w, w), p, 1, { glow: 0.35 + 0.3 * u + (A.glow || 0) * 0.35, noInk: true, kind: u + 0.001, wear: 1 / ns }); p = add(p, mv(R, [ln, 0, 0])); } } }
+            const w = w0 * pow(wr_, j) * (j === 0 ? 0.5 : j === 1 ? 0.8 : 1); put(j === ns - 1 ? M.hairP : u < 0.66 ? M.hairR : M.hairR2, FO, colS3(R, ln, w, w), p, 1, { glow: 0.35 + 0.3 * u + (A.glow || 0) * 0.35, noInk: true, kind: u + 0.001, wear: 1 / ns }); p = add(p, mv(R, [ln, 0, 0])); } } }
       // (v555 LM: no cape: her silhouette stays slender)
       /* the robe: (v554 LM) the skirt and the overskirt, continuous cloth swaying as a whole on springs about the belt (the overskirt lagging) */
       { const tg0 = -swim * 0.05 + max(-0.08, min(0.08, vzS * 0.03)) + 0.02 * sin(t * 1.1), tg1 = max(-0.08, min(0.08, tuS * 0.05 + wind[1] * 0.02)) + 0.015 * sin(t * 0.8);
