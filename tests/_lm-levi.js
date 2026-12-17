@@ -45,6 +45,15 @@ const path = require('path'), fs = require('fs');
     return dst.toDataURL('image/png');
   });
   await save(TAG + '-oracle.png', ora);
+  // (v555 LM) the oracle's motion strip: a persistent pose stepped at 30 fps through her idle clock (17 s: a hand to the halo, a palm to
+  // the pet, breathing, hair ribbons rippling); 8 close-ups through a window round her
+  const oms = await page.evaluate(() => { const L = window.LEVI_GL, FW = 420, N = 8, K2 = 46, cv = document.createElement('canvas'); cv.width = FW * 4; cv.height = FW * 2; const c = cv.getContext('2d'); c.fillStyle = '#0b1530'; c.fillRect(0, 0, cv.width, cv.height);
+    const P = L.idlePose(3, 0); P.yaw = 0.35; P.live = 1; const tmp = document.createElement('canvas'); tmp.width = FW; tmp.height = FW; const tc = tmp.getContext('2d');
+    const r0 = L.draw(tc, { X: 0, Y: 0, K: K2, P, k: 3, dry: true }); const ox = FW / 2 - r0.oraHead[0], oy = FW * 0.3 - r0.oraHead[1]; let si = 0;
+    for (let f = 1; f <= 30 * 16; f++) { const t = f / 30; P.t = t; const shot = si < N && t >= 2 * (si + 1) - 1e-6; if (shot) tc.clearRect(0, 0, FW, FW);
+      L.draw(tc, { X: ox, Y: oy, K: K2, P, k: 3, dry: !shot, view: [0, 0, FW, FW] }); if (shot) { c.drawImage(tmp, (si % 4) * FW, ((si / 4) | 0) * FW); c.fillStyle = '#cde'; c.font = '16px sans-serif'; c.fillText('t ' + t.toFixed(0), (si % 4) * FW + 8, ((si / 4) | 0) * FW + 20); si++; } }
+    return cv.toDataURL('image/png'); });
+  await save(TAG + '-oracle-motion.png', oms);
   // the rear body close up (the exposed spine, the turbines, the flukes' vents) and the fore body (reactor, fin, jaw): windows on a side view
   const rear = await page.evaluate(() => {
     const L = window.LEVI_GL, W = 900, H = 560, K = 62, CE = Math.cos(0.62), dst = document.createElement('canvas'); dst.width = W * 2; dst.height = H; const d = dst.getContext('2d'); d.fillStyle = '#0b1530'; d.fillRect(0, 0, dst.width, dst.height);

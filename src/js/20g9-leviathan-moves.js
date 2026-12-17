@@ -251,8 +251,8 @@ const LEVI_MOVES = (() => {
       const sp = hypot(L.vx, L.vy); L.swim += (cl(sp / 4) - L.swim) * ex(3, dt);
       // whale targets (rest) ...
       let jaw = 0.75, hy = 0, hp = 0, pitch = (PO.pitch || 0) - 0.04 * L.swim, roll = 0, bz = PO.bz || 0, fin0 = 0, fin1 = 0, stroke = 0.25 + 0.75 * L.swim + (PO.stroke || 0), beat = 0.3 + 0.7 * L.swim + (PO.beat || 0), turbo = L.swim + (PO.turbo || 0), pump = 0.3, react = 0.85, recoil = 0, glow = 0, frost = 0.22, spin = 0, wind = null, pulse = 1.1;
-      // ... and the oracle's: arms held out as in the concept, hands soft, palms a little up
-      const O = TG; O.arms[0] = O.arms[1] = 0.36; O.fwd[0] = O.fwd[1] = 0; O.bend[0] = O.bend[1] = 0.15; O.open[0] = O.open[1] = 0.55; O.palm[0] = O.palm[1] = 0.3;
+      // ... and the oracle's: (v555 LM) at rest her arms hang at her sides, hands soft by her hips (all 0: the model's rest pose, its own idles)
+      const O = TG; O.arms[0] = O.arms[1] = 0; O.fwd[0] = O.fwd[1] = 0; O.bend[0] = O.bend[1] = 0; O.open[0] = O.open[1] = 0.25; O.palm[0] = O.palm[1] = 0;
       let reach = 0, lean = 0, twist = twistTo(a, me.x, me.y) * 0.3, nod = 0.05, tilt = 0.04 * sin(L.clock * 0.7), sing = 0, halo = 0.25, ogl = 0.6, look = 0;
       const MIX = (i, u, ar, fw, bd, op, pm) => { if (!(u > 0.001)) return; O.arms[i] = lerp(O.arms[i], ar, u); O.fwd[i] = lerp(O.fwd[i], fw, u); O.bend[i] = lerp(O.bend[i], bd, u); O.open[i] = lerp(O.open[i], op, u); O.palm[i] = lerp(O.palm[i], pm, u); };
       // idles
