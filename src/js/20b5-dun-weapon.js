@@ -94,8 +94,12 @@ const DunWeapon = (() => {
       ctx.steps[step] = st; S.stats.steps++;
       if (TR.start) TR.start(ctx, st);
       if (F.id === 'sa') { if (step < 3) quickShot(ctx, st); else if (step === 3) chargeLaser(ctx, st); else splitNova(ctx, st); return; }   // (v565: the five-shot combo)
+      if (F.id === 'dd' && step >= 3) { if (step < 6) backAim(st, aimD); ddCombo(ctx, st); return; }   // (v567: the zigzags, the whirl, the plunge and the rain)
       if (F.id === 'dd') { F.at.forEach((f, sub) => { const tc = g.t + f * T; S.blades[sub].mv = moveFor(st, sub, tc); after(f * T, () => cut(ctx, st, sub)); }); return; }
-      const dly = F.slow ? Math.max(F.slow[0], F.slow[1] * T) : (F.atS ? F.atS[step] : F.at[0]) * T, tc = g.t + dly; S.blades[0].mv = moveFor(st, 0, tc); after(dly, () => swing(ctx, st));   // (v563: the Claymore's slow, heavy fall)
+      const dly = F.slow ? Math.max(F.slow[0], F.slow[1] * T) : (F.atS ? F.atS[step] : F.at[0]) * T, tc = g.t + dly; S.blades[0].mv = moveFor(st, 0, tc);
+      if (F.id === 'sp' && step === 7) {   // (v567: the user: two ground-breakers in a row; the signatures after the second)
+        const gap = Math.max(0.2, 0.4 * T); after(dly, () => { swing(ctx, st, true); if (!S.d) return; S.blades[0].mv = moveFor(st, 0, g.t + gap); after(gap, () => swing(ctx, st)); }); return; }
+      after(dly, () => swing(ctx, st));   // (v563: the Claymore's slow, heavy fall)
     }
     /* (v564 WP) the user: "if player tap south one dagger should fly south attacking while the other would fly north": the second dagger's aim is
        the opposite way: the nearest enemy in reach behind the pet (within 70 degrees of straight back), else the mirror of the aim point */
@@ -128,7 +132,7 @@ const DunWeapon = (() => {
       if (sh.k === 'disc') return order(inDisc(sh.p.x, sh.p.y, sh.R, st.from), sh.prim);
       return order(inLane(st.from.x, st.from.y, sh.a, sh.len, sh.w, st.from), st.tgt);
     }
-    function swing(ctx, st) {
+    function swing(ctx, st, noAfter) {
       if (!S.d) return;
       const sh = shapeOf(ctx, st), coef = S.F.steps[st.step][1][0], L = collect(sh, st).slice(0, sh.cap);
       st.sh = sh; st.hits = [];
@@ -138,7 +142,7 @@ const DunWeapon = (() => {
         st.slamAt = c0; order(inDisc(c0.x, c0.y, 1.3 * Wd, st.from), st.hits[0] || null).slice(0, sh.cap).forEach(e => { direct(ctx, st, e.m, k2, 1, 0); if (!st.hits.includes(e.r)) st.hits.push(e.r); });
         impactAt(c0.x, c0.y, false); fxPush({ kind: 'quake', x: c0.x, y: c0.y, R: 1.3 * Wd, life: 0.55, col: S.d.look.l, ec: H.elCol(st.el), big: 1, sd: rnd() * 9 }); }
       swingFx(st, sh, L.length);
-      if (TR.after) TR.after(ctx, st);
+      if (TR.after && !noAfter) TR.after(ctx, st);
     }
     /* a dagger cut: each blade one enemy, both preferring the same; the second rechecks and may redirect once within 1.5 W */
     function cut(ctx, st, sub) {
@@ -152,7 +156,61 @@ const DunWeapon = (() => {
       ctx.cuts[n] = rec; if (rec.hit) st.hits.push(rec.m);
       cutFx(st, sub, rec);
       if (TR.cut) TR.cut(ctx, st, rec);
-      if (n === 7 && TR.after8) TR.after8(ctx, st);
+      if (n === 15 && TR.after8) TR.after8(ctx, st);
+    }
+    /* ---------------- (v567 WP) the Daggers' combo past the cuts ---------------- */
+    /* one blade's strike as a cut record (traits read ctx.cuts: n = step x 2 + blade; after the plunge (cut 16) the after-chain signatures) */
+    function ddStrike(ctx, st, sub, L, coef, at) {
+      const n = st.step * 2 + sub, rec = { n, m: null, ms: new Set(), at: at || { x: st.pt.x, y: st.pt.y }, hit: false, killed: false };
+      L.forEach((e, i) => { if (!legal(e.m)) return; const r = direct(ctx, st, e.m, coef, sub, 0); rec.ms.add(e.r); if (!rec.m) { rec.m = e.r; rec.at = { x: e.m.x, y: e.m.y }; } if (r.killed) rec.killed = true; if (!st.hits.includes(e.r)) st.hits.push(e.r); });
+      rec.hit = !!rec.m; if (rec.hit) { S.stats.cuts++; if (!st.first) st.first = rec.at; }
+      ctx.cuts[n] = rec; if (TR.cut) TR.cut(ctx, st, rec); if (n === 15 && TR.after8) TR.after8(ctx, st);
+      return rec;
+    }
+    function ddCombo(ctx, st) {
+      const s = st.step, T = st.T, F = S.F, wc = S.d.look.l, ec = H.elCol(st.el), from = st.from;
+      if (s < 6) {   // the zigzags: one blade toward the aim, the other the opposite way, weaving out and back, slashing all along
+        const dur = Math.max(0.26, Math.min(0.5, 0.75 * T)), tc = dur * 0.5, zs = s % 2 ? -1 : 1;
+        [0, 1].forEach(sub => { const T0 = aimT(st, sub), P0 = aimP(st, sub), tp = T0 && legal(T0) ? T0 : P0, za = Math.atan2(tp.y - from.y, tp.x - from.x) || (st.a + sub * Math.PI), d0 = hyp(tp.x - from.x, tp.y - from.y);
+          const reach = wallLen(from.x, from.y, za, Math.max(1.6 * Wd, Math.min(WEP_CFG.R, d0 + 1.2 * Wd)));
+          S.blades[sub].mv = { kind: 'zig', sub, st, t0: g.t, ta: g.t + 0.02, tc: g.t + tc, tb: g.t + dur, t1: g.t + dur + 0.12, za, reach, zs, from: null };
+          after(tc, () => { if (!S.d) return; const L = order(inLane(from.x, from.y, za, reach, 0.9 * Wd, from), T0 && legal(T0) ? root(T0) : null).slice(0, F.caps[s]);
+            ddStrike(ctx, st, sub, L, F.steps[s][1][sub], { x: from.x + Math.cos(za) * reach * 0.6, y: from.y + Math.sin(za) * reach * 0.6 });
+            fxPush({ kind: 'zig', x0: from.x, y0: from.y, a: za, len: reach, zs: zs * (sub ? -1 : 1), life: 0.3, col: wc, ec, sd: rnd() * 9 }); sfxTick(); });
+        });
+        if (TR.after) after(tc + 0.01, () => TR.after(ctx, st)); return;
+      }
+      if (s === 6) {   // the whirl: both blades circle the pet, slicing everything round it
+        const dur = Math.max(0.3, Math.min(0.55, 0.9 * T)), tc = dur * 0.55;
+        [0, 1].forEach(sub => { S.blades[sub].mv = { kind: 'whirl', sub, st, t0: g.t, ta: g.t + 0.02, tc: g.t + tc, tb: g.t + dur, t1: g.t + dur + 0.14, a0: st.a, from: null };
+          after(tc * (sub ? 1 : 0.8), () => { if (!S.d) return; const L = order(inDisc(me.x, me.y, 1.8 * Wd, me), st.tgt && legal(st.tgt) ? root(st.tgt) : null).slice(0, F.caps[6]); ddStrike(ctx, st, sub, L, F.steps[6][1][sub], { x: me.x, y: me.y });
+            fxPush({ kind: 'wheel', x: me.x, y: me.y, R: 1.5 * Wd, life: 0.34, col: wc, ec, a: st.a + (sub ? Math.PI : 0), spin: 1, st: 2, sd: rnd() * 9 }); sfxSwing(false); }); });
+        if (TR.after) after(tc + 0.01, () => TR.after(ctx, st)); return;
+      }
+      // the plunge: both blades rise and drive into the ground at the target, then eight copies rain on the enemies round it
+      const T0 = st.tgt && legal(st.tgt) ? st.tgt : null, p = T0 ? { x: T0.x, y: T0.y } : { x: st.pt.x, y: st.pt.y }, tc = Math.max(0.28, Math.min(0.45, 0.7 * T)), hold = 0.62;
+      [0, 1].forEach(sub => { S.blades[sub].mv = { kind: 'plunge', sub, st, t0: g.t, ta: g.t + 0.02, tc: g.t + tc, tb: g.t + tc + hold, t1: g.t + tc + hold + 0.24, px: p.x, py: p.y, uc: (tc - 0.02) / (tc + hold - 0.02), from: null }; });
+      after(tc, () => { if (!S.d) return; const prim = T0 && legal(T0) ? root(T0) : null;
+        [0, 1].forEach(sub => { const L = order(inDisc(p.x, p.y, 1.2 * Wd, from), prim).slice(0, F.caps[7]); ddStrike(ctx, st, sub, L, F.steps[7][1][sub], { x: p.x, y: p.y }); });
+        impactAt(p.x, p.y, false); fxPush({ kind: 'quake', x: p.x, y: p.y, R: 1.2 * Wd, life: 0.5, col: wc, ec, big: 1, sd: rnd() * 9 }); fxPush({ kind: 'cut', x: p.x, y: p.y, a: st.a, life: 0.28, col: wc, ec, x2: true, dir: 1, sd: rnd() * 9 });
+        if (TR.after) TR.after(ctx, st);
+        // the rain: eight copies, each falling on an enemy near the plunge (round the list), else on the ground near it
+        const foes = order(inDisc(p.x, p.y, 2.6 * Wd, from), prim).map(e => e.m), list = [];
+        for (let i = 0; i < 8; i++) { const m = foes.length ? foes[i % foes.length] : null, an = rnd() * TAU, rr = (0.3 + rnd()) * Wd;
+          list.push({ i: i % 2, copy: 1, m, x: m ? m.x : p.x + Math.cos(an) * rr, y: m ? m.y : p.y + Math.sin(an) * rr * 0.9, z: 0, yaw: -Math.PI / 2 + (rnd() - 0.5) * 0.6, pitch: -1.45, roll: 0, glow: 1, open: 0, recoil: 0, vis: 0, trail: [], t0: g.t + 0.1 + i * 0.055, fall: 0.2, done: false, jx: (rnd() - 0.5) * 0.3 * Wd, jy: (rnd() - 0.5) * 0.2 * Wd }); }
+        S.copies = list; const cp0 = list; try { H.sfx.note(1568, 0.08, 'triangle', 0.05, 2093); } catch (e) {}
+        list.forEach(C => after(C.t0 - g.t + C.fall, () => { if (S.copies !== cp0 || !S.d) return; C.done = true; C.landT = g.t;
+          const m = C.m && legal(C.m) && hyp(C.m.x - C.x, C.m.y - C.y) < 0.8 * Wd + C.m.r ? C.m : (order(inDisc(C.x, C.y, 0.6 * Wd, null), null)[0] || {}).m;
+          if (m && legal(m)) direct(ctx, st, m, F.steps[7][1][2], 2, 0);   // (sub 2: a copy, no blade's signature bonus)
+          fxPush({ kind: 'cut', x: C.x, y: C.y, a: -Math.PI / 2, life: 0.2, col: wc, ec, x2: false, dir: C.i ? -1 : 1, sd: rnd() * 9 }); sfxTick(); }));
+        after(0.1 + 8 * 0.055 + 0.2 + 0.35, () => { if (S.copies === cp0) S.copies = null; });
+      });
+    }
+    function copyPose(C) {
+      const t = g.t; if (t < C.t0) { C.vis = 0; return; }
+      if (!C.done) { const k = cl01((t - C.t0) / C.fall); C.z = lerp(bodyLen() * 3.2, S.F.len * bodyLen() * 0.95, k * k); C.vis = Math.min(1, (t - C.t0) / 0.06) * 0.9; }
+      else { C.z = S.F.len * bodyLen() * 0.95; C.vis = 0.9 * (1 - cl01((t - C.landT - 0.15) / 0.2)); }
+      if (C.m && legal(C.m) && !C.done) { C.x = C.m.x + C.jx; C.y = C.m.y + C.jy; }
     }
     /* ---------------- the Satellite's focused laser (v562 WP): it charges, then fires a beam to the first enemy in its line, exploding there ---------------- */
     function chargeLaser(ctx, st) {
@@ -265,14 +323,14 @@ const DunWeapon = (() => {
       CL09: { after: (c, st) => { if (st.step !== 3) return; const p = st.sh.p, R = st.sh.R; telegraph(p.x, p.y, R, 0.65, '#E8E6FF', 'moon'); after(0.65, () => { secDisc(c, st, p.x, p.y, R, 2.4, 6, 'moonfall', '#E8E6FF'); fxPush({ kind: 'moonfall', x: p.x, y: p.y, R, life: 0.5 }); H.shake && H.shake(5, 0.2); }); } },
       CL10: { after: (c, st) => { if (st.step < 3) { if (st.hits.length) c.t.tolls = (c.t.tolls || 0) + 1; return; } const p = st.sh.p, n = Math.min(3, c.t.tolls || 0); [1.5, 2.2, 3].slice(0, n).forEach((r, i) => after(0.2 * (i + 1), () => { secDisc(c, st, p.x, p.y, r * Wd, 0.8, 5, 'toll', '#FFD88A'); try { H.sfx.chime(196 * (1 - i * 0.12), 0.5); } catch (e) {} })); } },
       DD01: { bon: (c, st, m, sub) => (st.step === 0 && sub === 0 && hpK(m) >= 0.999 ? 0.25 : 0) },
-      DD02: { bon: (c, st, m, sub) => (st.step === 3 && sub === 1 && c.cuts[6] && c.cuts[6].hit && c.cuts[6].m === root(m) ? 0.2 : 0) },
+      DD02: { bon: (c, st, m, sub) => (st.step === 7 && sub === 1 && c.cuts[14] && c.cuts[14].hit && (c.cuts[14].m === root(m) || (c.cuts[14].ms && c.cuts[14].ms.has(root(m)))) ? 0.2 : 0) },
       DD03: { cut: (c, st, r) => { if (r.n === 3 && r.hit) c.t.ink = r.m; }, bon: (c, st, m, sub) => (st.step * 2 + sub >= 4 && c.t.ink && c.t.ink === root(m) ? 0.1 : 0) },
       DD04: { redirR: (c, st, c0) => (c0 && c0.killed ? 3 : 1.5), redirBon: (c, st, c0) => (c0 && c0.killed ? 0.25 : 0) },
       DD05: { cut: (c, st, r) => { if (r.n % 2 === 1 && r.hit) { const p = c.cuts[r.n - 1]; if (p && p.hit && p.m === r.m) { secondary(c, st, r.m, 0.07, 'kindle'); fxPush({ kind: 'sparks', x: r.at.x, y: r.at.y, life: 0.3, col: '#FFC85A' }); } } } },
-      DD06: { cut: (c, st, r) => { if (r.hit) { const B = c.t.beads || (c.t.beads = new Map()); B.set(r.m, (B.get(r.m) || 0) + 1); } }, after8: (c, st) => { const B = c.t.beads; if (!B) return; B.forEach((n, m) => { if (legal(m)) after(0.08, () => { if (legal(m)) secondary(c, st, m, 0.08 * n, 'beads'); fxPush({ kind: 'pop', x: m.x, y: m.y, n, life: 0.4, col: '#7AFF8A' }); }); }); } },
-      DD07: { bon: (c, st, m, sub) => { const n = st.step * 2 + sub; if (c.t.rush === n) { c.t.rush = -1; return 0.4; } return 0; }, cut: (c, st, r) => { if (r.killed && r.n < 7) c.t.rush = r.n + 1; } },
-      DD08: { cut: (c, st, r) => { if ((r.n === 3 || r.n === 7) && r.hit) { const o = nearestOther(r.at.x, r.at.y, 2 * Wd, new Set([r.m])); const m = o || r.m; after(0.18, () => { if (legal(m)) secondary(c, st, m, o ? 0.5 : 0.25, 'wisp'); }); fxPush({ kind: 'wisp', x0: r.at.x, y0: r.at.y, m, life: 0.2, col: '#FF8A3A' }); } } },
-      DD09: { after8: (c, st) => { const pts = c.cuts.filter(r => r && r.hit).map(r => ({ x: r.at.x, y: r.at.y, m: r.m })).reverse(); pts.forEach((p, i) => after(0.06 * (i + 1), () => { let m = p.m && legal(p.m) && hyp(p.m.x - p.x, p.m.y - p.y) < 0.9 * Wd + p.m.r ? p.m : null; if (!m) { const L = order(inDisc(p.x, p.y, 0.9 * Wd, null), null); m = L.length ? L[0].m : null; } if (m) secondary(c, st, m, 0.15, 'echo'); fxPush({ kind: 'echo', x: p.x, y: p.y, life: 0.3, col: '#FFE08A' }); })); } },
+      DD06: { cut: (c, st, r) => { if (r.hit) { const B = c.t.beads || (c.t.beads = new Map()); B.set(r.m, Math.min(8, (B.get(r.m) || 0) + 1)); } }, after8: (c, st) => { const B = c.t.beads; if (!B) return; B.forEach((n, m) => { if (legal(m)) after(0.08, () => { if (legal(m)) secondary(c, st, m, 0.08 * n, 'beads'); fxPush({ kind: 'pop', x: m.x, y: m.y, n, life: 0.4, col: '#7AFF8A' }); }); }); } },
+      DD07: { bon: (c, st, m, sub) => { const n = st.step * 2 + sub; if (c.t.rush === n) { c.t.rush = -1; return 0.4; } return 0; }, cut: (c, st, r) => { if (r.killed && r.n < 15) c.t.rush = r.n + 1; } },
+      DD08: { cut: (c, st, r) => { if ((r.n === 3 || r.n === 14) && r.hit) { const o = nearestOther(r.at.x, r.at.y, 2 * Wd, new Set([r.m])); const m = o || r.m; after(0.18, () => { if (legal(m)) secondary(c, st, m, o ? 0.5 : 0.25, 'wisp'); }); fxPush({ kind: 'wisp', x0: r.at.x, y0: r.at.y, m, life: 0.2, col: '#FF8A3A' }); } } },
+      DD09: { after8: (c, st) => { const pts = c.cuts.filter(r => r && r.hit).map(r => ({ x: r.at.x, y: r.at.y, m: r.m })).reverse().slice(0, 8); pts.forEach((p, i) => after(0.06 * (i + 1), () => { let m = p.m && legal(p.m) && hyp(p.m.x - p.x, p.m.y - p.y) < 0.9 * Wd + p.m.r ? p.m : null; if (!m) { const L = order(inDisc(p.x, p.y, 0.9 * Wd, null), null); m = L.length ? L[0].m : null; } if (m) secondary(c, st, m, 0.15, 'echo'); fxPush({ kind: 'echo', x: p.x, y: p.y, life: 0.3, col: '#FFE08A' }); })); } },
       DD10: { cut: (c, st, r) => { if (!r.hit) return; const Hh = c.t.hearts || (c.t.hearts = { half: new Map(), done: [] }); if (r.n % 2 === 0) Hh.half.set(r.n, r.m); else { const m0 = Hh.half.get(r.n - 1); if (m0 && m0 === r.m && Hh.done.length < 4) Hh.done.push(r.m); } }, after8: (c, st) => { const Hh = c.t.hearts; if (!Hh) return; Hh.done.forEach((m, i) => after(0.08 * (i + 1), () => { if (!legal(m)) return; const x = m.x, y = m.y; secondary(c, st, m, 0.3, 'heart'); othersNear(x, y, Wd, new Set([m]), 2).forEach(o => secondary(c, st, o, 0.12, 'splash')); fxPush({ kind: 'heart', x, y, life: 0.45, col: '#FF5A9A' }); })); } },
       SP01: { shape: (c, st, sh) => { if (st.step === 7) sh.ext += 0.75 * Wd; } },
       SP02: { shape: (c, st, sh) => { if (st.step === 0) sh.half = 90 * D2R; } },
@@ -338,6 +396,16 @@ const DunWeapon = (() => {
       if (k === 'dwheel') { const sp = mv.sub ? -1 : 1, th = a + Math.PI + sp * TAU * u, rr = 1.8 * W * 0.55; out.x = p.x + Math.cos(th) * rr; out.y = p.y + Math.sin(th) * rr * 0.9; out.z = L * 0.32; out.yaw = th + sp * Math.PI / 2; out.pitch = 0.1; out.roll = 0.35; return out; }
       if (k === 'wheel') { const th = a + Math.PI + TAU * u, rr = 0.75 * 1.8 * W * 0.6; out.x = p.x + Math.cos(th) * rr; out.y = p.y + Math.sin(th) * rr * 0.9; out.z = L * 0.35; out.yaw = th + Math.PI / 2; out.pitch = 0.1; out.roll = 0.35; return out; }
       if (k === 'ground') { const up = u < 0.45 ? easeO(u / 0.45) : 1 - easeIO((u - 0.45) / 0.55); out.x = p.x - Math.cos(a) * len * 0.35; out.y = p.y - Math.sin(a) * len * 0.35; out.z = L * (0.15 + 1.1 * up); out.yaw = a; out.pitch = lerp(-0.5, 1.35, up); out.roll = 0; return out; }
+      if (k === 'zig') {   /* (v567) a blade weaving out along its lane and back, slashing as it goes */
+        const out1 = u < 0.55, ds = out1 ? mv.reach * easeO(u / 0.55) : mv.reach * (1 - easeIO((u - 0.55) / 0.45)), ph = u * Math.PI * 4, off = Math.sin(ph) * 0.4 * W * mv.zs * (mv.sub ? -1 : 1), ca = Math.cos(mv.za), sa2 = Math.sin(mv.za);
+        out.x = st.from.x + ca * ds - sa2 * off; out.y = st.from.y + sa2 * ds + ca * off; out.z = L * 0.34; out.yaw = mv.za + Math.cos(ph) * 0.7 * mv.zs * (mv.sub ? -1 : 1) + (out1 ? 0 : Math.PI); out.pitch = 0; out.roll = 0.45 * (mv.sub ? -1 : 1); return out; }
+      if (k === 'whirl') {   /* (v567) both blades circling the pet, spinning */
+        const th = mv.a0 + (mv.sub ? Math.PI : 0) + TAU * 1.25 * easeIO(u), rr = 1.3 * W; out.x = me.x + Math.cos(th) * rr; out.y = me.y + Math.sin(th) * rr * 0.9; out.z = L * 0.36; out.yaw = th + Math.PI / 2; out.pitch = 0; out.roll = 0.45; return out; }
+      if (k === 'plunge') {   /* (v567) rise high over the target, then drive down into the floor; planted while the copies rain */
+        const sg = mv.sub ? -1 : 1, tx = mv.px + sg * 0.32 * W, ty = mv.py + 0.04, uc = mv.uc, r1 = uc * 0.62;
+        if (u < r1) { const k1 = easeO(u / r1); out.x = lerp(me.x + sg * 0.3, tx, k1); out.y = lerp(me.y, ty, k1); out.z = L * (0.4 + 1.5 * k1); out.yaw = -Math.PI / 2 + sg * 0.3; out.pitch = lerp(0, -1.45, k1); out.roll = 0; return out; }
+        if (u < uc) { const k2 = (u - r1) / Math.max(0.01, uc - r1); out.x = tx; out.y = ty; out.z = lerp(L * 1.9, len * 0.95, k2 * k2); out.yaw = -Math.PI / 2 + sg * 0.3; out.pitch = -1.45; out.roll = 0; return out; }
+        out.x = tx; out.y = ty; out.z = len * 0.95; out.yaw = -Math.PI / 2 + sg * 0.3; out.pitch = -1.45; out.roll = 0; return out; }
       if (k === 'jab') {   /* (v566) a quick thrust: the spear flies forward off the pet down the aim, past the target, and is drawn back */
         const reach = Math.min(d + 1.5 * W, WEP_CFG.R + 1), fly = u < 0.25 ? -0.25 * sm(u / 0.25) : -0.25 + 1.25 * easeO((u - 0.25) / 0.75), base = Math.max(0, reach * fly - len * 0.55), jt = (s - 3) * 0.12 - 0.18;
         out.x = st.from.x + Math.cos(a) * base - Math.sin(a) * jt; out.y = st.from.y + Math.sin(a) * base + Math.cos(a) * jt; out.z = L * (0.3 + 0.06 * (s % 2)); out.yaw = a; out.pitch = 0; out.roll = 0.2 + u * 6.28; return out; }
@@ -500,13 +568,14 @@ const DunWeapon = (() => {
       for (let i = S.fx.length - 1; i >= 0; i--) if (g.t - S.fx[i].t0 > S.fx[i].life) S.fx.splice(i, 1);
       for (const B of S.blades) poseBlade(B);
       if (S.minis) S.minis.forEach(miniPose);
+      if (S.copies) S.copies.forEach(copyPose);
       // the finisher ready: the weapon brightens
       const want = S.d && S.F && ((S.F.every === 1 && S.k === S.F.steps.length - 1) || (S.F.every === 2 && S.k === 6)) ? 1 : 0;
       for (const B of S.blades) B.glow += (want - B.glow) * Math.min(1, dt * 8);
     }
     /* ---------------- drawing ---------------- */
     const SE = 0.55;
-    function ents() { if (!S.d || S.hide) return []; const out = S.blades.filter(B => !B.hidden && !(B.vis != null && B.vis < 0.05)).map(B => [B.y + (B.z > 0 ? 0.02 : 0), B]); if (S.minis) S.minis.forEach(M => out.push([M.y + 0.02, M])); return out; }
+    function ents() { if (!S.d || S.hide) return []; const out = S.blades.filter(B => !B.hidden && !(B.vis != null && B.vis < 0.05)).map(B => [B.y + (B.z > 0 ? 0.02 : 0), B]); if (S.minis) S.minis.forEach(M => out.push([M.y + 0.02, M])); if (S.copies) S.copies.forEach(C => { if (C.vis > 0.05) out.push([C.y + 0.02, C]); }); return out; }
     function bladeItem(B) {
       const T = H.Tz(), X = H.sx(B.x), Y = H.sy(B.y), L = bodyLen() * S.F.len * (S.F.id === 'dd' ? 1.25 : S.F.id === 'sa' ? 1.45 : 1) * (B.vis != null ? B.vis : 1);   // (the Daggers' and the Satellite's pictures a little larger: readable at play size)
       return { def: S.d, w: S.w, rank: S.w ? S.w.k | 0 : 0, X, Y, z: B.z, yaw: B.yaw, pitch: B.pitch, roll: B.roll, len: L, glow: B.glow, open: B.open, recoil: B.recoil, k: T, t: g.t, sub: B.i, petals: B.petals || 0, pist: B.pist || 0, stars: B.stars || 0, bell: B.bell ? Math.max(0, 1 - (g.t - B.bell) / 0.8) : 0 };
@@ -586,6 +655,11 @@ const DunWeapon = (() => {
           case 'charge': { const B = f.b; if (!B || !B.charge) break; const bx = H.sx(B.x + Math.cos(B.aimA || 0) * bl * 0.3), by = H.sy(B.y + Math.sin(B.aimA || 0) * bl * 0.3) - lift(B.z); Q.quad(1194, bx, by, T * 0.8, 0, 0, T * 0.8, col, 1, u, sd); Q.glow(bx, by, T * 0.4 * (0.3 + u), '#FFFFFF', 0.5 * u); break; }
           case 'laser': { const x0 = H.sx(f.x0), y0 = H.sy(f.y0) - lift(f.z0 || bl * 0.5), x1 = H.sx(f.x1), y1 = H.sy(f.y1) - lift(bl * 0.3), pw = (f.fin ? 1.4 : 1) * (1 - u * 0.7);
             beamQ(Q, 1191, x0, y0, x1, y1, T * (f.fin ? 1.05 : 0.72) * (f.w || 1) * (1 - 0.45 * u), col, a, pw, sd, 1); Q.glow(x0, y0, T * 0.45 * (f.w || 1), '#FFFFFF', 0.7 * a); Q.glow(x1, y1, T * 0.6, col, 0.6 * a); break; }
+          case 'zig': {   /* (v567) a zigzag ribbon along a dagger's lane */
+            const N = 18, p = easeO(Math.min(1, u / 0.5)), tl = Math.max(0, (u - 0.25) / 0.75), ca = Math.cos(f.a), sa2 = Math.sin(f.a), z = bl * 0.34; RB.x.length = RB.y.length = RB.h.length = RB.a.length = N;
+            for (let i = 0; i < N; i++) { const k = lerp(tl, p, i / (N - 1)), ds = f.len * k, off = Math.sin(k * Math.PI * 4 * 0.55 / 0.55) * 0.4 * Wd * f.zs, wx = f.x0 + ca * ds - sa2 * off, wy = f.y0 + sa2 * ds + ca * off;
+              RB.x[i] = H.sx(wx); RB.y[i] = H.sy(wy) - lift(z); const q = i / (N - 1); RB.h[i] = T * 0.26 * (0.05 + 0.95 * Math.pow(Math.sin(Math.PI * Math.pow(q, 1.4)), 0.7)); RB.a[i] = a * (0.25 + 0.75 * q) * (1 - 0.6 * sm((q - 0.9) / 0.1)); }
+            ribbon(Q, N, col, 2 + (sd % 1) * 0.99, T); break; }
           case 'blink': { const k = f.inn ? 1 - eo : eo, yy = Y - lift(f.z || bl * 0.6), R2 = T * (f.big ? 1.6 : 0.9) * (0.35 + 0.9 * k); Q.glow(X, yy, R2, col, 0.75 * a); Q.glow(X, yy, R2 * 0.4, '#FFFFFF', 0.8 * a); Q.star(X, yy, T * (f.big ? 1.2 : 0.7) * a, a, '#FFFFFF'); if (!low) Q.ring(X, yy, R2 * 1.1, col, 0.5 * a); break; }   /* (v565: the Satellite blinking out / in) */
           case 'blast': { const R = f.R * T * (f.fin ? 1.5 : 1.3), yy = Y - lift(bl * 0.3); Q.quad(1192, X, yy, R, 0, 0, R, col, 1, u, sd, f.fin ? 13 : 9); Q.glow(X, yy, R * 0.8, col, 0.5 * a); if (u > 0.1) Q.ewave(X, Y, R * (0.5 + 0.7 * easeO((u - 0.1) / 0.9)), col, 0.9, a, sd, 0.85, 0.15); if (f.fin && !low) Q.quad(1193, X, Y, R * 0.9, 0, 0, R * 0.72, col, 1, u, sd); break; }
           case 'ring': case 'pop': case 'echo': case 'bloom': case 'tooth': case 'heart': case 'edge': case 'moonfall': case 'mirror': case 'sparks': {
@@ -650,7 +724,7 @@ const DunWeapon = (() => {
       c.restore();
     }
     /* encounter teardown: every pending effect and round cancelled */
-    function end() { S.evs.length = 0; S.fx.length = 0; S.scars.length = 0; S.mx = null; S.minis = null; for (const B of S.blades) B.hidden = false; for (const B of S.blades) B.charge = null; S.fenceCtx = null; resetChain('end'); }
+    function end() { S.evs.length = 0; S.fx.length = 0; S.scars.length = 0; S.mx = null; S.minis = null; S.copies = null; for (const B of S.blades) B.hidden = false; for (const B of S.blades) B.charge = null; S.fenceCtx = null; resetChain('end'); }
     return { onNormal, move, land, update, ents, drawEnt, drawFx, drawGround, hasGround, drawHud, end, reset: () => resetChain('swap'), equipFrom, S, TRAITS, get active() { return !!S.d && !S.hide; } };
   }
   return { create };
