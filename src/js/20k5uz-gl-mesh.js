@@ -165,6 +165,12 @@ float env(vec3 r, float rough, out float ec) {
   float rr = dot(r, uLR); ec = smoothstep(0.62 - w * 1.5, 0.97 - w * 0.5, rr) / (1.0 + rough * 2.0);
   return e;
 }
+// (v559 LM: LV-MAT) the engraving's height 0..1 at a pattern point: six-armed snowflakes framed by a ring in some cells, rune strokes in others, smooth profiles (their slope lights the groove)
+float lvEng(vec2 q) { vec2 ce = floor(q) + 0.5, d = q - ce; float r = length(d), a = atan(d.y, d.x), pk = step(0.45, hs(floor(q) + 1.7));
+  float arm = abs(fract(a * 0.95493 + 0.5) - 0.5) * r * 1.0472, br = abs(fract((a + 0.5236) * 0.95493 + 0.5) - 0.5) * r * 1.0472;
+  float flk = max(max(smoothstep(0.034, 0.012, arm) * smoothstep(0.38, 0.33, r), smoothstep(0.026, 0.008, br) * smoothstep(0.15, 0.19, r) * smoothstep(0.31, 0.27, r)), smoothstep(0.028, 0.008, abs(r - 0.44))) * pk;
+  float fy = fract(q.y), rn = smoothstep(0.07, 0.03, abs(fract(q.x * 2.0 + 0.3 * sin(q.y * 6.0)) - 0.5) - 0.42) * step(0.6, hs(floor(q * vec2(2.0, 1.0)))) * smoothstep(0.0, 0.12, fy) * smoothstep(1.0, 0.88, fy) * (1.0 - pk);
+  return max(flk, rn * 0.8); }
 // cel shading (ids 30..35): three designed bands (shadow, midtone, light) with soft joins, and a little gradient inside
 // each so a curved surface keeps its volume; lit returns 0 shadow .. 0.5 midtone .. 1 light
 vec3 cel3(vec3 sh, vec3 md, vec3 li, vec3 n, out float lit) {
@@ -1281,7 +1287,7 @@ void main() {
     jC+=CY*smoothstep(1.2,3.0,jG)*0.7+CY*jDE*2.0+WH*jDE*jDE;
     gl_FragColor=vec4(vec3(tone(jC.r),tone(jC.g),tone(jC.b))*uAlpha,uAlpha);return;}
   /*</JORM-MAT>*/
-  /*<LV-MAT 1700..1719 (v557 LM: 02fa LEVI_GL, Leviathan the Glacial Sovereign and its Glacial Oracle). A standalone block, separate ifs (SwiftShader mis-shades deep else-if chains); it always returns. Shared: a cold sky-and-ice environment, the key light with the pass's occluders (AO, soft shadows), a cold rim. 1700 the Oracle's porcelain skin (wrapped light, warm subsurface at the edges, a soft sheen, faint procedural gold filigree); 1701 pearl-silver armour (polished metal with an environment reflection, crisp micro-relief specular, frost rime in the seams (edge 0.4..0.75: a plate's wall), a gold trim at edge 1; .2 engraved six-armed snowflakes and runes, faintly lit; .3 the underside, darker); 1702 gold (warm, an anisotropic brushed highlight; .2 engraved lines); 1703 ice and crystal (depth through refraction, internal fracture planes, a cool glow at the thin edges, a fresnel rim, sparkles; .2 a glowing core, .3 a translucent icicle); 1704 silk (the hair's ribbons and streamers: uKind = the place along the lock 0..1 (a pearl-to-ice gradient, translucent tips), an anisotropic band along the item's x axis (uM0) drifting along it); 1705 gown cloth (folds darker, a satin sheen, aux down it; edge 1 the embroidered gold hem; .3 its inside); 1706 an emissive core (the ice heart, eyes: a bloomed white core in cyan); 1708 brushed silver (scratches and wear, darker cavities; .2 ribbed); (v558 LM) 1709 the Oracle's armour and mask (as 1701, engraved all over at a fine scale). uSpill: the frost dissolve (as JORM)>*/
+  /*<LV-MAT 1700..1719 (v557 LM: 02fa LEVI_GL, Leviathan the Glacial Sovereign and its Glacial Oracle). A standalone block, separate ifs (SwiftShader mis-shades deep else-if chains); it always returns. Shared: a cold sky-and-ice environment, the key light with the pass's occluders (AO, soft shadows), a cold rim. 1700 the Oracle's porcelain skin (wrapped light, warm subsurface at the edges, a soft sheen, faint procedural gold filigree); 1701 pearl-silver armour (polished metal with an environment reflection, crisp micro-relief specular, frost rime in the seams (edge 0.4..0.75: a plate's wall), a gold trim at edge 1; .2 engraved six-armed snowflakes and runes, faintly lit; .3 the underside, darker); 1702 gold (warm, an anisotropic brushed highlight; .2 engraved lines); 1703 ice and crystal (depth through refraction, internal fracture planes, a cool glow at the thin edges, a fresnel rim, sparkles; .2 a glowing core, .3 a translucent icicle); 1704 silk (the hair's ribbons and streamers: uKind = the place along the lock 0..1 (a pearl-to-ice gradient, translucent tips), an anisotropic band along the item's x axis (uM0) drifting along it); 1705 gown cloth (folds darker, a satin sheen, aux down it; edge 1 the embroidered gold hem; .3 its inside); 1706 an emissive core (the ice heart, eyes: a bloomed white core in cyan); 1708 brushed silver (scratches and wear, darker cavities; .2 ribbed); (v559 LM: the metals lit through a normal tilted by the engraving (lvEng) and a hammered micro-surface, Schlick Fresnel, a normalized lobe, granular rime) (v558 LM) 1709 the Oracle's armour and mask (as 1701, engraved all over at a fine scale); (v559 LM2) 1710 the hair's satin ribbons (Gabriel's satin in pearl and glacial ice: a soft sheen along the band, light through it, a lit hem, soft see-through edges). uSpill: the frost dissolve (as JORM)>*/
   if(id>=1700&&id<=1719){
     float qF=vA.x-float(id),qG=clamp(uGlow,0.0,4.0),qG2=clamp(uGlow2,0.0,4.0),qT=uTime,qDE=0.0;
     if(uSpill>0.0){float dn=vn(L.xy*6.0+vec2(0.0,qT*0.7)+L.z*4.1)*0.55+vn(L.yz*15.0+L.x*6.0-vec2(qT*0.5,0.0))*0.3+vn(L.xz*33.0+3.0)*0.15,th=uSpill*1.15-0.08;if(dn<th)discard;qDE=smoothstep(th+0.1,th,dn);}
@@ -1293,24 +1299,32 @@ void main() {
     vec3 SA=vec3(0.1,0.38,1.25),CY=vec3(0.32,1.1,1.6),WH=vec3(1.5,1.65,1.8),qC=vec3(0.0);float qEd=smoothstep(0.8,0.95,edge);
     vec3 qTg=normalize(cross(n,uUP)+vec3(1e-4,0.0,0.0));float qTH=dot(qTg,qH),qAn=pow(sqrt(max(0.0,1.0-qTH*qTH)),90.0)*qSh*step(0.0,qNL);
     vec3 g0=vec3(1.0,0.77,0.42),gF=g0+(1.0-g0)*qFr;
-    vec3 qGold=(g0*(0.24+0.62*qDif)*qKEY*0.55+gF*mix(qEv,vec3(dot(qEv,vec3(0.33)))*vec3(1.0,0.85,0.62),0.5)*1.4*qOc+vec3(1.0,0.9,0.72)*(pow(qSb,80.0)*2.8+qAn*0.8)+qRim*0.25)*1.35+vec3(0.26,0.17,0.06);
+    vec3 qGold=(g0*(0.24+0.62*qDif)*qKEY*0.55+gF*mix(qEv,vec3(dot(qEv,vec3(0.33)))*vec3(1.0,0.85,0.62),0.5)*1.4*qOc+vec3(1.0,0.9,0.72)*(pow(qSb,220.0)*5.0+pow(qSb,40.0)*0.8+qAn*0.6)+qRim*0.25)*1.35+vec3(0.26,0.17,0.06);
     if(id==1700){float wr=clamp((qNL+0.5)/1.5,0.0,1.0)*mix(1.0,qSh,0.6),ss=pow(1.0-qNV,1.6)*(0.35+0.65*wr),fq=0.0;
       if(uLow<0.5){vec2 q=vec2(L.x*13.0+L.y*8.0,L.z*10.0-L.y*5.0);float w1=abs(fract(q.y*0.45+0.3*sin(q.x*0.8+vn(q*0.25)*3.0))-0.5);fq=smoothstep(0.03,0.01,w1)*smoothstep(0.45,0.7,vn(q*0.2+7.0));}
       vec3 alb=vec3(0.92,0.91,0.95)*(0.97+0.06*vn(L.xy*9.0+L.z*5.0));
       vec3 c=alb*(wr*qKEY*0.72+qAmb*1.2)+vec3(1.0,0.78,0.74)*ss*0.2+vec3(0.6,0.8,1.15)*ss*0.12+qEv*qFr*0.5+vec3(1.0,0.97,0.95)*(pow(qSb,18.0)*0.22+pow(qSb,80.0)*0.5);
       qC=mix(c*1.45,qGold*0.95,fq*0.6)+qRim*0.35;}
     if(id==1701||id==1708||id==1709){float sil=id==1708?1.0:0.0,fine=id==1709?1.0:0.0,und=step(0.25,qF)*(1.0-sil)*(1.0-fine),eng=max(step(0.15,qF)*step(qF,0.25)*(1.0-sil),fine),rib=step(0.15,qF)*sil;   // (v558 LM: 1709 the Oracle's armour and mask: the engraving at a fine scale)
-      float mic=vn(L.xy*37.0+L.z*21.0),rg=0.5+0.5*vn(L.yz*5.0+L.x*3.0);vec3 n2=normalize(n+(vec3(mic,vn(L.zx*33.0),vn(L.xy*29.0+5.0))-0.5)*0.1);float sb2=max(dot(2.0*max(0.001,dot(n2,uV))*n2-uV,uLK),0.0)*qSh;
-      float scr=0.0;if(uLow<0.5){vec2 sq=vec2(L.x*22.0+L.z*9.0,L.y*22.0-L.z*7.0);scr=smoothstep(0.03,0.0,abs(fract(sq.x+0.15*vn(sq*0.3))-0.5)-0.47)*step(0.72,vn(floor(sq*0.25)+3.0))+smoothstep(0.03,0.0,abs(fract(sq.y*0.7+0.2*vn(sq*0.2))-0.5)-0.475)*step(0.8,vn(floor(sq*0.2)+9.0));}
-      vec3 alb=mix(vec3(0.86,0.89,0.96),vec3(0.76,0.79,0.85),sil)*(und>0.5?0.68:1.0);vec3 F0=mix(vec3(0.6,0.65,0.74),vec3(0.72,0.75,0.8),sil),FF=F0+(1.0-F0)*qFr;
-      float rime=smoothstep(0.38,0.5,edge)*(1.0-smoothstep(0.72,0.8,edge)),cav=1.0-0.35*rime;
-      vec3 c=alb*((0.1+0.72*qDif)*qKEY*0.8+qAmb*1.05)*cav+FF*qEv*(0.3+0.45*rg)*qOc*cav+vec3(0.97,0.99,1.0)*(pow(sb2,40.0+100.0*rg)*(1.2+1.0*rg)+pow(qSb,8.0)*0.2)*(1.0-0.6*scr)+qRim*0.45;
-      c*=1.0-0.18*scr;c+=WH*scr*pow(qSb,6.0)*0.25;if(rib>0.5){float rb=abs(fract(L.z*9.0+L.x*2.0)-0.5);c*=0.62+0.45*smoothstep(0.1,0.3,rb);}
-      if(rime>0.01&&uLow<0.5){float fz=vn(L.xy*48.0+L.z*31.0),cr=step(0.6,fz)*pow(qSb+0.3*qNV,3.0);c=mix(c,vec3(0.86,0.95,1.08)*(0.5+0.6*qHm)*1.3+WH*cr*0.6,rime*(0.55+0.35*fz));}
-      if(eng>0.5&&uLow<0.5){vec2 q=(L.xy*1.8+L.z*vec2(0.9,-0.7))*(1.0+fine*13.0),ce=floor(q)+0.5,d=q-ce;float r=length(d),a=atan(d.y,d.x),arm=abs(fract(a*0.95493+0.5)-0.5)*r*6.2832/6.0,br=abs(fract((a+0.5236)*0.95493+0.5)-0.5)*r*1.047*step(0.18,r)*step(r,0.3),pick=step(0.45,hs(floor(q)+1.7));
-        float flk=(smoothstep(0.022,0.008,arm)*step(r,0.4)+smoothstep(0.02,0.006,br))*pick,rn=smoothstep(0.03,0.01,abs(fract(q.x*2.0+0.3*sin(q.y*6.0))-0.5)-0.44)*step(0.6,hs(floor(q*vec2(2.0,1.0))))*(1.0-pick)*0.6;
-        float gl2=max(flk,rn);c*=1.0-0.35*gl2;c+=mix(CY,WH,0.3)*gl2*(0.12+0.3*qG2+0.12*qG+0.1*fine);}
-      qC=mix(c*1.55,qGold,qEd*(1.0-und));}
+      /* (v559 LM) a physically minded metal: the engraving and the hammered micro-surface tilt the normal (lit grooves, not painted), a
+         roughness that varies over the plate, Schlick Fresnel, a normalized Blinn lobe (energy-conserving), the environment through the
+         tilted normal, cavity and AO in the grooves and at the plate walls, a fine crystalline rime in the seams */
+      vec3 nA=n;float gv=0.0,rg=0.16+0.2*vn(L.yz*4.0+L.x*2.6)+0.1*sil;
+      if(uLow<0.5){vec3 hm=vec3(vn(L.xy*41.0+L.z*23.0),vn(L.zx*37.0+3.1),vn(L.yz*43.0+7.7))-0.5;nA=normalize(n+(hm-n*dot(hm,n))*(0.07+0.07*sil));   // (hammered / brushed)
+        if(eng>0.5){float S=1.0+fine*6.0;vec2 q=(L.xy*1.8+L.z*vec2(0.9,-0.7))*S;float e0=lvEng(q),ex=lvEng(q+vec2(0.018,0.0)),ey=lvEng(q+vec2(0.0,0.018));vec2 gq=vec2(ex-e0,ey-e0)/0.018;
+          vec3 gL=S*vec3(1.8*gq.x,1.8*gq.y,0.9*gq.x-0.7*gq.y),gW=normalize(uM0)*gL.x+normalize(uM1)*gL.y+normalize(uM2)*gL.z;gW-=nA*dot(gW,nA);float gl=length(gW);
+          nA=normalize(nA+gW/(gl+1e-3)*(0.62-0.24*fine)*smoothstep(0.0,8.0*S,gl));gv=e0*(1.0-0.45*fine);}}
+      float NV=max(0.001,dot(nA,uV)),NL=dot(nA,uLK),NH=max(0.0,dot(nA,qH)),VH=max(0.0,dot(uV,qH)),dif=max(NL,0.0)*qSh;
+      vec3 R2=2.0*NV*nA-uV;float up2=dot(R2,uUP),hz2=up2-0.06;vec3 ev2=(up2>0.0?mix(vec3(0.44,0.54,0.7),vec3(0.98,1.04,1.14),pow(clamp(up2,0.0,1.0),1.2)):mix(vec3(0.24,0.32,0.48),vec3(0.12,0.18,0.32),clamp(-up2*2.5,0.0,1.0)))+vec3(0.45,0.8,1.08)*exp(-hz2*hz2/(0.003+rg*0.02))*0.55;
+      float scr=0.0;if(uLow<0.5){vec2 sq=vec2(L.x*22.0+L.z*9.0,L.y*22.0-L.z*7.0);scr=smoothstep(0.03,0.0,abs(fract(sq.x+0.15*vn(sq*0.3))-0.5)-0.47)*step(0.72,vn(floor(sq*0.25)+3.0))*sil;}
+      vec3 alb=mix(vec3(0.84,0.87,0.94),vec3(0.74,0.77,0.83),sil)*(und>0.5?0.66:1.0);vec3 F0=mix(vec3(0.56,0.61,0.7),vec3(0.7,0.73,0.78),sil);vec3 FS=F0+(1.0-F0)*pow(1.0-VH,5.0),FE=F0+(1.0-F0)*pow(1.0-NV,5.0)*(1.0-rg);
+      float wall=smoothstep(0.38,0.5,edge)*(1.0-smoothstep(0.72,0.8,edge)),cav=(1.0-0.42*wall)*(1.0-0.5*gv)*qOc,sp=2.0/max(0.002,rg*rg*rg*rg)-2.0,nrm=(sp+8.0)/25.13;
+      vec3 c=alb*(1.0-FE*0.55)*((0.08+0.74*dif)*qKEY*0.8+qAmb*1.05)*cav+FE*ev2*(0.55+0.25*(1.0-rg))*cav+vec3(0.98,1.0,1.02)*FS*nrm*pow(NH,sp)*dif*1.6*(1.0-0.5*gv)+qRim*0.4*cav;
+      c*=1.0-0.15*scr;if(rib>0.5){float rb=abs(fract(L.z*9.0+L.x*2.0)-0.5);c*=0.62+0.45*smoothstep(0.1,0.3,rb);}
+      if(eng>0.5)c+=mix(CY,WH,0.3)*gv*(0.05+0.28*qG2+0.1*qG+0.06*fine);   // (a faint cold light down the grooves)
+      if(wall>0.01&&uLow<0.5){vec2 rq=L.xy*150.0+L.z*vec2(97.0,-71.0);float g1=vn(rq),g2=vn(rq*2.3+5.0),cov=smoothstep(0.42,0.72,g1*0.6+g2*0.4),spk=step(0.9,hs(floor(rq*1.6)))*pow(NH,24.0)*qSh;
+        c=mix(c,vec3(0.8,0.9,1.04)*(0.42+0.6*qHm)*(0.75+0.5*g2)*1.15,wall*cov*0.7)+WH*spk*wall*1.4;}   // (granular rime with glints, not a smear)
+      qC=mix(c*1.72,qGold,qEd*(1.0-und));}
     if(id==1702){float eng=step(0.15,qF);float ln=(1.0-uLow)*eng*smoothstep(0.06,0.02,abs(fract(L.x*5.0+L.z*4.0+0.6*sin(L.y*7.0))-0.5));qC=qGold*(1.0-ln*0.4)+CY*ln*(0.12+0.4*qG2)+CY*qG*0.05;}
     if(id==1703){float core=step(0.15,qF)*step(qF,0.25),icl=step(0.25,qF);vec3 rf=refract(-uV,n,0.76),p1=L*2.6+rf*0.9;
       float f1=abs(fract(dot(p1,vec3(0.71,0.52,0.33))*1.6)-0.5),f2=abs(fract(dot(p1,vec3(-0.3,0.8,0.5))*2.3)-0.5),frc=(smoothstep(0.035,0.0,f1)*step(0.45,vn(p1.xy*1.2))+smoothstep(0.03,0.0,f2)*step(0.6,vn(p1.yz*1.5+4.0)))*(1.0-uLow);
@@ -1324,8 +1338,17 @@ void main() {
       qC=c*1.05;}
     if(id==1704){float u=clamp(uKind+clamp(L.x,0.0,1.0)*clamp(uWear,0.0,0.5),0.0,1.0),ac=clamp(abs(L.y)*2.0,0.0,1.0);vec3 T=normalize(uM0);float th2=dot(T,qH)+0.15*sin(qT*1.3-u*9.0)-0.1,kk=sqrt(max(0.0,1.0-th2*th2)),ani=(pow(kk,16.0)*0.55+pow(kk,4.0)*0.15)*qSh;   // (uWear: the length of one link in the lock's 0..1, so the gradient runs smoothly through the links)
       float wr=clamp((qNL+0.55)/1.55,0.0,1.0)*mix(1.0,qSh,0.6);vec3 alb=mix(vec3(0.84,0.85,0.9),vec3(0.56,0.76,1.02),smoothstep(0.3,1.0,u));
-      vec3 c=alb*(wr*qKEY*0.7+qAmb*1.25)+mix(vec3(1.0,0.98,0.96),vec3(0.8,0.95,1.15),u)*ani*(1.1+0.5*(1.0-ac))+qEv*qFr*0.35+CY*pow(1.0-qNV,1.5)*u*u*0.5+CY*ac*ac*0.12*u;
+      float cap0=step(uKind,0.0005),ha=atan(L.y,L.x+0.1),he=clamp((L.z-0.07)/0.275,-1.0,1.0),rdg=0.5+0.5*sin(ha*14.0+0.6*sin(he*3.0));   // (v559 LM, v559 LM2: on the hair cap the locks' ridges and grooves; no fine strands)
+      alb*=mix(1.0,0.62+0.38*pow(rdg,0.6),cap0);ani*=mix(1.0,0.45+0.75*rdg,cap0);
+      vec3 c=alb*(wr*qKEY*0.7+qAmb*1.25)+mix(vec3(1.0,0.98,0.96),vec3(0.8,0.95,1.15),u)*ani*(1.1+0.5*(1.0-ac))+qEv*qFr*0.35+CY*pow(1.0-qNV,1.5)*u*u*0.5+CY*ac*ac*0.12*u+vec3(0.6,0.9,1.2)*max(0.0,-qNL)*u*u*0.35;   // (light through the thin tips)
       qC=c*1.2+qRim*0.3;}
+    if(id==1710){float ac=abs(edge*2.0-1.0),al=clamp(ao,0.0,1.0),fl=vn(vec2(al*9.0-qT*0.9+uKind*7.0,ac*1.7+uKind*3.0)),nh=max(0.0,dot(n,qH));   // (v559 LM2) the hair's satin ribbons (Gabriel's 988 satin recoloured: pearl to glacial ice): edge across the band 0..1, aux along it 0..1, the strip rewritten every frame (02fa hairRib)
+      float wr=clamp((qNL+0.3)/1.3,0.0,1.0)*mix(1.0,qSh,0.7),sh=(pow(nh,40.0)*1.5+pow(nh,9.0)*0.35)*qSh;   // (a tight satin gloss and a broad soft sheen; the band's arch makes them run along it)
+      vec3 alb=mix(vec3(0.9,0.92,0.97),vec3(0.42,0.7,1.04),clamp(smoothstep(0.12,0.95,al)*0.9+smoothstep(0.55,1.0,ac)*0.25,0.0,1.0));
+      vec3 c=alb*(wr*qKEY*0.82+qAmb*0.95)+mix(vec3(1.0,1.0,1.02),vec3(0.78,0.93,1.2),al)*sh*(0.8+0.4*fl)+qEv*(0.12+qFr*0.6)+CY*pow(1.0-qNV,1.8)*(0.08+0.3*al)+vec3(0.45,0.8,1.2)*max(0.0,-qNL)*(0.1+0.35*al);   // (light through the thin satin)
+      c+=mix(CY,WH,0.45)*smoothstep(0.74,0.98,ac)*(0.08+0.14*qG)*(0.7+0.3*fl)+CY*qG*0.05*(0.5+0.5*fl)+qRim*0.35;   // (a soft lit hem)
+      qC=c*1.1+CY*qDE*2.0+WH*qDE*qDE;float a=1.0-0.3*smoothstep(0.9,1.0,ac);
+      gl_FragColor=vec4(vec3(tone(qC.r),tone(qC.g),tone(qC.b))*a*uAlpha,a*uAlpha);return;}
     if(id==1705){float ins=step(0.25,qF),u=clamp(ao,0.0,1.0),fa=atan(L.y,L.x),fold=0.5+0.5*sin(fa*11.0+0.5),fd=mix(1.0,0.62+0.38*fold,smoothstep(0.1,0.7,u));
       vec3 T=vec3(0.0,0.0,1.0);float th2=dot(T,qH),kk=sqrt(max(0.0,1.0-th2*th2)),sat=pow(kk,30.0)*0.35*qSh;
       vec3 alb=mix(vec3(0.95,0.95,0.99),vec3(0.84,0.9,1.0),u*0.6)*(ins>0.5?0.7:1.0);

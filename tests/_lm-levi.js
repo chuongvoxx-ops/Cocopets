@@ -14,7 +14,7 @@ const path = require('path'), fs = require('fs');
   await page.addInitScript(() => { window.__LV_GL = 1; window.__LV_GLHQ = 1; });
   await page.goto('file://' + path.resolve(process.env.HTML));
   await page.waitForFunction(() => window.__pp, null, { timeout: 120000 }); await page.waitForTimeout(500);
-  const info = await page.evaluate(() => { const L = window.LEVI_GL, t0 = performance.now(); const ok = L.ensure(); return { ok, ms: performance.now() - t0, i: L.info() }; });
+  const info = await page.evaluate(() => { const L = window.LEVI_GL, t0 = performance.now(); const ok = L.ensure(); const ms = performance.now() - t0, t1 = performance.now(); L.ensure(1); return { ok, ms, msCloseup: performance.now() - t1, i: L.info() }; }); // (v559 LM2: ensure(1) builds the close-up Oracle too)
   console.log('build', JSON.stringify(info));
   // the shader compiles in the background on SwiftShader (minutes): draw until a picture comes back
   const warm = await page.evaluate(async () => { const L = window.LEVI_GL, cv = document.createElement('canvas'); cv.width = 400; cv.height = 300; const c = cv.getContext('2d'), t0 = performance.now();
