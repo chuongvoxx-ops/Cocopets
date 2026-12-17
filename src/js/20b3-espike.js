@@ -58,6 +58,24 @@ function drawESpike(c, X, Y, T, h, w, e8, a, ph, t) {
   if (e8 === 'dark') { c.globalAlpha = 0.5 * fade; blitSized(c, glowSprite('#B983F5'), tipX - w * 0.8, tipY - w * 0.6, w * 1.6, w * 1.6); }
   c.restore(); c.restore(); return true;
 }
+/* (v562 WP) a spike on the GPU (the user: the dark thorns' flat triangles "look dodgy, rebuild it on gpu"): the FGFX painter's kinds 1197 (its body,
+   laid over: lit and shaded faces on a front edge, grain, an ink outline) and 1198 (its light: the bright edge, a rim, a tip glint, a glow inside glass),
+   with a glow at its foot and the element's touch. Water keeps its 2D spout. Returns false when it cannot (the 2D picture is drawn) */
+function drawESpikeGPU(c, Q, X, Y, T, h, w, e8, a, ph, t) {
+  const S = ESPIKE[e8]; if (!Q || !S || !S.mid || e8 === 'water') return false;
+  const fade = Math.min(1, a * 3), lean = Math.sin(ph * 2.3) * 0.5, hw = w * 0.56, gl = e8 === 'dark' ? '#B983F5' : S.glow;
+  c.save(); c.globalAlpha = 0.28 * fade; c.fillStyle = '#000000'; c.beginPath(); c.ellipse(X, Y + w * 0.1, w * 0.9, w * 0.3, 0, 0, 6.283); c.fill(); c.restore();
+  Q.glow(X, Y, w * 1.6, gl, 0.5 * fade, 0.5);
+  const H2 = h / 1.75, qy = Y - 0.9 * H2;   /* (the quad reaches past the tip: its glint is not cut) */
+  Q.quad(1197, X, qy, hw, 0, 0, H2, S.mid, fade, ph * 3.1, lean, S.glass ? 1 : 0);
+  Q.quad(1198, X, qy, hw, 0, 0, H2, gl, fade, ph * 3.1, lean, S.glass ? 1 : 0);
+  const tx = X + lean * hw, ty = Y - h;
+  if (e8 === 'dark') Q.glow(tx, ty + h * 0.08, w * 0.9, '#B983F5', 0.55 * fade);
+  if (e8 === 'light') Q.star(tx, ty, w * (0.6 + 0.25 * Math.sin(t * 14 + ph)), fade, '#FFFFFF');
+  if (e8 === 'thunder') { let px = tx, py = ty + w * 0.2; for (let j = 0; j < 4; j++) { const nx = X + (Math.sin(t * 40 + j * 7 + ph) * 0.5) * hw, ny = py + h * 0.22; Q.beam(px, py, nx, ny, w * 0.08, '#FFF4B0', 0.9 * fade); px = nx; py = ny; } }
+  if (e8 === 'ice') Q.star(X - w * 0.12 + lean * hw * 0.6, Y - h * 0.62, w * 0.35, 0.8 * fade, '#FFFFFF');
+  return true;
+}
 /* the burst each spike throws as it breaks the ground */
 function espikeBurst(part, e8, x, y, k) {
   const S = ESPIKE[e8]; if (!S || !S.mid) return; const n = (st && st.lowFx) ? 1 : 3, rnd = Math.random;

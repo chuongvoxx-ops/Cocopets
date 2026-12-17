@@ -38,10 +38,15 @@ const WEP_CFG = {
 const WEP_FAM = {
   bs: { id: 'bs', name: 'Broadsword', many: 'Broadswords', steps: [['Left cut', [1.0]], ['Right cut', [1.15]], ['Rising cut', [1.25]], ['Full circle', [1.8]]], at: [0.32], caps: [3, 3, 3, 5], every: 1, len: 1.0, perN: 1.3,
     rhythm: 'One step on every shot: left cut, right cut, rising cut, then a full circle on shot 4.', shape: 'Arcs of 120° (radius 1.5 W), then a full wheel of radius 1.8 W.' },
-  cl: { id: 'cl', name: 'Claymore', many: 'Claymores', steps: [['Diagonal chop', [2.2]], ['Reverse cleave', [2.5]], ['Rising heave', [2.7]], ['Ground breaker', [3.8]]], at: [0.68], caps: [4, 4, 4, 6], every: 2, len: 1.6, perN: 1.4,
-    rhythm: 'A heavy swing on every other shot (1, 3, 5, 7); it recovers on the shots between.', shape: 'Sectors of 145° (radius 1.9 W), then a ground breaker disc of radius 2.2 W.' },
-  dd: { id: 'dd', name: 'Dual Daggers', many: 'Dual Daggers', steps: [['Left then right', [0.6, 0.6]], ['Right then left', [0.65, 0.65]], ['Twin rising cuts', [0.7, 0.7]], ['Crossed execution', [0.85, 0.85]]], at: [0.16, 0.46], caps: [1, 1, 1, 1], every: 1, len: 0.55, perN: 1.4,
-    rhythm: 'Two cuts on every shot: eight cuts in a chain, the last pair crossing in an X.', shape: 'Each blade cuts one enemy; the second redirects once if the first target fell.' },
+  /* (v563 WP) the user: the Claymore "should move slower, much slower, each hit 2x the damage of an individual broadsword hit ... heavy": a long wind-up,
+     a heavy fall (contact at max(0.42 s, 1.2 T)), every other shot, coefficients twice the Broadsword's; debris and marks on the ground */
+  cl: { id: 'cl', name: 'Claymore', many: 'Claymores', steps: [['Diagonal chop', [2.0]], ['Reverse cleave', [2.3]], ['Rising heave', [2.5]], ['Ground breaker', [3.6]]], at: [0.68], slow: [0.42, 1.2], caps: [4, 4, 4, 6], every: 2, len: 1.6, perN: 1.3,
+    rhythm: 'Slow and heavy: a long wind-up, then a crushing swing on every other shot (1, 3, 5, 7), each hitting twice as hard as a Broadsword.', shape: 'Sectors of 145° (radius 1.9 W), then a ground breaker disc of radius 2.2 W; debris flies and the ground cracks.' },
+  /* (v563 WP) the user: the Daggers "should move the same way [as the Broadsword] but much faster and each blade moving in opposite direction ... cover
+     a wide area, each hit individually only does half of what a broadsword does": two fast sweeps from opposite sides (sectors centred 35° either
+     side of the aim, 140° each), then two opposite whirls; each blade's hit half the Broadsword's step */
+  dd: { id: 'dd', name: 'Dual Daggers', many: 'Dual Daggers', steps: [['Twin sweep', [0.5, 0.5]], ['Crossing sweep', [0.575, 0.575]], ['Rising scissors', [0.625, 0.625]], ['Twin whirl', [0.9, 0.9]]], at: [0.12, 0.2], caps: [3, 3, 3, 5], every: 1, len: 0.55, perN: 1.3,
+    rhythm: 'Fast: two blades sweep from opposite sides on every shot, covering a wide fan; the fourth shot whirls both round you. Each blade hits for half a Broadsword cut.', shape: 'Two sectors of 140° (radius 1.5 W) either side of the aim, then two whirls of radius 1.8 W.' },
   sp: { id: 'sp', name: 'Spear', many: 'Spears', steps: [['Low sweep', [1.1]], ['Straight thrust', [1.2]], ['Reverse sweep', [1.3]], ['Piercing lunge', [1.5]]], at: [0.3], caps: [3, 3, 3, 5], every: 1, len: 1.8, perN: 1.275,
     rhythm: 'One step on every shot: sweep, thrust, sweep, then a piercing lunge.', shape: 'Sweeps of 150° (radius 1.65 W); thrusts down a 0.8 W lane, 1 W (then 2 W) past the target.' },
   /* (v562 WP) the user: "its attack could be more like focus lasers, like slow but focus and explosive": the orb charges and fires a focused beam on

@@ -12,6 +12,7 @@
    Numbers: WEP_FAM / WEP_CFG (03c). H.test exposes the state to the tests. */
 const DunWeapon = (() => {
   const TAU = Math.PI * 2, D2R = Math.PI / 180;
+  const lowFxOn = () => { try { return !!(st && st.lowFx); } catch (e) { return false; } };
   const hyp = Math.hypot, cl01 = u => (u < 0 ? 0 : u > 1 ? 1 : u), sm = u => { u = cl01(u); return u * u * (3 - 2 * u); }, lerp = (a, b, u) => a + (b - a) * u;
   const angD = (a, b) => { let d = a - b; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
   const easeO = u => 1 - (1 - cl01(u)) * (1 - cl01(u)), easeIO = u => { u = cl01(u); return u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u); };
@@ -20,7 +21,7 @@ const DunWeapon = (() => {
 
   function create(H) {
     const me = H.me, g = H.g, mons = H.mons, Wd = WEP_CFG.W;
-    const S = { w: null, d: null, F: null, pu: null, k: 0, cid: 0, ctx: null, lastT: -99, lastIv: 0.4, evs: [], fx: [], projs: [], seen: [], hide: false, fin: 0, blades: [], recov: 0,
+    const S = { scars: [], w: null, d: null, F: null, pu: null, k: 0, cid: 0, ctx: null, lastT: -99, lastIv: 0.4, evs: [], fx: [], projs: [], seen: [], hide: false, fin: 0, blades: [], recov: 0,
       stats: { normals: 0, steps: 0, hits: 0, cuts: 0, rounds: 0, wep: 0, trait: 0, sec: 0, byStep: [0, 0, 0, 0] }, log: null };
     const rnd = () => Math.random();
     /* ---------------- equipment ---------------- */
@@ -93,22 +94,23 @@ const DunWeapon = (() => {
       if (TR.start) TR.start(ctx, st);
       if (F.id === 'sa') { chargeLaser(ctx, st); return; }
       if (F.id === 'dd') { F.at.forEach((f, sub) => { const tc = g.t + f * T; S.blades[sub].mv = moveFor(st, sub, tc); after(f * T, () => cut(ctx, st, sub)); }); return; }
-      const tc = g.t + F.at[0] * T; S.blades[0].mv = moveFor(st, 0, tc); after(F.at[0] * T, () => swing(ctx, st));
+      const dly = F.slow ? Math.max(F.slow[0], F.slow[1] * T) : F.at[0] * T, tc = g.t + dly; S.blades[0].mv = moveFor(st, 0, tc); after(dly, () => swing(ctx, st));   // (v563: the Claymore's slow, heavy fall)
     }
     function newCtx() { S.cid++; return { id: S.cid, steps: [], cuts: [], t: {} }; }
     /* the step's shape at contact (in tiles): a sector through the target, a full disc, or a lane down the aim line */
-    function shapeOf(ctx, st) {
+    function shapeOf(ctx, st, sub) {
       const F = S.F, s = st.step, W = Wd;
       const p = st.tgt && legal(st.tgt) && !(F.id === 'cl') ? { x: st.tgt.x, y: st.tgt.y } : st.pt;   // (the Claymore's point is locked at commitment: quick enemies can escape)
       const dP = hyp(p.x - st.from.x, p.y - st.from.y), a = dP > 0.05 ? Math.atan2(p.y - st.from.y, p.x - st.from.x) : st.a;
       let sh;
       if (F.id === 'bs') sh = s < 3 ? { k: 'sec', half: 60 * D2R, R: 1.5 * W } : { k: 'disc', R: 1.8 * W };
       else if (F.id === 'cl') sh = s < 3 ? { k: 'sec', half: 72.5 * D2R, R: 1.9 * W } : { k: 'disc', R: 2.2 * W };
+      else if (F.id === 'dd') sh = s < 3 ? { k: 'sec', half: 70 * D2R, R: 1.5 * W, off: (sub ? 35 : -35) * D2R } : { k: 'disc', R: 1.8 * W };   // (v563: a blade each side of the aim)
       else if (F.id === 'sp') sh = s % 2 === 0 ? { k: 'sec', half: 75 * D2R, R: 1.65 * W } : { k: 'lane', w: 0.8 * W, ext: (s === 1 ? 1 : 2) * W };
       sh.cap = F.caps[s]; sh.p = p; sh.a = a; sh.dP = dP;
       if (TR.shape) TR.shape(ctx, st, sh);
       // a sector's pivot: a little back from the point toward the pet (a compact swing at close range)
-      if (sh.k === 'sec') { const back = Math.min(0.6 * W, dP * 0.5); sh.px = p.x - Math.cos(a) * back; sh.py = p.y - Math.sin(a) * back; sh.R += back; }
+      if (sh.k === 'sec') { const back = Math.min(0.6 * W, dP * 0.5); sh.px = p.x - Math.cos(a) * back; sh.py = p.y - Math.sin(a) * back; sh.R += back; if (sh.off) sh.a = a + sh.off; }
       if (sh.k === 'lane') { const want = dP + sh.ext; sh.len = wallLen(st.from.x, st.from.y, a, want); }
       return sh;
     }
@@ -125,17 +127,17 @@ const DunWeapon = (() => {
       swingFx(st, sh, L.length);
       if (TR.after) TR.after(ctx, st);
     }
-    /* a dagger cut: each blade one enemy, both preferring the same; the second rechecks and may redirect once within 1.5 W */
+    /* (v563 WP) a dagger cut: each blade sweeps its own side (the Broadsword's motion, faster, the two in opposite directions); cut n = step x 2 + blade.
+       Its record: the first enemy it met (m, at), every enemy it struck (ms), whether any fell (killed) */
     function cut(ctx, st, sub) {
       if (!S.d) return;
-      const n = st.step * 2 + sub, coef = S.F.steps[st.step][1][sub]; let m = st.tgt && legal(st.tgt) ? st.tgt : null, extra = 0, redirect = false;
-      if (sub === 1) { const c0 = ctx.cuts[n - 1]; const first = c0 && c0.m; if (first && !legal(first)) { const rr = (TR.redirR ? TR.redirR(ctx, st, c0) : 1.5) * Wd, from = c0.at || st.pt; let best = null, bd = 1e9; for (const q of mons) { if (!legal(q) || q === first) continue; const d = hyp(q.x - from.x, q.y - from.y) - q.r; if (d < rr && d < bd && seeFrom(me.x, me.y, q)) { bd = d; best = q; } } m = best; redirect = !!best; if (redirect && TR.redirBon) extra += TR.redirBon(ctx, st, c0); } else if (first && legal(first)) m = first; }
-      if (!m) { // no aimed target: the nearest legal enemy within a short reach of the aim point
-        let best = null, bd = 1e9; for (const q of mons) { if (!legal(q)) continue; const d = hyp(q.x - st.pt.x, q.y - st.pt.y) - q.r; if (d < 0.9 * Wd && d < bd && seeFrom(me.x, me.y, q)) { bd = d; best = q; } } m = best; }
-      const rec = { n, m: m ? root(m) : null, at: m ? { x: m.x, y: m.y } : { x: st.pt.x, y: st.pt.y }, hit: false, killed: false, redirect };
-      if (m && hyp(m.x - st.from.x, m.y - st.from.y) - m.r <= WEP_CFG.R + 0.5) { const r = direct(ctx, st, m, coef, sub, extra); rec.hit = true; rec.killed = r.killed; S.stats.cuts++; }
-      ctx.cuts[n] = rec; if (rec.hit) st.hits.push(rec.m);
-      cutFx(st, sub, rec);
+      const n = st.step * 2 + sub, coef = S.F.steps[st.step][1][sub], sh = shapeOf(ctx, st, sub); let extra = 0;
+      if (sub === 1) { const c0 = ctx.cuts[n - 1]; if (c0 && c0.killed && TR.redirBon) { extra += TR.redirBon(ctx, st, c0); sh.R *= 1.4; } }
+      const L = collect(sh, st).slice(0, sh.cap), rec = { n, m: null, ms: new Set(), at: { x: sh.p.x, y: sh.p.y }, hit: false, killed: false };
+      L.forEach((e, i) => { const r = direct(ctx, st, e.m, coef, sub, extra + (TR.bonOrd ? TR.bonOrd(ctx, st, e.m, i) : 0)); rec.ms.add(e.r); if (!i) { rec.m = e.r; rec.at = { x: e.m.x, y: e.m.y }; } if (r.killed) rec.killed = true; if (!st.hits.includes(e.r)) st.hits.push(e.r); });
+      rec.hit = L.length > 0; if (rec.hit) { S.stats.cuts++; if (!st.first) st.first = rec.at; }
+      ctx.cuts[n] = rec; st.sh = sh;
+      cutFx(st, sub, rec, sh);
       if (TR.cut) TR.cut(ctx, st, rec);
       if (n === 7 && TR.after8) TR.after8(ctx, st);
     }
@@ -203,15 +205,15 @@ const DunWeapon = (() => {
       CL09: { after: (c, st) => { if (st.step !== 3) return; const p = st.sh.p, R = st.sh.R; telegraph(p.x, p.y, R, 0.65, '#E8E6FF', 'moon'); after(0.65, () => { secDisc(c, st, p.x, p.y, R, 2.4, 6, 'moonfall', '#E8E6FF'); fxPush({ kind: 'moonfall', x: p.x, y: p.y, R, life: 0.5 }); H.shake && H.shake(5, 0.2); }); } },
       CL10: { after: (c, st) => { if (st.step < 3) { if (st.hits.length) c.t.tolls = (c.t.tolls || 0) + 1; return; } const p = st.sh.p, n = Math.min(3, c.t.tolls || 0); [1.5, 2.2, 3].slice(0, n).forEach((r, i) => after(0.2 * (i + 1), () => { secDisc(c, st, p.x, p.y, r * Wd, 0.8, 5, 'toll', '#FFD88A'); try { H.sfx.chime(196 * (1 - i * 0.12), 0.5); } catch (e) {} })); } },
       DD01: { bon: (c, st, m, sub) => (st.step === 0 && sub === 0 && hpK(m) >= 0.999 ? 0.25 : 0) },
-      DD02: { bon: (c, st, m, sub) => (st.step === 3 && sub === 1 && c.cuts[6] && c.cuts[6].hit && c.cuts[6].m === root(m) ? 0.2 : 0) },
+      DD02: { bon: (c, st, m, sub) => (st.step === 3 && sub === 1 && c.cuts[6] && c.cuts[6].hit && c.cuts[6].ms.has(root(m)) ? 0.2 : 0) },
       DD03: { cut: (c, st, r) => { if (r.n === 3 && r.hit) c.t.ink = r.m; }, bon: (c, st, m, sub) => (st.step * 2 + sub >= 4 && c.t.ink && c.t.ink === root(m) ? 0.1 : 0) },
       DD04: { redirR: (c, st, c0) => (c0 && c0.killed ? 3 : 1.5), redirBon: (c, st, c0) => (c0 && c0.killed ? 0.25 : 0) },
-      DD05: { cut: (c, st, r) => { if (r.n % 2 === 1 && r.hit) { const p = c.cuts[r.n - 1]; if (p && p.hit && p.m === r.m) { secondary(c, st, r.m, 0.07, 'kindle'); fxPush({ kind: 'sparks', x: r.at.x, y: r.at.y, life: 0.3, col: '#FFC85A' }); } } } },
-      DD06: { cut: (c, st, r) => { if (r.hit) { const B = c.t.beads || (c.t.beads = new Map()); B.set(r.m, (B.get(r.m) || 0) + 1); } }, after8: (c, st) => { const B = c.t.beads; if (!B) return; B.forEach((n, m) => { if (legal(m)) after(0.08, () => { if (legal(m)) secondary(c, st, m, 0.08 * n, 'beads'); fxPush({ kind: 'pop', x: m.x, y: m.y, n, life: 0.4, col: '#7AFF8A' }); }); }); } },
+      DD05: { cut: (c, st, r) => { if (r.n % 2 === 1 && r.hit) { const p = c.cuts[r.n - 1]; if (p && p.hit && p.ms.has(r.m)) { secondary(c, st, r.m, 0.07, 'kindle'); fxPush({ kind: 'sparks', x: r.at.x, y: r.at.y, life: 0.3, col: '#FFC85A' }); } } } },
+      DD06: { cut: (c, st, r) => { if (r.hit) { const B = c.t.beads || (c.t.beads = new Map()); B.set(r.m, Math.min(8, (B.get(r.m) || 0) + 1)); } }, after8: (c, st) => { const B = c.t.beads; if (!B) return; B.forEach((n, m) => { if (legal(m)) after(0.08, () => { if (legal(m)) secondary(c, st, m, 0.08 * n, 'beads'); fxPush({ kind: 'pop', x: m.x, y: m.y, n, life: 0.4, col: '#7AFF8A' }); }); }); } },
       DD07: { bon: (c, st, m, sub) => { const n = st.step * 2 + sub; if (c.t.rush === n) { c.t.rush = -1; return 0.4; } return 0; }, cut: (c, st, r) => { if (r.killed && r.n < 7) c.t.rush = r.n + 1; } },
       DD08: { cut: (c, st, r) => { if ((r.n === 3 || r.n === 7) && r.hit) { const o = nearestOther(r.at.x, r.at.y, 2 * Wd, new Set([r.m])); const m = o || r.m; after(0.18, () => { if (legal(m)) secondary(c, st, m, o ? 0.5 : 0.25, 'wisp'); }); fxPush({ kind: 'wisp', x0: r.at.x, y0: r.at.y, m, life: 0.2, col: '#FF8A3A' }); } } },
       DD09: { after8: (c, st) => { const pts = c.cuts.filter(r => r && r.hit).map(r => ({ x: r.at.x, y: r.at.y, m: r.m })).reverse(); pts.forEach((p, i) => after(0.06 * (i + 1), () => { let m = p.m && legal(p.m) && hyp(p.m.x - p.x, p.m.y - p.y) < 0.9 * Wd + p.m.r ? p.m : null; if (!m) { const L = order(inDisc(p.x, p.y, 0.9 * Wd, null), null); m = L.length ? L[0].m : null; } if (m) secondary(c, st, m, 0.15, 'echo'); fxPush({ kind: 'echo', x: p.x, y: p.y, life: 0.3, col: '#FFE08A' }); })); } },
-      DD10: { cut: (c, st, r) => { if (!r.hit) return; const Hh = c.t.hearts || (c.t.hearts = { half: new Map(), done: [] }); if (r.n % 2 === 0) Hh.half.set(r.n, r.m); else { const m0 = Hh.half.get(r.n - 1); if (m0 && m0 === r.m && Hh.done.length < 4) Hh.done.push(r.m); } }, after8: (c, st) => { const Hh = c.t.hearts; if (!Hh) return; Hh.done.forEach((m, i) => after(0.08 * (i + 1), () => { if (!legal(m)) return; const x = m.x, y = m.y; secondary(c, st, m, 0.3, 'heart'); othersNear(x, y, Wd, new Set([m]), 2).forEach(o => secondary(c, st, o, 0.12, 'splash')); fxPush({ kind: 'heart', x, y, life: 0.45, col: '#FF5A9A' }); })); } },
+      DD10: { cut: (c, st, r) => { if (!r.hit) return; const Hh = c.t.hearts || (c.t.hearts = { half: new Map(), done: [] }); if (r.n % 2 === 0) Hh.half.set(r.n, r.m); else { const m0 = Hh.half.get(r.n - 1); if (m0 && r.ms.has(m0) && Hh.done.length < 4) Hh.done.push(m0); } }, after8: (c, st) => { const Hh = c.t.hearts; if (!Hh) return; Hh.done.forEach((m, i) => after(0.08 * (i + 1), () => { if (!legal(m)) return; const x = m.x, y = m.y; secondary(c, st, m, 0.3, 'heart'); othersNear(x, y, Wd, new Set([m]), 2).forEach(o => secondary(c, st, o, 0.12, 'splash')); fxPush({ kind: 'heart', x, y, life: 0.45, col: '#FF5A9A' }); })); } },
       SP01: { shape: (c, st, sh) => { if (st.step === 3) sh.ext += 0.75 * Wd; } },
       SP02: { shape: (c, st, sh) => { if (st.step === 0) sh.half = 90 * D2R; } },
       SP03: { shape: (c, st, sh) => { if (st.step === 1) { sh.w = 1.2 * Wd; sh.cap += 1; } } },
@@ -253,9 +255,9 @@ const DunWeapon = (() => {
       if (F.id === 'bs') kind = ['arcL', 'arcR', 'rise', 'wheel'][s];
       else if (F.id === 'cl') kind = ['chop', 'cleave', 'heave', 'ground'][s];
       else if (F.id === 'sp') kind = ['sweepL', 'thrust', 'sweepR', 'lunge'][s];
-      else if (F.id === 'dd') kind = 'dcut';
-      const lead = Math.min(0.14, (tc - g.t) * 0.55), follow = F.id === 'cl' ? 0.16 : 0.1;
-      return { kind, sub, st, t0: g.t, ta: tc - lead, tc, tb: tc + follow, t1: tc + follow + Math.max(0.22, st.T * 0.8), from: null };
+      else if (F.id === 'dd') kind = s < 3 ? 'darc' : 'dwheel';
+      const cl = F.id === 'cl', dd = F.id === 'dd', lead = cl ? Math.min(0.34, (tc - g.t) * 0.78) : dd ? Math.min(0.06, (tc - g.t) * 0.5) : Math.min(0.14, (tc - g.t) * 0.55), follow = cl ? 0.24 : dd ? 0.06 : 0.1;
+      return { kind, sub, st, t0: g.t, ta: tc - lead, tc, tb: tc + follow, t1: tc + follow + (cl ? Math.max(0.4, st.T * 1.1) : dd ? Math.max(0.14, st.T * 0.45) : Math.max(0.22, st.T * 0.8)), from: null, off: dd ? (sub ? 35 : -35) * D2R : 0 };   // (v563: the Claymore winds up long and recovers slowly; the Daggers flick)
     }
     function recovMove(T) { const B = S.blades[0]; if (!B) return; B.mv = { kind: 'recover', t0: g.t, ta: g.t, tc: g.t, tb: g.t, t1: g.t + Math.max(0.3, T * 0.9), from: null }; }
     const tmpO = {}, tmpS = {};
@@ -271,6 +273,9 @@ const DunWeapon = (() => {
         out.z = k.startsWith('sweep') ? L * 0.18 : k === 'rise' ? lerp(L * 0.15, L * 0.9, u) : k === 'heave' ? lerp(L * 0.1, L * 0.95, u) : L * 0.4;
         out.pitch = k === 'rise' || k === 'heave' ? lerp(-0.6, 0.9, u) : k === 'chop' || k === 'cleave' ? lerp(0.5, -0.35, u) : -0.1;
         return out; }
+      if (k === 'darc') { const off = mv.off || 0, aa = a + off, dir = mv.sub ? -1 : 1, half = 70 * D2R, back = Math.min(0.6 * W, d * 0.5), px = p.x - Math.cos(a) * back, py = p.y - Math.sin(a) * back, th = aa + dir * (-half + 2 * half * u), rr = Math.max(0.3, len * 0.9);
+        out.x = px + Math.cos(th) * rr * 0.55; out.y = py + Math.sin(th) * rr * 0.55; out.yaw = th; out.roll = dir * 0.35; out.z = s === 2 ? lerp(L * 0.15, L * 0.85, u) : L * 0.36; out.pitch = s === 2 ? lerp(-0.5, 0.8, u) : -0.1; return out; }
+      if (k === 'dwheel') { const sp = mv.sub ? -1 : 1, th = a + Math.PI * (mv.sub ? 0 : 1) + sp * TAU * u, rr = 1.8 * W * (mv.sub ? 0.45 : 0.6); out.x = p.x + Math.cos(th) * rr; out.y = p.y + Math.sin(th) * rr * 0.9; out.z = L * 0.32; out.yaw = th + sp * Math.PI / 2; out.pitch = 0.1; out.roll = 0.35; return out; }
       if (k === 'wheel') { const th = a + Math.PI + TAU * u, rr = 0.75 * 1.8 * W * 0.6; out.x = p.x + Math.cos(th) * rr; out.y = p.y + Math.sin(th) * rr * 0.9; out.z = L * 0.35; out.yaw = th + Math.PI / 2; out.pitch = 0.1; out.roll = 0.35; return out; }
       if (k === 'ground') { const up = u < 0.45 ? easeO(u / 0.45) : 1 - easeIO((u - 0.45) / 0.55); out.x = p.x - Math.cos(a) * len * 0.35; out.y = p.y - Math.sin(a) * len * 0.35; out.z = L * (0.15 + 1.1 * up); out.yaw = a; out.pitch = lerp(-0.5, 1.35, up); out.roll = 0; return out; }
       if (k === 'thrust' || k === 'lunge') { const ext = (k === 'lunge' ? 2 : 1) * W, pull = u < 0.35 ? -0.6 * sm(u / 0.35) : -0.6 + (0.6 + ext / Math.max(0.3, len)) * easeO((u - 0.35) / 0.65), base = Math.max(0, d - len * 0.85) + pull * len * 0.5;
@@ -317,10 +322,38 @@ const DunWeapon = (() => {
       if (sh.k === 'sec') { fxPush({ kind: 'arc', x: sh.px, y: sh.py, a: sh.a, half: sh.half, R: sh.R, life: S.F.id === 'cl' ? 0.34 : 0.26, col: wc, ec: col, w: S.F.id === 'cl' ? 1.6 : 1, dir: st.step % 2 ? -1 : 1, st: sty, rise: S.F.id !== 'sp' && st.step === 2, sd: rnd() * 9 }); if (S.F.id === 'cl') fxPush({ kind: 'quake', x: sh.p.x, y: sh.p.y, R: Wd * 0.95, life: 0.4, col: wc, sd: rnd() * 9 }); }
       else if (sh.k === 'disc') fxPush({ kind: S.F.id === 'cl' ? 'quake' : 'wheel', x: sh.p.x, y: sh.p.y, R: sh.R, life: S.F.id === 'cl' ? 0.6 : 0.42, col: wc, ec: col, big: 1, sd: rnd() * 9 });
       else fxPush({ kind: 'thrust', x0: st.from.x, y0: st.from.y, a: sh.a, len: sh.len, w: sh.w, life: st.step === 3 ? 0.36 : 0.28, col: wc, fin, sd: rnd() * 9 });
-      if (S.F.id === 'cl' && fin) { H.shake && H.shake(4, 0.15); for (let i = 0; i < 8; i++) { const a = rnd() * TAU, v = 2 + rnd() * 3; H.part && H.part({ kind: 'chip', x: sh.p.x, y: sh.p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 2, g: 9, life: 0.5, max: 0.5, size: 2 + rnd() * 2, color: '#B8A890' }); } }
+      if (S.F.id === 'cl') heavyImpact(st, sh, fin);
       sfxSwing(fin);
     }
-    function cutFx(st, sub, rec) { fxPush({ kind: 'cut', x: rec.at.x, y: rec.at.y, a: st.a + (sub ? -0.7 : 0.7) * (st.step === 1 ? -1 : 1), life: 0.22, col: S.d.look.l, ec: H.elCol(st.el), x2: st.step === 3 && sub === 1, dir: sub ? -1 : 1, sd: rnd() * 9 }); sfxTick(); }
+    /* (v563 WP) the Claymore's weight: where it lands the ground takes it: a shake, rock chips thrown up and bouncing (GPU kind 1199), dust rolling out,
+       a scar of cracks left on the floor for a few seconds (kind 1200, drawn under everything by drawGround), and a low thud */
+    function heavyImpact(st, sh, fin) {
+      const a0 = sh.a, R = sh.R, ix = sh.k === 'sec' ? sh.px + Math.cos(a0) * R * 0.55 : sh.p.x, iy = sh.k === 'sec' ? sh.py + Math.sin(a0) * R * 0.55 : sh.p.y;
+      H.shake && H.shake(fin ? 7 : 4.5, fin ? 0.24 : 0.16);
+      const low = lowFxOn(), n = low ? 5 : fin ? 14 : 9, ch = [];
+      for (let i = 0; i < n; i++) { const a = rnd() * TAU, v = (0.8 + rnd() * 1.8) * (fin ? 1.3 : 1); ch.push({ vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8, vz: 2.2 + rnd() * 2.6, s: 0.1 + rnd() * 0.1, sd: rnd() * 9, r0: rnd() * 6 }); }
+      fxPush({ kind: 'debris', x: ix, y: iy, ch, life: 1.0, col: '#8A7E70', sd: rnd() * 9 });
+      fxPush({ kind: 'dust', x: ix, y: iy, R: (fin ? 1.6 : 1.05) * Wd, life: 0.9, col: '#B5A893', sd: rnd() * 9 });
+      if (S.scars.length >= 6) S.scars.shift();
+      S.scars.push({ x: ix, y: iy, R: (fin ? 1.5 : 0.95) * Wd, t0: g.t, life: fin ? 5 : 3.6, sd: rnd() * 30, a: rnd() * TAU });
+      try { H.sfx.note(fin ? 46 : 55, fin ? 0.32 : 0.22, 'sine', 0.42, 30); H.sfx.hiss(0.12, fin ? 0.2 : 0.12, 420); } catch (e) {}
+    }
+    /* the scars on the floor: under the entities, in their own GPU batch (the dungeon calls this only when hasGround()) */
+    function hasGround() { if (!S.scars.length) return false; S.scars = S.scars.filter(s => g.t - s.t0 < s.life); return S.scars.length > 0; }
+    function drawGround(c, Q) {
+      const T = H.Tz();
+      for (const s of S.scars) { const u = (g.t - s.t0) / s.life, a = Math.min(1, (g.t - s.t0) / 0.06) * (1 - Math.pow(Math.max(0, u - 0.35) / 0.65, 1.5)), X = H.sx(s.x), Y = H.sy(s.y), R = s.R * T;
+        if (a <= 0.01) continue;
+        if (Q) { const ca = Math.cos(s.a), sa = Math.sin(s.a); Q.quad(1200, X, Y, R * ca, R * sa * 0.62, -R * sa, R * ca * 0.62, '#1C1712', a * 0.9, s.sd, 0, 0); }
+        else { c.save(); c.globalAlpha = 0.45 * a; c.fillStyle = '#1C1712'; c.beginPath(); c.ellipse(X, Y, R * 0.45, R * 0.28, 0, 0, TAU); c.fill(); c.strokeStyle = '#1C1712'; c.lineWidth = Math.max(1, T * 0.04);
+          for (let i = 0; i < 6; i++) { const an = s.a + i * 1.05 + Math.sin(s.sd + i) * 0.3; c.beginPath(); c.moveTo(X + Math.cos(an) * R * 0.25, Y + Math.sin(an) * R * 0.16); c.lineTo(X + Math.cos(an + 0.2) * R * 0.6, Y + Math.sin(an + 0.2) * R * 0.38); c.lineTo(X + Math.cos(an - 0.05) * R * 0.92, Y + Math.sin(an - 0.05) * R * 0.58); c.stroke(); }
+          c.restore(); } }
+    }
+    function cutFx(st, sub, rec, sh) { const wc = S.d.look.l, ec = H.elCol(st.el);
+      if (sh.k === 'sec') fxPush({ kind: 'arc', x: sh.px, y: sh.py, a: sh.a, half: sh.half, R: sh.R, life: 0.2, col: wc, ec, w: 1, dir: sub ? -1 : 1, st: 2, rise: st.step === 2, sd: rnd() * 9 });
+      else fxPush({ kind: 'wheel', x: sh.p.x, y: sh.p.y, R: sh.R * (sub ? 0.8 : 1), life: 0.3, col: wc, ec, a: sub ? Math.PI / 2 : -Math.PI / 2, spin: sub ? -1 : 1, st: 2, sd: rnd() * 9 });
+      if (st.step === 3 && sub === 1 && rec.hit) fxPush({ kind: 'cut', x: rec.at.x, y: rec.at.y, a: st.a, life: 0.26, col: wc, ec, x2: true, dir: 1, sd: rnd() * 9 });
+      sfxTick(); try { H.sfx.hiss(0.05, 0.08, 3400); } catch (e) {} }
     /* ---------------- update ---------------- */
     function update(dt) {
       const p = H.pet(); equipFrom(p);
@@ -399,13 +432,17 @@ const DunWeapon = (() => {
         const X = f.x != null ? H.sx(f.x) : 0, Y = f.y != null ? H.sy(f.y) : 0;
         switch (f.kind) {
           case 'arc': { const p = easeO(Math.min(1, u / 0.5)), th0 = f.a - f.dir * f.half, th1 = th0 + f.dir * 2 * f.half * p, tl = th0 + f.dir * 2 * f.half * Math.max(0, (u - 0.25) / 0.75) * 0.9;
-            const z = bl * (f.st === 1 ? 0.5 : f.st === 3 ? 0.16 : f.rise ? 0.2 + 0.6 * p : 0.32), hw = T * (f.st === 1 ? 0.62 : f.st === 3 ? 0.3 : 0.44) * (0.65 + 0.35 * a);
+            const z = bl * (f.st === 1 ? 0.5 : f.st === 3 ? 0.16 : f.rise ? 0.2 + 0.6 * p : 0.32), hw = T * (f.st === 1 ? 0.62 : f.st === 3 ? 0.3 : f.st === 2 ? 0.32 : 0.44) * (0.65 + 0.35 * a);
             const hd = arcRibbon(Q, f.x, f.y, tl, th1, f.R * 0.82, z, hw, a, col, f.st, sd);
             if (u < 0.55) { Q.glow(hd[0], hd[1], T * (f.st === 1 ? 0.7 : 0.5), col, 0.55 * a); Q.star(hd[0], hd[1], T * 0.38, 0.8 * a, '#FFFFFF'); }
             if (!low && f.st !== 3) arcRibbon(Q, f.x, f.y, tl, th1, f.R * 0.62, z * 0.9, hw * 0.45, a * 0.45, f.ec || col, f.st, sd + 0.37);
             break; }
-          case 'wheel': { const p = easeO(Math.min(1, u / 0.45)), th0 = f.a != null ? f.a : -Math.PI / 2, z = bl * 0.3;
-            arcRibbon(Q, f.x, f.y, th0 + TAU * Math.max(0, p - 0.8), th0 + TAU * p, f.R * 0.85, z, T * 0.48 * (0.6 + 0.4 * a), a, col, 0, sd);
+          case 'debris': { const age2 = Math.min(age, f.life), Gz = 14; for (const k of f.ch) { let tt = age2, z = k.vz * tt - 0.5 * Gz * tt * tt, x = f.x + k.vx * tt * 0.5, y = f.y + k.vy * tt * 0.5; if (z < 0) { const t1 = 2 * k.vz / Gz, t2 = tt - t1; z = Math.max(0, k.vz * 0.3 * t2 - 0.5 * Gz * t2 * t2); x = f.x + k.vx * (t1 * 0.5 + t2 * 0.2); y = f.y + k.vy * (t1 * 0.5 + t2 * 0.2); }
+              const s2 = k.s * T * 1.6, rot = k.r0 + tt * 9, sx = H.sx(x), sy = H.sy(y), fa = u > 0.7 ? (1 - u) / 0.3 : 1; Q.quad(1199, sx, sy - z * T * 0.55, s2 * Math.cos(rot), s2 * Math.sin(rot), -s2 * Math.sin(rot), s2 * Math.cos(rot), f.col, fa, k.sd, rot, 0); }
+            break; }
+          case 'dust': { if (low) break; for (let i = 0; i < 5; i++) { const an = sd + i * 1.257, rr = f.R * T * (0.25 + 0.75 * eo), dx = Math.cos(an) * rr, dy = Math.sin(an) * rr * 0.55; Q.smoke(X + dx, Y + dy - T * 0.15 * u, T * (0.4 + 0.5 * eo), 0.5 * a * Math.min(1, u * 6), sd + i, f.col, 0.35 * a); } break; }
+          case 'wheel': { const p = easeO(Math.min(1, u / 0.45)), th0 = f.a != null ? f.a : -Math.PI / 2, z = bl * 0.3, sp = f.spin || 1;
+            arcRibbon(Q, f.x, f.y, th0 + sp * TAU * Math.max(0, p - 0.8), th0 + sp * TAU * p, f.R * 0.85, z, T * 0.48 * (0.6 + 0.4 * a), a, col, 0, sd);
             if (u > 0.3) { const v = (u - 0.3) / 0.7; Q.ewave(X, Y - lift(z), f.R * T * (0.6 + 0.6 * easeO(v)), col, 0.9, 1 - v, sd, 0.92, 0.14); }
             Q.quad(1192, X, Y - lift(z), f.R * T * 1.1, 0, 0, f.R * T * 1.1, f.ec || col, 0.8 * a, u, sd, 9); break; }
           case 'quake': { const R = f.R * T * 1.2; Q.quad(1193, X, Y, R, 0, 0, R * 0.8, col, 1, u, sd); if (f.big) { Q.quad(1192, X, Y - lift(bl * 0.2), R * 0.9, 0, 0, R * 0.9, f.ec || col, 1, u, sd, 11); if (u > 0.15) Q.ewave(X, Y, R * (0.4 + 0.8 * easeO((u - 0.15) / 0.85)), col, 0.85, 1 - u, sd, 0.8, 0.12); } break; }
@@ -479,8 +516,8 @@ const DunWeapon = (() => {
       c.restore();
     }
     /* encounter teardown: every pending effect and round cancelled */
-    function end() { S.evs.length = 0; S.fx.length = 0; for (const B of S.blades) B.charge = null; S.fenceCtx = null; resetChain('end'); }
-    return { onNormal, update, ents, drawEnt, drawFx, drawHud, end, reset: () => resetChain('swap'), equipFrom, S, TRAITS, get active() { return !!S.d && !S.hide; } };
+    function end() { S.evs.length = 0; S.fx.length = 0; S.scars.length = 0; for (const B of S.blades) B.charge = null; S.fenceCtx = null; resetChain('end'); }
+    return { onNormal, update, ents, drawEnt, drawFx, drawGround, hasGround, drawHud, end, reset: () => resetChain('swap'), equipFrom, S, TRAITS, get active() { return !!S.d && !S.hide; } };
   }
   return { create };
 })();

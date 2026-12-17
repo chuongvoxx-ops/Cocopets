@@ -2862,6 +2862,7 @@ GAMES.dungeon = {
           case 'meteorfall': { const u = 1 - a, mx2 = X + (1 - u) * T * 3, my2 = Y - (1 - u) * T * 7, sz = Math.max(0.6, p.size); if (DQ) { const sd = (p.sd = p.sd || Math.random() * 50), dl = Math.hypot(3, 7), ux = 3 / dl, uy = -7 / dl; dqTail(mx2 + ux * T * 0.6, my2 + uy * T * 0.6, mx2 + ux * T * 4.2, my2 + uy * T * 4.2, T * 0.26 * sz, '#FF6A2A', 0.8, 0.7, sd, 9); dqTail(mx2, my2, mx2 + ux * T * 2.2, my2 + uy * T * 2.2, T * 0.3 * sz, '#FF9A4D', 0.95, 0.85, sd + 3, 9);   /* (v372: tails that thin and fade out) */   /* (v358: soft-ended, tapering: no cut tail) */ DQ.billow(mx2, my2, T * sz * 0.4, 1.0, 0.9, sd); DQ.fire(mx2, my2, T * sz * 0.36, 1.05, 0.9, sd + 1); DQ.quad(13, mx2, my2, T * sz * 0.62, 0, 0, T * sz * 0.62, '#FF7A2E', 0.7, 1.0, sd + 2, 0.3); DQ.glow(mx2, my2, T * (0.9 + sz * 0.5), '#FF9F43', 0.5); break; }   /* (v354: a ball of fire with a corona, a trail of fire) */ c.globalAlpha = 0.95; c.save(); c.translate(mx2, my2); c.rotate(Math.atan2(-7, 3)); blitSized(c, tailSprite('#FF7A3D'), -T * 0.25, -T * 0.55 * sz, T * 3.8, T * 1.1 * sz); blitSized(c, tailSprite('#FFE37A'), -T * 0.15, -T * 0.2 * sz, T * 2.4, T * 0.4 * sz); c.restore(); const s2 = T * (0.8 + sz * 0.5); blitSized(c, glowSprite('#FF9F43'), mx2 - s2, my2 - s2, s2 * 2, s2 * 2); const s3 = T * sz * 0.42; blitSized(c, glowSprite('#FFFFFF'), mx2 - s3, my2 - s3, s3 * 2, s3 * 2); break; }
           case 'smoke': { const s2 = p.size * T * (1.6 - a * 0.6) * 1.2; c.globalAlpha = a * a * 0.3; blitSized(c, puffSprite(p.color), X - s2, Y - s2, s2 * 2, s2 * 2); break; }
           case 'spike': { const u = 1 - a, h2 = p.size * T * Math.min(1, u * 5) * (u > 0.7 ? (1 - u) / 0.3 : 1);
+            if (p.e8 && h2 > 1 && DQ && drawESpikeGPU(c, DQ, X, Y, T, h2, T * 0.46, p.e8, a, p.ph || 0, g.t)) { c.globalAlpha = 1; break; }   /* (v562 WP: on the GPU) */
             if (p.e8 && h2 > 1 && drawESpike(c, X, Y, T, h2, T * 0.46, p.e8, a, p.ph || 0, g.t)) { c.globalAlpha = 1; break; }   /* (Spike Bloom in its element's own material) */
             // every spike glows with its element at the root; fire ones burn: tongues of flame lick up the spike and off its tip
             c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.55 * Math.min(1, a * 2); blitSized(c, glowSprite(p.color), X - T * 0.9, Y - T * 0.5, T * 1.8, T * 1.2); c.restore();
@@ -3330,6 +3331,7 @@ GAMES.dungeon = {
       if (WEAP) for (const e of WEAP.ents()) ents.push([e[0], 13, e[1]]);   /* v561 WP: the weapon's blade(s), depth-sorted */
       if (ELEM) for (const f of ELEM.fx) if (f.drawEnt && f.entY != null) ents.push([f.entOf ? f.entOf() : f.entY, 12, f]);   /* v478g: entOf: the depth read now, not as the last update left it (Blades of Wind's far half drew over a pet walking up the screen) */   /* (an elemental move's actor standing among the others, depth-sorted: Earth's Titan, 20k2j) */
       ents.sort((a, b) => a[0] - b[0]);
+      if (WEAP && WEAP.hasGround()) { dqBegin(c); try { WEAP.drawGround(c, DQ); } catch (e) {} dqEnd(c); }   /* v563 WP: the Claymore's scars on the floor, under everything */
       // copies of the pet out (Mirror Twins, Shadow Army, Mirror Image): the pet drawn in parts once, into one picture, and
       // it and every copy laid down from that, so the copies walk and move with it at no extra cost
       petSnapF = helpers.some(h => h.kind !== 'mirror') && !me.dead ? api.petSnap(   /* v483 MO: (no picture of the pet for the orb alone) */c, Tz() * 1.02 * SIZE * PET_K * (g.pw.giant ? 1.35 : 1) * (g.petK || 1), petLook()) : null;
@@ -3433,7 +3435,7 @@ GAMES.dungeon = {
       if (DQ && self.AUR_TRAPS && F.rift) AUR_TRAPS.lay(c, DQ);   /* v539 AT: the Last Shelter's traps' light in the air into this pass */
       dqEnd(c);
       if (PF) PF('dragons');
-      { const fall = parts.some(p => p.kind === 'rockfall' || p.kind === 'iciclefall'); if (fall) dqBegin(c); drawParts(c, false); if (fall) dqEnd(c); } if (PF) PF('parts');   // (v358: falling rocks and icicles stream on the GPU)
+      { const fall = parts.some(p => p.kind === 'rockfall' || p.kind === 'iciclefall' || (p.kind === 'spike' && p.e8 && p.e8 !== 'fire' && p.e8 !== 'water')); if (fall) dqBegin(c); drawParts(c, false); if (fall) dqEnd(c); } if (PF) PF('parts');   // (v358: falling rocks and icicles stream on the GPU)
       drawAmbient(c); if (PF) PF('ambient');
       drawLasers(c);
       drawZones(c, true); if (PF) PF('zones');

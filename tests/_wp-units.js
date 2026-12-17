@@ -42,8 +42,8 @@ const path = require('path');
     for (const f in fam1) { const r = run(mk(fam1[f]), { noTraits: true }); cad[f] = r.dir.length; dmg8[f] = Math.round(r.dir.reduce((s, l) => s + l[1], 0)); }
     M.cadence = cad; M.damage8 = dmg8;
     ok('cadence: 8 sword, 4 claymore, 16 dagger, 8 spear, 4 satellite beams', cad.bs === 8 && cad.cl === 4 && cad.dd === 16 && cad.sp === 8 && cad.sa === 4, cad);
-    /* ---- 3. damage: S = 100: 1040 / 1120 / 1120 / 1020 / 1000 ---- */
-    ok('damage over 8 normals at S = 100', dmg8.bs === 1040 && dmg8.cl === 1120 && dmg8.dd === 1120 && dmg8.sp === 1020 && dmg8.sa === 1000, dmg8);
+    /* ---- 3. damage: S = 100: 1040 / 1040 / 1040 / 1020 / 1000 (v563: the Claymore 2x a sword hit, the Daggers half a sword hit per blade) ---- */
+    ok('damage over 8 normals at S = 100', dmg8.bs === 1040 && dmg8.cl === 1040 && dmg8.dd === 1040 && dmg8.sp === 1020 && dmg8.sa === 1000, dmg8);
     { const r = run(mk('SA02'), { noTraits: true, Sa: 120, N: 8 }); const v = r.dir.map(l => Math.round(l[1])); M.amp20 = v; ok('amplified example (focus laser): 264, 276, 288, 372 over eight normals (A = 20%)', v.join() === '264,276,288,372', v); }
     // a strong attack spawns no weapon step (only committed normals advance it): the runtime has no other entry point
     { const h = harness(); const D = window.DunWeapon.create(Object.assign(h.H, { wep: () => mk('BS01'), noTraits: true })); D.update(1 / 60); ok('no weapon step without a normal', D.S.stats.steps === 0 && D.S.k === 0); }
