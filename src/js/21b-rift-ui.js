@@ -120,6 +120,7 @@ function riftFinish(win, msg, data) {
   const S = arc.api.def, R = S.rift, Rf = RIFT_BY_ID[R.id], RS = riftState(), lv0 = (st.dlv || 1) - (data.lvls || 0), last = R.stage === Rf.stages.length - 1;
   st.dun.runs = (st.dun.runs || 0) + 1; st.dun.kills = (st.dun.kills || 0) + (data.kills || 0);
   const lines = [], coins = Math.round(((data.coins || 0) + (win ? 20 + 3 * Rf.lvl : 0)) * coinMul());
+  if (typeof wepMatLines === 'function') lines.push(...wepMatLines(data.mats));   // v564 WP: the smith's materials come home, win or lose
   st.coins += coins; lines.push([ICON.coin, `+${coins} coins`]);
   let xp = data.xp || 0; if (win) { const bonus = 25 + 4 * Rf.lvl * (R.kind === 'boss' ? 2 : 1); dunAddXP(bonus); xp += bonus; }
   if (xp) lines.push([ICON.sparkle, `+${fmtNum(xp)} experience`]);
@@ -189,6 +190,7 @@ function gateReadyHTML(S) {
 function gateFinish(win, msg, data) {
   const S = arc.api.def, id = S.rift.id, P = RIFT_PLAN.find(r => r.id === id), A = ANIMAS[P.gate.anima], RS = riftState(), lines = [];
   let firstTime = false;
+  if (typeof wepMatLines === 'function') lines.push(...wepMatLines(data.mats));   // v564 WP: the smith's materials come home, win or lose
   if (win && RS.gck && RS.gck[id]) delete RS.gck[id];   /* v468 GP: a gate's boss checkpoint (st.rift.gck: its puzzle solved, its boss not yet beaten) is spent by the win */
   if (win) { if (!RS.gates[id]) { RS.gates[id] = 1; firstTime = true; st.animas.have[A.id] = Math.max(st.animas.have[A.id] || 0, 1); if (!st.animas.eq) st.animas.eq = A.id; lines.push([ICON.star, `${A.name} answers: the ${A.sign} Anima is unlocked`]); lines.push([ICON.sparkle, `Summon it in the Tower with the sigil button`]); }
     else lines.push([ICON.trophy, 'Trial completed again']); st.crystals = (st.crystals || 0) + (firstTime ? 150 : 30); lines.push([ICON.crystal, `+${firstTime ? 150 : 30} crystals`]);

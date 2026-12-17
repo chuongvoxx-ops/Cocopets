@@ -435,7 +435,7 @@ GAMES.dungeon = {
       if (st.dun.seen && m.boss && !(F.fiend && F.fiend.rift)) { const key = m.fiend && F.fiend ? 'fiend' + F.fiend.id : m.bk ? 'boss' + m.bk.id : null; if (key) st.dun.seen[key] = (st.dun.seen[key] || 0) + 1; }
       const E = EL(AB.el);
       if (m.boss && !m.lesser) { bossDeath(m); return; }
-      if (m.lesser) { boom(m.x, m.y, 2.4, m.glow || '#FFE37A', '#FFFFFF', { n: 30, shake: 10 }); hitstop(0.08); if (!m.brute) banner('LESSER BOSS DOWN', m.bname, '#FF9F43', 1.6); for (let i = 0; i < 8; i++) drop(i % 4 === 0 ? 'hp' : i % 3 === 0 ? 'mp' : 'coin', m.x, m.y); if (accChance(0.3)) dropAcc(m.x, m.y, { bonus: 10 }); gainXP(m.xp, m.x, m.y); api.sfx.crash(); return; }
+      if (m.lesser) { boom(m.x, m.y, 2.4, m.glow || '#FFE37A', '#FFFFFF', { n: 30, shake: 10 }); hitstop(0.08); if (!m.brute) banner('LESSER BOSS DOWN', m.bname, '#FF9F43', 1.6); for (let i = 0; i < 8; i++) drop(i % 4 === 0 ? 'hp' : i % 3 === 0 ? 'mp' : 'coin', m.x, m.y); if (accChance(0.3)) dropAcc(m.x, m.y, { bonus: 10 }); matDrop(m.x, m.y, 'lesser'); /* v564 WP */ gainXP(m.xp, m.x, m.y); api.sfx.crash(); return; }
       const fin = (a, b) => isFinite(a) && isFinite(b), [dx, dy] = how === 'fell' && fin(m.wx, m.wy) ? [m.wx, m.wy] : fin(m.x, m.y) ? [m.x, m.y] : fin(m.wx, m.wy) ? [m.wx, m.wy] : [me.x, me.y];   /* (a monster that fell with no last walkable spot recorded, a rift spawn knocked off an edge by Nidhogg say, dropped its coins at NaN and broke the drawing: fall back to its position, then the pet's last ground) */
       for (let i = 0; i < (m.elite ? 26 : 14); i++) { const a = Math.random() * 6.283, v = 2 + Math.random() * 4; part({ kind: 'confetti', x: m.x, y: m.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, g: 9, life: 0.9, max: 0.9, size: 3 + Math.random() * 3, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 18, color: [m.color, E.color, '#FFE37A', '#FFFFFF'][i % 4] }); }
       part({ kind: 'glow', x: m.x, y: m.y, vx: 0, vy: 0, life: 0.3, max: 0.3, size: m.r * 3.2, color: E.color });
@@ -459,6 +459,7 @@ GAMES.dungeon = {
         if (m.elite || Math.random() < 0.07) drop('food', dx, dy);
         if (m.elite && Math.random() < 0.35) dropStone(dx, dy);
         if (accChance(m.elite ? 0.1 : 0.012)) dropAcc(dx, dy, { bonus: m.elite ? 6 : 0 });
+        matDrop(dx, dy, m.elite ? 'elite' : 'mon');   /* v564 WP */
       }
       gainXP(m.xp, m.x, m.y);
       g.combo++; g.comboT = 2.6; g.comboBest = Math.max(g.comboBest, g.combo);
@@ -475,12 +476,25 @@ GAMES.dungeon = {
       if (m.affixes && m.affixes.includes('molten')) { const x = m.x, y = m.y, dmg = m.dmg; warnZone({ x, y, r: 2, life: 0.75, max: 0.75, color: '#FF7A3D', fn: () => { boom(x, y, 2, '#FF7A3D', '#FFE37A', { n: 18, shake: 6 }); if (hyp(me.x - x, me.y - y) < 2 + me.r) hurtPet(dmg, null); } }); }
       if (how === 'fell') { text(m.x, m.y - 0.6, ['Bye!', 'Splash!', 'Wheee!'][Math.floor(Math.random() * 3)], '#FFFFFF', 15); }
     }
+    /* (v564 WP) the smith's materials: monsters now and then, elites often, mini bosses two or three, bosses three to five (03c wepMatRoll);
+       the deeper the floor (a rift: its level), the rarer. Picked up like coins; they come home win or lose */
+    const matLv = () => Math.max(F.n || 1, (F.rift && (F.rift.lvl || (typeof RIFT_BY_ID !== 'undefined' && F.rift.id && RIFT_BY_ID[F.rift.id] && RIFT_BY_ID[F.rift.id].lvl))) || 0);
+    function matDrop(x, y, who) { if (typeof wepMatRoll !== 'function' || g.trialLock) return; try { wepMatRoll(matLv(), who).forEach(id => drop('ore', x, y, id)); } catch (e) {} }
+    function gotMat(id) { (g.mats || (g.mats = [])).push(id); }
+    function drawOre(c, X, Y, r, id) { const M = WEP_MAT[id] || WEP_MAT.iron, rare = M.t >= 4; c.save();
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = rare ? 0.7 : 0.4; const s = r * (rare ? 3.2 : 2.4); blitSized(c, glowSprite(M.c), X - s, Y - s, s * 2, s * 2); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+      c.lineJoin = 'round'; c.lineWidth = Math.max(1.2, r * 0.18); c.strokeStyle = '#2B2433';
+      if (M.t >= 4) { c.fillStyle = M.c; c.beginPath(); c.moveTo(X, Y - r * 1.25); c.quadraticCurveTo(X + r * 1.1, Y - r * 0.1, X, Y + r); c.quadraticCurveTo(X - r * 1.1, Y - r * 0.1, X, Y - r * 1.25); c.fill(); c.stroke(); c.fillStyle = '#FFFFFF'; c.globalAlpha = 0.75; c.beginPath(); c.ellipse(X - r * 0.25, Y - r * 0.2, r * 0.18, r * 0.35, -0.4, 0, 6.283); c.fill(); }
+      else { const P = [[0, -1], [0.95, -0.35], [0.7, 0.8], [-0.6, 0.85], [-0.95, -0.25]]; c.fillStyle = M.d; c.beginPath(); P.forEach(([a, b], i) => i ? c.lineTo(X + a * r, Y + b * r) : c.moveTo(X + a * r, Y + b * r)); c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = M.c; c.beginPath(); c.moveTo(X, Y - r); c.lineTo(X + 0.95 * r, Y - 0.35 * r); c.lineTo(X + 0.1 * r, Y + 0.15 * r); c.lineTo(X - 0.95 * r, Y - 0.25 * r); c.closePath(); c.fill(); c.fillStyle = '#FFFFFF'; c.globalAlpha = 0.7; c.fillRect(X - r * 0.2, Y - r * 0.6, r * 0.22, r * 0.22); }
+      c.restore(); }
     function drop(kind, x, y, food) {
       if (!isFinite(x) || !isFinite(y)) { x = isFinite(me.wx) ? me.wx : me.x; y = isFinite(me.wy) ? me.wy : me.y; }   /* (never a pickup at a non-finite spot) */
       const a = Math.random() * 6.283, v = 1.5 + Math.random() * 2.5;
       const p = { kind, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, z: 0, vz: 4 + Math.random() * 2, t: 0, v: kind === 'coin' ? 3 + Math.floor(F.n / 2) : 0 };
       if (kind === 'gem') p.gem = wkeyR(Math.random, GIFT_GEMS);
       if (kind === 'food') p.food = food || wkeyR(Math.random, FOOD_DROPS);
+      if (kind === 'ore') p.mat = food || 'iron';
       picks.push(p);
     }
     /* an accessory drops: its rarity is rolled now, from the floor (and how big the foe was) */
@@ -769,7 +783,7 @@ GAMES.dungeon = {
       c.restore();
     }
     function result(win, msg) {
-      const r = { stars: 1, score: g.coins, coins: g.coins, kills: g.kills, xp: g.xp, lvls: g.lvls, combo: g.comboBest, msg, boss: F.boss, bossName: F.bossName, gems: win ? g.gems.slice() : [], accs: g.accs.slice(), time: g.elapsed, perfects: g.perfects, dodges: g.dodges, biome: F.biome, taps: g.taps, stones: g.stonesGot, fiend: F.fiend ? F.fiend.id : null, food: Object.assign({}, g.food) };
+      const r = { stars: 1, score: g.coins, coins: g.coins, kills: g.kills, xp: g.xp, lvls: g.lvls, combo: g.comboBest, msg, boss: F.boss, bossName: F.bossName, gems: win ? g.gems.slice() : [], accs: g.accs.slice(), mats: (g.mats || []).slice(), time: g.elapsed, perfects: g.perfects, dodges: g.dodges, biome: F.biome, taps: g.taps, stones: g.stonesGot, fiend: F.fiend ? F.fiend.id : null, food: Object.assign({}, g.food) };
       if (win) { const s = gradeScore(); r.gscore = s.total; r.grade = gradeOf(s.total).g; r.parts = s; }
       return r;
     }
@@ -913,6 +927,7 @@ GAMES.dungeon = {
       if (!J0 || J0.kind !== 'hop' || !J0.dbl || me.dead || g.won || me.ride || me.swIn || g.exitIn || vehOn() || !jumpShown()) return false;
       const z0 = Math.max(0.05, J0.z), fall = clamp(0.09 + 0.045 * (z0 + JSM.rise), 0.1, 0.2);
       me.jump = { kind: 'smash', t: 0, dur: JSM.hang + fall, hang: JSM.hang, z0, z: z0, z1: 0, h: 0, q: J0.q };
+      if (WEAP) { try { WEAP.move('smash', { dur: JSM.hang + fall, hang: JSM.hang, S: lastRepS || ST.atk, el: KIT.normal.el }); } catch (e) {} }   /* v564 WP: the weapon in the pet's move */
       me.vx = me.vy = 0; g.movedOnce = true;
       sparks(me.x, me.y - z0 * 0.85, EL(AB.el).color, jLow() ? 3 : 8, 3);
       if (api.sfx.note) { api.sfx.note(660, 0.06, 'triangle', 0.1, 330); api.sfx.note(196, 0.16, 'sawtooth', 0.05, 82, 0.06); } if (api.sfx.whoosh) api.sfx.whoosh();
@@ -924,6 +939,7 @@ GAMES.dungeon = {
       const ab = KIT.strong, el = AB.el, E = EL(el), base = ST.atk * (ab ? ab.mult : 1), dmg = base * JSM.k, R = JSM.r, x = me.x, y = me.y, low = jLow(), rm = !!reduceMotion;
       const n = hitArea(x, y, R, dmg, { el, src: 'strong', stun: 0.6, kb: 4 });
       if (RES) RES.areaHit(x, y, R, 0, { el, src: 'ult', react: true });   /* (the props it lands among: struck as an Ultimate strikes them, so they break) */
+      if (WEAP) { try { WEAP.land('smash', { x, y, r: R }); } catch (e) {} }   /* v564 WP: the weapon in the pet's move */
       JUMP.stats.smashes++; JUMP.stats.lastSmash = { x, y, r: R, dmg, el, mult: ab ? ab.mult : 1, k: JSM.k, hits: n, t: g.t };
       g.jLand = 0.22; me.hopSq = 0.85;   /* (the landing's squash, deeper than a hop's; jumpTick lets it go) */
       ring(x, y + 0.04, 0.2, R, 0.42, E.color, 0.36); ring(x, y + 0.04, 0.45, R * 0.7, 0.26, '#FFFFFF', 0.14); if (!low) ring(x, y + 0.04, 0.4, R * 1.3, 0.62, E.color, 0.12);
@@ -956,6 +972,7 @@ GAMES.dungeon = {
       for (let s2 = 0.2; s2 <= reach + 1e-6; s2 += 0.2) { const px = me.x + ux * s2, py = me.y + uy * s2; if (blocked(px, py, me.r, 0)) break; tx = px; ty = py; }
       const z0 = Math.max(0.05, J0.z);
       me.jump = { kind: 'dive', t: 0, dur: JDV.hang + JDV.fall, hang: JDV.hang, z0, z: z0, z1: 0, h: 0, x0: me.x, y0: me.y, x1: tx, y1: ty, q: J0.q, ux, uy };
+      if (WEAP) { try { WEAP.move('dive', { dur: JDV.hang + JDV.fall, hang: JDV.hang, ux, uy, S: lastRepS || ST.atk, el: KIT.normal.el }); } catch (e) {} }   /* v564 WP: the weapon in the pet's move */
       if (Math.abs(ux) > 0.1) me.face = ux > 0 ? 1 : -1;
       me.vx = me.vy = 0; g.movedOnce = true; JUMP.stats.dives = (JUMP.stats.dives || 0) + 1; g.dvc = { step: 1, win: JCB.win, q: 0 };
       const E = EL(AB.el); sparks(me.x, me.y - z0 * 0.85, E.color, jLow() ? 4 : 10, 3.5); ring(me.x, me.y - z0 * 0.85, 0.1, 0.7, 0.18, E.color, 0.2);
@@ -974,6 +991,7 @@ GAMES.dungeon = {
       const ab = KIT.strong, el = AB.el, E = EL(el), base = ST.atk * (ab ? ab.mult : 1), dmg = base * JDV.k, R = JDV.r, x = me.x, y = me.y, low = jLow(), rm = !!reduceMotion;
       const n = hitArea(x, y, R, dmg, { el, src: 'strong', stun: 0.4, kb: 3.5 });
       if (RES) RES.areaHit(x, y, R, 0, { el, src: 'ult', react: true });
+      if (WEAP) { try { WEAP.land('dive', { x, y, r: R }); } catch (e) {} }   /* v564 WP: the weapon in the pet's move */
       cspinStart(1);   /* v527 DC: then the wide side spin (was the whirl's flip) */
       JUMP.stats.lastDive = { x, y, r: R, dmg, spin: base * JCB.s1.k, el, hits: n, t: g.t };
       g.jLand = 0.2; me.hopSq = 0.8;
@@ -1021,6 +1039,7 @@ GAMES.dungeon = {
       me.cspin = { step, t: 0, dur: S.dur, turns: S.turns, r: S.r, every: S.every, tick: 0.02, dmg: base * S.k, kb: S.kb, el, dir, a0: Math.random() * 6.283, lap: -1 };
       g.dvc = { step, win: JCB.win, q: g.dvc ? g.dvc.q | 0 : 0 }; me.spin = null; g.movedOnce = true;   /* (a press made during the dive is kept for the double spin) */
       JUMP.stats.lastSpin = { step, r: S.r, dmg: base * S.k, t: g.t };
+      if (WEAP) { try { WEAP.move('spin', { step, dur: S.dur, turns: S.turns, r: S.r, dir, S: lastRepS || ST.atk, el: KIT.normal.el }); } catch (e) {} }   /* v564 WP: the weapon in the pet's move */
       if (step === 2) { ring(me.x, me.y + 0.04, 0.4, S.r * 1.1, 0.4, E.color, 0.3); part({ kind: 'glow', x: me.x, y: me.y, vx: 0, vy: 0, life: 0.3, max: 0.3, size: S.r, color: E.color }); if (!reduceMotion) shake(4, 0.12);
         if (api.sfx.note) { api.sfx.note(523, 0.08, 'triangle', 0.09, 784); api.sfx.note(196, 0.2, 'sawtooth', 0.05, 98, 0.04); } }
     }
@@ -1032,6 +1051,7 @@ GAMES.dungeon = {
       const F = JCB.fin; me.jump = { kind: 'dfin', t: 0, up: F.up, hang: F.hang, dur: F.up + F.hang + F.fall, z0: 0, z: 0, z1: 0, h: 0, x0: me.x, y0: me.y, x1: tx, y1: ty, ux, uy, dir: ux < 0 ? -1 : 1, q: null };
       if (Math.abs(ux) > 0.1) me.face = ux > 0 ? 1 : -1;
       g.dvc = { step: 3, win: 0, q: 0 }; me.vx = me.vy = 0;
+      if (WEAP) { try { WEAP.move('fin', { up: F.up, hang: F.hang, dur: F.up + F.hang + F.fall, ux, uy, S: lastRepS || ST.atk, el: KIT.normal.el }); } catch (e) {} }   /* v564 WP: the weapon in the pet's move */
       const E = EL(AB.el); ring(me.x, me.y + 0.04, 0.2, 1.2, 0.2, E.color, 0.2); sparks(me.x, me.y, E.color, jLow() ? 4 : 10, 4);
       if (api.sfx.note) { api.sfx.note(392, 0.06, 'triangle', 0.1, 784); api.sfx.note(587, 0.1, 'triangle', 0.08, 1175, 0.06); } if (api.sfx.whoosh) api.sfx.whoosh();
     }
@@ -1049,6 +1069,7 @@ GAMES.dungeon = {
       const F = JCB.fin, el = AB.el, E = EL(el), base = ST.atk * (KIT.strong ? KIT.strong.mult : 1), dmg = base * F.k, R = F.r, x = me.x, y = me.y, low = jLow(), rm = !!reduceMotion;
       const n = hitArea(x, y, R, dmg, { el, src: 'strong', stun: 0.6, kb: 5 });
       if (RES) RES.areaHit(x, y, R, 0, { el, src: 'ult', react: true });
+      if (WEAP) { try { WEAP.land('fin', { x, y, r: R }); } catch (e) {} }   /* v564 WP: the weapon in the pet's move */
       JUMP.stats.lastFin = { x, y, r: R, dmg, el, hits: n, t: g.t };
       g.jLand = 0.22; me.hopSq = 0.95;
       ring(x, y + 0.04, 0.2, R, 0.42, E.color, 0.5); ring(x, y + 0.04, 0.5, R * 0.7, 0.26, '#FFFFFF', 0.2); ring(x, y + 0.04, 0.3, R * 1.5, 0.7, E.color, 0.16); if (!low) ring(x, y + 0.04, 0.2, R * 1.9, 0.9, E.color, 0.08);
@@ -1477,6 +1498,7 @@ GAMES.dungeon = {
       if ((m.act === 'move' || m.act === 'spit' || m.act === 'summon') && !m.under) { if (d < m.r + me.r && m.atkCd <= 0 && !(m.z > 0.5)) { hurtPet(m.dmg, m); m.atkCd = 0.8; } }
     }
     function bossDeath(m) {
+      matDrop(m.x, m.y, 'boss');   /* v564 WP: a boss's materials (one of the rarest its floor allows) */
       if (RIFT && RIFT.onBossDeath(m)) return;   // (a rift's last boss: the sealing follows)
       // four guardians: the floor is won only when the last falls; till then the next takes the health bar
       const others = mons.filter(q => q !== m && q.boss && !q.dead && !q.lesser);
@@ -1507,7 +1529,7 @@ GAMES.dungeon = {
     /* how far the pet is into the dark: 0 at the door's foot .. 1 gone */
     const exitK = () => (g.exitIn ? clamp(g.exitIn.t / g.exitIn.dur, 0, 1) : 0);
     // a won floor sweeps up whatever is still lying on it, accessories too
-    function collectAll() { for (const p of picks) { if (p.got) continue; if (p.kind === 'coin') g.coins += Math.round(p.v * (g.buff.fortune > 0 ? 2 : 1) * (1 + accK('gold'))); if (p.kind === 'gem') g.gems.push(p.gem); if (p.kind === 'food') gotFood(p.food); if (p.kind === 'acc') g.accs.push(p.acc); } picks.length = 0; }
+    function collectAll() { for (const p of picks) { if (p.got) continue; if (p.kind === 'coin') g.coins += Math.round(p.v * (g.buff.fortune > 0 ? 2 : 1) * (1 + accK('gold'))); if (p.kind === 'gem') g.gems.push(p.gem); if (p.kind === 'food') gotFood(p.food); if (p.kind === 'acc') g.accs.push(p.acc); if (p.kind === 'ore') gotMat(p.mat); } picks.length = 0; }
     function gotFood(k) { st.pantry[k] = Math.min(999, (st.pantry[k] || 0) + 1); g.food[k] = (g.food[k] || 0) + 1; }
 
     /* ---------- shrines, hazards and the loot gremlin ---------- */
@@ -2067,6 +2089,7 @@ GAMES.dungeon = {
           else if (p.kind === 'hp') { const hv = ST.hp * 0.146 * lowK(); heal(hv); text(me.x, me.y - 1.1, '+' + Math.round(Math.min(hv, ST.hp)) + ' HP', '#FF8FB0', 14); api.sfx.yum(); ring(me.x, me.y, 0.2, 1.2, 0.3, '#FF5C8A'); }
           else if (p.kind === 'food') { gotFood(p.food); text(me.x, me.y - 1.1, `+1 ${SNACKS[p.food].name}`, '#9BD178', 13); api.sfx.yum(); ring(me.x, me.y, 0.2, 1.2, 0.3, '#9BD178'); }
           else if (p.kind === 'acc') { const a = p.acc, Rr = ACC_R[a.r]; g.accs.push(a); banner(`${Rr.name.toUpperCase()} ${ACC_TYPE[a.t].name.toUpperCase()}!`, `${accName(a)} · ${accMainText(a)}`, Rr.c, a.r >= 4 ? 2.4 : 1.8, a.r >= 3); if (a.r >= 4) api.sfx.fanfare(); else api.sfx.sparkle(); ring(me.x, me.y, 0.2, 2.2, 0.45, Rr.c); if (a.r >= 3) flash(0.18, Rr.c); }
+          else if (p.kind === 'ore') { gotMat(p.mat); const M = WEP_MAT[p.mat] || WEP_MAT.iron; text(me.x, me.y - 1.1, `+1 ${M.name}`, M.c, M.t >= 4 ? 15 : 13); if (M.t >= 4) { banner(`${M.name.toUpperCase()}!`, 'A rare ingredient for the Weaponsmith', M.c, 1.6); api.sfx.sparkle(); } else api.sfx.coin(); ring(me.x, me.y, 0.2, 1.2, 0.3, M.c); }
           else if (p.kind === 'gem') { g.gems.push(p.gem); banner(`${GEMS[p.gem].name}!`, 'A gemstone for evolving', GEMS[p.gem].color, 1.6); api.sfx.sparkle(); ring(me.x, me.y, 0.2, 1.8, 0.4, GEMS[p.gem].color); }
           else { const mv = 15.4 * lowK(); gainMP(mv); text(me.x, me.y - 1.1, '+' + Math.round(mv * 1.2) + ' MP', '#7FB6FF', 14); api.sfx.bubble(); ring(me.x, me.y, 0.2, 1.2, 0.3, '#5DA8F0'); }
         }
@@ -3307,7 +3330,7 @@ GAMES.dungeon = {
       if (PF) PF('ground');
       // pickups lie on the ground
       // (only what is on the screen: coins and drops can lie all over a floor)
-      for (const p of picks) { const X = sx(p.x), Y = sy(p.y) - p.z * TS * 0.2, T = Tz(); if (X < -T * 2 || X > W + T * 2 || Y < -T * 3 || Y > H + T * 2) continue; if (p.kind === 'coin') { c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(X, sy(p.y) + 3, 5, 2, 0, 0, 6.283); c.fill(); const w = Math.abs(Math.cos(g.t * 6 + p.x)) * T * 0.17 + 2; c.fillStyle = '#FFD447'; c.strokeStyle = '#A2680A'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(X, Y - 3, w, T * 0.17, 0, 0, 6.283); c.fill(); c.stroke(); } else if (p.kind === 'acc') { const Rr = ACC_R[p.acc.r], yy = Y - 9 + Math.sin(g.t * 3 + p.x) * 2.5; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5 + 0.2 * Math.sin(g.t * 5 + p.y); const gs = T * (0.55 + 0.08 * p.acc.r); blitSized(c, glowSprite(Rr.c), X - gs, yy - gs, gs * 2, gs * 2); if (p.acc.r >= 3) { const bh = T * (1.6 + 0.4 * p.acc.r); c.globalAlpha = 0.5 + 0.12 * Math.sin(g.t * 4); blitSized(c, columnSprite(Rr.c), X - T * 0.18, yy - bh, T * 0.36, bh); } c.restore(); c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(X, sy(p.y) + 3, 7, 2.5, 0, 0, 6.283); c.fill(); accDraw(c, p.acc.t, p.acc.r, X, yy, T * 0.34); } else if (p.kind === 'gem') { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6; const s = T * 0.6; blitSized(c, glowSprite(GEMS[p.gem].color), X - s, Y - 6 - s, s * 2, s * 2); c.restore(); GFX.gem(c, X, Y - 6 + Math.sin(g.t * 4) * 2, T * 0.22, GEMS[p.gem].color); } else if (p.kind === 'food') { const col = { sunberry: '#FF6F59', carrot: '#FF9F43', pumpkin: '#F2A33A', starfruit: '#FFE37A', ambrosia: '#FFC45C', honeycomb: '#FFC23D', feast: '#D9772E', hearttart: '#FF6B9A', sundae: '#B8A3F2' }[p.food] || '#9BD178'; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(X, sy(p.y) + 3, 6, 2.5, 0, 0, 6.283); c.fill(); GFX.blob(c, X, Y - 5, T * 0.19, col, 2); c.fillStyle = '#5DB36E'; c.beginPath(); c.ellipse(X + T * 0.06, Y - 5 - T * 0.2, T * 0.09, T * 0.045, -0.7, 0, 6.283); c.fill(); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(X - T * 0.06, Y - 5 - T * 0.07, T * 0.045, 0, 6.283); c.fill(); }
+      for (const p of picks) { const X = sx(p.x), Y = sy(p.y) - p.z * TS * 0.2, T = Tz(); if (X < -T * 2 || X > W + T * 2 || Y < -T * 3 || Y > H + T * 2) continue; if (p.kind === 'coin') { c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(X, sy(p.y) + 3, 5, 2, 0, 0, 6.283); c.fill(); const w = Math.abs(Math.cos(g.t * 6 + p.x)) * T * 0.17 + 2; c.fillStyle = '#FFD447'; c.strokeStyle = '#A2680A'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(X, Y - 3, w, T * 0.17, 0, 0, 6.283); c.fill(); c.stroke(); } else if (p.kind === 'acc') { const Rr = ACC_R[p.acc.r], yy = Y - 9 + Math.sin(g.t * 3 + p.x) * 2.5; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5 + 0.2 * Math.sin(g.t * 5 + p.y); const gs = T * (0.55 + 0.08 * p.acc.r); blitSized(c, glowSprite(Rr.c), X - gs, yy - gs, gs * 2, gs * 2); if (p.acc.r >= 3) { const bh = T * (1.6 + 0.4 * p.acc.r); c.globalAlpha = 0.5 + 0.12 * Math.sin(g.t * 4); blitSized(c, columnSprite(Rr.c), X - T * 0.18, yy - bh, T * 0.36, bh); } c.restore(); c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(X, sy(p.y) + 3, 7, 2.5, 0, 0, 6.283); c.fill(); accDraw(c, p.acc.t, p.acc.r, X, yy, T * 0.34); } else if (p.kind === 'ore') drawOre(c, X, Y - 6 + Math.sin(g.t * 4 + p.x) * 2, T * 0.2, p.mat); else if (p.kind === 'gem') { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6; const s = T * 0.6; blitSized(c, glowSprite(GEMS[p.gem].color), X - s, Y - 6 - s, s * 2, s * 2); c.restore(); GFX.gem(c, X, Y - 6 + Math.sin(g.t * 4) * 2, T * 0.22, GEMS[p.gem].color); } else if (p.kind === 'food') { const col = { sunberry: '#FF6F59', carrot: '#FF9F43', pumpkin: '#F2A33A', starfruit: '#FFE37A', ambrosia: '#FFC45C', honeycomb: '#FFC23D', feast: '#D9772E', hearttart: '#FF6B9A', sundae: '#B8A3F2' }[p.food] || '#9BD178'; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(X, sy(p.y) + 3, 6, 2.5, 0, 0, 6.283); c.fill(); GFX.blob(c, X, Y - 5, T * 0.19, col, 2); c.fillStyle = '#5DB36E'; c.beginPath(); c.ellipse(X + T * 0.06, Y - 5 - T * 0.2, T * 0.09, T * 0.045, -0.7, 0, 6.283); c.fill(); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(X - T * 0.06, Y - 5 - T * 0.07, T * 0.045, 0, 6.283); c.fill(); }
         else { GFX.blob(c, X, Y - 4, T * 0.17, p.kind === 'hp' ? '#FF5C8A' : '#5DA8F0', 2); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(X - T * 0.05, Y - 4 - T * 0.06, T * 0.05, 0, 6.283); c.fill(); } }
       if (PF) PF('picks');
       // everything that stands up, sorted by depth

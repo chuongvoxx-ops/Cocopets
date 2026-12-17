@@ -2064,6 +2064,20 @@ body.in-map .outside-btn,body.in-mansion .outside-btn,body.home-mode .outside-bt
 .wp-prev-k{position:absolute;top:8px;left:12px;font-family:var(--f-display);font-weight:400;font-size:20px;color:#FFE37A}
 .wp-cost{font-size:14px}
 .wp-cost svg{width:15px;height:15px;vertical-align:-2px}
+/* v564 WP: the smith's materials: what the next rank needs, and the pouch */
+.wp-need{list-style:none;margin:4px 0 10px;padding:0;display:grid;gap:4px}
+.wp-need li{display:flex;align-items:center;gap:8px;padding:5px 9px;border-radius:10px;background:rgba(255,255,255,.06);font-size:13px}
+.wp-need li svg{width:20px;height:20px;flex:none}
+.wp-need li b{min-width:44px;font-size:15px}
+.wp-need li span{opacity:.8}
+.wp-need li.short{background:rgba(255,92,122,.14);box-shadow:inset 0 0 0 1px rgba(255,92,122,.45)}
+.wp-need li.short b{color:#FF8FA3}
+.wp-need li.rare b{color:#FFC27A}
+.wp-pouch{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.wp-pouch span{display:flex;align-items:center;gap:4px;padding:3px 8px 3px 5px;border-radius:999px;background:rgba(255,255,255,.07);font-size:12px}
+.wp-pouch span.none{opacity:.45}
+.wp-pouch i{font-style:normal;opacity:.75}
+
 .wp-train{border-radius:16px;overflow:hidden;background:#2A2238;margin:8px 0}
 .wp-train-cv{display:block;width:100%;height:auto}
 .wp-split li b{font-family:var(--f-display);font-weight:400}

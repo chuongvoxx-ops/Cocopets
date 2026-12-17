@@ -155,26 +155,30 @@ function renderSmith() {
   let body = '';
   if (!w) body = `<p class="note">No weapons to work on yet. The Weapon Summon, main bosses and cleared dungeons bring them.</p>`;
   else {
-    const d = wepDef(w), who = wepOwner(w.u), cost = wepCostNext(w), max = (w.k | 0) >= WEP_CFG.maxRank, nxt = Object.assign({}, w, { k: Math.min(WEP_CFG.maxRank, (w.k | 0) + 1) });
+    const d = wepDef(w), who = wepOwner(w.u), N = wepNeedNext(w), cost = N ? N.coins : 0, max = (w.k | 0) >= WEP_CFG.maxRank, can = !!N && st.coins >= N.coins && (st.crystals || 0) >= N.crystals && Object.keys(N.mats).every(id => wepMatsHave(id) >= N.mats[id]), nxt = Object.assign({}, w, { k: Math.min(WEP_CFG.maxRank, (w.k | 0) + 1) });
     const tot0 = who ? wepAmp(who) : null, tot1 = who ? Math.max(who.wepLeg || 0, wepAmpOf(nxt)) : null;
     body = `<div class="wp-smith">
       <div class="wp-prev s${d.s}${w.k >= 5 ? ' lit' : ''}${w.k >= WEP_CFG.maxRank ? ' max' : ''}">${wepArtHTML(d, 224, 'wp-prev-art')}${wepStars(d.s)}<b class="wp-prev-k">${wepRankText(w)}</b></div>
       <div class="cd-copy"><p class="eyebrow">${esc(WEP_FAM[d.f].name)} · ${esc(WEP_MARKS[w.m].name)} mark</p><h3>${esc(d.name)} ${wepRankText(w)}</h3>
         <ul class="ad-cmp"><li><span>Amplification</span><b>+${wepPct(wepAmpOf(w))}</b>${max ? '' : `<i>→</i><b class="up">+${wepPct(wepAmpOf(nxt))}</b>`}</li>
           ${who ? `<li><span>${esc(who.name)}'s total</span><b>+${wepPct(tot0)}</b>${max ? '' : `<i>→</i><b class="${tot1 > tot0 ? 'up' : ''}">+${wepPct(tot1)}</b>`}</li>${who.wepLeg > 0 && who.wepLeg >= wepAmpOf(nxt) ? `<li class="wp-legline">${esc(who.name)}'s legacy minimum (+${wepPct(who.wepLeg)}) is still higher, so its total stays.</li>` : ''}` : '<li class="wp-legline">Nobody carries it: equip it on Pets &amp; Team.</li>'}</ul>
-        <p class="wp-cost">${max ? '<b>Maximum rank.</b> It is as strong as it gets: its inlay glows and its trail is refined.' : `Next rank: <b>${ICON.coin}${fmtNum(cost)}</b> coins · you have ${ICON.coin}${fmtNum(st.coins)}`}</p>
-        <div class="dp-row">${max ? '' : `<button class="btn primary" type="button" data-wp="up" data-u="${w.u}"${st.coins < cost ? ' aria-disabled="true"' : ''}>${ICON.up || ''}Upgrade to ${wepRankText(nxt)}</button>`}<button class="btn" type="button" data-wp="train" data-u="${w.u}">${ICON.sword}Training preview</button></div>
-        <p class="note">Upgrades always succeed and keep the weapon, its mark, its signature and its stars. +5 lights its inlay; +10 refines its trail.</p></div></div>`;
+        ${max ? '<p class="wp-cost"><b>Maximum rank.</b> It is as strong as it gets: its inlay glows and its trail is refined.</p>' : `<p class="wp-cost">Next rank needs:</p><ul class="wp-need">
+          <li class="${st.coins >= N.coins ? '' : 'short'}">${ICON.coin}<b>${fmtNum(N.coins)}</b><span>coins · you have ${fmtNum(st.coins)}</span></li>
+          <li class="${(st.crystals || 0) >= N.crystals ? '' : 'short'}">${ICON.crystal}<b>${fmtNum(N.crystals)}</b><span>crystals · you have ${fmtNum(st.crystals || 0)}</span></li>
+          ${Object.keys(N.mats).map(id => `<li class="${wepMatsHave(id) >= N.mats[id] ? '' : 'short'}${WEP_MAT[id].t >= 4 ? ' rare' : ''}">${wepMatSVG(id, 22)}<b>${N.mats[id]}</b><span>${esc(WEP_MAT[id].name)} · you have ${wepMatsHave(id)}</span></li>`).join('')}</ul>`}
+        <div class="dp-row">${max ? '' : `<button class="btn primary" type="button" data-wp="up" data-u="${w.u}"${can ? '' : ' aria-disabled="true"'}>${ICON.up || ''}Upgrade to ${wepRankText(nxt)}</button>`}<button class="btn" type="button" data-wp="train" data-u="${w.u}">${ICON.sword}Training preview</button></div>
+        <p class="note">Upgrades always succeed and keep the weapon, its mark, its signature and its stars. +5 lights its inlay; +10 refines its trail. Stones and rare ingredients drop from monsters, mini bosses and bosses: the deeper the floor, the rarer (the rarest only from bosses).</p></div></div>`;
   }
   const list = all.length ? `<div class="wp-grid">${all.map(x => { const d = wepDef(x); return `<button class="wp-tile s${d.s}${w && w.u === x.u ? ' on' : ''}" type="button" data-wp="spick" data-u="${x.u}" style="--rc:${WEP_STAR_COL[d.s]}">${wepArtHTML(d, 72)}<span class="wp-t-k">${wepRankText(x)}</span>${wepOwner(x.u) ? `<span class="wp-t-who">${esc(wepOwner(x.u).name.slice(0, 1))}</span>` : ''}${wepStars(d.s)}</button>`; }).join('')}</div>` : '';
   wpSheet(`<p class="eyebrow">Town workshop</p><h2 class="title" id="sheetTitle">Weaponsmith</h2>
-    <div class="shop-wallet"><span>${ICON.coin}${fmtNum(st.coins)}</span><span>${ICON.crystal}${fmtNum(st.crystals || 0)}</span></div>${body}${list}`);
+    <div class="shop-wallet"><span>${ICON.coin}${fmtNum(st.coins)}</span><span>${ICON.crystal}${fmtNum(st.crystals || 0)}</span></div>
+    <div class="wp-pouch" aria-label="Smith materials">${WEP_MATS.map(m => `<span class="${wepMatsHave(m.id) ? '' : 'none'}" title="${esc(m.name)}">${wepMatSVG(m.id, 20)}<b>${wepMatsHave(m.id)}</b><i>${esc(m.short)}</i></span>`).join('')}</div>${body}${list}`);
   wepPrevStart();
 }
 function wepPrevStart() { cancelAnimationFrame(wpPrevRAF); }
 function wepDoUpgrade(u) {
   const r = wepUpgrade(u);
-  if (!r.ok) { sfx.wrong(); toast(r.why === 'coins' ? `Not enough coins: ${fmtNum(r.need)} needed.` : r.why === 'max' ? 'Already at the maximum rank.' : 'That weapon is gone.', 2600); renderSmith(); return; }
+  if (!r.ok) { sfx.wrong(); toast(r.why === 'coins' ? `Not enough coins: ${fmtNum(r.need)} needed.` : r.why === 'crystals' ? `Not enough crystals: ${fmtNum(r.need)} needed.` : r.why === 'mats' ? `Not enough ${r.ids.map(id => WEP_MAT[id].name).join(' or ')}. Monsters, mini bosses and bosses drop them.` : r.why === 'max' ? 'Already at the maximum rank.' : 'That weapon is gone.', 2600); renderSmith(); return; }
   sfx.sparkle(); try { sfx.chime(1568, 0.5); } catch (e) {} saveLocalNow(); updateHud();
   const w = (st.weps || []).find(x => x.u === u); toast(`${wepName(w)} is now ${wepRankText(w)}${w.k === 5 ? ': its inlay lights up' : w.k >= WEP_CFG.maxRank ? ': maximum rank, its trail refined' : ''}`, 2800);
   renderSmith();
@@ -230,6 +234,20 @@ function wepRewardLines(bosses, clear) {
   if (typeof wepRunRewards !== 'function' || !st) return [];
   const before = (st.wepOwed || []).length, got = wepRunRewards(bosses, clear), owed = (st.wepOwed || []).length > before;
   return got.map(w => { const d = wepDef(w); return [wepArtHTML(d, 40, 'rw'), `${d.s}★ ${d.name} (${WEP_MARKS[w.m].name} mark): ${w.src === 'boss' ? 'the boss dropped a weapon' : 'a weapon for clearing the dungeon'}${owed && st.wepOwed.includes(w) ? ' · waiting for room in the bag' : ''}`]; });
+}
+/* (v564 WP) the materials a run brought home: banked, one line (the rarest first) */
+function wepMatLines(list) {
+  list = (list || []).filter(id => WEP_MAT[id]); if (!list.length || !st) return [];
+  wepBankMats(list); const c = {}; list.forEach(id => { c[id] = (c[id] || 0) + 1; });
+  const ids = WEP_MATS.filter(m => c[m.id]).map(m => m.id).reverse(), top = WEP_MAT[ids[0]];
+  return [[wepMatSVG(ids[0], 22), `Smith materials: ${ids.map(id => `${c[id]} ${WEP_MAT[id].name}`).join(', ')}${top.t >= 4 ? ' · a rare ingredient!' : ''}`]];
+}
+/* a material's little picture (the smith, the run's rewards): a faceted stone, or a rare ingredient's teardrop */
+function wepMatSVG(id, px) {
+  const M = WEP_MAT[id] || WEP_MAT.iron, s = px || 22;
+  const body = M.t >= 4 ? `<path d="M12 2 Q21 12 12 22 Q3 12 12 2Z" fill="${M.c}" stroke="#2B2433" stroke-width="1.6"/><ellipse cx="9.5" cy="11" rx="1.6" ry="3" fill="#fff" opacity=".75" transform="rotate(-20 9.5 11)"/>`
+    : `<path d="M12 3 L21 9 L18 20 L6 20.5 L3 9.5Z" fill="${M.d}" stroke="#2B2433" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 3 L21 9 L12.5 13 L3 9.5Z" fill="${M.c}"/><rect x="10" y="6" width="2.2" height="2.2" fill="#fff" opacity=".7"/>`;
+  return `<svg class="wp-mat-ico" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${M.t >= 3 ? `<circle cx="12" cy="12" r="11" fill="${M.c}" opacity=".22"/>` : ''}${body}</svg>`;
 }
 /* ---------------- the clicks ---------------- */
 function wepClick(b) {

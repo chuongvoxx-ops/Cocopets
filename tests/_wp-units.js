@@ -41,9 +41,11 @@ const path = require('path');
     const fam1 = { bs: 'BS02', cl: 'CL02', dd: 'DD01', sp: 'SP02', sa: 'SA02' }, cad = {}, dmg8 = {};
     for (const f in fam1) { const r = run(mk(fam1[f]), { noTraits: true }); cad[f] = r.dir.length; dmg8[f] = Math.round(r.dir.reduce((s, l) => s + l[1], 0)); }
     M.cadence = cad; M.damage8 = dmg8;
-    ok('cadence: 8 sword, 4 claymore, 16 dagger, 8 spear, 4 satellite beams', cad.bs === 8 && cad.cl === 4 && cad.dd === 16 && cad.sp === 8 && cad.sa === 4, cad);
-    /* ---- 3. damage: S = 100: 1040 / 1040 / 1040 / 1020 / 1000 (v563: the Claymore 2x a sword hit, the Daggers half a sword hit per blade) ---- */
-    ok('damage over 8 normals at S = 100', dmg8.bs === 1040 && dmg8.cl === 1040 && dmg8.dd === 1040 && dmg8.sp === 1020 && dmg8.sa === 1000, dmg8);
+    ok('cadence: 8 sword, 4 claymore, 8 dagger (the front blade; v564: the other flies the opposite way), 8 spear, 4 satellite beams', cad.bs === 8 && cad.cl === 4 && cad.dd === 8 && cad.sp === 8 && cad.sa === 4, cad);
+    { const r = run(mk('DD01'), { noTraits: true, mons: [[1.6, 0], [-1.6, 0]] }), fr = r.dir.filter(l => l[0] === 0).length, bk = r.dir.filter(l => l[0] === 1).length; M.ddBoth = [fr, bk, Math.round(r.dir.reduce((s, l) => s + l[1], 0))];
+      ok('v564 daggers: one blade at the tap, the other at the enemy behind: 8 + 8 cuts, 1040 at S = 100', fr === 8 && bk === 8 && M.ddBoth[2] === 1040, M.ddBoth); }
+    /* ---- 3. damage: S = 100: 1040 / 1040 / 520 / 1020 / 1000 (v563: the Claymore 2x a sword hit, the Daggers half a sword hit per blade; v564: one dagger a side) ---- */
+    ok('damage over 8 normals at S = 100', dmg8.bs === 1040 && dmg8.cl === 1040 && dmg8.dd === 520 && dmg8.sp === 1020 && dmg8.sa === 1000, dmg8);
     { const r = run(mk('SA02'), { noTraits: true, Sa: 120, N: 8 }); const v = r.dir.map(l => Math.round(l[1])); M.amp20 = v; ok('amplified example (focus laser): 264, 276, 288, 372 over eight normals (A = 20%)', v.join() === '264,276,288,372', v); }
     // a strong attack spawns no weapon step (only committed normals advance it): the runtime has no other entry point
     { const h = harness(); const D = window.DunWeapon.create(Object.assign(h.H, { wep: () => mk('BS01'), noTraits: true })); D.update(1 / 60); ok('no weapon step without a normal', D.S.stats.steps === 0 && D.S.k === 0); }
@@ -96,8 +98,14 @@ const path = require('path');
     { const w = mk('SA06'); W.bank([w]); W.equip(st, w.u); const o = P.serialize(), s2 = P.sanitize(o); ok('save and reload keep the weapon, its rank, mark and owner', s2.weps.length === 1 && s2.weps[0].u === w.u && s2.wep === w.u && s2.weps[0].m === w.m); }
     { const w = mk('BS01'); W.bank([w]); const other = st.others[0] || null; if (other) { W.equip(st, w.u); W.equip(other, w.u); ok('moving an equipped weapon updates both pets at once', other.wep === w.u && st.wep !== w.u); W.equip(other, null); } else ok('moving an equipped weapon updates both pets at once', true, 'no second pet: skipped'); }
     { const w = mk('CL01'); W.bank([w]); W.lock(w.u, true); const r = W.salvage(w.u); ok('a locked weapon cannot be salvaged', !r.ok && r.why === 'locked'); W.lock(w.u, false); W.equip(st, w.u); const r2 = W.salvage(w.u); ok('an equipped weapon cannot be salvaged', !r2.ok && r2.why === 'equipped'); W.equip(st, null); }
-    { const w = mk('SA06'); W.bank([w]); st.coins = 100000; let n = 0; for (let i = 0; i < 12; i++) if (W.upgrade(w.u).ok) n++; ok('upgrades stop at +10', w.k === 10 && n === 10); const c = W.costNext(Object.assign({}, w, { k: 4 })); ok('a 5★ from +4 to +5 costs 1,500', c === 1500, c); }
-    { const w = mk('SA01'); W.bank([w]); st.coins = 150; const r = W.upgrade(w.u); const r2 = W.upgrade(w.u); ok('insufficient funds: one upgrade, then refused', r.ok && !r2.ok && r2.why === 'coins' && st.coins === 50 && w.k === 1, [r.ok, r2.why, st.coins, w.k]); }
+    { const w = mk('SA06'); W.bank([w]); st.coins = 100000; st.crystals = 10000; st.wmats = { iron: 99, moon: 99, sky: 99, ember: 99, star: 99 }; let n = 0; for (let i = 0; i < 12; i++) if (W.upgrade(w.u).ok) n++; ok('upgrades stop at +10', w.k === 10 && n === 10);
+      const N = W.needNext(Object.assign({}, w, { k: 4 })); ok('v564: +4 to +5 costs 1,000 coins, 50 crystals, 5 Moonsilver and 2 Skyglass', N.coins === 1000 && N.crystals === 50 && N.mats.moon === 5 && N.mats.sky === 2, N);
+      ok('v564: ten ranks spent 10,000 coins, 550 crystals and the materials', st.coins === 90000 && st.crystals === 9450 && st.wmats.iron === 80 && st.wmats.star === 96, [st.coins, st.crystals, st.wmats]); }
+    { const w = mk('SA01'); W.bank([w]); st.coins = 5000; st.crystals = 100; st.wmats = { iron: 4 }; const r = W.upgrade(w.u); const r2 = W.upgrade(w.u); st.wmats.iron = 9; st.coins = 50; const r3 = W.upgrade(w.u);
+      ok('v564: refused without the stones, then without the coins', r.ok && !r2.ok && r2.why === 'mats' && !r3.ok && r3.why === 'coins' && w.k === 1 && st.crystals === 90, [r.ok, r2.why, r3.why, w.k, st.crystals]); }
+    { const R = (lv, who) => { const c = {}; let s0 = 11; const rng = () => ((s0 = (s0 * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 4000; i++) W.matRoll(lv, who, rng).forEach(id => { c[id] = (c[id] || 0) + 1; }); return c; };
+      const m1 = R(3, 'mon'), m30 = R(30, 'mon'), b30 = R(30, 'boss'), l10 = R(10, 'lesser'); M.mats = { m1, m30, b30, l10 };
+      ok('v564 drops: shallow monsters only iron, deep ones never the rare ingredients, deep bosses bring the rarest', Object.keys(m1).join() === 'iron' && !m30.ember && !m30.star && b30.star >= 4000 && !l10.sky, M.mats); }
     // the migration, run twice on an old save: each pet's old Ring Power becomes its legacy minimum; the rings' Power becomes HP
     { const o = JSON.parse(JSON.stringify(P.serialize())); delete o.wepV; delete o.weps; o.accs = [{ u: 'aring001', t: 'ring', r: 4, s: { atk: 1.2, crit: 0.05 }, f: 30, nm: 1, nw: 0 }, { u: 'aneck001', t: 'necklace', r: 2, s: { hp: 0.6 }, f: 10, nm: 2, nw: 0 }]; o.acc = { ring: 'aring001', bracelet: null, necklace: 'aneck001' };
       const before = 1.2; const s1 = P.sanitize(JSON.parse(JSON.stringify(o))); const ser = JSON.parse(JSON.stringify(s1)); delete ser.room; const s2 = P.sanitize(ser);

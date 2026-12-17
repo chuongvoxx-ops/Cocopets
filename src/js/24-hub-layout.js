@@ -19,6 +19,7 @@ const HUB = {
     riverside:  { x: 1250, y: 1830, r: 300, lv: 0, name: 'Riverside Garden' },
     lookout:    { x: 2330, y: 280,  r: 150, lv: 2, name: 'Lookout' },
     hideaway:   { x: 330,  y: 820,  r: 120, lv: 0, name: 'Hidden Garden' },
+    forge:      { x: 1990, y: 390,  r: 150, lv: 0, name: 'Weaponsmith' },   // v564 WP: the Weaponsmith's great forge hall
   },
   // ---- terraces: polygons (world px) at a level, each with the ramps that climb onto it (a ramp is a rect you can walk through)
   terraces: [
@@ -67,6 +68,7 @@ const HUB = {
     { id: 'riftgate',  kind: 'riftgate',  x: 2460, y: 230,  w: 90,  d: 90,  door: [2440, 240], face: 'w' },      // the Rifts
     // (v480 TB) the six mini-game houses are gone with the games: their spots hold the Armoury, the Science building and four town houses
     { id: 'armoury',   kind: 'armoury',   x: 2340, y: 1420, w: 190, d: 130, door: [2340, 1440], face: 's' },     // forge new accessories
+    { id: 'forge',     kind: 'forge',     x: 1990, y: 330,  w: 300, d: 190, door: [1990, 352], face: 's' },      // v564 WP: the Weaponsmith (the user: "a big giant building in town and an icon on the map so people don't miss it")
     { id: 'science',   kind: 'science',   x: 1700, y: 300,  w: 200, d: 140, door: [1700, 320], face: 's' },      // release pets, keep their abilities
     { id: 'bakery',    kind: 'townhouse', x: 540,  y: 1560, w: 200, d: 130, face: 's', v: 'bakery' },
     { id: 'library',   kind: 'townhouse', x: 860,  y: 300,  w: 180, d: 140, face: 's', v: 'library' },
@@ -107,7 +109,7 @@ const HUB = {
     [1660, 560, 'oak', 1.1], [1960, 560, 'pine', 1.0], [2260, 560, 'pine', 1.1], [2460, 700, 'oak', 1.0], [2480, 1240, 'oak', 1.0], [1760, 1260, 'cherry', 0.9],
     [1060, 1220, 'cherry', 1.0], [1560, 1220, 'cherry', 1.0], [1700, 1600, 'oak', 1.0], [2200, 1580, 'oak', 1.1], [880, 1520, 'oak', 1.0], [400, 1520, 'willow', 1.1],
     [1000, 1900, 'willow', 1.1], [1500, 1940, 'willow', 1.0], [1900, 1920, 'willow', 1.0], [2400, 1860, 'oak', 1.0], [160, 1480, 'pine', 1.0], [160, 600, 'pine', 1.1],
-    [2540, 420, 'pine', 1.0], [2140, 180, 'pine', 0.9], [1820, 160, 'cherry', 1.0], [2000, 1960, 'cherry', 0.9],
+    [2540, 420, 'pine', 1.0], [1820, 160, 'cherry', 1.0], [2000, 1960, 'cherry', 0.9],
   ],
   shrubs: [[1200, 860, 1], [1400, 860, 1], [620, 740, 0.8], [820, 760, 0.8], [1140, 540, 0.9], [1460, 540, 0.9], [1840, 640, 0.9], [2320, 640, 0.9], [1000, 1590, 0.8], [1600, 1620, 0.8],   /* (v480 TB: two shrubs moved off the new stall spots, were 1120, 1600 and 1480, 1600) */ [1880, 1560, 0.8], [2040, 1560, 0.8], [900, 1200, 0.8], [2440, 880, 0.9], [2440, 1120, 0.9]],
   rocks: [[1700, 1140, 1], [360, 700, 0.8], [2360, 220, 1.2], [2500, 360, 0.9], [700, 1660, 0.8], [1820, 1740, 0.9], [1620, 1800, 0.7]],

@@ -134,8 +134,38 @@ const wepDef = w => w && WEP_BY_ID[w.d] || null;
 const wepFam = w => { const d = wepDef(w); return d ? WEP_FAM[d.f] : null; };
 /* a weapon's amplification at its rank (a fraction) */
 function wepAmpOf(w) { const d = wepDef(w); if (!d) return 0; const C = WEP_CFG.amp[d.s] || [0, 0]; return Math.round((C[0] + C[1] * clamp(w.k | 0, 0, WEP_CFG.maxRank)) * 1000) / 1000; }
+/* (v564 WP) the smith's materials. The user: "Upgrading weapons should cost ingredients (stones and rare ingredients dropped by bosses,
+   monsters and mini bosses) as well as money and crystals. 1000 per level upgrade. The higher level require rarer ingredients and rarer
+   ingredients are harder to come by, dropped by higher level monsters, bosses and mini bosses." Five, common to rare: two stones, a shard,
+   then two rare ingredients. Who drops what (wepMatRoll): any monster now and then (an elite often), a mini boss two or three, a boss
+   three to five with one of the rarest its floor allows; the rarer ones only from deeper floors, the rarest from bosses alone. */
+const WEP_MATS = [
+  { id: 'iron', name: 'Iron Stone', short: 'Iron', t: 1, c: '#A9B4C0', d: '#5A6470', w: 50, from: 1 },
+  { id: 'moon', name: 'Moonsilver Stone', short: 'Moonsilver', t: 2, c: '#D9ECFA', d: '#7393B0', w: 24, from: 6 },
+  { id: 'sky', name: 'Skyglass Shard', short: 'Skyglass', t: 3, c: '#7FE0FF', d: '#2C7FA8', w: 11, from: 14 },
+  { id: 'ember', name: 'Phoenix Ember', short: 'Ember', t: 4, c: '#FFA24A', d: '#B2401C', w: 5, from: 22 },
+  { id: 'star', name: 'Dragonstar Heart', short: 'Dragonstar', t: 5, c: '#F2A8FF', d: '#7A3CA8', w: 2, from: 30 }];
+const WEP_MAT = Object.fromEntries(WEP_MATS.map(m => [m.id, m]));
+/* what each rank asks (the next rank k = 1..10): coins 1000 a rank, crystals 10 x the rank, and stones: the higher ranks the rarer ones */
+const WEP_MAT_NEED = [null, { iron: 3 }, { iron: 5 }, { iron: 5, moon: 2 }, { iron: 6, moon: 3 }, { moon: 5, sky: 2 }, { moon: 6, sky: 3 }, { sky: 5, ember: 1 }, { sky: 6, ember: 2 }, { ember: 3, star: 1 }, { ember: 4, star: 2 }];
+function wepNeedNext(w) {
+  const d = wepDef(w), k = (w && w.k | 0) + 1; if (!d || k > WEP_CFG.maxRank) return null;
+  const mats = Object.assign({}, WEP_MAT_NEED[k]); if (d.s >= 6) Object.keys(mats).forEach(id => { mats[id] += WEP_MAT[id].t >= 4 ? 1 : 2; });   // (a six-star asks a little more)
+  return { coins: 1000, crystals: 10 * k, mats };
+}
+/* what drops: level = the floor's depth (a rift's own level), who = 'mon' | 'elite' | 'lesser' | 'boss'; rng optional. Returns ids */
+function wepMatRoll(level, who, rng) {
+  const R = rng || Math.random, lv = Math.max(1, level | 0), cap = who === 'boss' ? 5 : who === 'lesser' ? 4 : 3;
+  const ok = WEP_MATS.filter(m => m.t <= cap && lv >= m.from), pick = () => { const tot = ok.reduce((a, m) => a + m.w, 0); let x = R() * tot; for (const m of ok) { x -= m.w; if (x < 0) return m.id; } return ok[0].id; };
+  let n = who === 'boss' ? 3 + Math.floor(R() * 3) : who === 'lesser' ? 2 + (R() < 0.5 ? 1 : 0) : who === 'elite' ? (R() < 0.6 ? 1 : 0) : (R() < 0.1 ? 1 : 0);
+  const out = []; for (let i = 0; i < n; i++) out.push(pick());
+  if (who === 'boss' && ok.length) out[0] = ok[ok.length - 1].id;   // (a boss: one of the rarest its floor allows)
+  return out;
+}
+function wepMatsHave(id) { return Math.floor((st && st.wmats && st.wmats[id]) || 0); }
+function wepBankMats(list) { if (!st) return; st.wmats = st.wmats || {}; (list || []).forEach(id => { if (WEP_MAT[id]) st.wmats[id] = Math.min(9999, (st.wmats[id] || 0) + 1); }); }
 /* the cost of the next rank (coins), or 0 at the top */
-function wepCostNext(w) { const d = wepDef(w); if (!d || (w.k | 0) >= WEP_CFG.maxRank) return 0; return WEP_CFG.costBase * ((w.k | 0) + 1) * (WEP_CFG.costK[d.s] || 1); }
+function wepCostNext(w) { const n = wepNeedNext(w); return n ? n.coins : 0; }   // (v564: 1000 coins a rank, with crystals and materials: wepNeedNext)
 /* the pet's weapon, its legacy minimum, and the amplification it fights with: the greater of the two, never both */
 function wepOf(p) { if (!p || !p.wep || typeof st === 'undefined' || !st || !Array.isArray(st.weps)) return null; return st.weps.find(w => w.u === p.wep) || null; }
 function wepAmp(p) { const w = wepOf(p); return Math.max(p && p.wepLeg > 0 ? p.wepLeg : 0, w ? wepAmpOf(w) : 0); }
@@ -184,8 +214,11 @@ function wepLock(u, on) { const w = (st.weps || []).find(x => x.u === u); if (!w
 function wepUpgrade(u) {
   const w = (st.weps || []).find(x => x.u === u); if (!w) return { ok: false, why: 'missing' };
   if ((w.k | 0) >= WEP_CFG.maxRank) return { ok: false, why: 'max' };
-  const c = wepCostNext(w); if ((st.coins || 0) < c) return { ok: false, why: 'coins', need: c };
-  st.coins -= c; w.k = (w.k | 0) + 1; w.sp = (w.sp || 0) + c; return { ok: true, cost: c, k: w.k };
+  const N = wepNeedNext(w), c = N.coins; if ((st.coins || 0) < c) return { ok: false, why: 'coins', need: c };
+  if ((st.crystals || 0) < N.crystals) return { ok: false, why: 'crystals', need: N.crystals };
+  const short = Object.keys(N.mats).filter(id => wepMatsHave(id) < N.mats[id]); if (short.length) return { ok: false, why: 'mats', ids: short };
+  st.coins -= c; st.crystals -= N.crystals; Object.keys(N.mats).forEach(id => { st.wmats[id] -= N.mats[id]; });
+  w.k = (w.k | 0) + 1; w.sp = (w.sp || 0) + c; return { ok: true, cost: c, k: w.k };
 }
 /* salvage: coins for it; never an equipped or locked one */
 function wepSalvageValue(w) { const d = wepDef(w); return d ? (WEP_CFG.scrap[d.s] || 0) + Math.floor((w.sp || 0) / 2) : 0; }
@@ -260,4 +293,4 @@ function migrateWeapons(o) {
   o.wepV = WEP_V; o.weps = Array.isArray(o.weps) ? o.weps : []; o.wpity = o.wpity | 0;
   return true;
 }
-if (typeof self !== 'undefined') self.WEAPONS = { CFG: WEP_CFG, FAM: WEP_FAM, DEFS: WEP_DEFS, BY_ID: WEP_BY_ID, MARKS: WEP_MARKS, ampOf: wepAmpOf, amp: wepAmp, of: wepOf, owner: wepOwner, costNext: wepCostNext, rollStars: wepRollStars, pick: wepPick, newW: wepNew, tenPity, bank: wepBank, equip: wepEquip, lock: wepLock, upgrade: wepUpgrade, salvage: wepSalvage, summon: wepSummon, summonRoll: wepSummonRoll, drop: wepDrop, bossRoll: wepBossRoll, runRewards: wepRunRewards, clean: cleanWeps, link: linkWeps, migrate: migrateWeapons, ringAtkToHp, ringToDef, RNG: WEP_RNG, room: wepRoom };
+if (typeof self !== 'undefined') self.WEAPONS = { CFG: WEP_CFG, FAM: WEP_FAM, DEFS: WEP_DEFS, BY_ID: WEP_BY_ID, MARKS: WEP_MARKS, ampOf: wepAmpOf, amp: wepAmp, of: wepOf, owner: wepOwner, costNext: wepCostNext, needNext: wepNeedNext, MATS: WEP_MATS, MAT: WEP_MAT, matRoll: wepMatRoll, bankMats: wepBankMats, rollStars: wepRollStars, pick: wepPick, newW: wepNew, tenPity, bank: wepBank, equip: wepEquip, lock: wepLock, upgrade: wepUpgrade, salvage: wepSalvage, summon: wepSummon, summonRoll: wepSummonRoll, drop: wepDrop, bossRoll: wepBossRoll, runRewards: wepRunRewards, clean: cleanWeps, link: linkWeps, migrate: migrateWeapons, ringAtkToHp, ringToDef, RNG: WEP_RNG, room: wepRoom };

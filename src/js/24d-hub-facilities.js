@@ -336,6 +336,7 @@ const HubFacilities = (() => {
     door('armoury', 64, 'hammer', () => 'Armoury: forge', () => overlay(() => call(() => openArmoury())));
     // (v561 WP) the Weaponsmith: the glowing anvil beside the workshop (its prop in the layout); upgrade weapons, preview them on the training ground
     { const an = (HUB.props || []).find(p => p.kind === 'anvil'); if (an) P.push({ id: 'anvil', x: an.x, y: an.y + 26, r: 62, lv: lvAt(an.x, an.y), icon: 'hammer', prompt: () => 'Weaponsmith', open: () => overlay(() => call(() => openSmith())) }); }
+    door('forge', 80, 'hammer', () => 'Weaponsmith: upgrade weapons', () => overlay(() => call(() => openSmith())));   // v564 WP: the great forge hall
     door('science', 64, 'gem', () => 'Science building', () => overlay(() => call(() => openScience())));
     // the townsfolk: at their stall's door, or where they stand
     NPCS.forEach(n => { const b = n.at && building(n.at), at = b ? doorOf(b) : npcPos(n); P.push({ id: 'npc-' + n.id, x: at.x, y: at.y + (b ? 0 : 10), r: 70, lv: lvAt(at.x, at.y), icon: n.act.length ? (n.act[0][0] === 'tower' ? 'gate' : 'coin') : 'star', prompt: () => `Talk to ${n.name}`, open: () => talk(n) }); });

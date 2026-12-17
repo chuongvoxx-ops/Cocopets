@@ -358,6 +358,7 @@ function dunFinish(win, msg, data) {
   const accs = (data.accs || []).slice();
   if (win && Math.random() < 0.15 + (GR ? ({ S: 0.35, A: 0.2, B: 0.1 }[GR.g] || 0) : 0)) accs.push(rollAccessory(n, { bonus: F.boss || F.fiend ? 12 : 4 }));
   if (accs.length) { const got = accBank(accs); got.kept.slice().sort((a, b) => b.r - a.r).slice(0, 5).forEach(a => lines.push([accSVG(a), `${ACC_R[a.r].name} ${accName(a)}: ${accLines(a).join(', ')}`])); if (got.kept.length > 5) lines.push([ICON.sparkle, `+${got.kept.length - 5} more accessories`]); if (got.scrapped) lines.push([ICON.coin, `Accessory bag full: ${got.scrapped} salvaged for ${got.coins} coins and ${got.scrap} scrap`]); }   // (v480 SY: and scrap)
+  if (typeof wepMatLines === 'function') lines.push(...wepMatLines(data.mats));   // v564 WP: the smith's materials come home, win or lose
   if (win && typeof wepRewardLines === 'function') lines.push(...wepRewardLines(F.boss || F.fiend ? 1 : 0, true));   // v561 WP: a main boss's 20% weapon, and one for the cleared floor
   const food = data.food || {}, fk = PANTRY_KEYS.filter(k => food[k] > 0);
   if (fk.length) lines.push([SNACK_SVG[fk.includes('ambrosia') ? 'ambrosia' : fk[fk.length - 1]], `Food: ${fk.map(k => `${food[k]} ${SNACKS[k].name}`).join(', ')}`]);

@@ -1047,13 +1047,56 @@ const HubGeo = (() => {
     hangSign(S, ax1 + 0.2, ayF + 0.2, 5.4, '#2E5A66', G_FLASK, 5.3);
     return S;
   };
+  /* (v564 WP) the Weaponsmith's great forge hall. The user: "The weaponsmith should have a big giant building in town and an icon on the map so
+     people don't miss it." The town's biggest building: a dark stone hall on a broad plinth, a tall arched gateway full of forge-light, two
+     towering chimneys breathing sparks, a steep slate roof with a lantern ridge, two giant blades crossed over the gateway, braziers either side
+     and a great hanging anvil sign. The anvil glow is live (liveAdd): hearth light, chimney mouths, ember sparks rising */
+  const G_ANVIL = (c, T) => { c.fillStyle = '#4A4650'; c.beginPath(); c.moveTo(-T * 0.75, -T * 0.3); c.lineTo(T * 0.75, -T * 0.3); c.lineTo(T * 0.45, T * 0.05); c.lineTo(T * 0.25, T * 0.05); c.lineTo(T * 0.4, T * 0.5); c.lineTo(-T * 0.4, T * 0.5); c.lineTo(-T * 0.25, T * 0.05); c.lineTo(-T * 0.5, T * 0.05); c.closePath(); c.fill(); c.strokeStyle = '#FFB45A'; c.lineWidth = Math.max(1, T * 0.12); c.beginPath(); c.moveTo(-T * 0.2, -T * 0.45); c.lineTo(T * 0.45, -T * 0.85); c.stroke(); };
+  BUILD.forge = sp => {
+    const S = scene(), G = GK(), w = sp.w, d = sp.d, yF = -2.4, yB = -d + 1.2, cy = (yF + yB) / 2, dd = yF - yB, wall = w - 3.2, h1 = 7.2, h2 = 5.4;
+    const dark = '#5A5560', darkD = '#3E3A46', iron = mat('#4A4650', { gloss: 0.6, glint: '#DDE2EE' }), steel = mat('#D8DEE8', { gloss: 0.9, glint: '#FFFFFF' }), gold = mat('#E8B84A', { gloss: 0.7 });
+    // the plinth and its steps
+    S.box(0, cy, 0, w - 0.4, dd + 1.6, 1.2, M.stoneD, { face: (c, F, side, band) => { if (side !== 'T') stones(c, F, band, '#4A4652', { ch: 0.6, sw: 1.6 }); else stones(c, F, band, '#8E8A90', { ch: 2.4, sw: 2.8, gap: 0.1 }); } });
+    S.box(0, yF + 0.9, 0, 9, 1.4, 0.6, M.stone, { dz: 0.2 });
+    // the hall: dark dressed stone, a band of iron, the arched gateway glowing
+    S.box(0, cy, 1.2, wall, dd, h1, mat(dark), { face: (c, F, side, band) => { if (side === 'T') return; stones(c, F, band, dark, { ch: 1.3, sw: 2.6, seed: 71 });
+      if (side === 'S') { recess(c, F.cx - 3.6, F.y1 - 6.4, 7.2, 6.4, band, '#1A1014', 0.5); c.save(); c.globalCompositeOperation = 'lighter'; const gr = c.createLinearGradient(0, F.y1 - 6.4, 0, F.y1); gr.addColorStop(0, 'rgba(255,120,40,.15)'); gr.addColorStop(1, 'rgba(255,170,70,.85)'); c.fillStyle = gr; c.beginPath(); c.moveTo(F.cx - 3.2, F.y1); c.lineTo(F.cx - 3.2, F.y1 - 4.2); c.quadraticCurveTo(F.cx, F.y1 - 7.6, F.cx + 3.2, F.y1 - 4.2); c.lineTo(F.cx + 3.2, F.y1); c.closePath(); c.fill(); c.restore();
+        c.strokeStyle = tone('#2A2430', band); c.lineWidth = 0.5; c.beginPath(); c.moveTo(F.cx - 3.6, F.y1); c.lineTo(F.cx - 3.6, F.y1 - 4.3); c.quadraticCurveTo(F.cx, F.y1 - 8.0, F.cx + 3.6, F.y1 - 4.3); c.lineTo(F.cx + 3.6, F.y1); c.stroke();
+        for (const s of [-1, 1]) { windowD(c, F.cx + s * 8.2 - 1.3, F.y0 + 1.6, 2.6, 3.2, band, { frame: '#2A2430', arch: true }); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,150,60,.55)'; c.fillRect(F.cx + s * 8.2 - 1.1, F.y0 + 2.4, 2.2, 2.3); c.restore(); } }
+      c.fillStyle = tone('#2A2430', band); c.fillRect(F.x0, F.y0 + 0.2, F.w, 0.5); } });
+    // the upper storey (timber over stone) and the steep slate roof with its ridge lanterns
+    const z1 = 1.2 + h1; S.box(0, cy, z1, wall - 1, dd - 0.6, h2, M.plaster, { face: (c, F, side, band) => { if (side === 'T') return; plaster(c, F, band, 72); const n = Math.max(2, Math.round(F.w / 4.5)), posts = []; for (let i = 0; i <= n; i++) posts.push(F.x0 + 0.25 + (F.w - 0.5) * i / n); timberFrame(c, F, band, { col: '#2A2026', posts, rails: [F.y0 + 0.25, F.y1 - 0.25], braces: posts.slice(0, -1).map((x, i) => i % 2 ? [x, F.y0 + 0.3, posts[i + 1], F.y1 - 0.3] : [x, F.y1 - 0.3, posts[i + 1], F.y0 + 0.3]) }); } });
+    const a = 0.72, over = 1.6, z0 = z1 + h2 - 0.1, gh = ((dd - 0.6) / 2) * Math.tan(a);
+    S.add(extX([[yF - 0.3, z0 + over * Math.tan(a)], [cy, z0 + over * Math.tan(a) + gh], [yB + 0.3, z0 + over * Math.tan(a)]], -(wall - 1) / 2, (wall - 1) / 2), {}, { mats: [M.plaster], dz: 0.3, face: (c, F, side, band) => { if (side !== 'E' && side !== 'W') return; plaster(c, F, band, 73); timberFrame(c, F, band, { col: '#2A2026', posts: [F.cx], rails: [F.y1 - 0.3], pw: 0.4 }); } });
+    const roof = gableX(S, -(wall - 1) / 2, (wall - 1) / 2, yF - 0.3, yB + 0.3, z0, over, a, 0.7, mat('#3E3A46'), '#3E3A46', { dz: 0.6, tileO: { flat: true, rh: 1.1, tw: 1.5 } });
+    // a gable over the gateway, a round window of forge-light in it
+    { const gx = 5.2, gz = z1 - 0.6, ga = 0.8, gH = gx * Math.tan(ga); S.add(extY([[-gx, gz], [gx, gz], [0, gz + gH]], yF - 1.0, yF + 0.6), {}, { mats: [mat(dark)], dz: 1.2, face: (c, F, side, band) => { if (side !== 'S') return; stones(c, F, band, dark, { ch: 1.1, sw: 2.2, seed: 74 }); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,160,70,.8)'; c.beginPath(); c.arc(F.cx, F.y1 - gH * 0.42, 1.3, 0, TAU); c.fill(); c.restore(); c.strokeStyle = tone('#2A2430', band); c.lineWidth = 0.35; c.beginPath(); c.arc(F.cx, F.y1 - gH * 0.42, 1.4, 0, TAU); c.stroke(); } }); }
+    // two towering chimneys
+    const chY = cy + 1, chs = [-wall / 2 + 2.2, wall / 2 - 2.2], chTop = roof.zAt(cy) + 5.5;
+    for (const x of chs) { S.box(x, chY, z1, 2.8, 2.8, chTop - z1, M.stoneD, { dz: 2, face: (c, F, side, band) => { if (side !== 'T') stones(c, F, band, darkD, { ch: 0.8, sw: 1.3, seed: 75 }); } }); S.box(x, chY, chTop, 3.5, 3.5, 0.7, M.stone, { dz: 2.2 }); S.light(x, chY, chTop + 0.8, 2.4, '#FF8A3A'); }
+    // two giant blades crossed over the gateway, gold guards
+    for (const s of [-1, 1]) { const R = G.mm(G.ry(-s * 0.6), G.rx(0)), base = [s * 5.4, yF + 0.35, 4.2];   /* (crossing above the gateway, an X) */ S.add(G.block(0.55, 0.12, 6.2), { t: G.add(base, G.mv(R, [0, 0, 6.2])), R }, { mats: [steel], dz: 2.4 }); S.add(G.block(1.6, 0.18, 0.3), { t: G.add(base, G.mv(R, [0, 0, 0.3])), R }, { mats: [gold], dz: 2.45 }); S.add(G.block(0.22, 0.16, 1.1), { t: G.add(base, G.mv(R, [0, 0, -0.9])), R }, { mats: [mat('#5A3A2A')], dz: 2.4 }); }
+    // braziers either side of the steps, a big anvil on show, a rack of blades
+    for (const s of [-1, 1]) { const x = s * 6.4; S.lathe(x, yF + 0.6, 1.2, [[0.5, 0], [0.4, 1.6], [1.1, 2.2], [0.9, 2.7]], 8, iron, { dz: 0.8 }); S.light(x, yF + 0.6, 4.4, 2.6, '#FF9A4A'); }
+    S.lathe(-wall / 2 + 4.6, yF + 0.2, 1.2, [[1.2, 0], [1.1, 1.4]], 10, mat('#7A5236'), { dz: 0.6 }); S.box(-wall / 2 + 4.6, yF + 0.2, 2.6, 2.4, 1.1, 0.5, iron, { dz: 0.8 }); S.box(-wall / 2 + 4.9, yF + 0.2, 3.1, 3.2, 1.3, 0.6, iron, { dz: 0.9 });
+    for (let i = 0; i < 4; i++) S.add(G.block(0.18, 0.06, 1.6), { t: [wall / 2 - 5.5 + i * 0.9, yF + 0.3, 2.9], R: G.ry(0.12 * (i - 1.5)) }, { mats: [steel], dz: 1 });
+    S.box(wall / 2 - 4.2, yF + 0.2, 1.2, 4.2, 0.4, 0.4, mat('#5A3A2A'), { dz: 0.95 });
+    hangSign(S, wall / 2 + 0.2, yF + 0.2, 6.4, '#3E3A46', G_ANVIL, 2.3);
+    // the live glow: the gateway, the braziers, the chimney mouths, rising embers
+    S.liveAdd((c, cam, t) => { const f = 0.78 + 0.14 * Math.sin(t * 6.1) + 0.08 * Math.sin(t * 11.7), gp = cam.P([0, yF, 4.2]);
+      glow(c, gp[0], gp[1], cam.T * 6.2 * f, '#FF8A3A', 0.42 * f); glow(c, gp[0], gp[1] + cam.T * 0.8, cam.T * 2.8, '#FFD27A', 0.5 * f);
+      for (const s of [-1, 1]) { const b = cam.P([s * 6.4, yF + 0.6, 4.2]), fl = 0.8 + 0.2 * Math.sin(t * 9 + s); glow(c, b[0], b[1], cam.T * 1.9 * fl, '#FFB45A', 0.6 * fl); glow(c, b[0], b[1], cam.T * 0.7, '#FFF0C0', 0.7); }
+      for (const x of chs) { const q = cam.P([x, chY, chTop + 0.8]); glow(c, q[0], q[1], cam.T * (2.0 + 0.3 * Math.sin(t * 2.7 + x)), '#FF7A3A', 0.36);
+        for (let k = 0; k < 4; k++) { const u = (t * 0.45 + k * 0.25 + x * 0.13) % 1, e = cam.P([x + Math.sin(t * 1.3 + k * 2) * 1.2 * u, chY, chTop + 1 + u * 7]); glow(c, e[0], e[1], cam.T * 0.35 * (1 - u), '#FFC070', 0.8 * (1 - u)); } } });
+    return S;
+  };
   BUILD.placeholder = sp => { const S = scene(), cy = -sp.d / 2; S.box(0, cy, 0, sp.w - 0.4, sp.d - 0.4, 3, mat('#D9CBB0'), { face: (c, F, side, band) => { if (side !== 'S') return; c.fillStyle = INK; c.font = `700 1.2px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(sp.kind || '?').slice(0, 10), F.cx, F.cy); } }); return S; };
 
   /* ---- make / draw / the cache ---- */
   // buildings are modelled shallower than their footprint (the footprint is a top-down depth; the camera looks down at
   // 35 degrees, so a full-depth roof would fill the screen): the body sits at the front of its collision box
   const DEPTH = kind => BIG[kind] ? 1.0 : DY;
-  const BIG = { cottage: 1, shed: 1, dojo: 1, shrine: 1, altar: 1, kitchen: 1, stall: 1, workshop: 1, hangar: 1, hedge: 1, dome: 1, mine: 1, tent: 1, gym: 1, greenhouse: 1, townhouse: 1, armoury: 1, science: 1 };   // (v480 TB: + the town houses, Armoury, Science building)
+  const BIG = { cottage: 1, shed: 1, dojo: 1, shrine: 1, altar: 1, kitchen: 1, stall: 1, workshop: 1, hangar: 1, hedge: 1, dome: 1, mine: 1, tent: 1, gym: 1, greenhouse: 1, townhouse: 1, armoury: 1, science: 1, forge: 1 };   // (v480 TB: + the town houses, Armoury, Science building)
   const NOCOL = { glowshrooms: 1, windchime: 1, fairylights: 1, lilypads: 1 };
   const scenes = new Map(), sprites = new Map(), SPRITE_MAX = 140;
   // the whole scene turned about the baseline point to face another way (a bench facing east)

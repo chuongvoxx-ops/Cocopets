@@ -169,7 +169,7 @@ function hubGeoFor(entry) {
   return g;
 }
 const HUB_FB_COL = { cottage: '#F2D9B0', shed: '#C9A070', dojo: '#D9574A', shrine: '#E9E4F7', altar: '#CFC3EE', kitchen: '#F6C98B', stall: '#FFE6C8', workshop: '#B7906A', gate: '#8E8798', riftgate: '#B9A3F2', hangar: '#DCEBFF', hedge: '#3E8F4E', dome: '#4E3F8F', mine: '#6B6478', tent: '#F2C98A', gym: '#FFE9A8' };
-const HUB_ROOF = { cottage: '#C8553D', shed: '#8A6A3A', dojo: '#3A2F55', shrine: '#8C7BE0', altar: '#8C7BE0', kitchen: '#D9823F', stall: '#E84C6A', workshop: '#6E5A48', gate: '#4A4458', riftgate: '#7154C9', hangar: '#4F8FD6', hedge: '#2E6B3A', dome: '#8C7BE0', mine: '#4A4458', tent: '#D9483B', gym: '#6CC15A' };
+const HUB_ROOF = { forge: '#3E3A46', cottage: '#C8553D', shed: '#8A6A3A', dojo: '#3A2F55', shrine: '#8C7BE0', altar: '#8C7BE0', kitchen: '#D9823F', stall: '#E84C6A', workshop: '#6E5A48', gate: '#4A4458', riftgate: '#7154C9', hangar: '#4F8FD6', hedge: '#2E6B3A', dome: '#8C7BE0', mine: '#4A4458', tent: '#D9483B', gym: '#6CC15A' };
 const HUB_PROP_SZ = { bigtree: [70, 30, 190], fountain: [110, 60, 70], bench: [44, 16, 26], lanternpost: [12, 8, 90], well: [50, 30, 60], woodpile: [50, 24, 30], flowerbed: [60, 26, 18], trellis: [50, 10, 70], cart: [60, 30, 40], scarecrow: [14, 8, 70], dummy: [20, 12, 60], banner: [10, 8, 110], rack: [50, 14, 50], crystal: [26, 16, 70], pool: [90, 50, 10], torii: [90, 10, 110], cookpot: [36, 24, 44], crates: [44, 28, 36], baskets: [44, 24, 24], workbench: [60, 26, 36], anvil: [30, 16, 28], lumber: [60, 26, 26], picnic: [70, 36, 30], reeds: [40, 10, 44], rocks: [50, 26, 26], telescope: [20, 12, 60], flowerring: [80, 40, 14], readingbench: [50, 18, 30], plot: [90, 70, 24], greenhouse: [220, 120, 120] };
 function hubFallbackGeo(entry) {
   const k = entry.kind, isB = !!HUB_FB_COL[k], sz = HUB_PROP_SZ[k] || [30, 16, 30];
@@ -665,7 +665,7 @@ const hubMiniHit = (sx, sy) => { const R = hubMiniRect(); return sx >= R.x - 4 &
 function hubMiniGeo(R) { const pad = 5, s = Math.min((R.w - pad * 2) / HUB.W, (R.h - pad * 2) / HUB.H); return { s, ox: R.x + (R.w - HUB.W * s) / 2, oy: R.y + (R.h - HUB.H * s) / 2, pad }; }
 const HUB_MINI_SYM = [   // [symbol, world x, world y]
   ['house', 720, 520], ['leaf', 470, 1240], ['sword', 2080, 800], ['gem', 1300, 230], ['coin', 1200, 1460], ['pot', 1500, 1400], ['hammer', 1960, 1400], ['flower', 1250, 1830], ['star', 2330, 280], ['gate', 2560, 1000], ['crystal', 2460, 230],
-  ['game', 540, 1560], ['game', 1700, 300], ['game', 860, 300], ['game', 2340, 1420], ['game', 2160, 1880], ['game', 640, 1880] ];
+  ['forge', 1990, 250], ['game', 540, 1560], ['game', 1700, 300], ['game', 860, 300], ['game', 2340, 1420], ['game', 2160, 1880], ['game', 640, 1880] ];
 function hubMiniGlyph(c, kind, x, y, r) {
   c.save(); c.translate(x, y); c.lineWidth = Math.max(1, r * 0.3); c.strokeStyle = '#2B2433'; c.lineJoin = 'round'; c.lineCap = 'round';
   const fs = (col, path) => { c.fillStyle = col; c.beginPath(); path(); c.closePath(); c.fill(); c.stroke(); };
@@ -676,6 +676,7 @@ function hubMiniGlyph(c, kind, x, y, r) {
     case 'gem': fs('#B9A3F2', () => { c.moveTo(0, -r * 1.05); c.lineTo(r * 0.9, -r * 0.2); c.lineTo(0, r * 1.05); c.lineTo(-r * 0.9, -r * 0.2); }); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.moveTo(0, -r * 0.8); c.lineTo(r * 0.45, -r * 0.25); c.lineTo(-r * 0.45, -r * 0.25); c.closePath(); c.fill(); break;
     case 'coin': fs('#FFD447', () => { c.arc(0, 0, r * 0.95, 0, 6.283); }); c.fillStyle = '#B7860B'; c.beginPath(); c.arc(0, 0, r * 0.45, 0, 6.283); c.fill(); break;
     case 'pot': fs('#F2B13C', () => { c.moveTo(-r * 0.9, -r * 0.45); c.lineTo(r * 0.9, -r * 0.45); c.lineTo(r * 0.7, r * 0.8); c.lineTo(-r * 0.7, r * 0.8); }); c.fillStyle = '#2B2433'; c.fillRect(-r * 1.05, -r * 0.7, r * 2.1, Math.max(1, r * 0.3)); break;
+    case 'forge': { c.scale(1.5, 1.5); c.fillStyle = 'rgba(255,140,60,.45)'; c.beginPath(); c.arc(0, 0, r * 1.25, 0, 6.283); c.fill(); fs('#55505E', () => { c.moveTo(-r * 0.95, -r * 0.35); c.lineTo(r * 0.95, -r * 0.35); c.lineTo(r * 0.55, r * 0.05); c.lineTo(r * 0.35, r * 0.05); c.lineTo(r * 0.5, r * 0.6); c.lineTo(-r * 0.5, r * 0.6); c.lineTo(-r * 0.35, r * 0.05); c.lineTo(-r * 0.6, r * 0.05); }); c.strokeStyle = '#FFB45A'; c.lineWidth = Math.max(1, r * 0.28); c.beginPath(); c.moveTo(-r * 0.3, -r * 0.6); c.lineTo(r * 0.55, -r * 1.15); c.stroke(); break; }   // (v564 WP: the Weaponsmith: a glowing anvil, drawn larger)
     case 'hammer': c.lineWidth = Math.max(1.5, r * 0.4); c.beginPath(); c.moveTo(0, -r * 0.3); c.lineTo(0, r * 1.05); c.stroke(); fs('#B7906A', () => { c.rect(-r * 0.95, -r * 1.0, r * 1.9, r * 0.85); }); break;
     case 'flower': for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; fs('#FF9BD2', () => { c.arc(Math.cos(a) * r * 0.6, Math.sin(a) * r * 0.6, r * 0.45, 0, 6.283); }); } fs('#FFE37A', () => { c.arc(0, 0, r * 0.4, 0, 6.283); }); break;
     case 'star': fs('#FFE37A', () => { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r * 1.1; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } }); break;
@@ -738,6 +739,7 @@ function hubDrawMap(c) {
   c.strokeStyle = '#5FB0E8'; c.lineWidth = Math.max(3, HUB.river.w * s); c.beginPath(); HUB.river.pts.forEach(([x, y], i) => i ? c.lineTo(ox + x * s, oy + y * s) : c.moveTo(ox + x * s, oy + y * s)); c.stroke();
   HUB.buildings.forEach(b => { c.fillStyle = HUB_ROOF[b.kind] || '#8A6A3A'; c.fillRect(ox + (b.x - b.w / 2) * s, oy + (b.y - b.d) * s, Math.max(3, b.w * s), Math.max(3, b.d * s)); });
   c.font = '800 10px system-ui, sans-serif'; c.textAlign = 'center';
+  { const X = ox + 1990 * s, Y = oy + 240 * s; hubMiniGlyph(c, 'forge', X, Y - 4, 7); }   /* v564 WP: the Weaponsmith's anvil on the signpost map */
   for (const id in HUB.districts) { const D = HUB.districts[id], X = ox + D.x * s, Y = oy + D.y * s; c.fillStyle = 'rgba(255,253,248,.85)'; GFX.rr(c, X - 34, Y - 8, 68, 16, 8); c.fill(); c.fillStyle = '#2B2433'; c.fillText(D.name.length > 14 ? D.name.split(' ')[0] : D.name, X, Y); }
   if (hub.dest) { c.fillStyle = '#FFE37A'; c.strokeStyle = '#2B2433'; c.lineWidth = 2; c.beginPath(); c.arc(ox + hub.dest.x * s, oy + hub.dest.y * s, 6, 0, 6.283); c.fill(); c.stroke(); }
   const px = ox + hub.pet.x * s, py = oy + hub.pet.y * s, pu = 0.5 + 0.5 * Math.sin(hub.t * 5);
