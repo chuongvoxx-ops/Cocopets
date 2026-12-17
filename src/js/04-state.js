@@ -20,7 +20,7 @@ function starterItems() {
    The active pet's fields sit at the top of st (as in earlier versions); the other pets wait in st.others.
    st.room always points at the room you are in: st.house.rooms[st.house.cur]. */
 const PET_KEYS = ['uid', 'name', 'dna', 'forms', 'rarity', 'hatchedAt', 'food', 'joy', 'energy', 'clean', 'asleep', 'ageH', 'stage', 'xp',
-  'streak', 'bestStreak', 'lastFedDay', 'meals', 'pats', 'kicks', 'pops', 'catches', 'digs', 'baths', 'seeks', 'tricks', 'digWait', 'evoResets', 'paid', 'dlv', 'dxp', 'deck', 'fusedFrom', 'gen', 'abOv', 'acc', 'skills'];   // (v391 K: skills, the pet's own Strong and Ult, 20k1s-skills.js)
+  'streak', 'bestStreak', 'lastFedDay', 'meals', 'pats', 'kicks', 'pops', 'catches', 'digs', 'baths', 'seeks', 'tricks', 'digWait', 'evoResets', 'paid', 'dlv', 'dxp', 'deck', 'fusedFrom', 'gen', 'abOv', 'acc', 'skills', 'wep', 'wepLeg'];   // (v561 WP: wep, the weapon it carries; wepLeg, the legacy minimum from its old Ring)   // (v391 K: skills, the pet's own Strong and Ult, 20k1s-skills.js)
 /* v391 K: the skills rules' version. A save from before it is re-rolled once under the new rules (migrateSkills) */
 const SKILLS_V = 2;   // (v392 K: 2, the element tags; a v1 save re-rolls only the slots whose move is now wrong for its pet's element)
 const MAX_PETS = 50, MAX_ROOMS = 9;
@@ -34,6 +34,7 @@ function newPetFields(name, genome) {
     tricks: {}, digWait: 0, evoResets: 0, paid: {},
     dlv: 1, dxp: 0, deck: { normal: null, strong: null, ult: null },   // Dungeon level, its experience, and equipped ability cards
     acc: { ring: null, bracelet: null, necklace: null },   // the accessories it wears (ids into the house's bag, st.accs)
+    wep: null, wepLeg: 0,   // v561 WP: the weapon it carries (an id into st.weps) and the legacy minimum the migration kept (03c)
     skills: null,   // v391 K: { strong: {id, src, of?}, ult: {...} }; null until saved (petSkills rolls it from the seed)
     fusedFrom: null, gen: 0, abOv: null,   // abilities inherited from fusion parents: { normal: {shot}, strong: {key, tier}, ult: {key, tier} }   // parents' names and generation when the pet came from a fusion
   };
@@ -76,7 +77,7 @@ function newState(name, genome) {
   const s = Object.assign(newPetFields(name, genome), {
     v: 4, hid: 'h' + t.toString(36), savedAt: t, lightsOff: false, gems: {}, coins: 300, pearls: 10, crystals: 0, fusionStones: 0, fuseRolls: 0, lastGiftDay: null, animas: { have: {}, eq: null, res: null, seen: {} },
     house: { rooms: [newRoom('living', 1), newRoom('shop', 2)], cur: 0, n: 2, name: '', paint: 'cream', roof: 'terracotta' }, inv: {}, themes: ['meadow'], pantry: {}, others: [],
-    cards: {}, accs: [], dun: { best: 0, runs: 0, kills: 0, boxes: 0, pity: 0, god: false, tab: 'world', seen: {}, grades: {} }, rift: { seals: {}, prog: {}, gates: {}, rlyeh: 0, ver: { belfry: 4, garden: 2, dunes: 3 /* v460 R3: Rift 03's eight-stage route; v462 R3b: nine (the Grub Mounds back) */, threshold: 3 /* v485 YC: Rift 12's nine stages (its three elemental dungeons); v487 YC: eight (the Funeral dropped) */, sepulchre: 2 /* v525 DO: Rift 04's ten stages (the Drowsing Orrery in place of the Hall in Two Ages and the Room That Remembers) */ }, bel: {} },   // v437 GR: (the Garden's nine-stage layout: 2)   // v394 B1: the Belfry's layout 4 (eight stages, three dungeons)   // (v391 B1: ver, a rift's stage-layout version (the Belfry rebuilt: 2); bel, the Belfry's small checkpoint numbers)
+    cards: {}, accs: [], weps: [], wepV: WEP_V, wpity: 0, dun: { best: 0, runs: 0, kills: 0, boxes: 0, pity: 0, god: false, tab: 'world', seen: {}, grades: {} }, rift: { seals: {}, prog: {}, gates: {}, rlyeh: 0, ver: { belfry: 4, garden: 2, dunes: 3 /* v460 R3: Rift 03's eight-stage route; v462 R3b: nine (the Grub Mounds back) */, threshold: 3 /* v485 YC: Rift 12's nine stages (its three elemental dungeons); v487 YC: eight (the Funeral dropped) */, sepulchre: 2 /* v525 DO: Rift 04's ten stages (the Drowsing Orrery in place of the Hall in Two Ages and the Room That Remembers) */ }, bel: {} },   // v437 GR: (the Garden's nine-stage layout: 2)   // v394 B1: the Belfry's layout 4 (eight stages, three dungeons)   // (v391 B1: ver, a rift's stage-layout version (the Belfry rebuilt: 2); bel, the Belfry's small checkpoint numbers)
     sound: true, retro: true, fast: false, fps: true, fpsV: 1 /* v438: the frame counter on for a new game too */, gq: 'auto', fpsD: false /* v439 SP: visual quality, the frame counter's details */, tips: {}, dev: false, unlockAll: false,
     skillsV: SKILLS_V,   // v391 K: a new game starts under the skills rules (no re-roll on its first load)
     welcome: 0, freeTen: 0, login: { m: '', n: 0, last: '', seen: '' },
@@ -147,7 +148,7 @@ function sanitizePet(o, v) {
   ['meals', 'pats', 'kicks', 'pops', 'catches', 'digs', 'baths', 'seeks'].forEach(k => { p[k] = num(o[k], 0, 0); });
   p.digWait = num(o.digWait, 0, 0, 24);
   if (o.tricks && typeof o.tricks === 'object') TRICKS.forEach(t => { const n = num(o.tricks[t.id], 0, 0, 999); if (n) p.tricks[t.id] = Math.floor(n); });
-  p.dlv = Math.floor(num(o.dlv, 1, 1, DLV_MAX)); p.dxp = Math.floor(num(o.dxp, 0, 0, 1e7)); p.deck = cleanDeck(o.deck); p.acc = cleanAccSlots(o.acc);
+  p.dlv = Math.floor(num(o.dlv, 1, 1, DLV_MAX)); p.dxp = Math.floor(num(o.dxp, 0, 0, 1e7)); p.deck = cleanDeck(o.deck); p.acc = cleanAccSlots(o.acc); p.wep = typeof o.wep === 'string' && /^w[a-z0-9]{4,12}$/.test(o.wep) ? o.wep : null; p.wepLeg = Math.round(num(o.wepLeg, 0, 0, 5) * 1000) / 1000;   /* v561 WP (linkWeps checks the link) */
   if (o.abOv && typeof o.abOv === 'object') { const ov = {}; ['normal', 'strong', 'ult'].forEach(k => { const v = o.abOv[k]; if (v && typeof v === 'object' && (typeof v.key === 'string' || typeof v.shot === 'string')) ov[k] = { key: typeof v.key === 'string' ? v.key.slice(0, 24) : undefined, shot: typeof v.shot === 'string' ? v.shot.slice(0, 16) : undefined, tier: Math.round(num(v.tier, 3, 3, 6)) }; }); p.abOv = Object.keys(ov).length ? ov : null; }
   if (Array.isArray(o.fusedFrom) && o.fusedFrom.length === 2 && o.fusedFrom.every(n => typeof n === 'string')) p.fusedFrom = o.fusedFrom.map(n => n.replace(/[<>]/g, '').slice(0, 14));
   p.gen = Math.floor(num(o.gen, 0, 0, 99));
@@ -171,6 +172,8 @@ function sanitize(o) {
   if (!o || typeof o !== 'object' || typeof o.name !== 'string' || !o.hatchedAt) return null;
   if (o.v !== 2 && o.v !== 3 && o.v !== 4) return migrateV1(o);
   const num = numOr;
+  // v561 WP: once, before anything reads it: each pet's old Ring Power kept as its weapon slot's legacy minimum, the rings' Power turned to HP (03c)
+  if (typeof migrateWeapons === 'function') try { o = JSON.parse(JSON.stringify(o)); migrateWeapons(o); } catch (e) {}
   const pet = sanitizePet(o, o.v);
   if (!pet) return null;
   const s = newState(pet.name, { dna: pet.dna, form: pet.forms[0] });
@@ -261,6 +264,10 @@ function sanitize(o) {
   // v391 K: pets' skills: re-rolled once for a save from before the new rules (and elemental moves taken out of decks), else kept
   s.skillsV = SKILLS_V; if (typeof migrateSkills === 'function') migrateSkills(s, o);
   s.accs = cleanAccs(o.accs); linkAccs(s);   // the accessory bag, and only pieces from it worn, each by one pet
+  // v561 WP: the weapon bag, each pet's one link, the weapon summon's own pity counter, what waits for room, the last pull (its retry guard) and the pull history
+  s.weps = cleanWeps(o.weps); s.wepOwed = cleanWeps(o.wepOwed).slice(0, 400); linkWeps(s); s.wepV = WEP_V; s.wpity = Math.floor(num(o.wpity, 0, 0, PITY_N)); s.wpPulls = Math.floor(num(o.wpPulls, 0, 0, 1e9));
+  s.wpLast = o.wpLast && typeof o.wpLast === 'object' && typeof o.wpLast.tx === 'string' && Array.isArray(o.wpLast.u) ? { tx: o.wpLast.tx.slice(0, 40), u: o.wpLast.u.filter(u => typeof u === 'string').slice(0, 10), sure: o.wpLast.sure ? 1 : 0 } : null;
+  s.wpHist = (Array.isArray(o.wpHist) ? o.wpHist : []).filter(h => h && WEP_BY_ID[h.d]).slice(-100).map(h => ({ d: h.d, m: WEP_MARKS[h.m] ? h.m : 'edge', at: Math.floor(num(h.at, 0, 0, 1e14)) }));
   // the party: up to three pets beside the one you play, each one you still have, none twice
   if (Array.isArray(o.party)) { const ok = new Set(s.others.map(p => p.uid)), seen2 = new Set(); s.party = o.party.filter(u => typeof u === 'string' && ok.has(u) && u !== s.uid && !seen2.has(u) && seen2.add(u)).slice(0, 3); }
   s.sound = o.sound !== false; s.retro = o.retro !== false; s.fast = !!o.fast; s.lowFx = !!o.lowFx; s.fps = o.fpsV ? !!o.fps : true; s.fpsV = 1; s.gq = ['high', 'balanced', 'perf'].includes(o.gq) ? o.gq : 'auto'; s.fpsD = !!o.fpsD; /* v439 SP */ /* v437 GR: the frame counter (Settings); v438: on by default, once, for every save (the user asked to see it; Settings turns it off) */ s.bellMute = !!o.bellMute; s.devMoves = !!o.devMoves; s.devFree = !!o.devFree;

@@ -1,0 +1,428 @@
+/* ---------- (v561 WP) the weapon in battle: DunWeapon.create(H) ----------
+   One runtime per dungeon (20b makes it; it follows whichever party member is played: only the played pet fights, the others wait
+   on the bench, so only its weapon exists on the field). It listens once to every committed normal attack (20b tryFire: one call per
+   action, with its id, the representative projectile's damage Sa = S x (1 + A), the interval T and the aim), advances the weapon's
+   four-step chain, schedules the swing as timed simulation events in game time (so a pause never eats the combo window), resolves
+   swept shapes against the legal enemies (line of sight from the pet, invulnerable and buried foes skipped, a multi-part boss struck
+   once), applies marks and the fifty signature traits, launches the Satellites' real heavy rounds, and draws: the 3D model on the GPU
+   (WEAPON_GL, 02fb; a plain 2D picture without WebGL), its trails and effects, and the four combo pips beside the portrait.
+   Damage (as the design's reference): a direct hit deals Sa x step coefficient x (1 + mark + direct trait bonus), through hitMon with
+   the pet's element and its normal crit rules (src 'weapon': no MP, never a normal-attack event); a secondary effect deals its
+   multiple of Sa, no crit, no traits, no lifesteal, no charge (wsec). Nothing attacks while merely orbiting.
+   Numbers: WEP_FAM / WEP_CFG (03c). H.test exposes the state to the tests. */
+const DunWeapon = (() => {
+  const TAU = Math.PI * 2, D2R = Math.PI / 180;
+  const hyp = Math.hypot, cl01 = u => (u < 0 ? 0 : u > 1 ? 1 : u), sm = u => { u = cl01(u); return u * u * (3 - 2 * u); }, lerp = (a, b, u) => a + (b - a) * u;
+  const angD = (a, b) => { let d = a - b; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
+  const easeO = u => 1 - (1 - cl01(u)) * (1 - cl01(u)), easeIO = u => { u = cl01(u); return u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u); };
+  let WID = 0;
+  const wid = m => m.__wid || (m.__wid = ++WID);
+
+  function create(H) {
+    const me = H.me, g = H.g, mons = H.mons, Wd = WEP_CFG.W;
+    const S = { w: null, d: null, F: null, pu: null, k: 0, cid: 0, ctx: null, lastT: -99, lastIv: 0.4, evs: [], fx: [], projs: [], seen: [], hide: false, fin: 0, blades: [], recov: 0,
+      stats: { normals: 0, steps: 0, hits: 0, cuts: 0, rounds: 0, wep: 0, trait: 0, sec: 0, byStep: [0, 0, 0, 0] }, log: null };
+    const rnd = () => Math.random();
+    /* ---------------- equipment ---------------- */
+    function equipFrom(p) {
+      const w = H.wep ? H.wep() : typeof wepOf === 'function' ? wepOf(p) : null, d = w ? WEP_BY_ID[w.d] : null;   // (H.wep: the training preview's fixed weapon)
+      if (S.w === w && S.pu === (p && p.uid)) return;
+      S.w = w; S.d = d; S.F = d ? WEP_FAM[d.f] : null; S.pu = p && p.uid; TR = (d && !H.noTraits && TRAITS[d.id]) || {}; resetChain('equip');   // (H.noTraits: the tests' plain chain)
+      S.blades = d ? (d.f === 'dd' ? [newBlade(0), newBlade(1)] : [newBlade(0)]) : [];
+      S.recov = 0;
+    }
+    function newBlade(i) { return { i, x: me.x, y: me.y, z: 0.5, yaw: 0, pitch: 0, roll: 0, glow: 0, mv: null, trail: [], open: 0, recoil: 0, aimA: 0, vx: 0, vy: 0 }; }
+    function resetChain(why) { S.k = 0; S.ctx = null; S.fin = 0; if (S.log) S.log.push(['reset', why, +g.t.toFixed(3)]); }
+    /* ---------------- helpers ---------------- */
+    const bossy = m => !!(m && (m.boss || m.fiend || (m.fobj && m.forward)));
+    function root(m) { const FD = H.fd && H.fd(); return m && m.fobj && m.forward && FD && FD.S && FD.S.m ? FD.S.m : m; }
+    const legal = m => m && !m.dead && !m.falling && !m.under && !(m.hp <= 0) && !(m.fobj && !m.forward);
+    const seeFrom = (x, y, m) => H.los(x, y, m.x, m.y) || hyp(m.x - x, m.y - y) < m.r + 0.6;
+    const bodyLen = () => Math.max(0.5, H.size());
+    function pickRoots(list) {   // one entry per real enemy (a boss's parts count once): the part itself if it is the body, else its nearest part
+      const by = new Map(); for (const e of list) { const r = root(e.m), k = wid(r); const o = by.get(k); if (!o || (e.m === r && o.m !== r) || (o.m !== r && e.m !== r && e.o < o.o)) by.set(k, Object.assign({}, e, { r })); }
+      return Array.from(by.values());
+    }
+    function inSector(px, py, a, half, R, from) {
+      const out = []; for (const m of mons) { if (!legal(m)) continue; const dx = m.x - px, dy = m.y - py, d = hyp(dx, dy); if (d > R + m.r) continue; const tol = d > 1e-3 ? Math.asin(Math.min(1, m.r / d)) : Math.PI, da = angD(Math.atan2(dy, dx), a);
+        if (d > m.r && Math.abs(da) > half + tol) continue; if (!seeFrom(from.x, from.y, m) && !seeFrom(px, py, m)) continue; out.push({ m, o: da, d }); }
+      return out; }
+    function inDisc(cx, cy, R, from) { const out = []; for (const m of mons) { if (!legal(m)) continue; const d = hyp(m.x - cx, m.y - cy); if (d > R + m.r) continue; if (from && !seeFrom(from.x, from.y, m) && !seeFrom(cx, cy, m)) continue; out.push({ m, o: d, d }); } return out; }
+    function inLane(x0, y0, a, len, w, from) { const ux = Math.cos(a), uy = Math.sin(a), out = []; for (const m of mons) { if (!legal(m)) continue; const dx = m.x - x0, dy = m.y - y0, t = dx * ux + dy * uy, q = Math.abs(-dx * uy + dy * ux); if (t < -m.r || t > len + m.r || q > w / 2 + m.r) continue; if (from && !seeFrom(from.x, from.y, m) && !seeFrom(x0 + ux * Math.max(0, Math.min(len, t)), y0 + uy * Math.max(0, Math.min(len, t)), m)) continue; out.push({ m, o: t, d: q }); } return out; }
+    /* order: the selected primary first when inside the shape, then contact order, then stable ids */
+    function order(list, prim) { const L = pickRoots(list); L.sort((p, q) => (q.r === prim ? 1 : 0) - (p.r === prim ? 1 : 0) || p.o - q.o || wid(p.r) - wid(q.r)); return L; }
+    /* how far the pet can see along an angle (walls stop thrusts and lanes) */
+    function wallLen(x, y, a, max) { const step = 0.15; for (let s = step; s <= max; s += step) if (H.solidAt(Math.floor(x + Math.cos(a) * s), Math.floor(y + Math.sin(a) * s))) return Math.max(0, s - step); return max; }
+    /* ---------------- damage ---------------- */
+    function markK(m, step) { const k = S.w && S.w.m, M = WEP_CFG.marks; return (k === 'edge' && step < 3 ? M.edge : 0) + (k === 'crown' && step === 3 ? M.crown : 0) + (k === 'hunt' && !bossy(m) ? M.hunt : 0) + (k === 'titan' && bossy(m) ? M.titan : 0); }
+    function direct(ctx, st, m, coef, sub, extra) {
+      const tb = (TR.bon ? TR.bon(ctx, st, m, sub) : 0) + (extra || 0), mk = markK(m, st.step), raw = st.Sa * coef * (1 + mk + tb);
+      const hp0 = m.hp, dealt = H.hitMon(m, raw, { el: st.el, src: 'weapon', wpn: 1 }) || 0;
+      S.stats.hits++; S.stats.byStep[st.step] += dealt; const part = raw > 0 ? dealt * (tb / (1 + mk + tb)) : 0; S.stats.wep += dealt - part; S.stats.trait += part;
+      if (S.log) S.log.push(['hit', st.step, sub | 0, wid(m), +raw.toFixed(3), +dealt.toFixed(3)]);
+      return { dealt, killed: !!(m.dead || m.hp <= 0) && hp0 > 0 };
+    }
+    function secondary(ctx, st, m, k, tag) {
+      if (!legal(m)) return 0; const raw = st.Sa * k, dealt = H.hitMon(m, raw, { el: st.el, src: 'weapon', wsec: 1, noCrit: true, noText: false }) || 0;
+      S.stats.sec += dealt; S.stats.trait += dealt; if (S.log) S.log.push(['sec', tag || '', wid(m), +raw.toFixed(3), +dealt.toFixed(3)]); return dealt;
+    }
+    /* ---------------- the timed events (game time) ---------------- */
+    const after = (dt, fn, keep) => S.evs.push({ t: g.t + Math.max(0, dt), fn, keep: !!keep });
+    /* ---------------- the normal attack ---------------- */
+    function onNormal(ev) {
+      if (!S.d || S.hide || me.dead || g.won) return;
+      if (ev.id != null) { if (S.seen.includes(ev.id)) return; S.seen.push(ev.id); if (S.seen.length > 16) S.seen.shift(); }
+      const T = Math.max(0.08, ev.T || 0.4), gap = g.t - S.lastT;
+      if (S.k > 0 && gap > Math.max(WEP_CFG.resetIv[0], WEP_CFG.resetIv[1] * S.lastIv)) resetChain('idle');
+      S.lastT = g.t; S.lastIv = T; S.stats.normals++;
+      const F = S.F, k = S.k;
+      // the chain: Broadsword, Spear, Satellite and the Daggers take a step every normal; the Claymore every other (shots 1, 3, 5, 7), recovering between
+      let step = -1;
+      if (F.every === 2) { const p = k % 8; if (p % 2 === 0) step = p / 2; else S.recov = g.t; }
+      else step = k % 4;
+      if (step === 0 || !S.ctx) S.ctx = newCtx();
+      S.k = k + 1; if ((F.every === 2 && S.k >= 8) || (F.every === 1 && S.k >= 4)) S.k = 0;   // (shot 5, or shot 9 for the Claymore, starts the next chain)
+      if (step < 0) { recovMove(T); return; }
+      const ctx = S.ctx, A = ev.A || {}, Sa = ev.Sa > 0 ? ev.Sa : 1;
+      const tgt = A.t && legal(A.t) && hyp(A.t.x - me.x, A.t.y - me.y) <= WEP_CFG.R + A.t.r ? A.t : null, a = A.a != null ? A.a : Math.atan2(me.ay || -1, me.ax || 0);   // (the normal's legal target, in reach; else its clamped aim point)
+      const Rr = WEP_CFG.R, aimD = tgt ? hyp(tgt.x - me.x, tgt.y - me.y) : Math.min(Rr * 0.5, 4);
+      const reach = wallLen(me.x, me.y, a, Math.max(0.5, aimD));
+      const pt = tgt ? { x: tgt.x, y: tgt.y } : { x: me.x + Math.cos(a) * reach, y: me.y + Math.sin(a) * reach };
+      const st = { step, Sa, el: ev.el, T, a, tgt, pt, t0: g.t, cid: ctx.id, hits: [], from: { x: me.x, y: me.y } };
+      ctx.steps[step] = st; S.stats.steps++;
+      if (TR.start) TR.start(ctx, st);
+      if (F.id === 'sa') { fireRound(ctx, st); return; }
+      if (F.id === 'dd') { F.at.forEach((f, sub) => { const tc = g.t + f * T; S.blades[sub].mv = moveFor(st, sub, tc); after(f * T, () => cut(ctx, st, sub)); }); return; }
+      const tc = g.t + F.at[0] * T; S.blades[0].mv = moveFor(st, 0, tc); after(F.at[0] * T, () => swing(ctx, st));
+    }
+    function newCtx() { S.cid++; return { id: S.cid, steps: [], cuts: [], t: {} }; }
+    /* the step's shape at contact (in tiles): a sector through the target, a full disc, or a lane down the aim line */
+    function shapeOf(ctx, st) {
+      const F = S.F, s = st.step, W = Wd;
+      const p = st.tgt && legal(st.tgt) && !(F.id === 'cl') ? { x: st.tgt.x, y: st.tgt.y } : st.pt;   // (the Claymore's point is locked at commitment: quick enemies can escape)
+      const dP = hyp(p.x - st.from.x, p.y - st.from.y), a = dP > 0.05 ? Math.atan2(p.y - st.from.y, p.x - st.from.x) : st.a;
+      let sh;
+      if (F.id === 'bs') sh = s < 3 ? { k: 'sec', half: 60 * D2R, R: 1.5 * W } : { k: 'disc', R: 1.8 * W };
+      else if (F.id === 'cl') sh = s < 3 ? { k: 'sec', half: 72.5 * D2R, R: 1.9 * W } : { k: 'disc', R: 2.2 * W };
+      else if (F.id === 'sp') sh = s % 2 === 0 ? { k: 'sec', half: 75 * D2R, R: 1.65 * W } : { k: 'lane', w: 0.8 * W, ext: (s === 1 ? 1 : 2) * W };
+      sh.cap = F.caps[s]; sh.p = p; sh.a = a; sh.dP = dP;
+      if (TR.shape) TR.shape(ctx, st, sh);
+      // a sector's pivot: a little back from the point toward the pet (a compact swing at close range)
+      if (sh.k === 'sec') { const back = Math.min(0.6 * W, dP * 0.5); sh.px = p.x - Math.cos(a) * back; sh.py = p.y - Math.sin(a) * back; sh.R += back; }
+      if (sh.k === 'lane') { const want = dP + sh.ext; sh.len = wallLen(st.from.x, st.from.y, a, want); }
+      return sh;
+    }
+    function collect(sh, st) {
+      if (sh.k === 'sec') return order(inSector(sh.px, sh.py, sh.a, sh.half, sh.R, st.from), st.tgt);
+      if (sh.k === 'disc') return order(inDisc(sh.p.x, sh.p.y, sh.R, st.from), st.tgt);
+      return order(inLane(st.from.x, st.from.y, sh.a, sh.len, sh.w, st.from), st.tgt);
+    }
+    function swing(ctx, st) {
+      if (!S.d) return;
+      const sh = shapeOf(ctx, st), coef = S.F.steps[st.step][1][0], L = collect(sh, st).slice(0, sh.cap);
+      st.sh = sh; st.hits = [];
+      L.forEach((e, i) => { const r = direct(ctx, st, e.m, coef, 0, TR.bonOrd ? TR.bonOrd(ctx, st, e.m, i) : 0); st.hits.push(e.r); if (i === 0) st.first = { x: e.m.x, y: e.m.y }; if (r.killed) st.kills = (st.kills || 0) + 1; });
+      swingFx(st, sh, L.length);
+      if (TR.after) TR.after(ctx, st);
+    }
+    /* a dagger cut: each blade one enemy, both preferring the same; the second rechecks and may redirect once within 1.5 W */
+    function cut(ctx, st, sub) {
+      if (!S.d) return;
+      const n = st.step * 2 + sub, coef = S.F.steps[st.step][1][sub]; let m = st.tgt && legal(st.tgt) ? st.tgt : null, extra = 0, redirect = false;
+      if (sub === 1) { const c0 = ctx.cuts[n - 1]; const first = c0 && c0.m; if (first && !legal(first)) { const rr = (TR.redirR ? TR.redirR(ctx, st, c0) : 1.5) * Wd, from = c0.at || st.pt; let best = null, bd = 1e9; for (const q of mons) { if (!legal(q) || q === first) continue; const d = hyp(q.x - from.x, q.y - from.y) - q.r; if (d < rr && d < bd && seeFrom(me.x, me.y, q)) { bd = d; best = q; } } m = best; redirect = !!best; if (redirect && TR.redirBon) extra += TR.redirBon(ctx, st, c0); } else if (first && legal(first)) m = first; }
+      if (!m) { // no aimed target: the nearest legal enemy within a short reach of the aim point
+        let best = null, bd = 1e9; for (const q of mons) { if (!legal(q)) continue; const d = hyp(q.x - st.pt.x, q.y - st.pt.y) - q.r; if (d < 0.9 * Wd && d < bd && seeFrom(me.x, me.y, q)) { bd = d; best = q; } } m = best; }
+      const rec = { n, m: m ? root(m) : null, at: m ? { x: m.x, y: m.y } : { x: st.pt.x, y: st.pt.y }, hit: false, killed: false, redirect };
+      if (m && hyp(m.x - st.from.x, m.y - st.from.y) - m.r <= WEP_CFG.R + 0.5) { const r = direct(ctx, st, m, coef, sub, extra); rec.hit = true; rec.killed = r.killed; S.stats.cuts++; }
+      ctx.cuts[n] = rec; if (rec.hit) st.hits.push(rec.m);
+      cutFx(st, sub, rec);
+      if (TR.cut) TR.cut(ctx, st, rec);
+      if (n === 7 && TR.after8) TR.after8(ctx, st);
+    }
+    /* ---------------- the Satellite's heavy round ---------------- */
+    function fireRound(ctx, st) {
+      const B = S.blades[0]; let ox = B.x, oy = B.y; if (H.solidAt(Math.floor(ox), Math.floor(oy))) { ox = me.x; oy = me.y; }   // (a muzzle inside cover fires from the pet instead: the safe spawn)
+      const a = st.tgt ? Math.atan2(st.tgt.y - oy, st.tgt.x - ox) : st.a, sp0 = H.shotSpeed(), reach = sp0 * 1.4, fast = TR.speedK ? TR.speedK(ctx, st) : 1, sp = sp0 * fast;
+      const pr = { ctx, st, x: ox, y: oy, x0: ox, y0: oy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 0.24 * Math.max(0.8, Math.min(1.25, H.size())), vis: 0.2 * 1.35, life: reach / sp, t: 0, trail: [], done: false };
+      S.projs.push(pr); S.stats.rounds++; B.recoil = 1; B.aimA = a; B.mv = { kind: 'recoil', t0: g.t, tc: g.t, t1: g.t + Math.max(0.25, st.T * 0.9), st };
+      if (st.step === 3) B.open = 1;
+      sfxBass(st.step === 3);
+    }
+    function roundTick(pr, dt) {
+      const n = Math.max(1, Math.ceil(hyp(pr.vx, pr.vy) * dt / 0.12));
+      for (let i = 0; i < n && !pr.done; i++) { const h = dt / n; pr.x += pr.vx * h; pr.y += pr.vy * h; pr.t += h;
+        if (H.solidAt(Math.floor(pr.x), Math.floor(pr.y))) { pr.done = true; H.sparks(pr.x, pr.y, H.elCol(pr.st.el), 6, 4); break; }
+        let hitM = null, bd = 1e9; for (const m of mons) { if (!legal(m)) continue; const d = hyp(m.x - pr.x, m.y - pr.y) - m.r; if (d < pr.r && d < bd) { bd = d; hitM = m; } }
+        if (hitM) { pr.done = true; roundHit(pr, hitM); }
+        if (pr.t >= pr.life) pr.done = true; }
+      pr.trail.push([pr.x, pr.y]); if (pr.trail.length > 8) pr.trail.shift();
+    }
+    function roundHit(pr, m) {
+      const ctx = pr.ctx, st = pr.st, coef = S.F.steps[st.step][1][0], trav = hyp(pr.x - pr.x0, pr.y - pr.y0);
+      const r = direct(ctx, st, m, coef, 0, TR.roundBon ? TR.roundBon(ctx, st, m, trav) : 0);
+      st.hits = [root(m)]; st.first = { x: m.x, y: m.y }; st.launch = { x: pr.x0, y: pr.y0 }; st.killed = r.killed; st.done = true;
+      H.boom ? H.boom(m.x, m.y, 0.5 + (st.step === 3 ? 0.5 : 0), H.elCol(st.el)) : H.sparks(m.x, m.y, H.elCol(st.el), 10, 6);
+      if (TR.after) TR.after(ctx, st);
+    }
+    /* ---------------- secondary effect builders (the traits use them) ---------------- */
+    const fxPush = o => { if (S.fx.length > 80) S.fx.shift(); S.fx.push(Object.assign({ t0: g.t }, o)); };
+    function secDisc(ctx, st, x, y, R, k, cap, tag, col) { const L = order(inDisc(x, y, R, null), null).slice(0, cap); L.forEach(e => secondary(ctx, st, e.m, k, tag)); fxPush({ kind: 'ring', x, y, R, life: 0.45, col: col || accent() }); return L.length; }
+    function secLane(ctx, st, x0, y0, x1, y1, w, k, cap, tag, col, incEnds) {
+      const L0 = hyp(x1 - x0, y1 - y0); let L;
+      if (L0 < 0.05) L = order(inDisc(x0, y0, w / 2, null), null);
+      else { const a = Math.atan2(y1 - y0, x1 - x0); L = order(inLane(x0, y0, a, L0, w, null), null); if (incEnds) { const have = new Set(L.map(e => e.r)); [[x0, y0], [x1, y1]].forEach(([x, y]) => inDisc(x, y, w / 2, null).forEach(e => { const r = root(e.m); if (!have.has(r)) { have.add(r); L.push({ m: e.m, r, o: hyp(e.m.x - x0, e.m.y - y0) }); } })); } }
+      L = L.slice(0, cap); L.forEach(e => secondary(ctx, st, e.m, k, tag)); fxPush({ kind: 'lane', x0, y0, x1, y1, w, life: 0.4, col: col || accent() }); return L.length;
+    }
+    function telegraph(x, y, R, life, col, kind) { fxPush({ kind: kind || 'warn', x, y, R, life, col: col || accent() }); }
+    const accent = () => (S.d && S.d.look.l) || '#FFFFFF';
+    /* ---------------- the fifty signatures ---------------- */
+    let TR = {};
+    const stepHit = (ctx, s) => ctx.steps[s] && ctx.steps[s].hits && ctx.steps[s].hits.length > 0;
+    const hitBy = (ctx, s, m) => !!(ctx.steps[s] && ctx.steps[s].hits && ctx.steps[s].hits.includes(root(m)));
+    const hpK = m => (m.maxhp > 0 ? m.hp / m.maxhp : 1);
+    const nearestOther = (x, y, R, skip) => { let best = null, bd = 1e9; for (const m of mons) { if (!legal(m) || (skip && skip.has(root(m)))) continue; const d = hyp(m.x - x, m.y - y) - m.r; if (d < R && d < bd) { bd = d; best = m; } } return best; };
+    const othersNear = (x, y, R, skip, n) => order(inDisc(x, y, R, null), null).filter(e => !skip || !skip.has(e.r)).slice(0, n).map(e => e.m);
+    const TRAITS = {
+      BS01: { bon: (c, st, m) => (st.step === 0 && hpK(m) > 0.8 ? 0.15 : 0) },
+      BS02: { shape: (c, st, sh) => { if (st.step === 3) sh.R *= 1.15; }, after: (c, st) => { if (st.step === 3) S.blades[0].bell = g.t; } },
+      BS03: { bon: (c, st, m) => (st.step === 2 && hitBy(c, 1, m) ? 0.2 : 0) },
+      BS04: { after: (c, st) => { if (st.step !== 3) return; const p = st.sh.p; c.t.fence = { x: p.x, y: p.y, R: Wd, until: g.t + 1.5, n: 0, hit: new Set(), st }; telegraph(p.x, p.y, Wd, 1.5, '#FF5A7A', 'thorns'); } },
+      BS05: { shape: (c, st, sh) => { if (st.step === 1 && c.steps[0] && c.steps[0].hits.length >= 2) { sh.half = 90 * D2R; c.t.wick = 1; } }, bon: (c, st) => (st.step === 1 && c.t.wick ? 0.15 : 0) },
+      BS06: { after: (c, st) => { if (st.step !== 3) return; const p = st.sh.p; fxPush({ kind: 'wave', x0: p.x, y0: p.y, x1: me.x, y1: me.y, life: 0.5, col: '#7CFFE6' }); secLane(c, st, p.x, p.y, me.x, me.y, Wd, 0.5, 4, 'undertow', '#7CFFE6', true); } },
+      BS07: { start: (c, st) => { if (st.step === 3) c.t.pet = [0, 1, 2].filter(s => stepHit(c, s)).length; }, shape: (c, st, sh) => { if (st.step === 3) sh.R *= 1 + 0.05 * (c.t.pet || 0); }, bon: (c, st) => (st.step === 3 ? 0.1 * (c.t.pet || 0) : 0), after: (c, st) => { if (st.step < 3 && st.hits.length) S.blades[0].petals = [0, 1, 2].filter(s => stepHit(c, s)).length; if (st.step === 3) S.blades[0].petals = 0; } },
+      BS08: { after: (c, st) => { if (st.step !== 3 || !(c.steps[2] && c.steps[2].hits.length === 1)) return; const p = st.sh.p, R = st.sh.R; telegraph(p.x, p.y, R, 0.25, '#BFE4FF'); after(0.25, () => { secDisc(c, st, p.x, p.y, R, 0.65, 3, 'royal', '#BFE4FF'); fxPush({ kind: 'mirror', x: p.x, y: p.y, R, life: 0.35 }); }); } },
+      BS09: { after: (c, st) => { if (st.step < 3) { if (st.first) (c.t.doors || (c.t.doors = []))[st.step] = { x: st.first.x, y: st.first.y }; return; } const p = st.sh.p; (c.t.doors || []).forEach((d, i) => { if (!d) return; after(0.05 * i, () => secLane(c, st, d.x, d.y, p.x, p.y, 0.8 * Wd, 0.4, 3, 'door', '#B48CFF', true)); }); } },
+      BS10: { after: (c, st) => { if (st.step !== 3 || !st.hits.length) return; S.blades[0].open = 1; const vs = st.hits.slice(); for (let i = 0; i < 7; i++) { const m = vs[i % vs.length]; after(0.12 + 0.05 * i, () => { if (legal(m)) { secondary(c, st, m, 0.18, 'feather'); fxPush({ kind: 'feather', x0: st.sh.p.x, y0: st.sh.p.y, m, life: 0.3 }); } }); } } },
+      CL01: { bon: (c, st) => (st.step === 0 ? 0.1 : 0) },
+      CL02: { shape: (c, st, sh) => { if (st.step === 3) sh.R *= 1.12; } },
+      CL03: { bon: (c, st, m) => (hpK(m) < 0.35 ? 0.1 : 0) },
+      CL04: { shape: (c, st, sh) => { if (st.step === 1) { sh.half = 100 * D2R; sh.cap += 2; } } },
+      CL05: { after: (c, st) => { if (st.step !== 2 || !st.hits.length || !st.first) return; const m = nearestOther(st.first.x, st.first.y, 2 * Wd, new Set([st.hits[0]])); if (m) { secondary(c, st, m, 0.65, 'spark'); fxPush({ kind: 'zap', x0: st.first.x, y0: st.first.y, x1: m.x, y1: m.y, life: 0.25, col: '#7AD0FF' }); } } },
+      CL06: { after: (c, st) => { if (st.step !== 3) return; const p = st.sh.p, R = st.sh.R; telegraph(p.x, p.y, R, 1.5, '#FF8A2A', 'molten'); [0.5, 1, 1.5].forEach(t => after(t, () => secDisc(c, st, p.x, p.y, R, 0.4, 5, 'caldera', '#FFB04A'))); } },
+      CL07: { after: (c, st) => { if (st.step < 3) { const R = c.t.runes || (c.t.runes = new Map()); st.hits.forEach(m => R.set(m, (R.get(m) || 0) + 1)); } }, bon: (c, st, m) => (st.step === 3 && c.t.runes ? 0.12 * (c.t.runes.get(root(m)) || 0) : 0) },
+      CL08: { start: (c, st) => { if (st.step === 3) c.t.verdict = null; }, shape: (c, st, sh) => { if (st.step === 3) { const P = st.tgt && legal(st.tgt) ? st.tgt : null; c.t.verdict = P && hpK(P) < 0.5 ? P : null; } }, after: (c, st) => { const P = c.t.verdict; if (st.step !== 3 || !P) return; const x = P.x, y = P.y; telegraph(x, y, Wd, 0.35, '#7ADFFF'); after(0.35, () => { const px = legal(P) ? P.x : x, py = legal(P) ? P.y : y; secDisc(c, st, px, py, Wd, 1.6, 3, 'verdict', '#7ADFFF'); fxPush({ kind: 'edge', x: px, y: py, life: 0.4 }); }); } },
+      CL09: { after: (c, st) => { if (st.step !== 3) return; const p = st.sh.p, R = st.sh.R; telegraph(p.x, p.y, R, 0.65, '#E8E6FF', 'moon'); after(0.65, () => { secDisc(c, st, p.x, p.y, R, 2.4, 6, 'moonfall', '#E8E6FF'); fxPush({ kind: 'moonfall', x: p.x, y: p.y, R, life: 0.5 }); H.shake && H.shake(5, 0.2); }); } },
+      CL10: { after: (c, st) => { if (st.step < 3) { if (st.hits.length) c.t.tolls = (c.t.tolls || 0) + 1; return; } const p = st.sh.p, n = Math.min(3, c.t.tolls || 0); [1.5, 2.2, 3].slice(0, n).forEach((r, i) => after(0.2 * (i + 1), () => { secDisc(c, st, p.x, p.y, r * Wd, 0.8, 5, 'toll', '#FFD88A'); try { H.sfx.chime(196 * (1 - i * 0.12), 0.5); } catch (e) {} })); } },
+      DD01: { bon: (c, st, m, sub) => (st.step === 0 && sub === 0 && hpK(m) >= 0.999 ? 0.25 : 0) },
+      DD02: { bon: (c, st, m, sub) => (st.step === 3 && sub === 1 && c.cuts[6] && c.cuts[6].hit && c.cuts[6].m === root(m) ? 0.2 : 0) },
+      DD03: { cut: (c, st, r) => { if (r.n === 3 && r.hit) c.t.ink = r.m; }, bon: (c, st, m, sub) => (st.step * 2 + sub >= 4 && c.t.ink && c.t.ink === root(m) ? 0.1 : 0) },
+      DD04: { redirR: (c, st, c0) => (c0 && c0.killed ? 3 : 1.5), redirBon: (c, st, c0) => (c0 && c0.killed ? 0.25 : 0) },
+      DD05: { cut: (c, st, r) => { if (r.n % 2 === 1 && r.hit) { const p = c.cuts[r.n - 1]; if (p && p.hit && p.m === r.m) { secondary(c, st, r.m, 0.07, 'kindle'); fxPush({ kind: 'sparks', x: r.at.x, y: r.at.y, life: 0.3, col: '#FFC85A' }); } } } },
+      DD06: { cut: (c, st, r) => { if (r.hit) { const B = c.t.beads || (c.t.beads = new Map()); B.set(r.m, (B.get(r.m) || 0) + 1); } }, after8: (c, st) => { const B = c.t.beads; if (!B) return; B.forEach((n, m) => { if (legal(m)) after(0.08, () => { if (legal(m)) secondary(c, st, m, 0.08 * n, 'beads'); fxPush({ kind: 'pop', x: m.x, y: m.y, n, life: 0.4, col: '#7AFF8A' }); }); }); } },
+      DD07: { bon: (c, st, m, sub) => { const n = st.step * 2 + sub; if (c.t.rush === n) { c.t.rush = -1; return 0.4; } return 0; }, cut: (c, st, r) => { if (r.killed && r.n < 7) c.t.rush = r.n + 1; } },
+      DD08: { cut: (c, st, r) => { if ((r.n === 3 || r.n === 7) && r.hit) { const o = nearestOther(r.at.x, r.at.y, 2 * Wd, new Set([r.m])); const m = o || r.m; after(0.18, () => { if (legal(m)) secondary(c, st, m, o ? 0.5 : 0.25, 'wisp'); }); fxPush({ kind: 'wisp', x0: r.at.x, y0: r.at.y, m, life: 0.2, col: '#FF8A3A' }); } } },
+      DD09: { after8: (c, st) => { const pts = c.cuts.filter(r => r && r.hit).map(r => ({ x: r.at.x, y: r.at.y, m: r.m })).reverse(); pts.forEach((p, i) => after(0.06 * (i + 1), () => { let m = p.m && legal(p.m) && hyp(p.m.x - p.x, p.m.y - p.y) < 0.9 * Wd + p.m.r ? p.m : null; if (!m) { const L = order(inDisc(p.x, p.y, 0.9 * Wd, null), null); m = L.length ? L[0].m : null; } if (m) secondary(c, st, m, 0.15, 'echo'); fxPush({ kind: 'echo', x: p.x, y: p.y, life: 0.3, col: '#FFE08A' }); })); } },
+      DD10: { cut: (c, st, r) => { if (!r.hit) return; const Hh = c.t.hearts || (c.t.hearts = { half: new Map(), done: [] }); if (r.n % 2 === 0) Hh.half.set(r.n, r.m); else { const m0 = Hh.half.get(r.n - 1); if (m0 && m0 === r.m && Hh.done.length < 4) Hh.done.push(r.m); } }, after8: (c, st) => { const Hh = c.t.hearts; if (!Hh) return; Hh.done.forEach((m, i) => after(0.08 * (i + 1), () => { if (!legal(m)) return; const x = m.x, y = m.y; secondary(c, st, m, 0.3, 'heart'); othersNear(x, y, Wd, new Set([m]), 2).forEach(o => secondary(c, st, o, 0.12, 'splash')); fxPush({ kind: 'heart', x, y, life: 0.45, col: '#FF5A9A' }); })); } },
+      SP01: { shape: (c, st, sh) => { if (st.step === 3) sh.ext += 0.75 * Wd; } },
+      SP02: { shape: (c, st, sh) => { if (st.step === 0) sh.half = 90 * D2R; } },
+      SP03: { shape: (c, st, sh) => { if (st.step === 1) { sh.w = 1.2 * Wd; sh.cap += 1; } } },
+      SP04: { bonOrd: (c, st, m, i) => ((st.step === 1 || st.step === 3) && i >= 1 ? 0.15 : 0) },
+      SP05: { bon: (c, st, m) => (st.step === 2 && hitBy(c, 1, m) ? 0.2 : 0) },
+      SP06: { after: (c, st) => { if ((st.step !== 1 && st.step !== 3) || !st.first) return; const p = st.first; telegraph(p.x, p.y, Wd, 0.25, '#FFC86A'); after(0.25, () => { secDisc(c, st, p.x, p.y, Wd, 0.3, 3, 'tooth', '#FFC86A'); fxPush({ kind: 'tooth', x: p.x, y: p.y, life: 0.35 }); }); } },
+      SP07: { after: (c, st) => { if (st.step !== 3) return; const a = st.sh.a, x1 = st.from.x + Math.cos(a) * st.sh.len, y1 = st.from.y + Math.sin(a) * st.sh.len; after(0.12, () => { const L = order(inLane(st.from.x, st.from.y, a, st.sh.len, Wd, null), null).slice(0, 5); L.forEach(e => { secondary(c, st, e.m, 0.55, 'tether'); if (!bossy(e.m) && !e.m.still) { const d = hyp(e.m.x - me.x, e.m.y - me.y) || 1; e.m.kbx = (e.m.kbx || 0) - (e.m.x - me.x) / d * 3; e.m.kby = (e.m.kby || 0) - (e.m.y - me.y) / d * 3; } }); fxPush({ kind: 'tether', x0: x1, y0: y1, x1: me.x, y1: me.y, life: 0.5, col: '#6AFFC0' }); }); } },
+      SP08: { after: (c, st) => { if (st.step === 0 || st.step === 2) { if (st.first) (c.t.buds || (c.t.buds = [])).push({ x: st.first.x, y: st.first.y }); return; } if (st.step !== 3) return; (c.t.buds || []).forEach((b, i) => after(0.08 * (i + 1), () => { secDisc(c, st, b.x, b.y, 1.6 * Wd, 0.35, 4, 'bloom', '#FFA8D0'); fxPush({ kind: 'bloom', x: b.x, y: b.y, life: 0.5 }); })); } },
+      SP09: { after: (c, st) => { if (st.step !== 3 || !st.first) return; const p = st.first, a = st.sh.a, Lh = 3 * Wd; [a, a + Math.PI / 2].forEach((b, i) => after(0.1 + 0.05 * i, () => secLane(c, st, p.x - Math.cos(b) * Lh, p.y - Math.sin(b) * Lh, p.x + Math.cos(b) * Lh, p.y + Math.sin(b) * Lh, 0.9 * Wd, 0.55, 5, 'horizon', '#8AFFB0'))); fxPush({ kind: 'compass', x: p.x, y: p.y, a, life: 0.5 }); } },
+      SP10: { after: (c, st) => { if (st.step === 1 && st.hits.length) { c.t.star = st.hits[0]; return; } if (st.step !== 3) return; const M = c.t.star, p = st.first || st.sh.p; if (!M || !legal(M) || hyp(M.x - me.x, M.y - me.y) > WEP_CFG.R + M.r || !H.los(me.x, me.y, M.x, M.y)) return; after(0.12, () => { if (!legal(M)) return; secLane(c, st, p.x, p.y, M.x, M.y, Wd, 1.2, 4, 'truenorth', '#C8D8FF', true); }); } },
+      SA01: { speedK: (c, st) => (st.step === 0 ? 1.25 : 1) },
+      SA02: { after: (c, st) => { if (st.step !== 3 || !st.first) return; othersNear(st.first.x, st.first.y, Wd, new Set(st.hits), 2).forEach(m => secondary(c, st, m, 0.15, 'pop')); fxPush({ kind: 'ring', x: st.first.x, y: st.first.y, R: Wd, life: 0.35, col: '#BFE8FF' }); } },
+      SA03: { bon: (c, st, m) => { if (st.step !== 2) return 0; const a = c.steps[0], b = c.steps[1]; return a && b && a.done && b.done && a.hits[0] && a.hits[0] === b.hits[0] && a.hits[0] === root(m) ? 0.2 : 0; } },
+      SA04: { after: (c, st) => { if (st.step !== 3 || !st.first) return; const m = nearestOther(st.first.x, st.first.y, 2 * Wd, new Set(st.hits)); if (m) { secondary(c, st, m, 0.4, 'fork'); fxPush({ kind: 'zap', x0: st.first.x, y0: st.first.y, x1: m.x, y1: m.y, life: 0.25, col: '#C89AFF' }); } } },
+      SA05: { roundBon: (c, st, m, trav) => (trav >= 0.65 * WEP_CFG.R ? 0.08 : 0) },
+      SA06: { after: (c, st) => { if (st.step !== 3 || !st.first) return; const p = st.first; telegraph(p.x, p.y, 1.75 * Wd, 0.4, '#6AFFF0'); after(0.4, () => secDisc(c, st, p.x, p.y, 1.75 * Wd, 0.55, 4, 'depth', '#6AFFF0')); } },
+      SA07: { after: (c, st) => { if (st.step < 3 && st.hits.length) { c.t.pist = (c.t.pist || 0) + 1; S.blades[0].pist = c.t.pist; } if (st.step === 3) S.blades[0].pist = 0; }, roundBon: (c, st) => (st.step === 3 ? 0.14 * Math.min(3, c.t.pist || 0) : 0) },
+      SA08: { after: (c, st) => { if ((st.step !== 1 && st.step !== 3) || !st.first) return; const os = othersNear(st.first.x, st.first.y, 2.5 * Wd, new Set(st.hits), 2); if (os.length) os.forEach(m => { secondary(c, st, m, 0.3, 'parallax'); fxPush({ kind: 'ray', x0: st.first.x, y0: st.first.y, x1: m.x, y1: m.y, life: 0.25, col: '#FFE6A8' }); }); else if (st.hits[0] && legal(st.hits[0])) { secondary(c, st, st.hits[0], 0.25, 'focus'); fxPush({ kind: 'ring', x: st.first.x, y: st.first.y, R: 0.4 * Wd, life: 0.3, col: '#FFE6A8' }); } } },
+      SA09: { after: (c, st) => { if (st.step !== 3 || !st.first || !st.launch) return; const l = st.launch, p = st.first, a = Math.atan2(p.y - l.y, p.x - l.x), len = Math.min(wallLen(l.x, l.y, a, hyp(p.x - l.x, p.y - l.y) + Wd), WEP_CFG.R * 1.5); const L = order(inLane(l.x, l.y, a, len, Wd, null), null), have = new Set(L.map(e => e.r)); if (st.hits[0] && legal(st.hits[0]) && !have.has(st.hits[0])) L.unshift({ m: st.hits[0], r: st.hits[0], o: 0 }); L.slice(0, 5).forEach(e => secondary(c, st, e.m, 1.05, 'totality')); fxPush({ kind: 'beam', x0: l.x, y0: l.y, x1: l.x + Math.cos(a) * len, y1: l.y + Math.sin(a) * len, w: Wd, life: 0.45, col: '#FFC86A' }); } },
+      SA10: { after: (c, st) => { if (st.step < 3 && st.hits.length) { c.t.stars = Math.min(3, (c.t.stars || 0) + 1); S.blades[0].stars = c.t.stars; return; } if (st.step !== 3) return; const n = c.t.stars || 0; S.blades[0].stars = 0; if (!n || !st.first) return; const prim = st.hits[0], used = new Set(); for (let i = 0; i < n; i++) { let m = null; for (const e of order(inDisc(st.first.x, st.first.y, 3 * Wd, null), null)) { if (e.r !== prim && !used.has(e.r)) { m = e.m; used.add(e.r); break; } } if (!m) m = prim; const mm = m; after(0.15 + 0.08 * i, () => { if (legal(mm)) { secondary(c, st, mm, 0.4, 'star'); fxPush({ kind: 'star', x0: st.first.x, y0: st.first.y - 1, m: mm, life: 0.3, col: '#D0B8FF' }); } }); } } },
+    };
+    /* ---------------- motion: the orbit and the moves ---------------- */
+    function orbitPose(B, t, out) {
+      const L = bodyLen(), F = S.F, cl = F && F.id === 'cl', r = WEP_CFG.orbit.r * 0.5 * L * (cl ? 1.3 : 1) + (F ? F.len * L * 0.18 : 0), per = WEP_CFG.orbit.period, tilt = WEP_CFG.orbit.tilt * D2R;
+      const a = t / per * TAU + (B.i ? Math.PI : 0);
+      let x = Math.cos(a) * r, y = Math.sin(a) * r * 0.9;
+      const front = Math.max(0, Math.sin(a)); x *= 1 + 0.18 * front; y *= 1 + 0.12 * front;   // (eases out round the face)
+      const zc = L * 0.55 + (cl ? 0.12 * L : 0);
+      out.x = me.x + x; out.y = me.y + y; out.z = zc + Math.sin(a) * r * Math.sin(tilt) + Math.sin(t * 2.1 + B.i) * 0.04 * L;
+      // tangent to the orbit, banking into the turn, the tip trailing; a Satellite stays upright and aims
+      const tan = a + Math.PI / 2;
+      out.yaw = tan - 0.35; out.pitch = cl ? -0.35 : -0.15; out.roll = 0.5 + 0.15 * Math.sin(t * 1.7);
+      if (F && F.id === 'sp') { out.pitch = -0.08; out.roll = 0.2; }
+      if (F && F.id === 'sa') { out.yaw = B.aimA || 0; out.pitch = 0; out.roll = 0; }
+      return out;
+    }
+    function moveFor(st, sub, tc) {
+      const F = S.F, s = st.step; let kind;
+      if (F.id === 'bs') kind = ['arcL', 'arcR', 'rise', 'wheel'][s];
+      else if (F.id === 'cl') kind = ['chop', 'cleave', 'heave', 'ground'][s];
+      else if (F.id === 'sp') kind = ['sweepL', 'thrust', 'sweepR', 'lunge'][s];
+      else if (F.id === 'dd') kind = 'dcut';
+      const lead = Math.min(0.14, (tc - g.t) * 0.55), follow = F.id === 'cl' ? 0.16 : 0.1;
+      return { kind, sub, st, t0: g.t, ta: tc - lead, tc, tb: tc + follow, t1: tc + follow + Math.max(0.22, st.T * 0.8), from: null };
+    }
+    function recovMove(T) { const B = S.blades[0]; if (!B) return; B.mv = { kind: 'recover', t0: g.t, ta: g.t, tc: g.t, tb: g.t, t1: g.t + Math.max(0.3, T * 0.9), from: null }; }
+    const tmpO = {}, tmpS = {};
+    function swingPose(mv, B, u, out) {
+      const st = mv.st, F = S.F, L = bodyLen(), len = F.len * L, s = st.step, p = st.tgt && legal(st.tgt) && F.id !== 'cl' ? st.tgt : st.pt;
+      const dx = p.x - st.from.x, dy = p.y - st.from.y, d = hyp(dx, dy), a = d > 0.05 ? Math.atan2(dy, dx) : st.a, W = Wd;
+      const k = mv.kind, side = s % 2 === 0 ? 1 : -1;
+      if (k === 'arcL' || k === 'arcR' || k === 'sweepL' || k === 'sweepR' || k === 'rise' || k === 'chop' || k === 'cleave' || k === 'heave') {
+        const half = (k.startsWith('sweep') ? 75 : k === 'chop' || k === 'cleave' || k === 'heave' ? 72 : 60) * D2R, dir = k === 'arcL' || k === 'sweepL' || k === 'chop' ? 1 : k === 'arcR' || k === 'sweepR' || k === 'cleave' ? -1 : 1;
+        const back = Math.min(0.6 * W, d * 0.5), px = p.x - Math.cos(a) * back, py = p.y - Math.sin(a) * back, th = a + dir * (-half + 2 * half * u);
+        const rr = Math.max(0.25, Math.min(len * 0.55, 0.9));
+        out.x = px + Math.cos(th) * rr * 0.4; out.y = py + Math.sin(th) * rr * 0.4; out.yaw = th; out.roll = dir > 0 ? 0.35 : -0.35;
+        out.z = k.startsWith('sweep') ? L * 0.18 : k === 'rise' ? lerp(L * 0.15, L * 0.9, u) : k === 'heave' ? lerp(L * 0.1, L * 0.95, u) : L * 0.4;
+        out.pitch = k === 'rise' || k === 'heave' ? lerp(-0.6, 0.9, u) : k === 'chop' || k === 'cleave' ? lerp(0.5, -0.35, u) : -0.1;
+        return out; }
+      if (k === 'wheel') { const th = a + Math.PI + TAU * u, rr = 0.75 * 1.8 * W * 0.6; out.x = p.x + Math.cos(th) * rr; out.y = p.y + Math.sin(th) * rr * 0.9; out.z = L * 0.35; out.yaw = th + Math.PI / 2; out.pitch = 0.1; out.roll = 0.35; return out; }
+      if (k === 'ground') { const up = u < 0.45 ? easeO(u / 0.45) : 1 - easeIO((u - 0.45) / 0.55); out.x = p.x - Math.cos(a) * len * 0.35; out.y = p.y - Math.sin(a) * len * 0.35; out.z = L * (0.15 + 1.1 * up); out.yaw = a; out.pitch = lerp(-0.5, 1.35, up); out.roll = 0; return out; }
+      if (k === 'thrust' || k === 'lunge') { const ext = (k === 'lunge' ? 2 : 1) * W, pull = u < 0.35 ? -0.6 * sm(u / 0.35) : -0.6 + (0.6 + ext / Math.max(0.3, len)) * easeO((u - 0.35) / 0.65), base = Math.max(0, d - len * 0.85) + pull * len * 0.5;
+        out.x = st.from.x + Math.cos(a) * base; out.y = st.from.y + Math.sin(a) * base; out.z = L * 0.32; out.yaw = a; out.pitch = 0; out.roll = (k === 'lunge' ? Math.sin(u * Math.PI) * 0.8 : 0) + 0.2; return out; }
+      if (k === 'dcut') { const sub = mv.sub, sg = (sub === 0 ? 1 : -1) * (s === 1 ? -1 : 1), across = (u - 0.5) * 2, perp = a + Math.PI / 2 * sg, rr = 0.55 * W;
+        out.x = p.x + Math.cos(perp) * across * rr - Math.cos(a) * 0.2; out.y = p.y + Math.sin(perp) * across * rr - Math.sin(a) * 0.2; out.z = s === 2 ? lerp(L * 0.1, L * 0.7, u) : L * 0.35; out.yaw = a + (s === 3 ? sg * 0.8 : 0) - sg * 0.6 * across; out.pitch = s === 2 ? 0.7 : 0; out.roll = sg * 0.45; return out; }
+      return orbitPose(B, g.t, out);
+    }
+    function poseBlade(B) {
+      const t = g.t, orb = orbitPose(B, t, tmpO), mv = B.mv;
+      let P = orb;
+      if (mv && mv.kind !== 'recoil' && mv.kind !== 'recover') {
+        if (t >= mv.t1) B.mv = null;
+        else {
+          if (!mv.from) mv.from = { x: B.x, y: B.y, z: B.z, yaw: B.yaw, pitch: B.pitch, roll: B.roll };
+          if (t < mv.ta) { const u = easeO((t - mv.t0) / Math.max(0.01, mv.ta - mv.t0)), s0 = swingPose(mv, B, 0, tmpS); P = blendPose(mv.from, s0, u); }
+          else if (t < mv.tb) { const u = (t - mv.ta) / Math.max(0.01, mv.tb - mv.ta); P = swingPose(mv, B, cl01(u), tmpS); }
+          else { const u = easeIO((t - mv.tb) / Math.max(0.01, mv.t1 - mv.tb)), s1 = Object.assign({}, swingPose(mv, B, 1, tmpS)); P = blendPose(s1, orb, u); }
+        }
+      } else if (mv && mv.kind === 'recover') { const u = (t - mv.t0) / Math.max(0.01, mv.t1 - mv.t0); if (u >= 1) B.mv = null; else { P = Object.assign({}, orb); P.z += Math.sin(u * Math.PI) * 0.25 * bodyLen(); P.pitch += Math.sin(u * Math.PI) * 0.6; } }
+      else if (mv && mv.kind === 'recoil') { if (t >= mv.t1) B.mv = null; }
+      const px = B.x, py = B.y;
+      B.x = P.x; B.y = P.y; B.z = P.z; B.yaw = P.yaw; B.pitch = P.pitch; B.roll = P.roll;
+      B.vx = B.x - px; B.vy = B.y - py;
+      B.recoil = Math.max(0, B.recoil - 0.06); B.open = Math.max(0, B.open - 0.012);
+      const moving = B.mv && B.mv.kind !== 'recoil' && B.mv.kind !== 'recover' && t >= B.mv.ta && t <= B.mv.tb + 0.05;
+      if (moving || (B.trail.length && hyp(B.vx, B.vy) > 0.02)) { B.trail.push({ x: B.x, y: B.y, z: B.z, yaw: B.yaw, pitch: B.pitch, t }); if (B.trail.length > 14) B.trail.shift(); }
+      while (B.trail.length && t - B.trail[0].t > 0.16) B.trail.shift();
+    }
+    function blendPose(a, b, u) { const o = {}; o.x = lerp(a.x, b.x, u); o.y = lerp(a.y, b.y, u); o.z = lerp(a.z, b.z, u); o.yaw = a.yaw + angD(b.yaw, a.yaw) * u; o.pitch = lerp(a.pitch, b.pitch, u); o.roll = a.roll + angD(b.roll, a.roll) * u; return o; }
+    /* ---------------- sounds ---------------- */
+    function sfxSwing(fin) { const F = S.F, s = H.sfx; if (!s) return; try {
+      if (F.id === 'bs') { s.hiss(0.09, 0.12, 2600); if (fin) { s.note(1318, 0.35, 'triangle', 0.12); s.note(1975, 0.3, 'sine', 0.07, 0, 0.02); } else s.note(1568, 0.12, 'triangle', 0.06, 0, 0.04); }
+      else if (F.id === 'cl') { s.hiss(0.16, 0.12, 700); s.note(110, 0.18, 'sine', 0.28, 70); if (fin) { s.chime(131, 0.6); s.note(98, 0.6, 'sine', 0.2); } }
+      else if (F.id === 'sp') { s.note(1900, 0.12, 'sine', 0.05, 2600); if (fin) s.note(2400, 0.05, 'square', 0.06, 0, 0.08); }
+    } catch (e) {} }
+    function sfxTick() { try { H.sfx.note(2600 + rnd() * 400, 0.035, 'square', 0.05); } catch (e) {} }
+    function sfxBass(fin) { try { H.sfx.note(fin ? 62 : 74, 0.16, 'sine', 0.3, 48); if (fin) H.sfx.note(220, 0.2, 'triangle', 0.08); } catch (e) {} }
+    /* ---------------- effects of the swings ---------------- */
+    function swingFx(st, sh, n) {
+      const col = H.elCol(st.el), fin = st.step === 3;
+      if (sh.k === 'sec') fxPush({ kind: 'arc', x: sh.px, y: sh.py, a: sh.a, half: sh.half, R: sh.R, life: 0.22, col, w: S.F.id === 'cl' ? 1.6 : 1, dir: st.step % 2 ? -1 : 1 });
+      else if (sh.k === 'disc') fxPush({ kind: S.F.id === 'cl' ? 'quake' : 'wheel', x: sh.p.x, y: sh.p.y, R: sh.R, life: S.F.id === 'cl' ? 0.45 : 0.3, col });
+      else fxPush({ kind: 'thrust', x0: st.from.x, y0: st.from.y, a: sh.a, len: sh.len, w: sh.w, life: 0.2, col });
+      if (S.F.id === 'cl' && fin) { H.shake && H.shake(4, 0.15); for (let i = 0; i < 8; i++) { const a = rnd() * TAU, v = 2 + rnd() * 3; H.part && H.part({ kind: 'chip', x: sh.p.x, y: sh.p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 2, g: 9, life: 0.5, max: 0.5, size: 2 + rnd() * 2, color: '#B8A890' }); } }
+      sfxSwing(fin);
+    }
+    function cutFx(st, sub, rec) { const col = H.elCol(st.el); fxPush({ kind: 'cut', x: rec.at.x, y: rec.at.y, a: st.a + (sub ? -0.7 : 0.7) * (st.step === 1 ? -1 : 1), life: 0.16, col, x2: st.step === 3 }); sfxTick(); }
+    /* ---------------- update ---------------- */
+    function update(dt) {
+      const p = H.pet(); equipFrom(p);
+      const hide = !S.d || H.vehOn() || me.dead || !!g.exitIn;
+      if (hide && !S.hide && S.d) resetChain(H.vehOn() ? 'form' : 'hidden');
+      S.hide = hide;
+      if (g.won && S.k) resetChain('won');
+      // events (committed ones finish under their snapshot; teardown clears them)
+      if (S.evs.length) { const now = g.t, due = []; for (let i = S.evs.length - 1; i >= 0; i--) if (S.evs[i].t <= now) due.push(S.evs.splice(i, 1)[0]); due.sort((a, b) => a.t - b.t); for (const e of due) { try { e.fn(); } catch (err) { try { console.warn('weapon event', err); } catch (e2) {} } } }
+      for (const pr of S.projs) roundTick(pr, dt);
+      for (let i = S.projs.length - 1; i >= 0; i--) if (S.projs[i].done) S.projs.splice(i, 1);
+      // Rose Fence's thorn circle: the first three enemies touching it, once each
+      const cx = S.ctx; [cx].concat(S.fenceCtx || []).forEach(c => { const f = c && c.t.fence; if (!f || g.t > f.until || f.n >= 3) return; for (const m of mons) { if (f.n >= 3) break; if (!legal(m) || f.hit.has(root(m))) continue; if (hyp(m.x - f.x, m.y - f.y) < f.R + m.r) { f.hit.add(root(m)); f.n++; secondary(c, f.st, m, 0.2, 'thorn'); } } });
+      // (the fence outlives its chain: keep that chain's context while it stands)
+      if (S.ctx && S.ctx.t.fence && !(S.fenceCtx || []).includes(S.ctx)) S.fenceCtx = (S.fenceCtx || []).concat([S.ctx]).slice(-3);
+      if (S.fenceCtx) S.fenceCtx = S.fenceCtx.filter(c => c.t.fence && g.t <= c.t.fence.until);
+      for (let i = S.fx.length - 1; i >= 0; i--) if (g.t - S.fx[i].t0 > S.fx[i].life) S.fx.splice(i, 1);
+      for (const B of S.blades) poseBlade(B);
+      // the finisher ready: the weapon brightens
+      const want = S.d && S.F && ((S.F.every === 1 && S.k === 3) || (S.F.every === 2 && S.k === 6)) ? 1 : 0;
+      for (const B of S.blades) B.glow += (want - B.glow) * Math.min(1, dt * 8);
+    }
+    /* ---------------- drawing ---------------- */
+    const SE = 0.55;
+    function ents() { if (!S.d || S.hide) return []; return S.blades.map(B => [B.y + (B.z > 0 ? 0.02 : 0), B]); }
+    function bladeItem(B) {
+      const T = H.Tz(), X = H.sx(B.x), Y = H.sy(B.y), L = bodyLen() * S.F.len * (S.F.id === 'dd' ? 1.25 : S.F.id === 'sa' ? 1.45 : 1);   // (the Daggers' and the Satellite's pictures a little larger: readable at play size)
+      return { def: S.d, w: S.w, rank: S.w ? S.w.k | 0 : 0, X, Y, z: B.z, yaw: B.yaw, pitch: B.pitch, roll: B.roll, len: L, glow: B.glow, open: B.open, recoil: B.recoil, k: T, t: g.t, sub: B.i, petals: B.petals || 0, pist: B.pist || 0, stars: B.stars || 0, bell: B.bell ? Math.max(0, 1 - (g.t - B.bell) / 0.8) : 0 };
+    }
+    function drawEnt(c, B) {
+      if (!S.d) return;
+      drawTrail(c, B);
+      const it = bladeItem(B);
+      if (!(typeof WEAPON_GL !== 'undefined' && WEAPON_GL.draw(c, [it]))) draw2D(c, it);
+    }
+    function drawTrail(c, B) {
+      if (B.trail.length < 2 || st && st.lowFx) return;
+      const T = H.Tz(), col = S.d.look.l || '#FFFFFF', L = bodyLen() * S.F.len, CE = 0.835, rk = S.w ? S.w.k | 0 : 0, rf = rk >= 10 ? 1.35 : 1;   // (+10: the trail refined)
+      c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+      const n = B.trail.length, tip = q => [H.sx(q.x + Math.cos(q.yaw) * Math.cos(q.pitch) * L * 0.8), H.sy(q.y + Math.sin(q.yaw) * Math.cos(q.pitch) * L * 0.8) - (q.z + Math.sin(q.pitch) * L * 0.8) * T * CE];
+      for (let i = 1; i < n; i++) { const a = B.trail[i - 1], b = B.trail[i], u = i / n, p0 = tip(a), p1 = tip(b); c.strokeStyle = col; c.globalAlpha = Math.min(0.85, 0.5 * u * (S.d.s >= 5 ? 1 : 0.6) * rf); c.lineWidth = Math.max(1, T * (S.d.s >= 5 ? 0.16 : 0.09) * u * rf); c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.stroke(); }
+      c.restore();
+    }
+    /* the plain 2D picture (no WebGL): the blade as a tapered shape from its grip to its tip, the guard across, the palette's colours */
+    function draw2D(c, it) {
+      const T = it.k, CE = 0.835, d = it.def, Lk = d.look, f = d.f, L = it.len;
+      const cy = Math.cos(it.yaw), sy = Math.sin(it.yaw), cp = Math.cos(it.pitch), spt = Math.sin(it.pitch);
+      const P = s => [it.X + cy * cp * L * s * T, it.Y + sy * cp * L * s * T * SE - (it.z + spt * L * s) * T * CE];
+      c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+      if (f === 'sa') { const [x, y] = P(0), r = Math.max(4, L * T * 0.5); c.fillStyle = Lk.b; c.strokeStyle = '#2B2433'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.stroke(); c.strokeStyle = Lk.g; c.lineWidth = 2.5; c.beginPath(); c.ellipse(x, y, r * 1.3, r * 0.45, -0.3, 0, TAU); c.stroke(); c.fillStyle = Lk.a; c.beginPath(); c.arc(x + Math.cos(it.yaw) * r * 0.45, y + Math.sin(it.yaw) * r * 0.3, r * 0.32, 0, TAU); c.fill(); if (it.glow > 0.1) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = it.glow * 0.5; c.fillStyle = Lk.l; c.beginPath(); c.arc(x, y, r * 1.5, 0, TAU); c.fill(); } c.restore(); return; }
+      const g0 = f === 'sp' ? -0.45 : -0.18, [hx, hy] = P(g0), [gx, gy] = P(0), [tx, ty] = P(f === 'sp' ? 0.55 : 1), wdt = Math.max(3, T * L * (f === 'cl' ? 0.24 : f === 'dd' ? 0.16 : f === 'sp' ? 0.06 : 0.17));
+      const ax = tx - gx, ay = ty - gy, al = hyp(ax, ay) || 1, nx = -ay / al, ny = ax / al;
+      c.strokeStyle = '#2B2433'; c.lineWidth = Math.max(2, wdt * 0.5); c.beginPath(); c.moveTo(hx, hy); c.lineTo(gx, gy); c.stroke(); c.strokeStyle = Lk.h; c.lineWidth = Math.max(1.2, wdt * 0.32); c.stroke();
+      const blade = it.sub === 1 && Lk.b2 ? Lk.b2 : Lk.b;
+      if (f === 'sp') { const [sx0, sy0] = P(-0.45), [hx2, hy2] = P(0.45); c.strokeStyle = '#2B2433'; c.lineWidth = Math.max(2, wdt); c.beginPath(); c.moveTo(sx0, sy0); c.lineTo(hx2, hy2); c.stroke(); c.strokeStyle = Lk.h; c.lineWidth = Math.max(1.2, wdt * 0.6); c.stroke(); const [px, py] = P(0.45); const hw = wdt * 1.8; c.fillStyle = blade; c.strokeStyle = '#2B2433'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(px + nx * hw, py + ny * hw); c.lineTo(tx + (tx - px) * 0.0, ty); c.lineTo(px - nx * hw, py - ny * hw); c.closePath(); c.fill(); c.stroke(); }
+      else { c.fillStyle = blade; c.strokeStyle = '#2B2433'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(gx + nx * wdt, gy + ny * wdt); c.lineTo(lerp(gx, tx, 0.82) + nx * wdt * 0.9, lerp(gy, ty, 0.82) + ny * wdt * 0.9); c.lineTo(tx, ty); c.lineTo(lerp(gx, tx, 0.82) - nx * wdt * 0.9, lerp(gy, ty, 0.82) - ny * wdt * 0.9); c.lineTo(gx - nx * wdt, gy - ny * wdt); c.closePath(); c.fill(); c.stroke();
+        c.strokeStyle = Lk.e; c.globalAlpha = 0.7; c.lineWidth = 1; c.beginPath(); c.moveTo(gx + nx * wdt * 0.2, gy + ny * wdt * 0.2); c.lineTo(tx, ty); c.stroke(); c.globalAlpha = 1; }
+      const gw = wdt * (f === 'cl' ? 2.1 : 1.9); c.strokeStyle = '#2B2433'; c.lineWidth = Math.max(3, wdt * 0.6); c.beginPath(); c.moveTo(gx + nx * gw, gy + ny * gw); c.lineTo(gx - nx * gw, gy - ny * gw); c.stroke(); c.strokeStyle = Lk.g; c.lineWidth = Math.max(1.6, wdt * 0.38); c.stroke();
+      if (it.glow > 0.1) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = it.glow * 0.55; c.strokeStyle = Lk.l; c.lineWidth = wdt * 1.4; c.beginPath(); c.moveTo(gx, gy); c.lineTo(tx, ty); c.stroke(); }
+      c.restore();
+    }
+    function drawFx(c) {
+      if (!S.d && !S.fx.length && !S.projs.length) return;
+      const T = H.Tz(); c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+      for (const f of S.fx) {
+        const u = cl01((g.t - f.t0) / f.life), a = 1 - u, X = f.x != null ? H.sx(f.x) : 0, Y = f.y != null ? H.sy(f.y) : 0;
+        c.globalCompositeOperation = 'lighter';
+        if (f.kind === 'arc') { c.strokeStyle = f.col; c.globalAlpha = 0.75 * a; c.lineWidth = T * 0.22 * f.w * (1 - u * 0.5); const R = f.R * T * (0.85 + 0.15 * u); c.beginPath(); c.ellipse(X, Y, R, R * 0.92, 0, f.a - f.half, f.a + f.half); c.stroke(); c.globalAlpha = 0.35 * a; c.lineWidth = T * 0.5 * f.w; c.beginPath(); c.ellipse(X, Y, R * 0.8, R * 0.74, 0, f.a - f.half * u, f.a + f.half * u); c.stroke(); }
+        else if (f.kind === 'wheel') { c.strokeStyle = f.col; c.globalAlpha = 0.8 * a; c.lineWidth = T * 0.2; const R = f.R * T; c.beginPath(); c.ellipse(X, Y, R, R * 0.9, 0, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, u * 1.6)); c.stroke(); }
+        else if (f.kind === 'quake') { c.strokeStyle = f.col; c.globalAlpha = 0.85 * a; c.lineWidth = T * 0.16; const R = f.R * T * (0.4 + 0.6 * easeO(u)); c.beginPath(); c.ellipse(X, Y, R, R * 0.8, 0, 0, TAU); c.stroke(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.5 * a; c.strokeStyle = '#2B2433'; c.lineWidth = 2; for (let i = 0; i < 6; i++) { const b = i / 6 * TAU + 0.3; c.beginPath(); c.moveTo(X, Y); c.lineTo(X + Math.cos(b) * R * 0.8, Y + Math.sin(b) * R * 0.65); c.stroke(); } }
+        else if (f.kind === 'thrust') { const x0 = H.sx(f.x0), y0 = H.sy(f.y0), x1 = H.sx(f.x0 + Math.cos(f.a) * f.len), y1 = H.sy(f.y0 + Math.sin(f.a) * f.len); c.strokeStyle = f.col; c.globalAlpha = 0.6 * a; c.lineWidth = f.w * T * (1 - u * 0.6); c.beginPath(); c.moveTo(lerp(x0, x1, 0.3 + 0.5 * u), lerp(y0, y1, 0.3 + 0.5 * u)); c.lineTo(x1, y1); c.stroke(); }
+        else if (f.kind === 'cut') { const r = T * 0.55, b = f.a; c.strokeStyle = f.col; c.globalAlpha = 0.85 * a; c.lineWidth = T * 0.09; c.beginPath(); c.moveTo(X - Math.cos(b) * r, Y - Math.sin(b) * r); c.lineTo(X + Math.cos(b) * r, Y + Math.sin(b) * r); c.stroke(); if (f.x2) { c.beginPath(); c.moveTo(X - Math.cos(-b) * r, Y - Math.sin(-b) * r); c.lineTo(X + Math.cos(-b) * r, Y + Math.sin(-b) * r); c.stroke(); } }
+        else if (f.kind === 'ring' || f.kind === 'pop' || f.kind === 'echo' || f.kind === 'bloom' || f.kind === 'tooth' || f.kind === 'heart' || f.kind === 'edge' || f.kind === 'moonfall' || f.kind === 'mirror' || f.kind === 'sparks') { const R = (f.R || Wd * 0.6) * T * (0.5 + 0.5 * easeO(u)); c.strokeStyle = f.col || accent(); c.fillStyle = f.col || accent(); c.globalAlpha = 0.7 * a; c.lineWidth = T * 0.1; c.beginPath(); c.ellipse(X, Y, R, R * 0.85, 0, 0, TAU); c.stroke(); if (f.kind === 'moonfall' || f.kind === 'edge' || f.kind === 'tooth') { c.globalAlpha = 0.25 * a; c.fill(); }
+          if (f.kind === 'heart') { const s = T * 0.35 * (1 + u); c.globalAlpha = a; c.beginPath(); c.moveTo(X, Y + s * 0.6); c.bezierCurveTo(X - s * 1.2, Y - s * 0.3, X - s * 0.5, Y - s * 1.2, X, Y - s * 0.45); c.bezierCurveTo(X + s * 0.5, Y - s * 1.2, X + s * 1.2, Y - s * 0.3, X, Y + s * 0.6); c.fill(); } }
+        else if (f.kind === 'warn' || f.kind === 'thorns' || f.kind === 'molten' || f.kind === 'moon') { const R = f.R * T, pul = 0.5 + 0.5 * Math.sin(g.t * 10); c.globalCompositeOperation = 'source-over'; c.globalAlpha = (f.kind === 'moon' ? 0.32 : 0.2) * (0.6 + 0.4 * pul); c.fillStyle = f.kind === 'moon' ? '#0C0A18' : f.col; c.beginPath(); c.ellipse(X, Y, R, R * 0.85, 0, 0, TAU); c.fill(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.75; c.strokeStyle = f.kind === 'moon' ? '#E8E6FF' : f.col; c.lineWidth = Math.max(1.2, T * (f.kind === 'moon' ? 0.04 : 0.06)); c.beginPath(); c.ellipse(X, Y, R, R * 0.85, 0, 0, TAU); c.stroke(); c.globalAlpha = 0.5 * (1 - u); c.beginPath(); c.ellipse(X, Y, R * u, R * 0.85 * u, 0, 0, TAU); c.stroke();
+          if (f.kind === 'thorns') { c.globalAlpha = 0.8; for (let i = 0; i < 10; i++) { const b = i / 10 * TAU; c.beginPath(); c.moveTo(X + Math.cos(b) * R, Y + Math.sin(b) * R * 0.85); c.lineTo(X + Math.cos(b + 0.15) * R * 1.15, Y + Math.sin(b + 0.15) * R * 0.98); c.stroke(); } } }
+        else if (f.kind === 'lane' || f.kind === 'wave' || f.kind === 'tether' || f.kind === 'beam' || f.kind === 'zap' || f.kind === 'ray') { const x0 = H.sx(f.x0), y0 = H.sy(f.y0), x1 = H.sx(f.x1), y1 = H.sy(f.y1); c.strokeStyle = f.col; c.globalAlpha = 0.7 * a; c.lineWidth = Math.max(2, (f.w || (f.kind === 'zap' || f.kind === 'ray' ? 0.12 : Wd)) * T * (f.kind === 'beam' ? 1 : 0.7) * (1 - 0.4 * u)); c.beginPath(); if (f.kind === 'zap') { c.moveTo(x0, y0); for (let i = 1; i < 6; i++) { const q = i / 6; c.lineTo(lerp(x0, x1, q) + (rnd() - 0.5) * T * 0.4, lerp(y0, y1, q) + (rnd() - 0.5) * T * 0.4); } c.lineTo(x1, y1); } else { c.moveTo(x0, y0); c.lineTo(x1, y1); } c.stroke(); if (f.kind === 'beam') { c.strokeStyle = '#FFFFFF'; c.globalAlpha = 0.8 * a; c.lineWidth = Math.max(1.5, Wd * T * 0.25); c.stroke(); } }
+        else if (f.kind === 'compass') { c.strokeStyle = '#8AFFB0'; c.globalAlpha = 0.85 * a; c.lineWidth = T * 0.08; for (let i = 0; i < 4; i++) { const b = f.a + i * Math.PI / 2, r = T * (0.4 + 0.6 * easeO(u)); c.beginPath(); c.moveTo(X, Y); c.lineTo(X + Math.cos(b) * r, Y + Math.sin(b) * r * 0.85); c.stroke(); } }
+        else if (f.kind === 'feather' || f.kind === 'wisp' || f.kind === 'star') { const m = f.m, tx = m ? H.sx(m.x) : X, ty = m ? H.sy(m.y) : Y, x0 = H.sx(f.x0), y0 = H.sy(f.y0) - T * 0.6, px = lerp(x0, tx, easeIO(u)), py = lerp(y0, ty, easeIO(u)) - Math.sin(u * Math.PI) * T * 0.8; c.fillStyle = f.col || accent(); c.globalAlpha = a * 0.9 + 0.1; c.beginPath(); c.arc(px, py, T * 0.12, 0, TAU); c.fill(); }
+      }
+      // the Satellite's heavy rounds: 1.35x the standard round, the pet's element, the orb's accent in its core
+      for (const pr of S.projs) { const X = H.sx(pr.x), Y = H.sy(pr.y) - bodyLen() * 0.5 * T * 0.835, r = Math.max(3, pr.vis * T), col = H.elCol(pr.st.el), fin = pr.st.step === 3;
+        c.globalCompositeOperation = 'lighter'; c.strokeStyle = col; c.lineWidth = r * 1.1; c.globalAlpha = 0.35;
+        if (pr.trail.length > 1) { c.beginPath(); pr.trail.forEach(([x, y], i) => { const qx = H.sx(x), qy = H.sy(y) - bodyLen() * 0.5 * T * 0.835; if (i) c.lineTo(qx, qy); else c.moveTo(qx, qy); }); c.stroke(); }
+        c.globalAlpha = 0.5; c.fillStyle = col; c.beginPath(); c.arc(X, Y, r * (fin ? 2.1 : 1.6), 0, TAU); c.fill();
+        c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = accent(); c.strokeStyle = '#2B2433'; c.lineWidth = 1.5; c.beginPath(); c.arc(X, Y, r * (fin ? 1.25 : 1), 0, TAU); c.fill(); c.stroke(); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(X - r * 0.3, Y - r * 0.3, r * 0.35, 0, TAU); c.fill(); }
+      c.restore();
+    }
+    /* the four combo pips beside the portrait (two ticks each for the Daggers; the Claymore's recovery beat dims its edge) */
+    function drawHud(c, x, y) {
+      if (!S.d || S.hide) return; const F = S.F, k = S.k, done = F.every === 2 ? Math.ceil(k / 2) : k, recov = F.every === 2 && k % 2 === 1, col = S.d.look.l;
+      c.save(); c.fillStyle = 'rgba(12,9,26,.72)'; GFX.rr(c, x, y, 44, 22, 8); c.fill();
+      c.strokeStyle = recov ? 'rgba(255,255,255,.16)' : col; c.globalAlpha = recov ? 1 : 0.6; c.lineWidth = 1.5; GFX.rr(c, x + 1, y + 1, 42, 20, 7); c.stroke(); c.globalAlpha = 1;   // (the Claymore's recovery beat: the edge dims)
+      for (let i = 0; i < 4; i++) { const px = x + 7.5 + i * 9.6, py = y + 11, on = i < done, fin = i === 3;
+        if (F.id === 'dd') { [0, 1].forEach(j => { const lit = on || (i === done && false); c.fillStyle = lit ? col : 'rgba(255,255,255,.2)'; c.beginPath(); c.moveTo(px - 3.2 + j * 3.4, py - 5); c.lineTo(px - 0.6 + j * 3.4, py - 5); c.lineTo(px - 1.4 + j * 3.4, py + 5); c.lineTo(px - 4 + j * 3.4, py + 5); c.closePath(); c.fill(); }); }
+        else { c.fillStyle = on ? col : 'rgba(255,255,255,.2)'; c.beginPath(); const s2 = fin ? 4.8 : 3.8; c.moveTo(px, py - s2); c.lineTo(px + s2, py); c.lineTo(px, py + s2); c.lineTo(px - s2, py); c.closePath(); c.fill(); }
+        if (fin && done === 3) { c.globalAlpha = 0.5 + 0.5 * Math.sin(g.t * 9); c.strokeStyle = '#FFFFFF'; c.lineWidth = 1.3; c.beginPath(); c.arc(px, py, 6, 0, TAU); c.stroke(); c.globalAlpha = 1; } }
+      c.restore();
+    }
+    /* encounter teardown: every pending effect and round cancelled */
+    function end() { S.evs.length = 0; S.projs.length = 0; S.fx.length = 0; S.fenceCtx = null; resetChain('end'); }
+    return { onNormal, update, ents, drawEnt, drawFx, drawHud, end, reset: () => resetChain('swap'), equipFrom, S, TRAITS, get active() { return !!S.d && !S.hide; } };
+  }
+  return { create };
+})();
+if (typeof self !== 'undefined') self.DunWeapon = DunWeapon;

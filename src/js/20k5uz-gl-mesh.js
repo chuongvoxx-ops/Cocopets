@@ -121,6 +121,7 @@ const GLM = (() => {
         if (b) { for (let i = 0; i < n; i++) { const a = f1 + i, c2 = f1 + (i + 1) % n; quad(a, c2, rings[0] + (i + 1) % n, rings[0] + i); } if (f0 >= 0) for (let i = 0; i < n; i++) { const a = f0 + i, c2 = f0 + (i + 1) % n; quad(a, rings[3] + i, rings[3] + (i + 1) % n, c2); } }
         return B; },
       /* the finished mesh (typed arrays) */
+      aux(v) { AUX = v == null ? 1 : v; return B; },   /* (v561 WP) set the third attribute for the primitives that follow */
       done() { const nv = P.length / 3; return { pos: new Float32Array(P), nrm: new Float32Array(N), att: new Float32Array(A), idx: nv > 65535 ? new Uint32Array(I) : new Uint16Array(I), nv, ntri: I.length / 3, gl: null }; },
       get nv() { return P.length / 3; },
     };
@@ -1359,6 +1360,48 @@ void main() {
     qC+=CY*qDE*2.0+WH*qDE*qDE;
     gl_FragColor=vec4(vec3(tone(qC.r),tone(qC.g),tone(qC.b))*uAlpha,uAlpha);return;}
   /*</LV-MAT>*/
+  /*<WP-MAT 1720..1739 (v561 WP: 02fb WEAPON_GL, the orbiting weapons). A standalone block (separate ifs, always returns). The pass carries the weapon's palette in uOcc[0..11].rgb (uNOcc 0: no occluders); a material's fraction picks its colour slot (fraction / 0.04). 1720 polished metal (the slot's colour as F0: steel, gold, bronze, copper), 1721 brushed or dark metal (rougher, cavities), 1722 lacquer and enamel (a deep coat, a clear-coat glint), 1723 crystal and glass (tinted depth through refraction, inner facets, a bright rim, sparkle), 1724 an emissive light (slot colour; brighter with uGlow2), 1725 wood and bamboo (grain along x), 1726 cord, cloth and leather wrap (a diagonal wrap), 1727 stone (grain, chips), 1728 pearl and porcelain (soft sheen, iridescence), 1729 a honed edge (bright, sharp highlight). Shared: a studio sky with a warm horizon strip, the key light, a cool rim; uGlow (the finisher ready) lights the edges and the light parts in slot 5's colour; uKind 1 a still menu render (no time drift)>*/
+  if(id>=1720&&id<=1739){
+    float wF=vA.x-float(id);int wS=int(floor(wF/0.04+0.5));vec3 wc=vec3(1.0);
+    for(int i=0;i<12;i++){if(i==wS)wc=uOcc[i].rgb;}
+    vec3 wl=uOcc[5].rgb;float wT=uKind>0.5?0.0:uTime,wG=clamp(uGlow,0.0,2.0),wG2=clamp(uGlow2,0.0,3.0);
+    float wNV=max(0.001,dot(n,uV)),wNL=dot(n,uLK),wFr=pow(1.0-wNV,5.0),wHm=0.5+0.5*dot(n,uUP),wDif=max(wNL,0.0);
+    vec3 wH=normalize(uLK+uV);float wNH=max(0.0,dot(n,wH));vec3 wR=2.0*wNV*n-uV;float wUp=dot(wR,uUP);
+    vec3 wEv=wUp>0.0?mix(vec3(0.46,0.47,0.56),vec3(1.08,1.08,1.16),pow(clamp(wUp,0.0,1.0),0.7)):mix(vec3(0.34,0.29,0.26),vec3(0.13,0.11,0.13),clamp(-wUp*2.2,0.0,1.0));
+    wEv+=vec3(1.05,0.96,0.82)*exp(-(wUp-0.08)*(wUp-0.08)/0.005)*0.7+vec3(1.2)*pow(max(dot(wR,uLS),0.0),40.0)*0.8;
+    vec3 wK=vec3(1.38,1.3,1.2),wA=mix(vec3(0.17,0.15,0.22),vec3(0.52,0.54,0.64),wHm)*clamp(ao,0.3,1.0);
+    float wRim=pow(1.0-wNV,2.6)*max(0.0,dot(n,uLR)+0.35);vec3 wC=vec3(0.0);
+    if(id==1720||id==1721||id==1729){float rg=id==1721?0.46:id==1729?0.07:0.17;vec3 nA=n;
+      if(uLow<0.5&&id==1721){vec3 hm=vec3(vn(L.xy*33.0+L.z*21.0),vn(L.zx*29.0+3.1),vn(L.yz*37.0+7.7))-0.5;nA=normalize(n+hm*0.14);}
+      if(uLow<0.5&&id==1720){float br=vn(vec2(L.x*24.0,L.y*3.0+L.z*3.0));rg*=0.85+0.3*br;}
+      float NV=max(0.001,dot(nA,uV)),NH=max(0.0,dot(nA,wH)),sp=2.0/max(0.003,rg*rg)-2.0;vec3 F0=wc,FE=F0+(1.0-F0)*pow(1.0-NV,5.0)*(1.0-rg);
+      vec3 R2=2.0*NV*nA-uV;float up2=dot(R2,uUP);vec3 ev2=up2>0.0?mix(vec3(0.46,0.47,0.56),vec3(1.1,1.1,1.18),pow(clamp(up2,0.0,1.0),0.7)):mix(vec3(0.36,0.3,0.26),vec3(0.12,0.1,0.12),clamp(-up2*2.2,0.0,1.0));
+      ev2+=vec3(1.05,0.96,0.82)*exp(-(up2-0.08)*(up2-0.08)/(0.004+rg*0.03))*0.85;
+      float cav=1.0-0.35*smoothstep(0.35,0.55,edge)*(1.0-smoothstep(0.75,0.95,edge));
+      wC=FE*ev2*(0.9-0.3*rg)*cav+wc*(0.1+0.4*wDif)*wK*0.45+vec3(1.0)*FE*pow(NH,sp)*(sp+8.0)/25.0*wDif*1.2+wc*wA*0.25+wRim*vec3(0.55,0.75,1.1)*0.35;
+      if(id==1729)wC+=vec3(1.0)*smoothstep(0.85,1.0,edge)*0.35*(0.6+0.4*wDif);
+      wC+=wl*smoothstep(0.7,1.0,edge)*wG*0.9;}
+    if(id==1722){vec3 alb=wc;float coat=0.04+0.96*wFr;vec3 c=alb*(wDif*wK*0.85+wA*1.1);
+      c+=vec3(1.0)*(coat*wEv*0.55+pow(wNH,260.0)*5.0*wDif+pow(wNH,40.0)*0.25*wDif);if(uLow<0.5)c*=0.94+0.06*vn(L.xy*60.0+L.z*40.0);
+      wC=c+wRim*vec3(0.6,0.7,1.0)*0.25+wl*smoothstep(0.8,1.0,edge)*wG*0.6;}
+    if(id==1723){vec3 rf=refract(-uV,n,0.72),p1=L*5.0+rf*1.3;float f1=abs(fract(dot(p1,vec3(0.71,0.52,0.33))*1.7)-0.5),f2=abs(fract(dot(p1,vec3(-0.3,0.8,0.5))*2.1)-0.5);
+      float frc=(smoothstep(0.04,0.0,f1)+smoothstep(0.035,0.0,f2)*0.7)*(1.0-uLow),thin=pow(1.0-wNV,2.0),dep=clamp(wNV,0.0,1.0);
+      vec3 deep=mix(wc*1.15+0.08,wc*0.35,dep*0.8)*(0.55+0.45*clamp(wNL*0.5+0.6,0.0,1.0));
+      vec3 c=deep+vec3(1.0)*frc*0.25+mix(wc,vec3(1.0),0.6)*thin*0.65+vec3(1.0)*(wEv*wFr*0.9+pow(wNH,220.0)*6.0*wDif)+vec3(1.0)*smoothstep(0.85,1.0,edge)*0.3;
+      if(uLow<0.5)c+=vec3(1.0)*step(0.993,hs(floor(L.xy*40.0+L.z*30.0)+floor(wT*2.0)))*pow(wDif+0.2,3.0)*1.1;
+      wC=c+wl*(0.12*wG2+0.5*wG)*(0.6+0.4*sin(wT*3.0+L.x*9.0));}
+    if(id==1724){float fl=0.85+0.15*sin(wT*4.0+L.x*13.0+L.y*7.0);wC=wc*(0.9+0.5*wG2+0.9*wG)*fl+mix(wc,vec3(1.0),0.7)*pow(wNV,6.0)*(0.5+0.4*wG);}
+    if(id==1725){float gr=sin(L.x*95.0+vn(L.yz*14.0)*5.0)*0.5+0.5,nd=smoothstep(0.02,0.0,abs(fract(L.x*7.0)-0.5)-0.47);vec3 alb=wc*(0.82+0.2*gr)*(1.0-0.35*nd);
+      wC=alb*(wDif*wK*0.9+wA*1.05)+vec3(1.0)*(pow(wNH,30.0)*0.18*wDif+wEv*wFr*0.25)+wRim*vec3(0.6,0.7,1.0)*0.15;}
+    if(id==1726){float wr=abs(fract(L.x*42.0+atan(L.z,L.y)*0.9)-0.5),gv=smoothstep(0.05,0.18,wr);vec3 alb=wc*(0.6+0.45*gv);
+      wC=alb*(clamp((wNL+0.3)/1.3,0.0,1.0)*wK*0.85+wA*1.1)+vec3(1.0)*pow(wNH,12.0)*0.12*gv*wDif+wRim*vec3(0.6,0.7,1.0)*0.12;}
+    if(id==1727){float n1=vn(L.xy*13.0+L.z*7.0),n2=vn(L.yz*41.0+L.x*19.0),ck=smoothstep(0.03,0.0,abs(vn(L.xz*6.0+3.0)-0.5)-0.02)*(1.0-uLow);vec3 alb=wc*(0.78+0.3*n1)*(0.9+0.15*n2)*(1.0-0.45*ck);
+      wC=alb*(wDif*wK*0.95+wA*1.0)+vec3(1.0)*pow(wNH,16.0)*0.06*wDif+wRim*vec3(0.6,0.7,1.0)*0.12;}
+    if(id==1728){float ir=dot(n,uV);vec3 iri=0.5+0.5*cos(6.283*(vec3(0.0,0.33,0.67)+ir*1.3+L.x*0.6));vec3 alb=wc;
+      wC=alb*(clamp((wNL+0.45)/1.45,0.0,1.0)*wK*0.8+wA*1.25)+mix(vec3(1.0),iri,0.35)*(wFr*0.8+pow(wNH,60.0)*1.6*wDif)+wEv*wFr*0.35;}
+    wC+=wl*wG*wRim*0.6;wC*=1.22;
+    gl_FragColor=vec4(vec3(tone(wC.r),tone(wC.g),tone(wC.b))*uAlpha,uAlpha);return;}
+  /*</WP-MAT>*/
   /*<BB-BAS-MAT ids 1160..1199 (v478 BB: 20zva-eshra-gl.js (BAS3 kit, ESHRA_GL), 20zwa-thessarym-gl.js, 20zxa-gharaal-gl.js: the Basilica of the Veiled Eye's bosses). A standalone block before the chain (it always returns; SwiftShader mis-shades deep else-if chains), separate if blocks inside. Lit by BAS3's passes (YUG3's camera) in their arenas' light: the key's colour in uAmb, the ceiling slits' red rim in uRim. Patterns from the local position L / vA only.
      1160 calcite (heavy pale stone: mottled, grained, crust nodules, ochre dust in the hollows and on low faces, chipped bright edges; uFx its death: washed pale as it calcifies, or with uKind 1 greyed and settled); .1 a dorsal plate(local x along the body, y across, z up, its origin the top's centre: a closed eye carved across it, uSpill cracking it open red); .2 a ruined column(local x its axis 0..1: drums, flutes, an ochre band); .3 a calcite crystal(the node: clear-coated, a red heart lit by uGlow); .4 carved facets(ochre-stained seams at the facets' edges).
      1161 basalt (volcanic near-black grey, vesicles, a glassy sheen, ochre dust low); .1 a limb; .2 a brow plate (bevel-lit); .3 a slab (its top cracked and dusted).

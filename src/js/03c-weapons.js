@@ -1,0 +1,252 @@
+/* ---------- (v561 WP) Orbiting Weapons: the catalogue, the bag, the summon and the save ----------
+   Every Cocopet has one Weapon slot. A weapon floats beside its owner in battle (never in town) and follows the pet's own
+   normal attack: each committed normal advances the weapon's four-step chain (20b5-dun-weapon.js runs it; 02fb-weapon-gl.js
+   draws the 3D models). Five families of ten: Broadswords, Claymores, Dual Daggers, Spears and Satellites, two 3★, three 4★,
+   three 5★ and two 6★ each. The weapon also carries the pet's attack amplification (the job the Ring's Power used to do):
+   one bonus, applied once to everything the pet's attack stat drives (petCombat, 02d).
+   One runtime catalogue (WEP_DEFS) feeds models, combat, drops, previews and tooltips. Every number a playtest may want to move
+   lives in WEP_CFG. The roster, the chains, the eight dagger cuts, the 5% base six-star chance, summon exclusivity of six-stars
+   and the egg pity rules are fixed by the design; the rest are first-pass tuning values.
+   Save: st.weps (the bag of instances), each pet's p.wep (the one authoritative link: an instance id) and p.wepLeg (the legacy
+   minimum the v561 migration kept from that pet's old Ring Power), st.wpity (the weapon summon's ten-pull counter, separate
+   from the eggs' st.pity10), st.wepV (1 once migrated). */
+const WEP_CFG = {
+  W: 0.76,             // one typical small enemy's body diameter, in tiles (MON radii 0.34-0.44)
+  R: 8.5,              // the normal attack's targeting reach (20b aim())
+  bag: 200,            // how many weapons the bag holds
+  maxRank: 10,
+  resetIv: [1.5, 2.5], // the chain resets after more than max(1.5 s, 2.5 x T) without a committed normal
+  /* the amplification curve (fraction at +0, gain per rank). v561 WP: mapped from the Ring's calibrated Power bands (Common
+     8-15%, Uncommon 16-30%, Rare 32-55%, Epic 60-95%, Legendary 100-145%, Mythic 150-200%) so the Tower's difficulty keeps the
+     same footing: a 3★ starts at the Uncommon band, a 4★ at Rare, a 5★ at Epic, a 6★ at Legendary, and +10 reaches the top of
+     its band. The design's own default curve (8/12/16/20% +1 point a rank) is WEP_CFG.ampDefault: set WEP_CFG.amp to it to try it */
+  amp: { 3: [0.16, 0.02], 4: [0.32, 0.03], 5: [0.60, 0.035], 6: [1.00, 0.045] },
+  ampDefault: { 3: [0.08, 0.01], 4: [0.12, 0.01], 5: [0.16, 0.01], 6: [0.20, 0.01] },
+  costK: { 3: 1, 4: 2, 5: 3, 6: 4 },   // the smith's cost factor: the next rank costs 100 x rank x factor coins
+  costBase: 100,
+  scrap: { 3: 60, 4: 150, 5: 400, 6: 1000 },   // coins for salvaging (plus half the coins spent upgrading it)
+  rates: { summon: [45, 35, 15, 5], boss: [55, 35, 10, 0], clear: [55, 35, 10, 0] },
+  bossChance: 0.2,
+  price: { ten: 1000, one: 120, n: 10 },   // the egg summon's prices (22-gift SUMMON_COST / SUMMON_ONE)
+  /* the orbit: about 1.25 body radii out, tilted 15 degrees, one turn in about 3 s */
+  orbit: { r: 1.25, tilt: 15, period: 3.0 },
+  marks: { edge: 0.05, crown: 0.12, hunt: 0.06, titan: 0.06 },
+};
+/* the five families: their chain (a multiple of S per direct hit; a pair is two contacts), when contact lands (a fraction of T
+   after the normal begins), the shapes (in W) and the target caps per step */
+const WEP_FAM = {
+  bs: { id: 'bs', name: 'Broadsword', many: 'Broadswords', steps: [['Left cut', [1.0]], ['Right cut', [1.15]], ['Rising cut', [1.25]], ['Full circle', [1.8]]], at: [0.32], caps: [3, 3, 3, 5], every: 1, len: 1.0, perN: 1.3,
+    rhythm: 'One step on every shot: left cut, right cut, rising cut, then a full circle on shot 4.', shape: 'Arcs of 120° (radius 1.5 W), then a full wheel of radius 1.8 W.' },
+  cl: { id: 'cl', name: 'Claymore', many: 'Claymores', steps: [['Diagonal chop', [2.2]], ['Reverse cleave', [2.5]], ['Rising heave', [2.7]], ['Ground breaker', [3.8]]], at: [0.68], caps: [4, 4, 4, 6], every: 2, len: 1.6, perN: 1.4,
+    rhythm: 'A heavy swing on every other shot (1, 3, 5, 7); it recovers on the shots between.', shape: 'Sectors of 145° (radius 1.9 W), then a ground breaker disc of radius 2.2 W.' },
+  dd: { id: 'dd', name: 'Dual Daggers', many: 'Dual Daggers', steps: [['Left then right', [0.6, 0.6]], ['Right then left', [0.65, 0.65]], ['Twin rising cuts', [0.7, 0.7]], ['Crossed execution', [0.85, 0.85]]], at: [0.16, 0.46], caps: [1, 1, 1, 1], every: 1, len: 0.55, perN: 1.4,
+    rhythm: 'Two cuts on every shot: eight cuts in a chain, the last pair crossing in an X.', shape: 'Each blade cuts one enemy; the second redirects once if the first target fell.' },
+  sp: { id: 'sp', name: 'Spear', many: 'Spears', steps: [['Low sweep', [1.1]], ['Straight thrust', [1.2]], ['Reverse sweep', [1.3]], ['Piercing lunge', [1.5]]], at: [0.3], caps: [3, 3, 3, 5], every: 1, len: 1.8, perN: 1.275,
+    rhythm: 'One step on every shot: sweep, thrust, sweep, then a piercing lunge.', shape: 'Sweeps of 150° (radius 1.65 W); thrusts down a 0.8 W lane, 1 W (then 2 W) past the target.' },
+  sa: { id: 'sa', name: 'Satellite', many: 'Satellites', steps: [['Pulse', [1.1]], ['Compressed pulse', [1.15]], ['Core shot', [1.2]], ['Nova shell', [1.55]]], at: [0], caps: [1, 1, 1, 1], every: 1, len: 0.5, perN: 1.25,
+    rhythm: 'One heavy round from the orb on every shot, the fourth a nova shell.', shape: 'A real projectile beside the pet\'s own: one direct impact per round.' },
+};
+const WEP_FAM_ORDER = ['bs', 'cl', 'dd', 'sp', 'sa'];
+const WEP_MARKS = {
+  edge: { name: 'Edge', what: '+5% on steps 1–3' },
+  crown: { name: 'Crown', what: '+12% on step 4 (dagger cuts 7 and 8 too)' },
+  hunt: { name: 'Hunt', what: '+6% against non-boss enemies' },
+  titan: { name: 'Titan', what: '+6% against bosses' },
+};
+const WEP_MARK_IDS = ['edge', 'crown', 'hunt', 'titan'];
+/* the fifty weapons. look: the model's palette and features (02fb builds the 3D model from them, the 2D fallback paints them).
+   Colours: b blade / body, e edge / trim, g guard / metal, h grip, a accent, l glow (the 4★+ moving detail, 5★ trail, 6★ form) */
+const WEP_DEFS = [
+  // ---- Broadswords ----
+  { id: 'BS01', f: 'bs', s: 3, name: 'Bronze Gladius', model: 'Leaf-shaped bronze blade, red cord and an apple-pip pommel.', tn: 'First Bite', tt: 'Step 1 deals +15% direct damage against enemies above 80% HP.', look: { b: '#C88A4A', e: '#F2C68A', g: '#B9803E', h: '#A8342E', a: '#6E3B1C', l: '#FFD08A', blade: 'leaf' } },
+  { id: 'BS02', f: 'bs', s: 3, name: 'Corsair’s Edge', model: 'Blue steel with a small brass bell hanging inside the guard.', tn: 'Wide Chime', tt: 'Step 4 gains 15% radius. The bell swings once at contact.', look: { b: '#3E63A8', e: '#D8E6FA', g: '#D6A548', h: '#253A66', a: '#F0C25A', l: '#9FC8FF', blade: 'sabre' } },
+  { id: 'BS03', f: 'bs', s: 4, name: 'Nishiki', model: 'White enamel, vermilion scales and paired fin guards.', tn: 'Upstream', tt: 'Step 3 deals +20% direct damage to enemies already hit by step 2.', look: { b: '#F6F1EA', e: '#E2512E', g: '#E8C67A', h: '#F4EEE6', a: '#E2512E', l: '#FF9A6A', blade: 'straight' } },
+  { id: 'BS04', f: 'bs', s: 4, name: 'Scarlet Thorn', model: 'A thorn guard curls around a rose-glass fuller.', tn: 'Rose Fence', tt: 'Step 4 leaves a thorn circle at its impact point for 1.5 s. The first three enemies touching it take 0.20 S each, once per enemy.', look: { b: '#B01E3E', e: '#FF6A86', g: '#5A2430', h: '#3A1A22', a: '#E8243E', l: '#FF5A7A', blade: 'crystal' } },
+  { id: 'BS05', f: 'bs', s: 4, name: 'Nightwatch', model: 'A crooked lantern hangs from the spine of a black iron blade.', tn: 'Second Wick', tt: 'If step 1 strikes at least two enemies, widen the step 2 arc to 180° and add 15% direct damage to step 2.', look: { b: '#2C2C34', e: '#B8BCC8', g: '#4A4A54', h: '#1E1E24', a: '#FFB44A', l: '#FFC86A', blade: 'spined' } },
+  { id: 'BS06', f: 'bs', s: 5, name: 'Calypso', model: 'A green sea-glass blade containing a submerged bell tower.', tn: 'Undertow', tt: 'On step 4, a wave runs back to the pet from the impact point. Deal 0.50 S once to up to four enemies in a 1 W lane. Include enemies at the origin.', look: { b: '#3FC6B0', e: '#C8FFF4', g: '#D4A84E', h: '#1F6E6A', a: '#2A8A80', l: '#7CFFE6', blade: 'glass' } },
+  { id: 'BS07', f: 'bs', s: 5, name: 'Tsukuyomi', model: 'Pink lacquer, a crescent guard and three folding petals.', tn: 'Full Bloom', tt: 'Steps 1–3 open one petal each on a hit. Each open petal adds 10% direct damage and 5% radius to step 4. Close all petals afterwards.', look: { b: '#F48CB8', e: '#FFE1EE', g: '#E9C46A', h: '#D06090', a: '#FFB0D0', l: '#FF9ACD', blade: 'glass' } },
+  { id: 'BS08', f: 'bs', s: 5, name: 'Regalia', model: 'A clear blade with an inverted gold crown suspended inside.', tn: 'Royal Double', tt: 'If step 3 hits exactly one enemy, a mirrored blade follows step 4 after 0.25 s and cuts the same disc for 0.65 S each, up to three targets.', look: { b: '#DDEFFF', e: '#FFFFFF', g: '#E8C25A', h: '#F2F2F6', a: '#F0C040', l: '#BFE4FF', blade: 'glass' } },
+  { id: 'BS09', f: 'bs', s: 6, name: 'Janus', model: 'An ivory cathedral key with a living doorway cut through its blade.', tn: 'The Fourth Door', tt: 'Steps 1–3 each open a tiny door on first contact. When step 4 lands, each door sends a cut to the centre of the wheel through a 0.8 W lane for 0.40 S per enemy, up to three enemies per door.', look: { b: '#F1E9DA', e: '#FFF6E6', g: '#D8B25A', h: '#6A4A9A', a: '#9A6AFF', l: '#B48CFF', blade: 'cathedral' } },
+  { id: 'BS10', f: 'bs', s: 6, name: 'Excalibur', model: 'A pink sun in a winged hilt. Seven feather blades lock into one golden edge.', tn: 'Coronation', tt: 'Step 4 opens the blade into a crown. Distribute seven homing feathers round-robin among enemies hit by that step, starting with the primary. Each deals 0.18 S. A lone boss takes all seven.', look: { b: '#FFF0E6', e: '#FFD27A', g: '#F0C25A', h: '#F6E8E0', a: '#FF6FAF', l: '#FF8FC8', blade: 'feathers' } },
+  // ---- Claymores ----
+  { id: 'CL01', f: 'cl', s: 3, name: 'Iron Cleaver', model: 'A slab of furnace iron with a hinge as its crossguard.', tn: 'Hot Start', tt: 'Step 1 deals +10% direct damage. The hinge glows on the backswing.', look: { b: '#5A5A62', e: '#A8AAB2', g: '#7A6A5A', h: '#8A3A30', a: '#FF7A30', l: '#FF9A4A', blade: 'slab' } },
+  { id: 'CL02', f: 'cl', s: 3, name: 'Highland Steel', model: 'A broad slate blade with a copper spine and moss along the flat.', tn: 'Landslip', tt: 'Increase the radius of the step 4 impact by 12%.', look: { b: '#6E7470', e: '#B8C0B8', g: '#B8743E', h: '#8A6A44', a: '#6E9A3E', l: '#A8D86A', blade: 'slate' } },
+  { id: 'CL03', f: 'cl', s: 4, name: 'Magma Fang', model: 'A split basalt edge with orange teeth that clench on impact.', tn: 'Crush', tt: 'Deal +10% direct damage to targets below 35% HP.', look: { b: '#3A2A28', e: '#FF7A2A', g: '#5A3A30', h: '#2A1A18', a: '#FF5A1A', l: '#FF8A3A', blade: 'fang' } },
+  { id: 'CL04', f: 'cl', s: 4, name: 'Admiral’s Wrath', model: 'An anchor-shaped sword threaded with blue rope.', tn: 'Broadside', tt: 'Step 2 sweeps 200° and can hit two additional enemies.', look: { b: '#D6DAE4', e: '#FFFFFF', g: '#D8A84A', h: '#24407A', a: '#2E5AAA', l: '#8FB8FF', blade: 'anchor' } },
+  { id: 'CL05', f: 'cl', s: 4, name: 'Thunderhead', model: 'A thick copper coil loops through the squared blade.', tn: 'Conductor', tt: 'When step 3 hits, send one spark to the nearest other enemy within 2 W of the first contact for 0.65 S.', look: { b: '#8A8E9E', e: '#D0D6E6', g: '#C8743A', h: '#2A2A34', a: '#5AB4FF', l: '#7AD0FF', blade: 'coil' } },
+  { id: 'CL06', f: 'cl', s: 5, name: 'Vulcan', model: 'Obsidian plates slide apart to reveal a white-hot furnace.', tn: 'Caldera', tt: 'Step 4 leaves a molten disc matching the impact for 1.5 s. Pulse at 0.5, 1 and 1.5 s for 0.40 S each, up to five enemies per pulse.', look: { b: '#2A2428', e: '#FFD26A', g: '#9A6A3A', h: '#5A2A22', a: '#FF8A2A', l: '#FFB04A', blade: 'furnace' } },
+  { id: 'CL07', f: 'cl', s: 5, name: 'Atlas', model: 'A stone titan’s carved eyelid lifts along the blade.', tn: 'Awakening', tt: 'Steps 1–3 each leave a rune on every enemy they hit. Step 4 consumes those runes for +12% direct damage per rune against that enemy.', look: { b: '#CBB894', e: '#EADCB8', g: '#C8A050', h: '#2E8A80', a: '#2EC8B0', l: '#5AF0D8', blade: 'monolith' } },
+  { id: 'CL08', f: 'cl', s: 5, name: 'Borealis', model: 'Two silver rails frame a free-falling blade of polar light.', tn: 'Cold Verdict', tt: 'If the primary is below 50% HP just before step 4 connects, a second edge falls on its position after 0.35 s for 1.60 S in a 1 W disc, capped at three enemies.', look: { b: '#C8D4E6', e: '#FFFFFF', g: '#B8C4D8', h: '#8A9AB4', a: '#5AFFB0', l: '#7ADFFF', blade: 'rails' } },
+  { id: 'CL09', f: 'cl', s: 6, name: 'Balmung', model: 'A black cratered greatsword carries half of a luminous moon on each face.', tn: 'Moonfall', tt: 'Step 4 plants a lunar shadow. After 0.65 s the two halves close on the same disc for 2.40 S to up to six enemies. The shadow has a thin silver rim so you can lure enemies into it.', look: { b: '#3A3A44', e: '#A8A8B8', g: '#5A5A66', h: '#2A2A30', a: '#F2EED8', l: '#E8E6FF', blade: 'moon' } },
+  { id: 'CL10', f: 'cl', s: 6, name: 'Requiem', model: 'A broken bronze belfry forms the blade. A suspended clapper swings inside.', tn: 'Funeral Peal', tt: 'Steps 1–3 each store one toll on contact. When step 4 lands, release all stored tolls, 0.20 s apart, as rings of radius 1.5, 2.2 and 3 W. Each deals 0.80 S once per enemy, up to five per toll.', look: { b: '#B8864A', e: '#E8C27A', g: '#8AB8A8', h: '#3A2A22', a: '#D8A848', l: '#FFD88A', blade: 'belfry' } },
+  // ---- Dual Daggers ----
+  { id: 'DD01', f: 'dd', s: 3, name: 'Crescent Knives', model: 'Two curved citrus blades with green leaf grips.', tn: 'Zest', tt: 'Cut 1 deals +25% direct damage to an enemy at full HP.', look: { b: '#FFA42A', e: '#FFE8A8', g: '#E8C25A', h: '#4E9A3A', a: '#FFFFFF', l: '#FFC86A', blade: 'crescent', b2: '#FFA42A' } },
+  { id: 'DD02', f: 'dd', s: 3, name: 'Twin Stilettos', model: 'Long sewing needles with red thread trailing between their eyes.', tn: 'Stitch', tt: 'Cut 8 deals +20% direct damage if cut 7 struck the same enemy.', look: { b: '#D8DCE6', e: '#FFFFFF', g: '#D8A848', h: '#B8242E', a: '#E0303A', l: '#FF6A6A', blade: 'needle', b2: '#D8DCE6' } },
+  { id: 'DD03', f: 'dd', s: 4, name: 'Ivory & Onyx', model: 'One black feather and one white feather with sharpened silver barbs.', tn: 'Inkblot', tt: 'If cut 4 connects, stain that enemy. Cuts 5–8 deal +10% direct damage to it.', look: { b: '#F4F2EC', e: '#FFFFFF', g: '#D8C070', h: '#E8E4DA', a: '#8A7AD8', l: '#C8B8FF', blade: 'feather', b2: '#24222A' } },
+  { id: 'DD04', f: 'dd', s: 4, name: 'Coral Fangs', model: 'One coral knife and one polished fishbone knife.', tn: 'Skipjack', tt: 'If the first cut of a pair defeats its target, the second can redirect within 3 W and gains +25% direct damage on that redirect.', look: { b: '#E8443E', e: '#FF9A8A', g: '#D8A84A', h: '#2AA8A0', a: '#2EC8B8', l: '#FF7A6A', blade: 'coral', b2: '#EDE2CC' } },
+  { id: 'DD05', f: 'dd', s: 4, name: 'Flashpoint', model: 'A dark flint fang and a brass blade that scrape sparks together.', tn: 'Kindle', tt: 'Each even cut hitting the same enemy as the cut just before it adds 0.07 S in sparks to that enemy.', look: { b: '#3A3640', e: '#B8B0C8', g: '#7A6A58', h: '#2A2228', a: '#FFB43A', l: '#FFC85A', blade: 'flint', b2: '#D8A84A' } },
+  { id: 'DD06', f: 'dd', s: 5, name: 'Medusa’s Kiss', model: 'Purple velvet grips, emerald fangs and glass reservoirs.', tn: 'Eightfold Sting', tt: 'Each cut leaves a bead on its victim. After cut 8, pop all beads on living victims for 0.08 S each. A full chain on one target deals 0.64 S extra.', look: { b: '#3EC85A', e: '#C8FFB0', g: '#D8B04A', h: '#6A2A8A', a: '#5AFF7A', l: '#7AFF8A', blade: 'fang', b2: '#3EC85A' } },
+  { id: 'DD07', f: 'dd', s: 5, name: 'Scylla & Charybdis', model: 'Two translucent shark fins with tiny bubbles inside.', tn: 'Feeding Rush', tt: 'When a cut defeats an enemy, prime the next cut in this chain for +40% direct damage. A cut can consume one charge and earn the next.', look: { b: '#6AC8F0', e: '#E8FAFF', g: '#E8D8B8', h: '#F2F0F4', a: '#2E8AD8', l: '#8ADFFF', blade: 'fin', b2: '#2E7AC8' } },
+  { id: 'DD08', f: 'dd', s: 5, name: 'Kitsunebi', model: 'Two candle knives with flames bending in opposite directions.', tn: 'Foxfire', tt: 'Cuts 4 and 8 each cast a wisp on contact. It seeks another enemy within 2 W for 0.50 S, or returns to the original victim for 0.25 S if alone.', look: { b: '#F4ECDC', e: '#FFFFFF', g: '#E8C25A', h: '#C8242E', a: '#4A8AFF', l: '#FF8A3A', blade: 'candle', b2: '#F4ECDC' } },
+  { id: 'DD09', f: 'dd', s: 6, name: 'Chronos & Kairos', model: 'Hour and minute hands connected by a broken clock face that turns backwards.', tn: 'Borrowed Time', tt: 'Record each successful cut’s contact point. After cut 8, replay those points in reverse, one every 0.06 s. Each echo hits one enemy within 0.9 W for 0.15 S, preferring the original victim.', look: { b: '#E8C25A', e: '#FFF0B8', g: '#2A3A7A', h: '#2A3A7A', a: '#8A6AFF', l: '#FFE08A', blade: 'hand', b2: '#E8C25A' } },
+  { id: 'DD10', f: 'dd', s: 6, name: 'Eros & Thanatos', model: 'A pink winged heart knife orbits opposite a black horned knife with a split tail.', tn: 'Love and Ruin', tt: 'An odd cut draws half a heart; its matching even cut on that victim completes it. After cut 8 each completed heart bursts for 0.30 S and splashes 0.12 S to up to two others within 1 W. Up to four hearts.', look: { b: '#FF6AAE', e: '#FFD0E6', g: '#F0C25A', h: '#FF8AC0', a: '#C8243E', l: '#FF5A9A', blade: 'heart', b2: '#2A1A22' } },
+  // ---- Spears ----
+  { id: 'SP01', f: 'sp', s: 3, name: 'Bamboo Lance', model: 'A bamboo shaft with a leaf tip and a cricket-shaped ferrule.', tn: 'Long Reed', tt: 'Extend the finishing thrust an additional 0.75 W beyond the target.', look: { b: '#D8DCE4', e: '#FFFFFF', g: '#C8A04A', h: '#7AB84A', a: '#4E8A2E', l: '#A8E07A', head: 'leaf', shaft: 'bamboo' } },
+  { id: 'SP02', f: 'sp', s: 3, name: 'Crimson Pike', model: 'A red comb-shaped spearhead and a long white feather.', tn: 'Wake Up', tt: 'Step 1 sweeps 180° instead of 150°.', look: { b: '#C8242E', e: '#FF8A7A', g: '#D8A84A', h: '#8A1A22', a: '#F4F0EA', l: '#FF6A5A', head: 'comb', shaft: 'lacquer' } },
+  { id: 'SP03', f: 'sp', s: 4, name: 'Warden’s Spear', model: 'A blue paper lantern folds beneath a narrow silver point.', tn: 'Guiding Light', tt: 'The step 2 thrust widens from 0.8 W to 1.2 W and may hit one more enemy.', look: { b: '#D8DCE6', e: '#FFFFFF', g: '#D8A84A', h: '#1E1E26', a: '#5A8AE8', l: '#FFE6A0', head: 'needle', shaft: 'lacquer' } },
+  { id: 'SP04', f: 'sp', s: 4, name: 'Reef Hunter', model: 'The hooked fins of a swordfish close around a central point.', tn: 'Shear', tt: 'Thrusts deal +15% direct damage to the second and later targets in contact order.', look: { b: '#3A6ADA', e: '#C8E0FF', g: '#D8D8E0', h: '#2A4AA8', a: '#3ED8C0', l: '#6AF0FF', head: 'fish', shaft: 'lacquer' } },
+  { id: 'SP05', f: 'sp', s: 4, name: 'Solar Standard', model: 'A brass sun disc with swivelling petals and a green cloth streamer.', tn: 'Follow the Sun', tt: 'Step 3 deals +20% direct damage to enemies the step 2 thrust struck.', look: { b: '#F0C04A', e: '#FFF0A8', g: '#E8B040', h: '#D8A040', a: '#2E7A4A', l: '#FFD86A', head: 'sun', shaft: 'brass' } },
+  { id: 'SP06', f: 'sp', s: 5, name: 'Gáe Bolg', model: 'Sand-coloured vertebrae telescope around an obsidian barb.', tn: 'Burrowing Fang', tt: 'Each thrust leaves its tip underground. After 0.25 s a tooth erupts at the first impact for 0.30 S to up to three enemies in a 1 W disc.', look: { b: '#2A2630', e: '#9A90A8', g: '#E0CFA0', h: '#E8D8B0', a: '#E8B04A', l: '#FFC86A', head: 'barb', shaft: 'spine' } },
+  { id: 'SP07', f: 'sp', s: 5, name: 'Skadi', model: 'A split crystal hook trails a ribbon of green polar light.', tn: 'Northern Line', tt: 'When step 4 lands, pull a luminous tether back through its lane. Deal 0.55 S once to up to five enemies along the return. The tether never drags a boss.', look: { b: '#BFE4FF', e: '#FFFFFF', g: '#C8D8EA', h: '#A8C4E8', a: '#5AFFB0', l: '#6AFFC0', head: 'hook', shaft: 'crystal' } },
+  { id: 'SP08', f: 'sp', s: 5, name: 'Eden', model: 'An unopened flower grows through a spiral of golden thorns.', tn: 'Seedbed', tt: 'Each sweep that connects plants one bud at the first impact. When step 4 lands, each bud blooms for 0.35 S within 1.6 W, up to four enemies per bud.', look: { b: '#FF8AB8', e: '#FFE0EE', g: '#E8C25A', h: '#3E9A4A', a: '#5AC85A', l: '#FFA8D0', head: 'bud', shaft: 'vine' } },
+  { id: 'SP09', f: 'sp', s: 6, name: 'Longinus', model: 'An emerald world turns inside two intersecting compass blades.', tn: 'Four Horizons', tt: 'Four compass points open where step 4 first connects. Two perpendicular lanes (6 W long, 0.9 W wide) fire through that centre, one along the thrust, for 0.55 S to up to five enemies each. Enemies at the crossing take both.', look: { b: '#3EC87A', e: '#C8FFD8', g: '#E8C25A', h: '#2E8A5A', a: '#7AFF9A', l: '#8AFFB0', head: 'compass', shaft: 'jade' } },
+  { id: 'SP10', f: 'sp', s: 6, name: 'Gungnir', model: 'A white star floats ahead of a midnight lance engraved with constellations.', tn: 'True North', tt: 'Step 2 pins a star to its first victim. If it is alive and within reach when step 4 lands, a second lance runs from the impact through it for 1.20 S to up to four enemies along a 1 W lane.', look: { b: '#E8ECF6', e: '#FFFFFF', g: '#D8DCE8', h: '#1E2A6A', a: '#FFFFFF', l: '#C8D8FF', head: 'trident', shaft: 'midnight' } },
+  // ---- Satellites ----
+  { id: 'SA01', f: 'sa', s: 3, name: 'Brass Sentry', model: 'A little wooden sphere with a riveted brass cap and a spring-loaded lens.', tn: 'Snap Shot', tt: 'Launch the first heavy round 25% faster with unchanged reach.', look: { b: '#8A4A2E', e: '#C87A4A', g: '#D8A84A', h: '#5A2E1E', a: '#3ED8C8', l: '#7AF0E0', orb: 'sentry' } },
+  { id: 'SA02', f: 'sa', s: 3, name: 'Pearl Lens', model: 'A glass bubble with a fish-shaped brass pupil.', tn: 'Pop', tt: 'The fourth shell deals 0.15 S splash to up to two other enemies within 1 W.', look: { b: '#DCEEFF', e: '#FFFFFF', g: '#E0B860', h: '#F4F0F0', a: '#5AA8E8', l: '#BFE8FF', orb: 'bubble' } },
+  { id: 'SA03', f: 'sa', s: 4, name: 'Amber Prism', model: 'A honey-gold orb with hexagonal shutters and two tiny antennae.', tn: 'Royal Jelly', tt: 'If shots 1 and 2 struck the same enemy, shot 3 deals +20% direct damage to it.', look: { b: '#FFA42A', e: '#FFE08A', g: '#C8862E', h: '#8A4A1A', a: '#FFD24A', l: '#FFC24A', orb: 'hive' } },
+  { id: 'SA04', f: 'sa', s: 4, name: 'Tempest', model: 'A tiny storm cloud spins inside a silver weather globe.', tn: 'Forked Flash', tt: 'Shot 4 arcs to one additional enemy within 2 W for 0.40 S.', look: { b: '#5A3AA8', e: '#C8B0FF', g: '#C8CCD8', h: '#8A8EA0', a: '#B07AFF', l: '#C89AFF', orb: 'storm' } },
+  { id: 'SA05', f: 'sa', s: 4, name: 'Ice Comet', model: 'A faceted blue core trails a short fan of ice-glass fins.', tn: 'Long Tail', tt: 'Any heavy round travelling at least 0.65 R before impact deals +8% direct damage.', look: { b: '#8AC8FF', e: '#FFFFFF', g: '#C8D8F0', h: '#5A7AB8', a: '#5AB0FF', l: '#9AD8FF', orb: 'comet' } },
+  { id: 'SA06', f: 'sa', s: 5, name: 'Nautilus', model: 'A copper diving bell with a rotating porthole and pearl ballast.', tn: 'Depth Charge', tt: 'Shot 4 lodges a pearl at its contact point. After 0.40 s it bursts for 0.55 S in a 1.75 W disc, up to four enemies.', look: { b: '#A8582E', e: '#E09A5A', g: '#E0B04A', h: '#F2EEE8', a: '#3ED8D0', l: '#6AFFF0', orb: 'diving' } },
+  { id: 'SA07', f: 'sa', s: 5, name: 'Overdrive', model: 'A tiny three-piston reactor with bright amber circuits.', tn: 'Hot Circuit', tt: 'Shots 1–3 each light one piston on impact. Each lit piston adds 14% direct damage to shot 4. The exhaust ports open when it hits.', look: { b: '#3A3A42', e: '#8A8A96', g: '#6A6A74', h: '#2A2A30', a: '#FF9A2A', l: '#FFB04A', orb: 'reactor' } },
+  { id: 'SA08', f: 'sa', s: 5, name: 'Kepler', model: 'An ivory observatory dome with a long folding telescope.', tn: 'Parallax', tt: 'Shots 2 and 4 refract on impact: up to two other enemies within 2.5 W take 0.30 S each, or one 0.25 S ray focuses on the victim if alone.', look: { b: '#F1EADA', e: '#FFF8E8', g: '#E0B860', h: '#1E2A6A', a: '#FFE08A', l: '#FFE6A8', orb: 'observatory' } },
+  { id: 'SA09', f: 'sa', s: 6, name: 'Helios', model: 'A black pearl passes across a miniature rose-gold sun. Its corona flares at alignment.', tn: 'Totality', tt: 'Shot 4 collapses into a narrow beam from its launch point through its victim: a 1 W lane for 1.05 S once per enemy, up to five, victim included. The normal heavy shell still lands.', look: { b: '#1A1418', e: '#FFD8B8', g: '#F0A87A', h: '#2A2024', a: '#FFB04A', l: '#FFC86A', orb: 'eclipse' } },
+  { id: 'SA10', f: 'sa', s: 6, name: 'Orion', model: 'A porcelain planet splits into petal plates around three sleeping stars. When all three wake, they align like Orion’s Belt before they dive.', tn: 'First Light', tt: 'Shots 1–3 each wake one star on impact. When shot 4 lands, every awake star seeks a different nearby enemy within 3 W for 0.40 S, falling back to the primary. A lone boss takes all three.', look: { b: '#F2EEF4', e: '#FFFFFF', g: '#E0BC64', h: '#3A2A7A', a: '#B48CFF', l: '#D0B8FF', orb: 'petals' } },
+];
+const WEP_BY_ID = {}; WEP_DEFS.forEach(d => { WEP_BY_ID[d.id] = d; });
+const WEP_STAR_NAME = { 3: 'Three-star', 4: 'Four-star', 5: 'Five-star', 6: 'Six-star' };
+const WEP_STAR_COL = { 3: '#7FB8F0', 4: '#B983F5', 5: '#FFB43C', 6: '#FF6FD8' };
+const WEP_RNG = { f: null };   // (the weapon dice: Math.random unless a test seeds them)
+const wepR = () => (WEP_RNG.f || Math.random)();
+const wepUid = () => 'w' + Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+
+/* ---- the numbers ---- */
+const wepDef = w => w && WEP_BY_ID[w.d] || null;
+const wepFam = w => { const d = wepDef(w); return d ? WEP_FAM[d.f] : null; };
+/* a weapon's amplification at its rank (a fraction) */
+function wepAmpOf(w) { const d = wepDef(w); if (!d) return 0; const C = WEP_CFG.amp[d.s] || [0, 0]; return Math.round((C[0] + C[1] * clamp(w.k | 0, 0, WEP_CFG.maxRank)) * 1000) / 1000; }
+/* the cost of the next rank (coins), or 0 at the top */
+function wepCostNext(w) { const d = wepDef(w); if (!d || (w.k | 0) >= WEP_CFG.maxRank) return 0; return WEP_CFG.costBase * ((w.k | 0) + 1) * (WEP_CFG.costK[d.s] || 1); }
+/* the pet's weapon, its legacy minimum, and the amplification it fights with: the greater of the two, never both */
+function wepOf(p) { if (!p || !p.wep || typeof st === 'undefined' || !st || !Array.isArray(st.weps)) return null; return st.weps.find(w => w.u === p.wep) || null; }
+function wepAmp(p) { const w = wepOf(p); return Math.max(p && p.wepLeg > 0 ? p.wepLeg : 0, w ? wepAmpOf(w) : 0); }
+/* who carries a weapon, if anyone (the pet holds the one link) */
+function wepOwner(u) { if (typeof st === 'undefined' || !st) return null; return [st].concat(st.others || []).find(p => p.wep === u) || null; }
+const wepPct = v => `${Math.round(v * 1000) / 10}%`.replace('.0%', '%');
+const wepName = w => { const d = wepDef(w); return d ? d.name : 'Weapon'; };
+const wepRankText = w => `+${w.k | 0}`;
+const wepSrcText = w => ({ summon: 'Weapon Summon', boss: 'Boss drop', clear: 'Dungeon clear', test: 'Test' }[w.src] || 'Found');
+
+/* ---- rolling ---- */
+function wepRollStars(src, R) { R = R || wepR; const w = WEP_CFG.rates[src] || WEP_CFG.rates.clear, tot = w.reduce((a, b) => a + b, 0); let x = R() * tot; for (let i = 0; i < 4; i++) { x -= w[i]; if (x < 0) return 3 + i; } return 3; }
+/* a family uniformly, then one of its weapons of those stars uniformly; a mark uniformly. No other bias, no rerolls */
+function wepPick(stars, R) { R = R || wepR; const f = WEP_FAM_ORDER[Math.min(4, Math.floor(R() * 5))], pool = WEP_DEFS.filter(d => d.f === f && d.s === stars); return pool[Math.min(pool.length - 1, Math.floor(R() * pool.length))]; }
+function wepNew(def, src, R) { R = R || wepR; return { u: wepUid(), d: def.id, k: 0, m: WEP_MARK_IDS[Math.min(3, Math.floor(R() * 4))], lk: 0, src, at: Date.now(), nw: 1 }; }
+/* (the shared ten-pull guarantee, used by the eggs and the weapons alike, 22-gift.js) rolls: the stars rolled in order; ten:
+   whether this is a ten-pull; counter: ten-pulls since the last six-star. A full counter (PITY_N) turns a random roll of this
+   ten-pull into a six-star; a ten-pull with a six-star resets it, one without adds one; single pulls change nothing */
+function tenPity(rolls, ten, counter, R) {
+  R = R || Math.random; const sure = ten && counter >= PITY_N, out = rolls.slice();
+  if (sure && out.length && !out.includes(6)) out[Math.floor(R() * out.length)] = 6;
+  const next = ten ? (out.includes(6) ? 0 : Math.min(PITY_N, counter + 1)) : counter;
+  return { rolls: out, counter: next, sure };
+}
+
+/* ---- the bag ---- */
+const wepRoom = () => WEP_CFG.bag - ((st && st.weps) || []).length;
+/* new weapons in: what fits goes in the bag, the rest waits (st.wepOwed) and comes in when room frees. Never lost */
+function wepBank(list) {
+  if (!st.weps) st.weps = []; if (!Array.isArray(st.wepOwed)) st.wepOwed = [];
+  const kept = [], owed = [];
+  (list || []).forEach(w => { if (st.weps.length < WEP_CFG.bag) { st.weps.push(w); kept.push(w); } else { st.wepOwed.push(w); owed.push(w); } });
+  return { kept, owed };
+}
+function wepOwedIn() { if (!st || !Array.isArray(st.wepOwed) || !st.wepOwed.length) return 0; let n = 0; while (st.wepOwed.length && st.weps.length < WEP_CFG.bag) { st.weps.push(st.wepOwed.shift()); n++; } return n; }
+/* equip on a pet (it leaves whoever carried it, in the same step); null takes it off */
+function wepEquip(p, u) {
+  if (!p) return false;
+  if (u == null) { p.wep = null; return true; }
+  const w = (st.weps || []).find(x => x.u === u); if (!w) return false;
+  const prev = wepOwner(u); if (prev && prev !== p) prev.wep = null;
+  p.wep = u; w.nw = 0; return true;
+}
+function wepLock(u, on) { const w = (st.weps || []).find(x => x.u === u); if (!w) return false; w.lk = on ? 1 : 0; return true; }
+/* the smith: one rank, paid in coins; always succeeds; the item, its mark and its stars stay */
+function wepUpgrade(u) {
+  const w = (st.weps || []).find(x => x.u === u); if (!w) return { ok: false, why: 'missing' };
+  if ((w.k | 0) >= WEP_CFG.maxRank) return { ok: false, why: 'max' };
+  const c = wepCostNext(w); if ((st.coins || 0) < c) return { ok: false, why: 'coins', need: c };
+  st.coins -= c; w.k = (w.k | 0) + 1; w.sp = (w.sp || 0) + c; return { ok: true, cost: c, k: w.k };
+}
+/* salvage: coins for it; never an equipped or locked one */
+function wepSalvageValue(w) { const d = wepDef(w); return d ? (WEP_CFG.scrap[d.s] || 0) + Math.floor((w.sp || 0) / 2) : 0; }
+function wepSalvage(u) {
+  const i = (st.weps || []).findIndex(x => x.u === u); if (i < 0) return { ok: false, why: 'missing' };
+  const w = st.weps[i]; if (w.lk) return { ok: false, why: 'locked' }; if (wepOwner(u)) return { ok: false, why: 'equipped' };
+  const c = wepSalvageValue(w); st.weps.splice(i, 1); st.coins += c; wepOwedIn(); return { ok: true, coins: c };
+}
+
+/* ---- the Weapon Summon (22-gift.js draws it): n is 1 or 10. Resolved in order and committed in one step with the crystals
+   and the pity counter; a retry of the same transaction id returns the saved result instead of pulling again ---- */
+function wepSummonRoll(n, R) {
+  R = R || wepR; const ten = n >= WEP_CFG.price.n, rolls = [];
+  for (let i = 0; i < n; i++) rolls.push(wepRollStars('summon', R));
+  const P = tenPity(rolls, ten, st.wpity || 0, R);
+  return { list: P.rolls.map(s => wepNew(wepPick(s, R), 'summon', R)), counter: P.counter, sure: P.sure };
+}
+function wepSummon(n, tx) {
+  if (!st) return { ok: false, why: 'state' };
+  n = n >= WEP_CFG.price.n ? WEP_CFG.price.n : 1;
+  if (tx && st.wpLast && st.wpLast.tx === tx) return { ok: true, again: true, list: st.wpLast.u.map(u => st.weps.find(w => w.u === u)).filter(Boolean), sure: !!st.wpLast.sure };
+  const cost = n >= WEP_CFG.price.n ? WEP_CFG.price.ten : WEP_CFG.price.one;
+  if (wepRoom() < n) return { ok: false, why: 'room' };
+  if ((st.crystals || 0) < cost) return { ok: false, why: 'crystals', need: cost - (st.crystals || 0) };
+  const r = wepSummonRoll(n);
+  // (one step: the crystals, the counter, the items and the record of this transaction)
+  st.crystals -= cost; st.wpity = r.counter; wepBank(r.list);
+  st.wpLast = { tx: tx || ('t' + Date.now().toString(36)), u: r.list.map(w => w.u), sure: r.sure ? 1 : 0 };
+  st.wpHist = (Array.isArray(st.wpHist) ? st.wpHist : []).concat(r.list.map(w => ({ d: w.d, m: w.m, at: w.at }))).slice(-100);
+  st.wpPulls = (st.wpPulls || 0) + n;
+  return { ok: true, list: r.list, sure: r.sure, cost };
+}
+/* ---- drops: a main boss's 20% check, a whole dungeon's guaranteed one. Never a six-star (their tables hold none) ---- */
+function wepDrop(src, R) { R = R || wepR; const s = wepRollStars(src, R); return wepNew(wepPick(Math.min(5, s), R), src, R); }
+function wepBossRoll(R) { R = R || wepR; return R() < WEP_CFG.bossChance ? wepDrop('boss', R) : null; }
+/* (a finished run's rewards, 21-dungeon / 21b-rift-ui): bosses = main bosses defeated in it, clear = the whole run complete.
+   Returns the reward lines' items and banks them */
+function wepRunRewards(bosses, clear) {
+  const got = []; for (let i = 0; i < (bosses | 0); i++) { const w = wepBossRoll(); if (w) got.push(w); }
+  if (clear) got.push(wepDrop('clear'));
+  if (got.length) wepBank(got);
+  return got;
+}
+
+/* ---- the save ---- */
+function cleanWeps(list) {
+  const seen = new Set();
+  return (Array.isArray(list) ? list : []).filter(w => w && typeof w === 'object' && typeof w.u === 'string' && /^w[a-z0-9]{4,12}$/.test(w.u) && WEP_BY_ID[w.d] && !seen.has(w.u) && seen.add(w.u)).slice(0, WEP_CFG.bag + 400).map(w => ({
+    u: w.u, d: w.d, k: Math.floor(numOr(w.k, 0, 0, WEP_CFG.maxRank)), m: WEP_MARKS[w.m] ? w.m : 'edge', lk: w.lk ? 1 : 0, src: ['summon', 'boss', 'clear', 'test'].includes(w.src) ? w.src : 'boss', at: Math.floor(numOr(w.at, 0, 0, 1e14)), nw: w.nw ? 1 : 0, sp: Math.floor(numOr(w.sp, 0, 0, 1e9)) }));
+}
+/* after loading: a pet only carries a weapon the house owns, and no weapon is carried twice */
+function linkWeps(s) {
+  const byU = new Set((s.weps || []).map(w => w.u)), used = new Set();
+  [s].concat(s.others || []).forEach(p => { const u = typeof p.wep === 'string' ? p.wep : null; p.wep = u && byU.has(u) && !used.has(u) ? (used.add(u), u) : null; p.wepLeg = Math.round(numOr(p.wepLeg, 0, 0, 5) * 1000) / 1000; });
+}
+/* the Ring's Power, as it was before v561: the HP a ring gets instead (the necklace's band at the same rarity and the same place
+   in it), so no ring is left without a main bonus */
+function ringAtkToHp(r, v) { const A = ACC_MAIN.atk[r] || ACC_MAIN.atk[0], H = ACC_MAIN.hp[r] || ACC_MAIN.hp[0], u = clamp((v - A[0]) / Math.max(1e-6, A[1] - A[0]), 0, 1); return Math.round((H[0] + (H[1] - H[0]) * u) * 1000) / 1000; }
+/* (v561 WP) the one-time migration, on the raw save o (before sanitize keeps it): every pet's old universal attack bonus (the Ring
+   it wore: its Power) is captured as that pet's legacy minimum, then every ring's Power becomes HP. The original save is kept in
+   this browser (pocket-pet-prewep-v1) so it stays recoverable. Runs once (o.wepV); a reload of a migrated save changes nothing */
+const WEP_V = 1;
+function migrateWeapons(o) {
+  if (!o || typeof o !== 'object' || o.wepV >= WEP_V) return false;
+  try { if (typeof localStorage !== 'undefined' && !localStorage.getItem('pocket-pet-prewep-v1')) localStorage.setItem('pocket-pet-prewep-v1', JSON.stringify(o)); } catch (e) { /* (no room: the migration still runs) */ }
+  const accs = Array.isArray(o.accs) ? o.accs : [], byU = new Map(accs.filter(a => a && typeof a.u === 'string').map(a => [a.u, a]));
+  const pets = [o].concat(Array.isArray(o.others) ? o.others : []);
+  pets.forEach(p => { if (!p || typeof p !== 'object') return; const ring = p.acc && typeof p.acc === 'object' && p.acc.ring ? byU.get(p.acc.ring) : null; const v = ring && ring.t === 'ring' && ring.s ? numOr(ring.s.atk, 0, 0, 5) : 0; p.wepLeg = v > 0 ? Math.round(v * 1000) / 1000 : 0; });
+  accs.forEach(a => { if (!a || a.t !== 'ring' || !a.s || typeof a.s !== 'object') return; const v = numOr(a.s.atk, 0, 0, 5); delete a.s.atk; if (!(a.s.hp > 0)) a.s.hp = ringAtkToHp(Math.round(numOr(a.r, 0, 0, 5)), v || ACC_MAIN.atk[Math.round(numOr(a.r, 0, 0, 5))][0]); });
+  o.wepV = WEP_V; o.weps = Array.isArray(o.weps) ? o.weps : []; o.wpity = o.wpity | 0;
+  return true;
+}
+if (typeof self !== 'undefined') self.WEAPONS = { CFG: WEP_CFG, FAM: WEP_FAM, DEFS: WEP_DEFS, BY_ID: WEP_BY_ID, MARKS: WEP_MARKS, ampOf: wepAmpOf, amp: wepAmp, of: wepOf, owner: wepOwner, costNext: wepCostNext, rollStars: wepRollStars, pick: wepPick, newW: wepNew, tenPity, bank: wepBank, equip: wepEquip, lock: wepLock, upgrade: wepUpgrade, salvage: wepSalvage, summon: wepSummon, summonRoll: wepSummonRoll, drop: wepDrop, bossRoll: wepBossRoll, runRewards: wepRunRewards, clean: cleanWeps, link: linkWeps, migrate: migrateWeapons, ringAtkToHp, RNG: WEP_RNG, room: wepRoom };

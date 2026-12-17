@@ -381,11 +381,11 @@ GAMES.dungeon = {
       m.hp -= dmg; m.flash = 0.09; m.hitSq = 1; g.lastHit = g.t;
       if (aqC) aqC.rec += dmg;   // the curse records the damage actually taken
       if (FD) { if (m.fiend) FD.onHit(m, dmg); else if (m.fobj) FD.objHit(m, dmg); }
-      if (RX && !m.fobj && !flat) { RX.onDirectHit(m, dmg, o); RX.followUps(m, dmg, o); RX.onHit(m, dmg, o); }
+      if (RX && !m.fobj && !flat && !o.wsec) { RX.onDirectHit(m, dmg, o); RX.followUps(m, dmg, o); RX.onHit(m, dmg, o); }   /* (v561 WP: a weapon's secondary effect starts nothing) */
       if (!m.aggro && !o.noAggro) aggroPack(m);
       // MP is earned, not regenerated: every hit of a normal attack gives a little
       if (!o.dot && (!o.src || o.src === 'normal')) gainMP(ST.regen * (crit ? 2 : 1) * (g.buff.arcane > 0 ? 3 : 1));
-      if (g.pw.vampire && !o.dot && !flat) heal(dmg * 0.02 * g.pw.vampire, true);
+      if (g.pw.vampire && !o.dot && !flat && !o.wsec) heal(dmg * 0.02 * g.pw.vampire, true);
       const E = EL(o.el || AB.el);
       if (!o.noText && (!o.dot || dmg >= 4)) {
         const big = o.src === 'ult' || dmg > ST.atk * 4;
@@ -393,7 +393,7 @@ GAMES.dungeon = {
         if (!o.dot) sparks(m.x, m.y - (m.z || 0), E.color, crit ? 10 : 5, crit ? 8 : 5);
         if (crit) { ring(m.x, m.y, 0.1, 0.9, 0.2, '#FFE37A', 0.12); if (o.src && o.src !== 'normal') hitstop(0.03); }
       }
-      if (!o.dot) {
+      if (!o.dot && !o.wsec) {
         if (TW === 'burn' || o.burn) { m.burn = Math.max(m.burn, 3); m.burnD = Math.max(m.burnD, ST.atk * (o.burn ? 0.45 : 0.3)); }
         if (TW === 'chill' || o.chill) m.chill = Math.max(m.chill, m.boss ? 1 : 2.2);
         if (TW === 'venom' || o.venom) { m.venom = Math.min(6, m.venom + (o.venom || 1)); m.venomT = 4; }
@@ -801,7 +801,8 @@ GAMES.dungeon = {
        (1.2-1.35: the normal attack's interval and the Strong cooldowns run that much faster), mv movement (1.3); it also
        makes the pet immune to slows (chill, mud) and blocks knockback just after a Windguard block (guardT) */
     function zephK(k) { const Z = g.zephyr; return Z && Z.t > 0 && !me.dead ? Z[k] || 1 : 1; }
-    const normalHooks = [];   // (listeners on the pet's normal attack: Dark's Thriller, 20k5j; ELEM's onNormal adds one)
+    const normalHooks = [];
+    let WEAP = null, normalId = 0, lastRepS = 0;   // (v561 WP: the weapon (20b5), the normal attacks' ids, the last normal's representative projectile damage)   // (listeners on the pet's normal attack: Dark's Thriller, 20k5j; ELEM's onNormal adds one)
     /* (hook for Light's Sports Car, 20k4p) a vehicle form that takes the controls while VEH.active: movement goes to
        VEH.drive(mx, my, dt), Dodge to VEH.dodge, the Strongs to VEH.strong(slot), the Ult to VEH.ult(), the Jump button / J key to
        VEH.jump(mx, my) (round 4), its buttons are
@@ -827,6 +828,9 @@ GAMES.dungeon = {
       me.face = A.x >= 0 ? 1 : -1;
       g.normalT = normalRate();
       const nDmg = fireNormal(A);
+      /* (v561 WP) the weapon follows this one committed normal: its id (deduplicated there), the representative projectile's damage
+         (S x (1 + A): one primary projectile, never the volley), the interval and the aim (20b5) */
+      if (WEAP) { normalId++; try { WEAP.onNormal({ id: normalId, Sa: lastRepS, T: g.normalT, A, el: KIT.normal.el }); } catch (e) { try { console.warn('weapon', e); } catch (e2) {} } }
       /* (hook for Dark's Thriller, 20k5j) once per normal-attack action: its total damage before defences */
       if (normalHooks.length) for (const fn of normalHooks.slice()) fn({ dmg: nDmg, el: KIT.normal.el, key: KIT.normal.key, A });
       if (g.pw.multiply) after(0.07, () => { if (!me.dead) fireNormal(A); });
@@ -1131,6 +1135,7 @@ GAMES.dungeon = {
         case 'comet': { const [vx, vy] = sp(a, 7.5); shot({ vx, vy, dmg: base * 2, r: 0.32, aoe: 1.8, burnZone: true, style: 'comet', el: 'cosmic', life: 1.8 }); break; }
       }
       me.sq = Math.max(me.sq, 0.35);
+      lastRepS = shots.length > s0 ? shots[s0].dmg : ab.key === 'sparkzap' ? base * 0.9 : ab.key === 'shadowclaw' ? base * 1.25 : base;   /* (v561 WP: one primary projectile's damage, for the weapon's S) */
       if (Math.random() < 0.35) api.sfx.blip();
       // (the action's total: its shots' damage, or a direct strike's on its main target)
       let tot = ab.key === 'sparkzap' ? base * 0.9 : ab.key === 'shadowclaw' ? base * 1.25 : 0; for (let i = s0; i < shots.length; i++) tot += shots[i].dmg; return tot;
@@ -1361,6 +1366,9 @@ GAMES.dungeon = {
         shrines: () => shrines, smashShrine: s => { if (!s || s.broken) return false; if (!s.used && !me.dead) useShrine(s); s.used = true; s.broken = true; if (typeof BREAK_FX !== 'undefined') BREAK_FX.burst(null, s.x, s.y + 0.3, { kind: 'spent', biome: F.biome, mat: 'stone', quiet: true });   /* v388 D */ return true; } },
       drawPetAt: (c, X2, Y2, o) => { o = o || {}; const T = Tz(), k = (o.maxH && SIZE > o.maxH ? o.maxH / SIZE : 1) * PET_K, h = T * 1.02 * SIZE * k, L2 = petLook();
         drawPetFull(c, X2, Y2, h, { sprites: arc.sprites, form: formOf(P), t: g.t, unit: T * SIZE * k, tile: T, float: false, el: party[cur].el, z: 0, moving: false, walk: 0, flip: o.flip != null ? !!o.flip : me.face < 0, face: o.face || L2.face, pose: Object.assign({}, L2.pose, { moving: false, walk: 0 }), sx: o.sx || 1, sy: o.sy || 1, rot: o.rot || 0 /* (Sports Car's drift: the Dodge's flat roll) */, rig: !me.dead, shadow: false, glow: false, circle: false, alpha: o.alpha }); } });
+    /* (v561 WP) the played pet's orbiting weapon (20b5): it reads the pet on the field each frame, so a party swap re-arms it */
+    WEAP = typeof DunWeapon !== 'undefined' ? DunWeapon.create({ me, g, mons, pet: () => P, los, solidAt, hitMon, part, ring, sparks, text, shake, sfx: api.sfx, sx, sy, Tz: () => Tz(), size: () => SIZE * PET_K, vehOn, fd: () => FD,
+      shotSpeed: () => 11 * (AB.speed || 1), elCol: el => EL(el).color, boom: (x, y, r, col) => { ring(x, y, 0.1, r, 0.25, col, 0.15); sparks(x, y, col, 10, 5); } }) : null;
     RES = DunResidue.create({ me, g, mons, props: propList, M, T_FLOOR, EL, e8Of, REACT_NAME: (a, b) => (REACTIONS[pairKey(a, b)] || {}).name, ST: () => ST, hitMon, part, boom, ring, sparks, text, light, drop, sfx: api.sfx, sx, sy, Tz: () => Tz() });
     if (typeof BREAK_FX !== 'undefined') BREAK_FX.bind({ me, g, sx, sy, Tz: () => Tz(), TS: () => TS, SK: () => SK(), W: () => api.W, H: () => api.H, tile: tileAt, shake, hitstop, light, sfx: api.sfx });   // v388 D: the shared destruction effect (20b2)
     RX = DunReact.create({ me, g, mons, eshots, ST: () => ST, AB: () => AB, hitMon, text, part, boom, zap, bolt: (x, y, color) => bolts.push({ pts: skyBolt(x, y), life: 0.3, max: 0.3, color, w: 5 }), sparks, ring, light, drop, heal, banner, sfx: api.sfx, sx, sy, Tz: () => Tz() });
@@ -1484,7 +1492,7 @@ GAMES.dungeon = {
       if (E) after(E.fanfareAt || 0, () => api.sfx.fanfare()); else api.sfx.fanfare();
       after(E ? (E.delay || 3.4) : 3.4, () => finishWin());
     }
-    function finishWin() { if (g.over) return; g.over = true; collectAll(); api.finish(true, result(true)); }
+    function finishWin() { if (g.over) return; g.over = true; if (WEAP) WEAP.end(); collectAll(); api.finish(true, result(true)); }
     // a rift section done: the way on taken
     function winStage() { if (g.won) return; g.won = true; g.slowT = 0.8; const ex = RIFT && RIFT.exit, walk = ex && !me.dead && hyp(me.x - ex.x, me.y - ex.y) < 3; if (walk) exitWalk(ex); /* v388 E: the walk into the door */ flash(walk ? 0.18 : 0.5, '#FFFFFF'); banner(F.rift && F.rift.gate ? 'TRIAL COMPLETE' : 'SECTION CLEAR', F.rift ? F.rift.name : '', '#8FE0A6', 2.4, true); api.sfx.fanfare(); heal(ST.hp * 0.2, true); gainMP(20); after(2.2, () => finishWin()); }
     /* (v388 E: the pet walks into the doorway) taking an exit, the pet no longer pops out of sight: it keeps walking into the
@@ -1815,7 +1823,7 @@ GAMES.dungeon = {
         if (g.stormK > 0.5 && !me.dead && !g.won) { g.stormHurtT = (g.stormHurtT || 0) - dt; if (g.stormHurtT <= 0) { g.stormHurtT = 1; const d = Math.min(me.hp - 1, Math.max(1, Math.round(ST.hp * 0.006))); if (d > 0) { me.hp -= d; text(me.x + (Math.random() - 0.5) * 0.6, me.y - 1.1, `-${d}`, '#E8B36A', 10); } } } }
       if (FD) FD.update(dt);
       if (F.liveCap) liveCapTick(dt);
-      if (RX) RX.update(dt); if (STAR) STAR.update(dt); if (ELEM) ELEM.update(dt); if (RES) RES.update(dt); if (typeof BREAK_FX !== 'undefined') BREAK_FX.update(dt); /* v388 D */ if (g.eclipseT > 0) g.eclipseT -= dt;
+      if (RX) RX.update(dt); if (STAR) STAR.update(dt); if (ELEM) ELEM.update(dt); if (WEAP) WEAP.update(dt); if (RES) RES.update(dt); if (typeof BREAK_FX !== 'undefined') BREAK_FX.update(dt); /* v388 D */ if (g.eclipseT > 0) g.eclipseT -= dt;
       const cdK = (g.buff.arcane > 0 ? 1.6 : 1) * (RULES ? RULES.cdK() : 1) / (1 - Math.min(0.5, accK('cdr')));
       const cdA = cdK * zephK('as');   /* (Zephyr's attack speed: the Strongs only, never the Ultimate) */
       g.cdS = Math.max(0, g.cdS - dt * cdA); g.cdS2 = Math.max(0, g.cdS2 - dt * cdA); g.cdS3 = Math.max(0, g.cdS3 - dt * cdA); g.cdU = Math.max(0, g.cdU - dt * cdK);
@@ -3080,13 +3088,13 @@ GAMES.dungeon = {
       if (g.guardHP > 0) { c.fillStyle = 'rgba(143,227,240,.85)'; GFX.rr(c, bx, y0 + 1, Math.max(6, bw * clamp(g.guardHP / ST.hp, 0, 1)), 4, 2); c.fill(); }
       bar(y0 + 20, 13, me.mp, ST.mp, '#2F6FE0', '#7FB6FF', `MP ${Math.floor(me.mp)} / ${ST.mp}`);
       bar(y0 + 37, 5, P.dxp || 0, dunXpNeed(P.dlv || 1), '#E8B425', '#FFE37A', '');
-      drawParty(c, x0, y0, bw); if (ELEM) ELEM.draw(c, 'hud'); /* (an elemental move's marks on the party strip: Light's Salvation) */ if (HPF) HPF('hud:top');
+      drawParty(c, x0, y0, bw); if (WEAP) WEAP.drawHud(c, x0 - 4, y0 + 48); /* v561 WP: the combo pips, under the portrait (the level badge) */ if (ELEM) ELEM.draw(c, 'hud'); /* (an elemental move's marks on the party strip: Light's Salvation) */ if (HPF) HPF('hud:top');
       if (teamOk()) { const tb = btnTeam(); c.save(); c.fillStyle = 'rgba(12,9,26,.72)'; c.beginPath(); c.arc(tb.x, tb.y, tb.r, 0, 6.283); c.fill(); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2; c.stroke();
         // (two little figures, the party)
         c.fillStyle = '#FFFFFF'; [[-5, 0.85], [5, 1]].forEach(([dx, k]) => { c.globalAlpha = k; c.beginPath(); c.arc(tb.x + dx, tb.y - 4, 3.6, 0, 6.283); c.fill(); c.beginPath(); c.ellipse(tb.x + dx, tb.y + 6, 5.6, 4.2, 0, Math.PI, 0); c.fill(); }); c.globalAlpha = 1;
         c.font = `800 8px ${arcFont}`; c.textAlign = 'center'; c.textBaseline = 'top'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.fillStyle = '#FFFFFF'; c.strokeText('TEAM', tb.x, tb.y + tb.r + 2); c.fillText('TEAM', tb.x, tb.y + tb.r + 2); c.restore(); }
       // power-ups from shrines and perfect dodges
-      let bxx = x0 - 2; const py0 = party.length > 1 ? 40 : 0;
+      let bxx = x0 - 2; const py0 = party.length > 1 ? 40 : WEAP && WEAP.active ? 26 : 0;   /* (v561 WP: room for the combo pips) */
       const chip = (col, label, t, max) => { c.fillStyle = 'rgba(12,9,26,.72)'; GFX.rr(c, bxx, y0 + 52 + py0, 62, 18, 9); c.fill(); c.fillStyle = col; GFX.rr(c, bxx + 2, y0 + 64 + py0, 58 * clamp(t / max, 0, 1), 3, 1.5); c.fill(); c.font = `800 9px ${arcFont}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(label, bxx + 7, y0 + 59.5 + py0); bxx += 66; };
       for (const b of SHRINE_KEYS) if (g.buff[b] > 0) chip(SHRINES[b].color, SHRINES[b].name.toUpperCase(), g.buff[b], SHRINES[b].t);
       if (g.counterT > 0) chip('#FFE37A', 'COUNTER', g.counterT, 2.6);
@@ -3319,6 +3327,7 @@ GAMES.dungeon = {
       if (RULES) for (const [y, kk] of RULES.ents()) ents.push([y, 10, kk]);
       if (RIFT) for (const [y, o] of RIFT.ents()) ents.push([y, 11, o]);
       if (FD) for (const p of FD.S.props) if (vis(p.x, p.y)) ents.push([p.y, 9, p]);
+      if (WEAP) for (const e of WEAP.ents()) ents.push([e[0], 13, e[1]]);   /* v561 WP: the weapon's blade(s), depth-sorted */
       if (ELEM) for (const f of ELEM.fx) if (f.drawEnt && f.entY != null) ents.push([f.entOf ? f.entOf() : f.entY, 12, f]);   /* v478g: entOf: the depth read now, not as the last update left it (Blades of Wind's far half drew over a pet walking up the screen) */   /* (an elemental move's actor standing among the others, depth-sorted: Earth's Titan, 20k2j) */
       ents.sort((a, b) => a[0] - b[0]);
       // copies of the pet out (Mirror Twins, Shadow Army, Mirror Image): the pet drawn in parts once, into one picture, and
@@ -3340,6 +3349,7 @@ GAMES.dungeon = {
         else if (kind === 10) RULES.drawKey(c, e);
         else if (kind === 11) RIFT.drawObj(c, e);
         else if (kind === 12) { c.save(); e.drawEnt(c, e); c.restore(); }
+        else if (kind === 13) { c.save(); try { WEAP.drawEnt(c, e); } catch (err) {} c.restore(); }
         else { c.save(); c.globalAlpha = 0.6; blitSized(c, glowSprite(e.color), sx(e.x) - TS * 0.8, sy(e.y) - TS * 1.2, TS * 1.6, TS * 1.6); const br = Math.sin(g.t * 2.4 + e.s) * 0.025; api.pet(c, sx(e.x), sy(e.y) + TS * 0.18, TS * 0.9 * SIZE, petSnapF ? { flip: me.face < 0, snap: petSnapF, sx: 1 + br, sy: 1 - br } : { flip: me.face < 0, face: 'happy' }); c.restore(); }
       }
       petSnapF = null;
@@ -3361,7 +3371,7 @@ GAMES.dungeon = {
       c.globalAlpha = 1;
       if (PF) PF('glows');
       dqBegin(c);
-      drawShots(c); drawMirrorOrbs(c); /* v483 MO */ drawEShots(c); if (PF) PF('shots');
+      drawShots(c); drawMirrorOrbs(c); /* v483 MO */ if (WEAP) WEAP.drawFx(c); /* v561 WP */ drawEShots(c); if (PF) PF('shots');
       if (AN) AN.drawFx(c);
       for (const r of rings) { const u = 1 - r.life / r.max, rr = lerp(r.r0, r.r1, 1 - Math.pow(1 - u, 2)) * Tz(), a = r.life / r.max; if (DQ && r.color && r.color[0] === '#' && rr > 2) { DQ.ewave(sx(r.x), sy(r.y), rr, hx6(r.color), 0.88, a * Math.min(1, 0.6 + r.w * 1.4), (r.sd = r.sd || Math.random() * 50), 1, Math.max(0.1, Math.min(0.4, r.w * 0.9))); } else if (r.color && r.color[0] === '#') { const s2 = rr / 0.86; c.globalAlpha = a * Math.min(1, 0.55 + r.w * 1.4); blitSized(c, shockSprite(r.color), sx(r.x) - s2, sy(r.y) - s2, s2 * 2, s2 * 2); } else { c.globalAlpha = a; c.strokeStyle = r.color; c.lineWidth = Math.max(1.5, r.w * TS * (1 - u * 0.6)); c.beginPath(); c.arc(sx(r.x), sy(r.y), rr, 0, 6.283); c.stroke(); } }
       c.globalAlpha = 1;
@@ -3453,7 +3463,7 @@ GAMES.dungeon = {
     }
     return {
       preloadJobs,   /* (v374: the loading screen's work: StageLoad.warm) */
-      _dbg: { get cam() { return cam; }, get RULES() { return RULES; }, get RIFT() { return RIFT; }, RU, lesserBoss, makeBoss, SKIP, stick, steerTo: (x, y) => { goTo(null, x, y); const d = navDir(1 / 60); nav.goal = null; return d; }, g, me, mons, M, get ST() { return ST; }, KIT, AB, useStrong, useUlt, dodge, hitMon, shots, eshots, zones, parts, texts /* v439 SP: the readout's label count */, rings, bolts, dragons, amb /* v440 SQ: tests (what a draw seeds lazily) and the long run's counts */, helpers, F, pots, picks, shrines, hazards, traps, stones, SIZE, chunks, walkAt, blocked, X, wakeBoss, takeStone, fireEvent, tapAt, toWorld, nav, holds, goTo, banners, get AN() { return AN; }, get FD() { return FD; }, get RX() { return RX; }, get STAR() { return STAR; }, get ELEM() { return ELEM; }, get RES() { return RES; }, propList, get KITR() { return KIT; }, setKit: (slot, a) => { KIT[slot] = a; }, get VEH() { return VEH; }, vehBtns, party, cur: () => cur, switchTo, hurtPet, btnSw, setBoss: id => { if (BOSS_BY_ID[id]) { BOSS_KIND = BOSS_BY_ID[id]; F.bossName = BOSS_KIND.name; } } },
+      _dbg: { get WEAP() { return WEAP; }, get cam() { return cam; }, get RULES() { return RULES; }, get RIFT() { return RIFT; }, RU, lesserBoss, makeBoss, SKIP, stick, steerTo: (x, y) => { goTo(null, x, y); const d = navDir(1 / 60); nav.goal = null; return d; }, g, me, mons, M, get ST() { return ST; }, KIT, AB, useStrong, useUlt, dodge, hitMon, shots, eshots, zones, parts, texts /* v439 SP: the readout's label count */, rings, bolts, dragons, amb /* v440 SQ: tests (what a draw seeds lazily) and the long run's counts */, helpers, F, pots, picks, shrines, hazards, traps, stones, SIZE, chunks, walkAt, blocked, X, wakeBoss, takeStone, fireEvent, tapAt, toWorld, nav, holds, goTo, banners, get AN() { return AN; }, get FD() { return FD; }, get RX() { return RX; }, get STAR() { return STAR; }, get ELEM() { return ELEM; }, get RES() { return RES; }, propList, get KITR() { return KIT; }, setKit: (slot, a) => { KIT[slot] = a; }, get VEH() { return VEH; }, vehBtns, party, cur: () => cur, switchTo, hurtPet, btnSw, setBoss: id => { if (BOSS_BY_ID[id]) { BOSS_KIND = BOSS_BY_ID[id]; F.bossName = BOSS_KIND.name; } } },
       resize() { layout(); if (stick.id != null) { stick.ox = stick.x; stick.oy = stick.y; } },   /* (a resize, a browser bar sliding say, no longer drops a held stick: its base re-centres under the thumb) */
       /* a meal from the pantry while paused: heals the played pet and feeds it Tower experience */
       feed(k) {
@@ -3468,7 +3478,7 @@ GAMES.dungeon = {
         text(me.x, me.y - 1.3, info.lvAdd ? `${info.name} · +${up} pet levels!` : `${info.name} · +${fx} XP${up ? ' · LEVEL UP!' : ''}`, '#9BD178', 14); api.sfx.yum(); sparks(me.x, me.y - 0.5, '#9BD178', 10, 4);
         return true;
       },
-      destroy() { if (AN) AN.stop();
+      destroy() { if (AN) AN.stop(); if (WEAP) WEAP.end();
         try { if (typeof SNAKEFLAME_GL !== 'undefined') SNAKEFLAME_GL.release(); } catch (e) {}   /* v450 SF: Snake Flame's GPU buffers given back with the stage (its meshes kept for the next one) */
         try { if (typeof MOBY_GL !== 'undefined') MOBY_GL.release(); } catch (e) {}   /* v450 MD: Moby Dick's GPU buffers given back with the stage (its mesh kept for the next one) */
         try { if (typeof GOLDEAGLE_GL !== 'undefined') GOLDEAGLE_GL.release(); } catch (e) {}   /* v451 GE: Golden Eagle's GPU buffers given back with the stage (its meshes kept for the next one) */

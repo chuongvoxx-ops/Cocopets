@@ -5,7 +5,7 @@
    nothing about the pet's look changes. ---------- */
 const ACC_TYPES = ['ring', 'bracelet', 'necklace'];
 const ACC_TYPE = {
-  ring: { name: 'Ring', main: 'atk', pool: ['crit', 'critd', 'cdr', 'spd', 'gold', 'xp'], desc: 'Rings add power: every attack hits harder.' },
+  ring: { name: 'Ring', main: 'hp', pool: ['crit', 'critd', 'cdr', 'spd', 'gold', 'xp'], desc: 'Rings add health, with precision and haste on the rarer pieces. (Attack power now comes from the pet\'s weapon.)' },   // v561 WP: the Ring's Power moved to the weapon slot (03c); its main bonus is now HP, at the necklace's band
   bracelet: { name: 'Bracelet', main: 'mp', pool: ['regen', 'cdr', 'crit', 'spd', 'def', 'luck'], desc: 'Bracelets add MP and MP per hit: Strong attacks and Ults come round sooner.' },
   necklace: { name: 'Necklace', main: 'hp', pool: ['def', 'regen', 'luck', 'gold', 'xp', 'critd'], desc: 'Necklaces add health: the pet can take far more before it falls.' },
 };
@@ -97,7 +97,7 @@ function accWearer(u) { if (!st) return null; return [st].concat(st.others || []
 /* a short summary of a pet's accessory bonuses */
 function accSummary(p) {
   const A = accStats(p), out = [];
-  if (A.atk) out.push(`+${accPct(A.atk)} Power`); if (A.hp) out.push(`+${accPct(A.hp)} HP`); if (A.mp) out.push(`+${accPct(A.mp)} MP`); if (A.regen) out.push(`+${accPct(A.regen)} MP per hit`);
+  if (A.hp) out.push(`+${accPct(A.hp)} HP`); if (A.mp) out.push(`+${accPct(A.mp)} MP`); if (A.regen) out.push(`+${accPct(A.regen)} MP per hit`);
   ['crit', 'critd', 'def', 'spd', 'cdr', 'gold', 'xp', 'luck'].forEach(k => { if (A[k]) out.push(`${ACC_AFF[k].minus ? '−' : '+'}${accPct(A[k])} ${ACC_AFF[k].name}`); });
   return out;
 }
@@ -112,6 +112,7 @@ function cleanAccs(list) {
   const seen = new Set();
   return (Array.isArray(list) ? list : []).filter(a => a && typeof a === 'object' && typeof a.u === 'string' && /^a[a-z0-9]{4,12}$/.test(a.u) && ACC_TYPES.includes(a.t) && !seen.has(a.u) && seen.add(a.u)).slice(0, ACC_BAG).map(a => {
     const s = {}; if (a.s && typeof a.s === 'object') ACC_KEYS.forEach(k => { const v = numOr(a.s[k], 0, 0, 5); if (v) s[k] = r3(v); });
+    if (s.atk != null) { if (a.t === 'ring' && !(s.hp > 0) && typeof ringAtkToHp === 'function') s.hp = ringAtkToHp(Math.round(numOr(a.r, 0, 0, ACC_R.length - 1)), s.atk); delete s.atk; }   // v561 WP: no accessory carries attack power any more (the weapon does)
     return { u: a.u, t: a.t, r: Math.round(numOr(a.r, 0, 0, ACC_R.length - 1)), s, f: Math.floor(numOr(a.f, 1, 1, 999)), nm: Math.floor(numOr(a.nm, 0, 0, 1e7)), nw: a.nw ? 1 : 0, ...(ACC_SPECIAL[a.sp] && a.t === ACC_SPECIAL[a.sp].t ? { sp: a.sp } : {}), ...(a.fg ? { fg: 1 } : {}) };   // (v480 SY: fg, forged at the Armoury)
   });
 }
