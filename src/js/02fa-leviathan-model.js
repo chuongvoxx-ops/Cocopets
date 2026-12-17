@@ -84,7 +84,7 @@ const LEVI_GL = (() => {
   const ROWS = [[68, 112, TI, 0, 1, 0.45], [34, 68, PRL, 0.5, 1, 0.4], [112, 146, PRL, 0.5, 1, 0.4], [4, 34, TI, 0, 1, 0.35], [146, 176, TI, 0, 1, 0.35], [-30, 4, PRL, 0.5, 0, 0.25], [176, 210, PRL, 0.5, 0, 0.25]];
   function armour(B, x0, x1, o) {
     o = o || {}; const holes = o.holes || [], open = o.open || 0, step = o.step || 1.6, n = max(1, Math.round((x1 - x0) / step)), gx = 0.03, ga = 0.6 * DEG;
-    for (const [d0, d1, m0, off, ice, ptk] of ROWS) {
+    for (const [d0, d1, m0, off, ice, ptk] of (o.rows || ROWS)) {
       if (open && (d0 === -30 || d0 === 176)) { panel(B, x0 + 0.02, x1 - 0.02, d0 * DEG, d1 * DEG, TIR, { d: -0.03, th: 0.05, rim: TI, nu: max(3, ceil((x1 - x0) * 3)), nv: 4 }); continue; }   // (the open flank: ribbed machinery plating under the hoses and gears)
       const a0 = d0 * DEG + ga, a1 = d1 * DEG - ga, cuts = [x0];
       for (let j = 0; j < n; j++) { const c = x0 + (j + off) * (x1 - x0) / n; if (c > x0 + 0.3 && c < x1 - 0.3) cuts.push(c); } cuts.push(x1);
@@ -122,6 +122,18 @@ const LEVI_GL = (() => {
       B.push([1, 0, 0], [0, 1, 0], [0, 0, 1], p); latheX(B, [[-0.18, 0.1, TI], [-0.16, 0.16, TI, 1], [-0.08, 0.17, GOLD, 1], [0.0, 0.15, TI], [0.08, 0.17, GOLD, 1], [0.16, 0.16, TI, 1], [0.18, 0.1, TI]], TI, 12); B.pop();
       for (const sd of [1, -1]) { const b = add(p, [0.02, sd * 0.09, 0.08]); B.crystal(b, add(b, [-0.36 - ht * 0.5, sd * (0.1 + ht * 0.25), 0.1 + ht]), 0.1, CRY, { n: 5, thin: 0.4, up: [0, sd, 0], belly: 0.3, seed: x * 3.1 + sd }); }
     }
+  }
+  /* (v554 LM) the exposed mechanical spine of the rear body (the concept's silver vertebrae over cyan conduits): a vertebra is a heavy
+     platinum ring round the flanks and the belly (open over the back, where the dorsal plates lie), gold collars on both faces, a raised
+     knuckle with a gold bolt on each flank, a keel block under the belly; between the vertebrae the glowing core and a bundle of conduits */
+  function vertebra(B, x, w, k) {
+    panel(B, x - w, x + w, 148 * DEG, 392 * DEG, TI, { d: -0.02, th: 0.24 * k, bv: 0.06, rim: GOLD, we: 1, crown: 0.07, nu: 2, nv: 34 });
+    panel(B, x - w * 0.55, x + w * 0.55, 150 * DEG, 390 * DEG, TIR, { d: 0.22 * k, th: 0.05 * k, bv: 0.02, rim: TI, nu: 2, nv: 30 });
+    for (const a of [-14, 194]) { const p = hpd(x, a * DEG, 0.26 * k); onFrame(B, p, hn(x, a * DEG), [1, 0, 0], B2 => { B2.box([0, 0, 0], [w * 0.8, 0.16 * k, 0.07 * k], 0.03, TI); B2.ell([0, 0, 0.07 * k], [0.065 * k, 0.065 * k, 0.04 * k], GOLD, { seg: 10, rings: 4 }); }); }
+    { const p = hpd(x, 270 * DEG, 0.25 * k); onFrame(B, p, [0, 0, -1], [1, 0, 0], B2 => B2.box([0, 0, 0.04], [w * 0.7, 0.12 * k, 0.08 * k], 0.03, TI)); }
+  }
+  function spineBundle(B, x0, x1, k) {
+    for (const [a, r, d] of [[-30, 0.07, 0.07], [-8, 0.055, 0.06], [12, 0.05, 0.05], [238, 0.06, 0.06], [270, 0.075, 0.07], [302, 0.06, 0.06], [210, 0.07, 0.07], [188, 0.055, 0.06], [168, 0.05, 0.05]]) conduit(B, x0 + 0.05, x1 - 0.05, a * DEG, d * k, r * k, false);
   }
   /* a conduit of light along the hull at angle a (aux runs along it: the material's pulses), clamps of platinum along it */
   function conduit(B, x0, x1, a, d, r, clamps) { const pts = []; for (let x = x0; x <= x1 + 1e-6; x += 0.22) pts.push(hpd(min(x, x1), a, d)); if (pts.length > 1) sweep(B, pts, () => r, CH, 8, 0.15);
@@ -167,7 +179,7 @@ const LEVI_GL = (() => {
     const FR = []; for (let i = 0; i <= nu; i++) { const u = i / nu, C = bz(P, u), T = norm(bzd(P, min(0.995, max(0.005, u)))); let S = cross(T, N0); if (len(S) < 1e-4) S = cross(T, [0, 0, 1]); S = norm(S); FR.push({ C, T, S, N: cross(S, T) }); }
     const F = u => FR[max(0, min(nu, Math.round(u * nu)))], wid = u => max(0.003, o.w(u)), thk = o.th || 0.03;
     const mid = (u, v) => { const f = F(u), w = wid(u); return add(add(f.C, mul(f.S, w * v)), mul(f.N, cup * w * (v * v - 0.35))); };
-    const face = (sg, mt) => B.surf((u, s) => { const f = F(u); return add(mid(u, s * 2 - 1), mul(f.N, sg * thk * 0.5)); }, nu, nv, () => mt, { flip: sg > 0, e: (u, s) => (abs(s * 2 - 1) > 0.8 ? 1 : 0), a: u => u });
+    const face = (sg, mt) => B.surf((u, s) => { const f = F(u); return add(mid(u, s * 2 - 1), mul(f.N, sg * thk * 0.5)); }, nu, nv, () => mt, { flip: sg > 0, e: o.ee || ((u, s) => (abs(s * 2 - 1) > 0.8 ? 1 : 0)), a: u => u });
     face(1, m); face(-1, o.under == null ? TIR : o.under);
     const rim = (vs, flip) => B.surf((u, s) => { const f = F(u), a = PI * s; return add(add(mid(u, vs), mul(f.N, cos(a) * thk * 0.62)), mul(f.S, vs * sin(a) * thk * 0.5)); }, nu, 3, () => rm, { flip, e: () => 1 });
     rim(-1, false); rim(1, true);
@@ -182,14 +194,25 @@ const LEVI_GL = (() => {
   /* the frozen fin assembly (its root at the origin; the arm reaching out along +y and down): a platinum arm in three bones with gold joints
      and pistons, rows of blades hanging from it down and back, fanned (long ice-crystal primaries behind, pearl blades with crystal inlays
      over them, short pearl coverts at the root), icicles from the arm. S its size */
-  function finAsm(B, S, o) {
-    o = o || {}; const J = [[0, 0, 0], [-0.55, 0.6, -0.2], [-1.85, 1.1, -0.45], [-3.3, 1.45, -0.75]].map(p => mul(p, S));
+  /* (v554 LM) the fin's three bones: built as three meshes, each relative to its own joint (BB[i] the builder of bone i), so the arm can
+     whip (root leads, tip follows) and every blade flexes with the bone it hangs from */
+  /* (v554 LM) the hair volume's pieces: [length, width at the root, width at the end, thickness at the root, at the end] */
+  const HV = [[0.5, 0.15, 0.22, 0.075, 0.07], [0.55, 0.22, 0.26, 0.07, 0.06], [0.6, 0.26, 0.04, 0.06, 0.03]];
+  const FINJ = [[0, 0, 0], [-0.55, 0.6, -0.2], [-1.85, 1.1, -0.45], [-3.3, 1.45, -0.75]];
+  function finAsm(BB, S, o) {
+    o = o || {}; const J = FINJ.map(p => mul(p, S));
+    BB.forEach((Bi, i) => Bi.at(mul(J[i], -1)));
+    let B = BB[0];
     B.ell([0, 0, 0], [0.42 * S, 0.34 * S, 0.38 * S], TI, { seg: 18, rings: 9 }); onFrame(B, [0, 0.12 * S, 0], [0, 1, 0], [1, 0, 0], B2 => { bring(B2, 0.36 * S, 0.06 * S, 0.06 * S, 0.02 * S, GOLD, 30); B2.ell([0, 0, 0.04 * S], [0.22 * S, 0.22 * S, 0.12 * S], NUC, { seg: 14, rings: 5 }); });
-    for (let i = 0; i < 3; i++) { const r0 = (0.17 - i * 0.04) * S, r1 = (0.13 - i * 0.035) * S; strut(B, J[i], J[i + 1], r0, r1, TI); B.ell(J[i + 1], [r1 * 1.5, r1 * 1.5, r1 * 1.5], GOLD, { seg: 12, rings: 6 });
+    for (let i = 0; i < 3; i++) { B = BB[i]; const r0 = (0.17 - i * 0.04) * S, r1 = (0.13 - i * 0.035) * S; strut(B, J[i], J[i + 1], r0, r1, TI); BB[min(2, i + 1)].ell(J[i + 1], [r1 * 1.5, r1 * 1.5, r1 * 1.5], GOLD, { seg: 12, rings: 6 });
       const sd = norm(cross(sub(J[i + 1], J[i]), [1, 0, 0])), q0 = add(lerp3(J[i], J[i + 1], 0.1), mul(sd, r0 * 1.7)), q1 = add(lerp3(J[i], J[i + 1], 0.85), mul(sd, r1 * 1.7)); piston(B, q0, q1, r1 * 0.45);
-      conduit2(B, lerp3(J[i], J[i + 1], 0.05), lerp3(J[i], J[i + 1], 0.95), mul(sd, -r0 * 1.4), 0.03 * S); }
-    // the arm as a curve 0..1 (by length) and its tangent
+      conduit2(B, lerp3(J[i], J[i + 1], 0.05), lerp3(J[i], J[i + 1], 0.95), mul(sd, -r0 * 1.4), 0.03 * S);
+      // (v554 LM) a gold knuckle guard over each joint, a crystal spur off it, gold bands round the bone
+      for (const u of [0.3, 0.6]) onFrame(B, lerp3(J[i], J[i + 1], u), sub(J[i + 1], J[i]), [0, 0, 1], B2 => B2.torZ([0, 0, 0], lerp(r0, r1, u) * 1.12, lerp(r0, r1, u) * 0.22, GOLD, { seg: 14, rseg: 3 }));
+      BB[min(2, i + 1)].crystal(add(J[i + 1], [0, 0, r1 * 0.9]), add(J[i + 1], [-0.45 * S * (1 - i * 0.2), 0.1 * S, 0.4 * S * (1 - i * 0.25)]), r1 * 0.7, CRY, { n: 5, thin: 0.4, up: [0, 1, 0], seed: i * 5 + S }); }
+    // the arm as a curve 0..1 (by length) and its tangent; which bone a point along it belongs to
     const segL = [0, 1, 2].map(i => len(sub(J[i + 1], J[i]))), tot = segL[0] + segL[1] + segL[2];
+    const boneOf = s => { const l = cl(s) * tot; return l < segL[0] ? 0 : l < segL[0] + segL[1] ? 1 : 2; };
     const arm = s => { let l = cl(s) * tot; for (let i = 0; i < 3; i++) { if (l <= segL[i] || i === 2) return lerp3(J[i], J[i + 1], min(1, l / segL[i])); l -= segL[i]; } return J[3]; };
     const tan = s => norm(sub(arm(min(1, s + 0.02)), arm(max(0, s - 0.02))));
     /* rows: [count, from, to (along the arm), length(s), width, material, shape, layer offset (outward), sweep back] */
@@ -200,9 +223,10 @@ const LEVI_GL = (() => {
       const s = lerp(s0, s1, cnt > 1 ? i / (cnt - 1) : 0), t = tan(s), dir = norm(lerp3([0.12 - back * 0.3, 0.42, -0.9], [-0.75 - back * 0.5, 0.45, -0.55], s)), w = mul(t, -1);
       let n = cross(dir, norm(sub(w, mul(dir, dot(w, dir))))); const sgn = n[1] >= 0 ? 1 : -1;
       const base = add(arm(s), mul([0, 1, 0.15], off));
-      blade(B, base, dir, sgn > 0 ? w : mul(w, -1), Lf(s) * (0.9 + 0.2 * hash(i * 3.7 + cnt)), Wd, m, { shp, curl: 0.05, skew: 0.04, nu: 9, nq: 4, inlay: false });
+      blade(BB[boneOf(s)], base, dir, sgn > 0 ? w : mul(w, -1), Lf(s) * (0.9 + 0.2 * hash(i * 3.7 + cnt)), Wd, m, { shp, curl: 0.05, skew: 0.04, nu: 9, nq: 4, inlay: false });
     }
-    for (let i = 0; i < 9; i++) { const s = 0.15 + i / 8 * 0.8, p = add(arm(s), [0, 0, -0.1 * S]), L = (0.3 + 0.25 * hash(i * 5.1)) * S; B.crystal(p, add(p, [-0.05 * S, 0.02 * S, -L]), 0.05 * S, ICE, { n: 4, seed: i }); }
+    for (let i = 0; i < 9; i++) { const s = 0.15 + i / 8 * 0.8, p = add(arm(s), [0, 0, -0.1 * S]), L = (0.3 + 0.25 * hash(i * 5.1)) * S; BB[boneOf(s)].crystal(p, add(p, [-0.05 * S, 0.02 * S, -L]), 0.05 * S, ICE, { n: 4, seed: i }); }
+    BB.forEach(Bi => Bi.pop());
   }
   /* a straight conduit with an offset (a hose beside a bone) */
   function conduit2(B, a, b, off, r) { sweep(B, [0, 1, 2, 3, 4].map(i => add(lerp3(a, b, i / 4), mul(off, 1 + 0.25 * sin(i / 4 * PI)))), () => r, CH, 6, 0.15); }
@@ -211,16 +235,16 @@ const LEVI_GL = (() => {
   const PV = { head: 4.7, mid: -0.6, rear: -4.0, ped: -7.0, fluke: TAILX };
   const pivot = x => [x, 0, prof(x).zc];
   const HS = 1.14, HP = pivot(PV.head), JAW = [5.05, 0, prof(5.05).zc - 0.32], MOUTH_A = -24 * DEG;
-  const REAC = { x: 1.7, a: 2 * DEG }, TURB = { x: -1.55, a: -30 * DEG }, TURB2 = { x: -3.05, a: -24 * DEG }, WIN = { x0: -3.7, x1: -0.9 };
+  const REAC = { x: 1.7, a: 2 * DEG }, TURB = { x: -1.55, a: -30 * DEG }, TURB2 = { x: -3.05, a: -24 * DEG }, TURB3 = { x: -5.3, a: -12 * DEG }, WIN = { x0: -3.7, x1: -0.9 };
   const FINR = { x: 2.9, a: -50 * DEG }, PELV = { x: -2.3, a: -62 * DEG };
   const ORA = (() => { const p = hpd(1.1, PI / 2, 0.14); return [p[0], 0, p[2] + 0.1]; })();
   const EYEA = 20 * DEG, EYEX = 6.45;
   const SEGS = [4.55, 3.4, 2.25, 1.1, -0.05, -1.15, -2.35, -3.4, -4.55, -5.65, -6.75, -7.8, -8.6];   // (the collars: segment joints along the body)
 
   /* ================= the meshes ================= */
-  let D = null;
+  let D = null, CAPEJ = null;
   function* gen() {
-    const M = {}, mk = f => { const B = GLM.builder(1); f(B); return B.done(); }, rel = (o, f) => B0 => { B0.at(mul(o, -1)); f(B0); B0.pop(); };
+    const M = {}, mk = f => { const B = GLM.builder(1); f(B); return B.done(); }, mk3 = f => { const BB = [GLM.builder(1), GLM.builder(1), GLM.builder(1)]; f(BB); return BB.map(B => B.done()); }, rel = (o, f) => B0 => { B0.at(mul(o, -1)); f(B0); B0.pop(); };
     /* the head (relative to its pivot): the upper skull over the mouth line, the crystal-armoured crown (faceted ice plates in gold frames
        over pearl), silver cheeks, a palate, rows of icicle teeth, sensor eyes in lit sockets, brow shards */
     M.head = mk(rel(HP, B => {
@@ -234,6 +258,12 @@ const LEVI_GL = (() => {
         const ix = (p1 - p0) * 0.05, ia = (a1 - a0) * 0.07; panel(B, p0 + ix, p1 - ix, a0 + ia, a1 - ia, CRY, { d: sh + 0.11, th: 0.1, bv: 0.05, rim: GOLD, crown: 0.28, point: i ? 0.3 : 0, cnu: 2, cnv: 4, nv: 4, e: (u, v) => v, aux: u => 0.15 + 0.7 * u }); }
       // the snowflake engraved on the brow's great crystal (the Pisces sigil of the frost)
       onFrame(B, hpd(6.95, PI / 2, 0.5), hn(6.95, PI / 2), [1, 0, 0], B2 => flake(B2, 0.48));
+      // (v554 LM) the neck collar: a heavy platinum ring between the body and the skull (gold rims, gold bolts, a cobalt groove, crystal-faced
+      // plates over the top), so no bare shell shows behind the head
+      panel(B, PV.head - 0.27, PV.head + 0.27, MOUTH_A + 0.02, PI - MOUTH_A - 0.02, TI, { d: 0.0, th: 0.17, bv: 0.05, rim: GOLD, we: 1, crown: 0.05, nu: 3, nv: 30 });
+      panel(B, PV.head - 0.07, PV.head + 0.07, MOUTH_A + 0.04, PI - MOUTH_A - 0.04, COBM, { d: 0.17, th: 0.03, bv: 0.015, rim: GOLD, nu: 2, nv: 26 });
+      for (let i = 0; i < 14; i++) { const a = lerp(MOUTH_A + 0.12, PI - MOUTH_A - 0.12, i / 13); for (const dx of [-0.17, 0.17]) B.ell(hpd(PV.head + dx, a, 0.19), [0.04, 0.04, 0.04], GOLD, { seg: 6, rings: 3 }); }
+      for (const [a0, a1] of [[52, 78], [82, 98], [102, 128]]) panel(B, PV.head - 0.2, PV.head + 0.2, a0 * DEG, a1 * DEG, CRY, { d: 0.2, th: 0.07, bv: 0.03, rim: GOLD, crown: 0.16, nu: 2, nv: 3, e: (u, v) => v, aux: u => 0.15 + 0.7 * u });
       // the snout cap
       panel(B, 8.7, TIP - 0.02, 40 * DEG, 140 * DEG, TI, { th: 0.1, rim: TIR, crown: 0.05, nu: 6, nv: 8 }); panel(B, 8.76, TIP - 0.1, 48 * DEG, 132 * DEG, CRY, { d: 0.1, th: 0.08, bv: 0.04, rim: GOLD, crown: 0.16, nu: 5, nv: 6, e: (u, v) => v, aux: u => 0.15 + 0.7 * u });
       for (const sd of [1, -1]) { const A = a => (sd > 0 ? a : 180 - a) * DEG;
@@ -243,8 +273,11 @@ const LEVI_GL = (() => {
           panel(B, p0, p1, A(30), A(49.4), TI, { th: 0.09, rim: TIR, crown: 0.03, point: 0.2, nu: 4, nv: 4, d: i % 2 ? 0.02 : 0 });
           panel(B, p0, p1, A(-22), A(4), TI, { th: 0.1, rim: TIR, crown: 0.04, point: 0.3, nu: 4, nv: 4, d: i % 2 ? 0 : 0.02 });
           panel(B, p0 + 0.06, p1 - 0.06, A(-18.5), A(1), CRY, { d: (i % 2 ? 0 : 0.02) + 0.1, th: 0.08, bv: 0.04, rim: GOLD, crown: 0.2, point: 0.3, cnu: 2, cnv: 4, nv: 4, e: (u, v) => v, aux: u => 0.15 + 0.7 * u }); }
+        // (v554 LM) snowflakes in relief on the cheeks' ice plates (the concept's engraved skull)
+        for (const [fx, fa, fr] of [[7.5, -8.5, 0.3], [5.55, -8.5, 0.27]]) onFrame(B, hpd(fx, A(fa), 0.27), hn(fx, A(fa)), [1, 0, 0], B2 => flake(B2, fr));
         // the eye's band between the cheek rows: platinum plates either side of the socket
-        for (const [p0, p1] of [[4.98, 5.95], [6.98, 7.95], [8.01, 8.95]]) panel(B, p0, p1, A(5), A(29), TI, { th: 0.07, rim: TIR, crown: 0.02, nu: 3, nv: 2 });
+        for (const [p0, p1] of [[4.98, 5.95], [6.98, 7.95], [8.01, 8.95]]) { panel(B, p0, p1, A(5), A(29), PRL, { th: 0.08, rim: GOLD, we: 1, crown: 0.03, nu: 3, nv: 2 });   // (v554 LM: pearl and ice, never a dark band)
+          panel(B, p0 + 0.08, p1 - 0.08, A(8), A(26), CRY, { d: 0.08, th: 0.06, bv: 0.03, rim: GOLD, crown: 0.14, cnu: 2, cnv: 3, nv: 3, e: (u, v) => v, aux: u => 0.15 + 0.7 * u }); }
         const ep = hpd(EYEX, A(EYEA / DEG), 0.0), en = hn(EYEX, A(EYEA / DEG));
         onFrame(B, ep, en, [1, 0, 0], B2 => { latheZ(B2, [[-0.12, 0, DKG], [-0.1, 0.24, DKG], [0.04, 0.3, COB, 1], [0.1, 0.36, GOLD, 1], [0.06, 0.42, TI, 1]], DKG, 24);
           B2.ell([0, 0, 0], [0.2, 0.2, 0.15], EYE, { seg: 20, rings: 9 }); B2.torZ([0, 0, 0.07], 0.29, 0.03, GOLD, { seg: 24, rseg: 4 });
@@ -350,13 +383,22 @@ const LEVI_GL = (() => {
       }
     })); yield;
     /* the rear body and the peduncle: collars, armour, the spine; the peduncle's keels; the thrusters' pylons */
-    M.rear = mk(rel(pivot(PV.rear), B => { core(B, PV.ped - 0.3, PV.rear + 0.3); for (const x of SEGS) if (x < PV.rear - 0.02 && x > PV.ped + 0.02) collar(B, x, 0.08, 0.9);
-      segArmour(B, PV.ped, PV.rear, { open: 1, step: 0.95 }); spine(B, PV.ped, PV.rear, 3); wildIce(B, PV.ped + 0.2, PV.rear - 0.2, 0, 180, 9, 41);
-      for (const sd of [1, -1]) { const A = a => (sd > 0 ? a : 180 - a) * DEG; for (const [aa, r] of [[-10, 0.05], [-36, 0.05]]) conduit(B, PV.ped + 0.1, PV.rear - 0.1, A(aa), 0.08, r, true);
-        for (let i = 0; i < 3; i++) { const x = PV.ped + 0.4 + i * 0.95; onFrame(B, hpd(x, A(-58), 0.05), hn(x, A(-58)), [1, 0, 0], B2 => gear(B2, 0.17, 10, 0.045)); } } })); yield;
-    M.ped = mk(rel(pivot(PV.ped), B => { core(B, TAILX - 0.25, PV.ped + 0.3); for (const x of SEGS) if (x < PV.ped - 0.02 && x > TAILX + 0.1) collar(B, x, 0.07, 0.8);
-      segArmour(B, TAILX + 0.15, PV.ped, { open: 1, step: 0.8, noBelly: true }); spine(B, TAILX + 0.1, PV.ped, 3); wildIce(B, TAILX + 0.3, PV.ped - 0.2, 20, 160, 4, 51);
-      for (const a of [-10, 190]) conduit(B, TAILX + 0.2, PV.ped - 0.05, a * DEG, 0.07, 0.04, true);
+    /* (v554 LM) the rear body and the peduncle: the exposed mechanical spine (vertebra rings over the conduit bundle, the glowing core
+       between them), the dorsal plates kept over the back, the third cryo turbine's pod on each flank */
+    const BACK = ROWS.filter(r => r[0] >= 34 && r[1] <= 146);
+    M.rear = mk(rel(pivot(PV.rear), B => { core(B, PV.ped - 0.3, PV.rear + 0.3);
+      armour(B, PV.ped + 0.05, PV.rear + 0.25, { rows: BACK, step: 0.95, noBelly: true }); spine(B, PV.ped, PV.rear, 3); spineBundle(B, PV.ped - 0.1, PV.rear + 0.3, 1);
+      for (let x = PV.rear - 0.02; x > PV.ped + 0.2; x -= 0.56) vertebra(B, x, 0.17, 1 - 0.12 * (PV.rear - x) / 3);
+      wildIce(B, PV.ped + 0.2, PV.rear - 0.2, 40, 140, 6, 41);
+      for (const sd of [1, -1]) { const A = a => (sd > 0 ? a : 180 - a) * DEG;
+        // the third turbine's pod: a platinum cowl standing off the rings on struts, a gold rim, louvres (its impeller turns in the draw)
+        const tp = hpd(TURB3.x, A(TURB3.a / DEG), 0.3); onFrame(B, tp, hn(TURB3.x, A(TURB3.a / DEG)), [1, 0, 0], B2 => { latheZ(B2, [[-0.3, 0.2, COB], [-0.26, 0.4, TI, 1], [-0.06, 0.5, TI], [0.04, 0.56, GOLD, 1], [0.08, 0.6, TI, 1], [0.02, 0.66, COB], [-0.16, 0.44, DKG], [-0.2, 0, DKG]], DKG, 32);
+          for (let j = 0; j < 10; j++) { const a = j / 10 * TAU; B2.push([cos(a), sin(a), 0], [-sin(a), cos(a), 0], [0, 0, 1], [cos(a) * 0.62, sin(a) * 0.62, -0.02]); B2.box([0, 0, 0], [0.07, 0.03, 0.05], 0.01, j % 2 ? GOLD : TI); B2.pop(); }
+          for (let j = 0; j < 4; j++) { const a = j / 4 * TAU + PI / 4; strut(B2, [cos(a) * 0.36, sin(a) * 0.36, -0.28], [cos(a) * 0.5, sin(a) * 0.5, -0.5], 0.04, 0.035, TI); } }); } })); yield;
+    M.ped = mk(rel(pivot(PV.ped), B => { core(B, TAILX - 0.25, PV.ped + 0.3);
+      armour(B, TAILX + 0.15, PV.ped + 0.25, { rows: BACK, step: 0.8, noBelly: true }); spine(B, TAILX + 0.1, PV.ped, 3); spineBundle(B, TAILX + 0.1, PV.ped + 0.3, 0.8);
+      for (let x = PV.ped - 0.02; x > TAILX + 0.3; x -= 0.5) vertebra(B, x, 0.15, 0.82 - 0.1 * (PV.ped - x) / 2);
+      wildIce(B, TAILX + 0.3, PV.ped - 0.2, 40, 140, 4, 51);
       for (const zs of [1, -1]) { const p0 = hpd(-8.4, zs > 0 ? PI / 2 : -PI / 2, 0.08); for (let i = 0; i < 3; i++) B.crystal(add(p0, [0.9 - i * 0.45, 0, 0]), add(p0, [-0.2 - i * 0.4, 0, zs * (0.6 - i * 0.12)]), 0.11, CRY, { n: 5, thin: 0.3, up: [0, 1, 0], seed: zs + i }); } })); yield;
     /* the flukes (relative to their pivot): a plated hub, two horizontal flukes each a platinum spar with gold joints carrying layered blades
        (pearl coverts over long ice-crystal blades), icicles on the trailing edge; two thrusters under the hub */
@@ -384,8 +426,13 @@ const LEVI_GL = (() => {
     M.thr = mk(B => { latheX(B, [[0.55, 0, TI], [0.5, 0.16, TI, 1], [0.3, 0.22, GOLD, 1], [0.22, 0.2, COB], [-0.1, 0.22, COB], [-0.18, 0.26, GOLD, 1], [-0.25, 0.25, TIR], [-0.55, 0.34, TIR], [-0.6, 0.36, GOLD, 1], [-0.58, 0.3, DKG], [-0.3, 0.2, DKG], [-0.25, 0, DKG]], COB, 22); });
     M.thrG = mk(B => { B.ell([-0.32, 0, 0], [0.12, 0.24, 0.24], LIT, { seg: 14, rings: 6 }); B.ell([-0.45, 0, 0], [0.22, 0.2, 0.2], LIT, { seg: 12, rings: 5 }); });
     /* a frozen fin assembly (the right one; its root at the origin) */
-    M.fin = mk(B => finAsm(B, 1.2)); yield;
-    M.fin2 = mk(B => finAsm(B, 0.62, { n1: 9, n2: 8, n3: 6 })); yield;
+    M.fin = mk3(BB => finAsm(BB, 1.2)); yield;
+    M.fin2 = mk3(BB => finAsm(BB, 0.62, { n1: 9, n2: 8, n3: 6 })); yield;
+    /* (v554 LM) a fringe of icicles (hanging from the origin down -z), swaying on the hull, the jaw and the fins */
+    M.icl = mk(B => { const LL = [0.62, 0.36, 0.48, 0.26, 0.4, 0.2]; for (let i = 0; i < 6; i++) { const b = [(i - 2.5) * 0.075, (i % 2 ? 0.035 : -0.03), 0.04]; B.crystal(b, add(b, [-0.04 + 0.02 * hash(i), 0.02 * (hash(i + 3) - 0.5), -LL[i]]), 0.05 - 0.004 * i, ICE, { n: 5, seed: i * 3 + 1 }); }
+      B.ell([0, 0, 0.03], [0.24, 0.07, 0.05], CRY, { seg: 10, rings: 4 }); });
+    /* (v554 LM) the reactor's turning ring (a toothed gold ring set with lights) and the turbine's spinning rotor ring */
+    M.reacR = mk(B => { B.torZ([0, 0, 0.16], 0.67, 0.026, GOLD, { seg: 48, rseg: 4, teeth: 24, tooth: 0.035 }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; B.ell([cos(a) * 0.67, sin(a) * 0.67, 0.19], [0.03, 0.03, 0.025], NUC, { seg: 8, rings: 3 }); B.crystal([cos(a) * 0.58, sin(a) * 0.58, 0.16], [cos(a) * 0.46, sin(a) * 0.46, 0.17], 0.02, GOLD, { n: 4, thin: 0.5, seed: i }); } }); yield;
     /* the Glacial Reactor (its axis +z, outward): rings of gold, runes, platinum and ribbed titanium, a lit recess; apart the ice heart and
        its clear dome */
     M.reac = mk(B => { bring(B, 1.05, 0.13, 0.13, 0.035, GOLD, 56); B.at([0, 0, -0.05]); bring(B, 0.88, 0.07, 0.11, 0.02, RUNE, 52); B.pop(); B.at([0, 0, -0.14]); bring(B, 0.74, 0.06, 0.1, 0.02, TI, 48); B.pop();
@@ -413,18 +460,7 @@ const LEVI_GL = (() => {
        cuirass with gold ridges and a lit aether core between the breasts, conduits from it to the shoulders; a layered gorget; layered
        pauldrons with crystal spurs; a standing collar of gold points; a spine of machinery down the back */
     M.oTorso = mk(B => {
-      const robe = (u, a) => { const z = lerp(0.35, -0.45, u), r = lerp(0.22, 0.62, pow(u, 0.8)) * (1 + 0.1 * u * sin(a * 7)) + 0.05 * u * u * cos(a * 3); return [cos(a) * r * (1 + 0.15 * u * (cos(a) < 0 ? 1 : 0)) - 0.1 * u * u, sin(a) * r, z]; };
-      surfO(B, (u, v) => robe(u, v * TAU), 12, 42, () => PRL, { e: () => 0, a: u => u }, [0, 0, 0.2]);
-      surfO(B, (u, v) => { const p = robe(u, v * TAU); return [p[0] * 0.93, p[1] * 0.93, p[2]]; }, 12, 42, () => PRLU, { e: () => 0 }, p => [p[0] * 3, p[1] * 3, p[2]]);
-      for (const u of [0.62, 0.98]) { const pts = []; for (let i = 0; i <= 42; i++) pts.push(robe(u, i / 42 * TAU)); sweep(B, pts, () => 0.024, GOLD, 6, 0.6); }
-      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3, p0 = [cos(a) * 0.3, sin(a) * 0.3, -0.35], p1 = [cos(a) * 0.68, sin(a) * 0.68, -0.48]; sweep(B, [p0, lerp3(p0, p1, 0.5), p1].map((p, j) => add(p, [0, 0, j === 1 ? 0.05 : 0])), u => 0.035 * (1 - 0.4 * u), CH, 5, 0.2); }
-      // the tabard: a fall of cloth down the front, gold-edged, a band of runes down its middle
-      surfO(B, (u, v) => { const z = lerp(0.34, -0.36, u), y = (v - 0.5) * (0.17 + 0.07 * u); return [0.23 + 0.26 * pow(u, 1.1) + 0.012 * sin(v * PI) + 0.02 * sin(u * 5), y, z]; }, 8, 3, () => PRL, { e: (u, v) => (abs(v * 2 - 1) > 0.75 || u > 0.94 ? 1 : 0), a: u => u }, [0, 0, 0]);
-      strip(B, [0, 1, 2, 3, 4, 5, 6].map(i => { const u = 0.08 + i * 0.13; return [0.235 + 0.26 * pow(u, 1.1) + 0.012 + 0.02 * sin(u * 5), 0, lerp(0.34, -0.36, u)]; }), () => [1, 0, 0.3], 0.045, RUNES, 0.006);
-      // the tassets: two rings of plates hanging from the belt over the robe (open at the back for the train, and at the front for the tabard)
-      for (let ring = 0; ring < 2; ring++) for (let i = 0; i < 10; i++) { const a = (i + 0.5 + ring * 0.5) / 10 * TAU; if (cos(a) < -0.55 || cos(a) > 0.93) continue;
-        const z0 = 0.37 - ring * 0.14, r0 = 0.235 + ring * 0.04, L = 0.36 - ring * 0.05, out = [cos(a), sin(a), 0], top = [cos(a) * r0, sin(a) * r0, z0], bot = add(top, [cos(a) * 0.17, sin(a) * 0.17, -L]);
-        plate(B, { c: [top, add(lerp3(top, bot, 0.33), mul(out, 0.025)), add(lerp3(top, bot, 0.67), mul(out, 0.035)), bot], nrm: out, w: u => 0.07 + 0.035 * u - 0.03 * sstep(0.85, 1, u), cup: -0.35, th: 0.022, nu: 5, nv: 3, mat: ring ? TI : PRL, under: TIR }); }
+      // (v554 LM) the old robe, its tabard and the tassets gone: the skirt is drawn apart (M.skirt, M.over: continuous cloth on springs)
       // the belt: a platinum band in gold rims, a gold buckle round a gem; gears at the hips
       latheZ(B, [[0.34, 0.235, GOLD, 1], [0.36, 0.245, TI], [0.42, 0.24, TI], [0.44, 0.228, GOLD, 1]], TI, 30);
       B.torX([0.245, 0, 0.39], 0.05, 0.012, GOLD, { seg: 16, rseg: 3, teeth: 10, tooth: 0.012 }); B.at([0.255, 0, 0.39]); gem(B, 0.032, NUC, 1, 0.2); B.pop();
@@ -519,26 +555,58 @@ const LEVI_GL = (() => {
       for (const z of [-0.38, -0.28, -0.18]) B.torZ([0, 0, z], 0.051 + 0.03 * (z + 0.3), 0.004, GOLD, { seg: 14, rseg: 3 });
       strip(B, [0, 1, 2, 3, 4].map(i => [0.0, 0.06 - 0.002 * i, -0.15 - i * 0.075]), () => [0, 1, 0], 0.014, CH, 0.004);
       B.crystal([-0.055, 0, -0.42], [-0.11, 0, -0.06], 0.028, CRY, { n: 4, thin: 0.35, up: [0, 1, 0], seed: 6 }); });
+    /* (v554 LM) the hand: a gauntlet's back (a pearl plate, a gold rim, a gem) and palm; the fingers and the thumb are separate segments
+       (M.oPh: a phalanx along -z, a gold knuckle at its root; M.oTip: the last one with a crystal claw) so the hand opens and closes */
     M.oHand = mk(B => {
-      B.sph([0, 0, 0], 0.032, COB, 8); B.box([0, 0, -0.075], [0.02, 0.042, 0.05], 0.012, PRL); B.box([-0.02, 0, -0.07], [0.006, 0.034, 0.038], 0.005, GOLD);
-      B.at([-0.027, 0, -0.07]); gem(B, 0.012, NUC, 0, 0.1); B.pop();
-      for (let i = 0; i < 4; i++) { const y = (i - 1.5) * 0.021, l = 1 - abs(i - 1.5) * 0.12; let p = [0.0, y, -0.125], d = [0.15, (i - 1.5) * 0.12, -1];
-        for (let j = 0; j < 3; j++) { B.sph(p, 0.0105, GOLD, 6); const q = add(p, mul(norm(d), (0.045 - j * 0.008) * l)); B.tube(p, q, 0.0095, 0.008, TI, { seg: 6, cap1: j === 2 ? 'round' : false }); p = q; d = [d[0] + 0.25, d[1], d[2]]; } }
-      { let p = [0.015, -0.04, -0.06], d = [0.5, -0.6, -0.7]; for (let j = 0; j < 2; j++) { B.sph(p, 0.011, GOLD, 6); const q = add(p, mul(norm(d), 0.045)); B.tube(p, q, 0.01, 0.0085, TI, { seg: 6, cap1: j ? 'round' : false }); p = q; d = [d[0] + 0.3, d[1], d[2] - 0.2]; } }
-      B.at([0.04, 0, -0.12]); flake(B, 0.12); B.pop(); });
-    /* the halo: a great gold ring with runes inside, snowflakes and ice shards round it (two forms) */
+      B.sph([0, 0, 0], 0.032, COB, 8); B.box([0, 0, -0.072], [0.02, 0.044, 0.052], 0.012, PRL); B.box([-0.02, 0, -0.07], [0.006, 0.036, 0.04], 0.005, GOLD);
+      B.box([0.012, 0, -0.075], [0.012, 0.04, 0.045], 0.012, TIR); B.at([-0.027, 0, -0.07]); gem(B, 0.012, NUC, 0, 0.1); B.pop();
+      for (let i = 0; i < 4; i++) B.sph([0.0, (i - 1.5) * 0.021, -0.122], 0.011, GOLD, 6); });
+    M.oPh = mk(B => { B.sph([0, 0, 0], 0.0105, GOLD, 6); B.tube([0, 0, 0], [0, 0, -1], 0.0095, 0.0085, TI, { seg: 6, cap1: false }); });
+    M.oTip = mk(B => { B.sph([0, 0, 0], 0.0095, GOLD, 6); B.tube([0, 0, 0], [0, 0, -0.75], 0.0085, 0.0075, TI, { seg: 6, cap1: false }); B.crystal([0, 0, -0.7], [0.12, 0, -1.25], 0.007, CRY, { n: 4, thin: 0.6, up: [0, 1, 0], seed: 3 }); });
+    /* the halo: a great gold ring with runes inside and ice shards round it (two forms); its snowflakes are drawn apart (M.flake), rippling */
     M.halo = [1, 2].map(kk => mk(B => { bring(B, 1.0, 0.045, 0.035, 0.012, GOLD, 72); bring(B, 0.86, 0.022, 0.025, 0.008, RUNE, 64); bring(B, 1.12, 0.015, 0.02, 0.006, GOLD, 72);
-      const nf = kk === 2 ? 8 : 4; for (let i = 0; i < nf; i++) { const a = i / nf * TAU + PI / 2; B.at([cos(a) * 1.0, sin(a) * 1.0, 0]); flake(B, kk === 2 ? 0.22 : 0.16); B.pop(); }
+      for (let i = 0; i < (kk === 2 ? 8 : 4); i++) { const a = i / (kk === 2 ? 8 : 4) * TAU + PI / 2; B.torZ([cos(a), sin(a), 0], 0.07, 0.012, GOLD, { seg: 14, rseg: 3 }); }
       for (let i = 0; i < 24; i++) { const a = i / 24 * TAU + 0.13, l = i % 2 ? 0.16 : 0.3; B.crystal([cos(a) * 1.06, sin(a) * 1.06, 0], [cos(a) * (1.06 + l), sin(a) * (1.06 + l), 0], 0.025, CRY, { n: 4, thin: 0.5, seed: i }); }
       for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; B.ell([cos(a) * 0.93, sin(a) * 0.93, 0], [0.018, 0.018, 0.018], NUC, { seg: 6, rings: 3 }); } }));
-    /* a lock of hair (a long flat silver ribbon segment along +x) and its crystal tip */
-    M.hair = mk(B => { for (const zs of [1, -1]) surfO(B, (u, v) => [u * 1.08, (v - 0.5) * 0.13, zs * 0.008 * sin(v * PI)], 3, 2, () => PRL, { e: () => 0, a: u => u }, [0.5, 0, -zs]); });
-    /* the robe's train: a long fall of pearl cloth from the shoulders, streaming back over the whale's back (gold hems, a frost-lit lining) */
-    M.cape = mk(B => { const T = (u, v) => [-u * 1.9, (v - 0.5) * (0.3 + 0.8 * pow(u, 0.8)) * (1 + 0.08 * sin(u * 6)), -1.35 * pow(u, 1.4) + 0.1 * sin(u * 7 + v * 6) * u];
-      surfO(B, T, 18, 7, () => PRL, { e: (u, v) => (abs(v * 2 - 1) > 0.86 || u > 0.95 ? 1 : 0), a: u => u }, [-0.8, 0, 1.0]);
-      surfO(B, (u, v) => add(T(u, v), [0, 0, -0.015]), 18, 7, () => PRLU, { e: () => 0, a: u => u }, [-0.8, 0, -1.0]); }); yield;
+    /* (v554 LM) a lock of hair (a segment along +x, 1 long, ~0.13 wide): three wavy strands twisting round each other, pearl-white, the
+       chains of them hang from the back of the head */
+    M.hair = mk(B => { for (let k2 = 0; k2 < 7; k2++) { const ang = k2 / 7 * TAU, rr = k2 ? 0.032 : 0, ph = k2 * 1.9, pts = []; for (let i = 0; i <= 8; i++) { const u = i / 8 * 1.08 - 0.04;
+      pts.push([u, rr * cos(ang + u * 2.2) + 0.012 * sin(ph + u * 7), rr * sin(ang + u * 2.2) + 0.01 * cos(ph + u * 6)]); }
+      sweep(B, pts, u => (k2 ? 0.016 : 0.022) * (1 - 0.25 * u), PRL, 5, 0.4); } });
+    /* the robe's train: a long fall of pearl cloth from the shoulders, streaming back over the whale's back (gold hems, a frost-lit lining),
+       (v554 LM) in three pieces (each relative to its joint on the centre line) that swing as a chain */
+    const CAPE_U = [0, 0.34, 0.67, 1], capeT = (u, v) => [-u * 1.9, (v - 0.5) * (0.3 + 0.8 * pow(u, 0.8)) * (1 + 0.08 * sin(u * 6)), -1.35 * pow(u, 1.4) + 0.1 * sin(u * 7 + v * 6) * u];
+    M.cape = [0].map(i => mk(B => { const u0 = CAPE_U[i], u1 = CAPE_U[i + 1] + (i < 2 ? 0.025 : 0), o = capeT(u0, 0.5), T = (u, v) => sub(capeT(lerp(u0, u1, u), v), o);
+      surfO(B, T, 7, 7, () => PRL, { e: (u, v) => (abs(v * 2 - 1) > 0.86 || (i === 2 && u > 0.88) ? 1 : 0), a: u => lerp(u0, u1, u) }, sub([-0.8, 0, 1.0], o));
+      surfO(B, (u, v) => add(T(u, v), [0, 0, -0.015]), 7, 7, () => PRLU, { e: () => 0, a: u => lerp(u0, u1, u) }, sub([-0.8, 0, -1.0], o)); }));
+    CAPEJ = CAPE_U.map(u => capeT(u, 0.5)); yield;
+    /* (v554 LM) a ribbon's segment (along +x, 1 long, 1 wide at its root): silk in two faces with gold hems, twisting a little */
+    M.ribS = mk(B => { for (const zs of [1, -1]) surfO(B, (u, v) => [u * 1.1 - 0.05, v - 0.5, zs * 0.004 + 0.09 * sin(v * PI)], 2, 6, () => PRL, { e: (u, v) => (abs(v * 2 - 1) > 0.82 ? 1 : 0), a: u => u }, [0.5, 0, -zs]); });
+    /* (v554 LM) a robe panel's segment (hanging from the origin down -z, its face +x): pearl cloth on a pale lining, gold hems, a rune band */
+    /* (v554 LM) the robe: continuous cloth relative to the belt (z 0 = the belt, faces +x). M.skirt: one lofted skirt wrapping the body, soft
+       vertical folds deepening downward, flaring a little, ending at the saddle round her own legs, the back lifting into a short tail that
+       hangs free behind her (no cloth ever lies on the whale's hull); a band of ice-blue embroidery and a gold hem. M.over: an overskirt open at the front, shorter, its own gold edges. Both sway as a whole on springs */
+    const SKP = (u, a, L, R0, R1, nf, tr, ph) => { const bk = pow(max(0, -cos(a)), 2.6), tw = bk * pow(u, 2.0), r = lerp(R0, R1, pow(u, 0.85)) * (1 + 0.075 * u * sin(a * nf + ph)) * (1 + 0.1 * tw);
+      return [cos(a) * r - tw * tr, sin(a) * r * (1 - 0.35 * tw), lerp(0, L, u) * (1 - 0.88 * tw) + 0.012 * u * sin(a * 3)]; };   // (the back lifts into a short tail hanging free behind her, never on the hull)
+    const sk = (u, a) => SKP(u, a, -0.4, 0.235, 0.46, 9, 0.28, 0.5), ov = (u, a) => { const p = SKP(u, a, -0.31, 0.255, 0.43, 7, 0.16, 1.3); return [p[0] * 1.03, p[1] * 1.03, p[2] + 0.01]; };
+    M.skirt = mk(B => { const A0 = v => v * TAU;
+      surfO(B, (u, v) => sk(u, A0(v)), 14, 48, () => PRL, { e: (u, v) => (u > 0.95 ? 1 : 0), a: u => u }, p => [p[0] * 0.2, p[1] * 0.2, p[2] + 0.3]);
+      surfO(B, (u, v) => { const p = sk(u, A0(v)); return [p[0] * 0.97, p[1] * 0.97, p[2] + 0.004]; }, 14, 48, () => PRLU, { e: () => 0 }, p => [p[0] * 3, p[1] * 3, p[2]]);
+      surfO(B, (u, v) => { const p = sk(lerp(0.84, 0.92, u), A0(v)), q = norm([p[0], p[1], 0]); return add(p, mul(q, 0.006)); }, 2, 48, () => CRY, { e: (u, v) => v, a: () => 0.5 }, p => [p[0] * 0.2, p[1] * 0.2, p[2]]);
+      { const pts = []; for (let i = 0; i <= 64; i++) { const p = sk(0.995, i / 64 * TAU), q = norm([p[0], p[1], 0]); pts.push(add(p, mul(q, 0.004))); } sweep(B, pts, () => 0.012, GOLD, 5, 0.6); }
+      latheZ(B, [[-0.03, 0.238, GOLD, 1], [0.0, 0.244, GOLD, 1], [0.02, 0.236, PRL]], PRL, 30); });
+    M.over = mk(B => { const a0 = 0.6, A1 = v => lerp(a0, TAU - a0, v);
+      surfO(B, (u, v) => ov(u, A1(v)), 10, 36, () => PRL, { e: (u, v) => (u > 0.93 || v < 0.03 || v > 0.97 ? 1 : 0), a: u => u }, p => [p[0] * 0.2, p[1] * 0.2, p[2] + 0.3]);
+      surfO(B, (u, v) => { const p = ov(u, A1(v)); return [p[0] * 0.97, p[1] * 0.97, p[2] + 0.004]; }, 10, 36, () => PRLU, { e: () => 0 }, p => [p[0] * 3, p[1] * 3, p[2]]);
+      { const pts = []; for (let i = 0; i <= 40; i++) pts.push(ov(0.995, A1(i / 40))); sweep(B, pts, () => 0.01, GOLD, 5, 0.6); }
+      for (const v of [0, 1]) { const pts = []; for (let i = 0; i <= 8; i++) pts.push(ov(i / 8, A1(v))); sweep(B, pts, () => 0.009, GOLD, 5, 0.6); } }); yield;
+    /* (v554 LM) the hair's volume: one soft mass in three pieces (each along +x, chained from the back of the head down the back), an
+       oval section ridged with strands, waving gently, the last piece parting into points */
+    M.hairV = HV.map(([Lh, w0, w1, t0, t1], i) => mk(B => { const W = u => lerp(w0, w1, i === 2 ? pow(u, 1.6) : u), T = u => lerp(t0, t1, u);
+      const pos = (u, v) => { const a = v * TAU, x = u * (Lh + 0.05) - 0.025, w = W(u) * (i === 2 ? 1 + 0.25 * sin(a * 2) * u : 1), rg = 1 + 0.09 * sin(a * 16 + u * 4 + i) * (sin(a) > 0 ? 1 : 0.4);
+        return [x, w * cos(a) * rg + 0.015 * sin(u * 5 + i * 2), T(u) * sin(a) * rg + 0.03 * sin(u * PI * 1.6 + i * 1.3)]; };
+      surfO(B, pos, 8, 40, () => PRL, { e: () => 0, a: u => u }, p => [p[0], 0, 0.03 * sin(0.5)]); })); yield;
     M.hairTip = mk(B => B.crystal([0, 0, 0], [1, 0, 0], 0.05, CRY, { n: 4 }));
-    M.ribbon = mk(B => B.surf((u, v) => [u, (v - 0.5) * 0.28 * (1 - 0.6 * u), 0.07 * sin(u * 9)], 28, 2, () => LIT, { e: (u, v) => abs(v - 0.5) * 2, a: u => u }));
     M.flake = mk(B => flake(B, 1));
     /* (v549 LV) a pillar of ice for Permafrost Prison and Exodus: a tall crystal with shards round its foot, standing on its base (+z up) */
     M.pillar = mk(B => { B.crystal([0, 0, -0.1], [0.05, 0.02, 2.7], 0.34, CRY, { n: 6, thin: 0.22, belly: 0.25, seed: 1 }); B.crystal([0, 0, 0.1], [0, 0, 1.9], 0.15, NUC, { n: 5, thin: 0.3, seed: 2 });
@@ -587,9 +655,21 @@ const LEVI_GL = (() => {
     const t = P.t || 0, lv = P.live == null ? 1 : cl(P.live), sw = cl(P.swim || 0), s1 = sin;
     return { bob: (0.26 * s1(t * 0.8) + 0.07 * s1(t * 1.9 + 0.6)) * lv, roll: (0.045 * s1(t * 0.53) + 0.015 * s1(t * 1.4)) * lv, pitch: (0.03 * s1(t * 0.71 + 1) + 0.02 * s1(t * 1.6)) * lv,
       amp: 0.025 * lv + 0.07 * sw, fin: [(0.16 * s1(t * 1.3) + 0.05 * s1(t * 2.9)) * lv + 0.35 * sw * s1(t * 3.2), (0.16 * s1(t * 1.3 + 0.4) + 0.05 * s1(t * 2.7 + 1)) * lv + 0.35 * sw * s1(t * 3.2 + 0.3)],
-      jaw: 0.04 * (0.5 + 0.5 * s1(t * 0.9)) * lv, sway: 0.07 * s1(t * 0.9) * lv, look: (0.25 * s1(t * 0.37) + 0.1 * s1(t * 1.1)) * lv, nod: 0.06 * s1(t * 0.61 + 2) * lv,
-      arm: [0.05 * s1(t * 0.8) * lv, 0.05 * s1(t * 0.8 + 2.1) * lv], hair: t * 1.7, halo: t * 0.22, reac: 0.12 * s1(t * 2.1) };
+      jaw: 0.04 * (0.5 + 0.5 * s1(t * 0.9)) * lv, sway: (0.07 * s1(t * 0.9) + 0.03 * s1(t * 0.31 + 1.3)) * lv, look: (0.25 * s1(t * 0.37) + 0.1 * s1(t * 1.1)) * lv, nod: (0.06 * s1(t * 0.61 + 2) + 0.03 * s1(t * 1.7)) * lv,
+      arm: [(0.05 * s1(t * 0.8) + 0.03 * s1(t * 1.9 + 0.4)) * lv, (0.05 * s1(t * 0.8 + 2.1) + 0.03 * s1(t * 1.7 + 1.1)) * lv], hair: t * 1.7, halo: t * 0.22, reac: 0.12 * s1(t * 2.1), lv };
   }
+  /* (v554 LM) a damped spring toward x (w its stiffness in rad/s, z its damping ratio: under 1 it overshoots and settles); its state S[k];
+     S.snap puts it at its target */
+  function spr(S, k, x, w, z, dt) { let s = S[k]; if (!s) s = S[k] = { x, v: 0 }; else if (S.snap) { s.x = x; s.v = 0; }
+    else if (dt > 0) { const n = dt > 0.017 ? 3 : 1, h = dt / n; for (let i = 0; i < n; i++) { s.v += (w * w * (x - s.x) - 2 * z * w * s.v) * h; s.x += s.v * h; } } return s.x; }
+  const wrapA = a => a - TAU * Math.round(a / TAU), ZERO3 = [0, 0, 0], MENU = {};
+  /* a turn whose z axis is z (its x as near xh as it can be) */
+  const frameZ = (z, xh) => { z = norm(z); let x = sub(xh, mul(z, dot(z, xh))); if (len(x) < 1e-4) x = cross(z, [0, 1, 0]); x = norm(x); const y = cross(z, x); return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]]; };
+  /* a turn with its columns scaled (a unit mesh stretched: x along a chain's link, y its width, z its thickness) */
+  const colS3 = (R, a, b, c) => [R[0] * a, R[1] * b, R[2] * c, R[3] * a, R[4] * b, R[5] * c, R[6] * a, R[7] * b, R[8] * c], colS = (R, c) => colS3(R, 1, 1, c);
+  /* the icicle fringes: [frame (0 the fore body, 1 the mid body, 2 the jaw), x, angle (degrees), off the hull, a turn about z, size] */
+  const ICL = [[0, 4.25, -44, 0.1, 0, 1], [0, 1.75, -46, 0.1, 0.3, 1.1], [0, 0.95, -48, 0.1, -0.2, 0.9], [0, 0.15, -50, 0.1, 0.2, 1], [1, -1.0, -58, 0.1, 0, 0.9], [1, -2.2, -56, 0.1, 0.4, 0.8], [1, -3.4, -54, 0.1, -0.3, 0.8], [2, 6.0, -62, 0.06, 0, 0.75], [2, 7.3, -62, 0.06, 0.3, 0.62]];
+  const VENT = [-0.78, 0.24, 0.36];   // (the flukes' thruster vents, on their hub, nozzles back and up)
 
   /* ================= drawing ================= */
   const LW = norm([-0.5, 0.42, 0.78]), SBW = norm([-0.25, -0.3, 0.92]), RIMW = norm([0.6, -0.68, 0.4]), PXW = [1, 0, 0], PYW = [0, SE, -CE], PDW = [0, CE, SE], UPW = [0, 0, 1];
@@ -606,69 +686,144 @@ const LEVI_GL = (() => {
     try {
       const P = o.P || idlePose(o.k || 3, o.t || 0), k = P.k || o.k || 3, t = P.t || 0, s = o.scale || 1, sw = WS * s, K = o.K, kk = K / WS, X0 = o.X, Y0 = o.Y, M = D.M, low = lowFx() || o.low;
       const L = life(P), A = P.ora || {}, frost = P.frost || 0, spill = P.spill || 0, glow = P.glow || 0;
-      const Rroot = mm(rz(P.yaw || 0), mm(rx((P.roll || 0) + L.roll), ry((P.pitch || 0) + L.pitch))), lift = (P.bob || 0) + L.bob;
+      /* (v554 LM) the springs of the secondary motion: their state kept on the pose (P._sec), stepped by P.t; a jump in time (or the first
+         frame, or P.ora.snap) puts every spring at its target */
+      const S = P._sec || (P._sec = {}); let dt = 0; if (S.t0 == null || t < S.t0 - 1e-6 || t - S.t0 > 0.5 || A.snap) S.snap = 1; else { dt = min(0.05, t - S.t0); S.snap = 0; } S.t0 = t;
+      const SQ = S.q || (S.q = {}); SQ.snap = S.snap;   // (the springs' own bag)
+      const swim = cl(P.swim || 0), rec = cl(P.recoil || 0), wind = P.wind || ZERO3, stroke = P.stroke == null ? 0.25 + 0.75 * swim : P.stroke, flb = P.flukeBeat == null ? 0.3 + 0.7 * swim : P.flukeBeat;
+      const turbo = min(2, P.turbo == null ? swim : P.turbo), pump = P.pump == null ? 0.3 : P.pump;
+      /* the root's motion between frames (or given): its turning rate and its vertical speed, the drivers of the inertia below */
+      const yaw0 = P.yaw || 0, lift = (P.bob || 0) + L.bob;
+      let turn = P.turn, vz = P.vz; if (turn == null) turn = dt > 0 && S.yw != null ? wrapA(yaw0 - S.yw) / dt : (S.snap ? 0 : S.tu || 0); if (vz == null) vz = dt > 0 && S.lz != null ? (lift - S.lz) / dt : (S.snap ? 0 : S.vv || 0);
+      if (dt > 0 || S.snap) { S.yw = yaw0; S.lz = lift; S.tu = turn; S.vv = vz; }
+      const tuS = spr(SQ, 'tu', max(-3, min(3, turn)), 7, 0.9, dt), vzS = spr(SQ, 'vz', max(-6, min(6, vz)), 7, 0.9, dt);
+      const Rroot = mm(rz(yaw0), mm(rx((P.roll || 0) + L.roll - 0.06 * tuS), ry((P.pitch || 0) + L.pitch - 0.07 * rec)));
       const W3 = p => { const q = add(mv(Rroot, sub(p, ROOTO)), ROOTO); return [q[0] * sw, q[1] * sw, (q[2] + lift) * sw]; };
       const SX = w => X0 + w[0] * kk, SY = w => Y0 + (w[1] * SE - w[2] * CE) * kk, scr = p => { const w = W3(p); return [SX(w), SY(w)]; };
       ITEMS.length = 0; TRANS.length = 0; NP = 0; let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
       const box = (p, r) => { const w = W3(p), x = SX(w), y = SY(w), rr = r * K * s; if (x - rr < bx0) bx0 = x - rr; if (x + rr > bx1) bx1 = x + rr; if (y - rr < by0) by0 = y - rr; if (y + rr > by1) by1 = y + rr; };
-      /* put a mesh in a section's frame F ({ R, T } in model space): Rl / Tl its turn and place within the section, mirrored to the left flank */
+      /* put a mesh in a section's frame F ({ R, T } in model space): Rl / Tl its turn and place within the section, mirrored to the left flank
+         (Rl may carry a scale per axis: the bounds grow with its longest axis) */
       const put = (mesh, F, Rl, Tl, sc, op, mir) => { const g = item(), Rp = mm(F.R, mir ? mm(MY, Rl) : Rl), Tp = add(F.T, mv(F.R, mir ? [Tl[0], -Tl[1], Tl[2]] : Tl)), Rm = mm(Rroot, Rp), Tw = W3(Tp), z = sw * (sc || 1);
         for (let i = 0; i < 3; i++) { g.R0[i] = Rm[i * 3] * z; g.R1[i] = Rm[i * 3 + 1] * z; g.R2[i] = Rm[i * 3 + 2] * z; g.T[i] = Tw[i]; }
         g.mesh = mesh; g.br = op && op.br ? 1 : 0; g.alpha = op && op.alpha != null ? op.alpha : 1; g.glow = (op && op.glow != null ? op.glow : glow); g.glow2 = op && op.glow2 != null ? op.glow2 : frost; g.spill = spill; g.kind = op && op.kind || 0; g.wear = 1; g.fx = 0; g.first = 0; g.cnt = 0; g.outline = !(op && op.noInk);
         (g.alpha < 0.995 ? TRANS : ITEMS).push(g);
-        if (mesh.bs) { const bs = mesh.bs, c3 = add(Tp, mv(mir ? mm(MY, Rl) : Rl, mul(bs, sc || 1))); box(add(F.T, mv(F.R, sub(c3, F.T))), bs[3] * (sc || 1) * 1.04 + 0.05); }
+        if (mesh.bs) { const bs = mesh.bs, ax = max(hypot(Rl[0], Rl[3], Rl[6]), hypot(Rl[1], Rl[4], Rl[7]), hypot(Rl[2], Rl[5], Rl[8])), c3 = add(Tp, mv(mir ? mm(MY, Rl) : Rl, mul(bs, sc || 1))); box(add(F.T, mv(F.R, sub(c3, F.T))), bs[3] * (sc || 1) * ax * 1.04 + 0.05); }
         return g; };
-      /* the sections: the fore body fixed, the head turning and nodding toward its target, the tail chain bending in the vertical wave */
-      const wv = P.wave == null ? t * 1.6 : P.wave, amp = (P.amp == null ? 0.05 : P.amp) + L.amp, WK = [0.5, 0.8, 1.05, 1.3, 1.7], th = WK.map((w, i) => amp * w * sin(wv - (i + 1) * 0.85) + [0, 0.03, 0.09, 0.16, 0.2][i]);   // (the tail held raised, sweeping up to the flukes)
-      const hy = ((P.head && P.head[0]) || 0), hpch = ((P.head && P.head[1]) || 0) - th[0] * 0.25 + L.nod * 0.3;
+      /* the sections: the fore body fixed, the head turning and nodding toward its target, the tail chain bending in the vertical wave (head
+         first, the flukes last), (v554 LM) bending sideways into a turn and lagging behind a rise or a dive on springs (a whip as it stops) */
+      const wv = P.wave == null ? t * 1.6 : P.wave, amp = (P.amp == null ? 0.05 : P.amp) + L.amp, WK = [0.5, 0.8, 1.05, 1.3, 1.7];
+      const lat = [0, 1, 2, 3].map(i => spr(SQ, 'la' + i, -tuS * [0.05, 0.065, 0.08, 0.09][i] + wind[1] * 0.004 * i, [8, 6.5, 5.5, 4.5][i], 0.42, dt));
+      const vl = [0, 1, 2, 3].map(i => spr(SQ, 'vl' + i, -vzS * [0.015, 0.025, 0.035, 0.05][i], [8, 6.5, 5.5, 4.5][i], 0.42, dt));
+      const th = WK.map((w, i) => amp * w * sin(wv - (i + 1) * 0.85) + [0, 0.03, 0.09, 0.16, 0.2][i] + (i < 4 ? vl[i] : 0));   // (the tail held raised, sweeping up to the flukes)
+      th[3] += flb * 0.14 * sin(wv - 4.3) + flb * 0.06 * sin(wv * 2 - 5.1);   // (the fluke's own beat, lagging the peduncle)
+      const hy = ((P.head && P.head[0]) || 0) + spr(SQ, 'hl', tuS * 0.1, 8, 0.7, dt), hpch = ((P.head && P.head[1]) || 0) - th[0] * 0.25 + L.nod * 0.3 - spr(SQ, 'hv', vzS * 0.03 + rec * 0.2, 9, 0.5, dt);
       const F0 = { R: I3, T: [0, 0, 0] }, FH = { R: mm(rz(hy), ry(hpch)), T: HP };
-      const FM = { R: ry(th[0]), T: pivot(PV.mid) }, chain = (Fp, x0, x1, a) => { const R = mm(Fp.R, ry(a)); return { R, T: add(Fp.T, mv(Fp.R, sub(pivot(x1), pivot(x0)))) }; };
-      const FR_ = chain(FM, PV.mid, PV.rear, th[1]), FP = chain(FR_, PV.rear, PV.ped, th[2]), FF = chain(FP, PV.ped, TAILX, th[3] + (P.fluke || 0));
-      const jaw = cl((P.jaw || 0) + L.jaw), FJ = { R: mm(FH.R, ry(jaw * 1.1)), T: add(HP, mv(FH.R, mul(sub(JAW, HP), HS))) };   // (v551 LV: the head and jaw drawn 1.14x about the neck: the great skull of the concept)
+      const FM = { R: mm(rz(lat[0]), ry(th[0])), T: pivot(PV.mid) }, chain = (Fp, x0, x1, a, b) => { const R = mm(Fp.R, mm(rz(b), ry(a))); return { R, T: add(Fp.T, mv(Fp.R, sub(pivot(x1), pivot(x0)))) }; };
+      const FR_ = chain(FM, PV.mid, PV.rear, th[1], lat[1]), FP = chain(FR_, PV.rear, PV.ped, th[2], lat[2]), FF = chain(FP, PV.ped, TAILX, th[3] + (P.fluke || 0), lat[3]);
+      const jaw = max(0, min(1.12, spr(SQ, 'jw', cl((P.jaw || 0) + L.jaw + rec * 0.12), 16, 0.4, dt))), FJ = { R: mm(FH.R, ry(jaw * 1.1)), T: add(HP, mv(FH.R, mul(sub(JAW, HP), HS))) };   // (v551 LV: the head and jaw drawn 1.14x about the neck: the great skull of the concept)
       const br = 1 + (P.breath || 0) * 0.012, BR = [1, 0, 0, 0, br, 0, 0, 0, br];
       put(M.fore, F0, BR, [0, 0, 0], 1, { glow: 1.2, glow2: 0.8 }); put(M.head, FH, I3, [0, 0, 0], HS, { glow2: frost + 0.2 * jaw }); put(M.jaw, FJ, I3, [0, 0, 0], HS, { glow2: frost + jaw });
       put(M.mid, FM, I3, [0, 0, 0], 1, { glow: 1.2, glow2: 0.8 }); put(M.rear, FR_, I3, [0, 0, 0], 1, { glow: 1.2, glow2: 0.8 }); put(M.ped, FP, I3, [0, 0, 0], 1, { glow: 1.2, glow2: 0.8 }); put(M.fluke, FF, I3, [0, 0, 0]);
       /* the jaw's pistons: from the hinge housing on the body to the jaw's side, sliding as it opens */
       for (const mir of [false, true]) { const a0 = hpd(PV.head - 0.45, -38 * DEG, 0.1), jl = mul(sub(hpd(5.75, -40 * DEG, 0.08), JAW), HS), a1 = add(FJ.T, mv(FJ.R, jl)), dv = sub(a1, a0), l = len(dv);
         const x = norm(dv), y0 = norm(cross([0, 0, 1], x)), z0 = cross(x, y0), R = [x[0] * l, y0[0], z0[0], x[1] * l, y0[1], z0[1], x[2] * l, y0[2], z0[2]]; put(M.piston, F0, R, a0, 1, null, mir); }
-      /* the reactors: housing, the turning ice heart, its light, the clear dome */
-      const rg = cl((P.reactor == null ? 0.85 : P.reactor) + L.reac);
+      /* the reactors: housing, (v554 LM) a toothed ring turning, the ice heart beating (a double pulse), its light, the clear dome */
+      const rg = cl((P.reactor == null ? 0.85 : P.reactor) + L.reac), bph = (S.bp = (S.bp == null || S.snap ? t * 1.1 : S.bp + dt * (P.pulse || 1.1))) % 1, beat = exp(-(((bph - 0.06) / 0.05) ** 2)) + 0.6 * exp(-(((bph - 0.26) / 0.06) ** 2));
+      S.rr = (S.rr == null || S.snap ? t * 0.5 : S.rr + dt * (0.35 + 1.1 * pump + 0.6 * rg));
       for (const mir of [false, true]) { const p = hpd(REAC.x, REAC.a, 0.02), n = hn(REAC.x, REAC.a), z = norm(n), x = norm(sub([1, 0, 0], mul(z, z[0]))), y = cross(z, x), Rf = [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
-        put(M.reac, F0, Rf, p, 1, null, mir); const hc = add(p, mul(z, 0.12)); put(M.heart, F0, mm(Rf, mm([0, 1, 0, 0, 0, -1, 1, 0, 0], rx(0.12 * sin(t * 0.7)))), add(hc, mul(z, 0.08)), (0.95 + 0.12 * rg) * (1 + 0.04 * sin(t * 3.1)), { glow: 0.6 + rg * 1.4, noInk: true, br: 1 }, mir);
-        put(M.core2, F0, I3, hc, 1 + 0.4 * rg, { glow: 1 + rg * 2, noInk: true, br: 1 }, mir); put(M.dome, F0, Rf, add(p, mul(z, 0.06)), 1, { alpha: 0.99, glow: rg * 0.5, noInk: true }, mir); }
-      /* the turbines: impellers spinning in their recesses (faster when it swims) */
-      const spin = t * (5 + 9 * cl(P.swim || 0));
-      for (const T of [TURB, TURB2]) for (const mir of [false, true]) { const p = hpd(T.x, T.a, -0.02), z = hn(T.x, T.a), x = norm(sub([1, 0, 0], mul(z, z[0]))), y = cross(z, x), Rf = mm([x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]], rz((mir ? -spin : spin) + T.x));
-        put(M.imp, FM, Rf, sub(p, pivot(PV.mid)), 1, { glow: 0.5 }, mir); }
+        put(M.reac, F0, Rf, p, 1, null, mir); put(M.reacR, F0, mm(Rf, rz(S.rr)), p, 1, { glow: 0.5 + rg * 0.6 + beat * 0.5 }, mir);
+        const hc = add(p, mul(z, 0.12)); put(M.heart, F0, mm(Rf, mm([0, 1, 0, 0, 0, -1, 1, 0, 0], rx(0.12 * sin(t * 0.7)))), add(hc, mul(z, 0.08)), (0.95 + 0.12 * rg) * (1 + 0.045 * beat), { glow: 0.6 + rg * 1.4 + beat * 0.7, noInk: true, br: 1 }, mir);
+        put(M.core2, F0, I3, hc, 1 + 0.4 * rg + 0.15 * beat, { glow: 1 + rg * 2 + beat, noInk: true, br: 1 }, mir); put(M.dome, F0, Rf, add(p, mul(z, 0.06)), 1, { alpha: 0.99, glow: rg * 0.5, noInk: true }, mir); }
+      /* the turbines: impellers spinning in their recesses (faster when it swims, P.turbo a burst), the third in its pod on the rear body */
+      const spin = (S.sp = (S.sp == null || S.snap ? t * 5 : S.sp + dt * (4 + 9 * turbo)));
+      const turbs = [];
+      for (const [T, F, pv, dd, sc] of [[TURB, FM, PV.mid, -0.02, 1], [TURB2, FM, PV.mid, -0.02, 1], [TURB3, FR_, PV.rear, 0.28, 0.8]]) for (const mir of [false, true]) { const p = hpd(T.x, T.a, dd), z = hn(T.x, T.a), x = norm(sub([1, 0, 0], mul(z, z[0]))), y = cross(z, x), Rf = mm([x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]], rz((mir ? -spin : spin) + T.x));
+        put(M.imp, F, Rf, sub(p, pivot(pv)), sc, { glow: 0.5 + 0.5 * turbo }, mir); const tw = add(F.T, mv(F.R, sub(p, pivot(pv)))); turbs.push(scr(mir ? [tw[0], -tw[1], tw[2]] : tw)); }
       put(M.win, FM, I3, [0, 0, 0], 1, { alpha: 0.99, noInk: true });
-      /* the pectoral fins: sculling strokes about their root, feathering with the stroke */
-      for (const mir of [false, true]) { const st0 = ((P.fin && P.fin[mir ? 1 : 0]) || 0) + L.fin[mir ? 1 : 0], p = hpd(FINR.x, FINR.a, 0.12);
-        const R = mm(rz(-0.12 - 0.1 * st0), mm(rx(0.05 + st0 * 0.55), ry(0.05 + 0.18 * st0)));
-        put(M.fin, F0, R, p, k === 1 ? 0.85 : k === 2 ? 0.93 : 1, null, mir);
-        const q = hpd(PELV.x, PELV.a, 0.08), R2 = mm(rz(-0.2 - 0.08 * st0), rx(0.1 + st0 * 0.4)); put(M.fin2, FM, R2, sub(q, pivot(PV.mid)), k === 1 ? 0.85 : 1, null, mir); }
-      /* the thrusters under the tail stock: their bodies and lit cores (brighter when it swims) */
-      for (const mir of [false, true]) { const tq = add(hpd(-7.5, -62 * DEG, 0.05), [0, 0.12, -0.12]); put(M.thr, FP, rx(0.2), sub(tq, pivot(PV.ped)), 1, null, mir); put(M.thrG, FP, I3, sub(tq, pivot(PV.ped)), 1 + 0.3 * cl(P.swim || 0), { glow: 0.8 + 1.6 * cl(P.swim || 0), noInk: true, br: 1 }, mir); }
-      /* the Glacial Oracle: rising out of the cradle, swaying; its arms raised by a cast; its head looking about; halo, hair, ribbons */
-      const oScale = k === 1 ? 1.85 : k === 2 ? 2.05 : 2.3, sway = L.sway, FO = { R: mm(ry(-0.08 + sway * 0.3 + (A.reach || 0) * 0.25), rx(sway * 0.5)), T: ORA };
-      put(M.oTorso, FO, I3, [0, 0, 0], oScale, { glow: (A.glow || 0.6) * 0.5 });
-      const look = (A.look || 0) + L.look, HEADP = [0.03, 0, 1.72 * oScale], Rh = mm(rz(look * 0.6), ry(L.nod - (A.reach || 0) * 0.2));
-      put(M.oHead, FO, Rh, HEADP, oScale, { glow: (A.glow || 0.6) * 0.8 });
-      if (!low) { const ha = mm(ry(PI / 2), rz(L.halo + (A.haloSpin || 0))); put(M.halo[k >= 3 ? 1 : 0], FO, ha, add(HEADP, [-0.42, 0, -0.08 * oScale]), oScale * (k === 1 ? 0.62 : 0.74) * (1 + 0.15 * (A.glow || 0)), { glow: 0.6 + (A.glow || 0), noInk: true, br: 1 }); }
-      const hands = [];
-      for (const mir of [false, true]) { const ar = cl(((A.arms && A.arms[mir ? 1 : 0]) || 0)) , la = L.arm[mir ? 1 : 0], abd = 1.32 + la + ar * 1.25, fwd = 0.12 + (A.reach || 0) * 1.1 + ar * 0.3, bend = 0.2 - ar * 0.12 + (A.reach || 0) * -0.2;
-        const SH = [0, 0.33 * oScale, 1.18 * oScale], Ru = mm(ry(-fwd), rx(abd)), el = add(SH, mv(Ru, [0, 0, -0.62 * oScale])), Rf = mm(Ru, ry(-bend)), wr = add(el, mv(Rf, [0, 0, -0.56 * oScale]));
-        put(M.oUp, FO, Ru, SH, oScale, null, mir); put(M.oFore, FO, Rf, el, oScale, null, mir); put(M.oHand, FO, mm(Rf, rx(ar * 0.6)), wr, oScale * 1.1, { glow: 0.5 + ar }, mir);
-        const wp = mir ? [wr[0], -wr[1], wr[2]] : wr; hands.push(add(ORA, mv(FO.R, wp))); }
-      /* hair-like conduits from the back of its head, trailing and swaying in a lagging wave */
-      const nh = low ? 4 : k === 1 ? 6 : 10;
-      for (let i = 0; i < nh; i++) { const yy = (i / (nh - 1) - 0.5) * 0.34; let p = add(HEADP, mv(Rh, [-0.15, yy, 0.1 - abs(yy) * 0.3])), side = yy * 1.4, R = mm(rz(PI + side), mm(ry(0.28), rx(yy * 0.8)));
-        for (let j = 0; j < 7; j++) { const sw2 = 0.12 * sin(L.hair - j * 0.9 + i * 1.3) + 0.05 * sin(L.hair * 1.7 - j + i); R = mm(R, mm(ry(0.06 + sw2), rz(0.07 * sin(L.hair * 0.8 - j * 0.7 + i * 2)))); const ln = (0.47 - j * 0.025) * oScale;
-          const hw = j === 6 ? 1 : oScale * (1 - j * 0.08), Rs = [R[0] * ln, R[1] * hw, R[2], R[3] * ln, R[4] * hw, R[5], R[6] * ln, R[7] * hw, R[8]]; put(j === 6 ? M.hairTip : M.hair, FO, Rs, p, 1, { glow: 0.4 + (A.glow || 0) * 0.6 }); p = add(p, mv(R, [ln, 0, 0])); } }
-      /* the robe's train, streaming back over the body and swaying */
-      put(M.cape, FO, mm(ry(0.05 + 0.04 * sin(L.hair * 0.6)), rx(0.04 * sin(L.hair * 0.45))), [-0.1, 0, 1.12 * oScale], oScale, { glow: 0.4 });
-      /* frost ribbons from its shoulders, streaming back over the body */
-      if (!low) for (const mir of [false, true]) { const R = mm(rz(PI + 0.25), mm(ry(-0.35 + 0.12 * sin(L.hair * 0.7 + (mir ? 2 : 0))), rx(0.3 * sin(L.hair * 0.5 + (mir ? 1 : 0))))); const ln = 2.4 * oScale;
-        put(M.ribbon, FO, [R[0] * ln, R[1], R[2], R[3] * ln, R[4], R[5], R[6] * ln, R[7], R[8]], [-0.05, 0.3 * oScale, 1.15 * oScale], 1, { alpha: 0.99, kind: 1, glow: 0.7 + (A.glow || 0) * 0.5, noInk: true }, mir); }
+      /* the pectoral and pelvic fins: (v554 LM) each its own stroke (its own phase), the three bones whipping (root leads, tip follows), a
+         sweep on springs (P.fin, rises and dives, the outer fin opening in a turn) */
+      const fph = (S.fp = (S.fp == null || S.snap ? t * 1.3 : S.fp + dt * (1.3 + 2.1 * swim + 0.6 * stroke)));
+      const finTips = [];
+      for (const mir of [false, true]) for (const pel of [0, 1]) { const f = pel * 2 + (mir ? 1 : 0), side = mir ? -1 : 1, ph = fph + [0, 0.35, 1.4, 1.75][f], sk = pel ? 0.8 : 1;
+        const swT = ((P.fin && P.fin[mir ? 1 : 0]) || 0) + vzS * 0.07 + side * tuS * 0.07 + rec * 0.2, sv = [0, 1, 2].map(i => spr(SQ, 'fs' + f + i, swT, [10, 7, 5][i], 0.45, dt));
+        const st = [0, 1, 2].map(i => stroke * [0.32, 0.22, 0.2][i] * sk * sin(ph - i * 0.75) + 0.05 * L.lv * sin(t * 2.9 + f + i * 0.6));
+        const st0 = sv[0] + st[0], Sz = pel ? 0.62 : 1.2, sc = pel ? (k === 1 ? 0.85 : 1) : (k === 1 ? 0.85 : k === 2 ? 0.93 : 1), MS = pel ? M.fin2 : M.fin, F = pel ? FM : F0;
+        const p0 = pel ? sub(hpd(PELV.x, PELV.a, 0.08), pivot(PV.mid)) : hpd(FINR.x, FINR.a, 0.12);
+        let R = pel ? mm(rz(-0.2 - 0.08 * st0), rx(0.1 + st0 * 0.4)) : mm(rz(-0.12 - 0.1 * st0), mm(rx(0.05 + st0 * 0.55), ry(0.05 + 0.18 * st0))), T = p0;
+        for (let i = 0; i < 3; i++) { if (i) { T = add(T, mv(R, mul(sub(FINJ[i], FINJ[i - 1]), Sz * sc))); const da = st[i] + (sv[i] - sv[i - 1]) * 0.9; R = mm(R, mm(rx(da * 0.8), ry(da * 0.25))); } put(MS[i], F, R, T, sc, null, mir); }
+        if (!pel) { const tip = add(F.T, mv(F.R, add(T, mv(R, mul(sub(FINJ[3], FINJ[2]), Sz * sc * 1.6))))); finTips.push(scr(mir ? [tip[0], -tip[1], tip[2]] : tip)); } }
+      /* the thrusters under the tail stock: their bodies and lit cores (brighter when it swims); (v554 LM) the flukes' vents, flaring with P.turbo */
+      for (const mir of [false, true]) { const tq = add(hpd(-7.5, -62 * DEG, 0.05), [0, 0.12, -0.12]); put(M.thr, FP, rx(0.2), sub(tq, pivot(PV.ped)), 1, null, mir); put(M.thrG, FP, I3, sub(tq, pivot(PV.ped)), 1 + 0.3 * swim + 0.2 * turbo, { glow: 0.8 + 1.6 * swim + 0.8 * turbo, noInk: true, br: 1 }, mir);
+        const vq = VENT; put(M.thr, FF, ry(0.28), vq, 0.55, null, mir); put(M.thrG, FF, ry(0.28), add(vq, [-0.06, 0, 0.02]), 0.55 * (1 + 0.35 * turbo + 0.08 * sin(t * 23 + (mir ? 2 : 0))), { glow: 0.9 + 1.4 * turbo, noInk: true, br: 1 }, mir); }
+      /* (v554 LM) the icicle fringes: hanging from the chest, the flanks and the jaw, swinging (a pendulum each, jolted by turns, rises, dives
+         and a recoil, never in step) */
+      if (!low) { const jx = spr(SQ, 'ix', -tuS * 0.14 + wind[1] * 0.02, 4.5, 0.22, dt), jy = spr(SQ, 'iy', vzS * 0.07 - swim * 0.12 + rec * 0.35 - wind[0] * 0.02, 4.5, 0.22, dt);
+        for (const mir of [false, true]) ICL.forEach((q, i) => { const F = q[0] === 0 ? F0 : q[0] === 1 ? FM : FJ, ph = i * 1.7 + (mir ? 0.9 : 0), sx = jx * (mir ? -1 : 1) + 0.05 * sin(t * 2.1 + ph), sy = jy + 0.05 * sin(t * 1.7 + ph * 1.3);
+          put(M.icl, F, mm(rz(q[4] || 0), mm(rx(sx), ry(sy))), q[0] === 2 ? mul(sub(hpd(q[1], q[2] * DEG, q[3]), JAW), HS) : q[0] === 1 ? sub(hpd(q[1], q[2] * DEG, q[3]), pivot(PV.mid)) : hpd(q[1], q[2] * DEG, q[3]), q[5] * (q[0] === 2 ? HS : 1), null, mir); }); }
+      /* the Glacial Oracle: rising out of the cradle; (v554 LM) every gesture on springs (anticipation, overshoot, settle), breathing, weight
+         shifts, leaning into the whale's turns and against its rises and dives */
+      const osp = (key, v, w, z) => spr(SQ, key, v, w || 11, z || 0.55, dt), ai = (v, i) => (v && v[i]) || 0;
+      const oScale = (k === 1 ? 1.85 : k === 2 ? 2.05 : 2.3) * 1.3, sway = L.sway, sing = osp('osg', cl(A.sing || 0), 6, 0.8), haloE = osp('oha', cl(A.halo || 0), 6, 0.7);
+      const lean = osp('oln', (A.lean || 0) + 0.03 * swim, 8, 0.6) + spr(SQ, 'oin', vzS * 0.035 - rec * 0.1, 6, 0.35, dt), twist = osp('otw', A.twist || 0, 8, 0.6), reach = osp('orc', A.reach || 0);
+      const roll = spr(SQ, 'orl', tuS * 0.07, 6, 0.4, dt), brth = sin(t * 1.5) * (1 + 0.5 * sing), bro = 1 + 0.016 * brth + 0.03 * sing;
+      const FO = { R: mm(rz(twist), mm(ry(-0.08 + sway * 0.3 + reach * 0.25 + lean - 0.12 * sing), rx(sway * 0.5 + roll))), T: ORA };
+      put(M.oTorso, FO, [bro, 0, 0, 0, bro, 0, 0, 0, 1], [0, 0, 0], oScale, { glow: (A.glow || 0.6) * 0.5 + 0.5 * sing });
+      const blink = 1 - 0.75 * exp(-((((t % 4.3) - 0.1) / 0.06) ** 2));
+      const look = (A.look || 0) + L.look, nod = osp('ond', A.nod || 0, 9, 0.6), tilt = osp('otl', A.tilt || 0, 9, 0.6), HEADP = [0.03, 0, (1.72 + 0.006 * brth) * oScale], Rh = mm(rz(look * 0.6 + twist * 0.4), mm(ry(L.nod + nod - reach * 0.2 - 0.38 * sing), rx(tilt + roll * 0.5)));
+      put(M.oHead, FO, Rh, HEADP, oScale, { glow: ((A.glow || 0.6) * 0.8 + 0.4 * sing) * blink });
+      const hS = oScale * (k === 1 ? 0.62 : 0.74) * (1 + 0.15 * (A.glow || 0) + 0.1 * haloE), hP = add(HEADP, [-0.42, 0, -0.08 * oScale]), ha = mm(ry(PI / 2), rz(L.halo + (A.haloSpin || 0)));
+      if (!low) { put(M.halo[k >= 3 ? 1 : 0], FO, ha, hP, hS, { glow: 0.6 + (A.glow || 0) + 0.5 * haloE, noInk: true, br: 1 });
+        // the halo's snowflakes, rippling round the ring and off its plane, each turning on its own
+        const nf = k >= 3 ? 8 : 4, fr = k >= 3 ? 0.22 : 0.16; for (let i = 0; i < nf; i++) { const a = i / nf * TAU + PI / 2, r = 1 + 0.12 * haloE + (0.03 + 0.06 * sing) * sin(t * 2.6 - i * 1.4), zz = (0.05 + 0.12 * haloE + 0.1 * sing) * sin(t * 2.0 - a * 2);
+          put(M.flake, FO, mm(ha, rz(t * (0.6 + 1.4 * haloE) * (i % 2 ? 1 : -1) + i)), add(hP, mv(ha, [cos(a) * r * hS, sin(a) * r * hS, zz * hS])), fr * hS * (1 + 0.15 * sing), { glow: 0.8 + (A.glow || 0) + haloE, noInk: true, br: 1 }); } }
+      /* the arms: shoulder, elbow, wrist on springs (the forearm and the hand lag the arm: follow-through); the sleeves swing; the fingers
+         open and close; a snowflake hovers over each palm */
+      const hands = [], wrists = [];
+      for (const mir of [false, true]) { const i = mir ? 1 : 0, ar = osp('oa' + i, max(-0.3, min(1.2, ai(A.arms, i)))), fw = osp('of' + i, (A.reach || 0) + ai(A.fwd, i)), bn = osp('ob' + i, cl(ai(A.bend, i)));
+        const op = osp('oo' + i, cl(A.open ? ai(A.open, i) : 0.4), 14, 0.5), pm = osp('op' + i, max(-1, min(1, ai(A.palm, i)))), la = L.arm[i];
+        const abd = 1.32 + la + ar * 1.25, fwd = 0.12 + fw * 1.1 + ar * 0.3, bend = spr(SQ, 'oe' + i, 0.2 - ar * 0.12 - fw * 0.2 + bn * 1.9, 8, 0.4, dt), wfl = spr(SQ, 'ow' + i, ar * 0.6 - 0.3 * (1 - op) * (1 - ar) + 0.15 * sing, 7, 0.35, dt);
+        const SH = [0, 0.33 * oScale, (1.18 + 0.008 * brth) * oScale], Ru = mm(ry(-fwd), rx(abd)), el = add(SH, mv(Ru, [0, 0, -0.62 * oScale])), Rf = mm(Ru, ry(-bend)), wr = add(el, mv(Rf, [0, 0, -0.56 * oScale]));
+        put(M.oUp, FO, Ru, SH, oScale, null, mir); put(M.oFore, FO, Rf, el, oScale, null, mir);
+                // (v554 LM: no sleeves: slender armoured arms, as the concept)
+        const hs = oScale * 1.3, Rhd = mm(Rf, mm(rx(wfl), rz(pm * 1.2))); put(M.oHand, FO, Rhd, wr, hs, { glow: 0.5 + ar }, mir);
+        // the fingers: two segments each, curled (relaxed) .. straight and spread (open); a flutter
+        for (let fi = 0; fi < 4; fi++) { const lf = 1 - abs(fi - 1.5) * 0.12, cu = lerp(0.55 + 0.08 * fi, 0.06, op) + 0.06 * sin(t * 2.3 + fi * 0.9 + i), spd = (fi - 1.5) * (0.08 + 0.2 * op);
+          const R1 = mm(Rhd, mm(rx(spd), ry(-cu * 0.8))), p1 = add(wr, mv(Rhd, [0, (fi - 1.5) * 0.021 * hs, -0.122 * hs])), L1 = 0.058 * lf, L2 = 0.062 * lf;
+          put(M.oPh, FO, colS(R1, L1), p1, hs, null, mir); const R2 = mm(R1, ry(-cu * 1.1)), p2 = add(p1, mv(R1, [0, 0, -L1 * hs])); put(M.oTip, FO, colS(R2, L2), p2, hs, null, mir); }
+        { const R1 = mm(Rhd, mm(ry(-0.55 - 0.2 * op), rx(-0.75 - 0.4 * op))), p1 = add(wr, mv(Rhd, [0.015 * hs, -0.04 * hs, -0.06 * hs])); put(M.oPh, FO, colS(R1, 0.05), p1, hs, null, mir);
+          const R2 = mm(R1, ry(-lerp(0.5, 0.1, op))); put(M.oTip, FO, colS(R2, 0.048), add(p1, mv(R1, [0, 0, -0.05 * hs])), hs, null, mir); }
+        if (!low) put(M.flake, FO, mm(Rhd, rz(t * 1.3 * (mir ? -1 : 1))), add(wr, mv(Rhd, [(0.06 + 0.04 * op) * hs, 0, (-0.13 + 0.012 * sin(t * 2.2 + i)) * hs])), 0.11 * hs * (0.8 + 0.3 * op), { glow: 0.7 + op + (A.glow || 0) * 0.5, noInk: true, br: 1 }, mir);
+        const wp = mir ? [wr[0], -wr[1], wr[2]] : wr; hands.push(add(ORA, mv(FO.R, wp))); wrists.push([wr, Rf]); }
+      /* a spring chain (hair, ribbons, the train, robe panels): per link j a bend [pitch, yaw] on its own spring (stiffer at the root, so the
+         tip lags and whips); T(j) its targets */
+      const chainB = (key, n, T, w0, z) => { const out = []; for (let j = 0; j < n; j++) { const q = T(j); out.push([spr(SQ, key + 'p' + j, q[0], max(2.5, w0 - j * 1.1), z, dt), spr(SQ, key + 'y' + j, q[1], max(2.5, w0 - j * 1.1), z, dt)]); } return out; };
+      /* the hair: (v554 LM) one soft volume falling down the back (three pieces on springs: it streams back as it swims, swings out in turns,
+         lifts in a dive), a few loose locks over it */
+      { const DB = chainB('hv', 3, j => [max(-0.12, min(0.2, 0.1 * (1 - swim) - 0.05 * swim + vzS * 0.02 + rec * 0.05)) + 0.04 * sin(L.hair * 0.6 - j * 0.9), max(-0.12, min(0.12, tuS * 0.06 + wind[1] * 0.02)) + 0.03 * sin(L.hair * 0.45 - j * 0.8)], 8, 0.35);
+        let p = add(HEADP, mv(Rh, [-0.13 * oScale, 0, 0.1 * oScale])), R = mm(Rh, mm(rz(PI), ry(0.95)));
+        for (let j = 0; j < 3; j++) { R = mm(R, mm(ry(DB[j][0] + (j ? 0.12 : 0)), rz(DB[j][1]))); put(M.hairV[j], FO, R, p, oScale, { glow: 0.3 + (A.glow || 0) * 0.3 }); p = add(p, mv(R, [HV[j][0] * oScale, 0, 0])); } }
+      const gst = 0.13 * (1 - swim) - 0.06 * swim, hn_ = low ? 2 : k === 1 ? 4 : 6, NSG = low ? 4 : 6;
+      for (let i = 0; i < hn_; i++) { const yy = (i / (hn_ - 1) - 0.5) * 0.4, side = yy * 1.5;
+        const DB = chainB('h' + i, NSG, j => [max(-0.1, min(0.2, gst + vzS * 0.025 - wind[2] * 0.02 + rec * 0.05)), max(-0.15, min(0.15, tuS * 0.07 + wind[1] * 0.02))], 10, 0.3);
+        let p = add(HEADP, mv(Rh, [-0.12 * oScale, yy * 0.9 * oScale, (0.13 - abs(yy) * 0.4) * oScale])), R = mm(rz(PI + side * 0.8), mm(ry(0.7 - 0.25 * abs(yy)), rx(yy * 1.5)));
+        for (let j = 0; j < NSG; j++) { const wv2 = 0.1 * sin(L.hair - j * 0.9 + i * 1.3) + 0.04 * sin(L.hair * 1.7 - j + i); R = mm(R, mm(ry(0.05 + wv2 + DB[j][0]), rz(0.06 * sin(L.hair * 0.8 - j * 0.7 + i * 2) + DB[j][1])));
+          const ln = (0.36 - j * 0.02) * oScale * (NSG === 6 ? 1 : 1.4), tip = j === NSG - 1, hw = tip ? 1 : oScale * (0.75 - j * 0.08), hz = hw;
+          put(tip ? M.hairTip : M.hair, FO, tip ? colS3(R, ln * 0.6, 1, 1) : colS3(R, ln, hw, hz), p, 1, { glow: 0.35 + (A.glow || 0) * 0.4 }); p = add(p, mv(R, [ln, 0, 0])); } }
+      /* the cape: (v554 LM) only its first piece, a short fall of cloth from the shoulders hanging free behind her (never over the hull),
+         swinging on a spring */
+      { const DB = chainB('cp', 1, j => [0.04 * sin(L.hair * 0.6) - swim * 0.06 + vzS * 0.04, 0.04 * sin(L.hair * 0.45) - tuS * 0.06], 7, 0.4);
+        put(M.cape[0], FO, mm(ry(0.3 + DB[0][0]), rz(DB[0][1])), [-0.1, 0, 1.12 * oScale], oScale, { glow: 0.4 }); }
+      /* the robe: (v554 LM) the skirt and the overskirt, continuous cloth swaying as a whole on springs about the belt (the overskirt lagging) */
+      { const tg0 = -swim * 0.05 + max(-0.08, min(0.08, vzS * 0.03)) + 0.02 * sin(t * 1.1), tg1 = max(-0.08, min(0.08, tuS * 0.05 + wind[1] * 0.02)) + 0.015 * sin(t * 0.8);
+        const a0 = spr(SQ, 'skp', tg0, 6, 0.4, dt), a1 = spr(SQ, 'sky', tg1, 6, 0.4, dt), b0 = spr(SQ, 'ovp', tg0 * 1.4, 4.5, 0.3, dt), b1 = spr(SQ, 'ovy', tg1 * 1.4, 4.5, 0.3, dt), Tb = [0, 0, 0.365 * oScale];
+        put(M.skirt, FO, mm(ry(a0), rx(a1)), Tb, oScale, { glow: 0.3 }); put(M.over, FO, mm(ry(b0), rx(b1)), Tb, oScale, { glow: 0.3 }); }
+      /* frost ribbons: (v554 LM) two wide silk bands from the shoulders, curved across, twisting as they float back and wave (both faces silk) */
+      if (!low) for (const mir of [false, true]) { const i = mir ? 1 : 0, n = 5;
+        const DB = chainB('rb' + i, n, j => [-swim * 0.05 + vzS * 0.04, tuS * 0.08 + 0.04], 6, 0.3);
+        let R = mm(rz(PI + 0.4), mm(ry(0.35), rx(0.9))), p = [-0.06 * oScale, 0.3 * oScale, 1.16 * oScale]; const ln = 0.24 * oScale, wd = 0.15 * oScale;
+        for (let j = 0; j < n; j++) { const cw = 0.42 * sin(t * 2.6 - j * 1.35 + i * 1.7), fl = 0.18 * sin(t * 4.1 - j * 1.1 + i);   // (an S-curl travelling down it, a flutter)
+          R = mm(R, mm(rz(cw + DB[j][0]), mm(ry(fl + DB[j][1] * 0.7), rx(0.42 + 0.15 * sin(t * 1.7 + j * 0.8 + i))))); put(M.ribS, FO, colS3(R, ln, wd * (1 - j * 0.12), 1), p, 1, { glow: 0.45 + (A.glow || 0) * 0.5 }, mir); p = add(p, mv(R, [ln, 0, 0])); } }
       /* (v549 LV) props standing on the floor in world space (P.props: { x, y } the floor point on screen, s scale, h growth 0..1, spin, a alpha,
          glow): ice pillars, depth-tested against the whale */
       if (P.props) for (const q of P.props) { if (!(q.h > 0.01) || !(q.a > 0.01)) continue; const g = item(), Rq = rz(q.spin || 0), z = sw * (q.s || 1), hh = max(0.02, q.h);
@@ -681,15 +836,16 @@ const LEVI_GL = (() => {
       for (const g of TRANS) ITEMS.push(g);
       const m = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !flag('__LV_GLHQ'), dev = (m ? max(0.25, hypot(m.a, m.b)) : 1) * (soft ? 0.5 : RES.k) * (typeof GQ !== 'undefined' && GQ.animaK ? GQ.animaK() : 1);
       bx0 = floor(bx0) - 3; by0 = floor(by0) - 3; bx1 = ceil(bx1) + 3; by1 = ceil(by1) + 3;
+      if (o.view) { bx0 = max(bx0, o.view[0]); by0 = max(by0, o.view[1]); bx1 = min(bx1, o.view[2]); by1 = min(by1, o.view[3]); if (!(bx1 > bx0 + 2 && by1 > by0 + 2)) return null; }   // (v554 LM: a close-up's window, for the studio)
       let W = ceil((bx1 - bx0) * dev), H = ceil((by1 - by0) * dev); const scl = min(1, GLCAP / max(W, H)); W = max(2, ceil(W * scl)); H = max(2, ceil(H * scl));
       const bw = bx1 - bx0, bh = by1 - by0;
       /* (v550 LV) occluders: spheres along the body (soft shadow and contact shading between the body, the fins and the oracle) */
       let no = 0; if (!low) for (const [x, r] of [[6.2, 1.55], [3.8, 1.75], [1.2, 1.75], [-1.6, 1.55], [-4.2, 1.15], [-6.6, 0.7]]) { const w = W3(pivot(x)); OCC[no * 4] = w[0]; OCC[no * 4 + 1] = w[1]; OCC[no * 4 + 2] = w[2]; OCC[no * 4 + 3] = r * sw; no++; }
-      const S = { px: PXW, py: PYW, pd: PDW, cl: [2 * kk / bw, 2 * (X0 - bx0) / bw - 1, -2 * kk / bh, 1 - 2 * (Y0 - by0) / bh], v: PDW, lk: LW, ls: SBW, lr: RIMW, up: UPW, low, rim: o.rim || RIMC, amb: o.amb || AMBC, t: nowMs() / 1000 % 1000,
+      const SV = { px: PXW, py: PYW, pd: PDW, cl: [2 * kk / bw, 2 * (X0 - bx0) / bw - 1, -2 * kk / bh, 1 - 2 * (Y0 - by0) / bh], v: PDW, lk: LW, ls: SBW, lr: RIMW, up: UPW, low, rim: o.rim || RIMC, amb: o.amb || AMBC, t: nowMs() / 1000 % 1000,
         outline: o.ink === false || low ? 0 : max(0.6, 0.7 * (W / bw)), outlineCol: OUTC, outlineBias: 0.0025, clip: null, occ: no ? OCC : null, nocc: no };
-      const alp = o.alpha == null ? 1 : o.alpha, blB = !low && !soft && alp > 0.01 ? bloom(ITEMS, S, W, H, bx0, by0, bw, bh) : null;
-      const t0 = nowMs(), cvs = GLM.render(W, H, S, ITEMS); if (!cvs) return null;
-      if (alp > 0.004) { c.save(); c.globalAlpha = min(1, alp); c.drawImage(cvs, 0, 0, W, H, bx0, by0, bw, bh); c.restore(); if (blB) bloomDraw(c, blB, min(1, alp)); }
+      const alp = o.alpha == null ? 1 : o.alpha, blB = !low && !soft && alp > 0.01 && !o.dry ? bloom(ITEMS, SV, W, H, bx0, by0, bw, bh) : null;
+      const t0 = nowMs(), cvs = o.dry ? null : GLM.render(W, H, SV, ITEMS); if (!cvs && !o.dry) return null;   // (v554 LM: o.dry steps the pose and its springs without drawing: tests)
+      if (cvs && alp > 0.004) { c.save(); c.globalAlpha = min(1, alp); c.drawImage(cvs, 0, 0, W, H, bx0, by0, bw, bh); c.restore(); if (blB) bloomDraw(c, blB, min(1, alp)); }
       STATS.ms = STATS.ms * 0.9 + (nowMs() - t0) * 0.1; STATS.n++; if (!GLM.soft && STATS.n > 20) RES.k = STATS.ms > 7 ? max(0.6, RES.k - 0.02) : STATS.ms < 3.5 ? min(1, RES.k + 0.01) : RES.k; STATS.items = ITEMS.length; STATS.W = W; STATS.H = H;
       /* the anchors the moves aim from */
       const mT = add(FJ.T, mv(FJ.R, mul([TIP - 0.55 - JAW[0], 0, -0.05], HS))), mouthW = add(HP, mv(FH.R, mul(sub([TIP - 0.3, 0, prof(8.6).zc - 0.25], HP), HS))), dirW = mv(FH.R, [1, 0, -0.08 - jaw * 0.25]);
@@ -697,7 +853,12 @@ const LEVI_GL = (() => {
       const out = { mouth: m0, mouthDir: [m1[0] - m0[0], m1[1] - m0[1]], jawTip: scr(mT), head: scr(add(HP, mv(FH.R, mul([2.2, 0, 0.6], HS)))), eye: scr(add(HP, mv(FH.R, mul(sub(hpd(EYEX, EYEA, 0.1), HP), HS)))),
         reac: [scr(hpd(REAC.x, REAC.a, 0.3)), scr(hpd(REAC.x, PI - REAC.a, 0.3))], tail: scr(FF.T), flukes: [scr(add(FF.T, mv(FF.R, [-2.3, 3.4, 0.6]))), scr(add(FF.T, mv(FF.R, [-2.3, -3.4, 0.6])))],
         fins: [scr(add(hpd(FINR.x, FINR.a, 0.1), [-1.6, 2.9, -2.0])), scr(add(hpd(FINR.x, PI - FINR.a, 0.1), [-1.6, -2.9, -2.0]))], ora: scr(add(ORA, [0, 0, 1.0 * oScale])), oraHead: scr(add(ORA, mv(FO.R, HEADP))),
-        hands: hands.map(scr), halo: scr(add(ORA, mv(FO.R, add(HEADP, [-0.38, 0, 0.12])))), mid: scr([0, 0, 3.2]), belly: scr([0.5, 0, 1.4]), bb: [bx0, by0, bx1, by1], unit: K * s };
+        hands: hands.map(scr), halo: scr(add(ORA, mv(FO.R, add(HEADP, [-0.38, 0, 0.12])))), mid: scr([0, 0, 3.2]), belly: scr([0.5, 0, 1.4]), bb: [bx0, by0, bx1, by1], unit: K * s,
+        /* (v554 LM) more anchors: the crown's tip, the oracle's chest core, the throat, the vents on the flukes, the thrusters, the fin tips,
+           the turbines, six points along the body (head to flukes), the middle of the back */
+        crown: scr(add(ORA, mv(FO.R, add(HEADP, mv(Rh, [0.11 * oScale, 0, 0.9 * oScale]))))), chest: scr(add(ORA, mv(FO.R, [0.2 * oScale, 0, 0.98 * oScale]))), throat: scr(add(HP, mv(FH.R, mul(sub([6.4, 0, prof(6.4).zc - 0.2], HP), HS)))),
+        vents: [1, -1].map(sd => scr(add(FF.T, mv(FF.R, [VENT[0] - 0.4, sd * VENT[1], VENT[2] + 0.1])))), thr: [1, -1].map(sd => { const q = add(hpd(-7.5, -62 * DEG, 0.05), [-0.5, 0.12, -0.12]); return scr(add(FP.T, mv(FP.R, sub([q[0], sd * q[1], q[2]], pivot(PV.ped))))); }),
+        finTips, turb: turbs, wake: [scr(add(HP, mv(FH.R, mul([TIP - HP[0], 0, 0], HS)))), scr(HP), scr(FM.T), scr(FR_.T), scr(FP.T), scr(FF.T)], spineTop: scr(hpd(-1.5, PI / 2, 0.4)) };
       return out;
     } catch (e) { fail(e); return null; }
   }
@@ -721,7 +882,7 @@ const LEVI_GL = (() => {
      o.inst.lvP (a pose from the fight) or the form's idle turned three-quarters toward the viewer. True when drawn */
   function drawAnima(c, k, x, y, size, t, o) {
     o = o || {}; if (!ensure()) return false;
-    const ip = o.inst && o.inst.lvP, P = ip || idlePose(k, t || 0); if (ip && o.inst.lvPre) try { o.inst.lvPre(ip); } catch (e) {} if (!ip) { P.yaw = o.flip ? PI - 0.85 : 0.85; P.live = 0.8; }
+    const ip = o.inst && o.inst.lvP, P = ip || idlePose(k, t || 0); if (ip && o.inst.lvPre) try { o.inst.lvPre(ip); } catch (e) {} if (!ip) { P.yaw = o.flip ? PI - 0.85 : 0.85; P.live = 0.8; P._sec = MENU[k] || (MENU[k] = {}); }   // (v554 LM: a menu's springs kept per form)
     const K = ip ? size / (o.inst.lvK || 7.5) : size / 10.5;
     const r = draw(c, { X: x, Y: y, K, P, k: P.k || k, alpha: o.alpha == null ? 1 : o.alpha });
     if (o.inst && ip) o.inst.lvOut = r; if (o.out) o.out.r = r;

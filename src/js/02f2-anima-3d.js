@@ -806,27 +806,53 @@ const Anima3D = (() => {
   };
   MODELS.aquarius.yaw = 0.2;
 
-  /* Leviathan (Pisces): twin koi of light and shadow circling in a yin-yang; a ring of light round them, then broken chains */
+  /* (v554 LM) Leviathan (Pisces), the cel fallback (no WebGL): the GPU model's silhouette in cel parts: a pearl-silver mechanical whale in
+     ice-blue armour with gold rims, a big skull with an open jaw of icicle fangs, a glowing reactor on the flank, vertebra rings along the
+     rear, crystal pectoral fins and raised V flukes; the Glacial Oracle on its back (a long robe, flowing white hair, arms spread) under a
+     gold halo with snowflakes. The body waves (head leading), the fins scull, the jaw opens on a strike */
   MODELS.pisces = (k, t, o) => {
-    const mv = clamp01(o.mv || 0), s = [1.3, 1.42, 1.54][k - 1], S = strikeOf(o.atk, o.atkBig), C = [0, 0, 26 * s], Rr = 11 * s, spin = t * 1.1 + S.hit * 2;
-    if (k >= 2) { fx(c => { c.save(); c.globalCompositeOperation = 'lighter'; const rp = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU; rp.push(P(add(C, [0, Math.cos(a) * Rr * 2.05, Math.sin(a) * Rr * 2.05]))); } [[6, 0.15, '#B9A6FF'], [2, 0.7, '#EAF2FF']].forEach(([w, a, col]) => { c.globalAlpha = R.alpha * a; c.strokeStyle = col; c.lineWidth = Math.max(0.8, w * R.u); c.beginPath(); rp.forEach((p2, i) => i ? c.lineTo(p2[0], p2[1]) : c.moveTo(p2[0], p2[1])); c.closePath(); c.stroke(); }); c.restore(); }, true); }
-    const koi = (a, light) => {
-      const body = light ? '#FFF4F6' : '#5A4AA8', bodySh = light ? '#E0B8C8' : '#3A2A78', bodyHi = light ? '#FFFFFF' : '#9A8AE8', finC = light ? '#F2E8FF' : '#8A78E0', ln = light ? '#7A5A7A' : '#1A1240';
-      const pos = add(C, [Math.sin(a * 2) * 2 * s, Math.cos(a) * Rr, Math.sin(a) * Rr]), tan = norm([0, -Math.sin(a), Math.cos(a)]), B = along(tan, [1, 0, 0]), at = (f, sd, h) => add(pos, add(add(mul(B[0], f), mul(B[1], sd)), mul(B[2], h)));
-      const sw = Math.sin(t * 6 + (light ? 0 : 2)) * 0.35;
-      // tail fin, fanning
-      const tb = at(-10 * s, 0, 0); [-1, 1].forEach(q => blob([tb, at(-17 * s, q * (5 + sw * 3) * s, q * 6 * s), at(-21 * s, q * (2 + sw * 4) * s, q * 2 * s), at(-14 * s, 0, 0)], { col: finC, shade: sh(finC, -0.25), hi: '#FFFFFF', line: ln, alpha: 0.9 }));
-      [-1, 1].forEach(q => blob([at(3 * s, q * 3 * s, -2 * s), at(-1 * s, q * 9 * s, -5 * s + sw * 2), at(-3 * s, q * 4 * s, -3 * s)], { col: finC, shade: sh(finC, -0.25), hi: '#FFFFFF', line: ln, alpha: 0.9 }));
-      blob([at(4 * s, 0, 4 * s), at(-2 * s, 0, 9 * s), at(-8 * s, 0, 5 * s), at(-3 * s, 0, 3 * s)], { col: finC, shade: sh(finC, -0.25), hi: '#FFFFFF', line: ln, alpha: 0.9 });
-      ell(pos, [12 * s, 5.2 * s, 6 * s], { B, col: body, shade: bodySh, hi: bodyHi, line: ln, spec: 0.7, inner: c => { const R0 = mulberry32(light ? 3 : 9); c.fillStyle = light ? 'rgba(255,90,110,.6)' : 'rgba(200,190,255,.55)'; for (let i = 0; i < 4; i++) { const q = P(at((R0() - 0.4) * 14 * s, (R0() - 0.5) * 6 * s, 3 * s + R0() * 2 * s)); c.beginPath(); c.ellipse(q[0], q[1], (2 + R0() * 2) * R.u * s, (1.4 + R0()) * R.u * s, R0() * 3, 0, TAU); c.fill(); } } });
-      [-1, 1].forEach(q => eye(at(7.5 * s, q * 3.4 * s, 2 * s), add(mul(B[0], 0.6), add(mul(B[1], q * 0.75), mul(B[2], 0.2))), 2.8 * s, { iris: light ? '#6A5AB0' : '#FFE37A', blink: o.blink, irisR: 0.9, line: ln, look: [0.3, 0] }));
-      [-1, 1].forEach(q => { const wb = at(10.5 * s, q * 2 * s, -1 * s); tube([wb, at(13 * s, q * 3 * s, -3 * s), at(14 * s, q * 5 * s, -6 * s + Math.sin(t * 3 + q) * 1)], u => 0.8 * s, { col: finC, shade: sh(finC, -0.3), hi: '#FFFFFF', line: ln, z: -0.5 }); });
-      glowAt(pos, 14 * s, light ? '#FFFFFF' : '#6A5AB0', 0.25, true);
-    };
-    koi(spin, true); koi(spin + Math.PI, false);
-    if (k === 3) for (let i = 0; i < 5; i++) { const a = -spin * 0.6 + i / 5 * TAU, cp = add(C, [Math.sin(a * 1.3) * 6 * s, Math.cos(a) * Rr * 2.5, Math.sin(a) * Rr * 2.5]); decal(cp, (c, q) => { c.strokeStyle = '#C9C2E8'; c.lineWidth = Math.max(1.5, R.u * 2.2); for (let j = 0; j < 2; j++) { c.beginPath(); c.ellipse(q[0] + (j - 0.5) * 5 * R.u * s, q[1], 3.4 * R.u * s, 2 * R.u * s, a + j, 0, TAU); c.stroke(); } c.strokeStyle = '#2A2450'; c.lineWidth = Math.max(0.6, R.u * 0.7); for (let j = 0; j < 2; j++) { c.beginPath(); c.ellipse(q[0] + (j - 0.5) * 5 * R.u * s, q[1], 3.4 * R.u * s, 2 * R.u * s, a + j, 0, TAU); c.stroke(); } }); }
+    const s = [0.92, 0.98, 1.04][k - 1], S = strikeOf(o.atk, o.atkBig), H0 = 30 * s, wv = t * 1.6, jaw = 0.18 + 0.1 * Math.sin(t * 0.9) * 0.3 + S.hit * 0.25;
+    const PR = '#EEF4FB', PRs = '#AFC0DA', IC = '#BFE6FF', ICs = '#7FB4E6', GD = '#E8BE62', LN = '#33446E', CY = '#4FC3FF';
+    const lift = f => (f < -6 ? Math.pow((-6 - f) / 30, 1.6) * 12 * s : 0) + Math.sin(wv + f * 0.09) * (f < 0 ? -f * 0.06 : 0.4) * s;
+    const at = (f, sd, h) => [f * s, sd * s, H0 + h * s + lift(f)];
+    const st = { col: PR, shade: PRs, hi: '#FFFFFF', line: LN };
+    // the body: tail stock to chest, the rear's vertebra rings
+    [[-30, 2.6, 2.8], [-24, 3.6, 3.8], [-17, 5.2, 5.6], [-9, 7.4, 7.8], [-1, 9.2, 9.6], [7, 10.2, 10.4]].forEach(([f, w, h], i) => ell(at(f, 0, 0), [5.2 * s, w * s, h * s], Object.assign({}, st, { col: i < 3 ? '#D9E3F0' : PR, spec: 0.5 })));
+    for (let f = -27; f <= -11; f += 3.2) { const w = 2.8 + (f + 30) * 0.28; ell(at(f, 0, 0), [0.9 * s, w * 1.08 * s, w * 1.12 * s], { col: '#C9D3E2', shade: '#8D9BB4', line: GD, lw: Math.max(1, R.u * 1.3) }); }
+    // the dorsal crystals and the flank's ice plates
+    for (let f = -24; f <= 14; f += 3.4) { const hh = f < -10 ? 3.5 : 9.6, b = at(f, 0, hh); blob([add(b, [1.2 * s, 0, 0]), add(b, [-2.6 * s, 0, (f > 0 ? 4.5 : 3) * s]), add(b, [-1.6 * s, 0, 0])], { col: IC, shade: ICs, line: '#3A6AA0', sharp: true }); }
+    [1, -1].forEach(q => { for (let f = -6; f <= 12; f += 5) blob([at(f - 2, q * 9.4, 3), at(f + 2.2, q * 9.6, 3.5), at(f + 2.2, q * 9.8, 7), at(f - 2, q * 9.3, 7.2)], { col: IC, shade: ICs, line: GD, lw: Math.max(1, R.u * 1.2) });
+      // the glacial reactor
+      decal(at(1, q * 10.2, -1), (c, pp) => { const r = 3.4 * s * R.u; c.fillStyle = GD; c.beginPath(); c.arc(pp[0], pp[1], r * 1.15, 0, TAU); c.fill(); c.fillStyle = '#1C2C5A'; c.beginPath(); c.arc(pp[0], pp[1], r * 0.92, 0, TAU); c.fill();
+        const g = c.createRadialGradient(pp[0], pp[1], 0, pp[0], pp[1], r * 0.8); g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.5, CY); g.addColorStop(1, 'rgba(79,195,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(pp[0], pp[1], r * 0.8, 0, TAU); c.fill(); }, 0.5);
+      glowAt(at(1, q * 10.4, -1), 5 * s, CY, 0.3 + 0.15 * Math.sin(t * 3)); });
+    // the skull and the jaw, the icicle fangs
+    const hd = at(17, 0, 1.5); ell(hd, [9 * s, 9.6 * s, 8.6 * s], Object.assign({}, st, { spec: 0.6 }));
+    blob([at(10, 9.4, 4), at(24, 7, 3.5), at(25, 7.2, 7), at(11, 9.8, 8)], { col: IC, shade: ICs, line: GD });
+    blob([at(10, -9.4, 4), at(24, -7, 3.5), at(25, -7.2, 7), at(11, -9.8, 8)], { col: IC, shade: ICs, line: GD });
+    const jh = at(10, 0, -4), jt = add(jh, [15 * s, 0, -15 * s * jaw]);
+    ell(mix3(jh, jt, 0.5), [8.4 * s, 8.2 * s, 2.8 * s], Object.assign({}, st, { pitch: -Math.atan2(15 * jaw, 15) }));
+    [1, -1].forEach(q => { for (let f = 12; f <= 25; f += 2.2) { const b = at(f, q * (8.4 - (f - 12) * 0.25), -3.5), L = (f % 4.4 < 2.2 ? 6 : 3.6) * s; blob([add(b, [-0.7 * s, 0, 0]), add(b, [0.7 * s, 0, 0]), add(b, [0, 0, -L])], { col: '#F2FBFF', shade: IC, line: '#5A8AC0', sharp: true }); } });
+    [1, -1].forEach(q => decal(at(20, q * 8.2, 3.4), (c, pp) => { const r = 1.3 * s * R.u; c.fillStyle = GD; c.beginPath(); c.arc(pp[0], pp[1], r * 1.3, 0, TAU); c.fill(); c.fillStyle = '#DFFBFF'; c.beginPath(); c.arc(pp[0], pp[1], r, 0, TAU); c.fill(); }, 0.6));
+    // the crystal pectoral fins (sculling) and the raised V flukes
+    [1, -1].forEach(q => { const sw = Math.sin(t * 1.8 + (q > 0 ? 0 : 0.5)) * 0.25, r0 = at(9, q * 8, -5);
+      blob([r0, at(4, q * (18 + sw * 6), -16 + sw * 6), at(-4, q * (21 + sw * 6), -20 + sw * 8), at(-3, q * 12, -10), at(3, q * 8, -6)], { col: IC, shade: ICs, hi: '#FFFFFF', line: '#3A6AA0', alpha: 0.95 });
+      const tb = at(-31, 0, 0); blob([tb, at(-38, q * 9, 9), at(-44, q * 12, 12), at(-40, q * 4, 4)], { col: IC, shade: ICs, hi: '#FFFFFF', line: GD, lw: Math.max(1, R.u * 1.2) });
+      glowAt(at(-33, q * 2.5, 2), 2.4 * s, CY, 0.35); });
+    // the Glacial Oracle on its back: a long robe trailing back, the body, arms spread, head, flowing white hair, the halo and its flakes
+    const ob = at(3, 0, 10), sg = Math.sin(t * 1.5) * 0.3, ar = 0.35 + S.wind * 0.4 + 0.08 * Math.sin(t * 0.8);
+    blob([add(ob, [3 * s, 3.4 * s, 4 * s]), add(ob, [3.6 * s, 5.2 * s, -0.5 * s]), add(ob, [-11 * s, 4.2 * s, -1.4 * s]), add(ob, [-12 * s, -4.2 * s, -1.4 * s]), add(ob, [3.6 * s, -5.2 * s, -0.5 * s]), add(ob, [3 * s, -3.4 * s, 4 * s])], { col: '#F6FAFF', shade: '#C2D2EA', line: GD, lw: Math.max(1, R.u * 1.2) });
+    tube([add(ob, [0, 0, 3 * s]), add(ob, [0.3 * s, 0, 10 * s])], u => (1.6 - 0.4 * u) * s, { col: PR, shade: PRs, line: LN });
+    const sh0 = add(ob, [0.3 * s, 0, 9.4 * s]); [1, -1].forEach(q => { const el = add(sh0, [0.8 * s, q * 4.5 * s, (ar * 3 - 0.5) * s]), wr = add(el, [1.2 * s, q * 4 * s, (ar * 4 + sg) * s]);
+      tube([add(sh0, [0, q * 1.4 * s, 0]), el, wr], u => (0.55 - 0.2 * u) * s, { col: PR, shade: PRs, line: LN }); glowAt(wr, 1.4 * s, CY, 0.4); });
+    tube([add(ob, [-0.6 * s, 0, 12.6 * s]), add(ob, [-2.6 * s, 0, 8 * s]), add(ob, [-4.6 * s, 0, 3 * s + Math.sin(t * 1.7) * 0.5 * s]), add(ob, [-7 * s, 0, 0.5 * s])], u => (1.5 + 0.6 * Math.sin(u * 3)) * s, { col: '#F4F8FF', shade: '#BFCDE4', line: '#7A8AAE', z: -0.6 });
+    const hp = add(ob, [0.4 * s, 0, 12.4 * s]); ell(hp, [1.5 * s, 1.4 * s, 1.8 * s], { col: '#F8FBFF', shade: '#C8D4E8', line: LN });
+    blob([add(hp, [0.3 * s, -0.4 * s, 1.4 * s]), add(hp, [0.1 * s, 0, 5.4 * s]), add(hp, [0.3 * s, 0.4 * s, 1.4 * s])], { col: IC, shade: ICs, line: '#3A6AA0', sharp: true });
+    decal(add(hp, [-1.4 * s, 0, 0.6 * s]), (c, pp) => { const r = 4.6 * s * R.u, a = t * 0.3; c.save(); c.strokeStyle = GD; c.lineWidth = Math.max(1.2, R.u * 1.6); c.beginPath(); c.ellipse(pp[0], pp[1], r * 0.4, r, 0, 0, TAU); c.stroke();
+      c.strokeStyle = '#DFF4FF'; c.lineWidth = Math.max(1, R.u); for (let i = 0; i < 4; i++) { const b = a + i / 4 * TAU, x = pp[0] + Math.cos(b) * r * 0.4, y = pp[1] + Math.sin(b) * r, f = r * 0.16; for (let j = 0; j < 3; j++) { const d = j / 3 * Math.PI; c.beginPath(); c.moveTo(x - Math.cos(d) * f, y - Math.sin(d) * f); c.lineTo(x + Math.cos(d) * f, y + Math.sin(d) * f); c.stroke(); } } c.restore(); }, -1);
+    glowAt(hp, 6 * s, '#BFE6FF', 0.22, true);
   };
-  MODELS.pisces.yaw = 0.3;
+  MODELS.pisces.yaw = 1.2;   // (v554 LM: the whale seen from its side, three-quarter)
 
   return { has, draw, MODELS, H };
 })();
