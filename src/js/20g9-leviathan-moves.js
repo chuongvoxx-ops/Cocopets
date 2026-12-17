@@ -93,7 +93,7 @@ const LEVI_MOVES = (() => {
         if (q.t >= q.life + 0.12) { CRY[i] = CRY[CRY.length - 1]; CRY.pop(); } } }
     /* (v554 LA) particles (LEVI_ICE's pool): a burst of shards, chips and glints with a puff of mist */
     function shatter(x, y, z, n, sz) { const I = ICE(); if (!I || !gpu()) { X.sparks(x, y - z, COL.pale, 6, 3); return; } const lo = lowFx(), ns = lo ? Math.ceil(n / 2) : n;
-      for (let i = 0; i < ns; i++) { const an = vr() * TAU, sp = 1.4 + vr() * 2.2; I.emit({ x, y, z: z * (0.4 + vr() * 0.8), vx: cos(an) * sp, vy: sin(an) * sp * 0.7, vz: 1.5 + vr() * 2.5, life: 0.7 + vr() * 0.5, size: (sz || 0.3) * (0.5 + vr() * 0.6), spin: vr() * TAU, spinV: (vr() - 0.5) * 14, mode: 4, drag: 1.2, grav: 7, seed: (vr() * 900) | 0 }); }
+      for (let i = 0; i < ns; i++) { const an = vr() * TAU, sp = 1.4 + vr() * 2.2, ms = 0.5 + vr() * 0.6; I.emit({ x, y, z: z * (0.4 + vr() * 0.8), vx: cos(an) * sp, vy: sin(an) * sp * 0.7, vz: 1.5 + vr() * 2.5, life: 0.7 + vr() * 0.5, size: (sz || 0.3) * ms, spin: vr() * TAU, spinV: (vr() < 0.5 ? -1 : 1) * sp * (4 + 4 / ms), mode: 4, drag: 1.2, grav: 7, seed: (vr() * 900) | 0 }); }
       for (let i = 0; i < (lo ? 3 : 7); i++) { const an = vr() * TAU, sp = 1 + vr() * 3; I.emit({ x, y, z: z * vr(), vx: cos(an) * sp, vy: sin(an) * sp * 0.7, vz: 1 + vr() * 3, life: 0.5 + vr() * 0.6, size: 0.06 + vr() * 0.08, spin: vr() * TAU, spinV: (vr() - 0.5) * 20, mode: i % 3 === 0 ? 3 : 1, drag: 1.5, grav: 6, seed: i }); }
       const f = fx('mist', x, y, 0.9, 0.5 + (sz || 0.3) * 0.8); if (f) f.z = z * 0.6; }
     /* snow falling or drifting: n flakes over a disc of radius R round (x, y), from height z0 */
@@ -151,7 +151,7 @@ const LEVI_MOVES = (() => {
       a.x += L.vx * dt; a.y += L.vy * dt; a.vx = L.vx; a.vy = L.vy; }
     /* its heading: toward a target when it has one, else along its travel or its side; never straight at or away from the camera */
     function aimYaw(dx, dy) { const sx = dx, sy = dy / SE; let f = sx >= 0 ? 1 : -1; const th = atan2(sy, abs(sx) < 1e-4 ? 1e-4 : abs(sx)), c = max(-0.5, min(0.62, th)); return f > 0 ? c : PI - c; }   // (v554 LA: a little flatter, so its long side reads)
-    function steerYaw(a, dt, want) { const L = a.lvS, d = angD(want, L.yaw), r = CFG.move.turn * dt, s = max(-r, min(r, d * ex(2.5, dt) * 3)); L.yaw += s; L.turn += ((dt > 0 ? s / dt : 0) - L.turn) * ex(4, dt); }
+    function steerYaw(a, dt, want) { const L = a.lvS, d = angD(want, L.yaw), wm = CFG.move.turn, tg = max(-wm, min(wm, d * 2.4)); L.yawV = (L.yawV || 0) + (tg - (L.yawV || 0)) * ex(3.4, dt); L.yaw += L.yawV * dt; L.turn += (L.yawV - L.turn) * ex(4, dt); }   // (v559 LA: a heavy body: its turn rate eases in and out, a slight overshoot settling)
 
     /* ---- (v554 LA) flight patterns between powers: each gives an offset to its spot (or a point to fly to), a climb, a pitch and its power ---- */
     function patPick(a) { const L = a.lvS, r = rnd(), P = CFG.pat;
@@ -165,7 +165,8 @@ const LEVI_MOVES = (() => {
         if (P.kind === 'sweep') { const s = sin(PI * u); oy += -1.5 * s; bz += 0.5 * s; P.spd = 1.5; stroke = 0.6 * s; beat = 0.5 * s; }
         else if (P.kind === 'circle') { const th = P.th0 + P.dir * PI * 1.15 * sstep(0, 1, u), R = CFG.pat.circR; L.abs = L.abs || { x: 0, y: 0 }; L.abs.x = me.x + cos(th) * R; L.abs.y = me.y + sin(th) * R * 0.72 - 0.6; absW = bump(u, 0, 0.15, 0.82, 1); P.spd = 1.4; bz += 0.35 * sin(PI * u); stroke = 0.5 * absW; }
         else if (P.kind === 'breach') { const up = sin(PI * u); bz += 1.05 * Math.pow(up, 1.4); pitch = -0.24 * bump(u, 0, 0.18, 0.4, 0.55) + 0.2 * bump(u, 0.45, 0.62, 0.85, 1); beat = 0.9 * bump(u, 0, 0.1, 0.45, 0.6); turbo = 0.9 * bump(u, 0, 0.1, 0.4, 0.6); stroke = 0.8 * up;
-          if (!P.fx && u > 0.5 && !busy) { P.fx = 1; snowFromBody(a, lowFx() ? 10 : 24); SND.call(); } }
+          if (!P.fx && u > 0.5 && !busy) { P.fx = 1; snowFromBody(a, lowFx() ? 10 : 24); SND.call(); }
+          if (!P.fx2 && u > 0.88 && !busy) { P.fx2 = 1; L.land = 0.55; shk(1.5, 0.15); fx('ring', a.x, a.y, 0.8, 2.6, 9); fx('frost', a.x, a.y, 1.6, 2.2, 0); fx('mist', a.x, a.y, 1.1, 1.4); snow(a.x, a.y, 2.0, lowFx() ? 8 : 22, 0.1, { vz: 2.6, grav: 3.2, life: 1.1, size: 0.1, drag: 1.2 }); } }   // (v559 LA: the landing)
         else if (P.kind === 'dive') { const ant = bump(u, 0, 0.18, 0.22, 0.35), dv = bump(u, 0.25, 0.45, 0.7, 1); bz += 0.35 * ant - 0.55 * dv; pitch = -0.1 * ant + 0.2 * bump(u, 0.25, 0.4, 0.55, 0.8) - 0.08 * bump(u, 0.6, 0.8, 0.9, 1); ox += (L.face || 1) * 1.6 * dv; P.spd = 1 + 0.9 * dv; beat = dv; turbo = 1.4 * dv; stroke = dv;
           if (!P.fx && u > 0.55 && !busy) { P.fx = 1; ventPuff(a, 1); } }
         if (busy) { P.spd = 1; absW = 0; }
@@ -293,6 +294,8 @@ const LEVI_MOVES = (() => {
         jaw = 0.75 + 0.25 * max(a3, a4) * (1 - hitk); hp = -0.2 * a4 - 0.1 * a3; pitch += -0.15 * a4 + 0.12 * hitk - 0.06 * a1; recoil = max(hitk, 0.6 * bump(t, 2.4, 2.45, 2.6, 2.9)); bz += 0.45 * sstep(0, 1, t) * (1 - sstep(5.2, 6, t)) + 0.4 * a4 - 0.3 * hitk; fin0 = fin1 = 0.6 * a1 + 0.5 * a4 - 0.6 * hitk; reach = 0.3 * a4;
         wind = a2 > 0.01 ? [0, 2.5 * a2, 1.5 * a2] : null; if (aft > 0) halo = lerp(halo, 0.4, aft); }
       // the springs: the whole body (its climb, pitch, roll, head) eased with overshoot; the model springs the oracle and the jaw
+      { const ac = dt > 0 ? (sp - (L.spPrev == null ? sp : L.spPrev)) / dt : 0; L.spPrev = sp; L.acc = (L.acc || 0) + (max(-6, min(6, ac)) - (L.acc || 0)) * ex(5, dt); const up = cl(L.acc * 0.3), dn = cl(-L.acc * 0.3);   // (v559 LA)
+        stroke += 0.6 * up; beat += 0.7 * up; fin0 += -0.3 * up + 0.35 * dn; fin1 += -0.3 * up + 0.35 * dn; pitch += 0.035 * up - 0.025 * dn; if (L.land > 0) { recoil = max(recoil, L.land); beat += L.land; L.land = max(0, L.land - dt * 1.6); } }
       const turnR = L.turn; roll += max(-0.26, min(0.26, -turnR * 0.13 - turnR * L.swim * 0.08));
       spring(L, 'bz', bz, 3.2, 0.62, dt); spring(L, 'pitch', pitch, 5.5, 0.55, dt); spring(L, 'roll', roll, 4.5, 0.5, dt); spring(L, 'hy', hy, 7, 0.55, dt); spring(L, 'hp', hp, 7, 0.55, dt);
       L.react += (react - L.react) * ex(6, dt); L.glow += (glow - L.glow) * ex(6, dt); L.frost += (frost - L.frost) * ex(1.5, dt); L.spin += spin * dt;
@@ -303,6 +306,8 @@ const LEVI_MOVES = (() => {
       P.fin = P.fin || [0, 0]; P.fin[0] = fin0; P.fin[1] = fin1; P.stroke = cl(stroke); P.flukeBeat = cl(beat); P.turbo = max(0, min(2, turbo)); P.pump = cl(pump); P.recoil = cl(recoil); P.wind = wind;
       P.fluke = 0; P.live = A || U ? 0.6 : 1; P.frost = L.frost; P.spill = L.spill; P.glow = L.glow;
       const Or = P.ora || (P.ora = {}); for (const f of ['arms', 'fwd', 'bend', 'open', 'palm']) { const v = Or[f] || (Or[f] = [0, 0]); v[0] = O[f][0]; v[1] = O[f][1]; }
+      { const M = L.mic || (L.mic = { t: 0, n: 0, l: 0, ti: 0 }); M.t -= dt; if (M.t <= 0) { M.t = 0.7 + vr() * 1.6; M.n = (vr() - 0.5) * 0.1; M.l = (vr() - 0.5) * 0.24; M.ti = (vr() - 0.5) * 0.08; }   // (v559 LA)
+        nod += M.n; look += M.l; tilt += M.ti; for (let i = 0; i < 2; i++) O.open[i] = cl(O.open[i] + 0.06 * sin(L.clock * 0.9 + i * 1.7) + 0.03 * sin(L.clock * 2.3 + i * 0.6)); }
       Or.reach = reach; Or.look = look + L.hy * 0.8; Or.glow = ogl; Or.haloSpin = L.spin; Or.lean = lean; Or.twist = twist; Or.nod = nod; Or.tilt = tilt; Or.sing = cl(sing); Or.halo = cl(halo);
       if (L.snap) { Or.snap = 1; L.snap = 0; } else Or.snap = 0;
       P.props = gpu() ? NOPROPS : L.props; }
@@ -313,7 +318,7 @@ const LEVI_MOVES = (() => {
     function snowFromBody(a, n) { const I = ICE(), r = a.lvOut; if (!I || !gpu() || !r) return; const W = r.wake && r.wake.length ? r.wake : [r.head, r.mid, r.tail].filter(Boolean); if (!W.length) return;
       for (let i = 0; i < n; i++) { const p = W[(vr() * W.length) | 0]; if (!p) continue; anc(a, p, AW); I.emit({ x: AW.x + (vr() - 0.5) * 0.6, y: AW.y + (vr() - 0.5) * 0.3, z: AW.z, vx: (vr() - 0.5) * 0.8, vy: (vr() - 0.5) * 0.4, vz: -0.2 - vr() * 0.6, life: 1.3 + vr() * 0.7, size: 0.08 + vr() * 0.08, spin: vr() * TAU, spinV: (vr() - 0.5) * 3, mode: vr() < 0.6 ? 0 : 3, drag: 0.6, grav: 1.2, seed: i }); } }
     function ventPuff(a, k) { const I = ICE(), r = a.lvOut; if (!I || !gpu() || !r) return; const V = (r.vents || []).concat(r.thr || []); if (!V.length && r.tail) V.push(r.tail);
-      for (const p of V) { if (!p) continue; anc(a, p, AW); const f = fx('mist', AW.x, AW.y, 1.0, 0.5 * k); if (f) f.z = AW.z; for (let i = 0; i < (lowFx() ? 2 : 6); i++) I.emit({ x: AW.x, y: AW.y, z: AW.z, vx: -(a.lvS.face || 1) * (1 + vr() * 2), vy: (vr() - 0.5), vz: (vr() - 0.3) * 1.5, life: 0.6 + vr() * 0.4, size: 0.06 + vr() * 0.06, spin: vr() * TAU, spinV: 8, mode: 3, drag: 2, grav: 0.4, seed: i }); } }
+      for (const p of V) { if (!p) continue; anc(a, p, AW); for (let j = 0; j < (lowFx() ? 1 : 3); j++) I.emit({ x: AW.x, y: AW.y, z: AW.z, vx: -(a.lvS.face || 1) * (1.5 + vr()), vy: (vr() - 0.5) * 0.4, vz: 0.2, life: 0.6, size: 0.3 * k, spin: 0, mode: 6, drag: 1.2, grav: 0, seed: j }); for (let i = 0; i < (lowFx() ? 2 : 6); i++) I.emit({ x: AW.x, y: AW.y, z: AW.z, vx: -(a.lvS.face || 1) * (1 + vr() * 2), vy: (vr() - 0.5), vz: (vr() - 0.3) * 1.5, life: 0.6 + vr() * 0.4, size: 0.06 + vr() * 0.06, spin: vr() * TAU, spinV: 8, mode: 3, drag: 2, grav: 0.4, seed: i }); } }
     /* (v557 LA) the life about it, every frame from its anchors (pooled particles; lowFx thins; never more than part of the pool, so the
        powers keep their room): the Oracle's motes and glints rising round her, frost sparkles off the halo, a sparkle trail at her ribbon
        hair's tips, frost wisps from her hands as they move; the whale's cold vapour streaming off its body, mist from the vents and thrusters,
@@ -335,13 +340,13 @@ const LEVI_MOVES = (() => {
       // the whale
       const W = r.wake && r.wake.length ? r.wake : null; if (!W) return;
       A.v -= dt * K * (1.0 + 3.2 * sw + 1.5 * tb); while (A.v <= 0) { A.v += 1; if (!room()) break; const i = 1 + ((vr() * (W.length - 2)) | 0); at(W[i]); const sp = 0.4 + 0.9 * sw; E({ x: AW.x + (vr() - 0.5) * 0.5, y: AW.y + (vr() - 0.5) * 0.3, z: AW.z + 0.15 + vr() * 0.5, vx: bx * sp, vy: by * sp, vz: 0.12 + vr() * 0.15, life: 1.1 + vr() * 0.6, size: 0.42 + vr() * 0.35, spin: 0, mode: 5, drag: 0.8, grav: 0, seed: (vr() * 99) | 0 }); }
-      const V = (r.vents || []).concat(r.thr || []); if (V.length) { A.w -= dt * K * (0.7 + 3.8 * tb); while (A.w <= 0) { A.w += 1; if (!room()) break; at(pick(V)); const sp = 1 + 1.5 * tb, md = vr() < 0.6 ? 5 : 3; E({ x: AW.x, y: AW.y, z: AW.z, vx: bx * sp + (vr() - 0.5) * 0.3, vy: by * sp, vz: (vr() - 0.4) * 0.4, life: md === 5 ? 0.7 + vr() * 0.4 : 0.5, size: md === 5 ? 0.32 + 0.25 * tb : 0.05, spin: vr() * TAU, mode: md, drag: 1.4, grav: 0, seed: (vr() * 99) | 0 }); } }
+      const V = (r.vents || []).concat(r.thr || []); if (V.length) { A.w -= dt * K * (0.7 + 3.8 * tb); while (A.w <= 0) { A.w += 1; if (!room()) break; at(pick(V)); const sp = 1.3 + 1.8 * tb, md = vr() < 0.6 ? 6 : 3; E({ x: AW.x, y: AW.y, z: AW.z, vx: bx * sp + (vr() - 0.5) * 0.3, vy: by * sp, vz: 0.1 + vr() * 0.3, life: md === 6 ? 0.45 + vr() * 0.25 : 0.45, size: md === 6 ? 0.2 + 0.15 * tb : 0.05, spin: vr() * TAU, mode: md, drag: 1.4, grav: 0, seed: (vr() * 99) | 0 }); } }
       A.s -= dt * K * min(3, abs(L.turn)) * 9; while (A.s <= 0) { A.s += 1; if (!room()) break; snowFromBody(a, 1); }
       A.g -= dt * K * 2.6; while (A.g <= 0) { A.g += 1; if (!room()) break; const i = (vr() * (W.length - 1)) | 0; at(W[i]); at2(W[i + 1]); const T0 = 0.5, up = 0.35 + 0.35 * vr();   // (a glint running along its plates)
         E({ x: AW.x, y: AW.y, z: AW.z + up, vx: (AW2.x - AW.x) / T0, vy: (AW2.y - AW.y) / T0, vz: (AW2.z - AW.z) / T0, life: T0, size: 0.05 + vr() * 0.03, spin: vr() * TAU, mode: 3, drag: 0, grav: 0, seed: (vr() * 99) | 0 }); }
       const D = [r.belly, r.jawTip, r.fins && r.fins[0], r.fins && r.fins[1], r.finTips && r.finTips[0], r.finTips && r.finTips[1]].filter(Boolean); if (D.length) { A.d -= dt * K * 2.2; while (A.d <= 0) { A.d += 1; if (!room()) break; at(pick(D)); E({ x: AW.x + (vr() - 0.5) * 0.4, y: AW.y, z: max(0.1, AW.z - 0.1), vz: -0.2, life: 0.6 + vr() * 0.3, size: 0.03 + vr() * 0.02, spin: vr() * TAU, mode: vr() < 0.6 ? 3 : 2, drag: 0.4, grav: 2.4, seed: (vr() * 99) | 0 }); } }
-      const TL = [r.tail].concat(r.flukes || []).filter(Boolean); A.k -= dt * K * (0.8 + 5 * sw); while (A.k <= 0) { A.k += 1; if (!room()) break; at(pick(TL)); const md = vr() < 0.55 ? 5 : 0, sp = 0.3 + 0.6 * sw;
-        E({ x: AW.x, y: AW.y, z: AW.z, vx: bx * sp + (vr() - 0.5) * 0.3, vy: by * sp + (vr() - 0.5) * 0.2, vz: md === 5 ? 0.05 : -0.3, life: md === 5 ? 1.2 + vr() * 0.5 : 1.3, size: md === 5 ? 0.5 + vr() * 0.3 : 0.08 + vr() * 0.05, spin: vr() * TAU, spinV: 2, mode: md, drag: 0.7, grav: md === 5 ? 0 : 0.6, seed: (vr() * 99) | 0 }); } }
+      const TL = [r.tail].concat(r.flukes || []).filter(Boolean); A.k -= dt * K * (0.8 + 5 * sw); while (A.k <= 0) { A.k += 1; if (!room()) break; at(pick(TL)); const md = vr() < 0.55 ? 6 : 0, sp = 0.3 + 0.6 * sw;
+        E({ x: AW.x, y: AW.y, z: AW.z, vx: bx * sp + (vr() - 0.5) * 0.3, vy: by * sp + (vr() - 0.5) * 0.2, vz: md === 6 ? 0.1 : -0.3, life: md === 6 ? 0.7 + vr() * 0.3 : 1.3, size: md === 6 ? 0.3 + vr() * 0.2 : 0.08 + vr() * 0.05, spin: vr() * TAU, spinV: 2, mode: md, drag: 0.7, grav: md === 6 ? 0 : 0.6, seed: (vr() * 99) | 0 }); } }
     function handMotes(a, n) { const I = ICE(), r = a.lvOut; if (!I || !gpu() || !r || !r.hands) return; for (const p of r.hands) { if (!p) continue; anc(a, p, AW); for (let i = 0; i < n; i++) I.emit({ x: AW.x + (vr() - 0.5) * 0.3, y: AW.y, z: AW.z, vx: (vr() - 0.5) * 0.6, vy: 0, vz: 0.4 + vr() * 0.8, life: 1 + vr() * 0.6, size: 0.06 + vr() * 0.05, spin: vr() * TAU, spinV: 4, mode: vr() < 0.5 ? 3 : 0, drag: 1, grav: -0.1, seed: i }); } }
 
     /* ---- the cycle (20g: tick in 'fight', fin at the end) ---- */
@@ -437,11 +442,12 @@ const LEVI_MOVES = (() => {
       try { Q = fgOpen(c); for (const a of Ls) underlay(Q, I, Tz, a);
         for (const f of FX) { const u = f.t / f.life, X0 = sx(f.x), Y0 = sy(f.y), k2 = 1 - sstep(0.7, 1, u);
           if (f.kind === 'trace') I.frost(Q, X0, Y0, f.R * Tz * 1.1, eout(u * 5), 0.85 * (1 - sstep(0.55, 1, u)), f.s, 0.3);
-          else if (f.kind === 'frost') { const grow = f.k === 2 ? eout(f.t / 2.6) : eout(f.t / (f.k === 0 ? 0.5 : 0.8)); I.frost(Q, X0, Y0, f.R * Tz, grow, (f.k === 2 ? 0.55 : 1) * (1 - sstep(f.life - 0.9, f.life, f.t)), f.s, f.k === 2 ? 0.6 : 0.5); }
+          else if (f.kind === 'frost') { const grow = f.k === 2 ? eout(f.t / 2.6) : eout(f.t / (f.k === 0 ? 0.5 : 0.8)); const melt = sstep(f.life - 1.1, f.life - 0.2, f.t); I.frost(Q, X0, Y0, f.R * Tz, grow, (f.k === 2 ? 0.55 : 1) * (1 - sstep(f.life - 0.45, f.life, f.t)), f.s, melt > 0.01 ? 1 + melt : f.k === 2 ? 0.6 : 0.5); }   // (v559 LA: melting)
           else if (f.kind === 'sigil') { const fa = 1 - sstep(0.7, 1, u); I.tele(Q, X0, Y0, f.R * Tz, eout(u * 2.5), 0.85 * fa * sstep(0, 0.25, f.t), f.s, 6); }
           else if (f.kind === 'tele') { const C = CFG.prison, pg = cl(f.t / C.tell), fa = 1 - sstep(C.tell, C.tell + 0.25, f.t); I.tele(Q, X0, Y0, f.R * Tz * 1.15, pg, fa * sstep(0, 0.15, f.t), f.s, CFG.fx.pillars[lowFx() ? 1 : 0] - 1); }
           else if (f.kind === 'vortex') { const R = f.R * Tz, k3 = sstep(0, 0.45, f.t) * k2; I.frost(Q, X0, Y0, R * 1.15, eout(f.t / 0.8), 0.7 * k3, f.s, 0.4); I.vortex(Q, X0, Y0, R * 1.1, 0.95 * k3, 1.3, f.s, 0.6 + 0.4 * k3); }
           else if (f.kind === 'blizzard') { const R = f.R * Tz, k3 = sstep(0, 0.7, f.t) * (1 - sstep(1.2, 2.6, f.t)); I.vortex(Q, X0, Y0, R * 0.95, 0.8 * k3, -1.0, f.s, k3); } }
+        floorLight(Q, I, Tz);
         drawCrys(Q, I, Tz, false);
       } catch (e) { wn('ground', e); } finally { if (Q) fgClose(c); } }
     /* (v557 LA) under every body: the whale's cold shade and a faint ice sheen on the floor; up in the air behind the Oracle a soft cold aura
@@ -451,6 +457,19 @@ const LEVI_MOVES = (() => {
       I.shade(Q, X0, Y0 + Tz * 0.1, R * 0.85, 0.32 * al); I.glow(Q, X0, Y0 + Tz * 0.05, R * 0.75, '#5FC0FF', 0.06 * al, FSY); I.glow(Q, X0, Y0, R * 0.35, '#BFEFFF', 0.05 * al, FSY);
       const hx = r.oraHead ? r.oraHead[0] : r.ora[0], hy = r.oraHead ? r.oraHead[1] : r.ora[1], mx = (r.ora[0] + hx) / 2, my = (r.ora[1] + hy) / 2, k = 1 + 0.25 * (Or.halo || 0) + 0.3 * (Or.sing || 0), br = 1 + 0.06 * sin(L.clock * 1.3);
       I.glow(Q, mx, my, Tz * 2.3 * k * br, '#6FCBFF', 0.42 * al, 1.35); I.glow(Q, mx, my - Tz * 0.2, Tz * 1.25 * k, '#D6F4FF', 0.36 * al, 1.6); }
+    /* (v559 LA) the cold light the ice throws: soft pools on the floor under the breath's impact, the blizzard, the rings, standing crystals
+       and the dome; a cold tint on the monsters it lights (frozen ones brightest). Added light, low, feathered */
+    function floorLight(Q, I, Tz) { const C0 = '#7FD4FF';
+      for (const a of list()) { const A = a.lvS && a.lvS.act; if (A && A.kind === 'surge' && A.on > 0.01) I.glow(Q, sx(A.ex), sy(A.ey), Tz * 1.8, C0, 0.22 * A.on, FSY); }
+      for (const f of FX) { const u = f.t / f.life, X0 = sx(f.x), Y0 = sy(f.y);
+        if (f.kind === 'vortex') I.glow(Q, X0, Y0, f.R * Tz * 1.2, C0, 0.12 * sstep(0, 0.4, f.t) * (1 - sstep(0.7, 1, u)), FSY);
+        else if (f.kind === 'ring') I.glow(Q, X0, Y0, f.R * Tz * eout(u * 1.05), C0, (f.k === 9 ? 0.04 : 0.1) * (1 - u), FSY);
+        else if (f.kind === 'dome') I.glow(Q, X0, Y0, f.R * Tz * 0.7, '#9FE4FF', 0.14 * (1 - sstep(f.life - 0.3, f.life, f.t)), FSY); }
+      let n = 0; for (const q of CRY) { if (q.t < 0 || n++ > 14) continue; I.glow(Q, sx(q.x), sy(q.y), Tz * q.h * 0.7, C0, 0.1 * eout(q.t / q.rise) * (q.t > q.life ? 0 : 1), FSY); } }
+    function monLight(Q, I, Tz) { let n = 0; const V = VORT;
+      for (const m of liv()) { if (n > 12) break; let k = 0; for (const e of ENC) if (e.m === m && e.t < e.life) k = 0.22; if (V && hypot(m.x - V.x, m.y - V.y) < CFG.vortex.R + m.r) k = max(k, 0.12);
+        for (const a of list()) { const A = a.lvS && a.lvS.act; if (A && A.kind === 'surge' && A.on > 0.01 && hypot(m.x - A.ex, m.y - A.ey) < 1.6) k = max(k, 0.16 * A.on); }
+        if (k > 0) { n++; I.glow(Q, sx(m.x), sy(m.y) - Tz * 0.45, Tz * (0.55 + (m.r || 0.4)), '#A8E6FF', k); } } }
     function drawFx(c) { if (!gpu()) { if (CRY.length) draw2DCrys(c, true); return; } const I = ICE(); if (!FX.length && !CRY.length && !I.count) return; const Tz = T(); let Q = null;
       try { Q = fgOpen(c);
         drawCrys(Q, I, Tz, true);
@@ -463,6 +482,7 @@ const LEVI_MOVES = (() => {
           else if (f.kind === 'blizzard') { const R = f.R * Tz, k3 = sstep(0, 0.6, f.t) * (1 - sstep(2.2, 2.9, f.t)); I.veil(Q, X0, Y0 - Tz * 1.4, R * 1.2, R * 0.75, 0.9 * k3, f.s, 0.35, lowFx() ? 0.6 : 1); }
           else if (f.kind === 'gather') { const r = Tz * (0.6 + 1.4 * eout(u)); I.charge(Q, X0, Y0 - Tz * 3.2, r, u, 0.6 * (1 - sstep(0.85, 1, u)), f.s); }
           else if (f.kind === 'dome') { const R = f.R * Tz * 0.62 * (0.55 + 0.45 * eout(f.t / 0.35)), ag = f.t, form = eout(ag / 0.45), crack = sstep(0.55, 1.1, ag) + sstep(f.life - 0.42, f.life, ag), fa = 1 - sstep(f.life - 0.15, f.life, ag); I.dome(Q, X0, Y0, R, 0.95 * fa, f.s, form, crack); } }
+        monLight(Q, I, Tz);
         I.drawParts(Q, sx, sy, Tz);
       } catch (e) { wn('fx', e); } finally { if (Q) fgClose(c); } }
     /* on the body, right after the model is drawn (its anchors fresh): the mouth's charge, the breath, the cold vapour, the oracle's light */

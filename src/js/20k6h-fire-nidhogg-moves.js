@@ -901,6 +901,9 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
         float f2 = abs(n3(eaQ * vec3(7.0, 7.0, 3.0) / max(eaRR * 4.0, 0.3) + eaSD) - 0.5); c += IW * (1.0 - smoothstep(0.01, 0.03, f2)) * 0.3 * th;
         c += IP * 0.08 * smoothstep(0.55, 0.85, n3(vec3(eaQ.xy * 9.0 / max(eaRR, 0.05), z * 1.5) + eaSD));
         c += IW * (pow(ndh, 60.0) * 1.2 + pow(ndh, 12.0) * 0.1) + IC * pow(1.0 - ndv, 3.0) * 0.42;
+        { float dn = dot(n, vec3(9.0, 5.0, 7.0)), ed2 = 1.0 - smoothstep(0.6, 2.6, eaEd); c += (vec3(sin(dn), sin(dn + 2.1), sin(dn + 4.2)) * 0.5) * ed2 * 0.32 * (0.4 + 0.6 * pow(1.0 - ndv, 1.5));   /* v559 LA: dispersion at the bevels */
+          vec3 bq = eaQ / max(eaRR, 0.05) * 3.2 + eaSD, bi = floor(bq), bf = fract(bq) - 0.5; float bh = h3(bi + 7.0), bd = length(bf - (vec3(h3(bi + 1.0), h3(bi + 2.0), h3(bi + 3.0)) - 0.5) * 0.5), brr = 0.05 + 0.08 * bh;   /* v559 LA: trapped air bubbles, bright rims */
+          c += IW * step(0.74, bh) * (exp(-sq((bd - brr) / 0.022)) * 0.7 + (1.0 - smoothstep(brr - 0.02, brr, bd)) * 0.12) * (0.3 + 0.7 * th); }
         c = mix(c, IW, (1.0 - smoothstep(0.4, 1.6, eaEd)) * (0.45 + 0.55 * clamp(ndl * 1.6, 0.0, 1.0)) * 0.9);
         if (eaMD < 0.5) { float rm = (1.0 - smoothstep(0.0, 0.1 + 0.12 * v_c.b, z + 0.06 * (n3(eaQ * 20.0 / max(eaRR * 5.0, 0.3)) - 0.5))) * (0.35 + 0.65 * v_c.b); c = mix(c, IP * (0.72 + 0.28 * ndl), rm * 0.85); }
         c = mix(c, IW, crk * 0.9); c *= 0.38 + 0.62 * smoothstep(0.0, 2.0, eaSil);
@@ -917,10 +920,12 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
         float brn = exp(-sq(br / 0.0032)) * (1.0 - smoothstep(bl * 0.7, bl, abs(py))), tw2 = abs(fract(w * F * 3.1) - 0.5) / (F * 3.1) * 0.866, twg = exp(-sq(tw2 / 0.0022)) * (1.0 - smoothstep(0.0, bl * 0.5, abs(abs(py) - bl * 0.45))) * 0.55;
         fern = max(fern, (arm + brn + twg) * on * (1.0 - 0.22 * fi)); }
       vec2 gq = u * 5.0 + sd, gi = floor(gq); float gh = h1(gi + 3.0), star = rzFlake((fract(gq) - 0.5 + (vec2(h1(gi + 1.3), h1(gi + 2.9)) - 0.5) * 0.3) * (2.0 + gh), 1.0, gh * 6.0) * step(0.42, gh) * 0.85 * smoothstep(0.1, 0.3, r);
-      vec2 vo = rzVor(u * 6.5 + sd * 2.0, sd + 9.0); float seam = exp(-vo.y / 0.014), lines = clamp(fern + star, 0.0, 1.0), front = exp(-sq((rn - gr * 0.9) / 0.025)) * step(gr, 0.98);
+      float melt = clamp(v_q.z - 1.0, 0.0, 1.0), glz = min(v_q.z, 1.0);   /* v559 LA: melting: lines dissolve under a wet sheen */
+      vec2 vo = rzVor(u * 6.5 + sd * 2.0, sd + 9.0); float seam = exp(-vo.y / 0.014) * (1.0 - melt), lines = clamp(fern + star, 0.0, 1.0) * (1.0 - 0.85 * melt), front = exp(-sq((rn - gr * 0.9) / 0.025)) * step(gr, 0.98);
       float glint = pow(n2(u * 46.0 + floor(tt * 6.0 + sd)), 20.0) * 6.0 * (lines + 0.2);
       vec3 c = mix(vec3(0.36, 0.6, 0.86), IW, clamp(lines * 1.15 + seam * 0.3 + front * 0.6 + glint, 0.0, 1.0));
-      float A = (ins * ((0.1 + 0.14 * v_q.z) * (0.6 + 0.4 * nz) + 0.08 * seam + 0.75 * lines + 0.25 * glint) + front * 0.4 * ins) * (1.0 - smoothstep(0.9, 1.0, r)) * v_c.a; A = clamp(A, 0.0, 1.0); gl_FragColor = vec4(c * A, A); return; }
+      float wet = ins * melt * (0.18 + 0.82 * pow(max(0.0, sin(u.x * 3.0 + u.y * 5.0 - tt * 1.1 + nz * 4.0)), 8.0)); c = mix(c, mix(vec3(0.5, 0.72, 0.9), IW, wet), melt * 0.6);
+      float A = (ins * ((0.1 + 0.14 * glz) * (0.6 + 0.4 * nz) + 0.08 * seam + 0.75 * lines + 0.25 * glint * (1.0 - melt)) + front * 0.4 * ins + wet * 0.3) * (1.0 - smoothstep(0.9, 1.0, r)) * v_c.a; A = clamp(A, 0.0, 1.0); gl_FragColor = vec4(c * A, A); return; }
     if (v_k < 1173.5) { gl_FragColor = vec4(0.0); return; }
     if (v_k < 1175.5) { float pw = v_q.x, S = max(v_q.z, 1.0), xu = u.x * 0.5 + 0.5, s = xu * (S + 2.8) - 1.2, yq = u.y * 1.6, sn = clamp(s / S, 0.0, 1.0), sd = v_q.y;
       float win = smoothstep(-1.2, -0.4, s) * (1.0 - smoothstep(S + 0.9, S + 1.6, s)) * (1.0 - smoothstep(0.75, 1.0, abs(u.y)));
@@ -938,8 +943,9 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       float d0 = s * s + yq * yq, mth = exp(-d0 / 0.35) * 0.7 + exp(-d0 / 0.08) * 0.5, ds = s - S, d1 = ds * ds * 0.8 + yq * yq, imp = exp(-d1 / 0.7) * 0.5 + exp(-d1 / 0.15) * 0.35;
       vec3 L = ((IW * core * 0.85 + mix(IS, IC, 0.6) * sheath * (0.4 + 0.2 * sn) + IP * stk * 0.35 + IC * hel * 0.42 * sheath + IW * crys * 0.95 + IW * snow * 0.7 + IW * gl) * body + mix(IC, IW, 0.6) * mth + mix(IC, IW, 0.5) * imp) * win * pw;
       L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
-    if (v_k < 1176.5) { float sd = v_q.x, m1 = rzF3(u * 2.0 + vec2(tt * 0.12, -tt * 0.09) + sd), m2 = rzF3(u * 4.6 + vec2(-tt * 0.2, tt * 0.15) + sd * 2.0), d = (m1 * 0.7 + m2 * 0.45) * (1.0 - r * r);
-      float A = clamp(smoothstep(0.12, 0.85, d) * (1.0 - smoothstep(0.35, 1.0, r)) * v_q.z * v_c.a * 0.62, 0.0, 0.55); vec3 c = mix(vec3(0.74, 0.86, 0.97), IW, clamp(m1 * 1.2 - u.y * 0.2, 0.0, 1.0)); gl_FragColor = vec4(c * A, A); return; }
+    if (v_k < 1176.5) { float sd = v_q.x; vec2 wq = vec2(rzF3(u * 1.4 + vec2(tt * 0.07, sd)), rzF3(u * 1.4 + vec2(-tt * 0.06, sd + 3.7))) - 0.5, q = u + wq * 0.65;   /* v559 LA: curling (warped) layers */
+      float m1 = rzF3(q * 2.0 + vec2(tt * 0.12, -tt * 0.09) + sd), m2 = rzF3(q * 4.6 + vec2(-tt * 0.2, tt * 0.15) + sd * 2.0), d = (m1 * 0.7 + m2 * 0.45) * (1.0 - r * r);
+      float A = clamp(smoothstep(0.12, 0.85, d) * (1.0 - smoothstep(0.35, 1.0, r)) * v_q.z * v_c.a * 0.62, 0.0, 0.55); vec3 c = mix(vec3(0.62, 0.76, 0.9), IW, clamp(m1 * 1.25 - q.y * 0.35 + m2 * 0.2, 0.0, 1.0)); gl_FragColor = vec4(c * A, A); return; }
     if (v_k < 1178.5) { float spn = v_q.x, sd = v_q.y, k = v_q.z, lr = log(max(r, 0.03)), sg = spn < 0.0 ? -1.0 : 1.0, ph = an * 3.0 * sg + lr * 5.0 - tt * abs(spn) * 3.0;
       float arms = pow(0.5 + 0.5 * sin(ph + 1.5 * n2(u * 3.0 + tt * 0.3 + sd)), 2.5), stk = pow(n2(vec2((an * sg + lr * 1.6) * 6.0 - tt * abs(spn) * 4.0, r * 14.0 + sd)), 3.0), eye = smoothstep(0.06, 0.3, r), fe = 1.0 - smoothstep(0.65, 1.0, r);
       if (v_k < 1177.5) { float A = clamp((arms * 0.42 + stk * 0.55 * (0.4 + arms) + 0.06) * eye * fe * k * v_c.a, 0.0, 0.75); vec3 c = mix(vec3(0.5, 0.68, 0.88), IW, clamp(arms * 0.6 + stk * 0.5, 0.0, 1.0)); gl_FragColor = vec4(c * A, A); return; }
