@@ -237,7 +237,7 @@ var R13_LOVE_SCENE = (() => {
     spray1: { G: model('spray1', q => sprayMesh(q, 1)), parts: () => [{ part: 'body', o: [0, 0, 0], R: rotZ(-0.5) }], an: { foot: [0, 0, 0] } },
   };
   /* render a model's pose once into a picture: px per model unit s; returns { cv, s, an: { name: [x, y] px } } */
-  function glPic(name, s) { const D = DEF[name], G = D.G; if (!G.on()) return null;
+  function glPic(name, s) { const D = typeof name === 'object' ? name : DEF[name], G = D.G; if (!G.on()) return null;   // (a name, or a pose object of the same shape: R13_LOVE_CITY's)
     const list = D.parts(); let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9; const P2 = p => [p[0] * s, (p[1] * GY - p[2] * ZK) * s];
     const bnd = {}; for (const it of list) { const M = G.MESH[it.part]; if (!M || !M.nv) continue; let b = bnd[it.part]; if (!b) { let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9; const p = M.pos; for (let i = 0; i < p.length; i += 3) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); z0 = Math.min(z0, p[i + 2]); z1 = Math.max(z1, p[i + 2]); } b = bnd[it.part] = [[x0, y0, z0], [x1, y1, z1]]; }
       for (let q = 0; q < 8; q++) { const lc = [q & 1 ? b[1][0] : b[0][0], q & 2 ? b[1][1] : b[0][1], q & 4 ? b[1][2] : b[0][2]], w = vadd(it.o, mv(it.R, lc)), [x, y] = P2(w); bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by0 = Math.min(by0, y); by1 = Math.max(by1, y); } }
@@ -246,6 +246,7 @@ var R13_LOVE_SCENE = (() => {
     if (Math.max(W, H) > GLCAP) return glPic(name, s * GLCAP / Math.max(W, H) * 0.98);
     const S = { px: [1, 0, 0], py: [0, GY, -ZK], pd: CW, cl: [2 * s / W, -2 * bx0 / W - 1, -2 * s / H, 1 + 2 * by0 / H], v: CW, lk: LT.lk, ls: LT.ls, lr: LT.lr, up: UPW, low: lowFx(), rim: LT.rim, amb: LT.key, t: 2.3,
       outline: D.ink === 0 ? 0 : cl(s * 0.014, 1, 3), outlineCol: OUTC, keep: 2 };
+    if (D.S) Object.assign(S, D.S);   // (a pose's own light)
     const items = []; for (const it of list) { const mesh = G.MESH[it.part]; if (!mesh || !mesh.nv) continue; const R = it.R;
       items.push({ mesh, R0: new Float32Array(R.x), R1: new Float32Array(R.y), R2: new Float32Array(R.z), T: new Float32Array(it.o), alpha: it.alpha == null ? 1 : it.alpha, glow: it.glow || 0, glow2: 0, spill: 0, kind: 0, wear: it.wear == null ? 0.37 : it.wear, fx: 0, outline: it.outline }); }
     const cvs = GLM.render(W, H, S, items); if (!cvs) return null;
@@ -389,11 +390,15 @@ var R13_LOVE_SCENE = (() => {
     if (!SBUF || SBUF.width < bw || SBUF.height < bh || SBUF.width * SBUF.height > bw * bh * 2.2) { if (SBUF) SBUF.width = SBUF.height = 1; SBUF = mkc(bw, bh); }
     const g = SBUF.getContext('2d'); if (!g) return; g.setTransform(kb, 0, 0, kb, -x0 * kb, -y0 * kb); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true;
     // up in the canopy the lagoon is far: the view goes down through the lower fig's crown (faded in by the camera's place)
-    const up = LIVE && LIVE.X ? cl((LIVE.canopyY - camOf(LIVE.X).y) / 6, 0, 1) : 0, par = lerp(1, 0.55, up);
-    wrapLay(g, P.deep, 1024, -wx * 0.16 * par, -wy * 0.16 * par, x0, y0, w, h);
-    g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.28 * (1 - up * 0.5); wrapLay(g, P.caus, 512, -wx * 0.36 * par + t * 6, -wy * 0.36 * par + t * 3, x0, y0, w, h);
-    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1 - up * 0.7; wrapLay(g, P.surf, 1024, -wx * 0.44 * par - t * 3.5, -wy * 0.44 * par + t * 2.5, x0, y0, w, h); g.globalAlpha = 1;
+    // (R13 Love city) with the folded forest (20zzm5c) the lagoon lies far below its layers: slower, smaller, the same from the canopy
+    const CITY = typeof R13_LOVE_CITY !== 'undefined' && R13_LOVE_CITY && R13_LOVE_CITY.on() ? R13_LOVE_CITY : null;
+    const up = CITY ? 0 : LIVE && LIVE.X ? cl((LIVE.canopyY - camOf(LIVE.X).y) / 6, 0, 1) : 0, par = lerp(1, 0.55, up), fz = CITY ? CITY.LAGOON : null;
+    const pD = fz ? fz.deep : 0.16, pC = fz ? fz.caus : 0.36, pS = fz ? fz.surf : 0.44, zS = fz ? fz.size : 1;
+    wrapLay(g, P.deep, 1024 * zS, -wx * pD * par, -wy * pD * par, x0, y0, w, h);
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.28 * (1 - up * 0.5) * (fz ? fz.causA : 1); wrapLay(g, P.caus, 512 * zS, -wx * pC * par + t * 6 * zS, -wy * pC * par + t * 3 * zS, x0, y0, w, h);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = (1 - up * 0.7) * (fz ? fz.surfA : 1); if (g.globalAlpha > 0.01) wrapLay(g, P.surf, 1024 * zS, -wx * pS * par - t * 3.5 * zS, -wy * pS * par + t * 2.5 * zS, x0, y0, w, h); g.globalAlpha = 1;
     if (P.crown && up > 0.01) { g.globalAlpha = up; wrapLay(g, P.crown, 1024, -wx * 0.62, -wy * 0.62, x0, y0, w, h); g.globalAlpha = 1; }
+    if (CITY) { const tc = nowMs(); try { CITY.layers(g, { x0, y0, w, h, kb, W, H, T: o.T, cx: o.camX, cy: o.camY, t }); } catch (e) { CITY.fail(e); } g.setTransform(kb, 0, 0, kb, -x0 * kb, -y0 * kb); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; STATS.cityT = (STATS.cityT || 0) * 0.95 + (nowMs() - tc) * 0.05; }
     // shafts of sun from the upper left, swaying a little
     if (!lowFx() && P.ray) { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 2; i++) { const sx = x0 + w * (0.2 + i * 0.5) + Math.sin(t * 0.13 + i * 1.7) * 14 - (((wx * 0.05) % (w * 0.5)) + w * 0.5) % (w * 0.5), a = 0.08 + 0.035 * Math.sin(t * 0.21 + i * 2.3); g.save(); g.translate(sx, y0 - 10); g.rotate(-0.38); g.globalAlpha = a; g.drawImage(P.ray, -w * 0.08, 0, w * 0.16 + i * 10, h * 1.35); g.restore(); } g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
     c.save(); c.imageSmoothingEnabled = true; c.drawImage(SBUF, 0, 0, bw, bh, x0, y0, w, h); c.restore(); }
@@ -669,24 +674,30 @@ var R13_LOVE_SCENE = (() => {
         fall: wa ? fallEnds(X, wa[0], wa[1]) : null,
         guide: o.start ? { x0: o.start.x + 1.5, y0: o.start.y - 1.2, x1: o.start.x + 9, y1: o.start.y - 4.8 } : null };
       LIVE.L = layout(X, { surfAt: o.surfAt, pads: o.pads, orchid, amber, start: o.start });
+      if (typeof R13_LOVE_CITY !== 'undefined' && R13_LOVE_CITY) { try { R13_LOVE_CITY.attach(X, o); } catch (e) { if (typeof console !== 'undefined') console.warn('R13_LOVE_CITY attach', e); } }   // (R13 Love city: the folded forest's layout)
     } catch (e) { if (typeof console !== 'undefined') console.warn('R13_LOVE_SCENE attach', e); LIVE = null; return null; }
     return { drawGround: c => { try { drawGround(c); } catch (e) { failed(); if (!STATS.err && typeof console !== 'undefined') console.warn('R13_LOVE_SCENE ground', e); STATS.err = String(e); } }, drawOrchid: (c, t, open) => { try { return drawOrchid(c, t, open); } catch (e) { failed(); return false; } }, drawAmber: (c, t) => { try { return drawAmber(c, t); } catch (e) { failed(); return false; } } }; }
   /* the loading screen: the pictures the first minute shows, at the screen's sharpness */
   function preload(Pp) { if (off() || !LIVE) return []; const jobs = []; let ppt = 0; try { ppt = Pp.Tz() * kOf(Pp.c); } catch (e) { ppt = 48; }
     jobs.push(() => { const k = kOf(Pp.c); skyPics(Math.max(0.5, k * 0.5)); }, () => strips(ppt));
     for (const n of ['orchid', 'amberS', 'leaf0', 'leaf1', 'fern0', 'fern1', 'vine0', 'vine1', 'lantern', 'fungi', 'brom', 'spray0', 'spray1', 'amber']) jobs.push(() => { try { pic(n, ppt); } catch (e) {} });
+    if (typeof R13_LOVE_CITY !== 'undefined' && R13_LOVE_CITY) { try { for (const j of R13_LOVE_CITY.preload(Pp, Math.max(0.5, kOf(Pp.c) * 0.5))) jobs.push(j); } catch (e) {} }   // (R13 Love city)
     return jobs; }
   function hookRift() { try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.rlyeh; if (Rf && !Rf.__r13ls) { Rf.__r13ls = 1; const p0 = Rf.preload; Rf.preload = function (Pp) { let a = null; if (typeof p0 === 'function') { try { a = p0.apply(this, arguments); } catch (e) { a = null; } } let b = []; try { if (Pp && Pp.F && Pp.F.biome === 'r13love') b = preload(Pp); } catch (e) { b = []; } return (Array.isArray(a) ? a : []).concat(b); }; } } catch (e) { /* (no rift) */ } }
   hookRift();
   function release() { for (const [, p] of PIC) if (p && p.cv) p.cv.width = p.cv.height = 1; PIC.clear(); for (const k in HAVE) delete HAVE[k]; for (const k in WANT) delete WANT[k];
     dropStrips(); for (const n of ['deep', 'caus', 'surf', 'crown']) { if (SKY[n]) SKY[n].width = SKY[n].height = 1; SKY[n] = null; } SKY.key = ''; if (SBUF) { SBUF.width = SBUF.height = 1; SBUF = null; }
     for (const k in MODELS) { const G = MODELS[k]; if (G.MESH && typeof GLM !== 'undefined' && GLM.free) for (const p in G.MESH) if (G.MESH[p]) GLM.free(G.MESH[p]); G.MESH = null; }
+    if (typeof R13_LOVE_CITY !== 'undefined' && R13_LOVE_CITY) { try { R13_LOVE_CITY.release(); } catch (e) {} }   // (R13 Love city: its pictures)
     LIVE = null; REG = null; DIRC.clear(); STATS.released++; }
   try { const GD = typeof GAMES !== 'undefined' && GAMES.dungeon; if (GD && GD.create && !GD.__r13lsRel) { const c0 = GD.create; GD.__r13lsRel = 1; GD.create = function () { const api = c0.apply(this, arguments); if (api && typeof api.destroy === 'function') { const d0 = api.destroy; api.destroy = function () { try { if (LIVE) release(); } catch (e) { /* (nothing held) */ } return d0.apply(this, arguments); }; } return api; }; } } catch (e) { /* (no dungeon) */ }
   /* (tests) one model rendered afresh, timed: { ms, w, h, gl } */
   function timeBake(name, ppt) { const t0 = nowMs(); let p = null; try { p = glBase() && DEF[name] ? glPic(name, ppt) : null; } catch (e) { p = null; } const ms = nowMs() - t0; const r = { ms: +ms.toFixed(1), w: p ? p.cv.width : 0, h: p ? p.cv.height : 0, gl: !!p }; if (p) p.cv.width = p.cv.height = 1; return r; }
   /* (tests) a model's picture as a data URL (a studio sheet) */
   function picURL(name, ppt) { const p = pic(name, ppt); return p ? p.cv.toDataURL('image/png') : null; }
-  return { attach, preload, release, install, DEF, timeBake, picURL, get stats() { return Object.assign({ live: !!LIVE, gl: glBase(), pics: PIC.size }, STATS); }, get live() { return LIVE; } };
+  /* (R13 Love city) the kit the folded forest (20zzm5c) builds with: the sheet and stem makers, the GPU picture, the light, the helpers */
+  const kit = { TAU, PI, C, LT, GY, ZK, CW, cl, lerp, ease, hx, rgba, mix, hash, rnd, mkc, kOf, ellP, glow, glowS, win, off, lowFx, calm, nowMs, playing, glBase, glPending, failed,
+    vadd, vsub, vmul, vdot, vlen, vnrm, vcross, M3, mv, rotZ, I3, upLathe, N, sheet, roundHW, leafHW, stem, bez, blossom, model, glPic, ids: { BARK, VINE, STEM, LEAF, FROND, MOSS, BLUSH, WHITE, LIP, CALLUS, BRACT, LAMP, POLLEN, WATER } };
+  return { attach, preload, release, install, DEF, kit, timeBake, picURL, get stats() { return Object.assign({ live: !!LIVE, gl: glBase(), pics: PIC.size }, STATS); }, get live() { return LIVE; } };
 })();
 if (typeof window !== 'undefined') window.R13_LOVE_SCENE = R13_LOVE_SCENE;

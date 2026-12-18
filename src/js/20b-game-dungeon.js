@@ -3021,7 +3021,7 @@ GAMES.dungeon = {
       // fog on screen?
       let fx0 = 1e9, fx1 = -1, fy0 = 1e9, fy1 = -1;
       if (!SKIP.fog) {
-        const fr = FOGS > 1 ? 3 : 1, x0 = Math.max(0, Math.floor(cam.x - W / 2 / T) - fr), x1 = Math.min(MW - 1, Math.ceil(cam.x + W / 2 / T) + fr), y0 = Math.max(0, Math.floor(cam.y - H / 2 / T) - fr), y1 = Math.min(MH - 1, Math.ceil(cam.y + H / 2 / T) + fr);   // v467 CF: (a fogged tile just off the screen still shades the edge of it)
+        const fr = FOGS > 1 ? 3 : 1, hw = g.roll.a ? Math.hypot(W, H) / 2 : W / 2, hh = g.roll.a ? hw : H / 2, x0 = Math.max(0, Math.floor(cam.x - hw / T) - fr), x1 = Math.min(MW - 1, Math.ceil(cam.x + hw / T) + fr), y0 = Math.max(0, Math.floor(cam.y - hh / T) - fr), y1 = Math.min(MH - 1, Math.ceil(cam.y + hh / T) + fr);   /* (R13 Love city: a rolled camera sees the circle round the centre) */   // v467 CF: (a fogged tile just off the screen still shades the edge of it)
         for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (!explored[ty * MW + tx]) { if (tx < fx0) fx0 = tx; if (tx > fx1) fx1 = tx; if (ty < fy0) fy0 = ty; if (ty > fy1) fy1 = ty; }
       }
       // in the open (an arena, a lit land) there is nothing to cut holes in: a little fog goes straight onto the screen,
@@ -3042,13 +3042,18 @@ GAMES.dungeon = {
         c.restore(); return;
       }
       if (!lc) { lc = document.createElement('canvas'); lx = lc.getContext('2d'); }
-      const cw = Math.ceil(W * dpr / 2), ch = Math.ceil(H * dpr / 2);
+      /* (R13 Love city) a rolled camera (Rift 13) lays this layer inside the world's turn: it covered only the turned screen rectangle
+         (a darker band with hard edges across the backdrop). Rolled, it covers the circle round the centre (a square LW x LH, the
+         screen's box offset ox, oy inside it); its vignette and red edges are turned back to stay upright on the screen */
+      const RL = Math.abs(g.roll.a) > 1e-4, RR = Math.hypot(W, H) / 2, LW = RL ? RR * 2 : W, LH = RL ? RR * 2 : H, ox = RL ? RR - W / 2 : 0, oy = RL ? RR - H / 2 : 0;
+      const cw = Math.ceil(LW * dpr / 2), ch = Math.ceil(LH * dpr / 2);
       if (lc.width !== cw || lc.height !== ch) { lc.width = cw; lc.height = ch; }
-      const k3 = cw / W;
+      const k3 = cw / LW;
       lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalCompositeOperation = 'source-over'; lx.globalAlpha = 1;
       lx.clearRect(0, 0, cw, ch);
       if (F.dark > 0 && !SKIP.light) {
         lx.fillStyle = `rgba(${PB.darkRGB || DARK_COL[F.biome] || '4,3,12'},${F.dark})`; lx.fillRect(0, 0, cw, ch);
+        if (RL) lx.setTransform(1, 0, 0, 1, ox * k3, oy * k3);
         lx.globalCompositeOperation = 'destination-out';
         const put = (x, y, r, a) => { const s2 = r * T * k3, X = sx(x) * k3, Y = sy(y) * k3; if (s2 < 1 || X + s2 < 0 || Y + s2 < 0 || X - s2 > cw || Y - s2 > ch) return; const h = holeSprite(s2); lx.globalAlpha = a; lx.drawImage(h.cv, dpr >= 1.5 ? Math.round(X - h.R) : X - h.R, dpr >= 1.5 ? Math.round(Y - h.R) : Y - h.R); };
         const pr = (g.phoenixT > 0 ? 7.5 : 6.2) * (0.92 + 0.08 * SIZE);
@@ -3067,6 +3072,7 @@ GAMES.dungeon = {
         lx.globalAlpha = 1; lx.globalCompositeOperation = 'source-over';
       }
       // fog over what hasn't been explored yet (only the part on screen)
+      if (RL) lx.setTransform(1, 0, 0, 1, ox * k3, oy * k3);
       if (!SKIP.fog) {
         let bx0 = fx0, bx1 = fx1, by0 = fy0, by1 = fy1;
         if (bx1 >= 0) {
@@ -3078,12 +3084,15 @@ GAMES.dungeon = {
         }
       }
       // (the land's colour grade and the vignette: a picture at the layer's own resolution, laid down as a plain copy)
-      if (!SKIP.overlay) { vig = screenPic(vig, cw, ch, F.fiend ? vigPaint : vigPaintD); lx.drawImage(vig, 0, 0); }
-      if (hurtA > 0) { redHalf = screenPic(redHalf, cw, ch, edgeGlow(255, 40, 70)); lx.globalAlpha = Math.min(1, hurtA); lx.drawImage(redHalf, 0, 0); lx.globalAlpha = 1; }
+      lx.setTransform(1, 0, 0, 1, 0, 0); const sw3 = RL ? Math.ceil(W * dpr / 2) : cw, sh3 = RL ? Math.ceil(H * dpr / 2) : ch;
+      if (RL) { lx.translate(cw / 2, ch / 2); lx.rotate(g.roll.a); lx.translate(-sw3 / 2, -sh3 / 2); }   // (R13 Love city: upright on the screen)
+      if (!SKIP.overlay) { vig = screenPic(vig, sw3, sh3, F.fiend ? vigPaint : vigPaintD); lx.drawImage(vig, 0, 0); }
+      if (hurtA > 0) { redHalf = screenPic(redHalf, sw3, sh3, edgeGlow(255, 40, 70)); lx.globalAlpha = Math.min(1, hurtA); lx.drawImage(redHalf, 0, 0); lx.globalAlpha = 1; }
+      lx.setTransform(1, 0, 0, 1, 0, 0);
       // the layer is all soft gradients, so on a sharp screen it is blown up to full size pixel for pixel, square by square
       // (each half-resolution pixel is a square of four, half a point across: a smoothed enlargement looks the same but
       // costs several times as much where the drawing is not done by the graphics chip)
-      c.save(); if (dpr >= 1.5) c.imageSmoothingEnabled = false; c.drawImage(lc, 0, 0, W, H); c.restore();
+      c.save(); if (dpr >= 1.5 && !RL) c.imageSmoothingEnabled = false; c.drawImage(lc, -ox, -oy, LW, LH); c.restore();
     }
     // the HUD's parts that look the same frame after frame (a button's face, the stick, the glows round them), kept as
     // pictures at the screen's resolution and laid down at whole pixels: a gradient disc, a glyph or an enlarged glow costs

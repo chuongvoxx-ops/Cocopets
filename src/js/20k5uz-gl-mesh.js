@@ -1407,6 +1407,49 @@ void main() {
     col += emi + vec3(1.0, 0.96, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
     float A = uAlpha * oa; gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * A, A); return; }
   /*</LS-LOVE-SCENE-MAT>*/
+  /*<FL-LOVE-CITY-MAT ids 1940..1959 (R13 Love city: 20zzm5c-r13-love-city.js, the folded rainforest of Evermore seen through every gap: giant strangler figs, their crowns, aerial roots, root bridges, curtains of vines and fairy lights, baked into layer pictures once a zoom and hazed for their depth in 2D). A standalone block (it always returns; separate ifs). Passes carry the honey sun key in uAmb and the lagoon's turquoise bounce in uRim. A sheet carries its across in vA.y (0 its midline .. 1 its rim) and its along in vA.z (0 its base .. 1 its tip); a root its along in vA.z.
+     1940 wood: .0 strangler fig bark (fused stems: pale silver-grey and warm brown fibres running up the stems, dark seams between them, lichen, moss on the faces turned up), .1 an aerial root (red-brown, a pale growing tip), .2 a root bridge's back and a mossy branch (bark under a carpet of moss on the faces turned up, tiny blush and white flowers in it)
+     1941 canopy: .0 a crown's mass of leaves (overlapping glossy fig leaves from a cellular pattern on its own coordinates: sunlit tops honey green, deep emerald in the shade and the gaps, light through the rim), .1 a fig leaf (sheet: dark glossy, a pale midrib, a wet edge, light through it), .2 hanging moss (velvet sage, a sunlit fringe)
+     1942 light (unlit): .0 a fairy light (honey white), .1 blush, .2 mint>*/
+  if (id >= 1940 && id <= 1959) {
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5);
+    float ndv0 = max(0.0, dot(n, uV)), hm = dot(n, uUP), sd = uWear * 17.0 + uKind * 3.7, frs0 = pow(1.0 - ndv0, 2.0), eg = clamp(edge, 0.0, 1.0), al = clamp(ao, 0.0, 1.0);
+    vec3 an3 = abs(NL); vec2 fp = an3.z > 0.6 ? L.xy : (an3.x > an3.y ? L.yz : L.xz);
+    float w1 = vn(fp * 1.3 + sd), w2 = vn(fp * 4.0 + sd * 0.7), w3 = vn(fp * 11.0 + sd * 1.3);
+    vec3 hq0 = normalize(uLK + uV);
+    if (id == 1942) { vec3 c = vec3(2.8, 2.3, 1.4); if (sk == 1) c = vec3(2.7, 1.35, 1.8); if (sk == 2) c = vec3(1.3, 2.7, 2.1); c *= 0.7 + 0.3 * pow(ndv0, 1.5);
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    vec3 a = vec3(0.5), emi = vec3(0.0), thru = vec3(0.0); float rg = 0.7, cvv = 0.0, cc = 0.0, occ = 0.76 + 0.24 * smoothstep(-0.6, 0.5, hm);
+    if (id == 1940) {
+      if (sk == 0) { float fib = vn(vec2(fp.x * 6.0 + sd, fp.y * 0.8)) * 0.6 + vn(vec2(fp.x * 17.0, fp.y * 2.0 + sd)) * 0.4, seam = smoothstep(0.6, 0.72, abs(fract(fp.x * 1.4 + w1 * 0.9) - 0.5) * 2.0);
+        vec3 bk = mix(vec3(0.3, 0.25, 0.2), vec3(0.7, 0.64, 0.54), fib * 0.7 + w1 * 0.3); float ms = smoothstep(0.25, 0.75, hm + (w2 - 0.5) * 0.8), lic = smoothstep(0.66, 0.74, w2 + w3 * 0.2);
+        a = mix(bk, vec3(0.78, 0.8, 0.7), lic * 0.45); a *= 1.0 - seam * 0.5; a = mix(a, vec3(0.3, 0.5, 0.16) * (0.75 + 0.5 * w3), ms * 0.85); rg = 0.85; cvv = seam * 0.5 + (1.0 - fib) * 0.15; emi += vec3(0.1, 0.18, 0.05) * frs0 * ms * 0.4; }
+      if (sk == 1) { float tip = smoothstep(0.7, 1.0, al); a = mix(vec3(0.34, 0.19, 0.13), vec3(0.55, 0.36, 0.24), w2 * 0.6 + w3 * 0.4); a = mix(a, vec3(0.86, 0.8, 0.6), tip * 0.75); rg = 0.6; cc = 0.25; thru = vec3(0.6, 0.3, 0.15) * 0.1; }
+      if (sk == 2) { float top = smoothstep(0.05, 0.55, hm + (w1 - 0.5) * 0.5), fl = step(0.92, hs(floor(fp * 8.0 + sd))) * top;
+        vec3 bk = mix(vec3(0.3, 0.24, 0.18), vec3(0.62, 0.55, 0.44), w2 * 0.6 + w3 * 0.4); a = mix(bk, mix(vec3(0.22, 0.44, 0.12), vec3(0.52, 0.76, 0.28), w3 * 0.6 + w2 * 0.4), top);
+        a = mix(a, mix(vec3(1.0, 0.7, 0.84), vec3(1.0, 0.97, 0.92), hs(floor(fp * 8.0 + sd + 3.1))), fl); rg = 0.9 - top * 0.05; cvv = (1.0 - w3) * 0.2; emi += vec3(0.25, 0.4, 0.12) * frs0 * top * 0.3 + vec3(0.3, 0.2, 0.22) * fl * 0.3; } }
+    if (id == 1941) {
+      if (sk == 0) { vec2 c1 = lbC(fp * 3.1 + sd), c2 = lbC(fp * 6.7 + sd + 7.0); float lf = smoothstep(0.0, 0.12, c1.y - c1.x), lf2 = smoothstep(0.0, 0.1, c2.y - c2.x), ctr = 1.0 - smoothstep(0.0, 0.55, c1.x), pid = hs(floor(fp * 3.1 + sd + 0.5));
+        vec3 base = mix(vec3(0.07, 0.24, 0.11), vec3(0.26, 0.52, 0.2), w1 * 0.35 + ctr * 0.25 + pid * 0.25 + lf2 * 0.15); base = mix(base, vec3(0.42, 0.6, 0.22), step(0.86, pid) * 0.5); float sun = smoothstep(-0.1, 0.7, hm);
+        a = base * (0.78 + 0.22 * lf * (0.6 + 0.4 * lf2)) * (0.62 + 0.38 * smoothstep(-0.7, 0.4, hm)); a = mix(a, a * vec3(1.35, 1.2, 0.75), sun * 0.5); rg = 0.36; cc = 0.55 * lf * ctr; thru = vec3(0.35, 0.72, 0.15) * 0.25 * lf; cvv = (1.0 - lf) * 0.2 + (1.0 - lf2) * 0.08; }
+      if (sk == 1) { float mr = 1.0 - smoothstep(0.0, 0.08, eg), rim = smoothstep(0.88, 1.0, eg);
+        a = mix(vec3(0.05, 0.22, 0.1), vec3(0.25, 0.52, 0.2), w2 * 0.4 + al * 0.3 + (1.0 - eg) * 0.3); a = mix(a, vec3(0.58, 0.8, 0.38), mr * 0.6); a = mix(a, vec3(0.5, 0.56, 0.2), rim * 0.4);
+        thru = vec3(0.4, 0.85, 0.2) * (0.3 + mr * 0.3); rg = 0.28; cc = 1.0; }
+      if (sk == 2) { a = mix(vec3(0.28, 0.4, 0.2), vec3(0.6, 0.72, 0.4), w3 * 0.6 + w2 * 0.4); rg = 0.95; cvv = (1.0 - w3) * 0.25; emi += vec3(0.3, 0.42, 0.18) * frs0 * 0.3; thru = vec3(0.4, 0.6, 0.2) * 0.15; } }
+    float ndl0 = dot(n, uLK), ndl = max(0.0, ndl0), wrap = max(0.0, (ndl0 + 0.5) / 1.5);
+    vec3 key = uAmb, ambC = mix(uAmb * 0.16 + vec3(0.05, 0.09, 0.07), uRim * 0.22 + uAmb * 0.3 + vec3(0.05, 0.07, 0.06), 0.5 + 0.5 * hm) * occ;
+    float nh = max(0.0, dot(n, hq0)), pw2 = 2.0 / (rg * rg + 0.004), spec = pow(nh, pw2) * (pw2 + 2.0) / 8.0 * ndl, frs = pow(1.0 - ndv0, 5.0);
+    vec3 rr2 = 2.0 * dot(n, uV) * n - uV; float ru = dot(rr2, uUP);
+    vec3 envC = ru > 0.0 ? mix(uRim * 0.35 + uAmb * 0.12, vec3(0.8, 0.95, 0.9) * 0.6 + uAmb * 0.2, smoothstep(0.0, 0.6, ru)) : mix(uRim * 0.3, vec3(0.05, 0.25, 0.25), smoothstep(0.0, -0.4, ru));
+    vec3 Fr = mix(vec3(0.04), vec3(1.0), frs * (1.0 - rg * 0.6));
+    vec3 col = a * (mix(ndl, wrap, 0.55) * key + ambC) + (envC * (0.9 / (1.0 + rg * 2.5)) * occ + spec * key * 0.9) * Fr;
+    if (cc > 0.0) col += cc * (pow(nh, 140.0) * 2.4 * ndl + 0.22 * frs * envC) * occ;
+    col += thru * (0.45 + 0.75 * max(0.0, -ndl0) + 0.25 * (1.0 - ndv0)) * uAmb;
+    col += pow(1.0 - ndv0, 2.4) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.45 * occ;
+    col *= 1.0 - min(0.8, cvv * 0.5);
+    col += emi;
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
+  /*</FL-LOVE-CITY-MAT>*/
   /*<RS-SAD-MAT ids 1780..1799 (v575 RS: 20zzm8-r13-sad-gl.js, Rift 13's Sadness brood baked into sprite frames once). A standalone block (it always returns; separate ifs). Passes carry the rainy night's silver-blue key in uAmb and the windows' warm amber bounce in uRim.
      1780 see-through (its own alpha, premultiplied; a far face is seen through the near one): .0 rainwater (clear refractive blue, a bright fresnel edge, caustics and sparkle inside, the town's amber windows faint in it; uGlow brighter), .1 a puddle's skin and ripple rings, .2 ghost glass (the ferryman's boat: ghost-blue, its gunwale (vA.y) glowing, rain streaks, amber window reflections), .3 a veil feather (vA.y across 0..1, its shaft at 0.5; vA.z along, root 0 .. tip 1: thin membrane, barbs, light through it, a faint iridescence, rain beads), .4 lantern glass (warm; uGlow the light behind it)
      1781 cloth and plumage: .0 the ferryman's rain-soaked indigo robe (folds, rain streaks, a wet sheen), .1 the keeper's layered indigo cloth (gold flower embroidery, a gold trim where vA.y nears 1), .2 a void (a hood's darkness, a faint blue depth; unlit), .3 grey-blue plumage (feather scallops, barbs), .4 pale silver plumage (neck, breast)
