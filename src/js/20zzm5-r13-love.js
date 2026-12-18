@@ -22,6 +22,8 @@
      Heartvine Stag: a pale rainforest deer, moss on its antlers, paired blossoms; a fine red vine between the antlers. Lowers its head
        ('aim': the charge lane marked, the vine drawn tight), a sweeping charge ('charge'), then stops to untangle its antlers ('tangle').
    Pictures: 2D painters here (baked once into the sprite cache); their GPU models come in their own file (as Fear's 20zzm2).
+   (R13 XO) At 200 the guardian Xoth waits on the Heart Orchid's petals (20zzm5x rules, 20zzm5y its GPU model): the first step onto them
+   wakes it; its fall makes the orchid's heart the way out. The orchid's disc is its bed, 7.5 tiles across the radius (LOVE.orchidR).
    Built on R13's kit (20zzm: the wells, banners, layout helpers). This file swaps the Love door's placeholder stage for the real one
    and marks the door built. */
 const R13_LOVE = (() => {
@@ -46,7 +48,7 @@ const R13_LOVE = (() => {
     thick(G, 24, 8, 30, 8, 3, '.'); fillDisc(G, 33.5, 8.5, 4.4, '.'); thick(G, 37, 9, 41, 9, 3, '.'); fillDisc(G, 45, 9.5, 4.6, '.');
     thick(G, 49, 9, 61, 9, 3, '.'); thick(G, 61, 9, 71, 3, 3, '.'); thick(G, 61, 9, 71, 16, 3, '.');
     // the Heart Orchid (its petals), and the two crossing branches to it (closed until 200/200: '~' now, opened in play)
-    fillDisc(G, lx, ly, 5.6, '.');
+    fillDisc(G, lx, ly, 7.5, '.');   // (R13 XO: the guardian's bed of petals, 34 m across)
     // the marks: the start, the wells, the orchid, the branch ends, the amber drop, the companion's bough
     put(G, 9, 55, 'S');
     put(G, 26, 41, 'a'); put(G, 14, 8, 'b');      // the blush launch orchid -> the fern shelf (the waterfall: a half turn)
@@ -64,7 +66,7 @@ const R13_LOVE = (() => {
     let walk = 0; for (const r of G) for (const ch of r) if (ch !== '~') walk++;
     // the two branches that open at 200 (tile lists, in map coordinates)
     const branch = []; for (const [x0, y0, x1, y1] of [[lx, 21, lx, 33], [lx, 43, lx, 55]]) { const L = []; const n = Math.abs(y1 - y0); for (let i = 0; i <= n; i++) { const y = Math.min(y0, y1) + i; for (const dx of [-1, 0, 1]) if (G[y][x0 + dx] === '~') L.push([x0 + dx, y]); } branch.push(L); }
-    return { layout: rows(G), legend: { a: {}, b: {}, c: {}, d: {}, O: {}, A: {} }, W, H, SA, walk, lagoon: { x: lx, y: ly }, branch }; })();
+    return { layout: rows(G), legend: { a: {}, b: {}, c: {}, d: {}, O: {}, A: {} }, W, H, SA, walk, lagoon: { x: lx, y: ly }, orchidR: 7.5, branch }; })();
 
   /* ======================= the land ======================= */
   const rnd = s => { let x = s | 0 || 1; return () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return ((x >>> 0) % 10000) / 10000; }; };
@@ -211,11 +213,13 @@ const R13_LOVE = (() => {
     // Evermore's scenery painted once (20zzm5b: the lagoon, the forest, the Heart Orchid, the amber; absent or switched off: the flat pictures below)
     const SC = typeof R13_LOVE_SCENE !== 'undefined' && R13_LOVE_SCENE ? R13_LOVE_SCENE.attach(X, { F, surfAt, orchid, amber: amberDrop, pads, start: { x: me.x, y: me.y }, wells: WL.list.map(w => [w.a, w.b]) }) : null;
     const spots = []; for (let ty = 1; ty < M.MH - 1; ty++) for (let tx = 1; tx < M.MW - 1; tx++) { if (!X.tileAt) break; const t = X.tileAt(tx, ty); if (t !== T_FLOOR && t !== T_BRIDGE && t !== T_MUD) continue;
-      const x = tx + 0.5, y = ty + 0.5; if (Math.hypot(x - me.x, y - me.y) < 7 || pads.some(p => Math.hypot(x - p.x, y - p.y) < 3) || (orchid && Math.hypot(x - orchid.x, y - orchid.y) < 7)) continue; spots.push({ x, y }); }
+      const x = tx + 0.5, y = ty + 0.5; if (Math.hypot(x - me.x, y - me.y) < 7 || pads.some(p => Math.hypot(x - p.x, y - p.y) < 3) || (orchid && Math.hypot(x - orchid.x, y - orchid.y) < 9)) continue; spots.push({ x, y }); }
     let sd = ((R13.run().run | 0) * 7919 + 29) % 2147483647 || 1; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
     const MIX = ['thornfae', 'thornfae', 'thornfae', 'thornfae', 'thornfae', 'thornfae', 'orchidmantis', 'orchidmantis', 'orchidmantis', 'orchidmantis', 'orchidmantis', 'nectardrake', 'nectardrake', 'nectardrake', 'nectardrake', 'nectardrake', 'heartstag', 'heartstag', 'heartstag', 'heartstag'];
     const made = [], all = spots.slice();
-    for (let n = 0; n < GOAL; ) { const s = spots.length ? spots.splice(Math.floor(R() * spots.length), 1)[0] : all[Math.floor(R() * all.length)]; if (!s) break; const k = Math.min(GOAL - n, 3 + Math.floor(R() * 3)), pk = 150 + made.length;
+    // (R13 XO) Xoth's checkpoint: once it has risen this run, a retry starts on the orchid's edge with the two hundred still beaten
+    const xoCk = typeof R13_XOTH !== 'undefined' && orchid && R13_XOTH.checkpoint(R13.run()); if (xoCk) { me.x = orchid.x; me.y = orchid.y + 5.6; me.vx = me.vy = 0; }
+    for (let n = 0; n < GOAL && !xoCk; ) { const s = spots.length ? spots.splice(Math.floor(R() * spots.length), 1)[0] : all[Math.floor(R() * all.length)]; if (!s) break; const k = Math.min(GOAL - n, 3 + Math.floor(R() * 3)), pk = 150 + made.length;
       for (let j = 0; j < k; j++) { const a = j / k * TAU, q = X.freeSpot(s.x + Math.cos(a) * 0.8, s.y + Math.sin(a) * 0.8, 0.4) || s, t = MIX[Math.floor(R() * MIX.length)], m = X.spawnMon(t, q.x, q.y, { pack: pk, room: 0, flank: a, rift: true });
         if (m) { m.r13 = 'love:' + (n + 1); made.push(m); } n++; }
       for (let i = spots.length - 1; i >= 0; i--) if (Math.hypot(spots[i].x - s.x, spots[i].y - s.y) < 2.4) spots.splice(i, 1); }
@@ -234,12 +238,15 @@ const R13_LOVE = (() => {
         for (let i = C.amber.length - 1; i >= 0; i--) { const a = C.amber[i]; a.t += dt; if (a.t > a.life || S.open) { C.amber.splice(i, 1); continue; } if (!me.dodge && Math.hypot(a.x - me.x, a.y - me.y) < a.r + me.r * 0.4) me.chill = Math.max(me.chill || 0, 0.3); }
         for (const L of [C.drops, C.flowers]) for (let i = L.length - 1; i >= 0; i--) { L[i].t += dt; if (L[i].t > L[i].dur + 0.4) L.splice(i, 1); }
         // two hundred down: paired flowers open along the two branches to the Heart Orchid
-        if (!S.open && killed() >= GOAL && orchid) { S.open = true; S.openT = S.t; openBranches(); self.done = true; H.setExit(orchid.x, orchid.y, 'The Heart Orchid');
-          say(X, 'Paired flowers open along the branches', 'The Heart Orchid waits in the middle of the lagoon', LP.BLUSH, 3.6); sfx(X, 'fanfare');
-          setTimeout(() => say(X, 'Xoth rises in a later update', 'For now, walk onto the Heart Orchid to clear the door', LP.HONEY_HI, 3.4), 3800); } },
+        if (!S.open && killed() >= GOAL && orchid) { S.open = true; S.openT = S.t; openBranches(); const XO = typeof R13_XOTH !== 'undefined' ? R13_XOTH : null; if (!XO) { self.done = true; H.setExit(orchid.x, orchid.y, 'The Heart Orchid'); }
+          say(X, 'Paired flowers open along the branches', 'The Heart Orchid waits in the middle of the lagoon', LP.BLUSH, 3.6); sfx(X, 'fanfare'); }
+        // (R13 XO) Xoth wakes on the first step onto the petals (20zzm5x: R13_XOTH); its fall makes the orchid's heart the way out
+        if (S.open && !S.xo && orchid && typeof R13_XOTH !== 'undefined' && Math.hypot(me.x - orchid.x, me.y - orchid.y) < F.orchidR - 0.3) { S.xo = true;
+          if (!R13_XOTH.begin(X, H, self, { cx: orchid.x, cy: orchid.y, r: F.orchidR, ck: xoCk })) { self.done = true; H.setExit(orchid.x, orchid.y, 'The Heart Orchid'); } } },
       drawGround(c) { if (SC) SC.drawGround(c); WL.draw(c); const T = X.Tz();
         // the Heart Orchid: a giant blush moth orchid on the lagoon, its petals the arena (a plain picture until its GPU model)
-        if (orchid && !(SC && SC.drawOrchid(c, S.t, S.open))) { const ox = X.sx(orchid.x), oy = X.sy(orchid.y), R0 = T * 5.6, br = 0.5 + 0.5 * Math.sin(S.t * 1.3);
+        if (orchid && !(typeof R13_XOTH !== 'undefined' && R13_XOTH.active()) && !(SC && SC.drawOrchid(c, S.t, S.open))) {   // (R13 XO: Xoth's own bed of petals while it fights)
+          const ox = X.sx(orchid.x), oy = X.sy(orchid.y), R0 = T * F.orchidR, br = 0.5 + 0.5 * Math.sin(S.t * 1.3);
           c.save(); c.translate(ox, oy); for (let i = 0; i < 5; i++) { const a = -PI / 2 + i * TAU / 5, w = i % 2 ? 0.9 : 1.1; c.save(); c.rotate(a); c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(R0 * 0.35, -R0 * 0.45 * w, R0 * 1.05, -R0 * 0.42 * w, R0 * 1.05, 0); c.bezierCurveTo(R0 * 1.05, R0 * 0.42 * w, R0 * 0.35, R0 * 0.45 * w, 0, 0); c.fillStyle = hexA(i % 2 ? LP.PETAL : LP.BLUSH, 0.32); c.fill(); c.strokeStyle = hexA(LP.FUCHSIA, 0.35); c.lineWidth = Math.max(1, T * 0.05); c.stroke(); c.restore(); }
           glowAt(c, 0, 0, R0 * 0.7, LP.FUCHSIA, 0.12 + 0.08 * br + (S.open ? 0.15 : 0)); c.fillStyle = hexA('#0A0A14', 0.85); ell(c, 0, 0, T * 0.6, T * 0.5); c.fill(); glowAt(c, 0, 0, T * 1.2, LP.HONEY_HI, S.open ? 0.35 : 0.1); c.restore(); }
         // the amber drop round a stretch of the forked bough: a great honey teardrop seen from below
@@ -258,8 +265,8 @@ const R13_LOVE = (() => {
   }
 
   /* ======================= into the rift: the door's stage, the door built ======================= */
-  const STAGE = { kind: 'puzzle', trial: true, biome: 'r13love', name: 'Love · Evermore, the Deathly Paradise', goal: 'Defeat all 200 monsters, then reach the Heart Orchid',
-    how: 'A fairy rainforest round one lagoon, a second canopy growing down from above. Gold rings are gravity wells: the blush orchid throws you up the waterfall onto the underside of the fern shelf; the east spring orchid crosses between the two crowns. Two hundred monsters; then flowers open along the branches to the Heart Orchid.',
+  const STAGE = { kind: 'puzzle', trial: true, biome: 'r13love', name: 'Love · Evermore, the Deathly Paradise', goal: 'Defeat all 200 monsters, then face Xoth on the Heart Orchid',
+    how: 'A fairy rainforest round one lagoon, a second canopy growing down from above. Gold rings are gravity wells: the blush orchid throws you up the waterfall onto the underside of the fern shelf; the east spring orchid crosses between the two crowns. Two hundred monsters; then flowers open along the branches to the Heart Orchid, where Xoth waits.',
     layout: LOVE.layout, legend: LOVE.legend, make: makeLove };
   if (R13.Rf && Array.isArray(R13.Rf.stages)) { R13.Rf.stages[2] = STAGE; R13.DOORS.love.built = true; if (Array.isArray(R13.Rf.mons)) for (const t of LOVE_MONS) if (R13.Rf.mons.indexOf(t) < 0) R13.Rf.mons.push(t); }
   return { LOVE, LP, LOVE_MONS, RULE, STAGE, makeLove };
