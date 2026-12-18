@@ -197,13 +197,16 @@ const R13_SAD = (() => {
     const made = [], all = spots.slice();
     // (v576 YG) the stone platform (world tiles: the layout's rectangle 5,23..19,35 shifted by the map's border) and Yog-Sothoth's checkpoint:
     // once it has risen this run, a retry starts at the platform with the two hundred still beaten
-    const PLAT = { x0: 6, y0: 24, x1: 21, y1: 37 }, yogCk = typeof R13_YOG !== 'undefined' && plat && R13_YOG.checkpoint(R13.run()); if (yogCk) { me.x = (PLAT.x0 + PLAT.x1) / 2; me.y = PLAT.y1 - 1.6; me.vx = me.vy = 0; }
-    for (let n = 0; n < GOAL && !yogCk; ) { const s = spots.length ? spots.splice(Math.floor(R() * spots.length), 1)[0] : all[Math.floor(R() * all.length)]; if (!s) break; const k = Math.min(GOAL - n, 3 + Math.floor(R() * 3)), pk = 150 + made.length;
+    // (R13 RM) the two hundred counted by the teleporter (20zzmr R13_ROOMS.porter): at the last kill one ring under the pet carries the
+    // party to Yog-Sothoth's room (the stone platform). A transfer still pending (a reload; a save from before the rooms) goes straight on
+    const PLAT = { x0: 6, y0: 24, x1: 21, y1: 37 }, yogCk = typeof R13_YOG !== 'undefined' && plat && R13_YOG.checkpoint(R13.run());
+    const TP = typeof R13_ROOMS !== 'undefined' && R13_ROOMS ? R13_ROOMS.porter(X, self, H, { door: 'sad', surfAt, riding: () => !!WL.S.ride, legacy: yogCk }) : null;
+    for (let n = 0; n < GOAL && !(TP && TP.pend); ) { const s = spots.length ? spots.splice(Math.floor(R() * spots.length), 1)[0] : all[Math.floor(R() * all.length)]; if (!s) break; const k = Math.min(GOAL - n, 3 + Math.floor(R() * 3)), pk = 150 + made.length;
       for (let j = 0; j < k; j++) { const a = j / k * TAU, q = X.freeSpot(s.x + Math.cos(a) * 0.8, s.y + Math.sin(a) * 0.8, 0.4) || s, t = MIX[Math.floor(R() * MIX.length)], m = X.spawnMon(t, q.x, q.y, { pack: pk, room: 0, flank: a, rift: true });
         if (m) { m.r13 = 'sad:' + (n + 1); made.push(m); } n++; }
       for (let i = spots.length - 1; i >= 0; i--) if (Math.hypot(spots[i].x - s.x, spots[i].y - s.y) < 2.4) spots.splice(i, 1); }
-    g.total = made.length;
-    const left = () => H.monstersLeft(), killed = () => Math.max(0, GOAL - left());
+    g.total = made.length; if (TP) TP.bind(made);
+    const left = () => H.monstersLeft(), killed = () => (TP ? TP.killed() : Math.max(0, GOAL - left()));
     const S = { t: 0, open: false, openT: 0, intro: false };
     // the drowned town's scenery: Mirror Lake, the clock tower, the flooded roofs, the red boat, the lamps, the rain (20zzm7b; absent or switched off: the plain pictures below)
     const SC = typeof R13_SAD_SCENE !== 'undefined' && R13_SAD_SCENE ? R13_SAD_SCENE.attach(X, { surfAt, tower: { x: F.tower.x + 1, y: F.tower.y + 1 }, boat, plat, start: { x: me.x, y: me.y }, pads, obj: H.obj }) : null;
@@ -219,10 +222,9 @@ const R13_SAD = (() => {
         if (Math.abs(g.roll.a) < 1e-4) g.roll.a = 0;
         for (let i = C.marks.length - 1; i >= 0; i--) { C.marks[i].t += dt; if (C.marks[i].t > C.marks[i].dur + 0.3) C.marks.splice(i, 1); }
         for (let i = C.rings.length - 1; i >= 0; i--) { const q = C.rings[i]; if (q.m.r13a !== q.S || q.m.dead) C.rings.splice(i, 1); }
-        if (!S.open && killed() >= GOAL && plat) { S.open = true; S.openT = S.t;
-          say(X, 'Rings of light draw inward across the water', 'The last ripple contracts into a golden pupil', SP.AMBER_HI, 3.6); sfx(X, 'fanfare');
-          // (v576 YG) Yog-Sothoth rises over the platform (20zzm9: R13_YOG); its fall opens the platform as the way out. Without it, the platform is the way out at once
-          if (!(typeof R13_YOG !== 'undefined' && R13_YOG.begin(X, H, self, PLAT))) { self.done = true; H.setExit(plat.x, plat.y, 'The stone platform'); } } },
+        // two hundred down: (R13 RM) the teleporter opens under the pet (Yog-Sothoth rises in its own room; no guardian here)
+        if (TP) { if (TP.update(dt) && !S.open) { S.open = true; S.openT = S.t; } }
+        else if (!S.open && killed() >= GOAL && plat) { S.open = true; S.openT = S.t; self.done = true; H.setExit(plat.x, plat.y, 'The stone platform'); } },
       drawGround(c) { WL.draw(c); const T = X.Tz();
         // the little red boat tied to a chimney by the pier
         if (SC) SC.drawGround(c); if (boat && !SC) { const bx = X.sx(boat.x), by = X.sy(boat.y) + Math.sin(S.t * 0.8) * T * 0.05; c.save(); c.translate(bx, by); c.beginPath(); c.moveTo(-T * 0.9, -T * 0.1); c.quadraticCurveTo(0, T * 0.45, T * 0.9, -T * 0.1); c.lineTo(T * 0.7, T * 0.1); c.quadraticCurveTo(0, T * 0.4, -T * 0.7, T * 0.1); c.closePath(); c.fillStyle = SP.RED; c.fill(); c.strokeStyle = '#4A1010'; c.lineWidth = Math.max(1, T * 0.04); c.stroke(); c.restore(); }
@@ -232,9 +234,10 @@ const R13_SAD = (() => {
         for (const q of C.marks) { const u = cl(q.t / q.dur, 0, 1), xs = X.sx(q.x), ys = X.sy(q.y); c.save(); c.fillStyle = hexA(SP.RAIN, 0.25 * (1 - u * 0.5)); ell(c, xs, ys - T * 0.3, T * 0.3, T * 0.4); c.fill(); c.strokeStyle = hexA('#FFFFFF', 0.7); c.lineWidth = Math.max(1, T * 0.05); ell(c, xs, ys, T * (1.4 - 0.4 * u), T * 0.8 * (1.4 - 0.4 * u)); c.stroke(); c.restore(); }
         // the keepers' rings: an amber band moving outward, the safe pocket by the keeper drawn as a calm disc
         for (const q of C.rings) { const s2 = q.S; if (!(s2.R > 0)) continue; const xs = X.sx(s2.x), ys = X.sy(s2.y), k = 1 - s2.R / RULE.keeper.R; c.save(); c.strokeStyle = hexA(SP.AMBER, 0.85 * k + 0.1); c.lineWidth = Math.max(2, T * RULE.keeper.band); ell(c, xs, ys, s2.R * T, s2.R * T * 0.8); c.stroke();
-          c.fillStyle = hexA(SP.AMBER_HI, 0.12); ell(c, xs, ys, RULE.keeper.safe * T, RULE.keeper.safe * T * 0.8); c.fill(); c.restore(); } },
-      drawOver(c) {},
-      goal() { return S.open ? 'Reach the stone platform' : `Monsters ${killed()}/${GOAL}`; },
+          c.fillStyle = hexA(SP.AMBER_HI, 0.12); ell(c, xs, ys, RULE.keeper.safe * T, RULE.keeper.safe * T * 0.8); c.fill(); c.restore(); }
+        if (TP) TP.drawGround(c); },
+      drawOver(c) { if (TP) TP.drawOver(c); },
+      goal() { return TP ? TP.goal() : S.open ? 'Reach the stone platform' : `Monsters ${killed()}/${GOAL}`; },
       hint() { return null; },
     };
   }

@@ -97,7 +97,7 @@ const R13_YOG = (() => {
     const m = { type: 'r13yog', boss: 'r13yog', fiend: 'r13yog', yogBoss: true, bk: { id: 'r13yog', name: 'Yog-Sothoth', title: 'The All Knowing', ai: 'r13yog', spd: 0 }, mini: false, lesser: false, bname: 'Yog-Sothoth',
       x: home.x, y: home.y, r: TUNE.r, hp, maxhp: hp, spd: 0, dmg: monDmg * TUNE.dmgK, xp: 600, color: '#4A1C78', glow: COL.gold, aggro: true, act: 'enter', actT: 0, phase: 0, cd: 9, z: 0, t: 0, flash: 0, burn: 0, burnD: 0, venom: 0, venomT: 0,
       chill: 0, freeze: 0, stun: 0, kbx: 0, kby: 0, atkCd: 0, mv: 2, hitSq: 0, ph: 0, wob: 0, face: 1, step: 0, flank: 0, still: true, landed: true, noTouch: true, foeK: 1 };
-    S = { X, H, self, mod: self && self.mod, g, me, m, A, home, monHp, monDmg, phase: 1, mode: 'intro', t: 0, bt: 0, ft: 0, introT: 0, deadT: 0, acts: [], pick: 0, idleT: 1.5, cine: true, lastG: null,
+    S = { X, H, self, mod: self && self.mod, g, me, m, A, room: !!plat.room, home, monHp, monDmg, phase: 1, mode: 'intro', t: 0, bt: 0, ft: 0, introT: 0, deadT: 0, acts: [], pick: 0, idleT: 1.5, cine: true, lastG: null,
       tent: [], fx: [], objs: [], orig: null, wit: null, cond: null, corner: { at: -1, move: null }, fin: null, ko: null, look: [0, 30],
       pose: { glow: 0.5, pupil: 0.4, rise: 0, dead: 0, cast: 0 }, want: null, stat: { hits: {}, inArea: {}, dmgIn: 0, ko: 0, koWhy: [], phaseAt: {}, witKilled: 0, executions: 0, transfers: 0, corners: [], wipe: 0 } };
     for (let i = 0; i < 12; i++) S.tent.push({ k: 0, q: null, q2: null, mode: null, glow: 0 });
@@ -428,7 +428,8 @@ const R13_YOG = (() => {
     if (t >= TUNE.death) finish(true);
   }
   function finish(won) { if (!S) return; const s = S; cleanup(); s.mode = 'over';
-    if (won) { setCheckpoint(false); try { s.self.done = true; s.H.setExit(s.A.cx, s.A.cy, 'The stone platform'); } catch (e) {} say('MIRROR LAKE IS STILL', 'Walk onto the stone platform to leave the drowned town', '#8FE0A6', 3.0); }
+    if (won) { setCheckpoint(false); if (s.room) { s.self.done = true; S = null; return; }   // (R13 RM: in its own room the way home opens by itself: 20zzmr)
+      try { s.self.done = true; s.H.setExit(s.A.cx, s.A.cy, 'The stone platform'); } catch (e) {} say('MIRROR LAKE IS STILL', 'Walk onto the stone platform to leave the drowned town', '#8FE0A6', 3.0); }
     S = null; }
   function cleanup() {
     if (!S) return; const g = S.g, m = S.m;

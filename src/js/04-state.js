@@ -233,7 +233,10 @@ function sanitize(o) {
     // v571 R13: R'lyeh's run: the die (0 none, 1..6), the doors cleared this run (letters f l s), the run's number
     if (r.r13 && typeof r.r13 === 'object') { s.rift.r13 = { run: Math.floor(num(r.r13.run, 0, 0, 99999)), die: Math.floor(num(r.r13.die, 0, 0, 6)), done: String(r.r13.done || '').replace(/[^fls]/g, '').slice(0, 3) };
       // (R13 CT) the guardians' checkpoints (the run they rose in: Fear fk, Love lk, Sadness yk) kept through a reload
-      for (const k of ['fk', 'lk', 'yk']) { const v = Math.floor(num(r.r13[k], 0, 0, 99999)); if (v && v === s.rift.r13.run) s.rift.r13[k] = v; } }
+      for (const k of ['fk', 'lk', 'yk']) { const v = Math.floor(num(r.r13[k], 0, 0, 99999)); if (v && v === s.rift.r13.run) s.rift.r13[k] = v; }
+      // (R13 RM) a transfer to a guardian's room still pending (its door, its run, the 200), the guardians' rewards paid this run (F L S), the way home (the hall's place beside the die)
+      const pd = r.r13.pend; if (pd && typeof pd === 'object' && /^(fear|love|sad)$/.test(pd.d) && Math.floor(num(pd.run, 0, 0, 99999)) === s.rift.r13.run) s.rift.r13.pend = { d: pd.d, run: s.rift.r13.run, n: Math.floor(num(pd.n, 200, 0, 999)) };
+      s.rift.r13.paid = String(r.r13.paid || '').replace(/[^FLS]/g, '').slice(0, 3); if (r.r13.back) s.rift.r13.back = 1; }
     s.rift.gaia = r.gaia ? 1 : 0;   // (R13 CT) the campaign's victory: Cthulhu defeated (recorded once, at his death)
     // v391 B2: the Belfry's Hall of Three Tides, per rift: the active gate, the crystals earned, carried and deposited (letters E W N), the door raised
     if (r.hall && typeof r.hall === 'object') { s.rift.hall = {}; const L = v => String(v || '').replace(/[^EWN]/g, '').slice(0, 3); Object.keys(r.hall).slice(0, 4).forEach(k => { const h = r.hall[k]; if (idOK(k) && h && typeof h === 'object') s.rift.hall[k] = { sel: L(h.sel).slice(0, 1), earn: L(h.earn), carry: L(h.carry).slice(0, 1), dep: L(h.dep), door: h.door ? 1 : 0 }; }); }

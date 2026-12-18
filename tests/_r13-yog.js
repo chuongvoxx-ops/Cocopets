@@ -23,18 +23,17 @@ const fs = require('fs');
     await page.screenshot({ path: `${OUT}/${n}.png`, timeout: 0 }); if (gl) await M(() => { window.__YOG_GL = 0; }); console.log('snap', n, gl ? 'gl' : '2d'); };
   const stage = async i => { await M(i => { const P = window.__pp; const w = document.getElementById('giftWrap'); if (w) w.hidden = true; if (P.arc.open) P.closeArcade(true); P.st.energy = 100; P.riftState().prog.rlyeh = i; P.openMap(); P.dun.setMapTab('rift', true); P.startRift('rlyeh', i); }, i);
     for (let k = 0; k < 600; k++) { const stt = await M(() => window.__pp.arc.state); if (stt === 'ready') break; if (errors.length) { console.log('ERR', errors.slice(0, 4)); await b.close(); process.exit(1); } await page.waitForTimeout(1000); } await M(() => window.__pp.beginPlay()); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 600000 }); await page.waitForTimeout(400); };
-  const run = (secs, hold) => M(async ([s, hold]) => { const D = window.__pp.arc.game._dbg, g0 = D.g.t, t0 = performance.now(); while (D.g.t - g0 < s && performance.now() - t0 < s * 20000) { await new Promise(r => requestAnimationFrame(r)); if (D.me && !D.me.dead) { D.me.hp = D.ST.hp; if (hold) { D.me.x = hold[0]; D.me.y = hold[1]; D.me.vx = D.me.vy = 0; } } } }, [secs, hold || null]);
+  const run = (secs, hold) => M(async ([s, hold]) => { const D = window.__pp.arc.game._dbg, g0 = D.g.t, t0 = performance.now(); while (window.__pp.arc.state === 'play' && D.g.t - g0 < s && performance.now() - t0 < s * 20000) { await new Promise(r => requestAnimationFrame(r)); if (D.me && !D.me.dead) { D.me.hp = D.ST.hp; if (hold) { D.me.x = hold[0]; D.me.y = hold[1]; D.me.vx = D.me.vy = 0; } } } }, [secs, hold || null]);
   const Y = () => M(() => { const S = window.R13_YOG.S; if (!S) return null; return { mode: S.mode, phase: S.phase, pct: +(S.m.hp / S.m.maxhp * 100).toFixed(2), acts: S.acts.map(a => a.kind), m: { x: +S.m.x.toFixed(2), y: +S.m.y.toFixed(2) }, A: S.A,
     wit: S.wit ? { made: S.wit.made, list: S.wit.list.length, alive: S.wit.list.filter(q => !q.dead).length, killed: S.wit.killed, timerOn: S.wit.timerOn, left: +S.wit.left.toFixed(1), done: S.wit.done, exec: !!S.wit.exec, frozen: S.wit.list.filter(q => !q.dead && q.yogFrozen).length } : null,
     cond: S.cond ? { left: +S.cond.left.toFixed(1), done: S.cond.done, marks: S.cond.marks.map(k => k.kind + ':' + (k.on ? 'on' : '-')), res: S.cond.res } : null,
     fin: S.fin ? { left: +S.fin.left.toFixed(1), done: !!S.fin.done } : null, corner: S.corner.at, stat: S.stat, gpu: window.R13_YOG_GL.info() }; });
   const hit = f => M(f => { const D = window.__pp.arc.game._dbg, S = window.R13_YOG.S; window.R13_YOG.test.setFrac(f); D.hitMon(S.m, S.m.maxhp * 0.02); }, f);
   const res = {};
-  await stage(3); await run(0.8);
-  res.start = await M(() => { const D = window.__pp.arc.game._dbg; const Ym = (D.M.marks.Y || [])[0]; return { mons: D.mons.filter(m => !m.dead).length + (D.g.reserve || []).length, goal: D.RIFT.goal(), Y: Ym ? { x: Ym.x, y: Ym.y } : null, tile: Ym ? [0, 1, 2].map(k => D.tileAt ? 0 : 0) : null }; });
-  // the two hundred beaten: rings of light draw in, Yog-Sothoth rises
-  await M(() => { const D = window.__pp.arc.game._dbg, Ym = D.M.marks.Y[0]; D.me.x = Ym.x; D.me.y = Ym.y + 4; for (const m of D.mons.concat(D.g.reserve || [])) { if (!m.dead && !m.boss) { m.hp = 0; m.dead = true; } } if (D.g.reserve) D.g.reserve.length = 0; });
-  await run(0.4); res.began = await Y(); if (!res.began) { console.log('NO BOSS', JSON.stringify(res)); console.log('errors', errors); await b.close(); process.exit(1); }
+  // (R13 RM) its own room (stage 7): the square platform alone at Mirror Lake; Yog-Sothoth rises once the floor, the camera and the controls are ready
+  await stage(7); await run(0.3);
+  res.start = await M(() => { const D = window.__pp.arc.game._dbg; const Ym = (D.M.marks.Y || [])[0]; return { mons: D.mons.filter(m => !m.dead && !m.boss).length + (D.g.reserve || []).length, goal: D.RIFT.goal(), Y: Ym ? { x: Ym.x, y: Ym.y } : null }; });
+  await run(1.6); res.began = await Y(); if (!res.began) { console.log('NO BOSS', JSON.stringify(res)); console.log('errors', errors); await b.close(); process.exit(1); }
   const A0 = res.began.A, hold = [A0.cx + 1.5, A0.y1 - 2.5];
   await run(2.4, hold); await snap('y01-rising'); await run(2.0, hold); await snap('y02-risen'); await run(2.0, hold);
   res.p1 = await Y(); await M(() => window.R13_YOG.test.noAI(true)); await run(0.5, hold); await snap('y03-phase1');
@@ -63,13 +62,14 @@ const fs = require('fs');
   // Phase V: End of All Creation; its death cancels the cast
   await hit(0.095); await run(0.6, hold); res.p5 = await Y(); await M(() => window.R13_YOG.test.noAI(false)); await run(3, hold); await snap('y5-cast'); res.p5b = await Y();
   await M(() => { const D = window.__pp.arc.game._dbg, S = window.R13_YOG.S; window.R13_YOG.test.setFrac(0.005); D.hitMon(S.m, S.m.maxhp * 0.1); }); await run(1.6, hold); await snap('y6-falling'); await run(4.5, hold); await snap('y6-fallen');
-  res.end = await M(() => { const D = window.__pp.arc.game._dbg; return { S: !!window.R13_YOG.S, done: D.RIFT.done, exit: D.RIFT.exit ? { x: D.RIFT.exit.x, y: D.RIFT.exit.y, label: D.RIFT.exit.label } : null, goal: D.RIFT.goal(), over: !!D.g.over, wits: D.mons.filter(m => !m.dead && m.yogWit).length, ck: window.__pp.riftState().r13.yk }; });
-  // the checkpoint: a fresh attempt starts at the platform with it rising (set again as if it had risen and the party fell)
-  await M(() => { window.__pp.riftState().r13.yk = window.__pp.riftState().r13.run; }); await stage(3); await run(1.0);
+  for (let k = 0; k < 120 && (await M(() => window.__pp.arc.state)) === 'play'; k++) await page.waitForTimeout(500);
+  res.end = await M(() => ({ S: !!window.R13_YOG.S, state: window.__pp.arc.state, done: window.__pp.riftState().r13.done, paid: window.__pp.riftState().r13.paid, ck: window.__pp.riftState().r13.yk || null, panel: (document.getElementById('arcPanel').innerText || '').slice(0, 80) }));
+  // a fresh attempt in the room (the door not cleared): it rises again
+  await M(() => { window.__pp.riftState().r13.done = ''; }); await stage(7); await run(1.8);
   res.retry = await M(() => { const D = window.__pp.arc.game._dbg, S = window.R13_YOG.S; return { boss: !!S, mode: S && S.mode, phase: S && S.phase, pct: S && Math.round(S.m.hp / S.m.maxhp * 100), mons: D.mons.filter(m => !m.dead && !m.boss).length, wit: S && !!S.wit, cond: S && !!S.cond, me: [+D.me.x.toFixed(1), +D.me.y.toFixed(1)] }; });
   await run(5.5); await snap('y7-retry');
   // End of All Creation completed: the run ends (whatever the pet does)
   await M(() => { const D = window.__pp.arc.game._dbg, S = window.R13_YOG.S; S.phase = 4; S.m.hp = S.m.maxhp * 0.2; window.R13_YOG.test.setFrac(0.095); D.hitMon(S.m, 1); }); await run(0.5); res.p5r = await Y();
-  await M(() => { const D = window.__pp.arc.game._dbg; D.me.x = 3; D.me.y = 56; D.me.inv = 99; window.R13_YOG.test.finLeft(0.3); }); await run(0.8); res.wipe = await M(() => { const D = window.__pp.arc.game._dbg, S = window.R13_YOG.S; return { stat: S && S.stat.wipe, over: !!D.g.over, dead: !!D.me.dead }; }); await snap('y8-end');
+  await M(() => { const D = window.__pp.arc.game._dbg, S = window.R13_YOG.S; D.me.x = S.A.x0 + 0.6; D.me.y = S.A.y1 - 0.6; D.me.inv = 99; window.R13_YOG.test.finLeft(0.3); }); await run(0.8); res.wipe = await M(() => { const D = window.__pp.arc.game._dbg, S = window.R13_YOG.S; return { stat: S && S.stat.wipe, over: !!D.g.over, dead: !!D.me.dead }; }); await snap('y8-end');
   console.log(JSON.stringify(res, null, 0)); console.log('errors', errors.length, errors.slice(0, 8)); await b.close(); process.exit(errors.length ? 1 : 0);
 })();

@@ -90,7 +90,7 @@ const R13_XOTH = (() => {
       x: C.x, y: C.y, r: TUNE.pearlR, hp, maxhp: hp, spd: 0, dmg: monDmg * TUNE.dmgK, xp: 600, color: '#141018', glow: '#000000', aggro: true, act: 'enter', actT: 0, phase: 0, cd: 9, z: 0, t: 0, flash: 0, burn: 0, burnD: 0, venom: 0, venomT: 0,
       chill: 0, freeze: 0, stun: 0, kbx: 0, kby: 0, atkCd: 0, mv: 2, hitSq: 0, ph: 0, wob: 0, face: 1, step: 0, flank: 0, still: true, landed: true, noTouch: true, foeK: 1 };
     m.guardFn = () => guardK(m);
-    S = { X, H, self, mod: self && self.mod, g, me, m, C, barHP, monHp, monDmg, phase: 1, mode: 'intro', t: 0, bt: 0, ft: 0, introT: 0, deadT: 0, sceneT: 0, acts: [], pick: 0, idleT: 1.5, ck: !!a.ck,
+    S = { X, H, self, mod: self && self.mod, g, me, m, C, room: !!a.room, barHP, monHp, monDmg, phase: 1, mode: 'intro', t: 0, bt: 0, ft: 0, introT: 0, deadT: 0, sceneT: 0, acts: [], pick: 0, idleT: 1.5, ck: !!a.ck,
       tent: [], fx: [], objs: [], parts: [], orig: null, cine: true, lastG: null, flower: 0, flip: null, exposeT: 0, close: 0, hbT: 1.2, callT: 4, lastHp: hp,
       comp: { x: C.x - 3.5, y: C.y + 4, state: ck(a) ? 'bead' : 'run', a: 1, face: 1 }, motes: [],
       pose: { t: 0, rise: 0, dead: 0, flash: 0, eye: 0, look: null, crack: 0, beat: 0, beatU: -1, ribOpen: [0, 0, 0, 0], ribYaw: 0, wing: 0, glow: 0, tent: [], thread: null, beads: 0, comp: 0, shell: 0, flower: 0 },
@@ -420,7 +420,8 @@ const R13_XOTH = (() => {
   function skipScene() { if (!S) return; if (S.mode === 'dead') { S.deadT = TUNE.fall; S.mode = 'scene'; S.sceneT = 0; } finish(true); }
   // the fight over (won): every hold and hook handed back; the heart of the orchid is the way out
   function finish(won) { if (!S) return; const s = S; cleanup(); s.mode = 'over';
-    if (won) { setCheckpoint(false); try { s.self.done = true; s.H.setExit(s.C.x, s.C.y + 0.4, 'The Heart Orchid'); } catch (e) {} try { s.X.banner('THE HEART ORCHID IS STILL', 'Walk into the heart of the flower to leave Evermore', '#8FE0A6', 3.0, true); } catch (e) {} }
+    if (won) { setCheckpoint(false); if (s.room) { s.self.done = true; S = null; return; }   // (R13 RM: in its own room the way home opens by itself: 20zzmr)
+      try { s.self.done = true; s.H.setExit(s.C.x, s.C.y + 0.4, 'The Heart Orchid'); } catch (e) {} try { s.X.banner('THE HEART ORCHID IS STILL', 'Walk into the heart of the flower to leave Evermore', '#8FE0A6', 3.0, true); } catch (e) {} }
     S = null; }
   function cleanup() {
     if (!S) return; const g = S.g, m = S.m, me = S.me;

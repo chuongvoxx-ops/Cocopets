@@ -39,8 +39,8 @@ const path = require('path'), fs = require('fs');
   // along the awning onto the wall
   await M(() => { const D = window.__pp.arc.game._dbg; D.me.x = 34; D.me.y = 9; }); await run(1.5); await snap('fear-wall');
   res.wall = await M(() => { const D = window.__pp.arc.game._dbg; return { roll: +D.g.roll.a.toFixed(3) }; });
-  // kill everything: the guardian's rest wakes
+  // kill everything: (R13 RM) the teleporter opens under the pet (Azathoth waits in its own room: tests/_r13-rooms.js); no guardian on the map
   await M(() => { const D = window.__pp.arc.game._dbg; D.me.x = 9.5; D.me.y = 51.5; for (const m of D.mons.concat(D.g.reserve || [])) { if (!m.dead && !m.boss) { m.hp = 0; m.dead = true; } } D.g.reserve.length = 0; });
-  await run(1.5); res.after = await M(() => { const D = window.__pp.arc.game._dbg; return { goal: D.RIFT.goal(), done: D.RIFT.done, roll: D.g.roll.a }; }); await snap('fear-woke');
+  await run(1.5); res.after = await M(() => { const D = window.__pp.arc.game._dbg; return { goal: D.RIFT.goal(), done: D.RIFT.done, roll: D.g.roll.a }; }); res.after.noBoss = await M(() => !window.R13_AZA.S); await snap('fear-teleporter');
   console.log(JSON.stringify(res)); console.log('errors', errors.length, errors.slice(0, 6)); await b.close(); process.exit(errors.length ? 1 : 0);
 })();

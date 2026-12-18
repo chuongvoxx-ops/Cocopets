@@ -1,4 +1,4 @@
-// (v573 AZ) Rift 13 · Fear's guardian: Azathoth, The Eternal Chaos. Reaches the boss (the 200 beaten), screenshots the rise, every attack's
+// (v573 AZ) Rift 13 · Fear's guardian: Azathoth, The Eternal Chaos. (R13 RM) In its own room (stage 5: it rises by itself), screenshots the rise, every attack's
 // warning, each of the five phases (health forced), the bound pair and a binding, the spring's hundred, the fall and the exit, the
 // checkpoint on a retry; checks the phase rules (the shield, the link, the spring once, its healing cap) and that no page error occurs.
 // HTML=/tmp/boss.html OUT=/tmp/aza node tests/_r13-azathoth.js   (GL=1: the GPU pictures on SwiftShader)
@@ -22,14 +22,13 @@ const fs = require('fs');
   const stage = async i => { await M(i => { const P = window.__pp; const w = document.getElementById('giftWrap'); if (w) w.hidden = true; if (P.arc.open) P.closeArcade(true); P.st.energy = 100; P.riftState().prog.rlyeh = i; P.openMap(); P.dun.setMapTab('rift', true); P.startRift('rlyeh', i); }, i);
     for (let k = 0; k < 600; k++) { const stt = await M(() => window.__pp.arc.state); if (stt === 'ready') break; if (errors.length) { console.log('ERR', errors.slice(0, 4)); await b.close(); process.exit(1); } await page.waitForTimeout(1000); } await M(() => window.__pp.beginPlay()); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 600000 }); await page.waitForTimeout(400); };
   // game seconds (the pet's health topped up; o.hold: the pet held at a place)
-  const run = (secs, hold) => M(async ([s, hold]) => { const D = window.__pp.arc.game._dbg, g0 = D.g.t, t0 = performance.now(); while (D.g.t - g0 < s && performance.now() - t0 < s * 20000) { await new Promise(r => requestAnimationFrame(r)); if (D.me && !D.me.dead) { D.me.hp = D.ST.hp; if (hold) { D.me.x = hold[0]; D.me.y = hold[1]; D.me.vx = D.me.vy = 0; } } } }, [secs, hold || null]);
+  const run = (secs, hold) => M(async ([s, hold]) => { const D = window.__pp.arc.game._dbg, g0 = D.g.t, t0 = performance.now(); while (window.__pp.arc.state === 'play' && D.g.t - g0 < s && performance.now() - t0 < s * 20000) { await new Promise(r => requestAnimationFrame(r)); if (D.me && !D.me.dead) { D.me.hp = D.ST.hp; if (hold) { D.me.x = hold[0]; D.me.y = hold[1]; D.me.vx = D.me.vy = 0; } } } }, [secs, hold || null]);
   const A = () => M(() => { const S = window.R13_AZA.S; if (!S) return null; return { mode: S.mode, phase: S.phase, bars: Math.ceil(S.m.hp / S.barHP - 1e-9), shield: !!S.shieldOn, acts: S.acts.map(a => a.kind), deb: S.deb.map(d => d.id + ':' + Math.round(d.left)), pair: S.pair ? { linked: S.pair.linked, broken: S.pair.broken, done: S.pair.done, hp: S.pair.list.map(p => Math.round(p.m.hp / p.m.maxhp * 100)), bound: S.pair.list.map(p => !!p.bound) } : null, spring: S.spring ? { made: S.spring.made, alive: S.spring.alive, dry: S.spring.dry } : null, C: S.C, m: { x: S.m.x, y: S.m.y }, gpu: window.R13_AZA_GL.info() }; });
   const res = {};
-  await stage(1); await run(0.8);
-  res.start = await M(() => { const D = window.__pp.arc.game._dbg; return { mons: D.mons.filter(m => !m.dead).length + (D.g.reserve || []).length, goal: D.RIFT.goal() }; });
-  // the two hundred beaten: the lanterns pull to the sea, Azathoth rises
-  await M(() => { const D = window.__pp.arc.game._dbg, G = D.M.marks.G[0]; D.me.x = G.x - 2; D.me.y = G.y + 3.5; for (const m of D.mons.concat(D.g.reserve || [])) { if (!m.dead && !m.boss) { m.hp = 0; m.dead = true; } } D.g.reserve.length = 0; });
-  await run(0.4); res.began = await A(); if (!res.began) { console.log('NO BOSS', JSON.stringify(res)); console.log('errors', errors); await b.close(); process.exit(1); }
+  // (R13 RM) its own room: the arena alone (no monsters of the map), Azathoth rising once the floor, the camera and the controls are ready
+  await stage(5); await run(0.3);
+  res.start = await M(() => { const D = window.__pp.arc.game._dbg; return { mons: D.mons.filter(m => !m.dead && !m.boss).length + (D.g.reserve || []).length, goal: D.RIFT.goal() }; });
+  await run(1.6); res.began = await A(); if (!res.began) { console.log('NO BOSS', JSON.stringify(res)); console.log('errors', errors); await b.close(); process.exit(1); }
   const C = res.began.C, hold = [C.x + 1.2, C.y + 3.2];
   await run(1.6, hold); await snap('a01-rising'); await run(2.6, hold); await snap('a02-risen'); await run(1.8, hold);
   res.p1 = await A(); await M(() => window.R13_AZA.test.noAI(true)); await run(0.5, hold); await snap('a03-phase1');
@@ -73,9 +72,11 @@ const fs = require('fs');
   await M(() => { const D = window.__pp.arc.game._dbg, S = window.R13_AZA.S; window.R13_AZA.test.setBars(31); D.hitMon(S.m, S.barHP * 2); window.R13_AZA.test.noAI(false); }); await run(3, hold); res.p5 = await A(); await snap('a5-chaos'); await run(2.5, hold); await snap('a5-chaos-b');
   // the fall, and the way out
   await M(() => { const D = window.__pp.arc.game._dbg, S = window.R13_AZA.S; window.R13_AZA.test.setBars(1); D.hitMon(S.m, S.barHP * 3); }); await run(1.6, hold); await snap('a6-falling'); await run(4.5, hold); await snap('a6-fallen');
-  res.end = await M(() => { const D = window.__pp.arc.game._dbg; return { S: !!window.R13_AZA.S, done: D.RIFT.done, exit: D.RIFT.exit ? { x: D.RIFT.exit.x, y: D.RIFT.exit.y, label: D.RIFT.exit.label } : null, goal: D.RIFT.goal(), mv: D.g.mvMods || null, ck: window.__pp.riftState().r13.fk }; });
-  // the checkpoint: a fresh attempt starts at the cliff with the boss rising (set again as if it had risen and the party fell)
-  await M(() => { window.__pp.riftState().r13.fk = window.__pp.riftState().r13.run; }); await stage(1); await run(1.0);
+  // (R13 RM) the way home opens by itself: the stage won, the clear saved
+  for (let k = 0; k < 120 && (await M(() => window.__pp.arc.state)) === 'play'; k++) await page.waitForTimeout(500);
+  res.end = await M(() => ({ S: !!window.R13_AZA.S, state: window.__pp.arc.state, done: window.__pp.riftState().r13.done, paid: window.__pp.riftState().r13.paid, ck: window.__pp.riftState().r13.fk || null, panel: (document.getElementById('arcPanel').innerText || '').slice(0, 80) }));
+  // a fresh attempt in the room (the door not cleared): the boss rising again
+  await M(() => { window.__pp.riftState().r13.done = ''; }); await stage(5); await run(1.8);
   res.retry = await M(() => { const D = window.__pp.arc.game._dbg, S = window.R13_AZA.S; return { boss: !!S, mode: S && S.mode, mons: D.mons.filter(m => !m.dead && !m.boss).length, me: [+D.me.x.toFixed(1), +D.me.y.toFixed(1)] }; });
   await run(4.5); await snap('a7-retry');
   console.log(JSON.stringify(res, null, 0)); console.log('errors', errors.length, errors.slice(0, 8)); await b.close(); process.exit(errors.length ? 1 : 0);

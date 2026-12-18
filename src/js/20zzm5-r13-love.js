@@ -217,14 +217,16 @@ const R13_LOVE = (() => {
     let sd = ((R13.run().run | 0) * 7919 + 29) % 2147483647 || 1; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
     const MIX = ['thornfae', 'thornfae', 'thornfae', 'thornfae', 'thornfae', 'thornfae', 'orchidmantis', 'orchidmantis', 'orchidmantis', 'orchidmantis', 'orchidmantis', 'nectardrake', 'nectardrake', 'nectardrake', 'nectardrake', 'nectardrake', 'heartstag', 'heartstag', 'heartstag', 'heartstag'];
     const made = [], all = spots.slice();
-    // (R13 XO) Xoth's checkpoint: once it has risen this run, a retry starts on the orchid's edge with the two hundred still beaten
-    const xoCk = typeof R13_XOTH !== 'undefined' && orchid && R13_XOTH.checkpoint(R13.run()); if (xoCk) { me.x = orchid.x; me.y = orchid.y + 5.6; me.vx = me.vy = 0; }
-    for (let n = 0; n < GOAL && !xoCk; ) { const s = spots.length ? spots.splice(Math.floor(R() * spots.length), 1)[0] : all[Math.floor(R() * all.length)]; if (!s) break; const k = Math.min(GOAL - n, 3 + Math.floor(R() * 3)), pk = 150 + made.length;
+    // (R13 RM) the two hundred counted by the teleporter (20zzmr R13_ROOMS.porter): at the last kill one ring under the pet carries the
+    // party to Xoth's room (the Heart Orchid). A transfer still pending (a reload; a save from before the rooms) goes straight on
+    const xoCk = typeof R13_XOTH !== 'undefined' && orchid && R13_XOTH.checkpoint(R13.run());
+    const TP = typeof R13_ROOMS !== 'undefined' && R13_ROOMS ? R13_ROOMS.porter(X, self, H, { door: 'love', surfAt, riding: () => !!WL.S.ride, legacy: xoCk }) : null;
+    for (let n = 0; n < GOAL && !(TP && TP.pend); ) { const s = spots.length ? spots.splice(Math.floor(R() * spots.length), 1)[0] : all[Math.floor(R() * all.length)]; if (!s) break; const k = Math.min(GOAL - n, 3 + Math.floor(R() * 3)), pk = 150 + made.length;
       for (let j = 0; j < k; j++) { const a = j / k * TAU, q = X.freeSpot(s.x + Math.cos(a) * 0.8, s.y + Math.sin(a) * 0.8, 0.4) || s, t = MIX[Math.floor(R() * MIX.length)], m = X.spawnMon(t, q.x, q.y, { pack: pk, room: 0, flank: a, rift: true });
         if (m) { m.r13 = 'love:' + (n + 1); made.push(m); } n++; }
       for (let i = spots.length - 1; i >= 0; i--) if (Math.hypot(spots[i].x - s.x, spots[i].y - s.y) < 2.4) spots.splice(i, 1); }
-    g.total = made.length;
-    const left = () => H.monstersLeft(), killed = () => Math.max(0, GOAL - left());
+    g.total = made.length; if (TP) TP.bind(made);
+    const left = () => H.monstersLeft(), killed = () => (TP ? TP.killed() : Math.max(0, GOAL - left()));
     const S = { t: 0, open: false, openT: 0, intro: false };
     setTimeout(() => { if (!S.intro) { S.intro = true; say(X, 'Love · Evermore', 'The forest opens as you approach', LP.BLUSH, 3.2); } }, 700);
     function openBranches() { for (const L of F.branch) for (const [tx, ty] of L) { try { X.setTile(tx + 1, ty + 1, T_BRIDGE); } catch (e) {} } }
@@ -238,13 +240,10 @@ const R13_LOVE = (() => {
         // the hazards' own marks: the amber patches slow (none on a pad), the drops and closing flowers run out
         for (let i = C.amber.length - 1; i >= 0; i--) { const a = C.amber[i]; a.t += dt; if (a.t > a.life || S.open) { C.amber.splice(i, 1); continue; } if (!me.dodge && Math.hypot(a.x - me.x, a.y - me.y) < a.r + me.r * 0.4) me.chill = Math.max(me.chill || 0, 0.3); }
         for (const L of [C.drops, C.flowers]) for (let i = L.length - 1; i >= 0; i--) { L[i].t += dt; if (L[i].t > L[i].dur + 0.4) L.splice(i, 1); }
-        // two hundred down: paired flowers open along the two branches to the Heart Orchid
-        if (!S.open && killed() >= GOAL && orchid) { S.open = true; S.openT = S.t; openBranches(); const XO = typeof R13_XOTH !== 'undefined' ? R13_XOTH : null; if (!XO) { self.done = true; H.setExit(orchid.x, orchid.y, 'The Heart Orchid'); }
-          say(X, 'Paired flowers open along the branches', 'The Heart Orchid waits in the middle of the lagoon', LP.BLUSH, 3.6); sfx(X, 'fanfare'); }
-        // (R13 XO) Xoth wakes on the first step onto the petals (20zzm5x: R13_XOTH); its fall makes the orchid's heart the way out
-        if (S.open && !S.xo && orchid && typeof R13_XOTH !== 'undefined' && Math.hypot(me.x - orchid.x, me.y - orchid.y) < F.orchidR - 0.3) { S.xo = true;
-          if (!R13_XOTH.begin(X, H, self, { cx: orchid.x, cy: orchid.y, r: F.orchidR, ck: xoCk })) { self.done = true; H.setExit(orchid.x, orchid.y, 'The Heart Orchid'); } } },
-      drawGround(c) { if (SC) SC.drawGround(c); WL.draw(c); const T = X.Tz();
+        // two hundred down: (R13 RM) the teleporter opens under the pet (Xoth waits on the Heart Orchid in its own room; no guardian here)
+        if (TP) { if (TP.update(dt) && !S.open) { S.open = true; S.openT = S.t; } }
+        else if (!S.open && killed() >= GOAL && orchid) { S.open = true; S.openT = S.t; openBranches(); self.done = true; H.setExit(orchid.x, orchid.y, 'The Heart Orchid'); } },
+      drawGround(c) { if (SC) SC.drawGround(c); WL.draw(c); if (TP) TP.drawGround(c); const T = X.Tz();
         // the Heart Orchid: a giant blush moth orchid on the lagoon, its petals the arena (a plain picture until its GPU model)
         if (orchid && !(typeof R13_XOTH !== 'undefined' && R13_XOTH.active()) && !(SC && SC.drawOrchid(c, S.t, S.open))) {   // (R13 XO: Xoth's own bed of petals while it fights)
           const ox = X.sx(orchid.x), oy = X.sy(orchid.y), R0 = T * F.orchidR, br = 0.5 + 0.5 * Math.sin(S.t * 1.3);
@@ -259,8 +258,8 @@ const R13_LOVE = (() => {
         for (const f of C.flowers) { const u = cl(f.t / f.dur, 0, 1), xs = X.sx(f.x), ys = X.sy(f.y), shut = f.t > f.dur ? cl((f.t - f.dur) / 0.25, 0, 1) : 0; c.save(); c.translate(xs, ys); c.scale(1, 0.82);
           for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + u * 0.4, L = f.r * T * (1 - shut * 0.8); c.save(); c.rotate(a); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(L * 0.5, -L * 0.32, L, -L * 0.05); c.quadraticCurveTo(L * 0.7, L * 0.12, 0, 0); c.fillStyle = hexA(i % 2 ? LP.WHITE : LP.PETAL, 0.38 + 0.3 * u); c.fill(); c.restore(); }
           c.strokeStyle = hexA(LP.FUCHSIA, 0.9); c.lineWidth = Math.max(1.2, T * 0.06); c.beginPath(); c.arc(0, 0, f.r * T * (1.25 - 0.25 * u), 0, TAU); c.stroke(); c.restore(); } },
-      drawOver(c) {},
-      goal() { return S.open ? 'Reach the Heart Orchid' : `Monsters ${killed()}/${GOAL}`; },
+      drawOver(c) { if (TP) TP.drawOver(c); },
+      goal() { return TP ? TP.goal() : S.open ? 'Reach the Heart Orchid' : `Monsters ${killed()}/${GOAL}`; },
       hint() { return null; },
     };
   }

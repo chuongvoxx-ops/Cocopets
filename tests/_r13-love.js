@@ -1,4 +1,4 @@
-// (v573 R13L) Rift 13's Love door: the map, its 200 monsters, their tells, the waterfall well, the trunk, the branches opening at 200
+// (v573 R13L) Rift 13's Love door: the map, its 200 monsters, their tells, the waterfall well, the trunk; at 200 (R13 RM) the teleporter to Xoth's room (no guardian on the map)
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path'), fs = require('fs');
 (async () => {
@@ -29,6 +29,6 @@ const path = require('path'), fs = require('fs');
   await M(() => { const D = window.__pp.arc.game._dbg; D.me.x = 7; D.me.y = 22; }); await run(1.5); await snap('love-trunk');
   res.trunk = await M(() => +window.__pp.arc.game._dbg.g.roll.a.toFixed(3));
   await M(() => { const D = window.__pp.arc.game._dbg; D.me.x = 30; D.me.y = 45; for (const m of D.mons.concat(D.g.reserve || [])) { if (!m.dead && !m.boss) { m.hp = 0; m.dead = true; } } D.g.reserve.length = 0; });
-  await run(1.5); res.after = await M(() => { const D = window.__pp.arc.game._dbg, O = D.M.marks.O[0]; return { goal: D.RIFT.goal(), done: D.RIFT.done, branchTile: D.RIFT && D.M ? [42, 30].map(() => 0) : 0 }; }); await snap('love-open');
+  await run(1.5); res.after = await M(() => { const D = window.__pp.arc.game._dbg, O = D.M.marks.O[0]; return { goal: D.RIFT.goal(), done: D.RIFT.done, branchTile: D.RIFT && D.M ? [42, 30].map(() => 0) : 0 }; }); res.after.noBoss = await M(() => !window.R13_XOTH.S); await snap('love-teleporter');
   console.log(JSON.stringify(res)); console.log('errors', errors.length, errors.slice(0, 6)); await b.close(); process.exit(errors.length ? 1 : 0);
 })();

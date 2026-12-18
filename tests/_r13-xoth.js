@@ -23,16 +23,13 @@ const fs = require('fs');
   const stage = async i => { await M(i => { const P = window.__pp; const w = document.getElementById('giftWrap'); if (w) w.hidden = true; if (P.arc.open) P.closeArcade(true); P.st.energy = 100; P.riftState().prog.rlyeh = i; P.openMap(); P.dun.setMapTab('rift', true); P.startRift('rlyeh', i); }, i);
     for (let k = 0; k < 600; k++) { const stt = await M(() => window.__pp.arc.state); if (stt === 'ready') break; if (errors.length) { console.log('ERR', errors.slice(0, 4)); await b.close(); process.exit(1); } await page.waitForTimeout(1000); } await M(() => window.__pp.beginPlay()); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 600000 }); await page.waitForTimeout(400); };
   // game seconds (the pet's health topped up; hold: the pet held at a place)
-  const run = (secs, hold) => M(async ([s, hold]) => { const D = window.__pp.arc.game._dbg, g0 = D.g.t, t0 = performance.now(); while (D.g.t - g0 < s && performance.now() - t0 < s * 20000) { await new Promise(r => requestAnimationFrame(r)); if (D.me && !D.me.dead) { D.me.hp = D.ST.hp; if (hold && !D.me.ride) { D.me.x = hold[0]; D.me.y = hold[1]; D.me.vx = D.me.vy = 0; } } } }, [secs, hold || null]);
+  const run = (secs, hold) => M(async ([s, hold]) => { const D = window.__pp.arc.game._dbg, g0 = D.g.t, t0 = performance.now(); while (window.__pp.arc.state === 'play' && D.g.t - g0 < s && performance.now() - t0 < s * 20000) { await new Promise(r => requestAnimationFrame(r)); if (D.me && !D.me.dead) { D.me.hp = D.ST.hp; if (hold && !D.me.ride) { D.me.x = hold[0]; D.me.y = hold[1]; D.me.vx = D.me.vy = 0; } } } }, [secs, hold || null]);
   const A = () => M(() => { const S = window.R13_XOTH.S, D = window.__pp.arc.game._dbg; if (!S) return null; return { mode: S.mode, phase: S.phase, bars: Math.ceil(S.m.hp / S.barHP - 1e-9), flower: S.flower, flip: !!S.flip, roll: +D.g.roll.a.toFixed(3), exposed: +S.exposeT.toFixed(1), acts: S.acts.map(a => a.kind), C: S.C, comp: S.comp.state, parts: S.parts.length, gpu: window.R13_XOTH_GL.info() }; });
   const res = {};
-  await stage(2); await run(0.8);
-  res.start = await M(() => { const D = window.__pp.arc.game._dbg; return { mons: D.mons.filter(m => !m.dead).length + (D.g.reserve || []).length, goal: D.RIFT.goal(), name: D.F && D.F.name }; });
-  // the two hundred beaten: paired flowers open; a step onto the petals wakes Xoth
-  await M(() => { const D = window.__pp.arc.game._dbg; for (const m of D.mons.concat(D.g.reserve || [])) { if (!m.dead && !m.boss) { m.hp = 0; m.dead = true; } } D.g.reserve.length = 0; });
-  await run(0.6); res.open = await M(() => window.__pp.arc.game._dbg.RIFT.goal());
-  await M(() => { const D = window.__pp.arc.game._dbg, O = D.M.marks.O[0]; D.me.x = O.x + 0.5; D.me.y = O.y + 5.2; });
-  await run(0.4); res.began = await A(); if (!res.began) { console.log('NO BOSS', JSON.stringify(res)); console.log('errors', errors); await b.close(); process.exit(1); }
+  // (R13 RM) its own room (stage 6): the Heart Orchid alone in the lagoon; Xoth wakes once the floor, the camera and the controls are ready
+  await stage(6); await run(0.3);
+  res.start = await M(() => { const D = window.__pp.arc.game._dbg; return { mons: D.mons.filter(m => !m.dead && !m.boss).length + (D.g.reserve || []).length, goal: D.RIFT.goal(), name: D.F && D.F.name }; });
+  await run(1.6); res.began = await A(); if (!res.began) { console.log('NO BOSS', JSON.stringify(res)); console.log('errors', errors); await b.close(); process.exit(1); }
   const C = res.began.C, hold = [C.x + 1.0, C.y + 4.6];
   await run(1.2, hold); await snap('x01-companion'); await run(2.4, hold); await snap('x02-sealed'); await run(1.6, hold); await snap('x03-rising'); await run(2.0, hold);
   res.p1 = await A(); await M(() => window.R13_XOTH.test.noAI(true)); await run(0.5, hold); await snap('x04-phase1');
@@ -66,13 +63,15 @@ const fs = require('fs');
   await M(() => { const D = window.__pp.arc.game._dbg, S = window.R13_XOTH.S; window.R13_XOTH.test.setBars(1); D.hitMon(S.m, S.barHP * 3, { noCrit: true }); }); await run(0.3);
   res.fallen = await M(() => ({ done: window.__pp.riftState().r13.done, lk: window.__pp.riftState().r13.lk || null, S: window.R13_XOTH.S && window.R13_XOTH.S.mode }));
   await run(1.6); await snap('x5-falling'); await run(2.0); await snap('x5-freed'); await run(1.6); await snap('x5-noses'); await run(1.6); await snap('x5-fireflies'); await run(1.6); await snap('x5-entrance');
-  await run(4.0); res.end = await M(() => { const D = window.__pp.arc.game._dbg; return { S: !!window.R13_XOTH.S, done: D.RIFT.done, exit: D.RIFT.exit ? { x: D.RIFT.exit.x, y: D.RIFT.exit.y, label: D.RIFT.exit.label } : null, goal: D.RIFT.goal(), roll: D.g.roll.a }; }); await snap('x6-exit');
-  // the checkpoint: a fresh attempt starts on the orchid's edge with the guardian waking (set as if it had risen and the party fell)
-  await M(() => { const R = window.__pp.riftState().r13; R.done = ''; R.lk = R.run; }); await stage(2); await run(1.0);
+  await run(1.0); await snap('x6-home');
+  for (let k = 0; k < 120 && (await M(() => window.__pp.arc.state)) === 'play'; k++) await page.waitForTimeout(500);
+  res.end = await M(() => ({ S: !!window.R13_XOTH.S, state: window.__pp.arc.state, done: window.__pp.riftState().r13.done, paid: window.__pp.riftState().r13.paid, panel: (document.getElementById('arcPanel').innerText || '').slice(0, 80) }));
+  // the checkpoint: a fresh attempt in the room with the guardian waking (its short rise: set as if it had risen and the party fell)
+  await M(() => { const R = window.__pp.riftState().r13; R.done = ''; R.lk = R.run; }); await stage(6); await run(1.8);
   res.retry = await M(() => { const D = window.__pp.arc.game._dbg, S = window.R13_XOTH.S; return { boss: !!S, mode: S && S.mode, ck: S && S.ck, mons: D.mons.filter(m => !m.dead && !m.boss && !m.optional).length, me: [+D.me.x.toFixed(1), +D.me.y.toFixed(1)] }; });
   await run(3.0); await snap('x7-retry'); res.retryB = await A();
   // the skip: the scene ends at a tap
   await M(() => { window.R13_XOTH.test.skipIntro(); }); await run(0.5); await M(() => { const D = window.__pp.arc.game._dbg, S = window.R13_XOTH.S; window.R13_XOTH.test.setBars(1); window.R13_XOTH.test.expose(5); D.hitMon(S.m, S.barHP * 3, { noCrit: true }); }); await run(1.0);
-  await M(() => window.R13_XOTH.test.skip()); await run(0.4); res.skip = await M(() => { const D = window.__pp.arc.game._dbg; return { S: !!window.R13_XOTH.S, exit: !!D.RIFT.exit }; });
+  await M(() => window.R13_XOTH.test.skip()); await run(0.4); res.skip = await M(() => ({ S: !!window.R13_XOTH.S, done: window.__pp.riftState().r13.done }));
   console.log(JSON.stringify(res, null, 0)); console.log('errors', errors.length, errors.slice(0, 8)); await b.close(); process.exit(errors.length ? 1 : 0);
 })();

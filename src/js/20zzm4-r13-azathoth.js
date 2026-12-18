@@ -101,7 +101,7 @@ const R13_AZA = (() => {
       x: bx, y: by, r: TUNE.r, hp, maxhp: hp, spd: 0, dmg: monDmg * TUNE.dmgK, xp: 600, color: '#5A0E26', glow: COL.mag, aggro: true, act: 'enter', actT: 0, phase: 0, cd: 9, z: 0, t: 0, flash: 0, burn: 0, burnD: 0, venom: 0, venomT: 0,
       chill: 0, freeze: 0, stun: 0, kbx: 0, kby: 0, atkCd: 0, mv: 2, hitSq: 0, ph: 0, wob: 0, face: 1, step: 0, flank: 0, still: true, landed: true, noTouch: true, foeK: 1 };
     m.guardFn = () => guardK(m);
-    S = { X, H, self, mod: self && self.mod, g, me, m, C, barHP, monHp, monDmg, phase: 1, mode: 'intro', t: 0, bt: 0, ft: 0, introT: 0, deadT: 0, acts: [], pick: 0, seq: 0, idleT: 1.5,
+    S = { X, H, self, mod: self && self.mod, g, me, m, C, room: !!a.room, barHP, monHp, monDmg, phase: 1, mode: 'intro', t: 0, bt: 0, ft: 0, introT: 0, deadT: 0, acts: [], pick: 0, seq: 0, idleT: 1.5,
       tent: [], deb: [], debT: 0, debN: 0, lastHp: me.hp, lastCur: -1, pair: null, anchors: [], spring: null, springDone: false, fx: [], objs: [], orig: null, cine: true, shieldHit: 0, lastG: null,
       pose: { open: 1, inhale: 0, blast: 0, glow: 0, shield: 0, yaw: 0, rise: 0, dead: 0, intens: 1 }, want: null, seen: {}, stat: { hits: {}, dmgIn: 0, healed: 0, springHeal: 0, binds: 0, breaks: 0, phaseAt: {} } };
     for (let i = 0; i < 8; i++) S.tent.push({ k: 0, q: null, mode: 'strike', open: null, glow: 0, bite: 0, gulp: -1, wind: 0 });
@@ -461,7 +461,8 @@ const R13_AZA = (() => {
   }
   // the fight over (won): every hold and hook handed back; the cliff is the way out (the stage's exit, the rift's own flow)
   function finish(won) { if (!S) return; const s = S; cleanup(); s.mode = 'over';
-    if (won) { setCheckpoint(false); try { s.self.done = true; s.H.setExit(s.C.x, s.C.y + 1, 'Whiskling Cliff'); } catch (e) {} say('WHISKLING CLIFF IS CLEAR', 'Walk onto the cliff to leave the Hanging Maw', '#8FE0A6', 3.0); }
+    if (won) { setCheckpoint(false); if (s.room) { s.self.done = true; S = null; return; }   // (R13 RM: in its own room the way home opens by itself: 20zzmr)
+      try { s.self.done = true; s.H.setExit(s.C.x, s.C.y + 1, 'Whiskling Cliff'); } catch (e) {} say('WHISKLING CLIFF IS CLEAR', 'Walk onto the cliff to leave the Hanging Maw', '#8FE0A6', 3.0); }
     S = null; }
   function cleanup() {
     if (!S) return; const g = S.g, m = S.m;

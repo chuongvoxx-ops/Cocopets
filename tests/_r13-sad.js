@@ -1,4 +1,4 @@
-// (v574 R13S) Rift 13's Sadness door: the map, its 200 monsters, their tells, the wells, the rings at 200
+// (v574 R13S) Rift 13's Sadness door: the map, its 200 monsters, their tells, the wells; at 200 (R13 RM) the teleporter to Yog-Sothoth's room (no guardian on the map)
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path'), fs = require('fs');
 (async () => {
@@ -29,6 +29,6 @@ const path = require('path'), fs = require('fs');
   await M(() => { const D = window.__pp.arc.game._dbg; D.me.x = 36; D.me.y = 9; }); await run(1.5); await snap('sad-trunk');
   res.trunk = await M(() => +window.__pp.arc.game._dbg.g.roll.a.toFixed(3));
   await M(() => { const D = window.__pp.arc.game._dbg; D.me.x = 12; D.me.y = 40; for (const m of D.mons.concat(D.g.reserve || [])) { if (!m.dead && !m.boss) { m.hp = 0; m.dead = true; } } D.g.reserve.length = 0; });
-  await run(1.5); res.after = await M(() => { const D = window.__pp.arc.game._dbg, O = D.M.marks.Y[0]; return { goal: D.RIFT.goal(), done: D.RIFT.done, branchTile: D.RIFT && D.M ? [42, 30].map(() => 0) : 0 }; }); await snap('sad-open');
+  await run(1.5); res.after = await M(() => { const D = window.__pp.arc.game._dbg, O = D.M.marks.Y[0]; return { goal: D.RIFT.goal(), done: D.RIFT.done, branchTile: D.RIFT && D.M ? [42, 30].map(() => 0) : 0 }; }); res.after.noBoss = await M(() => !window.R13_YOG.S); await snap('sad-teleporter');
   console.log(JSON.stringify(res)); console.log('errors', errors.length, errors.slice(0, 6)); await b.close(); process.exit(errors.length ? 1 : 0);
 })();

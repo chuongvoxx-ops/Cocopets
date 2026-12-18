@@ -3,7 +3,8 @@
    their order set by one fair die roll for the whole run, a guardian at the end of each, then Cthulhu in the hall turned over.
    Built in stages (docs/NOTES.md v571..): this file is the foundation and the first door.
      Stages (Rf.stages, indices fixed for saves): 0 The Hall of Three Doors (the hub)   1 Fear · The Hanging Maw   2 Love · Evermore
-       3 Sadness · The Rain That Remembers   4 Cthulhu (the hall turned over). The hub is not a checkpoint of its own: Rf.nextAfter(i)
+       3 Sadness · The Rain That Remembers   4 Cthulhu (the hall turned over)   (R13 RM, 20zzmr) 5 6 7 the guardians' own rooms (Azathoth,
+       Xoth, Yog-Sothoth): a door's dungeon leads to its room through the teleporter at the last kill, the room back to the hall. The hub is not a checkpoint of its own: Rf.nextAfter(i)
        says where a won stage leads (the hall -> the active door's stage; a door -> the hall; the third door -> the hall, whose die
        has opened into the launch ring), riftFinish (21b) and the arcade's Next (12) ask it.
      The run (st.rift.r13): { run, die (0 none yet, 1..6), done (the letters of the doors cleared this run: f l s) }. The die is rolled
@@ -45,11 +46,13 @@ const R13 = (() => {
   function activeDoor() { const o = order(); if (!o) return null; for (const id of o) if (!isDone(id) && DOORS[id].built) return id; return null; }
   const saveNow = () => { try { if (typeof saveLocalNow === 'function') saveLocalNow(); else if (typeof saveSoon === 'function') saveSoon(); } catch (e) {} };
   /* the roll: once a run, written before anything is shown */
-  function rollDie(forced) { const R = run(); if (R.die) return R.die; R.die = forced >= 1 && forced <= 6 ? forced : 1 + Math.floor(Math.random() * 6); R.run = (R.run | 0) + 1; R.done = ''; saveNow(); return R.die; }
+  function rollDie(forced) { const R = run(); if (R.die) return R.die; R.die = forced >= 1 && forced <= 6 ? forced : 1 + Math.floor(Math.random() * 6); R.run = (R.run | 0) + 1; R.done = ''; delete R.pend; R.paid = ''; saveNow(); return R.die; }
   function markDone(id) { const R = run(); if (R.done.indexOf(id[0]) < 0) R.done += id[0]; saveNow(); }
-  function freshRun() { const R = run(); R.die = 0; R.done = ''; saveNow(); }
-  /* where a won stage leads (riftFinish, the arcade's Next) */
-  function nextAfter(i) { if (i === 0) { const a = activeDoor(); return a ? DOORS[a].stage : allDone() ? 4 : 0; } if (i >= 1 && i <= 3) return 0; return 4; }
+  function freshRun() { const R = run(); R.die = 0; R.done = ''; delete R.pend; R.paid = ''; delete R.back; saveNow(); }
+  /* where a won stage leads (riftFinish, the arcade's Next). (R13 RM) Each door's dungeon leads to its guardian's own room (5 Fear,
+     6 Love, 7 Sadness: 20zzmr R13_ROOMS, through the teleporter at the last kill), the room back to the hall; without a room, the hall */
+  const roomOf = i => (i >= 1 && i <= 3 && Rf && Rf.stages && Rf.stages[i + 4] ? i + 4 : 0);
+  function nextAfter(i) { if (i === 0) { const a = activeDoor(); return a ? DOORS[a].stage : allDone() ? 4 : 0; } if (i >= 1 && i <= 3) return roomOf(i); if (i >= 5 && i <= 7) return 0; return 4; }
 
   /* ======================= the layouts (built in code: grids of characters) ======================= */
   function grid(W, H, ch) { const G = []; for (let y = 0; y < H; y++) G.push(new Array(W).fill(ch)); return G; }
@@ -326,6 +329,8 @@ const R13 = (() => {
     const M = X.M, me = X.me, g = X.g, mk = ch => (M.marks[ch] || [])[0];
     const dieP = mk('D'), doorP = { fear: mk('F'), love: mk('L'), sad: mk('A') };
     const S = { t: 0, rollT: -1, face: run().die || 0, M: TOP[run().die || 1], spin: [0.7, 1.1, 0.4], opened: null };
+    // (R13 RM) back from a guardian's room: the party stands beside the die (south of its pool), facing the doors
+    if (run().back && dieP) { delete run().back; me.x = dieP.x + 0.5; me.y = dieP.y + 3.4; me.vx = me.vy = 0; me.face = 1; saveNow(); }
     let ext = null;   // (R13 CT) after three clears: the die opens into the launch ring (20zzmc R13_CTHU.hall)
     // (R13 HN) the neon city's finish (20zzm1 R13_HALL): the dais, the die, the doors and the backdrop as GPU pictures; these 2D ones without it
     const HC = typeof R13_HALL !== 'undefined' && R13_HALL ? (() => { try { return R13_HALL.attach(X, self, H, { S, die: dieP, doorP, DOORS, ext: () => ext, center: { x: HALL.cx + 1, y: HALL.cy + 1 } }); } catch (e) { return null; } })() : null;
@@ -344,7 +349,7 @@ const R13 = (() => {
     if (allDone() && typeof R13_CTHU !== 'undefined' && R13_CTHU.hall) try { ext = R13_CTHU.hall(X, self, H, { die: dieP, doorP }); } catch (e) { ext = null; }
     setTimeout(() => { if (!run().die) say(X, 'The Hall of Three Doors', 'Stand beside the die to roll it: it decides the order of the three doors', PAL.GOLD_HI, 3.4);
       else if (allDone() && !ext) say(X, 'All three doors are cleared', 'Cthulhu is coming in a later update', PAL.SEA_HI, 3.4);
-      else if (!activeDoor()) say(X, 'The next door is still being built', `${soon().join(' and ')} come in the next updates`, PAL.SEA_HI, 3.6); }, 900);
+      else if (!activeDoor() && !allDone()) say(X, 'The next door is still being built', `${soon().join(' and ')} come in the next updates`, PAL.SEA_HI, 3.6); }, 900);
     const mod = {
       update(dt) { S.t += dt; if (HC) HC.update(dt);
         if (S.rollT >= 0) { S.rollT += dt; const u = cl(S.rollT / 2.2, 0, 1), k = 1 - ease(u);
@@ -421,15 +426,17 @@ const R13 = (() => {
     const SEED = (run().run | 0) * 7919 + 17; let sd = SEED; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
     const MIX = ['latchling', 'latchling', 'latchling', 'latchling', 'latchling', 'latchling', 'latchling', 'galehound', 'galehound', 'galehound', 'galehound', 'galehound', 'bellwidow', 'bellwidow', 'bellwidow', 'bellwidow', 'hollowchoir', 'hollowchoir', 'hollowchoir', 'hollowchoir'];
     const made = [], all = spots.slice();
-    // (v573 AZ) Azathoth's checkpoint: once it has risen this run, a retry starts at Whiskling Cliff with the two hundred still beaten
-    const azCk = typeof R13_AZA !== 'undefined' && guard && R13_AZA.checkpoint(run()); if (azCk) { me.x = guard.x - 4.5; me.y = guard.y + 2.5; me.vx = me.vy = 0; }
-    for (let n = 0; n < GOAL && !azCk; ) { const s = spots.length ? spots.splice(Math.floor(R() * spots.length), 1)[0] : all[Math.floor(R() * all.length)]; if (!s) break; const k = Math.min(GOAL - n, 3 + Math.floor(R() * 3)), pk = 150 + made.length;   // (packs under 300: the live cap may hold the far ones back, as a floor's)
+    // (R13 RM) the two hundred counted by the teleporter (20zzmr R13_ROOMS.porter): at the last kill one ring under the pet carries the
+    // party to Azathoth's own room. A transfer still pending (a reload; a save from before the rooms, risen at the cliff) goes straight on
+    const azCk = typeof R13_AZA !== 'undefined' && guard && R13_AZA.checkpoint(run());
+    const TP = typeof R13_ROOMS !== 'undefined' && R13_ROOMS ? R13_ROOMS.porter(X, self, H, { door: 'fear', surfAt, riding: () => !!WL.S.ride, legacy: azCk }) : null;
+    for (let n = 0; n < GOAL && !(TP && TP.pend); ) { const s = spots.length ? spots.splice(Math.floor(R() * spots.length), 1)[0] : all[Math.floor(R() * all.length)]; if (!s) break; const k = Math.min(GOAL - n, 3 + Math.floor(R() * 3)), pk = 150 + made.length;   // (packs under 300: the live cap may hold the far ones back, as a floor's)
       for (let j = 0; j < k; j++) { const a = j / k * TAU, q = X.freeSpot(s.x + Math.cos(a) * 0.8, s.y + Math.sin(a) * 0.8, 0.4) || s, t = MIX[Math.floor(R() * MIX.length)], m = X.spawnMon(t, q.x, q.y, { pack: pk, room: 0, flank: a, rift: true });
         if (m) { m.r13 = 'fear:' + (n + 1); made.push(m); } n++; }
       // keep the packs apart: drop the spots too near this one
       for (let i = spots.length - 1; i >= 0; i--) if (Math.hypot(spots[i].x - s.x, spots[i].y - s.y) < 2.4) spots.splice(i, 1); }
-    g.total = made.length;
-    const left = () => H.monstersLeft(), killed = () => Math.max(0, GOAL - left());
+    g.total = made.length; if (TP) TP.bind(made);
+    const left = () => H.monstersLeft(), killed = () => (TP ? TP.killed() : Math.max(0, GOAL - left()));
     const S = { t: 0, breath: 0, roll: 0, settle: null, woke: false, intro: false };
     // the cliff town's scenery, sky and bell painted once (20zzm3; absent or switched off: the plain pictures below)
     const SC = typeof R13_FEAR_SCENE !== 'undefined' ? R13_FEAR_SCENE.attach(X, { F, surfAt, bell: { x: F.bell.x + 1, y: F.bell.y + 1 }, roof: { x0: F.roof.x0 + 1, y0: F.roof.y0 + 1, x1: F.roof.x1 + 1, y1: F.roof.y1 + 1 }, pads, guard, breath: () => S.breath, woke: () => S.woke }) : null;
@@ -446,10 +453,9 @@ const R13 = (() => {
           : surfAt(me.x, me.y);
         if (riding) g.roll.a = tgt; else { let d = tgt - g.roll.a; d = Math.atan2(Math.sin(d), Math.cos(d)); g.roll.a += d * Math.min(1, dt * (calm() ? 12 : 5)); if (Math.abs(d) < 1e-3) g.roll.a = tgt; }
         if (Math.abs(g.roll.a) < 1e-4) g.roll.a = 0;
-        // two hundred down: the lanterns pull toward the sea; Whiskling Cliff wakes
-        if (!S.woke && killed() >= GOAL && guard) { S.woke = true; say(X, 'Every lantern pulls toward the sea', 'Whiskling Cliff: the ivory skyline lifts out of the water', PAL.FEAR, 3.6); sfx(X, 'fanfare');
-          // (v573 AZ) Azathoth rises at the cliff (20zzm4: R13_AZA); its fall opens Whiskling Cliff as the way out. Without it, the cliff is the way out at once
-          if (!(typeof R13_AZA !== 'undefined' && R13_AZA.begin(X, H, self, { cx: guard.x, cy: guard.y, r: 7.6 }))) { self.done = true; H.setExit(guard.x, guard.y, 'Whiskling Cliff'); } }
+        // two hundred down: the lanterns pull toward the sea; (R13 RM) the teleporter opens under the pet (Azathoth waits in its own room)
+        if (TP) { if (TP.update(dt)) S.woke = true; }
+        else if (!S.woke && killed() >= GOAL && guard) { S.woke = true; self.done = true; H.setExit(guard.x, guard.y, 'Whiskling Cliff'); }
       },
       drawGround(c) { const T = X.Tz();
         // the bell in its shaft: the GPU model (20zzm3), else a plain picture: a great bronze bell seen from above, swaying, its mouth red with each breath
@@ -459,12 +465,12 @@ const R13 = (() => {
         c.fillStyle = '#1A0A10'; ell(c, 0, 0, r * 0.45, r * 0.39); c.fill(); glowAt(c, 0, 0, r * 0.6, PAL.FEAR, 0.15 + 0.35 * S.breath); c.restore(); }
         if (SC) SC.drawGround(c);
         if (FP) FP.draw(c);
-        WL.draw(c);
+        WL.draw(c); if (TP) TP.drawGround(c);
         // the guardian's rest on Whiskling Cliff: a ring of teeth set in the stone (lit once the two hundred are down)
         if (guard && !(typeof R13_AZA !== 'undefined' && R13_AZA.active())) { const gx = X.sx(guard.x), gy = X.sy(guard.y), lit = S.woke ? 1 : 0.25;   // (v573 AZ: hidden while Azathoth fights over it: its tells are teeth too) for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, px = gx + Math.cos(a) * T * 3.4, py = gy + Math.sin(a) * T * 3.4 * 0.7; c.fillStyle = hexA('#F4EADA', 0.55 + 0.4 * lit); c.beginPath(); c.moveTo(px - T * 0.18, py); c.lineTo(px + T * 0.18, py); c.lineTo(px, py - T * 0.6); c.closePath(); c.fill(); }
           glowAt(c, gx, gy, T * 4, PAL.FEAR, 0.12 * lit + 0.06 * S.breath); } },
-      drawOver(c) {},
-      goal() { return S.woke ? 'Reach Whiskling Cliff' : `Monsters ${killed()}/${GOAL}`; },
+      drawOver(c) { if (TP) TP.drawOver(c); },
+      goal() { return TP ? TP.goal() : S.woke ? 'Reach Whiskling Cliff' : `Monsters ${killed()}/${GOAL}`; },
       hint() { return null; },
     };
   }
@@ -482,8 +488,10 @@ const R13 = (() => {
       blurb: 'Three doors on a dais between two oceans. One roll of the die decides their order. Fear, Love and Sadness each hide a guardian; when all three fall, the hall turns over.',
       stageNote: 'The Hall of Three Doors and three dungeons in the order the die decides, a guardian at the end of each, then Cthulhu.',
       mapNote: 'Three dungeons behind three doors, in the order one die roll decides.',
-      mons: FEAR_MONS, hub: 0, nextAfter, onWin: i => { const id = [null, 'fear', 'love', 'sad'][i]; if (id && DOORS[id].built) markDone(id); if (i === 4) freshRun(); },
-      label: i => ['The hall', 'Door · Fear', 'Door · Love', 'Door · Sadness', 'The final boss'][i] || '',
+      mons: FEAR_MONS, hub: 0, nextAfter, lastStage: 4,   // (R13 RM: the guardians' rooms come after the final boss's index; the last stage is still 4)
+      onWin: i => { const id = [null, 'fear', 'love', 'sad', null, 'fear', 'love', 'sad'][i]; if (id && DOORS[id].built && (i >= 5 || !roomOf(i))) markDone(id);
+        if (i >= 5 && i <= 7) { const R = run(); delete R.pend; R.back = 1; saveNow(); } if (i === 4) freshRun(); },
+      label: i => ['The hall', 'Door · Fear', 'Door · Love', 'Door · Sadness', 'The final boss', 'Guardian · Fear', 'Guardian · Love', 'Guardian · Sadness'][i] || '',
       stages: [
         { kind: 'puzzle', biome: 'r13hall', name: 'The Hall of Three Doors', goal: 'Roll the die and walk through the open door', how: 'Stand beside the die to roll it. Its face decides the order of the three doors for the whole run; only the open door can be entered.', layout: HALL.layout, legend: HALL.legend, make: makeHall },
         { kind: 'puzzle', trial: true, biome: 'r13fear', name: 'Fear · The Hanging Maw', goal: 'Defeat all 200 monsters, then Azathoth at Whiskling Cliff', how: 'A cliff town round a bell shaft. Gold rings are gravity wells: step on one to jump to the ring it is paired with (the inverted market, across the shaft). Two hundred monsters; then Azathoth, The Eternal Chaos, rises at Whiskling Cliff.', layout: FEAR.layout, legend: FEAR.legend, make: makeFear },

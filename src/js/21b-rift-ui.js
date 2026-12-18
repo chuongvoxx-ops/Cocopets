@@ -96,15 +96,15 @@ riftInner.addEventListener('click', e => {
   else if (k === 'gate') startGate(b.dataset.id);
 });
 /* into a rift: its next stage */
-function startRift(id, stage) {
+function startRift(id, stage, auto) {
   const dev = devPass('rift', id);   // v489 DV: a run from the developer's Level chooser (09b): any stage, no lock, no energy
   if (!(riftOpen(id) || dev) || !riftBuilt(id)) return;
-  if (!st.unlockAll && !dev && st.energy < 8) { tiredToast(); return; }
+  if (!st.unlockAll && !dev && !auto && st.energy < 8) { tiredToast(); return; }   // (R13 RM: auto, a rift's own transfer within a run: a teleporter, the way home; no energy, no Start panel)
   const RS = riftState(), Rf = RIFT_BY_ID[id]; if (stage == null) stage = Math.min((riftSealed(id) ? (RS.replay || {})[id] : RS.prog[id]) || 0, Rf.stages.length - 1);   // v466 CF: (a sealed rift: its replay checkpoint)
   const S = riftDef(id, stage);
   S.party = partyPets().map(p => { const k = petKit(p); k.name = p.name; return { p, kit: k }; });
   S.pet = S.party[0].kit; const teamAnima = animaKitFor(partyPets()); S.party.forEach(m => { m.kit.anima = teamAnima; });
-  riftSel = id;
+  riftSel = id; if (auto) S.autoGo = true;
   launchArc(DUN_W, S, 0, 1000 + stage, 'dungeon', Rf.name, `${riftStageLabel(Rf, stage)} · ${Rf.stages[stage].name}`);
 }
 function riftReadyHTML(S) {
@@ -117,23 +117,34 @@ function riftReadyHTML(S) {
 }
 /* the end of a stage: rewards, the checkpoint, the seal */
 function riftFinish(win, msg, data) {
-  const S = arc.api.def, R = S.rift, Rf = RIFT_BY_ID[R.id], RS = riftState(), lv0 = (st.dlv || 1) - (data.lvls || 0), last = R.stage === Rf.stages.length - 1;
+  const S = arc.api.def, R = S.rift, Rf = RIFT_BY_ID[R.id], RS = riftState(), lv0 = (st.dlv || 1) - (data.lvls || 0), last = R.stage === (Rf.lastStage != null ? Rf.lastStage : Rf.stages.length - 1);
+  /* (R13 RM) a rift's own flow between stages (R'lyeh: Rf.flow): 'teleport' (a door's dungeon won at its last kill: what was picked up
+     is banked and the party carried straight into its guardian's room, no panel, no energy), 'return' (a guardian's room won: the
+     rewards once, then back to the hall by itself) */
+  const flow = win && Rf.flow ? Rf.flow(R.stage) : null;
   /* v571 R13: a rift with a hub (R'lyeh's Hall of Three Doors): a won stage leads where Rf.nextAfter says; the hall itself is no
      stage of its own (no rewards, no panel): walking through its open door goes straight into that door's dungeon */
   if (win && Rf.onWin) { try { Rf.onWin(R.stage); } catch (e) {} }
   if (win && Rf.hub === R.stage && Rf.nextAfter) { const nx = Rf.nextAfter(R.stage); RS.prog[R.id] = nx; saveSoon(); setTimeout(() => { if (!arc.open) return; closeArcade(true); startRift(R.id, nx); }, 350); return; }
+  if (flow === 'teleport') { const nx = Rf.nextAfter(R.stage);
+    st.dun.runs = (st.dun.runs || 0) + 1; st.dun.kills = (st.dun.kills || 0) + (data.kills || 0); st.coins += Math.round((data.coins || 0) * coinMul());   // (the experience was earned in play)
+    if (typeof wepMatLines === 'function') wepMatLines(data.mats); if ((data.accs || []).length) accBank(data.accs.slice()); if ((data.gems || []).length) bankGems(data.gems.slice());
+    if (riftSealed(R.id)) (RS.replay || (RS.replay = {}))[R.id] = nx; else RS.prog[R.id] = nx;
+    try { saveLocalNow(); } catch (e) { saveSoon(); } updateHud();
+    setTimeout(() => { if (!arc.open) return; closeArcade(true); startRift(R.id, nx, true); }, 250); return; }
   st.dun.runs = (st.dun.runs || 0) + 1; st.dun.kills = (st.dun.kills || 0) + (data.kills || 0);
   const lines = [], coins = Math.round(((data.coins || 0) + (win ? 20 + 3 * Rf.lvl : 0)) * coinMul());
   if (typeof wepMatLines === 'function') lines.push(...wepMatLines(data.mats));   // v564 WP: the smith's materials come home, win or lose
   st.coins += coins; lines.push([ICON.coin, `+${coins} coins`]);
-  let xp = data.xp || 0; if (win) { const bonus = 25 + 4 * Rf.lvl * (R.kind === 'boss' ? 2 : 1); dunAddXP(bonus); xp += bonus; }
+  const once = !win || !Rf.payOnce || Rf.payOnce(R.stage);   // (R13 RM: a guardian's clear pays once a run, however often its room is won)
+  let xp = data.xp || 0; if (win && once) { const bonus = 25 + 4 * Rf.lvl * (R.kind === 'boss' ? 2 : 1); dunAddXP(bonus); xp += bonus; }
   if (xp) lines.push([ICON.sparkle, `+${fmtNum(xp)} experience`]);
   if ((st.dlv || 1) > lv0) lines.push([ICON.star, `Level up! ${st.name} is level ${st.dlv}`]);
   const accs = (data.accs || []).slice(); if (accs.length) { const got = accBank(accs); got.kept.slice(0, 4).forEach(a => lines.push([accSVG(a), `${ACC_R[a.r].name} ${accName(a)}`])); }
   /* v480 MG: the evolution gemstones (the arcade stages that gave them are gone): the ones picked up in the stage, a cleared
      fight or puzzle's chance of one, one for every boss beaten, and a Starstone for a first seal (gemDrops, 11-map.js) */
   const gemsWon = win ? (data.gems || []).slice() : [];
-  if (win) gemsWon.push(...gemDrops(R.kind === 'boss' || last ? 'boss' : 'stage', { got: gemsWon.length, lv: Rf.lvl }));
+  if (win && once) gemsWon.push(...gemDrops(R.kind === 'boss' || last ? 'boss' : 'stage', { got: gemsWon.length, lv: Rf.lvl }));
   let sealedNow = false;
   /* (R13 CT) a final stage that recorded its own first clear at the boss's death (R'lyeh: the clear, the campaign victory and the seal's
      rewards banked before its skippable ending, so a skip or a closed app loses nothing): its lines, shown once here, nothing given twice */
@@ -157,21 +168,25 @@ function riftFinish(win, msg, data) {
     }
     /* v480 MG: a cleared stage before the last pays the crystals the arcade stages used to (CRYSTALS_PER_STAGE), and, with
        the mini-games' whole bond level per play gone, a third of a bond level for the party (was a sixth), as a Tower floor */
-    if (!last) { st.crystals = (st.crystals || 0) + CRYSTALS_PER_STAGE; lines.push([ICON.crystal, `+${CRYSTALS_PER_STAGE} crystals`]); }
+    if (!last && once) { st.crystals = (st.crystals || 0) + CRYSTALS_PER_STAGE; lines.push([ICON.crystal, `+${CRYSTALS_PER_STAGE} crystals`]); }
+    if (!once) lines.push([ICON.trophy, 'Already cleared this run: its rewards were given once']);
     lines.push(...bankGems(gemsWon));
-    if (typeof wepRewardLines === 'function') lines.push(...wepRewardLines(R.kind === 'boss' ? 1 : 0, last));   // v561 WP: each boss stage a 20% weapon; the whole rift cleared (its last stage) one more
-    const team = partyPets(); team.forEach(p => addBondTo(p, Math.round(bondLevelOf(p) / 3))); lines.push([ICON.heart, '+1/3 bond level for the party']);
+    if (once && typeof wepRewardLines === 'function') lines.push(...wepRewardLines(R.kind === 'boss' ? 1 : 0, last));   // v561 WP: each boss stage a 20% weapon; the whole rift cleared (its last stage) one more
+    if (once) { const team = partyPets(); team.forEach(p => addBondTo(p, Math.round(bondLevelOf(p) / 3))); lines.push([ICON.heart, '+1/3 bond level for the party']); }
   } else { addXP(3); lines.push([ICON.heart, '+3 bond for trying']); }
   saveSoon(); updateHud();
   const nextStage = win && !last ? (Rf.nextAfter ? Rf.nextAfter(R.stage) : R.stage + 1) : null;
   const showEnd = () => {   /* v484 XC: named, so Rift 12's reveal (below) can play before it */
     if (!arc.open) return;
-    arcPanel.innerHTML = `<div class="ar-card end dun-end"><p class="eyebrow">${esc(Rf.name)} · ${riftStageLabel(Rf, R.stage)}</p><h2>${win ? (last ? (sealedNow ? 'The rift is sealed!' : 'Sealed again') : R.kind === 'boss' ? `${esc(S.bossName)} defeated!` : R.kind === 'fight' ? 'Dungeon cleared!' : 'Puzzle solved!') : 'The party fell'}</h2>
+    const guard = flow === 'return' ? Rf.stages[R.stage].guardian : null;   // (R13 RM: a guardian's room)
+    arcPanel.innerHTML = `<div class="ar-card end dun-end"><p class="eyebrow">${esc(Rf.name)} · ${riftStageLabel(Rf, R.stage)}</p><h2>${win ? (last ? (sealedNow ? 'The rift is sealed!' : 'Sealed again') : guard ? `${esc(guard)} defeated!` : R.kind === 'boss' ? `${esc(S.bossName)} defeated!` : R.kind === 'fight' ? 'Dungeon cleared!' : 'Puzzle solved!') : 'The party fell'}</h2>
       ${win ? '' : `<p class="ar-goal">${esc(msg || 'The stage restarts from its start; the earlier stages stay done.')}</p>`}
       <div class="dr-stats"><span>Monsters <b>${data.kills || 0}</b></span><span>Best combo <b>${data.combo || 0}</b></span><span>Level <b>${st.dlv}</b></span></div>
-      <ul class="rewards">${lines.map(l => `<li>${l[0] || ''}<span>${esc(l[1])}</span></li>`).join('')}</ul>
-      <div class="ar-row"><button class="btn" type="button" data-arc="map">${ICON.door}Lobby</button><button class="btn" type="button" data-arc="retry">${win ? 'Replay stage' : 'Retry'}</button>${nextStage != null ? `<button class="btn primary" type="button" data-arc="next">${esc(Rf.stages[nextStage].name)}${ICON.play}</button>` : ''}</div></div>`;
+      <ul class="rewards">${lines.map(l => `<li>${l[0] || ''}<span>${esc(l[1])}</span></li>`).join('')}</ul>${guard ? '<p class="note r13-home">Returning to the Hall of Three Doors…</p>' : ''}
+      <div class="ar-row"><button class="btn" type="button" data-arc="map">${ICON.door}Lobby</button>${guard ? '' : `<button class="btn" type="button" data-arc="retry">${win ? 'Replay stage' : 'Retry'}</button>`}${nextStage != null ? `<button class="btn primary" type="button" data-arc="next">${esc(Rf.stages[nextStage].name)}${ICON.play}</button>` : ''}</div></div>`;
     arcPanel.hidden = false; if (win) sfx.fanfare();
+    // (R13 RM) the way home by itself: the hall, beside the die, a few seconds after the rewards (Lobby or Next first: theirs)
+    if (guard && nextStage != null) { const tok = riftFinish.home = {}; setTimeout(() => { if (riftFinish.home !== tok || !arc.open || arc.state !== 'end' || arcPanel.hidden) return; closeArcade(true); startRift(R.id, nextStage, true); }, 4200); }
   };
   /* v484 XC: the twelfth rift's first seal: the reveal of R'lyeh plays before the end panel (skippable). The seal, the reward
      and st.rift.rlyeh are already set above and written now, so a skip, a reload or a closed app loses nothing */
