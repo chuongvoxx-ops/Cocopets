@@ -7,7 +7,9 @@
        glow at the foot of the view, far stars, a red glow deep below, two banks of violet cloud drifting with the wind at their own
        depths, far basalt spires with lit windows between them; and, through the bell shaft, the spiral walkways going down into the
        dark ring under ring (each farther one smaller and slower, so the shaft reads as deep). Houses hang under the platforms' rims
-       here too (under the floor pictures, so a lip of cliff covers their roof).
+       here too (under the floor pictures, so a lip of cliff covers their roof). Once R13_FEAR_CITY (20zzm3c) has made its
+       pictures, the folded city takes the far town's place: the town going on round every side, ring after ring into the haze,
+       turning with the camera's roll (window.__R13_CITY = 0: the dusk as before).
      THE TOWN (drawGround, after the floor): lanterns on brackets and lampposts round every rim (a warm glow each; they swing gently,
        and with the cliff's breath swing toward the pet; at 200/200 they all pull toward the sea), cranes with lift cages bobbing on
        their ropes, the inverted market's stalls (upright on the ceiling), an inverted fish weathervane on the first broken roof, a

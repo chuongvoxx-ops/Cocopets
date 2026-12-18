@@ -16,12 +16,16 @@
    How (cheap): the towers are GLM meshes (FC-FEAR-CITY-MAT 1920..1939 for the lattice windows and paper lanterns; the timber,
    shakes, iron, rope and basalt of R13S-FEAR-SCENE-MAT 1820..1839) rendered ONCE into pictures, which are composed ONCE into one
    wrapping strip picture per ring (a street: rows of small far houses on ledges, the towers set back at their depths, stairs,
-   lantern strings, the ring's haze, then the lights again over the haze), plus two sprites (a rope bridge, a lantern string).
-   The tower pictures are let go once the strips are made. A frame only lays each ring's strip on its four sides (clipped to
-   the side's quarter of the square, a mitred fold), into R13_FEAR_SCENE's half-resolution sky buffer: drawImage only.
-   Without WebGL (or __R13_GL = 0, or a software rasteriser) the towers are painted in 2D instead. lowFx: four rings instead of
-   seven, fewer towers and bridges, a coarser strip. Reduced motion: nothing here moves by itself (the rings follow the camera
-   only). window.__R13_SCENE = 0: the stage's own backdrop (this is never called). window.__R13_CITY = 0: the dusk without the
+   lantern strings, chasms with rope bridges, the ring's haze, then the lights again over the haze), two spires for rings 1 and
+   3 (houses stacked on stilts, reaching toward the vanishing point), and two sprites (a rope bridge, a lantern string).
+   The tower pictures are let go once the strips are made. A frame only lays each ring's strip on its four sides into
+   R13_FEAR_SCENE's half-resolution sky buffer (drawImage only): each side cropped to the part of it in view, and clipped to its
+   quarter of the square (the mitred fold) only when that part reaches a fold. The pictures are made at the sky buffer's
+   sharpness within a pixel budget (about 1 Mpx, 4 MB; 1.8 Mpx on a large screen), on the loading screen, and are kept through
+   the game's own resolution changes (made again only for a much sharper screen, held 3 s, at most once in 20 s).
+   Without WebGL (or __R13_GL = 0, or a software rasteriser) the towers are painted in 2D instead. lowFx: five rings instead of
+   seven, fewer towers, no chasms or stairs, one spire ring and one crossing ring, a coarser strip. Reduced motion: nothing here
+   moves by itself (the rings follow the camera only; the breath's glow brightens and dims). window.__R13_SCENE = 0: the stage's own backdrop (this is never called). window.__R13_CITY = 0: the dusk without the
    city (as v580). The pictures are freed with the scene's (when the dungeon closes).
    API (global R13_FEAR_CITY): prep(o) -> ready?, base(g, o), draw(g, o), jobs(W, H, k), release(), stats. */
 var R13_FEAR_CITY = (() => {
@@ -185,9 +189,10 @@ var R13_FEAR_CITY = (() => {
   const F = 0.72, HAZE = [0.04, 0.15, 0.3, 0.45, 0.58, 0.7, 0.8, 0.87], HAZEC = ['#24163E', '#34205A', '#462878', '#5E2E86', '#7C3486', '#9C3C78', '#B44868', '#CA5258'];
   const CITY = { key: '', gl: false, want: null, made: -1e9, steps: null, i: 0, done: false, R: null, TP: [], strips: [], sprites: null, t0: 0 };
   function freeAll() { for (const m of CITY.TP) if (m) for (const p of m) if (p && p.cv) p.cv.width = p.cv.height = 1; CITY.TP = []; for (const sp of CITY.strips) if (sp && sp.cv) sp.cv.width = sp.cv.height = 1; CITY.strips = [];
-    if (CITY.sprites) for (const k in CITY.sprites) { const sp = CITY.sprites[k]; if (sp && sp.cv) sp.cv.width = sp.cv.height = 1; } CITY.sprites = null; CITY.done = false; CITY.steps = null; CITY.key = ''; STATS.px = 0; }
+    if (CITY.sprites) for (const k in CITY.sprites) { const sp = CITY.sprites[k]; if (sp && sp.cv) sp.cv.width = sp.cv.height = 1; } CITY.sprites = null;
+    if (CITY.spires) for (const k in CITY.spires) for (const sp of CITY.spires[k]) if (sp && sp.cv) sp.cv.width = sp.cv.height = 1; CITY.spires = null; CITY.done = false; CITY.steps = null; CITY.key = ''; STATS.px = 0; }
   /* the rings' sizes for a screen: D (css px from the centre to a ring's street), hg (its street's band), Hs (the strip's height), P (its period), s (px per model unit) */
-  function rings(W, H, kb, prev) { const low = lowFx(), N = low ? 6 : 7, Rs = Math.hypot(W, H) / 2, Dn = Math.max(360, Rs * 1.04), D0 = prev && prev.low === low && prev.D0 >= Dn && prev.D0 <= Dn * 1.3 ? prev.D0 : Math.ceil(Dn / 48) * 48, R = { N, D0, D: [], hg: [], Hs: [], P: [], s: [], par: [], low };
+  function rings(W, H, kb, prev) { const low = lowFx(), N = low ? 5 : 7, Rs = Math.hypot(W, H) / 2, Dn = Math.max(360, Rs * 1.04), D0 = prev && prev.low === low && prev.D0 >= Dn && prev.D0 <= Dn * 1.3 ? prev.D0 : Math.ceil(Dn / 48) * 48, R = { N, D0, D: [], hg: [], Hs: [], P: [], s: [], par: [], low };
     let A = 0; for (let i = 0; i < N; i++) { const D = D0 * Math.pow(F, i), hg = D * (1 - F); R.D.push(D); R.hg.push(hg); R.s.push(hg / 2.45); R.Hs.push(hg * 2.1); R.P.push(Math.ceil(2 * D)); R.par.push(0.5 * Math.pow(F, i)); A += R.P[i] * R.Hs[i]; }
     const cap = low ? 0.4e6 : Rs > 640 ? 1.8e6 : 1.0e6;   /* (px of strip pictures: ~4 MB on a phone, ~7 MB on a large screen) */ R.q = cl(Math.floor(Math.min(kb * (low ? 0.8 : 1), Math.sqrt(cap / A)) * 4) / 4, 0.25, 2); R.A = A; return R; }
   /* the tower pictures, at the nearest ring's size (and halved for the farther ones) */
@@ -249,6 +254,25 @@ var R13_FEAR_CITY = (() => {
     // the lights again over the haze (dimmer the farther)
     g.globalCompositeOperation = 'lighter'; const la = 1 - hz * 0.7; for (const [x, y, r, a, c] of lights) wrap(x, r, X => glow(g, X, y, r, c, a * la)); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     STATS.strips++; STATS.px += cv.width * cv.height; return { cv, P, Hs }; }
+  /* a spire for ring i (two houses stacked on stilts, reaching toward the vanishing point; one or two to a side, drawn with the
+     ring's street inside its fold): pieces [tower, scale] from the foot up, the ring's haze baked in */
+  const SPIRES = [[[3, 0.78], [0, 0.66]], [[1, 0.74], [5, 0.62]]], SPIRE_RINGS = [1, 3];
+  function bakeSpire(i, v, R) { const q = R.q, s = R.s[i], hz = HAZE[i] || 0.87, hc = HAZEC[i] || '#D86A70', parts = [], lights = []; let y = 0, w = 0;
+    for (const [tv, k] of SPIRES[v]) { const M = CITY.TP[tv]; if (!M) return null; let p = M[0]; for (const m of M) if (m.s >= s * k * q * 0.98) p = m; const sc = s * k / p.s, h = p.base[1] * sc;
+      parts.push({ p, sc, y }); w = Math.max(w, p.cv.width * sc); y -= h + s * 0.45; }
+    const Ht = -y + s * 0.6, W2 = w * 1.3, cv = mkc(W2 * q, Ht * q), g = cv.getContext('2d'); g.scale(q, q); const bx = W2 / 2, by = Ht - 1;
+    for (let j = parts.length - 1; j >= 0; j--) { const { p, sc, y: yy } = parts[j], X = bx, Y = by + yy;
+      if (j > 0) { // the stilts and the deck under the upper house
+        g.strokeStyle = '#1C120C'; g.lineWidth = Math.max(1, s * 0.07); g.lineCap = 'round'; const dw = p.cv.width * sc * 0.36; for (const sx of [-1, -0.35, 0.35, 1]) { g.beginPath(); g.moveTo(X + sx * dw, Y); g.lineTo(X + sx * dw * 0.7, Y + s * 0.5); g.stroke(); }
+        g.beginPath(); g.moveTo(X - dw, Y + s * 0.42); g.lineTo(X + dw * 0.7, Y + s * 0.05); g.moveTo(X + dw, Y + s * 0.42); g.lineTo(X - dw * 0.7, Y + s * 0.05); g.stroke(); g.fillStyle = '#3A281C'; g.fillRect(X - dw * 1.15, Y - s * 0.04, dw * 2.3, s * 0.09); }
+      g.drawImage(p.cv, X - p.base[0] * sc, Y - p.base[1] * sc, p.cv.width * sc, p.cv.height * sc);
+      const lk = sc * (p.Lk || 1); for (const l of p.L) lights.push([X + (l.x * (p.Lk || 1) - p.base[0]) * sc, Y + (l.y * (p.Lk || 1) - p.base[1]) * sc, l.r * lk, l.a, l.c]); }
+    // a lantern string down the stilts
+    g.strokeStyle = 'rgba(200,180,200,.45)'; g.lineWidth = Math.max(0.5, s * 0.02); g.beginPath(); g.moveTo(bx - w * 0.45, by + parts[1].y + s * 0.2); g.quadraticCurveTo(bx, by + parts[1].y + s * 0.9, bx + w * 0.5, by - s * 0.3); g.stroke();
+    for (let j = 1; j < 6; j++) { const u = j / 6, px = (1 - u) * (1 - u) * (bx - w * 0.45) + 2 * u * (1 - u) * bx + u * u * (bx + w * 0.5), py = (1 - u) * (1 - u) * (by + parts[1].y + s * 0.2) + 2 * u * (1 - u) * (by + parts[1].y + s * 0.9) + u * u * (by - s * 0.3); lights.push([px, py, s * 0.3, 0.6, PAPER]); g.fillStyle = '#E8642A'; g.beginPath(); g.arc(px, py, s * 0.05, 0, TAU); g.fill(); }
+    g.globalCompositeOperation = 'source-atop'; const gr = g.createLinearGradient(0, 0, 0, Ht); gr.addColorStop(0, rgba(hc, Math.min(0.94, hz + 0.22))); gr.addColorStop(1, rgba(hc, hz * 0.45)); g.fillStyle = gr; g.fillRect(0, 0, W2, Ht);
+    g.globalCompositeOperation = 'lighter'; const la = 1 - hz * 0.7; for (const [x, y2, r, a, c] of lights) glow(g, x, y2, r, c, a * la); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    STATS.px += cv.width * cv.height; return { cv, W: W2, H: Ht, bx, by }; }
   /* the sprites laid across the tunnel: a rope bridge (planks on two ropes, posts with lanterns) and a string of paper lanterns, each 400 css px long and sagging */
   function bakeSprites(R) { const q = R.q * 1.25, Lb = 400, out = {};
     { const Hh = 60, cv = mkc(Lb * q, Hh * q), g = cv.getContext('2d'); g.scale(q, q); g.lineCap = 'round'; const y0 = 16, sag = 22, Y = u => y0 + sag * 4 * u * (1 - u), n = 64, L = [];
@@ -264,8 +288,7 @@ var R13_FEAR_CITY = (() => {
   /* where the bridges and strings cross (in a ring's own frame, units of its D; drawn right after their ring) */
   const CROSS = [
     { r: 1, k: 'string', a: [-1, 0.55], b: [1, 0.62] }, { r: 1, k: 'bridge', a: [0.28, 0.86], b: [0.86, 0.22] }, { r: 2, k: 'bridge', a: [-0.48, -0.88], b: [-0.56, 0.88] },
-    { r: 2, k: 'string', a: [-0.86, -0.3], b: [-0.2, -0.86] }, { r: 3, k: 'string', a: [-1, -0.42], b: [1, -0.5] }, { r: 3, k: 'bridge', a: [0.86, -0.6], b: [0.9, 0.7] },
-    { r: 4, k: 'string', a: [-0.6, 0.86], b: [0.86, -0.1] }, { r: 5, k: 'bridge', a: [-0.88, 0.1], b: [0.88, 0.25] }, { r: 5, k: 'string', a: [0.2, -0.88], b: [-0.88, 0.3] },
+    { r: 3, k: 'string', a: [-1, -0.42], b: [1, -0.5] }, { r: 4, k: 'bridge', a: [0.86, -0.6], b: [0.9, 0.7] },
   ];
 
   /* make ready (one step a frame while playing; all at once on the loading screen): true once the city can be drawn */
@@ -280,7 +303,7 @@ var R13_FEAR_CITY = (() => {
     if (CITY.key !== key) {
       if ((STATS.keys = STATS.keys || []).length < 12) STATS.keys.push(key + '<' + CITY.key);
       freeAll(); CITY.key = key; CITY.R = R; CITY.gl = gl; CITY.want = null; CITY.made = nowMs(); CITY.i = 0; CITY.t0 = 0; const st2 = [], nv = R.low ? 4 : TW.length;
-      for (let v = 0; v < nv; v++) st2.push(() => bakeTower(v, R, gl)); st2.push(() => bakeSprites(R)); for (let i = 0; i < R.N; i++) st2.push(() => { CITY.strips[i] = bakeStrip(i, R); });
+      for (let v = 0; v < nv; v++) st2.push(() => bakeTower(v, R, gl)); st2.push(() => bakeSprites(R)); for (let i = 0; i < R.N; i++) st2.push(() => { CITY.strips[i] = bakeStrip(i, R); }); st2.push(() => { CITY.spires = {}; for (const i of SPIRE_RINGS) if (i < R.N && !(R.low && i > 1)) CITY.spires[i] = [bakeSpire(i, 0, R), bakeSpire(i, 1, R)]; });
       st2.push(() => { for (const m of CITY.TP) if (m) for (const p of m) if (p && p.cv) p.cv.width = p.cv.height = 1; CITY.TP = []; CITY.done = true; STATS.bakes++; STATS.rings = R.N; STATS.q = R.q; STATS.D0 = R.D0; STATS.peakPx = Math.max(STATS.peakPx, STATS.px); });
       CITY.steps = st2; }
     if (CITY.steps) { const one = o.mode === 'one', all = !one && (!(K.playing && K.playing()) || win('__R13_NOBUDGET') === 1);
@@ -305,26 +328,34 @@ var R13_FEAR_CITY = (() => {
      and strings at their rings, the breath's glow at the vanishing depth */
   function draw(g, o) { const R = CITY.R; if (!R || !CITY.done) return false; const C = centres(o), K = KIT(), Lv = K && K.live, br = Lv && Lv.breath ? cl(+Lv.breath() || 0, 0, 1) : 0.5;
     const far = R.par[R.N - 1], vx = o.W / 2 - C.sx * far, vy = o.H / 2 - C.sy * far, Df = R.D0 * Math.pow(F, 6), X0 = o.x0, Y0 = o.y0, X1 = o.x0 + o.w, Y1 = o.y0 + o.h, SP = CITY.sprites;
-    g.save(); g.globalCompositeOperation = 'lighter'; glow(g, vx, vy, Df * 2.4, RED, 0.3 + 0.25 * br); glow(g, vx, vy, Df * 0.55, '#FFB080', 0.14 + 0.1 * br); g.restore();
+    const folds = [];
     for (let i = R.N - 1; i >= 0; i--) { const S = CITY.strips[i]; if (!S) continue; const D = R.D[i], par = R.par[i], cx = o.W / 2 - C.sx * par, cy = o.H / 2 - C.sy * par;
       if (cx + D < X0 || cx - D > X1 || cy + D < Y0 || cy - D > Y1) continue; const inner = D - S.Hs;
       for (let s = 0; s < 4; s++) { const th = s * PI / 2, c = Math.round(Math.cos(th)), sn = Math.round(Math.sin(th));
-        // (the side's box on the screen: skip it when it is off the view)
-        const bx = [], by = []; for (const [lx, ly] of [[-D, inner], [D, inner], [-D, D], [D, D], [0, Math.max(0, inner)]]) { bx.push(cx + lx * c - ly * sn); by.push(cy + lx * sn + ly * c); }
-        if (Math.max(...bx) < X0 || Math.min(...bx) > X1 || Math.max(...by) < Y0 || Math.min(...by) > Y1) continue;
-        const u = -(o.wx * c + o.wy * sn) * par + s * S.P * 0.37, off = ((u % S.P) + S.P) % S.P;
-        g.save(); g.translate(cx, cy); if (s) g.rotate(th); g.beginPath(); g.moveTo(0, 0); g.lineTo(-D - 1, D + 1); g.lineTo(D + 1, D + 1); g.closePath(); g.clip();
-        const kq = S.cv.width / S.P; for (let x = off - S.P * Math.ceil((off + D) / S.P); x < D; x += S.P) { const a = Math.max(x, -D), b2 = Math.min(x + S.P, D); if (b2 - a < 0.5) continue; g.drawImage(S.cv, (a - x) * kq, 0, (b2 - a) * kq, S.cv.height, a, inner, b2 - a, S.Hs); STATS.drawn++; }
+        // (the view in the side's own frame: the side is skipped when it is off the view, only its visible part is laid, and
+        // without a clip when that part lies inside the side's quarter, as it does on a floor, a wall or a ceiling)
+        let lx0 = 1e9, lx1 = -1e9, ly0 = 1e9, ly1 = -1e9; for (const [X, Y] of [[X0, Y0], [X1, Y0], [X0, Y1], [X1, Y1]]) { const dx = X - cx, dy = Y - cy, lx = dx * c + dy * sn, ly = -dx * sn + dy * c; if (lx < lx0) lx0 = lx; if (lx > lx1) lx1 = lx; if (ly < ly0) ly0 = ly; if (ly > ly1) ly1 = ly; }
+        const ax = Math.max(-D, lx0 - 1), bx = Math.min(D, lx1 + 1), ay = Math.max(inner, ly0 - 1), by = Math.min(D, ly1 + 1); if (!(bx > ax && by > ay)) continue;
+        const u = -(o.wx * c + o.wy * sn) * par + s * S.P * 0.37, off = ((u % S.P) + S.P) % S.P, clip = Math.max(-ax, bx) > ay;
+        g.save(); g.translate(cx, cy); if (s) g.rotate(th); if (clip) { const t0 = Math.max(0, inner); g.beginPath(); g.moveTo(-t0, t0); g.lineTo(t0, t0); g.lineTo(D + 1, D + 1); g.lineTo(-D - 1, D + 1); g.closePath(); g.clip(); }
+        const kq = S.cv.width / S.P, ky = S.cv.height / S.Hs, sy = (ay - inner) * ky, sh = (by - ay) * ky;
+        for (let x = off - S.P * Math.ceil((off + D) / S.P); x < bx; x += S.P) { const a = Math.max(x, ax), b2 = Math.min(x + S.P, bx); if (b2 - a < 0.5) continue; g.drawImage(S.cv, (a - x) * kq, sy, (b2 - a) * kq, sh, a, ay, b2 - a, by - ay); STATS.drawn++;
+          const SPs = CITY.spires && CITY.spires[i]; if (SPs) { const sp = SPs[(s + i) % 2]; if (sp) { const X = x + S.P * (0.21 + 0.17 * s); if (X + sp.W / 2 > ax && X - sp.W / 2 < bx && D - sp.by < by) { g.drawImage(sp.cv, X - sp.bx, D - sp.by, sp.W, sp.H); STATS.drawn++; } } } }
         g.restore(); }
-      // the folds: where two streets meet, a crease with the breath's red in it
-      { const hz = HAZE[i] || 0.87, t0 = D * F * 1.01, t1 = D - R.hg[i] * 0.04; g.save(); g.translate(cx, cy); g.beginPath(); for (const [a, b] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) { g.moveTo(a * t0, b * t0); g.lineTo(a * t1, b * t1); }
-        g.strokeStyle = rgba('#0A040E', 0.45 * (1 - hz * 0.6)); g.lineWidth = Math.max(1, D * 0.01); g.stroke(); g.strokeStyle = rgba('#FF3A52', (0.16 + 0.16 * br) * (1 - hz * 0.5)); g.lineWidth = Math.max(0.6, D * 0.0035); g.stroke(); g.restore(); }
-      if (SP && !(R.low && i !== 1)) for (const X of CROSS) { if (X.r !== i) continue; const sp = SP[X.k]; if (!sp) continue; const ax = cx + X.a[0] * D, ay = cy + X.a[1] * D, bx2 = cx + X.b[0] * D, by2 = cy + X.b[1] * D, len = Math.hypot(bx2 - ax, by2 - ay), th = D / R.D[1] * 1.25;
+      // the folds: where two streets meet, a crease with the breath's red in it (stroked once for all the rings, below)
+      if (i < 5) folds.push([cx, cy, D * F * 1.01, D - R.hg[i] * 0.04]);
+      if (SP && !(R.low && i !== 1)) for (const X of CROSS) { if (X.r !== i) continue; const sp = SP[X.k]; if (!sp) continue; const ax = cx + X.a[0] * D, ay = cy + X.a[1] * D, bx2 = cx + X.b[0] * D, by2 = cy + X.b[1] * D, len = Math.hypot(bx2 - ax, by2 - ay), th = D / R.D[1] * 1.25, m = sp.H * th;
+        if (Math.max(ax, bx2) + m < X0 || Math.min(ax, bx2) - m > X1 || Math.max(ay, by2) + m < Y0 || Math.min(ay, by2) - m > Y1) continue;
         g.save(); g.translate(ax, ay); g.rotate(Math.atan2(by2 - ay, bx2 - ax)); g.globalAlpha = 1 - (HAZE[i] || 0) * 0.6; g.drawImage(sp.cv, 0, -sp.y0 * th, len, sp.H * th); g.restore(); STATS.drawn++; } }
     // a breath of violet haze over the depths (the vanishing point's glow pulled toward the viewer)
-    g.save(); g.globalCompositeOperation = 'lighter'; glow(g, vx, vy, Df * 3.4, '#FF3A2A', 0.18 + 0.16 * br); glow(g, vx, vy, R.D0 * F * F * 1.3, '#6A2E9A', 0.12 + 0.05 * br); g.restore();
+    if (folds.length) { g.save(); g.beginPath(); for (const [x, y, t0, t1] of folds) for (const [a, b] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) { g.moveTo(x + a * t0, y + b * t0); g.lineTo(x + a * t1, y + b * t1); }
+      g.strokeStyle = 'rgba(10,4,14,.32)'; g.lineWidth = 2.4; g.stroke(); g.strokeStyle = rgba('#FF3A52', 0.13 + 0.13 * br); g.lineWidth = 0.9; g.stroke(); g.restore(); }
+    // the breath's glow over the depths (small: the tunnel's back gradient carries the rest)
+    g.save(); g.globalCompositeOperation = 'lighter'; glow(g, vx, vy, Df * 2.6, '#FF3A2A', 0.26 + 0.2 * br); g.restore();
     STATS.frames++; return true; }
   function release() { freeAll(); CITY.R = null; }
-  return { prep, base, draw, jobs, release, TW, get strips() { return CITY.strips.map(S => S && S.cv); } /* (tests) */, get stats() { return Object.assign({ done: CITY.done, key: CITY.key, step: CITY.i, steps: CITY.steps ? CITY.steps.length : 0, mb: +(STATS.px * 4 / 1048576).toFixed(2) }, STATS); } };
+  /* (a failure anywhere stops the city for the rest of the stage: the dusk as before) */
+  let DEAD = false; const safe = (fn, d) => function () { if (DEAD) return d; try { return fn.apply(null, arguments); } catch (e) { DEAD = true; if (typeof console !== 'undefined') console.warn('R13_FEAR_CITY', e); try { freeAll(); } catch (e2) { /* (nothing held) */ } return d; } };
+  return { prep: safe(prep, false), base: safe(base), draw: safe(draw, false), jobs: safe(jobs, []), release: () => { DEAD = false; release(); }, TW, get strips() { return CITY.strips.map(S => S && S.cv); } /* (tests) */, get stats() { return Object.assign({ done: CITY.done, key: CITY.key, step: CITY.i, steps: CITY.steps ? CITY.steps.length : 0, mb: +(STATS.px * 4 / 1048576).toFixed(2) }, STATS); } };
 })();
 if (typeof window !== 'undefined') window.R13_FEAR_CITY = R13_FEAR_CITY;

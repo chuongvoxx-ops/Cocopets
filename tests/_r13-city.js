@@ -23,6 +23,9 @@ const fs = require('fs');
   await M(() => window.__pp.beginPlay()); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 600000 });
   await M(() => { const D = window.__pp.arc.game._dbg; for (const m of D.mons.concat(D.g.reserve || [])) m.frozen = 1e9; if (D.explored) D.explored.fill(1); if (D.revealAll) D.revealAll(); });
   await run(1.0);
+  // (WAITGL=1, the full build: wait for the GPU's program (10-30 min on a software rasteriser) and the city made with it)
+  if (process.env.WAITGL) { const tw = Date.now(); for (let k = 0; k < 2400; k++) { const r = await M(() => { const K = window.R13_FEAR_SCENE.kit, S = window.R13_FEAR_CITY.stats; return { gl: K.glBase(), key: S.key, done: S.done }; }); if (r.gl && r.done && /\|g$/.test(r.key)) break; if (k % 60 === 0) console.log('waitgl', k, JSON.stringify(r)); await run(1.0); }
+    console.log('waitgl s', ((Date.now() - tw) / 1000).toFixed(0)); await run(1.0); }
   // the backdrop alone, at four rolls (a canvas over the page: what every gap looks through)
   if (!process.env.NOSTUDIO) for (const [n, a, dx, dy] of [['studio-floor', 0, 0, 0], ['studio-wall', Math.PI / 2, 0, 0], ['studio-ceiling', Math.PI, 0, 0], ['studio-mid', Math.PI * 0.3, 0, 0], ['studio-moved', 0, 7, -5]]) {
     const r = await M(([a, dx, dy]) => { const D = window.__pp.arc.game._dbg, W = window.__pp.arc.W || innerWidth, H = window.__pp.arc.H || innerHeight; let cv = document.getElementById('__cityStudio'); if (!cv) { cv = document.createElement('canvas'); cv.id = '__cityStudio'; cv.style.cssText = 'position:fixed;left:0;top:0;z-index:99999;pointer-events:none'; document.body.appendChild(cv); }
