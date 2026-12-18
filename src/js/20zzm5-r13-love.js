@@ -229,9 +229,10 @@ const R13_LOVE = (() => {
     setTimeout(() => { if (!S.intro) { S.intro = true; say(X, 'Love · Evermore', 'The forest opens as you approach', LP.BLUSH, 3.2); } }, 700);
     function openBranches() { for (const L of F.branch) for (const [tx, ty] of L) { try { X.setTile(tx + 1, ty + 1, T_BRIDGE); } catch (e) {} } }
     return {
-      surfAt, petSurf: () => { const a = WL.petAng(); return a != null ? a : surfAt(me.x, me.y); },
+      surfAt, petSurf: () => { const a = WL.petAng(); return a != null ? a : g.roll.a; }   /* (v580) the pet is drawn turned exactly as far as the camera: always upright on screen */,
       update(dt) { S.t += dt; const riding = WL.update(dt);
-        const tgt = riding && WL.S.ride ? WL.S.ride.a0 + WL.S.ride.da * ease(cl((WL.S.ride.t - WL.S.ride.comp - WL.S.ride.dur * 0.35) / (WL.S.ride.dur * 0.65 + WL.S.ride.settle), 0, 1)) : surfAt(me.x, me.y);
+        const tgt = riding && WL.petAng() != null ? WL.petAng()   /* (v580) the camera turns with the pet through the whole flight: the pet stays upright on screen and the world spins round it */
+          : surfAt(me.x, me.y);
         if (riding) g.roll.a = tgt; else { let d = tgt - g.roll.a; d = Math.atan2(Math.sin(d), Math.cos(d)); g.roll.a += d * Math.min(1, dt * (calm() ? 12 : 5)); if (Math.abs(d) < 1e-3) g.roll.a = tgt; }
         if (Math.abs(g.roll.a) < 1e-4) g.roll.a = 0;
         // the hazards' own marks: the amber patches slow (none on a pad), the drops and closing flowers run out

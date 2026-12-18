@@ -209,9 +209,10 @@ const R13_SAD = (() => {
     const SC = typeof R13_SAD_SCENE !== 'undefined' && R13_SAD_SCENE ? R13_SAD_SCENE.attach(X, { surfAt, tower: { x: F.tower.x + 1, y: F.tower.y + 1 }, boat, plat, start: { x: me.x, y: me.y }, pads, obj: H.obj }) : null;
     setTimeout(() => { if (!S.intro) { S.intro = true; say(X, 'Sadness · The Rain That Remembers', 'The clock tower rises through Mirror Lake', SP.AMBER_HI, 3.2); } }, 700);
     return {
-      surfAt, petSurf: () => { const a = WL.petAng(); return a != null ? a : surfAt(me.x, me.y); },
+      surfAt, petSurf: () => { const a = WL.petAng(); return a != null ? a : g.roll.a; }   /* (v580) the pet is drawn turned exactly as far as the camera: always upright on screen */,
       update(dt) { S.t += dt; const riding = WL.update(dt);
-        const tgt = riding && WL.S.ride ? WL.S.ride.a0 + WL.S.ride.da * ease(cl((WL.S.ride.t - WL.S.ride.comp - WL.S.ride.dur * 0.35) / (WL.S.ride.dur * 0.65 + WL.S.ride.settle), 0, 1)) : surfAt(me.x, me.y);
+        const tgt = riding && WL.petAng() != null ? WL.petAng()   /* (v580) the camera turns with the pet through the whole flight: the pet stays upright on screen and the world spins round it */
+          : surfAt(me.x, me.y);
         if (riding) g.roll.a = tgt; else { let d = tgt - g.roll.a; d = Math.atan2(Math.sin(d), Math.cos(d)); g.roll.a += d * Math.min(1, dt * (calm() ? 12 : 5)); if (Math.abs(d) < 1e-3) g.roll.a = tgt; }
         if (Math.abs(g.roll.a) < 1e-4) g.roll.a = 0;
         for (let i = C.marks.length - 1; i >= 0; i--) { C.marks[i].t += dt; if (C.marks[i].t > C.marks[i].dur + 0.3) C.marks.splice(i, 1); }

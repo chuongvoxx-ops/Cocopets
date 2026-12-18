@@ -430,11 +430,12 @@ const R13 = (() => {
     const SC = typeof R13_FEAR_SCENE !== 'undefined' ? R13_FEAR_SCENE.attach(X, { F, surfAt, bell: { x: F.bell.x + 1, y: F.bell.y + 1 }, roof: { x0: F.roof.x0 + 1, y0: F.roof.y0 + 1, x1: F.roof.x1 + 1, y1: F.roof.y1 + 1 }, pads, guard, breath: () => S.breath, woke: () => S.woke }) : null;
     setTimeout(() => { if (!S.intro) { S.intro = true; say(X, 'Fear · The Hanging Maw', 'Jump onto the ring', PAL.FEAR, 3.2); } }, 700);
     return {
-      surfAt, petSurf: () => { const a = WL.petAng(); return a != null ? a : surfAt(me.x, me.y); },
+      surfAt, petSurf: () => { const a = WL.petAng(); return a != null ? a : g.roll.a; }   /* (v580) the pet is drawn turned exactly as far as the camera: always upright on screen */,
       update(dt) { S.t += dt; S.breath = 0.5 + 0.5 * Math.sin(S.t * TAU / 7);   // the cliff's slow breath (the red in the rock's joints)
         const riding = WL.update(dt);
         // the camera's roll: through a jump the well's eased turn (its first part held, so the pet turns first), else eased to the ground under the pet
-        const tgt = riding && WL.S.ride ? WL.S.ride.a0 + WL.S.ride.da * ease(cl((WL.S.ride.t - WL.S.ride.comp - WL.S.ride.dur * 0.35) / (WL.S.ride.dur * 0.65 + WL.S.ride.settle), 0, 1)) : surfAt(me.x, me.y);
+        const tgt = riding && WL.petAng() != null ? WL.petAng()   /* (v580) the camera turns with the pet through the whole flight: the pet stays upright on screen and the world spins round it */
+          : surfAt(me.x, me.y);
         if (riding) g.roll.a = tgt; else { let d = tgt - g.roll.a; d = Math.atan2(Math.sin(d), Math.cos(d)); g.roll.a += d * Math.min(1, dt * (calm() ? 12 : 5)); if (Math.abs(d) < 1e-3) g.roll.a = tgt; }
         if (Math.abs(g.roll.a) < 1e-4) g.roll.a = 0;
         // two hundred down: the lanterns pull toward the sea; Whiskling Cliff wakes
