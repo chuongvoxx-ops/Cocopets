@@ -207,6 +207,8 @@ const R13_SAD = (() => {
     const S = { t: 0, open: false, openT: 0, intro: false };
     // the drowned town's scenery: Mirror Lake, the clock tower, the flooded roofs, the red boat, the lamps, the rain (20zzm7b; absent or switched off: the plain pictures below)
     const SC = typeof R13_SAD_SCENE !== 'undefined' && R13_SAD_SCENE ? R13_SAD_SCENE.attach(X, { surfAt, tower: { x: F.tower.x + 1, y: F.tower.y + 1 }, boat, plat, start: { x: me.x, y: me.y }, pads, obj: H.obj }) : null;
+    // (R13 Sadness props) the twenty kinds of breakable glass sculptures and miniature buildings along the walks (20zzm7p; never counted, never blocking)
+    if (typeof R13_SAD_PROPS !== 'undefined' && R13_SAD_PROPS) R13_SAD_PROPS.attach(X, { surfAt, tower: { x: F.tower.x + 1, y: F.tower.y + 1 }, PLAT, start: { x: me.x, y: me.y }, pads, obj: H.obj });
     setTimeout(() => { if (!S.intro) { S.intro = true; say(X, 'Sadness · The Rain That Remembers', 'The clock tower rises through Mirror Lake', SP.AMBER_HI, 3.2); } }, 700);
     return {
       surfAt, petSurf: () => { const a = WL.petAng(); return a != null ? a : g.roll.a; }   /* (v580) the pet is drawn turned exactly as far as the camera: always upright on screen */,

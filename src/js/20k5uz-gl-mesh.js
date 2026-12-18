@@ -1477,6 +1477,96 @@ void main() {
     col += emi * (1.0 - dead * 0.9) + vec3(1.0, 0.96, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
   /*</RF-FEAR-MAT>*/
+  /*<SP-SAD-PROPS-MAT ids 2200..2229 (R13 Sadness props: 20zzm7p-r13-sad-props.js, R13_SAD_PROPS: the twenty breakable glass sculptures and miniature buildings of The Rain That Remembers, baked once a zoom into pictures). A standalone block (it always returns; separate ifs). Passes as SS-SAD-SCENE-MAT's: the rainy night's silver-blue key in uAmb, the windows' amber bounce in uRim. Glass catches an aqua sky (its reflection) and may carry a little night town painted inside it: vA.z > 5 sets the town's horizon at vA.z - 10 (model units; vA.z <= 5: none). uKind the glass's tint (0 aqua, 1 violet, 2 cobalt), uWear a per-part seed, uGlow > 0.5 the windows lit (else dark).
+     2200 glass (its own alpha, premultiplied): .0 clear blown glass, .1 stained glass (cobalt, blue and aqua panes between gold leading), .2 frosted glass (milky, a fine frost and a filigree), .3 crystal (cut facets, iridescent at the edges), .4 thin clear panes (a bottle, a dome, a greenhouse's glazing)
+     2201 .0 gilt (bright gold: leading, frames, stands), .1 lapis (polished deep cobalt stone, gold flecks and tiny lights), .2 water (a clear drop; the sea in a bottle), .3 porcelain, .4 cork
+     2202 .0 a window (lit: an amber room; dark: indigo glass holding the sky), .1 warm light (a flame, a lamp), .2 sailcloth, .3 opal glass (a jellyfish's bell, alpha: light through it), .4 a striped awning (blue and white)
+     2203 .0 foliage (dark wet leaves), .1 hydrangea (blue florets)>*/
+  if (id >= 2200 && id <= 2229) {
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5);
+    vec3 n0 = normalize(vN); float bk = step(dot(n0, uV), -0.02);
+    float ndv = max(0.0, dot(n, uV)), hm = dot(n, uUP), sd = uWear * 17.0, eg = clamp(edge, 0.0, 1.0), frs = pow(1.0 - ndv, 3.0);
+    vec3 an3 = abs(NL); vec2 fp = an3.z > 0.6 ? L.xy : (an3.x > an3.y ? L.yz : L.xz);
+    float w1 = vn(fp * 3.0 + sd), w2 = vn(fp * 9.0 + sd * 0.7), w3 = vn(fp * 27.0 + sd * 1.3);
+    vec3 hq = normalize(uLK + uV); float ndl0 = dot(n, uLK), ndl = max(0.0, ndl0), nh = max(0.0, dot(n, hq));
+    vec3 rr = 2.0 * dot(n, uV) * n - uV; float ru = dot(rr, uUP);
+    // the aqua sky caught in the glass: a pale turquoise band over the indigo night, the moon's glint
+    vec3 sky = ru > 0.0 ? mix(vec3(0.14, 0.4, 0.5), mix(vec3(0.38, 0.88, 0.9), vec3(0.8, 1.0, 0.98), smoothstep(0.55, 0.95, ru)), smoothstep(0.0, 0.5, ru)) : mix(vec3(0.1, 0.16, 0.3), vec3(0.03, 0.04, 0.1), smoothstep(0.0, -0.5, ru));
+    sky += vec3(0.9, 1.0, 1.0) * smoothstep(0.9, 0.985, dot(rr, uLS)) * 1.3;
+    vec3 tint = uKind < 0.5 ? vec3(0.55, 0.92, 0.95) : (uKind < 1.5 ? vec3(0.8, 0.7, 1.0) : vec3(0.42, 0.56, 1.0));
+    // the little town painted inside: its roofs and spires against a deep sky, lit windows, its reflection rippling under the horizon
+    vec3 town = vec3(0.0); float tA = 0.0;
+    if (ao > 5.0 && bk < 0.5) { vec2 q = vec2(L.x + L.y * 0.35, L.z - (ao - 10.0)); float up = step(0.0, q.y);
+      float qx = q.x * 6.0 + sd, cx = floor(qx), fx = fract(qx), hb = 0.06 + 0.13 * hs(vec2(cx, 3.1)), tw = step(0.8, hs(vec2(cx, 7.7)));
+      float bh = hb + 0.05 * (1.0 - abs(fx - 0.5) * 2.0), spr = tw * step(abs(fx - 0.5), 0.17) * (0.12 + 0.22 * (1.0 - abs(fx - 0.5) / 0.17)), top = max(bh, hb + spr);
+      float yb = up > 0.5 ? q.y : -q.y * 1.12 + sin(q.x * 47.0 + q.y * 80.0) * 0.008;
+      float inB = step(yb, top) * step(-0.01, yb);
+      vec2 wq = vec2(q.x * 30.0 + sd, yb * 24.0); vec2 wg = fract(wq); float wid = hs(floor(wq) + vec2(sd, 1.0));
+      float win = step(abs(wg.x - 0.5), 0.2) * step(abs(wg.y - 0.5), 0.24) * step(0.42, wid) * step(yb, bh - 0.03) * step(0.025, yb);
+      float star = step(0.986, hs(floor(q * 64.0 + sd))) * step(top + 0.02, yb);
+      vec3 ns = mix(vec3(0.3, 0.68, 0.9), vec3(0.1, 0.2, 0.55), smoothstep(0.0, 0.5, yb)) + vec3(0.85, 0.9, 1.0) * star;
+      vec3 bc = vec3(0.07, 0.09, 0.24) + vec3(0.06, 0.08, 0.16) * w1, wc = mix(vec3(1.3, 0.68, 0.22), vec3(2.0, 1.45, 0.7), wid);
+      town = mix(ns, mix(bc, wc, win), inB);
+      if (up < 0.5) { town = mix(town, vec3(0.12, 0.38, 0.6), 0.4); town += vec3(1.0, 0.6, 0.22) * 0.35 * smoothstep(0.82, 1.0, vn(vec2(q.x * 26.0 + sd, yb * 2.5))) * smoothstep(0.5, 0.0, -q.y); }
+      tA = smoothstep(0.85, 0.45, q.y) * smoothstep(-0.7, -0.35, q.y) * (0.6 + 0.4 * ndv); }
+    if (id == 2200 || (id == 2202 && sk == 3)) { float spec = pow(nh, 110.0) * ndl, spc2 = pow(nh, 16.0) * ndl, fe = smoothstep(0.55, 1.0, eg); vec3 c = vec3(0.0); float a = 0.5;
+      vec3 body = tint * (0.07 + 0.09 * w1) * uAmb + tint * (0.16 + 0.14 * ndv) * (0.7 + 0.3 * w2);   // (the aqua sky's light caught inside the glass)
+      if (id == 2202) { float rib = smoothstep(0.08, 0.0, abs(fract(atan(L.y, L.x) * 2.546 + sd) - 0.5) - 0.38), hue = fract(frs * 1.4 + L.z * 1.1 + w1 * 0.3 + sd * 0.1);
+        vec3 ir = 0.6 + 0.4 * cos(6.2832 * (hue + vec3(0.0, 0.33, 0.67)));
+        c = mix(vec3(0.62, 0.66, 0.95), vec3(0.85, 0.95, 1.0), ndv) * (0.32 + 0.3 * ndl) + ir * frs * 0.7 + vec3(0.7, 0.85, 1.0) * rib * 0.25 + vec3(1.0) * spec * 2.2 + uRim * 0.2 * pow(ndv, 2.0);
+        a = clamp(0.38 + 0.45 * frs + rib * 0.15 + spec, 0.0, 0.92); }
+      if (id == 2200 && sk == 0) { c = body + sky * tint * (0.3 + 0.85 * frs) + vec3(1.0) * spec * 2.6 + tint * spc2 * 0.3 + mix(tint, vec3(1.0), 0.4) * fe * 0.6;
+        a = clamp(0.42 + 0.5 * frs + 0.3 * fe + spec, 0.0, 0.95); }
+      if (id == 2200 && sk == 1) { vec2 sp2 = fp * 4.2 + sd, pi0 = floor(sp2), pf = sp2 - pi0, cid = pi0; float d1 = 8.0, d2 = 8.0;
+        for (int yy = -1; yy <= 1; yy++) for (int xx = -1; xx <= 1; xx++) { vec2 g = vec2(float(xx), float(yy)), o = vec2(hs(pi0 + g), hs(pi0 + g + 17.3)); float d = length(g + o - pf); if (d < d1) { d2 = d1; d1 = d; cid = pi0 + g; } else if (d < d2) d2 = d; }
+        float lead = smoothstep(0.075, 0.035, d2 - d1), ph = hs(cid + 4.1);
+        vec3 pane = ph < 0.4 ? vec3(0.1, 0.2, 0.75) : (ph < 0.7 ? vec3(0.2, 0.55, 0.85) : (ph < 0.88 ? vec3(0.35, 0.8, 0.82) : vec3(0.45, 0.3, 0.8)));
+        c = pane * (0.35 + 0.45 * ndl + 0.25 * w2) * uAmb * 0.7 + pane * uRim * 0.15 + sky * 0.45 * frs + vec3(1.0) * spec * 2.0;
+        a = clamp(0.55 + 0.35 * frs + spec, 0.0, 0.96);
+        if (lead > 0.01) { vec3 gd = mix(vec3(0.55, 0.38, 0.12), vec3(1.25, 0.95, 0.45), 0.4 + 0.6 * ndl) * (0.75 + 0.35 * w3) + vec3(1.0, 0.9, 0.6) * pow(nh, 30.0) * ndl * 1.5; c = mix(c, gd, lead); a = mix(a, 1.0, lead); }
+        tA *= 0.55; }
+      if (id == 2200 && sk == 2) { float fil = smoothstep(0.06, 0.0, abs(sin(fp.x * 9.0 + sin(fp.y * 7.0 + sd) * 1.6) * 0.5 + 0.5 - fract(fp.y * 3.0 + w1)) - 0.02) * step(0.3, w2);
+        c = mix(vec3(0.72, 0.8, 0.9), vec3(0.95, 0.98, 1.0), ndl * 0.7 + w3 * 0.2) * (0.55 + 0.35 * uAmb.b * 0.5) + sky * 0.3 * frs + vec3(1.0) * spc2 * 0.4 + vec3(0.95, 0.8, 0.5) * fil * 0.6;
+        a = clamp(0.72 + 0.2 * frs + fil * 0.2, 0.0, 0.97); tA *= 0.0; }
+      if (id == 2200 && sk == 3) { float fac = vn(floor(fp * 5.0 + sd) * 0.7), hue = fract(frs * 1.3 + fac * 0.6 + dot(n, vec3(0.5, 0.3, 0.4)) + sd * 0.07);
+        vec3 ir = 0.55 + 0.45 * cos(6.2832 * (hue + vec3(0.0, 0.33, 0.67)));
+        c = body * 1.3 + tint * 0.12 * (0.6 + 0.4 * ndl) + mix(tint, ir, 0.45) * (0.25 + 0.7 * frs) * (0.5 + sky) + vec3(1.0) * spec * 3.0 + ir * spc2 * 0.4 + mix(tint, vec3(1.0), 0.5) * fe * 0.8 + tint * fac * 0.2;
+        a = clamp(0.5 + 0.4 * frs + 0.35 * fe + spec, 0.0, 0.96); }
+      if (id == 2200 && sk == 4) { c = body * 0.5 + sky * (0.18 + 0.85 * frs) * mix(tint, vec3(1.0), 0.5) + vec3(1.0) * spec * 2.8 + vec3(0.9, 1.0, 1.0) * fe * 0.35;
+        a = clamp(0.2 + 0.6 * frs + 0.3 * fe + spec, 0.0, 0.92); }
+      if (bk > 0.5) a *= 0.35;
+      if (tA > 0.0) { c = mix(c, town * (0.85 + 0.15 * ndl) + sky * frs * 0.35 + vec3(1.0) * spec * 2.0, tA * 0.88); a = mix(a, 0.94, tA * 0.85); }
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * a * uAlpha, a * uAlpha); return; }
+    if ((id == 2202 && (sk == 0 || sk == 1))) { vec3 c = vec3(0.0);
+      if (sk == 0) { if (uGlow > 0.5) { float dp = vn(fp * 7.0 + sd); c = mix(vec3(1.0, 0.42, 0.1), vec3(1.95, 1.3, 0.62), dp * 0.55 + pow(ndv, 2.0) * 0.45) * (0.8 + 0.2 * w2); }
+        else c = mix(vec3(0.02, 0.025, 0.06), vec3(0.1, 0.13, 0.28), w1 * 0.5) + sky * frs * 0.5 + vec3(1.0) * pow(nh, 80.0) * ndl * 1.2; }
+      if (sk == 1) { float fl = 0.85 + 0.15 * vn(vec2(L.z * 6.0 + sd, uTime * 2.0)); c = mix(vec3(0.9, 0.36, 0.08), vec3(2.3, 1.7, 0.85), pow(ndv, 1.2)) * fl; }
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    vec3 a = vec3(0.5), emi = vec3(0.0); float rg = 0.5, mt = 0.0, cc = 0.0, cvv = 0.0;
+    if (id == 2201) {
+      if (sk == 0) { float dk = clamp(smoothstep(0.62, 0.9, w1) * 0.4 - eg * 0.6, 0.0, 1.0); a = mix(vec3(0.72, 0.5, 0.18), vec3(1.0, 0.84, 0.46), w2 * 0.35 + eg * 0.55 + 0.1); a = mix(a, vec3(0.35, 0.24, 0.1), dk); mt = 1.0; rg = 0.22 + w3 * 0.08; emi += vec3(1.0, 0.75, 0.35) * 0.05; }
+      if (sk == 1) { float vein = smoothstep(0.08, 0.0, abs(vn(fp * 2.2 + sd) - 0.5)), fl = step(0.82, w3) * step(0.5, w2), tw = step(0.993, hs(floor(fp * 40.0 + sd)));
+        a = mix(vec3(0.035, 0.05, 0.2), vec3(0.09, 0.14, 0.42), w1 * 0.6 + vein * 0.4); a = mix(a, vec3(0.85, 0.65, 0.25), fl * 0.8); mt = fl * 0.9; rg = 0.18; cc = 0.9; emi += vec3(0.7, 0.85, 1.0) * tw * 0.9 + vec3(0.25, 0.45, 0.9) * vein * 0.05; }
+      if (sk == 2) { a = mix(vec3(0.2, 0.5, 0.65), vec3(0.55, 0.9, 0.98), ndv * 0.6 + w1 * 0.3); rg = 0.04; cc = 1.6; emi += sky * (0.25 + frs * 0.7) + vec3(0.3, 0.75, 0.85) * 0.18 + vec3(1.0, 0.6, 0.25) * 0.08 * smoothstep(0.7, 0.95, w2); }
+      if (sk == 3) { a = mix(vec3(0.82, 0.84, 0.9), vec3(0.98, 0.97, 0.96), w1 * 0.4 + ndl * 0.2); rg = 0.3; cc = 0.7; emi += uRim * 0.04; }
+      if (sk == 4) { a = mix(vec3(0.42, 0.28, 0.16), vec3(0.62, 0.45, 0.28), w2 * 0.6 + w3 * 0.3); a *= 0.8 + 0.3 * step(0.6, w3); rg = 0.85; cvv = (1.0 - w3) * 0.3; } }
+    if (id == 2202) {
+      if (sk == 2) { float seam = smoothstep(0.05, 0.0, abs(fract(L.z * 5.0 + 0.5) - 0.5) - 0.44); a = mix(vec3(0.78, 0.74, 0.62), vec3(0.95, 0.92, 0.82), w1 * 0.5 + w2 * 0.2) * (1.0 - seam * 0.25); rg = 0.8; emi += vec3(1.0, 0.75, 0.4) * 0.06 * (1.0 - ndl); }
+      if (sk == 4) { float stp = step(0.5, fract(L.x * 4.5 + 0.25)); a = mix(vec3(0.12, 0.2, 0.55), vec3(0.88, 0.88, 0.84), stp) * (0.85 + 0.2 * w1); rg = 0.55; cc = 0.4; } }
+    if (id == 2203) {
+      if (sk == 0) { float vein = smoothstep(0.05, 0.0, abs(fract(fp.x * 6.0 + w1) - 0.5) - 0.45); a = mix(vec3(0.04, 0.14, 0.08), vec3(0.14, 0.34, 0.18), w1 * 0.6 + w2 * 0.3) * (1.0 - vein * 0.3); rg = 0.35; cc = 0.6; }
+      if (sk == 1) { vec2 fq = fract(fp * 14.0 + sd) - 0.5; float flo = smoothstep(0.42, 0.2, length(fq)); a = mix(vec3(0.12, 0.2, 0.5), mix(vec3(0.35, 0.5, 0.95), vec3(0.6, 0.55, 0.95), w2), flo) * (0.8 + 0.3 * w3); rg = 0.6; cvv = (1.0 - flo) * 0.4; } }
+    float wrap = max(0.0, (ndl0 + 0.45) / 1.45);
+    vec3 ambC = mix(uAmb * 0.13 + vec3(0.03, 0.035, 0.08), uRim * 0.1 + uAmb * 0.22 + vec3(0.04, 0.045, 0.1), 0.5 + 0.5 * hm);
+    float pw = 2.0 / (rg * rg + 0.004), spec = pow(nh, pw) * (pw + 2.0) / 8.0 * ndl;
+    vec3 envC = sky * 0.6 / (1.0 + rg * 3.0), F0 = mix(vec3(0.04), a, mt), Fr = mix(F0, vec3(1.0), frs * (1.0 - rg * 0.6));
+    vec3 col = a * (1.0 - mt * 0.85) * (mix(ndl, wrap, 0.5) * uAmb + ambC) + (envC + spec * uAmb * 0.9) * Fr;
+    if (cc > 0.0) col += cc * (pow(nh, 120.0) * 2.0 * ndl + 0.3 * frs * sky);
+    col += pow(1.0 - ndv, 2.4) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.45;
+    col *= 1.0 - min(0.7, cvv * 0.5);
+    col += emi;
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
+  /*</SP-SAD-PROPS-MAT>*/
   /*<FS-SAD-CITY-MAT ids 1960..1979 (R13 Sadness folded town: 20zzm7c-r13-sad-city.js, the town's tall houses, its tenements, its shop rows and its stacked houses, baked once into the layer pictures seen under Mirror Lake). A standalone block (it always returns; separate ifs). Passes as SS-SAD-SCENE-MAT's: the rainy night's silver-blue key in uAmb, the windows' amber bounce in uRim; uGlow the share of windows lit (0..1), uKind 1 every window lit, uWear a per-building seed. A facade's window grid comes from the builder's attributes: vA.y counts the bays across (whole numbers on the bay lines), vA.z the storeys up. Everything wet: darker, glossier, rain streaks down the walls.
      1960 facades: .0 blue-grey ashlar with arched sash windows, .1 timber-framed plaster (dark beams, braces in some bays), .2 dark brick with sash windows, .3 a shop row (a lit shopfront and a striped awning on the ground storey, plaster above), .4 a tower's face (tall lancets)>*/
   if (id >= 1960 && id <= 1979) {
