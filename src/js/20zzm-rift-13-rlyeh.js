@@ -416,7 +416,9 @@ const R13 = (() => {
     const SEED = (run().run | 0) * 7919 + 17; let sd = SEED; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
     const MIX = ['latchling', 'latchling', 'latchling', 'latchling', 'latchling', 'latchling', 'latchling', 'galehound', 'galehound', 'galehound', 'galehound', 'galehound', 'bellwidow', 'bellwidow', 'bellwidow', 'bellwidow', 'hollowchoir', 'hollowchoir', 'hollowchoir', 'hollowchoir'];
     const made = [], all = spots.slice();
-    for (let n = 0; n < GOAL; ) { const s = spots.length ? spots.splice(Math.floor(R() * spots.length), 1)[0] : all[Math.floor(R() * all.length)]; if (!s) break; const k = Math.min(GOAL - n, 3 + Math.floor(R() * 3)), pk = 150 + made.length;   // (packs under 300: the live cap may hold the far ones back, as a floor's)
+    // (v573 AZ) Azathoth's checkpoint: once it has risen this run, a retry starts at Whiskling Cliff with the two hundred still beaten
+    const azCk = typeof R13_AZA !== 'undefined' && guard && R13_AZA.checkpoint(run()); if (azCk) { me.x = guard.x - 4.5; me.y = guard.y + 2.5; me.vx = me.vy = 0; }
+    for (let n = 0; n < GOAL && !azCk; ) { const s = spots.length ? spots.splice(Math.floor(R() * spots.length), 1)[0] : all[Math.floor(R() * all.length)]; if (!s) break; const k = Math.min(GOAL - n, 3 + Math.floor(R() * 3)), pk = 150 + made.length;   // (packs under 300: the live cap may hold the far ones back, as a floor's)
       for (let j = 0; j < k; j++) { const a = j / k * TAU, q = X.freeSpot(s.x + Math.cos(a) * 0.8, s.y + Math.sin(a) * 0.8, 0.4) || s, t = MIX[Math.floor(R() * MIX.length)], m = X.spawnMon(t, q.x, q.y, { pack: pk, room: 0, flank: a, rift: true });
         if (m) { m.r13 = 'fear:' + (n + 1); made.push(m); } n++; }
       // keep the packs apart: drop the spots too near this one
@@ -434,8 +436,9 @@ const R13 = (() => {
         if (riding) g.roll.a = tgt; else { let d = tgt - g.roll.a; d = Math.atan2(Math.sin(d), Math.cos(d)); g.roll.a += d * Math.min(1, dt * (calm() ? 12 : 5)); if (Math.abs(d) < 1e-3) g.roll.a = tgt; }
         if (Math.abs(g.roll.a) < 1e-4) g.roll.a = 0;
         // two hundred down: the lanterns pull toward the sea; Whiskling Cliff wakes
-        if (!S.woke && killed() >= GOAL && guard) { S.woke = true; self.done = true; H.setExit(guard.x, guard.y, 'Whiskling Cliff'); say(X, 'Every lantern pulls toward the sea', 'Whiskling Cliff: the ivory skyline lifts out of the water', PAL.FEAR, 3.6); sfx(X, 'fanfare');
-          setTimeout(() => say(X, 'Azathoth rises in the next update', 'For now, walk onto Whiskling Cliff to clear the door', PAL.GOLD_HI, 3.4), 3800); }
+        if (!S.woke && killed() >= GOAL && guard) { S.woke = true; say(X, 'Every lantern pulls toward the sea', 'Whiskling Cliff: the ivory skyline lifts out of the water', PAL.FEAR, 3.6); sfx(X, 'fanfare');
+          // (v573 AZ) Azathoth rises at the cliff (20zzm4: R13_AZA); its fall opens Whiskling Cliff as the way out. Without it, the cliff is the way out at once
+          if (!(typeof R13_AZA !== 'undefined' && R13_AZA.begin(X, H, self, { cx: guard.x, cy: guard.y, r: 7.6 }))) { self.done = true; H.setExit(guard.x, guard.y, 'Whiskling Cliff'); } }
       },
       drawGround(c) { WL.draw(c); const T = X.Tz();
         // the bell in its shaft (a plain picture until its GPU model): a great bronze bell seen from above, swaying, its mouth red with each breath
@@ -444,7 +447,7 @@ const R13 = (() => {
         c.strokeStyle = 'rgba(232,210,150,.55)'; c.lineWidth = Math.max(1, T * 0.08); for (const k of [0.82, 0.62]) { ell(c, 0, 0, r * k, r * k * 0.86); c.stroke(); }
         c.fillStyle = '#1A0A10'; ell(c, 0, 0, r * 0.45, r * 0.39); c.fill(); glowAt(c, 0, 0, r * 0.6, PAL.FEAR, 0.15 + 0.35 * S.breath); c.restore();
         // the guardian's rest on Whiskling Cliff: a ring of teeth set in the stone (lit once the two hundred are down)
-        if (guard) { const gx = X.sx(guard.x), gy = X.sy(guard.y), lit = S.woke ? 1 : 0.25; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, px = gx + Math.cos(a) * T * 3.4, py = gy + Math.sin(a) * T * 3.4 * 0.7; c.fillStyle = hexA('#F4EADA', 0.55 + 0.4 * lit); c.beginPath(); c.moveTo(px - T * 0.18, py); c.lineTo(px + T * 0.18, py); c.lineTo(px, py - T * 0.6); c.closePath(); c.fill(); }
+        if (guard && !(typeof R13_AZA !== 'undefined' && R13_AZA.active())) { const gx = X.sx(guard.x), gy = X.sy(guard.y), lit = S.woke ? 1 : 0.25;   // (v573 AZ: hidden while Azathoth fights over it: its tells are teeth too) for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, px = gx + Math.cos(a) * T * 3.4, py = gy + Math.sin(a) * T * 3.4 * 0.7; c.fillStyle = hexA('#F4EADA', 0.55 + 0.4 * lit); c.beginPath(); c.moveTo(px - T * 0.18, py); c.lineTo(px + T * 0.18, py); c.lineTo(px, py - T * 0.6); c.closePath(); c.fill(); }
           glowAt(c, gx, gy, T * 4, PAL.FEAR, 0.12 * lit + 0.06 * S.breath); } },
       drawOver(c) {},
       goal() { return S.woke ? 'Reach Whiskling Cliff' : `Monsters ${killed()}/${GOAL}`; },
@@ -469,7 +472,7 @@ const R13 = (() => {
       label: i => ['The hall', 'Door · Fear', 'Door · Love', 'Door · Sadness', 'The final boss'][i] || '',
       stages: [
         { kind: 'puzzle', biome: 'r13hall', name: 'The Hall of Three Doors', goal: 'Roll the die and walk through the open door', how: 'Stand beside the die to roll it. Its face decides the order of the three doors for the whole run; only the open door can be entered.', layout: HALL.layout, legend: HALL.legend, make: makeHall },
-        { kind: 'puzzle', trial: true, biome: 'r13fear', name: 'Fear · The Hanging Maw', goal: 'Defeat all 200 monsters, then reach Whiskling Cliff', how: 'A cliff town round a bell shaft. Gold rings are gravity wells: step on one to jump to the ring it is paired with (the inverted market, across the shaft). Two hundred monsters; then Whiskling Cliff wakes.', layout: FEAR.layout, legend: FEAR.legend, make: makeFear },
+        { kind: 'puzzle', trial: true, biome: 'r13fear', name: 'Fear · The Hanging Maw', goal: 'Defeat all 200 monsters, then Azathoth at Whiskling Cliff', how: 'A cliff town round a bell shaft. Gold rings are gravity wells: step on one to jump to the ring it is paired with (the inverted market, across the shaft). Two hundred monsters; then Azathoth, The Eternal Chaos, rises at Whiskling Cliff.', layout: FEAR.layout, legend: FEAR.legend, make: makeFear },
         soonStage('Love · Evermore, the Deathly Paradise', 'This door is still being built: it comes in a later update'),
         soonStage('Sadness · The Rain That Remembers', 'This door is still being built: it comes in a later update'),
         soonStage("Cthulhu · The Room You Arrived In", 'The final boss comes in a later update'),
