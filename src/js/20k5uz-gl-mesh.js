@@ -557,6 +557,112 @@ void main() {
     col += emi * (1.0 - dead * 0.9) + vec3(1.0, 0.98, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
   /*</BM-BAS-MAT>*/
+  /*<YG-SAD-MAT ids 1860..1879 (v576 YG: 20zzm9a-yog-gl.js, R13_YOG_GL: Yog-Sothoth the All Knowing, Rift 13 Sadness's guardian, drawn live; its Witnesses and the four tether posts rendered once into pictures). A standalone block (it always returns; separate ifs). Lit by Mirror Lake's night (uAmb the moon's silver-blue key from the upper left, uRim the eyes' gold); the pass's occluder spheres (occlusion, soft key shadows). Detailed cel shading: three soft bands (a deep indigo shadow, the colour, a cool light), wet highlights and a clear coat, light through the skin, a gold rim.
+     1860 skin: .0 the body (edge a socket's swelling crest 0..1, aux its occlusion; uKind the final cast 0..1, the veins' light), .1 a tendril (edge round it, 0.5 its underside; aux along it 0 root .. 1 tip; uGlow an attacking pair lit; uKind its act 0..1), .2 an eyelid (edge its outer side), .3 a Witness's skin (uFx frozen)
+     1861 an eye (.0 small, .1 the great eye, .2 a Witness's): edge / aux its axis (azimuth, elevation, 0..1 each); uKind / uSpill the place it looks at (model x, y; z 0.6); uWear the slit's width; uGlow the iris's light; uFx shut (dead); each blinks on its own clock
+     1862 gold light (a drip, a bead; uGlow its strength)
+     1863 the tether posts' stone (weathered blue-grey, carved bands, moss in the joints, wet)
+     1864 a post's sigil plate (its local disc, radius 1; uKind 0 a golden eye, 1 a violet spiral, 2 a cyan crescent, 3 a crimson triangle; uGlow its light)>*/
+  if (id >= 1860 && id <= 1879) {
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5);
+    float ndv0 = max(0.0, dot(n, uV)), hm = dot(n, uUP), sd = uWear * 17.0, gl = clamp(uGlow, 0.0, 3.0), dead = clamp(uFx, 0.0, 1.0), eg = clamp(edge, 0.0, 1.0), tt = uTime, frs0 = pow(1.0 - ndv0, 2.0);
+    vec3 GOLD = vec3(1.0, 0.7, 0.2);
+    if (id == 1862) { vec3 c = mix(vec3(1.3, 0.72, 0.2), vec3(2.0, 1.75, 1.1), ndv0 * ndv0) * (0.6 + 0.5 * gl) * (1.0 - dead * 0.8);
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    if (id == 1864) { vec2 p = L.xy; float r = length(p), an = atan(p.y, p.x), k = floor(uKind + 0.5), sy = 0.0;
+      vec3 sc = k < 0.5 ? vec3(1.0, 0.8, 0.25) : k < 1.5 ? vec3(0.72, 0.45, 1.0) : k < 2.5 ? vec3(0.35, 0.92, 1.0) : vec3(1.0, 0.22, 0.3);
+      if (k < 0.5) { float lens = abs(p.y) - 0.5 * (1.0 - p.x * p.x / 0.6); float ol = 1.0 - smoothstep(0.03, 0.08, abs(lens)); float iris = 1.0 - smoothstep(0.26, 0.3, r); float pu = 1.0 - smoothstep(0.85, 1.0, length(vec2(p.x / 0.07, p.y / 0.24))); sy = max(ol * step(abs(p.x), 0.78), iris * (1.0 - pu)); }
+      else if (k < 1.5) { float f = fract(an / 6.28318 + r * 1.9 - 0.25); sy = (1.0 - smoothstep(0.07, 0.13, abs(f - 0.5))) * smoothstep(0.05, 0.12, r) * (1.0 - smoothstep(0.72, 0.8, r)); }
+      else if (k < 2.5) { float a1 = 1.0 - smoothstep(0.66, 0.7, r), a2 = 1.0 - smoothstep(0.54, 0.58, length(p - vec2(0.27, 0.12))); sy = a1 * (1.0 - a2); }
+      else { vec2 q = vec2(abs(p.x), p.y + 0.12); float d1 = q.y * 0.5 + q.x * 0.866 - 0.36, d2 = -q.y - 0.36 * 0.5, d = max(d1, d2); sy = 1.0 - smoothstep(-0.02, 0.03, abs(d + 0.07) - 0.07); }
+      float rim = smoothstep(0.86, 0.94, r) * (1.0 - smoothstep(0.97, 1.02, r));
+      vec3 bg = mix(vec3(0.05, 0.055, 0.12), vec3(0.1, 0.11, 0.2), 0.5 + 0.5 * vn(p * 7.0)) * (0.6 + 0.4 * max(0.0, dot(n, uLK)));
+      vec3 c = bg + sc * sc * 0.25 * (1.0 - smoothstep(0.0, 0.9, r)) * gl + sc * sy * (0.9 + 0.9 * gl) + sc * rim * (0.5 + 0.6 * gl) + vec3(1.0, 0.95, 0.9) * sy * 0.25 * gl;
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    if (id == 1861) {
+      // the eye's own axis and the place it looks at; its iris turned toward that, no further than its socket lets it
+      float az = (edge - 0.5) * 6.28318, el = (ao - 0.5) * 3.14159; vec3 ax = vec3(cos(el) * cos(az), cos(el) * sin(az), sin(el)), NE = NL;
+      vec3 tg = normalize(vec3(uKind, uSpill, 0.6) - vW); float mxA = sk == 1 ? 0.3 : sk == 2 ? 0.2 : 0.42, cmx = cos(mxA), ca = dot(tg, ax);
+      if (ca < cmx) { vec3 pp = tg - ax * ca; float lp = length(pp); pp = lp > 1e-4 ? pp / lp : vec3(1.0, 0.0, 0.0); tg = ax * cmx + pp * sin(mxA); }
+      vec3 ex = cross(vec3(0.0, 0.0, 1.0), tg); float lx = length(ex); ex = lx > 1e-3 ? ex / lx : vec3(1.0, 0.0, 0.0); vec3 ey = cross(tg, ex);
+      float irisR = sk == 1 ? 0.92 : 0.98, dd = dot(NE, tg); vec2 q = vec2(dot(NE, ex), dot(NE, ey)) / sin(irisR); float rr = dd > 0.0 ? length(q) : 3.0, th = atan(q.y, q.x);
+      float seed = hs(vec2(az * 7.13, el * 13.7)), pw = clamp(uWear, 0.06, 0.9);
+      // the slit (vertical, a cat's), a fine dark rim round it
+      float wp = pw * 0.55 + 0.02, slit = length(vec2(q.x / wp, q.y / 0.88)), pupil = 1.0 - smoothstep(0.86, 1.0, slit), prim = (1.0 - smoothstep(0.7, 1.0, length(vec2(q.x / (wp * 2.2 + 0.07), q.y / 0.93)))) * (1.0 - pupil);
+      // the iris: gold to amber outward, radial fibres in two scales, a dark limbal ring, veins of light (the great eye's like lightning)
+      float fib = vn(vec2(th * 10.0 + seed * 9.0, rr * 3.0)) * 0.6 + vn(vec2(th * 31.0, rr * 9.0 + seed)) * 0.4;
+      vec3 ir = mix(vec3(1.0, 0.9, 0.45), vec3(0.98, 0.58, 0.1), smoothstep(0.05, 0.8, rr)); ir = mix(ir, vec3(0.5, 0.18, 0.02), smoothstep(0.78, 1.0, rr)); ir *= 0.72 + 0.5 * fib;
+      ir = mix(ir, vec3(0.78, 0.3, 0.04), prim * 0.55);
+      vec2 cq = vec2(th * (sk == 1 ? 2.4 : 1.6) + seed * 5.0, rr * (sk == 1 ? 3.2 : 2.2) - tt * 0.05); vec2 c1 = lbC(cq); float vein = (1.0 - smoothstep(0.0, sk == 1 ? 0.07 : 0.05, c1.y - c1.x)) * smoothstep(0.2, 0.45, rr) * (1.0 - smoothstep(0.85, 1.0, rr));
+      // the sclera past the iris: pale gold shading to lilac under the lid, fine veins
+      float sv = 1.0 - smoothstep(0.0, 0.035, abs(vn(vec2(th * 4.0, rr * 5.0) + seed * 3.0) - 0.5));
+      vec3 scl = mix(vec3(0.62, 0.3, 0.06), vec3(0.3, 0.1, 0.2), smoothstep(1.0, 1.5, rr)); scl = mix(scl, vec3(0.75, 0.3, 0.08), sv * 0.3);
+      float isI = 1.0 - smoothstep(0.97, 1.03, rr);
+      vec3 base = mix(scl, ir, isI); base = mix(base, vec3(0.02, 0.005, 0.015), pupil * isI);
+      // its lids: a blink on its own clock (the dead shut)
+      vec3 eyA = normalize(vec3(0.0, 0.0, 1.0) - ax * ax.z + vec3(1e-4, 0.0, 0.0)); float yv = dot(NE, eyA);
+      float bp = fract(tt * (0.07 + 0.05 * seed) + seed * 5.0), blink = sk >= 1 ? 0.0 : smoothstep(0.0, 0.012, bp) * (1.0 - smoothstep(0.03, 0.05, bp)), shut = max(blink, dead);
+      float hT = mix(1.1, -0.06, shut), hB = mix(1.1, 0.06, shut), cover = clamp(smoothstep(hT - 0.04, hT + 0.04, yv) + 1.0 - smoothstep(-hB - 0.04, -hB + 0.04, yv), 0.0, 1.0);
+      // light: the eye's wet ball lit softly, the iris glowing from within, a hard glint and the sky in the cornea
+      float ndl = dot(n, uLK), lit = 0.42 + 0.58 * smoothstep(-0.25, 0.6, ndl), sh = uNOcc > 0.5 && uLow < 0.5 ? occSH(vW, uLK) : 1.0;
+      vec3 col = base * lit * uAmb * (0.55 + 0.45 * sh) * 0.85;
+      col += ir * isI * (1.0 - pupil) * (0.35 + 0.8 * gl) * (sk == 1 ? 0.85 : 0.7) + scl * (1.0 - isI) * 0.25 * gl + vec3(1.6, 1.1, 0.4) * vein * isI * (0.15 + 0.6 * gl) * (sk == 1 ? 1.2 : 0.7);
+      col += vec3(0.9, 0.25, 0.05) * pupil * isI * 0.08 * gl;
+      vec3 hq = normalize(uLK + uV); float nh = max(0.0, dot(n, hq)); col += vec3(1.0, 0.98, 0.94) * (pow(nh, 260.0) * 2.4 + smoothstep(0.93, 0.95, pow(nh, 20.0)) * 0.35) * sh;
+      vec3 rr2 = 2.0 * dot(n, uV) * n - uV; col += vec3(0.35, 0.4, 0.7) * smoothstep(0.2, 0.7, dot(rr2, uUP)) * pow(1.0 - ndv0, 2.5) * 0.5 + uRim * 0.18 * smoothstep(0.5, 0.9, 1.0 - ndv0) * max(0.0, dot(n, uLR) + 0.3);
+      vec3 lidC = mix(vec3(0.2, 0.06, 0.34), vec3(0.42, 0.17, 0.62), 0.5 + 0.5 * vn(L.xy * 9.0)) * lit * uAmb; float lash = 1.0 - smoothstep(0.0, 0.05, min(abs(yv - hT), abs(yv + hB)));
+      col = mix(col, lidC, cover); col = mix(col, vec3(0.05, 0.01, 0.08), lash * 0.7 * (1.0 - cover * 0.5) * step(0.02, shut + 0.03));
+      if (dead > 0.0) { float lum = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, vec3(lum) * vec3(0.7, 0.66, 0.8), dead * 0.75); }
+      col += vec3(1.0, 0.92, 0.8) * clamp(uGlow2, 0.0, 1.0) * 0.35;
+      gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
+    vec3 a = vec3(0.5), emi = vec3(0.0), thru = vec3(0.0); float rg = 0.4, cc = 0.0, cvv = 0.0, occ = 1.0, wet = 0.6;
+    float w1 = vn(L.xy * 1.6 + L.z * 1.2 + sd), w2 = vn(L.yz * 4.1 + L.x * 2.6 + sd * 0.7);
+    // (the skin's relief: a soft wrinkled height field tilting the normal; none on low)
+    if (id == 1860 && uLow < 0.5) { float fq = sk == 1 ? 4.0 : sk == 2 ? 9.0 : 3.2; vec2 bq = L.xy * fq + vec2(L.z * fq * 0.7, -L.z * fq * 0.45) + sd;
+      float h0 = vn(bq) + 0.5 * vn(bq * 2.3 + 4.1), hx = vn(bq + vec2(0.07, 0.0)) + 0.5 * vn((bq + vec2(0.07, 0.0)) * 2.3 + 4.1), hy = vn(bq + vec2(0.0, 0.07)) + 0.5 * vn((bq + vec2(0.0, 0.07)) * 2.3 + 4.1);
+      vec3 gr = vec3(hx - h0, hy - h0, (hx - h0) * 0.7 - (hy - h0) * 0.4) / 0.07; n = normalize(n - (gr - dot(gr, n) * n) * (sk == 1 ? 0.05 : 0.07)); }
+    if (id == 1860) {
+      // stars inside the skin: points in surface cells twinkling (the reflections of a sky that is not there)
+      vec2 sq = (sk == 1 ? vec2(L.x * 2.3 + L.z * 1.7, L.y * 2.3 - L.z * 1.1) : L.xy * 2.6 + L.z * 1.9) + sd; vec2 sc1 = lbC(sq); float star = (1.0 - smoothstep(0.0, 0.06, sc1.x)) * step(0.55, hs(floor(sq) + 3.1)) * (0.55 + 0.45 * sin(tt * 2.3 + hs(floor(sq)) * 40.0));
+      if (sk == 0 || sk == 3) { vec2 qq = L.xy * 0.9 + vec2(L.z * 0.8, -L.z * 0.5) + sd; vec2 wq = qq + vec2(vn(qq * 0.8 + 3.0), vn(qq * 0.8 + 9.0)) * 1.5;
+        float vm = smoothstep(0.4, 0.72, vn(qq * 0.5 + 5.0)), vein = (1.0 - smoothstep(0.0, 0.04, abs(vn(wq * 1.4) - 0.5))) * vm, mot = vn(qq * 0.45 + 11.0), cr = 1.0 - clamp(ao, 0.0, 1.0), low = smoothstep(0.1, -0.6, hm);
+        a = mix(vec3(0.12, 0.04, 0.27), vec3(0.24, 0.075, 0.42), mot); a = mix(a, vec3(0.2, 0.06, 0.44), smoothstep(0.55, 0.85, w1) * 0.6); a = mix(a, vec3(0.1, 0.04, 0.24), low * 0.55);
+        a = mix(a, vec3(0.5, 0.24, 0.72), eg * 0.6); a = mix(a, vec3(0.05, 0.015, 0.12), cr * 0.8); a = mix(a, vec3(0.42, 0.1, 0.5), vein * 0.55);
+        rg = 0.26 + 0.12 * w2; cc = 1.0; thru = vec3(0.6, 0.15, 0.9) * 0.12; cvv = cr * 0.35 + vein * 0.08; occ = 1.0 - cr * 0.7;
+        emi += vec3(0.75, 0.3, 1.0) * vein * (0.03 + 0.3 * clamp(uKind, 0.0, 1.0)) * (0.6 + 0.4 * sin(tt * 1.7 + qq.x * 3.0)) + vec3(1.0, 0.92, 0.75) * star * 0.9 * (1.0 - dead);
+        if (sk == 3) { a *= 1.1; if (dead > 0.0) a = mix(a, vec3(0.55, 0.6, 0.75), dead * 0.8); } }
+      if (sk == 1) { float al = clamp(ao, 0.0, 1.0), und = smoothstep(0.25, 0.05, abs(eg - 0.5)), str = vn(vec2(al * 40.0, eg * 22.0 + sd)), band = pow(abs(sin(al * 3.14159 * 9.0 + eg * 2.0)), 14.0);
+        a = mix(vec3(0.16, 0.05, 0.32), vec3(0.3, 0.1, 0.5), vn(vec2(al * 9.0 + sd, eg * 4.0))); a = mix(a, vec3(0.5, 0.3, 0.72), und * 0.6); a *= 0.9 + 0.16 * str; a = mix(a, a * 0.7, band * 0.4);
+        float tipG = smoothstep(0.78, 0.97, al); a = mix(a, vec3(0.9, 0.58, 0.12), tipG * 0.9);
+        rg = 0.2; cc = 1.5; wet = 1.0; thru = vec3(0.7, 0.3, 1.0) * 0.2; cvv = band * 0.15;
+        emi += vec3(1.0, 0.92, 0.75) * star * 0.55 * (1.0 - dead) + GOLD * tipG * (1.1 + 0.6 * gl) + vec3(0.7, 0.4, 1.0) * gl * 0.18 * (0.5 + 0.5 * sin(al * 30.0 - tt * 9.0)); }
+      if (sk == 2) { float inr = 1.0 - eg; a = mix(vec3(0.34, 0.12, 0.54), vec3(0.18, 0.05, 0.32), smoothstep(0.3, 0.9, inr)); a = mix(a, vec3(0.55, 0.3, 0.78), smoothstep(0.55, 0.75, eg) * 0.35); a *= 0.9 + 0.2 * w2;
+        rg = 0.18; cc = 1.4; wet = 1.0; thru = vec3(0.6, 0.2, 0.9) * 0.14; cvv = smoothstep(0.6, 1.0, inr) * 0.4; emi += GOLD * 0.06 * gl * smoothstep(0.7, 1.0, inr) + vec3(1.0, 0.92, 0.75) * star * 0.3 * (1.0 - dead); } }
+    if (id == 1863) { vec3 ap = abs(NL); vec2 fq = ap.z > 0.6 ? L.xy : ap.x > ap.y ? vec2(L.y, L.z) : vec2(L.x, L.z); vec2 c1 = lbC(fq * 5.0 + sd);
+      float grit = vn(fq * 23.0 + sd), crack = 1.0 - smoothstep(0.0, 0.035, c1.y - c1.x), moss = smoothstep(0.55, 0.8, vn(fq * 3.0 + 7.0 + sd)) * smoothstep(0.2, -0.4, L.z - 0.4), band = smoothstep(0.03, 0.0, abs(fract(L.z * 3.2) - 0.5) - 0.44);
+      a = mix(vec3(0.3, 0.33, 0.42), vec3(0.45, 0.48, 0.56), vn(fq * 2.0 + sd)); a *= 0.85 + 0.25 * grit; a = mix(a, vec3(0.12, 0.13, 0.2), crack * 0.6 + band * 0.4); a = mix(a, vec3(0.2, 0.3, 0.2), moss * 0.6); a = mix(a, a * 1.25, eg * 0.5);
+      rg = 0.45 - 0.2 * smoothstep(0.4, 0.8, vn(fq * 6.0)); cc = 0.6; wet = 0.8; cvv = crack * 0.3; }
+    float ndl0 = dot(n, uLK), sh = uNOcc > 0.5 && uLow < 0.5 ? occSH(vW, uLK) : 1.0; occ *= uNOcc > 0.5 ? occAO(vW, n) : 1.0;
+    float x = ndl0 * (0.3 + 0.7 * sh), band2 = 0.5 * smoothstep(-0.12, 0.12, x) + 0.5 * smoothstep(0.42, 0.66, x);
+    vec3 shC = a * vec3(0.32, 0.3, 0.62) * 0.6, liC = a * vec3(1.12, 1.12, 1.22) + vec3(0.02, 0.02, 0.035);
+    vec3 dif = band2 < 0.5 ? mix(shC, a, band2 * 2.0) : mix(a, liC, band2 * 2.0 - 1.0);
+    vec3 col = dif * uAmb * (0.82 + 0.18 * clamp(x * 0.5 + 0.5, 0.0, 1.0)) * (0.5 + 0.5 * occ);
+    col += a * mix(vec3(0.05, 0.04, 0.12), vec3(0.09, 0.08, 0.2), 0.5 + 0.5 * hm) * occ;
+    vec3 hq0 = normalize(uLK + uV); float nh = max(0.0, dot(n, hq0)), pw2 = 2.0 / (rg * rg + 0.004), spec = pow(nh, pw2) * (pw2 + 2.0) / 8.0 * max(0.0, ndl0);
+    float wetN = uLow > 0.5 ? 1.0 : smoothstep(0.3, 0.7, vn(L.xy * 6.0 + L.z * 5.0 + sd * 3.0));
+    float glint = pow(nh, 150.0) * 2.0 + smoothstep(0.6, 0.66, pow(nh, 28.0)) * 0.45 * wetN;
+    col += vec3(0.94, 0.95, 1.0) * glint * cc * 0.5 * sh * (0.5 + 0.5 * wet) * max(0.0, ndl0 + 0.2) * uAmb;
+    col += a * spec * 0.2 * uAmb * sh;
+    vec3 rr3 = 2.0 * dot(n, uV) * n - uV; float ru = dot(rr3, uUP);
+    vec3 envC = ru > 0.0 ? mix(vec3(0.08, 0.08, 0.2), vec3(0.22, 0.24, 0.48), smoothstep(0.0, 0.7, ru)) : vec3(0.06, 0.05, 0.12) + vec3(0.25, 0.17, 0.05) * smoothstep(0.0, -0.5, ru) * 0.5;
+    col += envC * pow(1.0 - ndv0, 3.5) * cc * 0.45 * occ;
+    col += thru * (0.3 + 0.7 * max(0.0, -ndl0)) * uAmb * (0.5 + 0.5 * frs0);
+    col += smoothstep(0.45, 0.9, 1.0 - ndv0) * max(0.0, dot(n, uLR) + 0.3) * uRim * 0.3 * (0.4 + 0.6 * occ);
+    col *= 1.0 - min(0.7, cvv * 0.6);
+    if (dead > 0.0 && !(id == 1860 && sk == 3)) { float lum = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, vec3(lum) * vec3(0.66, 0.64, 0.78), dead * 0.7); }
+    col += emi * (1.0 - dead * 0.85) + vec3(0.95, 0.92, 1.0) * clamp(uGlow2, 0.0, 1.0) * (0.25 + 0.45 * frs0);
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
+  /*</YG-SAD-MAT>*/
   /*<RL-LOVE-MAT ids 1760..1779 (v574 RL: 20zzm6-r13-love-gl.js, Rift 13's Love brood baked into sprite frames once). A standalone block (it always returns; separate ifs). Passes carry the rainforest's honey sunlight key in uAmb (from the upper left, uLK) and the lagoon's turquoise bounce and rim in uRim.
      Sheets (1760: leaves, petals, membranes) carry their own coordinates: vA.y the place along the sheet from its root 0 .. its tip 1, vA.z across it 0..1 (0.5 its midline); drawn from both sides, the sun shining through them (a thru term, strongest when the key is behind the sheet).
      1760 sheets: .0 a leaf blade (the fae's rigid wings and leaf hair: jade, a pale midrib and side veins, light through it, a wet clear coat with dew beads), .1 a white moth-orchid petal (a pink blush toward the root, fine radiating veins, fuchsia freckles, a crystalline sparkle), .2 a blush petal (the fae's skirt, the stag's blush blossoms), .3 the drake's membrane (emerald, glass-thin, fine wrinkles, an iridescent sheen; vA.y the span, vA.z the chord), .4 the orchid's lip (fuchsia, a gold callus at the root; uGlow its heart lit)

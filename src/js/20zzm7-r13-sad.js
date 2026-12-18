@@ -16,7 +16,8 @@
      Veiled Heron: spreads translucent wings ('aim': a fan marked) and fires a fan of rain with readable gaps; folds low after ('fold').
      Memory Keeper: opens its lantern (a miniature street inside, 'aim'); the lantern throws an expanding ring ('open') with a pocket of
        safety close to the keeper.
-   At 200/200 rings of light draw inward across the water to the platform (Yog-Sothoth rises there: its own update). */
+   At 200/200 rings of light draw inward across the water to the platform and Yog-Sothoth rises over it (v576 YG: 20zzm9 R13_YOG, its
+   fall opens the platform as the way out; its checkpoint starts a retry at the platform with the two hundred still beaten). */
 const R13_SAD = (() => {
   if (typeof R13 === 'undefined' || !R13 || !R13.kit) return null;
   const TAU = Math.PI * 2, PI = Math.PI, { wells, say, sfx, calm, ease, cl, lerp, hexA, ell, glowAt } = R13, { grid, put, fillRect, fillDisc, thick, rows } = R13.kit;
@@ -194,7 +195,10 @@ const R13_SAD = (() => {
     let sd = ((R13.run().run | 0) * 7919 + 41) % 2147483647 || 1; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
     const MIX = ['rainling', 'rainling', 'rainling', 'rainling', 'rainling', 'rainling', 'rainling', 'ferryman', 'ferryman', 'ferryman', 'ferryman', 'veilheron', 'veilheron', 'veilheron', 'veilheron', 'veilheron', 'memkeeper', 'memkeeper', 'memkeeper', 'memkeeper'];
     const made = [], all = spots.slice();
-    for (let n = 0; n < GOAL; ) { const s = spots.length ? spots.splice(Math.floor(R() * spots.length), 1)[0] : all[Math.floor(R() * all.length)]; if (!s) break; const k = Math.min(GOAL - n, 3 + Math.floor(R() * 3)), pk = 150 + made.length;
+    // (v576 YG) the stone platform (world tiles: the layout's rectangle 5,23..19,35 shifted by the map's border) and Yog-Sothoth's checkpoint:
+    // once it has risen this run, a retry starts at the platform with the two hundred still beaten
+    const PLAT = { x0: 6, y0: 24, x1: 21, y1: 37 }, yogCk = typeof R13_YOG !== 'undefined' && plat && R13_YOG.checkpoint(R13.run()); if (yogCk) { me.x = (PLAT.x0 + PLAT.x1) / 2; me.y = PLAT.y1 - 1.6; me.vx = me.vy = 0; }
+    for (let n = 0; n < GOAL && !yogCk; ) { const s = spots.length ? spots.splice(Math.floor(R() * spots.length), 1)[0] : all[Math.floor(R() * all.length)]; if (!s) break; const k = Math.min(GOAL - n, 3 + Math.floor(R() * 3)), pk = 150 + made.length;
       for (let j = 0; j < k; j++) { const a = j / k * TAU, q = X.freeSpot(s.x + Math.cos(a) * 0.8, s.y + Math.sin(a) * 0.8, 0.4) || s, t = MIX[Math.floor(R() * MIX.length)], m = X.spawnMon(t, q.x, q.y, { pack: pk, room: 0, flank: a, rift: true });
         if (m) { m.r13 = 'sad:' + (n + 1); made.push(m); } n++; }
       for (let i = spots.length - 1; i >= 0; i--) if (Math.hypot(spots[i].x - s.x, spots[i].y - s.y) < 2.4) spots.splice(i, 1); }
@@ -210,14 +214,15 @@ const R13_SAD = (() => {
         if (Math.abs(g.roll.a) < 1e-4) g.roll.a = 0;
         for (let i = C.marks.length - 1; i >= 0; i--) { C.marks[i].t += dt; if (C.marks[i].t > C.marks[i].dur + 0.3) C.marks.splice(i, 1); }
         for (let i = C.rings.length - 1; i >= 0; i--) { const q = C.rings[i]; if (q.m.r13a !== q.S || q.m.dead) C.rings.splice(i, 1); }
-        if (!S.open && killed() >= GOAL && plat) { S.open = true; S.openT = S.t; self.done = true; H.setExit(plat.x, plat.y, 'The stone platform');
-          say(X, 'Rings of light draw inward across the water', 'The last ripple waits over the stone platform', SP.AMBER_HI, 3.6); sfx(X, 'fanfare');
-          setTimeout(() => say(X, 'Yog-Sothoth rises in a later update', 'For now, walk onto the platform to clear the door', SP.GOLD, 3.4), 3800); } },
+        if (!S.open && killed() >= GOAL && plat) { S.open = true; S.openT = S.t;
+          say(X, 'Rings of light draw inward across the water', 'The last ripple contracts into a golden pupil', SP.AMBER_HI, 3.6); sfx(X, 'fanfare');
+          // (v576 YG) Yog-Sothoth rises over the platform (20zzm9: R13_YOG); its fall opens the platform as the way out. Without it, the platform is the way out at once
+          if (!(typeof R13_YOG !== 'undefined' && R13_YOG.begin(X, H, self, PLAT))) { self.done = true; H.setExit(plat.x, plat.y, 'The stone platform'); } } },
       drawGround(c) { WL.draw(c); const T = X.Tz();
         // the little red boat tied to a chimney by the pier
         if (boat) { const bx = X.sx(boat.x), by = X.sy(boat.y) + Math.sin(S.t * 0.8) * T * 0.05; c.save(); c.translate(bx, by); c.beginPath(); c.moveTo(-T * 0.9, -T * 0.1); c.quadraticCurveTo(0, T * 0.45, T * 0.9, -T * 0.1); c.lineTo(T * 0.7, T * 0.1); c.quadraticCurveTo(0, T * 0.4, -T * 0.7, T * 0.1); c.closePath(); c.fillStyle = SP.RED; c.fill(); c.strokeStyle = '#4A1010'; c.lineWidth = Math.max(1, T * 0.04); c.stroke(); c.restore(); }
         // the stone platform's rings (drawing inward once the town is empty)
-        if (plat) { const px = X.sx(plat.x), py = X.sy(plat.y); for (let i = 0; i < 3; i++) { const u = S.open ? (1 - ((S.t - S.openT) * 0.35 + i / 3) % 1) : 0.35 + i * 0.22; c.strokeStyle = hexA(SP.GOLD, S.open ? 0.75 * u : 0.18); c.lineWidth = Math.max(1, T * 0.06); ell(c, px, py, T * 6 * u, T * 4.8 * u); c.stroke(); } if (S.open) glowAt(c, px, py, T * 1.5, SP.GOLD, 0.45); }
+        if (plat && !(typeof R13_YOG !== 'undefined' && R13_YOG.active())) { const px = X.sx(plat.x), py = X.sy(plat.y); for (let i = 0; i < 3; i++) { const u = S.open ? (1 - ((S.t - S.openT) * 0.35 + i / 3) % 1) : 0.35 + i * 0.22; c.strokeStyle = hexA(SP.GOLD, S.open ? 0.75 * u : 0.18); c.lineWidth = Math.max(1, T * 0.06); ell(c, px, py, T * 6 * u, T * 4.8 * u); c.stroke(); } if (S.open) glowAt(c, px, py, T * 1.5, SP.GOLD, 0.45); }
         // the rainlings' impressions (a pale copy of where the pet stood, its rim contracting)
         for (const q of C.marks) { const u = cl(q.t / q.dur, 0, 1), xs = X.sx(q.x), ys = X.sy(q.y); c.save(); c.fillStyle = hexA(SP.RAIN, 0.25 * (1 - u * 0.5)); ell(c, xs, ys - T * 0.3, T * 0.3, T * 0.4); c.fill(); c.strokeStyle = hexA('#FFFFFF', 0.7); c.lineWidth = Math.max(1, T * 0.05); ell(c, xs, ys, T * (1.4 - 0.4 * u), T * 0.8 * (1.4 - 0.4 * u)); c.stroke(); c.restore(); }
         // the keepers' rings: an amber band moving outward, the safe pocket by the keeper drawn as a calm disc
