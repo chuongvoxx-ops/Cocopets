@@ -557,6 +557,128 @@ void main() {
     col += emi * (1.0 - dead * 0.9) + vec3(1.0, 0.98, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
   /*</BM-BAS-MAT>*/
+  /*<R13P-FEAR-PROPS-MAT ids 2140..2169 (R13 Fear props: 20zzm3p-r13-fear-props.js, the Hanging Maw's twenty breakable props (instruments, masks, huts, the lantern tree...) baked into pictures once a zoom). A standalone block (it always returns; separate ifs). Lit as R13S-FEAR-SCENE-MAT: the lantern-lit dusk key in uAmb, the breath's violet-red rim from below in uRim; uGlow a picture's lamp light (lanterns, windows, floats), uWear a per-model seed. Patterns from the face's own plane of the local position (vL, vNL); bamboo nodes and lantern ribs run along z.
+     2140 lacquer: .0 vermilion (worn to dark wood at the edges, gold flecks), .1 black (edges worn to gold), .2 plum, .3 gold leaf, .4 the sake barrel's cream paint (a red flower round it, a red wave band at its foot)
+     2141 wood: .0 dark weathered timber (stands, cradles, frames; gold-scratched edges), .1 kiri (the koto's top: warm grain along x), .2 silvered boards (huts), .3 kawara roof tiles (rows, rounded lips), .4 a lit window / shoji (lattice; uGlow)
+     2142 hide and paper: .0 drum hide (parchment, mottled), .1 red lantern paper (ribs; lit by uGlow), .2 cream lantern paper (lit), .3 a red parasol's paper (folds, a cream wave band), .4 a purple parasol's
+     2143 fibre: .0 red silk cord, .1 straw rope, .2 thatch, .3 woven split bamboo (a fish trap's lattice), .4 rice-straw bales
+     2144 bamboo: .0 golden culm (nodes along z), .1 pale culm (chimes), .2 silk strings (ivory, bright), .3 ivory (koto bridges, plectrum), .4 fishing net (dark cord)
+     2145 metal: .0 the gong's bronze (verdigris, raised gold waves), .1 brass (studs, fittings), .2 black iron, .3 polished gold (the gong's boss, finials), .4 a small bell's bronze
+     2146 stone: .0 the guardian lion's granite (moss in the hollows and on top), .1 cliff rock, .2 moss, .3 the lion's cracked ball, .4 white glazed ceramic (tea cups)
+     2147 masks: .0 the oni's purple skin (gold swirls), .1 red lacquered face (tengu, shishi; gold scrolls), .2 ivory (horns, fangs, teeth), .3 gold (horns, curls of a mane), .4 black hair (brows, moustache)
+     2148 .0 an eye's amber, .1 a mouth's dark red (tongue), .2 tree bark, .3 the shishi's green drape (gold waves), .4 glossy black (pupils, tomoe)
+     2149 .0 a cream parasol's paper, .1 red cloth (noren, banners: a cream wave), .2 orange glass (fishing floats, persimmons; uGlow), .3 a flame core, .4 purple cloth (the watchtower's flag)>*/
+  if (id >= 2140 && id <= 2169) {
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5);
+    float ndv0 = max(0.0, dot(n, uV)), hm = dot(n, uUP), sd = uWear * 17.0 + uKind * 3.7, gl = clamp(uGlow, 0.0, 3.0), eg = clamp(edge, 0.0, 1.0);
+    vec3 an3 = abs(NL); vec2 fp = an3.z > 0.6 ? L.xy : (an3.x > an3.y ? L.yz : L.xz);
+    float w1 = vn(fp * 3.0 + sd), w2 = vn(fp * 9.0 + sd * 0.7), w3 = vn(fp * 27.0 + sd * 1.3), ang = atan(L.y, L.x);
+    vec3 hq0 = normalize(uLK + uV), GOLDC = vec3(0.92, 0.68, 0.3);
+    vec3 a = vec3(0.5), emi = vec3(0.0), thru = vec3(0.0); float rg = 0.6, cvv = 0.0, cc = 0.0, mt = 0.0, occ = clamp(ao, 0.0, 1.0) * 0.4 + 0.6;
+    if (id == 2149 && sk == 3) { gl_FragColor = vec4(vec3(tone(2.6), tone(1.9), tone(1.1)) * uAlpha, uAlpha); return; }
+    if (id == 2140) {
+      float wear = smoothstep(0.45, 0.85, eg * 0.8 + w3 * 0.35 + (1.0 - occ) * 0.3);
+      if (sk == 0) { a = mix(vec3(0.42, 0.045, 0.035), vec3(0.72, 0.11, 0.07), w1 * 0.6 + w2 * 0.4); a = mix(a, vec3(0.16, 0.08, 0.05), wear * 0.85); a = mix(a, GOLDC, smoothstep(0.93, 0.98, w3) * 0.7); rg = 0.32 + wear * 0.4; cc = 0.8 * (1.0 - wear); }
+      if (sk == 1) { a = mix(vec3(0.03, 0.025, 0.03), vec3(0.09, 0.07, 0.07), w2); a = mix(a, GOLDC * 0.9, wear * 0.8); mt = wear * 0.7; rg = 0.3 + wear * 0.2; cc = 0.8 * (1.0 - wear); }
+      if (sk == 2) { a = mix(vec3(0.2, 0.05, 0.12), vec3(0.36, 0.1, 0.22), w1 * 0.6 + w2 * 0.4); a = mix(a, vec3(0.1, 0.05, 0.05), wear * 0.8); rg = 0.38 + wear * 0.3; cc = 0.6 * (1.0 - wear); }
+      if (sk == 3) { a = mix(vec3(0.62, 0.42, 0.14), vec3(1.0, 0.8, 0.42), w2 * 0.5 + eg * 0.5); a *= 0.85 + 0.15 * w3; mt = 1.0; rg = 0.28 + w1 * 0.12; }
+      if (sk == 4) { float rr = length(L.xy) + 0.001, u = ang * rr, ring = fract(ang * 0.477 + 0.25) - 0.5;
+        vec2 fq = vec2(ring * 2.094 * rr, L.z - 0.36); float fr = length(fq), th = atan(fq.y, fq.x), pet = 0.1 * (0.55 + 0.45 * abs(cos(2.5 * th)));
+        float flw = smoothstep(pet + 0.008, pet - 0.008, fr), ctr = smoothstep(0.03, 0.02, fr), wave = smoothstep(0.005, -0.005, L.z - (0.14 + 0.035 * sin(u * 26.0) + 0.02 * sin(u * 61.0)));
+        float stain = smoothstep(0.55, 0.9, vn(fp * 4.0 + sd)), stave = smoothstep(0.03, 0.0, abs(fract(ang * 3.82) - 0.5) - 0.46);
+        a = mix(vec3(0.86, 0.8, 0.66), vec3(0.95, 0.91, 0.8), w2) * (1.0 - stain * 0.25) * (1.0 - stave * 0.25); a = mix(a, vec3(0.72, 0.1, 0.08), max(flw, wave)); a = mix(a, vec3(0.95, 0.85, 0.5), ctr); rg = 0.7; cvv = stave * 0.3; } }
+    if (id == 2141) {
+      if (sk == 0) { float gr = vn(vec2(fp.x * 4.0 + sd, fp.y * 40.0)), gr2 = vn(vec2(fp.x * 1.2, fp.y * 12.0) + sd), scr = smoothstep(0.5, 0.85, eg + w3 * 0.3) * smoothstep(0.4, 0.7, w2);
+        a = mix(vec3(0.07, 0.05, 0.04), vec3(0.2, 0.135, 0.09), gr * 0.6 + gr2 * 0.4); a = mix(a, vec3(0.62, 0.45, 0.2), scr * 0.75); rg = 0.7 - scr * 0.2; cvv = (1.0 - gr) * 0.15; mt = scr * 0.3; }
+      if (sk == 1) { float gr = vn(vec2(L.x * 2.0 + sd, L.y * 70.0)), gr2 = vn(vec2(L.x * 0.6, L.y * 20.0 + sd));
+        a = mix(vec3(0.4, 0.24, 0.12), vec3(0.68, 0.46, 0.25), gr * 0.55 + gr2 * 0.45); rg = 0.45; cc = 0.35; }
+      if (sk == 2) { float bw = 0.13, by = fp.y / bw, bi = floor(by), bf = fract(by), bh = hs(vec2(bi, sd + 1.0)), gap = smoothstep(0.09, 0.0, bf) + smoothstep(0.92, 1.0, bf);
+        float gr = vn(vec2(fp.x * 3.0 + bh * 9.0, fp.y * 70.0)), sil = smoothstep(0.42, 0.85, vn(fp * 1.7 + sd + 3.0) * 0.7 + eg * 0.5);
+        a = mix(vec3(0.22, 0.15, 0.1), vec3(0.48, 0.36, 0.25), bh * 0.5 + gr * 0.5); a = mix(a, vec3(0.6, 0.57, 0.56), sil * 0.55) * (1.0 - gap * 0.75); rg = 0.8; cvv = gap * 0.6 + (1.0 - gr) * 0.1; }
+      if (sk == 3) { float ry = fp.y * 13.0, ri = floor(ry), rf = fract(ry), cx2 = fp.x * 10.0 + hs(vec2(ri, sd)) * 0.5, cf = fract(cx2), rnd2 = abs(cf - 0.5) * 2.0;
+        float lip = smoothstep(0.7, 1.0, rf), sh = hs(vec2(floor(cx2), ri + sd));
+        a = mix(vec3(0.1, 0.11, 0.14), vec3(0.24, 0.25, 0.3), sh * 0.5 + w2 * 0.3 + (1.0 - rnd2) * 0.35) * (1.1 - lip * 0.5); a = mix(a, vec3(0.45, 0.47, 0.5), eg * 0.3); a = mix(a, vec3(0.3, 0.36, 0.22), smoothstep(0.7, 0.9, w1) * 0.4);
+        rg = 0.55; cvv = lip * 0.4 + rnd2 * 0.2; cc = 0.25; }
+      if (sk == 4) { vec2 g2 = fract(fp * vec2(9.0, 7.0)); float lat = max(smoothstep(0.1, 0.0, g2.x) + smoothstep(0.9, 1.0, g2.x), smoothstep(0.1, 0.0, g2.y) + smoothstep(0.9, 1.0, g2.y));
+        emi = mix(vec3(1.2, 0.55, 0.15), vec3(1.9, 1.3, 0.65), w1) * (0.35 + 0.65 * gl) * (1.0 - lat * 0.85); a = mix(vec3(0.6, 0.5, 0.35), vec3(0.12, 0.08, 0.05), lat); rg = 0.8; } }
+    if (id == 2142) {
+      if (sk == 0) { float mot = vn(fp * 5.0 + sd), spot = smoothstep(0.62, 0.8, vn(fp * 11.0 + sd * 2.0));
+        a = mix(vec3(0.78, 0.68, 0.5), vec3(0.95, 0.88, 0.72), mot); a = mix(a, vec3(0.45, 0.32, 0.2), spot * 0.4 + (1.0 - occ) * 0.5); rg = 0.75; thru = vec3(0.9, 0.75, 0.5) * 0.12; }
+      if (sk == 1 || sk == 2) { float rib = smoothstep(0.08, 0.0, abs(fract(L.z * 15.0 + sd) - 0.5) - 0.42), bandC = smoothstep(0.02, 0.0, abs(fract(L.z * 2.2 + sd * 0.1) - 0.5) - 0.38);
+        vec3 pc = sk == 1 ? vec3(0.72, 0.1, 0.07) : vec3(0.92, 0.84, 0.66), lit = sk == 1 ? vec3(1.9, 0.55, 0.22) : vec3(1.9, 1.45, 0.8);
+        a = pc * (1.0 - rib * 0.4); emi = lit * (0.25 + 0.75 * gl) * (0.45 + 0.55 * pow(ndv0, 0.8)) * (1.0 - rib * 0.55) * (0.85 + 0.3 * w1);
+        if (sk == 1) emi = mix(emi, vec3(1.9, 1.4, 0.8) * (0.25 + 0.75 * gl) * 0.7, bandC * 0.6); rg = 0.85; thru = pc * 0.2; }
+      if (sk == 3 || sk == 4) { float fold = abs(sin(ang * 12.0)), band = smoothstep(0.01, -0.01, abs(L.z - 0.62 - 0.04 * sin(ang * 36.0)) - 0.035);
+        vec3 pc = sk == 3 ? vec3(0.62, 0.08, 0.07) : vec3(0.3, 0.16, 0.36); a = pc * (0.75 + 0.35 * fold) * (0.9 + 0.2 * w2); a = mix(a, vec3(0.9, 0.84, 0.7), band); rg = 0.75; cvv = (1.0 - fold) * 0.25; thru = pc * 0.15; } }
+    if (id == 2143) {
+      if (sk <= 1) { float tw = 0.5 + 0.5 * sin(dot(L, vec3(61.0, 57.0, 67.0)) + w2 * 2.0);
+        a = sk == 0 ? mix(vec3(0.42, 0.04, 0.05), vec3(0.78, 0.12, 0.12), tw) : mix(vec3(0.48, 0.36, 0.16), vec3(0.86, 0.72, 0.42), tw * 0.7 + w1 * 0.3); rg = sk == 0 ? 0.55 : 0.85; cvv = (1.0 - tw) * 0.35; cc = sk == 0 ? 0.2 : 0.0; }
+      if (sk == 2) { float st2 = vn(vec2(fp.x * 46.0 + sd, fp.y * 3.0)), lay = fract(L.z * 9.0 + w1 * 0.4);
+        a = mix(vec3(0.32, 0.22, 0.1), vec3(0.78, 0.62, 0.32), st2 * 0.7 + w2 * 0.3) * (0.75 + 0.35 * smoothstep(0.0, 0.6, lay)); rg = 0.95; cvv = (1.0 - st2) * 0.35 + (1.0 - lay) * 0.15; }
+      if (sk == 3) { vec2 q = fp * 26.0; float wv = sin(q.x + q.y) * sin(q.x - q.y), hole = smoothstep(0.35, 0.6, abs(fract((q.x + q.y) * 0.159) - 0.5) * 2.0) * smoothstep(0.35, 0.6, abs(fract((q.x - q.y) * 0.159) - 0.5) * 2.0);
+        a = mix(vec3(0.38, 0.26, 0.12), vec3(0.75, 0.56, 0.3), 0.5 + 0.5 * wv * 0.7 + w2 * 0.2) * (1.0 - hole * 0.85); rg = 0.75; cvv = hole * 0.7; }
+      if (sk == 4) { float st2 = vn(vec2(fp.x * 30.0 + sd, fp.y * 4.0)); a = mix(vec3(0.62, 0.52, 0.32), vec3(0.9, 0.82, 0.6), st2) * (0.85 + 0.15 * w1); rg = 0.9; cvv = (1.0 - st2) * 0.25; } }
+    if (id == 2144) {
+      if (sk <= 1) { float nd = fract(L.z * 2.9 + sd * 0.07), node = smoothstep(0.06, 0.0, nd) + smoothstep(0.96, 1.0, nd), stk = vn(vec2(ang * 7.0 + sd, L.z * 2.0)), spot = smoothstep(0.7, 0.85, vn(vec2(ang * 5.0, L.z * 14.0) + sd));
+        a = sk == 0 ? mix(vec3(0.58, 0.4, 0.14), vec3(0.88, 0.68, 0.32), stk * 0.6 + w2 * 0.4) : mix(vec3(0.7, 0.6, 0.4), vec3(0.92, 0.85, 0.66), stk * 0.6 + w2 * 0.4);
+        a = mix(a, vec3(0.3, 0.18, 0.08), node * 0.6 + spot * 0.4); rg = 0.42 + node * 0.2; cc = 0.35; cvv = node * 0.3; }
+      if (sk == 2) { a = vec3(0.95, 0.92, 0.82); emi = vec3(0.35, 0.32, 0.26); rg = 0.3; }
+      if (sk == 3) { a = mix(vec3(0.78, 0.7, 0.55), vec3(0.98, 0.95, 0.86), clamp(0.4 + 0.4 * w1 + eg * 0.3, 0.0, 1.0)); rg = 0.3; cc = 0.6; }
+      if (sk == 4) { a = mix(vec3(0.16, 0.12, 0.08), vec3(0.3, 0.24, 0.16), w2); rg = 0.9; cvv = 0.2; } }
+    if (id == 2145) {
+      if (sk == 0) { vec2 q = fp * 7.0 + sd; vec2 ci = floor(q); vec2 f = fract(q) - vec2(0.5, 0.0); float r1 = length(f), arcs = smoothstep(0.06, 0.0, abs(fract(r1 * 3.0) - 0.5) - 0.38) * step(r1, 0.95);
+        float vg = clamp(0.45 + w1 * 0.5 + (1.0 - occ) * 0.6 - eg * 0.5, 0.0, 1.0), raised = clamp(arcs * 0.85 + eg * 0.6, 0.0, 1.0);
+        vec3 brz = mix(vec3(0.42, 0.27, 0.12), vec3(0.88, 0.64, 0.32), w2 * 0.5 + raised * 0.5), vgc = mix(vec3(0.12, 0.3, 0.26), vec3(0.32, 0.56, 0.46), w3 * 0.5 + w1 * 0.3);
+        a = mix(vgc, brz, raised); a = mix(a, vgc * 0.7, vg * (1.0 - raised) * 0.5); mt = 0.25 + raised * 0.7; rg = 0.5 - raised * 0.25; cvv = (1.0 - raised) * 0.1; }
+      if (sk == 1) { float vg = clamp((1.0 - occ) * 1.6 + smoothstep(0.65, 0.9, w1) * 0.5 - eg * 0.8, 0.0, 1.0); a = mix(vec3(0.58, 0.4, 0.17), vec3(0.95, 0.76, 0.42), w2 * 0.4 + eg * 0.6); a = mix(a, vec3(0.16, 0.34, 0.27), vg * 0.5); mt = 1.0 - vg * 0.6; rg = 0.3 + vg * 0.3; }
+      if (sk == 2) { float rs = smoothstep(0.55, 0.85, vn(fp * 4.0 + sd) * 0.7 + (1.0 - occ) * 0.5); a = mix(vec3(0.05, 0.045, 0.05), vec3(0.16, 0.15, 0.16), w2 * 0.6 + eg * 0.5); a = mix(a, vec3(0.3, 0.13, 0.05), rs); mt = 0.8 * (1.0 - rs); rg = 0.45 + rs * 0.4; }
+      if (sk == 3) { a = mix(vec3(0.85, 0.62, 0.25), vec3(1.0, 0.86, 0.5), w2 * 0.5 + eg * 0.5); mt = 1.0; rg = 0.16; }
+      if (sk == 4) { float vg = clamp(0.3 + w1 * 0.5 + (1.0 - occ) * 0.7 - eg * 0.6, 0.0, 1.0); a = mix(vec3(0.62, 0.42, 0.18), vec3(0.2, 0.42, 0.34), vg); mt = 1.0 - vg * 0.7; rg = 0.3 + vg * 0.4; } }
+    if (id == 2146) {
+      if (sk == 0 || sk == 3) { vec2 c1 = lbC(fp * 3.2 + sd); float crack = 1.0 - smoothstep(0.0, sk == 3 ? 0.08 : 0.04, c1.y - c1.x), mot = vn(fp * 6.0 + sd) * 0.5 + w3 * 0.5;
+        a = mix(vec3(0.42, 0.4, 0.36), vec3(0.7, 0.67, 0.6), mot * 0.7 + eg * 0.3) * (1.0 - crack * 0.55);
+        float moss = smoothstep(0.55, 0.8, (1.0 - occ) * 1.4 + clamp(hm, 0.0, 1.0) * 0.35 + w1 * 0.45 - eg * 0.3); a = mix(a, mix(vec3(0.2, 0.3, 0.1), vec3(0.42, 0.52, 0.2), w2), moss * 0.8);
+        a = mix(a, vec3(0.85, 0.8, 0.62), smoothstep(0.8, 0.95, w3) * 0.3); rg = 0.85; cvv = crack * 0.6; }
+      if (sk == 1) { vec2 c1 = lbC(fp * 2.2 + sd); float seam = 1.0 - smoothstep(0.0, 0.06, c1.y - c1.x);
+        a = mix(vec3(0.2, 0.18, 0.2), vec3(0.42, 0.38, 0.38), w1 * 0.6 + eg * 0.4) * (1.0 - seam * 0.5); a = mix(a, vec3(0.28, 0.38, 0.14), smoothstep(0.6, 0.85, clamp(hm, 0.0, 1.0) * 0.6 + w2 * 0.5) * 0.75); rg = 0.85; cvv = seam * 0.4; }
+      if (sk == 2) { a = mix(vec3(0.18, 0.28, 0.08), vec3(0.4, 0.5, 0.18), w2 * 0.6 + w3 * 0.4); rg = 0.95; cvv = (1.0 - w3) * 0.3; }
+      if (sk == 4) { a = mix(vec3(0.82, 0.8, 0.76), vec3(0.97, 0.96, 0.93), w1); a = mix(a, vec3(0.2, 0.3, 0.5), smoothstep(0.02, 0.0, abs(fract(L.z * 22.0) - 0.5) - 0.44) * 0.6); rg = 0.15; cc = 0.9; } }
+    if (id == 2147) {
+      vec2 c1 = lbC(fp * 4.0 + sd); float swirl = smoothstep(0.035, 0.0, abs(c1.x - 0.28)) * step(c1.x, 0.4);
+      if (sk == 0) { a = mix(vec3(0.24, 0.07, 0.3), vec3(0.46, 0.18, 0.52), w1 * 0.5 + eg * 0.4 + clamp(hm, 0.0, 1.0) * 0.2); a = mix(a, vec3(0.12, 0.03, 0.12), (1.0 - occ) * 0.6); a = mix(a, GOLDC, swirl * 0.85); mt = swirl * 0.7; rg = 0.4 - swirl * 0.1; cc = 0.4; }
+      if (sk == 1) { a = mix(vec3(0.48, 0.05, 0.04), vec3(0.8, 0.14, 0.08), w1 * 0.5 + eg * 0.4 + clamp(hm, 0.0, 1.0) * 0.2); a = mix(a, vec3(0.2, 0.02, 0.02), (1.0 - occ) * 0.6); a = mix(a, GOLDC, swirl * 0.7); mt = swirl * 0.6; rg = 0.28; cc = 0.85; }
+      if (sk == 2) { float rt = clamp(ao, 0.0, 1.0); a = mix(vec3(0.7, 0.6, 0.44), vec3(0.98, 0.95, 0.86), clamp(0.3 + 0.45 * w1 + eg * 0.4, 0.0, 1.0)); a = mix(vec3(0.42, 0.32, 0.2), a, smoothstep(0.0, 0.5, rt)); rg = 0.3; cc = 0.7; thru = vec3(0.9, 0.7, 0.5) * 0.12; }
+      if (sk == 3) { float grv = smoothstep(0.5, 0.8, vn(fp * 14.0 + sd)); a = mix(vec3(0.7, 0.48, 0.16), vec3(1.0, 0.8, 0.4), w2 * 0.5 + eg * 0.5) * (1.0 - grv * 0.35); mt = 1.0; rg = 0.3 + grv * 0.2; }
+      if (sk == 4) { float st2 = vn(vec2(fp.x * 40.0 + sd, fp.y * 6.0)); a = mix(vec3(0.02, 0.018, 0.02), vec3(0.12, 0.1, 0.11), st2); rg = 0.55; cc = 0.25; } }
+    if (id == 2148) {
+      if (sk == 0) { a = mix(vec3(0.75, 0.45, 0.05), vec3(1.0, 0.82, 0.3), w1); rg = 0.12; cc = 1.2; emi = vec3(0.25, 0.14, 0.02); }
+      if (sk == 1) { a = mix(vec3(0.22, 0.02, 0.04), vec3(0.62, 0.14, 0.16), w1 * 0.5 + clamp(hm, 0.0, 1.0) * 0.4); rg = 0.35; cc = 0.4; }
+      if (sk == 2) { float fur = vn(vec2(fp.x * 18.0 + sd, fp.y * 2.5)), knot = smoothstep(0.75, 0.9, vn(fp * 3.0 + sd * 1.7));
+        a = mix(vec3(0.12, 0.09, 0.08), vec3(0.36, 0.3, 0.27), fur * 0.7 + eg * 0.3) * (1.0 - knot * 0.35); a = mix(a, vec3(0.25, 0.32, 0.12), smoothstep(0.62, 0.85, w1 + clamp(hm, 0.0, 1.0) * 0.3) * 0.6); rg = 0.9; cvv = (1.0 - fur) * 0.4; }
+      if (sk == 3) { vec2 q = fp * 6.0 + sd; float r1 = length(fract(q) - vec2(0.5, 0.0)), arcs = smoothstep(0.05, 0.0, abs(fract(r1 * 3.0) - 0.5) - 0.4) * step(r1, 0.95);
+        a = mix(vec3(0.08, 0.26, 0.14), vec3(0.16, 0.42, 0.24), w1 * 0.6 + w2 * 0.4); a = mix(a, GOLDC * 0.85, arcs * 0.75); rg = 0.75; cvv = (1.0 - w2) * 0.2; thru = vec3(0.1, 0.3, 0.15) * 0.25; }
+      if (sk == 4) { a = vec3(0.012, 0.01, 0.014); rg = 0.12; cc = 1.0; } }
+    if (id == 2149) {
+      if (sk == 0) { float fold = abs(sin(ang * 12.0)), band = smoothstep(0.01, -0.01, abs(L.z - 0.62 - 0.04 * sin(ang * 36.0)) - 0.035);
+        a = vec3(0.9, 0.84, 0.7) * (0.78 + 0.3 * fold) * (0.9 + 0.2 * w2); a = mix(a, vec3(0.7, 0.12, 0.1), band); rg = 0.75; cvv = (1.0 - fold) * 0.2; thru = vec3(0.9, 0.8, 0.6) * 0.15; }
+      if (sk == 1 || sk == 4) { vec2 q = fp * 5.0 + sd; float r1 = length(fract(q) - vec2(0.5, 0.0)), arcs = smoothstep(0.05, 0.0, abs(fract(r1 * 3.0) - 0.5) - 0.42) * step(r1, 0.95), fold = vn(vec2(fp.x * 8.0, fp.y * 1.5) + sd);
+        vec3 cl2 = sk == 1 ? vec3(0.58, 0.07, 0.08) : vec3(0.36, 0.12, 0.36); a = cl2 * (0.75 + 0.35 * fold); a = mix(a, vec3(0.9, 0.82, 0.66), arcs * 0.7); rg = 0.85; thru = cl2 * 0.25; cvv = (1.0 - fold) * 0.2; }
+      if (sk == 2) { a = mix(vec3(0.7, 0.22, 0.04), vec3(1.0, 0.5, 0.12), w1); emi = vec3(1.4, 0.5, 0.1) * (0.12 + 0.5 * gl) * (0.5 + 0.5 * pow(ndv0, 1.5)); rg = 0.12; cc = 1.0; thru = vec3(1.0, 0.4, 0.1) * 0.3; } }
+    float ndl0 = dot(n, uLK), ndl = max(0.0, ndl0), wrap = max(0.0, (ndl0 + 0.45) / 1.45);
+    vec3 key = uAmb, ambC = mix(uAmb * 0.15 + vec3(0.06, 0.04, 0.09), uRim * 0.14 + uAmb * 0.26 + vec3(0.06, 0.05, 0.1), 0.5 + 0.5 * hm) * (0.55 + 0.45 * occ);
+    float nh = max(0.0, dot(n, hq0)), pw2 = 2.0 / (rg * rg + 0.004), spec = pow(nh, pw2) * (pw2 + 2.0) / 8.0 * ndl, frs = pow(1.0 - ndv0, 5.0);
+    vec3 rr2 = 2.0 * dot(n, uV) * n - uV; float ru = dot(rr2, uUP);
+    vec3 envC = ru > 0.0 ? mix(uAmb * 0.36, uRim * 0.42 + uAmb * 0.2, smoothstep(0.0, 0.6, ru)) : mix(uAmb * 0.3, uRim * 0.3 + vec3(0.06, 0.02, 0.05), smoothstep(0.0, -0.4, ru));
+    envC += uAmb * 1.1 * smoothstep(0.86, 0.97, dot(rr2, uLS)) / (1.0 + rg * 5.0);
+    vec3 Fr = mix(mix(vec3(0.04), a, mt), vec3(1.0), frs * (1.0 - rg * 0.6));
+    vec3 col = a * (1.0 - mt * 0.82) * (mix(ndl, wrap, 0.5) * key + ambC) + (envC * (0.9 / (1.0 + rg * 2.5)) * occ + spec * key * 0.9) * (Fr * (0.35 + 0.65 * mt) + 0.65 * (1.0 - mt) * Fr);
+    if (cc > 0.0) col += cc * (pow(nh, 140.0) * 2.4 * ndl + 0.26 * frs * envC) * occ;
+    col += thru * (0.6 + 0.4 * max(0.0, -ndl0)) * uAmb;
+    col += pow(1.0 - ndv0, 2.4) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.55 * occ;
+    col *= 1.0 - min(0.8, cvv * 0.5 + (1.0 - occ) * 0.4);
+    col += emi + vec3(1.0, 0.96, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
+  /*</R13P-FEAR-PROPS-MAT>*/
   /*<VO-VOICES-MAT ids 2020..2039 (R13 VO: 20zzmc2a-voices-gl.js, R13_VOICES_GL: the Three Voices of R'lyeh, Cthulhu's Phase 4 minibosses, drawn live, and the two traps). A standalone block (it always returns; separate ifs). Lit by the drowned arena's storm (uAmb the cold sea-green key from the upper left, uRim the water's cyan); the pass's occluder spheres (occlusion, soft key shadows). Detailed cel shading: three soft bands (a deep-sea blue shadow, the colour, a pale light), wet glints and a clear coat, metal by its own colour, light through thin and living parts, a cyan rim.
      2020 the Reefbreaker: .0 shell plates (dark slate, pitted, wet drips, gold-lit seams at edge 1; uGlow the seams' heat), .1 forelimb stone (sandy armour bands, pits, algae, gold ridges at edge), .2 teal scales (cells), .3 jade leaf scales (light through them)
      2021 .0 red coral (pores; aux 1 at the tips, paler), .1 barnacles (calcite; edge 1 the dark crater)

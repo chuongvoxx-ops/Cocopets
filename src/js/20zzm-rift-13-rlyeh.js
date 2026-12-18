@@ -431,11 +431,14 @@ const R13 = (() => {
     const S = { t: 0, breath: 0, roll: 0, settle: null, woke: false, intro: false };
     // the cliff town's scenery, sky and bell painted once (20zzm3; absent or switched off: the plain pictures below)
     const SC = typeof R13_FEAR_SCENE !== 'undefined' ? R13_FEAR_SCENE.attach(X, { F, surfAt, bell: { x: F.bell.x + 1, y: F.bell.y + 1 }, roof: { x0: F.roof.x0 + 1, y0: F.roof.y0 + 1, x1: F.roof.x1 + 1, y1: F.roof.y1 + 1 }, pads, guard, breath: () => S.breath, woke: () => S.woke }) : null;
+    // (R13 Fear props) the twenty breakable props of the cliff town (20zzm3p; absent or switched off: none)
+    const FP = typeof R13_FEAR_PROPS !== 'undefined' ? R13_FEAR_PROPS.attach(X, { surfAt, pads, guard, start: M.start }) : null;
     setTimeout(() => { if (!S.intro) { S.intro = true; say(X, 'Fear · The Hanging Maw', 'Jump onto the ring', PAL.FEAR, 3.2); } }, 700);
     return {
       surfAt, petSurf: () => { const a = WL.petAng(); return a != null ? a : g.roll.a; }   /* (v580) the pet is drawn turned exactly as far as the camera: always upright on screen */,
       update(dt) { S.t += dt; S.breath = 0.5 + 0.5 * Math.sin(S.t * TAU / 7);   // the cliff's slow breath (the red in the rock's joints)
         const riding = WL.update(dt);
+        if (FP) FP.update(dt);
         // the camera's roll: through a jump the well's eased turn (its first part held, so the pet turns first), else eased to the ground under the pet
         const tgt = riding && WL.petAng() != null ? WL.petAng()   /* (v580) the camera turns with the pet through the whole flight: the pet stays upright on screen and the world spins round it */
           : surfAt(me.x, me.y);
@@ -453,6 +456,7 @@ const R13 = (() => {
         c.strokeStyle = 'rgba(232,210,150,.55)'; c.lineWidth = Math.max(1, T * 0.08); for (const k of [0.82, 0.62]) { ell(c, 0, 0, r * k, r * k * 0.86); c.stroke(); }
         c.fillStyle = '#1A0A10'; ell(c, 0, 0, r * 0.45, r * 0.39); c.fill(); glowAt(c, 0, 0, r * 0.6, PAL.FEAR, 0.15 + 0.35 * S.breath); c.restore(); }
         if (SC) SC.drawGround(c);
+        if (FP) FP.draw(c);
         WL.draw(c);
         // the guardian's rest on Whiskling Cliff: a ring of teeth set in the stone (lit once the two hundred are down)
         if (guard && !(typeof R13_AZA !== 'undefined' && R13_AZA.active())) { const gx = X.sx(guard.x), gy = X.sy(guard.y), lit = S.woke ? 1 : 0.25;   // (v573 AZ: hidden while Azathoth fights over it: its tells are teeth too) for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, px = gx + Math.cos(a) * T * 3.4, py = gy + Math.sin(a) * T * 3.4 * 0.7; c.fillStyle = hexA('#F4EADA', 0.55 + 0.4 * lit); c.beginPath(); c.moveTo(px - T * 0.18, py); c.lineTo(px + T * 0.18, py); c.lineTo(px, py - T * 0.6); c.closePath(); c.fill(); }
