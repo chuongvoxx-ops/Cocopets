@@ -398,9 +398,10 @@ var R13_LOVE_SCENE = (() => {
     g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.28 * (1 - up * 0.5) * (fz ? fz.causA : 1); wrapLay(g, P.caus, 512 * zS, -wx * pC * par + t * 6 * zS, -wy * pC * par + t * 3 * zS, x0, y0, w, h);
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = (1 - up * 0.7) * (fz ? fz.surfA : 1); if (g.globalAlpha > 0.01) wrapLay(g, P.surf, 1024 * zS, -wx * pS * par - t * 3.5 * zS, -wy * pS * par + t * 2.5 * zS, x0, y0, w, h); g.globalAlpha = 1;
     if (P.crown && up > 0.01) { g.globalAlpha = up; wrapLay(g, P.crown, 1024, -wx * 0.62, -wy * 0.62, x0, y0, w, h); g.globalAlpha = 1; }
-    // (R13 AU) the green aurora (20zzm1a): its reflection in the lagoon far below, the emerald silk drifting behind the treetops
-    if (typeof R13_AURORA !== 'undefined') { const XM = LIVE && LIVE.X && LIVE.X.M; R13_AURORA.draw(g, { W, H, x0, y0, w, h, wx, wy, T: o.T, t, mx: XM ? XM.MW / 2 : null, my: XM ? XM.MH / 2 : null, reflect: true }, 'love'); }
+    // (R13 AU) the green aurora (20zzm1a): its reflection in the lagoon far below the forest's layers, the emerald silk after them
+    const AU = typeof R13_AURORA !== 'undefined' ? R13_AURORA : null, auo = AU ? { W, H, x0, y0, w, h, wx, wy, T: o.T, t, mx: LIVE && LIVE.X ? LIVE.X.M.MW / 2 : null, my: LIVE && LIVE.X ? LIVE.X.M.MH / 2 : null } : null; if (AU) AU.draw(g, Object.assign({ part: 'reflect' }, auo), 'love');
     if (CITY) { const tc = nowMs(); try { CITY.layers(g, { x0, y0, w, h, kb, W, H, T: o.T, cx: o.camX, cy: o.camY, t }); } catch (e) { CITY.fail(e); } g.setTransform(kb, 0, 0, kb, -x0 * kb, -y0 * kb); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; STATS.cityT = (STATS.cityT || 0) * 0.95 + (nowMs() - tc) * 0.05; }
+    if (AU) AU.draw(g, Object.assign({ part: 'sky' }, auo), 'love');
     // shafts of sun from the upper left, swaying a little
     if (!lowFx() && P.ray) { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 2; i++) { const sx = x0 + w * (0.2 + i * 0.5) + Math.sin(t * 0.13 + i * 1.7) * 14 - (((wx * 0.05) % (w * 0.5)) + w * 0.5) % (w * 0.5), a = 0.08 + 0.035 * Math.sin(t * 0.21 + i * 2.3); g.save(); g.translate(sx, y0 - 10); g.rotate(-0.38); g.globalAlpha = a; g.drawImage(P.ray, -w * 0.08, 0, w * 0.16 + i * 10, h * 1.35); g.restore(); } g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
     c.save(); c.imageSmoothingEnabled = true; c.drawImage(SBUF, 0, 0, bw, bh, x0, y0, w, h); c.restore(); }

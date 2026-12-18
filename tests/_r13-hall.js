@@ -27,6 +27,8 @@ const fs = require('fs');
   const at = async (x, y, secs) => { await M(([x, y]) => { const D = window.__pp.arc.game._dbg; D.me.x = x; D.me.y = y; D.me.vx = D.me.vy = 0; }, [x, y]); await run(secs || 1.0); };
   const res = { tag: TAG };
   const has = await M(() => !!window.R13_HALL);
+  const PO = !!process.env.PERFONLY;   // (PERFONLY=1: only the frame's cost, e.g. at a desktop size VW=1280 VH=800)
+  if (!PO) {
   // 1. first entry: a fresh run, the gameplay camera at the start, beside the die, at the doors
   res.load = await hall({ run: 0, die: 0, done: '' });
   res.first = await M(() => { const D = window.__pp.arc.game._dbg, H = window.R13_HALL; return { me: [+D.me.x.toFixed(1), +D.me.y.toFixed(1)], goal: D.RIFT.goal(), gap: window.__pp.BIOMES.r13hall.gap, hall: H ? (({ live, gl, city, daisDone, mb, gl: g2, flat, towers, strips, dais, doors }) => ({ live, gl, city, daisDone, mb, flat, towers, strips, dais, doors }))(H.stats) : null }; });
@@ -53,6 +55,7 @@ const fs = require('fs');
   res.return3 = await M(() => { const D = window.__pp.arc.game._dbg, H = window.R13_HALL; return { goal: D.RIFT.goal(), dim: H && H.live ? +H.live.dim().toFixed(2) : null, die: window.__pp.riftState().r13.die }; });
   await at(16.5, 9.6, 0.8); await snap('return3-doors'); await at(16.5, 17.7, 0.2); await run(0.9); await snap('return3-jump');
   await run(2.0); res.jump = await M(() => ({ state: window.__pp.arc.state, won: !!(window.__pp.arc.game && window.__pp.arc.game._dbg && window.__pp.arc.game._dbg.g.won), r13: window.__pp.riftState().r13 }));
+  }
   // 5. the frame's cost: the hall with the city on and off (60 frames each, beside the rim with the most city in view)
   await hall({ run: 1, die: 1, done: 'f' }); await at(16.5, 27.0, 1.0);
   const perf = () => M(async () => { const D = window.__pp.arc.game._dbg, ts = []; D.g.prof = {}; let last = performance.now(); for (let i = 0; i < 60; i++) { await new Promise(r => requestAnimationFrame(r)); const t = performance.now(); ts.push(t - last); last = t; } const Pf = D.g.prof; D.g.prof = null; ts.sort((a, b) => a - b); const pr = {}; for (const k in Pf) pr[k] = +(Pf[k] / 60).toFixed(2); return { med: +ts[30].toFixed(1), p90: +ts[54].toFixed(1), prof: pr, back: window.R13_HALL ? +window.R13_HALL.stats.backMs.toFixed(2) : null }; });

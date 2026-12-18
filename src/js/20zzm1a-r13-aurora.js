@@ -40,7 +40,7 @@ var R13_AURORA = (() => {
     fear: { name: 'Fear', col: '#FF8A2A', foot: '#FFE6A8', body: '#FF8C2E', crown: '#FF4A1C', top: '#B0186A', ray: 0.9, rag: 0.6, soft: 0.05, seed: 11, gain: 2.3,
       rib: [{ r: 0.56, amp: 0.12, k: 2.5, span: 0.26, th: -2.2, h: 0.64, par: 0.12, a: 1.00, w: [0.1, -0.07] }, { r: 0.78, amp: 0.10, k: 3, span: 0.22, th: -0.7, h: 0.54, par: 0.18, a: 1.00, w: [-0.08, 0.1] },
         { r: 0.48, amp: 0.13, k: 2, span: 0.24, th: 0.9, h: 0.70, par: 0.1, a: 0.98, w: [0.07, -0.11] }, { r: 0.7, amp: 0.11, k: 3.5, span: 0.2, th: 2.5, h: 0.56, par: 0.16, a: 0.92, w: [-0.09, 0.06] }] },
-    love: { name: 'Love', col: '#3CF08C', foot: '#E4FFEA', body: '#52FFA0', crown: '#1CD27E', top: '#1A8AB0', ray: 0.4, rag: 0, soft: 0.16, seed: 23, gain: 1.5,
+    love: { name: 'Love', col: '#3CF08C', foot: '#F0FFF4', body: '#2CFF8C', crown: '#00D070', top: '#00905A', blend: 'over', ray: 0.45, rag: 0, soft: 0.16, seed: 23, gain: 2.1,
       rib: [{ r: 0.58, amp: 0.11, k: 2, span: 0.28, th: -2.0, h: 0.55, par: 0.12, a: 0.85, w: [0.05, -0.04] }, { r: 0.8, amp: 0.08, k: 2.5, span: 0.22, th: -0.4, h: 0.45, par: 0.18, a: 0.85, w: [-0.04, 0.05] },
         { r: 0.5, amp: 0.12, k: 2, span: 0.26, th: 1.2, h: 0.60, par: 0.1, a: 0.75, w: [0.04, -0.05] }, { r: 0.72, amp: 0.10, k: 3, span: 0.2, th: 2.7, h: 0.50, par: 0.15, a: 0.7, w: [-0.05, 0.04] }],
       refl: { r: 0.32, amp: 0.11, k: 3, span: 0.3, th: 0.4, h: 0.43, par: 0.04, a: 0.42, w: [0.05, 0.3] } },
@@ -66,7 +66,7 @@ var R13_AURORA = (() => {
       for (let y = 0; y < TH; y++) { const v = y / (TH - 1), u = (v - f0) / Math.max(0.05, L - f0);
         if (v < f0 * 0.5 || u > 1) continue;
         const edge = sstep(f0 * 0.5, f0 + C.soft * 0.6, v), up = Math.pow(cl(1 - u, 0, 1), 0.85), core = Math.exp(-Math.pow((v - f0 - 0.05) / 0.09, 2)) * 0.75;
-        let I = edge * (up * (0.42 + 0.58 * ray) + core * (0.5 + 0.5 * ray)) * b; if (hl > 0) I *= 1 - hl * sstep(0.08, 0.3, v) * (0.6 + 0.4 * Math.sin(x * 0.21 + v * 9));
+        let I = edge * (up * (0.22 + 0.78 * ray) + core * (0.45 + 0.55 * ray)) * b; if (hl > 0) I *= 1 - hl * sstep(0.08, 0.3, v) * (0.6 + 0.4 * Math.sin(x * 0.21 + v * 9));
         if (!(I > 0.004)) continue;
         // the colour running up the rays: the pale foot, the body, the crown, the top
         const w1 = sstep(0.0, 0.12, u), w2 = sstep(0.35, 0.8, u), w3 = sstep(0.75, 1.05, u); let c = [0, 0, 0];
@@ -106,10 +106,11 @@ var R13_AURORA = (() => {
     const N = low ? 14 : 26, list = [];
     if (part !== 'reflect') { const rb = low ? C.rib.filter((q, i) => i % 2 === 0) : C.rib; rb.forEach((sp, i) => list.push({ sp, i, flip: false })); }
     if (C.refl && (o.reflect || part === 'reflect') && part !== 'sky' && !low) list.push({ sp: C.refl, i: 3, flip: true });
-    const gco = g.globalCompositeOperation, ga = g.globalAlpha; g.globalCompositeOperation = 'lighter'; let n = 0;
+    // (additive light; over a bright sky (Love's sunlit lagoon) the silk is laid over it instead, so its emerald keeps its colour)
+    const gco = g.globalCompositeOperation, ga = g.globalAlpha; g.globalCompositeOperation = C.blend === 'over' ? 'source-over' : 'lighter'; let n = 0;
     try {
       for (const { sp, i, flip } of list) { const S = Object.assign({ ph: i * 1.9 + C.seed }, sp), cx = W / 2 - ox * sp.par, cy = H / 2 - oy * sp.par;
-        n += ribbon(g, m, TX[i % 2], Rv * sp.r, cx, cy, S, t, N, sp.a * A, flip, flip && !still()); }
+        n += ribbon(g, m, TX[i % 2], Rv * sp.r, cx, cy, S, t, N, sp.a * A * (C.blend === 'over' ? 0.95 : 1), flip, flip && !still()); }
     } finally { g.setTransform(m); g.globalCompositeOperation = gco; g.globalAlpha = ga; }
     STATS.frames++; STATS.slices = n; STATS.ms = STATS.ms * 0.9 + (nowMs() - T0) * 0.1; STATS.last = k; return true; }
   const colour = stage => { const k = KEY[stage]; return k ? CFG[k].col : '#8FF0E4'; };
