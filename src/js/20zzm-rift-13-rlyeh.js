@@ -326,11 +326,12 @@ const R13 = (() => {
     const M = X.M, me = X.me, g = X.g, mk = ch => (M.marks[ch] || [])[0];
     const dieP = mk('D'), doorP = { fear: mk('F'), love: mk('L'), sad: mk('A') };
     const S = { t: 0, rollT: -1, face: run().die || 0, M: TOP[run().die || 1], spin: [0.7, 1.1, 0.4], opened: null };
+    let ext = null;   // (R13 CT) after three clears: the die opens into the launch ring (20zzmc R13_CTHU.hall)
     const doorState = id => (isDone(id) ? 'done' : activeDoor() === id ? 'open' : !DOORS[id].built ? 'soon' : 'shut');
     // the die: stand beside it a moment to roll (once a run)
     const die = H.obj({ x: dieP.x, y: dieP.y, r: 1.7, label: 'Roll the die', use() { if (run().die || S.rollT >= 0) return; const f = rollDie(); S.face = f; S.rollT = 0; die.label = ''; sfx(X, 'whoosh'); } });
     if (run().die) die.label = '';
-    die.draw = (c, Xs, Ys, T) => { const bob = Math.sin(S.t * 1.3) * T * 0.12, s = T * 0.95; c.save(); c.fillStyle = 'rgba(0,0,0,.35)'; ell(c, Xs, Ys + T * 0.2, s * 1.2, s * 0.35); c.fill(); c.restore();
+    die.draw = (c, Xs, Ys, T) => { if (ext && ext.drawDie(c, Xs, Ys, T)) return; const bob = Math.sin(S.t * 1.3) * T * 0.12, s = T * 0.95; c.save(); c.fillStyle = 'rgba(0,0,0,.35)'; ell(c, Xs, Ys + T * 0.2, s * 1.2, s * 0.35); c.fill(); c.restore();
       glowAt(c, Xs, Ys - T * 1.4, T * 2.2, PAL.SEA_HI, 0.18); drawDie(c, Xs, Ys - T * 1.6 + bob, s, S.M, S.rollT >= 0 && S.rollT < 2.4 ? 1 : 0.4); };
     // the doors (drawn on the rim; the open one's threshold is the way on)
     const doors = DOOR_IDS.map(id => { const p = doorP[id], o = H.obj({ x: p.x, y: p.y, r: 1.2, door: id }); o.draw = (c, Xs, Ys, T) => drawDoor(c, Xs, Ys, T, id, doorState(id), S.t); return o; });
@@ -338,10 +339,11 @@ const R13 = (() => {
     if (run().die && activeDoor()) openWay();
     // the run's progress in words (and the doors not built yet, plainly)
     const soon = () => DOOR_IDS.filter(id => !DOORS[id].built && !isDone(id)).map(id => DOORS[id].name);
+    if (allDone() && typeof R13_CTHU !== 'undefined' && R13_CTHU.hall) try { ext = R13_CTHU.hall(X, self, H, { die: dieP, doorP }); } catch (e) { ext = null; }
     setTimeout(() => { if (!run().die) say(X, 'The Hall of Three Doors', 'Stand beside the die to roll it: it decides the order of the three doors', PAL.GOLD_HI, 3.4);
-      else if (allDone()) say(X, 'All three doors are cleared', 'Cthulhu is coming in a later update', PAL.SEA_HI, 3.4);
+      else if (allDone() && !ext) say(X, 'All three doors are cleared', 'Cthulhu is coming in a later update', PAL.SEA_HI, 3.4);
       else if (!activeDoor()) say(X, 'The next door is still being built', `${soon().join(' and ')} come in the next updates`, PAL.SEA_HI, 3.6); }, 900);
-    return {
+    const mod = {
       update(dt) { S.t += dt;
         if (S.rollT >= 0) { S.rollT += dt; const u = cl(S.rollT / 2.2, 0, 1), k = 1 - ease(u);
           // tumbling, then settling exactly on the committed face
@@ -361,6 +363,7 @@ const R13 = (() => {
       goal() { const R = run(); if (!R.die) return 'Roll the die (stand beside it)'; const a = activeDoor(); if (a) return `${DOORS[a].name} is open: walk in`; return allDone() ? 'All three doors cleared' : 'The next door is being built'; },
       hint() { if (!run().die) return die; return null; },
     };
+    return ext ? ext.wrap(mod) : mod;
   }
 
   /* ---- the gravity wells: paired pads; stepping onto one launches the pet to the other (both ways) ---- */
@@ -484,7 +487,7 @@ const R13 = (() => {
       ],
     });
   }
-  return { PAL, DOORS, ORDERS, run, order, activeDoor, rollDie, markDone, freshRun, nextAfter, isDone, allDone, HALL, FEAR, Rf, drawDie, TOP,
+  return { PAL, DOORS, ORDERS, run, order, activeDoor, rollDie, markDone, freshRun, nextAfter, isDone, allDone, HALL, FEAR, Rf, drawDie, drawDoor, TOP,
     /* (v573) the shared kit the other doors' files build with (20zzm5 Love, ...) */
     wells, say, sfx, calm, ease, cl, lerp, hexA, ell, glowAt, kit: { grid, put, fillRect, fillDisc, thick, rows } };
 })();

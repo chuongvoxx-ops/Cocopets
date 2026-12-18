@@ -135,15 +135,19 @@ function riftFinish(win, msg, data) {
   const gemsWon = win ? (data.gems || []).slice() : [];
   if (win) gemsWon.push(...gemDrops(R.kind === 'boss' || last ? 'boss' : 'stage', { got: gemsWon.length, lv: Rf.lvl }));
   let sealedNow = false;
+  /* (R13 CT) a final stage that recorded its own first clear at the boss's death (R'lyeh: the clear, the campaign victory and the seal's
+     rewards banked before its skippable ending, so a skip or a closed app loses nothing): its lines, shown once here, nothing given twice */
+  const preClaim = win && last && Rf.claim ? (() => { try { return Rf.claim(); } catch (e) { return null; } })() : null;
   if (win) {
     if (!riftSealed(R.id)) RS.prog[R.id] = Rf.nextAfter ? Rf.nextAfter(R.stage) : Math.min(Rf.stages.length - 1, R.stage + 1);   // (v571 R13: a hub's own order)
     /* v466 CF (the user: "I can't seem to progress any further after the puzzle 1 stage"): a sealed rift's checkpoint stays at
        its start for good (the seal resets it), so a replay left after Puzzle 1 (the Lobby, a reload, the app closed) began
        again at Dungeon 1 every time. A sealed rift now keeps a replay checkpoint of its own: the stage after the last one won,
        back to the start once its last boss falls; Enter takes the player there; Start over clears it */
-    else { const RP = RS.replay || (RS.replay = {}); if (last) delete RP[R.id]; else RP[R.id] = Math.min(Rf.stages.length - 1, R.stage + 1); }
+    else { const RP = RS.replay || (RS.replay = {}); if (last) delete RP[R.id]; else RP[R.id] = Rf.nextAfter ? Rf.nextAfter(R.stage) /* (R13 CT: a hub's own order on a replay: a door leads back to the hall) */ : Math.min(Rf.stages.length - 1, R.stage + 1); }
     if (last) {
-      if (!riftSealed(R.id)) { sealedNow = true; gemsWon.push(...gemDrops('seal')) /* v480 MG */; RS.seals[R.id] = 1; RS.prog[R.id] = 0; st.crystals = (st.crystals || 0) + 300; st.pearls = (st.pearls || 0) + 30; lines.push([ICON.crystal, '+300 crystals for the seal']); lines.push([ICON.pearl, '+30 pearls']);
+      if (preClaim) { sealedNow = true; lines.push(...preClaim); }
+      else if (!riftSealed(R.id)) { sealedNow = true; gemsWon.push(...gemDrops('seal')) /* v480 MG */; RS.seals[R.id] = 1; RS.prog[R.id] = 0; st.crystals = (st.crystals || 0) + 300; st.pearls = (st.pearls || 0) + 30; lines.push([ICON.crystal, '+300 crystals for the seal']); lines.push([ICON.pearl, '+30 pearls']);
         const SPECIAL = { colours: 'orbit', basilica: 'veil', choir: 'bell', caldera: 'ember', belfry: 'tide' /* v391 B1 */, threshold: 'halo' /* v484 XC: the Unborn Halo */ }[R.id], acc = SPECIAL === 'ember' ? rollAccessory(1, { r: 2, t: ACC_SPECIAL.ember.t }) /* (QA v386: Rift 0's charm a beginner's reward: Rare, starter stats) */ : SPECIAL ? rollAccessory(Math.round(Rf.lvl / 2), { bonus: 30, min: 4, t: ACC_SPECIAL[SPECIAL].t }) : rollAccessory(Math.round(Rf.lvl / 2), { bonus: 20, min: 2 }); if (SPECIAL) acc.sp = SPECIAL; acc.n = `${Rf.sigil} ${acc.n || ''}`.trim(); const got = accBank([acc]); got.kept.forEach(a => lines.push([accSVG(a), a.sp ? `${ACC_R[a.r].name} ${accName(a)}: ${ACC_SPECIAL[a.sp].what}` : `A ${Rf.sigil}-themed accessory: ${ACC_R[a.r].name} ${accName(a)}`]));
         const PL = RIFT_PLAN.find(r => r.id === R.id);
         if (PL.zero) { lines.push([ICON.trophy, `The ${Rf.sigil} Sigil is yours: the caldera is sealed`]); if (PL.gate && RIFT_GATES[PL.id]) lines.push([ICON.door, `${PL.gate.name} is open: a trial for the ${ANIMAS[PL.gate.anima].name}`]); }   // v435 AG
