@@ -424,6 +424,8 @@ var R13_SAD_SCENE = (() => {
       if (P.galaxy) wrapLay(g, P.galaxy, 1024, -wx * 0.2 - t * 1.2, -wy * 0.2 + 300, x0, y0, w, h);
       if (P.caus) { g.globalAlpha = u * 0.8; wrapLay(g, P.caus, 512, -wx * 0.55 + Math.sin(t * 0.3) * 8, -wy * 0.55 + t * 2, x0, y0, w, h); }
       g.globalAlpha = 1; } }
+    // (R13 AU) the aqua aurora (20zzm1a): long pale curtains through the rain over Mirror Lake and the drowned town
+    if (typeof R13_AURORA !== 'undefined') { const XM = LIVE && LIVE.X && LIVE.X.M; R13_AURORA.draw(g, { W, H, x0, y0, w, h, wx, wy, T: o.T || 40, t, mx: XM ? XM.MW / 2 : null, my: XM ? XM.MH / 2 : null }, 'sad'); }
     c.save(); c.imageSmoothingEnabled = true; c.drawImage(SBUF, 0, 0, bw, bh, x0, y0, w, h); c.restore(); }
 
   /* ======================= the town's layout (from the stage's map, once a stage) ======================= */

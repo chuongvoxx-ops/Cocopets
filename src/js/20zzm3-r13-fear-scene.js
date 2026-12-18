@@ -353,6 +353,8 @@ var R13_FEAR_SCENE = (() => {
     // the far cloud deck (with the stars above it and the red glow under it), the far town, the near cloud (each its own depth; the wind from the east)
     if (city) g.globalAlpha = 0.32; wrapLay(g, P.cloudFar, 1024, -wx * 0.12 - t * 3.2, -wy * 0.12, x0, y0, w, h); g.globalAlpha = 1;
     if (city) CT.draw(g, co); else if (P.spires) wrapLay(g, P.spires, 768, -wx * 0.3, -wy * 0.3 + 200, x0, y0, w, h);
+    // (R13 AU) the orange aurora (20zzm1a) rolling in the depth among the far streets, behind the near storm cloud
+    if (typeof R13_AURORA !== 'undefined') { const XM = LIVE && LIVE.X && LIVE.X.M; R13_AURORA.draw(g, { W, H, x0, y0, w, h, wx, wy, T: o.T, t, mx: XM ? XM.MW / 2 : null, my: XM ? XM.MH / 2 : null }, 'fear'); }
     if (P.cloud) { g.globalAlpha = city ? 0.3 : 0.55; wrapLay(g, P.cloud, 1100, -wx * 0.48 - t * 7.5 + 300, -wy * 0.48 + 400, x0, y0, w, h); g.globalAlpha = 1; }
     c.save(); c.imageSmoothingEnabled = true; c.drawImage(SBUF, 0, 0, bw, bh, x0, y0, w, h); c.restore(); }
 

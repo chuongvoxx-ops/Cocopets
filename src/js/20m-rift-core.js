@@ -123,7 +123,7 @@ const DunRift = (() => {
     }
     /* the exit: a doorway the pet walks into once the stage is done */
     let exit = null;
-    function setExit(x, y, label) { exit = { x, y, r: 1.1, label: label || 'Onward' }; }
+    function setExit(x, y, label, o) { exit = { x, y, r: 1.1, label: label || 'Onward', hide: !!(o && o.hide) }; }   /* (R13 HN) o.hide: a stage that draws its own way through (the hall's doors) */
     function monstersLeft() { return mons.filter(m => !m.dead && !m.boss && !m.optional).length + ((g.reserve && g.reserve.length) || 0); }
     const mod = S.kind === 'fight' ? riftFight(X, self, { obj, setExit, spawnPacks, channelTick, monstersLeft }) : S.make ? S.make(X, self, { obj, setExit, spawnPacks, channelTick, monstersLeft }) : {};
     self.mod = mod;
@@ -161,7 +161,7 @@ const DunRift = (() => {
       c.save(); c.translate(ex, ey); c.globalAlpha = 0.85 + 0.15 * Math.sin(self.t * 6); c.fillStyle = col; c.strokeStyle = '#2B2433'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 16, 0, Math.PI * 2); c.fill(); c.stroke(); c.rotate(a); c.fillStyle = '#2B2433'; c.beginPath(); c.moveTo(9, 0); c.lineTo(-4, -7); c.lineTo(-4, 7); c.closePath(); c.fill(); c.rotate(-a); if (label) { c.font = `800 11px ${arcFont}`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.fillStyle = '#FFFFFF'; c.strokeText(label, 0, 30); c.fillText(label, 0, 30); } c.restore(); }
     function drawGround(c) {
       const T = X.Tz();
-      if (exit) riftGate(c, X.sx(exit.x), X.sy(exit.y), T, self.done, self.t, exit.label);
+      if (exit && !exit.hide) riftGate(c, X.sx(exit.x), X.sy(exit.y), T, self.done, self.t, exit.label);
       if (mod.drawGround) mod.drawGround(c);
       if (amb.drawGround) amb.drawGround(c);
       const hp = hintObj(); if (hp && !self.cine) pointer(c, hp.x, hp.y, hp === exit ? '#8FE0A6' : '#FFE37A');   /* v491 JB: the ground glow (no arrow) */   // (QA v386: the exit's arrow 2.6 -> 3.9 tiles up: at 2.6 it sat on the archway's label, "To F⬇ Flan")

@@ -327,15 +327,17 @@ const R13 = (() => {
     const dieP = mk('D'), doorP = { fear: mk('F'), love: mk('L'), sad: mk('A') };
     const S = { t: 0, rollT: -1, face: run().die || 0, M: TOP[run().die || 1], spin: [0.7, 1.1, 0.4], opened: null };
     let ext = null;   // (R13 CT) after three clears: the die opens into the launch ring (20zzmc R13_CTHU.hall)
+    // (R13 HN) the neon city's finish (20zzm1 R13_HALL): the dais, the die, the doors and the backdrop as GPU pictures; these 2D ones without it
+    const HC = typeof R13_HALL !== 'undefined' && R13_HALL ? (() => { try { return R13_HALL.attach(X, self, H, { S, die: dieP, doorP, DOORS, ext: () => ext, center: { x: HALL.cx + 1, y: HALL.cy + 1 } }); } catch (e) { return null; } })() : null;
     const doorState = id => (isDone(id) ? 'done' : activeDoor() === id ? 'open' : !DOORS[id].built ? 'soon' : 'shut');
     // the die: stand beside it a moment to roll (once a run)
     const die = H.obj({ x: dieP.x, y: dieP.y, r: 1.7, label: 'Roll the die', use() { if (run().die || S.rollT >= 0) return; const f = rollDie(); S.face = f; S.rollT = 0; die.label = ''; sfx(X, 'whoosh'); } });
     if (run().die) die.label = '';
-    die.draw = (c, Xs, Ys, T) => { if (ext && ext.drawDie(c, Xs, Ys, T)) return; const bob = Math.sin(S.t * 1.3) * T * 0.12, s = T * 0.95; c.save(); c.fillStyle = 'rgba(0,0,0,.35)'; ell(c, Xs, Ys + T * 0.2, s * 1.2, s * 0.35); c.fill(); c.restore();
+    die.draw = (c, Xs, Ys, T) => { if (ext && ext.drawDie(c, Xs, Ys, T)) return; const bob = Math.sin(S.t * 1.3) * T * 0.12, s = T * 0.95; if (HC && HC.drawDie(c, Xs, Ys, T, S.M, S.rollT >= 0 && S.rollT < 2.4 ? 1 : 0.4, bob)) return; c.save(); c.fillStyle = 'rgba(0,0,0,.35)'; ell(c, Xs, Ys + T * 0.2, s * 1.2, s * 0.35); c.fill(); c.restore();
       glowAt(c, Xs, Ys - T * 1.4, T * 2.2, PAL.SEA_HI, 0.18); drawDie(c, Xs, Ys - T * 1.6 + bob, s, S.M, S.rollT >= 0 && S.rollT < 2.4 ? 1 : 0.4); };
     // the doors (drawn on the rim; the open one's threshold is the way on)
-    const doors = DOOR_IDS.map(id => { const p = doorP[id], o = H.obj({ x: p.x, y: p.y, r: 1.2, door: id }); o.draw = (c, Xs, Ys, T) => drawDoor(c, Xs, Ys, T, id, doorState(id), S.t); return o; });
-    const openWay = () => { const a = activeDoor(); if (!a) return; const p = doorP[a]; self.done = true; H.setExit(p.x, p.y + 0.6, `${DOORS[a].name} · ${DOORS[a].title}`); S.opened = a; };
+    const doors = DOOR_IDS.map(id => { const p = doorP[id], o = H.obj({ x: p.x, y: p.y, r: 1.2, door: id }); o.draw = (c, Xs, Ys, T) => (HC && HC.drawDoor(c, Xs, Ys, T, id, doorState(id), S.t)) || drawDoor(c, Xs, Ys, T, id, doorState(id), S.t); return o; });
+    const openWay = () => { const a = activeDoor(); if (!a) return; const p = doorP[a]; self.done = true; H.setExit(p.x, p.y + 0.6, `${DOORS[a].name} · ${DOORS[a].title}`, HC ? { hide: 1 } : null); S.opened = a; };
     if (run().die && activeDoor()) openWay();
     // the run's progress in words (and the doors not built yet, plainly)
     const soon = () => DOOR_IDS.filter(id => !DOORS[id].built && !isDone(id)).map(id => DOORS[id].name);
@@ -344,7 +346,7 @@ const R13 = (() => {
       else if (allDone() && !ext) say(X, 'All three doors are cleared', 'Cthulhu is coming in a later update', PAL.SEA_HI, 3.4);
       else if (!activeDoor()) say(X, 'The next door is still being built', `${soon().join(' and ')} come in the next updates`, PAL.SEA_HI, 3.6); }, 900);
     const mod = {
-      update(dt) { S.t += dt;
+      update(dt) { S.t += dt; if (HC) HC.update(dt);
         if (S.rollT >= 0) { S.rollT += dt; const u = cl(S.rollT / 2.2, 0, 1), k = 1 - ease(u);
           // tumbling, then settling exactly on the committed face
           S.M = mmul(TOP[S.face], mmul(rotX(k * 9.4), mmul(rotY(k * 6.3), rotZ(k * 3.1))));
@@ -354,7 +356,7 @@ const R13 = (() => {
         } else if (!run().die) S.M = mmul(rotY(S.t * 0.35), rotX(0.35 + Math.sin(S.t * 0.4) * 0.1));
         else S.M = TOP[S.face || run().die];
       },
-      drawGround(c) { const T = X.Tz(), cx = HALL.cx + 1, cy = HALL.cy + 1, Xc = X.sx(cx), Yc = X.sy(cy);
+      drawGround(c) { if (HC && HC.drawGround(c)) return; const T = X.Tz(), cx = HALL.cx + 1, cy = HALL.cy + 1, Xc = X.sx(cx), Yc = X.sy(cy);
         // the twelve gold lines from the rim (one for each seal) and the two inlaid rings
         c.save(); c.lineCap = 'round'; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + PI / 12; c.strokeStyle = hexA(PAL.GOLD, 0.75); c.lineWidth = Math.max(1.5, T * 0.09); c.beginPath(); c.moveTo(Xc + Math.cos(a) * T * 3.1, Yc + Math.sin(a) * T * 3.1); c.lineTo(Xc + Math.cos(a) * T * 11.2, Yc + Math.sin(a) * T * 11.2); c.stroke(); c.strokeStyle = hexA(PAL.GOLD_HI, 0.45); c.lineWidth = Math.max(1, T * 0.03); c.stroke(); }
         for (const [rr, w] of [[4.6, 0.07], [8.4, 0.05], [11.3, 0.1]]) { c.strokeStyle = hexA(PAL.GOLD, 0.7); c.lineWidth = Math.max(1, T * w); c.beginPath(); c.arc(Xc, Yc, T * rr, 0, TAU); c.stroke(); } c.restore();

@@ -1057,6 +1057,101 @@ void main() {
     col += emi * (1.0 - dead * 0.9) + vec3(1.0, 0.98, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
   /*</XM-CATH-MAT>*/
+  /*<HN-HALL-MAT ids 2100..2139 (R13 HN: 20zzm1-r13-hall-city.js, R13_HALL: the Hall of Three Doors finished as a neon city: the dais, its rim, its pool basin and its chipped edge (baked once a zoom into pictures), the die (drawn live while it turns), the three door frames (baked once), the towers of the city backdrop (baked once into its rings' strips)). A standalone block (it always returns; separate ifs). Passes carry the hall's key in uAmb (a cool neon-lit night: violet-white from the upper left) and the city's rim in uRim (cyan / magenta); uGlow a part's own light, uKind / uWear a per-part seed. Local coordinates: the dais in tiles from its centre (x east, y south, z up), a tower in its own units.
+     2100 the dais: .0 its top (polished black-green stone: slabs in rings with engraved seams, jade swirl inlays, twelve gold seal lines and three gold rings, inset brushed-metal panels with neon strips between the lines, a faint streaked reflection of the city), .1 its rim's face (dressed stone courses, inset metal panels, small cyan lights), .2 the pool's basin (dark wet stone), .3 the chipped edge (raw broken stone), .4 polished gold (the rim's bevelled trim)
+     2101 the die: .0 polished obsidian (black glass, a sharp reflection; its bevels (edge) gold), .1 a recessed luminous pip (warm gold, uGlow its strength)
+     2102 the doors: .0 ivory (Fear's teeth: yellowed at the root), .1 dark basalt (the broken arch; red joints), .2 root bark (Love's fig roots: twisted, mossy), .3 an orchid petal (pink, light through it, veins), .4 polished silver (Sadness's teardrop)
+     2103 the doors' small parts: .0 leaf, .1 small pink blossom, .2 the orchid's magenta lip, .3 gold (the orchid's column, fittings), .4 water glass (the teardrop's drop: pale blue, light through it)
+     2104 the towers: .0 black glass with recessed lit windows (a grid on each face; some floors dark), .1 brushed metal (frames, fins, spines), .2 cyan neon edge, .3 magenta neon edge, .4 violet neon edge
+     2105 .0 a rooftop beacon (red-white), .1 a glass transit pod (cyan glass lit inside), .2 a sign panel (an abstract glyph in light), .3 dark structural metal>*/
+  if (id >= 2100 && id <= 2139) {
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5);
+    float ndv0 = max(0.0, dot(n, uV)), hm = dot(n, uUP), sd = uWear * 17.0 + uKind * 3.7, gl = clamp(uGlow, 0.0, 3.0), eg = clamp(edge, 0.0, 1.0), occ = clamp(ao, 0.0, 1.0) * 0.4 + 0.6;
+    vec3 an3 = abs(NL); vec2 fp = an3.z > 0.6 ? L.xy : (an3.x > an3.y ? L.yz : L.xz);
+    vec3 CY = vec3(0.25, 0.95, 1.25), MG = vec3(1.25, 0.28, 0.95), VI = vec3(0.62, 0.38, 1.3), GD = vec3(1.0, 0.74, 0.32);
+    // (the lights: emissive only)
+    if (id == 2104 && sk >= 2) { vec3 c = sk == 2 ? CY : (sk == 3 ? MG : VI); c *= 1.15 + 0.5 * pow(ndv0, 2.0); gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    if (id == 2105 && sk == 0) { vec3 c = mix(vec3(1.6, 0.18, 0.12), vec3(2.2, 1.6, 1.4), pow(ndv0, 3.0)) * (0.7 + 0.5 * gl); gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    if (id == 2105 && sk == 2) { vec2 q = fract(fp * vec2(2.2, 2.2)) - 0.5; float ring = smoothstep(0.06, 0.0, abs(length(q) - 0.3)), bar = smoothstep(0.05, 0.0, abs(q.x + q.y * 0.4)) * step(abs(q.y), 0.3);
+      vec3 c = (uKind > 0.5 ? MG : CY) * (0.25 + 1.6 * max(ring, bar)); gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    if (id == 2101 && sk == 1) { float cr = clamp(ao, 0.0, 1.0), hot = pow(ndv0, 1.5); vec3 c = mix(vec3(0.55, 0.26, 0.04), vec3(2.6, 1.85, 0.8), hot * (0.45 + 0.55 * cr)) * (0.55 + 0.45 * gl);
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    vec3 a = vec3(0.3), emi = vec3(0.0), thru = vec3(0.0); float rg = 0.5, cvv = 0.0, cc = 0.0, mt = 0.0, al = 1.0;
+    if (id == 2100) {
+      float r = length(L.xy), th = atan(L.y, L.x), w1 = vn(L.xy * 1.3 + 3.1), w2 = vn(L.xy * 5.0 + 7.7);
+      if (sk == 0) {
+        // the slabs: rings 1.3 tiles deep, cut into stones about 1.6 tiles long, their seams engraved (a dark groove, a lit lip)
+        float rb = r / 1.3, ri = floor(rb), rf = fract(rb), ns = max(6.0, floor(ri * 1.3 * 6.2832 / 1.6 + 0.5)), au = (th / 6.2832 + 0.5) * ns + hs(vec2(ri, 4.0)) * 3.0, af = fract(au), ai = floor(au);
+        float seamR = smoothstep(0.035, 0.0, rf) + smoothstep(0.965, 1.0, rf), seamA = smoothstep(0.045, 0.0, min(af, 1.0 - af) * 6.2832 * max(r, 0.5) / ns);
+        float seam = clamp(max(seamR, seamA), 0.0, 1.0), stone = hs(vec2(ri, ai));
+        vec3 base = mix(vec3(0.03, 0.055, 0.05), vec3(0.06, 0.095, 0.082), stone * 0.6 + w1 * 0.4);
+        float marb = smoothstep(0.45, 0.5, abs(vn(L.xy * 0.9 + stone * 9.0) - 0.5) * 2.0 + 0.47);
+        a = mix(base, vec3(0.16, 0.24, 0.2), (1.0 - marb) * 0.25 + w2 * 0.06); rg = 0.16 + w2 * 0.08; cc = 0.85;
+        // jade swirls (inlaid) in the middle band
+        float sw = sin(th * 3.0 + log(max(r, 0.5)) * 7.0 + 0.5), swm = smoothstep(4.9, 5.3, r) * smoothstep(8.2, 7.8, r);
+        a = mix(a, vec3(0.14, 0.42, 0.34), smoothstep(0.08, 0.0, abs(sw) - 0.02) * swm * 0.7);
+        // the twelve gold seal lines and the three gold rings
+        float sec = th / 6.2832 * 12.0 - 0.5, sl = abs(fract(sec) - 0.5) / 12.0 * 6.2832 * r, gline = smoothstep(0.075, 0.045, sl) * step(3.1, r) * step(r, 11.2);
+        float gring = max(max(smoothstep(0.07, 0.04, abs(r - 4.6)), smoothstep(0.06, 0.035, abs(r - 8.4))), smoothstep(0.1, 0.065, abs(r - 11.3)));
+        // inset brushed-metal panels between the lines (8.75 .. 10.95), each with a neon strip on its inner edge
+        float pnl = step(8.75, r) * step(r, 10.95) * step(0.16, sl), pin = pnl * smoothstep(0.0, 0.05, min(r - 8.75, 10.95 - r)) * smoothstep(0.16, 0.22, sl);
+        float pi2 = floor(fract((th / 6.2832 * 12.0 - 0.5) / 2.0) * 2.0), brush = vn(vec2(r * 40.0, th * 3.0 + sd));
+        if (pnl > 0.5) { a = mix(vec3(0.012, 0.016, 0.02), mix(vec3(0.22, 0.24, 0.28), vec3(0.4, 0.42, 0.47), brush), pin); mt = pin * 0.45; rg = mix(0.6, 0.38 + brush * 0.12, pin); cc = 0.0;
+          float strip = smoothstep(0.05, 0.0, abs(r - 9.0)) * pin; emi += mix(CY, MG, pi2) * strip * 0.9; seam = 0.0; }
+        a *= 1.0 - seam * 0.75; cvv = seam * 0.5;
+        float gold = max(gline, gring); if (gold > 0.01) { a = mix(a, vec3(0.95, 0.68, 0.3), gold); mt = mix(mt, 1.0, gold); rg = mix(rg, 0.22, gold); cc = mix(cc, 0.3, gold); emi += GD * 0.12 * gold; }
+        // the city's neon caught in the polish (faint streaks, stronger toward the rim)
+        float stk = smoothstep(0.6, 1.0, vn(vec2(L.x * 0.7 + 3.0, L.y * 0.08))) * smoothstep(5.0, 11.0, r) * (1.0 - pnl) * (1.0 - gold);
+        emi += mix(CY, MG, vn(vec2(L.x * 0.3, 1.0))) * stk * 0.06;
+      }
+      if (sk == 1) { float zc = L.z, crs = smoothstep(0.03, 0.0, abs(fract(zc / 0.32) - 0.5) - 0.47), seg = fract(th / 6.2832 * 48.0), jt = smoothstep(0.04, 0.0, min(seg, 1.0 - seg));
+        a = mix(vec3(0.035, 0.06, 0.055), vec3(0.08, 0.12, 0.105), w1 * 0.6 + w2 * 0.4) * (1.0 - crs * 0.6) * (1.0 - jt * 0.5); rg = 0.35; cc = 0.4;
+        float pp = fract(th / 6.2832 * 24.0), pin = step(0.15, pp) * step(pp, 0.85) * step(-0.95, zc) * step(zc, -0.35);
+        if (pin > 0.5) { float b = vn(vec2(zc * 30.0, th * 40.0)); a = mix(vec3(0.16, 0.18, 0.2), vec3(0.3, 0.32, 0.36), b); mt = 0.8; rg = 0.35; cc = 0.0; }
+        float dot2 = smoothstep(0.06, 0.0, length(vec2((fract(th / 6.2832 * 24.0) - 0.5) * 2.0, (zc + 0.2) * 3.0))); emi += CY * dot2 * 1.2; }
+      if (sk == 2) { a = mix(vec3(0.02, 0.05, 0.05), vec3(0.04, 0.09, 0.085), w1); rg = 0.2; cc = 0.6; float rr2 = smoothstep(0.08, 0.0, abs(fract(r * 2.0) - 0.5) - 0.42); a = mix(a, vec3(0.4, 0.3, 0.14), rr2 * 0.4); }
+      if (sk == 3) { vec2 c1 = lbC(fp * 3.0 + sd); float fr = smoothstep(0.0, 0.25, c1.y - c1.x); a = mix(vec3(0.1, 0.14, 0.13), vec3(0.2, 0.25, 0.23), fr * 0.7 + w2 * 0.3); rg = 0.85; cvv = (1.0 - fr) * 0.4; }
+      if (sk == 4) { a = vec3(0.95, 0.68, 0.3); mt = 1.0; rg = 0.25 + w2 * 0.1; emi += GD * 0.1; } }
+    if (id == 2101) { // obsidian with gold bevels
+      float gb = smoothstep(0.18, 0.4, eg), w = vn(fp * 6.0 + sd);
+      a = mix(vec3(0.012, 0.012, 0.018), vec3(0.95, 0.7, 0.32), gb); mt = gb; rg = mix(0.06 + w * 0.04, 0.2, gb); cc = 1.0 - gb * 0.7; emi += GD * gb * 0.18 * (0.6 + 0.4 * gl); }
+    if (id == 2102) { float w1 = vn(fp * 3.0 + sd), w2 = vn(fp * 11.0 + sd * 0.7);
+      if (sk == 0) { float rt = clamp(ao, 0.0, 1.0); a = mix(vec3(0.72, 0.6, 0.44), vec3(0.99, 0.95, 0.88), clamp(0.3 + 0.45 * w1 + eg * 0.4, 0.0, 1.0)); a = mix(vec3(0.42, 0.3, 0.2), a, smoothstep(0.0, 0.5, rt)); rg = 0.28; cc = 0.75; thru = vec3(0.9, 0.7, 0.5) * 0.12; }
+      if (sk == 1) { vec2 c1 = lbC(fp * 2.6 + sd); float seam = 1.0 - smoothstep(0.0, 0.07, c1.y - c1.x); a = mix(vec3(0.06, 0.05, 0.08), vec3(0.18, 0.15, 0.22), w2 * 0.6 + eg * 0.5); a = mix(a, vec3(0.1, 0.02, 0.04), seam); rg = 0.7; emi += vec3(0.9, 0.1, 0.15) * seam * (0.15 + 0.5 * gl); }
+      if (sk == 2) { float tw = vn(vec2(fp.x * 9.0 + fp.y * 2.0, fp.y * 2.5) + sd), ms = smoothstep(0.55, 0.8, vn(fp * 2.2 + sd + 4.0) + hm * 0.3); a = mix(vec3(0.16, 0.1, 0.06), vec3(0.36, 0.25, 0.15), tw); a = mix(a, vec3(0.2, 0.36, 0.12), ms * 0.7); rg = 0.85; cvv = (1.0 - tw) * 0.3; }
+      if (sk == 3) { float vein = smoothstep(0.08, 0.0, abs(fract(fp.x * 6.0 + w1 * 0.6) - 0.5) - 0.44); a = mix(vec3(1.0, 0.56, 0.78), vec3(1.0, 0.82, 0.92), w1 * 0.5 + eg * 0.4); a = mix(a, vec3(0.86, 0.2, 0.5), vein * 0.35); rg = 0.5; thru = vec3(1.0, 0.45, 0.7) * 0.45; emi += vec3(0.25, 0.06, 0.14) * gl; }
+      if (sk == 4) { a = mix(vec3(0.72, 0.76, 0.84), vec3(0.96, 0.98, 1.0), w1 * 0.4 + eg * 0.4); mt = 1.0; rg = 0.12 + w2 * 0.06; cc = 0.3; } }
+    if (id == 2103) { float w1 = vn(fp * 4.0 + sd);
+      if (sk == 0) { a = mix(vec3(0.08, 0.26, 0.1), vec3(0.22, 0.5, 0.18), w1); rg = 0.5; thru = vec3(0.4, 0.8, 0.2) * 0.25; }
+      if (sk == 1) { a = mix(vec3(1.0, 0.5, 0.75), vec3(1.0, 0.85, 0.93), w1); rg = 0.6; thru = vec3(1.0, 0.5, 0.7) * 0.4; emi += vec3(0.2, 0.05, 0.1) * gl; }
+      if (sk == 2) { a = mix(vec3(0.7, 0.05, 0.35), vec3(0.95, 0.25, 0.55), w1); rg = 0.45; thru = vec3(0.9, 0.2, 0.4) * 0.35; }
+      if (sk == 3) { a = vec3(0.95, 0.72, 0.3); mt = 1.0; rg = 0.25; emi += GD * 0.1; }
+      if (sk == 4) { a = vec3(0.55, 0.72, 0.95); rg = 0.05; cc = 1.0; thru = vec3(0.4, 0.6, 1.0) * 0.5; emi += vec3(0.25, 0.4, 0.8) * (0.3 + 0.6 * pow(ndv0, 2.0)) * (0.5 + 0.5 * gl); } }
+    if (id == 2104) { // black glass with recessed windows, brushed metal
+      if (sk == 0) { vec2 wq = vec2(fp.x / 0.16, fp.y / 0.13), wf = abs(fract(wq) - 0.5), wi = floor(wq); float pane = step(wf.x, 0.36) * step(wf.y, 0.3), lit = step(0.42, hs(wi + sd)) * step(0.25, hs(vec2(wi.y, sd + 2.0)));
+          float top = an3.z > 0.6 ? 0.0 : 1.0; vec3 wc = mix(vec3(1.25, 1.05, 0.8), mix(CY, VI, hs(wi + 7.0)) * 0.9, step(0.6, hs(wi + 3.0)));
+          a = vec3(0.012, 0.016, 0.026); rg = 0.08; cc = 1.0; mt = 0.0;
+          emi += wc * pane * lit * top * (0.65 + 0.35 * hs(wi + 1.0)) * (0.7 + 0.3 * gl); a = mix(a, vec3(0.03, 0.035, 0.05), pane * (1.0 - lit) * top); cvv = (1.0 - pane) * top * 0.2; }
+      if (sk == 1) { float b = vn(vec2(fp.x * 3.0, fp.y * 60.0) + sd); a = mix(vec3(0.22, 0.24, 0.28), vec3(0.42, 0.44, 0.5), b); mt = 0.9; rg = 0.3 + b * 0.12; } }
+    if (id == 2105) {
+      if (sk == 1) { a = vec3(0.3, 0.75, 0.9); rg = 0.05; cc = 1.0; thru = vec3(0.3, 0.9, 1.0) * 0.5; emi += CY * 0.35 * (0.4 + 0.6 * pow(1.0 - ndv0, 1.5)); }
+      if (sk == 3) { float b = vn(fp * 8.0 + sd); a = mix(vec3(0.05, 0.055, 0.07), vec3(0.1, 0.11, 0.13), b); mt = 0.7; rg = 0.45; } }
+    float ndl0 = dot(n, uLK), ndl = max(0.0, ndl0), wrap = max(0.0, (ndl0 + 0.4) / 1.4);
+    vec3 key = uAmb, ambC = mix(uAmb * 0.1 + vec3(0.03, 0.03, 0.06), uRim * 0.16 + uAmb * 0.2 + vec3(0.04, 0.03, 0.07), 0.5 + 0.5 * hm) * (0.55 + 0.45 * occ);
+    vec3 hq0 = normalize(uLK + uV); float nh = max(0.0, dot(n, hq0)), pw2 = 2.0 / (rg * rg + 0.004), spec = pow(nh, pw2) * (pw2 + 2.0) / 8.0 * ndl, frs = pow(1.0 - ndv0, 5.0);
+    vec3 rr2 = 2.0 * dot(n, uV) * n - uV; float ru = dot(rr2, uUP), rs = dot(rr2, vec3(1.0, 0.0, 0.0));
+    // (the neon city in every reflection: violet overhead, cyan and magenta round the horizon, a warm gold glint from the die)
+    vec3 envC = mix(mix(VI * 0.12, CY * 0.32, smoothstep(-0.5, 0.5, rs)), MG * 0.28, smoothstep(0.2, -0.6, rs) * smoothstep(0.7, 0.1, ru)) * (0.6 + 0.4 * smoothstep(-0.3, 0.4, ru));
+    envC += uAmb * 0.9 * smoothstep(0.86, 0.97, dot(rr2, uLS)) / (1.0 + rg * 5.0);
+    vec3 Fr = mix(mix(vec3(0.04), a, mt), vec3(1.0), frs * (1.0 - rg * 0.6));
+    vec3 col = a * (1.0 - mt * 0.85) * (mix(ndl, wrap, 0.5) * key + ambC) + (envC * (0.9 / (1.0 + rg * 2.5)) * occ + spec * key * 0.9) * (Fr * (0.35 + 0.65 * mt) + 0.65 * (1.0 - mt) * Fr);
+    if (cc > 0.0) col += cc * (pow(nh, 160.0) * 2.2 * ndl + 0.3 * frs * envC) * occ;
+    col += thru * (0.6 + 0.4 * max(0.0, -ndl0)) * uAmb;
+    col += pow(1.0 - ndv0, 2.6) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.5 * occ;
+    col *= 1.0 - min(0.8, cvv * 0.5 + (1.0 - occ) * 0.4);
+    col += emi + vec3(1.0, 0.96, 0.9) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha * al, uAlpha * al); return; }
+  /*</HN-HALL-MAT>*/
   /*<CT-CTHU-MAT ids 1980..2019 (R13 CT: 20zzmc1-r13-cthulhu-gl.js, R13_CTHU_GL: Cthulhu, Rift 13's final boss, drawn live; his enormous dark sword; Excalibur). A standalone block (it always returns; separate ifs). Lit by the storm (uAmb a cold moon key from the upper left, uRim the sea's teal from behind; Excalibur's own pass a warm gold key); the pass's occluder spheres (occlusion, soft key shadows). Wet cel shading: three soft bands (a deep teal-blue shadow, the colour, a cool light), domed scales, broken wet highlights and a clear coat, water running down him, light through thin parts, a teal rim. uSpill > 0: the arena's radius in tiles (what is seen over the platform is drawn see-through); uFx the drain of death; uGlow2 a blow's flash.
      1980 skin (uKind the fissures 0..2: teal light in a net of cracks): .0 the torso (edge = v round it + 2 x its crest in twentieths, aux = u along it + 2 x its crease: domed scales on that grid), .1 a face tentacle (edge round it, 0 its sucker side; aux along it: dusky mauve, a pale underside, two staggered rows of cream suckers sized to it; uGlow teal light toward its tip), .2 the head and feet (scales from the face's dominant plane of vL; edge its ridges, aux its creases), .3 the hands (edge round a part, aux along it; the palm side paler), .4 the limbs (edge round, aux along)
      1981 bone: .0 an ivory talon (aux along it: a stained root to polished ivory, light through its tip), .1 a bone ridge (dark horn to pale bone, striated), .2 a barnacle (chalky plates; aux its crater)
