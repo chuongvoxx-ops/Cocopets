@@ -22,7 +22,7 @@ const fs = require('fs');
   await M(() => window.__pp.beginPlay()); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 900000 });
   await M(() => { const D = window.__pp.arc.game._dbg; for (const m of D.mons.concat(D.g.reserve || [])) m.frozen = 1e9; if (D.explored) D.explored.fill(1); if (D.revealAll) D.revealAll(); });
   // wait for the folded town's layers (made a step a frame)
-  for (let i = 0; i < 400; i++) { const r = await M(() => window.R13_SAD_CITY ? window.R13_SAD_CITY.stats : null); if (!r || r.ready) break; await run(0.2); }
+  for (let i = 0; i < 400; i++) { const r = await M(() => window.R13_SAD_CITY && window.__R13_SCENE !== 0 ? window.R13_SAD_CITY.stats : null); if (!r || r.ready) break; await run(0.2); }
   console.log('city', JSON.stringify(await M(() => window.R13_SAD_CITY ? window.R13_SAD_CITY.stats : null)));
   const hideUI = async on => M(on => { const D = window.__pp.arc.game._dbg; for (const m of D.mons) if (!m.boss) { m.hp = 0; m.dead = true; } }, on);
   const at = async (x, y, n, secs, zoom) => { await M(([x, y, z]) => { const D = window.__pp.arc.game._dbg; D.me.x = x; D.me.y = y; D.me.vx = D.me.vy = 0; D.g.zoomP = z || 1; D.g.zoomT = z ? 99 : 0; for (const m of D.mons) if (Math.hypot(m.x - x, m.y - y) < 12 && !m.boss) { m.hp = 0; m.dead = true; } }, [x, y, zoom || 0]); await run(secs || 1.5); await snap(n); console.log('spot', n, JSON.stringify(await M(() => { const D = window.__pp.arc.game._dbg; return { roll: +D.g.roll.a.toFixed(2), x: +D.me.x.toFixed(1), y: +D.me.y.toFixed(1) }; }))); };

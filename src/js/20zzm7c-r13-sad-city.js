@@ -207,10 +207,10 @@ var R13_SAD_CITY = (() => {
   function plan(kb, T) { const low = K.lowFx(), dk = cl(kb, 0.5, 1.25) * (low ? 0.72 : 1), Tk = Math.round(T / 4) * 4;
     const key = 'k' + dk.toFixed(2) + (low ? 'l' : '') + 'T' + Tk; return { key, dk, T: Tk, low }; }
   /* the steps toward a set of layers (one a call): every picture, then each layer, then the rain; the pictures let go at the end */
-  function start(pl) { const N = { key: pl.key, pl, pics: {}, i: 0, steps: [], out: [], rain: null, t: 0, waitT: nowMs() };
+  function start(pl) { const N = { key: pl.key, pl, pics: {}, flat: 0, i: 0, steps: [], out: [], rain: null, t: 0, waitT: nowMs() };
     const lays = pl.low ? [LAY[0], LAY[2]] : LAY, sPic = LAY[2].u * 40 * dOf(LAY[2], pl) * 1.05;   // (the pictures at the nearest layer's sharpness)
     for (const n of PICS) N.steps.push(() => { const t0 = nowMs(); const p = picOf(n, Math.max(4, sPic)); if (p === 'wait') { if (nowMs() - N.waitT < 12000) return false; N.pics[n] = null; return true; }
-      if (p && DEF[n]) p.wu = DEF[n].w || 3; N.pics[n] = p || null; STATS.bakeMs += nowMs() - t0; return true; });
+      if (p && DEF[n]) p.wu = DEF[n].w || 3; if (p && !p.gl) N.flat++; N.pics[n] = p || null; STATS.bakeMs += nowMs() - t0; return true; });
     for (const L of lays) N.steps.push(() => { const t0 = nowMs(), d = dOf(L, pl), S = L.S, cv = mkc(S * d, S * d), g = cv.getContext('2d'); g.scale(d, d); g.imageSmoothingEnabled = true;
       const P = N.pics, pics = { houses: ['cityB0', 'cityB1', 'cityB2', 'cityB3', 'cityB4', 'cityH0', 'cityH1', 'cityH2'].map(n => P[n]).filter(Boolean), bridge: P.cityBridge, stairs: P.cityStairs, tower: P.cityTower };
       BEHIND = []; const R = rnd(L.n === 'far' ? 1311 : L.n === 'mid' ? 2422 : 3533), Lu = Object.assign({}, L, { u: L.u * 40 });   // (u: layer px per model unit at T0 = 40)
@@ -239,11 +239,12 @@ var R13_SAD_CITY = (() => {
   function freeSet(st) { if (!st) return; for (const L of st.layers || []) if (L.cv) L.cv.width = L.cv.height = 1; if (st.rain && st.rain.cv) st.rain.cv.width = st.rain.cv.height = 1; }
   /* one step toward the layers this sharpness and tile size want (true when they are ready) */
   function step(kb, T) { const pl = plan(kb, T);
+    if (ST.layers && ST.flat && !ST.glRetry && !ST.next && K.glOk()) { ST.glRetry = 1; ST.key = ''; ST.T = 0; }   // (made in 2D while the GPU was still getting ready: once more, now it is)
     if (ST.key === pl.key && ST.layers) return true;
     if (ST.layers && ST.T && T / ST.T < 1.3 && T / ST.T > 0.55 && ST.key.split('T')[0] === pl.key.split('T')[0]) return true;   // (a zoom's change: the layers scaled; made afresh only zoomed well in or far out)
     if (!ST.next || ST.next.key !== pl.key) { if (ST.next) for (const n in ST.next.pics) { const p = ST.next.pics[n]; if (p && p.cv) p.cv.width = p.cv.height = 1; } ST.next = start(pl); }
     const N = ST.next; if (N.i < N.steps.length) { STATS.jobs++; let ok = false; try { ok = N.steps[N.i](); } catch (e) { STATS.fail++; ok = true; if (typeof console !== 'undefined') console.warn('R13_SAD_CITY', e); } if (ok) N.i++; }
-    if (N.i >= N.steps.length) { freeSet(ST); ST.layers = N.out; ST.rain = N.rain; ST.key = N.key; ST.T = N.pl.T; ST.next = null; if (!ST.t0) ST.t0 = nowMs(); STATS.builds++; STATS.ready = 1;
+    if (N.i >= N.steps.length) { freeSet(ST); ST.layers = N.out; ST.rain = N.rain; ST.key = N.key; ST.flat = N.flat; ST.T = N.pl.T; ST.next = null; if (!ST.t0) ST.t0 = nowMs(); STATS.builds++; STATS.ready = 1;
       let b = 0; for (const L of ST.layers) b += L.cv.width * L.cv.height * 4; if (ST.rain) b += ST.rain.cv.width * ST.rain.cv.height * 4; STATS.bytes = b; STATS.tiles = ST.layers.map(L => L.n + ':' + L.cv.width).join(' '); return true; }
     return !!ST.layers; }
   /* the loading screen's steps (each one step; extras do nothing) */
@@ -272,7 +273,7 @@ var R13_SAD_CITY = (() => {
     if (u > 0.001 && P.caus) { g.globalAlpha = u * 0.7; lay(g, P.caus, 512, -wx * 0.55 + Math.sin(t * 0.3) * 8, -wy * 0.55 + t * 2, x0, y0, w, h); }
     g.globalAlpha = 1; return true; }
 
-  function release() { freeSet(ST); if (ST.base) ST.base.width = ST.base.height = 1; ST.base = null; ST.t0 = 0; ST.layers = null; ST.rain = null; ST.key = ''; if (ST.next) for (const n in ST.next.pics) { const p = ST.next.pics[n]; if (p && p.cv) p.cv.width = p.cv.height = 1; } ST.next = null; STATS.ready = 0; STATS.bytes = 0; STATS.released++; }
+  function release() { freeSet(ST); if (ST.base) ST.base.width = ST.base.height = 1; ST.base = null; ST.t0 = 0; ST.flat = 0; ST.glRetry = 0; ST.layers = null; ST.rain = null; ST.key = ''; if (ST.next) for (const n in ST.next.pics) { const p = ST.next.pics[n]; if (p && p.cv) p.cv.width = p.cv.height = 1; } ST.next = null; STATS.ready = 0; STATS.bytes = 0; STATS.released++; }
   return { draw, jobs, step, release, BV, get _layers() { return ST.layers; }, get stats() { return Object.assign({ pending: ST.next ? ST.next.i + '/' + ST.next.steps.length : '' }, STATS); } };
 })();
 if (typeof window !== 'undefined') window.R13_SAD_CITY = R13_SAD_CITY;

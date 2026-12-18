@@ -12,6 +12,9 @@
        beyond its terraces, the red boat on its rope from a chimney, the half-submerged staircase at the pier. Seen from the lake's
        underside (the camera rolled toward a half turn) it crossfades to the lake from below: a sky of stars and a violet galaxy,
        light rays, the red boat's hull drifting overhead on its rope and the tower hanging upside down far off.
+     THE FOLDED TOWN under the lake's skin (20zzm7c R13_SAD_CITY, drawn in this backdrop's buffer when it is ready): the whole, lit town
+       hanging upside down, more of it climbing the walls, the drowned half far below, in layers anchored to the world; this file lends it
+       its models' kit and bake (kit), its sky pictures, its loading-screen steps and its release.
      THE CLOCK TOWER (the centrepiece): a stone plinth filling its round base, a square shaft with arched lit windows and a door, the
        clock stage with its glowing face (the hands stopped at eight minutes to eleven), the open belfry with its bell lit from
        inside, a slate spire with pinnacles, a dormer and a gilt finial. The plinth is laid under everything; the tower stands in the
