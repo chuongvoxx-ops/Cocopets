@@ -102,7 +102,7 @@ const R13 = (() => {
     const SA = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) SA[y * W + x] = S[y][x] || 0;
     let walk = 0; for (const r of G) for (const ch of r) if (ch !== '~') walk++;
     const legend = { a: {}, b: {}, c: {}, d: {}, e: {}, f: {}, G: {} };
-    return { layout: rows(G), legend, W, H, SA, walk, bell: { x: bx, y: by } }; })();
+    return { layout: rows(G), legend, W, H, SA, walk, bell: { x: bx, y: by }, roof: { x0: 4, y0: 46, x1: 13, y1: 52 } }; })();
 
   /* ======================= the lands (BIOMES) ======================= */
   const T_SHADE = (c, X, Y, T, a) => { c.fillStyle = `rgba(0,0,0,${a})`; c.fillRect(X, Y, T, T); };
@@ -426,6 +426,8 @@ const R13 = (() => {
     g.total = made.length;
     const left = () => H.monstersLeft(), killed = () => Math.max(0, GOAL - left());
     const S = { t: 0, breath: 0, roll: 0, settle: null, woke: false, intro: false };
+    // the cliff town's scenery, sky and bell painted once (20zzm3; absent or switched off: the plain pictures below)
+    const SC = typeof R13_FEAR_SCENE !== 'undefined' ? R13_FEAR_SCENE.attach(X, { F, surfAt, bell: { x: F.bell.x + 1, y: F.bell.y + 1 }, roof: { x0: F.roof.x0 + 1, y0: F.roof.y0 + 1, x1: F.roof.x1 + 1, y1: F.roof.y1 + 1 }, pads, guard, breath: () => S.breath, woke: () => S.woke }) : null;
     setTimeout(() => { if (!S.intro) { S.intro = true; say(X, 'Fear · The Hanging Maw', 'Jump onto the ring', PAL.FEAR, 3.2); } }, 700);
     return {
       surfAt, petSurf: () => { const a = WL.petAng(); return a != null ? a : surfAt(me.x, me.y); },
@@ -440,12 +442,14 @@ const R13 = (() => {
           // (v573 AZ) Azathoth rises at the cliff (20zzm4: R13_AZA); its fall opens Whiskling Cliff as the way out. Without it, the cliff is the way out at once
           if (!(typeof R13_AZA !== 'undefined' && R13_AZA.begin(X, H, self, { cx: guard.x, cy: guard.y, r: 7.6 }))) { self.done = true; H.setExit(guard.x, guard.y, 'Whiskling Cliff'); } }
       },
-      drawGround(c) { WL.draw(c); const T = X.Tz();
-        // the bell in its shaft (a plain picture until its GPU model): a great bronze bell seen from above, swaying, its mouth red with each breath
-        const bx = F.bell.x + 1, by = F.bell.y + 1, Xs = X.sx(bx), Ys = X.sy(by), r = T * 4.2, sw = Math.sin(S.t * 0.6) * T * 0.2;
+      drawGround(c) { const T = X.Tz();
+        // the bell in its shaft: the GPU model (20zzm3), else a plain picture: a great bronze bell seen from above, swaying, its mouth red with each breath
+        if (!(SC && SC.drawBell(c, S.t, S.breath))) { const bx = F.bell.x + 1, by = F.bell.y + 1, Xs = X.sx(bx), Ys = X.sy(by), r = T * 4.2, sw = Math.sin(S.t * 0.6) * T * 0.2;
         c.save(); c.translate(Xs + sw, Ys); const bg = c.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r); bg.addColorStop(0, '#9A8A5A'); bg.addColorStop(0.6, '#5A6A4A'); bg.addColorStop(1, '#2A2A22'); c.fillStyle = bg; ell(c, 0, 0, r, r * 0.86); c.fill();
         c.strokeStyle = 'rgba(232,210,150,.55)'; c.lineWidth = Math.max(1, T * 0.08); for (const k of [0.82, 0.62]) { ell(c, 0, 0, r * k, r * k * 0.86); c.stroke(); }
-        c.fillStyle = '#1A0A10'; ell(c, 0, 0, r * 0.45, r * 0.39); c.fill(); glowAt(c, 0, 0, r * 0.6, PAL.FEAR, 0.15 + 0.35 * S.breath); c.restore();
+        c.fillStyle = '#1A0A10'; ell(c, 0, 0, r * 0.45, r * 0.39); c.fill(); glowAt(c, 0, 0, r * 0.6, PAL.FEAR, 0.15 + 0.35 * S.breath); c.restore(); }
+        if (SC) SC.drawGround(c);
+        WL.draw(c);
         // the guardian's rest on Whiskling Cliff: a ring of teeth set in the stone (lit once the two hundred are down)
         if (guard && !(typeof R13_AZA !== 'undefined' && R13_AZA.active())) { const gx = X.sx(guard.x), gy = X.sy(guard.y), lit = S.woke ? 1 : 0.25;   // (v573 AZ: hidden while Azathoth fights over it: its tells are teeth too) for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, px = gx + Math.cos(a) * T * 3.4, py = gy + Math.sin(a) * T * 3.4 * 0.7; c.fillStyle = hexA('#F4EADA', 0.55 + 0.4 * lit); c.beginPath(); c.moveTo(px - T * 0.18, py); c.lineTo(px + T * 0.18, py); c.lineTo(px, py - T * 0.6); c.closePath(); c.fill(); }
           glowAt(c, gx, gy, T * 4, PAL.FEAR, 0.12 * lit + 0.06 * S.breath); } },
