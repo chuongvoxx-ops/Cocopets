@@ -5,6 +5,7 @@ const path = require('path'), fs = require('fs');
   const OUT = process.env.OUT || '/tmp/r13'; fs.mkdirSync(OUT, { recursive: true });
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }); const errors = []; page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
+  await page.addInitScript(() => { window.__R13_GL = 1; window.__R13_NOBUDGET = 1; });
   await page.route(/googleapis|gstatic|accounts\.google/, r => r.abort());
   await page.goto('file://' + process.env.HTML); await page.waitForFunction(() => window.__pp, null, { timeout: 180000 });
   const M = (f, a) => page.evaluate(f, a);
@@ -24,6 +25,13 @@ const path = require('path'), fs = require('fs');
   await stage(1); await run(1.0);
   res.fear = await M(() => { const D = window.__pp.arc.game._dbg; return { mons: D.mons.filter(m => !m.dead).length, reserve: (D.g.reserve || []).length, total: D.g.total, goal: D.RIFT.goal() }; });
   await snap('fear-start');
+  // (v572 RF) the brood fights: four of each kind beside the pet (god mode), their tells counted, the 3D pictures baked
+  res.fight = await M(async () => { const D = window.__pp.arc.game._dbg, me = D.me, seen = {}, T0 = D.g.t; me.x = 9.5; me.y = 50.5; const near = D.mons.filter(m => !m.dead).sort((a, b) => Math.hypot(a.x - 9, a.y - 50) - Math.hypot(b.x - 9, b.y - 50));
+    const by = {}; for (const m of D.mons.concat(D.g.reserve || [])) if (!m.dead && (by[m.type] = by[m.type] || []).length < 3) by[m.type].push(m);
+    let i = 0; for (const t in by) for (const m of by[t]) { const a = i++ * 0.55; m.x = me.x + Math.cos(a) * 3.2; m.y = me.y + Math.sin(a) * 2.2; m.cd = 0; if (D.g.reserve && D.g.reserve.includes(m)) { D.g.reserve.splice(D.g.reserve.indexOf(m), 1); D.mons.push(m); } }
+    while (D.g.t - T0 < 6) { for (const m of D.mons) if (!m.dead && m.r13a) seen[m.type] = (seen[m.type] || 0) + 1; await new Promise(r => requestAnimationFrame(r)); }
+    const S = window.R13_FEAR_BROOD; return { tells: seen, baked: S ? S.stats.baked : -1, active: S ? S.active() : null, hp: Math.round(me.hp) }; });
+  await snap('fear-fight');
   // onto the first well's pad
   await M(() => { const D = window.__pp.arc.game._dbg, w = D.M.marks.a[0]; D.me.x = w.x; D.me.y = w.y; for (const m of D.mons) m.frozen = 99; });
   await run(0.5); await snap('fear-jump-a'); await run(0.4); await snap('fear-jump-b'); await run(1.5); await snap('fear-ceiling');

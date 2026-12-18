@@ -213,6 +213,47 @@ const R13 = (() => {
     });
   }
 
+  /* ---- Fear's brood: their moves (DunAI.mon). Every attack shows its area first (X.warn) and hits exactly that area once it locks ----
+     Latchling: closes in; at 1.2-4.2 tiles its teeth click twice ('aim', 0.6 s, a lane marked), then a straight committed pounce along
+       the lane ('leap'); it lands and sits still a moment ('land': punish it).
+     Gale Hound: keeps 3-5 tiles off; its ribs swell ('aim', 0.7 s, a narrow lane marked), then a gust down the lane: a blow and a push.
+     Bell Widow (flies): hovers 2-4 tiles off; a ringing circle under the pet ('aim', 0.9 s), the bell drops on it; then it hangs low
+       within reach ('drop', 1.1 s).
+     Hollow Choir: slow; one mouth inhales while the other flares ('aim', 0.8 s, a cone marked), then the cone sings. */
+  const BROOD = { latchling: { wind: 0.6, len: 4.0, w: 1.0, leap: 0.26, land: 0.7, rest: 1.1 }, galehound: { wind: 0.7, len: 6.0, w: 1.1, push: 1.6, rest: 2.0 },
+    bellwidow: { wind: 0.9, r: 1.25, hang: 1.1, rest: 2.2 }, hollowchoir: { wind: 0.8, len: 5.0, spread: 0.42, rest: 2.3 } };
+  if (typeof DunAI !== 'undefined' && DunAI.mon) Object.assign(DunAI.mon, {
+    latchling(m, A, X) { const B = BROOD.latchling, S = m.r13a;
+      if (S) { S.t += A.dt; m.face = Math.cos(S.a) >= 0 ? 1 : -1;
+        if (S.t < B.wind) { m.mode = 'aim'; if (!S.k1 && S.t > 0.1) { S.k1 = 1; sfx(X, 'blip'); } if (!S.k2 && S.t > 0.35) { S.k2 = 1; sfx(X, 'blip'); } return; }
+        const u = cl((S.t - B.wind) / B.leap, 0, 1);
+        if (u < 1) { m.mode = 'leap'; X.moveEnt(m, Math.cos(S.a) * S.len / B.leap * A.dt, Math.sin(S.a) * S.len / B.leap * A.dt); m.z = Math.sin(u * PI) * 0.45;
+          if (!S.hit && u > 0.3 && X.inLine(S.x, S.y, S.a, S.len, B.w)) { S.hit = true; X.hurtPet(m.dmg * 1.25, m); } return; }
+        m.z = 0; m.mode = 'land'; if (S.t > B.wind + B.leap + B.land) { m.r13a = null; m.mode = null; m.cd = B.rest + Math.random() * 0.8; } return; }
+      m.mode = null; A.steer(A.sp);
+      if (m.cd <= 0 && A.d < 4.2 && A.d > 1.2 && A.los()) { const a = A.a; m.r13a = { t: 0, a, x: m.x, y: m.y, len: B.len }; X.warn({ shape: 'line', x: m.x, y: m.y, a, len: B.len, w: B.w, life: B.wind + B.leap * 0.5, max: B.wind + B.leap * 0.5, src: m, color: PAL.FEAR }); } },
+    galehound(m, A, X) { const B = BROOD.galehound, S = m.r13a;
+      if (S) { S.t += A.dt; m.face = Math.cos(S.a) >= 0 ? 1 : -1; m.mode = 'aim';
+        if (S.t >= B.wind && !S.done) { S.done = true; sfx(X, 'whoosh'); if (X.inLine(S.x, S.y, S.a, B.len, B.w)) { X.hurtPet(m.dmg * 1.1, m); X.push(S.a, B.push); }
+          for (let i = 0; i < 10; i++) { const u = i / 10; try { X.part({ kind: 'spark', x: S.x + Math.cos(S.a) * B.len * u, y: S.y + Math.sin(S.a) * B.len * u, vx: Math.cos(S.a) * 6, vy: Math.sin(S.a) * 6, life: 0.35, max: 0.35, color: '#D8C8F0', size: 2 }); } catch (e) {} } }
+        if (S.t > B.wind + 0.35) { m.r13a = null; m.mode = null; m.cd = B.rest + Math.random(); } return; }
+      m.mode = null; if (A.d > 5 || !A.los()) A.steer(A.sp); else if (A.d < 3) X.moveEnt(m, -A.ux * A.sp * A.dt, -A.uy * A.sp * A.dt);
+      if (m.cd <= 0 && A.d < 6 && A.los()) { const a = A.a; m.r13a = { t: 0, a, x: m.x, y: m.y }; X.warn({ shape: 'line', x: m.x, y: m.y, a, len: B.len, w: B.w, life: B.wind, max: B.wind, src: m, color: '#C8B0F0' }); } },
+    bellwidow(m, A, X) { const B = BROOD.bellwidow, S = m.r13a;
+      if (S) { S.t += A.dt;
+        if (S.t < B.wind) { m.mode = 'aim'; return; }
+        if (!S.done) { S.done = true; sfx(X, 'thud'); try { X.ring(S.x, S.y, 0.2, B.r, 0.3, '#E8C890'); X.shake(2, 0.1); } catch (e) {} if (Math.hypot(X.me.x - S.x, X.me.y - S.y) < B.r + X.me.r * 0.5) X.hurtPet(m.dmg * 1.2, m); }
+        m.mode = 'drop'; if (S.t > B.wind + B.hang) { m.r13a = null; m.mode = null; m.cd = B.rest + Math.random(); } return; }
+      m.mode = null; if (A.d > 3.6) A.steer(A.sp); else if (A.d < 2) X.moveEnt(m, -A.ux * A.sp * A.dt, -A.uy * A.sp * A.dt);
+      if (m.cd <= 0 && A.d < 5) { const x = X.me.x, y = X.me.y; m.r13a = { t: 0, x, y }; X.warn({ x, y, r: B.r, life: B.wind, max: B.wind, src: m, color: '#E8C890' }); } },
+    hollowchoir(m, A, X) { const B = BROOD.hollowchoir, S = m.r13a;
+      if (S) { S.t += A.dt; m.face = Math.cos(S.a) >= 0 ? 1 : -1; m.mode = 'aim';
+        if (S.t >= B.wind && !S.done) { S.done = true; sfx(X, 'roar'); if (X.inCone(S.x, S.y, S.a, B.len, B.spread)) X.hurtPet(m.dmg * 1.3, m); }
+        if (S.t > B.wind + 0.4) { m.r13a = null; m.mode = null; m.cd = B.rest + Math.random(); } return; }
+      m.mode = null; if (A.d > 3.5 || !A.los()) A.steer(A.sp);
+      if (m.cd <= 0 && A.d < 5 && A.los()) { const a = A.a; m.r13a = { t: 0, a, x: m.x, y: m.y }; X.warn({ shape: 'cone', x: m.x, y: m.y, a, len: B.len, spread: B.spread, life: B.wind, max: B.wind, src: m, color: PAL.FEAR }); } },
+  });
+
   /* ======================= the stage modules ======================= */
   const say = (X, a, b, col, t) => { try { X.banner(a, b, col || PAL.GOLD_HI, t || 2.4); } catch (e) {} };
   const sfx = (X, k, ...a) => { try { const f = X.sfx && X.sfx[k]; if (f) f(...a); } catch (e) {} };

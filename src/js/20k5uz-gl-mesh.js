@@ -629,6 +629,61 @@ void main() {
     col += emi * (1.0 - dead * 0.9) + vec3(1.0, 0.98, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
   /*</XM-CATH-MAT>*/
+  /*<RF-FEAR-MAT ids 1660..1679 (v572 RF: 20zzm2-r13-fear-gl.js, Rift 13's Fear brood baked into sprite frames once). A standalone block (it always returns; separate ifs). Passes carry the dusk lantern key in uAmb and the breath's red-violet rim in uRim.
+     1660 flesh: .0 wet crimson flesh (veins, a glossy mucus coat), .1 the hound's violet hide (sinew striations, a satin sheen), .2 gums and the throat's ridged inside (dark red, deep), .3 the heart sac (crimson scales, lit from within by uGlow)
+     1661 bone: .0 teeth and ribs (ivory, tip to root yellowed), .1 claws (bone into a dark horn tip), .2 bone with dried sinew
+     1662 hard: .0 basalt shell plates with molten red seams (uGlow), .1 black glossy chitin, .2 tarnished bronze (verdigris in the hollows, engraved bands), .3 brass joints and the clapper
+     1663 light: .0 a red eye (emissive), .1 the mane's wisps (pale lilac, translucent sheen), .2 the dark throat (a red glow from deep inside)>*/
+  if (id >= 1660 && id <= 1679) {
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5);
+    float ndv0 = max(0.0, dot(n, uV)), hm = dot(n, uUP), sd = uWear * 17.0, gl = clamp(uGlow, 0.0, 3.0), dead = clamp(uFx, 0.0, 1.0), frs0 = pow(1.0 - ndv0, 2.0), eg = clamp(edge, 0.0, 1.0);
+    float w1 = vn(L.xy * 3.1 + L.z * 1.9 + sd), w2 = vn(L.yz * 8.0 + L.x * 4.0 + sd * 0.7), w3 = vn(L.xz * 21.0 + L.y * 13.0 + sd);
+    vec3 hq0 = normalize(uLK + uV), RED = vec3(1.0, 0.18, 0.26);
+    if (id == 1663) { vec3 c = vec3(0.0);
+      if (sk == 0) c = mix(vec3(1.2, 0.12, 0.1), vec3(2.0, 1.3, 0.8), pow(ndv0, 3.0)) * (0.7 + 0.5 * gl);
+      if (sk == 1) { float str = 0.6 + 0.4 * vn(vec2(L.x * 4.0 + sd, (L.y + L.z) * 40.0)); float lk = max(0.0, dot(n, uLK) * 0.6 + 0.4); c = mix(vec3(0.26, 0.16, 0.4), vec3(0.8, 0.66, 0.95), clamp(str * 0.55 + lk * 0.5, 0.0, 1.0)) * uAmb * (0.5 + 0.45 * lk) + uRim * frs0 * 0.55 + vec3(1.0, 0.92, 1.0) * pow(max(0.0, dot(n, hq0)), 24.0) * 0.55; }
+      if (sk == 2) { float dp = clamp(1.0 - ao, 0.0, 1.0); c = mix(vec3(0.04, 0.005, 0.01), vec3(0.75, 0.08, 0.12), pow(ndv0, 2.0) * (0.35 + 0.65 * gl)) + RED * gl * 0.25 * (1.0 - dp); }
+      c *= 1.0 - dead * 0.85;
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    vec3 a = vec3(0.5), emi = vec3(0.0), thru = vec3(0.0); float rg = 0.5, cvv = 0.0, cc = 0.0, mt = 0.0, occ = clamp(ao, 0.0, 1.0) * 0.4 + 0.6;
+    if (id == 1660) {
+      if (sk == 0) { vec2 q = L.xy * 3.4 + L.z * 1.7 + sd; vec2 c1 = lbC(q * 1.2); float vein = (1.0 - smoothstep(0.0, 0.035, c1.y - c1.x)) * 0.6, blot = vn(q * 0.9 + 4.0);
+        float fold = smoothstep(0.35, 0.75, vn(q * 0.45 + 9.0)); a = mix(vec3(0.3, 0.025, 0.06), vec3(0.6, 0.11, 0.15), blot * 0.7 + fold * 0.3) * (0.82 + 0.25 * w3); a = mix(a, vec3(0.14, 0.008, 0.035), vein * 0.7); a = mix(a, vec3(0.8, 0.42, 0.42), eg * 0.2);
+        rg = 0.36 + 0.12 * w2; cc = 0.7; thru = vec3(0.9, 0.12, 0.14) * 0.2; cvv = vein * 0.45 + (1.0 - fold) * 0.12; }
+      if (sk == 1) { float str = vn(vec2(L.x * 2.5 + sd, (L.y * 0.6 + L.z) * 26.0)), mot = vn(L.xy * 2.0 + L.z + sd);
+        a = mix(vec3(0.17, 0.11, 0.27), vec3(0.36, 0.25, 0.52), str * 0.6 + mot * 0.4); a = mix(a, vec3(0.6, 0.5, 0.72), eg * 0.35); rg = 0.34 - str * 0.1; cc = 0.55; thru = vec3(0.4, 0.2, 0.55) * 0.08; cvv = (1.0 - str) * 0.15; }
+      if (sk == 2) { float rid = 0.5 + 0.5 * sin(atan(L.y, L.x) * 18.0 + w2 * 3.0), dp = clamp(1.0 - ao, 0.0, 1.0);
+        a = mix(vec3(0.3, 0.03, 0.06), vec3(0.55, 0.1, 0.14), rid * 0.6 + w1 * 0.4) * (1.0 - dp * 0.6); rg = 0.22; cc = 1.4; cvv = (1.0 - rid) * 0.35 + dp * 0.3; emi += RED * gl * 0.18 * rid; }
+      if (sk == 3) { vec2 q = vec2(atan(L.y, L.x) * 2.2, L.z * 5.0) * 1.6 + sd; vec2 c1 = lbC(q); float sc = smoothstep(0.0, 0.18, c1.y - c1.x);
+        a = mix(vec3(0.16, 0.008, 0.035), vec3(0.46, 0.04, 0.1), sc); rg = 0.2; cc = 1.3; thru = vec3(1.0, 0.15, 0.2) * 0.25; cvv = (1.0 - sc) * 0.35;
+        emi += vec3(1.0, 0.1, 0.18) * (0.03 + 0.5 * gl) * (0.4 + 0.6 * sc) * (0.5 + 0.5 * pow(ndv0, 1.5)); } }
+    if (id == 1661) {       if (sk == 0 || sk == 2) { a = mix(vec3(0.78, 0.66, 0.5), vec3(0.97, 0.93, 0.84), clamp(0.35 + 0.5 * w1 + eg * 0.4, 0.0, 1.0)); rg = 0.32 - eg * 0.12; cc = 0.6; thru = vec3(0.9, 0.7, 0.5) * 0.1; cvv = (1.0 - w3) * 0.12;
+        if (sk == 2) { float sin2 = smoothstep(0.55, 0.8, vn(vec2(L.x * 9.0 + sd, L.y * 30.0 + L.z * 30.0))); a = mix(a, vec3(0.32, 0.06, 0.1), sin2 * 0.7); rg = mix(rg, 0.2, sin2); } }
+      if (sk == 1) { float rt = clamp(ao, 0.0, 1.0); a = mix(vec3(0.1, 0.065, 0.07), vec3(0.84, 0.74, 0.58), smoothstep(0.15, 0.75, rt + (w1 - 0.5) * 0.2)); rg = 0.2 + 0.12 * rt; cc = 1.0; occ = 1.0; } }
+    if (id == 1662) {
+      if (sk == 0) { vec3 an3 = abs(NL); vec2 pp = an3.z > 0.6 ? L.xy : (an3.x > an3.y ? L.yz : L.xz); vec2 q = pp * 3.0 + sd; vec2 c1 = lbC(q); float seam = 1.0 - smoothstep(0.0, 0.09, c1.y - c1.x), rough = vn(q * 3.0);
+        a = mix(vec3(0.075, 0.06, 0.09), vec3(0.2, 0.16, 0.22), rough * 0.6 + eg * 0.5); a = mix(a, vec3(0.18, 0.02, 0.03), seam); rg = 0.42 - eg * 0.14; cc = 0.35 * (1.0 - seam); cvv = seam * 0.2;
+        emi += mix(vec3(0.9, 0.06, 0.1), vec3(1.6, 0.5, 0.3), seam * seam) * seam * (0.15 + 0.6 * gl); }
+      if (sk == 1) { a = mix(vec3(0.03, 0.025, 0.04), vec3(0.1, 0.08, 0.12), w1); a = mix(a, vec3(0.45, 0.36, 0.3), eg * 0.3); rg = 0.12; cc = 1.6; }
+      if (sk == 2) { float band = smoothstep(0.42, 0.5, fract(L.z * 4.0 + w2 * 0.15)) * (1.0 - smoothstep(0.5, 0.58, fract(L.z * 4.0 + w2 * 0.15))), vg = clamp((1.0 - ao) * 1.3 + smoothstep(0.62, 0.85, w1) * 0.5 - eg * 0.6, 0.0, 1.0), scr = smoothstep(0.7, 0.9, vn(vec2(L.x * 40.0 + L.y * 40.0, L.z * 3.0 + sd)));
+        a = mix(vec3(0.55, 0.4, 0.2), vec3(0.85, 0.67, 0.38), w1 * 0.6 + eg * 0.5); a = mix(a, vec3(0.2, 0.38, 0.3), vg * 0.75); a *= 1.0 - band * 0.35; mt = 1.0 - vg * 0.8; rg = 0.3 + 0.18 * w2 + vg * 0.3 - scr * 0.1; cvv = band * 0.25; }
+      if (sk == 3) { a = mix(vec3(0.7, 0.52, 0.24), vec3(0.98, 0.84, 0.52), w1 * 0.5 + eg * 0.5); mt = 1.0; rg = 0.22 + 0.1 * w2; } }
+    float ndl0 = dot(n, uLK), ndl = max(0.0, ndl0), wrap = max(0.0, (ndl0 + 0.45) / 1.45);
+    vec3 key = uAmb, ambC = mix(uAmb * 0.16 + vec3(0.05, 0.03, 0.07), uRim * 0.16 + uAmb * 0.25 + vec3(0.05, 0.04, 0.08), 0.5 + 0.5 * hm) * (0.55 + 0.45 * occ);
+    float nh = max(0.0, dot(n, hq0)), pw2 = 2.0 / (rg * rg + 0.004), spec = pow(nh, pw2) * (pw2 + 2.0) / 8.0 * ndl, frs = pow(1.0 - ndv0, 5.0);
+    vec3 rr2 = 2.0 * dot(n, uV) * n - uV; float ru = dot(rr2, uUP);
+    vec3 envC = ru > 0.0 ? mix(uAmb * 0.4, uRim * 0.45 + uAmb * 0.2, smoothstep(0.0, 0.6, ru)) : mix(uAmb * 0.34, uAmb * 0.12 + vec3(0.05, 0.02, 0.04), smoothstep(0.0, -0.4, ru));
+    envC += uAmb * 1.2 * smoothstep(0.86, 0.97, dot(rr2, uLS)) / (1.0 + rg * 5.0);
+    vec3 Fr = mix(mix(vec3(0.04), a, mt), vec3(1.0), frs * (1.0 - rg * 0.6));
+    vec3 col = a * (1.0 - mt * 0.82) * (mix(ndl, wrap, 0.5) * key + ambC) + (envC * (0.9 / (1.0 + rg * 2.5)) * occ + spec * key * 0.9) * (Fr * (0.35 + 0.65 * mt) + 0.65 * (1.0 - mt) * Fr);
+    if (cc > 0.0) col += cc * (pow(nh, 160.0) * 2.6 * ndl + 0.28 * frs * envC) * occ;
+    col += thru * (0.6 + 0.4 * max(0.0, -ndl0)) * uAmb;
+    col += pow(1.0 - ndv0, 2.4) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.6 * occ;
+    col *= 1.0 - min(0.8, cvv * 0.5 + (1.0 - occ) * 0.4);
+    if (dead > 0.0) { float lum = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, vec3(lum) * vec3(0.78, 0.74, 0.8), dead * 0.75); }
+    col += emi * (1.0 - dead * 0.9) + vec3(1.0, 0.96, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
+  /*</RF-FEAR-MAT>*/
   /*<CM-COL-MAT ids 1330..1349 (v481 CM: 20zo5-colours-brood-gl.js, Rift 10's brood baked into sprite frames once). A standalone block (not in the else-if chain: SwiftShader mis-shades deep chains); it always returns; separate ifs inside. Its passes carry the land's key light in uAmb and its rim in uRim (the shore's pale overcast and lilac, the reefs' aqua-white and the shallows' light, the deep's dim starlight and the fallen colour's magenta). Every pattern from the surface's own coordinates (vL, vNL). uSpill carries a colour's hue (1 + hue; 0 none: the husk's own grey). 1330 the greyling's husk: .0 its shell (bleached grey chitin, chalky, mottled, fine crazing; painted (uSpill): a wet coat of its hue, the grey showing in the crazing; uGlow the crazing lit with the colours it drinks), .1 legs and claws (darker grey, ringed joints), .2 an empty eye (a milky grey globe, a faint grey iris and pupil along +x, a wet glint), .3 its belly plates, .4 a crack (dark; uGlow the stolen colours running along it); 1331 glass: .0 a manta's clear glass (pale aqua, light through it, caustic veins, a spectrum at its edges (vA.y) and grazing angles), .1 a shell plate (thick cut glass, a rainbow caught in each plate (its hue from the facet's own normal), bright bevels; uGlow light gathering in it), .2 star-glass (a wraith's blade: near-white, the unseen colour in its fresnel), .3 a rainbow (an emissive spectrum along it), .4 comet ice (frosted, pitted, its hue (uSpill) through it); 1332 colour: .0 liquid paint (an orb of its hue (uSpill) marbled with its neighbours, lit from within; uKind 1 rippling as it swells; uGlow its inner light), .1 a drip / drop / splash of the same paint, .2 the unseen colour (a wraith's cloth: magenta and sea-green shifting with height, view and time, starlit, its hem (vA.y) darkening; uGlow its own light), .3 a dark hollow (a hood's depth, a brow), .4 the dark lead between glass plates (uGlow lit faintly); 1333 .0 sea-green scaled skin, .1 a glossy dark eye, .2 pale horn (plastron, beak, claws), .3 white (a fang); 1334 light (emissive white: an eye, a gathering point of light; uGlow its strength); uGlow2 a white flash, uFx a death's drain of colour, uWear the part's seed>*/
   if (id >= 1330 && id <= 1349) {   // ---- (v481 CM) the Sea of Fallen Colours' brood
     int sk = int((vA.x - float(id)) * 10.0 + 0.5);
