@@ -57,11 +57,11 @@ const fs = require('fs');
   await run(2.0); res.jump = await M(() => ({ state: window.__pp.arc.state, won: !!(window.__pp.arc.game && window.__pp.arc.game._dbg && window.__pp.arc.game._dbg.g.won), r13: window.__pp.riftState().r13 }));
   }
   // 5. the frame's cost: the hall with the city on and off (60 frames each, beside the rim with the most city in view)
-  await hall({ run: 1, die: 1, done: 'f' }); await at(16.5, 27.0, 1.0);
+  await hall({ run: 1, die: 1, done: 'f' }); await at(16.5, 27.0, 1.0); await snap('perf-view');
   const perf = () => M(async () => { const D = window.__pp.arc.game._dbg, ts = []; D.g.prof = {}; let last = performance.now(); for (let i = 0; i < 60; i++) { await new Promise(r => requestAnimationFrame(r)); const t = performance.now(); ts.push(t - last); last = t; } const Pf = D.g.prof; D.g.prof = null; ts.sort((a, b) => a - b); const pr = {}; for (const k in Pf) pr[k] = +(Pf[k] / 60).toFixed(2); return { med: +ts[30].toFixed(1), p90: +ts[54].toFixed(1), prof: pr, back: window.R13_HALL ? +window.R13_HALL.stats.backMs.toFixed(2) : null }; });
   res.perfOn = await perf(); await M(() => { window.__R13_CITY = 0; }); await run(0.3); res.perfOff = await perf(); await M(() => { window.__R13_CITY = 1; });
   res.stats = await M(() => window.R13_HALL ? (({ gl, flat, bakeMs, dais, daisPx, die, dieCache, doors, towers, strips, mb, rings, frames, pulse }) => ({ gl, flat, bakeMs: Math.round(bakeMs), dais, daisPx, die, dieCache, doors, towers, strips, mb, rings, frames, pulse }))(window.R13_HALL.stats) : null);
   console.log(JSON.stringify(res));
-  const bad = has ? [res.opposite7, res.pipsOk, res.rollsOk].filter(v => !v).length : 0;
+  const bad = has && !PO ? [res.opposite7, res.pipsOk, res.rollsOk].filter(v => !v).length : 0;
   console.log('errors', errors.length, errors.slice(0, 6)); console.log('bad', bad); await b.close(); process.exit(errors.length || bad ? 1 : 0);
 })();
