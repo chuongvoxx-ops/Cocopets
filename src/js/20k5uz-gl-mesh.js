@@ -1110,6 +1110,65 @@ void main() {
     col += emi * (1.0 - dead * 0.9) + vec3(1.0, 0.96, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
   /*</RF-FEAR-MAT>*/
+  /*<FS-SAD-CITY-MAT ids 1960..1979 (R13 Sadness folded town: 20zzm7c-r13-sad-city.js, the town's tall houses, its tenements, its shop rows and its stacked houses, baked once into the layer pictures seen under Mirror Lake). A standalone block (it always returns; separate ifs). Passes as SS-SAD-SCENE-MAT's: the rainy night's silver-blue key in uAmb, the windows' amber bounce in uRim; uGlow the share of windows lit (0..1), uKind 1 every window lit, uWear a per-building seed. A facade's window grid comes from the builder's attributes: vA.y counts the bays across (whole numbers on the bay lines), vA.z the storeys up. Everything wet: darker, glossier, rain streaks down the walls.
+     1960 facades: .0 blue-grey ashlar with arched sash windows, .1 timber-framed plaster (dark beams, braces in some bays), .2 dark brick with sash windows, .3 a shop row (a lit shopfront and a striped awning on the ground storey, plaster above), .4 a tower's face (tall lancets)>*/
+  if (id >= 1960 && id <= 1979) {
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5);
+    float ndv0 = max(0.0, dot(n, uV)), hm = dot(n, uUP), sd = uWear * 17.0, rfl = step(0.5, uKind);
+    vec3 an3 = abs(NL); vec2 fp = an3.z > 0.6 ? L.xy : (an3.x > an3.y ? L.yz : L.xz);
+    float w1 = vn(fp * 3.0 + sd), w2 = vn(fp * 9.0 + sd * 0.7), w3 = vn(fp * 27.0 + sd * 1.3);
+    float strk = smoothstep(0.55, 0.9, vn(vec2(fp.x * 24.0 + sd, fp.y * 1.4)));
+    vec2 bv = vec2(edge, ao), ci = floor(bv), f = bv - ci;
+    float shop = (sk == 3 && ci.y < 0.5) ? 1.0 : 0.0, tall = sk == 4 ? 1.0 : 0.0;
+    float hw = mix(mix(0.25, 0.19, tall), 0.44, shop), y0 = mix(0.24, 0.1, shop), y1 = mix(mix(0.78, 0.9, tall), 0.68, shop);
+    float dx = abs(f.x - 0.5), archd = (sk == 0 || sk == 4) ? hw * (1.0 - sqrt(max(0.0, 1.0 - (dx / hw) * (dx / hw)))) : 0.0, top = y1 - archd;
+    float inW = step(dx, hw) * step(y0, f.y) * step(f.y, top);
+    float frm = step(dx, hw + 0.055) * step(y0 - 0.05, f.y) * step(f.y, top + 0.055) * (1.0 - inW);
+    float sill = step(dx, hw + 0.085) * step(y0 - 0.1, f.y) * step(f.y, y0 - 0.02);
+    float crs = smoothstep(0.05, 0.0, f.y) + smoothstep(0.95, 1.0, f.y);
+    float lit = max(step(hs(ci + vec2(sd * 0.37, sd * 0.61 + 2.0)), mix(clamp(uGlow, 0.0, 1.0), 0.9, rfl)), shop);
+    if (inW > 0.5) { vec3 wc;
+      float mull = max(smoothstep(0.022, 0.0, abs(f.x - 0.5) - 0.01), smoothstep(0.022, 0.0, abs(f.y - mix(y0, top, 0.55)) - 0.008) * (1.0 - shop)) * (1.0 - tall * 0.6);
+      if (lit > 0.5) { float dp = vn(vec2(f.x * 6.0 + ci.x * 3.1 + sd, f.y * 4.0 + ci.y * 1.7)), kk = hs(ci + vec2(7.0, sd));
+        wc = mix(vec3(1.0, 0.42, 0.1), vec3(1.9, 1.25, 0.6), dp * 0.55 + 0.25 + kk * 0.2) * (0.62 + 0.38 * kk);
+        wc *= 0.72 + 0.28 * smoothstep(y0, top, f.y);
+        float cur = smoothstep(0.62, 0.7, dx / hw) * step(0.4, hs(ci + vec2(3.0, sd)));   // (a curtain drawn at each side)
+        wc = mix(wc, wc * vec3(0.55, 0.3, 0.18), cur * 0.8);
+        if (shop > 0.5) { float sh2 = smoothstep(0.03, 0.0, abs(f.y - 0.38) - 0.01); wc = mix(wc * 1.15, vec3(0.2, 0.08, 0.04), sh2 * 0.7); } }
+      else wc = mix(vec3(0.02, 0.025, 0.06), vec3(0.1, 0.12, 0.26), w1 * 0.5 + pow(1.0 - ndv0, 2.0) * 0.6) + vec3(0.8, 0.85, 1.1) * strk * 0.1 + uRim * 0.06 * smoothstep(0.7, 0.95, w2);
+      wc = mix(wc, vec3(0.04, 0.04, 0.06), mull * 0.9);
+      gl_FragColor = vec4(vec3(tone(wc.r), tone(wc.g), tone(wc.b)) * uAlpha, uAlpha); return; }
+    vec3 a = vec3(0.3), emi = vec3(0.0); float rg = 0.62, cvv = 0.0, cc = 0.0, occ = 1.0, wet = 0.8 - 0.3 * rfl;
+    if (sk == 0 || sk == 4 || sk == 3) { float rr = f.y * 3.0 + ci.y * 3.0, ri = floor(rr), rf = fract(rr), bx = (f.x + ci.x) * 2.0 + mod(ri, 2.0) * 0.5, bf = fract(bx), bh = hs(vec2(floor(bx), ri + sd));
+      float mort = max(smoothstep(0.08, 0.0, rf) + smoothstep(0.93, 1.0, rf), smoothstep(0.05, 0.0, bf) + smoothstep(0.96, 1.0, bf));
+      a = sk == 3 ? mix(vec3(0.36, 0.35, 0.37), vec3(0.52, 0.5, 0.49), bh * 0.35 + w2 * 0.45) : mix(vec3(0.2, 0.22, 0.29), vec3(0.4, 0.43, 0.52), bh * 0.55 + w2 * 0.3);
+      a = mix(a, a * 0.42, mort * (sk == 3 ? 0.25 : 0.75)); cvv = mort * (sk == 3 ? 0.15 : 0.5); }
+    if (sk == 1) { float bm = clamp(smoothstep(0.075, 0.04, f.x) + smoothstep(0.925, 0.96, f.x) + smoothstep(0.085, 0.045, f.y) + smoothstep(0.95, 0.98, f.y), 0.0, 1.0);
+      float br = step(0.55, hs(ci + vec2(sd, 3.0))) * smoothstep(0.05, 0.025, abs(f.x - f.y)) * (1.0 - frm) * (1.0 - sill);
+      a = mix(vec3(0.46, 0.43, 0.4), vec3(0.62, 0.58, 0.53), w2 * 0.5 + w1 * 0.3); a = mix(a, vec3(0.07, 0.05, 0.045), clamp(bm + br, 0.0, 1.0)); cvv = bm * 0.3; rg = 0.7; }
+    if (sk == 2) { float ry = (f.y + ci.y) * 10.0, ri = floor(ry), rf = fract(ry), bx = (f.x + ci.x) * 4.0 + mod(ri, 2.0) * 0.5, bf = fract(bx), bh = hs(vec2(floor(bx), ri + sd));
+      float mort = max(smoothstep(0.16, 0.0, rf), smoothstep(0.08, 0.0, bf)); a = mix(vec3(0.27, 0.1, 0.08), vec3(0.44, 0.19, 0.13), bh * 0.6 + w2 * 0.3); a = mix(a, vec3(0.2, 0.19, 0.2), mort * 0.7); cvv = mort * 0.4; rg = 0.7; }
+    if (shop > 0.5) { float aw = step(0.72, f.y) * step(f.y, 0.9) * step(dx, 0.5); if (aw > 0.5) { float stp = step(0.5, fract(f.x * 5.0)); a = mix(vec3(0.5, 0.08, 0.08), vec3(0.78, 0.72, 0.6), stp) * (0.8 + 0.2 * w1); rg = 0.5; cc = 0.3; } }
+    float trim = clamp(frm + sill + crs * 0.85, 0.0, 1.0);
+    a = mix(a, vec3(0.44, 0.47, 0.55) * (0.85 + 0.2 * w1), trim); cvv += sill * 0.2;
+    a *= 0.85 + 0.25 * w3; a = mix(a, vec3(0.12, 0.17, 0.15), smoothstep(0.66, 0.9, vn(fp * 1.2 + sd + 9.0)) * 0.3);
+    emi += vec3(1.0, 0.55, 0.2) * lit * (frm + sill) * 0.12;
+    a *= mix(1.0, 0.74, wet) * (1.0 - strk * 0.22); rg = mix(rg, rg * 0.42, wet) * (1.0 - strk * 0.35); cc = max(cc, wet * 0.55 * (0.6 + 0.4 * strk));
+    if (rfl > 0.5) a = mix(a, a * vec3(1.08, 0.98, 0.86), 0.5);
+    float ndl0 = dot(n, uLK), ndl = max(0.0, ndl0), wrap = max(0.0, (ndl0 + 0.45) / 1.45);
+    vec3 hq0 = normalize(uLK + uV), key = uAmb, ambC = mix(uAmb * 0.13 + vec3(0.03, 0.035, 0.08), uRim * 0.1 + uAmb * 0.22 + vec3(0.04, 0.045, 0.1), 0.5 + 0.5 * hm) * (0.55 + 0.45 * occ);
+    float nh = max(0.0, dot(n, hq0)), pw2 = 2.0 / (rg * rg + 0.004), spec = pow(nh, pw2) * (pw2 + 2.0) / 8.0 * ndl, frs = pow(1.0 - ndv0, 5.0);
+    vec3 rr2 = 2.0 * dot(n, uV) * n - uV; float ru = dot(rr2, uUP);
+    vec3 envC = ru > 0.0 ? mix(uAmb * 0.3, vec3(0.32, 0.3, 0.55) * 0.5 + uAmb * 0.15, smoothstep(0.0, 0.7, ru)) : mix(uAmb * 0.22, vec3(0.05, 0.06, 0.15) + uRim * 0.35 * smoothstep(0.55, 0.85, vn(rr2.xy * 7.0 + L.z)), smoothstep(0.0, -0.4, ru));
+    envC += uAmb * smoothstep(0.86, 0.97, dot(rr2, uLS)) / (1.0 + rg * 5.0);
+    vec3 Fr = mix(vec3(0.04), vec3(1.0), frs * (1.0 - rg * 0.6));
+    vec3 col = a * (mix(ndl, wrap, 0.5) * key + ambC) + (envC * (0.9 / (1.0 + rg * 2.5)) * occ + spec * key * 0.9) * Fr;
+    if (cc > 0.0) col += cc * (pow(nh, 120.0) * 2.0 * ndl + 0.3 * frs * envC) * occ;
+    col += pow(1.0 - ndv0, 2.4) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.5 * occ;
+    col *= 1.0 - min(0.8, cvv * 0.5);
+    col += emi;
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
+  /*</FS-SAD-CITY-MAT>*/
   /*<SS-SAD-SCENE-MAT ids 1900..1919 (R13 Sadness scene: 20zzm7b-r13-sad-scene.js, the drowned town's clock tower, flooded houses, chimneys, the red boat, the half-submerged staircase and the lamp posts, baked into pictures once a zoom). A standalone block (it always returns; separate ifs). Passes carry the rainy night's silver-blue key in uAmb and the amber windows' bounce in uRim; uGlow a part's light (windows, the clock face, the lamps), uKind 1 a reflection in the lake (every window lit, the stone a little warmer and drier), uWear a per-part seed. Everything else is wet: darker, glossier, rain streaks down the vertical faces. Patterns from the face's own plane of the local position (vL, vNL).
      1900 stone: .0 ashlar (courses on the face's plane), .1 ashlar round a lathe (courses by height, blocks by angle; a top: flagstone rings), .2 dressed trim (cornices, quoins, sills, coping), .3 flagstones (a top's paving, puddles), .4 mossy steps (green algae thickening toward the water)
      1901 .0 wet slate (rows of tiles), .1 brick (chimneys and their pots), .2 verdigris copper (the spire's tip), .3 dark wet timber (doors), .4 wet planks (the boat's inside, its thwarts and oars)

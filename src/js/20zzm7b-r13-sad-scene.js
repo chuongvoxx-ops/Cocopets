@@ -277,6 +277,7 @@ var R13_SAD_SCENE = (() => {
     const S = { px: [1, 0, 0], py: [0, GY, -ZK], pd: CW, cl: [2 * s / W, -2 * bx0 / W - 1, -2 * s / H, 1 + 2 * by0 / H], v: CW, lk: LT.lk, ls: LT.ls, lr: LT.lr, up: UPW, low: lowFx(), rim: LT.rim, amb: LT.key, t: 2.3,
       outline: D.refl || D.under ? 0 : cl(s * 0.014, 1, 2.6), outlineCol: OUTC, keep: 2 };
     if (D.clip != null) S.clip = [D.clip, 0.0004];
+    if (D.key) S.amb = D.key; if (D.rimK) S.rim = D.rimK;   // (20zzm7c: the folded town's dimmer night)
     if (D.sun) { S.amb = [1.75, 1.5, 1.12]; S.rim = [0.8, 0.75, 0.7]; S.lk = vnrm([0.55, 0.45, 0.8]); S.ls = vnrm([0.4, 0.4, 0.9]); }
     const items = []; for (const it of list) { const mesh = G.MESH[it.part]; if (!mesh) continue; const R = it.R;
       items.push({ mesh, R0: new Float32Array(R.x), R1: new Float32Array(R.y), R2: new Float32Array(R.z), T: new Float32Array(it.o), alpha: 1, glow: it.glow || 0, glow2: 0, spill: 0, kind: it.kind || 0, wear: it.wear == null ? 0.37 : it.wear, fx: 0, outline: it.outline }); }
@@ -393,20 +394,23 @@ var R13_SAD_SCENE = (() => {
     for (const n of ['cloud', 'town', 'ripple', 'stars', 'galaxy', 'caus']) { if (SKY[n]) SKY[n].width = SKY[n].height = 1; SKY[n] = null; }
     SKY.lake = SKY.lake || gradPic([[0, '#0E1230'], [0.35, '#161C48'], [0.7, '#1E2A62'], [0.9, '#2A3470'], [1, '#343C7A']]);
     SKY.under = SKY.under || gradPic([[0, '#060A26'], [0.4, '#0E1644'], [0.8, '#182462'], [1, '#22307A']]);
-    SKY.cloud = paintCloud(q * 0.5); SKY.town = lowFx() ? null : paintTown(q); SKY.ripple = paintRipple(q);
+    SKY.cloud = paintCloud(q * 0.5); SKY.town = lowFx() || city() ? null : paintTown(q); SKY.ripple = paintRipple(q);
     SKY.stars = paintStars(q); SKY.galaxy = lowFx() ? null : paintGalaxy(q * 0.6); SKY.caus = lowFx() ? null : paintCaustic(q); SKY.key = key;
     STATS.sky++; STATS.skyMs += nowMs() - t0; return SKY; }
   function wrapLay(c, cv, S, ox, oy, x0, y0, w, h) { const sx = ((ox % S) + S) % S - S, sy = ((oy % S) + S) % S - S; for (let y = y0 + ((sy - y0) % S + S) % S - S; y < y0 + h; y += S) for (let x = x0 + ((sx - x0) % S + S) % S - S; x < x0 + w; x += S) c.drawImage(cv, x, y, S, S); }
   /* how far the camera has turned toward the lake's underside (0 the lake, 1 the stars) */
   const underK = () => { const L = LIVE; if (!L) return 0; const a = Math.abs(Math.atan2(Math.sin(L.X.g.roll.a), Math.cos(L.X.g.roll.a))); return ease((a - PI * 0.3) / (PI * 0.55)); };
   let SBUF = null;
+  /* the folded town (20zzm7c R13_SAD_CITY) when it is there and the scene is on */
+  const city = () => (typeof R13_SAD_CITY !== 'undefined' && R13_SAD_CITY && !off() ? R13_SAD_CITY : null);
   function skyBack(c, o) { const W = o.W, H = o.H, t = calm() ? 0 : o.t || 0, k = kOf(c), wx = o.wx || 0, wy = o.wy || 0, u = underK();
     const rolled = (() => { const m = c.getTransform ? c.getTransform() : null; return !!(m && (Math.abs(m.b) > 1e-4 || Math.abs(m.c) > 1e-4)); })();
     const R = rolled ? Math.hypot(W, H) / 2 + 2 : 0, x0 = rolled ? W / 2 - R : 0, y0 = rolled ? H / 2 - R : 0, w = rolled ? R * 2 : W, h = rolled ? R * 2 : H;
     const kb = win('__R13_SKYFULL') === 1 ? k : Math.max(0.5, k * 0.5), bw = Math.ceil(w * kb), bh = Math.ceil(h * kb), P = skyPics(kb);
     if (!SBUF || SBUF.width < bw || SBUF.height < bh || SBUF.width * SBUF.height > bw * bh * 2.2) { if (SBUF) SBUF.width = SBUF.height = 1; SBUF = mkc(bw, bh); }
     const g = SBUF.getContext('2d'); if (!g) return; g.setTransform(kb, 0, 0, kb, -x0 * kb, -y0 * kb); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true;
-    if (u < 0.999) {   // the lake: the clouds far below, the drowned town's reflection deep in it, ripples near its skin
+    const CT = city(); if (CT && CT.draw(g, { x0, y0, w, h, W, H, wx, wy, t, u, kb, T: o.T || 40, base: P })) { /* (the folded town under the lake's skin: 20zzm7c) */ }
+    else { if (u < 0.999) {   // the lake: the clouds far below, the drowned town's reflection deep in it, ripples near its skin
       g.drawImage(P.lake, 0, 0, 4, 512, x0, y0, w, h);
       g.globalAlpha = 0.75; wrapLay(g, P.cloud, 1024, -wx * 0.12 - t * 2.4, -wy * 0.12 + t * 0.6, x0, y0, w, h);
       if (P.town) { g.globalAlpha = 0.85; wrapLay(g, P.town, 768, -wx * 0.34, -wy * 0.34 + 120, x0, y0, w, h); }
@@ -416,7 +420,7 @@ var R13_SAD_SCENE = (() => {
       wrapLay(g, P.stars, 512, -wx * 0.1, -wy * 0.1, x0, y0, w, h);
       if (P.galaxy) wrapLay(g, P.galaxy, 1024, -wx * 0.2 - t * 1.2, -wy * 0.2 + 300, x0, y0, w, h);
       if (P.caus) { g.globalAlpha = u * 0.8; wrapLay(g, P.caus, 512, -wx * 0.55 + Math.sin(t * 0.3) * 8, -wy * 0.55 + t * 2, x0, y0, w, h); }
-      g.globalAlpha = 1; }
+      g.globalAlpha = 1; } }
     c.save(); c.imageSmoothingEnabled = true; c.drawImage(SBUF, 0, 0, bw, bh, x0, y0, w, h); c.restore(); }
 
   /* ======================= the town's layout (from the stage's map, once a stage) ======================= */
@@ -665,6 +669,7 @@ var R13_SAD_SCENE = (() => {
   /* the loading screen: the pictures the first minute shows, at the screen's sharpness */
   function preload(Pp) { if (off() || !LIVE) return []; const jobs = []; let ppt = 0; try { ppt = Pp.Tz() * kOf(Pp.c); } catch (e) { ppt = 48; }
     jobs.push(() => { const k = kOf(Pp.c); skyPics(Math.max(0.5, k * 0.5)); }, () => tiles(ppt));
+    { const CT = city(); if (CT) { let T = 40; try { T = Pp.Tz(); } catch (e) { /* (a default) */ } for (const j of CT.jobs(Math.max(0.5, kOf(Pp.c) * 0.5), T)) jobs.push(j); } }
     for (const n of ['plinth', 'tower', 'towerR', 'lamp', 'house0', 'house1', 'house2', 'house0R', 'house1R', 'house2R', 'chim', 'chimR', 'boat', 'boatR', 'stairs', 'stairsW', 'boatU', 'stack', 'boatS']) jobs.push(() => { try { pic(n, ppt * (n === 'towerR' ? RK.towerR : /R$/.test(n) ? RK.house : 1)); } catch (e) {} });
     return jobs; }
   function hookRift() { try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.rlyeh; if (Rf && !Rf.__r13sad) { Rf.__r13sad = 1; const p0 = Rf.preload; Rf.preload = function (Pp) { let a = null; if (typeof p0 === 'function') { try { a = p0.apply(this, arguments); } catch (e) { a = null; } } let b = []; try { if (Pp && Pp.F && Pp.F.biome === 'r13sad') b = preload(Pp); } catch (e) { b = []; } return (Array.isArray(a) ? a : []).concat(b); }; } } catch (e) { /* (no rift) */ } }
@@ -674,10 +679,16 @@ var R13_SAD_SCENE = (() => {
     if (SHEET.cv) SHEET.cv.width = SHEET.cv.height = 1; SHEET.cv = null; SHEET.key = 0;
     for (const n of ['cloud', 'town', 'ripple', 'stars', 'galaxy', 'caus']) { if (SKY[n]) SKY[n].width = SKY[n].height = 1; SKY[n] = null; } SKY.key = ''; if (SBUF) { SBUF.width = SBUF.height = 1; SBUF = null; }
     for (const k in MODELS) { const G = MODELS[k]; if (G.MESH && typeof GLM !== 'undefined' && GLM.free) for (const p in G.MESH) if (G.MESH[p]) GLM.free(G.MESH[p]); G.MESH = null; }
+    { const CT = typeof R13_SAD_CITY !== 'undefined' ? R13_SAD_CITY : null; if (CT) try { CT.release(); } catch (e) { /* (nothing held) */ } }
     LIVE = null; BASE = null; STATS.released++; }
   try { const GD = typeof GAMES !== 'undefined' && GAMES.dungeon; if (GD && GD.create && !GD.__r13sadRel) { const c0 = GD.create; GD.__r13sadRel = 1; GD.create = function () { const api = c0.apply(this, arguments); if (api && typeof api.destroy === 'function') { const d0 = api.destroy; api.destroy = function () { try { if (LIVE) release(); } catch (e) { /* (nothing held) */ } return d0.apply(this, arguments); }; } return api; }; } } catch (e) { /* (no dungeon) */ }
   /* (tests) one model rendered afresh, timed: { ms, w, h, gl } */
   function timeBake(name, ppt) { const t0 = nowMs(); let p = null; try { p = glBase() && DEF[name] ? glPic(name, ppt) : null; } catch (e) { p = null; } const ms = nowMs() - t0; const r = { ms: +ms.toFixed(1), w: p ? p.cv.width : 0, h: p ? p.cv.height : 0, gl: !!p }; if (p) p.cv.width = p.cv.height = 1; return r; }
-  return { attach, preload, release, install, DEF, timeBake, get stats() { return Object.assign({ live: !!LIVE, gl: glBase(), pics: PIC.size }, STATS); }, get live() { return LIVE; } };
+  /* (20zzm7c, the folded town) one model's pose rendered afresh into a picture (not cached): GL when it can, else its 2D painting (if
+     it has one); the kit its models are built with */
+  function bake(name, s) { let p = null; if (DEF[name] && glBase()) { try { p = glPic(name, s); if (p) STATS.gl++; } catch (e) { failed(); p = null; if (typeof console !== 'undefined') console.warn('R13_SAD_SCENE ' + name, e); } }
+    if (!p && FLAT[name]) { p = FLAT[name](s); STATS.flat++; } return p; }
+  const kit = { GY, ZK, WD, SW, Z0, DY, DZ, ZT, HV, C, slab, roofX, chimney, winY, upLathe, rotZ, rotX, mm, mv, vadd, vmul, vnrm, vcross, I3, glow, glowS, mkc, rnd, hash, model, bake, glOk: () => glBase(), glWait: () => glPending(), lowFx, calm, still, kOf, underK, failed };
+  return { attach, preload, release, install, DEF, timeBake, kit, get stats() { return Object.assign({ live: !!LIVE, gl: glBase(), pics: PIC.size }, STATS); }, get live() { return LIVE; } };
 })();
 if (typeof window !== 'undefined') window.R13_SAD_SCENE = R13_SAD_SCENE;
