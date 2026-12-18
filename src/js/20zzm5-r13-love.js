@@ -208,6 +208,8 @@ const R13_LOVE = (() => {
     const pads = []; WL.list.forEach(w => pads.push(w.a, w.b));
     const C = { amber: [], drops: [], flowers: [], nearPad: (x, y) => pads.some(p => Math.hypot(x - p.x, y - p.y) < 2.2) };
     CUR = C;
+    // Evermore's scenery painted once (20zzm5b: the lagoon, the forest, the Heart Orchid, the amber; absent or switched off: the flat pictures below)
+    const SC = typeof R13_LOVE_SCENE !== 'undefined' && R13_LOVE_SCENE ? R13_LOVE_SCENE.attach(X, { F, surfAt, orchid, amber: amberDrop, pads, start: { x: me.x, y: me.y }, wells: WL.list.map(w => [w.a, w.b]) }) : null;
     const spots = []; for (let ty = 1; ty < M.MH - 1; ty++) for (let tx = 1; tx < M.MW - 1; tx++) { if (!X.tileAt) break; const t = X.tileAt(tx, ty); if (t !== T_FLOOR && t !== T_BRIDGE && t !== T_MUD) continue;
       const x = tx + 0.5, y = ty + 0.5; if (Math.hypot(x - me.x, y - me.y) < 7 || pads.some(p => Math.hypot(x - p.x, y - p.y) < 3) || (orchid && Math.hypot(x - orchid.x, y - orchid.y) < 7)) continue; spots.push({ x, y }); }
     let sd = ((R13.run().run | 0) * 7919 + 29) % 2147483647 || 1; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
@@ -235,13 +237,13 @@ const R13_LOVE = (() => {
         if (!S.open && killed() >= GOAL && orchid) { S.open = true; S.openT = S.t; openBranches(); self.done = true; H.setExit(orchid.x, orchid.y, 'The Heart Orchid');
           say(X, 'Paired flowers open along the branches', 'The Heart Orchid waits in the middle of the lagoon', LP.BLUSH, 3.6); sfx(X, 'fanfare');
           setTimeout(() => say(X, 'Xoth rises in a later update', 'For now, walk onto the Heart Orchid to clear the door', LP.HONEY_HI, 3.4), 3800); } },
-      drawGround(c) { WL.draw(c); const T = X.Tz();
+      drawGround(c) { if (SC) SC.drawGround(c); WL.draw(c); const T = X.Tz();
         // the Heart Orchid: a giant blush moth orchid on the lagoon, its petals the arena (a plain picture until its GPU model)
-        if (orchid) { const ox = X.sx(orchid.x), oy = X.sy(orchid.y), R0 = T * 5.6, br = 0.5 + 0.5 * Math.sin(S.t * 1.3);
+        if (orchid && !(SC && SC.drawOrchid(c, S.t, S.open))) { const ox = X.sx(orchid.x), oy = X.sy(orchid.y), R0 = T * 5.6, br = 0.5 + 0.5 * Math.sin(S.t * 1.3);
           c.save(); c.translate(ox, oy); for (let i = 0; i < 5; i++) { const a = -PI / 2 + i * TAU / 5, w = i % 2 ? 0.9 : 1.1; c.save(); c.rotate(a); c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(R0 * 0.35, -R0 * 0.45 * w, R0 * 1.05, -R0 * 0.42 * w, R0 * 1.05, 0); c.bezierCurveTo(R0 * 1.05, R0 * 0.42 * w, R0 * 0.35, R0 * 0.45 * w, 0, 0); c.fillStyle = hexA(i % 2 ? LP.PETAL : LP.BLUSH, 0.32); c.fill(); c.strokeStyle = hexA(LP.FUCHSIA, 0.35); c.lineWidth = Math.max(1, T * 0.05); c.stroke(); c.restore(); }
           glowAt(c, 0, 0, R0 * 0.7, LP.FUCHSIA, 0.12 + 0.08 * br + (S.open ? 0.15 : 0)); c.fillStyle = hexA('#0A0A14', 0.85); ell(c, 0, 0, T * 0.6, T * 0.5); c.fill(); glowAt(c, 0, 0, T * 1.2, LP.HONEY_HI, S.open ? 0.35 : 0.1); c.restore(); }
         // the amber drop round a stretch of the forked bough: a great honey teardrop seen from below
-        if (amberDrop) { const ax = X.sx(amberDrop.x), ay = X.sy(amberDrop.y); c.save(); c.globalAlpha = 0.28; c.fillStyle = LP.HONEY; ell(c, ax, ay, T * 3.4, T * 2.6); c.fill(); c.globalAlpha = 1; c.strokeStyle = hexA(LP.HONEY_HI, 0.6); c.lineWidth = Math.max(1, T * 0.06); ell(c, ax, ay, T * 3.4, T * 2.6); c.stroke(); glowAt(c, ax, ay, T * 3, LP.HONEY, 0.18); c.restore(); }
+        if (amberDrop && !(SC && SC.drawAmber(c, S.t))) { const ax = X.sx(amberDrop.x), ay = X.sy(amberDrop.y); c.save(); c.globalAlpha = 0.28; c.fillStyle = LP.HONEY; ell(c, ax, ay, T * 3.4, T * 2.6); c.fill(); c.globalAlpha = 1; c.strokeStyle = hexA(LP.HONEY_HI, 0.6); c.lineWidth = Math.max(1, T * 0.06); ell(c, ax, ay, T * 3.4, T * 2.6); c.stroke(); glowAt(c, ax, ay, T * 3, LP.HONEY, 0.18); c.restore(); }
         // the amber patches (sticky), the falling drops' shadows (contracting rims), the closing flowers (an inward-moving outline)
         for (const a of C.amber) { const k = 1 - a.t / a.life; c.save(); c.globalAlpha = 0.55 * Math.min(1, k * 3); c.fillStyle = LP.HONEY; ell(c, X.sx(a.x), X.sy(a.y), a.r * T, a.r * T * 0.82); c.fill(); c.globalAlpha = 0.7 * Math.min(1, k * 3); c.strokeStyle = LP.HONEY_HI; c.lineWidth = Math.max(1, T * 0.05); c.stroke(); c.restore(); }
         for (const d of C.drops) { const u = cl(d.t / d.dur, 0, 1), xs = X.sx(d.x), ys = X.sy(d.y); c.save(); c.fillStyle = `rgba(40,20,0,${0.15 + 0.3 * u})`; ell(c, xs, ys, d.r * T * (0.4 + 0.6 * u), d.r * T * 0.8 * (0.4 + 0.6 * u)); c.fill();

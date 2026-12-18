@@ -1042,6 +1042,88 @@ void main() {
     col += emi + vec3(1.0, 0.96, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
   /*</R13S-FEAR-SCENE-MAT>*/
+  /*<LS-LOVE-SCENE-MAT ids 1880..1899 (R13 Love scene: 20zzm5b-r13-love-scene.js, Evermore's Heart Orchid, its amber drops, giant leaves, ferns, bromeliads, vines, fairy lanterns and fungi, baked into pictures once a zoom). A standalone block (it always returns; separate ifs). Passes carry the honey sun key in uAmb and the lagoon's turquoise bounce in uRim; uGlow a part's light. A sheet (a petal, a leaf, a frond, a wing) carries its across in vA.y (0 its midline .. 1 its rim) and its along in vA.z (0 its base .. 1 its tip); light passes through the thin ones from behind.
+     1880 wood: .0 fig bark (grey-brown fibres, lenticels, lichen, moss on the faces turned up), .1 a vine (green-brown, twisted), .2 a green stem (glossy)
+     1881 foliage: .0 a waxy leaf (jade, a pale midrib, lateral veins glowing with the sun through them, a wet clear coat), .1 a fern frond (pinnae), .2 moss (velvet), .3 a bromeliad leaf (banded, burgundy toward the tip), .4 a lily pad
+     1882 petals: .0 blush (moth orchid: deeper veins and heart, a pale rim, a satin sparkle), .1 white (a blush flush at the base), .2 the fuchsia lip (speckled, a gold throat), .3 the golden callus and column cap (waxy, red spots), .4 a vivid fuchsia bract
+     1883 amber: .0 the translucent shell (honey glass: its own alpha, thin facing you, thick at the rim; bubbles; a window glint), .1 a shelf of sap (glossy honey), .2 a resin bead
+     1884 light (unlit): .0 a fairy lantern's pollen lamp, .1 a fungus's glowing gills (mint), .2 pollen (white gold)
+     1885 creatures: .0 fairy skin, .1 an insect wing (clear, iridescent, veined; its own alpha), .2 hummingbird emerald (iridescent), .3 dark (a bill, an eye), .4 leaf hair
+     1886 fungi: .0 a glowing cap (translucent mint, uGlow), .1 a pale stem
+     1887 water (rain beads, a cup of rain: clear turquoise, a bright glint)>*/
+  if (id >= 1880 && id <= 1899) {
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5);
+    float ndv0 = max(0.0, dot(n, uV)), hm = dot(n, uUP), sd = uWear * 17.0 + uKind * 3.7, gl = clamp(uGlow, 0.0, 3.0), frs0 = pow(1.0 - ndv0, 2.0), eg = clamp(edge, 0.0, 1.0), al = clamp(ao, 0.0, 1.0);
+    vec3 an3 = abs(NL); vec2 fp = an3.z > 0.6 ? L.xy : (an3.x > an3.y ? L.yz : L.xz);
+    float w1 = vn(fp * 3.0 + sd), w2 = vn(fp * 9.0 + sd * 0.7), w3 = vn(fp * 27.0 + sd * 1.3);
+    vec3 hq0 = normalize(uLK + uV);
+    if (id == 1884) { vec3 c = vec3(0.0);
+      if (sk == 0) c = mix(vec3(1.3, 0.75, 0.3), vec3(2.6, 2.2, 1.4), pow(ndv0, 1.4)) * (0.7 + 0.3 * gl);
+      if (sk == 1) { float gil = 0.6 + 0.4 * sin(atan(L.y, L.x) * 40.0 + w2 * 3.0); c = mix(vec3(0.15, 0.7, 0.55), vec3(1.0, 2.2, 1.8), pow(ndv0, 1.2) * gil) * (0.55 + 0.35 * gl); }
+      if (sk == 2) c = vec3(2.4, 2.1, 1.3);
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    vec3 a = vec3(0.5), emi = vec3(0.0), thru = vec3(0.0); float rg = 0.6, cvv = 0.0, cc = 0.0, mt = 0.0, oa = 1.0, occ = 0.8 + 0.2 * smoothstep(-0.6, 0.5, hm);
+    if (id == 1880) {
+      if (sk == 0) { float fib = vn(vec2(fp.x * 4.0 + sd, fp.y * 26.0)) * 0.5 + vn(vec2(fp.x * 26.0, fp.y * 4.0 + sd)) * 0.5, len = smoothstep(0.78, 0.84, vn(fp * 14.0 + sd + 5.0));
+        vec3 bk = mix(vec3(0.26, 0.2, 0.14), vec3(0.6, 0.52, 0.42), w1 * 0.45 + fib * 0.55); float ms = smoothstep(0.2, 0.7, hm + (w2 - 0.5) * 0.7), lic = smoothstep(0.7, 0.78, w2 + w3 * 0.15);
+        a = mix(bk, vec3(0.66, 0.72, 0.6), lic * 0.5); a = mix(a, vec3(0.26, 0.48, 0.14) * (0.75 + 0.5 * w3), ms * 0.8); a *= 1.0 - len * 0.35; rg = 0.82 - ms * 0.05; cvv = (1.0 - fib) * 0.3 + len * 0.2; emi += vec3(0.12, 0.2, 0.06) * frs0 * ms * 0.5; }
+      if (sk == 1) { float tw = 0.5 + 0.5 * sin(dot(L, vec3(23.0, 19.0, 29.0)) + w2 * 3.0); a = mix(vec3(0.2, 0.27, 0.1), vec3(0.46, 0.5, 0.24), tw * 0.7 + w1 * 0.3); rg = 0.55; cvv = (1.0 - tw) * 0.25; thru = vec3(0.3, 0.6, 0.15) * 0.15; }
+      if (sk == 2) { a = mix(vec3(0.18, 0.42, 0.16), vec3(0.45, 0.72, 0.3), w1 * 0.6 + eg * 0.3); rg = 0.32; cc = 0.6; thru = vec3(0.35, 0.75, 0.2) * 0.3; } }
+    if (id == 1881) {
+      if (sk == 0) { float mr = 1.0 - smoothstep(0.0, 0.07, eg), lv = abs(fract(al * 9.0 - eg * 2.4) - 0.5), vein = (1.0 - smoothstep(0.02, 0.07, lv)) * smoothstep(0.1, 0.25, eg) * (1.0 - smoothstep(0.85, 0.97, eg)), net = smoothstep(0.62, 0.7, vn(fp * 34.0 + sd));
+        vec3 base = mix(vec3(0.08, 0.3, 0.12), vec3(0.28, 0.62, 0.26), w1 * 0.35 + al * 0.25 + (1.0 - eg) * 0.25);
+        a = mix(base, vec3(0.62, 0.86, 0.42), max(mr * 0.85, vein * 0.5)); a = mix(a, a * 1.12, net * 0.3); a = mix(a, vec3(0.45, 0.52, 0.18), smoothstep(0.93, 1.0, eg) * 0.45);
+        thru = vec3(0.45, 0.9, 0.22) * (0.32 + vein * 0.6 + mr * 0.35 + net * 0.1); rg = 0.3; cc = 0.95; cvv = (1.0 - smoothstep(0.0, 0.03, eg)) * 0.2; }
+      if (sk == 1) { float pin = fract(al * 26.0 + eg * 0.9), gp = smoothstep(0.78, 0.98, pin) + smoothstep(0.9, 1.0, eg) * 0.6, mr = 1.0 - smoothstep(0.0, 0.1, eg);
+        a = mix(vec3(0.1, 0.32, 0.12), vec3(0.42, 0.74, 0.3), w1 * 0.3 + (1.0 - al) * 0.35 + (1.0 - eg) * 0.25); a *= 1.0 - gp * 0.55; a = mix(a, vec3(0.38, 0.42, 0.16), mr * 0.6); rg = 0.5; cc = 0.3; cvv = gp * 0.3; thru = vec3(0.4, 0.8, 0.22) * 0.4 * (1.0 - gp * 0.6); }
+      if (sk == 2) { a = mix(vec3(0.16, 0.34, 0.08), vec3(0.46, 0.68, 0.22), w3 * 0.6 + w2 * 0.4); rg = 0.95; cvv = (1.0 - w3) * 0.25; emi += vec3(0.3, 0.45, 0.15) * frs0 * 0.35; }
+      if (sk == 3) { float bnd = smoothstep(0.4, 0.6, 0.5 + 0.5 * sin(al * 42.0 + w2 * 2.0)), tip = smoothstep(0.55, 1.0, al);
+        a = mix(vec3(0.16, 0.42, 0.2), vec3(0.42, 0.66, 0.3), bnd * 0.6 + w1 * 0.3); a = mix(a, vec3(0.55, 0.08, 0.16), tip * 0.75); rg = 0.38; cc = 0.6; thru = mix(vec3(0.3, 0.7, 0.2), vec3(0.9, 0.2, 0.3), tip) * 0.35; }
+      if (sk == 4) { float rad = 0.5 + 0.5 * sin(atan(fp.y, fp.x) * 24.0); a = mix(vec3(0.16, 0.4, 0.16), vec3(0.42, 0.66, 0.3), w1 * 0.6 + rad * 0.2); rg = 0.25; cc = 1.1; } }
+    if (id == 1882) {
+      float vv = abs(fract(eg * 8.0 + w1 * 0.12) - 0.5) * 2.0, vein = smoothstep(0.72, 1.0, vv) * smoothstep(0.0, 0.25, al), sat = step(0.985, hs(floor(fp * 70.0 + sd))) * pow(ndv0, 2.0);
+      if (sk == 0) { vec3 base = mix(vec3(0.97, 0.6, 0.75), vec3(1.0, 0.85, 0.91), al * 0.35 + w1 * 0.2);
+        a = mix(base, vec3(0.88, 0.3, 0.56), vein * 0.45 + (1.0 - smoothstep(0.0, 0.35, al)) * 0.5); a = mix(a, vec3(1.0, 0.95, 0.97), smoothstep(0.82, 1.0, eg) * 0.45 * smoothstep(0.2, 0.6, al));
+        thru = vec3(1.0, 0.45, 0.65) * (0.5 + vein * 0.3); rg = 0.42; cc = 0.35; emi += vec3(1.0, 0.85, 0.9) * sat * 0.6; }
+      if (sk == 1) { a = mix(vec3(0.97, 0.93, 0.95), vec3(1.0, 1.0, 1.0), w1 * 0.4); a = mix(a, vec3(0.98, 0.62, 0.78), (1.0 - smoothstep(0.0, 0.4, al)) * 0.55 + vein * 0.18);
+        thru = vec3(1.0, 0.82, 0.86) * 0.5; rg = 0.45; cc = 0.3; emi += vec3(1.0) * sat * 0.6; }
+      if (sk == 2) { float spk = smoothstep(0.68, 0.74, vn(fp * 32.0 + sd)); a = mix(vec3(0.72, 0.06, 0.36), vec3(1.0, 0.3, 0.62), w1 * 0.5 + eg * 0.3); a = mix(a, vec3(0.45, 0.02, 0.15), spk * 0.7); a = mix(a, vec3(1.0, 0.78, 0.25), (1.0 - smoothstep(0.0, 0.25, al)) * 0.6);
+        thru = vec3(1.0, 0.2, 0.5) * 0.4; rg = 0.38; cc = 0.8; }
+      if (sk == 3) { float spt = smoothstep(0.74, 0.8, vn(fp * 18.0 + sd)); a = mix(vec3(1.0, 0.66, 0.16), vec3(1.0, 0.88, 0.45), w1 * 0.6 + hm * 0.2); a = mix(a, vec3(0.78, 0.12, 0.12), spt * 0.75); rg = 0.28; cc = 1.0; thru = vec3(1.0, 0.6, 0.1) * 0.25; }
+      if (sk == 4) { a = mix(vec3(0.85, 0.05, 0.36), vec3(1.0, 0.3, 0.58), w1 * 0.5 + al * 0.2); rg = 0.32; cc = 0.8; thru = vec3(1.0, 0.15, 0.45) * 0.4; } }
+    if (id == 1883) {
+      if (sk == 0) { vec2 c1 = lbC(fp * 7.0 + sd); float bub = smoothstep(0.08, 0.03, c1.x) * step(0.75, hs(floor(fp * 7.0 + sd)));
+        a = mix(vec3(1.0, 0.76, 0.3), vec3(0.8, 0.34, 0.03), frs0 * 0.8 + w1 * 0.2); rg = 0.05; cc = 1.8; mt = 0.55; emi = mix(vec3(1.0, 0.7, 0.25) * 0.22, vec3(1.0, 0.42, 0.04) * 0.55, frs0) * (0.7 + 0.3 * gl) + vec3(1.0, 0.6, 0.15) * w2 * 0.08 + vec3(1.0, 0.92, 0.7) * bub * 0.6;
+        thru = vec3(1.0, 0.6, 0.15) * 0.35; oa = clamp(0.3 + 0.62 * frs0 + 0.08 * w1 + bub * 0.5, 0.0, 1.0); }
+      if (sk == 1) { a = mix(vec3(0.85, 0.48, 0.08), vec3(1.0, 0.72, 0.25), w1 * 0.6 + eg * 0.3); rg = 0.14; cc = 1.3; thru = vec3(1.0, 0.6, 0.15) * 0.6; emi = vec3(0.55, 0.26, 0.04) * 0.35; }
+      if (sk == 2) { a = vec3(1.0, 0.72, 0.22); rg = 0.08; cc = 1.6; thru = vec3(1.0, 0.65, 0.2) * 0.6; emi = vec3(0.7, 0.35, 0.06) * 0.4; } }
+    if (id == 1885) {
+      if (sk == 0) { a = mix(vec3(0.98, 0.84, 0.74), vec3(1.0, 0.72, 0.72), w1 * 0.3); rg = 0.5; thru = vec3(1.0, 0.5, 0.4) * 0.25; }
+      if (sk == 1) { float vn2 = smoothstep(0.92, 1.0, abs(fract(al * 5.0 + eg * 0.6) - 0.5) * 2.0) + smoothstep(0.9, 1.0, eg); vec3 ir = 0.5 + 0.5 * cos(6.2832 * (frs0 * 1.4 + al * 0.6 + vec3(0.0, 0.33, 0.67)));
+        a = mix(vec3(0.8, 0.95, 1.0), ir, 0.35); rg = 0.08; cc = 1.2; thru = vec3(0.8, 1.0, 0.95) * 0.3; emi = ir * 0.08 + vec3(0.6, 1.0, 0.9) * vn2 * 0.15; oa = clamp(0.3 + 0.45 * frs0 + vn2 * 0.4, 0.0, 1.0); }
+      if (sk == 2) { vec3 ir = mix(vec3(0.05, 0.55, 0.3), vec3(0.15, 0.5, 0.75), frs0) + vec3(0.6, 0.5, 0.1) * pow(max(0.0, dot(n, hq0)), 8.0) * 0.4; a = mix(ir * 0.7, ir, w3); rg = 0.32; mt = 0.45; cc = 0.6; }
+      if (sk == 3) { a = vec3(0.03, 0.03, 0.04); rg = 0.2; cc = 1.0; }
+      if (sk == 4) { a = mix(vec3(0.22, 0.52, 0.18), vec3(0.55, 0.85, 0.35), w2); rg = 0.5; thru = vec3(0.4, 0.8, 0.2) * 0.3; } }
+    if (id == 1886) {
+      if (sk == 0) { float spt = smoothstep(0.74, 0.8, vn(fp * 14.0 + sd)); a = mix(vec3(0.28, 0.7, 0.66), vec3(0.72, 1.0, 0.92), w1 * 0.5 + max(0.0, hm) * 0.3); a = mix(a, vec3(0.95, 1.0, 0.95), spt * 0.6);
+        rg = 0.3; cc = 0.8; thru = vec3(0.3, 1.0, 0.8) * 0.4; emi = vec3(0.15, 0.85, 0.65) * (0.2 + 0.45 * gl) * (0.35 + 0.65 * frs0); }
+      if (sk == 1) { a = mix(vec3(0.82, 0.88, 0.8), vec3(0.95, 1.0, 0.94), w1); rg = 0.6; thru = vec3(0.6, 1.0, 0.85) * 0.2; emi = vec3(0.1, 0.4, 0.3) * 0.2 * gl; } }
+    if (id == 1887) { a = vec3(0.2, 0.62, 0.62); rg = 0.04; cc = 2.2; thru = vec3(0.4, 1.0, 0.95) * 0.5; emi = vec3(0.15, 0.4, 0.4) * pow(ndv0, 2.0); }
+    float ndl0 = dot(n, uLK), ndl = max(0.0, ndl0), wrap = max(0.0, (ndl0 + 0.5) / 1.5);
+    vec3 key = uAmb, ambC = mix(uAmb * 0.16 + vec3(0.05, 0.09, 0.07), uRim * 0.2 + uAmb * 0.3 + vec3(0.05, 0.07, 0.06), 0.5 + 0.5 * hm) * occ;
+    float nh = max(0.0, dot(n, hq0)), pw2 = 2.0 / (rg * rg + 0.004), spec = pow(nh, pw2) * (pw2 + 2.0) / 8.0 * ndl, frs = pow(1.0 - ndv0, 5.0);
+    vec3 rr2 = 2.0 * dot(n, uV) * n - uV; float ru = dot(rr2, uUP);
+    vec3 envC = ru > 0.0 ? mix(uRim * 0.35 + uAmb * 0.12, vec3(0.8, 0.95, 0.9) * 0.6 + uAmb * 0.2, smoothstep(0.0, 0.6, ru)) : mix(uRim * 0.3, vec3(0.05, 0.25, 0.25), smoothstep(0.0, -0.4, ru));
+    envC += uAmb * 1.2 * smoothstep(0.86, 0.97, dot(rr2, uLS)) / (1.0 + rg * 5.0);
+    vec3 Fr = mix(mix(vec3(0.04), a, mt), vec3(1.0), frs * (1.0 - rg * 0.6));
+    vec3 col = a * (1.0 - mt * 0.82) * (mix(ndl, wrap, 0.55) * key + ambC) + (envC * (0.9 / (1.0 + rg * 2.5)) * occ + spec * key * 0.9) * (Fr * (0.35 + 0.65 * mt) + 0.65 * (1.0 - mt) * Fr);
+    if (cc > 0.0) col += cc * (pow(nh, 160.0) * 2.6 * ndl + 0.24 * frs * envC) * occ;
+    col += thru * (0.45 + 0.75 * max(0.0, -ndl0) + 0.25 * (1.0 - ndv0)) * uAmb;
+    col += pow(1.0 - ndv0, 2.4) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.45 * occ;
+    col *= 1.0 - min(0.8, cvv * 0.5);
+    col += emi + vec3(1.0, 0.96, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
+    float A = uAlpha * oa; gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * A, A); return; }
+  /*</LS-LOVE-SCENE-MAT>*/
   /*<RS-SAD-MAT ids 1780..1799 (v575 RS: 20zzm8-r13-sad-gl.js, Rift 13's Sadness brood baked into sprite frames once). A standalone block (it always returns; separate ifs). Passes carry the rainy night's silver-blue key in uAmb and the windows' warm amber bounce in uRim.
      1780 see-through (its own alpha, premultiplied; a far face is seen through the near one): .0 rainwater (clear refractive blue, a bright fresnel edge, caustics and sparkle inside, the town's amber windows faint in it; uGlow brighter), .1 a puddle's skin and ripple rings, .2 ghost glass (the ferryman's boat: ghost-blue, its gunwale (vA.y) glowing, rain streaks, amber window reflections), .3 a veil feather (vA.y across 0..1, its shaft at 0.5; vA.z along, root 0 .. tip 1: thin membrane, barbs, light through it, a faint iridescence, rain beads), .4 lantern glass (warm; uGlow the light behind it)
      1781 cloth and plumage: .0 the ferryman's rain-soaked indigo robe (folds, rain streaks, a wet sheen), .1 the keeper's layered indigo cloth (gold flower embroidery, a gold trim where vA.y nears 1), .2 a void (a hood's darkness, a faint blue depth; unlit), .3 grey-blue plumage (feather scallops, barbs), .4 pale silver plumage (neck, breast)
