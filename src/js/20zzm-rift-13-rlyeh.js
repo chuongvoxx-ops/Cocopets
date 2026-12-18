@@ -476,5 +476,7 @@ const R13 = (() => {
       ],
     });
   }
-  return { PAL, DOORS, ORDERS, run, order, activeDoor, rollDie, markDone, freshRun, nextAfter, isDone, allDone, HALL, FEAR, Rf, drawDie, TOP };
+  return { PAL, DOORS, ORDERS, run, order, activeDoor, rollDie, markDone, freshRun, nextAfter, isDone, allDone, HALL, FEAR, Rf, drawDie, TOP,
+    /* (v573) the shared kit the other doors' files build with (20zzm5 Love, ...) */
+    wells, say, sfx, calm, ease, cl, lerp, hexA, ell, glowAt, kit: { grid, put, fillRect, fillDisc, thick, rows } };
 })();
