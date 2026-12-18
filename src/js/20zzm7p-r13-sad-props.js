@@ -26,7 +26,8 @@
    lake's underside and the wall, spaced like a Rift 12 dungeon's props, ordered from the start (the first a few tiles from the pier);
    houses come in small clusters; clear of the wells and their landings, the plank bridges, the boss platform, the tower's door and
    plinth, the window sill's walk, the start, the lamps and chimney stacks. Every kind at least three times.
-   COST: every model rendered ONCE a zoom into a picture (houses also once dark, at their first break); a frame lays pictures down; a
+   COST: every model rendered ONCE a zoom into a picture (seen from a lower camera than the street's, about 32 deg, in a three-quarter
+   turn of its own, as in the concept art; houses also once dark), and cut once into its pieces (on the loading screen); a frame lays pictures down; a
    break cuts its picture into pieces once a kind (pooled); 260 pooled fragments. Materials SP-SAD-PROPS-MAT 2200..2229 (glass, gilt,
    lapis, water, porcelain, cork, windows, flame, sailcloth, opal, awning, foliage) and SS-SAD-SCENE-MAT 1900..1919 (stone, slate,
    brick, timber, iron, brass, the clock face). Without WebGL (or on a software rasteriser unless window.__R13_GL = 1) each kind is a
