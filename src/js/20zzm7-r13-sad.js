@@ -205,6 +205,8 @@ const R13_SAD = (() => {
     g.total = made.length;
     const left = () => H.monstersLeft(), killed = () => Math.max(0, GOAL - left());
     const S = { t: 0, open: false, openT: 0, intro: false };
+    // the drowned town's scenery: Mirror Lake, the clock tower, the flooded roofs, the red boat, the lamps, the rain (20zzm7b; absent or switched off: the plain pictures below)
+    const SC = typeof R13_SAD_SCENE !== 'undefined' && R13_SAD_SCENE ? R13_SAD_SCENE.attach(X, { surfAt, tower: { x: F.tower.x + 1, y: F.tower.y + 1 }, boat, plat, start: { x: me.x, y: me.y }, pads, obj: H.obj }) : null;
     setTimeout(() => { if (!S.intro) { S.intro = true; say(X, 'Sadness · The Rain That Remembers', 'The clock tower rises through Mirror Lake', SP.AMBER_HI, 3.2); } }, 700);
     return {
       surfAt, petSurf: () => { const a = WL.petAng(); return a != null ? a : surfAt(me.x, me.y); },
@@ -220,7 +222,7 @@ const R13_SAD = (() => {
           if (!(typeof R13_YOG !== 'undefined' && R13_YOG.begin(X, H, self, PLAT))) { self.done = true; H.setExit(plat.x, plat.y, 'The stone platform'); } } },
       drawGround(c) { WL.draw(c); const T = X.Tz();
         // the little red boat tied to a chimney by the pier
-        if (boat) { const bx = X.sx(boat.x), by = X.sy(boat.y) + Math.sin(S.t * 0.8) * T * 0.05; c.save(); c.translate(bx, by); c.beginPath(); c.moveTo(-T * 0.9, -T * 0.1); c.quadraticCurveTo(0, T * 0.45, T * 0.9, -T * 0.1); c.lineTo(T * 0.7, T * 0.1); c.quadraticCurveTo(0, T * 0.4, -T * 0.7, T * 0.1); c.closePath(); c.fillStyle = SP.RED; c.fill(); c.strokeStyle = '#4A1010'; c.lineWidth = Math.max(1, T * 0.04); c.stroke(); c.restore(); }
+        if (SC) SC.drawGround(c); if (boat && !SC) { const bx = X.sx(boat.x), by = X.sy(boat.y) + Math.sin(S.t * 0.8) * T * 0.05; c.save(); c.translate(bx, by); c.beginPath(); c.moveTo(-T * 0.9, -T * 0.1); c.quadraticCurveTo(0, T * 0.45, T * 0.9, -T * 0.1); c.lineTo(T * 0.7, T * 0.1); c.quadraticCurveTo(0, T * 0.4, -T * 0.7, T * 0.1); c.closePath(); c.fillStyle = SP.RED; c.fill(); c.strokeStyle = '#4A1010'; c.lineWidth = Math.max(1, T * 0.04); c.stroke(); c.restore(); }
         // the stone platform's rings (drawing inward once the town is empty)
         if (plat && !(typeof R13_YOG !== 'undefined' && R13_YOG.active())) { const px = X.sx(plat.x), py = X.sy(plat.y); for (let i = 0; i < 3; i++) { const u = S.open ? (1 - ((S.t - S.openT) * 0.35 + i / 3) % 1) : 0.35 + i * 0.22; c.strokeStyle = hexA(SP.GOLD, S.open ? 0.75 * u : 0.18); c.lineWidth = Math.max(1, T * 0.06); ell(c, px, py, T * 6 * u, T * 4.8 * u); c.stroke(); } if (S.open) glowAt(c, px, py, T * 1.5, SP.GOLD, 0.45); }
         // the rainlings' impressions (a pale copy of where the pet stood, its rim contracting)
