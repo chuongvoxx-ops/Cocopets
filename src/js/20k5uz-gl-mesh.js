@@ -1325,6 +1325,21 @@ void main() {
     col += emi + vec3(1.0, 0.96, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
   /*</R13S-FEAR-SCENE-MAT>*/
+  /*<FC-FEAR-CITY-MAT ids 1920..1939 (R13 Fear city: 20zzm3c-r13-fear-city.js, the folded city's towers, rendered once into the strips of its rings). A standalone block (it always returns; separate ifs). The lights of the towers only (their timber, shakes, iron, rope and basalt are R13S-FEAR-SCENE-MAT's); patterns from the face's own plane of the local position; uKind / uWear a per-tower seed.
+     1920 .0 a lit lattice window (warm paper behind a fine grid of dark mullions, brighter low in the pane where the room's lamp is; panes of different warmth, a few dim), .1 a paper lantern (red-orange, ribbed, hottest facing you), .2 a dark lattice (an unlit room: violet-black paper, the grid faintly showing, a red ember of the breath in some)>*/
+  if (id >= 1920 && id <= 1939) {
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5);
+    float ndv0 = max(0.0, dot(n, uV)), sd = uWear * 17.0 + uKind * 3.7;
+    vec3 an3 = abs(NL); vec2 fp = an3.z > 0.6 ? L.xy : (an3.x > an3.y ? L.yz : L.xz);
+    vec3 c = vec3(0.0);
+    if (sk == 0 || sk == 2) { vec2 gq = fp / 0.072, gf = abs(fract(gq) - 0.5); float mul = smoothstep(0.34, 0.45, max(gf.x, gf.y)), pane = hs(floor(fp * 2.4) + sd), wv = vn(fp * 2.6 + sd);
+      if (sk == 0) { float lamp = 0.62 + 0.38 * wv, dim = 0.55 + 0.45 * smoothstep(0.08, 0.3, pane);
+        vec3 paper = mix(vec3(1.05, 0.36, 0.1), vec3(2.05, 1.32, 0.66), lamp * dim);
+        c = mix(paper, vec3(0.07, 0.025, 0.02), mul * 0.9); }
+      else { vec3 paper = vec3(0.07, 0.035, 0.1) + vec3(0.16, 0.03, 0.05) * smoothstep(0.7, 0.95, pane) * wv; c = mix(paper, vec3(0.02, 0.01, 0.02), mul * 0.7); } }
+    if (sk == 1) { float rib = smoothstep(0.25, 0.5, abs(fract(L.z * 20.0 + sd) - 0.5)); c = mix(vec3(1.25, 0.26, 0.08), vec3(2.3, 1.05, 0.42), pow(ndv0, 1.4)) * (1.0 - rib * 0.35); }
+    gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+  /*</FC-FEAR-CITY-MAT>*/
   /*<LS-LOVE-SCENE-MAT ids 1880..1899 (R13 Love scene: 20zzm5b-r13-love-scene.js, Evermore's Heart Orchid, its amber drops, giant leaves, ferns, bromeliads, vines, fairy lanterns and fungi, baked into pictures once a zoom). A standalone block (it always returns; separate ifs). Passes carry the honey sun key in uAmb and the lagoon's turquoise bounce in uRim; uGlow a part's light. A sheet (a petal, a leaf, a frond, a wing) carries its across in vA.y (0 its midline .. 1 its rim) and its along in vA.z (0 its base .. 1 its tip); light passes through the thin ones from behind.
      1880 wood: .0 fig bark (grey-brown fibres, lenticels, lichen, moss on the faces turned up), .1 a vine (green-brown, twisted), .2 a green stem (glossy)
      1881 foliage: .0 a waxy leaf (jade, a pale midrib, lateral veins glowing with the sun through them, a wet clear coat), .1 a fern frond (pinnae), .2 moss (velvet), .3 a bromeliad leaf (banded, burgundy toward the tip), .4 a lily pad

@@ -344,10 +344,14 @@ var R13_FEAR_SCENE = (() => {
     const g = SBUF.getContext('2d'); if (!g) return; g.setTransform(kb, 0, 0, kb, -x0 * kb, -y0 * kb); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true;
     // the sky: violet to a red glow at the foot of the view (turning with the camera: below is always toward the foot)
     g.drawImage(skyGrad(), 0, 0, 4, 512, x0, y0, w, h);
+    // (R13 Fear city) the folded city (20zzm3c): the town going on past the walks on every side, ring after ring into the haze; it
+    // takes the place of the far town below, its tunnel's back in place of the sky's gradient, the far cloud a thin veil in it
+    const CT = typeof R13_FEAR_CITY !== 'undefined' ? R13_FEAR_CITY : null, co = CT ? { W, H, x0, y0, w, h, wx, wy, T: o.T, kb, t } : null, city = !!(CT && CT.prep(co));
+    if (city) CT.base(g, co);
     // the far cloud deck (with the stars above it and the red glow under it), the far town, the near cloud (each its own depth; the wind from the east)
-    wrapLay(g, P.cloudFar, 1024, -wx * 0.12 - t * 3.2, -wy * 0.12, x0, y0, w, h);
-    if (P.spires) wrapLay(g, P.spires, 768, -wx * 0.3, -wy * 0.3 + 200, x0, y0, w, h);
-    if (P.cloud) { g.globalAlpha = 0.55; wrapLay(g, P.cloud, 1100, -wx * 0.48 - t * 7.5 + 300, -wy * 0.48 + 400, x0, y0, w, h); g.globalAlpha = 1; }
+    if (city) g.globalAlpha = 0.32; wrapLay(g, P.cloudFar, 1024, -wx * 0.12 - t * 3.2, -wy * 0.12, x0, y0, w, h); g.globalAlpha = 1;
+    if (city) CT.draw(g, co); else if (P.spires) wrapLay(g, P.spires, 768, -wx * 0.3, -wy * 0.3 + 200, x0, y0, w, h);
+    if (P.cloud) { g.globalAlpha = city ? 0.3 : 0.55; wrapLay(g, P.cloud, 1100, -wx * 0.48 - t * 7.5 + 300, -wy * 0.48 + 400, x0, y0, w, h); g.globalAlpha = 1; }
     c.save(); c.imageSmoothingEnabled = true; c.drawImage(SBUF, 0, 0, bw, bh, x0, y0, w, h); c.restore(); }
 
   /* ======================= the town's layout (from the stage's map, once a stage) ======================= */
@@ -561,6 +565,7 @@ var R13_FEAR_SCENE = (() => {
   /* the loading screen: the pictures the first minute shows, at the screen's sharpness */
   function preload(Pp) { if (off() || !LIVE) return []; const jobs = []; let ppt = 0; try { ppt = Pp.Tz() * kOf(Pp.c); } catch (e) { ppt = 48; }
     jobs.push(() => { const k = kOf(Pp.c); skyPics(Math.max(0.5, k * 0.5), k); }, () => strips(ppt));
+    try { if (typeof R13_FEAR_CITY !== 'undefined') { const k = kOf(Pp.c), cv = Pp.c && Pp.c.canvas; if (cv) jobs.push(...R13_FEAR_CITY.jobs(cv.width / k, cv.height / k, k)); } } catch (e) { /* (the city waits for the first frame) */ }
     for (const n of ['bell', 'beam', 'lantern', 'house0', 'house1', 'house2', 'crane', 'cage', 'stall0', 'stall1', 'clutter0', 'clutter1']) jobs.push(() => { try { pic(n, ppt); } catch (e) {} });
     return jobs; }
   function hookRift() { try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.rlyeh; if (Rf && !Rf.__r13s) { Rf.__r13s = 1; const p0 = Rf.preload; Rf.preload = function (Pp) { let a = null; if (typeof p0 === 'function') { try { a = p0.apply(this, arguments); } catch (e) { a = null; } } let b = []; try { if (Pp && Pp.F && Pp.F.biome === 'r13fear') b = preload(Pp); } catch (e) { b = []; } return (Array.isArray(a) ? a : []).concat(b); }; } } catch (e) { /* (no rift) */ } }
@@ -569,10 +574,13 @@ var R13_FEAR_SCENE = (() => {
     for (const n of ['h', 'v', 'r', 'b']) { for (const cv of STRIP[n]) cv.width = cv.height = 1; STRIP[n] = []; } STRIP.key = 0;
     for (const n of ['stars', 'cloud', 'cloudFar', 'spires', 'ring']) { if (SKY[n]) SKY[n].width = SKY[n].height = 1; SKY[n] = null; } SKY.key = ''; if (SBUF) { SBUF.width = SBUF.height = 1; SBUF = null; }
     for (const k in MODELS) { const G = MODELS[k]; if (G.MESH && typeof GLM !== 'undefined' && GLM.free) for (const p in G.MESH) if (G.MESH[p]) GLM.free(G.MESH[p]); G.MESH = null; }
+    try { if (typeof R13_FEAR_CITY !== 'undefined') R13_FEAR_CITY.release(); } catch (e) { /* (nothing held) */ }
     LIVE = null; ROOF = null; SURF = null; DIRC.clear(); STATS.released++; }
   try { const GD = typeof GAMES !== 'undefined' && GAMES.dungeon; if (GD && GD.create && !GD.__r13sRel) { const c0 = GD.create; GD.__r13sRel = 1; GD.create = function () { const api = c0.apply(this, arguments); if (api && typeof api.destroy === 'function') { const d0 = api.destroy; api.destroy = function () { try { if (LIVE) release(); } catch (e) { /* (nothing held) */ } return d0.apply(this, arguments); }; } return api; }; } } catch (e) { /* (no dungeon) */ }
   /* (tests) one model rendered afresh, timed: { ms, w, h, gl } */
   function timeBake(name, ppt) { const t0 = nowMs(); let p = null; try { p = glBase() && DEF[name] ? glPic(name, ppt) : null; } catch (e) { p = null; } const ms = nowMs() - t0; const r = { ms: +ms.toFixed(1), w: p ? p.cv.width : 0, h: p ? p.cv.height : 0, gl: !!p }; if (p) p.cv.width = p.cv.height = 1; return r; }
-  return { attach, preload, release, install, DEF, timeBake, get stats() { return Object.assign({ live: !!LIVE, gl: glBase(), pics: PIC.size }, STATS); }, get live() { return LIVE; } };
+  /* (R13 Fear city, 20zzm3c) what the folded city shares with the scene: the GPU's state, the bake budget, the stage */
+  const kit = { glBase, glPending, failed, budget, spend: () => { BW.n++; }, playing, get live() { return LIVE; } };
+  return { attach, preload, release, install, DEF, timeBake, kit, get stats() { return Object.assign({ live: !!LIVE, gl: glBase(), pics: PIC.size }, STATS); }, get live() { return LIVE; } };
 })();
 if (typeof window !== 'undefined') window.R13_FEAR_SCENE = R13_FEAR_SCENE;
