@@ -440,7 +440,7 @@ var R13_SAD_PROPS = (() => {
   function freePic(p) { if (!p) return; if (p.cv) p.cv.width = p.cv.height = 1; if (p.cut) for (const q of p.cut) if (q.cv) q.cv.width = q.cv.height = 1; p.cut = null; }
   function bake(name, s, dark) { let p = null; if (DEF[name] && glOk()) { try { p = glPic(name, s, dark); if (p) STATS.gl++; } catch (e) { try { K.failed(); } catch (e2) { /* (no counter) */ } p = null; if (typeof console !== 'undefined') console.warn('R13_SAD_PROPS ' + name, e); } }
     if (!p && DEF[name]) { p = flatPic(name, s, dark); STATS.flat++; } return p; }
-  function pic(name, px, dark) { const nm = name + (dark ? '~d' : ''); let b = Math.max(8, Math.round(Math.min(px, 128) / 4) * 4);   // (128 px a tile at most: the props are small on screen) const have = HAVE[nm];
+  function pic(name, px, dark) { const nm = name + (dark ? '~d' : ''); let b = Math.max(8, Math.round(Math.min(px, 128) / 4) * 4); const have = HAVE[nm];   // (128 px a tile at most: the props are small on screen)
     if (have && have.b !== b) { const w = WANT[nm], t = nowMs(); if (!w || w.b !== b) WANT[nm] = { b, t }; if (Math.abs(b / have.b - 1) < 0.2 || t - WANT[nm].t < 500) b = have.b; }
     const key = nm + '|' + b; let p = PIC.get(key);
     if (p && (p.gl || !(nowMs() - p.t > 2000) || !glOk())) return p;
@@ -598,7 +598,7 @@ var R13_SAD_PROPS = (() => {
     c.restore(); }
   /* the loading screen: each kind's picture at the screen's sharpness */
   function preload(Pp) { if (off() || !LIVE) return []; let ppt = 48; try { ppt = Pp.Tz() * kOf(Pp.c); } catch (e) { /* (a default) */ } const seen = {}; const jobs = [];
-    for (const P of LIVE.list) { if (seen[P.T.id]) continue; seen[P.T.id] = 1; jobs.push(() => { try { pic('sp_' + P.T.id, ppt); } catch (e) { /* (later) */ } }); if (P.T.cls === 'house') jobs.push(() => { try { pic('sp_' + P.T.id, ppt, true); } catch (e) { /* (at its first blow) */ } }); } return jobs; }
+    for (const P of LIVE.list) { if (seen[P.T.id]) continue; seen[P.T.id] = 1; jobs.push(() => { try { const p = pic('sp_' + P.T.id, ppt); if (p) cut(p, P.T.cls); } catch (e) { /* (later) */ } }); if (P.T.cls === 'house') jobs.push(() => { try { const p = pic('sp_' + P.T.id, ppt, true); if (p) cut(p, P.T.cls); } catch (e) { /* (at its first blow) */ } }); } return jobs; }   // (each picture cut into its pieces here too: a break costs nothing)
   function hookRift() { try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.rlyeh; if (Rf && !Rf.__r13sprops) { Rf.__r13sprops = 1; const p0 = Rf.preload; Rf.preload = function (Pp) { let a = null; if (typeof p0 === 'function') { try { a = p0.apply(this, arguments); } catch (e) { a = null; } } let b = []; try { if (Pp && Pp.F && Pp.F.biome === 'r13sad') b = preload(Pp); } catch (e) { b = []; } return (Array.isArray(a) ? a : []).concat(b); }; } } catch (e) { /* (no rift) */ } }
   hookRift();
   function release() { for (const [, p] of PIC) freePic(p); PIC.clear(); for (const k in HAVE) delete HAVE[k]; for (const k in WANT) delete WANT[k]; for (const f of FR) { f.on = false; f.P = null; f.cv = null; } NFON = 0;

@@ -61,7 +61,6 @@ const path = require('path'), fs = require('fs');
     return { n: L.list.length, kinds: Object.keys(by).length, by, min: Math.min(...Object.values(by)), surf, nearPad, onPlat, nearStart: +nearStart.toFixed(1), onBridge, offFloor, extras: D.RES ? D.RES.extra.length : -1, bodies: D.RES ? D.RES.bodies.length : -1, total: D.g.total, walk: D.M.G.reduce((a, t) => a + (t === 1 || t === 5 ? 1 : 0), 0) }; });
   lg('placed ' + JSON.stringify(facts));
   const tiles0 = await M(() => Array.from(window.__pp.arc.game._dbg.M.G).join(''));
-  const left0 = await M(() => window.__pp.arc.game._dbg.mons.filter(m => !m.dead).length + (window.__pp.arc.game._dbg.g.reserve || []).length);
   // the views: on the street (near the start), the lake's underside, the wall, the tower's terraces
   const at = async (x, y, n, secs, zoom) => { await M(([x, y, z]) => { const D = window.__pp.arc.game._dbg; D.me.x = x; D.me.y = y; D.me.vx = D.me.vy = 0; D.g.zoomP = z || 1; D.g.zoomT = z ? 99 : 0; }, [x, y, zoom || 0]); await run(secs || 1.6); await snap(n); };
   const near = (q, x, y) => M(([q, x, y]) => { const L = window.R13_SAD_PROPS.live; let b = null, bd = 1e9; for (const P of L.list) { if (Math.round(P.a / (Math.PI / 2)) !== q || P.e.broken) continue; const d = Math.hypot(P.fx - x, P.fy - y); if (d < bd) { bd = d; b = P; } } return b ? { x: b.fx, y: b.fy, id: b.T.id, i: b.i } : null; }, [q, x, y]);
@@ -82,14 +81,22 @@ const path = require('path'), fs = require('fs');
     { const P = fresh(0), e = P.e; RES.areaHit(e.x, e.y - 0.3, 1.2, 50, { el: 'fire', src: 'ult' }); out.ult = { id: P.T.id, broken: e.broken }; }
     out.coinsPicks = [coins0, (D.picks || []).length]; return out; });
   lg('hits ' + JSON.stringify(hitRes));
+  // ---- the pet's own Ultimate and Strong next to a few pieces (the real attacks, whatever kit the pet has) ----
+  for (const how of ['useUlt', 'useStrong']) { const r = await M(async how => { const D = window.__pp.arc.game._dbg, L = window.R13_SAD_PROPS.live;
+      const P = L.list.find(P => !P.e.broken && Math.round(P.a / (Math.PI / 2)) === 0 && !P.__t && L.list.filter(Q => !Q.e.broken && Math.hypot(Q.fx - P.fx, Q.fy - P.fy) < 3.2).length >= 2); if (!P) return null; P.__t = 1;
+      D.me.x = P.fx; D.me.y = P.fy + 0.9; D.me.vx = D.me.vy = 0; D.me.mp = 9999; const foe = D.mons.find(m => !m.dead && !m.boss); if (foe) { foe.x = P.fx + 0.6; foe.y = P.fy - 0.2; foe.frozen = 1e9; }   // (a foe beside the pieces, so the attack has a target)
+      for (let i = 0; i < 20; i++) await new Promise(r => requestAnimationFrame(r));
+      const near = L.list.filter(Q => !Q.e.broken && Math.hypot(Q.fx - P.fx, Q.fy - P.fy) < 3.2), hp0 = near.map(Q => Q.T.id + ':' + Q.e.hp); D[how](); for (let i = 0; i < 160; i++) { await new Promise(r => requestAnimationFrame(r)); D.me.mp = 9999; }
+      return { at: P.T.id, near: hp0, after: near.map(Q => Q.T.id + ':' + (Q.e.broken ? 'broken' : Q.e.hp)) }; }, how); lg(how + ' ' + JSON.stringify(r)); }
   // ---- break one of every kind (repeated blows), count drops; the enemy counter and the tiles unchanged ----
+  const left0 = await M(() => window.__pp.arc.game._dbg.mons.filter(m => !m.dead).length + (window.__pp.arc.game._dbg.g.reserve || []).length), goal0 = await M(() => window.__pp.arc.game._dbg.RIFT.goal());
   const brk = await M(async () => { const D = window.__pp.arc.game._dbg, RES = D.RES, L = window.R13_SAD_PROPS.live, done = {}, p0 = (D.picks || []).length;
     for (const P of L.list) { if (done[P.T.id] || P.e.broken) continue; done[P.T.id] = 1; let n = 0; while (!P.e.broken && n++ < 9) RES.hitProp(P.e, null, 1); }
     return { kinds: Object.keys(done).length, broken: L.list.filter(P => P.e.broken).length, drops: (D.picks || []).length - p0, stats: (({ hits, breaks, frags, fragPeak }) => ({ hits, breaks, frags, fragPeak }))(window.R13_SAD_PROPS.stats) }; });
   lg('broke ' + JSON.stringify(brk)); await run(0.5);
   const left1 = await M(() => window.__pp.arc.game._dbg.mons.filter(m => !m.dead).length + (window.__pp.arc.game._dbg.g.reserve || []).length);
   const tiles1 = await M(() => Array.from(window.__pp.arc.game._dbg.M.G).join(''));
-  lg('enemies ' + left0 + ' -> ' + left1 + ' (unchanged: ' + (left0 === left1) + '), tiles unchanged: ' + (tiles0 === tiles1) + ', goal: ' + JSON.stringify(await M(() => window.__pp.arc.game._dbg.RIFT.goal())));
+  lg('enemies ' + left0 + ' -> ' + left1 + ' (unchanged: ' + (left0 === left1) + '), tiles unchanged: ' + (tiles0 === tiles1) + ', goal: ' + JSON.stringify(goal0) + ' -> ' + JSON.stringify(await M(() => window.__pp.arc.game._dbg.RIFT.goal())));
   // ---- revisit: away and back, broken stays broken, hitting again does nothing, no drop ----
   const rv = await M(async () => { const D = window.__pp.arc.game._dbg, RES = D.RES, L = window.R13_SAD_PROPS.live, P = L.list.find(P => P.e.broken); const hx = P.fx, hy = P.fy; D.me.x = 60; D.me.y = 31; for (let i = 0; i < 30; i++) await new Promise(r => requestAnimationFrame(r)); D.me.x = hx; D.me.y = hy + 1; for (let i = 0; i < 30; i++) await new Promise(r => requestAnimationFrame(r));
     const p0 = (D.picks || []).length, r = RES.hitProp(P.e, null, 1); RES.areaHit(P.e.x, P.e.y, 1.5, 50, {}); return { broken: P.e.broken, hitAgain: r, drops: (D.picks || []).length - p0, live: P.live }; });
