@@ -629,24 +629,24 @@ void main() {
     col += emi * (1.0 - dead * 0.9) + vec3(1.0, 0.98, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
   /*</XM-CATH-MAT>*/
-  /*<RF-FEAR-MAT ids 1660..1679 (v572 RF: 20zzm2-r13-fear-gl.js, Rift 13's Fear brood baked into sprite frames once). A standalone block (it always returns; separate ifs). Passes carry the dusk lantern key in uAmb and the breath's red-violet rim in uRim.
-     1660 flesh: .0 wet crimson flesh (veins, a glossy mucus coat), .1 the hound's violet hide (sinew striations, a satin sheen), .2 gums and the throat's ridged inside (dark red, deep), .3 the heart sac (crimson scales, lit from within by uGlow)
-     1661 bone: .0 teeth and ribs (ivory, tip to root yellowed), .1 claws (bone into a dark horn tip), .2 bone with dried sinew
-     1662 hard: .0 basalt shell plates with molten red seams (uGlow), .1 black glossy chitin, .2 tarnished bronze (verdigris in the hollows, engraved bands), .3 brass joints and the clapper
-     1663 light: .0 a red eye (emissive), .1 the mane's wisps (pale lilac, translucent sheen), .2 the dark throat (a red glow from deep inside)>*/
-  if (id >= 1660 && id <= 1679) {
+  /*<RF-FEAR-MAT ids 1800..1819 (v572 RF: 20zzm2-r13-fear-gl.js, Rift 13's Fear brood baked into sprite frames once). A standalone block (it always returns; separate ifs). Passes carry the dusk lantern key in uAmb and the breath's red-violet rim in uRim.
+     1800 flesh: .0 wet crimson flesh (veins, a glossy mucus coat), .1 the hound's violet hide (sinew striations, a satin sheen), .2 gums and the throat's ridged inside (dark red, deep), .3 the heart sac (crimson scales, lit from within by uGlow)
+     1801 bone: .0 teeth and ribs (ivory, tip to root yellowed), .1 claws (bone into a dark horn tip), .2 bone with dried sinew
+     1802 hard: .0 basalt shell plates with molten red seams (uGlow), .1 black glossy chitin, .2 tarnished bronze (verdigris in the hollows, engraved bands), .3 brass joints and the clapper
+     1803 light: .0 a red eye (emissive), .1 the mane's wisps (pale lilac, translucent sheen), .2 the dark throat (a red glow from deep inside)>*/
+  if (id >= 1800 && id <= 1819) {
     int sk = int((vA.x - float(id)) * 10.0 + 0.5);
     float ndv0 = max(0.0, dot(n, uV)), hm = dot(n, uUP), sd = uWear * 17.0, gl = clamp(uGlow, 0.0, 3.0), dead = clamp(uFx, 0.0, 1.0), frs0 = pow(1.0 - ndv0, 2.0), eg = clamp(edge, 0.0, 1.0);
     float w1 = vn(L.xy * 3.1 + L.z * 1.9 + sd), w2 = vn(L.yz * 8.0 + L.x * 4.0 + sd * 0.7), w3 = vn(L.xz * 21.0 + L.y * 13.0 + sd);
     vec3 hq0 = normalize(uLK + uV), RED = vec3(1.0, 0.18, 0.26);
-    if (id == 1663) { vec3 c = vec3(0.0);
+    if (id == 1803) { vec3 c = vec3(0.0);
       if (sk == 0) c = mix(vec3(1.2, 0.12, 0.1), vec3(2.0, 1.3, 0.8), pow(ndv0, 3.0)) * (0.7 + 0.5 * gl);
       if (sk == 1) { float str = 0.6 + 0.4 * vn(vec2(L.x * 4.0 + sd, (L.y + L.z) * 40.0)); float lk = max(0.0, dot(n, uLK) * 0.6 + 0.4); c = mix(vec3(0.26, 0.16, 0.4), vec3(0.8, 0.66, 0.95), clamp(str * 0.55 + lk * 0.5, 0.0, 1.0)) * uAmb * (0.5 + 0.45 * lk) + uRim * frs0 * 0.55 + vec3(1.0, 0.92, 1.0) * pow(max(0.0, dot(n, hq0)), 24.0) * 0.55; }
       if (sk == 2) { float dp = clamp(1.0 - ao, 0.0, 1.0); c = mix(vec3(0.04, 0.005, 0.01), vec3(0.75, 0.08, 0.12), pow(ndv0, 2.0) * (0.35 + 0.65 * gl)) + RED * gl * 0.25 * (1.0 - dp); }
       c *= 1.0 - dead * 0.85;
       gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
     vec3 a = vec3(0.5), emi = vec3(0.0), thru = vec3(0.0); float rg = 0.5, cvv = 0.0, cc = 0.0, mt = 0.0, occ = clamp(ao, 0.0, 1.0) * 0.4 + 0.6;
-    if (id == 1660) {
+    if (id == 1800) {
       if (sk == 0) { vec2 q = L.xy * 3.4 + L.z * 1.7 + sd; vec2 c1 = lbC(q * 1.2); float vein = (1.0 - smoothstep(0.0, 0.035, c1.y - c1.x)) * 0.6, blot = vn(q * 0.9 + 4.0);
         float fold = smoothstep(0.35, 0.75, vn(q * 0.45 + 9.0)); a = mix(vec3(0.3, 0.025, 0.06), vec3(0.6, 0.11, 0.15), blot * 0.7 + fold * 0.3) * (0.82 + 0.25 * w3); a = mix(a, vec3(0.14, 0.008, 0.035), vein * 0.7); a = mix(a, vec3(0.8, 0.42, 0.42), eg * 0.2);
         rg = 0.36 + 0.12 * w2; cc = 0.7; thru = vec3(0.9, 0.12, 0.14) * 0.2; cvv = vein * 0.45 + (1.0 - fold) * 0.12; }
@@ -657,10 +657,10 @@ void main() {
       if (sk == 3) { vec2 q = vec2(atan(L.y, L.x) * 2.2, L.z * 5.0) * 1.6 + sd; vec2 c1 = lbC(q); float sc = smoothstep(0.0, 0.18, c1.y - c1.x);
         a = mix(vec3(0.16, 0.008, 0.035), vec3(0.46, 0.04, 0.1), sc); rg = 0.2; cc = 1.3; thru = vec3(1.0, 0.15, 0.2) * 0.25; cvv = (1.0 - sc) * 0.35;
         emi += vec3(1.0, 0.1, 0.18) * (0.03 + 0.5 * gl) * (0.4 + 0.6 * sc) * (0.5 + 0.5 * pow(ndv0, 1.5)); } }
-    if (id == 1661) {       if (sk == 0 || sk == 2) { a = mix(vec3(0.78, 0.66, 0.5), vec3(0.97, 0.93, 0.84), clamp(0.35 + 0.5 * w1 + eg * 0.4, 0.0, 1.0)); rg = 0.32 - eg * 0.12; cc = 0.6; thru = vec3(0.9, 0.7, 0.5) * 0.1; cvv = (1.0 - w3) * 0.12;
+    if (id == 1801) {       if (sk == 0 || sk == 2) { a = mix(vec3(0.78, 0.66, 0.5), vec3(0.97, 0.93, 0.84), clamp(0.35 + 0.5 * w1 + eg * 0.4, 0.0, 1.0)); rg = 0.32 - eg * 0.12; cc = 0.6; thru = vec3(0.9, 0.7, 0.5) * 0.1; cvv = (1.0 - w3) * 0.12;
         if (sk == 2) { float sin2 = smoothstep(0.55, 0.8, vn(vec2(L.x * 9.0 + sd, L.y * 30.0 + L.z * 30.0))); a = mix(a, vec3(0.32, 0.06, 0.1), sin2 * 0.7); rg = mix(rg, 0.2, sin2); } }
       if (sk == 1) { float rt = clamp(ao, 0.0, 1.0); a = mix(vec3(0.1, 0.065, 0.07), vec3(0.84, 0.74, 0.58), smoothstep(0.15, 0.75, rt + (w1 - 0.5) * 0.2)); rg = 0.2 + 0.12 * rt; cc = 1.0; occ = 1.0; } }
-    if (id == 1662) {
+    if (id == 1802) {
       if (sk == 0) { vec3 an3 = abs(NL); vec2 pp = an3.z > 0.6 ? L.xy : (an3.x > an3.y ? L.yz : L.xz); vec2 q = pp * 3.0 + sd; vec2 c1 = lbC(q); float seam = 1.0 - smoothstep(0.0, 0.09, c1.y - c1.x), rough = vn(q * 3.0);
         a = mix(vec3(0.075, 0.06, 0.09), vec3(0.2, 0.16, 0.22), rough * 0.6 + eg * 0.5); a = mix(a, vec3(0.18, 0.02, 0.03), seam); rg = 0.42 - eg * 0.14; cc = 0.35 * (1.0 - seam); cvv = seam * 0.2;
         emi += mix(vec3(0.9, 0.06, 0.1), vec3(1.6, 0.5, 0.3), seam * seam) * seam * (0.15 + 0.6 * gl); }
@@ -704,7 +704,7 @@ void main() {
       float spk = pow(nh0, 240.0) * 4.5 * step(0.0, ndl0), frs = pow(1.0 - ndv0, 3.0);
       vec3 c = vec3(0.0), e = vec3(0.0); float al = 0.3;
       if (sk == 0) { vec3 deep = vec3(0.1, 0.24, 0.62), shal = vec3(0.42, 0.66, 1.0); float rip = w3 * 0.15;
-        if (bf > 0.5) { c = mix(shal * uAmb * 0.32, sky * 1.1, clamp(0.25 + 0.75 * frs + rip, 0.0, 1.0)) + uAmb * spk; al = 0.18 + 0.66 * frs + rip * 0.3 + spk * 0.3;
+        if (bf > 0.5) { c = mix(shal * uAmb * 0.5, sky * 1.15, clamp(0.25 + 0.75 * frs + rip, 0.0, 1.0)) + uAmb * spk; al = 0.34 + 0.6 * frs + rip * 0.3 + spk * 0.3;
           e = vec3(0.55, 0.82, 1.0) * pow(1.0 - ndv0, 4.0) * (0.55 + 0.25 * gl) + uRim * 0.45 * pow(1.0 - ndv0, 2.2) * max(0.0, dot(n, uLR) + 0.3); }
         else { vec2 q = L.xy * 4.2 + vec2(L.z * 2.6, -L.z * 1.9) + vec2(tt * 0.07, tt * 0.05); vec2 c1 = lbC(q), c2 = lbC(q * 1.8 + 3.1);
           float cn = (1.0 - smoothstep(0.0, 0.11, c1.y - c1.x)) * 0.7 + (1.0 - smoothstep(0.0, 0.07, c2.y - c2.x)) * 0.4;

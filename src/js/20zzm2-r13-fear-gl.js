@@ -14,7 +14,7 @@
      The hollow choir: a lumpy crimson body full of pores on four clawed legs, two trumpet throats: one low and forward, one high on a
      curved neck. Each mouth a ring of teeth round a ridged red throat. 'aim' the low mouth draws in (shrinks, dark) while the high one
      flares and glows (its cone).
-   Materials RF-FEAR-MAT 1660..1663 (20k5uz): wet crimson flesh, violet hide, ridged gums, the heart sac; ivory teeth and ribs, claws
+   Materials RF-FEAR-MAT 1800..1803 (20k5uz): wet crimson flesh, violet hide, ridged gums, the heart sac; ivory teeth and ribs, claws
    (bone into dark horn: the builder's aux carries root 1 .. tip 0), basalt with molten seams, black chitin, tarnished bronze, brass;
    the eye, the mane's wisps, the throat. Lit by the cliff town's dusk lanterns (a warm key) with the breath's red-violet rim.
    As every brood since Rift 04's (20r5 DUNE_BROOD is the pattern): GLM models never drawn live. Each frame the game needs is rendered
@@ -91,7 +91,7 @@ const R13_FEAR_BROOD = (() => {
     let b = vsub(bend, vmul(u, vdot(bend, u))); if (vlen(b) < 1e-5) b = [0, 0, 1]; b = vnrm(b); return vadd(a, vadd(vmul(u, x), vmul(b, h))); }
   const RED = '#FF3A4E', REDH = '#FFB0A0', EMB = '#FF7A3A', LIL = '#C9A8FF';
   /* materials (RF-FEAR-MAT, 20k5uz) */
-  const FLESH = 1660, HIDE = 1660.1, GUMS = 1660.2, SAC = 1660.3, BONE = 1661, CLAW = 1661.1, SINEW = 1661.2, SHELL = 1662, CHIT = 1662.1, BRONZE = 1662.2, BRASS = 1662.3, EYE = 1663, WISP = 1663.1, THROAT = 1663.2;
+  const FLESH = 1800, HIDE = 1800.1, GUMS = 1800.2, SAC = 1800.3, BONE = 1801, CLAW = 1801.1, SINEW = 1801.2, SHELL = 1802, CHIT = 1802.1, BRONZE = 1802.2, BRASS = 1802.3, EYE = 1803, WISP = 1803.1, THROAT = 1803.2;
   /* a hooked claw along +x: a curve of tapering tubes, root 1 .. tip 0 in the builder's aux (the claw's dark horn tip) */
   function clawInto(B, a, dir, len, r, hook, m) { const n = 5; let p = a; const d0 = vnrm(dir), side = vnrm(vcross(d0, [0, 0, 1])), dn = vnrm(vcross(side, d0));
     for (let i = 0; i < n; i++) { const t = (i + 1) / n, ang = hook * t * t, d = vnrm(vadd(vmul(d0, Math.cos(ang)), vmul(dn, -Math.sin(ang)))), q = vadd(p, vmul(d, len / n));
