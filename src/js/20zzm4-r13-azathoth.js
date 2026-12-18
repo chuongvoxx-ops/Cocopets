@@ -111,7 +111,7 @@ const R13_AZA = (() => {
     X.mons.push(m); g.boss = m; g.bossShow = null; g.shownBoss = true; g.bossIntro = TUNE.intro;
     m.ownBar = (c, W) => { try { drawBar(c, W); } catch (e) { /* (its bar this frame) */ } }; m.goalFn = () => goalText();
     // its body and its light: objects of the stage drawn in depth order with everything standing (H.obj)
-    if (H && H.obj) { S.objs.push(H.obj({ x: m.x, y: m.y, dy: 0.25, kind: 'azaBody', r: 0, label: '', draw: c => safe(c, drawBody) }));
+    if (H && H.obj) { S.objs.push(H.obj({ x: m.x, y: m.y, dy: 2.5, kind: 'azaBody', r: 0, label: '', draw: c => safe(c, drawBody) }));
       S.objs.push(H.obj({ x: m.x, y: m.y, dy: 1e5, kind: 'azaAir', r: 0, label: '', draw: c => safe(c, drawAir) })); }
     hook(S.mod);
     try { const api = typeof arc !== 'undefined' && arc && arc.game; if (api && typeof api.destroy === 'function') { const d0 = api.destroy, dw = function () { try { stop(); } catch (e) {} return d0.apply(this, arguments); }; api.destroy = dw; S.api = api; S.d0 = d0; S.dw = dw; } } catch (e) { /* (the stage's own stop) */ }
@@ -148,9 +148,9 @@ const R13_AZA = (() => {
   function unhook() { const mod = S && S.modRef, O = S && S.orig; if (!mod || !O) return; for (const k in O) { if (O[k].had) mod[k] = O[k].v; else delete mod[k]; } S.orig = null; S.modRef = null; }
 
   /* ---- the camera: its whole body (raised tentacles and all) under the top HUD, the pet above the buttons ---- */
-  const CAM = { top: 150, bot: 220, z: 0.72, zMin: 0.5, zIn: 1.0 };
+  const CAM = { top: 150, bot: 220, z: 0.72, zMin: 0.42, zIn: 1.0 };
   function camOf() { const m = S.m, me = S.me, X = S.X, g = S.g, Hh = X.H(), TS = X.Tz() / Math.max(0.05, g.zoom || 1), room = Math.max(120, Hh - CAM.top - CAM.bot);
-    const rise = S.pose.rise, topY = m.y - (S.mode === 'intro' ? 1.5 + 5.6 * rise : S.mode === 'dead' ? 6.2 - 3 * S.pose.dead : 7.0), botY = S.mode === 'fight' && !me.dead ? Math.max(me.y + 1.0, m.y + 3.5) : m.y + 5.5, span = Math.max(1, botY - topY);
+    const rise = S.pose.rise, topY = m.y - (S.mode === 'intro' ? 1.5 + 7.6 * rise : S.mode === 'dead' ? 8.5 - 4 * S.pose.dead : 9.3), botY = S.mode === 'fight' && !me.dead ? Math.max(me.y + 1.0, m.y + 3.5) : m.y + 5.5, span = Math.max(1, botY - topY);
     const z = Math.max(CAM.zMin, Math.min(CAM.z, room / (span * TS))) * CAM.zIn;
     const yTop = topY + (Hh / 2 - CAM.top) / (TS * z), yBot = botY - (Hh / 2 - CAM.bot) / (TS * z), y = Math.max(yBot, Math.min(yTop, (topY + botY) / 2 + 1.5));
     const x = S.mode === 'fight' && !me.dead ? lerp(m.x, me.x, 0.55) : m.x;

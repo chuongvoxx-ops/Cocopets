@@ -55,8 +55,8 @@ const R13_AZA_GL = (() => {
   const AX0 = vnrm([0, 0.9, 0.3]);   // the maw faces the viewer, a little down toward the cliff
   /* the lobes: bulging masses of flesh over the body, in the maw's frame (a direction, an amplitude, a width, a phase for their swelling) */
   const LOBES = (() => { const out = []; let sd = 4111; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-    for (let i = 0; i < 56; i++) { const z = R() * 2 - 1, a = R() * TAU, s = Math.sqrt(1 - z * z), d = [z, s * Math.cos(a), s * Math.sin(a)]; if (d[0] > 0.6) { i--; continue; }   // (none over the maw)
-      out.push({ d, a: 0.13 + R() * 0.22, w: 0.025 + R() * 0.05, ph: R() * TAU, g: i % 2 }); }
+    for (let i = 0; i < 40; i++) { const z = R() * 2 - 1, a = R() * TAU, s = Math.sqrt(1 - z * z), d = [z, s * Math.cos(a), s * Math.sin(a)]; if (d[0] > 0.6) { i--; continue; }   // (none over the maw)
+      out.push({ d, a: 0.1 + R() * 0.17, w: 0.045 + R() * 0.075, ph: R() * TAU, g: i % 2 }); }
     return out; })();
   /* the tentacles: where each grows from (ψ from the maw's axis, ω round it from east toward up), its length, its thickness, where it
      rests (model), the way its mouth looks at rest (out to its side and toward the viewer) */
