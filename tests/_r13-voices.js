@@ -1,5 +1,5 @@
 // (R13 VO) Rift 13 · Cthulhu's Phase 4: the Three Voices of R'lyeh (20zzmc2: R13_VOICES, 20zzmc2a: R13_VOICES_GL).
-// A plain arena: the Fear stage (Rift 13's first door) with its two hundred beaten and Azathoth held back, the encounter begun on
+// A plain arena: the Fear stage (Rift 13's first door) with its two hundred beaten and its teleporter held back (R13 RM), the encounter begun on
 // Whiskling Cliff (the map's broadest level ground) with two traps chosen here, the stage module's update and drawing chained to
 // R13_VOICES as Cthulhu's fight does. Checks: a trap holds one target (the real channel, H.obj, closes it); a linked death rebuilds;
 // the link breaks when one is led out of reach; an isolated death is final; release works; all dead calls onAllDead exactly once and
@@ -37,10 +37,11 @@ const fs = require('fs');
   const run = (secs, hold) => M(async ([s, hold]) => { const D = window.__pp.arc.game._dbg, g0 = D.g.t, t0 = performance.now(); while (D.g.t - g0 < s && performance.now() - t0 < s * 20000) { await new Promise(r => requestAnimationFrame(r)); if (D.me && !D.me.dead) { D.me.hp = D.ST.hp; if (hold) { D.me.x = hold[0]; D.me.y = hold[1]; D.me.vx = D.me.vy = 0; } } } }, [secs, hold || null]);
   const I = () => M(() => window.R13_VOICES.test.info());
 
+  // (R13 RM) the Fear stage's teleporter held back (Azathoth now waits in its own room): its maker hands us the stage's X, H and self
+  // (Cthulhu's fight has its own), the arena Whiskling Cliff as before (the map's G); the two hundred beaten
+  await M(() => { window.__voCap = null; const R = window.R13_ROOMS, p0 = R.porter; R.porter = function (X, self, H, o) { const p = p0.apply(this, arguments); const G = X.M.marks.G[0]; window.__voCap = { X, H, self, arena: { cx: G.x, cy: G.y, r: 7.6 } }; p.update = () => false; return p; }; });
   await stage(1); await run(0.6);
-  // Azathoth held back: its begin hands us the stage's X, H and self (Cthulhu's fight has its own); the two hundred beaten
-  await M(() => { window.__voCap = null; window.R13_AZA.begin = (X, H, self, arena) => { window.__voCap = { X, H, self, arena }; return false; };
-    const D = window.__pp.arc.game._dbg; for (const m of D.mons.concat(D.g.reserve || [])) { if (!m.dead && !m.boss) { m.hp = 0; m.dead = true; } } D.g.reserve.length = 0; });
+  await M(() => { const D = window.__pp.arc.game._dbg; for (const m of D.mons.concat(D.g.reserve || [])) { if (!m.dead && !m.boss) { m.hp = 0; m.dead = true; } } D.g.reserve.length = 0; });
   await run(0.4);
   const cap = await M(() => !!window.__voCap); if (!cap) { console.log('NO CAPTURE'); console.log(errors); await b.close(); process.exit(1); }
   // the arena: Whiskling Cliff (r 7.8); two traps on its western half, 4.8 apart; the stage module chained to R13_VOICES (as R13_CTHU does)

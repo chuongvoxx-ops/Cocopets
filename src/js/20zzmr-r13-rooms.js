@@ -62,7 +62,7 @@ const R13_ROOMS = (() => {
         if (P.phase === 'count') {
           if (P.made.length && killed() >= P.goal) {   // the last of the two hundred (however many fell this frame): saved at once
             P.phase = 'land'; P.wait = 0; R.pend = { d: D.id, run: R.run, n: P.goal }; setCk(D.room); saveNow();
-            say(X, `${P.goal}/${P.goal}`, `The way to ${D.name} opens beneath you`, D.aurHi, 2.6); sfx(X, 'fanfare'); }
+            say(X, `${P.goal}/${P.goal}`, `The way to ${D.name} opens beneath you`, D.aurHi, 1.6); sfx(X, 'fanfare'); }
           return P.phase !== 'count'; }
         if (P.phase === 'resume') { // a transfer already pending: no second ring, straight on
           me.vx = me.vy = 0; me.inv = Math.max(me.inv || 0, 0.5); P.flash = cl(P.t / 0.7, 0, 1); if (P.t >= 0.75) fire(); return true; }
@@ -102,13 +102,13 @@ const R13_ROOMS = (() => {
   function room(X, self, H, door, o) {
     const D = DOOR[door], me = X.me, g = X.g, R = R13.run(), B = D.boss();
     const S = { t: 0, arrive: 0, begun: false, won: false, wonT: 0, fin: false, quiet: R13.isDone(door), flash: 1, ring: { x: me.x, y: me.y } };
-    me.vx = me.vy = 0; me.z = calm() ? 0 : 2.2; me.inv = Math.max(me.inv || 0, 1.5);
+    me.vx = me.vy = 0; me.inv = Math.max(me.inv || 0, 1.5);
     function fire() { if (S.fin) return; S.fin = true; g.won = true; try { X.finishWin(); } catch (e) { try { X.winStage(); } catch (e2) {} } }
-    const ready = () => S.t > (calm() ? 0.8 : 1.3) && !me.dead && !((me.z || 0) > 0.02) && (typeof arc === 'undefined' || !arc || arc.state === 'play');
+    // ready: the stage's own entrance over (the controls free: g.intro), the pet on the floor, the arcade playing
+    const ready = () => S.t > (calm() ? 0.8 : 1.3) && !(g.intro > 0.6) && !me.dead && !((me.z || 0) > 0.02) && (typeof arc === 'undefined' || !arc || arc.state === 'play');
     return {
       S, D, B,
       update(dt) { S.t += dt; S.flash = Math.max(0, 1 - S.t / (calm() ? 0.4 : 0.8));
-        if (me.z > 0 && !S.begun) me.z = Math.max(0, me.z - dt * 4.2);   // the arrival: down onto the arena out of the ring of light
         if (S.quiet) { if (S.t > 0.9) { if (!S.said) { S.said = true; say(X, `${D.name} is already defeated`, 'The way home opens', '#8FE0A6', 1.8); } if (S.t > 1.6) fire(); } return; }
         if (!S.begun && ready()) { S.begun = true; let ok = false; try { ok = !!(B && o.begin(B)); } catch (e) { if (typeof console !== 'undefined') console.warn('R13 room: begin', e); ok = false; }
           if (!ok) { S.won = true; S.wonT = S.t; } }
@@ -196,8 +196,10 @@ const R13_ROOMS = (() => {
     };
   }
 
-  /* ---- Love: the Heart Orchid in the middle of the lagoon (the Love map's own coordinates: the scene's regions line up) ---- */
-  const LOVE_ROOM = (() => { const W = 76, H = 60, G = grid(W, H, '~'), lx = 41, ly = 38;
+  /* ---- Love: the Heart Orchid in the middle of the lagoon (its own maker: arena-only, no props of the exploration map) ---- */
+  // (the lagoon's centre where the Love map has it, so the scene's painted regions line up; the map itself smaller than the Love map's
+  // 76 x 60, so nothing keyed to the exploration map (its breakable props) ever takes it for that map)
+  const LOVE_ROOM = (() => { const W = 64, H = 56, G = grid(W, H, '~'), lx = 41, ly = 38;
     fillDisc(G, lx, ly, 7.5, '.'); put(G, lx, ly + 6, 'S'); put(G, lx, ly, 'O');
     return { layout: rows(G), legend: { O: {} }, W, H, lagoon: { x: lx, y: ly }, orchidR: 7.5 }; })();
   function makeLoveRoom(X, self, H) {
