@@ -1789,6 +1789,111 @@ void main() {
     col += emi + vec3(1.0, 0.96, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
     float A = uAlpha * oa; gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * A, A); return; }
   /*</LS-LOVE-SCENE-MAT>*/
+  /*<LP-LOVE-PROPS-MAT ids 2170..2199 (R13 Love props: 20zzm5p-r13-love-props.js, Evermore's twenty breakable props baked into pictures once a zoom: flowers, crystals, eggs, a cottage, a lantern, a cradle, a pitcher, a conch). A standalone block (it always returns; separate ifs). Passes carry the honey sun key in uAmb and the lagoon's turquoise bounce in uRim (R13_LOVE_SCENE's light). A sheet (a petal, a leaf, a frond, a wing) carries its across in vA.y (0 its midline .. 1 its rim) and its along in vA.z (0 its base .. 1 its tip); light passes through the thin ones from behind.
+     2170 petals: .0 moon orchid pearl (white, a rainbow film at grazing angles, blush toward the heart), .1 blush pink, .2 bellflower lilac (deeper violet at the rim), .3 lotus (white to pink tips), .4 rose red (velvet, dark folds), .5 bleeding-heart pink, .6 trumpet coral (gold throat), .7 wisteria violet (beads), .8 lily cream, .9 a small wildflower (white, pink heart)
+     2171 foliage: .0 variegated orchid leaf (jade, cream stripes, waxy), .1 lotus pad (teal, radial veins, a wet sheen), .2 fern frond, .3 moss (velvet), .4 green stem (glossy), .5 dark leaf (rose, bell), .6 pitcher skin (green veined red, flushing red at the mouth), .7 grass blade
+     2172 gold: .0 polished filigree, .1 old gold (brushed, darker hollows)
+     2173 crystal: .0 rose quartz, .1 mint quartz (clear, own alpha), .2 magenta geode crystal, .3 opal (pearl glass, a play of colour), .4 dragon-egg glass (green-teal, own alpha), .5 chrysalis glass (green, own alpha), .6 clear crystal
+     2174 stone and wood: .0 grey geode rock (gold along its edges, vA.y), .1 woven twigs (the nest, the crescent's basket: gold strands), .2 trellis wood (pale, grained), .3 white marble (rose veins), .4 paving stone (mossy joints), .5 mossy rock
+     2175 shells: .0 speckled fairy eggshell (cream, crimson spatter, gold flecks), .2 conch nacre (pearl pink, spiral growth lines), .3 acorn shell (glossy brown), .4 acorn cap (scales), .5 pearl, .6 silk (threads wound round)
+     2176 light (unlit): .0 warm gold, .1 pink, .2 mint, .3 moon silver-green, .4 lilac
+     2177 liquids: .0 honey amber (own alpha, glowing), .1 nectar (pink-gold, glowing, own alpha), .2 water (clear turquoise, own alpha), .3 dew (a clear bead, a hard glint)
+     2178 the cottage: .0 rose cap (cream spots), .1 cream stem / gills, .2 door wood, .3 a warm window (unlit gold, panes)
+     2179 creatures: .0 moon-moth wing (pale green, a lilac rim, an eyespot), .1 white fuzz, .2 butterfly wing (pink, gold veins), .3 jade dragon scales
+     2180 a ruby. (Subs are tenths .0 .. .4 only: the id is vA.x rounded. The second ids carry a family's subs 5..9: 2181 petals (heart, trumpet, wisteria, lily, wildflower), 2182 foliage (dark leaf, pitcher skin, grass), 2183 crystal (chrysalis glass, clear crystal), 2184 mossy rock, 2185 shells (pearl, silk).)>*/
+  if (id >= 2170 && id <= 2199) {
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5);
+    if (id >= 2181 && id <= 2185) { sk += 5; id = id == 2181 ? 2170 : id == 2182 ? 2171 : id == 2183 ? 2173 : id == 2184 ? 2174 : 2175; }   // (the families' second ids: their subs 5..9)
+    float ndv0 = max(0.0, dot(n, uV)), hm = dot(n, uUP), sd = uWear * 17.0 + uKind * 3.7, gl = clamp(uGlow, 0.0, 3.0), frs0 = pow(1.0 - ndv0, 2.0), eg = clamp(edge, 0.0, 1.0), al = clamp(ao, 0.0, 1.0);
+    vec3 an3 = abs(NL); vec2 fp = an3.z > 0.6 ? L.xy : (an3.x > an3.y ? L.yz : L.xz);
+    float w1 = vn(fp * 3.0 + sd), w2 = vn(fp * 9.0 + sd * 0.7), w3 = vn(fp * 27.0 + sd * 1.3);
+    vec3 hq0 = normalize(uLK + uV);
+    if (id == 2176 || (id == 2178 && sk == 3)) { vec3 c = vec3(2.4, 1.9, 1.0);
+      if (id == 2176 && sk == 1) c = vec3(2.6, 1.3, 1.8); if (id == 2176 && sk == 2) c = vec3(1.2, 2.5, 1.8); if (id == 2176 && sk == 3) c = vec3(1.7, 2.3, 2.0); if (id == 2176 && sk == 4) c = vec3(1.9, 1.6, 2.6);
+      if (id == 2178) { float pane = step(0.08, abs(L.x - floor(L.x * 14.0 + 0.5) / 14.0)) ; c = mix(vec3(1.3, 0.7, 0.25), vec3(2.6, 2.0, 1.1), pow(ndv0, 1.2)) * (0.75 + 0.25 * pane); }
+      c *= 0.7 + 0.3 * pow(ndv0, 0.8) + 0.25 * gl;
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    vec3 a = vec3(0.5), emi = vec3(0.0), thru = vec3(0.0); float rg = 0.6, cvv = 0.0, cc = 0.0, mt = 0.0, oa = 1.0, occ = 0.8 + 0.2 * smoothstep(-0.6, 0.5, hm);
+    vec3 ir = 0.5 + 0.5 * cos(6.2832 * (frs0 * 1.3 + al * 0.5 + w1 * 0.4 + vec3(0.0, 0.33, 0.67)));
+    if (id == 2170) {
+      float vv = abs(fract(eg * 7.0 + w1 * 0.15) - 0.5) * 2.0, vein = smoothstep(0.75, 1.0, vv) * smoothstep(0.05, 0.3, al), heart = 1.0 - smoothstep(0.0, 0.4, al), rim = smoothstep(0.8, 1.0, eg), sat = step(0.985, hs(floor(fp * 70.0 + sd))) * pow(ndv0, 2.0);
+      if (sk == 0) { a = mix(vec3(0.98, 0.95, 0.98), vec3(1.0, 0.86, 0.93), heart * 0.5 + w1 * 0.15); a = mix(a, ir * 0.35 + vec3(0.72), frs0 * 0.55 + rim * 0.25); thru = vec3(1.0, 0.85, 0.92) * 0.55; rg = 0.35; cc = 0.5; emi += vec3(1.0) * sat * 0.5 + ir * frs0 * 0.06; }
+      if (sk == 1) { a = mix(vec3(1.0, 0.62, 0.76), vec3(1.0, 0.86, 0.92), al * 0.4 + w1 * 0.2); a = mix(a, vec3(0.9, 0.3, 0.55), vein * 0.35 + heart * 0.3); thru = vec3(1.0, 0.45, 0.65) * 0.5; rg = 0.42; cc = 0.35; emi += vec3(1.0, 0.85, 0.9) * sat * 0.5; }
+      if (sk == 2) { a = mix(vec3(0.72, 0.68, 1.0), vec3(0.5, 0.42, 0.95), rim * 0.6 + al * 0.4); a = mix(a, vec3(0.92, 0.9, 1.0), heart * 0.5); a *= 1.0 - vein * 0.12; thru = vec3(0.75, 0.62, 1.0) * 0.6; rg = 0.38; cc = 0.5; emi += vec3(0.5, 0.42, 0.9) * (0.08 + 0.12 * gl); }
+      if (sk == 3) { a = mix(vec3(1.0, 0.95, 0.96), vec3(1.0, 0.52, 0.72), smoothstep(0.35, 1.0, al) * 0.85); a *= 1.0 - vein * 0.1; thru = vec3(1.0, 0.6, 0.75) * 0.55; rg = 0.4; cc = 0.3; emi += vec3(1.0) * sat * 0.4; }
+      if (sk == 4) { float fold = smoothstep(0.4, 0.95, eg) * 0.4 + (1.0 - smoothstep(0.0, 0.3, al)) * 0.5; a = mix(vec3(0.86, 0.1, 0.18), vec3(0.98, 0.32, 0.36), w1 * 0.4 + al * 0.3); a = mix(a, vec3(0.38, 0.02, 0.07), fold * 0.6); thru = vec3(1.0, 0.15, 0.2) * 0.35; rg = 0.62; cc = 0.15; emi += vec3(1.0, 0.4, 0.4) * frs0 * 0.12; }
+      if (sk == 5) { a = mix(vec3(1.0, 0.36, 0.56), vec3(1.0, 0.62, 0.76), w1 * 0.4 + hm * 0.2); thru = vec3(1.0, 0.3, 0.5) * 0.5; rg = 0.3; cc = 0.7; }
+      if (sk == 6) { a = mix(vec3(1.0, 0.86, 0.45), vec3(1.0, 0.5, 0.28), smoothstep(0.2, 1.0, al)); a = mix(a, vec3(1.0, 0.4, 0.35), rim * 0.3); a *= 1.0 - vein * 0.12; thru = vec3(1.0, 0.6, 0.25) * 0.6; rg = 0.36; cc = 0.4; emi += vec3(1.0, 0.7, 0.3) * (1.0 - smoothstep(0.0, 0.5, al)) * 0.18; }
+      if (sk == 7) { a = mix(vec3(0.62, 0.42, 0.92), vec3(0.85, 0.7, 1.0), w2 * 0.5 + max(0.0, hm) * 0.35); a = mix(a, vec3(0.45, 0.25, 0.78), smoothstep(0.5, 1.0, frs0) * 0.4); thru = vec3(0.7, 0.45, 1.0) * 0.4; rg = 0.4; cc = 0.5; }
+      if (sk == 8) { a = mix(vec3(1.0, 0.96, 0.84), vec3(1.0, 0.98, 0.94), w1 * 0.4); a = mix(a, vec3(1.0, 0.85, 0.45), heart * 0.45); thru = vec3(1.0, 0.92, 0.7) * 0.6; rg = 0.4; cc = 0.4; emi += vec3(1.0, 0.92, 0.6) * (0.1 + 0.1 * gl); }
+      if (sk == 9) { a = mix(vec3(1.0, 0.97, 0.98), vec3(1.0, 0.7, 0.82), heart * 0.6); thru = vec3(1.0, 0.8, 0.85) * 0.5; rg = 0.45; } }
+    if (id == 2171) {
+      if (sk == 0) { float str = smoothstep(0.55, 0.62, vn(vec2(al * 22.0, eg * 2.0 + sd))) * (1.0 - smoothstep(0.75, 0.95, eg)), mr = 1.0 - smoothstep(0.0, 0.08, eg);
+        a = mix(vec3(0.12, 0.38, 0.22), vec3(0.32, 0.62, 0.34), w1 * 0.4 + (1.0 - eg) * 0.3); a = mix(a, vec3(0.86, 0.9, 0.66), max(str * 0.7, mr * 0.5)); a = mix(a, vec3(0.75, 0.72, 0.35), smoothstep(0.92, 1.0, eg) * 0.5); thru = vec3(0.45, 0.9, 0.3) * 0.35; rg = 0.3; cc = 0.9; }
+      if (sk == 1) { float rad = 0.5 + 0.5 * sin(atan(fp.y, fp.x) * 22.0); a = mix(vec3(0.14, 0.45, 0.4), vec3(0.36, 0.7, 0.55), w1 * 0.5 + rad * 0.15 + max(0.0, hm) * 0.15); rg = 0.22; cc = 1.2; thru = vec3(0.3, 0.8, 0.6) * 0.2; }
+      if (sk == 2) { float pin = fract(al * 22.0 + eg * 0.8), gp = smoothstep(0.8, 0.98, pin); a = mix(vec3(0.12, 0.36, 0.14), vec3(0.45, 0.76, 0.32), w1 * 0.3 + (1.0 - al) * 0.3 + (1.0 - eg) * 0.2); a *= 1.0 - gp * 0.4; rg = 0.5; cc = 0.3; thru = vec3(0.4, 0.85, 0.25) * 0.4; }
+      if (sk == 3) { a = mix(vec3(0.18, 0.38, 0.1), vec3(0.5, 0.72, 0.25), w3 * 0.6 + w2 * 0.4); rg = 0.95; cvv = (1.0 - w3) * 0.25; emi += vec3(0.3, 0.45, 0.15) * frs0 * 0.35; }
+      if (sk == 4) { a = mix(vec3(0.2, 0.45, 0.16), vec3(0.45, 0.72, 0.3), w1 * 0.6); rg = 0.32; cc = 0.6; thru = vec3(0.35, 0.75, 0.2) * 0.25; }
+      if (sk == 5) { a = mix(vec3(0.06, 0.26, 0.12), vec3(0.2, 0.48, 0.2), w1 * 0.5 + (1.0 - eg) * 0.3); a = mix(a, vec3(0.45, 0.65, 0.3), (1.0 - smoothstep(0.0, 0.07, eg)) * 0.6); rg = 0.35; cc = 0.8; thru = vec3(0.3, 0.7, 0.2) * 0.3; }
+      if (sk == 6) { float vein = smoothstep(0.64, 0.7, vn(vec2(fp.x * 6.0, fp.y * 30.0) + sd)), mouth = smoothstep(1.2, 1.6, L.z); a = mix(vec3(0.36, 0.66, 0.22), vec3(0.62, 0.82, 0.34), w1 * 0.4 + max(0.0, hm) * 0.2); a = mix(a, vec3(0.66, 0.1, 0.14), max(vein * 0.4, mouth * 0.3)); rg = 0.28; cc = 1.0; thru = vec3(0.55, 0.75, 0.2) * 0.35; }
+      if (sk == 7) { a = mix(vec3(0.3, 0.6, 0.2), vec3(0.62, 0.85, 0.35), al * 0.5 + w1 * 0.3); thru = vec3(0.5, 0.9, 0.3) * 0.4; rg = 0.45; } }
+    if (id == 2172) { float br = pow(max(0.0, dot(n, hq0)), 6.0); a = sk == 0 ? mix(vec3(0.95, 0.7, 0.28), vec3(1.0, 0.9, 0.55), w2 * 0.4 + br * 0.3) : mix(vec3(0.62, 0.45, 0.2), vec3(0.85, 0.66, 0.32), w2 * 0.5); mt = 0.9; rg = sk == 0 ? 0.22 : 0.42; cc = sk == 0 ? 0.6 : 0.2; cvv = (1.0 - w3) * 0.2; emi += vec3(1.0, 0.75, 0.3) * frs0 * 0.12; }
+    if (id == 2173) { float fct = smoothstep(0.75, 1.0, eg), inner = abs(fract(dot(L, vec3(7.0, 5.0, 9.0)) + w1) - 0.5) * 2.0, flk = smoothstep(0.9, 1.0, inner) * 0.5;
+      vec3 c0 = vec3(1.0, 0.62, 0.78), c1 = vec3(1.0, 0.85, 0.92);
+      if (sk == 1) { c0 = vec3(0.55, 0.95, 0.78); c1 = vec3(0.85, 1.0, 0.94); }
+      if (sk == 2) { c0 = vec3(0.7, 0.1, 0.62); c1 = vec3(1.0, 0.45, 0.86); }
+      if (sk == 3) { c0 = vec3(0.92, 0.9, 0.98); c1 = ir * 0.4 + vec3(0.7); }
+      if (sk == 4) { c0 = vec3(0.2, 0.75, 0.55); c1 = vec3(0.6, 1.0, 0.82); }
+      if (sk == 5) { c0 = vec3(0.45, 0.9, 0.6); c1 = vec3(0.8, 1.0, 0.85); }
+      if (sk == 6) { c0 = vec3(0.88, 0.95, 1.0); c1 = vec3(1.0); }
+      a = mix(c0, c1, w1 * 0.4 + fct * 0.5 + frs0 * 0.3) + ir * 0.12 * (sk == 3 ? 2.0 : 0.6);
+      rg = 0.08; cc = 1.6; thru = c0 * 0.7; emi = c0 * (0.16 + 0.18 * gl) * (0.5 + 0.5 * al) + vec3(1.0) * (fct * 0.18 + flk * 0.25);
+      if (sk == 1 || sk == 4 || sk == 5) oa = clamp(0.35 + 0.5 * frs0 + fct * 0.3 + flk * 0.2, 0.0, 1.0); }
+    if (id == 2174) {
+      if (sk == 0) { vec2 c1 = lbC(fp * 5.0 + sd); a = mix(vec3(0.5, 0.48, 0.46), vec3(0.78, 0.76, 0.72), w1 * 0.4 + smoothstep(0.0, 0.3, c1.y - c1.x) * 0.3); cvv = smoothstep(0.06, 0.0, c1.y - c1.x) * 0.5; float gd = smoothstep(0.025, 0.0, abs(vn(fp * 2.5 + sd) - 0.5)) * 0.8; a = mix(a, vec3(0.95, 0.72, 0.3), gd); mt = gd * 0.9; rg = mix(0.85, 0.25, gd); }
+      if (sk == 1) { float tw = 0.5 + 0.5 * sin(dot(L, vec3(31.0, 23.0, 37.0)) + w2 * 4.0), gs = smoothstep(0.9, 0.96, vn(fp * 16.0 + sd)); a = mix(vec3(0.32, 0.22, 0.12), vec3(0.66, 0.5, 0.3), tw * 0.7 + w1 * 0.3); a = mix(a, vec3(0.95, 0.75, 0.32), gs); mt = gs * 0.8; rg = 0.75 - gs * 0.5; cvv = (1.0 - tw) * 0.3; }
+      if (sk == 2) { float gr = 0.5 + 0.5 * sin(fp.x * 40.0 + w2 * 6.0); a = mix(vec3(0.58, 0.44, 0.28), vec3(0.8, 0.66, 0.46), gr * 0.4 + w1 * 0.4); rg = 0.65; cvv = (1.0 - gr) * 0.15; }
+      if (sk == 3) { float vein = smoothstep(0.03, 0.0, abs(vn(fp * 4.0 + sd) - 0.5 + w3 * 0.1)); a = mix(vec3(0.94, 0.92, 0.9), vec3(1.0), w1 * 0.5); a = mix(a, vec3(0.9, 0.6, 0.7), vein * 0.6); rg = 0.2; cc = 0.9; thru = vec3(1.0, 0.9, 0.9) * 0.15; }
+      if (sk == 4) { vec2 c1 = lbC(fp * 9.0 + sd); float j = smoothstep(0.08, 0.0, c1.y - c1.x); a = mix(vec3(0.72, 0.68, 0.6), vec3(0.88, 0.84, 0.76), w1 * 0.6); a = mix(a, vec3(0.3, 0.5, 0.18), j * 0.85); rg = 0.75; cvv = j * 0.3; }
+      if (sk == 5) { a = mix(vec3(0.38, 0.4, 0.38), vec3(0.62, 0.62, 0.58), w1 * 0.6); a = mix(a, vec3(0.28, 0.5, 0.16), smoothstep(0.1, 0.7, hm + (w2 - 0.5) * 0.6) * 0.8); rg = 0.85; cvv = (1.0 - w3) * 0.25; } }
+    if (id == 2175) {
+      if (sk == 0) { float sp = smoothstep(0.62, 0.7, vn(fp * 7.0 + sd)) + smoothstep(0.8, 0.84, vn(fp * 22.0 + sd * 2.0)) * 0.8, gf = step(0.992, hs(floor(fp * 60.0 + sd))); a = mix(vec3(1.0, 0.95, 0.88), vec3(0.98, 0.88, 0.8), w1 * 0.4); a = mix(a, vec3(0.78, 0.08, 0.3), clamp(sp, 0.0, 1.0) * 0.8); a = mix(a, vec3(1.0, 0.78, 0.3), gf); mt = gf * 0.8; rg = 0.35; cc = 0.6; thru = vec3(1.0, 0.85, 0.7) * 0.2; }
+      if (sk == 1) { a = vec3(1.0, 0.95, 0.82); rg = 0.5; emi = vec3(1.0, 0.85, 0.6) * 0.3; }
+      if (sk == 2) { float gl2 = 0.5 + 0.5 * sin(L.x * 46.0 + w2 * 3.0); a = mix(vec3(0.98, 0.7, 0.78), vec3(1.0, 0.9, 0.9), gl2 * 0.4 + w1 * 0.3) + ir * 0.14 * frs0; a = mix(a, vec3(1.0, 0.55, 0.68), smoothstep(0.6, 1.0, eg) * 0.5); rg = 0.2; cc = 1.1; thru = vec3(1.0, 0.6, 0.7) * 0.25; }
+      if (sk == 3) { float st = 0.5 + 0.5 * sin(fp.y * 60.0 + w2 * 3.0); a = mix(vec3(0.45, 0.26, 0.12), vec3(0.72, 0.46, 0.22), w1 * 0.4 + st * 0.2 + max(0.0, hm) * 0.2); rg = 0.3; cc = 0.9; }
+      if (sk == 4) { vec2 c1 = lbC(fp * 16.0 + sd); float sc = smoothstep(0.0, 0.35, c1.y - c1.x); a = mix(vec3(0.3, 0.2, 0.1), vec3(0.6, 0.44, 0.24), sc); rg = 0.75; cvv = (1.0 - sc) * 0.4; }
+      if (sk == 5) { a = vec3(0.98, 0.95, 0.97) + ir * 0.12 * frs0; rg = 0.12; cc = 1.4; thru = vec3(1.0, 0.9, 0.95) * 0.2; }
+      if (sk == 6) { float th = 0.5 + 0.5 * sin(dot(L, vec3(40.0, 13.0, 61.0)) + w2 * 5.0); a = mix(vec3(0.82, 0.86, 0.94), vec3(0.98, 0.99, 1.0), th * 0.5 + w1 * 0.3); rg = 0.55; thru = vec3(0.85, 0.95, 1.0) * 0.45; emi += vec3(0.7, 0.85, 0.8) * (0.08 + 0.1 * gl) + vec3(0.6, 0.8, 0.9) * frs0 * 0.2; } }
+    if (id == 2177) { vec3 c0 = vec3(1.0, 0.68, 0.22), e0 = vec3(1.0, 0.55, 0.1);
+      if (sk == 1) { c0 = mix(vec3(1.0, 0.78, 0.42), vec3(1.0, 0.55, 0.62), eg); e0 = vec3(1.0, 0.62, 0.38) * 1.5; }
+      if (sk == 2 || sk == 3) { c0 = vec3(0.55, 0.92, 0.95); e0 = vec3(0.4, 0.8, 0.85); }
+      a = c0; rg = 0.04; cc = 2.0; thru = c0 * 0.6; emi = e0 * (sk >= 2 ? 0.12 : 0.45 + 0.2 * gl) * (0.6 + 0.4 * w1) + vec3(1.0) * pow(max(0.0, dot(n, hq0)), 80.0) * 0.6;
+      oa = sk == 3 ? 0.85 : clamp((sk == 2 ? 0.25 : sk == 1 ? 0.75 : 0.55) + 0.5 * frs0, 0.0, 1.0); }
+    if (id == 2178) {
+      if (sk == 0) { vec2 c1 = lbC(vec2(atan(L.y, L.x) * 1.6, L.z * 3.0) + sd); float spot = smoothstep(0.2, 0.14, c1.x) * smoothstep(0.35, 0.7, hm + 0.3); a = mix(vec3(0.85, 0.28, 0.4), vec3(1.0, 0.52, 0.62), w1 * 0.5 + max(0.0, hm) * 0.25); a = mix(a, vec3(1.0, 0.95, 0.9), spot); rg = 0.4; cc = 0.7; thru = vec3(1.0, 0.4, 0.5) * 0.15; }
+      if (sk == 1) { float gil = 0.5 + 0.5 * sin(atan(L.y, L.x) * 48.0); a = mix(vec3(0.92, 0.86, 0.78), vec3(1.0, 0.96, 0.9), w1 * 0.5); a *= 1.0 - (1.0 - smoothstep(-0.2, 0.2, hm)) * gil * 0.15; rg = 0.7; }
+      if (sk == 2) { float gr = 0.5 + 0.5 * sin(L.x * 70.0 + w2 * 4.0); a = mix(vec3(0.42, 0.26, 0.14), vec3(0.62, 0.42, 0.24), gr * 0.5 + w1 * 0.3); rg = 0.6; } }
+    if (id == 2179) {
+      if (sk == 0) { float eye = smoothstep(0.1, 0.06, length(vec2(eg - 0.15, al - 0.42) * vec2(1.6, 1.0))), rim = smoothstep(0.82, 1.0, eg); a = mix(vec3(0.72, 0.95, 0.8), vec3(0.88, 1.0, 0.9), w1 * 0.4); a = mix(a, vec3(0.75, 0.6, 0.9), rim * 0.6); a = mix(a, vec3(0.95, 0.75, 0.3), eye); thru = vec3(0.7, 1.0, 0.8) * 0.5; rg = 0.6; emi += vec3(0.5, 0.8, 0.6) * frs0 * 0.15; }
+      if (sk == 1) { a = mix(vec3(0.9, 0.9, 0.86), vec3(1.0), w3); rg = 0.95; emi += vec3(0.7) * frs0 * 0.25; }
+      if (sk == 2) { float vv = smoothstep(0.85, 1.0, abs(fract(al * 4.0 + eg * 0.5) - 0.5) * 2.0) + smoothstep(0.88, 1.0, eg); a = mix(vec3(1.0, 0.5, 0.72), vec3(1.0, 0.78, 0.86), w1 * 0.4); a = mix(a, vec3(1.0, 0.8, 0.35), vv * 0.8); mt = vv * 0.5; thru = vec3(1.0, 0.5, 0.7) * 0.5; rg = 0.35; }
+      if (sk == 3) { vec2 c1 = lbC(fp * 22.0 + sd); float sc = smoothstep(0.0, 0.3, c1.y - c1.x); a = mix(vec3(0.42, 0.75, 0.62), vec3(0.75, 0.95, 0.85), sc * 0.5 + w1 * 0.3); rg = 0.35; cc = 0.7; thru = vec3(0.5, 1.0, 0.8) * 0.3; emi += vec3(0.3, 0.8, 0.6) * 0.12; } }
+    if (id == 2180) { a = vec3(0.85, 0.06, 0.3) + vec3(0.3, 0.2, 0.25) * pow(max(0.0, dot(n, hq0)), 30.0); rg = 0.05; cc = 2.0; thru = vec3(1.0, 0.1, 0.35) * 0.6; emi = vec3(0.6, 0.02, 0.18) * 0.35; }
+    float ndl0 = dot(n, uLK), ndl = max(0.0, ndl0), wrap = max(0.0, (ndl0 + 0.5) / 1.5);
+    vec3 key = uAmb, ambC = mix(uAmb * 0.18 + vec3(0.06, 0.08, 0.08), uRim * 0.2 + uAmb * 0.34 + vec3(0.06, 0.07, 0.07), 0.5 + 0.5 * hm) * occ;
+    float nh = max(0.0, dot(n, hq0)), pw2 = 2.0 / (rg * rg + 0.004), spec = pow(nh, pw2) * (pw2 + 2.0) / 8.0 * ndl, frs = pow(1.0 - ndv0, 5.0);
+    vec3 rr2 = 2.0 * dot(n, uV) * n - uV; float ru = dot(rr2, uUP);
+    vec3 envC = ru > 0.0 ? mix(uRim * 0.35 + uAmb * 0.12, vec3(0.85, 0.95, 0.92) * 0.6 + uAmb * 0.2, smoothstep(0.0, 0.6, ru)) : mix(uRim * 0.3, vec3(0.08, 0.22, 0.2), smoothstep(0.0, -0.4, ru));
+    envC += uAmb * 1.2 * smoothstep(0.86, 0.97, dot(rr2, uLS)) / (1.0 + rg * 5.0);
+    vec3 Fr = mix(mix(vec3(0.04), a, mt), vec3(1.0), frs * (1.0 - rg * 0.6));
+    vec3 col = a * (1.0 - mt * 0.82) * (mix(ndl, wrap, 0.6) * key + ambC) + (envC * (0.9 / (1.0 + rg * 2.5)) * occ + spec * key * 0.9) * (Fr * (0.35 + 0.65 * mt) + 0.65 * (1.0 - mt) * Fr);
+    if (cc > 0.0) col += cc * (pow(nh, 160.0) * 2.6 * ndl + 0.24 * frs * envC) * occ;
+    col += thru * (0.45 + 0.75 * max(0.0, -ndl0) + 0.25 * (1.0 - ndv0)) * uAmb;
+    col += pow(1.0 - ndv0, 2.4) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.45 * occ;
+    col *= 1.0 - min(0.8, cvv * 0.5);
+    col += emi + vec3(1.0, 0.96, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
+    float A = uAlpha * oa; gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * A, A); return; }
+  /*</LP-LOVE-PROPS-MAT>*/
   /*<FL-LOVE-CITY-MAT ids 1940..1959 (R13 Love city: 20zzm5c-r13-love-city.js, the folded rainforest of Evermore seen through every gap: giant strangler figs, their crowns, aerial roots, root bridges, curtains of vines and fairy lights, baked into layer pictures once a zoom and hazed for their depth in 2D). A standalone block (it always returns; separate ifs). Passes carry the honey sun key in uAmb and the lagoon's turquoise bounce in uRim. A sheet carries its across in vA.y (0 its midline .. 1 its rim) and its along in vA.z (0 its base .. 1 its tip); a root its along in vA.z.
      1940 wood: .0 strangler fig bark (fused stems: pale silver-grey and warm brown fibres running up the stems, dark seams between them, lichen, moss on the faces turned up), .1 an aerial root (red-brown, a pale growing tip), .2 a root bridge's back and a mossy branch (bark under a carpet of moss on the faces turned up, tiny blush and white flowers in it)
      1941 canopy: .0 a crown's mass of leaves (overlapping glossy fig leaves from a cellular pattern on its own coordinates: sunlit tops honey green, deep emerald in the shade and the gaps, light through the rim), .1 a fig leaf (sheet: dark glossy, a pale midrib, a wet edge, light through it), .2 hanging moss (velvet sage, a sunlit fringe)
