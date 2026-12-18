@@ -52,9 +52,16 @@ const fs = require('fs');
   check('the third led out of reach: isolated', iso); await snap('a3-third-isolated');
   await M(k => window.R13_VOICES.test.kill(k), third.kind); await run(0.5, [C.x, C.y - C.r * 0.8]);
   inf = await I(); check('killed alone: final', inf.voices.find(v => v.kind === third.kind).st === 'dead');
-  // the two held are far apart (12.8 tiles): each already alone; killed in their traps, both final
-  check('the two traps lie out of each other\'s reach', inf.links.length === 0, inf.links);
-  for (const k of [held, held2]) { await M(k => window.R13_VOICES.test.kill(k), k); await run(0.4, hold); }
+  // (merge) the two traps lie 6.4 tiles apart, inside the link's reach: the held pair stay linked, so a kill in a trap rebuilds;
+  // the brief's last step: release one, lead it away (separate), kill each alone
+  check('the two held stay linked to each other', inf.links.length === 1, inf.links);
+  await M(k => window.R13_VOICES.test.kill(k), held); await run(0.6, hold); inf = await I();
+  check('a linked kill in a trap rebuilds', ['rebuild', 'rebuilding'].includes(inf.voices.find(v => v.kind === held).st) || inf.voices.find(v => v.kind === held).st !== 'dead', inf.voices.find(v => v.kind === held).st);
+  await run(6, hold);
+  check('released from its trap', await M(() => window.R13_VOICES.test.release(1)));
+  let sep = false; for (let i = 0; i < 40 && !sep; i++) { await run(0.5, [C.x + C.r * 0.7, C.y - C.r * 0.6]); sep = (await I()).voices.find(v => v.kind === held2).iso; }
+  check('the released one separated: isolated', sep); await snap('a3b-separated');
+  for (const k of [held2, held]) { await M(k => window.R13_VOICES.test.kill(k), k); await run(0.4, hold); }
   st = await CT(); inf = await I(); console.log('after', JSON.stringify(st && { phase: st.phase, voices: st.voices, stag: st.stag }));
   check('all dead: Cthulhu staggers, the Voices stopped (traps cleared)', st.stag != null && !(await M(() => !!window.R13_VOICES.S)) && (await M(() => window.__pp.arc.game._dbg.RIFT.objs.filter(o => /^vo/.test(o.kind || '')).length)) === 0, st.stag);
   await snap('a4-stagger');

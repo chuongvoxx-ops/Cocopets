@@ -548,7 +548,7 @@ const R13_CTHU = (() => {
 
   /* ================= Phase IV: the Three Voices ================= */
   function startVoices() { const X = S.X, C = S.C, V = VO(); S.lock = true;
-    const arena = { cx: C.x, cy: C.y, r: C.r, traps: [{ x: C.x - C.r * 0.52, y: C.y + 1.6 }, { x: C.x + C.r * 0.52, y: C.y + 1.6 }] };
+    const arena = { cx: C.x, cy: C.y, r: C.r, traps: [{ x: C.x - C.r * 0.26, y: C.y + 1.6 }, { x: C.x + C.r * 0.26, y: C.y + 1.6 }]   /* (merge) 6.4 tiles apart: inside the voices' link reach (7.5), so trapped pairs stay linked until released and separated, as the brief intends */ };
     S.voices = { ext: false, arena, allDead: false, list: [], t: 0 };
     let ok = false; if (V && typeof V.begin === 'function') { try { V.begin(X, S.H, arena, { onAllDead: () => { if (S && S.voices) S.voices.allDead = true; } }); ok = typeof V.active === 'function' ? !!V.active() : true; } catch (e) { ok = false; if (typeof console !== 'undefined') console.warn('Cthulhu: voices', e); } }
     S.voices.ext = ok;
@@ -672,7 +672,9 @@ const R13_CTHU = (() => {
 
   /* ================= drawing ================= */
   function poseP() { const m = S.m, C = S.C, P = S.pose, f = S.form, gy = [0, 1.2, 2.6, 3.8][f] || 1.2;
-    return { x: C.x, y: C.y - C.r - gy, form: f, pose: P.name, t: P.t, u: P.u, aim: P.aim, glow: cl(P.glow + (S.doom && !S.doom.done ? 0.6 : 0) + (S.eot && !S.eot.done ? 1 : 0), 0, 2), hp: cl(m.hp / m.maxhp), hit: cl((m.flash || 0) * 4), lowFx: lowFx(), arena: { cx: C.x, cy: C.y, r: C.r } }; }
+    return { x: C.x, y: C.y - C.r - gy, form: f, pose: P.name, t: P.t, u: P.u, aim: P.aim, glow: cl(P.glow + (S.doom && !S.doom.done ? 0.6 : 0) + (S.eot && !S.eot.done ? 1 : 0), 0, 2), hp: cl(m.hp / m.maxhp), hit: cl((m.flash || 0) * 4), lowFx: lowFx(), arena: { cx: C.x, cy: C.y, r: C.r }, marks: judgMarks() }; }
+  /* (merge) the model's four great tentacles strike the locked Tentacle Judgment circles */
+  function judgMarks() { const L = []; for (const A of S.acts) if (A.kind === 'judg' && !A.dead) for (const M of A.marks) if (M.x != null && !M.hit && L.length < 4) L.push({ x: M.x, y: M.y }); return L.length ? L : undefined; }
   function drawBody(c) { if (!S) return; drawAny(c, S.X, poseP()); }
   // the GPU model in one pass when it is ready (R13_CTHU_GL.draw: true), else the plain picture
   function drawAny(c, X, P) { const G = GL(); let ok = false; if (G && typeof G.draw === 'function') { try { ok = !!G.draw(c, { X, sx: X.sx, sy: X.sy, T: X.Tz() }, P); } catch (e) { ok = false; } } if (!ok) drawCthulhu(c, X, P); }
