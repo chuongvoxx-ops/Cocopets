@@ -100,7 +100,7 @@ var R13_LOVE_SCENE = (() => {
 
   /* ---- the Heart Orchid (its heart at the origin, lying open on the lagoon): a back whorl of white petals in layers, two broad blush
      petals, three sepals, the fuchsia lip with its callus and the white column; its leaves and two lily pads on the water ---- */
-  const OR_R = 6.1;
+  const OR_R = ((typeof R13_LOVE !== 'undefined' && R13_LOVE && R13_LOVE.LOVE && R13_LOVE.LOVE.orchidR) || 5.6) + 0.5, OR_K = OR_R / 6.1;   // (v579) sized from the walkable disc (7.5 since Xoth)
   function orchidMesh(q) { const B = GLM.builder(q), R = OR_R, nu = N(q, 24, 8), nv = N(q, 11, 5);
     const petalZ = (lift, cup, ruf) => (u, s, h) => lift * u * u + cup * s * s * h * (0.3 + 0.7 * u) + ruf * Math.sin(s * 6.5 + u * 9) * u * u * Math.abs(s * s * s) - 0.12 * (1 - Math.abs(s)) * h * u;
     // the lily pads and the orchid's own leaves on the water (under it all)
@@ -277,7 +277,7 @@ var R13_LOVE_SCENE = (() => {
   const flatPetal = (g, a, L, w, c0, c1, vein) => { g.save(); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(L * 0.25, -w, L * 0.95, -w * 0.95, L, 0); g.bezierCurveTo(L * 0.95, w * 0.95, L * 0.25, w, 0, 0);
     const gr = g.createLinearGradient(0, 0, L, 0); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(190,80,130,.35)'; g.lineWidth = 0.04; g.stroke();
     g.strokeStyle = vein; g.lineWidth = 0.025; for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(L * 0.08, 0); g.quadraticCurveTo(L * 0.5, i * w * 0.24, L * 0.9, i * w * 0.16); g.stroke(); } g.restore(); };
-  FLAT.orchid = s => flatPic(14.6, 15.6, 7.3, 7.3, Math.min(s, 100), g => { const R = OR_R;
+  FLAT.orchid = s => flatPic(14.6 * OR_K, 15.6 * OR_K, 7.3 * OR_K, 7.3 * OR_K, Math.min(s, 100), g => { const R = OR_R;
     for (let i = 0; i < 12; i++) flatPetal(g, -PI / 2 + i * TAU / 12, R * (i % 2 ? 1.08 : 1.04), R * 0.33, '#FFE8F0', '#FFF8F4', 'rgba(240,160,190,.25)');
     flatPetal(g, -PI / 2, R * 0.92, R * 0.24, '#F07AAE', '#FFC8DE', 'rgba(220,70,140,.35)'); for (const sd of [-1, 1]) flatPetal(g, PI / 2 + sd * 0.62, R * 0.9, R * 0.23, '#F07AAE', '#FFC8DE', 'rgba(220,70,140,.35)');
     for (const sd of [-1, 1]) flatPetal(g, sd < 0 ? PI + 0.22 : -0.22, R * 1.02, R * 0.46, '#F07AAE', '#FFD0E2', 'rgba(220,70,140,.35)');
