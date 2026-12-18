@@ -557,6 +557,97 @@ void main() {
     col += emi * (1.0 - dead * 0.9) + vec3(1.0, 0.98, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
   /*</BM-BAS-MAT>*/
+  /*<RL-LOVE-MAT ids 1760..1779 (v574 RL: 20zzm6-r13-love-gl.js, Rift 13's Love brood baked into sprite frames once). A standalone block (it always returns; separate ifs). Passes carry the rainforest's honey sunlight key in uAmb (from the upper left, uLK) and the lagoon's turquoise bounce and rim in uRim.
+     Sheets (1760: leaves, petals, membranes) carry their own coordinates: vA.y the place along the sheet from its root 0 .. its tip 1, vA.z across it 0..1 (0.5 its midline); drawn from both sides, the sun shining through them (a thru term, strongest when the key is behind the sheet).
+     1760 sheets: .0 a leaf blade (the fae's rigid wings and leaf hair: jade, a pale midrib and side veins, light through it, a wet clear coat with dew beads), .1 a white moth-orchid petal (a pink blush toward the root, fine radiating veins, fuchsia freckles, a crystalline sparkle), .2 a blush petal (the fae's skirt, the stag's blush blossoms), .3 the drake's membrane (emerald, glass-thin, fine wrinkles, an iridescent sheen; vA.y the span, vA.z the chord), .4 the orchid's lip (fuchsia, a gold callus at the root; uGlow its heart lit)
+     1761 skins: .0 the fae's green body (smooth plant skin, faint leaf veins), .1 the mantis's pale green chitin (satin, fine bands, a blush), .2 the drake's emerald scales (cells, iridescent, glossy, a pale jade belly), .3 the stag's pale hide (short fur, faint fawn dapples, a cream belly, a soft sheen), .4 pale skin (the fae's face and hands)
+     1762 .0 moss (soft and fuzzy: clumps, fibres, a velvet sheen, light through the tips, a ragged silhouette), .1 antler (pale bone, grooves), .2 the lance's wood (grain along it), .3 hooves (dark glossy horn), .4 a thorn (the builder's aux: root 1 .. tip 0, green into ivory into a crimson point)
+     1763 lights and glass: .0 the drake's clear amber throat (glass full of glowing honey, its own alpha; uGlow), .1 a dark glossy eye, .2 the red vine (glossy; uGlow its light), .3 the mantis's compound eye (pale green facets, a dark pseudopupil looking at you), .4 an emissive core (uKind 0 fuchsia, 1 honey; uGlow)
+     uGlow2 a white flash, uFx a death's drain of colour, uWear the part's seed>*/
+  if (id >= 1760 && id <= 1779) {
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5);
+    float ndv0 = max(0.0, dot(n, uV)), hm = dot(n, uUP), sd = uWear * 17.0, gl = clamp(uGlow, 0.0, 3.0), dead = clamp(uFx, 0.0, 1.0), frs0 = pow(1.0 - ndv0, 2.0), eg = clamp(edge, 0.0, 1.0);
+    float w1 = vn(L.xy * 3.1 + L.z * 1.9 + sd), w2 = vn(L.yz * 8.0 + L.x * 4.0 + sd * 0.7), w3 = vn(L.xz * 21.0 + L.y * 13.0 + sd);
+    vec3 hq0 = normalize(uLK + uV); float ndl0 = dot(n, uLK), nh0 = max(0.0, dot(n, hq0));
+    vec3 skyC = mix(uRim * 0.4 + uAmb * 0.08, uAmb * 0.34 + vec3(0.1, 0.16, 0.08), 0.5 + 0.5 * hm);
+    if (id == 1763) { vec3 c = vec3(0.0); float al = 1.0;
+      if (sk == 0) { float fr = pow(1.0 - ndv0, 2.2), sw = vn(L.xy * 7.0 + L.z * 5.0 + sd), bub = 1.0 - smoothstep(0.03, 0.07, lbC(L.xz * 26.0 + L.y * 11.0 + sd).x);
+        vec3 honey = mix(vec3(0.85, 0.3, 0.02), vec3(1.25, 0.86, 0.32), pow(ndv0, 1.6) * (0.6 + 0.4 * sw));
+        c = honey * (0.4 + 0.42 * gl) * (0.75 + 0.35 * sw) + vec3(1.3, 1.05, 0.6) * bub * 0.35 * ndv0;
+        c += uAmb * pow(nh0, 110.0) * 3.2 + uAmb * 0.9 * smoothstep(0.9, 0.98, dot(2.0 * dot(n, uV) * n - uV, uLS)) + uRim * fr * 0.55 + uAmb * fr * 0.2;
+        al = clamp(0.5 + 0.45 * fr + 0.12 * gl, 0.0, 1.0); }
+      if (sk == 1) { c = mix(vec3(0.02, 0.012, 0.01), vec3(0.22, 0.06, 0.05), pow(ndv0, 3.0) * 0.6) * (skyC + uAmb * 0.2) + uAmb * pow(nh0, 140.0) * 3.5 + uRim * pow(1.0 - ndv0, 3.0) * 0.4; }
+      if (sk == 2) { float ndl = max(0.0, ndl0); vec3 a = vec3(0.62, 0.03, 0.09) * (0.75 + 0.35 * w2);
+        c = a * (ndl * uAmb + skyC) + uAmb * pow(nh0, 60.0) * 1.4 + uRim * pow(1.0 - ndv0, 2.5) * 0.35 + vec3(1.0, 0.16, 0.32) * gl * (0.55 + 0.45 * pow(ndv0, 1.5)); }
+      if (sk == 3) { vec2 cf = lbC(L.xy * 60.0 + L.z * 37.0 + sd); float fac = smoothstep(0.0, 0.25, cf.y - cf.x), ndl = max(0.0, (ndl0 + 0.3) / 1.3);
+        vec3 a = mix(vec3(0.5, 0.72, 0.42), vec3(0.86, 0.96, 0.72), fac * 0.6 + w1 * 0.4); a = mix(a, vec3(0.04, 0.07, 0.04), smoothstep(0.86, 0.97, ndv0));
+        c = a * (ndl * uAmb + skyC) + uAmb * pow(nh0, 70.0) * 1.6 * fac + uRim * pow(1.0 - ndv0, 2.5) * 0.3; }
+      if (sk == 4) { vec3 k = uKind < 0.5 ? vec3(1.0, 0.24, 0.66) : vec3(1.0, 0.72, 0.28); c = k * (0.55 + 0.6 * gl) + vec3(1.0, 0.95, 0.9) * pow(ndv0, 3.0) * (0.25 + 0.4 * gl); }
+      c *= 1.0 - dead * 0.85; c += vec3(1.0, 0.96, 0.95) * clamp(uGlow2, 0.0, 1.0) * 0.5;
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, al * uAlpha); return; }
+    vec3 a = vec3(0.5), emi = vec3(0.0), thru = vec3(0.0), shC = vec3(1.0); float rg = 0.5, cvv = 0.0, cc = 0.0, mt = 0.0, sheen = 0.0, wmx = 0.5, occ = 1.0, rimK = 1.0;
+    if (id == 1760) { float u = eg, v = clamp(ao, 0.0, 1.0), av = abs(v - 0.5) * 2.0;
+      if (sk == 0) { float mid = 1.0 - smoothstep(0.0, 0.07, av), lat = (1.0 - smoothstep(0.0, 0.16, abs(fract(u * 7.0 - av * 1.7 + sd) - 0.5) * 2.0)) * smoothstep(0.05, 0.16, av) * (1.0 - smoothstep(0.8, 0.98, av));
+        vec2 ce = lbC(vec2(u * 22.0, v * 9.0) + sd); float net = 1.0 - smoothstep(0.0, 0.06, ce.y - ce.x), mar = smoothstep(0.82, 1.0, av), vein = max(mid, lat * 0.8);
+        a = mix(vec3(0.1, 0.36, 0.12), vec3(0.28, 0.6, 0.2), clamp(w1 * 0.5 + u * 0.35 + av * 0.2, 0.0, 1.0)); a = mix(a, vec3(0.52, 0.72, 0.28), mar * 0.6); a = mix(a, vec3(0.62, 0.84, 0.4), vein * 0.75); a *= 1.0 - net * 0.12;
+        vec2 cb = lbC(vec2(u * 8.0, v * 4.0) + sd * 1.7); float bead = (1.0 - smoothstep(0.07, 0.11, cb.x)) * step(0.62, hs(floor(vec2(u * 8.0, v * 4.0) + sd * 1.7)));
+        thru = mix(vec3(0.26, 0.66, 0.14), vec3(0.75, 0.9, 0.32), vein * 0.8 + mar * 0.3) * 0.62 * (1.0 - net * 0.25); rg = 0.3 - bead * 0.2; cc = 0.85 + bead * 1.5; cvv = net * 0.12;
+        emi += uAmb * bead * (1.0 - smoothstep(0.0, 0.05, cb.x)) * 0.55; }
+      if (sk == 1) { float ang = (v - 0.5) / (u + 0.12), vein = 0.5 + 0.5 * cos(ang * 26.0 + w2 * 1.5), blu = 1.0 - smoothstep(0.0, 0.72, u);
+        vec2 cf = lbC(vec2(u * 16.0, v * 9.0) + sd); float fr2 = (1.0 - smoothstep(0.06, 0.16, cf.x)) * (1.0 - smoothstep(0.15, 0.42, u)) * smoothstep(0.1, 0.3, av + 0.2);
+        a = mix(vec3(0.93, 0.94, 1.0), vec3(1.0, 0.66, 0.84), blu * 0.85); a = mix(a, vec3(0.93, 0.6, 0.78), vein * 0.14 * (1.0 - u * 0.6)); a = mix(a, vec3(0.78, 0.1, 0.42), fr2 * 0.85); a = mix(a, vec3(1.0), smoothstep(0.75, 1.0, u) * 0.25);
+        thru = mix(vec3(1.0, 0.82, 0.88), vec3(1.0, 0.55, 0.72), blu) * 0.46; rg = 0.5; sheen = 0.22; shC = vec3(1.0, 0.92, 0.96); wmx = 0.65;
+        emi += uAmb * 0.3 * smoothstep(0.94, 1.0, hs(floor(L.xy * 70.0 + L.z * 51.0 + sd))) * max(0.0, ndl0); }
+      if (sk == 2) { float ang = (v - 0.5) / (u + 0.12), vein = 0.5 + 0.5 * cos(ang * 22.0 + w2 * 1.5);
+        a = mix(vec3(0.95, 0.42, 0.64), vec3(1.0, 0.76, 0.86), smoothstep(0.0, 0.9, u)); a = mix(a, vec3(0.86, 0.3, 0.55), vein * 0.16); a = mix(a, vec3(1.0, 0.92, 0.95), smoothstep(0.8, 1.0, u) * 0.35);
+        thru = vec3(1.0, 0.5, 0.68) * 0.5; rg = 0.48; sheen = 0.25; shC = vec3(1.0, 0.85, 0.92); wmx = 0.65; }
+      if (sk == 3) { float wr = 0.5 + 0.5 * sin(v * 70.0 + w2 * 4.0 + u * 6.0), rimB = smoothstep(0.9, 1.0, u);
+        a = mix(vec3(0.04, 0.3, 0.2), vec3(0.16, 0.56, 0.4), clamp(u * 0.7 + w1 * 0.3, 0.0, 1.0)) * (0.9 + 0.1 * wr); a = mix(a, vec3(0.02, 0.16, 0.1), rimB * 0.7);
+        thru = mix(vec3(0.16, 0.78, 0.5), vec3(0.5, 0.95, 0.6), u * 0.5) * 0.55 * (1.0 - rimB * 0.6); rg = 0.26; cc = 0.6; cvv = (1.0 - wr) * 0.08;
+        emi += (0.5 + 0.5 * cos(6.283 * (ndv0 * 1.4 + u * 0.3 + vec3(0.0, 0.33, 0.67)))) * frs0 * 0.3 * uAmb; }
+      if (sk == 4) { float cal = (1.0 - smoothstep(0.18, 0.4, u)) * (1.0 - smoothstep(0.3, 0.6, av)), dot2 = (1.0 - smoothstep(0.05, 0.12, lbC(vec2(u * 18.0, v * 10.0) + sd).x)) * cal;
+        a = mix(vec3(0.62, 0.04, 0.32), vec3(0.98, 0.26, 0.6), clamp(w1 * 0.5 + u * 0.5, 0.0, 1.0)); a = mix(a, vec3(1.0, 0.78, 0.2), cal * 0.85); a = mix(a, vec3(0.7, 0.05, 0.1), dot2 * 0.8);
+        thru = vec3(1.0, 0.22, 0.55) * 0.5; rg = 0.36; sheen = 0.3; shC = vec3(1.0, 0.6, 0.85); cc = 0.4; emi += vec3(1.0, 0.18, 0.62) * gl * 0.55 * (0.45 + 0.55 * (1.0 - u)); } }
+    if (id == 1761) { occ = clamp(ao, 0.0, 1.0) * 0.35 + 0.65;
+      if (sk == 0) { vec2 c1 = lbC(L.xz * 9.0 + L.y * 4.0 + sd); float ln = 1.0 - smoothstep(0.0, 0.05, c1.y - c1.x);
+        a = mix(vec3(0.12, 0.38, 0.15), vec3(0.36, 0.68, 0.28), clamp(w1 * 0.55 + 0.45 * (hm * 0.5 + 0.5), 0.0, 1.0)); a = mix(a, vec3(0.55, 0.8, 0.38), ln * 0.35); rg = 0.34; cc = 0.55; thru = vec3(0.3, 0.7, 0.2) * 0.16; sheen = 0.08; }
+      if (sk == 1) { float bd = smoothstep(0.75, 0.95, fract(L.x * 9.0 + w2 * 0.3));
+        a = mix(vec3(0.6, 0.76, 0.48), vec3(0.86, 0.94, 0.74), clamp(w1 * 0.6 + 0.3, 0.0, 1.0)); a = mix(a, vec3(0.97, 0.82, 0.88), smoothstep(0.55, 0.9, w2) * 0.45); a *= 1.0 - bd * 0.08; rg = 0.42; cc = 0.55; thru = vec3(0.6, 0.85, 0.4) * 0.16; sheen = 0.12; }
+      if (sk == 2) { vec2 q = vec2(L.x * 15.0, (L.y + L.z * 0.7) * 15.0) + sd; vec2 c1 = lbC(q); float sc = smoothstep(0.0, 0.28, c1.y - c1.x), bel = smoothstep(0.1, -0.5, NL.z);
+        a = mix(vec3(0.015, 0.17, 0.09), vec3(0.08, 0.52, 0.28), sc * (0.7 + 0.3 * w1)); a = mix(a, vec3(0.5, 0.74, 0.42), bel * 0.75); a = mix(a, vec3(0.62, 0.62, 0.2), smoothstep(0.7, 0.95, w2) * 0.25 * (1.0 - bel));
+        rg = 0.24 - 0.08 * sc; cc = 0.9; cvv = (1.0 - sc) * 0.28; emi += (0.5 + 0.5 * cos(6.283 * (ndv0 * 1.2 + w1 * 0.4 + vec3(0.1, 0.42, 0.75)))) * frs0 * 0.22 * uAmb * (1.0 - bel); }
+      if (sk == 3) { float fib = vn(vec2(L.x * 70.0 + L.z * 23.0 + sd, L.y * 70.0 + L.z * 51.0)), bel = smoothstep(0.0, -0.6, NL.z); vec2 cd = lbC(L.xz * 5.0 + L.y * 2.0 + sd); float spot = (1.0 - smoothstep(0.1, 0.2, cd.x)) * smoothstep(-0.1, 0.4, NL.z) * smoothstep(0.35, 0.65, w2);
+        a = mix(vec3(0.82, 0.76, 0.66), vec3(0.97, 0.94, 0.88), clamp(w1 * 0.4 + 0.35, 0.0, 1.0)); a = mix(a, vec3(1.0, 0.98, 0.95), bel * 0.6 + spot * 0.5); a *= 0.95 + 0.08 * fib;
+        rg = 0.72; sheen = 0.32; shC = vec3(1.0, 0.95, 0.85); wmx = 0.65; thru = vec3(1.0, 0.7, 0.6) * 0.05; cvv = (1.0 - fib) * 0.08; }
+      if (sk == 4) { a = mix(vec3(0.82, 0.9, 0.74), vec3(0.96, 0.97, 0.86), w1 * 0.6 + 0.2); rg = 0.45; thru = vec3(1.0, 0.8, 0.6) * 0.14; sheen = 0.12; wmx = 0.6; } }
+    if (id == 1762) { occ = clamp(ao, 0.0, 1.0) * 0.35 + 0.65;
+      if (sk == 0) { float fib = vn(L.xy * 64.0 + L.z * 41.0 + sd), fib2 = vn(L.yz * 29.0 + L.x * 23.0), clump = vn(L.xz * 8.0 + L.y * 6.0 + sd);
+        if (ndv0 < 0.3 && fib < (0.3 - ndv0) * 2.6) discard;
+        a = mix(vec3(0.08, 0.2, 0.04), vec3(0.36, 0.56, 0.12), clamp(clump * 0.6 + fib * 0.4, 0.0, 1.0)); a = mix(a, vec3(0.66, 0.78, 0.26), smoothstep(0.62, 0.92, fib2) * 0.5); a = mix(a, vec3(0.5, 0.22, 0.12), smoothstep(0.93, 0.99, hs(floor(L.xy * 40.0 + L.z * 33.0))) * 0.6);
+        rg = 0.95; wmx = 0.85; sheen = 0.62; shC = vec3(0.8, 0.98, 0.45); thru = vec3(0.32, 0.58, 0.1) * 0.22; cvv = (1.0 - clump) * 0.35 + (1.0 - fib) * 0.12; rimK = 1.4; }
+      if (sk == 1) { float gr = vn(vec2(L.x * 9.0 + L.y * 9.0, L.z * 34.0) + sd);
+        a = mix(vec3(0.6, 0.53, 0.42), vec3(0.92, 0.87, 0.76), clamp(w1 * 0.4 + 0.35 + eg * 0.3, 0.0, 1.0)) * (0.86 + 0.2 * gr); rg = 0.48; cc = 0.2; cvv = (1.0 - gr) * 0.12; sheen = 0.06; }
+      if (sk == 2) { float gr = vn(vec2(L.x * 2.6 + sd, (L.y + L.z) * 70.0)), kn = smoothstep(0.75, 0.9, vn(vec2(L.x * 6.0, sd)));
+        a = mix(vec3(0.2, 0.12, 0.06), vec3(0.44, 0.29, 0.15), gr * 0.7 + w1 * 0.3); a = mix(a, vec3(0.3, 0.42, 0.16), kn * 0.5); rg = 0.5; cc = 0.35; cvv = (1.0 - gr) * 0.1; }
+      if (sk == 3) { a = mix(vec3(0.06, 0.045, 0.035), vec3(0.22, 0.17, 0.12), w1); rg = 0.24; cc = 1.0; }
+      if (sk == 4) { float rt = clamp(ao, 0.0, 1.0); occ = 1.0; a = mix(vec3(0.42, 0.05, 0.07), vec3(0.94, 0.88, 0.72), smoothstep(0.0, 0.4, rt)); a = mix(a, vec3(0.28, 0.42, 0.14), smoothstep(0.6, 0.95, rt)); rg = 0.26 + 0.1 * rt; cc = 0.9; thru = vec3(1.0, 0.7, 0.4) * 0.06; } }
+    float ndl = max(0.0, ndl0), wrap = max(0.0, (ndl0 + 0.5) / 1.5);
+    vec3 key = uAmb, ambC = skyC * occ;
+    float pw2 = 2.0 / (rg * rg + 0.004), spec = pow(nh0, pw2) * (pw2 + 2.0) / 8.0 * ndl, frs = pow(1.0 - ndv0, 5.0);
+    vec3 rr2 = 2.0 * dot(n, uV) * n - uV; float ru = dot(rr2, uUP);
+    vec3 envC = ru > 0.0 ? mix(uAmb * 0.32 + vec3(0.04, 0.08, 0.03), uAmb * 0.55 + vec3(0.1, 0.18, 0.08), smoothstep(0.0, 0.7, ru)) : mix(uRim * 0.3 + uAmb * 0.08, uRim * 0.48, smoothstep(0.0, -0.5, ru));
+    envC += uAmb * 1.3 * smoothstep(0.86, 0.97, dot(rr2, uLS)) / (1.0 + rg * 5.0);
+    vec3 F0 = mix(vec3(0.04), a, mt), Fr = F0 + (vec3(1.0) - F0) * frs * (1.0 - rg * 0.7);
+    vec3 col = a * (1.0 - mt) * (mix(ndl, wrap, wmx) * key + ambC) + (spec * key * 0.9 + envC * occ / (1.0 + rg * 3.0)) * Fr;
+    if (cc > 0.0) col += cc * (pow(nh0, 180.0) * 3.0 * ndl * key + 0.22 * frs * envC) * occ;
+    col += thru * (0.3 + 0.7 * max(0.0, -ndl0)) * uAmb;
+    col += sheen * frs0 * shC * (key * wrap + ambC) * 0.9;
+    col += pow(1.0 - ndv0, 2.6) * max(0.0, dot(n, uLR) + 0.3) * uRim * 0.5 * rimK * occ;
+    col *= 1.0 - min(0.8, cvv * 0.5);
+    if (dead > 0.0) { float lum = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, vec3(lum) * vec3(0.8, 0.78, 0.74), dead * 0.75); }
+    col += emi * (1.0 - dead * 0.9) + vec3(1.0, 0.96, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * frs0);
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
+  /*</RL-LOVE-MAT>*/
   /*<XM-CATH-MAT ids 1550..1569 (v484 XM: 20zzk5-cath-brood-gl.js, Rift 12's brood baked into sprite frames once). A standalone block (not in the else-if chain: SwiftShader mis-shades deep chains); it always returns; separate ifs inside. Its passes carry the land's key light in uAmb and its rim in uRim. Patterns from the surface's own coordinates (vL, the face picked by vNL); the occluder spheres (uOcc) give occlusion and soft key shadows between parts. 1550 porcelain and gold: .0 glazed ivory porcelain, kintsugi-cracked (a net of fine gold seams, metal, over faint hair crazing and a marbled cream body; vA.y 1 = a broken edge, raw bisque; uGlow mint light on its rim; uKind 2: a capsule's segment, its pattern round its own axis), .1 the inside of a shell (paler, satin, no gold seams to speak of; uGlow the light inside it: mint, uKind 1 gold), .2 gold filigree (raised, bright), .3 polished gold (thin legs, finials), .4 brass (joints, hinges, claws: warmer, darker, brushed); 1551 black: .0 a glossy black teardrop (mirror lacquer; uGlow mint light in its heart), .1 black lacquer (limbs: plum-black, a clear coat, gold wear on the edges vA.y), .2 a faceted dark ring (each facet's rim vA.y brighter; uGlow mint in the facets' edges), .3 a black star (matte, a mint rim on its bevels vA.y; uGlow), .4 a dark interior (uGlow light inside it: mint, uKind 1 gold); 1552 lights (unlit): .0 mint light, .1 an eye (a unit sphere looking down its +x: a mint-white iris, a slit pupil, wider with uKind 0..1), .2 a gold-lit slit (vA.y 0 its upper lip .. 1 its lower, vA.z along it 0..1), .3 light in a crack. uFx the dead look (greyed, lights out). (v485 YM) uSpill the element colourway of Rift 12's dungeons: 0 the originals (as above, unchanged), 1 LIGHT (white porcelain, rose-gold seams and filigree, rose-mauve lacquer, pink-white light), 2 DARK (black-plum lacquered shell, violet kintsugi, violet-silver metal, cold violet light), 3 THUNDER (storm-grey shell, electric gold seams and filigree, copper fittings, gunmetal limbs, yellow-white light); XMEL(original, light, dark, thunder) picks>*/
   if (id >= 1550 && id <= 1569) {   /* ---- (v484 XM) the Cathedral's brood */
     int sk = int((vA.x - float(id)) * 10.0 + 0.5);
