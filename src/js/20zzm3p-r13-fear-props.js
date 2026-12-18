@@ -601,14 +601,16 @@ var R13_FEAR_PROPS = (() => {
   const ATL = []; let ATI = 0;
   function atlas(w, h) { let A = ATL[ATI]; if (!A) { A = ATL[ATI] = { cv: mkc(8, 8), gen: 0 }; } ATI = (ATI + 1) % 6; A.gen++; if (A.cv.width < w || A.cv.height < h) { A.cv.width = Math.max(A.cv.width, Math.ceil(w)); A.cv.height = Math.max(A.cv.height, Math.ceil(h)); } const g = A.cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, A.cv.width, A.cv.height); return A; }
   const R = Math.random, rr = (a, b) => a + (b - a) * R();
+  // (a picture's coverage, 24 x 24, read once from a tiny copy: which cells of a cut hold anything)
+  function maskOf(p) { if (p.mask) return p.mask; const N = 24, m = new Uint8Array(N * N); try { const cv = mkc(N, N), g = cv.getContext('2d'); g.drawImage(p.cv, 0, 0, N, N); const d = g.getImageData(0, 0, N, N).data; for (let i = 0; i < N * N; i++) m[i] = d[i * 4 + 3] > 40 ? 1 : 0; } catch (e) { m.fill(1); } return (p.mask = m); }
   /* the shatter on a surface other than the floor: the picture cut into a jittered grid of pieces (one atlas) that burst out and fall onto that surface */
   function localShatter(I, p, sq) { const T = TYPES[I.t], s = Math.min(p.s, 64), k = s / p.s, W = Math.ceil(p.cv.width * k), H = Math.ceil(p.cv.height * k * (sq ? sq[1] : 1)), A = atlas(W + 4, H + 4), g = A.cv.getContext('2d');
     g.save(); if (I.fl) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(p.cv, 0, 0, W, H); g.restore();
     const ax = (I.fl ? p.cv.width - p.an.foot[0] : p.an.foot[0]) * k, ay = p.an.foot[1] * k * (sq ? sq[1] : 1);
     const nx = cl(Math.round(W / s * 2.2), 2, 5), ny = cl(Math.round(H / s * 2.2), 2, 6), cw = W / nx, ch = H / ny, lf = lowFx(); let n = 0;
-    const img = (() => { try { return g.getImageData(0, 0, W, H).data; } catch (e) { return null; } })();
+    const MK = maskOf(p), MN = 24;
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { if (lf && (i + j) % 2) continue; const x0 = i * cw, y0 = j * ch;
-      if (img) { let op = 0; for (let yy = 0; yy < 4; yy++) for (let xx = 0; xx < 4; xx++) { const px = Math.floor(x0 + (xx + 0.5) * cw / 4), py = Math.floor(y0 + (yy + 0.5) * ch / 4); if (img[(py * W + px) * 4 + 3] > 60) op++; } if (op < 3) continue; }
+      { let op = 0; for (let yy = 0; yy < 4; yy++) for (let xx = 0; xx < 4; xx++) { let mx = Math.floor((x0 + (xx + 0.5) * cw / 4) / W * MN); const my = Math.floor((y0 + (yy + 0.5) * ch / 4) / H * MN); if (I.fl) mx = MN - 1 - mx; op += MK[my * MN + mx]; } if (op < 3) continue; }
       const P = take(SH); if (!P) break; const lx = (x0 + cw / 2 - ax) / s, lz = (ay - (y0 + ch / 2)) / s, ux = lx, uz = lz - T.ext[1] * 0.45, L = Math.hypot(ux, uz) || 1, v = rr(1.2, 2.6);
       Object.assign(P, { on: true, I, A, gen: A.gen, sx: x0, sy: y0, sw: cw, sh: ch, tpp: 1 / s, x: lx, y: rr(-0.05, 0.08), z: Math.max(0, lz), vx: ux / L * v + rr(-0.5, 0.5), vy: rr(-0.4, 0.9), vz: Math.max(0.5, uz / L * v * 0.6 + rr(1.2, 2.6)), ang: 0, va: rr(-6, 6), life: 0, max: rr(1.2, 1.7), land: 0, sink: 0 }); n++; }
     STATS.shards += n; return n; }
