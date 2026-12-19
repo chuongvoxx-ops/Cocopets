@@ -70,7 +70,7 @@ const R13_CTHU = (() => {
     dmg: { claw: 0.25, judg: 0.2, tide: 0.225, call: 0.25, cross: 0.225, mosaic: 0.2, orb: 0.1, laser: 0.14 },   // (R13 CT3: an abyssal orb, a death ray's touch (its i-frames between))
     idle: [null, 2.2, 2.0, 2.6, 2.6, 1.8, 1.8, 1.5, 1.5, 1.8],
     tellK: [null, 1.0, 0.95, 0.95, 1.0, 0.92, 0.9, 0.86, 0.86, 0.86],
-    speed: 3.0, react: 0.3, margin: 0.45,   // the route check: a conservative pet speed (tiles/s; the pet walks 4.3), a reaction time, a safety margin
+    speed: 3.0, react: 0.3, margin: 0.45, planMs: 14,   // (R13 CT3: a wave's or a ray's route checks stop after this many ms in one frame: the turn falls to an ordinary attack)   // the route check: a conservative pet speed (tiles/s; the pet walks 4.3), a reaction time, a safety margin
     claw: { w: 2.6, gap: 2.4, tell: 1.7 },
     judg: { n: [null, 4, 4, 5, 4, 5, 5, 6, 6, 5], r: 1.35, first: 0.5, every: 0.52, strike: 0.95 },
     tide: { tell: 1.55, v: 7.0, th: 1.6, gw: 3.4 },
@@ -232,7 +232,8 @@ const R13_CTHU = (() => {
     const me = X.me, g = X.g, A = AR, C = { x: A.cx, y: A.cy, r: A.R }, arr = ARRIVE && Date.now() - ARRIVE < 600000; ARRIVE = 0;
     const L = { x: C.x, y: C.y + C.r * 0.5 };
     me.x = L.x; me.y = L.y; me.vx = me.vy = 0;
-    const T0 = { t: 0, arr: arr ? { t: 0, landed: false } : null, fade: arr && calm() ? 0 : arr ? 1 : 0, uncurl: 0, said: 0, began: false, won: false };
+    const T0 = { t: 0, arr: arr ? { t: 0, landed: false } : null, fade: arr && calm() ? 0 : arr ? 1 : 0, uncurl: 0, said: 0, began: false, won: false, props: null };
+    { const F = typeof R13_CTHU_FX !== 'undefined' ? R13_CTHU_FX : null; if (F) T0.props = F.propsFor(C); }   // (R13 CT3: the drowned obelisks round the rim)
     ST0 = T0; BK_X = X;
     if (T0.arr) { me.z = 10; g.roll.a = calm() ? 0 : PI; g.cineT = Math.max(g.cineT || 0, 0.2); me.inv = 3; }
     // the seal at the centre: standing on it a moment begins the fight (the player starts it)
@@ -275,6 +276,7 @@ const R13_CTHU = (() => {
   /* the platform's own marks: the twelve gold seal lines and rings of the old dais, its glass rim with the three doors seen beneath it,
      the seal at the centre (lit until the fight begins) */
   function drawArenaGround(c, X, C, T0) { const T = X.Tz(), Xc = X.sx(C.x), Yc = X.sy(C.y), R = C.r * T, t = (T0 && T0.t) || 0;
+    if (T0 && T0.props && typeof R13_CTHU_FX !== 'undefined') R13_CTHU_FX.drawProps(c, X, T0.props, t);
     c.lineCap = 'round';
     for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + PI / 12; c.strokeStyle = hexA(COL.gold, 0.6); c.lineWidth = Math.max(1.5, T * 0.09); c.beginPath(); c.moveTo(Xc + Math.cos(a) * T * 3.2, Yc + Math.sin(a) * T * 3.2); c.lineTo(Xc + Math.cos(a) * (R - T * 1.4), Yc + Math.sin(a) * (R - T * 1.4)); c.stroke(); }
     for (const [rr, w] of [[3.0, 0.08], [7.4, 0.05], [C.r - 1.4, 0.1]]) { c.strokeStyle = hexA(COL.gold, 0.55); c.lineWidth = Math.max(1, T * w); c.beginPath(); c.arc(Xc, Yc, T * rr, 0, TAU); c.stroke(); }
@@ -320,7 +322,7 @@ const R13_CTHU = (() => {
       for (let iy = 0; iy < n; iy++) for (let ix = 0; ix < n; ix++) { const x = -C.r + ix * sp, y = -C.r + iy * sp, d = Math.hypot(x, y); if (d < C.r - 0.8 && !(y < -C.r + 3.2 && Math.abs(x) < 3)) { idx[iy * n + ix] = pts.length; pts.push({ x: C.x + x, y: C.y + y, ix, iy }); } }
       S.grid = { s: sp, n, idx, pts }; }
     // (R13 CT3) the fine grid of the time-stepped route check, the drowned obelisks round the rim, the pools emptied
-    { const F = FXM(); if (F) { S.fg = F.grid(C, 0.5, (x, y) => y < -C.r + 3.2 && Math.abs(x) < 3); S.props = F.propsFor(C); F.reset(); } }
+    { const F = FXM(); if (F) { S.fg = F.grid(C, 0.5, (x, y) => y < -C.r + 3.2 && Math.abs(x) < 3); S.props = (ST0 && ST0.props) || F.propsFor(C); for (const p of S.props) p.broken = false; F.reset(); } }
     hook(S.mod);
     g.cineT = Math.max(g.cineT || 0, 0.1); sfx(X, 'hum'); try { X.shake(calm() ? 0 : 4, 1.0); } catch (e) {}
     try { const ST = X.ST && X.ST(); if (ST && ST.hp) { me.hp = Math.max(me.hp, ST.hp); } } catch (e) {}
@@ -420,6 +422,8 @@ const R13_CTHU = (() => {
     if (me.dead) { if (S.acts.length || S.orbW || S.las) abortActs(); S.idleT = Math.max(S.idleT, 1.6); return; }
     for (let i = S.acts.length - 1; i >= 0; i--) { const A = S.acts[i]; A.t += da; if (actTick(A, da)) S.acts.splice(i, 1); }
     { const c0 = nowMs(); if (S.orbW) orbTick(da); if (S.las) lasTick(da); costAdd('upd', nowMs() - c0); }
+    // (a shattered obelisk rises again out of the sea after a while, never while a ray burns)
+    if (!S.las) for (const p of S.props) { if (p.broken && S.bt - p.brokeT > 20) { p.broken = false; p.rise = 0; } if (p.rise != null && p.rise < 1) p.rise = Math.min(1, p.rise + dt / 1.6); }
     const excBusy = S.exc && (!S.exc.done || S.exc.stun > 0), busy = S.cine || (S.dw && !S.dw.done) || excBusy || S.trans || (S.fv && !S.fv.done) || S.stag || (S.voices && S.voices.allDead) || S.orbW || S.las;
     if (!S.acts.length && !S.noAI && !busy) { S.idleT -= da; if (S.idleT <= 0) nextAttack(); }
     // the pose: the major attack's, else the state's
@@ -567,7 +571,7 @@ const R13_CTHU = (() => {
   const simOf = (hz, keep) => FXM().routeSim(S.fg, hz, { start: { x: S.me.x, y: S.me.y }, speed: TUNE.speed, react: TUNE.react, keep: !!keep });
   /* a wave drawn up and checked (o.pattern forces one; o.hz extra hazards; o.t0 its start from now) */
   function planOrbs(o) { o = o || {}; const F = FXM(); if (!F || !S.fg) return null; const st = S.stat.orb, pats = F.PATTERNS.filter(p => p !== S.orbLast);
-    for (let tries = 0; tries < 8; tries++) { const pat = o.pattern || pats[Math.floor(Math.random() * pats.length)], W = F.orbWave(ctxOf(), pat, Math.random, o); st.tries++;
+    const tb = nowMs(); for (let tries = 0; tries < 8; tries++) { if (tries && !o.keep && !o.study && nowMs() - tb > TUNE.planMs) break; const pat = o.pattern || pats[Math.floor(Math.random() * pats.length)], W = F.orbWave(ctxOf(), pat, Math.random, o); st.tries++;
       if (tries >= 4) { W.orbs = W.orbs.filter((q, i) => i % 2 === 0); W.thin = true; }
       if (o.aimAtPet) return { W, r: { ok: true } };
       const r = simOf((o.hz || liveHz()).concat(F.waveHz(W, o.t0 || 0, petR())), o.keep); if (r.ok) { if (W.thin) st.thinned++; return { W, r }; } }
@@ -586,7 +590,7 @@ const R13_CTHU = (() => {
     if (t >= W.end) S.orbW = null; }
   /* a ray drawn up and checked (o.kind forces one) */
   function planLaser(o) { o = o || {}; const F = FXM(); if (!F || !S.fg) return null; const st = S.stat.laser, kinds = ['sweep', 'volley', 'grid'].filter(k => k !== S.lasLast);
-    for (let tries = 0; tries < 8; tries++) { const kind = o.kind || kinds[Math.floor(Math.random() * kinds.length)], L = F.laserGen(ctxOf(), kind, Math.random, o); st.tries++;
+    const tb = nowMs(); for (let tries = 0; tries < 8; tries++) { if (tries && !o.keep && !o.study && nowMs() - tb > TUNE.planMs) break; const kind = o.kind || kinds[Math.floor(Math.random() * kinds.length)], L = F.laserGen(ctxOf(), kind, Math.random, o); st.tries++;
       if (o.worst) return { L, r: { ok: true } };
       const r = simOf((o.hz || liveHz()).concat(F.laserHz(L, 0, petR())), o.keep); if (r.ok) return { L, r }; }
     st.skipped++; return null; }
@@ -623,8 +627,8 @@ const R13_CTHU = (() => {
     for (const k of order) { if (k === 'las' && LAS_PH[p]) { const P = planLaser(); if (P) { startLaser(P); return true; } } if (k === 'orb' && ORB_PH[p]) { const P = planOrbs(); if (P) { startOrbs(P); return true; } } }
     return false; }
   /* a ray and a wave together: the wave drawn up against the ray (its orbs leaving as the beams fire), the route proven through both */
-  function castBoth(o) { o = o || {}; const F = FXM(), PL = planLaser({ kind: o.kind }); if (!PL) return false; const L = PL.L, hz = liveHz().concat(F.laserHz(L, 0, petR()));
-    const PO = planOrbs({ hz, pattern: o.pattern, keep: o.keep, t0: Math.max(0, L.gather + L.trace - 0.9) }); if (!PO) { if (o.need) return false; startLaser(PL); return true; }
+  function castBoth(o) { o = o || {}; const F = FXM(), PL = planLaser({ kind: o.kind, study: o.study }); if (!PL) return false; const L = PL.L, hz = liveHz().concat(F.laserHz(L, 0, petR()));
+    const PO = planOrbs({ hz, pattern: o.pattern, keep: o.keep, study: o.study, t0: Math.max(0, L.gather + L.trace - 0.9) }); if (!PO) { if (o.need) return false; startLaser(PL); return true; }
     startLaser(PL); const W = startOrbs(PO); W.t = -Math.max(0, L.gather + L.trace - 0.9); S.stat.laser.combos++; S.lastSpec = 'both'; return { ok: true, L, W, route: PO.r }; }
 
   /* ================= Phase III: DOOM ================= */
@@ -985,7 +989,7 @@ const R13_CTHU = (() => {
   /* ================= (R13 CT3) drawing the waves and the rays ================= */
   const DSEG = [];
   /* the floor: the drowned obelisks, the marks (decals, shockwaves) */
-  function drawSpecGround(c) { const F = FXM(); if (!F) return; F.drawGround(c, S.X); F.drawProps(c, S.X, S.props, S.bt); }
+  function drawSpecGround(c) { const F = FXM(); if (!F) return; F.drawGround(c, S.X); if (!(ST0 && ST0.props === S.props)) F.drawProps(c, S.X, S.props, S.bt); }
   /* over everything: the telegraphs and traces, the beams, the orbs, the debris in the air */
   function drawSpecOver(c) { const F = FXM(), X = S.X, T = X.Tz(), C = S.C, t = S.bt, cm = calm(), dn = S.drawn; for (const k in dn) dn[k] = 0; if (!F) return;
     const P = (x, y, z) => [X.sx(x), X.sy(y) - (z || 0) * ZK * T];
@@ -1120,6 +1124,7 @@ const R13_CTHU = (() => {
     preload(P) { const jobs = []; try { const G = GL(); if (G && typeof G.preload === 'function') { const j = G.preload(P); if (Array.isArray(j)) jobs.push(...j); } } catch (e) {}
       try { const V = VO(); if (V && typeof V.preload === 'function') { const j = V.preload(P); if (Array.isArray(j)) jobs.push(...j); } } catch (e) {}
       jobs.push(() => { try { bakeBack(); } catch (e) {} });
+      jobs.push(() => { try { const F = FXM(); if (F && F.warm) F.warm(); } catch (e) {} });   // (R13 CT3: the route check compiled before the fight)
       jobs.push(() => { try { if (typeof DunArt !== 'undefined' && DunArt.monSprite) { const rpx = MON.r13thrall.r * P.T * (P.k || 1); for (let f = 0; f < 4; f++) DunArt.monSprite('r13thrall', rpx, (f + 0.5) / 4, MON.r13thrall.color, '', false); } } catch (e) {} });
       return jobs; } };
   { const R13x = R13R(); if (R13x && R13x.Rf && Array.isArray(R13x.Rf.stages) && AR) { R13x.Rf.stages[4] = STAGE; if (Array.isArray(R13x.Rf.mons) && R13x.Rf.mons.indexOf('r13thrall') < 0) R13x.Rf.mons.push('r13thrall');
@@ -1171,8 +1176,8 @@ const R13_CTHU = (() => {
       out.combo = cb; return out; },
     props() { if (!S) return null; const C = S.C; return { n: S.props.length, broken: S.props.filter(p => p.broken).length, platformIntact: S.props.every(p => Math.hypot(p.x - C.x, p.y - C.y) > C.r + 0.5) && S.C.r === AR.R }; },
     comboCast(o) { if (!S || S.mode !== 'fight') return null; o = o || {}; abortActs(); let acts = [];
-      if (o.busiest) { for (let n = 3; n >= 0; n--) { abortActs(); const kinds = rpick(KINDS, n); for (let i = 0; i < kinds.length; i++) S.acts.push(gen(kinds[i], i * 0.6, true)); const r = castBoth({ kind: 'grid', need: true }); if (r) { acts = kinds; return { ok: true, acts, laser: S.las && S.las.kind, orbs: S.orbW && S.orbW.pattern }; } } return { ok: false }; }
-      const r = castBoth({ need: true, keep: !!o.walk }); if (!r) return { ok: false }; S.walk = o.walk && r.route && r.route.path ? { path: r.route.path, ft0: S.ft } : null; return { ok: true, laser: r.L.kind, orbs: r.W.pattern }; },
+      if (o.busiest) { for (let n = 3; n >= 0; n--) { abortActs(); const kinds = rpick(KINDS, n); for (let i = 0; i < kinds.length; i++) S.acts.push(gen(kinds[i], i * 0.6, true)); const r = castBoth({ kind: 'grid', need: true, study: true }); if (r) { acts = kinds; return { ok: true, acts, laser: S.las && S.las.kind, orbs: S.orbW && S.orbW.pattern }; } } return { ok: false }; }
+      const r = castBoth({ need: true, keep: !!o.walk, study: true }); if (!r) return { ok: false }; S.walk = o.walk && r.route && r.route.path ? { path: r.route.path, ft0: S.ft } : null; return { ok: true, laser: r.L.kind, orbs: r.W.pattern }; },
     skip: () => skipScene(),
     get claim() { return CLAIM; },
     state() { if (!S) return null; return { mode: S.mode, phase: S.phase, form: S.form, bars: bars(), barsF: +barsF().toFixed(3), lock: !!S.lock, acts: S.acts.map(A => A.kind), doom: S.doom ? { left: +S.doom.left.toFixed(2), done: S.doom.done, cut: !!S.doom.cut, fired: !!S.doom.fired } : null,

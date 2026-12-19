@@ -11,7 +11,7 @@
 //   every section prints its checks; exit 1 on a failed check or a page error.
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const fs = require('fs'), path = require('path');
-const SECTION = process.argv[2] || 'impacts', TAG = process.argv[3] || 'after';
+const SECTIONS = (process.argv[2] || 'impacts').split(','), TAG = process.argv[3] || 'after'; let SECTION = SECTIONS[0];
 (async () => {
   const OUT = process.env.OUT || '/tmp/cthu-polish'; fs.mkdirSync(OUT, { recursive: true });
   const W = 390, H = 844, GPU = SECTION === 'studio' || SECTION === 'motion';
@@ -45,6 +45,7 @@ const SECTION = process.argv[2] || 'impacts', TAG = process.argv[3] || 'after';
       const f = `${OUT}/${name}.png`; fs.writeFileSync(f, Buffer.from(r.png.split(',')[1], 'base64')); console.log(name, r.ok, r.ms + 'ms', r.err || '', JSON.stringify(r.info)); return r; };
     const CAM = { 1: { T: 24, camY: -11, hy: 0.6, bossY: -13.5 }, 2: { T: 13, camY: -10, hy: 0.6, bossY: -14.9 }, 3: { T: 10, camY: -6, hy: 0.6, bossY: -16.1 } };
     const base = (form, o) => Object.assign({ x: 0, y: CAM[form].bossY, form, pose: 'idle', t: 3.3, u: 0, aim: Math.PI / 2, glow: 0.6, hp: form === 1 ? 0.9 : form === 2 ? 0.4 : 0.1, hit: 0 }, o || {});
+    for (const sec of SECTIONS) { SECTION = sec;
     if (SECTION === 'studio') {
       const tris = {};
       for (const form of [1, 2, 3]) { const C = CAM[form];
@@ -54,23 +55,26 @@ const SECTION = process.argv[2] || 'impacts', TAG = process.argv[3] || 'after';
         await frame(`${TAG}-f${form}-head3q`, { P: base(form, { viewYaw: 0.75 }), T: [0, 70, 44, 30][form], focus: 'head', fy: 0.4, label: `${TAG} · form ${form} · head three-quarter` }); }
       await frame(`${TAG}-f2-sword`, { P: base(2, { pose: 'sword', u: 0.85, t: 5, glow: 1 }), T: 13, camY: -10, hy: 0.6, label: `${TAG} · the sword pose` });
       console.log(JSON.stringify({ tris })); ok('studio: every form drawn on the GPU', Object.values(tris).every(n => n > 1000), tris);
-      return done(); }
+      continue; }
     if (SECTION === 'motion') {
       // breathing: the chest at the breath's low and high; the lag: a claw strike played frame by frame (60 fps), the tendrils and wings
       // trailing the head and settling after; the same frames drawn with the lag state off (each frame alone) for comparison
       const R = await M(() => { const G = window.R13_CTHU_GL, out = {}; const at = (o) => G.anchors(Object.assign({ x: 0, y: -13.5, form: 1, pose: 'idle', aim: Math.PI / 2, arena: { cx: 0, cy: 0, r: 12.3 } }, o));
         // the breath: the chest's height and the shoulders over one cycle (idle)
         const br = []; for (let i = 0; i < 24; i++) { const a = at({ t: i * 0.25, u: 0 }); br.push(+a.chest.z.toFixed(3)); } out.breath = { min: Math.min(...br), max: Math.max(...br) };
-        // the lag: a strike with the frames in order (state kept), then each frame alone
-        const seq = (stateful) => { if (G.lagReset) G.lagReset(); const tips = []; for (let i = 0; i <= 150; i++) { const t = 10 + i / 60, u = Math.min(1, i / 90), P = { t, u, pose: i <= 90 ? 'claw' : 'idle', lagKey: 'm' }; if (!stateful && G.lagReset) G.lagReset(); const a = at(P); tips.push({ i, head: [a.head.x, a.head.y, a.head.z], tip: a.great[2] ? [a.great[2].x, a.great[2].y, a.great[2].z] : null, wing: a.wingTip ? [a.wingTip.x, a.wingTip.y, a.wingTip.z] : null }); } return tips; };
-        out.lag = seq(true); out.rigid = seq(false); return out; });
-      const dev = (A, B, k) => A.map((p, i) => p[k] && B[i][k] ? Math.hypot(p[k][0] - B[i][k][0], p[k][1] - B[i][k][1], p[k][2] - B[i][k][2]) : 0);
-      const dT = dev(R.lag, R.rigid, 'tip'), dW = dev(R.lag, R.rigid, 'wing');
-      res.motion = { breath: R.breath, tipLagMax: +Math.max(...dT).toFixed(3), tipLagEnd: +dT[dT.length - 1].toFixed(3), wingLagMax: +Math.max(...dW).toFixed(3), wingLagEnd: +dW[dW.length - 1].toFixed(3) };
-      console.log(JSON.stringify(res.motion));
+        // the lag: each strike played frame by frame at 60 fps then a second of idle (the springs' state kept): how far the tendrils' and
+        // wings' springs trail (tiles) at most, and how far one second after the strike's end; the same frames each drawn alone (rigid)
+        out.lag = {}; for (const pose of ['claw', 'tentacles', 'tide', 'call', 'cross', 'mosaic', 'sword']) { if (G.lagReset) G.lagReset(); const L = [];
+          for (let i = 0; i <= 150; i++) { const a = at({ t: 10 + i / 60, u: Math.min(1, i / 90), pose: i <= 90 ? pose : 'idle', lagKey: 'm' }); L.push(a.lag || { tendril: 0, wing: 0, body: 0 }); }
+          const mx = k => +Math.max(...L.map(l => l[k])).toFixed(3), end = k => +L[L.length - 1][k].toFixed(4); out.lag[pose] = { tendril: mx('tendril'), tendrilEnd: end('tendril'), wing: mx('wing'), wingEnd: end('wing'), body: mx('body'), bodyEnd: end('body') }; }
+        if (G.lagReset) G.lagReset(); const r0 = at({ t: 10, u: 0.6, pose: 'claw' }); out.rigid = r0.lag || null; return out; });
+      res.motion = { breath: R.breath, lag: R.lag, rigid: R.rigid }; console.log(JSON.stringify(res.motion));
+      const Ls = Object.values(R.lag || {});
       ok('breathing: the chest rises and falls visibly (>= 0.06 tiles)', R.breath.max - R.breath.min >= 0.06, R.breath);
-      ok('secondary motion: the tendrils trail the strike (>= 0.15 tiles) and settle after (< 0.05)', res.motion.tipLagMax >= 0.15 && res.motion.tipLagEnd < 0.05, res.motion);
-      ok('secondary motion: the wings lag and settle', res.motion.wingLagMax >= 0.1 && res.motion.wingLagEnd < 0.05, res.motion);
+      ok('secondary motion: the tendrils trail every strike (>= 0.15 tiles) and settle within a second (< 0.08)', Ls.length === 7 && Ls.every(l => l.tendril >= 0.15 && l.tendrilEnd < 0.08), R.lag);
+      ok('secondary motion: the wings lag and settle', Ls.length === 7 && Ls.every(l => l.wing >= 0.1 && l.wingEnd < 0.08), R.lag);
+      ok('follow-through: the body carries each strike on and settles', Ls.every(l => l.body > 0.02 && l.bodyEnd < 0.01), R.lag);
+      ok('a single still frame is the plain pose (no lag)', R.rigid && R.rigid.tendril === 0 && R.rigid.wing === 0, R.rigid);
       // the frames: the strike's wind-up, impact, follow-through and settle (state kept frame by frame), form 1 and 2
       for (const form of [1, 2]) { const C = CAM[form];
         for (const [n, i] of [['a-windup', 40], ['b-impact', 55], ['c-follow', 70], ['d-settle', 110], ['e-rest', 150]]) {
@@ -78,7 +82,8 @@ const SECTION = process.argv[2] || 'impacts', TAG = process.argv[3] || 'after';
           await M(() => { if (window.R13_CTHU_GL.lagReset) window.R13_CTHU_GL.lagReset(); });
           await frame(`motion-f${form}-${n}`, { seq, T: C.T, camY: C.camY, hy: C.hy, label: `form ${form} claw · ${n} (frame ${i})` }); }
         for (const [n, t] of [['breath-in', 0.0], ['breath-out', 2.6]]) await frame(`motion-f${form}-${n}`, { P: base(form, { t: 30 + t }), T: [0, 44, 30][form], focus: 'chest', fy: 0.45, label: `form ${form} · ${n}` }); }
-      return done(); }
+      continue; } }
+    return done();
   }
 
   /* ================= the fight (2D pictures): the hall cleared, the arena, the seal ================= */
@@ -93,10 +98,12 @@ const SECTION = process.argv[2] || 'impacts', TAG = process.argv[3] || 'after';
   const run = (secs, hold, keepHp) => M(async ([s, hold, keepHp]) => { const D = window.__pp.arc.game._dbg, g0 = D.g.t, t0 = performance.now(); while (D.g.t - g0 < s && performance.now() - t0 < s * 20000) { await new Promise(r => requestAnimationFrame(r)); if (!window.__pp.arc.game || window.__pp.arc.game._dbg !== D) break; if (D.me && !D.me.dead) { if (!keepHp) D.me.hp = D.ST.hp; if (hold) { D.me.x = hold[0]; D.me.y = hold[1]; D.me.vx = D.me.vy = 0; } } } }, [secs, hold || null, !!keepHp]);
   const CT = () => M(() => window.R13_CTHU.test.state());
   const T = (f, a) => M(([f, a]) => { const t = window.R13_CTHU.test; return t[f].apply(t, a || []); }, [f, a]);
-  await stage(4); const C = await M(() => { const A = window.R13_CTHU.test.AR; return { x: A.cx, y: A.cy, r: A.R }; });
+  const C = await M(() => { const A = window.R13_CTHU.test.AR; return { x: A.cx, y: A.cy, r: A.R }; });
   const hold = [C.x + 1, C.y + 3];
   const fight = async () => { await run(1.5, [C.x, C.y]); await T('skipIntro'); await run(0.5, hold); await T('noAI', [true]); };
-  await fight();
+  for (const sec of SECTIONS) { SECTION = sec; shotN = 0; console.log('== section', sec); await M(() => { window.__pp.st.dun.god = true; window.__pp.st.lowFx = false; }); await stage(4); await fight(); await runSection(); }
+  return done();
+  async function runSection() {
 
   if (SECTION === 'impacts') {
     // each ability: its warning, then the anticipation, the motion on the hitbox, the impact, the recovery (frames), and the hit measured
@@ -119,7 +126,7 @@ const SECTION = process.argv[2] || 'impacts', TAG = process.argv[3] || 'after';
     await T('hitBars', [30]); await run(0.3, hold); await T('hitBars', [27]); await run(0.3, hold); await run(6.0, hold); await T('hitBars', [75]); await run(0.3, hold); await run(1.2, hold); await snap('end-of-time'); await T('eotLeft', [1.0]); await run(0.6, hold); await snap('end-of-time-final');
     const st2 = await M(() => window.R13_CTHU.test.impactLog(true)); const kinds = new Set(st2.map(e => e.kind));
     ok('DOOM, the sword and End of Time show their impacts', ['doom', 'clash', 'slash', 'eot'].every(k => kinds.has(k)), [...kinds]);
-    return done(); }
+    return; }
 
   if (SECTION === 'orbs') {
     // the waves on their own (noAI: only the orbs): every pattern, the route of each, and the rules
@@ -137,9 +144,9 @@ const SECTION = process.argv[2] || 'impacts', TAG = process.argv[3] || 'after';
     await M(() => { window.__pp.st.dun.god = true; });
     ok('orbs: the pet walking the found route takes no orb', walks.every(w => w.hits === 0), walks);
     // standing still in a wave's path is hit (the orbs do hurt), and an orb's share of the pet's health
-    await M(() => { window.__pp.st.dun.god = false; const D = window.__pp.arc.game._dbg; D.me.hp = D.ST.hp; D.me.inv = 0; });
+    await M(() => { window.__pp.st.dun.god = false; }); await stage(4); await fight(); await M(() => { const D = window.__pp.arc.game._dbg; D.me.hp = D.ST.hp; D.me.inv = 0; });   // (a fresh stage: the game takes god mode at its start)
     const hitR = await M(async () => { const D = window.__pp.arc.game._dbg, S = window.R13_CTHU.test.S, h0 = S.stat.hits.orb || 0; window.R13_CTHU.test.orbCast({ aimAtPet: true }); const p0 = [D.me.x, D.me.y], t0 = D.g.t; while (S.orbW && D.g.t - t0 < 8) { await new Promise(r => requestAnimationFrame(r)); D.me.x = p0[0]; D.me.y = p0[1]; D.me.vx = D.me.vy = 0; if (D.me.hp < D.ST.hp * 0.4) D.me.hp = D.ST.hp; } return { last: S.stat.lastHit, hits: (S.stat.hits.orb || 0) - h0 }; });
-    await M(() => { window.__pp.st.dun.god = true; });
+    await M(() => { window.__pp.st.dun.god = true; }); await stage(4); await fight();
     ok('orbs: an orb hurts a pet that stands in it, a fair share (<= 12%)', hitR.last && hitR.last.kind === 'orb' && hitR.last.share <= 0.12, hitR);
     // the transitions: none while he changes form or casts a cinematic; every orb cleared at a phase's end
     await T('noAI', [false]); await M(() => window.R13_CTHU.test.orbCast()); await run(0.9, hold); const live0 = await M(() => window.R13_CTHU.test.orbsLive());
@@ -155,7 +162,7 @@ const SECTION = process.argv[2] || 'impacts', TAG = process.argv[3] || 'after';
       return { orbs: S.stat.orb.casts - o0, rays: S.stat.laser.casts - l0, acts: S.stat.combos.length - a0, phase: S.phase, seq }; });
     console.log(JSON.stringify(play)); ok('orbs and rays: interleaved with his attacks in the fight (phase V, 50 s)', play.orbs >= 1 && play.orbs + play.rays >= 2 && play.acts >= 4, play);
     await snap('phase5-play');
-    return done(); }
+    return; }
 
   if (SECTION === 'lasers') {
     const R = await M(() => window.R13_CTHU.test.laserStudy(40));
@@ -169,7 +176,7 @@ const SECTION = process.argv[2] || 'impacts', TAG = process.argv[3] || 'after';
       ok(`lasers ${p}: gather -> traced -> firing -> scorch, debris, scenery shattered`, st && st.stages.gather && st.stages.trace && st.stages.fire && st.scorch > 0 && st.debris > 0, st); }
     const props = await M(() => window.R13_CTHU.test.props()); ok('lasers: designated scenery shattered, no platform touched', props.broken > 0 && props.platformIntact, props);
     // the damage only while live: the pet held in a beam's path through gather and trace (no hit), then firing (hit)
-    await M(() => { window.__pp.st.dun.god = false; });
+    await M(() => { window.__pp.st.dun.god = false; }); await stage(4); await fight();   // (a fresh stage: the game takes god mode at its start)
     for (const p of ['sweep', 'volley', 'grid']) { const r = await M(async p => { const D = window.__pp.arc.game._dbg, S = window.R13_CTHU.test.S; D.me.hp = D.ST.hp; D.me.inv = 0; const L = window.R13_CTHU.test.laserCast(p, { worst: true }); const spot = window.R13_CTHU.test.laserSpot(); const log = []; const t0 = D.g.t; let h0 = S.stat.hits.laser || 0;
         while (S.las && D.g.t - t0 < 15) { await new Promise(r => requestAnimationFrame(r)); D.me.x = spot[0]; D.me.y = spot[1]; D.me.vx = D.me.vy = 0; if (D.me.hp < D.ST.hp * 0.4) D.me.hp = D.ST.hp; const h = S.stat.hits.laser || 0; if (h > h0) { log.push({ st: S.las ? S.las.stage : 'gone', live: S.las ? window.R13_CTHU.test.laserLiveAt(spot[0], spot[1]) : false }); h0 = h; } }
         return { hits: log.length, allLive: log.every(e => e.st === 'fire' && e.live), log: log.slice(0, 6), share: S.stat.lastHit && S.stat.lastHit.share }; }, p);
@@ -187,8 +194,13 @@ const SECTION = process.argv[2] || 'impacts', TAG = process.argv[3] || 'after';
     const lf = await M(async () => { const P = window.__pp; P.st.lowFx = true; const t = window.R13_CTHU.test, S = t.S, D = window.__pp.arc.game._dbg; let seen = { beam: 0, trace: 0, orb: 0, tele: 0 }; const watch = async () => { const t0 = D.g.t; while ((S.las || S.orbW) && D.g.t - t0 < 12) { await new Promise(r => requestAnimationFrame(r)); D.me.hp = D.ST.hp; const d = t.drawn(); for (const k in seen) seen[k] = Math.max(seen[k], d[k] || 0); } };
       t.laserCast('grid'); await watch(); t.orbCast(); await watch(); P.st.lowFx = false; return seen; });
     ok('lowFx: beams, traces, orbs and telegraphs still drawn', lf.beam > 0 && lf.trace > 0 && lf.orb > 0 && lf.tele > 0, lf);
-    return done(); }
+    return; }
 
+    if (SECTION === 'modelcpu') {   // the model's own CPU work a frame (the rig, the springs, the live grids written): the same poses, either build
+      const r = await M(() => { const G = window.R13_CTHU_GL, k0 = window.__CTHU_GL, k1 = window.__R13_CTHU_GL; window.__CTHU_GL = 1; delete window.__R13_CTHU_GL; G.on(); const out = {}; for (const form of [1, 2, 3]) { const P = { x: 0, y: -13.5, form, pose: 'claw', u: 0.5, t: 10, aim: Math.PI / 2, arena: { cx: 0, cy: 0, r: 12.3 }, lagKey: 'cpu' };
+          for (let i = 0; i < 10; i++) G._items(Object.assign({}, P, { t: 10 + i / 60, clk: 10 + i / 60 })); const t0 = performance.now(); for (let i = 0; i < 60; i++) G._items(Object.assign({}, P, { t: 11 + i / 60, clk: 11 + i / 60, u: (i % 60) / 60 })); out[form] = +((performance.now() - t0) / 60).toFixed(3); }
+        const L = G._items({ x: 0, y: -13.5, form: 2, pose: 'idle', t: 1, arena: { cx: 0, cy: 0, r: 12.3 } }).list; out.tris = L.reduce((n, it) => n + (it.mesh.ntri || 0), 0); window.__CTHU_GL = k0; window.__R13_CTHU_GL = k1; return out; });
+      console.log('MODELCPU', TAG, JSON.stringify(r)); fs.writeFileSync(`${OUT}/modelcpu-${TAG}.json`, JSON.stringify(r)); ok('model cpu measured', r[1] > 0, r); return; }
   if (SECTION === 'perf') {
     // the busiest combined moment: Phase VII (up to three mechanics) with, after this pass, a laser grid and an orb wave at once
     await T('noAI', [false]); await T('hitBars', [60]); await run(0.3, hold); await T('hitBars', [60]); await run(0.3, hold); await T('hitBars', [30]); await run(0.3, hold); await T('voicesDead'); await run(6.4, hold); await run(2.5, hold);
@@ -198,8 +210,8 @@ const SECTION = process.argv[2] || 'impacts', TAG = process.argv[3] || 'after';
     const out = {};
     await M(() => window.R13_CTHU.test.combo(['cross', 'mosaic', 'claw'])); await run(1.4, hold); out.combo3 = await meas('three mechanics');
     const hasNew = await M(() => !!window.R13_CTHU.test.comboCast);
-    if (hasNew) { await M(() => window.R13_CTHU.test.comboCast({ busiest: true })); await run(1.0, hold); await snap('busiest'); out.busiest = await meas('three mechanics + laser grid + orb wave'); }
+    if (hasNew) { out.busyCast = await M(() => window.R13_CTHU.test.comboCast({ busiest: true })); await run(1.9, hold); await snap('busiest'); out.busiest = await meas('mechanics + laser grid + orb wave (as proven)'); ok('perf: the busiest combined moment was cast (proven)', out.busyCast && out.busyCast.ok, out.busyCast); }
     console.log('PERF', TAG, JSON.stringify(out)); fs.writeFileSync(`${OUT}/perf-${TAG}.json`, JSON.stringify(out, null, 1));
-    return done(); }
-  await done();
+    return; }
+  }
 })();

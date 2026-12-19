@@ -1221,7 +1221,7 @@ void main() {
       vec2 c1 = vec2(fract(ph) - 0.5, (ar - 0.085) * 5.6), c2 = vec2(fract(ph + 0.5) - 0.5, (ar + 0.085) * 5.6);
       float d = min(length(c1), length(c2)), disc = smoothstep(0.38, 0.3, d), hole = smoothstep(0.17, 0.08, d), rim = disc * smoothstep(0.1, 0.24, d);
       float mot = vn(vec2(u * 18.0 + sd, eg * 6.0)), str = vn(vec2(u * 60.0, eg * 30.0 + sd)), spot = smoothstep(0.62, 0.8, vn(vec2(u * 34.0, eg * 12.0) + sd)) * (1.0 - under);
-      a = mix(vec3(0.16, 0.085, 0.11), vec3(0.31, 0.16, 0.2), mot); a = mix(a, vec3(0.1, 0.1, 0.09), smoothstep(0.55, 0.0, abs(ar) - 0.2) * 0.0 + (1.0 - under) * 0.18 * (1.0 - mot)); a = mix(a, vec3(0.05, 0.1, 0.07), smoothstep(0.16, 0.02, u) * 0.85);
+      a = mix(vec3(0.16, 0.085, 0.11), vec3(0.31, 0.16, 0.2), mot); a = mix(a, vec3(0.1, 0.1, 0.09), (1.0 - under) * 0.18 * (1.0 - mot)); a = mix(a, vec3(0.05, 0.1, 0.07), smoothstep(0.16, 0.02, u) * 0.85);
       a = mix(a, vec3(0.5, 0.28, 0.28), under * 0.7); a *= 0.9 + 0.15 * str; a = mix(a, vec3(0.1, 0.05, 0.08), spot * 0.45);
       a = mix(a, vec3(0.8, 0.62, 0.52), rim * 0.9); a = mix(a, vec3(0.14, 0.04, 0.06), hole * 0.85);
       if (uLow < 0.5) { vec3 t1 = normalize(cross(n, abs(n.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0))), t2 = cross(n, t1); vec2 cc0 = length(c1) < length(c2) ? c1 : c2; n = normalize(n + (t1 * cc0.y + t2 * cc0.x) * 0.5 * disc * (1.0 - hole)); }

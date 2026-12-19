@@ -428,16 +428,16 @@ const R13_CTHU_GL = (() => {
         else if (pose === 'transform') { const k = sstep(0.62, 0.8, u); A.T = vlerp(A.T, grip, k); A.fd = vlerp(A.fd, [-sg * 0.75, 0.55, -0.35], k); A.up = vlerp(A.up, [0, 0, 1], k); A.curl = lerp(A.curl, 0.7, k); A.pole = vlerp(A.pole, [sg, -0.2, 1], k); } } }
     pitch += f3 ? 0.72 : 0.2 - 0.35 * dorm;
     /* ---- the spine: leant forward (lean > 0) about the pelvis, risen / slumped, twisted ---- */
-    if (!dorm) { lean = sp1(LG, 'lean', lean, 70, 9); pitch = sp1(LG, 'pitch', pitch, 60, 8.5); rise = sp1(LG, 'rise', rise, 55, 8); twist = sp1(LG, 'twist', twist, 60, 9); }
-    W.fold = sp1(LG, 'wf', W.fold, 26, 4.6); W.raise = sp1(LG, 'wr', W.raise, 22, 4.2);
+    { const l0 = lean; if (!dorm) { lean = sp1(LG, 'lean', lean, 120, 14); pitch = sp1(LG, 'pitch', pitch, 110, 13); rise = sp1(LG, 'rise', rise, 100, 12.5); twist = sp1(LG, 'twist', twist, 110, 13); } R.bodyLag = Math.abs(lean - l0); }
+    { const f0 = W.fold, r0 = W.raise; W.fold = sp1(LG, 'wf', W.fold, 42, 8); W.raise = sp1(LG, 'wr', W.raise, 38, 7.5); R.wingLag = Math.abs(W.fold - f0) + Math.abs(W.raise - r0); }
     const p0 = sp[0]; const rl = rotAxis([1, 0, 0], -lean); sp = sp.map((p, i) => i ? vadd(p0, mv(rl, vsub(p, p0))) : p);
     const dz = rise + (sink ? -sink * 4.2 : 0) - slump * 0.3; sp = sp.map(p => [p[0], p[1], p[2] + dz]);
     R.sp = sp; R.twist = twist; R.lean = lean; R.breath = br; R.legs = Lg; R.hands = H; R.wing = W; R.tt = TT; R.gl = GL; R.fx = fx; R.sword = sword; R.wave = wave; R.orb = orb; R.sink = sink;
     R.pitch = pitch; R.hyaw = hyaw; R.roll = roll;
     torsoRig(R); headRig(R);
     // (R13 CT3) the lag: the tendrils bend by how far a soft spring on the head's centre trails it; the wings by their root's
-    { const hc = R.head.c, hL = sp3(LG, 'hc', hc, 34, 4.8); R.tlag = vclamp(vsub(hL, hc), 1.5);
-      const wr = R.tor.pts[Math.round(0.76 * (R.tor.n - 1))], wL = sp3(LG, 'wroot', wr, 24, 4.0); R.wlag = vclamp(vsub(wL, wr), 1.2); }
+    { const hc = R.head.c, hL = sp3(LG, 'hc', hc, 55, 9); R.tlag = vclamp(vsub(hL, hc), 1.0);
+      const wr = R.tor.pts[Math.round(0.76 * (R.tor.n - 1))], wL = sp3(LG, 'wroot', wr, 50, 9); R.wlag = vclamp(vsub(wL, wr), 0.8); }
     armsRig(R); legsRig(R); wingsRig(R); tentsRig(R);
     return R; }
   /* ---- the torso's spine rows and frames (the grid's, the anchors') ---- */
@@ -761,7 +761,8 @@ const R13_CTHU_GL = (() => {
      tentacles' tips, the sword's tip; with V also on the screen (s: [x, y]) */
   function anchors(P, V) { const R = P ? rig(P) : LAST && LAST.F.R; if (!R) return null; const g = p => { const w = toW(R, p); return { x: R.gx + w[0], y: R.gy + w[1] * GY, z: w[2], w }; };
     const T = R.tor, out = { eyes: HEAD.eyes.map(e => g(hpt(R, e))), head: g(R.head.c), chest: g(vadd(torsoPt(R, 0.64, 0.25), vmul(T.F[Math.round(0.64 * (T.n - 1))], 0.3))), hands: R.arms.map(A => g(vadd(A.W, mv(A.Hf, [0.5, 0, 0])))),
-      tips: R.tentsR.map(S => S ? g(S.pts[S.pts.length - 1]) : null), great: GREAT.map(i => R.tentsR[i] ? g(R.tentsR[i].pts[R.tentsR[i].pts.length - 1]) : null), sc: R.sc, form: R.F.f, wingTip: R.wingsR[1] ? g(R.wingsR[1].tips[1]) : null };
+      tips: R.tentsR.map(S => S ? g(S.pts[S.pts.length - 1]) : null), great: GREAT.map(i => R.tentsR[i] ? g(R.tentsR[i].pts[R.tentsR[i].pts.length - 1]) : null), sc: R.sc, form: R.F.f, wingTip: R.wingsR[1] ? g(R.wingsR[1].tips[1]) : null,
+      lag: { tendril: R.tlag ? vlen(R.tlag) * R.sc : 0, wing: R.wlag ? vlen(R.wlag) * R.sc + (R.wingLag || 0) * R.sc : 0, body: R.bodyLag || 0 } };
     if (R.sword) { const A = R.arms[1], gp = vadd(A.W, mv(A.Hf, [0.34, 0, -0.02])), s = R.F.fore / 1.3 * 1.15; out.sword = { hilt: g(gp), tip: g(vadd(gp, vmul(R.sword.dir, (0.5 + 5.6 * R.sword.grow) * s))) }; }
     if (V) { const k = tOf(V), X0 = fnX(V)(R.gx), Y0 = fnY(V)(R.gy); const sc = a => { if (a && a.w) a.s = [X0 + a.w[0] * k, Y0 + (a.w[1] * GY - a.w[2] * ZK) * k]; return a; }; for (const n in out) { const v = out[n]; if (Array.isArray(v)) v.forEach(sc); else if (v && v.w) sc(v); else if (v && v.tip) { sc(v.tip); sc(v.hilt); } } }
     return out; }
