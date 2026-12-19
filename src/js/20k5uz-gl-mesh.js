@@ -1431,7 +1431,7 @@ void main() {
         vec2 grad = gdir * slope * 0.05;
         // a slight tilt and wear on each stone (the polish catches the light stone by stone)
         grad *= 1.6; grad += vec2(hs(vec2(ai, ri + 9.0)) - 0.5, hs(vec2(ri + 3.0, ai)) - 0.5) * 0.07 + (vec2(vn(L.xy * 6.0 + 2.0), vn(L.xy * 6.0 + 9.0)) - 0.5) * 0.06;
-        vec3 base = mix(vec3(0.03, 0.058, 0.05), vec3(0.1, 0.155, 0.13), stone * 0.7 + w1 * 0.3) * (0.85 + 0.3 * hs(vec2(ai * 1.3, ri))) * (mod(ri, 2.0) < 0.5 ? 1.12 : 0.88);
+        vec3 base = mix(vec3(0.026, 0.05, 0.043), vec3(0.088, 0.135, 0.115), stone * 0.7 + w1 * 0.3) * (0.85 + 0.3 * hs(vec2(ai * 1.3, ri))) * (mod(ri, 2.0) < 0.5 ? 1.12 : 0.88);
         float vq = vn(L.xy * 0.75 + stone * 9.0) * 0.7 + vn(L.xy * 2.3 + stone * 4.0) * 0.3, vein = smoothstep(0.035, 0.0, abs(vq - 0.5)) * step(0.35, stone);
         a = mix(base, vec3(0.2, 0.32, 0.27), vein * 0.55 + w2 * 0.04); rg = 0.2 + w2 * 0.14; cc = 0.75;
         a = mix(a, a * 1.6 + vec3(0.01, 0.015, 0.012), seamH * (1.0 - smoothstep(0.085, 0.2, sdst)) * 0.35);   // (worn pale lips along the seams)
@@ -1452,7 +1452,7 @@ void main() {
             relief = (1.0 - clamp(grv, 0.0, 1.0)) * wear * edgeM; cvv += clamp(grv, 0.0, 1.0) * 0.5 * wear * edgeM;
             grad += (length(fq) > 0.001 ? fq / length(fq) : vec2(0.0)) * (rl > 0.6 ? -1.0 : 0.4) * 0.35 * wear * edgeM;
             rgold = smoothstep(0.9, 0.97, fd) * smoothstep(0.985, 0.95, fd) * step(0.62, hs(vec2(floor(u / fw), floor(v / fh)))) * wear * edgeM; }
-          a = mix(a, a * 1.5 + vec3(0.016, 0.026, 0.022), relief * 0.7); }
+          a = mix(a, a * 1.35 + vec3(0.012, 0.02, 0.016), relief * 0.55); }
         // the twelve gold seal lines and the three gold rings (worn inlays: broken in places, dark where the gold is gone)
         float gl1 = abs(fract(sec + 0.5) - 0.5) / 12.0 * 6.2832 * r, gline = smoothstep(0.095, 0.055, gl1) * step(3.15, r) * step(r, R0 - 1.4);
         gline *= smoothstep(0.08, 0.2, vn(vec2(r * 1.6, floor(sec + 0.5) * 7.3)));
