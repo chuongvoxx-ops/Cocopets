@@ -136,7 +136,7 @@ function armOfForm(f) {
    the next place); a test build at the repo's root finds assets/armour/. WebP first, the half-size PNG if the browser
    cannot decode WebP (rectangles are scaled by the picture's own width) */
 const ARM_ATLAS = (() => {
-  const BLOB = { webp: null, png: null };
+  const BLOB = { webp: '/_blob/0fa7d15f3a35e70cc7de5757b8b743fb', png: '/_blob/baee158528247115182b3bc3befb869d' };   // (the artifact's asset store)
   let img = null, state = 0, gen = 0; const ready = [];
   const web = (() => { try { return /github\.io$/.test(location.hostname); } catch (e) { return false; } })();
   const cands = () => (web ? ['armour/armour-atlas.webp', 'armour/armour-atlas.png', BLOB.webp, BLOB.png] : [BLOB.webp, BLOB.png, 'armour/armour-atlas.webp', 'armour/armour-atlas.png', 'assets/armour/armour-atlas.webp', 'assets/armour/armour-atlas.png']).filter(Boolean);
