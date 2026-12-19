@@ -723,8 +723,8 @@ var R13_FEAR_PROPS = (() => {
     // the eaves (the frame, then the props beneath, then the fringe swaying)
     const ep = L.eaves.length ? pic('eave', ppt) : null;
     if (ep) for (const e of L.eaves) if (vis(e.x, e.y)) lay(c, ep, X.sx(e.x), X.sy(e.y), T, e.a, e.fl);
-    const TT = T;   // (R13 PD: each prop's own scale, I.k: its picture, its jolt and its jaw laid at T * I.k)
-    for (const I of L.list) { const T = TT * (I.k || 1); if (I.st >= 2 || !vis(I.x, I.y)) continue; const p = pic(I.t, ppt); if (!p) continue; const Xs = X.sx(I.x), Ys = X.sy(I.y), e = I.e;
+    const TT = T, PF = {};   // (R13 PD: each prop's own scale, I.k: its picture, its jolt and its jaw laid at T * I.k; PF: each kind's picture looked up once a frame)
+    for (const I of L.list) { const T = TT * (I.k || 1); if (I.st >= 2 || !vis(I.x, I.y)) continue; const p = PF[I.t] !== undefined ? PF[I.t] : (PF[I.t] = pic(I.t, ppt)); if (!p) continue; const Xs = X.sx(I.x), Ys = X.sy(I.y), e = I.e;
       if (I.st === 1) { const u = cl(I.bt / Math.max(0.01, I.preT), 0, 1), B = TYPES[I.t].brk;
         if (B.pre === 'collapse') { const k = ease(u), jx = cs ? 0 : Math.sin(t * 70) * 0.04 * T * (1 - u); c.save(); c.translate(Xs, Ys); c.rotate(I.a); c.translate(jx, 0); c.rotate(-I.a); lay(c, p, 0, 0, T, I.a, I.fl, 1 - 0.14 * k, 1 - 0.5 * k); c.restore(); }
         else if (B.pre === 'lurch') { const k = ease(u); c.save(); c.translate(Xs, Ys); c.rotate(I.a); c.translate(0, T * 0.22 * k); c.rotate(0.12 * k * (I.fl ? -1 : 1)); lay(c, p, 0, 0, T, 0, I.fl); c.restore(); }

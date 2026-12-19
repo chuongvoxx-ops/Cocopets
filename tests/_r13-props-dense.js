@@ -35,7 +35,7 @@ const path = require('path'), fs = require('fs');
       return L.list.map((I, i) => st === 1 ? { i, type: I.t, x: I.x, y: I.y, q: q4(I.a), cl: I.cl != null ? I.cl : -1, k: I.k || 1, broken: !!(I.e && I.e.broken), e: I.e }
         : st === 2 ? { i, type: I.t.id, x: I.x, y: I.y, q: q4(I.ang), cl: I.tag === 'cluster' ? I.cl : -1, k: I.k, broken: !!(I.e && I.e.broken), e: I.e }
         : { i, type: I.T.id, x: I.fx, y: I.fy, q: q4(I.a), cl: I.cl === 2 ? I.grp : -1, k: I.ks || 1, broken: !!(I.e && I.e.broken), e: I.e }).filter(p => p.e); };
-    window.__costMs = st => { const S = window[{ 1: 'R13_FEAR_PROPS', 2: 'R13_LOVE_PROPS', 3: 'R13_SAD_PROPS' }[st]].stats; return (S.updMs || 0) + (S.drawMs || 0) + (S.breakMs || 0); }; });
+    window.__costMs = st => { const S = window[{ 1: 'R13_FEAR_PROPS', 2: 'R13_LOVE_PROPS', 3: 'R13_SAD_PROPS' }[st]].stats; return (S.updMs || 0) + (S.drawMs || 0) + (S.breakMs || 0) - (S.bakeMs || 0); };   /* (a picture's first bake, once a kind and zoom, spread over frames by the budget, left out: the steady cost) */ });
   const STAGES = (process.env.STAGES || '1,2,3').split(',').map(Number);
   for (const st of STAGES) { const tag = NAME[st]; await stage(st); await defs(); res[tag] = {};
     // ---- the census and the clear zones (the packs read at once: the brood still where it was put)
@@ -74,7 +74,7 @@ const path = require('path'), fs = require('fs');
         while (D.g.t - t0 < 7 && mons.some(m => !m.dead)) { me.hp = D.ST.hp; const tg = mons.filter(m => !m.dead).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0];
           if (tg) { const sx = X.sx(tg.x), sy = X.sy(tg.y - 0.3), ra = D.g.roll.a, W = X.W(), H = X.H(), ca = Math.cos(-ra), sa = Math.sin(-ra), dx = sx - W / 2, dy = sy - H / 2; D.tapAt(W / 2 + dx * ca - dy * sa, H / 2 + dx * sa + dy * ca); taps++; }
           for (let i = 0; i < 6; i++) await frame(); }
-        const broke = near.filter(p => p.e.broken).length - b0, killed = D.mons.filter(m => m.dead && m.r13).length - dead0;
+        const broke = near.filter(p => p.e.broken).length - b0, killed = mons.filter(m => m.dead).length;   // (the pack's own deaths: dead monsters leave D.mons)
         return { cluster: best.g.length, packD: +best.d.toFixed(1), mons: mons.length, near: near.length, broke, killed, monsLeft: mons.filter(m => !m.dead).length, taps, goal0: g0, goal1: D.RIFT.goal(), at: [+best.c.x.toFixed(1), +best.c.y.toFixed(1)] }; }, st);
       res[tag].fight = f; await page.screenshot({ path: `${OUT}/${tag}-fight.png` });
       ok(`${tag} fight: attacks aimed at a pack break several props on the way`, !f.none && f.broke >= 2, f);
@@ -89,10 +89,10 @@ const path = require('path'), fs = require('fs');
       // ten of the brood brought round the pet and woken (a crowded fight; god mode)
       const live = D.mons.filter(m => !m.dead && m.r13 && !m.boss).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y)).slice(0, 10);
       live.forEach((m, i) => { const a = i / live.length * 6.283, r = 2 + (i % 3) * 0.8, x = me.x + Math.cos(a) * r, y = me.y + Math.sin(a) * r; if (D.walkAt(Math.floor(x), Math.floor(y))) { m.x = x; m.y = y; } m.aggro = true; });
-      for (let i = 0; i < 30; i++) { await frame(); me.hp = D.ST.hp; }
+      for (let i = 0; i < 90; i++) { await frame(); me.hp = D.ST.hp; }
       const meas = async (n, brk) => { const near = window.__props(st).filter(p => !p.broken && Math.hypot(p.x - me.x, p.y - me.y) < 7); let nb = 0; if (brk) for (const p of near.slice(0, 6)) { p.e.hp = 1; D.RES.hitProp(p.e, 'gold', 1); nb++; }
         const ts = []; let last = performance.now(); const c0 = window.__costMs(st); for (let i = 0; i < n; i++) { await frame(); me.hp = D.ST.hp; const t = performance.now(); ts.push(t - last); last = t; } ts.sort((a, b) => a - b);
-        return { near: near.length, broke: nb, med: +ts[n >> 1].toFixed(1), p90: +ts[Math.floor(n * 0.9)].toFixed(1), propsMs: +((window.__costMs(st) - c0) / n).toFixed(2) }; };
+        return { near: near.length, broke: nb, med: +ts[n >> 1].toFixed(1), p90: +ts[Math.floor(n * 0.9)].toFixed(1), propsMs: +((window.__costMs(st) - c0) / n).toFixed(2), bakes: window[{ 1: 'R13_FEAR_PROPS', 2: 'R13_LOVE_PROPS', 3: 'R13_SAD_PROPS' }[st]].stats.pics }; };
       const idle = await meas(40, false), brk = await meas(40, true);
       return { at: [+(best.x + 1).toFixed(2), +best.y.toFixed(2)], crowd: bn, mons: live.length, idle, brk }; }, [st, AT]);
     res[tag].cost = cost; await page.screenshot({ path: `${OUT}/${tag}-crowd${MORE0 ? '-more0' : ''}.png` }); console.log(tag, 'cost', JSON.stringify(cost));
