@@ -148,7 +148,10 @@ const ARM_ATLAS = (() => {
       if (im) { img = im; state = 2; gen++; ready.splice(0).forEach(f => { try { f(); } catch (e) {} }); return; } }
       state = 3; })();
   }
-  return { want, BLOB, onReady(f) { if (state === 2) f(); else { ready.push(f); want(); } }, get img() { return state === 2 ? img : null; }, get scale() { return state === 2 ? img.naturalWidth / ARM_ATLAS_W : 1; }, get state() { return state; }, get gen() { return gen; } };
+  // (a half-size copy, 1024 x 512, made once: the GPU's texture (a power of two, so it mip-maps) and the 2D drawing's source)
+  let small = null;
+  const smallOf = () => { if (small || state !== 2) return small; const c = document.createElement('canvas'); c.width = ARM_ATLAS_W / 2; c.height = ARM_ATLAS_H / 2; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height); small = c; return small; };
+  return { want, BLOB, get small() { return smallOf(); }, onReady(f) { if (state === 2) f(); else { ready.push(f); want(); } }, get img() { return state === 2 ? img : null; }, get scale() { return state === 2 ? img.naturalWidth / ARM_ATLAS_W : 1; }, get state() { return state; }, get gen() { return gen; } };
 })();
 
 /* ---- the layout: the kit's adapter (ArmourLayers.js), in the game's units ----

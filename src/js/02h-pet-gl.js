@@ -340,7 +340,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     if (oe) { const ring = (oe.getAttribute('data-orbit') || '').split(' ').map(Number), ones = Array.from(oe.children).filter(n => n.tagName === 'g');
       if (ones.length && ring.length === 3) { const one = ones[0].cloneNode(true); one.removeAttribute('transform'); orb = new XMLSerializer().serializeToString(one).replace(/ xmlns="[^"]*"/g, ''); orbit = { cy: ring[1], r: ring[2], n: ones.length }; } }
     const acy = +((auraGlow.match(/cy="([-\d.]+)"/) || [])[1] || (y3.top * 0.55));
-    return { vb: r.vb, defs: r.defs, base, dirt: dirt.replace(/opacity="[\d.]+"/, 'opacity="1"'), back, backPost, auraGlow, auraRing, acy, halo, orb, orbit, tail: y3.tail, tp: y3.tp, yb: y3.yb, bw: y3.bw, top: y3.top,
+    return { vb: r.vb, sc: r.sc || 1 /* v591 AR (the armour's anchor, 03b2) */, defs: r.defs, base, dirt: dirt.replace(/opacity="[\d.]+"/, 'opacity="1"'), back, backPost, auraGlow, auraRing, acy, halo, orb, orbit, tail: y3.tail, tp: y3.tp, yb: y3.yb, bw: y3.bw, top: y3.top,
       arm: r.arm, armPv: r.armPv, paul: r.paul, paulPv: r.paulPv, foot: r.foot, footPv: r.footPv, wing: r.wing || null, wingPv: r.wingPv || null, feat: y3.feat, leg: legParts(SPL, f.x && f.x.leg && f.x.leg.c, elColour(f), f), hqFace: E.hq ? hqFace(f, r.sc || 1) : null, footSole: E.hq ? r.footSole : null, tentFeet: !!((E.hq || (typeof petArt === 'function' && petArt())) && f.legs && f.legs.t === 'tentacle') /* v478d PP: painted too */, armJr: r.armPv ? ARM_JOINT_R * petGeom(f).k * (r.sc || 1) : 0 /* v477e PP */, hqCrown: !!(E.hq && f.x && f.x.halo === 'crown'), hqGems: E.hq && typeof hqGems === 'function' ? hqGems(f, r.sc || 1) : null };   // v477b PP (footSole, hqGems)
   }
   // v477 PP: (the face's oval, in the picture's units: the hq one's fur keeps off it)
@@ -444,6 +444,64 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
       Promise.resolve().then(() => { petSVG(E.form, opts(E, faceOf(fc))); const r = petSVG.rig; return r && r.y3 ? raster(r.vb, r.defs, r.y3.feat, E.d) : null; })
         .then(R => { if (E.dead) { if (R) R.cv.width = R.cv.height = 0; return; } E.feats.set(key, tex(R)); }).catch(() => E.feats.set(key, null)); }
     return null;
+  }
+
+  /* ---------- v591 AR: the armour a pet wears (03b2) ----------
+     Its own small program: three quads a pet, each a rectangle of one shared texture (the atlas made half its size
+     once, 1024 x 512, a power of two, so it mip-maps and the pieces stay clean at battle size; the atlas has wide gaps
+     between pieces so they never bleed), placed in the pet's units and carried by the same whole-pet transform as
+     every layer (squash, lean, hop, wobble: uP, uP2), so it bobs, squashes, leans and jumps with the pet. Material
+     cues only: Aegis's silver catches the light while the pet shows its hurt face (a registered hit); Astraea's crystal
+     guards a highlight that moves across them as the pet turns (not with Fewer effects) */
+  const VSR = `attribute vec2 aP;
+uniform vec4 uQ, uView, uP, uP2; uniform vec2 uR; varying vec2 vUV;
+void main() { vUV = aP; vec2 d = (aP - 0.5) * uQ.zw; vec2 p = uQ.xy + vec2(uR.x * d.x - uR.y * d.y, uR.y * d.x + uR.x * d.y);
+  float h = clamp(-p.y / 100.0, 0.0, 1.4); p.x += uP2.x * sin(p.y * 0.055 + uP2.y) * h * h; p = vec2(p.x * uP.x, p.y * uP.y); float cr = cos(uP.z), sr = sin(uP.z); p = vec2(cr * p.x - sr * p.y, sr * p.x + cr * p.y); p.y -= uP.w;
+  gl_Position = vec4((p.x - uView.x) * uView.z, -(p.y - uView.y) * uView.w, 0.0, 1.0); }`;
+  const FSR = `precision mediump float;
+uniform sampler2D uT; uniform vec4 uUV; uniform vec3 uHi; uniform float uGlow; varying vec2 vUV;
+void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb, vec3(0.3, 0.59, 0.11)) / max(c.a, 0.004);
+  float band = uHi.y * (1.0 - smoothstep(0.0, uHi.z, abs(vUV.x + vUV.y * 0.35 - uHi.x)));
+  c.rgb += c.rgb * (uGlow * smoothstep(0.45, 0.9, l) + band * smoothstep(0.3, 0.8, l));
+  gl_FragColor = c; }`;
+  let PRA = null, UR = null, aPR = -1, armPg = -1, armFail = false, armT = null, armTg = -1, armTa = -1, ARQ = null;
+  const ARP = { x: 0, y: 0, w: 0, h: 0, turn: 0, lift: 0 }, ARMS = { draws: 0, tex: 0 };
+  function armTex() {
+    if (armT && armTg === gen && armTa === ARM_ATLAS.gen) return armT;
+    const sm = ARM_ATLAS.small; if (!sm) return null;
+    if (armT && armTg === gen) gl.deleteTexture(armT);
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sm); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    armT = t; armTg = gen; armTa = ARM_ATLAS.gen; ARMS.tex++; return t;
+  }
+  function armProg() {
+    if (PRA && armPg === gen) return true; if (armFail) return false;
+    try { const sh = (ty, src) => { const o2 = gl.createShader(ty); gl.shaderSource(o2, src); gl.compileShader(o2); if (!gl.getShaderParameter(o2, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o2)); return o2; };
+      const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VSR)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FSR)); gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+      const u = {}; for (const k of ['uQ', 'uView', 'uP', 'uP2', 'uR', 'uT', 'uUV', 'uHi', 'uGlow']) u[k] = gl.getUniformLocation(pr, k);
+      gl.useProgram(pr); gl.uniform1i(u.uT, 0); PRA = pr; UR = u; aPR = gl.getAttribLocation(pr, 'aP'); armPg = gen; return true;
+    } catch (e) { armFail = true; PRA = null; return false; }
+  }
+  // (laid after the body and face, before the feet; the caller's program is put back after)
+  function armLay(D, A, P, yaw, t, fx, fy, fw, fh, nar) {
+    const T = armTex(); if (!T || !armProg()) return false;
+    if (!ARQ) ARQ = armBuffer();
+    const Q = armLayout(D, armPose(D, A, yaw, t, ARP), ARQ); if (!Q) return false;
+    gl.useProgram(PRA);
+    gl.uniform4f(UR.uView, fx + fw / 2, fy + fh / 2, 2 / fw, 2 / fh); gl.uniform4f(UR.uP, (P.sx || 1) * nar, P.sy || 1, P.lean || 0, P.hop || 0); gl.uniform4f(UR.uP2, P.wob || 0, P.wobPh || 0, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, G2.vb); gl.enableVertexAttribArray(aPR); gl.vertexAttribPointer(aPR, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G2.ib);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T);
+    const hurt = D.id === 'armour_aegis' && P.face === 'hurt', facet = D.id === 'armour_astraea' && !(typeof st !== 'undefined' && st && st.lowFx), tu = ARP.turn;
+    for (let i = 0; i < 3; i++) { const L = Q[i], f = L.src;
+      gl.uniform4f(UR.uUV, f[0] / ARM_ATLAS_W, f[1] / ARM_ATLAS_H, f[2] / ARM_ATLAS_W, f[3] / ARM_ATLAS_H);
+      gl.uniform4f(UR.uQ, L.x, L.y, L.w, L.h); gl.uniform2f(UR.uR, Math.cos(L.r), Math.sin(L.r));
+      gl.uniform1f(UR.uGlow, hurt ? 0.5 : 0);
+      if (facet && L.part !== 'chest') gl.uniform3f(UR.uHi, 0.65 + tu * 0.75, Math.min(0.55, Math.abs(tu) * 0.7), 0.16); else gl.uniform3f(UR.uHi, 0, 0, 0.1);
+      gl.drawElements(gl.TRIANGLES, G2.n, gl.UNSIGNED_SHORT, 0); ARMS.draws++; }
+    if (aPR !== aP) gl.disableVertexAttribArray(aPR);
+    gl.useProgram(curP || PR); return true;
   }
 
   /* ---------- the cache: a pet's layers, kept while it is drawn ---------- */
@@ -686,6 +744,8 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     if (C.armJr && window.__pglOnly !== 'arms') AJ.forEach(([tx, A, jp, , str]) => lay(tx, AJ.length === 2 ? { A, joint: true, jp, jr: C.armJr, hq: HQJ, jr2: C.armJr * 0.8, j2: [AJ[0][3][0], AJ[0][3][1], AJ[1][3][0], AJ[1][3][1]], str, fine: !!str } : { A, joint: true, jp, jr: C.armJr, hq: HQJ, str, fine: !!str }));   /* v492 PH (str) */
     const fe = featFor(E, P.face || 'normal') || E.feats.get(faceKey('normal')), lk = P.look || [0, 0];
     gl.uniform1f(U.uYaw, yaw * 0.62); lay(fe, { fine: true, wrap: bw * 1.08, mask: true, A: place(0, 0, 1, 0, 0, lk[1] * 3), hq: HQF }); gl.uniform1f(U.uYaw, yaw);   // v477 PP (hq: HQF)
+    // v591 AR: the armour it wears (03b2: o.arm, a definition or null/false for none; otherwise the one its pet wears)
+    { const AD = o.arm !== undefined ? o.arm : typeof armOfForm === 'function' ? armOfForm(f) : null; if (AD && !window.__pglOnly) armLay(AD, armAnchor(E.form, C.sc), P, yaw, t, fx, fy, fw, fh, nar); }
     // the feet on the floor, forward of the middle; the far one first
     if (L.foot && C.footPv) { const lx = -C.footPv[0], zF = 0.32 * bw, fs = [[1, P.footL || [0, 0]], [-1, P.footR || [0, 0]]]; if (sw > 0) fs.reverse();
       fs.forEach(([sd, ft]) => { const x = -sd * lx, xs = x * cw + zF * sw, fA = place(0, 0, 1, 0, xs - x + ft[0], ft[1]);
@@ -726,5 +786,5 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
   // v471 EV: (a pet's layers let go now (their textures given back): the giant evil Cocopets, once their poses are baked; only made
   // layers, so a build in flight is never cut off; drawn again later, it is simply made again)
   const drop = (f, fr, lite) => { if (!f) return 0; const fk = f.__glk || JSON.stringify(f); let n = 0; for (const [k2, E2] of [...CACHE.entries()]) if (E2.fk === fk && E2.ready && (fr === undefined || (E2.frame === (fr || '') && E2.lite === !!lite))) {   /* v477i PP (fr, lite: only that drawing of it) */ dispose(E2); CACHE.delete(k2); n++; } return n; };
-  return { rate: RATE, tick: t => { frameTick.manual = true; frameTick(t); }, cost: COST, legends: on => { legendOK = !!on; }, will, box, draw, faceReady, drop, ready: f => { const E = f && init() ? entry(f, 2, false) : null; return !!E; }, available: () => init(), get cache() { return CACHE; } };
+  return { armStats: ARMS /* v591 AR */, rate: RATE, tick: t => { frameTick.manual = true; frameTick(t); }, cost: COST, legends: on => { legendOK = !!on; }, will, box, draw, faceReady, drop, ready: f => { const E = f && init() ? entry(f, 2, false) : null; return !!E; }, available: () => init(), get cache() { return CACHE; } };
 })();

@@ -92,6 +92,16 @@ function petRaster(s, ppu, exact) {
   const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(s.img, 0, 0, cv.width, cv.height);
   return (s.ras = { cv, k });
 }
+/* v591 AR: the armour on the Tower's 2D drawing of a pet (when the GPU did not draw it), with Canvas2D inside the body
+   transform: the same anchor, layout and pose as on the GPU (03b2), from the atlas's half-size copy; one buffer */
+const ARM_Q2 = { q: null, p: { x: 0, y: 0, w: 0, h: 0, turn: 0, lift: 0 } };
+function armRig2D(c, S, RG, k, P, yaw, o) {
+  const D = o && o.arm !== undefined ? o.arm : S && S.form && typeof armOfForm === 'function' ? armOfForm(S.form) : null; if (!D) return;
+  const sm = ARM_ATLAS.small; if (!sm) return;
+  if (!ARM_Q2.q) ARM_Q2.q = armBuffer();
+  const Q = armLayout(D, armPose(D, armAnchor(S.form, RG.armSc || 1), yaw, P.t || 0, ARM_Q2.p), ARM_Q2.q);
+  armDraw2D(c, sm, Q, k, 0.5);
+}
 /* the pet in parts (o.pose: its walk's phase and how far it walks, a skill's lift of the arms, the wings' beat): the
    wings, what lies behind the body, the feet, the body and face, the arms. Falls back to the whole picture */
 const PGL_YAW = new WeakMap();
@@ -130,7 +140,7 @@ function drawPetRig(c, RG, S, h, o) {
       legPh: P.wingPh || 0, legAmp: P.wingAmp || 8 };
     if (HG) { const fa = PET_HANG.foot(HG, 1), fb = PET_HANG.foot(HG, -1); GP.yaw = 0; GP.footL = [GP.footL[0] + fa[0], GP.footL[1] + fa[1]]; GP.footR = [GP.footR[0] + fb[0], GP.footR[1] + fb[1]]; GP.hangTop = -(HG.gy + HG.pr + 10);   /* v492 PH */
       if (HG.armed) { GP.armL = lerp(GP.armL, HG.gl.deg, HG.w); GP.armR = lerp(GP.armR, HG.gl.deg, HG.w); GP.armStr = { hv: HG.G.hv, cut: HG.G.cut, ext: HG.gl.ext * HG.w }; } }
-    if (PetGL.draw(c, S.form, k, GP, { lite: true, lights: !!o.glLights, aurora: o.aurora || 0, mirror: !!o.flip, live: true /* v478e: drawn every frame */ })) { if (HG && !HG.armed) PET_HANG.paws(c, HG, k, S.form, true); return; }   /* v492 PH (the paws on the bar) */
+    if (PetGL.draw(c, S.form, k, GP, { lite: true, lights: !!o.glLights, aurora: o.aurora || 0, mirror: !!o.flip, live: true /* v478e: drawn every frame */, arm: o.arm /* v591 AR */ })) { if (HG && !HG.armed) PET_HANG.paws(c, HG, k, S.form, true); return; }   /* v492 PH (the paws on the bar) */
   }
   // wings: a Legendary's pairs beat as they do in the room (rise and close, sweep down and open; each a moment after
   // the main one); an ordinary pet's wings flutter
@@ -165,7 +175,7 @@ function drawPetRig(c, RG, S, h, o) {
   // and until they are ready it is drawn facing front as before)
   const yaw = P.yaw && Math.cos(P.yaw) < 0.99999 ? P.yaw : 0;   // (a whole turn is facing front again)
   if (yaw && S.form) { let Y3 = RIG3.get(RG); if (Y3 === undefined) { RIG3.set(RG, null); makeRig3(S.form).then(r => RIG3.set(RG, r || false)).catch(() => RIG3.set(RG, false)); Y3 = null; }
-    if (Y3) { drawRigYaw(c, RG, Y3, k, ppu, P, o, yaw, { put, lay, baked, D2R, ph, mv, cast, castUlt, legWings }); return; } }
+    if (Y3) { drawRigYaw(c, RG, Y3, k, ppu, P, o, yaw, { put, lay, baked, D2R, ph, mv, cast, castUlt, legWings, S /* v591 AR */ }); return; } }
   if (RG.legW) legWings();
   else if (RG.wing) { const F2 = baked(RG.wing, RG.wingPv, Math.sin(P.wingPh || 0) * (P.wingAmp || 8)); lay(F2, 1); lay(F2, -1); }
   put(RG.back, 1);
@@ -184,6 +194,7 @@ function drawPetRig(c, RG, S, h, o) {
     if (RG.paul && RG.paulPv) lay(baked(RG.paul, RG.paulPv, deg * 0.18), sd);
   });
   put(RG.front[o.face || 'normal'] || RG.front.normal, 1);
+  armRig2D(c, S, RG, k, P, 0, o);   // v591 AR (the armour, only here where the GPU did not draw the pet)
   if (RG.footOver) feet();
   if (HG && !HG.armed) PET_HANG.paws(c, HG, k, S.form, true);   // v492 PH
 }
@@ -227,6 +238,7 @@ function drawRigYaw(c, RG, Y3, k, ppu, P, o, yaw, U) {
     g.globalCompositeOperation = 'destination-in'; g.drawImage(rb ? rb.cv : Y3.base.img, vx, vy, vw, vh); g.globalCompositeOperation = 'source-over';
     c.drawImage(cv, 0, 0, W, Hh, vx * k, vy * k, vw * k, vh * k);
   }
+  if (cw > 0.3 && U.S) armRig2D(c, U.S, RG, k, P, yaw, o);   // v591 AR (facing away, its front pieces are not drawn: the kit has no back band)
   for (const it of items) if (it[0] >= 0) it[1]();
 }
 /* the pet in parts drawn once into a picture of its own, for a frame where copies of it walk the floor too (Mirror
@@ -356,7 +368,7 @@ function drawPetFull(c, X, Ybase, h, o) {
   lights(false);
   const pose = o.pose || { walk, moving, t, cast: o.cast || 0, ult: !!o.ult, wingPh: o.wingPh || 0, wingAmp: o.wingAmp != null ? o.wingAmp : moving ? 14 : fl ? 11 : 8, wingSmooth: !!o.wingSmooth };
   if (pose.hang > 0.001) { pose.hangSy = Math.abs(sy) || 1; pose.hangSx = Math.abs(sx) || 1; }   // v492 PH (PET_HANG: the grip in the pet's own units)
-  drawPetSprite(c, X, Y, h, { sprites: S, flip: !!o.flip, face: o.face || 'normal', sx, sy, rot: o.rot || 0, rig: o.rig !== false, pose, snap: o.snap, alpha: o.alpha, glLights: glL, aurora: o.aurora || 0 });
+  drawPetSprite(c, X, Y, h, { sprites: S, flip: !!o.flip, face: o.face || 'normal', sx, sy, rot: o.rot || 0, rig: o.rig !== false, pose, snap: o.snap, alpha: o.alpha, glLights: glL, aurora: o.aurora || 0, arm: o.arm /* v591 AR */ });
   lights(true);
 }
 
