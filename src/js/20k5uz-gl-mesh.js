@@ -1152,6 +1152,95 @@ void main() {
     col += emi + vec3(1.0, 0.96, 0.9) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha * al, uAlpha * al); return; }
   /*</HN-HALL-MAT>*/
+  /*<DOORS-MAT ids 2230..2259 (R13 DR: 20zzm1d-r13-doors.js R13_DOORS, drawn by 20zzm1 R13_HALL: the three doors of the Hall of Three Doors sculpted in 3D, posed live while a door opens and kept as pictures while still). A standalone block (it always returns; separate ifs). Passes as HN-HALL-MAT's: uAmb the key (dim and cool for a locked door, bright for the open one, warm for a cleared one), uRim the door's colour (gold when cleared); uGlow a part's own light (0 locked .. 1 open); uKind Sadness's fill (0..1: the light rising in the glass); uTime the pass's clock; uWear a seed. The world's z (vW.z) is the height over the dais: walls darken toward the floor (contact shadow), faces turned down are in shade.
+     2230 Fear: .0 ivory fang (aux 0 root .. 1 tip; edge its chips), .1 basalt voussoir (fissures lit by uGlow), .2 bone (gums, vertebrae, the jaw), .3 broken raw stone, .4 the ember core between the stones (unlit; uGlow)
+     2231 plinths: .0 polished black-green stone, .1 gold trim, .2 the recessed threshold (worn stone, tread grooves), .3 dark iron, .4 wet slate
+     2232 Love: .0 root bark (aux 0 foot .. 1 crown: moss low; edge round the strand: twisted fibres), .1 vine stem, .2 leaf (aux base .. tip, edge across), .3 moss, .4 mossy stone
+     2233 the orchid: .0 sepal, .1 petal, .2 the lip (aux 0 base .. 1 tip; edge 0 midline .. 1 margin), .3 the column, .4 a small blossom
+     2234 Sadness: .0 polished silver, .1 engraved silver (filigree), .2 the deep glass sleeve (aux 0 front .. 1 back; uKind the fill), .3 the front pane (see-through, drawn last), .4 a water drop
+     2235 lights (unlit): .0 sapphire, .1 an ember eye, .2 a blossom's heart
+     2259 the portal card: nothing drawn, depth written (the hall's 2D portal shows through it; what lies behind it is hidden)>*/
+  if (id >= 2230 && id <= 2259) {
+    if (id == 2259) { gl_FragColor = vec4(0.0); return; }
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5);
+    float ndv0 = max(0.0, dot(n, uV)), dh = dot(n, uUP), sd = uWear * 13.0, gl = clamp(uGlow, 0.0, 2.0), eg = clamp(edge, 0.0, 1.0), ax = clamp(ao, 0.0, 1.0);
+    vec3 an3 = abs(NL); vec2 fp = an3.z > 0.6 ? L.xy : (an3.x > an3.y ? L.yz : L.xz);
+    float w1 = vn(fp * 3.0 + sd), w2 = vn(fp * 11.0 + sd * 0.7), occ = 1.0;
+    vec3 GD = vec3(1.0, 0.74, 0.32), CY = vec3(0.25, 0.95, 1.25), MG = vec3(1.25, 0.28, 0.95), VI = vec3(0.62, 0.38, 1.3);
+    // the lights (unlit)
+    if (id == 2235) { vec3 c = sk == 0 ? mix(vec3(0.1, 0.25, 1.1), vec3(0.7, 0.9, 1.6), pow(ndv0, 3.0)) * (0.55 + 0.6 * gl) : (sk == 1 ? mix(vec3(0.9, 0.08, 0.03), vec3(2.2, 0.9, 0.3), pow(ndv0, 2.0)) * (0.15 + 1.0 * gl) : mix(vec3(1.0, 0.6, 0.15), vec3(1.6, 1.3, 0.6), pow(ndv0, 2.0)) * (0.5 + 0.5 * gl));
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    if (id == 2230 && sk == 4) { float f = vn(vW.xz * 3.0 + vec2(uTime * 0.3, -uTime * 0.6)), f2 = vn(vW.xz * 9.0 - uTime * 0.9);
+      vec3 c = mix(vec3(0.3, 0.025, 0.02), vec3(2.4, 0.75, 0.18), clamp(f * 0.7 + f2 * 0.5 - 0.1, 0.0, 1.0)) * (0.16 + 1.05 * gl);
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    // the front pane: see-through (premultiplied), the neon city and the key caught in it, brighter at grazing angles
+    if (id == 2234 && sk == 3) { float frs = pow(1.0 - ndv0, 3.0); vec3 rr = 2.0 * dot(n, uV) * n - uV; float ru = dot(rr, uUP), rs = rr.x;
+      vec3 env = mix(CY * 0.5, MG * 0.42, smoothstep(-0.3, 0.3, rs)) * smoothstep(-0.2, 0.5, ru) + VI * 0.1;
+      float streak = smoothstep(0.72, 1.0, vn(vec2(vW.x * 3.0 + 7.0, vW.z * 0.35))), sp = pow(max(0.0, dot(n, normalize(uLK + uV))), 90.0);
+      vec3 c = env * (0.3 + 0.7 * frs) + vec3(0.6, 0.75, 1.0) * streak * 0.25 + uAmb * sp * 1.6 + vec3(0.2, 0.45, 1.0) * gl * 0.1 * uKind;
+      float al = clamp(0.06 + 0.5 * frs + streak * 0.1 + sp * 0.6, 0.0, 0.85) * uAlpha;
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * al, al); return; }
+    vec3 a = vec3(0.3), emi = vec3(0.0), thru = vec3(0.0); float rg = 0.5, cvv = 0.0, cc = 0.0, mt = 0.0;
+    if (id == 2230) {
+      if (sk == 0) { float t = ax; vec3 iv = mix(vec3(0.56, 0.43, 0.29), vec3(0.94, 0.89, 0.78), smoothstep(0.0, 0.5, t)); iv = mix(iv, vec3(0.99, 0.97, 0.93), smoothstep(0.6, 1.0, t) * 0.7);
+        float band = smoothstep(0.35, 0.5, abs(fract(t * 9.0 + w1 * 0.6) - 0.5)) * 0.08, crack = smoothstep(0.035, 0.0, abs(vn(vec2(fp.x * 2.0 + fp.y * 0.5, fp.y * 9.0) + sd) - 0.5)) * smoothstep(0.85, 0.3, t);
+        a = iv * (1.0 - band) * (1.0 - crack * 0.55); a = mix(a, vec3(0.8, 0.72, 0.6) * (0.8 + 0.3 * w2), eg * 0.8); rg = mix(0.5, 0.18, t) + eg * 0.35; cc = 0.6 * (1.0 - eg); cvv = crack * 0.6 + eg * 0.12; thru = vec3(1.0, 0.78, 0.55) * 0.32 * t; }
+      if (sk == 1) { vec2 c1 = lbC(fp * 1.6 + sd); float fis = 1.0 - smoothstep(0.0, 0.06, c1.y - c1.x), co = vn(fp * 1.5 + sd * 2.0);
+        a = mix(vec3(0.05, 0.04, 0.06), vec3(0.18, 0.15, 0.2), w2 * 0.5 + co * 0.3 + eg * 0.45); a = mix(a, vec3(0.06, 0.015, 0.02), fis); rg = 0.62 - eg * 0.15; cc = 0.15; cvv = fis * 0.4;
+        emi += vec3(1.3, 0.22, 0.08) * fis * (0.04 + 0.42 * gl) * (0.6 + 0.4 * w1); }
+      if (sk == 2) { float pits = smoothstep(0.72, 0.8, w2); a = mix(vec3(0.5, 0.42, 0.33), vec3(0.86, 0.8, 0.68), w1 * 0.6 + eg * 0.4) * (1.0 - pits * 0.35); rg = 0.55; cc = 0.3; cvv = pits * 0.4; thru = vec3(0.8, 0.5, 0.4) * 0.08; }
+      if (sk == 3) { a = mix(vec3(0.2, 0.18, 0.22), vec3(0.38, 0.34, 0.37), w2); rg = 0.9; } }
+    if (id == 2231) {
+      if (sk == 0) { float vein = smoothstep(0.03, 0.0, abs(vn(fp * 1.2 + sd) - 0.5)); a = mix(vec3(0.025, 0.045, 0.04), vec3(0.06, 0.09, 0.08), w1 * 0.6 + w2 * 0.2); a = mix(a, vec3(0.2, 0.3, 0.26), vein * 0.5); a = mix(a, vec3(0.12, 0.16, 0.14), eg * 0.4); rg = 0.16 + eg * 0.2; cc = 0.9; }
+      if (sk == 1) { a = vec3(0.95, 0.7, 0.32); mt = 1.0; rg = 0.25 + w2 * 0.1; emi += GD * 0.08; }
+      if (sk == 2) { float gr = smoothstep(0.04, 0.0, abs(fract(L.y * 3.2) - 0.5) - 0.44), wornC = smoothstep(1.0, 0.2, abs(L.x)); a = mix(vec3(0.05, 0.05, 0.06), vec3(0.12, 0.11, 0.12), w1) * (1.0 - gr * 0.6); rg = mix(0.75, 0.3, wornC); cc = wornC * 0.5; cvv = gr * 0.5; }
+      if (sk == 3) { float rust = smoothstep(0.6, 0.8, w1); a = mix(mix(vec3(0.1, 0.1, 0.11), vec3(0.22, 0.21, 0.22), w2), vec3(0.3, 0.12, 0.06), rust * 0.6); mt = 0.85 * (1.0 - rust * 0.6); rg = 0.5; }
+      if (sk == 4) { float lay = smoothstep(0.04, 0.0, abs(fract(L.z * 9.0 + w1 * 0.5) - 0.5) - 0.44); a = mix(vec3(0.04, 0.05, 0.07), vec3(0.09, 0.1, 0.13), w1) * (1.0 - lay * 0.4); rg = 0.18 + eg * 0.2; cc = 1.0; } }
+    if (id == 2232) {
+      if (sk == 0) { float fib = vn(vec2(eg * 18.0 + ax * 4.0, ax * 70.0)), moss = clamp(smoothstep(0.35, 0.0, ax) * smoothstep(0.3, 0.7, vn(fp * 3.0 + sd) + dh * 0.3) + smoothstep(0.55, 0.85, dh) * 0.5 * w1, 0.0, 1.0);
+        a = mix(vec3(0.12, 0.075, 0.045), vec3(0.36, 0.25, 0.15), fib); a = mix(a, vec3(0.16, 0.32, 0.08), moss * 0.8); rg = 0.85; cvv = (1.0 - fib) * 0.35; }
+      if (sk == 1) { a = mix(vec3(0.12, 0.3, 0.08), vec3(0.3, 0.5, 0.15), w2); rg = 0.5; thru = vec3(0.3, 0.6, 0.1) * 0.2; }
+      if (sk == 2) { float x = eg * 2.0 - 1.0, mid = smoothstep(0.07, 0.0, abs(x)), vein = smoothstep(0.08, 0.0, abs(fract(ax * 7.0 - abs(x) * 2.5) - 0.5) - 0.4) * (1.0 - mid);
+        a = mix(vec3(0.06, 0.22, 0.07), vec3(0.22, 0.48, 0.13), w1 * 0.5 + ax * 0.3); a = mix(a, vec3(0.5, 0.7, 0.25), mid * 0.6 + vein * 0.22); a = mix(a, vec3(0.4, 0.45, 0.1), smoothstep(0.85, 1.0, abs(x)) * 0.4); rg = 0.35; cc = 0.4; thru = vec3(0.35, 0.8, 0.2) * 0.35; }
+      if (sk == 3) { a = mix(vec3(0.07, 0.19, 0.05), vec3(0.24, 0.44, 0.1), vn(fp * 25.0 + sd) * 0.7 + w1 * 0.3); rg = 0.95; thru = vec3(0.2, 0.4, 0.05) * 0.15; }
+      if (sk == 4) { float m = smoothstep(0.3, 0.8, dh * 0.6 + vn(fp * 2.0 + sd) * 0.7); a = mix(mix(vec3(0.12, 0.12, 0.11), vec3(0.24, 0.24, 0.22), w1), vec3(0.14, 0.3, 0.08), m * 0.8); rg = 0.8; cvv = eg * 0.1; } }
+    if (id == 2233) { float x = eg, t = ax;
+      if (sk <= 1) { vec3 bc = sk == 0 ? vec3(0.95, 0.55, 0.82) : vec3(1.0, 0.6, 0.82), tc = sk == 0 ? vec3(0.82, 0.36, 0.72) : vec3(0.98, 0.42, 0.7);
+        float vein = smoothstep(0.1, 0.0, abs(fract(x * 5.0 + t * 0.6 + w1 * 0.3) - 0.5) - 0.38) * smoothstep(0.05, 0.3, t);
+        a = mix(vec3(1.0, 0.93, 0.96), bc, smoothstep(0.0, 0.35, t)); a = mix(a, tc, smoothstep(0.5, 1.0, t) * 0.6); a = mix(a, vec3(0.8, 0.15, 0.5), vein * 0.35); a *= 1.0 - smoothstep(0.85, 1.0, x) * 0.2;
+        rg = 0.45; cc = 0.25; thru = vec3(1.0, 0.4, 0.65) * 0.55; emi += vec3(0.6, 0.15, 0.35) * gl * 0.18 * (1.0 - t); }
+      if (sk == 2) { float throat = smoothstep(0.45, 0.0, t) * smoothstep(0.7, 0.0, x), stripes = smoothstep(0.12, 0.0, abs(fract(x * 6.0) - 0.5) - 0.35) * throat;
+        a = mix(vec3(0.62, 0.04, 0.32), vec3(0.95, 0.25, 0.6), w1 * 0.4 + x * 0.5); a = mix(a, vec3(1.0, 0.82, 0.2), throat * 0.85); a = mix(a, vec3(0.7, 0.15, 0.1), stripes * 0.5); a = mix(a, vec3(1.0, 0.85, 0.93), smoothstep(0.85, 1.0, x) * 0.6);
+        rg = 0.4; cc = 0.35; thru = vec3(0.9, 0.2, 0.45) * 0.4; emi += vec3(0.5, 0.08, 0.25) * gl * 0.14; }
+      if (sk == 3) { a = vec3(0.98, 0.92, 0.75) * (0.9 + 0.2 * w1); rg = 0.3; cc = 0.6; emi += vec3(1.0, 0.8, 0.4) * 0.1 * gl; }
+      if (sk == 4) { a = mix(vec3(1.0, 0.55, 0.8), vec3(1.0, 0.85, 0.94), w1); rg = 0.5; thru = vec3(1.0, 0.5, 0.7) * 0.4; emi += vec3(0.3, 0.05, 0.15) * gl * 0.25; } }
+    if (id == 2234) {
+      if (sk == 0) { a = mix(vec3(0.78, 0.8, 0.86), vec3(0.95, 0.97, 1.0), w1 * 0.4 + eg * 0.3); mt = 1.0; rg = 0.08 + w2 * 0.05; }
+      if (sk == 1) { vec2 q = fp * 7.0; float f = abs(sin(q.x + sin(q.y * 1.3) * 1.6) * 0.5 + sin(q.y * 1.1 + cos(q.x * 0.9) * 1.4) * 0.5), ln = smoothstep(0.06, 0.02, f);
+        a = mix(vec3(0.9, 0.92, 0.97), vec3(0.55, 0.57, 0.64), ln); mt = 1.0; rg = mix(0.1, 0.3, ln); cvv = ln * 0.35; emi += vec3(0.3, 0.5, 1.0) * ln * gl * 0.14; }
+      if (sk == 2) { float fillH = mix(0.4, 6.3, clamp(uKind, 0.0, 1.0)), lit = smoothstep(fillH + 0.25, fillH - 0.7, vW.z) * gl, rain = smoothstep(0.8, 1.0, vn(vec2(vW.x * 9.0 + vW.y * 5.0, vW.z * 1.3 - uTime * 1.7)));
+        a = vec3(0.015, 0.03, 0.07); rg = 0.05; cc = 1.0; emi += vec3(0.15, 0.35, 0.9) * (0.06 + 0.6 * lit) * (0.45 + 0.55 * ax) + vec3(0.6, 0.8, 1.0) * rain * (0.04 + 0.5 * lit); thru = vec3(0.2, 0.4, 1.0) * 0.15; }
+      if (sk == 4) { a = vec3(0.55, 0.72, 0.95); rg = 0.04; cc = 1.0; thru = vec3(0.4, 0.6, 1.0) * 0.5; emi += vec3(0.25, 0.45, 0.95) * (0.15 + 0.85 * pow(ndv0, 2.0)) * (0.25 + 0.75 * gl); } }
+    // contact shadow: walls darken toward the dais, faces turned down are in shade
+    occ *= mix(1.0, mix(0.38, 1.0, smoothstep(0.02, 0.55, vW.z)), 1.0 - max(0.0, dh)) * mix(1.0, 0.6, max(0.0, -dh));
+    float ndl0 = dot(n, uLK), ndl = max(0.0, ndl0), wrap = max(0.0, (ndl0 + 0.4) / 1.4);
+    vec3 key = uAmb, ambC = mix(uAmb * 0.1 + vec3(0.03, 0.03, 0.06), uRim * 0.16 + uAmb * 0.2 + vec3(0.04, 0.03, 0.07), 0.5 + 0.5 * dh) * occ;
+    vec3 hq0 = normalize(uLK + uV); float nh = max(0.0, dot(n, hq0)), pw2 = 2.0 / (rg * rg + 0.004), spec = pow(nh, pw2) * (pw2 + 2.0) / 8.0 * ndl, frs = pow(1.0 - ndv0, 5.0);
+    vec3 rr2 = 2.0 * dot(n, uV) * n - uV; float ru = dot(rr2, uUP), rs = dot(rr2, vec3(1.0, 0.0, 0.0));
+    // (the neon city in every reflection, the door's own light reflected from inside the frame, the key's glint)
+    vec3 envC = mix(mix(VI * 0.12, CY * 0.32, smoothstep(-0.5, 0.5, rs)), MG * 0.28, smoothstep(0.2, -0.6, rs) * smoothstep(0.7, 0.1, ru)) * (0.6 + 0.4 * smoothstep(-0.3, 0.4, ru));
+    envC += uRim * 0.5 * smoothstep(0.1, 0.8, -rr2.y) * smoothstep(-0.3, 0.3, ru);
+    envC += uAmb * 0.9 * smoothstep(0.86, 0.97, dot(rr2, uLS)) / (1.0 + rg * 5.0);
+    envC = mix(envC, envC * 0.45 + (mix(vec3(0.3, 0.31, 0.36), vec3(0.8, 0.82, 0.9), smoothstep(-0.6, 0.7, ru)) + vec3(0.25) * exp(-ru * ru * 30.0)) * (0.5 + 0.5 * uAmb.g), mt);   // (metal: a brighter neutral dome and horizon, so silver reads as silver)
+    vec3 Fr = mix(mix(vec3(0.04), a, mt), vec3(1.0), frs * (1.0 - rg * 0.6));
+    vec3 col = a * (1.0 - mt * 0.85) * (mix(ndl, wrap, 0.5) * key * occ + ambC) + (envC * (0.9 / (1.0 + rg * 2.5)) * occ + spec * key * 0.9 * occ) * (Fr * (0.35 + 0.65 * mt) + 0.65 * (1.0 - mt) * Fr);
+    if (cc > 0.0) col += cc * (pow(nh, 160.0) * 2.2 * ndl + 0.3 * frs * envC) * occ;
+    col += thru * (0.6 + 0.4 * max(0.0, -ndl0)) * uAmb;
+    col += pow(1.0 - ndv0, 2.6) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.55 * occ;
+    col *= 1.0 - min(0.8, cvv * 0.5);
+    col += emi;
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
+  /*</DOORS-MAT>*/
   /*<CT-CTHU-MAT ids 1980..2019 (R13 CT: 20zzmc1-r13-cthulhu-gl.js, R13_CTHU_GL: Cthulhu, Rift 13's final boss, drawn live; his enormous dark sword; Excalibur). A standalone block (it always returns; separate ifs). Lit by the storm (uAmb a cold moon key from the upper left, uRim the sea's teal from behind; Excalibur's own pass a warm gold key); the pass's occluder spheres (occlusion, soft key shadows). Wet cel shading: three soft bands (a deep teal-blue shadow, the colour, a cool light), domed scales, broken wet highlights and a clear coat, water running down him, light through thin parts, a teal rim. uSpill > 0: the arena's radius in tiles (what is seen over the platform is drawn see-through); uFx the drain of death; uGlow2 a blow's flash.
      1980 skin (uKind the fissures 0..2: teal light in a net of cracks): .0 the torso (edge = v round it + 2 x its crest in twentieths, aux = u along it + 2 x its crease: domed scales on that grid), .1 a face tentacle (edge round it, 0 its sucker side; aux along it: dusky mauve, a pale underside, two staggered rows of cream suckers sized to it; uGlow teal light toward its tip), .2 the head and feet (scales from the face's dominant plane of vL; edge its ridges, aux its creases), .3 the hands (edge round a part, aux along it; the palm side paler), .4 the limbs (edge round, aux along)
      1981 bone: .0 an ivory talon (aux along it: a stained root to polished ivory, light through its tip), .1 a bone ridge (dark horn to pale bone, striated), .2 a barnacle (chalky plates; aux its crater)

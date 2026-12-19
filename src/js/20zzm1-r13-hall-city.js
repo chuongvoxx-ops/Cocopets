@@ -160,7 +160,7 @@ var R13_HALL = (() => {
   const MESH = {}; let MESHQ = 0;
   function mesh(name, build) { if (!glBase()) return null; const q = lowFx() ? 0.65 : 1; if (MESHQ !== q) { freeMeshes(); MESHQ = q; } let m = MESH[name]; if (m === null) return null; if (m) return m;
     try { m = build(q); } catch (e) { m = null; NOGL = true; if (typeof console !== 'undefined') console.warn('R13_HALL mesh ' + name, e); } MESH[name] = m; return m; }
-  function freeMeshes() { for (const k in MESH) { const m = MESH[k]; if (m && typeof GLM !== 'undefined' && GLM.free) { if (m.pos) GLM.free(m); else if (m.body) GLM.free(m.body); } delete MESH[k]; } }
+  function freeMeshes() { for (const k in MESH) { const m = MESH[k]; if (m && typeof GLM !== 'undefined' && GLM.free) { if (m.pos) GLM.free(m); else if (m.body) GLM.free(m.body); else if (m.parts) { for (const p of m.parts) GLM.free(p.mesh); if (m.card) GLM.free(m.card); } } delete MESH[k]; } }
   /* the dais: a grid of pictures (the top view, z rising up the screen by ZK) */
   const DAIS = { key: '', tiles: [], s: 0, x0: 0, y0: 0, nx: 0, ny: 0, tw: 0, th: 0, steps: null, i: 0, done: false };
   function daisFree() { for (const t of DAIS.tiles) if (t && t.cv) t.cv.width = t.cv.height = 1; DAIS.tiles = []; STATS.daisPx = 0; DAIS.done = false; DAIS.steps = null; DAIS.key = ''; }
@@ -396,7 +396,7 @@ var R13_HALL = (() => {
     if (id === 'sad') { g.fillStyle = '#3A4460'; g.beginPath(); g.moveTo(14, 168); g.lineTo(114, 168); g.lineTo(96, 142); g.lineTo(32, 142); g.closePath(); g.fill(); g.fillStyle = 'rgba(160,200,255,.35)'; g.fillRect(30, 148, 68, 3); g.fillStyle = '#1A2238'; g.fillRect(100, 70, 8, 60); g.fillStyle = '#FFC870'; g.fillRect(102, 80, 4, 4); }
     return (ARENA[id] = cv); }
   const DCOL = { fear: '#FF4D6A', love: '#FF8FC8', sad: '#7FA8FF' };
-  function drawDoor(c, X, Y, T, id, state, t) { const Lv = LIVE; if (!Lv || off()) return false; const k = kOf(c), p = doorPic(id, T * k); if (!p) return false;
+  function drawDoor(c, X, Y, T, id, state, t) { const Lv = LIVE; if (!Lv || off()) return false; if (has3() && glBase()) return drawDoor3(c, X, Y, T, id, state, t); const k = kOf(c), p = doorPic(id, T * k); if (!p) return false;
     const open = state === 'open', done = state === 'done', dim = !open && !done, h = T * 4.2, w = T * 2.6, tt = calm() ? 0 : t;
     // the threshold: a dark gap (locked), the door's light streaming (open), the completed arena (cleared)
     c.save(); opening(c, X, Y, T, id); c.clip();
@@ -415,6 +415,110 @@ var R13_HALL = (() => {
     const D = Lv.DOORS[id] || { name: id }, lab = done ? `${D.name} · cleared` : open ? `${D.name} · open` : state === 'soon' ? `${D.name} · being built` : D.name;
     c.save(); c.font = `800 ${Math.max(11, Math.round(T * 0.36))}px ${typeof arcFont !== 'undefined' ? arcFont : 'sans-serif'}`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(lab, X, Y + T * 0.7); c.fillStyle = open ? '#FFFFFF' : done ? C.GOLD_HI : 'rgba(220,230,226,.7)'; c.fillText(lab, X, Y + T * 0.7); c.restore();
     return true; }
+  /* ======================= (R13 DR) THE DOORS IN 3D (20zzm1d R13_DOORS) =======================
+     Each door's parts posed by u (0 shut .. 1 open) and lit by its state: locked (shut: a dim cool key, no glow, the jaw clenched / the
+     orchid a bud / the glass dark, the portal a dark sealed surface), open (the selected door: a bright key, its colour as the rim, its
+     own lights; it unlocks once, then the portal swirls in its colour and its particles stream: embers, pollen, rain rising), cleared
+     (open, a warm gold key, the guardian's arena in the portal under a gold veil). While a door opens it is rendered live every frame
+     (window.__R13_DOORS3LIVE = 0: key poses only); still, one picture per door is kept. Under the picture its contact shadow and its
+     light on the dais; the portal (the only flat part) painted through the model's card; the pool reflects the open door's light.
+     lowFx: the opening in four key poses; reduced motion: no opening (open at once), nothing moves. window.__R13_DOORS3 = 0: v585's doors. */
+  const has3 = () => typeof R13_DOORS !== 'undefined' && !!R13_DOORS && win('__R13_DOORS3') !== 0;
+  const DSTATE = id => { try { return typeof R13 !== 'undefined' ? (R13.isDone(id) ? 'done' : R13.activeDoor() === id ? 'open' : 'shut') : 'shut'; } catch (e) { return 'shut'; } };
+  const RIMC = { fear: [1.3, 0.28, 0.4], love: [1.25, 0.52, 0.95], sad: [0.5, 0.72, 1.35] };
+  const DLIT = st => st === 'open' ? { amb: [0.92, 0.86, 1.04], glow: 1 } : st === 'done' ? { amb: [1.02, 0.9, 0.72], rim: [1.1, 0.8, 0.4], glow: 0.5 } : { amb: [0.44, 0.45, 0.6], rim: [0.22, 0.3, 0.5], glow: 0.04 };
+  const DUR3 = 2.6, DA = {}, DP3 = {};
+  /* the door's pose: u eases in once after it opens (after the pulse reaches it; on entering the hall, a moment after) */
+  function doorU(id, state, t) { let a = DA[id]; if (!a) a = DA[id] = { st: null, t0: 0, u: 0 };
+    if (state !== a.st) { const prev = a.st; a.st = state; if (state === 'open') a.t0 = t + (prev == null ? 0.9 : LIVE && LIVE.pulse ? 1.15 : 0.3); }
+    let u = state === 'done' ? 1 : state !== 'open' ? 0 : still() ? 1 : cl((t - a.t0) / DUR3, 0, 1);
+    if (u > 0 && u < 1 && (lowFx() || win('__R13_DOORS3LIVE') === 0)) u = Math.floor(u * 4) / 4;   // (key poses)
+    return (a.u = u); }
+  /* a view: the gameplay camera (elev null) or a studio one (an elevation in radians; yaw an extra turn of the model) */
+  function view3(s, elev) { if (elev == null) return { s, px: [1, 0, 0], py: [0, GY, -ZK], pd: CW, v: CW, up: [0, 0, 1] }; const se = Math.sin(elev), ce = Math.cos(elev); return { s, px: [1, 0, 0], py: [0, se, -ce], pd: [0, ce, se], v: [0, ce, se], up: [0, 0, 1] }; }
+  const P2v = (V, p) => [p[0] * V.s, (p[1] * V.py[1] + p[2] * V.py[2]) * V.s];
+  function door3Model(id) { return mesh('door3-' + id, q => R13_DOORS.build(id, q)); }
+  /* the door's picture for (state, u) at b px per tile: kept while still; live (straight from the GPU's canvas) while it opens */
+  function door3Pic(id, px, state, u, o) { o = o || {}; if (!glBase() || !has3()) return null; const M = door3Model(id); if (!M) return null;
+    const b = Math.max(12, Math.min(o.elev != null || o.yaw ? 400 : 132, Math.round(px / 6) * 6)), studio = o.elev != null || !!o.yaw, live = (u > 0 && u < 1 && !lowFx() && win('__R13_DOORS3LIVE') !== 0) || studio;
+    const key = b + '|' + state + '|' + u.toFixed(3) + (lowFx() ? 'l' : ''); let p = DP3[id];
+    if (!studio && p && p.key === key) return p;
+    if (!live && !budget()) return p && (p.cv || p.lay) ? p : null;   // (one bake a frame in play: the old picture meanwhile)
+    if (!live) BW.n++;
+    const t0 = nowMs(), V = view3(b, o.elev), yaw = o.yaw || 0, bk = 'bnd' + yaw.toFixed(3), bd = M[bk] || (M[bk] = R13_DOORS.bound(id, M, yaw)); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let k = 0; k < 8; k++) { const [x, y] = P2v(V, [bd[k & 1 ? 3 : 0], bd[k & 2 ? 4 : 1], bd[k & 4 ? 5 : 2]]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    x0 = Math.floor(x0 - 3); y0 = Math.floor(y0 - 3); x1 = Math.ceil(x1 + 3); y1 = Math.ceil(y1 + 3); const W = x1 - x0, H = y1 - y0;
+    if (!(W > 2 && H > 2) || W > 3000 || H > 3000) return null;
+    const L = DLIT(state), its = R13_DOORS.items(id, M, u, { glow: L.glow, yaw });
+    const cvs = pass(its, V, x0, y0, W, H, { amb: L.amb, rim: L.rim || RIMC[id], outline: 0, t: LIVE ? LIVE.S.t : 1.7, keep: 2 });
+    STATS.door3Ms = (STATS.door3Ms || 0) * 0.8 + (nowMs() - t0) * 0.2;
+    if (!cvs) return null; if (live) { STATS.door3Live = (STATS.door3Live || 0) + 1; return { cv: cvs, live: true, ox: -x0, oy: -y0, s: b, W, H, V, yaw }; }
+    if (p && p.cv) p.cv.width = p.cv.height = 1; if (p && p.lay) p.lay.under.width = p.lay.under.height = 1;
+    p = DP3[id] = { key, cv: copy(cvs, W, H), ox: -x0, oy: -y0, s: b, W, H, V, yaw }; STATS.door3Bakes = (STATS.door3Bakes || 0) + 1; STATS.bakeMs += nowMs() - t0; STATS.doors += id[0]; STATS.gl++; return p; }
+  /* the portal: the only flat part, painted inside the aperture (the model's card lets it through). mode 'base' its still layers (kept
+     with the picture), 'anim' what moves in an open door (the turning arms, the particles), else both */
+  function portal(c, poly, id, state, u, tt, T, mode) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2, cy = y0 + h * 0.58, col = DCOL[id], e = state === 'open' ? ease(u * 1.25) : state === 'done' ? 1 : 0, quiet = calm(), base = mode !== 'anim', anim = mode !== 'base';
+    c.save(); c.beginPath(); poly.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.clip(); let gr;
+    if (base) { // sealed: a dark glassy surface, the door's colour barely stirring deep in it
+      gr = c.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, '#030208'); gr.addColorStop(1, '#0C0A16'); c.fillStyle = gr; c.fillRect(x0, y0, w, h);
+      if (state === 'done') { c.drawImage(arenaPic(id), x0 - w * 0.05, y0 - h * 0.02, w * 1.1, h * 1.04); gr = c.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, 'rgba(255,214,140,.22)'); gr.addColorStop(0.6, 'rgba(255,214,140,.05)'); gr.addColorStop(1, 'rgba(255,233,176,.28)'); c.fillStyle = gr; c.fillRect(x0, y0, w, h); }
+      else { c.globalCompositeOperation = 'lighter'; const k0 = 1 - e;
+        if (k0 > 0.01) { glow(c, cx, cy, Math.max(w, h) * 0.5, col, 0.1 * k0); c.strokeStyle = rgba(col, 0.1 * k0); c.lineWidth = Math.max(1, T * 0.03); for (let i = 0; i < 3; i++) { const r = (0.3 + i / 3) % 1; c.beginPath(); c.ellipse(cx, cy, w * 0.45 * r + 1, h * 0.3 * r + 1, 0, 0, TAU); c.stroke(); } }
+        if (e > 0.01) { // open: the door's light from deep inside
+          c.globalAlpha = e; gr = c.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.62); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(0.12, mix(col, '#FFFFFF', 0.5)); gr.addColorStop(0.45, rgba(col, 0.75)); gr.addColorStop(1, rgba(col, 0.12)); c.fillStyle = gr; c.fillRect(x0, y0, w, h); c.globalAlpha = 1;
+          if (id === 'love') { gr = c.createLinearGradient(cx - w * 0.1, 0, cx + w * 0.1, 0); gr.addColorStop(0, 'rgba(200,255,230,0)'); gr.addColorStop(0.5, rgba('#DCFFF0', 0.35 * e)); gr.addColorStop(1, 'rgba(200,255,230,0)'); c.fillStyle = gr; c.fillRect(cx - w * 0.1, y0, w * 0.2, h); } } }
+      // (its rim in shade: the portal sits back in the frame)
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.lineJoin = 'round'; c.beginPath(); poly.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath();
+      c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = T * 0.7; c.stroke(); c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = T * 0.3; c.stroke(); }
+    if (anim && e > 0.01 && state === 'open') { c.globalCompositeOperation = 'lighter'; // the turning arms of light, the particles (embers, pollen, rain rising)
+      const R = Math.max(w, h) * 0.6, n = quiet || lowFx() ? 2 : 4; c.lineCap = 'round';
+      for (let a = 0; a < n; a++) { c.strokeStyle = rgba(a % 2 ? '#FFFFFF' : col, 0.3 * e); c.lineWidth = Math.max(1, T * (0.06 + 0.04 * (a % 2))); c.beginPath(); for (let j = 0; j <= 16; j++) { const r = j / 16 * R, an = a / n * TAU + tt * 0.7 + r / R * 3.4, x = cx + Math.cos(an) * r * w / Math.max(w, h), y = cy + Math.sin(an) * r * 0.8 * h / Math.max(w, h); if (j) c.lineTo(x, y); else c.moveTo(x, y); } c.stroke(); }
+      const np = quiet ? 0 : lowFx() ? 6 : 14;
+      if (id === 'fear') for (let i = 0; i < np; i++) { const v = (tt * 0.3 + i * 0.137) % 1, x = cx + Math.sin(i * 2.3 + tt * 1.3) * w * 0.35, y = y1 - v * h; glow(c, x, y, T * 0.18, i % 3 ? '#FFB45A' : '#FFFFFF', 0.7 * e * Math.sin(v * PI)); }
+      if (id === 'love') for (let i = 0; i < np; i++) { const v = (tt * 0.12 + i * 0.173) % 1, x = cx + Math.sin(i * 1.9 + tt * 0.6) * w * 0.4, y = y0 + v * h; glow(c, x, y, T * 0.14, i % 2 ? '#FFE070' : '#FFB4DA', 0.65 * e * Math.sin(v * PI)); }
+      if (id === 'sad') { c.strokeStyle = rgba('#DDEBFF', 0.55 * e); c.lineWidth = Math.max(1, T * 0.03); for (let i = 0; i < (quiet ? 6 : lowFx() ? 10 : 22); i++) { const xx = x0 + w * (0.08 + 0.84 * ((i * 0.618) % 1)), v = ((quiet ? 0.4 : tt) * (0.7 + (i % 3) * 0.15) + i * 0.37) % 1, yy = y1 - v * h; c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx, yy - T * 0.4); c.stroke(); } } }
+    c.restore(); }
+  /* the contact shadow under a door (at its mark X, Y; fy the floor's depth scale) */
+  function shadow3(c, X, Y, T, fy) { c.save(); c.globalAlpha = 0.75; c.drawImage(glowS('#000000'), X - T * 3.0, Y - fy * 1.3, T * 6.0, fy * 2.8); c.globalAlpha = 0.5; c.drawImage(glowS('#000000'), X - T * 2.3, Y - fy * 0.7, T * 4.6, fy * 1.6); c.restore(); }
+  /* a kept picture's still layers, made once: locked / cleared: shadow, portal and model in one picture; open: shadow and the portal's
+     still light under the model (its moving light drawn between them each frame) */
+  function layers3(p, id, state) { if (p.lay) return p.lay; const W = p.W, H = p.H, b = p.s, poly = R13_DOORS.aperture(id, p.yaw).map(q => { const r = P2v(p.V, q); return [r[0] + p.ox, r[1] + p.oy]; });
+    const cv = mkc(W, H), g = cv.getContext('2d'); shadow3(g, p.ox, p.oy, b, p.V.py[1] * b); portal(g, poly, id, state, p.u, 0, b, 'base');
+    if (state !== 'open') { g.drawImage(p.cv, 0, 0); p.cv.width = p.cv.height = 1; p.cv = null; }
+    return (p.lay = { under: cv, poly, one: state !== 'open' }); }
+  /* a door: its shadow and light on the dais, the portal, the model, its lights in front, its name */
+  function drawDoor3(c, X, Y, T, id, state, t, o) { o = o || {}; const k = kOf(c), u = o.u != null ? o.u : doorU(id, state, t), p = door3Pic(id, T * k, state, u, o); if (!p) return false;
+    const kk = T / p.s, V = p.V, tt = calm() ? 0 : t, col = DCOL[id], open = state === 'open', done = state === 'done', yaw = p.yaw || 0, sc = T / V.s, fy = V.py[1] * T;
+    const S2 = q => { const r = P2v(V, q); return [X + r[0] * sc, Y + r[1] * sc]; }, dx = X - p.ox * kk, dy = Y - p.oy * kk, dw = p.W * kk, dh = p.H * kk;
+    // the door's light on the dais in front of it
+    if (open || done) { c.save(); c.globalCompositeOperation = 'lighter'; const a = open ? 0.55 * ease(u * 1.3) : 0.25; c.globalAlpha = a * (0.85 + 0.15 * Math.sin(tt * 1.7)); c.drawImage(glowS(open ? col : C.GOLD), X - T * 2.0, Y + fy * 0.2, T * 4.0, fy * 3.4); c.restore(); }
+    if (p.live) { shadow3(c, X, Y, T, fy); portal(c, R13_DOORS.aperture(id, yaw).map(S2), id, state, u, tt, T); c.drawImage(p.cv, 0, 0, p.W, p.H, dx, dy, dw, dh); }
+    else { p.u = u; const Ly = layers3(p, id, state); c.drawImage(Ly.under, 0, 0, p.W, p.H, dx, dy, dw, dh);
+      if (!Ly.one) { if (open && u > 0) { c.save(); c.translate(dx, dy); c.scale(kk, kk); portal(c, Ly.poly, id, state, u, tt, p.s, 'anim'); c.restore(); } c.drawImage(p.cv, 0, 0, p.W, p.H, dx, dy, dw, dh); } }
+    // its lights in front
+    const top = S2(R13_DOORS.mv(R13_DOORS.rotZ(R13_DOORS.YAW[id] + yaw), [0, 0.3, id === 'love' ? 5.35 : id === 'sad' ? 5.0 : 3.9])), foot = S2([0, 0.4, 0.3]);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    if (open) { const e = ease(u * 1.2), pu = 0.85 + 0.15 * Math.sin(tt * 1.6); glow(c, (top[0] + foot[0]) / 2, (top[1] + foot[1]) / 2, T * 2.6 * pu, col, 0.22 * e); glow(c, top[0], top[1], T * 1.1, col, 0.35 * e);
+      if (!calm()) { const np = lowFx() ? 5 : 12;
+        if (id === 'sad') { c.strokeStyle = rgba('#CFE2FF', 0.5 * e); c.lineWidth = Math.max(1, T * 0.028); for (let i = 0; i < np; i++) { const v = (tt * 0.55 + i * 0.29) % 1, xx = lerp(foot[0], top[0], 0.5) + (((i * 0.618) % 1) - 0.5) * T * 2.6 * (1 - v * 0.6), yy = lerp(foot[1], top[1] - T * 1.2, v); c.globalAlpha = Math.sin(v * PI); c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx, yy - T * 0.32); c.stroke(); } c.globalAlpha = 1; }
+        if (id === 'fear') for (let i = 0; i < np; i++) { const v = (tt * 0.4 + i * 0.21) % 1, xx = foot[0] + Math.sin(i * 2.7 + tt) * T * 1.8, yy = lerp(foot[1], top[1] - T * 1.5, v); glow(c, xx, yy, T * 0.12, i % 2 ? '#FF8A3A' : '#FFD27A', 0.8 * e * Math.sin(v * PI)); }
+        if (id === 'love') for (let i = 0; i < np; i++) { const v = (tt * 0.15 + i * 0.19) % 1, xx = top[0] + Math.sin(i * 2.1 + tt * 0.8) * T * (0.6 + v * 1.6), yy = lerp(top[1], foot[1] + T * 0.4, v); glow(c, xx, yy, T * 0.13, i % 2 ? '#FFB4DA' : '#FFE9A0', 0.75 * e * Math.sin(v * PI)); } } }
+    if (done) { glow(c, top[0], top[1] - T * 0.9, T * 0.9, C.GOLD, 0.3 + 0.06 * Math.sin(tt * 1.2)); c.strokeStyle = rgba(C.GOLD_HI, 0.7); c.lineWidth = Math.max(1, T * 0.05); c.beginPath(); c.ellipse(top[0], top[1] - T * 0.9, T * 0.34, T * 0.34, 0, 0, TAU); c.stroke();
+      c.beginPath(); c.moveTo(top[0] - T * 0.15, top[1] - T * 0.9); c.lineTo(top[0] - T * 0.03, top[1] - T * 0.78); c.lineTo(top[0] + T * 0.17, top[1] - T * 1.04); c.stroke(); }
+    c.restore();
+    if (o.noLabel) return true;
+    const D = (LIVE && LIVE.DOORS[id]) || { name: id }, lab = done ? `${D.name} · cleared` : open ? `${D.name} · open` : state === 'soon' ? `${D.name} · being built` : `${D.name} · locked`;
+    c.save(); c.font = `800 ${Math.max(11, Math.round(T * 0.36))}px ${typeof arcFont !== 'undefined' ? arcFont : 'sans-serif'}`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(lab, X, Y + T * 0.95); c.fillStyle = open ? '#FFFFFF' : done ? C.GOLD_HI : 'rgba(200,210,220,.62)'; c.fillText(lab, X, Y + T * 0.95); c.restore();
+    return true; }
+  /* the pool: the open door's light in the water (a shimmering column toward it), the cleared doors' gold glints */
+  function poolDoors(c, Xc, Yc, pr, T, t) { const Lv = LIVE; if (!Lv || !has3()) return; const X = Lv.X;
+    for (const id of ['fear', 'love', 'sad']) { const a = DA[id], d = Lv.doorP[id]; if (!a || !d) continue; const st = a.st; if (st !== 'open' && st !== 'done') continue;
+      const dx = X.sx(d.x) - Xc, dy = X.sy(d.y) - Yc, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, col = st === 'open' ? DCOL[id] : C.GOLD, k = st === 'open' ? ease(a.u * 1.3) : 0.35;
+      if (k < 0.02) continue; const x0 = Xc + ux * pr * 0.98, y0 = Yc + uy * pr * 0.98, x1 = Xc - ux * pr * 0.7, y1 = Yc - uy * pr * 0.7, n = lowFx() ? 6 : 14;
+      glow(c, x0, y0, pr * 1.25, col, (st === 'open' ? 0.7 : 0.3) * k); glow(c, lerp(x0, x1, 0.4), lerp(y0, y1, 0.4), pr * 0.8, col, (st === 'open' ? 0.3 : 0.1) * k); c.lineCap = 'round';
+      for (let i = 0; i < n; i++) { const s = i / (n - 1), x = lerp(x0, x1, s), y = lerp(y0, y1, s), wv = pr * (0.42 - 0.3 * s) * (0.75 + 0.25 * Math.sin(t * 3.1 + i * 1.3)), al = k * (st === 'open' ? 0.75 : 0.4) * (1 - s * 0.8) * (0.65 + 0.35 * Math.sin(t * 4.3 + i * 1.7));
+        c.strokeStyle = rgba(i % 3 ? col : '#FFFFFF', Math.min(1, al * 1.3)); c.lineWidth = Math.max(1.5, T * (0.11 - 0.05 * s)); c.beginPath(); c.moveTo(x - wv + Math.sin(t * 2 + i) * T * 0.05, y); c.lineTo(x + wv + Math.sin(t * 2 + i) * T * 0.05, y); c.stroke(); } } }
   function drawDie(c, Xs, Ys, T, M, glw, bob) { const Lv = LIVE; if (!Lv || off()) return false; const k = kOf(c), s = T * 0.95 * DIE_K, D = diePic(M, s * k, glw); if (!D) return false;
     // its warm gold light (brighter than the cool skyline) on the pool and round it
     c.save(); c.globalCompositeOperation = 'lighter'; glow(c, Xs, Ys - T * 1.5 + bob, T * 2.6, C.GOLD, 0.34 + 0.22 * glw); glow(c, Xs, Ys, T * 1.6, C.GOLD, 0.22 + 0.15 * glw); c.restore();
@@ -435,6 +539,7 @@ var R13_HALL = (() => {
     for (let i = 0; i < nR; i++) { const col = [C.CY, C.MG, C.VI][i % 3], yy = Yc - pr + (i + 0.5) / nR * pr * 2, a = 0.16 + 0.08 * Math.sin(t * 1.3 + i); c.strokeStyle = rgba(col, a); c.lineWidth = Math.max(1, T * 0.05); c.beginPath();
       for (let j = 0; j <= 12; j++) { const x = Xc - pr + j / 12 * pr * 2, y = yy + Math.sin(j * 0.9 + t * 2.1 + i * 1.7) * T * 0.06; if (j) c.lineTo(x, y); else c.moveTo(x, y); } c.stroke(); }
     for (let i = 0; i < (lowFx() ? 1 : 3); i++) { const u = ((t * 0.25 + i / 3) % 1); c.strokeStyle = rgba(C.GOLD_HI, 0.3 * (1 - u)); c.lineWidth = Math.max(1, T * 0.04); c.beginPath(); c.ellipse(Xc, Yc, pr * u, pr * u * 0.9, 0, 0, TAU); c.stroke(); }
+    try { poolDoors(c, Xc, Yc, pr, T, t); } catch (e) { /* (no reflection) */ }
     glow(c, Xc, Yc, T * 2.4, C.GOLD, 0.2 + 0.05 * Math.sin(t * 1.7)); c.restore();
     // the pulse: once, from the pool along the floor to the opened door's threshold
     const Pu = Lv.pulse; if (Pu && Pu.t >= 0) { const d = Lv.doorP[Pu.id], u = cl(Pu.t / 1.3, 0, 1), e = ease(u), x0 = Xc, y0 = Yc, x1 = X.sx(d.x), y1 = X.sy(d.y + 0.6), x = lerp(x0, x1, e), y = lerp(y0, y1, e), col = DCOL[Pu.id];
@@ -444,7 +549,7 @@ var R13_HALL = (() => {
       c.restore(); }
     return ok; }
   /* the hall begins: o = { S (the hall's state), die, doorP, DOORS, ext() (Cthulhu's launch ring, after three clears), center } */
-  function attach(X, self, H, o) { if (off()) return null; install();
+  function attach(X, self, H, o) { if (off()) return null; install(); for (const k in DA) delete DA[k];
     try { LIVE = { X, S: o.S, die: o.die, doorP: o.doorP, DOORS: o.DOORS || {}, cx: o.center.x, cy: o.center.y, doors: Object.keys(o.doorP).map(id => o.doorP[id]).filter(Boolean), pulse: null, ext: o.ext || (() => null), seenOpen: o.S && o.S.opened,
       dim() { const e = LIVE && LIVE.ext(); if (!e || !e.L) return 0; return ease((e.L.t - 0.4) / 2.6); } }; }
     catch (e) { if (typeof console !== 'undefined') console.warn('R13_HALL attach', e); LIVE = null; return null; }
@@ -457,17 +562,18 @@ var R13_HALL = (() => {
     jobs.push(() => skyPics(Math.max(0.5, k * 0.5)));
     for (let i = 0; i < 14; i++) jobs.push(() => { if (i === 0 || CITY.steps) cityPrep({ W, H, kb: Math.max(0.5, k * 0.5), mode: 'one' }); });
     for (let i = 0; i < 17; i++) jobs.push(() => { if (i === 0 || DAIS.steps) daisPrep(ppt, false); });
-    for (const id of ['fear', 'love', 'sad']) jobs.push(() => { try { doorPic(id, ppt); } catch (e) {} });
+    for (const id of ['fear', 'love', 'sad']) jobs.push(() => { try { if (has3() && glBase()) { const st = DSTATE(id); door3Pic(id, ppt, st, st === 'done' || (st === 'open' && still()) ? 1 : 0); } else doorPic(id, ppt); } catch (e) {} });
     return jobs; }
   function hookRift() { try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.rlyeh; if (Rf && !Rf.__r13hn) { Rf.__r13hn = 1; const p0 = Rf.preload; Rf.preload = function (Pp) { let a = null; if (typeof p0 === 'function') { try { a = p0.apply(this, arguments); } catch (e) { a = null; } } let b = []; try { if (Pp && Pp.F && Pp.F.biome === 'r13hall' && LIVE) b = preload(Pp); } catch (e) { b = []; } return (Array.isArray(a) ? a : []).concat(b); }; } } catch (e) { /* (no rift) */ } }
   hookRift();
-  function release() { daisFree(); cityFree(); CITY.R = null; for (const k in DOORPIC) { const p = DOORPIC[k]; if (p && p.cv) p.cv.width = p.cv.height = 1; delete DOORPIC[k]; } if (DIE.cv) DIE.cv.width = DIE.cv.height = 1; DIE.cv = null; DIE.key = '';
+  function release() { daisFree(); cityFree(); for (const k in DP3) { const p = DP3[k]; if (p && p.cv) p.cv.width = p.cv.height = 1; if (p && p.lay) p.lay.under.width = p.lay.under.height = 1; delete DP3[k]; } for (const k in DA) delete DA[k]; CITY.R = null; for (const k in DOORPIC) { const p = DOORPIC[k]; if (p && p.cv) p.cv.width = p.cv.height = 1; delete DOORPIC[k]; } if (DIE.cv) DIE.cv.width = DIE.cv.height = 1; DIE.cv = null; DIE.key = '';
     for (const n of ['cloud', 'cloudFar']) { if (SKY[n]) SKY[n].width = SKY[n].height = 1; SKY[n] = null; } SKY.key = ''; if (SBUF) { SBUF.width = SBUF.height = 1; SBUF = null; } freeMeshes(); LIVE = null; }
   try { const GD = typeof GAMES !== 'undefined' && GAMES.dungeon; if (GD && GD.create && !GD.__r13hnRel) { const c0 = GD.create; GD.__r13hnRel = 1; GD.create = function () { const api = c0.apply(this, arguments); if (api && typeof api.destroy === 'function') { const d0 = api.destroy; api.destroy = function () { try { if (LIVE) release(); } catch (e) { /* (nothing held) */ } return d0.apply(this, arguments); }; } return api; }; } } catch (e) { /* (no dungeon) */ }
   /* (tests) the die's faces as built: each face's outward normal and its pips; which face looks at the viewer for an orientation */
   const test = { faces: () => FACES.map(f => ({ n: f.n.slice(), v: f.v, pips: PIPS[f.v].length })),
     topFace(M) { const V = dieView(M), view = DIE_V; let best = null, bd = -2; for (const f of FACES) { const n = [V[0][0] * f.n[0] + V[1][0] * f.n[1] + V[2][0] * f.n[2], V[0][1] * f.n[0] + V[1][1] * f.n[1] + V[2][1] * f.n[2], V[0][2] * f.n[0] + V[1][2] * f.n[1] + V[2][2] * f.n[2]]; const dd = n[0] * view[0] + n[1] * view[1] + n[2] * view[2]; if (dd > bd) { bd = dd; best = f.v; } } return best; },
     get die() { return DIE.cv; }, get dais() { return DAIS; }, glBase, cityPrep, back,
+    door3: { pic: (id, px, state, u, o) => door3Pic(id, px, state, u, o), draw: (c, X, Y, T, id, state, t, o) => drawDoor3(c, X, Y, T, id, state, t, o), model: id => door3Model(id), anim: () => JSON.parse(JSON.stringify(DA)), has: () => has3() },
     render: { door: (id, px) => doorPic(id, px), die: (M, px) => diePic(M, px, 1), tower: (v, s) => glTower(v, s, 1), dais: ppt => (daisPrep(ppt, true), DAIS) } };
   return { attach, preload, release, install, test, get live() { return LIVE; }, get stats() { return Object.assign({ live: !!LIVE, gl: glBase(), city: CITY.done, cityKey: CITY.key, daisDone: DAIS.done, mb: +((STATS.px + STATS.daisPx) * 4 / 1048576).toFixed(2) }, STATS); } };
 })();
