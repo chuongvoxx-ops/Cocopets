@@ -1715,7 +1715,7 @@ GAMES.dungeon = {
     const btnU = () => ({ x: api.W - 60, y: HB() - 48, r: 38 });
     const btnSs = () => { const U = btnU(), n = SSL.length, A = STRONG_ANG[n - 1]; return SSL.map((k, i) => { const a = A[i] * Math.PI / 180; return { k, x: U.x + Math.cos(a) * 90, y: U.y - Math.sin(a) * 90, r: STRONG_R[n - 1] }; }); };
     const btnS = () => btnSs()[0];
-    const btnSw = () => ({ x: SSL.length > 1 || vehOn() ? api.W - 218 : api.W - 128, y: SSL.length > 1 || vehOn() ? HB() - 16 : HB() - 96, r: 22 });   /* (vehOn: the Sports Car always shows two Strong buttons) */
+    const btnSw = () => ({ x: api.W - 218, y: HB() - 16, r: 22 });   /* v595 (the user): always the same place, whatever the pet's Strong buttons (muscle memory); (vehOn: the Sports Car's two Strongs fit it too) */   /* (vehOn: the Sports Car always shows two Strong buttons) */
     const btnD = () => SSL.length >= 3 ? { x: api.W - 37, y: HB() - 166, r: 30 } : { x: api.W - 52, y: HB() - 138, r: 31 };   /* v594: Dodge and Jump 15% bigger (the user: easy to miss) */
     /* v490 JB: Jump, right above Dodge (as the Sports Car's Jump sits above Drift); on a screen too short for that (landscape) the
        first of a few places up and left of Dodge that keeps clear of the minimap, the Ult, the Strongs and the switch */
@@ -3280,7 +3280,7 @@ GAMES.dungeon = {
         SLEEK.btn(c, b, { slot: 'sw', col: EE.color, ready, cd: g.swapCd, cdMax: 1.1, noText: true, glyph: 'swap', glyphFn: (x, cx, cy) => { const R = b.r + 5, a1 = -0.9, hx = cx + Math.cos(a1) * R, hy = cy + Math.sin(a1) * R; x.save(); x.strokeStyle = '#FFFFFF'; x.lineWidth = 2.2; x.lineCap = 'round'; x.lineJoin = 'round'; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 3; x.beginPath(); x.arc(cx, cy, R, -2.35, a1); x.stroke(); x.beginPath(); x.moveTo(hx - 5, hy - 1); x.lineTo(hx + 1, hy); x.lineTo(hx - 1, hy - 6); x.stroke(); x.restore(); } });
         const s0 = arc.sprites; arc.sprites = nxt.sprites; c.globalAlpha = ready ? 1 : 0.5; api.pet(c, b.x, b.y + b.r * 0.55, b.r * 1.15, {}); arc.sprites = s0; c.globalAlpha = 1;
         SLEEK.label(c, [['SWITCH', '#FFFFFF']], b.x, b.y + b.r + 10); c.restore(); }
-      else if (!vehOn() && !g.trialLock) { const nx = SSL.length > 1 ? W - 218 : W - 128, ny = SSL.length > 1 ? HB() - 10 : HB() - 96, E = EL(KIT.normal.el), ready = g.normalT <= 0.01; c.globalAlpha = 0.9;   /* (no tap-attack hint while driving: there are none) */
+      else if (!vehOn() && !g.trialLock) { const nx = W - 218, ny = HB() - 10,   /* v595: where the switch always stands */ E = EL(KIT.normal.el), ready = g.normalT <= 0.01; c.globalAlpha = 0.9;   /* (no tap-attack hint while driving: there are none) */
         SLEEK.btn(c, { x: nx, y: ny, r: 13 }, { slot: 'tap', col: E.color, ready, glyph: KIT.normal.glyph });   /* v483 UB: sleek, GPU-drawn (SLEEK, 20b4) */
         SLEEK.label(c, [[touchUI ? 'TAP' : 'F', '#FFFFFF']], nx, ny + 20, { size: 7.5 }); /* v490 JB: Space jumps now; F attacks */ c.globalAlpha = 1; }
       }
