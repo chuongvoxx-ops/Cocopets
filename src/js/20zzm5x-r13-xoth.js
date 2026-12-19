@@ -586,7 +586,9 @@ const R13_XOTH = (() => {
     return { route, steps, dt, clear: +clear.toFixed(2), hz, inHz }; }
   /* a cast: the pattern drawn (never the last one), checked, redrawn or eased until it leaves a route */
   function orbCast(force) { const O = S.orbs, me = S.me, C = S.C, pa = Math.atan2(me.y - C.y, me.x - C.x), pd = Math.hypot(me.x - C.x, me.y - C.y);
-    const avail = PATS.filter(p => p !== O.last), order = avail.sort(() => Math.random() - 0.5), ms0 = typeof performance !== 'undefined' ? performance.now() : 0; let W = null, V = null, tries = 0;
+    // the least-recently-cast patterns are tried first (ties shuffled), so all four keep coming round even when one often has no route
+    const recent = p => { const h = O.hist; for (let i = h.length - 1, k = 0; i >= 0; i--, k++) if (h[i] === p) return k; return 99; };
+    const avail = PATS.filter(p => p !== O.last).map(p => [p, recent(p) + Math.random() * 0.9]), order = avail.sort((a, b) => b[1] - a[1]).map(a => a[0]), ms0 = typeof performance !== 'undefined' ? performance.now() : 0; let W = null, V = null, tries = 0;
     for (const pat of order) { for (let e = 0; e < 3 && !V; e++) for (let k = 0; k < 2 && !V; k++) { tries++; W = genCast(pat, { pa, pd }, e); V = validate(W); } if (V) break; }
     if (!V) { O.fails++; O.next = 2.0; return null; }
     W.ms = (typeof performance !== 'undefined' ? performance.now() : 0) - ms0; O.msMax = Math.max(O.msMax || 0, W.ms);
