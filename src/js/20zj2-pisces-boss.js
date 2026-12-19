@@ -548,20 +548,20 @@ const PISCES_BOSS = (() => {
   function safe(c, f) { if (!S || S.mode === 'over') return; c.save(); try { f(c); } catch (e) { if (!S.drawErr) { S.drawErr = 1; try { console.warn('Leviathan boss draw: ' + (e && e.message || e)); } catch (e2) {} } } c.restore(); }
   const sx = x => S.X.sx(x), sy = y => S.X.sy(y), Tz = () => S.X.Tz();
   const fgU = () => { try { const N = NMv(); return N && N.FGFX && N.FGFX.usable() ? N.FGFX : null; } catch (e) { return null; } };
-  let C2 = null;   // (the 2D canvas, when the painter cannot draw: every picture below has a plain 2D form)
+  let C2 = null;   // (the 2D canvas, when the painter cannot draw: every picture below has a plain 2D form, in deeper ice blue and gold laid over so it reads on the pale dais)
   /* the lit warnings (PB-FX 1292..1294), true circles and sectors in tiles: the hit volumes' own */
   function litDisc(Q, x, y, r, pg, mode, a) { const T = Tz(), X0 = sx(x), Y0 = sy(y), R = r * T; if (!(R > 1) || !(a > 0.01)) return;
     if (Q) { Q.quad(1292, X0, Y0, R, 0, 0, R, '#FFFFFF', a, pg, (x * 7.3 + y * 3.1) % 40, mode); return; }
-    const c = C2, col = mode ? COL.gold : COL.ice; c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.12 + 0.1 * pg) * a; c.fillStyle = col; c.beginPath(); c.arc(X0, Y0, R, 0, TAU); c.fill();
+    const c = C2, col = mode ? '#D9A520' : '#2F9AD8'; c.globalCompositeOperation = 'source-over'; c.globalAlpha = (0.12 + 0.1 * pg) * a; c.fillStyle = col; c.beginPath(); c.arc(X0, Y0, R, 0, TAU); c.fill();
     c.globalAlpha = 0.7 * a; c.strokeStyle = col; c.lineWidth = max(1.5, T * 0.07); c.stroke(); if (pg < 1) { c.globalAlpha = 0.5 * a; c.strokeStyle = COL.white; c.lineWidth = max(1, T * 0.04); c.beginPath(); c.arc(X0, Y0, R * pg, 0, TAU); c.stroke(); } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   function litSector(Q, x, y, r, a0, span, r0f, mode, a) { const T = Tz(), X0 = sx(x), Y0 = sy(y), R = r * T; if (!(R > 1) || !(a > 0.01)) return;
     if (Q) { let s = a0 % TAU; if (s < 0) s += TAU; Q.quad(1293, X0, Y0, R, 0, 0, R, '#FFFFFF', a, s, min(TAU, span), mode + 0.99 * cl(r0f)); return; }
-    const c = C2, col = mode ? COL.gold : COL.ice; c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.14 * a; c.fillStyle = col; c.beginPath(); c.arc(X0, Y0, R, a0, a0 + span); c.arc(X0, Y0, R * r0f, a0 + span, a0, true); c.closePath(); c.fill();
+    const c = C2, col = mode ? '#D9A520' : '#2F9AD8'; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.14 * a; c.fillStyle = col; c.beginPath(); c.arc(X0, Y0, R, a0, a0 + span); c.arc(X0, Y0, R * r0f, a0 + span, a0, true); c.closePath(); c.fill();
     c.globalAlpha = 0.6 * a; c.strokeStyle = col; c.lineWidth = max(1.2, T * 0.05); c.stroke(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   // a ring with gaps (rr its radius, th its half thickness, tiles; n gaps of half width hw round phase; mode 0 shockwave, 1 wall band, 2 runes)
   function gRing(Q, x, y, rr, th, phase, n, hw, mode, a, col) { const T = Tz(); if (!(rr * T > 2) || !(a > 0.01)) return; const X0 = sx(x), Y0 = sy(y);
     if (Q) { const Rq = rr + th * 3.5, rf = rr / Rq, tf = th / Rq, q0 = Math.floor(min(0.999, tf) * 1000) + min(0.999, rf), q2 = mode * 100 + min(9, n) * 10 + min(3.14, hw); Q.shape(1294, X0, Y0, Rq * T, 0, 0, Rq * T, col || '#FFFFFF', a, q0, phase % TAU, q2, max(0, rf - tf * 3.2), min(1, rf + tf * 3.2)); return; }
-    const c = C2; c.globalCompositeOperation = 'lighter'; c.strokeStyle = mode === 2 ? COL.cyan : COL.pale; c.lineWidth = max(1.5, th * 2 * T * (mode === 0 ? 0.6 : 1)); c.globalAlpha = 0.6 * a;
+    const c = C2; c.globalCompositeOperation = 'source-over'; c.strokeStyle = mode === 2 ? '#2F9AD8' : '#5FB8E8'; c.lineWidth = max(1.5, th * 2 * T * (mode === 0 ? 0.6 : 1)); c.globalAlpha = 0.6 * a;
     if (n > 0) { const per = TAU / n; for (let i = 0; i < n; i++) { const g0 = phase + i * per; c.beginPath(); c.arc(X0, Y0, rr * T, g0 + hw, g0 + per - hw); c.stroke(); } } else { c.beginPath(); c.arc(X0, Y0, rr * T, 0, TAU); c.stroke(); }
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
   // the sweep's head: an arrow of light along the breath's current line and its turning
