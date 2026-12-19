@@ -256,13 +256,16 @@ var R13_DOORS = (() => {
       { const ring = (y, off) => { const P = []; for (let i = 0; i <= n; i++) P.push(edge(-1, i / n, off, y)); for (let i = n - 1; i >= 0; i--) P.push(edge(1, i / n, off, y)); return P; };
         const R0 = ring(0.16, -0.2), R1 = ring(-0.58, -0.3), m = R0.length - 1, nv = 4;
         B.surf((u, v) => { const i = Math.round(u * m); return add(mul(R0[i], 1 - v), mul(R1[i], v)); }, m, nv, () => ID.SLEEVE, { a: (u, v) => v, flip: false }); out.sleeveN = m; }
+      // beads along the moulding: one on the inner front edge, one round the outside
+      for (const s of [-1, 1]) { tubeAlong(B, curve(u => edge(s, lerp(0.06, 1, u), -0.25, 0.3), n), 0.04, ID.SILVER, { nv: 6, up0: [0, 1, 0] }); tubeAlong(B, curve(u => edge(s, lerp(0.06, 1, u), 0.29, 0.1), n), 0.045, ID.SILVER, { nv: 6, up0: [0, 1, 0] });
+        for (let i = 1; i < 7; i++) { const q2 = edge(s, i / 7, 0.33, 0.12); B.sph(q2, 0.055, ID.GEM, 8); } }
       // scrolls of silver on the sides (spirals), sapphires at their hearts; small curls lower down
       const scroll = (c, s, R0, turns, r0, gem) => { const path = curve(u => { const a = PI * 0.5 + s * u * turns * TAU, r = R0 * (1 - u * 0.8); return [c[0] + s * Math.cos(a) * r * -1, c[1], c[2] + Math.sin(a) * r]; }, Math.round(26 * q) + 8);
         tubeAlong(B, path, u => r0 * (1 - u * 0.55), ID.SILVER, { nv: 7 }); if (gem) { B.sph([c[0], c[1] + 0.05, c[2]], R0 * 0.2, ID.GEM, 10); B.tor([c[0], c[1] + 0.03, c[2]], R0 * 0.24, 0.022, ID.SILVER, { seg: 14, rseg: 4 }); B.push([1, 0, 0], [0, 0, 1], [0, -1, 0], [c[0], c[1] + 0.03, c[2]]); B.tor([0, 0, 0], R0 * 0.24, 0.022, ID.SILVER, { seg: 14, rseg: 4 }); B.pop(); } };
       for (const s of [-1, 1]) { scroll([s * 1.92, 0.02, 3.05], s, 0.46, 1.3, 0.07, true); scroll([s * 1.78, 0.02, 1.45], -s, 0.3, 1.1, 0.05, false); scroll([s * 1.3, 0.02, 4.6], s, 0.24, 1.0, 0.045, false); }
       // the finial at the tip (a silver bud on a stem) and the drop hanging inside the tip
-      B.push([0, 0, 1], [0, 1, 0], [-1, 0, 0], [0, 0, H - 0.08]); B.lathe([[0, 0.02], [0.12, 0.13], [0.3, 0.1], [0.42, 0.16], [0.58, 0.12], [0.72, 0.04], [0.8, 0.005]], ID.SILVER, { seg: 14 }); B.pop();
-      B.sph([0, 0.12, H + 0.25], 0.09, ID.GEM, 10);
+      B.push([0, 0, 1], [0, 1, 0], [-1, 0, 0], [0, 0, H - 0.42]); B.lathe([[0, 0.06], [0.12, 0.3], [0.3, 0.33], [0.46, 0.26], [0.6, 0.17], [0.74, 0.21], [0.9, 0.14], [1.06, 0.05], [1.16, 0.005]], ID.SILVER, { seg: 16 }); B.pop();
+      B.sph([0, 0.3, H - 0.05], 0.1, ID.GEM, 10); B.tor([0, 0, H + 0.33], 0.2, 0.035, ID.SILVER, { seg: 16, rseg: 5 });
       B.ell([0, 0.02, H - 0.92], [0.17, 0.17, 0.24], ID.DROP, { seg: 14, rings: 8 }); B.spike([0, 0.02, H - 0.74], [0, 0.02, H - 0.42], 0.12, ID.DROP, { seg: 10 }); B.tube([0, 0.02, H - 0.42], [0, 0.02, H - 0.3], 0.03, 0.03, ID.SILVER, { seg: 6 });
       // the back: a silver rib along the outline, two curved struts down to the plinth
       for (const s of [-1, 1]) { tubeAlong(B, curve(u => edge(s, lerp(0.05, 0.98, u), 0.12, -0.4), Math.round(20 * q) + 6), 0.05, ID.SILVER, { nv: 6 });

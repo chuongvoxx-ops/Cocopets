@@ -22,6 +22,9 @@
    Without WebGL (or __R13_GL = 0, or a software rasteriser unless __R13_GL = 1): R13's own 2D die, doors and lines, with the city's
    towers painted in 2D. lowFx: fewer rings, fewer towers, no signs or train, no ripples. Reduced motion: nothing moves by itself.
    window.__R13_HALL = 0: the hall exactly as before (Rift 12's backdrop, R13's 2D pictures).
+   (R13 DR, the user's brief docs/RIFT13-BRIEF-3.md 1) the doors are now sculpted 3D models (20zzm1d R13_DOORS, materials DOORS-MAT 2230..2259):
+   drawDoor draws them with their states (locked / open / cleared), their opening (live while it plays), their portals and their light in
+   the pool (THE DOORS IN 3D below); window.__R13_DOORS3 = 0: the v585 door frames above.
    API (global R13_HALL): attach(X, self, H, o) -> the hall's painter { update(dt), drawGround(c) -> drew the dais?, drawDie(c, X, Y, T, M,
    glow, bob) -> drew?, drawDoor(c, X, Y, T, id, state, t) -> drew?, drawOver(c) }, preload(P), release(), test, stats. */
 var R13_HALL = (() => {
@@ -429,8 +432,8 @@ var R13_HALL = (() => {
   const DLIT = st => st === 'open' ? { amb: [0.92, 0.86, 1.04], glow: 1 } : st === 'done' ? { amb: [1.02, 0.9, 0.72], rim: [1.1, 0.8, 0.4], glow: 0.5 } : { amb: [0.44, 0.45, 0.6], rim: [0.22, 0.3, 0.5], glow: 0.04 };
   const DUR3 = 2.6, DA = {}, DP3 = {};
   /* the door's pose: u eases in once after it opens (after the pulse reaches it; on entering the hall, a moment after) */
-  function doorU(id, state, t) { let a = DA[id]; if (!a) a = DA[id] = { st: null, t0: 0, u: 0 };
-    if (state !== a.st) { const prev = a.st; a.st = state; if (state === 'open') a.t0 = t + (prev == null ? 0.9 : LIVE && LIVE.pulse ? 1.15 : 0.3); }
+  function doorU(id, state, t) { let a = DA[id]; if (!a) a = DA[id] = { st: null, t0: 0, u: 0 }; const S = LIVE && LIVE.S;
+    if (state !== a.st) { const prev = a.st; a.st = state; if (state === 'open') a.t0 = t + (prev == null ? 0.9 : S && S.rollT >= 0 ? 1.15 : 0.3); }   // (after a roll: as the pulse reaches it)
     let u = state === 'done' ? 1 : state !== 'open' ? 0 : still() ? 1 : cl((t - a.t0) / DUR3, 0, 1);
     if (u > 0 && u < 1 && (lowFx() || win('__R13_DOORS3LIVE') === 0)) u = Math.floor(u * 4) / 4;   // (key poses)
     return (a.u = u); }
@@ -488,7 +491,8 @@ var R13_HALL = (() => {
     if (state !== 'open') { g.drawImage(p.cv, 0, 0); p.cv.width = p.cv.height = 1; p.cv = null; }
     return (p.lay = { under: cv, poly, one: state !== 'open' }); }
   /* a door: its shadow and light on the dais, the portal, the model, its lights in front, its name */
-  function drawDoor3(c, X, Y, T, id, state, t, o) { o = o || {}; const k = kOf(c), u = o.u != null ? o.u : doorU(id, state, t), p = door3Pic(id, T * k, state, u, o); if (!p) return false;
+  function drawDoor3(c, X, Y, T, id, state, t, o) { o = o || {}; const Sh = LIVE && LIVE.S; if (state === 'open' && o.u == null && Sh && Sh.rollT >= 0 && Sh.opened !== id) state = 'shut';   // (the die still tumbling: the door it chose waits)
+    const k = kOf(c), u = o.u != null ? o.u : doorU(id, state, t), p = door3Pic(id, T * k, state, u, o); if (!p) return false;
     const kk = T / p.s, V = p.V, tt = calm() ? 0 : t, col = DCOL[id], open = state === 'open', done = state === 'done', yaw = p.yaw || 0, sc = T / V.s, fy = V.py[1] * T;
     const S2 = q => { const r = P2v(V, q); return [X + r[0] * sc, Y + r[1] * sc]; }, dx = X - p.ox * kk, dy = Y - p.oy * kk, dw = p.W * kk, dh = p.H * kk;
     // the door's light on the dais in front of it

@@ -52,22 +52,22 @@ const fs = require('fs'), path = require('path');
     const anim = () => M(() => window.R13_HALL.test.door3.anim());
     const perf = () => M(async () => { const ts = []; let last = performance.now(); for (let i = 0; i < 40; i++) { await new Promise(r => requestAnimationFrame(r)); const t = performance.now(); ts.push(t - last); last = t; } ts.sort((a, b) => a - b); return { med: +ts[20].toFixed(1), p90: +ts[36].toFixed(1) }; });
     // 1. a fresh run: all three locked (the pet below the doors, then at each side door)
-    await hall({ run: 0, die: 0, done: '' }); await at(16.5, 12.6, 1.2); await snap('locked-love'); await at(10.5, 16.0, 1.0); await snap('locked-fear'); await at(22.5, 16.0, 1.0); await snap('locked-sad');
+    await hall({ run: 0, die: 0, done: '' }); await at(16.5, 9.2, 1.2); await snap('locked-love'); await at(9.6, 13.2, 1.0); await snap('locked-fear'); await at(23.4, 13.2, 1.0); await snap('locked-sad'); await at(16.5, 14.5, 0.6); await snap('locked-wide');
     res.locked = await anim();
     // 2. the roll opens Fear: the pulse, then the jaw unlocks (live), then still (kept); the frame's cost through both
-    await at(10.5, 16.0, 0.2);
+    await at(9.6, 13.2, 0.2);
     await M(() => { const P = window.__pp, H = window.R13_HALL, S = H.live.S, D = P.arc.game._dbg, R = P.riftState().r13; R.die = 0; R.done = ''; S.rollT = -1; S.opened = null; H.live.seenOpen = null; const o = D.RIFT.objs.find(q => q.use && q.r === 1.7); if (o) { o.label = 'Roll the die'; o.used = false; o.ch = 0; } window.__rnd0 = Math.random; Math.random = () => 0.02; D.me.x = 16.5; D.me.y = 19.3; });
-    await run(1.0); await M(() => { Math.random = window.__rnd0; }); await run(1.25); await at(10.5, 16.0, 0.0);
+    await run(1.0); await M(() => { Math.random = window.__rnd0; }); await run(1.25); await at(9.6, 13.2, 0.0);
     const live0 = await M(() => window.R13_HALL.stats.door3Live || 0);
     await run(1.1); await snap('fear-opening-1'); res.perfLive = await perf(); await snap('fear-opening-2'); await run(0.4); await snap('fear-opening-3');
     await run(2.5); await snap('fear-open'); res.perfStill = await perf();
     res.fear = { anim: await anim(), live: (await M(() => window.R13_HALL.stats.door3Live || 0)) - live0 };
     await at(16.5, 18.6, 0.8); await snap('fear-pool');
     // 3. the return after Fear: Fear cleared, Love opens on entry; Sadness locked
-    await hall({ run: 1, die: 1, done: 'f' }); await at(16.5, 12.6, 0.6); await snap('love-opening'); await run(1.2); await snap('love-opening-2'); await run(2.0); await snap('love-open'); await at(10.5, 16.0, 0.8); await snap('fear-cleared');
+    await hall({ run: 1, die: 1, done: 'f' }); await at(16.5, 9.2, 0.6); await snap('love-opening'); await run(1.2); await snap('love-opening-2'); await run(2.0); await snap('love-open'); await at(9.6, 13.2, 0.8); await snap('fear-cleared');
     await at(16.5, 18.6, 0.6); await snap('love-pool');
     // 4. the second return: Sadness opens (rain rising), Fear and Love cleared
-    await hall({ run: 1, die: 1, done: 'fl' }); await at(22.5, 16.0, 0.6); await run(1.4); await snap('sad-opening'); await run(2.6); await snap('sad-open'); await at(16.5, 12.6, 0.6); await snap('love-cleared');
+    await hall({ run: 1, die: 1, done: 'fl' }); await at(23.4, 13.2, 0.6); await run(1.4); await snap('sad-opening'); await run(2.6); await snap('sad-open'); await at(16.5, 9.2, 0.6); await snap('love-cleared');
     res.sad = await anim();
     // the frame's cost with the 3D doors off (v585's doors) at the same spot, for comparison
     await at(16.5, 14.0, 1.0); res.perfOn = await perf(); await M(() => { window.__R13_DOORS3 = 0; }); await run(0.8); res.perfOff = await perf(); await snap('v585-doors'); await M(() => { window.__R13_DOORS3 = 1; }); await run(0.5);
