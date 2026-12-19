@@ -125,6 +125,12 @@ def build_web(dist):
         os.makedirs(os.path.join(dist, 'loading'), exist_ok=True)
         for n in os.listdir(lsrc):
             shutil.copy(os.path.join(lsrc, n), os.path.join(dist, 'loading', n))
+    # (v591 AR) the wearable armour atlas, beside the page (armour/armour-atlas.webp and its PNG fallback: 03b2 ARM_ATLAS)
+    asrc = os.path.join(os.path.dirname(HERE), 'assets', 'armour')
+    if os.path.isdir(asrc):
+        os.makedirs(os.path.join(dist, 'armour'), exist_ok=True)
+        for n in os.listdir(asrc):
+            shutil.copy(os.path.join(asrc, n), os.path.join(dist, 'armour', n))
     open(os.path.join(dist, '.nojekyll'), 'w').close()
 
 if __name__ == '__main__':

@@ -189,10 +189,14 @@ function armAnchor(f, sc) {
   const g = petGeom(f), k = g.k;
   let hw = 0; for (let fr = 0.04; fr <= 0.62; fr += 0.02) hw = Math.max(hw, g.halfW(fr));
   const W = hw * 2, mouth = g.my + 12.5 * k + 1.6, foot = g.yb;
-  const w = W * 0.63; let h = W * 0.25;
+  let w = W * 0.66, h = W * 0.26;
   // the plate's top rim stays a little under the mouth (with a margin), its bottom no further than just past the body's bottom
-  const top = mouth + 1.5 * k, bot = foot + W * 0.03;
+  const top = mouth + 1.5 * k, bot = foot + W * 0.05;
   let cy = (mouth + foot) / 2 + h * 0.12;
+  // the gold breastplate of the pet's own drawing (its armour gene, chestLayout in 02b: the gold piece below the mouth)
+  // is covered whole by the fitted plate: no gold fringe left under it
+  if (f.x && f.x.armor && typeof chestLayout === 'function') { const CL = chestLayout(g), t0 = CL.cy - CL.hh * 0.85, b0 = CL.cy + CL.hh * 0.9, w0 = g.bellyRX * 1.05 * 2;
+    w = Math.max(w, w0 * 1.2); h = Math.max(h, (b0 - t0) * 1.22); cy = (t0 + b0) / 2 + (b0 - t0) * 0.04; }
   if (cy - h / 2 < top) cy = top + h / 2;
   if (cy + h / 2 > bot) { cy = bot - h / 2; if (cy - h / 2 < top) { h = Math.max(W * 0.15, bot - top); cy = (top + bot) / 2; } }
   A = { sc, W: W * sc, x: 0, y: cy * sc, w: w * sc, h: h * sc };

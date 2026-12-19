@@ -53,6 +53,7 @@ function renderDev() {
     <div class="setting"><div><span>Six-star twins</span><p class="note">${st.twinGuaranteeUsed ? 'The first-roll twins guarantee has been used.' : 'The first six-star summon roll will be twins.'}</p></div><button class="btn small" type="button" data-go="dev-twinreset">Reset guarantee</button></div>
     <div class="setting"><div><span id="dev6Lbl">Every egg a six-star</span><p class="note">To try the six-star Legendaries: every summoned or hatched egg is one (100%).</p></div><button class="switch" type="button" role="switch" data-go="dev-six" aria-checked="${!!st.dev6}" aria-labelledby="dev6Lbl"></button></div>
     ${devSkillTester()}
+    ${devArmourHTML() /* v591 AR: the wearable armour test */}
     <h3 class="sec">Tower of Oblivion</h3>
     <div class="setting"><div><span id="godLbl">Tower god mode</span><p class="note">Your pet can't be hurt in the Tower.</p></div><button class="switch" type="button" role="switch" data-go="dev-god" aria-checked="${!!st.dun.god}" aria-labelledby="godLbl"></button></div>
     <div class="evo-actions">
@@ -117,6 +118,8 @@ function devAction(k, btn) {
     }
     case 'shuffle': makeDevPreview(); renderDev(); sfx.pop(); return;
     case 'lvplay': case 'lvgate': case 'lvfloor': case 'lvcheck': devLvAction(k); return;   // v489 DV: the Level chooser
+    case 'armon': { const r = armEnable(); if (!r) return; saveSoon(); renderDev(); sfx.sparkle(); toast(`Armour test on: the Ring slot is now Armour${r.given ? `, ${r.given} test pieces given` : ''}${r.freed.length ? `, ${r.freed.length} worn ring${r.freed.length > 1 ? 's' : ''} back in the bag` : ''}`); return; }   // v591 AR
+    case 'armrank': { const n = armSetRank(+btn.dataset.r); if (!n) return; saveSoon(); renderDev(); sfx.pop(); toast(`Test armour: ${ACC_R[+btn.dataset.r].name}`); return; }   // v591 AR
     case 'jump': {
       const n = +btn.dataset.n;
       if (!(n >= 1 && n <= 7) || n === st.stage) return;
@@ -241,4 +244,14 @@ function devLvAction(k) {
   if (k === 'lvplay' && C) { const id = C.P.id, i = C.i; go('rift', id, () => startRift(id, i)); }
   else if (k === 'lvgate' && C && RIFT_GATES[C.P.id]) { const id = C.P.id; go('gate', id, () => startGate(id)); }
   else if (k === 'lvfloor') { const n = devLv.floor || 1; go('tower', null, () => startDungeon(n)); }
+}
+
+/* v591 AR: the wearable armour test (03b2): on a test profile, the Ring slot becomes Armour (any worn ring goes back to
+   the bag, kept as it was; a copy of the save is kept first) and the three test pieces are given once; then their rank
+   can be switched through every accessory rank (the same three pieces, never new copies) */
+function devArmourHTML() {
+  const on = armOn(st), dev = (st.arms || []).filter(a => a.dev), r = dev.length ? dev[0].r : ARM_SAMPLE_R;
+  return `<h3 class="sec">Wearable armour (test)</h3>
+    <div class="setting"><div><span>Armour slot</span><p class="note"><b>Developer only.</b> ${on ? `On for this profile: the Ring slot is Armour on every pet. ${dev.length ? `The three test pieces (Aegis, Seraph, Astraea) are in the bag: wear them from Pets &amp; Team &gt; Accessories &gt; Armour.` : 'The test pieces were given once already.'}` : 'Turns the Ring slot into an Armour slot on this profile and gives the three test pieces (Aegis, Seraph, Astraea) once. Rings a pet wears go back to the bag untouched. A copy of the save is kept first.'}</p></div>${on ? '' : '<button class="btn small" type="button" data-go="dev-armon">Try armour</button>'}</div>
+    ${on && dev.length ? `<p class="note">Test pieces' rank (accessory ranks): now <b>${ACC_R[r].name}</b>.</p><div class="evo-actions">${ACC_R.map((R, i) => `<button class="btn small${i === r ? ' primary' : ''}" type="button" data-go="dev-armrank" data-r="${i}" style="--rc:${R.c}"${i === r ? ' aria-pressed="true"' : ''}>${R.name}</button>`).join('')}</div>` : ''}`;
 }
