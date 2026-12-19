@@ -92,6 +92,7 @@ const fs = require('fs');
   // every blow of the whole fight so far landed inside a lit warning
   const allH = await T('hits'); ok('every blow so far landed inside its lit warning', allH.every(h => h.lit), allH.filter(h => !h.lit).slice(0, 6));
 
+  if (!SKIP.includes('safe')) {
   /* ---------- the safe answers: no blow ---------- */
   res.safe = {};
   const safeRun = async (k, pick, secs) => { await run(0.8, P0); const n0 = await nHits(); const fr = await T('force', [k]); await run(0.05, P0); const sq = await ST(); if (!sq.mv && !sq.tel) console.log('PBDBG force', k, fr, JSON.stringify(sq).slice(0, 400)); const at = await M(pick); await run(secs, at); const hs = await hitsOf(null, n0); res.safe[k] = { at, hits: hs.map(h => h.kind) }; return hs; };
@@ -108,6 +109,7 @@ const fs = require('fs');
   await settle(0.2);
   hs = await safeRun('exodus', () => { const S = window.PISCES_BOSS.test.S, U = S.a.lvS && S.a.lvS.ult, T0 = S.tel || (U ? { x: U.cx, y: U.cy } : { x: S.cx, y: S.cy }); const an = Math.atan2(T0.y - S.cy, T0.x - S.cx) + Math.PI; return [S.cx + Math.cos(an) * 9.3, S.cy + Math.sin(an) * 9.3]; }, 7.5); ok('exodus: on the far side, outside its light, untouched', !hs.some(h => h.kind === 'exodus'), res.safe.exodus);
 
+  }
   /* ---------- the glacial orbs ---------- */
   res.orbs = {};
   await T('setK', [0.6]); await run(1.0, P0);
@@ -115,6 +117,7 @@ const fs = require('fs');
     await run(1.2, 'route'); await snap(`o-${pat}`); await run(7, 'route'); const h = await hitsOf('orb', n0); res.orbs[pat] = { w, hits: h.length }; ok(`orbs ${pat}: a route each cast, and a bot on it is untouched`, w && w.route && h.length === 0, res.orbs[pat]); }
   // held still in the open, some wave strikes (they are not harmless)
   { await run(0.5, P0); const n0 = await nHits(); await T('orbs', ['fans']); await run(6, P0); const h = await hitsOf('orb', n0); ok('orbs: standing still in a fan, the orbs strike', h.length > 0, h.length); }
+  if (!SKIP.includes('rot')) {
   // the fight's own rotation: no pattern twice running, a route every cast
   await T('hold', [false]); await M(() => { window.PISCES_BOSS.test.S.orbLog.length = 0; });
   await M(async () => { const D = window.__pp.arc.game._dbg, t = window.PISCES_BOSS.test; const t0 = performance.now(); let g0 = D.g.t; while (D.g.t - g0 < 75 && performance.now() - t0 < 900000) { await new Promise(r => requestAnimationFrame(r)); D.me.hp = D.ST.hp; const p = t.routePos(); if (p) { D.me.x = p[0]; D.me.y = p[1]; } else { const s = t.safeSpot(D.me.x, D.me.y); if (s) { const dx = s.x - D.me.x, dy = s.y - D.me.y, dl = Math.hypot(dx, dy), st = Math.min(dl, 4.0 / 60); if (dl > 0.01) { D.me.x += dx / dl * st; D.me.y += dy / dl * st; } } } if (t.realK() < 0.52) t.setK(0.6); } });
@@ -122,6 +125,8 @@ const fs = require('fs');
   ok('orbs in the fight: at least four waves, never the same pattern twice running', log.length >= 4 && log.every((l, i) => i === 0 || l.pat !== log[i - 1].pat), res.orbLog);
   ok('orbs in the fight: a route checked every cast', log.every(l => l.skipped || (l.route && l.route.Q)), log.slice(0, 3));
   res.autoHits = (await T('hits')).filter(h => h.t > 0).slice(-40).map(h => h.kind + (h.lit ? '' : '!'));
+  }
+  if (!SKIP.includes('phases')) {
   /* ---------- phases by health ---------- */
   await startGate(); const A2 = await setup(); await T('skipIntro'); await run(0.5); await T('hold', [true]);
   const ph = []; for (const k of [0.76, 0.74]) { await T('setK', [k]); await run(0.15, P0); ph.push((await ST()).phase); await settle(k); }
@@ -132,6 +137,8 @@ const fs = require('fs');
   res.phases = ph; ok('phases by health: 75% / 50% / 25%', JSON.stringify(ph) === JSON.stringify([1, 2, 3, 3, 4]), ph);
   await T('hold', [false]); await run(4.0, P0); const sx = await ST(); ok('phase IV: Exodus comes at once', (sx.stat.casts.exodus || 0) >= 1, sx.stat.casts);
 
+  }
+  if (!SKIP.includes('wipe')) {
   /* ---------- a wipe ---------- */
   await M(() => { window.__pp.st.dun.god = false; }); await startGate(); await setup(); await T('skipIntro'); await run(0.5);
   res.wipe = await M(async () => { const D = window.__pp.arc.game._dbg, t = window.PISCES_BOSS.test; const t0 = performance.now(); let n = 0;
@@ -139,6 +146,14 @@ const fs = require('fs');
     await new Promise(r => setTimeout(r, 2500)); return { state: window.__pp.arc.state, dead: D.me.dead, orbs: t.orbLive, active: window.PISCES_BOSS.active() }; });
   ok('a wipe: the party falls, the run ends (and no orb is left flying)', (res.wipe.state === 'end' || res.wipe.dead) && !res.wipe.orbs, res.wipe);
   await M(() => { window.__pp.st.dun.god = true; });
+
+  }
+  /* ---------- the busiest moment: the Glacial Wall closing, a spiral of orbs, standing spears; frame time on the phone viewport ---------- */
+  if (!SKIP.includes('perf')) { await startGate(); await setup(); await T('skipIntro'); await run(0.5); await T('hold', [true]); await settle(0.45);
+    await T('force', ['wall']); await run(1.8, [A.cx + 2, A.cy + 3]); await T('orbs', ['spiral']); await M(() => { const S = window.PISCES_BOSS.test.S; for (let i = 0; i < 14; i++) S.spikes.push({ x: S.cx + Math.cos(i) * 5, y: S.cy + Math.sin(i) * 4, h: 1.3, life: 6, t: 0.5, rise: 0.1, rr: 0.2, lean: 0.1, az: i, seed: i * 31, glow: 0.5, shat: false }); });
+    await run(0.8, [A.cx + 2, A.cy + 3]); await snap('perf-busiest');
+    res.perf = await M(async () => { const D = window.__pp.arc.game._dbg, ts = []; let last = performance.now(); const t0 = last; while (performance.now() - t0 < 4000) { await new Promise(r => requestAnimationFrame(r)); const n = performance.now(); ts.push(n - last); last = n; D.me.hp = D.ST.hp; } ts.sort((a, b) => a - b); const avg = ts.reduce((a, b) => a + b, 0) / ts.length; return { frames: ts.length, avgMs: +avg.toFixed(1), p50: +ts[ts.length >> 1].toFixed(1), p90: +ts[Math.floor(ts.length * 0.9)].toFixed(1), orbs: window.PISCES_BOSS.test.orbLive, spikes: window.PISCES_BOSS.test.S.spikes.length, fg: (window.__pp.arc.game && window.NIDHOGG_MOVES && window.NIDHOGG_MOVES.FGFX && window.NIDHOGG_MOVES.FGFX.usable()) || false }; });
+    console.log('perf', JSON.stringify(res.perf)); await T('hold', [false]); }
 
   /* ---------- a win: the defeat cinematic, X.winStage once ---------- */
   await startGate(); await setup(); await T('skipIntro'); await run(0.5);

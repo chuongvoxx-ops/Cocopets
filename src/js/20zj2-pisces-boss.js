@@ -332,7 +332,7 @@ const PISCES_BOSS = (() => {
           if (te >= C.reach / C.spd && te >= C.rec + 0.6) return true; }
         return false; },
       end() { S.ov = null; },
-      lit(M, x, y) { const C = TUNE.breach, d = hypot(x - M.px, y - M.py); if (d < C.R + 0.3) return true; return !inGap(M, x, y, -0.05); },
+      lit(M, x, y) { const C = TUNE.breach, d = hypot(x - M.px, y - M.py); if (d < C.R + 0.3) return true; return !inGap(M, x, y, 0.05); },
       draw(M, Q) { const C = TUNE.breach, tU = M.tU, u = cl((M.t - C.dive * 0.5) / (tU - C.dive * 0.5)), te = M.t - tU, fa = te > 0 ? 1 - cl((te - 0.1) / 0.4) : 1;
         if (fa > 0.01) litDisc(Q, M.px, M.py, C.R + 0.1, u, 0, sstep(0, 0.4, M.t) * fa);
         const lanes = te < C.reach / C.spd ? (te > 0 ? 1 : sstep(C.dive * 0.4, C.dive, M.t)) * (te > 0 ? 1 - sstep(C.reach / C.spd - 0.4, C.reach / C.spd, te) : 1) : 0;
