@@ -371,3 +371,76 @@ const R13_LOVE_BROOD = (() => {
   return { DEF, TYPES, LIGHT, bake, preload, release, mem, active, hookRift, get stats() { return Object.assign({ prov: PROV.length, models: MODELS.map(G => ({ name: G.name, tris: G.tris, meshMs: +G.meshMs.toFixed(1), passMs: +G.ms.toFixed(2), n: G.n })), released: REL_N, bio: bio() }, ST); }, get bio() { return bio(); }, set bio(v) { CUR_BIO = v; ACTT = -1e9; } };
 })();
 if (typeof window !== 'undefined') window.R13_LOVE_BROOD = R13_LOVE_BROOD;
+
+/* ---------- (R13 IM) Love's brood seen through every attack: thorn lashes and luminous pollen (R13_FX, 20zzm0b) ----------
+     Thornfae      aim: pollen gathers on its lance, a vine creeps up the marked lane. dash: the lane is lashed with thorns behind it
+                   as it covers it, petals torn off in its wake. hover: a puff of pollen where it stops.
+     Orchid Mantis wedge: two thorn lashes swing in from the wedge's edges and meet on the frame it snaps; the wedge flashes, thorns and
+                   pollen burst down it. closing flower: pollen rises off the bloom, then the bloom shuts: a ring of pollen crosses the
+                   circle to its edge (the hitbox), petals burst out, a stain of petals is left.
+     Nectar Drake  aim: an amber drop swells and falls along the local up onto the marked patch, landing as the warning locks. strike: a
+                   splash of amber ripples to the circle's edge; the sticky patch is laid (it glistens, bubbles, then dries and cracks as
+                   it subsides, as long as the slow lasts).
+     Heartvine Stag aim: the vine between its antlers pulls tight (a red glint), it paws the ground; the lane's vine kindles. charge: the
+                   lane lit behind it as it runs, torn moss and dust. tangle: leaves and a snapped vine's sparks. */
+(() => {
+  if (typeof R13_FX === 'undefined' || !R13_FX) return;
+  const TAU = Math.PI * 2, PI = Math.PI, RU = (typeof R13_LOVE !== 'undefined' && R13_LOVE && R13_LOVE.RULE) || {};
+  const R = { fae: Object.assign({ wind: 0.7, dash: 0.24 }, RU.fae), mantis: Object.assign({ wind: 0.6, flower: 1.0 }, RU.mantis), drake: Object.assign({ wind: 1.0, patch: 3.2 }, RU.drake), stag: Object.assign({ wind: 1.0, speed: 12 }, RU.stag) };
+  const FRONT = 0.14, FALL = 0.4;
+  function vine(c, G, W, s, col, a, wob) { const X = G.X, T = G.T; if (s <= 0.05) return; const ca = Math.cos(W.a), sa = Math.sin(W.a); c.save(); c.globalAlpha = a; c.lineCap = 'round'; c.beginPath();
+    for (let d = 0, i = 0; d <= s; d += 0.18, i++) { const o = Math.sin(d * 3.1 + (wob || 0)) * 0.16, px = W.x + ca * d - sa * o, py = W.y + sa * d + ca * o; i ? c.lineTo(X.sx(px), X.sy(py)) : c.moveTo(X.sx(px), X.sy(py)); }
+    c.strokeStyle = '#1E3A1A'; c.lineWidth = Math.max(1.4, T * 0.07); c.stroke(); c.strokeStyle = G.rgba(col, 0.95); c.lineWidth = Math.max(1, T * 0.035); c.stroke();
+    // thorns along it
+    c.fillStyle = '#1E3A1A'; for (let d = 0.3; d < s; d += 0.45) { const o = Math.sin(d * 3.1 + (wob || 0)) * 0.16, px = W.x + ca * d - sa * o, py = W.y + sa * d + ca * o, Xs = X.sx(px), Ys = X.sy(py), sd = (Math.floor(d / 0.45) % 2 ? 1 : -1), nx = -sa * sd, ny = ca * sd; c.beginPath(); c.moveTo(Xs - ca * T * 0.06, Ys - sa * T * 0.06); c.lineTo(Xs + nx * T * 0.14, Ys + ny * T * 0.14); c.lineTo(Xs + ca * T * 0.06, Ys + sa * T * 0.06); c.fill(); }
+    c.restore(); }
+  function gatherMotes(c, G, p, u, col, n, R0) { const T = G.T, im = G.glow(col); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < n; i++) { const ph = (u * 2.4 + i / n) % 1, a = i / n * TAU + u, d = (1 - ph) * T * R0; G.blit(c, im, p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d * 0.8, T * 0.2, 0.8 * Math.sin(ph * PI)); } }
+  function lash(c, G, W, side, p, col) { // a thorn lash swinging from the wedge's edge (side ±1) toward its middle; p 0..1
+    const X = G.X, T = G.T, ang = W.a + side * W.spread * (1 - G.eout(p)), L = W.len; c.save(); c.lineCap = 'round'; c.beginPath(); const n = 8;
+    for (let i = 0; i <= n; i++) { const d = L * i / n, bend = Math.sin(i / n * PI) * 0.25 * side * (1 - p), a = ang + bend, px = W.x + Math.cos(a) * d, py = W.y + Math.sin(a) * d; i ? c.lineTo(X.sx(px), X.sy(py)) : c.moveTo(X.sx(px), X.sy(py)); }
+    c.strokeStyle = '#1E3A1A'; c.lineWidth = Math.max(1.6, T * 0.09); c.stroke(); c.strokeStyle = G.rgba(col, 0.95); c.lineWidth = Math.max(1, T * 0.045); c.stroke(); c.restore(); }
+  function amberDrop(c, G, x, y, s, up, k) { const a = Math.atan2(up[0], -up[1]); c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(0, -s * 1.3); c.quadraticCurveTo(s * 0.9, -s * 0.1, 0, s * 0.7); c.quadraticCurveTo(-s * 0.9, -s * 0.1, 0, -s * 1.3);
+    const gr = c.createRadialGradient(-s * 0.2, -s * 0.2, s * 0.05, 0, 0, s); gr.addColorStop(0, '#FFF4C8'); gr.addColorStop(0.5, '#FFB84A'); gr.addColorStop(1, '#B86A10'); c.fillStyle = gr; c.globalAlpha = 0.92 * k; c.fill(); c.strokeStyle = 'rgba(120,60,0,.6)'; c.lineWidth = 1; c.stroke();
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5 * k; const im = G.glow('#FFB84A'); if (im) c.drawImage(im, -s * 1.4, -s * 1.4, s * 2.8, s * 2.8); c.restore(); }
+
+  R13_FX.brood('thornfae', { motion: 'dash',
+    ground(c, G, m, S, W) { if (!W || S.t >= R.fae.wind) return; const u = S.t / R.fae.wind; vine(c, G, W, W.len * 0.4 * G.sm(u), '#7FD08A', 0.45 + 0.4 * u, W.x); },
+    air(c, G, m, S, W) { if (S.t >= R.fae.wind || !W) return; const p = G.at(m.x + Math.cos(W.a) * m.r * 0.7, m.y + Math.sin(W.a) * m.r * 0.7, m.r * 0.5 + (m.z || 0)); gatherMotes(c, G, p, S.t / R.fae.wind, '#FFF2A8', 7, 1.2); },
+    launch(F, m, S, W) { const fl = F.FLAV(); F.motes(m.x, m.y, 5, { col: fl.pollen, v: 1.2, r: 0.3 }); if (!W) return; const t0 = F.now(), grow = () => (F.now() - t0) / R.fae.dash;
+      F.mark('line', { x: W.x, y: W.y, a: W.a, len: W.len, w: W.w, grow }, fl.thornHi, R.fae.dash + 0.4); },
+    tick(F, m, S, W) { const fl = F.FLAV(); if (F.rnd() < 0.6 * F.load()) { const a = (W ? W.a : 0) + PI + (F.rnd() - 0.5); F.emit(F.rnd() < 0.5 ? F.K.PETAL : F.K.THORN, m.x, m.y, 0.4, Math.cos(a) * 1.5, Math.sin(a) * 1.5, 1, 3, 0.9, 0.18, F.rnd() < 0.5 ? fl.petal : fl.thorn, { drag: 3 }); } },
+    land(F, m) { const fl = F.FLAV(); F.motes(m.x, m.y, 8, { col: fl.pollen, v: 1, r: 0.4, vz: 1.6 }); F.debris(m.x, m.y, 4, { kind: F.K.PETAL, col: fl.petal, v: 1.5, vz: 2.2, life: 1.2 }); },
+  });
+
+  R13_FX.brood('orchidmantis', {
+    ground(c, G, m, S, W) { if (!W) return; if (W.shape === 'cone') { const wd = R.mantis.wind, p = (S.t - (wd - FRONT * 1.6)) / (FRONT * 1.6); if (p > 0 && S.t < wd + 0.02) for (const sd of [-1, 1]) lash(c, G, W, sd, Math.min(1, p), '#7FD08A'); } },
+    air(c, G, m, S, W) { if (!W) return; if (W.shape === 'cone') { if (S.t < R.mantis.wind) gatherMotes(c, G, G.at(m.x, m.y, m.r * 0.9), S.t / R.mantis.wind, '#FFB8D2', 5, 0.9); return; }
+      const u = S.t / R.mantis.flower; if (u >= 1) return; const T = G.T, im = G.glow('#FFF2A8'); c.globalCompositeOperation = 'lighter';
+      // pollen rising off the bloom, drawn back into its heart as it shuts
+      for (let i = 0; i < 9; i++) { const ph = (u * 1.6 + i / 9) % 1, a = i / 9 * TAU + u * 1.5, rr = W.r * (u > 0.75 ? 1 - G.sm((u - 0.75) / 0.25) : 0.4 + 0.5 * ph), p = G.at(W.x + Math.cos(a) * rr, W.y + Math.sin(a) * rr, 0.2 + ph * 0.9 * (1 - G.sm((u - 0.75) / 0.25))); G.blit(c, im, p[0], p[1], T * 0.2, 0.75 * Math.sin(ph * PI) + 0.2 * u); } },
+    strike(F, m, S, W) { if (!W) return; const fl = F.FLAV();
+      if (W.shape === 'cone') { F.mark('cone', { x: W.x, y: W.y, a: W.a, len: W.len, spread: W.spread }, fl.hot, 0.4); for (let i = 0; i < F.share(10); i++) { const a = W.a + (F.rnd() * 2 - 1) * W.spread, s0 = F.rnd() * W.len, v = 2 + F.rnd() * 2; F.emit(i % 2 ? F.K.THORN : F.K.MOTE, W.x + Math.cos(a) * s0, W.y + Math.sin(a) * s0, 0.3, Math.cos(a) * v, Math.sin(a) * v, 1.5, i % 2 ? 12 : -0.6, 0.7, i % 2 ? 0.2 : 0.1, i % 2 ? fl.thorn : fl.pollen, { drag: 2 }); } return; }
+      F.wave(W.x, W.y, 0.2, W.r, 0.22, fl.ring, 'pollen', { w: 0.22 }); F.mark('disc', { x: W.x, y: W.y, r: W.r }, fl.hot, 0.38); F.debris(W.x, W.y, 14, { kind: F.K.PETAL, col: fl.petal, v: 2.6, vz: 3, r: W.r * 0.5, life: 1.4, size: 0.2 });
+      F.motes(W.x, W.y, 10, { col: fl.pollen, r: W.r, v: 1.2, vz: 1.8 }); F.decal('petals', W.x, W.y, W.r, 2.8, { grow: 1 }); },
+  });
+
+  R13_FX.brood('nectardrake', {
+    air(c, G, m, S, W) { if (!W) return; const wd = R.drake.wind, u = S.t / wd; if (u >= 1) return; const T = G.T, up = G.upOf(G.surf(W.x, W.y)), sw = G.sm(u / 0.6);
+      // the drop swells in the drake's throat, then falls onto the marked patch
+      const f = (S.t - (wd - FALL)) / FALL; if (f <= 0) { const p = G.at(m.x, m.y, m.r * 0.5 + (m.z || 0)); amberDrop(c, G, p[0], p[1], T * 0.18 * (0.5 + 0.5 * sw), up, 0.8); return; }
+      const h = 3.2 * (1 - f * f), p = G.at(W.x, W.y, h); amberDrop(c, G, p[0], p[1], T * W.r * 0.28, up, 1);
+      const im = G.streak('#FFB84A'); if (im && h > 0.5) { c.save(); c.globalCompositeOperation = 'lighter'; c.translate(p[0], p[1]); c.rotate(Math.atan2(up[1], up[0])); c.globalAlpha = 0.45; c.drawImage(im, 0, -T * 0.08, T * 1.2 * f, T * 0.16); c.restore(); } },
+    strike(F, m, S, W) { if (!W) return; const fl = F.FLAV(); F.wave(W.x, W.y, 0.2, W.r, 0.24, fl.sap, 'ripple', { w: 0.24 }); F.mark('disc', { x: W.x, y: W.y, r: W.r }, fl.sap, 0.35);
+      F.debris(W.x, W.y, 12, { kind: F.K.DROP, col: fl.sap, v: 2.6, vz: 3.6, r: W.r * 0.3, size: 0.12 }); F.hazard('amber', W.x, W.y, W.r * 0.95, R.drake.patch); },
+  });
+
+  R13_FX.brood('heartstag', { motion: 'charge',
+    ground(c, G, m, S, W) { if (!W || S.t >= R.stag.wind) return; const u = S.t / R.stag.wind; vine(c, G, W, W.len * 0.3 * G.sm(u), '#D2304A', 0.35 + 0.4 * u, 1.7); },
+    air(c, G, m, S, W) { if (S.t >= R.stag.wind) return; const u = S.t / R.stag.wind, p = G.at(m.x + m.r * 0.5 * (m.face || 1), m.y, m.r * 1.2), T = G.T; c.globalCompositeOperation = 'lighter'; G.blit(c, G.glow('#FF4A6A'), p[0], p[1], T * (0.4 + 0.5 * u), 0.3 + 0.5 * u * (0.6 + 0.4 * Math.sin(S.t * 30))); },
+    start(F, m) { F.dust(m.x, m.y, 2, { v: 0.6, size: 0.35 }); },
+    launch(F, m, S, W) { const fl = F.FLAV(); F.dust(m.x, m.y, 5, { a: (W ? W.a : 0) + PI, spread: 1.3, v: 2.4, size: 0.45 }); if (!W) return; const t0 = F.now(), dur = W.len / R.stag.speed, grow = () => (F.now() - t0) / dur;
+      F.mark('line', { x: W.x, y: W.y, a: W.a, len: W.len, w: W.w, grow }, fl.vine, dur + 0.4); },
+    tick(F, m, S, W) { const fl = F.FLAV(); const ld = F.load(); if (F.rnd() < 0.7 * ld) F.dust(m.x, m.y, 1, { v: 0.6, size: 0.4, life: 0.6 }); if (F.rnd() < 0.4 * ld) { const a = F.rnd() * TAU; F.emit(F.K.PETAL, m.x, m.y, 0.6, Math.cos(a), Math.sin(a), 1.2, 2.5, 1.0, 0.16, F.rnd() < 0.5 ? '#6E9A4A' : fl.petal, { drag: 2 }); } },
+    land(F, m) { const fl = F.FLAV(); F.debris(m.x, m.y, 6, { kind: F.K.PETAL, col: '#6E9A4A', v: 1.8, vz: 2.5, life: 1.2 }); for (let i = 0; i < F.share(5); i++) { const a = F.rnd() * TAU; F.emit(F.K.SPARK, m.x, m.y, 0.9, Math.cos(a) * 2, Math.sin(a) * 2, 1, 6, 0.4, 0.07, fl.vine, { drag: 2 }); } },
+  });
+})();

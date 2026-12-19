@@ -406,3 +406,60 @@ const R13_SAD_BROOD = (() => {
   return { DEF, TYPES, LIGHT, bake, preload, release, mem, active, hookRift, get stats() { return Object.assign({ prov: PROV.length, models: MODELS.map(G => ({ name: G.name, tris: G.tris, meshMs: +G.meshMs.toFixed(1), passMs: +G.ms.toFixed(2), n: G.n })), released: REL_N, bio: bio() }, ST); }, get bio() { return bio(); }, set bio(v) { CUR_BIO = v; ACTT = -1e9; } };
 })();
 if (typeof window !== 'undefined') window.R13_SAD_BROOD = R13_SAD_BROOD;
+
+/* ---------- (R13 IM) Sadness's brood seen through every attack: glass fractures and rippling water (R13_FX, 20zzm0b) ----------
+     Rainling      aim: a sphere of rain gathers above the marked circle, drops starting to fall; in the last 0.3 s it falls onto it.
+                   strike: ripples run out to the circle's edge (the hitbox), a splash of drops, a wet patch that ripples and dries.
+     Ferryman      aim: ripples bloom one after another along the marked lane. row: the lane lit behind the boat as it glides, a wake of
+                   ripples and spray. drift: a last ring of ripples.
+     Veiled Heron  aim: glass glints drawn into its spread wings. strike: a burst of glass at its breast as the fan of rain leaves; the
+                   drops fly as before and break into glass where they land (R13_FX's shots).
+     Memory Keeper open: the lantern flares; its ring's front crosses the floor exactly where it hurts (the band it tests, S.R), a crest of
+                   glass splinters riding it and water rippling behind; the safe pocket by the keeper stays clear. */
+(() => {
+  if (typeof R13_FX === 'undefined' || !R13_FX) return;
+  const TAU = Math.PI * 2, PI = Math.PI, RU = (typeof R13_SAD !== 'undefined' && R13_SAD && R13_SAD.RULE) || {};
+  const R = { rain: Object.assign({ wind: 0.95 }, RU.rain), ferry: Object.assign({ wind: 1.0, speed: 7.5 }, RU.ferry), heron: Object.assign({ wind: 0.85 }, RU.heron), keeper: Object.assign({ wind: 1.0, R: 5.6, safe: 1.4, band: 0.55, speed: 4.2 }, RU.keeper) };
+  const FALL = 0.3;
+
+  R13_FX.brood('rainling', {
+    air(c, G, m, S, W) { if (!W) return; const wd = R.rain.wind, u = S.t / wd; if (u >= 1) return; const T = G.T, up = G.upOf(G.surf(W.x, W.y)), f = (S.t - (wd - FALL)) / FALL;
+      const h = f > 0 ? 2.6 * (1 - f * f) : 2.6, p = G.at(W.x, W.y, h), s = T * W.r * 0.55 * (0.35 + 0.65 * G.sm(u / 0.7));
+      // the gathering sphere of rain (glassy: a rim, a highlight), drops already loosening below it
+      c.save(); c.globalAlpha = 0.85; const gr = c.createRadialGradient(p[0] - s * 0.3, p[1] - s * 0.3, s * 0.1, p[0], p[1], s); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(0.4, 'rgba(159,208,255,.45)'); gr.addColorStop(1, 'rgba(60,90,160,.25)'); c.fillStyle = gr; c.beginPath(); c.arc(p[0], p[1], s, 0, TAU); c.fill(); c.strokeStyle = 'rgba(230,245,255,.8)'; c.lineWidth = 1; c.stroke(); c.restore();
+      const im = G.drop('#9FD0FF'); if (im) { const n = 6; c.save(); for (let i = 0; i < n; i++) { const ph = (u * 3 + i / n) % 1, a = i * 2.4, rr = W.r * 0.7 * ((i * 0.37) % 1), q = G.at(W.x + Math.cos(a) * rr, W.y + Math.sin(a) * rr, h * (1 - ph)); c.globalAlpha = 0.7 * Math.sin(ph * PI); c.drawImage(im, q[0] - T * 0.04, q[1] - T * 0.07, T * 0.08, T * 0.14); } c.restore(); } },
+    strike(F, m, S, W) { if (!W) return; const fl = F.FLAV(); F.wave(W.x, W.y, 0.1, W.r, 0.26, fl.water, 'ripple', { w: 0.24 }); F.wave(W.x, W.y, 0.1, W.r * 0.75, 0.4, fl.ring, 'ripple', { w: 0.16 }); F.mark('disc', { x: W.x, y: W.y, r: W.r }, fl.water, 0.32);
+      F.debris(W.x, W.y, 14, { kind: F.K.DROP, col: fl.water, v: 2.4, vz: 4.4, r: W.r * 0.3, size: 0.11 }); F.hazard('wet', W.x, W.y, W.r, 2.2); },
+  });
+
+  R13_FX.brood('ferryman', { motion: 'row',
+    ground(c, G, m, S, W) { if (!W || S.t >= R.ferry.wind) return; const X = G.X, T = G.T, u = S.t / R.ferry.wind, n = Math.max(2, Math.round(W.len / 1.2)); c.strokeStyle = 'rgba(200,225,255,.75)'; c.lineWidth = Math.max(1, T * 0.03);
+      for (let i = 0; i < n; i++) { const k = i / n, ph = u * 1.6 - k; if (ph <= 0 || ph > 1) continue; const px = W.x + Math.cos(W.a) * W.len * (k + 0.5 / n), py = W.y + Math.sin(W.a) * W.len * (k + 0.5 / n); c.globalAlpha = 0.7 * (1 - ph); c.beginPath(); c.arc(X.sx(px), X.sy(py), T * W.w * 0.5 * (0.3 + 0.7 * ph), 0, TAU); c.stroke(); } },
+    launch(F, m, S, W) { const fl = F.FLAV(); F.debris(m.x, m.y, 6, { kind: F.K.DROP, col: fl.water, v: 1.8, vz: 3, size: 0.1 }); if (!W) return; const t0 = F.now(), dur = W.len / R.ferry.speed, grow = () => (F.now() - t0) / dur;
+      F.mark('line', { x: W.x, y: W.y, a: W.a, len: W.len, w: W.w, grow }, fl.water, dur + 0.45); },
+    tick(F, m, S, W, A) { const fl = F.FLAV(), t = F.now(); const ld = F.load(); if (!A.wk || t - A.wk > 0.16 / Math.max(0.2, ld)) { A.wk = t; F.wave(m.x, m.y, 0.15, 0.6, 0.4, fl.ring, 'ripple', { w: 0.08, deco: true, n: 1, tail: 0.1 }); }
+      if (W && F.rnd() < 0.6 * ld) for (const sd of [-1, 1]) { const a = W.a + PI + sd * 1.1; F.emit(F.K.DROP, m.x, m.y, 0.15, Math.cos(a) * 2, Math.sin(a) * 2, 1.8, 12, 0.5, 0.09, fl.water, { drag: 2 }); } },
+    land(F, m) { const fl = F.FLAV(); F.wave(m.x, m.y, 0.3, 1.2, 0.5, fl.ring, 'ripple', { w: 0.12, deco: true }); },
+  });
+
+  R13_FX.brood('veilheron', {
+    air(c, G, m, S, W) { if (S.t >= R.heron.wind) return; const u = S.t / R.heron.wind, p = G.at(m.x, m.y, m.r * 0.8 + (m.z || 0)), T = G.T, im = G.glow('#FFFFFF'); c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 8; i++) { const ph = (u * 2 + i / 8) % 1, a = (W ? W.a : 0) + PI + (i / 7 - 0.5) * 3, d = (1 - ph) * T * 1.6; G.blit(c, im, p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d * 0.8, T * 0.12, 0.9 * Math.sin(ph * PI)); }
+      G.blit(c, G.glow('#BFE6FF'), p[0], p[1], T * (0.4 + 0.6 * u), 0.3 + 0.4 * u); },
+    strike(F, m, S, W) { const fl = F.FLAV(), a = W ? W.a : 0, x = m.x + Math.cos(a) * m.r * 0.6, y = m.y + Math.sin(a) * m.r * 0.6; F.flash(x, y, 0.8, fl.glow, 0.25, m.r * 0.8);
+      for (let i = 0; i < F.share(8); i++) { const aa = a + (F.rnd() - 0.5) * 1.8, v = 2 + F.rnd() * 3; F.emit(F.K.GLASS, x, y, m.r * 0.8, Math.cos(aa) * v, Math.sin(aa) * v, 1 + F.rnd() * 2, 12, 0.7, 0.12, fl.glass, { drag: 2 }); } },
+  });
+
+  R13_FX.brood('memkeeper', { motion: 'open',
+    air(c, G, m, S) { if (S.t >= R.keeper.wind) return; const u = S.t / R.keeper.wind, p = G.at(m.x + 0.3 * (m.face || 1), m.y, m.r * 0.9), T = G.T; c.globalCompositeOperation = 'lighter'; G.blit(c, G.glow('#FFB648'), p[0], p[1], T * (0.6 + 0.9 * u), 0.3 + 0.5 * u);
+      const im = G.glow('#FFFFFF'); for (let i = 0; i < 5; i++) { const a = S.t * 3 + i / 5 * TAU, d = T * (0.6 - 0.3 * u); G.blit(c, im, p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d * 0.7, T * 0.1, 0.8); } },
+    ground(c, G, m, S) { const Rr = S.R; if (!(Rr > 0) || S.t < R.keeper.wind) return; const X = G.X, T = G.T, Xs = X.sx(S.x), Ys = X.sy(S.y), rr = Rr * T, k = 1 - Rr / R.keeper.R;
+      // water rippling behind the front, a crest of glass on it (exactly the band it tests: |d - R| < band)
+      c.save(); c.strokeStyle = 'rgba(200,225,255,.5)'; c.lineWidth = 1; for (let i = 1; i <= 2; i++) { const r2 = rr - i * T * 0.45; if (r2 > R.keeper.safe * T) { c.globalAlpha = 0.6 * k / i; c.beginPath(); c.arc(Xs, Ys, r2, 0, TAU); c.stroke(); } }
+      c.globalAlpha = 0.9 * (0.4 + 0.6 * k); c.strokeStyle = '#FFFFFF'; c.lineWidth = Math.max(1, T * 0.04); c.beginPath(); const n = 28; for (let i = 0; i < n; i++) { const a = i / n * TAU + S.x, l = T * R.keeper.band * (0.5 + 0.5 * ((i * 7) % 3) / 2); c.moveTo(Xs + Math.cos(a) * (rr - l * 0.5), Ys + Math.sin(a) * (rr - l * 0.5)); c.lineTo(Xs + Math.cos(a + 0.04) * (rr + l * 0.5), Ys + Math.sin(a + 0.04) * (rr + l * 0.5)); } c.stroke();
+      c.globalCompositeOperation = 'lighter'; const im = G.glow('#FFFFFF'); if (im) for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + S.t * 0.7, s = T * 0.16 * (0.6 + 0.4 * Math.sin(S.t * 20 + i)); c.globalAlpha = 0.8 * k; c.drawImage(im, Xs + Math.cos(a) * rr - s / 2, Ys + Math.sin(a) * rr - s / 2, s, s); } c.restore(); },
+    launch(F, m, S) { const fl = F.FLAV(); F.flash(S.x, S.y, R.keeper.safe * 0.8, fl.amber, 0.3, 0.9); F.mark('disc', { x: S.x, y: S.y, r: R.keeper.safe }, fl.amber, 0.5); },
+    tick(F, m, S, W, A) { const fl = F.FLAV(), t = F.now(); if (S.R > R.keeper.safe && (!A.gl || t - A.gl > 0.05 / Math.max(0.2, F.load()))) { A.gl = t; const a = F.rnd() * TAU; F.emit(F.K.GLASS, S.x + Math.cos(a) * S.R, S.y + Math.sin(a) * S.R, 0.05, Math.cos(a) * 1.5, Math.sin(a) * 1.5, 2 + F.rnd() * 2, 12, 0.6, 0.11, fl.glass, { drag: 2 }); } },
+    end(F, m, S) { const fl = F.FLAV(); if (S.R > 0) F.wave(S.x, S.y, Math.max(0.2, S.R - 0.2), S.R + 0.3, 0.3, fl.ring, 'glass', { w: 0.12 }); },
+  });
+})();

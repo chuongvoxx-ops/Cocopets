@@ -303,3 +303,86 @@ const R13_FEAR_BROOD = (() => {
   return { DEF, TYPES, LIGHT, bake, preload, release, mem, active, hookRift, get stats() { return Object.assign({ prov: PROV.length, models: MODELS.map(G => ({ name: G.name, tris: G.tris, meshMs: +G.meshMs.toFixed(1), passMs: +G.ms.toFixed(2), n: G.n })), released: REL_N, bio: bio() }, ST); }, get bio() { return bio(); }, set bio(v) { CUR_BIO = v; ACTT = -1e9; } };
 })();
 if (typeof window !== 'undefined') window.R13_FEAR_BROOD = R13_FEAR_BROOD;
+
+/* ---------- (R13 IM) Fear's brood seen through every attack: wind, splintering stone and embers (R13_FX, 20zzm0b) ----------
+   Each kind's wind-up, travel, impact and recovery, laid on the exact area its rule tests (the warning it lays: W) at the frame it tests it.
+     Latchling   aim: its teeth click (two sparks), grit shivers off it, a hairline crack creeps up the marked lane. leap: the lane is
+                 gouged and lit behind the pounce as it covers it (the whole lane is the hitbox, from the pounce's first third), dust
+                 trails it. land: the stone splinters under it (shards, dust, a shock ring, a crack).
+     Gale Hound  aim: the wind is drawn into its jaws; in the last 0.15 s the gust's front runs down the lane and reaches its end on the
+                 frame it strikes. strike: the lane flashes, streaks of wind race along it, dust is torn off its edges; struck: pushed.
+     Bell Widow  aim: the bell's rings spread from the widow; its shadow swells on the marked circle; in the last 0.35 s a bronze bell
+                 drops along the thread onto it. strike: a shock ring crosses the floor to the circle's edge (the hitbox), the stone
+                 splinters, a crack is left; embers and bronze sparks.
+     Hollow Choir aim: one throat drinks in embers, the other kindles; in the last 0.15 s its song's arcs cross the cone. strike: the cone
+                 flashes and a gale of embers and splinters blows down it, a scorch where it sang. */
+(() => {
+  if (typeof R13_FX === 'undefined' || !R13_FX) return;
+  const TAU = Math.PI * 2, PI = Math.PI, B = { latchling: { wind: 0.6, leap: 0.26 }, galehound: { wind: 0.7 }, bellwidow: { wind: 0.9 }, hollowchoir: { wind: 0.8 } };
+  const FRONT = 0.15, FALL = 0.35;
+  const lanePt = (W, s) => [W.x + Math.cos(W.a) * s, W.y + Math.sin(W.a) * s];
+  const mouth = (G, m, k) => G.at(m.x, m.y, m.r * (k || 0.55) + (m.z || 0));
+  /* a hairline crack drawn along a lane from its start to s tiles (deterministic wobble), lit col */
+  function laneCrack(c, G, W, s, col, a) { const X = G.X, T = G.T; if (s <= 0.05) return; c.save(); c.globalAlpha = a; c.strokeStyle = 'rgba(14,6,12,.85)'; c.lineWidth = Math.max(1, T * 0.05); c.lineCap = 'round'; c.beginPath();
+    const ca = Math.cos(W.a), sa = Math.sin(W.a); for (let d = 0, i = 0; d <= s; d += 0.22, i++) { const o = Math.sin(i * 2.3 + W.x * 3) * 0.12 * (W.w || 1), px = W.x + ca * d - sa * o, py = W.y + sa * d + ca * o; i ? c.lineTo(X.sx(px), X.sy(py)) : c.moveTo(X.sx(px), X.sy(py)); } c.stroke();
+    c.globalCompositeOperation = 'lighter'; c.strokeStyle = G.rgba(col, 0.8); c.lineWidth = Math.max(1, T * 0.022); c.stroke(); c.restore(); }
+  /* a band filling a lane from its start to p (0..1) of its length: the travelling front of an attack whose damage is instant */
+  function laneFront(c, G, W, p, col) { if (p <= 0) return; const X = G.X, T = G.T, L = W.len * T * p, w = W.w * T; c.save(); c.translate(X.sx(W.x), X.sy(W.y)); c.rotate(W.a); c.globalCompositeOperation = 'lighter';
+    const gr = c.createLinearGradient(0, 0, L, 0); gr.addColorStop(0, G.rgba(col, 0.05)); gr.addColorStop(Math.max(0, 1 - 0.5 / Math.max(0.5, W.len * p)), G.rgba(col, 0.35)); gr.addColorStop(1, G.rgba('#FFFFFF', 0.85)); c.fillStyle = gr; c.fillRect(0, -w * 0.42, L, w * 0.84); c.restore(); }
+  function coneFront(c, G, W, p, col) { if (p <= 0) return; const X = G.X, T = G.T, R = W.len * T * p; c.save(); c.translate(X.sx(W.x), X.sy(W.y)); c.rotate(W.a); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+    for (let k = 0; k < 3; k++) { const rr = R - k * T * 0.45; if (rr <= 2) continue; c.globalAlpha = 0.85 - k * 0.25; c.strokeStyle = k ? G.rgba(col, 0.9) : '#FFFFFF'; c.lineWidth = Math.max(1.5, T * (0.12 - k * 0.03)); c.beginPath(); c.arc(0, 0, rr, -W.spread, W.spread); c.stroke(); } c.restore(); }
+  /* a bronze bell (its mouth at the screen point x,y; size s px; up the local up) */
+  function bell(c, G, x, y, s, up, glowA) { const a = Math.atan2(up[0], -up[1]); c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(-s * 0.16, -s * 0.95); c.quadraticCurveTo(-s * 0.28, -s * 0.5, -s * 0.5, 0); c.lineTo(s * 0.5, 0); c.quadraticCurveTo(s * 0.28, -s * 0.5, s * 0.16, -s * 0.95); c.closePath();
+    const gr = c.createLinearGradient(-s * 0.5, 0, s * 0.5, 0); gr.addColorStop(0, '#5A3E1E'); gr.addColorStop(0.4, '#D9A85A'); gr.addColorStop(1, '#4A3018'); c.fillStyle = gr; c.fill(); c.strokeStyle = '#2A1A0A'; c.lineWidth = Math.max(1, s * 0.05); c.stroke();
+    c.fillStyle = '#2A0810'; c.beginPath(); c.ellipse(0, 0, s * 0.5, s * 0.1, 0, 0, TAU); c.fill(); c.fillStyle = '#F4EADA'; for (let i = 0; i < 7; i++) { const x0 = -s * 0.42 + i * s * 0.14; c.beginPath(); c.moveTo(x0 - s * 0.05, 0); c.lineTo(x0, s * 0.1); c.lineTo(x0 + s * 0.05, 0); c.fill(); }
+    if (glowA > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = glowA; const im = G.glow('#FF3A4E'); if (im) c.drawImage(im, -s * 0.6, -s * 0.3, s * 1.2, s * 0.6); } c.restore(); }
+
+  R13_FX.brood('latchling', { motion: 'leap',
+    ground(c, G, m, S, W) { if (!W || S.t >= B.latchling.wind) return; const u = S.t / B.latchling.wind; laneCrack(c, G, W, W.len * 0.35 * G.sm(u), '#FF4D6A', 0.5 + 0.4 * u); },
+    air(c, G, m, S, W) { const u = S.t / B.latchling.wind; if (u >= 1) return; const p = mouth(G, m, 0.3), T = G.T; c.globalCompositeOperation = 'lighter';
+      for (const tk of [0.1, 0.35]) { const d = S.t - tk; if (d >= 0 && d < 0.12) { G.blit(c, G.glow('#FFFFFF'), p[0], p[1], T * 0.9 * (1 - d / 0.12), 0.9); G.blit(c, G.glow('#FF7A3A'), p[0], p[1], T * 1.4, 0.6 * (1 - d / 0.12)); } } },
+    start(F, m, S, W) { F.dust(m.x, m.y, 3, { v: 0.6, size: 0.3, life: 0.5 }); },
+    launch(F, m, S, W) { const fl = F.FLAV(), a = W ? W.a : 0; F.dust(m.x, m.y, 5, { a: a + PI, spread: 1.4, v: 2.2, size: 0.4 }); F.debris(m.x, m.y, 4, { a: a + PI, spread: 1.2, v: 2.4, vz: 2.4, size: 0.12 });
+      if (W) { const t0 = F.now(), L = B.latchling.leap, grow = () => (F.now() - t0) / L; F.mark('line', { x: W.x, y: W.y, a: W.a, len: W.len, w: W.w, grow }, '#FF6A4A', L + 0.4); F.decal('gouge', W.x, W.y, 0, 2.2, { a: W.a, len: W.len, w: W.w * 0.7, grow }); } },
+    tick(F, m, S, W, A) { if (F.rnd() < 0.5 * F.load()) F.dust(m.x, m.y, 1, { v: 0.4, size: 0.32, life: 0.45 }); },
+    land(F, m, S, W) { const fl = F.FLAV(); F.wave(m.x, m.y, 0.2, 0.95, 0.22, fl.ring, 'shock'); F.debris(m.x, m.y, 10, { v: 3.2, vz: 3.8 }); F.dust(m.x, m.y, 5, { v: 1.8, r: 0.4 }); F.decal('crack', m.x, m.y, 0.85, 2.4, { grow: 1 });
+      for (let i = 0; i < F.share(4); i++) { const a = F.rnd() * TAU; F.emit(F.K.EMBER, m.x, m.y, 0.1, Math.cos(a) * 1.5, Math.sin(a) * 1.5, 1.5 + F.rnd() * 2, -1, 0.8, 0.1, fl.ember, { drag: 2 }); } },
+  });
+
+  R13_FX.brood('galehound', {
+    ground(c, G, m, S, W) { if (!W) return; const wd = B.galehound.wind, p = (S.t - (wd - FRONT)) / FRONT; if (p > 0 && p <= 1.05) laneFront(c, G, W, Math.min(1, p), '#D8C8F0'); },
+    air(c, G, m, S, W) { const wd = B.galehound.wind, u = S.t / wd; if (u >= 1 || !W) return; const T = G.T, X = G.X, mx = m.x + Math.cos(W.a) * m.r * 0.8, my = m.y + Math.sin(W.a) * m.r * 0.8, p = G.at(mx, my, m.r * 0.45), im = G.streak('#E8DCFF'); if (!im) return;
+      // the wind drawn in: streaks sliding toward its jaws from the sides and behind
+      c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 7; i++) { const ph = (u * 2.2 + i / 7) % 1, a = W.a + PI + (i / 6 - 0.5) * 2.6, d = (1 - ph) * T * 2.2, x = p[0] + Math.cos(a) * d, y = p[1] + Math.sin(a) * d * 0.8; c.save(); c.translate(x, y); c.rotate(a + PI); c.globalAlpha = 0.55 * Math.sin(ph * PI) * (0.4 + 0.6 * u); c.drawImage(im, -T * 0.7, -T * 0.05, T * 0.7, T * 0.1); c.restore(); }
+      G.blit(c, G.glow('#FF3A4E'), p[0], p[1], T * (0.6 + 0.6 * u), 0.3 + 0.4 * u); },
+    strike(F, m, S, W, hurt) { if (!W) return; const fl = F.FLAV(); F.mark('line', { x: W.x, y: W.y, a: W.a, len: W.len, w: W.w }, '#D8C8F0', 0.42, 'gust'); F.lanestreaks(W.x, W.y, W.a, 0.3, W.len, W.w * 0.9, 14, fl.wind, 11, 0.3);
+      for (let i = 0; i < F.share(6); i++) { const s = F.rnd() * W.len, side = F.rnd() < 0.5 ? -1 : 1, [x, y] = lanePt(W, s), o = W.w * 0.5 * side; F.dust(x - Math.sin(W.a) * o, y + Math.cos(W.a) * o, 1, { a: W.a + side * 0.6, spread: 0.4, v: 2.5, size: 0.35, life: 0.6 }); } },
+    hit(F, m, S, W, hurt) { F.petHit(F, m, S, W, hurt); if (W) F.lanestreaks(hurt.x - Math.cos(W.a) * 0.5, hurt.y - Math.sin(W.a) * 0.5, W.a, 0, 1.6, 0.6, 5, '#FFFFFF', 8, 0.3); },
+  });
+
+  R13_FX.brood('bellwidow', {
+    ground(c, G, m, S, W) { if (!W) return; const wd = B.bellwidow.wind, u = S.t / wd; if (u >= 1) return; const X = G.X, T = G.T, k = G.sm((S.t - (wd - FALL)) / FALL); c.fillStyle = `rgba(10,4,10,${0.12 + 0.35 * k})`; c.beginPath(); c.arc(X.sx(W.x), X.sy(W.y), W.r * T * (0.35 + 0.65 * k), 0, TAU); c.fill(); },
+    air(c, G, m, S, W) { if (!W) return; const wd = B.bellwidow.wind, u = S.t / wd; if (u >= 1) return; const T = G.T, X = G.X, bp = G.at(m.x, m.y, m.r * 1.1);
+      // the bell's ringing: rings out from the widow, quickening
+      c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = G.rgba('#E8C890', 0.7); c.lineWidth = Math.max(1, T * 0.03); for (let k = 0; k < 2; k++) { const ph = (u * (2 + 2 * u) + k * 0.5) % 1; c.globalAlpha = 0.6 * (1 - ph); c.beginPath(); c.arc(bp[0], bp[1], T * (0.3 + 1.1 * ph), 0, TAU); c.stroke(); } c.restore();
+      // the drop: a bronze bell falling along its thread onto the circle, landing as the warning locks
+      const f = (S.t - (wd - FALL)) / FALL; if (f <= 0) return; const h = 3.6 * (1 - f * f), up = G.upOf(G.surf(W.x, W.y)), p = G.at(W.x, W.y, h), s = W.r * T * 1.2;
+      c.strokeStyle = 'rgba(232,224,204,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(bp[0], bp[1]); c.lineTo(p[0] + up[0] * s * 0.95, p[1] + up[1] * s * 0.95); c.stroke();
+      if (h > 0.6) { const im = G.streak('#E8C890'); if (im) { c.save(); c.globalCompositeOperation = 'lighter'; c.translate(p[0] + up[0] * s, p[1] + up[1] * s); c.rotate(Math.atan2(up[1], up[0])); c.globalAlpha = 0.5; c.drawImage(im, 0, -s * 0.25, T * 1.6 * f, s * 0.5); c.restore(); } }
+      bell(c, G, p[0], p[1], s, up, 0.3 + 0.5 * f); },
+    strike(F, m, S, W) { if (!W) return; const fl = F.FLAV(); F.wave(W.x, W.y, W.r * 0.25, W.r, 0.2, fl.bronze, 'shock', { w: 0.26 }); F.mark('disc', { x: W.x, y: W.y, r: W.r }, '#E8C890', 0.38);
+      F.decal('crack', W.x, W.y, W.r, 2.6, { grow: 1 }); F.debris(W.x, W.y, 14, { v: 3.6, vz: 4.2, r: W.r * 0.4 }); F.dust(W.x, W.y, 7, { v: 1.6, r: W.r * 0.8 });
+      for (let i = 0; i < F.share(8); i++) { const a = F.rnd() * TAU; F.emit(i % 2 ? F.K.SPARK : F.K.EMBER, W.x + Math.cos(a) * W.r * 0.5, W.y + Math.sin(a) * W.r * 0.5, 0.3, Math.cos(a) * 3, Math.sin(a) * 3, 2 + F.rnd() * 3, i % 2 ? 10 : -0.8, 0.7, i % 2 ? 0.07 : 0.11, i % 2 ? fl.bronze : fl.ember, { drag: 2 }); } },
+  });
+
+  R13_FX.brood('hollowchoir', {
+    ground(c, G, m, S, W) { if (!W) return; const wd = B.hollowchoir.wind, p = (S.t - (wd - FRONT)) / FRONT; if (p > 0 && p <= 1.05) coneFront(c, G, W, Math.min(1, p), '#FF4D6A'); },
+    air(c, G, m, S, W) { const wd = B.hollowchoir.wind, u = S.t / wd; if (u >= 1) return; const T = G.T, back = G.at(m.x - m.r * 0.4 * m.face, m.y, m.r * 0.9), front = G.at(m.x + m.r * 0.4 * m.face, m.y, m.r * 0.9), im = G.glow('#FF7A3A');
+      c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 8; i++) { const ph = (u * 2.6 + i / 8) % 1, a = i / 8 * TAU, d = (1 - ph) * T * 1.4; G.blit(c, im, back[0] + Math.cos(a) * d, back[1] + Math.sin(a) * d * 0.8, T * 0.22, 0.75 * Math.sin(ph * PI)); }
+      G.blit(c, G.glow('#FF3A4E'), front[0], front[1], T * (0.5 + 0.9 * u), 0.25 + 0.5 * u); },
+    strike(F, m, S, W) { if (!W) return; const fl = F.FLAV(); F.mark('cone', { x: W.x, y: W.y, a: W.a, len: W.len, spread: W.spread }, '#FF4D6A', 0.45);
+      for (let i = 0; i < F.share(16); i++) { const a = W.a + (F.rnd() * 2 - 1) * W.spread, v = 5 + F.rnd() * 5, s0 = 0.4 + F.rnd() * 0.6; F.emit(i % 4 ? F.K.EMBER : F.K.SHARD, W.x + Math.cos(a) * s0, W.y + Math.sin(a) * s0, 0.4, Math.cos(a) * v, Math.sin(a) * v, 0.8 + F.rnd(), i % 4 ? -0.3 : 9, Math.min(0.9, W.len / v + 0.15), i % 4 ? 0.11 : 0.14, i % 4 ? fl.ember : fl.stone, { drag: 0.8 }); }
+      for (let k = 0; k < 2; k++) F.wave(W.x, W.y, 0.3, W.len, 0.18 + k * 0.08, fl.ring, 'wind', { w: 0.1, arc: [W.a - W.spread, W.a + W.spread], tail: 0.15 });
+      F.decal('scorch', W.x + Math.cos(W.a) * W.len * 0.45, W.y + Math.sin(W.a) * W.len * 0.45, W.len * 0.4, 2.0); },
+  });
+})();
