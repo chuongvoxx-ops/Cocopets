@@ -1234,6 +1234,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
     else if (v_k < 1287.5) { float stg = v_q.x, ha = v_q.y, rin = floor(v_q.z / 10.0 + 0.001) / 100.0, ang = mod(v_q.z, 10.0) - 4.0, da = abs(atan(sin(an - ang), cos(an - ang)));
       float inA = 1.0 - smoothstep(ha - 0.02, ha + 0.005, da), inR = smoothstep(rin - 0.012, rin + 0.004, r) * (1.0 - smoothstep(0.985, 1.0, r)), inS = inA * inR;
       float edA = exp(-sq((ha - da) * r / 0.018)) * inR, edR = (exp(-sq((r - rin) / 0.014)) + exp(-sq((r - 0.985) / 0.014))) * inA, ed = max(edA, edR);
+      if (inS + ed < 0.002) { gl_FragColor = vec4(0.0); return; }   /* (most of the annulus: nothing, cheaply) */
       vec2 cp = u * 13.0 + sd; float crk = 0.0; { vec2 i = floor(cp), f = fract(cp); float d1 = 8.0, d2 = 8.0; for (int y = -1; y <= 1; y++) { for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), o = vec2(h1(i + g), h1(i + g + 17.1)); float d = length(g + o - f); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; } } } crk = 1.0 - smoothstep(0.0, 0.08, d2 - d1); }
       float fil = n2(u * 7.0 + sd) * 0.5 + n2(u * 19.0 - sd) * 0.5;
       if (v_k < 1286.5) { float A; vec3 c;

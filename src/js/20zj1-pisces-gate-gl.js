@@ -36,7 +36,7 @@ var PISCES_GL = (() => {
   const playing = () => typeof arc !== 'undefined' && arc && arc.state === 'play';
   const BW = { t: -1e9, n: 0 }; function budget() { const t = nowMs(); if (t - BW.t > 16) { BW.t = t; BW.n = 0; } return !playing() || win('__PIS_NOBUDGET') === 1 || BW.n < 1; }
   const ID = { TOP: 2400, SIL: 2400.1, MST: 2400.2, FACE: 2400.3, ICE: 2400.4, STAR: 2401, FIN: 2401.1, KNOT: 2401.2, EEL: 2401.3, EYE: 2401.4 };
-  const LT = { key: [0.86, 0.9, 1.0], rim: [0.45, 0.72, 1.0], lk: vnrm([-0.5, 0.3, 0.8]), ls: vnrm([-0.35, 0.55, 0.76]), lr: vnrm([0.45, -0.7, -0.4]) };
+  const LT = { key: [1.12, 1.15, 1.26], rim: [0.45, 0.72, 1.0], lk: vnrm([-0.5, 0.3, 0.8]), ls: vnrm([-0.35, 0.55, 0.76]), lr: vnrm([0.45, -0.7, -0.4]) };
   function pass(items, Pj, x0, y0, W, H, o) { o = o || {};
     const S = { px: Pj.px, py: Pj.py, pd: Pj.pd, cl: [2 * Pj.s / W, -2 * x0 / W - 1, -2 * Pj.s / H, 1 + 2 * y0 / H], v: Pj.v, lk: LT.lk, ls: LT.ls, lr: LT.lr, up: Pj.up, low: lowFx(), rim: o.rim || LT.rim, amb: o.amb || LT.key, t: 1.7,
       outline: o.outline || 0, outlineCol: [0.02, 0.03, 0.08], keep: 2 };
@@ -127,12 +127,12 @@ var PISCES_GL = (() => {
     for (let i = 0; i < p.length; i += 3) { const X = p[i], Y = p[i + 1] - p[i + 2] * ZK; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
     x0 -= 0.06; y0 -= 0.06; x1 += 0.06; y1 += 0.06; const W = Math.ceil((x1 - x0) * s), H = Math.ceil((y1 - y0) * s); if (!(W > 2 && H > 2) || W > 900 || H > 900) return null;
     const Pj = { s, px: [1, 0, 0], py: [0, 1, -ZK], pd: CW, v: CW, up: [0, 0, 1] }, cvs = pass([{ mesh: M, R: I3, o: [0, 0, 0], glow: 0.8, wear: F.kind * 0.31, kind: F.kind }], Pj, x0 * s, y0 * s, W, H, { outline: 0 });
-    if (!cvs) return null; const cv = copy(cvs, W, H); STATS.gl++; STATS.sprites++; STATS.spritePx += W * H; return { cv, ox: -x0 * s, oy: -y0 * s, s }; }
+    if (!cvs) return null; const cv = copy(cvs, W, H); STATS.gl++; STATS.sprites++; return { cv, ox: -x0 * s, oy: -y0 * s, s }; }
   function sprPrep(ppt, all) { if (!glBase()) return false; const want = cl(Math.round(ppt * 1.6 / 8) * 8, 24, lowFx() ? 64 : 112);
     if (SPR.s && SPR.low === lowFx() && want / SPR.s > 0.6 && want / SPR.s < 1.5 && !SPR.queue) return true;
     if (!SPR.queue || SPR.queue.s !== want) SPR.queue = { s: want, names: Object.keys(FISH), pics: {} };
     const Qd = SPR.queue; while (Qd.names.length) { if (!all && !budget()) break; BW.n++; const nm = Qd.names.shift(), t0 = nowMs(); let p = null; try { p = sprBake(nm, want); } catch (e) { failed(); p = null; } STATS.bakeMs += nowMs() - t0; if (!p) { SPR.queue = null; return false; } Qd.pics[nm] = p; if (!all) break; }
-    if (!Qd.names.length) { sprFree(); SPR.pics = Qd.pics; SPR.s = want; SPR.low = lowFx(); SPR.queue = null; }
+    if (!Qd.names.length) { sprFree(); SPR.pics = Qd.pics; SPR.s = want; SPR.low = lowFx(); SPR.queue = null; for (const k in SPR.pics) STATS.spritePx += SPR.pics[k].cv.width * SPR.pics[k].cv.height; }
     return !!SPR.s; }
   // a fish at (Xs, Ys) (its middle), T a tile in px, turned by ang (its head along it), scale k (1 = its model size in tiles)
   function fish(c, X, name, Xs, Ys, ang, k, alpha) { if (typeof document === 'undefined') return false; const T = X.Tz(); let ok = false; try { ok = sprPrep(T * kOf(c), !playing()); } catch (e) { failed(); ok = false; } if (!ok) return false;

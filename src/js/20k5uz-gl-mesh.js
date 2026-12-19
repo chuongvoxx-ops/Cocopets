@@ -1579,7 +1579,7 @@ void main() {
       float r = length(L.xy), th = atan(L.y, L.x);
       if (sk == 0) {
         vec2 c1 = lbC(L.xy * 0.7 + sd), c2 = lbC(L.xy * 2.3 + sd + 5.0); float vein = smoothstep(0.07, 0.0, c1.y - c1.x) * (0.35 + 0.65 * w2) + smoothstep(0.04, 0.0, c2.y - c2.x) * 0.35 * w1;
-        a = mix(vec3(0.83, 0.84, 0.88), vec3(0.95, 0.95, 0.97), w1 * 0.55 + w3 * 0.45); a = mix(a, vec3(0.5, 0.56, 0.7), clamp(vein, 0.0, 1.0) * 0.5); rg = 0.26; cc = 0.55;
+        a = mix(vec3(0.9, 0.9, 0.93), vec3(0.99, 0.99, 1.0), w1 * 0.55 + w3 * 0.45); a = mix(a, vec3(0.55, 0.6, 0.74), clamp(vein, 0.0, 1.0) * 0.45); rg = 0.26; cc = 0.55;
         // the slabs: rings 1.6 deep from the sign's ring (r 2.9) outward, each cut into stones about 2.1 long, staggered; bevelled seams
         float RS = 2.9;
         if (r > RS) { float rb = (r - RS) / 1.6, ri = floor(rb), rf = fract(rb), rmid = RS + (ri + 0.5) * 1.6, ns = max(8.0, floor(rmid * 6.2832 / 2.1 + 0.5)), au = (th / 6.2832 + 0.5) * ns + hs(vec2(ri, 2.0)) * 3.0, af = fract(au);
@@ -1600,10 +1600,11 @@ void main() {
           vec2 p = L.xy; float gA = abs(length(p - vec2(-1.55, 0.0)) - 1.05) + 9.0 * (1.0 - step(-0.75, p.x) * step(p.x, -0.35)), gB = abs(length(p - vec2(1.55, 0.0)) - 1.05) + 9.0 * (1.0 - step(p.x, 0.75) * step(0.35, p.x));
           float glyph = max(smoothstep(0.1, 0.04, gA), smoothstep(0.1, 0.04, gB)); glyph = max(glyph, smoothstep(0.08, 0.03, abs(p.y)) * step(abs(p.x), 0.72));
           // two fish: an ellipse body and a forked tail, circling (one north facing west, one south facing east)
-          float fsh = 0.0; for (int k = 0; k < 2; k++) { float sg = k == 0 ? 1.0 : -1.0; vec2 q = (p - vec2(0.0, -1.62 * sg)) * vec2(sg, 1.0); q = vec2(q.x * 0.98 + q.y * 0.2 * sg, q.y);
-            float body = length(q / vec2(0.62, 0.26)), tail = max(abs(q.y) - (q.x + 0.95) * 0.75, -(q.x + 0.55)) ; tail = max(tail, q.x + 0.72 - abs(q.y) * 0.6);
-            fsh = max(fsh, max(smoothstep(1.05, 0.9, body), smoothstep(0.04, -0.02, tail) * step(q.x, -0.5))); }
-          vec3 pearl = vec3(0.96, 0.93, 0.95) + 0.05 * vec3(sin(th * 3.0 + w2 * 4.0), -0.4, cos(th * 2.0)); a = mix(a, vec3(0.06, 0.1, 0.28), smoothstep(2.6, 2.45, r) * 0.85); a = mix(a, pearl, fsh); cc = mix(cc, 0.9, fsh);
+          float fsh = 0.0, feye = 0.0; for (int k = 0; k < 2; k++) { float sg = k == 0 ? 1.0 : -1.0; vec2 q = (p - vec2(0.0, -1.55 * sg)) * vec2(sg, 1.0); q.y += 0.1 * q.x * q.x * sg;
+            float body = length(q / vec2(0.8, 0.31)), tw = (-q.x - 0.58) * 0.85 + 0.03, tailIn = smoothstep(0.03, 0.0, abs(q.y) - tw) * step(q.x, -0.58) * step(-1.12, q.x);
+            float fork = smoothstep(0.035, 0.0, abs(q.y) - (q.x + 1.12) * 0.9) * step(q.x, -1.0); tailIn *= 1.0 - fork;
+            fsh = max(fsh, max(smoothstep(1.05, 0.92, body), tailIn)); feye = max(feye, smoothstep(0.08, 0.05, length(q - vec2(0.46, 0.05)))); }
+          vec3 pearl = vec3(0.96, 0.93, 0.95) + 0.05 * vec3(sin(th * 3.0 + w2 * 4.0), -0.4, cos(th * 2.0)); a = mix(a, vec3(0.06, 0.1, 0.28), smoothstep(2.6, 2.45, r) * 0.85); a = mix(a, pearl, fsh); a = mix(a, vec3(0.05, 0.07, 0.16), feye * fsh); cc = mix(cc, 0.9, fsh);
           a = mix(a, vec3(0.75, 0.56, 0.24), ring2); mt = max(mt, ring2);
           float lit = max(ring, glyph); a = mix(a, vec3(0.7, 0.82, 0.98), lit); emi += MSC * lit * (0.25 + 0.75 * gl) + vec3(0.9, 0.95, 1.0) * glyph * 0.25 * gl; cvv += 0.0; }
         // frost creeping in from the rim (the Glacial Sovereign's cold): rime in feathers, brighter where the noise reaches in
@@ -1634,7 +1635,7 @@ void main() {
     }
     // the light: the moon's cold key from the upper left, a deep indigo night with stars in every reflection, the ice's blue at the rim
     float ndl0 = dot(nb, uLK), ndl = max(0.0, ndl0), wrap = max(0.0, (ndl0 + 0.4) / 1.4), hmb = dot(nb, uUP);
-    vec3 key = uAmb, ambC = mix(vec3(0.05, 0.06, 0.12), vec3(0.2, 0.24, 0.36) + uRim * 0.06, 0.5 + 0.5 * hmb) * (0.55 + 0.45 * occ);
+    vec3 key = uAmb, ambC = mix(vec3(0.08, 0.09, 0.16), vec3(0.3, 0.34, 0.46) + uRim * 0.06, 0.5 + 0.5 * hmb) * (0.55 + 0.45 * occ);
     vec3 hq0 = normalize(uLK + uV); float nh = max(0.0, dot(nb, hq0)), pw2 = 2.0 / (rg * rg + 0.004), spec = pow(nh, pw2) * (pw2 + 2.0) / 8.0 * ndl, frs = pow(1.0 - max(0.0, dot(nb, uV)), 5.0);
     vec3 rr2 = 2.0 * dot(nb, uV) * nb - uV; float ru = dot(rr2, uUP);
     vec3 envC = mix(vec3(0.04, 0.05, 0.12), mix(vec3(0.16, 0.2, 0.38), vec3(0.32, 0.36, 0.55), smoothstep(0.2, 0.9, ru)), smoothstep(-0.2, 0.5, ru));

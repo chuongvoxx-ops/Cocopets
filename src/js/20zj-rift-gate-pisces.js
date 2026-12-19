@@ -138,7 +138,7 @@
         inside: (x, y) => Math.hypot(x - BA.x, y - BA.y) < BR - 0.3, solid: () => false, light: () => {} });
       function dropBridge() { if (!G.bridge) return; G.bridge = false; G.fall = 0; for (let y = BRIDGE_Y[0]; y <= BRIDGE_Y[1]; y++) for (let x = 19; x <= 21; x++) { X.setTile(x, y, T_GAP); if ((x + y) % 2) burst(x + 0.5, y + 0.5, 1.0, ICE, 2); } try { X.retile(); } catch (e) {} }
       function sealed() { for (const [x, y] of DOOR) X.setTile(x, y, T_SOLID); try { X.retile(); } catch (e) {} G.passable = false; dropBridge(); try { X.shake(9, 0.5); } catch (e) {} note(98, 2.4, 'sine', 0.3); note(49, 2.8, 'sine', 0.2);
-        const B = PB(); if (B && typeof B.begin === 'function') { G.phase = 'boss'; S.phase = 'boss'; try { B.begin(X, H, self, arenaA()); } catch (e) { if (typeof console !== 'undefined') console.error(e); win(); } }
+        const B = PB(); if (B && typeof B.begin === 'function') { G.phase = 'boss'; S.phase = 'boss'; const A = arenaA(); G.bossA = { x: A.x, y: A.y, r: A.r }; G.bossN = (G.bossN || 0) + 1; try { B.begin(X, H, self, A); } catch (e) { if (typeof console !== 'undefined') console.error(e); win(); } }
         else win(); }
       function win() { if (self.done) return; self.done = true; G.phase = 'won'; S.phase = 'won'; X.banner('PISCES WAKES', 'The keeper of the tides answers', SILVER, 2.8, true, true); X.flash(0.4, '#FFFFFF'); sfx('fanfare'); X.after(2.4, () => X.winStage()); }
 
@@ -267,7 +267,7 @@
       const mod = { S, G, geo: { BA, BR, CX, CY, R_IN, R_OUT, GATE, DOOR, CKPT, START, MW, MH, BRIDGE_Y }, CFG, ROUNDS, FISH, shore,
         update, startRound, leap, wedge,
         // test hooks: the trial won (the gate opens), the current round finished, the pet put on the dais, the boss's loss
-        win() { if (S.won) return false; S.round = 3; S.caught = [N_STAR, N_STAR]; S.knot = N_KNOT - 1; S.knot++; trialWon(); return true; },
+        win() { if (S.won) return false; S.round = 3; S.caught = [N_STAR, N_STAR]; S.knot = N_KNOT; trialWon(); return true; },
         solveRound() { if (S.st !== 'play') return false; if (S.round === 1) { S.caught[0] = N_STAR; roundDone(); } else if (S.round === 2) { S.caught = [N_STAR, N_STAR]; roundDone(); } else { S.knot = N_KNOT; trialWon(); } return true; },
         toArena() { if (G.phase === 'opening') { G.openT = CFG.open; G.open = 1; doorSet(true); opened(); } if (G.phase !== 'open') return false; me.x = BA.x; me.y = BA.y + 3; me.vx = me.vy = 0; return true; },
         hint() { if (G.phase === 'open') return { x: BA.x, y: BA.y + BR - 2 }; if (G.phase !== 'trial' || S.won) return null; let best = null, bd = 1e9; for (const l of S.leaps) { if (l.kind === 'eel') continue; const d = Math.hypot(me.x - l.x, me.y - l.y); if (d < bd) { bd = d; best = l; } } return best && bd > 6 ? best : null; },

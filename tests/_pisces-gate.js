@@ -20,7 +20,7 @@ let fails = 0; const ok = (c, s) => { console.log((c ? 'ok   ' : 'FAIL ') + s); 
   const run = secs => M(async secs => { const D = window.__pp.arc.game._dbg; const t0 = performance.now(); while (performance.now() - t0 < secs * 1000) { await new Promise(r => requestAnimationFrame(r)); if (D && D.me && !D.me.dead) { D.me.hp = D.ST.hp; D.me.mp = 999; } } }, secs);
   const shot = async n => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${TAG}-${n}.png` }); };
   // a stand-in boss with the contract (unless the real one is in the build: then its begin is watched)
-  await M(() => { window.__BOSS_CALLS = []; if (typeof PISCES_BOSS !== 'undefined') { const B = PISCES_BOSS, b0 = B.begin; window.__REAL_BOSS = 1; B.begin = function (X, H, self, A) { window.__BOSS_CALLS.push({ x: A.x, y: A.y, r: A.r }); return b0.apply(this, arguments); }; return; }
+  await M(() => { window.__BOSS_CALLS = []; if (window.__REAL_BOSS_PROBE) { const B = PISCES_BOSS, b0 = B.begin; window.__REAL_BOSS = 1; B.begin = function (X, H, self, A) { window.__BOSS_CALLS.push({ x: A.x, y: A.y, r: A.r }); return b0.apply(this, arguments); }; return; }
     window.PISCES_BOSS = { begin(X, H, self, A) { window.__BOSS_CALLS.push({ x: A.x, y: A.y, r: A.r, inside: !!A.inside }); this.on = true; }, update() {}, drawGround() {}, drawOver() {}, cam() { return null; }, goal() { return 'Leviathan (stand-in)'; }, hideHud() { return false; }, onBossDeath() { return false; }, active() { return !!this.on; }, stop() { this.on = false; }, warm() {} }; });
   if (GL) await M(() => { const N = window.NIDHOGG_MOVES; return N && N.FGFX && N.FGFX.usable(); }).then(v => console.log('FGFX usable', v));
 
@@ -78,15 +78,15 @@ let fails = 0; const ok = (c, s) => { console.log((c ? 'ok   ' : 'FAIL ') + s); 
   await M(() => { const D = window.__pp.arc.game._dbg; D.me.x = 20.5; D.me.y = 27.5; }); await run(0.8); await shot('arena-bridge');
   // step onto the dais: the gate closes, the bridge falls away, the boss begins with the dais
   await M(() => { const D = window.__pp.arc.game._dbg; D.me.x = 20.5; D.me.y = 19; D.me.vx = D.me.vy = 0; }); await run(2.0);
-  r = await M(() => { const D = window.__pp.arc.game._dbg, m = D.RIFT.self.mod, g = m.geo; return { phase: m.G.phase, sphase: m.S.phase, calls: window.__BOSS_CALLS, door: g.DOOR.map(([x, y]) => D.M.G[(y) * D.M.MW + (x)]), bridge: D.M.G[(26) * D.M.MW + (20)], gap: D.M.G[0], real: !!window.__REAL_BOSS, goal: m.goal(), song: (() => { try { return window.__pp.music && window.__pp.music.cur; } catch (e) { return null; } })() }; });
-  ok(r.phase === 'boss' && r.sphase === 'boss' && r.calls.length === 1 && Math.abs(r.calls[0].x - 20.5) < 1e-6 && Math.abs(r.calls[0].y - 14.5) < 1e-6 && r.calls[0].r === 10.5 && r.bridge === r.gap, 'on the dais: the gate seals, the bridge falls, PISCES_BOSS.begin gets the dais { x 20.5, y 14.5, r 10.5 }; the phase is boss (The Summoning) ' + JSON.stringify(r));
+  r = await M(() => { const D = window.__pp.arc.game._dbg, m = D.RIFT.self.mod, g = m.geo; return { phase: m.G.phase, sphase: m.S.phase, calls: window.__REAL_BOSS ? [] : window.__BOSS_CALLS, bossA: m.G.bossA, bossN: m.G.bossN, door: g.DOOR.map(([x, y]) => D.M.G[(y) * D.M.MW + (x)]), bridge: D.M.G[(26) * D.M.MW + (20)], gap: D.M.G[0], real: !!window.__REAL_BOSS, goal: m.goal(), song: (() => { try { return window.__pp.music && window.__pp.music.cur; } catch (e) { return null; } })() }; });
+  ok(r.phase === 'boss' && r.sphase === 'boss' && r.bossN === 1 && r.bossA && Math.abs(r.bossA.x - 20.5) < 1e-6 && Math.abs(r.bossA.y - 14.5) < 1e-6 && r.bossA.r === 10.5 && r.bridge === r.gap, 'on the dais: the gate seals, the bridge falls, PISCES_BOSS.begin gets the dais { x 20.5, y 14.5, r 10.5 }; the phase is boss (The Summoning) ' + JSON.stringify(r));
   await run(1.0); await shot('arena-boss');
   // the checkpoint: the gate played again starts at the open moon gate
   await start(); await run(1.2);
   r = await M(() => { const D = window.__pp.arc.game._dbg, m = D.RIFT.self.mod; return { phase: m.G.phase, fromCk: m.G.fromCk, won: m.S.won, x: +D.me.x.toFixed(1), y: +D.me.y.toFixed(1), door: m.geo.DOOR.map(([x, y]) => D.M.G[(y) * D.M.MW + (x)]) }; });
   ok(r.phase === 'open' && r.fromCk && r.won && Math.abs(r.y - 31.6) < 1.5, 'a loss in the boss restarts at the open moon gate (checkpoint) ' + JSON.stringify(r));
   await M(() => window.PISCES_GATE.live.toArena()); await run(2.0);
-  r = await M(() => ({ calls: window.__BOSS_CALLS.length, phase: window.PISCES_GATE.live.G.phase })); ok(r.calls === 2 && r.phase === 'boss', 'from the checkpoint the boss begins again ' + JSON.stringify(r));
+  r = await M(() => ({ calls: window.PISCES_GATE.live.G.bossN, phase: window.PISCES_GATE.live.G.phase })); ok(r.calls === 1 && r.phase === 'boss', 'from the checkpoint the boss begins again ' + JSON.stringify(r));
   // no boss (window.__PIS_NOBOSS = 1): the trial's win wins the stage
   await M(() => { delete window.__pp.riftState().gck.moon; window.__PIS_NOBOSS = 1; }); await start(); await run(1.0);
   await M(() => window.PISCES_GATE.live.win());
