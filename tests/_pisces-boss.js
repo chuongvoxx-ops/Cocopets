@@ -100,9 +100,9 @@ const fs = require('fs');
   let hs = await safeRun('sweep', () => { const M = window.PISCES_BOSS.test.S.mv; return [M.ox + Math.cos(M.psi) * 7, M.oy + Math.sin(M.psi) * 7]; }, 5.4); ok('sweep: standing in the gold wedge, untouched', !hs.some(h => h.kind === 'sweep'), res.safe.sweep);
   hs = await safeRun('breach', () => { const M = window.PISCES_BOSS.test.S.mv; const ga = M.gp; return [M.px + Math.cos(ga) * 6, M.py + Math.sin(ga) * 6]; }, 5.2); ok('breach: in a gold lane, the shockwave passes', !hs.some(h => h.kind === 'breach' || h.kind === 'quake'), res.safe.breach);
   // the wall: walk out through its opening (a bot following the opening outward)
-  { await run(0.8, P0); const n0 = await nHits(); await T('force', ['wall']); res.wallEsc = await M(async () => { const t = window.PISCES_BOSS.test, D = window.__pp.arc.game._dbg, S = t.S, Mv = S.mv; let out = false;
-      for (let i = 0; i < 900 && S.mv === Mv; i++) { await new Promise(r => requestAnimationFrame(r)); D.me.hp = D.ST.hp; const R = t.MOVES.wall.R(Mv), op = t.MOVES.wall.open(Mv), d = Math.hypot(D.me.x - S.cx, D.me.y - S.cy);
-        const want = out ? R + 1.6 : (Mv.t < 1.6 ? 3.5 : R + 1.6), tx = S.cx + Math.cos(op) * want, ty = S.cy + Math.sin(op) * want, dx = tx - D.me.x, dy = ty - D.me.y, dl = Math.hypot(dx, dy), st = Math.min(dl, 4.0 / 60);
+  { await run(0.8, P0); const n0 = await nHits(); await T('force', ['wall']); res.wallEsc = await M(async () => { const t = window.PISCES_BOSS.test, D = window.__pp.arc.game._dbg, S = t.S, Mv = S.mv; let out = false, gt = D.g.t;
+      for (let i = 0; i < 3000 && S.mv === Mv; i++) { await new Promise(r => requestAnimationFrame(r)); const gd = Math.min(0.1, D.g.t - gt); gt = D.g.t; D.me.hp = D.ST.hp; const R = t.MOVES.wall.R(Mv), op = t.MOVES.wall.open(Mv), d = Math.hypot(D.me.x - S.cx, D.me.y - S.cy);
+        const want = out ? R + 1.6 : (Mv.t < 1.6 ? 3.5 : R + 1.6), tx = S.cx + Math.cos(op) * want, ty = S.cy + Math.sin(op) * want, dx = tx - D.me.x, dy = ty - D.me.y, dl = Math.hypot(dx, dy), st = Math.min(dl, 4.0 * gd);
         if (dl > 0.01) { D.me.x += dx / dl * st; D.me.y += dy / dl * st; } if (d > R + 0.9) out = true; }
       return { out, d: Math.hypot(D.me.x - S.cx, D.me.y - S.cy) }; });
     hs = await hitsOf(null, n0); ok('wall: out through the moving opening, untouched', res.wallEsc.out && !hs.some(h => h.kind === 'wall' || h.kind === 'crush'), { esc: res.wallEsc, hs }); }

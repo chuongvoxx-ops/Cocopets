@@ -357,7 +357,7 @@ const PISCES_BOSS = (() => {
           Q.rbeam(X0, Y0 - Lp * 2.5, X0, Y0, T * 0.12, COL.pale, 0.55, 0, 1); if (I) I.shard(Q, X0, Y0, Lp, k.seed, PI / 2, k.seed * 0.7, 0.8, 1, 1); } } },
     /* ---- Glacial Wall: a ring of ice rising round the middle, closing in, one opening drifting round it ---- */
     wall: {
-      start() { const C = TUNE.wall, me = S.me; return { own: false, R: C.R0, th0: atan2(me.y - S.cy, me.x - S.cx) + rnd(-1.2, 1.2), om: (Math.random() < 0.5 ? -1 : 1) * C.om * (S.phase >= 4 ? 1.3 : 1), risen: false, crushed: false, side: 0, hitT: 0 }; },
+      start() { const C = TUNE.wall, me = S.me; return { own: false, R: C.R0, th0: atan2(me.y - S.cy, me.x - S.cx) + rnd(-1.2, 1.2), om: (Math.random() < 0.5 ? -1 : 1) * C.om, risen: false, crushed: false, side: 0, hitT: 0 }; },
       R(M) { const C = TUNE.wall; return M.t < C.rise ? C.R0 : lerp(C.R0, C.R1, sstep(0, 1, (M.t - C.rise) / C.close)); },
       open(M) { return M.th0 + M.om * M.t; }, ohw(M) { return max(TUNE.wall.hw, 1.2 / max(1, this.R(M))); },
       inOpen(M, x, y, pad) { return abs(angW(atan2(y - S.cy, x - S.cx) - this.open(M))) < this.ohw(M) - (pad || 0); },
