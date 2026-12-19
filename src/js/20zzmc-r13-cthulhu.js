@@ -1151,7 +1151,7 @@ const R13_CTHU = (() => {
     walkAt() { return S && S.walk && S.walk.path ? S.walk.path.at(S.ft - S.walk.ft0 + (S.da || 0)) : null; },   // (where the route has the pet at the next step's clock)
     drawn() { return S ? Object.assign({}, S.drawn) : {}; },
     cost() { return S ? { upd: +(S.cost && S.cost.upd || 0).toFixed(3), draw: +(S.cost && S.cost.draw || 0).toFixed(3) } : null; },
-    orbCast(o) { if (!S || S.mode !== 'fight') return null; o = o || {}; abortActs(); const P = planOrbs({ pattern: o.aimAtPet ? 'fan' : o.pattern, exact: !!o.aimAtPet, aimAtPet: !!o.aimAtPet, keep: !!o.walk }); if (!P) return null; startOrbs(P);
+    orbCast(o) { if (!S || S.mode !== 'fight') return null; o = o || {}; abortActs(); const P = planOrbs({ pattern: o.aimAtPet ? 'fan' : o.pattern, exact: !!o.aimAtPet, aimAtPet: !!o.aimAtPet, keep: !!o.walk, study: true }); if (!P) return null; startOrbs(P);
       S.walk = o.walk && P.r.path ? { path: P.r.path, ft0: S.ft } : null; return { pattern: P.W.pattern, n: P.W.orbs.length, tele: P.W.tele, end: P.W.end, p: P.W.p }; },
     orbStudy(n) { if (!S) return null; const F = FXM(), keep = S.orbLast, out = { casts: 0, count: {}, repeats: 0, routeOK: 0, skipped: 0, thinned: 0, vary: { dirs: 0, speeds: 0, rhythms: 0 }, within: true, ms: 0 }, dirs = new Set(), sps = new Set(), rh = new Set(); let last = null;
       const G2 = F.grid(S.C, 0.4, (x, y) => y < -S.C.r + 3.2 && Math.abs(x) < 3);
@@ -1161,7 +1161,7 @@ const R13_CTHU = (() => {
         const p = W.p; dirs.add(Math.round(((p.a0 != null ? p.a0 : p.aim != null ? p.aim : p.gaps && p.gaps[0] != null ? (p.gaps[0].a != null ? p.gaps[0].a : p.gaps[0]) : 0) % TAU) * 10)); sps.add(Math.round((p.speed || 0) * 20)); rh.add(Math.round((p.interval || 0) * 100));
         const F2 = F.FAIR; if (!(p.speedOK && W.tele >= F2.tele[0] - 1e-9 && W.tele <= F2.tele[1] + 1e-9 && (p.interval || 1) >= F2.gap && W.orbs.length <= F2.maxOrbs)) out.within = false; }
       S.orbLast = keep; out.vary = { dirs: dirs.size, speeds: sps.size, rhythms: rh.size }; out.ms = +(out.ms / Math.max(1, n)).toFixed(2); return out; },
-    laserCast(kind, o) { if (!S || S.mode !== 'fight') return null; o = o || {}; abortActs(); const P = planLaser({ kind, keep: !!o.walk, worst: !!o.worst }); if (!P) return null; startLaser(P); (S.lasLog = S.lasLog || {})[kind] = P.L;
+    laserCast(kind, o) { if (!S || S.mode !== 'fight') return null; o = o || {}; abortActs(); const P = planLaser({ kind, keep: !!o.walk, worst: !!o.worst, study: true }); if (!P) return null; startLaser(P); (S.lasLog = S.lasLog || {})[kind] = P.L;
       S.walk = o.walk && P.r.path ? { path: P.r.path, ft0: S.ft } : null; return { kind, gather: P.L.gather, trace: P.L.trace, fire: P.L.fire, p: P.L.p }; },
     laserSpot() { const L = S && S.las; if (!L) return null; const seg = []; for (let f = 0.35; f < 1; f += 0.05) { L.segs(L.fire * f, seg); for (const G of seg) { const c2 = clipC(G, S.C.r - 1.5); if (c2) return [lerp(c2[0], c2[2], 0.5), lerp(c2[1], c2[3], 0.5)]; } } return [S.C.x, S.C.y]; },
     laserLiveAt(x, y) { const L = S && S.las, F = FXM(); if (!L || L.stage !== 'fire') return false; const seg = []; L.segs(L.t - L.gather - L.trace, seg); return seg.some(G => F.segD(G, x, y) < G.w / 2 + petR() + 0.05); },
@@ -1174,7 +1174,7 @@ const R13_CTHU = (() => {
       const cb = { tried: 0, overlapped: 0, provenOK: 0, unproven: 0 }; for (let i = 0; i < Math.ceil(n / 2); i++) { const PL = planLaser(); if (!PL) continue; cb.tried++; const hz = liveHz().concat(F.laserHz(PL.L, 0, petR())), t0w = Math.max(0, PL.L.gather + PL.L.trace - 0.9), PO = planOrbs({ hz, t0: t0w }); if (!PO) continue; cb.overlapped++;
         const both = hz.concat(F.waveHz(PO.W, t0w, petR())); if (PO.r.ok && sim2(both).ok) cb.provenOK++; else cb.unproven++; }
       out.combo = cb; return out; },
-    props() { if (!S) return null; const C = S.C; return { n: S.props.length, broken: S.props.filter(p => p.broken).length, platformIntact: S.props.every(p => Math.hypot(p.x - C.x, p.y - C.y) > C.r + 0.5) && S.C.r === AR.R }; },
+    props() { if (!S) return null; const C = S.C; return { n: S.props.length, broken: S.props.filter(p => p.broken).length, shattered: S.stat.laser.shattered, platformIntact: S.props.every(p => Math.hypot(p.x - C.x, p.y - C.y) > C.r + 0.5) && S.C.r === AR.R }; },
     comboCast(o) { if (!S || S.mode !== 'fight') return null; o = o || {}; abortActs(); let acts = [];
       if (o.busiest) { for (let n = 3; n >= 0; n--) { abortActs(); const kinds = rpick(KINDS, n); for (let i = 0; i < kinds.length; i++) S.acts.push(gen(kinds[i], i * 0.6, true)); const r = castBoth({ kind: 'grid', need: true, study: true }); if (r) { acts = kinds; return { ok: true, acts, laser: S.las && S.las.kind, orbs: S.orbW && S.orbW.pattern }; } } return { ok: false }; }
       const r = castBoth({ need: true, keep: !!o.walk, study: true }); if (!r) return { ok: false }; S.walk = o.walk && r.route && r.route.path ? { path: r.route.path, ft0: S.ft } : null; return { ok: true, laser: r.L.kind, orbs: r.W.pattern }; },

@@ -149,7 +149,7 @@ const SECTIONS = (process.argv[2] || 'impacts').split(','), TAG = process.argv[3
     await M(() => { window.__pp.st.dun.god = true; }); await stage(4); await fight();
     ok('orbs: an orb hurts a pet that stands in it, a fair share (<= 12%)', hitR.last && hitR.last.kind === 'orb' && hitR.last.share <= 0.12, hitR);
     // the transitions: none while he changes form or casts a cinematic; every orb cleared at a phase's end
-    await T('noAI', [false]); await M(() => window.R13_CTHU.test.orbCast()); await run(0.9, hold); const live0 = await M(() => window.R13_CTHU.test.orbsLive());
+    await T('noAI', [false]); await M(() => window.R13_CTHU.test.orbCast()); await run(1.5, hold); const live0 = await M(() => window.R13_CTHU.test.orbsLive());
     await T('hitBars', [100]); await run(0.05, hold); const live1 = await M(() => window.R13_CTHU.test.orbsLive()); await snap('phase-end-cleared');
     ok('orbs: cleared when a phase ends', live0 > 0 && live1 === 0, { live0, live1 });
     // the voices -> the stagger -> the transform: no wave in the transform; the false victory: none; at the encounter's end: none
@@ -174,7 +174,7 @@ const SECTIONS = (process.argv[2] || 'impacts').split(','), TAG = process.argv[3
       await run(L.trace * 0.4 + 0.25, hold); await snap(`${p}-c-firing`); await run(Math.max(0.2, L.fire * 0.5 - 0.25), hold); await snap(`${p}-d-firing-mid`); await run(L.fire * 0.5 + 0.4, hold); await snap(`${p}-e-scorch-debris`); await run(2.5, hold); await snap(`${p}-f-scorch-fading`);
       const st = await M(p => window.R13_CTHU.test.laserLog(p), p); res['las_' + p] = st;
       ok(`lasers ${p}: gather -> traced -> firing -> scorch, debris, scenery shattered`, st && st.stages.gather && st.stages.trace && st.stages.fire && st.scorch > 0 && st.debris > 0, st); }
-    const props = await M(() => window.R13_CTHU.test.props()); ok('lasers: designated scenery shattered, no platform touched', props.broken > 0 && props.platformIntact, props);
+    const props = await M(() => window.R13_CTHU.test.props()); ok('lasers: designated scenery shattered (they rise again after 20 s), no platform touched', props.shattered > 0 && props.platformIntact, props);
     // the damage only while live: the pet held in a beam's path through gather and trace (no hit), then firing (hit)
     await M(() => { window.__pp.st.dun.god = false; }); await stage(4); await fight();   // (a fresh stage: the game takes god mode at its start)
     for (const p of ['sweep', 'volley', 'grid']) { const r = await M(async p => { const D = window.__pp.arc.game._dbg, S = window.R13_CTHU.test.S; D.me.hp = D.ST.hp; D.me.inv = 0; const L = window.R13_CTHU.test.laserCast(p, { worst: true }); const spot = window.R13_CTHU.test.laserSpot(); const log = []; const t0 = D.g.t; let h0 = S.stat.hits.laser || 0;
