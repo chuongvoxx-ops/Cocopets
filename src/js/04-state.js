@@ -82,7 +82,8 @@ function newState(name, genome) {
     skillsV: SKILLS_V,   // v391 K: a new game starts under the skills rules (no re-roll on its first load)
     welcome: 0, freeTen: 0, login: { m: '', n: 0, last: '', seen: '' },
     twinGuaranteeUsed: 0, twinIntro: 0, twinOwed: [], payTx: [], devPay: false,   // v460 META: six-star twins (22-gift), the purchase ledger and the mock checkout switch (07h)
-    scrap: 0, blank: 0, megaBlank: 0, kcards: [],   // v480 SY: forge scrap (21e-armoury), Blank / Mega Blank Cards and the kept ability cards of released pets (21f-science)
+    scrap: 0, blank: 0, megaBlank: 0, kcards: [],
+    arms: [], armV: 0, armGiven: 0,   // v591 AR: the armour test's pieces, whether the Ring slot is Armour, whether the samples were given (03b2)   // v480 SY: forge scrap (21e-armoury), Blank / Mega Blank Cards and the kept ability cards of released pets (21f-science)
     hub: newHub(),
   });
   linkRoom(s);
@@ -271,7 +272,11 @@ function sanitize(o) {
   [s].concat(s.others).forEach(p => SLOTS.forEach(k => { if (p.deck[k] && !s.cards[p.deck[k]] && !(typeof isSkillId === 'function' && isSkillId(p.deck[k])) && !(keptSlotOf(p.deck[k]) && s.kcards.some(c => c.k === p.deck[k].slice(3)))) p.deck[k] = null; }));   // (v480 SY: and kept cards the house has)   // only cards the house owns (v391 K: and the developer's skill picks, which cleanDeck ignores while the setting is off)
   // v391 K: pets' skills: re-rolled once for a save from before the new rules (and elemental moves taken out of decks), else kept
   s.skillsV = SKILLS_V; if (typeof migrateSkills === 'function') migrateSkills(s, o);
-  s.accs = cleanAccs(o.accs); linkAccs(s);   // the accessory bag, and only pieces from it worn, each by one pet
+  // v591 AR: the armour test (03b2): the Ring slot as Armour on a profile that turned it on (migrated once), its pieces, then the accessories linked
+  // (linkAccs unlinks any ring on such a profile, the ring kept in the bag; armEnable unlinked them when it was turned on)
+  s.armV = o.armV >= 1 ? ARM_V : 0; s.armGiven = o.armGiven ? 1 : 0;
+  s.arms = cleanArms(o.arms);
+  s.accs = cleanAccs(o.accs); linkAccs(s); linkArms(s);   // the accessory bag, and only pieces from it worn, each by one pet
   // v561 WP: the weapon bag, each pet's one link, the weapon summon's own pity counter, what waits for room, the last pull (its retry guard) and the pull history
   s.wmats = {}; if (o.wmats && typeof o.wmats === 'object') for (const m of WEP_MATS) { const v = Math.floor(num(o.wmats[m.id], 0, 0, 9999)); if (v) s.wmats[m.id] = v; }   // v564 WP: the smith's materials
   s.weps = cleanWeps(o.weps); s.wepOwed = cleanWeps(o.wepOwed).slice(0, 400); linkWeps(s); s.wepV = WEP_V; s.wpity = Math.floor(num(o.wpity, 0, 0, PITY_N)); s.wpPulls = Math.floor(num(o.wpPulls, 0, 0, 1e9));

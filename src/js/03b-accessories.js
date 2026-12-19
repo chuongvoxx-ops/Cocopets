@@ -85,11 +85,13 @@ const accMainText = a => accLines(a)[0];
 /* what a pet is wearing, and every bonus it adds up to */
 function accItemsOf(p) {
   if (!p || !p.acc || !st || !Array.isArray(st.accs)) return [];
-  return ACC_TYPES.map(t => p.acc[t] ? st.accs.find(a => a.u === p.acc[t] && a.t === t) : null).filter(Boolean);
+  return ACC_TYPES.map(t => p.acc[t] && !(t === 'ring' && st.armV >= 1) ? st.accs.find(a => a.u === p.acc[t] && a.t === t) : null).filter(Boolean);   // (v591 AR: a profile trying armour has no Ring slot)
 }
 function accStats(p) {
   const out = {};
   accItemsOf(p).forEach(a => { for (const k in a.s) { const kk = k === 'rg' ? 'regen' : k; out[kk] = (out[kk] || 0) + a.s[k]; } });
+  // v591 AR: the armour piece it wears (03b2), added once here with the accessories, under the same caps
+  const AR = typeof armItemOf === 'function' ? armItemOf(p) : null; if (AR) { const s = armStats(AR); for (const k in s) out[k] = (out[k] || 0) + s[k]; }
   for (const k in ACC_CAP) if (out[k] > ACC_CAP[k]) out[k] = ACC_CAP[k];
   return out;
 }
@@ -119,11 +121,11 @@ function cleanAccs(list) {
     return { u: a.u, t: a.t, r: Math.round(numOr(a.r, 0, 0, ACC_R.length - 1)), s, f: Math.floor(numOr(a.f, 1, 1, 999)), nm: Math.floor(numOr(a.nm, 0, 0, 1e7)), nw: a.nw ? 1 : 0, ...(ACC_SPECIAL[a.sp] && a.t === ACC_SPECIAL[a.sp].t ? { sp: a.sp } : {}), ...(a.fg ? { fg: 1 } : {}) };   // (v480 SY: fg, forged at the Armoury)
   });
 }
-function cleanAccSlots(o) { const out = { ring: null, bracelet: null, necklace: null }; if (o && typeof o === 'object') ACC_TYPES.forEach(t => { if (typeof o[t] === 'string' && /^a[a-z0-9]{4,12}$/.test(o[t])) out[t] = o[t]; }); return out; }
+function cleanAccSlots(o) { const out = { ring: null, bracelet: null, necklace: null }; if (o && typeof o === 'object') { ACC_TYPES.forEach(t => { if (typeof o[t] === 'string' && /^a[a-z0-9]{4,12}$/.test(o[t])) out[t] = o[t]; }); if (typeof o.armour === 'string' && /^m[a-z0-9]{4,12}$/.test(o.armour)) out.armour = o.armour; } return out; }   // (v591 AR: armour, an id into st.arms, 03b2)
 /* after loading: a pet only wears pieces the house owns, of the right kind, and no piece is worn twice */
 function linkAccs(s) {
   const used = new Set(), byU = new Map((s.accs || []).map(a => [a.u, a]));
-  [s].concat(s.others || []).forEach(p => { p.acc = cleanAccSlots(p.acc); ACC_TYPES.forEach(t => { const u = p.acc[t], a = u && byU.get(u); if (!a || a.t !== t || used.has(u)) p.acc[t] = null; else used.add(u); }); });
+  [s].concat(s.others || []).forEach(p => { p.acc = cleanAccSlots(p.acc); ACC_TYPES.forEach(t => { const u = p.acc[t], a = u && byU.get(u); if (!a || a.t !== t || used.has(u) || (t === 'ring' && s.armV >= 1)) p.acc[t] = null; else used.add(u); }); });   // (v591 AR: no Ring slot on a profile trying armour)
 }
 /* (v480 SY) salvaging a piece gives its coins (ACC_R[r].scrap) and forge scrap for the Armoury (21e-armoury.js), more
    for rarer pieces */
