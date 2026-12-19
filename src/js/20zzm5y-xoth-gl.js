@@ -274,15 +274,17 @@ const R13_XOTH_GL = (() => {
   function meshBox(M) { let b = MB.get(M); if (b) return b; const p = M.pos; let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9; for (let i = 0; i < p.length; i += 3) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); z0 = Math.min(z0, p[i + 2]); z1 = Math.max(z1, p[i + 2]); }
     b = [x0, y0, z0, x1, y1, z1]; MB.set(M, b); return b; }
   /* one pass: the items into the GL canvas, laid at (0, 0) of the current (rotated) canvas frame, k px a tile */
+  /* (the studio's turntable: o.yaw turns the camera and its lights round the model's vertical, as if the model were turned; 0 in play) */
+  const yawV = (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [c * v[0] + s * v[1], -s * v[0] + c * v[1], v[2]]; };
   function pass(c, k, list, occ, o) {
-    const PX = [1, 0, 0], PY = [0, GY, -ZK], PD = CW; let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+    const yw = o.yaw || 0, PX = yw ? yawV([1, 0, 0], yw) : [1, 0, 0], PY = yw ? yawV([0, GY, -ZK], yw) : [0, GY, -ZK], PD = yw ? yawV(CW, yw) : CW; let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
     for (const it of list) { if (!(it.al > 0.004)) continue; const M = it.mesh, live = !!M.gu, b = live ? M.bb : meshBox(M);
-      for (let q = 0; q < 8; q++) { const lc = [q & 1 ? b[3] : b[0], q & 2 ? b[4] : b[1], q & 4 ? b[5] : b[2]], w = live ? lc : vadd(it.o, mv(it.R, lc)), sx = w[0] * k, sy = (w[1] * GY - w[2] * ZK) * k;
+      for (let q = 0; q < 8; q++) { const lc = [q & 1 ? b[3] : b[0], q & 2 ? b[4] : b[1], q & 4 ? b[5] : b[2]], w = live ? lc : vadd(it.o, mv(it.R, lc)), sx = vdot(w, PX) * k, sy = vdot(w, PY) * k;
         if (sx < bx0) bx0 = sx; if (sx > bx1) bx1 = sx; if (sy < by0) by0 = sy; if (sy > by1) by1 = sy; } }
     if (!(bx1 > bx0)) return false; bx0 -= 3; by0 -= 3; bx1 += 3; by1 += 3;
     const m0 = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !win('__XOTH_GLHQ'), dev = (m0 ? Math.max(0.25, Math.hypot(m0.a, m0.b)) : 1) * (soft ? 0.5 : 1) * (o.res || 1);
     let W = Math.ceil((bx1 - bx0) * dev), H = Math.ceil((by1 - by0) * dev); const cap = o.cap || 1700, scl = Math.min(1, cap / Math.max(W, H)); W = Math.max(2, Math.ceil(W * scl)); H = Math.max(2, Math.ceil(H * scl));
-    const bw = bx1 - bx0, bh = by1 - by0, LT = o.light || LIGHT;
+    const bw = bx1 - bx0, bh = by1 - by0, L0 = o.light || LIGHT, LT = yw ? { lk: yawV(L0.lk, yw), ls: yawV(L0.ls, yw), lr: yawV(L0.lr, yw), key: L0.key, rim: L0.rim } : L0;
     const S = { px: PX, py: PY, pd: PD, cl: [2 * k / bw, 2 * (0 - bx0) / bw - 1, -2 * k / bh, 1 - 2 * (0 - by0) / bh], v: PD, lk: LT.lk, ls: LT.ls, lr: LT.lr, up: UPW, low: lowFx(), rim: LT.rim, amb: LT.key, t: (o.t || 0) % 600,
       outline: o.outline === 0 ? 0 : Math.max(1, 0.95 * (W / bw)), outlineCol: OUTC, keep: o.keep == null ? 1 : o.keep };
     if (o.clipZ != null) S.clip = [o.clipZ, 1e-4];
@@ -299,9 +301,9 @@ const R13_XOTH_GL = (() => {
     return true; }
   /* Xoth at canvas (X0, Y0) (the orchid's centre), k px a tile, the camera's roll: true if drawn on the GPU */
   let LAST = null;
-  function draw(c, P, X0, Y0, k, roll) { if (!on()) return false; let ok = false;
+  function draw(c, P, X0, Y0, k, roll, so) { if (!on()) return false; let ok = false;
     try { const F = items(P); LAST = { F, V: view(X0, Y0, k, roll) }; c.save(); c.translate(X0, Y0); if (roll) c.rotate(roll);
-      try { ok = pass(c, k, F.list, F.occ, { t: P.t, res: lowFx() ? 0.72 : 1, cap: lowFx() ? 1200 : 1700, clipZ: 0.06 }); } finally { c.restore(); } }
+      try { ok = pass(c, k, F.list, F.occ, { t: P.t, res: lowFx() ? 0.72 : 1, cap: so && so.cap || (lowFx() ? 1200 : 1700), clipZ: 0.06, yaw: so && so.yaw || 0 }); } finally { c.restore(); } }
     catch (e) { glFail(); if (typeof console !== 'undefined') console.warn('Xoth: draw', e); ok = false; }
     return ok; }
   /* the rig without drawing (the fight's anchors, the 2D picture) */
@@ -394,7 +396,7 @@ const R13_XOTH_GL = (() => {
   function release() { LAST = null; BX.R = null; BX.sp = null; BX.vp = null; for (const f of [0, 1]) { BED[f].out = BED[f].inn = BED[f].out2 = BED[f].inn2 = null; }
     if (typeof GLM !== 'undefined' && GLM.free) { if (MESH) for (const k in MESH) { try { GLM.free(MESH[k]); } catch (e) {} } if (BEDM) for (const k in BEDM) { try { GLM.free(BEDM[k]); } catch (e) {} } } }
   /* tests: the model alone at canvas (x, y) (the orchid's centre), k px a tile, for a pose, on its bed */
-  function studio(c, x, y, k, P, o) { o = o || {}; P = Object.assign({ t: 2, rise: 1, beads: 1 }, P); if (o.bed !== false) drawBed(c, P.flower || 0, 0.5, x, y, k, 0); const ok = draw(c, P, x, y, k, 0); if (!ok && o.fallback !== false) draw2D(c, P, x, y, k, 0); return ok; }
+  function studio(c, x, y, k, P, o) { o = o || {}; P = Object.assign({ t: 2, rise: 1, beads: 1 }, P); if (o.bed !== false) drawBed(c, P.flower || 0, 0.5, x, y, k, 0); const ok = draw(c, P, x, y, k, 0, { yaw: o.yaw || 0, cap: o.cap }); if (!ok && o.fallback !== false) draw2D(c, P, x, y, k, 0); return ok; }
   const info = () => Object.assign({ gpu: on(), meshMs: Math.round(MESH_MS), tris: MESH ? Object.values(MESH).reduce((s, M) => s + (M.ntri || 0), 0) : 0, bedTris: BEDM ? Object.values(BEDM).reduce((s, M) => s + (M.ntri || 0), 0) : 0 }, INFO);
   return { on, fg, draw, draw2D, drawBed, light, pose, anchors, preload, release, studio, info, view, TENT, AR, AN_R, RP, ZP, GY, ZK, PAL, COMP, wm };
 })();
