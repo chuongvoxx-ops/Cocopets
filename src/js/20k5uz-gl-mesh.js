@@ -1386,8 +1386,9 @@ void main() {
      1841 .0 a rib arch (edge round its strap, aux along it: glossy jade, a raised midrib, fine veins, lime light through its edges), .1 a tentacle's hide (edge round it, 0.5 its underside; aux along it: deep teal above, a blush underside with soft suckers, a pearly sheen; uKind >= 0 a heartbeat's swell at that place along it; uGlow its veins lit), .2 a vine
      1842 the black pearl (its local sphere looking along +x: black nacre with an iridescent orient; the pale spiral on its face opening into an eye with uKind 0..1 (a honey iris, a black pupil); uSpill 0..1 cracks of honey-pink light; uGlow the eye's light)
      1843 resin (premultiplied): .0 a gold bead (deep amber, a bright glint, light gathering inside), .1 the companion's bead (larger, lit from within by uGlow; uKind its cracking)
-     1844 a wing (premultiplied; edge across 0 leading .. 1 trailing, aux along 0 root .. 1 tip): translucent and iridescent, fairy-wing cells, fin rays fanning from the root, an eyespot, torn edges and holes
-     1845 .0 a blossom's petal (aux its colour: 0 white, 0.5 blush, 1 fuchsia; edge along it), .1 its honey centre, .2 a leaf, .3 a stem
+     1844 a wing (premultiplied; edge across 0 leading .. 1 trailing, aux along 0 root .. 1 tip; uKind 0 the fore lobe, 1 the hind; uSpill its shiver): translucent and iridescent, a fairy's vein network (fin rays fanning from the root, cross-veins making cells, a gold margin), an eyespot, torn edges and holes
+     1845 .0 a blossom's petal (aux its colour: 0 white, 0.5 blush, 1 fuchsia; edge along it), .1 its honey centre, .2 a leaf, .3 a stem, .4 .. .5 a thorn (base .4, its tip .5: the place along it read from the blend)
+     (R13 XO3) 1842 the eye a slit-pupilled amber iris with a dark limbal ring and a nacre lid, lit from within; the black nacre full of drowned stars and faint nebulae. 1841.0 a thick stem of twisted strands with moss
      1846 light: .0 the red thread (a crimson filament, white-hot at its core)
      uGlow2 a blow's flash, uFx the death (its colour drains, its lights go out), uWear the part's seed>*/
   if (id >= 1840 && id <= 1859) {
@@ -1410,29 +1411,33 @@ void main() {
       c *= 1.0 - dead * 0.5; c += vec3(1.0) * fl2 * 0.3;
       float al = clamp((0.6 + 0.38 * frs + bub * 0.2) * uAlpha * (1.0 - cr * 0.4), 0.0, 1.0);
       gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * al, al); return; }
-    if (id == 1844) { float u = ax, v = eg;
+    if (id == 1844) { float u = ax, v = eg, hind = step(0.5, uKind), shv = clamp(uSpill, 0.0, 1.0);
       float tear = vn(vec2(u * 13.0 + sd, sd * 0.3)) * 0.7 + vn(vec2(u * 31.0 + sd * 2.0, 1.7)) * 0.3;
-      float cut = 1.0 - 0.28 * smoothstep(0.35, 0.95, u) * pow(tear, 1.5) - 0.1 * smoothstep(0.5, 0.0, u) * tear;
+      float cut = 1.0 - (0.3 - 0.12 * hind) * smoothstep(0.35, 0.95, u) * pow(tear, 1.5) - 0.1 * smoothstep(0.5, 0.0, u) * tear;
       if (v > cut) discard;
-      vec2 hq2 = vec2(u * 7.0, v * 4.0) + sd; vec2 hc = lbC(hq2 * 1.1); float hole = smoothstep(0.17, 0.11, hc.x) * step(0.82, hs(floor(hq2 * 1.1) + sd));
+      vec2 hq2 = vec2(u * 7.0, v * 4.0) + sd; vec2 hc = lbC(hq2 * 1.1); float hole = smoothstep(0.17, 0.11, hc.x) * step(0.84, hs(floor(hq2 * 1.1) + sd));
       if (hole > 0.5 && u > 0.25) discard;
-      float ray = smoothstep(0.43, 0.49, abs(fract(v * 8.0 + u * u * 1.4) - 0.5)) * smoothstep(0.9, 0.5, u + v * 0.2);
-      vec2 c1 = lbC(vec2(u * 11.0, v * 6.0 + u * 2.0) + sd); float cell = 1.0 - smoothstep(0.0, 0.045, c1.y - c1.x);
-      float lead = smoothstep(0.08, 0.0, v), rim = smoothstep(cut - 0.06, cut, v);
-      float er = length(vec2(u - 0.74, (v - 0.42) * 1.3)) / 0.17, eye = smoothstep(1.0, 0.9, er);
-      float iri = ndv * 1.7 + u * 0.8 + v * 0.6 + vn(vec2(u, v) * 5.0 + sd) * 0.6;
+      // the vein network: main veins fanning from the root (curving toward the tip), cross-veins between them (the cells), a gold margin
+      float nr = mix(8.0, 6.0, hind), rv = fract(v * nr + u * u * 1.6 + 0.08 * sin(u * 9.0 + sd));
+      float ray = smoothstep(0.4, 0.485, abs(rv - 0.5)) * smoothstep(0.98, 0.4, u + v * 0.15);
+      vec2 c1 = lbC(vec2(u * 12.0, v * 6.5 + u * 2.0) + sd); float cell = 1.0 - smoothstep(0.0, 0.05, c1.y - c1.x), cellIn = smoothstep(0.02, 0.2, c1.y - c1.x);
+      float lead = smoothstep(0.09, 0.0, v), rim = smoothstep(cut - 0.07, cut, v), marg = max(lead, rim);
+      float er = mix(length(vec2(u - 0.74, (v - 0.42) * 1.3)) / 0.17, length(vec2(u - 0.62, (v - 0.55) * 1.2)) / 0.13, hind), eye = smoothstep(1.0, 0.9, er);
+      float iri = ndv * 1.7 + u * 0.9 + v * 0.7 + vn(vec2(u, v) * 5.0 + sd) * 0.7 + shv * 0.3 * sin(tt * 30.0 + u * 9.0);
       vec3 film = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + iri));
-      vec3 c = mix(vec3(0.75, 0.95, 1.0), film, 0.55) * (0.3 + 0.4 * frs);
-      c += vec3(1.0, 0.58, 0.86) * (ray * 0.55 + cell * 0.35) * (0.55 + 0.45 * max(0.0, ndl) + 0.4 * max(0.0, -ndl));
-      c = mix(c, vec3(1.0, 0.86, 0.95), lead * 0.6);
+      vec3 base = mix(vec3(0.7, 0.96, 1.0), vec3(1.0, 0.8, 0.94), smoothstep(0.2, 0.9, u * 0.7 + v * 0.5));
+      vec3 c = mix(base, film, 0.5) * (0.42 + 0.45 * frs) * (0.75 + 0.25 * cellIn);
+      vec3 vcol = mix(vec3(1.0, 0.66, 0.9), vec3(1.0, 0.86, 0.5), smoothstep(0.3, 0.9, u));
+      c += vcol * (ray * 0.65 + cell * 0.45) * (0.6 + 0.45 * max(0.0, ndl) + 0.45 * max(0.0, -ndl));
+      c = mix(c, vec3(1.0, 0.9, 0.62), marg * 0.55);
       vec3 ecl = mix(vec3(0.95, 0.2, 0.55), vec3(1.0, 0.82, 0.35), smoothstep(0.35, 0.65, er)); ecl = mix(vec3(0.08, 0.05, 0.12), ecl, smoothstep(0.18, 0.32, er)); ecl = mix(ecl, vec3(0.3, 0.9, 1.0), smoothstep(0.7, 0.88, er) * (1.0 - smoothstep(0.9, 1.0, er)));
       c = mix(c, ecl, eye * 0.85);
-      c *= uAmb * (0.6 + 0.5 * max(0.0, ndl)) + vec3(0.3);
-      c += uAmb * vec3(1.0, 0.75, 0.6) * max(0.0, -ndl) * 0.35;
-      c += vec3(1.0, 0.97, 1.0) * pow(nh, 60.0) * 0.8 * uAmb;
-      c += vec3(1.0, 0.6, 0.9) * (ray + cell) * gl * 0.25;
+      c *= uAmb * (0.62 + 0.5 * max(0.0, ndl)) + vec3(0.34);
+      c += uAmb * vec3(1.0, 0.75, 0.6) * max(0.0, -ndl) * 0.4;
+      c += vec3(1.0, 0.97, 1.0) * pow(nh, 60.0) * 0.9 * uAmb;
+      c += vcol * (ray + cell + marg) * (gl * 0.3 + shv * 0.12 * (0.5 + 0.5 * sin(tt * 24.0 + u * 14.0)));
       c *= 1.0 - dead * 0.6; c += vec3(1.0) * fl2 * 0.2;
-      float al = clamp((0.22 + 0.3 * frs + ray * 0.4 + cell * 0.3 + lead * 0.45 + rim * 0.35 + eye * 0.55) * uAlpha * (1.0 - dead * 0.5), 0.0, 1.0);
+      float al = clamp((0.34 + 0.3 * frs + ray * 0.5 + cell * 0.36 + marg * 0.6 + eye * 0.55) * uAlpha * (1.0 - dead * 0.5), 0.0, 1.0);
       gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * al, al); return; }
     if (id == 1842) { vec3 P = normalize(L); float eyeK = clamp(uKind, 0.0, 1.0), crk = clamp(uSpill, 0.0, 1.0);
       vec3 rr = reflect(-uV, n); float ecc = 0.0, e = env(rr, 0.08, ecc);
@@ -1442,18 +1447,30 @@ void main() {
       float r2 = length(P.yz), front = smoothstep(0.1, 0.45, P.x), an = atan(P.z, P.y);
       float wnd = mix(5.5, 0.5, eyeK);
       float spv = fract(an * 2.0 / 6.2832 + log(max(r2, 0.02)) * wnd * 0.32 - tt * 0.05 * (1.0 - eyeK));
-      float arm = smoothstep(0.3, 0.45, spv) * smoothstep(0.68, 0.52, spv) * smoothstep(0.94, 0.55, r2) * front;
-      float irisR = 0.5 * eyeK, pupR = 0.17 * eyeK, rq = r2 / max(irisR, 0.01);
-      float iris = smoothstep(irisR + 0.025, irisR - 0.025, r2) * front * step(0.01, eyeK), pup = smoothstep(pupR + 0.015, pupR - 0.015, r2) * front * step(0.01, eyeK);
-      vec3 body = vec3(0.02, 0.016, 0.028) * (0.4 + 0.6 * max(0.0, ndl)) * uAmb + orient * 0.06 * (0.4 + 0.6 * max(0.0, ndl)) * uAmb;
+      float arm = smoothstep(0.3, 0.45, spv) * smoothstep(0.68, 0.52, spv) * smoothstep(0.94, 0.55, r2) * front * (1.0 - eyeK * 0.85);
+      float irisR = 0.5 * eyeK, rq = r2 / max(irisR, 0.01), on = step(0.01, eyeK);
+      float iris = smoothstep(irisR + 0.02, irisR - 0.02, r2) * front * on;
+      // the slit pupil (local z the gaze's up), narrowed by the glow of a coming blow; a dark limbal ring; the nacre lid round it
+      float pw = mix(0.12, 0.05, clamp(gl * 0.6, 0.0, 1.0)) * eyeK, ph2 = 0.4 * eyeK, pq = length(vec2(P.y / max(pw, 0.005), P.z / max(ph2, 0.005)));
+      float pup = smoothstep(1.08, 0.92, pq) * front * on;
+      float lid = smoothstep(irisR + 0.1, irisR + 0.03, r2) * smoothstep(irisR - 0.01, irisR + 0.025, r2) * front * on;
+      // the drowned stars in the black nacre (twinkling), faint nebulae of violet and teal
+      vec3 sq3 = P * 15.0; vec3 fc = floor(sq3); float sh0 = hs(fc.xy + fc.z * 7.31 + sd), sx = length(fract(sq3) - 0.5 - (vec3(hs(fc.yz), hs(fc.zx), hs(fc.xy + 3.1)) - 0.5) * 0.5);
+      float star = step(0.9, sh0) * smoothstep(0.16, 0.02, sx) * (0.55 + 0.45 * sin(tt * (1.5 + sh0 * 3.0) + sh0 * 40.0)) * (1.0 - iris) * (1.0 - lid);
+      float neb = vn(P.yz * 2.2 + P.x * 1.5 + vec2(tt * 0.02, -tt * 0.015) + sd);
+      vec3 nebC = mix(vec3(0.22, 0.06, 0.32), vec3(0.03, 0.22, 0.24), smoothstep(0.3, 0.7, vn(P.zx * 1.7 + sd * 2.0)));
+      vec3 body = vec3(0.02, 0.016, 0.028) * (0.4 + 0.6 * max(0.0, ndl)) * uAmb + orient * 0.06 * (0.4 + 0.6 * max(0.0, ndl)) * uAmb + nebC * smoothstep(0.45, 0.85, neb) * 0.35;
+      body += vec3(1.0, 0.92, 0.8) * star * 0.9;
       body = mix(body, vec3(0.9, 0.87, 0.97) * (0.5 + 0.5 * max(0.0, ndl)) + vec3(0.3, 0.25, 0.4) * gl * 0.35, arm * (1.0 - iris) * 0.85);
-      float fib = 0.5 + 0.5 * sin(an * 38.0 + vn(vec2(an * 6.0, r2 * 9.0)) * 4.0);
-      vec3 irC = mix(vec3(1.0, 0.76, 0.3), vec3(0.95, 0.32, 0.52), smoothstep(0.15, 1.0, rq)) * (0.75 + 0.35 * fib);
-      irC = mix(irC, vec3(0.1, 0.02, 0.06), smoothstep(0.78, 1.0, rq));
-      body = mix(body, irC * (0.55 + 0.45 * max(0.0, ndl)) * uAmb + irC * gl * 0.6, iris);
+      float fib = 0.5 + 0.5 * sin(an * 46.0 + vn(vec2(an * 6.0, r2 * 9.0)) * 4.0), fib2 = smoothstep(0.55, 0.9, vn(vec2(an * 12.0, rq * 6.0) + sd));
+      vec3 irC = mix(vec3(1.0, 0.9, 0.42), vec3(1.0, 0.5, 0.1), smoothstep(0.12, 0.8, rq)) * (0.72 + 0.38 * fib) * (1.0 - 0.25 * fib2);
+      irC = mix(irC, vec3(1.0, 0.98, 0.7), smoothstep(0.35, 0.0, abs(pq - 1.4)) * 0.4);
+      irC = mix(irC, vec3(0.14, 0.03, 0.02), smoothstep(0.8, 1.0, rq));
+      body = mix(body, irC * (0.5 + 0.4 * max(0.0, ndl)) * uAmb + irC * (0.32 + gl * 0.6), iris);
       body = mix(body, vec3(0.008, 0.004, 0.012), pup);
+      body = mix(body, vec3(0.08, 0.05, 0.11) * uAmb + orient * 0.12 * uAmb, lid * 0.85);
       vec3 c = body + (e * 0.45 + ecc * 0.6) * mix(vec3(0.85, 0.9, 1.0), orient, 0.8) * (0.08 + 0.92 * fr);
-      c += uAmb * (pow(nh, 320.0) * 3.5 + pow(nh, 40.0) * 0.22);
+      c += uAmb * (pow(nh, 320.0) * 3.5 + pow(nh, 40.0) * 0.22) * (1.0 - pup);
       c += uRim * pow(1.0 - ndv, 3.0) * max(0.0, dot(n, uLR) + 0.3) * 0.4;
       if (crk > 0.0) { vec2 c1 = lbC(P.yz * 2.6 + P.x * 1.7 + sd); float cl1 = 1.0 - smoothstep(0.0, 0.035 + 0.03 * crk, c1.y - c1.x); float msk = smoothstep(1.0 - crk, 1.0 - crk + 0.25, vn(P.xy * 2.0 + P.z + sd));
         c += vec3(1.7, 1.0, 0.8) * cl1 * msk * (0.8 + 0.4 * sin(tt * 3.0 + P.z * 4.0)); }
@@ -1488,7 +1505,8 @@ void main() {
     if (id == 1841) {
       if (sk == 0) { float ph = eg * 6.2832, acr = cos(ph), outf = sin(ph), mid = exp(-acr * acr / 0.03) * step(0.0, outf);
         float vv = smoothstep(0.42, 0.49, abs(fract(acr * 4.0 + ax * 0.6) - 0.5));
-        a = mix(vec3(0.1, 0.36, 0.2), vec3(0.16, 0.48, 0.26), w1); a = mix(a, vec3(0.42, 0.76, 0.4), mid * 0.75);
+        float strand = smoothstep(0.32, 0.5, abs(fract(eg * 3.0 + ax * 9.5) - 0.5)), moss = smoothstep(0.62, 0.8, vn(vec2(ax * 40.0, eg * 9.0) + sd)) * step(outf, 0.25);
+        a = mix(vec3(0.1, 0.36, 0.2), vec3(0.16, 0.48, 0.26), w1); a = mix(a, vec3(0.42, 0.76, 0.4), mid * 0.75); a = mix(a, a * 0.62, strand * 0.55); a = mix(a, vec3(0.34, 0.52, 0.16), moss * 0.6);
         a = mix(a, vec3(0.5, 0.82, 0.34), smoothstep(0.75, 1.0, abs(acr)) * 0.5); a = mix(a, vec3(0.56, 0.74, 0.56), step(outf, 0.0) * 0.35);
         a = mix(a, vec3(0.2, 0.2, 0.08), smoothstep(0.14, 0.0, ax) * 0.6); a = mix(a, vec3(0.72, 0.86, 0.42), smoothstep(0.85, 1.0, ax) * 0.4);
         a *= 1.0 - vv * 0.18;
@@ -1514,7 +1532,9 @@ void main() {
         thr = b0 * 0.42; gls = 30.0; gk = 0.3; emi = b0 * gl * 0.05; }
       if (sk == 1) { float pol = smoothstep(0.75, 0.9, vn(L.xy * 30.0 + sd)); a = mix(vec3(1.0, 0.72, 0.22), vec3(1.0, 0.95, 0.6), pol); emi = vec3(1.0, 0.75, 0.3) * (0.08 + gl * 0.15); gls = 60.0; gk = 0.4; }
       if (sk == 2) { float mr = exp(-eg * eg / 0.02); a = mix(vec3(0.12, 0.42, 0.2), vec3(0.2, 0.55, 0.26), w1); a = mix(a, vec3(0.5, 0.8, 0.42), mr * 0.6); thr = vec3(0.45, 0.9, 0.3) * 0.3; gls = 60.0; gk = 0.5; wet = 1.0; }
-      if (sk == 3) { a = vec3(0.4, 0.34, 0.12); gls = 30.0; gk = 0.3; } }
+      if (sk == 3) { a = vec3(0.4, 0.34, 0.12); gls = 30.0; gk = 0.3; }
+      if (sk == 4 || sk == 5) { float al2 = clamp((vA.x - 1845.4) * 10.0, 0.0, 1.0); a = mix(vec3(0.1, 0.27, 0.11), vec3(0.62, 0.62, 0.34), smoothstep(0.3, 0.75, al2)); a = mix(a, vec3(0.86, 0.22, 0.34), smoothstep(0.75, 1.0, al2));
+        thr = vec3(0.6, 0.2, 0.2) * 0.2 * al2; gls = 90.0; gk = 0.8; wet = 1.4; emi = vec3(1.0, 0.4, 0.5) * gl * 0.1 * al2; } }
     float wrap = max(0.0, (ndl + 0.4) / 1.4) * (0.4 + 0.6 * shd);
     vec3 sky = mix(vec3(0.17, 0.24, 0.2), vec3(0.42, 0.55, 0.5), 0.5 + 0.5 * hm);
     vec3 col = a * (wrap * uAmb * 1.08 + sky * (0.55 + 0.45 * occ));

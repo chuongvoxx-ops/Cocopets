@@ -48,7 +48,7 @@ const R13_XOTH_GL = (() => {
   const PAL = { BLUSH: '#FFB8D2', PETAL: '#FFD6E6', FUCH: '#FF4FA8', JADE: '#3E8F5A', JADE_HI: '#7FD08A', TEAL: '#1E5A5A', HONEY: '#FFB84A', HONEY_HI: '#FFE2A0', PEARL: '#141018', THREAD: '#E0183A', WHITE: '#FFF6F0' };
 
   /* ================= materials (XO-LOVE-MAT, 20k5uz) ================= */
-  const M_PETAL = 1840, M_HEART = 1840.1, M_RIB = 1841, M_HIDE = 1841.1, M_VINE = 1841.2, M_PEARL = 1842, M_AMBER = 1843, M_CAMBER = 1843.1, M_WING = 1844, M_BLOOM = 1845, M_BCORE = 1845.1, M_LEAF = 1845.2, M_STEM = 1845.3, M_THREAD = 1846;
+  const M_PETAL = 1840, M_HEART = 1840.1, M_RIB = 1841, M_HIDE = 1841.1, M_VINE = 1841.2, M_PEARL = 1842, M_AMBER = 1843, M_CAMBER = 1843.1, M_WING = 1844, M_BLOOM = 1845, M_BCORE = 1845.1, M_LEAF = 1845.2, M_STEM = 1845.3, M_THORN = 1845.4, M_THORNT = 1845.5, M_THREAD = 1846;
   /* the light (model: x east, y south toward the viewer, z up): the honey sun from the upper left, the lagoon's turquoise bounce as the rim */
   const LIGHT = { lk: vnrm([-0.52, 0.4, 0.76]), ls: vnrm([-0.3, 0.25, 0.92]), lr: vnrm([0.45, -0.78, 0.42]), key: [1.3, 1.17, 0.98], rim: [0.5, 1.12, 1.05] };
   const UPW = [0, 0, 1], OUTC = [0.06, 0.1, 0.09];
@@ -117,10 +117,12 @@ const R13_XOTH_GL = (() => {
   function buildMeshes() {
     const DQ = lowFx() ? 0.62 : 1, q = n => Math.max(3, Math.round(n * DQ)), nb = () => GLM.builder(DQ), out = {};
     /* ---- the living surfaces (rewritten every frame) ---- */
-    for (let i = 0; i < NT; i++) { out['t' + i] = grid(q(34), q(12), (u, v) => [M_HIDE, v, u]); out['v' + i] = grid(q(54), 4, (u, v) => [M_VINE, v, u]); }
-    for (let i = 0; i < 4; i++) out['r' + i] = grid(q(26), q(10), (u, v) => [M_RIB, v, u]);
-    for (let i = 0; i < 2; i++) out['w' + i] = grid(q(18), q(11), (u, v) => [M_WING, v, u], true);
+    for (let i = 0; i < NT; i++) { out['t' + i] = grid(q(34), q(12), (u, v) => [M_HIDE, v, u]); out['v' + i] = grid(q(54), 4, (u, v) => [M_VINE, v, u]); out['u' + i] = grid(q(40), 3, (u, v) => [M_VINE, v, u]); }
+    for (let i = 0; i < 4; i++) out['r' + i] = grid(q(28), q(12), (u, v) => [M_RIB, v, u]);
+    // the wings: a fore and a hind lobe each side (w0 w1 the fore, w2 w3 the hind)
+    for (let i = 0; i < 4; i++) out['w' + i] = grid(q(i < 2 ? 22 : 16), q(i < 2 ? 13 : 10), (u, v) => [M_WING, v, u], true);
     out.thread = grid(q(30), 4, (u, v) => [M_THREAD, v, u]);
+    out.link = grid(q(36), 4, (u, v) => [M_THREAD, v, u]);   // (the crimson thread from the companion's bead to the pet)
     /* ---- rigid pieces placed per frame ---- */
     { const B = nb(); B.ell([0, 0, 0], [1, 1, 1], M_PEARL, { seg: q(52), rings: q(34) }); out.pearl = B.done(); }
     { const B = nb(); B.ell([0, 0, 0], [1, 1, 1], M_AMBER, { seg: q(18), rings: q(12) }); out.bead = B.done(); }
@@ -131,7 +133,12 @@ const R13_XOTH_GL = (() => {
       B.ell([0, 0, 0.06], [0.2, 0.2, 0.14], M_BCORE, { seg: 6, rings: 3, th1: PI / 2 }); return B.done(); })();
     const leafT = (() => { const B = nb(); B.surf((u, v) => { const s = v * 2 - 1, hw = 0.32 * Math.pow(Math.sin(PI * u), 0.8); return [u, s * hw, 0.18 * u * u - 0.1 * s * s]; }, 4, 2, () => M_LEAF, { e: (u, v) => Math.abs(v * 2 - 1), a: u => u }); return B.done(); })();
     const stemT = (() => { const B = nb(); B.tube([0, 0, 0], [0, 0, -1], 1, 0.8, M_STEM, { seg: 4, cap0: false, cap1: false }); return B.done(); })();
-    const slots = []; const NBL = lowFx() ? 4 : 7, NLF = lowFx() ? 1 : 3;
+    // a thorn: a curved cone along +z, unit length, its base 0.28 across (dark green, a rose tip)
+    const thornT = (() => { const B = nb(); B.tube([0, 0, 0], [0, 0, 1], 0.28, 0.012, M_THORN, { seg: 5, rings: 3, cap0: false, cap1: false, mf: u => (u > 0.6 ? M_THORNT : M_THORN) }); return B.done(); })();
+    const slots = []; const NBL = lowFx() ? 4 : 8, NLF = lowFx() ? 1 : 3, NTH = lowFx() ? 4 : 8;
+    for (let k = 0; k < 4; k++) { for (let j = 0; j < NTH; j++) slots.push({ T: thornT, kind: 'rthorn', k, j, u: 0.1 + j * 0.8 / (NTH - 1), sd: hh(k, j), s: 0.17 + 0.09 * hh(j, k + 2) });
+      for (let j = 0; j < 2; j++) slots.push({ T: bloomT, kind: 'rbloom', k, j, u: 0.3 + j * 0.34 + 0.05 * hh(k, j + 9), aux: [0, 0.5, 1][(k + j) % 3], s: 0.2 + 0.05 * hh(k, j) }); }
+    for (let i = 0; i < NT; i++) for (let j = 0; j < (lowFx() ? 2 : 4); j++) slots.push({ T: thornT, kind: 'vthorn', i, j, u: 0.18 + j * 0.19 + 0.04 * hh(i, j), s: 0.14 + 0.05 * hh(j, i) });
     for (let i = 0; i < NT; i++) { for (let k = 0; k < NBL; k++) slots.push({ T: bloomT, kind: 'bloom', i, k, u: 0.13 + k * (0.74 / (NBL - 1)), aux: [0, 0.5, 1, 0.5][(i + k) % 4], s: 0.21 + 0.08 * hh(i, k) });
       for (let k = 0; k < NLF; k++) slots.push({ T: leafT, kind: 'leaf', i, k, u: 0.2 + k * 0.27 + 0.06 * hh(k, i), s: 0.36 + 0.12 * hh(i + 3, k) });
       slots.push({ T: stemT, kind: 'stem', i }); }
@@ -152,14 +159,19 @@ const R13_XOTH_GL = (() => {
      or null, crack 0..1, beat 0..1 (a heartbeat's swell), ribOpen [4] 0..1, ribYaw (model angle), wing 0..1 (more fanning),
      glow, tent: [ { k 0..1, mode 'reach' | 'curl' | 'rest' | 'free', q [x, y, z] its tip's target (model), out the way it comes in
      from (model, horizontal), hgt, glow } ], thread: { i, j, k } (the filament from tentacle i's tip through j's, its loose tail) or
-     null, beads 0..1, comp 0..1 (the companion's bead lit), shell 0..1 (its amber cracking: the victory) } */
+     null, beads 0..1, comp 0..1 (the companion's bead lit), shell 0..1 (its amber cracking: the victory)
+     (R13 XO3, its weight and its nerves) sway [x, y, z] the body's offset (the fight's spring: weight shifted toward the pet, pulled back
+     before a blow, thrown after it), lean [x, y] the pearl's tilt, squeeze 0..1 (drawn in before a heartbeat), tremor 0..1 (the wings'
+     shiver), tension 0..1 (the vines drawn taut: the crossing), pull 0..1 (the thread hauling), petLink { p [x, y, z] (model), k, taut }
+     the crimson thread from the companion's bead to the pet } */
   function rig(P) {
-    const t = P.t || 0, rise = P.rise == null ? 1 : P.rise, dead = P.dead || 0, ca = calm() ? 0.45 : 1, beat = P.beat || 0;
-    const hov = Math.sin(t * 0.8) * 0.12 * ca * (1 - dead);
-    const C = [0, 0, ZP + hov - (1 - sstep(0, 0.75, rise)) * 4.4 - dead * 0.9 + beat * 0.05];
+    const t = P.t || 0, rise = P.rise == null ? 1 : P.rise, dead = P.dead || 0, ca = calm() ? 0.45 : 1, beat = P.beat || 0, sw = P.sway, sq = cl(P.squeeze || 0);
+    const hov = Math.sin(t * 0.8) * 0.12 * ca * (1 - dead), breath = Math.sin(t * 1.25 + 0.6) * ca * (1 - dead);
+    const C = [sw ? sw[0] : 0, sw ? sw[1] : 0, ZP + hov + (sw ? sw[2] : 0) - (1 - sstep(0, 0.75, rise)) * 4.4 - dead * 0.9 + beat * 0.05 - sq * 0.14];
     let look = P.look ? vnrm(vsub(P.look, C)) : [0, 1, 0]; look = vnrm(vlerp(look, vnrm([0, 0.75, 0.55]), 0.45));
+    if (P.lean) look = vnrm(vadd(look, [P.lean[0] * 0.5, P.lean[1] * 0.5, 0]));
     if (dead > 0) look = vnrm(vlerp(look, [0, 0.4, -0.9], dead * 0.6));
-    return { t, C, rise, dead, ca, beat, look, P }; }
+    return { t, C, rise, dead, ca, beat, look, P, breath, sq, tremor: cl(P.tremor == null ? 0.2 : P.tremor) * (calm() ? 0.4 : 1) * (1 - dead), tension: cl(P.tension || 0), pull: cl(P.pull || 0) }; }
   /* ---- a tentacle's spine: root on the pearl, arching out and down into the petals (or sent to its target), its frames and radius ---- */
   function bez3(p0, p1, p2, p3, u) { const a = 1 - u; return [a * a * a * p0[0] + 3 * a * a * u * p1[0] + 3 * a * u * u * p2[0] + u * u * u * p3[0], a * a * a * p0[1] + 3 * a * a * u * p1[1] + 3 * a * u * u * p2[1] + u * u * u * p3[1], a * a * a * p0[2] + 3 * a * a * u * p1[2] + 3 * a * u * u * p2[2] + u * u * u * p3[2]]; }
   const SPB = []; for (let i = 0; i < 48; i++) SPB.push([0, 0, 0]);
@@ -179,7 +191,10 @@ const R13_XOTH_GL = (() => {
       else { q2 = vadd(Q, vadd(vmul(o, 0.6), [0, 0, hg])); }
       tip = vlerp(tip, tq, k); p2 = vlerp(p2, q2, k); p1 = vlerp(p1, vadd(root, [D.d[0] * 1.2, D.d[1] * 1.2, 1.7]), k * 0.6); }
     if (limp > 0) { const dn = [D.A[0] * 1.1, D.A[1] * 1.1, -0.8]; tip = vlerp(tip, dn, limp * 0.6); p2 = vlerp(p2, vadd(dn, [0, 0, 1.0]), limp * 0.6); }
-    for (let j = 0; j < 48; j++) { const u = j / 47, p = bez3(root, p1, p2, tip, u), wv = Math.sin(u * 7 - t * (1.3 + 0.15 * i) + i) * 0.16 * u * (1 - u) * (1 - k * 0.8) * ca; const s = SPB[j]; s[0] = p[0] + wv * D.curl * radial[1]; s[1] = p[1] - wv * D.curl * radial[0]; s[2] = p[2] + wv * 0.5; }
+    // (the vines' tension: a reaching or hauled tentacle goes straight and thrums, its slack curl gone)
+    const TK = Math.max(R.tension, k * 0.9), thr = TK * 0.03 * ca * Math.sin(t * 43 + i * 2.1);
+    if (TK > 0) p2 = vlerp(p2, vlerp(root, tip, 0.66), TK * 0.35);
+    for (let j = 0; j < 48; j++) { const u = j / 47, p = bez3(root, p1, p2, tip, u), wv = (Math.sin(u * 7 - t * (1.3 + 0.15 * i) + i) * 0.16 * (1 - k * 0.8) * (1 - TK * 0.7) * ca + thr * Math.sin(u * 9)) * u * (1 - u); const s = SPB[j]; s[0] = p[0] + wv * D.curl * radial[1]; s[1] = p[1] - wv * D.curl * radial[0]; s[2] = p[2] + wv * 0.5; }
     const cum = [0]; for (let j = 1; j < 48; j++) cum.push(cum[j - 1] + vlen(vsub(SPB[j], SPB[j - 1]))); const Ltot = cum[47], pts = [];
     let jj = 0; for (let n = 0; n < SP_N; n++) { const s = Ltot * n / (SP_N - 1); while (jj < 46 && cum[jj + 1] < s) jj++; const w = cl((s - cum[jj]) / Math.max(1e-6, cum[jj + 1] - cum[jj])); pts.push(vlerp(SPB[jj], SPB[jj + 1], w)); }
     const T = [], Nn = [], Bn = []; for (let n = 0; n < SP_N; n++) T.push(vnrm(vsub(pts[Math.min(SP_N - 1, n + 1)], pts[Math.max(0, n - 1)])));
@@ -187,27 +202,36 @@ const R13_XOTH_GL = (() => {
     for (let n = 0; n < SP_N; n++) { if (n) { const ax = vcross(T[n - 1], T[n]), s = vlen(ax); if (s > 1e-6) nn = mv(rotAxis(ax, Math.asin(Math.min(1, s))), nn); nn = vnrm(vsub(nn, vmul(T[n], vdot(nn, T[n])))); } Nn.push(nn); Bn.push(vcross(T[n], nn)); }
     // the radius: thick at the pearl, tapering; a heartbeat's swell running out along it (beat), rings of muscle
     const bp = R.P.beatU == null ? -1 : R.P.beatU, rad = []; for (let n = 0; n < SP_N; n++) { const u = n / (SP_N - 1); let r = D.r0 * (1 - 0.66 * Math.pow(u, 0.75)) * (1 + 0.18 * sstep(0.1, 0, u)) * (1 + 0.035 * Math.sin(u * 40 + i));
-      if (bp >= 0) r *= 1 + 0.32 * Math.exp(-Math.pow((u - bp) / 0.08, 2)); rad.push(r * (1 + R.beat * 0.06) * (1 - limp * 0.12)); }
-    return { pts, T, N: Nn, B: Bn, rad, root, tip: pts[SP_N - 1], D, St, i }; }
+      if (bp >= 0) r *= 1 + 0.32 * Math.exp(-Math.pow((u - bp) / 0.08, 2)); rad.push(r * (1 + R.beat * 0.06) * (1 - limp * 0.12) * (1 - 0.1 * TK * Math.sin(PI * u))); }
+    return { pts, T, N: Nn, B: Bn, rad, root, tip: pts[SP_N - 1], D, St, i, TK }; }
   function spAt(S, u) { const f = cl(u) * (SP_N - 1), n = Math.min(SP_N - 2, Math.floor(f)), w = f - n; return { p: vlerp(S.pts[n], S.pts[n + 1], w), r: lerp(S.rad[n], S.rad[n + 1], w), T: S.T[n], N: S.N[n], B: S.B[n] }; }
   function tentPt(S, u, v, o) { const f = u * (SP_N - 1), n = Math.min(SP_N - 2, Math.floor(f)), w = f - n, a = (v - 0.5) * TAU, r = lerp(S.rad[n], S.rad[n + 1], w), p = vlerp(S.pts[n], S.pts[n + 1], w), N = S.N[n], B = S.B[n], fl = 1 - 0.16 * Math.pow(Math.max(0, Math.cos(a)), 2);
     o[0] = p[0] + (N[0] * Math.cos(a) * fl + B[0] * Math.sin(a)) * r; o[1] = p[1] + (N[1] * Math.cos(a) * fl + B[1] * Math.sin(a)) * r; o[2] = p[2] + (N[2] * Math.cos(a) * fl + B[2] * Math.sin(a)) * r; }
   /* the vine round a tentacle: a helix of two and a half turns; its centreline (VN points) and frames for the tube and the blossoms */
   const VN = 55;
-  function vinePath(S) { const pts = [], rd = [], i = S.i; for (let n = 0; n <= VN; n++) { const u = 0.04 + 0.9 * n / VN, A = spAt(S, u), ph = u * TAU * 2.6 + i * 1.3, c = Math.cos(ph), s = Math.sin(ph), d = [A.N[0] * c + A.B[0] * s, A.N[1] * c + A.B[1] * s, A.N[2] * c + A.B[2] * s];
-      pts.push(vadd(A.p, vmul(d, A.r + 0.035))); rd.push(d); }
+  function vinePath(S, o2) { const pts = [], rd = [], i = S.i, TK = S.TK || 0, sh = o2 ? PI * 0.9 : 0, turns = o2 ? 1.9 : 2.6; for (let n = 0; n <= VN; n++) { const u = 0.04 + 0.9 * n / VN, A = spAt(S, u), ph = u * TAU * turns + i * 1.3 + sh, c = Math.cos(ph), s = Math.sin(ph), d = [A.N[0] * c + A.B[0] * s, A.N[1] * c + A.B[1] * s, A.N[2] * c + A.B[2] * s];
+      pts.push(vadd(A.p, vmul(d, A.r * (1 - 0.05 * TK) + (o2 ? 0.025 : 0.035) - 0.012 * TK))); rd.push(d); }
     const T = []; for (let n = 0; n <= VN; n++) T.push(vnrm(vsub(pts[Math.min(VN, n + 1)], pts[Math.max(0, n - 1)])));
     return { pts, rd, T }; }
   /* ---- a rib arch: closed it hugs the pearl from the petals to over its crown; open it lies out over the petals ---- */
   const RIBC = [[2.2, -0.35], [2.95, 1.75], [2.4, 4.75], [0.3, 4.6]], RIBO = [[2.2, -0.35], [3.2, 1.05], [5.3, 0.85], [6.35, 0.05]];
-  function ribCurve(open, C, s) { const e = sstep(0, 1, open), lift = Math.sin(PI * e) * 1.7, P = []; for (let j = 0; j < 4; j++) { const r = lerp(RIBC[j][0], RIBO[j][0], e), z = lerp(RIBC[j][1] + (C[2] - ZP), RIBO[j][1], e) + (j ? lift * (j / 3) : 0); P.push([r, z]); }
+  function ribCurve(open, C, s, raise) { const e = sstep(0, 1, open), lift = Math.sin(PI * e) * 1.7 + (raise || 0) * (1 - e), P = []; for (let j = 0; j < 4; j++) { const r = lerp(RIBC[j][0], RIBO[j][0], e) * (1 + (raise || 0) * 0.08 * (1 - e) * (j / 3)), z = lerp(RIBC[j][1] + (C[2] - ZP), RIBO[j][1], e) + (j ? lift * (j / 3) : 0); P.push([r, z]); }
     const a = 1 - s, f = (k) => a * a * a * P[0][k] + 3 * a * a * s * P[1][k] + 3 * a * s * s * P[2][k] + s * s * s * P[3][k]; return [f(0), f(1)]; }
-  /* ---- a wing: a fin of a fairy's wing from the pearl's back (side sg) ---- */
-  function wingPt(R, sg, u, v, o) { const t = R.t, ca = R.ca, fl = (R.P.wing || 0), fan = (Math.sin(t * (1.1 + fl * 1.4) + (sg > 0 ? 0 : 0.5)) * (0.18 + 0.32 * fl) + 0.1) * ca * (1 - R.dead * 0.8), droop = R.dead * 0.9;
-    const root = vadd(R.C, [sg * 0.72, -0.62, 0.62]), up = 0.62 - droop * 0.9, Sd = vnrm([sg * 0.92, -0.3 - fan * 0.5, up + fan]), Nw = vnrm([sg * 0.14, 0.92, 0.36]), Cd0 = vnrm(vcross(Nw, Sd)), Cd = Cd0[2] > 0 ? vmul(Cd0, -1) : Cd0;
-    const L = 6.6 * (0.3 + 0.7 * sstep(0.3, 1, R.rise)), ch = 2.8 * Math.pow(Math.max(0, Math.sin(PI * Math.min(1, 0.02 + u * 1.02))), 0.62) * (0.5 + 0.62 * u), bend = -0.55 * u * u - 0.14 * Math.sin(u * 5.5 - t * 2.2 * ca + v * 2.5) * u * ca;
-    const p = vadd(vadd(root, vmul(Sd, u * L)), vadd(vmul(Cd, v * ch), vmul(Nw, bend + 0.25 * v * v * u)));
-    o[0] = p[0]; o[1] = p[1]; o[2] = p[2]; }
+  /* ---- a wing: a fairy's wing from the pearl's back (side sg), its broad fore lobe (lobe 0) over a smaller hind lobe with a trailing
+     tail (lobe 1); fanning slowly, the weight's lag in it, a shiver along the trailing edge (tremor), driven hard through the crossing ---- */
+  const WG = { sd: [0, 0, 0], nw: [0, 0, 0], cd: [0, 0, 0], root: [0, 0, 0] };
+  function wingFrame(R, sg, lobe) { const t = R.t, ca = R.ca, fl = (R.P.wing || 0), sv = R.P.swayV || null, lag = sv ? -sv[2] * 0.25 - sv[1] * 0.08 * sg : 0;
+    const fan = (Math.sin(t * (1.1 + fl * 1.4) + (sg > 0 ? 0 : 0.5) + lobe * 0.55) * (0.16 + 0.3 * fl) + 0.1 + 0.05 * R.breath + lag) * ca * (1 - R.dead * 0.8), droop = R.dead * 0.9;
+    const root = vadd(R.C, lobe ? [sg * 0.62, -0.86, 0.12] : [sg * 0.72, -0.66, 0.7]);
+    const Sd = lobe ? vnrm([sg * 0.95, -0.42 - fan * 0.3, -0.08 + fan * 0.5 - droop * 0.5]) : vnrm([sg * 0.95, -0.26 - fan * 0.5, 0.48 - droop * 0.9 + fan]), Nw = vnrm([sg * 0.14, 0.92, 0.36]), Cd0 = vnrm(vcross(Nw, Sd)), Cd = Cd0[2] > 0 ? vmul(Cd0, -1) : Cd0;
+    WG.root = root; WG.sd = Sd; WG.nw = Nw; WG.cd = Cd; return WG; }
+  function wingPt(R, sg, u, v, o, lobe, F) { lobe = lobe || 0; const t = R.t, ca = R.ca, W2 = F || wingFrame(R, sg, lobe), grow = 0.3 + 0.7 * sstep(0.3, 1, R.rise);
+    const L = (lobe ? 5.1 : 8.1) * grow, env = Math.pow(Math.max(0, Math.sin(PI * Math.min(1, 0.02 + u * 1.02))), lobe ? 0.75 : 0.6), ch = lobe ? 2.8 * env * (0.95 - 0.45 * u) : 3.6 * env * (0.48 + 0.66 * u);
+    const bend = -0.55 * u * u - 0.14 * Math.sin(u * 5.5 - t * 2.2 * ca + v * 2.5 + lobe) * u * ca, sh = R.tremor * (0.03 + 0.09 * v) * u * Math.sin(t * 34 + u * 8 + v * 5 + sg * 1.3 + lobe * 2);
+    const tail = lobe ? sstep(0.55, 1, u) * v * 0.9 : 0;
+    o[0] = W2.root[0] + W2.sd[0] * (u * L + tail) + W2.cd[0] * v * ch + W2.nw[0] * (bend + 0.25 * v * v * u + sh);
+    o[1] = W2.root[1] + W2.sd[1] * (u * L + tail) + W2.cd[1] * v * ch + W2.nw[1] * (bend + 0.25 * v * v * u + sh);
+    o[2] = W2.root[2] + W2.sd[2] * (u * L + tail) + W2.cd[2] * v * ch + W2.nw[2] * (bend + 0.25 * v * v * u + sh); }
 
   /* ================= the frame's items ================= */
   const BX = { R: null, sp: null, vp: null };
@@ -221,12 +245,15 @@ const R13_XOTH_GL = (() => {
     occ.push([R.C, RP * 1.02]);
     // the four rib arches
     const yaw = P.ribYaw || 0;
-    for (let k = 0; k < 4; k++) { const ak = yaw + PI / 4 + k * PI / 2, er = [Math.cos(ak), Math.sin(ak), 0], et = [-Math.sin(ak), Math.cos(ak), 0], op = cl((P.ribOpen && P.ribOpen[k]) || 0) * (1 - dead * 0.3) + dead * 0.3, tr = 0.012 * Math.sin(t * 9 + k) * (op > 0.05 && op < 0.95 ? 1 : 0);
-      gridSet(ME['r' + k], (s, v, o) => { const c = ribCurve(op, R.C, s), c2 = ribCurve(op, R.C, Math.min(1, s + 0.02)), c1 = ribCurve(op, R.C, Math.max(0, s - 0.02)), dr = c2[0] - c1[0], dz = c2[1] - c1[1], l = Math.hypot(dr, dz) || 1, nr = dz / l, nz = -dr / l;
-        const ph = v * TAU, hw = (0.4 * (1 - 0.6 * s) + 0.07) * (1 + 0.25 * sstep(0.15, 0, s)), th = 0.12 * (1 - 0.45 * s) + 0.035, sn = Math.sin(ph), ac = hw * Math.cos(ph), ou = th * sn * (sn > 0 ? 1 + 0.75 * Math.exp(-Math.pow(Math.cos(ph), 2) / 0.03) : 0.55) + tr;
-        o[0] = er[0] * c[0] + et[0] * ac + er[0] * nr * ou; o[1] = er[1] * c[0] + et[1] * ac + er[1] * nr * ou; o[2] = c[1] + nz * ou; },
-        (s, v, x, y, z) => { const c = ribCurve(op, R.C, s), px = x - er[0] * c[0], py = y - er[1] * c[0], pz = z - c[1]; return [px, py, pz]; });
-      I('r' + k, ME['r' + k], Rid, [0, 0, 0], { wear: 0.11 * k + 0.2, glow: R.beat * 0.4 }); }
+    // (R13 XO3: a thick, rounded thorny stem rather than a strap; carried by the body's weight; raised and trembling before it slams)
+    const ribs = [], rz = cl(P.ribRaise || 0);
+    for (let k = 0; k < 4; k++) { const ak = yaw + PI / 4 + k * PI / 2, er = [Math.cos(ak), Math.sin(ak), 0], et = [-Math.sin(ak), Math.cos(ak), 0], op = cl((P.ribOpen && P.ribOpen[k]) || 0) * (1 - dead * 0.3) + dead * 0.3, tr = (0.012 + 0.02 * rz) * Math.sin(t * (9 + 14 * rz) + k) * (op > 0.05 && op < 0.95 || rz > 0.05 ? 1 : 0), ox = R.C[0], oy = R.C[1], raise = rz * (0.9 + 0.2 * Math.sin(k * 1.7));
+      ribs.push({ er, et, op, ox, oy, raise });
+      gridSet(ME['r' + k], (s, v, o) => { const c = ribCurve(op, R.C, s, raise), c2 = ribCurve(op, R.C, Math.min(1, s + 0.02), raise), c1 = ribCurve(op, R.C, Math.max(0, s - 0.02), raise), dr = c2[0] - c1[0], dz = c2[1] - c1[1], l = Math.hypot(dr, dz) || 1, nr = dz / l, nz = -dr / l;
+        const ph = v * TAU, hw = (0.27 * (1 - 0.55 * s) + 0.06) * (1 + 0.3 * sstep(0.15, 0, s)), th = (0.2 * (1 - 0.5 * s) + 0.05) * (1 + 0.3 * sstep(0.15, 0, s)), sn = Math.sin(ph), ac = hw * Math.cos(ph), tw = 0.018 * Math.sin(ph * 3 + s * 38), ou = th * sn * (sn > 0 ? 1 + 0.32 * Math.exp(-Math.pow(Math.cos(ph), 2) / 0.04) : 0.85) + tr + tw;
+        o[0] = ox + er[0] * c[0] + et[0] * (ac + tw * Math.cos(ph)) + er[0] * nr * ou; o[1] = oy + er[1] * c[0] + et[1] * (ac + tw * Math.cos(ph)) + er[1] * nr * ou; o[2] = c[1] + nz * ou; },
+        (s, v, x, y, z) => { const c = ribCurve(op, R.C, s, raise), px = x - ox - er[0] * c[0], py = y - oy - er[1] * c[0], pz = z - c[1]; return [px, py, pz]; });
+      I('r' + k, ME['r' + k], Rid, [0, 0, 0], { wear: 0.11 * k + 0.2, glow: R.beat * 0.4 + rz * 0.5 }); }
     // the tentacles, their vines, blossoms and beads
     const sp = [], vp = [];
     for (let i = 0; i < NT; i++) { const S = spine(R, i); sp.push(S);
@@ -234,16 +261,24 @@ const R13_XOTH_GL = (() => {
       const gl = (S.St.glow || 0) * (1 - dead);
       I('t' + i, ME['t' + i], Rid, [0, 0, 0], { glow: gl * 0.7 + R.beat * 0.25, kind: P.beatU == null ? -1 : P.beatU, wear: 0.13 * i + 0.05 });
       const V = vinePath(S); vp.push(V);
-      gridSet(ME['v' + i], (u, v, o) => { const n = Math.round(u * VN), c = V.pts[n], d = V.rd[n], Tn = V.T[n], b = vnrm(vcross(Tn, d)), a = v * TAU, r = 0.05 * (1 - 0.4 * u); o[0] = c[0] + (d[0] * Math.cos(a) + b[0] * Math.sin(a)) * r; o[1] = c[1] + (d[1] * Math.cos(a) + b[1] * Math.sin(a)) * r; o[2] = c[2] + (d[2] * Math.cos(a) + b[2] * Math.sin(a)) * r; },
-        (u, v, x, y, z) => { const c = V.pts[Math.round(u * VN)]; return [x - c[0], y - c[1], z - c[2]]; });
-      I('v' + i, ME['v' + i], Rid, [0, 0, 0], { wear: 0.7 + 0.05 * i });
+      const vine = (Mv, V2, r0) => gridSet(Mv, (u, v, o) => { const n = Math.round(u * VN), c = V2.pts[n], d = V2.rd[n], Tn = V2.T[n], b = vnrm(vcross(Tn, d)), a = v * TAU, r = r0 * (1 - 0.4 * u) * (1 - 0.25 * S.TK); o[0] = c[0] + (d[0] * Math.cos(a) + b[0] * Math.sin(a)) * r; o[1] = c[1] + (d[1] * Math.cos(a) + b[1] * Math.sin(a)) * r; o[2] = c[2] + (d[2] * Math.cos(a) + b[2] * Math.sin(a)) * r; },
+        (u, v, x, y, z) => { const c = V2.pts[Math.round(u * VN)]; return [x - c[0], y - c[1], z - c[2]]; });
+      vine(ME['v' + i], V, 0.055); I('v' + i, ME['v' + i], Rid, [0, 0, 0], { wear: 0.7 + 0.05 * i, glow: S.TK * 0.3 });
+      if (ME['u' + i]) { const V2 = vinePath(S, true); vine(ME['u' + i], V2, 0.034); I('u' + i, ME['u' + i], Rid, [0, 0, 0], { wear: 0.4 + 0.07 * i, glow: S.TK * 0.3 }); }
       if (i < 4 && i !== 3) occ.push([spAt(S, 0.3).p, S.D.r0 * 0.8]); }
     // the beads: one on each vine, hanging under the tentacle's arch (the companion's larger, lower)
     const beads = []; const bv = cl(P.beads == null ? 1 : P.beads);
     for (let i = 0; i < NT; i++) { const S = sp[i], A = spAt(S, 0.4), big = i === COMP, rb = big ? 0.66 : 0.3, sw = Math.sin(t * 1.3 + i * 2) * 0.1 * R.ca, hang = vadd(A.p, [0, 0, -A.r * 0.8]), len = (big ? 0.55 : 0.36) * bv, c = vadd(hang, [sw, sw * 0.5, -(len + rb * bv)]);
       beads.push({ hang, c, r: rb * bv, big }); }
     // the batch: blossoms along the vines, leaves, the beads' stems
-    batchSet(ME.bloom, (s) => { const V = vp[s.i]; if (s.kind === 'stem') { const B2 = beads[s.i], d = vsub(vadd(B2.c, [0, 0, B2.r * 0.9]), B2.hang), L = vlen(d); if (L < 0.02 || bv < 0.05) return null; return { o: B2.hang, R: M3([0.028, 0, 0], [0, 0.028, 0], vmul(d, -1)) }; }
+    batchSet(ME.bloom, (s) => { if (s.kind === 'rthorn' || s.kind === 'rbloom') { const Rb = ribs[s.k], c = ribCurve(Rb.op, R.C, s.u, Rb.raise), c2 = ribCurve(Rb.op, R.C, Math.min(1, s.u + 0.02), Rb.raise), c1 = ribCurve(Rb.op, R.C, Math.max(0, s.u - 0.02), Rb.raise), dr = c2[0] - c1[0], dz = c2[1] - c1[1], l = Math.hypot(dr, dz) || 1, nr = dz / l, nz = -dr / l;
+        const side = s.kind === 'rbloom' ? (s.j ? 1 : -1) : ((s.j % 2) ? 1 : -1) * (0.35 + 0.5 * s.sd), Tg = vnrm([Rb.er[0] * dr / l, Rb.er[1] * dr / l, dz / l]), Nn = [Rb.er[0] * nr, Rb.er[1] * nr, nz], th = (0.2 * (1 - 0.5 * s.u) + 0.05);
+        const dir = vnrm(vadd(vadd(Nn, vmul(Rb.et, side * 0.8)), vmul(Tg, 0.45))), o = [Rb.ox + Rb.er[0] * c[0] + Nn[0] * th * 0.7 + Rb.et[0] * side * 0.12, Rb.oy + Rb.er[1] * c[0] + Nn[1] * th * 0.7 + Rb.et[1] * side * 0.12, c[1] + Nn[2] * th * 0.7];
+        const sz = s.s * (s.kind === 'rbloom' ? (0.55 + 0.45 * sstep(0.4, 1, R.rise)) * (1 - dead * 0.5) : 1);
+        if (s.kind === 'rbloom') { const F = M3(Tg, vnrm(vcross(dir, Tg)), dir); return { o, R: colsK(F, sz, sz, sz) }; }
+        const F = frameXZ(Tg, dir); return { o, R: M3(vmul(F.x, sz), vmul(F.y, sz), vmul(dir, sz * 2.1)) }; }
+      const V = vp[s.i]; if (s.kind === 'vthorn') { const n = Math.min(VN, Math.round(s.u * VN)), c = V.pts[n], d = V.rd[n], Tn = V.T[n], dir = vnrm(vadd(d, vmul(Tn, 0.35))), F = frameXZ(Tn, dir); return { o: c, R: M3(vmul(F.x, s.s), vmul(F.y, s.s), vmul(dir, s.s * 1.9)) }; }
+      if (s.kind === 'stem') { const B2 = beads[s.i], d = vsub(vadd(B2.c, [0, 0, B2.r * 0.9]), B2.hang), L = vlen(d); if (L < 0.02 || bv < 0.05) return null; return { o: B2.hang, R: M3([0.028, 0, 0], [0, 0.028, 0], vmul(d, -1)) }; }
       const n = Math.min(VN, Math.round(s.u * VN)), c = V.pts[n], d = V.rd[n], Tn = V.T[n], open = s.kind === 'bloom' ? (0.55 + 0.45 * sstep(0.4, 1, R.rise)) * (1 - dead * 0.5) : 1, sz = s.s * open * (1 + R.beat * 0.08);
       if (s.kind === 'leaf') { const x = vnrm(vadd(vmul(d, 0.8), vmul(Tn, 0.6))), z = vnrm(vcross(x, vcross(d, x))); const F = frameXZ(x, z[2] < 0 ? vmul(z, -1) : z); return { o: vadd(c, vmul(d, 0.02)), R: colsK(F, sz, sz, sz) }; }
       const F = M3(Tn, vnrm(vcross(d, Tn)), d); return { o: vadd(c, vmul(d, 0.03)), R: colsK(F, sz, sz, sz) }; });
@@ -251,7 +286,8 @@ const R13_XOTH_GL = (() => {
     for (let i = 0; i < NT; i++) { const B2 = beads[i]; if (B2.r < 0.02) continue; const s = B2.r * (1 + (B2.big ? 0.03 * Math.sin(t * 2.4) : 0));
       I('b' + i, B2.big ? ME.cbead : ME.bead, colsK(I3(), s, s, s * 1.08), B2.c, { al: 0.99, outline: false, glow: B2.big ? 0.5 + (P.comp || 0) : 0.35 + R.beat * 0.5, kind: B2.big ? cl(P.shell || 0) : 0, wear: 0.2 + i * 0.1 }); }
     // the wings
-    for (let w = 0; w < 2; w++) { const sg = w ? 1 : -1; gridSet(ME['w' + w], (u, v, o) => wingPt(R, sg, u, v, o), () => [0, 1, 0.3]); I('w' + w, ME['w' + w], Rid, [0, 0, 0], { al: 0.99 * (0.25 + 0.75 * sstep(0.35, 0.9, R.rise)), outline: false, glow: (P.glow || 0) * 0.5 + R.beat * 0.3, wear: 0.3 + w * 0.4, kind: sg }); }
+    for (let w = 0; w < 4; w++) { const sg = w % 2 ? 1 : -1, lobe = w >= 2 ? 1 : 0, Mw = ME['w' + w]; if (!Mw) continue; const F = wingFrame(R, sg, lobe), Fc = { root: F.root.slice(), sd: F.sd.slice(), nw: F.nw.slice(), cd: F.cd.slice() };
+      gridSet(Mw, (u, v, o) => wingPt(R, sg, u, v, o, lobe, Fc), () => [0, 1, 0.3]); I('w' + w, Mw, Rid, [0, 0, 0], { al: 0.99 * (0.25 + 0.75 * sstep(0.35, 0.9, R.rise)), outline: false, glow: (P.glow || 0) * 0.5 + R.beat * 0.3 + R.pull * 0.4, wear: 0.3 + w * 0.23, kind: lobe, spill: R.tremor }); }
     // the red thread: from tentacle i's tip through j's, its loose tail beyond
     let thr = null; const Th = P.thread;
     if (Th && Th.k > 0.01) { const a = sp[Th.i].tip, b = sp[Th.j].tip, dl = vsub(b, a), L = vlen(dl) || 1, e = vadd(b, vadd(vmul(dl, (Th.tail == null ? 0.28 : Th.tail)), [0, 0, -0.35])), sag = (1 - cl(Th.k)) * 0.8;
@@ -259,7 +295,15 @@ const R13_XOTH_GL = (() => {
           const T2 = vnrm(dl), n1 = vnrm(vcross(T2, [0, 0, 1])), n2 = vcross(n1, T2), an = v * TAU, r = 0.085 * (1 - 0.45 * sstep(0.8, 1, u)); o[0] = p[0] + (n1[0] * Math.cos(an) + n2[0] * Math.sin(an)) * r; o[1] = p[1] + (n1[1] * Math.cos(an) + n2[1] * Math.sin(an)) * r; o[2] = p[2] + (n1[2] * Math.cos(an) + n2[2] * Math.sin(an)) * r; },
         () => [0, 1, 0.5]);
       I('thread', ME.thread, Rid, [0, 0, 0], { al: 0.99 * cl(Th.k * 1.5), outline: false, glow: 0.6 + 0.6 * cl(Th.k), wear: 0.5 }); }
-    BX.R = R; BX.sp = sp; BX.vp = vp; BX.beads = beads; BX.thr = thr;
+    // the crimson thread: from the companion's bead to the pet, slack and sagging, drawn taut (and glowing) as it hauls through the crossing
+    let lnk = null; const Lk = P.petLink, B0 = beads[COMP];
+    if (Lk && Lk.p && (Lk.k || 0) > 0.01 && B0 && B0.r > 0.02 && ME.link) { const a = vadd(B0.c, [0, 0, -B0.r * 0.7]), b = Lk.p, dl = vsub(b, a), L = vlen(dl) || 1, taut = cl(Lk.taut || 0), sag = (1 - taut) * Math.min(1.6, 0.18 * L + 0.3), wob = (1 - taut) * 0.06 * R.ca, hum = taut * 0.04 * R.ca;
+      lnk = { a, b }; const T2 = vnrm(dl), n1 = vnrm(vlen(vcross(T2, [0, 0, 1])) > 1e-3 ? vcross(T2, [0, 0, 1]) : [1, 0, 0]), n2 = vcross(n1, T2);
+      gridSet(ME.link, (u, v, o) => { const p = vlerp(a, b, u), s0 = Math.sin(PI * u); p[2] = Math.max(0.1, p[2] - sag * s0); const w2 = wob * Math.sin(u * 9 - t * 2.4) * s0 + hum * Math.sin(u * 23 + t * 47) * s0; p[0] += n1[0] * w2; p[1] += n1[1] * w2;
+          const an = v * TAU, r = (0.045 + 0.03 * taut) * (1 - 0.3 * u); o[0] = p[0] + (n1[0] * Math.cos(an) + n2[0] * Math.sin(an)) * r; o[1] = p[1] + (n1[1] * Math.cos(an) + n2[1] * Math.sin(an)) * r; o[2] = p[2] + (n1[2] * Math.cos(an) + n2[2] * Math.sin(an)) * r; },
+        () => [0, 1, 0.5]);
+      I('link', ME.link, Rid, [0, 0, 0], { al: 0.99 * cl(Lk.k), outline: false, glow: 0.35 + 0.9 * taut, wear: 0.5 }); }
+    BX.R = R; BX.sp = sp; BX.vp = vp; BX.beads = beads; BX.thr = thr; BX.lnk = lnk;
     return { list, occ, R, sp, beads, thr }; }
 
   /* ================= drawing: one GPU pass, one drawImage ================= */
@@ -361,8 +405,9 @@ const R13_XOTH_GL = (() => {
     const tube = (pts, rad, col, col2) => { for (let i = 0; i < pts.length - 1; i++) { const a = S(pts[i]), b = S(pts[i + 1]); c.strokeStyle = col; c.lineCap = 'round'; c.lineWidth = Math.max(1, rad[i] * 2 * k); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
       c.strokeStyle = col2; for (let i = 0; i < pts.length - 1; i += 2) { const a = S(pts[i]), b = S(pts[i + 1]); c.lineWidth = Math.max(1, rad[i] * 0.5 * k); c.beginPath(); c.moveTo(a[0], a[1] - rad[i] * k * 0.35); c.lineTo(b[0], b[1] - rad[i] * k * 0.35); c.stroke(); } };
     // the wings behind
-    for (const sg of [-1, 1]) { c.beginPath(); const o = [0, 0, 0]; for (let i = 0; i <= 12; i++) { wingPt(R, sg, i / 12, 0, o); const p = S(o); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); } for (let i = 12; i >= 0; i--) { wingPt(R, sg, i / 12, 1, o); const p = S(o); c.lineTo(p[0], p[1]); } c.closePath();
-      const g = c.createLinearGradient(0, -k * 6, 0, 0); g.addColorStop(0, 'rgba(190,240,255,.35)'); g.addColorStop(1, 'rgba(255,190,230,.25)'); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(255,230,250,.5)'; c.lineWidth = Math.max(1, k * 0.05); c.stroke(); }
+    for (const lobe of [1, 0]) for (const sg of [-1, 1]) { c.beginPath(); const o = [0, 0, 0], F = wingFrame(R, sg, lobe), Fc = { root: F.root.slice(), sd: F.sd.slice(), nw: F.nw.slice(), cd: F.cd.slice() }; for (let i = 0; i <= 12; i++) { wingPt(R, sg, i / 12, 0, o, lobe, Fc); const p = S(o); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); } for (let i = 12; i >= 0; i--) { wingPt(R, sg, i / 12, 1, o, lobe, Fc); const p = S(o); c.lineTo(p[0], p[1]); } c.closePath();
+      const g = c.createLinearGradient(0, -k * 6, 0, 0); g.addColorStop(0, 'rgba(190,240,255,.42)'); g.addColorStop(1, 'rgba(255,190,230,.32)'); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(255,236,250,.65)'; c.lineWidth = Math.max(1, k * 0.05); c.stroke();
+      c.strokeStyle = 'rgba(255,214,240,.35)'; c.lineWidth = Math.max(1, k * 0.025); for (let j = 1; j < 5; j++) { c.beginPath(); for (let i = 0; i <= 8; i++) { wingPt(R, sg, i / 8, j / 5, o, lobe, Fc); const p = S(o); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); } c.stroke(); } }
     // the tentacles behind the pearl, the pearl, the ones in front
     const order = Q.sp.map((S2, i) => [S2.D.A[1], i]).sort((a, b) => a[0] - b[0]).map(e => e[1]);
     const draws = i => { const S2 = Q.sp[i]; tube(S2.pts, S2.rad, '#1E5A5A', 'rgba(255,170,200,.5)'); const b = S(spAt(S2, 0.4).p), big = i === COMP, rb = (big ? 0.66 : 0.3) * k; c.fillStyle = hexA(PAL.HONEY, 0.8); c.beginPath(); c.arc(b[0], b[1] + k * (big ? 1.1 : 0.7), rb, 0, TAU); c.fill(); };
@@ -370,8 +415,13 @@ const R13_XOTH_GL = (() => {
     const cc = S(R.C), r = RP * k, g = c.createRadialGradient(cc[0] - r * 0.35, cc[1] - r * 0.4, r * 0.05, cc[0], cc[1], r); g.addColorStop(0, '#5A5068'); g.addColorStop(0.35, '#1A1420'); g.addColorStop(1, '#06040A'); c.fillStyle = g; c.beginPath(); c.arc(cc[0], cc[1], r, 0, TAU); c.fill();
     c.strokeStyle = hexA('#EDE6F4', 0.8); c.lineWidth = Math.max(1, k * 0.06); c.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU * 2.2 - t * 0.4, rr = r * 0.62 * i / 40; const x = cc[0] + Math.cos(a) * rr, y = cc[1] + r * 0.12 + Math.sin(a) * rr * 0.9; if (i) c.lineTo(x, y); else c.moveTo(x, y); } c.stroke();
     if ((P.eye || 0) > 0.05) { const e = P.eye; c.fillStyle = hexA('#FFC870', e); c.beginPath(); c.arc(cc[0], cc[1] + r * 0.12, r * 0.32 * e, 0, TAU); c.fill(); c.fillStyle = '#05030A'; c.beginPath(); c.arc(cc[0], cc[1] + r * 0.12, r * 0.13 * e, 0, TAU); c.fill(); }
-    for (let kq = 0; kq < 4; kq++) { const ak = (P.ribYaw || 0) + PI / 4 + kq * PI / 2, op = (P.ribOpen && P.ribOpen[kq]) || 0; c.strokeStyle = '#3E8F5A'; c.lineWidth = Math.max(2, k * 0.35); c.lineCap = 'round'; c.beginPath(); for (let j = 0; j <= 10; j++) { const cv2 = ribCurve(op, R.C, j / 10), p = S([Math.cos(ak) * cv2[0], Math.sin(ak) * cv2[0], cv2[1]]); if (j) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); } c.stroke(); }
+    for (let kq = 0; kq < 4; kq++) { const ak = (P.ribYaw || 0) + PI / 4 + kq * PI / 2, op = (P.ribOpen && P.ribOpen[kq]) || 0, rz = cl(P.ribRaise || 0); c.lineCap = 'round'; const pts = []; for (let j = 0; j <= 10; j++) { const cv2 = ribCurve(op, R.C, j / 10, rz); pts.push(S([R.C[0] + Math.cos(ak) * cv2[0], R.C[1] + Math.sin(ak) * cv2[0], cv2[1]])); }
+      for (const [col, w] of [['#1E5A30', 0.42], ['#3E8F5A', 0.3], ['rgba(160,230,140,.7)', 0.08]]) { c.strokeStyle = col; c.lineWidth = Math.max(1, k * w); c.beginPath(); pts.forEach((p, j) => (j ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke(); }
+      c.fillStyle = '#2A4A1A'; for (let j = 2; j < 10; j += 2) { const p = pts[j], q = pts[j + 1], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l; c.beginPath(); c.moveTo(p[0] + nx * k * 0.15, p[1] + ny * k * 0.15); c.lineTo(p[0] + nx * k * 0.45 + dx * 0.3, p[1] + ny * k * 0.45 + dy * 0.3); c.lineTo(p[0] + nx * k * 0.15 + dx * 0.4, p[1] + ny * k * 0.15 + dy * 0.4); c.fill(); } }
     for (const i of order) if (TENT[i].A[1] >= 0) draws(i);
+    // the crimson thread to the pet
+    const Lk = P.petLink; if (Lk && Lk.p && (Lk.k || 0) > 0.01) { const sp0 = Q.sp[COMP], A = spAt(sp0, 0.4), a = S(vadd(A.p, [0, 0, -1.4])), b2 = S(Lk.p), taut = cl(Lk.taut || 0), mx = (a[0] + b2[0]) / 2, my = (a[1] + b2[1]) / 2 + (1 - taut) * k * Math.min(1.6, 0.25 * Math.hypot(b2[0] - a[0], b2[1] - a[1]) / k + 0.3) * ZK;
+      c.strokeStyle = hexA(PAL.THREAD, 0.9 * cl(Lk.k)); c.lineWidth = Math.max(1.5, k * (0.08 + 0.05 * taut)); c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo(mx, my, b2[0], b2[1]); c.stroke(); }
     c.restore(); return true; }
 
   /* ================= its light on the FGFX painter (world canvas coordinates, through the view's roll): 'floor' the shadows and
@@ -386,7 +436,14 @@ const R13_XOTH_GL = (() => {
     if ((P.crack || 0) > 0.05) { const cc = S(R.C); Q.glow(cc[0], cc[1], RP * k * 1.9, PAL.HONEY, 0.22 * P.crack * live); }
     if (R.beat > 0.05) { const cc = S(R.C); Q.ring(cc[0], cc[1], RP * k * (1.1 + 1.4 * (1 - R.beat)), '#FFD0E4', 0.35 * R.beat * live, k * 0.12); }
     if (BX.thr && (P.thread && P.thread.k > 0.05)) { const a = S(BX.thr.a), b2 = S(BX.thr.b), e2 = S(BX.thr.e), kk = cl(P.thread.k); Q.rbeam(a[0], a[1], b2[0], b2[1], k * 0.38, PAL.THREAD, 0.55 * kk * live, 0, 1); Q.rbeam(b2[0], b2[1], e2[0], e2[1], k * 0.3, PAL.THREAD, 0.4 * kk * live, 0, 1); }
-    for (const b of A.beads) { if (b.r < 0.03) continue; const p = S(b.c); Q.glow(p[0], p[1], b.r * k * (b.big ? 3.2 : 2.4), PAL.HONEY, (b.big ? 0.32 + 0.3 * (P.comp || 0) : 0.16 + 0.2 * R.beat) * live); if (!lf) Q.star(p[0] - b.r * k * 0.35, p[1] - b.r * k * 0.4, k * (b.big ? 0.3 : 0.16), 0.7 * live, '#FFF8E0'); }
+    A.beads.forEach((b, i) => { if (b.r < 0.03) return; const p = S(b.c); Q.glow(p[0], p[1], b.r * k * (b.big ? 3.2 : 2.4), PAL.HONEY, (b.big ? 0.32 + 0.3 * (P.comp || 0) : 0.16 + 0.2 * R.beat) * live); if (!lf) Q.star(p[0] - b.r * k * 0.35, p[1] - b.r * k * 0.4, k * (b.big ? 0.3 : 0.16), 0.7 * live, '#FFF8E0');
+      // (R13 XO3) its amber drop: gathering under the bead, falling to the petals, a little splash of gold
+      if (cm) return; const u = (t * (b.big ? 0.22 : 0.31) + i * 0.29 + 0.1) % 1, bot = vadd(b.c, [0, 0, -b.r * 0.95]);
+      if (u < 0.55) { const g2 = sstep(0, 0.55, u), q = S(vadd(bot, [0, 0, -0.06 * g2])); Q.glow(q[0], q[1], k * (0.05 + 0.08 * g2), PAL.HONEY, 0.75 * live); Q.star(q[0], q[1] - k * 0.02, k * 0.05 * g2, 0.8 * live, '#FFF4D0'); }
+      else if (u < 0.8) { const f = (u - 0.55) / 0.25, z = bot[2] * (1 - f * f), q = S([bot[0], bot[1], z]), q0 = S([bot[0], bot[1], Math.min(bot[2], z + 0.35 * f)]); Q.rbeam(q0[0], q0[1], q[0], q[1], k * 0.07, PAL.HONEY, 0.7 * live, 0, 1); Q.glow(q[0], q[1], k * 0.13, PAL.HONEY_HI, 0.8 * live); }
+      else { const f = (u - 0.8) / 0.2, q = S([bot[0], bot[1], 0]); Q.ring(q[0], q[1], k * (0.1 + 0.45 * f), PAL.HONEY_HI, 0.6 * (1 - f) * live, k * 0.05, GY); if (!lf) for (let j = 0; j < 3; j++) { const aa = j * 2.1 + i, qq = S([bot[0] + Math.cos(aa) * 0.3 * f, bot[1] + Math.sin(aa) * 0.3 * f, Math.sin(PI * f) * 0.25]); Q.star(qq[0], qq[1], k * 0.06, 0.7 * (1 - f) * live, '#FFE8B0'); } } });
+    // the crimson thread to the pet: its glow, brighter as it draws taut
+    if (BX.lnk && P.petLink && (P.petLink.k || 0) > 0.05) { const a = S(BX.lnk.a), b2 = S(BX.lnk.b), tt = cl(P.petLink.taut || 0); Q.rbeam(a[0], a[1], b2[0], b2[1], k * (0.12 + 0.3 * tt), PAL.THREAD, (0.12 + 0.45 * tt) * cl(P.petLink.k) * live, 0, 1); }
     // pollen drifting through the sun over the flower
     if (!cm) for (let i = 0; i < (lf ? 6 : 16); i++) { const h1 = hh(i, 3), h2 = hh(i, 7), u = (t * (0.05 + 0.04 * h1) + h2) % 1, a = h1 * TAU + t * 0.1, rr = 1.5 + 5.5 * h2, p = S([Math.cos(a) * rr, Math.sin(a) * rr / GY, 0.6 + u * 5.5]); Q.star(p[0], p[1], k * (0.1 + 0.08 * h1), 0.55 * Math.sin(PI * u) * live, i % 3 ? '#FFF2C8' : '#FFD0E8'); } }
 
