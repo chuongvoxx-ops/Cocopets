@@ -84,7 +84,7 @@ const PISCES_BOSS = (() => {
     A = A || {}; VIEW.X = X; const g = X.g, me = X.me;
     if (W0.__PB_SKIP === 1) { X.banner('THE GLACIAL SOVEREIGN', 'Skipped (test)', COL.ice, 1.5, true); X.after(1.0, () => { try { X.winStage(); } catch (e) {} }); return null; }
     if (typeof LEVI_MOVES === 'undefined') return null;
-    const cx = A.cx != null ? A.cx : me.x, cy = A.cy != null ? A.cy : me.y - 8, R = A.r || 10.5;
+    const cx = A.cx != null ? A.cx : A.x != null ? A.x : me.x, cy = A.cy != null ? A.cy : A.y != null ? A.y : me.y - 8, R = A.r || 10.5;
     const hp = TUNE.hp, sx0 = cx, sy0 = cy - 1.2;
     const m = { type: 'boss', boss: 'leviathan', fiend: 'leviathan', pbBoss: true, bk: { id: 'leviathan', name: 'Leviathan', title: 'The Glacial Sovereign', ai: 'leviathan', spd: 1 }, mini: false, lesser: false, bname: 'Leviathan',
       x: sx0, y: sy0, r: TUNE.bodyR, hp, maxhp: hp, spd: 1, dmg: TUNE.dmg, xp: 520, color: '#14284A', glow: COL.ice, aggro: true, act: 'enter', actT: 0, phase: 1, cd: 9, z: 0, t: 0, flash: 0, burn: 0, burnD: 0, venom: 0, venomT: 0,
@@ -661,6 +661,6 @@ const PISCES_BOSS = (() => {
       for (const k of ['surge', 'vortex', 'lament', 'prison', 'exodus']) if (litAt(k, x, y)) return true;
       if (S.mv && MOVES[S.mv.kind].lit(S.mv, x, y)) return true; return false; },
   };
-  return { begin, update, stop, active, attach, warm, floor: () => null, drawGround() {}, drawOver() {}, cam, goal, objectives, hideHud, onBossDeath, TUNE, test };
+  return { begin, update, stop, active, attach, warm, preload: () => { try { warm(); } catch (e) {} }, floor: () => null, drawGround() {}, drawOver() {}, cam, goal, objectives, hideHud, onBossDeath, TUNE, test };
 })();
 if (typeof self !== 'undefined') self.PISCES_BOSS = PISCES_BOSS;

@@ -55,11 +55,11 @@ const fs = require('fs');
     prison: { hold: () => P0, tell: 0.8, live: 1.2, rest: 1.2 },
     lament: { hold: async () => { const s = await ST(); return [s.a.x + 2.5, s.a.y + 1.5]; }, tell: 1.0, live: 1.6, rest: 1.4 },
     sweep: { hold: async () => null, tell: 1.2, live: 2.0, rest: 2.4 },
-    breach: { hold: () => null, tell: 1.6, live: 1.6, rest: 2.0 },
+    breach: { hold: () => null, tell: 1.6, live: 1.6, rest: 2.8 },
     hail: { hold: () => P0, tell: 0.9, live: 1.6, rest: 2.0 },
-    wall: { hold: () => null, tell: 0.9, live: 3.5, rest: 4.0 },
-    song: { hold: () => null, tell: 0.9, live: 2.5, rest: 2.6 },
-    exodus: { hold: () => null, tell: 0.8, live: 3.2, rest: 3.6 },
+    wall: { hold: () => null, tell: 0.9, live: 3.5, rest: 4.8 },
+    song: { hold: () => null, tell: 0.9, live: 2.5, rest: 4.4 },
+    exodus: { hold: () => null, tell: 0.8, live: 3.2, rest: 4.4 },
   };
   res.moves = {};
   for (const k of ['surge', 'vortex', 'prison', 'lament', 'hail', 'sweep', 'breach', 'wall', 'song', 'exodus']) { if (SKIP.includes('moves')) break;
