@@ -16,6 +16,7 @@ const SHAPE_V588 = { hash: 195673994, walk: 475 };   // (v588: measured on the b
   page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
   page.on('console', m => { if ((m.type() === 'warning' || m.type() === 'error') && /Cthulhu|arena|shader|GLM/i.test(m.text())) errors.push(m.type() + ': ' + m.text().slice(0, 600)); });
   const CTHU2D = !!process.env.CTHU2D;   // (perf: his model in 2D, so the arena's own cost is not drowned by the software rasteriser drawing him)
+  if (process.env.FXGL) await page.addInitScript(() => { window.__NG_GL = 1; });   // (also Cthulhu's attacks on the GPU painter, for combined shots)
   await page.addInitScript(c2 => { window.__R13_GL = 1; window.__R13_NOBUDGET = 1; if (c2) { window.__CTHU_GL = 0; window.__R13_CTHU_GL = 0; } else { window.__CTHU_GL = 1; window.__CTHU_GLHQ = 1; } }, CTHU2D);
   await page.route(/googleapis|gstatic|accounts\.google/, r => r.abort());
   await page.goto('file://' + process.env.HTML); await page.waitForFunction(() => window.__pp && window.R13_CTHU, null, { timeout: 240000 });
