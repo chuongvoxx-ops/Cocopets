@@ -26,7 +26,7 @@ const PET_SEEDS_FN = `(() => {
 module.exports = { launch, ROOT, PET_SEEDS_FN, path };
 /* a household of the three example pets (white lead), the armour test turned on, each wearing one design */
 const SETUP_FN = `(async (seeds) => {
-  const P = window.__pp; P.quickStart('Bot'); const st = P.st;
+  const P = window.__pp; P.quickStart('Bot'); const st = P.st; st.lv10Eggs = 1; st.lv10Owed = 0; st.welcome = 0; st.freeTen = 0;
   const mk = (sd, name) => { const R = P.mulberry32(sd * 7919 + 13), g = P.summonGenome(6, R), line = P.evolveLine(g.form, 7, R); return { g, line, name }; };
   const W = mk(seeds.white, 'Snow'), Gr = mk(seeds.green, 'Fern'), V = mk(seeds.violet, 'Viola');
   st.forms = W.line; st.stage = 7; st.rarity = P.rarityOf(W.line[0]); st.name = 'Snow'; st.dna = W.g.dna; st.dlv = 30;
@@ -36,6 +36,7 @@ const SETUP_FN = `(async (seeds) => {
   const id = d => st.arms.find(a => a.d === d).u;
   A.equip(st, id('armour_aegis')); A.equip(st.others[0], id('armour_seraph')); A.equip(st.others[1], id('armour_astraea'));
   await new Promise(res => A.ATLAS.onReady(res));
+  await new Promise(res => setTimeout(res, 300)); const gw = document.getElementById('giftWrap'); if (gw) gw.hidden = true;   // (the welcome gift, not part of these tests)
   return { r, arms: st.arms.length, worn: [st, ...st.others].map(p => p.acc.armour) };
 })`;
 module.exports.SETUP_FN = SETUP_FN;
