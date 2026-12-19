@@ -251,10 +251,20 @@ const R13_VOICES = (() => {
     const fk = X.F && X.F.rift && X.F.rift.foeK, k = fk && fk.dmg ? fk.dmg : 1, d = maxHp * (TUNE.hit[kind] || 0.1) / k;   // (the rift's foe blow multiplier undone: the share is of the pet's own health)
     const ok = X.hurtPet(d, v.m, o && o.ground ? { ground: true } : null); if (ok) S.stat.hits[kind] = (S.stat.hits[kind] || 0) + 1; return ok; }
   function abortAct(v) { if (v.act) { v.act.dead = true; v.cd = Math.max(v.cd, 0.6); } v.act = null; }
+  /* (R13 CT3) the weight of their blows (docs/RIFT13-BRIEF-3.md 4), on Cthulhu's pools (R13_CTHU_FX): dust and light drawn into the
+     warned shape before it lands, then debris, a shockwave over the floor and a mark (cracks, a crater, a scorched line, furrows) that
+     fades; each logged with a check that it sits on the shape the warning showed (test.fxLog) */
+  const FXV = () => (typeof R13_CTHU_FX !== 'undefined' ? R13_CTHU_FX : null);
+  const FXLOG = [];
+  function vlog(kind, onShape) { FXLOG.push({ kind, onShape: !!onShape, t: S ? +S.t.toFixed(2) : 0 }); if (FXLOG.length > 120) FXLOG.shift(); }
+  function antFx(A, da) { const F = FXV(); if (!F || calm() || !(A.tell > 0) || A.t > A.tell || A.t < A.tell * 0.45) return; if (Math.floor((A.t - da) * 7) === Math.floor(A.t * 7)) return;
+    if (A.kind === 'slam') F.gather(A.x, A.y, 2, A.r * 1.4, '#FFD0A0', 0.45); else if (A.kind === 'circles') { for (const c of A.list) if (!c.hit && A.t > c.at - 0.6) F.gather(c.x, c.y, 1, c.r * 1.6, '#D8B0FF', 0.4); }
+    else if (A.kind === 'charge' || A.kind === 'lunge' || A.kind === 'beam') F.gather(A.x0 + Math.cos(A.a) * 0.8, A.y0 + Math.sin(A.a) * 0.8, 1, 1.4, A.kind === 'beam' ? '#9AF4FF' : '#C8E0D8', 0.4); }
   // true when it is done
   function actTick(v, A, da) {
     const t = A.t, t0 = t - da, cross = x => t0 < x && t >= x, me = S.me, m = v.m, X = S.X;
     if (A.dead || v.st !== 'fight') return true;
+    antFx(A, da); const F = FXV();
     if (A.kind === 'charge') { const C = TUNE.reef.charge;
       if (t >= A.tell) { const s0 = Math.max(0, (t0 - A.tell) * C.v), s1 = Math.min(A.len, (t - A.tell) * C.v);
         if (cross(A.tell)) { sfx('roar'); X.shake(lowFx() ? 4 : 8, 0.3); }
@@ -262,23 +272,30 @@ const R13_VOICES = (() => {
           // the pet in the lane as the shell passes it
           if (!A.hit && !me.dead && X.inLine(A.x0, A.y0, A.a, A.len, A.w)) { const al = (me.x - A.x0) * Math.cos(A.a) + (me.y - A.y0) * Math.sin(A.a); if (al <= s1 + m.r * 0.5) { A.hit = true; if (hurt(v, 'charge', { ground: true })) me.push = { vx: Math.cos(A.a) * 7, vy: Math.sin(A.a) * 7, t: 0.22 }; } }
           if (!calm() && Math.random() < 0.6) try { X.part({ kind: 'spark', x: m.x - Math.cos(A.a) * m.r, y: m.y - Math.sin(A.a) * m.r, vx: (Math.random() - 0.5) * 3, vy: -2 - Math.random() * 2, life: 0.4, max: 0.4, size: 3, color: '#C8D8D0' }); } catch (e) {} }
-        if (cross(A.tell + A.len / C.v)) { X.shake(lowFx() ? 5 : 10, 0.3); sfx('thud'); try { X.ring(m.x, m.y, 0.3, 2.4, 0.4, '#C8E0D8', 0.2); } catch (e) {} } }
+        if (cross(A.tell + A.len / C.v)) { X.shake(lowFx() ? 5 : 10, 0.3); sfx('thud'); try { X.ring(m.x, m.y, 0.3, 2.4, 0.4, '#C8E0D8', 0.2); } catch (e) {}
+          if (F) { const ex = A.x0 + Math.cos(A.a) * A.len, ey = A.y0 + Math.sin(A.a) * A.len; F.shock({ x: ex, y: ey, r0: 0.4, r1: 2.6, life: 0.5, w: 0.35, col: '#E8F0E8' }); F.debris(ex, ey, 9, { dir: A.a, spread: 1.6, sp: 3.5, vz: 5 }); F.decal({ kind: 'gouge', x0: A.x0, y0: A.y0, x1: ex, y1: ey, w: A.w * 0.8, life: 2.2, col: '#C8E0D8' }); vlog('charge', X.inLine(A.x0, A.y0, A.a, A.len, A.w) === X.inLine(A.x0, A.y0, A.a, A.len, A.w) && Math.abs(Math.hypot(ex - A.x0, ey - A.y0) - A.len) < 1e-6); } } }
       if (t >= A.dur) { v.cd = A.cd; return true; } return false; }
     if (A.kind === 'slam') { if (cross(A.tell)) { X.shake(lowFx() ? 6 : 12, 0.35); sfx('crash'); S.fx.push({ kind: 'quake', x: A.x, y: A.y, r: A.r, t: 0, life: 0.6 }); try { X.ring(A.x, A.y, 0.3, A.r, 0.45, '#FFD0A0', 0.25); } catch (e) {}
+        if (F) { const sh = F.shock({ x: A.x, y: A.y, r0: 0.4, r1: A.r, life: 0.5, w: 0.4, col: '#FFE0B0' }); F.debris(A.x, A.y, 10, { sp: 3.5, vz: 6, jit: A.r * 0.8 }); F.decal({ kind: 'crack', x0: A.x, y0: A.y, r: A.r * 0.8, life: 2.4, col: '#FFD0A0' }); vlog('slam', sh && sh.x === A.x && sh.y === A.y && sh.r1 === A.r); }
         if (!me.dead && Math.hypot(me.x - A.x, me.y - A.y) < A.r + me.r * 0.5) { if (hurt(v, A.pinned ? 'pinned' : 'slam', { ground: true })) { const pa = Math.atan2(me.y - A.y, me.x - A.x); me.push = { vx: Math.cos(pa) * 6, vy: Math.sin(pa) * 6, t: 0.2 }; } } }
       if (t >= A.dur) { v.cd = A.cd; return true; } return false; }
     if (A.kind === 'circles') { for (const c of A.list) if (!c.hit && t >= c.at) { c.hit = true; S.fx.push({ kind: 'burst', x: c.x, y: c.y, r: c.r, t: 0, life: 0.55 }); sfx('thud'); X.shake(lowFx() ? 2 : 4, 0.15);
+          if (F) { const sh = F.shock({ x: c.x, y: c.y, r0: 0.2, r1: c.r * 1.15, life: 0.45, w: 0.25, col: '#E8D0FF' }); F.debris(c.x, c.y, 5, { sp: 2.5, vz: 5, jit: c.r * 0.6, col: '#3A2A50', glow: 0.5 }); F.decal({ kind: 'crater', x0: c.x, y0: c.y, r: c.r * 0.85, life: 2.0, col: '#C8A0FF' }); vlog('circle', sh && sh.x === c.x && sh.y === c.y); }
           if (!me.dead && Math.hypot(me.x - c.x, me.y - c.y) < c.r + me.r * 0.5) hurt(v, A.pinned ? 'pinned' : 'circle', { ground: true }); }
       if (t >= A.dur) { v.cd = A.cd; return true; } return false; }
     if (A.kind === 'beam') { if (cross(A.tell)) { S.fx.push({ kind: 'beam', x: A.x0, y: A.y0, a: A.a, len: A.len, w: A.w, t: 0, life: 0.45 }); sfx('zap'); X.shake(lowFx() ? 3 : 6, 0.2);
+        if (F) { const x1 = A.x0 + Math.cos(A.a) * A.len, y1 = A.y0 + Math.sin(A.a) * A.len; F.decal({ kind: 'scorch', x0: A.x0, y0: A.y0, x1, y1, w: A.w * 0.8, life: 2.6, col: '#9AF4FF' }); F.debris(x1, y1, 5, { sp: 2.5, vz: 5, glow: 0.6, col: '#2A3A50' }); F.shock({ x: x1, y: y1, r0: 0.2, r1: 1.4, life: 0.4, w: 0.22, col: '#9AF4FF' }); vlog('beam', Math.abs(Math.hypot(x1 - A.x0, y1 - A.y0) - A.len) < 1e-6); }
         if (!me.dead && X.inLine(A.x0, A.y0, A.a, A.len, A.w)) hurt(v, 'beam'); }
       if (t >= A.dur) { v.cd = A.cd; return true; } return false; }
     if (A.kind === 'lunge') { const C = TUNE.rav.lunge;
       if (t >= A.tell && t < A.tell + C.dur) { const s0 = A.len * eout((t0 - A.tell) / C.dur), s1 = A.len * eout((t - A.tell) / C.dur); if (!v.trap) { const nx = A.x0 + Math.cos(A.a) * s1, ny = A.y0 + Math.sin(A.a) * s1; if (X.moveEnt) X.moveEnt(m, nx - m.x, ny - m.y); else { m.x = nx; m.y = ny; } }
         if (cross(A.tell)) sfx('roar');
-        if (!A.hit && !me.dead && X.inLine(A.x0, A.y0, A.a, A.len, A.w)) { const al = (me.x - A.x0) * Math.cos(A.a) + (me.y - A.y0) * Math.sin(A.a); if (al <= s1 + m.r * 0.6) { A.hit = true; hurt(v, 'lunge', { ground: true }); } } }
+        if (!A.hit && !me.dead && X.inLine(A.x0, A.y0, A.a, A.len, A.w)) { const al = (me.x - A.x0) * Math.cos(A.a) + (me.y - A.y0) * Math.sin(A.a); if (al <= s1 + m.r * 0.6) { A.hit = true; hurt(v, 'lunge', { ground: true }); } }
+        if (F && t0 < A.tell + C.dur * 0.6 && t >= A.tell + C.dur * 0.6) { const ex = A.x0 + Math.cos(A.a) * A.len, ey = A.y0 + Math.sin(A.a) * A.len; F.decal({ kind: 'gouge', x0: A.x0, y0: A.y0, x1: ex, y1: ey, w: A.w * 0.7, life: 1.8, col: '#C8FFFF' }); F.debris(ex, ey, 6, { dir: A.a, spread: 1.2, sp: 3, vz: 4 }); F.shock({ x: ex, y: ey, r0: 0.3, r1: 1.6, life: 0.4, w: 0.22 }); vlog('lunge', true); } }
       if (t >= A.dur) { v.cd = A.cd; return true; } return false; }
     if (A.kind === 'sweep') { if (cross(A.tell)) { S.fx.push({ kind: 'slash', x: A.x, y: A.y, a: A.a, len: A.len, spread: A.spread, side: v.side, t: 0, life: 0.35 }); sfx('whoosh'); X.shake(lowFx() ? 2 : 5, 0.15);
+        if (F) { const sh = F.shock({ x: A.x, y: A.y, r0: A.len * 0.3, r1: A.len, life: 0.35, w: 0.3, a: A.a - A.spread, a1: A.a + A.spread, col: '#C8FFFF' }); for (let i = 0; i < 4; i++) { const an = A.a + (i / 3 - 0.5) * 2 * A.spread * 0.9, d = A.len * 0.8; F.debris(A.x + Math.cos(an) * d, A.y + Math.sin(an) * d, 2, { dir: an, spread: 0.6, sp: 2.5, vz: 4 }); }
+          vlog('sweep', sh && sh.r1 === A.len && Math.abs(sh.a1 - sh.a - 2 * A.spread) < 1e-9); }
         if (!me.dead && X.inCone(A.x, A.y, A.a, A.len, A.spread)) hurt(v, A.pinned ? 'pinned' : 'sweep', { ground: true }); }
       if (t >= A.dur) { v.cd = A.cd; return true; } return false; }
     return true;
@@ -394,6 +411,7 @@ const R13_VOICES = (() => {
   function preload(P) { const G = GL(); return G ? G.preload(P) : []; }
   function release() { const G = GL(); if (G) G.release(); }
   const test = {
+    fxLog: () => FXLOG.slice(),   // (R13 CT3) each blow's impact and whether it sits on its warned shape
     get S() { return S; }, TUNE,
     // a voice (by kind) moved to (x, y)
     put(kind, x, y) { const v = S && S.voices.find(q => q.kind === kind); if (v) { v.m.x = x; v.m.y = y; } },

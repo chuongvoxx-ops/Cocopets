@@ -44,7 +44,7 @@
    Excalibur, the false victory, the timers. Completed doors and the die are kept (the hall's run record).
    Test hooks: R13_CTHU.test. window.__R13_CTHU_GL = 0 forces the 2D pictures. */
 const R13_CTHU = (() => {
-  const TAU = Math.PI * 2, PI = Math.PI;
+  const TAU = Math.PI * 2, PI = Math.PI, ZK = 0.695;
   const cl = (u, a, b) => (u < (a == null ? 0 : a) ? (a == null ? 0 : a) : u > (b == null ? 1 : b) ? (b == null ? 1 : b) : u), lerp = (a, b, u) => a + (b - a) * u;
   const sstep = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, eout = u => 1 - Math.pow(1 - cl(u), 3), eio = u => { u = cl(u); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
   const angW = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -67,7 +67,7 @@ const R13_CTHU = (() => {
     bars: 300, barMon: 0.8,          // his health in bars; a bar is this share of an average Fear monster's health (the rift's own measure)
     cut: { p2: 240, p3: 180, p4: 150, stag: 120, p6: 90, p7: 30, p8: 3, fv: 90, p9: 15 },
     doom: 40, stagger: 6, cast: 30, minions: 300, souls: 250, counter: 30, stun: 5, eot: 13, intro: 4.2, death: 4.6,
-    dmg: { claw: 0.25, judg: 0.2, tide: 0.225, call: 0.25, cross: 0.225, mosaic: 0.2 },
+    dmg: { claw: 0.25, judg: 0.2, tide: 0.225, call: 0.25, cross: 0.225, mosaic: 0.2, orb: 0.1, laser: 0.14 },   // (R13 CT3: an abyssal orb, a death ray's touch (its i-frames between))
     idle: [null, 2.2, 2.0, 2.6, 2.6, 1.8, 1.8, 1.5, 1.5, 1.8],
     tellK: [null, 1.0, 0.95, 0.95, 1.0, 0.92, 0.9, 0.86, 0.86, 0.86],
     speed: 3.0, react: 0.3, margin: 0.45,   // the route check: a conservative pet speed (tiles/s; the pet walks 4.3), a reaction time, a safety margin
@@ -304,7 +304,9 @@ const R13_CTHU = (() => {
       chill: 0, freeze: 0, stun: 0, kbx: 0, kby: 0, atkCd: 0, mv: 2, hitSq: 0, ph: 0, wob: 0, face: 1, step: 0, flank: 0, still: true, landed: true, noTouch: true, foeK: 1 };
     S = { X, H, self, mod: self && self.mod, g, me, m, C, barHP, monHp, monDmg, phase: 1, form: 1, mode: 'intro', t: 0, ft: 0, bt: 0, introT: 0, deadT: 0, acts: [], pick: 0, idleT: 1.6, cine: true, lastG: null, fx: [], objs: [],
       pose: { name: 'idle', t: 0, u: 0, aim: PI / 2, glow: 0.4 }, doom: null, voices: null, stag: null, trans: null, dw: null, exc: null, fv: null, eot: null, p4set: null, lock: false, recorded: false, scene: null, grid: null,
-      stat: { hits: {}, dmgIn: {}, phaseAt: {}, routes: { checked: 0, ok: 0, retried: 0, dropped: 0, fail: 0 }, combos: [], souls: 0, dispersed: 0, wipe: [], fvCount: 0, excCount: 0, counter: null, lastHit: null } };
+      stat: { hits: {}, dmgIn: {}, phaseAt: {}, routes: { checked: 0, ok: 0, retried: 0, dropped: 0, fail: 0 }, combos: [], souls: 0, dispersed: 0, wipe: [], fvCount: 0, excCount: 0, counter: null, lastHit: null,
+        orb: { casts: 0, patterns: [], tries: 0, thinned: 0, skipped: 0, hits: 0 }, laser: { casts: 0, kinds: [], tries: 0, skipped: 0, combos: 0, shattered: 0 } },
+      orbW: null, las: null, specCd: 2, lastSpec: null, orbLast: null, lasLast: null, ilog: [], ipend: [], fg: null, props: [], drawn: {} };
     // his health never passes the current threshold in one blow (each phase's transition is always reached in turn): a floor per state
     // (a blow takes him down to the floor at most; with the floor above him, or while he cannot be hurt, nothing changes; S.setHP is the
     // fight's own hand: the counter-slash, the false victory, his death)
@@ -317,6 +319,8 @@ const R13_CTHU = (() => {
     { const sp = 0.8, n = Math.ceil(C.r * 2 / sp) + 1, idx = new Int32Array(n * n).fill(-1), pts = [];
       for (let iy = 0; iy < n; iy++) for (let ix = 0; ix < n; ix++) { const x = -C.r + ix * sp, y = -C.r + iy * sp, d = Math.hypot(x, y); if (d < C.r - 0.8 && !(y < -C.r + 3.2 && Math.abs(x) < 3)) { idx[iy * n + ix] = pts.length; pts.push({ x: C.x + x, y: C.y + y, ix, iy }); } }
       S.grid = { s: sp, n, idx, pts }; }
+    // (R13 CT3) the fine grid of the time-stepped route check, the drowned obelisks round the rim, the pools emptied
+    { const F = FXM(); if (F) { S.fg = F.grid(C, 0.5, (x, y) => y < -C.r + 3.2 && Math.abs(x) < 3); S.props = F.propsFor(C); F.reset(); } }
     hook(S.mod);
     g.cineT = Math.max(g.cineT || 0, 0.1); sfx(X, 'hum'); try { X.shake(calm() ? 0 : 4, 1.0); } catch (e) {}
     try { const ST = X.ST && X.ST(); if (ST && ST.hp) { me.hp = Math.max(me.hp, ST.hp); } } catch (e) {}
@@ -386,6 +390,7 @@ const R13_CTHU = (() => {
     else if (S.mode === 'scene') sceneTick(dt);
     if (!S || S.mode === 'over') return;
     for (let i = S.fx.length - 1; i >= 0; i--) { const f = S.fx[i]; f.t += dt; if (f.t >= f.life) S.fx.splice(i, 1); }
+    { const F = FXM(); if (F) F.tick(dt); } ipTick();
     S.pose.t += dt; S.m.r = [0, 2.0, 2.6, 3.2][S.form] || 2.0;
     if (S.cine) g.cineT = Math.max(g.cineT || 0, 0.05);
   }
@@ -412,12 +417,15 @@ const R13_CTHU = (() => {
     if (S.fv) fvTick(da);
     if (S.eot) eotTick(da);
     if (!S || S.mode !== 'fight') return;
-    if (me.dead) { if (S.acts.length) abortActs(); S.idleT = Math.max(S.idleT, 1.6); return; }
+    if (me.dead) { if (S.acts.length || S.orbW || S.las) abortActs(); S.idleT = Math.max(S.idleT, 1.6); return; }
     for (let i = S.acts.length - 1; i >= 0; i--) { const A = S.acts[i]; A.t += da; if (actTick(A, da)) S.acts.splice(i, 1); }
-    const excBusy = S.exc && (!S.exc.done || S.exc.stun > 0), busy = S.cine || (S.dw && !S.dw.done) || excBusy || S.trans || (S.fv && !S.fv.done) || S.stag || (S.voices && S.voices.allDead);
+    { const c0 = nowMs(); if (S.orbW) orbTick(da); if (S.las) lasTick(da); costAdd('upd', nowMs() - c0); }
+    const excBusy = S.exc && (!S.exc.done || S.exc.stun > 0), busy = S.cine || (S.dw && !S.dw.done) || excBusy || S.trans || (S.fv && !S.fv.done) || S.stag || (S.voices && S.voices.allDead) || S.orbW || S.las;
     if (!S.acts.length && !S.noAI && !busy) { S.idleT -= da; if (S.idleT <= 0) nextAttack(); }
     // the pose: the major attack's, else the state's
     if (S.acts.length) { const A = S.acts[0]; setPose(POSE[A.kind], cl(A.t / Math.max(0.1, A.dur)), A.aim != null ? A.aim : PI / 2); }
+    else if (S.las) { const L = S.las, f0 = L.gather + L.trace; setPose('cross', L.t < f0 ? 0.6 * L.t / f0 : L.t < f0 + L.fire ? 0.6 + 0.25 * (L.t - f0) / L.fire : 0.85 + 0.15 * cl((L.t - f0 - L.fire) / L.fade), PI / 2); }
+    else if (S.orbW) { const W = S.orbW, e = W.p.emitEnd || W.tele + 1; setPose('call', W.t < W.tele ? 0.62 * W.t / W.tele : 0.62 + 0.38 * cl((W.t - W.tele) / Math.max(0.3, e - W.tele + 0.6)), PI / 2); }
     else if (S.doom && !S.doom.done) setPose('doom', 1 - S.doom.left / TUNE.doom);
     else if (S.eot && !S.eot.done) setPose('endtime', 1 - S.eot.left / TUNE.eot);
     else if (!S.trans && !S.stag && !S.dw && !excBusy && !(S.fv && !S.fv.done)) setPose('idle', 0);
@@ -433,13 +441,13 @@ const R13_CTHU = (() => {
     else if (S.phase === 6 && S.exc && S.exc.done && !S.exc.cine && le(K.p7)) toPhase(7);
     else if (S.phase === 7 && le(K.p8)) toPhase(8);
     else if (S.phase === 8 && S.fv && S.fv.done && le(K.p9)) toPhase(9); }
-  function toPhase(p) { const X = S.X, m = S.m; abortActs(); const from = S.phase; S.phase = p; m.phase = p; S.stat.phaseAt[p] = Math.round(S.ft * 10) / 10; S.idleT = 1.6; S.pick = 0;
+  function toPhase(p) { const X = S.X, m = S.m; abortActs(); const from = S.phase; S.phase = p; m.phase = p; S.stat.phaseAt[p] = Math.round(S.ft * 10) / 10; S.idleT = 1.6; S.pick = 0; S.specCd = 2;
     try { X.flash(still() ? 0.06 : 0.22, '#BFFFF0'); X.shake(calm() ? 0 : 10, 0.5); } catch (e) {} sfx(X, 'hum');
     for (let i = 0; i < 2; i++) try { X.drop(i % 2 ? 'mp' : 'hp', S.C.x + (Math.random() - 0.5) * 4, S.C.y + 2 + Math.random() * 2); } catch (e) {}
     const ro = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][p];
     if (p === 2) say(X, `PHASE II \u00b7 ${PH[2].toUpperCase()}`, 'Three more mechanics: read the floor', COL.tealHi, 2.6);
     else if (p === 3) { S.doom = { left: TUNE.doom, done: false, t: 0 }; say(X, 'DOOM', DOOM_TEXT, COL.doom, 3.4); sfx(X, 'roar'); }
-    else if (p === 4) { if (S.doom && !S.doom.done) { S.doom.done = true; S.doom.cut = true; say(X, 'DOOM IS BROKEN', `PHASE IV \u00b7 ${PH[4].toUpperCase()}`, COL.goldHi, 3.0); } startVoices(); }
+    else if (p === 4) { if (S.doom && !S.doom.done) { S.doom.done = true; S.doom.cut = true; say(X, 'DOOM IS BROKEN', `PHASE IV \u00b7 ${PH[4].toUpperCase()}`, COL.goldHi, 3.0); doomBurst(false); } startVoices(); }
     else if (p === 5) { S.form = 2; say(X, `PHASE V \u00b7 ${PH[5].toUpperCase()}`, 'He grows: two mechanics at once', COL.fissure, 3.0); }
     else if (p === 6) startDrowned();
     else if (p === 7) say(X, `PHASE VII \u00b7 ${PH[7].toUpperCase()}`, 'Up to three mechanics at once', '#FF8AA0', 2.8);
@@ -451,6 +459,8 @@ const R13_CTHU = (() => {
   /* ---- what he does next ---- */
   function rpick(arr, n) { const a = arr.slice(), out = []; while (out.length < n && a.length) out.push(a.splice(Math.floor(Math.random() * a.length), 1)[0]); return out; }
   function nextAttack() { const p = S.phase; let kinds;
+    if (S.specCd <= 0 && S.pick >= (p <= 2 ? 3 : 1) && (ORB_PH[p] || LAS_PH[p]) && specialTurn()) { S.specCd = 2 + (Math.random() < 0.4 ? 1 : 0) - (p >= 7 ? 1 : 0); S.idleT = TUNE.idle[p] || 1.8; return; }
+    S.specCd--;
     if (p === 1) kinds = [['claw', 'judg', 'tide'][S.pick % 3]];
     else if (p === 2) kinds = [S.pick < 3 ? ['call', 'cross', 'mosaic'][S.pick] : KINDS[Math.floor(Math.random() * 6)]];
     else if (p === 3) kinds = [KINDS[Math.floor(Math.random() * 6)]];
@@ -525,22 +535,107 @@ const R13_CTHU = (() => {
   function actTick(A, dt) { const t = A.t, t0 = t - dt, cross = x => t0 < x && t >= x, me = S.me, X = S.X, C = S.C, pr = A.pr;
     if (A.dead) return true; if (t < 0) return false;
     const inPet = (fn) => !me.dead && fn(me.x, me.y);
-    if (A.kind === 'claw') { if (cross(A.tell)) { S.fx.push({ kind: 'claw', A, t: 0, life: 0.5 }); sfx(X, 'crash'); try { X.shake(calm() ? 0 : 8, 0.25); } catch (e) {} if (inPet((x, y) => A.area(x, y, pr))) hurt('claw'); } }
+    if (A.kind === 'claw') { if (cross(A.tell)) { S.fx.push({ kind: 'claw', A, t: 0, life: 0.5 }); sfx(X, 'crash'); try { X.shake(calm() ? 0 : 8, 0.25); } catch (e) {} if (inPet((x, y) => A.area(x, y, pr))) hurt('claw'); impClaw(A); } }
     else if (A.kind === 'judg') { for (const M of A.marks) { if (M.x == null && t >= M.lock) { M.x = me.x + (me.vx || 0) * 0.12; M.y = me.y + (me.vy || 0) * 0.12; const d = Math.hypot(M.x - C.x, M.y - C.y); if (d > C.r - 0.6) { M.x = C.x + (M.x - C.x) * (C.r - 0.6) / d; M.y = C.y + (M.y - C.y) * (C.r - 0.6) / d; } sfx(X, 'blip'); }
-        if (!M.hit && M.x != null && t >= M.at) { M.hit = true; S.fx.push({ kind: 'slam', x: M.x, y: M.y, r: M.r, t: 0, life: 0.55 }); sfx(X, 'thud'); try { X.shake(calm() ? 0 : 6, 0.2); } catch (e) {} if (!me.dead && Math.hypot(me.x - M.x, me.y - M.y) < M.r + pr) hurt('judg', { ground: true }); } } }
+        if (!M.hit && M.x != null && t >= M.at) { M.hit = true; S.fx.push({ kind: 'slam', x: M.x, y: M.y, r: M.r, t: 0, life: 0.55 }); sfx(X, 'thud'); try { X.shake(calm() ? 0 : 6, 0.2); } catch (e) {} if (!me.dead && Math.hypot(me.x - M.x, me.y - M.y) < M.r + pr) hurt('judg', { ground: true }); impJudg(A, M); } } }
     else if (A.kind === 'tide') { if (t >= A.tell) { A.prevFront = A.front; A.front = A.u0 + (t - A.tell) * A.v; if (cross(A.tell)) { sfx(X, 'whoosh'); try { X.shake(calm() ? 0 : 5, 0.4); } catch (e) {} }
         // swept: the band [front - th, front] passed over the pet since the last frame, and the pet is not wholly inside the gap
-        if (!A.hitDone && !me.dead) { const q = dotN(me.x - C.x, me.y - C.y, A.a); if (q - pr <= A.front && q + pr >= A.prevFront - A.th && !A.inGap(me.x, me.y, pr)) { A.hitDone = true; hurt('tide'); } } } }
-    else if (A.kind === 'call') { if (cross(A.t1)) { S.fx.push({ kind: 'outer', A, t: 0, life: 0.6 }); sfx(X, 'crash'); try { X.shake(calm() ? 0 : 8, 0.3); } catch (e) {} if (inPet((x, y) => Math.hypot(x - A.fx0, y - A.fy0) > A.ro - pr)) hurt('call'); }
-      if (cross(A.t2)) { S.fx.push({ kind: 'inner', A, t: 0, life: 0.6 }); sfx(X, 'crash'); try { X.shake(calm() ? 0 : 10, 0.35); } catch (e) {} if (inPet((x, y) => Math.hypot(x - A.fx0, y - A.fy0) < A.ri + pr)) hurt('call'); } }
-    else if (A.kind === 'cross') { for (const Sx of A.strikes) if (!Sx.hit && t >= Sx.at) { Sx.hit = true; S.fx.push({ kind: 'beam', Sx, w: A.w, t: 0, life: 0.45 }); sfx(X, 'zap'); try { X.shake(calm() ? 0 : 6, 0.2); } catch (e) {} if (inPet((x, y) => A.onBeam(Sx, x, y, pr))) hurt('cross'); } }
-    else if (A.kind === 'mosaic') { for (const P of A.pulses) if (!P.hit && t >= P.at) { P.hit = true; S.fx.push({ kind: 'erupt', A, grp: P.grp, t: 0, life: 0.55 }); sfx(X, 'thud'); try { X.shake(calm() ? 0 : 6, 0.2); } catch (e) {} if (inPet((x, y) => A.grpAt(x, y) === P.grp)) hurt('mosaic', { ground: true }); } }
+        if (!A.hitDone && !me.dead) { const q = dotN(me.x - C.x, me.y - C.y, A.a); if (q - pr <= A.front && q + pr >= A.prevFront - A.th && !A.inGap(me.x, me.y, pr)) { A.hitDone = true; hurt('tide'); } }
+        impTide(A, t0, t); } }
+    else if (A.kind === 'call') { if (cross(A.t1)) { S.fx.push({ kind: 'outer', A, t: 0, life: 0.6 }); sfx(X, 'crash'); try { X.shake(calm() ? 0 : 8, 0.3); } catch (e) {} if (inPet((x, y) => Math.hypot(x - A.fx0, y - A.fy0) > A.ro - pr)) hurt('call'); impCall(A, 1); }
+      if (cross(A.t2)) { S.fx.push({ kind: 'inner', A, t: 0, life: 0.6 }); sfx(X, 'crash'); try { X.shake(calm() ? 0 : 10, 0.35); } catch (e) {} if (inPet((x, y) => Math.hypot(x - A.fx0, y - A.fy0) < A.ri + pr)) hurt('call'); impCall(A, 2); } }
+    else if (A.kind === 'cross') { for (const Sx of A.strikes) if (!Sx.hit && t >= Sx.at) { Sx.hit = true; S.fx.push({ kind: 'beam', Sx, w: A.w, t: 0, life: 0.45 }); sfx(X, 'zap'); try { X.shake(calm() ? 0 : 6, 0.2); } catch (e) {} if (inPet((x, y) => A.onBeam(Sx, x, y, pr))) hurt('cross'); impCross(A, Sx); } }
+    else if (A.kind === 'mosaic') { for (const P of A.pulses) if (!P.hit && t >= P.at) { P.hit = true; S.fx.push({ kind: 'erupt', A, grp: P.grp, t: 0, life: 0.55 }); sfx(X, 'thud'); try { X.shake(calm() ? 0 : 6, 0.2); } catch (e) {} if (inPet((x, y) => A.grpAt(x, y) === P.grp)) hurt('mosaic', { ground: true }); impMosaic(A, P); } }
     return t >= A.dur - A.delay; }
-  function abortActs() { for (const A of S.acts) A.dead = true; S.acts.length = 0; S.idleT = Math.max(S.idleT, 1.0); }
+  function abortActs() { for (const A of S.acts) A.dead = true; S.acts.length = 0; S.idleT = Math.max(S.idleT, 1.0); clearSpecials(); }
+
+  /* ================= (R13 CT3) abyssal energy and death rays, interleaved with his attacks (docs/RIFT13-BRIEF-3.md 6, 7) =================
+     A wave or a ray takes one of his turns (every two or three attacks; not before the phase's first three in I and II, never in IV
+     (one major attack at a time), never while he changes, falls or holds a cast); while it runs he starts nothing else. Each is drawn
+     up, then checked on the fine grid against every hazard already live (R13_CTHU_FX.routeSim): a draw without a route is drawn again
+     (a wave thinned after four tries), and never cast without one. In VII-IX a ray and a wave may run together, only when the route
+     through both is proven. Never the same wave pattern (or ray) twice in a row. Every orb and beam is cleared with the phase. */
+  const FXM = () => (typeof R13_CTHU_FX !== 'undefined' ? R13_CTHU_FX : null);
+  const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  /* (the module's own cost a frame, smoothed: the tests' frame-time report) */
+  function costAdd(k, ms, first) { const Cs = S.cost || (S.cost = { upd: 0, draw: 0, d0: 0 }); if (k === 'draw') { if (first) { Cs.draw = Cs.draw * 0.9 + Cs.d0 * 0.1; Cs.d0 = 0; } Cs.d0 += ms; } else Cs.upd = Cs.upd * 0.9 + ms * 0.1; }
+  const ORB_PH = { 1: 1, 2: 1, 3: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1 }, LAS_PH = { 2: 1, 3: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1 };
+  const petR = () => (S.me.r || 0.4) * 0.5;
+  function ctxOf() { const C = S.C, f = S.form; return { C, me: { x: S.me.x, y: S.me.y }, boss: { x: C.x, z: [0, 4.2, 7.5, 11][f] || 4.2, zEye: [0, 5.4, 9.6, 14][f] || 5.4 }, phase: S.phase }; }
+  /* the hazards live now, as the route check takes them */
+  function liveHz(skip) { const F = FXM(), hz = []; for (const A of S.acts) if (!A.dead) hz.push(...F.actHz(A)); if (S.orbW && skip !== 'orb') hz.push(...F.waveHz(S.orbW, -S.orbW.t, petR())); if (S.las && skip !== 'las') hz.push(...F.laserHz(S.las, -S.las.t, petR())); return hz; }
+  const simOf = (hz, keep) => FXM().routeSim(S.fg, hz, { start: { x: S.me.x, y: S.me.y }, speed: TUNE.speed, react: TUNE.react, keep: !!keep });
+  /* a wave drawn up and checked (o.pattern forces one; o.hz extra hazards; o.t0 its start from now) */
+  function planOrbs(o) { o = o || {}; const F = FXM(); if (!F || !S.fg) return null; const st = S.stat.orb, pats = F.PATTERNS.filter(p => p !== S.orbLast);
+    for (let tries = 0; tries < 8; tries++) { const pat = o.pattern || pats[Math.floor(Math.random() * pats.length)], W = F.orbWave(ctxOf(), pat, Math.random, o); st.tries++;
+      if (tries >= 4) { W.orbs = W.orbs.filter((q, i) => i % 2 === 0); W.thin = true; }
+      if (o.aimAtPet) return { W, r: { ok: true } };
+      const r = simOf((o.hz || liveHz()).concat(F.waveHz(W, o.t0 || 0, petR())), o.keep); if (r.ok) { if (W.thin) st.thinned++; return { W, r }; } }
+    st.skipped++; return null; }
+  function startOrbs(P) { const W = P.W; W.t = 0; W.emitted = 0; W.hitN = 0; S.orbW = W; S.orbLast = W.pattern; W.route = P.r; const st = S.stat.orb; st.casts++; st.patterns.push(W.pattern); if (st.patterns.length > 80) st.patterns.shift();
+    W.p.emitEnd = W.orbs.reduce((m, q) => Math.max(m, q.tl), 0); S.lastSpec = 'orb';
+    if (!S.seen || !S.seen.orb) { (S.seen = S.seen || {}).orb = 1; say(S.X, 'ABYSSAL ENERGY', 'Read where the orbs will fly, then find the gap', COL.fissure, 1.8, false); }
+    sfx(S.X, 'hum'); return W; }
+  const OQ = [0, 0];
+  function orbTick(da) { const W = S.orbW, F = FXM(), me = S.me, pr = petR(), C = S.C; const t0 = W.t; W.t += da; const t = W.t;
+    if (t < W.tele && !calm() && Math.floor(t0 * 8) !== Math.floor(t * 8)) for (const s of W.src) F.gather(s.x, s.y, 3, 2.4, '#9AFFEA', 0.5, s.z);
+    let launched = false;
+    for (const q of W.orbs) { if (q.dead || t < q.tl) continue; if (t0 < q.tl) launched = true; if (t > q.te) { q.dead = true; continue; }
+      F.orbAt(q, t, OQ); if (!me.dead && Math.hypot(OQ[0] - me.x, OQ[1] - me.y) < q.r + pr) { q.dead = true; W.hitN++; const lost = hurt('orb'); if (lost > 0) S.stat.orb.hits++; F.debris(OQ[0], OQ[1], 5, { sp: 3, vz: 4, col: '#7FF6E6', s: 0.1, glow: 0.6 }); F.shock({ x: OQ[0], y: OQ[1], r0: 0.2, r1: 1.3, life: 0.35, col: '#9AFFEA', w: 0.18 }); } }
+    if (launched) { sfx(S.X, 'blip'); W.emitted++; if (W.emitted === 1) try { S.X.shake(calm() ? 0 : 3, 0.15); } catch (e) {} }
+    if (t >= W.end) S.orbW = null; }
+  /* a ray drawn up and checked (o.kind forces one) */
+  function planLaser(o) { o = o || {}; const F = FXM(); if (!F || !S.fg) return null; const st = S.stat.laser, kinds = ['sweep', 'volley', 'grid'].filter(k => k !== S.lasLast);
+    for (let tries = 0; tries < 8; tries++) { const kind = o.kind || kinds[Math.floor(Math.random() * kinds.length)], L = F.laserGen(ctxOf(), kind, Math.random, o); st.tries++;
+      if (o.worst) return { L, r: { ok: true } };
+      const r = simOf((o.hz || liveHz()).concat(F.laserHz(L, 0, petR())), o.keep); if (r.ok) return { L, r }; }
+    st.skipped++; return null; }
+  function startLaser(P) { const L = P.L; L.t = 0; L.stage = 'gather'; L.route = P.r; L.scT = 0; L.dbT = 0; L.hitN = 0; L.seen = { gather: 0, trace: 0, fire: 0 }; L.scorch = 0; L.debris = 0; L.broke = 0; S.las = L; S.lasLast = L.kind;
+    const st = S.stat.laser; st.casts++; st.kinds.push(L.kind); if (st.kinds.length > 60) st.kinds.shift(); S.lastSpec = 'las';
+    if (!S.seen || !S.seen['las_' + L.kind]) { (S.seen = S.seen || {})['las_' + L.kind] = 1; say(S.X, { sweep: 'DEATH RAYS', volley: 'CROSSING RAYS', grid: 'THE TURNING GRID' }[L.kind], { sweep: 'Get into the wedge they leave', volley: 'Stand between the traced lines', grid: 'Ride a cell, cross at a moving gap' }[L.kind], '#FF8AD8', 1.8, false); }
+    sfx(S.X, 'hum'); return L; }
+  const LSEG = [];
+  function lasTick(da) { const L = S.las, F = FXM(), me = S.me, pr = petR(), C = S.C, X = S.X; const t0 = L.t; L.t += da; const t = L.t, f0 = L.gather + L.trace, cross = x => t0 < x && t >= x;
+    L.stage = t < L.gather ? 'gather' : t < f0 ? 'trace' : t < f0 + L.fire ? 'fire' : t < L.total ? 'fade' : 'done';
+    if (L.stage === 'gather' && Math.floor(t0 * 10) !== Math.floor(t * 10)) { const n = L.src.length > 6 ? 1 : 3; for (let i = 0; i < L.src.length; i += L.src.length > 12 ? 2 : 1) { const s = L.src[i]; F.gather(s.x, s.y, n, 2.2, '#FF9AE8', 0.55, s.z); } }
+    if (cross(f0)) { sfx(X, 'zap'); try { X.shake(calm() ? 0 : 7, 0.3); X.flash(still() ? 0.03 : 0.12, '#FFE0F8'); } catch (e) {} }
+    if (L.stage === 'fire') { const tf = t - f0; L.segs(tf, LSEG);
+      // the hit: only now, only where a beam is live
+      if (!me.dead) for (const G of LSEG) if (F.segD(G, me.x, me.y) < G.w / 2 + pr) { const lost = hurt('laser'); if (lost > 0) L.hitN++; break; }
+      // the scorch, the debris thrown up where the beams cut the rim, the obelisks they pass through
+      L.scT -= da; L.dbT -= da; const lf = lowFx();
+      if (L.scT <= 0) { L.scT = lf ? 0.4 : 0.17; for (const G of LSEG) { const c2 = clipC(G, C.r - 0.1); if (c2) { F.decal({ kind: 'scorch', x0: c2[0], y0: c2[1], x1: c2[2], y1: c2[3], w: G.w * 0.9, life: lf ? 3 : 6, col: '#FF6AD0' }); L.scorch++; } } }
+      if (L.dbT <= 0) { L.dbT = lf ? 0.3 : 0.09; for (const G of LSEG) { const c2 = clipC(G, C.r - 0.3); if (!c2) continue; for (const e of [0, 1]) { const x = c2[e * 2], y = c2[e * 2 + 1]; if (Math.hypot(x - C.x, y - C.y) > C.r - 1.0) { F.debris(x, y, 2, { sp: 2.5, vz: 6, col: Math.random() < 0.3 ? '#FF9A4A' : undefined, glow: 0.7, s: 0.14 }); L.debris++; } }
+          const u = Math.random(), x = lerp(c2[0], c2[2], u), y = lerp(c2[1], c2[3], u); F.debris(x, y, 1, { sp: 1.5, vz: 4, glow: 0.8, s: 0.1 }); L.debris++; } }
+      for (const p of S.props) if (!p.broken) for (const G of LSEG) if (F.segD(G, p.x, p.y) < p.w + G.w / 2) { shatter(p); L.broke++; break; } }
+    for (const k in L.seen) if (L.stage === k) L.seen[k] = 1;
+    if (L.stage === 'done') { S.las = null; S.idleT = Math.max(S.idleT, 0.6); } }
+  /* a beam's segment clipped to the circle of radius r about the platform's centre */
+  function clipC(G, r) { const C = S.C, dx = G.x1 - G.x0, dy = G.y1 - G.y0, fx = G.x0 - C.x, fy = G.y0 - C.y, a = dx * dx + dy * dy, b = 2 * (fx * dx + fy * dy), c = fx * fx + fy * fy - r * r, D = b * b - 4 * a * c; if (D <= 0 || a < 1e-9) return null;
+    const q = Math.sqrt(D), u0 = Math.max(0, (-b - q) / (2 * a)), u1 = Math.min(1, (-b + q) / (2 * a)); if (u1 <= u0) return null; return [G.x0 + dx * u0, G.y0 + dy * u0, G.x0 + dx * u1, G.y0 + dy * u1]; }
+  function shatter(p) { const F = FXM(), X = S.X; p.broken = true; p.brokeT = S.bt; S.stat.laser.shattered++; F.debris(p.x, p.y, 16, { sp: 3.5, vz: 7, z: p.h * 0.5, s: 0.26, col: '#1A2924', jit: 0.6 }); F.debris(p.x, p.y, 6, { sp: 2, vz: 5, z: p.h * 0.7, s: 0.18, col: '#D9B35F', glow: 0.5 });
+    F.shock({ x: p.x, y: p.y, r0: 0.3, r1: 2.6, life: 0.6, col: '#E8FFF8', w: 0.3 }); sfx(X, 'crash'); try { X.shake(calm() ? 0 : 4, 0.2); } catch (e) {} }
+  function clearSpecials() { if (!S) return; S.orbW = null; S.las = null; }
+  /* his turn for a wave or a ray: which (alternating; in VII-IX sometimes both, proven together), drawn up and checked */
+  function specialTurn() { const p = S.phase, wantL = LAS_PH[p] && (S.lastSpec !== 'las' || !ORB_PH[p]), both = p >= 7 && LAS_PH[p] && ORB_PH[p] && Math.random() < 0.4;
+    if (both && castBoth()) return true;
+    const order = wantL ? ['las', 'orb'] : ['orb', 'las'];
+    for (const k of order) { if (k === 'las' && LAS_PH[p]) { const P = planLaser(); if (P) { startLaser(P); return true; } } if (k === 'orb' && ORB_PH[p]) { const P = planOrbs(); if (P) { startOrbs(P); return true; } } }
+    return false; }
+  /* a ray and a wave together: the wave drawn up against the ray (its orbs leaving as the beams fire), the route proven through both */
+  function castBoth(o) { o = o || {}; const F = FXM(), PL = planLaser({ kind: o.kind }); if (!PL) return false; const L = PL.L, hz = liveHz().concat(F.laserHz(L, 0, petR()));
+    const PO = planOrbs({ hz, pattern: o.pattern, keep: o.keep, t0: Math.max(0, L.gather + L.trace - 0.9) }); if (!PO) { if (o.need) return false; startLaser(PL); return true; }
+    startLaser(PL); const W = startOrbs(PO); W.t = -Math.max(0, L.gather + L.trace - 0.9); S.stat.laser.combos++; S.lastSpec = 'both'; return { ok: true, L, W, route: PO.r }; }
 
   /* ================= Phase III: DOOM ================= */
-  function doomTick(da) { const D = S.doom; if (D.done) return; D.t += da; D.left = Math.max(0, TUNE.doom - D.t);
-    if (D.left <= 0) { D.done = true; D.fired = true; abortActs(); S.stat.wipe.push('doom'); try { S.X.flash(still() ? 0.1 : 0.8, '#C83AFF'); } catch (e) {} sfx(S.X, 'crash'); wipe('DOOM is complete: every pet is knocked out'); } }
+  /* (R13 CT3) DOOM's weight: its last seconds draw the sea's light into the sigil; broken, it shatters off him; complete, it falls */
+  function doomBurst(fired) { const F = FXM(), C = S.C; if (!F) return; const x = S.m.x, y = S.m.y + 1, sh = F.shock({ x: C.x, y: C.y, r0: fired ? 0.5 : C.r - 0.6, r1: fired ? C.r : 2, life: 0.8, w: 0.6, col: fired ? '#E0A0FF' : '#FFE2A0' });
+    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; F.debris(C.x + Math.cos(a) * (C.r - 0.8), C.y + Math.sin(a) * (C.r - 0.8), 1, { dir: a + (fired ? 0 : PI), spread: 0.4, sp: 3, vz: 6, col: '#7A3AB0', glow: 0.7, s: 0.14 }); }
+    F.debris(x, y, 10, { sp: 4, vz: 7, z: 3, col: '#C83AFF', glow: 0.9, s: 0.16 }); logImp('doom', { ant: 1, mot: 1 }, true, sh, { fired: !!fired }); }
+  function doomTick(da) { const D = S.doom; if (D.done) return; const l0 = D.left; D.t += da; D.left = Math.max(0, TUNE.doom - D.t);
+    { const F = FXM(), C = S.C; if (F && D.left < 8 && Math.floor(l0 * 6) !== Math.floor(D.left * 6)) { D.antSeen = 1; const n = calm() ? 1 : 3; for (let i = 0; i < n; i++) { const a = Math.random() * TAU; F.gather(C.x + Math.cos(a) * (C.r - 0.6), C.y + Math.sin(a) * (C.r - 0.6), 1, 3, '#C06AFF', 0.7); } }
+      if (F && Math.floor(l0) !== Math.floor(D.left) && D.left < 10) F.shock({ x: C.x, y: C.y, r0: C.r - 0.6, r1: C.r - 2.2, life: 0.5, w: 0.25, col: '#C83AFF' }); }
+    if (D.left <= 0) { D.done = true; D.fired = true; doomBurst(true); abortActs(); S.stat.wipe.push('doom'); try { S.X.flash(still() ? 0.1 : 0.8, '#C83AFF'); } catch (e) {} sfx(S.X, 'crash'); wipe('DOOM is complete: every pet is knocked out'); } }
   /* the whole party knocked out (the existing game over); tried again each frame while a pet is changing places (wipeParty refuses then) */
   function wipe(why) { S.wipeP = why; return wipeTry(); }
   function wipeTry() { const X = S.X, g = S.g; if (!S.wipeP) return true; if (g.over) { S.wipeP = null; return true; } let ok = false; try { if (X.wipeParty) ok = X.wipeParty(S.wipeP); } catch (e) { ok = false; }
@@ -597,9 +692,10 @@ const R13_CTHU = (() => {
     // to the sword (0.9 s), drawn (0.7), the dark blade falls and is blocked (1.3), the counter-slash (0.9), back to the fight
     if (t < 0.9) { const u = eio(t / 0.9); me.x = lerp(E.from.x, C.x, u); me.y = lerp(E.from.y, C.y + 0.6, u); setPose('sword', 1); }
     else if (t < 1.6) { me.x = C.x; me.y = C.y + 0.6; E.state = 'drawn'; setPose('sword', 1); }
-    else if (t < 2.9) { E.state = 'clash'; setPose('sword', 1); if (cross(1.6 + 0.45)) { try { X.flash(still() ? 0.08 : 0.45, '#FFE8B0'); X.shake(calm() ? 0 : 14, 0.5); X.ring(C.x, C.y, 0.3, 4, 0.5, COL.goldHi, 0.3); } catch (e) {} sfx(X, 'crash'); } }
+    else if (t < 2.9) { E.state = 'clash'; setPose('sword', 1); if (cross(1.6 + 0.45)) { try { X.flash(still() ? 0.08 : 0.45, '#FFE8B0'); X.shake(calm() ? 0 : 14, 0.5); X.ring(C.x, C.y, 0.3, 4, 0.5, COL.goldHi, 0.3); } catch (e) {} sfx(X, 'crash');
+        const F = FXM(); if (F) { const sh = F.shock({ x: me.x, y: me.y, r0: 0.4, r1: 4.5, life: 0.6, w: 0.45, col: '#FFE2A0' }); F.debris(me.x, me.y, 14, { sp: 4, vz: 6, jit: 1.2 }); F.decal({ kind: 'crater', x0: me.x, y0: me.y, r: 1.8, life: 3, col: '#FFE2A0' }); logImp('clash', { ant: 1, mot: 1 }, true, sh); } } }
     else if (t < 3.8) { E.state = 'slash'; setPose('stagger', 0); if (cross(3.15)) { // the single counter-slash: exactly thirty bars, 90 -> 60
-        const before = bars(); S.setHP(at(TUNE.cut.p6 - TUNE.counter)); S.stat.counter = { before, after: bars() }; m.flash = 0.3; try { X.flash(still() ? 0.08 : 0.5, '#FFFFFF'); X.text(m.x, m.y - 3, '-30 BARS', COL.goldHi, 22); X.shake(calm() ? 0 : 16, 0.6); } catch (e) {} sfx(X, 'crash'); } }
+        const before = bars(); S.setHP(at(TUNE.cut.p6 - TUNE.counter)); { const F = FXM(); if (F) { const sh = F.shock({ x: C.x, y: C.y - C.r + 1.2, r0: 1, r1: 7, life: 0.7, w: 0.5, a: PI * 0.1, a1: PI * 0.9, col: '#FFF4D0' }); F.debris(C.x, C.y - C.r + 1.2, 16, { sp: 4.5, vz: 7, z: 2, col: '#1E3A32', s: 0.22 }); logImp('slash', { ant: 1, mot: 1 }, true, sh); } } S.stat.counter = { before, after: bars() }; m.flash = 0.3; try { X.flash(still() ? 0.08 : 0.5, '#FFFFFF'); X.text(m.x, m.y - 3, '-30 BARS', COL.goldHi, 22); X.shake(calm() ? 0 : 16, 0.6); } catch (e) {} sfx(X, 'crash'); } }
     else { E.cine = false; E.done = true; E.state = null; E.stun = TUNE.stun; S.cine = false; S.lock = false; S.g.cineT = 0; S.dw = null; say(X, 'CTHULHU IS STUNNED', 'Bring him down to thirty bars', COL.goldHi, 2.4); }
     if (S.cine) S.g.cineT = Math.max(S.g.cineT || 0, 0.05); }
 
@@ -614,7 +710,9 @@ const R13_CTHU = (() => {
 
   /* ================= Phase IX: End of Time ================= */
   function startEoT() { const X = S.X; S.eot = { left: TUNE.eot, t: 0, done: false }; S.idleT = 1.6; try { X.banner(EOT_TEXT, 'Remove the last fifteen bars', '#FFFFFF', 3.0, true, true); } catch (e) {} sfx(X, 'roar'); }
-  function eotTick(da) { const E = S.eot; if (E.done) return; E.t += da; E.left = Math.max(0, TUNE.eot - E.t);
+  function eotTick(da) { const E = S.eot; if (E.done) return; const l0 = E.left; E.t += da; E.left = Math.max(0, TUNE.eot - E.t);
+    // (R13 CT3) each second falls like a blow: a ring of light runs out over the platform from the clock's heart
+    if (Math.floor(l0) !== Math.floor(E.left) && E.left > 0.05) { const F = FXM(), C = S.C; if (F) { const sh = F.shock({ x: C.x, y: C.y, r0: 0.6, r1: C.r - 0.5, life: 0.8, w: 0.35 + (13 - E.left) * 0.03, col: '#FFE9B0' }); if (E.left < 4) F.debris(C.x, C.y, 6, { sp: 4, vz: 5, col: '#FFE2A0', glow: 0.8, s: 0.12 }); logImp('eot', { ant: 1, mot: 1 }, true, sh, { left: Math.ceil(E.left) }); } sfx(S.X, 'blip'); }
     if (E.t >= TUNE.eot - 1e-9) { E.done = true; E.fired = true; abortActs(); S.stat.wipe.push('eot'); try { S.X.flash(still() ? 0.1 : 1.0, '#FFFFFF'); } catch (e) {} sfx(S.X, 'crash'); wipe('End of Time: the thirteen seconds ran out'); } }
 
   /* ================= the defeat and the ending ================= */
@@ -630,7 +728,7 @@ const R13_CTHU = (() => {
     try { const V = VO(); if (V && V.stop) V.stop(); } catch (e) {}
     try { const D = X.F && X.rift; void D; } catch (e) {}
     try { const z = S.X.zones; if (Array.isArray(z)) z.length = 0; } catch (e) {}
-    S.doom = null; S.dw = null; S.voices = null; S.stag = null; }
+    clearSpecials(); S.doom = null; S.dw = null; S.voices = null; S.stag = null; }
   /* the clear and the campaign victory recorded (and saved) at once, exactly once: a skipped scene or a closed app loses nothing; the
      first clear's rewards banked now and their lines kept for the end panel (Rf.claim); a replay records nothing again */
   function recordClear() { if (S.recorded) return; S.recorded = true;
@@ -661,6 +759,7 @@ const R13_CTHU = (() => {
   function finish() { if (!S) return; const s = S; cleanup(); s.mode = 'over'; S = null; if (ST0) ST0.won = true; try { s.X.finishWin(); } catch (e) {} }
   function cleanup() { if (!S) return; const g = S.g, m = S.m;
     try { abortActs(); } catch (e) {}
+    try { const F = FXM(); if (F) F.reset(); } catch (e) {}
     try { const V = VO(); if (V && V.active && V.active() && V.stop) V.stop(); } catch (e) {}
     try { if (S.dw) for (const q of S.dw.list) if (!q.dead) { q.dead = true; q.hp = 0; } if (S.voices) for (const q of S.voices.list) if (!q.dead) { q.dead = true; q.hp = 0; } } catch (e) {}
     try { if (S.cine) { S.cine = false; if (g.cineT > 0) g.cineT = 0; } } catch (e) {}
@@ -672,7 +771,7 @@ const R13_CTHU = (() => {
 
   /* ================= drawing ================= */
   function poseP() { const m = S.m, C = S.C, P = S.pose, f = S.form, gy = [0, 1.2, 2.6, 3.8][f] || 1.2;
-    return { x: C.x, y: C.y - C.r - gy, form: f, pose: P.name, t: P.t, u: P.u, aim: P.aim, glow: cl(P.glow + (S.doom && !S.doom.done ? 0.6 : 0) + (S.eot && !S.eot.done ? 1 : 0), 0, 2), hp: cl(m.hp / m.maxhp), hit: cl((m.flash || 0) * 4), lowFx: lowFx(), arena: { cx: C.x, cy: C.y, r: C.r }, marks: judgMarks() }; }
+    return { x: C.x, y: C.y - C.r - gy, form: f, pose: P.name, t: P.t, u: P.u, aim: P.aim, glow: cl(P.glow + (S.doom && !S.doom.done ? 0.6 : 0) + (S.eot && !S.eot.done ? 1 : 0), 0, 2), hp: cl(m.hp / m.maxhp), hit: cl((m.flash || 0) * 4), lowFx: lowFx(), arena: { cx: C.x, cy: C.y, r: C.r }, marks: judgMarks(), clk: S.bt, lagKey: 'fight' }; }
   /* (merge) the model's four great tentacles strike the locked Tentacle Judgment circles */
   function judgMarks() { const L = []; for (const A of S.acts) if (A.kind === 'judg' && !A.dead) for (const M of A.marks) if (M.x != null && !M.hit && L.length < 4) L.push({ x: M.x, y: M.y }); return L.length ? L : undefined; }
   function drawBody(c) { if (!S) return; drawAny(c, S.X, poseP()); }
@@ -740,8 +839,9 @@ const R13_CTHU = (() => {
 
   /* the floor: every live attack's danger zone painted exactly as it hits, the impacts, the voices' traps (stand-in), the sword, the souls */
   function drawGround(c) { const X = S.X, T = X.Tz(), C = S.C, Xc = X.sx(C.x), Yc = X.sy(C.y), R = C.r * T, t = S.bt, cm = calm(), pulse = cm ? 0.6 : 0.5 + 0.5 * Math.sin(t * 10);
+    { const c0 = nowMs(); safeDraw(c, drawSpecGround); costAdd('draw', nowMs() - c0, true); }
     c.save(); c.beginPath(); c.arc(Xc, Yc, R + T * 0.2, 0, TAU); c.clip();
-    for (const A of S.acts) { if (A.t < -0.35) continue; const u = cl(A.t / Math.max(0.1, A.dur - A.delay)); drawAct(c, A, T, Xc, Yc, R, pulse, cm); void u; }
+    for (const A of S.acts) { if (A.t < -0.35) continue; const u = cl(A.t / Math.max(0.1, A.dur - A.delay)); drawAct(c, A, T, Xc, Yc, R, pulse, cm); drawAnt(c, A, T, cm); void u; }
     for (const f of S.fx) drawFx(c, f, T, Xc, Yc, R);
     c.restore();
     // the voices (theirs, or the stand-in's two plain trap rings)
@@ -796,12 +896,150 @@ const R13_CTHU = (() => {
     else if (f.kind === 'beam') { for (const ang of f.Sx.as) { c.save(); c.translate(X.sx(f.Sx.x), X.sy(f.Sx.y)); c.rotate(ang); c.fillStyle = `rgba(230,200,255,${0.7 * a})`; c.fillRect(-big, -f.w * T / 2, big * 2, f.w * T); c.restore(); } }
     else if (f.kind === 'erupt') { const A = f.A; for (let ri = 0; ri < 3; ri++) { const r0 = A.rings[ri] * T, r1 = Math.min(A.rings[ri + 1], S.C.r + 0.5) * T, ns = A.sect[ri]; for (let s = 0; s < ns; s++) { if ((ri + s) % 2 !== f.grp) continue; const a0 = A.rot + s / ns * TAU, a1 = A.rot + (s + 1) / ns * TAU; c.beginPath(); c.arc(Xc, Yc, r1, a0, a1); if (r0 > 0) c.arc(Xc, Yc, r0, a1, a0, true); else c.lineTo(Xc, Yc); c.closePath(); c.fillStyle = `rgba(150,240,255,${0.55 * a})`; c.fill(); } } }
     else if (f.kind === 'emerge') glowAt(c, X.sx(f.x), X.sy(f.y), T * 0.9, COL.tealHi, 0.5 * a); }
+  /* ================= (R13 CT3) the weight of each blow (docs/RIFT13-BRIEF-3.md 4) =================
+     Every ability keeps its warning; on top of it: the anticipation (energy and dust drawn in, shadows darkening on the very shape the
+     warning shows), the motion (talons raking along the lanes, a tentacle's tip coming down onto its circle, the wall travelling, the
+     ring collapsing then the blast, the beams running out from their crossing, the slabs lifting), the impact (debris thrown up,
+     a shockwave travelling over the floor, a mark left: gouges, craters, scorch, wet stone, cracked sectors) and the recovery (the
+     marks fading). Every effect is placed from the numbers the hit test uses; each impact is logged with its stages and a check that
+     its effects lie inside the hit and leave its safe space clear (the tests read it: test.impactLog). */
+  function logImp(kind, vis, onHitbox, dec, extra) { const e = Object.assign({ kind, stages: { ant: vis && vis.ant ? 1 : 0, motion: vis && vis.mot ? 1 : 0, impact: 1, recover: 0 }, onHitbox: !!onHitbox, t: +S.ft.toFixed(2) }, extra || {});
+    S.ilog.push(e); if (S.ilog.length > 240) S.ilog.shift(); S.ipend.push({ e, dec, t0: S.bt }); return e; }
+  function ipTick() { if (!S || !S.ipend) return; for (let i = S.ipend.length - 1; i >= 0; i--) { const q = S.ipend[i]; if (S.bt - q.t0 >= 0.35) { if (!q.dec || q.dec.on || q.dec.life >= 0.35) q.e.stages.recover = 1; S.ipend.splice(i, 1); } } }
+  const visOf = o => o.vis || (o.vis = { ant: 0, mot: 0 });
+  const allIn = (pts, f) => pts.every(p => f(p[0], p[1])), noneIn = (pts, f) => !pts.some(p => f(p[0], p[1]));
+  function impClaw(A) { const F = FXM(), C = S.C; if (!F) return; const ca = Math.cos(A.a), sa = Math.sin(A.a), cn = Math.cos(A.na), sn = Math.sin(A.na), on = [], off = []; let dec = null;
+    for (const s of A.lanes) { const hl = Math.sqrt(Math.max(0, (C.r - 0.4) * (C.r - 0.4) - s * s)); if (hl < 0.5) continue; const cx = C.x + cn * s, cy = C.y + sn * s;
+      const d = F.decal({ kind: 'gouge', x0: cx - ca * hl, y0: cy - sa * hl, x1: cx + ca * hl, y1: cy + sa * hl, w: A.w, life: 2.4, col: '#BFFFF0' }); dec = dec || d;
+      for (let k = 0; k < 4; k++) { const q = (Math.random() * 2 - 1) * hl, x = cx + ca * q, y = cy + sa * q; on.push([x, y]); F.debris(x, y, 2, { dir: A.na + (k % 2 ? PI : 0), spread: 0.9, sp: 3, vz: 4.5 }); }
+      F.shock({ x: cx + ca * hl * 0.85, y: cy + sa * hl * 0.85, r0: 0.3, r1: 1.7, life: 0.42, w: 0.24 }); }
+    for (let i = 0; i < 2; i++) { const g = (A.lanes[i] + A.lanes[i + 1]) / 2; off.push([C.x + cn * g, C.y + sn * g]); }
+    logImp('claw', A.vis, on.length && allIn(on, (x, y) => A.area(x, y, 0)) && noneIn(off, (x, y) => A.area(x, y, 0)), dec); }
+  function impJudg(A, M) { const F = FXM(); if (!F) return; F.shock({ x: M.x, y: M.y, r0: M.r * 0.3, r1: M.r * 1.7, life: 0.5, w: 0.32, col: '#FFD8E4' }); F.debris(M.x, M.y, 8, { sp: 3.2, vz: 5.5, jit: M.r });
+    const dec = F.decal({ kind: 'crater', x0: M.x, y0: M.y, r: M.r * 0.95, life: 2.4, col: '#FFB0C8' }), hit = (x, y) => Math.hypot(x - M.x, y - M.y) < M.r + A.pr, ring = [];
+    for (let i = 0; i < 6; i++) ring.push([M.x + Math.cos(i) * M.r * 0.9, M.y + Math.sin(i) * M.r * 0.9]);
+    logImp('judg', M.vis, allIn(ring, hit) && noneIn(ring.map(p => [M.x + (p[0] - M.x) * 2, M.y + (p[1] - M.y) * 2]), hit), dec); }
+  function impTide(A, t0, t) { const F = FXM(), C = S.C; if (!F) return; const ca = Math.cos(A.a), sa = Math.sin(A.a), cn = Math.cos(A.na), sn = Math.sin(A.na), q = A.front, hl = Math.sqrt(Math.max(0, (C.r - 0.2) * (C.r - 0.2) - q * q));
+    if (hl <= 0.3) return; const k = Math.floor(t0 * 16) !== Math.floor(t * 16), pts = [];
+    if (k) for (let i = 0; i < (lowFx() ? 2 : 5); i++) { const v = (Math.random() * 2 - 1) * hl, x = C.x + ca * q + cn * v, y = C.y + sa * q + sn * v; if (A.inGap(x, y, 0)) continue; pts.push([x, y]); F.debris(x, y, 1, { dir: A.a, spread: 0.7, sp: 2.5, vz: 4, col: Math.random() < 0.5 ? '#E8FFF8' : '#8FF0E4', s: 0.12 }); }
+    if (Math.floor(t0 * 3) !== Math.floor(t * 3)) { const v = (Math.random() * 2 - 1) * hl, x = C.x + ca * (q - A.th) + cn * v, y = C.y + sa * (q - A.th) + sn * v; A.wet = F.decal({ kind: 'wet', x0: x, y0: y, r: 1.6, life: 2.6 }) || A.wet; }
+    if (!A.logged && q > -C.r + 0.6) { A.logged = true; const gc = [C.x + ca * q + cn * A.gs, C.y + sa * q + sn * A.gs], band = (x, y) => { const qq = (x - C.x) * ca + (y - C.y) * sa; return qq - A.pr <= A.front && qq + A.pr >= A.front - A.th && !A.inGap(x, y, A.pr); };
+      F.shock({ x: C.x + ca * q, y: C.y + sa * q, r0: 0.5, r1: 2.5, life: 0.5, w: 0.3, col: '#E8FFF8' }); const wet = F.decal({ kind: 'wet', x0: C.x + ca * (q - A.th), y0: C.y + sa * (q - A.th), r: 2.2, life: 2.6 });
+      logImp('tide', A.vis, (pts.length ? allIn(pts, band) : true) && !band(gc[0], gc[1]), wet, { pts: pts.length }); } }
+  function impCall(A, k) { const F = FXM(), C = S.C; if (!F) return; let ok = true, dec;
+    if (k === 1) { F.shock({ x: A.fx0, y: A.fy0, r0: C.r + 0.6, r1: A.ro, life: 0.45, w: 0.55, col: '#BFFFF0' }); dec = F.decal({ kind: 'glyph', x0: A.fx0, y0: A.fy0, r: A.ro + 0.4, life: 2.2, col: '#9AFFEA' });
+      const hit = (x, y) => Math.hypot(x - A.fx0, y - A.fy0) > A.ro - A.pr; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + Math.random() * 0.4, r = lerp(A.ro + 0.6, C.r - 0.4, Math.random()), x = A.fx0 + Math.cos(a) * r, y = A.fy0 + Math.sin(a) * r; F.debris(x, y, 1, { dir: a + PI, spread: 0.6, sp: 2.5, vz: 4 }); if (!hit(x, y)) ok = false; }
+      if (hit(A.fx0 + A.ro - 1.0, A.fy0)) ok = false; logImp('call', A.vis1, ok, dec, { part: 'outer' }); }
+    else { F.shock({ x: A.fx0, y: A.fy0, r0: 0.3, r1: A.ri + 0.3, life: 0.45, w: 0.6, col: '#E8FFF8' }); dec = F.decal({ kind: 'crack', x0: A.fx0, y0: A.fy0, r: A.ri * 0.75, life: 2.4, col: '#9AFFEA' });
+      const hit = (x, y) => Math.hypot(x - A.fx0, y - A.fy0) < A.ri + A.pr; for (let i = 0; i < 12; i++) { const a = Math.random() * TAU, r = A.ri * Math.sqrt(Math.random()) * 0.92, x = A.fx0 + Math.cos(a) * r, y = A.fy0 + Math.sin(a) * r; F.debris(x, y, 1, { dir: a, spread: 0.5, sp: 3.5, vz: 6 }); if (!hit(x, y)) ok = false; }
+      if (hit(A.fx0 + A.ri + 1.0, A.fy0)) ok = false; logImp('call', A.vis2, ok, dec, { part: 'inner' }); } }
+  function impCross(A, Sx) { const F = FXM(), C = S.C; if (!F) return; const on = [], hit = (x, y) => A.onBeam(Sx, x, y, 0); let dec = null;
+    for (const a of Sx.as) { const G = { x0: Sx.x - Math.cos(a) * 40, y0: Sx.y - Math.sin(a) * 40, x1: Sx.x + Math.cos(a) * 40, y1: Sx.y + Math.sin(a) * 40 }, c2 = clipC(G, C.r - 0.2); if (!c2) continue;
+      dec = F.decal({ kind: 'scorch', x0: c2[0], y0: c2[1], x1: c2[2], y1: c2[3], w: A.w * 0.85, life: 2.6, col: '#D8A8FF' }) || dec;
+      for (let i = 0; i < 3; i++) { const u = Math.random(), x = lerp(c2[0], c2[2], u), y = lerp(c2[1], c2[3], u); on.push([x, y]); F.debris(x, y, 2, { sp: 2, vz: 5, glow: 0.6, col: '#3A2A50' }); } }
+    F.shock({ x: Sx.x, y: Sx.y, r0: 0.3, r1: 2.4, life: 0.45, w: 0.3, col: '#E8D8FF' });
+    const off = [[Sx.x + Math.cos(Sx.as[0] + PI / 4) * 3.2, Sx.y + Math.sin(Sx.as[0] + PI / 4) * 3.2]]; logImp('cross', Sx.vis, on.length && allIn(on, hit) && noneIn(off, hit), dec); }
+  function impMosaic(A, P) { const F = FXM(), C = S.C; if (!F) return; const on = [], offP = []; let dec = null;
+    for (let ri = 0; ri < 3; ri++) { const r0 = A.rings[ri], r1 = Math.min(A.rings[ri + 1], C.r - 0.2), ns = A.sect[ri];
+      for (let s = 0; s < ns; s++) { const a0 = A.rot + s / ns * TAU, a1 = A.rot + (s + 1) / ns * TAU, am = (a0 + a1) / 2, rm = (r0 + r1) / 2, x = C.x + Math.cos(am) * rm, y = C.y + Math.sin(am) * rm;
+        if ((ri + s) % 2 !== P.grp) { offP.push([x, y]); continue; } on.push([x, y]); F.debris(x, y, lowFx() ? 1 : 2, { sp: 2, vz: 5.5, jit: (r1 - r0) * 0.5 });
+        if (!lowFx() || s % 2 === 0) dec = F.decal({ kind: 'sector', x0: C.x, y0: C.y, r: r1, w: r0, a0, a1, life: 1.8, col: '#9AF0FF' }) || dec; } }
+    logImp('mosaic', P.vis, on.length && allIn(on, (x, y) => A.grpAt(x, y) === P.grp) && noneIn(offP, (x, y) => A.grpAt(x, y) === P.grp), dec); }
+  /* the anticipation and the motion, drawn on each act's own shapes (after its warning) */
+  function drawAnt(c, A, T, cm) { const X = S.X, C = S.C, F = FXM(), t = A.t, big = T * C.r * 3; if (t < 0) return;
+    const line = (x0, y0, x1, y1, w, col, a) => { c.strokeStyle = hexA(col, a); c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
+    c.save(); c.lineCap = 'round';
+    if (A.kind === 'claw') { const ca = Math.cos(A.a), sa = Math.sin(A.a), cn = Math.cos(A.na), sn = Math.sin(A.na);
+      if (t > A.tell * 0.45 && t < A.tell) { const k = sstep(A.tell * 0.45, A.tell, t); visOf(A).ant = 1; for (const s of A.lanes) { const hl = Math.sqrt(Math.max(0, (C.r - 0.4) * (C.r - 0.4) - s * s)); if (hl < 0.5) continue; const cx = C.x + cn * s - ca * hl, cy = C.y + sn * s - sa * hl;
+          const g = c.createLinearGradient(X.sx(cx), X.sy(cy), X.sx(cx + ca * hl * 2), X.sy(cy + sa * hl * 2)); g.addColorStop(0, `rgba(0,0,0,${0.45 * k})`); g.addColorStop(Math.min(1, 0.25 + 0.6 * k), `rgba(0,0,0,${0.25 * k})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+          c.strokeStyle = g; c.lineWidth = A.w * T * 0.9; c.beginPath(); c.moveTo(X.sx(cx), X.sy(cy)); c.lineTo(X.sx(cx + ca * hl * 2), X.sy(cy + sa * hl * 2)); c.stroke();
+          if (F && !cm && Math.random() < 0.25) F.gather(cx + ca * 0.8, cy + sa * 0.8, 1, 2, '#FFD0D0', 0.4); } }
+      const m0 = A.tell - 0.2; if (t >= m0 && t <= A.tell + 0.06) { const u = cl((t - m0) / 0.2); visOf(A).mot = 1; c.globalCompositeOperation = 'lighter';
+        for (const s of A.lanes) { const hl = Math.sqrt(Math.max(0, (C.r - 0.4) * (C.r - 0.4) - s * s)); if (hl < 0.5) continue; for (const o2 of [-0.28, 0, 0.28]) { const ox = cn * (s + o2 * A.w), oy = sn * (s + o2 * A.w), q0 = -hl, q1 = -hl + 2 * hl * eout(u), tail = Math.max(q0, q1 - 4);
+            line(X.sx(C.x + ox + ca * tail), X.sy(C.y + oy + sa * tail), X.sx(C.x + ox + ca * q1), X.sy(C.y + oy + sa * q1), Math.max(2, T * 0.16), '#F0FFFA', 0.85);
+            if (F) F.glow(c, X.sx(C.x + ox + ca * q1), X.sy(C.y + oy + sa * q1), T * 0.7, '#BFFFF0', 0.8); } } } }
+    else if (A.kind === 'judg') { for (const M of A.marks) { if (M.x == null || M.hit) continue; const x = X.sx(M.x), y = X.sy(M.y), k = sstep(M.lock, M.at - 0.15, t);
+        if (k > 0) { visOf(M).ant = 1; c.fillStyle = `rgba(10,0,8,${0.35 * k})`; c.beginPath(); c.ellipse(x, y, M.r * T * (1.4 - 0.45 * k), M.r * T * (1.4 - 0.45 * k) * 0.9, 0, 0, TAU); c.fill(); if (F && !cm && Math.random() < 0.12) F.gather(M.x, M.y, 1, M.r * 1.6, '#FFB0C8', 0.45); }
+        const m0 = M.at - 0.24; if (t >= m0) { const u = cl((t - m0) / 0.24), z = 6.5 * (1 - u) * (1 - u), top = y - (z + 4) * ZK * T, tip = y - z * ZK * T; visOf(M).mot = 1;
+          const g = c.createLinearGradient(x, top, x, tip); g.addColorStop(0, 'rgba(90,40,60,0)'); g.addColorStop(1, 'rgba(150,80,110,.95)'); c.strokeStyle = g; c.lineWidth = M.r * T * 0.7; c.beginPath(); c.moveTo(x + T * 0.6, top); c.quadraticCurveTo(x - T * 0.4, (top + tip) / 2, x, tip); c.stroke();
+          c.fillStyle = 'rgba(232,192,168,.7)'; for (let i = 1; i < 5; i++) { const w2 = i / 5; c.beginPath(); c.arc(x + T * 0.6 * (1 - w2) * (1 - w2) - T * 0.4 * 2 * w2 * (1 - w2) + T * 0.12, lerp(top, tip, w2), T * 0.09, 0, TAU); c.fill(); } } } }
+    else if (A.kind === 'tide') { if (t > A.tell * 0.35) visOf(A).ant = 1; if (t >= A.tell) visOf(A).mot = 1;
+      if (t > A.tell * 0.35 && t < A.tell && F && !cm && Math.random() < 0.3) { const q = A.u0 + 0.6, v = (Math.random() * 2 - 1) * 6, x = C.x + Math.cos(A.a) * q + Math.cos(A.na) * v, y = C.y + Math.sin(A.a) * q + Math.sin(A.na) * v; F.debris(x, y, 1, { dir: A.a, spread: 0.6, sp: 1, vz: 5, col: '#E8FFF8', s: 0.1 }); } }
+    else if (A.kind === 'call') { const fx = X.sx(A.fx0), fy = X.sy(A.fy0);
+      if (t < A.t1) { if (t > A.t1 * 0.4) { visOf(A); A.vis1 = A.vis1 || { ant: 0, mot: 0 }; A.vis1.ant = 1; if (F && !cm && Math.random() < 0.35) { const a = Math.random() * TAU; F.gather(A.fx0 + Math.cos(a) * A.ro, A.fy0 + Math.sin(a) * A.ro, 1, 2.6, '#9AFFEA', 0.5); } }
+        if (t > A.t1 - 0.26) { const u = cl((t - A.t1 + 0.26) / 0.26); (A.vis1 = A.vis1 || { ant: 0, mot: 0 }).mot = 1; c.globalCompositeOperation = 'lighter'; c.strokeStyle = hexA('#BFFFF0', 0.85); c.lineWidth = Math.max(2, T * 0.3); c.beginPath(); c.arc(fx, fy, lerp(C.r + 0.6, A.ro, eout(u)) * T, 0, TAU); c.stroke(); } }
+      else if (t < A.t2) { A.vis2 = A.vis2 || { ant: 0, mot: 0 }; A.vis2.ant = 1; const k = sstep(A.t1, A.t2, t); if (F) F.glow(c, fx, fy, A.ri * T * (0.4 + 0.5 * k), '#9AFFEA', 0.25 + 0.4 * k);
+        if (t > A.t2 - 0.3) { const u = cl((t - A.t2 + 0.3) / 0.3); A.vis2.mot = 1; c.globalCompositeOperation = 'lighter'; c.strokeStyle = hexA('#E8FFF8', 0.9); c.lineWidth = Math.max(2, T * 0.22); c.beginPath(); c.arc(fx, fy, Math.max(1, lerp(A.ri, 0.3, eout(u)) * T), 0, TAU); c.stroke(); } } }
+    else if (A.kind === 'cross') { for (const Sx of A.strikes) { if (Sx.hit) continue; const x = X.sx(Sx.x), y = X.sy(Sx.y);
+        if (t > Sx.at - 0.75 && t < Sx.at - 0.12) { visOf(Sx).ant = 1; if (F) F.glow(c, x, y, T * (0.8 + 1.2 * sstep(Sx.at - 0.75, Sx.at - 0.12, t)), '#D8A8FF', 0.5); if (F && !cm && Math.random() < 0.3) F.gather(Sx.x, Sx.y, 1, 3, '#E8D8FF', 0.45); }
+        if (t >= Sx.at - 0.14) { const u = cl((t - Sx.at + 0.14) / 0.14); visOf(Sx).mot = 1; c.globalCompositeOperation = 'lighter'; for (const a of Sx.as) for (const sg of [-1, 1]) { const L = C.r * 2 * T * eout(u); line(x, y, x + Math.cos(a) * L * sg, y + Math.sin(a) * L * sg, Math.max(2, A.w * T * 0.45), '#F4E8FF', 0.85); } } } }
+    else if (A.kind === 'mosaic') { const nx = A.pulses.find(P => !P.hit); if (nx) { const fx = X.sx(C.x), fy = X.sy(C.y), k = sstep(nx.at - 0.6, nx.at - 0.12, t);
+        if (k > 0) { visOf(nx).ant = 1; c.strokeStyle = hexA('#9AF0FF', 0.25 + 0.6 * k); c.lineWidth = Math.max(1, T * 0.06); c.globalCompositeOperation = 'lighter';
+          for (let ri = 0; ri < 3; ri++) { const r0 = A.rings[ri], r1 = Math.min(A.rings[ri + 1], C.r - 0.2), ns = A.sect[ri]; for (let s = 0; s < ns; s++) { if ((ri + s) % 2 !== nx.grp) continue; const am = A.rot + (s + 0.5) / ns * TAU, j = (s * 7 + ri * 3) % 5 * 0.06;
+            c.beginPath(); c.moveTo(fx + Math.cos(am) * (r0 + 0.3) * T, fy + Math.sin(am) * (r0 + 0.3) * T); c.lineTo(fx + Math.cos(am + j) * lerp(r0, r1, 0.5) * T, fy + Math.sin(am + j) * lerp(r0, r1, 0.5) * T); c.lineTo(fx + Math.cos(am - j) * (r1 - 0.3) * T, fy + Math.sin(am - j) * (r1 - 0.3) * T); c.stroke(); } } }
+        if (t > nx.at - 0.16) { const u = cl((t - nx.at + 0.16) / 0.16); visOf(nx).mot = 1; c.globalCompositeOperation = 'source-over';
+          for (let ri = 0; ri < 3; ri++) { const r0 = A.rings[ri], r1 = Math.min(A.rings[ri + 1], C.r - 0.2), ns = A.sect[ri]; for (let s = 0; s < ns; s++) { if ((ri + s) % 2 !== nx.grp) continue; const a0 = A.rot + s / ns * TAU, a1 = A.rot + (s + 1) / ns * TAU, lift = u * 0.5 * ZK * T;
+            c.beginPath(); c.arc(fx, fy - lift, r1 * T, a0, a1); if (r0 > 0) c.arc(fx, fy - lift, r0 * T, a1, a0, true); else c.lineTo(fx, fy - lift); c.closePath(); c.fillStyle = `rgba(40,60,56,${0.55 * u})`; c.fill(); c.strokeStyle = hexA('#9AF0FF', 0.7 * u); c.lineWidth = Math.max(1, T * 0.06); c.stroke(); } } } } }
+    c.restore(); void big; }
+
+  /* ================= (R13 CT3) drawing the waves and the rays ================= */
+  const DSEG = [];
+  /* the floor: the drowned obelisks, the marks (decals, shockwaves) */
+  function drawSpecGround(c) { const F = FXM(); if (!F) return; F.drawGround(c, S.X); F.drawProps(c, S.X, S.props, S.bt); }
+  /* over everything: the telegraphs and traces, the beams, the orbs, the debris in the air */
+  function drawSpecOver(c) { const F = FXM(), X = S.X, T = X.Tz(), C = S.C, t = S.bt, cm = calm(), dn = S.drawn; for (const k in dn) dn[k] = 0; if (!F) return;
+    const P = (x, y, z) => [X.sx(x), X.sy(y) - (z || 0) * ZK * T];
+    const line = (a, b, w, col, al, dash) => { c.strokeStyle = hexA(col, al); c.lineWidth = w; if (dash) c.setLineDash(dash); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); if (dash) c.setLineDash([]); };
+    c.save(); c.lineCap = 'round';
+    /* ---- a wave's telegraph: its source, then each pattern's firing direction ---- */
+    const W = S.orbW; if (W && W.t > -0.5) { const tt = W.t, ta = tt < W.tele + 0.5 ? (tt < W.tele ? 0.55 + 0.4 * (cm ? 1 : 0.5 + 0.5 * Math.sin(t * 12)) : 1 - (tt - W.tele) / 0.5) : 0, p = W.p;
+      for (const s of W.src) { const q = P(s.x, s.y, s.z); c.save(); c.globalCompositeOperation = 'lighter'; F.glow(c, q[0], q[1], T * (0.9 + 0.8 * cl(tt / W.tele)), '#7FF6E6', 0.55); F.glow(c, q[0], q[1], T * 0.5, '#B07CFF', 0.7); c.restore();
+        if (s.kind === 'vortex') { c.strokeStyle = hexA('#9AFFEA', 0.6); c.lineWidth = Math.max(1, T * 0.06); for (let i = 0; i < 3; i++) { const a0 = (cm ? 0 : t * 3) + i * TAU / 3; c.beginPath(); c.ellipse(X.sx(s.x), X.sy(s.y), T * 1.1, T * 0.8, 0, a0, a0 + 1.5); c.stroke(); } } }
+      if (ta > 0.01) { dn.tele++; const s = W.src[0], S0 = [X.sx(s.x), X.sy(s.y)], warn = COL.warn, safe = COL.safe;
+        const arrow = (x, y, a, L, col, al) => { const b = [x + Math.cos(a) * L, y + Math.sin(a) * L]; line([x, y], b, Math.max(2, T * 0.12), col, al); c.fillStyle = hexA(col, al); c.beginPath(); c.moveTo(b[0] + Math.cos(a) * T * 0.5, b[1] + Math.sin(a) * T * 0.5); c.lineTo(b[0] + Math.cos(a + 2.5) * T * 0.45, b[1] + Math.sin(a + 2.5) * T * 0.45); c.lineTo(b[0] + Math.cos(a - 2.5) * T * 0.45, b[1] + Math.sin(a - 2.5) * T * 0.45); c.closePath(); c.fill(); };
+        if (W.pattern === 'spiral') { for (let j = 0; j < p.arms; j++) arrow(S0[0], S0[1], p.a0 + j * TAU / p.arms, T * 5.5, warn, 0.85 * ta);
+          c.strokeStyle = hexA('#FFE0E8', 0.8 * ta); c.lineWidth = Math.max(2, T * 0.1); const r = T * 2.4, a0 = p.a0 + 0.4, a1 = a0 + Math.sign(p.omega) * 1.6; c.beginPath(); c.arc(S0[0], S0[1], r, Math.min(a0, a1), Math.max(a0, a1)); c.stroke(); arrow(S0[0] + Math.cos(a1) * r, S0[1] + Math.sin(a1) * r, a1 + Math.sign(p.omega) * PI / 2, T * 0.3, '#FFE0E8', 0.9 * ta); }
+        else if (W.pattern === 'fan') { const da = p.spread / (p.per - 1); for (let j = 0; j < p.per; j++) { const a = p.aim - p.spread / 2 + j * da; line(S0, [S0[0] + Math.cos(a) * T * 7, S0[1] + Math.sin(a) * T * 7], Math.max(1.5, T * 0.08), warn, 0.7 * ta, [T * 0.35, T * 0.22]); } arrow(S0[0], S0[1], p.aim, T * 3, warn, 0.9 * ta); }
+        else if (W.pattern === 'ring') { c.strokeStyle = hexA(warn, 0.75 * ta); c.lineWidth = Math.max(2, T * 0.1); c.setLineDash([T * 0.4, T * 0.25]); c.beginPath(); c.arc(S0[0], S0[1], T * 2.6, 0, TAU); c.stroke(); c.setLineDash([]);
+          for (let i = 0; i < Math.min(2, p.gaps.length); i++) { const g = p.gaps[i], hw = (p.gapN + 1) / 2 / p.per * TAU; c.fillStyle = hexA(safe, (0.35 - i * 0.15) * ta); c.beginPath(); c.moveTo(S0[0], S0[1]); c.arc(S0[0], S0[1], T * 8, g - hw, g + hw); c.closePath(); c.fill(); arrow(S0[0], S0[1], g, T * (4 + i), safe, (0.9 - i * 0.3) * ta); } }
+        else { for (let i = 0; i < Math.min(3, p.gaps.length); i++) { const wv = p.gaps[i], s2 = W.src[wv.s], a = wv.a, nx = -Math.sin(a), ny = Math.cos(a), half = (p.per - 1) / 2 * p.spacing + 0.4, L = (C.r * 2 + 1.2);
+            for (const sg of [-1, 1]) { const ox = nx * (wv.off + sg * half), oy = ny * (wv.off + sg * half); line(P(s2.x + ox, s2.y + oy), P(s2.x + ox + Math.cos(a) * L, s2.y + oy + Math.sin(a) * L), Math.max(1.5, T * 0.08), warn, (0.75 - i * 0.2) * ta, [T * 0.4, T * 0.25]); }
+            const gq = (wv.gap + 0.5 - (p.per - 1) / 2) * p.spacing + wv.off; line(P(s2.x + nx * gq, s2.y + ny * gq), P(s2.x + nx * gq + Math.cos(a) * L, s2.y + ny * gq + Math.sin(a) * L), Math.max(2, T * 0.5), safe, (0.4 - i * 0.1) * ta); } } } }
+    /* ---- a ray: gathering, the traced paths, then the beams ---- */
+    const L = S.las; if (L) { const tf = L.t - L.gather - L.trace, st2 = L.stage;
+      for (const s of L.src.length > 14 ? L.src.filter((q, i) => i % 2 === 0) : L.src) { const k = st2 === 'gather' ? L.t / L.gather : st2 === 'trace' ? 1 : st2 === 'fire' ? 1 : 1 - (L.t - L.gather - L.trace - L.fire) / L.fade; if (k <= 0.01) continue; const q = P(s.x, s.y, s.z);
+        c.save(); c.globalCompositeOperation = 'lighter'; F.glow(c, q[0], q[1], T * (0.5 + 0.9 * k), '#FF8AD8', 0.4 + 0.4 * k); F.glow(c, q[0], q[1], T * 0.3 * (0.5 + k), '#FFFFFF', 0.6 * k); c.restore(); }
+      // the traces: the paths the beams will take (the next volley's while one fires; the sweep's wedge and its safe heart)
+      const traceA = st2 === 'trace' ? 0.6 + 0.35 * (cm ? 1 : 0.5 + 0.5 * Math.sin(t * 16)) : st2 === 'gather' ? 0.35 * L.t / L.gather : 0;
+      if (L.kind === 'sweep') { const S0 = L.src[0], q0 = P(S0.x, S0.y), p = L.p;
+        if (traceA > 0.01) { dn.trace++; for (const B of L.beams) { const a1 = B.a1, a0 = B.a0; c.fillStyle = hexA(COL.warn, 0.12 * traceA); c.beginPath(); c.moveTo(q0[0], q0[1]); c.arc(q0[0], q0[1], B.len * T, Math.min(a0, a1), Math.max(a0, a1)); c.closePath(); c.fill(); line(q0, [q0[0] + Math.cos(a1) * B.len * T, q0[1] + Math.sin(a1) * B.len * T], Math.max(1.5, T * 0.08), COL.warn, traceA, [T * 0.45, T * 0.25]); }
+          c.fillStyle = hexA(COL.safe, 0.22 * traceA); c.beginPath(); c.moveTo(q0[0], q0[1]); c.arc(q0[0], q0[1], 40 * T, p.wedge - p.half + 0.03, p.wedge + p.half - 0.03); c.closePath(); c.fill(); } }
+      else if (L.kind === 'volley') { for (const v of L.volleys) { const pre = st2 === 'trace' && v === L.volleys[0] ? traceA : st2 === 'fire' && tf < v.t0 && tf > v.t0 - 0.75 ? 0.6 + 0.35 * (cm ? 1 : 0.5 + 0.5 * Math.sin(t * 16)) : st2 === 'gather' && v === L.volleys[0] ? traceA : 0;
+          if (pre > 0.01) { dn.trace++; for (const l of v.lines) line(P(l[0], l[1]), P(l[2], l[3]), Math.max(1.5, L.w * T * 0.35), COL.warn, pre, [T * 0.45, T * 0.25]); } } }
+      else if (traceA > 0.01) { dn.trace++; L.segs(0, DSEG); for (const G of DSEG) line(P(G.x0, G.y0), P(G.x1, G.y1), Math.max(1.5, L.w * T * 0.35), COL.warn, traceA, [T * 0.45, T * 0.25]);
+        for (let i = 0; i + 1 < DSEG.length; i += 2) { const g1 = DSEG[i], g2 = DSEG[i + 1]; line(P(g1.x1, g1.y1), P(g2.x0, g2.y0), Math.max(2, L.w * T * 0.6), COL.safe, 0.8 * traceA); } }
+      // the beams: live only while firing (an outer bloom, the beam, a white-hot core), their landing light
+      if (st2 === 'fire' || st2 === 'fade') { const al = st2 === 'fire' ? 1 : 1 - (L.t - L.gather - L.trace - L.fire) / L.fade; L.segs(Math.min(tf, L.fire), DSEG); if (st2 === 'fade' && L.kind === 'volley') DSEG.length = 0;
+        c.save(); c.globalCompositeOperation = 'lighter'; const fl = cm ? 1 : 0.85 + 0.15 * Math.sin(t * 40);
+        for (const G of DSEG) { const c2 = clipC(G, C.r + 3.0) || [G.x0, G.y0, G.x1, G.y1], a = P(c2[0], c2[1], 0.15), b = P(c2[2], c2[3], 0.15), w = G.w * T; dn.beam++;
+          if (!lowFx()) line(a, b, w * 2.6, '#B04AFF', 0.18 * al); line(a, b, w * 1.15, '#FF6AD0', 0.55 * al * fl); line(a, b, w * 0.42, '#FFF4FC', 0.95 * al);
+          F.glow(c, b[0], b[1], T * 1.1, '#FFB0E8', 0.6 * al); }
+        if (L.kind === 'sweep') { const S0 = L.src[0], e = P(S0.x, S0.y, S0.z); for (const G of DSEG) { const c2 = clipC(G, C.r + 0.2); if (!c2) continue; const b = P(c2[0], c2[1], 0.15); line(e, b, L.w * T * 0.9, '#FF6AD0', 0.5 * al); line(e, b, L.w * T * 0.3, '#FFFFFF', 0.85 * al); } F.glow(c, e[0], e[1], T * 1.6, '#FFFFFF', 0.6 * al); }
+        c.restore(); } }
+    /* ---- the orbs: a shadow on the floor, the halo (added), the dark heart ---- */
+    if (W && W.t > 0) { const core = F.orbCore(), r = FXM().FAIR.orbR * T * 1.9, tt = W.t, src = W.src;
+      c.save(); c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(0,0,0,.28)'; for (const q of W.orbs) { if (q.dead || tt < q.tl) continue; F.orbAt(q, tt, OQ); c.beginPath(); c.ellipse(X.sx(OQ[0]), X.sy(OQ[1]), r * 0.45, r * 0.18, 0, 0, TAU); c.fill(); } c.restore();
+      c.save(); c.globalCompositeOperation = 'lighter'; for (const q of W.orbs) { if (q.dead || tt < q.tl) continue; F.orbAt(q, tt, OQ); const z = lerp(src.length === 1 && src[0].kind === 'chest' ? src[0].z : 0.9, 0.9, cl((tt - q.tl) / 0.4)); F.glow(c, X.sx(OQ[0]), X.sy(OQ[1]) - z * ZK * T, r * 1.5, '#5FE8D0', 0.5); } c.restore();
+      if (core) { c.save(); for (const q of W.orbs) { if (q.dead || tt < q.tl) continue; F.orbAt(q, tt, OQ); const z = lerp(src.length === 1 && src[0].kind === 'chest' ? src[0].z : 0.9, 0.9, cl((tt - q.tl) / 0.4)); c.drawImage(core, X.sx(OQ[0]) - r * 0.6, X.sy(OQ[1]) - z * ZK * T - r * 0.6, r * 1.2, r * 1.2); dn.orb++; } c.restore(); } }
+    c.restore();
+    F.drawAir(c, X); }
   /* over everything: the warnings' outlines again where his body may hide them, the pet's ring, the big countdowns, the voices' layer,
      the ending's scene */
   function drawOver(c) { const X = S.X, T = X.Tz(), W = X.W(), Hh = X.H(), me = S.me, t = S.bt;
     if (S.voices && !S.voices.done && S.voices.ext) { const V = VO(); if (V && V.drawOver) { try { V.drawOver(c); } catch (e) {} } }
     if (S.form >= 2 && S.mode === 'fight' && !me.dead) { c.save(); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(X.sx(me.x), X.sy(me.y), T * 0.62, T * 0.3, 0, 0, TAU); c.stroke(); c.restore(); }
     if (S.form >= 2) for (const A of S.acts) if (A.t >= 0) outline(c, A, T);
+    { const c0 = nowMs(); safeDraw(c, drawSpecOver); costAdd('draw', nowMs() - c0); }
     // the big countdowns (DOOM, Drowned World, End of Time) at the top of the play area
     const big = (title, sub, sec, col, k) => { const y = 108; c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 15px ${fam()}`; c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.75)'; c.lineJoin = 'round'; c.strokeText(title, W / 2, y); c.fillStyle = col; c.fillText(title, W / 2, y);
       c.font = `900 30px ${fam()}`; const s2 = sec; c.strokeText(s2, W / 2, y + 26); c.fillStyle = '#FFFFFF'; c.fillText(s2, W / 2, y + 26);
@@ -902,6 +1140,39 @@ const R13_CTHU = (() => {
     doomLeft(v) { if (S && S.doom) { S.doom.t = TUNE.doom - v; } },
     castLeft(v) { if (S && S.dw && S.dw.on) S.dw.castT = TUNE.cast - v; },
     eotLeft(v) { if (S && S.eot) S.eot.t = TUNE.eot - v; },
+    /* (R13 CT3) the polish pass's hooks (tests/_r13-cthu-polish.js) */
+    impactLog(all) { return S ? S.ilog.map(e => JSON.parse(JSON.stringify(e))) : []; },
+    orbsLive() { const W = S && S.orbW; if (!W) return 0; let n = 0; for (const q of W.orbs) if (!q.dead && W.t >= q.tl) n++; return n; },
+    walkAt() { return S && S.walk && S.walk.path ? S.walk.path.at(S.ft - S.walk.ft0 + (S.da || 0)) : null; },   // (where the route has the pet at the next step's clock)
+    drawn() { return S ? Object.assign({}, S.drawn) : {}; },
+    cost() { return S ? { upd: +(S.cost && S.cost.upd || 0).toFixed(3), draw: +(S.cost && S.cost.draw || 0).toFixed(3) } : null; },
+    orbCast(o) { if (!S || S.mode !== 'fight') return null; o = o || {}; abortActs(); const P = planOrbs({ pattern: o.aimAtPet ? 'fan' : o.pattern, exact: !!o.aimAtPet, aimAtPet: !!o.aimAtPet, keep: !!o.walk }); if (!P) return null; startOrbs(P);
+      S.walk = o.walk && P.r.path ? { path: P.r.path, ft0: S.ft } : null; return { pattern: P.W.pattern, n: P.W.orbs.length, tele: P.W.tele, end: P.W.end, p: P.W.p }; },
+    orbStudy(n) { if (!S) return null; const F = FXM(), keep = S.orbLast, out = { casts: 0, count: {}, repeats: 0, routeOK: 0, skipped: 0, thinned: 0, vary: { dirs: 0, speeds: 0, rhythms: 0 }, within: true, ms: 0 }, dirs = new Set(), sps = new Set(), rh = new Set(); let last = null;
+      const G2 = F.grid(S.C, 0.4, (x, y) => y < -S.C.r + 3.2 && Math.abs(x) < 3);
+      for (let i = 0; i < n; i++) { const t0 = performance.now(), P = planOrbs(); out.ms += performance.now() - t0; if (!P) { out.skipped++; continue; } const W = P.W; out.casts++; out.count[W.pattern] = (out.count[W.pattern] || 0) + 1; if (W.pattern === last) out.repeats++; last = W.pattern; S.orbLast = W.pattern; if (W.thin) out.thinned++;
+        // an independent check on a finer grid
+        const r2 = F.routeSim(G2, liveHz().concat(F.waveHz(W, 0, petR())), { start: { x: S.me.x, y: S.me.y }, speed: TUNE.speed, react: TUNE.react }); if (P.r.ok && r2.ok) out.routeOK++;
+        const p = W.p; dirs.add(Math.round(((p.a0 != null ? p.a0 : p.aim != null ? p.aim : p.gaps && p.gaps[0] != null ? (p.gaps[0].a != null ? p.gaps[0].a : p.gaps[0]) : 0) % TAU) * 10)); sps.add(Math.round((p.speed || 0) * 20)); rh.add(Math.round((p.interval || 0) * 100));
+        const F2 = F.FAIR; if (!(p.speedOK && W.tele >= F2.tele[0] - 1e-9 && W.tele <= F2.tele[1] + 1e-9 && (p.interval || 1) >= F2.gap && W.orbs.length <= F2.maxOrbs)) out.within = false; }
+      S.orbLast = keep; out.vary = { dirs: dirs.size, speeds: sps.size, rhythms: rh.size }; out.ms = +(out.ms / Math.max(1, n)).toFixed(2); return out; },
+    laserCast(kind, o) { if (!S || S.mode !== 'fight') return null; o = o || {}; abortActs(); const P = planLaser({ kind, keep: !!o.walk, worst: !!o.worst }); if (!P) return null; startLaser(P); (S.lasLog = S.lasLog || {})[kind] = P.L;
+      S.walk = o.walk && P.r.path ? { path: P.r.path, ft0: S.ft } : null; return { kind, gather: P.L.gather, trace: P.L.trace, fire: P.L.fire, p: P.L.p }; },
+    laserSpot() { const L = S && S.las; if (!L) return null; const seg = []; for (let f = 0.35; f < 1; f += 0.05) { L.segs(L.fire * f, seg); for (const G of seg) { const c2 = clipC(G, S.C.r - 1.5); if (c2) return [lerp(c2[0], c2[2], 0.5), lerp(c2[1], c2[3], 0.5)]; } } return [S.C.x, S.C.y]; },
+    laserLiveAt(x, y) { const L = S && S.las, F = FXM(); if (!L || L.stage !== 'fire') return false; const seg = []; L.segs(L.t - L.gather - L.trace, seg); return seg.some(G => F.segD(G, x, y) < G.w / 2 + petR() + 0.05); },
+    laserLog(kind) { const L = S && S.lasLog && S.lasLog[kind]; return L ? { stages: Object.assign({}, L.seen), scorch: L.scorch, debris: L.debris, broke: L.broke, hits: L.hitN } : null; },
+    laserStudy(n) { if (!S) return null; const F = FXM(), out = {}, G2 = F.grid(S.C, 0.4, (x, y) => y < -S.C.r + 3.2 && Math.abs(x) < 3), sim2 = hz => F.routeSim(G2, hz, { start: { x: S.me.x, y: S.me.y }, speed: TUNE.speed, react: TUNE.react });
+      for (const k of ['sweep', 'volley', 'grid']) { const o = { n: 0, ok: 0, minReach: 1e9, raw: 0, rawOK: 0, ms: 0 };
+        for (let i = 0; i < n; i++) { const L0 = F.laserGen(ctxOf(), k, Math.random); o.raw++; if (simOf(liveHz().concat(F.laserHz(L0, 0, petR()))).ok) o.rawOK++;
+          const t0 = performance.now(), P = planLaser({ kind: k }); o.ms += performance.now() - t0; if (!P) continue; o.n++; const r2 = sim2(liveHz().concat(F.laserHz(P.L, 0, petR()))); if (P.r.ok && r2.ok) o.ok++; o.minReach = Math.min(o.minReach, P.r.minReach, r2.minReach || 0); }
+        o.ms = +(o.ms / n).toFixed(1); out[k] = o; }
+      const cb = { tried: 0, overlapped: 0, provenOK: 0, unproven: 0 }; for (let i = 0; i < Math.ceil(n / 2); i++) { const PL = planLaser(); if (!PL) continue; cb.tried++; const hz = liveHz().concat(F.laserHz(PL.L, 0, petR())), t0w = Math.max(0, PL.L.gather + PL.L.trace - 0.9), PO = planOrbs({ hz, t0: t0w }); if (!PO) continue; cb.overlapped++;
+        const both = hz.concat(F.waveHz(PO.W, t0w, petR())); if (PO.r.ok && sim2(both).ok) cb.provenOK++; else cb.unproven++; }
+      out.combo = cb; return out; },
+    props() { if (!S) return null; const C = S.C; return { n: S.props.length, broken: S.props.filter(p => p.broken).length, platformIntact: S.props.every(p => Math.hypot(p.x - C.x, p.y - C.y) > C.r + 0.5) && S.C.r === AR.R }; },
+    comboCast(o) { if (!S || S.mode !== 'fight') return null; o = o || {}; abortActs(); let acts = [];
+      if (o.busiest) { for (let n = 3; n >= 0; n--) { abortActs(); const kinds = rpick(KINDS, n); for (let i = 0; i < kinds.length; i++) S.acts.push(gen(kinds[i], i * 0.6, true)); const r = castBoth({ kind: 'grid', need: true }); if (r) { acts = kinds; return { ok: true, acts, laser: S.las && S.las.kind, orbs: S.orbW && S.orbW.pattern }; } } return { ok: false }; }
+      const r = castBoth({ need: true, keep: !!o.walk }); if (!r) return { ok: false }; S.walk = o.walk && r.route && r.route.path ? { path: r.route.path, ft0: S.ft } : null; return { ok: true, laser: r.L.kind, orbs: r.W.pattern }; },
     skip: () => skipScene(),
     get claim() { return CLAIM; },
     state() { if (!S) return null; return { mode: S.mode, phase: S.phase, form: S.form, bars: bars(), barsF: +barsF().toFixed(3), lock: !!S.lock, acts: S.acts.map(A => A.kind), doom: S.doom ? { left: +S.doom.left.toFixed(2), done: S.doom.done, cut: !!S.doom.cut, fired: !!S.doom.fired } : null,

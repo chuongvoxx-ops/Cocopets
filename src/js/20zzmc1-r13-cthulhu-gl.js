@@ -83,9 +83,9 @@ const R13_CTHU_GL = (() => {
   /* ================= the forms ================= */
   // sc: tiles a canonical unit (the Awakened's canonical body is ~6 tall: one Superfiend); the proportions; the wings' unfurling
   const FORMS = {
-    1: { sc: 1.5, hunch: 1, shoulder: 1, fore: 1, tentL: 1.15, tentR: 1.1, ridge: 1, wing: 0.55, span: 1, rag: 0.3, fiss: 0, armL: 1, raise: 0, scallop: 0.2 },
-    2: { sc: 3.0, hunch: 0.75, shoulder: 1.2, fore: 1.3, tentL: 1.45, tentR: 1.18, ridge: 1.6, wing: 0.96, span: 1.6, rag: 1, fiss: 1, armL: 1.06, raise: 0.25, scallop: 0.3 },
-    3: { sc: 0, hunch: 0.55, shoulder: 1.25, fore: 1.3, tentL: 1.0, tentR: 1.1, ridge: 1.7, wing: 1, span: 0.8, rag: 1, fiss: 1.4, armL: 1.55, raise: 0.95, scallop: 0.3 },
+    1: { sc: 1.5, hunch: 1, shoulder: 1, fore: 1, tentL: 1.15, tentR: 1.1, ridge: 1, wing: 0.55, span: 1, rag: 0.45, fiss: 0, armL: 1, raise: 0, scallop: 0.26 },
+    2: { sc: 3.0, hunch: 0.75, shoulder: 1.2, fore: 1.3, tentL: 1.45, tentR: 1.18, ridge: 1.6, wing: 0.96, span: 1.6, rag: 1, fiss: 1, armL: 1.06, raise: 0.25, scallop: 0.36 },
+    3: { sc: 0, hunch: 0.55, shoulder: 1.25, fore: 1.3, tentL: 1.0, tentR: 1.1, ridge: 1.7, wing: 1, span: 0.8, rag: 1, fiss: 1.4, armL: 1.55, raise: 0.95, scallop: 0.36 },
   };
   function formOf(P) { const f = P.form === 3 ? 3 : P.form === 2 ? 2 : 1, F = Object.assign({ f }, FORMS[f]);
     if (P.pose === 'transform' && f > 1 && f < 3) { const k = ease(seg(P.u || 0, 0.25, 0.8)), A = FORMS[f - 1]; for (const n in F) if (typeof F[n] === 'number' && n !== 'f' && n !== 'sc') F[n] = lerp(A[n], F[n], k); F.sc = lerp(A.sc, FORMS[f].sc, k); F.fissK = k; }
@@ -182,15 +182,16 @@ const R13_CTHU_GL = (() => {
     const r1 = ellHit(d, [-0.3, 0, 0.38], [HM, HS, HW], [1.16, 0.84, 0.86]), r2 = ellHit(d, [0.26, 0, -0.06], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [0.8, 0.86, 0.78]), r3 = ellHit(d, [0.36, 0, -0.4], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [0.56, 0.78, 0.46]);
     let r = Math.pow(Math.pow(r1, 7) + Math.pow(r2, 7) + Math.pow(r3, 7), 1 / 7), crest = 0, cav = 0; const ay = Math.abs(d[1]), fr = sstep(0.35, 0.75, d[0]);
     // the V brow: lower toward the middle, heavy, overhanging the eyes
-    const bz = 0.1 + 0.42 * Math.max(0, ay - 0.08), brow = 0.19 * gau(d[2] - bz, 0, 0.08) * sstep(0.05, 0.16, ay) * (1 - sstep(0.52, 0.66, ay)) * fr;
+    const bz = 0.1 + 0.42 * Math.max(0, ay - 0.08), brow = 0.23 * gau(d[2] - bz, 0, 0.085) * sstep(0.05, 0.16, ay) * (1 - sstep(0.52, 0.66, ay)) * fr;
     const glab = 0.06 * gau(d[2], 0.13, 0.08) * gau(d[1], 0, 0.1) * fr;
-    let sock = 0; for (const E of EYEDIR) { const c = vdot(d, E); sock += -0.12 * gau(Math.acos(cl(c, -1, 1)), 0, 0.17); }
+    let sock = 0; for (const E of EYEDIR) { const c = vdot(d, E); sock += -0.145 * gau(Math.acos(cl(c, -1, 1)), 0, 0.17); }
     // the furrows running back over the mantle; a crest down the middle; lumps
     const md = vdot(d, HM), mask = sstep(-0.25, 0.2, md) * (1 - sstep(0.4, 0.75, d[0])), ph = Math.atan2(vdot(d, HW), d[1]);
-    const fur = Math.cos(ph * 9 + 0.6 * Math.sin(ph * 3 + md * 4)) * mask, mid = 0.07 * gau(d[1], 0, 0.085) * sstep(0.15, 0.55, d[2]) * (1 - sstep(0.85, 1, -d[0]));
+    // (R13 CT3) the mantle's folds, as the concept art: rounded ridges running back from the brow, sharp creases between them
+    const fold = Math.pow(Math.abs(Math.cos(ph * 3.5 + 0.5 * Math.sin(ph * 2.3 + md * 3.5))), 0.45), fur = (fold - 0.62) * 2.2 * mask, mid = 0.07 * gau(d[1], 0, 0.085) * sstep(0.15, 0.55, d[2]) * (1 - sstep(0.85, 1, -d[0]));
     const jowl = 0.05 * gau(d[2], -0.5, 0.16) * sstep(0.3, 0.6, ay) * sstep(0, 0.5, d[0]), lump = 0.022 * (n3(d[0] * 5 + 3, d[1] * 5, d[2] * 5) - 0.5) + 0.012 * (n3(d[0] * 13, d[1] * 13 + 7, d[2] * 13) - 0.5);
-    r *= 1 + brow + glab + sock + 0.045 * fur + mid + jowl + lump;
-    crest = cl(brow * 8 + Math.max(0, fur) * 0.6 * mask + mid * 9 + glab * 6); cav = cl(-sock * 7 + Math.max(0, -fur) * 0.5 * mask + gau(d[2] - bz, -0.1, 0.05) * fr * 0.6 * sstep(0.05, 0.16, ay));
+    r *= 1 + brow + glab + sock + 0.085 * fur + mid + jowl + lump;
+    crest = cl(brow * 8 + Math.max(0, fur) * 0.7 + mid * 9 + glab * 6); cav = cl(-sock * 7 + Math.pow(1 - fold, 2) * 1.3 * mask + gau(d[2] - bz, -0.1, 0.05) * fr * 0.6 * sstep(0.05, 0.16, ay));
     return { r, crest, cav }; }
   const HEAD = { eyes: [], eyeR: 0.14, roots: [] }, HEADS = 1.4;
   /* the face's tentacles: where each grows (a direction on the lower face: y, z), its length, its root radius, great (the four that strike) */
@@ -223,11 +224,11 @@ const R13_CTHU_GL = (() => {
     /* ---- the limbs: arms 0, 1 (his right +x is 1), legs 2, 3 ---- */
     out.limbs = live(4, qn(28), qn(14), (k, u, v) => [M_LIMB, v, u]);
     /* ---- the face tentacles (one sheet each; the great four the last) ---- */
-    out.tents = live(NTT, qn(20), qn(9), (k, u, v) => [M_TENT, v, u]);
+    out.tents = live(NTT, qn(22), qn(11), (k, u, v) => [M_TENT, v, u]);
     /* ---- the wing membranes (two sheets: u across the fan, v from the hub out) ---- */
-    out.memb = live(2, qn(25), qn(9), (k, u, v) => [M_MEMB, v, u]);
+    out.memb = live(2, qn(31), qn(10), (k, u, v) => [M_MEMB, v, u]);
     /* ---- the head ---- */
-    { const B = nb(), nu = qn(36), nv = qn(44);
+    { const B = nb(), nu = qn(40), nv = qn(54);
       const dOf = (u, v) => { const th = 0.02 + u * (PI - 0.04), ph = v * TAU; return [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)]; }, HC = new Map(), hR = (u, v) => { const key = u + ',' + v; let r = HC.get(key); if (!r) { r = headR(dOf(u, v)); HC.set(key, r); } return r; };
       // (its first parameter runs from his left pole to his right, its second round)
       B.surf((u, v) => vmul(dOf(u, v), hR(u, v).r), nu, nv, () => M_HEAD, { e: (u, v) => hR(u, v).crest, a: (u, v) => 1 - 0.85 * hR(u, v).cav, flip: true });
@@ -298,6 +299,24 @@ const R13_CTHU_GL = (() => {
     for (const sg of [-1, 1]) for (let i = 0; i < 2; i++) D.push({ a: [sg > 0 ? 1 : 0, 0.15 + i * 0.07, sg > 0 ? 0.2 : 0.8], s: 0.13 + 0.04 * hh(i, sg), b: 1 });
     return D; })();
 
+  /* ================= (R13 CT3) the weight in his movement: springs that lag and settle =================
+     Per drawing (P.lagKey; the fight's own, the dormant picture's, the studio's), on a continuous clock (P.clk, else P.t): the head's
+     centre followed by a soft spring (the face tendrils bend by the difference, more toward their tips: they trail every turn and
+     strike and swing past when he stops), the wings' fold and raise and their root (the membranes lag and settle), the body's lean,
+     pitch and rise (an underdamped spring: a blow carries through and settles back). A jump in the clock (a new drawing, a pause), a
+     still frame or reduced motion snaps them to rest, so a single picture is the plain pose. */
+  const LAG = new Map();
+  function lagOf(P) { const key = (P.lagKey || (P.dormant != null ? 'dorm' : 'main')) + ':' + (P.form === 3 ? 3 : P.form === 2 ? 2 : 1); let L = LAG.get(key); if (!L) { L = { t: null, v: {}, dt: 0 }; LAG.set(key, L); if (LAG.size > 12) LAG.delete(LAG.keys().next().value); }
+    const clk = P.clk != null ? P.clk : (P.t || 0), dt = L.t == null ? -1 : clk - L.t; L.t = clk; L.dt = (dt < 0 || dt > 0.25 || (typeof reduceMotion !== 'undefined' && reduceMotion)) ? -1 : dt; return L; }
+  function lagReset() { LAG.clear(); }
+  // (a second call on the same clock keeps the state only for the same target: the same frame drawn twice; another pose snaps)
+  function sp1(L, k, tg, K, D) { let s = L.v[k]; if (!s || L.dt < 0 || (L.dt === 0 && Math.abs(s.tg - tg) > 1e-9)) { L.v[k] = { x: tg, v: 0, tg }; return tg; } s.tg = tg; const n = Math.ceil(L.dt / 0.008), h = L.dt / Math.max(1, n);
+    for (let i = 0; i < n; i++) { s.v += (K * (tg - s.x) - D * s.v) * h; s.x += s.v * h; } return s.x; }
+  function sp3(L, k, tg, K, D) { let s = L.v[k]; if (!s || L.dt < 0 || (L.dt === 0 && (Math.abs(s.tg[0] - tg[0]) + Math.abs(s.tg[1] - tg[1]) + Math.abs(s.tg[2] - tg[2])) > 1e-9)) { L.v[k] = { x: tg.slice(), v: [0, 0, 0], tg: tg.slice() }; return tg.slice(); }
+    s.tg = tg.slice(); const n = Math.ceil(L.dt / 0.008), h = L.dt / Math.max(1, n);
+    for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) { s.v[a] += (K * (tg[a] - s.x[a]) - D * s.v[a]) * h; s.x[a] += s.v[a] * h; } return s.x.slice(); }
+  const vclamp = (v, m) => { const l = vlen(v); return l > m ? vmul(v, m / l) : v; };
+
   /* ================= the rig: the pose in the body's frame ================= */
   // world (the pass's model frame, origin at the draw point) from the body's frame: w = O + G c
   function toW(R, c) { const G = R.G; return [R.O[0] + G.x[0] * c[0] + G.y[0] * c[1] + G.z[0] * c[2], R.O[1] + G.x[1] * c[0] + G.y[1] * c[1] + G.z[1] * c[2], R.O[2] + G.x[2] * c[0] + G.y[2] * c[1] + G.z[2] * c[2]]; }
@@ -305,9 +324,10 @@ const R13_CTHU_GL = (() => {
   function keys(u, K) { if (u <= K[0][0]) return K[0][1]; for (let i = 0; i < K.length - 1; i++) { const a = K[i], b = K[i + 1]; if (u <= b[0]) { const w = ease((u - a[0]) / Math.max(1e-6, b[0] - a[0])); return Array.isArray(a[1]) ? vlerp(a[1], b[1], w) : lerp(a[1], b[1], w); } } return K[K.length - 1][1]; }
   /* the arena (world tiles) and the draw origin; form 3's body placement */
   function placeOf(P) { const A = P.arena || { cx: P.x || 0, cy: (P.y || 0) + 12, r: 12 }, f = P.form === 3 ? 3 : 0;
-    if (f === 3) { const sc = cl(A.r * 0.42, 2.4, 14) * (P.scale || 1); return { gx: A.cx, gy: A.cy, sc, O: [0, -(A.r + 1.0 * sc) / GY, -3.3 * sc], A, yaw: 0, floor: 3.3 }; }
+    if (f === 3) { const sc = cl(A.r * 0.42, 2.4, 14) * (P.scale || 1); return { gx: A.cx, gy: A.cy, sc, O: [0, -(A.r + 1.0 * sc) / GY, -3.3 * sc], A, yaw: typeof P.viewYaw === 'number' ? P.viewYaw : 0, floor: 3.3 }; }
     const F = FORMS[P.form === 2 ? 2 : 1]; let sc = F.sc * (P.scale || 1); if (P.pose === 'transform' && P.form === 2) sc = lerp(FORMS[1].sc, FORMS[2].sc, ease(seg(P.u || 0, 0.25, 0.8))) * (P.scale || 1);
     let yw = (P.aim == null ? PI / 2 : P.aim) - PI / 2; yw = Math.atan2(Math.sin(yw), Math.cos(yw)); yw = cl(yw, -0.85, 0.85) * 0.85;
+    if (typeof P.viewYaw === 'number') yw = P.viewYaw;   // (the studio's turntable: any yaw, e.g. PI / 2 his side)
     return { gx: P.x || 0, gy: P.y || 0, sc, O: [0, 0, 0], A, yaw: yw, floor: 0 }; }
   /* game (world tiles) to the body's frame (on the floor) */
   function gToC(R, x, y, z) { return toC(R, [x - R.gx, (y - R.gy) / GY, z || 0]); }
@@ -316,14 +336,15 @@ const R13_CTHU_GL = (() => {
     const R = { t, u, pose, F, P, ca, sc: pl.sc, O: pl.O.slice(), gx: pl.gx, gy: pl.gy, A: pl.A, f3 };
     R.yaw = pl.yaw; const cy = Math.cos(R.yaw), sy = Math.sin(R.yaw); R.G = M3([cy * R.sc, sy * R.sc, 0], [-sy * R.sc, cy * R.sc, 0], [0, 0, R.sc]);
     R.floorC = pl.floor;   // (the platform's top in the body's frame)
-    const fl = R.floorC, h = F.hunch, br = Math.sin(t * 1.15) * ca;
+    // (R13 CT3) the breath: slow and heavy (a long pull in, a quicker fall), lifting the shoulders, the chest, the head and the wings
+    const LG = lagOf(P), bclk = P.clk != null ? P.clk : t, bph = bclk * 0.92, fl = R.floorC, h = F.hunch, br = (Math.sin(bph) + 0.28 * Math.sin(2 * bph - 0.7)) * ca * (P.dormant ? 0.6 : 1); R.LG = LG;
     /* ---- the stance ---- */
-    let sp = [[0, -0.95, 2.15], [0, -0.92, 3.0], [0, -0.45 + 0.4 * h, 3.85 - 0.1 * h + 0.03 * br], [0, 0.28 + 0.5 * h, 4.42 - 0.2 * h + 0.05 * br]];
-    let lean = 0, twist = 0, rise = 0, pitch = 0.14 - 0.12 * h, hyaw = 0.12 * Math.sin(t * 0.37) * ca, roll = 0.05 * Math.sin(t * 0.29) * ca;
+    let sp = [[0, -0.95, 2.15], [0, -0.92, 3.0 + 0.02 * br], [0, -0.45 + 0.4 * h, 3.85 - 0.1 * h + 0.09 * br], [0, 0.28 + 0.5 * h - 0.03 * br, 4.42 - 0.2 * h + 0.15 * br]];
+    let lean = 0, twist = 0, rise = 0, pitch = 0.14 - 0.12 * h - 0.05 * br, hyaw = 0.12 * Math.sin(t * 0.37) * ca, roll = 0.05 * Math.sin(t * 0.29) * ca;
     const sh = F.shoulder, hx = 2.25 + 0.45 * (sh - 1);
     const H = [{ T: [-hx, 1.95, fl + 0.32], fd: [-0.12, 1, -0.35], up: [0, 0, 1], curl: 0.55, spread: 0.35, pole: [-1, -0.5, 0.15] }, { T: [hx, 1.95, fl + 0.32], fd: [0.12, 1, -0.35], up: [0, 0, 1], curl: 0.55, spread: 0.35, pole: [1, -0.5, 0.15] }];
     const Lg = [{ T: [-1.45, -0.5, 0.42], pole: [-0.6, 1, 0.1] }, { T: [1.45, -0.5, 0.42], pole: [0.6, 1, 0.1] }];
-    const W = { fold: F.wing + 0.04 * Math.sin(t * 0.8) * ca, raise: F.raise + 0.04 * Math.sin(t * 0.8 + 1) * ca, flap: 0 };
+    const W = { fold: F.wing + 0.04 * Math.sin(t * 0.8) * ca + 0.03 * br, raise: F.raise + 0.04 * Math.sin(t * 0.8 + 1) * ca + 0.08 * br, flap: 0 };
     const TT = { mode: f3 ? 'drape' : 'hang', k: 0, rear: 0, splay: 0, targets: null, glow: 0, limp: 0 };
     const GL = { eye: 1, fiss: F.fiss * (0.75 + 0.25 * (P.glow || 0)) + (1 - (P.hp == null ? 1 : P.hp)) * 0.35 * (F.fiss > 0 ? 1 : 0.3), chest: 0, sword: 0 };
     let fx = 0, sword = null, wave = null, orb = null, sink = 0, slump = 0;
@@ -395,6 +416,10 @@ const R13_CTHU_GL = (() => {
       const trem = u > 0.7 ? 0.02 * Math.sin(t * 37) * ca : 0; sword = { grow: g, dir: vnrm(vadd(dir, [trem, 0, trem])), glow: 0.6 + 1.2 * sstep(0.25, 0.5, u) + 0.8 * sstep(0.66, 0.72, u), clashAt: dt2 };
       twist = keys(u, [[0, 0], [0.5, 0.3], [0.7, -0.22], [1, -0.18]]); lean = keys(u, [[0, 0], [0.5, -0.25], [0.7, 0.35], [1, 0.32]]); pitch += keys(u, [[0, 0], [0.5, 0.35], [0.7, -0.1], [1, -0.1]]);
       W.fold = lerp(W.fold, 1, sstep(0.25, 0.5, u)); W.raise += 0.3 * sstep(0.25, 0.5, u); GL.eye += 1.0 * sstep(0.2, 0.5, u); }
+    /* ---- (R13 CT3) the follow-through: after a strike lands the body drops into it and rebounds, the wings flare (the springs below
+       carry it on and let it settle) ---- */
+    { const hj = { claw: 1, tentacles: 0.7, tide: 0.9, call: 0.8, cross: 0.5, mosaic: 1.2, sword: 0.9 }[pose]; if (hj && u > hit) { const e = u - hit, j = Math.exp(-e * 12) * Math.cos(e * 34) * hj;
+        rise -= 0.32 * j; pitch -= 0.12 * j; lean += 0.1 * j; W.raise += 0.22 * Math.abs(j); W.fold += 0.08 * Math.abs(j); GL.eye += 0.3 * Math.abs(j); } }
     /* ---- form 3: his hands grip the platform's east and west edges (unless a pose took one) ---- */
     if (f3) { const r = R.A.r, ex = [[-r * 1.04, 0.02 * r], [r * 1.04, 0.02 * r]];
       for (const s of [0, 1]) { const A = H[s], sg = s ? 1 : -1, gp = gToC(R, R.A.cx + ex[s][0], R.A.cy + ex[s][1], 0), lift = sink > 0 ? sink : 0;
@@ -403,11 +428,17 @@ const R13_CTHU_GL = (() => {
         else if (pose === 'transform') { const k = sstep(0.62, 0.8, u); A.T = vlerp(A.T, grip, k); A.fd = vlerp(A.fd, [-sg * 0.75, 0.55, -0.35], k); A.up = vlerp(A.up, [0, 0, 1], k); A.curl = lerp(A.curl, 0.7, k); A.pole = vlerp(A.pole, [sg, -0.2, 1], k); } } }
     pitch += f3 ? 0.72 : 0.2 - 0.35 * dorm;
     /* ---- the spine: leant forward (lean > 0) about the pelvis, risen / slumped, twisted ---- */
+    if (!dorm) { lean = sp1(LG, 'lean', lean, 70, 9); pitch = sp1(LG, 'pitch', pitch, 60, 8.5); rise = sp1(LG, 'rise', rise, 55, 8); twist = sp1(LG, 'twist', twist, 60, 9); }
+    W.fold = sp1(LG, 'wf', W.fold, 26, 4.6); W.raise = sp1(LG, 'wr', W.raise, 22, 4.2);
     const p0 = sp[0]; const rl = rotAxis([1, 0, 0], -lean); sp = sp.map((p, i) => i ? vadd(p0, mv(rl, vsub(p, p0))) : p);
     const dz = rise + (sink ? -sink * 4.2 : 0) - slump * 0.3; sp = sp.map(p => [p[0], p[1], p[2] + dz]);
     R.sp = sp; R.twist = twist; R.lean = lean; R.breath = br; R.legs = Lg; R.hands = H; R.wing = W; R.tt = TT; R.gl = GL; R.fx = fx; R.sword = sword; R.wave = wave; R.orb = orb; R.sink = sink;
     R.pitch = pitch; R.hyaw = hyaw; R.roll = roll;
-    torsoRig(R); headRig(R); armsRig(R); legsRig(R); wingsRig(R); tentsRig(R);
+    torsoRig(R); headRig(R);
+    // (R13 CT3) the lag: the tendrils bend by how far a soft spring on the head's centre trails it; the wings by their root's
+    { const hc = R.head.c, hL = sp3(LG, 'hc', hc, 34, 4.8); R.tlag = vclamp(vsub(hL, hc), 1.5);
+      const wr = R.tor.pts[Math.round(0.76 * (R.tor.n - 1))], wL = sp3(LG, 'wroot', wr, 24, 4.0); R.wlag = vclamp(vsub(wL, wr), 1.2); }
+    armsRig(R); legsRig(R); wingsRig(R); tentsRig(R);
     return R; }
   /* ---- the torso's spine rows and frames (the grid's, the anchors') ---- */
   function torsoRig(R) { const n = (MESH ? MESH.torso.gu : 34) + 1, sp = R.sp; const raw = []; for (let k = 0; k <= 48; k++) raw.push(bez3(sp[0], sp[1], sp[2], sp[3], k / 48));
@@ -415,9 +446,9 @@ const R13_CTHU_GL = (() => {
     for (let j = 0; j < n; j++) { const t = vnrm(vsub(pts[Math.min(n - 1, j + 1)], pts[Math.max(0, j - 1)])), tw = R.twist * sstep(0.2, 0.95, j / (n - 1)); let x = [Math.cos(tw), Math.sin(tw), 0]; x = vnrm(vsub(x, vmul(t, vdot(x, t)))); T.push(t); X.push(x); Fv.push(vcross(t, x)); }
     R.tor = { pts, T, X, F: Fv, n }; }
   /* a row's radii: across, the front, the back */
-  function torsoRows(R, u) { const F = R.F, sh = lerp(1, F.shoulder, sstep(0.45, 0.78, u)), bre = 1 + 0.022 * R.breath * gau(u, 0.6, 0.2);
+  function torsoRows(R, u) { const F = R.F, sh = lerp(1, F.shoulder, sstep(0.45, 0.78, u)), bre = 1 + 0.05 * R.breath * gau(u, 0.6, 0.2);
     return [knot(TRX, u) * sh * bre, knot(TRF, u) * bre * (1 + 0.1 * (sh - 1)), knot(TRB, u) * (1 + 0.25 * (sh - 1) * sstep(0.6, 0.85, u))]; }
-  function torsoRad(R, u, v) { const F = R.F, sh = lerp(1, F.shoulder, sstep(0.45, 0.78, u)), bre = 1 + 0.022 * R.breath * gau(u, 0.6, 0.2);
+  function torsoRad(R, u, v) { const F = R.F, sh = lerp(1, F.shoulder, sstep(0.45, 0.78, u)), bre = 1 + 0.05 * R.breath * gau(u, 0.6, 0.2);
     const a = v * TAU, c = Math.cos(a), s = Math.sin(a), rx = knot(TRX, u) * sh * bre, rf = knot(TRF, u) * bre * (1 + 0.1 * (sh - 1)), rb = knot(TRB, u) * (1 + 0.25 * (sh - 1) * sstep(0.6, 0.85, u));
     return [rx * Math.sign(c) * Math.pow(Math.abs(c), 0.85), (s > 0 ? rf : rb) * Math.sign(s) * Math.pow(Math.abs(s), 0.85)]; }
   function torsoPt(R, u, v, mod) { const T = R.tor, f = cl(u) * (T.n - 1), j = Math.min(T.n - 2, Math.floor(f)), w = f - j, p = vlerp(T.pts[j], T.pts[j + 1], w), X = vlerp(T.X[j], T.X[j + 1], w), Fv = vlerp(T.F[j], T.F[j + 1], w);
@@ -450,7 +481,8 @@ const R13_CTHU_GL = (() => {
       const angS = [48, 12, -25, -62], angF = [-95, -103, -111, -119], Ls = [3.0, 3.3, 3.0, 2.6].map(l => l * (0.8 + 0.2 * f));
       const tips = [], dirs = []; for (let i = 0; i < 4; i++) { const a = (lerp(angF[i], angS[i], f) + 2.5 * Math.sin(t * 1.1 + i) * R.ca) * PI / 180, tp = at2(W2[0] + Math.cos(a) * Ls[i], W2[1] + Math.sin(a) * Ls[i]); tips.push(tp); dirs.push(vnrm(vsub(tp, Wr))); }
       const att = torsoPt(R, 0.22, sg > 0 ? 0.8 : 0.7, 1);
-      R.wingsR.push({ root, E, W: Wr, tips, dirs, att, nrm: nzF, sg, f, sp }); } }
+      let E3 = E, W3 = Wr; if (R.wlag) { const D = R.wlag; E3 = vadd(E, vmul(D, 0.35 * sp)); W3 = vadd(Wr, vmul(D, 0.7 * sp)); for (let i = 0; i < 4; i++) { tips[i] = vadd(tips[i], vmul(D, (1.0 + 0.12 * i) * sp)); dirs[i] = vnrm(vsub(tips[i], W3)); } }
+      R.wingsR.push({ root, E: E3, W: W3, tips, dirs, att, nrm: nzF, sg, f, sp }); } }
   /* ---- the face tentacles: their spines (rows) ---- */
   function tentsRig(R) { const F = R.F, TT = R.tt, t = R.t, n = (MESH ? MESH.tents.gu : 24) + 1, fl = R.floorC, out = [], ca = R.ca;
     const floorAt = p => { if (!R.f3) return fl; const w = toW(R, p), gx = w[0], gy = w[1] * GY, r = R.A.r; return (gx * gx + gy * gy < r * r * 0.995 * 0.995) ? fl : -1e9; };
@@ -479,6 +511,7 @@ const R13_CTHU_GL = (() => {
           const lay = []; for (let j = 0; j < n; j++) { const u2 = j / (n - 1), p2 = q[j]; lay.push(u2 > 0.7 ? [p2[0], p2[1], Math.max(Q[2], lerp(p2[2], Q[2], sstep(0.7, 1, u2)))] : p2); }
           pts = pts.map((p, j) => vlerp(p, lay[j], k)); sk = k; } }
       if (TT.rear > 0 || TT.splay > 0 || sk > 0) pts = resample(pts, n);
+      if (R.tlag) { const wk = (1 - sk) * (great ? 1 - 0.6 * TT.rear : 1) * (TT.mode === 'drape' ? 0.5 : 1) * (1 + 0.25 * (D[2] - 3) / 3); if (wk > 0.01 && vlen(R.tlag) > 1e-4) pts = pts.map((p, j) => { const u = j / (n - 1), w = Math.pow(u, 1.4) * wk, q = vadd(p, vmul(R.tlag, w)), fz = floorAt(q); return fz > -1e8 && q[2] < fz + 0.06 ? [q[0], q[1], fz + 0.06] : q; }); }
       const Fr = framesOf(pts, vadd(vmul(fw, 1), [0, 0, 0.2]));
       const rad = []; for (let j = 0; j < n; j++) { const u = j / (n - 1); rad.push(r0 * Math.max(0.06, 1 - 0.85 * u) * (1 + 0.25 * gau(u, 0, 0.06)) * (1 + 0.04 * Math.sin(u * 30 - t * 3))); }
       out.push({ pts, T: Fr.T, N: Fr.N, B: Fr.B, rad, flat: 0.12, great, strike: sk, root }); }
@@ -728,7 +761,7 @@ const R13_CTHU_GL = (() => {
      tentacles' tips, the sword's tip; with V also on the screen (s: [x, y]) */
   function anchors(P, V) { const R = P ? rig(P) : LAST && LAST.F.R; if (!R) return null; const g = p => { const w = toW(R, p); return { x: R.gx + w[0], y: R.gy + w[1] * GY, z: w[2], w }; };
     const T = R.tor, out = { eyes: HEAD.eyes.map(e => g(hpt(R, e))), head: g(R.head.c), chest: g(vadd(torsoPt(R, 0.64, 0.25), vmul(T.F[Math.round(0.64 * (T.n - 1))], 0.3))), hands: R.arms.map(A => g(vadd(A.W, mv(A.Hf, [0.5, 0, 0])))),
-      tips: R.tentsR.map(S => S ? g(S.pts[S.pts.length - 1]) : null), great: GREAT.map(i => R.tentsR[i] ? g(R.tentsR[i].pts[R.tentsR[i].pts.length - 1]) : null), sc: R.sc, form: R.F.f };
+      tips: R.tentsR.map(S => S ? g(S.pts[S.pts.length - 1]) : null), great: GREAT.map(i => R.tentsR[i] ? g(R.tentsR[i].pts[R.tentsR[i].pts.length - 1]) : null), sc: R.sc, form: R.F.f, wingTip: R.wingsR[1] ? g(R.wingsR[1].tips[1]) : null };
     if (R.sword) { const A = R.arms[1], gp = vadd(A.W, mv(A.Hf, [0.34, 0, -0.02])), s = R.F.fore / 1.3 * 1.15; out.sword = { hilt: g(gp), tip: g(vadd(gp, vmul(R.sword.dir, (0.5 + 5.6 * R.sword.grow) * s))) }; }
     if (V) { const k = tOf(V), X0 = fnX(V)(R.gx), Y0 = fnY(V)(R.gy); const sc = a => { if (a && a.w) a.s = [X0 + a.w[0] * k, Y0 + (a.w[1] * GY - a.w[2] * ZK) * k]; return a; }; for (const n in out) { const v = out[n]; if (Array.isArray(v)) v.forEach(sc); else if (v && v.w) sc(v); else if (v && v.tip) { sc(v.tip); sc(v.hilt); } } }
     return out; }
@@ -739,6 +772,6 @@ const R13_CTHU_GL = (() => {
   function release() { LAST = null; if (MESH && typeof GLM !== 'undefined' && GLM.free) { const fr = M => { try { GLM.free(M); } catch (e) {} }; for (const k in MESH) { const v = MESH[k]; if (Array.isArray(v)) v.forEach(m => m && m.idx && fr(m)); else if (v && v.idx) fr(v); } } MESH = null; MB.clear(); }
   function studio(c, V, P, o) { o = o || {}; const ok = draw(c, V, P); if (!ok && o.fallback !== false) draw2D(c, V, P); return ok; }
   const info = () => Object.assign({ gpu: on(), meshMs: Math.round(MESH_MS) }, INFO);
-  return { on, draw, draw2D, drawSword, anchors, preload, release, studio, info, view, HIT, FORMS, GY, ZK, PAL, rig: rigOnly, _build: () => { MESH = buildMeshes(); return MESH; }, _items: P => items(P) };
+  return { on, draw, draw2D, drawSword, anchors, preload, release, studio, info, view, HIT, FORMS, GY, ZK, PAL, rig: rigOnly, lagReset, _build: () => { MESH = buildMeshes(); return MESH; }, _items: P => items(P) };
 })();
 if (typeof window !== 'undefined') window.R13_CTHU_GL = R13_CTHU_GL;
