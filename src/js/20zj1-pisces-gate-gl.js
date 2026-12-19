@@ -65,7 +65,7 @@ var PISCES_GL = (() => {
     // icicles hanging from under the silver lip and from the face's foot, thicker on the south (the side seen); frost crusts on the lip
     if (g.ice > 0) { const nI = Math.round(150 * q * g.ice); for (let i = 0; i < nI; i++) { const th = R() < 0.8 ? 0.05 + R() * (PI - 0.1) : R() * TAU, top = R() < 0.55 ? -0.2 : -g.face + 0.05, len = 0.18 + Math.pow(R(), 2) * (top > -0.3 ? 0.55 : 0.9), w = 0.035 + R() * 0.05;
         const a = onFace(th, top, 0.02), b = onFace(th + (R() - 0.5) * 0.004, top - len, 0.04); B.crystal(a, b, w, ID.ICE, { n: 5, seed: i, belly: 0.25 }); }
-      const nC = Math.round(70 * q * g.ice); for (let i = 0; i < nC; i++) { const th = R() * TAU, r = g.RT - 0.1 - R() * 0.25, s = 0.08 + R() * 0.12; B.ell([Math.cos(th) * r, Math.sin(th) * r, 0.0], [s * 1.6, s, s * 0.45], ID.ICE, { seg: 8, rings: 4, th1: PI / 2 }); } }
+      const nC = Math.round(46 * q * g.ice); for (let i = 0; i < nC; i++) { const th = R() * TAU, r = g.RT - 0.12 - R() * 0.2, s = 0.05 + R() * 0.07, c = Math.cos(th), sn = Math.sin(th); B.push([-sn, c, 0], [c, sn, 0], [0, 0, 1], [c * r, sn * r, -0.01]); B.ell([0, 0, 0], [s * 2.4, s, s * 0.3], ID.ICE, { seg: 8, rings: 3, th1: PI / 2 });  B.pop(); }   /* (rime along the lip, lying flat) */ }
     return B.done(); }
   /* a set of picture tiles of a ring's top view (z rising up the screen by ZK), made a tile a frame in play (all at once on the loading
      screen); kept across zooms unless the scale wants to change by more than 40% */
