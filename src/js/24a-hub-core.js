@@ -567,7 +567,9 @@ function hubDrawPet(c, p, e, me, X, Y, k, t) {
   if (me && hub.dashT > 0) { const fl = petFloatOf(form, h / 1.02, t), yB = Y - z - fl; [[0.3, 14], [0.18, 28]].forEach(([a, ox]) => drawPetSprite(c, X - e.face * ox * k, yB, h, { sprites: S, flip: e.face < 0, face: 'normal', sx, sy, rot, alpha: a })); }
   if (typeof CATH_FINALE !== 'undefined') CATH_FINALE.petHalo(c, p, X, Y - z - petFloatOf(form, h / 1.02, t), h, t, e.face < 0);   /* v484 XC: the Unborn Halo (Rift 12's seal), behind the pet that wears it */
   drawPetFull(c, X, Y, h, { sprites: S, form, t, face, moving, walk: e.walk || 0, wingPh: e.wph || 0, flip: e.face < 0, z, sx, sy, rot, el, rig: true });
-  const top = Y - z - petFloatOf(form, h / 1.02, t) - h - (S.rig && S.rig.legW && S.rig.legW.length ? 16 * k : 0);   // (a Legendary's wings rise above its head: the label and emote sit over them)
+  let top = Y - z - petFloatOf(form, h / 1.02, t) - h - (S.rig && S.rig.legW && S.rig.legW.length ? 16 * k : 0);   // (a Legendary's wings rise above its head: the label and emote sit over them)
+  // v593 HG: (and over a headgear's tips: a tall hat no longer hides under the name)
+  if (typeof hgTopOf === 'function' && S.bodyTop > 0) { const ht = hgTopOf(form, (S.rig && S.rig.armSc) || 1); if (ht != null) top = Math.min(top, Y - z - petFloatOf(form, h / 1.02, t) + ht * (h / S.bodyTop) * (sy || 1) + 6 * k); }
   if (em) { c.save(); c.translate(X, top - 20 * k); c.scale(k, k); drawEmote(c, 0, 0, em); c.restore(); }
   if (me) { c.font = `800 ${Math.round(12 * k)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = 'rgba(255,255,255,.9)'; GFX.rr(c, X - 30 * k, top - 24 * k, 60 * k, 18 * k, 9 * k); c.fill(); c.fillStyle = '#2B2433'; c.fillText(p.name, X, top - 11 * k); }
 }
