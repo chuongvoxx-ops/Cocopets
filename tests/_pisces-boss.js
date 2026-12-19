@@ -54,7 +54,7 @@ const fs = require('fs');
     vortex: { hold: () => P0, tell: 0.8, live: 1.8, rest: 2.2 },
     prison: { hold: () => P0, tell: 0.8, live: 1.2, rest: 1.2 },
     lament: { hold: async () => { const s = await ST(); return [s.a.x + 2.5, s.a.y + 1.5]; }, tell: 1.0, live: 1.6, rest: 1.4 },
-    sweep: { hold: async () => null, tell: 1.2, live: 2.0, rest: 1.8 },
+    sweep: { hold: async () => null, tell: 1.2, live: 2.0, rest: 2.4 },
     breach: { hold: () => null, tell: 1.6, live: 1.6, rest: 2.0 },
     hail: { hold: () => P0, tell: 0.9, live: 1.6, rest: 2.0 },
     wall: { hold: () => null, tell: 0.9, live: 3.5, rest: 4.0 },
@@ -98,7 +98,7 @@ const fs = require('fs');
   const safeRun = async (k, pick, secs) => { await run(0.8, P0); const n0 = await nHits(); const fr = await T('force', [k]); await run(0.05, P0); const sq = await ST(); if (!sq.mv && !sq.tel) console.log('PBDBG force', k, fr, JSON.stringify(sq).slice(0, 400)); const at = await M(pick); await run(secs, at); const hs = await hitsOf(null, n0); res.safe[k] = { at, hits: hs.map(h => h.kind) }; return hs; };
   await settle(0.45);
   let hs = await safeRun('sweep', () => { const M = window.PISCES_BOSS.test.S.mv; return [M.ox + Math.cos(M.psi) * 7, M.oy + Math.sin(M.psi) * 7]; }, 5.4); ok('sweep: standing in the gold wedge, untouched', !hs.some(h => h.kind === 'sweep'), res.safe.sweep);
-  hs = await safeRun('breach', () => { const M = window.PISCES_BOSS.test.S.mv; const ga = M.gp + 2 * Math.PI / M.ng; return [M.px + Math.cos(ga) * 6, M.py + Math.sin(ga) * 6]; }, 5.2); ok('breach: in a gold lane, the shockwave passes', !hs.some(h => h.kind === 'breach' || h.kind === 'quake'), res.safe.breach);
+  hs = await safeRun('breach', () => { const M = window.PISCES_BOSS.test.S.mv; const ga = M.gp; return [M.px + Math.cos(ga) * 6, M.py + Math.sin(ga) * 6]; }, 5.2); ok('breach: in a gold lane, the shockwave passes', !hs.some(h => h.kind === 'breach' || h.kind === 'quake'), res.safe.breach);
   // the wall: walk out through its opening (a bot following the opening outward)
   { await run(0.8, P0); const n0 = await nHits(); await T('force', ['wall']); res.wallEsc = await M(async () => { const t = window.PISCES_BOSS.test, D = window.__pp.arc.game._dbg, S = t.S, Mv = S.mv; let out = false;
       for (let i = 0; i < 900 && S.mv === Mv; i++) { await new Promise(r => requestAnimationFrame(r)); D.me.hp = D.ST.hp; const R = t.MOVES.wall.R(Mv), op = t.MOVES.wall.open(Mv), d = Math.hypot(D.me.x - S.cx, D.me.y - S.cy);

@@ -56,7 +56,7 @@ const PISCES_BOSS = (() => {
     k: { orb: 0.3, sweep: 0.8, breach: 1.3, quake: 0.6, hail: 0.55, wall: 0.45, crush: 1.2, song: 0.12 },   // (units of the new moves' blows)
     orbs: { every: [0, 12, 10.5, 9, 8], hold: 2.4, r: 0.3, v: [0, [3.0, 3.5], [3.2, 3.8], [3.5, 4.1], [3.7, 4.4]], tell: [0, 1.0, 0.95, 0.9, 0.85], life: 7, z: 0.85 },
     sweep: { tell: 1.9, dur: 2.6, rec: 0.7, hw: 0.5, pad: 0.22, w: 0.62, r0: 4.2 },
-    breach: { dive: 1.2, under: 1.5, R: 2.6, spd: 7, thick: 0.45, gaps: 3, ghw: 0.36, reach: 17, rec: 1.2 },
+    breach: { dive: 1.2, under: 1.5, R: 2.6, spd: 7, thick: 0.45, gaps: 6, ghw: 0.3, reach: 17, rec: 1.2 },   // (six gaps round the landing point: two or three of them open onto the arena)
     hail: { waves: [0, 3, 3, 4, 4], per: [0, 7, 8, 9, 10], tell: 1.15, gap: 0.75, R: 0.95, stand: 1.6, minD: 1.9 },
     wall: { rise: 1.4, R0: 8.6, R1: 2.2, close: 6.0, hw: 0.55, om: 0.3, band: 0.5, n: 40, crushR: 2.6, crushTell: 1.2 },
     song: { tell: 1.3, dur: 5.0, fade: 0.6, R: [2.6, 4.8, 7.0], om: [0.55, -0.45, 0.38], ng: [2, 3, 2], hw: 0.42, th: 0.35, breathe: 0.55, slow: 0.5 },
@@ -312,7 +312,7 @@ const PISCES_BOSS = (() => {
     /* ---- Breach: it dives, surfaces under a lit zone at the edge, and an ice shockwave rolls out with three gaps ---- */
     breach: {
       start() { const C = TUNE.breach, me = S.me, an = atan2(me.y - S.cy, me.x - S.cx) + rnd(-0.5, 0.5), rr = S.R - C.R + 0.2; const px = S.cx + cos(an) * rr, py = S.cy + sin(an) * rr;
-        const back = atan2(S.cy - py, S.cx - px), g0 = back + rnd(-0.4, 0.4);
+        const back = atan2(S.cy - py, S.cx - px), g0 = back + rnd(-0.25, 0.25);
         return { own: true, px, py, gp: g0, ng: C.gaps, ghw: C.ghw, under: false, impact: false, wave: 0, hitW: false, hitI: false, sx: S.a.x, sy: S.a.y, tU: C.dive + C.under + (S.phase >= 4 ? -0.2 : 0) }; },
       tick(M, da) { const C = TUNE.breach, t = M.t, a = S.a, L = LS(), tU = M.tU;
         if (t < C.dive) { const u = t / C.dive; S.ov = { spill: sstep(0.35, 1, u), bob: 1 - 2.6 * sstep(0.1, 1, u) * u, pitch: 0.35 * sstep(0, 0.5, u), turbo: 1.5 }; flyTo(M.sx, M.sy + 0.3, 2, da);
@@ -336,7 +336,7 @@ const PISCES_BOSS = (() => {
       draw(M, Q) { const C = TUNE.breach, tU = M.tU, u = cl((M.t - C.dive * 0.5) / (tU - C.dive * 0.5)), te = M.t - tU, fa = te > 0 ? 1 - cl((te - 0.1) / 0.4) : 1;
         if (fa > 0.01) litDisc(Q, M.px, M.py, C.R + 0.1, u, 0, sstep(0, 0.4, M.t) * fa);
         const lanes = te < C.reach / C.spd ? (te > 0 ? 1 : sstep(C.dive * 0.4, C.dive, M.t)) * (te > 0 ? 1 - sstep(C.reach / C.spd - 0.4, C.reach / C.spd, te) : 1) : 0;
-        if (lanes > 0.01) for (let i = 0; i < M.ng; i++) { const ga = M.gp + i * TAU / M.ng; litSector(Q, M.px, M.py, S.R * 2, ga - M.ghw, 2 * M.ghw, (C.R + 0.3) / (S.R * 2), 1, 0.75 * lanes); }
+        if (lanes > 0.01) for (let i = 0; i < M.ng; i++) { const ga = M.gp + i * TAU / M.ng, ex = exitD(M.px, M.py, ga); if (ex < C.R + 1) continue; litSector(Q, M.px, M.py, ex, ga - M.ghw, 2 * M.ghw, (C.R + 0.3) / ex, 1, 0.6 * lanes); }   // (each gap's lane lit as far as the arena's rim)
         if (te > 0 && M.wave < C.reach) gRing(Q, M.px, M.py, M.wave, C.thick, M.gp, M.ng, M.ghw, 0, 1 - sstep(C.reach - 3, C.reach, M.wave), '#FFFFFF'); } },
     /* ---- Hail of Ice Spears: waves of lit marks, a spear falling on each ---- */
     hail: {
@@ -400,6 +400,8 @@ const PISCES_BOSS = (() => {
       draw(M, Q) { const C = TUNE.song, t = M.t, fa = sstep(0, 0.5, t) * (1 - sstep(C.tell + C.dur, C.tell + C.dur + C.fade, t)), live = t >= C.tell, k = live ? 1 : 0.35 + 0.15 * sin(S.t * 12);
         for (let i = 0; i < M.n; i++) gRing(Q, M.x, M.y, this.Ri(M, i), C.th, this.ph(M, i), C.ng[i], C.hw, 2, fa * k, live ? '#FFFFFF' : '#BFE6FF'); } },
   };
+  // how far from (x, y) along angle an to the arena's rim (0 if it points straight out)
+  function exitD(x, y, an) { const ox = x - S.cx, oy = y - S.cy, dx = cos(an), dy = sin(an), b = ox * dx + oy * dy, c = ox * ox + oy * oy - S.R * S.R, D = b * b - c; return D < 0 ? 0 : max(0, -b + sqrt(D)) + 0.3; }
   function inGap(M, x, y, pad) { const d = hypot(x - M.px, y - M.py), an = atan2(y - M.py, x - M.px); for (let i = 0; i < M.ng; i++) { const ga = M.gp + i * TAU / M.ng; if (abs(angW(an - ga)) < M.ghw - (pr() + 0.05 + (pad || 0)) / max(1, d)) return true; } return false; }
   function pushTo(me, r) { const dx = me.x - S.cx, dy = me.y - S.cy, d = hypot(dx, dy) || 1; const tx = S.cx + dx / d * r, ty = S.cy + dy / d * r; try { S.X.moveEnt(me, tx - me.x, ty - me.y); } catch (e) { me.x = tx; me.y = ty; } }
   // (the Song's frost: the pet slowed while it touches a rune, a moment after)
