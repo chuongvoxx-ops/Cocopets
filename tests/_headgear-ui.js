@@ -24,9 +24,8 @@ const html = process.argv[2] || 'test.html', tag = process.argv[3] || 'after', B
     const by = n => [st, ...st.others].find(p => p.name === n);
     const mk = (u, r, s, f, nm, hg) => Object.assign({ u, t: 'necklace', r, s, f, nm, nw: 0 }, self.HEADGEAR && hg ? { hg } : {});
     st.accs = [mk('aopal0001', 3, { hp: 1.28, critd: 0.34, regen: 0.3 }, 10, 2), { u: 'abrac0001', t: 'bracelet', r: 3, s: { mp: 0.6, rg: 0.3 }, f: 12, nm: 4, nw: 0 },
-      mk('aclov0001', 1, { hp: 0.48, gold: 0.15 }, 40, 1, 'C02'), mk('apetl0001', 3, { hp: 1.41, luck: 0.3, gold: 0.28 }, 22, 0, 'T06'),
+      mk('aclov0001', 4, { hp: 1.84, def: 0.12, xp: 0.3 }, 40, 1, 'C02'), mk('apetl0001', 3, { hp: 1.41, luck: 0.3, gold: 0.28 }, 22, 0, 'T06'),
       mk('amorg0001', 3, { hp: 1.2, def: 0.1, xp: 0.3 }, 30, 1, 'W05'), mk('afjrd0001', 1, { hp: 0.4, regen: 0.15 }, 8, 2, 'V02'), mk('aloki0001', 4, { hp: 1.84, def: 0.12, xp: 0.3 }, 44, 0, 'V07'), mk('acomm0001', 0, { hp: 0.2 }, 2, 0, 'T01')];
-    if (self.HEADGEAR) { const cl = st.accs.find(a => a.u === 'aclov0001'); cl.r = 4; cl.s = { hp: 1.84, def: 0.12, xp: 0.3 }; cl.hg = 'C02'; }
     const pp = by('Petalpip'); pp.acc.necklace = 'aopal0001'; pp.acc.bracelet = 'abrac0001'; by('Cloveslet').acc.necklace = 'aclov0001'; by('Petallet').acc.necklace = 'apetl0001'; by('Snowpip').acc.necklace = 'afjrd0001';
     // the Astraea armour on Petalpip (the armour test profile)
     if (AR) { AR.enable(); const ast = st.arms.find(a => a.d === 'armour_astraea'); AR.equip(pp, ast.u); }
@@ -119,6 +118,7 @@ const html = process.argv[2] || 'test.html', tag = process.argv[3] || 'after', B
     await page.waitForTimeout(2500); await shot('fight-lead');
     const lead = await page.evaluate(() => { const P = window.__pp, st = P.st, H = self.HEADGEAR; return { name: st.name, hg: H ? (H.ofForm(P.formOf(st)) || {}).id : null, draws: P.PetGL && P.PetGL.hgStats ? P.PetGL.hgStats.draws : null }; });
     console.log('fight lead', JSON.stringify(lead));
+    if (!BEFORE) {
     // frame cost: the same encounter with and without the gear (the pets' share: PetGL's time a frame), and textures after many swaps
     const perf = await page.evaluate(async () => { const P = window.__pp, st = P.st, H = self.HEADGEAR, G = P.PetGL; const keep = [st, ...st.others].map(p => p.acc.necklace);
       const run = async ms => { const t0 = performance.now(), c0 = G.cost.n; let n = 0, worst = 0, last = t0, pets = 0; while (performance.now() - t0 < ms) { await new Promise(r => requestAnimationFrame(r)); const t = performance.now(); worst = Math.max(worst, t - last); last = t; n++; pets += G.cost.ema; } return { ms: (performance.now() - t0) / n, worst, pet: pets / n }; };
@@ -133,6 +133,7 @@ const html = process.argv[2] || 'test.html', tag = process.argv[3] || 'after', B
       return { withGear, without, tex: [tex0, G.hgStats.tex], draws: G.hgStats.draws - d0 }; });
     console.log('perf', JSON.stringify(perf));
     check(perf.tex[1] === perf.tex[0] && perf.tex[0] <= 2, 'one headgear texture, not re-made after 60 swaps / previews', perf.tex);
+    }
     await page.keyboard.press('w'); await page.waitForTimeout(1600); await shot('fight-switched');
     const sw2 = await page.evaluate(() => { const P = window.__pp, D = P.arc.game._dbg, H = self.HEADGEAR, m = D.party ? D.party[typeof D.cur === 'function' ? D.cur() : D.cur] : null, p = m ? m.p : null; const it = H && p && p.acc && p.acc.necklace ? P.st.accs.find(a => a.u === p.acc.necklace) : null; return { who: p ? p.name : null, hg: H && p ? (H.ofForm(P.formOf(p)) || {}).id || null : null, want: it ? H.designId(it) : null, draws: P.PetGL && P.PetGL.hgStats ? P.PetGL.hgStats.draws : null }; });
     console.log('after switch', JSON.stringify(sw2));
