@@ -790,7 +790,8 @@ void main() {
   /*</VO-VOICES-MAT>*/
   /*<YG-SAD-MAT ids 1860..1879 (v576 YG: 20zzm9a-yog-gl.js, R13_YOG_GL: Yog-Sothoth the All Knowing, Rift 13 Sadness's guardian, drawn live; its Witnesses and the four tether posts rendered once into pictures). A standalone block (it always returns; separate ifs). Lit by Mirror Lake's night (uAmb the moon's silver-blue key from the upper left, uRim the eyes' gold); the pass's occluder spheres (occlusion, soft key shadows). Detailed cel shading: three soft bands (a deep indigo shadow, the colour, a cool light), wet highlights and a clear coat, light through the skin, a gold rim.
      1860 skin: .0 the body (edge a socket's swelling crest 0..1, aux its occlusion; uKind the final cast 0..1, the veins' light), .1 a tendril (edge round it, 0.5 its underside; aux along it 0 root .. 1 tip; uGlow an attacking pair lit; uKind its act 0..1), .2 an eyelid (edge its outer side), .3 a Witness's skin (uFx frozen)
-     1861 an eye (.0 small, .1 the great eye, .2 a Witness's): edge / aux its axis (azimuth, elevation, 0..1 each); uKind / uSpill the place it looks at (model x, y; z 0.6); uWear the slit's width; uGlow the iris's light; uFx shut (dead); each blinks on its own clock
+     1861 an eye (.0 small, .1 the great eye, .2 a Witness's): edge / aux its axis (azimuth, elevation, 0..1 each); uKind / uSpill the place it looks at (model x, y; z 0.6); uWear the slit's width; uGlow the iris's light; uFx the death's fade + 2 x its group's blink phase in 64ths (R13 pass 3: the fight's eyes blink by group, staggered again eye by eye here; each eye's gaze wanders a little round its group's)
+     (R13 pass 3) 1860.0 the body: uSpill the great eye's light on the skin round it; slow muscle swells travelling under the skin; the lake's aqua bounce from below on all skin. 1860.1 a tendril: suckers in a row along its underside, its muscle swell (the model's) catching the light
      1862 gold light (a drip, a bead; uGlow its strength)
      1863 the tether posts' stone (weathered blue-grey, carved bands, moss in the joints, wet)
      1864 a post's sigil plate (its local disc, radius 1; uKind 0 a golden eye, 1 a violet spiral, 2 a cyan crescent, 3 a crimson triangle; uGlow its light)>*/
@@ -813,7 +814,8 @@ void main() {
     if (id == 1861) {
       // the eye's own axis and the place it looks at; its iris turned toward that, no further than its socket lets it
       float az = (edge - 0.5) * 6.28318, el = (ao - 0.5) * 3.14159; vec3 ax = vec3(cos(el) * cos(az), cos(el) * sin(az), sin(el)), NE = NL;
-      vec3 tg = normalize(vec3(uKind, uSpill, 0.6) - vW); float mxA = sk == 1 ? 0.3 : sk == 2 ? 0.2 : 0.42, cmx = cos(mxA), ca = dot(tg, ax);
+      float seed0 = hs(vec2(az * 7.13, el * 13.7)), bq = floor(uFx * 0.5 + 0.001), blP = bq / 64.0; dead = clamp(uFx - bq * 2.0, 0.0, 1.0);
+      vec3 tg = normalize(vec3(uKind + 0.45 * sin(tt * 0.83 + seed0 * 31.0), uSpill + 0.45 * cos(tt * 0.67 + seed0 * 17.0), 0.6) - vW); float mxA = sk == 1 ? 0.3 : sk == 2 ? 0.2 : 0.42, cmx = cos(mxA), ca = dot(tg, ax);
       if (ca < cmx) { vec3 pp = tg - ax * ca; float lp = length(pp); pp = lp > 1e-4 ? pp / lp : vec3(1.0, 0.0, 0.0); tg = ax * cmx + pp * sin(mxA); }
       vec3 ex = cross(vec3(0.0, 0.0, 1.0), tg); float lx = length(ex); ex = lx > 1e-3 ? ex / lx : vec3(1.0, 0.0, 0.0); vec3 ey = cross(tg, ex);
       float irisR = sk == 1 ? 0.92 : 0.98, dd = dot(NE, tg); vec2 q = vec2(dot(NE, ex), dot(NE, ey)) / sin(irisR); float rr = dd > 0.0 ? length(q) : 3.0, th = atan(q.y, q.x);
@@ -832,7 +834,7 @@ void main() {
       vec3 base = mix(scl, ir, isI); base = mix(base, vec3(0.02, 0.005, 0.015), pupil * isI);
       // its lids: a blink on its own clock (the dead shut)
       vec3 eyA = normalize(vec3(0.0, 0.0, 1.0) - ax * ax.z + vec3(1e-4, 0.0, 0.0)); float yv = dot(NE, eyA);
-      float bp = fract(tt * (0.07 + 0.05 * seed) + seed * 5.0), blink = sk >= 1 ? 0.0 : smoothstep(0.0, 0.012, bp) * (1.0 - smoothstep(0.03, 0.05, bp)), shut = max(blink, dead);
+      float bx = blP > 0.0 ? blP * 1.3 - seed * 0.3 : -1.0, blink = sk == 2 ? 0.0 : (bx < 0.4 ? smoothstep(0.0, 0.4, bx) : 1.0 - smoothstep(0.55, 1.0, bx)), shut = max(blink, dead);
       float hT = mix(1.1, -0.06, shut), hB = mix(1.1, 0.06, shut), cover = clamp(smoothstep(hT - 0.04, hT + 0.04, yv) + 1.0 - smoothstep(-hB - 0.04, -hB + 0.04, yv), 0.0, 1.0);
       // light: the eye's wet ball lit softly, the iris glowing from within, a hard glint and the sky in the cornea
       float ndl = dot(n, uLK), lit = 0.42 + 0.58 * smoothstep(-0.25, 0.6, ndl), sh = uNOcc > 0.5 && uLow < 0.5 ? occSH(vW, uLK) : 1.0;
@@ -861,11 +863,20 @@ void main() {
         a = mix(a, vec3(0.5, 0.24, 0.72), eg * 0.6); a = mix(a, vec3(0.05, 0.015, 0.12), cr * 0.8); a = mix(a, vec3(0.42, 0.1, 0.5), vein * 0.55);
         rg = 0.26 + 0.12 * w2; cc = 1.0; thru = vec3(0.6, 0.15, 0.9) * 0.12; cvv = cr * 0.35 + vein * 0.08; occ = 1.0 - cr * 0.7;
         emi += vec3(0.75, 0.3, 1.0) * vein * (0.03 + 0.3 * clamp(uKind, 0.0, 1.0)) * (0.6 + 0.4 * sin(tt * 1.7 + qq.x * 3.0)) + vec3(1.0, 0.92, 0.75) * star * 0.9 * (1.0 - dead);
-        if (sk == 3) { a *= 1.1; if (dead > 0.0) a = mix(a, vec3(0.55, 0.6, 0.75), dead * 0.8); } }
+        if (sk == 3) { a *= 1.1; if (dead > 0.0) a = mix(a, vec3(0.55, 0.6, 0.75), dead * 0.8); }
+        // (pass 3) muscle swelling slowly under the skin (two travelling waves tilt the normal, their crests a little paler); the great eye's gold on the skin round it
+        if (sk == 0) { vec3 lp = L / 3.0; float mw1 = sin(dot(lp, vec3(2.3, 1.1, 1.7)) * 3.0 - tt * 0.9), mw2 = sin(dot(lp, vec3(-1.3, 2.0, 0.9)) * 3.6 - tt * 0.63 + 1.7);
+          vec3 mg = vec3(2.3, 1.1, 1.7) * cos(dot(lp, vec3(2.3, 1.1, 1.7)) * 3.0 - tt * 0.9) + vec3(-1.3, 2.0, 0.9) * cos(dot(lp, vec3(-1.3, 2.0, 0.9)) * 3.6 - tt * 0.63 + 1.7) * 0.8;
+          if (uLow < 0.5) n = normalize(n - (mg - dot(mg, n) * n) * 0.012);
+          a = mix(a, a * 1.18 + vec3(0.02, 0.0, 0.04), smoothstep(0.55, 1.0, mw1 * 0.5 + mw2 * 0.5) * 0.35 * (1.0 - cr));
+          float ef = pow(max(0.0, dot(normalize(L), vec3(0.0, 0.841, 0.541))), 5.0); emi += vec3(1.0, 0.55, 0.15) * clamp(uSpill, 0.0, 2.5) * (0.11 * ef + 0.05 * eg) * (1.0 - cr * 0.5) * (1.0 - dead); } }
       if (sk == 1) { float al = clamp(ao, 0.0, 1.0), und = smoothstep(0.25, 0.05, abs(eg - 0.5)), str = vn(vec2(al * 40.0, eg * 22.0 + sd)), band = pow(abs(sin(al * 3.14159 * 9.0 + eg * 2.0)), 14.0);
         a = mix(vec3(0.16, 0.05, 0.32), vec3(0.3, 0.1, 0.5), vn(vec2(al * 9.0 + sd, eg * 4.0))); a = mix(a, vec3(0.5, 0.3, 0.72), und * 0.6); a *= 0.9 + 0.16 * str; a = mix(a, a * 0.7, band * 0.4);
         float tipG = smoothstep(0.78, 0.97, al); a = mix(a, vec3(0.9, 0.58, 0.12), tipG * 0.9);
-        rg = 0.2; cc = 1.5; wet = 1.0; thru = vec3(0.7, 0.3, 1.0) * 0.2; cvv = band * 0.15;
+        // (pass 3) suckers in a row along the underside: pale rims, dark wet cups; the muscle swell (as the model's: u*9 - t*(1.6..3.2) + i*1.7) catching the light
+        float ti = floor((uWear - 0.05) / 0.07 + 0.5), suc = 0.0; { vec2 sp = vec2(fract(al * 30.0) - 0.5, (eg - 0.5) * 7.0); float sd2 = length(sp); suc = und * step(al, 0.9) * (1.0 - smoothstep(0.32, 0.42, sd2)); a = mix(a, vec3(0.62, 0.42, 0.82), suc * smoothstep(0.18, 0.3, sd2) * 0.7); a = mix(a, vec3(0.1, 0.03, 0.2), suc * (1.0 - smoothstep(0.12, 0.22, sd2)) * 0.8); }
+        float swl = pow(max(0.0, sin(al * 9.0 - tt * (1.6 + 1.6 * clamp(uKind, 0.0, 1.0)) + ti * 1.7)), 3.0); a = mix(a, a * 1.22 + vec3(0.03, 0.01, 0.05), swl * 0.4 * (1.0 - tipG));
+        rg = 0.2; cc = 1.5; wet = 1.0; thru = vec3(0.7, 0.3, 1.0) * 0.2; cvv = band * 0.15 + suc * 0.15;
         emi += vec3(1.0, 0.92, 0.75) * star * 0.55 * (1.0 - dead) + GOLD * tipG * (1.1 + 0.6 * gl) + vec3(0.7, 0.4, 1.0) * gl * 0.18 * (0.5 + 0.5 * sin(al * 30.0 - tt * 9.0)); }
       if (sk == 2) { float inr = 1.0 - eg; a = mix(vec3(0.34, 0.12, 0.54), vec3(0.18, 0.05, 0.32), smoothstep(0.3, 0.9, inr)); a = mix(a, vec3(0.55, 0.3, 0.78), smoothstep(0.55, 0.75, eg) * 0.35); a *= 0.9 + 0.2 * w2;
         rg = 0.18; cc = 1.4; wet = 1.0; thru = vec3(0.6, 0.2, 0.9) * 0.14; cvv = smoothstep(0.6, 1.0, inr) * 0.4; emi += GOLD * 0.06 * gl * smoothstep(0.7, 1.0, inr) + vec3(1.0, 0.92, 0.75) * star * 0.3 * (1.0 - dead); } }
@@ -879,6 +890,7 @@ void main() {
     vec3 dif = band2 < 0.5 ? mix(shC, a, band2 * 2.0) : mix(a, liC, band2 * 2.0 - 1.0);
     vec3 col = dif * uAmb * (0.82 + 0.18 * clamp(x * 0.5 + 0.5, 0.0, 1.0)) * (0.5 + 0.5 * occ);
     col += a * mix(vec3(0.05, 0.04, 0.12), vec3(0.09, 0.08, 0.2), 0.5 + 0.5 * hm) * occ;
+    if (id == 1860) col += a * vec3(0.12, 0.42, 0.46) * smoothstep(0.05, -0.85, hm) * 0.45 * occ;   // (pass 3) Mirror Lake's aqua (the aurora in the water) bouncing up under it
     vec3 hq0 = normalize(uLK + uV); float nh = max(0.0, dot(n, hq0)), pw2 = 2.0 / (rg * rg + 0.004), spec = pow(nh, pw2) * (pw2 + 2.0) / 8.0 * max(0.0, ndl0);
     float wetN = uLow > 0.5 ? 1.0 : smoothstep(0.3, 0.7, vn(L.xy * 6.0 + L.z * 5.0 + sd * 3.0));
     float glint = pow(nh, 150.0) * 2.0 + smoothstep(0.6, 0.66, pow(nh, 28.0)) * 0.45 * wetN;
