@@ -73,7 +73,12 @@ var RELICS = (() => {
     if (!used) { c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(-0.04, -ORB_Y - 0.03, 0, 0, -ORB_Y, ORB_R); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(0.45, `rgba(${Math.round(cr * 255)},${Math.round(cg * 255)},${Math.round(cb * 255)},.45)`); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(-ORB_R, -ORB_Y - ORB_R, ORB_R * 2, ORB_R * 2);
       c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 0.015; c.beginPath(); c.arc(0.01, -ORB_Y + 0.01, ORB_R * 0.55, 3.6, 5.6); c.stroke(); c.globalCompositeOperation = 'source-over'; glint(c, -0.07, -ORB_Y - 0.08, 0.09, 0.85); }
     else { c.strokeStyle = 'rgba(6,6,10,.7)'; c.lineWidth = 0.015; c.beginPath(); c.moveTo(-0.1, -ORB_Y - 0.12); c.lineTo(-0.02, -ORB_Y); c.lineTo(0.08, -ORB_Y + 0.05); c.moveTo(-0.02, -ORB_Y); c.lineTo(-0.05, -ORB_Y + 0.13); c.stroke(); }
-    c.restore(); grain(c, 0.12); ink(S, [22, 20, 26], 0.55); }
+    c.restore();
+    /* v594 (the user: a faint box round the altar): the grain is laid over the whole picture, its clear corners too, so it is masked
+       back to the stele's own shape afterwards */
+    const cv = c.canvas, keep = document.createElement('canvas'); keep.width = cv.width; keep.height = cv.height; keep.getContext('2d').drawImage(cv, 0, 0);
+    grain(c, 0.12); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'destination-in'; c.drawImage(keep, 0, 0); c.restore(); keep.width = keep.height = 0;
+    ink(S, [22, 20, 26], 0.55); }
 
   /* ======================= the power stone ======================= (its centre at 0, 0) */
   const GR = 0.36, GAY = 1.12;

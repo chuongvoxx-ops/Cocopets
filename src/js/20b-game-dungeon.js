@@ -1716,7 +1716,7 @@ GAMES.dungeon = {
     const btnSs = () => { const U = btnU(), n = SSL.length, A = STRONG_ANG[n - 1]; return SSL.map((k, i) => { const a = A[i] * Math.PI / 180; return { k, x: U.x + Math.cos(a) * 90, y: U.y - Math.sin(a) * 90, r: STRONG_R[n - 1] }; }); };
     const btnS = () => btnSs()[0];
     const btnSw = () => ({ x: SSL.length > 1 || vehOn() ? api.W - 218 : api.W - 128, y: SSL.length > 1 || vehOn() ? HB() - 16 : HB() - 96, r: 22 });   /* (vehOn: the Sports Car always shows two Strong buttons) */
-    const btnD = () => SSL.length >= 3 ? { x: api.W - 34, y: HB() - 154, r: 26 } : { x: api.W - 52, y: HB() - 138, r: 27 };
+    const btnD = () => SSL.length >= 3 ? { x: api.W - 37, y: HB() - 166, r: 30 } : { x: api.W - 52, y: HB() - 138, r: 31 };   /* v594: Dodge and Jump 15% bigger (the user: easy to miss) */
     /* v490 JB: Jump, right above Dodge (as the Sports Car's Jump sits above Drift); on a screen too short for that (landscape) the
        first of a few places up and left of Dodge that keeps clear of the minimap, the Ult, the Strongs and the switch */
     const JPL = { k: '', b: null };
@@ -1724,7 +1724,7 @@ GAMES.dungeon = {
       if (JPL.k === k) return JPL.b;
       const B = vehOn() ? vehBtns() : null, others = [B ? B.u : btnU()].concat(B ? B.s : btnSs()), sw = party.length > 1 ? btnSw() : null; if (sw) others.push(sw);
       const ok = q => hyp(Math.max(W - mm - 14 - q.x, 0), Math.max(q.y - mm - 14, 0)) > q.r + 6 /* (the minimap's box) */ && q.y - q.r > 8 && q.y + q.r < H - 6 && q.x - q.r > 6 && others.every(o => hyp(q.x - o.x, q.y - o.y) > q.r + o.r + 6);
-      const C = [{ x: D.x, y: D.y - 72, r: 26 }, { x: D.x - 76, y: D.y - 34, r: 24 }, { x: D.x - 118, y: D.y - 6, r: 24 }, { x: D.x - 70, y: D.y - 62, r: 22 }, { x: D.x - 150, y: D.y + 20, r: 22 }];
+      const C = [{ x: D.x, y: D.y - 82, r: 30 }, { x: D.x - 84, y: D.y - 38, r: 28 }, { x: D.x - 130, y: D.y - 6, r: 28 }, { x: D.x - 78, y: D.y - 70, r: 25 }, { x: D.x - 166, y: D.y + 22, r: 25 }];
       const tall = C[0].y - C[0].r - 6 > mm + 22;   /* (the tall layout: right above Dodge, as before) */
       JPL.k = k; JPL.b = tall ? C[0] : C.slice(1).find(ok) || C[1]; return JPL.b; };
     /* (v490 JB) the button: JUMP (mint), or with a device offered its action (SUPER JUMP gold, ZIP cyan, ZOOM violet): the glyph,
