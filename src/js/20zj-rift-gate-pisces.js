@@ -274,10 +274,10 @@
         goal() { if (G.phase === 'boss') { const B = PB(); return B && typeof B.goal === 'function' ? B.goal() : 'Face Leviathan on its dais'; }
           if (G.phase === 'won' || self.done) return 'Pisces wakes'; if (G.phase === 'opening') return 'The moon gate opens…'; if (G.phase === 'open') return G.fromCk ? 'Checkpoint · cross to the dais' : 'Cross the bridge to the dais when ready'; if (G.phase === 'sealing') return 'The moon gate closes';
           if (S.won) return 'Pisces wakes'; if (S.st === 'intro') return 'The Silverline Basin'; if (S.st === 'inter') return 'Something swims beneath the starlight…';
-          if (S.round === 3) return `The golden knot · ${S.knot}/${N_KNOT} in a row`; const fi = S.round - 1; let s = `Round ${S.round}/3 · stars ${S.caught[fi]}/${N_STAR} · stand in the silver ripples`; if (S.wedges.some(w => w.stg < 1)) s += ' · FROST: step out!'; return s; },
+          if (S.round === 3) return `The golden knot · ${S.knot}/${N_KNOT} in a row`; const fi = S.round - 1; let s = `Stars of Pisces ${S.caught[fi]}/${N_STAR} · stand in the silver ripples`; if (S.wedges.some(w => w.stg < 1)) s += ' · FROST: step out!'; return s; },
         objectives() { if (G.phase === 'boss') { const B = PB(); return B && typeof B.objectives === 'function' ? B.objectives() : []; } if (G.phase !== 'trial' || !S.round || S.won) return [];
-          const out = [{ t: `Round ${S.round} of 3: ${ROUNDS[S.round].name.toLowerCase().replace(/^the /, 'the ')}`, p: (S.round - 1 + (S.st === 'play' ? 0 : 1)) / 3, col: S.round === 3 ? GOLD_HI : SILVER, done: S.st !== 'play' }];
-          if (S.round < 3) out.push({ t: `Stars: ${S.caught[S.round - 1]}/${N_STAR}`, p: S.caught[S.round - 1] / N_STAR, col: SILVER }); else out.push({ t: `Knot: ${S.knot}/${N_KNOT} in a row`, p: S.knot / N_KNOT, col: GOLD_HI });
+          const out = [{ t: `Round ${S.round} of 3: ${ROUNDS[S.round].name.toLowerCase()}`, p: (S.round - 1 + (S.st === 'play' ? 0 : 1)) / 3, col: S.round === 3 ? GOLD_HI : SILVER, done: S.st !== 'play' }];
+          if (S.round >= 2) out.push({ t: 'Frost: step out of the rime', col: '#BFEFFF' });
           return out; },
         cam() { if (G.phase === 'boss') { const B = PB(); if (B && typeof B.cam === 'function') { try { const v = B.cam(); if (v) return v; } catch (e) {} } return null; }
           const port = X.W() < X.H(), zb = port ? 0.52 : 0.66;
