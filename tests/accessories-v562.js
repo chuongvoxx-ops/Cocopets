@@ -101,7 +101,7 @@ const path = require('path');
     return { drops, rar, got, left, n0 };
   });
   await page.waitForTimeout(1500);
-  const end = await page.evaluate(() => ({ n: window.__pp.st.accs.length, lines: [...document.querySelectorAll('.rewards li')].map(l => l.textContent).filter(t => /Ring|Bracelet|Necklace/.test(t)) }));
+  const end = await page.evaluate(() => ({ n: window.__pp.st.accs.length, lines: [...document.querySelectorAll('.rewards li')].map(l => l.textContent).filter(t => /Ring|Bracelet|Necklace|Tiara|Crown|Hat|Helm|Horns|Headgear/.test(t)) }));   // (v593 HG: headgears are named by their design)
   check(run.drops >= 2 && run.rar.every(r => r >= 2), 'a Super Fiend drops two or three pieces, Rare or better');
   check(run.got.length === 1 && run.left === run.drops - 1, 'one is picked up, the rest left lying');
   check(end.n >= run.n0 + run.drops, 'every piece is banked at the end of the run, those left lying swept up by the win');

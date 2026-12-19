@@ -15,7 +15,7 @@ const L = require('./_armour-lib.js');
   await page.screenshot({ path: L.ROOT + '/shots/armour-ui-team.png' });
   await click('.arm-slot'); await page.waitForTimeout(900);
   const tab = await page.evaluate(() => ({ title: document.querySelector('#sheetTitle') && document.querySelector('#sheetTitle').textContent, tabs: [...document.querySelectorAll('.ctabs .ctab small')].map(e => e.textContent), tiles: document.querySelectorAll('.arm-tile').length, stage: !!document.querySelector('.arm-stage') }));
-  check(tab.tabs.join() === 'Armour,Bracelet,Necklace' && tab.tiles === 3 && tab.stage, 'armour tab: ' + JSON.stringify(tab));
+  check(tab.tabs.join() === 'Armour,Bracelet,Headgears' /* v593 HG: the Necklace slot is Headgears */ && tab.tiles === 3 && tab.stage, 'armour tab: ' + JSON.stringify(tab));
   // preview Aegis on Snow: nothing changes until Wear it
   const before = await page.evaluate(() => { const P = window.__pp; return { hp: P.dun.petCombat(P.st).hp, armour: P.st.acc.armour || null }; });
   await click('.arm-tile[aria-label*="Aegis"]'); await page.waitForTimeout(1600);
