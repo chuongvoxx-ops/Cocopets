@@ -1,0 +1,229 @@
+/* ---------- (v593 HG) Headgears: tiaras, crowns, witch hats and Viking helms, worn on the head, in the Necklace's slot ----------
+   The Necklace slot is now Headgear on every pet and every profile. The saved key stays 'necklace' (p.acc.necklace and
+   an item's t: 'necklace'), behind this adapter, so old saves, imports, loadouts and every rule written for that slot keep
+   working unchanged: one canonical slot, one key, so nothing can ever count twice. Its main bonus is still maximum HP
+   (ACC_TYPE.necklace: the same bands, extras, rounding, caps, names' suffixes and salvage); only its name, its picture and
+   what is drawn on the pet changed.
+   A piece's look is its design (a.hg: one of the 32 below, T01..V08: stable ids), chosen after its stat rolls from its
+   rolled rank (rollAccessory): the four families equally likely within that rank, a family's share split evenly between
+   its two designs where it has two (Rare, Epic), picked by a hash of the new item's id, so no gameplay roll moves. The
+   design's own rank (r below) is where it starts; the item's gameplay rank stays on the item (a.r).
+   Old saves (migrateHeadgear, from sanitize, on the loaded copy, validated before it is kept, once: hgV): every Necklace
+   becomes a Headgear one for one, keeping its id, owner, rank, floor, exact rolls, extras, suffix and every other field,
+   and gains a design: an Epic Opal Necklace becomes T05, the Opal Tiara; any other a design of its own rank picked by a
+   hash of its id (never its place in the bag or its wearer). Special pieces (a rift seal's Tidecaller's Drop, Rhythm Bell,
+   Closed-Eye Talisman) keep their own names and pictures and are worn as a design of their rank.
+   The art is the kit's four sheets measured and repacked by tools/headgear-pack.py into one 2048 x 1024 atlas
+   (assets/headgear/headgear-atlas.webp, PNG fallback; 8 x 4 cells of 256 px, each design fitted in 232 px: wide clear
+   gaps, so mip-maps never bleed), loaded once when first needed. PetGL (02h) lays one quad a pet from it, after the face,
+   inside the pet's whole-body transform; the Tower's 2D drawing (12-arcade) lays the same piece with Canvas2D only where
+   the GPU did not draw the pet; a page's pet picture (petSVG, 02b) is framed to include it and shows it until the GPU's
+   drawing (09c) takes its place. Never two at once.
+   The small decorative crown the pets' art used to have (X.halo 'crown') is no longer drawn on any pet: headgears are
+   the only crowns now. ---------- */
+const HG_V = 1;   // the save's headgear version: 1, every Necklace has its design (migrateHeadgear)
+const HG_FAMS = ['T', 'C', 'W', 'V'];
+const HG_FAM = { T: { name: 'Tiara', plural: 'Tiaras' }, C: { name: 'Crown', plural: 'Crowns' }, W: { name: 'Witch hat', plural: 'Witch hats' }, V: { name: 'Viking helm', plural: 'Viking helms' } };
+/* where each family sits on the head, in bare head widths (B) below the skull's top (dy: the design's contact point there),
+   never lower than 4 % of B over the top of the eyes (eye) */
+const HG_SEAT = { T: { dy: 0.3, eye: 0.05 }, C: { dy: 0.13, eye: 0.04 }, W: { dy: 0.2, eye: 0.04 }, V: { dy: 0.19, eye: 0.04 } };
+/* the catalogue (measured from the kit's sheets by tools/headgear-pack.py: there was no headgears.json): id, name, family,
+   starting rank (r: ACC_R's index), the brief's description, the sheet and source rectangle [x, y, w, h], the contact
+   point (anchor: fractions of that rectangle: the middle of the band / brim / brow at its bottom), its packed frame on the
+   atlas, and its full span in bare head widths (wih: within the brief's range for its family; the Coco Crown 0.80) */
+const HG_ITEMS = [
+  ['T01', 'Fern Tiara', 0, 'Two copper fronds meet at a round bead of apple-green glass.', 'tiaras', [20, 127, 407, 200], [0.499, 0.965], [12, 71, 232, 114], 0.68],
+  ['T02', 'Clover Tiara', 1, 'Three heart-shaped peridot leaves sit between two curling gold stems.', 'tiaras', [455, 121, 422, 205], [0.5, 0.966], [268, 71, 232, 113], 0.72],
+  ['T03', 'Nerissa Tiara', 2, 'A shell of mother-of-pearl rises between twin silver waves and two pearls.', 'tiaras', [891, 137, 436, 190], [0.498, 0.963], [524, 77, 232, 101], 0.7],
+  ['T04', 'Mariposa Tiara', 2, 'Four lilac and sky-blue butterfly wings fold around an amethyst.', 'tiaras', [1338, 97, 427, 236], [0.5, 0.928], [780, 64, 232, 128], 0.74],
+  ['T05', 'Opal Tiara', 3, 'Silver loops cradle a milky oval opal with a small lily finial above it.', 'tiaras', [10, 530, 427, 266], [0.499, 0.974], [1036, 55, 232, 145], 0.7],
+  ['T06', 'Briar Tiara', 3, 'Interlaced crimson thorns rise to two sharp side peaks. A garnet points down the brow.', 'tiaras', [447, 477, 437, 333], [0.5, 0.979], [1292, 39, 232, 177], 0.75],
+  ['T07', 'Isolde Tiara', 4, 'Five blue crystal blades fan out from a snowflake set in white mythril.', 'tiaras', [899, 495, 419, 275], [0.5, 0.975], [1548, 52, 232, 152], 0.72],
+  ['T08', 'Amora Tiara', 5, 'Pink and ivory wings frame a gold-set heart. A second tiny heart hangs beneath it.', 'tiaras', [1335, 481, 436, 329], [0.499, 0.979], [1804, 40, 232, 175], 0.77],
+  ['C01', 'Rook Crown', 0, 'Square brass battlements rise from a claret band with two heavy studs.', 'crowns', [0, 111, 444, 290], [0.498, 0.976], [12, 308, 232, 152], 0.72],
+  ['C02', 'Coco Crown', 1, 'Five tall gold points with round tips frame a blue diamond and twin red rubies.', 'crowns', [448, 51, 436, 350], [0.497, 0.98], [268, 291, 232, 186], 0.8],
+  ['C03', 'Oakheart Crown', 2, 'A ring of broad jade leaves grows from a twisted branch clasped by two acorns.', 'crowns', [887, 80, 444, 319], [0.498, 0.978], [524, 300, 232, 167], 0.76],
+  ['C04', 'Sapphire Crown', 2, 'A tall silver lily and two cobalt petals rise over a square sapphire.', 'crowns', [1329, 52, 445, 349], [0.501, 0.98], [780, 293, 232, 182], 0.74],
+  ['C05', 'Imperial Crown', 3, 'Gold arches meet over red velvet, with a round finial and a spotted ermine rim.', 'crowns', [5, 469, 435, 395], [0.497, 0.982], [1036, 278, 232, 211], 0.74],
+  ['C06', 'Ember Crown', 3, 'A bright orange fault runs through black basalt spires above a fire opal.', 'crowns', [443, 483, 443, 382], [0.499, 0.982], [1292, 284, 232, 200], 0.76],
+  ['C07', 'Solstice Crown', 4, 'Seven gold rays spread from a honey-coloured sun disc above a red enamel band.', 'crowns', [885, 479, 447, 387], [0.499, 0.977], [1548, 283, 232, 201], 0.8],
+  ['C08', 'Cassiopeia Crown', 5, 'Three indigo spires rise over a violet sky. A gold star fills the centre diamond.', 'crowns', [1330, 451, 444, 415], [0.5, 0.986], [1804, 275, 232, 217], 0.78],
+  ['W01', 'Hazel\u2019s Hat', 0, 'A charcoal felt peak droops left above a wide brim and square brass buckle.', 'witch-hats', [0, 61, 450, 349], [0.501, 0.98], [12, 550, 232, 180], 1.08],
+  ['W02', 'Harvest Hat', 1, 'An orange spiral tip, plum brim and little pumpkin clasp share a line of cream stitches.', 'witch-hats', [448, 50, 434, 362], [0.499, 0.981], [268, 543, 232, 194], 1.08],
+  ['W03', 'Toadstool Hat', 2, 'A white-spotted scarlet cap curls above a honey-gold bow and fluted mushroom gills.', 'witch-hats', [880, 42, 456, 369], [0.496, 0.981], [524, 546, 232, 188], 1.1],
+  ['W04', 'Blue Quill Hat', 2, 'A long white quill sweeps out of a sapphire pin above a tilted cobalt brim.', 'witch-hats', [1331, 20, 443, 385], [0.498, 0.958], [780, 539, 232, 202], 1.1],
+  ['W05', 'Morgana\u2019s Hat', 3, 'A tall black velvet tip twists twice above a ruby buckle and upturned brocade brim.', 'witch-hats', [0, 447, 448, 397], [0.499, 0.972], [1036, 537, 232, 206], 1.12],
+  ['W06', 'Mintleaf Hat', 3, 'A teal cone folds beside fresh mint leaves and a round bottle of lime-green potion.', 'witch-hats', [444, 506, 440, 340], [0.499, 0.979], [1292, 550, 232, 179], 1.08],
+  ['W07', 'Belladonna\u2019s Hat', 4, 'A velvet rose sits over a draped gold chain and a scalloped bat-wing brim.', 'witch-hats', [880, 472, 454, 381], [0.496, 0.982], [1548, 542, 232, 195], 1.12],
+  ['W08', 'Selene\u2019s Hat', 5, 'A gold crescent clasps a midnight cone. A star hangs over the violet sky inside the brim.', 'witch-hats', [1331, 472, 443, 381], [0.5, 0.982], [1804, 540, 232, 200], 1.13],
+  ['V01', 'Scout\u2019s Helm', 0, 'Short ivory horns emerge from a stitched leather cap with crossed copper-studded straps.', 'viking-helms', [38, 98, 375, 285], [0.499, 0.856], [12, 808, 232, 176], 0.96],
+  ['V02', 'Fjord Helm', 1, 'Weathered ivory horns sweep upwards from a hammered steel dome with a brass spine.', 'viking-helms', [436, 35, 454, 348], [0.499, 0.899], [268, 807, 232, 178], 1.08],
+  ['V03', 'Taurus Helm', 2, 'Two thick golden bull horns curve over a riveted bronze dome and short central stud.', 'viking-helms', [887, 46, 444, 337], [0.498, 0.896], [524, 808, 232, 176], 1.08],
+  ['V04', 'Mariner\u2019s Helm', 2, 'Green sea-glass horns frame a compass rose on a navy cap edged in braided rope.', 'viking-helms', [1328, 98, 446, 285], [0.502, 0.888], [780, 822, 232, 148], 1.04],
+  ['V05', 'Berserker Helm', 3, 'Heavy ram curls flank a red cap with amber studs and a cream fur lining.', 'viking-helms', [1, 520, 446, 303], [0.498, 0.815], [1036, 817, 232, 158], 1.1],
+  ['V06', 'Glacier Helm', 3, 'Faceted ice horns rise from a silver snowflake plate and a white fur rim.', 'viking-helms', [449, 466, 430, 367], [0.501, 0.872], [1292, 797, 232, 198], 1.06],
+  ['V07', 'Loki\u2019s Horns', 4, 'Two tall black crescents curve inwards over a low obsidian band veined with gold.', 'viking-helms', [904, 461, 410, 372], [0.499, 0.879], [1548, 791, 232, 210], 1.0],
+  ['V08', 'Thor\u2019s Helm', 5, 'Twin golden lightning bolts form the horns above a winged gunmetal brow plate.', 'viking-helms', [1333, 452, 438, 381], [0.5, 0.942], [1804, 795, 232, 202], 1.16],
+].map(([id, name, r, desc, sheet, src, anchor, frame, wih]) => ({ id, fam: id[0], name, r, desc, sheet: sheet + '.png', src, anchor, frame, wih }));
+const HG_BY_ID = Object.fromEntries(HG_ITEMS.map(D => [D.id, D]));
+// by rank, by family: the designs that start at that rank (Rare and Epic: two a family; the others one)
+const HG_RANK = ACC_R.map((R, r) => Object.fromEntries(HG_FAMS.map(F => [F, HG_ITEMS.filter(D => D.r === r && D.fam === F).map(D => D.id)])));
+const HG_ATLAS_W = 2048, HG_ATLAS_H = 1024;
+const HG_DEFAULT = 'C02';   // (the slot's own icon, where no piece is meant: the Coco Crown)
+/* a stable 32-bit hash of an item's id (FNV-1a) */
+function hgHash(u) { let h = 0x811c9dc5; const s = String(u || ''); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; }
+/* the design for an item of rank r with id u: the family from the hash's low bits (equal odds), then one of that family's
+   designs at that rank from the next bits (an even split where it has two) */
+function hgPick(r, u) {
+  const rr = clamp(Math.round(+r || 0), 0, ACC_R.length - 1), h = hgHash(u), F = HG_FAMS[h % 4], L = HG_RANK[rr][F];
+  return L[((h >>> 2) % L.length)];
+}
+/* a legacy Necklace's design (no a.hg yet): the Epic Opal Necklace is the Opal Tiara; any other, a design of its rank from its id */
+function hgLegacy(a) {
+  if (a.r === 3 && !a.sp && ACC_MAT[3][(a.nm | 0) % 3] === 'Opal') return 'T05';
+  return hgPick(a.r, a.u);
+}
+const hgIs = a => !!(a && a.t === 'necklace');
+/* the design an item shows: its own, kept on it (or, for an item not migrated yet, the one it will get) */
+function hgDesignId(a) { if (!hgIs(a)) return null; return HG_BY_ID[a.hg] ? a.hg : hgLegacy(a); }
+const hgDesign = a => HG_BY_ID[hgDesignId(a)] || null;
+/* ---- the save ----
+   Once per save, on the copy sanitize builds (never the raw save): every Headgear (saved as a 'necklace') without a known
+   design gets its design; the converted list is checked (the same items, ids and order, every one with a design) before
+   it replaces the old one, which is otherwise kept as it was (its designs then still resolve the same way at runtime).
+   Running it again changes nothing. Returns the number of items it gave a design */
+function migrateHeadgear(s) {
+  if (!s || !Array.isArray(s.accs)) return 0;
+  let n = 0;
+  const next = s.accs.map(a => { if (!hgIs(a) || HG_BY_ID[a.hg]) return a; n++; return Object.assign({}, a, { hg: hgLegacy(a) }); });
+  const ok = next.length === s.accs.length && next.every((a, i) => a.u === s.accs[i].u && a.t === s.accs[i].t && a.r === s.accs[i].r && (!hgIs(a) || !!HG_BY_ID[a.hg]));
+  if (ok) { s.accs = next; s.hgV = HG_V; return n; }
+  return 0;
+}
+/* ---- names and pictures ---- */
+const hgName = a => { const D = hgDesign(a); return D ? D.name : 'Headgear'; };
+/* the design's picture, as a data URL cut from the atlas (made once a design and kept): the inventory, the details, the
+   slot, the Tower's floor and a page's pet picture all use it */
+const HG_ICONS = new Map();
+function hgIconURL(id) {
+  const D = HG_BY_ID[id], im = HG_ATLAS.img; if (!D || !im) { HG_ATLAS.want(); return ''; }
+  const hit = HG_ICONS.get(id); if (hit) return hit;
+  const f = D.frame, sc = HG_ATLAS.scale, cv = document.createElement('canvas'); cv.width = f[2]; cv.height = f[3];
+  const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(im, f[0] * sc, f[1] * sc, f[2] * sc, f[3] * sc, 0, 0, f[2], f[3]);
+  let url = ''; try { url = cv.toDataURL('image/png'); } catch (e) { url = ''; } cv.width = cv.height = 0;
+  if (url) HG_ICONS.set(id, url); return url;
+}
+/* the item's picture for the inventory (an SVG, so it sizes as every accessory picture does): the design, fitted in the
+   64-unit square and centred; until the atlas has loaded, a soft silhouette of its family (filled in by hgFillIcons) */
+function hgSVG(id, cls, r) {
+  const D = HG_BY_ID[id] || HG_BY_ID[HG_DEFAULT], u = hgIconURL(D.id), f = D.frame, s = 60 / Math.max(f[2], f[3]), w = f[2] * s, h = f[3] * s, R = ACC_R[clamp(r | 0, 0, ACC_R.length - 1)];
+  const halo = r >= 4 ? `<circle cx="32" cy="32" r="31" fill="${R.c}" opacity=".18"/>` : '';
+  const art = u ? `<image href="${u}" x="${(64 - w) / 2}" y="${(64 - h) / 2}" width="${w}" height="${h}" preserveAspectRatio="none"/>` : `<path d="M10 46L8 22L20 32L32 14L44 32L56 22L54 46Z" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.42)" stroke-width="2.4" stroke-linejoin="round"/>`;
+  return `<svg class="accsvg hgsvg${cls ? ' ' + cls : ''}" viewBox="0 0 64 64" aria-hidden="true"${u ? '' : ` data-hg-ico="${D.id}"`}>${halo}${art}</svg>`;
+}
+/* pictures that were waiting for the atlas, filled in once it is ready */
+function hgFillIcons(root) { (root || document).querySelectorAll('svg[data-hg-ico]').forEach(el => { const tmp = document.createElement('div'); tmp.innerHTML = hgSVG(el.dataset.hgIco, el.getAttribute('class').replace(/\b(accsvg|hgsvg)\b/g, '').trim()); const n = tmp.firstChild; if (n && !n.hasAttribute('data-hg-ico')) el.replaceWith(n); }); }
+/* ---- what a pet wears, for the renderers: by its form (the object formOf gives), kept until the gear changes ---- */
+let HG_GEN = 1;
+const HG_FC = new WeakMap();
+// the try-on preview: a form shown with another design (or none: id null) without wearing it; nothing else changes
+let HG_PREV = null;
+function hgTouch() { HG_GEN++; }
+function hgPreview(f, id) { const was = HG_PREV ? HG_PREV.f + '|' + HG_PREV.id : ''; HG_PREV = f ? { f, id: id || null } : null; if ((HG_PREV ? HG_PREV.f + '|' + HG_PREV.id : '') !== was) hgTouch(); }
+function hgItemOf(p) {
+  const u = p && p.acc && p.acc.necklace; if (!u || typeof st === 'undefined' || !st || !Array.isArray(st.accs)) return null;
+  return st.accs.find(a => a.u === u && a.t === 'necklace') || null;
+}
+function hgOfForm(f) {
+  if (!f || typeof st === 'undefined' || !st) return null;
+  if (HG_PREV && HG_PREV.f === f) { const D = HG_PREV.id ? HG_BY_ID[HG_PREV.id] : null; if (D) HG_ATLAS.want(); return D; }
+  const e = HG_FC.get(f); if (e && e.g === HG_GEN && e.s === st && e.n === st.accs) return e.d;
+  let d = null;
+  if (formOf(st) === f) d = hgDesign(hgItemOf(st));
+  else for (const p of st.others || []) if (formOf(p) === f) { d = hgDesign(hgItemOf(p)); break; }
+  HG_FC.set(f, { g: HG_GEN, s: st, n: st.accs, d });
+  if (d) HG_ATLAS.want();
+  return d;
+}
+
+/* ---- the atlas: one picture, loaded once when first needed ----
+   On the website it sits beside the page (headgear/headgear-atlas.webp, copied from assets/headgear by build.py --web); a
+   test build at the repo's root finds assets/headgear/. WebP first, the PNG if the browser cannot decode WebP. The picture
+   is a power of two (2048 x 1024), so the GPU mip-maps it as it is */
+const HG_ATLAS = (() => {
+  let img = null, state = 0, gen = 0; const ready = [];
+  const web = (() => { try { return /github\.io$/.test(location.hostname); } catch (e) { return false; } })();
+  const cands = () => web ? ['headgear/headgear-atlas.webp', 'headgear/headgear-atlas.png'] : ['headgear/headgear-atlas.webp', 'headgear/headgear-atlas.png', 'assets/headgear/headgear-atlas.webp', 'assets/headgear/headgear-atlas.png'];
+  function want() {
+    if (state) return; state = 1;
+    (async () => { for (const u of cands()) { const im = await new Promise(r => { const i = new Image(); i.decoding = 'async'; const to = setTimeout(() => r(null), 8000);
+        i.onload = () => { clearTimeout(to); (i.decode ? Promise.race([i.decode().catch(() => {}), new Promise(q => setTimeout(q, 2500))]) : Promise.resolve()).then(() => r(i.naturalWidth > 0 ? i : null)); };
+        i.onerror = () => { clearTimeout(to); r(null); }; i.src = u; });
+      if (im) { img = im; state = 2; gen++; hgTouch(); ready.splice(0).forEach(f => { try { f(); } catch (e) {} }); try { if (typeof document !== 'undefined') hgFillIcons(document); } catch (e) {} return; } }
+      state = 3; })();
+  }
+  return { want, onReady(f) { if (state === 2) f(); else { ready.push(f); want(); } }, get img() { return state === 2 ? img : null; }, get scale() { return state === 2 ? img.naturalWidth / HG_ATLAS_W : 1; }, get state() { return state; }, get gen() { return gen; } };
+})();
+
+/* ---- where it sits: the head's socket, from the pet's own body (petGeom: before ears, horns, wings, halo or gear) ----
+   B, the bare head's width: twice the body outline's widest half across the head (ears and horns are not part of the
+   outline); the socket's top: the skull's top on the centre line; eye: the top of the highest eye (fully open). In the rig's
+   units (sc: the rig's scale). Kept per form */
+const HG_ANCH = new WeakMap();
+function hgAnchor(f, sc) {
+  sc = sc || 1; let A = HG_ANCH.get(f); if (A && A.sc === sc) return A;
+  const g = petGeom(f), lo = g.blob ? 0.45 : Math.max(0.3, g.fh - g.hb * 0.6);
+  let hw = 0; for (let fr = lo; fr <= 0.995; fr += 0.01) hw = Math.max(hw, g.halfW(fr));
+  let eye = 1e9; (g.eyes || []).forEach(e => { eye = Math.min(eye, e[1] - e[2]); }); if (!(eye < 1e8)) eye = g.ey - g.er;
+  A = { sc, B: hw * 2 * sc, top: g.top * sc, eye: eye * sc, cx: 0 };
+  HG_ANCH.set(f, A); return A;
+}
+/* the design's place on that head: { x, y: its centre; w, h; ax, ay: the contact point (the socket); top: its highest point } */
+function hgPlace(D, A, out) {
+  out = out || {}; if (!D || !A) return null;
+  const S = HG_SEAT[D.fam], B = A.B, w = B * D.wih, h = w * D.src[3] / D.src[2];
+  let sy = A.top + B * S.dy; const lim = A.eye - B * S.eye; if (sy > lim) sy = Math.max(A.top + B * 0.02, lim);
+  out.ax = A.cx; out.ay = sy; out.w = w; out.h = h;
+  out.x = A.cx + (0.5 - D.anchor[0]) * w; out.y = sy + (0.5 - D.anchor[1]) * h; out.top = sy - D.anchor[1] * h; out.r = 0;
+  return out;
+}
+/* this frame's pose: the place, moved round the head with the turn (as the face slides: yaw), narrowing a little, nodding
+   with the look; a witch hat's soft tip sways a few degrees and settles (none with reduced motion); metal stays still */
+const HG_RM = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { return null; } })();
+function hgPose(D, A, yaw, t, look, out) {
+  hgPlace(D, A, out); if (!out) return null;
+  const y = clamp(yaw || 0, -0.62, 0.62), slide = A.B * 0.5 * Math.sin(y * 0.62) * 0.9, nar = 0.86 + 0.14 * Math.cos(y);
+  out.x = out.ax + (out.x - out.ax) * nar + slide; out.ax += slide; out.w *= nar;
+  const ly = look ? look * 3 : 0; out.y += ly; out.ay += ly; out.top += ly;
+  const rm = HG_RM && HG_RM.matches;
+  if (D.fam === 'W' && !rm) { const r = 0.035 * Math.sin((t || 0) * 1.7) - y * 0.08; out.r = r;
+    // (turned about the brim's contact point, not the picture's centre)
+    const dx = out.x - out.ax, dy = out.y - out.ay, c = Math.cos(r), s = Math.sin(r); out.x = out.ax + c * dx - s * dy; out.y = out.ay + s * dx + c * dy; }
+  return out;
+}
+/* the highest point it reaches over the pet, in the rig's units (for frames that must hold it whole) */
+function hgTopOf(f, sc) { const D = hgOfForm(f); if (!D) return null; const P = hgPlace(D, hgAnchor(f, sc), {}); return P ? P.top : null; }
+/* the Accessories preview's framing when the pet wears (or tries on) a headgear: { h, yb } for drawPetFull, or null to keep the
+   usual frame (the whole pet with its wings). About 8 % of the height kept clear over the tips: first the pet is set lower
+   (its feet to no lower than 93 % of the height), and only then made smaller */
+function hgFrame(S, W, H) {
+  if (!S || !S.form || !(S.bodyTop > 0)) return null;
+  const top = hgTopOf(S.form, (S.rig && S.rig.armSc) || 1); if (top == null) return null;
+  let h = Math.min(H * 0.44, W * 0.3), yb = H * 0.84; const pad = H * 0.08, k = h / S.bodyTop;
+  let tp = yb + top * k; if (tp >= pad) return { h, yb };
+  yb = Math.min(H * 0.93, yb + (pad - tp)); tp = yb + top * k; if (tp >= pad) return { h, yb };
+  const k2 = (yb - pad) / -top; return { h: k2 * S.bodyTop, yb };
+}
+/* Canvas2D, inside the caller's body transform (pet units * k): the piece from the atlas picture */
+function hgDraw2D(c, im, D, Q, k, sc) {
+  if (!im || !D || !Q) return; const f = D.frame, X = Q.x * k, Y = Q.y * k, W = Q.w * k, H = Q.h * k;
+  if (Q.r) { c.save(); c.translate(X, Y); c.rotate(Q.r); c.drawImage(im, f[0] * sc, f[1] * sc, f[2] * sc, f[3] * sc, -W / 2, -H / 2, W, H); c.restore(); }
+  else c.drawImage(im, f[0] * sc, f[1] * sc, f[2] * sc, f[3] * sc, X - W / 2, Y - H / 2, W, H);
+}
+/* ---- the development fixture: every design selectable, without touching anyone's bag ----
+   Developer tools > Headgear gallery turns it on for this session only (never
+   saved): the Headgears tab then shows all 32 designs (their own starting rank), and tapping one tries it on the pet in
+   the preview, as any piece is tried on; nothing is given, worn or saved */
+let HG_DEV = false;
+function hgDevSet(on) { HG_DEV = !!on; return HG_DEV; }
+if (typeof self !== 'undefined') self.HEADGEAR = { V: HG_V, ITEMS: HG_ITEMS, BY_ID: HG_BY_ID, RANK: HG_RANK, FAMS: HG_FAMS, SEAT: HG_SEAT, hash: hgHash, pick: hgPick, legacy: hgLegacy, designId: hgDesignId, design: hgDesign, name: hgName, migrate: migrateHeadgear, itemOf: hgItemOf, ofForm: hgOfForm, preview: hgPreview, anchor: hgAnchor, place: hgPlace, pose: hgPose, topOf: hgTopOf, frame: hgFrame, ATLAS: HG_ATLAS, iconURL: hgIconURL, svg: hgSVG, dev: hgDevSet, get devOn() { return HG_DEV; }, get gen() { return HG_GEN; } };

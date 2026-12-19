@@ -1423,7 +1423,13 @@ function petSVG(f, o) {
     else if (!X.armor) { const CL = chestLayout(g); front += (ART ? hqGemSVG : gemMarkSVG)(c, 0, CL.gy, CL.gs); }   // v477d PP (below the mouth; in the plate when it has one)
   }
   const y3F3 = front.length;
-  if (X.halo) { front += (ART && X.halo === 'crown' ? hqCrownSVG(g, LG) : haloSVG(X.halo, g)); grow(24, g.top - 36); }   // v477d PP (o.hq: a crown of real gold)
+  // v593 HG: the little decorative crown (X.halo 'crown') is no longer drawn on any pet: headgears (03b3) are the only crowns now
+  if (X.halo && X.halo !== 'crown') { front += haloSVG(X.halo, g); grow(24, g.top - 36); }
+  // v593 HG: a page's picture (framed to fit) of a pet that wears a headgear (03b3): framed to hold it whole, and showing it (its
+  // design's picture, cut from the atlas once) until the GPU's drawing of it takes the picture's place (09c), which draws its own
+  if (o.frame === 'fit' && !o.static && !o.rig && !o.split && typeof hgOfForm === 'function') { const HD = hgOfForm(f);
+    if (HD) { const Q = hgPlace(HD, hgAnchor(f, 1), {}), u = hgIconURL(HD.id); grow(Math.abs(Q.x) + Q.w / 2, Q.top - 2);
+      if (u) front += `<image class="p-hg" href="${u}" x="${r1(Q.x - Q.w / 2)}" y="${r1(Q.y - Q.h / 2)}" width="${r1(Q.w)}" height="${r1(Q.h)}" preserveAspectRatio="none"/>`; } }
   if (X.orbs && !o.lite) {
     const cy = g.Y(0.5), Rr = Math.max(g.bw, g.h * 0.5) + 9;
     const n = clamp(Math.round(X.orbs) || 3, 3, 6), orr = n > 3 ? 5.5 : 6.5;

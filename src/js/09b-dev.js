@@ -54,6 +54,7 @@ function renderDev() {
     <div class="setting"><div><span id="dev6Lbl">Every egg a six-star</span><p class="note">To try the six-star Legendaries: every summoned or hatched egg is one (100%).</p></div><button class="switch" type="button" role="switch" data-go="dev-six" aria-checked="${!!st.dev6}" aria-labelledby="dev6Lbl"></button></div>
     ${devSkillTester()}
     ${devArmourHTML() /* v591 AR: the wearable armour test */}
+    ${devHeadgearHTML() /* v593 HG: the headgear gallery */}
     <h3 class="sec">Tower of Oblivion</h3>
     <div class="setting"><div><span id="godLbl">Tower god mode</span><p class="note">Your pet can't be hurt in the Tower.</p></div><button class="switch" type="button" role="switch" data-go="dev-god" aria-checked="${!!st.dun.god}" aria-labelledby="godLbl"></button></div>
     <div class="evo-actions">
@@ -119,6 +120,7 @@ function devAction(k, btn) {
     case 'shuffle': makeDevPreview(); renderDev(); sfx.pop(); return;
     case 'lvplay': case 'lvgate': case 'lvfloor': case 'lvcheck': devLvAction(k); return;   // v489 DV: the Level chooser
     case 'armon': { const r = armEnable(); if (!r) return; saveSoon(); renderDev(); sfx.sparkle(); toast(`Armour test on: the Ring slot is now Armour${r.given ? `, ${r.given} test pieces given` : ''}${r.freed.length ? `, ${r.freed.length} worn ring${r.freed.length > 1 ? 's' : ''} back in the bag` : ''}`); return; }   // v591 AR
+    case 'hgdev': { hgDevSet(!HG_DEV); renderDev(); sfx.pop(); toast(HG_DEV ? 'Headgear gallery on: Accessories > Headgears shows all 32 designs to try on' : 'Headgear gallery off'); return; }   // v593 HG
     case 'armrank': { const n = armSetRank(+btn.dataset.r); if (!n) return; saveSoon(); renderDev(); sfx.pop(); toast(`Test armour: ${ACC_R[+btn.dataset.r].name}`); return; }   // v591 AR
     case 'jump': {
       const n = +btn.dataset.n;
@@ -254,4 +256,11 @@ function devArmourHTML() {
   return `<h3 class="sec">Wearable armour (test)</h3>
     <div class="setting"><div><span>Armour slot</span><p class="note"><b>Developer only.</b> ${on ? `On for this profile: the Ring slot is Armour on every pet. ${dev.length ? `The three test pieces (Aegis, Seraph, Astraea) are in the bag: wear them from Pets &amp; Team &gt; Accessories &gt; Armour.` : 'The test pieces were given once already.'}` : 'Turns the Ring slot into an Armour slot on this profile and gives the three test pieces (Aegis, Seraph, Astraea) once. Rings a pet wears go back to the bag untouched. A copy of the save is kept first.'}</p></div>${on ? '' : '<button class="btn small" type="button" data-go="dev-armon">Try armour</button>'}</div>
     ${on && dev.length ? `<p class="note">Test pieces' rank (accessory ranks): now <b>${ACC_R[r].name}</b>.</p><div class="evo-actions">${ACC_R.map((R, i) => `<button class="btn small${i === r ? ' primary' : ''}" type="button" data-go="dev-armrank" data-r="${i}" style="--rc:${R.c}"${i === r ? ' aria-pressed="true"' : ''}>${R.name}</button>`).join('')}</div>` : ''}`;
+}
+
+/* v593 HG: the headgear gallery (03b3): for this session only (never saved), the Headgears tab shows all 32 designs to try on
+   any pet in the preview; nothing is given, worn or saved, and no one's bag is touched */
+function devHeadgearHTML() {
+  return `<h3 class="sec">Headgears</h3>
+    <div class="setting"><div><span>Headgear gallery</span><p class="note"><b>Developer only.</b> ${HG_DEV ? 'On for this session: Pets &amp; Team &gt; Accessories &gt; Headgears shows all 32 designs (8 tiaras, 8 crowns, 8 witch hats, 8 Viking helms) to try on any pet. Nothing is given or saved.' : 'Shows all 32 designs in the Headgears tab to try on any pet, for this session only. Nothing is given or saved.'}</p></div><button class="btn small${HG_DEV ? ' primary' : ''}" type="button" data-go="dev-hgdev" aria-pressed="${HG_DEV}">${HG_DEV ? 'On' : 'Off'}</button></div>`;
 }

@@ -504,6 +504,41 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     gl.useProgram(curP || PR); return true;
   }
 
+  /* ---------- v593 HG: the headgear a pet wears (03b3) ----------
+     One quad a pet from one shared texture (the atlas as it is: 2048 x 1024, a power of two, mip-mapped, made once and
+     kept; its 24 px gaps keep neighbours from bleeding), drawn with the armour's program after the face (and the armour),
+     carried by the same whole-pet transform (squash, lean, hop, wobble: it bobs, jumps, dodges and recoils with the head).
+     A Legendary or Mythic piece catches a slow glint now and then (not with Fewer effects or reduced motion). Never a
+     texture made per frame: hgTex() makes it once per GL context and atlas */
+  let hgT = null, hgTg = -1, hgTa = -1; const HGP = { x: 0, y: 0, w: 0, h: 0, ax: 0, ay: 0, top: 0, r: 0 }, HGS = { draws: 0, tex: 0 };
+  function hgTex() {
+    if (hgT && hgTg === gen && hgTa === HG_ATLAS.gen) return hgT;
+    const im = HG_ATLAS.img; if (!im) return null;
+    if (hgT && hgTg === gen) gl.deleteTexture(hgT);
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+    const pot = im.naturalWidth === HG_ATLAS_W && im.naturalHeight === HG_ATLAS_H; if (pot) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, pot ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    hgT = t; hgTg = gen; hgTa = HG_ATLAS.gen; HGS.tex++; return t;
+  }
+  function hgLay(D, A, P, yaw, t, fx, fy, fw, fh, nar) {
+    const T = hgTex(); if (!T || !armProg()) return false;
+    const Q = hgPose(D, A, yaw, t, P.look ? P.look[1] : 0, HGP); if (!Q) return false;
+    gl.useProgram(PRA);
+    gl.uniform4f(UR.uView, fx + fw / 2, fy + fh / 2, 2 / fw, 2 / fh); gl.uniform4f(UR.uP, (P.sx || 1) * nar, P.sy || 1, P.lean || 0, P.hop || 0); gl.uniform4f(UR.uP2, P.wob || 0, P.wobPh || 0, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, G2.vb); gl.enableVertexAttribArray(aPR); gl.vertexAttribPointer(aPR, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G2.ib);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T);
+    const f = D.frame; gl.uniform4f(UR.uUV, f[0] / HG_ATLAS_W, f[1] / HG_ATLAS_H, f[2] / HG_ATLAS_W, f[3] / HG_ATLAS_H);
+    gl.uniform4f(UR.uQ, Q.x, Q.y, Q.w, Q.h); gl.uniform2f(UR.uR, Math.cos(Q.r), Math.sin(Q.r));
+    gl.uniform1f(UR.uGlow, P.face === 'hurt' ? 0.25 : 0);
+    // (the glint: a soft band crossing a Legendary or Mythic piece every few seconds)
+    const sh = D.r >= 4 && !(typeof st !== 'undefined' && st && st.lowFx) && !(HG_RM && HG_RM.matches), ph = sh ? ((t * 0.22 + (D.r === 5 ? 0.5 : 0)) % 1) * 4 - 1.2 : 0;
+    if (sh && ph > -0.4 && ph < 1.8) gl.uniform3f(UR.uHi, ph, 0.45, 0.14); else gl.uniform3f(UR.uHi, 0, 0, 0.1);
+    gl.drawElements(gl.TRIANGLES, G2.n, gl.UNSIGNED_SHORT, 0); HGS.draws++;
+    if (aPR !== aP) gl.disableVertexAttribArray(aPR);
+    gl.useProgram(curP || PR); return true;
+  }
+
   /* ---------- the cache: a pet's layers, kept while it is drawn ---------- */
   const CACHE = new Map(), DENS = [2, 3, 4.5, 7], COST = { ema: 0, n: 0, slow: false, by: new Map() };
   // v478b: the real frame rate, from the browser's own frames: a pet's hand-over time alone (the GPU's flush, long on an iPhone
@@ -610,6 +645,9 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     // the frame: the picture's box with room round it for a raised arm, a beating wing, a hop
     const fb = E.fb, hop = Math.max(0, P.hop || 0), fx = fb[0], fw = fb[2]; let fy = fb[1] - hop, fh = fb[3] + hop;
     if (P.hangTop != null && P.hangTop < fy) { fh += fy - P.hangTop; fy = P.hangTop; }   // v492 PH (room over the head for paws raised to a zip line's grip)
+    // v593 HG: the headgear it wears (03b3: o.hg, a design or null/false for none; otherwise its pet's), and room over the head for its tips
+    const HD = window.__pglOnly ? null : o.hg !== undefined ? o.hg : typeof hgOfForm === 'function' ? hgOfForm(f) : null, HA = HD ? hgAnchor(E.form, C.sc) : null;
+    if (HD) { const tp = hgPlace(HD, HA, HGP).top - 4 - hop; if (tp < fy) { fh += fy - tp; fy = tp; } }
     let W = Math.ceil(fw * ppu), H = Math.ceil(fh * ppu); const big = Math.max(W, H); if (big > 1400) { W = Math.ceil(W * 1400 / big); H = Math.ceil(H * 1400 / big); }
     if (W < 2 || H < 2) return false;
     // (what a frame costs is kept for each size of frame: a big one (a menu's, at a phone's full sharpness) that is slow to
@@ -746,6 +784,7 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     gl.uniform1f(U.uYaw, yaw * 0.62); lay(fe, { fine: true, wrap: bw * 1.08, mask: true, A: place(0, 0, 1, 0, 0, lk[1] * 3), hq: HQF }); gl.uniform1f(U.uYaw, yaw);   // v477 PP (hq: HQF)
     // v591 AR: the armour it wears (03b2: o.arm, a definition or null/false for none; otherwise the one its pet wears)
     { const AD = o.arm !== undefined ? o.arm : typeof armOfForm === 'function' ? armOfForm(f) : null; if (AD && !window.__pglOnly) armLay(AD, armAnchor(E.form, C.sc), P, yaw, t, fx, fy, fw, fh, nar); }
+    if (HD) hgLay(HD, HA, P, yaw, t, fx, fy, fw, fh, nar);   // v593 HG (on the head, over the face and the armour)
     // the feet on the floor, forward of the middle; the far one first
     if (L.foot && C.footPv) { const lx = -C.footPv[0], zF = 0.32 * bw, fs = [[1, P.footL || [0, 0]], [-1, P.footR || [0, 0]]]; if (sw > 0) fs.reverse();
       fs.forEach(([sd, ft]) => { const x = -sd * lx, xs = x * cw + zF * sw, fA = place(0, 0, 1, 0, xs - x + ft[0], ft[1]);
@@ -786,5 +825,5 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
   // v471 EV: (a pet's layers let go now (their textures given back): the giant evil Cocopets, once their poses are baked; only made
   // layers, so a build in flight is never cut off; drawn again later, it is simply made again)
   const drop = (f, fr, lite) => { if (!f) return 0; const fk = f.__glk || JSON.stringify(f); let n = 0; for (const [k2, E2] of [...CACHE.entries()]) if (E2.fk === fk && E2.ready && (fr === undefined || (E2.frame === (fr || '') && E2.lite === !!lite))) {   /* v477i PP (fr, lite: only that drawing of it) */ dispose(E2); CACHE.delete(k2); n++; } return n; };
-  return { armStats: ARMS /* v591 AR */, rate: RATE, tick: t => { frameTick.manual = true; frameTick(t); }, cost: COST, legends: on => { legendOK = !!on; }, will, box, draw, faceReady, drop, ready: f => { const E = f && init() ? entry(f, 2, false) : null; return !!E; }, available: () => init(), get cache() { return CACHE; } };
+  return { armStats: ARMS /* v591 AR */, hgStats: HGS /* v593 HG */, rate: RATE, tick: t => { frameTick.manual = true; frameTick(t); }, cost: COST, legends: on => { legendOK = !!on; }, will, box, draw, faceReady, drop, ready: f => { const E = f && init() ? entry(f, 2, false) : null; return !!E; }, available: () => init(), get cache() { return CACHE; } };
 })();

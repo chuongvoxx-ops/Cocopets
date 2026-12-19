@@ -126,7 +126,7 @@ const STAGES = [
   { n: 4, name: 'Adept', scale: 0.70, bond: 7, gem: 'citrine', perk: 'Grows horns or antlers. Learns Backflip and digs faster.' },
   { n: 5, name: 'Guardian', scale: 0.73, bond: 11, gem: 'emerald', perk: 'Spreads wings, may grow pauldrons or a second set of horns, and learns Float. +20% coins. From here on it stops growing bigger and grows features instead.' },
   { n: 6, name: 'Mythic', scale: 0.75, bond: 16, gem: 'sapphire', perk: 'A second pair of wings, marks, armour, orbs or a second tail. Glows in the dark.' },
-  { n: 7, name: 'Celestial', scale: 0.77, bond: 22, gem: 'starstone', perk: 'An aura and a halo or crown, extra wings, horns and armour. Leaves a star trail and finds a pearl every day.' },
+  { n: 7, name: 'Celestial', scale: 0.77, bond: 22, gem: 'starstone', perk: 'An aura and a halo, extra wings, horns and armour. Leaves a star trail and finds a pearl every day.' },
 ];
 const STAGE_GEM = { 2: 'quartz', 3: 'amethyst', 4: 'citrine', 5: 'emerald', 6: 'sapphire', 7: 'starstone' };
 
@@ -384,7 +384,7 @@ function evolveForm(prev, R, stage) {
   if (stage === 7) {
     X.aura = X.gold ? 'gold' : wkey(R, [['glow', 45], ['flame', 25], ['stars', 30]]);
     X.halo = X.gold ? 'crown' : wkey(R, [['ring', 40], ['crown', 30], ['stars', 30]]);
-    say(6, { ring: 'A golden halo', crown: 'A crown of gold', stars: 'A crown of stars' }[X.halo]);
+    if (X.halo !== 'crown') say(6, { ring: 'A golden halo', stars: 'A crown of stars' }[X.halo]);   // v593 HG: (the crown gene draws nothing now: headgears are the crowns, 03b3)
     say(5, { glow: 'A shining aura', flame: 'A blazing aura', stars: 'A starry aura', gold: 'Its aura blazes brighter' }[X.aura]);
     if (X.wings && X.wings.n >= 2 && (X.gold || R() < 0.4)) { X.wings.n = 3; say(6, 'A third pair of wings!'); }
     else if (X.wings && X.wings.n < 2 && R() < 0.6) { X.wings.n = 2; say(6, 'A second pair of wings!'); }

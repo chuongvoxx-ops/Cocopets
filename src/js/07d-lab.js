@@ -5,9 +5,9 @@ const COSMETICS = [
   { id: 'rare', name: 'Rare coat', desc: 'A special coat such as Galaxy, Aurora, Golden or Prism.', cost: 450, icon: 'sparkle' },
   { id: 'eyes', name: 'Eye colour', desc: 'A new colour for the eyes.', cost: 60, icon: 'star' },
   { id: 'aura', name: 'Aura', desc: 'A glowing aura behind your pet. Buy again to switch style: glow, flame, stars.', cost: 250, icon: 'sparkle' },
-  { id: 'halo', name: 'Halo or crown', desc: 'A floating ring, crown or star circlet. Buy again to switch style.', cost: 250, icon: 'star' },
+  { id: 'halo', name: 'Halo', desc: 'A floating ring or star circlet. Buy again to switch style.', cost: 250, icon: 'star' },
 ];
-const AURA_STYLES = ['glow', 'flame', 'stars'], HALO_STYLES = ['ring', 'crown', 'stars'];
+const AURA_STYLES = ['glow', 'flame', 'stars'], HALO_STYLES = ['ring', 'stars'];   // v593 HG: no crown style (headgears are the pets' crowns now, 03b3)
 const nextOf = (list, cur) => list[(list.indexOf(cur) + 1) % list.length];
 
 function openLaboratory(tab) {
@@ -29,7 +29,7 @@ function openLaboratory(tab) {
   } else {
     const f = formOf(st), X = f.x || {};
     const rows = COSMETICS.map(c => {
-      const note = c.id === 'aura' && X.aura ? ` Now: ${X.aura}.` : c.id === 'halo' && X.halo ? ` Now: ${X.halo}.` : '';
+      const note = c.id === 'aura' && X.aura ? ` Now: ${X.aura}.` : c.id === 'halo' && X.halo ? ` Now: ${X.halo === 'crown' ? 'none (crowns are headgears now)' : X.halo}.` : '';
       const can = (st.crystals || 0) >= c.cost;
       return `<div class="cos"><span class="cos-ic">${ICON[c.icon]}</span><div><b>${c.name}</b><small>${c.desc}${note}</small></div><button class="btn small${can ? ' primary' : ''}" type="button" data-go="cos" data-id="${c.id}"${can ? '' : ' aria-disabled="true"'}>${ICON.crystal}${c.cost}</button></div>`;
     }).join('');
@@ -67,7 +67,7 @@ function applyCosmetic(id) {
     st.forms.forEach(f => { f.x = f.x || {}; f.x.aura = a; });
     msg = `${a.charAt(0).toUpperCase() + a.slice(1)} aura added`;
   } else if (id === 'halo') {
-    const h = X.halo ? nextOf(HALO_STYLES, X.halo) : HALO_STYLES[Math.floor(R() * 3)];
+    const h = X.halo && HALO_STYLES.includes(X.halo) ? nextOf(HALO_STYLES, X.halo) : HALO_STYLES[Math.floor(R() * HALO_STYLES.length)];
     st.forms.forEach(f => { f.x = f.x || {}; f.x.halo = h; });
     msg = `${h === 'crown' ? 'Crown' : h === 'ring' ? 'Halo' : 'Star circlet'} added`;
   } else if (id === 'clear') {

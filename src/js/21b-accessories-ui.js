@@ -11,9 +11,9 @@ function accRowHTML(p, o) {
   const fresh = t => (st.accs || []).filter(a => a.t === t && a.nw).length, sum = accSummary(p);
   const tiles = ACC_TYPES.map(t => { const a = on[t], n = fresh(t);
     if (t === 'ring' && armOn(st)) return armSlotHTML(p, act);   // v591 AR: the Armour slot (03b2)
-    return a ? `<button class="aslot r${a.r}" type="button" ${act} data-t="${t}" style="--rc:${ACC_R[a.r].c};--rd:${ACC_R[a.r].d}" aria-label="${ACC_TYPE[t].name}: ${esc(accName(a))}, ${esc(accMainText(a))}"><span class="as-art">${accSVG(a)}</span><small>${ACC_TYPE[t].name}</small><b>${esc(accMainText(a))}</b>${n ? `<i class="as-new">${n}</i>` : ''}</button>`
-      : `<button class="aslot empty" type="button" ${act} data-t="${t}" aria-label="${ACC_TYPE[t].name}: empty"><span class="as-art">${accSVG({ t, r: 0 }, { cls: 'acc-ghost' })}</span><small>${ACC_TYPE[t].name}</small><b>${(st.accs || []).some(x => x.t === t && !accWearer(x.u)) ? 'Tap to wear' : 'Empty'}</b>${n ? `<i class="as-new">${n}</i>` : ''}</button>`; }).join('');
-  return `<div class="mb-top dp-acc-top"><h3 class="sec">Accessories</h3><span class="dp-acc-n"><b>${(st.accs || []).length}/${ACC_BAG}</b> in the bag</span></div><div class="dp-acc">${tiles}</div>${sum.length ? `<p class="note dp-accsum">${esc(sum.join(' · '))}</p>` : '<p class="note dp-accsum">Rings, bracelets and necklaces drop in the Tower, rarer the higher you climb. Each one makes the pet that wears it stronger.</p>'}`;
+    return a ? `<button class="aslot r${a.r}" type="button" ${act} data-t="${t}" style="--rc:${ACC_R[a.r].c};--rd:${ACC_R[a.r].d}" aria-label="${accTabName(t)}: ${esc(accName(a))}, ${esc(accMainText(a))}"><span class="as-art">${accSVG(a)}</span><small>${accTabName(t)}</small><b>${esc(accMainText(a))}</b>${n ? `<i class="as-new">${n}</i>` : ''}</button>`
+      : `<button class="aslot empty" type="button" ${act} data-t="${t}" aria-label="${accTabName(t)}: empty"><span class="as-art">${accSVG({ t, r: 0 }, { cls: 'acc-ghost' })}</span><small>${accTabName(t)}</small><b>${(st.accs || []).some(x => x.t === t && !accWearer(x.u)) ? 'Tap to wear' : 'Empty'}</b>${n ? `<i class="as-new">${n}</i>` : ''}</button>`; }).join('');
+  return `<div class="mb-top dp-acc-top"><h3 class="sec">Accessories</h3><span class="dp-acc-n"><b>${(st.accs || []).length}/${ACC_BAG}</b> in the bag</span></div><div class="dp-acc">${tiles}</div>${sum.length ? `<p class="note dp-accsum">${esc(sum.join(' · '))}</p>` : `<p class="note dp-accsum">${armOn(st) ? 'Bracelets' : 'Rings, bracelets'} and headgears drop in the Tower, rarer the higher you climb. Each one makes the pet that wears it stronger.</p>`}`;
 }
 function openAccs(t, uid, from) { accTab = ACC_TYPES.includes(t) || (t === 'armour' && armOn(st)) ? t : 'ring'; if (accTab === 'ring' && armOn(st)) accTab = 'armour';   // (v591 AR)
   accSel = null; accArm = null; accFor = uid || null; accFrom = from || null; openSheet('accs', ''); renderAccs(); }
@@ -25,6 +25,8 @@ function renderAccs() {
   P.acc = cleanAccSlots(P.acc);
   if (armOn(st) && (accTab === 'ring' || accTab === 'armour')) { accTab = 'armour'; renderArmTab(P); return; }   // v591 AR (the Armour tab)
   if (accTab === 'armour') accTab = 'ring';
+  if (accTab === 'necklace') { renderHgTab(P); return; }   // v593 HG (the Headgears tab: the Armour-style try-on)
+  if (typeof hgPreview === 'function') hgPreview(null);
   const t = accTab, T = ACC_TYPE[t], all = st.accs, mine = all.filter(a => a.t === t).sort((a, b) => accRank(b) - accRank(a));
   const worn = P.acc[t] ? all.find(a => a.u === P.acc[t]) : null;
   const sel = (accSel && all.find(a => a.u === accSel && a.t === t)) || worn || mine[0] || null;
@@ -55,7 +57,7 @@ function renderAccs() {
     ${accFrom === 'team' ? `<button class="btn small team-back" type="button" data-go="team">${ICON.back || ''}Team</button>` : ''}
     <p class="eyebrow">${esc(P.name)}'s accessories · ${all.length}/${ACC_BAG} in the bag</p><h2 class="title" id="sheetTitle">Accessories</h2>
     ${strip}
-    <div class="ctabs" role="tablist">${armOn(st) ? armTabBtn(P, false) : ''}${ACC_TYPES.filter(k => !(k === 'ring' && armOn(st))).map(k => { const a = P.acc[k] ? all.find(x => x.u === P.acc[k]) : null; return `<button class="ctab" role="tab" type="button" data-go="acc-tab" data-t="${k}" aria-selected="${k === t}"><small>${ACC_TYPE[k].name}</small><b>${a ? esc(accMainText(a)) : 'Empty'}</b></button>`; }).join('')}</div>
+    <div class="ctabs" role="tablist">${armOn(st) ? armTabBtn(P, false) : ''}${ACC_TYPES.filter(k => !(k === 'ring' && armOn(st))).map(k => { const a = P.acc[k] ? all.find(x => x.u === P.acc[k]) : null; return `<button class="ctab" role="tab" type="button" data-go="acc-tab" data-t="${k}" aria-selected="${k === t}"><small>${accTabName(k)}</small><b>${a ? esc(accMainText(a)) : 'Empty'}</b></button>`; }).join('')}</div>
     <p class="note acc-note">${T.desc} The rarer the piece, the bigger the bonus, and from Uncommon up each one carries extra bonuses too. Every pet wears one of each kind, and its own pieces work for it whenever it fights.</p>
     ${detail}
     <div class="acc-grid">${grid}</div>
@@ -70,11 +72,12 @@ function accEquip(u) {
   if (/^m/.test(u || '')) { armEquipUI(u); return; }   // v591 AR (an armour piece)
   const a = (st.accs || []).find(x => x.u === u); if (!a) return;
   const P = accPet(), w = accWearer(u); if (w && w !== P) w.acc[a.t] = null;
-  P.acc = cleanAccSlots(P.acc); P.acc[a.t] = u; accSel = u; accArm = null;
+  P.acc = cleanAccSlots(P.acc); P.acc[a.t] = u; accSel = a.t === 'necklace' ? null : u; accArm = null;
+  if (a.t === 'necklace') { hgPreview(null); hgTouch(); }   // v593 HG (the preview ends: the piece is worn; every view redraws it)
   sfx.sparkle(); toast(`${P.name} wears the ${accName(a)}: ${accMainText(a)}`); saveSoon(); renderAccs(); renderDungeon();
 }
 function accTakeOff(t) { const P = accPet(); if (!P.acc) return; if (t === 'armour') { armTakeOff(P); armPreview(null); accSel = null; sfx.boop(); saveSoon(); renderAccs(); renderDungeon(); return; }   // v591 AR
-  P.acc[t] = null; accArm = null; sfx.boop(); saveSoon(); renderAccs(); renderDungeon(); }
+  P.acc[t] = null; accArm = null; if (t === 'necklace') { hgPreview(null); hgTouch(); accSel = null; } sfx.boop(); saveSoon(); renderAccs(); renderDungeon(); }   // v593 HG
 function accScrap(u) {
   const i = (st.accs || []).findIndex(x => x.u === u); if (i < 0 || accWearer(u)) return;
   const a = st.accs[i];
@@ -111,7 +114,7 @@ function renderArmTab(P) {
   const all = (st.arms || []).slice().sort((a, b) => ARM_ITEMS.findIndex(D => D.id === a.d) - ARM_ITEMS.findIndex(D => D.id === b.d)), worn = armItemOf(P);
   const sel = (accSel && all.find(a => a.u === accSel)) || null, show = sel || worn;
   // (the preview: the pet as it would look; nothing worn or changed until Wear it)
-  const f = formOf(P); armPreview(sel && sel !== worn ? f : null, sel ? sel.d : null);
+  const f = formOf(P); armPreview(sel && sel !== worn ? f : null, sel ? sel.d : null); if (typeof hgPreview === 'function') hgPreview(null);
   let detail;
   if (show) {
     const D = ARM_BY_ID[show.d], R = ACC_R[show.r], who = armWearer(show.u), mineOn = who === P;
@@ -137,7 +140,7 @@ function renderArmTab(P) {
     ${accFrom === 'team' ? `<button class="btn small team-back" type="button" data-go="team">${ICON.back || ''}Team</button>` : ''}
     <p class="eyebrow">${esc(P.name)}'s armour · test</p><h2 class="title" id="sheetTitle">Accessories</h2>
     ${strip}
-    <div class="ctabs" role="tablist">${armTabBtn(P, true)}${['bracelet', 'necklace'].map(k => { const a = P.acc[k] ? (st.accs || []).find(x => x.u === P.acc[k]) : null; return `<button class="ctab" role="tab" type="button" data-go="acc-tab" data-t="${k}" aria-selected="false"><small>${ACC_TYPE[k].name}</small><b>${a ? esc(accMainText(a)) : 'Empty'}</b></button>`; }).join('')}</div>
+    <div class="ctabs" role="tablist">${armTabBtn(P, true)}${['bracelet', 'necklace'].map(k => { const a = P.acc[k] ? (st.accs || []).find(x => x.u === P.acc[k]) : null; return `<button class="ctab" role="tab" type="button" data-go="acc-tab" data-t="${k}" aria-selected="false"><small>${accTabName(k)}</small><b>${a ? esc(accMainText(a)) : 'Empty'}</b></button>`; }).join('')}</div>
     <div class="arm-stage-wrap"></div>
     <p class="note acc-note">Armour takes the Ring's place on this test profile. Each piece covers the chest and both sides together, and protects only: Aegis adds defence, Seraph health, Astraea a half share of each. Its rank is the accessory rank, Common to Mythic.</p>
     ${detail}
@@ -156,11 +159,74 @@ function armStageFor(P) {
 }
 function armStageTick(now) {
   const cv = ARMST.cv; ARMST.raf = 0;
-  if (!cv || !cv.isConnected || sheetKind !== 'accs') { armPreview(null); return; }
+  if (!cv || !cv.isConnected || sheetKind !== 'accs') { armPreview(null); if (typeof hgPreview === 'function') hgPreview(null); return; }
   const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(2, Math.round(r.width * dpr)), H = Math.max(2, Math.round(r.height * dpr));
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const c = ARMST.c, t = (now - ARMST.t0) / 1000; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
   // v592 AR2: (the whole pet in frame: crown, horns and wings clear of the top and the sides)
-  if (ARMST.S) { const h = Math.min(H * 0.44, W * 0.3); try { drawPetFull(c, W / 2, H * 0.84, h, { sprites: ARMST.S, form: ARMST.S.form, t, rig: true, el: petElement(ARMST.p), circle: false, lights: false, wingSmooth: true, wingPh: t * 3 }); } catch (e) {} }
+  // v593 HG: (with a headgear on or tried on: the pet, its wings and the headgear framed together, with ~8 % room round them for
+  // its movement: the pet set lower and the frame used to its height before anything is made smaller; the tips stay inside)
+  if (ARMST.S) { let h = Math.min(H * 0.44, W * 0.3), yb = H * 0.84; const HF = typeof hgFrame === 'function' ? hgFrame(ARMST.S, W, H) : null; if (HF) { h = HF.h; yb = HF.yb; } try { drawPetFull(c, W / 2, yb, h, { sprites: ARMST.S, form: ARMST.S.form, t, rig: true, el: petElement(ARMST.p), circle: false, lights: false, wingSmooth: true, wingPh: t * 3 }); } catch (e) {} }
   ARMST.raf = requestAnimationFrame(armStageTick);
+}
+
+/* ---------- v593 HG: the Headgears tab (03b3): the Armour tab's try-on flow for the old Necklace slot ----------
+   The same live preview (one kept canvas, the pet drawn as the Tower draws it, framed with its headgear whole), the
+   piece's rank and floor, name, design, HP and extra bonuses, who wears it and exactly what wearing it would change (the
+   piece it wears now taken out of the sum); Wear it / Wear it (from another pet) moves it explicitly, Cancel, Wearing and
+   Take off. Tapping a piece only previews it: nothing changes on either pet (nor its HP) until Wear it. With Developer
+   tools > Headgear gallery on, all 32 designs can be tried on from a strip of their own (nothing given or saved) */
+function renderHgTab(P) {
+  const t = 'necklace', T = ACC_TYPE[t], all = st.accs, mine = all.filter(a => a.t === t).sort((a, b) => accRank(b) - accRank(a)), worn = hgItemOf(P);
+  const devId = typeof accSel === 'string' && accSel.startsWith('hgdev:') && HG_DEV ? accSel.slice(6) : null, devD = devId ? HG_BY_ID[devId] : null;
+  const pick = !devD && accSel ? mine.find(a => a.u === accSel) || null : null, show = pick || (devD ? null : worn);
+  // (the preview: the pet as it would look; nothing worn or changed until Wear it)
+  const f = formOf(P); armPreview(null); hgPreview(devD || (pick && pick !== worn) ? f : null, devD ? devD.id : pick ? hgDesignId(pick) : null);
+  let detail;
+  if (devD) {
+    const R = ACC_R[devD.r];
+    detail = `<div class="acc-detail hg-detail r${devD.r}" style="--rc:${R.c};--rd:${R.d}"><span class="ad-art">${hgSVG(devD.id, 'big', devD.r)}</span>
+      <div class="cd-copy"><p class="eyebrow"><span class="ad-r">${R.name}</span> ${HG_FAM[devD.fam].name} · ${devD.id} · gallery</p><h3>${esc(devD.name)}</h3>
+        <p class="note hg-desc">${esc(devD.desc)}</p><p class="cd-nums">Development gallery: previewing on ${esc(P.name)}. Nothing is given or worn.</p>
+        <div class="ad-btns"><button class="btn small" type="button" data-go="acc-tab" data-t="necklace">Cancel</button></div></div></div>`;
+  } else if (show) {
+    const R = ACC_R[show.r], who = accWearer(show.u), mineOn = who === P, D = hgDesign(show), armed = accArm === show.u;
+    let cmp = '';
+    if (!mineOn) { const keep = P.acc[t], now = petCombat(P); P.acc[t] = show.u; const then = petCombat(P); P.acc[t] = keep;
+      const row = (label, a, b, fmt, good) => a === b ? '' : `<li><span>${label}</span><b>${fmt(a)}</b><i>→</i><b class="${good(a, b) ? 'up' : 'down'}">${fmt(b)}</b></li>`, A0 = now.acc || {}, A1 = then.acc || {};
+      cmp = `<ul class="ad-cmp">${row('Max HP', now.hp, then.hp, fmtNum, (a, b) => b > a)}${row('MP', now.mp, then.mp, fmtNum, (a, b) => b > a)}${row('Power', Math.round(now.atk), Math.round(then.atk), fmtNum, (a, b) => b > a)}${['critd', 'crit', 'regen', 'def', 'luck', 'gold', 'xp'].map(k => row(ACC_AFF[k].name.replace(/^./, c => c.toUpperCase()), r3(A0[k] || 0), r3(A1[k] || 0), v => `${ACC_AFF[k].minus ? '−' : '+'}${accPct(v)}`, (a, b) => b > a)).join('')}</ul>`; }
+    detail = `<div class="acc-detail hg-detail r${show.r}" style="--rc:${R.c};--rd:${R.d}">
+      <span class="ad-art">${accSVG(show, { cls: 'big' })}</span>
+      <div class="cd-copy"><p class="eyebrow"><span class="ad-r">${R.name}</span> ${T.name} · ${show.fg ? 'forged at the Armoury' : `floor ${show.f}`}</p><h3>${esc(accName(show))}</h3>
+        ${D ? `<p class="note hg-desc">${show.sp ? `Worn as the ${esc(D.name)}. ` : ''}${esc(D.desc)}</p>` : ''}
+        <ul class="ad-lines">${accLines(show).map((l, i) => `<li${i ? '' : ' class="main"'}>${esc(l)}</li>`).join('')}</ul>
+        ${cmp}
+        <p class="cd-nums">${who ? `Worn by ${esc(who.name)}` : 'In the bag'}${pick && !mineOn ? ' · previewing on ' + esc(P.name) : ''}</p>
+        <div class="ad-btns">${mineOn ? `<span class="cd-eq">${ICON.star}Wearing</span><button class="btn small" type="button" data-go="acc-off" data-t="necklace">Take off</button>` : `<button class="btn primary small" type="button" data-go="acc-eq" data-u="${show.u}">${who ? `Wear it (from ${esc(who.name)})` : 'Wear it'}</button>`}${pick && pick !== worn ? '<button class="btn small" type="button" data-go="acc-tab" data-t="necklace">Cancel</button>' : ''}${who ? '' : `<button class="btn small${armed ? ' danger' : ''}" type="button" data-go="acc-scrap" data-u="${show.u}">${ICON.coin}${armed ? 'Tap again to salvage' : `Salvage +${R.scrap} · +${accScrapOf(show)} scrap`}</button>`}${show.sp === 'bell' ? `<button class="btn small" type="button" data-go="acc-bell" aria-pressed="${!st.bellMute}">${st.bellMute ? 'Chime: muted' : 'Chime: on'}</button>` : ''}</div>
+      </div></div>`;
+  } else detail = `<div class="acc-detail empty"><span class="ad-art">${accSVG({ t, r: 0 }, { cls: 'big acc-ghost' })}</span><p>${mine.length ? `${esc(P.name)} wears no headgear. Tap a piece below to preview it on ${esc(P.name)}.` : 'No headgears yet. They drop from monsters, treasure chests and bosses in the Tower, and the higher the floor, the rarer they run. Super Fiends always leave two or three.'}</p></div>`;
+  const grid = mine.map(a => { const w = accWearer(a.u), R = ACC_R[a.r], cur = show && a.u === show.u; return `<button class="acc-tile r${a.r}${cur ? ' cur' : ''}" type="button" data-go="acc-pick" data-u="${a.u}" style="--rc:${R.c};--rd:${R.d}" aria-pressed="${!!cur}" aria-label="Preview ${R.name} ${esc(accName(a))}, ${esc(accMainText(a))}${w ? `, worn by ${esc(w.name)}` : ''}"><span class="at-art">${accSVG(a)}</span><b>${esc(accMainText(a).replace(/ (Power|HP|MP)$/, ''))}</b><small>${R.name}</small>${w ? `<i class="at-who${w === P ? ' me' : ''}">${w === P ? 'ON' : esc(w.name.slice(0, 7))}</i>` : a.nw ? '<i class="at-new">NEW</i>' : ''}</button>`; }).join('');
+  const gallery = HG_DEV ? `<p class="eyebrow hg-dev-h">Development gallery · all 32 designs · nothing is given</p><div class="acc-grid hg-dev">${HG_ITEMS.map(D => { const R = ACC_R[D.r], cur = devD === D; return `<button class="acc-tile r${D.r}${cur ? ' cur' : ''}" type="button" data-go="hg-dev" data-d="${D.id}" style="--rc:${R.c};--rd:${R.d}" aria-pressed="${cur}" aria-label="Try on ${esc(D.name)} (${R.name})"><span class="at-art">${hgSVG(D.id, '', D.r)}</span><b>${D.id}</b><small>${R.name}</small></button>`; }).join('')}</div>` : '';
+  const low = all.filter(a => a.r <= 1 && !accWearer(a.u)), lowC = low.reduce((n, a) => n + ACC_R[a.r].scrap, 0), lowS = low.reduce((n, a) => n + accScrapOf(a), 0);
+  const party = partyPets(), pets = party.concat(st.others.filter(p => !party.includes(p)));
+  const strip = pets.length > 1 ? `<div class="acc-pets">${pets.map(p => { const n = accItemsOf(p).length + (typeof armItemOf === 'function' && armItemOf(p) ? 1 : 0), on = p === P; return `<button class="acc-pet${on ? ' on' : ''}${party.includes(p) ? ' party' : ''}" type="button" ${on ? 'aria-current="true"' : `data-go="acc-who" data-uid="${p.uid}"`} aria-label="Dress ${esc(p.name)}${n ? `, wearing ${n}` : ''}"><span>${petSVG(formOf(p), { frame: 'fit' })}</span><small>${esc(p.name)}</small>${n ? `<i class="ap-n">${n}</i>` : ''}</button>`; }).join('')}</div>` : '';
+  const tabs = `${armOn(st) ? armTabBtn(P, false) : ''}${ACC_TYPES.filter(k => !(k === 'ring' && armOn(st))).map(k => { const a = P.acc[k] ? all.find(x => x.u === P.acc[k]) : null; return `<button class="ctab" role="tab" type="button" data-go="acc-tab" data-t="${k}" aria-selected="${k === t}"><small>${accTabName(k)}</small><b>${a ? esc(accMainText(a)) : 'Empty'}</b></button>`; }).join('')}`;
+  const keep = sheetEl.querySelector('.arm-stage');
+  sheetEl.innerHTML = `<div class="sheet-grab" aria-hidden="true"></div><button class="icon-btn sheet-close" type="button" data-sheet-close aria-label="Close">${ICON.close}</button>
+    ${accFrom === 'team' ? `<button class="btn small team-back" type="button" data-go="team">${ICON.back || ''}Team</button>` : ''}
+    <p class="eyebrow">${esc(P.name)}'s accessories · ${all.length}/${ACC_BAG} in the bag</p><h2 class="title" id="sheetTitle">Accessories</h2>
+    ${strip}
+    <div class="ctabs" role="tablist">${tabs}</div>
+    <div class="arm-stage-wrap hg-stage-wrap"></div>
+    <p class="note acc-note">${T.desc}</p>
+    ${detail}
+    ${gallery}
+    <div class="acc-grid">${grid}</div>
+    ${low.length ? `<button class="btn small acc-low" type="button" data-go="acc-scrap-low">${ICON.coin}Salvage ${low.length} spare Common/Uncommon: +${fmtNum(lowC)} coins, +${fmtNum(lowS)} scrap</button>` : ''}
+    <p class="note acc-scrapnote">Salvaging also gives <b>scrap</b> (you have ${fmtNum(st.scrap || 0)}). The Armoury in town forges new pieces from scrap and coins.</p>
+    <ul class="acc-rar" aria-label="Rarities, from the most common">${ACC_R.map(R => `<li style="--rc:${R.c};--rd:${R.d}">${R.name}</li>`).join('')}</ul>
+    <p class="note">Found pieces come home after every run, won or lost. Legendary pieces begin to drop past floor 18 or so, Mythic ones past floor 54, and bosses and Super Fiends drop rarer ones.</p>`;
+  const wrap = sheetEl.querySelector('.hg-stage-wrap'); wrap.appendChild(keep || armStageEl()); armStageFor(P);
+  if (!HG_ATLAS.img) HG_ATLAS.onReady(() => { if (sheetKind === 'accs' && accTab === 'necklace') hgFillIcons(sheetEl); });
+  let seen = false; mine.forEach(a => { if (a.nw) { a.nw = 0; seen = true; } }); if (seen) saveSoon();
 }

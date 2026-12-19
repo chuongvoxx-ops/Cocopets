@@ -227,7 +227,7 @@ function hqGems(f, sc) {
   const X = f.x || {}, k = g.k, LG = X.gold, gemKey = f.stage >= 2 ? STAGE_GEM[f.stage] : null, out = [], head = g.ey - g.er * 1.15 - 9 * k, CL = chestLayout(g);
   if (LG) out.push([0, head, k * 1.15]);
   if (gemKey && X.gem) { if (X.gem === 'head' && !LG && f.eyes.t !== 'triple' && f.eyes.t !== 'quad') out.push([0, head, k]); else if (X.armor) out.push([0, CL.cy - CL.hh * 0.1, Math.min(k, CL.hh * 0.82 / 13.5)]); else out.push([0, CL.gy, CL.gs]); }
-  if (X.halo === 'crown') out.push([0, g.top + 3 - 5.5, 0.55]);
+  // (v593 HG: no crown's glint: the pets' own crown is no longer drawn, 02b)
   return out.map(([x, y, s]) => [x * sc, y * sc, s * sc]);
 }
 

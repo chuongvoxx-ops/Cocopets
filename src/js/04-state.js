@@ -33,7 +33,7 @@ function newPetFields(name, genome) {
     streak: 0, bestStreak: 0, lastFedDay: null, meals: 0, pats: 0, kicks: 0, pops: 0, catches: 0, digs: 0, baths: 0, seeks: 0,
     tricks: {}, digWait: 0, evoResets: 0, paid: {},
     dlv: 1, dxp: 0, deck: { normal: null, strong: null, ult: null },   // Dungeon level, its experience, and equipped ability cards
-    acc: { ring: null, bracelet: null, necklace: null },   // the accessories it wears (ids into the house's bag, st.accs)
+    acc: { ring: null, bracelet: null, necklace: null },   // the accessories it wears (ids into the house's bag, st.accs; v593 HG: necklace is the Headgear slot's saved key, 03b3)
     wep: null, wepLeg: 0,   // v561 WP: the weapon it carries (an id into st.weps) and the legacy minimum the migration kept (03c)
     skills: null,   // v391 K: { strong: {id, src, of?}, ult: {...} }; null until saved (petSkills rolls it from the seed)
     fusedFrom: null, gen: 0, abOv: null,   // abilities inherited from fusion parents: { normal: {shot}, strong: {key, tier}, ult: {key, tier} }   // parents' names and generation when the pet came from a fusion
@@ -83,6 +83,7 @@ function newState(name, genome) {
     welcome: 0, freeTen: 0, login: { m: '', n: 0, last: '', seen: '' },
     twinGuaranteeUsed: 0, twinIntro: 0, twinOwed: [], payTx: [], devPay: false,   // v460 META: six-star twins (22-gift), the purchase ledger and the mock checkout switch (07h)
     scrap: 0, blank: 0, megaBlank: 0, kcards: [],
+    hgV: 1,   // v593 HG: a new save's headgears all carry their design (03b3)
     arms: [], armV: 0, armGiven: 0,   // v591 AR: the armour test's pieces, whether the Ring slot is Armour, whether the samples were given (03b2)   // v480 SY: forge scrap (21e-armoury), Blank / Mega Blank Cards and the kept ability cards of released pets (21f-science)
     hub: newHub(),
   });
@@ -277,6 +278,8 @@ function sanitize(o) {
   s.armV = o.armV >= 1 ? ARM_V : 0; s.armGiven = o.armGiven ? 1 : 0;
   s.arms = cleanArms(o.arms);
   s.accs = cleanAccs(o.accs); linkAccs(s); linkArms(s);   // the accessory bag, and only pieces from it worn, each by one pet
+  // v593 HG: the Necklace slot is Headgear (03b3): every Necklace in the bag (worn or not, by any pet) keeps all it was and gets its design, once (hgV), on this copy
+  s.hgV = o.hgV >= 1 ? HG_V : 0; migrateHeadgear(s);
   // v561 WP: the weapon bag, each pet's one link, the weapon summon's own pity counter, what waits for room, the last pull (its retry guard) and the pull history
   s.wmats = {}; if (o.wmats && typeof o.wmats === 'object') for (const m of WEP_MATS) { const v = Math.floor(num(o.wmats[m.id], 0, 0, 9999)); if (v) s.wmats[m.id] = v; }   // v564 WP: the smith's materials
   s.weps = cleanWeps(o.weps); s.wepOwed = cleanWeps(o.wepOwed).slice(0, 400); linkWeps(s); s.wepV = WEP_V; s.wpity = Math.floor(num(o.wpity, 0, 0, PITY_N)); s.wpPulls = Math.floor(num(o.wpPulls, 0, 0, 1e9));

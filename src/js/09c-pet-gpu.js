@@ -39,7 +39,9 @@ const PetPics = (() => {
     const hq = typeof petHQ === 'function' && petHQ(R.f) ? 1 : 0, fk = fkOf(R.f);
     // v591 AR: the armour its pet wears is part of the drawing (waited for until the atlas has loaded)
     const am = typeof armOfForm === 'function' ? armOfForm(R.f) : null; if (am && !ARM_ATLAS.small) return { wait: true };
-    return { f: R.f, o, vb, w, h, cw, ch, face, frame, lite, k: o.scale || 1, fk, key: [fk.length, fk, eyes, mouth, frame, lite ? 1 : 0, o.scale || 1, o.dirt || 0, cw, ch, hq, am ? am.id : ''].join('|') };
+    // v593 HG: and the headgear (03b3), likewise
+    const hgd = typeof hgOfForm === 'function' ? hgOfForm(R.f) : null; if (hgd && !HG_ATLAS.img) return { wait: true };
+    return { f: R.f, o, vb, w, h, cw, ch, face, frame, lite, k: o.scale || 1, fk, key: [fk.length, fk, eyes, mouth, frame, lite ? 1 : 0, o.scale || 1, o.dirt || 0, cw, ch, hq, am ? am.id : '', hgd ? hgd.id : ''].join('|') };
   }
   // the canvas in the picture's place (or its drawing changed: a new face)
   function show(svg, S, bmp) {

@@ -1,4 +1,4 @@
-/* ---------- Accessories: a pet wears three, a ring, a bracelet and a necklace, and each makes it stronger in the Tower.
+/* ---------- Accessories: a pet wears three, a ring, a bracelet and a headgear (v593 HG: the old necklace slot, 03b3), and each makes it stronger in the Tower.
    They drop in the Tower (from monsters, treasure chests, bosses and floor clears), rarer the higher you climb, and the
    rarer the piece the bigger its bonus: a ring for power, a necklace for health, a bracelet for magic, and on the rarer
    pieces extra bonuses (crits, defence, speed, haste, coins, experience, treasure find). They are game modifiers only:
@@ -7,7 +7,7 @@ const ACC_TYPES = ['ring', 'bracelet', 'necklace'];
 const ACC_TYPE = {
   ring: { name: 'Ring', main: 'def', pool: ['crit', 'critd', 'cdr', 'spd', 'gold', 'xp'], desc: 'Rings add defence: the pet takes less damage, with precision and haste on the rarer pieces. (Attack power comes from the pet\'s weapon.)' },   // v561 WP: the Ring's Power moved to the weapon slot (03c); v562 WP (the user): its main bonus is defence (damage taken), not a second HP
   bracelet: { name: 'Bracelet', main: 'mp', pool: ['regen', 'cdr', 'crit', 'spd', 'def', 'luck'], desc: 'Bracelets add MP and MP per hit: Strong attacks and Ults come round sooner.' },
-  necklace: { name: 'Necklace', main: 'hp', pool: ['def', 'regen', 'luck', 'gold', 'xp', 'critd'], desc: 'Necklaces add health: the pet can take far more before it falls.' },
+  necklace: { name: 'Headgear', tab: 'Headgears', main: 'hp', pool: ['def', 'regen', 'luck', 'gold', 'xp', 'critd'], desc: 'Headgears increase your pet\u2019s maximum HP. From Uncommon onwards, each piece also grants extra bonuses. Each pet wears one piece and keeps its own bonuses in battle.' },   // v593 HG: the Necklace slot is Headgear (03b3: tiaras, crowns, witch hats, Viking helms); its saved key stays 'necklace'
 };
 /* six rarities, from Common to Mythic: the rarer, the bigger the main bonus and the more extra bonuses */
 const ACC_R = [
@@ -38,6 +38,7 @@ const ACC_AFF = {
   luck: { name: 'treasure find', max: 0.5, epi: 'Luck' },
 };
 const ACC_MAIN_NAME = { atk: 'Power', hp: 'HP', mp: 'MP', def: 'Defence' };
+const accTabName = t => ACC_TYPE[t].tab || ACC_TYPE[t].name;   // v593 HG (the slot row and the tabs: Headgears)
 const ACC_KEYS = ['atk', 'hp', 'mp', 'rg', 'crit', 'critd', 'def', 'spd', 'cdr', 'regen', 'gold', 'xp', 'luck'];
 /* however many a pet wears, some bonuses stop somewhere */
 const ACC_CAP = { crit: 0.35, def: 0.5, spd: 0.35, cdr: 0.4 };
@@ -65,12 +66,16 @@ function rollAccessory(n, o) {
   if (t === 'bracelet') s.rg = r3(v * 0.5);   // a bracelet's magic comes with more MP per hit
   const pool = T.pool.slice();
   for (let i = 0; i < ACC_R[r].aff && pool.length; i++) { const k = pool.splice(Math.floor(R() * pool.length), 1)[0]; s[k] = r3(ACC_AFF[k].max * ACC_R[r].k * (0.7 + 0.3 * R())); }
-  return { u: accUid(), t, r, s, f: Math.max(1, Math.floor(n || 1)), nm: Math.floor(R() * 1e6), nw: 1 };
+  const a = { u: accUid(), t, r, s, f: Math.max(1, Math.floor(n || 1)), nm: Math.floor(R() * 1e6), nw: 1 };
+  // v593 HG: a headgear's look, chosen after every stat roll, within its rolled rank, from its new id (no roll moves; 03b3)
+  if (t === 'necklace' && typeof hgPick === 'function') a.hg = hgPick(r, a.u);
+  return a;
 }
 function accName(a) {
   if (a.sp && ACC_SPECIAL[a.sp]) return ACC_SPECIAL[a.sp].name;
   const mat = ACC_MAT[a.r][a.nm % 3]; let best = null, bv = 0;
   for (const k in a.s) if (ACC_AFF[k]) { const v = a.s[k] / ACC_AFF[k].max; if (v > bv) { bv = v; best = k; } }
+  if (a.t === 'necklace' && typeof hgName === 'function') return `${hgName(a)}${best ? ' of ' + ACC_AFF[best].epi : ''}`;   // v593 HG: the design's name and the same suffix (Opal Necklace of Ruin -> Opal Tiara of Ruin)
   return `${mat} ${ACC_TYPE[a.t].name}${best ? ' of ' + ACC_AFF[best].epi : ''}`;
 }
 const accPct = v => `${Math.round(v * 100)}%`;
@@ -118,7 +123,7 @@ function cleanAccs(list) {
     if (a.t === 'ring' && !(s.def > 0) && (s.atk != null || s.hp != null) && typeof ringToDef === 'function') s.def = ringToDef(Math.round(numOr(a.r, 0, 0, ACC_R.length - 1)), s.atk != null ? 'atk' : 'hp', s.atk != null ? s.atk : s.hp);   // v562 WP: a ring's main bonus is defence: its old Power (before v561) or HP (v561) becomes defence at the same place in its band
     if (a.t === 'ring') delete s.hp;
     delete s.atk;   // v561 WP: no accessory carries attack power any more (the weapon does)
-    return { u: a.u, t: a.t, r: Math.round(numOr(a.r, 0, 0, ACC_R.length - 1)), s, f: Math.floor(numOr(a.f, 1, 1, 999)), nm: Math.floor(numOr(a.nm, 0, 0, 1e7)), nw: a.nw ? 1 : 0, ...(ACC_SPECIAL[a.sp] && a.t === ACC_SPECIAL[a.sp].t ? { sp: a.sp } : {}), ...(a.fg ? { fg: 1 } : {}) };   // (v480 SY: fg, forged at the Armoury)
+    return { u: a.u, t: a.t, r: Math.round(numOr(a.r, 0, 0, ACC_R.length - 1)), s, f: Math.floor(numOr(a.f, 1, 1, 999)), nm: Math.floor(numOr(a.nm, 0, 0, 1e7)), nw: a.nw ? 1 : 0, ...(ACC_SPECIAL[a.sp] && a.t === ACC_SPECIAL[a.sp].t ? { sp: a.sp } : {}), ...(a.fg ? { fg: 1 } : {}), ...(a.t === 'necklace' && typeof HG_BY_ID !== 'undefined' && HG_BY_ID[a.hg] ? { hg: a.hg } : {}) };   // (v480 SY: fg, forged at the Armoury)   // (v593 HG: hg, a headgear's design, 03b3)
   });
 }
 function cleanAccSlots(o) { const out = { ring: null, bracelet: null, necklace: null }; if (o && typeof o === 'object') { ACC_TYPES.forEach(t => { if (typeof o[t] === 'string' && /^a[a-z0-9]{4,12}$/.test(o[t])) out[t] = o[t]; }); if (typeof o.armour === 'string' && /^m[a-z0-9]{4,12}$/.test(o.armour)) out.armour = o.armour; } return out; }   // (v591 AR: armour, an id into st.arms, 03b2)
@@ -173,6 +178,7 @@ function accSVG(a, o) {
       + `<path d="M21 55H43" stroke="#A58A4E" stroke-width="3"/><path d="M19 59.5Q32 63 45 59.5" fill="none" stroke="#6B5530" stroke-width="2.6" stroke-linecap="round"/>`
       + `<circle cx="32" cy="61.5" r="2.6" fill="#F2E8CF" stroke="#2B2433" stroke-width="1.6"/><path d="M27 44Q25.5 49 25 53" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity=".7"/>`
       + `<path d="M48 44q3 3 0 6M51.5 42q5 5 0 10" fill="none" stroke="#DA8F86" stroke-width="1.8" stroke-linecap="round" opacity="${st && st.bellMute ? 0.2 : 0.85}"/>`; }
+  else if (t === 'necklace' && typeof hgSVG === 'function') return hgSVG(a.u || a.hg ? hgDesignId(a) : HG_DEFAULT, o.cls, r);   // v593 HG: the headgear's own design (03b3), no chain
   else if (t === 'ring') body = `<ellipse cx="32" cy="41" rx="19" ry="13.5" fill="none" stroke="#2B2433" stroke-width="11"/><ellipse cx="32" cy="41" rx="19" ry="13.5" fill="none" stroke="url(#${gid})" stroke-width="6.5"/><path d="M16 45Q32 57 48 45" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1.8" stroke-linecap="round"/><path d="M23 27L32 22L41 27L38 31H26Z" fill="url(#${gid})" ${L} stroke-width="2.4"/>${gem(32, 15, 9.5)}`;
   else if (t === 'bracelet') body = `<ellipse cx="32" cy="35" rx="24" ry="16" fill="none" stroke="#2B2433" stroke-width="15"/><ellipse cx="32" cy="35" rx="24" ry="16" fill="none" stroke="url(#${gid})" stroke-width="10"/><ellipse cx="32" cy="35" rx="24" ry="16" fill="none" stroke="rgba(255,255,255,.38)" stroke-width="1.6" stroke-dasharray="5 4"/>${gem(17, 44, 5.5)}${gem(32, 50, 6.8)}${gem(47, 44, 5.5)}`;
   else body = `<path d="M11 6Q14 33 32 41Q50 33 53 6" fill="none" stroke="#2B2433" stroke-width="6.5" stroke-linecap="round"/><path d="M11 6Q14 33 32 41Q50 33 53 6" fill="none" stroke="${R.metal[1]}" stroke-width="3.2" stroke-linecap="round"/><path d="M11 6Q14 33 32 41Q50 33 53 6" fill="none" stroke="url(#${gid})" stroke-width="3.2" stroke-dasharray="3.5 2.4"/><rect x="27.5" y="38.5" width="9" height="6.5" rx="2.2" fill="url(#${gid})" ${L} stroke-width="2.2"/><path d="M32 45C41 51 41 59.5 32 62C23 59.5 23 51 32 45Z" fill="${R.c}" ${L} stroke-width="2.4"/><path d="M28.5 52.5Q29.5 49.5 32 48.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M32 48.5V60" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/>`;
@@ -193,6 +199,8 @@ function accDraw(c, t, r, x, y, s, o) {
   else if (o && o.sp === 'bell') { c.strokeStyle = '#2B2433'; c.lineWidth = s * 0.2; c.beginPath(); c.moveTo(x - s * 0.66, y - s * 0.8); c.quadraticCurveTo(x - s * 0.5, y + s * 0.05, x, y + s * 0.12); c.quadraticCurveTo(x + s * 0.5, y + s * 0.05, x + s * 0.66, y - s * 0.8); c.stroke(); c.strokeStyle = '#341C2F'; c.lineWidth = s * 0.1; c.stroke();
     c.beginPath(); c.moveTo(x - s * 0.2, y + s * 0.2); c.quadraticCurveTo(x - s * 0.28, y + s * 0.5, x - s * 0.38, y + s * 0.82); c.lineTo(x + s * 0.38, y + s * 0.82); c.quadraticCurveTo(x + s * 0.28, y + s * 0.5, x + s * 0.2, y + s * 0.2); c.quadraticCurveTo(x, y + s * 0.1, x - s * 0.2, y + s * 0.2); c.closePath(); const bg = c.createLinearGradient(x - s * 0.4, y, x + s * 0.4, y); bg.addColorStop(0, '#F2E8CF'); bg.addColorStop(1, '#A6957A'); c.fillStyle = bg; c.fill(); c.strokeStyle = '#2B2433'; c.lineWidth = Math.max(1, s * 0.09); c.stroke();
     c.strokeStyle = '#A58A4E'; c.lineWidth = Math.max(1, s * 0.09); c.beginPath(); c.moveTo(x - s * 0.36, y + s * 0.7); c.lineTo(x + s * 0.36, y + s * 0.7); c.stroke(); c.fillStyle = '#F2E8CF'; c.beginPath(); c.arc(x, y + s * 0.92, s * 0.09, 0, 6.283); c.fill(); c.strokeStyle = '#2B2433'; c.lineWidth = Math.max(1, s * 0.05); c.stroke(); }
+  else if (t === 'necklace' && o && o.hg && typeof HG_ATLAS !== 'undefined' && HG_ATLAS.img && HG_BY_ID[o.hg]) { const D = HG_BY_ID[o.hg], f = D.frame, q = HG_ATLAS.scale, k2 = s * 1.9 / Math.max(f[2], f[3]); c.drawImage(HG_ATLAS.img, f[0] * q, f[1] * q, f[2] * q, f[3] * q, x - f[2] * k2 / 2, y - f[3] * k2 / 2, f[2] * k2, f[3] * k2); }   // v593 HG (a headgear on the floor: its design)
+  else if (t === 'necklace') { if (typeof HG_ATLAS !== 'undefined') HG_ATLAS.want(); const g2 = c.createLinearGradient(x, y - s, x, y + s * 0.6); g2.addColorStop(0, R.metal[0]); g2.addColorStop(1, R.metal[1]); c.fillStyle = g2; c.strokeStyle = '#2B2433'; c.lineWidth = Math.max(1, s * 0.1); c.beginPath(); c.moveTo(x - s * 0.7, y + s * 0.5); c.lineTo(x - s * 0.8, y - s * 0.4); c.lineTo(x - s * 0.35, y); c.lineTo(x, y - s * 0.7); c.lineTo(x + s * 0.35, y); c.lineTo(x + s * 0.8, y - s * 0.4); c.lineTo(x + s * 0.7, y + s * 0.5); c.closePath(); c.fill(); c.stroke(); gemAt(x, y + s * 0.15, s * 0.22); }   // (until the atlas has loaded: a little crown in its rank's metal)
   else if (t === 'ring') { c.strokeStyle = '#2B2433'; c.lineWidth = s * 0.34; c.beginPath(); c.ellipse(x, y + s * 0.28, s * 0.6, s * 0.42, 0, 0, 6.283); c.stroke(); c.strokeStyle = g; c.lineWidth = s * 0.2; c.stroke(); gemAt(x, y - s * 0.42, s * 0.32); }
   else if (t === 'bracelet') { c.strokeStyle = '#2B2433'; c.lineWidth = s * 0.44; c.beginPath(); c.ellipse(x, y, s * 0.72, s * 0.48, 0, 0, 6.283); c.stroke(); c.strokeStyle = g; c.lineWidth = s * 0.3; c.stroke(); gemAt(x, y + s * 0.48, s * 0.22); }
   else { c.strokeStyle = '#2B2433'; c.lineWidth = s * 0.2; c.beginPath(); c.moveTo(x - s * 0.66, y - s * 0.8); c.quadraticCurveTo(x - s * 0.5, y + s * 0.1, x, y + s * 0.2); c.quadraticCurveTo(x + s * 0.5, y + s * 0.1, x + s * 0.66, y - s * 0.8); c.stroke(); c.strokeStyle = g; c.lineWidth = s * 0.1; c.stroke(); c.fillStyle = R.c; c.strokeStyle = '#2B2433'; c.lineWidth = Math.max(1, s * 0.09); c.beginPath(); c.moveTo(x, y + s * 0.22); c.bezierCurveTo(x + s * 0.32, y + s * 0.42, x + s * 0.3, y + s * 0.78, x, y + s * 0.86); c.bezierCurveTo(x - s * 0.3, y + s * 0.78, x - s * 0.32, y + s * 0.42, x, y + s * 0.22); c.closePath(); c.fill(); c.stroke(); }
