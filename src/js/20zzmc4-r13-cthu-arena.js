@@ -38,7 +38,7 @@ var R13_CTHU_ARENA = (() => {
   const kOf = c => { const m = c && c.getTransform ? c.getTransform() : null; return m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1; };
   const angW = a => Math.atan2(Math.sin(a), Math.cos(a));
   const vnrm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-  const ZK = 0.695, CW = [0, 0.6945, 0.7195], WL = 1.75, DZ = 2.2;   // (DZ: the platform moved along [0, ZK, 1], which the screen does not see, to keep its far rim inside GLM's depth range)   // (the view's height scale and direction, as the hall's; the waterline: tiles below the top)
+  const ZK = 0.695, CW = [0, 0.6945, 0.7195], WL = 1.75, DZ = 2.2;   // (DZ: the platform moved along [0, ZK, 1], which the screen does not see, to keep its far rim inside GLM's depth range; ZK, CW: the view's height scale and direction, as the hall's; WL: the waterline, tiles below the top)
   const STATS = { gl: 0, flat: 0, bakeMs: 0, tiles: 0, tilePx: 0, key: '', ruins: '', ruinPx: 0, picPx: 0, ms: 0, backMs: 0, groundMs: 0, frames: 0, bolts: 0, spray: 0, log: [] };
   const COL = { GOLD: '#D9B35F', GOLD_HI: '#FFE2A0', TEAL: '#8FF0E4', FOAM: '#E8FFF8', SEA: '#0B3A40', DEEP: '#03141A' };
 
@@ -97,11 +97,11 @@ var R13_CTHU_ARENA = (() => {
   /* the tiles: a grid of pictures of the top view (z rising up the screen by ZK), made a tile a frame in play (all at once on the loading
      screen); kept across zooms unless the scale wants to change by more than 40% (then the old set is drawn until the new one is done) */
   const PT = { key: '', s: 0, g: null, tiles: [], x0: 0, y0: 0, n: 0, tw: 0, th: 0, steps: null, i: 0, done: false, next: null };
-  function tilesFree(P) { for (const t of P.tiles) if (t && t.cv) t.cv.width = t.cv.height = 1; P.tiles = []; P.done = false; P.steps = null; P.key = ''; }
+  function tilesFree(P) { for (const t of P.tiles) if (t && t.cv) { STATS.tilePx = Math.max(0, STATS.tilePx - t.cv.width * t.cv.height); t.cv.width = t.cv.height = 1; } P.tiles = []; P.done = false; P.steps = null; P.key = ''; }
   function platPrep(ppt, r0, all) { if (!glBase()) { if (glPending() || win('__R13_GL') === 0 && win('__CTHU_ARENA2D') !== 1) return false; return platFlat(r0); }   // (no GPU: the 2D painting; tests in 2D keep the stage's own unless __CTHU_ARENA2D = 1)
     const want = cl(Math.round(ppt * 0.85 / 4) * 4, 24, lowFx() ? 40 : 60);
     const cur = PT.done ? PT : null; let B = PT.next;
-    if (cur && cur.key !== 'flat' && Math.abs(want / cur.s - 1) < 0.4 && cur.g && cur.g.R0 === r0 && cur.low === lowFx()) { if (B) { tilesFree(B); PT.next = null; } return true; }
+    if (cur && cur.key !== 'flat' && want / cur.s > 0.55 && want / cur.s < 1.35 && cur.g && cur.g.R0 === r0 && cur.low === lowFx()) { if (B) { tilesFree(B); PT.next = null; } return true; }   // (kept unless the view wants it a third sharper, or much smaller)
     if (!B || B.s !== want || B.g.R0 !== r0 || B.low !== lowFx()) { if (B) tilesFree(B); B = PT.next = makeSet(want, r0); }
     stepSet(B, all);
     if (B.done) { tilesFree(PT); Object.assign(PT, B, { next: null }); STATS.tiles = PT.tiles.filter(Boolean).length; STATS.key = 's' + PT.s; }
@@ -144,7 +144,7 @@ var R13_CTHU_ARENA = (() => {
       const W = Math.ceil(tw * s), H = Math.ceil(th * s), px0 = (P.x0 + i * tw) * s, py0 = (P.y0 + j * th) * s;
       const Pj = { s, px: [1, 0, 0], py: [0, 1, -ZK], pd: CW, v: CW, up: [0, 0, 1] }, cvs = pass([{ mesh: Me, R: I3, o: [0, ZK * DZ, DZ], glow: 1, wear: 0.4, spill: r0 }], Pj, px0, py0, W, H);
       if (!cvs) throw new Error('platform pass'); P.tiles[j * n + i] = { cv: copy(cvs, W, H), x: P.x0 + i * tw, y: P.y0 + j * th }; STATS.tilePx += W * H; STATS.gl++; });
-    P.steps.push(() => { P.done = true; }); return P; }
+    P.steps.push(() => { P.done = true; }); if (STATS.log.length < 12) STATS.log.push('set s' + s + (playing() ? ' in play' : ' loading')); return P; }
   function stepSet(P, all) { while (P.steps && P.i < P.steps.length) { if (!all && !budget()) break; BW.n++; const t0 = nowMs(); try { P.steps[P.i](); } catch (e) { failed(); if (typeof console !== 'undefined') console.warn('Cthulhu arena: tile', e); tilesFree(P); P.steps = null; return; } STATS.bakeMs += nowMs() - t0; P.i++; if (!all) break; }
     if (P.steps && P.i >= P.steps.length) P.steps = null; }
 
@@ -268,6 +268,7 @@ var R13_CTHU_ARENA = (() => {
      rim; mode 1 fine streaks of spindrift running with the flow */
   function paintSwirl(S, mode) { const cv = mkc(S, S), g = cv.getContext('2d'), c0 = S / 2, R = rnd(mode ? 9191 : 4242), k = S / 56, px = S / 1024;
     g.lineCap = 'round';
+    if (!mode) { const gr = g.createRadialGradient(c0, c0, 12.6 * k, c0, c0, 28 * k); gr.addColorStop(0, '#01080B'); gr.addColorStop(0.1, '#031A20'); gr.addColorStop(0.45, '#082E36'); gr.addColorStop(0.8, '#082430'); gr.addColorStop(1, COL.DEEP); g.fillStyle = gr; g.beginPath(); g.arc(c0, c0, 28 * k, 0, TAU); g.fill(); }   // (the sea's body, under the arms)
     // a streak of foam: tapered (a faint wide stroke, a brighter narrower one, a bright thin core), a little wavy
     const streak = (r, a, len, w, rgb, al) => { for (const [lk, wk, ak] of [[1, 2.2, 0.22], [0.66, 1.2, 0.5], [0.34, 0.6, 1]]) { const a0 = a + len * (1 - lk) / 2; g.strokeStyle = `rgba(${rgb},${cl(al * ak, 0, 1).toFixed(3)})`; g.lineWidth = Math.max(0.5, w * wk); g.beginPath();
       const n = 5; for (let i = 0; i <= n; i++) { const aa = a0 + len * lk * i / n, rr = r + Math.sin(aa * 23 + r) * k * 0.05; if (i) g.lineTo(c0 + Math.cos(aa) * rr, c0 + Math.sin(aa) * rr); else g.moveTo(c0 + Math.cos(aa) * rr, c0 + Math.sin(aa) * rr); } g.stroke(); } };
@@ -346,7 +347,7 @@ var R13_CTHU_ARENA = (() => {
   function glowPic(col) { const s = mkc(64, 64), g = s.getContext('2d'), q = hx(col), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32), cs = `${q[0]},${q[1]},${q[2]}`;
     gr.addColorStop(0, `rgba(${cs},1)`); gr.addColorStop(0.3, `rgba(${cs},.5)`); gr.addColorStop(0.65, `rgba(${cs},.12)`); gr.addColorStop(1, `rgba(${cs},0)`); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return s; }
   function picsPrep() { const lo = lowFx(), key = lo ? 'l' : 'h'; if (PIC.key === key) return; picsFree(); PIC.key = key;
-    PIC.water = paintWater(lo ? 256 : 512, 101, lo ? 160 : 300); PIC.water2 = lo ? null : paintWater(512, 202, 170); PIC.swirl = paintSwirl(lo ? 640 : 1024, 0); PIC.swirl2 = lo ? null : paintSwirl(1024, 1); PIC.sky = paintSky(lo ? 640 : 1024); PIC.vortex = paintVortex(lo ? 256 : 512);
+    PIC.water = paintWater(lo ? 256 : 512, 101, lo ? 160 : 300); PIC.water2 = null; PIC.swirl = paintSwirl(lo ? 640 : 1024, 0); PIC.swirl2 = lo ? null : paintSwirl(1024, 1); PIC.sky = paintSky(lo ? 640 : 1024); PIC.vortex = paintVortex(lo ? 256 : 512);
     for (const id of ['fear', 'love', 'sad', 'hall']) PIC.echo[id] = paintEcho(id, lo ? 22 : 34);
     PIC.caustic = lo ? null : paintCaustic(256); PIC.foam = glowPic('#E8FFF8'); PIC.glowT = glowPic('#9AF8F0'); PIC.glowW = glowPic('#F4F0FF'); }
   function patOf(c, cv) { let m = PIC.pats.get(c); if (!m) { m = new Map(); PIC.pats.set(c, m); } let p = m.get(cv); if (!p) { p = c.createPattern(cv, 'repeat'); m.set(cv, p); } return p; }
@@ -370,6 +371,10 @@ var R13_CTHU_ARENA = (() => {
 
   /* ======================= THE BACKDROP (GAP_EXT.r13abyss.back) ======================= */
   let ARENA = null;   // ({ cx, cy, R } of the arena map, from the stage's hook)
+  const SEA = { cv: null };
+  /* the shared budget for decorations (09c FXB): the spindrift, the caustics, the surf's foam, the spray are thinned under load first */
+  const keepFx = (h, tier, px2) => { try { return typeof FXB === 'undefined' || !FXB.on || FXB.keepH(h, tier, px2); } catch (e) { return true; } };
+  const SKIP = k => { const v = win('__CA_SKIP'); return !!v && v.indexOf(k) >= 0; };   // (tests: time the pieces)
   function back(c, o, AR) { if (off() || !AR || typeof document === 'undefined') return false; const t0 = nowMs();
     try { picsPrep(); } catch (e) { if (typeof console !== 'undefined') console.warn('Cthulhu arena: pictures', e); return false; }
     ARENA = AR; const W = o.W, H = o.H, T = o.T, t = still() ? 0 : (o.t || 0), g = geo(AR.R), lo = lowFx(), k = kOf(c);
@@ -379,19 +384,20 @@ var R13_CTHU_ARENA = (() => {
     c.save();
     // (nothing of the sea is painted under the platform's middle: the tiles cover it there; the chip's notch reaches in to r - 1.7)
     c.beginPath(); c.rect(-W * 2, -H * 2, W * 5, H * 5); c.arc(cx, cy, (g.RT - g.CH.d - 0.25) * T, 0, TAU, true); c.clip('evenodd');
-    c.fillStyle = COL.DEEP; c.fillRect(-W, -H, W * 3, H * 3);
-    // the sea: a dark radial body (shadow under the platform, a teal glow out in the swell)
-    { const gr = c.createRadialGradient(cx, wy, g.RT * T * 0.9, cx, wy, 26 * T); gr.addColorStop(0, '#01080B'); gr.addColorStop(0.1, '#031A20'); gr.addColorStop(0.42, '#082E36'); gr.addColorStop(0.75, '#082430'); gr.addColorStop(1, '#0A1828'); c.fillStyle = gr; c.fillRect(cx - big, wy - big, big * 2, big * 2); }
-    // the waves: two layers of the same sea turning round the arena at different speeds (the whirl), scaled to the world
-    const wave = (cv, sc, rot, alpha) => { if (!cv) return; const p = patOf(c, cv); if (!p) return; c.save(); c.globalAlpha = alpha; c.translate(cx, wy); c.rotate(rot); const s = SW * T * sc / cv.width; c.scale(s, s); c.fillStyle = p; const R2 = big / s; c.fillRect(-R2, -R2, R2 * 2, R2 * 2); c.restore(); };
-    wave(PIC.water, 1, -t * 0.02, 0.55); wave(PIC.water2, 1.9, -t * 0.012 + 1.3, 0.4);
-    // the swell and foam arms drawn into the whirl, the spindrift running faster, the surf ring at the rim
-    const sp = 28 * T;
-    if (PIC.swirl) { c.save(); c.translate(cx, wy); c.rotate(-t * 0.03); c.drawImage(PIC.swirl, -sp, -sp, sp * 2, sp * 2); c.restore(); }
-    if (PIC.swirl2) { c.save(); c.translate(cx, wy); c.rotate(-t * 0.07 + 0.8); c.globalAlpha = 0.6; c.drawImage(PIC.swirl2, -sp, -sp, sp * 2, sp * 2); c.restore(); }
+    // the sea: its body and the swell and foam arms drawn into the whirl (one picture, turning), a layer of whitecaps turning a little
+    // faster, the spindrift faster still (a decoration: thinned under load). All soft: painted at half the screen's sharpness into a
+    // buffer each frame and laid once (three layers for the price of one and a bit)
+    { const m = c.getTransform ? c.getTransform() : null, rolled = !!m && (Math.abs(m.b) > 1e-6 || Math.abs(m.c) > 1e-6), RR = Math.hypot(W, H) / 2, ox = rolled ? RR - W / 2 : 0, oy = rolled ? RR - H / 2 : 0, q = (lo ? 0.4 : 0.5) * k;
+      const bw = Math.ceil((W + 2 * ox) * q), bh = Math.ceil((H + 2 * oy) * q), B = SEA.cv || (SEA.cv = mkc(bw, bh)); if (B.width !== bw || B.height !== bh) { B.width = bw; B.height = bh; }
+      const b = B.getContext('2d'); b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over'; b.fillStyle = COL.DEEP; b.fillRect(0, 0, bw, bh); b.setTransform(q, 0, 0, q, ox * q, oy * q);
+      const sp = 28 * T;
+      if (PIC.swirl && !SKIP('swirl')) { b.save(); b.translate(cx, wy); b.rotate(-t * 0.03); b.drawImage(PIC.swirl, -sp, -sp, sp * 2, sp * 2); b.restore(); }
+      if (!SKIP('wave') && !lo && PIC.water) { const p = patOf(b, PIC.water); if (p) { b.save(); b.globalAlpha = 0.6; b.translate(cx, wy); b.rotate(-t * 0.02); const s2 = SW * T / PIC.water.width; b.scale(s2, s2); b.fillStyle = p; const R2 = big / s2; b.fillRect(-R2, -R2, R2 * 2, R2 * 2); b.restore(); } }
+      if (PIC.swirl2 && !SKIP('swirl') && keepFx(0.31, 0, W * H * 0.15)) { b.save(); b.translate(cx, wy); b.rotate(-t * 0.07 + 0.8); b.globalAlpha = 0.6; b.drawImage(PIC.swirl2, -sp, -sp, sp * 2, sp * 2); b.restore(); }
+      c.drawImage(B, -ox, -oy, W + 2 * ox, H + 2 * oy); }
     // the sky folding up beyond the horizon, the vortex over his shoulders, the lightning (a little slower than the sea: parallax)
     const par = 0.9, scx = W / 2 + (AR.cx - o.camX) * T * par, scy = H / 2 + (AR.cy - o.camY) * T * par;
-    if (PIC.sky) { const sp = SKY_SPAN / 2 * T; c.drawImage(PIC.sky, scx - sp, scy - sp, sp * 2, sp * 2); }
+    if (PIC.sky && !SKIP('sky')) { const sp2 = SKY_SPAN / 2 * T; c.save(); c.beginPath(); c.rect(-W * 2, -H * 2, W * 5, H * 5); c.arc(scx, scy, 18.6 * T, 0, TAU, true); c.clip('evenodd'); c.drawImage(PIC.sky, scx - sp2, scy - sp2, sp2 * 2, sp2 * 2); c.restore(); }   // (transparent inside 18.5 tiles: not laid there at all)
     const vx = scx, vy = scy - 29 * T, vr = 14 * T;
     if (PIC.vortex) { c.save(); c.translate(vx, vy); c.rotate(t * 0.06); c.globalAlpha = 0.9; c.drawImage(PIC.vortex, -vr, -vr, vr * 2, vr * 2); c.restore(); }
     if (LIVE.flash > 0.01 && PIC.glowW) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, LIVE.flash) * 0.55; c.drawImage(PIC.glowW, vx - vr * 1.4, vy - vr * 1.4, vr * 2.8, vr * 2.8); c.restore(); }
@@ -401,7 +407,7 @@ var R13_CTHU_ARENA = (() => {
       c.save(); c.translate(x, y); c.rotate(a + PI / 2); c.globalAlpha = 0.62; c.drawImage(cv, -ww / 2, -hh, ww, hh); c.restore(); };
     echo('fear', -0.62, 22.5, 12); echo('love', 0.02, 24.5, 15); echo('sad', 0.64, 22.5, 12); echo('hall', PI, 23, 13);
     // the ruins, standing in the sea (their tops away from the arena), each with its foam and its wake
-    const rp = RS.done ? RS.pics : null;
+    const rp = RS.done && !SKIP('ruins') ? RS.pics : null;
     if (rp) for (let i = 0; i < RUINS.length; i++) { const Rn = RUINS[i]; if (lo && i % 3 === 2) continue; const p = rp[RUIN_KINDS[Rn.k][0]]; if (!p) continue;
       const a = -PI / 2 + Rn.o, x = cx + Math.cos(a) * Rn.r * T, y = wy + Math.sin(a) * Rn.r * T, sc = T * Rn.sc / p.s, ww = p.W * sc, hh = p.H * sc;
       if (x + hh < -W * 0.5 || x - hh > W * 1.5 || y + hh < -H * 0.5 || y - hh > H * 1.5) continue;
@@ -409,8 +415,9 @@ var R13_CTHU_ARENA = (() => {
       if (PIC.foam) { const fw = T * 2.6 * Rn.sc, pu = 0.65 + 0.35 * Math.sin(t * 1.6 + i * 1.9); c.globalAlpha = (Rn.hz ? 0.3 : 0.5) * pu; c.drawImage(PIC.foam, -fw, -fw * 0.3, fw * 2, fw * 0.6); }
       c.globalAlpha = 1; c.drawImage(Rn.hz >= 1 ? p.hz2 : Rn.hz > 0 ? p.hz1 : p.cv, -p.ox * sc, -p.oy * sc, ww, hh);
       c.restore(); }
+    const n0 = lo ? 24 : 48;
     // the surf breaking round the rim: blobs of foam swelling and fading round the waterline
-    if (PIC.foam) { const n = lo ? 24 : 48, rr = (g.RT + 0.45) * T; c.save(); c.globalCompositeOperation = 'lighter';
+    if (PIC.foam && !SKIP('foam') && keepFx(0.43, 0, n0 * T * T * 1.5)) { const n = lo ? 24 : 48, rr = (g.RT + 0.45) * T; c.save(); c.globalCompositeOperation = 'lighter';
       for (let i = 0; i < n; i++) { const a = i / n * TAU + 0.07 * Math.sin(i * 3.1), pu = 0.5 + 0.5 * Math.sin(t * (1.7 + (i % 5) * 0.21) + i * 2.39); if (pu < 0.25) continue; const x = cx + Math.cos(a) * rr, y = wy + Math.sin(a) * rr, s = T * (0.7 + 0.6 * pu);
         c.globalAlpha = 0.16 * pu; c.drawImage(PIC.foam, x - s, y - s * 0.55, s * 2, s * 1.1); }
       c.restore(); }
@@ -427,26 +434,26 @@ var R13_CTHU_ARENA = (() => {
     let ok = false; try { ok = platPrep(T * k, C.r, !playing()); ruinsPrep(T * k, !playing()); } catch (e) { failed(); if (typeof console !== 'undefined') console.warn('Cthulhu arena: prep', e); ok = false; }
     liveTick(t, C, g);
     if (!ok) return false;
-    try { drawDeep(c, X, C, T0, g, t); } catch (e) { /* (no deep) */ }
+    if (!SKIP('deep')) try { drawDeep(c, X, C, T0, g, t); } catch (e) { /* (no deep) */ }
     const W = X.W(), H = X.H(), rl = Math.max(W, H);
-    for (const tl of PT.tiles) { if (!tl) continue; const x = X.sx(C.x + tl.x), y = X.sy(C.y + tl.y), w = PT.tw * T, h = PT.th * T; if (x > W + rl || y > H + rl || x + w < -rl || y + h < -rl) continue; c.drawImage(tl.cv, x, y, w + 0.5, h + 0.5); }
+    if (!SKIP('tiles')) for (const tl of PT.tiles) { if (!tl) continue; const x = X.sx(C.x + tl.x), y = X.sy(C.y + tl.y), w = PT.tw * T, h = PT.th * T; if (x > W + rl || y > H + rl || x + w < -rl || y + h < -rl) continue; c.drawImage(tl.cv, x, y, w + 0.5, h + 0.5); }
     // the storm's light rippling through the water film on the stone (faint: the floor stays calm under the warnings)
-    if (PIC.caustic && !calm()) { const p = patOf(c, PIC.caustic); if (p) { const Xc = X.sx(C.x), Yc = X.sy(C.y); c.save(); c.beginPath(); c.arc(Xc, Yc, (g.RG - 0.1) * T, 0, TAU); c.clip(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.075;
+    if (PIC.caustic && !calm() && !SKIP('caustic') && keepFx(0.57, 0, PI * 2 * 13.4 * T * T)) { const p = patOf(c, PIC.caustic); if (p) { const Xc = X.sx(C.x), Yc = X.sy(C.y); c.save(); c.beginPath(); for (let i = 0; i < 2; i++) { const a = t * 0.05 + i * PI, rr = (3.5 + 3 * Math.sin(t * 0.07 + i * 2)) * T, px = Xc + Math.cos(a) * rr, py = Yc + Math.sin(a) * rr * 0.8; c.moveTo(px + 4.2 * T, py); c.ellipse(px, py, 4.2 * T, 3.2 * T, 0, 0, TAU); } c.clip(); c.beginPath(); c.arc(Xc, Yc, (g.RG - 0.1) * T, 0, TAU); c.clip(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.09;
         c.translate(Xc + t * T * 0.22, Yc + t * T * 0.13); const sc = 5 * T / PIC.caustic.width; c.scale(sc, sc); c.fillStyle = p; const R2 = (g.RG + 2) * T / sc; c.fillRect(-R2 - t * T * 0.22 / sc, -R2 - t * T * 0.13 / sc, R2 * 2, R2 * 2); c.restore(); } }
     // the spray thrown up where the surf breaks (in front of the face on the south)
-    if (PIC.foam && !lowFx()) { c.save(); c.globalCompositeOperation = 'lighter'; for (const p of LIVE.spray) { if (!p.on) continue; const u = p.life / p.max, x = X.sx(C.x + p.x), y = X.sy(C.y + p.y) - p.z * ZK * T, s = T * p.s * (0.6 + u * 0.8);
+    if (PIC.foam && !lowFx()) { c.save(); c.globalCompositeOperation = 'lighter'; for (const p of LIVE.spray) { if (!p.on) continue; if (!keepFx(p.h || (p.h = Math.random()), 1, T * T * p.s * p.s * 4)) continue; const u = p.life / p.max, x = X.sx(C.x + p.x), y = X.sy(C.y + p.y) - p.z * ZK * T, s = T * p.s * (0.6 + u * 0.8);
         c.globalAlpha = 0.5 * (1 - u) * Math.min(1, u * 6); c.drawImage(PIC.foam, x - s, y - s, s * 2, s * 2); } c.restore(); }
     STATS.frames++; STATS.groundMs = STATS.groundMs * 0.9 + (nowMs() - t0) * 0.1; STATS.ms = +(STATS.groundMs + STATS.backMs).toFixed(3); return true; }
 
   /* ======================= the loading screen, the release ======================= */
-  function preload(Pp) { if (off()) return []; const jobs = []; let ppt = 30, r0 = 12.3; try { ppt = Pp.Tz() * kOf(Pp.c); } catch (e) {} try { if (typeof R13_CTHU !== 'undefined' && R13_CTHU.test && R13_CTHU.test.AR) r0 = R13_CTHU.test.AR.R; } catch (e) {}
+  function preload(Pp) { if (off()) return []; const jobs = []; let ppt = 30, r0 = 12.3; try { ppt = (Pp.T || Pp.Tz()) * kOf(Pp.c) * 0.6; } catch (e) {} try { if (typeof R13_CTHU !== 'undefined' && R13_CTHU.test && R13_CTHU.test.AR) r0 = R13_CTHU.test.AR.R; } catch (e) {}   // (ppt: the arena's camera, zoom 0.56 to 0.72)
     jobs.push(() => { try { picsPrep(); deepPic(); } catch (e) {} });
     for (let i = 0; i < 18; i++) jobs.push(() => { try { platPrep(ppt, r0, false); } catch (e) {} });
     for (let i = 0; i < RUIN_KINDS.length + 1; i++) jobs.push(() => { try { ruinsPrep(ppt, false); } catch (e) {} });
     return jobs; }
   function hookRift() { try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.rlyeh; if (Rf && !Rf.__r13ca) { Rf.__r13ca = 1; const p0 = Rf.preload; Rf.preload = function (Pp) { let a = null; if (typeof p0 === 'function') { try { a = p0.apply(this, arguments); } catch (e) { a = null; } } let b = []; try { if (Pp && Pp.F && Pp.F.biome === 'r13deep') b = preload(Pp); } catch (e) { b = []; } return (Array.isArray(a) ? a : []).concat(b); }; } } catch (e) { /* (no rift) */ } }
   hookRift();
-  function release() { tilesFree(PT); if (PT.next) { tilesFree(PT.next); PT.next = null; } ruinsFree(); picsFree(); freeMeshes(); LIVE.bolt = null; LIVE.lastT = -1; for (const p of LIVE.spray) p.on = false; STATS.tilePx = 0; }
+  function release() { if (SEA.cv) { SEA.cv.width = SEA.cv.height = 1; SEA.cv = null; } tilesFree(PT); if (PT.next) { tilesFree(PT.next); PT.next = null; } ruinsFree(); picsFree(); freeMeshes(); LIVE.bolt = null; LIVE.lastT = -1; for (const p of LIVE.spray) p.on = false; STATS.tilePx = 0; }
   try { const GD = typeof GAMES !== 'undefined' && GAMES.dungeon; if (GD && GD.create && !GD.__r13caRel) { const c0 = GD.create; GD.__r13caRel = 1; GD.create = function () { const api = c0.apply(this, arguments); if (api && typeof api.destroy === 'function') { const d0 = api.destroy; api.destroy = function () { try { if (PT.tiles.length || PIC.key || RS.key) release(); } catch (e) { /* (nothing held) */ } return d0.apply(this, arguments); }; } return api; }; } } catch (e) { /* (no dungeon) */ }
 
   /* ======================= tests: a studio picture of the arena alone (no stage), the state ======================= */
