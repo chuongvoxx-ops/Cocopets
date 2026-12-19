@@ -54,7 +54,7 @@ const PISCES_BOSS = (() => {
       ['surge', 'prison', 'hail', 'vortex', 'sweep', 'breach', 'lament', 'wall', 'song']],
     coef: 0.45, cap: 1.5, tickCap: 0.2, tickGap: 0.45, hitGap: 0.6, pullK: 0.55, wander: 2.0, P: 0.2,
     k: { orb: 0.3, sweep: 0.8, breach: 1.3, quake: 0.6, hail: 0.55, wall: 0.45, crush: 1.2, song: 0.12 },   // (units of the new moves' blows)
-    orbs: { every: [0, 12, 10.5, 9, 8], hold: 2.4, r: 0.3, v: [0, [3.0, 3.5], [3.2, 3.8], [3.5, 4.1], [3.7, 4.4]], tell: [0, 1.0, 0.95, 0.9, 0.85], life: 7, z: 0.85 },
+    orbs: { every: [0, 10, 9, 8, 7], hold: 2.4, r: 0.3, v: [0, [3.0, 3.5], [3.2, 3.8], [3.5, 4.1], [3.7, 4.4]], tell: [0, 1.0, 0.95, 0.9, 0.85], life: 7, z: 0.85 },
     sweep: { tell: 1.9, dur: 2.6, rec: 0.7, hw: 0.5, pad: 0.22, w: 0.62, r0: 4.2 },
     breach: { dive: 1.2, under: 1.5, R: 2.6, spd: 7, thick: 0.45, gaps: 6, ghw: 0.3, reach: 17, rec: 1.2 },   // (six gaps round the landing point: two or three of them open onto the arena)
     hail: { waves: [0, 3, 3, 4, 4], per: [0, 7, 8, 9, 10], tell: 1.15, gap: 0.75, R: 0.95, stand: 1.6, minD: 1.9 },

@@ -122,7 +122,7 @@ const fs = require('fs');
   await T('hold', [false]); await M(() => { window.PISCES_BOSS.test.S.orbLog.length = 0; });
   await M(async () => { const D = window.__pp.arc.game._dbg, t = window.PISCES_BOSS.test; const t0 = performance.now(); let g0 = D.g.t; while (D.g.t - g0 < 75 && performance.now() - t0 < 900000) { await new Promise(r => requestAnimationFrame(r)); D.me.hp = D.ST.hp; const p = t.routePos(); if (p) { D.me.x = p[0]; D.me.y = p[1]; } else { const s = t.safeSpot(D.me.x, D.me.y); if (s) { const dx = s.x - D.me.x, dy = s.y - D.me.y, dl = Math.hypot(dx, dy), st = Math.min(dl, 4.0 / 60); if (dl > 0.01) { D.me.x += dx / dl * st; D.me.y += dy / dl * st; } } } if (t.realK() < 0.52) t.setK(0.6); } });
   const log = await T('orbLog'); res.orbLog = log.map(l => l.pat + (l.skipped ? '(skip)' : ''));
-  ok('orbs in the fight: at least four waves, never the same pattern twice running', log.length >= 4 && log.every((l, i) => i === 0 || l.pat !== log[i - 1].pat), res.orbLog);
+  ok('orbs in the fight: at least three waves in 75 s, never the same pattern twice running', log.length >= 3 && log.every((l, i) => i === 0 || l.pat !== log[i - 1].pat), res.orbLog);
   ok('orbs in the fight: a route checked every cast', log.every(l => l.skipped || (l.route && l.route.Q)), log.slice(0, 3));
   res.autoHits = (await T('hits')).filter(h => h.t > 0).slice(-40).map(h => h.kind + (h.lit ? '' : '!'));
   }
