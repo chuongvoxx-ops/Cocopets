@@ -1140,13 +1140,14 @@ const R13_CTHU = (() => {
       if (st2 === 'fire' || st2 === 'fade') { const al = st2 === 'fire' ? Math.min(1, 0.55 + tf / 0.12) : 1 - (L.t - L.gather - L.trace - L.fire) / L.fade; L.segs(Math.min(tf, L.fire), DSEG); if (st2 === 'fade' && L.kind === 'volley') DSEG.length = 0;
         let bi = 0; for (const G of DSEG) { const c2 = clipC(G, C.r + 3.0) || [G.x0, G.y0, G.x1, G.y1], a = P(c2[0], c2[1], 0.15), b = P(c2[2], c2[3], 0.15); dn.beam++; bi++;
           GP.beam(Q, a[0], a[1], b[0], b[1], G.w * T, BEAM, al, bi * 1.7 + (G.line ? G.line.off : 0));
-          const e2 = clipC(G, C.r); if (e2 && !lf) { for (const k of [0, 1]) { const q = P(e2[k * 2], e2[k * 2 + 1], 0.1); GP.flare(Q, q[0], q[1], T * 1.1, FLR, 0.9 * al, al, bi * 2 + k, 0.75); } } else if (e2) { const q = P(e2[2], e2[3], 0.1); GP.flare(Q, q[0], q[1], T * 1.0, FLR, 0.9 * al, al, bi, 0.75); } }
+          const e2 = clipC(G, C.r); if (e2 && !lf) { for (const k of [0, 1]) { const q = P(e2[k * 2], e2[k * 2 + 1], 0.1); GP.flare(Q, q[0], q[1], T * 0.7, FLR, 0.8 * al, al, bi * 2 + k, 0.75); } } else if (e2) { const q = P(e2[2], e2[3], 0.1); GP.flare(Q, q[0], q[1], T * 0.7, FLR, 0.8 * al, al, bi, 0.75); } }
+        if (L.kind === 'grid' && st2 === 'fire') for (let i = 0; i + 1 < DSEG.length; i += 2) { const g1 = DSEG[i], g2 = DSEG[i + 1], a = P(g1.x1, g1.y1), b = P(g2.x0, g2.y0); GP.path(Q, a[0], a[1], b[0], b[1], Math.max(3, L.w * T * 0.3), COL.safe, 0.85, i * 0.9); }   // (the moving gaps marked safe while the beams burn)
         if (L.kind === 'sweep') { const S0 = L.src[0], e = P(S0.x, S0.y, S0.z); let k2 = 0; for (const G of DSEG) { const c2 = clipC(G, C.r + 0.2); if (!c2) continue; const b = P(c2[0], c2[1], 0.15); GP.beam(Q, e[0], e[1], b[0], b[1], L.w * T * 0.85, BEAM, al, 9 + k2++); GP.flare(Q, b[0], b[1], T * 1.5, FLR, al, al, 4 + k2); }
           GP.flare(Q, e[0], e[1], T * 1.2, '#FFFFFF', 0.8 * al, 1, 3.3); GP.gather(Q, e[0], e[1], T * 1.6, '#5FE8D0', 0.7 * al, 1, 2.9, 1); } } }
     /* ---- the orbs: a shadow on the floor, trailing wisps, the dark heart in its ring of teal fire ---- */
     if (W && W.t > 0) { const ro = F.FAIR.orbR * T * 1.15, tt = W.t, src = W.src, chest = src.length === 1 && src[0].kind === 'chest'; let oi = 0;
       for (const q of W.orbs) { oi++; if (q.dead || tt < q.tl) continue; F.orbAt(q, tt, OQ); const z = lerp(chest ? src[0].z : 0.9, 0.9, cl((tt - q.tl) / 0.4)), x = X.sx(OQ[0]), yf = X.sy(OQ[1]), y = yf - z * ZK * T, v = Math.hypot(q.vx, q.vy) || 1, tl = Math.min(1.5, (tt - q.tl) * v);
-        GP.char(Q, x, yf, ro * 0.9, 0.28, oi, 0.4); if (!lf && tl > 0.1) GP.wisp(Q, x, y, x - q.vx / v * tl * T, y - q.vy / v * tl * T, ro * 1.05, '#5FE8D0', 0.85, oi * 0.37);
+        GP.char(Q, x, yf, ro * 0.9, 0.28, oi, 0.4); if (!lf && tl > 0.1) GP.wisp(Q, x, y, x - q.vx / v * tl * T, y - q.vy / v * tl * T, ro * 1.25, '#5FE8D0', 1, oi * 0.37);
         GP.orb(Q, x, y, ro, '#7FF6E6', 1, oi * 0.37, oi % 2 ? 1 : -1); dn.orb++; } }
     c.restore();
     F.drawAir(c, X, Q); }

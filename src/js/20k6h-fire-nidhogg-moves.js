@@ -1091,7 +1091,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
      0 cracks running out of a crater, 1 a ring of runes, 2 a wet sheen). 1255 a stone chip (solid; Q.rq: v_q.x seed, v_q.y heat (its glowing edge), v_q.z
      its turn, so the light stays from the upper left). 1257 a puff of dust or steam (solid; v_q.x age 0..1)>*/
   if (v_k > 1239.5 && v_k < 1259.5) { float tt = u_t, an = atan(u.y, u.x), sd = v_q.y; vec3 WH = vec3(1.0, 0.98, 0.96), TE = vec3(0.36, 0.96, 0.86), VI = vec3(0.6, 0.34, 1.0), L = vec3(0.0);
-    if (v_k < 1240.5) { float asp = max(1.2, v_q.z), s = u.x * asp, y = u.y * 2.4, ay = abs(y), pw = clamp(v_q.x, 0.0, 1.0), ee = abs(s) - (asp - 1.0), caps = 1.0 - smoothstep(-0.7, 0.9, ee);
+    if (v_k < 1240.5) { float asp = max(1.2, v_q.z), s = u.x * asp, y = u.y * 2.4, ay = abs(y), pw = clamp(v_q.x, 0.0, 1.0), ee = abs(s) - (asp - 1.0), caps = 1.0 - smoothstep(-0.25, 0.15, ee);   /* (the ends kept tight: a gap between two beams stays open on a phone) */
       float flow = 0.62 + 0.38 * sin(s * 1.1 - tt * 22.0 + sd) * (0.55 + 0.45 * n2(vec2(s * 0.35 - tt * 6.0, sd)));
       float tur = n2(vec2(s * 0.3 - tt * 9.0, y * 2.2 + sd)) * 0.6 + n2(vec2(s * 0.8 - tt * 15.0, y * 4.0 - sd)) * 0.4, wid = 0.65 + 0.35 * pw, pk2 = pow(n2(vec2(s * 0.22 - tt * 11.0, y * 2.5 + sd * 2.0)), 3.0) * 2.2;
       float core = exp(-y * y / (0.035 * wid)) * 1.45, sheath = exp(-y * y / (0.5 * wid)) * (flow + pk2 * 0.5), edg = exp(-sq((ay - wid) / 0.35)) * smoothstep(0.35, 0.85, tur) * 0.9;
@@ -1118,8 +1118,8 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       vec3 hot = mix(mix(vec3(0.42, 0.04, 0.03), vec3(1.0, 0.36, 0.12), smoothstep(0.12, 0.5, ht)), mix(col, WH, 0.45), smoothstep(0.6, 0.95, ht));
       L = (hot * (seam * brk * (0.3 + 0.9 * ht) + crack * (0.2 + 0.6 * ht) + glo * 0.3 * ht) + vec3(1.0, 0.45, 0.18) * em * (0.15 + 0.45 * ht) * (1.0 - smoothstep(0.6, 1.0, abs(y)))) * caps * (1.0 - smoothstep(0.8, 1.3, abs(y))); }
     else if (v_k < 1245.5) { float rr = r * 2.2, sp = v_q.z >= 0.0 ? 1.0 : -1.0, pul = 0.85 + 0.15 * sin(tt * 5.0 + sd);
-      float rim = exp(-sq((rr - 1.0) / 0.12)) * 1.1, arms = pow(0.5 + 0.5 * sin(an * 3.0 - rr * 7.0 + sp * tt * 5.0 + sd), 5.0) * smoothstep(1.0, 0.3, rr) * 0.75, core = exp(-rr * rr / 0.03) * 0.9;
-      float halo = exp(-rr * rr / 0.5) * 0.4 + exp(-rr * rr / 2.2) * 0.18, gl = exp(-(sq(u.x * 2.2 + 0.32) + sq(u.y * 2.2 + 0.38)) / 0.012) * 0.9;
+      float rim = exp(-sq((rr - 0.84) / 0.1)) * 1.15, arms = pow(0.5 + 0.5 * sin(an * 3.0 - rr * 7.0 + sp * tt * 5.0 + sd), 6.0) * smoothstep(0.8, 0.25, rr) * 0.5, core = exp(-rr * rr / 0.02) * 0.7;
+      float halo = (exp(-rr * rr / 0.5) * 0.3 + exp(-rr * rr / 2.2) * 0.2) * smoothstep(0.95, 1.25, rr) + exp(-rr * rr / 0.25) * 0.08, gl = exp(-(sq(u.x * 2.2 + 0.28) + sq(u.y * 2.2 + 0.32)) / 0.01) * 0.9;
       L = (col * rim + mix(VI, col, 0.3) * arms + mix(col, WH, 0.6) * core + col * halo * pul + WH * gl) * (1.0 - smoothstep(0.82, 1.0, r)); }
     else if (v_k < 1246.5) { float asp = max(1.2, v_q.z), s = u.x * asp, al = clamp((u.x + 1.0) * 0.5, 0.0, 1.0), y = u.y, w = pow(1.0 - al, 0.8) * 0.85 + 0.05;
       float n = n2(vec2(s * 0.8 + tt * 7.0, y * 2.0 + sd)) * 0.65 + n2(vec2(s * 1.9 + tt * 11.0, y * 4.0 - sd)) * 0.35;
@@ -1142,7 +1142,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       L = ((WH * core * (0.6 + 0.6 * hd) + col * body * (0.6 + stk * 0.6)) * prof + mix(col, WH, 0.5) * head) * (1.0 - smoothstep(0.85, 1.0, ay)); }
     else if (v_k < 1250.5) { float A = 1.0 - smoothstep(0.86, 1.0, r); if (A < 0.003) { gl_FragColor = vec4(0.0); return; }
       float sp = v_q.z >= 0.0 ? 1.0 : -1.0, z = sqrt(max(0.0, 1.0 - r * r)), lt = clamp(dot(normalize(vec3(u, z)), normalize(vec3(-0.5, -0.6, 0.6))), 0.0, 1.0), sw = n2(vec2(an * 2.0 + sp * tt * 2.0 + r * 4.0, r * 5.0 - tt) + sd);
-      vec3 c = mix(vec3(0.015, 0.0, 0.04), vec3(0.16, 0.05, 0.32), lt * 0.8 + sw * 0.3) + col * pow(1.0 - z, 3.0) * 0.6; A *= v_c.a; gl_FragColor = vec4(min(c, vec3(1.0)) * A, A); return; }
+      vec3 c = mix(vec3(0.01, 0.0, 0.03), vec3(0.13, 0.04, 0.28), lt * 0.7 + sw * 0.35) * smoothstep(1.0, 0.8, r); A *= v_c.a; gl_FragColor = vec4(min(c, vec3(1.0)) * A, A); return; }
     else if (v_k < 1251.5) { float asp = max(1.2, v_q.z), s = u.x * asp, y = u.y, ee = abs(s) - (asp - 1.0), caps = 1.0 - smoothstep(-0.5, 0.6, ee);
       float n1 = n2(vec2(s * 0.7 + sd, y * 1.8 - tt * 3.5)) * 0.6 + n2(vec2(s * 1.5 - sd, y * 3.2 - tt * 4.0)) * 0.4, n3 = n2(vec2(s * 1.8 - tt * 1.2, y * 4.0 - tt * 6.0) + sd) * 0.6 + n2(vec2(s * 3.7 + tt, y * 7.0 - tt * 7.0) - sd) * 0.4, crest = exp(-sq((y - 0.55) / 0.22)), foam = smoothstep(0.45, 0.75, n1 * 0.55 + n3 * 0.5) * crest;
       float lace = smoothstep(0.55, 0.8, n3) * exp(-sq((y + 0.1) / 0.5)) * 0.35, caus = pow(1.0 - abs(sin(s * 1.3 + n1 * 4.0 + tt * 1.5)), 10.0) * exp(-sq((y + 0.3) / 0.45)) * 0.35;

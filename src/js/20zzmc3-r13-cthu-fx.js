@@ -70,7 +70,7 @@ const R13_CTHU_FX = (() => {
     burst(Q, x, y, r, col, a, pg, sd, mode, sy) { disc(Q, K.BURST, x, y, r, col, a, cl(pg), sd || 0, mode || 0, sy); },
     mark(Q, x, y, r, col, a, ht, sd, mode, sy) { disc(Q, K.MARK, x, y, r, col, a, cl(ht), sd || 0, mode || 0, sy); },
     // an abyssal orb of radius r: its dark heart (solid), its light (rim, swirl, glint, halo)
-    orb(Q, x, y, r, col, a, sd, spin) { disc(Q, K.HEART, x, y, r, col, a, 0, sd || 0, spin || 1); disc(Q, K.ORB, x, y, r * 2.2, col, a, 0, sd || 0, spin || 1); },
+    orb(Q, x, y, r, col, a, sd, spin) { disc(Q, K.HEART, x, y, r * 1.1, col, a, 0, sd || 0, spin || 1); disc(Q, K.ORB, x, y, r * 2.2, col, a, 0, sd || 0, spin || 1); },
     wisp(Q, hx, hy, tx, ty, r, col, a, sd) { strip(Q, K.WISP, hx, hy, tx, ty, r, col, a, 0, sd || 0); },
     path(Q, ax, ay, bx, by, hw, col, a, sd) { strip(Q, K.PATH, ax, ay, bx, by, hw, col, a, 0, sd || 0); },
     // a slash's light trail from its tail (tx, ty) to its head (hx, hy)

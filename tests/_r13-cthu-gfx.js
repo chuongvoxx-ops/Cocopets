@@ -32,7 +32,7 @@ for sec, L in secs.items():
             d.text((x + 4, y + 3), n[:-4] + '   before | after', fill=(255, 255, 255))
         f = os.path.join(OUT, 'sheet-%s-%d.png' % (sec, part // 6 + 1)); sheet.save(f); print(f)
 `; fs.writeFileSync('/tmp/_ctg_sheet.py', py); console.log(cp.execFileSync('python3', ['/tmp/_ctg_sheet.py', A, B, OUT]).toString()); return; }
-  const W = 390, H = 844, FALLBACK = SECTIONS.includes('fallback');
+  const W = 390, H = 844, FALLBACK = SECTIONS.includes('fallback') || process.env.FXGL === '0';
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: +(process.env.DPR || 1) }); const errors = [];
   page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
@@ -71,7 +71,7 @@ for sec, L in secs.items():
 
   async function runSection(sec) {
     if (sec === 'core' || sec === 'fallback') {
-      const KS = ['claw', 'judg', 'tide', 'call', 'cross', 'mosaic'];
+      const KS = process.env.KS ? process.env.KS.split(',') : ['claw', 'judg', 'tide', 'call', 'cross', 'mosaic'];
       for (const k of KS) { const A = await M(k => { const A = window.R13_CTHU.test.act(k); return { dur: A.dur, tell: A.tell || A.t1 || (A.marks ? A.marks[0].at : A.strikes ? A.strikes[0].at : A.pulses ? A.pulses[0].at : 1), t2: A.t2 || 0 }; }, k);
         const t1 = A.tell; await run(t1 * 0.55, hold); await snap(`${k}-a-warning`); await run(t1 * 0.38, hold); await snap(`${k}-b-anticipation`); await run(t1 * 0.07 + 0.03, hold); await snap(`${k}-c-impact`);
         await run(0.22, hold); await snap(`${k}-d-live`); await run(0.7, hold); await snap(`${k}-e-recovery`);
