@@ -307,7 +307,7 @@ const PISCES_BOSS = (() => {
         // the swept sector (danger, from the head out) and the safe wedge (gold, from C.r0 out)
         const a0 = M.dir > 0 ? M.a0 : M.a0 - M.span, sp = M.span; litSector(Q, M.ox, M.oy, M.L, a0, sp, 0, 0, (0.55 + 0.45 * u) * fa);
         litSector(Q, M.ox, M.oy, M.L, M.psi - half, 2 * half, C.r0 / M.L, 1, (0.6 + 0.4 * u) * fa);
-        litDisc(Q, M.ox, M.oy, C.r0 + 0.2, u, 0, 0.7 * fa);
+        litSector(Q, M.ox, M.oy, C.r0 + 0.2, M.psi - half, 2 * half, 0, 0, (0.55 + 0.45 * u) * fa);   // (the wedge's inner part, near the head: the breath's width reaches it)
         if (M.t < M.tel + C.dur) { const ph = M.phi, k = M.t < M.tel ? 0.5 + 0.5 * sin(S.t * 10) : 1; arrow(Q, M.ox, M.oy, ph, M.L, M.dir, k * fa); } } },
     /* ---- Breach: it dives, surfaces under a lit zone at the edge, and an ice shockwave rolls out with three gaps ---- */
     breach: {

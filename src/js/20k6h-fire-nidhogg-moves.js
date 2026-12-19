@@ -1103,7 +1103,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
     else if (v_k < 1293.5) { float a0 = v_q.x, sp = max(0.01, v_q.y), md = floor(v_q.z), r0 = fract(v_q.z) / 0.99; vec3 C1 = md > 0.5 ? GD : IC, C2 = md > 0.5 ? vec3(1.0, 0.95, 0.8) : IW;
       float d = mod(an - a0 + 12.5664, 6.2832), inS = step(d, sp), e0 = d * r, e1 = (sp - d) * r, ein = min(e0, e1);
       float msk = inS * smoothstep(r0 - 0.01, r0 + 0.02, r) * (1.0 - smoothstep(0.97, 1.0, r)), edge = exp(-sq(ein / 0.018)) * 1.1, arc = exp(-sq((r - 0.955) / 0.02)) * 0.9, inn = r0 > 0.02 ? exp(-sq((r - r0) / 0.02)) * 0.7 : 0.0;
-      float st = smoothstep(0.55, 1.0, n2(vec2(an * 18.0, r * 3.0 - tt * 1.6) + sd)) * 0.45, fill = 0.13 + 0.08 * smoothstep(r0, 1.0, r);
+      float st = smoothstep(0.55, 1.0, n2(vec2(an * 18.0, r * 3.0 - tt * 1.6) + sd)) * (md > 0.5 ? 0.3 : 0.16), fill = md > 0.5 ? 0.14 + 0.06 * smoothstep(r0, 1.0, r) : 0.035 + 0.035 * smoothstep(r0, 1.0, r);
       L = (C1 * (fill + st) + C2 * (edge + arc + inn)) * msk; }
     else if (v_k < 1294.5) { float th = max(0.004, floor(v_q.x) / 1000.0), rr = fract(v_q.x), md = floor(v_q.z / 100.0), ng = floor(mod(v_q.z, 100.0) / 10.0), hw = mod(v_q.z, 10.0);
       float dr = r - rr; if (abs(dr) > th * 3.0 + 0.02) { gl_FragColor = vec4(0.0); return; }
