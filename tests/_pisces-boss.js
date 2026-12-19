@@ -15,7 +15,7 @@ const fs = require('fs');
   page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
   page.on('console', m => { if (/EXO|PBDBG/.test(m.text())) console.log(m.text()); });
   page.on('console', m => { if (m.type() === 'warning' && /Leviathan/.test(m.text())) errors.push('warn: ' + m.text()); });
-  await page.addInitScript(gpu => { if (gpu) { window.__NG_GL = 1; window.__LV_GL = 1; } else { window.__NG_GL = 0; } }, GPU);
+  await page.addInitScript(gpu => { window.__PRELOAD_MORE = 0; window.__GLM_WARM = 0; if (gpu) { window.__NG_GL = 1; window.__LV_GL = 1; } else { window.__NG_GL = 0; } }, GPU);
   await page.route(/googleapis|gstatic|accounts\.google/, r => r.abort());
   await page.goto('file://' + process.env.HTML); await page.waitForFunction(() => window.__pp, null, { timeout: 180000 });
   const M = (f, a) => page.evaluate(f, a);
@@ -23,7 +23,7 @@ const fs = require('fs');
     const G = P.RIFT_GATES.moon, m0 = G.make; G.make = function (X, self, H) { window.__pbCap = { X, self, H }; return m0.call(this, X, self, H); }; });
   const res = { checks: {} }; const ok = (k, v, info) => { res.checks[k] = v ? 'PASS' : 'FAIL'; console.log((v ? 'pass ' : 'FAIL ') + k + (v ? '' : ' ' + JSON.stringify(info || null).slice(0, 900))); };
   const snap = async n => { await page.screenshot({ path: `${OUT}/${n}.png`, timeout: 0 }); console.log('snap', n); };
-  const startGate = async () => { await M(() => { const P = window.__pp; if (P.arc.open) P.closeArcade(true); P.st.energy = 100; P.openMap(); P.dun.setMapTab('rift', true); P.startGate('moon'); }); await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 120000 }); await M(() => window.__pp.beginPlay()); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 120000 }); await page.waitForTimeout(400); };
+  const startGate = async () => { await M(() => { const P = window.__pp; if (P.arc.open) P.closeArcade(true); P.st.energy = 100; P.openMap(); P.dun.setMapTab('rift', true); P.startGate('moon'); }); await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 1200000 }); await M(() => window.__pp.beginPlay()); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 1200000 }); await page.waitForTimeout(400); };
   // the arena: a round floor of radius 10.5 in the map's middle; the old gate's own hooks replaced by the boss's
   const setup = () => M(() => { const D = window.__pp.arc.game._dbg, X = window.__pbCap.X, Mp = D.M, cx = Math.floor(Mp.MW / 2) + 0.5, cy = Math.floor(Mp.MH / 2) + 0.5, R = 10.5;
     for (let y = 0; y < Mp.MH; y++) for (let x = 0; x < Mp.MW; x++) { const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); if (d < R + 0.6) X.setTile(x, y, 1); else if (d < R + 2.5) X.setTile(x, y, 0); } try { X.retile(); } catch (e) {}

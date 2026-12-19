@@ -579,7 +579,7 @@ const PISCES_BOSS = (() => {
       else if (A.kind === 'prison') { const tl = C.prison.cast + C.prison.tell; if (A.t < tl + 0.15) litDisc(Q, A.tx, A.ty, C.prison.R + 0.3, cl(A.t / tl), 0, 1); }
       else if (A.kind === 'lament') { const e = C.lament.raise + (C.lament.n - 1) * C.lament.gap + (C.lament.R + 1) / C.lament.spd; if (A.t < e) litDisc(Q, a.x, a.y, C.lament.R + 1.2 + 0.2, cl(A.t / (C.lament.raise + (C.lament.n - 1) * C.lament.gap)), 0, 1); }
       else if (A.kind === 'vortex' && A.t < C.vortex.cast) litDisc(Q, A.tx, A.ty, C.vortex.R + 0.6, cl(A.t / C.vortex.cast), 0, 1); }
-    const V = S.JR && S.JR.vortex; if (V) litDisc(Q, V.x, V.y, C.vortex.R + 0.6, 1, 0, 0.55 * (1 - sstep(C.vortex.dur - 0.4, C.vortex.dur, V.t)));
+    const V = S.JR && S.JR.vortex; if (V) gRing(Q, V.x, V.y, C.vortex.R + 0.6, 0.1, 0, 0, 0, 1, 0.7 * (1 - sstep(C.vortex.dur - 0.4, C.vortex.dur, V.t)), '#FFFFFF');   // (while it lives: its reach as a thin band of light, the blizzard itself left to be seen)
     const Uu = L && L.ult; if (Uu && !Uu.done) { const C9 = C.ult, k = 1 - sstep(C9.hit + 0.1, C9.hit + 0.5, Uu.t); if (k > 0.01) { litDisc(Q, Uu.cx, Uu.cy, C9.R + 0.35, cl(Uu.t / C9.hit), 0, k); gRing(Q, Uu.cx, Uu.cy, C9.R + 0.35, 0.18, 0, 0, 0, 1, k, COL.gold); } } }
   // a lit lane (the breath's line): a soft band of light with bright rails, as wide as the breath's hit
   function lane(Q, x0, y0, x1, y1, w, u) { const T = Tz(), X0 = sx(x0), Y0 = sy(y0), X1 = sx(x1), Y1 = sy(y1), dx = X1 - X0, dy = Y1 - Y0, Lp = hypot(dx, dy); if (Lp < 2) return; const nx = -dy / Lp * w * T, ny = dx / Lp * w * T;

@@ -1095,9 +1095,9 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       vec2 cc = vec2(s * 9.0 - tt * 0.6, u.y * 2.0) + sd, cf = fract(cc) - 0.5; float hh = h1(floor(cc)), cry = step(0.55, hh) * exp(-dot(cf, cf) / 0.02) * (1.0 - s) * (0.5 + 0.5 * sin(tt * 14.0 + hh * 40.0));
       L = (IP * core + IC * wake + IW * cry * 0.9) * (1.0 - smoothstep(0.75, 1.0, ay)) * smoothstep(-1.0, -0.85, u.x); }
     else if (v_k < 1292.5) { float pg = clamp(v_q.x, 0.0, 1.0), md = v_q.z; vec3 C1 = md > 0.5 ? GD : IC, C2 = md > 0.5 ? vec3(1.0, 0.95, 0.8) : IW;
-      vec2 vo = rzVor(u * 3.2 + sd, sd); float seam = exp(-sq(vo.y / 0.04)) * 0.5 * smoothstep(0.1, 0.9, rzF3(u * 4.0 + sd + tt * 0.1)), fill = (0.18 + 0.1 * pg) * (1.0 - smoothstep(0.9, 1.0, r));
-      float fr = pg * 0.97, front = exp(-sq((r - fr) / 0.05)) * 0.9 * step(0.02, pg) * (1.0 - step(0.999, pg)), inner = (1.0 - smoothstep(fr - 0.02, fr + 0.02, r)) * 0.22;
-      float rim = exp(-sq((r - 0.955) / 0.022)) * (0.9 + 0.3 * sin(tt * 9.0)), rim2 = exp(-sq((r - 0.885) / 0.012)) * 0.45, tk = step(0.82, fract(an / 6.2832 * 24.0 + tt * (md > 0.5 ? 0.05 : 0.12))) * exp(-sq((r - 0.92) / 0.03)) * 0.7;
+      vec2 vo = rzVor(u * 3.2 + sd, sd); float seam = exp(-sq(vo.y / 0.04)) * 0.3 * smoothstep(0.1, 0.9, rzF3(u * 4.0 + sd + tt * 0.1)), fill = (0.06 + 0.06 * pg) * (1.0 - smoothstep(0.9, 1.0, r));
+      float fr = pg * 0.97, front = exp(-sq((r - fr) / 0.05)) * 0.9 * step(0.02, pg) * (1.0 - step(0.999, pg)), inner = (1.0 - smoothstep(fr - 0.02, fr + 0.02, r)) * 0.1;
+      float rim = exp(-sq((r - 0.955) / 0.02)) * (0.8 + 0.3 * sin(tt * 9.0)), rim2 = exp(-sq((r - 0.885) / 0.01)) * 0.3, tk = step(0.82, fract(an / 6.2832 * 24.0 + tt * (md > 0.5 ? 0.05 : 0.12))) * exp(-sq((r - 0.92) / 0.03)) * 0.7;
       L = C1 * (fill + seam * (0.5 + 0.5 * pg) + inner + rim2 + tk) + C2 * (rim + front);
       L *= 1.0 - smoothstep(0.97, 1.0, r); }
     else if (v_k < 1293.5) { float a0 = v_q.x, sp = max(0.01, v_q.y), md = floor(v_q.z), r0 = fract(v_q.z) / 0.99; vec3 C1 = md > 0.5 ? GD : IC, C2 = md > 0.5 ? vec3(1.0, 0.95, 0.8) : IW;
