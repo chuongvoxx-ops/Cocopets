@@ -429,7 +429,7 @@ const R13_YOG = (() => {
     c.restore(); }
 
   /* ================= (R13 pass 3) where its tendrils touch Mirror Lake: rings on the water ================= */
-  function ripTick(dt) { const G = GL(); if (!G || !S.P || S.pose.rise < 1 || S.mode === 'dead') return; const an = G.anchors() || G.anchors(S.P); if (!an || !an.tips) return;
+  function ripTick(dt) { const G = GL(); if (!G || !S.P || S.pose.rise < 1 || S.mode === 'dead') return; const an = G.anchors(S.P, 0.1); if (!an || !an.tips) return;
     const m = S.m, gy = G.GY, cm = calm();
     for (let i = 0; i < an.tips.length; i++) { const tp = an.tips[i], st = S.tipRip[i]; st.t -= dt; if (tp[2] > 0.5) continue; const x = m.x + tp[0], y = m.y + tp[1] * gy, mvd = Math.hypot(x - st.x, y - st.y);
       if (st.t <= 0 || mvd > 0.7) { addRip(x, y, tp[2] < 0.22 ? 1 : 0.7, i, tp[2]); st.t = (cm ? 0.95 : 0.5) + Math.random() * 0.35; st.x = x; st.y = y; } } }
@@ -699,7 +699,7 @@ const R13_YOG = (() => {
     const pic = G && G.postPic(p.kind, k); if (pic) { const s = pic.s || 1; c.drawImage(pic.cv, x - pic.X0 * s, y - pic.Y0 * s, pic.cv.width * s, pic.cv.height * s); } else if (G) G.post2D(c, x, y, k, p.kind, lit); }
   /* the light over everything: the boss's own, the gazes, the tethers, the Witnesses joined to its pupil, the final cast */
   function drawAir(c) { const G = GL(), F = G && G.fg(); const { X0, Y0, k } = PX(), P = poseF(), X = S.X, lf = lowFx(), cm = calm(), t = S.bt;
-    const an = G ? G.anchors() || G.anchors(P) : null, eye = an ? [X0 + an.eye[0] * k, Y0 + (an.eye[1] * G.GY - an.eye[2] * G.ZK) * k] : [X0, Y0 - k * 5];
+    const an = G ? G.anchors(P, 0.1) : null, eye = an ? [X0 + an.eye[0] * k, Y0 + (an.eye[1] * G.GY - an.eye[2] * G.ZK) * k] : [X0, Y0 - k * 5];
     const px = X.sx(S.me.x), py = X.sy(S.me.y) - k * 0.5;
     if (!F) { // (no GPU painter: the tethers and links as plain lines)
       if (S.cond && !S.cond.done && S.mode === 'fight') S.cond.marks.forEach((mk, i) => { const p = mk.post, mv2 = mk.on ? eout(cl(mk.t / 0.5)) : 0, off = (i - 1.5) * k * 0.3, tx = lerp(px + off * 0.4, X.sx(p.x), mv2), ty = lerp(py, X.sy(p.y) - k * 1.2, mv2); c.strokeStyle = hexA(SIG[mk.kind].col, 0.85); c.lineWidth = Math.max(2, k * 0.12); c.beginPath(); c.moveTo(eye[0] + off, eye[1]); c.quadraticCurveTo((eye[0] + tx) / 2 + off * 2, (eye[1] + ty) / 2, tx, ty); c.stroke(); });
@@ -856,8 +856,10 @@ const R13_YOG = (() => {
     noOrbs(on) { if (S) S.noOrbs = !!on; },
     pickSeq(n) { if (!S) return []; const l0 = S.orbLast, u0 = Object.assign({}, S.orbUse), out = []; for (let i = 0; i < n; i++) { const p = pickOrb(); out.push(p); S.orbLast = p; S.orbUse[p]++; } S.orbLast = l0; S.orbUse = u0; return out; },
     route(pat, soft) { if (!S) return null; const P = orbPlan(pat, soft || 0); return Object.assign({ shots: P.shots.length, end: +P.end.toFixed(2) }, orbRoute(P)); },
+    // (the check itself, on a wave made to have no way through: a solid wall sweeping the whole platform)
+    wallRoute() { if (!S) return null; const A = S.A, sh = []; for (let y = A.y0 + 0.1; y < A.y1; y += 0.12) sh.push({ t: 0, x: A.x0 - 0.4, y, vx: 3, vy: 0 }); let end = 0; for (const o of sh) { o.end = o.t + orbLife(o); end = Math.max(end, o.end); } return orbRoute({ shots: sh, tell: TUNE.orb.tell, end }); },
     eyes() { if (!S || !S.eyes) return null; const E = S.eyes; return { t: +E.t.toFixed(3), g: E.g.map(G => ({ look: [+G.look[0].toFixed(2), +G.look[1].toFixed(2)], bl: +G.bl.toFixed(3), n: G.n, lag: G.lag })), big: { look: [+E.big.look[0].toFixed(2), +E.big.look[1].toFixed(2)], bl: +E.big.bl.toFixed(3), n: E.big.n }, starts: E.starts.slice(), target: S.mode === 'fight' ? toM(S.me.x, S.me.y).map(v => +v.toFixed(2)) : null }; },
-    tips() { const G = GL(); if (!S || !G || !S.P) return null; const an = G.anchors() || G.anchors(S.P); return an ? an.tips.map(p => [+(S.m.x + p[0]).toFixed(2), +(S.m.y + p[1] * G.GY).toFixed(2), +p[2].toFixed(2)]) : null; },
+    tips() { const G = GL(); if (!S || !G || !S.P) return null; const an = G.anchors(S.P, 0.1); return an ? an.tips.map(p => [+(S.m.x + p[0]).toFixed(2), +(S.m.y + p[1] * G.GY).toFixed(2), +p[2].toFixed(2)]) : null; },
   };
   const api = { begin, stop, active, checkpoint, preload, TUNE, SIG, test, get S() { return S; } };
   if (typeof window !== 'undefined') window.R13_YOG = api;

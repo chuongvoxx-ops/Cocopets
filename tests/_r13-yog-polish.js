@@ -118,6 +118,7 @@ const fs = require('fs');
       await snap('orb-hit'); await M(() => { window.__pp.st.dun.god = true; }); const h1 = await M(() => ({ hits: window.R13_YOG.S.stat.orbHits, dmg: window.R13_YOG.S.stat.hits.orb || 0, imp: window.R13_YOG.S.stat.impacts.filter(i => i.tag === 'orb').slice(-1)[0] }));
       res.orbHit = Object.assign({ before: h0 }, h1); ok(hitOk && h1.hits > h0 && h1.imp, 'an orb on the pet bursts with a visible impact and hurts it', res.orbHit); await runF(M, 6, hold, 'S.acts.length === 0 && S.orbs.length === 0'); }
     res.routeTrials = await M(() => { const o = {}; for (const p of ['spiral', 'fan', 'ring', 'cross']) { let first = 0, n = 12; for (let i = 0; i < n; i++) if (window.R13_YOG.test.route(p, 0).ok) first++; o[p] = `${first}/${n} first draws`; } return o; });
+    res.wallRoute = await M(() => window.R13_YOG.test.wallRoute()); ok(res.wallRoute && res.wallRoute.ok === false, 'the way-through check refuses a wall with no gap', res.wallRoute);
     const seq = await M(() => window.R13_YOG.test.pickSeq(80)); res.pickSeq = seq.slice(0, 24).join(' ');
     ok(seq.every((p, i) => !i || p !== seq[i - 1]), 'never the same pattern twice in a row (80 picks)'); ok(new Set(seq).size === 4, 'all four patterns picked');
     // ---- the fight as played (AI on, Phase I, the pet held): waves interleaved, varied, each with its way through ----

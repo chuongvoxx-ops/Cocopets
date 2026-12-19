@@ -302,7 +302,7 @@ const R13_YOG_GL = (() => {
   const PM = { P: null, Q: null };   // (one pose a frame: the fight hands the same pose object to every layer)
   function pose(P) { if (P && P === PM.P) return PM.Q; const R = rig(P), sp = []; for (let i = 0; i < NT; i++) sp.push(spine(R, i)); const Q = { R, sp }; PM.P = P; PM.Q = Q; return Q; }
   /* where things are, in model coordinates: the great eye's front (the pupil), the body's centre, each tendril's tip */
-  function anchors(P) { const Q = P ? pose(P) : LAST ? { R: LAST.F.R, sp: LAST.F.sp } : null; if (!Q) return null; const R = Q.R;
+  function anchors(P, near) { const Q = P && !(near && LAST && Math.abs(LAST.F.R.t - (P.t || 0)) <= near) ? pose(P) : LAST ? { R: LAST.F.R, sp: LAST.F.sp } : null; if (!Q) return null; const R = Q.R;   // (near: the last drawn pose will do if it is no older than that)
     return { eye: bigFront(R), C: R.C, R: BODY.R * R.br, tips: Q.sp.map(S => S.tip), spines: Q.sp.map(S => S.pts) }; }
 
   /* ================= the Witnesses and the posts: small models rendered once into pictures ================= */
