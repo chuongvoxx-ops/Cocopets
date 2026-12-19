@@ -33,7 +33,14 @@
    THE CHECKPOINT: once it has risen the run remembers it (st.rift.r13.lk = the run): a retry starts on the orchid's edge with the
    two hundred still beaten (20zzm5's makeLove asks R13_XOTH.checkpoint); the encounter itself is made fresh.
    Without WebGL: the plain 2D picture of the same rig and a painted bed (R13_XOTH_GL.draw2D, bed2D). lowFx and reduced motion calm
-   its motion, the camera's roll is quicker and its effects fewer. */
+   its motion, the camera's roll is quicker and its effects fewer.
+   (R13 XO3, docs/RIFT13-BRIEF-3.md 4-6) Every blow keeps its warning, then shows the body's anticipation, the motion, the impact laid
+   on its own hitbox (luminous pollen and thorn lashes from the petals) and the recovery, right on either flower (the screen's up under
+   the roll). Its weight: a spring on the whole body between and through the attacks; the wings' shiver, the vines' tension and the
+   crimson thread from the companion's bead to the pet, drawn taut through the crossing. The pollen pearls: recurring waves of
+   dodgeable energy balls between its attacks (four patterns, never the same twice running, a dodge route checked before each cast),
+   held in the transitions and cleared at a phase's or the encounter's end. Health, phases, attacks, timings and rewards unchanged
+   (the waves take turns of their own between the attacks, whose order is kept). */
 const R13_XOTH = (() => {
   const TAU = Math.PI * 2, PI = Math.PI;
   const cl = (u, a, b) => (u < (a == null ? 0 : a) ? (a == null ? 0 : a) : u > (b == null ? 1 : b) ? (b == null ? 1 : b) : u), lerp = (a, b, u) => a + (b - a) * u;
@@ -516,7 +523,7 @@ const R13_XOTH = (() => {
       dir = R() < 0.5 ? -1 : 1; const dl = (0.32 + R() * 0.26) * dir * (1 - 0.3 * e); let g0 = ctx.pa + (R() * 2 - 1) * 1.2; vv = (3.2 + R() * 0.7) * vk;
       for (let j = 0; j < V; j++) { const t1 = tele + j * gapT, gaps = []; for (let k = 0; k < G; k++) gaps.push(g0 + k * PI);
         for (let i = 0; i < N; i++) { const a = i / N * TAU + j * 0.13; if (gaps.some(g => Math.abs(angW(a - g)) < gw / 2)) continue; add(t1, C.x + Math.cos(a) * o0, C.y + Math.sin(a) * o0, a, vv, 0.3); }
-        tels.push({ kind: 'ring', t1, lead: j ? 0.5 : tele, x: C.x, y: C.y, r: o0 + 0.5, gaps, gw }); g0 += dl; } }
+        tels.push({ kind: 'ring', t1, lead: j ? 0.5 : tele, x: C.x, y: C.y, r: o0 + 1.5, gaps, gw, R: rad }); g0 += dl; } }
     else { // cross: two walls from two points of the rim
       const al = R() * TAU, be = al + (R() < 0.5 ? -1 : 1) * (1.75 + R() * 0.55), rows = 3 + (R() < 0.45 ? 1 : 0), sp = 1.05 + R() * 0.2 + 0.15 * e, gapT = 0.5 + R() * 0.2; vv = (2.9 + R() * 0.8) * vk;
       const J = Math.ceil((2 * rad + 1.5) / sp) | 1; dir = R() < 0.5 ? -1 : 1;
@@ -526,7 +533,7 @@ const R13_XOTH = (() => {
             // (only pearls whose line crosses the bed)
             const cx = C.x - x, cy = C.y - y, al2 = cx * Math.cos(da) + cy * Math.sin(da), pd = Math.abs(-cx * Math.sin(da) + cy * Math.cos(da)); if (pd > rad + 0.2 || al2 < 0) continue;
             add(t1, x, y, da, vv, 0); if (x0w == null) x0w = [x, y]; x1w = [x, y]; }
-          const go = (gj + 0.5 - (J - 1) / 2) * sp; tels.push({ kind: 'wall', t1, lead: j || w ? 0.48 : tele, x: ex, y: ey, a: da, px, py, half: (J - 1) / 2 * sp, gap: [ex + px * go, ey + py * go], gw: sp * 2 });
+          const go = (gj + 0.5 - (J - 1) / 2) * sp; tels.push({ kind: 'wall', t1, lead: j ? 0.48 : tele, x: ex, y: ey, a: da, px, py, half: (J - 1) / 2 * sp, gap: [ex + px * go, ey + py * go], gw: sp * 2, span: 2 * rad + 0.8, first: !j });
           gj = Math.max(1, Math.min(J - 3, gj + (R() < 0.5 ? -1 : 1) * (1 + (R() < 0.3 ? 1 : 0)))); } } }
     const n = sh.length / 6; let end = 0; for (let i = 0; i < n; i++) { const t0 = sh[i * 6], v = sh[i * 6 + 4], acc = sh[i * 6 + 5], x0 = sh[i * 6 + 1] - C.x, y0 = sh[i * 6 + 2] - C.y, a = sh[i * 6 + 3];
       // the time it leaves the bed (radius + 0.9): s along its line where |p| = R'
@@ -579,9 +586,10 @@ const R13_XOTH = (() => {
     return { route, steps, dt, clear: +clear.toFixed(2), hz, inHz }; }
   /* a cast: the pattern drawn (never the last one), checked, redrawn or eased until it leaves a route */
   function orbCast(force) { const O = S.orbs, me = S.me, C = S.C, pa = Math.atan2(me.y - C.y, me.x - C.x), pd = Math.hypot(me.x - C.x, me.y - C.y);
-    const avail = PATS.filter(p => p !== O.last), order = avail.sort(() => Math.random() - 0.5); let W = null, V = null, tries = 0;
+    const avail = PATS.filter(p => p !== O.last), order = avail.sort(() => Math.random() - 0.5), ms0 = typeof performance !== 'undefined' ? performance.now() : 0; let W = null, V = null, tries = 0;
     for (const pat of order) { for (let e = 0; e < 3 && !V; e++) for (let k = 0; k < 2 && !V; k++) { tries++; W = genCast(pat, { pa, pd }, e); V = validate(W); } if (V) break; }
     if (!V) { O.fails++; O.next = 2.0; return null; }
+    W.ms = (typeof performance !== 'undefined' ? performance.now() : 0) - ms0; O.msMax = Math.max(O.msMax || 0, W.ms);
     W.route = V.route; W.steps = V.steps; W.rdt = V.dt; W.clear = V.clear; W.tries = tries; W.hz = V.hz; W.inHz = V.inHz; W.t = 0; W.fired = 0; W.hits = 0; W.order = new Uint16Array(W.n);
     { const idx = []; for (let i = 0; i < W.n; i++) idx.push(i); idx.sort((a, b) => W.sh[a * 6] - W.sh[b * 6]); W.order.set(idx); }
     O.cast = W; O.last = W.pat; O.n++; O.hist.push(W.pat); if (O.hist.length > 24) O.hist.shift(); O.ct = 0;
@@ -816,17 +824,21 @@ const R13_XOTH = (() => {
     if (W) { const ct = O.ct, arrow = (x, y, a, s, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(x + Math.cos(a) * s, y + Math.sin(a) * s); c.lineTo(x + Math.cos(a + 2.5) * s * 0.75, y + Math.sin(a + 2.5) * s * 0.75); c.lineTo(x + Math.cos(a - 2.5) * s * 0.75, y + Math.sin(a - 2.5) * s * 0.75); c.closePath(); c.fill(); };
       const col = OHEX[OCOL[W.pat]];
       for (const tl of W.tels) { const lead = tl.lead, u = (ct - (tl.t1 - lead)) / lead; if (u < 0 || ct > tl.t1 + 0.12) continue; const al = 0.35 + 0.6 * sstep(0, 1, u), x = X.sx(tl.x), y = X.sy(tl.y);
-        if (tl.kind === 'rays') { const len = T * (1.6 + 2.2 * eout(cl(u * 1.4))); for (const a of tl.angs) { const x0 = x + Math.cos(a) * T * tl.r0, y0 = y + Math.sin(a) * T * tl.r0, x1 = x0 + Math.cos(a) * len, y1 = y0 + Math.sin(a) * len;
+        if (tl.kind === 'rays') { const len = T * ((tl.spin ? 2.6 : 1.6) + (tl.spin ? 3.2 : 2.2) * eout(cl(u * 1.4))); for (const a of tl.angs) { const x0 = x + Math.cos(a) * T * tl.r0, y0 = y + Math.sin(a) * T * tl.r0, x1 = x0 + Math.cos(a) * len, y1 = y0 + Math.sin(a) * len;
             c.lineCap = 'round'; c.strokeStyle = hexA(COL.wine, 0.55 * al); c.lineWidth = Math.max(3, T * 0.2); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = hexA(col, al); c.lineWidth = Math.max(1.5, T * 0.08); c.stroke(); arrow(x1, y1, a, T * 0.3, hexA(COL.white, al)); }
           if (tl.spin) { // the way the spiral turns: an arc arrow round the pearl over the angle it will sweep
-            const r = T * (tl.r0 + 0.6), a0 = tl.angs[0], a1 = a0 + tl.sweep; c.strokeStyle = hexA(COL.white, 0.7 * al); c.lineWidth = Math.max(2, T * 0.09); c.setLineDash([T * 0.22, T * 0.16]); c.beginPath(); c.arc(x, y, r, Math.min(a0, a1), Math.max(a0, a1)); c.stroke(); c.setLineDash([]); arrow(x + Math.cos(a1) * r, y + Math.sin(a1) * r, a1 + Math.sign(tl.spin) * PI / 2, T * 0.32, hexA(COL.white, al)); } }
+            const r = T * (tl.r0 + 1.7), a0 = tl.angs[0], a1 = a0 + tl.sweep; c.strokeStyle = hexA(COL.white, 0.7 * al); c.lineWidth = Math.max(2, T * 0.09); c.setLineDash([T * 0.22, T * 0.16]); c.beginPath(); c.arc(x, y, r, Math.min(a0, a1), Math.max(a0, a1)); c.stroke(); c.setLineDash([]); arrow(x + Math.cos(a1) * r, y + Math.sin(a1) * r, a1 + Math.sign(tl.spin) * PI / 2, T * 0.32, hexA(COL.white, al)); } }
         else if (tl.kind === 'ring') { const r = T * tl.r; c.lineWidth = Math.max(3, T * 0.18); c.strokeStyle = hexA(COL.wine, 0.5 * al); c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); c.strokeStyle = hexA(col, al); c.lineWidth = Math.max(1.5, T * 0.08); c.stroke();
-          for (const g of tl.gaps) { c.strokeStyle = hexA(COL.safe, 0.95 * al); c.lineWidth = Math.max(4, T * 0.26); c.beginPath(); c.arc(x, y, r, g - tl.gw / 2, g + tl.gw / 2); c.stroke(); arrow(x + Math.cos(g) * (r + T * 0.9), y + Math.sin(g) * (r + T * 0.9), g, T * 0.3, hexA(COL.safe, al)); }
+          for (const g of tl.gaps) { c.fillStyle = hexA(COL.safe, 0.16 * al); c.beginPath(); c.arc(x, y, T * tl.R, g - tl.gw / 2, g + tl.gw / 2); c.arc(x, y, r, g + tl.gw / 2, g - tl.gw / 2, true); c.closePath(); c.fill();
+            c.strokeStyle = hexA(COL.safe, 0.95 * al); c.lineWidth = Math.max(4, T * 0.26); c.beginPath(); c.arc(x, y, r, g - tl.gw / 2, g + tl.gw / 2); c.stroke(); arrow(x + Math.cos(g) * (r + T * 0.9), y + Math.sin(g) * (r + T * 0.9), g, T * 0.3, hexA(COL.safe, al)); }
           for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.2; if (tl.gaps.some(g => Math.abs(angW(a - g)) < tl.gw / 2 + 0.2)) continue; arrow(x + Math.cos(a) * (r + T * 0.5), y + Math.sin(a) * (r + T * 0.5), a, T * 0.22, hexA(COL.white, 0.8 * al)); } }
         else if (tl.kind === 'wall') { const ca = Math.cos(tl.a), sa = Math.sin(tl.a), h = T * tl.half, lx = tl.px * h, ly = tl.py * h, adv = T * 1.2 * eout(cl(u * 1.3));
           c.strokeStyle = hexA(COL.wine, 0.5 * al); c.lineWidth = Math.max(3, T * 0.2); c.beginPath(); c.moveTo(x - lx + ca * adv, y - ly + sa * adv); c.lineTo(x + lx + ca * adv, y + ly + sa * adv); c.stroke(); c.strokeStyle = hexA(col, al); c.lineWidth = Math.max(1.5, T * 0.08); c.stroke();
           for (let i = -3; i <= 3; i++) { const o = i / 3 * h * 0.85, ax = x + tl.px * o + ca * (adv + T * 0.7), ay = y + tl.py * o + sa * (adv + T * 0.7); arrow(ax, ay, tl.a, T * 0.3, hexA(COL.white, 0.85 * al)); }
-          const gx = X.sx(tl.gap[0]) + ca * adv, gy = X.sy(tl.gap[1]) + sa * adv, gw = T * tl.gw * 0.5; c.strokeStyle = hexA(COL.safe, 0.95 * al); c.lineWidth = Math.max(4, T * 0.3); c.beginPath(); c.moveTo(gx - tl.px * gw, gy - tl.py * gw); c.lineTo(gx + tl.px * gw, gy + tl.py * gw); c.stroke(); } } }
+          const gx = X.sx(tl.gap[0]) + ca * adv, gy = X.sy(tl.gap[1]) + sa * adv, gw = T * tl.gw * 0.5; c.strokeStyle = hexA(COL.safe, 0.95 * al); c.lineWidth = Math.max(4, T * 0.3); c.beginPath(); c.moveTo(gx - tl.px * gw, gy - tl.py * gw); c.lineTo(gx + tl.px * gw, gy + tl.py * gw); c.stroke();
+          // its path across the bed (chevrons where the wall will sweep) and its open lane (mint, dashed, the whole way)
+          const sp2 = T * tl.span; for (const f2 of [0.3, 0.55, 0.8]) { const cx2 = x + ca * sp2 * f2, cy2 = y + sa * sp2 * f2; for (let i = -2; i <= 2; i++) { const o = i / 2 * h * 0.8; arrow(cx2 + tl.px * o, cy2 + tl.py * o, tl.a, T * 0.26, hexA(col, 0.55 * al)); } }
+          c.setLineDash([T * 0.3, T * 0.2]); c.strokeStyle = hexA(COL.safe, 0.8 * al); c.lineWidth = Math.max(2, T * 0.12); c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx + ca * sp2, gy + sa * sp2); c.stroke(); c.setLineDash([]); } } }
     c.restore(); }
   /* ---- the pollen pearls themselves and the pollen in the air (2D: sprites; with the GPU painter they are its batch) ---- */
   let OSPR = null;
@@ -836,7 +848,7 @@ const R13_XOTH = (() => {
     g = c.createRadialGradient(27, 26, 1, 32, 32, 13); g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.35, '#FFF4D8'); g.addColorStop(1, col); c.fillStyle = g; c.beginPath(); c.arc(32, 32, 12.5, 0, TAU); c.fill();
     c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(27, 26, 3.2, 0, TAU); c.fill(); return (OSPR[ci] = cv); }
   function drawOrbs2D(c) { const X = S.X, T = X.Tz(), U = upV(), lift = T * 0.45 * ZKV * 1.4;
-    for (let i = 0; i < OB_N; i++) { const st = OB.st[i]; if (st !== 2 && st !== 3) continue; const sp = orbSprite(OB.col[i]), x = X.sx(OB.x[i]) + U[0] * lift, y = X.sy(OB.y[i]) + U[1] * lift, s = T * OT.r * 4.2 * (st === 3 ? 1 + (0.3 - OB.pop[i]) * 3 : 1);
+    for (let i = 0; i < OB_N; i++) { const st = OB.st[i]; if (st !== 2 && st !== 3) continue; const sp = orbSprite(OB.col[i]), x = X.sx(OB.x[i]) + U[0] * lift, y = X.sy(OB.y[i]) + U[1] * lift, s = T * OT.r * 4.8 * (st === 3 ? 1 + (0.3 - OB.pop[i]) * 3 : 1);
       c.globalAlpha = st === 3 ? Math.max(0, OB.pop[i] / 0.3) : 1; c.drawImage(sp, x - s / 2, y - s / 2, s, s); } c.globalAlpha = 1; }
   function drawPollen2D(c, splintersOnly) { const X = S.X, T = X.Tz(), U = upV(), h = T * ZKV * 1.4;
     for (let i = 0; i < PF_N; i++) { const L = PF.life[i]; if (L <= 0) continue; const k = PF.k[i]; if (splintersOnly && k !== 1) continue; const a = Math.min(1, L / PF.max[i] * 2), x = X.sx(PF.x[i]) + U[0] * PF.z[i] * h, y = X.sy(PF.y[i]) + U[1] * PF.z[i] * h, r = Math.max(1, T * PF.s[i] * 0.5);
@@ -888,7 +900,7 @@ const R13_XOTH = (() => {
     skip: () => skipScene(),
     // (R13 XO3) a pollen wave now (o.withAct: with that attack begun first, its blows the hazards the route keeps out of); its plan
     orbCast(o) { o = o || {}; if (!S || S.mode !== 'fight' || S.flip) return null; if (S.orbs.cast || S.orbs.live) orbClear(false); if (o.withAct) { abortActs(); begin1(o.withAct); }
-      const W = orbCast(true); if (!W) return null; return { pat: W.pat, tele: W.tele, count: W.n, routeLen: W.steps, clear: W.clear, tries: W.tries, hazard: W.hz, routeInHazard: W.inHz, dir: W.dir, v: W.v, ease: W.ease, end: +W.end.toFixed(2) }; },
+      const W = orbCast(true); if (!W) return null; return { pat: W.pat, tele: W.tele, count: W.n, routeLen: W.steps, clear: W.clear, tries: W.tries, hazard: W.hz, routeInHazard: W.inHz, dir: W.dir, v: W.v, ease: W.ease, end: +W.end.toFixed(2), ms: +W.ms.toFixed(1) }; },
     routeAt: () => (S ? routeAt() : null),
     noOrbs(on) { if (S) S.noOrbs = !!on; },
   };

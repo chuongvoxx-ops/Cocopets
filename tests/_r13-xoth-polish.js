@@ -112,7 +112,7 @@ const fs = require('fs');
           for (let k = 0; k < 80; k++) { const live = await M(() => { const O = window.R13_XOTH.S.orbs; return O.cast || O.live > 0; }); if (!live) break; await run(0.25, null, true); }
           const st = await M(h0 => { const O = window.R13_XOTH.S.orbs; return { hits: O.hits - h0, last: O.last }; }, hitsBefore);
           casts.push(Object.assign({}, c0, { botHits: st.hits })); await run(0.3, hold); }
-        res.casts = casts.map(c => c && { pat: c.pat, n: c.count, route: c.routeLen, clear: c.clear, tries: c.tries, botHits: c.botHits, hazard: c.hazard, dir: c.dir, v: c.v });
+        res.casts = casts.map(c => c && { pat: c.pat, n: c.count, ms: c.ms, route: c.routeLen, clear: c.clear, tries: c.tries, botHits: c.botHits, hazard: c.hazard, dir: c.dir, v: c.v });
         const pats = casts.filter(Boolean).map(c => c.pat); res.pats = pats;
         check('all four patterns', ['spiral', 'fan', 'ring', 'cross'].every(p => pats.includes(p)), pats.join(','));
         check('no pattern twice in a row', pats.every((p, i) => !i || p !== pats[i - 1]), pats.join(','));

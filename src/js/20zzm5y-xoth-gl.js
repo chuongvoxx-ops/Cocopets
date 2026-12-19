@@ -25,7 +25,15 @@
    (orthographic, the floor squashed by GY); the model is drawn upright on the screen whatever the camera's roll (the upper flower
    is fought with the world turned over): its frame is the screen's, the fight converts with the roll.
    Without WebGL, on a software rasteriser (unless window.__XOTH_GL = 1, tests), with window.__XOTH_GL = 0, or after three failures
-   in 20 s: a plain 2D picture of the same rig (draw2D) and a painted bed (bed2D). */
+   in 20 s: a plain 2D picture of the same rig (draw2D) and a painted bed (bed2D).
+   (R13 XO3, docs/RIFT13-BRIEF-3.md 5) Refined, the design kept: the single eye an amber iris with a slit pupil (narrowed as a blow
+   gathers), a dark limbal ring and a nacre lid, lit from within; drowned stars and faint nebulae in the black nacre; the four ribs
+   thick twisted stems with thorns and blossoms, carried by the body's weight, raised and trembling before they slam; each torn
+   fairy wing a broad fore lobe over a tailed hind lobe (a vein network, a gold margin, eyespots), fanning with the weight's lag and
+   shivering along their trailing edges; a second, finer vine round each tentacle, both drawn taut (the tentacle straightened and
+   thrumming) under tension; thorns along the vines; amber drops gathering under the beads and falling to the petals; the crimson
+   thread from the companion's bead to the pet (P.petLink), slack, drawn taut through the crossing. The body moves as the fight's
+   spring sets it (P.sway, lean, squeeze, tremor, tension, pull). The studio's yaw turns the model for side views (tests only). */
 const R13_XOTH_GL = (() => {
   const TAU = Math.PI * 2, PI = Math.PI, GY = 0.72, ZK = 0.695, CW = [0, 0.6945, 0.7195];
   const cl = (u, a, b) => (u < (a == null ? 0 : a) ? (a == null ? 0 : a) : u > (b == null ? 1 : b) ? (b == null ? 1 : b) : u), lerp = (a, b, u) => a + (b - a) * u;
@@ -211,8 +219,8 @@ const R13_XOTH_GL = (() => {
   const VN = 55;
   function vinePath(S, o2) { const pts = [], rd = [], i = S.i, TK = S.TK || 0, sh = o2 ? PI * 0.9 : 0, turns = o2 ? 1.9 : 2.6; for (let n = 0; n <= VN; n++) { const u = 0.04 + 0.9 * n / VN, A = spAt(S, u), ph = u * TAU * turns + i * 1.3 + sh, c = Math.cos(ph), s = Math.sin(ph), d = [A.N[0] * c + A.B[0] * s, A.N[1] * c + A.B[1] * s, A.N[2] * c + A.B[2] * s];
       pts.push(vadd(A.p, vmul(d, A.r * (1 - 0.05 * TK) + (o2 ? 0.025 : 0.035) - 0.012 * TK))); rd.push(d); }
-    const T = []; for (let n = 0; n <= VN; n++) T.push(vnrm(vsub(pts[Math.min(VN, n + 1)], pts[Math.max(0, n - 1)])));
-    return { pts, rd, T }; }
+    const T = [], bn = []; for (let n = 0; n <= VN; n++) { const Tn = vnrm(vsub(pts[Math.min(VN, n + 1)], pts[Math.max(0, n - 1)])); T.push(Tn); bn.push(vnrm(vcross(Tn, rd[n]))); }
+    return { pts, rd, T, bn }; }
   /* ---- a rib arch: closed it hugs the pearl from the petals to over its crown; open it lies out over the petals ---- */
   const RIBC = [[2.2, -0.35], [2.95, 1.75], [2.4, 4.75], [0.3, 4.6]], RIBO = [[2.2, -0.35], [3.2, 1.05], [5.3, 0.85], [6.35, 0.05]];
   function ribCurve(open, C, s, raise) { const e = sstep(0, 1, open), lift = Math.sin(PI * e) * 1.7 + (raise || 0) * (1 - e), P = []; for (let j = 0; j < 4; j++) { const r = lerp(RIBC[j][0], RIBO[j][0], e) * (1 + (raise || 0) * 0.08 * (1 - e) * (j / 3)), z = lerp(RIBC[j][1] + (C[2] - ZP), RIBO[j][1], e) + (j ? lift * (j / 3) : 0); P.push([r, z]); }
@@ -249,10 +257,11 @@ const R13_XOTH_GL = (() => {
     const ribs = [], rz = cl(P.ribRaise || 0);
     for (let k = 0; k < 4; k++) { const ak = yaw + PI / 4 + k * PI / 2, er = [Math.cos(ak), Math.sin(ak), 0], et = [-Math.sin(ak), Math.cos(ak), 0], op = cl((P.ribOpen && P.ribOpen[k]) || 0) * (1 - dead * 0.3) + dead * 0.3, tr = (0.012 + 0.02 * rz) * Math.sin(t * (9 + 14 * rz) + k) * (op > 0.05 && op < 0.95 || rz > 0.05 ? 1 : 0), ox = R.C[0], oy = R.C[1], raise = rz * (0.9 + 0.2 * Math.sin(k * 1.7));
       ribs.push({ er, et, op, ox, oy, raise });
-      gridSet(ME['r' + k], (s, v, o) => { const c = ribCurve(op, R.C, s, raise), c2 = ribCurve(op, R.C, Math.min(1, s + 0.02), raise), c1 = ribCurve(op, R.C, Math.max(0, s - 0.02), raise), dr = c2[0] - c1[0], dz = c2[1] - c1[1], l = Math.hypot(dr, dz) || 1, nr = dz / l, nz = -dr / l;
-        const ph = v * TAU, hw = (0.27 * (1 - 0.55 * s) + 0.06) * (1 + 0.3 * sstep(0.15, 0, s)), th = (0.2 * (1 - 0.5 * s) + 0.05) * (1 + 0.3 * sstep(0.15, 0, s)), sn = Math.sin(ph), ac = hw * Math.cos(ph), tw = 0.018 * Math.sin(ph * 3 + s * 38), ou = th * sn * (sn > 0 ? 1 + 0.32 * Math.exp(-Math.pow(Math.cos(ph), 2) / 0.04) : 0.85) + tr + tw;
+      const RC = { s: -1, c: null, nr: 0, nz: 0 };   // (the arch's curve once a row: it depends on s alone)
+      gridSet(ME['r' + k], (s, v, o) => { if (s !== RC.s) { const c2 = ribCurve(op, R.C, Math.min(1, s + 0.02), raise), c1 = ribCurve(op, R.C, Math.max(0, s - 0.02), raise), dr = c2[0] - c1[0], dz = c2[1] - c1[1], l = Math.hypot(dr, dz) || 1; RC.s = s; RC.c = ribCurve(op, R.C, s, raise); RC.nr = dz / l; RC.nz = -dr / l; }
+        const c = RC.c, nr = RC.nr, nz = RC.nz, ph = v * TAU, hw = (0.27 * (1 - 0.55 * s) + 0.06) * (1 + 0.3 * sstep(0.15, 0, s)), th = (0.2 * (1 - 0.5 * s) + 0.05) * (1 + 0.3 * sstep(0.15, 0, s)), sn = Math.sin(ph), ac = hw * Math.cos(ph), tw = 0.018 * Math.sin(ph * 3 + s * 38), ou = th * sn * (sn > 0 ? 1 + 0.32 * Math.exp(-Math.pow(Math.cos(ph), 2) / 0.04) : 0.85) + tr + tw;
         o[0] = ox + er[0] * c[0] + et[0] * (ac + tw * Math.cos(ph)) + er[0] * nr * ou; o[1] = oy + er[1] * c[0] + et[1] * (ac + tw * Math.cos(ph)) + er[1] * nr * ou; o[2] = c[1] + nz * ou; },
-        (s, v, x, y, z) => { const c = ribCurve(op, R.C, s, raise), px = x - ox - er[0] * c[0], py = y - oy - er[1] * c[0], pz = z - c[1]; return [px, py, pz]; });
+        (s, v, x, y, z) => { const c = s === RC.s ? RC.c : ribCurve(op, R.C, s, raise), px = x - ox - er[0] * c[0], py = y - oy - er[1] * c[0], pz = z - c[1]; return [px, py, pz]; });
       I('r' + k, ME['r' + k], Rid, [0, 0, 0], { wear: 0.11 * k + 0.2, glow: R.beat * 0.4 + rz * 0.5 }); }
     // the tentacles, their vines, blossoms and beads
     const sp = [], vp = [];
@@ -261,7 +270,7 @@ const R13_XOTH_GL = (() => {
       const gl = (S.St.glow || 0) * (1 - dead);
       I('t' + i, ME['t' + i], Rid, [0, 0, 0], { glow: gl * 0.7 + R.beat * 0.25, kind: P.beatU == null ? -1 : P.beatU, wear: 0.13 * i + 0.05 });
       const V = vinePath(S); vp.push(V);
-      const vine = (Mv, V2, r0) => gridSet(Mv, (u, v, o) => { const n = Math.round(u * VN), c = V2.pts[n], d = V2.rd[n], Tn = V2.T[n], b = vnrm(vcross(Tn, d)), a = v * TAU, r = r0 * (1 - 0.4 * u) * (1 - 0.25 * S.TK); o[0] = c[0] + (d[0] * Math.cos(a) + b[0] * Math.sin(a)) * r; o[1] = c[1] + (d[1] * Math.cos(a) + b[1] * Math.sin(a)) * r; o[2] = c[2] + (d[2] * Math.cos(a) + b[2] * Math.sin(a)) * r; },
+      const vine = (Mv, V2, r0) => gridSet(Mv, (u, v, o) => { const n = Math.round(u * VN), c = V2.pts[n], d = V2.rd[n], b = V2.bn[n], a = v * TAU, r = r0 * (1 - 0.4 * u) * (1 - 0.25 * S.TK); o[0] = c[0] + (d[0] * Math.cos(a) + b[0] * Math.sin(a)) * r; o[1] = c[1] + (d[1] * Math.cos(a) + b[1] * Math.sin(a)) * r; o[2] = c[2] + (d[2] * Math.cos(a) + b[2] * Math.sin(a)) * r; },
         (u, v, x, y, z) => { const c = V2.pts[Math.round(u * VN)]; return [x - c[0], y - c[1], z - c[2]]; });
       vine(ME['v' + i], V, 0.055); I('v' + i, ME['v' + i], Rid, [0, 0, 0], { wear: 0.7 + 0.05 * i, glow: S.TK * 0.3 });
       if (ME['u' + i]) { const V2 = vinePath(S, true); vine(ME['u' + i], V2, 0.034); I('u' + i, ME['u' + i], Rid, [0, 0, 0], { wear: 0.4 + 0.07 * i, glow: S.TK * 0.3 }); }
