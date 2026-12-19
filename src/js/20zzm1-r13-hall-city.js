@@ -50,6 +50,9 @@ var R13_HALL = (() => {
   let GS = null;
   function glowS(col) { GS = GS || {}; if (GS[col]) return GS[col]; const s = mkc(64, 64), g = s.getContext('2d'), q = hx(col), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32), cs = `${q[0]},${q[1]},${q[2]}`;
     gr.addColorStop(0, `rgba(${cs},1)`); gr.addColorStop(0.25, `rgba(${cs},.55)`); gr.addColorStop(0.6, `rgba(${cs},.14)`); gr.addColorStop(1, `rgba(${cs},0)`); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return (GS[col] = s); }
+  /* (R13 HN2) a neon edge's bloom: a soft vertical streak of light along it */
+  function streak(c, x, y, len, w, col, a) { if (!(a > 0.01) || !(len > 1)) return; const gr = c.createLinearGradient(x - w, 0, x + w, 0); gr.addColorStop(0, rgba(col, 0)); gr.addColorStop(0.5, rgba(col, Math.min(1, a))); gr.addColorStop(1, rgba(col, 0)); c.globalAlpha = 1; c.fillStyle = gr; c.fillRect(x - w, y - len / 2, w * 2, len); }
+  let DS = null; function dashS(col) { DS = DS || {}; if (DS[col]) return DS[col]; const s = mkc(64, 8), g = s.getContext('2d'), gr = g.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, rgba(col, 0)); gr.addColorStop(0.85, rgba(col, 0.9)); gr.addColorStop(1, rgba('#FFFFFF', 1)); g.fillStyle = gr; g.fillRect(0, 2, 64, 4); g.globalAlpha = 0.35; g.fillRect(0, 0, 64, 8); return (DS[col] = s); }
   const glow = (c, x, y, r, col, a) => { if (!(a > 0.01) || !(r > 0.3)) return; c.globalAlpha = Math.min(1, a); c.drawImage(glowS(col), x - r, y - r, r * 2, r * 2); };
 
   /* ======================= the GPU ======================= */
@@ -216,9 +219,17 @@ var R13_HALL = (() => {
     const N = far ? 9 : 7; for (let i = 0; i < N; i++) { const cx = R() * S, cy = R() * S, len = 160 + R() * 260, ang = -0.25 + R() * 0.5, n = 10 + Math.floor(R() * 12);
       for (let j = 0; j < n; j++) { const u = j / (n - 1) - 0.5, bulge = Math.cos(u * PI), r = (22 + R() * 34) * (0.55 + 0.7 * bulge); puff(cx + Math.cos(ang) * u * len + (R() - 0.5) * 30, cy + Math.sin(ang) * u * len + (R() - 0.5) * 26 * bulge, r, 0.5 + R() * 0.35); } }
     return cv; }
+  /* (R13 HN2) the cloud banks the metropolis sinks into: broad soft billows, their undersides lit cyan and magenta by the city */
+  function paintFog(q, seed) { const S = 1024, cv = mkc(S * q, S * q), g = cv.getContext('2d'), R = rnd(seed); g.scale(q, q);
+    const puff = (x, y, r, a, tint) => { for (const ox of [0, -S, S]) for (const oy of [0, -S, S]) { const X = x + ox, Y = y + oy; if (X < -r || Y < -r || X > S + r || Y > S + r) continue;
+      let gr = g.createRadialGradient(X, Y + r * 0.35, r * 0.1, X, Y + r * 0.2, r * 1.05); gr.addColorStop(0, rgba(tint, a * 0.55)); gr.addColorStop(1, rgba(tint, 0)); g.fillStyle = gr; g.fillRect(X - r * 1.1, Y - r * 1.1, r * 2.2, r * 2.4);
+      gr = g.createRadialGradient(X - r * 0.2, Y - r * 0.25, r * 0.05, X, Y, r); gr.addColorStop(0, rgba('#C8B4F4', a * 0.8)); gr.addColorStop(0.5, rgba('#6A4AB0', a * 0.6)); gr.addColorStop(1, rgba('#24124A', 0)); g.fillStyle = gr; g.fillRect(X - r, Y - r, r * 2, r * 2); } };
+    for (let i = 0; i < 11; i++) { const cx = R() * S, cy = R() * S, len = 220 + R() * 320, ang = R() * PI, n = 9 + Math.floor(R() * 9), tint = R() < 0.5 ? C.CY : C.MG;
+      for (let j = 0; j < n; j++) { const u = j / (n - 1) - 0.5, bulge = Math.cos(u * PI), r = (34 + R() * 46) * (0.5 + 0.8 * bulge); puff(cx + Math.cos(ang) * u * len + (R() - 0.5) * 40, cy + Math.sin(ang) * u * len + (R() - 0.5) * 40 * bulge, r, 0.42 + R() * 0.3, tint); } }
+    return cv; }
   function skyPics(kb) { const q = cl(Math.round(kb * 4) / 4, 0.5, 1.5), key = 'q' + q + (lowFx() ? 'l' : ''); if (SKY.key === key && SKY.cloudFar) return SKY;
     for (const n of ['cloud', 'cloudFar']) { if (SKY[n]) SKY[n].width = SKY[n].height = 1; SKY[n] = null; }
-    SKY.cloudFar = paintClouds(q * 0.75, 717, true); SKY.cloud = lowFx() ? null : paintClouds(q * 0.6, 4141, false); SKY.key = key; return SKY; }
+    if (SKY.fog) SKY.fog.width = SKY.fog.height = 1; SKY.cloudFar = paintClouds(q * 0.75, 717, true); SKY.cloud = lowFx() ? null : paintClouds(q * 0.6, 4141, false); SKY.fog = paintFog(q * (lowFx() ? 0.4 : 0.55), 9091); SKY.key = key; return SKY; }
   function wrapLay(c, cv, S, ox, oy, x0, y0, w, h) { const sx = ((ox % S) + S) % S - S, sy = ((oy % S) + S) % S - S; for (let y = y0 + ((sy - y0) % S + S) % S - S; y < y0 + h; y += S) for (let x = x0 + ((sx - x0) % S + S) % S - S; x < x0 + w; x += S) c.drawImage(cv, x, y, S, S); }
 
   /* the towers' pictures (the street's view: from the tunnel's axis, a little from above), or their 2D paintings */
@@ -229,7 +240,7 @@ var R13_HALL = (() => {
     if (!(W > 2 && H > 2) || W > 1600 || H > 1600) { if (GLM.free) GLM.free(M.body); return null; }
     const Pj = { s, px: [1, 0, 0], py: [0, SE, -CE], pd: [0, CE, SE], v: [0, CE, SE], up: [0, 0, 1] }, cvs = pass([{ mesh: M.body, R: I3, o: [0, 0, 0], glow: 1, kind: v * 0.13, wear: 0.3 + v * 0.11 }], Pj, x0, y0, W, H, { outline: cl(s * 0.012, 0.6, 1.8), t: 2.3 });
     if (GLM.free) GLM.free(M.body); if (!cvs) return null;
-    const b = P2t([0, 0.45, 0], s); return { cv: copy(cvs, W, H), s, base: [b[0] - x0, b[1] - y0], L: M.L.map(l => { const [x, y] = P2t(l.p, s); return { x: x - x0, y: y - y0, r: l.r * s, a: l.a, c: l.c, beacon: l.beacon, sign: l.sign }; }), gl: true }; }
+    const b = P2t([0, 0.45, 0], s); return { cv: copy(cvs, W, H), s, base: [b[0] - x0, b[1] - y0], L: M.L.map(l => { const [x, y] = P2t(l.p, s); return { x: x - x0, y: y - y0, r: l.r * s, a: l.a, c: l.c, beacon: l.beacon, sign: l.sign, line: l.line ? l.line * s * CE : 0 }; }), gl: true }; }
   function flatTower(v, s) { const R = rnd(v * 31 + 5), H = [5.2, 6.5, 4.6, 5.1, 4.7, 4.2][v], Wm = v === 5 ? 2.6 : 1.8, cv = mkc(Wm * s, (H + 0.4) * s), g = cv.getContext('2d'), L = [], ox = (v === 5 ? 0.9 : Wm / 2) * s, oy = (H + 0.1) * s;
     g.translate(ox, oy); g.scale(s, s); const neon = [C.CY, C.MG, C.VI][v % 3];
     const blk = (x, z0, w, h) => { const gr = g.createLinearGradient(x - w / 2, 0, x + w / 2, 0); gr.addColorStop(0, '#141826'); gr.addColorStop(0.5, '#0A0C16'); gr.addColorStop(1, '#05060C'); g.fillStyle = gr; g.fillRect(x - w / 2, -z0 - h, w, h);
@@ -241,21 +252,25 @@ var R13_HALL = (() => {
   function mips(p) { const out = [p]; let cur = p; while (cur.cv.width > 24 && cur.cv.height > 24 && out.length < 6) { const cv = mkc(cur.cv.width / 2, cur.cv.height / 2), g = cv.getContext('2d'); g.imageSmoothingEnabled = true; try { g.imageSmoothingQuality = 'high'; } catch (e) {} g.drawImage(cur.cv, 0, 0, cv.width, cv.height);
       const k = cv.width / cur.cv.width; cur = { cv, s: cur.s * k, base: [cur.base[0] * k, cur.base[1] * k], L: cur.L, Lk: (cur.Lk || 1) * k, gl: cur.gl }; out.push(cur); } return out; }
   /* the rings (Fear's rule: depth by F, a ring's street band hg, its strip's period P) */
-  const F = 0.72, HAZE = [0.06, 0.18, 0.32, 0.46, 0.6, 0.72, 0.82], HAZEC = ['#140C34', '#1E1048', '#2A1460', '#3A1A72', '#4E2080', '#66288A', '#7E3290'];
+  const F = 0.72, HAZE = [0.03, 0.2, 0.4, 0.56, 0.7, 0.8, 0.88], HAZEC = ['#0C0A2A', '#1C1250', '#30186A', '#4A2486', '#6A3498', '#8A4AAA', '#A866BC'];
   const CITY = { key: '', gl: false, R: null, steps: null, i: 0, done: false, TP: [], strips: [], sprites: null, want: null, made: -1e9 };
   function cityFree() { for (const m of CITY.TP) if (m) for (const p of m) if (p && p.cv) p.cv.width = p.cv.height = 1; CITY.TP = []; for (const sp of CITY.strips) if (sp && sp.cv) sp.cv.width = sp.cv.height = 1; CITY.strips = [];
     if (CITY.sprites) for (const k in CITY.sprites) { const sp = CITY.sprites[k]; if (sp && sp.cv) sp.cv.width = sp.cv.height = 1; } CITY.sprites = null; CITY.done = false; CITY.steps = null; CITY.key = ''; STATS.px = 0; }
   function rings(W, H, kb) { const low = lowFx(), N = low ? 4 : 6, Rs = Math.hypot(W, H) / 2, D0 = Math.ceil(Math.max(360, Rs * 1.04) / 48) * 48, R = { N, D0, D: [], hg: [], P: [], s: [], par: [], low }; let A = 0;
     for (let i = 0; i < N; i++) { const D = D0 * Math.pow(F, i), hg = D * (1 - F); R.D.push(D); R.hg.push(hg); R.s.push(hg / 2.7); R.P.push(Math.ceil(2 * D)); R.par.push(0.5 * Math.pow(F, i)); A += R.P[i] * hg * 2.4; }
-    const cap = low ? 0.4e6 : Rs > 640 ? 1.8e6 : 1.0e6; R.q = cl(Math.floor(Math.min(kb * (low ? 0.8 : 1), Math.sqrt(cap / A)) * 4) / 4, 0.25, 2); return R; }
+    const cap = low ? 0.5e6 : Rs > 640 ? 2.6e6 : 1.6e6; R.q = cl(Math.floor(Math.min(kb * (low ? 0.8 : 1), Math.sqrt(cap / A)) * 4) / 4, 0.25, 2); return R; }
   function bakeTower(v, R, gl) { const s = R.s[0] * R.q * 1.12; let p = null; if (gl) { try { p = glTower(v, s, R.low ? 0.6 : 1); } catch (e) { p = null; failed(); } }
     if (p) STATS.gl++; else { p = flatTower(v, s); STATS.flat++; } STATS.towers++; CITY.TP[v] = mips(p); }
   /* a ring's street: its ground band (a grid of lit avenues receding), rows of small far towers with lit windows and neon roofs, the
      tall towers at their depths, skybridges between neighbours, glass pods on their rails; the ring's haze; the lights again over it.
      Remembers where its beacons and signs are (they blink and flicker each frame) */
   function bakeStrip(i, R) { const q = R.q, P = R.P[i], hg = R.hg[i], s = R.s[i], hz = HAZE[i] || 0.86, hc = HAZEC[i] || '#8A3A98', Rn = rnd(2301 + i * 977), low = R.low;
-    const nT = Math.max(3, Math.round(P / (s * (low ? 2.6 : 1.9)))), slots = []; let Hs = hg * 1.1;
-    for (let k = 0; k < nT; k++) { const v = Math.floor(Rn() * (low ? 4 : NTW)), b = Math.pow(Rn(), 1.3) * 0.55 * hg, kk = 1 - 0.4 * b / hg, M = CITY.TP[v], th = M ? M[0].cv.height / M[0].s * s * kk : 0; slots.push({ x: (k + 0.15 + Rn() * 0.7) * P / nT, v, b, k: kk }); Hs = Math.max(Hs, b + th + 2); }
+    // (R13 HN2) the skyline in clusters: two to four towers close together (one a landmark, taller), then open sky to the next
+    const slots = []; let Hs = hg * 1.1, cx0 = Rn() * s * 2;
+    while (cx0 < P - s * 1.2) { const n = 2 + Math.floor(Rn() * (low ? 2 : 3)), lead = Math.floor(Rn() * n); let x = cx0;
+      for (let j = 0; j < n; j++) { const v = Math.floor(Rn() * (low ? 4 : NTW)), b = Math.pow(Rn(), 1.6) * 0.45 * hg, big = j === lead ? 1.35 + Rn() * 0.35 : 0.72 + Rn() * 0.4, kk = big * (1 - 0.35 * b / hg), M = CITY.TP[v], th = M ? M[0].cv.height / M[0].s * s * kk : 0;
+        if (x > P - s * 0.6) break; slots.push({ x, v, b, k: kk }); Hs = Math.max(Hs, b + th + 2); x += s * kk * (1.05 + Rn() * 0.5); }
+      cx0 = x + s * (1.6 + Rn() * 3.2); }
     const cv = mkc(P * q, Hs * q), g = cv.getContext('2d'); g.scale(q, q); g.lineJoin = 'round'; g.lineCap = 'round'; const top = Hs - hg, lights = [], marks = [];
     const wrap = (x, half, fn) => { fn(x); if (x + half > P) fn(x - P); if (x - half < 0) fn(x + P); };
     // the ground: dark, a grid of lit avenues
@@ -263,18 +278,21 @@ var R13_HALL = (() => {
     g.strokeStyle = rgba(C.CY, 0.22); g.lineWidth = Math.max(0.5, hg * 0.012); for (let k = 1; k < 4; k++) { const y = top + hg * Math.pow(k / 4, 1.2); g.beginPath(); g.moveTo(0, y); g.lineTo(P, y); g.stroke(); }
     for (let x = Rn() * hg; x < P; x += hg * (0.6 + Rn() * 0.8)) { g.strokeStyle = rgba(Rn() < 0.5 ? C.MG : C.CY, 0.16); g.beginPath(); g.moveTo(x, top); g.lineTo(x + hg * 0.1, Hs); g.stroke(); }
     // rows of small far towers (2D), the far rows first
-    const NR = low ? 2 : 3; for (let r = 0; r < NR; r++) { const u = (r + 1) / NR, yb = top + hg * Math.pow(u, 1.3) * 0.9, hh = hg * (0.22 + 0.42 * u), dk = 1 - u;
-      let x = Rn() * hh * 0.5; while (x < P - hh * 0.2) { const w = hh * (0.22 + Rn() * 0.3), h = hh * (0.5 + Rn() * 0.9), y0 = yb - h, col = mix('#0A0A18', '#181A2C', dk * 0.5 + Rn() * 0.3), nc = [C.CY, C.MG, C.VI][Math.floor(Rn() * 3)], x1 = x;
-        const wins = []; const ws = Math.max(0.8, w * 0.12); for (let zz = y0 + ws * 2; zz < yb - ws; zz += ws * 2.2) for (let xx = x + ws; xx < x + w - ws; xx += ws * 2) if (Rn() < 0.45) wins.push([xx, zz, Rn() < 0.75 ? '#FFE6C0' : '#9FF4FF']);
-        wrap(x + w / 2, w, X => { const o = X - (x1 + w / 2); g.fillStyle = col; g.fillRect(x1 + o, y0, w, h); for (const [wx2, wz, wc] of wins) { g.fillStyle = wc; g.globalAlpha = 0.75; g.fillRect(wx2 + o, wz, ws, ws * 0.8); } g.globalAlpha = 1;
-          g.fillStyle = nc; g.fillRect(x1 + o, y0, w, Math.max(0.6, ws * 0.5)); });
-        lights.push([((x + w / 2) % P + P) % P, y0, w * 0.9, 0.3, nc]); if (Rn() < 0.25) marks.push({ k: 'beacon', x: x + w / 2, y: y0 - ws, r: ws * 2.2 });
-        x += w + hh * (0.04 + Rn() * 0.25); } }
+    const NR = 2; for (let r = 0; r < NR; r++) { const u = (r + 1) / NR, yb = top + hg * Math.pow(u, 1.3) * 0.9, hh = hg * (0.2 + 0.4 * u), dk = 1 - u, near = r === NR - 1;
+      // (a row's own fog behind it: the far row melts into the haze, the near one stands out dark against it)
+      const fg = g.createLinearGradient(0, yb - hh * 1.6, 0, yb); fg.addColorStop(0, rgba(hc, 0)); fg.addColorStop(1, rgba(mix(hc, '#B27ACC', 0.35), 0.35 * (1 - hz * 0.5))); g.fillStyle = fg; g.fillRect(0, yb - hh * 1.6, P, hh * 1.6);
+      let x = Rn() * hh * 0.5; while (x < P - hh * 0.2) { const w = hh * (0.2 + Rn() * 0.34), h = hh * (0.35 + Math.pow(Rn(), 1.5) * 1.1), y0 = yb - h, col = mix('#05050E', '#14142A', dk * 0.6 + Rn() * 0.15), nc = [C.CY, C.MG, C.VI][Math.floor(Rn() * 3)], x1 = x, roof = Rn() < 0.38, stub = Rn() < 0.3;
+        const wins = []; const ws = Math.max(0.8, w * 0.1); if (near) for (let zz = y0 + ws * 2; zz < yb - ws; zz += ws * 2.6) for (let xx = x + ws; xx < x + w - ws; xx += ws * 2.2) if (Rn() < 0.14) wins.push([xx, zz, Rn() < 0.7 ? '#FFD9A8' : '#9FF4FF']);
+        wrap(x + w / 2, w, X => { const o = X - (x1 + w / 2); g.fillStyle = col; g.fillRect(x1 + o, y0, w, h); if (stub) g.fillRect(x1 + o + w * 0.35, y0 - h * 0.12, w * 0.3, h * 0.12);
+          for (const [wx2, wz, wc] of wins) { g.fillStyle = wc; g.globalAlpha = 0.85; g.fillRect(wx2 + o, wz, ws, ws * 0.7); } g.globalAlpha = 1;
+          if (roof) { g.fillStyle = nc; g.fillRect(x1 + o, y0, w, Math.max(0.6, ws * 0.45)); } });
+        if (roof) lights.push([((x + w / 2) % P + P) % P, y0, w * 0.8, 0.26, nc]); if (near && Rn() < 0.16) marks.push({ k: 'beacon', x: x + w / 2, y: y0 - ws, r: ws * 2.2 });
+        x += w + hh * (Rn() < 0.22 ? 0.6 + Rn() * 0.9 : 0.02 + Rn() * 0.12); } }
     // the tall towers (the farthest first), skybridges between neighbours
     const drawn = []; for (const t of slots.slice().sort((a, b) => b.b - a.b)) { const M = CITY.TP[t.v]; if (!M) continue; const ss = s * t.k * q; let p = M[0]; for (const m of M) if (m.s >= ss * 0.98) p = m;
       const sc = s * t.k / p.s, w = p.cv.width * sc, h = p.cv.height * sc, by = Hs - t.b;
       wrap(t.x, w / 2, X => { g.drawImage(p.cv, X - p.base[0] * sc, by - p.base[1] * sc, w, h); });
-      const lk = sc * (p.Lk || 1); for (const l of p.L) { const X = t.x + (l.x * (p.Lk || 1) - p.base[0]) * sc, Y = by + (l.y * (p.Lk || 1) - p.base[1]) * sc; if (l.beacon) marks.push({ k: 'beacon', x: ((X % P) + P) % P, y: Y, r: l.r * lk }); else if (l.sign) marks.push({ k: 'sign', x: ((X % P) + P) % P, y: Y, r: l.r * lk, c: l.c }); else lights.push([((X % P) + P) % P, Y, l.r * lk, l.a, l.c]); }
+      const lk = sc * (p.Lk || 1); for (const l of p.L) { const X = t.x + (l.x * (p.Lk || 1) - p.base[0]) * sc, Y = by + (l.y * (p.Lk || 1) - p.base[1]) * sc; if (l.beacon) marks.push({ k: 'beacon', x: ((X % P) + P) % P, y: Y, r: l.r * lk }); else if (l.sign) marks.push({ k: 'sign', x: ((X % P) + P) % P, y: Y, r: l.r * lk, c: l.c }); else lights.push([((X % P) + P) % P, Y, l.r * lk, l.a, l.c, (l.line || 0) * lk]); }
       drawn.push({ x: t.x, by, h: h * 0.8, w }); }
     drawn.sort((a, b) => a.x - b.x);
     for (let k = 0; k < drawn.length; k++) { const A = drawn[k], Bt = drawn[(k + 1) % drawn.length], bx = Bt.x + (k + 1 === drawn.length ? P : 0); if (Rn() < (low ? 0.3 : 0.55)) {
@@ -284,8 +302,8 @@ var R13_HALL = (() => {
         for (const u of [0.3, 0.7]) lights.push([((lerp(x0, x1, u) % P) + P) % P, lerp(y0, y1, u), s * 0.5, 0.35, nc]); } }
     // the haze (the farther, the more), the lights again over it
     g.globalCompositeOperation = 'source-atop'; gr = g.createLinearGradient(0, 0, 0, Hs); gr.addColorStop(0, rgba(hc, Math.min(0.92, hz + 0.14))); gr.addColorStop(top / Hs, rgba(hc, Math.min(0.92, hz + 0.18))); gr.addColorStop(1, rgba(hc, hz * 0.45)); g.fillStyle = gr; g.fillRect(0, 0, P, Hs);
-    g.globalCompositeOperation = 'lighter'; const la = 1 - hz * 0.65; for (const [x, y, r, a, c] of lights) wrap(x, r, X => glow(g, X, y, r, c, a * la)); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    STATS.strips++; STATS.px += cv.width * cv.height; return { cv, P, Hs, marks: i <= 2 ? marks : [] }; }
+    g.globalCompositeOperation = 'lighter'; const la = 1 - hz * 0.65; for (const [x, y, r, a, c, ln] of lights) wrap(x, r, X => { if (ln > 2) streak(g, X, y, ln, Math.max(1.2, r * 0.22), c, a * la * 1.6); glow(g, X, y, ln > 2 ? r * 0.6 : r, c, a * la); }); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    STATS.strips++; STATS.px += cv.width * cv.height; const lanes = []; for (let k = 1; k < 4; k++) lanes.push(top + hg * Math.pow(k / 4, 1.2)); return { cv, P, Hs, hg, lanes, marks: i <= 2 ? marks : [] }; }
   /* the sprites laid across the tunnel: an illuminated skybridge, a rail bridge (its train drawn each frame), a pod rail */
   function bakeSprites(R) { const q = R.q * 1.25, Lb = 400, out = {};
     { const Hh = 40, cv = mkc(Lb * q, Hh * q), g = cv.getContext('2d'); g.scale(q, q); const y0 = 18;
@@ -325,11 +343,20 @@ var R13_HALL = (() => {
         g.save(); g.translate(cx, cy); if (s) g.rotate(th); if (clip) { const t0 = Math.max(0, inner); g.beginPath(); g.moveTo(-t0, t0); g.lineTo(t0, t0); g.lineTo(D + 1, D + 1); g.lineTo(-D - 1, D + 1); g.closePath(); g.clip(); }
         const kq = S.cv.width / S.P, ky = S.cv.height / S.Hs, sy = (ay - inner) * ky, sh = (by - ay) * ky;
         for (let x = off2 - S.P * Math.ceil((off2 + D) / S.P); x < bx; x += S.P) { const a = Math.max(x, ax), b2 = Math.min(x + S.P, bx); if (b2 - a < 0.5) continue; g.drawImage(S.cv, (a - x) * kq, sy, (b2 - a) * kq, sh, a, ay, b2 - a, by - ay);
+          // (R13 HN2) the traffic: short light trails slipping along the avenues of the three nearest rings, fading with depth
+          if (i <= 2 && !quiet && !lowFx() && S.lanes) { g.globalCompositeOperation = 'lighter'; const fa = 1 - (HAZE[i] || 0) * 0.8, dl = S.hg * 0.16;
+            for (let li = 0; li < S.lanes.length; li++) { const ly = inner + S.lanes[li], dir = li % 2 ? 1 : -1, n = 5 + li * 2; if (ly < ay - 2 || ly > by + 2) continue;
+              for (let j = 0; j < n; j++) { const sp = S.P * (0.018 + 0.012 * ((j * 7 + li * 3) % 5) / 4), xx = x + ((((j * 0.618 + li * 0.37 + s * 0.21) * S.P + dir * t * sp) % S.P) + S.P) % S.P; if (xx < a - dl || xx > b2 + dl) continue;
+                const col = dir > 0 ? '#FFD9A0' : '#9FF4FF', th2 = Math.max(1.6, S.hg * 0.026); g.globalAlpha = 0.9 * fa; if (dir > 0) g.drawImage(dashS(col), xx - dl, ly - th2 / 2, dl, th2); else { g.save(); g.translate(xx, ly); g.scale(-1, 1); g.drawImage(dashS(col), -dl, -th2 / 2, dl, th2); g.restore(); }
+                glow(g, xx, ly, Math.max(2, S.hg * 0.03), col, 0.45 * fa); } }
+            g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
           // the beacons blink and the signs flicker (the nearest rings)
           if (S.marks.length && !lowFx()) { g.globalCompositeOperation = 'lighter'; for (const m of S.marks) { const mx = x + m.x, my = inner + m.y; if (mx < a - 4 || mx > b2 + 4 || my < ay - 4 || my > by + 4) continue;
               if (m.k === 'beacon') { const on = quiet ? 0.6 : 0.5 + 0.5 * Math.sin(t * 2.2 + m.x * 0.37); glow(g, mx, my, m.r * (0.6 + 0.6 * on), C.BEACON, 0.25 + 0.6 * on); }
               else { const ph = quiet ? 0 : Math.floor(t * 1.3 + m.x * 0.1), fl = quiet ? 1 : 0.7 + 0.3 * Math.sin(t * 17 + m.x); sign(g, mx, my, m.r * 0.9, ph, fl, m.c); } } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } }
         g.restore(); }
+      // (R13 HN2) a bank of cloud between this ring and the nearer one: the city sinks into it, thicker the deeper it lies
+      const VEIL = [0, 0.3, 0.36, 0.42][i] || 0; if (VEIL > 0 && o.fog && !(R.low && i > 2)) { g.globalAlpha = VEIL; wrapLay(g, o.fog, 1024 * par * 2.2, -o.wx * par - t * (3 + i) - i * 311, -o.wy * par + i * 523, X0, Y0, o.w, o.h); g.globalAlpha = 1; }
       if (SP) for (const Xc of CROSS) { if (Xc.r !== i || (R.low && Xc.r !== 1)) continue; const sp = SP[Xc.k]; if (!sp) continue; const ax = cx + Xc.a[0] * D, ay = cy + Xc.a[1] * D, bx2 = cx + Xc.b[0] * D, by2 = cy + Xc.b[1] * D, len = Math.hypot(bx2 - ax, by2 - ay), thk = D / R.D[1] * 1.2, m = sp.H * thk;
         if (Math.max(ax, bx2) + m < X0 || Math.min(ax, bx2) - m > X1 || Math.max(ay, by2) + m < Y0 || Math.min(ay, by2) - m > Y1) continue;
         g.save(); g.translate(ax, ay); g.rotate(Math.atan2(by2 - ay, bx2 - ax)); g.globalAlpha = 1 - (HAZE[i] || 0) * 0.55; g.drawImage(sp.cv, 0, -sp.y0 * thk, len, sp.H * thk);
@@ -340,6 +367,14 @@ var R13_HALL = (() => {
           g.globalCompositeOperation = 'source-over'; }
         g.restore(); } }
     return true; }
+  /* (R13 HN2) searchlights sweeping up out of the depths (three slow beams turning round the vanishing point) and the void's falloff:
+     the city's edges sink into darkness toward the screen's rim, as the stages' own backdrops do */
+  function beams(g, o) { const R = CITY.R, Cn = centres(o), far = R.par[R.N - 1], vx = o.W / 2 - Cn.sx * far, vy = o.H / 2 - Cn.sy * far, L = R.D0 * 1.25, t = o.t;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (const [w0, sp, col, wd, al] of [[0.4, 0.07, C.CY, 0.06, 0.16], [2.6, -0.05, C.MG, 0.05, 0.13], [4.4, 0.035, '#E8DCFF', 0.08, 0.1]]) { const a = w0 + t * sp, gr = g.createRadialGradient(vx, vy, 0, vx, vy, L);
+      gr.addColorStop(0, rgba(col, al * 1.6)); gr.addColorStop(0.25, rgba(col, al)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.beginPath(); g.moveTo(vx, vy); g.arc(vx, vy, L, a - wd, a + wd); g.closePath(); g.fill(); }
+    g.restore(); g.globalAlpha = 1;
+    const vg = g.createRadialGradient(o.W / 2, o.H / 2, Math.min(o.W, o.H) * 0.3, o.W / 2, o.H / 2, Math.hypot(o.W, o.H) * 0.62); vg.addColorStop(0, 'rgba(3,2,10,0)'); vg.addColorStop(1, 'rgba(3,2,10,0.5)'); g.fillStyle = vg; g.fillRect(o.x0, o.y0, o.w, o.h); }
   /* an abstract sign: a ring, a bar or a chevron of light, changing a few times a second */
   function sign(g, x, y, r, ph, fl, col) { const k = ((ph % 4) + 4) % 4, c = col || C.CY; glow(g, x, y, r * 1.6, c, 0.25 * fl); g.globalAlpha = 0.9 * fl; g.strokeStyle = c; g.lineWidth = Math.max(0.6, r * 0.14); g.beginPath();
     if (k === 0) g.arc(x, y, r * 0.5, 0, TAU); else if (k === 1) { g.moveTo(x - r * 0.5, y + r * 0.3); g.lineTo(x, y - r * 0.4); g.lineTo(x + r * 0.5, y + r * 0.3); } else if (k === 2) { g.moveTo(x - r * 0.5, y); g.lineTo(x + r * 0.5, y); g.moveTo(x, y - r * 0.45); g.lineTo(x, y + r * 0.45); } else { g.rect(x - r * 0.35, y - r * 0.35, r * 0.7, r * 0.7); }
@@ -352,12 +387,13 @@ var R13_HALL = (() => {
     const kb = win('__R13_SKYFULL') === 1 ? k : Math.max(0.5, k * 0.5), bw = Math.ceil(w * kb), bh = Math.ceil(h * kb), P = skyPics(kb);
     if (!SBUF || SBUF.width < bw || SBUF.height < bh || SBUF.width * SBUF.height > bw * bh * 2.2) { if (SBUF) SBUF.width = SBUF.height = 1; SBUF = mkc(bw, bh); }
     const g = SBUF.getContext('2d'); if (!g) return; g.setTransform(kb, 0, 0, kb, -x0 * kb, -y0 * kb); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true;
-    const co = { W, H, x0, y0, w, h, wx, wy, T: o.T || 48, kb, t }, city = win('__R13_CITY') !== 0 && cityPrep(co);
+    const co = { W, H, x0, y0, w, h, wx, wy, T: o.T || 48, kb, t, fog: P.fog }, city = win('__R13_CITY') !== 0 && cityPrep(co);
     // (with the city: its depth's glow in place of the sky's gradient, the far cloud a thin veil over it, then the rings)
     if (city) cityBase(g, co); else g.drawImage(skyGrad(), 0, 0, 4, 512, x0, y0, w, h);
     g.globalAlpha = city ? 0.28 : 0.9; wrapLay(g, P.cloudFar, 1024, -wx * 0.1 - t * 2.4, -wy * 0.1, x0, y0, w, h); g.globalAlpha = 1;
     if (city) cityDraw(g, co);
-    if (P.cloud) { g.globalAlpha = city ? 0.26 : 0.5; wrapLay(g, P.cloud, 1100, -wx * 0.45 - t * 5.5 + 300, -wy * 0.45 + 400, x0, y0, w, h); g.globalAlpha = 1; }
+    if (city && !lowFx()) beams(g, co);
+    if (P.cloud) { g.globalAlpha = city ? 0.34 : 0.5; wrapLay(g, P.cloud, 1100, -wx * 0.45 - t * 5.5 + 300, -wy * 0.45 + 400, x0, y0, w, h); g.globalAlpha = 1; }
     const Lv = LIVE, T = o.T || 48;
     if (Lv) {
       // the skyline dims as the die opens into the launch ring (the third return)

@@ -1140,7 +1140,7 @@ void main() {
       if (sk == 3) { a = vec3(0.95, 0.72, 0.3); mt = 1.0; rg = 0.25; emi += GD * 0.1; }
       if (sk == 4) { a = vec3(0.55, 0.72, 0.95); rg = 0.05; cc = 1.0; thru = vec3(0.4, 0.6, 1.0) * 0.5; emi += vec3(0.25, 0.4, 0.8) * (0.3 + 0.6 * pow(ndv0, 2.0)) * (0.5 + 0.5 * gl); } }
     if (id == 2104) { // black glass with recessed windows, brushed metal
-      if (sk == 0) { vec2 wq = vec2(fp.x / 0.16, fp.y / 0.13), wf = abs(fract(wq) - 0.5), wi = floor(wq); float pane = step(wf.x, 0.36) * step(wf.y, 0.3), lit = step(0.42, hs(wi + sd)) * step(0.25, hs(vec2(wi.y, sd + 2.0)));
+      if (sk == 0) { vec2 wq = vec2(fp.x / 0.16, fp.y / 0.13), wf = abs(fract(wq) - 0.5), wi = floor(wq); float pane = step(wf.x, 0.36) * step(wf.y, 0.3), lit = step(0.66, hs(wi + sd)) * step(0.48, hs(vec2(wi.y, sd + 2.0)));   /* (R13 HN2) about one in six lit, in bands of floors: speckle reads as noise from afar */
           float top = an3.z > 0.6 ? 0.0 : 1.0; vec3 wc = mix(vec3(1.25, 1.05, 0.8), mix(CY, VI, hs(wi + 7.0)) * 0.9, step(0.6, hs(wi + 3.0)));
           a = vec3(0.012, 0.016, 0.026); rg = 0.08; cc = 1.0; mt = 0.0;
           emi += wc * pane * lit * top * (0.65 + 0.35 * hs(wi + 1.0)) * (0.7 + 0.3 * gl); a = mix(a, vec3(0.03, 0.035, 0.05), pane * (1.0 - lit) * top); cvv = (1.0 - pane) * top * 0.2; }
