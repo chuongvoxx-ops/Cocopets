@@ -102,7 +102,9 @@ async function fight(html, gl) {
     await snap(`f-${nm}-1-anticipation`);
     await run(4, holdAt, `window.R13_AZA.test.imp().length > ${n0}`);
     // (its recoil a quarter second on, and what lies on the floor, read before the picture: a GPU picture takes game time)
-    await run(0.25, holdAt); const after = await M(() => { const p = window.R13_AZA.test.pose(); return { recoil: +p.recoil.toFixed(2), pull: +p.pull.toFixed(2) }; }); const fx = await M(() => window.R13_AZA.test.fxCount());
+    // (the recoil's peak over the next half second: a damped swing, so one instant could fall on its back swing)
+    const after = await M(async () => { const D = window.__pp.arc.game._dbg, g0 = D.g.t; let pk = 0, pull = 1; while (D.g.t - g0 < 0.5) { await new Promise(r => requestAnimationFrame(r)); const p = window.R13_AZA.test.pose(); if (Math.abs(p.recoil) > Math.abs(pk)) pk = p.recoil; pull = Math.min(pull, p.pull); } return { recoil: +pk.toFixed(2), pull: +pull.toFixed(2) }; });
+    const fx = await M(() => window.R13_AZA.test.fxCount());
     await snap(`f-${nm}-2-impact`); await run(0.7, holdAt); await snap(`f-${nm}-3-recovery`);
     await run(1.8, holdAt); const list = await M(n0 => window.R13_AZA.test.imp().slice(n0), n0);
     return { pose, after, fx, imp: list }; };
