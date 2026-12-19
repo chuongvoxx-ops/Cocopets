@@ -188,11 +188,11 @@ function hgPlace(D, A, out) {
   return out;
 }
 /* this frame's pose: the place, moved round the head with the turn (as the face slides: yaw), narrowing a little, nodding
-   with the look; a witch hat's soft tip sways a few degrees and settles (none with reduced motion); metal stays still */
+   with the look (slide0: the caller's own slide of the face, the 2D turned drawing's); a witch hat's soft tip sways a few degrees and settles (none with reduced motion); metal stays still */
 const HG_RM = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { return null; } })();
-function hgPose(D, A, yaw, t, look, out) {
+function hgPose(D, A, yaw, t, look, out, slide0) {
   hgPlace(D, A, out); if (!out) return null;
-  const y = clamp(yaw || 0, -0.62, 0.62), slide = A.B * 0.5 * Math.sin(y * 0.62) * 0.9, nar = 0.86 + 0.14 * Math.cos(y);
+  const y = clamp(yaw || 0, -0.62, 0.62), slide = slide0 != null ? slide0 : A.B * 0.5 * Math.sin(y * 0.62) * 0.9, nar = 0.86 + 0.14 * Math.cos(y);
   out.x = out.ax + (out.x - out.ax) * nar + slide; out.ax += slide; out.w *= nar;
   const ly = look ? look * 3 : 0; out.y += ly; out.ay += ly; out.top += ly;
   const rm = HG_RM && HG_RM.matches;

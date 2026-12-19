@@ -24,7 +24,7 @@ const PET_SEEDS_FN = `(() => {
     else if (!want.pink && h > 315 && h < 350 && s > 35 && l > 55 && l < 85) want.pink = sd;
     else if (!want.violet && L.w === 'butterfly' && h > 245 && h < 290 && s > 30 && l > 45 && l < 78) want.violet = sd;
   }
-  for (let sd = 1; sd < 4000 && !want.plain; sd++) { const R = P.mulberry32(sd * 104729 + 7), g = P.makeGenome(R), line = P.evolveLine(g.form, 4, R), f = line[3]; if (f && !(f.x && f.x.gold) && f.body && f.body.waist < 0.06) want.plain = sd; }
+  for (let sd = 1; sd < 4000 && !want.plain; sd++) { const R = P.mulberry32(sd * 104729 + 7), g = P.makeGenome(R), line = P.evolveLine(g.form, 4, R), f = line[3]; if (f && !(f.x && f.x.gold) && !(f.wings && f.wings.t && f.wings.t !== 'none')) want.plain = sd; }
   return want; })()`;
 /* a household: the pets above (white lead, then green, pink, violet, plain), names from the brief's screenshots */
 const SETUP_FN = `(async (seeds) => {

@@ -105,10 +105,10 @@ function armRig2D(c, S, RG, k, P, yaw, o) {
 /* v593 HG: the headgear on the Tower's 2D drawing of a pet (when the GPU did not draw it), with Canvas2D inside the body
    transform: the same socket, place and pose as on the GPU (03b3), from the atlas picture; one reused pose object */
 const HG_Q2 = { x: 0, y: 0, w: 0, h: 0, ax: 0, ay: 0, top: 0, r: 0 };
-function hgRig2D(c, S, RG, k, P, yaw, o) {
+function hgRig2D(c, S, RG, k, P, yaw, o, slide) {
   const D = o && o.hg !== undefined ? o.hg : S && S.form && typeof hgOfForm === 'function' ? hgOfForm(S.form) : null; if (!D) return;
   const im = HG_ATLAS.img; if (!im) return;
-  const Q = hgPose(D, hgAnchor(S.form, RG.armSc || 1), yaw, P.t || 0, 0, HG_Q2);
+  const Q = hgPose(D, hgAnchor(S.form, RG.armSc || 1), yaw, P.t || 0, 0, HG_Q2, slide);
   hgDraw2D(c, im, D, Q, k, HG_ATLAS.scale);
 }
 /* the pet in parts (o.pose: its walk's phase and how far it walks, a skill's lift of the arms, the wings' beat): the
@@ -249,7 +249,7 @@ function drawRigYaw(c, RG, Y3, k, ppu, P, o, yaw, U) {
     c.drawImage(cv, 0, 0, W, Hh, vx * k, vy * k, vw * k, vh * k);
   }
   if (cw > 0.3 && U.S) armRig2D(c, U.S, RG, k, P, yaw, o);   // v591 AR (facing away, its front pieces are not drawn: the kit has no back band)
-  if (U.S) hgRig2D(c, U.S, RG, k, P, yaw, o);   // v593 HG (on the head whichever way it faces)
+  if (U.S) hgRig2D(c, U.S, RG, k, P, yaw, o, sw * bw * 0.66);   // v593 HG (on the head whichever way it faces; slid round with the face)
   for (const it of items) if (it[0] >= 0) it[1]();
 }
 /* the pet in parts drawn once into a picture of its own, for a frame where copies of it walk the floor too (Mirror
