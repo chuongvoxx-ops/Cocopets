@@ -137,11 +137,13 @@ function hgItemOf(p) {
 function hgOfForm(f) {
   if (!f || typeof st === 'undefined' || !st) return null;
   if (HG_PREV && HG_PREV.f === f) { const D = HG_PREV.id ? HG_BY_ID[HG_PREV.id] : null; if (D) HG_ATLAS.want(); return D; }
-  const e = HG_FC.get(f); if (e && e.g === HG_GEN && e.s === st && e.n === st.accs) return e.d;
-  let d = null;
-  if (formOf(st) === f) d = hgDesign(hgItemOf(st));
-  else for (const p of st.others || []) if (formOf(p) === f) { d = hgDesign(hgItemOf(p)); break; }
-  HG_FC.set(f, { g: HG_GEN, s: st, n: st.accs, d });
+  // (kept until the gear changes: the same generation, house, bag, and the same piece on the same pet, whatever changed it)
+  const e = HG_FC.get(f); if (e && e.g === HG_GEN && e.s === st && e.n === st.accs && (e.p ? e.p.acc && e.p.acc.necklace === e.u && formOf(e.p) === f : true)) return e.d;
+  let d = null, who = null;
+  if (formOf(st) === f) who = st;
+  else for (const p of st.others || []) if (formOf(p) === f) { who = p; break; }
+  if (who) d = hgDesign(hgItemOf(who));
+  HG_FC.set(f, { g: HG_GEN, s: st, n: st.accs, p: who, u: who && who.acc ? who.acc.necklace : null, d });
   if (d) HG_ATLAS.want();
   return d;
 }
@@ -209,10 +211,12 @@ function hgTopOf(f, sc) { const D = hgOfForm(f); if (!D) return null; const P = 
 function hgFrame(S, W, H) {
   if (!S || !S.form || !(S.bodyTop > 0)) return null;
   const top = hgTopOf(S.form, (S.rig && S.rig.armSc) || 1); if (top == null) return null;
-  let h = Math.min(H * 0.44, W * 0.3), yb = H * 0.84; const pad = H * 0.08, k = h / S.bodyTop;
-  let tp = yb + top * k; if (tp >= pad) return { h, yb };
-  yb = Math.min(H * 0.93, yb + (pad - tp)); tp = yb + top * k; if (tp >= pad) return { h, yb };
-  const k2 = (yb - pad) / -top; return { h: k2 * S.bodyTop, yb };
+  // (a Celestial six-star floats over its shadow by up to 0.275 of its size, drawPetFull's petFloatOf: counted in)
+  const f = S.form, fl = f.x && f.x.gold && f.stage >= 7 && f.x.leg ? 0.275 / 1.02 : 0, a = fl - top / S.bodyTop, pad = H * 0.1;   // (8 % for movement, a little more for a hat's sway)
+  let h = Math.min(H * 0.44, W * 0.3), yb = H * 0.84;
+  if (yb - a * h >= pad) return { h, yb };
+  yb = Math.min(H * 0.93, pad + a * h); if (yb - a * h >= pad) return { h, yb };
+  return { h: (yb - pad) / a, yb };
 }
 /* Canvas2D, inside the caller's body transform (pet units * k): the piece from the atlas picture */
 function hgDraw2D(c, im, D, Q, k, sc) {
