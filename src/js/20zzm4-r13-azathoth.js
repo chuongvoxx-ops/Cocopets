@@ -31,6 +31,10 @@
      Life Siphon       a circle marked under the pet; a tentacle mouth hangs over it and drains at a fixed beat for a few seconds:
                        leave the circle (or break its line of sight). It heals by a share of the health the pet actually lost
                        (whatever a shield absorbed heals nothing); the stolen life runs home along the tentacle.
+   (R13 AZA polish, docs/RIFT13-BRIEF-3.md §4 and §6) each blow shows its anticipation (the maw pulling back, a mouth rearing), its
+     motion, its impact on exactly the ground it hurts (scars, splintered basalt, embers, wind) and its recovery (the body's recoil, the
+     scars cooling); and between its attacks, waves of crimson orbs (four patterns, never the same twice running, each with a dodge
+     route checked before it fires): see "the impacts" and "the crimson orb waves" below.
    DEBUFFS: every 30 s of the fight one more (never one already on), each for 90 s, at most three (so the oldest expires as the
      fourth comes): Withering (healing received -40%), Frailty (its blows +25%), Enfeeblement (the pet's blows on it and its
      summons -25%), Heavy Blood (movement -15%), Discord (cooldowns recover 30% slower). Their icons and seconds left under its bars.
@@ -67,6 +71,10 @@ const R13_AZA = (() => {
     siphon: { r: 2.35, tell: 0.95, dur: 4.2, tick: 0.5, k: 0.26, heal: 0.6 },
     pair: { regen: 0.055, link: 7.5, anchorR: 1.4, hold: 30, spd: [1.55, 2.3], biteR: 1.35, biteTell: 0.75, k: [1.35, 0.9], cd: [2.4, 1.6] },
     spring: { n: 100, heal: 0.005, cap: 0.4, hpK: 0.32, dmgK: 0.55, burst: 10, every: 0.32 },
+    // (R13 AZA polish, brief 3 §6) the crimson orb waves: an orb's blow is a third of a Mawfall bite (k), and after one lands the next
+    // orbs pass through for inv s, so a whole wave costs about one Hollow Breath at most; speeds by phase (tiles/s, the pet runs 4.3);
+    // the telegraph by phase; every: attacks between waves by phase; hold: no wave this long after a phase begins
+    orbs: { r: 0.3, k: 0.42, inv: 0.9, v: [[3.0, 3.9], [2.9, 3.6], [3.3, 4.4], [3.1, 4.0], [3.5, 4.7]], tell: [1.05, 1.05, 0.95, 0.95, 0.85], every: [2, 2, 2, 3, 2], hold: 3.2, life: 6 },
   };
   const PH_NAMES = [null, 'Hunger Without End', 'The Bound and the Devouring', 'Unshielded Catastrophe', 'Feast of the Living Spring', 'Eternal Chaos'];
   const DEB = [
@@ -103,7 +111,9 @@ const R13_AZA = (() => {
     m.guardFn = () => guardK(m);
     S = { X, H, self, mod: self && self.mod, g, me, m, C, room: !!a.room, barHP, monHp, monDmg, phase: 1, mode: 'intro', t: 0, bt: 0, ft: 0, introT: 0, deadT: 0, acts: [], pick: 0, seq: 0, idleT: 1.5,
       tent: [], deb: [], debT: 0, debN: 0, lastHp: me.hp, lastCur: -1, pair: null, anchors: [], spring: null, springDone: false, fx: [], objs: [], orig: null, cine: true, shieldHit: 0, lastG: null,
-      pose: { open: 1, inhale: 0, blast: 0, glow: 0, shield: 0, yaw: 0, rise: 0, dead: 0, intens: 1 }, want: null, seen: {}, stat: { hits: {}, dmgIn: 0, healed: 0, springHeal: 0, binds: 0, breaks: 0, phaseAt: {} } };
+      pose: { open: 1, inhale: 0, blast: 0, glow: 0, shield: 0, yaw: 0, rise: 0, dead: 0, intens: 1, pull: 0, lean: 0, recoil: 0 }, rec: { x: 0, v: 0 }, want: null, seen: {}, stat: { hits: {}, dmgIn: 0, healed: 0, springHeal: 0, binds: 0, breaks: 0, phaseAt: {} },
+      orbHold: 0, orbSince: 0, orbLast: null, orbBag: [], orbInv: 0, orbGeo: 0, orbLog: [], impLog: [] };
+    clearFx();
     for (let i = 0; i < 8; i++) S.tent.push({ k: 0, q: null, mode: 'strike', open: null, glow: 0, bite: 0, gulp: -1, wind: 0 });
     // the anchors (Phase II) and the spring (Phase IV) on the cliff
     S.anchors = [{ x: C.x - C.r * 0.68, y: C.y + 1.6, t: 0, bound: null, cool: 0 }, { x: C.x + C.r * 0.6, y: C.y + 3.4, t: 0, bound: null, cool: 0 }];
@@ -165,16 +175,17 @@ const R13_AZA = (() => {
   /* ================= the step (every frame) ================= */
   function step(dt) {
     if (!S) return; const g = S.g; if (S.lastG === g.t) return; S.lastG = g.t;
-    dt = Math.min(0.25, Math.max(0, dt || 0)); S.t += dt; S.bt += dt * (S.phase >= 5 ? 1.25 : 1);
+    dt = Math.min(0.25, Math.max(0, dt || 0)); S.t += dt; S.dtA = S.dtA == null ? 0.016 : S.dtA * 0.95 + Math.min(dt, 0.1) * 0.05; S.bt += dt * (S.phase >= 5 ? 1.25 : 1);
     const m = S.m, me = S.me, X = S.X, held = g.stopT > 0 || (g.cineT > 0 && !S.cine), da = held || S.mode !== 'fight' ? 0 : dt;
     S.da = da; S.ft += da;
     for (const a of S.tent) { a.wantK = 0; a.wantQ = null; a.wantMode = 'strike'; a.wantOpen = null; a.wantGlow = 0; a.wantBite = 0; a.wantWind = 0; a.snap = false; }
-    S.want = { open: 1, inhale: 0, blast: 0, glow: 0, yaw: 0, intens: S.phase >= 5 ? 2 : S.phase >= 3 ? 1.3 : 1 };
+    S.want = { open: 1, inhale: 0, blast: 0, glow: 0, yaw: 0, intens: S.phase >= 5 ? 2 : S.phase >= 3 ? 1.3 : 1, pull: 0, lean: 0 };
     if (S.mode === 'intro') introTick(dt);
     else if (S.mode === 'dead') deadTick(dt);
     else if (S.mode === 'fight') fightTick(dt, da);
     if (!S || S.mode === 'over') return;
     fxTick(dt);
+    if (S.mode === 'fight') orbTick(S.da); else if (orbLive) clearOrbs(true);
     poseTick(dt);
     for (const o of S.objs) { o.x = m.x; o.y = m.y; }
     if (S.cine) g.cineT = Math.max(g.cineT || 0, 0.05);
@@ -199,7 +210,8 @@ const R13_AZA = (() => {
     if (S.pair) pairTick(da);
     if (S.spring) springTick(dt, da);
     S.shieldHit = Math.max(0, S.shieldHit - dt * 3);
-    if (me.dead) { if (S.acts.length) abortActs(); S.idleT = Math.max(S.idleT, 1.6); return; }   // (the pet down: its attacks called off; the next pet in finds it waiting)
+    S.orbHold = Math.max(0, S.orbHold - da); S.orbInv = Math.max(0, S.orbInv - da);
+    if (me.dead) { if (S.acts.length) abortActs(); if (orbLive) clearOrbs(true); S.idleT = Math.max(S.idleT, 1.6); return; }   // (the pet down: its attacks called off; the next pet in finds it waiting)
     // its attacks, each on its own clock (the combat clock: held while the game holds)
     for (let i = S.acts.length - 1; i >= 0; i--) { const A = S.acts[i]; A.t += da; if (actTick(A, da)) S.acts.splice(i, 1); }
     if (!S.acts.length && !S.noAI) { S.idleT -= da; if (S.idleT <= 0) nextAttack(); }
@@ -216,7 +228,7 @@ const R13_AZA = (() => {
     if (S.phase === 2 && S.shieldOn) m.hp = Math.max(m.hp, TUNE.cut2 * S.barHP - 1e-6);   // (nothing gets through the shield)
   }
   function toPhase(p) {
-    const m = S.m, X = S.X; abortActs(); S.phase = p; m.phase = p; S.stat.phaseAt[p] = Math.round(S.ft * 10) / 10; S.idleT = 1.6; S.pick = 0; S.seq = 0;
+    const m = S.m, X = S.X; abortActs(); clearOrbs(true); S.orbHold = TUNE.orbs.hold; S.orbSince = 0; S.phase = p; m.phase = p; S.stat.phaseAt[p] = Math.round(S.ft * 10) / 10; S.idleT = 1.6; S.pick = 0; S.seq = 0;
     X.flash(0.25, p >= 5 ? '#FF6A9A' : '#E8B0FF'); X.shake(lowFx() ? 6 : 12, 0.6); sfx('hum'); try { X.ring(m.x, m.y + 1, 0.5, 8, 1, COL.mag, 0.35); } catch (e) {}
     for (let i = 0; i < 3; i++) try { X.drop(i % 2 ? 'mp' : 'hp', m.x + (Math.random() - 0.5) * 4, m.y + 3 + Math.random() * 2); } catch (e) {}
     const ro = ['', 'I', 'II', 'III', 'IV', 'V'][p];
@@ -232,6 +244,11 @@ const R13_AZA = (() => {
   const COMBOS = ['breath+maw', 'spiral+pulse', 'siphon+maw', 'cata'];
   function nextAttack() {
     const p = S.phase; let k;
+    // (R13 AZA polish) a crimson orb wave between its attacks (after Phase I's five are introduced one by one; never while a phase
+    // begins); from Phase III it may come over a Mawfall, its dodge route laid round the circles
+    if (orbsDue()) { S.orbSince = 0; let over = null; if (p >= 3 && !(p === 4 && S.spring && S.spring.alive > 0) && Math.random() < (p >= 5 ? 0.6 : 0.4)) over = start('maw', null);
+      startOrbs(null, over ? 0.35 : 0); return; }
+    S.orbSince++;
     if (p === 1) k = S.pick < 5 ? P1_ORDER[S.pick] : P1_ORDER[(S.pick * 3 + Math.floor(S.ft)) % 5];
     else if (p === 2) k = S.shieldOn ? ['maw', 'siphon', 'spiral'][S.pick % 3] : P1_ORDER[S.pick % 5];
     else if (p === 4 && S.spring && S.spring.alive > 0) k = ['maw', 'pulse'][S.pick % 2];
@@ -299,45 +316,75 @@ const R13_AZA = (() => {
     if (A.dead) return true;
     if (A.kind === 'delay') { if (cross(A.at) && A.then) A.then(); return t >= A.dur; }
     if (A.kind === 'breath') { const u = cl(t / A.tell);
-      W.yaw = cl(angW(A.a - PI / 2) * 0.35, -0.35, 0.35); if (t < A.tell) { W.inhale = Math.max(W.inhale, sstep(0, 0.4, u)); W.open = Math.max(W.open, 1 + 0.3 * u); if (!calm() && Math.random() < dt * 30) inhaleDebris(A); }
+      // (R13 AZA polish) anticipation: it inhales (debris and wind drawn into the maw along the cone), then the maw pulls back, the
+      // mass shifting over toward its aim; the blast: the whole cone (its hitbox) blown white, shards and embers flung down it, the
+      // body thrown back by the recoil; the recovery: a wind-scoured scar fading in the cone
+      W.yaw = cl(angW(A.a - PI / 2) * 0.35, -0.35, 0.35); W.lean = cl(Math.cos(A.a) * 0.8, -0.8, 0.8);
+      if (t < A.tell) { W.inhale = Math.max(W.inhale, sstep(0, 0.4, u)); W.open = Math.max(W.open, 1 + 0.3 * u); W.pull = Math.max(W.pull, sstep(A.tell - 0.75, A.tell - 0.1, t)); if (!calm() && Math.random() < dt * 30) inhaleDebris(A);
+        if (!calm() && Math.random() < dt * 16) { const d = 3 + Math.random() * (A.len - 4), aa = A.a + (Math.random() - 0.5) * A.spread * 1.8; S.fx.push({ kind: 'suck', x: A.x + Math.cos(aa) * d, y: A.y + Math.sin(aa) * d, ox: A.x, oy: A.y, t: 0, life: 0.5 }); } }
       if (cross(A.tell)) { S.fx.push({ kind: 'breath', x: A.x, y: A.y, a: A.a, len: A.len, spread: A.spread, t: 0, life: 0.6 }); X.shake(lowFx() ? 6 : 12, 0.35); sfx('roar'); try { X.flash(0.12, '#FFB0C0'); } catch (e) {}
-        if (!me.dead && X.inCone(A.x, A.y, A.a, A.len, A.spread)) { if (hurt(TUNE.breath.k, { tag: 'breath' }) > 0) { const pa = Math.atan2(me.y - A.y, me.x - A.x); me.push = { vx: Math.cos(pa) * TUNE.breath.push, vy: Math.sin(pa) * TUNE.breath.push, t: 0.2 }; } } }
+        blastCone(A); kick(1.0);
+        const inC = !me.dead && X.inCone(A.x, A.y, A.a, A.len, A.spread); logImp({ kind: 'breath', hit: { x: A.x, y: A.y, a: A.a, len: A.len, spread: A.spread }, fx: S.fx[S.fx.length - 1] && { x: A.x, y: A.y, a: A.a, len: A.len, spread: A.spread }, inside: inC });
+        if (inC) { if (hurt(TUNE.breath.k, { tag: 'breath' }) > 0) { const pa = Math.atan2(me.y - A.y, me.x - A.x); me.push = { vx: Math.cos(pa) * TUNE.breath.push, vy: Math.sin(pa) * TUNE.breath.push, t: 0.2 }; } } }
       if (t >= A.tell && t < A.tell + 0.5) W.blast = Math.max(W.blast, 1 - (t - A.tell) / 0.5);
       return t >= A.dur; }
-    if (A.kind === 'maw') { for (const c of A.list) { const a = S.tent[c.ti], lead = c.at - t;
-        if (lead > 0) { a.wantMode = 'strike'; a.wantQ = toM(c.x, c.y, lead > 0.2 ? 3.4 : 3.4 * (lead / 0.2)); a.wantK = Math.max(a.wantK, sstep(-0.1, 0.65, t / Math.max(0.3, c.at - 0.2))); a.wantOpen = 1.2; a.wantGlow = 1; if (lead < 0.2) a.snap = true; }
+    if (A.kind === 'maw') { let lx = 0, ln = 0; for (const c of A.list) { const a = S.tent[c.ti], lead = c.at - t;
+        // (R13 AZA polish) anticipation: the mouth rears high over its circle, gaping and charged, then hangs a beat higher still
+        // before it falls (a wind-up); motion: the snap down; impact (bite) on the circle; recovery: it chews, then lifts away
+        if (lead > 0) { a.wantMode = 'strike'; a.wantQ = toM(c.x, c.y, lead > 0.2 ? 3.4 + 0.6 * sstep(0.55, 0.2, lead) : 4.0 * (lead / 0.2)); a.wantK = Math.max(a.wantK, sstep(-0.1, 0.65, t / Math.max(0.3, c.at - 0.2))); a.wantOpen = lead < 0.45 ? 1.35 : 1.2; a.wantGlow = 1; if (lead < 0.2) a.snap = true; lx += c.x; ln++; }
         else if (lead > -0.45) { a.wantMode = 'strike'; a.wantQ = toM(c.x, c.y, 0); a.wantK = 1; a.wantBite = 1; a.snap = true; }
-        if (!c.hit && t >= c.at) { c.hit = true; impact(c.x, c.y, c.r); if (!me.dead && Math.hypot(me.x - c.x, me.y - c.y) < c.r + me.r * 0.5) hurt(TUNE.maw.k, { tag: 'maw', ground: true }); } }
+        else if (lead > -0.9) { const v = sstep(-0.45, -0.9, lead); a.wantMode = 'strike'; a.wantQ = toM(c.x, c.y, 2.4 * v); a.wantK = 1 - 0.6 * v; a.wantOpen = 0.8 + 0.3 * Math.abs(Math.sin(t * 14)) * (1 - v); a.wantGlow = 0.4 * (1 - v); }
+        if (!c.hit && t >= c.at) { c.hit = true; const tip = tipAt(c.ti); impact(c.x, c.y, c.r); logImp({ kind: 'maw', hit: { x: c.x, y: c.y, r: c.r }, fx: { x: c.x, y: c.y, r: c.r }, tip, inside: Math.hypot(me.x - c.x, me.y - c.y) < c.r + me.r * 0.5 });
+          if (!me.dead && Math.hypot(me.x - c.x, me.y - c.y) < c.r + me.r * 0.5) hurt(TUNE.maw.k, { tag: 'maw', ground: true }); } }
+      if (ln) W.lean = cl((lx / ln - m.x) / 6, -1, 1);
       return t >= A.dur; }
     if (A.kind === 'spiral') { const T = TUNE.spiral;
       for (const s of A.list) { const a = S.tent[s.ti], u = cl((t - A.tell) / T.sweep), ang = lerp(s.a0, s.a1, eout(u)), R = T.L * 0.78;
         if (t < A.tell) { a.wantMode = 'wind'; a.wantQ = toM(s.ox + Math.cos(s.a0) * R, s.oy + Math.sin(s.a0) * R, 0); a.wantK = sstep(0, 0.6, t / A.tell); a.wantWind = 1; a.wantGlow = 0.8; }
         else if (u < 1) { a.wantMode = 'sweep'; a.wantQ = toM(s.ox + Math.cos(ang) * R, s.oy + Math.sin(ang) * R, 0); a.wantK = 1; a.snap = true; a.wantOpen = 1.3; a.wantGlow = 1;
+          // (R13 AZA polish) its impact: the band it sweeps (1.2 .. L from its root, the hit's own) gouged as it goes, basalt splintering off its leading edge
+          if (s.mk && s.mk.on) s.mk.a1 = ang; { const n = Math.random() < fxK() ? 2 : 0, sg = Math.sign(s.a1 - s.a0); for (let q = 0; q < n; q++) { const rr = 1.2 + Math.random() * (T.L - 1.2), x = s.ox + Math.cos(ang) * rr, y = s.oy + Math.sin(ang) * rr, ta = ang + sg * PI / 2; chip(q ? 1 : 0, x, y, 0.1, Math.cos(ta) * 4 * Math.random(), Math.sin(ta) * 4 * Math.random(), 2 + Math.random() * 3, 0.06 + Math.random() * 0.08, 0.6); } }
           // swept collision: the angles the tentacle passed over this frame, along its whole reach on the floor
           if (!s.hit && !me.dead) { const d = Math.hypot(me.x - s.ox, me.y - s.oy), pa = Math.atan2(me.y - s.oy, me.x - s.ox), lo = Math.min(s.prev, ang), hi = Math.max(s.prev, ang), tol = (T.w / 2 + me.r * 0.6) / Math.max(1, d), da = angW(pa - (lo + hi) / 2), half = (hi - lo) / 2 + tol;
             if (d > 1.2 && d < T.L + me.r && Math.abs(da) <= half) { s.hit = true; if (hurt(T.k, { tag: 'spiral', ground: true }) > 0) { const n = Math.sign(s.a1 - s.a0), ta = ang + n * PI / 2; me.push = { vx: Math.cos(ta) * 6, vy: Math.sin(ta) * 6, t: 0.18 }; } } }
           if (!calm() && Math.random() < 0.7) { const rr = 2 + Math.random() * (R - 1), x = s.ox + Math.cos(ang) * rr, y = s.oy + Math.sin(ang) * rr; try { X.part({ kind: 'spark', x, y, vx: (Math.random() - 0.5) * 3, vy: -2 - Math.random() * 2, life: 0.4, max: 0.4, size: 2, color: '#C8A0B0' }); } catch (e) {} }
           s.prev = ang; }
         else if (t < A.tell + T.sweep + 0.35) { a.wantMode = 'sweep'; a.wantQ = toM(s.ox + Math.cos(s.a1) * R, s.oy + Math.sin(s.a1) * R, 0); a.wantK = 1 - (t - A.tell - T.sweep) / 0.35; } }
-      if (cross(A.tell)) { sfx('whoosh'); X.shake(5, 0.3); S.fx.push({ kind: 'sweep', list: A.list.map(s => ({ ox: s.ox, oy: s.oy, a0: s.a0, a1: s.a1 })), t: 0, life: T.sweep + 0.4, L: T.L }); }
+      if (cross(A.tell)) { sfx('whoosh'); X.shake(5, 0.3); S.fx.push({ kind: 'sweep', list: A.list.map(s => ({ ox: s.ox, oy: s.oy, a0: s.a0, a1: s.a1 })), t: 0, life: T.sweep + 0.4, L: T.L }); kick(0.25);
+        for (const s of A.list) { s.mk = mark('gouge', { ox: s.ox, oy: s.oy, r0: 1.2, r1: T.L, a0: s.a0, a1: s.a0, life: T.sweep + 1.8 }); logImp({ kind: 'spiral', hit: { ox: s.ox, oy: s.oy, r0: 1.2, r1: T.L, a0: s.a0, a1: s.a1, w: T.w }, fx: { ox: s.ox, oy: s.oy, r0: s.mk.r0, r1: s.mk.r1, a0: s.mk.a0, a1: s.a1 }, tip: tipAt(s.ti) }); } }
+      if (t < A.tell + T.sweep) { let mx = 0; for (const s of A.list) mx += Math.cos(s.mid); W.lean = cl(mx / A.list.length * 0.9, -0.9, 0.9); }
       return t >= A.dur; }
     if (A.kind === 'pulse') { const T = TUNE.pulse;
-      if (t < A.tell) { W.intens = Math.max(W.intens, 1.6); W.open = Math.min(W.open, 0.85); W.glow = Math.max(W.glow, t / A.tell); }
+      if (t < A.tell) { W.intens = Math.max(W.intens, 1.6); W.open = Math.min(W.open, 0.85); W.glow = Math.max(W.glow, t / A.tell); W.pull = Math.max(W.pull, 0.55 * sstep(0.35, 1, t / A.tell)); }   // (the mass clenches before it bursts)
       if (A.outer) { if (cross(A.tell)) { S.fx.push({ kind: 'outer', x: A.x, y: A.y, safe: T.safe, t: 0, life: 0.8 }); X.shake(lowFx() ? 8 : 16, 0.5); sfx('crash'); X.flash(0.2, '#FF8AA0');
+          kick(0.9); outerBurst(A); logImp({ kind: 'outer', hit: { x: A.x, y: A.y, safe: T.safe }, fx: { x: A.x, y: A.y, safe: T.safe }, inside: Math.hypot(me.x - A.x, me.y - A.y) > T.safe - me.r * 0.4 });
           if (!me.dead && Math.hypot(me.x - A.x, me.y - A.y) > T.safe - me.r * 0.4) hurt(T.k * 1.1, { tag: 'outer', ground: true });
           for (let i = 0; i < (calm() ? 6 : 16); i++) { const a = Math.random() * TAU, r = T.safe + 0.5 + Math.random() * 6, x = A.x + Math.cos(a) * r, y = A.y + Math.sin(a) * r; if (Math.hypot(x - S.C.x, y - S.C.y) < S.C.r) try { X.boom(x, y, 0.7, COL.red, '#FFB0C0', { n: 4, shake: 0 }); } catch (e) {} } }
         return t >= A.dur; }
       if (t >= A.tell) { const prev = A.r; A.r = (t - A.tell) * T.v;
-        if (cross(A.tell)) { sfx('crash'); X.shake(lowFx() ? 5 : 10, 0.3); W.blast = 1; }
+        if (cross(A.tell)) { sfx('crash'); X.shake(lowFx() ? 5 : 10, 0.3); W.blast = 1; kick(0.6); mark('crack', { x: A.x, y: A.y, r: 1.3, life: 1.6 }); shatter(A.x, A.y, 1.2, 10, { up: 5 }); }
+        // (R13 AZA polish) its leading edge (the hit's own radius) lifts the basalt as it rolls over the cliff
+        if (A.r < S.C.r + 2) { const n = Math.round(dt * 70 * fxK() + Math.random()); for (let q = 0; q < n; q++) { const a = Math.random() * TAU, x = A.x + Math.cos(a) * A.r, y = A.y + Math.sin(a) * A.r; if (Math.hypot(x - S.C.x, y - S.C.y) > S.C.r) continue; chip(q % 3 ? 0 : 1, x, y, 0.05, Math.cos(a) * 2.5, Math.sin(a) * 2.5, 3 + Math.random() * 2.5, 0.05 + Math.random() * 0.08, 0.55); } }
         if (!A.hit && !me.dead) { const d = Math.hypot(me.x - A.x, me.y - A.y), lead = d - me.r * 0.6, tail = d + me.r * 0.6;
-          if (A.r >= lead - T.thick / 2 && prev <= tail + T.thick / 2 && d > 1.0) { A.hit = true; hurt(T.k, { tag: 'pulse', ground: true }); } }
+          if (A.r >= lead - T.thick / 2 && prev <= tail + T.thick / 2 && d > 1.0) { A.hit = true; logImp({ kind: 'pulse', hit: { x: A.x, y: A.y, r: A.r, thick: T.thick }, fx: { x: A.x, y: A.y, r: A.r }, d }); hurt(T.k, { tag: 'pulse', ground: true }); shatter(me.x, me.y, 0.4, 5, { up: 4 }); } }
         A.prevR = prev; }
       return t >= A.dur; }
+    if (A.kind === 'orbs') { const Wv = A.W; let soonM = 0;
+      // the shots come out on the wave's clock; the maw recoils with each burst from it, a mouth at the side flares with its own
+      while (A.si < Wv.shots.length && Wv.shots[A.si].at <= t) { const s = Wv.shots[A.si++]; orbSpawn(s, Wv); if (s.src && s.src.ti === -1 && t - A.lastKick > 0.28) { A.lastKick = t; kick(0.24); }
+        if (s.src && s.src.ti !== -1 && t - (A.lastFl || -1) > 0.2) { A.lastFl = t; S.fx.push({ kind: 'flare', ti: s.src.ti >= 0 ? s.src.ti : s.src.side, x: s.x, y: s.y, t: 0, life: 0.3 }); } }
+      // anticipation: before its bursts the maw pulls back and burns; the mouths that will fire gape and glow; it leans toward them
+      const used = {}; let lean = 0, nl = 0; for (let i = A.si; i < Wv.shots.length; i++) { const s = Wv.shots[i], lead = s.at - t; if (lead > 0.5) break; const u = 1 - lead / 0.5; if (s.src.ti === -1) soonM = Math.max(soonM, u); else used[s.src.ti >= 0 ? s.src.ti : s.src.side] = Math.max(used[s.src.ti >= 0 ? s.src.ti : s.src.side] || 0, u); lean += s.x - m.x; nl++; }
+      W.pull = Math.max(W.pull, soonM * 0.75); W.glow = Math.max(W.glow, t < A.tell ? t / A.tell : 0.5); W.open = Math.max(W.open, 1 + 0.25 * soonM); if (nl) W.lean = cl(lean / nl / 7, -0.8, 0.8);
+      for (const k in used) { const a = S.tent[+k]; if (!a || a.wantQ) continue; a.wantGlow = Math.max(a.wantGlow, used[k]); a.wantOpen = 1 + 0.35 * used[k]; }
+      // (done only when its last orb has left the cliff: its next attack never falls on a pet still dodging orbs its route did not count)
+      return t >= A.dur && A.si >= Wv.shots.length && !(Wv.live > 0); }
     if (A.kind === 'siphon') { const T = TUNE.siphon, a = S.tent[A.ti], on = t >= A.tell && t < A.tell + T.dur;
+      if (t < A.tell + T.dur) W.lean = cl((A.x - m.x) / 7, -0.7, 0.7);
       a.wantMode = 'hover'; a.wantQ = toM(A.x, A.y - 0.3, 0); a.wantK = t < A.tell + T.dur + 0.3 ? sstep(0, 0.7, t / A.tell) : 0; a.wantOpen = on ? 0.95 + 0.35 * Math.abs(Math.sin(t * 6)) : 1.25; a.wantGlow = 1;
       if (on) { A.tk -= dt; const inside = !me.dead && Math.hypot(me.x - A.x, me.y - A.y) < A.r + me.r * 0.3, seen = inside && (!X.los || X.los(A.x, A.y - 0.3, me.x, me.y));
         A.inside = seen;
-        if (A.tk <= 0) { A.tk = T.tick; if (seen) { const lost = hurt(T.k, { tag: 'siphon' }); if (lost > 0) { const h = Math.min(m.maxhp - m.hp, lost * T.heal); if (h > 0) { m.hp += h; S.stat.healed += h; } a.gulpQ = (a.gulpQ || 0) + 1; A.motes.push({ t: 0 }); X.text(m.x, m.y - 6, '+' + Math.round(lost * T.heal), COL.life, 12); } } } }
+        if (A.tk <= 0) { A.tk = T.tick; siphonPulse(A); if (!A.logged) { A.logged = true; logImp({ kind: 'siphon', hit: { x: A.x, y: A.y, r: A.r }, fx: { x: A.x, y: A.y, r: A.r }, tip: tipAt(A.ti) }); } if (seen) { const lost = hurt(T.k, { tag: 'siphon' }); if (lost > 0) { const h = Math.min(m.maxhp - m.hp, lost * T.heal); if (h > 0) { m.hp += h; S.stat.healed += h; } a.gulpQ = (a.gulpQ || 0) + 1; A.motes.push({ t: 0 }); X.text(m.x, m.y - 6, '+' + Math.round(lost * T.heal), COL.life, 12); } } } }
       for (const mo of A.motes) mo.t += dt; A.motes = A.motes.filter(mo => mo.t < 0.6);
       return t >= A.dur; }
     return true;
@@ -345,8 +392,177 @@ const R13_AZA = (() => {
   function abortActs() { for (const A of S.acts) A.dead = true; S.acts.length = 0; S.idleT = Math.max(S.idleT, 1.0); }
   function inhaleDebris(A) { const X = S.X, d = 2 + Math.random() * 7, aa = A.a + (Math.random() - 0.5) * A.spread * 2, x = A.x + Math.cos(aa) * d, y = A.y + Math.sin(aa) * d, vx = (A.x - x) * 1.6, vy = (A.y - y) * 1.6;
     try { X.part({ kind: 'spark', x, y, vx, vy: vy - 1, life: 0.55, max: 0.55, size: 2 + Math.random() * 2, color: Math.random() < 0.5 ? '#C8B8A8' : '#8A6A5A' }); } catch (e) {} }
+  // (R13 AZA polish) a mouth's bite on its circle: the basalt cracks to the circle's own radius, shards and embers burst out of it, a
+  // ring of dust runs out to its edge; the scar cools over a second and a half
   function impact(x, y, r) { const X = S.X; X.shake(lowFx() ? 4 : 8, 0.22); sfx('thud'); try { X.ring(x, y, 0.3, r * 1.4, 0.45, COL.red, 0.2); } catch (e) {} S.fx.push({ kind: 'bite', x, y, r, t: 0, life: 0.55 });
-    if (!calm()) for (let i = 0; i < 8; i++) { const a = Math.random() * TAU; try { X.part({ kind: 'spark', x, y, vx: Math.cos(a) * 4, vy: Math.sin(a) * 3 - 2, life: 0.45, max: 0.45, size: 2.5, color: i % 2 ? '#F4EADA' : '#8A2A40' }); } catch (e) {} } }
+    mark('crack', { x, y, r, life: 1.7 }); S.fx.push({ kind: 'dustring', x, y, r, t: 0, life: 0.5 }); shatter(x, y, r * 0.85, 14, { embers: 8, up: 5.5, spd: 3.2 }); kick(0.16); }
+  // the breath's blast down its cone (x, y, a, len, spread: the hitbox): blown white for a moment, its scar, shards and embers flung
+  function blastCone(A) { S.fx.push({ kind: 'blast', x: A.x, y: A.y, a: A.a, len: A.len, spread: A.spread, t: 0, life: 0.45 }); mark('scour', { x: A.x, y: A.y, a: A.a, len: A.len, spread: A.spread, life: 1.9 });
+    const k = fxK(); for (let i = 0; i < Math.round(26 * k); i++) { const d = 1.5 + Math.random() * (A.len - 2), aa = A.a + (Math.random() * 2 - 1) * A.spread * 0.95, x = A.x + Math.cos(aa) * d, y = A.y + Math.sin(aa) * d;
+      if (Math.hypot(x - S.C.x, y - S.C.y) > S.C.r + 0.5) continue; const sp = 5 + Math.random() * 5; chip(i % 3 ? 0 : 1, x, y, 0.1, Math.cos(aa) * sp, Math.sin(aa) * sp, 1.5 + Math.random() * 3, 0.05 + Math.random() * 0.09, i % 3 ? 1.2 + Math.random() * 0.6 : 0.5 + Math.random() * 0.4); }
+    if (!calm()) for (let i = 1; i <= 3; i++) chip(2, A.x + Math.cos(A.a) * A.len * i / 4, A.y + Math.sin(A.a) * A.len * i / 4, 0.2, Math.cos(A.a) * 3, Math.sin(A.a) * 3, 0.4, 1 + i * 0.4, 0.9); }
+  // the outer cliff detonating: scars through the marked ground, the safe ring's edge
+  function outerBurst(A) { const T = TUNE.pulse; mark('ring', { x: A.x, y: A.y, r: T.safe, life: 1.2 }); for (let i = 0; i < 7; i++) { const a = Math.random() * TAU, r = T.safe + 0.8 + Math.random() * 5.5, x = A.x + Math.cos(a) * r, y = A.y + Math.sin(a) * r; if (Math.hypot(x - S.C.x, y - S.C.y) > S.C.r - 0.4) continue; mark('crack', { x, y, r: 0.8 + Math.random() * 0.6, life: 1.6 }); shatter(x, y, 0.6, 6, { up: 6 }); } }
+  // the siphon's beat: a ring drawn in from its circle's edge to the mouth, motes of life rising out of the ground inside it
+  function siphonPulse(A) { S.fx.push({ kind: 'sip', x: A.x, y: A.y, r: A.r, t: 0, life: 0.45 }); const k = fxK(); for (let i = 0; i < Math.round(5 * k) + 1; i++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * A.r; chip(3, A.x + Math.cos(a) * d, A.y + Math.sin(a) * d, 0.1, -Math.cos(a) * 0.6, -Math.sin(a) * 0.6, 2 + Math.random(), 0.06, 0.7); } }
+
+  /* ================= (R13 AZA polish, brief 3 §4) the impacts: what each blow does to Whiskling Cliff =================
+     Every attack keeps its warning, then shows its anticipation (the maw drawing back, a tentacle rearing), its motion, its impact laid
+     on exactly the ground its damage takes (a Mawfall circle cracks to its own radius, the breath scours its own cone, the spiral gouges
+     the band it swept, the pulse lifts stone along its own leading edge) and its recovery (scars that cool and fade, a tentacle lifting
+     away, the body swinging back). The Fear flavour: splintering basalt, embers out of the cracks, wind. The chips, embers and dust are
+     one pool (CHIPS), the scars another (MARKS): nothing allocated per frame; under lowFx / reduced motion they thin out first, the
+     warnings and the blows' own rings never. */
+  const CHIP_N = 180, CHIPS = [], MARK_N = 28, MARKS = [];
+  for (let i = 0; i < CHIP_N; i++) CHIPS.push({ on: false, kind: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, a: 0, va: 0, s: 0, t: 0, life: 1, h: 0 });
+  for (let i = 0; i < MARK_N; i++) MARKS.push({ on: false, kind: '', t: 0, life: 1 });
+  let chipI = 0, markI = 0, chipLive = 0;
+  function clearFx() { for (const c of CHIPS) c.on = false; for (const m of MARKS) m.on = false; chipLive = 0; clearOrbs(false); }
+  // one chip (kind 0 a shard of basalt, 1 an ember, 2 a puff of dust (s its radius)); the oldest is reused when the pool is full
+  function chip(kind, x, y, z, vx, vy, vz, s, life) { let c = null;
+    for (let k = 0; k < CHIP_N; k++) { const q = CHIPS[(chipI + k) % CHIP_N]; if (!q.on) { c = q; chipI = (chipI + k + 1) % CHIP_N; break; } }
+    if (!c) { c = CHIPS[chipI]; chipI = (chipI + 1) % CHIP_N; } else chipLive++;
+    c.on = true; c.kind = kind; c.x = x; c.y = y; c.z = z; c.vx = vx; c.vy = vy; c.vz = vz; c.a = Math.random() * TAU; c.va = (Math.random() - 0.5) * 16; c.s = s; c.t = 0; c.life = life; c.h = Math.random(); return c; }
+  // (decoration thins out first: reduced motion, lowFx, then a run of slow frames (heavy: the frame time smoothed past 28 ms); the orbs,
+  // the warnings, the blows' own rings and flashes are never thinned)
+  const heavy = () => !!(S && S.dtA > 0.028);
+  const fxK = () => (calm() ? 0.3 : lowFx() ? 0.55 : 1) * (heavy() ? 0.5 : 1);
+  /* the ground inside a circle (x, y, r) splinters: shards and embers thrown out from its middle (or along o.dir), a puff of dust */
+  function shatter(x, y, r, n, o) { o = o || {}; const k = fxK(), ns = Math.max(2, Math.round(n * k)), ne = Math.max(1, Math.round((o.embers == null ? n * 0.5 : o.embers) * k)), sp0 = o.spd || 3, up = o.up || 4.5;
+    for (let i = 0; i < ns + ne; i++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * r, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d, da = o.dir == null ? a : o.dir + (Math.random() - 0.5) * (o.spread || 0.9), sp = sp0 * (0.45 + Math.random());
+      if (i < ns) chip(0, px, py, 0.05, Math.cos(da) * sp, Math.sin(da) * sp, up * (0.45 + Math.random()), 0.06 + Math.random() * 0.1, 1.3 + Math.random() * 0.7);   // (thrown, then lying as rubble while the scar cools)
+      else chip(1, px, py, 0.1, Math.cos(da) * sp * 0.5, Math.sin(da) * sp * 0.5, 1.2 + Math.random() * 2.2, 0.05 + Math.random() * 0.05, 0.6 + Math.random() * 0.7); }
+    if (o.dust !== false && !calm()) chip(2, x, y, 0.1, 0, 0, 0.5, Math.max(0.6, r * 0.9), 0.9); }
+  function chipsTick(dt) { let n = 0; for (const c of CHIPS) { if (!c.on) continue; c.t += dt; if (c.t >= c.life) { c.on = false; continue; } n++;
+      if (c.kind === 0) { c.vz -= 20 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.a += c.va * dt; if (c.z < 0) { c.z = 0; c.vz = -c.vz * 0.28; c.vx *= 0.45; c.vy *= 0.45; c.va *= 0.4; } }
+      else if (c.kind === 1 || c.kind === 3) { c.vz += (1.3 - c.vz) * dt * 1.4; const dr = 1 - dt * 1.3; c.vx *= dr; c.vy *= dr; c.x += c.vx * dt + Math.sin(c.t * 7 + c.h * 9) * dt * 0.5; c.y += c.vy * dt; c.z += c.vz * dt; }
+      else { c.z += c.vz * dt; } } chipLive = n; }
+  /* a scar on the floor: 'crack' (a circle x, y, r: a scorched star of cracks, embers in them, its edge flashing), 'gouge' (the band
+     r0..r1 from (ox, oy) swept from a0 to a1: claw-scored stone), 'scour' (a cone: wind-scoured streaks), 'ring' (an outline at r) */
+  function mark(kind, o) { let m = null; for (let k = 0; k < MARK_N; k++) { const q = MARKS[(markI + k) % MARK_N]; if (!q.on) { m = q; markI = (markI + k + 1) % MARK_N; break; } }
+    if (!m) { m = MARKS[markI]; markI = (markI + 1) % MARK_N; }
+    for (const k in m) if (k !== 'on') delete m[k]; Object.assign(m, { on: true, kind, t: 0, life: 1.8, seed: Math.random() * 1000, hot: 1 }, o);
+    if (kind === 'crack') { const n = 7 + Math.floor(Math.random() * 4), L = []; for (let i = 0; i < n; i++) { let a = (i + Math.random() * 0.6) / n * TAU, rr = 0.12; const pts = [Math.cos(a) * rr, Math.sin(a) * rr];
+        while (rr < 1.02) { rr += 0.16 + Math.random() * 0.2; a += (Math.random() - 0.5) * 0.55; pts.push(Math.cos(a) * Math.min(1.04, rr), Math.sin(a) * Math.min(1.04, rr)); } L.push(pts); } m.lines = L; }
+    return m; }
+  function marksTick(dt) { for (const m of MARKS) if (m.on && (m.t += dt) >= m.life) m.on = false; }
+  // a recoil: the body thrown back along the maw's axis (a damped swing, S.rec); k about 1 for a full breath
+  const kick = k => { if (S) S.rec.v += k * 7; };
+  // what each impact did, for the tests: its kind, the blow's own geometry, the effect's, the striking mouth's ground point, the pet
+  function logImp(o) { if (!S) return; S.impLog.push(Object.assign({ t: +S.ft.toFixed(2), me: [S.me.x, S.me.y] }, o)); if (S.impLog.length > 80) S.impLog.shift(); }
+  function tipAt(ti) { const G = GL(); if (!G) return null; const P = poseNow(), a = S.tent[ti];   // (this frame's wants: the pose is eased after the attacks)
+    if (a && a.wantQ) P.tent[ti] = Object.assign({}, P.tent[ti], { q: a.wantQ, mode: a.wantMode, k: a.snap ? a.wantK : Math.max(a.k, a.wantK) }); const an = G.anchors(P); if (!an) return null; const p = an.tips[ti]; return [S.m.x + p[0], S.m.y + p[1] * G.GY, p[2]]; }
+
+  /* ================= (R13 AZA polish, brief 3 §6) the crimson orb waves =================
+     Between its attacks Azathoth spits waves of pulsing crimson orbs over the cliff. Each cast picks one of four patterns, never the
+     one before (a shuffled bag, so all four come round): a ROTATING SPIRAL of arms from the maw, STAGGERED FANS from the maw and the
+     mouths at its sides (each fan's orbs between the last one's), EXPANDING RINGS with a gap that drifts a little from ring to ring,
+     CROSSING WAVES (walls of orbs from the west and the east rims, each with an opening, crossing in the middle). Direction, spacing,
+     speed and rhythm are drawn fresh each cast within fair limits (TUNE.orbs). Before the first orb its firing lanes are drawn on
+     the floor from its source (the telegraph), the next salvo's lanes half a second ahead. Every cast is checked before it fires:
+     a pet at its speed (Heavy Blood counted, a fifth held back, a reaction time) must have a straight run to somewhere on the cliff
+     that no orb and no hazard already on the floor (a Mawfall circle, a siphon, a breath's cone, a pulse's ring) will touch; if the
+     wave as drawn leaves none, it is drawn again (up to five times), and if still none, the orbs that would close the best route are
+     left out (a lane carved through it). The route is kept (A.route) for the tests. Waves pause while a phase begins (TUNE.orbs.hold)
+     and every orb in flight is cleared (bursting harmlessly) when a phase ends, the pet falls, or the encounter ends.
+     One pool of orbs (ORBS), drawn in one batch on the GPU painter (or one sprite each in 2D). */
+  const ORB_N = 200, ORBS = []; for (let i = 0; i < ORB_N; i++) ORBS.push({ on: false, x: 0, y: 0, vx: 0, vy: 0, age: 0, z: 0.9, z0: 0.9, seed: i * 0.37, src: null, W: null });
+  let orbLive = 0;
+  const OPAT = ['spiral', 'fans', 'rings', 'cross'], ORB_Z = 0.85;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function clearOrbs(pop) { let n = 0; for (const o of ORBS) { if (!o.on) continue; if (o.W) o.W.live = 0; if (pop && S && n < 24) { n++; chip(1, o.x, o.y, o.z, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, 1.5, 0.07, 0.5); if (S) S.fx.push({ kind: 'pop', x: o.x, y: o.y, z: o.z, t: 0, life: 0.35 }); } o.on = false; } orbLive = 0;
+    if (S) for (const A of S.acts) if (A.kind === 'orbs') A.dead = true; }
+  function orbsDue() { const p = S.phase; if (S.orbHold > 0 || S.mode !== 'fight') return false; if (p === 1 && S.pick < 5) return false;
+    return S.orbSince >= TUNE.orbs.every[p - 1] + (p === 2 && S.shieldOn ? 1 : 0); }
+  // the next pattern: from a bag of the four, never the last one again
+  function nextPat() { if (!S.orbBag.length) { const b = OPAT.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } if (b[0] === S.orbLast) b.push(b.shift()); S.orbBag = b; }
+    let k = S.orbBag.shift(); if (k === S.orbLast) { S.orbBag.push(k); k = S.orbBag.shift(); } return k; }
+  /* the sources on the cliff: the maw's ground point, and where the mouths at its sides would spit from (on the rim below them) */
+  function orbSrc() { const C = S.C, O = origin(), G = GL(), an = G ? G.anchors(poseNow()) : null, R = C.r - 0.35, side = (ti, dflt) => { let a = dflt; if (an) { const p = an.tips[ti], x = S.m.x + p[0], y = S.m.y + p[1] * G.GY; a = Math.atan2(y - C.y, x - C.x); }
+      return { x: C.x + Math.cos(a) * R, y: C.y + Math.sin(a) * R, ti, z: an ? Math.max(1.2, an.tips[ti][2]) : 3 }; };
+    return { O: { x: O.x, y: O.y, ti: -1, z: an ? Math.max(1.2, an.maw[2] - 0.6) : 3 }, L: side(2, -PI * 0.8), Rr: side(3, -PI * 0.2) }; }
+  /* a wave of pattern pat (k the phase's index, relax 0.. eases it); its shots { at, x, y, vx, vy, src } on its own clock */
+  function genWave(pat, k, relax) { const C = S.C, me = S.me, T = TUNE.orbs, SR = orbSrc(), O = SR.O, sh = [], vr = T.v[k], v = rnd(vr[0], vr[1]) * (1 - 0.08 * relax), tell = T.tell[k] + 0.1 * relax, toC = Math.atan2(C.y - O.y, C.x - O.x);
+    const into = (x, y, a, lim) => Math.abs(angW(a - Math.atan2(C.y - y, C.x - x))) < (lim || 1.45);   // (an orb sent somewhere over the cliff, not straight off it)
+    const W = { pat, tell, v, shots: sh, srcs: [], info: {} };
+    if (pat === 'spiral') { const n = Math.max(2, (k >= 4 ? 3 + (Math.random() < 0.5 ? 1 : 0) : k >= 2 ? 3 : 2) - (relax >= 2 ? 1 : 0)), dir = Math.random() < 0.5 ? 1 : -1, om = rnd(0.8, 1.25), dt = rnd(0.17, 0.24) * (1 + 0.12 * relax), dur = rnd(2.2, 3.1), th0 = toC + rnd(-0.5, 0.5);
+      const pulse = Math.random() < 0.5 ? null : [rnd(0.5, 0.8), rnd(0.22, 0.32)];   // (its rhythm: steady, or in breaths with rests)
+      for (let t = 0; t < dur; t += dt) { if (pulse && (t % (pulse[0] + pulse[1])) > pulse[0]) continue; for (let j = 0; j < n; j++) { const a = th0 + j * TAU / n + dir * om * t; if (!into(O.x, O.y, a)) continue; sh.push({ at: tell + t, x: O.x, y: O.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, src: O }); } }
+      W.srcs.push(O); Object.assign(W.info, { arms: n, dir, om: +om.toFixed(2), dt: +dt.toFixed(2), rhythm: pulse ? 'breaths' : 'steady' }); }
+    else if (pat === 'fans') { const two = k >= 1 && Math.random() < 0.6, srcs = two ? (Math.random() < 0.5 ? [SR.L, SR.Rr] : [O, Math.random() < 0.5 ? SR.L : SR.Rr]) : [O], nf = Math.round(rnd(3, k >= 2 ? 5.4 : 4.4)) - (relax >= 2 ? 1 : 0), m = Math.round(rnd(5, 7.4)) - (relax >= 1 ? 1 : 0), spread = rnd(0.85, 1.2), gap0 = rnd(0.42, 0.65) * (1 + 0.1 * relax);
+      let at = tell, drift = 0;
+      for (let f = 0; f < nf; f++) { const s0 = srcs[f % srcs.length], aim = Math.atan2(me.y - s0.y, me.x - s0.x) + drift, step = spread / (m - 1), off = f % 2 ? step / 2 : 0;   // (staggered: each fan's orbs between the last one's)
+        for (let i = 0; i < m - (f % 2 ? 1 : 0); i++) { const a = aim - spread / 2 + off + i * step; if (!into(s0.x, s0.y, a, 1.55)) continue; sh.push({ at, x: s0.x, y: s0.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, src: s0 }); }
+        at += gap0 + rnd(-0.08, 0.08); drift += rnd(-0.12, 0.12); }
+      W.srcs.push(...srcs); Object.assign(W.info, { fans: nf, per: m, spread: +spread.toFixed(2), sources: srcs.length }); }
+    else if (pat === 'rings') { const srcs = [O]; if (k >= 2 && Math.random() < 0.5) srcs.push(Math.random() < 0.5 ? SR.L : SR.Rr); const nr = Math.round(rnd(3, k >= 2 ? 4.4 : 3.6)), N = Math.round(rnd(26, 32)), gapW = rnd(0.62, 0.82) * (1 + 0.15 * relax), iv = rnd(0.62, 0.85) * (1 + 0.1 * relax);
+      let g = Math.atan2(me.y - O.y, me.x - O.x) + rnd(-0.6, 0.6), at = tell;
+      for (let r = 0; r < nr; r++) { const s0 = srcs[r % srcs.length], gc = s0 === O ? g : Math.atan2(me.y - s0.y, me.x - s0.x) + rnd(-0.5, 0.5), rot = Math.random() * TAU / N, vv = v * 0.85;
+        for (let i = 0; i < N; i++) { const a = rot + i / N * TAU; if (Math.abs(angW(a - gc)) < gapW / 2 || !into(s0.x, s0.y, a, 1.5)) continue; sh.push({ at, x: s0.x, y: s0.y, vx: Math.cos(a) * vv, vy: Math.sin(a) * vv, src: s0 }); }
+        at += iv + rnd(-0.06, 0.06); g += (Math.random() < 0.5 ? -1 : 1) * rnd(0.2, 0.45); }
+      W.srcs.push(...srcs); Object.assign(W.info, { rings: nr, per: N, gap: +gapW.toFixed(2) }); }
+    else { // crossing waves: walls from the west and the east rims, tilted south, each with an opening (their mouths flare: RIM_L / RIM_R)
+      const RIM_L = { x: SR.L.x, y: SR.L.y, ti: -2, side: 2, z: 1.4 }, RIM_R = { x: SR.Rr.x, y: SR.Rr.y, ti: -2, side: 3, z: 1.4 };
+      const R = C.r, walls = Math.round(rnd(2, k >= 2 ? 3.4 : 2.6)) - (relax >= 2 ? 1 : 0), sp = rnd(0.95, 1.2) * (1 + 0.1 * relax), gw = rnd(2.3, 2.8) * (1 + 0.12 * relax), iv = rnd(0.75, 1.05), lag = rnd(0.3, 0.6), vv = v * 0.9, first = Math.random() < 0.5 ? -1 : 1;
+      for (const sd of [-1, 1]) { const be = rnd(0.2, 0.55), a = sd < 0 ? be : PI - be, dx = Math.cos(a), dy = Math.sin(a), px = -dy, py = dx; let g0 = rnd(-R * 0.55, R * 0.55), at = tell + (sd === first ? 0 : lag);
+        for (let w = 0; w < walls; w++) { const cx = C.x - dx * (R + 0.6), cy = C.y - dy * (R + 0.6);
+          for (let u = -R * 1.05; u <= R * 1.05; u += sp) { if (Math.abs(u - g0) < gw / 2) continue; const x = cx + px * u, y = cy + py * u, dl = Math.abs((C.x - x) * dy - (C.y - y) * dx); if (dl > R + 0.2) continue; sh.push({ at, x, y, vx: dx * vv, vy: dy * vv, src: sd < 0 ? RIM_L : RIM_R }); }
+          at += iv + rnd(-0.08, 0.08); g0 = cl(g0 + (Math.random() < 0.5 ? -1 : 1) * rnd(0.8, 1.6), -R * 0.6, R * 0.6); } }
+      W.srcs.push(RIM_L, RIM_R); Object.assign(W.info, { walls, spacing: +sp.toFixed(2), opening: +gw.toFixed(2) }); }
+    sh.sort((a, b) => a.at - b.at); return W; }
+  /* an orb's exit time from the cliff (past its rim by 1.5) on its own clock (from its firing) */
+  function orbExit(s) { const C = S.C, R = C.r + 1.5, ox = s.x - C.x, oy = s.y - C.y, a = s.vx * s.vx + s.vy * s.vy, b = 2 * (ox * s.vx + oy * s.vy), c = ox * ox + oy * oy - R * R, D = b * b - 4 * a * c; if (D < 0 || a < 1e-6) return 0;
+    return Math.min(TUNE.orbs.life, Math.max(0, (-b + Math.sqrt(D)) / (2 * a))); }
+  /* the danger already on the floor at time tt from now (other attacks), as a test of a point (with the pet's radius) */
+  function hazardAt(x, y, tt, pr) { for (const A of S.acts) { if (A.dead || A.kind === 'orbs') continue; const at = A.t + tt;
+      if (A.kind === 'maw') { for (const c of A.list) if (!c.hit && Math.abs(at - c.at) < 0.12 && Math.hypot(x - c.x, y - c.y) < c.r + pr) return true; }
+      else if (A.kind === 'siphon') { if (at >= A.tell - 0.1 && at < A.tell + TUNE.siphon.dur && Math.hypot(x - A.x, y - A.y) < A.r + pr) return true; }
+      else if (A.kind === 'breath') { if (Math.abs(at - A.tell) < 0.12) { const d = Math.hypot(x - A.x, y - A.y), da = Math.abs(angW(Math.atan2(y - A.y, x - A.x) - A.a)); if (d < A.len + pr && da < A.spread + pr / Math.max(1, d)) return true; } }
+      else if (A.kind === 'pulse') { if (A.outer) { if (Math.abs(at - A.tell) < 0.12 && Math.hypot(x - A.x, y - A.y) > TUNE.pulse.safe - pr) return true; }
+        else if (at >= A.tell) { const r = (at - A.tell) * TUNE.pulse.v, d = Math.hypot(x - A.x, y - A.y); if (Math.abs(d - r) < TUNE.pulse.thick / 2 + pr && d > 1) return true; } }
+      else if (A.kind === 'spiral') { if (at >= A.tell && at < A.tell + TUNE.spiral.sweep) { const u = cl((at - A.tell) / TUNE.spiral.sweep); for (const s of A.list) { const ang = lerp(s.a0, s.a1, eout(u)), d = Math.hypot(x - s.ox, y - s.oy); if (d > 1.2 && d < TUNE.spiral.L + pr && Math.abs(angW(Math.atan2(y - s.oy, x - s.ox) - ang)) < (TUNE.spiral.w / 2 + pr) / Math.max(1, d) + 0.12) return true; } } } }
+    return false; }
+  /* a straight run for the pet: from where it is (after a reaction time) to Q at vp, then holding there. The orbs it would meet
+     (closest approach of two straight motions, piece by piece), and whether the hazards on the floor catch it. Returns the list of
+     orbs in its way (empty: a clear route) or null if a hazard catches it */
+  function runHits(W, P0, Q, vp, react, pr, end) { const T = Math.hypot(Q.x - P0.x, Q.y - P0.y) / vp, ux = T > 0 ? (Q.x - P0.x) / T : 0, uy = T > 0 ? (Q.y - P0.y) / T : 0, hit = [];
+    const pos = t => (t <= react ? [P0.x, P0.y] : t >= react + T ? [Q.x, Q.y] : [P0.x + ux * (t - react), P0.y + uy * (t - react)]);
+    if (S.acts.some(B => !B.dead && B.kind !== 'orbs')) for (let tt = 0; tt <= end; tt += 0.06) { const p = pos(tt); if (hazardAt(p[0], p[1], tt, pr)) return null; }
+    const pieces = [[0, react, P0.x, P0.y, 0, 0], [react, react + T, P0.x - ux * react, P0.y - uy * react, ux, uy], [react + T, 1e9, Q.x, Q.y, 0, 0]], rr = TUNE.orbs.r + pr;
+    for (let i = 0; i < W.shots.length; i++) { const s = W.shots[i], t0 = s.at, t1 = s.at + (s.exit == null ? (s.exit = orbExit(s)) : s.exit);
+      for (const [a, b, px, py, vx, vy] of pieces) { const lo = Math.max(a, t0), hi = Math.min(b, t1); if (hi <= lo) continue;
+        // orb: (s.x + s.vx (t - at)); pet: (px + vx t): their difference linear in t
+        const dx0 = s.x - s.vx * s.at - px, dy0 = s.y - s.vy * s.at - py, dvx = s.vx - vx, dvy = s.vy - vy, vv = dvx * dvx + dvy * dvy;
+        let tm = vv > 1e-9 ? -(dx0 * dvx + dy0 * dvy) / vv : lo; tm = Math.max(lo, Math.min(hi, tm)); const ex = dx0 + dvx * tm, ey = dy0 + dvy * tm;
+        if (ex * ex + ey * ey < rr * rr) { hit.push(i); break; } } }
+    return hit; }
+  /* the route: the nearest place it can run to untouched (fewest orbs in the way for the carving) */
+  function findRoute(W) { const C = S.C, me = S.me, mk = (() => { let k = 1; const mm = S.g.mvMods; if (mm) for (const q in mm) k *= mm[q]; return k; })(), vp = 4.3 * mk * 0.8 * (me.chill > 0 ? 0.6 : 1), react = 0.3, pr = me.r * 0.55 + 0.12;
+    const end = W.shots.length ? W.shots[W.shots.length - 1].at + 3 : 3, P0 = { x: me.x, y: me.y }, cand = [P0];
+    for (const rr of [0, 1.6, 3.2, 4.6, 6.0]) { const n = rr ? Math.round(rr * 2.6) : 1; for (let i = 0; i < n; i++) { const a = i / n * TAU + rr, x = C.x + Math.cos(a) * rr, y = C.y + Math.sin(a) * rr; if (Math.hypot(x - S.m.x, y - S.m.y) < TUNE.push + 0.6) continue; cand.push({ x, y }); } }
+    cand.sort((a, b) => Math.hypot(a.x - P0.x, a.y - P0.y) - Math.hypot(b.x - P0.x, b.y - P0.y));
+    let best = null; for (const Q of cand) { const h = runHits(W, P0, Q, vp, react, pr, end); if (!h) continue; if (!best || h.length < best.hits.length) best = { Q, hits: h }; if (!h.length) break; }
+    return best ? { P0, Q: best.Q, vp, react, pr, hits: best.hits, T: Math.hypot(best.Q.x - P0.x, best.Q.y - P0.y) / vp } : null; }
+  /* cast a wave (pat: a pattern, or the next from the bag); delay: its telegraph held back this much (over another attack) */
+  function startOrbs(pat, delay) { const k = kP(), t0 = typeof performance !== 'undefined' ? performance.now() : 0; pat = pat || nextPat(); let W = null, route = null, tries = 0, carved = 0;
+    for (let relax = 0; relax < 5; relax++) { tries++; W = genWave(pat, k, relax); if (delay) for (const s of W.shots) s.at += delay; route = findRoute(W); if (route && !route.hits.length) break; }
+    if (!route) { S.orbLog.push({ pat, phase: S.phase, t: +S.ft.toFixed(2), skipped: 'no route past the hazards' }); S.idleT = Math.min(S.idleT, 0.6); return null; }   // (the floor too full: no wave this time)
+    if (route && route.hits.length) { const drop = new Set(route.hits); carved = drop.size; W.shots = W.shots.filter((s, i) => !drop.has(i)); route.hits = []; }
+    const A = { kind: 'orbs', t: 0, pat, W, si: 0, tell: W.tell + (delay || 0), dur: (W.shots.length ? W.shots[W.shots.length - 1].at : 0) + 0.6, tents: [], route, lastKick: -1 };
+    S.orbLast = pat; S.orbLog.push({ pat, phase: S.phase, t: +S.ft.toFixed(2), n: W.shots.length, tries, carved, ms: typeof performance !== 'undefined' ? +(performance.now() - t0).toFixed(2) : 0, route: route ? { P0: route.P0, Q: route.Q, vp: route.vp, react: route.react, T: route.T } : null, info: W.info, over: S.acts.filter(B => !B.dead).map(B => B.kind) });
+    if (S.orbLog.length > 60) S.orbLog.shift();
+    if (!S.seen.orbs) { S.seen.orbs = true; say('CRIMSON ORBS', 'Read the lanes on the floor: they show where the orbs will fly', COL.red, 2.0); }
+    sfx('hum'); S.acts.push(A); return A; }
+  function orbSpawn(s, W) { let o = null; for (const q of ORBS) if (!q.on) { o = q; break; } if (!o) return null;
+    W.live = (W.live || 0) + 1; o.on = true; o.x = s.x; o.y = s.y; o.vx = s.vx; o.vy = s.vy; o.age = 0; o.W = W; o.src = s.src; o.z0 = s.src && s.src.z != null ? s.src.z : 1.6; o.z = o.z0; orbLive++; return o; }
+  /* the orbs' flight and their blows (the combat clock: held while the game holds) */
+  function orbTick(da) { if (!orbLive) return; const me = S.me, C = S.C, T = TUNE.orbs, rr = T.r + me.r * 0.55; let n = 0;
+    for (const o of ORBS) { if (!o.on) continue; o.age += da; o.x += o.vx * da; o.y += o.vy * da; o.z = ORB_Z + (o.z0 - ORB_Z) * Math.exp(-o.age * 7);
+      if (o.age > T.life || Math.hypot(o.x - C.x, o.y - C.y) > C.r + 1.5) { o.on = false; if (o.W) o.W.live--; continue; } n++;
+      if (!me.dead && !me.dodge && Math.hypot(me.x - o.x, me.y - o.y) < rr) { S.orbGeo++; o.on = false; if (o.W) o.W.live--; n--;
+        if (S.orbInv <= 0) { S.orbInv = T.inv; hurt(T.k, { tag: 'orb' }); }
+        S.fx.push({ kind: 'pop', x: o.x, y: o.y, z: o.z, t: 0, life: 0.35 }); shatter(o.x, o.y, 0.3, 3, { embers: 4, dust: false, up: 2.5, spd: 1.5 }); } }
+    orbLive = n; }
 
   /* ---- the debuffs ---- */
   function debuffTick(dt, da) {
@@ -404,8 +620,13 @@ const R13_AZA = (() => {
       // its trail (the Leech's body follows its head)
       const tr = p.trail, h = tr[0]; if (Math.hypot(m.x - h.x, m.y - h.y) > 0.3) { tr.unshift({ x: m.x, y: m.y }); if (tr.length > 10) tr.pop(); }
       p.cd -= da;
-      if (p.bite) { p.bite.t += da; if (!p.bite.hit && p.bite.t >= TUNE.pair.biteTell) { p.bite.hit = true; sfx('thud'); X.shake(5, 0.2); if (!me.dead && Math.hypot(me.x - p.bite.x, me.y - p.bite.y) < TUNE.pair.biteR + me.r * 0.5) hurt(p.kind === 'colossus' ? TUNE.pair.k[0] : TUNE.pair.k[1], { tag: 'pair', ground: true }); }
-        if (p.bite.t > TUNE.pair.biteTell + 0.35) { p.bite = null; p.cd = TUNE.pair.cd[i]; } }
+      // (R13 AZA polish) a bite: it rears back (anticipation), lunges onto the marked circle (motion), the basalt cracks to the circle's
+      // radius (impact), it draws back (recovery: p.lunge, its body's offset toward the bite)
+      if (p.bite) { p.bite.t += da; const bt = p.bite.t, BT = TUNE.pair.biteTell; p.lunge = bt < BT * 0.6 ? -0.25 * sstep(0, BT * 0.6, bt) : bt < BT ? lerp(-0.25, 1, sstep(BT * 0.6, BT, bt)) : 1 - sstep(BT, BT + 0.35, bt); p.lungeA = Math.atan2(p.bite.y - m.y, p.bite.x - m.x);
+        if (!p.bite.hit && bt >= BT) { p.bite.hit = true; sfx('thud'); X.shake(5, 0.2); mark('crack', { x: p.bite.x, y: p.bite.y, r: TUNE.pair.biteR, life: 1.4 }); shatter(p.bite.x, p.bite.y, TUNE.pair.biteR * 0.8, 9, { up: 4.5 }); S.fx.push({ kind: 'dustring', x: p.bite.x, y: p.bite.y, r: TUNE.pair.biteR, t: 0, life: 0.45 });
+          const ins = Math.hypot(me.x - p.bite.x, me.y - p.bite.y) < TUNE.pair.biteR + me.r * 0.5; logImp({ kind: 'pair', who: p.kind, hit: { x: p.bite.x, y: p.bite.y, r: TUNE.pair.biteR }, fx: { x: p.bite.x, y: p.bite.y, r: TUNE.pair.biteR }, inside: ins });
+          if (!me.dead && ins) hurt(p.kind === 'colossus' ? TUNE.pair.k[0] : TUNE.pair.k[1], { tag: 'pair', ground: true }); }
+        if (p.bite.t > TUNE.pair.biteTell + 0.35) { p.bite = null; p.cd = TUNE.pair.cd[i]; p.lunge = 0; } }
       else if (p.cd <= 0 && !me.dead && d < (p.bound ? 2.4 : 2.2)) { const bx = m.x + dx / d * 1.0, by = m.y + dy / d * 1.0; p.bite = { t: 0, x: bx, y: by, hit: false }; warn(p.bite, { x: bx, y: by, r: TUNE.pair.biteR, life: TUNE.pair.biteTell, max: TUNE.pair.biteTell, color: COL.red }); } }
     // while shielded it hangs back: the shield shimmers
   }
@@ -429,13 +650,18 @@ const R13_AZA = (() => {
   }
 
   /* ---- its effects' clocks ---- */
-  function fxTick(dt) { for (let i = S.fx.length - 1; i >= 0; i--) { const f = S.fx[i]; f.t += dt; if (f.t >= f.life) S.fx.splice(i, 1); } }
+  function fxTick(dt) { for (let i = S.fx.length - 1; i >= 0; i--) { const f = S.fx[i]; f.t += dt; if (f.t >= f.life) S.fx.splice(i, 1); } chipsTick(dt); marksTick(dt); }
 
   /* ---- the pose for the model: its tentacles eased to what the attacks want, the maw and body to theirs ---- */
   function poseTick(dt) {
     const P = S.pose, W = S.want, e = k => Math.min(1, dt * k);
     if (S.mode !== 'intro' && S.mode !== 'dead') P.rise = 1;
     P.open += (W.open - P.open) * e(5); P.inhale += (W.inhale - P.inhale) * e(W.inhale > P.inhale ? 4 : 6); P.blast = Math.max(W.blast, P.blast - dt * 2.5); P.glow += (W.glow - P.glow) * e(4); P.yaw += (W.yaw - P.yaw) * e(2.5);
+    // (R13 AZA polish) its weight: the maw's pull eased in and let go at once; its lean heavy and slow (when no attack leans it, a little
+    // toward the pet); the recoil a damped swing (kicked by each blast)
+    if (S.mode === 'fight' && !S.acts.length && !S.me.dead) W.lean = cl((S.me.x - S.m.x) / 9, -1, 1) * 0.4;
+    P.pull += (W.pull - P.pull) * e(W.pull > P.pull ? 6 : 11); P.lean += (W.lean - P.lean) * e(1.4);
+    { const Rc = S.rec, om = 6.5, ze = 0.3; let h = dt; while (h > 1e-4) { const q = Math.min(h, 1 / 60); Rc.v += (-om * om * Rc.x - 2 * ze * om * Rc.v) * q; Rc.x += Rc.v * q; h -= q; } Rc.x = cl(Rc.x, -1.2, 1.4); P.recoil = Rc.x * (calm() ? 0.5 : 1); }
     P.intens += (W.intens - P.intens) * e(1.5); P.shield += ((S.shieldOn ? 1 : 0) - P.shield) * e(2.5); P.shieldHit = S.shieldHit; P.flash = S.m.flash;
     for (const a of S.tent) { if (a.wantQ) { a.q = a.wantQ; a.mode = a.wantMode; } a.k = a.snap ? a.wantK : a.k + (a.wantK - a.k) * e(a.wantK > a.k ? 5 : 3); if (a.k < 0.002 && !a.wantQ) a.k = 0;
       a.open = a.wantOpen; a.glow += (a.wantGlow - a.glow) * e(5); a.bite = Math.max(a.wantBite, a.bite - dt * 3); a.wind = a.wantWind;
@@ -447,7 +673,7 @@ const R13_AZA = (() => {
   /* ================= the defeat ================= */
   function onDeath() {
     if (!S || S.mode === 'dead' || S.mode === 'over') return; const m = S.m, X = S.X, g = S.g;
-    S.mode = 'dead'; S.deadT = 0; abortActs(); S.cine = true; g.cineT = Math.max(g.cineT || 0, 0.1); g.slowT = 0; X.flash(0.8, '#FFFFFF'); g.hitStop = Math.max(g.hitStop || 0, 0.12); X.shake(lowFx() ? 8 : 18, 0.8); sfx('crash');
+    S.mode = 'dead'; S.deadT = 0; abortActs(); clearOrbs(true); S.cine = true; g.cineT = Math.max(g.cineT || 0, 0.1); g.slowT = 0; X.flash(0.8, '#FFFFFF'); g.hitStop = Math.max(g.hitStop || 0, 0.12); X.shake(lowFx() ? 8 : 18, 0.8); sfx('crash');
     // every summon goes with it (they give no credit of their own)
     for (const q of X.mons) if (!q.dead && q !== m && (q.r13spring || q.azaPair)) { try { X.killMon(q); } catch (e) { q.dead = true; } }
     S.shieldOn = false; m.hp = 0; }
@@ -467,6 +693,7 @@ const R13_AZA = (() => {
   function cleanup() {
     if (!S) return; const g = S.g, m = S.m;
     try { abortActs(); } catch (e) {}
+    try { clearFx(); } catch (e) {}
     try { if (g.mvMods) delete g.mvMods.r13heavy; } catch (e) {}
     try { if (S.cine) { S.cine = false; if (g.cineT > 0) g.cineT = 0; } } catch (e) {}
     try { const R = S.X && S.X.rift, list = R && R.objs; if (list) for (const o of S.objs) { const i = list.indexOf(o); if (i >= 0) list.splice(i, 1); } for (const o of S.objs) o.draw = null; S.objs.length = 0; } catch (e) {}
@@ -480,13 +707,92 @@ const R13_AZA = (() => {
   const PX = () => { const X = S.X, m = S.m; return { X0: X.sx(m.x), Y0: X.sy(m.y), k: X.Tz() }; };
   function drawBody(c) { const G = GL(); if (!G) return; const { X0, Y0, k } = PX(), P = poseNow();
     if (!G.draw(c, P, X0, Y0, k)) G.draw2D(c, P, X0, Y0, k); }
-  function drawAddObj(c, p) { const G = GL(), m = p.m; if (!G || (m.dead && !(p.deadT < 1))) return; const X = S.X, k = X.Tz(), X0 = X.sx(m.x), Y0 = X.sy(m.y), t = S.bt;
+  function drawAddObj(c, p) { const G = GL(), m = p.m; if (!G || (m.dead && !(p.deadT < 1))) return; const X = S.X, k = X.Tz(), t = S.bt; let X0 = X.sx(m.x), Y0 = X.sy(m.y);
     if (m.dead) p.deadT = (p.deadT || 0) + 1 / 60; const al = m.dead ? 1 - (p.deadT || 0) : Math.min(1, p.rise * 1.5);
+    if (p.lunge && !m.dead) { const L = p.lunge * (p.kind === 'colossus' ? 0.7 : 0.9) * k; X0 += Math.cos(p.lungeA) * L; Y0 += Math.sin(p.lungeA) * L * 0.72; }
     const trail = p.trail.map(q => [q.x - m.x, (q.y - m.y) / G.GY, 0]); const A = { hd: Math.atan2(Math.sin(p.hd) / G.GY, Math.cos(p.hd)), flash: m.flash, glow: S.pair && S.pair.linked ? 0.5 + 0.3 * Math.sin(t * 5) : 0.1, bite: p.bite ? cl(p.bite.t / TUNE.pair.biteTell) : 0, moving: p.moving, trail, alpha: al, lift: (1 - p.rise) * -1.5 };
     c.save(); c.globalAlpha *= 0.35 * al; c.fillStyle = '#12040C'; c.beginPath(); c.ellipse(X0, Y0 + k * 0.1, m.r * k * 1.1, m.r * k * 0.45, 0, 0, TAU); c.fill(); c.restore();
     if (!G.drawAdd(c, p.kind, A, X0, Y0, k, t)) G.drawAdd2D(c, p.kind, A, X0, Y0, k, t); }
+  /* ---- (R13 AZA polish) the impacts and the orbs drawn: the floor's share (2D, exact geometry: scars, the blast's cone, the dust
+     rings, the siphon's beat, the orbs' shadows and their firing lanes) and the air's (the GPU painter's batch: orbs, embers, dust,
+     the wind; the basalt shards in one 2D path) ---- */
+  const HZ = 0.695;   // (screen px a tile of height, x the tile size: the model's ZK)
+  let SPR = null;
+  function sprites() { if (SPR) return SPR; const mk = (n, f) => { const cv = document.createElement('canvas'); cv.width = cv.height = n; f(cv.getContext('2d'), n); return cv; };
+    SPR = { orb: mk(64, (q, n) => { const g = q.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); g.addColorStop(0, 'rgba(255,240,240,1)'); g.addColorStop(0.22, 'rgba(255,90,100,1)'); g.addColorStop(0.5, 'rgba(220,20,50,.9)'); g.addColorStop(0.75, 'rgba(150,0,30,.35)'); g.addColorStop(1, 'rgba(120,0,20,0)'); q.fillStyle = g; q.fillRect(0, 0, n, n); }),
+      dust: mk(48, (q, n) => { const g = q.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); g.addColorStop(0, 'rgba(150,130,150,.55)'); g.addColorStop(1, 'rgba(90,70,90,0)'); q.fillStyle = g; q.fillRect(0, 0, n, n); }) };
+    return SPR; }
+  function drawMarks(c) { const X = S.X, T = X.Tz(), cm = calm();
+    for (const m of MARKS) { if (!m.on) continue; const u = m.t / m.life, fade = 1 - sstep(0.45, 1, u), hot = 1 - sstep(0, 0.55, u); c.save();
+      if (m.kind === 'crack') { const x = X.sx(m.x), y = X.sy(m.y), r = m.r * T;
+        c.fillStyle = hexA('#0E060C', 0.32 * fade); c.beginPath(); c.arc(x, y, r * 0.95, 0, TAU); c.fill();
+        c.beginPath(); for (const L of m.lines) { c.moveTo(x + L[0] * r, y + L[1] * r); for (let i = 2; i < L.length; i += 2) c.lineTo(x + L[i] * r, y + L[i + 1] * r); }
+        c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = hexA('#120810', 0.85 * fade); c.lineWidth = Math.max(1.5, T * 0.09); c.stroke();
+        if (hot > 0) { c.strokeStyle = hexA('#FF6A3A', 0.85 * hot); c.lineWidth = Math.max(1, T * 0.035); c.stroke(); }
+        if (u < 0.22) { c.strokeStyle = hexA('#FFE0C8', 0.9 * (1 - u / 0.22)); c.lineWidth = Math.max(2, T * 0.12); c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); } }
+      else if (m.kind === 'gouge') { const x = X.sx(m.ox), y = X.sy(m.oy), lo = Math.min(m.a0, m.a1), hi = Math.max(m.a0, m.a1); if (hi - lo > 0.01) {
+        c.fillStyle = hexA('#140A12', 0.3 * fade); c.beginPath(); c.arc(x, y, m.r1 * T, lo, hi); c.arc(x, y, m.r0 * T, hi, lo, true); c.closePath(); c.fill();
+        c.strokeStyle = hexA('#1A0C14', 0.8 * fade); c.lineWidth = Math.max(1.2, T * 0.06); c.beginPath(); for (let i = 0; i < 5; i++) { const rr = (m.r0 + (m.r1 - m.r0) * (0.15 + i * 0.18 + 0.04 * Math.sin(m.seed + i))) * T; c.moveTo(x + Math.cos(lo) * rr, y + Math.sin(lo) * rr); c.arc(x, y, rr, lo, hi); } c.stroke();
+        if (hot > 0) { c.strokeStyle = hexA('#FF7A4A', 0.6 * hot); c.lineWidth = Math.max(1, T * 0.03); c.stroke(); } } }
+      else if (m.kind === 'scour') { const x = X.sx(m.x), y = X.sy(m.y); c.strokeStyle = hexA('#E8DDE8', 0.22 * fade); c.lineWidth = Math.max(1, T * 0.05); c.beginPath();
+        for (let i = 0; i < 14; i++) { const a = m.a + (((i * 0.618 + m.seed) % 1) * 2 - 1) * m.spread * 0.9, d0 = 1.5 + ((i * 0.37 + m.seed * 0.1) % 1) * m.len * 0.6, d1 = Math.min(m.len, d0 + 1.5 + (i % 3)); c.moveTo(x + Math.cos(a) * d0 * T, y + Math.sin(a) * d0 * T); c.lineTo(x + Math.cos(a) * d1 * T, y + Math.sin(a) * d1 * T); } c.stroke();
+        c.strokeStyle = hexA('#140A12', 0.35 * fade); c.lineWidth = Math.max(1, T * 0.07); c.stroke(); }
+      else if (m.kind === 'ring') { const x = X.sx(m.x), y = X.sy(m.y); c.strokeStyle = hexA('#FFC8B0', 0.7 * (1 - u)); c.lineWidth = Math.max(2, T * 0.14 * (1 - u)); c.beginPath(); c.arc(x, y, m.r * T, 0, TAU); c.stroke(); }
+      c.restore(); }
+    // the floor's flashes: the blast's whole cone, the dust rings running to their circle's edge, the siphon's beat drawn inward
+    for (const f of S.fx) { const u = cl(f.t / f.life);
+      if (f.kind === 'blast') { const x = X.sx(f.x), y = X.sy(f.y), r = f.len * T; c.save(); c.fillStyle = hexA('#FFD8E0', 0.58 * (1 - u) * (1 - u)); c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, f.a - f.spread, f.a + f.spread); c.closePath(); c.fill();
+        c.strokeStyle = hexA('#FFFFFF', 0.8 * (1 - u)); c.lineWidth = Math.max(2, T * 0.1); c.stroke(); c.restore(); }
+      else if (f.kind === 'dustring') { c.save(); c.strokeStyle = hexA('#D8C8D0', 0.65 * (1 - u)); c.lineWidth = Math.max(2, T * 0.22 * (1 - u * 0.6)); c.beginPath(); c.arc(X.sx(f.x), X.sy(f.y), f.r * T * (0.45 + 0.55 * eout(u)), 0, TAU); c.stroke(); c.restore(); }
+      else if (f.kind === 'sip') { c.save(); c.strokeStyle = hexA(COL.life, 0.75 * (1 - u * 0.5)); c.lineWidth = Math.max(1.5, T * 0.08); c.beginPath(); c.arc(X.sx(f.x), X.sy(f.y), f.r * T * (1 - 0.85 * eout(u)), 0, TAU); c.stroke(); c.restore(); } }
+  }
+  /* the orbs on the floor: their shadows, and each salvo's firing lanes drawn from its source before it flies (the telegraph) */
+  function drawOrbFloor(c) { const X = S.X, T = X.Tz(), t = S.bt;
+    if (orbLive) { c.save(); c.fillStyle = 'rgba(20,4,10,.32)'; c.beginPath(); for (const o of ORBS) { if (!o.on) continue; const x = X.sx(o.x), y = X.sy(o.y), r = T * 0.3 * (1 - Math.min(0.5, (o.z - ORB_Z) * 0.15)); c.moveTo(x + r, y); c.ellipse(x, y, r, r * 0.5, 0, 0, TAU); } c.fill(); c.restore(); }
+    for (const A of S.acts) { if (A.kind !== 'orbs' || A.dead) continue; const Wv = A.W, at = A.t; let n = 0;
+      c.save(); c.lineCap = 'round'; const lanes = new Path2D(), heads = new Path2D(); let amax = 0;
+      for (let i = A.si; i < Wv.shots.length && n < 64; i++) { const s = Wv.shots[i], lead = s.at < A.tell + 0.45 ? A.tell + 0.45 : 0.55, dt = s.at - at; if (dt > lead) break; n++;
+        const sp = Math.hypot(s.vx, s.vy) || 1, ux = s.vx / sp, uy = s.vy / sp, L = Math.min(4.6, sp * 1.15) * T, x0 = X.sx(s.x), y0 = X.sy(s.y), x1 = x0 + ux * L, y1 = y0 + uy * L;
+        lanes.moveTo(x0 + ux * T * 0.4, y0 + uy * T * 0.4); lanes.lineTo(x1, y1); const w = T * 0.22; heads.moveTo(x1 + ux * w * 1.6, y1 + uy * w * 1.6); heads.lineTo(x1 - uy * w, y1 + ux * w); heads.lineTo(x1 + uy * w, y1 - ux * w); heads.closePath();
+        amax = Math.max(amax, 1 - dt / lead); }
+      const al = 0.3 + 0.55 * amax * (calm() ? 1 : 0.75 + 0.25 * Math.sin(t * 16));
+      c.strokeStyle = hexA('#FF3A4A', al); c.lineWidth = Math.max(1.5, T * 0.08); c.setLineDash([T * 0.3, T * 0.2]); c.lineDashOffset = calm() ? 0 : -t * T * 2; c.stroke(lanes); c.setLineDash([]); c.fillStyle = hexA('#FF6A70', al); c.fill(heads);
+      // its sources: a ring pulsing where the orbs will come from, until the first flies
+      if (at < A.tell) for (const s0 of Wv.srcs) { const x = X.sx(s0.x), y = X.sy(s0.y), u = at / A.tell; c.strokeStyle = hexA('#FF4A5A', 0.4 + 0.5 * u); c.lineWidth = Math.max(1.5, T * 0.09); c.beginPath(); c.arc(x, y, T * (0.9 - 0.4 * u), 0, TAU); c.stroke(); }
+      c.restore(); } }
+  /* the air: the orbs, embers, motes and dust on the GPU painter (Q); the wind of the attacks */
+  function drawAirFx(Q, P) { const X = S.X, T = X.Tz(), G = GL(), t = S.bt, lf = lowFx() || heavy(), cm = calm(), zy = z => z * HZ * T;
+    for (const f of S.fx) { const u = cl(f.t / f.life);
+      if (f.kind === 'suck') { const k2 = eout(u) * 0.75, x = lerp(f.x, f.ox, k2), y = lerp(f.y, f.oy, k2), d = Math.hypot(f.ox - x, f.oy - y) || 1, x1 = x + (f.ox - x) / d * 1.1, y1 = y + (f.oy - y) / d * 1.1; Q.rbeam(X.sx(x), X.sy(y) - zy(0.6), X.sx(x1), X.sy(y1) - zy(0.6), T * 0.12, '#EADCE8', 0.55 * Math.sin(PI * u), 0, 1); }
+      else if (f.kind === 'blast') { const n = cm ? 4 : 8; for (let i = 0; i < n; i++) { const a = f.a + (i / (n - 1) * 2 - 1) * f.spread * 0.9, d0 = f.len * 0.15 + f.len * 0.6 * eout(u), d1 = Math.min(f.len, d0 + f.len * 0.35); Q.rbeam(X.sx(f.x + Math.cos(a) * d0), X.sy(f.y + Math.sin(a) * d0) - zy(0.5), X.sx(f.x + Math.cos(a) * d1), X.sy(f.y + Math.sin(a) * d1) - zy(0.5), T * 0.22, '#FFF0F4', 0.6 * (1 - u), 0, 1); } }
+      else if (f.kind === 'pop') { const x = X.sx(f.x), y = X.sy(f.y) - zy(f.z); Q.glow(x, y, T * (0.5 + 0.8 * u), '#FF3A4A', 0.6 * (1 - u)); Q.ring(x, y, T * (0.3 + 0.7 * u), '#FFC0C8', 0.7 * (1 - u), T * 0.08); }
+      else if (f.kind === 'flare' && G) { const an = G.anchors() || G.anchors(P); if (an) { const tp = an.tips[f.ti], tx = X.sx(S.m.x) + tp[0] * T, ty = X.sy(S.m.y) + (tp[1] * G.GY - tp[2] * G.ZK) * T; Q.glow(tx, ty, T * 1.1, '#FF3A4A', 0.6 * (1 - u)); Q.ebeam(tx, ty, X.sx(f.x), X.sy(f.y) - zy(1.2), T * 0.35, '#FF2A3A', 0.8, 0.6 * (1 - u), 1.3, 4); } } }
+    // the spiral's leading edge: a blade of wind along the band it hits
+    for (const A of S.acts) if (A.kind === 'spiral' && A.t >= A.tell && A.t < A.tell + TUNE.spiral.sweep) { const u = cl((A.t - A.tell) / TUNE.spiral.sweep); for (const s of A.list) { const ang = lerp(s.a0, s.a1, eout(u)); Q.rbeam(X.sx(s.ox + Math.cos(ang) * 1.2), X.sy(s.oy + Math.sin(ang) * 1.2) - zy(0.3), X.sx(s.ox + Math.cos(ang) * TUNE.spiral.L), X.sy(s.oy + Math.sin(ang) * TUNE.spiral.L) - zy(0.3), T * TUNE.spiral.w * 0.35, '#F4E8F0', 0.45, 0.3, 1); } }
+    // dust, embers and motes
+    for (const ch of CHIPS) { if (!ch.on || ch.kind === 0) continue; const u = ch.t / ch.life, x = X.sx(ch.x), y = X.sy(ch.y) - zy(ch.z);
+      if (ch.kind === 2) Q.smoke(x, y - T * 0.2, T * ch.s * (0.7 + 0.8 * u), 0.35 * (1 - u), ch.h * 10, '#6A5A68');
+      else Q.star(x, y, T * (ch.kind === 3 ? 0.3 : 0.24) * (1 - 0.4 * u), (1 - u) * 0.9, ch.kind === 3 ? '#FFD0E0' : ch.h < 0.5 ? '#FF8A3A' : '#FFC070'); }
+    // the orbs: a pulsing crimson heart in a swirl of its own light, a short trail
+    for (const o of ORBS) { if (!o.on) continue; const x = X.sx(o.x), y = X.sy(o.y) - zy(o.z), pu = 1 + 0.14 * Math.sin(t * 9 + o.seed * 7), r = T * 0.42 * pu;
+      if (!lf) { const sp = Math.hypot(o.vx, o.vy) || 1; Q.rbeam(x - o.vx / sp * T * 1.1, y - o.vy / sp * T * 1.1, x, y, r * 0.7, '#FF3A4A', 0.45, 0, 1); Q.glow(x, y, r * 2.1, '#FF1A3A', 0.35); }
+      Q.eorb(x, y, r, '#FF2A3A', 0.75, 1, o.seed, 1.2); Q.star(x, y, r * 0.55, 0.8, '#FFE8E8'); } }
+  // without the GPU painter: the same, plainly
+  function drawAir2D(c) { const X = S.X, T = X.Tz(), t = S.bt, zy = z => z * HZ * T, SP = sprites(); c.save();
+    for (const ch of CHIPS) { if (!ch.on || ch.kind === 0) continue; const u = ch.t / ch.life, x = X.sx(ch.x), y = X.sy(ch.y) - zy(ch.z);
+      if (ch.kind === 2) { const r = T * ch.s * (0.7 + 0.8 * u); c.globalAlpha = 0.6 * (1 - u); c.drawImage(SP.dust, x - r, y - r - T * 0.2, r * 2, r * 2); }
+      else { c.globalAlpha = (1 - u) * 0.9; c.fillStyle = ch.kind === 3 ? '#FFD0E0' : ch.h < 0.5 ? '#FF8A3A' : '#FFC070'; const s = Math.max(1.5, T * 0.1); c.fillRect(x - s / 2, y - s / 2, s, s); } }
+    c.globalAlpha = 1; for (const f of S.fx) if (f.kind === 'pop') { const u = cl(f.t / f.life); c.strokeStyle = hexA('#FFC0C8', 0.8 * (1 - u)); c.lineWidth = 2; c.beginPath(); c.arc(X.sx(f.x), X.sy(f.y) - zy(f.z), T * (0.3 + 0.7 * u), 0, TAU); c.stroke(); }
+    for (const A of S.acts) if (A.kind === 'spiral' && A.t >= A.tell && A.t < A.tell + TUNE.spiral.sweep) { const u = cl((A.t - A.tell) / TUNE.spiral.sweep); c.strokeStyle = 'rgba(244,232,240,.5)'; c.lineWidth = Math.max(2, T * TUNE.spiral.w * 0.3); c.beginPath(); for (const s of A.list) { const ang = lerp(s.a0, s.a1, eout(u)); c.moveTo(X.sx(s.ox + Math.cos(ang) * 1.2), X.sy(s.oy + Math.sin(ang) * 1.2)); c.lineTo(X.sx(s.ox + Math.cos(ang) * TUNE.spiral.L), X.sy(s.oy + Math.sin(ang) * TUNE.spiral.L)); } c.stroke(); }
+    for (const o of ORBS) { if (!o.on) continue; const r = T * 0.62 * (1 + 0.14 * Math.sin(t * 9 + o.seed * 7)); c.drawImage(SP.orb, X.sx(o.x) - r, X.sy(o.y) - zy(o.z) - r, r * 2, r * 2); }
+    c.restore(); }
+  // the basalt shards: dark facets tumbling, one path (a pale edge on the side the light catches)
+  function drawShards(c) { if (!chipLive) return; const X = S.X, T = X.Tz(), zy = z => z * HZ * T; const p = new Path2D(); let n = 0;
+    for (const ch of CHIPS) { if (!ch.on || ch.kind !== 0) continue; n++; const x = X.sx(ch.x), y = X.sy(ch.y) - zy(ch.z), r = T * ch.s * 1.4 * (1 - 0.5 * sstep(0.7, 1, ch.t / ch.life)), ca = Math.cos(ch.a), sa = Math.sin(ch.a);
+      p.moveTo(x + ca * r, y + sa * r); p.lineTo(x - sa * r * 0.6, y + ca * r * 0.6); p.lineTo(x - ca * r * 0.8, y - sa * r * 0.8); p.lineTo(x + sa * r * 0.5, y - ca * r * 0.5); p.closePath(); }
+    if (!n) return; c.save(); c.fillStyle = '#2A1E2C'; c.fill(p); c.strokeStyle = 'rgba(200,180,210,.45)'; c.lineWidth = 1; c.stroke(p); c.restore(); }
   // the light over everything: the boss's own (GL.light), the arena's (the breath's wave, the sweeps, the pulse, the siphon's draw, the spring's flow)
-  function drawAir(c) { const G = GL(), F = G && G.fg(); if (!F) return; const { X0, Y0, k } = PX(), P = poseNow(), X = S.X, lf = lowFx(), cm = calm(), t = S.bt;
+  function drawAir(c) { const G = GL(), F = G && G.fg(); if (!F) { drawAir2D(c); drawShards(c); return; } const { X0, Y0, k } = PX(), P = poseNow(), X = S.X, lf = lowFx(), cm = calm(), t = S.bt;
     const Q = F.begin(c, null);
     try { G.light(Q, P, X0, Y0, k, 'air');
       for (const f of S.fx) { const u = cl(f.t / f.life);
@@ -503,10 +809,13 @@ const R13_AZA = (() => {
       // the spring's flow to the maw while it drains
       if (S.spring && !S.spring.dry) { const an = G.anchors() || G.anchors(P), sx0 = X.sx(S.springP.x), sy0 = X.sy(S.springP.y); if (an) { const mx = X0 + an.maw[0] * k, my = Y0 + (an.maw[1] * G.GY - an.maw[2] * G.ZK) * k; Q.ebeam(sx0, sy0, mx, my, k * 0.6, COL.spring, 0.6, 0.45, 2.3, 3);
           if (!lf) for (let i = 0; i < 6; i++) { const u = (t * 0.8 + i / 6) % 1, w = Math.sin(u * PI * 3 + i) * k * 0.6; Q.star(lerp(sx0, mx, u) + w, lerp(sy0, my, u), k * 0.32, 0.8 * Math.sin(PI * u), '#DFFFF4'); } } }
-    } finally { F.flush(c); } }
+      drawAirFx(Q, P);
+    } finally { F.flush(c); }
+    drawShards(c); }
   /* the floor: the boss's shadows, the anchors and their chains, the link, the spring, the tooth rings of Mawfall, the pulse's rings, the siphon's circle */
   function drawGround(c) { const X = S.X, G = GL(), T = X.Tz(), t = S.bt, cm = calm(), F = G && G.fg();
     if (F && S.mode !== 'over') { const { X0, Y0, k } = PX(), Q = F.begin(c, null); try { G.light(Q, poseNow(), X0, Y0, k, 'floor'); } finally { F.flush(c); } }
+    drawMarks(c);
     // the spring: a pool of pale light in the stone (dormant until Phase IV)
     { const sx0 = X.sx(S.springP.x), sy0 = X.sy(S.springP.y), on = S.spring && !S.spring.dry ? 1 : 0.25, r = T * 1.6; c.save(); const g2 = c.createRadialGradient(sx0, sy0, 0, sx0, sy0, r); g2.addColorStop(0, hexA('#DFFFF4', 0.55 * on)); g2.addColorStop(0.6, hexA(COL.spring, 0.35 * on)); g2.addColorStop(1, hexA('#0A3A30', 0)); c.fillStyle = g2; c.beginPath(); c.arc(sx0, sy0, r, 0, TAU); c.fill();
       c.strokeStyle = hexA('#BFE8E0', 0.5); c.lineWidth = Math.max(1, T * 0.06); c.beginPath(); c.arc(sx0, sy0, r * 0.9, 0, TAU); c.stroke(); c.restore(); }
@@ -545,6 +854,7 @@ const R13_AZA = (() => {
       if (A.kind === 'siphon' && A.t < A.tell + TUNE.siphon.dur) { const x = X.sx(A.x), y = X.sy(A.y), r = A.r * T, on = A.t >= A.tell; c.save(); c.fillStyle = hexA(COL.plum, on ? 0.2 : 0.1 + 0.1 * (A.t / A.tell)); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
         c.strokeStyle = hexA(COL.life, 0.85); c.lineWidth = Math.max(2, T * 0.1); c.setLineDash([T * 0.22, T * 0.14]); c.lineDashOffset = cm ? 0 : -t * T; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); c.setLineDash([]);
         if (on) { const u = (A.t - A.tell) / TUNE.siphon.dur; c.strokeStyle = hexA(COL.life, 0.9); c.lineWidth = Math.max(2, T * 0.14); c.beginPath(); c.arc(x, y, r * 0.35, -PI / 2, -PI / 2 + TAU * (1 - u)); c.stroke(); } c.restore(); } }
+    drawOrbFloor(c);
   }
 
   /* ---- the bars (in the HUD's place, 20b: m.ownBar): its 300 in one stacked bar, the phase pips, the pair's, the spring, the debuffs ---- */
@@ -602,6 +912,14 @@ const R13_AZA = (() => {
     killSpring(n) { if (!S || !S.spring) return 0; let k = 0; for (const q of S.spring.list) if (!q.dead && (n == null || k < n)) { try { S.X.killMon(q); } catch (e) { q.dead = true; } k++; } return k; },
     debuff(id) { if (!S) return; const D = DEB_BY[id]; if (D && !deb(id)) { while (S.deb.length >= TUNE.debMax) S.deb.shift(); S.deb.push({ id, left: TUNE.debDur, max: TUNE.debDur }); } },
     pose: () => (S ? poseNow() : null),
+    // (R13 AZA polish) the orb waves and the impacts, for tests/_r13-aza-polish.js
+    orbs(pat, over) { if (!S || S.mode !== 'fight') return null; abortActs(); clearOrbs(false); const o = over ? start(over, null) : null; const A = startOrbs(pat || null, o ? 0.35 : 0); return A ? { pat: A.pat, n: A.W.shots.length } : null; },
+    orbInfo() { if (!S) return null; const A = S.acts.find(a => a.kind === 'orbs' && !a.dead); return { live: orbLive, geo: S.orbGeo, hold: +S.orbHold.toFixed(2), since: S.orbSince, last: S.orbLast, log: S.orbLog,
+      act: A ? { t: A.t, pat: A.pat, si: A.si, n: A.W.shots.length, dur: A.dur, tell: A.tell, route: A.route && { P0: A.route.P0, Q: A.route.Q, vp: A.route.vp, react: A.route.react, T: A.route.T } } : null }; },
+    // where the route of the wave in flight has the pet now (null: no wave)
+    routePos() { if (!S) return null; const A = S.acts.find(a => a.kind === 'orbs' && !a.dead); if (!A || !A.route) return null; const R = A.route, t = A.t, u = R.T > 0 ? cl((t - R.react) / R.T) : 1; return [lerp(R.P0.x, R.Q.x, u), lerp(R.P0.y, R.Q.y, u)]; },
+    imp: () => (S ? S.impLog : []), fxCount: () => ({ chips: CHIPS.filter(c => c.on).length, marks: MARKS.filter(m => m.on).length, orbs: ORBS.filter(o => o.on).length }),
+    orbSince(n) { if (S) { S.orbSince = n; S.orbHold = 0; } },
   };
   const api = { begin, stop, active, checkpoint, preload, TUNE, DEB, test, get S() { return S; } };
   if (typeof window !== 'undefined') window.R13_AZA = api;

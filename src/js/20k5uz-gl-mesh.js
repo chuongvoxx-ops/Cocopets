@@ -1474,15 +1474,18 @@ void main() {
       if (sk == 0) { vec2 q = L.xy * 0.95 + vec2(L.z * 0.8, -L.z * 0.5) + sd; vec2 wq = q + vec2(vn(q * 0.8 + 3.0), vn(q * 0.8 + 9.0)) * 1.6;
         float vm = smoothstep(0.38, 0.7, vn(q * 0.45 + 5.0)), vein = (1.0 - smoothstep(0.0, 0.045, abs(vn(wq * 1.3) - 0.5))) * vm, fine = uLow > 0.5 ? 0.0 : (1.0 - smoothstep(0.0, 0.03, abs(vn(wq * 3.4 + 7.0) - 0.5))) * 0.5 * smoothstep(0.3, 0.6, vn(q * 1.1 + 2.0));
         float fib = 0.5 + 0.5 * sin(dot(L, vec3(2.3, 1.1, 3.7)) * 4.0 + w1 * 5.0), mot = vn(q * 0.4 + 11.0), cr = 1.0 - clamp(ao, 0.0, 1.0), low = smoothstep(0.1, -0.6, hm);
-        a = mix(vec3(0.21, 0.018, 0.06), vec3(0.36, 0.032, 0.085), mot); a = mix(a, vec3(0.2, 0.045, 0.19), smoothstep(0.55, 0.85, w1) * 0.65); a = mix(a, vec3(0.16, 0.04, 0.2), low * 0.6);
-        a = mix(a, vec3(0.62, 0.13, 0.3), eg * eg * 0.55); a = mix(a, vec3(0.06, 0.018, 0.09), cr * 0.85);
-        a *= 0.88 + 0.2 * fib; a = mix(a, vec3(0.13, 0.025, 0.17), vein * 0.75 + fine * 0.4);
-        rg = 0.3 + 0.14 * w2; cc = 0.75; thru = vec3(0.8, 0.06, 0.14) * 0.11; cvv = fine * 0.25 + cr * 0.35 + vein * 0.12; occ = 1.0 - cr * 0.75;
+        // (R13 AZA polish) wine-red flesh bruised plum and violet (the concept's), its bulbs' crests flushed magenta and wet, deep
+        // bruise-violet creases between them; the muscle's fibre only a whisper (no grain)
+        float brz = smoothstep(0.45, 0.8, w1), pore = smoothstep(0.62, 0.7, vn(L.xy * 9.0 + L.z * 7.0 + sd * 2.0)) * (1.0 - eg);
+        a = mix(vec3(0.2, 0.022, 0.09), vec3(0.36, 0.04, 0.14), mot); a = mix(a, vec3(0.19, 0.05, 0.24), brz * 0.75); a = mix(a, vec3(0.16, 0.04, 0.2), low * 0.6);
+        a = mix(a, vec3(0.66, 0.15, 0.38), eg * eg * 0.65); a = mix(a, vec3(0.05, 0.012, 0.085), cr * 0.9);
+        a *= 0.95 + 0.07 * fib; a *= 1.0 - pore * 0.3; a = mix(a, vec3(0.13, 0.025, 0.17), vein * 0.75 + fine * 0.4);
+        rg = 0.26 + 0.14 * w2 - eg * 0.08; cc = 0.85 + eg * 0.4; thru = vec3(0.85, 0.06, 0.16) * (0.11 + 0.1 * eg); cvv = fine * 0.25 + cr * 0.4 + vein * 0.12 + pore * 0.2; occ = 1.0 - cr * 0.8;
         emi += MAGC * vein * (0.02 + 0.35 * gl) * (0.6 + 0.4 * sin(tt * 2.0 + q.x * 3.0)) * (0.6 + 0.8 * clamp(uKind - 1.0, 0.0, 1.0)); }
       if (sk == 1) { float vent = smoothstep(0.2, 0.04, min(eg, 1.0 - eg)), al = clamp(ao, 0.0, 1.0), ring = pow(abs(sin(al * 3.14159 * 11.0)), 10.0), suck = vent * smoothstep(0.55, 0.85, vn(vec2(al * 70.0, eg * 40.0) + sd));
         float mot = vn(vec2(al * 14.0 + sd, eg * 5.0)), str = vn(vec2(al * 50.0, eg * 24.0 + sd)), spot = smoothstep(0.6, 0.78, vn(vec2(al * 26.0, eg * 11.0) + sd)) * (1.0 - vent), dors = smoothstep(0.25, 0.5, min(eg, 1.0 - eg));
-        a = mix(vec3(0.14, 0.02, 0.09), vec3(0.25, 0.028, 0.1), mot); a = mix(a, vec3(0.11, 0.025, 0.13), dors * smoothstep(0.4, 0.8, w1) * 0.6); a = mix(a, vec3(0.5, 0.1, 0.26), vent * 0.8); a *= 0.92 + 0.12 * str;
-        a = mix(a, vec3(0.78, 0.36, 0.5), suck * 0.45); a = mix(a, vec3(0.07, 0.015, 0.08), spot * 0.5 + ring * 0.28); a = mix(a, vec3(0.42, 0.06, 0.2), smoothstep(0.7, 1.0, al) * 0.35);
+        a = mix(vec3(0.13, 0.02, 0.1), vec3(0.25, 0.03, 0.13), mot); a = mix(a, vec3(0.11, 0.025, 0.13), dors * smoothstep(0.4, 0.8, w1) * 0.6); a = mix(a, vec3(0.5, 0.1, 0.26), vent * 0.8); a *= 0.92 + 0.12 * str;
+        a = mix(a, vec3(0.78, 0.36, 0.5), suck * 0.45); a = mix(a, vec3(0.07, 0.015, 0.08), spot * 0.4 + ring * 0.1); a = mix(a, vec3(0.42, 0.06, 0.2), smoothstep(0.7, 1.0, al) * 0.35);
         rg = 0.3 - vent * 0.06; cc = 0.7; thru = vec3(0.7, 0.1, 0.26) * 0.1; cvv = ring * 0.25 + (1.0 - str) * 0.08 + spot * 0.2;
         if (uKind > 0.0) { float gq = (al - (1.0 - uKind)) / 0.07; emi += vec3(1.0, 0.55, 0.75) * exp(-gq * gq) * 0.8; }
         emi += RED * gl * 0.2 * smoothstep(0.75, 1.0, al); }
@@ -1516,6 +1519,10 @@ void main() {
     col += envC * pow(1.0 - ndv0, 4.0) * cc * 0.4 * occ;
     col += thru * (0.3 + 0.7 * max(0.0, -ndl0)) * uAmb * (0.5 + 0.5 * frs0);
     col += smoothstep(0.45, 0.9, 1.0 - ndv0) * max(0.0, dot(n, uLR) + 0.3) * uRim * 0.3 * (0.4 + 0.6 * occ);
+    // (R13 AZA polish) the orange aurora behind Whiskling Cliff: a warm rim over his crown and shoulders from above and behind; the red
+    // glow of the arena's cracks bounced up under him
+    col += smoothstep(0.5, 0.95, 1.0 - ndv0) * max(0.0, dot(n, normalize(vec3(-0.15, -0.65, 0.75)))) * vec3(1.0, 0.46, 0.16) * 0.32 * (0.5 + 0.5 * occ) * (1.0 - dead);
+    col += a * vec3(0.9, 0.12, 0.1) * 0.35 * smoothstep(0.0, -0.8, hm) * occ;
     col *= 1.0 - min(0.7, cvv * 0.6);
     if (dead > 0.0) { float lum = dot(col, vec3(0.3, 0.55, 0.15)); col = mix(col, vec3(lum) * vec3(0.7, 0.62, 0.72), dead * 0.7); }
     col += emi * (1.0 - dead * 0.9) + vec3(1.0, 0.92, 0.95) * clamp(uGlow2, 0.0, 1.0) * (0.25 + 0.45 * frs0);

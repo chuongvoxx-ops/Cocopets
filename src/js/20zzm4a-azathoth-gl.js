@@ -19,6 +19,10 @@
    teeth), 1742 light (.0 the maw's core: a turning spiral of embers round a void; .1 a tentacle mouth's throat, lit by its charge;
    .2 a bead of stolen life, a gland's glow), 1743 the shield (a translucent bruise-violet membrane, veined, fresnel-lit).
    Lit by the cliff town's dusk (the Fear brood's warm key, 20zzm2) with a strong magenta rim from the sea behind it.
+   (R13 AZA polish, docs/RIFT13-BRIEF-3.md §5) a crown of swollen bulbs, a wider maw with longer fangs, thicker tentacles and larger
+   mouths; he is never still: a slow uneven drift with visible weight (rolling into it, sagging as he sinks), the fight's lean, the maw's
+   pull back before it fires and the recoil after (P.lean, P.pull, P.recoil), each tentacle trailing the body by its own lag
+   (TENT[i].lag), each mouth breathing, gaping and twisting on its own (mouthFlex).
    Without WebGL, on a software rasteriser (unless window.__AZA_GL = 1, tests), with window.__AZA_GL = 0, or after three failures in
    20 s: a plain 2D picture of the same rig (draw2D). The camera is the dungeon's (orthographic, the floor squashed by GY). */
 const R13_AZA_GL = (() => {
@@ -51,25 +55,43 @@ const R13_AZA_GL = (() => {
 
   /* ================= the body's measures (tiles; model frame: x east, y south unforeshortened, z up, origin the boss's ground point) ================= */
   // (its radii in the maw's own frame: forward along the maw's axis, across (east), up)
-  const BODY = { c: [0, -1.3, 5.5], rf: 2.95, ru: 3.65, rv: 3.25, rx: 3.65, psi0: 0.98 };
+  const BODY = { c: [0, -1.3, 5.5], rf: 2.95, ru: 3.65, rv: 3.25, rx: 3.65, psi0: 1.08 };
   const AX0 = vnrm([0, 0.9, 0.3]);   // the maw faces the viewer, a little down toward the cliff
   /* the lobes: bulging masses of flesh over the body, in the maw's frame (a direction, an amplitude, a width, a phase for their swelling) */
+  /* (R13 AZA polish) the concept's silhouette: a crown of swollen bulbs heaped over the top and the shoulders (the art's lumpy
+     plum-red mass, like a cluster of grapes), larger and closer together above (V up), fewer and flatter underneath; a few great
+     shoulder masses either side of the maw so the outline is broken, never a smooth egg */
   const LOBES = (() => { const out = []; let sd = 4111; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
     for (let i = 0; i < 40; i++) { const z = R() * 2 - 1, a = R() * TAU, s = Math.sqrt(1 - z * z), d = [z, s * Math.cos(a), s * Math.sin(a)]; if (d[0] > 0.6) { i--; continue; }   // (none over the maw)
       out.push({ d, a: 0.1 + R() * 0.17, w: 0.045 + R() * 0.075, ph: R() * TAU, g: i % 2 }); }
+    // the crown: bulbs over the upper half (d[2] up), behind the maw's rim
+    for (let i = 0; i < 58; i++) { const up = 0.05 + R() * 0.95, a = (R() - 0.5) * PI * 1.9, s = Math.sqrt(1 - up * up), d = vnrm([Math.cos(a) * s * 0.9 - 0.15, Math.sin(a) * s, up]); if (d[0] > 0.5) { i--; continue; }
+      out.push({ d, a: 0.08 + R() * 0.11 * (0.5 + 0.5 * up), w: 0.026 + R() * 0.03, ph: R() * TAU, g: (i + 1) % 2, cap: true }); }
+    // the shoulders: two great masses either side, just behind the rim
+    for (const sx of [-1, 1]) for (let j = 0; j < 3; j++) out.push({ d: vnrm([0.15 - j * 0.25, sx * (0.92 - j * 0.1), 0.25 + j * 0.2]), a: 0.09 - j * 0.015, w: 0.07, ph: j * 2 + (sx > 0 ? 1 : 0), g: j % 2, cap: true });
     return out; })();
   /* the tentacles: where each grows from (ψ from the maw's axis, ω round it from east toward up), its length, its thickness, where it
      rests (model), the way its mouth looks at rest (out to its side and toward the viewer) */
+  /* (R13 AZA polish) thicker, heavier tentacles (the art's), each with its own lag behind the body's sway (lag, s): the near ones
+     follow within half a second, the long crown ones a second behind, so they trail at different speeds */
   const TENT = [
-    { psi: 1.15, om: 2.5, L: 9.0, r0: 0.95, rest: [-5.6, 0.9, 10.6], look: [0.35, 0.8, 0.45], curl: 1 },     // 0 upper left (raised, its head curling back in)
-    { psi: 1.22, om: 0.62, L: 9.0, r0: 0.92, rest: [7.0, -0.2, 9.4], look: [0.55, 0.7, 0.3], curl: -1 },      // 1 upper right (reaching out)
-    { psi: 1.42, om: 3.28, L: 9.4, r0: 1.0, rest: [-8.8, 2.8, 5.4], look: [-0.25, 0.85, 0.35], curl: -1 },    // 2 middle left (held out)
-    { psi: 1.4, om: -0.12, L: 9.4, r0: 1.02, rest: [8.2, 1.6, 6.6], look: [-0.2, 0.85, 0.4], curl: 1 },       // 3 middle right (its head turned back in)
-    { psi: 1.58, om: 4.0, L: 9.6, r0: 1.0, rest: [-6.6, 4.8, 2.6], look: [0.3, 0.85, 0.3], curl: 1 },         // 4 lower left (low over the cliff)
-    { psi: 1.52, om: -0.95, L: 9.6, r0: 1.0, rest: [7.4, 4.0, 3.2], look: [0.45, 0.85, -0.1], curl: -1 },     // 5 lower right
-    { psi: 2.3, om: 2.0, L: 7.2, r0: 0.74, rest: [-3.0, -4.6, 12.6], look: [-0.5, 0.5, 0.6], curl: -1 },      // 6 a crown tentacle behind, left
-    { psi: 2.4, om: 1.15, L: 7.0, r0: 0.7, rest: [4.0, -3.8, 11.6], look: [0.6, 0.45, 0.6], curl: 1 },        // 7 behind, right
+    { psi: 1.23, om: 2.5, L: 9.0, r0: 1.12, rest: [-5.6, 0.9, 10.6], look: [0.35, 0.8, 0.45], curl: 1, lag: 0.55 },     // 0 upper left (raised, its head curling back in)
+    { psi: 1.30, om: 0.62, L: 9.0, r0: 1.1, rest: [7.0, -0.2, 9.4], look: [0.55, 0.7, 0.3], curl: -1, lag: 0.7 },      // 1 upper right (reaching out)
+    { psi: 1.50, om: 3.28, L: 9.4, r0: 1.2, rest: [-8.8, 2.8, 5.4], look: [-0.25, 0.85, 0.35], curl: -1, lag: 0.42 },   // 2 middle left (held out)
+    { psi: 1.48, om: -0.12, L: 9.4, r0: 1.22, rest: [8.2, 1.6, 6.6], look: [-0.2, 0.85, 0.4], curl: 1, lag: 0.5 },      // 3 middle right (its head turned back in)
+    { psi: 1.66, om: 4.0, L: 9.6, r0: 1.2, rest: [-6.6, 4.8, 2.6], look: [0.3, 0.85, 0.3], curl: 1, lag: 0.34 },        // 4 lower left (low over the cliff)
+    { psi: 1.60, om: -0.95, L: 9.6, r0: 1.2, rest: [7.4, 4.0, 3.2], look: [0.45, 0.85, -0.1], curl: -1, lag: 0.38 },    // 5 lower right
+    { psi: 2.38, om: 2.0, L: 7.2, r0: 0.9, rest: [-3.0, -4.6, 12.6], look: [-0.5, 0.5, 0.6], curl: -1, lag: 1.05 },      // 6 a crown tentacle behind, left
+    { psi: 2.48, om: 1.15, L: 7.0, r0: 0.86, rest: [4.0, -3.8, 11.6], look: [0.6, 0.45, 0.6], curl: 1, lag: 0.92 },      // 7 behind, right
   ];
+  /* (R13 AZA polish) the body's slow, uneven drift (tiles, model frame): incommensurate swells, so it never repeats on a beat; its
+     velocity gives the weight shift (it rolls into the way it drifts, sags as it sinks) */
+  function drift(t, ca, o) { o = o || [0, 0, 0];
+    o[0] = (0.42 * Math.sin(t * 0.37) + 0.17 * Math.sin(t * 0.91 + 1.3) + 0.06 * Math.sin(t * 2.1 + 0.4)) * ca;
+    o[1] = (0.16 * Math.sin(t * 0.29 + 0.7) + 0.07 * Math.sin(t * 0.77 + 2.0)) * ca;
+    o[2] = (0.26 * Math.sin(t * 0.9) + 0.11 * Math.sin(t * 1.53 + 2.0) + 0.05 * Math.sin(t * 3.1 + 1.0)) * ca; return o; }
+  function driftV(t, ca) { return [(0.42 * 0.37 * Math.cos(t * 0.37) + 0.17 * 0.91 * Math.cos(t * 0.91 + 1.3) + 0.06 * 2.1 * Math.cos(t * 2.1 + 0.4)) * ca,
+    (0.16 * 0.29 * Math.cos(t * 0.29 + 0.7) + 0.07 * 0.77 * Math.cos(t * 0.77 + 2.0)) * ca, (0.26 * 0.9 * Math.cos(t * 0.9) + 0.11 * 1.53 * Math.cos(t * 1.53 + 2.0) + 0.05 * 3.1 * Math.cos(t * 3.1 + 1.0)) * ca]; }
   const NT = TENT.length;
 
   /* ================= meshes ================= */
@@ -117,7 +139,11 @@ const R13_AZA_GL = (() => {
     for (let j = 0; j <= nu; j++) for (let i = 0; i <= nv; i++) { const u = j / nu, v = i / nv, k = j * (nv + 1) + i, psi = lerp(BODY.psi0, PI - 0.025, u), om = v * TAU, sp = Math.sin(psi);
       const l = [Math.cos(psi), sp * Math.cos(om), sp * Math.sin(om)], re = 1 / Math.sqrt((l[0] / BODY.rf) ** 2 + (l[1] / BODY.ru) ** 2 + (l[2] / BODY.rv) ** 2);
       L3[k * 3] = l[0] * re; L3[k * 3 + 1] = l[1] * re; L3[k * 3 + 2] = l[2] * re;
-      let s = 0, ss0 = 0, sc0 = 0, ss1 = 0, sc1 = 0; for (const Lb of LOBES) { const kk = 1 - (l[0] * Lb.d[0] + l[1] * Lb.d[1] + l[2] * Lb.d[2]); if (kk > Lb.w * 5) continue; const e = Lb.a * Math.exp(-kk / Lb.w); s += e; if (Lb.g) { ss1 += e * Math.cos(Lb.ph); sc1 += e * Math.sin(Lb.ph); } else { ss0 += e * Math.cos(Lb.ph); sc0 += e * Math.sin(Lb.ph); } }
+      let s = 0, ss0 = 0, sc0 = 0, ss1 = 0, sc1 = 0, cm = 0, cb = null; for (const Lb of LOBES) { const kk = 1 - (l[0] * Lb.d[0] + l[1] * Lb.d[1] + l[2] * Lb.d[2]);
+        // (R13 AZA polish) a crown bulb: a rounded cap, the highest one wins (the creases fall where two meet: grapes, not a dome)
+        if (Lb.cap) { const x = kk / Lb.w; if (x < 1) { const e = Lb.a * Math.pow(1 - x, 0.55); if (e > cm) { cm = e; cb = Lb; } } continue; }
+        if (kk > Lb.w * 5) continue; const e = Lb.a * Math.exp(-kk / Lb.w); s += e; if (Lb.g) { ss1 += e * Math.cos(Lb.ph); sc1 += e * Math.sin(Lb.ph); } else { ss0 += e * Math.cos(Lb.ph); sc0 += e * Math.sin(Lb.ph); } }
+      if (cb) { s += cm; if (cb.g) { ss1 += cm * Math.cos(cb.ph); sc1 += cm * Math.sin(cb.ph); } else { ss0 += cm * Math.cos(cb.ph); sc0 += cm * Math.sin(cb.ph); } }
       const dp = psi - BODY.psi0, wl = sstep(0.0, 0.3, dp);
       // the folds: rings of muscle round the maw (a sphincter), creases radiating from it, a few deep furrows over the mass
       const ring = 0.05 * Math.sin(dp * 23) * (1 - sstep(0.15, 0.75, dp)) * sstep(0.0, 0.12, dp);
@@ -125,10 +151,15 @@ const R13_AZA_GL = (() => {
       const fur = -0.07 * Math.exp(-Math.pow(Math.sin(om * 2.5 + psi * 3.1 + 1.3) * 2.6, 2)) * sstep(0.6, 1.0, dp);
       D0[k] = wl * (s + ring + rad + fur); Ds[k * 2] = wl * ss0; Dc[k * 2] = wl * sc0; Ds[k * 2 + 1] = wl * ss1; Dc[k * 2 + 1] = wl * sc1;
       ao[k] = cl(0.55 + s * 2.6 + (rad + fur) * 4 + ring * 3 + 0.3 * sstep(0.12, 0.0, dp)); cr[k] = cl(s * 3.2); }
+    // (R13 AZA polish) the creases between the bulbs: where the surface is hollow against its neighbours (its Laplacian) it is
+    // shadowed and bruised; a bulb's crest is where it stands proud of them
+    const W = nv + 1; for (let j = 1; j < nu; j++) for (let i = 0; i <= nv; i++) { const k = j * W + i, i0 = i > 0 ? i - 1 : nv - 1, i1 = i < nv ? i + 1 : 1;
+      const lap = (D0[(j - 1) * W + i] + D0[(j + 1) * W + i] + D0[j * W + i0] + D0[j * W + i1]) * 0.25 - D0[k];
+      ao[k] = cl(Math.min(ao[k] + 0.25, 1) - Math.max(0, lap) * 9); cr[k] = cl(Math.max(0, -lap) * 14 + cr[k] * 0.35); }
     return { nu, nv, L3, D0, Ds, Dc, ao, cr }; }
   function buildMeshes() {
     const DQ = lowFx() ? 0.62 : 1, q = n => Math.max(3, Math.round(n * DQ)), nb = () => GLM.builder(DQ), out = {};
-    const NV = q(84), NB = q(40);
+    const NV = q(92), NB = q(46);
     /* ---- the living surfaces (rewritten every frame) ---- */
     BODYV = bodyStatic(NB, NV);
     out.body = grid(NB, NV, (u, v) => [M_FLESH, 0, 1]);
@@ -138,9 +169,9 @@ const R13_AZA_GL = (() => {
     for (let i = 0; i < NT; i++) out['t' + i] = grid(q(34), q(16), (u, v) => [M_HIDE, v, u]);
     /* ---- the rings of fangs round the maw (each a mesh at unit ring radius facing +x; placed per frame at the ring's radius): the
        outer ring's great fangs lean out of the lips toward the viewer and hook in; the rings within, smaller, hook down the throat ---- */
-    const RINGS = [{ n: 12, L: 0.5, w: 0.085, h: 0.07, fw: 0.95, hook: 0.5, m: M_FANG }, { n: 15, L: 0.44, w: 0.07, h: 0.058, fw: 0.55, hook: 0.6, m: M_FANG },
+    const RINGS = [{ n: 12, L: 0.62, w: 0.1, h: 0.08, fw: 0.95, hook: 0.5, m: M_FANG }, { n: 15, L: 0.5, w: 0.075, h: 0.062, fw: 0.55, hook: 0.6, m: M_FANG },
       { n: 17, L: 0.42, w: 0.07, h: 0.056, fw: 0.3, hook: 0.7, m: M_FANG }, { n: 15, L: 0.42, w: 0.075, h: 0.06, fw: 0.15, hook: 0.8, m: M_TOOTH }, { n: 11, L: 0.45, w: 0.085, h: 0.07, fw: 0.05, hook: 0.85, m: M_TOOTH }];
-    RINGS.forEach((R, k) => { const B = nb(); for (let i = 0; i < R.n; i++) { const a = (i + (k % 2) * 0.5) / R.n * TAU, up = Math.sin(a), sz = (0.75 + 0.45 * hh(i, k + 3)) * (k === 0 ? 1 + 0.35 * Math.max(0, up) : 1);   // (the upper fangs the longest, as the art)
+    RINGS.forEach((R, k) => { const B = nb(); for (let i = 0; i < R.n; i++) { const a = (i + (k % 2) * 0.5) / R.n * TAU, up = Math.sin(a), sz = (0.75 + 0.45 * hh(i, k + 3)) * (k === 0 ? 1 + 0.6 * Math.max(0, up) - 0.15 * Math.max(0, -up) : 1);   // (the upper fangs the longest, as the art)
         fang(B, a, R.L * sz, R.w * (0.85 + 0.3 * hh(i, k + 7)), R.h, R.fw + (hh(i, k) - 0.5) * 0.3, R.hook + (hh(k, i) - 0.5) * 0.3, R.m, q); }
       out['ring' + k] = B.done(); });
     /* ---- the core at the bottom of the throat: a lens facing +x, a turning spiral of embers round the void (1742.0) ---- */
@@ -154,8 +185,8 @@ const R13_AZA_GL = (() => {
       B.surf((u, v) => { const [x, r] = pr(prI, u), s = sc(v, 1 - u * 0.8); return [x + xo(v, 1 - u), Math.cos(v * TAU) * r * s, Math.sin(v * TAU) * r * s]; }, q(9), q(30), () => M_GUM, { e: u => 1 - u, a: () => 0.8, flip: true });
       B.surf((u, v) => { const [x, r] = pr(prT, u); return [x, Math.cos(v * TAU) * r, Math.sin(v * TAU) * r]; }, q(4), q(30), () => M_MTHR, { e: u => u, a: () => 1, flip: true });
       out.mouth = B.done(); }
-    { const B = nb(); for (let i = 0; i < 12; i++) { const a = (i + 0.25) / 12 * TAU, sz = 0.8 + 0.45 * hh(i, 41); fang(B, a, 0.24 * sz, 0.05, 0.042, 0.7, 0.5, M_FANG, q, 0.41, q(5), q(6)); }
-      for (let i = 0; i < 10; i++) { const a = (i + 0.7) / 10 * TAU; B.push([1, 0, 0], [0, 1, 0], [0, 0, 1], [-0.1, 0, 0]); fang(B, a, 0.16, 0.036, 0.03, 0.3, 0.7, M_TOOTH, q, 0.33, q(4), q(5)); B.pop(); }
+    { const B = nb(); for (let i = 0; i < 12; i++) { const a = (i + 0.25) / 12 * TAU, sz = 0.8 + 0.45 * hh(i, 41) + (i % 3 === 0 ? 0.35 : 0); fang(B, a, 0.31 * sz, 0.058, 0.048, 0.78, 0.5, M_FANG, q, 0.41, q(5), q(6)); }
+      for (let i = 0; i < 10; i++) { const a = (i + 0.7) / 10 * TAU; B.push([1, 0, 0], [0, 1, 0], [0, 0, 1], [-0.1, 0, 0]); fang(B, a, 0.2, 0.04, 0.034, 0.3, 0.7, M_TOOTH, q, 0.33, q(4), q(5)); B.pop(); }
       out.mteeth = B.done(); }
     /* ---- the shield (phase II): a membrane round the body (unit sphere, 1743) ---- */
     { const B = nb(); B.ell([0, 0, 0], [1, 1, 1], M_SHIELD, { seg: q(40), rings: q(24) }); out.shield = B.done(); }
@@ -186,35 +217,52 @@ const R13_AZA_GL = (() => {
      intens (the contractions 1 calm .. 2 Eternal Chaos), flash, tent: [ { k (0 rest .. 1 its act), q [x, y, z] its target (model), mode
      'strike' | 'sweep' | 'hover' | 'wind', open, glow, gulp (0..1 a bulge of stolen life running home, -1 none), bite } ] } */
   const SP_N = 35;   // (rings along a tentacle)
+  /* (R13 AZA polish) the whole body moves with weight: a slow uneven drift (drift), rolling into the way it drifts and pitching as it
+     rises and sinks; the fight's lean (P.lean, -1 west .. 1 east: it shifts its mass over the side it strikes), the maw's pull back
+     before it fires (P.pull 0..1: the mass draws back and up, the lips purse) and its recoil after (P.recoil, a damped swing: thrown
+     back, the axis tipped up), the blast's lunge (P.blast) */
+  const DR = [0, 0, 0];
   function rig(P) {
-    const t = P.t || 0, rise = P.rise == null ? 1 : P.rise, dead = P.dead || 0, it = P.intens || 1, ca = calm() ? 0.5 : 1, hov = Math.sin(t * 0.9) * 0.22 * ca;
-    const C = [BODY.c[0], BODY.c[1], BODY.c[2] + hov - (1 - rise) * 11 - dead * dead * 10 + (P.blast || 0) * 0.15];
-    const sway = 0.05 * Math.sin(t * 0.43) * ca, yw = P.yaw || 0, A0 = [AX0[0] * Math.cos(yw) - AX0[1] * Math.sin(yw), AX0[0] * Math.sin(yw) + AX0[1] * Math.cos(yw), AX0[2]], A = vnrm(vadd(A0, [Math.sin(t * 0.31) * 0.05 * ca + sway, 0, -(P.inhale || 0) * 0.05 - dead * 0.5]));
+    const t = P.t || 0, rise = P.rise == null ? 1 : P.rise, dead = P.dead || 0, it = P.intens || 1, ca = calm() ? 0.5 : 1, live = 1 - dead;
+    const pull = cl(P.pull || 0) * live, rec = (P.recoil || 0) * live, lean = cl(P.lean || 0, -1, 1) * live, bl = P.blast || 0, k5 = 1 + 0.35 * cl(it - 1);
+    const d = drift(t, ca * k5, DR), v = driftV(t, ca * k5);
+    const C = [BODY.c[0] + d[0] * live + lean * 0.75, BODY.c[1] + d[1] * live, BODY.c[2] + d[2] * live - (1 - rise) * 11 - dead * dead * 10 + bl * 0.15 + pull * 0.35 - Math.abs(lean) * 0.12];
+    const yw = P.yaw || 0, A0 = [AX0[0] * Math.cos(yw) - AX0[1] * Math.sin(yw), AX0[0] * Math.sin(yw) + AX0[1] * Math.cos(yw), AX0[2]];
+    const A = vnrm(vadd(A0, [Math.sin(t * 0.31) * 0.05 * ca + 0.05 * Math.sin(t * 0.43) * ca + v[0] * 0.12 + lean * 0.08, 0, -(P.inhale || 0) * 0.05 - dead * 0.5 + pull * 0.16 + rec * 0.2 - v[2] * 0.25 - bl * 0.05]));
+    // back along the maw's axis as it draws breath, forward in the blast, thrown back by the recoil
+    const back = -pull * 0.85 + bl * 0.4 - rec * 0.7; C[0] += A[0] * back; C[1] += A[1] * back; C[2] += A[2] * back;
     setAxis(A);
-    const open = (P.open == null ? 1 : P.open) * (1 - dead * 0.45), br = 1 + 0.022 * Math.sin(t * 1.25) * ca * it - (P.inhale || 0) * 0.035 + (P.blast || 0) * 0.05;
-    return { t, C, A, open, br, it, ca, rise, dead, P, ax: AX, au: AU, av: AV }; }
+    // its roll: into its drift and its lean (the frame turned about the maw's axis)
+    const roll = (-v[0] * 0.42 - lean * 0.14) * live; if (Math.abs(roll) > 1e-4) { const Rr = rotAxis(AX, roll); AU = mv(Rr, AU); AV = mv(Rr, AV); }
+    const open = (P.open == null ? 1 : P.open) * (1 - dead * 0.45) * (1 - pull * 0.28), br = 1 + 0.022 * Math.sin(t * 1.25) * ca * it - (P.inhale || 0) * 0.035 + bl * 0.05 - pull * 0.03 + rec * 0.02;
+    // its sag: squashed a little as it sinks (velocity down), stretched as it rises; heavier in the recoil
+    const sq = cl(-v[2] * 0.12 * live + rec * 0.03, -0.05, 0.06);
+    return { t, C, A, open, br, it, ca, rise, dead, P, ax: AX, au: AU, av: AV, sq, d: [d[0], d[1], d[2]], k5, lean, pull, rec }; }
+  // the sag about the body's centre (world z squashed by sq, the girth eased out to keep its volume)
+  function sqz(R, o) { const s = R.sq; if (!s) return o; const C = R.C; o[0] = C[0] + (o[0] - C[0]) * (1 + s * 0.5); o[1] = C[1] + (o[1] - C[1]) * (1 + s * 0.5); o[2] = C[2] + (o[2] - C[2]) * (1 - s); return o; }
+  const sqzM = (R, M) => (R.sq ? M3([M.x[0] * (1 + R.sq * 0.5), M.x[1] * (1 + R.sq * 0.5), M.x[2] * (1 - R.sq)], [M.y[0] * (1 + R.sq * 0.5), M.y[1] * (1 + R.sq * 0.5), M.y[2] * (1 - R.sq)], [M.z[0] * (1 + R.sq * 0.5), M.z[1] * (1 + R.sq * 0.5), M.z[2] * (1 - R.sq)]) : M);
   /* the body: the static shape in the maw's frame (BODYV) swelling and contracting: the lobes in two groups, waves running out from the maw */
   function bodySet(R, M) { const B = BODYV, n = B.nu, nv = B.nv, t = R.t, it = R.it * R.ca, amp = 0.32 * it, s0 = Math.sin(t * 0.9), c0 = Math.cos(t * 0.9), s1 = Math.sin(t * 1.37 + 1), c1 = Math.cos(t * 1.37 + 1), C = R.C;
     const w1 = 0.028 * it, w2 = 0.013 * it, f1 = t * 1.7, f2 = t * 2.9;
     gridSet(M, (u, v, o, j, i) => { const k = j * (nv + 1) + i, psi = lerp(BODY.psi0, PI - 0.025, u), om = v * TAU;
       const wave = (w1 * Math.sin(f1 - psi * 4.2) + w2 * Math.sin(f2 - psi * 7 + om * 2)) * sstep(0, 0.15, u);
       const r = R.br * (1 + B.D0[k] + amp * (s0 * B.Ds[k * 2] + c0 * B.Dc[k * 2] + s1 * B.Ds[k * 2 + 1] + c1 * B.Dc[k * 2 + 1]) + wave), l0 = B.L3[k * 3] * r, l1 = B.L3[k * 3 + 1] * r, l2 = B.L3[k * 3 + 2] * r;
-      o[0] = C[0] + AX[0] * l0 + AU[0] * l1 + AV[0] * l2; o[1] = C[1] + AX[1] * l0 + AU[1] * l1 + AV[1] * l2; o[2] = C[2] + AX[2] * l0 + AU[2] * l1 + AV[2] * l2; },
+      o[0] = C[0] + AX[0] * l0 + AU[0] * l1 + AV[0] * l2; o[1] = C[1] + AX[1] * l0 + AU[1] * l1 + AV[1] * l2; o[2] = C[2] + AX[2] * l0 + AU[2] * l1 + AV[2] * l2; sqz(R, o); },
       (u, v, x, y, z) => [x - C[0], y - C[1], z - C[2]]); }
   /* the rim of the maw at ω (where the body's surface ends), as (ρ off the axis, a along it) about the body's centre */
   function rimAt(R, v) { const key = Math.round(v * 4096), c = R.rimC || (R.rimC = {}); let r = c[key]; if (r) return r; const psi = BODY.psi0, rr = rLoc(psi, v * TAU) * R.br; return (c[key] = [rr * Math.sin(psi), rr * Math.cos(psi)]); }
   /* the lips: rolled over and in from the rim; u 0 the rim .. 1 their inner edge; open widens their inner edge; they quiver while it inhales */
   const LIPQ = [0, 0, 0];
-  function lipPt(R, u, v, o) { const om = v * TAU, [rho, a] = rimAt(R, v), lr = (0.46 + 0.06 * Math.sin(om * 5 + 1) + 0.04 * Math.sin(om * 11) + 0.06 * Math.pow(Math.abs(Math.sin(om * 17 + u * 2)), 3) * Math.sin(PI * u) - 0.03 * Math.pow(Math.abs(Math.sin(om * 29)), 8)) * (1.12 - 0.22 * R.open) * (1 + (R.P.inhale || 0) * 0.07 * Math.sin(R.t * 31 + om * 7) * R.ca);
+  function lipPt(R, u, v, o, raw) { const om = v * TAU, [rho, a] = rimAt(R, v), lr = (0.46 + 0.06 * Math.sin(om * 5 + 1) + 0.04 * Math.sin(om * 11) + 0.06 * Math.pow(Math.abs(Math.sin(om * 17 + u * 2)), 3) * Math.sin(PI * u) - 0.03 * Math.pow(Math.abs(Math.sin(om * 29)), 8)) * (1.12 - 0.22 * R.open) * (1 + (R.P.inhale || 0) * 0.07 * Math.sin(R.t * 31 + om * 7) * R.ca);
     const th = lerp(-0.35, PI + 0.6, u), rc = rho - lr * Math.cos(-0.35), ac = a - lr * Math.sin(-0.35) * 1.15, rr = rc + lr * Math.cos(th), aa = ac + lr * Math.sin(th) * 1.15;
-    const e = [AU[0] * Math.cos(om) + AV[0] * Math.sin(om), AU[1] * Math.cos(om) + AV[1] * Math.sin(om), AU[2] * Math.cos(om) + AV[2] * Math.sin(om)]; o[0] = R.C[0] + AX[0] * aa + e[0] * rr; o[1] = R.C[1] + AX[1] * aa + e[1] * rr; o[2] = R.C[2] + AX[2] * aa + e[2] * rr; }
-  function lipIn(R, v) { const key = Math.round(v * 4096), c = R.lipC || (R.lipC = {}); let r = c[key]; if (r) return r; lipPt(R, 1, v, LIPQ); const p = vsub(LIPQ, R.C), a = vdot(p, AX), rho = vlen(vsub(p, vmul(AX, a))); return (c[key] = [rho, a]); }
+    const e = [AU[0] * Math.cos(om) + AV[0] * Math.sin(om), AU[1] * Math.cos(om) + AV[1] * Math.sin(om), AU[2] * Math.cos(om) + AV[2] * Math.sin(om)]; o[0] = R.C[0] + AX[0] * aa + e[0] * rr; o[1] = R.C[1] + AX[1] * aa + e[1] * rr; o[2] = R.C[2] + AX[2] * aa + e[2] * rr; if (!raw) sqz(R, o); }
+  function lipIn(R, v) { const key = Math.round(v * 4096), c = R.lipC || (R.lipC = {}); let r = c[key]; if (r) return r; lipPt(R, 1, v, LIPQ, true); const p = vsub(LIPQ, R.C), a = vdot(p, AX), rho = vlen(vsub(p, vmul(AX, a))); return (c[key] = [rho, a]); }
   /* the throat: a funnel of spiral ridges turning like a vortex, down to the core; u 0 the lips .. 1 the core */
   const DEPTH = 3.1;
   function throatPt(R, u, v, o) { const [ri, ai] = lipIn(R, v), t = R.t, spin = t * (0.3 + 0.6 * (R.P.inhale || 0)) * R.ca, om = v * TAU + Math.pow(u, 1.3) * 2.2 + spin * u;
     const rid = 1 + (0.1 * Math.sin(om * 7 - u * 12) + 0.05 * Math.sin(om * 13 + u * 7)) * Math.sin(PI * Math.min(1, u * 1.1));
     const rho = ri * (0.24 + 0.76 * Math.pow(1 - u, 1.15)) * rid * (0.92 + 0.08 * R.open), aa = ai - DEPTH * Math.pow(u, 0.85), e = [AU[0] * Math.cos(om) + AV[0] * Math.sin(om), AU[1] * Math.cos(om) + AV[1] * Math.sin(om), AU[2] * Math.cos(om) + AV[2] * Math.sin(om)];
-    o[0] = R.C[0] + AX[0] * aa + e[0] * rho; o[1] = R.C[1] + AX[1] * aa + e[1] * rho; o[2] = R.C[2] + AX[2] * aa + e[2] * rho; }
+    o[0] = R.C[0] + AX[0] * aa + e[0] * rho; o[1] = R.C[1] + AX[1] * aa + e[1] * rho; o[2] = R.C[2] + AX[2] * aa + e[2] * rho; sqz(R, o); }
   // the throat's radius and depth at u (its mean over ω), for the rings of fangs
   function throatAt(R, u) { const [ri, ai] = lipIn(R, 0.25), [ri2] = lipIn(R, 0.75), r0 = (ri + ri2) / 2; return [r0 * (0.24 + 0.76 * Math.pow(1 - u, 1.15)) * (0.92 + 0.08 * R.open), ai - DEPTH * Math.pow(u, 0.85)]; }
 
@@ -224,8 +272,11 @@ const R13_AZA_GL = (() => {
   function spine(R, i) { const D = TENT[i], St = (R.P.tent && R.P.tent[i]) || {}, t = R.t, ca = R.ca, it = R.it;
     const d = dirOf(D.psi, D.om), rr = rLoc(D.psi, D.om) * R.br * 0.9, root = vadd(R.C, vmul(d, rr)), unf = R.rise, limp = R.dead;
     // rest: out and round in an S, its mouth turned toward the viewer, swaying; while rising, coiled against the body; dying, hanging limp
-    const ph = t * (0.5 + 0.06 * i) + i * 1.7, amp = ca * (0.7 + 0.5 * (it - 1)), sw = [Math.sin(ph) * 0.8 * amp, Math.cos(ph * 0.8) * 0.5 * amp, Math.sin(ph * 1.3) * 0.7 * amp];
-    let tip = vadd(D.rest, sw); tip[2] += R.C[2] - BODY.c[2];
+    const ph = t * (0.5 + 0.06 * i) + i * 1.7, amp = ca * (0.7 + 0.5 * (it - 1)) * (R.P.still ? 0 : 1), sw = [Math.sin(ph) * 0.8 * amp, Math.cos(ph * 0.8) * 0.5 * amp, Math.sin(ph * 1.3) * 0.7 * amp];
+    // (R13 AZA polish) the tip trails the body: its own drift taken D.lag seconds ago, a third of the fight's quick shifts (lean, pull,
+    // recoil), all of the rise and the fall; the root goes with the body at once, so each tentacle bends as the mass moves
+    const live = 1 - limp, dl = drift(t - D.lag, ca * (R.k5 || 1)), bz = -(1 - R.rise) * 11 - R.dead * R.dead * 10;
+    let tip = vadd(D.rest, sw); for (let q = 0; q < 3; q++) { const tr = R.C[q] - BODY.c[q] - R.d[q] * live - (q === 2 ? bz : 0); tip[q] += dl[q] * live + tr * 0.32 + (q === 2 ? bz : 0); }
     let look = vnrm(D.look); tip = vlerp(vadd(root, vmul(d, 1.8)), tip, unf); look = vnrm(vlerp(d, look, unf));
     if (limp > 0) { tip = vlerp(tip, [D.rest[0] * 0.75, D.rest[1] * 0.4, R.C[2] - 6], limp); look = vnrm(vlerp(look, [0, 0, -1], limp)); }
     let p1 = vadd(root, vadd(vmul(d, D.L * 0.34), [0, 0, 0.6])), p2 = vsub(tip, vmul(look, D.L * 0.3));
@@ -249,11 +300,15 @@ const R13_AZA_GL = (() => {
     // the radius: thick at the root, tapering, swelling into the neck under the head; a gulp of stolen life swelling as it runs home
     const g = St.gulp == null ? -1 : St.gulp, rad = []; for (let n = 0; n < SP_N; n++) { const u = n / (SP_N - 1); let r = D.r0 * (1 - 0.6 * Math.pow(u, 0.8)) * (1 + 0.16 * sstep(0.78, 1, u)) * (1 - 0.05 * Math.pow(Math.abs(Math.sin(u * PI * 11)), 10)) * (1 + 0.12 * sstep(0.08, 0, u)) * (1 + 0.04 * Math.sin(u * 23 + i));
       if (g >= 0) r *= 1 + 0.45 * Math.exp(-Math.pow((u - (1 - g)) / 0.06, 2)); r *= 1 + (St.wind || 0) * 0.07 * Math.sin(t * 20 + u * 9); rad.push(r * (1 - limp * 0.15)); }
-    const mScale = rad[SP_N - 1] / 0.3 * 1.12 * (1 + 0.1 * (St.glow || 0));
+    const mScale = rad[SP_N - 1] / 0.3 * 1.18 * (1 + 0.1 * (St.glow || 0));
     return { pts, T, N: Nn, B: Bn, rad, root, tip: pts[SP_N - 1], mScale, D, St }; }
   function tentPt(S, u, v, o) { const f = u * (SP_N - 1), n = Math.min(SP_N - 2, Math.floor(f)), w = f - n, a = v * TAU, r = lerp(S.rad[n], S.rad[n + 1], w), p = vlerp(S.pts[n], S.pts[n + 1], w), N = S.N[n], B = S.B[n], fl = 1 - 0.14 * Math.pow(Math.max(0, Math.cos(a)), 2);   // (its underside (toward N, the ground) a little flattened)
     o[0] = p[0] + (N[0] * Math.cos(a) * fl + B[0] * Math.sin(a)) * r; o[1] = p[1] + (N[1] * Math.cos(a) * fl + B[1] * Math.sin(a)) * r; o[2] = p[2] + (N[2] * Math.cos(a) * fl + B[2] * Math.sin(a)) * r; }
 
+  /* (R13 AZA polish) a tentacle mouth's own life (no two alike, none on a shared beat): its breathing (open), a quick gape now and
+     then (snap), its lips flexed unevenly (asym), its head turned about its neck (twist) */
+  function mouthFlex(R, i) { const t = R.t, ca = R.ca, f1 = Math.sin(t * (0.83 + 0.11 * i) + i * 2.1), f2 = Math.sin(t * (1.9 + 0.17 * i) + i * 0.7), sn = Math.pow(Math.max(0, Math.sin(t * (0.47 + 0.071 * i) + i * 1.3)), 16) * ca;
+    return { open: 0.58 + (0.22 * f1 + 0.08 * f2) * ca + 0.55 * sn, snap: sn, f2, asym: 0.13 * Math.sin(t * (1.3 + 0.1 * i) + i) * ca, twist: 0.35 * Math.sin(t * (0.5 + 0.06 * i) + i * 1.9) * ca }; }
   /* ================= the frame's items ================= */
   const BX = { R: null };
   function items(P) {
@@ -269,19 +324,22 @@ const R13_AZA_GL = (() => {
     I('throat', ME.throat, Rid, [0, 0, 0], { glow: (0.45 + 1.5 * (P.inhale || 0) + 0.8 * g0 + 1.2 * (P.blast || 0) + 0.4 * ph5) * (1 - dead), outline: false, wear: 0.6 });
     // the core, the rings of fangs (turning against each other, a vortex)
     const FR = M3(AX, AU, AV), spin = R.t * 0.16 * R.ca * (1 + (P.inhale || 0) * 3), [cR0, cA] = throatAt(R, 1);
-    I('core', ME.core, colsK(FR, cR0 * 1.6, cR0 * 1.6, cR0 * 1.6), vadd(R.C, vmul(AX, cA + 0.06)), { glow: (0.7 + 1.4 * (P.inhale || 0) + g0 + 1.5 * (P.blast || 0) + 0.5 * ph5) * (1 - dead * 0.9), outline: false, kind: R.it, wear: 0.2 });
+    I('core', ME.core, sqzM(R, colsK(FR, cR0 * 1.6, cR0 * 1.6, cR0 * 1.6)), sqz(R, vadd(R.C, vmul(AX, cA + 0.06))), { glow: (0.7 + 1.4 * (P.inhale || 0) + g0 + 1.5 * (P.blast || 0) + 0.5 * ph5) * (1 - dead * 0.9), outline: false, kind: R.it, wear: 0.2 });
     const RD = [0.03, 0.2, 0.4, 0.6, 0.8], chomp = 1 + (P.blast || 0) * 0.1 - (P.inhale || 0) * 0.05;
     for (let k = 0; k < 5; k++) { const [rr, aa] = throatAt(R, RD[k]), rot = rotAxis(AX, (k % 2 ? -1 : 1) * spin * (1 + k * 0.35) + k * 0.3 + (k ? 0 : Math.sin(R.t * 0.5) * 0.04));
       const Rk = mm(rot, colsK(FR, rr, rr * chomp, rr * chomp));
-      I('ring' + k, ME['ring' + k], Rk, vadd(R.C, vmul(AX, aa + (k === 0 ? 0.12 : 0))), { wear: 0.13 * k + 0.1, glow: (P.inhale || 0) * 0.3, fx: dead }); }
+      I('ring' + k, ME['ring' + k], sqzM(R, Rk), sqz(R, vadd(R.C, vmul(AX, aa + (k === 0 ? 0.12 : 0)))), { wear: 0.13 * k + 0.1, glow: (P.inhale || 0) * 0.3, fx: dead }); }
     occ.push([R.C, 2.7]);
     // the tentacles and their heads
     const sp = []; for (let i = 0; i < NT; i++) { const S = spine(R, i); sp.push(S); gridSet(ME['t' + i], (u, v, o) => tentPt(S, u, v, o), (u, v, x, y, z) => { const n = Math.round(u * (SP_N - 1)), p = S.pts[n]; return [x - p[0], y - p[1], z - p[2]]; });
-      const St = S.St, gl = (St.glow || 0) * (1 - dead), mo = St.open == null ? 0.6 + 0.3 * Math.sin(R.t * (1.1 + i * 0.13) + i) * R.ca : St.open, bite = St.bite || 0;
+      const St = S.St, gl = (St.glow || 0) * (1 - dead), F = mouthFlex(R, i), mo = St.open == null ? F.open : St.open + 0.06 * F.f2, bite = St.bite || 0;
       I('t' + i, ME['t' + i], Rid, [0, 0, 0], { glow: gl * 0.6, kind: St.gulp == null ? -1 : St.gulp, wear: 0.11 * i + 0.05 });
-      const n1 = SP_N - 1, X = S.T[n1], Fm = M3(X, S.N[n1], S.B[n1]), s = S.mScale, op = cl(0.55 + 0.55 * mo - 0.5 * bite, 0.38, 1.35), tipP = vsub(S.tip, vmul(X, 0.04 * s));
-      I('m' + i, ME.mouth, colsK(Fm, s, s * op, s * op), tipP, { glow: 0.3 + gl * 1.6, wear: 0.07 * i + 0.3 });
-      I('mt' + i, ME.mteeth, mm(colsK(Fm, s, s * op, s * op), rotAxis([1, 0, 0], R.t * 0.3 * (i % 2 ? 1 : -1) * R.ca)), vadd(tipP, vmul(X, 0.8 * s)), { wear: 0.05 * i + 0.4, glow: gl * 0.3 });
+      // (R13 AZA polish) each mouth its own: breathing on its own beat, its lips flexing unevenly (its two spans apart), a quick gape
+      // now and then, the head turning about its neck, thrust a little forward as it gapes
+      const n1 = SP_N - 1, X = S.T[n1], Fm = mm(M3(X, S.N[n1], S.B[n1]), rotAxis([1, 0, 0], F.twist)), s = S.mScale, op = cl(0.55 + 0.55 * mo - 0.5 * bite, 0.38, 1.45), tipP = vsub(S.tip, vmul(X, (0.04 - 0.14 * F.snap) * s));
+      const opN = op * (1 + F.asym), opB = op * (1 - F.asym);
+      I('m' + i, ME.mouth, colsK(Fm, s, s * opN, s * opB), tipP, { glow: 0.3 + gl * 1.6 + 0.25 * F.snap, wear: 0.07 * i + 0.3 });
+      I('mt' + i, ME.mteeth, mm(colsK(Fm, s, s * opN, s * opB), rotAxis([1, 0, 0], R.t * 0.3 * (i % 2 ? 1 : -1) * R.ca)), vadd(tipP, vmul(X, 0.8 * s)), { wear: 0.05 * i + 0.4, glow: gl * 0.3 });
       if (i < 6) occ.push([S.pts[Math.round(SP_N * 0.3)], S.D.r0 * 0.85]); }
     // stolen life: beads of light inside the tentacles running home
     for (let i = 0; i < NT; i++) { const S = sp[i], g = S.St.gulp; if (!(g >= 0)) continue; const n = Math.round((1 - g) * (SP_N - 1)), p = S.pts[n], r = S.rad[n] * 0.62;
@@ -305,18 +363,20 @@ const R13_AZA_GL = (() => {
     b = [x0, y0, z0, x1, y1, z1]; MB.set(M, b); return b; }
   function pass(c, V, list, occ, o) {
     const k = V.k, PX = [1, 0, 0], PY = [0, GY, -ZK], PD = CW; let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+    // (R13 AZA polish: the studio's turned views) the whole model and its light turned about the vertical through o.pivot by o.rotZ
+    const rz = o.rotZ || 0, zc = Math.cos(rz), zs = Math.sin(rz), pv = o.pivot || BODY.c, RZd = v => (rz ? [v[0] * zc - v[1] * zs, v[0] * zs + v[1] * zc, v[2]] : v), RZ = v => (rz ? vadd(RZd(vsub(v, [pv[0], pv[1], 0])), [pv[0], pv[1], 0]) : v);
     for (const it of list) { if (!(it.al > 0.004)) continue; const M = it.mesh, live = !!M.gu, b = live ? M.bb : meshBox(M);
-      for (let q = 0; q < 8; q++) { const lc = [q & 1 ? b[3] : b[0], q & 2 ? b[4] : b[1], q & 4 ? b[5] : b[2]], w = live ? lc : vadd(it.o, mv(it.R, lc)), s = V.toS(w);
+      for (let q = 0; q < 8; q++) { const lc = [q & 1 ? b[3] : b[0], q & 2 ? b[4] : b[1], q & 4 ? b[5] : b[2]], w = RZ(live ? lc : vadd(it.o, mv(it.R, lc))), s = V.toS(w);
         if (s[0] < bx0) bx0 = s[0]; if (s[0] > bx1) bx1 = s[0]; if (s[1] < by0) by0 = s[1]; if (s[1] > by1) by1 = s[1]; } }
     if (!(bx1 > bx0)) return false; bx0 -= 3; by0 -= 3; bx1 += 3; by1 += 3;
     const m0 = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !win('__AZA_GLHQ'), dev = (m0 ? Math.max(0.25, Math.hypot(m0.a, m0.b)) : 1) * (soft ? 0.5 : 1) * (o.res || 1);
     let W = Math.ceil((bx1 - bx0) * dev), H = Math.ceil((by1 - by0) * dev); const cap = o.cap || 1700, scl = Math.min(1, cap / Math.max(W, H)); W = Math.max(2, Math.ceil(W * scl)); H = Math.max(2, Math.ceil(H * scl));
     const bw = bx1 - bx0, bh = by1 - by0, LT = o.light || LIGHT;
-    const S = { px: PX, py: PY, pd: PD, cl: [2 * k / bw, 2 * (V.X0 - bx0) / bw - 1, -2 * k / bh, 1 - 2 * (V.Y0 - by0) / bh], v: PD, lk: LT.lk, ls: LT.ls, lr: LT.lr, up: UPW, low: lowFx(), rim: LT.rim, amb: LT.key, t: (o.t || 0) % 600,
+    const S = { px: PX, py: PY, pd: PD, cl: [2 * k / bw, 2 * (V.X0 - bx0) / bw - 1, -2 * k / bh, 1 - 2 * (V.Y0 - by0) / bh], v: PD, lk: RZd(LT.lk), ls: RZd(LT.ls), lr: RZd(LT.lr), up: UPW, low: lowFx(), rim: LT.rim, amb: LT.key, t: (o.t || 0) % 600,
       outline: o.outline === 0 ? 0 : Math.max(1, 1.05 * (W / bw)), outlineCol: OUTC, keep: 1 };
-    if (occ && occ.length && !lowFx()) { let n2 = 0; for (const [p, r] of occ) { if (n2 >= 12) break; OCC[n2 * 4] = p[0]; OCC[n2 * 4 + 1] = p[1]; OCC[n2 * 4 + 2] = p[2]; OCC[n2 * 4 + 3] = r; n2++; } S.occ = OCC; S.nocc = n2; }
+    if (occ && occ.length && !lowFx()) { let n2 = 0; for (const [p0, r] of occ) { if (n2 >= 12) break; const p = RZ(p0); OCC[n2 * 4] = p[0]; OCC[n2 * 4 + 1] = p[1]; OCC[n2 * 4 + 2] = p[2]; OCC[n2 * 4 + 3] = r; n2++; } S.occ = OCC; S.nocc = n2; }
     let n = 0; const items2 = GLJ; items2.length = 0;
-    for (const it of list) { const al = it.al == null ? 1 : it.al; if (!(al > 0.004)) continue; const Rw = it.R, Tt = it.o, s2 = it.s || 1;
+    for (const it of list) { const al = it.al == null ? 1 : it.al; if (!(al > 0.004)) continue; const Rw = rz ? M3(RZd(it.R.x), RZd(it.R.y), RZd(it.R.z)) : it.R, Tt = RZ(it.o), s2 = it.s || 1;
       const g = GLI[n] || (GLI[n] = { R0: new Float32Array(3), R1: new Float32Array(3), R2: new Float32Array(3), T: new Float32Array(3) }); n++;
       g.mesh = it.mesh; for (let i = 0; i < 3; i++) { g.R0[i] = Rw.x[i] * s2; g.R1[i] = Rw.y[i] * s2; g.R2[i] = Rw.z[i] * s2; g.T[i] = Tt[i]; }
       g.alpha = al; g.glow = it.glow || 0; g.glow2 = it.glow2 || 0; g.spill = it.spill || 0; g.kind = it.kind || 0; g.wear = it.wear == null ? 0.5 : it.wear; g.fx = it.fx || 0; g.outline = it.outline; g.d = vdot(Tt, PD) + (it.mesh.gu ? (it.mesh.bb[1] + it.mesh.bb[4]) * 0.5 * PD[1] + (it.mesh.bb[2] + it.mesh.bb[5]) * 0.5 * PD[2] : 0); items2.push(g); }
@@ -326,8 +386,8 @@ const R13_AZA_GL = (() => {
     INFO.ms = INFO.ms * 0.9 + (nowMs() - t0) * 0.1; INFO.n++; INFO.box = [W, H]; INFO.items = items2.length; return true; }
   /* the boss at screen (X0, Y0) (its ground point), k px a tile, for the pose P: true if drawn on the GPU */
   let LAST = null;
-  function draw(c, P, X0, Y0, k) { if (!on()) return false; let ok = false;
-    try { const F = items(P), V = view(X0, Y0, k); LAST = { F, V }; ok = pass(c, V, F.list, F.occ, { t: P.t, res: lowFx() ? 0.72 : 1, cap: lowFx() ? 1200 : 1700 }); }
+  function draw(c, P, X0, Y0, k, o2) { if (!on()) return false; let ok = false;
+    try { const F = items(P), V = view(X0, Y0, k); LAST = { F, V }; ok = pass(c, V, F.list, F.occ, Object.assign({ t: P.t, res: lowFx() ? 0.72 : 1, cap: lowFx() ? 1200 : 1700 }, o2 || null)); }
     catch (e) { glFail(); if (typeof console !== 'undefined') console.warn('Azathoth: draw', e); ok = false; }
     return ok; }
   /* the rig without drawing (the fight's anchors, the 2D picture, a frame the GPU is not drawing) */
@@ -409,9 +469,12 @@ const R13_AZA_GL = (() => {
     try { draw(c, { t: 1 }, 8, 8, 0.5); } catch (e) { /* (the 2D picture) */ } cv.width = cv.height = 1; }]; }
   function release() { LAST = null; BX.R = null; BX.sp = null; if (MESH && typeof GLM !== 'undefined' && GLM.free) for (const k in MESH) { try { GLM.free(MESH[k]); } catch (e) {} } }
   /* tests: the model alone at screen (x, y) (its ground point), k px a tile, for a pose */
-  function studio(c, x, y, k, P, o) { o = o || {}; const ok = draw(c, Object.assign({ t: 2 }, P), x, y, k); if (!ok && o.fallback !== false) draw2D(c, Object.assign({ t: 2 }, P), x, y, k); return ok; }
+  function studio(c, x, y, k, P, o) { o = o || {}; const ok = draw(c, Object.assign({ t: 2 }, P), x, y, k, o.rotZ ? { rotZ: o.rotZ } : null); if (!ok && o.fallback !== false) draw2D(c, Object.assign({ t: 2 }, P), x, y, k); return ok; }
+  /* (R13 AZA polish, tests) the motion at a pose: the body's centre, its roll (its east axis's tilt), each mouth's opening and the
+     ground-relative tips (model), the maw */
+  function probe(P) { const Q = pose(P), R = Q.R; return { C: R.C.slice(), roll: Math.asin(cl(AU[2], -1, 1)), pull: R.pull, rec: R.rec, sq: R.sq, mouths: Q.sp.map((S2, i) => { const F = mouthFlex(R, i); return { open: S2.St.open == null ? F.open : S2.St.open, snap: F.snap, twist: F.twist }; }), tips: Q.sp.map(S2 => S2.tip.slice()), roots: Q.sp.map(S2 => S2.root.slice()) }; }
   const info = () => Object.assign({ gpu: on(), meshMs: Math.round(MESH_MS), tris: MESH ? Object.values(MESH).reduce((s, M) => s + (M.ntri || 0), 0) : 0 }, INFO);
-  return { on, fg, draw, draw2D, drawAdd, drawAdd2D, light, pose, anchors, preload, release, studio, info, view, BODY, TENT, GY, ZK, PAL };
+  return { on, fg, draw, draw2D, drawAdd, drawAdd2D, light, pose, anchors, probe, preload, release, studio, info, view, BODY, TENT, GY, ZK, PAL };
 })();
 /* the loading screen of the Fear stage warms its meshes and its program (chained onto R'lyeh's Rf.preload, as the Fear brood's) */
 try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.rlyeh; if (Rf && !Rf.__r13aza) { Rf.__r13aza = 1; const p0 = Rf.preload; Rf.preload = function (Pp) { let a = null; if (typeof p0 === 'function') { try { a = p0.apply(this, arguments); } catch (e) { a = null; } }
