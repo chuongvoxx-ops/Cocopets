@@ -131,6 +131,12 @@ def build_web(dist):
         os.makedirs(os.path.join(dist, 'armour'), exist_ok=True)
         for n in os.listdir(asrc):
             shutil.copy(os.path.join(asrc, n), os.path.join(dist, 'armour', n))
+    # (v593 HG) the headgear atlas, beside the page (headgear/headgear-atlas.webp and its PNG fallback: 03b3 HG_ATLAS)
+    hsrc = os.path.join(os.path.dirname(HERE), 'assets', 'headgear')
+    if os.path.isdir(hsrc):
+        os.makedirs(os.path.join(dist, 'headgear'), exist_ok=True)
+        for n in os.listdir(hsrc):
+            shutil.copy(os.path.join(hsrc, n), os.path.join(dist, 'headgear', n))
     open(os.path.join(dist, '.nojekyll'), 'w').close()
 
 if __name__ == '__main__':

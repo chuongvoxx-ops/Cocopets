@@ -31,7 +31,9 @@ const html = process.argv[2] || 'test.html', tag = process.argv[3] || 'after', B
     if (AR) { AR.enable(); const ast = st.arms.find(a => a.d === 'armour_astraea'); AR.equip(pp, ast.u); }
     if (self.HEADGEAR) { const s = P.sanitize(JSON.parse(JSON.stringify(P.serialize()))); for (const k of Object.keys(st)) delete st[k]; Object.assign(st, s); }   // (loaded as a save would be: the Opal becomes the Opal Tiara)
   });
-  await page.waitForTimeout(800);
+  await page.evaluate(() => { try { window.__pp.closeSheet(); } catch (e) {} }); await page.waitForTimeout(3500); await shot('room');
+  await page.evaluate(() => { const P = window.__pp; if (P.team && P.team.openTeam) P.team.openTeam(); }); await page.waitForTimeout(3000); await shot('team');
+  await page.evaluate(() => window.__pp.closeSheet()); await page.waitForTimeout(500);
   // 1. the team's row of slots
   const row = await page.evaluate(() => { const P = window.__pp, st = P.st; const pp = st.others.find(p => p.name === 'Petalpip'); const h = P.acc.accRowHTML(pp, {}); const d = document.createElement('div'); d.innerHTML = h; return [...d.querySelectorAll('.aslot small')].map(e => e.textContent); });
   console.log('slot row', row.join(' · '));
@@ -134,6 +136,12 @@ const html = process.argv[2] || 'test.html', tag = process.argv[3] || 'after', B
     console.log('perf', JSON.stringify(perf));
     check(perf.tex[1] === perf.tex[0] && perf.tex[0] <= 2, 'one headgear texture, not re-made after 60 swaps / previews', perf.tex);
     }
+    // moving, jumping, dodging, attacking: the piece stays on the head (crops round the pet)
+    const crop = async n => { const r = await page.evaluate(() => { const D = window.__pp.arc.game._dbg, cv = document.getElementById('arcCanvas'), rc = cv.getBoundingClientRect(); return { x: rc.left + rc.width / 2 - 110, y: rc.top + rc.height / 2 - 170, w: 220, h: 240 }; }); await page.screenshot({ path: `${L.ROOT}/shots/headgear-ui-${tag}-act-${n}.png`, clip: { x: Math.max(0, r.x), y: Math.max(0, r.y), width: r.w, height: r.h } }); };
+    await page.keyboard.down('ArrowRight'); await page.waitForTimeout(500); await crop('run'); await page.keyboard.up('ArrowRight');
+    await page.keyboard.press(' '); await page.waitForTimeout(220); await crop('jump'); await page.waitForTimeout(900);
+    await page.keyboard.press('Shift'); await page.waitForTimeout(120); await crop('dodge'); await page.waitForTimeout(800);
+    await page.keyboard.down('f'); await page.waitForTimeout(350); await crop('attack'); await page.keyboard.up('f'); await page.waitForTimeout(600);
     await page.keyboard.press('w'); await page.waitForTimeout(1600); await shot('fight-switched');
     const sw2 = await page.evaluate(() => { const P = window.__pp, D = P.arc.game._dbg, H = self.HEADGEAR, m = D.party ? D.party[typeof D.cur === 'function' ? D.cur() : D.cur] : null, p = m ? m.p : null; const it = H && p && p.acc && p.acc.necklace ? P.st.accs.find(a => a.u === p.acc.necklace) : null; return { who: p ? p.name : null, hg: H && p ? (H.ofForm(P.formOf(p)) || {}).id || null : null, want: it ? H.designId(it) : null, draws: P.PetGL && P.PetGL.hgStats ? P.PetGL.hgStats.draws : null }; });
     console.log('after switch', JSON.stringify(sw2));
