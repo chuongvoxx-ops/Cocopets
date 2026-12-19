@@ -195,10 +195,13 @@ function armAnchor(f, sc) {
   let cy = (mouth + foot) / 2 + h * 0.12;
   // the gold breastplate of the pet's own drawing (its armour gene, chestLayout in 02b: the gold piece below the mouth)
   // is covered whole by the fitted plate: no gold fringe left under it
+  // v592 AR2: (that plate is already laid clear of the mouth, so the fitted one keeps to it: its top may come up to the plate's
+  // own top less a sliver, not the mouth margin above; otherwise a plate close under the mouth pushed it down onto the feet)
+  let top2 = top;
   if (f.x && f.x.armor && typeof chestLayout === 'function') { const CL = chestLayout(g), t0 = CL.cy - CL.hh * 0.85, b0 = CL.cy + CL.hh * 0.9, w0 = g.bellyRX * 1.05 * 2;
-    w = Math.max(w, w0 * 1.2); h = Math.max(h, (b0 - t0) * 1.22); cy = (t0 + b0) / 2 + (b0 - t0) * 0.04; }
-  if (cy - h / 2 < top) cy = top + h / 2;
-  if (cy + h / 2 > bot) { cy = bot - h / 2; if (cy - h / 2 < top) { h = Math.max(W * 0.15, bot - top); cy = (top + bot) / 2; } }
+    w = Math.max(w, w0 * 1.2); h = Math.max(h, (b0 - t0) * 1.22); cy = (t0 + b0) / 2 + (b0 - t0) * 0.04; top2 = Math.min(top, cy - h / 2, t0 - (b0 - t0) * 0.12); }
+  if (cy - h / 2 < top2) cy = top2 + h / 2;
+  if (cy + h / 2 > bot) { cy = bot - h / 2; if (cy - h / 2 < top2) { h = Math.max(W * 0.15, bot - top2); cy = (top2 + bot) / 2; } }
   A = { sc, W: W * sc, x: 0, y: cy * sc, w: w * sc, h: h * sc };
   ARM_ANCH.set(f, A); return A;
 }

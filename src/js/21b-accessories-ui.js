@@ -160,6 +160,7 @@ function armStageTick(now) {
   const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(2, Math.round(r.width * dpr)), H = Math.max(2, Math.round(r.height * dpr));
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const c = ARMST.c, t = (now - ARMST.t0) / 1000; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
-  if (ARMST.S) { const h = H * 0.62; try { drawPetFull(c, W / 2, H * 0.9, h, { sprites: ARMST.S, form: ARMST.S.form, t, rig: true, el: petElement(ARMST.p), circle: false, lights: false, wingSmooth: true, wingPh: t * 3 }); } catch (e) {} }
+  // v592 AR2: (the whole pet in frame: crown, horns and wings clear of the top and the sides)
+  if (ARMST.S) { const h = Math.min(H * 0.44, W * 0.3); try { drawPetFull(c, W / 2, H * 0.84, h, { sprites: ARMST.S, form: ARMST.S.form, t, rig: true, el: petElement(ARMST.p), circle: false, lights: false, wingSmooth: true, wingPh: t * 3 }); } catch (e) {} }
   ARMST.raf = requestAnimationFrame(armStageTick);
 }
