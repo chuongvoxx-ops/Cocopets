@@ -7,6 +7,7 @@
 //   camera rolled onto it). A shot (the herons' rain) vanishing at the pet bursts there.
 //   Frame time: the busiest crowd (forty of the stage's brood attacking the pet) with lowFx off and on: mean JS ms of update + draw.
 //   PERF_ONLY=1: only the frame-time part (run it on a build before the change too). STAGES=1,2,3 the stages; SURF=0 floor only.
+//   GL=1: the brood's GPU pictures on (the rule tests run in 2D by default).
 //   On a build without R13_FX (before the change) only the phase screenshots are taken (the impact phase: the first damage), for comparison.
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const fs = require('fs');
@@ -15,7 +16,7 @@ const fs = require('fs');
   const STAGES = (process.env.STAGES || '1,2,3').split(',').map(Number), PERF_ONLY = process.env.PERF_ONLY === '1', SURF = process.env.SURF !== '0', SHOTS = process.env.SHOTS !== '0';
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }); const errors = []; page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
-  await page.addInitScript(() => { window.__R13_GL = 0; window.__R13_NOBUDGET = 1; window.__R13_CITY = 0; let s = 7; Math.random = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; });
+  await page.addInitScript(gl => { window.__R13_GL = gl ? 1 : 0; window.__R13_NOBUDGET = 1; window.__R13_CITY = 0; let s = 7; Math.random = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }, process.env.GL === '1');
   await page.route(/googleapis|gstatic|accounts\.google/, r => r.abort());
   await page.goto('file://' + process.env.HTML); await page.waitForFunction(() => window.__pp, null, { timeout: 180000 });
   const M = (f, a) => page.evaluate(f, a);
@@ -36,7 +37,7 @@ const fs = require('fs');
       for (let j = -3; j <= 3 && ok; j++) for (let i = -3; i <= 3 && ok; i++) { if (!D.walkAt(x + i, y + j)) ok = false; else { const s2 = S(x + i + 0.5, y + j + 0.5) || 0; if (Math.abs(Math.atan2(Math.sin(s2 - want), Math.cos(s2 - want))) > 0.05) ok = false; } } if (ok) out.push([x + 0.5, y + 0.5]); }
     return out.length ? out[Math.floor(out.length / 2)] : null; }, want);
 
-  const KINDS = { 1: [['latchling', 2.6, 0.6, 'leap'], ['galehound', 3.6, 0.7, null], ['bellwidow', 2.8, 0.9, null], ['hollowchoir', 2.6, 0.8, null]],
+  const KINDS = { 1: [['latchling', 3.6, 0.6, 'leap'], ['galehound', 3.6, 0.7, null], ['bellwidow', 2.8, 0.9, null], ['hollowchoir', 2.6, 0.8, null]],
     2: [['thornfae', 3.0, 0.7, 'dash'], ['orchidmantis', 2.0, 0.6, null], ['orchidmantis', 4.0, 1.0, null, 'flower'], ['nectardrake', 3.4, 1.0, null], ['heartstag', 3.2, 1.0, 'charge']],
     3: [['rainling', 2.0, 0.95, null], ['ferryman', 3.2, 1.0, 'row'], ['veilheron', 3.6, 0.85, null], ['memkeeper', 2.4, 1.0, 'open']] };
   const NAME = { 1: 'fear', 2: 'love', 3: 'sad' };
@@ -98,17 +99,24 @@ const fs = require('fs');
       // the hazards seen to activate and subside (Love's amber, Sadness's wet ground)
       if ((si === 2 || si === 3) && !BEFORE) { const hz = await M(() => window.R13_FX.log.filter(e => e.k === 'hazard').map(e => e.kind)); res['haz' + si] = hz; if (!hz.length) fail(NAME[si] + '-hazard', 'no hazard'); }
     }
-    // the busiest crowd: forty of the stage's brood round the pet, each free to attack; mean JS ms a frame (update + draw), lowFx off / on
-    for (const lf of [false, true]) {
-      const r = await M(async lf => { const P = window.__pp, D = P.arc.game._dbg, me = D.me; P.st.lowFx = lf; for (const q of D.mons) q.freeze = 999;
-        let n = 0; const pool = D.mons.concat(D.g.reserve || []).filter(q => !q.dead); for (const q of pool) { if (n >= 40) break; const a = n * 2.4, d = 2 + (n % 5) * 0.8, x = me.x + Math.cos(a) * d, y = me.y + Math.sin(a) * d; const fp = D.X.freeSpot(x, y, 0.45); if (!fp) continue; if (D.g.reserve && D.g.reserve.includes(q)) { D.g.reserve.splice(D.g.reserve.indexOf(q), 1); D.mons.push(q); } q.x = fp.x; q.y = fp.y; q.freeze = 0; q.cd = Math.random(); q.aggro = true; q.hp = q.maxhp = 1e9; n++; }
-        const G = P.arc.game, u0 = G.update, d0 = G.draw; let tu = 0, td = 0, f = 0; G.update = function () { const t = performance.now(); const r = u0.apply(this, arguments); tu += performance.now() - t; return r; }; G.draw = function () { const t = performance.now(); const r = d0.apply(this, arguments); td += performance.now() - t; f++; return r; };
-        const T0 = D.g.t; await new Promise(res => { const st0 = performance.now(); const k = () => { if (D.g.t - T0 > 1.0) { tu = td = 0; f = 0; return res(); } if (performance.now() - st0 > 30000) return res(); me.hp = D.ST.hp; requestAnimationFrame(k); }; requestAnimationFrame(k); });
-        const T1 = D.g.t; await new Promise(res => { const st0 = performance.now(); const k = () => { if (D.g.t - T1 > 4.0 || performance.now() - st0 > 60000) return res(); me.hp = D.ST.hp; requestAnimationFrame(k); }; requestAnimationFrame(k); });
-        G.update = u0; G.draw = d0; P.st.lowFx = false; const FX = window.R13_FX; return { n, frames: f, updMs: +(tu / Math.max(1, f)).toFixed(2), drawMs: +(td / Math.max(1, f)).toFixed(2), totMs: +((tu + td) / Math.max(1, f)).toFixed(2), fx: FX ? (({ live, drawn, ms, airMs }) => ({ live, drawn, groundMs: +(ms || 0).toFixed(2), airMs: +(airMs || 0).toFixed(2) }))(FX.stats()) : null }; }, lf);
-      res.perf[NAME[si] + (lf ? '-lowFx' : '')] = r; console.log('perf', NAME[si], lf ? 'lowFx' : '', JSON.stringify(r));
-      if (!PERF_ONLY) await snap(`imp-${NAME[si]}-crowd${lf ? '-lowfx' : ''}`);
-    }
+    // the busiest crowd: forty of the stage's brood round the pet (on a floor spot), each free to attack; mean JS ms a frame (update + draw).
+    // Measured in one page, effects on and off interleaved (window.__R13_FX = 0 is the stage exactly as before), three times each, lowFx off and on
+    { const sp0 = await spot(0);
+      for (const lf of [false, true]) {
+        const r = await M(async ({ lf, sp0 }) => { const P = window.__pp, D = P.arc.game._dbg, me = D.me; P.st.lowFx = lf; if (sp0) { me.x = sp0[0]; me.y = sp0[1]; }
+          const px = me.x, py = me.y; D.g.roll.a = D.RIFT.surfAt(px, py) || 0; for (const q of D.mons) q.freeze = 999;
+          const crowd = []; const pool = D.mons.concat(D.g.reserve || []).filter(q => !q.dead); for (const q of pool) { if (crowd.length >= 40) break; const n = crowd.length, a = n * 2.4, d = 2 + (n % 5) * 0.8, fp = D.X.freeSpot(px + Math.cos(a) * d, py + Math.sin(a) * d, 0.45); if (!fp) continue; if (D.g.reserve && D.g.reserve.includes(q)) { D.g.reserve.splice(D.g.reserve.indexOf(q), 1); D.mons.push(q); } crowd.push([q, fp.x, fp.y]); }
+          const G = P.arc.game, u0 = G.update, d0 = G.draw; let tu = 0, td = 0, f = 0, on = false; G.update = function () { const t = performance.now(); const r = u0.apply(this, arguments); if (on) tu += performance.now() - t; return r; }; G.draw = function () { const t = performance.now(); const r = d0.apply(this, arguments); if (on) { td += performance.now() - t; f++; } return r; };
+          const run = secs => new Promise(res => { const T0 = D.g.t, st0 = performance.now(); const k = () => { if (D.g.t - T0 > secs || performance.now() - st0 > secs * 15000) return res(); me.hp = D.ST.hp; requestAnimationFrame(k); }; requestAnimationFrame(k); });
+          const out = { n: crowd.length, on: [], off: [] }; const has = !!window.R13_FX;
+          for (let rep = 0; rep < 3; rep++) for (const fx of has ? [1, 0] : [0]) { window.__R13_FX = fx ? undefined : 0; me.x = px; me.y = py; me.vx = me.vy = 0; let i = 0; for (const [q, x, y] of crowd) { q.x = x; q.y = y; q.freeze = 0; q.cd = (i++ % 7) * 0.15; q.r13a = null; q.mode = null; q.aggro = true; q.hp = q.maxhp = 1e9; }
+            await run(0.6); tu = td = 0; f = 0; on = true; await run(2.0); on = false; (fx ? out.on : out.off).push(+((tu + td) / Math.max(1, f)).toFixed(2)); }
+          G.update = u0; G.draw = d0; window.__R13_FX = undefined; P.st.lowFx = false; for (const [q] of crowd) q.freeze = 999;
+          const mean = a => a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : null; out.onMean = mean(out.on); out.offMean = mean(out.off);
+          const FX = window.R13_FX; out.fx = FX ? (({ live, drawn, ms, airMs, actMs, ptMs }) => ({ live, drawn, groundMs: +(ms || 0).toFixed(2), airMs: +(airMs || 0).toFixed(2), actMs: +(actMs || 0).toFixed(2), ptMs: +(ptMs || 0).toFixed(2) }))(FX.stats()) : null; return out; }, { lf, sp0 });
+        res.perf[NAME[si] + (lf ? '-lowFx' : '')] = r; console.log('perf', NAME[si], lf ? 'lowFx' : '', JSON.stringify(r));
+        if (!PERF_ONLY) await snap(`imp-${NAME[si]}-crowd${lf ? '-lowfx' : ''}`);
+      } }
   }
   fs.writeFileSync(OUT + '/impacts.json', JSON.stringify(res, null, 1));
   console.log(JSON.stringify({ cases: res.cases.length, fails: res.fails.length, perf: res.perf }));

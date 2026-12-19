@@ -253,6 +253,7 @@ const R13_FX = (() => {
   function drawAir(c) { if (off() || !CUR) return; const t0 = typeof performance !== 'undefined' ? performance.now() : 0; const X = CUR.X, T = X.Tz(), t = now(), W = X.W ? X.W() : 2000, H = X.H ? X.H() : 2000; let n = 0;
     // the wind-ups (what gathers, what falls) and the motions' air parts
     for (const [m, A] of ACTIVE) { if (m.dead || m.r13a !== A.S || !A.sp.air) continue; c.save(); try { A.sp.air(c, GA, m, A.S, A.W, A); } catch (e) { /* */ } c.restore(); }
+    const t1 = t0 ? performance.now() : 0;
     // the particles: the plain ones, then the glowing ones
     for (let pass = 0; pass < 2; pass++) { c.save(); if (pass) c.globalCompositeOperation = 'lighter';
       for (let i = 0; i < PN; i++) { const L = LF[i]; if (!(L > 0)) continue; const age = t - T0[i]; if (age < 0) continue; if (age > L) { LF[i] = 0; continue; } const kd = KD[i]; if (ADD[kd] !== pass) continue;
@@ -269,6 +270,7 @@ const R13_FX = (() => {
           const rot = landed ? RO[i] + VR[i] * a2 : RO[i] + VR[i] * age, sw = kd === K.PETAL ? Math.cos(age * 7 + i) : 1; c.save(); c.translate(Xs, Ys); c.rotate(kd === K.DROP ? Math.atan2(UY[i], UX[i]) + PI / 2 : rot); if (kd === K.PETAL) c.scale(Math.max(0.25, Math.abs(sw)), 1); c.drawImage(im, -s / 2, -s / 2, s, s * (kd === K.THORN ? 0.5 : kd === K.DROP ? 1.6 : 1)); c.restore();
           if (kd === K.GLASS && !landed && ((i + (age * 20 | 0)) % 4 === 0)) { const im2 = glow('#FFFFFF'), s2 = s * 1.4; c.globalCompositeOperation = 'lighter'; if (im2) c.drawImage(im2, Xs - s2 / 2, Ys - s2 / 2, s2, s2); c.globalCompositeOperation = 'source-over'; } } }
       c.restore(); }
+    if (t0) ST.ptMs = (ST.ptMs || 0) * 0.95 + (performance.now() - t1) * 0.05, ST.actMs = (ST.actMs || 0) * 0.95 + (t1 - t0) * 0.05;
     // Love's amber holding the pet (the slow): strands of honey at its feet while it lasts
     { const me = X.me; if (FL.name === 'love' && me && !me.dead && me.chill > 0) { const k = Math.min(1, me.chill / 0.3), th = surf(me.x, me.y), up = upOf(th), Xs = X.sx(me.x), Ys = X.sy(me.y); c.save(); c.globalAlpha = 0.7 * k; c.strokeStyle = rgba(FL.sap, 0.9); c.lineWidth = Math.max(1.2, T * 0.04); c.beginPath(); for (let i = 0; i < 4; i++) { const ox = (i - 1.5) * T * 0.16, hh = T * (0.18 + 0.08 * Math.sin(t * 5 + i)); c.moveTo(Xs + ox, Ys); c.lineTo(Xs + ox * 0.6 + up[0] * hh, Ys + up[1] * hh); } c.stroke(); c.globalCompositeOperation = 'lighter'; const im = glow(FL.sapHi); if (im) c.drawImage(im, Xs - T * 0.3, Ys - T * 0.15, T * 0.6, T * 0.3); c.restore(); } }
     // the flashes (a blow landing on the pet; a shot bursting)
