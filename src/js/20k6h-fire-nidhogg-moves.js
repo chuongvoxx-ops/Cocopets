@@ -1099,7 +1099,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       L = (WH * core + mix(col, WH, 0.1) * sheath * 1.0 + TE * edg + mix(col, VI, 0.6) * halo + mix(TE, WH, 0.5) * shim) * caps * fl * pw * (1.0 - smoothstep(2.0, 2.4, ay)); }
     else if (v_k < 1241.5) { float asp = max(1.2, v_q.z), s = u.x * asp, y = u.y * 1.6, ay = abs(y), ee = abs(s) - (asp - 1.0), caps = 1.0 - smoothstep(-0.4, 0.6, ee), al = clamp((s + asp - 1.0) / max(0.1, 2.0 * (asp - 1.0)), 0.0, 1.0), fr = clamp(v_q.x, 0.0, 1.0);
       float vis = 1.0 - smoothstep(fr - 0.015, fr + 0.015, al), pulse = exp(-sq((fract(s * 0.09 - tt * 1.5 + sd) - 0.5) / 0.07)), fk = 0.7 + 0.3 * step(0.32, n2(vec2(s * 0.6 - tt * 24.0, tt * 7.0 + sd)));
-      float centre = exp(-y * y / 0.022) * 1.35, rails = exp(-sq((ay - 1.0) / 0.08)) * 0.8 * (0.55 + 0.45 * step(0.42, fract(s * 0.16 - tt * 2.2))), fill = 0.12 * (1.0 - smoothstep(0.85, 1.05, ay)), head = exp(-sq((al - fr) * asp / 1.1)) * exp(-y * y / 0.25) * 1.3 * step(fr, 0.995);
+      float centre = exp(-y * y / 0.03) * 1.6, rails = exp(-sq((ay - 1.0) / 0.09)) * 1.0 * (0.55 + 0.45 * step(0.42, fract(s * 0.16 - tt * 2.2))), fill = 0.12 * (1.0 - smoothstep(0.85, 1.05, ay)), head = exp(-sq((al - fr) * asp / 1.1)) * exp(-y * y / 0.25) * 1.3 * step(fr, 0.995);
       L = (col * (centre * (0.55 + 0.9 * pulse) * fk + rails + fill) * vis + mix(col, WH, 0.6) * head) * caps * (1.0 - smoothstep(1.3, 1.6, ay)); }
     else if (v_k < 1242.5) { float ch = clamp(v_q.x, 0.0, 1.0), sp = v_q.z >= 0.0 ? 1.0 : -1.0;
       float sw = fract(r * 2.0 + sp * an / 6.2832 * 3.0 + tt * 1.6), arm = exp(-sq((sw - 0.5) / 0.09)) * smoothstep(1.0, 0.15, r) * smoothstep(0.02, 0.15, r);

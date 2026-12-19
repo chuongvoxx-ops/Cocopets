@@ -62,7 +62,7 @@ const R13_CTHU_FX = (() => {
     // a death ray of full width w (its live edge); pw its power 0..1 (switching on, fading)
     beam(Q, ax, ay, bx, by, w, col, pw, sd, a) { strip(Q, K.BEAM, ax, ay, bx, by, w * 0.5 * 2.4, col || '#C060FF', a == null ? 1 : a, cl(pw), sd || 0); },
     // a traced path of the beam's width w, drawn out to share pr (0..1)
-    trace(Q, ax, ay, bx, by, w, col, a, pr, sd) { strip(Q, K.TRACE, ax, ay, bx, by, Math.max(3, w * 0.5 * 1.6), col, a, pr == null ? 1 : pr, sd || 0); },
+    trace(Q, ax, ay, bx, by, w, col, a, pr, sd) { strip(Q, K.TRACE, ax, ay, bx, by, Math.max(3, w * 0.5 * 1.6), col, Math.min(1, a * 1.6), pr == null ? 1 : pr, sd || 0); },   // (bold: a warning must read on a phone)
     gather(Q, x, y, r, col, a, ch, sd, spin, sy) { disc(Q, K.GATHER, x, y, r, col, a, cl(ch), sd || 0, spin || 1, sy); },
     flare(Q, x, y, r, col, a, pw, sd, sy) { disc(Q, K.FLARE, x, y, r, col, a, pw == null ? 1 : pw, sd || 0, 0, sy); },
     // a shockwave of radius r (px), front thickness th (px); mode 0 energy, 1 water, 2 dust; an arc of half angle hw about rot (0: whole)
