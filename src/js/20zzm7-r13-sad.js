@@ -243,7 +243,7 @@ const R13_SAD = (() => {
   }
 
   const STAGE = { kind: 'puzzle', trial: true, biome: 'r13sad', name: 'Sadness · The Rain That Remembers', goal: 'Defeat all 200 monsters, then reach the stone platform',
-    how: 'A drowned hill town round one clock tower in Mirror Lake. Gold rings are gravity wells: from the roofs you fall up onto the underside of the lake; from the tower\'s broken window walkway you jump onto the wall opposite the market. Two hundred monsters; then rings of light draw in to the stone platform.',
+    how: 'A drowned hill town round one clock tower in Mirror Lake. Gold rings are gravity wells: stand in one and press TRAVERSE (the Jump button): from the roofs you fall up onto the underside of the lake; from the tower\'s broken window walkway you jump onto the wall opposite the market. Two hundred monsters; then rings of light draw in to the stone platform.',
     layout: SAD.layout, legend: SAD.legend, make: makeSad };
   if (R13.Rf && Array.isArray(R13.Rf.stages)) { R13.Rf.stages[3] = STAGE; R13.DOORS.sad.built = true; if (Array.isArray(R13.Rf.mons)) for (const t of SAD_MONS) if (R13.Rf.mons.indexOf(t) < 0) R13.Rf.mons.push(t); }
   return { SAD, SP, SAD_MONS, RULE, STAGE, makeSad };

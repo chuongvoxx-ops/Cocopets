@@ -26,6 +26,9 @@
    amber drop and the small one by the start (the forest's treasure), along the quiet stretches; flower beds the most (spilling
    over the roots' edges, floating at the lagoon's border, standing on the inverted canopy's underside); none on the launch
    orchids (their pads), the Heart Orchid's disc, the two branches that open at 200, or the waterfall's column.
+   (R13 PD, brief 3 section 2) then about as many again (58) in clusters of 2..5 of mixed kinds, smaller and unevenly spaced, on the broad
+   floors near the brood's packs (R13.propClusters / R13.packsOf, 20zzm); off the orchids' approaches and landings and every narrow way.
+   window.__R13_PROPS_MORE = 0: no clusters.
    Hooked without touching makeLove: R13_LOVE.STAGE.make is wrapped (the stage's update / drawGround), the rift's preload bakes
    the pictures on the loading screen, the dungeon's close lets them go. window.__R13_LPROPS = 0: none placed.
    API (global R13_LOVE_PROPS): TYPES, attach(X, self, mod), stats, live, picURL(type, ppt), timeBake(type, ppt), release(). */
@@ -535,13 +538,28 @@ var R13_LOVE_PROPS = (() => {
     // then everything else, the types taking turns (the flowers first each round): along the quiet stretches, all surfaces
     // (each type's instances spread over the map: far apart first, nearer only where the far spots run out)
     for (const sm of [12, 7, 4]) { SAME = sm; let more = true; while (more) { more = false; for (const t of TYPES) if (left[t.id] > 0 && take(t, null, 0, 'fill')) more = true; } }
+    // (R13 PD, brief 3 section 2) the extra clusters (R13.propClusters): 2..5 flowers, crystals, eggs and vessels of mixed kinds, smaller
+    // than the rim ones (none taller than about 1.35 tiles: nothing hides a warning or a foe behind it) and unevenly spaced, on the broad
+    // floors near the brood's packs (o.packs); off the launch orchids (3.4 tiles: their approaches and landings), the start, the Heart
+    // Orchid, the branches, the waterfall and the narrow ways; o.more props in all
+    const clusters = []; let nCl = 0;
+    if (o.more > 0 && typeof R13 !== 'undefined' && R13 && R13.propClusters) { const POOL = TYPES.filter(t => t.mode === 'up' || t.mode === 'any'), cnt = {}; for (const P of out) cnt[P.t.id] = (cnt[P.t.id] || 0) + 1;
+      const okT = (x, y) => floorAt(x, y) && G[y * MW + x] !== TB, qq = (x, y) => { const a = angAt(x + 0.5, y + 0.5), q = Math.round(a / (PI / 2)); return Math.abs(a - q * PI / 2) < 0.02 ? ((q % 4) + 4) % 4 : -1; };
+      const badC = (x, y) => bad(x, y, 0.5) || pads.some(p => Math.hypot(p.x - x, p.y - y) < 3.4) || (ST && Math.hypot(x - ST.x, y - ST.y) < 3);
+      const tie = (t, ci) => (t.id.charCodeAt(0) * 31 + t.id.charCodeAt(1) * 7 + ci * 17) % 23;
+      const CL = R13.propClusters({ MW, MH, ok: okT, qOf: qq, bad: badC, packs: o.packs || [], have: out.map(P => ({ x: P.x, y: P.y })), want: o.more, seed: 17, space: 0.64, spread: 1.12, near: 1.5, crowd: 2.0 });
+      CL.forEach((c, ci) => { const used = new Set(); for (const m of c.members) { const t = POOL.filter(t => !used.has(t.id)).sort((a, b) => (cnt[a.id] || 0) - (cnt[b.id] || 0) || tie(a, ci) - tie(b, ci))[0]; used.add(t.id); cnt[t.id] = (cnt[t.id] || 0) + 1;
+          out.push({ t, x: m.x, y: m.y, ang: angAt(m.x, m.y), md: 'in', tag: 'cluster', tx: Math.floor(m.x), ty: Math.floor(m.y), k: +(m.k * Math.min(t.sc || 1, 1.35 / t.h)).toFixed(3), fl: !!m.fl, ph: R() * TAU, cl: ci }); nCl++; }
+        clusters.push({ x: c.x, y: c.y, q: c.q, d: c.d, lane: c.lane, w: c.w, n: c.members.length }); }); STATS.clusterSt = CL.st; }
+    STATS.clustered = nCl; STATS.clusters = clusters.length; STATS.clusterList = clusters;
     STATS.walk = walk.length; STATS.cands = { up: C.up.length, any: C.any.length, water: C.water.length, hang: C.hang.length, in: C.in.length };
     return out; }
   function attach(X, self, mod) { if (off() || !X || !X.breakable || !mod || !mod.surfAt || !X.M || !X.M.marks || !X.M.marks.O) return null;
     try { const M = X.M, F0 = (typeof R13_LOVE !== 'undefined' && R13_LOVE && R13_LOVE.LOVE) || {}; if (F0.W && M.MW !== F0.W + 2) return null;
       const mk = c => (M.marks[c] || [])[0], pads = ['a', 'b', 'c', 'd'].map(mk).filter(Boolean), orchid = mk('O'), amber = mk('A'), start = M.start ? { x: M.start.x, y: M.start.y } : { x: X.me.x, y: X.me.y };
       const SL = SC.live, fall = SL && SL.fall ? SL.fall : (pads[0] && pads[1] ? { a: pads[0], b: pads[1] } : null), amberS = SL && SL.L && SL.L.dropS ? SL.L.dropS : null;
-      const list = layout(X, { surfAt: mod.surfAt, pads, orchid, start, amber, amberS, fall, branch: F0.branch });
+      const more = win('__R13_PROPS_MORE') === 0 ? 0 : 58, packs = typeof R13 !== 'undefined' && R13 && R13.packsOf ? R13.packsOf(X) : [];   // (R13 PD: the extra clusters; window.__R13_PROPS_MORE = 0: none)
+      const list = layout(X, { surfAt: mod.surfAt, pads, orchid, start, amber, amberS, fall, branch: F0.branch, more, packs });
       const L = { X, self, mod, list, objs: self && self.objs, t: 0, accT: -1, tick: 0 }; LIVE = L;
       STATS.placed = list.length; STATS.byType = {}; STATS.bodies = 0; STATS.tags = {}; for (const P of list) { STATS.byType[P.t.id] = (STATS.byType[P.t.id] || 0) + 1; STATS.tags[P.tag] = (STATS.tags[P.tag] || 0) + 1; }
       for (const P of list) setup(L, P);
@@ -568,7 +586,9 @@ var R13_LOVE_PROPS = (() => {
   function accent(L, t) { const X = L.X, now = X.g ? X.g.t : 0; if (now - SND.t < 0.12) return; SND.t = now; const f = k => { try { const s = X.sfx && X.sfx[k]; if (s) s(); } catch (e) {} };
     if (t.fx === 'crystal') f('sparkle'); else if (t.fx === 'egg') f('crack'); else if (t.fx === 'liquid' || t.splash) f('splash'); else if (t.fx === 'silk') f('chirp'); else f('pop'); }
   const camOf = X => { const T = X.Tz(); return { x: (X.W() / 2 - X.sx(0)) / T, y: (X.H() / 2 - X.sy(0)) / T }; };
-  function update(L, dt) { if (!L || L !== LIVE) return; const X = L.X; L.t += dt; fragTick(dt);
+  // (R13 PD: STATS.updMs / drawMs, the time spent here, summed: the tests' frame cost)
+  function update(L, dt) { const t00 = nowMs(); try { update0(L, dt); } finally { STATS.updMs = (STATS.updMs || 0) + nowMs() - t00; } }
+  function update0(L, dt) { if (!L || L !== LIVE) return; const X = L.X; L.t += dt; fragTick(dt);
     // a blow landed (20l took the hit point): a few petals or glints shed, the jolt (drawn) runs from e.flash
     for (const P of L.list) { const e = P.e; if (!e) continue; if (e.hp < P._hp && !e.broken && P.pic) { STATS.hits++; P.hitT = L.t; const t = P.t, n = lowFx() ? 2 : 4;
         for (let i = 0; i < n; i++) { const [x, z] = spot(P, P.pic, 0.5, 0.95), a = Math.random() * TAU, v = 0.6 + Math.random(); if (t.fx === 'crystal' || t.fx === 'egg') frag(P, K_FACET, { x, z, vx: Math.cos(a) * v, vz: 1.5, life: 0.5, s: 0.05, col: t.cols[i % t.cols.length], g: 9, floor: t.mode === 'hang' ? null : 0 }); else frag(P, K_PETAL, { x, z, vx: Math.cos(a) * v, vz: 0.8, rot: a, vr: 4, life: 0.8, s: 0.08, col: t.cols[i % t.cols.length], g: 2, drag: 1.6, floor: t.mode === 'hang' ? null : 0 }); } } P._hp = e.hp; }
@@ -577,7 +597,8 @@ var R13_LOVE_PROPS = (() => {
     for (const P of L.list) { const v = (Math.abs(P.x - cam.x) < rr && Math.abs(P.y - cam.y) < rr) || P.nf > 0; P.vis = v; if (v) nv++;
       if (v && !P.inObjs) { objs.push(P.o); P.inObjs = true; } else if (!v && P.inObjs) { const i = objs.indexOf(P.o); if (i >= 0) objs.splice(i, 1); P.inObjs = false; } }
     STATS.vis = nv; }
-  function drawProp(c, P, Xs, Ys, T) { const L = P.L; if (!L || L !== LIVE) return; const t = P.t, X = L.X, e = P.e, ppt = T * kOf(c), p = pic(t.id, ppt * P.k); if (p) { P.pic = p; refit(P); } const q = P.pic; const now = L.t, calmM = still(), lf = lowFx();
+  function drawProp(c, P, Xs, Ys, T) { const t00 = nowMs(); try { drawProp0(c, P, Xs, Ys, T); } finally { STATS.drawMs = (STATS.drawMs || 0) + nowMs() - t00; } }
+  function drawProp0(c, P, Xs, Ys, T) { const L = P.L; if (!L || L !== LIVE) return; const t = P.t, X = L.X, e = P.e, ppt = T * kOf(c), p = pic(t.id, ppt * P.k); if (p) { P.pic = p; refit(P); } const q = P.pic; const now = L.t, calmM = still(), lf = lowFx();
     if (q) { const k = T / q.s * P.k, A = q.an.foot, bk = e && e.broken;
       if (!bk) { const sw = calmM || lf ? 0 : Math.sin(now * 0.9 + P.ph) * (t.fx === 'bloom' ? 0.018 : 0.006), jl = e && e.flash > 0 && !calmM ? Math.sin(now * 70) * T * 0.06 * Math.min(1, e.flash * 9) : 0;
         c.save(); c.translate(Xs + jl, Ys); if (sw) c.rotate(sw); if (P.fl) c.scale(-1, 1); c.drawImage(q.cv, -A[0] * k, -A[1] * k, q.cv.width * k, q.cv.height * k);

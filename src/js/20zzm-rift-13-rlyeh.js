@@ -15,8 +15,9 @@
        the camera (g.roll.a) about the screen's centre and draws each thing upright on its own surface (so what walks on the surface the
        pet stands on is upright, what walks on another seen across the gulf is not); the stick moves in the screen's directions.
        This module eases the roll to the surface under the pet, and turns it through a gravity well's jump (an authored half turn).
-     Gravity wells: paired pads; stepping onto a lit pad launches the pet through the air between them (held safe, no attacks, no
-       targeting), paws first, onto the other pad; both ways. The way back is the same well. */
+     Gravity wells: paired pads; (R13 TV) standing in a lit pad's ring turns the Jump button into TRAVERSE, and a fresh press launches
+       the pet through the air between them (held safe, no attacks, no targeting), paws first, onto the other pad; both ways. The way
+       back is the same well. Touching a pad never moves the pet. */
 const R13 = (() => {
   const TAU = Math.PI * 2, PI = Math.PI;
   const cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, u) => a + (b - a) * u, ease = u => { u = cl(u, 0, 1); return u * u * (3 - 2 * u); };
@@ -373,45 +374,135 @@ const R13 = (() => {
     return ext ? ext.wrap(mod) : mod;
   }
 
-  /* ---- the gravity wells: paired pads; stepping onto one launches the pet to the other (both ways) ---- */
+  /* ---- the gravity wells: paired pads; (R13 TV, brief 3 section 3) standing in one's ring offers TRAVERSE on the Jump button ----
+     Touching a pad never moves the pet. In range (RANGE tiles of a lit pad) the game's own Jump button (20b; its JUMP.offer, 20b4j)
+     turns into TRAVERSE (its icon and label); only a FRESH press (touch, keyboard Space or a controller's A: the one Jump binding)
+     launches the pet from where it stands in an arc (z) to the paired pad, the camera turning with it to the far surface's gravity
+     (the v580 rule: the pet stays upright on screen; a half turn's way is authored by the well). Out of range the button is JUMP again.
+     A second launch is guarded: while flying and right after landing the button stays TRAVERSE but dimmed and a press does nothing
+     (swallowed: no hop either); it lights again only once the landing has settled (ARM s) and the Jump input has been quiet for QUIET
+     s with nothing held (a key held from the take-off must be released first): held inputs, repeated taps and the arrival on a pad
+     never chain into a second jump. Both ways; the way back is the same well. wells.live: the last one made (tests). */
   function wells(X, self, H, pairs, surfAt) {
     const me = X.me, g = X.g, list = [];
     for (const [a, b, dir] of pairs) { const A = (X.M.marks[a] || [])[0], B = (X.M.marks[b] || [])[0]; if (!A || !B) continue;
-      const w = { a: { x: A.x, y: A.y }, b: { x: B.x, y: B.y }, dir: dir || 1, cool: 0, hold: null }; list.push(w); }
-    const S = { ride: null, t: 0, shown: false };
+      const w = { a: { x: A.x, y: A.y, id: a }, b: { x: B.x, y: B.y, id: b }, dir: dir || 1, cool: 0, hold: null, i: list.length }; list.push(w); }
+    const RANGE = 1.3, ARM = 0.5, QUIET = 0.3;
+    const S = { ride: null, t: 0, lock: null, launches: 0, swallowed: 0, offered: null, trail: [], last: null };
+    const Jb = () => (typeof JUMP !== 'undefined' && JUMP && JUMP.offer ? JUMP : null);
+    const held = () => { try { return typeof arc !== 'undefined' && !!(arc && arc.keys && arc.keys.jump); } catch (e) { return false; } };
+    const busy = () => !!(me.dead || g.won || me.ride || me.dodge || me.dash || me.leap || me.swIn || g.exitIn || me.cspin || (me.jump && me.jump.kind !== 'hop'));
+    const armed = () => !S.ride && !S.lock;
+    const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
     const launch = (w, from) => { const p = from === 'a' ? w.a : w.b, q = from === 'a' ? w.b : w.a, a0 = surfAt(p.x, p.y), a1 = surfAt(q.x, q.y);
       // the half turn's way is authored (a cross product of opposite normals is zero): the well's dir, reversed on the way back
-      let da = a1 - a0; if (Math.abs(Math.abs(da) - PI) < 1e-3) da = PI * w.dir * (from === 'a' ? 1 : -1); else da = Math.atan2(Math.sin(da), Math.cos(da));
-      const dist = Math.hypot(q.x - p.x, q.y - p.y);
-      S.ride = { kind: 'well', w, p, q, a0, da, t: 0, dur: calm() ? 0.75 : 0.9, comp: 0.14, settle: calm() ? 0.2 : 0.65, H: 2.6 + dist * 0.12, roll0: g.roll.a };
-      me.ride = S.ride; me.vx = me.vy = 0; sfx(X, 'jump'); try { X.ring(p.x, p.y, 0.2, 1.6, 0.4, PAL.GOLD_HI); } catch (e) {} };
-    return {
-      list, S,
-      // the pet's own surface while flying: turning paws first toward the landing
-      petAng() { const R = S.ride; if (!R) return null; const u = cl((R.t - R.comp) / R.dur, 0, 1); return R.a0 + R.da * ease(u); },
+      let da = a1 - a0; if (Math.abs(Math.abs(da) - PI) < 1e-3) da = PI * w.dir * (from === 'a' ? 1 : -1); else da = wrap(da);
+      const p0 = { x: me.x, y: me.y }, dist = Math.hypot(q.x - p0.x, q.y - p0.y);
+      S.ride = { kind: 'well', w, from, p: p0, pad: p, q, a0, da, t: 0, dur: calm() ? 0.75 : 0.9, comp: 0.14, settle: calm() ? 0.2 : 0.65, H: Math.min(4.2, 2.6 + dist * 0.12) /* (the arc's top kept on screen: the camera follows the pet's ground point) */, roll0: g.roll.a, off: wrap((g.roll.a || 0) - a0), z0: me.z || 0 };
+      me.ride = S.ride; me.vx = me.vy = 0; me.jump = null; S.launches++; S.trail.length = 0; S.last = { from: p.id, to: q.id, t: g.t };
+      sfx(X, 'jump'); try { X.ring(p.x, p.y, 0.2, 1.6, 0.4, PAL.GOLD_HI); } catch (e) {} };
+    // (one offer object per pad end, kept: the morph pops once per end; the dimmed one while flying or settling swallows the press)
+    const OFF = {}, WAIT = { kind: 'traverse', key: 'r13wait', ready: false, d: 0, go() { S.swallowed++; if (S.lock) S.lock.quiet = 0; return false; } };
+    const offerOf = (w, side) => { const k = 'r13w' + w.i + side; return OFF[k] || (OFF[k] = { kind: 'traverse', key: k, w, side, d: 0, ready: true, go() { if (!armed() || busy()) { if (S.lock) S.lock.quiet = 0; S.swallowed++; return false; } launch(this.w, this.side); return true; } }); };
+    const nearest = () => { let best = null, bd = RANGE; for (const w of list) for (const side of ['a', 'b']) { const p = w[side], d = Math.hypot(me.x - p.x, me.y - p.y); if (d < bd) { bd = d; best = { w, side, d }; } } return best; };
+    const api = {
+      list, S, RANGE,
+      // the pet's own surface while flying: turning paws first toward the landing (from wherever the camera was at take-off)
+      petAng() { const R = S.ride; if (!R) return null; const u = ease(cl((R.t - R.comp) / R.dur, 0, 1)); return R.a0 + R.da * u + R.off * (1 - u); },
+      inRange() { const n = nearest(); return n ? n.d : null; },
       update(dt) { S.t += dt;
-        for (const w of list) w.cool = Math.max(0, w.cool - dt);
-        const R = S.ride;
-        if (R) { R.t += dt; me.vx = me.vy = 0; me.dodge = me.dash = me.leap = null;
-          if (R.t < R.comp) { me.x = R.p.x; me.y = R.p.y; me.z = 0; me.sq = Math.max(me.sq || 0, 0.5); return true; }
+        const R = S.ride, J = Jb();
+        if (R) { R.t += dt; me.vx = me.vy = 0; me.dodge = me.dash = me.leap = null; me.jump = null; if (J) J.offer(WAIT);
+          if (R.t < R.comp) { me.x = R.p.x; me.y = R.p.y; me.z = R.z0 * (1 - R.t / R.comp); me.sq = Math.max(me.sq || 0, 0.5); return true; }
           const u = cl((R.t - R.comp) / R.dur, 0, 1), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;   // a rapid push, a float at the middle, faster into the far surface
           me.x = lerp(R.p.x, R.q.x, e); me.y = lerp(R.p.y, R.q.y, e); me.z = Math.sin(PI * u) * R.H;
-          if (u >= 1 && !R.landed) { R.landed = true; R.landT = R.t; me.z = 0; me.sq = Math.max(me.sq || 0, 0.7); me.inv = Math.max(me.inv || 0, 1.2); R.w.cool = 1.2; R.w.hold = R.q;   // (the pad landed on launches again only once the pet has stepped off it)
+          if (!calm() || (S.trail.length < 1 || R.t - S.trail[S.trail.length - 1].t > 0.06)) { S.trail.push({ x: me.x, y: me.y, z: me.z, a: api.petAng(), t: R.t }); if (S.trail.length > 18) S.trail.shift(); }
+          if (u >= 1 && !R.landed) { R.landed = true; R.landT = R.t; me.z = 0; me.x = R.q.x; me.y = R.q.y; me.sq = Math.max(me.sq || 0, 0.7); me.inv = Math.max(me.inv || 0, 1.2); R.w.cool = 1.2;
             try { X.ring(R.q.x, R.q.y, 0.2, 1.8, 0.45, PAL.GOLD_HI); X.shake(2, 0.12); } catch (e) {} sfx(X, 'land'); }
-          if (R.landed) { me.ride = null; S.ride = null; S.settle = { t: 0, dur: R.settle }; }
+          if (R.landed) { me.ride = null; S.ride = null; S.settle = { t: 0, dur: R.settle }; S.lock = { t: 0, quiet: 0 }; S.fade = { t: 0 }; }
           return true; }
-        // a lit pad under the pet launches it (not while busy, nor just after landing on it)
-        if (!me.dead && !g.won && !me.jump && !me.dodge && !me.dash && !(me.inv > 0.5)) for (const w of list) { if (w.cool > 0) continue;
-          if (w.hold && Math.hypot(me.x - w.hold.x, me.y - w.hold.y) > 1.4) w.hold = null;
-          for (const side of ['a', 'b']) { const p = w[side]; if (p === w.hold) continue; if (Math.hypot(me.x - p.x, me.y - p.y) < 0.75) { launch(w, side); return true; } } }
+        for (const w of list) w.cool = Math.max(0, w.cool - dt);
+        if (S.fade) { S.fade.t += dt; if (S.fade.t > 0.6) { S.fade = null; S.trail.length = 0; } }
+        // the guard after a landing: settled, the Jump input quiet (nothing held) for a moment
+        if (S.lock) { S.lock.t += dt; S.lock.quiet += dt; if (held()) S.lock.quiet = 0; if (S.lock.t >= ARM && S.lock.quiet >= QUIET) S.lock = null; }
+        const n = !me.dead && !g.won ? nearest() : null; S.offered = null;
+        if (n && J) { if (S.lock) { J.offer(WAIT); S.offered = WAIT; } else { const o = offerOf(n.w, n.side); o.d = n.d; o.ready = !busy(); J.offer(o); S.offered = o; } }
         return false; },
-      draw(c) { const T = X.Tz(); for (const w of list) for (const side of ['a', 'b']) { const p = w[side], Xs = X.sx(p.x), Ys = X.sy(p.y), ph = S.t * 2 + (side === 'a' ? 0 : 1.5);
-          // the pad: a double gold ring, rising motes; the path to the far pad traced by a few motes in the air
-          c.save(); c.strokeStyle = hexA(PAL.GOLD_HI, 0.85 * (w.cool > 0 ? 0.4 : 1)); c.lineWidth = Math.max(1.5, T * 0.08); ell(c, Xs, Ys, T * 0.7, T * 0.32); c.stroke(); c.lineWidth = Math.max(1, T * 0.04); ell(c, Xs, Ys, T * 0.5, T * 0.22); c.stroke(); c.restore();
-          glowAt(c, Xs, Ys, T * 1.1, PAL.GOLD_HI, 0.3 + 0.1 * Math.sin(ph));
-          for (let i = 0; i < (calm() ? 2 : 5); i++) { const u = ((S.t * 0.6 + i / 5) % 1); glowAt(c, Xs + Math.sin(i * 2.1 + S.t) * T * 0.3, Ys - u * T * 2.2, T * 0.18, PAL.GOLD_HI, 0.7 * (1 - u)); } } },
+      draw(c) { const T = X.Tz(), lit = S.offered && S.offered !== WAIT ? S.offered : null;
+        for (const w of list) for (const side of ['a', 'b']) { const p = w[side], Xs = X.sx(p.x), Ys = X.sy(p.y), ph = S.t * 2 + (side === 'a' ? 0 : 1.5), on = lit && lit.w === w && lit.side === side, dim = w.cool > 0 || (S.lock && Math.hypot(me.x - p.x, me.y - p.y) < RANGE);
+          // the pad: a double gold ring, rising motes; the one offering TRAVERSE brighter, its ring breathing (not with reduced motion)
+          c.save(); c.strokeStyle = hexA(on ? '#FFFFFF' : PAL.GOLD_HI, 0.85 * (dim ? 0.4 : 1)); c.lineWidth = Math.max(1.5, T * (on ? 0.11 : 0.08)); ell(c, Xs, Ys, T * 0.7, T * 0.32); c.stroke(); c.lineWidth = Math.max(1, T * 0.04); ell(c, Xs, Ys, T * 0.5, T * 0.22); c.stroke();
+          if (on && !calm()) { const k = (S.t * 1.4) % 1; c.strokeStyle = hexA(PAL.GOLD_HI, 0.7 * (1 - k)); c.lineWidth = Math.max(1, T * 0.05); ell(c, Xs, Ys, T * (0.7 + k * 0.6), T * (0.32 + k * 0.28)); c.stroke(); }
+          c.restore();
+          glowAt(c, Xs, Ys, T * (on ? 1.5 : 1.1), PAL.GOLD_HI, (on ? 0.45 : 0.3) + 0.1 * Math.sin(ph));
+          for (let i = 0; i < (calm() ? 2 : 5); i++) { const u = ((S.t * 0.6 + i / 5) % 1); glowAt(c, Xs + Math.sin(i * 2.1 + S.t) * T * 0.3, Ys - u * T * 2.2, T * 0.18, PAL.GOLD_HI, 0.7 * (1 - u)); } }
+        // the flight's arc: a trail of gold motes behind the pet (each at its height, lifted off its own surface), fading after the landing
+        if (S.trail.length) { const k0 = S.fade ? 1 - S.fade.t / 0.6 : 1, n = S.trail.length;
+          for (let i = 0; i < n; i++) { const q = S.trail[i], u = (i + 1) / n, Xs = X.sx(q.x) + Math.sin(q.a) * q.z * T, Ys = X.sy(q.y) - Math.cos(q.a) * q.z * T; glowAt(c, Xs, Ys, T * (0.16 + 0.26 * u), PAL.GOLD_HI, 0.55 * u * k0); } } },
     };
+    wells.live = api;
+    return api;
   }
+
+  /* ======================= (R13 PD, brief 3 section 2) the breakable props' extra clusters ======================= *
+     The three doors' props files (20zzm3p Fear, 20zzm5p Love, 20zzm7p Sadness) keep their own placement (along the rims, at the turns)
+     and then ask for clusters here: 2..5 props each, in the broad stretches of floor (the plank terraces, the plazas, the market
+     ceiling), near where the brood's packs wait (each pack's centre: fights start there, so a cluster sits within a normal attack's
+     reach of it), mixed kinds chosen by the caller, scattered round a centre with uneven spacing and scale.
+     Kept clear: a centre only where the walk is broad (o.broad tiles of the same surface within 2.5, o.clr of clearance: never the
+     narrow ways, shelves and causeways), a free lane of LANE tiles left beside every cluster across the walk (the dodge lanes), and
+     nothing by the caller's banned places (the wells' pads with their approaches and landings, the start, the guardian's ring) nor
+     crowding the props already placed.
+     o: { MW, MH, ok(tx, ty) eligible floor, qOf(tx, ty) surface quarter (0..3, -1 none), bad(x, y) banned, packs [{x, y}], have [{x, y}]
+       (props already placed), want (members wanted in all), seed, clr (a centre's clearance, default 2), broad (default 17), mclr (a
+       member's, default 1), near (a member from have, default 1.25), crowd (a centre from have, default 1.9), lane (default 2),
+       space (members apart: space x the sum of their scales, default 0.5), spread (the scatter's radius, x; default 1) }
+     -> [{ x, y, q, d (to the nearest pack), lane, members: [{ x, y, k (scale), fl }] }] with .st (counts, for the tests) */
+  function propClusters(o) {
+    const MW = o.MW, MH = o.MH, N = MW * MH, CLR = o.clr || 2, BROAD = o.broad || 17, MCLR = o.mclr || 1, NEAR = o.near || 1.25, CROWD = o.crowd || 1.9, LANE = o.lane || 2, SPACE = o.space || 0.5, SPREAD = o.spread || 1, packs = o.packs || [], have = (o.have || []).slice();
+    const st = { tiles: 0, broad: 0, bad: 0, crowd: 0, cand: 0, tried: 0, sep: 0, small: 0, lane: 0, made: 0, m: { q: 0, clr: 0, bad: 0, near: 0, space: 0 } };
+    let sd = ((o.seed | 0) * 7919 + 97) % 2147483647 || 1; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    const Q = new Int8Array(N).fill(-1); for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (o.ok(x, y)) { const q = o.qOf(x, y); if (q >= 0) Q[y * MW + x] = q; }
+    // the clearance: steps (8-connected) to the nearest tile that is not floor of the same surface
+    const C = new Int16Array(N).fill(0), F = new Int32Array(N); let fh = 0, ft = 0;
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const i = y * MW + x, q = Q[i]; if (q < 0) continue; st.tiles++; let edge = x === 0 || y === 0 || x === MW - 1 || y === MH - 1;
+      for (let dy = -1; dy <= 1 && !edge; dy++) for (let dx = -1; dx <= 1; dx++) { const j = (y + dy) * MW + x + dx; if (Q[j] !== q) { edge = true; break; } } if (edge) { C[i] = 1; F[ft++] = i; } }
+    while (fh < ft) { const i = F[fh++], x = i % MW, y = (i / MW) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X2 = x + dx, Y2 = y + dy; if (X2 < 0 || Y2 < 0 || X2 >= MW || Y2 >= MH) continue; const j = Y2 * MW + X2; if (Q[j] < 0 || C[j] || Q[j] !== Q[i]) continue; C[j] = C[i] + 1; F[ft++] = j; } }
+    const tile = (x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return tx < 0 || ty < 0 || tx >= MW || ty >= MH ? -1 : ty * MW + tx; };
+    const clrAt = (x, y) => { const i = tile(x, y); return i < 0 ? 0 : C[i]; }, qAt = (x, y) => { const i = tile(x, y); return i < 0 ? -1 : Q[i]; };
+    const broadAt = (tx, ty, q) => { let n = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { if (dx * dx + dy * dy > 6.25) continue; const X2 = tx + dx, Y2 = ty + dy; if (X2 >= 0 && Y2 >= 0 && X2 < MW && Y2 < MH && Q[Y2 * MW + X2] === q) n++; } return n; };
+    // (the walk across a centre: its runs to the edge both ways along x, y and the diagonals; the narrowest is "across")
+    const DIRS = [[1, 0], [0, 1], [0.7071, 0.7071], [0.7071, -0.7071]];
+    const runs = (cx, cy, q) => DIRS.map(d => { const L = [0, 0]; for (const s of [1, -1]) { let u = 0; while (u < 12) { const u2 = u + 0.25; if (qAt(cx + d[0] * s * u2, cy + d[1] * s * u2) !== q) break; u = u2; } L[s > 0 ? 0 : 1] = u; } return { d, a: L[1], b: L[0], w: L[0] + L[1] }; });
+    const dPack = (x, y) => { let d = 99; for (const p of packs) d = Math.min(d, Math.hypot(p.x - x, p.y - y)); return d; };
+    const crowd = (x, y, r) => { let n = 0; for (const p of have) if (Math.hypot(p.x - x, p.y - y) < r) n++; return n; };
+    // the centres: broad floor, none banned or crowding a prop; scored by a pack near (fights there) and the emptiness round it
+    const cand = [];
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const i = y * MW + x; if (C[i] < CLR) continue; const q = Q[i]; if (broadAt(x, y, q) < BROAD) continue; st.broad++; const cx = x + 0.5, cy = y + 0.5;
+      if (o.bad(cx, cy)) { st.bad++; continue; } if (crowd(cx, cy, CROWD)) { st.crowd++; continue; }
+      const d = dPack(cx, cy), near = packs.length ? (d < 1 ? 0.7 : d < 3.6 ? 1 : d < 6 ? 0.55 : 0.12) : 0.5, empty = Math.max(0, 1 - crowd(cx, cy, 4.5) / 4);
+      cand.push({ x: cx, y: cy, q, d, s: near * 2 + empty * 0.8 + Math.min(C[i], 5) * 0.05 + R() * 0.35 }); }
+    cand.sort((a, b) => b.s - a.s); st.cand = cand.length;
+    const out = []; let n = 0;
+    for (const c of cand) { if (n >= o.want) break;
+      if (out.some(u => Math.hypot(u.x - c.x, u.y - c.y) < u.sep)) { st.sep++; continue; } if (crowd(c.x, c.y, CROWD)) { st.crowd++; continue; } st.tried++;
+      const across = runs(c.x, c.y, c.q).sort((a, b) => a.w - b.w)[0];
+      const k = R(), cnt = Math.min(o.want - n, k < 0.18 ? 2 : k < 0.5 ? 3 : k < 0.82 ? 4 : 5), th0 = R() * TAU, mem = [];
+      for (let j = 0; j < cnt * 7 && mem.length < cnt; j++) { const big = mem.length === 0 && cnt >= 3, th = th0 + mem.length * TAU / cnt + (R() - 0.5) * 0.9 + (j >= cnt ? R() * TAU : 0), rad = (big ? R() * 0.3 : 0.8 + R() * 0.7) * SPREAD * (j >= cnt * 3 ? 0.72 : 1),
+          x = c.x + Math.cos(th) * rad, y = c.y + Math.sin(th) * rad, ks = big ? 1.02 + R() * 0.16 : 0.74 + R() * 0.32;
+        if (qAt(x, y) !== c.q) { st.m.q++; continue; } if (clrAt(x, y) < MCLR) { st.m.clr++; continue; } if (o.bad(x, y)) { st.m.bad++; continue; } if (crowd(x, y, NEAR)) { st.m.near++; continue; } if (mem.some(m => Math.hypot(m.x - x, m.y - y) < SPACE * (m.k + ks))) { st.m.space++; continue; }
+        // (a free lane of LANE tiles beside the cluster across the walk, on one side at least)
+        const pr = (x - c.x) * across.d[0] + (y - c.y) * across.d[1], fp = 0.45 * ks; let lo = pr - fp, hi = pr + fp; for (const m of mem) { lo = Math.min(lo, m.pr - m.fp); hi = Math.max(hi, m.pr + m.fp); }
+        if (Math.max(across.a + lo, across.b - hi) < LANE) { st.lane++; continue; }
+        mem.push({ x, y, k: +ks.toFixed(3), fl: R() < 0.5 ? 1 : 0, pr, fp }); }
+      if (mem.length < 2) { st.small++; continue; }
+      let lo = 1e9, hi = -1e9; for (const m of mem) { lo = Math.min(lo, m.pr - m.fp); hi = Math.max(hi, m.pr + m.fp); delete m.pr; delete m.fp; }
+      out.push({ x: c.x, y: c.y, q: c.q, d: +c.d.toFixed(2), lane: +Math.max(across.a + lo, across.b - hi).toFixed(2), w: +across.w.toFixed(2), sep: 2.4 + R() * 2.4, members: mem }); for (const m of mem) have.push(m); n += mem.length; st.made++; }
+    out.st = st; return out; }
+
+  /* the centres of the brood's packs (the monsters tagged by a door's stage, m.r13, grouped by their pack), for propClusters */
+  function packsOf(X) { const by = new Map(); try { const L = (X.mons || []).concat((X.g && X.g.reserve) || []); for (const m of L) { if (!m || m.dead || m.boss || !m.r13) continue; const k = m.pack != null ? m.pack : m; let P = by.get(k); if (!P) by.set(k, P = { x: 0, y: 0, n: 0 }); P.x += m.x; P.y += m.y; P.n++; } } catch (e) { /* (none) */ }
+    const out = []; for (const P of by.values()) out.push({ x: P.x / P.n, y: P.y / P.n, n: P.n }); return out; }
 
   /* ---- Fear: The Hanging Maw ---- */
   function makeFear(X, self, H) {
@@ -442,7 +533,7 @@ const R13 = (() => {
     const SC = typeof R13_FEAR_SCENE !== 'undefined' ? R13_FEAR_SCENE.attach(X, { F, surfAt, bell: { x: F.bell.x + 1, y: F.bell.y + 1 }, roof: { x0: F.roof.x0 + 1, y0: F.roof.y0 + 1, x1: F.roof.x1 + 1, y1: F.roof.y1 + 1 }, pads, guard, breath: () => S.breath, woke: () => S.woke }) : null;
     // (R13 Fear props) the twenty breakable props of the cliff town (20zzm3p; absent or switched off: none)
     const FP = typeof R13_FEAR_PROPS !== 'undefined' ? R13_FEAR_PROPS.attach(X, { surfAt, pads, guard, start: M.start }) : null;
-    setTimeout(() => { if (!S.intro) { S.intro = true; say(X, 'Fear · The Hanging Maw', 'Jump onto the ring', PAL.FEAR, 3.2); } }, 700);
+    setTimeout(() => { if (!S.intro) { S.intro = true; say(X, 'Fear · The Hanging Maw', 'Stand in a gold ring and press TRAVERSE', PAL.FEAR, 3.2); } }, 700);
     return {
       surfAt, petSurf: () => { const a = WL.petAng(); return a != null ? a : g.roll.a; }   /* (v580) the pet is drawn turned exactly as far as the camera: always upright on screen */,
       update(dt) { S.t += dt; S.breath = 0.5 + 0.5 * Math.sin(S.t * TAU / 7);   // the cliff's slow breath (the red in the rock's joints)
@@ -494,7 +585,7 @@ const R13 = (() => {
       label: i => ['The hall', 'Door · Fear', 'Door · Love', 'Door · Sadness', 'The final boss', 'Guardian · Fear', 'Guardian · Love', 'Guardian · Sadness'][i] || '',
       stages: [
         { kind: 'puzzle', biome: 'r13hall', name: 'The Hall of Three Doors', goal: 'Roll the die and walk through the open door', how: 'Stand beside the die to roll it. Its face decides the order of the three doors for the whole run; only the open door can be entered.', layout: HALL.layout, legend: HALL.legend, make: makeHall },
-        { kind: 'puzzle', trial: true, biome: 'r13fear', name: 'Fear · The Hanging Maw', goal: 'Defeat all 200 monsters, then Azathoth at Whiskling Cliff', how: 'A cliff town round a bell shaft. Gold rings are gravity wells: step on one to jump to the ring it is paired with (the inverted market, across the shaft). Two hundred monsters; then Azathoth, The Eternal Chaos, rises at Whiskling Cliff.', layout: FEAR.layout, legend: FEAR.legend, make: makeFear },
+        { kind: 'puzzle', trial: true, biome: 'r13fear', name: 'Fear · The Hanging Maw', goal: 'Defeat all 200 monsters, then Azathoth at Whiskling Cliff', how: 'A cliff town round a bell shaft. Gold rings are gravity wells: stand in one and press TRAVERSE (the Jump button) to leap to the ring it is paired with (the inverted market, across the shaft). Two hundred monsters; then Azathoth, The Eternal Chaos, rises at Whiskling Cliff.', layout: FEAR.layout, legend: FEAR.legend, make: makeFear },
         soonStage('Love · Evermore, the Deathly Paradise', 'This door is still being built: it comes in a later update'),
         soonStage('Sadness · The Rain That Remembers', 'This door is still being built: it comes in a later update'),
         soonStage("Cthulhu · The Room You Arrived In", 'The final boss comes in a later update'),
@@ -503,5 +594,8 @@ const R13 = (() => {
   }
   return { PAL, DOORS, ORDERS, run, order, activeDoor, rollDie, markDone, freshRun, nextAfter, isDone, allDone, HALL, FEAR, Rf, drawDie, drawDoor, TOP,
     /* (v573) the shared kit the other doors' files build with (20zzm5 Love, ...) */
-    wells, say, sfx, calm, ease, cl, lerp, hexA, ell, glowAt, kit: { grid, put, fillRect, fillDisc, thick, rows } };
+    wells, say, sfx, calm, ease, cl, lerp, hexA, ell, glowAt, kit: { grid, put, fillRect, fillDisc, thick, rows },
+    /* (R13 PD) the props files' extra clusters; the brood's pack centres of the live stage (X.mons, g.reserve) */
+    propClusters, packsOf };
 })();
+if (typeof window !== 'undefined') window.R13 = R13;   /* (R13 TV) reachable from the page (the tests: R13.wells.live) */

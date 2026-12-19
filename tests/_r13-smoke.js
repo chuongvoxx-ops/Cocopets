@@ -33,7 +33,7 @@ const path = require('path'), fs = require('fs');
     const S = window.R13_FEAR_BROOD; return { tells: seen, baked: S ? S.stats.baked : -1, active: S ? S.active() : null, hp: Math.round(me.hp) }; });
   await snap('fear-fight');
   // onto the first well's pad
-  await M(() => { const D = window.__pp.arc.game._dbg, w = D.M.marks.a[0]; D.me.x = w.x; D.me.y = w.y; for (const m of D.mons) m.frozen = 99; });
+  await M(() => { const D = window.__pp.arc.game._dbg, w = D.M.marks.a[0]; D.me.x = w.x; D.me.y = w.y; for (const m of D.mons) m.frozen = 99; }); await run(0.12); await M(() => window.__pp.arc.game.key('jump', true));   /* (R13 TV: a fresh Jump press (TRAVERSE) launches; touching does not) */ 
   await run(0.5); await snap('fear-jump-a'); await run(0.4); await snap('fear-jump-b'); await run(1.5); await snap('fear-ceiling');
   res.ceiling = await M(() => { const D = window.__pp.arc.game._dbg; return { roll: +D.g.roll.a.toFixed(3), x: +D.me.x.toFixed(1), y: +D.me.y.toFixed(1), surf: D.RIFT.surfAt(D.me.x, D.me.y) }; });
   // along the awning onto the wall

@@ -19,6 +19,7 @@ const path = require('path'), fs = require('fs');
   // probe: the pet's on-screen turn = its surface angle (petSurf) - the camera's roll; it must be ~0 once settled, and during a flight
   const probe = () => M(() => { const D = window.__pp.arc.game._dbg, R = D.RIFT, s = R && R.petSurf ? R.petSurf() : 0, a = D.g.roll.a; const d = Math.atan2(Math.sin(s - a), Math.cos(s - a)); return { surf: +s.toFixed(3), roll: +a.toFixed(3), screen: +d.toFixed(3), x: +D.me.x.toFixed(1), y: +D.me.y.toFixed(1) }; });
   const fly = async (tag, mark) => { await M(m => { const D = window.__pp.arc.game._dbg, w = D.M.marks[m][0]; D.me.x = w.x; D.me.y = w.y; for (const q of D.mons) q.frozen = 99; }, mark);
+    await run(0.12); await M(() => window.__pp.arc.game.key('jump', true));   // (R13 TV: touching a well no longer launches: a fresh Jump press (TRAVERSE) does)
     const seq = []; for (let i = 0; i < 9; i++) { await run(0.22); const p = await probe(); seq.push(p); if (i === 2 || i === 4) await snap(`${tag}-mid${i}`); } await run(1.2); seq.push(await probe()); await snap(`${tag}-land`); return seq; };
   for (const [st, tag, wellsList] of [[1, 'fear', ['a', 'c']], [2, 'love', ['a', 'c']], [3, 'sad', ['a', 'c']]]) {
     await stage(st); await run(1.0); res[tag] = {};

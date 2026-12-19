@@ -50,7 +50,7 @@ const fs = require('fs');
     if (!process.env.SPOTS) for (const q in best) list.push([named[q], best[q].x, best[q].y]);
     for (const [n, x, y] of list) await at(x, y, n);
     // mid-flight through a well (as tests/_r13-roll.js)
-    for (const w of ['a', 'c']) { await M(m => { const D = window.__pp.arc.game._dbg, q = D.M.marks[m] && D.M.marks[m][0]; if (q) { D.me.x = q.x; D.me.y = q.y; } }, w);
+    for (const w of ['a', 'c']) { await M(m => { const D = window.__pp.arc.game._dbg, q = D.M.marks[m] && D.M.marks[m][0]; if (q) { D.me.x = q.x; D.me.y = q.y; } }, w); await run(0.12); await M(() => window.__pp.arc.game.key('jump', true));   /* (R13 TV: a fresh Jump press (TRAVERSE) launches; touching does not) */ 
       for (let i = 0; i < 5; i++) { await run(0.22); if (i === 2 || i === 4) { const p = await M(() => { const D = window.__pp.arc.game._dbg; return { roll: +D.g.roll.a.toFixed(2) }; }); await snap(`mid-${w}${i}`); console.log(`mid-${w}${i}`, JSON.stringify(p)); } } await run(1.2); await snap(`land-${w}`); }
     // the frame's cost: the backdrop's share (60 frames, the city on and off)
     const perf = () => M(async () => { const D = window.__pp.arc.game._dbg; D.me.x = 66; D.me.y = 31; const ts = []; D.g.prof = {}; let last = performance.now(); for (let i = 0; i < 60; i++) { await new Promise(r => requestAnimationFrame(r)); const t = performance.now(); ts.push(t - last); last = t; } const P = D.g.prof; D.g.prof = null; ts.sort((a, b) => a - b); const pr = {}; for (const k in P) pr[k] = +(P[k] / 60).toFixed(2); return { med: +ts[30].toFixed(1), p90: +ts[54].toFixed(1), prof: pr }; });

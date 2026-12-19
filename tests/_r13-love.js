@@ -23,7 +23,7 @@ const path = require('path'), fs = require('fs');
     let shot = false; while (D.g.t - T0 < 6) { for (const m of D.mons) if (!m.dead && m.r13a) seen[m.type] = (seen[m.type] || 0) + 1; await new Promise(r => requestAnimationFrame(r)); }
     return { tells: seen, hp: Math.round(me.hp), slow: me.chill }; });
   await snap('love-fight');
-  await M(() => { const D = window.__pp.arc.game._dbg, w = D.M.marks.a[0]; D.me.x = w.x; D.me.y = w.y; for (const m of D.mons) m.frozen = 99; });
+  await M(() => { const D = window.__pp.arc.game._dbg, w = D.M.marks.a[0]; D.me.x = w.x; D.me.y = w.y; for (const m of D.mons) m.frozen = 99; }); await run(0.12); await M(() => window.__pp.arc.game.key('jump', true));   /* (R13 TV: a fresh Jump press (TRAVERSE) launches; touching does not) */ 
   await run(2.4); await snap('love-shelf');
   res.shelf = await M(() => { const D = window.__pp.arc.game._dbg; return { roll: +D.g.roll.a.toFixed(3), x: +D.me.x.toFixed(1), y: +D.me.y.toFixed(1) }; });
   await M(() => { const D = window.__pp.arc.game._dbg; D.me.x = 7; D.me.y = 22; }); await run(1.5); await snap('love-trunk');

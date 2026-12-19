@@ -24,6 +24,10 @@
      ledges (their picture over the void behind, never over a lane); instruments and masks clustered beneath swaying eaves. Kept
      off the gravity wells (jumps and landings), the start, Whiskling Cliff (the guardian's floor), the scene's lanterns, cranes,
      stalls and clutter, the 2-wide wind shelves (combat lanes) and the folding causeways.
+   (R13 PD, brief 3 section 2) THEN THE CLUSTERS: about as many again (o.more, 80) in groups of 2..5 small and medium props of mixed
+     kinds, each with its own scale (I.k: picture, body and pieces), uneven spacing, on the broad empty floors near the brood's packs
+     (R13.propClusters / R13.packsOf, 20zzm): smashed on the way while fighting. Kept off the wells' approaches and landings (3.4 tiles),
+     the start, Whiskling Cliff, the scene's things, the eaves and every narrow way. window.__R13_PROPS_MORE = 0: no clusters.
    lowFx: coarser meshes, fewer pieces; reduced motion: no jolt, no sway, no shake. window.__R13_PROPS = 0: nothing of this file.
    API (global R13_FEAR_PROPS): attach(X, o) -> { update(dt), draw(c) } (makeFear: o = { surfAt, pads, guard, start }), plan(o),
    TYPES, preload(P), release(), studio(name, ppt) (tests), stats, live. */
@@ -566,11 +570,21 @@ var R13_FEAR_PROPS = (() => {
       for (const c of (pass % 2 ? restUp : turns.concat(rest))) { if (!fits(t, c)) continue; const f = footOf(c, c.turn ? 0.1 : 0.22); if (!far(f.x, f.y, pass < 2 ? 2.7 : pass < PER ? 2.3 : 1.8)) continue; put(c, t, f, 2.0); break; } }
     // (still short: any back or side ledge, then beside the scene's things too, a little closer together)
     for (let pass = 0; pass < 3; pass++) for (const t of NAMES) { while (cnt[t] < PER) { let ok = false; for (const c of (pass ? loose : order)) { if (pass < 2 ? !fits(t, c) || (TYPES[t].sz === 'b' && (c.s === 0 || c.w < 2)) : TYPES[t].sz === 'b' && c.w < 2) continue; const f = footOf(c, 0.18); if (!far(f.x, f.y, pass < 2 ? 2.4 : 1.8)) continue; put(c, t, f, 2.0); ok = true; break; } if (!ok) break; } }
-    return { props: out, eaves, cnt, cand: C.length }; }
+    // 5) (R13 PD, brief 3 section 2) the extra clusters (R13.propClusters): 2..5 small and medium props, mixed kinds, uneven spacing and
+    //    scale, on the broad empty floors near the brood's packs (o.packs); kept off the wells (3.4 tiles: their approaches and landings),
+    //    the start, Whiskling Cliff, the scene's own things, the eaves and the narrow ways (the dodge lanes); o.more props in all
+    const clusters = []; let nCl = 0;
+    if (o.more > 0 && typeof R13 !== 'undefined' && R13 && R13.propClusters) { const SMALL = NAMES.filter(k => TYPES[k].sz !== 'b');
+      const bad = (x, y) => crowd(x, y) || pads.some(p => Math.hypot(p.x - x, p.y - y) < 3.4) || (guard && Math.hypot(guard.x - x, guard.y - y) < 4.6) || Math.hypot(start.x - x, start.y - y) < 3 || eaves.some(e => Math.hypot(e.x - x, e.y - y) < 2.2);   // (the guardian's ring of teeth kept clear; Azathoth fights in its own room now)
+      const CL = R13.propClusters({ MW, MH, ok: isF, qOf, bad, packs: o.packs || [], have: out, want: o.more, seed: 13, broad: o.cbroad || 16 });
+      CL.forEach((c, ci) => { const used = new Set(); for (const m of c.members) { const t = SMALL.filter(k => !used.has(k)).sort((a, b) => cnt[a] - cnt[b] || hash(ci, TYPES[a].n, 5) - hash(ci, TYPES[b].n, 5))[0]; used.add(t);
+          out.push({ t, x: m.x, y: m.y, a: c.q * PI / 2, q: c.q, s: -1, fl: m.fl, r: 1.0, id: out.length, k: +Math.min(m.k, 1.35 / TYPES[t].ext[1]).toFixed(3), cl: ci }); cnt[t]++; nCl++; }
+        clusters.push({ x: c.x, y: c.y, q: c.q, d: c.d, lane: c.lane, w: c.w, n: c.members.length }); }); clusters.st = CL.st; }
+    return { props: out, eaves, cnt, cand: C.length, clusters, nCl }; }
 
   /* ======================= the stage: instances, their bodies, drawing, breaking ======================= */
   let LIVE = null;
-  function bodyOf(I) { const T = TYPES[I.t], e = T.ext, hw = cl(e[0] * 0.7, 0.3, 0.85), h = cl(e[1] * 0.92, 0.6, 2.8), a = I.a, up = [Math.sin(a), -Math.cos(a)], c = [I.x + up[0] * h / 2, I.y + up[1] * h / 2];
+  function bodyOf(I) { const T = TYPES[I.t], e = T.ext, kk = I.k || 1, hw = cl(e[0] * 0.7, 0.3, 0.85) * kk, h = cl(e[1] * 0.92, 0.6, 2.8) * kk, a = I.a, up = [Math.sin(a), -Math.cos(a)], c = [I.x + up[0] * h / 2, I.y + up[1] * h / 2];
     // (the engine's body is a column above a foot in the map: a prop on a wall gets a square round the middle of its picture)
     if (Math.abs(up[1]) > 0.7) return { hw, h, fx: c[0], fy: c[1] + h / 2 }; const s = Math.max(hw, h / 2); return { hw: s, h: s * 2, fx: c[0], fy: c[1] + s }; }
   function attach(X, o) { if (off() || !X || !X.breakable) return null;
@@ -578,15 +592,16 @@ var R13_FEAR_PROPS = (() => {
       const M = X.M, MW = M.MW, MH = M.MH, TG = typeof T_GAP !== 'undefined' ? T_GAP : 2, TB = typeof T_BRIDGE !== 'undefined' ? T_BRIDGE : 5, TS = typeof T_SOLID !== 'undefined' ? T_SOLID : 0;
       const kind = (x, y) => { const v = M.G[y * MW + x]; return v === TG ? 'gap' : v === TB ? 'bridge' : v === TS ? 'solid' : 'floor'; };
       const avoid = []; try { const SL = typeof R13_FEAR_SCENE !== 'undefined' && R13_FEAR_SCENE.live, L = SL && SL.L; if (L) { for (const p of L.lanterns) avoid.push({ x: p.x, y: p.y, r: 1.0 }); for (const p of L.cranes) avoid.push({ x: p.x, y: p.y, r: 1.7 }); for (const p of L.stalls) avoid.push({ x: p.x, y: p.y, r: 1.7 }); for (const p of (L.clutter || [])) avoid.push({ x: p.x, y: p.y, r: 1.1 }); } } catch (e) { /* (no scene) */ }
-      const t0 = nowMs(), P = plan({ MW, MH, kind, surf: o.surfAt, start: o.start || { x: X.me.x, y: X.me.y }, pads: o.pads, guard: o.guard, avoid, per: o.per || 4 });
+      const more = win('__R13_PROPS_MORE') === 0 ? 0 : o.more != null ? o.more : 80, packs = o.packs || (typeof R13 !== 'undefined' && R13 && R13.packsOf ? R13.packsOf(X) : []);   // (R13 PD: the extra clusters; window.__R13_PROPS_MORE = 0: none)
+      const t0 = nowMs(), P = plan({ MW, MH, kind, surf: o.surfAt, start: o.start || { x: X.me.x, y: X.me.y }, pads: o.pads, guard: o.guard, avoid, per: o.per || 4, more, packs });
       const list = [];
       for (const p of P.props) { const I = Object.assign({ st: 0, bt: 0, flash0: 0, jaw: 0, jv: 0, e: null }, p); const B = bodyOf(I), T = TYPES[I.t];
         I.e = X.breakable({ kind: 'r13fprop', t: I.t, hp: T.hp, el: T.el, r: cl(T.ext[0] * 0.8, 0.45, 0.95), I,
           get x() { return I.st ? I.x : B.fx; }, get y() { return I.st ? I.y : B.fy; },   // (hits on the picture's column; the coin at the foot)
           onBreak(q) { begin(I, q); } });
         if (!I.e) continue; if (X.propBody) X.propBody(I.e, B.hw, B.h); list.push(I); }
-      LIVE = { X, list, eaves: P.eaves, surfAt: o.surfAt, t: 0, quietN: 0, planMs: nowMs() - t0, cnt: P.cnt, cand: P.cand };
-      STATS.placed = list.length; STATS.eaves = P.eaves.length; STATS.per = P.cnt; STATS.planMs = +(nowMs() - t0).toFixed(1);
+      LIVE = { X, list, eaves: P.eaves, surfAt: o.surfAt, t: 0, quietN: 0, planMs: nowMs() - t0, cnt: P.cnt, cand: P.cand, clusters: P.clusters, packs };
+      STATS.placed = list.length; STATS.clustered = P.nCl; STATS.clusters = P.clusters.length; STATS.clusterSt = P.clusters.st || null; STATS.eaves = P.eaves.length; STATS.per = P.cnt; STATS.planMs = +(nowMs() - t0).toFixed(1);
       resetFx();
     } catch (e) { if (typeof console !== 'undefined') console.warn('R13_FEAR_PROPS attach', e); LIVE = null; return null; }
     // (STATS.updMs / drawMs: the time spent here, summed: the tests' frame cost)
@@ -604,15 +619,15 @@ var R13_FEAR_PROPS = (() => {
   // (a picture's coverage, 24 x 24, read once from a tiny copy: which cells of a cut hold anything)
   function maskOf(p) { if (p.mask) return p.mask; const N = 24, m = new Uint8Array(N * N); try { const cv = mkc(N, N), g = cv.getContext('2d'); g.drawImage(p.cv, 0, 0, N, N); const d = g.getImageData(0, 0, N, N).data; for (let i = 0; i < N * N; i++) m[i] = d[i * 4 + 3] > 40 ? 1 : 0; } catch (e) { m.fill(1); } return (p.mask = m); }
   /* the shatter on a surface other than the floor: the picture cut into a jittered grid of pieces (one atlas) that burst out and fall onto that surface */
-  function localShatter(I, p, sq) { const T = TYPES[I.t], s = Math.min(p.s, 64), k = s / p.s, W = Math.ceil(p.cv.width * k), H = Math.ceil(p.cv.height * k * (sq ? sq[1] : 1)), A = atlas(W + 4, H + 4), g = A.cv.getContext('2d');
+  function localShatter(I, p, sq) { const T = TYPES[I.t], kk = I.k || 1, s = Math.min(p.s, 64), k = s / p.s, W = Math.ceil(p.cv.width * k), H = Math.ceil(p.cv.height * k * (sq ? sq[1] : 1)), A = atlas(W + 4, H + 4), g = A.cv.getContext('2d');
     g.save(); if (I.fl) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(p.cv, 0, 0, W, H); g.restore();
     const ax = (I.fl ? p.cv.width - p.an.foot[0] : p.an.foot[0]) * k, ay = p.an.foot[1] * k * (sq ? sq[1] : 1);
     const nx = cl(Math.round(W / s * 2.2), 2, 5), ny = cl(Math.round(H / s * 2.2), 2, 6), cw = W / nx, ch = H / ny, lf = lowFx(); let n = 0;
     const MK = maskOf(p), MN = 24;
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { if (lf && (i + j) % 2) continue; const x0 = i * cw, y0 = j * ch;
       { let op = 0; for (let yy = 0; yy < 4; yy++) for (let xx = 0; xx < 4; xx++) { let mx = Math.floor((x0 + (xx + 0.5) * cw / 4) / W * MN); const my = Math.floor((y0 + (yy + 0.5) * ch / 4) / H * MN); if (I.fl) mx = MN - 1 - mx; op += MK[my * MN + mx]; } if (op < 3) continue; }
-      const P = take(SH); if (!P) break; const lx = (x0 + cw / 2 - ax) / s, lz = (ay - (y0 + ch / 2)) / s, ux = lx, uz = lz - T.ext[1] * 0.45, L = Math.hypot(ux, uz) || 1, v = rr(1.2, 2.6);
-      Object.assign(P, { on: true, I, A, gen: A.gen, sx: x0, sy: y0, sw: cw, sh: ch, tpp: 1 / s, x: lx, y: rr(-0.05, 0.08), z: Math.max(0, lz), vx: ux / L * v + rr(-0.5, 0.5), vy: rr(-0.4, 0.9), vz: Math.max(0.5, uz / L * v * 0.6 + rr(1.2, 2.6)), ang: 0, va: rr(-6, 6), life: 0, max: rr(1.2, 1.7), land: 0, sink: 0 }); n++; }
+      const P = take(SH); if (!P) break; const lx = (x0 + cw / 2 - ax) / s * kk, lz = (ay - (y0 + ch / 2)) / s * kk, ux = lx, uz = lz - T.ext[1] * 0.45 * kk, L = Math.hypot(ux, uz) || 1, v = rr(1.2, 2.6);
+      Object.assign(P, { on: true, I, A, gen: A.gen, sx: x0, sy: y0, sw: cw, sh: ch, tpp: kk / s, x: lx, y: rr(-0.05, 0.08), z: Math.max(0, lz), vx: ux / L * v + rr(-0.5, 0.5), vy: rr(-0.4, 0.9), vz: Math.max(0.5, uz / L * v * 0.6 + rr(1.2, 2.6)), ang: 0, va: rr(-6, 6), life: 0, max: rr(1.2, 1.7), land: 0, sink: 0 }); n++; }
     STATS.shards += n; return n; }
   const chipShape = { plank: [0.22, 0.05], tile: [0.1, 0.07], straw: [0.16, 0.015], paper: [0.09, 0.07], chip: [0.07, 0.06], rope: [0.14, 0.02], glint: [0.04, 0.04], rod: [0.42, 0.06], string: [0.3, 0.008], horn: [0.16, 0.05], curl: [0.08, 0.08], stone: [0.11, 0.09], net: [0.18, 0.1] };
   function chips(I, list, k0) { const T = TYPES[I.t], lf = lowFx(), H = T.ext[1]; for (const [shape, col, n0] of list) { const n = Math.max(1, Math.round(n0 * (lf ? 0.5 : 1) * (k0 || 1))); for (let i = 0; i < n; i++) { const P = take(CH); if (!P) return; const sz = chipShape[shape] || [0.08, 0.06], fly = shape === 'paper' || shape === 'straw' || shape === 'net';
@@ -658,8 +673,8 @@ var R13_FEAR_PROPS = (() => {
     const floor = Math.abs(I.a) < 0.01;
     let ok = false;
     if (floor && p && typeof BREAK_FX !== 'undefined' && BREAK_FX.burst) {
-      const A = p.an.foot, wL = A[0] / p.s, wR = (p.cv.width - A[0]) / p.s, hU = A[1] / p.s * (sq ? sq[1] : 1), key = 'r13fp|' + I.t + (I.fl ? 'f' : '') + (sq ? 'c' : '') + '|' + p.s + (p.gl ? 'g' : '');
-      ok = BREAK_FX.burst(X, I.x, I.y, { paint: (c, P) => { const k = P / p.s; c.save(); if (I.fl) c.scale(-1, 1); if (sq) c.scale(sq[0], sq[1]); c.drawImage(p.cv, -A[0] * k, -A[1] * k, p.cv.width * k, p.cv.height * k); c.restore(); }, key, w: Math.max(wL, wR) * 2 + 0.2, h: hU + 0.4, mat: T.mat, mix: T.mix, rubble: false, quiet: I.quiet, delay: B.pre ? 0 : null, shake: B.heavy ? 1.4 : 1 });
+      const A = p.an.foot, wL = A[0] / p.s, wR = (p.cv.width - A[0]) / p.s, hU = A[1] / p.s * (sq ? sq[1] : 1), kk = I.k || 1, key = 'r13fp|' + I.t + (I.fl ? 'f' : '') + (sq ? 'c' : '') + '|' + p.s + (p.gl ? 'g' : '') + (kk !== 1 ? '|k' + Math.round(kk * 20) : '');
+      ok = BREAK_FX.burst(X, I.x, I.y, { paint: (c, P) => { const k = P / p.s * kk; c.save(); if (I.fl) c.scale(-1, 1); if (sq) c.scale(sq[0], sq[1]); c.drawImage(p.cv, -A[0] * k, -A[1] * k, p.cv.width * k, p.cv.height * k); c.restore(); }, key, w: (Math.max(wL, wR) * 2 + 0.2) * kk, h: (hU + 0.4) * kk, mat: T.mat, mix: T.mix, rubble: false, quiet: I.quiet, delay: B.pre ? 0 : null, shake: B.heavy ? 1.4 : 1 });
       if (ok) STATS.viaFx++; }
     if (!ok && p) { localShatter(I, p, sq); STATS.local++; if (!I.quiet) snd((n, h, S) => { if (T.mat === 'stone') { if (S.crash) S.crash(); n(70, 0.5, 'sine', 0.4, 40); } else { if (S.thud) S.thud(); h(0.22, 0.4, 700); if (S.crack) S.crack(); } }); }
     if (!still() && B.heavy && X.shake && !I.quiet) try { X.shake(3, 0.25); } catch (e) {}
@@ -708,7 +723,8 @@ var R13_FEAR_PROPS = (() => {
     // the eaves (the frame, then the props beneath, then the fringe swaying)
     const ep = L.eaves.length ? pic('eave', ppt) : null;
     if (ep) for (const e of L.eaves) if (vis(e.x, e.y)) lay(c, ep, X.sx(e.x), X.sy(e.y), T, e.a, e.fl);
-    for (const I of L.list) { if (I.st >= 2 || !vis(I.x, I.y)) continue; const p = pic(I.t, ppt); if (!p) continue; const Xs = X.sx(I.x), Ys = X.sy(I.y), e = I.e;
+    const TT = T;   // (R13 PD: each prop's own scale, I.k: its picture, its jolt and its jaw laid at T * I.k)
+    for (const I of L.list) { const T = TT * (I.k || 1); if (I.st >= 2 || !vis(I.x, I.y)) continue; const p = pic(I.t, ppt); if (!p) continue; const Xs = X.sx(I.x), Ys = X.sy(I.y), e = I.e;
       if (I.st === 1) { const u = cl(I.bt / Math.max(0.01, I.preT), 0, 1), B = TYPES[I.t].brk;
         if (B.pre === 'collapse') { const k = ease(u), jx = cs ? 0 : Math.sin(t * 70) * 0.04 * T * (1 - u); c.save(); c.translate(Xs, Ys); c.rotate(I.a); c.translate(jx, 0); c.rotate(-I.a); lay(c, p, 0, 0, T, I.a, I.fl, 1 - 0.14 * k, 1 - 0.5 * k); c.restore(); }
         else if (B.pre === 'lurch') { const k = ease(u); c.save(); c.translate(Xs, Ys); c.rotate(I.a); c.translate(0, T * 0.22 * k); c.rotate(0.12 * k * (I.fl ? -1 : 1)); lay(c, p, 0, 0, T, 0, I.fl); c.restore(); }

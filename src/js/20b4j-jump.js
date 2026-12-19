@@ -20,6 +20,7 @@ const JUMP = (() => {
     zip: { label: 'ZIP', icon: 'zipl', col: '#7FE8FF' },
     zoom: { label: 'ZOOM', icon: 'zoomr', col: '#C77DFF' },
     smash: { label: 'SMASH', icon: 'smash', col: '#FF9A5C' },   /* v493 SM (col: a fallback; the game tints it to the pet's element) */
+    traverse: { label: 'TRAVERSE', icon: 'trav', col: '#FFD98A' },   /* (R13 TV) Rift 13's gravity wells and launch orchids (20zzm R13.wells): a fresh press leaps to the paired pad */
   };
   let fr = 0, best = null;
   const stats = { hops: 0, leaps: 0, offers: 0, goes: 0, cleared: 0, morphs: 0, smashes: 0 /* v493 SM */, lastSmash: null };

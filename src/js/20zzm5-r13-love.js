@@ -266,7 +266,7 @@ const R13_LOVE = (() => {
 
   /* ======================= into the rift: the door's stage, the door built ======================= */
   const STAGE = { kind: 'puzzle', trial: true, biome: 'r13love', name: 'Love · Evermore, the Deathly Paradise', goal: 'Defeat all 200 monsters, then face Xoth on the Heart Orchid',
-    how: 'A fairy rainforest round one lagoon, a second canopy growing down from above. Gold rings are gravity wells: the blush orchid throws you up the waterfall onto the underside of the fern shelf; the east spring orchid crosses between the two crowns. Two hundred monsters; then flowers open along the branches to the Heart Orchid, where Xoth waits.',
+    how: 'A fairy rainforest round one lagoon, a second canopy growing down from above. Gold rings are gravity wells: stand in one and press TRAVERSE (the Jump button): the blush orchid throws you up the waterfall onto the underside of the fern shelf; the east spring orchid crosses between the two crowns. Two hundred monsters; then flowers open along the branches to the Heart Orchid, where Xoth waits.',
     layout: LOVE.layout, legend: LOVE.legend, make: makeLove };
   if (R13.Rf && Array.isArray(R13.Rf.stages)) { R13.Rf.stages[2] = STAGE; R13.DOORS.love.built = true; if (Array.isArray(R13.Rf.mons)) for (const t of LOVE_MONS) if (R13.Rf.mons.indexOf(t) < 0) R13.Rf.mons.push(t); }
   return { LOVE, LP, LOVE_MONS, RULE, STAGE, makeLove };

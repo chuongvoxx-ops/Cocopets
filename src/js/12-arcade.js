@@ -379,6 +379,14 @@ function arcLayout() {
 }
 function keyDown(k) { if (!arc.keys[k]) { arc.keys[k] = true; if (arc.state === 'play' && !arc.paused && arc.game && arc.game.key) arc.game.key(k, true); } }
 function keyUp(k) { if (arc.keys[k]) { arc.keys[k] = false; if (arc.game && arc.game.key) arc.game.key(k, false); } }
+/* (R13 TV) a game controller through the same Jump binding: its A button (the standard mapping's button 0) is Space (keyDown/keyUp
+   'jump': one press per push, a held button never repeats; on the Start panel it begins). Polled once an arcade frame, only after a
+   controller has been seen (navigator.getGamepads) */
+let arcPadOn = false, arcPadA = false;
+try { window.addEventListener('gamepadconnected', () => { arcPadOn = true; }); } catch (e) {}
+function arcPad() { if (!arcPadOn || !arc.open || typeof navigator === 'undefined' || !navigator.getGamepads) return; let a = false;
+  try { for (const p of navigator.getGamepads()) if (p && p.connected !== false && p.buttons && p.buttons[0] && p.buttons[0].pressed) { a = true; break; } } catch (e) { return; }
+  if (a === arcPadA) return; arcPadA = a; if (a) { if (arc.state === 'ready') { beginPlay(); return; } keyDown('jump'); } else keyUp('jump'); }
 /* the Tower and the rifts on a keyboard: the arrows move, and the letters under the left hand fire: D strong, S the
    second strong, A ult, F normal attack (hold to keep attacking), W switch pet, E summon the anima; Shift dodges,
    Space jumps (v490 JB: the Jump button; a traversal device's action when one is offered, the car's Jump while driving); J jumps
@@ -539,6 +547,7 @@ function beginPlay() {
 function arcFrame(ms) {
   if (!arc.open) return;
   arc.raf = requestAnimationFrame(arcFrame);
+  arcPad();   /* (R13 TV) a controller's A: the Jump binding */
   const SPq = typeof GQ !== 'undefined' && window.__SP_OFF !== 1;   /* (v439 SP) the visual quality, the readout, the benchmark */
   if (SPq && arc.state === 'play' && !arc.paused && GQ.pace(ms, arc.last)) return;   /* (paced 30: this display frame skipped) */
   const SPt0 = performance.now(); let SPt1 = SPt0, SPt2 = SPt0;

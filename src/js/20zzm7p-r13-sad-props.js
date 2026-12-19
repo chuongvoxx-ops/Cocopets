@@ -26,6 +26,9 @@
    lake's underside and the wall, spaced like a Rift 12 dungeon's props, ordered from the start (the first a few tiles from the pier);
    houses come in small clusters; clear of the wells and their landings, the plank bridges, the boss platform, the tower's door and
    plinth, the window sill's walk, the start, the lamps and chimney stacks. Every kind at least three times.
+   (R13 PD, brief 3 section 2) Then about as many again (71) in clusters of 2..5 of mixed kinds, a little smaller and unevenly spaced, on
+   the broad streets, roofs and the lake's underside near the brood's packs (R13.propClusters / R13.packsOf, 20zzm); off the wells'
+   approaches and landings and every narrow way. window.__R13_PROPS_MORE = 0: no clusters.
    COST: every model rendered ONCE a zoom into a picture (seen from a lower camera than the street's, about 32 deg, in a three-quarter
    turn of its own, as in the concept art; houses also once dark), and cut once into its pieces (on the loading screen); a frame lays pictures down; a
    break cuts its picture into pieces once a kind (pooled); 260 pooled fragments. Materials SP-SAD-PROPS-MAT 2200..2229 (glass, gilt,
@@ -517,11 +520,28 @@ var R13_SAD_PROPS = (() => {
       out.push({ T, fx, fy, a: c.a, cl: 0, h: c.h });
       if (T.cls === 'house' && c.edge) { const along = [-g0[1], g0[0]]; let n = 0; for (const s of [1, -1]) { if (n >= (c.h < 0.3 ? 2 : c.h < 0.75 ? 1 : 0)) break; const nx = fx + along[0] * s * 1.6, ny = fy + along[1] * s * 1.6, tx = Math.floor(nx), ty = Math.floor(ny);
           if (!C.some(q => q.tx === tx && q.ty === ty && q.a === c.a && q.edge) || !far(nx, ny, 1.45, c)) continue; const T2 = TYPES[11 + ((T.i - 11 + 2 + n * 3) % 7)]; out.push({ T: T2, fx: nx, fy: ny, a: c.a, cl: 1, h: hash(tx, ty, 9) }); n++; } } }
+    // (R13 PD, brief 3 section 2) the extra clusters (R13.propClusters): 2..5 glass sculptures and miniature houses of mixed kinds, a
+    // little smaller (none taller than about 1.4 tiles) and unevenly spaced, on the broad streets, roofs and the lake's underside near
+    // the brood's packs (o.packs); off the wells (3.4 tiles: their approaches and landings), the start, the stone platform, the tower's
+    // door and window sill, the bridges, stairs, lamps and stacks, and the narrow ways; o.more props in all. (The stone platform's outer floor
+    // is open to them now: Yog-Sothoth rises in its own room, R13 RM; its middle stays clear)
+    STATS.clustered = 0; STATS.clusters = 0; STATS.clusterList = [];
+    if (o.more > 0 && typeof R13 !== 'undefined' && R13 && R13.propClusters) { const cnt = {}; for (const P of out) cnt[P.T.id] = (cnt[P.T.id] || 0) + 1;
+      const okT = (x, y) => at(x, y) === TF, qq = (x, y) => { const a = o.surfAt ? o.surfAt(x + 0.5, y + 0.5) || 0 : 0, q = Math.round(a / (PI / 2)); return Math.abs(a - q * PI / 2) < 0.02 ? ((q % 4) + 4) % 4 : -1; };
+      const badC = (cx, cy) => (st0 && Math.hypot(cx - st0.x, cy - st0.y) < 3) || pads.some(p => Math.hypot(cx - p.x, cy - p.y) < 3.4) || (PL && Math.hypot(cx - (PL.x0 + PL.x1) / 2, cy - (PL.y0 + PL.y1) / 2) < 4.6)   /* (the stone platform's middle kept clear, as the brood's spawns; Yog-Sothoth fights in its own room now) */
+        || (tw && Math.abs(cx - tw.x) < 2.4 && cy > tw.y - 1 && cy < tw.y + 11) || (tw && cx > tw.x - 3 && cx < tw.x + 3 && cy < tw.y - 6) || bridges.some(b => Math.abs(b[0] - cx) < 1.8 && Math.abs(b[1] - cy) < 1.8)
+        || lamps.some(l => Math.hypot(l.x - cx, l.y - cy) < 1.5) || stacks.some(q => Math.hypot(q.x - cx, q.y - cy) < 1.4) || (SL && SL.stairs && Math.hypot(SL.stairs.x - cx, SL.stairs.y - cy) < 2.6);
+      const tie = (T, ci) => (T.i * 7 + ci * 13) % 20;
+      const CL = R13.propClusters({ MW, MH, ok: okT, qOf: qq, bad: badC, packs: o.packs || [], have: out.map(P => ({ x: P.fx, y: P.fy })), want: o.more, seed: 19, space: 0.62, spread: 1.05, near: 1.4, crowd: 1.9 });
+      CL.forEach((c, ci) => { const used = new Set(); for (const m of c.members) { const T = TYPES.filter(T => !used.has(T.id)).sort((a, b) => (cnt[a.id] || 0) - (cnt[b.id] || 0) || tie(a, ci) - tie(b, ci))[0]; used.add(T.id); cnt[T.id] = (cnt[T.id] || 0) + 1;
+          out.push({ T, fx: m.x, fy: m.y, a: c.q * PI / 2, cl: 2, grp: ci, h: hash(Math.floor(m.x * 7), Math.floor(m.y * 7), 23), ks: +(m.k * Math.min(1, 1.4 / (T.h * SCALE))).toFixed(3), flc: m.fl }); STATS.clustered++; }
+        STATS.clusters++; STATS.clusterList.push({ x: c.x, y: c.y, q: c.q, d: c.d, lane: c.lane, w: c.w, n: c.members.length }); }); STATS.clusterSt = CL.st; }
     return out; }
   function attach(X, o) { if (off() || !X || !X.breakable) return null;
     try {
-      const list = place(X, o || {}), byT = {}; LIVE = { X, list, t: X.g.t, last: X.g.t, snd: -1 };
-      list.forEach((P, i) => { const T = P.T; P.i = i; P.live = true; P.fl = hash(i, 3, 11) < 0.5 && !T.topple; P.sc = (0.9 + hash(i, 7, 13) * 0.18) * SCALE; P.cracks = []; P.bk = null; P.shed = 0; P.hp0 = T.hp; P.fade = 1;
+      const oo = Object.assign({ more: win('__R13_PROPS_MORE') === 0 ? 0 : 71, packs: typeof R13 !== 'undefined' && R13 && R13.packsOf ? R13.packsOf(X) : [] }, o || {});   // (R13 PD: the extra clusters; window.__R13_PROPS_MORE = 0: none)
+      const list = place(X, oo), byT = {}; LIVE = { X, list, t: X.g.t, last: X.g.t, snd: -1 };
+      list.forEach((P, i) => { const T = P.T; P.i = i; P.live = true; P.fl = (P.flc != null ? P.flc === 1 : hash(i, 3, 11) < 0.5) && !T.topple; P.sc = (0.9 + hash(i, 7, 13) * 0.18) * SCALE * (P.ks || 1);   /* (R13 PD: a cluster's own scale) */ P.cracks = []; P.bk = null; P.shed = 0; P.hp0 = T.hp; P.fade = 1;
         const u = upOf(P.a), h = T.h * ZK * P.sc * 0.96, hw = T.w * P.sc * 0.42; P.hgt = h; P.hw = hw;
         // the hit box: the picture's box in the world (turned with the surface), as the engine's column (x, bottom y, half width, height)
         let bx, by, bw, bh; if (Math.abs(u[1]) > 0.5) { bx = P.fx; bw = hw; bh = h; by = u[1] < 0 ? P.fy : P.fy + h; } else { bx = P.fx + u[0] * h / 2; bw = h / 2; bh = hw * 2; by = P.fy + hw; }

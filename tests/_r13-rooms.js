@@ -100,7 +100,7 @@ const fs = require('fs');
   await kill('love', 199); await run(0.3);
   // onto the blush launch orchid (a well: the waterfall to the fern shelf, a ceiling); the last kill while flying
   await M(() => { const D = window.__pp.arc.game._dbg, w = D.M.marks.a[0]; D.me.x = w.x; D.me.y = w.y; D.me.vx = D.me.vy = 0; });
-  for (let k = 0; k < 40; k++) { const q = await TP(); if (q.ride) break; await run(0.05); }
+  await run(0.12); for (let k = 0; k < 40; k++) { const q = await TP(); if (q.ride) break; if (k % 4 === 0) await M(() => window.__pp.arc.game.key('jump', true)); await run(0.05); }   // (R13 TV: a fresh Jump press (TRAVERSE) launches, touching does not)
   res.loveFly = await TP(); await kill('love', 1); await run(0.15);
   res.loveAir = Object.assign(await TP(), { port: await ring() }); await snap('r6-love-kill-in-flight');
   ok('love: the ring waits while the pet flies', res.loveFly.ride && res.loveAir.port.phase === 'land' && !res.loveAir.port.ring, res.loveAir);
