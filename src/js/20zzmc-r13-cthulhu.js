@@ -145,7 +145,7 @@ const R13_CTHU = (() => {
     if (typeof window !== 'undefined') { window.GAP_EXT = window.GAP_EXT || {};
       GAP_EXT.r13abyss = { base: '#04161C',
         paint(c, S, R) { c.fillStyle = '#062A30'; c.fillRect(0, 0, S, S); c.strokeStyle = 'rgba(200,255,245,.2)'; c.lineWidth = 1.2; for (let i = 0; i < 22; i++) { const x = R() * S, y = R() * S, r = 4 + R() * 10; for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { c.beginPath(); c.arc(x + ox, y + oy, r, 0, 1.6); c.stroke(); } } },
-        back(c, o) { backPaint(c, o); } }; } }
+        back(c, o) { if (!(typeof R13_CTHU_ARENA !== 'undefined' && R13_CTHU_ARENA.back(c, o, AR))) backPaint(c, o); } }; } }   // (R13 CA: the rebuilt ocean, ruins and storm, 20zzmc4)
   land();
 
   /* ================= the Drowned Thralls (Phase VI's 300: a cheap monster, a plain picture baked once into the sprite cache) ================= */
@@ -276,8 +276,9 @@ const R13_CTHU = (() => {
   /* the platform's own marks: the twelve gold seal lines and rings of the old dais, its glass rim with the three doors seen beneath it,
      the seal at the centre (lit until the fight begins) */
   function drawArenaGround(c, X, C, T0) { const T = X.Tz(), Xc = X.sx(C.x), Yc = X.sy(C.y), R = C.r * T, t = (T0 && T0.t) || 0;
+    const CA = typeof R13_CTHU_ARENA !== 'undefined' && R13_CTHU_ARENA.drawGround(c, X, C, T0);   // (R13 CA: the GPU platform, its glass rim and the doors beneath it, 20zzmc4)
     if (T0 && T0.props && typeof R13_CTHU_FX !== 'undefined') R13_CTHU_FX.drawProps(c, X, T0.props, t);
-    c.lineCap = 'round';
+    if (!CA) { c.lineCap = 'round';
     for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + PI / 12; c.strokeStyle = hexA(COL.gold, 0.6); c.lineWidth = Math.max(1.5, T * 0.09); c.beginPath(); c.moveTo(Xc + Math.cos(a) * T * 3.2, Yc + Math.sin(a) * T * 3.2); c.lineTo(Xc + Math.cos(a) * (R - T * 1.4), Yc + Math.sin(a) * (R - T * 1.4)); c.stroke(); }
     for (const [rr, w] of [[3.0, 0.08], [7.4, 0.05], [C.r - 1.4, 0.1]]) { c.strokeStyle = hexA(COL.gold, 0.55); c.lineWidth = Math.max(1, T * w); c.beginPath(); c.arc(Xc, Yc, T * rr, 0, TAU); c.stroke(); }
     // the glass rim: the three doors of the hall seen beneath it, upside down (the hall's north rim, turned over: south)
@@ -287,7 +288,7 @@ const R13_CTHU = (() => {
     for (const [id, a] of doors) { const x = Xc + Math.cos(a) * (R - T * 0.65), y = Yc + Math.sin(a) * (R - T * 0.65); c.save(); c.globalAlpha = 0.72; c.translate(x, y); c.rotate(a - PI / 2 + (T0 && T0.doorsUp ? PI * (1 - T0.doorsUp) : PI)); c.translate(-x, -y);
       if (R13x && R13x.drawDoor) R13x.drawDoor(c, x, y + T * 0.7, T * 0.42, id, R13x.isDone(id) ? 'done' : 'shut', t); c.restore(); }
     c.restore();
-    c.strokeStyle = hexA(COL.tealHi, 0.35); c.lineWidth = Math.max(1, T * 0.05); c.beginPath(); c.arc(Xc, Yc, R - T * 1.35, 0, TAU); c.stroke();
+    c.strokeStyle = hexA(COL.tealHi, 0.35); c.lineWidth = Math.max(1, T * 0.05); c.beginPath(); c.arc(Xc, Yc, R - T * 1.35, 0, TAU); c.stroke(); }
     // the seal (the way into the fight), and while it waits a soft gold light
     if (T0 && !T0.began) { const p = 0.5 + 0.5 * Math.sin(t * 2.2); c.strokeStyle = hexA(COL.goldHi, 0.6 + 0.3 * p); c.lineWidth = Math.max(1.5, T * 0.1); c.beginPath(); c.arc(Xc, Yc, T * 1.3, 0, TAU); c.stroke(); glowAt(c, Xc, Yc, T * 2.4, COL.goldHi, 0.18 + 0.1 * p); }
     else { const gr2 = c.createRadialGradient(Xc, Yc, 0, Xc, Yc, T * 2.8); gr2.addColorStop(0, 'rgba(143,240,228,.18)'); gr2.addColorStop(1, 'rgba(143,240,228,0)'); c.fillStyle = gr2; c.beginPath(); c.arc(Xc, Yc, T * 2.8, 0, TAU); c.fill(); } }

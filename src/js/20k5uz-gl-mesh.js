@@ -1398,6 +1398,173 @@ void main() {
     col += emi * (1.0 - dead * 0.9) + vec3(0.9, 1.0, 0.98) * clamp(uGlow2, 0.0, 1.0) * (0.22 + 0.45 * frs0);
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * OA, OA); return; }
   /*</CT-CTHU-MAT>*/
+  /*<CA-CTHU-ARENA-MAT ids 2040..2059 (R13 CA: 20zzmc4-r13-cthu-arena.js, R13_CTHU_ARENA: Cthulhu's arena rebuilt: the underside of the Hall's dais expanded into the broad ocean platform (baked once a zoom into picture tiles) and the colossal sunken ruins standing in the sea round it (baked once into sprites)). A standalone block (it always returns; separate ifs). Passes carry the storm's cold moon key in uAmb (from the upper left) and the sea's teal in uRim; uSpill the platform's playable radius in tiles (its rings, lines and rim), uWear / uKind a per-model seed, uGlow the lit glyphs. Local coordinates: the platform in tiles from its centre (x east, y south, z up; the waterline at z = -1.75), a ruin in tiles from its foot (z up from the water).
+     2040 the platform: .0 its top (wet black-green slabs in rings with engraved, bevelled seams; worn relief of tentacles in the outer band; jade swirls inlaid in the middle band; the twelve gold seal lines and three gold rings as worn inlays; the carved seal at the centre (a triple gold spiral round a teal stone); barnacle crusts in the seams near the rim; shallow puddles holding the storm), .1 the glass rim (dark jade glass in panes, gold-jointed, see-through: alpha), .2 polished gold (the bevelled trim), .3 the rim's face (dressed courses, a carved glyph frieze, streaks of running water, algae and barnacles at the waterline), .4 the chipped edge (raw broken stone)
+     2041 .0 rough encrusted rock, .1 a barnacle's shell, .2 its dark mouth, .3 kelp, .4 coral
+     2042 a ruin: .0 cyclopean basalt (weathered, wet, slime and barnacles at the waterline, dark moss on its tops), .1 the same carved with glyph bands (gold in the cuts; uGlow teal light in some), .2 a fresh break (raw, paler), .3 tarnished gold (verdigris), .4 weed-grown stone
+     2043 the drowned idol: .0 its green soapstone skin (scales), .1 an eye (lit, unlit by the shading: sickly gold-green; uGlow), .2 a tentacle (suckers on its underside), .3 a glyph's light (teal; uGlow)>*/
+  if (id >= 2040 && id <= 2059) {
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5);
+    float ndv0 = max(0.0, dot(n, uV)), hm = dot(n, uUP), sd = uWear * 17.0 + uKind * 3.7, gl = clamp(uGlow, 0.0, 3.0), eg = clamp(edge, 0.0, 1.0), occ = clamp(ao, 0.0, 1.0) * 0.4 + 0.6;
+    vec3 an3 = abs(NL); vec2 fp = an3.z > 0.6 ? L.xy : (an3.x > an3.y ? L.yz : L.xz);
+    vec3 GD = vec3(1.0, 0.72, 0.3), TL = vec3(0.3, 1.0, 0.88);
+    // (the lights: unlit)
+    if (id == 2043 && sk == 1) { float hot = pow(ndv0, 1.6), sl = smoothstep(0.09, 0.0, abs(NL.x)) * smoothstep(0.2, 0.6, ndv0);
+      vec3 c = mix(vec3(0.25, 0.32, 0.02), vec3(1.5, 1.6, 0.45), hot) * (0.5 + 0.5 * gl); c = mix(c, vec3(0.04, 0.02, 0.0), sl * 0.85);
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    if (id == 2043 && sk == 3) { vec3 c = TL * (0.6 + 0.9 * gl) * (0.7 + 0.3 * vn(fp * 9.0 + sd)); gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    vec3 a = vec3(0.1), emi = vec3(0.0), thru = vec3(0.0); float rg = 0.5, cvv = 0.0, cc = 0.0, mt = 0.0, al = 1.0, wet = 0.0; vec3 nb = n;
+    float R0 = uSpill > 1.0 ? uSpill : 12.3;
+    if (id == 2040) {
+      float r = length(L.xy), th = atan(L.y, L.x), w1 = vn(L.xy * 1.1 + 3.1), w2 = vn(L.xy * 4.3 + 7.7), w3 = vn(L.xy * 13.0 + 1.3);
+      vec2 rd = r > 0.001 ? L.xy / r : vec2(1.0, 0.0), tg = vec2(-rd.y, rd.x);
+      if (sk == 0) {
+        // the slabs: rings 1.47 deep from the seal's rim outward (the seal itself in four rings), each cut into stones about 1.75 long, staggered
+        float RS = 3.0, dpt = r < RS ? 0.75 : 1.47, rb = r < RS ? r / 0.75 : (r - RS) / 1.47 + 4.0, ri = floor(rb), rf = fract(rb);
+        float rmid = r < RS ? (ri + 0.5) * 0.75 : RS + (ri - 3.5) * 1.47, ns = r < RS ? max(4.0, floor(rmid * 6.2832 / 1.2 + 0.5)) : max(8.0, floor(rmid * 6.2832 / 1.75 + 0.5));
+        float au = (th / 6.2832 + 0.5) * ns + hs(vec2(ri, 4.0)) * 3.0, af = fract(au), ai = floor(au);
+        float dR = min(rf, 1.0 - rf) * dpt, dA = min(af, 1.0 - af) * 6.2832 * max(r, 0.4) / ns, sdst = min(dR, dA), stone = hs(vec2(ri, ai) + 0.37);
+        float seamH = smoothstep(0.015, 0.085, sdst), seam = 1.0 - seamH;
+        // the seam's bevel: its slope lights one lip and shades the other
+        vec2 gdir = dR < dA ? rd * (rf < 0.5 ? 1.0 : -1.0) : tg * (af < 0.5 ? 1.0 : -1.0);
+        float slope = (sdst > 0.015 && sdst < 0.085) ? 1.0 / 0.07 * 6.0 * (sdst - 0.015) / 0.07 * (1.0 - (sdst - 0.015) / 0.07) : 0.0;
+        vec2 grad = gdir * slope * 0.05;
+        // a slight tilt and wear on each stone (the polish catches the light stone by stone)
+        grad *= 1.6; grad += vec2(hs(vec2(ai, ri + 9.0)) - 0.5, hs(vec2(ri + 3.0, ai)) - 0.5) * 0.07 + (vec2(vn(L.xy * 6.0 + 2.0), vn(L.xy * 6.0 + 9.0)) - 0.5) * 0.06;
+        vec3 base = mix(vec3(0.026, 0.05, 0.043), vec3(0.088, 0.135, 0.115), stone * 0.7 + w1 * 0.3) * (0.85 + 0.3 * hs(vec2(ai * 1.3, ri))) * (mod(ri, 2.0) < 0.5 ? 1.12 : 0.88);
+        float vq = vn(L.xy * 0.75 + stone * 9.0) * 0.7 + vn(L.xy * 2.3 + stone * 4.0) * 0.3, vein = smoothstep(0.035, 0.0, abs(vq - 0.5)) * step(0.35, stone);
+        a = mix(base, vec3(0.2, 0.32, 0.27), vein * 0.55 + w2 * 0.04); rg = 0.2 + w2 * 0.14; cc = 0.75;
+        a = mix(a, a * 1.6 + vec3(0.01, 0.015, 0.012), seamH * (1.0 - smoothstep(0.085, 0.2, sdst)) * 0.35);   // (worn pale lips along the seams)
+        // jade swirls inlaid in the middle band, one in each of the twelve sectors (flush, a dark rim)
+        float sec = th / 6.2832 * 12.0, si = floor(sec), sf = fract(sec) - 0.5;
+        { vec2 sc0 = vec2(cos((si + 0.5) / 12.0 * 6.2832), sin((si + 0.5) / 12.0 * 6.2832)) * 5.25, q = L.xy - sc0; float dq = length(q), aq = atan(q.y, q.x);
+          float spi = abs(fract(aq / 6.2832 + dq * 1.25 + hs(vec2(si, 2.0))) - 0.5), msk = smoothstep(1.05, 0.9, dq) * smoothstep(0.08, 0.16, dq);
+          float jade = smoothstep(0.12, 0.08, spi) * msk, jrim = smoothstep(0.16, 0.12, spi) * msk * (1.0 - jade);
+          a = mix(a, vec3(0.07, 0.26, 0.2) * (0.8 + 0.4 * w2), jade * 0.85); rg = mix(rg, 0.1, jade); cc = mix(cc, 1.0, jade);
+          if (jrim > 0.01) { a = mix(a, vec3(0.62, 0.45, 0.18), jrim * 0.7); mt = mix(mt, 1.0, jrim * 0.7); } }
+        // the outer band carved with waves (seigaiha: fans of rings, each row over the one beyond it), worn by time; gold in some crests
+        float relief = 0.0, rgold = 0.0;
+        if (r > 7.62 && r < R0 - 1.56) { float u = sf * 6.2832 / 12.0 * r, v = r - 7.62, fw = 0.92, fh = 0.4, Rr = 0.5, j0 = floor((v - Rr) / fh), hit = 0.0, fd = 0.0; vec2 fq = vec2(0.0);
+          for (int dj = 0; dj < 4; dj++) { if (hit > 0.5) break; float j = j0 + float(dj), off = mod(j, 2.0) * fw * 0.5, ci = floor((u - off) / fw + 0.5); vec2 q = vec2(u - (ci * fw + off), v - j * fh);
+            float d = length(q); if (d < Rr && j >= 0.0) { hit = 1.0; fd = d / Rr; fq = q; } }
+          float wear = smoothstep(0.15, 0.45, w2 * 0.55 + w1 * 0.45 + 0.08), edgeM = smoothstep(0.0, 0.12, v) * smoothstep(0.0, 0.12, R0 - 1.56 - r) * smoothstep(0.0, 0.03, 0.5 - abs(sf));
+          if (hit > 0.5) { float rl = fract(fd * 3.0), grv = smoothstep(0.78, 0.95, rl) + smoothstep(0.93, 0.99, fd);
+            relief = (1.0 - clamp(grv, 0.0, 1.0)) * wear * edgeM; cvv += clamp(grv, 0.0, 1.0) * 0.5 * wear * edgeM;
+            grad += (length(fq) > 0.001 ? fq / length(fq) : vec2(0.0)) * (rl > 0.6 ? -1.0 : 0.4) * 0.35 * wear * edgeM;
+            rgold = smoothstep(0.9, 0.97, fd) * smoothstep(0.985, 0.95, fd) * step(0.62, hs(vec2(floor(u / fw), floor(v / fh)))) * wear * edgeM; }
+          a = mix(a, a * 1.35 + vec3(0.012, 0.02, 0.016), relief * 0.55); }
+        // the twelve gold seal lines and the three gold rings (worn inlays: broken in places, dark where the gold is gone)
+        float gl1 = abs(fract(sec + 0.5) - 0.5) / 12.0 * 6.2832 * r, gline = smoothstep(0.095, 0.055, gl1) * step(3.15, r) * step(r, R0 - 1.4);
+        gline *= smoothstep(0.08, 0.2, vn(vec2(r * 1.6, floor(sec + 0.5) * 7.3)));
+        float gring = max(max(smoothstep(0.08, 0.045, abs(r - 3.0)), smoothstep(0.065, 0.035, abs(r - 7.4))), smoothstep(0.1, 0.06, abs(r - (R0 - 1.4))));
+        gring *= smoothstep(0.05, 0.18, vn(vec2(th * 9.0, r)));
+        // the seal at the centre: a triple gold spiral round a teal stone, a ring of carved glyphs between 1.6 and 2.75
+        float seal = 0.0, sgold = 0.0;
+        if (r < RS) { float sp = abs(fract(th * 3.0 / 6.2832 - log(r + 0.12) * 1.15) - 0.5); sgold = smoothstep(0.075, 0.045, sp) * smoothstep(0.22, 0.32, r) * smoothstep(1.45, 1.3, r);
+          sgold = max(sgold, smoothstep(0.05, 0.025, abs(r - 1.5)) + smoothstep(0.05, 0.025, abs(r - 2.82)));
+          float gc = (th / 6.2832 + 0.5) * 28.0, gu = fract(gc) - 0.5, gv = (r - 2.18) / 0.5, gh = hs(vec2(floor(gc), 3.0));
+          float gRing = smoothstep(0.08, 0.03, abs(length(vec2(gu * 1.5, gv * 0.5)) - 0.3)), gWave = smoothstep(0.07, 0.03, abs(gu - 0.2 * sin(gv * 3.5 + gh * 6.0))) * step(abs(gv), 0.8), gDot = smoothstep(0.1, 0.05, length(vec2(gu, gv * 0.5 - 0.28)));
+          float glyph = (gh < 0.34 ? gWave : gh < 0.67 ? max(gRing * step(0.0, gu + gv * 0.3), gDot) : max(gRing, gWave * step(0.0, -gv))) * step(abs(gv), 1.0);
+          sgold = max(sgold, clamp(glyph, 0.0, 1.0) * 0.85);
+          seal = smoothstep(0.24, 0.18, r); }
+        float gold = max(max(max(gline, gring), sgold), rgold * 0.8);
+        a *= 1.0 - seam * 0.8; cvv += seam * 0.45;
+        // barnacle crusts in the seams near the rim, and a few on the stone
+        float crust = smoothstep(R0 - 3.2, R0 - 1.6, r) * (seam * 0.9 + smoothstep(0.7, 0.85, w2 * 0.6 + w3 * 0.4)) * (1.0 - gold);
+        vec2 bc = lbC(L.xy * 9.0 + 5.0); float bsh = smoothstep(0.42, 0.1, bc.x), bmo = smoothstep(0.12, 0.04, bc.x);
+        a = mix(a, mix(vec3(0.3, 0.29, 0.25), vec3(0.04, 0.05, 0.05), bmo), crust * bsh * 0.85); rg = mix(rg, 0.8, crust * bsh); cc *= 1.0 - crust * 0.8;
+        if (gold > 0.01) { a = mix(a, vec3(0.92, 0.66, 0.28) * (0.8 + 0.3 * w3), gold); mt = mix(mt, 1.0, gold); rg = mix(rg, 0.26, gold); cc = mix(cc, 0.2, gold); emi += GD * 0.1 * gold; }
+        if (seal > 0.01) { a = mix(a, vec3(0.04, 0.3, 0.28), seal); rg = mix(rg, 0.05, seal); cc = mix(cc, 1.0, seal); emi += TL * 0.25 * seal * (0.6 + 0.4 * w3); }
+        // puddles: the storm in still water
+        float pud = smoothstep(0.58, 0.72, vn(L.xy * 0.55 + 11.0) * 0.8 + w2 * 0.2) * (1.0 - gold) * (1.0 - relief * 0.8);
+        a = mix(a, a * 0.55, pud); rg = mix(rg, 0.03, pud); cc = mix(cc, 1.0, pud); grad *= 1.0 - pud * 0.9; wet = pud * 2.2;
+        // the storm's light caught in the polish: long soft streaks of teal and violet, stronger toward the north (the vortex's side)
+        float stk = smoothstep(0.45, 0.95, vn(vec2(L.x * 0.55 + 3.0, L.y * 0.07))) * smoothstep(R0, -R0 * 0.6, L.y) * (1.0 - gold) * (1.0 - crust);
+        emi += mix(vec3(0.16, 0.5, 0.52), vec3(0.32, 0.2, 0.55), vn(vec2(L.x * 0.2, 2.0))) * stk * (0.05 + 0.1 * pud);
+        nb = normalize(vec3(-grad.x, -grad.y, 1.0));
+      }
+      if (sk == 1) {   // the glass rim: dark jade panes, gold joints, see-through
+        float pn = th / 6.2832 * 32.0, pj = abs(fract(pn) - 0.5) / 32.0 * 6.2832 * r, joint = smoothstep(0.06, 0.03, pj);
+        float inner = smoothstep(0.05, 0.0, abs(r - (R0 - 1.3)) - 0.03), frost = smoothstep(0.35, 0.0, r - (R0 - 1.3)) * 0.6;
+        float scr = smoothstep(0.85, 0.95, vn(vec2(L.x * 7.0 + L.y * 2.0, L.y * 7.0 - L.x * 3.0) + sd)) * 0.5;
+        a = vec3(0.02, 0.075, 0.06); rg = 0.04 + frost * 0.3; cc = 1.0; al = 0.48 + 0.3 * frost + 0.2 * scr;
+        thru = TL * 0.05; emi += TL * 0.04 * (0.5 + 0.5 * w2);
+        float gj = max(joint, inner) * smoothstep(0.1, 0.25, vn(vec2(th * 30.0, r * 3.0)));
+        if (gj > 0.01) { a = mix(a, vec3(0.78, 0.56, 0.24), gj); mt = mix(mt, 1.0, gj); rg = mix(rg, 0.3, gj); al = mix(al, 1.0, gj); }
+      }
+      if (sk == 2) { a = mix(vec3(0.42, 0.28, 0.1), vec3(0.85, 0.62, 0.28), smoothstep(0.25, 0.7, w2 + eg * 0.3)); mt = 1.0; rg = 0.28 + w3 * 0.12; emi += GD * 0.05;
+        a = mix(a, vec3(0.1, 0.24, 0.18), smoothstep(0.7, 0.85, w1) * 0.6); }   // (verdigris in patches)
+      if (sk == 3) {   // the rim's face: dressed courses, a glyph frieze, water running down, algae and barnacles at the waterline
+        float zc = L.z, u = th * R0, crs = floor(-zc / 0.36), cf = fract(-zc / 0.36), bu = u / 1.3 + hs(vec2(crs, 1.0)) * 0.7, bj = abs(fract(bu) - 0.5);
+        float jo = max(smoothstep(0.06, 0.0, min(cf, 1.0 - cf) * 0.36 - 0.006), smoothstep(0.04, 0.0, (0.5 - bj) * 1.3 - 0.01));
+        float blk = hs(vec2(floor(bu), crs));
+        a = mix(vec3(0.045, 0.075, 0.065), vec3(0.11, 0.15, 0.13), blk * 0.6 + w2 * 0.4); rg = 0.35; cc = 0.4;
+        float fr = step(-1.0, zc) * step(zc, -0.45);
+        if (fr > 0.5) { float gc = u / 0.55, gu = fract(gc) - 0.5, gv = (zc + 0.72) / 0.22, gh = hs(vec2(floor(gc), 5.0));
+          float gRing = smoothstep(0.09, 0.04, abs(length(vec2(gu * 1.5, gv * 0.5)) - 0.3)), gWave = smoothstep(0.08, 0.035, abs(gu - 0.2 * sin(gv * 3.5 + gh * 6.0))) * step(abs(gv), 0.8), gDot = smoothstep(0.11, 0.05, length(vec2(gu, gv * 0.5 - 0.28)));
+          float glyph = clamp(gh < 0.34 ? gWave : gh < 0.67 ? max(gRing * step(0.0, gu + gv * 0.3), gDot) : max(gRing, gWave * step(0.0, -gv)), 0.0, 1.0);
+          float band = smoothstep(0.03, 0.0, abs(zc + 0.45) - 0.02) + smoothstep(0.03, 0.0, abs(zc + 1.0) - 0.02);
+          a = mix(a, vec3(0.012, 0.02, 0.02), glyph * 0.8); cvv += glyph * 0.3; float gg = max(glyph * smoothstep(0.3, 0.6, vn(vec2(u * 2.0, 3.0))), band);
+          a = mix(a, vec3(0.7, 0.5, 0.2), gg * 0.8); mt = mix(mt, 1.0, gg * 0.8); emi += GD * 0.05 * gg + TL * 0.12 * glyph * step(0.8, hs(vec2(floor(gc), 11.0))); jo *= 1.0 - fr; }
+        a *= 1.0 - jo * 0.6; cvv += jo * 0.3;
+        // water running down: dark wet streaks
+        float strk = smoothstep(0.55, 0.8, vn(vec2(u * 2.4, zc * 0.35 + sd))) * smoothstep(0.0, -0.4, zc); a *= 1.0 - strk * 0.35; rg = mix(rg, 0.06, strk); cc = mix(cc, 1.0, strk); wet = strk;
+        float wl = smoothstep(-1.05, -1.6, zc + (vn(vec2(u * 1.7, 2.0)) - 0.5) * 0.3);
+        a = mix(a, vec3(0.04, 0.12, 0.05) * (0.7 + 0.5 * w3), wl * 0.8); rg = mix(rg, 0.12, wl); cc = mix(cc, 0.9, wl);
+        vec2 bc = lbC(vec2(u, zc) * 8.0 + 3.0); float bsh = smoothstep(0.42, 0.1, bc.x) * smoothstep(-1.35, -1.7, zc), bmo = smoothstep(0.12, 0.04, bc.x);
+        a = mix(a, mix(vec3(0.32, 0.3, 0.26), vec3(0.04, 0.05, 0.05), bmo), bsh * 0.85); rg = mix(rg, 0.8, bsh);
+        a = mix(a, vec3(0.01, 0.025, 0.025), smoothstep(-1.55, -1.75, zc) * 0.8); }   // (the waterline: soaked black)
+      if (sk == 4) { vec2 c1 = lbC(fp * 2.6 + sd); float fr = smoothstep(0.0, 0.25, c1.y - c1.x); a = mix(vec3(0.07, 0.1, 0.09), vec3(0.17, 0.21, 0.19), fr * 0.7 + w2 * 0.3); rg = 0.85; cvv = (1.0 - fr) * 0.5; }
+    }
+    if (id == 2041) { float w1 = vn(fp * 3.0 + sd), w2 = vn(fp * 11.0 + sd);
+      if (sk == 0) { vec2 c1 = lbC(fp * 3.0 + sd); a = mix(vec3(0.025, 0.04, 0.035), vec3(0.07, 0.09, 0.08), w1 * 0.6 + w2 * 0.4); rg = 0.7; cvv = smoothstep(0.1, 0.0, c1.y - c1.x) * 0.5; }
+      if (sk == 1) { float rid = 0.5 + 0.5 * sin(atan(NL.y, NL.x) * 7.0); a = mix(vec3(0.2, 0.19, 0.16), vec3(0.45, 0.43, 0.38), rid * 0.6 + w2 * 0.4); rg = 0.75; cvv = (1.0 - rid) * 0.25; }
+      if (sk == 2) { a = vec3(0.02, 0.025, 0.025); rg = 0.5; cvv = 0.4; }
+      if (sk == 3) { a = mix(vec3(0.08, 0.1, 0.03), vec3(0.2, 0.22, 0.06), w1); rg = 0.2; cc = 0.9; thru = vec3(0.3, 0.4, 0.08) * 0.3; wet = 1.0; }
+      if (sk == 4) { float pol = smoothstep(0.3, 0.1, lbC(fp * 14.0 + sd).x); a = mix(vec3(0.42, 0.13, 0.18), vec3(0.75, 0.3, 0.36), w1 * 0.6 + pol * 0.4); rg = 0.6; thru = vec3(0.6, 0.15, 0.2) * 0.25; } }
+    if (id == 2042) { float w1 = vn(fp * 1.4 + sd), w2 = vn(fp * 5.0 + sd * 0.7), w3 = vn(fp * 17.0 + sd * 1.3), z = L.z;
+      vec2 c1 = lbC(fp * 1.6 + sd); float crk = smoothstep(0.07, 0.0, c1.y - c1.x);
+      a = mix(vec3(0.05, 0.07, 0.065), vec3(0.15, 0.19, 0.17), w1 * 0.55 + w2 * 0.3 + w3 * 0.15); rg = 0.5; cc = 0.4;
+      float stk = smoothstep(0.5, 0.8, vn(vec2(fp.x * 3.0, z * 0.5 + sd))) * (1.0 - an3.z); a *= 1.0 - stk * 0.3; rg = mix(rg, 0.15, stk); cc = mix(cc, 0.9, stk); wet = stk;
+      a *= 1.0 - crk * 0.6; cvv += crk * 0.35;
+      if (sk == 1) { float gc = (an3.x > an3.y ? L.y : L.x) / 0.42, gu = fract(gc) - 0.5, bandI = floor(z / 1.1), gv = (fract(z / 1.1) - 0.5) / 0.3, gh = hs(vec2(floor(gc), bandI + sd));
+        float inb = step(abs(gv), 1.0) * step(0.35, hs(vec2(bandI, sd + 3.0)));
+        float gRing = smoothstep(0.09, 0.04, abs(length(vec2(gu * 1.5, gv * 0.5)) - 0.3)), gWave = smoothstep(0.08, 0.035, abs(gu - 0.2 * sin(gv * 3.5 + gh * 6.0))) * step(abs(gv), 0.8), gDot = smoothstep(0.11, 0.05, length(vec2(gu, gv * 0.5 - 0.28)));
+        float glyph = clamp(gh < 0.34 ? gWave : gh < 0.67 ? max(gRing * step(0.0, gu + gv * 0.3), gDot) : max(gRing, gWave * step(0.0, -gv)), 0.0, 1.0) * inb;
+        a = mix(a, vec3(0.01, 0.015, 0.015), glyph * 0.8); cvv += glyph * 0.3; float gg = glyph * smoothstep(0.25, 0.55, w2);
+        a = mix(a, vec3(0.66, 0.48, 0.2), gg * 0.7); mt = mix(mt, 1.0, gg * 0.7); emi += TL * glyph * step(0.78, hs(vec2(floor(gc), bandI + 13.0))) * (0.25 + 0.6 * gl); }
+      if (sk == 2) { vec2 c2 = lbC(fp * 3.0 + sd); float fr = smoothstep(0.0, 0.25, c2.y - c2.x); a = mix(vec3(0.08, 0.1, 0.095), vec3(0.18, 0.21, 0.2), fr * 0.7 + w2 * 0.3); rg = 0.85; cc = 0.0; cvv = (1.0 - fr) * 0.4; }
+      if (sk == 3) { a = mix(vec3(0.4, 0.27, 0.1), vec3(0.75, 0.55, 0.25), w2); mt = 1.0; rg = 0.35; a = mix(a, vec3(0.12, 0.3, 0.22), smoothstep(0.55, 0.8, w1) * 0.7); mt *= 1.0 - smoothstep(0.55, 0.8, w1) * 0.7; }
+      if (sk == 4) { float sw = smoothstep(0.45, 0.7, vn(vec2(fp.x * 6.0, z * 1.2 + sd))); a = mix(a, vec3(0.05, 0.12, 0.05), 0.6 + 0.3 * sw); rg = 0.3; cc = 0.8; wet = 1.0; }
+      // moss on what faces up; slime and barnacles at the waterline; soaked dark at the water
+      a = mix(a, vec3(0.05, 0.12, 0.06) * (0.7 + 0.6 * w3), smoothstep(0.55, 0.9, hm) * smoothstep(0.35, 0.6, w2) * 0.75);
+      float wl = smoothstep(1.1, 0.25, z + (w2 - 0.5) * 0.5); a = mix(a, vec3(0.03, 0.09, 0.05) * (0.7 + 0.5 * w3), wl * 0.85); rg = mix(rg, 0.12, wl); cc = mix(cc, 0.9, wl); wet = max(wet, wl);
+      vec2 bc = lbC(fp * 9.0 + 2.0); float bsh = smoothstep(0.42, 0.1, bc.x) * smoothstep(0.7, 0.2, z), bmo = smoothstep(0.12, 0.04, bc.x);
+      a = mix(a, mix(vec3(0.3, 0.29, 0.25), vec3(0.04, 0.05, 0.05), bmo), bsh * 0.8); rg = mix(rg, 0.8, bsh);
+      a = mix(a, vec3(0.01, 0.02, 0.02), smoothstep(0.18, 0.0, z) * 0.8); }
+    if (id == 2043) { float w1 = vn(fp * 2.0 + sd), w2 = vn(fp * 7.0 + sd);
+      if (sk == 0) { vec2 c1 = lbC(fp * 4.5 + sd); float sc = smoothstep(0.0, 0.18, c1.y - c1.x); a = mix(vec3(0.03, 0.06, 0.045), vec3(0.1, 0.17, 0.12), sc * 0.6 + w1 * 0.4); rg = 0.3; cc = 0.7; cvv = (1.0 - sc) * 0.4; wet = smoothstep(0.4, 0.7, w2); }
+      if (sk == 2) { float under = smoothstep(0.2, -0.4, hm), suck = smoothstep(0.32, 0.18, length(vec2(fract(L.x * 2.5 + L.y * 2.5) - 0.5, fract(L.z * 2.5) - 0.5))) * under;
+        a = mix(vec3(0.05, 0.08, 0.06), vec3(0.32, 0.2, 0.24), under * 0.7); a = mix(a, vec3(0.55, 0.42, 0.42), suck * 0.7); rg = 0.25; cc = 0.8; thru = vec3(0.4, 0.15, 0.2) * 0.2 * under; wet = 0.6; } }
+    // the light: the storm's cold moon key, a teal-grey sky and the dark sea in every reflection, the sea's teal at the rim
+    float ndl0 = dot(nb, uLK), ndl = max(0.0, ndl0), wrap = max(0.0, (ndl0 + 0.4) / 1.4), hmb = dot(nb, uUP);
+    vec3 key = uAmb, ambC = mix(vec3(0.012, 0.03, 0.035), vec3(0.05, 0.08, 0.1) + uRim * 0.05, 0.5 + 0.5 * hmb) * (0.55 + 0.45 * occ);
+    vec3 hq0 = normalize(uLK + uV); float nh = max(0.0, dot(nb, hq0)), pw2 = 2.0 / (rg * rg + 0.004), spec = pow(nh, pw2) * (pw2 + 2.0) / 8.0 * ndl, frs = pow(1.0 - max(0.0, dot(nb, uV)), 5.0);
+    vec3 rr2 = 2.0 * dot(nb, uV) * nb - uV; float ru = dot(rr2, uUP), rs = dot(rr2, vec3(1.0, 0.0, 0.0));
+    vec3 envC = mix(vec3(0.02, 0.08, 0.085), mix(vec3(0.1, 0.2, 0.24), vec3(0.2, 0.14, 0.32), smoothstep(-0.3, 0.6, rs)), smoothstep(-0.1, 0.5, ru));
+    envC += vec3(0.75, 0.9, 1.0) * smoothstep(0.9, 0.985, dot(rr2, uLS)) / (1.0 + rg * 6.0);
+    vec3 Fr = mix(mix(vec3(0.04), a, mt), vec3(1.0), frs * (1.0 - rg * 0.6));
+    vec3 col = a * (1.0 - mt * 0.85) * (mix(ndl, wrap, 0.5) * key + ambC) + (envC * (0.9 / (1.0 + rg * 2.5)) * occ + spec * key * 0.8) * (Fr * (0.35 + 0.65 * mt) + 0.65 * (1.0 - mt) * Fr);
+    if (cc > 0.0) col += cc * (pow(nh, 140.0) * 1.6 * ndl + 0.35 * frs * envC) * occ;
+    col += wet * envC * 0.25 * (0.4 + 0.6 * frs);
+    col += thru * (0.6 + 0.4 * max(0.0, -ndl0)) * uAmb;
+    col += pow(1.0 - ndv0, 2.6) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.4 * occ;
+    col *= 1.0 - min(0.8, cvv * 0.55 + (1.0 - occ) * 0.4);
+    if (id == 2040 && sk <= 1) { vec2 q = L.xy / R0; col *= 0.78 + 0.42 * smoothstep(1.3, -0.2, length(q - vec2(-0.35, -0.45))); }   // (the moon's pool of light, brightest to the north-west)
+    col += emi + vec3(1.0, 0.96, 0.9) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
+    if (sk == 1 && id == 2040) { float fa = clamp(al + frs * 0.4, 0.0, 1.0); gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha * fa); return; }   // (the glass: its colour added over what is seen through it)
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha * al, uAlpha * al); return; }
+  /*</CA-CTHU-ARENA-MAT>*/
   /*<XO-LOVE-MAT ids 1840..1859 (R13 XO: 20zzm5y-xoth-gl.js, R13_XOTH_GL: Xoth, the Heart of the Drowned Star, Rift 13 Love's guardian, drawn live, and the Heart Orchid's two beds of petals baked once a scale). A standalone block (it always returns; separate ifs). Lit by the rainforest's honey sun (uAmb, the key from the upper left) and the lagoon's turquoise bounce (uRim); the pass's occluder spheres (occlusion, soft key shadows). Soft plant tissue: wrapped light, light through thin petals and edges, wet glints, a turquoise rim; an exposure lift for the bright petals.
      1840 petals: .0 a bed's petal (edge across 0 midrib .. 1 rim, aux along 0 base .. 1 tip; uKind 0 the lower flower: blush, rose at the base, fuchsia veins; 1 the upper: pearl white veined with fuchsia; uSpill 1 the inner layers, a little paler), .1 the heart (a honey-gold throat striped with fuchsia, pollen)
      1841 .0 a rib arch (edge round its strap, aux along it: glossy jade, a raised midrib, fine veins, lime light through its edges), .1 a tentacle's hide (edge round it, 0.5 its underside; aux along it: deep teal above, a blush underside with soft suckers, a pearly sheen; uKind >= 0 a heartbeat's swell at that place along it; uGlow its veins lit), .2 a vine
