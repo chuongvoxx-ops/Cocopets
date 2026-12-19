@@ -201,7 +201,7 @@ const R13_CTHU_GL = (() => {
     [-0.52, -0.3, 2.6, 0.16], [0.52, -0.3, 2.6, 0.16], [-0.2, -0.5, 3.2, 0.17], [0.2, -0.5, 3.2, 0.17],
     [-0.4, -0.52, 5.2, 0.22, 1], [0.4, -0.52, 5.2, 0.22, 1], [-0.06, -0.66, 5.6, 0.23, 1], [0.06, -0.66, 5.6, 0.23, 1],
   ];
-  const NTT = TENTS.length, GREAT = [12, 13, 14, 15];
+  const NTT = TENTS.length, GREAT = [12, 13, 14, 15], TU0 = 0.09;   // (TU0: the stretch of each face tentacle's tube sunk inside the head; the shader's 1980.1 knows it)
   HEAD.eyes = EYEDIR.map(E => vmul(E, headR(E).r - 0.085)); HEAD.roots = TENTS.map(T => { const d = vnrm([0.95, T[0], T[1]]); return { p: vmul(d, headR(d).r - 0.09), d }; });
 
   /* ================= meshes ================= */
@@ -512,8 +512,15 @@ const R13_CTHU_GL = (() => {
           pts = pts.map((p, j) => vlerp(p, lay[j], k)); sk = k; } }
       if (TT.rear > 0 || TT.splay > 0 || sk > 0) pts = resample(pts, n);
       if (R.tlag) { const wk = (1 - sk) * (great ? 1 - 0.6 * TT.rear : 1) * (TT.mode === 'drape' ? 0.5 : 1) * (1 + 0.25 * (D[2] - 3) / 3); if (wk > 0.01 && vlen(R.tlag) > 1e-4) pts = pts.map((p, j) => { const u = j / (n - 1), w = Math.pow(u, 1.4) * wk, q = vadd(p, vmul(R.tlag, w)), fz = floorAt(q); return fz > -1e8 && q[2] < fz + 0.06 ? [q[0], q[1], fz + 0.06] : q; }); }
+      // (R13 CT3b) the root sunk into the head: the first TU0 of the tube runs out from inside the skull along the face's normal, so
+      // the tube's end is hidden and a fleshy flare rises out of the skin; the shader fades the head's scales onto that stretch
+      { const rin = hpt(R, vmul(rt.p, 0.74)), q = [], m1 = n - 1;
+        for (let j = 0; j < n; j++) { const u = j / m1; if (u <= TU0) { q.push(vlerp(rin, root, u / TU0)); continue; }
+          const s = (u - TU0) / (1 - TU0) * m1, a = Math.min(m1 - 1, Math.floor(s)); q.push(vlerp(pts[a], pts[a + 1], s - a)); }
+        pts = q; }
       const Fr = framesOf(pts, vadd(vmul(fw, 1), [0, 0, 0.2]));
-      const rad = []; for (let j = 0; j < n; j++) { const u = j / (n - 1); rad.push(r0 * Math.max(0.06, 1 - 0.85 * u) * (1 + 0.25 * gau(u, 0, 0.06)) * (1 + 0.04 * Math.sin(u * 30 - t * 3))); }
+      const rad = []; for (let j = 0; j < n; j++) { const u = j / (n - 1), w = Math.max(0, (u - TU0) / (1 - TU0));
+        rad.push(r0 * Math.max(0.06, 1 - 0.85 * w) * (1 + 0.62 * gau(w, 0, 0.09) + (u < TU0 ? 0.62 : 0)) * (1 + 0.04 * Math.sin(w * 30 - t * 3) * sstep(0.06, 0.2, w))); }
       out.push({ pts, T: Fr.T, N: Fr.N, B: Fr.B, rad, flat: 0.12, great, strike: sk, root }); }
     R.tentsR = out; }
 
@@ -562,7 +569,7 @@ const R13_CTHU_GL = (() => {
       liveEnd(M); I('foot' + s, M, Gm, O, { kind: fissK * 0.5, wear: 0.6 + 0.1 * s }); }
     /* ---- the face tentacles ---- */
     { const M = ME.tents; liveBegin(M); for (let i = 0; i < NTT; i++) { const S = R.tentsR[i]; if (!S) { sheetHide(M, i, R.head.c); continue; } tubeSet(M, i, S); } liveEnd(M);
-      I('tents', M, Gm, O, { glow: R.tt.glow, wear: 0.4, spill: fade, outline: fade ? false : undefined }); }
+      I('tents', M, Gm, O, { kind: fissK, glow: R.tt.glow, wear: 0.4, spill: fade, outline: fade ? false : undefined }); }
     /* ---- the head and the eyes ---- */
     { const Hd = R.head, Rm = mm(Gm, Hd.F); I('head', ME.head, Rm, toW(R, Hd.c), { kind: fissK, wear: 0.55 });
       const eg = R.gl.eye * (0.85 + 0.15 * Math.sin(R.t * 3.1) * R.ca) * (1 + 0.4 * (P.glow || 0));

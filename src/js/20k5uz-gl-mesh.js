@@ -1288,8 +1288,10 @@ void main() {
     vec3 an = abs(NL); vec2 q2 = an.x > an.y && an.x > an.z ? L.yz : (an.y > an.z ? L.xz : L.xy);
     float w1 = vn(q2 * 1.3 + sd), w2 = vn(q2 * 3.7 + sd * 0.7 + 3.0);
     /* ---- skin (not the tentacles): domed scales on its own grid, water running down, fissures ---- */
-    if (id == 1980 && sk != 1) {
+    bool tR = id == 1980 && sk == 1 && al < 0.27;   // (R13 CT3b) a face tentacle's root: the head's skin runs down onto it, then fades into its hide
+    if (id == 1980 && (sk != 1 || tR)) {
       vec2 qs = q2 * 5.2 * dk; float wrapN = 0.0, crest = eg, crease = 1.0 - al;
+      if (sk == 1) { qs = q2 * 8.2 * dk; crest = 0.0; crease = 0.0; }
       if (sk == 0) { float cq = floor(edge * 0.5), uq = floor(ao * 0.5), tv = edge - cq * 2.0, tu = ao - uq * 2.0; crest = cq / 20.0; crease = uq / 20.0; qs = vec2(tv * 76.0, tu * 29.0) * dk; wrapN = 76.0 * dk; }
       if (sk == 3) { qs = vec2(eg * 12.0, al * 5.0) * dk; wrapN = 12.0 * dk; crest = 0.0; crease = 0.0; }
       if (sk == 4) { qs = vec2(eg * 32.0, al * 40.0) * dk; wrapN = 32.0 * dk; crest = 0.0; crease = 0.0; }
@@ -1304,7 +1306,8 @@ void main() {
       base = mix(base, vec3(0.14, 0.28, 0.16), smoothstep(0.55, 0.85, vn(q2 * 0.9 + sd * 2.3)) * smoothstep(-0.2, 0.6, hm) * 0.4);
       base = mix(base, vec3(0.022, 0.045, 0.055), smoothstep(0.15, -0.6, hm) * 0.45); base *= 0.82 + 0.36 * cid;
       a = base * (sk == 2 ? mix(0.74, 1.06, inS) * (0.9 + 0.16 * dome) : mix(0.5, 1.12, inS) * (0.84 + 0.3 * dome)); a = mix(a, a * vec3(0.95, 1.3, 1.2) + vec3(0.01, 0.02, 0.02), crest * (sk == 2 ? 0.9 : 0.6));
-      if (sk == 2) a *= 1.0 - 0.55 * smoothstep(0.25, 0.85, crease);   // (the mantle's creases dark, its folds' crowns lit)
+      if (sk == 2) a *= 1.0 - 0.55 * smoothstep(0.25, 0.85, crease);
+      if (sk == 1) a = mix(a, a * vec3(0.95, 1.3, 1.2), 0.45);   // (the root's scales as bright as the head's)   // (the mantle's creases dark, its folds' crowns lit)
       if (sk != 3) { float crust = smoothstep(0.74, 0.9, vn(q2 * 2.4 + sd * 1.7)) * smoothstep(0.15, 0.75, hm) * (sk == 2 ? 0.8 : 0.55); vec2 cB = uLow > 0.5 ? vec2(0.3, 0.5) : lbC(q2 * 14.0 + sd);
         float plate = smoothstep(0.0, 0.1, cB.y - cB.x); a = mix(a, mix(vec3(0.05, 0.06, 0.05), vec3(0.36, 0.36, 0.3), plate * (0.6 + 0.4 * w2)), crust); }
       if (sk == 3) { float palm = smoothstep(0.55, 0.75, eg) * smoothstep(1.0, 0.8, eg); a = mix(a, vec3(0.13, 0.13, 0.09) * (0.85 + 0.3 * inS), palm * 0.6); }
@@ -1318,16 +1321,18 @@ void main() {
       emi += TEAL * gl * 0.05 * inS; }
     /* ---- a face tentacle ---- */
     if (id == 1980 && sk == 1) {
+      vec3 sA = a, sE = emi, sN = n, sT = thru; float sRg = rg, sCc = cc, sCv = cvv, sOc = occ, wv = (al - 0.09) / 0.91, sfade = smoothstep(0.05, 0.2, wv);
       float u = al, ph = -log(max(0.05, 1.0 - 0.85 * u)) * 19.0, ar = eg < 0.5 ? eg : eg - 1.0, under = 1.0 - smoothstep(0.12, 0.3, abs(ar));
       vec2 c1 = vec2(fract(ph) - 0.5, (ar - 0.085) * 5.6), c2 = vec2(fract(ph + 0.5) - 0.5, (ar + 0.085) * 5.6);
-      float d = min(length(c1), length(c2)), disc = smoothstep(0.38, 0.3, d), hole = smoothstep(0.17, 0.08, d), rim = disc * smoothstep(0.1, 0.24, d);
+      float d = min(length(c1), length(c2)), disc = smoothstep(0.38, 0.3, d) * sfade, hole = smoothstep(0.17, 0.08, d) * sfade, rim = disc * smoothstep(0.1, 0.24, d);
       float mot = vn(vec2(u * 18.0 + sd, eg * 6.0)), str = vn(vec2(u * 60.0, eg * 30.0 + sd)), spot = smoothstep(0.62, 0.8, vn(vec2(u * 34.0, eg * 12.0) + sd)) * (1.0 - under);
-      a = mix(vec3(0.16, 0.085, 0.11), vec3(0.31, 0.16, 0.2), mot); a = mix(a, vec3(0.1, 0.1, 0.09), (1.0 - under) * 0.18 * (1.0 - mot)); a = mix(a, vec3(0.05, 0.1, 0.07), smoothstep(0.16, 0.02, u) * 0.85);
+      a = mix(vec3(0.16, 0.085, 0.11), vec3(0.31, 0.16, 0.2), mot); a = mix(a, vec3(0.1, 0.1, 0.09), (1.0 - under) * 0.18 * (1.0 - mot)); a = mix(a, vec3(0.06, 0.1, 0.075), (1.0 - smoothstep(0.04, 0.32, wv)) * 0.6);
       a = mix(a, vec3(0.5, 0.28, 0.28), under * 0.7); a *= 0.9 + 0.15 * str; a = mix(a, vec3(0.1, 0.05, 0.08), spot * 0.45);
       a = mix(a, vec3(0.8, 0.62, 0.52), rim * 0.9); a = mix(a, vec3(0.14, 0.04, 0.06), hole * 0.85);
       if (uLow < 0.5) { vec3 t1 = normalize(cross(n, abs(n.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0))), t2 = cross(n, t1); vec2 cc0 = length(c1) < length(c2) ? c1 : c2; n = normalize(n + (t1 * cc0.y + t2 * cc0.x) * 0.5 * disc * (1.0 - hole)); }
       rg = 0.28; cc = 1.15; wet = 1.0; thru = vec3(0.75, 0.25, 0.3) * 0.14; cvv = hole * 0.45 + (1.0 - str) * 0.08; occ = 1.0 - hole * 0.4;
-      emi += TEAL * gl * 0.3 * smoothstep(0.5, 1.0, u) * (0.6 + 0.4 * sin(tt * 5.0 - u * 12.0)); }
+      emi += TEAL * gl * 0.3 * smoothstep(0.5, 1.0, u) * (0.6 + 0.4 * sin(tt * 5.0 - u * 12.0));
+      if (tR) { float kb = 1.0 - smoothstep(0.0, 0.16, wv); a = mix(a, sA, kb); emi = mix(emi, sE, kb); n = normalize(mix(n, sN, kb)); thru = mix(thru, sT, kb); rg = mix(rg, sRg, kb); cc = mix(cc, sCc, kb); cvv = mix(cvv, sCv, kb); occ = mix(occ, sOc, kb); } }
     /* ---- bone ---- */
     if (id == 1981) {
       if (sk == 0) { float gr = 0.5 + 0.5 * sin(al * 70.0 + w2 * 3.0);
