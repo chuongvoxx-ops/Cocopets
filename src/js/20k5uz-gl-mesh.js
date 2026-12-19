@@ -1565,6 +1565,91 @@ void main() {
     if (sk == 1 && id == 2040) { float fa = clamp(al + frs * 0.4, 0.0, 1.0); gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha * fa); return; }   // (the glass: its colour added over what is seen through it)
     gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha * al, uAlpha * al); return; }
   /*</CA-CTHU-ARENA-MAT>*/
+  /*<PG-PISCES-MAT ids 2400..2419 (Gate 08 Pisces: 20zj1-pisces-gate-gl.js, PISCES_GL: the Silverline Basin's GPU pieces: Leviathan's moon-marble dais (the boss arena, baked once a zoom into picture tiles), the starlit pool's marble kerb, and the leaping fish (baked once into sprites)). A standalone block (it always returns; separate ifs). Passes carry the moon's cold key in uAmb (from the upper left) and the ice's blue in uRim; uSpill a dais's or kerb's radius in tiles (its rings and inlays), uWear / uKind a per-model seed, uGlow the moonstone's light. Local coordinates: a dais or kerb in tiles from its centre (x east, y south, z up, its top at z = 0), a fish in tiles from its middle (x along it, head at +x; z up).
+     2400 the dais: .0 its top (white moon-marble with grey-blue veins in rings of bevelled slabs, a lapis-and-gold band of carved waves, the Pisces sign inlaid at the centre in moonstone with two pearl fish circling it, frost creeping in from the rim), .1 polished silver (the trim), .2 moonstone (lit by uGlow), .3 the rim's face (dressed marble courses, a frieze of fish, rime), .4 ice (icicles, frost crusts: translucent blue, its tips lit)
+     2401 the fish: .0 a star-fish (pearl-silver scales, a dark blue back, star points glowing in its flank), .1 a fin (thin, silvery blue, light through it), .2 the knot-fish (gold scales, a rose sheen), .3 an eclipse eel's hide (violet-black, an oily violet sheen, a pale belly line), .4 an eye (glossy black, a white glint)>*/
+  if (id >= 2400 && id <= 2419) {
+    int sk = int((vA.x - float(id)) * 10.0 + 0.5);
+    float ndv0 = max(0.0, dot(n, uV)), hm = dot(n, uUP), sd = uWear * 17.0 + uKind * 3.7, gl = clamp(uGlow, 0.0, 3.0), eg = clamp(edge, 0.0, 1.0), occ = clamp(ao, 0.0, 1.0) * 0.4 + 0.6;
+    vec3 an3 = abs(NL); vec2 fp = an3.z > 0.6 ? L.xy : (an3.x > an3.y ? L.yz : L.xz);
+    vec3 MSC = vec3(0.62, 0.78, 1.0), GD = vec3(1.0, 0.78, 0.38), ICEC = vec3(0.62, 0.86, 1.0);
+    vec3 a = vec3(0.5), emi = vec3(0.0), thru = vec3(0.0); float rg = 0.5, cvv = 0.0, cc = 0.0, mt = 0.0, al = 1.0, wet = 0.0; vec3 nb = n;
+    float R0 = uSpill > 1.0 ? uSpill : 10.5, w1 = vn(fp * 1.2 + sd), w2 = vn(fp * 4.6 + sd * 0.7), w3 = vn(fp * 15.0 + sd * 1.3);
+    if (id == 2400) {
+      float r = length(L.xy), th = atan(L.y, L.x);
+      if (sk == 0) {
+        vec2 c1 = lbC(L.xy * 0.7 + sd), c2 = lbC(L.xy * 2.3 + sd + 5.0); float vein = smoothstep(0.07, 0.0, c1.y - c1.x) * (0.35 + 0.65 * w2) + smoothstep(0.04, 0.0, c2.y - c2.x) * 0.35 * w1;
+        a = mix(vec3(0.83, 0.84, 0.88), vec3(0.95, 0.95, 0.97), w1 * 0.55 + w3 * 0.45); a = mix(a, vec3(0.5, 0.56, 0.7), clamp(vein, 0.0, 1.0) * 0.5); rg = 0.26; cc = 0.55;
+        // the slabs: rings 1.6 deep from the sign's ring (r 2.9) outward, each cut into stones about 2.1 long, staggered; bevelled seams
+        float RS = 2.9;
+        if (r > RS) { float rb = (r - RS) / 1.6, ri = floor(rb), rf = fract(rb), rmid = RS + (ri + 0.5) * 1.6, ns = max(8.0, floor(rmid * 6.2832 / 2.1 + 0.5)), au = (th / 6.2832 + 0.5) * ns + hs(vec2(ri, 2.0)) * 3.0, af = fract(au);
+          float dR = min(rf, 1.0 - rf) * 1.6, dA = min(af, 1.0 - af) * 6.2832 * r / ns, sdst = min(dR, dA), seam = 1.0 - smoothstep(0.012, 0.06, sdst), st0 = hs(vec2(ri, floor(au)) + 0.37);
+          a *= 0.94 + 0.1 * st0; a = mix(a, vec3(0.42, 0.45, 0.55), seam * 0.75); cvv += seam * 0.4;
+          vec2 rd = L.xy / max(r, 0.001), tg = vec2(-rd.y, rd.x), gd = dR < dA ? rd * (rf < 0.5 ? 1.0 : -1.0) : tg * (fract(au) < 0.5 ? 1.0 : -1.0);
+          float slope = sdst > 0.012 && sdst < 0.06 ? 1.0 : 0.0; nb = normalize(n + vec3(gd * slope * 0.45, 0.0)); }
+        // the band of carved waves (lapis, gold lines) at half the radius, and a gold line at its edges
+        float bw = R0 * 0.52, wv = (r - bw) / 0.42, wave = sin(th * 22.0 + sin(th * 11.0) * 0.6), inB = step(abs(wv), 1.0);
+        float crest = smoothstep(0.09, 0.0, abs(wv * 0.42 - 0.16 * wave)) * inB, gline = smoothstep(0.05, 0.0, abs(abs(wv) - 1.0) * 0.42);
+        a = mix(a, mix(vec3(0.08, 0.16, 0.42), vec3(0.16, 0.3, 0.62), w2 * 0.6 + w3 * 0.4), inB * (1.0 - crest)); a = mix(a, vec3(0.92, 0.95, 1.0), crest * 0.85);
+        a = mix(a, vec3(0.75, 0.56, 0.24), gline); mt = max(mt, gline * 0.9); rg = mix(rg, 0.22, gline); cc = mix(cc, 0.85, inB);
+        // the outer gold ring and its silver beads, 1.3 inside the rim
+        float og = smoothstep(0.06, 0.0, abs(r - (R0 - 1.25))), bead = smoothstep(0.11, 0.05, length(vec2((fract(th / 6.2832 * 72.0) - 0.5) * 6.2832 * (R0 - 0.85) / 72.0, r - (R0 - 0.85))));
+        a = mix(a, vec3(0.75, 0.56, 0.24), og); mt = max(mt, og * 0.9); a = mix(a, vec3(0.8, 0.84, 0.9), bead); mt = max(mt, bead); rg = mix(rg, 0.2, max(og, bead));
+        // the sign at the centre: a ring of moonstone, the Pisces glyph (two arcs back to back, a bar) lit by uGlow; two pearl fish circling inside the ring
+        if (r < RS + 0.1) { float ring = smoothstep(0.09, 0.03, abs(r - 2.55)), ring2 = smoothstep(0.045, 0.0, abs(r - 2.82));
+          vec2 p = L.xy; float gA = abs(length(p - vec2(-1.55, 0.0)) - 1.05) + 9.0 * (1.0 - step(-0.75, p.x) * step(p.x, -0.35)), gB = abs(length(p - vec2(1.55, 0.0)) - 1.05) + 9.0 * (1.0 - step(p.x, 0.75) * step(0.35, p.x));
+          float glyph = max(smoothstep(0.1, 0.04, gA), smoothstep(0.1, 0.04, gB)); glyph = max(glyph, smoothstep(0.08, 0.03, abs(p.y)) * step(abs(p.x), 0.72));
+          // two fish: an ellipse body and a forked tail, circling (one north facing west, one south facing east)
+          float fsh = 0.0; for (int k = 0; k < 2; k++) { float sg = k == 0 ? 1.0 : -1.0; vec2 q = (p - vec2(0.0, -1.62 * sg)) * vec2(sg, 1.0); q = vec2(q.x * 0.98 + q.y * 0.2 * sg, q.y);
+            float body = length(q / vec2(0.62, 0.26)), tail = max(abs(q.y) - (q.x + 0.95) * 0.75, -(q.x + 0.55)) ; tail = max(tail, q.x + 0.72 - abs(q.y) * 0.6);
+            fsh = max(fsh, max(smoothstep(1.05, 0.9, body), smoothstep(0.04, -0.02, tail) * step(q.x, -0.5))); }
+          vec3 pearl = vec3(0.96, 0.93, 0.95) + 0.05 * vec3(sin(th * 3.0 + w2 * 4.0), -0.4, cos(th * 2.0)); a = mix(a, vec3(0.06, 0.1, 0.28), smoothstep(2.6, 2.45, r) * 0.85); a = mix(a, pearl, fsh); cc = mix(cc, 0.9, fsh);
+          a = mix(a, vec3(0.75, 0.56, 0.24), ring2); mt = max(mt, ring2);
+          float lit = max(ring, glyph); a = mix(a, vec3(0.7, 0.82, 0.98), lit); emi += MSC * lit * (0.25 + 0.75 * gl) + vec3(0.9, 0.95, 1.0) * glyph * 0.25 * gl; cvv += 0.0; }
+        // frost creeping in from the rim (the Glacial Sovereign's cold): rime in feathers, brighter where the noise reaches in
+        float fr = smoothstep(R0 - 2.4 + w2 * 1.4, R0 + 0.3, r + (w1 - 0.5) * 0.8); a = mix(a, vec3(0.86, 0.94, 1.0), fr * 0.6); rg = mix(rg, 0.55, fr * 0.6); emi += ICEC * 0.04 * fr * smoothstep(0.6, 0.9, w3);
+      }
+      if (sk == 1) { a = mix(vec3(0.72, 0.76, 0.82), vec3(0.9, 0.93, 0.97), w2); mt = 1.0; rg = 0.18 + 0.12 * w3; }
+      if (sk == 2) { float hot = pow(ndv0, 1.4); a = mix(vec3(0.42, 0.55, 0.78), vec3(0.85, 0.92, 1.0), hot * 0.6 + w2 * 0.4); rg = 0.1; cc = 1.0; thru = MSC * 0.4; emi += MSC * (0.15 + 0.8 * gl) * (0.6 + 0.4 * hot); }
+      if (sk == 3) { float z = L.z, crs = fract(z / 0.42 + 0.5), cj = smoothstep(0.08, 0.0, min(crs, 1.0 - crs)), pj = smoothstep(0.03, 0.0, abs(fract(th * R0 / 6.2832 * 1.1 + floor(z / 0.42) * 0.5) - 0.5) - 0.47);
+        a = mix(vec3(0.7, 0.72, 0.78), vec3(0.86, 0.87, 0.9), w1 * 0.6 + w3 * 0.4); a = mix(a, vec3(0.34, 0.37, 0.46), max(cj, pj) * 0.7); cvv += max(cj, pj) * 0.3; rg = 0.4;
+        float fz = smoothstep(0.12, 0.0, abs(z + 0.42)) ; float fish = smoothstep(0.55, 0.5, length(vec2(fract(th * 9.0 / 6.2832 * 3.0) - 0.5, (z + 0.42) * 2.4)) ) * step(abs(z + 0.42), 0.16);
+        a = mix(a, vec3(0.2, 0.3, 0.55), fish * 0.6); a = mix(a, vec3(0.75, 0.56, 0.24), fz * 0.0);
+        float rime = smoothstep(0.3, 0.8, w2) * smoothstep(-0.2, -1.0, z); a = mix(a, vec3(0.85, 0.93, 1.0), rime * 0.6); a *= 0.75 + 0.25 * smoothstep(-1.4, 0.0, z); }
+      if (sk == 4) { float tip = clamp(1.0 - ao, 0.0, 1.0); a = mix(vec3(0.55, 0.76, 0.92), vec3(0.9, 0.97, 1.0), w2 * 0.5 + tip * 0.5); rg = 0.08; cc = 1.0; al = 0.82; thru = ICEC * 0.6; emi += ICEC * (0.08 + 0.3 * tip) * (0.6 + 0.4 * gl); }
+    }
+    if (id == 2401) {
+      float ax = L.x, hz = L.z;
+      if (sk == 0 || sk == 2) { vec2 c1 = lbC(vec2(ax * 9.0, (hz + L.y) * 9.0) + sd); float sc = smoothstep(0.0, 0.22, c1.y - c1.x), back = smoothstep(-0.02, 0.18, hz), belly = smoothstep(0.0, -0.16, hz);
+        vec3 ir = 0.06 * vec3(sin(ax * 8.0 + ndv0 * 6.0), sin(ax * 8.0 + 2.0 + ndv0 * 6.0), sin(ax * 8.0 + 4.0 + ndv0 * 6.0));
+        if (sk == 0) { a = mix(vec3(0.8, 0.84, 0.9), vec3(0.97, 0.97, 1.0), belly) + ir; a = mix(a, vec3(0.16, 0.26, 0.5), back * 0.8); mt = 0.65 * (1.0 - back * 0.6); rg = 0.22;
+          vec2 sp = vec2(ax * 5.0, (hz + L.y) * 5.0) + sd; vec2 sf = fract(sp) - 0.5; float star = step(0.82, hs(floor(sp))) * smoothstep(0.2, 0.0, length(sf)) * (1.0 - belly);
+          emi += vec3(0.85, 0.92, 1.0) * star * (0.6 + 0.8 * gl); }
+        else { a = mix(vec3(0.85, 0.6, 0.22), vec3(1.0, 0.86, 0.5), belly * 0.7 + sc * 0.3) + ir * 1.4; a = mix(a, vec3(0.65, 0.32, 0.22), back * 0.35); mt = 0.85; rg = 0.2; emi += GD * (0.1 + 0.4 * gl) * (0.4 + 0.6 * pow(1.0 - ndv0, 2.0)); }
+        a *= 0.82 + 0.18 * sc; cvv += (1.0 - sc) * 0.25; cc = 0.7; }
+      if (sk == 1) { float ray = 0.5 + 0.5 * sin(atan(L.z, L.x) * 30.0); a = mix(vec3(0.45, 0.6, 0.85), vec3(0.85, 0.92, 1.0), ray * 0.5 + eg * 0.5); rg = 0.3; al = 0.78; thru = vec3(0.5, 0.7, 1.0) * 0.55; mt = 0.3; if (uKind > 0.5) { a = mix(vec3(0.95, 0.7, 0.3), vec3(1.0, 0.92, 0.65), ray * 0.5 + eg * 0.5); thru = GD * 0.55; } }
+      if (sk == 3) { float bel = smoothstep(-0.02, -0.12, hz), sheen = pow(1.0 - ndv0, 2.0); a = mix(vec3(0.06, 0.04, 0.1), vec3(0.14, 0.1, 0.22), w2); a = mix(a, vec3(0.55, 0.5, 0.62), bel * 0.55); rg = 0.18; cc = 0.95; wet = 1.0;
+        emi += vec3(0.5, 0.25, 0.9) * sheen * 0.35 + vec3(0.6, 0.35, 1.0) * smoothstep(0.9, 0.97, vn(vec2(ax * 14.0, hz * 14.0) + sd)) * 0.5; }
+      if (sk == 4) { a = vec3(0.01); rg = 0.04; cc = 1.0; float gli = smoothstep(0.93, 0.99, dot(reflect(-uV, n), uLK)); emi += vec3(1.0) * gli * 1.5; if (uKind > 1.5) emi += vec3(1.0, 0.85, 0.3) * 0.7 * pow(ndv0, 2.0); }
+    }
+    // the light: the moon's cold key from the upper left, a deep indigo night with stars in every reflection, the ice's blue at the rim
+    float ndl0 = dot(nb, uLK), ndl = max(0.0, ndl0), wrap = max(0.0, (ndl0 + 0.4) / 1.4), hmb = dot(nb, uUP);
+    vec3 key = uAmb, ambC = mix(vec3(0.05, 0.06, 0.12), vec3(0.2, 0.24, 0.36) + uRim * 0.06, 0.5 + 0.5 * hmb) * (0.55 + 0.45 * occ);
+    vec3 hq0 = normalize(uLK + uV); float nh = max(0.0, dot(nb, hq0)), pw2 = 2.0 / (rg * rg + 0.004), spec = pow(nh, pw2) * (pw2 + 2.0) / 8.0 * ndl, frs = pow(1.0 - max(0.0, dot(nb, uV)), 5.0);
+    vec3 rr2 = 2.0 * dot(nb, uV) * nb - uV; float ru = dot(rr2, uUP);
+    vec3 envC = mix(vec3(0.04, 0.05, 0.12), mix(vec3(0.16, 0.2, 0.38), vec3(0.32, 0.36, 0.55), smoothstep(0.2, 0.9, ru)), smoothstep(-0.2, 0.5, ru));
+    envC += vec3(0.85, 0.92, 1.0) * smoothstep(0.9, 0.985, dot(rr2, uLS)) / (1.0 + rg * 6.0);
+    vec3 Fr = mix(mix(vec3(0.04), a, mt), vec3(1.0), frs * (1.0 - rg * 0.6));
+    vec3 col = a * (1.0 - mt * 0.85) * (mix(ndl, wrap, 0.45) * key + ambC) + (envC * (0.9 / (1.0 + rg * 2.5)) * occ + spec * key * 0.85) * (Fr * (0.35 + 0.65 * mt) + 0.65 * (1.0 - mt) * Fr);
+    if (cc > 0.0) col += cc * (pow(nh, 120.0) * 1.4 * ndl + 0.3 * frs * envC) * occ;
+    col += wet * envC * 0.25 * (0.4 + 0.6 * frs);
+    col += thru * (0.5 + 0.5 * max(0.0, -ndl0)) * uAmb;
+    col += pow(1.0 - ndv0, 2.6) * max(0.0, dot(n, uLR) + 0.35) * uRim * 0.45 * occ;
+    col *= 1.0 - min(0.8, cvv * 0.55 + (1.0 - occ) * 0.4);
+    if (id == 2400 && sk == 0) { vec2 q = L.xy / R0; col *= 0.8 + 0.32 * smoothstep(1.3, -0.2, length(q - vec2(-0.35, -0.45))); }   // (the moon's pool of light, brightest to the north-west)
+    col += emi + vec3(0.9, 0.96, 1.0) * clamp(uGlow2, 0.0, 1.0) * (0.3 + 0.5 * pow(1.0 - ndv0, 2.0));
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha * al, uAlpha * al); return; }
+  /*</PG-PISCES-MAT>*/
   /*<XO-LOVE-MAT ids 1840..1859 (R13 XO: 20zzm5y-xoth-gl.js, R13_XOTH_GL: Xoth, the Heart of the Drowned Star, Rift 13 Love's guardian, drawn live, and the Heart Orchid's two beds of petals baked once a scale). A standalone block (it always returns; separate ifs). Lit by the rainforest's honey sun (uAmb, the key from the upper left) and the lagoon's turquoise bounce (uRim); the pass's occluder spheres (occlusion, soft key shadows). Soft plant tissue: wrapped light, light through thin petals and edges, wet glints, a turquoise rim; an exposure lift for the bright petals.
      1840 petals: .0 a bed's petal (edge across 0 midrib .. 1 rim, aux along 0 base .. 1 tip; uKind 0 the lower flower: blush, rose at the base, fuchsia veins; 1 the upper: pearl white veined with fuchsia; uSpill 1 the inner layers, a little paler), .1 the heart (a honey-gold throat striped with fuchsia, pollen)
      1841 .0 a rib arch (edge round its strap, aux along it: glossy jade, a raised midrib, fine veins, lime light through its edges), .1 a tentacle's hide (edge round it, 0.5 its underside; aux along it: deep teal above, a blush underside with soft suckers, a pearly sheen; uKind >= 0 a heartbeat's swell at that place along it; uGlow its veins lit), .2 a vine
