@@ -510,12 +510,14 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
      carried by the same whole-pet transform (squash, lean, hop, wobble: it bobs, jumps, dodges and recoils with the head).
      A Legendary or Mythic piece catches a slow glint now and then (not with Fewer effects or reduced motion). Never a
      texture made per frame: hgTex() makes it once per GL context and atlas */
-  let hgT = null, hgTg = -1, hgTa = -1; const HGP = { x: 0, y: 0, w: 0, h: 0, ax: 0, ay: 0, top: 0, r: 0 }, HGS = { draws: 0, tex: 0 };
+  let hgT = null, hgTg = -1, hgTa = -1, hgFail = -1; const HGP = { x: 0, y: 0, w: 0, h: 0, ax: 0, ay: 0, top: 0, r: 0 }, HGS = { draws: 0, tex: 0 };
   function hgTex() {
     if (hgT && hgTg === gen && hgTa === HG_ATLAS.gen) return hgT;
-    const im = HG_ATLAS.img; if (!im) return null;
+    const im = HG_ATLAS.img; if (!im || hgFail === gen) return null;
     if (hgT && hgTg === gen) gl.deleteTexture(hgT);
-    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+    // (a picture the GPU may not take (a page opened from a file, not a website) is tried once a context, then left: no headgear on the GPU there)
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); } catch (e) { gl.deleteTexture(t); hgT = null; hgFail = gen; return null; }
     const pot = im.naturalWidth === HG_ATLAS_W && im.naturalHeight === HG_ATLAS_H; if (pot) gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, pot ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
