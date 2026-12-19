@@ -1070,6 +1070,58 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       crack = max(crack, (1.0 - smoothstep(0.008, 0.022, abs(an - ab) * r)) * smoothstep(ln * 0.45, ln * 0.5, r) * (1.0 - smoothstep(ln * 0.75, ln * 0.95, r)) * step(0.5, h1(vec2(id, sd + 3.0))));
       float rim = exp(-sq((r - 0.3) / 0.06)) * 0.35, A = clamp(cr * 0.7 + crack * 0.8 + rim, 0.0, 0.85) * (1.0 - smoothstep(0.85, 1.0, r)) * v_c.a;
       vec3 c = col * (0.7 + 0.3 * n2(u * 6.0 + sd)); gl_FragColor = vec4(c * A, A); return; } }   /*</WP-FX v562 WP>*/
+  /*<PB-FX kinds 1290..1309 (PB: 20zj2-pisces-boss.js PISCES_BOSS, the Pisces Gate's Leviathan: its icy energy orbs, the lit warnings of its new moves, the
+     ice shockwave, the glacial wall's band, the Oracle's rune rings, the ice nova). A standalone block before the chain (always returns), separate ifs inside;
+     every edge feathered; all added light (output premultiplied). v_c its colour, v_c.a its strength. 1296..1309 reserved.
+     1290 an icy energy orb (the quad 2.2 x the orb's radius: its body at uv 0.45; v_q.x pulse 0..1, v_q.y seed, v_q.z spin): a white frost core with a six-fold
+     crystal in it, faceted seams turning inside, a bright rim, a cold halo, a glint from the upper left. 1291 its trail (a strip: uv.x -1 at the orb .. 1 its
+     tail; v_q.y seed): a tapering cold wake with trailing crystals twinkling in it. 1292 a lit ice warning on the floor (the unit disc; v_q.x progress 0..1,
+     v_q.y seed, v_q.z mode: 0 danger (ice white and cyan), 1 safe (gold)): frost seams in a faint fill, a front of light growing from the middle to the rim
+     as it comes, a bright double rim with rune ticks turning on it. 1293 a lit sector (the unit disc; v_q.x its first angle, v_q.y its span (both rad, the
+     uv angle), v_q.z mode + 0.99 x its inner radius: mode 0 danger, 1 safe): a fill, streaks of frost running outward, bright edges and arc, its inner part
+     left dark. 1294 a ring with gaps (the unit disc, laid as its band; v_q.x floor(1000 x thickness) + the ring's radius (both of uv), v_q.y the gaps'
+     phase (rad), v_q.z mode x 100 + gaps x 10 + the gaps' half width (rad); mode 0 an ice shockwave (a jagged crystalline front, frost trailing inside it),
+     1 the glacial wall's frost band, 2 the Oracle's rune ring (glyphs riding it)). 1295 an ice nova (the unit disc; v_q.x progress 0..1, v_q.y seed): a flash,
+     crystalline spikes, a ring running out, frost sparks>*/
+  if (v_k > 1289.5 && v_k < 1309.5) { float tt = u_t, an = atan(u.y, u.x), sd = v_q.y; vec3 IW = vec3(0.97, 0.99, 1.0), IP = vec3(0.78, 0.94, 1.0), IC = vec3(0.4, 0.84, 1.0), IS = vec3(0.16, 0.42, 0.9), GD = vec3(1.0, 0.84, 0.45), L = vec3(0.0);
+    if (v_k < 1290.5) { float rb = 0.45, q = r / rb, pul = clamp(v_q.x, 0.0, 1.0), ca = cos(v_q.z), sa = sin(v_q.z); vec2 p = vec2(ca * u.x - sa * u.y, sa * u.x + ca * u.y) / rb;
+      float body = 1.0 - smoothstep(0.92, 1.02, q), core = exp(-q * q / (0.05 + 0.05 * pul)) * 1.5, fl = rzFlake(p * 1.1, 1.0, sd) * body;
+      vec2 vo = rzVor(p * 2.2 + vec2(sd, tt * 0.25), sd); float seam = exp(-sq(vo.y / 0.05)) * body * (0.35 + 0.65 * smoothstep(0.2, 0.9, q)), fres = pow(clamp(q, 0.0, 1.0), 3.0) * body;
+      float rim = exp(-sq((q - 0.96) / 0.06)) * 1.3, halo = exp(-max(0.0, q - 0.9) * 2.4) * (1.0 - body * 0.6) * (0.35 + 0.2 * pul), gl = exp(-(sq(p.x + 0.38) + sq(p.y + 0.42)) / 0.012) * 1.2 * body;
+      float sw = 0.5 + 0.5 * sin(atan(p.y, p.x) * 3.0 - q * 6.0 + tt * 5.0 + sd), swirl = sw * body * smoothstep(0.15, 0.7, q) * 0.35;
+      L = IW * (core + fl * 0.9 + gl) + IP * (seam * 0.8 + fres * 0.6 + swirl) + mix(IC, IW, 0.35) * rim + IC * halo * 0.8 + IS * body * 0.25;
+      L *= (0.85 + 0.15 * pul) * (1.0 - smoothstep(0.82, 1.0, r)); }
+    else if (v_k < 1291.5) { float s = (u.x + 1.0) * 0.5, ay = abs(u.y), w = mix(0.95, 0.15, s), core = exp(-sq(u.y / max(0.05, w * 0.35))) * (1.0 - s) * 0.9, wake = exp(-sq(u.y / max(0.08, w * 0.8))) * (1.0 - s) * 0.45;
+      vec2 cc = vec2(s * 9.0 - tt * 0.6, u.y * 2.0) + sd, cf = fract(cc) - 0.5; float hh = h1(floor(cc)), cry = step(0.55, hh) * exp(-dot(cf, cf) / 0.02) * (1.0 - s) * (0.5 + 0.5 * sin(tt * 14.0 + hh * 40.0));
+      L = (IP * core + IC * wake + IW * cry * 0.9) * (1.0 - smoothstep(0.75, 1.0, ay)) * smoothstep(-1.0, -0.85, u.x); }
+    else if (v_k < 1292.5) { float pg = clamp(v_q.x, 0.0, 1.0), md = v_q.z; vec3 C1 = md > 0.5 ? GD : IC, C2 = md > 0.5 ? vec3(1.0, 0.95, 0.8) : IW;
+      vec2 vo = rzVor(u * 3.2 + sd, sd); float seam = exp(-sq(vo.y / 0.04)) * 0.5 * smoothstep(0.1, 0.9, rzF3(u * 4.0 + sd + tt * 0.1)), fill = (0.18 + 0.1 * pg) * (1.0 - smoothstep(0.9, 1.0, r));
+      float fr = pg * 0.97, front = exp(-sq((r - fr) / 0.05)) * 0.9 * step(0.02, pg) * (1.0 - step(0.999, pg)), inner = (1.0 - smoothstep(fr - 0.02, fr + 0.02, r)) * 0.22;
+      float rim = exp(-sq((r - 0.955) / 0.022)) * (0.9 + 0.3 * sin(tt * 9.0)), rim2 = exp(-sq((r - 0.885) / 0.012)) * 0.45, tk = step(0.82, fract(an / 6.2832 * 24.0 + tt * (md > 0.5 ? 0.05 : 0.12))) * exp(-sq((r - 0.92) / 0.03)) * 0.7;
+      L = C1 * (fill + seam * (0.5 + 0.5 * pg) + inner + rim2 + tk) + C2 * (rim + front);
+      L *= 1.0 - smoothstep(0.97, 1.0, r); }
+    else if (v_k < 1293.5) { float a0 = v_q.x, sp = max(0.01, v_q.y), md = floor(v_q.z), r0 = fract(v_q.z) / 0.99; vec3 C1 = md > 0.5 ? GD : IC, C2 = md > 0.5 ? vec3(1.0, 0.95, 0.8) : IW;
+      float d = mod(an - a0 + 12.5664, 6.2832), inS = step(d, sp), e0 = d * r, e1 = (sp - d) * r, ein = min(e0, e1);
+      float msk = inS * smoothstep(r0 - 0.01, r0 + 0.02, r) * (1.0 - smoothstep(0.97, 1.0, r)), edge = exp(-sq(ein / 0.018)) * 1.1, arc = exp(-sq((r - 0.955) / 0.02)) * 0.9, inn = r0 > 0.02 ? exp(-sq((r - r0) / 0.02)) * 0.7 : 0.0;
+      float st = smoothstep(0.55, 1.0, n2(vec2(an * 18.0, r * 3.0 - tt * 1.6) + sd)) * 0.45, fill = 0.13 + 0.08 * smoothstep(r0, 1.0, r);
+      L = (C1 * (fill + st) + C2 * (edge + arc + inn)) * msk; }
+    else if (v_k < 1294.5) { float th = max(0.004, floor(v_q.x) / 1000.0), rr = fract(v_q.x), md = floor(v_q.z / 100.0), ng = floor(mod(v_q.z, 100.0) / 10.0), hw = mod(v_q.z, 10.0);
+      float dr = r - rr; if (abs(dr) > th * 3.0 + 0.02) { gl_FragColor = vec4(0.0); return; }
+      float gm = 1.0; if (ng > 0.5) { float per = 6.2832 / ng, aa = mod(an - v_q.y + 31.4159, per), dg = min(aa, per - aa); gm = smoothstep(hw - 0.02 / max(0.05, rr), hw + 0.03 / max(0.05, rr), dg); }
+      if (md < 0.5) { float jag = (n2(vec2(an * 40.0, sd)) - 0.5) * th * 0.8, fd = dr - jag, front = exp(-sq(fd / (th * 0.35))) * 1.4, trail = (1.0 - smoothstep(0.0, th * 2.6, -fd)) * step(fd, 0.0) * 0.55;
+        vec2 vo = rzVor(vec2(an * rr * 14.0, r * 14.0) + sd, sd); float cr = exp(-sq(vo.y / 0.06)) * trail * 1.2;
+        L = (IW * front + IP * trail * 0.6 + IC * cr) * gm; }
+      else if (md < 1.5) { float band = exp(-sq(dr / th)) * 0.8, core = exp(-sq(dr / (th * 0.3))) * 0.6, fz = rzF3(vec2(an * rr * 9.0, r * 9.0 - tt * 0.3) + sd);
+        L = (IC * band * (0.6 + 0.6 * fz) + IW * core * (0.7 + 0.3 * sin(tt * 4.0 + an * 6.0))) * gm; }
+      else { float cells = max(8.0, floor(rr * 60.0)), ca = (an - v_q.y) / 6.2832 * cells, ci = floor(ca); vec2 g = vec2((fract(ca) - 0.5) * 1.1, dr / th * 0.5); float hh = h1(vec2(ci, sd)), gl = rzRune(g, hh) * step(abs(g.y), 0.5);
+        float band = exp(-sq(dr / th)) * 0.3, lines = (exp(-sq((dr - th * 0.95) / (th * 0.12))) + exp(-sq((dr + th * 0.95) / (th * 0.12)))) * 0.6;
+        L = (IC * (band + lines) + IW * gl * (0.9 + 0.3 * sin(tt * 6.0 + hh * 30.0))) * gm; }
+      L *= 1.0 - smoothstep(th * 2.5, th * 3.0 + 0.02, abs(dr)); }
+    else if (v_k < 1295.5) { float pg = clamp(v_q.x, 0.0, 1.0), fl = exp(-r * r / (0.02 + 0.2 * pg)) * (1.0 - pg) * 1.6, rf = 0.15 + 0.8 * sqrt(pg), ring = exp(-sq((r - rf) / (0.03 + 0.04 * pg))) * (1.0 - pg) * 1.2;
+      float sp = pow(abs(sin(an * 4.0 + sd + 0.4 * n2(vec2(an * 3.0, sd)))), 16.0) * smoothstep(rf + 0.1, 0.05, r) * (1.0 - pg) * 1.1, sp2 = pow(abs(sin(an * 7.0 + sd * 2.0)), 30.0) * smoothstep(rf, 0.0, r) * (1.0 - pg) * 0.7;
+      vec2 mc = vec2(an / 6.2832 * 20.0, r * 9.0 - pg * 7.0) + sd, mf = fract(mc) - 0.5; float mot = step(0.82, h1(floor(mc))) * exp(-dot(mf, mf) / 0.03) * (1.0 - pg) * smoothstep(rf + 0.15, rf - 0.2, r);
+      L = (IW * (fl + sp * 0.8 + mot) + IP * (ring + sp2) + IC * sp * 0.5) * (1.0 - smoothstep(0.85, 1.0, r)); }
+    L = min(L * col * v_c.a * 1.0, vec3(1.0)); L = min(L, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }   /*</PB-FX>*/
   /*<CT-FX kinds 1240..1259 (R13 CTG: 20zzmc3-r13-cthu-fx.js R13_CTHU_FX, Cthulhu's attacks in Rift 13: the death rays, the abyssal orbs, the weight of his
      blows and the Voices'). A standalone block before the chain (always returns), separate ifs inside; every edge feathered; output premultiplied. Solid (laid
      over): 1250, 1255, 1256, 1257, 1258; the rest added light. v_c its colour, v_c.a its strength. 1254 and 1259 reserved.
