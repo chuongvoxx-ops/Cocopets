@@ -170,7 +170,7 @@ const PISCES_BOSS = (() => {
         const own = S.mv && S.mv.own;   // (a move of this file's places the whale itself)
         if (S.mode !== 'dead' && a.st === 'fight' && !ult && !own) { if (L && !L.act) L.gap = 99; JR.tick(a, da); }
         JR.update(da, held ? 0 : dt);
-        if (S.ov) applyOv(S.ov); } catch (e) { if (S.err++ < 3) try { console.warn('Leviathan boss: ' + (e && e.message)); } catch (e2) {} }
+        if (S.ov) applyOv(S.ov); else if (a.alpha < 1 && S.mode !== 'dead') a.alpha = min(1, a.alpha + dt * 4); } catch (e) { if (S.err++ < 3) try { console.warn('Leviathan boss: ' + (e && e.message)); } catch (e2) {} }
     }
     m.x = a.x; m.y = a.y; m.face = a.face;
     for (const o of S.objs) { o.x = m.x; o.y = m.y; }
@@ -210,7 +210,7 @@ const PISCES_BOSS = (() => {
     const nx = S.phase + 1; if (nx <= 4 && realK() <= TUNE.phaseAt[nx]) { startTrans(nx); return; }
     if (S.orbHold > 0) S.orbHold -= da;
     const L = LS(), busyA = L && (L.act || (L.ult && !L.ult.done));
-    if (!S.tel && !S.mv && !busyA && !S.wave) S.orbSince += da;
+    if (!S.wave) S.orbSince += da;   // (the waves' clock runs through the moves: a wave starts at the next quiet moment once it is due)
     if (S.tel) { telTick(da); return; }
     if (S.mv) { mvTick(da); return; }
     if (busyA) { if (L.act) S.lastAct = L.act.kind; else S.lastAct = 'exodus'; return; }
