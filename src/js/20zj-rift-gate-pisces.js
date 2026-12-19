@@ -174,14 +174,14 @@
       // a leap's place in the air (u 0..1 over its last 0.6 s): from the water to its landing spot, 2 tiles high at the top
       const arcAt = (l, u) => { const px = l.sx + (l.x - l.sx) * u, py = l.sy + (l.y - l.sy) * u, z = Math.sin(u * PI) * 2.0; return [px, py, z]; };
       const leapU = l => (l.t - (l.life - 0.6)) / 0.6;
-      // the pool: dark water under the reflection, the kerb round it (GPU pieces or 2D)
+      // the pool: dark water under the reflection, the kerb round it (GPU pieces: the water sunk 0.42 under the marble, or 2D)
+      const POOL = { gpu: false };
       function drawPool(c, T, t) { const Xc = sx(CX), Yc = sy(CY), R = R_IN * T; if (!onScr(CX, CY, R_IN + 3)) return;
         c.save(); const gr = c.createRadialGradient(Xc - R * 0.25, Yc - R * 0.3, R * 0.1, Xc, Yc, R); gr.addColorStop(0, '#16244A'); gr.addColorStop(0.7, '#0A1432'); gr.addColorStop(1, '#050A1E'); c.fillStyle = gr; c.beginPath(); c.arc(Xc, Yc, R + 1, 0, TAU); c.fill(); c.restore();
-        if (S.shadowT >= 0 && S.shadowT < CFG.interT) leviShadow(c, T, S.shadowT / CFG.interT);
-        const P = PG(); if (!(P && P.kerb(c, X, CX, CY, R_IN))) { c.save(); c.lineWidth = Math.max(2, T * 0.3); c.strokeStyle = '#D8D4E0'; c.beginPath(); c.arc(Xc, Yc, R + T * 0.15, 0, TAU); c.stroke(); c.lineWidth = Math.max(1.5, T * 0.07); c.strokeStyle = '#2E4A8A'; c.beginPath(); c.arc(Xc, Yc, R + T * 0.42, 0, TAU); c.stroke(); c.strokeStyle = GOLD; c.lineWidth = 1.5; c.beginPath(); c.arc(Xc, Yc, R + T * 0.62, 0, TAU); c.stroke(); c.restore(); } }
+        const P = PG(); POOL.gpu = !!(P && P.kerb(c, X, CX, CY, R_IN)); if (S.shadowT >= 0 && S.shadowT < CFG.interT) leviShadow(c, T, S.shadowT / CFG.interT); if (!POOL.gpu) { c.save(); c.lineWidth = Math.max(2, T * 0.3); c.strokeStyle = '#D8D4E0'; c.beginPath(); c.arc(Xc, Yc, R + T * 0.15, 0, TAU); c.stroke(); c.lineWidth = Math.max(1.5, T * 0.07); c.strokeStyle = '#2E4A8A'; c.beginPath(); c.arc(Xc, Yc, R + T * 0.42, 0, TAU); c.stroke(); c.strokeStyle = GOLD; c.lineWidth = 1.5; c.beginPath(); c.arc(Xc, Yc, R + T * 0.62, 0, TAU); c.stroke(); c.restore(); } }
       // a vast shadow swimming under the pool between rounds (a whale's shape, clipped to the water), ripples over its back
       function leviShadow(c, T, u) { const Xc = sx(CX), Yc = sy(CY), R = R_IN * T, a = 0.42 * Math.min(1, u * 5) * Math.min(1, (1 - u) * 5); c.save(); c.beginPath(); c.arc(Xc, Yc, R, 0, TAU); c.clip();
-        const hx = lerp(-R_IN - 4, R_IN + 4, u), n = 14; for (let k = n - 1; k >= 0; k--) { const x = hx - k * 0.5, y = 0.6 * Math.sin(x * 0.5 - u * 6), rr = (k === 0 ? 1.4 : 1.6 - k / n * 1.2) * T; c.globalAlpha = a; c.fillStyle = '#01040C'; ell(c, Xc + x * T, Yc + y * T, rr * 1.15, rr * 0.7); c.fill(); }
+        const hx = lerp(-R_IN - 4, R_IN + 4, u), n = 14, Yc2 = Yc + (POOL.gpu ? T * 0.29 : 0); for (let k = n - 1; k >= 0; k--) { const x = hx - k * 0.5, y = 0.6 * Math.sin(x * 0.5 - u * 6), rr = (k === 0 ? 1.4 : 1.6 - k / n * 1.2) * T; c.globalAlpha = a; c.fillStyle = '#01040C'; ell(c, Xc + x * T, Yc2 + y * T, rr * 1.15, rr * 0.7); c.fill(); }
         c.restore(); }
       // Leviathan's dais (GPU tiles or 2D)
       function drawDais(c, T, t) { if (!onScr(BA.x, BA.y, BR + 3)) return; const P = PG(); if (P && P.dais(c, X, BA.x, BA.y, BR)) return;
@@ -196,7 +196,7 @@
       function drawGroundAll(c, q) { const T = T_(), t = S.t;
         // the reflection of Pisces in the pool: its cords and stars
         const kx = CX + KNOT[0], ky = CY + KNOT[1], cordK = S.won ? 1 : S.knot / N_KNOT, lit = nCaught() / (N_STAR * 2);
-        if (q) { const P = PG(), F = P.fx; if (onScr(CX, CY, R_IN + 1)) { F.pool(q, sx(CX), sy(CY), R_IN * T, MS, 0.9, lit, 3.1, still());
+        if (q) { const P = PG(), F = P.fx, oy = POOL.gpu ? T * 0.29 : 0, sy = y => X.sy(y) + oy; if (onScr(CX, CY, R_IN + 1)) { F.pool(q, sx(CX), sy(CY), R_IN * T, MS, 0.9, lit, 3.1, still());
             for (let fi = 0; fi < 2; fi++) { const n = S.caught[fi], full = n >= N_STAR; for (let i = 0; i < 6; i++) { const a = starAt(fi, i), b = starAt(fi, (i + 1) % 6), on = full || i + 1 < n; F.cord(q, sx(a.x), sy(a.y), sx(b.x), sy(b.y), T * (on ? 0.16 : 0.1), MS, on ? 0.9 : 0.5, on ? 1 : 0, fi * 7 + i); } }
             for (const [fi, i] of [[0, 3], [1, 0]]) { const a = starAt(fi, i); let p0 = [sx(a.x), sy(a.y)]; for (let k = 1; k <= 5; k++) { const u = k / 5, mx = (a.x + kx) / 2 + 0.4, my = (a.y + ky) / 2, x = (1 - u) * (1 - u) * a.x + 2 * (1 - u) * u * mx + u * u * kx, y = (1 - u) * (1 - u) * a.y + 2 * (1 - u) * u * my + u * u * ky, p1 = [sx(x), sy(y)]; F.cord(q, p0[0], p0[1], p1[0], p1[1], T * 0.13, GOLD, 0.8, cordK, k); p0 = p1; } }
             for (let fi = 0; fi < 2; fi++) for (let i = 0; i < 6; i++) { const p = starAt(fi, i), on = i < S.caught[fi]; F.star(q, sx(p.x), sy(p.y), T * (on ? 0.95 : 0.35), on ? '#BFD8FF' : MS, on ? 1 : 0.6, on ? 1 + 0.15 * Math.sin(t * 2 + i) : 0.15, fi * 6 + i); }

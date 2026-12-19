@@ -35,7 +35,7 @@ var PISCES_GL = (() => {
   function fxOn() { if (win('__PIS_GL') === 0 || win('__PIS_FX') === 0) return false; try { const N = NMv(); return !!(N && N.FGFX && N.FGFX.usable()); } catch (e) { return false; } }
   const playing = () => typeof arc !== 'undefined' && arc && arc.state === 'play';
   const BW = { t: -1e9, n: 0 }; function budget() { const t = nowMs(); if (t - BW.t > 16) { BW.t = t; BW.n = 0; } return !playing() || win('__PIS_NOBUDGET') === 1 || BW.n < 1; }
-  const ID = { TOP: 2400, SIL: 2400.1, MST: 2400.2, FACE: 2400.3, ICE: 2400.4, STAR: 2401, FIN: 2401.1, KNOT: 2401.2, EEL: 2401.3, EYE: 2401.4 };
+  const ID = { TOP: 2400, SIL: 2400.1, MST: 2400.2, FACE: 2400.3, ICE: 2400.4, STAR: 2401, FIN: 2401.1, KNOT: 2401.2, EEL: 2401.3, EYE: 2401.4, WATER: 2402 };
   const LT = { key: [1.12, 1.15, 1.26], rim: [0.45, 0.72, 1.0], lk: vnrm([-0.5, 0.3, 0.8]), ls: vnrm([-0.35, 0.55, 0.76]), lr: vnrm([0.45, -0.7, -0.4]) };
   function pass(items, Pj, x0, y0, W, H, o) { o = o || {};
     const S = { px: Pj.px, py: Pj.py, pd: Pj.pd, cl: [2 * Pj.s / W, -2 * x0 / W - 1, -2 * Pj.s / H, 1 + 2 * y0 / H], v: Pj.v, lk: LT.lk, ls: LT.ls, lr: LT.lr, up: Pj.up, low: lowFx(), rim: o.rim || LT.rim, amb: o.amb || LT.key, t: 1.7,
@@ -57,7 +57,8 @@ var PISCES_GL = (() => {
       B.surf((u, v) => { const th = u * TAU, r = lerp(A.r, Bp.r, v), z = lerp(A.z, Bp.z, v); return [Math.cos(th) * r, Math.sin(th) * r, z]; }, nu, A.rows || 1, () => A.m, { e: () => A.e || 0, flip }); } };
     // the top (a full disc from its centre, or a ring from ri), the silver trim, the face down to the water or the void
     if (g.ri) { band([{ r: g.ri, z: -0.06, m: ID.SIL, e: 1 }, { r: g.ri + 0.1, z: 0, m: ID.SIL, e: 1 }, { r: g.ri + 0.14, z: 0, m: ID.TOP, rows: 4 }, { r: RTR, z: 0, m: ID.TOP }], true);
-      band([{ r: g.ri - 0.02, z: -g.face, m: ID.FACE, rows: 6 }, { r: g.ri, z: -0.06, m: ID.FACE }], true); }
+      band([{ r: g.ri - 0.02, z: -g.face, m: ID.FACE, rows: 6 }, { r: g.ri, z: -0.06, m: ID.FACE }], true);
+      band([{ r: 0.03, z: -0.42, m: ID.WATER, rows: 10 }, { r: g.ri - 0.01, z: -0.42, m: ID.WATER }], true); }   // (the pool's still water, the starlight's own light laid over it)
     else band([{ r: 0.04, z: 0, m: ID.TOP, rows: Math.round(36 * q) }, { r: RTR, z: 0, m: ID.TOP }], true);
     band([{ r: RTR, z: 0, m: ID.SIL, e: 1 }, { r: g.RT - 0.06, z: 0.02, m: ID.SIL, e: 1 }, { r: g.RT, z: -0.08, m: ID.SIL, e: 1 }, { r: g.RT + 0.04, z: -0.2, m: ID.FACE, rows: 8 }, { r: g.RT + 0.08, z: -g.face, m: ID.FACE }], true);
     const onFace = (th, z, out) => { const r = g.RT + 0.08 + (out || 0); return [Math.cos(th) * r, Math.sin(th) * r, z]; };
@@ -82,7 +83,7 @@ var PISCES_GL = (() => {
   function makeSet(name, s, g) { const M = g.RT + 0.5, X0 = -M, X1 = M, Y0 = -M, Y1 = M + g.face * ZK + 1.0, n = g.ri ? 3 : 4, P = Object.assign(newSet(), { key: name + 's' + s, s, g, low: lowFx(), x0: X0, y0: Y0, n, tw: (X1 - X0) / n, th: (Y1 - Y0) / n, steps: [] });
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) P.steps.push(() => { const tw = P.tw, th = P.th, cx = P.x0 + (i + 0.5) * tw, cy = P.y0 + (j + 0.5) * th, rad = Math.hypot(tw, th) / 2;
       const dC = Math.hypot(cx, Math.min(cy, Math.max(cy - (g.face + 1) * ZK, 0)));
-      if (dC > M + rad || (g.ri && dC < g.ri - rad - 0.2 && Math.hypot(cx, cy) + rad < g.ri - 0.2)) { P.tiles[j * n + i] = null; return; }   // (a tile wholly outside the ring and its face, or wholly over the pool)
+      if (dC > M + rad) { P.tiles[j * n + i] = null; return; }   // (a tile wholly outside the ring and its face)
       const Me = mesh(name + g.RT + ':' + g.ri, q => ringMesh(q, g)); if (!Me) throw new Error('no ring mesh');
       const W = Math.ceil(tw * s), H = Math.ceil(th * s), px0 = (P.x0 + i * tw) * s, py0 = (P.y0 + j * th) * s;
       const Pj = { s, px: [1, 0, 0], py: [0, 1, -ZK], pd: CW, v: CW, up: [0, 0, 1] }, cvs = pass([{ mesh: Me, R: I3, o: [0, ZK * DZ, DZ], glow: 1, wear: g.seed * 0.01, spill: g.spill }], Pj, px0, py0, W, H);

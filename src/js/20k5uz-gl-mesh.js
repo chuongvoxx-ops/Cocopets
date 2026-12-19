@@ -1567,6 +1567,7 @@ void main() {
   /*</CA-CTHU-ARENA-MAT>*/
   /*<PG-PISCES-MAT ids 2400..2419 (Gate 08 Pisces: 20zj1-pisces-gate-gl.js, PISCES_GL: the Silverline Basin's GPU pieces: Leviathan's moon-marble dais (the boss arena, baked once a zoom into picture tiles), the starlit pool's marble kerb, and the leaping fish (baked once into sprites)). A standalone block (it always returns; separate ifs). Passes carry the moon's cold key in uAmb (from the upper left) and the ice's blue in uRim; uSpill a dais's or kerb's radius in tiles (its rings and inlays), uWear / uKind a per-model seed, uGlow the moonstone's light. Local coordinates: a dais or kerb in tiles from its centre (x east, y south, z up, its top at z = 0), a fish in tiles from its middle (x along it, head at +x; z up).
      2400 the dais: .0 its top (white moon-marble with grey-blue veins in rings of bevelled slabs, a lapis-and-gold band of carved waves, the Pisces sign inlaid at the centre in moonstone with two pearl fish circling it, frost creeping in from the rim), .1 polished silver (the trim), .2 moonstone (lit by uGlow), .3 the rim's face (dressed marble courses, a frieze of fish, rime), .4 ice (icicles, frost crusts: translucent blue, its tips lit)
+     2402 still night water (the pool's surface under the starlight: deep indigo, glossy, faint stars held in it)
      2401 the fish: .0 a star-fish (pearl-silver scales, a dark blue back, star points glowing in its flank), .1 a fin (thin, silvery blue, light through it), .2 the knot-fish (gold scales, a rose sheen), .3 an eclipse eel's hide (violet-black, an oily violet sheen, a pale belly line), .4 an eye (glossy black, a white glint)>*/
   if (id >= 2400 && id <= 2419) {
     int sk = int((vA.x - float(id)) * 10.0 + 0.5);
@@ -1633,6 +1634,8 @@ void main() {
         emi += vec3(0.5, 0.25, 0.9) * sheen * 0.35 + vec3(0.6, 0.35, 1.0) * smoothstep(0.9, 0.97, vn(vec2(ax * 14.0, hz * 14.0) + sd)) * 0.5; }
       if (sk == 4) { a = vec3(0.01); rg = 0.04; cc = 1.0; float gli = smoothstep(0.93, 0.99, dot(reflect(-uV, n), uLK)); emi += vec3(1.0) * gli * 1.5; if (uKind > 1.5) emi += vec3(1.0, 0.85, 0.3) * 0.7 * pow(ndv0, 2.0); }
     }
+    if (id == 2402) { float r = length(L.xy), w = vn(L.xy * 2.2 + sd) * 0.6 + vn(L.xy * 6.0 - sd) * 0.4; a = mix(vec3(0.015, 0.03, 0.09), vec3(0.04, 0.07, 0.17), w * 0.6 + smoothstep(0.0, R0 * 0.5, r) * 0.0); rg = 0.04; cc = 1.0; wet = 1.0; mt = 0.0;
+      vec2 sp = L.xy * 3.0 + sd, sf = fract(sp) - 0.5; float stw = step(0.86, hs(floor(sp))) * smoothstep(0.12, 0.0, length(sf)); emi += vec3(0.75, 0.85, 1.0) * stw * 0.5; cvv += smoothstep(R0 * 0.36, R0 * 0.46, r) * 0.0; }
     // the light: the moon's cold key from the upper left, a deep indigo night with stars in every reflection, the ice's blue at the rim
     float ndl0 = dot(nb, uLK), ndl = max(0.0, ndl0), wrap = max(0.0, (ndl0 + 0.4) / 1.4), hmb = dot(nb, uUP);
     vec3 key = uAmb, ambC = mix(vec3(0.08, 0.09, 0.16), vec3(0.3, 0.34, 0.46) + uRim * 0.06, 0.5 + 0.5 * hmb) * (0.55 + 0.45 * occ);
