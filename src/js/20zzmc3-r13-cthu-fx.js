@@ -18,7 +18,14 @@
      floor (fading decals), blast debris into the air and shatter the drowned obelisks round the rim (the designated scenery: never
      the platform).
    THE WEIGHT OF BLOWS (pools): debris (chunks thrown up, falling back), ground decals (gouges, craters, scorch, wet sheen), shockwaves
-     travelling over the floor, motes gathering. lowFx thins only these; never an orb, a beam, a trace or a telegraph. */
+     travelling over the floor, motes gathering. lowFx thins only these; never an orb, a beam, a trace or a telegraph.
+   (R13 CTG) THE GPU PICTURE: when the shared painter is usable (NIDHOGG_MOVES.FGFX, 20k6h: the game's strong attacks' painter) every effect
+     here is drawn there from Cthulhu's own kinds (1240..1259, the CT-FX block): volumetric death rays, scanning traces, swirling cores
+     of gathering energy, impact flares, scorch as glowing cracks cooling to embers, orbs with a dark heart, an inner swirl and trailing
+     wisps, soft light paths for the firing lanes, shockwaves (energy, water, dust), bursts and splashes, lit stone chips with ember
+     trails, dust, water walls with foam. The caller opens one pass under the actors and one over them (FGFX.begin / flush) and hands
+     its painter (Q) to drawGround / drawAir; without one (a software rasteriser, no WebGL, window.__R13_CTHU_FXGL = 0) the 2D pictures
+     below are drawn as before. Geometry, timing and hits never depend on which picture is drawn. */
 const R13_CTHU_FX = (() => {
   const TAU = Math.PI * 2, PI = Math.PI;
   const cl = (u, a, b) => (u < (a == null ? 0 : a) ? (a == null ? 0 : a) : u > (b == null ? 1 : b) ? (b == null ? 1 : b) : u), lerp = (a, b, u) => a + (b - a) * u;
@@ -42,11 +49,49 @@ const R13_CTHU_FX = (() => {
     g.strokeStyle = 'rgba(230,255,252,.9)'; g.lineWidth = n * 0.03; g.beginPath(); g.arc(h, h, n * 0.36, -2.4, -0.9); g.stroke(); });
   function glow(c, x, y, r, col, a, sy) { if (!(a > 0.004) || !(r > 0.5)) return; const s = glowSpr(col); if (!s) return; const ry = r * (sy == null ? 1 : sy); c.globalAlpha = cl(a); c.drawImage(s, x - r, y - ry, r * 2, ry * 2); }
 
+  /* ================= (R13 CTG) the GPU painter: Cthulhu's kinds in the shared FGFX shader (20k6h, CT-FX 1240..1259) ================= */
+  const K = { BEAM: 1240, TRACE: 1241, GATHER: 1242, FLARE: 1243, SCORCH: 1244, ORB: 1245, WISP: 1246, PATH: 1247, SHOCK: 1248, SLASH: 1249, HEART: 1250, CREST: 1251, BURST: 1252, MARK: 1253, CHIP: 1255, WATER: 1256, PUFF: 1257, CHAR: 1258 };
+  /* the painter when it is usable (window.__R13_CTHU_FXGL = 0 keeps the 2D pictures) */
+  function gfx() { try { if (typeof window !== 'undefined' && window.__R13_CTHU_FXGL === 0) return null; const N = typeof self !== 'undefined' ? self.NIDHOGG_MOVES : null, F = N && N.FGFX; return F && F.usable() ? F : null; } catch (e) { return null; } }
+  /* a strip from (ax, ay) to (bx, by) (screen px), half width hw px: the quad runs one half width past each end (the kinds feather inside it) */
+  function strip(Q, k, ax, ay, bx, by, hw, col, a, q0, q1) { const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy); if (L < 0.5 || !(hw > 0.3) || !(a > 0.004)) return; const ux = dx / L, uy = dy / L, hl = L / 2 + hw; Q.quad(k, (ax + bx) / 2, (ay + by) / 2, ux * hl, uy * hl, -uy * hw, ux * hw, col, a, q0, q1, hl / hw); }
+  function disc(Q, k, x, y, r, col, a, q0, q1, q2, sy) { if (r > 0.5 && a > 0.004) Q.quad(k, x, y, r, 0, 0, r * (sy || 1), col, a, q0, q1, q2); }
+  /* the painters (screen px): each one picture, from the same numbers as its 2D twin */
+  const GP = {
+    K, strip, disc,
+    // a death ray of full width w (its live edge); pw its power 0..1 (switching on, fading)
+    beam(Q, ax, ay, bx, by, w, col, pw, sd, a) { strip(Q, K.BEAM, ax, ay, bx, by, w * 0.5 * 2.4, col || '#C060FF', a == null ? 1 : a, cl(pw), sd || 0); },
+    // a traced path of the beam's width w, drawn out to share pr (0..1)
+    trace(Q, ax, ay, bx, by, w, col, a, pr, sd) { strip(Q, K.TRACE, ax, ay, bx, by, Math.max(3, w * 0.5 * 1.6), col, a, pr == null ? 1 : pr, sd || 0); },
+    gather(Q, x, y, r, col, a, ch, sd, spin, sy) { disc(Q, K.GATHER, x, y, r, col, a, cl(ch), sd || 0, spin || 1, sy); },
+    flare(Q, x, y, r, col, a, pw, sd, sy) { disc(Q, K.FLARE, x, y, r, col, a, pw == null ? 1 : pw, sd || 0, 0, sy); },
+    // a shockwave of radius r (px), front thickness th (px); mode 0 energy, 1 water, 2 dust; an arc of half angle hw about rot (0: whole)
+    shock(Q, x, y, r, col, a, th, sd, mode, rot, hw) { if (!(r > 1)) return; const R = r / 0.8, q2 = (mode || 0) + 4 * (hw > 0 && hw < PI - 0.01 ? Math.round(hw * 100) : 0), c = Math.cos(rot || 0), s = Math.sin(rot || 0); if (a > 0.004) Q.quad(K.SHOCK, x, y, c * R, s * R, -s * R, c * R, col, a, Math.max(0.02, th / r), sd || 0, q2); },
+    burst(Q, x, y, r, col, a, pg, sd, mode, sy) { disc(Q, K.BURST, x, y, r, col, a, cl(pg), sd || 0, mode || 0, sy); },
+    mark(Q, x, y, r, col, a, ht, sd, mode, sy) { disc(Q, K.MARK, x, y, r, col, a, cl(ht), sd || 0, mode || 0, sy); },
+    // an abyssal orb of radius r: its dark heart (solid), its light (rim, swirl, glint, halo)
+    orb(Q, x, y, r, col, a, sd, spin) { disc(Q, K.HEART, x, y, r, col, a, 0, sd || 0, spin || 1); disc(Q, K.ORB, x, y, r * 2.2, col, a, 0, sd || 0, spin || 1); },
+    wisp(Q, hx, hy, tx, ty, r, col, a, sd) { strip(Q, K.WISP, hx, hy, tx, ty, r, col, a, 0, sd || 0); },
+    path(Q, ax, ay, bx, by, hw, col, a, sd) { strip(Q, K.PATH, ax, ay, bx, by, hw, col, a, 0, sd || 0); },
+    // a slash's light trail from its tail (tx, ty) to its head (hx, hy)
+    slash(Q, tx, ty, hx, hy, hw, col, a, head, sd) { strip(Q, K.SLASH, tx, ty, hx, hy, hw, col, a, head == null ? 1 : head, sd || 0); },
+    // a water wall's piece along (ax, ay) -> (bx, by) whose front lies to the right of that direction (screen), half thickness hw
+    water(Q, ax, ay, bx, by, hw, a, sd, col) { strip(Q, K.WATER, ax, ay, bx, by, hw, '#FFFFFF', a, 0, sd || 0); strip(Q, K.CREST, ax, ay, bx, by, hw, col || '#8FF0E4', a, 0, sd || 0); },
+    // a water wall's standing face along its front line (ax, ay) -> (bx, by), h px high (straight up the screen): its body and breaking crest
+    waterFace(Q, ax, ay, bx, by, h, a, sd, col) { const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy); if (L < 0.5 || !(h > 1) || !(a > 0.004)) return; const ux = dx / L, uy = dy / L, hw = h / 2, hl = L / 2 + hw, cx = (ax + bx) / 2, cy = (ay + by) / 2 - hw;
+      Q.quad(K.WATER, cx, cy, ux * hl, uy * hl, 0, -hw, '#FFFFFF', a, 0, sd || 0, hl / hw); Q.quad(K.CREST, cx, cy, ux * hl, uy * hl, 0, -hw, col || '#8FF0E4', a, 0, sd || 0, hl / hw); },
+    chip(Q, x, y, s, rot, col, a, sd, heat) { if (s > 0.4 && a > 0.004) Q.rq(K.CHIP, x, y, s, s * 0.82, rot, col, a, sd || 0, heat || 0, rot); },
+    puff(Q, x, y, r, col, a, age, sd, sy) { disc(Q, K.PUFF, x, y, r, col, a, cl(age), sd || 0, 0, sy); },
+    char(Q, x, y, r, a, sd, sy) { disc(Q, K.CHAR, x, y, r, '#000000', a, 0, sd || 0, 0, sy); },
+    charStrip(Q, ax, ay, bx, by, hw, a, sd, col) { strip(Q, K.CHAR, ax, ay, bx, by, hw, col || '#000000', a, 0, sd || 0); },
+    scorch(Q, ax, ay, bx, by, hw, col, a, ht, sd) { strip(Q, K.SCORCH, ax, ay, bx, by, hw, col, a, cl(ht), sd || 0); } };
+  const lum = h => { const n = parseInt(String(h).slice(1, 7), 16) || 0; return ((n >> 16 & 255) * 0.3 + (n >> 8 & 255) * 0.55 + (n & 255) * 0.15) / 255; };
+
   /* ================= pools: debris, decals, shockwaves, motes ================= */
   const mk = (n, f) => { const a = []; for (let i = 0; i < n; i++) a.push(f()); return a; };
   const DEB = mk(220, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, life: 1, s: 0.2, col: '#2A3A33', rot: 0, vr: 0, glow: 0 }));
   const DEC = mk(72, () => ({ on: false, kind: 'scorch', x0: 0, y0: 0, x1: 0, y1: 0, w: 1, r: 1, t: 0, life: 4, col: '#000', a0: 0, a1: 0, seed: 0 }));
-  const SHK = mk(28, () => ({ on: false, x: 0, y: 0, r0: 0, r1: 1, t: 0, life: 0.6, col: '#FFF', w: 0.3, a: 0, a1: TAU }));
+  const SHK = mk(28, () => ({ on: false, x: 0, y: 0, r0: 0, r1: 1, t: 0, life: 0.6, col: '#FFF', w: 0.3, a: 0, a1: TAU, st: 'e', sd: 0 }));
   const MOT = mk(90, () => ({ on: false, x: 0, y: 0, tx: 0, ty: 0, z: 0, t: 0, life: 1, col: '#FFF', s: 0.15 }));
   const CAP = () => (lowFx() ? { deb: 50, dec: 20, shk: 12, mot: 24, k: 0.3 } : { deb: 220, dec: 72, shk: 28, mot: 90, k: 1 });
   let seq = 0;
@@ -55,12 +100,12 @@ const R13_CTHU_FX = (() => {
   /* chunks thrown up from (x, y): n of them (lowFx: fewer), speed sp, upward vz, colour; o.dir an angle to throw toward (spread o.sp) */
   function debris(x, y, n, o) { o = o || {}; const C = CAP(); n = Math.max(1, Math.round(n * C.k)); if (still()) n = Math.max(1, Math.round(n * 0.5));
     for (let i = 0; i < n; i++) { const d = take(DEB, C.deb); if (!d) break; const a = o.dir != null ? o.dir + (Math.random() - 0.5) * (o.spread || 1.2) : Math.random() * TAU, sp = (o.sp || 3) * (0.4 + Math.random() * 0.8);
-      Object.assign(d, { on: true, x: x + (Math.random() - 0.5) * (o.jit || 0.3), y: y + (Math.random() - 0.5) * (o.jit || 0.3), z: o.z || 0.05, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: (o.vz || 5) * (0.6 + Math.random() * 0.7), t: 0, life: o.life || 1.4, s: (o.s || 0.16) * (0.6 + Math.random() * 0.8), col: o.col || pick(Math.random, ['#2A3A33', '#33463E', '#1B2823', '#4A5A50']), rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 14, glow: o.glow || 0 }); STAT.debris++; } }
+      Object.assign(d, { on: true, light: null, x: x + (Math.random() - 0.5) * (o.jit || 0.3), y: y + (Math.random() - 0.5) * (o.jit || 0.3), z: o.z || 0.05, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: (o.vz || 5) * (0.6 + Math.random() * 0.7), t: 0, life: o.life || 1.4, s: (o.s || 0.16) * (0.6 + Math.random() * 0.8), col: o.col || pick(Math.random, ['#2A3A33', '#33463E', '#1B2823', '#4A5A50']), rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 14, glow: o.glow || 0 }); STAT.debris++; } }
   /* a mark on the floor fading over life: 'scorch' (a burnt line x0,y0 -> x1,y1 of width w), 'gouge' (three claw furrows), 'crater' (r),
      'wet' (a sheen, r), 'crack' (r: a star of cracks), 'glyph' (r: a ring of light) */
   function decal(o) { const C = CAP(); const d = take(DEC, C.dec); if (!d) return null; Object.assign(d, { on: true, kind: 'scorch', x0: 0, y0: 0, x1: 0, y1: 0, w: 1, r: 1, t: 0, life: 4, col: '#000000', a0: 0, a1: TAU, seed: ++seq }, o); STAT.decals++; return d; }
   /* a shockwave over the floor from r0 to r1 (an arc a..a1, all round by default) */
-  function shock(o) { const C = CAP(); const d = take(SHK, C.shk); if (!d) return null; Object.assign(d, { on: true, x: 0, y: 0, r0: 0.2, r1: 3, t: 0, life: 0.55, col: '#E8FFF8', w: 0.35, a: 0, a1: TAU }, o); STAT.shocks++; return d; }
+  function shock(o) { const C = CAP(); const d = take(SHK, C.shk); if (!d) return null; Object.assign(d, { on: true, x: 0, y: 0, r0: 0.2, r1: 3, t: 0, life: 0.55, col: '#E8FFF8', w: 0.35, a: 0, a1: TAU, st: 'e', sd: (++seq % 97) * 1.37 }, o); STAT.shocks++; return d; }   // (st: 'e' energy, 'w' water, 'd' dust: its GPU picture)
   /* motes drawn in toward (tx, ty) from round it (anticipation: energy gathering) */
   function gather(tx, ty, n, R, col, life, z) { const C = CAP(); n = Math.max(1, Math.round(n * (lowFx() ? 0.4 : 1)));
     for (let i = 0; i < n; i++) { const d = take(MOT, C.mot); if (!d) break; const a = Math.random() * TAU, r = R * (0.5 + Math.random() * 0.6); Object.assign(d, { on: true, x: tx + Math.cos(a) * r, y: ty + Math.sin(a) * r, tx, ty, z: z || 0, t: 0, life: (life || 0.6) * (0.7 + Math.random() * 0.5), col: col || '#7FF6E6', s: 0.12 + Math.random() * 0.1 }); STAT.motes++; } }
@@ -71,8 +116,8 @@ const R13_CTHU_FX = (() => {
   const counts = () => ({ debris: DEB.filter(d => d.on).length, decals: DEC.filter(d => d.on).length, shocks: SHK.filter(d => d.on).length, motes: MOT.filter(d => d.on).length });
 
   /* the floor's marks (under everything): decals, then shockwaves */
-  function drawGround(c, X) { const T = X.Tz(), lf = lowFx();
-    for (const d of DEC) { if (!d.on) continue; const u = d.t / d.life, a = (1 - sstep(0.45, 1, u)) * (d.kind === 'wet' ? 0.5 : 1); if (a < 0.01) continue; c.save();
+  function drawGround(c, X, Q) { const T = X.Tz(), lf = lowFx(); if (Q) drawGroundG(Q, X, T, lf);
+    for (const d of DEC) { if (!d.on) continue; const u = d.t / d.life, a = (1 - sstep(0.45, 1, u)) * (d.kind === 'wet' ? 0.5 : 1); if (a < 0.01) continue; if (Q && d.kind !== 'sector') continue; c.save();
       if (d.kind === 'scorch') { const x0 = X.sx(d.x0), y0 = X.sy(d.y0), x1 = X.sx(d.x1), y1 = X.sy(d.y1), w = d.w * T; c.lineCap = 'round';
         c.strokeStyle = `rgba(6,8,10,${0.55 * a})`; c.lineWidth = w * 1.1; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
         const hot = 1 - sstep(0, 0.35, u); if (hot > 0.02) { c.globalCompositeOperation = 'lighter'; c.strokeStyle = hexA(d.col || '#FF7A3D', 0.5 * hot); c.lineWidth = Math.max(1, w * 0.28); c.stroke(); } }
@@ -87,11 +132,11 @@ const R13_CTHU_FX = (() => {
       else if (d.kind === 'sector') { const x = X.sx(d.x0), y = X.sy(d.y0); c.fillStyle = `rgba(4,8,8,${0.35 * a})`; c.beginPath(); c.arc(x, y, d.r * T, d.a0, d.a1); if (d.w > 0) c.arc(x, y, d.w * T, d.a1, d.a0, true); else c.lineTo(x, y); c.closePath(); c.fill();
         const hot = 1 - sstep(0, 0.35, u); if (hot > 0.02) { c.globalCompositeOperation = 'lighter'; c.strokeStyle = hexA(d.col || '#9AFFEA', 0.45 * hot); c.lineWidth = Math.max(1, T * 0.06); c.stroke(); } }
       c.restore(); }
-    for (const d of SHK) { if (!d.on) continue; const u = d.t / d.life, r = lerp(d.r0, d.r1, eout(u)) * T, a = 1 - sstep(0.3, 1, u); if (r < 1 || a < 0.01) continue; const x = X.sx(d.x), y = X.sy(d.y);
+    if (!Q) for (const d of SHK) { if (!d.on) continue; const u = d.t / d.life, r = lerp(d.r0, d.r1, eout(u)) * T, a = 1 - sstep(0.3, 1, u); if (r < 1 || a < 0.01) continue; const x = X.sx(d.x), y = X.sy(d.y);
       c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = hexA(d.col, 0.65 * a); c.lineWidth = Math.max(1.5, d.w * T * (1 - 0.6 * u)); c.beginPath(); c.arc(x, y, r, d.a, d.a1); c.stroke();
       if (!lf) { c.strokeStyle = hexA(d.col, 0.25 * a); c.lineWidth = Math.max(1, d.w * T * 2.2 * (1 - 0.5 * u)); c.beginPath(); c.arc(x, y, Math.max(1, r - d.w * T), d.a, d.a1); c.stroke(); } c.restore(); } }
   /* in the air: debris (a shadow on the floor, the chunk at its height), motes */
-  function drawAir(c, X) { const T = X.Tz(); c.save();
+  function drawAir(c, X, Q) { const T = X.Tz(); if (Q) return drawAirG(Q, X, T); c.save();
     for (const d of DEB) { if (!d.on) continue; const a = 1 - sstep(0.75, 1, d.t / d.life), x = X.sx(d.x), y = X.sy(d.y), s = d.s * T;
       if (d.z > 0.05) { c.globalAlpha = 0.3 * a; c.fillStyle = '#000'; c.beginPath(); c.ellipse(x, y, s * 0.7, s * 0.3, 0, 0, TAU); c.fill(); }
       c.globalAlpha = a; c.fillStyle = d.col; c.save(); c.translate(x, y - d.z * ZK * T); c.rotate(d.rot); c.beginPath(); c.moveTo(-s, -s * 0.4); c.lineTo(-s * 0.2, -s * 0.8); c.lineTo(s * 0.9, -s * 0.3); c.lineTo(s * 0.5, s * 0.6); c.lineTo(-s * 0.6, s * 0.5); c.closePath(); c.fill(); c.restore();
@@ -99,6 +144,33 @@ const R13_CTHU_FX = (() => {
     c.globalCompositeOperation = 'lighter';
     for (const d of MOT) { if (!d.on) continue; const u = d.t / d.life, e = eout(u), x = X.sx(lerp(d.x, d.tx, e)), y = X.sy(lerp(d.y, d.ty, e)) - d.z * ZK * T; glow(c, x, y, d.s * T * 2.2, d.col, 0.8 * Math.sin(PI * cl(u))); }
     c.restore(); }
+
+  /* (R13 CTG) the floor's marks on the GPU: a scorch is a charred streak with cracks glowing white-hot, cooling through orange to embers;
+     claw furrows the same, thin; a crater its charred pit and cracks lit; a wet sheen; a ring of runes; each shockwave its own front
+     (energy, water's foam and droplets, dust) */
+  function drawGroundG(Q, X, T, lf) {
+    for (const d of DEC) { if (!d.on || d.kind === 'sector') continue; const u = d.t / d.life, a = 1 - sstep(0.45, 1, u); if (a < 0.01) continue; const sd = d.seed % 61 * 1.7;
+      if (d.kind === 'scorch') { const x0 = X.sx(d.x0), y0 = X.sy(d.y0), x1 = X.sx(d.x1), y1 = X.sy(d.y1), hw = d.w * T * 0.5; GP.charStrip(Q, x0, y0, x1, y1, hw * 1.1, 0.6 * a, sd); GP.scorch(Q, x0, y0, x1, y1, hw, d.col || '#FF7A3D', 0.7 * a, 1 - sstep(0, 0.75, u), sd); }
+      else if (d.kind === 'gouge') { const dx = d.x1 - d.x0, dy = d.y1 - d.y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, ht = 1 - sstep(0, 0.5, u);
+        for (const k of [-0.28, 0, 0.28]) { const ox = nx * k * d.w, oy = ny * k * d.w, x0 = X.sx(d.x0 + ox), y0 = X.sy(d.y0 + oy), x1 = X.sx(d.x1 + ox), y1 = X.sy(d.y1 + oy); GP.charStrip(Q, x0, y0, x1, y1, Math.max(2, T * 0.24), 0.7 * a, sd + k); GP.scorch(Q, x0, y0, x1, y1, Math.max(2, T * 0.2), d.col || '#9AFFEA', a, ht, sd + k * 3); } }
+      else if (d.kind === 'crater' || d.kind === 'crack') { const x = X.sx(d.x0), y = X.sy(d.y0), r = d.r * T; GP.char(Q, x, y, r * (d.kind === 'crater' ? 0.85 : 0.55), (d.kind === 'crater' ? 0.55 : 0.3) * a, sd); GP.mark(Q, x, y, r * 1.15, d.col || '#9AFFEA', a, (1 - sstep(0, 0.6, u)) * 0.85 + 0.15, sd, 0); }
+      else if (d.kind === 'wet') GP.mark(Q, X.sx(d.x0), X.sy(d.y0), d.r * T, '#9AF0E8', 0.8, a * 0.6, sd, 2);
+      else if (d.kind === 'glyph') GP.mark(Q, X.sx(d.x0), X.sy(d.y0), d.r * T / 0.84, d.col || '#C06AFF', 1, a * 0.75, sd, 1); }
+    for (const d of SHK) { if (!d.on) continue; const u = d.t / d.life, r = lerp(d.r0, d.r1, eout(u)) * T, a = 1 - sstep(0.3, 1, u); if (r < 1 || a < 0.01) continue; const arc = d.a1 - d.a < TAU - 0.01;
+      GP.shock(Q, X.sx(d.x), X.sy(d.y), r, d.col, a * (d.st === 'w' ? 1 : 0.9), Math.max(1.5, d.w * T * (1 - 0.5 * u)), d.sd, d.st === 'w' ? 1 : d.st === 'd' ? 2 : 0, arc ? (d.a + d.a1) / 2 : 0, arc ? (d.a1 - d.a) / 2 : 0);
+      if (!lf && d.st !== 'd' && u < 0.35 && d.r1 > d.r0) GP.burst(Q, X.sx(d.x), X.sy(d.y), Math.min(r, d.r1 * T * 0.5) * 1.2, d.col, 0.6, u / 0.35, d.sd, d.st === 'w' ? 1 : 0); } }
+  /* (R13 CTG) in the air on the GPU: each chip of stone lit from the upper left (a shadow under it, a glowing edge and an ember trail when
+     hot), bright drops and sparks as streaks of light, motes drawn in as streaks toward their target */
+  function drawAirG(Q, X, T) {
+    for (let i = 0; i < DEB.length; i++) { const d = DEB[i]; if (!d.on) continue; const u = d.t / d.life, a = 1 - sstep(0.75, 1, u), x = X.sx(d.x), y = X.sy(d.y), s = d.s * T, yz = y - d.z * ZK * T;
+      if (d.light == null) d.light = lum(d.col) > 0.55;
+      const vx = d.vx * T, vy = (d.vy - d.vz * ZK) * T, sp = Math.hypot(vx, vy);
+      if (d.light) { const k = Math.min(0.06, s * 3 / Math.max(1, sp)); if (sp > 1) Q.beam(x - vx * k, yz - vy * k, x, yz, Math.max(1, s * 0.5), d.col, a * 0.9); Q.glow(x, yz, s * 1.6, d.col, 0.55 * a); continue; }
+      if (d.z > 0.05) GP.char(Q, x, y, s * 0.8, 0.3 * a, i, 0.42);
+      const ht = d.glow > 0 ? d.glow * (1 - u) : 0; GP.chip(Q, x, yz, s * 1.05, d.rot, d.col, a, i * 1.31, ht);
+      if (ht > 0.05 && sp > 1) { const k = 0.07; Q.beam(x - vx * k, yz - vy * k, x, yz, Math.max(1, s * 0.45), '#FF8A3A', 0.8 * ht * a); Q.glow(x, yz, s * 2.0, '#FF9A4A', 0.5 * ht * a); } }
+    for (const d of MOT) { if (!d.on) continue; const u = d.t / d.life, e = eout(u), x = X.sx(lerp(d.x, d.tx, e)), y = X.sy(lerp(d.y, d.ty, e)) - d.z * ZK * T, al = 0.85 * Math.sin(PI * cl(u));
+      const e2 = eout(Math.max(0, u - 0.12)), x2 = X.sx(lerp(d.x, d.tx, e2)), y2 = X.sy(lerp(d.y, d.ty, e2)) - d.z * ZK * T; Q.beam(x2, y2, x, y, Math.max(1, d.s * T * 0.6), d.col, al * 0.7); Q.glow(x, y, d.s * T * 2.0, d.col, al); } }
 
   /* ================= the route: a fine grid of the platform, a time-stepped reachable set ================= */
   function grid(C, sp, exclude) { sp = sp || 0.5; const n = Math.ceil(C.r * 2 / sp) + 1, idx = new Int32Array(n * n).fill(-1), px = [], py = [], ix = [], iy = [];
@@ -245,6 +317,6 @@ const R13_CTHU_FX = (() => {
   /* the loading screen's job: the route check and the generators run once on a dummy platform (so the first real cast pays no compile) */
   function warm() { const C = { x: 0, y: 0, r: 12.3 }, G = grid(C, 0.5), me = { x: 0, y: 4 }, ctx = { C, me, boss: { x: 0, z: 4, zEye: 5 }, phase: 7 }; let R0 = 1; const R = () => { R0 = (R0 * 16807) % 2147483647; return R0 / 2147483647; };
     for (const k of ['sweep', 'volley', 'grid']) { const L = laserGen(ctx, k, R), hz = laserHz(L, 0, 0.22); routeSim(G, hz, { start: me, speed: 3, react: 0.3 }); for (const p of PATTERNS) routeSim(G, hz.concat(waveHz(orbWave(ctx, p, R), 0.6, 0.22)), { start: me, speed: 3, react: 0.3, keep: p === 'ring' }); } }
-  return { FAIR, PATTERNS, warm, debris, decal, shock, gather, tick, reset, counts, STAT, drawGround, drawAir, glow, glowSpr, orbCore, grid, markSeg, markLine, routeSim, actHz, orbWave, waveHz, orbAt, laserGen, laserHz, segD, propsFor, drawProps };
+  return { gfx, GP, K, FAIR, PATTERNS, warm, debris, decal, shock, gather, tick, reset, counts, STAT, drawGround, drawAir, glow, glowSpr, orbCore, grid, markSeg, markLine, routeSim, actHz, orbWave, waveHz, orbAt, laserGen, laserHz, segD, propsFor, drawProps };
 })();
 if (typeof window !== 'undefined') window.R13_CTHU_FX = R13_CTHU_FX;
