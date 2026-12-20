@@ -35,9 +35,10 @@ const armHead = () => `<div class="sheet-grab" aria-hidden="true"></div><button 
 function renderArmoury() {
   if (sheetKind !== 'armoury' || !st) return;
   if (armLast) { renderForgeReveal(); return; }
-  const G = FORGE_G(armG), T = ACC_TYPE[armT], odds = forgeOdds(G), full = (st.accs || []).length >= ACC_BAG;
+  // v596 AW: where Armour is the slot (every profile), the Ring's choice forges Armour (a wraparound outfit of the rolled rank) into the armour bag
+  const AW = armT === 'ring' && armDropsOn(), G = FORGE_G(armG), T = AW ? ACC_TYPE.armour : ACC_TYPE[armT], odds = forgeOdds(G), full = AW ? (st.arms || []).length >= ARM_BAG : (st.accs || []).length >= ACC_BAG;
   const can = g => (st.scrap || 0) >= g.scrap && st.coins >= g.coins;
-  const kinds = ACC_TYPES.map(t => `<button class="sy-kind${t === armT ? ' on' : ''}" type="button" data-arm="t" data-t="${t}" aria-pressed="${t === armT}"><span class="sy-kind-art">${accSVG({ t, r: t === 'ring' ? 2 : t === 'bracelet' ? 3 : 1 })}</span><b>${ACC_TYPE[t].name}</b><small>+${ACC_MAIN_NAME[ACC_TYPE[t].main]}</small></button>`).join('');
+  const kinds = ACC_TYPES.map(t => `<button class="sy-kind${t === armT ? ' on' : ''}" type="button" data-arm="t" data-t="${t}" aria-pressed="${t === armT}"><span class="sy-kind-art">${t === 'ring' && armDropsOn() ? armGhostSVG() : accSVG({ t, r: t === 'ring' ? 2 : t === 'bracelet' ? 3 : 1 })}</span><b>${t === 'ring' && armDropsOn() ? 'Armour' : ACC_TYPE[t].name}</b><small>${t === 'ring' && armDropsOn() ? 'Defence / HP' : `+${ACC_MAIN_NAME[ACC_TYPE[t].main]}`}</small></button>`).join('');   /* (v596 AW: the Ring's place is Armour's) */
   const grades = FORGE_GRADES.map(g => { const o = forgeOdds(g); return `<button class="sy-grade${g.id === armG ? ' on' : ''}${g.id === 'star' ? ' star' : ''}" type="button" data-arm="g" data-g="${g.id}" aria-pressed="${g.id === armG}"><span class="sy-grade-top"><b>${g.name}</b><span class="sy-cost${can(g) ? '' : ' short'}">${SCRAP_SVG}${g.scrap}<i></i>${ICON.coin}${fmtNum(g.coins)}</span></span><small>${g.line}</small><span class="sy-oddsbar" aria-hidden="true">${o.map((p, i) => p > 0 ? `<i style="flex:${Math.max(p, 1.2)};background:${ACC_R[i].c}"></i>` : '').join('')}</span></button>`; }).join('');
   const oddsList = `<ul class="sy-odds" aria-label="${G.name} odds">${ACC_R.map((R, i) => `<li class="${odds[i] > 0 ? '' : 'none'}" style="--rc:${R.c};--rd:${R.d}"><i></i><span>${R.name}</span><b>${odds[i] >= 1 ? Math.round(odds[i] * 10) / 10 : odds[i] > 0 ? odds[i].toFixed(1) : 0}%</b></li>`).join('')}</ul>`;
   const low = (st.accs || []).filter(a => a.r <= 1 && !accWearer(a.u)), lowS = low.reduce((n, a) => n + accScrapOf(a), 0);
@@ -52,7 +53,7 @@ function renderArmoury() {
     <div class="sy-grades">${grades}</div>
     ${oddsList}
     <p class="note">Every forged piece rolls its bonuses like a Tower find of the same rarity: the rarer, the bigger the main bonus, and from Uncommon up it carries extra bonuses too.</p>
-    <div class="evo-actions sy-forge-row">${full ? `<button class="btn" type="button" aria-disabled="true">The accessory bag is full (${ACC_BAG})</button>` : `<button class="btn primary sy-forge" type="button" data-arm="forge"${can(G) ? '' : ' aria-disabled="true"'}>${ICON.sparkle}Forge a ${T.name.toLowerCase()} · ${SCRAP_SVG}${G.scrap} ${ICON.coin}${fmtNum(G.coins)}</button>`}</div>
+    <div class="evo-actions sy-forge-row">${full ? `<button class="btn" type="button" aria-disabled="true">${AW ? `The armour bag is full (${ARM_BAG})` : `The accessory bag is full (${ACC_BAG})`}</button>` : `<button class="btn primary sy-forge" type="button" data-arm="forge"${can(G) ? '' : ' aria-disabled="true"'}>${ICON.sparkle}Forge a ${T.name.toLowerCase()} · ${SCRAP_SVG}${G.scrap} ${ICON.coin}${fmtNum(G.coins)}</button>`}</div>
     ${short ? `<p class="note sy-short">${short}</p>` : full ? '<p class="note sy-short">Salvage or wear some pieces first: the bag holds no more.</p>' : ''}
     <h3 class="sec">Scrap</h3>
     <p class="note">Salvaging an accessory gives coins and scrap: ${ACC_R.map((R, i) => `${R.name} ${ACC_SCRAP[i]}`).join(', ')}.</p>
@@ -62,7 +63,7 @@ function renderArmoury() {
 function forgeNow() {
   if (!st || armBusy()) return;
   const G = FORGE_G(armG), t = ACC_TYPES.includes(armT) ? armT : 'ring';
-  if ((st.accs || []).length >= ACC_BAG) { sfx.wrong(); toast(`The accessory bag is full (${ACC_BAG}). Salvage some pieces first.`); return; }
+  if (t === 'ring' && armDropsOn() ? (st.arms || []).length >= ARM_BAG : (st.accs || []).length >= ACC_BAG) { sfx.wrong(); toast(t === 'ring' && armDropsOn() ? `The armour bag is full (${ARM_BAG}). Salvage some pieces first.` : `The accessory bag is full (${ACC_BAG}). Salvage some pieces first.`); return; }   // (v596 AW)
   if ((st.scrap || 0) < G.scrap || st.coins < G.coins) { sfx.wrong(); toast(`The ${G.name} needs ${G.scrap} scrap and ${fmtNum(G.coins)} coins. You have ${fmtNum(st.scrap || 0)} scrap and ${fmtNum(st.coins)} coins.`, 3200); return; }
   const r = forgeRoll(G), a = rollAccessory(Math.max(1, (st.dun && st.dun.best) || 1), { t, r });
   a.fg = 1; a.nw = 1;
@@ -78,10 +79,11 @@ function forgeNow() {
   setTimeout(() => { if (sheetKind !== 'armoury') return; if (r >= 4) sfx.fanfare(); else sfx.sparkle(); if (r >= 3) setTimeout(() => { if (sheetKind === 'armoury') sfx.chime(1568, 0.25); }, 260); }, reduce ? 0 : 1300);
 }
 function renderForgeReveal() {
-  const a = (st.accs || []).find(x => x.u === armLast.u);
+  // (v596 AW: a forged armour piece is in the armour bag: shown as an accessory of kind 'armour')
+  const a = (st.accs || []).find(x => x.u === armLast.u) || (() => { const m = (st.arms || []).find(x => x.u === armLast.u); return m ? Object.assign({ t: 'armour' }, m) : null; })();
   if (!a) { armLast = null; renderArmoury(); return; }
   const R = ACC_R[a.r], G = FORGE_G(armLast.g), sparks = Array.from({ length: 12 }, (_, i) => `<i style="--a:${(i * 30 + (i % 3) * 7)}deg;--d:${(i % 3) * 0.38}s;--r:${44 + (i % 4) * 12}px"></i>`).join('');
-  const again = (st.scrap || 0) >= G.scrap && st.coins >= G.coins && (st.accs || []).length < ACC_BAG;
+  const again = (st.scrap || 0) >= G.scrap && st.coins >= G.coins && (a.t === 'armour' ? (st.arms || []).length < ARM_BAG : (st.accs || []).length < ACC_BAG);
   sheetEl.innerHTML = `${armHead()}
     <p class="eyebrow">Armoury · ${G.name}</p><h2 class="title" id="sheetTitle">Forged!</h2>
     <div class="sy-reveal r${a.r}" style="--rc:${R.c};--rd:${R.d}">
@@ -103,7 +105,7 @@ function armClick(e) {
   else if (k === 'back') { armLast = null; sfx.boop(); renderArmoury(); }
   else if (k === 'salvage') { accScrapLow(); renderArmoury(); }
   else if (k === 'accs') openAccs(armT);
-  else if (k === 'wear') { const a = (st.accs || []).find(x => x.u === b.dataset.u); openAccs(a ? a.t : armT); if (a) { accSel = a.u; renderAccs(); } }
+  else if (k === 'wear') { const a = (st.accs || []).find(x => x.u === b.dataset.u), m = !a && (st.arms || []).find(x => x.u === b.dataset.u); openAccs(a ? a.t : m ? 'armour' : armT); if (a || m) { accSel = (a || m).u; renderAccs(); } }   // (v596 AW: an armour piece)
 }
 sheetWrap.addEventListener('click', armClick);
 const Armoury = { FORGE_GRADES, forgeOdds, forgeRoll, open: openArmoury, render: renderArmoury, forge: forgeNow, refresh() { if (sheetKind === 'armoury' && !armLast) renderArmoury(); }, get state() { return { t: armT, g: armG, last: armLast, busy: armBusy() }; }, set(t, g) { if (ACC_TYPES.includes(t)) armT = t; if (g) armG = FORGE_G(g).id; armLast = null; renderArmoury(); } };

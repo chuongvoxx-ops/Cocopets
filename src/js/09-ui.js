@@ -277,6 +277,7 @@ sheetWrap.addEventListener('click', e => {
     else if (k === 'acc-who') { accFor = go.dataset.uid === st.uid ? null : go.dataset.uid; accSel = null; accArm = null; sfx.boop(); renderAccs(); }
     else if (k === 'acc-tab') { accTab = go.dataset.t; accSel = null; accArm = null; sfx.boop(); renderAccs(); }
     else if (k === 'acc-pick') { accSel = go.dataset.u; accArm = null; sfx.boop(); renderAccs(); }
+    else if (k === 'arm-dev') { accSel = 'armdev:' + go.dataset.d; accArm = null; sfx.boop(); renderAccs(); }   // v596 AW (the armour gallery: an outfit tried on, nothing given)
     else if (k === 'hg-dev') { accSel = 'hgdev:' + go.dataset.d; accArm = null; sfx.boop(); renderAccs(); }   // v593 HG (the development gallery: a design tried on, nothing given)
     else if (k === 'acc-eq') accEquip(go.dataset.u);
     else if (k === 'acc-off') accTakeOff(go.dataset.t);

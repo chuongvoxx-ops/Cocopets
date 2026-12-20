@@ -120,6 +120,8 @@ function devAction(k, btn) {
     case 'shuffle': makeDevPreview(); renderDev(); sfx.pop(); return;
     case 'lvplay': case 'lvgate': case 'lvfloor': case 'lvcheck': devLvAction(k); return;   // v489 DV: the Level chooser
     case 'armon': { const r = armEnable(); if (!r) return; saveSoon(); renderDev(); sfx.sparkle(); toast(`Armour test on: the Ring slot is now Armour${r.given ? `, ${r.given} test pieces given` : ''}${r.freed.length ? `, ${r.freed.length} worn ring${r.freed.length > 1 ? 's' : ''} back in the bag` : ''}`); return; }   // v591 AR
+    case 'armdev': { armDevSet(!ARM_DEV); renderDev(); sfx.pop(); toast(ARM_DEV ? 'Armour gallery on: Accessories > Armour shows all 30 outfits to try on' : 'Armour gallery off'); return; }   // v596 AW
+    case 'armhide': { const k2 = btn.dataset.k; arm30Hide(k2, !ARM30_HIDE[k2]); renderDev(); sfx.pop(); return; }   // v596 AW
     case 'hgdev': { hgDevSet(!HG_DEV); renderDev(); sfx.pop(); toast(HG_DEV ? 'Headgear gallery on: Accessories > Headgears shows all 32 designs to try on' : 'Headgear gallery off'); return; }   // v593 HG
     case 'armrank': { const n = armSetRank(+btn.dataset.r); if (!n) return; saveSoon(); renderDev(); sfx.pop(); toast(`Test armour: ${ACC_R[+btn.dataset.r].name}`); return; }   // v591 AR
     case 'jump': {
@@ -252,10 +254,15 @@ function devLvAction(k) {
    the bag, kept as it was; a copy of the save is kept first) and the three test pieces are given once; then their rank
    can be switched through every accessory rank (the same three pieces, never new copies) */
 function devArmourHTML() {
-  const on = armOn(st), dev = (st.arms || []).filter(a => a.dev), r = dev.length ? dev[0].r : ARM_SAMPLE_R;
-  return `<h3 class="sec">Wearable armour (test)</h3>
-    <div class="setting"><div><span>Armour slot</span><p class="note"><b>Developer only.</b> ${on ? `On for this profile: the Ring slot is Armour on every pet. ${dev.length ? `The three test pieces (Aegis, Seraph, Astraea) are in the bag: wear them from Pets &amp; Team &gt; Accessories &gt; Armour.` : 'The test pieces were given once already.'}` : 'Turns the Ring slot into an Armour slot on this profile and gives the three test pieces (Aegis, Seraph, Astraea) once. Rings a pet wears go back to the bag untouched. A copy of the save is kept first.'}</p></div>${on ? '' : '<button class="btn small" type="button" data-go="dev-armon">Try armour</button>'}</div>
-    ${on && dev.length ? `<p class="note">Test pieces' rank (accessory ranks): now <b>${ACC_R[r].name}</b>.</p><div class="evo-actions">${ACC_R.map((R, i) => `<button class="btn small${i === r ? ' primary' : ''}" type="button" data-go="dev-armrank" data-r="${i}" style="--rc:${R.c}"${i === r ? ' aria-pressed="true"' : ''}>${R.name}</button>`).join('')}</div>` : ''}`;
+  // v596 AW: Armour is every profile's slot now; this gives the three v591 test pieces (once a profile, as before) and switches
+  // their rank; the gallery (this session only, never saved) shows all thirty outfits to try on; the part switches hide a cap
+  // or the chest on every pet drawn, for checking each part alone (also this session only)
+  const dev = (st.arms || []).filter(a => a.dev), r = dev.length ? dev[0].r : ARM_SAMPLE_R, H = ARM30_HIDE;
+  return `<h3 class="sec">Armour</h3>
+    <div class="setting"><div><span>Test pieces</span><p class="note"><b>Developer only.</b> ${st.armGiven ? `${dev.length ? 'The three test pieces (Aegis, Seraph, Astraea) are in the armour bag: wear them from Pets &amp; Team &gt; Accessories &gt; Armour.' : 'The test pieces were given once already.'}` : 'Gives the three v591 test pieces (Aegis, Seraph, Astraea) once to this profile.'}</p></div>${st.armGiven ? '' : '<button class="btn small" type="button" data-go="dev-armon">Give test pieces</button>'}</div>
+    ${dev.length ? `<p class="note">Test pieces' rank (accessory ranks): now <b>${ACC_R[r].name}</b>.</p><div class="evo-actions">${ACC_R.map((R, i) => `<button class="btn small${i === r ? ' primary' : ''}" type="button" data-go="dev-armrank" data-r="${i}" style="--rc:${R.c}"${i === r ? ' aria-pressed="true"' : ''}>${R.name}</button>`).join('')}</div>` : ''}
+    <div class="setting"><div><span>Armour gallery</span><p class="note"><b>Developer only.</b> ${ARM_DEV ? 'On for this session: Accessories &gt; Armour shows all 30 outfits to try on any pet. Nothing is given or saved.' : 'Shows all 30 wraparound outfits in the Armour tab to try on any pet, for this session only. Nothing is given or saved.'}</p></div><button class="btn small${ARM_DEV ? ' primary' : ''}" type="button" data-go="dev-armdev" aria-pressed="${ARM_DEV}">${ARM_DEV ? 'On' : 'Off'}</button></div>
+    ${ARM_DEV ? `<p class="note">Hide one part on every pet (this session):</p><div class="evo-actions">${['left', 'chest', 'right'].map(k => `<button class="btn small${H[k] ? ' primary' : ''}" type="button" data-go="dev-armhide" data-k="${k}" aria-pressed="${H[k]}">${k === 'chest' ? 'Chest' : k === 'left' ? 'Left cap' : 'Right cap'}: ${H[k] ? 'hidden' : 'shown'}</button>`).join('')}</div>` : ''}`;
 }
 
 /* v593 HG: the headgear gallery (03b3): for this session only (never saved), the Headgears tab shows all 32 designs to try on

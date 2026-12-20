@@ -79,12 +79,21 @@ function accEquip(u) {
 function accTakeOff(t) { const P = accPet(); if (!P.acc) return; if (t === 'armour') { armTakeOff(P); armPreview(null); accSel = null; sfx.boop(); saveSoon(); renderAccs(); renderDungeon(); return; }   // v591 AR
   P.acc[t] = null; accArm = null; if (t === 'necklace') { hgPreview(null); hgTouch(); accSel = null; } sfx.boop(); saveSoon(); renderAccs(); renderDungeon(); }   // v593 HG
 function accScrap(u) {
+  if (/^m/.test(u || '')) { armScrap(u); return; }   // v596 AW (an armour piece)
   const i = (st.accs || []).findIndex(x => x.u === u); if (i < 0 || accWearer(u)) return;
   const a = st.accs[i];
   // anything Epic or rarer asks twice
   if (a.r >= 3 && accArm !== u) { accArm = u; sfx.boop(); renderAccs(); return; }
   st.accs.splice(i, 1); st.coins += ACC_R[a.r].scrap; st.scrap = (st.scrap || 0) + accScrapOf(a); accSel = null; accArm = null;   // (v480 SY: + scrap)
   toast(`Salvaged the ${accName(a)}: +${ACC_R[a.r].scrap} coins, +${accScrapOf(a)} scrap`); sfx.coin(); saveSoon(); updateHud(); renderAccs(); renderDungeon(); if (typeof Armoury !== 'undefined') Armoury.refresh();
+}
+/* v596 AW: salvaging an armour piece no one wears (never a test sample): its rank's coins and scrap, as any accessory; Epic or rarer asks twice */
+function armScrap(u) {
+  const i = (st.arms || []).findIndex(x => x.u === u); if (i < 0 || armWearer(u) || st.arms[i].dev) return;
+  const a = st.arms[i];
+  if (a.r >= 3 && accArm !== u) { accArm = u; sfx.boop(); renderAccs(); return; }
+  st.arms.splice(i, 1); st.coins += ACC_R[a.r].scrap; st.scrap = (st.scrap || 0) + accScrapOf(a); accSel = null; accArm = null; armPreview(null); armTouch();
+  toast(`Salvaged ${armName(a)}: +${ACC_R[a.r].scrap} coins, +${accScrapOf(a)} scrap`); sfx.coin(); saveSoon(); updateHud(); renderAccs(); renderDungeon(); if (typeof Armoury !== 'undefined') Armoury.refresh();
 }
 function accScrapLow() {
   const low = (st.accs || []).filter(a => a.r <= 1 && !accWearer(a.u)); if (!low.length) return;
@@ -110,44 +119,71 @@ function armEquipUI(u) {
   const P = accPet(), r = armEquip(P, u); if (!r) return;
   armPreview(null); accSel = null; sfx.sparkle(); toast(`${P.name} wears ${armName(r.a)}${r.from ? ` (from ${r.from.name})` : ''}: ${armLines(r.a).join(', ')}`); saveSoon(); renderAccs(); renderDungeon();
 }
+/* v596 AW: the Armour tab for every profile: the thirty wraparound outfits (03b2b) and, where a test profile has them, the
+   three test pieces, in the v591 try-on flow: tap a piece to preview it on the pet (the live stage draws it; nothing is worn,
+   saved or changed, HP included, until Wear it), Cancel / back / close / another pet drops the preview; Wear it (from another
+   pet: moved explicitly), Take off, Salvage (a piece no one wears; Epic or rarer asks twice). The detail: name, rank, family,
+   role and its main effect, the actual bonus lines, materials, the suggested headgear (styling only) and a live comparison
+   with what the pet wears now (a split piece shows both its deltas). Developer tools > Armour gallery adds all thirty designs
+   to try on (nothing given). Rings from before Armour are listed under the grid, kept and salvageable */
+const armSortKey = a => { const D = ARM_BY_ID[a.d]; return -a.r * 1000 + (D && D.wrap ? ARM30_ITEMS.indexOf(D) : 900 + ARM_ITEMS.indexOf(D)); };
 function renderArmTab(P) {
-  const all = (st.arms || []).slice().sort((a, b) => ARM_ITEMS.findIndex(D => D.id === a.d) - ARM_ITEMS.findIndex(D => D.id === b.d)), worn = armItemOf(P);
-  const sel = (accSel && all.find(a => a.u === accSel)) || null, show = sel || worn;
+  const all = (st.arms || []).slice().sort((a, b) => armSortKey(a) - armSortKey(b)), worn = armItemOf(P);
+  const devId = typeof accSel === 'string' && accSel.startsWith('armdev:') && ARM_DEV ? accSel.slice(7) : null, devD = devId ? ARM_BY_ID[devId] : null;
+  const sel = !devD && accSel ? all.find(a => a.u === accSel) || null : null, show = sel || (devD ? null : worn);
   // (the preview: the pet as it would look; nothing worn or changed until Wear it)
-  const f = formOf(P); armPreview(sel && sel !== worn ? f : null, sel ? sel.d : null); if (typeof hgPreview === 'function') hgPreview(null);
+  const f = formOf(P); armPreview(devD ? f : sel && sel !== worn ? f : null, devD ? devD.id : sel ? sel.d : null); if (typeof hgPreview === 'function') hgPreview(null);
+  const row = (label, a, b, fmt, good) => a === b ? '' : `<li><span>${label}</span><b>${fmt(a)}</b><i>→</i><b class="${good(a, b) ? 'up' : 'down'}">${fmt(b)}</b></li>`;
+  const pairTxt = D => { const H = D && D.wrap ? arm30Pair(D) : null; return H ? `<p class="note arm-pair">Suggested headgear: <b>${esc(H.name)}</b> (styling only: any headgear goes with it)</p>` : ''; };
   let detail;
-  if (show) {
-    const D = ARM_BY_ID[show.d], R = ACC_R[show.r], who = armWearer(show.u), mineOn = who === P;
+  if (devD) {
+    const R = ACC_R[devD.r || 0];
+    detail = `<div class="acc-detail arm-detail r${devD.r || 0}" style="--rc:${R.c};--rd:${R.d}"><span class="ad-art arm-big">${armIconHTML(devD.id, 'big')}</span>
+      <div class="cd-copy"><p class="eyebrow"><span class="ad-r">${R.name}</span> ${devD.wrap ? `${esc(ARM30_FAMS[devD.fam].label)} · ${devD.code}` : 'Test piece'} · gallery</p><h3>${esc(devD.name)}</h3>
+        <p class="note arm-motif">${esc(devD.desc || devD.motif)}</p><p class="note">${devD.wrap ? `${ARM30_ROLE[devD.role].name}: ${devD.role === 'split' ? 'half the defence and half the HP of an Armour piece of its rank' : devD.role === 'maxHp' ? 'the full HP of an Armour piece of its rank' : 'the full defence of an Armour piece of its rank'}` : ''}</p>${pairTxt(devD)}
+        <p class="cd-nums">Development gallery: previewing on ${esc(P.name)}. Nothing is given or worn.</p>
+        <div class="ad-btns"><button class="btn small" type="button" data-go="acc-tab" data-t="armour">Cancel</button></div></div></div>`;
+  } else if (show) {
+    const D = ARM_BY_ID[show.d], R = ACC_R[show.r], who = armWearer(show.u), mineOn = who === P, armed = accArm === show.u;
     let cmp = '';
     if (!mineOn) { const keep = P.acc.armour, now = petCombat(P); P.acc.armour = show.u; const then = petCombat(P); P.acc.armour = keep;
-      const row = (label, a, b, fmt, good) => a === b ? '' : `<li><span>${label}</span><b>${fmt(a)}</b><i>→</i><b class="${good(a, b) ? 'up' : 'down'}">${fmt(b)}</b></li>`;
-      cmp = `<ul class="ad-cmp">${row('HP', now.hp, then.hp, fmtNum, (a, b) => b > a)}${row('Damage taken', now.acc.def || 0, then.acc.def || 0, v => `−${accPct(v)}`, (a, b) => b > a)}</ul>`; }
+      cmp = `<ul class="ad-cmp">${row('Max HP', now.hp, then.hp, fmtNum, (a, b) => b > a)}${row('Damage taken', r3(now.acc.def || 0), r3(then.acc.def || 0), v => `−${accPct(v)}`, (a, b) => b > a)}</ul>`; }
+    const fam = D.wrap ? ARM30_FAMS[D.fam].label : 'Test piece', role = D.wrap ? ARM30_ROLE[D.role].name : D.role;
     detail = `<div class="acc-detail arm-detail r${show.r}" style="--rc:${R.c};--rd:${R.d}">
       <span class="ad-art arm-big">${armIconHTML(show.d, 'big')}</span>
-      <div class="cd-copy"><p class="eyebrow"><span class="ad-r">${R.name}</span> Armour · ${esc(D.materials.join(', '))}${show.dev ? ' · test sample' : ''}</p><h3>${esc(D.name)}</h3>
-        <p class="note arm-motif">${esc(D.motif)} · ${esc(D.role)}</p>
+      <div class="cd-copy"><p class="eyebrow"><span class="ad-r">${R.name}</span> Armour · ${esc(fam)} · ${esc(role)}${show.dev ? ' · test sample' : show.fg ? ' · forged at the Armoury' : show.src ? ' · given for a ring' : ` · floor ${show.f}`}</p><h3>${esc(D.name)}</h3>
+        <p class="note arm-motif">${esc(D.desc || D.motif)} · ${esc(D.materials.join(', '))}</p>
         <ul class="ad-lines">${armLines(show).map((l, i) => `<li${i ? '' : ' class="main"'}>${esc(l)}</li>`).join('')}</ul>
+        ${pairTxt(D)}
         ${cmp}
         <p class="cd-nums">${who ? `Worn by ${esc(who.name)}` : 'In the bag'}${sel && !mineOn ? ' · previewing on ' + esc(P.name) : ''}</p>
-        <div class="ad-btns">${mineOn ? `<span class="cd-eq">${ICON.star}Wearing</span><button class="btn small" type="button" data-go="acc-off" data-t="armour">Take off</button>` : `<button class="btn primary small" type="button" data-go="acc-eq" data-u="${show.u}">${who ? `Wear it (from ${esc(who.name)})` : 'Wear it'}</button>`}${sel && sel !== worn ? `<button class="btn small" type="button" data-go="acc-tab" data-t="armour">Cancel</button>` : ''}</div>
+        <div class="ad-btns">${mineOn ? `<span class="cd-eq">${ICON.star}Wearing</span><button class="btn small" type="button" data-go="acc-off" data-t="armour">Take off</button>` : `<button class="btn primary small" type="button" data-go="acc-eq" data-u="${show.u}">${who ? `Wear it (from ${esc(who.name)})` : 'Wear it'}</button>`}${sel && sel !== worn ? `<button class="btn small" type="button" data-go="acc-tab" data-t="armour">Cancel</button>` : ''}${who || show.dev ? '' : `<button class="btn small${armed ? ' danger' : ''}" type="button" data-go="acc-scrap" data-u="${show.u}">${ICON.coin}${armed ? 'Tap again to salvage' : `Salvage +${R.scrap} · +${accScrapOf(show)} scrap`}</button>`}</div>
       </div></div>`;
-  } else detail = `<div class="acc-detail empty"><span class="ad-art">${armGhostSVG()}</span><p>${all.length ? `${esc(P.name)} wears no armour. Tap a piece below to preview it on ${esc(P.name)}.` : 'No armour yet. Developer tools > Wearable armour gives the three test pieces.'}</p></div>`;
-  const grid = all.map(a => { const w = armWearer(a.u), R = ACC_R[a.r], D = ARM_BY_ID[a.d]; return `<button class="acc-tile arm-tile r${a.r}${show && a.u === show.u ? ' cur' : ''}" type="button" data-go="acc-pick" data-u="${a.u}" style="--rc:${R.c};--rd:${R.d}" aria-pressed="${!!(show && a.u === show.u)}" aria-label="Preview ${R.name} ${esc(D.name)}${w ? `, worn by ${esc(w.name)}` : ''}"><span class="at-art arm-art">${armIconHTML(a.d)}</span><b>${esc(D.name)}</b><small>${R.name}</small>${w ? `<i class="at-who${w === P ? ' me' : ''}">${w === P ? 'ON' : esc(w.name.slice(0, 7))}</i>` : ''}</button>`; }).join('');
+  } else detail = `<div class="acc-detail empty"><span class="ad-art">${armGhostSVG()}</span><p>${all.length ? `${esc(P.name)} wears no armour. Tap a piece below to preview it on ${esc(P.name)}.` : 'No armour yet. Armour drops from monsters, treasure chests and bosses in the Tower, where rings used to, and the higher the floor, the rarer it runs.'}</p></div>`;
+  const grid = all.map(a => { const w = armWearer(a.u), R = ACC_R[a.r], D = ARM_BY_ID[a.d], cur = show && a.u === show.u; return `<button class="acc-tile arm-tile r${a.r}${cur ? ' cur' : ''}" type="button" data-go="acc-pick" data-u="${a.u}" style="--rc:${R.c};--rd:${R.d}" aria-pressed="${!!cur}" aria-label="Preview ${R.name} ${esc(D.name)}${w ? `, worn by ${esc(w.name)}` : ''}"><span class="at-art arm-art">${armIconHTML(a.d)}</span><b>${esc(D.name)}</b><small>${R.name}</small>${w ? `<i class="at-who${w === P ? ' me' : ''}">${w === P ? 'ON' : esc(w.name.slice(0, 7))}</i>` : a.nw ? '<i class="at-new">NEW</i>' : ''}</button>`; }).join('');
+  const gallery = ARM_DEV ? `<p class="eyebrow hg-dev-h">Development gallery · all 30 outfits · nothing is given</p><div class="acc-grid hg-dev arm-dev">${ARM30_ITEMS.map(D => { const R = ACC_R[D.r], cur = devD === D; return `<button class="acc-tile arm-tile r${D.r}${cur ? ' cur' : ''}" type="button" data-go="arm-dev" data-d="${D.id}" style="--rc:${R.c};--rd:${R.d}" aria-pressed="${cur}" aria-label="Try on ${esc(D.name)} (${R.name})"><span class="at-art arm-art">${armIconHTML(D.id)}</span><b>${D.code}</b><small>${R.name}</small></button>`; }).join('')}</div>` : '';
+  const rings = (st.accs || []).filter(a => a.t === 'ring');
+  const ringsHTML = rings.length ? `<details class="arm-rings"><summary>${rings.length} ring${rings.length > 1 ? 's' : ''} from before Armour, kept in the bag</summary><p class="note">Rings are no longer worn: Armour took their slot. Each is kept exactly as it was, and can be salvaged.</p><div class="acc-grid">${rings.sort((a, b) => accRank(b) - accRank(a)).map(a => { const R = ACC_R[a.r], armed = accArm === a.u; return `<button class="acc-tile r${a.r}${armed ? ' cur' : ''}" type="button" data-go="acc-scrap" data-u="${a.u}" style="--rc:${R.c};--rd:${R.d}" aria-label="${armed ? 'Tap again to salvage' : 'Salvage'} ${R.name} ${esc(accName(a))}"><span class="at-art">${accSVG(a)}</span><b>${armed ? 'Tap again' : esc(accMainText(a).replace(/ damage taken$/, ''))}</b><small>${armed ? `+${R.scrap} coins` : R.name}</small></button>`; }).join('')}</div></details>` : '';
   const party = partyPets(), pets = party.concat(st.others.filter(p => !party.includes(p)));
   const strip = pets.length > 1 ? `<div class="acc-pets">${pets.map(p => { const on = p === P, a = armItemOf(p); return `<button class="acc-pet${on ? ' on' : ''}${party.includes(p) ? ' party' : ''}" type="button" ${on ? 'aria-current="true"' : `data-go="acc-who" data-uid="${p.uid}"`} aria-label="Dress ${esc(p.name)}${a ? `, wearing ${esc(armName(a))}` : ''}"><span>${petSVG(formOf(p), { frame: 'fit' })}</span><small>${esc(p.name)}</small>${a ? '<i class="ap-n">1</i>' : ''}</button>`; }).join('')}</div>` : '';
   const keep = sheetEl.querySelector('.arm-stage');
   sheetEl.innerHTML = `<div class="sheet-grab" aria-hidden="true"></div><button class="icon-btn sheet-close" type="button" data-sheet-close aria-label="Close">${ICON.close}</button>
     ${accFrom === 'team' ? `<button class="btn small team-back" type="button" data-go="team">${ICON.back || ''}Team</button>` : ''}
-    <p class="eyebrow">${esc(P.name)}'s armour · test</p><h2 class="title" id="sheetTitle">Accessories</h2>
+    <p class="eyebrow">${esc(P.name)}'s armour · ${all.length}/${ARM_BAG} in the armour bag</p><h2 class="title" id="sheetTitle">Accessories</h2>
     ${strip}
     <div class="ctabs" role="tablist">${armTabBtn(P, true)}${['bracelet', 'necklace'].map(k => { const a = P.acc[k] ? (st.accs || []).find(x => x.u === P.acc[k]) : null; return `<button class="ctab" role="tab" type="button" data-go="acc-tab" data-t="${k}" aria-selected="false"><small>${accTabName(k)}</small><b>${a ? esc(accMainText(a)) : 'Empty'}</b></button>`; }).join('')}</div>
     <div class="arm-stage-wrap"></div>
-    <p class="note acc-note">Armour takes the Ring's place on this test profile. Each piece covers the chest and both sides together, and protects only: Aegis adds defence, Seraph health, Astraea a half share of each. Its rank is the accessory rank, Common to Mythic.</p>
+    <p class="note acc-note">Armour covers the chest and both shoulders together, one piece with one bonus, and only protects: a Defence piece lowers damage taken, a Max HP piece adds health, a Split piece gives half of each. Its rank is the accessory rank, Common to Mythic. Any pet can wear any piece, with any headgear.</p>
     ${detail}
+    ${gallery}
     <div class="acc-grid">${grid}</div>
+    ${ringsHTML}
     <ul class="acc-rar" aria-label="Rarities, from the most common">${ACC_R.map(R => `<li style="--rc:${R.c};--rd:${R.d}">${R.name}</li>`).join('')}</ul>`;
   const wrap = sheetEl.querySelector('.arm-stage-wrap'); wrap.appendChild(keep || armStageEl()); armStageFor(P);
-  if (!ARM_ATLAS.img) ARM_ATLAS.onReady(() => { if (sheetKind === 'accs' && accTab === 'armour') armFillIcons(sheetEl); });
+  if (!ARM_ATLAS.img && (st.arms || []).some(a => !(ARM_BY_ID[a.d] || {}).wrap)) ARM_ATLAS.onReady(() => { if (sheetKind === 'accs' && accTab === 'armour') armFillIcons(sheetEl); });
+  const fams = new Set(all.map(a => (ARM_BY_ID[a.d] || {}).fam).concat(ARM_DEV ? ARM30_FAM_ORDER : []).filter(Boolean)); fams.forEach(k => ARM30_ATLAS.want(k));
+  // what has been looked at is no longer new
+  let seen = false; all.forEach(a => { if (a.nw) { a.nw = 0; seen = true; } }); if (seen) saveSoon();
 }
 /* the live preview: one canvas kept across re-renders, its loop running only while it is in the page */
 const ARMST = { cv: null, c: null, raf: 0, p: null, S: null, key: '', t0: 0 };
