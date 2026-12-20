@@ -125,8 +125,12 @@ const ARM40_ITEMS = [
 const ARMW_ITEMS = ARM30_ITEMS.concat(ARM40_ITEMS);
 /* (joined by id. v601: an id already in the registry is kept as it is unless it is this very outfit (a wrap of the same code
    and family: a second load of the catalogue); the three test pieces are never replaced, and a clash is reported, never merged) */
-const ARMW_CLASH = [];
-ARMW_ITEMS.forEach(D => { const E = ARM_BY_ID[D.id]; if (!E) ARM_BY_ID[D.id] = D; else if (E !== D && !(E.wrap && E.code === D.code && E.fam === D.fam)) ARMW_CLASH.push(D.id); });
+function armWrapJoin(L) {
+  const out = { added: [], same: [], clash: [] };
+  (L || []).forEach(D => { const E = ARM_BY_ID[D.id]; if (!E) { ARM_BY_ID[D.id] = D; out.added.push(D.id); } else if (E === D || (E.wrap && E.code === D.code && E.fam === D.fam)) out.same.push(D.id); else out.clash.push(D.id); });
+  return out;
+}
+const ARMW_CLASH = armWrapJoin(ARMW_ITEMS).clash;
 const ARM30_IDS = new Set(ARM30_ITEMS.map(D => D.id));
 const ARMW_IDS = new Set(ARMW_ITEMS.filter(D => ARM_BY_ID[D.id] === D).map(D => D.id));
 // by accessory rank: the first thirty's five designs that start there (one a family): the old-save move's picks (03b2 migrateArmour)
@@ -334,5 +338,5 @@ function armDevSet(on) { ARM_DEV = !!on; if (!ARM_DEV) { ARM30_HIDE.left = ARM30
 function arm30Hide(part, on) { if (part in ARM30_HIDE) ARM30_HIDE[part] = !!on; if (typeof armTouch === 'function') armTouch(); return ARM30_HIDE[part]; }
 if (typeof self !== 'undefined') self.ARMOUR30 = { V: ARM30_V, ITEMS: ARM30_ITEMS, IDS: ARM30_IDS, RANK: ARM30_RANK, FAMS: ARM30_FAMS, ROLE: ARM30_ROLE,
   /* v601: the whole wraparound catalogue (70), its families (13), the designs a rank, the forty alone, any id clash met */
-  ALL: ARMW_ITEMS, ALL_IDS: ARMW_IDS, ALL_RANK: ARMW_RANK, ALL_FAMS: ARMW_FAMS, FAM_ORDER: ARMW_FAM_ORDER, ITEMS40: ARM40_ITEMS, FAMS40: ARM40_FAMS, CLASH: ARMW_CLASH, texOf: armTexOf, hash: arm30Hash, pick: arm30Pick, pair: arm30Pair, ATLAS: ARM30_ATLAS, preload: arm30Preload,
+  ALL: ARMW_ITEMS, ALL_IDS: ARMW_IDS, ALL_RANK: ARMW_RANK, ALL_FAMS: ARMW_FAMS, FAM_ORDER: ARMW_FAM_ORDER, ITEMS40: ARM40_ITEMS, FAMS40: ARM40_FAMS, CLASH: ARMW_CLASH, join: armWrapJoin, texOf: armTexOf, deep: ARMW_DEEP, hash: arm30Hash, pick: arm30Pick, pair: arm30Pair, ATLAS: ARM30_ATLAS, preload: arm30Preload,
   buffer: arm30Buffer, layout: arm30Layout, anchor: arm30Anchor, poseRec: arm30PoseRec, pose: arm30Pose, strip: arm30Strip, iconURL: arm30IconURL, dev: armDevSet, hide: arm30Hide, HIDE: ARM30_HIDE, get devOn() { return ARM_DEV; } };
