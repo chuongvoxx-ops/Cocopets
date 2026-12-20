@@ -727,6 +727,8 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     if (AW && !WR && o.bake) return false;
     // (the plain layers meanwhile only if they are made already: a pet seen before it put the wrap on; none are made for it now)
     const E = WR && ES ? ES : entry(f, ppu, o.lite, o.frame, !!(AW && fS !== f)); if (!E) return false;
+    // (once the wrap is on, the pet's own layers are made too while the cache has room: taking it off shows the pet at once)
+    if (WR && ES && CACHE.size < 8) entry(f, ppu, o.lite, o.frame);
     P = P || {}; const C = E.C, L = E.L, t = P.t || 0;
     if (WR) { A30Q.yaw = clamp(P.yaw || 0, -0.62, 0.62); A30Q.aL = A30Q.aR = A30Q.oxL = A30Q.oyL = A30Q.oxR = A30Q.oyR = 0; A30Q.nwL = A30Q.nwR = 1; A30Q.hideL = ARM30_HIDE.left; A30Q.hideR = ARM30_HIDE.right; A30Q.hideC = ARM30_HIDE.chest;
       // v602: (the body's own motion the wrap follows: the clock, each foot's lift and place, a jump's height, the walk's squash)
