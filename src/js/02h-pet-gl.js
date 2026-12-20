@@ -375,7 +375,10 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     const vb = wide ? [vb0[0] - vb0[2] * 1.4, vb0[1] - vb0[3] * 0.9, vb0[2] * 3.8, vb0[3] * 2.5] : [vb0[0] - vb0[2] * 0.5, vb0[1] - vb0[3] * 0.45, vb0[2] * 2, vb0[3] * 1.6];   // (wide: a Legendary's wings and aura reach far out and down)
     return new Promise(res => {
       if (!content) { res(null); return; }
-      const W = Math.max(1, Math.min(2048, Math.round(vb[2] * d))), H = Math.max(1, Math.min(2048, Math.round(vb[3] * d))), im = new Image();
+      // v600: one density for both sides, held to 2048 px on the longer side, and the picture stretched to exactly its frame (preserveAspectRatio none):
+      // each side clamped on its own let a big frame (a Celestial Legendary's wing fan, in the menus' and the Tower's 'fit' frame) be fitted
+      // inside a squarer canvas, so the body came out squashed and lifted against the units its box claimed (and against its armour)
+      const d2 = Math.min(d, 2048 / Math.max(1e-6, vb[2]), 2048 / Math.max(1e-6, vb[3])), W = Math.max(1, Math.min(2048, Math.round(vb[2] * d2))), H = Math.max(1, Math.min(2048, Math.round(vb[3] * d2))), im = new Image();
       im.onload = () => {
         try {
           const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0, W, H);
@@ -388,7 +391,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
         } catch (e) { res(null); }
       };
       im.onerror = () => res(null);
-      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="${NS}" viewBox="${vb.join(' ')}" width="${W}" height="${H}"><defs>${defs}</defs>${content}</svg>`);
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="${NS}" viewBox="${vb.join(' ')}" width="${W}" height="${H}" preserveAspectRatio="none"><defs>${defs}</defs>${content}</svg>`);
     });
   }
   function tex(R) {
