@@ -77,43 +77,46 @@ void main(){
      Returns false when it cannot (the caller draws 2D). */
   const RGBC = new Map(); const rgb = h => { let v = RGBC.get(h); if (!v) { const n = parseInt(String(h || '#FFFFFF').slice(1), 16); v = [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; RGBC.set(h, v); } return v; };
   const CO = new Float32Array(24), PP = [0, 0], ORD = [0, 1, 2, 2, 1, 3], RC = [0, 0, 0, 0];
+  /* the frame's working state, module-level: no closures or arrays made a frame */
+  const Z = { o: 0, x0: 0, y0: 0, kx: 0, ky: 0, C: null, R: null, cs: 1, ss: 0, cb: 1, sb: 0, q: 1, s: 1, cw: 1, ch: 1, u0: 0, v0: 0, du: 0, dv: 0, pl: 0.5, pt: 0.5, lt: 0 };
+  function put(px, py, u, v, mode, glow, lit, a, qx, qy) { let o = Z.o; const C = Z.C; V[o++] = (px - Z.x0) * Z.kx - 1; V[o++] = 1 - (py - Z.y0) * Z.ky; V[o++] = u; V[o++] = v; V[o++] = mode; V[o++] = glow; V[o++] = lit; V[o++] = a; V[o++] = C[0]; V[o++] = C[1]; V[o++] = C[2]; V[o++] = RC[0]; V[o++] = RC[1]; V[o++] = RC[2]; V[o++] = RC[3]; V[o++] = qx; V[o++] = qy; Z.o = o; }
+  /* local cell px (from the pivot) -> screen: rotate by spin, squash, rotate by bank */
+  function tf(lx, ly, ox, oy) { const ax = lx * Z.cs - ly * Z.ss, ay = (lx * Z.ss + ly * Z.cs) * Z.q; PP[0] = Z.R.X + ox + ax * Z.cb - ay * Z.sb; PP[1] = Z.R.Y + oy + ax * Z.sb + ay * Z.cb; }
+  function quad(ex, ox, oy, mode, a) { const pl = Z.pl, pt = Z.pt, g = Z.R.glow;
+    const fx0 = pl - pl * ex, fy0 = pt - pt * ex, fx1 = pl + (1 - pl) * ex, fy1 = pt + (1 - pt) * ex;   // (the quad in cell fractions, grown by ex round the pivot)
+    for (let k = 0; k < 4; k++) { const fx = k & 1 ? fx1 : fx0, fy = k & 2 ? fy1 : fy0; tf((fx - pl) * Z.cw * Z.s, (fy - pt) * Z.ch * Z.s, ox, oy); const j = k * 6; CO[j] = PP[0]; CO[j + 1] = PP[1]; CO[j + 2] = Z.u0 + fx * Z.du; CO[j + 3] = Z.v0 + fy * Z.dv; CO[j + 4] = (fx - 0.5) * 2; CO[j + 5] = (fy - 0.5) * 2; }
+    for (let z = 0; z < 6; z++) { const j = ORD[z] * 6; put(CO[j], CO[j + 1], CO[j + 2], CO[j + 3], mode, g, Z.lt, a, CO[j + 4], CO[j + 5]); } }
+  function attr(loc, n2, off) { if (loc < 0) return; gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n2, gl.FLOAT, false, FL * 4, off * 4); }
   function draw(c, rings, n, art, col, t) {
     if (!n || !art || !art.cell || !art.img || !usable()) return false;
     try {
       const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
       upload(art.img);
       const m = c.getTransform(), dev = Math.min(2, Math.max(0.5, Math.hypot(m.a, m.b))) * (soft && !flag('__AK_GLHQ') ? 0.75 : 1);
-      const cell = art.cell, [cx, cy, cw, ch] = cell.r, AW = ANK_ART.W, AH = ANK_ART.H, u0 = cx / AW, v0 = cy / AH, du = cw / AW, dv = ch / AH, rc = RC, C = rgb(col); RC[0] = u0; RC[1] = v0; RC[2] = u0 + du; RC[3] = v0 + dv;
+      const cell = art.cell, AW = ANK_ART.W, AH = ANK_ART.H; Z.cw = cell.r[2]; Z.ch = cell.r[3]; Z.u0 = cell.r[0] / AW; Z.v0 = cell.r[1] / AH; Z.du = Z.cw / AW; Z.dv = Z.ch / AH; Z.pl = cell.pv[0]; Z.pt = cell.pv[1]; Z.C = rgb(col);
+      RC[0] = Z.u0; RC[1] = Z.v0; RC[2] = Z.u0 + Z.du; RC[3] = Z.v0 + Z.dv;
       // the screen box round the group
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       for (let i = 0; i < n; i++) { const R = rings[i], e = R.D * 0.8 + 4; if (R.X - e < x0) x0 = R.X - e; if (R.X + e > x1) x1 = R.X + e; if (R.Y - e < y0) y0 = R.Y - e; if (R.Y + e > y1) y1 = R.Y + e; }
       const bw = x1 - x0, bh = y1 - y0; if (!(bw > 2 && bh > 2)) return true;
       let W = Math.ceil(bw * dev), H = Math.ceil(bh * dev); const sc = Math.min(1, CAP / Math.max(W, H)); W = Math.max(2, Math.ceil(W * sc)); H = Math.max(2, Math.ceil(H * sc));
       if (cv.width < W || cv.height < H) { cv.width = Math.max(cv.width, Math.min(CAP, Math.ceil(W / 64) * 64)); cv.height = Math.max(cv.height, Math.min(CAP, Math.ceil(H / 64) * 64)); }
-      const kx = 2 / bw * (W / cv.width), ky = 2 / bh * (H / cv.height);   // (screen px -> clip, drawn into the canvas's top-left W x H)
-      let o = 0;
-      const put = (px, py, u, v, mode, glow, lit, a, qx, qy) => { V[o++] = (px - x0) * kx - 1; V[o++] = 1 - (py - y0) * ky; V[o++] = u; V[o++] = v; V[o++] = mode; V[o++] = glow; V[o++] = lit; V[o++] = a; V[o++] = C[0]; V[o++] = C[1]; V[o++] = C[2]; V[o++] = rc[0]; V[o++] = rc[1]; V[o++] = rc[2]; V[o++] = rc[3]; V[o++] = qx; V[o++] = qy; };
+      Z.x0 = x0; Z.y0 = y0; Z.kx = 2 / bw * (W / cv.width); Z.ky = 2 / bh * (H / cv.height); Z.o = 0;   // (screen px -> clip, drawn into the canvas's top-left W x H)
       for (let i = 0; i < n; i++) {
-        const R = rings[i], s = R.D / (Math.max(cell.sz[0], cell.sz[1]) * cw), cb = Math.cos(R.bank), sb = Math.sin(R.bank), cs = Math.cos(R.spin), ss = Math.sin(R.spin), q = R.sq;
-        // local cell px (from the pivot) -> screen: rotate by spin, squash, rotate by bank
-        const tf = (lx, ly, ox, oy, out) => { const ax = lx * cs - ly * ss, ay = (lx * ss + ly * cs) * q; out[0] = R.X + ox + ax * cb - ay * sb; out[1] = R.Y + oy + ax * sb + ay * cb; };
-        const lightDeg = Math.round(((-2.2 - R.spin) % TAU + TAU) % TAU * 57.2958), litK = Math.min(0.999, Math.max(0, R.lit));   // (the light's direction in the art's own frame: fixed in the scene as it spins)
-        const quad = (ex, ox, oy, mode, a) => { const pl = cell.pv[0], pt = cell.pv[1], g = R.glow, lt = lightDeg + litK;
-          const fx0 = pl - pl * ex, fy0 = pt - pt * ex, fx1 = pl + (1 - pl) * ex, fy1 = pt + (1 - pt) * ex;   // (the quad in cell fractions, grown by ex round the pivot)
-          for (let k = 0; k < 4; k++) { const fx = k & 1 ? fx1 : fx0, fy = k & 2 ? fy1 : fy0; tf((fx - pl) * cw * s, (fy - pt) * ch * s, ox, oy, PP); const j = k * 6; CO[j] = PP[0]; CO[j + 1] = PP[1]; CO[j + 2] = u0 + fx * du; CO[j + 3] = v0 + fy * dv; CO[j + 4] = (fx - 0.5) * 2; CO[j + 5] = (fy - 0.5) * 2; }
-          for (let z = 0; z < 6; z++) { const j = ORD[z] * 6; put(CO[j], CO[j + 1], CO[j + 2], CO[j + 3], mode, g, lt, a, CO[j + 4], CO[j + 5]); } };
-        const th = R.D * (0.03 + 0.07 * (1 - q)) + 0.8;
+        const R = rings[i]; Z.R = R; Z.s = R.D / (Math.max(cell.sz[0], cell.sz[1]) * Z.cw); Z.cb = Math.cos(R.bank); Z.sb = Math.sin(R.bank); Z.cs = Math.cos(R.spin); Z.ss = Math.sin(R.spin); Z.q = R.sq;
+        Z.lt = Math.round(((-2.2 - R.spin) % TAU + TAU) % TAU * 57.2958) + Math.min(0.999, Math.max(0, R.lit));   // (the light's direction in the art's own frame: fixed in the scene as it spins; + how lit)
+        const th = R.D * (0.03 + 0.07 * (1 - Z.q)) + 0.8;
         quad(1.14, 0, 0, 2, R.vis);                              // halo
-        quad(1.0, -sb * th, cb * th, 1, R.vis);                 // thickness
-        quad(1.0, 0, 0, 0, R.vis);                              // face
+        quad(1.0, -Z.sb * th, Z.cb * th, 1, R.vis);              // thickness
+        quad(1.0, 0, 0, 0, R.vis);                               // face
       }
+      for (let k = Z.o; k < Z.o + FL * 6 && k < V.length; k++) V[k] = 0;
       gl.viewport(0, 0, cv.width, cv.height); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(pr);
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, V.subarray(0, o), gl.DYNAMIC_DRAW);
-      const S = 17 * 4; const at = (loc, n2, off) => { if (loc < 0) return; gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n2, gl.FLOAT, false, S, off * 4); };
-      at(L.p, 2, 0); at(L.uv, 2, 2); at(L.m, 4, 4); at(L.c, 3, 8); at(L.r, 4, 11); at(L.q, 2, 15);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, V, gl.DYNAMIC_DRAW);   // (the whole preallocated array: no view made a frame)
+      attr(L.p, 2, 0); attr(L.uv, 2, 2); attr(L.m, 4, 4); attr(L.c, 3, 8); attr(L.r, 4, 11); attr(L.q, 2, 15);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(L.tex, 0); gl.uniform2f(L.tx, 1 / 1024, 1 / 512); gl.uniform1f(L.t, (t || 0) % 1000);
-      gl.drawArrays(gl.TRIANGLES, 0, o / 17);
+      gl.drawArrays(gl.TRIANGLES, 0, Z.o / FL);
       c.drawImage(cv, 0, 0, W, H, x0, y0, bw, bh);
       stats.draws++; stats.ms = stats.ms * 0.9 + ((typeof performance !== 'undefined' ? performance.now() : 0) - t0) * 0.1;
       return true;

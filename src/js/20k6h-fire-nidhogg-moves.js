@@ -1089,8 +1089,8 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
     if (v_k < 1320.5) { float x = v_uv.x, y = u.y, sd = v_q.x * 13.0;
       float nf = fbm(vec2(x * 2.4 - tt * 1.2 + sd, y * 1.8 - tt * 2.8)), nb = n2(vec2(x * 7.0 + tt * 3.5, y * 5.0 + sd));
       float core = exp(-y * y / 0.045), body = exp(-y * y / 0.3), tong = smoothstep(0.4, 0.95, nf + 0.3 * (1.0 - ay)) * (1.0 - smoothstep(0.5, 1.0, ay));
-      float heat = core * 1.1 + body * (0.42 + 0.55 * nf) + tong * 0.6 + nb * body * 0.18;
-      vec3 c = ramp(heat) * 1.3 + vec3(1.0, 0.88, 0.5) * core * 0.6 + vec3(1.0, 0.55, 0.15) * body * 0.25;
+      float heat = core * 0.78 + body * (0.3 + 0.42 * nf) + tong * 0.45 + nb * body * 0.12;
+      vec3 c = ramp(heat) * 1.05 + vec3(1.0, 0.8, 0.4) * core * 0.3 + vec3(1.0, 0.5, 0.12) * body * 0.22;   /* (orange-gold, a thin white-gold core: never a white band) */
       float em = step(0.965, h1(floor(vec2(x * 9.0 - tt * 5.0, y * 5.0 + tt * 2.0) + sd))) * (1.0 - smoothstep(0.4, 1.0, ay));
       L = (c + vec3(1.0, 0.75, 0.35) * em) * (1.0 - smoothstep(0.82, 1.0, ay));
       L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
@@ -1109,7 +1109,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
     if (v_k < 1322.5) { float rr = length(u), A = (1.0 - smoothstep(0.3, 1.0, rr)) * 0.85 * v_c.a; vec3 c = mix(vec3(0.07, 0.02, 0.12), col * 0.25, smoothstep(0.0, 0.8, rr)); gl_FragColor = vec4(c * A, A); return; }
     if (v_k < 1323.5) { float el = floor(v_q.x + 0.01), rr = length(u), x = u.x, y = u.y;
-      float core = exp(-rr * rr / 0.02) * 1.6, glo = exp(-rr * rr / 0.18) * 0.8, back = exp(-y * y / 0.06) * smoothstep(0.3, -0.9, x) * smoothstep(-1.0, -0.6, x) * 0.6;
+      float core = exp(-rr * rr / 0.015) * 1.0, glo = exp(-rr * rr / 0.18) * 0.6, back = exp(-y * y / 0.06) * smoothstep(0.3, -0.9, x) * smoothstep(-1.0, -0.6, x) * 0.6;
       vec3 c = WH * core + col * glo + col * back;
       if (el > 5.5 && el < 6.5) { float w1 = exp(-sq((y - 0.45 - 0.25 * x) / 0.12) - sq((x + 0.35) / 0.4)), w2 = exp(-sq((y + 0.45 + 0.25 * x) / 0.12) - sq((x + 0.35) / 0.4)); c += mix(col, WH, 0.4) * (w1 + w2) * 0.9; }
       else if (el > 4.5 && el < 5.5) { float an = atan(y, x), fk = pow(abs(sin(an * 3.0 + tt * 20.0)), 24.0) * smoothstep(0.9, 0.2, rr); c += vec3(1.0, 0.85, 0.3) * fk * 1.2; }
@@ -1146,7 +1146,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
     if (v_k < 1332.5) { float x = u.x, sd = v_q.y, y = u.y + (fbm(vec2(x * 3.0 + sd, tt * 4.0)) - 0.5) * 0.9, core = exp(-y * y / 0.004), glo = exp(-y * y / 0.08) * 0.6, ends = smoothstep(-1.0, -0.7, x) * (1.0 - smoothstep(0.7, 1.0, x));
       L = (WH * core * 1.4 + col * glo) * ends * (0.75 + 0.25 * sin(tt * 47.0 + sd)); L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
     if (v_k < 1333.5) { float pe = clamp(v_q.x, 0.0, 1.0), x = u.x, y = u.y, w = 0.55 * sqrt(max(0.0, 1.0 - sq(y * 0.9 - 0.05))) * (0.4 + 0.6 * smoothstep(-1.0, 0.2, y)), A = smoothstep(w, w * 0.85, abs(x)) * (1.0 - smoothstep(0.85, 1.0, abs(y)));
-      vec3 c = mix(vec3(1.0, 0.35, 0.45), vec3(1.0, 0.8, 0.85), smoothstep(-1.0, 0.8, y)) * A * 0.9 + vec3(1.0, 0.82, 0.4) * exp(-sq((abs(x) - w * 0.95) / 0.04)) * A;
+      vec3 c = mix(vec3(0.9, 0.12, 0.22), vec3(1.0, 0.5, 0.58), smoothstep(-1.0, 0.8, y)) * A * 0.85 + vec3(1.0, 0.78, 0.3) * exp(-sq((abs(x) - w * 0.92) / 0.035)) * A * 0.9;
       L = c * (1.0 - pe * 0.6); L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
     if (v_k < 1334.5) { float op = clamp(v_q.x, 0.0, 1.0), tn = v_q.y, rr = length(u), an = atan(u.y, u.x) + tn;
       float r1 = exp(-sq((rr - 0.9) / 0.018)), r2 = exp(-sq((rr - 0.72 * op - 0.1) / 0.015)), r3 = exp(-sq((rr - 0.45 * op) / 0.012)), tk = step(0.92, fract(an / 6.283 * 36.0)) * smoothstep(0.78, 0.82, rr) * (1.0 - smoothstep(0.88, 0.9, rr));
