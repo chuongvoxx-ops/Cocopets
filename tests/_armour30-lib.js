@@ -23,7 +23,7 @@ const HOUSE_FN = `(async (seeds) => {
   add(seeds.green, 'Fern'); add(seeds.violet, 'Viola'); if (seeds.pink) { const X = (() => { const R = P.mulberry32(seeds.pink * 7919 + 13), g = P.summonGenome(5, R), line = P.evolveLine(g.form, 7, R); return { g, line }; })(); const p = P.newPetFields('Rosa', X.g); p.forms = X.line; p.stage = 7; p.rarity = P.rarityOf(X.line[0]); p.dlv = 30; st.others.push(p); }
   const R = P.mulberry32(777), g = P.summonGenome(1, R), line = P.evolveLine(g.form, 1, R), b = P.newPetFields('Bun', g); b.forms = line; b.stage = 1; b.rarity = P.rarityOf(line[0]); st.others.push(b);
   st.party = st.others.slice(0, 3).map(p => p.uid);
-  const gw = document.getElementById('giftWrap'); if (gw) gw.hidden = true;
+  await new Promise(res => setTimeout(res, 900)); const gw = document.getElementById('giftWrap'); if (gw) gw.hidden = true;   // (the welcome gift, not part of these tests)
   return { pets: [st, ...st.others].map(p => p.name) };
 })`;
 /* draws each named pet wearing a design (or none) side by side into one canvas, on the GPU unless gl is false; returns a
