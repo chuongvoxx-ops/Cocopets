@@ -411,7 +411,7 @@ const ANKLETS_RT = (() => {
           if (glow > 0.02) qAlong(Q, 1324, x0, y0, x1, y1, T * 0.42 * wk, C.col, 1, glow, j * 0.37 + C.sd, 0, 1.25); }
         const R = C.R * T; if (age < 0.75) { const pe = age / 0.75; Q.quad(1327, X, Y - T * 0.25 * (1 - pe), R * (C.big ? 1.15 : 0.95), 0, 0, R * (C.big ? 1.15 : 0.95), C.col, soft ? 0.7 : 1, pe, C.sd, 0); }
         if (age < 0.6) Q.quad(1325, X, Y, R * 1.35, 0, 0, R * 1.35 * 0.62, C.col, 1, age / 0.6, C.sd, 0);
-        if (age < 0.18 && !soft) Q.glow(X, Y - T * 0.3, R * 1.1, '#FFFFFF', 0.6 * (1 - age / 0.18)); }
+        if (age < 0.15 && !soft) Q.glow(X, Y - T * 0.3, R * 0.9, '#FFFFFF', 0.3 * (1 - age / 0.15)); }
       // the beams: the cores charging at the four apertures, then four converging cores on the same frame, held, cut cleanly
       const ec = A.beams ? H.elCol(A.beams.st.el) : '#FFFFFF';
       if (A.beams && !A.beams.on) for (const R of A.rings) { const k = cl01((g.t - A.beams.t0) / Math.max(0.01, A.beams.tc - A.beams.t0)), X = H.sx(R.x), Y = H.sy(R.y) - R.z * T * CE; Q.quad(1194, X, Y, T * 0.9, 0, 0, T * 0.9, ec, 1, k, R.i * 1.7, 0); }

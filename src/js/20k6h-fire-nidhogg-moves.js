@@ -1095,7 +1095,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       L = (c + vec3(1.0, 0.75, 0.35) * em) * (1.0 - smoothstep(0.82, 1.0, ay));
       L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
     if (v_k < 1321.5) { float el = floor(v_q.x + 0.01), sd = fract(v_q.x) * 100.0, hd = clamp(v_q.y, 0.0, 1.0), x = v_uv.x, y = u.y;
-      float core = exp(-y * y / (0.015 + 0.05 * hd)) * (0.4 + 0.8 * hd), body = exp(-y * y / (0.18 + 0.2 * hd)), halo = exp(-y * y / 0.7) * 0.3, tail = smoothstep(0.0, 0.35, hd);
+      float core = exp(-y * y / (0.012 + 0.03 * hd)) * (0.35 + 0.55 * hd), body = exp(-y * y / (0.18 + 0.2 * hd)), halo = exp(-y * y / 0.7) * 0.25, tail = smoothstep(0.0, 0.35, hd);
       vec3 c = WH * core + col * body * 0.85 + col * halo;
       if (el < 0.5) { float f = fbm(vec2(x * 3.0 + tt * 6.0, y * 2.2 + sd)); c = ramp(core * 1.1 + body * (0.35 + 0.6 * f)) * 1.3 + WH * core * 0.5; c += vec3(1.0, 0.6, 0.2) * step(0.95, h1(floor(vec2(x * 8.0 + tt * 9.0, y * 6.0) + sd))) * body; }
       else if (el < 1.5) { float h1y = sin(x * 5.0 - tt * 9.0 + sd) * 0.55, h2y = sin(x * 5.0 - tt * 9.0 + sd + 3.14) * 0.55, rib = exp(-sq((y - h1y) / 0.13)) + exp(-sq((y - h2y) / 0.13)); float fo = smoothstep(0.55, 0.9, n2(vec2(x * 9.0 - tt * 7.0, y * 7.0 + sd))) * body; c += WH * rib * 0.7 + WH * fo * 0.6; }
@@ -1133,7 +1133,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
     if (v_k < 1327.5) { float pg = clamp(v_q.x, 0.0, 1.0), sd = v_q.y, rr = length(u), eo = 1.0 - sq(1.0 - pg), R0 = 0.25 + 0.6 * eo, f = fbm(u * 3.0 + sd + vec2(0.0, -tt * 1.5));
       float ball = smoothstep(R0, R0 * 0.3, rr + (f - 0.5) * 0.35) * (1.0 - pg * 0.85), heart = exp(-rr * rr / (0.02 + 0.08 * (1.0 - pg))) * (1.0 - pg) * 1.5, ring2 = exp(-sq((rr - R0 * 1.1) / 0.04)) * (1.0 - pg) * 0.7;
-      L = (eramp(ball * (0.7 + 0.5 * f), col) * 1.2 + WH * heart + col * ring2) * (1.0 - smoothstep(0.9, 1.0, rr));
+      L = (eramp(ball * (0.5 + 0.4 * f), col) * 0.85 + WH * heart * 0.6 + col * ring2) * (1.0 - smoothstep(0.9, 1.0, rr));   /* (an elemental fireball, never a white-out) */
       L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
     if (v_k < 1328.5) { vec2 p = u * 1.25; p.y = -p.y + 0.15; float hx = abs(p.x), hk = p.y - sqrt(hx) * 0.55, d = hx * hx + hk * hk; float A = exp(-max(0.0, d - 0.2) / 0.01), gl3 = exp(-d / 0.35) * 0.4;
       L = (mix(col, WH, 0.35) * A + col * gl3) * (1.0 - smoothstep(0.8, 1.0, length(u))); L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
