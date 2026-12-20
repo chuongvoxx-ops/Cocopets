@@ -282,7 +282,7 @@ function armPose(D, A, yaw, t, out) {
 /* the assembled piece as an icon (the inventory and the team row): the same layout, drawn once per design and size */
 const ARM_ICONS = new Map();
 function armIconURL(id) {
-  if (ARM_BY_ID[id] && ARM_BY_ID[id].wrap) return arm30IconURL(id);   // v596 AW (a wrap: its caps above and outside its panel, 03b2b)
+  if (ARM_BY_ID[id] && ARM_BY_ID[id].wrap) return arm30IconURL(id);   // v596 AW; v600: a wrap's picture is its concept-sheet row (03b2b)
   const im = ARM_ATLAS.img, D = ARM_BY_ID[id]; if (!im || !D) { ARM_ATLAS.want(); return ''; }
   const hit = ARM_ICONS.get(id); if (hit) return hit;
   const cv = document.createElement('canvas'); cv.width = 384; cv.height = 192; const c = cv.getContext('2d');
