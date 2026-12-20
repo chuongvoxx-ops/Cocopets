@@ -181,8 +181,9 @@ let ARMW_WARM = 0;
 function arm30Preload() {
   try { if (typeof st === 'undefined' || !st || !armOn(st)) return; const ps = typeof partyPets === 'function' ? partyPets() : [st], fams = [];
     ps.forEach(p => { const a = armItemOf(p), D = a && ARM_BY_ID[a.d]; if (arm30Is(D)) { ARM30_ATLAS.want(D.fam); if (fams.indexOf(D.fam) < 0) fams.push(D.fam); } });
-    if (fams.length && !ARMW_WARM && typeof PetGL !== 'undefined' && PetGL.warmArm && typeof setTimeout === 'function') ARMW_WARM = setTimeout(() => { ARMW_WARM = 0;
-      try { for (const k of fams) if (ARM30_ATLAS.img(k) && PetGL.warmArm(k)) break; } catch (e) {} }, 250);
+    // (one family a quiet moment, then the next, until every loaded team family is on the GPU)
+    const step = () => { ARMW_WARM = 0; let made = false; try { for (const k of fams) if (ARM30_ATLAS.img(k) && PetGL.warmArm(k)) { made = true; break; } } catch (e) {} if (made) ARMW_WARM = setTimeout(step, 120); };
+    if (fams.length && !ARMW_WARM && typeof PetGL !== 'undefined' && PetGL.warmArm && typeof setTimeout === 'function') ARMW_WARM = setTimeout(step, 250);
   } catch (e) {}
 }
 
