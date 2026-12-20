@@ -60,12 +60,13 @@ function accRarityFor(n, bonus, R) {
 }
 /* a new piece: its type, rarity, main bonus and any extra bonuses. o: { t, r, min, bonus, R } */
 function rollAccessory(n, o) {
-  o = o || {}; const R = o.R || Math.random, t = ACC_TYPES.includes(o.t) ? o.t : ACC_TYPES[Math.floor(R() * 3)];
+  o = o || {}; const R = o.R || Math.random, t = o.t === 'armour' ? 'ring' : ACC_TYPES.includes(o.t) ? o.t : ACC_TYPES[Math.floor(R() * 3)];   // (v596 AW: o.t 'armour', the Armoury's)
   const r = clamp(Math.max(o.min || 0, o.r != null ? o.r : accRarityFor(n, o.bonus, R)), 0, ACC_R.length - 1), T = ACC_TYPE[t], s = {};
   // v596 AW: the Ring's place in the drops is Armour's now (every profile): its rank rolled exactly as the ring's, then one of
   // that rank's five wraparound designs (uniformly, from the new piece's id), its roll the same single draw the ring's main
-  // bonus used. (o.sp: a rift seal's special ring keeps its own; banked into st.arms by accBank)
-  if (t === 'ring' && !o.sp && armDropsOn()) { const u = armUid(), q = R(); return { u, t: 'armour', d: arm30Pick(r, u), r, q: r3(q), f: Math.max(1, Math.floor(n || 1)), nw: 1 }; }
+  // bonus used. Only where the type was left to chance (a drop) or asked for as Armour (the Armoury): a ring asked for by name (a
+  // rift seal's special ring, the tests) stays a ring. Banked into st.arms by accBank
+  if ((o.t === 'armour' || (!o.t && t === 'ring')) && armDropsOn()) { const u = armUid(), q = R(); return { u, t: 'armour', d: arm30Pick(r, u), r, q: r3(q), f: Math.max(1, Math.floor(n || 1)), nw: 1 }; }
   const [lo, hi] = ACC_MAIN[T.main][r], v = lo + (hi - lo) * R();
   s[T.main] = r3(v);
   if (t === 'bracelet') s.rg = r3(v * 0.5);   // a bracelet's magic comes with more MP per hit

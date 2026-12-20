@@ -58,11 +58,12 @@ const L = require('./_armour-lib.js');
     const nB = st.accs.length; AR.enable(); out.full = { before: nB, after: st.accs.length, arms: st.arms.length, ring: st.acc.ring };
     return out;
   });
-  check(R.oldLoad.armV === 0 && R.oldLoad.ring && R.oldLoad.ring2 && R.oldLoad.arms === 0, 'an old save loads unchanged: ' + JSON.stringify(R.oldLoad));
-  const E = R.enable; check(E.freed && E.given === 3 && E.armV === 1 && !E.ringWorn[0] && !E.ringWorn[1] && E.neck && E.brace && E.accsSame && E.wepsSame && E.coins, 'migration: rings unlinked once and kept exactly, nothing else touched: ' + JSON.stringify(E));
+  // (v596 AW: Armour is every profile's slot: a save loads with armV 2 and no worn ring; this save is a new one (armV 2 from the start), so its ring links count as slipped back in: unlinked, no wrap given)
+  check(R.oldLoad.armV === 2 && !R.oldLoad.ring && !R.oldLoad.ring2 && R.oldLoad.arms === 0, 'a save loads with the Armour slot (v596): ' + JSON.stringify(R.oldLoad));
+  const E = R.enable; check(E.freed && E.given === 3 && E.armV === 2 /* v596 AW */ && !E.ringWorn[0] && !E.ringWorn[1] && E.neck && E.brace && E.accsSame && E.wepsSame && E.coins, 'migration: rings unlinked once and kept exactly, nothing else touched: ' + JSON.stringify(E));
   check(JSON.stringify(E.arms) === JSON.stringify([['armour_aegis', 2, 0.5], ['armour_seraph', 2, 0.5], ['armour_astraea', 2, 0.5]]), 'three samples at Rare (the lower middle rank), the middle roll');
   check(R.again.given === 0 && R.again.n === 3, 'the samples are given once per profile');
-  check(R.reload.same && R.reload.arms === 3 && R.reload.given === 1 && R.reload.armV === 1 && !R.reload.ring, 'save and load twice: the same: ' + JSON.stringify(R.reload));
+  check(R.reload.same && R.reload.arms === 3 && R.reload.given === 1 && R.reload.armV === 2 /* v596 AW */ && !R.reload.ring, 'save and load twice: the same: ' + JSON.stringify(R.reload));
   check(!R.slipped.ring && R.slipped.kept, 'a ring link slipped into a migrated save is unlinked, the ring kept');
   check(R.slots.bracelet === null && R.slots.armour && R.slots.twice === 1, 'no armour in an ordinary slot, no ring as armour, no piece worn twice: ' + JSON.stringify(R.slots));
   check(R.ranks.length === 18 && R.ranks.every(r => r[2]), 'every rank, every design: the native band and calculation: ' + JSON.stringify(R.ranks.filter(r => !r[2])));

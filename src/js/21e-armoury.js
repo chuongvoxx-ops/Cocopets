@@ -65,7 +65,7 @@ function forgeNow() {
   const G = FORGE_G(armG), t = ACC_TYPES.includes(armT) ? armT : 'ring';
   if (t === 'ring' && armDropsOn() ? (st.arms || []).length >= ARM_BAG : (st.accs || []).length >= ACC_BAG) { sfx.wrong(); toast(t === 'ring' && armDropsOn() ? `The armour bag is full (${ARM_BAG}). Salvage some pieces first.` : `The accessory bag is full (${ACC_BAG}). Salvage some pieces first.`); return; }   // (v596 AW)
   if ((st.scrap || 0) < G.scrap || st.coins < G.coins) { sfx.wrong(); toast(`The ${G.name} needs ${G.scrap} scrap and ${fmtNum(G.coins)} coins. You have ${fmtNum(st.scrap || 0)} scrap and ${fmtNum(st.coins)} coins.`, 3200); return; }
-  const r = forgeRoll(G), a = rollAccessory(Math.max(1, (st.dun && st.dun.best) || 1), { t, r });
+  const r = forgeRoll(G), a = rollAccessory(Math.max(1, (st.dun && st.dun.best) || 1), { t: t === 'ring' && armDropsOn() ? 'armour' : t, r });   // (v596 AW: the Ring's choice forges Armour)
   a.fg = 1; a.nw = 1;
   st.scrap -= G.scrap; st.coins -= G.coins;
   accBank([a]);
