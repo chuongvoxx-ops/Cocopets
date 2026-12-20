@@ -36,7 +36,7 @@ function renderArmoury() {
   if (sheetKind !== 'armoury' || !st) return;
   if (armLast) { renderForgeReveal(); return; }
   // v596 AW: where Armour is the slot (every profile), the Ring's choice forges Armour (a wraparound outfit of the rolled rank) into the armour bag
-  const AW = armT === 'ring' && armDropsOn(), G = FORGE_G(armG), T = AW ? ACC_TYPE.armour : ACC_TYPE[armT], odds = forgeOdds(G), full = AW ? armBagN(st.arms) >= ARM_BAG : (st.accs || []).length >= ACC_BAG;
+  const AW = armT === 'ring' && armDropsOn(), G = FORGE_G(armG), T = AW ? ACC_TYPE.armour : ACC_TYPE[armT], odds = forgeOdds(G), full = AW ? armBagN(st.arms) >= ARM_BAG : accBagN(st.accs) >= ACC_BAG;
   const can = g => (st.scrap || 0) >= g.scrap && st.coins >= g.coins;
   const kinds = ACC_TYPES.map(t => `<button class="sy-kind${t === armT ? ' on' : ''}" type="button" data-arm="t" data-t="${t}" aria-pressed="${t === armT}"><span class="sy-kind-art">${t === 'ring' && armDropsOn() ? armGhostSVG() : accSVG({ t, r: t === 'ring' ? 2 : t === 'bracelet' ? 3 : 1 })}</span><b>${t === 'ring' && armDropsOn() ? 'Armour' : ACC_TYPE[t].name}</b><small>${t === 'ring' && armDropsOn() ? 'Defence / HP' : `+${ACC_MAIN_NAME[ACC_TYPE[t].main]}`}</small></button>`).join('');   /* (v596 AW: the Ring's place is Armour's) */
   const grades = FORGE_GRADES.map(g => { const o = forgeOdds(g); return `<button class="sy-grade${g.id === armG ? ' on' : ''}${g.id === 'star' ? ' star' : ''}" type="button" data-arm="g" data-g="${g.id}" aria-pressed="${g.id === armG}"><span class="sy-grade-top"><b>${g.name}</b><span class="sy-cost${can(g) ? '' : ' short'}">${SCRAP_SVG}${g.scrap}<i></i>${ICON.coin}${fmtNum(g.coins)}</span></span><small>${g.line}</small><span class="sy-oddsbar" aria-hidden="true">${o.map((p, i) => p > 0 ? `<i style="flex:${Math.max(p, 1.2)};background:${ACC_R[i].c}"></i>` : '').join('')}</span></button>`; }).join('');
@@ -63,7 +63,7 @@ function renderArmoury() {
 function forgeNow() {
   if (!st || armBusy()) return;
   const G = FORGE_G(armG), t = ACC_TYPES.includes(armT) ? armT : 'ring';
-  if (t === 'ring' && armDropsOn() ? armBagN(st.arms) >= ARM_BAG : (st.accs || []).length >= ACC_BAG) { sfx.wrong(); toast(t === 'ring' && armDropsOn() ? `The armour bag is full (${ARM_BAG}). Salvage some pieces first.` : `The accessory bag is full (${ACC_BAG}). Salvage some pieces first.`); return; }   // (v596 AW)
+  if (t === 'ring' && armDropsOn() ? armBagN(st.arms) >= ARM_BAG : accBagN(st.accs) >= ACC_BAG) { sfx.wrong(); toast(t === 'ring' && armDropsOn() ? `The armour bag is full (${ARM_BAG}). Salvage some pieces first.` : `The accessory bag is full (${ACC_BAG}). Salvage some pieces first.`); return; }   // (v596 AW)
   if ((st.scrap || 0) < G.scrap || st.coins < G.coins) { sfx.wrong(); toast(`The ${G.name} needs ${G.scrap} scrap and ${fmtNum(G.coins)} coins. You have ${fmtNum(st.scrap || 0)} scrap and ${fmtNum(st.coins)} coins.`, 3200); return; }
   const r = forgeRoll(G), a = rollAccessory(Math.max(1, (st.dun && st.dun.best) || 1), { t: t === 'ring' && armDropsOn() ? 'armour' : t, r });   // (v596 AW: the Ring's choice forges Armour)
   a.fg = 1; a.nw = 1;
@@ -83,7 +83,7 @@ function renderForgeReveal() {
   const a = (st.accs || []).find(x => x.u === armLast.u) || (() => { const m = (st.arms || []).find(x => x.u === armLast.u); return m ? Object.assign({ t: 'armour' }, m) : null; })();
   if (!a) { armLast = null; renderArmoury(); return; }
   const R = ACC_R[a.r], G = FORGE_G(armLast.g), sparks = Array.from({ length: 12 }, (_, i) => `<i style="--a:${(i * 30 + (i % 3) * 7)}deg;--d:${(i % 3) * 0.38}s;--r:${44 + (i % 4) * 12}px"></i>`).join('');
-  const again = (st.scrap || 0) >= G.scrap && st.coins >= G.coins && (a.t === 'armour' ? armBagN(st.arms) < ARM_BAG : (st.accs || []).length < ACC_BAG);
+  const again = (st.scrap || 0) >= G.scrap && st.coins >= G.coins && (a.t === 'armour' ? armBagN(st.arms) < ARM_BAG : accBagN(st.accs) < ACC_BAG);
   sheetEl.innerHTML = `${armHead()}
     <p class="eyebrow">Armoury · ${G.name}</p><h2 class="title" id="sheetTitle">Forged!</h2>
     <div class="sy-reveal r${a.r}" style="--rc:${R.c};--rd:${R.d}">

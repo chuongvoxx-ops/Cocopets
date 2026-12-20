@@ -129,9 +129,9 @@ function armRig2D(c, S, RG, k, P, yaw, o) {
 const HG_Q2 = { x: 0, y: 0, w: 0, h: 0, ax: 0, ay: 0, top: 0, r: 0 };
 function hgRig2D(c, S, RG, k, P, yaw, o, slide) {
   const D = o && o.hg !== undefined ? o.hg : S && S.form && typeof hgOfForm === 'function' ? hgOfForm(S.form) : null; if (!D) return;
-  const im = HG_ATLAS.img; if (!im) return;
+  const im = hgImg(D); if (!im) { hgWant(D); return; }   // (v603: the forty from their family's texture)
   const Q = hgPose(D, hgAnchor(S.form, RG.armSc || 1), yaw, P.t || 0, 0, HG_Q2, slide);
-  hgDraw2D(c, im, D, Q, k, HG_ATLAS.scale);
+  hgDraw2D(c, im, D, Q, k, hgScale(D));
 }
 /* the pet in parts (o.pose: its walk's phase and how far it walks, a skill's lift of the arms, the wings' beat): the
    wings, what lies behind the body, the feet, the body and face, the arms. Falls back to the whole picture */

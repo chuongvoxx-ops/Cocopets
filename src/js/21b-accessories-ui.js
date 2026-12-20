@@ -13,7 +13,7 @@ function accRowHTML(p, o) {
     if (t === 'ring' && armOn(st)) return armSlotHTML(p, act);   // v591 AR: the Armour slot (03b2)
     return a ? `<button class="aslot r${a.r}" type="button" ${act} data-t="${t}" style="--rc:${ACC_R[a.r].c};--rd:${ACC_R[a.r].d}" aria-label="${accTabName(t)}: ${esc(accName(a))}, ${esc(accMainText(a))}"><span class="as-art">${accSVG(a)}</span><small>${accTabName(t)}</small><b>${esc(accMainText(a))}</b>${n ? `<i class="as-new">${n}</i>` : ''}</button>`
       : `<button class="aslot empty" type="button" ${act} data-t="${t}" aria-label="${accTabName(t)}: empty"><span class="as-art">${accSVG({ t, r: 0 }, { cls: 'acc-ghost' })}</span><small>${accTabName(t)}</small><b>${(st.accs || []).some(x => x.t === t && !accWearer(x.u)) ? 'Tap to wear' : 'Empty'}</b>${n ? `<i class="as-new">${n}</i>` : ''}</button>`; }).join('');
-  return `<div class="mb-top dp-acc-top"><h3 class="sec">Accessories</h3><span class="dp-acc-n"><b>${(st.accs || []).length}/${ACC_BAG}</b> in the bag</span></div><div class="dp-acc">${tiles}</div>${sum.length ? `<p class="note dp-accsum">${esc(sum.join(' · '))}</p>` : `<p class="note dp-accsum">${armOn(st) ? 'Bracelets' : 'Rings, bracelets'} and headgears drop in the Tower, rarer the higher you climb. Each one makes the pet that wears it stronger.</p>`}`;
+  return `<div class="mb-top dp-acc-top"><h3 class="sec">Accessories</h3><span class="dp-acc-n"><b>${accBagN(st.accs)}/${ACC_BAG}</b> in the bag</span></div><div class="dp-acc">${tiles}</div>${sum.length ? `<p class="note dp-accsum">${esc(sum.join(' · '))}</p>` : `<p class="note dp-accsum">${armOn(st) ? 'Bracelets' : 'Rings, bracelets'} and headgears drop in the Tower, rarer the higher you climb. Each one makes the pet that wears it stronger.</p>`}`;
 }
 function openAccs(t, uid, from) { accTab = ACC_TYPES.includes(t) || (t === 'armour' && armOn(st)) ? t : 'ring'; if (accTab === 'ring' && armOn(st)) accTab = 'armour';   // (v591 AR)
   accSel = null; accArm = null; accFor = uid || null; accFrom = from || null; openSheet('accs', ''); renderAccs(); }
@@ -55,7 +55,7 @@ function renderAccs() {
   const strip = pets.length > 1 ? `<div class="acc-pets">${pets.map(p => { const n = accItemsOf(p).length, on = p === P; return `<button class="acc-pet${on ? ' on' : ''}${party.includes(p) ? ' party' : ''}" type="button" ${on ? 'aria-current="true"' : `data-go="acc-who" data-uid="${p.uid}"`} aria-label="Dress ${esc(p.name)}${n ? `, wearing ${n}` : ''}"><span>${petSVG(formOf(p), { frame: 'fit' })}</span><small>${esc(p.name)}</small>${n ? `<i class="ap-n">${n}</i>` : ''}</button>`; }).join('')}</div>` : '';
   sheetEl.innerHTML = `<div class="sheet-grab" aria-hidden="true"></div><button class="icon-btn sheet-close" type="button" data-sheet-close aria-label="Close">${ICON.close}</button>
     ${accFrom === 'team' ? `<button class="btn small team-back" type="button" data-go="team">${ICON.back || ''}Team</button>` : ''}
-    <p class="eyebrow">${esc(P.name)}'s accessories · ${all.length}/${ACC_BAG} in the bag</p><h2 class="title" id="sheetTitle">Accessories</h2>
+    <p class="eyebrow">${esc(P.name)}'s accessories · ${accBagN(all)}/${ACC_BAG} in the bag</p><h2 class="title" id="sheetTitle">Accessories</h2>
     ${strip}
     <div class="ctabs" role="tablist">${armOn(st) ? armTabBtn(P, false) : ''}${ACC_TYPES.filter(k => !(k === 'ring' && armOn(st))).map(k => { const a = P.acc[k] ? all.find(x => x.u === P.acc[k]) : null; return `<button class="ctab" role="tab" type="button" data-go="acc-tab" data-t="${k}" aria-selected="${k === t}"><small>${accTabName(k)}</small><b>${a ? esc(accMainText(a)) : 'Empty'}</b></button>`; }).join('')}</div>
     <p class="note acc-note">${T.desc} The rarer the piece, the bigger the bonus, and from Uncommon up each one carries extra bonuses too. Every pet wears one of each kind, and its own pieces work for it whenever it fights.</p>
@@ -214,7 +214,11 @@ function armStageTick(now) {
    piece's rank and floor, name, design, HP and extra bonuses, who wears it and exactly what wearing it would change (the
    piece it wears now taken out of the sum); Wear it / Wear it (from another pet) moves it explicitly, Cancel, Wearing and
    Take off. Tapping a piece only previews it: nothing changes on either pet (nor its HP) until Wear it. With Developer
-   tools > Headgear gallery on, all 32 designs can be tried on from a strip of their own (nothing given or saved) */
+   tools > Headgear gallery on, all 32 designs can be tried on from a strip of their own (nothing given or saved).
+   v603 HG2: all 72 (the forty of Headgears II with them); a design with an Armour II pairing shows it as a styling hint
+   ("Pairs with": nothing else follows from it); a piece whose design comes from a later version says so (shown as its legacy design) */
+/* v603 HG2: the optional Armour II pairing, as a styling hint only */
+function hgPairHTML(D) { const n = typeof hgPairName === 'function' ? hgPairName(D) : null; return n ? `<p class="note hg-pair">Pairs with: <b>${esc(n)}</b> (styling only: wear it with any outfit, or none)</p>` : ''; }
 function renderHgTab(P) {
   const t = 'necklace', T = ACC_TYPE[t], all = st.accs, mine = all.filter(a => a.t === t).sort((a, b) => accRank(b) - accRank(a)), worn = hgItemOf(P);
   const devId = typeof accSel === 'string' && accSel.startsWith('hgdev:') && HG_DEV ? accSel.slice(6) : null, devD = devId ? HG_BY_ID[devId] : null;
@@ -225,8 +229,8 @@ function renderHgTab(P) {
   if (devD) {
     const R = ACC_R[devD.r];
     detail = `<div class="acc-detail hg-detail r${devD.r}" style="--rc:${R.c};--rd:${R.d}"><span class="ad-art">${hgSVG(devD.id, 'big', devD.r)}</span>
-      <div class="cd-copy"><p class="eyebrow"><span class="ad-r">${R.name}</span> ${HG_FAM[devD.fam].name} · ${devD.id} · gallery</p><h3>${esc(devD.name)}</h3>
-        <p class="note hg-desc">${esc(devD.desc)}</p><p class="cd-nums">Development gallery: previewing on ${esc(P.name)}. Nothing is given or worn.</p>
+      <div class="cd-copy"><p class="eyebrow"><span class="ad-r">${R.name}</span> ${esc(hgKind(devD))} · ${devD.code || devD.id} · gallery</p><h3>${esc(devD.name)}</h3>
+        <p class="note hg-desc">${esc(devD.desc)}</p>${hgPairHTML(devD)}<p class="cd-nums">Development gallery: previewing on ${esc(P.name)}. Nothing is given or worn.</p>
         <div class="ad-btns"><button class="btn small" type="button" data-go="acc-tab" data-t="necklace">Cancel</button></div></div></div>`;
   } else if (show) {
     const R = ACC_R[show.r], who = accWearer(show.u), mineOn = who === P, D = hgDesign(show), armed = accArm === show.u;
@@ -237,7 +241,7 @@ function renderHgTab(P) {
     detail = `<div class="acc-detail hg-detail r${show.r}" style="--rc:${R.c};--rd:${R.d}">
       <span class="ad-art">${accSVG(show, { cls: 'big' })}</span>
       <div class="cd-copy"><p class="eyebrow"><span class="ad-r">${R.name}</span> ${T.name} · ${show.fg ? 'forged at the Armoury' : `floor ${show.f}`}</p><h3>${esc(accName(show))}</h3>
-        ${D ? `<p class="note hg-desc">${show.sp ? `Worn as the ${esc(D.name)}. ` : ''}${esc(D.desc)}</p>` : ''}
+        ${D ? `<p class="note hg-desc">${show.sp ? `Worn as the ${esc(D.name)}. ` : hgUnknown(show) ? `Its own look comes from a newer version of the game: shown as the ${esc(D.name)} until then. ` : ''}${esc(D.desc)}</p>${show.sp || hgUnknown(show) ? '' : hgPairHTML(D)}` : ''}
         <ul class="ad-lines">${accLines(show).map((l, i) => `<li${i ? '' : ' class="main"'}>${esc(l)}</li>`).join('')}</ul>
         ${cmp}
         <p class="cd-nums">${who ? `Worn by ${esc(who.name)}` : 'In the bag'}${pick && !mineOn ? ' · previewing on ' + esc(P.name) : ''}</p>
@@ -245,7 +249,7 @@ function renderHgTab(P) {
       </div></div>`;
   } else detail = `<div class="acc-detail empty"><span class="ad-art">${accSVG({ t, r: 0 }, { cls: 'big acc-ghost' })}</span><p>${mine.length ? `${esc(P.name)} wears no headgear. Tap a piece below to preview it on ${esc(P.name)}.` : 'No headgears yet. They drop from monsters, treasure chests and bosses in the Tower, and the higher the floor, the rarer they run. Super Fiends always leave two or three.'}</p></div>`;
   const grid = mine.map(a => { const w = accWearer(a.u), R = ACC_R[a.r], cur = show && a.u === show.u; return `<button class="acc-tile r${a.r}${cur ? ' cur' : ''}" type="button" data-go="acc-pick" data-u="${a.u}" style="--rc:${R.c};--rd:${R.d}" aria-pressed="${!!cur}" aria-label="Preview ${R.name} ${esc(accName(a))}, ${esc(accMainText(a))}${w ? `, worn by ${esc(w.name)}` : ''}"><span class="at-art">${accSVG(a)}</span><b>${esc(accMainText(a).replace(/ (Power|HP|MP)$/, ''))}</b><small>${R.name}</small>${w ? `<i class="at-who${w === P ? ' me' : ''}">${w === P ? 'ON' : esc(w.name.slice(0, 7))}</i>` : a.nw ? '<i class="at-new">NEW</i>' : ''}</button>`; }).join('');
-  const gallery = HG_DEV ? `<p class="eyebrow hg-dev-h">Development gallery · all 32 designs · nothing is given</p><div class="acc-grid hg-dev">${HG_ITEMS.map(D => { const R = ACC_R[D.r], cur = devD === D; return `<button class="acc-tile r${D.r}${cur ? ' cur' : ''}" type="button" data-go="hg-dev" data-d="${D.id}" style="--rc:${R.c};--rd:${R.d}" aria-pressed="${cur}" aria-label="Try on ${esc(D.name)} (${R.name})"><span class="at-art">${hgSVG(D.id, '', D.r)}</span><b>${D.id}</b><small>${R.name}</small></button>`; }).join('')}</div>` : '';
+  const gallery = HG_DEV ? `<p class="eyebrow hg-dev-h">Development gallery · all ${HG_ALL.length} designs · nothing is given</p><div class="acc-grid hg-dev">${HG_ALL.map(D => { const R = ACC_R[D.r], cur = devD === D; return `<button class="acc-tile r${D.r}${cur ? ' cur' : ''}" type="button" data-go="hg-dev" data-d="${D.id}" style="--rc:${R.c};--rd:${R.d}" aria-pressed="${cur}" aria-label="Try on ${esc(D.name)} (${R.name})"><span class="at-art">${hgSVG(D.id, '', D.r)}</span><b>${D.code || D.id}</b><small>${R.name}</small></button>`; }).join('')}</div>` : '';
   const low = all.filter(a => a.r <= 1 && !accWearer(a.u)), lowC = low.reduce((n, a) => n + ACC_R[a.r].scrap, 0), lowS = low.reduce((n, a) => n + accScrapOf(a), 0);
   const party = partyPets(), pets = party.concat(st.others.filter(p => !party.includes(p)));
   const strip = pets.length > 1 ? `<div class="acc-pets">${pets.map(p => { const n = accItemsOf(p).length + (typeof armItemOf === 'function' && armItemOf(p) ? 1 : 0), on = p === P; return `<button class="acc-pet${on ? ' on' : ''}${party.includes(p) ? ' party' : ''}" type="button" ${on ? 'aria-current="true"' : `data-go="acc-who" data-uid="${p.uid}"`} aria-label="Dress ${esc(p.name)}${n ? `, wearing ${n}` : ''}"><span>${petSVG(formOf(p), { frame: 'fit' })}</span><small>${esc(p.name)}</small>${n ? `<i class="ap-n">${n}</i>` : ''}</button>`; }).join('')}</div>` : '';
@@ -253,7 +257,7 @@ function renderHgTab(P) {
   const keep = sheetEl.querySelector('.arm-stage');
   sheetEl.innerHTML = `<div class="sheet-grab" aria-hidden="true"></div><button class="icon-btn sheet-close" type="button" data-sheet-close aria-label="Close">${ICON.close}</button>
     ${accFrom === 'team' ? `<button class="btn small team-back" type="button" data-go="team">${ICON.back || ''}Team</button>` : ''}
-    <p class="eyebrow">${esc(P.name)}'s accessories · ${all.length}/${ACC_BAG} in the bag</p><h2 class="title" id="sheetTitle">Accessories</h2>
+    <p class="eyebrow">${esc(P.name)}'s accessories · ${accBagN(all)}/${ACC_BAG} in the bag</p><h2 class="title" id="sheetTitle">Accessories</h2>
     ${strip}
     <div class="ctabs" role="tablist">${tabs}</div>
     <div class="arm-stage-wrap hg-stage-wrap"></div>
@@ -266,6 +270,6 @@ function renderHgTab(P) {
     <ul class="acc-rar" aria-label="Rarities, from the most common">${ACC_R.map(R => `<li style="--rc:${R.c};--rd:${R.d}">${R.name}</li>`).join('')}</ul>
     <p class="note">Found pieces come home after every run, won or lost. Legendary pieces begin to drop past floor 18 or so, Mythic ones past floor 54, and bosses and Super Fiends drop rarer ones.</p>`;
   const wrap = sheetEl.querySelector('.hg-stage-wrap'); wrap.appendChild(keep || armStageEl()); armStageFor(P);
-  if (!HG_ATLAS.img) HG_ATLAS.onReady(() => { if (sheetKind === 'accs' && accTab === 'necklace') hgFillIcons(sheetEl); });
+  if (!HG_ATLAS.img) HG_ATLAS.onReady(() => { if (sheetKind === 'accs' && accTab === 'necklace') hgFillIcons(sheetEl); });   // (v603: a family texture fills its pictures in as it arrives: 03b3b HG40_ATLAS)
   let seen = false; mine.forEach(a => { if (a.nw) { a.nw = 0; seen = true; } }); if (seen) saveSoon();
 }

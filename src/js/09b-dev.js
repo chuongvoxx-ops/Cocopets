@@ -124,7 +124,9 @@ function devAction(k, btn) {
       toast(r.given.length ? `Added ${r.given.length} outfit${r.given.length > 1 ? 's' : ''} to your armour bag${r.had ? ` (${r.had} you had already)` : ''}: all ${r.total} are yours. Wear them from Accessories > Armour` : `You already own all ${r.total} outfits: nothing added`); return; }
     case 'armdev': { armDevSet(!ARM_DEV); renderDev(); sfx.pop(); toast(ARM_DEV ? `Armour gallery on: Accessories > Armour shows all ${ARMW_IDS.size} outfits to try on` : 'Armour gallery off'); return; }   // v596 AW
     case 'armhide': { const k2 = btn.dataset.k; arm30Hide(k2, !ARM30_HIDE[k2]); renderDev(); sfx.pop(); return; }   // v596 AW
-    case 'hgdev': { hgDevSet(!HG_DEV); renderDev(); sfx.pop(); toast(HG_DEV ? 'Headgear gallery on: Accessories > Headgears shows all 32 designs to try on' : 'Headgear gallery off'); return; }   // v593 HG
+    case 'hgdev': { hgDevSet(!HG_DEV); renderDev(); sfx.pop(); toast(HG_DEV ? `Headgear gallery on: Accessories > Headgears shows all ${HG_ALL.length} designs to try on` : 'Headgear gallery off'); return; }   // v593 HG (v603: all 72)
+    case 'hgall': { const r = hgGiveAll(); if (!r) return; if (r.given.length) saveSoon(); renderDev(); if (r.given.length) sfx.sparkle(); else sfx.pop();   // v603 HG2 (the developer's give-all: only from this button)
+      toast(r.given.length ? `Added ${r.given.length} headgear${r.given.length > 1 ? 's' : ''} to your bag${r.had ? ` (${r.had} you had already)` : ''}: all ${r.total} are yours. Wear them from Accessories > Headgears` : `You already own all ${r.total} headgears: nothing added`); return; }
     case 'armrank': { const n = armSetRank(+btn.dataset.r); if (!n) return; saveSoon(); renderDev(); sfx.pop(); toast(`Test armour: ${ACC_R[+btn.dataset.r].name}`); return; }   // v591 AR
     case 'jump': {
       const n = +btn.dataset.n;
@@ -270,8 +272,12 @@ function devArmourHTML() {
 }
 
 /* v593 HG: the headgear gallery (03b3): for this session only (never saved), the Headgears tab shows all 32 designs to try on
-   any pet in the preview; nothing is given, worn or saved, and no one's bag is touched */
+   any pet in the preview; nothing is given, worn or saved, and no one's bag is touched.
+   v603 HG2: all 72 (with Headgears II's forty), and "Add all 72 headgears to my bag" (03b3b hgGiveAll: only on tap, owned
+   designs skipped, the copies on top of the bag's size, saved) */
 function devHeadgearHTML() {
+  const N = HG_ALL.length, own = new Set((st.accs || []).filter(a => hgIs(a) && !a.sp).map(a => hgDesignId(a))), miss = HG_ALL.filter(D => !own.has(D.id)).length;
   return `<h3 class="sec">Headgears</h3>
-    <div class="setting"><div><span>Headgear gallery</span><p class="note"><b>Developer only.</b> ${HG_DEV ? 'On for this session: Pets &amp; Team &gt; Accessories &gt; Headgears shows all 32 designs (8 tiaras, 8 crowns, 8 witch hats, 8 Viking helms) to try on any pet. Nothing is given or saved.' : 'Shows all 32 designs in the Headgears tab to try on any pet, for this session only. Nothing is given or saved.'}</p></div><button class="btn small${HG_DEV ? ' primary' : ''}" type="button" data-go="dev-hgdev" aria-pressed="${HG_DEV}">${HG_DEV ? 'On' : 'Off'}</button></div>`;
+    <div class="setting"><div><span>All ${N} headgears</span><p class="note"><b>Developer only.</b> ${miss ? `Puts one real copy of each of the ${N} headgears you do not own yet (${miss} now) into your accessory bag, at the design's own rank, to wear on any pet. They fit on top of the bag's ${ACC_BAG}; nothing else changes.` : `You own all ${N} headgears: wear them from Pets &amp; Team &gt; Accessories &gt; Headgears.`}</p></div><button class="btn small" type="button" data-go="dev-hgall">Add all ${N} headgears to my bag</button></div>
+    <div class="setting"><div><span>Headgear gallery</span><p class="note"><b>Developer only.</b> ${HG_DEV ? `On for this session: Pets &amp; Team &gt; Accessories &gt; Headgears shows all ${N} designs (the original 32 and Headgears II's ${N - HG_ITEMS.length}) to try on any pet. Nothing is given or saved.` : `Shows all ${N} designs in the Headgears tab to try on any pet, for this session only. Nothing is given or saved.`}</p></div><button class="btn small${HG_DEV ? ' primary' : ''}" type="button" data-go="dev-hgdev" aria-pressed="${HG_DEV}">${HG_DEV ? 'On' : 'Off'}</button></div>`;
 }

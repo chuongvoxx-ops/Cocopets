@@ -87,7 +87,7 @@ const HG_ITEMS = [
 ].map(([id, name, r, desc, sheet, src, anchor, frame, wih, fit]) => ({ id, fam: id[0], name, r, desc, sheet: sheet + '.png', src, anchor, frame, wih, fit: fit || null }));
 /* (v599) the art's lower edge at u (0..1 across the frame), as a fraction of its height (-1: no art there) */
 function hgLowAt(D, u) {
-  const L = D.fit && D.fit.lo; if (!L || !(u >= 0 && u <= 1)) return -1;
+  const L = D.lo || (D.fit && D.fit.lo);   // (v603: the forty carry their own, D.lo) if (!L || !(u >= 0 && u <= 1)) return -1;
   const n = L.length - 1, i = Math.min(n - 1, Math.floor(u * n)), a = L[i], b = L[i + 1]; if (a < 0 || b < 0) return Math.max(a, b);
   return a + (b - a) * (u * n - i);
 }
@@ -113,6 +113,10 @@ function hgLegacy(a) {
 const hgIs = a => !!(a && a.t === 'necklace');
 /* the design an item shows: its own, kept on it (or, for an item not migrated yet, the one it will get) */
 function hgDesignId(a) { if (!hgIs(a)) return null; return HG_BY_ID[a.hg] ? a.hg : hgLegacy(a); }
+/* (v603) a design id this build does not know but a later one may (an expansion's): kept on the item as it is, on disk and
+   through every load, and shown meanwhile as the piece's legacy design (hgDesignId: a design of its rank from its id) */
+const hgKeepId = id => typeof id === 'string' && !HG_BY_ID[id] && /^[A-Za-z][A-Za-z0-9_-]{1,47}$/.test(id);
+const hgUnknown = a => !!(hgIs(a) && hgKeepId(a.hg));
 const hgDesign = a => HG_BY_ID[hgDesignId(a)] || null;
 /* ---- the save ----
    Once per save, on the copy sanitize builds (never the raw save): every Headgear (saved as a 'necklace') without a known
@@ -122,8 +126,9 @@ const hgDesign = a => HG_BY_ID[hgDesignId(a)] || null;
 function migrateHeadgear(s) {
   if (!s || !Array.isArray(s.accs)) return 0;
   let n = 0;
-  const next = s.accs.map(a => { if (!hgIs(a) || HG_BY_ID[a.hg]) return a; n++; return Object.assign({}, a, { hg: hgLegacy(a) }); });
-  const ok = next.length === s.accs.length && next.every((a, i) => a.u === s.accs[i].u && a.t === s.accs[i].t && a.r === s.accs[i].r && (!hgIs(a) || !!HG_BY_ID[a.hg]));
+  // (v603: a later version's design id is kept as it is, never replaced)
+  const next = s.accs.map(a => { if (!hgIs(a) || HG_BY_ID[a.hg] || hgKeepId(a.hg)) return a; n++; return Object.assign({}, a, { hg: hgLegacy(a) }); });
+  const ok = next.length === s.accs.length && next.every((a, i) => a.u === s.accs[i].u && a.t === s.accs[i].t && a.r === s.accs[i].r && (!hgIs(a) || !!HG_BY_ID[a.hg] || hgKeepId(a.hg)));
   if (ok) { s.accs = next; s.hgV = HG_V; return n; }
   return 0;
 }
@@ -133,9 +138,9 @@ const hgName = a => { const D = hgDesign(a); return D ? D.name : 'Headgear'; };
    slot, the Tower's floor and a page's pet picture all use it */
 const HG_ICONS = new Map();
 function hgIconURL(id) {
-  const D = HG_BY_ID[id], im = HG_ATLAS.img; if (!D || !im) { HG_ATLAS.want(); return ''; }
+  const D = HG_BY_ID[id], im = D ? hgImg(D) : null; if (!D || !im) { if (D) hgWant(D, true); else HG_ATLAS.want(); return ''; }   // (v603: the forty from their family's texture)
   const hit = HG_ICONS.get(id); if (hit) return hit;
-  const f = D.frame, sc = HG_ATLAS.scale, cv = document.createElement('canvas'); cv.width = f[2]; cv.height = f[3];
+  const f = D.frame, sc = hgScale(D), cv = document.createElement('canvas'); cv.width = f[2]; cv.height = f[3];
   const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(im, f[0] * sc, f[1] * sc, f[2] * sc, f[3] * sc, 0, 0, f[2], f[3]);
   let url = ''; try { url = cv.toDataURL('image/png'); } catch (e) { url = ''; } cv.width = cv.height = 0;
   if (url) HG_ICONS.set(id, url); return url;
@@ -155,7 +160,7 @@ let HG_GEN = 1;
 const HG_FC = new WeakMap();
 // the try-on preview: a form shown with another design (or none: id null) without wearing it; nothing else changes
 let HG_PREV = null;
-function hgTouch() { HG_GEN++; }
+function hgTouch() { HG_GEN++; if (typeof hg40Preload === 'function') hg40Preload(); }
 function hgPreview(f, id) { const was = HG_PREV ? HG_PREV.f + '|' + HG_PREV.id : ''; HG_PREV = f ? { f, id: id || null } : null; if ((HG_PREV ? HG_PREV.f + '|' + HG_PREV.id : '') !== was) hgTouch(); }
 function hgItemOf(p) {
   const u = p && p.acc && p.acc.necklace; if (!u || typeof st === 'undefined' || !st || !Array.isArray(st.accs)) return null;
@@ -163,7 +168,7 @@ function hgItemOf(p) {
 }
 function hgOfForm(f) {
   if (!f || typeof st === 'undefined' || !st) return null;
-  if (HG_PREV && HG_PREV.f === f) { const D = HG_PREV.id ? HG_BY_ID[HG_PREV.id] : null; if (D) HG_ATLAS.want(); return D; }
+  if (HG_PREV && HG_PREV.f === f) { const D = HG_PREV.id ? HG_BY_ID[HG_PREV.id] : null; if (D) hgWant(D); return D; }
   // (kept until the gear changes: the same generation, house, bag, and the same piece on the same pet, whatever changed it)
   const e = HG_FC.get(f); if (e && e.g === HG_GEN && e.s === st && e.n === st.accs && (e.p ? e.p.acc && e.p.acc.necklace === e.u && formOf(e.p) === f : true)) return e.d;
   let d = null, who = null;
@@ -171,7 +176,7 @@ function hgOfForm(f) {
   else for (const p of st.others || []) if (formOf(p) === f) { who = p; break; }
   if (who) d = hgDesign(hgItemOf(who));
   HG_FC.set(f, { g: HG_GEN, s: st, n: st.accs, p: who, u: who && who.acc ? who.acc.necklace : null, d });
-  if (d) HG_ATLAS.want();
+  if (d) { hgWant(d); if (d.tex) hg40Preload(); }   // (v603: its texture; the team's families on the GPU ahead)
   return d;
 }
 
@@ -213,6 +218,7 @@ function hgAnchor(f, sc) {
    low: its lowest point on the centre line } */
 function hgPlace(D, A, out) {
   out = out || {}; if (!D || !A) return null;
+  if (D.kit40) return hgPlace40(D, A, out);   // (v603: the forty, the kit's placeHeadgear with its eyeBands: 03b3b)
   const S = HG_SEAT[D.fam], B = A.B, w = B * D.wih, h = w * D.src[3] / D.src[2];
   let sy;
   if (D.fit) {   // (v599: the kit's anchor on the forehead socket, HG_SOCK)
@@ -238,7 +244,7 @@ function hgPose(D, A, yaw, t, look, out, slide0) {
   out.x = out.ax + (out.x - out.ax) * nar + slide; out.ax += slide; out.w *= nar;
   const ly = look ? look * 3 : 0; out.y += ly; out.ay += ly; out.top += ly; out.low += ly;
   const rm = HG_RM && HG_RM.matches;
-  if (D.fam === 'W' && !rm) { const r = 0.035 * Math.sin((t || 0) * 1.7) - y * 0.08; out.r = r;
+  if ((D.fam === 'W' || D.soft) && !rm) {   // (v603: and the forty's soft hats: witch hats, the nightcap, the jester's cap) const r = 0.035 * Math.sin((t || 0) * 1.7) - y * 0.08; out.r = r;
     // (turned about the brim's contact point, not the picture's centre)
     const dx = out.x - out.ax, dy = out.y - out.ay, c = Math.cos(r), s = Math.sin(r); out.x = out.ax + c * dx - s * dy; out.y = out.ay + s * dx + c * dy; }
   return out;
@@ -266,8 +272,8 @@ function hgDraw2D(c, im, D, Q, k, sc) {
 }
 /* ---- the development fixture: every design selectable, without touching anyone's bag ----
    Developer tools > Headgear gallery turns it on for this session only (never
-   saved): the Headgears tab then shows all 32 designs (their own starting rank), and tapping one tries it on the pet in
+   saved): the Headgears tab then shows all 32 designs (v603: all 72, HG_ALL) (their own starting rank), and tapping one tries it on the pet in
    the preview, as any piece is tried on; nothing is given, worn or saved */
 let HG_DEV = false;
 function hgDevSet(on) { HG_DEV = !!on; return HG_DEV; }
-if (typeof self !== 'undefined') self.HEADGEAR = { V: HG_V, ITEMS: HG_ITEMS, BY_ID: HG_BY_ID, RANK: HG_RANK, FAMS: HG_FAMS, SEAT: HG_SEAT, SOCK: HG_SOCK, lowAt: hgLowAt, ATLAS_V: HG_ATLAS_V, hash: hgHash, pick: hgPick, legacy: hgLegacy, designId: hgDesignId, design: hgDesign, name: hgName, migrate: migrateHeadgear, itemOf: hgItemOf, ofForm: hgOfForm, preview: hgPreview, anchor: hgAnchor, place: hgPlace, pose: hgPose, topOf: hgTopOf, frame: hgFrame, ATLAS: HG_ATLAS, iconURL: hgIconURL, svg: hgSVG, dev: hgDevSet, get devOn() { return HG_DEV; }, get gen() { return HG_GEN; } };
+if (typeof self !== 'undefined') self.HEADGEAR = { V: HG_V, ITEMS: HG_ITEMS, BY_ID: HG_BY_ID, RANK: HG_RANK, FAMS: HG_FAMS, SEAT: HG_SEAT, SOCK: HG_SOCK, lowAt: hgLowAt, keepId: hgKeepId, unknown: hgUnknown, ATLAS_V: HG_ATLAS_V, hash: hgHash, pick: hgPick, legacy: hgLegacy, designId: hgDesignId, design: hgDesign, name: hgName, migrate: migrateHeadgear, itemOf: hgItemOf, ofForm: hgOfForm, preview: hgPreview, anchor: hgAnchor, place: hgPlace, pose: hgPose, topOf: hgTopOf, frame: hgFrame, ATLAS: HG_ATLAS, iconURL: hgIconURL, svg: hgSVG, dev: hgDevSet, get devOn() { return HG_DEV; }, get gen() { return HG_GEN; } };

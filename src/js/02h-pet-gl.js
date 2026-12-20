@@ -579,7 +579,7 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
      carried by the same whole-pet transform (squash, lean, hop, wobble: it bobs, jumps, dodges and recoils with the head).
      A Legendary or Mythic piece catches a slow glint now and then (not with Fewer effects or reduced motion). Never a
      texture made per frame: hgTex() makes it once per GL context and atlas */
-  let hgT = null, hgTg = -1, hgTa = -1, hgFail = -1; const HGP = { x: 0, y: 0, w: 0, h: 0, ax: 0, ay: 0, top: 0, r: 0 }, HGS = { draws: 0, tex: 0 };
+  let hgT = null, hgTg = -1, hgTa = -1, hgFail = -1; const HGP = { x: 0, y: 0, w: 0, h: 0, ax: 0, ay: 0, top: 0, r: 0 }, HGS = { draws: 0, tex: 0, /* v603 */ tex40: 0, live40: 0, freed: 0, warm: 0 };
   function hgTex() {
     if (hgT && hgTg === gen && hgTa === HG_ATLAS.gen) return hgT;
     const im = HG_ATLAS.img; if (!im || hgFail === gen) return null;
@@ -592,15 +592,37 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     hgT = t; hgTg = gen; hgTa = HG_ATLAS.gen; HGS.tex++; return t;
   }
+  /* v603 HG2: the forty of Headgears II, one texture a family (03b3b HG40_ATLAS: 1024 x 512, a power of two, mip-mapped; its
+     half-size PNG fallback too), made once a GL context and family and shared by every pet; at most HG40_GPU at once (the least
+     recently drawn let go first, never one drawn in the last few frames: a team shows three at most); the active team's put on
+     the GPU ahead (warmHg, from 03b3b hg40Preload) so a swap in a fight uploads nothing */
+  const HG40_GPU = 6, HG40T = {}; let HG40U = 0;
+  function hg40Tex(fam) {
+    const im = HG40_ATLAS.img(fam); if (!im) return null; const T0 = HG40T[fam];
+    if (T0 && T0.g === gen && T0.a === HG40_ATLAS.of(fam).gen && T0.t) { T0.u = ++HG40U; return T0.t; }
+    if (T0 && T0.g === gen && T0.t) { gl.deleteTexture(T0.t); T0.t = null; }
+    if (T0 && T0.fail === gen) return null;
+    let live = 0, old = null; for (const k in HG40T) { const E = HG40T[k]; if (E.t && E.g === gen) { live++; if (!old || E.u < old.u) old = E; } }
+    if (live >= HG40_GPU && old && HG40U - old.u > 8) { gl.deleteTexture(old.t); old.t = null; old.a = -1; live--; HGS.freed++; }
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); } catch (e) { gl.deleteTexture(t); HG40T[fam] = { t: null, g: gen, a: -1, fail: gen }; return null; }
+    const w = im.naturalWidth, h = im.naturalHeight, pot = w > 0 && h > 0 && (w & (w - 1)) === 0 && (h & (h - 1)) === 0; if (pot) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, pot ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    HG40T[fam] = { t, g: gen, a: HG40_ATLAS.of(fam).gen, u: ++HG40U }; HGS.tex++; HGS.tex40++; HGS.live40 = live + 1; return t;
+  }
+  // (a family's texture made ahead of its first drawing, if the GPU is up and its picture loaded; true if one was made now)
+  function warmHg(fam) { if (!gl || failed || typeof HG40_ATLAS === 'undefined' || !HG40_ATLAS.img(fam)) return false; const T0 = HG40T[fam]; if (T0 && T0.t && T0.g === gen && T0.a === HG40_ATLAS.of(fam).gen) return false;
+    const t = hg40Tex(fam); if (t) HGS.warm++; return !!t; }
   function hgLay(D, A, P, yaw, t, fx, fy, fw, fh, nar) {
-    const T = hgTex(); if (!T || !armProg()) return false;
+    const T = D.tex ? hg40Tex(D.tex) : hgTex(); if (!T || !armProg()) return false;   // (v603: the forty from their family's texture)
     const Q = hgPose(D, A, yaw, t, P.look ? P.look[1] : 0, HGP); if (!Q) return false;
     gl.useProgram(PRA);
     gl.uniform4f(UR.uView, fx + fw / 2, fy + fh / 2, 2 / fw, 2 / fh); gl.uniform4f(UR.uP, (P.sx || 1) * nar, P.sy || 1, P.lean || 0, P.hop || 0); gl.uniform4f(UR.uP2, P.wob || 0, P.wobPh || 0, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, G2.vb); gl.enableVertexAttribArray(aPR); gl.vertexAttribPointer(aPR, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G2.ib);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T);
     armFlat();   // v602 (no warp: the headgear)
-    const f = D.frame; gl.uniform4f(UR.uUV, f[0] / HG_ATLAS_W, f[1] / HG_ATLAS_H, f[2] / HG_ATLAS_W, f[3] / HG_ATLAS_H);
+    const f = D.frame, TW = D.tex ? HG40_TW : HG_ATLAS_W, TH = D.tex ? HG40_TH : HG_ATLAS_H; gl.uniform4f(UR.uUV, f[0] / TW, f[1] / TH, f[2] / TW, f[3] / TH);
     gl.uniform4f(UR.uQ, Q.x, Q.y, Q.w, Q.h); gl.uniform2f(UR.uR, Math.cos(Q.r), Math.sin(Q.r));
     gl.uniform1f(UR.uGlow, P.face === 'hurt' ? 0.25 : 0);
     // (the glint: a soft band crossing a Legendary or Mythic piece every few seconds)
@@ -922,5 +944,5 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
   // v471 EV: (a pet's layers let go now (their textures given back): the giant evil Cocopets, once their poses are baked; only made
   // layers, so a build in flight is never cut off; drawn again later, it is simply made again)
   const drop = (f, fr, lite) => { if (!f) return 0; const fk = f.__glk || JSON.stringify(f); let n = 0; for (const [k2, E2] of [...CACHE.entries()]) if (E2.fk === fk && E2.ready && (fr === undefined || (E2.frame === (fr || '') && E2.lite === !!lite))) {   /* v477i PP (fr, lite: only that drawing of it) */ dispose(E2); CACHE.delete(k2); n++; } return n; };
-  return { armStats: ARMS /* v591 AR */, arm30Stats: A30S /* v596 AW */, warmArm /* v601 */, hgStats: HGS /* v593 HG */, rate: RATE, tick: t => { frameTick.manual = true; frameTick(t); }, cost: COST, legends: on => { legendOK = !!on; }, will, box, draw, faceReady, drop, ready: f => { const E = f && init() ? entry(f, 2, false) : null; return !!E; }, available: () => init(), get cache() { return CACHE; } };
+  return { armStats: ARMS /* v591 AR */, arm30Stats: A30S /* v596 AW */, warmArm /* v601 */, warmHg /* v603 */, hgStats: HGS /* v593 HG */, rate: RATE, tick: t => { frameTick.manual = true; frameTick(t); }, cost: COST, legends: on => { legendOK = !!on; }, will, box, draw, faceReady, drop, ready: f => { const E = f && init() ? entry(f, 2, false) : null; return !!E; }, available: () => init(), get cache() { return CACHE; } };
 })();
