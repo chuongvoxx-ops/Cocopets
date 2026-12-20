@@ -25,7 +25,8 @@
    of the highest fully open eye (an HQ pet's 12 % bigger) and eyeHalfSpan the farther outer eye edge from the centre line, in
    the rig's own units (hgSocket40), so the band keeps at least 4 % of the head width over the eyes while decorations outside
    the eyes (the Oni Kabuto's tassels, the Kitsune Crest's bells) may hang lower beside them (the kit's eyeBands); then, as for
-   the 32, the band's middle no higher than 3 % under the skull's top, but never into the eye clearance. ---------- */
+   the 32 (v599's rule), the band's middle no higher than 3 % under the skull's top: on the rare pets whose eyes are almost at the
+   skull's top that wins (the band rests just over the eyes rather than float over the head). ---------- */
 const HG40_V = 603;   // (the family textures' cache key)
 const HG40_TW = 1024, HG40_TH = 512;
 const HG40_FAMS = { grove: { name: 'Enchanted Grove', code: 'G' }, tide: { name: 'Tide Court', code: 'T' }, festival: { name: 'Lantern Festival', code: 'F' }, workshop: { name: 'Royal Workshop', code: 'M' },
@@ -140,9 +141,10 @@ const HG40_SK = {}, HG40_KP = {};
 function hgPlace40(D, A, out) {
   const S = hgSocket40(A, HG40_SK), K = hgKitPlace(D, S, HG40_KP), w = K.width, h = K.height, ay = D.anchor[1];
   let contact = K.y + ay * h;
-  // (as the 32: the band's middle meets the head: no higher than 3 % of B under the skull's top, but never into the eye clearance)
+  // (as the 32: the band's middle meets the head, no higher than 3 % of B under the skull's top; as for them, that wins on the rare
+  // pets whose eyes are almost at the skull's top (3 forms in 600: the band then rests just over the eyes instead of floating)
   const lc = hgLowAt(D, D.anchor[0]), floor = A.top + A.B * HG_SOCK.top;
-  if (lc >= 0) { const mid = contact - ay * h + lc * h; if (mid < floor) contact = Math.min(contact + (floor - mid), K.limit); }
+  if (lc >= 0) { const mid = contact - ay * h + lc * h; if (mid < floor) contact += floor - mid; }
   out.ax = A.cx; out.ay = contact; out.w = w; out.h = h;
   out.x = A.cx + (0.5 - D.anchor[0]) * w; out.y = contact + (0.5 - ay) * h; out.top = contact - ay * h; out.low = lc >= 0 ? contact - ay * h + lc * h : contact; out.r = 0;
   return out;
