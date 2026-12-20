@@ -653,19 +653,22 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
   function dispose(E) { E.dead = true; if (!gl) return; const del = L => { if (L && L.t) gl.deleteTexture(L.t); if (L && L.h) gl.deleteTexture(L.h); };   // v477 PP (L.h: a height)
     if (E.L) Object.values(E.L).forEach(del); if (E.feats) E.feats.forEach(del); E.L = null; E.feats = null; }
   // (a pet: its form's layers at about the sharpness it is drawn at; the least used are let go past a few)
-  function entry(f, ppu, lite, frame) {
+  function entry(f, ppu, lite, frame, peek) {   // (v602 peek: only a copy already made, none asked for)
     if (!f || !init()) return null;
     if (f.x && f.x.gold && !legendOK) return null;   // (PetGL.legends(false): a Legendary keeps its own drawing)
     // v477 PP: (hq: the better-drawn prototype, its own layers: on only once its program is made)
     const hq = typeof petHQ === 'function' && petHQ(f) && initHQ();
     let fr; const d = DENS.find(v => v >= ppu * 1.05) || DENS[DENS.length - 1], fk = f.__glk || JSON.stringify(f), key = fk + '|' + d + '|' + (lite ? 1 : 0) + '|' + (frame || '') + (hq ? '|hq' : ''), t = performance.now(); fr = frame || '';
     let E = CACHE.get(key);
+    if (!E && peek) { for (const E2 of CACHE.values()) if (E2.ready && E2.fk === fk && E2.lite === !!lite && E2.frame === fr && !E2.hq === !hq) { E2.used = t; return E2; } return null; }
     if (!E) {
       // (a sharper copy of the same pet, ready already, is used rather than waiting for this one)
       for (const [, E2] of CACHE) if (E2.ready && E2.fk === fk && E2.lite === !!lite && E2.frame === fr && E2.d >= d && !E2.hq === !hq) { E2.used = t; return E2; }
       E = { form: f, fk, d, lite: !!lite, frame: fr, gen, ready: false, used: t, hq }; CACHE.set(key, E);
       build(E).catch(() => { E.failed = true; });
-      if (CACHE.size > 8) { const old = [...CACHE.entries()].filter(([, e]) => e !== E).sort((a, b) => a[1].used - b[1].used); while (CACHE.size > 8 && old.length) { const [k3, e3] = old.shift(); dispose(e3); CACHE.delete(k3); } }
+      // v602: (past 8, the made ones least recently drawn go first; one still being made is let go only once it has not been asked
+      // for in a second: many pets on screen at once (a town, a team of wrapped pets) cut every build short before, and none was ever made)
+      if (CACHE.size > 8) { const old = [...CACHE.entries()].filter(([, e]) => e !== E && (e.ready || e.failed || t - e.used > 1000)).sort((a, b) => (a[1].ready ? 0 : 1) - (b[1].ready ? 0 : 1) || a[1].used - b[1].used); while (CACHE.size > 8 && old.length) { const [k3, e3] = old.shift(); dispose(e3); CACHE.delete(k3); } }
     }
     E.used = t;
     if (!E.ready) {
@@ -722,7 +725,8 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     const AW = AD && AD.wrap ? AD : null, fS = AW ? arm30Strip(f) : f, ES = fS !== f ? entry(fS, ppu, o.lite, o.frame) : null;
     const WR = AW && typeof armReady === 'function' && armReady(AW) && (fS === f || ES) ? AW : null;
     if (AW && !WR && o.bake) return false;
-    const E = WR && ES ? ES : entry(f, ppu, o.lite, o.frame); if (!E) return false;
+    // (the plain layers meanwhile only if they are made already: a pet seen before it put the wrap on; none are made for it now)
+    const E = WR && ES ? ES : entry(f, ppu, o.lite, o.frame, !!(AW && fS !== f)); if (!E) return false;
     P = P || {}; const C = E.C, L = E.L, t = P.t || 0;
     if (WR) { A30Q.yaw = clamp(P.yaw || 0, -0.62, 0.62); A30Q.aL = A30Q.aR = A30Q.oxL = A30Q.oyL = A30Q.oxR = A30Q.oyR = 0; A30Q.nwL = A30Q.nwR = 1; A30Q.hideL = ARM30_HIDE.left; A30Q.hideR = ARM30_HIDE.right; A30Q.hideC = ARM30_HIDE.chest;
       // v602: (the body's own motion the wrap follows: the clock, each foot's lift and place, a jump's height, the walk's squash)

@@ -109,7 +109,7 @@ function arm30Worn2D(S, o) { const D = o && o.arm !== undefined ? o.arm : S && S
 function arm30Q2D(yaw) { const Q = ARM30_2D.Q; Q.yaw = yaw || 0; Q.aL = Q.aR = Q.oxL = Q.oyL = Q.oxR = Q.oyR = 0; Q.nwL = Q.nwR = 1; Q.hideL = ARM30_HIDE.left; Q.hideR = ARM30_HIDE.right; Q.hideC = ARM30_HIDE.chest; return Q; }
 function armRig2D(c, S, RG, k, P, yaw, o) {
   const D = o && o.arm !== undefined ? o.arm : S && S.form && typeof armOfForm === 'function' ? armOfForm(S.form) : null; if (!D) return;
-  if (D.wrap) { const im = ARM30_ATLAS.img(D.fam); if (!im) return; const Z = ARM30_2D; if (!Z.P) { Z.P = arm30PoseRec(); Z.B = arm30Buffer(); Z.W = arm30WrapRec(); }
+  if (D.wrap) { const im = ARM30_ATLAS.img(D.fam); if (!im || !arm30Worn2D(S, o)) return;   /* (v602: never over the plain rig's plate) */ const Z = ARM30_2D; if (!Z.P) { Z.P = arm30PoseRec(); Z.B = arm30Buffer(); Z.W = arm30WrapRec(); }
     const Q2 = Z.Q, A = arm30Anchor(S.form, RG.armSc || 1); Q2.yaw = yaw || 0;
     // v602: the body's own motion the wrap follows, as the feet were stepped here (drawPetRig, drawRigYaw): each foot's lift and
     // place, a jump's height, the squash, the clock; the motion and the chest's warp as on the GPU (03b2b arm30Motion, arm30Warp2D)
