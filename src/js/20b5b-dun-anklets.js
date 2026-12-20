@@ -320,7 +320,7 @@ const ANKLETS_RT = (() => {
     /* ================= drawing ================= */
     function ents(out) {
       for (const B of A.rings) if (B.vis > 0.05 && !B.hid) out.push([B.y + (B.z > bodyLen() * 0.5 ? 0.001 : 0), B]);
-      if (A.hoop && g.t >= A.hoop.t0 + 0.6 * (A.hoop.tm - A.hoop.t0) && g.t < A.hoop.tb1) out.push([(A.hoop.crossed ? me.y - 0.05 : A.hoop.cy - 0.02), { an: 1, hoopRear: 1 }]);
+      if (A.hoop && g.t >= A.hoop.t0 + 0.6 * (A.hoop.tm - A.hoop.t0) && g.t < A.hoop.tb1) out.push([(A.hoop.crossed ? me.y - 0.05 : Math.min(A.hoop.cy, me.y) - 0.02), { an: 1, hoopRear: 1 }]);   // (the rear half always under the pet until it is through)
       return out;
     }
     function ringDiam() { return Math.max(0.42, O.ring * bodyLen() * 1.7); }   // (tuning: the kit's 0.34 body widths read too small on a phone at the Tower's zoom (captures): about half the drawn body's width)
