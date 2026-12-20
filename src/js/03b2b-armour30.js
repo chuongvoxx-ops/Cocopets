@@ -184,13 +184,14 @@ function arm30Draw2D(c, im, Q, k, sc, order) {
     if (a.r) { c.save(); c.translate(X, Y); c.rotate(a.r); c.drawImage(im, f[0] * sc, f[1] * sc, f[2] * sc, f[3] * sc, -W / 2, -H / 2, W, H); c.restore(); }
     else c.drawImage(im, f[0] * sc, f[1] * sc, f[2] * sc, f[3] * sc, X - W / 2, Y - H / 2, W, H); }
 }
-/* the pet's own gold breastplate (its armour gene) is left out of its drawing while a wrap is worn (the wrap replaces it):
+/* the pet's own gold breastplate (its armour gene, with the gem set in it) is left out of its drawing while a wrap is worn (the wrap replaces it):
    the renderers draw this copy of its form (the same pet with no plate), made once a form; its gold guards are left out
    side by side where their caps are drawn. Restored the moment the wrap is off, its art missing or a preview ends */
 const ARM30_STRIP = new WeakMap();
 function arm30Strip(f) {
   if (!f || !f.x || !f.x.armor) return f; let f2 = ARM30_STRIP.get(f); if (f2) return f2;
-  f2 = Object.assign({}, f, { x: Object.assign({}, f.x, { armor: false }) }); delete f2.__glk;
+  // (the stage's gem that was set in that plate goes with it: on its own it would sit loose over the wrap; a gem on the head stays)
+  f2 = Object.assign({}, f, { x: Object.assign({}, f.x, { armor: false }, f.x.gem && f.x.gem !== 'head' ? { gem: false } : null) }); delete f2.__glk;
   try { Object.defineProperty(f2, '__glk', { value: JSON.stringify(f2), enumerable: false }); } catch (e) {}
   ARM30_STRIP.set(f, f2); return f2;
 }
