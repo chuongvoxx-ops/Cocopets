@@ -219,9 +219,10 @@ function drawPetRig(c, RG, S, h, o) {
     if (RG.paul && RG.paulPv && !(WR2 && !(sd > 0 ? ARM30_2D.Q.hideL : ARM30_2D.Q.hideR))) lay(baked(RG.paul, RG.paulPv, deg * 0.18), sd);   // (v596 AW: not under a cap)
   });
   put(RG.front[o.face || 'normal'] || RG.front.normal, 1);
-  armRig2D(c, S, RG, k, P, 0, o);   // v591 AR (the armour, only here where the GPU did not draw the pet)
+  if (!WR2) armRig2D(c, S, RG, k, P, 0, o);   // v591 AR (the armour, only here where the GPU did not draw the pet)
   hgRig2D(c, S, RG, k, P, 0, o);   // v593 HG (the headgear, likewise)
   if (RG.footOver) feet();
+  if (WR2) armRig2D(c, S, RG, k, P, 0, o);   // v597: a wraparound outfit after the feet, its hem lapping over their tops (as on the GPU)
   if (HG && !HG.armed) PET_HANG.paws(c, HG, k, S.form, true);   // v492 PH
 }
 /* the pet turned by yaw about its upright axis: each part placed at its own 3D spot (x' = x cos - z sin, depth =

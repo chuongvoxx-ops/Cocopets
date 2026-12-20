@@ -136,24 +136,27 @@ function arm30Layout(D, pose, out) {
    right one mirrors it): the middle of the gold guard (pauldronSVG/plateOut), size about 30 % of the torso's width and
    never smaller than the guard it covers; arm: the left arm's pivot (as the rig lays it), which the cap turns about */
 const ARM30_ANCH = new WeakMap();
+const ARM30_GROW = 1.08;   // v597: the wrap's worn size over the bare torso's width
 function arm30Anchor(f, sc) {
   sc = sc || 1; let A = ARM30_ANCH.get(f); if (A && A.sc === sc) return A;
   const g = petGeom(f), k = g.k, X = f.x || {}, hv = X.armor ? 1 : 0;
-  const top = g.my + 12.5 * k + 1.6, hem = g.yb - 3.5 * k;
-  let hw = 0; for (let y = hem; y >= top - 0.01; y -= 1) { const fr = clamp((g.yb - y) / g.h, 0, 1); hw = Math.max(hw, g.halfW(fr)); }
+  /* v597 (the user): the wrap 8% bigger, its hem down over the bottom of the body and the tops of the feet; on a big-bodied pet
+     (a large body scale, like the green angel) the whole wrap rides a little higher instead */
+  const big = clamp((k - 1.06) / 0.1, 0, 1), hemB = g.yb - 3.5 * k, top = g.my + 12.5 * k + 1.6, hem = g.yb + 2.6 * k, lift = big * 0.13 * g.h;   // (sized from the usual hem, then the whole wrap lifted: it keeps its size)
+  let hw = 0; for (let y = hemB; y >= top - 0.01; y -= 1) { const fr = clamp((g.yb - y) / g.h, 0, 1); hw = Math.max(hw, g.halfW(fr)); }
   if (!(hw > 0)) hw = g.bellyRX / 0.55;
-  const W = hw * 2;
+  const W = hw * 2 * ARM30_GROW;
   let h = hem - top; if (h < W * 0.14) h = W * 0.14;   // (a body with almost no room under its mouth: a thin band, hem held)
   // the cap's rest place: the gold guard's middle on the arm (its plate drawn at (g.ax - 3k - po, g.ay - 5k), its body a little above that)
   const po = typeof plateOut === 'function' ? plateOut(g, f, hv) : 0, gw = (12 + hv * 2) * k;
   const lx = g.ax - 3 * k - po - gw * 0.05, ly = g.ay - 5 * k - 1.8 * k;
-  const size = Math.max(W * 0.3, gw * 2.15);
+  const size = Math.max(W / ARM30_GROW * 0.3, gw * 2.15);   // (the caps keep their size: only the wrap grew)
   // the arm's pivot (petSVG: g.ax less armOut), where the rig turns the arm
   let ax = g.ax; try { if (f.arms && f.arms.t !== 'none' && typeof armOut === 'function') { const s = Math.min(1.05, f.arms.size || 1) * k; ax = g.ax - armOut(g, f, s); } } catch (e) {}
   let eyeB = -1e9; (g.eyes || []).forEach(e => { eyeB = Math.max(eyeB, e[1] + e[2]); }); if (!(eyeB > -1e8)) eyeB = g.ey + g.er;
   const sideTop = Math.max(ly + size * 0.12, eyeB + 1.5 * k);
-  const sideRoom = clamp(hem - sideTop, h * 1.05, h * 1.6);
-  A = { sc, W: W * sc, chest: { x: 0, y: (hem - h / 2) * sc, w: W * sc, h: h * sc, sideRoom: sideRoom * sc }, L: { x: lx * sc, y: ly * sc, size: size * sc }, arm: [ax * sc, g.ay * sc] };
+  const sideRoom = clamp(hem - sideTop, h * 1.05, h * 1.6) * ARM30_GROW;
+  A = { sc, W: W * sc, chest: { x: 0, y: (hem - h / 2 - lift) * sc, w: W * sc, h: h * sc, sideRoom: sideRoom * sc }, L: { x: lx * sc, y: ly * sc, size: size * sc }, arm: [ax * sc, g.ay * sc] };
   ARM30_ANCH.set(f, A); return A;
 }
 /* this frame's pose, into reused records (out: arm30PoseRec()). Q: the caller's per-frame inputs, each optional:

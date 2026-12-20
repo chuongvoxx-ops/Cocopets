@@ -835,8 +835,7 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     gl.uniform1f(U.uYaw, yaw * 0.62); lay(fe, { fine: true, wrap: bw * 1.08, mask: true, A: place(0, 0, 1, 0, 0, lk[1] * 3), hq: HQF }); gl.uniform1f(U.uYaw, yaw);   // v477 PP (hq: HQF)
     // v591 AR: the armour it wears (03b2: o.arm, a definition or null/false for none; otherwise the one its pet wears)
     // v596 AW: a wraparound outfit (03b2b: its fit from the pet's own form), or a test piece as before
-    if (WR) arm30Lay(WR, arm30Anchor(f, C.sc), P, sw, fx, fy, fw, fh, nar);
-    else if (AD && !AD.wrap) armLay(AD, armAnchor(E.form, C.sc), P, yaw, t, fx, fy, fw, fh, nar);
+    if (!WR && AD && !AD.wrap) armLay(AD, armAnchor(E.form, C.sc), P, yaw, t, fx, fy, fw, fh, nar);
     if (HD) hgLay(HD, HA, P, yaw, t, fx, fy, fw, fh, nar);   // v593 HG (on the head, over the face and the armour)
     // the feet on the floor, forward of the middle; the far one first
     if (L.foot && C.footPv) { const lx = -C.footPv[0], zF = 0.32 * bw, fs = [[1, P.footL || [0, 0]], [-1, P.footR || [0, 0]]]; if (sw > 0) fs.reverse();
@@ -845,6 +844,8 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
         lay(sd < 0 ? L.footR : L.foot, C.tentFeet ? { A: fA, fine: true, bend: [x, -9, (Math.sin(t * 2.1 + sd * 1.3) * 0.16 + ft[1] * 0.02) * sd, 16] } : { A: fA });
         // v477b PP: (the hq one: its sole and beans showing as it lifts)
         const so = HQ && (sd < 0 ? L.footSoleR : L.footSole), up = clamp(-ft[1] / 4.5, 0, 1); if (so && up > 0.02) lay(so, { A: fA, alpha: up * 0.95 }); }); }
+    // v597: the wraparound outfit after the feet, so its hem laps over their tops (the user: it covers a little of the feet)
+    if (WR) arm30Lay(WR, arm30Anchor(f, C.sc), P, sw, fx, fy, fw, fh, nar);
     // v477b PP: the hq one's gems twinkling (they slide round with the face)
     if (HQ && C.hqGems) C.hqGems.forEach(([gx, gy, gs], i) => { const wr2 = bw * 1.08, xx = wr2 * Math.sin(Math.asin(clamp(gx / wr2, -0.99, 0.99)) + yaw * 0.62), tw = Math.pow(0.5 + 0.5 * Math.sin(t * 2.3 + i * 2.1), 3), r = 9 * gs * (0.8 + 0.3 * tw);
       lay({ t: base.t, box: [xx + 2.2 * gs - r, gy - 3 * gs - r + (P.look ? P.look[1] * 3 : 0), r * 2, r * 2] }, { hq: HQT, alpha: 0.25 + 0.75 * tw }); });
