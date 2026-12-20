@@ -320,7 +320,7 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
     const clean = s => s.replace(/ xmlns="[^"]*"/g, '');
     return [clean(Array.from(r.childNodes).map(n => ser.serializeToString(n)).join('')), clean(pulled), els];
   }
-  const FACES = { normal: { eyes: 'normal', mouth: 'smile' }, happy: { eyes: 'happy', mouth: 'open' }, hurt: { eyes: 'dizzy', mouth: 'o' }, blink: { eyes: 'closed', mouth: 'smile' } };
+  const FACES = { normal: { eyes: 'normal', mouth: 'smile' }, happy: { eyes: 'happy', mouth: 'open' }, hurt: { eyes: 'dizzy', mouth: 'o' }, blink: { eyes: 'closed', mouth: 'smile' }, attack: { eyes: 'angry', mouth: 'shout' } /* v608 AA: the normal attack's face */ };
   const faceOf = fc => typeof fc === 'string' ? (FACES[fc] || FACES.normal) : (fc || FACES.normal);
   const faceKey = fc => { const F = faceOf(fc); return (F.eyes || 'normal') + '|' + (F.mouth || 'smile') + '|' + (F.brows || '') + '|' + (F.cheeks || ''); };
   // (frame: 'fit', the picture framed to the pet as the Tower draws it; 'room', in the room's own frame as the room's picture is)
@@ -895,6 +895,7 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     // v477e PP: where each arm grows out of the body, the body's outline over it painted out
     if (window.__pglOnly) window.__pglJ = AJ.map(a => a[3]);
     if (C.armJr && window.__pglOnly !== 'arms') AJ.forEach(([tx, A, jp, , str]) => lay(tx, AJ.length === 2 ? { A, joint: true, jp, jr: C.armJr, hq: HQJ, jr2: C.armJr * 0.8, j2: [AJ[0][3][0], AJ[0][3][1], AJ[1][3][0], AJ[1][3][1]], str, fine: !!str } : { A, joint: true, jp, jr: C.armJr, hq: HQJ, str, fine: !!str }));   /* v492 PH (str) */
+    if (P.faceWarm && P.faceWarm !== P.face) featFor(E, P.faceWarm);   // v608 AA (a face the caller will want soon, made ahead: the attack face before the first shot)
     const fe = featFor(E, P.face || 'normal') || E.feats.get(faceKey('normal')), lk = P.look || [0, 0];
     gl.uniform1f(U.uYaw, yaw * 0.62); lay(fe, { fine: true, wrap: bw * 1.08, mask: true, A: place(0, 0, 1, 0, 0, lk[1] * 3), hq: HQF }); gl.uniform1f(U.uYaw, yaw);   // v477 PP (hq: HQF)
     // v591 AR: the armour it wears (03b2: o.arm, a definition or null/false for none; otherwise the one its pet wears)

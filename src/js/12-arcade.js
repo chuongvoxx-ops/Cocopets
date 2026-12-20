@@ -27,7 +27,7 @@ async function loadRig(f) {
 }
 async function makeRig(f, extra) {
   const make = o => { const sv = petSVG(f, Object.assign({ static: true, frame: 'fit', lite: true, rig: true }, o, extra || {})); return petSVG.rig; };
-  const R0 = make({ eyes: 'normal', mouth: 'smile' }), Rh = make({ eyes: 'happy', mouth: 'open' }), Rd = make({ eyes: 'dizzy', mouth: 'o' }), Rb = make({ eyes: 'closed', mouth: 'smile' });   // (Rb: eyes shut, for a blink or a doze in town)
+  const R0 = make({ eyes: 'normal', mouth: 'smile' }), Rh = make({ eyes: 'happy', mouth: 'open' }), Rd = make({ eyes: 'dizzy', mouth: 'o' }), Rb = make({ eyes: 'closed', mouth: 'smile' }), Ra = make({ eyes: 'angry', mouth: 'shout' });   // (Rb: eyes shut, for a blink or a doze in town; v608 AA Ra: the attack face)
   // each part's box, measured in a hidden copy of the picture
   const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-4000px;top:0;width:400px;height:400px;visibility:hidden;pointer-events:none';
   document.body.appendChild(box);
@@ -54,9 +54,9 @@ async function makeRig(f, extra) {
   };
   try {
     // (the boxes are measured one after another, in the hidden copy; the pictures are then all made at once)
-    const L = R0.leg ? R0.leg.wings : [], jobs = [[R0.back, R0], [R0.front, R0], [Rh.front, Rh], [Rd.front, Rd], [R0.foot, R0], [R0.arm, R0], [R0.wing, R0]].concat(L.map(w => [w.g, R0])).concat([[Rb.front, Rb], [R0.paul, R0]]).map(([ct, R]) => ct ? [ct, bboxOf(ct, R.defs), R.defs] : null);
+    const L = R0.leg ? R0.leg.wings : [], jobs = [[R0.back, R0], [R0.front, R0], [Rh.front, Rh], [Rd.front, Rd], [R0.foot, R0], [R0.arm, R0], [R0.wing, R0]].concat(L.map(w => [w.g, R0])).concat([[Rb.front, Rb], [R0.paul, R0], [Ra.front, Ra]]).map(([ct, R]) => ct ? [ct, bboxOf(ct, R.defs), R.defs] : null);
     const got = await Promise.all(jobs.map(j => j && j[1] ? tight(j[0], j[1], j[2]) : null));
-    const out = { back: got[0], front: { normal: got[1], happy: got[2], hurt: got[3], blink: got[7 + L.length] }, foot: got[4], footPv: R0.footPv, arm: got[5], armPv: R0.armPv, paul: got[8 + L.length], paulPv: R0.paulPv, footOver: !!R0.footOver /* v478d PP */, armSc: R0.sc || 1 /* v492 PH */, wing: got[6], wingPv: R0.wingPv, legW: null, flap: null };
+    const out = { back: got[0], front: { normal: got[1], happy: got[2], hurt: got[3], blink: got[7 + L.length], attack: got[9 + L.length] /* v608 AA */ }, foot: got[4], footPv: R0.footPv, arm: got[5], armPv: R0.armPv, paul: got[8 + L.length], paulPv: R0.paulPv, footOver: !!R0.footOver /* v478d PP */, armSc: R0.sc || 1 /* v492 PH */, wing: got[6], wingPv: R0.wingPv, legW: null, flap: null };
     if (R0.leg) { out.legW = L.map((w, i) => Object.assign(got[7 + i] || {}, { pv: w.pv, lag: w.lag, k: w.k, th: 180 + w.mid })); out.flap = R0.leg.flap; out.beat = R0.leg.beat || [1, 1, 1]; }
     return out;
   } finally { box.remove(); }
@@ -67,15 +67,15 @@ async function makeRig(f, extra) {
    picture's whole box so they line up */
 const RIG3 = new WeakMap();
 function makeRig3(f) {
-  const R = {}; for (const [ky, ex] of [['normal', { eyes: 'normal', mouth: 'smile' }], ['happy', { eyes: 'happy', mouth: 'open' }], ['hurt', { eyes: 'dizzy', mouth: 'o' }], ['blink', { eyes: 'closed', mouth: 'smile' }]]) { petSVG(f, Object.assign({ static: true, frame: 'fit', lite: true, rig: true, rig3: true }, ex)); R[ky] = petSVG.rig; }
+  const R = {}; for (const [ky, ex] of [['normal', { eyes: 'normal', mouth: 'smile' }], ['happy', { eyes: 'happy', mouth: 'open' }], ['hurt', { eyes: 'dizzy', mouth: 'o' }], ['blink', { eyes: 'closed', mouth: 'smile' }], ['attack', { eyes: 'angry', mouth: 'shout' }] /* v608 AA */]) { petSVG(f, Object.assign({ static: true, frame: 'fit', lite: true, rig: true, rig3: true }, ex)); R[ky] = petSVG.rig; }
   const R0 = R.normal; if (!R0 || !R0.y3) return Promise.resolve(null);
   const vb = R0.vb, img = (content, defs) => new Promise(res => { const w = Math.max(1, Math.round(vb[2] * 2)), h = Math.max(1, Math.round(vb[3] * 2)); const im = new Image(); im.onload = () => res({ img: im, vb }); im.onerror = () => res(null);
     im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(' ')}" width="${w}" height="${h}"><defs>${defs}</defs>${content}</svg>`); });
   const BK = R0.y3.back != null ? R0.y3.back : R0.back;   // (what lies behind the body, the tail apart: it turns on its own)
   const half = sd => `<clipPath id="y3h${sd}"><rect x="${sd < 0 ? -999 : 0}" y="-999" width="999" height="1998"/></clipPath>`;
-  return Promise.all([img(R0.y3.base, R0.defs), img(R0.y3.feat, R0.defs), img(R.happy.y3.feat, R.happy.defs), img(R.hurt.y3.feat, R.hurt.defs), img(R.blink.y3.feat, R.blink.defs),
+  return Promise.all([img(R0.y3.base, R0.defs), img(R0.y3.feat, R0.defs), img(R.happy.y3.feat, R.happy.defs), img(R.hurt.y3.feat, R.hurt.defs), img(R.blink.y3.feat, R.blink.defs), R.attack && R.attack.y3 ? img(R.attack.y3.feat, R.attack.defs) : null,
     BK ? img(`<g clip-path="url(#y3h-1)">${BK}</g>`, R0.defs + half(-1)) : null, BK ? img(`<g clip-path="url(#y3h1)">${BK}</g>`, R0.defs + half(1)) : null, R0.y3.tail ? img(R0.y3.tail, R0.defs) : null])
-    .then(g => g[0] && g[1] ? { base: g[0], feat: { normal: g[1], happy: g[2] || g[1], hurt: g[3] || g[1], blink: g[4] || g[1] }, backL: g[5], backR: g[6], tail: g[7], tp: R0.y3.tp, yb: R0.y3.yb, top: R0.y3.top, bw: R0.y3.bw, ey: R0.y3.ey } : null);
+    .then(g => g[0] && g[1] ? { base: g[0], feat: { normal: g[1], happy: g[2] || g[1], hurt: g[3] || g[1], blink: g[4] || g[1], attack: g[5] || g[1] }, backL: g[6], backR: g[7], tail: g[8], tp: R0.y3.tp, yb: R0.y3.yb, top: R0.y3.top, bw: R0.y3.bw, ey: R0.y3.ey } : null);
 }
 const Y3TMP = { cv: null };
 /* a pet's picture is an SVG image, and an SVG drawn at a size that changes from frame to frame (the pet breathes and
@@ -169,7 +169,9 @@ function drawPetRig(c, RG, S, h, o) {
     const arm = sd => { const swg = mv ? Math.sin(ph + (sd < 0 ? 0 : Math.PI)) * 26 : Math.sin((P.t || 0) * 2.2) * 3; return swg * (1 - Math.min(1, Math.abs(lift) / 55)) + lift + (P.hopArm || 0) + (P.hopArmS ? P.hopArmS[sd > 0 ? 0 : 1] || 0 : 0); };
     // (it turns a little the way it walks, easing round as it sets off and stops; a pose's own yaw wins)
     let Y = PGL_YAW.get(S); if (!Y) { Y = { y: 0, t: P.t || 0 }; PGL_YAW.set(S, Y); } const ydt = clamp((P.t || 0) - Y.t, 0, 0.1); Y.t = P.t || 0; Y.y += ((mv ? 0.3 : 0) - Y.y) * (1 - Math.exp(-ydt * 6));
-    const GP = { t: P.t || 0, yaw: P.yaw ? P.yaw : Y.y, face: o.face || 'normal', footL: fs(1), footR: fs(-1), armL: arm(1), armR: arm(-1), wing: Math.sin(P.wingPh || 0) * (P.wingAmp || 8), tail: Math.sin((P.t || 0) * 2.4 + ph) * (mv ? 12 : 6),
+    // v608 AA: a normal attack's pose (ATK_POSE: pose.atkW of the way from the swing above to pose.atkL / atkR; none while hanging from a grip)
+    const aw = P.atkW > 0 && !(P.hang > 0.001) ? Math.min(1, P.atkW) : 0, armA = sd => { const a0 = arm(sd); return aw ? a0 + ((sd > 0 ? P.atkL : P.atkR) - a0) * aw : a0; };
+    const GP = { t: P.t || 0, yaw: P.yaw ? P.yaw : Y.y, face: o.face || 'normal', faceWarm: P.faceWarm /* v608 AA: a face made ahead */, footL: fs(1), footR: fs(-1), armL: armA(1), armR: armA(-1), wing: Math.sin(P.wingPh || 0) * (P.wingAmp || 8) + (P.wingFl || 0), tail: Math.sin((P.t || 0) * 2.4 + ph) * (mv ? 12 : 6),
       legPh: P.wingPh || 0, legAmp: P.wingAmp || 8, air: (o.air || 0) / k, sq: o.sq || 0 /* v602: a worn wrap follows the jump and the squash */ };
     if (HG) { const fa = PET_HANG.foot(HG, 1), fb = PET_HANG.foot(HG, -1); GP.yaw = 0; GP.footL = [GP.footL[0] + fa[0], GP.footL[1] + fa[1]]; GP.footR = [GP.footR[0] + fb[0], GP.footR[1] + fb[1]]; GP.hangTop = -(HG.gy + HG.pr + 10);   /* v492 PH */
       if (HG.armed) { GP.armL = lerp(GP.armL, HG.gl.deg, HG.w); GP.armR = lerp(GP.armR, HG.gl.deg, HG.w); GP.armStr = { hv: HG.G.hv, cut: HG.G.cut, ext: HG.gl.ext * HG.w }; } }
@@ -210,7 +212,7 @@ function drawPetRig(c, RG, S, h, o) {
   if (yaw && S.form) { let Y3 = RIG3.get(RG); if (Y3 === undefined) { RIG3.set(RG, null); makeRig3(WR2 && RG !== S.rig ? arm30Strip(S.form) : S.form).then(r => RIG3.set(RG, r || false)).catch(() => RIG3.set(RG, false)); Y3 = null; }
     if (Y3) { drawRigYaw(c, RG, Y3, k, ppu, P, o, yaw, { put, lay, baked, D2R, ph, mv, cast, castUlt, legWings, S /* v591 AR */ }); return; } }
   if (RG.legW) legWings();
-  else if (RG.wing) { const F2 = baked(RG.wing, RG.wingPv, Math.sin(P.wingPh || 0) * (P.wingAmp || 8)); lay(F2, 1); lay(F2, -1); }
+  else if (RG.wing) { const F2 = baked(RG.wing, RG.wingPv, Math.sin(P.wingPh || 0) * (P.wingAmp || 8) + (P.wingFl || 0)); lay(F2, 1); lay(F2, -1); }
   put(RG.back, 1);
   // feet: stepping, one up as the other comes down, and shuffled a little; still, they rest
   const feet = () => { if (RG.foot) [1, -1].forEach(sd => { const q = Math.sin(ph + (sd < 0 ? Math.PI : 0)), lift = mv * Math.max(0, q) * 5.2, sh = mv * Math.cos(ph + (sd < 0 ? Math.PI : 0)) * 1.8, fd = HG ? PET_HANG.foot(HG, sd) : [0, 0];   /* v492 PH (fd: dangling) */
@@ -221,7 +223,8 @@ function drawPetRig(c, RG, S, h, o) {
   if (RG.arm || RG.paul) [1, -1].forEach(sd => {
     const sw = mv ? Math.sin(ph + (sd < 0 ? 0 : Math.PI)) * 26 : Math.sin((P.t || 0) * 2.2) * 3;
     const env = cast > 0 ? Math.max(0, Math.min(1, cast * 5, (1 - cast) * 3)) : 0, lift = env * (castUlt ? 112 : -62);
-    const deg0 = sw * (1 - Math.min(1, Math.abs(lift) / 55)) + lift + (P.hopArm || 0) + (P.hopArmS ? P.hopArmS[sd > 0 ? 0 : 1] || 0 : 0);   /* (+ hopArm: Earth's Shockwave Trampoline swings them through its jumps, 20k2b; hopArmS: each arm its own, Earth's Rocky, 20k2k) */
+    const deg1 = sw * (1 - Math.min(1, Math.abs(lift) / 55)) + lift + (P.hopArm || 0) + (P.hopArmS ? P.hopArmS[sd > 0 ? 0 : 1] || 0 : 0);   /* (+ hopArm: Earth's Shockwave Trampoline swings them through its jumps, 20k2b; hopArmS: each arm its own, Earth's Rocky, 20k2k) */
+    const aw = P.atkW > 0 && !HG ? Math.min(1, P.atkW) : 0, deg0 = aw ? deg1 + ((sd > 0 ? P.atkL : P.atkR) - deg1) * aw : deg1;   // v608 AA (a normal attack's pose, as on the GPU)
     const HA = HG && HG.armed, deg = HA ? lerp(deg0, HG.d2.deg, HG.w) : deg0, ext = HA ? HG.d2.ext * HG.w : 0;   // v492 PH (raised and lengthened to a zip line's grip)
     if (RG.arm) lay(ext > 0.75 ? PET_HANG.arm2D(RG.arm, RG.armPv, ppu, HG.G, ext, deg) || baked(RG.arm, RG.armPv, deg) : baked(RG.arm, RG.armPv, deg), sd);
     if (WR2) { const Q = ARM30_2D.Q; if (sd > 0) Q.aL = deg * Math.PI / 180; else Q.aR = -deg * Math.PI / 180; }   // v596 AW (each cap follows its own arm: the right one is drawn mirrored)
@@ -251,14 +254,15 @@ function drawRigYaw(c, RG, Y3, k, ppu, P, o, yaw, U) {
   // behind at the side view), mirrored from behind
   if (Y3.tail && Y3.tp) { const [tx, ty] = Y3.tp, zT = -0.85 * bw, u = (1 - cw) / 2, ax = lerp(tx * cw, 0, u * u) - zT * sw * 0.8, ay = lerp(ty, Y3.yb != null ? Y3.yb - (Y3.yb - ty) * 0.15 - bw * 0.45 : ty, sm(u));
     items.push([tx * sw * 0.3 + zT * cw, () => { c.save(); c.translate(ax * k, ay * k); c.scale(cw < 0 ? -1 : 1, 1); c.translate(-tx * k, -ty * k); put(Y3.tail, 1); c.restore(); }]); }
-  if (RG.legW || RG.wing) items.push([zB * 1.2 * cw - 0.001, () => { c.save(); c.translate(-zB * 1.2 * sw * k, 0); c.scale(card, 1); if (RG.legW) U.legWings(); else { const F2 = baked(RG.wing, RG.wingPv, Math.sin(P.wingPh || 0) * (P.wingAmp || 8)); lay(F2, 1); lay(F2, -1); } c.restore(); }]);
+  if (RG.legW || RG.wing) items.push([zB * 1.2 * cw - 0.001, () => { c.save(); c.translate(-zB * 1.2 * sw * k, 0); c.scale(card, 1); if (RG.legW) U.legWings(); else { const F2 = baked(RG.wing, RG.wingPv, Math.sin(P.wingPh || 0) * (P.wingAmp || 8) + (P.wingFl || 0)); lay(F2, 1); lay(F2, -1); } c.restore(); }]);
   // feet and arms: forward of the middle, on either side
   if (RG.foot) { const lx = RG.footPv ? -RG.footPv[0] : bw * 0.5, zF = 0.32 * bw; [1, -1].forEach(sd => { const x = -sd * lx, xs = x * cw - zF * sw, q = Math.sin(ph + (sd < 0 ? Math.PI : 0)), lift = mv * Math.max(0, q) * 5.2, sh = mv * Math.cos(ph + (sd < 0 ? Math.PI : 0)) * 1.8;
     items.push([x * sw + zF * cw, () => { c.save(); c.translate((xs - x) * k, 0); if (sd < 0) c.scale(-1, 1); c.translate(sh * k, (-lift + (P.hopFoot || 0)) * k); put(RG.foot, 1); c.restore(); }]); }); }
   if (RG.arm) { const ax = RG.armPv ? RG.armPv[0] : bw * 0.8, zA = 0.18 * bw; [1, -1].forEach(sd => { const x = sd * ax, xs = x * cw - zA * sw;
     const swg = mv ? Math.sin(ph + (sd < 0 ? 0 : Math.PI)) * 26 : Math.sin((P.t || 0) * 2.2) * 3, env = cast > 0 ? Math.max(0, Math.min(1, cast * 5, (1 - cast) * 3)) : 0, lift = env * (castUlt ? 112 : -62);
-    items.push([x * sw + zA * cw, () => { c.save(); c.translate((xs - x) * k, 0); const nw = 0.6 + 0.4 * Math.abs(cw); c.translate(x * k, 0); c.scale(nw, 1); c.translate(-x * k, 0); lay(baked(RG.arm, RG.armPv, swg * (1 - Math.min(1, Math.abs(lift) / 55)) + lift + (P.hopArm || 0)), sd); c.restore(); }]);
-    if (U.S && arm30Worn2D(U.S, o)) { const Q = ARM30_2D.Q, a = (swg * (1 - Math.min(1, Math.abs(lift) / 55)) + lift + (P.hopArm || 0)) * Math.PI / 180, nw = 0.6 + 0.4 * Math.abs(cw); if (sd > 0) { Q.aL = a; Q.nwL = nw; Q.oxL = xs - x; } else { Q.aR = -a; Q.nwR = nw; Q.oxR = xs - x; } } }); }   // v596 AW (each cap follows its own arm round the turn)
+    const dg1 = swg * (1 - Math.min(1, Math.abs(lift) / 55)) + lift + (P.hopArm || 0), aw = P.atkW > 0 ? Math.min(1, P.atkW) : 0, dg = aw ? dg1 + ((sd > 0 ? P.atkL : P.atkR) - dg1) * aw : dg1;   // v608 AA (a normal attack's pose)
+    items.push([x * sw + zA * cw, () => { c.save(); c.translate((xs - x) * k, 0); const nw = 0.6 + 0.4 * Math.abs(cw); c.translate(x * k, 0); c.scale(nw, 1); c.translate(-x * k, 0); lay(baked(RG.arm, RG.armPv, dg), sd); c.restore(); }]);
+    if (U.S && arm30Worn2D(U.S, o)) { const Q = ARM30_2D.Q, a = dg * Math.PI / 180, nw = 0.6 + 0.4 * Math.abs(cw); if (sd > 0) { Q.aL = a; Q.nwL = nw; Q.oxL = xs - x; } else { Q.aR = -a; Q.nwR = nw; Q.oxR = xs - x; } } }); }   // v596 AW (each cap follows its own arm round the turn)
   items.sort((a, b) => a[0] - b[0]);
   for (const it of items) if (it[0] < 0) it[1]();
   // the body, then what faces front slid round it and cut to its outline

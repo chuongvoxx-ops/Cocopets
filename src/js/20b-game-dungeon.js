@@ -30,7 +30,7 @@ GAMES.dungeon = {
     let ST = party[0].ST;
     let SIZE = dunPetSize(P, formOf(P)), OY = 0.25 * SIZE;
     const PET_K = 1.15 * 0.9;   // (v376b) the pet drawn larger than its tile-based size (Giant keeps its x1.35 on top), the camera unchanged; (v379) 10% smaller again
-    const me = { x: M.start.x, y: M.start.y, r: 0.2 + 0.1 * SIZE, hp: ST.hp, mp: ST.mp, ax: 0, ay: -1, face: 1, inv: 0, hurtT: 9, dash: null, spin: null, leap: null, beam: null, dead: false, bob: 0, lvFx: 0, z: 0, vx: 0, vy: 0, dodge: null, chill: 0, push: null, tilt: 0, sq: 0, wx: M.start.x, wy: M.start.y };
+    const me = { x: M.start.x, y: M.start.y, r: 0.2 + 0.1 * SIZE, hp: ST.hp, mp: ST.mp, ax: 0, ay: -1, face: 1, inv: 0, hurtT: 9, dash: null, spin: null, leap: null, beam: null, dead: false, bob: 0, lvFx: 0, z: 0, vx: 0, vy: 0, dodge: null, chill: 0, push: null, tilt: 0, sq: 0, wx: M.start.x, wy: M.start.y, atk: ATK_POSE.rec() /* v608 AA: the normal attack's pose and face */ };
     const g = { roll: { a: 0 } /* v571 R13: the camera's roll (radians; a rift with surfaces of other orientations sets it) */, t: 0, frostbite: 0, ts: 1, hitStop: 0, slowT: 0, won: false, over: false, coins: 0, kills: 0, xp: 0, lvls: 0, combo: 0, comboT: 0, comboBest: 0, total: 0, normalT: 0.4, cdS: 0, cdS2: 0, cdS3: 0, cdU: 0, warpT: 0, stopT: 0, shieldT: 0, phoenixT: 0, flash: 0, flashC: '#FFFFFF', hurtV: 0, zoom: 1, zoomP: 1, zoomT: 0, intro: 2.4, boss: null, bossIntro: 0, lastHit: 0, ultReady: false, shownTips: {}, dodgeCd: 0, dodges: 0, perfects: 0, counterT: 0, buff: {}, guardHP: 0, guardMax: 1, dmgTaken: 0, gems: [], accs: [], gremlin: null, elapsed: 0, hpShow: 1, movedOnce: false, seenNew: {},
       taps: 0, tapBuf: 0, tapAim: null, tapFx: 0, pw: {}, pwT: 0, swordA: 0, eventT: 18 + Math.random() * 10, eventN: 0, bloodT: 0, bossWake: 0, cleared: false, stonesGot: 0, lastTapT: -9, food: {} };
     const cam = { x: me.x, y: me.y, sm: 0, st: 0 };
@@ -651,7 +651,7 @@ GAMES.dungeon = {
       cur = i; P = m.p; PI = m.kit; AB = PI.AB; KIT = PI.kit; TW = AB.twist; ST = m.ST; SSL = ['strong', 'strong2', 'strong3'].filter(k => KIT[k]); SIZE = dunPetSize(P, formOf(P)); OY = 0.25 * SIZE;
       me.hp = m.hp; me.mp = m.mp; me.r = 0.2 + 0.1 * SIZE; g.cdS = m.cd.cdS; g.cdS2 = m.cd.cdS2; g.cdS3 = m.cd.cdS3; g.cdU = m.cd.cdU; g.hpShow = me.hp / ST.hp;
       arc.sprites = m.sprites; if (api.form !== undefined) api.form = formOf(P);
-      me.inv = Math.max(me.inv, 0.7); g.swapCd = 1.1; me.spin = null; me.beam = null; g.normalT = Math.max(g.normalT, 0.25);
+      me.inv = Math.max(me.inv, 0.7); g.swapCd = 1.1; me.spin = null; me.beam = null; g.normalT = Math.max(g.normalT, 0.25); ATK_POSE.reset(me.atk);   /* (v608 AA: the next pet starts at rest) */
       const E = EL(AB.el); if (forced === true) { ring(me.x, me.y, 0.2, 2.4, 0.4, E.color, 0.3); sparks(me.x, me.y - OY, E.color, 18, 6); light(me.x, me.y, 4, 0.6); } api.sfx.chirp();   /* (v376b: a combo switch has its own leap, dive and landing) */
       banner(P.name.toUpperCase(), `${E8[m.el].name} · Level ${P.dlv || 1}`, E8[m.el].color, 1.1);
       if (RX) RX.onSwitch(m);
@@ -707,12 +707,14 @@ GAMES.dungeon = {
     function preloadJobs(c) { const jobs = [];
       // as if that pet were on the field (every value a switch sets, put back after): the pet itself and the HUD it shows
       // (its kit's buttons, badges and glows are pictures made at first sight)
-      const swap = m => { const was = { cur, P, PI, AB, KIT, TW, ST, SSL, SIZE, OY, sp: arc.sprites, r: me.r, vx: me.vx, vy: me.vy, face: me.face, castT: me.castT, castM: me.castM, castUlt: me.castUlt, hurtT: me.hurtT, bob: me.bob, inv: me.inv };
+      const swap = m => { const was = { cur, P, PI, AB, KIT, TW, ST, SSL, SIZE, OY, sp: arc.sprites, r: me.r, vx: me.vx, vy: me.vy, face: me.face, castT: me.castT, castM: me.castM, castUlt: me.castUlt, hurtT: me.hurtT, bob: me.bob, inv: me.inv, atk: Object.assign({}, me.atk) /* v608 AA */ };
         cur = party.indexOf(m); P = m.p; PI = m.kit; AB = PI.AB; KIT = PI.kit; TW = AB.twist; ST = m.ST; SSL = ['strong', 'strong2', 'strong3'].filter(k => KIT[k]); SIZE = dunPetSize(P, formOf(P)); OY = 0.25 * SIZE; arc.sprites = m.sprites; me.r = 0.2 + 0.1 * SIZE; me.inv = 0;
-        return () => { cur = was.cur; P = was.P; PI = was.PI; AB = was.AB; KIT = was.KIT; TW = was.TW; ST = was.ST; SSL = was.SSL; SIZE = was.SIZE; OY = was.OY; arc.sprites = was.sp; me.r = was.r; me.vx = was.vx; me.vy = was.vy; me.face = was.face; me.castT = was.castT; me.castM = was.castM; me.castUlt = was.castUlt; me.hurtT = was.hurtT; me.bob = was.bob; me.inv = was.inv; }; };
+        return () => { cur = was.cur; P = was.P; PI = was.PI; AB = was.AB; KIT = was.KIT; TW = was.TW; ST = was.ST; SSL = was.SSL; SIZE = was.SIZE; OY = was.OY; arc.sprites = was.sp; me.r = was.r; me.vx = was.vx; me.vy = was.vy; me.face = was.face; me.castT = was.castT; me.castM = was.castM; me.castUlt = was.castUlt; me.hurtT = was.hurtT; me.bob = was.bob; me.inv = was.inv; Object.assign(me.atk, was.atk); }; };
       for (let i = 0; i < party.length; i++) { const m = party[i]; if (!m.sprites) continue;
-        for (const [mv, flip, hurt, cast, ult] of [[0, 1, 0, 0, 0], [0, -1, 0, 0, 0], [1, 1, 0, 0, 0], [1, -1, 0, 0, 0], [0, 1, 1, 0, 0], [0, 1, 0, 0.5, 0], [0, -1, 0, 0.6, 1]]) for (const tt of [0, 0.37, 0.81])
-          jobs.push(() => { const back = swap(m), t0 = g.t; try { me.vx = mv ? 1 : 0; me.vy = 0; me.face = flip; me.hurtT = hurt ? 0.1 : 9; me.castT = cast ? cast : 0; me.castM = 1; me.castUlt = !!ult; me.bob = tt * 9; g.t = t0 + tt; c.save(); drawPet(c); c.restore(); } catch (e) {} g.t = t0; back(); });
+        for (const [mv, flip, hurt, cast, ult, atk] of [[0, 1, 0, 0, 0], [0, -1, 0, 0, 0], [1, 1, 0, 0, 0], [1, -1, 0, 0, 0], [0, 1, 1, 0, 0], [0, 1, 0, 0.5, 0], [0, -1, 0, 0.6, 1], [0, 1, 0, 0, 0, 1], [1, -1, 0, 0, 0, 1]]) for (const tt of [0, 0.37, 0.81])
+          jobs.push(() => { const back = swap(m), t0 = g.t; try { me.vx = mv ? 1 : 0; me.vy = 0; me.face = flip; me.hurtT = hurt ? 0.1 : 9; me.castT = cast ? cast : 0; me.castM = 1; me.castUlt = !!ult; me.bob = tt * 9; g.t = t0 + tt;
+            if (atk) { ATK_POSE.reset(me.atk); ATK_POSE.fire(me.atk, g.t - 0.02, 0.3, flip, tt - 0.4, null, formOf(P)); }   /* v608 AA: the attack face and its arm angles made ahead too */
+            c.save(); drawPet(c); c.restore(); } catch (e) {} g.t = t0; back(); });
         jobs.push(() => { const back = swap(m); try { c.save(); drawHUD(c); c.restore(); } catch (e) {} back(); });
         /* (v376b) its switch: leaving (the leap and its copies), arriving (the dive), and drawn as Giant */
         for (const ph of [0.03, 0.2, 0.35]) jobs.push(() => { const back = swap(m), o0 = g.swOut, s0 = me.swIn, z0 = me.z; try { g.swOut = { sprites: m.sprites, form: formOf(m.p), el: m.el, x: me.x, y: me.y, face: 1, S: SIZE, t: ph, dir: 1 }; me.swIn = { t: ph - 0.1, dur: 0.36, dir: -1, strike: true, landed: ph > 0.3 }; c.save(); drawSwap(c); c.restore(); } catch (e) {} g.swOut = o0; me.swIn = s0; me.z = z0; back(); });
@@ -831,6 +833,28 @@ GAMES.dungeon = {
        summons refuse, the dodge roll stays (its cooldown is the trial's g.dodgeK); the trial clears it on every exit, and a
        new floor starts without it */
     function lockSay() { if (g.lockSaid > g.t - 0.8) return; g.lockSaid = g.t; text(me.x, me.y - 1.2, 'Movement and dodge roll only', '#BFE6FF', 12); api.sfx.wrong(); }
+    /* v608 AA: the normal attack's pose (02h3 ATK_POSE): told of each committed normal (its live interval, the aim, the target), and
+       stepped by the drawing (petLook). The pose is the drawing's alone: the shot's place, its hitbox, damage, aim and timing are
+       untouched. Its visual muzzle: the shots of this normal are drawn leaving from the pointing paw (the mouth when the pet has no
+       arms) and slide onto their true path over their first MZT s (b.mx / b.my, drawShots only); a spark zap is drawn from it too */
+    const MZ = { x: 0, y: 0 }, MZP = { x: 0, y: 0 }, MZT = 0.12;
+    function atkStep() {
+      const S = me.atk, J = me.jump;
+      const block = !!(me.dead || me.castT > 0 || me.dodge || me.dash || me.leap || me.spin || me.cspin || me.beam || me.swIn || me.ride || me.petAlt || (J && J.kind !== 'hop') || me.hopArm || me.hopArmS || vehOn() || (AN && AN.S && AN.S.cine) || g.won || g.exitIn);
+      return ATK_POSE.step(S, g.t, me.face < 0 ? -1 : 1, me.x, me.y, block, !!reduceMotion);
+    }
+    function atkFire(A) {
+      const S = me.atk, PF = formOf(P); MZ.x = MZ.y = 0;
+      ATK_POSE.fire(S, g.t, g.normalT, A.x, A.y, A.t || null, PF);
+      try { const SP = arc.sprites, RG = SP && SP.rig; if (!SP || !(SP.bodyTop > 0)) return;
+        // the paw at the pose's full aim (the first frame shows it there: 02h3 snap), in tiles from the shot's spawn
+        const fx = me.face < 0 ? -1 : 1, lx = A.x * fx, side = Math.abs(lx) > 0.2 ? (lx >= 0 ? 1 : -1) : S.side, th = Math.max(ATK_POSE.CFG.aimMin, Math.min(ATK_POSE.CFG.aimMax, Math.atan2(A.y, Math.abs(lx) + 1e-6) * 180 / Math.PI));
+        const Q = ATK_POSE.paw(MZP, RG, PF, S.a0 - th, side), kT = 1.02 * SIZE * PET_K * (g.pw.giant ? 1.35 : 1) * (g.petK || 1) / SP.bodyTop, fl = petFloatOf(PF, SIZE * PET_K, g.t);
+        MZ.x = fx * Q.x * kT; MZ.y = 0.18 + Q.y * kT - (me.z || 0) - fl + OY;
+        if (!(Math.abs(MZ.x) < 3 && Math.abs(MZ.y) < 3)) MZ.x = MZ.y = 0;
+      } catch (e) { MZ.x = MZ.y = 0; }
+    }
+    function atkMuzzle(s0) { if (MZ.x || MZ.y) for (let i = s0; i < shots.length; i++) { const b = shots[i]; if (b.src === 'normal') { b.mx = MZ.x; b.my = MZ.y; } } MZ.x = MZ.y = 0; }
     /* one normal attack toward A, if the pet is ready for it */
     function tryFire(A) {
       if (g.trialLock) return false;   /* v391 B2: a trial that allows only movement and the dodge roll (the Belfry's Hundredfold Roll) */
@@ -841,7 +865,9 @@ GAMES.dungeon = {
       else if (melee) moveEnt(me, A.x * 0.25, A.y * 0.25, 0);
       me.face = A.x >= 0 ? 1 : -1;
       g.normalT = normalRate();
+      const s0 = shots.length; atkFire(A);   /* v608 AA: the attack pose, once per committed normal (drawing only: nothing here moves a shot, a hit or the timing) */
       const nDmg = fireNormal(A);
+      atkMuzzle(s0);
       /* (v561 WP) the weapon follows this one committed normal: its id (deduplicated there), the representative projectile's damage
          (S x (1 + A): one primary projectile, never the volley), the interval and the aim (20b5) */
       if (WEAP) { normalId++; try { WEAP.onNormal({ id: normalId, Sa: lastRepS, T: g.normalT, A, el: KIT.normal.el }); } catch (e) { try { console.warn('weapon', e); } catch (e2) {} } }
@@ -1147,8 +1173,8 @@ GAMES.dungeon = {
         case 'icicle': { const [vx, vy] = sp(a, 16); shot({ vx, vy, dmg: base * 0.95, r: 0.12, pierce: 4, chill: true, style: 'needle', el: 'frost' }); break; }
         case 'leafblade': [-0.5, 0.5].forEach(d => { const [vx, vy] = sp(a + d, 8); shot({ vx, vy, dmg: base * 0.6, r: 0.18, home: 5, spin: 1, style: 'leaf', el: 'leaf', life: 1.8 }); }); break;
         case 'sparkzap': { const pa = A.tap && !A.t && RES ? RES.aimProp(me.x, me.y - OY, a, 5.5, 0.3) : null;   /* v491 ZP: a tap on a prop (no foe under the finger) zaps the prop */
-          const t = pa ? null : A.t || nearestMon(me.x, me.y, 6, null, true); if (t) { zap(me.x, me.y - OY, t.x, t.y, E.color, 3.5); hitMon(t, base * 0.9, { el }); let from = t; const done = new Set([t]); for (let j = 0; j < 2; j++) { const t2 = nearestMon(from.x, from.y, 3.5, done); if (!t2) break; done.add(t2); zap(from.x, from.y, t2.x, t2.y, E.color, 2.5); hitMon(t2, base * 0.6, { el }); from = t2; } light(t.x, t.y, 2, 0.15); }
-          else if (RES) { const p = pa || RES.aimProp(me.x, me.y - OY, a, 5.5, 0.4); if (p) { zap(me.x, me.y - OY, p.x, p.y - 0.5, E.color, 3.5); RES.hitProp(p, el, 1); light(p.x, p.y, 2, 0.15); } }   /* v491 ZP: no foe in reach: the spark arcs to a prop it is aimed at (props break to every normal attack) */
+          const t = pa ? null : A.t || nearestMon(me.x, me.y, 6, null, true); if (t) { zap(me.x + MZ.x, me.y - OY + MZ.y, t.x, t.y, E.color, 3.5); hitMon(t, base * 0.9, { el }); let from = t; const done = new Set([t]); for (let j = 0; j < 2; j++) { const t2 = nearestMon(from.x, from.y, 3.5, done); if (!t2) break; done.add(t2); zap(from.x, from.y, t2.x, t2.y, E.color, 2.5); hitMon(t2, base * 0.6, { el }); from = t2; } light(t.x, t.y, 2, 0.15); }
+          else if (RES) { const p = pa || RES.aimProp(me.x, me.y - OY, a, 5.5, 0.4); if (p) { zap(me.x + MZ.x, me.y - OY + MZ.y, p.x, p.y - 0.5, E.color, 3.5); RES.hitProp(p, el, 1); light(p.x, p.y, 2, 0.15); } }   /* v491 ZP: no foe in reach: the spark arcs to a prop it is aimed at (props break to every normal attack) */
           break; }
         case 'bubblebomb': { const [vx, vy] = sp(a, 8); shot({ vx, vy, dmg: base * 0.9, r: 0.24, bounce: 2, aoe: 1.2, style: 'bubble', el: 'bubble', life: 2 }); break; }
         case 'shadowclaw': { const reach = 2.3 * (0.9 + 0.1 * SIZE); for (const m of mons) { if (m.dead) continue; const dx = m.x - me.x, dy = m.y - me.y, d = hyp(dx, dy); if (d < reach + m.r) { let da = Math.atan2(dy, dx) - a; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; if (Math.abs(da) < 1.05) hitMon(m, base * 1.25, { el }); } } hitPots(me.x + Math.cos(a) * 1.2, me.y + Math.sin(a) * 1.2, 1); if (RES) RES.arcHit(me.x, me.y, reach, a, 1.05, el, 1); /* v491 ZP: the swing breaks props too */ part({ kind: 'slash', x: me.x, y: me.y - 0.2, a, r: reach, life: 0.18, max: 0.18, color: E.color, vx: 0, vy: 0, flip: (g.t * 3 | 0) % 2 }); api.sfx.whoosh(); break; }
@@ -2600,8 +2626,9 @@ GAMES.dungeon = {
       if ((me.ride || me.jump) && typeof PET_HANG !== 'undefined') { const L = petLook0(moving, PF, fl), T = Tz(); PET_HANG.zip(L.pose, me, T, T * 1.02 * SIZE * PET_K * (g.pw.giant ? 1.35 : 1) * (g.petK || 1), me.dead ? 0 : petFloatOf(PF, T * SIZE * PET_K, g.t)); return L; }   /* v492 PH: hanging from a zip line's grip, arms up (02h2) */
       return petLook0(moving, PF, fl); }
     function petLook0(moving, PF, fl) {   /* v492 PH (split out of petLook) */
-      return { face: me.dead ? 'hurt' : me.hurtT < 0.4 ? 'hurt' : (g.won || me.lvFx > 0 || g.counterT > 0) ? 'happy' : 'normal',
-        pose: { walk: me.bob, moving, t: g.t, cast: me.castT > 0 ? 1 - me.castT / (me.castM || 1) : 0, ult: !!me.castUlt, wingPh: me.wph || 0, wingAmp: moving ? 14 : fl ? 11 : 8, hopArm: me.hopArm || 0, hopFoot: me.hopFoot || 0, hopArmS: me.hopArmS || null, yaw: me.yaw || 0 } };   /* (hopArmS: each arm's own swing [rig arm 1, arm 2], Earth's Rocky, 20k2k) */   /* (hopArm / hopFoot: Earth's Shockwave Trampoline, 20k2b; yaw: a turn about the pet's upright axis drawn in 3D by drawPetRig, Earth's Geode Arsenal 20k2d) */
+      const AQ = atkStep();   // v608 AA (hurt and happy faces over the attack face; the attack face over the plain one)
+      return { face: me.dead ? 'hurt' : me.hurtT < 0.4 ? 'hurt' : (g.won || me.lvFx > 0 || g.counterT > 0) ? 'happy' : AQ.face ? 'attack' : 'normal',
+        pose: { walk: me.bob, moving, t: g.t, cast: me.castT > 0 ? 1 - me.castT / (me.castM || 1) : 0, ult: !!me.castUlt, wingPh: me.wph || 0, wingAmp: (moving ? 14 : fl ? 11 : 8) + AQ.wingAmp, wingFl: AQ.wingFl, atkW: AQ.wPose, atkL: AQ.armL, atkR: AQ.armR, faceWarm: 'attack', hopArm: me.hopArm || 0, hopFoot: me.hopFoot || 0, hopArmS: me.hopArmS || null, yaw: me.yaw || 0 } };   /* (hopArmS: each arm's own swing [rig arm 1, arm 2], Earth's Rocky, 20k2k) */   /* (hopArm / hopFoot: Earth's Shockwave Trampoline, 20k2b; yaw: a turn about the pet's upright axis drawn in 3D by drawPetRig, Earth's Geode Arsenal 20k2d) */
     }
     /* (v388 E) the pet walking into an exit: drawn into a small picture of its own, darkened toward a silhouette (feet first)
        and erased from the feet up along a soft edge, then laid down; a soft dark pool in the door's mouth over it. Nothing is
@@ -2646,6 +2673,7 @@ GAMES.dungeon = {
       if (me.jump && me.jump.kind === 'dfin' && me.jump.t < me.jump.up + me.jump.hang) rot = Math.min(1, me.jump.t / (me.jump.up + me.jump.hang)) * 6.283 * -me.jump.dir;   /* (the final smash's somersault) */
       if (me.dead) rot = g.t * 4;
       const moving = (me.vx || me.vy) && !me.dead, L2 = petLook();
+      if (!me.dodge && !me.cspin && !me.dead && !(me.jump && me.jump.kind === 'dfin')) rot += me.atk.lean;   // v608 AA (leaning into a normal attack, kicking back on release)
       // (a six-star's aurora fades away quickly as it dodges, and back in once it has: it would spin with the roll)
       { const want = me.dodge || me.dead ? 0 : 1, dA = clamp(g.t - (me.aurT == null ? g.t : me.aurT), 0, 0.1); me.aurT = g.t; me.aurK = me.aurK == null ? want : me.aurK + (want - me.aurK) * (1 - Math.exp(-dA * (want < me.aurK ? 30 : 4))); }
       if (me.jump && z > 1) { const k = Math.max(0, 1 - me.jump.z / 2.6), w = h * (0.62 + 0.3 * k), a0 = c.globalAlpha; c.globalAlpha = a0 * 0.5 * (0.45 + 0.55 * k); blitSized(c, glowSprite('#05030C'), X - w, Y0 + T * 0.18 - w * 0.26, w * 2, w * 0.52); c.globalAlpha = a0; }
@@ -2729,7 +2757,8 @@ GAMES.dungeon = {
     function drawShots(c) {
       const T = Tz();
       for (const b of shots) {
-        const E = EL(b.el), col = E.rainbow || b.style === 'laser' ? `hsl(${(b.t * 600 + b.x * 40) % 360},95%,65%)` : E.color, X = sx(b.x), Y = sy(b.y), r = Math.max(3, b.r * T), a = Math.atan2(b.vy, b.vx);
+        const mq = b.mx !== undefined && b.t < MZT ? (1 - b.t / MZT) * (1 - b.t / MZT) : 0;   // v608 AA (drawn leaving from the paw, sliding onto its path)
+        const E = EL(b.el), col = E.rainbow || b.style === 'laser' ? `hsl(${(b.t * 600 + b.x * 40) % 360},95%,65%)` : E.color, X = sx(b.x + (mq ? b.mx * mq : 0)), Y = sy(b.y + (mq ? b.my * mq : 0)), r = Math.max(3, b.r * T), a = Math.atan2(b.vy, b.vx);
         if (DQ && b.src !== 'normal') { const hc = E.rainbow || b.style === 'laser' ? hueHex(b.t * 600 + b.x * 40) : hx6(E.color), spd = hyp(b.vx, b.vy) || 1, ux = b.vx / spd, uy = b.vy / spd, fire = b.el === 'fire', sd = (b.sd = b.sd || Math.random() * 50);
           if (b.style === 'lance5' || b.style === 'spear') { const L = r * (b.style === 'lance5' ? 7 : 5);   /* (v360) the lance keeps its shape: a gentle feathered aura along the shaft and a long soft wake behind it, nothing over the blade */
             dqChain(X - ux * L * 2.2, Y - uy * L * 2.2, X - ux * r * 0.2, Y - uy * r * 0.2, r * 0.55, hc, 0.4, 0.42, sd, 8, false); DQ.glow(X - ux * L * 0.4, Y - uy * L * 0.4, L * 0.75, hc, 0.16); }

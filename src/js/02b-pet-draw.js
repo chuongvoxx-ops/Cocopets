@@ -433,9 +433,11 @@ function mouthNormal(f, g) {
 function mouthOther(kind, g, beak) {
   const k = g.k, m = g.my, w = STRw(2.6 * clamp(k, 0.85, 1.2));
   const P = (x, y) => pt(x * k, m + y * k);
-  if (beak) return kind === 'open' || kind === 'o' ? `<path ${INK} d="M${P(-5, 2)}Q${P(0, 12)} ${P(5, 2)}Z"/>` : '';
+  if (beak) return kind === 'open' || kind === 'o' || kind === 'shout' ? `<path ${INK} d="M${P(-5, 2)}Q${P(0, 12)} ${P(5, 2)}Z"/>` : '';
   switch (kind) {
     case 'open': return `<path ${INK} d="M${P(-8, 0)}Q${P(0, 0)} ${P(8, 0)}Q${P(7, 12)} ${P(0, 12)}Q${P(-7, 12)} ${P(-8, 0)}Z"/><path fill="#FF8FA3" d="M${P(-4.5, 8.5)}Q${P(0, 4.5)} ${P(4.5, 8.5)}Q${P(3, 11)} ${P(0, 11)}Q${P(-3, 11)} ${P(-4.5, 8.5)}Z"/>`;
+    // v608 AA: the attack face's shout ("AH!"): wide and open, its top nearly straight, a little fang, the tongue at the bottom
+    case 'shout': return `<path ${INK} d="M${P(-8.5, 0.6)}Q${P(0, -1.6)} ${P(8.5, 0.6)}Q${P(7, 11.5)} ${P(0, 12)}Q${P(-7, 11.5)} ${P(-8.5, 0.6)}Z"/><path fill="#FFFFFF" d="M${P(-5.6, -0.1)}L${P(-4, 3.4)}L${P(-2.4, -0.4)}Z"/><path fill="#FF8FA3" d="M${P(-4.8, 9)}Q${P(0, 5.2)} ${P(4.8, 9)}Q${P(3.2, 11.2)} ${P(0, 11.3)}Q${P(-3.2, 11.2)} ${P(-4.8, 9)}Z"/>`;
     case 'chew': return `<path ${w} d="M${P(-6, 1)}Q${P(0, 5)} ${P(6, 1)}"/>`;
     case 'o': return `<ellipse ${INK} cx="0" cy="${r1(m + 2 * k)}" rx="${r1(3.4 * k)}" ry="${r1(4 * k)}"/>`;
     case 'flat': return `<path ${w} d="M${P(-5, 2)}H${r1(5 * k)}"/>`;
@@ -478,6 +480,25 @@ function cheeksSVG(f, g, stat) {
   }
   return '';
 }
+/* v608 AA: the attack face's eyes (the user: "their expression change, like in the concept arts"): the pet's own eyes (any
+   kind, the hq ones too) under an angry lid: each eye clipped below a line that runs from just over its outer top down
+   across its inner top (toward the face's middle; a lone middle eye gets a V), with the lid itself drawn along that line.
+   No brows (the user, v477c: Cocopets have none): the lid sits on the eye. inner: the eyes' markup; id: the clip's id */
+let ANGRY_N = 0;
+function angryEyes(g, inner, id) {
+  const E = g.eyes, k = g.k; let clip = '', lid = '';
+  E.forEach(([x, y, r], i) => {
+    let gap = 1e9; E.forEach(([x2], j) => { if (j !== i && Math.abs(x2 - x) > 0.5) gap = Math.min(gap, Math.abs(x2 - x)); });
+    const s = x < -0.5 ? 1 : x > 0.5 ? -1 : 0, R = Math.max(r * 1.1, Math.min(r * 2.2, gap / 2)), yb = y + r * 3, lw = Math.max(2.4, r * 0.36);
+    if (s) { const ly = px => y - r * 1.08 + 0.43 * s * (px - x + s * r);
+      clip += `<path d="M${pt(x - s * R, yb)}L${pt(x + s * R, yb)}L${pt(x + s * R, ly(x + s * R))}L${pt(x - s * R, ly(x - s * R))}Z"/>`;
+      lid += `<path ${STRw(lw)} d="M${pt(x - s * r * 1.18, ly(x - s * r * 1.18))}L${pt(x + s * r * 1.06, ly(x + s * r * 1.06))}"/>`; }
+    else { const mid = y - r * 0.42, ly = px => mid - 0.66 * Math.abs(px - x);
+      clip += `<path d="M${pt(x - R, yb)}L${pt(x + R, yb)}L${pt(x + R, ly(x + R))}L${pt(x, mid)}L${pt(x - R, ly(x - R))}Z"/>`;
+      lid += `<path ${STRw(lw)} d="M${pt(x - r * 1.12, ly(x - r * 1.12))}L${pt(x, mid)}L${pt(x + r * 1.12, ly(x + r * 1.12))}"/>`; }
+  });
+  return `<g data-eye="angry"><clipPath id="${id}">${clip}</clipPath><g clip-path="url(#${id})">${inner}</g>${lid}</g>`;
+}
 function faceSVG(f, g, o) {
   const stat = !!o.static, eyesSel = o.eyes || 'normal', mouthSel = o.mouth || 'smile', browSel = o.brows || 'none';
   const k = g.k, pal = f.pal, beak = f.mouth === 'beak';
@@ -487,13 +508,16 @@ function faceSVG(f, g, o) {
   s += noseSVG(f, g);
   const ok = (sel, v) => !stat || sel === v;
   let blink = '';
-  if (ok(eyesSel, 'normal')) blink += `<g data-eye="normal">${g.eyes.map((e, i) => (o.hq && o.hqId && hqEye(f.eyes.t, e[0], e[1], e[2], f, i, o.hqId)) || eyeNormal(f.eyes.t, e[0], e[1], e[2], f, i, o.irisG)).join('')}${o.hq && o.hqId ? hqGloss(f, g, o.hqId) : ''}</g>`;   // v477 PP (hqGloss)
+  const eyesN = () => `${g.eyes.map((e, i) => (o.hq && o.hqId && hqEye(f.eyes.t, e[0], e[1], e[2], f, i, o.hqId)) || eyeNormal(f.eyes.t, e[0], e[1], e[2], f, i, o.irisG)).join('')}${o.hq && o.hqId ? hqGloss(f, g, o.hqId) : ''}`;
+  if (ok(eyesSel, 'normal')) blink += `<g data-eye="normal">${eyesN()}</g>`;   // v477 PP (hqGloss)
+  if (stat && eyesSel === 'angry') blink += angryEyes(g, eyesN(), (o.irisG || 'pf' + (++ANGRY_N)) + 'fc');   // v608 AA: the attack face's eyes (the pet's own eyes under an angry lid)
   ['wide', 'half'].forEach(kd => { if (ok(eyesSel, kd)) blink += `<g data-eye="${kd}">${g.eyes.map(e => eyeOther[kd](e[0], e[1], e[2])).join('')}</g>`; });
   s += `<g class="p-blink" data-ey="${r1(g.ey)}">${blink}</g>`;
   ['happy', 'closed', 'dizzy'].forEach(kd => { if (ok(eyesSel, kd)) s += `<g data-eye="${kd}">${g.eyes.map(e => eyeOther[kd](e[0], e[1], e[2])).join('')}</g>`; });
   ['sad', 'angry'].forEach(kd => { if (ok(browSel, kd)) s += `<g data-brow="${kd}"></g>`; });   // v477c: Cocopets have no eyebrows (the user); the empty groups keep the expression switching intact
   if (ok(mouthSel, 'smile')) s += `<g data-mouth="smile">${mouthNormal(f, g)}</g>`;
   ['open', 'chew', 'o', 'flat', 'frown', 'pout'].forEach(kd => { if (ok(mouthSel, kd)) s += `<g data-mouth="${kd}">${mouthOther(kd, g, beak)}</g>`; });
+  if (stat && mouthSel === 'shout') s += `<g data-mouth="shout">${mouthOther('shout', g, beak)}</g>`;   // v608 AA (only in a picture made for it: the room's live face never switches to it)
   if (beak) s += beakSVG(g);
   return `<g class="p-face">${s}</g>`;
 }
