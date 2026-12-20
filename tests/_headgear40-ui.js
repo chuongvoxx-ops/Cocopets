@@ -12,7 +12,8 @@ const L = require('./_headgear40-lib.js'), fs = require('fs');
   const { browser, page, errors } = await L.launch({ viewport: { width: 390, height: 844 }, dpr: 2 });
   const fails = [], check = (ok, what, extra) => { console.log((ok ? 'ok   ' : 'FAIL ') + what + (extra !== undefined ? ' ' + JSON.stringify(extra).slice(0, 400) : '')); if (!ok) fails.push(what); };
   fs.mkdirSync(`${L.ROOT}/shots`, { recursive: true }); const shot = n => page.screenshot({ path: `${L.ROOT}/shots/hg40-ui-${n}.png` });
-  const reqs = []; page.on('request', r => { const u = r.url(); if (/headgear\/hg-/.test(u)) reqs.push(u.replace(/^.*\//, '')); });
+  // (the textures loaded: requests that finished; the first candidate folder, headgear/ beside a website's page, does not exist in a test build)
+  const reqs = []; page.on('requestfinished', r => { const u = r.url(); if (/headgear\/hg-/.test(u)) reqs.push(u.replace(/^.*\//, '')); });
   const seeds = await page.evaluate(L.PETS_FN);
   await page.evaluate(`${L.HOUSE_FN}(${JSON.stringify(seeds)})`);
   const r0 = await page.evaluate(async () => { const P = window.__pp, st = P.st, A = P.acc, H = self.HEADGEAR;
@@ -85,7 +86,7 @@ const L = require('./_headgear40-lib.js'), fs = require('fs');
   await shot('narrow');
   check(nar.sw <= nar.w + 1, 'nothing runs off a 320 px screen', nar);
   const uniq = [...new Set(reqs.map(u => u.replace(/\?.*$/, '')))];
-  check(uniq.length === 8 && uniq.every(u => /\.webp$/.test(u)) && reqs.every(u => /\?v=603/.test(u)), 'the family textures: WebP with ?v=603, fetched when needed (the tab and the bag showed all eight)', [reqs.length, uniq]);
+  check(uniq.length === 8 && uniq.every(u => /\.webp$/.test(u)) && reqs.every(u => /\?v=603/.test(u)) && reqs.length <= 8 + 2, 'the family textures: WebP with ?v=603, each fetched once a page load when needed (the worn one at each reload; all eight once the tab showed them)', [reqs.length, uniq]);
   check(!errors.length, 'no page errors', errors.slice(0, 3));
   await browser.close();
   console.log(fails.length ? `FAIL headgear40-ui (${fails.length})` : 'PASS headgear40-ui');
