@@ -136,7 +136,7 @@ function cleanAccs(list) {
     return { u: a.u, t: a.t, r: Math.round(numOr(a.r, 0, 0, ACC_R.length - 1)), s, f: Math.floor(numOr(a.f, 1, 1, 999)), nm: Math.floor(numOr(a.nm, 0, 0, 1e7)), nw: a.nw ? 1 : 0, ...(ACC_SPECIAL[a.sp] && a.t === ACC_SPECIAL[a.sp].t ? { sp: a.sp } : {}), ...(a.fg ? { fg: 1 } : {}), ...(a.t === 'necklace' && typeof HG_BY_ID !== 'undefined' && HG_BY_ID[a.hg] ? { hg: a.hg } : {}) };   // (v480 SY: fg, forged at the Armoury)   // (v593 HG: hg, a headgear's design, 03b3)
   });
 }
-function cleanAccSlots(o) { const out = { ring: null, bracelet: null, necklace: null }; if (o && typeof o === 'object') { ACC_TYPES.forEach(t => { if (typeof o[t] === 'string' && /^a[a-z0-9]{4,12}$/.test(o[t])) out[t] = o[t]; }); if (typeof o.armour === 'string' && /^m[a-z0-9]{4,12}$/.test(o.armour)) out.armour = o.armour; } return out; }   // (v591 AR: armour, an id into st.arms, 03b2)
+function cleanAccSlots(o) { const out = { ring: null, bracelet: null, necklace: null }; if (o && typeof o === 'object') { ACC_TYPES.forEach(t => { if (typeof o[t] === 'string' && /^a[a-z0-9]{4,12}$/.test(o[t])) out[t] = o[t]; }); if (typeof o.armour === 'string' && /^[am][a-z0-9]{4,12}$/.test(o.armour)) out.armour = o.armour; } return out; }   // (v591 AR: armour, an id into st.arms, 03b2)
 /* after loading: a pet only wears pieces the house owns, of the right kind, and no piece is worn twice */
 function linkAccs(s) {
   const used = new Set(), byU = new Map((s.accs || []).map(a => [a.u, a]));
@@ -153,6 +153,8 @@ function accBank(list) {
   if (!Array.isArray(st.arms)) st.arms = [];
   (list || []).forEach(a => { if (!a) return;
     // v596 AW: an armour piece into the armour bag (st.arms, ARM_BAG); past its size salvaged as any piece of its rank
+    // (v596 AW: a rift seal's special ring is granted as its Armour piece, kept whole: wearable in the Armour slot)
+    if (a.t === 'ring' && armDropsOn() && typeof armIsSp === 'function' && armIsSp(a)) { if (!st.arms.some(x => x.u === a.u)) { st.arms.push(armFromSpecialRing(a)); if (typeof armTouch === 'function') armTouch(); } kept.push(a); return; }
     if (a.t === 'armour') { if (ARM_BY_ID[a.d] && st.arms.length < ARM_BAG && !st.arms.some(x => x.u === a.u)) { st.arms.push({ u: a.u, d: a.d, r: a.r, q: a.q, f: a.f || 1, nw: 1, ...(a.fg ? { fg: 1 } : {}) }); kept.push(a); if (typeof armTouch === 'function') armTouch(); } else { scrapped.push(a); coins += ACC_R[a.r].scrap; scrap += accScrapOf(a); } return; }
     if (st.accs.length < ACC_BAG) { st.accs.push(a); kept.push(a); } else { scrapped.push(a); coins += ACC_R[a.r].scrap; scrap += accScrapOf(a); } });
   if (coins) st.coins += coins;

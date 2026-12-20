@@ -22,7 +22,8 @@ const CATH_FINALE = (() => {
   /* ======================= the Unborn Halo ======================= */
   if (typeof ACC_SPECIAL !== 'undefined') ACC_SPECIAL.halo = { t: 'ring', name: 'Unborn Halo', what: 'A small broken ring of ivory porcelain that floats behind its wearer, three slow golden motes circling it: the Passage Sigil of the Cathedral of Uncreation. An ornament only; Fewer effects stills its drift.' };
   let wU = null, wR = false, wT = 0;
-  function wears(p) { const u = p && p.acc && p.acc.ring; if (!u || typeof st === 'undefined' || !st) return false; const now = Date.now(); if (u === wU && now - wT < 1500) return wR; wU = u; wT = now; const a = (st.accs || []).find(x => x.u === u); wR = !!(a && a.sp === 'halo'); return wR; }
+  // (v596 AW: the Halo is an Armour-slot piece now (03b2: a seal's ring kept whole in st.arms); a ring slot link of an older save still counts)
+  function wears(p) { const u = p && p.acc && (p.acc.armour || p.acc.ring); if (!u || typeof st === 'undefined' || !st) return false; const now = Date.now(); if (u === wU && now - wT < 1500) return wR; wU = u; wT = now; const a = (st.arms || []).find(x => x.u === u) || (st.accs || []).find(x => x.u === u); wR = !!(a && a.sp === 'halo'); return wR; }
   /* the ring on a canvas, centred at (0, 0): rx across, broken (a gap, a loose shard in it), kintsugi seams, three motes.
      a0 turns the gap, am the motes; k the motes' brightness */
   function ring(c, rx, ry, a0, am, lw) { const g0 = a0 + 0.36, g1 = a0 + TAU - 0.36, arc = () => { c.beginPath(); c.ellipse(0, 0, rx, ry, 0, g0, g1); };

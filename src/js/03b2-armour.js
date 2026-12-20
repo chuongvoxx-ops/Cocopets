@@ -55,14 +55,29 @@ function armStatsFor(id, r, q) {
   if (D.pref === 'maxHp') return { hp: r3(roll('hp')) };
   return { def: r3(roll('def') * 0.5), hp: r3(roll('hp') * 0.5) };
 }
-const armStats = a => a ? armStatsFor(a.d, a.r, a.q) : {};
+/* v596 AW: a special ring a rift's seal gives (Orbital Ring, Unborn Halo: ACC_SPECIAL, t 'ring') is an Armour-slot piece now,
+   as the v593 Headgear move did for the seals' Necklaces: kept whole (its id, owner, rank, floor, every roll in s, its name seed,
+   forged mark and special), worn as a wrap of its rank (d: armSpecialDesign, a stable pick from its id among that rank's
+   Defence designs, its main bonus being defence), its bonus its own rolls (not a role's roll), its name and icon its own */
+const armIsSp = a => !!(a && a.sp && a.s && typeof ACC_SPECIAL !== 'undefined' && ACC_SPECIAL[a.sp] && ACC_SPECIAL[a.sp].t === 'ring');
+function armSpecialDesign(r, u, s) {
+  const rr = clamp(Math.round(+r || 0), 0, ACC_R.length - 1), role = s && !(s.def > 0) && s.hp > 0 ? 'maxHp' : 'defence';
+  const L = ARM30_RANK[rr].filter(id => ARM_BY_ID[id].role === role), M = L.length ? L : ARM30_RANK[rr]; return M[arm30Hash(u) % M.length];
+}
+/* a special ring (the accessory item) as its Armour piece: the same object's fields, kept; t dropped (st.arms holds no t) */
+function armFromSpecialRing(a) {
+  const o = { u: a.u, d: armSpecialDesign(a.r, a.u, a.s), r: a.r, q: 0.5, f: a.f || 1, sp: a.sp, s: Object.assign({}, a.s), nm: a.nm || 0 };
+  if (a.fg) o.fg = 1; if (a.nw) o.nw = 1; return o;
+}
+const armStats = a => !a ? {} : armIsSp(a) ? Object.assign({}, a.s) : armStatsFor(a.d, a.r, a.q);
 function armLines(a) {
+  if (armIsSp(a)) return accLines({ t: 'ring', s: a.s });   // (a seal's ring: its own rolls, its main defence first)
   const s = armStats(a), out = [];
   if (s.def) out.push(`−${accPct(s.def)} damage taken`);
   if (s.hp) out.push(`+${accPct(s.hp)} HP`);
   return out;
 }
-const armName = a => (ARM_BY_ID[a && a.d] || {}).name || 'Armour';
+const armName = a => armIsSp(a) ? ACC_SPECIAL[a.sp].name : (ARM_BY_ID[a && a.d] || {}).name || 'Armour';   // (v596 AW: a seal's ring keeps its name)
 /* the pieces in the house, and who wears which */
 function armItemOf(p) {
   if (!p || !p.acc || !p.acc.armour || typeof st === 'undefined' || !st || !armOn(st) || !Array.isArray(st.arms)) return null;
@@ -72,8 +87,12 @@ function armWearer(u) { if (typeof st === 'undefined' || !st) return null; retur
 /* ---- the save ---- */
 function cleanArms(list) {
   const seen = new Set();
-  return (Array.isArray(list) ? list : []).filter(a => a && typeof a === 'object' && typeof a.u === 'string' && /^m[a-z0-9]{4,12}$/.test(a.u) && ARM_BY_ID[a.d] && !seen.has(a.u) && seen.add(a.u)).slice(0, ARM_BAG)
-    .map(a => ({ u: a.u, d: a.d, r: Math.round(numOr(a.r, ARM_SAMPLE_R, 0, ACC_R.length - 1)), q: r3(numOr(a.q, ARM_SAMPLE_Q, 0, 1)), f: Math.floor(numOr(a.f, 1, 1, 999)), ...(a.dev ? { dev: 1 } : {}), ...(a.nw ? { nw: 1 } : {}), ...(typeof a.src === 'string' && /^a[a-z0-9]{4,12}$/.test(a.src) ? { src: a.src } : {}) }));   // (v596 AW: nw, new; src, the ring it was given for)
+  // (v596 AW: a seal's ring keeps its accessory id ('a...'), its rolls, name seed, forged mark and special; never cut by the bag's size)
+  let n = 0;
+  return (Array.isArray(list) ? list : []).filter(a => a && typeof a === 'object' && typeof a.u === 'string' && (/^m[a-z0-9]{4,12}$/.test(a.u) || (/^a[a-z0-9]{4,12}$/.test(a.u) && armIsSp(a))) && ARM_BY_ID[a.d] && !seen.has(a.u) && seen.add(a.u) && (armIsSp(a) || n++ < ARM_BAG))
+    .map(a => { const o = { u: a.u, d: a.d, r: Math.round(numOr(a.r, ARM_SAMPLE_R, 0, ACC_R.length - 1)), q: r3(numOr(a.q, ARM_SAMPLE_Q, 0, 1)), f: Math.floor(numOr(a.f, 1, 1, 999)), ...(a.dev ? { dev: 1 } : {}), ...(a.nw ? { nw: 1 } : {}), ...(typeof a.src === 'string' && /^a[a-z0-9]{4,12}$/.test(a.src) ? { src: a.src } : {}) };   // (v596 AW: nw, new; src, the ring it was given for)
+      if (armIsSp(a)) { const s = {}; ACC_KEYS.forEach(k => { const v = numOr(a.s[k], 0, 0, 5); if (v) s[k] = r3(v); }); o.sp = a.sp; o.s = s; o.nm = Math.floor(numOr(a.nm, 0, 0, 1e7)); if (a.fg) o.fg = 1; }
+      return o; });
 }
 /* after loading (sanitize, after linkAccs): a pet wears only a piece the house owns, one pet a piece; off, no armour */
 function linkArms(s) {
@@ -90,13 +109,21 @@ function linkArms(s) {
    given twice), and it remembers the ring (src). Not given if the pet already wears armour or the armour bag is full (the
    ring is still unlinked and kept). Nothing else is touched or given. Safe to run again: a migrated save is left as it is,
    apart from any ring link that slipped back in (an older build's save), which is unlinked again (no second wrap).
-   Returns { freed: the rings unlinked, given: the wraps given } */
+   Returns { freed: the rings unlinked, given: the wraps given, special: the seals' rings made Armour pieces } */
 function migrateArmour(o) {
   const out = { freed: [], given: [] };
   if (!o || typeof o !== 'object') return out;
-  const was = numOr(o.armV, 0, 0, 99), pets = [o].concat(Array.isArray(o.others) ? o.others : []), accs = Array.isArray(o.accs) ? o.accs : [];
+  const was = numOr(o.armV, 0, 0, 99), pets = [o].concat(Array.isArray(o.others) ? o.others : []);
   if (!Array.isArray(o.arms)) o.arms = [];
-  const byU = new Map(accs.filter(a => a && a.t === 'ring').map(a => [a.u, a])), used = new Set();
+  // (a seal's special ring becomes its Armour piece in place: out of the accessory bag into the armour bag, the same id; a pet
+  // wearing it wears it on in the Armour slot (unless that slot is taken), and so is given no wrap for it. Every save, every time:
+  // none is left after the first)
+  out.special = [];
+  if (Array.isArray(o.accs)) { const sp = o.accs.filter(a => a && a.t === 'ring' && armIsSp(a));
+    sp.forEach(a => { if (!o.arms.some(m => m.u === a.u)) { o.arms.push(armFromSpecialRing(a)); out.special.push(a.u); }
+      pets.forEach(p => { if (p && p.acc && typeof p.acc === 'object' && p.acc.ring === a.u) { p.acc.ring = null; if (!p.acc.armour) p.acc.armour = a.u; } }); });
+    if (sp.length) { const gone = new Set(sp.map(a => a.u)); o.accs = o.accs.filter(a => !(a && gone.has(a.u))); } }
+  const byU = new Map((o.accs || []).filter(a => a && a.t === 'ring').map(a => [a.u, a])), used = new Set();
   pets.forEach(p => { if (!p || !p.acc || typeof p.acc !== 'object' || !p.acc.ring) return; const u = p.acc.ring, ring = byU.get(u); p.acc.ring = null; out.freed.push(u);
     if (was >= 2 || !ring || used.has(u)) return; used.add(u);
     if (p.acc.armour || o.arms.length >= ARM_BAG || typeof ARM30_RANK === 'undefined') return;

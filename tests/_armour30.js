@@ -55,6 +55,24 @@ const L = require('./_armour30-lib.js');
     const mf = P.sanitize(full); out.moveFull = { arms: mf.arms.length, rings: [mf.acc.ring, mf.others[0].acc.ring], worn: [mf.acc.armour, mf.others[0].acc.armour], accs: mf.accs.length };
     // a v591 test profile (armV 1: its rings were unlinked when the test went on): nothing given
     const t1 = JSON.parse(rawJ); t1.armV = 1; t1.acc.ring = null; t1.others[0].acc.ring = null; const mt = P.sanitize(t1); out.moveTest = { armV: mt.armV, arms: mt.arms.length };
+    // 5b. a rift seal's special ring (Orbital Ring, Unborn Halo) is an Armour piece now, kept whole: an old save wearing one keeps it worn
+    P.quickStart('Seal'); st = P.st; st.lv10Eggs = 1;
+    for (let i = 0; i < 2; i++) { const g = P.makeGenome(P.mulberry32(i * 37 + 5)), f = P.newPetFields('Sp' + i, g); f.dlv = 25; st.others.push(f); }
+    const orb = Object.assign(A.rollAccessory(40, { t: 'ring', r: 4 }), { sp: 'orbit' }), halo = Object.assign(A.rollAccessory(60, { t: 'ring', r: 5 }), { sp: 'halo', fg: 1 }), plain = A.rollAccessory(30, { t: 'ring', r: 2 });
+    const rawS = P.serialize(); rawS.armV = 0; delete rawS.arms; rawS.accs = [orb, halo, plain].map(a => JSON.parse(JSON.stringify(a))); rawS.acc.ring = orb.u; rawS.others[0].acc.ring = halo.u; rawS.others[1].acc.ring = plain.u;
+    const sj = JSON.stringify(rawS), z1 = P.sanitize(JSON.parse(sj)), z2 = P.sanitize(JSON.parse(JSON.stringify(z1)));
+    const io = z1.arms.find(a => a.u === orb.u), ih = z1.arms.find(a => a.u === halo.u);
+    out.seal = { orbWorn: z1.acc.armour === orb.u, haloWorn: z1.others[0].acc.armour === halo.u, plainWrap: !!z1.others[1].acc.armour && z1.others[1].acc.armour !== plain.u, plainKept: z1.accs.some(a => a.u === plain.u),
+      inAccs: z1.accs.some(a => a.u === orb.u || a.u === halo.u), arms: z1.arms.length, orb: io && [io.sp, canon(io.s) === canon(orb.s), io.nm === orb.nm, io.r, io.f, AR.BY_ID[io.d].role, AR.BY_ID[io.d].r], halo: ih && [ih.sp, canon(ih.s) === canon(halo.s), ih.fg === 1, AR.BY_ID[ih.d].r],
+      again: canon({ a: z2.arms, w: [z2.acc.armour, ...z2.others.map(p => p.acc.armour)], c: z2.accs }) === canon({ a: z1.arms, w: [z1.acc.armour, ...z1.others.map(p => p.acc.armour)], c: z1.accs }) };
+    // live: load it, its own bonus (every roll) counted once, its name, its effect's lookup (the Halo) through the Armour slot
+    P.st.others = []; Object.assign(P.st, z1); st = P.st;
+    const it = AR.itemOf(st), withO = P.dun.petCombat(st); AR.takeOff(st); const without = P.dun.petCombat(st); AR.equip(st, orb.u);
+    out.sealLive = { name: AR.lines(it)[0], nm: (self.ARMOUR.itemOf(st) ? (window.__pp.acc.accName ? 1 : 1) : 0), title: (it && it.sp) === 'orbit' ? 'Orbital Ring' : '', named: AR.ITEMS && (self.ARMOUR.itemOf(st) || {}).sp, def: Math.round(((withO.acc.def || 0) - (without.acc.def || 0)) * 1000) / 1000, want: orb.s.def, crit: Math.round(((withO.acc.crit || 0) - (without.acc.crit || 0)) * 1000) / 1000, wantCrit: orb.s.crit || 0, shown: (AR.ofForm(P.formOf(st)) || {}).id === it.d, haloOn: (AR.itemOf(st.others[0]) || {}).sp };
+    // a new seal grant: banked as its Armour piece, wearable, kept whole
+    const g1 = Object.assign(A.rollAccessory(50, { t: 'ring', r: 4 }), { sp: 'orbit' }), gb = A.accBank([g1]), gi = st.arms.find(a => a.u === g1.u);
+    P.acc.accEquip && (P.acc.openAccs && 0); AR.equip(st.others[1], g1.u);
+    out.grant = { kept: gb.kept.length, inArms: !!gi, inAccs: st.accs.some(a => a.u === g1.u), sp: gi && gi.sp, s: gi && canon(gi.s) === canon(g1.s), worn: (AR.itemOf(st.others[1]) || {}).u === g1.u };
     // 6. wear, move, take off, preview, swaps: exact, no stacking; a split piece changes both
     st = P.st; const lead = st, p1 = st.others[0]; [st, ...st.others].forEach(p => AR.takeOff(p)); st.arms = [];
     A.accBank([A.rollAccessory(30, { t: 'armour', r: 3 }), A.rollAccessory(30, { t: 'armour', r: 3 })]);
@@ -88,6 +106,12 @@ const L = require('./_armour30-lib.js');
   check(M.again && M.backup, 'the move: run again changes nothing; the save before it kept (pocket-pet-prearm-v1)');
   check(R.moveFull.arms === 60 && !R.moveFull.rings[0] && !R.moveFull.rings[1] && !R.moveFull.worn[0] && !R.moveFull.worn[1] && R.moveFull.accs === 4, 'the move with a full armour bag: nothing given, nothing lost: ' + JSON.stringify(R.moveFull));
   check(R.moveTest.armV === 2 && R.moveTest.arms === 0, 'a v591 test profile: moved, nothing given: ' + JSON.stringify(R.moveTest));
+  const SE = R.seal;
+  check(SE.orbWorn && SE.haloWorn && !SE.inAccs && SE.orb && SE.orb[0] === 'orbit' && SE.orb[1] && SE.orb[2] && SE.orb[3] === 4 && SE.orb[5] === 'defence' && SE.orb[6] === 4 && SE.halo && SE.halo[0] === 'halo' && SE.halo[1] && SE.halo[2] && SE.halo[3] === 5, "a seal's special ring: an Armour piece in place (same id, owner, rolls, special; a Defence wrap of its rank): " + JSON.stringify(SE));
+  check(SE.plainWrap && SE.plainKept && SE.arms === 3, 'special rings give no extra wrap; a plain worn ring keeps its handling: ' + JSON.stringify(SE));
+  check(SE.again, "a seal's ring: loading twice changes nothing");
+  const SL = R.sealLive; check(SL.named === 'orbit' && SL.def === SL.want && SL.crit === SL.wantCrit && /damage taken/.test(SL.name) && SL.shown && SL.haloOn === 'halo', "worn after load: its own rolls counted once, its special kept (the Halo's lookup), its wrap drawn: " + JSON.stringify(SL));
+  check(R.grant.kept === 1 && R.grant.inArms && !R.grant.inAccs && R.grant.sp === 'orbit' && R.grant.s && R.grant.worn, 'a new seal grant can be worn in the Armour slot: ' + JSON.stringify(R.grant));
   check(R.split.hp && R.split.def && R.split.defD === R.split.want.def, 'a split piece: both deltas, exactly its roll: ' + JSON.stringify(R.split));
   check(R.moveP.leadBack && R.moveP.p1Up && R.moveP.wearer && R.moveP.leadNone, 'moved to another pet: one owner, exact: ' + JSON.stringify(R.moveP));
   check(R.swaps, '20 swaps: no bonus left over or stacked');

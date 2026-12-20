@@ -282,7 +282,8 @@ function sanitize(o) {
   s.arms = cleanArms(o.arms);
   s.accs = cleanAccs(o.accs);
   if (s.armV < ARM_V) { try { if (typeof localStorage !== 'undefined' && !localStorage.getItem('pocket-pet-prearm-v1')) localStorage.setItem('pocket-pet-prearm-v1', JSON.stringify(o)); } catch (e) { /* (no room: the move still runs) */ }
-    [s].concat(s.others || []).forEach(p => { p.acc = cleanAccSlots(p.acc); }); const m = migrateArmour(s); s.armMoved = { rings: m.freed.length, given: m.given.length }; }
+    [s].concat(s.others || []).forEach(p => { p.acc = cleanAccSlots(p.acc); }); const m = migrateArmour(s); s.armMoved = { rings: m.freed.length, given: m.given.length, special: m.special.length }; }
+  else { [s].concat(s.others || []).forEach(p => { p.acc = cleanAccSlots(p.acc); }); migrateArmour(s); }   // (an armV 2 save: only a seal's special ring that slipped into the accessory bag is made its Armour piece; nothing else)
   linkAccs(s); linkArms(s);   // the accessory bag, and only pieces from it worn, each by one pet
   // v593 HG: the Necklace slot is Headgear (03b3): every Necklace in the bag (worn or not, by any pet) keeps all it was and gets its design, once (hgV), on this copy
   s.hgV = o.hgV >= 1 ? HG_V : 0; migrateHeadgear(s);
