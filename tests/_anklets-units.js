@@ -133,6 +133,11 @@ const path = require('path');
     /* ---- 5. HUD ---- */
     { const r = run(mk('AN02'), { noTraits: true, N: 3 }); const cv = document.createElement('canvas'); cv.width = 80; cv.height = 30; let err = null; try { r.D.drawHud(cv.getContext('2d'), 2, 2); } catch (e) { err = String(e); }
       ok('the Anklets HUD (four pips, eight halves) draws', !err, err); }
+    /* ---- 5b. the GPU painter path (a recording stand-in for the FGFX batch: every call the effects make, no exception, bounded) ---- */
+    { const calls = {}, Q = new Proxy({}, { get: (t, k) => (...a) => { calls[k] = (calls[k] || 0) + 1; } }); const cv = document.createElement('canvas'); cv.width = 400; cv.height = 300; const c = cv.getContext('2d');
+      let err = null, maxCalls = 0, frames = 0; const mons = [[1.2, 0], [1.7, 0.05], [2.2, -0.05], [1.6, 0.5]];
+      ['AN10', 'AN09', 'AN02', 'AN06', 'AN08', 'AN05'].forEach(id => run(mk(id), { mons, tgt: h => h.mons[0], el: id === 'AN09' ? 'candy' : 'spark', each: (h, D) => { try { const before = Object.values(calls).reduce((a, b) => a + b, 0); D.AK.fxGPU(c, Q); D.AK.fx2D(c); D.AK.ents([]).forEach(e => D.drawEnt(c, e[1])); D.drawHud(c, 2, 2); frames++; maxCalls = Math.max(maxCalls, Object.values(calls).reduce((a, b) => a + b, 0) - before); } catch (e) { err = err || String(e.stack || e).slice(0, 300); } } }));
+      M.gpuCalls = { maxPerFrame: maxCalls, kinds: calls, frames }; ok('GPU effects path: no exception over six sets x eight hits (stand-in batch), at most ' + maxCalls + ' painter calls a frame', !err && maxCalls > 0 && maxCalls < 900, err || maxCalls); }
     /* ---- 6. acquisition ---- */
     { let n = 0; const famN = {}; W.RNG.f = null; let x = 0.12345; const Rn = () => { x = (x * 9301 + 49297) % 233280; return x / 233280; };
       for (let i = 0; i < 60000; i++) { const d = W.pick(3 + (i % 4), Rn); famN[d.f] = (famN[d.f] || 0) + 1; }

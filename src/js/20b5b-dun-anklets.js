@@ -50,6 +50,9 @@ const ANKLETS_RT = (() => {
     const look = () => (S.d && S.d.look) || { l: '#FFFFFF', b: '#888', e: '#FFF', g: '#E8BE58' };
     const e8 = el => (typeof e8Of === 'function' ? e8Of(el) : 'thunder');
     const starOf = el => STAR[e8(el)] || STAR.thunder;
+    /* reduced motion (the game's setting): no screen shake from the set, no flicker, softer flashes; Fewer effects: no trails or bits (the four rings and four beams always stay) */
+    const rm = () => { try { return typeof reduceMotion !== 'undefined' && !!reduceMotion; } catch (e) { return false; } };
+    const shake = (m, t) => { if (!rm() && H.shake) H.shake(m, t); };
     const sfx = (f, a, ty, v, f2) => { try { H.sfx.note(f, a, ty, v, f2); } catch (e) {} };
     /* ---- tokens: an event of an older chain, instance or encounter does nothing ---- */
     const token = ctx => ({ enc: A.enc, u: S.w && S.w.u, cid: ctx.id });
@@ -145,7 +148,7 @@ const ANKLETS_RT = (() => {
       for (let i = 0; i < n; i++) { const main = i < 2, a = main ? a0 + (i ? Math.PI : 0) : a0 + rnd(i) * TAU, len = R * (main ? 1.55 : 0.6 + 0.7 * rnd(i + 7)) * (five ? 1 : 1.15), pts = [[x, y]]; let px = x, py = y, aa = a;
         const segs = main ? 6 : 3; for (let j = 1; j <= segs; j++) { aa += (rnd(i * 9 + j) - 0.5) * 0.9; const d = len / segs; px += Math.cos(aa) * d; py += Math.sin(aa) * d * 0.8; pts.push([px, py]); } br.push(pts); }
       A.cracks.push({ x, y, R, br, t0: g.t, life: five ? 1.8 : 2.4, col, a0, big: !five }); if (A.cracks.length > 4) A.cracks.shift();
-      K.impactAt(x, y, !five);   // (shake, rock chips, dust, the scar decal, a thud: the Claymore's ground impact, reused)
+      { const sh = H.shake; if (rm()) H.shake = null; try { K.impactAt(x, y, !five); } finally { H.shake = sh; } }   // (shake, rock chips, dust, the scar decal, a thud: the Claymore's ground impact, reused)
       K.fxPush({ kind: 'blast', x, y, R: R * 0.9, life: five ? 0.5 : 0.62, col, fin: !five, sd: Math.random() * 9 });
       K.fxPush({ kind: 'quake', x, y, R, life: 0.6, col: look().l, ec: col, big: 1, sd: Math.random() * 9 });
     }
@@ -176,7 +179,7 @@ const ANKLETS_RT = (() => {
           if (r.hit && id() === 'AN09' && !links.length) K.fxPush({ kind: 'star', x0: vic.x, y0: vic.y - 1, m: vic, life: 0.3, col: '#C8B0FF' });
           if (r.hit && id() === 'AN06') { ctx.t.heart = root(vic); K.fxPush({ kind: 'heart', x: vic.x, y: vic.y, R: 0.6 * Wd, life: 0.7, col: '#FF5A9A' }); }
         }
-        if (H.shake) H.shake(3, 0.12); sfx(880, 0.2, 'sawtooth', 0.05, 220); sfx(1320, 0.18, 'triangle', 0.04);
+        shake(3, 0.12); sfx(880, 0.2, 'sawtooth', 0.05, 220); sfx(1320, 0.18, 'triangle', 0.04);
       });
       later(tk, t1, () => { if (A.beams && A.beams.st === st) A.beams = null; });   // (the light cut cleanly)
     }
@@ -208,7 +211,7 @@ const ANKLETS_RT = (() => {
       const fl = { st, ctx, P, t0: g.t, dur, lx: me.x, ly: me.y, n: 0, first: null, trail: [{ x: me.x, y: me.y, t: g.t }], lane: (id() === 'AN02' ? 1.5 : F.lane) * Wd, el: st.el, star: starOf(st.el), done: false };
       A.fl = fl; me.ank = fl; me.face = P.ux >= 0 ? 1 : -1;
       sweep(fl, me.x, me.y, me.x, me.y);   // (point blank: the starting overlap counts, once)
-      sfx(1046, 0.25, 'triangle', 0.08, 2093); if (H.shake) H.shake(2.5, 0.1);
+      sfx(1046, 0.25, 'triangle', 0.08, 2093); shake(2.5, 0.1);
     }
     /* the lane along the path actually travelled since the last tick (1.2 W full width), once per enemy, in travel order, cap 6 */
     function sweep(fl, xa, ya, xb, yb) {
@@ -346,7 +349,7 @@ const ANKLETS_RT = (() => {
       const sel = i => pass === 2 || (pass === 1 ? pts[i][2] >= 0 : pts[i][2] < 0);
       // runs of the rim on this side
       const runs = []; let cur = null; for (let i = 0; i <= N; i++) { if (sel(i)) { if (!cur) { cur = []; runs.push(cur); } cur.push(pts[i]); } else cur = null; }
-      const w = Hh.tw * T, flick = 0.85 + 0.15 * Math.sin(g.t * 31);
+      const w = Hh.tw * T, flick = rm() ? 0.92 : 0.85 + 0.15 * Math.sin(g.t * 31);
       for (const run of runs) { if (run.length < 2) continue;
         if (Q) { const n = run.length; RB.x.length = RB.y.length = RB.h.length = RB.a.length = n; for (let i = 0; i < n; i++) { RB.x[i] = run[i][0]; RB.y[i] = run[i][1]; RB.h[i] = w * (pass === 2 ? 1 : 0.6 + 0.4 * Math.min(1, Math.min(i, n - 1 - i) / 3 + 0.5)); RB.a[i] = al * flick; }
           Q.lstrip(1190, n, RB.x, RB.y, RB.h, RB.a, HOOP[1], 1 + 0.37, T);
@@ -369,7 +372,7 @@ const ANKLETS_RT = (() => {
         for (let i = 0; i < n; i++) { const q = B.trail[i], k = i / (n - 1); RB.x[i] = H.sx(q.x); RB.y[i] = H.sy(q.y) - q.z * T * CE; RB.h[i] = T * (S.d.s >= 5 ? 0.13 : 0.09) * ((S.w && S.w.k >= 10) ? 1.3 : 1) * Math.pow(Math.sin(Math.PI * Math.pow(k, 1.6)), 0.75); RB.a[i] = 0.7 * k; }
         Q.lstrip(1190, n, RB.x, RB.y, RB.h, RB.a, id() === 'AN08' ? '#7AFFB0' : Lk.l, 2.5, T); }
       // cracks: luminous fractures, then dark seams
-      for (const C of A.cracks) { const u = (g.t - C.t0) / C.life, glow = 1 - sm(u / 0.45), dark = 1 - sm((u - 0.5) / 0.5);
+      for (const C of A.cracks) { const u = (g.t - C.t0) / C.life, glow = (1 - sm(u / 0.45)) * (rm() ? 0.6 : 1), dark = 1 - sm((u - 0.5) / 0.5);
         for (const p of C.br) for (let j = 1; j < p.length; j++) { const x0 = H.sx(p[j - 1][0]), y0 = H.sy(p[j - 1][1]), x1 = H.sx(p[j][0]), y1 = H.sy(p[j][1]), wk = (1 - j / p.length * 0.6) * (C.big ? 1.25 : 1);
           if (dark > 0.02) Q.quad(1200, (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 * 1.1, (y1 - y0) / 2 * 1.1, -(y1 - y0) / (hyp(x1 - x0, y1 - y0) || 1) * T * 0.08 * wk, (x1 - x0) / (hyp(x1 - x0, y1 - y0) || 1) * T * 0.08 * wk, '#1C1712', 0.7 * dark, j, 0, 0);
           if (glow > 0.02) K.beamQ(Q, 1191, x0, y0, x1, y1, T * 0.16 * wk, C.col, glow, 1, j * 0.3 + C.x, 1); } }

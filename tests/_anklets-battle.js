@@ -37,9 +37,9 @@ const path = require('path');
       mons.forEach((m, i) => Object.assign(m, { dead: false, x: me.x + LAY[i][0], y: me.y + LAY[i][1], hp: 1e7, maxhp: 1e7 })); }
     else { // the rift's own crowd: bring up to 14 of its monsters round the pet
       mons = D.mons.filter(m => !m.dead && !m.boss).slice(0, 14); mons.forEach((m, i) => { const a = (i / mons.length) * 5.5 - 2.75, rr = 2.4 + (i % 4) * 0.8; Object.assign(m, { x: me.x + Math.cos(a * 0.45) * rr + 0.6, y: me.y + Math.sin(a * 0.45) * rr * 0.9, hp: 1e7, maxhp: 1e7 }); }); }
-    mons.forEach(m => Object.assign(m, { hx: m.x, hy: m.y, still: true, spd: 0, atkCd: 99, aggro: true }));
+    mons.forEach(m => Object.assign(m, { _ax: m.x, _ay: m.y, under: false, still: true, spd: 0, atkCd: 99, aggro: true }));
     WE.S.log = []; const B = window.__WB = { G, D, P, WE, me, mons, n0: WE.S.stats.normals, x0: me.x, y0: me.y, TI };
-    B.step = (sec, h) => { h = h || 1 / 60; const n = Math.round(sec / h); for (let k = 0; k < n; k++) { D.eshots.length = 0; for (const m of D.mons) m.atkCd = 99; me.hp = D.ST.hp; mons.forEach(m => { if (!m.dead) { m.x = m.hx; m.y = m.hy; m.kbx = m.kby = 0; } });
+    B.step = (sec, h) => { h = h || 1 / 60; const n = Math.round(sec / h); for (let k = 0; k < n; k++) { D.eshots.length = 0; for (const m of D.mons) m.atkCd = 99; me.hp = D.ST.hp; mons.forEach(m => { if (!m.dead) { m.x = m._ax; m.y = m._ay; m.kbx = m.kby = 0; } });
         if (WE.S.stats.normals - B.n0 < B.N) { D.g.tapBuf = 0.35; D.g.tapAim = null; } if (B.TI && D.g.normalT > 0 && D.g.normalT < 0.3 && !B.slowed) {} G.update(h); } };
     B.N = N; B.dmg = () => mons.reduce((s, m) => s + (1e7 - Math.max(0, m.hp)), 0);
     return { atk: D.ST.atk, place: !!best, wep: WE.S.d && WE.S.d.id, fam: WE.S.F && WE.S.F.id, el: D.KITR.normal.el, nmons: mons.length };
