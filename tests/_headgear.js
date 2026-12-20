@@ -27,7 +27,7 @@ const L = require('./_headgear-lib.js');
     const seq = (() => { const R2 = sR(); const v = []; for (let i = 0; i < 12; i++) v.push(R2()); return v; })();
     out.noShift = { same: JSON.stringify([a1.r, a1.s, a1.nm]) === JSON.stringify([a2.r, a2.s, a2.nm]), typeFromSlot: a1.t, hg: !!a1.hg, hgDiffersByUid: a1.u !== a2.u };
     // a natural drop (no slot asked) chooses the slot with the same odds as before: one R() call for the slot, as before
-    const counts = { ring: 0, bracelet: 0, necklace: 0 }; for (let i = 0; i < 3000; i++) counts[A.rollAccessory(20).t]++; out.slotOdds = counts;
+    const counts = { ring: 0, bracelet: 0, necklace: 0 }; for (let i = 0; i < 3000; i++) { const t = A.rollAccessory(20).t; counts[t === 'armour' ? 'ring' : t]++; } out.slotOdds = counts;   // (v596 AW: the Ring's share drops as Armour)
     // 3. the brief's regression case: a pre-change save
     P.quickStart('Mira'); let st = P.st; st.lv10Eggs = 1;
     const pet = n => { const f = P.newPetFields(n, P.makeGenome(P.mulberry32(n.length * 977 + 3))); f.dlv = 30; st.others.push(f); return f; };
