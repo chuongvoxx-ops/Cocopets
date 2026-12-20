@@ -860,6 +860,7 @@ GAMES.dungeon = {
       if (comboOK()) { comboPress(); return; }   /* v527 DC: the dive bomb's combo: DOUBLE SPIN, then FINAL SMASH */
       if (diveOK()) { diveBomb(me.jump); return; }   /* v526 DB: up in a double jump, Dodge is the DIVE BOMB */
       if (me.dead || g.won || me.dodge || g.dodgeCd > 0 || me.leap || me.dash || me.swIn || g.intro > 1.9 || g.bossIntro > 0.6 || me.cspin || (me.jump && (me.jump.kind === 'smash' || me.jump.kind === 'dive' || me.jump.kind === 'dfin')) /* v493 SM, v526 DB, v527 DC */) return;
+      if (me.ank) me.ank = null;   /* v604 AK: a dodge mid-flight releases the Anklets' shooting star cleanly (the dodge's movement wins) */
       let dx = mxIn, dy = myIn;
       if (!dx && !dy) { const t = nearestMon(me.x, me.y, 6); if (t) { dx = me.x - t.x; dy = me.y - t.y; } else { dx = me.ax; dy = me.ay; } }
       const d = hyp(dx, dy) || 1;
@@ -883,7 +884,7 @@ GAMES.dungeon = {
     const jumpAir = () => !!(me.jump && me.jump.z > 0.2);
     const jumpShown = () => !g.trialLock && !(RIFT && RIFT.hud && RIFT.hud());
     function jumpCleared() { JUMP.stats.cleared++; if (g.t - (g.jClrT == null ? -9 : g.jClrT) > 0.8) { g.jClrT = g.t; text(me.x, me.y - 1.6, 'Cleared!', '#BFFFE6', 12); sparks(me.x, me.y + 0.1, '#BFFFE6', jLow() ? 3 : 6, 3); } }
-    function jumpBusy(hopOk) { return me.dead || g.won || g.over || me.ride || (me.jump && !(hopOk && me.jump.kind === 'hop')) || me.dodge || me.dash || me.leap || me.spin || me.cspin || me.beam || me.swIn || me.castT > 0 || (!me.jump && ((me.z || 0) > 0.01 || me.hopDX || me.hopLean)) /* v491 JB */ || g.intro > 1.9 || g.bossIntro > 0.6 || g.exitIn || g.cineT > 0 || (AN && AN.S.cine); }
+    function jumpBusy(hopOk) { return me.dead || g.won || g.over || me.ride || (me.jump && !(hopOk && me.jump.kind === 'hop')) || me.dodge || me.dash || me.ank /* v604 AK */ || me.leap || me.spin || me.cspin || me.beam || me.swIn || me.castT > 0 || (!me.jump && ((me.z || 0) > 0.01 || me.hopDX || me.hopLean)) /* v491 JB */ || g.intro > 1.9 || g.bossIntro > 0.6 || g.exitIn || g.cineT > 0 || (AN && AN.S.cine); }
     function jumpPuff(k, ring2) {
       const n = jLow() ? 4 : 9, s = 0.8 + 0.25 * SIZE;
       for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Math.random() * 0.5, v = (1.5 + Math.random() * 1.5) * k; part({ kind: 'smoke', x: me.x + Math.cos(a) * 0.18, y: me.y + 0.12 + Math.sin(a) * 0.08, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.42 - 0.15, life: 0.4, max: 0.4, size: (0.13 + Math.random() * 0.1) * s, color: 'rgba(236,236,255,' }); }
@@ -1389,6 +1390,9 @@ GAMES.dungeon = {
         drawPetFull(c, X2, Y2, h, { sprites: arc.sprites, form: formOf(P), t: g.t, unit: T * SIZE * k, tile: T, float: false, el: party[cur].el, z: 0, moving: false, walk: 0, flip: o.flip != null ? !!o.flip : me.face < 0, face: o.face || L2.face, pose: Object.assign({}, L2.pose, { moving: false, walk: 0 }), sx: o.sx || 1, sy: o.sy || 1, rot: o.rot || 0 /* (Sports Car's drift: the Dodge's flat roll) */, rig: !me.dead, shadow: false, glow: false, circle: false, alpha: o.alpha }); } });
     /* (v561 WP) the played pet's orbiting weapon (20b5): it reads the pet on the field each frame, so a party swap re-arms it */
     WEAP = typeof DunWeapon !== 'undefined' ? DunWeapon.create({ me, g, mons, pet: () => P, los, solidAt, hitMon, part, ring, sparks, text, shake, sfx: api.sfx, sx, sy, Tz: () => Tz(), size: () => SIZE * PET_K, vehOn, fd: () => FD,
+      /* (v604 AK) the Anklets' shooting star: the pet's own walker collider (walls, gaps and ledges, closed doors, the map's edge) and
+         the scripted hazards a landing must avoid */
+      clear: (x, y, r) => !blocked(x, y, r, 0), hazardAt: (x, y) => hazards.some(h => !h.area && h.x != null && hyp(h.x - x, h.y - y) < 0.62) || zones.some(z => z.hz && z.r && hyp(z.x - x, z.y - y) < z.r + 0.2),
       shotSpeed: () => 11 * (AB.speed || 1), elCol: el => EL(el).color, gq: () => DQ /* v562 WP: its effects join the GPU batch (drawFx runs inside dqBegin..dqEnd) */, boom: (x, y, r, col) => { ring(x, y, 0.1, r, 0.25, col, 0.15); sparks(x, y, col, 10, 5); } }) : null;
     RES = DunResidue.create({ me, g, mons, props: propList, M, T_FLOOR, EL, e8Of, REACT_NAME: (a, b) => (REACTIONS[pairKey(a, b)] || {}).name, ST: () => ST, hitMon, part, boom, ring, sparks, text, light, drop, sfx: api.sfx, sx, sy, Tz: () => Tz() });
     if (typeof BREAK_FX !== 'undefined') BREAK_FX.bind({ me, g, sx, sy, Tz: () => Tz(), TS: () => TS, SK: () => SK(), W: () => api.W, H: () => api.H, tile: tileAt, shake, hitstop, light, sfx: api.sfx });   // v388 D: the shared destruction effect (20b2)
@@ -1521,7 +1525,7 @@ GAMES.dungeon = {
        door's mouth for about 0.8 s (the clock's real time: the win's slow-motion does not drag it), darkening into a
        silhouette and fading from the feet up as the doorway's dark swallows it (drawPetSwallowed). The win itself is
        unchanged (g.won at once, so every input is locked and nothing can hurt the pet; the end panel at the same 2.2 s) */
-    function exitWalk(ex) { const d = hyp(ex.x - me.x, ex.y - 0.85 - me.y); me.dodge = me.dash = me.leap = me.push = me.spin = me.beam = null; me.inv = 0; me.z = 0;
+    function exitWalk(ex) { const d = hyp(ex.x - me.x, ex.y - 0.85 - me.y); me.dodge = me.dash = me.leap = me.push = me.spin = me.beam = me.ank = null; me.inv = 0; me.z = 0;
       g.exitIn = { t: 0, dur: clamp(d / 2.4, 0.65, 0.9), x0: me.x, y0: me.y, tx: ex.x, ty: ex.y - 0.85, ex }; }
     function exitWalkTick(dt) { const E = g.exitIn; if (!E || me.dead) return; E.t += dt; const u = clamp(E.t / E.dur, 0, 1), k = u * u * (3 - 2 * u) * 0.35 + u * 0.65, nx = E.x0 + (E.tx - E.x0) * k, ny = E.y0 + (E.ty - E.y0) * k;
       if (u < 1) { const vx = nx - me.x, vy = ny - me.y, vv = hyp(vx, vy); if (vv > 1e-4) { me.ax = vx / vv; me.ay = vy / vv; if (Math.abs(vx) > vv * 0.3) me.face = vx > 0 ? 1 : -1; } me.vx = vx / Math.max(dt, 1e-3); me.vy = vy / Math.max(dt, 1e-3); me.bob += dt * 12; me.wph = (me.wph || 0) + dt * 9; }
@@ -1892,7 +1896,11 @@ GAMES.dungeon = {
         if (Math.random() < 0.8) part({ kind: 'afterP', x: me.x, y: me.y, vx: 0, vy: 0, life: 0.22, max: 0.22, size: 1, color: EL(AB.el).color, face: me.face, rot: D.t / D.dur * 6.283 * (D.vx >= 0 ? 1 : -1) });
         if (D.t >= D.dur) { me.dodge = null; me.inv = Math.max(me.inv, 0.08); }
       } else if (me.push) {
-        const P = me.push; P.t -= dt; moveEnt(me, P.vx * dt, P.vy * dt, 0); if (P.t <= 0) me.push = null;
+        const P = me.push; P.t -= dt; moveEnt(me, P.vx * dt, P.vy * dt, 0); if (P.t <= 0) me.push = null; if (me.ank) me.ank = null;   /* v604 AK: a knock-back ends the shooting star */
+      } else if (me.ank) {
+        /* v604 AK: the Anklets' shooting star (20b5b) moves the real pet along its preflighted path (WEAP.update, earlier in this tick); the
+           stick waits until it lands (well inside one normal's interval) and steers again at once. No invulnerability */
+        me.vx = me.vy = 0; if (me.ride || vehOn() || me.dead) me.ank = null;
       } else if (me.dash) {
         const D = me.dash; D.t -= dt;
         const before = [me.x, me.y]; moveEnt(me, D.vx * dt, D.vy * dt, 0);

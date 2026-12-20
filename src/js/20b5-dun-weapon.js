@@ -28,12 +28,17 @@ const DunWeapon = (() => {
     function equipFrom(p) {
       const w = H.wep ? H.wep() : typeof wepOf === 'function' ? wepOf(p) : null, d = w ? WEP_BY_ID[w.d] : null;   // (H.wep: the training preview's fixed weapon)
       if (S.w === w && S.pu === (p && p.uid)) return;
+      if (d && d.f === 'an' && !AK && typeof ANKLETS_RT !== 'undefined') AK = ANKLETS_RT.make(akBundle());   // (v604 AK: the Anklets' runtime, made once)
       S.w = w; S.d = d; S.F = d ? WEP_FAM[d.f] : null; S.pu = p && p.uid; TR = (d && !H.noTraits && TRAITS[d.id]) || {}; resetChain('equip');   // (H.noTraits: the tests' plain chain)
-      S.blades = d ? (d.f === 'dd' ? [newBlade(0), newBlade(1)] : [newBlade(0)]) : [];
+      S.blades = d ? (d.f === 'dd' ? [newBlade(0), newBlade(1)] : d.f === 'an' ? [] : [newBlade(0)]) : [];   // (v604 AK: the four rings live in AK)
       S.recov = 0;
     }
     function newBlade(i) { return { i, x: me.x, y: me.y, z: 0.5, yaw: 0, pitch: 0, roll: 0, glow: 0, mv: null, trail: [], open: 0, recoil: 0, aimA: 0, vx: 0, vy: 0 }; }
-    function resetChain(why) { S.k = 0; S.ctx = null; S.fin = 0; if (S.log) S.log.push(['reset', why, +g.t.toFixed(3)]); }
+    function resetChain(why) { S.k = 0; S.ctx = null; S.fin = 0; if (AK) AK.reset(why); if (S.log) S.log.push(['reset', why, +g.t.toFixed(3)]); }
+    /* (v604 AK) the Anklets' runtime (20b5b) and what it shares of this one */
+    let AK = null;
+    const isAn = () => !!(AK && S.F && S.F.id === 'an');
+    function akBundle() { return { S, H, me, g, mons, legal, root, wid, order, inDisc, inLane, wallLen, seeFrom, bossy, bodyLen, markK, after, fxPush, impactAt, beamQ, ribbon }; }
     /* ---------------- helpers ---------------- */
     const bossy = m => !!(m && (m.boss || m.fiend || (m.fobj && m.forward)));
     function root(m) { const FD = H.fd && H.fd(); return m && m.fobj && m.forward && FD && FD.S && FD.S.m ? FD.S.m : m; }
@@ -55,7 +60,7 @@ const DunWeapon = (() => {
     /* how far the pet can see along an angle (walls stop thrusts and lanes) */
     function wallLen(x, y, a, max) { const step = 0.15; for (let s = step; s <= max; s += step) if (H.solidAt(Math.floor(x + Math.cos(a) * s), Math.floor(y + Math.sin(a) * s))) return Math.max(0, s - step); return max; }
     /* ---------------- damage ---------------- */
-    function markK(m, step) { const k = S.w && S.w.m, M = WEP_CFG.marks, nf = S.F && S.F.id !== 'sa' ? S.F.steps.length - 1 : 3; return (k === 'edge' && step < nf ? M.edge : 0) + (k === 'crown' && step >= nf ? M.crown : 0) + (k === 'hunt' && !bossy(m) ? M.hunt : 0) + (k === 'titan' && bossy(m) ? M.titan : 0); }
+    function markK(m, step) { const k = S.w && S.w.m, M = WEP_CFG.marks, nf = S.F && S.F.id === 'an' ? S.F.edgeTo : S.F && S.F.id !== 'sa' ? S.F.steps.length - 1 : 3;   /* (v604 AK: Anklets' Edge on hits 1-6, Crown on 7-8) */ return (k === 'edge' && step < nf ? M.edge : 0) + (k === 'crown' && step >= nf ? M.crown : 0) + (k === 'hunt' && !bossy(m) ? M.hunt : 0) + (k === 'titan' && bossy(m) ? M.titan : 0); }
     function direct(ctx, st, m, coef, sub, extra) {
       const tb = (TR.bon ? TR.bon(ctx, st, m, sub) : 0) + (extra || 0), mk = markK(m, st.step), raw = st.Sa * coef * (1 + mk + tb);
       const hp0 = m.hp, dealt = H.hitMon(m, raw, { el: st.el, src: 'weapon', wpn: 1 }) || 0;
@@ -93,6 +98,7 @@ const DunWeapon = (() => {
       S.lastSa = Sa; S.lastEl = ev.el;
       ctx.steps[step] = st; S.stats.steps++;
       if (TR.start) TR.start(ctx, st);
+      if (F.id === 'an') { if (AK) AK.step(ctx, st); return; }   // (v604 AK: the eight-hit chain, 20b5b)
       if (F.id === 'sa') { if (step < 3) quickShot(ctx, st); else if (step === 3) chargeLaser(ctx, st); else splitNova(ctx, st); return; }   // (v565: the five-shot combo)
       if (F.id === 'dd' && step >= 3) { ddCombo(ctx, st); return; }   // (v567: the zigzags, the whirl, the plunge and the rain)
       if (F.id === 'dd') { F.at.forEach((f, sub) => { const tc = g.t + f * T; S.blades[sub].mv = moveFor(st, sub, tc); after(f * T, () => cut(ctx, st, sub)); }); return; }
@@ -356,6 +362,7 @@ const DunWeapon = (() => {
       SA07: { after: (c, st) => { if (st.step < 3 && st.hits.length) { c.t.pist = (c.t.pist || 0) + 1; S.blades[0].pist = c.t.pist; } if (st.step === 3) S.blades[0].pist = 0; }, roundBon: (c, st) => (st.step === 3 ? 0.14 * Math.min(3, c.t.pist || 0) : 0) },
       SA08: { after: (c, st) => { if ((st.step !== 1 && st.step !== 3) || !st.first) return; const os = othersNear(st.first.x, st.first.y, 2.5 * Wd, new Set(st.hits), 2); if (os.length) os.forEach(m => { secondary(c, st, m, 0.3, 'parallax'); fxPush({ kind: 'ray', x0: st.first.x, y0: st.first.y, x1: m.x, y1: m.y, life: 0.25, col: '#FFE6A8' }); }); else if (st.hits[0] && legal(st.hits[0])) { secondary(c, st, st.hits[0], 0.25, 'focus'); fxPush({ kind: 'ring', x: st.first.x, y: st.first.y, R: 0.4 * Wd, life: 0.3, col: '#FFE6A8' }); } } },
       SA09: { after: (c, st) => { if (st.step !== 3 || !st.first || !st.launch) return; const l = st.launch, p = st.first, a = Math.atan2(p.y - l.y, p.x - l.x), len = Math.min(wallLen(l.x, l.y, a, hyp(p.x - l.x, p.y - l.y) + Wd), WEP_CFG.R * 1.5); const L = order(inLane(l.x, l.y, a, len, Wd, null), null), have = new Set(L.map(e => e.r)); if (st.hits[0] && legal(st.hits[0]) && !have.has(st.hits[0])) L.unshift({ m: st.hits[0], r: st.hits[0], o: 0 }); L.slice(0, 5).forEach(e => secondary(c, st, e.m, 1.05, 'totality')); fxPush({ kind: 'beam', x0: l.x, y0: l.y, x1: l.x + Math.cos(a) * len, y1: l.y + Math.sin(a) * len, w: Wd, life: 0.45, col: '#FFC86A' }); } },
+      AN01: { an: 1 }, AN02: { an: 1 }, AN03: { an: 1 }, AN04: { an: 1 }, AN05: { an: 1 }, AN06: { an: 1 }, AN07: { an: 1 }, AN08: { an: 1 }, AN09: { an: 1 }, AN10: { an: 1 },   // (v604 AK: the ten Anklet signatures live in 20b5b)
       SA10: { after: (c, st) => { if (st.step < 3 && st.hits.length) { c.t.stars = Math.min(3, (c.t.stars || 0) + 1); S.blades[0].stars = c.t.stars; return; } if (st.step !== 3) return; const n = c.t.stars || 0; S.blades[0].stars = 0; if (!n || !st.first) return; const prim = st.hits[0], used = new Set(); for (let i = 0; i < n; i++) { let m = null; for (const e of order(inDisc(st.first.x, st.first.y, 3 * Wd, null), null)) { if (e.r !== prim && !used.has(e.r)) { m = e.m; used.add(e.r); break; } } if (!m) m = prim; const mm = m; after(0.15 + 0.08 * i, () => { if (legal(mm)) { secondary(c, st, mm, 0.4, 'star'); fxPush({ kind: 'star', x0: st.first.x, y0: st.first.y - 1, m: mm, life: 0.3, col: '#D0B8FF' }); } }); } } },
     };
     /* ---------------- motion: the orbit and the moves ---------------- */
@@ -574,21 +581,23 @@ const DunWeapon = (() => {
       if (S.fenceCtx) S.fenceCtx = S.fenceCtx.filter(c => c.t.fence && g.t <= c.t.fence.until);
       for (let i = S.fx.length - 1; i >= 0; i--) if (g.t - S.fx[i].t0 > S.fx[i].life) S.fx.splice(i, 1);
       for (const B of S.blades) poseBlade(B);
+      if (isAn()) AK.update(dt);   // (v604 AK)
       if (S.minis) S.minis.forEach(miniPose);
       if (S.copies) S.copies.forEach(copyPose);
       // the finisher ready: the weapon brightens
-      const want = S.d && S.F && ((S.F.every === 1 && S.k === S.F.steps.length - 1) || (S.F.every === 2 && S.k === 6)) ? 1 : 0;
+      const want = S.d && S.F && S.F.id !== 'an' && ((S.F.every === 1 && S.k === S.F.steps.length - 1) || (S.F.every === 2 && S.k === 6)) ? 1 : 0;
       for (const B of S.blades) B.glow += (want - B.glow) * Math.min(1, dt * 8);
     }
     /* ---------------- drawing ---------------- */
     const SE = 0.55;
-    function ents() { if (!S.d || S.hide) return []; const out = S.blades.filter(B => !B.hidden && !(B.vis != null && B.vis < 0.05)).map(B => [B.y + (B.z > 0 ? 0.02 : 0), B]); if (S.minis) S.minis.forEach(M => out.push([M.y + 0.02, M])); if (S.copies) S.copies.forEach(C => { if (C.vis > 0.05) out.push([C.y + 0.02, C]); }); return out; }
+    function ents() { if (!S.d || S.hide) return []; if (isAn()) return AK.ents([]); const out = S.blades.filter(B => !B.hidden && !(B.vis != null && B.vis < 0.05)).map(B => [B.y + (B.z > 0 ? 0.02 : 0), B]); if (S.minis) S.minis.forEach(M => out.push([M.y + 0.02, M])); if (S.copies) S.copies.forEach(C => { if (C.vis > 0.05) out.push([C.y + 0.02, C]); }); return out; }
     function bladeItem(B) {
       const T = H.Tz(), X = H.sx(B.x), Y = H.sy(B.y), L = bodyLen() * S.F.len * (S.F.id === 'dd' ? 1.25 : S.F.id === 'sa' ? 1.45 : 1) * (B.vis != null ? B.vis : 1);   // (the Daggers' and the Satellite's pictures a little larger: readable at play size)
       return { def: S.d, w: S.w, rank: S.w ? S.w.k | 0 : 0, X, Y, z: B.z, yaw: B.yaw, pitch: B.pitch, roll: B.roll, len: L, glow: B.glow, open: B.open, recoil: B.recoil, k: T, t: g.t, sub: B.i, petals: B.petals || 0, pist: B.pist || 0, stars: B.stars || 0, bell: B.bell ? Math.max(0, 1 - (g.t - B.bell) / 0.8) : 0 };
     }
     function drawEnt(c, B) {
       if (!S.d) return;
+      if (B && B.an) { if (AK) AK.drawEnt(c, B); return; }   // (v604 AK: a ring, or the hoop's rear half)
       if (!S.gpuFx) drawTrail(c, B);
       const it = bladeItem(B);
       if (!(typeof WEAPON_GL !== 'undefined' && WEAPON_GL.draw(c, [it]))) draw2D(c, it);
@@ -692,11 +701,13 @@ const DunWeapon = (() => {
         RB.x.length = RB.y.length = RB.h.length = RB.a.length = n;
         for (let i = 0; i < n; i++) { const q = B.trail[i], k = i / (n - 1), tx = q.x + Math.cos(q.yaw) * Math.cos(q.pitch) * L, ty = q.y + Math.sin(q.yaw) * Math.cos(q.pitch) * L, tz = q.z + Math.sin(q.pitch) * L; RB.x[i] = H.sx(tx); RB.y[i] = H.sy(ty) - lift(tz); RB.h[i] = T * (S.d.s >= 5 ? 0.13 : 0.09) * (rk >= 10 ? 1.3 : 1) * thinK() * Math.pow(Math.sin(Math.PI * Math.pow(k, 1.6)), 0.75); RB.a[i] = 0.75 * k * (g.t - q.t < 0.18 ? 1 : 0.5); }
         ribbon(Q, n, S.d.look.l, sty + 0.5, T); }
+      if (isAn()) AK.fxGPU(c, Q);   // (v604 AK: trails, cracks, beams, the hoop's front, the shooting star)
       S.gpuFx = true;
     }
     function drawFx(c) {
       const Qg = H.gq ? H.gq() : null; if (Qg) { try { drawFxGPU(c, Qg); return; } catch (e) { S.gpuFx = false; } } else S.gpuFx = false;
       if (!S.d && !S.fx.length) return;
+      if (isAn()) AK.fx2D(c);   // (v604 AK: the 2D fallback)
       const T = H.Tz(); c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
       for (const f of S.fx) {
         const u = cl01((g.t - f.t0) / f.life), a = 1 - u, X = f.x != null ? H.sx(f.x) : 0, Y = f.y != null ? H.sy(f.y) : 0;
@@ -721,7 +732,7 @@ const DunWeapon = (() => {
     }
     /* the four combo pips beside the portrait (two ticks each for the Daggers; the Claymore's recovery beat dims its edge) */
     function drawHud(c, x, y) {
-      if (!S.d || S.hide) return; const F = S.F, k = S.k, done = F.every === 2 ? Math.ceil(k / 2) : k, recov = F.every === 2 && k % 2 === 1, col = S.d.look.l;
+      if (!S.d || S.hide) return; if (isAn()) { AK.hud(c, x, y); return; }   /* (v604 AK: Anklets only: four pips split in two) */ const F = S.F, k = S.k, done = F.every === 2 ? Math.ceil(k / 2) : k, recov = F.every === 2 && k % 2 === 1, col = S.d.look.l;
       const np0 = F.every === 2 ? 4 : F.steps.length, bw = np0 > 5 ? 69 : np0 > 4 ? 46 : 44;   // (v566: the Spear's eight pips in a wider box)
       c.save(); c.fillStyle = 'rgba(12,9,26,.72)'; GFX.rr(c, x, y, bw, 22, 8); c.fill();
       c.strokeStyle = recov ? 'rgba(255,255,255,.16)' : col; c.globalAlpha = recov ? 1 : 0.6; c.lineWidth = 1.5; GFX.rr(c, x + 1, y + 1, bw - 2, 20, 7); c.stroke(); c.globalAlpha = 1;   // (the Claymore's recovery beat: the edge dims)
@@ -733,8 +744,8 @@ const DunWeapon = (() => {
       c.restore();
     }
     /* encounter teardown: every pending effect and round cancelled */
-    function end() { S.evs.length = 0; S.fx.length = 0; S.scars.length = 0; S.mx = null; S.minis = null; S.copies = null; for (const B of S.blades) B.hidden = false; for (const B of S.blades) B.charge = null; S.fenceCtx = null; resetChain('end'); }
-    return { onNormal, move, land, update, ents, drawEnt, drawFx, drawGround, hasGround, drawHud, end, reset: () => resetChain('swap'), equipFrom, S, TRAITS, get active() { return !!S.d && !S.hide; } };
+    function end() { if (AK) AK.end(); S.evs.length = 0; S.fx.length = 0; S.scars.length = 0; S.mx = null; S.minis = null; S.copies = null; for (const B of S.blades) B.hidden = false; for (const B of S.blades) B.charge = null; S.fenceCtx = null; resetChain('end'); }
+    return { onNormal, move, land, update, ents, drawEnt, drawFx, drawGround, hasGround, drawHud, end, reset: () => resetChain('swap'), equipFrom, S, TRAITS, get AK() { return AK; }, get active() { return !!S.d && !S.hide; } };
   }
   return { create };
 })();

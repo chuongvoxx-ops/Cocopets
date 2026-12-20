@@ -2,7 +2,8 @@
    Every Cocopet has one Weapon slot. A weapon floats beside its owner in battle (never in town) and follows the pet's own
    normal attack: each committed normal advances the weapon's four-step chain (20b5-dun-weapon.js runs it; 02fb-weapon-gl.js
    draws the 3D models). Five families of ten: Broadswords, Claymores, Dual Daggers, Spears and Satellites, two 3★, three 4★,
-   three 5★ and two 6★ each. The weapon also carries the pet's attack amplification (the job the Ring's Power used to do):
+   three 5★ and two 6★ each; (v604 AK) a sixth, Anklets (AN01..AN10, the same split; 20b5b runs its eight-hit chain): sixty in all,
+   12 / 18 / 18 / 12 by stars. The weapon also carries the pet's attack amplification (the job the Ring's Power used to do):
    one bonus, applied once to everything the pet's attack stat drives (petCombat, 02d).
    One runtime catalogue (WEP_DEFS) feeds models, combat, drops, previews and tooltips. Every number a playtest may want to move
    lives in WEP_CFG. The roster, the chains, the eight dagger cuts, the 5% base six-star chance, summon exclusivity of six-stars
@@ -25,6 +26,10 @@ const WEP_CFG = {
   costK: { 3: 1, 4: 2, 5: 3, 6: 4 },   // the smith's cost factor: the next rank costs 100 x rank x factor coins
   costBase: 100,
   scrap: { 3: 60, 4: 150, 5: 400, 6: 1000 },   // coins for salvaging (plus half the coins spent upgrading it)
+  /* (v604 AK) the Anklets brief asks to "keep" 45/35/15/5; the live summon has been 50/35/10/5 since the user's own v562 request, and
+     the kit says live definitions win: kept as it is (ratesKit holds the brief's numbers: set rates.summon to it to try them). Either
+     way the 5% six-star share covers all twelve six-stars: each 1/240 a pull before pity */
+  ratesKit: { summon: [45, 35, 15, 5] },
   rates: { summon: [50, 35, 10, 5],   // (v562 WP, the user: 10% five-star, 5% six-star)
            boss: [55, 35, 10, 0], clear: [55, 35, 10, 0] },
   bossChance: 0.2,
@@ -61,11 +66,23 @@ const WEP_FAM = {
      the charged lance, then the split: four small satellites, a strong beam each. Per five shots about the Broadsword's damage per shot */
   sa: { id: 'sa', name: 'Satellite', many: 'Satellites', steps: [['Quick shot', [0.7]], ['Quick shot', [0.75]], ['Quick shot', [0.8]], ['Focus lance', [1.9]], ['Split nova', [0.55, 0.55, 0.55, 0.55]]], at: [0.12], caps: [2, 2, 2, 3, 2], every: 1, len: 0.5, perN: 1.25,
     rhythm: 'A five-shot combo: it blinks round you firing three quick shots, charges one strong lance, then splits into four small satellites that each fire a strong beam.', shape: 'Each beam strikes the first enemy in its line and bursts there: quick shots 0.5 W, the lance 1.1 W, each split beam 0.8 W at a different nearby enemy.' },
+  /* (v604 AK) Cocopets · Anklets, the sixth family (the user's kit Anklets_10.json, imported once: its type and ten additions). One item,
+     four rings A-D on one tilted orbit; one step on every committed normal, eight steps a chain (8 normals -> 8 direct contacts): four
+     solo strikes, two four-ring dives (Fault Line, Aftershock: one disc each), four simultaneous beams (Fourfold Ray: one event), then
+     the rings merge into one fire hoop and the pet itself flies through it as a shooting star of its element (20b5b runs it). Contact
+     times (fractions of T): at; the kit's stage ends: end; target caps per step; radii and lane in W. 1.30 S per normal on a lone foe
+     (1,040 over eight, the Broadsword's). Marks: Edge on hits 1-6, Crown on 7-8 (edgeTo; markPh the four HUD phases). The kit's numbers
+     are first-pass tuning values */
+  an: { id: 'an', name: 'Anklets', many: 'Anklets', steps: [['First ring', [0.55]], ['Second ring', [0.6]], ['Third ring', [0.65]], ['Fourth ring', [0.7]], ['Fault Line', [1.4]], ['Aftershock', [1.6]], ['Fourfold Ray', [1.9]], ['Shooting Star', [3.0]]],
+    at: [0.34, 0.34, 0.34, 0.34, 0.4, 0.44, 0.36, 0.36], end: [0.78, 0.78, 0.78, 0.78, 0.86, 0.84, 0.74, 0.98], sweepEnd: 0.78, caps: [1, 1, 1, 1, 4, 5, 1, 6], every: 1, len: 0.34, perN: 1.3,
+    rings: 4, markPh: [1, 1, 2, 2, 3, 3, 4, 4], edgeTo: 6, radii: [1.55, 1.9], lane: 1.2, extra: 1.0, hoopT: [0.27, 0.36], breakT: [0.78, 0.98],
+    orbit: { r: 1.35, tilt: 15, period: 3.0, ring: 0.34 },
+    rhythm: 'An eight-shot combo: four rings dart out one by one, dive together twice cracking the ground, fire four beams at once, then become one wheel of fire your pet flies through as a shooting star.', shape: 'The solo rings strike one enemy each; the dives burst 1.55 W then 1.9 W; the beams strike one target; the shooting star pierces up to six enemies along a 1.2 W lane.' },
 };
-const WEP_FAM_ORDER = ['bs', 'cl', 'dd', 'sp', 'sa'];
+const WEP_FAM_ORDER = ['bs', 'cl', 'dd', 'sp', 'sa', 'an'];
 const WEP_MARKS = {
-  edge: { name: 'Edge', what: '+5% damage on every hit except the finisher' },
-  crown: { name: 'Crown', what: '+12% damage on the combo finisher' },
+  edge: { name: 'Edge', what: '+5% damage on every hit except the finisher', an: '+5% damage on hits 1–6' },
+  crown: { name: 'Crown', what: '+12% damage on the combo finisher', an: '+12% damage on hits 7 and 8' },
   hunt: { name: 'Hunt', what: '+6% damage to regular enemies' },
   titan: { name: 'Titan', what: '+6% damage to bosses' },
 };
@@ -129,7 +146,23 @@ const WEP_DEFS = [
   { id: 'SA09', f: 'sa', s: 6, name: 'Helios', model: 'A black pearl passes across a miniature rose-gold sun. Its corona flares at alignment.', tn: 'Totality', tt: 'Shot 4 collapses into a narrow beam from its launch point through its victim: a 1 W lane for 1.05 S once per enemy, up to five, victim included. The normal heavy shell still lands.', look: { b: '#1A1418', e: '#FFD8B8', g: '#F0A87A', h: '#2A2024', a: '#FFB04A', l: '#FFC86A', orb: 'eclipse' } },
   { id: 'SA10', f: 'sa', s: 6, name: 'Orion', model: 'A porcelain planet splits into petal plates around three sleeping stars. When all three wake, they align like Orion’s Belt before they dive.', tn: 'First Light', tt: 'Shots 1–3 each wake one star on impact. When shot 4 lands, every awake star seeks a different nearby enemy within 3 W for 0.40 S, falling back to the primary. A lone boss takes all three.', look: { b: '#F2EEF4', e: '#FFFFFF', g: '#E0BC64', h: '#3A2A7A', a: '#B48CFF', l: '#D0B8FF', orb: 'petals' } },
 ];
+/* (v604 AK) the ten Anklets, imported once from the user's kit (Anklets_10.json: its names, models, traits, rules and signature effects
+   verbatim; look: the rings' palette for trails, light and the 2D fallback, read off the kit's art). Weapons_60.json (the kit's merged
+   reference) is NOT registered: the live fifty above win, and an Anklet id already present is never added twice (WEP_AN_ADD) */
+const WEP_AN_DEFS = [
+  { id: 'AN01', f: 'an', s: 3, name: "Temple Bells", model: "Three gold bells hang from a thick copper loop wrapped in red shrine cord.", tn: "Clear Chime", tt: "Hit 4 deals +35% direct damage to its victim if hits 1, 2 and 3 all struck that same enemy.", vfx: "The bells sound a rising four-note phrase. Complete it to make the last bell ring gold.", look: { b: '#C8743A', e: '#F2C25A', g: '#E8BE58', h: '#B8242E', a: '#E8BE58', l: '#FFD27A', ring: 'bells' } },
+  { id: 'AN02', f: 'an', s: 3, name: "Swallowtail", model: "Twin silver swallows chase each other around a cobalt hoop, their forked tails forming two blade tips.", tn: "Low Pass", tt: "Widen the hit 8 flight lane from 1.20 W to 1.50 W. Keep the same travel distance and six-target cap.", vfx: "Two forked white streamlines mark the wider flight path.", look: { b: '#2E5AAA', e: '#E8ECF6', g: '#D8DCE6', h: '#1E3A7A', a: '#FFFFFF', l: '#BFD8FF', ring: 'swallow' } },
+  { id: 'AN03', f: 'an', s: 4, name: "Koi Dance", model: "An orange porcelain koi chases a pearl around a curl of turquoise surf.", tn: "Against the Tide", tt: "On hits 1–4, add 15% direct damage when the distance to that hit’s legal aim point at launch is at least 0.60 R.", vfx: "The pearl rolls around the hoop. The tail flicks and throws a white crest at long range.", look: { b: '#3EC8C0', e: '#FFFFFF', g: '#FF8A3A', h: '#2A8A9A', a: '#F4EEE6', l: '#7CF0E6', ring: 'koi' } },
+  { id: 'AN04', f: 'an', s: 4, name: "Wild Rose", model: "Three lacquered roses grow from a braided vine set with gold thorns.", tn: "Briar Bloom", tt: "Hit 6 deals +25% direct damage to each enemy struck by hit 5 this chain.", vfx: "Hit 5 closes a bud over each tagged enemy. The second explosion opens it in a spray of petals.", look: { b: '#3E7A3A', e: '#E8BE58', g: '#E8BE58', h: '#2E5A2A', a: '#E8243E', l: '#FF6A86', ring: 'rose' } },
+  { id: 'AN05', f: 'an', s: 4, name: "Flywheel", model: "Four orange scoops turn over the vents of a steel turbine.", tn: "Redline", tt: "If hit 4 connects, both explosions gain 0.35 W of radius this chain. Their target caps stay at four and five.", vfx: "The scoops spin up on the fourth return. Hot vents outline the actual blast radii.", look: { b: '#8A8E9E', e: '#D0D6E6', g: '#FF8A2A', h: '#4A4A54', a: '#FF7A30', l: '#FFB04A', ring: 'turbine' } },
+  { id: 'AN06', f: 'an', s: 5, name: "Cupid’s Halo", model: "White wings frame a pink heart above a gold-edged enamel band.", tn: "Heartstring", tt: "The enemy struck by hit 7 takes +30% direct damage from hit 8 if the pet crosses it. Other victims take normal damage.", vfx: "Two pink ribbons meet in a heart on the beam target. The shooting star breaks the ribbon on contact.", look: { b: '#F6E8F0', e: '#E8BE58', g: '#E8BE58', h: '#FF8AC0', a: '#FF5A9A', l: '#FF9ACD', ring: 'cupid' } },
+  { id: 'AN07', f: 'an', s: 5, name: "Raijin", model: "Three black lacquer drums with golden scrolls sit between jagged gold lightning blades.", tn: "Thunderclap", tt: "Each blast on hits 5 and 6 gains +10% direct damage per extra distinct enemy it connects with, up to +30% for everyone in that blast.", vfx: "Gold lightning jumps between the drums. Three drumbeats build to a single thunderclap.", look: { b: '#1E1A22', e: '#E8BE58', g: '#E8BE58', h: '#2A2228', a: '#FFD447', l: '#FFE07A', ring: 'raijin' } },
+  { id: 'AN08', f: 'an', s: 5, name: "Ouroboros", model: "A jade dragon bites its tail beneath a swept gold horn and a violet eye.", tn: "Full Circle", tt: "Each successful hit from 1–4 stores one scale. Hit 7 gains +12% direct damage per scale, up to +48%. Spend them on firing, even on a miss.", vfx: "A jade trail coils behind each return. Up to four glowing scales travel into the beam rack.", look: { b: '#3EA86A', e: '#C8FFD8', g: '#E8BE58', h: '#2E7A4A', a: '#9A6AFF', l: '#7AFFB0', ring: 'ouroboros' } },
+  { id: 'AN09', f: 'an', s: 6, name: "Asteria", model: "Four pointed violet stars turn around a midnight-blue band engraved with a gold star chart.", tn: "Constellation", tt: "On hit 7 contact, also strike up to three other enemies hit by 5 or 6 within 2.5 W of the beam target at 30% power each. If none qualify, the primary gains +60% direct damage instead.", vfx: "The four stars unfold into a working astrolabe. A constellation joins eligible victims, or the stars align as one lens against a lone boss.", look: { b: '#1E2A6A', e: '#E8BE58', g: '#E8BE58', h: '#141A44', a: '#B48CFF', l: '#C8B0FF', ring: 'asteria' } },
+  { id: 'AN10', f: 'an', s: 6, name: "Nezha’s Wheels", model: "Swept gold fire blades, red silk streamers and a lotus jewel turn around a blazing wheel.", tn: "Lotus Ascension", tt: "If hit 7 connects, hit 8 gains +40% direct damage on its first victim and +20% on each later victim. Order by actual flight contact.", vfx: "The four lotus gems open into a single flower around the diagonal hoop. Its petals peel back as the pet passes and red silk traces its flight.", look: { b: '#E8442A', e: '#FFD27A', g: '#E8BE58', h: '#C8242E', a: '#FF8AB8', l: '#FFB04A', ring: 'nezha' } },
+];
 const WEP_BY_ID = {}; WEP_DEFS.forEach(d => { WEP_BY_ID[d.id] = d; });
+const WEP_AN_ADD = WEP_AN_DEFS.filter(d => !WEP_BY_ID[d.id]); WEP_AN_ADD.forEach(d => { WEP_DEFS.push(d); WEP_BY_ID[d.id] = d; });
 const WEP_STAR_NAME = { 3: 'Three-star', 4: 'Four-star', 5: 'Five-star', 6: 'Six-star' };
 const WEP_STAR_COL = { 3: '#7FB8F0', 4: '#B983F5', 5: '#FFB43C', 6: '#FF6FD8' };
 const WEP_RNG = { f: null };   // (the weapon dice: Math.random unless a test seeds them)
@@ -192,7 +225,17 @@ const WEP_SHORT = {
   SA07: 'Quick shots power up the strong shot.',
   SA08: 'Some shots refract into extra rays.',
   SA09: 'The strong shot pierces through a whole line of enemies.',
-  SA10: 'Quick shots wake stars that fly at enemies after the strong shot.'
+  SA10: 'Quick shots wake stars that fly at enemies after the strong shot.',
+  AN01: "Hit 4 rings out harder if the first three rings all struck the same enemy.",
+  AN02: "Your shooting star cuts a wider path.",
+  AN03: "The solo rings hit harder on far-away targets.",
+  AN04: "The second dive hits harder on enemies the first dive struck.",
+  AN05: "If the fourth ring connects, both dives blast a wider area.",
+  AN06: "Your shooting star hits harder on the enemy the beams struck.",
+  AN07: "Each dive hits harder for every extra enemy caught in its blast.",
+  AN08: "Every solo ring that connects powers up the four beams.",
+  AN09: "The beams link to enemies the dives struck, or focus into one stronger lens on a lone foe.",
+  AN10: "If the beams connect, your shooting star hits much harder, most of all on its first victim."
 };
 /* (v564 WP) the smith's materials. The user: "Upgrading weapons should cost ingredients (stones and rare ingredients dropped by bosses,
    monsters and mini bosses) as well as money and crystals. 1000 per level upgrade. The higher level require rarer ingredients and rarer
@@ -238,8 +281,8 @@ const wepSrcText = w => ({ summon: 'Weapon Summon', boss: 'Boss drop', clear: 'D
 
 /* ---- rolling ---- */
 function wepRollStars(src, R) { R = R || wepR; const w = WEP_CFG.rates[src] || WEP_CFG.rates.clear, tot = w.reduce((a, b) => a + b, 0); let x = R() * tot; for (let i = 0; i < 4; i++) { x -= w[i]; if (x < 0) return 3 + i; } return 3; }
-/* a family uniformly, then one of its weapons of those stars uniformly; a mark uniformly. No other bias, no rerolls */
-function wepPick(stars, R) { R = R || wepR; const f = WEP_FAM_ORDER[Math.min(4, Math.floor(R() * 5))], pool = WEP_DEFS.filter(d => d.f === f && d.s === stars); return pool[Math.min(pool.length - 1, Math.floor(R() * pool.length))]; }
+/* a family uniformly (v604 AK: six, 1/6 each), then one of its weapons of those stars uniformly; a mark uniformly. No other bias, no rerolls */
+function wepPick(stars, R) { R = R || wepR; const nF = WEP_FAM_ORDER.length, f = WEP_FAM_ORDER[Math.min(nF - 1, Math.floor(R() * nF))], pool = WEP_DEFS.filter(d => d.f === f && d.s === stars); return pool[Math.min(pool.length - 1, Math.floor(R() * pool.length))]; }
 function wepNew(def, src, R) { R = R || wepR; return { u: wepUid(), d: def.id, k: 0, m: WEP_MARK_IDS[Math.min(3, Math.floor(R() * 4))], lk: 0, src, at: Date.now(), nw: 1 }; }
 /* (the shared ten-pull guarantee, used by the eggs and the weapons alike, 22-gift.js) rolls: the stars rolled in order; ten:
    whether this is a ten-pull; counter: ten-pulls since the last six-star. A full counter (PITY_N) turns a random roll of this
