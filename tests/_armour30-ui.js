@@ -32,8 +32,8 @@ const L = require('./_armour30-lib.js');
   // the gallery fixture: all 30, nothing given
   const r4 = await page.evaluate(async () => { const P = window.__pp, st = P.st, n = st.arms.length; self.ARMOUR30.dev(true); P.acc.renderAccs(); await new Promise(r => setTimeout(r, 900));
     const t = document.querySelectorAll('.arm-dev .arm-tile'); t[3].click(); await new Promise(r => setTimeout(r, 900));
-    return { gallery: t.length, imgs: document.querySelectorAll('.arm-dev img.arm-ico').length, n2: st.arms.length === n, shown: (self.ARMOUR.ofForm(P.formOf(P.accPet ? P.accPet() : st)) || {}).id }; });
-  check(r4.gallery === 30 && r4.n2, 'gallery: all 30, nothing given: ' + JSON.stringify(r4));
+    return { gallery: t.length, imgs: document.querySelectorAll('.arm-dev img.arm-ico').length, n2: st.arms.length === n, want: (self.ARMOUR30.ALL_IDS || self.ARMOUR30.IDS).size, shown: (self.ARMOUR.ofForm(P.formOf(P.accPet ? P.accPet() : st)) || {}).id }; });
+  check(r4.gallery === r4.want && r4.n2, 'gallery: all ' + r4.want + ', nothing given: ' + JSON.stringify(r4));   // (v601: all 70 with Armour II)
   await page.screenshot({ path: `${L.ROOT}/shots/armour30-ui-gallery.png`, fullPage: false });
   await page.evaluate(() => { self.ARMOUR30.dev(false); document.querySelector('[data-sheet-close]') && document.querySelector('[data-sheet-close]').click(); });
   // the Tower: the three wear their outfits; battle size

@@ -223,6 +223,7 @@ function arm30Layout(D, pose, out) {
    never smaller than the guard it covers; arm: the left arm's pivot (as the rig lays it), which the cap turns about */
 const ARM30_ANCH = new WeakMap();
 const ARM30_GROW = 1.08;   // v597: the wrap's worn size over the bare torso's width
+const ARMW_DEEP = ARMW_ITEMS.reduce((m, D) => Math.max(m, D.fit.centreDepth * D.fit.heightPerWidth), 0);   // v601: the deepest design's centre depth x height per width (0.273, M03)
 const ARM30_NEED = 0.25;   // v600: the band (open mouth to hem) a wrap of width W wants: its centre depth x height per width, about
 function arm30Anchor(f, sc) {
   sc = sc || 1; let A = ARM30_ANCH.get(f); if (A && A.sc === sc) return A;
@@ -236,16 +237,21 @@ function arm30Anchor(f, sc) {
   const big = clamp((k - 1.06) / 0.1, 0, 1), hemB = g.yb - 3.5 * k, top = g.my + 12.5 * k + 1.6, lift = big * 0.13 * g.h;
   let hw = 0; for (let y = hemB; y >= top - 0.01; y -= 1) { const fr = clamp((g.yb - y) / g.h, 0, 1); hw = Math.max(hw, g.halfW(fr)); }
   if (!(hw > 0)) hw = g.bellyRX / 0.55;
-  const W = hw * 2 * ARM30_GROW;
+  const W0 = hw * 2 * ARM30_GROW; let W = W0;
   // (the hem over the bottom of the body and the tops of the feet; lower, up to 4.6 k and never past the soles' line, when the band
   // from the open mouth down is too short for a wrap of this width at its own shape: centre depth x height per width about 0.25)
   let hem = g.yb + 2.6 * k; const need = W * ARM30_NEED, hemMax = Math.min(g.yb + 4.6 * k, -2.5 * k);
   if (hem - top < need && hemMax > hem) hem = Math.min(hemMax, top + need);
   let h = hem - top; if (h < W * 0.14) h = W * 0.14;   // (a body with almost no room under its mouth: a thin band, hem held)
+  // v601 (the fit sweep across the forty: the deepest new designs, centre depth x height per width up to 0.273, squashed to 0.64
+  // of their shape on a round pet with almost no room under its mouth, hem already at its lowest): where the band is still too
+  // short for the deepest design at 0.68 of its shape, the wrap is a little narrower instead (down to 1.02 x the bare torso,
+  // never narrower: still the full width of the body); its caps keep their size (W0)
+  const deep = ARMW_DEEP * 0.68; if (h < W * deep) W = Math.max(hw * 2 * 1.02, h / deep);
   // the cap's rest place: the gold guard's middle on the arm (its plate drawn at (g.ax - 3k - po, g.ay - 5k), its body a little above that)
   const po = typeof plateOut === 'function' ? plateOut(g, f, hv) : 0, gw = (12 + hv * 2) * k;
   const lx = g.ax - 3 * k - po - gw * 0.05, ly = g.ay - 5 * k - 1.8 * k;
-  const size = Math.max(W / ARM30_GROW * 0.3, gw * 2.15);   // (the caps keep their size: only the wrap grew)
+  const size = Math.max(W0 / ARM30_GROW * 0.3, gw * 2.15);   // (the caps keep their size: only the wrap grew)
   // the arm's pivot (petSVG: g.ax less armOut), where the rig turns the arm
   let ax = g.ax; try { if (f.arms && f.arms.t !== 'none' && typeof armOut === 'function') { const s = Math.min(1.05, f.arms.size || 1) * k; ax = g.ax - armOut(g, f, s); } } catch (e) {}
   let eyeB = -1e9; (g.eyes || []).forEach(e => { eyeB = Math.max(eyeB, e[1] + e[2]); }); if (!(eyeB > -1e8)) eyeB = g.ey + g.er;
@@ -255,7 +261,7 @@ function arm30Anchor(f, sc) {
   // under its sides' limit (the caps and the eyes), so the hem stays one place whatever the outfit and the kit's maths hold it there)
   let up = lift; if (up > 0) ARMW_ITEMS.forEach(D => { const hd = Math.min(W * D.fit.heightPerWidth, sideRoom, h / D.fit.centreDepth); up = Math.min(up, h - hd * D.fit.centreDepth, hem - sideTop - hd); });
   up = Math.max(0, up);
-  A = { sc, W: W * sc, chest: { x: 0, y: (hem - h / 2 - up) * sc, w: W * sc, h: h * sc, sideRoom: sideRoom * sc }, L: { x: lx * sc, y: ly * sc, size: size * sc }, arm: [ax * sc, g.ay * sc], up: up * sc };
+  A = { sc, W: W * sc, W0: W0 * sc, chest: { x: 0, y: (hem - h / 2 - up) * sc, w: W * sc, h: h * sc, sideRoom: sideRoom * sc }, L: { x: lx * sc, y: ly * sc, size: size * sc }, arm: [ax * sc, g.ay * sc], up: up * sc };
   ARM30_ANCH.set(f, A); return A;
 }
 /* this frame's pose, into reused records (out: arm30PoseRec()). Q: the caller's per-frame inputs, each optional:

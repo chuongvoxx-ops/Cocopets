@@ -26,7 +26,7 @@ const L = require('./_armour30-lib.js');
     P.quickStart('Drops'); let st = P.st; st.lv10Eggs = 1;
     const types = { ring: 0, bracelet: 0, necklace: 0, armour: 0 }, picks = {}, rankOk = [];
     for (let i = 0; i < 6000; i++) { const a = A.rollAccessory(40, { r: 3 }); types[a.t]++; if (a.t === 'armour') { picks[a.d] = (picks[a.d] || 0) + 1; rankOk.push(AR.BY_ID[a.d].r === 3 && a.r === 3 && a.q >= 0 && a.q <= 1); } }
-    out.drops = { types, picks, rankOk: rankOk.every(Boolean), named: A.rollAccessory(40, { t: 'ring', r: 2 }).t, forged: A.rollAccessory(40, { t: 'armour', r: 2 }).t, legacyDrop: Object.keys(picks).some(d => !W.IDS.has(d)) };
+    out.drops = { types, picks, rankOk: rankOk.every(Boolean), named: A.rollAccessory(40, { t: 'ring', r: 2 }).t, forged: A.rollAccessory(40, { t: 'armour', r: 2 }).t, legacyDrop: Object.keys(picks).some(d => !(W.ALL_IDS || W.IDS).has(d)), nRank: (W.ALL_RANK || W.RANK)[3].length };   // (v601: the designs of the rank are all the wraparound designs that start there: 13 at Epic)
     // floor-rolled ranks: the armour rank matches the rank rolled; every rank reachable
     const seen = new Set(); for (let i = 0; i < 4000; i++) { const a = A.rollAccessory(140, {}); if (a.t === 'armour') seen.add(a.r + ':' + AR.BY_ID[a.d].r); }
     out.drops.ranksSeen = [...seen].sort();
@@ -96,7 +96,7 @@ const L = require('./_armour30-lib.js');
   check(R.seraph.stats.hp === 0.725 && R.seraph.line[0] === '+73% HP' && R.seraph.sakura[0] === '+73% HP' && R.seraph.split.def && R.seraph.split.hp && R.seraph.split.hp === 0.363, "Seraph's Rare +73% HP kept; a new Rare Max HP piece the same through the live tables; a split piece half of each: " + JSON.stringify(R.seraph));
   const T = R.drops.types, tot = T.ring + T.bracelet + T.necklace + T.armour, pk = Object.values(R.drops.picks), pt = pk.reduce((a, b) => a + b, 0);
   check(T.ring === 0 && Math.abs(T.armour / tot - 1 / 3) < 0.03 && Math.abs(T.bracelet / tot - 1 / 3) < 0.03, "drops: the Ring's share is Armour's: " + JSON.stringify(T));
-  check(pk.length === 5 && pk.every(n => Math.abs(n / pt - 0.2) < 0.035) && R.drops.rankOk && !R.drops.legacyDrop, 'drops: rank first, then the five of that rank uniformly (no test piece): ' + JSON.stringify(R.drops.picks));
+  check(pk.length === R.drops.nRank && pk.every(n => Math.abs(n / pt - 1 / R.drops.nRank) < 0.035) && R.drops.rankOk && !R.drops.legacyDrop, 'drops: rank first, then the designs of that rank uniformly (no test piece): ' + JSON.stringify(R.drops.picks));   // (v601: was 'the five'; Armour II adds eight Epic designs to the pick)
   check(R.drops.named === 'ring' && R.drops.forged === 'armour', 'a ring asked for by name stays a ring; the Armoury asks for Armour');
   check(R.drops.ranksSeen.every(x => x[0] === x[2]) && R.drops.ranksSeen.length >= 5, 'floor-rolled drops: the design starts at the rolled rank: ' + R.drops.ranksSeen.join(' '));
   check(R.bank.kept === 60 && R.bank.scrapped === 4 && R.bank.arms === 60 && R.bank.coins && R.bank.scrap && R.bank.accs === 0, 'a full armour bag: the rest salvaged as any piece: ' + JSON.stringify(R.bank));
