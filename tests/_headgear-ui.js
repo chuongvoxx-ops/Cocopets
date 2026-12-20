@@ -89,7 +89,7 @@ const html = process.argv[2] || 'test.html', tag = process.argv[3] || 'after', B
     const tiles = [...document.querySelectorAll('.hg-dev .acc-tile')]; tiles.find(t => t.dataset.d === 'C08').click(); await new Promise(r => setTimeout(r, 1500));
     return { n: tiles.length, ids: tiles.map(t => t.dataset.d).join(','), shown: (H.ofForm(P.formOf(P.acc.accPet ? P.acc.accPet() : st)) || {}).id, same: JSON.stringify(st.accs) === j0 && st.accs.length === n0, imgs: document.querySelectorAll('.hg-dev svg image').length }; });
   await shot('gallery'); await page.evaluate(() => { const g = document.querySelector('.hg-dev'); if (g) g.scrollIntoView({ block: 'start' }); }); await page.waitForTimeout(300); await shot('gallery-grid');
-  check(gal.n === 32 && gal.imgs === 32 && gal.same, 'the development gallery shows all 32 designs (every icon drawn) and gives nothing', gal);
+  check(gal.n === 72 && gal.imgs === 72 && gal.same, 'the development gallery shows all 72 designs (every icon drawn) and gives nothing', gal);   // (v603: all 72 with Headgears II; was 32)
   await page.evaluate(() => { self.HEADGEAR.dev(false); });
   // 6. closing the sheet clears any preview
   await page.evaluate(() => document.querySelector('.acc-tile[data-u="amorg0001"]').click()); await page.waitForTimeout(300);
