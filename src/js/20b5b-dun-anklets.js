@@ -288,10 +288,14 @@ const ANKLETS_RT = (() => {
     function hoopGeom(Hh) {
       const L = bodyLen(), ux = Math.cos(Hh.a), uy = Math.sin(Hh.a);
       if (!Hh.fixed) { Hh.x = me.x; Hh.y = me.y; }
-      Hh.cx = Hh.x + ux * (0.55 * L + 0.2); Hh.cy = Hh.y + uy * (0.55 * L + 0.2); Hh.cz = (me.z || 0) * 0 + L * 0.55; Hh.R = 1.35 * L; Hh.tw = 0.32 * L;
-      const px = -uy, py = ux, c = Math.cos(35 * D2R), s = Math.sin(35 * D2R); Hh.e1 = [px * c, py * c, s]; Hh.e2 = [-px * s, -py * s, c];
+      Hh.cx = Hh.x + ux * (0.55 * L + 0.2); Hh.cy = Hh.y + uy * (0.55 * L + 0.2); Hh.cz = L * 0.55; Hh.R = 1.35 * L; Hh.tw = 0.3 * L;
+      // on screen: an ellipse whose long axis is square to the flight and leans 35 degrees along it; seen more open the more the path
+      // runs up or down the screen (its plane then faces the camera); the lower half is the near side
+      const s = ux >= 0 ? 1 : -1, lean = 35 * D2R * (0.35 + 0.65 * Math.abs(ux));
+      Hh.ma = [Math.sin(lean) * s, -Math.cos(lean)]; Hh.mb = [Math.cos(lean), Math.sin(lean) * s]; Hh.Rb = Hh.R * (0.58 + 0.34 * Math.abs(uy));
     }
-    function hoopPt(Hh, th, out) { hoopGeom(Hh); const c = Math.cos(th) * Hh.R, s = Math.sin(th) * Hh.R; out.x = Hh.cx + Hh.e1[0] * c + Hh.e2[0] * s; out.y = Hh.cy + (Hh.e1[1] * c + Hh.e2[1] * s) * SE; out.z = Hh.cz + Hh.e1[2] * c + Hh.e2[2] * s; out.d = (Hh.e1[1] * c + Hh.e2[1] * s) * CE + (Hh.e1[2] * c + Hh.e2[2] * s) * SE; return out; }
+    function hoopPt(Hh, th, out) { hoopGeom(Hh); const a = Math.sin(th) * Hh.R, b = Math.cos(th) * Hh.Rb, U = Hh.ma[0] * a + Hh.mb[0] * b, V = Hh.ma[1] * a + Hh.mb[1] * b;
+      out.x = Hh.cx + U; out.y = Hh.cy + V * 0.02; out.z = Hh.cz - V / CE; out.d = V; return out; }   // (V screen-down in tiles: >= 0 the near half)
     /* ================= update ================= */
     function update(dt) {
       if (A.hoop) hoopGeom(A.hoop);
@@ -316,7 +320,7 @@ const ANKLETS_RT = (() => {
       if (A.hoop && g.t >= A.hoop.t0 + 0.6 * (A.hoop.tm - A.hoop.t0) && g.t < A.hoop.tb1) out.push([(A.hoop.crossed ? me.y - 0.05 : A.hoop.cy - 0.02), { an: 1, hoopRear: 1 }]);
       return out;
     }
-    function ringDiam() { return Math.max(0.3, O.ring * bodyLen() * 1.25); }   // (tuning: 0.34 body widths; the game's L is a little narrower than the drawn body)
+    function ringDiam() { return Math.max(0.42, O.ring * bodyLen() * 1.7); }   // (tuning: the kit's 0.34 body widths read too small on a phone at the Tower's zoom (captures): about half the drawn body's width)
     function drawRing2D(c, B) {
       const T = H.Tz(), X = H.sx(B.x), Y = H.sy(B.y) - B.z * T * CE, D = ringDiam() * T, d = S.d, cell = typeof ANK_ART !== 'undefined' && ANK_ART.cells[d.id], Lk = look();
       c.save(); c.translate(X, Y); c.globalAlpha = Math.min(1, B.vis);
@@ -379,17 +383,20 @@ const ANKLETS_RT = (() => {
       // the hoop's front half (or all of it once the pet is past)
       if (A.hoop && !A.hoop.crossed) drawHoop(c, Q, 1);
       // the shooting star: the comet's wake behind the real pet, its element's look
-      const fl = A.fl, tr = fl ? { trail: fl.trail, star: fl.star, t0: g.t, sw: id() === 'AN02', nz: id() === 'AN10', live: 1 } : A.trail;
+      const fl = A.fl, tr = fl ? { trail: liveTrail(fl), star: fl.star, t0: g.t, sw: id() === 'AN02', nz: id() === 'AN10', live: 1 } : A.trail;
       if (tr && tr.trail.length >= 2) { const n = tr.trail.length, fade = tr.live ? 1 : 1 - cl01((g.t - tr.t0) / 0.6), Sx = tr.star; RB.x.length = RB.y.length = RB.h.length = RB.a.length = n;
         for (let i = 0; i < n; i++) { const q = tr.trail[i], k = i / (n - 1); RB.x[i] = H.sx(q.x); RB.y[i] = H.sy(q.y) - bodyLen() * 0.5 * T * CE; RB.h[i] = T * 0.55 * Math.pow(k, 0.7); RB.a[i] = fade * (0.2 + 0.8 * k); }
         Q.lstrip(1190, n, RB.x, RB.y, RB.h, RB.a, Sx.wake, 0.5, T);
         for (let i = 0; i < n; i++) RB.h[i] *= 0.4; Q.lstrip(1190, n, RB.x, RB.y, RB.h, RB.a, Sx.core, 3.5, T);
         const hx = RB.x[n - 1], hy = RB.y[n - 1];
-        if (tr.live) { Q.glow(hx, hy, T * 1.1, Sx.wake, 0.7); Q.glow(hx, hy, T * 0.5, Sx.core, 0.8); }
+        if (tr.live) { Q.glow(hx, hy, T * 0.8, Sx.wake, 0.45); Q.glow(hx, hy, T * 0.35, Sx.core, 0.5); }
         if (!low) starBits(Q, tr, n, fade, T);
         if (tr.sw) for (const sgn of [1, -1]) { const lw = (tr.lane || fl && fl.lane || 1.5 * Wd) * 0.5 * sgn, a0 = tr.trail[0], a1 = tr.trail[n - 1], d = hyp(a1.x - a0.x, a1.y - a0.y) || 1, nx = -(a1.y - a0.y) / d * lw, ny = (a1.x - a0.x) / d * lw; K.beamQ(Q, 1191, H.sx(a0.x + nx), H.sy(a0.y + ny), H.sx(a1.x + nx), H.sy(a1.y + ny), T * 0.08, '#FFFFFF', 0.6 * fade, 0.6, sgn, 1); }
         if (tr.nz) { RB.h.fill(T * 0.12); Q.lstrip(1190, n, RB.x, RB.y.map((y, i) => y + Math.sin(i * 0.9 + g.t * 12) * T * 0.25), RB.h, RB.a, '#E8242E', 2.2, T); } }
     }
+    /* the live wake ends just behind the pet, so its silhouette stays visible at the head (one array reused, no allocation a frame) */
+    const TRIM = [];
+    function liveTrail(fl) { const n = fl.trail.length; TRIM.length = 0; for (let i = 0; i < n; i++) TRIM.push(fl.trail[i]); if (n >= 2) { const L = bodyLen() * 0.45, q = fl.trail[n - 1]; A.tmpHead = A.tmpHead || { x: 0, y: 0, t: 0 }; A.tmpHead.x = q.x - fl.P.ux * L; A.tmpHead.y = q.y - fl.P.uy * L; A.tmpHead.t = q.t; TRIM[n - 1] = A.tmpHead; } return TRIM; }
     /* each element's own bits along the wake */
     function starBits(Q, tr, n, fade, T) {
       const Sx = tr.star, k = Sx.k;
@@ -415,7 +422,7 @@ const ANKLETS_RT = (() => {
       for (const B of A.rings) { const n = B.trail.length; if (n < 2 || B.vis < 0.3) continue; c.strokeStyle = Lk.l; for (let i = 1; i < n; i++) { const a = B.trail[i - 1], b = B.trail[i]; c.globalAlpha = 0.6 * i / n; c.lineWidth = Math.max(1, T * 0.1 * i / n); c.beginPath(); c.moveTo(H.sx(a.x), H.sy(a.y) - a.z * T * CE); c.lineTo(H.sx(b.x), H.sy(b.y) - b.z * T * CE); c.stroke(); } }
       c.restore();
       if (A.hoop && !A.hoop.crossed) drawHoop(c, null, 1);
-      const fl = A.fl, tr = fl ? { trail: fl.trail, star: fl.star, live: 1 } : A.trail;
+      const fl = A.fl, tr = fl ? { trail: liveTrail(fl), star: fl.star, live: 1 } : A.trail;
       if (tr && tr.trail.length >= 2) { const n = tr.trail.length, fade = tr.live ? 1 : 1 - cl01((g.t - tr.t0) / 0.6); c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
         for (let i = 1; i < n; i++) { const a = tr.trail[i - 1], b = tr.trail[i], k = i / n, y0 = H.sy(a.y) - bodyLen() * 0.5 * T * CE, y1 = H.sy(b.y) - bodyLen() * 0.5 * T * CE; c.globalAlpha = fade * k; c.strokeStyle = tr.star.wake; c.lineWidth = T * 0.9 * k; c.beginPath(); c.moveTo(H.sx(a.x), y0); c.lineTo(H.sx(b.x), y1); c.stroke(); c.strokeStyle = tr.star.core; c.lineWidth = T * 0.3 * k; c.stroke(); }
         if (tr.star.k === 'heart') { c.fillStyle = '#FF7AB8'; for (let i = 1; i < n; i += 3) { const q = tr.trail[i], X = H.sx(q.x) + Math.sin(i * 7) * T * 0.4, Y = H.sy(q.y) - bodyLen() * 0.8 * T * CE, s = T * 0.16; c.globalAlpha = fade * i / n; c.beginPath(); c.moveTo(X, Y + s * 0.6); c.bezierCurveTo(X - s * 1.2, Y - s * 0.3, X - s * 0.5, Y - s * 1.2, X, Y - s * 0.45); c.bezierCurveTo(X + s * 0.5, Y - s * 1.2, X + s * 1.2, Y - s * 0.3, X, Y + s * 0.6); c.fill(); } }
