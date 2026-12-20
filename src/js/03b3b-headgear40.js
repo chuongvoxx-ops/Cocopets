@@ -202,14 +202,14 @@ function hg40Preload() {
 
 /* ---- the developer's give-all (Developer tools > Headgears > Add all 72 headgears to my bag; only ever run by that button) ----
    One real copy of each design not already owned (a Headgear of that design in the bag; a rift seal's special piece worn as
-   one does not count) goes into the accessory bag: rolled as a drop of the design's own starting rank rolls it (rollAccessory:
+   one, or a piece whose saved design is a later version's, does not count) goes into the accessory bag: rolled as a drop of the design's own starting rank rolls it (rollAccessory:
    its HP band, extras, name seed), a new id, the player's best floor, worn by no one, marked new, its design that one. They
    ride on top of the bag's size (ga: one a design at most, kept beside the 150 by cleanAccs and never counted by accBagN), so
    the whole set always fits however full the bag is; nothing else is touched. Returns { given, had, total } */
 function hgGiveAll() {
   if (typeof st === 'undefined' || !st) return null;
   if (!Array.isArray(st.accs)) st.accs = [];
-  const own = new Set(st.accs.filter(a => hgIs(a) && !a.sp).map(a => hgDesignId(a))), fl = Math.max(1, Math.floor(numOr(st.dun && st.dun.best, 1, 1, 999))), given = [];
+  const own = new Set(st.accs.filter(a => hgIs(a) && !a.sp && !hgUnknown(a)).map(a => hgDesignId(a))), fl = Math.max(1, Math.floor(numOr(st.dun && st.dun.best, 1, 1, 999))), given = [];
   const L = HG_ALL.filter(D => HG_BY_ID[D.id] === D);
   L.forEach(D => { if (own.has(D.id)) return; const a = rollAccessory(fl, { t: 'necklace', r: D.r }); while (st.accs.some(x => x.u === a.u)) a.u = accUid();
     a.hg = D.id; a.ga = 1; a.nw = 1; st.accs.push(a); given.push(D.id); });

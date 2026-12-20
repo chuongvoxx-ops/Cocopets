@@ -276,7 +276,7 @@ function devArmourHTML() {
    v603 HG2: all 72 (with Headgears II's forty), and "Add all 72 headgears to my bag" (03b3b hgGiveAll: only on tap, owned
    designs skipped, the copies on top of the bag's size, saved) */
 function devHeadgearHTML() {
-  const N = HG_ALL.length, own = new Set((st.accs || []).filter(a => hgIs(a) && !a.sp).map(a => hgDesignId(a))), miss = HG_ALL.filter(D => !own.has(D.id)).length;
+  const N = HG_ALL.length, own = new Set((st.accs || []).filter(a => hgIs(a) && !a.sp && !hgUnknown(a)).map(a => hgDesignId(a))), miss = HG_ALL.filter(D => !own.has(D.id)).length;
   return `<h3 class="sec">Headgears</h3>
     <div class="setting"><div><span>All ${N} headgears</span><p class="note"><b>Developer only.</b> ${miss ? `Puts one real copy of each of the ${N} headgears you do not own yet (${miss} now) into your accessory bag, at the design's own rank, to wear on any pet. They fit on top of the bag's ${ACC_BAG}; nothing else changes.` : `You own all ${N} headgears: wear them from Pets &amp; Team &gt; Accessories &gt; Headgears.`}</p></div><button class="btn small" type="button" data-go="dev-hgall">Add all ${N} headgears to my bag</button></div>
     <div class="setting"><div><span>Headgear gallery</span><p class="note"><b>Developer only.</b> ${HG_DEV ? `On for this session: Pets &amp; Team &gt; Accessories &gt; Headgears shows all ${N} designs (the original 32 and Headgears II's ${N - HG_ITEMS.length}) to try on any pet. Nothing is given or saved.` : `Shows all ${N} designs in the Headgears tab to try on any pet, for this session only. Nothing is given or saved.`}</p></div><button class="btn small${HG_DEV ? ' primary' : ''}" type="button" data-go="dev-hgdev" aria-pressed="${HG_DEV}">${HG_DEV ? 'On' : 'Off'}</button></div>`;
