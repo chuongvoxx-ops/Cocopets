@@ -509,25 +509,36 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
 
   /* ---------- v596 AW: a wraparound outfit (03b2b) ----------
      Three quads from its family's one texture (1024 x 1024, a power of two, mip-mapped; made once a GL context and family,
-     kept while the context lasts: at most the five families), drawn with the armour's program after the face and inside
+     kept while the context lasts; v601: at most ARMW_GPU of the thirteen families at once), drawn with the armour's program after the face and inside
      the same whole-pet transform: the chest wrap on the torso (the kit's fit: hem held, the sides rising), then the far cap
      and the near one, each at its own arm's pose this frame (A30Q: the arms' angles, narrowing and offsets as they were
      laid). Plate and crystal catch a band of light on a turn (not with Fewer effects). No texture, picture or object made
-     per frame: the pose records and quads are reused */
-  const A30T = {}, A30S = { draws: 0, tex: 0 }, A30Q = { yaw: 0, aL: 0, aR: 0, nwL: 1, nwR: 1, oxL: 0, oyL: 0, oxR: 0, oyR: 0, hideL: false, hideR: false, hideC: false };
+     per frame: the pose records and quads are reused.
+     v601 (13 families): at most ARMW_GPU textures are kept at once (the least recently drawn let go first, never one drawn
+     this frame or the last few: a team shows three families at most); the active team's are put on the GPU ahead
+     (warmArm, from 03b2b arm30Preload) so a swap in a fight uploads nothing; each family's own texture size (armTexOf) */
+  const ARMW_GPU = 6;
+  const A30T = {}, A30S = { draws: 0, tex: 0, live: 0, freed: 0, warm: 0 }, A30Q = { yaw: 0, aL: 0, aR: 0, nwL: 1, nwR: 1, oxL: 0, oyL: 0, oxR: 0, oyR: 0, hideL: false, hideR: false, hideC: false };
   let A30P = null, A30B = null;
+  let A30U = 0;
   function arm30Tex(fam) {
     const im = ARM30_ATLAS.img(fam); if (!im) return null; const T0 = A30T[fam];
-    if (T0 && T0.g === gen && T0.a === ARM30_ATLAS.of(fam).gen) return T0.t;
-    if (T0 && T0.g === gen && T0.t) gl.deleteTexture(T0.t);
+    if (T0 && T0.g === gen && T0.a === ARM30_ATLAS.of(fam).gen && T0.t) { T0.u = ++A30U; return T0.t; }
+    if (T0 && T0.g === gen && T0.t) { gl.deleteTexture(T0.t); T0.t = null; }
     if (T0 && T0.fail === gen) return null;
+    // (v601: room for one more: the least recently drawn family's texture goes, if the cap is reached)
+    let live = 0, old = null; for (const k in A30T) { const E = A30T[k]; if (E.t && E.g === gen) { live++; if (!old || E.u < old.u) old = E; } }
+    if (live >= ARMW_GPU && old && A30U - old.u > 8) { gl.deleteTexture(old.t); old.t = null; old.a = -1; live--; A30S.freed++; }
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); } catch (e) { gl.deleteTexture(t); A30T[fam] = { t: null, g: gen, a: -1, fail: gen }; return null; }
-    const pot = im.naturalWidth === ARM30_TEX && im.naturalHeight === ARM30_TEX; if (pot) gl.generateMipmap(gl.TEXTURE_2D);
+    const TS = armTexOf(fam), pot = im.naturalWidth === TS && im.naturalHeight === TS; if (pot) gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, pot ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    A30T[fam] = { t, g: gen, a: ARM30_ATLAS.of(fam).gen }; A30S.tex++; return t;
+    A30T[fam] = { t, g: gen, a: ARM30_ATLAS.of(fam).gen, u: ++A30U }; A30S.tex++; A30S.live = live + 1; return t;
   }
+  // (v601: a family's texture made ahead of its first drawing, if the GPU is up and its picture loaded; true if one was made now)
+  function warmArm(fam) { if (!gl || failed || !ARM30_ATLAS.img(fam)) return false; const T0 = A30T[fam]; if (T0 && T0.t && T0.g === gen && T0.a === ARM30_ATLAS.of(fam).gen) return false;
+    const t = arm30Tex(fam); if (t) A30S.warm++; return !!t; }
   function arm30Lay(D, A, P, sw, fx, fy, fw, fh, nar) {
     const T = arm30Tex(D.fam); if (!T || !armProg()) return false;
     if (!A30P) { A30P = arm30PoseRec(); A30B = arm30Buffer(); }
@@ -536,7 +547,7 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     gl.uniform4f(UR.uView, fx + fw / 2, fy + fh / 2, 2 / fw, 2 / fh); gl.uniform4f(UR.uP, (P.sx || 1) * nar, P.sy || 1, P.lean || 0, P.hop || 0); gl.uniform4f(UR.uP2, P.wob || 0, P.wobPh || 0, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, G2.vb); gl.enableVertexAttribArray(aPR); gl.vertexAttribPointer(aPR, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G2.ib);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T);
-    const tu = clamp((A30Q.yaw || 0) / 0.62, -1, 1), shine = (D.fam === 'plate' || D.code === 'D05') && !(typeof st !== 'undefined' && st && st.lowFx) && !(ARM_RM && ARM_RM.matches), S = ARM30_TEX;
+    const tu = clamp((A30Q.yaw || 0) / 0.62, -1, 1), shine = (D.fam === 'plate' || D.code === 'D05') && !(typeof st !== 'undefined' && st && st.lowFx) && !(ARM_RM && ARM_RM.matches), S = armTexOf(D.fam);
     // (the chest, then the far cap, then the near one: on a turn the cap on the side turned away is the far one)
     const order = sw > 0 ? [0, 2, 1] : [0, 1, 2];
     for (let j = 0; j < 3; j++) { const L = Q[order[j]]; if (!L.visible) continue; const f = L.uv;
@@ -882,5 +893,5 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
   // v471 EV: (a pet's layers let go now (their textures given back): the giant evil Cocopets, once their poses are baked; only made
   // layers, so a build in flight is never cut off; drawn again later, it is simply made again)
   const drop = (f, fr, lite) => { if (!f) return 0; const fk = f.__glk || JSON.stringify(f); let n = 0; for (const [k2, E2] of [...CACHE.entries()]) if (E2.fk === fk && E2.ready && (fr === undefined || (E2.frame === (fr || '') && E2.lite === !!lite))) {   /* v477i PP (fr, lite: only that drawing of it) */ dispose(E2); CACHE.delete(k2); n++; } return n; };
-  return { armStats: ARMS /* v591 AR */, arm30Stats: A30S /* v596 AW */, hgStats: HGS /* v593 HG */, rate: RATE, tick: t => { frameTick.manual = true; frameTick(t); }, cost: COST, legends: on => { legendOK = !!on; }, will, box, draw, faceReady, drop, ready: f => { const E = f && init() ? entry(f, 2, false) : null; return !!E; }, available: () => init(), get cache() { return CACHE; } };
+  return { armStats: ARMS /* v591 AR */, arm30Stats: A30S /* v596 AW */, warmArm /* v601 */, hgStats: HGS /* v593 HG */, rate: RATE, tick: t => { frameTick.manual = true; frameTick(t); }, cost: COST, legends: on => { legendOK = !!on; }, will, box, draw, faceReady, drop, ready: f => { const E = f && init() ? entry(f, 2, false) : null; return !!E; }, available: () => init(), get cache() { return CACHE; } };
 })();

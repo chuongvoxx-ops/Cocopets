@@ -119,16 +119,17 @@ function armEquipUI(u) {
   const P = accPet(), r = armEquip(P, u); if (!r) return;
   armPreview(null); accSel = null; sfx.sparkle(); toast(`${P.name} wears ${armName(r.a)}${r.from ? ` (from ${r.from.name})` : ''}: ${armLines(r.a).join(', ')}`); saveSoon(); renderAccs(); renderDungeon();
 }
-/* v596 AW: the Armour tab for every profile: the thirty wraparound outfits (03b2b) and, where a test profile has them, the
+/* v596 AW: the Armour tab for every profile: the thirty wraparound outfits (03b2b; v601: seventy) and, where a test profile has them, the
    three test pieces, in the v591 try-on flow: tap a piece to preview it on the pet (the live stage draws it; nothing is worn,
    saved or changed, HP included, until Wear it), Cancel / back / close / another pet drops the preview; Wear it (from another
    pet: moved explicitly), Take off, Salvage (a piece no one wears; Epic or rarer asks twice). The detail: name, rank, family,
    role and its main effect, the actual bonus lines, materials, the suggested headgear (styling only) and a live comparison
-   with what the pet wears now (a split piece shows both its deltas). Developer tools > Armour gallery adds all thirty designs
+   with what the pet wears now (a split piece shows both its deltas). Developer tools > Armour gallery adds all seventy designs (v601)
    to try on (nothing given). Rings from before Armour are listed under the grid, kept and salvageable */
 // (v600: every piece shows its outfit's concept art; a seal's ring the outfit it is worn as, under its own name)
 const armArtOf = (a, cls) => armIconHTML(a.d, cls);
-const armSortKey = a => { const D = ARM_BY_ID[a.d]; return -a.r * 1000 + (D && D.wrap ? ARM30_ITEMS.indexOf(D) : 900 + ARM_ITEMS.indexOf(D)); };
+// (v601: the 70 designs in catalogue order (family by family) inside each rank; read from the registry, not a family's size)
+const armSortKey = a => { const D = ARM_BY_ID[a.d]; return -a.r * 1000 + (D && D.wrap ? ARMW_ITEMS.indexOf(D) : 900 + ARM_ITEMS.indexOf(D)); };
 function renderArmTab(P) {
   const all = (st.arms || []).slice().sort((a, b) => armSortKey(a) - armSortKey(b)), worn = armItemOf(P);
   const devId = typeof accSel === 'string' && accSel.startsWith('armdev:') && ARM_DEV ? accSel.slice(7) : null, devD = devId ? ARM_BY_ID[devId] : null;
@@ -141,7 +142,7 @@ function renderArmTab(P) {
   if (devD) {
     const R = ACC_R[devD.r || 0];
     detail = `<div class="acc-detail arm-detail r${devD.r || 0}" style="--rc:${R.c};--rd:${R.d}"><span class="ad-art arm-big${devD.wrap ? ' arm-cc' : ''}">${armIconHTML(devD.id, 'big')}</span>
-      <div class="cd-copy"><p class="eyebrow"><span class="ad-r">${R.name}</span> ${devD.wrap ? `${esc(ARM30_FAMS[devD.fam].label)} · ${devD.code}` : 'Test piece'} · gallery</p><h3>${esc(devD.name)}</h3>
+      <div class="cd-copy"><p class="eyebrow"><span class="ad-r">${R.name}</span> ${devD.wrap ? `${esc(ARMW_FAMS[devD.fam].label)} · ${devD.code}` : 'Test piece'} · gallery</p><h3>${esc(devD.name)}</h3>
         <p class="note arm-motif">${esc(devD.desc || devD.motif)}</p><p class="note">${devD.wrap ? `${ARM30_ROLE[devD.role].name}: ${devD.role === 'split' ? 'half the defence and half the HP of an Armour piece of its rank' : devD.role === 'maxHp' ? 'the full HP of an Armour piece of its rank' : 'the full defence of an Armour piece of its rank'}` : ''}</p>${pairTxt(devD)}
         <p class="cd-nums">Development gallery: previewing on ${esc(P.name)}. Nothing is given or worn.</p>
         <div class="ad-btns"><button class="btn small" type="button" data-go="acc-tab" data-t="armour">Cancel</button></div></div></div>`;
@@ -150,7 +151,7 @@ function renderArmTab(P) {
     let cmp = '';
     if (!mineOn) { const keep = P.acc.armour, now = petCombat(P); P.acc.armour = show.u; const then = petCombat(P); P.acc.armour = keep;
       cmp = `<ul class="ad-cmp">${row('Max HP', now.hp, then.hp, fmtNum, (a, b) => b > a)}${row('Damage taken', r3(now.acc.def || 0), r3(then.acc.def || 0), v => `−${accPct(v)}`, (a, b) => b > a)}</ul>`; }
-    const fam = D.wrap ? ARM30_FAMS[D.fam].label : 'Test piece', role = D.wrap ? ARM30_ROLE[D.role].name : D.role;
+    const fam = D.wrap ? ARMW_FAMS[D.fam].label : 'Test piece', role = D.wrap ? ARM30_ROLE[D.role].name : D.role;
     detail = `<div class="acc-detail arm-detail r${show.r}" style="--rc:${R.c};--rd:${R.d}">
       <span class="ad-art arm-big${D.wrap ? ' arm-cc' : ''}">${armArtOf(show, 'big')}</span>
       <div class="cd-copy"><p class="eyebrow"><span class="ad-r">${R.name}</span> Armour · ${esc(fam)} · ${esc(role)}${show.dev ? ' · test sample' : show.fg ? ' · forged at the Armoury' : show.src ? ' · given for a ring' : ` · floor ${show.f}`}</p><h3>${esc(armName(show))}</h3>
@@ -163,7 +164,7 @@ function renderArmTab(P) {
       </div></div>`;
   } else detail = `<div class="acc-detail empty"><span class="ad-art">${armGhostSVG()}</span><p>${all.length ? `${esc(P.name)} wears no armour. Tap a piece below to preview it on ${esc(P.name)}.` : 'No armour yet. Armour drops from monsters, treasure chests and bosses in the Tower, where rings used to, and the higher the floor, the rarer it runs.'}</p></div>`;
   const grid = all.map(a => { const w = armWearer(a.u), R = ACC_R[a.r], D = ARM_BY_ID[a.d], cur = show && a.u === show.u; return `<button class="acc-tile arm-tile r${a.r}${cur ? ' cur' : ''}" type="button" data-go="acc-pick" data-u="${a.u}" style="--rc:${R.c};--rd:${R.d}" aria-pressed="${!!cur}" aria-label="Preview ${R.name} ${esc(armName(a))}${w ? `, worn by ${esc(w.name)}` : ''}"><span class="at-art arm-art">${armArtOf(a)}</span><b>${esc(armName(a))}</b><small>${R.name}</small>${w ? `<i class="at-who${w === P ? ' me' : ''}">${w === P ? 'ON' : esc(w.name.slice(0, 7))}</i>` : a.nw ? '<i class="at-new">NEW</i>' : ''}</button>`; }).join('');
-  const gallery = ARM_DEV ? `<p class="eyebrow hg-dev-h">Development gallery · all 30 outfits · nothing is given</p><div class="acc-grid hg-dev arm-dev arm-grid">${ARM30_ITEMS.map(D => { const R = ACC_R[D.r], cur = devD === D; return `<button class="acc-tile arm-tile r${D.r}${cur ? ' cur' : ''}" type="button" data-go="arm-dev" data-d="${D.id}" style="--rc:${R.c};--rd:${R.d}" aria-pressed="${cur}" aria-label="Try on ${esc(D.name)} (${R.name})"><span class="at-art arm-art">${armIconHTML(D.id)}</span><b>${D.code}</b><small>${R.name}</small></button>`; }).join('')}</div>` : '';
+  const gallery = ARM_DEV ? `<p class="eyebrow hg-dev-h">Development gallery · all ${ARMW_IDS.size} outfits · nothing is given</p><div class="acc-grid hg-dev arm-dev arm-grid">${ARMW_ITEMS.filter(D => ARMW_IDS.has(D.id)).map(D => { const R = ACC_R[D.r], cur = devD === D; return `<button class="acc-tile arm-tile r${D.r}${cur ? ' cur' : ''}" type="button" data-go="arm-dev" data-d="${D.id}" style="--rc:${R.c};--rd:${R.d}" aria-pressed="${cur}" aria-label="Try on ${esc(D.name)} (${R.name})"><span class="at-art arm-art">${armIconHTML(D.id)}</span><b>${D.code}</b><small>${R.name}</small></button>`; }).join('')}</div>` : '';
   const rings = (st.accs || []).filter(a => a.t === 'ring');
   const ringsHTML = rings.length ? `<details class="arm-rings"><summary>${rings.length} ring${rings.length > 1 ? 's' : ''} from before Armour, kept in the bag</summary><p class="note">Rings are no longer worn: Armour took their slot. Each is kept exactly as it was, and can be salvaged.</p><div class="acc-grid">${rings.sort((a, b) => accRank(b) - accRank(a)).map(a => { const R = ACC_R[a.r], armed = accArm === a.u; return `<button class="acc-tile r${a.r}${armed ? ' cur' : ''}" type="button" data-go="acc-scrap" data-u="${a.u}" style="--rc:${R.c};--rd:${R.d}" aria-label="${armed ? 'Tap again to salvage' : 'Salvage'} ${R.name} ${esc(accName(a))}"><span class="at-art">${accSVG(a)}</span><b>${armed ? 'Tap again' : esc(accMainText(a).replace(/ damage taken$/, ''))}</b><small>${armed ? `+${R.scrap} coins` : R.name}</small></button>`; }).join('')}</div></details>` : '';
   const party = partyPets(), pets = party.concat(st.others.filter(p => !party.includes(p)));
@@ -183,7 +184,7 @@ function renderArmTab(P) {
     <ul class="acc-rar" aria-label="Rarities, from the most common">${ACC_R.map(R => `<li style="--rc:${R.c};--rd:${R.d}">${R.name}</li>`).join('')}</ul>`;
   const wrap = sheetEl.querySelector('.arm-stage-wrap'); wrap.appendChild(keep || armStageEl()); armStageFor(P);
   if (!ARM_ATLAS.img && (st.arms || []).some(a => !(ARM_BY_ID[a.d] || {}).wrap)) ARM_ATLAS.onReady(() => { if (sheetKind === 'accs' && accTab === 'armour') armFillIcons(sheetEl); });
-  const fams = new Set(all.map(a => (ARM_BY_ID[a.d] || {}).fam).concat(ARM_DEV ? ARM30_FAM_ORDER : []).filter(Boolean)); fams.forEach(k => ARM30_ATLAS.want(k));
+  const fams = new Set(all.map(a => (ARM_BY_ID[a.d] || {}).fam).concat(ARM_DEV ? ARMW_FAM_ORDER : []).filter(Boolean)); fams.forEach(k => ARM30_ATLAS.want(k, true));   // (v601: for the menu's pictures)
   // what has been looked at is no longer new
   let seen = false; all.forEach(a => { if (a.nw) { a.nw = 0; seen = true; } }); if (seen) saveSoon();
 }

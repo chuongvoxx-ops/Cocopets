@@ -14,15 +14,36 @@
    caps, never over the eyes); the wrap's height min(w x heightPerWidth, sideRoom, h / centreDepth) with its hem held at
    y + h/2. Each cap: its own socket { x, y, size } at the gold guard's place on its arm (or where it would be), moved with
    that arm's own pose every frame, never scaled from the chest. Laid by PetGL (02h, three quads from one texture inside
-   the whole-pet transform) or by the Tower's 2D rig (12-arcade) where the GPU did not draw the pet. ---------- */
-const ARM30_V = 596;   // (the atlases' cache key)
+   the whole-pet transform) or by the Tower's 2D rig (12-arcade) where the GPU did not draw the pet.
+   v601 (Armour II, the user's second kit: armour-40.json, the same v3 layout): forty more outfits in eight more families of
+   five (Enchanted Grove, Tide Court, Lantern Festival, Royal Workshop, Winter Palace, Night Court, Storybook Atelier, Sun
+   Temple), each family starting at Common or Uncommon and then Rare to Mythic. They join the same registry (ARM_BY_ID, by
+   id, identity checked: an id already there that is not the same outfit is never replaced) and the same rendering path
+   (one texture a family, packed by tools/armour30-pack.py --set 40, the same layout, fit, caps, menus and renderers): the
+   wraparound catalogue is ARMW_ITEMS, 70 designs (the first 30 kept as ARM30_ITEMS, in the same order). Nothing assumes six
+   a family or a rank from a place in a list: every design carries its own family (fam) and starting rank (r), and the
+   designs of a rank (ARMW_RANK) are read from those. A drop's design: its rank rolled as before, then one of ALL that rank's
+   designs (old and new), uniformly (arm30Pick); the three test pieces never drop. The ring-to-Armour move of an old save
+   keeps picking among the first thirty (ARM30_RANK, as v596-v600 did), so a save imported again moves the same way.
+   ---------- */
+const ARM30_V = 596;   // (the first five atlases' cache key; v601: each family carries its own, ARMW_FAMS[k].v)
 const ARM30_FAMS = { witch: { label: 'Witch outfits', key: 'W' }, barbarian: { label: 'Barbarian outfits', key: 'B' }, robe: { label: 'Light robes', key: 'R' }, plate: { label: 'Knight plate', key: 'K' }, dragon: { label: 'Dragon scales', key: 'D' } };
 const ARM30_FAM_ORDER = ['witch', 'barbarian', 'robe', 'plate', 'dragon'];
 const ARM30_TEX = 1024;   // (each family's packed texture: 1024 x 1024)
+/* v601: the second kit's eight families (their own cache key: their atlases are new; the first five keep 596) */
+const ARM40_FAMS = { grove: { label: 'Enchanted Grove', key: 'G' }, tide: { label: 'Tide Court', key: 'T' }, festival: { label: 'Lantern Festival', key: 'F' }, workshop: { label: 'Royal Workshop', key: 'M' },
+  winter: { label: 'Winter Palace', key: 'I' }, night: { label: 'Night Court', key: 'N' }, storybook: { label: 'Storybook Atelier', key: 'S' }, sun: { label: 'Sun Temple', key: 'A' } };
+const ARM40_FAM_ORDER = ['grove', 'tide', 'festival', 'workshop', 'winter', 'night', 'storybook', 'sun'];
+/* every wraparound family (13): its label, code letter, packed texture's size (tex, a power of two) and cache key (v) */
+const ARMW_FAMS = {}; ARM30_FAM_ORDER.forEach(k => { ARMW_FAMS[k] = Object.assign({ tex: ARM30_TEX, v: ARM30_V }, ARM30_FAMS[k]); }); ARM40_FAM_ORDER.forEach(k => { ARMW_FAMS[k] = Object.assign({ tex: 1024, v: 601 }, ARM40_FAMS[k]); });
+const ARMW_FAM_ORDER = ARM30_FAM_ORDER.concat(ARM40_FAM_ORDER);
+const armTexOf = fam => (ARMW_FAMS[fam] || {}).tex || ARM30_TEX;
 const ARM30_ROLE = { defence: { name: 'Defence', pref: 'defence', model: 'Aegis' }, maxHp: { name: 'Max HP', pref: 'maxHp', model: 'Seraph' }, split: { name: 'Split', pref: 'split', model: 'Astraea' } };
 /* [id, code, family, name, starting rank (ACC_R index), role, materials, description, suggested headgear,
     kit source rectangles [chest, left, right] (x, y, w, h: the sizes and aspects the fit uses),
     packed rectangles on the family texture [chest, left, right], fit [centreDepth, heightPerWidth, shoulderScale]] */
+const armWrapDef = ([id, code, fam, name, r, role, materials, desc, pair, src, uv, fit]) => ({ id, code, fam, name, r, role, pref: ARM30_ROLE[role].pref, materials, desc, motif: desc, pair, wrap: true, accent: ACC_R[r].c,
+  src: { chest: src[0], left: src[1], right: src[2] }, uv: { chest: uv[0], left: uv[1], right: uv[2] }, frames: { chest: src[0], left: src[1], right: src[2] }, fit: { centreDepth: fit[0], heightPerWidth: fit[1], shoulderScale: fit[2] } });
 const ARM30_ITEMS = [
   ["armour_hazel", "W01", "witch", "Hazel\u2019s Cape", 0, "maxHp", ["Velvet", "linen", "brass"], "A linen collar and square buckle fasten a brown bow over plum velvet.", "Hazel\u2019s Hat", [[293, 12, 1006, 299], [46, 61, 199, 202], [1347, 61, 199, 201]], [[18, 18, 520, 155], [559, 18, 103, 104], [714, 18, 103, 104]], [0.533, 0.336, 0.96]],
   ["armour_harvest", "W02", "witch", "Harvest Dress", 1, "split", ["Satin", "enamel"], "A pumpkin clasp pins striped sleeves to a double frill of orange and plum.", "Harvest Hat", [[293, 323, 1007, 294], [38, 363, 215, 215], [1340, 363, 214, 215]], [[18, 191, 521, 152], [869, 18, 111, 111], [559, 147, 111, 111]], [0.593, 0.338, 1]],
@@ -54,46 +75,111 @@ const ARM30_ITEMS = [
   ["armour_inferno", "D04", "dragon", "Inferno Drake", 3, "defence", ["Scale", "obsidian"], "A flame burns between curved black horns over red volcanic scales.", "Ember Crown", [[248, 861, 1012, 253], [13, 897, 220, 182], [1274, 897, 220, 182]], [[18, 524, 563, 141], [601, 274, 122, 101], [742, 274, 122, 101]], [0.767, 0.319, 1.07]],
   ["armour_crystal_wyrm", "D05", "dragon", "Crystal Wyrm", 4, "split", ["Crystal", "silver"], "An icy six-pointed crystal sits above lilac scales and turquoise shards.", "Glacier Helm", [[248, 1126, 1011, 264], [23, 1163, 201, 191], [1284, 1162, 201, 192]], [[18, 683, 562, 147], [883, 274, 112, 106], [601, 402, 112, 107]], [0.629, 0.333, 1.08]],
   ["armour_eclipse", "D06", "dragon", "Eclipse Dragon", 5, "maxHp", ["Scale", "obsidian", "gold"], "A gold corona surrounds a dark orb between swept violet wings.", "Loki\u2019s Horns", [[246, 1402, 1015, 271], [12, 1440, 222, 196], [1273, 1440, 222, 196]], [[18, 848, 565, 151], [742, 402, 123, 109], [883, 402, 123, 109]], [0.739, 0.316, 1.08]]
-].map(([id, code, fam, name, r, role, materials, desc, pair, src, uv, fit]) => ({ id, code, fam, name, r, role, pref: ARM30_ROLE[role].pref, materials, desc, motif: desc, pair, wrap: true, accent: ACC_R[r].c,
-  src: { chest: src[0], left: src[1], right: src[2] }, uv: { chest: uv[0], left: uv[1], right: uv[2] }, frames: { chest: src[0], left: src[1], right: src[2] }, fit: { centreDepth: fit[0], heightPerWidth: fit[1], shoulderScale: fit[2] } }));
-// (joined by id; the three test pieces are never replaced)
-ARM30_ITEMS.forEach(D => { if (!ARM_BY_ID[D.id]) ARM_BY_ID[D.id] = D; });
+].map(armWrapDef);
+/* v601: the second kit's forty (tools/armour40-rows.py prints these rows from armour-40.json and tools/armour40-frames.json),
+   in the kit's order; the same fields. Their rank is the kit's own (a family's first is Common or Uncommon) */
+const ARM40_ITEMS = [
+  ["armour_acorn_scout", "G01", "grove", "Acorn Scout", 0, "defence", ["Leather", "oak", "bronze"], "A single acorn fastens a pair of oak leaves. Smaller acorns hang from the stitched leather guards.", "Oakheart Crown", [[226, 12, 818, 259], [16, 38, 194, 206], [1060, 39, 194, 205]], [[18, 18, 537, 170], [573, 18, 127, 135], [723, 18, 127, 134]], [0.572, 0.332, 1]],
+  ["armour_honey_queen", "G02", "grove", "Honey Queen", 2, "maxHp", ["Amber", "enamel", "gold"], "A bee spreads its wings across a honeycomb. White flowers sit on the striped shoulders.", "Clover Tiara", [[227, 283, 815, 258], [15, 310, 196, 203], [1060, 310, 194, 203]], [[18, 206, 535, 169], [873, 18, 129, 133], [573, 183, 127, 133]], [0.591, 0.332, 1]],
+  ["armour_orchid_waltz", "G03", "grove", "Orchid Waltz", 3, "split", ["Silk", "gold", "orchid petals"], "A deep pink orchid opens above a pleated hem. Folded buds cap both shoulders.", "Mariposa Tiara", [[229, 553, 812, 246], [15, 573, 196, 205], [1059, 574, 195, 204]], [[18, 393, 533, 161], [723, 183, 129, 134], [873, 183, 128, 134]], [0.697, 0.319, 1.02]],
+  ["armour_autumn_stag", "G04", "grove", "Autumn Stag", 4, "defence", ["Copper", "amber", "maple"], "Gold antlers sweep through red maple leaves. Amber drops hang from the tips of the guards.", "Taurus Helm", [[226, 811, 818, 261], [14, 829, 197, 224], [1058, 830, 197, 223]], [[18, 572, 537, 171], [573, 348, 129, 147], [723, 348, 129, 146]], [0.678, 0.334, 1.06]],
+  ["armour_luna_moth", "G05", "grove", "Luna Moth", 5, "maxHp", ["Silk", "tourmaline", "gold"], "A teal jewel joins two pairs of scalloped wings. Each shoulder carries a violet eyespot.", "Opal Tiara", [[231, 1084, 807, 277], [12, 1117, 202, 210], [1056, 1118, 202, 209]], [[18, 761, 529, 182], [873, 348, 132, 138], [573, 513, 132, 137]], [0.698, 0.346, 1.08]],
+  ["armour_nautilus", "T01", "tide", "Nautilus", 1, "split", ["Shell", "bronze", "turquoise"], "A spiral shell clasps a fan of peach scallops. Turquoise studs mark the bronze rims.", "Nerissa Tiara", [[240, 12, 822, 234], [16, 27, 202, 204], [1083, 27, 203, 204]], [[18, 18, 525, 149], [568, 18, 129, 130], [720, 18, 130, 130]], [0.54, 0.319, 1]],
+  ["armour_koi_parade", "T02", "tide", "Koi Parade", 2, "maxHp", ["Porcelain", "ruby", "gold"], "Two koi swim towards a ruby. Blue waves roll up the sides and under the orange fins.", "Sapphire Crown", [[237, 258, 828, 251], [19, 275, 196, 216], [1087, 275, 196, 216]], [[18, 185, 529, 160], [872, 18, 125, 138], [568, 178, 125, 138]], [0.528, 0.319, 1.04]],
+  ["armour_scarlet_corsair", "T03", "tide", "Scarlet Corsair", 3, "defence", ["Shell", "brass", "rope"], "A brass anchor secures the rope trim. Red lobster claws close over the shoulder plates.", "Mariner\u2019s Helm", [[239, 521, 823, 253], [18, 538, 198, 219], [1086, 538, 197, 218]], [[18, 363, 525, 162], [720, 178, 126, 140], [872, 178, 126, 139]], [0.627, 0.321, 1.05]],
+  ["armour_jellyfish_veil", "T04", "tide", "Jellyfish Veil", 4, "maxHp", ["Chiffon", "pearl", "aquamarine"], "Pearls loop across violet frills. Short tassels fall from two bell-shaped sleeves.", "Isolde Tiara", [[239, 786, 823, 241], [12, 802, 210, 208], [1080, 802, 210, 209]], [[18, 543, 525, 154], [568, 338, 134, 133], [720, 338, 134, 133]], [0.666, 0.319, 1]],
+  ["armour_krakens_grasp", "T05", "tide", "Kraken\u2019s Grasp", 5, "split", ["Bronze", "jade", "teal enamel"], "A bronze octopus peers out from the centre. Coiled tentacles guard both shoulders.", "Loki\u2019s Horns", [[234, 1039, 834, 256], [17, 1056, 200, 222], [1085, 1056, 199, 222]], [[18, 715, 532, 163], [872, 338, 128, 142], [568, 498, 127, 142]], [0.737, 0.321, 1.06]],
+  ["armour_lantern_dance", "F01", "festival", "Lantern Dance", 0, "maxHp", ["Silk", "brass", "lacquer"], "A lucky bell hangs from a red knot. A tiny goldfish swims across each lantern sleeve.", "Harvest Hat", [[241, 12, 813, 259], [22, 35, 192, 212], [1082, 36, 192, 211]], [[18, 18, 520, 166], [563, 18, 123, 135], [716, 18, 123, 135]], [0.547, 0.334, 1]],
+  ["armour_bamboo_guard", "F02", "festival", "Bamboo Guard", 2, "defence", ["Bamboo", "lacquer", "brass"], "Bamboo slats form the guards. Three gilt leaves meet inside a hexagonal clasp.", "Fern Tiara", [[246, 283, 803, 242], [16, 299, 204, 210], [1076, 299, 204, 209]], [[18, 202, 513, 155], [869, 18, 130, 134], [563, 173, 130, 134]], [0.56, 0.319, 1.02]],
+  ["armour_crane_duet", "F03", "festival", "Crane Duet", 3, "split", ["Silk", "lacquer", "ivory enamel"], "Two cranes face a rising sun above a bank of clouds. White feathers cover the shoulders.", "Briar Tiara", [[236, 537, 824, 249], [14, 554, 207, 215], [1075, 554, 205, 214]], [[18, 375, 527, 159], [716, 173, 132, 137], [869, 173, 131, 137]], [0.532, 0.319, 1.03]],
+  ["armour_oni_warden", "F04", "festival", "Oni Warden", 4, "defence", ["Iron", "lacquer", "braided silk"], "A tusked red mask grips the centre of the cuirass. Violet knots echo the tassels on the spiked guards.", "Berserker Helm", [[238, 798, 819, 257], [22, 819, 192, 215], [1081, 819, 193, 214]], [[18, 552, 523, 164], [563, 328, 123, 137], [716, 328, 123, 137]], [0.695, 0.329, 1.06]],
+  ["armour_nine_tails", "F05", "festival", "Nine Tails", 5, "split", ["Brocade", "fur", "gold"], "Red-tipped tails curl away from a white fox mask. Small bells finish the fur guards.", "Ember Crown", [[244, 1067, 808, 253], [12, 1086, 212, 215], [1072, 1086, 212, 214]], [[18, 734, 516, 162], [869, 328, 135, 137], [563, 483, 135, 137]], [0.69, 0.328, 1.02]],
+  ["armour_ace_pilot", "M01", "workshop", "Ace Pilot", 1, "maxHp", ["Shearling", "leather", "brass"], "Blue goggles fasten a shearling flight jacket. Brass wings sit over the vents on both sleeves.", "Scout\u2019s Helm", [[247, 12, 796, 250], [12, 36, 220, 202], [1059, 36, 219, 202]], [[18, 18, 508, 160], [549, 18, 140, 129], [707, 18, 140, 129]], [0.476, 0.329, 1]],
+  ["armour_emerald_express", "M02", "workshop", "Emerald Express", 2, "defence", ["Copper", "steel", "green enamel"], "A headlamp glows above a brass grille. Red wheels and copper pipes run along the sides.", "Rook Crown", [[253, 274, 784, 260], [18, 295, 207, 217], [1064, 295, 208, 217]], [[18, 196, 501, 166], [865, 18, 132, 139], [549, 175, 133, 139]], [0.729, 0.346, 1.02]],
+  ["armour_clockmaker", "M03", "workshop", "Clockmaker", 3, "split", ["Damask", "brass", "porcelain"], "Fine chains suspend a clock over blue damask. Brass gears interlock across the shoulders.", "Imperial Crown", [[255, 546, 781, 262], [15, 578, 213, 198], [1062, 578, 212, 198]], [[18, 380, 499, 167], [707, 175, 136, 126], [865, 175, 135, 126]], [0.789, 0.346, 1.02]],
+  ["armour_thunder_drive", "M04", "workshop", "Thunder Drive", 4, "split", ["Steel", "gold", "amber"], "A gold bolt crosses a turbine. Matching yellow vents shine through the angled shoulder plates.", "Thor\u2019s Helm", [[244, 820, 803, 248], [19, 843, 206, 201], [1066, 843, 205, 202]], [[18, 565, 513, 158], [549, 332, 132, 128], [707, 332, 131, 129]], [0.675, 0.324, 1.02]],
+  ["armour_grand_orrery", "M05", "workshop", "Grand Orrery", 5, "maxHp", ["Rose gold", "opal", "enamel"], "Rose gold rings cross a blue planet. Smaller planets sit on the shoulders.", "Cassiopeia Crown", [[256, 1080, 778, 253], [18, 1111, 207, 191], [1066, 1110, 205, 192]], [[18, 741, 497, 162], [865, 332, 132, 122], [549, 489, 131, 123]], [0.666, 0.34, 1.03]],
+  ["armour_holly_cape", "I01", "winter", "Holly Cape", 0, "split", ["Velvet", "fur", "brass"], "A green bow holds two sleigh bells on a fur-lined cape. Holly sprigs sit over the pom-pom ties.", "Harvest Hat", [[256, 12, 792, 267], [16, 36, 210, 219], [1078, 37, 211, 217]], [[18, 18, 501, 169], [554, 18, 133, 138], [710, 18, 133, 137]], [0.499, 0.346, 1]],
+  ["armour_frost_ribbon", "I02", "winter", "Frost Ribbon", 2, "maxHp", ["Satin", "silver", "pearl"], "A silver snowflake pins a sapphire bow. Pearls follow the folds of blue satin down to a lace edge.", "Blue Quill Hat", [[258, 291, 789, 266], [15, 321, 213, 205], [1077, 322, 213, 204]], [[18, 205, 499, 168], [866, 18, 135, 130], [554, 185, 135, 129]], [0.619, 0.346, 1.02]],
+  ["armour_swan_lake", "I03", "winter", "Swan Lake", 3, "defence", ["Tulle", "pearl", "amethyst"], "Two swans bow over an amethyst. Layered feathers frame the lilac pleats on each sleeve.", "Opal Tiara", [[243, 569, 819, 265], [18, 596, 207, 211], [1079, 596, 209, 210]], [[18, 391, 518, 168], [710, 185, 131, 133], [866, 185, 132, 133]], [0.768, 0.339, 1]],
+  ["armour_aurora_mantle", "I04", "winter", "Aurora Mantle", 4, "split", ["Velvet", "fur", "opal"], "A ribbon shifts from green to violet around a silver star. Crystal clusters rise from dark fur.", "Glacier Helm", [[253, 846, 799, 252], [12, 857, 219, 230], [1074, 857, 219, 229]], [[18, 577, 505, 159], [554, 352, 138, 145], [710, 352, 138, 145]], [0.617, 0.33, 1.02]],
+  ["armour_glacier_keep", "I05", "winter", "Glacier Keep", 5, "defence", ["Crystal", "gold", "sapphire"], "A sapphire snowflake joins two ice towers. The stepped shoulder guards resemble organ pipes.", "Sapphire Crown", [[263, 1110, 778, 262], [19, 1123, 204, 235], [1081, 1124, 205, 233]], [[18, 754, 492, 166], [866, 352, 129, 149], [554, 519, 130, 147]], [0.67, 0.346, 1.03]],
+  ["armour_raven_post", "N01", "night", "Raven Post", 1, "defence", ["Brocade", "feathers", "brass"], "A wax-sealed invitation rests between black feathers and gold tassels. Rubies stud the folded wings.", "Hazel\u2019s Hat", [[244, 12, 808, 249], [18, 37, 199, 199], [1078, 37, 199, 199]], [[18, 18, 518, 160], [565, 18, 128, 128], [718, 18, 128, 128]], [0.47, 0.322, 1]],
+  ["armour_gargoyle_watch", "N02", "night", "Gargoyle Watch", 2, "split", ["Stone", "ivy", "emerald"], "Three winged cats perch on ivy-covered battlements. Their green eyes pick up the colour of the leaves.", "Loki\u2019s Horns", [[246, 273, 803, 261], [17, 296, 201, 215], [1077, 296, 201, 215]], [[18, 196, 515, 167], [871, 18, 129, 138], [565, 191, 129, 138]], [0.55, 0.34, 1.06]],
+  ["armour_masquerade", "N03", "night", "Masquerade", 3, "maxHp", ["Velvet", "lace", "ruby"], "A gold mask sits between folds of red velvet. Feather fans rise from quilted sleeves edged in lace.", "Belladonna\u2019s Hat", [[242, 546, 812, 247], [12, 551, 211, 236], [1073, 551, 209, 236]], [[18, 381, 521, 158], [718, 191, 135, 151], [871, 191, 134, 151]], [0.658, 0.319, 1.02]],
+  ["armour_soul_lantern", "N04", "night", "Soul Lantern", 4, "maxHp", ["Silver", "velvet", "glass"], "Ghostly green fire burns behind silver bars. Ribbons of the same colour loop over the lantern sleeves.", "Morgana\u2019s Hat", [[235, 805, 826, 255], [17, 811, 201, 242], [1076, 811, 202, 242]], [[18, 557, 529, 163], [565, 364, 129, 155], [718, 364, 129, 155]], [0.747, 0.324, 1.04]],
+  ["armour_rose_cathedral", "N05", "night", "Rose Cathedral", 5, "defence", ["Stained glass", "gold", "steel"], "A pink rose window lights a row of vaulted arches. Two smaller windows curve over the shoulders.", "Amora Tiara", [[244, 1072, 808, 252], [17, 1082, 200, 232], [1077, 1082, 201, 232]], [[18, 738, 518, 162], [871, 364, 128, 149], [565, 537, 129, 149]], [0.681, 0.327, 1.02]],
+  ["armour_strawberry_tart", "S01", "storybook", "Strawberry Tart", 0, "maxHp", ["Gingham", "lace", "satin"], "A strawberry sits on a green bow between cream ruffles. The checked sleeves have little leaf caps.", "Toadstool Hat", [[243, 12, 798, 280], [13, 43, 205, 217], [1069, 43, 205, 217]], [[18, 18, 512, 180], [565, 18, 132, 139], [718, 18, 132, 139]], [0.571, 0.346, 0.99]],
+  ["armour_harlequin", "S02", "storybook", "Harlequin", 2, "split", ["Satin", "porcelain", "brass"], "A smiling mask draws the eye to the middle of the ruff. Bells hang from the diamond panels.", "Coco Crown", [[237, 304, 810, 256], [12, 327, 207, 209], [1066, 328, 211, 208]], [[18, 216, 520, 164], [871, 18, 133, 134], [565, 184, 135, 134]], [0.67, 0.331, 0.99]],
+  ["armour_music_box", "S03", "storybook", "Music Box", 3, "maxHp", ["Satin", "pearl", "gold"], "Piano keys frame a gold treble clef. A winding key peeks out of each rose-trimmed sleeve.", "Selene\u2019s Hat", [[231, 572, 823, 278], [15, 596, 201, 230], [1071, 597, 201, 227]], [[18, 398, 529, 179], [718, 184, 129, 148], [871, 184, 129, 146]], [0.758, 0.346, 1.03]],
+  ["armour_queen_of_hearts", "S04", "storybook", "Queen of Hearts", 4, "defence", ["Velvet", "ruby", "gold"], "A crown sits on a ruby heart. Gold chess pieces sit against the black and cream checks.", "Imperial Crown", [[234, 862, 817, 243], [13, 879, 205, 208], [1068, 880, 206, 206]], [[18, 595, 525, 156], [565, 350, 132, 134], [718, 350, 132, 132]], [0.784, 0.319, 1]],
+  ["armour_dream_carousel", "S05", "storybook", "Dream Carousel", 5, "split", ["Silk", "pearl", "rose quartz"], "Two white horses flank a pink heart. The striped canopies on the shoulders end in pearl drops.", "Amora Tiara", [[237, 1117, 810, 251], [13, 1127, 205, 230], [1068, 1129, 206, 226]], [[18, 769, 520, 161], [871, 350, 132, 148], [565, 516, 132, 145]], [0.765, 0.325, 1]],
+  ["armour_lotus_keeper", "A01", "sun", "Lotus Keeper", 1, "split", ["Linen", "turquoise", "lapis"], "A turquoise lotus opens above the linen pleats. Lapis beads and green tassels edge the sleeves.", "Mintleaf Hat", [[237, 12, 820, 240], [12, 23, 206, 217], [1076, 23, 206, 217]], [[18, 18, 527, 154], [572, 18, 132, 140], [722, 18, 132, 140]], [0.606, 0.319, 1.02]],
+  ["armour_cobra_guard", "A02", "sun", "Cobra Guard", 2, "defence", ["Bronze", "emerald", "linen"], "A pair of cobras face an emerald. Flared hoods and gold drops cover the shoulders.", "Fjord Helm", [[233, 264, 827, 238], [15, 275, 199, 216], [1078, 275, 201, 216]], [[18, 190, 532, 153], [872, 18, 128, 139], [572, 191, 129, 139]], [0.619, 0.319, 1.02]],
+  ["armour_winged_scarab", "A03", "sun", "Winged Scarab", 3, "defence", ["Lapis", "gold", "turquoise"], "A green scarab spreads its enamel wings. Beetle shells reflect blue and gold on the shoulders.", "Nerissa Tiara", [[240, 514, 814, 237], [17, 524, 196, 216], [1080, 525, 197, 215]], [[18, 361, 524, 152], [722, 191, 126, 139], [872, 191, 127, 138]], [0.672, 0.319, 1]],
+  ["armour_anubis", "A04", "sun", "Anubis", 4, "split", ["Obsidian", "turquoise", "gold"], "A jackal mask anchors black and turquoise panels. Twin jackals look out from the gold-striped guards.", "Loki\u2019s Horns", [[234, 763, 825, 241], [17, 770, 195, 227], [1082, 769, 193, 228]], [[18, 531, 531, 155], [572, 364, 125, 146], [722, 364, 124, 147]], [0.811, 0.319, 1.04]],
+  ["armour_solar_phoenix", "A05", "sun", "Solar Phoenix", 5, "maxHp", ["Amber", "gold", "enamel"], "A phoenix rises above an amber sun. Its red and gold feathers sweep up into flame-shaped guards.", "Solstice Crown", [[230, 1016, 834, 261], [15, 1026, 199, 241], [1078, 1027, 201, 239]], [[18, 704, 536, 168], [872, 364, 128, 155], [572, 537, 129, 154]], [0.83, 0.328, 1.04]]
+
+].map(armWrapDef);
+/* the whole wraparound catalogue: 70 designs (the first thirty, then the forty), each with its own family and rank */
+const ARMW_ITEMS = ARM30_ITEMS.concat(ARM40_ITEMS);
+/* (joined by id. v601: an id already in the registry is kept as it is unless it is this very outfit (a wrap of the same code
+   and family: a second load of the catalogue); the three test pieces are never replaced, and a clash is reported, never merged) */
+const ARMW_CLASH = [];
+ARMW_ITEMS.forEach(D => { const E = ARM_BY_ID[D.id]; if (!E) ARM_BY_ID[D.id] = D; else if (E !== D && !(E.wrap && E.code === D.code && E.fam === D.fam)) ARMW_CLASH.push(D.id); });
 const ARM30_IDS = new Set(ARM30_ITEMS.map(D => D.id));
-// by accessory rank: the five designs that start there (one a family)
+const ARMW_IDS = new Set(ARMW_ITEMS.filter(D => ARM_BY_ID[D.id] === D).map(D => D.id));
+// by accessory rank: the first thirty's five designs that start there (one a family): the old-save move's picks (03b2 migrateArmour)
 const ARM30_RANK = ACC_R.map((R, r) => ARM30_ITEMS.filter(D => D.r === r).map(D => D.id));
+// v601: by accessory rank, every wraparound design that starts there (read from each design's own rank: 9, 9, 13, 13, 13, 13)
+const ARMW_RANK = ACC_R.map((R, r) => ARMW_ITEMS.filter(D => D.r === r && ARMW_IDS.has(D.id)).map(D => D.id));
 const arm30Is = D => !!(D && D.wrap);
 /* a stable 32-bit hash of an id (FNV-1a), for picks that move no gameplay roll */
 function arm30Hash(u) { let h = 0x811c9dc5; const s = String(u || ''); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; }
-/* the design of a new piece of rank r and id u: one of that rank's five, uniformly */
-function arm30Pick(r, u) { const L = ARM30_RANK[clamp(Math.round(+r || 0), 0, ACC_R.length - 1)]; return L[arm30Hash(u) % L.length]; }
+/* the design of a new piece of rank r and id u: one of ALL that rank's wraparound designs (v601: the first thirty's and the
+   forty's together), uniformly; the rank itself was rolled before (never more Armour for more designs) */
+function arm30Pick(r, u) { const L = ARMW_RANK[clamp(Math.round(+r || 0), 0, ACC_R.length - 1)]; return L[arm30Hash(u) % L.length]; }
 /* the suggested headgear (styling only: never worn, required or a set bonus) */
 function arm30Pair(D) { if (!D || !D.pair || typeof HG_ITEMS === 'undefined') return null; return HG_ITEMS.find(H => H.name === D.pair) || null; }
 
 /* ---- the textures: one picture a family, loaded once when first needed (a worn, previewed or team piece) ----
    On the website beside the page (armour/wrap-<family>.webp, copied from assets/armour by build.py --web); a test build at
    the repo's root finds assets/armour/. WebP first, the half-size PNG if the browser cannot decode WebP (rectangles
-   scale by the picture's own width). ?v= refreshes the cache when the art changes */
+   scale by the picture's own width). ?v= refreshes the cache when the art changes (each family's own key: ARMW_FAMS[k].v).
+   v601 (13 families now): only the families asked for are fetched: a piece some pet wears or is previewing, its menu
+   picture (want(fam, true): kept for the menus), a waiter (onReady). A picture that arrives late for a selection that has
+   moved on (a fast swap: no pet wears or previews that family any more, no menu asked for it and nobody waits) is let go
+   unseen (state back to 0, so a later ask fetches it again, from the browser's cache) */
 const ARM30_ATLAS = (() => {
-  const F = {}; let gen = 0; const ready = new Map();
+  const F = {}; let gen = 0; const ready = new Map(); let late = 0;
   const web = (() => { try { return /github\.io$/.test(location.hostname); } catch (e) { return false; } })();
-  const cands = fam => (web ? ['armour/'] : ['armour/', 'assets/armour/']).flatMap(d => [`${d}wrap-${fam}.webp?v=${ARM30_V}`, `${d}wrap-${fam}.png?v=${ARM30_V}`]);
-  const of = fam => F[fam] || (F[fam] = { img: null, state: 0, gen: 0 });
-  function want(fam) {
-    if (!ARM30_FAMS[fam] || typeof Image === 'undefined') return; const A = of(fam); if (A.state) return; A.state = 1;
+  const cands = fam => (web ? ['armour/'] : ['armour/', 'assets/armour/']).flatMap(d => [`${d}wrap-${fam}.webp?v=${ARMW_FAMS[fam].v}`, `${d}wrap-${fam}.png?v=${ARMW_FAMS[fam].v}`]);
+  const of = fam => F[fam] || (F[fam] = { img: null, state: 0, gen: 0, icon: false, seq: 0 });
+  // (still wanted when it arrives: a waiter, a menu's picture, or a pet that wears or previews this family now: 03b2 armFamNeeded)
+  const keep = (fam, A) => A.icon || (ready.get(fam) || []).length > 0 || typeof armFamNeeded !== 'function' || armFamNeeded(fam);
+  function want(fam, icon) {
+    if (!ARMW_FAMS[fam] || typeof Image === 'undefined') return; const A = of(fam); if (icon) A.icon = true; if (A.state) return; A.state = 1; const seq = ++A.seq;
     (async () => { for (const u of cands(fam)) { const im = await new Promise(r => { const i = new Image(); i.decoding = 'async'; const to = setTimeout(() => r(null), 8000);
         i.onload = () => { clearTimeout(to); (i.decode ? Promise.race([i.decode().catch(() => {}), new Promise(q => setTimeout(q, 2500))]) : Promise.resolve()).then(() => r(i.naturalWidth > 0 ? i : null)); };
         i.onerror = () => { clearTimeout(to); r(null); }; i.src = u; });
-      if (im) { A.img = im; A.state = 2; A.gen = ++gen; if (typeof armTouch === 'function') armTouch(); (ready.get(fam) || []).splice(0).forEach(f => { try { f(); } catch (e) {} }); try { if (typeof document !== 'undefined') armFillIcons(document); } catch (e) {} return; } }
+      if (seq !== A.seq) return;
+      if (im) { if (!keep(fam, A)) { A.state = 0; late++; return; }
+        A.img = im; A.state = 2; A.gen = ++gen; if (typeof armTouch === 'function') armTouch(); (ready.get(fam) || []).splice(0).forEach(f => { try { f(); } catch (e) {} }); try { if (typeof document !== 'undefined') armFillIcons(document); } catch (e) {} return; } }
       A.state = 3; })();
   }
-  return { want, of, img: fam => { const A = F[fam]; return A && A.state === 2 ? A.img : null; }, scale: fam => { const A = F[fam]; return A && A.state === 2 ? A.img.naturalWidth / ARM30_TEX : 1; },
+  return { want, of, img: fam => { const A = F[fam]; return A && A.state === 2 ? A.img : null; }, scale: fam => { const A = F[fam]; return A && A.state === 2 ? A.img.naturalWidth / armTexOf(fam) : 1; },
     onReady(fam, f) { const A = of(fam); if (A.state === 2) { f(); return; } if (!ready.has(fam)) ready.set(fam, []); ready.get(fam).push(f); want(fam); },
-    loaded: () => ARM30_FAM_ORDER.filter(k => F[k] && F[k].state === 2), get gen() { return gen; } };
+    loaded: () => ARMW_FAM_ORDER.filter(k => F[k] && F[k].state === 2), get gen() { return gen; }, get late() { return late; } };
 })();
-/* the active team's families, loaded ahead (the Tower, the rifts and the town show them at once) */
+/* the active team's families, loaded ahead (the Tower, the rifts and the town show them at once); v601: and, once loaded, put
+   on the GPU ahead (PetGL.warmArm, one family a quiet moment), so swapping to the next pet in a fight uploads nothing */
+let ARMW_WARM = 0;
 function arm30Preload() {
-  try { if (typeof st === 'undefined' || !st || !armOn(st)) return; const ps = typeof partyPets === 'function' ? partyPets() : [st];
-    ps.forEach(p => { const a = armItemOf(p), D = a && ARM_BY_ID[a.d]; if (arm30Is(D)) ARM30_ATLAS.want(D.fam); }); } catch (e) {}
+  try { if (typeof st === 'undefined' || !st || !armOn(st)) return; const ps = typeof partyPets === 'function' ? partyPets() : [st], fams = [];
+    ps.forEach(p => { const a = armItemOf(p), D = a && ARM_BY_ID[a.d]; if (arm30Is(D)) { ARM30_ATLAS.want(D.fam); if (fams.indexOf(D.fam) < 0) fams.push(D.fam); } });
+    if (fams.length && !ARMW_WARM && typeof PetGL !== 'undefined' && PetGL.warmArm && typeof setTimeout === 'function') ARMW_WARM = setTimeout(() => { ARMW_WARM = 0;
+      try { for (const k of fams) if (ARM30_ATLAS.img(k) && PetGL.warmArm(k)) break; } catch (e) {} }, 250);
+  } catch (e) {}
 }
 
 /* ---- the layout: the kit's adapter (ArmourLayers.js layout/resolve), unchanged in its maths ----
@@ -145,7 +231,8 @@ function arm30Anchor(f, sc) {
      (a large body scale, like the green angel) the whole wrap rides a little higher instead */
   /* v600 (the user: on a round, big-faced pet like their Cloverkin the wrap sat small and high, its middle over the mouth): the lift
      is now only the room the pet has (every outfit's middle stays under the open mouth, its sides under the caps), and a body with too little
-     room under its mouth for the wrap's shape gets its hem a little lower over the feet instead of a squashed wrap */
+     room under its mouth for the wrap's shape gets its hem a little lower over the feet instead of a squashed wrap.
+     v601: the lift is bounded by all 70 designs' room (one hem a pet, whatever is worn) */
   const big = clamp((k - 1.06) / 0.1, 0, 1), hemB = g.yb - 3.5 * k, top = g.my + 12.5 * k + 1.6, lift = big * 0.13 * g.h;
   let hw = 0; for (let y = hemB; y >= top - 0.01; y -= 1) { const fr = clamp((g.yb - y) / g.h, 0, 1); hw = Math.max(hw, g.halfW(fr)); }
   if (!(hw > 0)) hw = g.bellyRX / 0.55;
@@ -166,7 +253,7 @@ function arm30Anchor(f, sc) {
   const sideRoom = clamp(hem - sideTop, h * 1.05, h * 1.6) * ARM30_GROW;
   // (the lift a big-bodied pet's wrap rides up by: only the room every outfit has over its middle's top (under the open mouth) and
   // under its sides' limit (the caps and the eyes), so the hem stays one place whatever the outfit and the kit's maths hold it there)
-  let up = lift; if (up > 0) ARM30_ITEMS.forEach(D => { const hd = Math.min(W * D.fit.heightPerWidth, sideRoom, h / D.fit.centreDepth); up = Math.min(up, h - hd * D.fit.centreDepth, hem - sideTop - hd); });
+  let up = lift; if (up > 0) ARMW_ITEMS.forEach(D => { const hd = Math.min(W * D.fit.heightPerWidth, sideRoom, h / D.fit.centreDepth); up = Math.min(up, h - hd * D.fit.centreDepth, hem - sideTop - hd); });
   up = Math.max(0, up);
   A = { sc, W: W * sc, chest: { x: 0, y: (hem - h / 2 - up) * sc, w: W * sc, h: h * sc, sideRoom: sideRoom * sc }, L: { x: lx * sc, y: ly * sc, size: size * sc }, arm: [ax * sc, g.ay * sc], up: up * sc };
   ARM30_ANCH.set(f, A); return A;
@@ -220,7 +307,7 @@ function arm30Strip(f) {
    picture has loaded; a rift seal's ring worn as an outfit shows that outfit's picture (03b2 armArtOf) */
 const ARM30_ICONS = new Map(), ARM30_ICON_W = 640;
 function arm30IconURL(id) {
-  const D = ARM_BY_ID[id]; if (!arm30Is(D)) return ''; const im = ARM30_ATLAS.img(D.fam); if (!im) { ARM30_ATLAS.want(D.fam); return ''; }
+  const D = ARM_BY_ID[id]; if (!arm30Is(D)) return ''; const im = ARM30_ATLAS.img(D.fam); if (!im) { ARM30_ATLAS.want(D.fam, true); return ''; }
   const hit = ARM30_ICONS.get(id); if (hit) return hit;
   const P3 = ['left', 'chest', 'right'], S = D.src, x0 = Math.min(...P3.map(k => S[k][0])), y0 = Math.min(...P3.map(k => S[k][1])), x1 = Math.max(...P3.map(k => S[k][0] + S[k][2])), y1 = Math.max(...P3.map(k => S[k][1] + S[k][3]));
   const pad = (x1 - x0) * 0.012, q = ARM30_ICON_W / (x1 - x0 + pad * 2), W = ARM30_ICON_W, H = Math.round((y1 - y0 + pad * 2) * q);
@@ -231,13 +318,15 @@ function arm30IconURL(id) {
   if (url) ARM30_ICONS.set(id, url); return url;
 }
 
-/* ---- the development fixture: all thirty selectable without touching anyone's bag ----
-   Developer tools > Armour gallery turns it on for this session only (never saved): the Armour tab then shows all 30
+/* ---- the development fixture: all seventy selectable without touching anyone's bag ----
+   Developer tools > Armour gallery turns it on for this session only (never saved): the Armour tab then shows all 70 (v601)
    designs (at their own starting rank) and tapping one tries it on the pet in the preview; nothing is given, worn or saved.
    The shoulder/chest switches hide a part on every pet drawn (for checking each part alone); also session only */
 let ARM_DEV = false;
 const ARM30_HIDE = { left: false, right: false, chest: false };
 function armDevSet(on) { ARM_DEV = !!on; if (!ARM_DEV) { ARM30_HIDE.left = ARM30_HIDE.right = ARM30_HIDE.chest = false; } if (typeof armTouch === 'function') armTouch(); return ARM_DEV; }
 function arm30Hide(part, on) { if (part in ARM30_HIDE) ARM30_HIDE[part] = !!on; if (typeof armTouch === 'function') armTouch(); return ARM30_HIDE[part]; }
-if (typeof self !== 'undefined') self.ARMOUR30 = { V: ARM30_V, ITEMS: ARM30_ITEMS, IDS: ARM30_IDS, RANK: ARM30_RANK, FAMS: ARM30_FAMS, ROLE: ARM30_ROLE, hash: arm30Hash, pick: arm30Pick, pair: arm30Pair, ATLAS: ARM30_ATLAS, preload: arm30Preload,
+if (typeof self !== 'undefined') self.ARMOUR30 = { V: ARM30_V, ITEMS: ARM30_ITEMS, IDS: ARM30_IDS, RANK: ARM30_RANK, FAMS: ARM30_FAMS, ROLE: ARM30_ROLE,
+  /* v601: the whole wraparound catalogue (70), its families (13), the designs a rank, the forty alone, any id clash met */
+  ALL: ARMW_ITEMS, ALL_IDS: ARMW_IDS, ALL_RANK: ARMW_RANK, ALL_FAMS: ARMW_FAMS, FAM_ORDER: ARMW_FAM_ORDER, ITEMS40: ARM40_ITEMS, FAMS40: ARM40_FAMS, CLASH: ARMW_CLASH, texOf: armTexOf, hash: arm30Hash, pick: arm30Pick, pair: arm30Pair, ATLAS: ARM30_ATLAS, preload: arm30Preload,
   buffer: arm30Buffer, layout: arm30Layout, anchor: arm30Anchor, poseRec: arm30PoseRec, pose: arm30Pose, strip: arm30Strip, iconURL: arm30IconURL, dev: armDevSet, hide: arm30Hide, HIDE: ARM30_HIDE, get devOn() { return ARM_DEV; } };

@@ -45,7 +45,7 @@ const ARM_BY_ID = Object.fromEntries(ARM_ITEMS.map(D => [D.id, D]));
 const ARM_ATLAS_W = 2048, ARM_ATLAS_H = 1024;
 const armOn = s => !!(s && s.armV >= 1);
 const armUid = () => 'm' + Math.random().toString(36).slice(2, 10);
-/* v600: how full the armour bag is: every piece but the developer's give-all copies (ga: one of each of the thirty designs, given
+/* v600: how full the armour bag is: every piece but the developer's give-all copies (ga: one of each wraparound design (v601: 70), given
    by Developer tools > Armour on top of the bag's size, so the whole set always fits) */
 const armBagN = list => (Array.isArray(list) ? list : []).reduce((n, a) => n + (a && a.ga ? 0 : 1), 0);
 /* the bonus of a piece: one accessory main roll at its rank (the rank's band in ACC_MAIN, at its roll q), rounded as
@@ -152,19 +152,21 @@ function armSetRank(r) {
   if (!st || !armOn(st)) return 0; const rr = clamp(Math.round(+r || 0), 0, ACC_R.length - 1); let n = 0;
   (st.arms || []).forEach(a => { if (a.dev) { a.r = rr; n++; } }); armTouch(); return n;
 }
-/* v600 (the user: all thirty in the bag, to try each on every pet): Developer tools > Armour > Add all 30 outfits. One real copy of each
+/* v600 (the user: all thirty in the bag, to try each on every pet): Developer tools > Armour > Add all 30 outfits (v601: all 70,
+   the forty new ones with them, under the same rules). One real copy of each
    wraparound design not already owned (a piece of that design in the bag; a seal's ring worn as one does not count) goes into the
    armour bag: at the design's own starting rank, a normal roll in its band (as a drop rolls it), a new id, the player's best floor,
    worn by no one, marked new. They ride on top of the bag's size (ga), so the whole set always fits however full the bag is; nothing
    else is touched. Only ever run by that button. Returns { given: the designs added, had: the designs already owned } */
 function armGiveAll() {
-  if (!st || typeof ARM30_ITEMS === 'undefined') return null;
+  if (!st || typeof ARMW_ITEMS === 'undefined') return null;
   if (!Array.isArray(st.arms)) st.arms = [];
   const own = new Set(st.arms.filter(a => a && !armIsSp(a)).map(a => a.d)), fl = Math.max(1, Math.floor(numOr(st.dun && st.dun.best, 1, 1, 999))), given = [];
-  ARM30_ITEMS.forEach(D => { if (own.has(D.id)) return; let u = armUid(); while (st.arms.some(a => a.u === u)) u = armUid();
+  const L = ARMW_ITEMS.filter(D => ARM_BY_ID[D.id] === D);
+  L.forEach(D => { if (own.has(D.id)) return; let u = armUid(); while (st.arms.some(a => a.u === u)) u = armUid();
     st.arms.push({ u, d: D.id, r: D.r, q: r3(Math.random()), f: fl, nw: 1, ga: 1 }); given.push(D.id); });
   if (given.length) armTouch();
-  return { given, had: ARM30_ITEMS.length - given.length };
+  return { given, had: L.length - given.length, total: L.length };
 }
 /* wearing: one pet a piece; from another pet it moves (the other pet's slot empties); every view redraws */
 function armEquip(P, u) {
@@ -183,6 +185,15 @@ function armTouch() { ARM_GEN++; if (typeof arm30Preload === 'function') arm30Pr
 /* (v596 AW) whether a design's picture is ready to draw (a wrap: its family's texture; a test piece: the old atlas) */
 function armReady(D) { if (!D) return false; return D.wrap ? !!ARM30_ATLAS.img(D.fam) : !!ARM_ATLAS.small; }
 function armWant(D) { if (!D) return; if (D.wrap) ARM30_ATLAS.want(D.fam); else ARM_ATLAS.want(); }
+/* v601: whether a wraparound family is wanted on a pet now (worn by any pet of the house, or the one previewed): a picture
+   arriving for a family none of them shows any more (a fast swap) is let go (03b2b ARM30_ATLAS) */
+function armFamNeeded(fam) {
+  if (typeof st === 'undefined' || !st) return true;
+  if (ARM_PREV && ARM_PREV.d && (ARM_BY_ID[ARM_PREV.d] || {}).fam === fam) return true;
+  if (!armOn(st) || !Array.isArray(st.arms)) return false;
+  for (const p of [st].concat(st.others || [])) { const a = armItemOf(p); if (a && (ARM_BY_ID[a.d] || {}).fam === fam) return true; }
+  return false;
+}
 function armPreview(f, d) { ARM_PREV = f ? { f, d: d || null } : null; }
 function armOfForm(f) {
   if (!f || typeof st === 'undefined' || !st || !armOn(st)) return null;
