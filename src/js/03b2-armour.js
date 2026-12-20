@@ -14,9 +14,17 @@
    tools/armour-pack.py), loaded once on demand. PetGL (02h) lays three reused quads per pet from one shared texture,
    inside the pet's own transform (squash, lean, hop, wobble, turn), after the body and face and before the feet; the
    Tower's 2D drawing (12-arcade drawPetRig, when the GPU cannot draw the pet) lays the same three pieces with Canvas2D
-   inside the body transform. Never both: the 2D pieces only where the GPU drawing was not used. ---------- */
-const ARM_V = 1;   // the save's armour version: 0 off, 1 the Ring slot is Armour (migrateArmour)
-const ARM_BAG = 30;
+   inside the body transform. Never both: the 2D pieces only where the GPU drawing was not used.
+   v596 AW: Armour is the slot for every profile now (ARM_V 2), with the thirty wraparound outfits for normal play
+   (03b2b-armour30.js: their catalogue joins ARM_BY_ID; drops take the Ring's place in rollAccessory, 03b). The three test
+   pieces above stay as they were: their art, stats, ids and owners, given only by Developer tools as before. Every save
+   moves once (migrateArmour, on sanitize's copy, versioned: armV 2): a ring a pet wore is unlinked (the ring itself stays in
+   the accessory bag exactly as it was, still salvageable, and the save before the move is kept in this browser:
+   pocket-pet-prearm-v1), and that pet is given in its place one wrap of the Defence role at the ring's own rank, floor and
+   place in its band (the same defence the ring's main bonus gave), unless it already wears armour or the armour bag is
+   full; nothing else is given. Running it again changes nothing. ---------- */
+const ARM_V = 2;   // the save's armour version: 0 off, 1 the Ring slot is Armour on a test profile (v591), 2 Armour for every profile (v596 AW, migrateArmour)
+const ARM_BAG = 60;   // v596 AW (was 30 for the test: room for normal play's drops)
 const ARM_SAMPLE_R = 2;   // the test samples' rank: Rare, the lower of the two middle accessory ranks (Rare, Epic)
 const ARM_SAMPLE_Q = 0.5;   // and their roll: the middle of the rank's band
 /* the kit's catalogue (armour.json): the three definitions, their materials and motif, the stat they prefer, their
@@ -65,7 +73,7 @@ function armWearer(u) { if (typeof st === 'undefined' || !st) return null; retur
 function cleanArms(list) {
   const seen = new Set();
   return (Array.isArray(list) ? list : []).filter(a => a && typeof a === 'object' && typeof a.u === 'string' && /^m[a-z0-9]{4,12}$/.test(a.u) && ARM_BY_ID[a.d] && !seen.has(a.u) && seen.add(a.u)).slice(0, ARM_BAG)
-    .map(a => ({ u: a.u, d: a.d, r: Math.round(numOr(a.r, ARM_SAMPLE_R, 0, ACC_R.length - 1)), q: r3(numOr(a.q, ARM_SAMPLE_Q, 0, 1)), f: Math.floor(numOr(a.f, 1, 1, 999)), ...(a.dev ? { dev: 1 } : {}) }));
+    .map(a => ({ u: a.u, d: a.d, r: Math.round(numOr(a.r, ARM_SAMPLE_R, 0, ACC_R.length - 1)), q: r3(numOr(a.q, ARM_SAMPLE_Q, 0, 1)), f: Math.floor(numOr(a.f, 1, 1, 999)), ...(a.dev ? { dev: 1 } : {}), ...(a.nw ? { nw: 1 } : {}), ...(typeof a.src === 'string' && /^a[a-z0-9]{4,12}$/.test(a.src) ? { src: a.src } : {}) }));   // (v596 AW: nw, new; src, the ring it was given for)
 }
 /* after loading (sanitize, after linkAccs): a pet wears only a piece the house owns, one pet a piece; off, no armour */
 function linkArms(s) {
@@ -74,26 +82,36 @@ function linkArms(s) {
     if (u === undefined) return;
     if (!armOn(s) || !byU.has(u) || used.has(u)) delete p.acc.armour; else used.add(u); });
 }
-/* the migration, once per save, on the raw save (sanitize) or the live state (the developer's switch): the Ring slot
-   becomes the Armour slot. A ring a pet wore is unlinked (the ring itself stays in the bag exactly as it was: id,
-   rarity, rolls, special, forged mark); nothing else is touched. Safe to run again: a migrated save is left as it is,
-   apart from any ring link that slipped back in (an older build's save), which is unlinked again. Returns the uids of
-   the rings it unlinked */
+/* the migration (v596 AW: every save, once; v591's test profiles too), on the copy sanitize builds (after cleanAccs and
+   cleanArms, before linkAccs) or the live state: the Ring slot becomes the Armour slot for good. A ring a pet wore is
+   unlinked (the ring itself stays in the bag exactly as it was: id, rarity, rolls, special, forged mark), and that pet is
+   given one wrap in its place: a Defence design of the ring's rank (picked by the ring's id), at the ring's floor and its
+   defence's place in the band, so its main bonus is the same; its id is the ring's own with 'm' for 'a' (it can never be
+   given twice), and it remembers the ring (src). Not given if the pet already wears armour or the armour bag is full (the
+   ring is still unlinked and kept). Nothing else is touched or given. Safe to run again: a migrated save is left as it is,
+   apart from any ring link that slipped back in (an older build's save), which is unlinked again (no second wrap).
+   Returns { freed: the rings unlinked, given: the wraps given } */
 function migrateArmour(o) {
-  if (!o || typeof o !== 'object' || !(o.armV >= 1)) return [];
-  const freed = [];
-  [o].concat(Array.isArray(o.others) ? o.others : []).forEach(p => { if (p && p.acc && typeof p.acc === 'object' && p.acc.ring) { freed.push(p.acc.ring); p.acc.ring = null; } });
-  o.armV = ARM_V; if (!Array.isArray(o.arms)) o.arms = [];
-  return freed;
+  const out = { freed: [], given: [] };
+  if (!o || typeof o !== 'object') return out;
+  const was = numOr(o.armV, 0, 0, 99), pets = [o].concat(Array.isArray(o.others) ? o.others : []), accs = Array.isArray(o.accs) ? o.accs : [];
+  if (!Array.isArray(o.arms)) o.arms = [];
+  const byU = new Map(accs.filter(a => a && a.t === 'ring').map(a => [a.u, a])), used = new Set();
+  pets.forEach(p => { if (!p || !p.acc || typeof p.acc !== 'object' || !p.acc.ring) return; const u = p.acc.ring, ring = byU.get(u); p.acc.ring = null; out.freed.push(u);
+    if (was >= 2 || !ring || used.has(u)) return; used.add(u);
+    if (p.acc.armour || o.arms.length >= ARM_BAG || typeof ARM30_RANK === 'undefined') return;
+    const mu = 'm' + u.slice(1); if (o.arms.some(a => a.u === mu || a.src === u)) return;
+    const rr = clamp(Math.round(+ring.r || 0), 0, ACC_R.length - 1), L = ARM30_RANK[rr].filter(id => ARM_BY_ID[id].role === 'defence'), d = L[arm30Hash(u) % L.length];
+    const [lo, hi] = ACC_MAIN.def[rr], q = r3(clamp(((ring.s && +ring.s.def) || lo) - lo, 0, hi - lo) / Math.max(1e-6, hi - lo));
+    o.arms.push({ u: mu, d, r: rr, q, f: Math.floor(numOr(ring.f, 1, 1, 999)), src: u, nw: 1 }); p.acc.armour = mu; out.given.push(mu); });
+  o.armV = ARM_V;
+  return out;
 }
-/* the developer's switch (09b): this profile tries armour. A copy of the save as it was is kept first (once, like the
-   weapons' migration), then the slot is migrated and the three samples are given, once per profile (st.armGiven) */
+/* the developer's switch (09b): this profile gets the three test samples (Aegis, Seraph, Astraea), once per profile
+   (st.armGiven), as in v591 (v596 AW: the slot itself is Armour for everyone already). Returns { freed, given } */
 function armEnable() {
   if (!st) return null;
-  if (!armOn(st)) { try { if (typeof localStorage !== 'undefined' && !localStorage.getItem('pocket-pet-prearm-v1')) localStorage.setItem('pocket-pet-prearm-v1', JSON.stringify(serialize())); } catch (e) {}
-    st.armV = 1; }
-  const freed = migrateArmour(st);
-  if (!Array.isArray(st.arms)) st.arms = [];
+  const m = migrateArmour(st), freed = m.freed;
   let given = 0;
   if (!st.armGiven) { ARM_ITEMS.forEach(D => { if (st.arms.length < ARM_BAG) { st.arms.push({ u: armUid(), d: D.id, r: ARM_SAMPLE_R, q: ARM_SAMPLE_Q, f: 1, dev: 1 }); given++; } }); st.armGiven = 1; }
   armTouch(); return { freed, given };
@@ -116,17 +134,20 @@ let ARM_GEN = 1;
 const ARM_FC = new WeakMap();
 // the inspection preview: a form shown with another piece (or none: d null) without wearing it; nothing else changes
 let ARM_PREV = null;
-function armTouch() { ARM_GEN++; }
+function armTouch() { ARM_GEN++; if (typeof arm30Preload === 'function') arm30Preload(); }
+/* (v596 AW) whether a design's picture is ready to draw (a wrap: its family's texture; a test piece: the old atlas) */
+function armReady(D) { if (!D) return false; return D.wrap ? !!ARM30_ATLAS.img(D.fam) : !!ARM_ATLAS.small; }
+function armWant(D) { if (!D) return; if (D.wrap) ARM30_ATLAS.want(D.fam); else ARM_ATLAS.want(); }
 function armPreview(f, d) { ARM_PREV = f ? { f, d: d || null } : null; }
 function armOfForm(f) {
   if (!f || typeof st === 'undefined' || !st || !armOn(st)) return null;
-  if (ARM_PREV && ARM_PREV.f === f) { const D = ARM_PREV.d ? ARM_BY_ID[ARM_PREV.d] : null; if (D) ARM_ATLAS.want(); return D; }
+  if (ARM_PREV && ARM_PREV.f === f) { const D = ARM_PREV.d ? ARM_BY_ID[ARM_PREV.d] : null; if (D) armWant(D); return D; }
   const e = ARM_FC.get(f); if (e && e.g === ARM_GEN && e.s === st) return e.d;
   let d = null;
   if (formOf(st) === f) { const a = armItemOf(st); d = a ? ARM_BY_ID[a.d] : null; }
   else for (const p of st.others || []) if (formOf(p) === f) { const a = armItemOf(p); d = a ? ARM_BY_ID[a.d] : null; break; }
   ARM_FC.set(f, { g: ARM_GEN, s: st, d });
-  if (d) ARM_ATLAS.want();
+  if (d) armWant(d);
   return d;
 }
 
@@ -216,6 +237,7 @@ function armPose(D, A, yaw, t, out) {
 /* the assembled piece as an icon (the inventory and the team row): the same layout, drawn once per design and size */
 const ARM_ICONS = new Map();
 function armIconURL(id) {
+  if (ARM_BY_ID[id] && ARM_BY_ID[id].wrap) return arm30IconURL(id);   // v596 AW (a wrap: its caps above and outside its panel, 03b2b)
   const im = ARM_ATLAS.img, D = ARM_BY_ID[id]; if (!im || !D) { ARM_ATLAS.want(); return ''; }
   const hit = ARM_ICONS.get(id); if (hit) return hit;
   const cv = document.createElement('canvas'); cv.width = 384; cv.height = 192; const c = cv.getContext('2d');

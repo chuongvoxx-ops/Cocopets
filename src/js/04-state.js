@@ -84,7 +84,7 @@ function newState(name, genome) {
     twinGuaranteeUsed: 0, twinIntro: 0, twinOwed: [], payTx: [], devPay: false,   // v460 META: six-star twins (22-gift), the purchase ledger and the mock checkout switch (07h)
     scrap: 0, blank: 0, megaBlank: 0, kcards: [],
     hgV: 1,   // v593 HG: a new save's headgears all carry their design (03b3)
-    arms: [], armV: 0, armGiven: 0,   // v591 AR: the armour test's pieces, whether the Ring slot is Armour, whether the samples were given (03b2)   // v480 SY: forge scrap (21e-armoury), Blank / Mega Blank Cards and the kept ability cards of released pets (21f-science)
+    arms: [], armV: ARM_V, armGiven: 0,   // v596 AW: a new save has the Armour slot from the start (ARM_V 2)   // v591 AR: the armour test's pieces, whether the Ring slot is Armour, whether the samples were given (03b2)   // v480 SY: forge scrap (21e-armoury), Blank / Mega Blank Cards and the kept ability cards of released pets (21f-science)
     hub: newHub(),
   });
   linkRoom(s);
@@ -275,9 +275,15 @@ function sanitize(o) {
   s.skillsV = SKILLS_V; if (typeof migrateSkills === 'function') migrateSkills(s, o);
   // v591 AR: the armour test (03b2): the Ring slot as Armour on a profile that turned it on (migrated once), its pieces, then the accessories linked
   // (linkAccs unlinks any ring on such a profile, the ring kept in the bag; armEnable unlinked them when it was turned on)
-  s.armV = o.armV >= 1 ? ARM_V : 0; s.armGiven = o.armGiven ? 1 : 0;
+  // v596 AW: Armour for every profile (ARM_V 2): once a save, on this copy, before the accessories are linked, the Ring slot becomes
+  // Armour for good (migrateArmour: a worn ring unlinked and kept in the bag, its pet given one Defence wrap of its rank in its
+  // place; nothing else given); the save as it was kept first in this browser (pocket-pet-prearm-v1), as the weapons' move did
+  s.armV = Math.floor(numOr(o.armV, 0, 0, ARM_V)); s.armGiven = o.armGiven ? 1 : 0;
   s.arms = cleanArms(o.arms);
-  s.accs = cleanAccs(o.accs); linkAccs(s); linkArms(s);   // the accessory bag, and only pieces from it worn, each by one pet
+  s.accs = cleanAccs(o.accs);
+  if (s.armV < ARM_V) { try { if (typeof localStorage !== 'undefined' && !localStorage.getItem('pocket-pet-prearm-v1')) localStorage.setItem('pocket-pet-prearm-v1', JSON.stringify(o)); } catch (e) { /* (no room: the move still runs) */ }
+    [s].concat(s.others || []).forEach(p => { p.acc = cleanAccSlots(p.acc); }); const m = migrateArmour(s); s.armMoved = { rings: m.freed.length, given: m.given.length }; }
+  linkAccs(s); linkArms(s);   // the accessory bag, and only pieces from it worn, each by one pet
   // v593 HG: the Necklace slot is Headgear (03b3): every Necklace in the bag (worn or not, by any pet) keeps all it was and gets its design, once (hgV), on this copy
   s.hgV = o.hgV >= 1 ? HG_V : 0; migrateHeadgear(s);
   // v561 WP: the weapon bag, each pet's one link, the weapon summon's own pity counter, what waits for room, the last pull (its retry guard) and the pull history
