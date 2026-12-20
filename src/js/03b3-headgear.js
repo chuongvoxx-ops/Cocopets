@@ -19,6 +19,8 @@
    inside the pet's whole-body transform; the Tower's 2D drawing (12-arcade) lays the same piece with Canvas2D only where
    the GPU did not draw the pet; a page's pet picture (petSVG, 02b) is framed to include it and shows it until the GPU's
    drawing (09c) takes its place. Never two at once.
+   v599: the crowns and six witch hats re-drawn without the hollow under them (the kit's fit update): their own anchors on
+   a forehead socket (HG_SOCK, hgPlace); see HG_ITEMS.
    The small decorative crown the pets' art used to have (X.halo 'crown') is no longer drawn on any pet: headgears are
    the only crowns now. ---------- */
 const HG_V = 1;   // the save's headgear version: 1, every Necklace has its design (migrateHeadgear)

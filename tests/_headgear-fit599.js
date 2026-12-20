@@ -51,8 +51,8 @@ const CELLS = require('./_headgear-fit599-cells.json');
       await sheet(`close-crowns-${bn}`, PETS, [null, ...IDS14.slice(0, 8)], { cell: 260, k: 0.62, bg, ink });
       await sheet(`close-hats-${bn}`, PETS, [null, ...IDS14.slice(8)], { cell: 260, k: 0.62, bg, ink });
       // battle size: the pets about 34 css px tall at DPR 2 (68 px here), and the same sheet zoomed 3x to look at
-      await sheet(`battle-${bn}`, PETS, IDS14, { cell: 56, k: 0.36 * 68 / 150, foot: 0.9, bg, ink, labels: false, passes: 20 });
-      await sheet(`battle-${bn}-x3`, PETS, IDS14, { cell: 56, k: 0.36 * 68 / 150, foot: 0.9, bg, ink, labels: false, passes: 20, zoom: 3 });
+      await sheet(`battle-${bn}`, PETS, IDS14, { cell: 100, k: 0.68, foot: 0.92, bg, ink, labels: false, passes: 20 });
+      await sheet(`battle-${bn}-x3`, PETS, IDS14, { cell: 100, k: 0.68, foot: 0.92, bg, ink, labels: false, passes: 20, zoom: 3 });
     }
     if (mode === 'gpu') {
       await sheet('turned', PETS, IDS14, { cell: 150, bg: DARK, pose: { yaw: 0.5 } });
