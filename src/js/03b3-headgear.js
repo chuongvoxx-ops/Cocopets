@@ -211,7 +211,9 @@ function hgPlace(D, A, out) {
   if (D.fit) {   // (v599: the kit's anchor on the forehead socket, HG_SOCK)
     const x0 = A.cx - D.anchor[0] * w, ay = D.anchor[1] * h;
     sy = Math.min(A.eye - B * HG_SOCK.eye, A.top + B * HG_SOCK.cap);
-    for (const e of A.eyes) { let lo = -1; for (let j = -2; j <= 2; j++) lo = Math.max(lo, hgLowAt(D, (e[0] + e[2] * j / 2 - x0) / w));
+    for (const e of A.eyes) {   // (the profile is piecewise linear: its highest value over the eye is at an end or a sample)
+      const u0 = (e[0] - e[2] - x0) / w, u1 = (e[0] + e[2] - x0) / w, n = D.fit.lo.length - 1; let lo = Math.max(hgLowAt(D, u0), hgLowAt(D, u1));
+      for (let k = Math.ceil(u0 * n); k <= u1 * n; k++) lo = Math.max(lo, hgLowAt(D, k / n));
       if (lo < 0) continue; const edge = sy - ay + lo * h, need = e[1] - e[2] - B * S.eye; if (edge > need) sy -= edge - need; }
     const lc = hgLowAt(D, D.anchor[0]), floor = A.top + B * HG_SOCK.top; let mid = sy - ay + lc * h; if (mid < floor) { sy += floor - mid; mid = floor; }
     out.low = mid;
