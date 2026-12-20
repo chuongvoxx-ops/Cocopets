@@ -8,7 +8,7 @@ const path = require('path'), fs = require('fs');
 (async () => {
   const OUT = process.env.OUT || '/tmp/akgpu', FPS = +(process.env.FPS || 12), DPR = +(process.env.DPR || 2), ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
   fs.mkdirSync(OUT, { recursive: true });
-  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files'] });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: DPR, hasTouch: true });
   page.setDefaultTimeout(600000);
   const errors = []; page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' '))); page.on('console', m => { if (/Anklets GL|Nidhogg GFX|weapon/i.test(m.text())) errors.push(m.text().slice(0, 300)); });
