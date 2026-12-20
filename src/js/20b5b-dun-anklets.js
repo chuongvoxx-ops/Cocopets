@@ -224,7 +224,7 @@ const ANKLETS_RT = (() => {
         if (id() === 'AN10' && stepHit(ctx, 6)) extra += first ? 0.4 : 0.2;
         if (id() === 'AN06' && ctx.t.heart === r) { extra += 0.3; K.fxPush({ kind: 'heart', x: e.m.x, y: e.m.y, R: 0.8 * Wd, life: 0.5, col: '#FF8AC0' }); }
         const res = contact(ctx, st, e.m, F.steps[7][1][0], 0, extra); fl.n++; if (first) fl.first = r;
-        K.fxPush({ kind: 'blast', x: e.m.x, y: e.m.y, R: 0.7 * Wd, life: 0.35, col: fl.star.wake, sd: Math.random() * 9 }); if (res.hit) sfx(1568 + fl.n * 120, 0.06, 'square', 0.035); }
+        if (first) K.fxPush({ kind: 'blast', x: e.m.x, y: e.m.y, R: 0.6 * Wd, life: 0.3, col: fl.star.wake, sd: Math.random() * 9 }); if (res.hit) sfx(1568 + fl.n * 120, 0.06, 'square', 0.035); }   // (v606: one burst on the first victim; the rest their hit sparks: no white-out in a crowd)
     }
     function flightTick(dt) {
       const fl = A.fl; if (!fl || fl.done) return;
@@ -240,7 +240,7 @@ const ANKLETS_RT = (() => {
     }
     function endFlight(fl, why) {
       fl.done = true; fl.why = why; fl.tEnd = g.t; if (me.ank === fl) me.ank = null; A.trail = { trail: fl.trail.slice(), star: fl.star, t0: g.t, lane: fl.lane, sw: id() === 'AN02', nz: id() === 'AN10' };   // (the effects trail outlives the dash)
-      if (why === 'landed') K.fxPush({ kind: 'blast', x: me.x, y: me.y, R: 1.0 * Wd, life: 0.4, col: fl.star.wake, sd: Math.random() * 9 });
+      if (why === 'landed') K.fxPush({ kind: 'ring', x: me.x, y: me.y, R: 0.9 * Wd, life: 0.4, col: fl.star.wake, sd: Math.random() * 9 });   // (v606: a landing ring, not another burst)
       if (S.log) S.log.push(['land', why, +me.x.toFixed(2), +me.y.toFixed(2), fl.n]);
       A.fl = null;
     }
