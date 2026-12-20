@@ -110,10 +110,7 @@ function arm30Resolve(a, D, s) {
     w = s.w; if (!(w > 0 && s.h > 0 && Number.isFinite(w + s.h))) return;
     const flank = s.sideRoom != null ? s.sideRoom : s.h * 1.36; if (!(flank > 0 && Number.isFinite(flank))) return;
     h = Math.min(w * D.fit.heightPerWidth, flank, s.h / D.fit.centreDepth);
-    // v600: a big-bodied pet's lift (s.lift) only as far as the middle's top stays under the open mouth (the band's top) and the sides
-    // under their limit (s.sideMax: under the caps and the eyes)
-    const up = s.lift > 0 ? clamp(Math.min(s.lift, s.h - h * D.fit.centreDepth, s.sideMax != null ? s.sideMax - h : s.lift), 0, s.lift) : 0;
-    off = (s.h - h - 2 * up) * 0.5 * (s.scaleY != null ? s.scaleY : 1);
+    off = (s.h - h) * 0.5 * (s.scaleY != null ? s.scaleY : 1);
   } else {
     const ext = s.size * (D.fit.shoulderScale != null ? D.fit.shoulderScale : 1), q = ext / Math.max(fr[2], fr[3]);
     w = fr[2] * q; h = fr[3] * q;
@@ -147,7 +144,7 @@ function arm30Anchor(f, sc) {
   /* v597 (the user): the wrap 8% bigger, its hem down over the bottom of the body and the tops of the feet; on a big-bodied pet
      (a large body scale, like the green angel) the whole wrap rides a little higher instead */
   /* v600 (the user: on a round, big-faced pet like their Cloverkin the wrap sat small and high, its middle over the mouth): the lift
-     is now only room the pet has (arm30Resolve holds the middle's top under the open mouth, per design), and a body with too little
+     is now only the room the pet has (every outfit's middle stays under the open mouth, its sides under the caps), and a body with too little
      room under its mouth for the wrap's shape gets its hem a little lower over the feet instead of a squashed wrap */
   const big = clamp((k - 1.06) / 0.1, 0, 1), hemB = g.yb - 3.5 * k, top = g.my + 12.5 * k + 1.6, lift = big * 0.13 * g.h;
   let hw = 0; for (let y = hemB; y >= top - 0.01; y -= 1) { const fr = clamp((g.yb - y) / g.h, 0, 1); hw = Math.max(hw, g.halfW(fr)); }
@@ -167,8 +164,11 @@ function arm30Anchor(f, sc) {
   let eyeB = -1e9; (g.eyes || []).forEach(e => { eyeB = Math.max(eyeB, e[1] + e[2]); }); if (!(eyeB > -1e8)) eyeB = g.ey + g.er;
   const sideTop = Math.max(ly + size * 0.12, eyeB + 1.5 * k);
   const sideRoom = clamp(hem - sideTop, h * 1.05, h * 1.6) * ARM30_GROW;
-  // (lift: the most the whole wrap may ride up on a big-bodied pet; arm30Resolve gives it only the room over the middle's top and under the sides' limit)
-  A = { sc, W: W * sc, chest: { x: 0, y: (hem - h / 2) * sc, w: W * sc, h: h * sc, sideRoom: sideRoom * sc, lift: lift * sc, sideMax: Math.max(0, hem - sideTop) * sc }, L: { x: lx * sc, y: ly * sc, size: size * sc }, arm: [ax * sc, g.ay * sc] };
+  // (the lift a big-bodied pet's wrap rides up by: only the room every outfit has over its middle's top (under the open mouth) and
+  // under its sides' limit (the caps and the eyes), so the hem stays one place whatever the outfit and the kit's maths hold it there)
+  let up = lift; if (up > 0) ARM30_ITEMS.forEach(D => { const hd = Math.min(W * D.fit.heightPerWidth, sideRoom, h / D.fit.centreDepth); up = Math.min(up, h - hd * D.fit.centreDepth, hem - sideTop - hd); });
+  up = Math.max(0, up);
+  A = { sc, W: W * sc, chest: { x: 0, y: (hem - h / 2 - up) * sc, w: W * sc, h: h * sc, sideRoom: sideRoom * sc }, L: { x: lx * sc, y: ly * sc, size: size * sc }, arm: [ax * sc, g.ay * sc], up: up * sc };
   ARM30_ANCH.set(f, A); return A;
 }
 /* this frame's pose, into reused records (out: arm30PoseRec()). Q: the caller's per-frame inputs, each optional:
@@ -178,10 +178,10 @@ function arm30Anchor(f, sc) {
    follows its own arm (turned about the arm's pivot by part of its angle, and offset with it), so moving one arm leaves the
    chest and the other cap where they are */
 const ARM30_FOLLOW = 0.34;
-function arm30PoseRec() { return { chest: { x: 0, y: 0, w: 0, h: 0, sideRoom: 0, lift: 0, sideMax: 0, r: 0, scaleX: 1, scaleY: 1, hidden: false }, left: { x: 0, y: 0, size: 0, r: 0, scaleX: 1, scaleY: 1, hidden: false }, right: { x: 0, y: 0, size: 0, r: 0, scaleX: 1, scaleY: 1, hidden: false } }; }
+function arm30PoseRec() { return { chest: { x: 0, y: 0, w: 0, h: 0, sideRoom: 0, r: 0, scaleX: 1, scaleY: 1, hidden: false }, left: { x: 0, y: 0, size: 0, r: 0, scaleX: 1, scaleY: 1, hidden: false }, right: { x: 0, y: 0, size: 0, r: 0, scaleX: 1, scaleY: 1, hidden: false } }; }
 function arm30Pose(A, Q, out) {
   const y = clamp(Q.yaw || 0, -0.62, 0.62), C = out.chest, c0 = A.chest;
-  C.x = c0.x + A.W * 0.5 * Math.sin(y * 0.62) * 0.55; C.y = c0.y; C.w = c0.w * (0.9 + 0.1 * Math.cos(y)); C.h = c0.h; C.sideRoom = c0.sideRoom; C.lift = c0.lift || 0; C.sideMax = c0.sideMax != null ? c0.sideMax : null; C.r = 0; C.scaleX = 1; C.scaleY = 1; C.hidden = !!Q.hideC;
+  C.x = c0.x + A.W * 0.5 * Math.sin(y * 0.62) * 0.55; C.y = c0.y; C.w = c0.w * (0.9 + 0.1 * Math.cos(y)); C.h = c0.h; C.sideRoom = c0.sideRoom; C.r = 0; C.scaleX = 1; C.scaleY = 1; C.hidden = !!Q.hideC;
   for (const sd of [1, -1]) {
     const S = sd > 0 ? out.left : out.right, a = (sd > 0 ? Q.aL : Q.aR) || 0, ang = a * ARM30_FOLLOW, px = sd * A.arm[0], py = A.arm[1];
     const x0 = sd * A.L.x, y0 = A.L.y, c = Math.cos(ang), s = Math.sin(ang), nw = (sd > 0 ? Q.nwL : Q.nwR) || 1;
