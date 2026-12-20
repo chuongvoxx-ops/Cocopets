@@ -244,7 +244,8 @@ function hgPose(D, A, yaw, t, look, out, slide0) {
   out.x = out.ax + (out.x - out.ax) * nar + slide; out.ax += slide; out.w *= nar;
   const ly = look ? look * 3 : 0; out.y += ly; out.ay += ly; out.top += ly; out.low += ly;
   const rm = HG_RM && HG_RM.matches;
-  if ((D.fam === 'W' || D.soft) && !rm) {   // (v603: and the forty's soft hats: witch hats, the nightcap, the jester's cap) const r = 0.035 * Math.sin((t || 0) * 1.7) - y * 0.08; out.r = r;
+  // (v603: and the forty's soft hats: witch hats, the nightcap, the jester's cap)
+  if ((D.fam === 'W' || D.soft) && !rm) { const r = 0.035 * Math.sin((t || 0) * 1.7) - y * 0.08; out.r = r;
     // (turned about the brim's contact point, not the picture's centre)
     const dx = out.x - out.ax, dy = out.y - out.ay, c = Math.cos(r), s = Math.sin(r); out.x = out.ax + c * dx - s * dy; out.y = out.ay + s * dx + c * dy; }
   return out;
