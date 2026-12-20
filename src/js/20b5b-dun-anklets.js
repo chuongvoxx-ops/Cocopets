@@ -45,11 +45,11 @@ const ANKLETS_RT = (() => {
     const S = K.S, H = K.H, me = K.me, g = K.g, mons = K.mons, Wd = WEP_CFG.W, F = WEP_FAM.an, O = F.orbit;
     const legal = K.legal, root = K.root, wid = K.wid, order = K.order, inDisc = K.inDisc, inLane = K.inLane, wallLen = K.wallLen, seeFrom = K.seeFrom, bossy = K.bossy, bodyLen = K.bodyLen;
     const A = { rings: [0, 1, 2, 3].map(i => ({ i, an: 1, x: me.x, y: me.y, z: 0.5, spin: i * 0.7, bank: 0, sq: 1, vis: 1, glow: 0, mv: null, trail: [], hid: false })),
-      enc: 1, hoop: null, fl: null, beams: null, cracks: [], ribbons: [], tok: 0, lastFin: -9 };
+      enc: 1, hoop: null, fl: null, beams: null, cracks: [], ribbons: [], tok: 0, lastFin: -9, mvK: 0, orbPh: 0, astro: null, slam: null, dbk: null };
     wantImg();
     const look = () => (S.d && S.d.look) || { l: '#FFFFFF', b: '#888', e: '#FFF', g: '#E8BE58' };
     const e8 = el => (typeof e8Of === 'function' ? e8Of(el) : 'thunder');
-    const starOf = el => STAR[e8(el)] || STAR.thunder;
+    const starOf = el => { const k = e8(el), S2 = STAR[k] || STAR.thunder; if (!S2.e) S2.e = STAR[k] ? k : 'thunder'; return S2; };
     /* reduced motion (the game's setting): no screen shake from the set, no flicker, softer flashes; Fewer effects: no trails or bits (the four rings and four beams always stay) */
     const rm = () => { try { return typeof reduceMotion !== 'undefined' && !!reduceMotion; } catch (e) { return false; } };
     const shake = (m, t) => { if (!rm() && H.shake) H.shake(m, t); };
@@ -61,9 +61,11 @@ const ANKLETS_RT = (() => {
     /* ---- the orbit: ring i at a quarter turn from the next, tilted 15 degrees, one turn in 3 s; radius 1.35 bare-body radii ---- */
     const orbR = () => O.r * 0.5 * bodyLen() + 0.08;
     function slot(i, t, out, dir) {
-      const L = bodyLen(), r = orbR(), a = (dir || A.spinDir || 1) * t / O.period * TAU + i * Math.PI / 2, tilt = O.tilt * D2R;
-      let x = Math.cos(a) * r, y = Math.sin(a) * r * 0.9; const front = Math.max(0, Math.sin(a)); x *= 1 + 0.16 * front; y *= 1 + 0.1 * front;   // (eases out round the face)
-      out.x = me.x + x; out.y = me.y + y; out.z = (me.z || 0) + L * 0.5 + Math.sin(a) * r * Math.sin(tilt) * 2.2 + Math.sin(t * 2.3 + i) * 0.03 * L; out.a = a; return out;
+      const L = bodyLen(), r = orbR() * (1 - 0.18 * (A.mvK || 0)), a = (dir || 1) * (A.orbPh || 0) / O.period * TAU + i * Math.PI / 2, tilt = O.tilt * D2R;
+      let x = Math.cos(a) * r, y = Math.sin(a) * r * 0.9; const front = Math.max(0, Math.sin(a)); x *= 1 + 0.16 * front; y *= 1 + 0.1 * front;   // (eases out round the body)
+      /* (v606 AK) the tilted orbit seen from above: its near side runs low, round the feet, its far side higher behind the head, so the
+         rings never cross the face, the headgear or the shoulder caps */
+      out.x = me.x + x; out.y = me.y + y; out.z = (me.z || 0) + L * 0.4 - Math.sin(a) * r * Math.sin(tilt) * 1.5 + Math.sin(t * 2.3 + i) * 0.03 * L; out.a = a; return out;
     }
     const tmp = {}, tmp2 = {};
     /* ---- contact: one direct hit through the game's resolver; true when it landed (a miss, block or invulnerable target: no) ---- */
@@ -147,16 +149,16 @@ const ANKLETS_RT = (() => {
       const rnd = (i) => { const v = Math.sin(sd + i * 12.9898) * 43758.5453; return v - Math.floor(v); };
       for (let i = 0; i < n; i++) { const main = i < 2, a = main ? a0 + (i ? Math.PI : 0) : a0 + rnd(i) * TAU, len = R * (main ? 1.55 : 0.6 + 0.7 * rnd(i + 7)) * (five ? 1 : 1.15), pts = [[x, y]]; let px = x, py = y, aa = a;
         const segs = main ? 6 : 3; for (let j = 1; j <= segs; j++) { aa += (rnd(i * 9 + j) - 0.5) * 0.9; const d = len / segs; px += Math.cos(aa) * d; py += Math.sin(aa) * d * 0.8; pts.push([px, py]); } br.push(pts); }
-      A.cracks.push({ x, y, R, br, t0: g.t, life: five ? 1.8 : 2.4, col, a0, big: !five }); if (A.cracks.length > 4) A.cracks.shift();
+      A.cracks.push({ x, y, R, br, t0: g.t, life: five ? 1.8 : 2.4, col, a0, big: !five, sd: Math.random() * 9 }); if (A.cracks.length > 4) A.cracks.shift();
       { const sh = H.shake; if (rm()) H.shake = null; try { K.impactAt(x, y, !five); } finally { H.shake = sh; } }   // (shake, rock chips, dust, the scar decal, a thud: the Claymore's ground impact, reused)
-      K.fxPush({ kind: 'blast', x, y, R: R * 0.9, life: five ? 0.5 : 0.62, col, fin: !five, sd: Math.random() * 9 });
-      K.fxPush({ kind: 'quake', x, y, R, life: 0.6, col: look().l, ec: col, big: 1, sd: Math.random() * 9 });
+      K.fxPush({ kind: 'quake', x, y, R, life: 0.6, col: look().l, ec: col, big: 1, sd: Math.random() * 9 });   // (v606: the explosion, the shockwave and the seams are the crack's own, on the GPU: fxGPU)
     }
     /* ---- hit 7: four beams, one event ---- */
     function ray(ctx, st, tk) {
       const T = st.T, tc = F.at[6] * T, t1 = F.end[6] * T;
       A.rings.forEach((B, k) => { B.mv = { kind: 'rack', st, t0: g.t, tc: g.t + tc, t1: g.t + t1, k, from: null }; });
       A.beams = { st, t0: g.t, tc: g.t + tc, t1: g.t + t1, on: false, x1: 0, y1: 0, tk };
+      if (id() === 'AN09') A.astro = { t0: g.t, tc: g.t + tc, t1: g.t + t1 + 0.25, lens: false, links: 0 };   // (Asteria's six-star form: the four stars unfold into an astrolabe)
       sfx(300, tc, 'sine', 0.05, 1200);
       later(tk, tc, () => {
         // the primary: the normal's target in sight (else the first enemy down the aim line), the line stopped at walls
@@ -176,7 +178,7 @@ const ANKLETS_RT = (() => {
           }
           const r = contact(ctx, st, vic, F.steps[6][1][0], 0, extra);
           if (r.hit) links.forEach((m, i) => { contact(ctx, st, m, 0.3 * F.steps[6][1][0], 1 + i, 0, { noCrit: true }); K.fxPush({ kind: 'ray', x0: vic.x, y0: vic.y, x1: m.x, y1: m.y, life: 0.45, col: '#C8B0FF' }); });
-          if (r.hit && id() === 'AN09' && !links.length) K.fxPush({ kind: 'star', x0: vic.x, y0: vic.y - 1, m: vic, life: 0.3, col: '#C8B0FF' });
+          if (r.hit && id() === 'AN09' && A.astro) { A.astro.lens = !links.length; A.astro.links = links.length; A.astro.vx = vic.x; A.astro.vy = vic.y; }
           if (r.hit && id() === 'AN06') { ctx.t.heart = root(vic); K.fxPush({ kind: 'heart', x: vic.x, y: vic.y, R: 0.6 * Wd, life: 0.7, col: '#FF5A9A' }); }
         }
         shake(3, 0.12); sfx(880, 0.2, 'sawtooth', 0.05, 220); sfx(1320, 0.18, 'triangle', 0.04);
@@ -189,6 +191,7 @@ const ANKLETS_RT = (() => {
       const tg = st.tgt && legal(st.tgt) ? st.tgt : null, a = tg ? Math.atan2(tg.y - me.y, tg.x - me.x) : st.a;   // (the snapshotted direction)
       A.hoop = { st, a, t0: g.t, tm: g.t + tm, tl: g.t + tl, tb0: g.t + tb0, tb1: g.t + tb1, x: me.x, y: me.y, fixed: false, crossed: false, blocked: false, tk };
       A.rings.forEach((B, k) => { B.mv = { kind: 'hoop', st, t0: g.t, tm: g.t + tm, tb0: g.t + tb0, tb1: g.t + tb1, k, from: null }; });
+      { const dd = tg ? hyp(tg.x - me.x, tg.y - me.y) : 9, room = 1.35 * bodyLen() + 0.6; if (dd < room + 0.6) A.dbk = { t0: g.t, tl: g.t + tl, ux: Math.cos(a), uy: Math.sin(a), amt: Math.min(0.45, (room + 0.6 - dd) * 0.35) * bodyLen() }; }   // (close range: drawn back to make room for the hoop)
       try { H.sfx.whoosh && H.sfx.whoosh(); } catch (e) {}
       later(tk, tl, () => launch(ctx, st, tg, a, Math.max(0.05, te - tl)));
       later(tk, tb1 + 0.05, () => { if (A.hoop && A.hoop.st === st) A.hoop = null; });
@@ -232,7 +235,7 @@ const ANKLETS_RT = (() => {
       const xa = me.x, ya = me.y; me.x = x; me.y = y; me.vx = me.vy = 0; fl.lx = x; fl.ly = y;
       sweep(fl, xa, ya, x, y);
       fl.trail.push({ x, y, t: g.t }); if (fl.trail.length > 24) fl.trail.shift();
-      if (A.hoop && !A.hoop.crossed && ((x - A.hoop.cx) * fl.P.ux + (y - A.hoop.cy) * fl.P.uy) > 0) { A.hoop.crossed = true; if (id() === 'AN10' || id() === 'AN06') K.fxPush({ kind: 'bloom', x: A.hoop.cx, y: A.hoop.cy, R: 0.9 * Wd, life: 0.5, col: id() === 'AN10' ? '#FF6A86' : '#FF9ACD' }); }
+      if (A.hoop && !A.hoop.crossed && ((x - A.hoop.cx) * fl.P.ux + (y - A.hoop.cy) * fl.P.uy) > 0) { A.hoop.crossed = true; A.hoop.tcross = g.t; if (id() === 'AN10' || id() === 'AN06') K.fxPush({ kind: 'bloom', x: A.hoop.cx, y: A.hoop.cy, R: 0.9 * Wd, life: 0.5, col: id() === 'AN10' ? '#FF6A86' : '#FF9ACD' }); }
       if (u >= 1) endFlight(fl, 'landed');
     }
     function endFlight(fl, why) {
@@ -301,6 +304,13 @@ const ANKLETS_RT = (() => {
       out.x = Hh.cx + U; out.y = Hh.cy + V * 0.02; out.z = Hh.cz - V / CE; out.d = V; return out; }   // (V screen-down in tiles: >= 0 the near half)
     /* ================= update ================= */
     function update(dt) {
+      // (v606 AK) the rings in the pet's own moves (a jump, the dive bomb, its spins): tighter and faster round it, rising with it (the
+      // orbit follows the pet's height), a bright snap round the feet on each landing
+      const mvOn = !!(S.mx && g.t <= S.mx.end + 0.05); A.mvK += ((mvOn ? 1 : 0) - (A.mvK || 0)) * Math.min(1, dt * 10);
+      A.orbPh = (A.orbPh || 0) + dt * (1 + 3.5 * (A.mvK || 0)) * (A.spinDir || 1);
+      if (S.mx && S.mx.land && A.mxLand !== S.mx.land) { A.mxLand = S.mx.land; A.slam = { x: S.mx.land.x, y: S.mx.land.y, t0: g.t }; for (const B of A.rings) B.flash = g.t; }
+      // (v606 AK) at close range the pet is drawn back a little within its pose before the shooting star (its true place unchanged)
+      if (A.dbk) { const D = A.dbk, u = g.t < D.tl ? sm((g.t - D.t0) / Math.max(0.01, D.tl - D.t0)) : 1 - sm((g.t - D.tl) / 0.06); me.akDX = -D.ux * D.amt * u; me.akDY = -D.uy * D.amt * u * 0.9; if (g.t > D.tl + 0.06) { A.dbk = null; me.akDX = me.akDY = 0; } }
       if (A.hoop) hoopGeom(A.hoop);
       flightTick(dt);
       for (const B of A.rings) ringPose(B, g.t, dt);
@@ -313,18 +323,22 @@ const ANKLETS_RT = (() => {
        marks and visuals go, the rings are back in orbit (no ring is ever spawned again or left behind) */
     function reset(why) {
       if (A.fl) endFlight(A.fl, 'reset:' + why); if (me.ank && me.ank.st) me.ank = null;
-      A.hoop = null; A.beams = null; A.spinDir = 1; for (const B of A.rings) { B.mv = null; B.vis = 1; B.glow = 0; B.trail.length = 0; }
+      A.hoop = null; A.beams = null; A.spinDir = 1; A.astro = null; if (A.dbk) { A.dbk = null; me.akDX = me.akDY = 0; } for (const B of A.rings) { B.mv = null; B.vis = 1; B.glow = 0; B.trail.length = 0; }
       if (why === 'end' || why === 'equip' || why === 'swap' || why === 'hidden') { A.cracks.length = 0; A.trail = null; }
       if (why === 'end') A.enc++;
     }
     /* ================= drawing ================= */
+    const glOn = () => IMG.state === 2 && typeof ANK_GL !== 'undefined' && ANK_GL.usable();
+    const GBACK = { an: 1, grp: 0 }, GFRONT = { an: 1, grp: 1 }, RI = [0, 1, 2, 3].map(() => ({ X: 0, Y: 0, D: 0, sq: 1, bank: 0, spin: 0, vis: 1, glow: 0, lit: 1 })), ART = { cell: null, img: null };
     function ents(out) {
-      for (const B of A.rings) if (B.vis > 0.05 && !B.hid) out.push([B.y + (B.z > bodyLen() * 0.5 ? 0.001 : 0), B]);
+      if (glOn()) { let b = 0, f = 0; for (const B of A.rings) if (B.vis > 0.05 && !B.hid) { if (B.y <= me.y) b++; else f++; }   // (v606 AK: on the GPU, the rings behind the pet in one pass, those in front in another)
+        if (b) out.push([me.y - 0.004, GBACK]); if (f) out.push([me.y + 0.004, GFRONT]); }
+      else for (const B of A.rings) if (B.vis > 0.05 && !B.hid) out.push([B.y + (B.z > bodyLen() * 0.5 ? 0.001 : 0), B]);
       if (A.hoop && g.t >= A.hoop.t0 + 0.6 * (A.hoop.tm - A.hoop.t0) && g.t < A.hoop.tb1) out.push([(A.hoop.crossed ? me.y - 0.05 : Math.min(A.hoop.cy, me.y) - 0.02), HOOP_ENT]);   // (the rear half always under the pet until it is through)
       return out;
     }
     const HOOP_ENT = { an: 1, hoopRear: 1 };
-    function ringDiam() { return Math.max(0.42, O.ring * bodyLen() * 1.7); }   // (tuning: the kit's 0.34 body widths read too small on a phone at the Tower's zoom (captures): about half the drawn body's width)
+    function ringDiam() { return Math.max(0.4, O.ring * bodyLen() * 1.5); }   // (tuning: the kit's 0.34 body widths read too small on a phone at the Tower's zoom (v604 captures); v606: 1.5x (was 1.7x), clear of the face and caps on the low near orbit: half the drawn body's width)
     function drawRing2D(c, B) {
       const T = H.Tz(), X = H.sx(B.x), Y = H.sy(B.y) - B.z * T * CE, D = ringDiam() * T, d = S.d, cell = typeof ANK_ART !== 'undefined' && ANK_ART.cells[d.id], Lk = look();
       c.save(); c.translate(X, Y); c.globalAlpha = Math.min(1, B.vis);
@@ -337,7 +351,16 @@ const ANKLETS_RT = (() => {
     }
     function drawEnt(c, B) {
       if (B.hoopRear) { drawHoop(c, null, A.hoop && A.hoop.crossed ? 2 : 0); return; }
+      if (B.grp != null) { drawGroup(c, B.grp); return; }
       drawRing2D(c, B);
+    }
+    /* (v606 AK) one GPU pass for a group of rings: textured 2.5D discs (20b5c ANK_GL); the 2D picture if it cannot */
+    function drawGroup(c, grp) {
+      const T = H.Tz(), D = ringDiam() * T, lit = S.d.s >= 4 ? 1 : 0.55; let n = 0;
+      for (const B of A.rings) { if (!(B.vis > 0.05) || B.hid || ((B.y <= me.y) ? 1 : 0) !== (grp ? 0 : 1)) continue; const R = RI[n++];
+        R.X = H.sx(B.x); R.Y = H.sy(B.y) - B.z * T * CE; R.D = D; R.sq = B.sq; R.bank = B.bank; R.spin = B.spin * 0.35; R.vis = Math.min(1, B.vis); R.glow = Math.min(1, B.glow); R.lit = lit; }
+      ART.cell = ANK_ART.cells[S.d.id]; ART.img = IMG.im;
+      if (!ANK_GL.draw(c, RI, n, ART, look().l, g.t)) for (const B of A.rings) if (B.vis > 0.05 && !B.hid && ((B.y <= me.y) ? 1 : 0) === (grp ? 0 : 1)) drawRing2D(c, B);
     }
     /* the hoop's rim as a ribbon of fire: pass 0 the rear half (under the pet), 1 the front half (over it), 2 all of it */
     const RB = { x: [], y: [], h: [], a: [] }, PTS = Array.from({ length: 41 }, () => [0, 0, 0]), RUNS = [];
@@ -354,71 +377,91 @@ const ANKLETS_RT = (() => {
       const w = Hh.tw * T, flick = rm() ? 0.92 : 0.85 + 0.15 * Math.sin(g.t * 31);
       for (let ri = 0; ri < runs.n; ri++) { const run = runs[ri]; if (run.length < 2) continue;
         if (Q) { const n = run.length; RB.x.length = RB.y.length = RB.h.length = RB.a.length = n; for (let i = 0; i < n; i++) { RB.x[i] = run[i][0]; RB.y[i] = run[i][1]; RB.h[i] = w * (pass === 2 ? 1 : 0.6 + 0.4 * Math.min(1, Math.min(i, n - 1 - i) / 3 + 0.5)); RB.a[i] = al * flick; }
-          Q.lstrip(1190, n, RB.x, RB.y, RB.h, RB.a, HOOP[1], 1 + 0.37, T);
-          for (let i = 0; i < n; i += low ? 4 : 2) { Q.glow(run[i][0], run[i][1], w * 1.4, HOOP[2], 0.32 * al); if (!low && i % 4 === 0) Q.fire(run[i][0], run[i][1] - w * 0.3, w * 0.9, 0.9, 0.55 * al, i * 0.37 + g.t); } }
+          for (let i = 0; i < n; i++) RB.h[i] *= 1.7; Q.lstrip(1320, n, RB.x, RB.y, RB.h, RB.a, HOOP[1], (A.tok % 7) / 7, T);   // (v606: one incandescent band, the fire shader)
+          for (let i = 0; i < n; i += low ? 6 : 3) Q.glow(run[i][0], run[i][1], w * 2.2, HOOP[2], 0.22 * al); }
         else { c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.lineJoin = 'round'; [[w * 2.2, HOOP[2], 0.35], [w * 1.2, HOOP[1], 0.8], [w * 0.45, HOOP[0], 0.95]].forEach(([lw, col, a]) => { c.strokeStyle = col; c.globalAlpha = a * al * flick; c.lineWidth = lw; c.beginPath(); c.moveTo(run[0][0], run[0][1]); for (let i = 1; i < run.length; i++) c.lineTo(run[i][0], run[i][1]); c.stroke(); }); c.restore(); } }
       // Nezha's Wheels: the lotus opens round the hoop
-      if (pass !== 0 && id() === 'AN10' && Q) for (let k = 0; k < 8; k++) { const q = hoopPt(Hh, k / 8 * TAU + g.t, tmp2); Q.glow(H.sx(q.x), H.sy(q.y) - q.z * T * CE, T * 0.35, '#FF6A86', 0.6 * al); }
+      if (id() === 'AN10' && Q) { const op = sm((g.t - Hh.t0) / Math.max(0.05, Hh.tl - Hh.t0)), peel = Hh.crossed ? sm((g.t - (Hh.tcross || g.t)) / 0.25) : 0;   // (Nezha: the four lotus gems open into one flower round the hoop; its petals peel back as the pet passes)
+        for (let k = 0; k < 10; k++) { const th = k / 10 * TAU, q = hoopPt(Hh, th, tmp2); if (pass !== 2 && (pass === 1) !== (q.d >= 0)) continue; const X = H.sx(q.x), Y = H.sy(q.y) - q.z * T * CE, ox = X - H.sx(Hh.cx), oy = Y - (H.sy(Hh.cy) - Hh.cz * T * CE), d = Math.hypot(ox, oy) || 1, ux = ox / d, uy = oy / d, len = T * 0.75 * op * (1 + 0.6 * peel), wd = T * 0.42 * op;
+          Q.quad(1333, X + ux * len * (0.6 + peel), Y + uy * len * (0.6 + peel), -uy * wd, ux * wd, ux * len, uy * len, '#FF6A86', al * (1 - 0.7 * peel), peel, 0, 0); } }
       if (own) { try { self.NIDHOGG_MOVES.FGFX.flush(c); } catch (e) {} }
     }
+    const BG = [0, 1, 2, 3].map(() => [0, 0, 0, 0]);
     function beamGeom() {
-      const B = A.beams; if (!B || !B.on) return null; const T = H.Tz(), out = [];
+      const B = A.beams; if (!B || !B.on) return null; const T = H.Tz(); let i = 0;
       for (const R of A.rings) { let ox = R.x, oy = R.y; if (H.solidAt(Math.floor(ox), Math.floor(oy))) { ox = me.x; oy = me.y; }   // (a muzzle in cover fires from the pet)
-        out.push([H.sx(ox), H.sy(oy) - R.z * T * CE, H.sx(B.x1), H.sy(B.y1) - bodyLen() * 0.35 * T * CE]); }
-      return out;
+        const o = BG[i++]; o[0] = H.sx(ox); o[1] = H.sy(oy) - R.z * T * CE; o[2] = H.sx(B.x1); o[3] = H.sy(B.y1) - bodyLen() * 0.35 * T * CE; }
+      return BG;
     }
+    /* (v606 AK) the effects on the GPU painter (AK-FX kinds 1320..1335 and the weapons' own): one batch with the dungeon's other light */
+    const EIDX = { fire: 0, water: 1, ice: 2, wind: 3, earth: 4, thunder: 5, light: 6, dark: 7 };
+    const qAlong = (Q, kind, x0, y0, x1, y1, hw, col, a, q0, q1, q2, ext) => { const dx = (x1 - x0) / 2, dy = (y1 - y0) / 2, L2 = Math.hypot(dx, dy); if (L2 < 0.5) return; const k = ext || 1; Q.quad(kind, x0 + dx, y0 + dy, dx * k, dy * k, -dy / L2 * hw, dx / L2 * hw, col, a, q0, q1, q2); };
     function fxGPU(c, Q) {
-      const T = H.Tz(), low = !!(st && st.lowFx), Lk = look(), el = S.lastEl;
-      // the rings' trails
+      const T = H.Tz(), low = !!(st && st.lowFx), Lk = look(), soft = rm(), six = S.d.s >= 6, five = S.d.s >= 5, four = S.d.s >= 4;
+      // the rings' trails: 5-star signature trails (their own light, a white edge), 4-star and up a few glints on the moving details
       if (!low) for (const B of A.rings) { const n = B.trail.length; if (n < 3 || B.vis < 0.3) continue; RB.x.length = RB.y.length = RB.h.length = RB.a.length = n;
-        for (let i = 0; i < n; i++) { const q = B.trail[i], k = i / (n - 1); RB.x[i] = H.sx(q.x); RB.y[i] = H.sy(q.y) - q.z * T * CE; RB.h[i] = T * (S.d.s >= 5 ? 0.13 : 0.09) * ((S.w && S.w.k >= 10) ? 1.3 : 1) * Math.pow(Math.sin(Math.PI * Math.pow(k, 1.6)), 0.75); RB.a[i] = 0.7 * k; }
-        Q.lstrip(1190, n, RB.x, RB.y, RB.h, RB.a, id() === 'AN08' ? '#7AFFB0' : Lk.l, 2.5, T); }
-      // cracks: luminous fractures, then dark seams
-      for (const C of A.cracks) { const u = (g.t - C.t0) / C.life, glow = (1 - sm(u / 0.45)) * (rm() ? 0.6 : 1), dark = 1 - sm((u - 0.5) / 0.5);
-        for (const p of C.br) for (let j = 1; j < p.length; j++) { const x0 = H.sx(p[j - 1][0]), y0 = H.sy(p[j - 1][1]), x1 = H.sx(p[j][0]), y1 = H.sy(p[j][1]), wk = (1 - j / p.length * 0.6) * (C.big ? 1.25 : 1);
-          if (dark > 0.02) Q.quad(1200, (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 * 1.1, (y1 - y0) / 2 * 1.1, -(y1 - y0) / (hyp(x1 - x0, y1 - y0) || 1) * T * 0.08 * wk, (x1 - x0) / (hyp(x1 - x0, y1 - y0) || 1) * T * 0.08 * wk, '#1C1712', 0.7 * dark, j, 0, 0);
-          if (glow > 0.02) K.beamQ(Q, 1191, x0, y0, x1, y1, T * 0.16 * wk, C.col, glow, 1, j * 0.3 + C.x, 1); } }
-      // the beams: four cores from four origins, one hold, cut cleanly
-      const bg = beamGeom(); if (bg) { const B = A.beams, u = cl01((g.t - B.tc) / Math.max(0.01, B.t1 - B.tc)), pw = 1 - 0.25 * u;
-        for (const [x0, y0, x1, y1] of bg) { K.beamQ(Q, 1191, x0, y0, x1, y1, T * 0.5 * pw, H.elCol(B.st.el), 1, 1.3, x0 * 0.01, 1); Q.glow(x0, y0, T * 0.45, '#FFFFFF', 0.8); }
-        Q.glow(bg[0][2], bg[0][3], T * 0.9, H.elCol(B.st.el), 0.7); Q.star(bg[0][2], bg[0][3], T * 0.6, 0.9, '#FFFFFF');
-        if (id() === 'AN06' && !low) for (let k = 0; k < 2; k++) K.beamQ(Q, 1191, bg[k * 2][0], bg[k * 2][1], bg[0][2], bg[0][3], T * 0.12, '#FF8AC0', 0.7, 0.8, k, 1); }
-      // charging cores
-      if (A.beams && !A.beams.on) for (const R of A.rings) { const k = cl01((g.t - A.beams.t0) / Math.max(0.01, A.beams.tc - A.beams.t0)); Q.glow(H.sx(R.x), H.sy(R.y) - R.z * T * CE, T * 0.5 * (0.3 + k), H.elCol(A.beams.st.el), 0.7 * k); }
-      // the hoop's front half (or all of it once the pet is past)
+        for (let i = 0; i < n; i++) { const q = B.trail[i], k = i / (n - 1); RB.x[i] = H.sx(q.x); RB.y[i] = H.sy(q.y) - q.z * T * CE; RB.h[i] = T * (five ? 0.15 : 0.09) * ((S.w && S.w.k >= 10) ? 1.3 : 1) * Math.pow(Math.sin(Math.PI * Math.pow(k, 1.6)), 0.75); RB.a[i] = 0.75 * k; }
+        Q.lstrip(1190, n, RB.x, RB.y, RB.h, RB.a, id() === 'AN08' ? '#7AFFB0' : id() === 'AN06' ? '#FF8AC0' : id() === 'AN07' ? '#FFD447' : Lk.l, 2.5, T); }
+      if (four && !low) for (const B of A.rings) { if (B.vis < 0.3) continue; const X = H.sx(B.x), Y = H.sy(B.y) - B.z * T * CE, D = ringDiam() * T * 0.42, a = B.spin * 0.35 + B.i;
+        for (let k = 0; k < (six ? 3 : 2); k++) { const an = a + k * TAU / (six ? 3 : 2); Q.star(X + Math.cos(an) * D, Y + Math.sin(an) * D * B.sq, T * (0.16 + 0.1 * Math.max(0, Math.sin(g.t * 6 + k + B.i))), 0.75 * B.vis, k ? '#FFFFFF' : Lk.l); } }
+      // the two blasts: luminous seams (dark seams after), the explosion, the shockwave; the second bigger and across the first
+      for (const C of A.cracks) { const age = g.t - C.t0, u = age / C.life, glow = (1 - sm(u / 0.5)) * (soft ? 0.6 : 1), dark = 1 - sm((u - 0.5) / 0.5), X = H.sx(C.x), Y = H.sy(C.y);
+        for (const p of C.br) for (let j = 1; j < p.length; j++) { const x0 = H.sx(p[j - 1][0]), y0 = H.sy(p[j - 1][1]), x1 = H.sx(p[j][0]), y1 = H.sy(p[j][1]), wk = (1 - j / p.length * 0.6) * (C.big ? 1.3 : 1), L2 = hyp(x1 - x0, y1 - y0) || 1;
+          if (dark > 0.02) Q.quad(1200, (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 * 1.1, (y1 - y0) / 2 * 1.1, -(y1 - y0) / L2 * T * 0.08 * wk, (x1 - x0) / L2 * T * 0.08 * wk, '#1C1712', 0.7 * dark, j, 0, 0);
+          if (glow > 0.02) qAlong(Q, 1324, x0, y0, x1, y1, T * 0.42 * wk, C.col, 1, glow, j * 0.37 + C.sd, 0, 1.25); }
+        const R = C.R * T; if (age < 0.75) { const pe = age / 0.75; Q.quad(1327, X, Y - T * 0.25 * (1 - pe), R * (C.big ? 1.15 : 0.95), 0, 0, R * (C.big ? 1.15 : 0.95), C.col, soft ? 0.7 : 1, pe, C.sd, 0); }
+        if (age < 0.6) Q.quad(1325, X, Y, R * 1.35, 0, 0, R * 1.35 * 0.62, C.col, 1, age / 0.6, C.sd, 0);
+        if (age < 0.18 && !soft) Q.glow(X, Y - T * 0.3, R * 1.1, '#FFFFFF', 0.6 * (1 - age / 0.18)); }
+      // the beams: the cores charging at the four apertures, then four converging cores on the same frame, held, cut cleanly
+      const ec = A.beams ? H.elCol(A.beams.st.el) : '#FFFFFF';
+      if (A.beams && !A.beams.on) for (const R of A.rings) { const k = cl01((g.t - A.beams.t0) / Math.max(0.01, A.beams.tc - A.beams.t0)), X = H.sx(R.x), Y = H.sy(R.y) - R.z * T * CE; Q.quad(1194, X, Y, T * 0.9, 0, 0, T * 0.9, ec, 1, k, R.i * 1.7, 0); }
+      const bg = beamGeom(); if (bg) { const B = A.beams, u = cl01((g.t - B.tc) / Math.max(0.01, B.t1 - B.tc)), pw = 1 - 0.2 * u;
+        for (let i = 0; i < 4; i++) { const b = bg[i]; qAlong(Q, 1326, b[0], b[1], b[2], b[3], T * 0.55 * pw, ec, 1, 1, i * 2.3, 0, 1.12); }
+        Q.quad(1327, bg[0][2], bg[0][3], T * 1.1, 0, 0, T * 1.1, ec, 0.8, 0.25 + 0.5 * u, 3.1, 0); Q.quad(1335, bg[0][2], bg[0][3], T * 1.2, 0, 0, T * 1.2, ec, 0.9, 1, 0, 0);
+        if (id() === 'AN06' && !low) for (let k = 0; k < 2; k++) { qAlong(Q, 1326, bg[k * 2][0], bg[k * 2][1], bg[0][2], bg[0][3], T * 0.16, '#FF8AC0', 0.8, 0.3, k, 0, 1.1); Q.quad(1328, bg[0][2], bg[0][3] - T * 0.6, T * 0.6, 0, 0, T * 0.6, '#FF5A9A', 0.9, 0, 0, 0); } }
+      // Asteria (6-star): the four stars unfold into an astrolabe round the pet; then a constellation to the linked victims, or one lens on a lone foe
+      if (A.astro) { const As = A.astro, op = sm((g.t - As.t0) / Math.max(0.05, As.tc - As.t0)), fade = 1 - sm((g.t - As.t1 + 0.25) / 0.25); if (g.t > As.t1) A.astro = null;
+        else { const X = H.sx(me.x), Y = H.sy(me.y) - bodyLen() * 0.5 * T * CE, Rr = (orbR() + 0.3) * T; Q.quad(1334, X, Y, Rr, 0, 0, Rr * 0.62, '#C8B0FF', 0.9 * fade, op, g.t * 0.6, 0);
+          if (As.lens && As.vx != null) Q.quad(1335, H.sx(As.vx), H.sy(As.vy) - bodyLen() * 0.4 * T * CE, T * 1.6, 0, 0, T * 1.6, '#C8B0FF', fade, 2, 0, 0);
+          if (As.links && A.beams && A.beams.vic) { for (const e of mons) { if (!(e.dead) && e !== A.beams.vic && A.beams.st.hits.includes(root(e))) qAlong(Q, 1332, H.sx(A.beams.vic.x), H.sy(A.beams.vic.y) - T * 0.4, H.sx(e.x), H.sy(e.y) - T * 0.4, T * 0.3, '#C8B0FF', fade, 0, wid(e), 0, 1.05); } } } }
+      // the rings joining a move: a bright snap round the feet on its landing
+      if (A.slam) { const a2 = (g.t - A.slam.t0) / 0.45; if (a2 > 1) A.slam = null; else Q.quad(1325, H.sx(A.slam.x), H.sy(A.slam.y), orbR() * 2.2 * T, 0, 0, orbR() * 2.2 * T * 0.6, Lk.l, 0.9, a2, 2.2, 0); }
+      // the hoop's front half (all of it is drawn under the pet once the pet is through)
       if (A.hoop && !A.hoop.crossed) drawHoop(c, Q, 1);
-      // the shooting star: the comet's wake behind the real pet, its element's look
-      const fl = A.fl, tr = fl ? { trail: liveTrail(fl), star: fl.star, t0: g.t, sw: id() === 'AN02', nz: id() === 'AN10', live: 1 } : A.trail;
-      if (tr && tr.trail.length >= 2) { const n = tr.trail.length, fade = tr.live ? 1 : 1 - cl01((g.t - tr.t0) / 0.6), Sx = tr.star; RB.x.length = RB.y.length = RB.h.length = RB.a.length = n;
-        for (let i = 0; i < n; i++) { const q = tr.trail[i], k = i / (n - 1); RB.x[i] = H.sx(q.x); RB.y[i] = H.sy(q.y) - bodyLen() * 0.5 * T * CE; RB.h[i] = T * 0.55 * Math.pow(k, 0.7); RB.a[i] = fade * (0.2 + 0.8 * k); }
-        Q.lstrip(1190, n, RB.x, RB.y, RB.h, RB.a, Sx.wake, 0.5, T);
-        for (let i = 0; i < n; i++) RB.h[i] *= 0.4; Q.lstrip(1190, n, RB.x, RB.y, RB.h, RB.a, Sx.core, 3.5, T);
+      // the shooting star: the real pet at the head of its element's comet
+      const fl = A.fl, tr = fl ? (TRL.trail = liveTrail(fl), TRL.star = fl.star, TRL.t0 = g.t, TRL.live = 1, TRL.ux = fl.P.ux, TRL.uy = fl.P.uy, TRL) : A.trail;
+      if (tr && tr.trail.length >= 2) { const n = tr.trail.length, fade = tr.live ? 1 : 1 - cl01((g.t - tr.t0) / 0.6), Sx = tr.star, ei = EIDX[Sx.e] != null ? EIDX[Sx.e] : 5, sd = (A.tok % 97) / 100;
+        RB.x.length = RB.y.length = RB.h.length = RB.a.length = n;
+        for (let i = 0; i < n; i++) { const q = tr.trail[i], k = i / (n - 1); RB.x[i] = H.sx(q.x); RB.y[i] = H.sy(q.y) - bodyLen() * 0.5 * T * CE; RB.h[i] = T * (0.25 + 0.6 * Math.pow(k, 0.6)); RB.a[i] = fade * (0.15 + 0.85 * k); }
+        if (ei === 7) for (let i = 0; i < n; i += 2) Q.quad(1322, RB.x[i], RB.y[i], RB.h[i] * 0.9, 0, 0, RB.h[i] * 0.9, Sx.wake, RB.a[i] * 0.8, 0, 0, 0);   // (the dark star's black-violet core, laid over)
+        Q.lstrip(1321, n, RB.x, RB.y, RB.h, RB.a, Sx.wake, ei + sd, T);
         const hx = RB.x[n - 1], hy = RB.y[n - 1];
-        if (tr.live) { Q.glow(hx, hy, T * 0.8, Sx.wake, 0.45); Q.glow(hx, hy, T * 0.35, Sx.core, 0.5); }
-        if (!low) starBits(Q, tr, n, fade, T);
-        if (tr.sw) for (const sgn of [1, -1]) { const lw = (tr.lane || fl && fl.lane || 1.5 * Wd) * 0.5 * sgn, a0 = tr.trail[0], a1 = tr.trail[n - 1], d = hyp(a1.x - a0.x, a1.y - a0.y) || 1, nx = -(a1.y - a0.y) / d * lw, ny = (a1.x - a0.x) / d * lw; K.beamQ(Q, 1191, H.sx(a0.x + nx), H.sy(a0.y + ny), H.sx(a1.x + nx), H.sy(a1.y + ny), T * 0.08, '#FFFFFF', 0.6 * fade, 0.6, sgn, 1); }
-        if (tr.nz) { RB.h.fill(T * 0.12); for (let i = 0; i < n; i++) RB.y[i] += Math.sin(i * 0.9 + g.t * 12) * T * 0.25; Q.lstrip(1190, n, RB.x, RB.y, RB.h, RB.a, '#E8242E', 2.2, T); } }
+        if (tr.live) { const ux = tr.ux * T * 1.1, uy = tr.uy * T * 1.1 * 0.55; Q.quad(1323, hx + tr.ux * T * 0.3, hy + tr.uy * T * 0.15, ux, uy, -uy, ux, Sx.wake, 0.85, ei, 0, 0); }
+        if (!low) starBits(Q, tr, n, fade, T, ei);
+        if (id() === 'AN02') for (let sgn = -1; sgn <= 1; sgn += 2) { const lw = (fl ? fl.lane : 1.5 * Wd) * 0.5 * sgn, a0 = tr.trail[0], a1 = tr.trail[n - 1], d = hyp(a1.x - a0.x, a1.y - a0.y) || 1, nx = -(a1.y - a0.y) / d * lw, ny = (a1.x - a0.x) / d * lw; qAlong(Q, 1326, H.sx(a0.x + nx), H.sy(a0.y + ny), H.sx(a1.x + nx), H.sy(a1.y + ny), T * 0.12, '#FFFFFF', 0.55 * fade, 0.2, sgn, 0, 1.05); }   // (Swallowtail: two forked white streamlines along the wider lane)
+        if (id() === 'AN10') { for (let i = 0; i < n; i++) { RB.h[i] = T * 0.13; RB.y[i] += Math.sin(i * 0.9 + g.t * 12) * T * 0.3; } Q.lstrip(1190, n, RB.x, RB.y, RB.h, RB.a, '#E8242E', 2.2, T); } }   // (Nezha: red silk traces the flight)
     }
+    const TRL = { trail: null, star: null, t0: 0, live: 1, ux: 1, uy: 0 };
     /* the live wake ends just behind the pet, so its silhouette stays visible at the head (one array reused, no allocation a frame) */
     const TRIM = [];
     function liveTrail(fl) { const n = fl.trail.length; TRIM.length = 0; for (let i = 0; i < n; i++) TRIM.push(fl.trail[i]); if (n >= 2) { const L = bodyLen() * 0.45, q = fl.trail[n - 1]; A.tmpHead = A.tmpHead || { x: 0, y: 0, t: 0 }; A.tmpHead.x = q.x - fl.P.ux * L; A.tmpHead.y = q.y - fl.P.uy * L; A.tmpHead.t = q.t; TRIM[n - 1] = A.tmpHead; } return TRIM; }
-    /* each element's own bits along the wake */
-    function starBits(Q, tr, n, fade, T) {
-      const Sx = tr.star, k = Sx.k;
-      for (let i = 1; i < n; i += 2) { const x = RB.x[i], y = RB.y[i], j = i * 1.7 + (tr.t0 * 10 | 0), s = (Math.sin(j * 12.9) * 0.5 + 0.5), a = fade * i / n;
-        if (k === 'bolt') { if (i + 2 < n) { const x2 = RB.x[i + 2] + (s - 0.5) * T * 0.9, y2 = RB.y[i + 2] + (Math.cos(j) - 0) * T * 0.6; Q.beam(x, y, x2, y2, T * 0.08, '#FFC21A', a); Q.beam(x, y, x2, y2, T * 0.03, '#FFFFFF', a); } }
-        else if (k === 'heart') { Q.star(x + (s - 0.5) * T, y - T * 0.4 * s, T * 0.28, a, '#FF7AB8'); if (i % 4 === 1) { Q.glow(x - T * 0.5, y - T * 0.3, T * 0.5, '#FFC0DE', 0.4 * a); Q.glow(x + T * 0.5, y - T * 0.3, T * 0.5, '#FFC0DE', 0.4 * a); } }
-        else if (k === 'ember') Q.fire(x + (s - 0.5) * T * 0.6, y - T * 0.2, T * 0.35, 1, 0.6 * a, j);
-        else if (k === 'foam') { Q.ring(x, y, T * (0.2 + 0.3 * s), '#FFFFFF', 0.5 * a); Q.glow(x, y + T * 0.3 * Math.sin(j), T * 0.25, '#3FE0D0', 0.6 * a); }
-        else if (k === 'shard') Q.star(x + (s - 0.5) * T * 1.2, y + (Math.cos(j) * 0.5) * T, T * 0.3, a, i % 3 ? '#E0F4FF' : '#C8B0FF');
-        else if (k === 'leaf') { const ph = i * 0.8 + g.t * 14; Q.glow(x + Math.cos(ph) * T * 0.5, y + Math.sin(ph) * T * 0.35, T * 0.2, '#5AC89A', 0.8 * a); }
-        else if (k === 'chip') { const ph = i * 1.3 + g.t * 9; Q.quad(1199, x + Math.cos(ph) * T * 0.6, y + Math.sin(ph) * T * 0.4, T * 0.14, 0, 0, T * 0.14, '#8A6A44', a, j, ph, 0); }
-        else if (k === 'feather') { Q.glow(x, y, T * 0.45, '#2A1A3A', 0.5 * a); Q.glow(x, y - T * 0.2, T * 0.2, '#D8B0FF', 0.6 * a); } }
+    /* each element's own bits along the wake (AK-FX sprites: hearts, feathers, leaves, splinters, forks; the painter's embers, chips, foam) */
+    function starBits(Q, tr, n, fade, T, ei) {
+      for (let i = 1; i < n; i += 2) { const x = RB.x[i], y = RB.y[i], j = i * 1.7 + (A.tok % 13), s = (Math.sin(j * 12.9) * 0.5 + 0.5), c2 = Math.cos(j * 7.1), a = fade * i / n, sz = T * (0.32 + 0.25 * s), ph = g.t * 7 + j;
+        if (ei === 5) { if (i + 2 < n) { qAlong(Q, 1332, x, y, RB.x[i + 2] + (s - 0.5) * T * 1.2, RB.y[i + 2] + c2 * T * 0.8, T * 0.35, '#FFC21A', a, 0, j, 0, 1.05); if (s > 0.55) qAlong(Q, 1332, x, y, x + c2 * T * 1.1, y - s * T * 1.0, T * 0.25, '#FFE45A', a * 0.8, 0, j + 3, 0, 1.05); } }   // (branching gold lightning: gold even on Light's palette)
+        else if (ei === 6) { Q.quad(1328, x + (s - 0.5) * T * 1.1, y - T * (0.2 + 0.5 * s), sz, 0, 0, sz, '#FF7AB8', a, 0, 0, 0); }
+        else if (ei === 0) { Q.fire(x + (s - 0.5) * T * 0.7, y - T * 0.25 * s, T * 0.38, 1, 0.7 * a, j); }
+        else if (ei === 1) { Q.ring(x, y, T * (0.25 + 0.35 * s), '#FFFFFF', 0.45 * a); Q.glow(x + c2 * T * 0.4, y + T * 0.35 * Math.sin(j), T * 0.18, '#E8FFFF', 0.8 * a); }
+        else if (ei === 2) { const an = j * 2.3; Q.quad(1331, x + (s - 0.5) * T * 1.3, y + c2 * T * 0.6, Math.cos(an) * sz * 1.4, Math.sin(an) * sz * 1.4, -Math.sin(an) * sz * 0.5, Math.cos(an) * sz * 0.5, '#E0F4FF', a, 0, 0, 0); }
+        else if (ei === 3) { const an = ph * 1.6 + i; Q.quad(1330, x + Math.cos(an) * T * 0.6, y + Math.sin(an) * T * 0.4, Math.cos(an) * sz, Math.sin(an) * sz, -Math.sin(an) * sz * 0.6, Math.cos(an) * sz * 0.6, '#8FE8C8', a, 0, 0, 0); }
+        else if (ei === 4) { const an = ph * 1.3 + i; Q.quad(1199, x + Math.cos(an) * T * 0.65, y + Math.sin(an) * T * 0.42, T * 0.15, 0, 0, T * 0.15, '#8A6A44', a, j, an, 0); }
+        else { const an = j * 1.9; Q.quad(1329, x + (s - 0.5) * T, y + c2 * T * 0.5, Math.cos(an) * sz * 1.3, Math.sin(an) * sz * 1.3, -Math.sin(an) * sz * 0.5, Math.cos(an) * sz * 0.5, '#D8B0FF', a, 0, 0, 0); } }
     }
     /* the 2D fallback (no WebGL): the same pictures, simpler */
     function fx2D(c) {
       const T = H.Tz(), Lk = look(); c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
-      for (const C of A.cracks) { const u = (g.t - C.t0) / C.life, glow = 1 - sm(u / 0.45), dark = 1 - sm((u - 0.5) / 0.5);
+      for (const C of A.cracks) { const u = (g.t - C.t0) / C.life, glow = 1 - sm(u / 0.45), dark = 1 - sm((u - 0.5) / 0.5), age = g.t - C.t0;
+        if (age < 0.6) { const pe = age / 0.6, X = H.sx(C.x), Y = H.sy(C.y), R = C.R * T * (0.4 + 0.8 * easeO(pe)); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.55 * (1 - pe); c.fillStyle = C.col; c.beginPath(); c.ellipse(X, Y - T * 0.2, R * 0.8, R * 0.6, 0, 0, TAU); c.fill(); c.globalAlpha = 0.8 * (1 - pe); c.strokeStyle = C.col; c.lineWidth = T * 0.12; c.beginPath(); c.ellipse(X, Y, R * 1.2, R * 0.75, 0, 0, TAU); c.stroke(); }   // (v606: the explosion and its shockwave, simply)
         for (const p of C.br) { c.beginPath(); c.moveTo(H.sx(p[0][0]), H.sy(p[0][1])); for (let j = 1; j < p.length; j++) c.lineTo(H.sx(p[j][0]), H.sy(p[j][1]));
           c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.6 * dark; c.strokeStyle = '#1C1712'; c.lineWidth = Math.max(1.5, T * 0.08); c.stroke();
           if (glow > 0.02) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = glow; c.strokeStyle = C.col; c.lineWidth = Math.max(2, T * 0.14); c.stroke(); c.strokeStyle = '#FFFFFF'; c.lineWidth = Math.max(1, T * 0.04); c.stroke(); } } }
