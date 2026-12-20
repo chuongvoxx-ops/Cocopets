@@ -17,7 +17,7 @@ const path = require('path');
   await page.route(/googleapis|gstatic|accounts\.google/, r => r.abort());
   await page.goto('file://' + path.resolve(process.env.HTML || 'test.html'));
   await page.waitForFunction(() => window.__pp, null, { timeout: 180000 }); await page.waitForTimeout(300);
-  await page.evaluate(WP => { const P = window.__pp; P.quickStart('Bot'); P.st.unlockAll = true; P.st.dun.best = 99; P.st.energy = 100; const W = window.WEAPONS; W.RNG.f = null; if (WP !== 'none') { const w = W.newW(W.BY_ID[WP], 'test'); w.m = 'edge'; W.bank([w]); W.equip(P.st, w.u); } P.openMap(); }, WP);
+  await page.evaluate(WP => { const P = window.__pp; P.quickStart('Bot'); P.st.unlockAll = true; P.st.dun.best = 99; P.st.energy = 100; P.st.dun.god = true; P.st.dlv = 100; try { for (const p of P.partyPets()) p.dlv = 100; } catch (e) {} const W = window.WEAPONS; W.RNG.f = null; if (WP !== 'none') { const w = W.newW(W.BY_ID[WP], 'test'); w.m = 'edge'; W.bank([w]); W.equip(P.st, w.u); } P.openMap(); }, WP);
   if (RIFT) { const ok = await page.evaluate(n => { const P = window.__pp, id = ['', 'belfry', 'garden', 'dunes', 'sepulchre', 'aurora'][n] || 'dunes'; try { const RS = P.riftState(); RS.prog[id] = Math.max(RS.prog[id] || 0, +(window.__AK_STAGE || 0)); P.openMap(); P.dun.setMapTab('rift', true); P.startRift(id, +(window.__AK_STAGE || 0)); return 'startRift ' + id; } catch (e) { return null; } }, RIFT); console.log('rift', ok); if (!ok) await page.evaluate(() => window.__pp.dun.startDungeon(3, 5)); }
   else await page.evaluate(() => window.__pp.dun.startDungeon(3, 5));
   await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 200000 });
@@ -36,9 +36,11 @@ const path = require('path');
     if (LAY) { mons = D.mons.filter(m => !m.boss).slice(0, LAY.length); D.mons.filter(m => !mons.includes(m)).forEach(m => Object.assign(m, { dead: true, x: me.x + 300, y: me.y + 300 }));
       mons.forEach((m, i) => Object.assign(m, { dead: false, x: me.x + LAY[i][0], y: me.y + LAY[i][1], hp: 1e7, maxhp: 1e7 })); }
     else { // the rift's own crowd: bring up to 14 of its monsters round the pet
-      mons = D.mons.filter(m => !m.dead && !m.boss).slice(0, 14); mons.forEach((m, i) => { const a = (i / mons.length) * 5.5 - 2.75, rr = 2.4 + (i % 4) * 0.8; Object.assign(m, { x: me.x + Math.cos(a * 0.45) * rr + 0.6, y: me.y + Math.sin(a * 0.45) * rr * 0.9, hp: 1e7, maxhp: 1e7 }); }); }
+      const live = D.mons.filter(m => !m.dead && !m.boss); let bestM = null, bn = -1; for (const m of live) { const n = live.filter(q => Math.hypot(q.x - m.x, q.y - m.y) < 4).length; if (n > bn) { bn = n; bestM = m; } }
+      mons = bestM ? live.filter(q => Math.hypot(q.x - bestM.x, q.y - bestM.y) < 6).slice(0, 16) : []; if (bestM) { let px = bestM.x - 3.2, py = bestM.y; for (let k = 0; k < 40 && D.blocked(px, py, 0.4, 0); k++) { px += 0.2; } me.x = px; me.y = py; }
+      mons.forEach(m => Object.assign(m, { hp: 1e7, maxhp: 1e7 })); }
     mons.forEach(m => Object.assign(m, { _ax: m.x, _ay: m.y, under: false, still: true, spd: 0, atkCd: 99, aggro: true }));
-    WE.S.log = []; const B = window.__WB = { G, D, P, WE, me, mons, n0: WE.S.stats.normals, x0: me.x, y0: me.y, TI };
+    WE.S.log = []; const B = window.__WB = { G, D, P, WE, me, mons, n0: WE.S.stats.normals, x0: me.x, y0: me.y, TI }; B.dens = mons.length;
     B.step = (sec, h) => { h = h || 1 / 60; const n = Math.round(sec / h); for (let k = 0; k < n; k++) { D.eshots.length = 0; for (const m of D.mons) m.atkCd = 99; me.hp = D.ST.hp; mons.forEach(m => { if (!m.dead) { m.x = m._ax; m.y = m._ay; m.kbx = m.kby = 0; } });
         if (WE.S.stats.normals - B.n0 < B.N) { D.g.tapBuf = 0.35; D.g.tapAim = null; } if (B.TI && D.g.normalT > 0 && D.g.normalT < 0.3 && !B.slowed) {} G.update(h); } };
     B.N = N; B.dmg = () => mons.reduce((s, m) => s + (1e7 - Math.max(0, m.hp)), 0);
