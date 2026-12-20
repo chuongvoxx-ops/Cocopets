@@ -362,24 +362,34 @@ const ANKLETS_RT = (() => {
       ART.cell = ANK_ART.cells[S.d.id]; ART.img = IMG.im;
       if (!ANK_GL.draw(c, RI, n, ART, look().l, g.t)) for (const B of A.rings) if (B.vis > 0.05 && !B.hid && ((B.y <= me.y) ? 1 : 0) === (grp ? 0 : 1)) drawRing2D(c, B);
     }
-    /* the hoop's rim as a ribbon of fire: pass 0 the rear half (under the pet), 1 the front half (over it), 2 all of it */
-    const RB = { x: [], y: [], h: [], a: [] }, PTS = Array.from({ length: 41 }, () => [0, 0, 0]), RUNS = [];
+    /* the hoop's rim as a ribbon of fire: pass 0 the rear half (under the pet), 1 the front half (over it), 2 all of it.
+       (v607 AK, the user: "the big fire ring isn't continuous, there are gaps there") The halves meet where the rim crosses its centre's
+       height on screen (V = 0): V(th) = M cos(th - phi), so the front half is the arc phi +- 90 degrees and the rear the rest, cut
+       analytically (v606 cut the 41 samples by side: each half stopped at its last sample, a missing ninth of a quarter at each join, its
+       ends narrowed and squared off). On the GPU each half runs HOV past the join and fades out there while the other fades in
+       (smoothstep weights summing to 1: no seam, no dip in brightness, no step in the fire's texture); in 2D the one closed rim is clipped
+       at the join's height (complementary clips: the halves abut exactly) */
+    const RB = { x: [], y: [], h: [], a: [] }, HOV = 0.34, HN = 34, HP = { th: [], w: [] };
     function hoopAlpha(Hh) { const t = g.t; if (t < Hh.t0) return 0; if (t < Hh.tm) return sm((t - (Hh.t0 + 0.6 * (Hh.tm - Hh.t0))) / (0.4 * (Hh.tm - Hh.t0))); if (t < Hh.tb0) return 1; return 1 - sm((t - Hh.tb0) / Math.max(0.01, (Hh.tb1 - Hh.tb0) * 0.6)); }
+    function hoopPhi(Hh) { hoopGeom(Hh); return Math.atan2(Hh.ma[1] * Hh.R, Hh.mb[1] * Hh.Rb); }   // (the front half's middle: V = Am sin th + Bm cos th = M cos(th - phi))
+    /* one half's stations: its arc and the cross-fade weight at each (1 inside, smoothstep to 0 over HOV past each join) */
+    function halfArc(phi, front, n) { const a0 = phi + (front ? -Math.PI / 2 : Math.PI / 2) - HOV / 2, span = Math.PI + HOV; HP.th.length = HP.w.length = n;
+      for (let i = 0; i < n; i++) { const u = i / (n - 1), th = a0 + span * u, e = Math.min(u, 1 - u) * span / HOV; HP.th[i] = th; HP.w[i] = sm(e); } return HP; }
     function drawHoop(c, Q, pass) {
       const Hh = A.hoop; if (!Hh) return; const al = hoopAlpha(Hh); if (al < 0.02) return;
       let own = false; if (!Q) { const FG = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; try { if (FG && FG.usable() && !(typeof window !== 'undefined' && window.__DUN_GL === 0)) { Q = FG.begin(c, null); own = !!Q; } } catch (e) { Q = null; } }
-      const T = H.Tz(), N = 40, low = !!(st && st.lowFx), pts = PTS;
-      for (let i = 0; i <= N; i++) { const th = i / N * TAU, q = hoopPt(Hh, th, tmp2), P = pts[i]; P[0] = H.sx(q.x); P[1] = H.sy(q.y) - q.z * T * CE; P[2] = q.d; }
-      const sel = i => pass === 2 || (pass === 1 ? pts[i][2] >= 0 : pts[i][2] < 0);
-      // runs of the rim on this side (pooled: no allocation a frame)
-      let nr = 0, cur = null; for (let i = 0; i <= N; i++) { if (sel(i)) { if (!cur) { cur = RUNS[nr] || (RUNS[nr] = []); cur.length = 0; nr++; } cur.push(pts[i]); } else cur = null; }
-      const runs = RUNS; runs.n = nr;
-      const w = Hh.tw * T, flick = rm() ? 0.92 : 0.85 + 0.15 * Math.sin(g.t * 31);
-      for (let ri = 0; ri < runs.n; ri++) { const run = runs[ri]; if (run.length < 2) continue;
-        if (Q) { const n = run.length; RB.x.length = RB.y.length = RB.h.length = RB.a.length = n; for (let i = 0; i < n; i++) { RB.x[i] = run[i][0]; RB.y[i] = run[i][1]; RB.h[i] = w * (pass === 2 ? 1 : 0.6 + 0.4 * Math.min(1, Math.min(i, n - 1 - i) / 3 + 0.5)); RB.a[i] = al * flick; }
-          for (let i = 0; i < n; i++) RB.h[i] *= 1.35; Q.lstrip(1320, n, RB.x, RB.y, RB.h, RB.a, HOOP[1], (A.tok % 7) / 7, T);   // (v606: one incandescent band, the fire shader)
-          for (let i = 0; i < n; i += low ? 6 : 3) Q.glow(run[i][0], run[i][1], w * 2.2, HOOP[2], 0.22 * al); }
-        else { c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.lineJoin = 'round'; [[w * 2.2, HOOP[2], 0.35], [w * 1.2, HOOP[1], 0.8], [w * 0.45, HOOP[0], 0.95]].forEach(([lw, col, a]) => { c.strokeStyle = col; c.globalAlpha = a * al * flick; c.lineWidth = lw; c.beginPath(); c.moveTo(run[0][0], run[0][1]); for (let i = 1; i < run.length; i++) c.lineTo(run[i][0], run[i][1]); c.stroke(); }); c.restore(); } }
+      const T = H.Tz(), low = !!(st && st.lowFx), phi = hoopPhi(Hh), w = Hh.tw * T, flick = rm() ? 0.92 : 0.85 + 0.15 * Math.sin(g.t * 31);
+      if (Q) { const n = low ? 22 : HN;
+        for (let hf = 0; hf < 2; hf++) { const front = hf === 1; if (pass !== 2 && front !== (pass === 1)) continue; const HA = halfArc(phi, front, n);
+          RB.x.length = RB.y.length = RB.h.length = RB.a.length = n;
+          for (let i = 0; i < n; i++) { const q = hoopPt(Hh, HA.th[i], tmp2); RB.x[i] = H.sx(q.x); RB.y[i] = H.sy(q.y) - q.z * T * CE; RB.h[i] = w * 1.35; RB.a[i] = al * flick * HA.w[i]; }
+          Q.lstrip(1320, n, RB.x, RB.y, RB.h, RB.a, HOOP[1], (A.tok % 7) / 7, T);   // (v606: one incandescent band, the fire shader)
+          for (let i = 0; i < n; i += low ? 4 : 2) if (HA.w[i] > 0.02) Q.glow(RB.x[i], RB.y[i], w * 2.2, HOOP[2], 0.22 * al * HA.w[i]); } }
+      else { const N = 64, Y0 = H.sy(Hh.cy) - Hh.cz * T * CE, big = 1e5;   // (the join's height: the rim's screen y is linear in V, V = 0 there)
+        c.save(); if (pass !== 2) { c.beginPath(); if (pass === 0) c.rect(-big, -big, 2 * big, Y0 + big); else c.rect(-big, Y0, 2 * big, big); c.clip(); }
+        c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.lineJoin = 'round';
+        c.beginPath(); for (let i = 0; i < N; i++) { const q = hoopPt(Hh, i / N * TAU, tmp2), X = H.sx(q.x), Y = H.sy(q.y) - q.z * T * CE; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); } c.closePath();
+        [[w * 2.2, HOOP[2], 0.35], [w * 1.2, HOOP[1], 0.8], [w * 0.45, HOOP[0], 0.95]].forEach(([lw, col, a]) => { c.strokeStyle = col; c.globalAlpha = a * al * flick; c.lineWidth = lw; c.stroke(); }); c.restore(); }
       // Nezha's Wheels: the lotus opens round the hoop
       if (id() === 'AN10' && Q) { const op = sm((g.t - Hh.t0) / Math.max(0.05, Hh.tl - Hh.t0)), peel = Hh.crossed ? sm((g.t - (Hh.tcross || g.t)) / 0.25) : 0;   // (Nezha: the four lotus gems open into one flower round the hoop; its petals peel back as the pet passes)
         for (let k = 0; k < 10; k++) { const th = k / 10 * TAU, q = hoopPt(Hh, th, tmp2); if (pass !== 2 && (pass === 1) !== (q.d >= 0)) continue; const X = H.sx(q.x), Y = H.sy(q.y) - q.z * T * CE, ox = X - H.sx(Hh.cx), oy = Y - (H.sy(Hh.cy) - Hh.cz * T * CE), d = Math.hypot(ox, oy) || 1, ux = ox / d, uy = oy / d, len = T * 0.5 * op * (1 + 0.6 * peel), wd = T * 0.26 * op;
