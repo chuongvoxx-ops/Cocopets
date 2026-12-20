@@ -16,7 +16,8 @@ const PROBE = async page => page.evaluate(async () => {
       for (const [yaw, t, look] of [[-0.6, 0.3, 0], [0.35, 1.7, 1], [0.6, 4.2, -1]]) { const Z = H.pose(D, An, yaw, t, look, {}); out.place.push([Z.x, Z.y, Z.w, Z.h, Z.ax, Z.ay, Z.r].map(r6).join(',')); } } }
   // framing: hgFrame for a sprite record of each form (bodyTop measured the same way in both builds)
   let fi = 0; for (const f of forms.slice(0, 60)) { const top = D => H.place(D, H.anchor(f, 1), {}).top; for (const D of H.ITEMS) out.frame.push(r6(top(D))); fi++; }
-  const R = P.mulberry32(9090); for (let i = 0; i < 2000; i++) { const a = A.rollAccessory(1 + (i % 150), { R }); out.rolls.push(JSON.stringify([a.t, a.r, a.s, a.nm, a.f, a.d || null])); }
+  // (an Armour drop's design comes from its random new id: not compared)
+  const R = P.mulberry32(9090); for (let i = 0; i < 2000; i++) { const a = A.rollAccessory(1 + (i % 150), { R }); out.rolls.push(JSON.stringify([a.t, a.r, a.s, a.nm, a.f, a.q == null ? null : a.q])); }
   const raw = { accs: [] }; for (let i = 0; i < 400; i++) raw.accs.push({ u: 'alg' + i.toString(36).padStart(5, '0'), t: 'necklace', r: i % 6, nm: i % 3, s: { hp: 0.5 }, f: 1 + i, nw: 0 });
   H.migrate(raw); out.mig = raw.accs.map(a => a.hg).join(',');
   // the atlas cells as decoded
@@ -36,7 +37,7 @@ const PROBE = async page => page.evaluate(async () => {
   const dr = diff(a.rolls, b.rolls); check(dr.n === 0, `2000 seeded drops: the same slot, rank, stats, name seed and floor (${a.rolls.length})`, dr);
   check(a.mig === b.mig, '400 old Necklaces migrate to the same designs (the original 32-design mapping)');
   check(JSON.stringify(a.cells) === JSON.stringify(b.cells), 'the 32 atlas cells (with their gutters) decode pixel for pixel the same', diff(a.cells, b.cells));
-  const gitSame = ['assets/headgear/headgear-atlas.webp', 'assets/headgear/headgear-atlas.png'].every(f => execFileSync('git', ['-C', L.ROOT, 'diff', '--quiet', '07f050b', '--', f], { stdio: 'ignore' }) !== null);
+  const gitSame = ['assets/headgear/headgear-atlas.webp', 'assets/headgear/headgear-atlas.png'].every(f => { try { execFileSync('git', ['-C', L.ROOT, 'diff', '--quiet', '07f050b', '--', f], { stdio: 'ignore' }); return true; } catch (e) { return false; } });
   check(gitSame && a.src === b.src, 'the atlas files are the v602 files (git) at the same cache key', [a.src, b.src]);
   check(!a.errors.length && !b.errors.length, 'no page errors', [a.errors.slice(0, 2), b.errors.slice(0, 2)]);
   console.log(fails.length ? `FAIL headgear40-same32 (${fails.length})` : 'PASS headgear40-same32');
