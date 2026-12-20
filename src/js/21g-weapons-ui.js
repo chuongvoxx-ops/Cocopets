@@ -43,7 +43,7 @@ function wepPaint2D(def, S) {
   try { return (WP_ART[key] = cv.toDataURL('image/png')); } catch (e) { return ''; }
 }
 /* (v562 WP) the menu picture: the user's concept art for this weapon (03d WEP_ART), else the 2D painting */
-function wepArtSrc(def, S) { return (typeof WEP_ART !== 'undefined' && WEP_ART[def.id]) || wepPaint2D(def, S); }
+function wepArtSrc(def, S) { if (def.f === 'an' && typeof ANKLETS_RT !== 'undefined') return ANKLETS_RT.iconURL(def.id);   /* (v604 AK: the kit's ring art, assets/anklets/icon-ANxx.webp) */ return (typeof WEP_ART !== 'undefined' && WEP_ART[def.id]) || wepPaint2D(def, S); }
 const wepArtHTML = (def, S, cls) => `<img class="wp-art${cls ? ' ' + cls : ''}" src="${wepArtSrc(def, S)}" alt="" width="${S}" height="${S}" draggable="false" decoding="async">`;
 const wepStars = s => `<span class="stars s${s} wp-stars" aria-label="${s} stars">${'★'.repeat(s)}</span>`;
 /* ---------------- the Weapon slot (Pets & Team) ---------------- */

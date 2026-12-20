@@ -76,7 +76,7 @@ const ANKLETS_RT = (() => {
     }
     const hitV = (ctx, s, m) => !!(ctx.t.v && ctx.t.v[s] && ctx.t.v[s].includes(root(m)));
     const stepHit = (ctx, s) => !!(ctx.t.v && ctx.t.v[s] && ctx.t.v[s].length);
-    const id = () => S.d && S.d.id;
+    const id = () => !H.noTraits && S.d && S.d.id;   // (H.noTraits: the tests' plain chain)
     /* the solo ring's legal target at contact: the normal's target if alive, in reach and in sight of the pet; else the nearest legal
        enemy within 0.9 W of the aim point in sight; else none (a committed miss spends the beat) */
     function soloTarget(st) {
@@ -212,7 +212,7 @@ const ANKLETS_RT = (() => {
     }
     /* the lane along the path actually travelled since the last tick (1.2 W full width), once per enemy, in travel order, cap 6 */
     function sweep(fl, xa, ya, xb, yb) {
-      const st = fl.st, ctx = fl.ctx, d = hyp(xb - xa, yb - ya), a = d > 1e-4 ? Math.atan2(yb - ya, xb - xa) : Math.atan2(fl.P.uy, fl.P.ux), L = order(inLane(xa, ya, a, d, fl.lane, null), null);
+      const st = fl.st, ctx = fl.ctx, d = hyp(xb - xa, yb - ya), a = d > 1e-4 ? Math.atan2(yb - ya, xb - xa) : Math.atan2(fl.P.uy, fl.P.ux), L = order(inLane(xa, ya, a, d + (me.r || 0.3), fl.lane, null), null);   // (the pet's own body leads the lane: a body it stops against is touched)
       for (const e of L) { if (fl.n >= F.caps[7]) break; const r = e.r; fl.seen = fl.seen || new Set(); if (fl.seen.has(r)) continue; fl.seen.add(r);
         let extra = 0; const first = fl.n === 0;
         if (id() === 'AN10' && stepHit(ctx, 6)) extra += first ? 0.4 : 0.2;
@@ -434,6 +434,6 @@ const ANKLETS_RT = (() => {
     function end() { reset('end'); }
     return { A, step, update, reset, end, ents, drawEnt, fxGPU, fx2D, hud, preflight, starOf, get flying() { return !!A.fl; } };
   }
-  return { make, iconURL, wantImg, IMG, STAR };
+  return { make, iconURL, wantImg, IMG, STAR, get ART() { return typeof ANK_ART !== 'undefined' ? ANK_ART : null; } };
 })();
 if (typeof self !== 'undefined') self.ANKLETS_RT = ANKLETS_RT;
