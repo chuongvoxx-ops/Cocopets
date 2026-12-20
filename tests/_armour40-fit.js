@@ -37,6 +37,16 @@ const SWEEP = `((N) => {
   const q = (a, p) => { const s = a.slice().sort((x, y) => x - y); return +s[Math.floor(p * (s.length - 1))].toFixed(2); };
   console.log(JSON.stringify({ n: R.length, pets: N, lifted: S.up, wrc: [q(R.map(r => r.wrc), 0), q(R.map(r => r.wrc), 0.5)], sq: [q(R.map(r => r.sq), 0), q(R.map(r => r.sq), 0.05)], cm: [q(R.map(r => r.cm), 0), q(R.map(r => r.cm), 0.5)], hem: [q(R.map(r => r.hem), 0), q(R.map(r => r.hem), 0.5), q(R.map(r => r.hem), 1)] }));
   if (Object.keys(per).length) console.log('by outfit: ' + JSON.stringify(per));
+  // the brief's four on its three pets (white dragon, green angel, violet cub): each centre motif's top (fox mask, jackal ears,
+  // rose window, the moth's jewel) under the open mouth, by how much (body units / k); the pet's own gold plate left out under it
+  const seeds = await page.evaluate(L.PETS_FN); await page.evaluate(`${L.HOUSE_FN}(${JSON.stringify(seeds)})`);
+  const F = await page.evaluate(() => { const P = window.__pp, st = P.st, A30 = self.ARMOUR30, AR = self.ARMOUR, out = [];
+    for (const p of [st, ...st.others].slice(0, 3)) { const f = P.formOf(p), g = P.petGeom(f), k = g.k, A = P.arm30Anchor(f, 1), openM = g.my + 12.5 * k + 1.6;
+      for (const id of ['armour_luna_moth', 'armour_nine_tails', 'armour_anubis', 'armour_rose_cathedral']) { const D = AR.BY_ID[id], q = A30.layout(D, A30.pose(A, {}, A30.poseRec()), A30.buffer()), c = q[0], hem = c.y + c.h / 2, ct = hem - c.h * D.fit.centreDepth;
+        out.push({ pet: p.name, id: D.code, clear: +((ct - openM) / k).toFixed(2), sq: +(c.h / (c.w * D.fit.heightPerWidth)).toFixed(2), plateOff: !(f.x && f.x.armor) || A30.strip(f).x.armor === false }); } }
+    return out; });
+  console.log('the brief\'s four: ' + F.map(r => `${r.pet}/${r.id} clear ${r.clear} sq ${r.sq}`).join(', '));
+  check(F.length === 12 && F.every(r => r.clear >= -0.05 && r.plateOff), 'the four on the white, green and violet pets: each centre motif under the open mouth; the gold plate left out under it: ' + JSON.stringify(F.filter(r => !(r.clear >= -0.05 && r.plateOff))));
   check(!errors.length, 'page errors: ' + errors.join(' | '));
   console.log(fails.length ? 'FAIL\n - ' + fails.join('\n - ') : 'PASS armour40-fit');
   await browser.close(); process.exit(fails.length ? 1 : 0);
