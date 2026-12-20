@@ -95,8 +95,21 @@ function petRaster(s, ppu, exact) {
 /* v591 AR: the armour on the Tower's 2D drawing of a pet (when the GPU did not draw it), with Canvas2D inside the body
    transform: the same anchor, layout and pose as on the GPU (03b2), from the atlas's half-size copy; one buffer */
 const ARM_Q2 = { q: null, p: { x: 0, y: 0, w: 0, h: 0, turn: 0, lift: 0 } };
+/* v596 AW: a wraparound outfit (03b2b) on the 2D drawing: the same fit and pose records as on the GPU, each cap following its
+   own arm as drawPetRig turned it this frame (ARM30_2D: the arms' angles, narrowing and offsets, written by the arms' loop);
+   the chest, then the far cap, then the near one, from the family's picture. The pet's own breastplate is left out by
+   drawing the rig of arm30Strip's copy of its form (arm30RigOf, made once; the plain rig until then) and each gold guard
+   under its cap by the arms' loop */
+const ARM30_2D = { Q: { yaw: 0, aL: 0, aR: 0, nwL: 1, nwR: 1, oxL: 0, oyL: 0, oxR: 0, oyR: 0, hideL: false, hideR: false, hideC: false }, P: null, B: null };
+const ARM30_RIGS = new WeakMap();
+function arm30RigOf(f) { const f2 = typeof arm30Strip === 'function' ? arm30Strip(f) : f; if (!f2 || f2 === f) return null; let e = ARM30_RIGS.get(f2); if (!e) { e = { r: null }; ARM30_RIGS.set(f2, e); loadRig(f2).then(r => { e.r = r; }, () => {}); } return e.r; }
+function arm30Worn2D(S, o) { const D = o && o.arm !== undefined ? o.arm : S && S.form && typeof armOfForm === 'function' ? armOfForm(S.form) : null; return D && D.wrap && armReady(D) ? D : null; }
+function arm30Q2D(yaw) { const Q = ARM30_2D.Q; Q.yaw = yaw || 0; Q.aL = Q.aR = Q.oxL = Q.oyL = Q.oxR = Q.oyR = 0; Q.nwL = Q.nwR = 1; Q.hideL = ARM30_HIDE.left; Q.hideR = ARM30_HIDE.right; Q.hideC = ARM30_HIDE.chest; return Q; }
 function armRig2D(c, S, RG, k, P, yaw, o) {
   const D = o && o.arm !== undefined ? o.arm : S && S.form && typeof armOfForm === 'function' ? armOfForm(S.form) : null; if (!D) return;
+  if (D.wrap) { const im = ARM30_ATLAS.img(D.fam); if (!im) return; const Z = ARM30_2D; if (!Z.P) { Z.P = arm30PoseRec(); Z.B = arm30Buffer(); }
+    Z.Q.yaw = yaw || 0; const Q = arm30Layout(D, arm30Pose(arm30Anchor(S.form, RG.armSc || 1), Z.Q, Z.P), Z.B);
+    arm30Draw2D(c, im, Q, k, ARM30_ATLAS.scale(D.fam), Math.sin(yaw || 0) > 0 ? [0, 2, 1] : [0, 1, 2]); return; }
   const sm = ARM_ATLAS.small; if (!sm) return;
   if (!ARM_Q2.q) ARM_Q2.q = armBuffer();
   const Q = armLayout(D, armPose(D, armAnchor(S.form, RG.armSc || 1), yaw, P.t || 0, ARM_Q2.p), ARM_Q2.q);
@@ -115,6 +128,8 @@ function hgRig2D(c, S, RG, k, P, yaw, o, slide) {
    wings, what lies behind the body, the feet, the body and face, the arms. Falls back to the whole picture */
 const PGL_YAW = new WeakMap();
 function drawPetRig(c, RG, S, h, o) {
+  // v596 AW: a wrap worn (its picture loaded): the rig without the pet's own breastplate, once it is made; the caps' arm poses this frame
+  const WR2 = arm30Worn2D(S, o); if (WR2) { arm30Q2D(0); if (S.form && S.form.x && S.form.x.armor) { const R2 = arm30RigOf(S.form); if (R2 && R2.front) RG = R2; } }
   const k = h / S.bodyTop, m = c.getTransform(), ppu = k * Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d), 0.5), P = o.pose || {};
   const put = (pt2, side) => { if (!pt2 || !pt2.img) return; const R = petRaster(pt2, ppu, true), [vx, vy, vw, vh] = pt2.vb; if (side < 0) { c.save(); c.scale(-1, 1); c.drawImage(R ? R.cv : pt2.img, vx * k, vy * k, vw * k, vh * k); c.restore(); } else c.drawImage(R ? R.cv : pt2.img, vx * k, vy * k, vw * k, vh * k); };
   const about = (pv, f2) => { c.translate(pv[0] * k, pv[1] * k); f2(); c.translate(-pv[0] * k, -pv[1] * k); };
@@ -183,7 +198,7 @@ function drawPetRig(c, RG, S, h, o) {
   // (pose.yaw: a turn about the upright axis, in parts placed in depth; the layers are made the first time a pet turns,
   // and until they are ready it is drawn facing front as before)
   const yaw = P.yaw && Math.cos(P.yaw) < 0.99999 ? P.yaw : 0;   // (a whole turn is facing front again)
-  if (yaw && S.form) { let Y3 = RIG3.get(RG); if (Y3 === undefined) { RIG3.set(RG, null); makeRig3(S.form).then(r => RIG3.set(RG, r || false)).catch(() => RIG3.set(RG, false)); Y3 = null; }
+  if (yaw && S.form) { let Y3 = RIG3.get(RG); if (Y3 === undefined) { RIG3.set(RG, null); makeRig3(WR2 && RG !== S.rig ? arm30Strip(S.form) : S.form).then(r => RIG3.set(RG, r || false)).catch(() => RIG3.set(RG, false)); Y3 = null; }
     if (Y3) { drawRigYaw(c, RG, Y3, k, ppu, P, o, yaw, { put, lay, baked, D2R, ph, mv, cast, castUlt, legWings, S /* v591 AR */ }); return; } }
   if (RG.legW) legWings();
   else if (RG.wing) { const F2 = baked(RG.wing, RG.wingPv, Math.sin(P.wingPh || 0) * (P.wingAmp || 8)); lay(F2, 1); lay(F2, -1); }
@@ -200,7 +215,8 @@ function drawPetRig(c, RG, S, h, o) {
     const deg0 = sw * (1 - Math.min(1, Math.abs(lift) / 55)) + lift + (P.hopArm || 0) + (P.hopArmS ? P.hopArmS[sd > 0 ? 0 : 1] || 0 : 0);   /* (+ hopArm: Earth's Shockwave Trampoline swings them through its jumps, 20k2b; hopArmS: each arm its own, Earth's Rocky, 20k2k) */
     const HA = HG && HG.armed, deg = HA ? lerp(deg0, HG.d2.deg, HG.w) : deg0, ext = HA ? HG.d2.ext * HG.w : 0;   // v492 PH (raised and lengthened to a zip line's grip)
     if (RG.arm) lay(ext > 0.75 ? PET_HANG.arm2D(RG.arm, RG.armPv, ppu, HG.G, ext, deg) || baked(RG.arm, RG.armPv, deg) : baked(RG.arm, RG.armPv, deg), sd);
-    if (RG.paul && RG.paulPv) lay(baked(RG.paul, RG.paulPv, deg * 0.18), sd);
+    if (WR2) { const Q = ARM30_2D.Q; if (sd > 0) Q.aL = deg * Math.PI / 180; else Q.aR = -deg * Math.PI / 180; }   // v596 AW (each cap follows its own arm: the right one is drawn mirrored)
+    if (RG.paul && RG.paulPv && !(WR2 && !(sd > 0 ? ARM30_2D.Q.hideL : ARM30_2D.Q.hideR))) lay(baked(RG.paul, RG.paulPv, deg * 0.18), sd);   // (v596 AW: not under a cap)
   });
   put(RG.front[o.face || 'normal'] || RG.front.normal, 1);
   armRig2D(c, S, RG, k, P, 0, o);   // v591 AR (the armour, only here where the GPU did not draw the pet)
@@ -231,7 +247,8 @@ function drawRigYaw(c, RG, Y3, k, ppu, P, o, yaw, U) {
     items.push([x * sw + zF * cw, () => { c.save(); c.translate((xs - x) * k, 0); if (sd < 0) c.scale(-1, 1); c.translate(sh * k, (-lift + (P.hopFoot || 0)) * k); put(RG.foot, 1); c.restore(); }]); }); }
   if (RG.arm) { const ax = RG.armPv ? RG.armPv[0] : bw * 0.8, zA = 0.18 * bw; [1, -1].forEach(sd => { const x = sd * ax, xs = x * cw - zA * sw;
     const swg = mv ? Math.sin(ph + (sd < 0 ? 0 : Math.PI)) * 26 : Math.sin((P.t || 0) * 2.2) * 3, env = cast > 0 ? Math.max(0, Math.min(1, cast * 5, (1 - cast) * 3)) : 0, lift = env * (castUlt ? 112 : -62);
-    items.push([x * sw + zA * cw, () => { c.save(); c.translate((xs - x) * k, 0); const nw = 0.6 + 0.4 * Math.abs(cw); c.translate(x * k, 0); c.scale(nw, 1); c.translate(-x * k, 0); lay(baked(RG.arm, RG.armPv, swg * (1 - Math.min(1, Math.abs(lift) / 55)) + lift + (P.hopArm || 0)), sd); c.restore(); }]); }); }
+    items.push([x * sw + zA * cw, () => { c.save(); c.translate((xs - x) * k, 0); const nw = 0.6 + 0.4 * Math.abs(cw); c.translate(x * k, 0); c.scale(nw, 1); c.translate(-x * k, 0); lay(baked(RG.arm, RG.armPv, swg * (1 - Math.min(1, Math.abs(lift) / 55)) + lift + (P.hopArm || 0)), sd); c.restore(); }]);
+    if (U.S && arm30Worn2D(U.S, o)) { const Q = ARM30_2D.Q, a = (swg * (1 - Math.min(1, Math.abs(lift) / 55)) + lift + (P.hopArm || 0)) * Math.PI / 180, nw = 0.6 + 0.4 * Math.abs(cw); if (sd > 0) { Q.aL = a; Q.nwL = nw; Q.oxL = xs - x; } else { Q.aR = -a; Q.nwR = nw; Q.oxR = xs - x; } } }); }   // v596 AW (each cap follows its own arm round the turn)
   items.sort((a, b) => a[0] - b[0]);
   for (const it of items) if (it[0] < 0) it[1]();
   // the body, then what faces front slid round it and cut to its outline

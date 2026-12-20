@@ -504,6 +504,48 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     gl.useProgram(curP || PR); return true;
   }
 
+  /* ---------- v596 AW: a wraparound outfit (03b2b) ----------
+     Three quads from its family's one texture (1024 x 1024, a power of two, mip-mapped; made once a GL context and family,
+     kept while the context lasts: at most the five families), drawn with the armour's program after the face and inside
+     the same whole-pet transform: the chest wrap on the torso (the kit's fit: hem held, the sides rising), then the far cap
+     and the near one, each at its own arm's pose this frame (A30Q: the arms' angles, narrowing and offsets as they were
+     laid). Plate and crystal catch a band of light on a turn (not with Fewer effects). No texture, picture or object made
+     per frame: the pose records and quads are reused */
+  const A30T = {}, A30S = { draws: 0, tex: 0 }, A30Q = { yaw: 0, aL: 0, aR: 0, nwL: 1, nwR: 1, oxL: 0, oyL: 0, oxR: 0, oyR: 0, hideL: false, hideR: false, hideC: false };
+  let A30P = null, A30B = null;
+  function arm30Tex(fam) {
+    const im = ARM30_ATLAS.img(fam); if (!im) return null; const T0 = A30T[fam];
+    if (T0 && T0.g === gen && T0.a === ARM30_ATLAS.of(fam).gen) return T0.t;
+    if (T0 && T0.g === gen && T0.t) gl.deleteTexture(T0.t);
+    if (T0 && T0.fail === gen) return null;
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); } catch (e) { gl.deleteTexture(t); A30T[fam] = { t: null, g: gen, a: -1, fail: gen }; return null; }
+    const pot = im.naturalWidth === ARM30_TEX && im.naturalHeight === ARM30_TEX; if (pot) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, pot ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    A30T[fam] = { t, g: gen, a: ARM30_ATLAS.of(fam).gen }; A30S.tex++; return t;
+  }
+  function arm30Lay(D, A, P, sw, fx, fy, fw, fh, nar) {
+    const T = arm30Tex(D.fam); if (!T || !armProg()) return false;
+    if (!A30P) { A30P = arm30PoseRec(); A30B = arm30Buffer(); }
+    const Q = arm30Layout(D, arm30Pose(A, A30Q, A30P), A30B); if (!Q) return false;
+    gl.useProgram(PRA);
+    gl.uniform4f(UR.uView, fx + fw / 2, fy + fh / 2, 2 / fw, 2 / fh); gl.uniform4f(UR.uP, (P.sx || 1) * nar, P.sy || 1, P.lean || 0, P.hop || 0); gl.uniform4f(UR.uP2, P.wob || 0, P.wobPh || 0, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, G2.vb); gl.enableVertexAttribArray(aPR); gl.vertexAttribPointer(aPR, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G2.ib);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T);
+    const tu = clamp((A30Q.yaw || 0) / 0.62, -1, 1), shine = (D.fam === 'plate' || D.code === 'D05') && !(typeof st !== 'undefined' && st && st.lowFx) && !(ARM_RM && ARM_RM.matches), S = ARM30_TEX;
+    // (the chest, then the far cap, then the near one: on a turn the cap on the side turned away is the far one)
+    const order = sw > 0 ? [0, 2, 1] : [0, 1, 2];
+    for (let j = 0; j < 3; j++) { const L = Q[order[j]]; if (!L.visible) continue; const f = L.uv;
+      gl.uniform4f(UR.uUV, f[0] / S, f[1] / S, f[2] / S, f[3] / S);
+      gl.uniform4f(UR.uQ, L.x, L.y, L.w, L.h); gl.uniform2f(UR.uR, Math.cos(L.r), Math.sin(L.r));
+      gl.uniform1f(UR.uGlow, 0);
+      if (shine && Math.abs(tu) > 0.05) gl.uniform3f(UR.uHi, 0.65 + tu * 0.75, Math.min(0.5, Math.abs(tu) * 0.6), 0.16); else gl.uniform3f(UR.uHi, 0, 0, 0.1);
+      gl.drawElements(gl.TRIANGLES, G2.n, gl.UNSIGNED_SHORT, 0); A30S.draws++; }
+    if (aPR !== aP) gl.disableVertexAttribArray(aPR);
+    gl.useProgram(curP || PR); return true;
+  }
+
   /* ---------- v593 HG: the headgear a pet wears (03b3) ----------
      One quad a pet from one shared texture (the atlas as it is: 2048 x 1024, a power of two, mip-mapped, made once and
      kept; its 24 px gaps keep neighbours from bleeding), drawn with the armour's program after the face (and the armour),
@@ -641,8 +683,14 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     o = o || {};
     if (!c || !f || !(k > 0) || window.__noPetGL || COST.slow) return false;   // (__noPetGL: the old drawing, to compare)
     const m = c.getTransform ? c.getTransform() : null, ppu = k * (m ? Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d), 0.25) : 1);
-    const E = entry(f, ppu, o.lite, o.frame); if (!E) return false;
+    // v596 AW: the armour it wears (03b2: o.arm, a definition or null/false for none; otherwise its pet's); a wraparound outfit
+    // whose texture has loaded (WR) replaces the pet's own gold breastplate (its layers then from arm30Strip's copy of its form,
+    // the plain one until those are made) and, side by side, its gold guards
+    const AD = window.__pglOnly ? null : o.arm !== undefined ? o.arm : typeof armOfForm === 'function' ? armOfForm(f) : null;
+    const WR = AD && AD.wrap && typeof armReady === 'function' && armReady(AD) ? AD : null, fS = WR ? arm30Strip(f) : f;
+    const E = (fS !== f && entry(fS, ppu, o.lite, o.frame)) || entry(f, ppu, o.lite, o.frame); if (!E) return false;
     P = P || {}; const C = E.C, L = E.L, t = P.t || 0;
+    if (WR) { A30Q.yaw = clamp(P.yaw || 0, -0.62, 0.62); A30Q.aL = A30Q.aR = A30Q.oxL = A30Q.oyL = A30Q.oxR = A30Q.oyR = 0; A30Q.nwL = A30Q.nwR = 1; A30Q.hideL = ARM30_HIDE.left; A30Q.hideR = ARM30_HIDE.right; A30Q.hideC = ARM30_HIDE.chest; }
     const yaw = clamp(P.yaw || 0, -0.62, 0.62), cw = Math.cos(yaw), sw = Math.sin(yaw), bw = C.bw || 30, nar = 0.88 + 0.12 * Math.abs(cw);
     // the frame: the picture's box with room round it for a raised arm, a beating wing, a hop
     const fb = E.fb, hop = Math.max(0, P.hop || 0), fx = fb[0], fw = fb[2]; let fy = fb[1] - hop, fh = fb[3] + hop;
@@ -772,8 +820,9 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
       // v477e PP: (a lifted arm moves only a little out and up: its shoulder stays on the body)
       const sh = (sd, a2) => { const lift = ss(0.6, 2.2, Math.abs(a2)); return { nw: 1 - 0.15 * Math.max(0, -sd * sw), out: -sd * 2 * lift, up: -1.5 * lift }; };
       const AS = P.armStr && P.armStr.ext > 0.05 ? P.armStr : null;   // v492 PH (an arm lengthened to reach a zip line's grip: PET_HANG, 02h2; on the fine grid)
+      if (WR) sides.forEach(([sd, a2]) => { const q = sh(sd, a2); if (sd > 0) { A30Q.aL = -sd * a2; A30Q.nwL = q.nw; A30Q.oxL = q.out; A30Q.oyL = q.up; } else { A30Q.aR = -sd * a2; A30Q.nwR = q.nw; A30Q.oxR = q.out; A30Q.oyR = q.up; } });   // v596 AW (each cap follows its own arm)
       sides.forEach(([sd, a2, tx]) => { if (!tx) return; const q = sh(sd, a2), A = place(sd * ax0, ay0, q.nw, -sd * a2, q.out, q.up), jp = [sd * ax0, ay0], str = AS ? [sd * ax0, ay0, sd * AS.hv[0], AS.hv[1], AS.cut, AS.ext] : null; layArm = true; lay(tx, { A, jp, jr: C.armJr, str, fine: !!str }); layArm = false; if (L.arm) AJ.push([tx, A, jp, [sd * ax0 + q.out, ay0 + q.up], str]); });
-      if (pv) sides.forEach(([sd, a2, , tx]) => { if (!tx) return; const q = sh(sd, a2); lay(tx, { A: place(sd * pv[0], pv[1], q.nw, -sd * a2 * 0.18, q.out, q.up * 0.6) }); });
+      if (pv) sides.forEach(([sd, a2, , tx]) => { if (!tx || (WR && !(sd > 0 ? A30Q.hideL : A30Q.hideR))) return; const q = sh(sd, a2); /* v596 AW (a gold guard under its cap is left out) */ lay(tx, { A: place(sd * pv[0], pv[1], q.nw, -sd * a2 * 0.18, q.out, q.up * 0.6) }); });
     }
     lights(false);
     // the body; what faces front slides round it with the turn and keeps inside its outline; the dirt on it
@@ -785,7 +834,9 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     const fe = featFor(E, P.face || 'normal') || E.feats.get(faceKey('normal')), lk = P.look || [0, 0];
     gl.uniform1f(U.uYaw, yaw * 0.62); lay(fe, { fine: true, wrap: bw * 1.08, mask: true, A: place(0, 0, 1, 0, 0, lk[1] * 3), hq: HQF }); gl.uniform1f(U.uYaw, yaw);   // v477 PP (hq: HQF)
     // v591 AR: the armour it wears (03b2: o.arm, a definition or null/false for none; otherwise the one its pet wears)
-    { const AD = o.arm !== undefined ? o.arm : typeof armOfForm === 'function' ? armOfForm(f) : null; if (AD && !window.__pglOnly) armLay(AD, armAnchor(E.form, C.sc), P, yaw, t, fx, fy, fw, fh, nar); }
+    // v596 AW: a wraparound outfit (03b2b: its fit from the pet's own form), or a test piece as before
+    if (WR) arm30Lay(WR, arm30Anchor(f, C.sc), P, sw, fx, fy, fw, fh, nar);
+    else if (AD && !AD.wrap) armLay(AD, armAnchor(E.form, C.sc), P, yaw, t, fx, fy, fw, fh, nar);
     if (HD) hgLay(HD, HA, P, yaw, t, fx, fy, fw, fh, nar);   // v593 HG (on the head, over the face and the armour)
     // the feet on the floor, forward of the middle; the far one first
     if (L.foot && C.footPv) { const lx = -C.footPv[0], zF = 0.32 * bw, fs = [[1, P.footL || [0, 0]], [-1, P.footR || [0, 0]]]; if (sw > 0) fs.reverse();
@@ -827,5 +878,5 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
   // v471 EV: (a pet's layers let go now (their textures given back): the giant evil Cocopets, once their poses are baked; only made
   // layers, so a build in flight is never cut off; drawn again later, it is simply made again)
   const drop = (f, fr, lite) => { if (!f) return 0; const fk = f.__glk || JSON.stringify(f); let n = 0; for (const [k2, E2] of [...CACHE.entries()]) if (E2.fk === fk && E2.ready && (fr === undefined || (E2.frame === (fr || '') && E2.lite === !!lite))) {   /* v477i PP (fr, lite: only that drawing of it) */ dispose(E2); CACHE.delete(k2); n++; } return n; };
-  return { armStats: ARMS /* v591 AR */, hgStats: HGS /* v593 HG */, rate: RATE, tick: t => { frameTick.manual = true; frameTick(t); }, cost: COST, legends: on => { legendOK = !!on; }, will, box, draw, faceReady, drop, ready: f => { const E = f && init() ? entry(f, 2, false) : null; return !!E; }, available: () => init(), get cache() { return CACHE; } };
+  return { armStats: ARMS /* v591 AR */, arm30Stats: A30S /* v596 AW */, hgStats: HGS /* v593 HG */, rate: RATE, tick: t => { frameTick.manual = true; frameTick(t); }, cost: COST, legends: on => { legendOK = !!on; }, will, box, draw, faceReady, drop, ready: f => { const E = f && init() ? entry(f, 2, false) : null; return !!E; }, available: () => init(), get cache() { return CACHE; } };
 })();
