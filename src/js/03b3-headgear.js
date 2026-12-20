@@ -27,7 +27,10 @@
    downscaled into its own atlas cell; the fitting room's anchor and width in heads, its anchor carried to the picture as a
    sheet rectangle relates to its art; the same ids, names, ranks and owners. The other 30 cells are unchanged.
    The small decorative crown the pets' art used to have (X.halo 'crown') is no longer drawn on any pet: headgears are
-   the only crowns now. ---------- */
+   the only crowns now.
+   v603: Headgears II's forty join this registry (03b3b-headgear40.js: HG_ALL, 72; their own family textures and the kit's
+   placement with its eyeBands); everything here for the 32 (rows, atlas, hgPick/hgLegacy, the save migration, hgPlace's rules)
+   is unchanged, except that an unknown (later version's) design id is kept on the item (hgKeepId). ---------- */
 const HG_V = 1;   // the save's headgear version: 1, every Necklace has its design (migrateHeadgear)
 const HG_FAMS = ['T', 'C', 'W', 'V'];
 const HG_FAM = { T: { name: 'Tiara', plural: 'Tiaras' }, C: { name: 'Crown', plural: 'Crowns' }, W: { name: 'Witch hat', plural: 'Witch hats' }, V: { name: 'Viking helm', plural: 'Viking helms' } };
