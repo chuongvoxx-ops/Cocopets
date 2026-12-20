@@ -79,8 +79,8 @@ function wepDetailHTML(w, P, o) {
       <p class="wp-model">${esc(d.model)}</p>
       <ul class="ad-lines">
         <li class="main">+${wepPct(wepAmpOf(w))} attack amplification</li>
-        <li><b>${esc(d.tn)}</b>: ${esc(WEP_SHORT[d.id] || d.tt)}</li>
-        <li><b>${esc(M.name)} mark</b>: ${esc(M.what)}</li>${who && !mine ? `<li class="wp-who">Carried by ${esc(who.name)}</li>` : ''}
+        <li><b>${esc(d.tn)}</b>: ${esc(WEP_SHORT[d.id] || d.tt)}</li>${d.f === 'an' ? `<li class="wp-rhythm">${esc(F.rhythm)}</li>` : ''}
+        <li><b>${esc(M.name)} mark</b>: ${esc(d.f === 'an' && M.an ? M.an : M.what)}</li>${who && !mine ? `<li class="wp-who">Carried by ${esc(who.name)}</li>` : ''}
       </ul>${cmp}</div></div>${acts}`;
 }
 function renderWeps() {
@@ -111,7 +111,7 @@ function wepOddsHTML() {
   const R = WEP_CFG.rates.summon, per = s => { const n = WEP_DEFS.filter(d => d.s === s).length; return Math.round(R[s - 3] / n * 1000) / 1000; };
   return `<details class="odds"><summary>Weapon rates and the full pool</summary>
     <table><thead><tr><th>Weapon</th><th>Chance per pull</th><th>Each item</th></tr></thead><tbody>${[3, 4, 5, 6].map(s => `<tr${s === 6 ? ' class="odds-gold"' : ''}><td>${starsHTML(s)} ${WEP_STAR_NAME[s]}</td><td>${R[s - 3]}%</td><td>${per(s)}%</td></tr>`).join('')}</tbody></table>
-    <p>Every pull is one weapon: first its stars, then one of the five families at random, then one of that family's weapons of those stars, then a mark (Edge, Crown, Hunt or Titan, a quarter each). No rate-up, no rerolls, duplicates kept as separate weapons. After ${PITY_N} 10-weapon summons in a row with no six-star, the next 10-weapon summon always holds one; single pulls don't count toward it. <b>Six-star weapons come only from this summon.</b> Main bosses drop a weapon 1 time in 5 and every cleared dungeon gives one more (55% ★3, 35% ★4, 10% ★5).</p>
+    <p>Every pull is one weapon: first its stars, then one of the six families at random, then one of that family's weapons of those stars, then a mark (Edge, Crown, Hunt or Titan, a quarter each). No rate-up, no rerolls, duplicates kept as separate weapons. After ${PITY_N} 10-weapon summons in a row with no six-star, the next 10-weapon summon always holds one; single pulls don't count toward it. <b>Six-star weapons come only from this summon.</b> Main bosses drop a weapon 1 time in 5 and every cleared dungeon gives one more (55% ★3, 35% ★4, 10% ★5).</p>
     ${WEP_FAM_ORDER.map(f => `<p class="wp-pool"><b>${esc(WEP_FAM[f].many)}</b>: ${WEP_DEFS.filter(d => d.f === f).map(d => `${d.s}★ ${esc(d.name)}`).join(' · ')}</p>`).join('')}</details>`;
 }
 function summonTabsHTML() { return `<div class="hub-tabs wp-sumtabs" role="tablist" aria-label="Summon"><button class="hub-tab" role="tab" type="button" data-wp="sumtab" data-t="eggs" aria-selected="${summonTab === 'eggs'}">${ICON.egg}Eggs</button><button class="hub-tab" role="tab" type="button" data-wp="sumtab" data-t="weapons" aria-selected="${summonTab === 'weapons'}">${ICON.sword}Weapons</button></div>`; }
@@ -120,7 +120,7 @@ function openWepSummon() {
   const cr = st.crystals || 0, room = wepRoom(), P = WEP_CFG.price, hist = (st.wpHist || []).slice(-12).reverse();
   openSheet('summon', `<p class="eyebrow">Summon</p><h2 class="title" id="sheetTitle">Weapon summon</h2>${summonTabsHTML()}
     <div class="gift-hero wp-gh">${wepSummonSVG()}</div>
-    <p class="note">Spend crystals on weapons for your pets: five families, fifty weapons, from three to six stars. You have <b>${fmtNum(cr)}</b> crystals and room for <b>${room}</b> more weapon${room === 1 ? '' : 's'}.</p>
+    <p class="note">Spend crystals on weapons for your pets: six families, sixty weapons, from three to six stars. You have <b>${fmtNum(cr)}</b> crystals and room for <b>${room}</b> more weapon${room === 1 ? '' : 's'}.</p>
     <div class="packs egg-buy">
       <button class="pack" type="button" data-wp="wsum" data-n="10"${cr < P.ten || room < P.n ? ' aria-disabled="true"' : ''}>${ICON.sword}<b>10 weapons</b><span class="mono">${fmtNum(P.ten)} crystals</span></button>
       <button class="pack" type="button" data-wp="wsum" data-n="1"${cr < P.one || room < 1 ? ' aria-disabled="true"' : ''}>${ICON.sword}<b>1 weapon</b><span class="mono">${P.one} crystals</span></button>

@@ -366,6 +366,13 @@ function wepRunRewards(bosses, clear) {
   return got;
 }
 
+/* (v604 AK) Developer tools > Weapons: "Add all ten Anklets to my weapon bag": one real copy of each Anklet design not owned yet
+   (a fresh instance: +0, a mark rolled as any copy's, worn by no one, marked new, src 'test'); through the bag's own rules (what
+   does not fit waits for room); only that button runs it; a second tap adds nothing. Returns { given, had, total } */
+function wepGiveAnklets() {
+  if (!st) return null; const own = new Set((st.weps || []).concat(st.wepOwed || []).map(w => w.d)), defs = WEP_DEFS.filter(d => d.f === 'an'), list = defs.filter(d => !own.has(d.id)).map(d => wepNew(d, 'test'));
+  if (list.length) wepBank(list); return { given: list, had: defs.length - list.length, total: defs.length };
+}
 /* ---- the save ---- */
 function cleanWeps(list) {
   const seen = new Set();
@@ -396,4 +403,4 @@ function migrateWeapons(o) {
   o.wepV = WEP_V; o.weps = Array.isArray(o.weps) ? o.weps : []; o.wpity = o.wpity | 0;
   return true;
 }
-if (typeof self !== 'undefined') self.WEAPONS = { CFG: WEP_CFG, FAM: WEP_FAM, DEFS: WEP_DEFS, BY_ID: WEP_BY_ID, MARKS: WEP_MARKS, ampOf: wepAmpOf, amp: wepAmp, of: wepOf, owner: wepOwner, costNext: wepCostNext, needNext: wepNeedNext, MATS: WEP_MATS, MAT: WEP_MAT, matRoll: wepMatRoll, bankMats: wepBankMats, rollStars: wepRollStars, pick: wepPick, newW: wepNew, tenPity, bank: wepBank, equip: wepEquip, lock: wepLock, upgrade: wepUpgrade, salvage: wepSalvage, summon: wepSummon, summonRoll: wepSummonRoll, drop: wepDrop, bossRoll: wepBossRoll, runRewards: wepRunRewards, clean: cleanWeps, link: linkWeps, migrate: migrateWeapons, ringAtkToHp, ringToDef, RNG: WEP_RNG, room: wepRoom };
+if (typeof self !== 'undefined') self.WEAPONS = { CFG: WEP_CFG, FAM: WEP_FAM, DEFS: WEP_DEFS, BY_ID: WEP_BY_ID, MARKS: WEP_MARKS, ampOf: wepAmpOf, amp: wepAmp, of: wepOf, owner: wepOwner, costNext: wepCostNext, needNext: wepNeedNext, MATS: WEP_MATS, MAT: WEP_MAT, matRoll: wepMatRoll, bankMats: wepBankMats, rollStars: wepRollStars, pick: wepPick, newW: wepNew, tenPity, bank: wepBank, equip: wepEquip, lock: wepLock, upgrade: wepUpgrade, salvage: wepSalvage, summon: wepSummon, summonRoll: wepSummonRoll, drop: wepDrop, bossRoll: wepBossRoll, runRewards: wepRunRewards, clean: cleanWeps, link: linkWeps, migrate: migrateWeapons, ringAtkToHp, ringToDef, RNG: WEP_RNG, room: wepRoom, giveAnklets: wepGiveAnklets };

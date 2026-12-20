@@ -55,6 +55,7 @@ function renderDev() {
     ${devSkillTester()}
     ${devArmourHTML() /* v591 AR: the wearable armour test */}
     ${devHeadgearHTML() /* v593 HG: the headgear gallery */}
+    ${devWeaponsHTML() /* v604 AK: the Anklets give-all */}
     <h3 class="sec">Tower of Oblivion</h3>
     <div class="setting"><div><span id="godLbl">Tower god mode</span><p class="note">Your pet can't be hurt in the Tower.</p></div><button class="switch" type="button" role="switch" data-go="dev-god" aria-checked="${!!st.dun.god}" aria-labelledby="godLbl"></button></div>
     <div class="evo-actions">
@@ -127,6 +128,8 @@ function devAction(k, btn) {
     case 'hgdev': { hgDevSet(!HG_DEV); renderDev(); sfx.pop(); toast(HG_DEV ? `Headgear gallery on: Accessories > Headgears shows all ${HG_ALL.length} designs to try on` : 'Headgear gallery off'); return; }   // v593 HG (v603: all 72)
     case 'hgall': { const r = hgGiveAll(); if (!r) return; if (r.given.length) saveSoon(); renderDev(); if (r.given.length) sfx.sparkle(); else sfx.pop();   // v603 HG2 (the developer's give-all: only from this button)
       toast(r.given.length ? `Added ${r.given.length} headgear${r.given.length > 1 ? 's' : ''} to your bag${r.had ? ` (${r.had} you had already)` : ''}: all ${r.total} are yours. Wear them from Accessories > Headgears` : `You already own all ${r.total} headgears: nothing added`); return; }
+    case 'ankall': { const r = wepGiveAnklets(); if (!r) return; if (r.given.length) saveSoon(); renderDev(); if (r.given.length) sfx.sparkle(); else sfx.pop();   // v604 AK (the developer's give-all: only from this button)
+      toast(r.given.length ? `Added ${r.given.length} Anklet set${r.given.length > 1 ? 's' : ''} to your weapon bag${r.had ? ` (${r.had} you had already)` : ''}: all ${r.total} are yours. Equip them from Pets & Team > Weapon` : `You already own all ${r.total} Anklets: nothing added`); return; }
     case 'armrank': { const n = armSetRank(+btn.dataset.r); if (!n) return; saveSoon(); renderDev(); sfx.pop(); toast(`Test armour: ${ACC_R[+btn.dataset.r].name}`); return; }   // v591 AR
     case 'jump': {
       const n = +btn.dataset.n;
@@ -269,6 +272,14 @@ function devArmourHTML() {
       return miss ? `Puts one real copy of each of the ${NW} wraparound outfits you do not own yet (${miss} now) into your armour bag, at the outfit's own rank, to wear on any pet. They fit on top of the bag's ${ARM_BAG}; nothing else changes.` : `You own all ${NW} outfits: wear them from Pets &amp; Team &gt; Accessories &gt; Armour.`; })()}</p></div><button class="btn small" type="button" data-go="dev-armall">Add all ${NW} outfits to my bag</button></div>
     <div class="setting"><div><span>Armour gallery</span><p class="note"><b>Developer only.</b> ${ARM_DEV ? `On for this session: Accessories &gt; Armour shows all ${NW} outfits to try on any pet. Nothing is given or saved.` : `Shows all ${NW} wraparound outfits in the Armour tab to try on any pet, for this session only. Nothing is given or saved.`}</p></div><button class="btn small${ARM_DEV ? ' primary' : ''}" type="button" data-go="dev-armdev" aria-pressed="${ARM_DEV}">${ARM_DEV ? 'On' : 'Off'}</button></div>
     ${ARM_DEV ? `<p class="note">Hide one part on every pet (this session):</p><div class="evo-actions">${['left', 'chest', 'right'].map(k => `<button class="btn small${H[k] ? ' primary' : ''}" type="button" data-go="dev-armhide" data-k="${k}" aria-pressed="${H[k]}">${k === 'chest' ? 'Chest' : k === 'left' ? 'Left cap' : 'Right cap'}: ${H[k] ? 'hidden' : 'shown'}</button>`).join('')}</div>` : ''}`;
+}
+
+/* v604 AK: Developer tools > Weapons: "Add all ten Anklets to my weapon bag" (03c wepGiveAnklets: only on tap, owned designs skipped,
+   through the bag's own rules, saved) */
+function devWeaponsHTML() {
+  const defs = WEP_DEFS.filter(d => d.f === 'an'), own = new Set((st.weps || []).concat(st.wepOwed || []).map(w => w.d)), miss = defs.filter(d => !own.has(d.id)).length;
+  return `<h3 class="sec">Weapons</h3>
+    <div class="setting"><div><span>All ${defs.length} Anklets</span><p class="note"><b>Developer only.</b> ${miss ? `Puts one new copy of each of the ${defs.length} Anklet sets you do not own yet (${miss} now) into your weapon bag (+0, a random mark), to equip on any pet. Nothing else changes.` : `You own all ${defs.length} Anklets: equip them from Pets &amp; Team &gt; Weapon.`}</p></div><button class="btn small" type="button" data-go="dev-ankall">Add all ${defs.length} Anklets to my bag</button></div>`;
 }
 
 /* v593 HG: the headgear gallery (03b3): for this session only (never saved), the Headgears tab shows all 32 designs to try on
