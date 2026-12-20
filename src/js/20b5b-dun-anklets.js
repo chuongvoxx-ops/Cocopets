@@ -195,7 +195,7 @@ const ANKLETS_RT = (() => {
        land where it is walkable and free of a scripted hazard; enemies' bodies are passed through */
     function preflight(x0, y0, a, want) {
       const ux = Math.cos(a), uy = Math.sin(a), r = me.r || 0.3, stepL = 0.08, clear = (x, y) => (H.clear ? H.clear(x, y, r) : !H.solidAt(Math.floor(x), Math.floor(y)));
-      let s = 0; const big = mons.filter(m => legal(m) && (m.boss || m.still || m.fiend) && hyp(m.x - x0, m.y - y0) > m.r + r);   // (a body the pet starts inside never stops it)
+      let s = 0; const big = mons.filter(m => legal(m) && (m.boss || m.fiend) && hyp(m.x - x0, m.y - y0) > m.r + r);   // (a body the pet starts inside never stops it)
       while (s + stepL <= want) { const x = x0 + ux * (s + stepL), y = y0 + uy * (s + stepL); if (!clear(x, y)) break; if (big.some(m => hyp(m.x - x, m.y - y) < m.r + r * 0.8)) break; s += stepL; }
       while (s > 0 && H.hazardAt && H.hazardAt(x0 + ux * s, y0 + uy * s)) s -= stepL;   // (never land in a scripted hazard)
       s = Math.max(0, s); return { x0, y0, ux, uy, len: s, x1: x0 + ux * s, y1: y0 + uy * s };
