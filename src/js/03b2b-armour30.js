@@ -399,7 +399,7 @@ function arm30Draw2D(c, im, Q, k, sc, order, wr) {
    each stepping leg, the trail and the sides' flex), as a few strips of the picture: ARMW_STRIPS across, each in two (the
    upper part held, the lower one stretched to the lifted hem); drawn whole when it is not moving */
 const ARMW_STRIPS = 8, ARMW_SPLIT = 0.42;
-const arm30Warped = wr => Math.abs(wr.slide) > 0.05 || wr.hl > 0.08 || wr.hr > 0.08 || Math.abs(wr.trail) > 0.05 || Math.abs(wr.flex) > 0.05;
+const arm30Warped = wr => Math.abs(wr.slide) > 0.3 || wr.hl > 0.25 || wr.hr > 0.25 || Math.abs(wr.trail) > 0.3 || Math.abs(wr.flex) > 0.4;   // (under about a third of a unit: drawn whole)
 // (the warp at (u, v) across the quad, 0..1: its x and y offsets, units)
 const armWy = v => { const q = clamp((v - 0.3) / 0.7, 0, 1); return q * q * (3 - 2 * q); };
 function armWarpX(wr, u, v) { const sd = u * 2 - 1, tp = 1 - v; return wr.slide * Math.sin(Math.PI * u) + wr.trail * armWy(v) + wr.flex * sd * Math.abs(sd) * tp * tp; }
