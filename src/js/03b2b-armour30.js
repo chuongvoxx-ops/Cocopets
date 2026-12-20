@@ -272,14 +272,15 @@ function arm30Anchor(f, sc) {
 /* this frame's pose, into reused records (out: arm30PoseRec()). Q: the caller's per-frame inputs, each optional:
    yaw (rad), aL / aR (each arm's angle about its own pivot, rad, as the renderer turns that arm: positive turns it
    clockwise on screen), nwL / nwR (each side's narrowing on a turn), oxL, oyL, oxR, oyR (each arm's own offset this frame),
-   hideL / hideR / hideC (a part left out). The chest slides a little round the body with the turn and narrows; each cap
+   hideL / hideR / hideC (a part left out). The chest keeps its place and width on a turn (v602: its picture slides round inside it, arm30Motion wr.slide); each cap
    follows its own arm (turned about the arm's pivot by part of its angle, and offset with it), so moving one arm leaves the
    chest and the other cap where they are */
 const ARM30_FOLLOW = 0.34;
 function arm30PoseRec() { return { chest: { x: 0, y: 0, w: 0, h: 0, sideRoom: 0, r: 0, scaleX: 1, scaleY: 1, hidden: false }, left: { x: 0, y: 0, size: 0, r: 0, scaleX: 1, scaleY: 1, hidden: false }, right: { x: 0, y: 0, size: 0, r: 0, scaleX: 1, scaleY: 1, hidden: false } }; }
 function arm30Pose(A, Q, out) {
-  const y = clamp(Q.yaw || 0, -0.62, 0.62), C = out.chest, c0 = A.chest;
-  C.x = c0.x + A.W * 0.5 * Math.sin(y * 0.62) * 0.55; C.y = c0.y; C.w = c0.w * (0.9 + 0.1 * Math.cos(y)); C.h = c0.h; C.sideRoom = c0.sideRoom; C.r = 0; C.scaleX = 1; C.scaleY = 1; C.hidden = !!Q.hideC;
+  const C = out.chest, c0 = A.chest;
+  // (v602: the wrap keeps the body's full width on a turn, its ends at the body's edges: what is drawn on it slides round inside, wr.slide)
+  C.x = c0.x; C.y = c0.y; C.w = c0.w; C.h = c0.h; C.sideRoom = c0.sideRoom; C.r = 0; C.scaleX = 1; C.scaleY = 1; C.hidden = !!Q.hideC;
   for (const sd of [1, -1]) {
     const S = sd > 0 ? out.left : out.right, a = (sd > 0 ? Q.aL : Q.aR) || 0, ang = a * ARM30_FOLLOW, px = sd * A.arm[0], py = A.arm[1];
     const x0 = sd * A.L.x, y0 = A.L.y, c = Math.cos(ang), s = Math.sin(ang), nw = (sd > 0 ? Q.nwL : Q.nwR) || 1;
@@ -289,13 +290,130 @@ function arm30Pose(A, Q, out) {
   }
   return out;
 }
+
+/* ---- v602: worn, not laid on top (the user: the legs stepped up and down behind a wrap that stayed still; on a turn the
+   body's far side showed past the wrap's end; and a little life in each material) ----
+   arm30Turn: on a turn the wrap no longer slides and narrows as a whole (that bared the far flank: the GPU's and the 2D
+   rig's body outline does not turn): it stays the body's full width, its ends at the body's edges, and what is drawn on it
+   slides round inside it (wr.slide: the middle moved by that much, the ends held: the renderers warp the picture across, a
+   cylinder's look). arm30Motion: this frame's motion of a pet's wrap from its body's own (the feet's lifts, the arms'
+   angles, a jump's height, the walk's squash, the turn), a few springs a pet, one record a pet reused (ARMW_MOT, by its
+   form), stepped by the game's own clock (Q.t): the hem lifts over each stepping leg (the leg's knee pushing it: the foot
+   keeps its place under the hem, never sliding up behind a still one), the hem dips and settles on each footfall and a
+   landing, cloth trails on a turn, fur gives on a landing and springs back, the raised sides flex with the squash, each cap
+   lags its arm a touch and bounces on a landing; metal (and the rigid kinds: scale, shell, bamboo...) catches a band of
+   light on a turn, crystal a thin edge glint. All in the pose (the sockets and wr), never in arm30Layout (the kit's
+   independent parts kept). Reduced motion: no sway, trail, bounce or light (the hem still follows the legs, directly);
+   Fewer effects: no light, half the sway */
+const ARMW_MAT_WORDS = [
+  ['crystal', /crystal|glass|ice|opal|amber|obsidian|quartz/i],
+  ['fur', /fur|hide|pelt|feather|shearling|leather|tusk/i],
+  ['cloth', /velvet|linen|satin|silk|chiffon|cotton|lace|tulle|brocade|damask|gingham|wool|cloth|rope|petal/i],
+  ['metal', /plate|steel|iron|gold|bronze|copper|brass|stone|silver|mythril|scale|shell|porcelain|bamboo|lacquer|enamel|wood|oak|lapis|jade|maple|pearl|ruby|emerald|sapphire|turquoise/i]];
+function armMatWord(m) { for (const [k, re] of ARMW_MAT_WORDS) if (re.test(m)) return k; return null; }
+// (its dominant material: the first one listed that is known; a design of mixed materials takes its first)
+function armMatOf(D) { if (!D) return 'metal'; if (D.mat) return D.mat; let k = null; for (const m of D.materials || []) { k = armMatWord(m); if (k) break; } return (D.mat = k || 'metal'); }
+ARMW_ITEMS.forEach(armMatOf);
+/* each kind: hem (how much of a leg's lift the hem takes over it), hk / hz (that spring's stiffness and damping), spread (the
+   width of the hem pushed, of the wrap's), tilt (a rigid piece tips with it), sway (trail on a turn), dip (settle on a
+   footfall), comp (give on a landing), flex (the sides with the squash), hi (light: 1 a band on a turn, 2 an edge glint) */
+const ARMW_MAT = {
+  cloth: { hem: 1, hk: 300, hz: 0.42, spread: 0.17, tilt: 0, sway: 1, dip: 1, comp: 0.3, flex: 1, hi: 0 },
+  fur: { hem: 0.95, hk: 360, hz: 0.5, spread: 0.19, tilt: 0, sway: 0.4, dip: 0.7, comp: 1, flex: 0.8, hi: 0 },
+  metal: { hem: 0.85, hk: 560, hz: 0.72, spread: 0.24, tilt: 0.35, sway: 0, dip: 0.45, comp: 0, flex: 0.35, hi: 1 },
+  crystal: { hem: 0.8, hk: 560, hz: 0.72, spread: 0.24, tilt: 0.35, sway: 0, dip: 0.4, comp: 0, flex: 0.3, hi: 2 } };
+const ARMW_RM = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { return null; } })();
+const ARMW_MOT = new WeakMap();
+// (a pet's springs: one record, made once a pet and design, reused every frame)
+function armMotRec() { return { t: -1, id: '', hl: 0, hlv: 0, hr: 0, hrv: 0, sw: 0, swv: 0, yp: 0, dp: 0, dpv: 0, cp: 0, cpv: 0, al: 0, alv: 0, ar: 0, arv: 0, by: 0, byv: 0, zp: 0, zv: 0, fLp: 0, fRp: 0, sq: 0 }; }
+/* the out record's motion fields (filled by arm30Motion, read by arm30PoseMove and the renderers): the hem's lift over each
+   leg (wr.hl, wr.hr, units) at its place across the wrap (wr.ul, wr.ur, 0..1) and its spread (wr.sp), the middle's slide
+   on a turn (wr.slide), the trail at the hem (wr.trail), the sides' flex (wr.flex), the light (wr.hiX, wr.hiA, wr.hiW) */
+function arm30WrapRec() { return { hl: 0, hr: 0, ul: 0.3, ur: 0.7, sp: 0.2, slide: 0, trail: 0, flex: 0, dip: 0, comp: 0, tilt: 0, capY: 0, hiX: 0, hiA: 0, hiW: 0.1, mat: 'metal' }; }
+// (one spring step on a record's field and its speed: nothing made)
+function armSpr(R, x, v, to, k, z, dt) { R[v] += (k * (to - R[x]) - 2 * z * Math.sqrt(k) * R[v]) * dt; R[x] += R[v] * dt; }
+/* Q (as arm30Pose's, plus): t (s, the game's clock), fL / fR (each foot's lift this frame, units, up positive), fxL / fxR (each
+   foot's x, the wrap's units), air (a jump's height, units), sq (the walk's squash: sy - 1). W (the wrap's chest socket
+   width), cx (its middle). Writes the lagged arm angles back into Q (aL, aR) and the motion into wr */
+function arm30Motion(key, D, Q, A, wr) {
+  const M = ARMW_MAT[armMatOf(D)] || ARMW_MAT.metal, rm = !!(ARMW_RM && ARMW_RM.matches), low = typeof st !== 'undefined' && st && st.lowFx;
+  // (by the pet's form, then the design: a pet shown in several outfits at once, a menu's try-on beside it, keeps each its own)
+  let Mk = key && typeof key === 'object' ? ARMW_MOT.get(key) : null; if (!Mk) { Mk = new Map(); if (key && typeof key === 'object') ARMW_MOT.set(key, Mk); }
+  let R = Mk.get(D.id); if (!R) { if (Mk.size > 8) Mk.clear(); R = armMotRec(); Mk.set(D.id, R); }
+  const t = +Q.t || 0, aL = Q.aL || 0, aR = Q.aR || 0, fL = Math.max(0, Q.fL || 0), fR = Math.max(0, Q.fR || 0), z = Math.max(0, Q.air || 0), yaw = clamp(Q.yaw || 0, -0.62, 0.62);
+  let dt = t - R.t; const fresh = R.id !== D.id || !(dt >= 0) || dt > 0.5;
+  if (fresh) { R.id = D.id; R.hl = fL * M.hem; R.hr = fR * M.hem; R.hlv = R.hrv = R.sw = R.swv = R.dp = R.dpv = R.cp = R.cpv = R.by = R.byv = R.zv = 0; R.al = aL; R.ar = aR; R.alv = R.arv = 0; R.yp = yaw; R.zp = z; R.fLp = fL; R.fRp = fR; dt = 0; }
+  R.t = t;
+  if (dt > 0) {
+    // (the impulses of this step: a foot coming down, a landing, the turn's speed)
+    const yv = (yaw - R.yp) / dt, zv = (z - R.zp) / dt; let kick = 0, land = 0;
+    if (R.fLp > 0.4 && fL <= 0.05) kick += Math.min(1, R.fLp / 5); if (R.fRp > 0.4 && fR <= 0.05) kick += Math.min(1, R.fRp / 5);
+    if (R.zp > 0.5 && z <= 0.05 && R.zv < 0) land = Math.min(1.6, -R.zv / 120);
+    R.yp = yaw; R.zp = z; R.zv = zv; R.fLp = fL; R.fRp = fR;
+    if (rm) { R.hl = fL * M.hem; R.hr = fR * M.hem; R.al = aL; R.ar = aR; R.sw = R.dp = R.cp = R.by = 0; R.swv = R.dpv = R.cpv = R.byv = R.hlv = R.hrv = R.alv = R.arv = 0; }
+    else {
+      R.dpv += (kick * 9 + land * 26) * M.dip; R.cpv += land * 2.2 * M.comp; R.byv += land * 30 + kick * 3;
+      const sw0 = clamp(-yv * 0.9, -6, 6) * M.sway * (low ? 0.5 : 1);
+      const n = Math.max(1, Math.ceil(dt / (1 / 120))), h = Math.min(dt, 0.1) / n;
+      for (let i = 0; i < n; i++) {
+        armSpr(R, 'hl', 'hlv', fL * M.hem, M.hk, M.hz, h); armSpr(R, 'hr', 'hrv', fR * M.hem, M.hk, M.hz, h);
+        armSpr(R, 'sw', 'swv', sw0, 90, 0.35, h); armSpr(R, 'dp', 'dpv', 0, 150, 0.3, h); armSpr(R, 'cp', 'cpv', 0, 170, 0.28, h);
+        armSpr(R, 'al', 'alv', aL, 170, 0.5, h); armSpr(R, 'ar', 'arv', aR, 170, 0.5, h); armSpr(R, 'by', 'byv', 0, 200, 0.3, h);
+      }
+      R.dp = clamp(R.dp, -1.5, 2.5); R.cp = clamp(R.cp, -0.06, 0.1); R.by = clamp(R.by, -2, 3);
+    }
+  }
+  Q.aL = R.al; Q.aR = R.ar;
+  // the hem over each leg: where that foot is across the wrap
+  const W = A.chest.w, x0 = A.chest.x - W / 2;
+  wr.mat = armMatOf(D); wr.hl = Math.max(0, R.hl); wr.hr = Math.max(0, R.hr); wr.sp = M.spread;
+  wr.ul = Q.fxL != null ? clamp((Q.fxL - x0) / W, 0.05, 0.95) : 0.33; wr.ur = Q.fxR != null ? clamp((Q.fxR - x0) / W, 0.05, 0.95) : 0.67;
+  wr.tilt = M.tilt ? clamp((wr.hl - wr.hr) * M.tilt / Math.max(20, W * 0.5), -0.08, 0.08) : 0;
+  wr.slide = A.W * 0.5 * Math.sin(yaw * 0.62) * 0.75;
+  wr.trail = rm ? 0 : R.sw; wr.dip = rm ? 0 : R.dp; wr.comp = rm ? 0 : R.cp; wr.capY = rm ? 0 : R.by;
+  // (the sides flex with the squash: out a little as it squashes, in as it stretches)
+  wr.flex = rm ? 0 : clamp(-(Q.sq || 0), -0.12, 0.12) * M.flex * W * 0.18;
+  // the light: metal a band across on a turn, crystal one thin edge glint (none with Fewer effects or reduced motion)
+  const tu = clamp(yaw / 0.62, -1, 1); wr.hiA = 0;
+  if (!rm && !low && M.hi === 1 && Math.abs(tu) > 0.05) { wr.hiX = 0.65 + tu * 0.75; wr.hiA = Math.min(0.5, Math.abs(tu) * 0.6); wr.hiW = 0.16; }
+  else if (!rm && !low && M.hi === 2) { wr.hiX = tu >= 0 ? 1.05 - Math.abs(tu) * 0.25 : 0.2 + Math.abs(tu) * 0.25; wr.hiA = 0.22 + Math.abs(tu) * 0.3; wr.hiW = 0.06; }
+  return wr;
+}
+/* the motion's share of the pose (after arm30Pose, into its records): the chest dips and settles, gives on a landing (its hem
+   held), tips a little with a rigid piece's push; each cap bounces on a landing */
+function arm30PoseMove(out, wr) {
+  const C = out.chest; C.y += wr.dip + C.h * wr.comp * 0.5; C.scaleY = 1 - wr.comp; C.r = wr.tilt;
+  out.left.y += wr.capY; out.right.y += wr.capY;
+  return out;
+}
 /* Canvas2D, inside the caller's body transform (pet units * k): the visible quads, chest first (the far cap before the
    near one is the caller's order: pass order) from the family's picture */
-function arm30Draw2D(c, im, Q, k, sc, order) {
+function arm30Draw2D(c, im, Q, k, sc, order, wr) {
   if (!im || !Q) return;
   for (const i of order || [0, 1, 2]) { const a = Q[i]; if (!a || !a.visible) continue; const f = a.uv, X = a.x * k, Y = a.y * k, W = a.w * k, H = a.h * k;
+    if (i === 0 && wr && arm30Warped(wr)) { arm30Warp2D(c, im, a, k, sc, wr); continue; }
     if (a.r) { c.save(); c.translate(X, Y); c.rotate(a.r); c.drawImage(im, f[0] * sc, f[1] * sc, f[2] * sc, f[3] * sc, -W / 2, -H / 2, W, H); c.restore(); }
     else c.drawImage(im, f[0] * sc, f[1] * sc, f[2] * sc, f[3] * sc, X - W / 2, Y - H / 2, W, H); }
+}
+/* v602: the chest's motion on the 2D drawing (as the GPU's vertex warp, 02h VSR: the slide round on a turn, the hem lifted over
+   each stepping leg, the trail and the sides' flex), as a few strips of the picture: ARMW_STRIPS across, each in two (the
+   upper part held, the lower one stretched to the lifted hem); drawn whole when it is not moving */
+const ARMW_STRIPS = 8, ARMW_SPLIT = 0.42;
+const arm30Warped = wr => Math.abs(wr.slide) > 0.05 || wr.hl > 0.08 || wr.hr > 0.08 || Math.abs(wr.trail) > 0.05 || Math.abs(wr.flex) > 0.05;
+// (the warp at (u, v) across the quad, 0..1: its x and y offsets, units)
+const armWy = v => { const q = clamp((v - 0.3) / 0.7, 0, 1); return q * q * (3 - 2 * q); };
+function armWarpX(wr, u, v) { const sd = u * 2 - 1, tp = 1 - v; return wr.slide * Math.sin(Math.PI * u) + wr.trail * armWy(v) + wr.flex * sd * Math.abs(sd) * tp * tp; }
+function armWarpY(wr, u, v) { const a = (u - wr.ul) / wr.sp, b = (u - wr.ur) / wr.sp; return -(wr.hl * Math.exp(-a * a) + wr.hr * Math.exp(-b * b)) * armWy(v); }
+function arm30Warp2D(c, im, a, k, sc, wr) {
+  const f = a.uv, W = a.w, H = a.h, N = ARMW_STRIPS, ov = 0.6 / Math.max(k, 0.01);
+  c.save(); c.translate(a.x * k, a.y * k); if (a.r) c.rotate(a.r);
+  for (let j = 0; j < N; j++) { const u0 = j / N, u1 = (j + 1) / N, um = (u0 + u1) / 2;
+    for (let p = 0; p < 2; p++) { const v0 = p ? ARMW_SPLIT : 0, v1 = p ? 1 : ARMW_SPLIT, vm = (v0 + v1) / 2;
+      const xa = (u0 - 0.5) * W + armWarpX(wr, u0, vm), xb = (u1 - 0.5) * W + armWarpX(wr, u1, vm);
+      const ya = (v0 - 0.5) * H + armWarpY(wr, um, v0), yb = (v1 - 0.5) * H + armWarpY(wr, um, v1);
+      if (!(xb > xa && yb > ya)) continue;
+      c.drawImage(im, (f[0] + f[2] * u0) * sc, (f[1] + f[3] * v0) * sc, f[2] * (u1 - u0) * sc, f[3] * (v1 - v0) * sc, xa * k, ya * k, (xb - xa + (j < N - 1 ? ov : 0)) * k, (yb - ya + (p ? 0 : ov)) * k); } }
+  c.restore();
 }
 /* the pet's own gold breastplate (its armour gene, with the gem set in it) is left out of its drawing while a wrap is worn (the wrap replaces it):
    the renderers draw this copy of its form (the same pet with no plate), made once a form; its gold guards are left out
@@ -340,4 +458,4 @@ function arm30Hide(part, on) { if (part in ARM30_HIDE) ARM30_HIDE[part] = !!on; 
 if (typeof self !== 'undefined') self.ARMOUR30 = { V: ARM30_V, ITEMS: ARM30_ITEMS, IDS: ARM30_IDS, RANK: ARM30_RANK, FAMS: ARM30_FAMS, ROLE: ARM30_ROLE,
   /* v601: the whole wraparound catalogue (70), its families (13), the designs a rank, the forty alone, any id clash met */
   ALL: ARMW_ITEMS, ALL_IDS: ARMW_IDS, ALL_RANK: ARMW_RANK, ALL_FAMS: ARMW_FAMS, FAM_ORDER: ARMW_FAM_ORDER, ITEMS40: ARM40_ITEMS, FAMS40: ARM40_FAMS, CLASH: ARMW_CLASH, join: armWrapJoin, texOf: armTexOf, deep: ARMW_DEEP, hash: arm30Hash, pick: arm30Pick, pair: arm30Pair, ATLAS: ARM30_ATLAS, preload: arm30Preload,
-  buffer: arm30Buffer, layout: arm30Layout, anchor: arm30Anchor, poseRec: arm30PoseRec, pose: arm30Pose, strip: arm30Strip, iconURL: arm30IconURL, dev: armDevSet, hide: arm30Hide, HIDE: ARM30_HIDE, get devOn() { return ARM_DEV; } };
+  buffer: arm30Buffer, layout: arm30Layout, anchor: arm30Anchor, poseRec: arm30PoseRec, pose: arm30Pose, /* v602 */ motion: arm30Motion, poseMove: arm30PoseMove, warpX: armWarpX, warpY: armWarpY, wrapRec: arm30WrapRec, matOf: armMatOf, MAT: ARMW_MAT, strip: arm30Strip, iconURL: arm30IconURL, dev: armDevSet, hide: arm30Hide, HIDE: ARM30_HIDE, get devOn() { return ARM_DEV; } };

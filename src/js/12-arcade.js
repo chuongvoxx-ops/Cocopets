@@ -103,13 +103,22 @@ const ARM_Q2 = { q: null, p: { x: 0, y: 0, w: 0, h: 0, turn: 0, lift: 0 } };
 const ARM30_2D = { Q: { yaw: 0, aL: 0, aR: 0, nwL: 1, nwR: 1, oxL: 0, oyL: 0, oxR: 0, oyR: 0, hideL: false, hideR: false, hideC: false }, P: null, B: null };
 const ARM30_RIGS = new WeakMap();
 function arm30RigOf(f) { const f2 = typeof arm30Strip === 'function' ? arm30Strip(f) : f; if (!f2 || f2 === f) return null; let e = ARM30_RIGS.get(f2); if (!e) { e = { r: null }; ARM30_RIGS.set(f2, e); loadRig(f2).then(r => { e.r = r; }, () => {}); } return e.r; }
-function arm30Worn2D(S, o) { const D = o && o.arm !== undefined ? o.arm : S && S.form && typeof armOfForm === 'function' ? armOfForm(S.form) : null; return D && D.wrap && armReady(D) ? D : null; }
+// v602: (worn on the 2D drawing only once the rig without the pet's own plate is made (asked for as soon as a wrap is worn): never the plain rig's plate under a wrap; until then the pet as it is)
+function arm30Worn2D(S, o) { const D = o && o.arm !== undefined ? o.arm : S && S.form && typeof armOfForm === 'function' ? armOfForm(S.form) : null; if (!(D && D.wrap)) return null;
+  if (S && S.form && S.form.x && S.form.x.armor) { const R2 = arm30RigOf(S.form); if (!(R2 && R2.front)) return null; } return armReady(D) ? D : null; }
 function arm30Q2D(yaw) { const Q = ARM30_2D.Q; Q.yaw = yaw || 0; Q.aL = Q.aR = Q.oxL = Q.oyL = Q.oxR = Q.oyR = 0; Q.nwL = Q.nwR = 1; Q.hideL = ARM30_HIDE.left; Q.hideR = ARM30_HIDE.right; Q.hideC = ARM30_HIDE.chest; return Q; }
 function armRig2D(c, S, RG, k, P, yaw, o) {
   const D = o && o.arm !== undefined ? o.arm : S && S.form && typeof armOfForm === 'function' ? armOfForm(S.form) : null; if (!D) return;
-  if (D.wrap) { const im = ARM30_ATLAS.img(D.fam); if (!im) return; const Z = ARM30_2D; if (!Z.P) { Z.P = arm30PoseRec(); Z.B = arm30Buffer(); }
-    Z.Q.yaw = yaw || 0; const Q = arm30Layout(D, arm30Pose(arm30Anchor(S.form, RG.armSc || 1), Z.Q, Z.P), Z.B);
-    arm30Draw2D(c, im, Q, k, ARM30_ATLAS.scale(D.fam), Math.sin(yaw || 0) > 0 ? [0, 2, 1] : [0, 1, 2]); return; }
+  if (D.wrap) { const im = ARM30_ATLAS.img(D.fam); if (!im) return; const Z = ARM30_2D; if (!Z.P) { Z.P = arm30PoseRec(); Z.B = arm30Buffer(); Z.W = arm30WrapRec(); }
+    const Q2 = Z.Q, A = arm30Anchor(S.form, RG.armSc || 1); Q2.yaw = yaw || 0;
+    // v602: the body's own motion the wrap follows, as the feet were stepped here (drawPetRig, drawRigYaw): each foot's lift and
+    // place, a jump's height, the squash, the clock; the motion and the chest's warp as on the GPU (03b2b arm30Motion, arm30Warp2D)
+    const ph = P.walk || 0, mv = P.moving ? 1 : 0, cw = Math.cos(yaw || 0), sw = Math.sin(yaw || 0), lx = RG.footPv ? -RG.footPv[0] : A.W * 0.25, zF = 0.32 * A.W / 2.16;
+    for (const sd of [1, -1]) { const a2 = ph + (sd < 0 ? Math.PI : 0), x = -sd * lx, fx = x * cw - zF * sw + sd * mv * Math.cos(a2) * 1.8, fl = mv * Math.max(0, Math.sin(a2)) * 5.2 - (P.hopFoot || 0);
+      if (sd > 0) { Q2.fL = fl; Q2.fxL = fx; } else { Q2.fR = fl; Q2.fxR = fx; } }
+    Q2.t = P.t || 0; Q2.air = Math.max(0, (o && o.air) || 0) / (k || 1); Q2.sq = (o && o.sq) || 0;
+    const wr = arm30Motion(S.form, D, Q2, A, Z.W), Q = arm30Layout(D, arm30PoseMove(arm30Pose(A, Q2, Z.P), wr), Z.B);
+    arm30Draw2D(c, im, Q, k, ARM30_ATLAS.scale(D.fam), Math.sin(yaw || 0) > 0 ? [0, 2, 1] : [0, 1, 2], wr); return; }
   const sm = ARM_ATLAS.small; if (!sm) return;
   if (!ARM_Q2.q) ARM_Q2.q = armBuffer();
   const Q = armLayout(D, armPose(D, armAnchor(S.form, RG.armSc || 1), yaw, P.t || 0, ARM_Q2.p), ARM_Q2.q);
@@ -161,7 +170,7 @@ function drawPetRig(c, RG, S, h, o) {
     // (it turns a little the way it walks, easing round as it sets off and stops; a pose's own yaw wins)
     let Y = PGL_YAW.get(S); if (!Y) { Y = { y: 0, t: P.t || 0 }; PGL_YAW.set(S, Y); } const ydt = clamp((P.t || 0) - Y.t, 0, 0.1); Y.t = P.t || 0; Y.y += ((mv ? 0.3 : 0) - Y.y) * (1 - Math.exp(-ydt * 6));
     const GP = { t: P.t || 0, yaw: P.yaw ? P.yaw : Y.y, face: o.face || 'normal', footL: fs(1), footR: fs(-1), armL: arm(1), armR: arm(-1), wing: Math.sin(P.wingPh || 0) * (P.wingAmp || 8), tail: Math.sin((P.t || 0) * 2.4 + ph) * (mv ? 12 : 6),
-      legPh: P.wingPh || 0, legAmp: P.wingAmp || 8 };
+      legPh: P.wingPh || 0, legAmp: P.wingAmp || 8, air: (o.air || 0) / k, sq: o.sq || 0 /* v602: a worn wrap follows the jump and the squash */ };
     if (HG) { const fa = PET_HANG.foot(HG, 1), fb = PET_HANG.foot(HG, -1); GP.yaw = 0; GP.footL = [GP.footL[0] + fa[0], GP.footL[1] + fa[1]]; GP.footR = [GP.footR[0] + fb[0], GP.footR[1] + fb[1]]; GP.hangTop = -(HG.gy + HG.pr + 10);   /* v492 PH */
       if (HG.armed) { GP.armL = lerp(GP.armL, HG.gl.deg, HG.w); GP.armR = lerp(GP.armR, HG.gl.deg, HG.w); GP.armStr = { hv: HG.G.hv, cut: HG.G.cut, ext: HG.gl.ext * HG.w }; } }
     if (PetGL.draw(c, S.form, k, GP, { lite: true, lights: !!o.glLights, aurora: o.aurora || 0, mirror: !!o.flip, live: true /* v478e: drawn every frame */, arm: o.arm /* v591 AR */, hg: o.hg /* v593 HG */ })) { if (HG && !HG.armed) PET_HANG.paws(c, HG, k, S.form, true); return; }   /* v492 PH (the paws on the bar) */
@@ -266,9 +275,11 @@ function drawRigYaw(c, RG, Y3, k, ppu, P, o, yaw, U) {
     g.globalCompositeOperation = 'destination-in'; g.drawImage(rb ? rb.cv : Y3.base.img, vx, vy, vw, vh); g.globalCompositeOperation = 'source-over';
     c.drawImage(cv, 0, 0, W, Hh, vx * k, vy * k, vw * k, vh * k);
   }
-  if (cw > 0.3 && U.S) armRig2D(c, U.S, RG, k, P, yaw, o);   // v591 AR (facing away, its front pieces are not drawn: the kit has no back band)
+  const W2 = U.S && arm30Worn2D(U.S, o);
+  if (cw > 0.3 && U.S && !W2) armRig2D(c, U.S, RG, k, P, yaw, o);   // v591 AR (facing away, its front pieces are not drawn: the kit has no back band)
   if (U.S) hgRig2D(c, U.S, RG, k, P, yaw, o, sw * bw * 0.66);   // v593 HG (on the head whichever way it faces; slid round with the face)
   for (const it of items) if (it[0] >= 0) it[1]();
+  if (cw > 0.3 && W2) armRig2D(c, U.S, RG, k, P, yaw, o);   // v602: a wraparound outfit after the near feet and arms, its hem over the feet's tops (as on the GPU and facing front)
 }
 /* the pet in parts drawn once into a picture of its own, for a frame where copies of it walk the floor too (Mirror
    Twins, Shadow Army, Mirror Image): the pet and every copy are then laid down from that one picture, so each copy steps,
@@ -383,9 +394,9 @@ function drawPetFull(c, X, Ybase, h, o) {
   const moving = !!o.moving, walk = o.walk || 0, bob = moving ? Math.abs(Math.sin(walk)) * T * 0.06 : 0, Y = Ybase - z - bob - fl;
   if (o.pre) o.pre(c, { X, Y, z, fl, bob });
   if (o.body === false) return;
-  let sx = o.sx || 1, sy = o.sy || 1;
+  let sx = o.sx || 1, sy = o.sy || 1, sq = 0;   // (v602 sq: the squash this frame, for a worn wrap's sides)
   // stepping squashes it a little with each footfall; standing, it breathes
-  if (o.breathe !== false && !(o.pose && o.pose.hang > 0.01) /* v492 PH: (hanging from a grip: held still, so the paws stay on it) */) { if (moving) { const s2 = Math.sin(walk * 2) * 0.06; sx *= 1 + s2; sy *= 1 - s2; } else { const br = Math.sin(t * 2.4) * 0.025; sx *= 1 + br; sy *= 1 - br; } }
+  if (o.breathe !== false && !(o.pose && o.pose.hang > 0.01) /* v492 PH: (hanging from a grip: held still, so the paws stay on it) */) { if (moving) { const s2 = Math.sin(walk * 2) * 0.06; sx *= 1 + s2; sy *= 1 - s2; sq = -s2; } else { const br = Math.sin(t * 2.4) * 0.025; sx *= 1 + br; sy *= 1 - br; sq = -br; } }
   // a six-star's lights circle it: drawn behind the pet on the far side of their rings, after it on the near side (one
   // small picture for each, laid down unturned)
   const NLt = o.lights !== false && PF.x && PF.x.gold && PF.x.leg && PF.x.lights ? (PF.x.lights >= 4 ? 4 : 2) : 0, LGeo = NLt ? legLightGeo(PF) : null, kU = NLt ? h / ((PF.legs.len || 0) + 9 + PF.body.h) : 0;
@@ -397,7 +408,7 @@ function drawPetFull(c, X, Ybase, h, o) {
   lights(false);
   const pose = o.pose || { walk, moving, t, cast: o.cast || 0, ult: !!o.ult, wingPh: o.wingPh || 0, wingAmp: o.wingAmp != null ? o.wingAmp : moving ? 14 : fl ? 11 : 8, wingSmooth: !!o.wingSmooth };
   if (pose.hang > 0.001) { pose.hangSy = Math.abs(sy) || 1; pose.hangSx = Math.abs(sx) || 1; }   // v492 PH (PET_HANG: the grip in the pet's own units)
-  drawPetSprite(c, X, Y, h, { sprites: S, flip: !!o.flip, face: o.face || 'normal', sx, sy, rot: o.rot || 0, rig: o.rig !== false, pose, snap: o.snap, alpha: o.alpha, glLights: glL, aurora: o.aurora || 0, arm: o.arm /* v591 AR */, hg: o.hg /* v593 HG */ });
+  drawPetSprite(c, X, Y, h, { sprites: S, flip: !!o.flip, face: o.face || 'normal', sx, sy, rot: o.rot || 0, rig: o.rig !== false, pose, snap: o.snap, alpha: o.alpha, glLights: glL, aurora: o.aurora || 0, arm: o.arm /* v591 AR */, hg: o.hg /* v593 HG */, air: z /* v602 (a jump's height, px) */, sq });
   lights(true);
 }
 

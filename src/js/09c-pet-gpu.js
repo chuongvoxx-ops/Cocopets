@@ -87,7 +87,7 @@ const PetPics = (() => {
         PEND.delete(pick.S.key);
         if (bmp && bmp !== GONE) { fails = 0; keep(pick.S.key, bmp); for (const s of pick.svgs) if (s.isConnected) show(s, pick.S, bmp); } else if (!bmp) fails++;   // (GONE: its pictures left the page: not a failure)
         // (a pet that is not the room's: its GPU layers let go once nothing else waits for it)
-        const S = pick.S; if (S.frame === '' && S.fk !== curKey() && ![...PEND.values()].some(J => J.S.fk === S.fk)) { try { PetGL.drop(S.f, '', S.lite); } catch (e) {} }
+        const S = pick.S; if (S.frame === '' && S.fk !== curKey() && ![...PEND.values()].some(J => J.S.fk === S.fk)) { try { PetGL.drop(S.f, '', S.lite); if (typeof arm30Strip === 'function') { const f2 = arm30Strip(S.f); if (f2 !== S.f) PetGL.drop(f2, '', S.lite); } /* v602 (and its copy drawn under a wrap) */ } catch (e) {} }
         await new Promise(r => requestAnimationFrame(() => r()));
       }
     } finally { busy = false; }

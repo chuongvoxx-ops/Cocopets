@@ -457,8 +457,11 @@ void main() { vec4 c = texture2D(uT, vUV); float md = uMode;
      cues only: Aegis's silver catches the light while the pet shows its hurt face (a registered hit); Astraea's crystal
      guards a highlight that moves across them as the pet turns (not with Fewer effects) */
   const VSR = `attribute vec2 aP;
-uniform vec4 uQ, uView, uP, uP2; uniform vec2 uR; varying vec2 vUV;
-void main() { vUV = aP; vec2 d = (aP - 0.5) * uQ.zw; vec2 p = uQ.xy + vec2(uR.x * d.x - uR.y * d.y, uR.y * d.x + uR.x * d.y);
+uniform vec4 uQ, uView, uP, uP2, uB, uB2; uniform vec2 uR; varying vec2 vUV;
+void main() { vUV = aP; vec2 d = (aP - 0.5) * uQ.zw;
+  float wy = smoothstep(0.3, 1.0, aP.y), sd = aP.x * 2.0 - 1.0, tp = 1.0 - aP.y, gL = (aP.x - uB.z) / uB2.w, gR = (aP.x - uB.w) / uB2.w;
+  d.x += uB2.x * sin(3.14159265 * aP.x) + uB2.y * wy + uB2.z * sd * abs(sd) * tp * tp; d.y -= (uB.x * exp(-gL * gL) + uB.y * exp(-gR * gR)) * wy;
+  vec2 p = uQ.xy + vec2(uR.x * d.x - uR.y * d.y, uR.y * d.x + uR.x * d.y);
   float h = clamp(-p.y / 100.0, 0.0, 1.4); p.x += uP2.x * sin(p.y * 0.055 + uP2.y) * h * h; p = vec2(p.x * uP.x, p.y * uP.y); float cr = cos(uP.z), sr = sin(uP.z); p = vec2(cr * p.x - sr * p.y, sr * p.x + cr * p.y); p.y -= uP.w;
   gl_Position = vec4((p.x - uView.x) * uView.z, -(p.y - uView.y) * uView.w, 0.0, 1.0); }`;
   const FSR = `precision mediump float;
@@ -483,10 +486,12 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     try { const sh = (ty, src) => { const o2 = gl.createShader(ty); gl.shaderSource(o2, src); gl.compileShader(o2); if (!gl.getShaderParameter(o2, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o2)); return o2; };
       const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VSR)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FSR)); gl.linkProgram(pr);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
-      const u = {}; for (const k of ['uQ', 'uView', 'uP', 'uP2', 'uR', 'uT', 'uUV', 'uHi', 'uGlow']) u[k] = gl.getUniformLocation(pr, k);
+      const u = {}; for (const k of ['uQ', 'uView', 'uP', 'uP2', 'uR', 'uT', 'uUV', 'uHi', 'uGlow', 'uB', 'uB2']) u[k] = gl.getUniformLocation(pr, k);
       gl.useProgram(pr); gl.uniform1i(u.uT, 0); PRA = pr; UR = u; aPR = gl.getAttribLocation(pr, 'aP'); armPg = gen; return true;
     } catch (e) { armFail = true; PRA = null; return false; }
   }
+  // v602: (the armour program's warp (a wrap's chest only, arm30Lay) off)
+  function armFlat() { gl.uniform4f(UR.uB, 0, 0, 0.3, 0.7); gl.uniform4f(UR.uB2, 0, 0, 0, 0.2); }
   // (laid after the body and face, before the feet; the caller's program is put back after)
   function armLay(D, A, P, yaw, t, fx, fy, fw, fh, nar) {
     const T = armTex(); if (!T || !armProg()) return false;
@@ -496,6 +501,7 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     gl.uniform4f(UR.uView, fx + fw / 2, fy + fh / 2, 2 / fw, 2 / fh); gl.uniform4f(UR.uP, (P.sx || 1) * nar, P.sy || 1, P.lean || 0, P.hop || 0); gl.uniform4f(UR.uP2, P.wob || 0, P.wobPh || 0, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, G2.vb); gl.enableVertexAttribArray(aPR); gl.vertexAttribPointer(aPR, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G2.ib);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T);
+    armFlat();   // v602 (no warp: a test piece)
     const hurt = D.id === 'armour_aegis' && P.face === 'hurt', facet = D.id === 'armour_astraea' && !(typeof st !== 'undefined' && st && st.lowFx), tu = ARP.turn;
     for (let i = 0; i < 3; i++) { const L = Q[i], f = L.src;
       gl.uniform4f(UR.uUV, f[0] / ARM_ATLAS_W, f[1] / ARM_ATLAS_H, f[2] / ARM_ATLAS_W, f[3] / ARM_ATLAS_H);
@@ -518,8 +524,9 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
      this frame or the last few: a team shows three families at most); the active team's are put on the GPU ahead
      (warmArm, from 03b2b arm30Preload) so a swap in a fight uploads nothing; each family's own texture size (armTexOf) */
   const ARMW_GPU = 6;
-  const A30T = {}, A30S = { draws: 0, tex: 0, live: 0, freed: 0, warm: 0 }, A30Q = { yaw: 0, aL: 0, aR: 0, nwL: 1, nwR: 1, oxL: 0, oyL: 0, oxR: 0, oyR: 0, hideL: false, hideR: false, hideC: false };
-  let A30P = null, A30B = null;
+  const A30T = {}, A30S = { draws: 0, tex: 0, live: 0, freed: 0, warm: 0, warp: 0 }, A30Q = { yaw: 0, aL: 0, aR: 0, nwL: 1, nwR: 1, oxL: 0, oyL: 0, oxR: 0, oyR: 0, hideL: false, hideR: false, hideC: false,
+    /* v602: the body's motion this frame (arm30Motion) */ t: 0, fL: 0, fR: 0, fxL: null, fxR: null, air: 0, sq: 0 };
+  let A30P = null, A30B = null, A30W = null;
   let A30U = 0;
   function arm30Tex(fam) {
     const im = ARM30_ATLAS.img(fam); if (!im) return null; const T0 = A30T[fam];
@@ -539,23 +546,29 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
   // (v601: a family's texture made ahead of its first drawing, if the GPU is up and its picture loaded; true if one was made now)
   function warmArm(fam) { if (!gl || failed || !ARM30_ATLAS.img(fam)) return false; const T0 = A30T[fam]; if (T0 && T0.t && T0.g === gen && T0.a === ARM30_ATLAS.of(fam).gen) return false;
     const t = arm30Tex(fam); if (t) A30S.warm++; return !!t; }
-  function arm30Lay(D, A, P, sw, fx, fy, fw, fh, nar) {
+  function arm30Lay(D, A, P, sw, fx, fy, fw, fh, nar, key) {
     const T = arm30Tex(D.fam); if (!T || !armProg()) return false;
-    if (!A30P) { A30P = arm30PoseRec(); A30B = arm30Buffer(); }
-    const Q = arm30Layout(D, arm30Pose(A, A30Q, A30P), A30B); if (!Q) return false;
+    if (!A30P) { A30P = arm30PoseRec(); A30B = arm30Buffer(); A30W = arm30WrapRec(); }
+    // v602: the wrap's motion from the body's this frame (its springs kept by the pet's form), into the pose; the chest warped on the fine grid
+    const wr = arm30Motion(key, D, A30Q, A, A30W);
+    const Q = arm30Layout(D, arm30PoseMove(arm30Pose(A, A30Q, A30P), wr), A30B); if (!Q) return false;
     gl.useProgram(PRA);
     gl.uniform4f(UR.uView, fx + fw / 2, fy + fh / 2, 2 / fw, 2 / fh); gl.uniform4f(UR.uP, (P.sx || 1) * nar, P.sy || 1, P.lean || 0, P.hop || 0); gl.uniform4f(UR.uP2, P.wob || 0, P.wobPh || 0, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, G2.vb); gl.enableVertexAttribArray(aPR); gl.vertexAttribPointer(aPR, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G2.ib);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T);
-    const tu = clamp((A30Q.yaw || 0) / 0.62, -1, 1), shine = (D.fam === 'plate' || D.code === 'D05') && !(typeof st !== 'undefined' && st && st.lowFx) && !(ARM_RM && ARM_RM.matches), S = armTexOf(D.fam);
+    const S = armTexOf(D.fam);
     // (the chest, then the far cap, then the near one: on a turn the cap on the side turned away is the far one)
     const order = sw > 0 ? [0, 2, 1] : [0, 1, 2];
-    for (let j = 0; j < 3; j++) { const L = Q[order[j]]; if (!L.visible) continue; const f = L.uv;
+    for (let j = 0; j < 3; j++) { const L = Q[order[j]]; if (!L.visible) continue; const f = L.uv, ch = L.part === 'chest';
+      // v602: (the chest on the fine grid, warped: the hem over each leg, the slide round on a turn, the trail and the flex; the caps flat)
+      const G = ch ? G1 : G2; gl.bindBuffer(gl.ARRAY_BUFFER, G.vb); gl.vertexAttribPointer(aPR, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.ib);
+      if (ch) { gl.uniform4f(UR.uB, wr.hl, wr.hr, wr.ul, wr.ur); gl.uniform4f(UR.uB2, wr.slide, wr.trail, wr.flex, wr.sp); A30S.warp++; } else armFlat();
       gl.uniform4f(UR.uUV, f[0] / S, f[1] / S, f[2] / S, f[3] / S);
       gl.uniform4f(UR.uQ, L.x, L.y, L.w, L.h); gl.uniform2f(UR.uR, Math.cos(L.r), Math.sin(L.r));
       gl.uniform1f(UR.uGlow, 0);
-      if (shine && Math.abs(tu) > 0.05) gl.uniform3f(UR.uHi, 0.65 + tu * 0.75, Math.min(0.5, Math.abs(tu) * 0.6), 0.16); else gl.uniform3f(UR.uHi, 0, 0, 0.1);
-      gl.drawElements(gl.TRIANGLES, G2.n, gl.UNSIGNED_SHORT, 0); A30S.draws++; }
+      // v602: (the light by its material: metal's band on a turn, crystal's edge glint; arm30Motion: none with Fewer effects or reduced motion)
+      if (wr.hiA > 0.01) gl.uniform3f(UR.uHi, wr.hiX, wr.hiA, wr.hiW); else gl.uniform3f(UR.uHi, 0, 0, 0.1);
+      gl.drawElements(gl.TRIANGLES, G.n, gl.UNSIGNED_SHORT, 0); A30S.draws++; }
     if (aPR !== aP) gl.disableVertexAttribArray(aPR);
     gl.useProgram(curP || PR); return true;
   }
@@ -586,6 +599,7 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     gl.uniform4f(UR.uView, fx + fw / 2, fy + fh / 2, 2 / fw, 2 / fh); gl.uniform4f(UR.uP, (P.sx || 1) * nar, P.sy || 1, P.lean || 0, P.hop || 0); gl.uniform4f(UR.uP2, P.wob || 0, P.wobPh || 0, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, G2.vb); gl.enableVertexAttribArray(aPR); gl.vertexAttribPointer(aPR, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G2.ib);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T);
+    armFlat();   // v602 (no warp: the headgear)
     const f = D.frame; gl.uniform4f(UR.uUV, f[0] / HG_ATLAS_W, f[1] / HG_ATLAS_H, f[2] / HG_ATLAS_W, f[3] / HG_ATLAS_H);
     gl.uniform4f(UR.uQ, Q.x, Q.y, Q.w, Q.h); gl.uniform2f(UR.uR, Math.cos(Q.r), Math.sin(Q.r));
     gl.uniform1f(UR.uGlow, P.face === 'hurt' ? 0.25 : 0);
@@ -701,10 +715,18 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     // whose texture has loaded (WR) replaces the pet's own gold breastplate (its layers then from arm30Strip's copy of its form,
     // the plain one until those are made) and, side by side, its gold guards
     const AD = window.__pglOnly ? null : o.arm !== undefined ? o.arm : typeof armOfForm === 'function' ? armOfForm(f) : null;
-    const WR = AD && AD.wrap && typeof armReady === 'function' && armReady(AD) ? AD : null, fS = WR ? arm30Strip(f) : f;
-    const E = (fS !== f && entry(fS, ppu, o.lite, o.frame)) || entry(f, ppu, o.lite, o.frame); if (!E) return false;
+    // v602 (the user: a strip of the pet's own gold plate showed above the wrap in motion): the plain form's layers (with its plate)
+    // are never drawn under a wrap. The stripped copy's layers are asked for as soon as a wrap is worn (while its picture
+    // loads too), and the wrap is drawn only once they are made; until then the pet is drawn as it is, its own plate and no
+    // wrap (a picture made once for a menu waits instead, o.bake)
+    const AW = AD && AD.wrap ? AD : null, fS = AW ? arm30Strip(f) : f, ES = fS !== f ? entry(fS, ppu, o.lite, o.frame) : null;
+    const WR = AW && typeof armReady === 'function' && armReady(AW) && (fS === f || ES) ? AW : null;
+    if (AW && !WR && o.bake) return false;
+    const E = WR && ES ? ES : entry(f, ppu, o.lite, o.frame); if (!E) return false;
     P = P || {}; const C = E.C, L = E.L, t = P.t || 0;
-    if (WR) { A30Q.yaw = clamp(P.yaw || 0, -0.62, 0.62); A30Q.aL = A30Q.aR = A30Q.oxL = A30Q.oyL = A30Q.oxR = A30Q.oyR = 0; A30Q.nwL = A30Q.nwR = 1; A30Q.hideL = ARM30_HIDE.left; A30Q.hideR = ARM30_HIDE.right; A30Q.hideC = ARM30_HIDE.chest; }
+    if (WR) { A30Q.yaw = clamp(P.yaw || 0, -0.62, 0.62); A30Q.aL = A30Q.aR = A30Q.oxL = A30Q.oyL = A30Q.oxR = A30Q.oyR = 0; A30Q.nwL = A30Q.nwR = 1; A30Q.hideL = ARM30_HIDE.left; A30Q.hideR = ARM30_HIDE.right; A30Q.hideC = ARM30_HIDE.chest;
+      // v602: (the body's own motion the wrap follows: the clock, each foot's lift and place, a jump's height, the walk's squash)
+      A30Q.t = t; A30Q.air = Math.max(0, P.air || 0); A30Q.sq = P.sq || 0; A30Q.fL = Math.max(0, -((P.footL || [0, 0])[1] || 0)); A30Q.fR = Math.max(0, -((P.footR || [0, 0])[1] || 0)); A30Q.fxL = A30Q.fxR = null; }
     const yaw = clamp(P.yaw || 0, -0.62, 0.62), cw = Math.cos(yaw), sw = Math.sin(yaw), bw = C.bw || 30, nar = 0.88 + 0.12 * Math.abs(cw);
     // the frame: the picture's box with room round it for a raised arm, a beating wing, a hop
     const fb = E.fb, hop = Math.max(0, P.hop || 0), fx = fb[0], fw = fb[2]; let fy = fb[1] - hop, fh = fb[3] + hop;
@@ -855,11 +877,12 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     if (L.foot && C.footPv) { const lx = -C.footPv[0], zF = 0.32 * bw, fs = [[1, P.footL || [0, 0]], [-1, P.footR || [0, 0]]]; if (sw > 0) fs.reverse();
       fs.forEach(([sd, ft]) => { const x = -sd * lx, xs = x * cw + zF * sw, fA = place(0, 0, 1, 0, xs - x + ft[0], ft[1]);
         // v477f PP: (the hq one's tentacle feet sway gently)
+        if (WR) { if (sd > 0) A30Q.fxL = xs + ft[0]; else A30Q.fxR = xs + ft[0]; }   // v602 (where each foot is: the hem lifts over it)
         lay(sd < 0 ? L.footR : L.foot, C.tentFeet ? { A: fA, fine: true, bend: [x, -9, (Math.sin(t * 2.1 + sd * 1.3) * 0.16 + ft[1] * 0.02) * sd, 16] } : { A: fA });
         // v477b PP: (the hq one: its sole and beans showing as it lifts)
         const so = HQ && (sd < 0 ? L.footSoleR : L.footSole), up = clamp(-ft[1] / 4.5, 0, 1); if (so && up > 0.02) lay(so, { A: fA, alpha: up * 0.95 }); }); }
     // v597: the wraparound outfit after the feet, so its hem laps over their tops (the user: it covers a little of the feet)
-    if (WR) arm30Lay(WR, arm30Anchor(f, C.sc), P, sw, fx, fy, fw, fh, nar);
+    if (WR) arm30Lay(WR, arm30Anchor(f, C.sc), P, sw, fx, fy, fw, fh, nar, f);
     // v477b PP: the hq one's gems twinkling (they slide round with the face)
     if (HQ && C.hqGems) C.hqGems.forEach(([gx, gy, gs], i) => { const wr2 = bw * 1.08, xx = wr2 * Math.sin(Math.asin(clamp(gx / wr2, -0.99, 0.99)) + yaw * 0.62), tw = Math.pow(0.5 + 0.5 * Math.sin(t * 2.3 + i * 2.1), 3), r = 9 * gs * (0.8 + 0.3 * tw);
       lay({ t: base.t, box: [xx + 2.2 * gs - r, gy - 3 * gs - r + (P.look ? P.look[1] * 3 : 0), r * 2, r * 2] }, { hq: HQT, alpha: 0.25 + 0.75 * tw }); });
