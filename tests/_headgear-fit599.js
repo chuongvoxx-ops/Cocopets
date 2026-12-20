@@ -71,7 +71,10 @@ const CELLS = require('./_headgear-fit599-cells.json');
     const by = Object.fromEntries(cat.map(D => [D.id, D]));
     check(kit.length === 14 && kit.every(u => IDS14.includes(u.code)), 'the kit updates exactly the 14 designs', kit.map(u => u.code));
     const bad = [];
-    for (const u of kit) { const D = by[u.code], f = D.fit;
+    // (v601: the Rook Crown C01 and the Blue Quill Hat W04 were redrawn from the user's fitting room, from their own pictures:
+    // they no longer come from this kit's sheet, so its values are checked for the other 12 here and theirs in _headgear-fit601.js)
+    const V601 = JSON.parse(fs.readFileSync(path.join(L.ROOT, 'tools', 'headgear-fit', 'v601-extra.json'), 'utf8')).updates.map(u => u.code);
+    for (const u of kit) { if (V601.includes(u.code)) continue; const D = by[u.code], f = D.fit;
       if (!f || f.kit !== u.id) { bad.push([u.code, 'no fit / wrong id']); continue; }
       if (D.name !== u.name) bad.push([u.code, 'name', D.name, u.name]);
       if (JSON.stringify(f.rect) !== JSON.stringify(u.rect) || JSON.stringify(f.anchor) !== JSON.stringify(u.anchor) || D.wih !== u.widthInHeads) bad.push([u.code, 'kit values']);
@@ -90,7 +93,7 @@ const CELLS = require('./_headgear-fit599-cells.json');
     check(!cellBad.length, 'the 18 unchanged designs\' atlas cells (PNG) are pixel for pixel v598\'s', cellBad);
     check(!cellNew.length, 'the 14 updated designs\' cells all changed', cellNew);
     const ver = await page.evaluate(() => self.HEADGEAR.ATLAS_V);
-    check(ver === 599, 'the atlas\'s cache key is ?v=599', ver);
+    check(ver >= 599, 'the atlas\'s cache key is ?v=599 or later (v601: the two redrawn designs)', ver);
     // ---- the geometry ----
     const G = await page.evaluate((IDS14) => { const P = window.__pp, st = P.st, H = self.HEADGEAR, forms = [st, ...st.others].map(p => ({ n: p.name, f: P.formOf(p) }));
       for (let sd = 1; sd <= 400; sd++) { const R = P.mulberry32(sd * 7919 + 13), g = (sd % 2 ? P.summonGenome(6, R) : P.makeGenome(R)), line = P.evolveLine(g.form, 7, R); for (const k of [2, 4, 6]) if (line[k]) forms.push({ n: 'seed' + sd + '/' + k, f: line[k] }); }

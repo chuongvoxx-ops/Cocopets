@@ -1,0 +1,10 @@
+{
+  "note": "v601: two headgears as the user's fitting room (Cocopets Armour II kit, its 32-headgear catalogue) defines them, from single pictures that are not on a sheet. rect, anchor and widthInHeads are the fitting room's (the design's rectangle on its own sheet, the contact point as fractions of that rectangle, the drawn width in head widths); file is the picture in the fit kit's reference folder.",
+  "origin": "top-left",
+  "updates": [
+    { "code": "C01", "id": "hg_rook", "name": "Rook Crown", "file": "extra-crown-red-shield-1494x1052.png", "rect": [4, 114, 437, 284], "anchor": [0.5, 0.741], "widthInHeads": 0.76,
+      "description": "Three flared gold points frame a shield-shaped ruby above a red enamel band with twin studs." },
+    { "code": "W04", "id": "hg_blue_quill", "name": "Blue Quill Hat", "file": "blue-quill-large-1448x1086.png", "rect": [1341, 43, 426, 362], "anchor": [0.5, 0.853], "widthInHeads": 1.11,
+      "description": "An ivory quill rises from a sapphire brooch above a smooth cobalt brim with continuous silver piping." }
+  ]
+}

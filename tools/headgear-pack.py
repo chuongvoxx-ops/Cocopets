@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Measure and pack the Headgears kit's 32 designs into the game's atlas (assets/headgear/).
 
-usage: python3 -I tools/headgear-pack.py ART_DIR [OUT_DIR] [--fit FIT_DIR]
+usage: python3 -I tools/headgear-pack.py ART_DIR [OUT_DIR] [--fit FIT_DIR] [--extra PICS_DIR]
   ART_DIR: the kit's art/ folder (tiaras.png, crowns.png, witch-hats.png, viking-helms.png: 1774 x 887 RGBA, eight
            designs each, the top row left to right, then the bottom row, in the brief's table order)
   OUT_DIR: defaults to assets/headgear beside this tool
@@ -26,6 +26,17 @@ code: C01..C08, W01 W02 W03 W04 W06 W08) are cut from the new sheets instead, at
     bin of 5 % round each, as a fraction of the trimmed height; -1 where there is none), for the eye clearance.
 The other 18 (tiaras, Morgana's Hat W05, Belladonna's Hat W07, Viking helms) are measured from ART_DIR exactly as before,
 so their cells and rows do not change.
+(v601) --extra PICS_DIR: designs drawn anew as single pictures, not on a sheet (tools/headgear-fit/v601-extra.json: the
+Rook Crown C01 and the Blue Quill Hat W04 as the user's fitting room defines them; PICS_DIR holds the pictures, the fit
+kit's reference folder). Each replaces that design's cell (any --fit cut of it too); every other cell is made exactly as
+without the option. From the picture:
+  - the design's own pixels as above (alpha > 8, the big shape and anything within 28 px of it at the sheet's scale);
+  - the fitting room's rectangle stands for the design's bounds on its sheet: its width is the design's full width (so
+    widthInHeads is the drawn width, as on a sheet), its height the rectangle's at that scale, centred on the design (as a
+    sheet rectangle relates to its art: the art filling it, a little clear space round it); the kit's anchor is the same
+    point of that rectangle (the band's / brim's lower edge, as on the sheet), carried into the picture;
+  - src: the design's full width, its height trimmed to its own pixels padded by 6 sheet pixels; the anchor moved with
+    the trim (the same point of the picture); lo measured as above; the cell downscaled into its 232 px box.
 Saves headgear-atlas.webp (alpha, quality 90) and a PNG fallback, and prints the catalogue rows as JSON for
 03b3-headgear.js.
 """
@@ -38,6 +49,9 @@ args = sys.argv[1:]
 fit = None
 if '--fit' in args:
     i = args.index('--fit'); fit = args[i + 1]; del args[i:i + 2]
+extra = None
+if '--extra' in args:
+    i = args.index('--extra'); extra = args[i + 1]; del args[i:i + 2]
 art = args[0]
 out = args[1] if len(args) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'headgear')
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -47,6 +61,11 @@ if fit:
         J = json.load(open(os.path.join(HERE, 'headgear-fit', fn + '-update.json'), encoding='utf-8'))
         assert J['origin'] == 'top-left' and J['sheet']['width'] == 1774 and J['sheet']['height'] == 887, fn
         for u in J['updates']: UPD[u['code']] = (u, fn)
+XTRA = {}   # (v601) code -> the single picture's row
+if extra:
+    J = json.load(open(os.path.join(HERE, 'headgear-fit', 'v601-extra.json'), encoding='utf-8'))
+    assert J['origin'] == 'top-left'
+    for u in J['updates']: XTRA[u['code']] = u
 os.makedirs(out, exist_ok=True)
 FAM = [('T', 'tiaras'), ('C', 'crowns'), ('W', 'witch-hats'), ('V', 'viking-helms')]
 W, H, CELL, FIT = 2048, 1024, 256, 232
@@ -96,6 +115,27 @@ for fi, (code, fn) in enumerate(FAM):
         NEW = (np.array(im2), A2) + shapes(A2, fn)
     for di, i in enumerate(big):
         did = '%s%02d' % (code, di + 1)
+        if did in XTRA:
+            # (v601) a single picture, not on a sheet: see the usage above
+            u = XTRA[did]; pic = Image.open(os.path.join(extra, u['file'])).convert('RGBA'); P = np.array(pic); AP = P[:, :, 3]
+            lab, n = ndimage.label(AP > 8); sizes = ndimage.sum(np.ones_like(AP), lab, range(1, n + 1)); main = lab == (int(np.argmax(sizes)) + 1)
+            ys0, xs0 = np.nonzero(main); q = (xs0.max() + 1 - xs0.min()) / u['rect'][2]   # (picture pixels per sheet pixel, about)
+            dist = ndimage.distance_transform_edt(~main); m = (AP > 8) & (dist <= 28 * q)
+            ys, xs = np.nonzero(m); x0, x1 = int(xs.min()), int(xs.max()) + 1; q = (x1 - x0) / u['rect'][2]
+            rh = u['rect'][3] * q; rtop = (ys.min() + ys.max() + 1) / 2 - rh / 2; Y = rtop + u['anchor'][1] * rh   # (the kit's anchor, in the picture)
+            pad = int(round(6 * q)); y0, y1 = max(0, int(ys.min()) - pad), min(AP.shape[0], int(ys.max()) + 1 + pad)
+            w, h = x1 - x0, y1 - y0
+            sub = np.where(m[y0:y1, x0:x1], AP[y0:y1, x0:x1], 0)
+            ax = (x0 + u['anchor'][0] * w - x0) / w; ay = (Y - y0) / h
+            lo = []
+            for k in range(21):
+                c0, c1 = int(round(max(0, (k / 20 - 0.025) * w))), int(round(min(w, (k / 20 + 0.025) * w)))
+                col = np.nonzero(sub[:, c0:max(c1, c0 + 1)].max(axis=1) > 128)[0]
+                lo.append(round(float(col.max() + 1) / h, 3) if len(col) else -1)
+            frame = put(sheet, P[y0:y1, x0:x1, :3], sub, fi, di)
+            rows[did] = {'sheet': u['file'], 'src': [x0, y0, w, h], 'anchor': [round(ax, 3), round(ay, 4)], 'frame': frame, 'wih': u['widthInHeads'], 'lo': lo,
+                         'kit': {'id': u['id'], 'rect': u['rect'], 'anchor': u['anchor']}, 'desc': u['description'], 'q': round(q, 4)}
+            continue
         if NEW is not None and did in UPD:
             # (v599) the fit update: cut from the new sheet at the kit's rectangle (its full width), trimmed in height
             u = UPD[did][0]; px2, A2, owner2, own2, big2 = NEW
@@ -133,6 +173,7 @@ for fi, (code, fn) in enumerate(FAM):
         frame = put(sheet, np.array(im)[y0:y1, x0:x1, :3], sub, fi, di)
         rows[did] = {'sheet': fn + '.png', 'src': [int(x0), int(y0), int(w), int(h)], 'anchor': [round(cx / w, 3), round(ay / h, 3)], 'frame': frame}
 assert not fit or all(c in rows and 'kit' in rows[c] for c in UPD), 'every kit update packed'
+assert all(c in rows and rows[c]['sheet'] == XTRA[c]['file'] for c in XTRA), 'every single picture packed'
 # fully transparent pixels black-transparent (no stray colour to bleed in when filtered)
 arr = np.array(sheet); arr[arr[:, :, 3] == 0] = 0; sheet = Image.fromarray(arr, 'RGBA')
 sheet.save(os.path.join(out, 'headgear-atlas.webp'), 'WEBP', quality=90, method=6, alpha_quality=100)
