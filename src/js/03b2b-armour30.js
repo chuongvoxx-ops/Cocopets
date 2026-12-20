@@ -213,17 +213,20 @@ function arm30Strip(f) {
   ARM30_STRIP.set(f, f2); return f2;
 }
 
-/* ---- the outfit as an icon (the inventory, the team row): the wrap across the bottom of the panel and the two caps above
-   and outside it, at the top corners; drawn once per design, from its family's picture ---- */
-const ARM30_ICONS = new Map();
+/* ---- the outfit's picture in the menus (the bag's tiles, the detail card, the team row's slot, reward cards, the gallery) ----
+   v600 (the user: the concept art as each outfit's picture): its row of the family's concept sheet as drawn there, the left
+   shoulder, the chest wrap and the right shoulder side by side at their own places and sizes on the sheet (the kit's source
+   rectangles), each from its frame on the shipped atlas; a wide strip (about 5 : 1). Drawn once per design, when its family's
+   picture has loaded; a rift seal's ring worn as an outfit shows that outfit's picture (03b2 armArtOf) */
+const ARM30_ICONS = new Map(), ARM30_ICON_W = 640;
 function arm30IconURL(id) {
   const D = ARM_BY_ID[id]; if (!arm30Is(D)) return ''; const im = ARM30_ATLAS.img(D.fam); if (!im) { ARM30_ATLAS.want(D.fam); return ''; }
   const hit = ARM30_ICONS.get(id); if (hit) return hit;
-  const W = 320, H = 192, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high';
-  const sc = ARM30_ATLAS.scale(D.fam), put = (uv, x, y, w, h) => c.drawImage(im, uv[0] * sc, uv[1] * sc, uv[2] * sc, uv[3] * sc, x - w / 2, y - h / 2, w, h);
-  const cs = D.src.chest, cw = 236, ch = cw * cs[3] / cs[2];
-  put(D.uv.chest, W / 2, H - 8 - ch / 2, cw, ch);
-  for (const [part, x] of [['left', 46], ['right', W - 46]]) { const s = D.src[part], e = 84 * (D.fit.shoulderScale || 1), q = e / Math.max(s[2], s[3]); put(D.uv[part], x, 8 + s[3] * q / 2, s[2] * q, s[3] * q); }
+  const P3 = ['left', 'chest', 'right'], S = D.src, x0 = Math.min(...P3.map(k => S[k][0])), y0 = Math.min(...P3.map(k => S[k][1])), x1 = Math.max(...P3.map(k => S[k][0] + S[k][2])), y1 = Math.max(...P3.map(k => S[k][1] + S[k][3]));
+  const pad = (x1 - x0) * 0.012, q = ARM30_ICON_W / (x1 - x0 + pad * 2), W = ARM30_ICON_W, H = Math.round((y1 - y0 + pad * 2) * q);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high';
+  const sc = ARM30_ATLAS.scale(D.fam);
+  for (const k of P3) { const f = D.uv[k], r = S[k]; c.drawImage(im, f[0] * sc, f[1] * sc, f[2] * sc, f[3] * sc, (r[0] - x0 + pad) * q, (r[1] - y0 + pad) * q, r[2] * q, r[3] * q); }
   let url = ''; try { url = cv.toDataURL('image/png'); } catch (e) { url = ''; } cv.width = cv.height = 0;
   if (url) ARM30_ICONS.set(id, url); return url;
 }

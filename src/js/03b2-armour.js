@@ -45,6 +45,9 @@ const ARM_BY_ID = Object.fromEntries(ARM_ITEMS.map(D => [D.id, D]));
 const ARM_ATLAS_W = 2048, ARM_ATLAS_H = 1024;
 const armOn = s => !!(s && s.armV >= 1);
 const armUid = () => 'm' + Math.random().toString(36).slice(2, 10);
+/* v600: how full the armour bag is: every piece but the developer's give-all copies (ga: one of each of the thirty designs, given
+   by Developer tools > Armour on top of the bag's size, so the whole set always fits) */
+const armBagN = list => (Array.isArray(list) ? list : []).reduce((n, a) => n + (a && a.ga ? 0 : 1), 0);
 /* the bonus of a piece: one accessory main roll at its rank (the rank's band in ACC_MAIN, at its roll q), rounded as
    rollAccessory rounds (r3). defence -> def (the Ring's main: damage taken); maxHp -> hp (the Necklace's main);
    magicDefence (no such stat in the game) -> half the defence roll and half the HP roll */
@@ -88,9 +91,10 @@ function armWearer(u) { if (typeof st === 'undefined' || !st) return null; retur
 function cleanArms(list) {
   const seen = new Set();
   // (v596 AW: a seal's ring keeps its accessory id ('a...'), its rolls, name seed, forged mark and special; never cut by the bag's size)
-  let n = 0;
-  return (Array.isArray(list) ? list : []).filter(a => a && typeof a === 'object' && typeof a.u === 'string' && (/^m[a-z0-9]{4,12}$/.test(a.u) || (/^a[a-z0-9]{4,12}$/.test(a.u) && armIsSp(a))) && ARM_BY_ID[a.d] && !seen.has(a.u) && seen.add(a.u) && (armIsSp(a) || n++ < ARM_BAG))
-    .map(a => { const o = { u: a.u, d: a.d, r: Math.round(numOr(a.r, ARM_SAMPLE_R, 0, ACC_R.length - 1)), q: r3(numOr(a.q, ARM_SAMPLE_Q, 0, 1)), f: Math.floor(numOr(a.f, 1, 1, 999)), ...(a.dev ? { dev: 1 } : {}), ...(a.nw ? { nw: 1 } : {}), ...(typeof a.src === 'string' && /^a[a-z0-9]{4,12}$/.test(a.src) ? { src: a.src } : {}) };   // (v596 AW: nw, new; src, the ring it was given for)
+  // (v600: the give-all copies (ga) are kept beside the bag's size, one a design at most)
+  let n = 0; const gaD = new Set();
+  return (Array.isArray(list) ? list : []).filter(a => a && typeof a === 'object' && typeof a.u === 'string' && (/^m[a-z0-9]{4,12}$/.test(a.u) || (/^a[a-z0-9]{4,12}$/.test(a.u) && armIsSp(a))) && ARM_BY_ID[a.d] && !seen.has(a.u) && seen.add(a.u) && (armIsSp(a) || (a.ga && ARM_BY_ID[a.d].wrap && !gaD.has(a.d) ? gaD.add(a.d) : n++ < ARM_BAG)))
+    .map(a => { const o = { u: a.u, d: a.d, r: Math.round(numOr(a.r, ARM_SAMPLE_R, 0, ACC_R.length - 1)), q: r3(numOr(a.q, ARM_SAMPLE_Q, 0, 1)), f: Math.floor(numOr(a.f, 1, 1, 999)), ...(a.dev ? { dev: 1 } : {}), ...(a.nw ? { nw: 1 } : {}), ...(a.ga && !armIsSp(a) && ARM_BY_ID[a.d].wrap ? { ga: 1 } : {}), ...(typeof a.src === 'string' && /^a[a-z0-9]{4,12}$/.test(a.src) ? { src: a.src } : {}) };   // (v596 AW: nw, new; src, the ring it was given for)
       if (armIsSp(a)) { const s = {}; ACC_KEYS.forEach(k => { const v = numOr(a.s[k], 0, 0, 5); if (v) s[k] = r3(v); }); o.sp = a.sp; o.s = s; o.nm = Math.floor(numOr(a.nm, 0, 0, 1e7)); if (a.fg) o.fg = 1; }
       return o; });
 }
@@ -126,7 +130,7 @@ function migrateArmour(o) {
   const byU = new Map((o.accs || []).filter(a => a && a.t === 'ring').map(a => [a.u, a])), used = new Set();
   pets.forEach(p => { if (!p || !p.acc || typeof p.acc !== 'object' || !p.acc.ring) return; const u = p.acc.ring, ring = byU.get(u); p.acc.ring = null; out.freed.push(u);
     if (was >= 2 || !ring || used.has(u)) return; used.add(u);
-    if (p.acc.armour || o.arms.length >= ARM_BAG || typeof ARM30_RANK === 'undefined') return;
+    if (p.acc.armour || armBagN(o.arms) >= ARM_BAG || typeof ARM30_RANK === 'undefined') return;
     const mu = 'm' + u.slice(1); if (o.arms.some(a => a.u === mu || a.src === u)) return;
     const rr = clamp(Math.round(+ring.r || 0), 0, ACC_R.length - 1), L = ARM30_RANK[rr].filter(id => ARM_BY_ID[id].role === 'defence'), d = L[arm30Hash(u) % L.length];
     const [lo, hi] = ACC_MAIN.def[rr], q = r3(clamp(((ring.s && +ring.s.def) || lo) - lo, 0, hi - lo) / Math.max(1e-6, hi - lo));
@@ -140,13 +144,27 @@ function armEnable() {
   if (!st) return null;
   const m = migrateArmour(st), freed = m.freed;
   let given = 0;
-  if (!st.armGiven) { ARM_ITEMS.forEach(D => { if (st.arms.length < ARM_BAG) { st.arms.push({ u: armUid(), d: D.id, r: ARM_SAMPLE_R, q: ARM_SAMPLE_Q, f: 1, dev: 1 }); given++; } }); st.armGiven = 1; }
+  if (!st.armGiven) { ARM_ITEMS.forEach(D => { if (armBagN(st.arms) < ARM_BAG) { st.arms.push({ u: armUid(), d: D.id, r: ARM_SAMPLE_R, q: ARM_SAMPLE_Q, f: 1, dev: 1 }); given++; } }); st.armGiven = 1; }
   armTouch(); return { freed, given };
 }
 /* the developer's rank switch: the same three samples (never new copies) set to an accessory rank */
 function armSetRank(r) {
   if (!st || !armOn(st)) return 0; const rr = clamp(Math.round(+r || 0), 0, ACC_R.length - 1); let n = 0;
   (st.arms || []).forEach(a => { if (a.dev) { a.r = rr; n++; } }); armTouch(); return n;
+}
+/* v600 (the user: all thirty in the bag, to try each on every pet): Developer tools > Armour > Add all 30 outfits. One real copy of each
+   wraparound design not already owned (a piece of that design in the bag; a seal's ring worn as one does not count) goes into the
+   armour bag: at the design's own starting rank, a normal roll in its band (as a drop rolls it), a new id, the player's best floor,
+   worn by no one, marked new. They ride on top of the bag's size (ga), so the whole set always fits however full the bag is; nothing
+   else is touched. Only ever run by that button. Returns { given: the designs added, had: the designs already owned } */
+function armGiveAll() {
+  if (!st || typeof ARM30_ITEMS === 'undefined') return null;
+  if (!Array.isArray(st.arms)) st.arms = [];
+  const own = new Set(st.arms.filter(a => a && !armIsSp(a)).map(a => a.d)), fl = Math.max(1, Math.floor(numOr(st.dun && st.dun.best, 1, 1, 999))), given = [];
+  ARM30_ITEMS.forEach(D => { if (own.has(D.id)) return; let u = armUid(); while (st.arms.some(a => a.u === u)) u = armUid();
+    st.arms.push({ u, d: D.id, r: D.r, q: r3(Math.random()), f: fl, nw: 1, ga: 1 }); given.push(D.id); });
+  if (given.length) armTouch();
+  return { given, had: ARM30_ITEMS.length - given.length };
 }
 /* wearing: one pet a piece; from another pet it moves (the other pet's slot empties); every view redraws */
 function armEquip(P, u) {
@@ -274,8 +292,8 @@ function armIconURL(id) {
   if (url) ARM_ICONS.set(id, url); return url;
 }
 function armIconHTML(id, cls) {
-  const u = armIconURL(id), D = ARM_BY_ID[id];
-  return u ? `<img class="arm-ico${cls ? ' ' + cls : ''}" src="${u}" alt="" aria-hidden="true">` : `<span class="arm-ico arm-ico-wait${cls ? ' ' + cls : ''}" data-arm-ico="${id}" style="--ac:${D ? D.accent : '#9AB'}" aria-hidden="true"></span>`;
+  const u = armIconURL(id), D = ARM_BY_ID[id], cc = D && D.wrap ? ' cc' : '';   // (v600: cc, a wraparound outfit's concept strip: wide)
+  return u ? `<img class="arm-ico${cc}${cls ? ' ' + cls : ''}" src="${u}" alt="" aria-hidden="true">` : `<span class="arm-ico arm-ico-wait${cc}${cls ? ' ' + cls : ''}" data-arm-ico="${id}" style="--ac:${D ? D.accent : '#9AB'}" aria-hidden="true"></span>`;
 }
 /* icons that were waiting for the atlas, filled in once it is ready */
 function armFillIcons(root) { (root || document).querySelectorAll('[data-arm-ico]').forEach(el => { const u = armIconURL(el.dataset.armIco); if (!u) return; const im = document.createElement('img'); im.className = el.className.replace('arm-ico-wait', '').trim(); im.src = u; im.alt = ''; im.setAttribute('aria-hidden', 'true'); el.replaceWith(im); }); }

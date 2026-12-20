@@ -155,7 +155,7 @@ function accBank(list) {
     // v596 AW: an armour piece into the armour bag (st.arms, ARM_BAG); past its size salvaged as any piece of its rank
     // (v596 AW: a rift seal's special ring is granted as its Armour piece, kept whole: wearable in the Armour slot)
     if (a.t === 'ring' && armDropsOn() && typeof armIsSp === 'function' && armIsSp(a)) { if (!st.arms.some(x => x.u === a.u)) { st.arms.push(armFromSpecialRing(a)); if (typeof armTouch === 'function') armTouch(); } kept.push(a); return; }
-    if (a.t === 'armour') { if (ARM_BY_ID[a.d] && st.arms.length < ARM_BAG && !st.arms.some(x => x.u === a.u)) { st.arms.push({ u: a.u, d: a.d, r: a.r, q: a.q, f: a.f || 1, nw: 1, ...(a.fg ? { fg: 1 } : {}) }); kept.push(a); if (typeof armTouch === 'function') armTouch(); } else { scrapped.push(a); coins += ACC_R[a.r].scrap; scrap += accScrapOf(a); } return; }
+    if (a.t === 'armour') { if (ARM_BY_ID[a.d] && armBagN(st.arms) < ARM_BAG && !st.arms.some(x => x.u === a.u)) { st.arms.push({ u: a.u, d: a.d, r: a.r, q: a.q, f: a.f || 1, nw: 1, ...(a.fg ? { fg: 1 } : {}) }); kept.push(a); if (typeof armTouch === 'function') armTouch(); } else { scrapped.push(a); coins += ACC_R[a.r].scrap; scrap += accScrapOf(a); } return; }
     if (st.accs.length < ACC_BAG) { st.accs.push(a); kept.push(a); } else { scrapped.push(a); coins += ACC_R[a.r].scrap; scrap += accScrapOf(a); } });
   if (coins) st.coins += coins;
   if (scrap) st.scrap = (st.scrap || 0) + scrap;
@@ -165,6 +165,8 @@ function accBank(list) {
 function accSVG(a, o) {
   // every drawing gets its own gradient ids: a shared id would resolve to the first copy in the page, and if that one
   // sits in a hidden sheet the metal would not paint at all
+  // v600: a seal's ring, an Armour piece now (03b2): the concept art of the outfit it is worn as (a reward card, the bag)
+  if (a && a.t === 'ring' && a.u && armDropsOn() && typeof armIsSp === 'function' && armIsSp(a)) return armIconHTML(armSpecialDesign(a.r, a.u, a.s), ('accsvg ' + ((o && o.cls) || '')).trim());
   o = o || {}; const t = a.t, r = a.r, R = ACC_R[r], n = accSVG.n = (accSVG.n || 0) + 1, gid = `acm${n}`, hid = `ach${n}`, L = 'stroke="#2B2433" stroke-linejoin="round"';
   const defs = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="${R.metal[0]}"/><stop offset="1" stop-color="${R.metal[1]}"/></linearGradient>${r >= 4 ? `<radialGradient id="${hid}"><stop offset="0" stop-color="${R.c}" stop-opacity=".55"/><stop offset="1" stop-color="${R.c}" stop-opacity="0"/></radialGradient>` : ''}</defs>`;
   const halo = r >= 4 ? `<circle cx="32" cy="32" r="31" fill="url(#${hid})"/>` : '';
