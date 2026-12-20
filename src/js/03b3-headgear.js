@@ -239,7 +239,8 @@ function hgPlace(D, A, out) {
   return out;
 }
 /* this frame's pose: the place, moved round the head with the turn (as the face slides: yaw), narrowing a little, nodding
-   with the look (slide0: the caller's own slide of the face, the 2D turned drawing's); a witch hat's soft tip sways a few degrees and settles (none with reduced motion); metal stays still */
+   with the look (slide0: the caller's own slide of the face, the 2D turned drawing's); a witch hat's soft tip sways a few degrees and settles (none with reduced motion); metal stays still (v605: the forty by
+   their kind, D.sway: 03b3b HG40_MO) */
 const HG_RM = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { return null; } })();
 function hgPose(D, A, yaw, t, look, out, slide0) {
   hgPlace(D, A, out); if (!out) return null;
@@ -247,8 +248,9 @@ function hgPose(D, A, yaw, t, look, out, slide0) {
   out.x = out.ax + (out.x - out.ax) * nar + slide; out.ax += slide; out.w *= nar;
   const ly = look ? look * 3 : 0; out.y += ly; out.ay += ly; out.top += ly; out.low += ly;
   const rm = HG_RM && HG_RM.matches;
-  // (v603: and the forty's soft hats: witch hats, the nightcap, the jester's cap)
-  if ((D.fam === 'W' || D.soft) && !rm) { const r = 0.035 * Math.sin((t || 0) * 1.7) - y * 0.08; out.r = r;
+  // (v603: and the forty's soft hats; v605: every soft one of the forty, by its kind: D.sway, 1 for the tall ones (the witch hats'
+  // own amount, unchanged), 0.6 for the lower cloth ones; 03b3b HG40_MO. The 32 exactly as before: the witch hats 1, the others none)
+  if ((D.fam === 'W' || D.soft) && !rm) { const r = (D.kit40 ? D.sway : 1) * (0.035 * Math.sin((t || 0) * 1.7) - y * 0.08); out.r = r;
     // (turned about the brim's contact point, not the picture's centre)
     const dx = out.x - out.ax, dy = out.y - out.ay, c = Math.cos(r), s = Math.sin(r); out.x = out.ax + c * dx - s * dy; out.y = out.ay + s * dx + c * dy; }
   return out;

@@ -81,8 +81,24 @@ const HG40_ROWS = [
   ["HA04", "hg_jackal_headdress", "Jackal Headdress", "sun", 4, "Ear headdress", "Two tall obsidian ears rise from a striped gold band. A winged turquoise stone rests between them.", [17, 369, 425, 394], [0.5, 0.817], 0.9, [[0.24, 0.9468], [0.245, 0.9468], [0.265, 0.9518], [0.29, 0.9569], [0.31, 0.962], [0.325, 0.9645], [0.36, 0.9721], [0.41, 0.9899]], "armour_anubis", [45, 268, 250, 232], [0.982, 0.985, 0.972, 0.962, 0.949, 0.942, 0.934, 0.929, 0.924, 0.921, 0.921, 0.921, 0.924, 0.929, 0.934, 0.942, 0.952, 0.962, 0.975, 0.985, 0.985]],
   ["HA05", "hg_phoenix_diadem", "Phoenix Diadem", "sun", 5, "Firebird diadem", "A golden firebird spreads its flame-red wings around a sunstone on a scarlet band.", [460, 366, 451, 401], [0.5, 0.8095], 0.95, [[0.24, 0.9377], [0.245, 0.9377], [0.265, 0.9427], [0.29, 0.9502], [0.31, 0.9577], [0.325, 0.9601], [0.36, 0.9776], [0.41, 0.9901]], "armour_solar_phoenix", [381, 268, 261, 232], [0.618, 0.983, 0.985, 0.968, 0.948, 0.935, 0.925, 0.918, 0.913, 0.91, 0.91, 0.91, 0.913, 0.918, 0.925, 0.938, 0.95, 0.968, 0.985, 0.978, 0.603]]
 ];
-const HG40_ITEMS = HG40_ROWS.map(([code, id, name, fam, r, style, desc, rect, anchor, wih, bands, pair, frame, lo]) => ({ id, code, fam, name, r, style, desc, sheet: 'head-' + fam + '.png', src: rect, anchor, frame, wih, fit: null,
-  kit40: true, tex: fam, bands, pair, lo, soft: /witch hat|nightcap|jester/i.test(style) }));
+/* (v605) how each of the forty moves on a moving pet, by its kind (the catalogue's style), in the originals' own terms (03b3 hgPose):
+   every piece rides the head through the whole-pet transform (walk bob, squash, lean, hop and landing, dodge, hit recoil and its
+   hurt tint), slides round it and narrows on a turn and nods with the look, and a Legendary or Mythic one catches the slow glint
+   (02h hgLay) exactly as the 32 do; on top of that, what the witch hats have: the soft sway about the brim's contact point (a few
+   degrees on the idle beat, leaning against a turn; none with reduced motion).
+     tall  (sway 1: the witch hats' own amount): witch hats, the nightcap (its pom-pom), the jester's points, the Kitsune's tails and
+           the feather pieces (fascinator, feather cap, feather diadem);
+     soft  (sway 0.6: cloth, straw and paper that sits lower): berets, caps, bonnets, the bow, the headband, the straw kasa, the
+           tricorn, the top hat, the pillbox and the folding fan;
+     rigid (sway 0, as the crowns, tiaras and Viking helms): crowns of metal, crystal or glass, tiaras, circlets, diadems, antler and
+           ear crowns, and helms */
+const HG40_MO = { tall: 1, soft: 0.6, rigid: 0 };
+const HG40_TALL = /^(witch hat|nightcap|jester cap|fox headdress|fascinator|feather cap|feather diadem)$/i;
+const HG40_SOFT = /^(beret|sailor cap|flight cap|peaked cap|bonnet|bow|headband|straw hat|tricorn|top hat|pillbox hat|fan headdress)$/i;
+const hgMo40 = style => HG40_TALL.test(style) ? 'tall' : HG40_SOFT.test(style) ? 'soft' : 'rigid';
+const HG40_ITEMS = HG40_ROWS.map(([code, id, name, fam, r, style, desc, rect, anchor, wih, bands, pair, frame, lo]) => { const mo = hgMo40(style);
+  return { id, code, fam, name, r, style, desc, sheet: 'head-' + fam + '.png', src: rect, anchor, frame, wih, fit: null,
+    kit40: true, tex: fam, bands, pair, lo, mo, sway: HG40_MO[mo], soft: HG40_MO[mo] > 0 }; });
 /* joining the registry: an id (or code, or one of the 32's kit ids) already there is kept as it is unless it is this very
    design (every catalogue field the same: a second load of the catalogue) */
 const hgSameKey = D => JSON.stringify([D.id, D.code, D.fam, D.name, D.r, D.style, D.desc, D.src, D.anchor, D.wih, D.bands, D.pair]);
@@ -219,4 +235,4 @@ function hgGiveAll() {
   return { given, had: L.length - given.length, total: L.length };
 }
 if (typeof self !== 'undefined' && self.HEADGEAR) Object.assign(self.HEADGEAR, { ALL: HG_ALL, ALL_IDS: HG_ALL_IDS, ALL_RANK: HG_RANK_ALL, ITEMS40: HG40_ITEMS, FAMS40: HG40_FAMS, FAM40_ORDER: HG40_FAM_ORDER, CLASH: HG_CLASH, join40: hgJoin40,
-  dropPick: hgDropPick, pairName: hgPairName, kind: hgKind, kitPlace: hgKitPlace, socket40: hgSocket40, place40: hgPlace40, ATLAS40: HG40_ATLAS, V40: HG40_V, famNeeded: hgFamNeeded, img: hgImg, want: hgWant, preload: hg40Preload, giveAll: hgGiveAll, KIT32: HG_KIT32 });
+  dropPick: hgDropPick, pairName: hgPairName, kind: hgKind, kitPlace: hgKitPlace, socket40: hgSocket40, place40: hgPlace40, ATLAS40: HG40_ATLAS, V40: HG40_V, famNeeded: hgFamNeeded, img: hgImg, want: hgWant, preload: hg40Preload, giveAll: hgGiveAll, KIT32: HG_KIT32, MO40: HG40_MO, moOf: hgMo40 });
