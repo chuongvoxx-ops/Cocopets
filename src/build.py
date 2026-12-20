@@ -137,6 +137,12 @@ def build_web(dist):
         os.makedirs(os.path.join(dist, 'headgear'), exist_ok=True)
         for n in os.listdir(hsrc):
             shutil.copy(os.path.join(hsrc, n), os.path.join(dist, 'headgear', n))
+    # (v604 AK) the Anklets' ring atlas and menu pictures, beside the page (anklets/anklets-atlas.webp + PNG, anklets/icon-ANxx.webp: 20b5b)
+    ksrc = os.path.join(os.path.dirname(HERE), 'assets', 'anklets')
+    if os.path.isdir(ksrc):
+        os.makedirs(os.path.join(dist, 'anklets'), exist_ok=True)
+        for n in os.listdir(ksrc):
+            shutil.copy(os.path.join(ksrc, n), os.path.join(dist, 'anklets', n))
     open(os.path.join(dist, '.nojekyll'), 'w').close()
 
 if __name__ == '__main__':

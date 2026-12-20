@@ -15,7 +15,7 @@ const path = require('path');
   await page.goto('file://' + path.resolve(process.env.HTML || 'test.html'));
   await page.waitForFunction(() => window.__pp, null, { timeout: 180000 }); await page.waitForTimeout(300);
   const R = [], ok = (n, c, i) => R.push([c ? 'PASS' : 'FAIL', n, i === undefined ? '' : JSON.stringify(i)]);
-  const shots = [], snap = async (n, ms) => { await page.waitForTimeout(ms || 400); const f = `${OUT}-${n}.png`; await page.screenshot({ path: f }); shots.push(f); };
+  const shots = [], snap = async (n, ms) => { await page.waitForTimeout(ms || 400); const f = `${OUT}-${n}.png`; try { await page.screenshot({ path: f, timeout: 120000 }); shots.push(f); } catch (e) { shots.push(n + ':timeout'); } };
   await page.evaluate(() => { const P = window.__pp; P.quickStart('Bot'); const W = window.WEAPONS; ['BS10', 'SA06'].forEach(id => W.bank([W.newW(W.BY_ID[id], 'boss')])); W.equip(P.st, P.st.weps[0].u); P.st.crystals = 5000; P.st.coins = 50000; P.st.wmats = { iron: 50 }; });
   // the developer's give-all, through the button
   const g1 = await page.evaluate(() => { const P = window.__pp; if (P.openDev) P.openDev(); else if (window.openDev) window.openDev(); const b = document.querySelector('[data-go="dev-ankall"]'); if (!b) return { err: 'no button', html: !!document.querySelector('.sheet') }; b.click(); const n1 = P.st.weps.filter(w => window.WEAPONS.BY_ID[w.d].f === 'an').length; const b2 = document.querySelector('[data-go="dev-ankall"]'); b2 && b2.click(); const n2 = P.st.weps.filter(w => window.WEAPONS.BY_ID[w.d].f === 'an').length; return { n1, n2 }; });
