@@ -191,7 +191,9 @@ const ARM30_STRIP = new WeakMap();
 function arm30Strip(f) {
   if (!f || !f.x || !f.x.armor) return f; let f2 = ARM30_STRIP.get(f); if (f2) return f2;
   // (the stage's gem that was set in that plate goes with it: on its own it would sit loose over the wrap; a gem on the head stays)
-  f2 = Object.assign({}, f, { x: Object.assign({}, f.x, { armor: false }, f.x.gem && f.x.gem !== 'head' ? { gem: false } : null) }); delete f2.__glk;
+  // (a gem shown on the head stays: petSVG puts it there only for a 'head' gem on a pet that is not Legendary (X.gold) and has two eyes)
+  const X = f.x, onHead = X.gem === 'head' && !X.gold && !(f.eyes && (f.eyes.t === 'triple' || f.eyes.t === 'quad'));
+  f2 = Object.assign({}, f, { x: Object.assign({}, X, { armor: false }, X.gem && !onHead ? { gem: false } : null) }); delete f2.__glk;
   try { Object.defineProperty(f2, '__glk', { value: JSON.stringify(f2), enumerable: false }); } catch (e) {}
   ARM30_STRIP.set(f, f2); return f2;
 }
