@@ -18,7 +18,7 @@ const path = require('path');
   await page.goto('file://' + path.resolve(process.env.HTML || 'test.html'));
   await page.waitForFunction(() => window.__pp, null, { timeout: 180000 }); await page.waitForTimeout(300);
   await page.evaluate(WP => { const P = window.__pp; P.quickStart('Bot'); P.st.unlockAll = true; P.st.dun.best = 99; P.st.energy = 100; const W = window.WEAPONS; W.RNG.f = null; if (WP !== 'none') { const w = W.newW(W.BY_ID[WP], 'test'); w.m = 'edge'; W.bank([w]); W.equip(P.st, w.u); } P.openMap(); }, WP);
-  if (RIFT) { const ok = await page.evaluate(n => { const P = window.__pp; try { if (P.rift && P.rift.start) { P.rift.start(n); return 'rift.start'; } if (P.dun.startRift) { P.dun.startRift(n); return 'dun.startRift'; } } catch (e) { return 'err ' + e.message; } return null; }, RIFT); console.log('rift', ok); if (!ok) await page.evaluate(() => window.__pp.dun.startDungeon(3, 5)); }
+  if (RIFT) { const ok = await page.evaluate(n => { const P = window.__pp, id = ['', 'belfry', 'garden', 'dunes', 'sepulchre', 'aurora'][n] || 'dunes'; try { const RS = P.riftState(); RS.prog[id] = Math.max(RS.prog[id] || 0, +(window.__AK_STAGE || 0)); P.openMap(); P.dun.setMapTab('rift', true); P.startRift(id, +(window.__AK_STAGE || 0)); return 'startRift ' + id; } catch (e) { return null; } }, RIFT); console.log('rift', ok); if (!ok) await page.evaluate(() => window.__pp.dun.startDungeon(3, 5)); }
   else await page.evaluate(() => window.__pp.dun.startDungeon(3, 5));
   await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 200000 });
   await page.evaluate(() => window.__pp.beginPlay());

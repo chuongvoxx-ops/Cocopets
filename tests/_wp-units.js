@@ -3,6 +3,7 @@
 // economy (rates, pity shared with the eggs, drops, transactions, the bag) and persistence (the migration, swaps, locks, the smith).
 // (v562 WP: the Satellite fires a charged focus laser on every other shot, coefficients doubled: 4 beams in 8 normals, 1,000 at S = 100; the
 // +20% example becomes 264 / 276 / 288 / 372 over eight normals)
+// (v604 AK: adjusted only where the sixth family alone changed the counts: 60 definitions, six families, a twelfth per six-star)
 // usage: HTML=test.html node tests/_wp-units.js   (prints PASS/FAIL lines and a JSON of the measured numbers)
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path');
@@ -19,9 +20,9 @@ const path = require('path');
     const ok = (name, cond, info) => R.push([cond ? 'PASS' : 'FAIL', name, info === undefined ? '' : (typeof info === 'string' ? info : JSON.stringify(info))]);
     /* ---- 1. the catalogue ---- */
     const ids = new Set(W.DEFS.map(d => d.id)), names = new Set(W.DEFS.map(d => d.name));
-    ok('50 unique ids and names', W.DEFS.length === 50 && ids.size === 50 && names.size === 50, [W.DEFS.length, ids.size, names.size]);
+    ok('60 unique ids and names (v604 AK: the Anklets\' ten joined)', W.DEFS.length === 60 && ids.size === 60 && names.size === 60, [W.DEFS.length, ids.size, names.size]);
     const tiers = {}; W.DEFS.forEach(d => { const k = d.f; tiers[k] = tiers[k] || { 3: 0, 4: 0, 5: 0, 6: 0, n: 0 }; tiers[k][d.s]++; tiers[k].n++; });
-    ok('10 per family, 2/3/3/2 by tier', Object.values(tiers).length === 5 && Object.values(tiers).every(t => t.n === 10 && t[3] === 2 && t[4] === 3 && t[5] === 3 && t[6] === 2), tiers);
+    ok('10 per family, 2/3/3/2 by tier (v604 AK: six families)', Object.values(tiers).length === 6 && Object.values(tiers).every(t => t.n === 10 && t[3] === 2 && t[4] === 3 && t[5] === 3 && t[6] === 2), tiers);
     // a model and a trait for every row (the meshes build on the CPU; the trait table has an entry)
     const harness = (o) => { o = o || {}; const me = { x: 0, y: 0, ax: 1, ay: 0, dead: false, r: 0.3 }, g = { t: 0, won: false }, mons = (o.mons || [[1.6, 0]]).map(([x, y], i) => ({ x, y, r: o.r || 0.38, hp: o.hp || 1e9, maxhp: o.maxhp || 1e9, boss: !!o.boss, i })), log = [];
       const H = { me, g, mons, pet: () => st, los: () => true, solidAt: () => false, part() {}, ring() {}, sparks() {}, text() {}, shake() {}, sfx: { note() {}, hiss() {}, chime() {} }, vehOn: () => false, fd: () => null, shotSpeed: () => 11, elCol: () => '#FFFFFF',
@@ -34,7 +35,7 @@ const path = require('path');
     const mk = (id, mark, k) => { const w = W.newW(W.BY_ID[id], 'test'); w.m = mark || 'edge'; w.k = k || 0; return w; };
     let modelsOk = 0, traitsOk = 0; const D0 = window.DunWeapon.create(harness().H);
     W.DEFS.forEach(d => { try { const m = window.WEAPON_GL.build(d); if (m.tris > 200) modelsOk++; } catch (e) {} if (D0.TRAITS[d.id]) traitsOk++; });
-    ok('a 3D model for every weapon', modelsOk === 50, modelsOk); ok('a signature for every weapon', traitsOk === 50, traitsOk);
+    ok('a 3D model for every weapon', modelsOk === 60, modelsOk); ok('a signature for every weapon', traitsOk === 60, traitsOk);   // (v604 AK: 60; the Anklets' rings are drawn from their atlas, a mesh still builds)
     ok('2D art for every weapon', W.DEFS.every(d => (window.WEAPONS_UI.wepPaint2D(d, 64) || '').startsWith('data:image')));
     /* ---- 2. cadence: eight normals, one target at reach, full accuracy (no traits, no marks) ---- */
     const marks0 = Object.assign({}, C.marks); Object.keys(C.marks).forEach(k => { C.marks[k] = 0; });
@@ -75,7 +76,7 @@ const path = require('path');
     const seeded = s => { let x = s >>> 0; return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296); };
     { W.RNG.f = seeded(11); const n = 200000, c = { 3: 0, 4: 0, 5: 0, 6: 0 }; for (let i = 0; i < n; i++) c[W.rollStars('summon')]++; const pct = s => Math.round(c[s] / n * 1000) / 10; M.summonRates = [pct(3), pct(4), pct(5), pct(6)]; ok('summon base rates 50/35/10/5 (v562: the user\'s 10% five-star, 5% six-star)', Math.abs(pct(3) - 50) < 0.5 && Math.abs(pct(4) - 35) < 0.5 && Math.abs(pct(5) - 10) < 0.4 && Math.abs(pct(6) - 5) < 0.2, M.summonRates); }
     { W.RNG.f = seeded(12); let six = 0; for (let i = 0; i < 100000; i++) { if (W.drop('boss').d && W.BY_ID[W.drop('boss').d].s >= 6) six++; if (W.BY_ID[W.drop('clear').d].s >= 6) six++; } ok('no six-star from any drop', six === 0); }
-    { W.RNG.f = seeded(13); const n = 100000, f = {}, per = {}; for (let i = 0; i < n; i++) { const d = W.pick(6); f[d.f] = (f[d.f] || 0) + 1; per[d.id] = (per[d.id] || 0) + 1; } ok('six-stars: each family a fifth, each item a tenth', Object.values(f).every(v => Math.abs(v / n - 0.2) < 0.01) && Object.keys(per).length === 10 && Object.values(per).every(v => Math.abs(v / n - 0.1) < 0.01), per); }
+    { W.RNG.f = seeded(13); const n = 100000, f = {}, per = {}; for (let i = 0; i < n; i++) { const d = W.pick(6); f[d.f] = (f[d.f] || 0) + 1; per[d.id] = (per[d.id] || 0) + 1; } ok('six-stars: each family a sixth, each item a twelfth (v604 AK: six families)', Object.values(f).every(v => Math.abs(v / n - 1 / 6) < 0.01) && Object.keys(per).length === 12 && Object.values(per).every(v => Math.abs(v / n - 1 / 12) < 0.01), per); }
     { W.RNG.f = seeded(14); let tot = 0; const runs = 20000; for (let i = 0; i < runs; i++) { let k = 0; for (let b = 0; b < 3; b++) if (W.bossRoll()) k++; tot += k + 1; } M.threeBossClear = Math.round(tot / runs * 1000) / 1000; ok('a three-boss clear averages 1.6 weapons', Math.abs(tot / runs - 1.6) < 0.02, M.threeBossClear); }
     { const marks = {}; W.RNG.f = seeded(15); for (let i = 0; i < 40000; i++) { const w = W.newW(W.BY_ID.BS01, 'test'); marks[w.m] = (marks[w.m] || 0) + 1; } ok('marks a quarter each', Object.values(marks).every(v => Math.abs(v / 40000 - 0.25) < 0.01), marks); }
     // pity: the same rule as the eggs (a full counter turns a ten-pull's random roll into a six-star; a six-star resets; singles leave it)
