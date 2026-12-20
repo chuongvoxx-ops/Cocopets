@@ -238,8 +238,12 @@ function arm30Anchor(f, sc) {
   /* v600 (the user: on a round, big-faced pet like their Cloverkin the wrap sat small and high, its middle over the mouth): the lift
      is now only the room the pet has (every outfit's middle stays under the open mouth, its sides under the caps), and a body with too little
      room under its mouth for the wrap's shape gets its hem a little lower over the feet instead of a squashed wrap.
-     v601: the lift is bounded by all 70 designs' room (one hem a pet, whatever is worn) */
-  const big = clamp((k - 1.06) / 0.1, 0, 1), hemB = g.yb - 3.5 * k, top = g.my + 12.5 * k + 1.6, lift = big * 0.13 * g.h;
+     v601: the lift is bounded by all 70 designs' room (one hem a pet, whatever is worn)
+     v602 (the user: on their green angel pet the legs stepped up and down under a wrap that sat above them, a band of bare
+     belly between): no lift any more. Every pet's hem is on the bottom of its body and the tops of its feet (v597's rule); a
+     big-bodied pet's wrap reaches higher by being a little wider instead (up to 7 % on the biggest, so taller at its own shape),
+     never so wide that any design's middle would come over the open mouth or its sides past their room */
+  const big = clamp((k - 1.06) / 0.1, 0, 1), hemB = g.yb - 3.5 * k, top = g.my + 12.5 * k + 1.6;
   let hw = 0; for (let y = hemB; y >= top - 0.01; y -= 1) { const fr = clamp((g.yb - y) / g.h, 0, 1); hw = Math.max(hw, g.halfW(fr)); }
   if (!(hw > 0)) hw = g.bellyRX / 0.55;
   const W0 = hw * 2 * ARM30_GROW; let W = W0;
@@ -262,10 +266,10 @@ function arm30Anchor(f, sc) {
   let eyeB = -1e9; (g.eyes || []).forEach(e => { eyeB = Math.max(eyeB, e[1] + e[2]); }); if (!(eyeB > -1e8)) eyeB = g.ey + g.er;
   const sideTop = Math.max(ly + size * 0.12, eyeB + 1.5 * k);
   const sideRoom = clamp(hem - sideTop, h * 1.05, h * 1.6) * ARM30_GROW;
-  // (the lift a big-bodied pet's wrap rides up by: only the room every outfit has over its middle's top (under the open mouth) and
-  // under its sides' limit (the caps and the eyes), so the hem stays one place whatever the outfit and the kit's maths hold it there)
-  let up = lift; if (up > 0) ARMW_ITEMS.forEach(D => { const hd = Math.min(W * D.fit.heightPerWidth, sideRoom, h / D.fit.centreDepth); up = Math.min(up, h - hd * D.fit.centreDepth, hem - sideTop - hd); });
-  up = Math.max(0, up);
+  // v602: (a big-bodied pet's wrap a little wider, so taller: bounded by every design's middle under the open mouth (W x centre depth
+  // x height per width within the band) and its height within the sides' room; the hem stays where it is, on the feet)
+  if (big > 0) { let hpw = 0; ARMW_ITEMS.forEach(D => { hpw = Math.max(hpw, D.fit.heightPerWidth); }); W = Math.max(W, Math.min(W * (1 + 0.07 * big), h / ARMW_DEEP, sideRoom / hpw)); }
+  const up = 0;   // (v602: no lift: kept in the record for its readers)
   A = { sc, W: W * sc, W0: W0 * sc, chest: { x: 0, y: (hem - h / 2 - up) * sc, w: W * sc, h: h * sc, sideRoom: sideRoom * sc }, L: { x: lx * sc, y: ly * sc, size: size * sc }, arm: [ax * sc, g.ay * sc], up: up * sc };
   ARM30_ANCH.set(f, A); return A;
 }
