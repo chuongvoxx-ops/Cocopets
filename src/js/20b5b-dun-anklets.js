@@ -320,9 +320,10 @@ const ANKLETS_RT = (() => {
     /* ================= drawing ================= */
     function ents(out) {
       for (const B of A.rings) if (B.vis > 0.05 && !B.hid) out.push([B.y + (B.z > bodyLen() * 0.5 ? 0.001 : 0), B]);
-      if (A.hoop && g.t >= A.hoop.t0 + 0.6 * (A.hoop.tm - A.hoop.t0) && g.t < A.hoop.tb1) out.push([(A.hoop.crossed ? me.y - 0.05 : Math.min(A.hoop.cy, me.y) - 0.02), { an: 1, hoopRear: 1 }]);   // (the rear half always under the pet until it is through)
+      if (A.hoop && g.t >= A.hoop.t0 + 0.6 * (A.hoop.tm - A.hoop.t0) && g.t < A.hoop.tb1) out.push([(A.hoop.crossed ? me.y - 0.05 : Math.min(A.hoop.cy, me.y) - 0.02), HOOP_ENT]);   // (the rear half always under the pet until it is through)
       return out;
     }
+    const HOOP_ENT = { an: 1, hoopRear: 1 };
     function ringDiam() { return Math.max(0.42, O.ring * bodyLen() * 1.7); }   // (tuning: the kit's 0.34 body widths read too small on a phone at the Tower's zoom (captures): about half the drawn body's width)
     function drawRing2D(c, B) {
       const T = H.Tz(), X = H.sx(B.x), Y = H.sy(B.y) - B.z * T * CE, D = ringDiam() * T, d = S.d, cell = typeof ANK_ART !== 'undefined' && ANK_ART.cells[d.id], Lk = look();
@@ -339,18 +340,19 @@ const ANKLETS_RT = (() => {
       drawRing2D(c, B);
     }
     /* the hoop's rim as a ribbon of fire: pass 0 the rear half (under the pet), 1 the front half (over it), 2 all of it */
-    const RB = { x: [], y: [], h: [], a: [] };
+    const RB = { x: [], y: [], h: [], a: [] }, PTS = Array.from({ length: 41 }, () => [0, 0, 0]), RUNS = [];
     function hoopAlpha(Hh) { const t = g.t; if (t < Hh.t0) return 0; if (t < Hh.tm) return sm((t - (Hh.t0 + 0.6 * (Hh.tm - Hh.t0))) / (0.4 * (Hh.tm - Hh.t0))); if (t < Hh.tb0) return 1; return 1 - sm((t - Hh.tb0) / Math.max(0.01, (Hh.tb1 - Hh.tb0) * 0.6)); }
     function drawHoop(c, Q, pass) {
       const Hh = A.hoop; if (!Hh) return; const al = hoopAlpha(Hh); if (al < 0.02) return;
       let own = false; if (!Q) { const FG = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; try { if (FG && FG.usable() && !(typeof window !== 'undefined' && window.__DUN_GL === 0)) { Q = FG.begin(c, null); own = !!Q; } } catch (e) { Q = null; } }
-      const T = H.Tz(), N = 40, low = !!(st && st.lowFx), pts = [];
-      for (let i = 0; i <= N; i++) { const th = i / N * TAU, q = hoopPt(Hh, th, tmp2); pts.push([H.sx(q.x), H.sy(q.y) - q.z * T * CE, q.d]); }
+      const T = H.Tz(), N = 40, low = !!(st && st.lowFx), pts = PTS;
+      for (let i = 0; i <= N; i++) { const th = i / N * TAU, q = hoopPt(Hh, th, tmp2), P = pts[i]; P[0] = H.sx(q.x); P[1] = H.sy(q.y) - q.z * T * CE; P[2] = q.d; }
       const sel = i => pass === 2 || (pass === 1 ? pts[i][2] >= 0 : pts[i][2] < 0);
-      // runs of the rim on this side
-      const runs = []; let cur = null; for (let i = 0; i <= N; i++) { if (sel(i)) { if (!cur) { cur = []; runs.push(cur); } cur.push(pts[i]); } else cur = null; }
+      // runs of the rim on this side (pooled: no allocation a frame)
+      let nr = 0, cur = null; for (let i = 0; i <= N; i++) { if (sel(i)) { if (!cur) { cur = RUNS[nr] || (RUNS[nr] = []); cur.length = 0; nr++; } cur.push(pts[i]); } else cur = null; }
+      const runs = RUNS; runs.n = nr;
       const w = Hh.tw * T, flick = rm() ? 0.92 : 0.85 + 0.15 * Math.sin(g.t * 31);
-      for (const run of runs) { if (run.length < 2) continue;
+      for (let ri = 0; ri < runs.n; ri++) { const run = runs[ri]; if (run.length < 2) continue;
         if (Q) { const n = run.length; RB.x.length = RB.y.length = RB.h.length = RB.a.length = n; for (let i = 0; i < n; i++) { RB.x[i] = run[i][0]; RB.y[i] = run[i][1]; RB.h[i] = w * (pass === 2 ? 1 : 0.6 + 0.4 * Math.min(1, Math.min(i, n - 1 - i) / 3 + 0.5)); RB.a[i] = al * flick; }
           Q.lstrip(1190, n, RB.x, RB.y, RB.h, RB.a, HOOP[1], 1 + 0.37, T);
           for (let i = 0; i < n; i += low ? 4 : 2) { Q.glow(run[i][0], run[i][1], w * 1.4, HOOP[2], 0.32 * al); if (!low && i % 4 === 0) Q.fire(run[i][0], run[i][1] - w * 0.3, w * 0.9, 0.9, 0.55 * al, i * 0.37 + g.t); } }
@@ -395,7 +397,7 @@ const ANKLETS_RT = (() => {
         if (tr.live) { Q.glow(hx, hy, T * 0.8, Sx.wake, 0.45); Q.glow(hx, hy, T * 0.35, Sx.core, 0.5); }
         if (!low) starBits(Q, tr, n, fade, T);
         if (tr.sw) for (const sgn of [1, -1]) { const lw = (tr.lane || fl && fl.lane || 1.5 * Wd) * 0.5 * sgn, a0 = tr.trail[0], a1 = tr.trail[n - 1], d = hyp(a1.x - a0.x, a1.y - a0.y) || 1, nx = -(a1.y - a0.y) / d * lw, ny = (a1.x - a0.x) / d * lw; K.beamQ(Q, 1191, H.sx(a0.x + nx), H.sy(a0.y + ny), H.sx(a1.x + nx), H.sy(a1.y + ny), T * 0.08, '#FFFFFF', 0.6 * fade, 0.6, sgn, 1); }
-        if (tr.nz) { RB.h.fill(T * 0.12); Q.lstrip(1190, n, RB.x, RB.y.map((y, i) => y + Math.sin(i * 0.9 + g.t * 12) * T * 0.25), RB.h, RB.a, '#E8242E', 2.2, T); } }
+        if (tr.nz) { RB.h.fill(T * 0.12); for (let i = 0; i < n; i++) RB.y[i] += Math.sin(i * 0.9 + g.t * 12) * T * 0.25; Q.lstrip(1190, n, RB.x, RB.y, RB.h, RB.a, '#E8242E', 2.2, T); } }
     }
     /* the live wake ends just behind the pet, so its silhouette stays visible at the head (one array reused, no allocation a frame) */
     const TRIM = [];
