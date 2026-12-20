@@ -1,0 +1,2277 @@
+{
+  "version": 1,
+  "slotLabel": "Headgears",
+  "slot": "headgear",
+  "replaces": "necklace",
+  "raritySource": "existing accessory table",
+  "statSource": "existing necklace rolls and HP calculation",
+  "rankOrder": [
+    "Common",
+    "Uncommon",
+    "Rare",
+    "Epic",
+    "Legendary",
+    "Mythic"
+  ],
+  "origin": "top-left",
+  "rectOrder": [
+    "x",
+    "y",
+    "width",
+    "height"
+  ],
+  "anchorUnits": "fraction of each source rectangle, measured from its top left",
+  "widthUnits": "total span of the wearable divided by bare head width",
+  "art": {
+    "hg_grove": {
+      "file": "art/head-grove.png",
+      "width": 1350,
+      "height": 741,
+      "label": "Enchanted Grove"
+    },
+    "hg_tide": {
+      "file": "art/head-tide.png",
+      "width": 1346,
+      "height": 795,
+      "label": "Tide Court"
+    },
+    "hg_festival": {
+      "file": "art/head-festival.png",
+      "width": 1368,
+      "height": 769,
+      "label": "Lantern Festival"
+    },
+    "hg_workshop": {
+      "file": "art/head-workshop.png",
+      "width": 1327,
+      "height": 770,
+      "label": "Royal Workshop"
+    },
+    "hg_winter": {
+      "file": "art/head-winter.png",
+      "width": 1365,
+      "height": 785,
+      "label": "Winter Palace"
+    },
+    "hg_night": {
+      "file": "art/head-night.png",
+      "width": 1348,
+      "height": 830,
+      "label": "Night Court"
+    },
+    "hg_storybook": {
+      "file": "art/head-storybook.png",
+      "width": 1366,
+      "height": 798,
+      "label": "Storybook Atelier"
+    },
+    "hg_sun": {
+      "file": "art/head-sun.png",
+      "width": 1380,
+      "height": 779,
+      "label": "Sun Temple"
+    }
+  },
+  "items": [
+    {
+      "code": "HG01",
+      "id": "hg_acorn_beret",
+      "name": "Acorn Beret",
+      "family": "hg_grove",
+      "rarity": "Common",
+      "description": "Quilted leather forms an acorn cap. A sprig of oak and a white flower sit just above the seam.",
+      "rect": [
+        12,
+        14,
+        431,
+        324
+      ],
+      "anchor": [
+        0.5,
+        0.7836
+      ],
+      "widthInHeads": 0.88,
+      "style": "Beret",
+      "eyeBands": [
+        [
+          0.24,
+          0.963
+        ],
+        [
+          0.245,
+          0.963
+        ],
+        [
+          0.265,
+          0.9723
+        ],
+        [
+          0.29,
+          0.9846
+        ],
+        [
+          0.31,
+          0.9877
+        ],
+        [
+          0.325,
+          0.9877
+        ],
+        [
+          0.36,
+          0.9877
+        ],
+        [
+          0.41,
+          0.9877
+        ]
+      ],
+      "armourId": "armour_acorn_scout"
+    },
+    {
+      "code": "HG02",
+      "id": "hg_honeycomb_crown",
+      "name": "Honeycomb Crown",
+      "family": "hg_grove",
+      "rarity": "Rare",
+      "description": "Pearls of honey tip two antennae above a row of amber cells and a white blossom.",
+      "rect": [
+        465,
+        20,
+        417,
+        313
+      ],
+      "anchor": [
+        0.5,
+        0.7676
+      ],
+      "widthInHeads": 0.82,
+      "style": "Crown",
+      "eyeBands": [
+        [
+          0.24,
+          0.9457
+        ],
+        [
+          0.245,
+          0.9457
+        ],
+        [
+          0.265,
+          0.9521
+        ],
+        [
+          0.29,
+          0.9617
+        ],
+        [
+          0.31,
+          0.9713
+        ],
+        [
+          0.325,
+          0.9745
+        ],
+        [
+          0.36,
+          0.9873
+        ],
+        [
+          0.41,
+          0.9873
+        ]
+      ],
+      "armourId": "armour_honey_queen"
+    },
+    {
+      "code": "HG03",
+      "id": "hg_orchid_fascinator",
+      "name": "Orchid Fascinator",
+      "family": "hg_grove",
+      "rarity": "Epic",
+      "description": "A silk orchid tipped in cream leans into a sweep of fuchsia feathers. Three pearls sit above the green band.",
+      "rect": [
+        904,
+        12,
+        434,
+        329
+      ],
+      "anchor": [
+        0.5,
+        0.7825
+      ],
+      "widthInHeads": 0.93,
+      "style": "Fascinator",
+      "eyeBands": [
+        [
+          0.24,
+          0.9575
+        ],
+        [
+          0.245,
+          0.9605
+        ],
+        [
+          0.265,
+          0.9666
+        ],
+        [
+          0.29,
+          0.9818
+        ],
+        [
+          0.31,
+          0.9879
+        ],
+        [
+          0.325,
+          0.9879
+        ],
+        [
+          0.36,
+          0.9879
+        ],
+        [
+          0.41,
+          0.9879
+        ]
+      ],
+      "armourId": "armour_orchid_waltz"
+    },
+    {
+      "code": "HG04",
+      "id": "hg_autumn_antlers",
+      "name": "Autumn Antlers",
+      "family": "hg_grove",
+      "rarity": "Legendary",
+      "description": "Copper antlers branch above a bed of maple leaves and a teardrop of amber.",
+      "rect": [
+        16,
+        353,
+        422,
+        376
+      ],
+      "anchor": [
+        0.5,
+        0.825
+      ],
+      "widthInHeads": 1,
+      "style": "Antler crown",
+      "eyeBands": [
+        [
+          0.24,
+          0.9522
+        ],
+        [
+          0.245,
+          0.9522
+        ],
+        [
+          0.265,
+          0.9575
+        ],
+        [
+          0.29,
+          0.9655
+        ],
+        [
+          0.31,
+          0.9708
+        ],
+        [
+          0.325,
+          0.9735
+        ],
+        [
+          0.36,
+          0.9841
+        ],
+        [
+          0.41,
+          0.9894
+        ]
+      ],
+      "armourId": "armour_autumn_stag"
+    },
+    {
+      "code": "HG05",
+      "id": "hg_luna_moth_tiara",
+      "name": "Luna Moth Tiara",
+      "family": "hg_grove",
+      "rarity": "Mythic",
+      "description": "Lilac eyespots shimmer across mint moth wings. Two fine gold antennae curl above the teal jewel.",
+      "rect": [
+        455,
+        368,
+        437,
+        346
+      ],
+      "anchor": [
+        0.5,
+        0.7845
+      ],
+      "widthInHeads": 0.99,
+      "style": "Winged tiara",
+      "eyeBands": [
+        [
+          0.24,
+          0.9307
+        ],
+        [
+          0.245,
+          0.9307
+        ],
+        [
+          0.265,
+          0.9394
+        ],
+        [
+          0.29,
+          0.948
+        ],
+        [
+          0.31,
+          0.9567
+        ],
+        [
+          0.325,
+          0.9625
+        ],
+        [
+          0.36,
+          0.9856
+        ],
+        [
+          0.41,
+          0.9914
+        ]
+      ],
+      "armourId": "armour_luna_moth"
+    },
+    {
+      "code": "HT01",
+      "id": "hg_shell_sailor_cap",
+      "name": "Shell Sailor Cap",
+      "family": "hg_tide",
+      "rarity": "Uncommon",
+      "description": "A pink spiral shell pins the cream folds to a teal band between two pearls.",
+      "rect": [
+        12,
+        37,
+        430,
+        310
+      ],
+      "anchor": [
+        0.5,
+        0.7789
+      ],
+      "widthInHeads": 0.89,
+      "style": "Sailor cap",
+      "eyeBands": [
+        [
+          0.24,
+          0.9581
+        ],
+        [
+          0.245,
+          0.9613
+        ],
+        [
+          0.265,
+          0.9678
+        ],
+        [
+          0.29,
+          0.9807
+        ],
+        [
+          0.31,
+          0.9871
+        ],
+        [
+          0.325,
+          0.9871
+        ],
+        [
+          0.36,
+          0.9871
+        ],
+        [
+          0.41,
+          0.9871
+        ]
+      ],
+      "armourId": "armour_nautilus"
+    },
+    {
+      "code": "HT02",
+      "id": "hg_koi_tiara",
+      "name": "Koi Tiara",
+      "family": "hg_tide",
+      "rarity": "Rare",
+      "description": "An orange koi leaps through glazed blue waves towards a round red jewel.",
+      "rect": [
+        454,
+        28,
+        433,
+        328
+      ],
+      "anchor": [
+        0.5,
+        0.7717
+      ],
+      "widthInHeads": 0.83,
+      "style": "Tiara",
+      "eyeBands": [
+        [
+          0.24,
+          0.9482
+        ],
+        [
+          0.245,
+          0.9482
+        ],
+        [
+          0.265,
+          0.9543
+        ],
+        [
+          0.29,
+          0.9635
+        ],
+        [
+          0.31,
+          0.9726
+        ],
+        [
+          0.325,
+          0.9787
+        ],
+        [
+          0.36,
+          0.9879
+        ],
+        [
+          0.41,
+          0.9879
+        ]
+      ],
+      "armourId": "armour_koi_parade"
+    },
+    {
+      "code": "HT03",
+      "id": "hg_corsairs_tricorn",
+      "name": "Corsair’s Tricorn",
+      "family": "hg_tide",
+      "rarity": "Epic",
+      "description": "A scarlet plume curls over a navy tricorn with an anchor and a loop of gold braid.",
+      "rect": [
+        899,
+        12,
+        435,
+        361
+      ],
+      "anchor": [
+        0.5,
+        0.8274
+      ],
+      "widthInHeads": 1.04,
+      "style": "Tricorn",
+      "eyeBands": [
+        [
+          0.24,
+          0.9557
+        ],
+        [
+          0.245,
+          0.9557
+        ],
+        [
+          0.265,
+          0.9585
+        ],
+        [
+          0.29,
+          0.964
+        ],
+        [
+          0.31,
+          0.9696
+        ],
+        [
+          0.325,
+          0.9723
+        ],
+        [
+          0.36,
+          0.9862
+        ],
+        [
+          0.41,
+          0.989
+        ]
+      ],
+      "armourId": "armour_scarlet_corsair"
+    },
+    {
+      "code": "HT04",
+      "id": "hg_jellyfish_bonnet",
+      "name": "Jellyfish Bonnet",
+      "family": "hg_tide",
+      "rarity": "Legendary",
+      "description": "Pearl chains drape over an iridescent bell. Three blue drops rest on the lilac frills.",
+      "rect": [
+        12,
+        406,
+        430,
+        356
+      ],
+      "anchor": [
+        0.5,
+        0.7982
+      ],
+      "widthInHeads": 0.94,
+      "style": "Bonnet",
+      "eyeBands": [
+        [
+          0.24,
+          0.9495
+        ],
+        [
+          0.245,
+          0.9523
+        ],
+        [
+          0.265,
+          0.9579
+        ],
+        [
+          0.29,
+          0.9692
+        ],
+        [
+          0.31,
+          0.9776
+        ],
+        [
+          0.325,
+          0.9832
+        ],
+        [
+          0.36,
+          0.9888
+        ],
+        [
+          0.41,
+          0.9888
+        ]
+      ],
+      "armourId": "armour_jellyfish_veil"
+    },
+    {
+      "code": "HT05",
+      "id": "hg_kraken_crown",
+      "name": "Kraken Crown",
+      "family": "hg_tide",
+      "rarity": "Mythic",
+      "description": "An octopus in gold coils teal tentacles into crown points above a pair of little shells.",
+      "rect": [
+        454,
+        385,
+        432,
+        398
+      ],
+      "anchor": [
+        0.5,
+        0.8173
+      ],
+      "widthInHeads": 0.95,
+      "style": "Crown",
+      "eyeBands": [
+        [
+          0.24,
+          0.9423
+        ],
+        [
+          0.245,
+          0.9423
+        ],
+        [
+          0.265,
+          0.9498
+        ],
+        [
+          0.29,
+          0.9573
+        ],
+        [
+          0.31,
+          0.9649
+        ],
+        [
+          0.325,
+          0.9724
+        ],
+        [
+          0.36,
+          0.99
+        ],
+        [
+          0.41,
+          0.9925
+        ]
+      ],
+      "armourId": "armour_krakens_grasp"
+    },
+    {
+      "code": "HF01",
+      "id": "hg_festival_knot",
+      "name": "Festival Knot",
+      "family": "hg_festival",
+      "rarity": "Common",
+      "description": "Vermilion and indigo cords loop around a lucky bell, with a blossom on each side.",
+      "rect": [
+        14,
+        31,
+        432,
+        279
+      ],
+      "anchor": [
+        0.5,
+        0.7465
+      ],
+      "widthInHeads": 0.89,
+      "style": "Headband",
+      "eyeBands": [
+        [
+          0.24,
+          0.9427
+        ],
+        [
+          0.245,
+          0.9427
+        ],
+        [
+          0.265,
+          0.9463
+        ],
+        [
+          0.29,
+          0.957
+        ],
+        [
+          0.31,
+          0.9678
+        ],
+        [
+          0.325,
+          0.9714
+        ],
+        [
+          0.36,
+          0.9893
+        ],
+        [
+          0.41,
+          0.9893
+        ]
+      ],
+      "armourId": "armour_lantern_dance"
+    },
+    {
+      "code": "HF02",
+      "id": "hg_bamboo_kasa",
+      "name": "Bamboo Kasa",
+      "family": "hg_festival",
+      "rarity": "Rare",
+      "description": "Bands of braided straw circle a green cone. A gilt bamboo leaf marks the front.",
+      "rect": [
+        460,
+        12,
+        449,
+        317
+      ],
+      "anchor": [
+        0.5,
+        0.8454
+      ],
+      "widthInHeads": 1.1,
+      "style": "Straw hat",
+      "eyeBands": [
+        [
+          0.24,
+          0.9717
+        ],
+        [
+          0.245,
+          0.9717
+        ],
+        [
+          0.265,
+          0.9717
+        ],
+        [
+          0.29,
+          0.9748
+        ],
+        [
+          0.31,
+          0.978
+        ],
+        [
+          0.325,
+          0.978
+        ],
+        [
+          0.36,
+          0.978
+        ],
+        [
+          0.41,
+          0.9843
+        ]
+      ],
+      "armourId": "armour_bamboo_guard"
+    },
+    {
+      "code": "HF03",
+      "id": "hg_crane_fan",
+      "name": "Crane Fan",
+      "family": "hg_festival",
+      "rarity": "Epic",
+      "description": "Two white cranes face a red sun on a folding fan. Gold clouds curl around the ruby clasp.",
+      "rect": [
+        921,
+        14,
+        435,
+        313
+      ],
+      "anchor": [
+        0.5,
+        0.809
+      ],
+      "widthInHeads": 0.95,
+      "style": "Fan headdress",
+      "eyeBands": [
+        [
+          0.24,
+          0.9553
+        ],
+        [
+          0.245,
+          0.9585
+        ],
+        [
+          0.265,
+          0.9649
+        ],
+        [
+          0.29,
+          0.9777
+        ],
+        [
+          0.31,
+          0.9873
+        ],
+        [
+          0.325,
+          0.9873
+        ],
+        [
+          0.36,
+          0.9873
+        ],
+        [
+          0.41,
+          0.9873
+        ]
+      ],
+      "armourId": "armour_crane_duet"
+    },
+    {
+      "code": "HF04",
+      "id": "hg_oni_kabuto",
+      "name": "Oni Kabuto",
+      "family": "hg_festival",
+      "rarity": "Legendary",
+      "description": "A red demon crest sits between gilded horns. Thick silk knots finish the black lacquer plates.",
+      "rect": [
+        12,
+        348,
+        436,
+        402
+      ],
+      "anchor": [
+        0.5,
+        0.7789
+      ],
+      "widthInHeads": 1.06,
+      "style": "Samurai helm",
+      "eyeBands": [
+        [
+          0.24,
+          0.9005
+        ],
+        [
+          0.245,
+          0.903
+        ],
+        [
+          0.265,
+          0.9105
+        ],
+        [
+          0.29,
+          0.918
+        ],
+        [
+          0.31,
+          0.9229
+        ],
+        [
+          0.325,
+          0.9801
+        ],
+        [
+          0.36,
+          0.9901
+        ],
+        [
+          0.41,
+          0.9901
+        ]
+      ],
+      "armourId": "armour_oni_warden"
+    },
+    {
+      "code": "HF05",
+      "id": "hg_kitsune_crest",
+      "name": "Kitsune Crest",
+      "family": "hg_festival",
+      "rarity": "Mythic",
+      "description": "Red-tipped fox tails fan around a tiny white festival mask. Bells hang from each braided knot.",
+      "rect": [
+        462,
+        341,
+        445,
+        416
+      ],
+      "anchor": [
+        0.5,
+        0.7778
+      ],
+      "widthInHeads": 1.17,
+      "style": "Fox headdress",
+      "eyeBands": [
+        [
+          0.24,
+          0.9183
+        ],
+        [
+          0.245,
+          0.9231
+        ],
+        [
+          0.265,
+          0.9327
+        ],
+        [
+          0.29,
+          0.9375
+        ],
+        [
+          0.31,
+          0.9375
+        ],
+        [
+          0.325,
+          0.9856
+        ],
+        [
+          0.36,
+          0.9928
+        ],
+        [
+          0.41,
+          0.9928
+        ]
+      ],
+      "armourId": "armour_nine_tails"
+    },
+    {
+      "code": "HM01",
+      "id": "hg_aviator_cap",
+      "name": "Aviator Cap",
+      "family": "hg_workshop",
+      "rarity": "Uncommon",
+      "description": "Brass wings and blue goggles sit above a turned-up shearling cuff.",
+      "rect": [
+        15,
+        40,
+        419,
+        278
+      ],
+      "anchor": [
+        0.5,
+        0.7349
+      ],
+      "widthInHeads": 0.98,
+      "style": "Flight cap",
+      "eyeBands": [
+        [
+          0.24,
+          0.9137
+        ],
+        [
+          0.245,
+          0.9137
+        ],
+        [
+          0.265,
+          0.9245
+        ],
+        [
+          0.29,
+          0.9317
+        ],
+        [
+          0.31,
+          0.9425
+        ],
+        [
+          0.325,
+          0.9497
+        ],
+        [
+          0.36,
+          0.9677
+        ],
+        [
+          0.41,
+          0.9857
+        ]
+      ],
+      "armourId": "armour_ace_pilot"
+    },
+    {
+      "code": "HM02",
+      "id": "hg_conductors_cap",
+      "name": "Conductor’s Cap",
+      "family": "hg_workshop",
+      "rarity": "Rare",
+      "description": "A brass headlamp shines between two tiny red driving wheels on emerald velvet.",
+      "rect": [
+        449,
+        31,
+        441,
+        296
+      ],
+      "anchor": [
+        0.5,
+        0.8106
+      ],
+      "widthInHeads": 0.97,
+      "style": "Peaked cap",
+      "eyeBands": [
+        [
+          0.24,
+          0.973
+        ],
+        [
+          0.245,
+          0.973
+        ],
+        [
+          0.265,
+          0.9764
+        ],
+        [
+          0.29,
+          0.9798
+        ],
+        [
+          0.31,
+          0.9832
+        ],
+        [
+          0.325,
+          0.9865
+        ],
+        [
+          0.36,
+          0.9899
+        ],
+        [
+          0.41,
+          0.9899
+        ]
+      ],
+      "armourId": "armour_emerald_express"
+    },
+    {
+      "code": "HM03",
+      "id": "hg_clockmakers_top_hat",
+      "name": "Clockmaker’s Top Hat",
+      "family": "hg_workshop",
+      "rarity": "Epic",
+      "description": "Two brass gears frame a clock face above a blue jewel and gold bow.",
+      "rect": [
+        902,
+        12,
+        413,
+        335
+      ],
+      "anchor": [
+        0.5,
+        0.8067
+      ],
+      "widthInHeads": 0.86,
+      "style": "Top hat",
+      "eyeBands": [
+        [
+          0.24,
+          0.9642
+        ],
+        [
+          0.245,
+          0.9642
+        ],
+        [
+          0.265,
+          0.9702
+        ],
+        [
+          0.29,
+          0.9762
+        ],
+        [
+          0.31,
+          0.9851
+        ],
+        [
+          0.325,
+          0.9881
+        ],
+        [
+          0.36,
+          0.9881
+        ],
+        [
+          0.41,
+          0.9881
+        ]
+      ],
+      "armourId": "armour_clockmaker"
+    },
+    {
+      "code": "HM04",
+      "id": "hg_thunder_helm",
+      "name": "Thunder Helm",
+      "family": "hg_workshop",
+      "rarity": "Legendary",
+      "description": "Two gold lightning bolts rise from brushed steel. Amber turbines flank the central rotor.",
+      "rect": [
+        12,
+        390,
+        425,
+        336
+      ],
+      "anchor": [
+        0.5,
+        0.7941
+      ],
+      "widthInHeads": 0.97,
+      "style": "Turbine helm",
+      "eyeBands": [
+        [
+          0.24,
+          0.9435
+        ],
+        [
+          0.245,
+          0.9465
+        ],
+        [
+          0.265,
+          0.9524
+        ],
+        [
+          0.29,
+          0.9614
+        ],
+        [
+          0.31,
+          0.9673
+        ],
+        [
+          0.325,
+          0.9762
+        ],
+        [
+          0.36,
+          0.9881
+        ],
+        [
+          0.41,
+          0.9881
+        ]
+      ],
+      "armourId": "armour_thunder_drive"
+    },
+    {
+      "code": "HM05",
+      "id": "hg_orrery_hat",
+      "name": "Orrery Hat",
+      "family": "hg_workshop",
+      "rarity": "Mythic",
+      "description": "Gold rings circle a blue planet on a violet star chart. One small star hangs from the tip.",
+      "rect": [
+        459,
+        359,
+        420,
+        399
+      ],
+      "anchor": [
+        0.5,
+        0.7909
+      ],
+      "widthInHeads": 1.01,
+      "style": "Witch hat",
+      "eyeBands": [
+        [
+          0.24,
+          0.9098
+        ],
+        [
+          0.245,
+          0.9123
+        ],
+        [
+          0.265,
+          0.9173
+        ],
+        [
+          0.29,
+          0.9224
+        ],
+        [
+          0.31,
+          0.9299
+        ],
+        [
+          0.325,
+          0.9349
+        ],
+        [
+          0.36,
+          0.9474
+        ],
+        [
+          0.41,
+          0.9725
+        ]
+      ],
+      "armourId": "armour_grand_orrery"
+    },
+    {
+      "code": "HI01",
+      "id": "hg_holly_nightcap",
+      "name": "Holly Nightcap",
+      "family": "hg_winter",
+      "rarity": "Common",
+      "description": "Twin bells sit beneath the holly on a velvet cap embroidered with gold snowflakes.",
+      "rect": [
+        12,
+        18,
+        442,
+        323
+      ],
+      "anchor": [
+        0.5,
+        0.797
+      ],
+      "widthInHeads": 0.96,
+      "style": "Nightcap",
+      "eyeBands": [
+        [
+          0.24,
+          0.9536
+        ],
+        [
+          0.245,
+          0.9536
+        ],
+        [
+          0.265,
+          0.9598
+        ],
+        [
+          0.29,
+          0.966
+        ],
+        [
+          0.31,
+          0.9753
+        ],
+        [
+          0.325,
+          0.9815
+        ],
+        [
+          0.36,
+          0.9908
+        ],
+        [
+          0.41,
+          0.9908
+        ]
+      ],
+      "armourId": "armour_holly_cape"
+    },
+    {
+      "code": "HI02",
+      "id": "hg_snowdrop_bow",
+      "name": "Snowdrop Bow",
+      "family": "hg_winter",
+      "rarity": "Rare",
+      "description": "A sapphire snowflake pins a blue bow to two fans of ivory lace.",
+      "rect": [
+        466,
+        12,
+        438,
+        336
+      ],
+      "anchor": [
+        0.5,
+        0.7637
+      ],
+      "widthInHeads": 0.83,
+      "style": "Bow",
+      "eyeBands": [
+        [
+          0.24,
+          0.9495
+        ],
+        [
+          0.245,
+          0.9495
+        ],
+        [
+          0.265,
+          0.9584
+        ],
+        [
+          0.29,
+          0.9733
+        ],
+        [
+          0.31,
+          0.9852
+        ],
+        [
+          0.325,
+          0.9881
+        ],
+        [
+          0.36,
+          0.9881
+        ],
+        [
+          0.41,
+          0.9881
+        ]
+      ],
+      "armourId": "armour_frost_ribbon"
+    },
+    {
+      "code": "HI03",
+      "id": "hg_swan_tiara",
+      "name": "Swan Tiara",
+      "family": "hg_winter",
+      "rarity": "Epic",
+      "description": "The necks of two pearl-white swans form a heart above a diamond-cut amethyst.",
+      "rect": [
+        916,
+        14,
+        437,
+        332
+      ],
+      "anchor": [
+        0.5,
+        0.7976
+      ],
+      "widthInHeads": 0.88,
+      "style": "Tiara",
+      "eyeBands": [
+        [
+          0.24,
+          0.9398
+        ],
+        [
+          0.245,
+          0.9428
+        ],
+        [
+          0.265,
+          0.9488
+        ],
+        [
+          0.29,
+          0.9579
+        ],
+        [
+          0.31,
+          0.9669
+        ],
+        [
+          0.325,
+          0.9729
+        ],
+        [
+          0.36,
+          0.991
+        ],
+        [
+          0.41,
+          0.991
+        ]
+      ],
+      "armourId": "armour_swan_lake"
+    },
+    {
+      "code": "HI04",
+      "id": "hg_aurora_hat",
+      "name": "Aurora Hat",
+      "family": "hg_winter",
+      "rarity": "Legendary",
+      "description": "Northern lights curl around the folded tip. A polar star pins the soft blue fur trim.",
+      "rect": [
+        18,
+        373,
+        429,
+        386
+      ],
+      "anchor": [
+        0.5,
+        0.8254
+      ],
+      "widthInHeads": 1,
+      "style": "Witch hat",
+      "eyeBands": [
+        [
+          0.24,
+          0.9508
+        ],
+        [
+          0.245,
+          0.9508
+        ],
+        [
+          0.265,
+          0.956
+        ],
+        [
+          0.29,
+          0.9586
+        ],
+        [
+          0.31,
+          0.9612
+        ],
+        [
+          0.325,
+          0.9664
+        ],
+        [
+          0.36,
+          0.9741
+        ],
+        [
+          0.41,
+          0.9897
+        ]
+      ],
+      "armourId": "armour_aurora_mantle"
+    },
+    {
+      "code": "HI05",
+      "id": "hg_glacier_crown",
+      "name": "Glacier Crown",
+      "family": "hg_winter",
+      "rarity": "Mythic",
+      "description": "Ice towers rise behind a silver snowflake, with sapphire windows and narrow gold arches.",
+      "rect": [
+        471,
+        360,
+        427,
+        413
+      ],
+      "anchor": [
+        0.5,
+        0.8127
+      ],
+      "widthInHeads": 0.9,
+      "style": "Crystal crown",
+      "eyeBands": [
+        [
+          0.24,
+          0.9419
+        ],
+        [
+          0.245,
+          0.9419
+        ],
+        [
+          0.265,
+          0.9468
+        ],
+        [
+          0.29,
+          0.954
+        ],
+        [
+          0.31,
+          0.9589
+        ],
+        [
+          0.325,
+          0.9637
+        ],
+        [
+          0.36,
+          0.9783
+        ],
+        [
+          0.41,
+          0.9928
+        ]
+      ],
+      "armourId": "armour_glacier_keep"
+    },
+    {
+      "code": "HN01",
+      "id": "hg_raven_courier",
+      "name": "Raven Courier",
+      "family": "hg_night",
+      "rarity": "Uncommon",
+      "description": "A letter sealed in red wax pins two long raven feathers to the wine-red band.",
+      "rect": [
+        12,
+        30,
+        430,
+        339
+      ],
+      "anchor": [
+        0.5,
+        0.8008
+      ],
+      "widthInHeads": 0.89,
+      "style": "Feather cap",
+      "eyeBands": [
+        [
+          0.24,
+          0.9499
+        ],
+        [
+          0.245,
+          0.9499
+        ],
+        [
+          0.265,
+          0.9558
+        ],
+        [
+          0.29,
+          0.9647
+        ],
+        [
+          0.31,
+          0.9735
+        ],
+        [
+          0.325,
+          0.9824
+        ],
+        [
+          0.36,
+          0.9912
+        ],
+        [
+          0.41,
+          0.9912
+        ]
+      ],
+      "armourId": "armour_raven_post"
+    },
+    {
+      "code": "HN02",
+      "id": "hg_gargoyle_helm",
+      "name": "Gargoyle Helm",
+      "family": "hg_night",
+      "rarity": "Rare",
+      "description": "A green-eyed stone cat keeps watch between two towers and a sprig of ivy.",
+      "rect": [
+        454,
+        32,
+        436,
+        334
+      ],
+      "anchor": [
+        0.5,
+        0.7841
+      ],
+      "widthInHeads": 0.87,
+      "style": "Helm",
+      "eyeBands": [
+        [
+          0.24,
+          0.9402
+        ],
+        [
+          0.245,
+          0.9402
+        ],
+        [
+          0.265,
+          0.9462
+        ],
+        [
+          0.29,
+          0.9551
+        ],
+        [
+          0.31,
+          0.9611
+        ],
+        [
+          0.325,
+          0.9641
+        ],
+        [
+          0.36,
+          0.9821
+        ],
+        [
+          0.41,
+          0.9911
+        ]
+      ],
+      "armourId": "armour_gargoyle_watch"
+    },
+    {
+      "code": "HN03",
+      "id": "hg_velvet_masquerade",
+      "name": "Velvet Masquerade",
+      "family": "hg_night",
+      "rarity": "Epic",
+      "description": "Three rubies sit below a spray of wine and gold feathers edged with black lace.",
+      "rect": [
+        902,
+        12,
+        434,
+        375
+      ],
+      "anchor": [
+        0.5,
+        0.8135
+      ],
+      "widthInHeads": 0.9,
+      "style": "Feather diadem",
+      "eyeBands": [
+        [
+          0.24,
+          0.9574
+        ],
+        [
+          0.245,
+          0.96
+        ],
+        [
+          0.265,
+          0.9627
+        ],
+        [
+          0.29,
+          0.9707
+        ],
+        [
+          0.31,
+          0.976
+        ],
+        [
+          0.325,
+          0.9814
+        ],
+        [
+          0.36,
+          0.9894
+        ],
+        [
+          0.41,
+          0.9894
+        ]
+      ],
+      "armourId": "armour_masquerade"
+    },
+    {
+      "code": "HN04",
+      "id": "hg_lantern_witch_hat",
+      "name": "Lantern Witch Hat",
+      "family": "hg_night",
+      "rarity": "Legendary",
+      "description": "A green wisp glows in a silver lantern set into the curled brim of a midnight-blue hat.",
+      "rect": [
+        12,
+        416,
+        429,
+        385
+      ],
+      "anchor": [
+        0.5,
+        0.8363
+      ],
+      "widthInHeads": 1.01,
+      "style": "Witch hat",
+      "eyeBands": [
+        [
+          0.24,
+          0.9585
+        ],
+        [
+          0.245,
+          0.9611
+        ],
+        [
+          0.265,
+          0.9637
+        ],
+        [
+          0.29,
+          0.9689
+        ],
+        [
+          0.31,
+          0.9741
+        ],
+        [
+          0.325,
+          0.9793
+        ],
+        [
+          0.36,
+          0.9871
+        ],
+        [
+          0.41,
+          0.9897
+        ]
+      ],
+      "armourId": "armour_soul_lantern"
+    },
+    {
+      "code": "HN05",
+      "id": "hg_rose_window_tiara",
+      "name": "Rose Window Tiara",
+      "family": "hg_night",
+      "rarity": "Mythic",
+      "description": "A pink glass rose fills a Gothic window framed by golden spires and violet panes.",
+      "rect": [
+        461,
+        399,
+        421,
+        419
+      ],
+      "anchor": [
+        0.5,
+        0.8194
+      ],
+      "widthInHeads": 0.88,
+      "style": "Glass tiara",
+      "eyeBands": [
+        [
+          0.24,
+          0.9428
+        ],
+        [
+          0.245,
+          0.9428
+        ],
+        [
+          0.265,
+          0.9475
+        ],
+        [
+          0.29,
+          0.9547
+        ],
+        [
+          0.31,
+          0.9595
+        ],
+        [
+          0.325,
+          0.9643
+        ],
+        [
+          0.36,
+          0.981
+        ],
+        [
+          0.41,
+          0.9905
+        ]
+      ],
+      "armourId": "armour_rose_cathedral"
+    },
+    {
+      "code": "HS01",
+      "id": "hg_berry_bonnet",
+      "name": "Berry Bonnet",
+      "family": "hg_storybook",
+      "rarity": "Common",
+      "description": "Golden seeds dot a gingham puff. A tiny strawberry holds the green bow above the cream lace.",
+      "rect": [
+        14,
+        15,
+        433,
+        345
+      ],
+      "anchor": [
+        0.5,
+        0.8032
+      ],
+      "widthInHeads": 0.91,
+      "style": "Bonnet",
+      "eyeBands": [
+        [
+          0.24,
+          0.974
+        ],
+        [
+          0.245,
+          0.974
+        ],
+        [
+          0.265,
+          0.974
+        ],
+        [
+          0.29,
+          0.974
+        ],
+        [
+          0.31,
+          0.974
+        ],
+        [
+          0.325,
+          0.974
+        ],
+        [
+          0.36,
+          0.9856
+        ],
+        [
+          0.41,
+          0.9914
+        ]
+      ],
+      "armourId": "armour_strawberry_tart"
+    },
+    {
+      "code": "HS02",
+      "id": "hg_jesters_bells",
+      "name": "Jester’s Bells",
+      "family": "hg_storybook",
+      "rarity": "Rare",
+      "description": "Three curled points of diamond-patterned silk end in polished bells.",
+      "rect": [
+        462,
+        17,
+        440,
+        341
+      ],
+      "anchor": [
+        0.5,
+        0.7919
+      ],
+      "widthInHeads": 0.97,
+      "style": "Jester cap",
+      "eyeBands": [
+        [
+          0.24,
+          0.9414
+        ],
+        [
+          0.245,
+          0.9414
+        ],
+        [
+          0.265,
+          0.9473
+        ],
+        [
+          0.29,
+          0.9561
+        ],
+        [
+          0.31,
+          0.9649
+        ],
+        [
+          0.325,
+          0.9707
+        ],
+        [
+          0.36,
+          0.9883
+        ],
+        [
+          0.41,
+          0.9913
+        ]
+      ],
+      "armourId": "armour_harlequin"
+    },
+    {
+      "code": "HS03",
+      "id": "hg_music_box_hat",
+      "name": "Music Box Hat",
+      "family": "hg_storybook",
+      "rarity": "Epic",
+      "description": "An ivory keyboard curves around rose-pink satin. A golden winding key peeks over the top.",
+      "rect": [
+        914,
+        12,
+        440,
+        351
+      ],
+      "anchor": [
+        0.5,
+        0.7806
+      ],
+      "widthInHeads": 0.87,
+      "style": "Pillbox hat",
+      "eyeBands": [
+        [
+          0.24,
+          0.9659
+        ],
+        [
+          0.245,
+          0.9687
+        ],
+        [
+          0.265,
+          0.983
+        ],
+        [
+          0.29,
+          0.983
+        ],
+        [
+          0.31,
+          0.983
+        ],
+        [
+          0.325,
+          0.9915
+        ],
+        [
+          0.36,
+          0.9915
+        ],
+        [
+          0.41,
+          0.9915
+        ]
+      ],
+      "armourId": "armour_music_box"
+    },
+    {
+      "code": "HS04",
+      "id": "hg_heart_queens_crown",
+      "name": "Heart Queen’s Crown",
+      "family": "hg_storybook",
+      "rarity": "Legendary",
+      "description": "A heart ruby and silk bow sit between two gold chess pieces on a chequered velvet crown.",
+      "rect": [
+        12,
+        384,
+        438,
+        392
+      ],
+      "anchor": [
+        0.5,
+        0.818
+      ],
+      "widthInHeads": 0.9,
+      "style": "Royal crown",
+      "eyeBands": [
+        [
+          0.24,
+          0.9592
+        ],
+        [
+          0.245,
+          0.9618
+        ],
+        [
+          0.265,
+          0.9669
+        ],
+        [
+          0.29,
+          0.9745
+        ],
+        [
+          0.31,
+          0.9796
+        ],
+        [
+          0.325,
+          0.9847
+        ],
+        [
+          0.36,
+          0.9924
+        ],
+        [
+          0.41,
+          0.9924
+        ]
+      ],
+      "armourId": "armour_queen_of_hearts"
+    },
+    {
+      "code": "HS05",
+      "id": "hg_carousel_crown",
+      "name": "Carousel Crown",
+      "family": "hg_storybook",
+      "rarity": "Mythic",
+      "description": "Two white carousel horses face a pink crystal heart beneath a striped canopy.",
+      "rect": [
+        463,
+        375,
+        438,
+        411
+      ],
+      "anchor": [
+        0.5,
+        0.8243
+      ],
+      "widthInHeads": 0.95,
+      "style": "Carnival crown",
+      "eyeBands": [
+        [
+          0.24,
+          0.9441
+        ],
+        [
+          0.245,
+          0.9465
+        ],
+        [
+          0.265,
+          0.949
+        ],
+        [
+          0.29,
+          0.9538
+        ],
+        [
+          0.31,
+          0.9611
+        ],
+        [
+          0.325,
+          0.966
+        ],
+        [
+          0.36,
+          0.9782
+        ],
+        [
+          0.41,
+          0.9903
+        ]
+      ],
+      "armourId": "armour_dream_carousel"
+    },
+    {
+      "code": "HA01",
+      "id": "hg_lotus_circlet",
+      "name": "Lotus Circlet",
+      "family": "hg_sun",
+      "rarity": "Uncommon",
+      "description": "A blue lotus opens between pleated ivory fans and polished lapis cabochons.",
+      "rect": [
+        12,
+        50,
+        436,
+        266
+      ],
+      "anchor": [
+        0.5,
+        0.7227
+      ],
+      "widthInHeads": 0.82,
+      "style": "Circlet",
+      "eyeBands": [
+        [
+          0.24,
+          0.9399
+        ],
+        [
+          0.245,
+          0.9437
+        ],
+        [
+          0.265,
+          0.9474
+        ],
+        [
+          0.29,
+          0.9587
+        ],
+        [
+          0.31,
+          0.9662
+        ],
+        [
+          0.325,
+          0.9737
+        ],
+        [
+          0.36,
+          0.9888
+        ],
+        [
+          0.41,
+          0.9888
+        ]
+      ],
+      "armourId": "armour_lotus_keeper"
+    },
+    {
+      "code": "HA02",
+      "id": "hg_cobra_diadem",
+      "name": "Cobra Diadem",
+      "family": "hg_sun",
+      "rarity": "Rare",
+      "description": "A golden cobra spreads its hood above an emerald tipped with malachite scrolls.",
+      "rect": [
+        480,
+        12,
+        411,
+        342
+      ],
+      "anchor": [
+        0.5,
+        0.7801
+      ],
+      "widthInHeads": 0.8,
+      "style": "Diadem",
+      "eyeBands": [
+        [
+          0.24,
+          0.9416
+        ],
+        [
+          0.245,
+          0.9445
+        ],
+        [
+          0.265,
+          0.9503
+        ],
+        [
+          0.29,
+          0.9591
+        ],
+        [
+          0.31,
+          0.965
+        ],
+        [
+          0.325,
+          0.9737
+        ],
+        [
+          0.36,
+          0.9884
+        ],
+        [
+          0.41,
+          0.9913
+        ]
+      ],
+      "armourId": "armour_cobra_guard"
+    },
+    {
+      "code": "HA03",
+      "id": "hg_scarab_diadem",
+      "name": "Scarab Diadem",
+      "family": "hg_sun",
+      "rarity": "Epic",
+      "description": "A green scarab lifts a gold sun between wings of turquoise and blue enamel.",
+      "rect": [
+        923,
+        12,
+        445,
+        342
+      ],
+      "anchor": [
+        0.5,
+        0.8068
+      ],
+      "widthInHeads": 0.92,
+      "style": "Diadem",
+      "eyeBands": [
+        [
+          0.24,
+          0.9386
+        ],
+        [
+          0.245,
+          0.9416
+        ],
+        [
+          0.265,
+          0.9445
+        ],
+        [
+          0.29,
+          0.9533
+        ],
+        [
+          0.31,
+          0.9591
+        ],
+        [
+          0.325,
+          0.965
+        ],
+        [
+          0.36,
+          0.9796
+        ],
+        [
+          0.41,
+          0.9913
+        ]
+      ],
+      "armourId": "armour_winged_scarab"
+    },
+    {
+      "code": "HA04",
+      "id": "hg_jackal_headdress",
+      "name": "Jackal Headdress",
+      "family": "hg_sun",
+      "rarity": "Legendary",
+      "description": "Two tall obsidian ears rise from a striped gold band. A winged turquoise stone rests between them.",
+      "rect": [
+        17,
+        369,
+        425,
+        394
+      ],
+      "anchor": [
+        0.5,
+        0.817
+      ],
+      "widthInHeads": 0.9,
+      "style": "Ear headdress",
+      "eyeBands": [
+        [
+          0.24,
+          0.9468
+        ],
+        [
+          0.245,
+          0.9468
+        ],
+        [
+          0.265,
+          0.9518
+        ],
+        [
+          0.29,
+          0.9569
+        ],
+        [
+          0.31,
+          0.962
+        ],
+        [
+          0.325,
+          0.9645
+        ],
+        [
+          0.36,
+          0.9721
+        ],
+        [
+          0.41,
+          0.9899
+        ]
+      ],
+      "armourId": "armour_anubis"
+    },
+    {
+      "code": "HA05",
+      "id": "hg_phoenix_diadem",
+      "name": "Phoenix Diadem",
+      "family": "hg_sun",
+      "rarity": "Mythic",
+      "description": "A golden firebird spreads its flame-red wings around a sunstone on a scarlet band.",
+      "rect": [
+        460,
+        366,
+        451,
+        401
+      ],
+      "anchor": [
+        0.5,
+        0.8095
+      ],
+      "widthInHeads": 0.95,
+      "style": "Firebird diadem",
+      "eyeBands": [
+        [
+          0.24,
+          0.9377
+        ],
+        [
+          0.245,
+          0.9377
+        ],
+        [
+          0.265,
+          0.9427
+        ],
+        [
+          0.29,
+          0.9502
+        ],
+        [
+          0.31,
+          0.9577
+        ],
+        [
+          0.325,
+          0.9601
+        ],
+        [
+          0.36,
+          0.9776
+        ],
+        [
+          0.41,
+          0.9901
+        ]
+      ],
+      "armourId": "armour_solar_phoenix"
+    }
+  ]
+}
