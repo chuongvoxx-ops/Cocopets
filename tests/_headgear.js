@@ -20,8 +20,8 @@ const L = require('./_headgear-lib.js');
     let minGap = 1e9; H.ITEMS.forEach(a => H.ITEMS.forEach(b => { if (a === b) return; const gx = Math.max(b.frame[0] - (a.frame[0] + a.frame[2]), a.frame[0] - (b.frame[0] + b.frame[2])), gy = Math.max(b.frame[1] - (a.frame[1] + a.frame[3]), a.frame[1] - (b.frame[1] + b.frame[3])); minGap = Math.min(minGap, Math.max(gx, gy)); })); out.cat.minGap = minGap;
     // 2. the design pick: through rollAccessory (the normal slot and rank path), many rolls a rank
     const seen = {}, famN = A.ACC_R.map(() => ({ T: 0, C: 0, W: 0, V: 0 })), desN = {};
-    for (let r = 0; r < 6; r++) for (let i = 0; i < 4000; i++) { const a = A.rollAccessory(30, { t: 'necklace', r }); seen[a.hg] = 1; famN[r][a.hg[0]]++; desN[a.hg] = (desN[a.hg] || 0) + 1; if (H.BY_ID[a.hg].r !== r) out.wrongRank = [a.hg, r]; }
-    out.pick = { all: Object.keys(seen).length, famN, desN };
+    for (let r = 0; r < 6; r++) for (let i = 0; i < 4000; i++) { const a = A.rollAccessory(30, { t: 'necklace', r }); seen[a.hg] = 1; if (famN[r][a.hg[0]] != null) famN[r][a.hg[0]]++; desN[a.hg] = (desN[a.hg] || 0) + 1; if (H.BY_ID[a.hg].r !== r) out.wrongRank = [a.hg, r]; }
+    out.pick = { all: Object.keys(seen).length, famN, desN, total: (H.ALL || H.ITEMS).length, share: A.ACC_R.map((_, r) => (H.ALL_RANK ? H.RANK[r].T.length / H.ALL_RANK[r].length : 0.25)) };   // (v603: the drop pick is uniform among ALL 72 designs of the rank: each original family's share is its designs there over the rank's total)
     // the same seeded rolls give the same stats as before the design was added (the pick uses no roll)
     const sR = () => P.mulberry32(77), a1 = A.rollAccessory(40, { t: 'necklace', R: sR() }), a2 = A.rollAccessory(40, { t: 'necklace', R: sR() });
     const seq = (() => { const R2 = sR(); const v = []; for (let i = 0; i < 12; i++) v.push(R2()); return v; })();
@@ -94,8 +94,8 @@ const L = require('./_headgear-lib.js');
   check(c.n === 32 && c.ids === 32 && c.fams.join() === '8,8,8,8', '32 designs, eight distinct a family', c.fams);
   check(c.ranks.join() === '4,4,8,8,4,4', 'rank counts 4 Common, 4 Uncommon, 8 Rare, 8 Epic, 4 Legendary, 4 Mythic', c.ranks);
   check(c.frames && c.minGap >= 24, 'every packed frame inside the atlas, at least 24 px between neighbours', c.minGap);
-  check(R.pick.all === 32 && !R.wrongRank, 'every design obtainable through the normal slot and rarity path, always of the rolled rank', R.wrongRank);
-  const famOk = R.pick.famN.every(o => Object.values(o).every(v => Math.abs(v - 1000) < 120));
+  check(R.pick.all === R.pick.total && !R.wrongRank, 'every design obtainable through the normal slot and rarity path, always of the rolled rank', R.wrongRank);
+  const famOk = R.pick.famN.every((o, r) => Object.values(o).every(v => Math.abs(v - 4000 * R.pick.share[r]) < 120));   // (v603: within a rank the four families still have equal odds among themselves, at their share of the 72)
   check(famOk, 'within a rank the four families have equal odds (4000 rolls a rank)', R.pick.famN);
   const pairs = [['T03', 'T04'], ['T05', 'T06'], ['C03', 'C04'], ['C05', 'C06'], ['W03', 'W04'], ['W05', 'W06'], ['V03', 'V04'], ['V05', 'V06']];
   check(pairs.every(([a, b]) => Math.abs(R.pick.desN[a] - R.pick.desN[b]) < 150), "a family's two designs at a rank split its share evenly", pairs.map(([a, b]) => [R.pick.desN[a], R.pick.desN[b]]));
@@ -118,7 +118,7 @@ const L = require('./_headgear-lib.js');
   console.log('     designs:', g.names.join(', '));
   check(R.twice.same12 && R.twice.same23, 'saved and loaded twice: items, UIDs, owners, rolls and designs identical');
   check(R.reimport, 'a save re-imported without its version mark keeps the same designs');
-  check(R.badHg.kept && R.badHg.r && /^[TCWV]0[1-8]$/.test(R.badHg.hg), 'an unknown design id is resolved again from the item id, nothing deleted or downgraded', R.badHg);
+  check(R.badHg.kept && R.badHg.r && R.badHg.hg === 'Z99', 'an unknown design id (a later version\'s) is kept on the item as it is (v603: shown as its legacy design meanwhile, _headgear40.js), nothing deleted or downgraded', R.badHg);
   check(R.wear.want === R.wear.got, 'wear: max HP gets exactly the piece\'s roll', R.wear);
   check(R.transfer.lead && R.transfer.p2, 'transfer to a second pet: the bonus moves exactly, once', R.transfer);
   check(R.removed.p2 && R.removed.lead, 'remove: no old bonus remains');

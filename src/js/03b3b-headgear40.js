@@ -83,13 +83,14 @@ const HG40_ROWS = [
 const HG40_ITEMS = HG40_ROWS.map(([code, id, name, fam, r, style, desc, rect, anchor, wih, bands, pair, frame, lo]) => ({ id, code, fam, name, r, style, desc, sheet: 'head-' + fam + '.png', src: rect, anchor, frame, wih, fit: null,
   kit40: true, tex: fam, bands, pair, lo, soft: /witch hat|nightcap|jester/i.test(style) }));
 /* joining the registry: an id (or code, or one of the 32's kit ids) already there is kept as it is unless it is this very
-   design (the same id, code, family and rectangle: a second load of the catalogue) */
+   design (every catalogue field the same: a second load of the catalogue) */
+const hgSameKey = D => JSON.stringify([D.id, D.code, D.fam, D.name, D.r, D.style, D.desc, D.src, D.anchor, D.wih, D.bands, D.pair]);
 function hgJoin40(L) {
   const out = { added: [], same: [], clash: [] }, kitIds = new Set(Object.values(HG_KIT32));
   (L || []).forEach(D => {
     const E = HG_BY_ID[D.id], byCode = HG_ALL.find(X => (X.code || X.id) === D.code || X.id === D.code);
     if (!E && !byCode && !kitIds.has(D.id)) { HG_BY_ID[D.id] = D; HG_ALL.push(D); out.added.push(D.id); }
-    else if (E && (E === D || (E.kit40 && E.code === D.code && E.fam === D.fam && String(E.src) === String(D.src)))) out.same.push(D.id);
+    else if (E && (E === D || (E.kit40 && hgSameKey(E) === hgSameKey(D)))) out.same.push(D.id);
     else out.clash.push(D.id);
   });
   return out;
