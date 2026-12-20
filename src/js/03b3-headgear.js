@@ -27,10 +27,23 @@ const HG_FAM = { T: { name: 'Tiara', plural: 'Tiaras' }, C: { name: 'Crown', plu
 /* where each family sits on the head, in bare head widths (B) below the skull's top (dy: the design's contact point there),
    never lower than 4 % of B over the top of the eyes (eye) */
 const HG_SEAT = { T: { dy: 0.3, eye: 0.05 }, C: { dy: 0.13, eye: 0.04 }, W: { dy: 0.2, eye: 0.04 }, V: { dy: 0.19, eye: 0.04 } };
+/* (v599) the fit update's head socket, for the designs that carry the kit's own anchor (D.fit: the eight crowns and six of
+   the witch hats): the forehead point on the centre line 12 % of B over the top of the eyes (no lower than 22 % of B under
+   the skull's top, so a crown's top always rises over the head), where the kit's anchor goes; then the art's own lower
+   edge (D.fit.lo) is kept at least the family's 4 % (eye) over each fully open eye, all across that eye, and its middle
+   no higher than 3 % of B under the skull's top (the head always meets the band or brim) */
+const HG_SOCK = { eye: 0.12, cap: 0.22, top: 0.03 };
 /* the catalogue (measured from the kit's sheets by tools/headgear-pack.py: there was no headgears.json): id, name, family,
    starting rank (r: ACC_R's index), the brief's description, the sheet and source rectangle [x, y, w, h], the contact
    point (anchor: fractions of that rectangle: the middle of the band / brim / brow at its bottom), its packed frame on the
-   atlas, and its full span in bare head widths (wih: within the brief's range for its family; the Coco Crown 0.80) */
+   atlas, and its full span in bare head widths (wih: within the brief's range for its family; the Coco Crown 0.80).
+   v599: the crown and witch-hat fit update (tools/headgear-fit/*.json, the kit's catalogue, matched by code: hg_rook is
+   C01 and so on): every crown now ends at its front band and six witch hats (not Morgana's W05 or Belladonna's W07, kept
+   as they were) at their finished brim, with nothing drawn under them. For those 14 the kit's rect, anchor and
+   widthInHeads (and the hats' descriptions) are merged as they are: fit.rect and fit.anchor; src is that rectangle with
+   its height trimmed to the art by the packer (the same width, so wih is the kit's), and anchor the kit's anchor moved
+   with the trim (the same point on the sheet); fit.lo the art's lower edge across the frame (21 samples, fractions of
+   src's height; -1: none) for the eye clearance */
 const HG_ITEMS = [
   ['T01', 'Fern Tiara', 0, 'Two copper fronds meet at a round bead of apple-green glass.', 'tiaras', [20, 127, 407, 200], [0.499, 0.965], [12, 71, 232, 114], 0.68],
   ['T02', 'Clover Tiara', 1, 'Three heart-shaped peridot leaves sit between two curling gold stems.', 'tiaras', [455, 121, 422, 205], [0.5, 0.966], [268, 71, 232, 113], 0.72],
@@ -40,22 +53,22 @@ const HG_ITEMS = [
   ['T06', 'Briar Tiara', 3, 'Interlaced crimson thorns rise to two sharp side peaks. A garnet points down the brow.', 'tiaras', [447, 477, 437, 333], [0.5, 0.979], [1292, 39, 232, 177], 0.75],
   ['T07', 'Isolde Tiara', 4, 'Five blue crystal blades fan out from a snowflake set in white mythril.', 'tiaras', [899, 495, 419, 275], [0.5, 0.975], [1548, 52, 232, 152], 0.72],
   ['T08', 'Amora Tiara', 5, 'Pink and ivory wings frame a gold-set heart. A second tiny heart hangs beneath it.', 'tiaras', [1335, 481, 436, 329], [0.499, 0.979], [1804, 40, 232, 175], 0.77],
-  ['C01', 'Rook Crown', 0, 'Square brass battlements rise from a claret band with two heavy studs.', 'crowns', [0, 111, 444, 290], [0.498, 0.976], [12, 308, 232, 152], 0.72],
-  ['C02', 'Coco Crown', 1, 'Five tall gold points with round tips frame a blue diamond and twin red rubies.', 'crowns', [448, 51, 436, 350], [0.497, 0.98], [268, 291, 232, 186], 0.8],
-  ['C03', 'Oakheart Crown', 2, 'A ring of broad jade leaves grows from a twisted branch clasped by two acorns.', 'crowns', [887, 80, 444, 319], [0.498, 0.978], [524, 300, 232, 167], 0.76],
-  ['C04', 'Sapphire Crown', 2, 'A tall silver lily and two cobalt petals rise over a square sapphire.', 'crowns', [1329, 52, 445, 349], [0.501, 0.98], [780, 293, 232, 182], 0.74],
-  ['C05', 'Imperial Crown', 3, 'Gold arches meet over red velvet, with a round finial and a spotted ermine rim.', 'crowns', [5, 469, 435, 395], [0.497, 0.982], [1036, 278, 232, 211], 0.74],
-  ['C06', 'Ember Crown', 3, 'A bright orange fault runs through black basalt spires above a fire opal.', 'crowns', [443, 483, 443, 382], [0.499, 0.982], [1292, 284, 232, 200], 0.76],
-  ['C07', 'Solstice Crown', 4, 'Seven gold rays spread from a honey-coloured sun disc above a red enamel band.', 'crowns', [885, 479, 447, 387], [0.499, 0.977], [1548, 283, 232, 201], 0.8],
-  ['C08', 'Cassiopeia Crown', 5, 'Three indigo spires rise over a violet sky. A gold star fills the centre diamond.', 'crowns', [1330, 451, 444, 415], [0.5, 0.986], [1804, 275, 232, 217], 0.78],
-  ['W01', 'Hazel\u2019s Hat', 0, 'A charcoal felt peak droops left above a wide brim and square brass buckle.', 'witch-hats', [0, 61, 450, 349], [0.501, 0.98], [12, 550, 232, 180], 1.08],
-  ['W02', 'Harvest Hat', 1, 'An orange spiral tip, plum brim and little pumpkin clasp share a line of cream stitches.', 'witch-hats', [448, 50, 434, 362], [0.499, 0.981], [268, 543, 232, 194], 1.08],
-  ['W03', 'Toadstool Hat', 2, 'A white-spotted scarlet cap curls above a honey-gold bow and fluted mushroom gills.', 'witch-hats', [880, 42, 456, 369], [0.496, 0.981], [524, 546, 232, 188], 1.1],
-  ['W04', 'Blue Quill Hat', 2, 'A long white quill sweeps out of a sapphire pin above a tilted cobalt brim.', 'witch-hats', [1331, 20, 443, 385], [0.498, 0.958], [780, 539, 232, 202], 1.1],
+  ['C01', 'Rook Crown', 0, 'Square brass battlements rise from a claret band with two heavy studs.', 'crowns', [4, 150, 437, 248], [0.5, 0.6507], [12, 318, 232, 132], 0.69, { kit: 'hg_rook', rect: [4, 114, 437, 284], anchor: [0.5, 0.695], lo: [0.488, 0.98, 0.976, 0.944, 0.919, 0.899, 0.883, 0.875, 0.867, 0.859, 0.855, 0.859, 0.867, 0.871, 0.883, 0.899, 0.919, 0.948, 0.976, 0.972, 0.492] }],
+  ['C02', 'Coco Crown', 1, 'Five tall gold points with round tips frame a blue diamond and twin red rubies.', 'crowns', [451, 79, 430, 318], [0.5, 0.7473], [268, 298, 232, 172], 0.8, { kit: 'hg_coco', rect: [451, 55, 430, 342], anchor: [0.5, 0.765], lo: [0.415, 0.969, 0.981, 0.956, 0.937, 0.918, 0.906, 0.896, 0.89, 0.884, 0.881, 0.884, 0.89, 0.896, 0.906, 0.918, 0.937, 0.962, 0.981, 0.531, 0.421] }],
+  ['C03', 'Oakheart Crown', 2, 'A ring of broad jade leaves grows from a twisted branch clasped by two acorns.', 'crowns', [890, 108, 438, 288], [0.5, 0.7229], [524, 307, 232, 153], 0.75, { kit: 'hg_oakheart', rect: [890, 83, 438, 313], anchor: [0.5, 0.745], lo: [0.684, 0.976, 0.979, 0.955, 0.934, 0.913, 0.899, 0.889, 0.885, 0.878, 0.875, 0.878, 0.882, 0.889, 0.899, 0.917, 0.934, 0.958, 0.979, 0.969, 0.688] }],
+  ['C04', 'Sapphire Crown', 2, 'A tall silver lily and two cobalt petals rise over a square sapphire.', 'crowns', [1332, 83, 441, 314], [0.5, 0.7397], [780, 301, 232, 165], 0.76, { kit: 'hg_sapphire', rect: [1332, 55, 441, 342], anchor: [0.5, 0.761], lo: [0.611, 0.678, 0.984, 0.971, 0.946, 0.927, 0.911, 0.901, 0.895, 0.889, 0.885, 0.889, 0.892, 0.898, 0.908, 0.924, 0.939, 0.962, 0.981, 0.656, 0.602] }],
+  ['C05', 'Imperial Crown', 3, 'Gold arches meet over red velvet, with a round finial and a spotted ermine rim.', 'crowns', [8, 487, 428, 373], [0.5, 0.7676], [1036, 283, 232, 202], 0.76, { kit: 'hg_imperial', rect: [8, 473, 428, 387], anchor: [0.5, 0.776], lo: [0.609, 0.976, 0.981, 0.965, 0.941, 0.922, 0.909, 0.898, 0.89, 0.885, 0.885, 0.885, 0.89, 0.898, 0.906, 0.925, 0.941, 0.968, 0.981, 0.976, 0.601] }],
+  ['C06', 'Ember Crown', 3, 'A bright orange fault runs through black basalt spires above a fire opal.', 'crowns', [446, 523, 436, 339], [0.5, 0.7593], [1292, 294, 232, 180], 0.78, { kit: 'hg_ember', rect: [446, 486, 436, 376], anchor: [0.5, 0.783], lo: [0.687, 0.985, 0.985, 0.962, 0.941, 0.923, 0.912, 0.903, 0.894, 0.891, 0.888, 0.891, 0.894, 0.903, 0.912, 0.923, 0.941, 0.965, 0.985, 0.985, 0.684] }],
+  ['C07', 'Solstice Crown', 4, 'Seven gold rays spread from a honey-coloured sun disc above a red enamel band.', 'crowns', [889, 509, 440, 352], [0.5, 0.7777], [1548, 291, 232, 186], 0.83, { kit: 'hg_solstice', rect: [889, 483, 440, 378], anchor: [0.5, 0.793], lo: [0.682, 0.98, 0.983, 0.963, 0.94, 0.923, 0.912, 0.903, 0.898, 0.895, 0.892, 0.895, 0.901, 0.906, 0.918, 0.929, 0.946, 0.969, 0.986, 0.977, 0.685] }],
+  ['C08', 'Cassiopeia Crown', 5, 'Three indigo spires rise over a violet sky. A gold star fills the centre diamond.', 'crowns', [1333, 480, 439, 383], [0.5, 0.7918], [1804, 283, 232, 202], 0.82, { kit: 'hg_cassiopeia', rect: [1333, 454, 439, 409], anchor: [0.5, 0.805], lo: [0.762, 0.982, 0.984, 0.966, 0.95, 0.935, 0.924, 0.916, 0.909, 0.906, 0.937, 0.906, 0.909, 0.916, 0.924, 0.935, 0.95, 0.969, 0.984, 0.979, 0.762] }],
+  ['W01', 'Hazel\u2019s Hat', 0, 'A folded plum felt hat with a square brass buckle and a soft, gently arched brim.', 'witch-hats', [13, 54, 422, 340], [0.5, 0.85], [12, 546, 232, 187], 1.07, { kit: 'hg_hazel', rect: [13, 54, 422, 340], anchor: [0.5, 0.85], lo: [0.935, 0.962, 0.976, 0.982, 0.985, 0.982, 0.979, 0.971, 0.959, 0.95, 0.944, 0.944, 0.95, 0.962, 0.971, 0.976, 0.976, 0.976, 0.971, 0.959, 0.932] }],
+  ['W02', 'Harvest Hat', 1, 'An orange spiral curls over a leafy pumpkin clasp. Honey-coloured stitches follow the waves of the berry brim.', 'witch-hats', [454, 47, 421, 354], [0.5, 0.858], [268, 542, 232, 195], 1.09, { kit: 'hg_harvest', rect: [454, 47, 421, 354], anchor: [0.5, 0.858], lo: [0.91, 0.944, 0.955, 0.955, 0.949, 0.938, 0.938, 0.96, 0.977, 0.986, 0.986, 0.98, 0.963, 0.938, 0.918, 0.921, 0.938, 0.944, 0.944, 0.932, 0.898] }],
+  ['W03', 'Toadstool Hat', 2, 'A honey-gold bow and cream spots dress a scarlet mushroom cap with a scalloped hem.', 'witch-hats', [894, 52, 426, 343], [0.5, 0.86], [524, 546, 232, 187], 1.09, { kit: 'hg_toadstool', rect: [894, 52, 426, 343], anchor: [0.5, 0.86], lo: [0.918, 0.945, 0.945, 0.933, 0.945, 0.977, 0.98, 0.977, 0.948, 0.959, 0.983, 0.985, 0.974, 0.942, 0.971, 0.971, 0.959, 0.924, 0.942, 0.942, 0.918] }],
+  ['W04', 'Blue Quill Hat', 2, 'An ivory quill sweeps from a sapphire pin over a cobalt brim with one silver-edged fold.', 'witch-hats', [1341, 43, 426, 362], [0.5, 0.853], [780, 541, 232, 197], 1.11, { kit: 'hg_blue_quill', rect: [1341, 43, 426, 362], anchor: [0.5, 0.853], lo: [0.831, 0.878, 0.89, 0.89, 0.895, 0.906, 0.925, 0.948, 0.967, 0.978, 0.983, 0.983, 0.983, 0.975, 0.961, 0.939, 0.909, 0.895, 0.876, 0.84, 0.76] }],
   ['W05', 'Morgana\u2019s Hat', 3, 'A tall black velvet tip twists twice above a ruby buckle and upturned brocade brim.', 'witch-hats', [0, 447, 448, 397], [0.499, 0.972], [1036, 537, 232, 206], 1.12],
-  ['W06', 'Mintleaf Hat', 3, 'A teal cone folds beside fresh mint leaves and a round bottle of lime-green potion.', 'witch-hats', [444, 506, 440, 340], [0.499, 0.979], [1292, 550, 232, 179], 1.08],
+  ['W06', 'Mintleaf Hat', 3, 'A round potion bottle hangs beside mint leaves above a broad, gold-edged teal brim.', 'witch-hats', [454, 507, 422, 312], [0.5, 0.839], [1292, 554, 232, 172], 1.11, { kit: 'hg_mintleaf', rect: [454, 507, 422, 312], anchor: [0.5, 0.839], lo: [0.792, 0.853, 0.878, 0.888, 0.894, 0.907, 0.929, 0.952, 0.968, 0.974, 0.978, 0.974, 0.968, 0.955, 0.933, 0.904, 0.885, 0.872, 0.862, 0.837, 0.779] }],
   ['W07', 'Belladonna\u2019s Hat', 4, 'A velvet rose sits over a draped gold chain and a scalloped bat-wing brim.', 'witch-hats', [880, 472, 454, 381], [0.496, 0.982], [1548, 542, 232, 195], 1.12],
-  ['W08', 'Selene\u2019s Hat', 5, 'A gold crescent clasps a midnight cone. A star hangs over the violet sky inside the brim.', 'witch-hats', [1331, 472, 443, 381], [0.5, 0.982], [1804, 540, 232, 200], 1.13],
+  ['W08', 'Selene\u2019s Hat', 5, 'A star hangs from the tip of an indigo cap. A gold crescent clasps a sweeping brim painted with a violet starfield.', 'witch-hats', [1344, 492, 419, 342], [0.5, 0.85], [1804, 545, 232, 189], 1.13, { kit: 'hg_selene', rect: [1344, 492, 419, 342], anchor: [0.5, 0.85], lo: [0.901, 0.942, 0.965, 0.977, 0.982, 0.985, 0.985, 0.982, 0.974, 0.965, 0.95, 0.933, 0.912, 0.886, 0.854, 0.827, 0.807, 0.792, 0.801, 0.833, 0.836] }],
   ['V01', 'Scout\u2019s Helm', 0, 'Short ivory horns emerge from a stitched leather cap with crossed copper-studded straps.', 'viking-helms', [38, 98, 375, 285], [0.499, 0.856], [12, 808, 232, 176], 0.96],
   ['V02', 'Fjord Helm', 1, 'Weathered ivory horns sweep upwards from a hammered steel dome with a brass spine.', 'viking-helms', [436, 35, 454, 348], [0.499, 0.899], [268, 807, 232, 178], 1.08],
   ['V03', 'Taurus Helm', 2, 'Two thick golden bull horns curve over a riveted bronze dome and short central stud.', 'viking-helms', [887, 46, 444, 337], [0.498, 0.896], [524, 808, 232, 176], 1.08],
@@ -64,11 +77,18 @@ const HG_ITEMS = [
   ['V06', 'Glacier Helm', 3, 'Faceted ice horns rise from a silver snowflake plate and a white fur rim.', 'viking-helms', [449, 466, 430, 367], [0.501, 0.872], [1292, 797, 232, 198], 1.06],
   ['V07', 'Loki\u2019s Horns', 4, 'Two tall black crescents curve inwards over a low obsidian band veined with gold.', 'viking-helms', [904, 461, 410, 372], [0.499, 0.879], [1548, 791, 232, 210], 1.0],
   ['V08', 'Thor\u2019s Helm', 5, 'Twin golden lightning bolts form the horns above a winged gunmetal brow plate.', 'viking-helms', [1333, 452, 438, 381], [0.5, 0.942], [1804, 795, 232, 202], 1.16],
-].map(([id, name, r, desc, sheet, src, anchor, frame, wih]) => ({ id, fam: id[0], name, r, desc, sheet: sheet + '.png', src, anchor, frame, wih }));
+].map(([id, name, r, desc, sheet, src, anchor, frame, wih, fit]) => ({ id, fam: id[0], name, r, desc, sheet: sheet + '.png', src, anchor, frame, wih, fit: fit || null }));
+/* (v599) the art's lower edge at u (0..1 across the frame), as a fraction of its height (-1: no art there) */
+function hgLowAt(D, u) {
+  const L = D.fit && D.fit.lo; if (!L || !(u >= 0 && u <= 1)) return -1;
+  const n = L.length - 1, i = Math.min(n - 1, Math.floor(u * n)), a = L[i], b = L[i + 1]; if (a < 0 || b < 0) return Math.max(a, b);
+  return a + (b - a) * (u * n - i);
+}
 const HG_BY_ID = Object.fromEntries(HG_ITEMS.map(D => [D.id, D]));
 // by rank, by family: the designs that start at that rank (Rare and Epic: two a family; the others one)
 const HG_RANK = ACC_R.map((R, r) => Object.fromEntries(HG_FAMS.map(F => [F, HG_ITEMS.filter(D => D.r === r && D.fam === F).map(D => D.id)])));
 const HG_ATLAS_W = 2048, HG_ATLAS_H = 1024;
+const HG_ATLAS_V = 599;   // (the atlas's cache key: v599 the crown and witch-hat fit update)
 const HG_DEFAULT = 'C02';   // (the slot's own icon, where no piece is meant: the Coco Crown)
 /* a stable 32-bit hash of an item's id (FNV-1a) */
 function hgHash(u) { let h = 0x811c9dc5; const s = String(u || ''); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; }
@@ -155,7 +175,7 @@ function hgOfForm(f) {
 const HG_ATLAS = (() => {
   let img = null, state = 0, gen = 0; const ready = [];
   const web = (() => { try { return /github\.io$/.test(location.hostname); } catch (e) { return false; } })();
-  const cands = () => web ? ['headgear/headgear-atlas.webp', 'headgear/headgear-atlas.png'] : ['headgear/headgear-atlas.webp', 'headgear/headgear-atlas.png', 'assets/headgear/headgear-atlas.webp', 'assets/headgear/headgear-atlas.png'];
+  const cands = () => (web ? ['headgear/'] : ['headgear/', 'assets/headgear/']).flatMap(d => [`${d}headgear-atlas.webp?v=${HG_ATLAS_V}`, `${d}headgear-atlas.png?v=${HG_ATLAS_V}`]);
   function want() {
     if (state) return; state = 1;
     (async () => { for (const u of cands()) { const im = await new Promise(r => { const i = new Image(); i.decoding = 'async'; const to = setTimeout(() => r(null), 8000);
@@ -169,22 +189,33 @@ const HG_ATLAS = (() => {
 
 /* ---- where it sits: the head's socket, from the pet's own body (petGeom: before ears, horns, wings, halo or gear) ----
    B, the bare head's width: twice the body outline's widest half across the head (ears and horns are not part of the
-   outline); the socket's top: the skull's top on the centre line; eye: the top of the highest eye (fully open). In the rig's
-   units (sc: the rig's scale). Kept per form */
+   outline); the socket's top: the skull's top on the centre line; eye: the top of the highest eye (fully open); eyes: each
+   eye [x, y, r] (v599: fully open, as drawn: a high-quality pet's eyes are 12 % bigger, hqBigEyes). In the rig's units
+   (sc: the rig's scale). Kept per form */
 const HG_ANCH = new WeakMap();
 function hgAnchor(f, sc) {
   sc = sc || 1; let A = HG_ANCH.get(f); if (A && A.sc === sc) return A;
   const g = petGeom(f), lo = g.blob ? 0.45 : Math.max(0.3, g.fh - g.hb * 0.6);
   let hw = 0; for (let fr = lo; fr <= 0.995; fr += 0.01) hw = Math.max(hw, g.halfW(fr));
   let eye = 1e9; (g.eyes || []).forEach(e => { eye = Math.min(eye, e[1] - e[2]); }); if (!(eye < 1e8)) eye = g.ey - g.er;
-  A = { sc, B: hw * 2 * sc, top: g.top * sc, eye: eye * sc, cx: 0 };
+  const hq = typeof petHQ === 'function' && petHQ(f) ? 1.12 : 1, eyes = (g.eyes || []).map(e => [e[0] * sc, e[1] * sc, e[2] * hq * sc]);
+  A = { sc, B: hw * 2 * sc, top: g.top * sc, eye: eye * sc, cx: 0, eyes: eyes.length ? eyes : [[0, eye * sc, 0]] };
   HG_ANCH.set(f, A); return A;
 }
-/* the design's place on that head: { x, y: its centre; w, h; ax, ay: the contact point (the socket); top: its highest point } */
+/* the design's place on that head: { x, y: its centre; w, h; ax, ay: the contact point (the socket); top: its highest point;
+   low: its lowest point on the centre line } */
 function hgPlace(D, A, out) {
   out = out || {}; if (!D || !A) return null;
   const S = HG_SEAT[D.fam], B = A.B, w = B * D.wih, h = w * D.src[3] / D.src[2];
-  let sy = A.top + B * S.dy; const lim = A.eye - B * S.eye; if (sy > lim) sy = Math.max(A.top + B * 0.02, lim);
+  let sy;
+  if (D.fit) {   // (v599: the kit's anchor on the forehead socket, HG_SOCK)
+    const x0 = A.cx - D.anchor[0] * w, ay = D.anchor[1] * h;
+    sy = Math.min(A.eye - B * HG_SOCK.eye, A.top + B * HG_SOCK.cap);
+    for (const e of A.eyes) { let lo = -1; for (let j = -2; j <= 2; j++) lo = Math.max(lo, hgLowAt(D, (e[0] + e[2] * j / 2 - x0) / w));
+      if (lo < 0) continue; const edge = sy - ay + lo * h, need = e[1] - e[2] - B * S.eye; if (edge > need) sy -= edge - need; }
+    const lc = hgLowAt(D, D.anchor[0]), floor = A.top + B * HG_SOCK.top; let mid = sy - ay + lc * h; if (mid < floor) { sy += floor - mid; mid = floor; }
+    out.low = mid;
+  } else { sy = A.top + B * S.dy; const lim = A.eye - B * S.eye; if (sy > lim) sy = Math.max(A.top + B * 0.02, lim); out.low = sy; }
   out.ax = A.cx; out.ay = sy; out.w = w; out.h = h;
   out.x = A.cx + (0.5 - D.anchor[0]) * w; out.y = sy + (0.5 - D.anchor[1]) * h; out.top = sy - D.anchor[1] * h; out.r = 0;
   return out;
@@ -196,7 +227,7 @@ function hgPose(D, A, yaw, t, look, out, slide0) {
   hgPlace(D, A, out); if (!out) return null;
   const y = clamp(yaw || 0, -0.62, 0.62), slide = slide0 != null ? slide0 : A.B * 0.5 * Math.sin(y * 0.62) * 0.9, nar = 0.86 + 0.14 * Math.cos(y);
   out.x = out.ax + (out.x - out.ax) * nar + slide; out.ax += slide; out.w *= nar;
-  const ly = look ? look * 3 : 0; out.y += ly; out.ay += ly; out.top += ly;
+  const ly = look ? look * 3 : 0; out.y += ly; out.ay += ly; out.top += ly; out.low += ly;
   const rm = HG_RM && HG_RM.matches;
   if (D.fam === 'W' && !rm) { const r = 0.035 * Math.sin((t || 0) * 1.7) - y * 0.08; out.r = r;
     // (turned about the brim's contact point, not the picture's centre)
@@ -230,4 +261,4 @@ function hgDraw2D(c, im, D, Q, k, sc) {
    the preview, as any piece is tried on; nothing is given, worn or saved */
 let HG_DEV = false;
 function hgDevSet(on) { HG_DEV = !!on; return HG_DEV; }
-if (typeof self !== 'undefined') self.HEADGEAR = { V: HG_V, ITEMS: HG_ITEMS, BY_ID: HG_BY_ID, RANK: HG_RANK, FAMS: HG_FAMS, SEAT: HG_SEAT, hash: hgHash, pick: hgPick, legacy: hgLegacy, designId: hgDesignId, design: hgDesign, name: hgName, migrate: migrateHeadgear, itemOf: hgItemOf, ofForm: hgOfForm, preview: hgPreview, anchor: hgAnchor, place: hgPlace, pose: hgPose, topOf: hgTopOf, frame: hgFrame, ATLAS: HG_ATLAS, iconURL: hgIconURL, svg: hgSVG, dev: hgDevSet, get devOn() { return HG_DEV; }, get gen() { return HG_GEN; } };
+if (typeof self !== 'undefined') self.HEADGEAR = { V: HG_V, ITEMS: HG_ITEMS, BY_ID: HG_BY_ID, RANK: HG_RANK, FAMS: HG_FAMS, SEAT: HG_SEAT, SOCK: HG_SOCK, lowAt: hgLowAt, ATLAS_V: HG_ATLAS_V, hash: hgHash, pick: hgPick, legacy: hgLegacy, designId: hgDesignId, design: hgDesign, name: hgName, migrate: migrateHeadgear, itemOf: hgItemOf, ofForm: hgOfForm, preview: hgPreview, anchor: hgAnchor, place: hgPlace, pose: hgPose, topOf: hgTopOf, frame: hgFrame, ATLAS: HG_ATLAS, iconURL: hgIconURL, svg: hgSVG, dev: hgDevSet, get devOn() { return HG_DEV; }, get gen() { return HG_GEN; } };

@@ -1,0 +1,120 @@
+{
+  "family": "witch_hat",
+  "sheet": {
+    "file": "art/witch-hats.png",
+    "width": 1774,
+    "height": 887
+  },
+  "origin": "top-left",
+  "rectOrder": [
+    "x",
+    "y",
+    "width",
+    "height"
+  ],
+  "anchorUnits": "fraction of each source rectangle, measured from its top left",
+  "updates": [
+    {
+      "id": "hg_hazel",
+      "code": "W01",
+      "name": "Hazel’s Hat",
+      "rect": [
+        13,
+        54,
+        422,
+        340
+      ],
+      "anchor": [
+        0.5,
+        0.85
+      ],
+      "widthInHeads": 1.07,
+      "description": "A folded plum felt hat with a square brass buckle and a soft, gently arched brim."
+    },
+    {
+      "id": "hg_harvest",
+      "code": "W02",
+      "name": "Harvest Hat",
+      "rect": [
+        454,
+        47,
+        421,
+        354
+      ],
+      "anchor": [
+        0.5,
+        0.858
+      ],
+      "widthInHeads": 1.09,
+      "description": "An orange spiral curls over a leafy pumpkin clasp. Honey-coloured stitches follow the waves of the berry brim."
+    },
+    {
+      "id": "hg_toadstool",
+      "code": "W03",
+      "name": "Toadstool Hat",
+      "rect": [
+        894,
+        52,
+        426,
+        343
+      ],
+      "anchor": [
+        0.5,
+        0.86
+      ],
+      "widthInHeads": 1.09,
+      "description": "A honey-gold bow and cream spots dress a scarlet mushroom cap with a scalloped hem."
+    },
+    {
+      "id": "hg_blue_quill",
+      "code": "W04",
+      "name": "Blue Quill Hat",
+      "rect": [
+        1341,
+        43,
+        426,
+        362
+      ],
+      "anchor": [
+        0.5,
+        0.853
+      ],
+      "widthInHeads": 1.11,
+      "description": "An ivory quill sweeps from a sapphire pin over a cobalt brim with one silver-edged fold."
+    },
+    {
+      "id": "hg_mintleaf",
+      "code": "W06",
+      "name": "Mintleaf Hat",
+      "rect": [
+        454,
+        507,
+        422,
+        312
+      ],
+      "anchor": [
+        0.5,
+        0.839
+      ],
+      "widthInHeads": 1.11,
+      "description": "A round potion bottle hangs beside mint leaves above a broad, gold-edged teal brim."
+    },
+    {
+      "id": "hg_selene",
+      "code": "W08",
+      "name": "Selene’s Hat",
+      "rect": [
+        1344,
+        492,
+        419,
+        342
+      ],
+      "anchor": [
+        0.5,
+        0.85
+      ],
+      "widthInHeads": 1.13,
+      "description": "A star hangs from the tip of an indigo cap. A gold crescent clasps a sweeping brim painted with a violet starfield."
+    }
+  ]
+}

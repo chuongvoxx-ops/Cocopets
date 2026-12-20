@@ -1,0 +1,147 @@
+{
+  "family": "crown",
+  "sheet": {
+    "file": "art/crowns.png",
+    "width": 1774,
+    "height": 887
+  },
+  "origin": "top-left",
+  "rectOrder": [
+    "x",
+    "y",
+    "width",
+    "height"
+  ],
+  "anchorUnits": "fraction of each source rectangle, measured from its top left",
+  "widthUnits": "total span of the wearable divided by bare head width",
+  "updates": [
+    {
+      "id": "hg_rook",
+      "code": "C01",
+      "name": "Rook Crown",
+      "rect": [
+        4,
+        114,
+        437,
+        284
+      ],
+      "anchor": [
+        0.5,
+        0.695
+      ],
+      "widthInHeads": 0.69
+    },
+    {
+      "id": "hg_coco",
+      "code": "C02",
+      "name": "Coco Crown",
+      "rect": [
+        451,
+        55,
+        430,
+        342
+      ],
+      "anchor": [
+        0.5,
+        0.765
+      ],
+      "widthInHeads": 0.8
+    },
+    {
+      "id": "hg_oakheart",
+      "code": "C03",
+      "name": "Oakheart Crown",
+      "rect": [
+        890,
+        83,
+        438,
+        313
+      ],
+      "anchor": [
+        0.5,
+        0.745
+      ],
+      "widthInHeads": 0.75
+    },
+    {
+      "id": "hg_sapphire",
+      "code": "C04",
+      "name": "Sapphire Crown",
+      "rect": [
+        1332,
+        55,
+        441,
+        342
+      ],
+      "anchor": [
+        0.5,
+        0.761
+      ],
+      "widthInHeads": 0.76
+    },
+    {
+      "id": "hg_imperial",
+      "code": "C05",
+      "name": "Imperial Crown",
+      "rect": [
+        8,
+        473,
+        428,
+        387
+      ],
+      "anchor": [
+        0.5,
+        0.776
+      ],
+      "widthInHeads": 0.76
+    },
+    {
+      "id": "hg_ember",
+      "code": "C06",
+      "name": "Ember Crown",
+      "rect": [
+        446,
+        486,
+        436,
+        376
+      ],
+      "anchor": [
+        0.5,
+        0.783
+      ],
+      "widthInHeads": 0.78
+    },
+    {
+      "id": "hg_solstice",
+      "code": "C07",
+      "name": "Solstice Crown",
+      "rect": [
+        889,
+        483,
+        440,
+        378
+      ],
+      "anchor": [
+        0.5,
+        0.793
+      ],
+      "widthInHeads": 0.83
+    },
+    {
+      "id": "hg_cassiopeia",
+      "code": "C08",
+      "name": "Cassiopeia Crown",
+      "rect": [
+        1333,
+        454,
+        439,
+        409
+      ],
+      "anchor": [
+        0.5,
+        0.805
+      ],
+      "widthInHeads": 0.82
+    }
+  ]
+}
