@@ -1392,7 +1392,7 @@ function petSVG(f, o) {
   if (f.body.fur === 'sleek') front += `<path d="M${pt(-g.hw * 0.72, g.Y(0.62))}Q${pt(-g.hw * 0.8, g.Y(0.4))} ${pt(-g.bw * 0.66, g.Y(0.22))}" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".5"/>`;
   if (f.body.fur === 'slime') front += [-0.5, 0.12, 0.58].map(a => { const x = a * g.bw; return `<path d="M${pt(x - 4, g.yb - 2)}Q${pt(x - 4, g.yb + 8)} ${pt(x, g.yb + 9)}Q${pt(x + 4, g.yb + 8)} ${pt(x + 4, g.yb - 2)}Z" fill="${F}" ${OL2}/>`; }).join('');
   const y3F1 = front.length;
-  if (X.mane === 'ruff') front += ruffSVG(g, f, ART ? { hq: true } : o);   // v478d PP (ART)
+  /* v598: the ruff is no longer drawn on any pet (the user) */
   // v477d PP: (with a chest gem, the gem is set in the plate)
   const chestGem = gemKey && X.gem && !(X.gem === 'head' && !LG && f.eyes.t !== 'triple' && f.eyes.t !== 'quad') ? GEMS[gemKey].color : null;
   if (X.armor) front += ART ? hqArmorSVG(g, f, crys, id, chestGem, LG) : armorSVG(g, f, crys, id, chestGem);   // v477d PP (o.hq: a plate of real metal)

@@ -332,7 +332,9 @@ function evolveForm(prev, R, stage) {
   }
   if (stage === 3) {
     const k = wkey(R, [['ruff', 30], ['crest', 20], ['spikes', 20], ['lion', 12], ['top', 18]]);
-    if (k === 'ruff') { X.mane = 'ruff'; say(4, 'A fluffy ruff around its neck'); }
+    /* v598 (the user): the ruff (a white frill under the mouth) is gone from every pet; its roll is kept (so every other trait a seed grows
+       stays the same) and grows nothing */
+    if (k === 'ruff') { }
     else if (k === 'lion') { X.mane = 'lion'; say(5, 'A grand mane'); }
     else if (k === 'crest') { X.crest = { t: wkey(R, [['spike', 40], ['feather', 35], ['flame', 25]]), size: 1 }; say(4, `A ${X.crest.t === 'feather' ? 'feathered' : X.crest.t === 'flame' ? 'fiery' : 'spiky'} crest`); }
     else if (k === 'spikes') { X.spikes = true; say(4, 'Spikes along its back'); }
@@ -655,7 +657,7 @@ function cleanForm(f) {
   if (X.bud) ox.bud = true;
   if (X.crest && oneOf(X.crest.t, ['spike', 'feather', 'flame'])) ox.crest = { t: X.crest.t, size: num(X.crest.size, 0.5, 1.4, 1) };
   if (X.spikes) ox.spikes = true;
-  if (oneOf(X.mane, ['ruff', 'lion'])) ox.mane = X.mane;
+  if (oneOf(X.mane, ['lion'])) ox.mane = X.mane;   // v598: a saved ruff is dropped as the pet loads
   if (X.horns && oneOf(X.horns.t, Object.keys(HORN_WORD))) ox.horns = { t: X.horns.t, size: num(X.horns.size, 0.6, 1.5, 1) };
   if (ox.horns && X.horns2 && oneOf(X.horns2.t, Object.keys(HORN_WORD)) && X.horns2.t !== 'uni' && X.horns2.t !== 'antlers') ox.horns2 = { t: X.horns2.t, size: num(X.horns2.size, 0.5, 1.2, 0.75) };
   if (X.wings && oneOf(X.wings.t, Object.keys(WING_WORD))) ox.wings = { t: X.wings.t, size: num(X.wings.size, 0.6, WING_CAP, 1), n: Math.round(num(X.wings.n, 1, X.gold ? 4 : 3, 1)) };
