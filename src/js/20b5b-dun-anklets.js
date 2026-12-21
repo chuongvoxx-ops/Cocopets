@@ -595,26 +595,48 @@ const ANKLETS_RT = (() => {
       // (the front half's copy over it fades out in 0.07 s: no pop)
       if (A.hoop) { const Hh = A.hoop; if (!Hh.crossed) drawHoop(c, Q, Hh.split ? 1 : 2); else if (g.t - Hh.tcross < 0.07) drawHoop(c, Q, 1, 1 - (g.t - Hh.tcross) / 0.07); hoopFx(c, Q); }
       // the shooting star: the real pet at the head of its element's comet
-      const fl = A.fl, tr = fl ? (TRL.trail = liveTrail(fl), TRL.star = fl.star, TRL.t0 = g.t, TRL.live = 1, TRL.ux = fl.P.ux, TRL.uy = fl.P.uy, TRL) : A.trail;
-      if (tr && tr.trail.length >= 2) { const n = tr.trail.length, fade = tr.live ? 1 : 1 - cl01((g.t - tr.t0) / 0.6), Sx = tr.star, ei = EIDX[Sx.e] != null ? EIDX[Sx.e] : 5, sd = (A.tok % 97) / 100;
-        RB.x.length = RB.y.length = RB.h.length = RB.a.length = n;
-        for (let i = 0; i < n; i++) { const q = tr.trail[i], k = i / (n - 1); RB.x[i] = H.sx(q.x); RB.y[i] = H.sy(q.y) - bodyLen() * 0.5 * T * CE; RB.h[i] = T * (0.2 + 0.42 * Math.pow(k, 0.6)); RB.a[i] = fade * (0.15 + 0.7 * k); }
-        if (ei === 7) for (let i = 0; i < n; i += 2) Q.quad(1322, RB.x[i], RB.y[i], RB.h[i] * 0.9, 0, 0, RB.h[i] * 0.9, Sx.wake, RB.a[i] * 0.8, 0, 0, 0);   // (the dark star's black-violet core, laid over)
-        Q.lstrip(1321, n, RB.x, RB.y, RB.h, RB.a, Sx.wake, ei + sd, T);
-        const hx = RB.x[n - 1], hy = RB.y[n - 1];
-        if (tr.live) { const ux = tr.ux * T * 0.9, uy = tr.uy * T * 0.9 * 0.55; Q.quad(1323, hx - tr.ux * T * 0.2, hy - tr.uy * T * 0.1, ux, uy, -uy, ux, Sx.wake, 0.6, ei, 0, 0); }   // (behind the pet: its silhouette leads the comet)
-        if (!low) starBits(Q, tr, n, fade, T, ei);
-        if (id() === 'AN02') for (let sgn = -1; sgn <= 1; sgn += 2) { const lw = (fl ? fl.lane : 1.5 * Wd) * 0.5 * sgn, a0 = tr.trail[0], a1 = tr.trail[n - 1], d = hyp(a1.x - a0.x, a1.y - a0.y) || 1, nx = -(a1.y - a0.y) / d * lw, ny = (a1.x - a0.x) / d * lw; qAlong(Q, 1326, H.sx(a0.x + nx), H.sy(a0.y + ny), H.sx(a1.x + nx), H.sy(a1.y + ny), T * 0.12, '#FFFFFF', 0.55 * fade, 0.2, sgn, 0, 1.05); }   // (Swallowtail: two forked white streamlines along the wider lane)
-        if (id() === 'AN10') { for (let i = 0; i < n; i++) { RB.h[i] = T * 0.13; RB.y[i] += Math.sin(i * 0.9 + g.t * 12) * T * 0.3; } Q.lstrip(1190, n, RB.x, RB.y, RB.h, RB.a, '#E8242E', 2.2, T); } }   // (Nezha: red silk traces the flight)
+      const tr = curTrail();
+      if (tr && tr.trail.length >= 2) { const fade = tr.live ? 1 : 1 - cl01((g.t - tr.t0) / 0.6), Sx = tr.star, ei = EIDX[Sx.e] != null ? EIDX[Sx.e] : 5, sd = (A.tok % 97) / 100, n = comet(tr, T, low ? 16 : 24, fade);
+        if (n) { if (ei === 7) for (let i = 0; i < n; i += 2) Q.quad(1322, RB.x[i], RB.y[i], RB.h[i] * 0.62, 0, 0, RB.h[i] * 0.62, Sx.wake, RB.a[i] * 0.8, 0, 0, 0);   // (the dark star's black-violet core, laid over)
+          Q.lstrip(1321, n, RB.x, RB.y, RB.h, RB.a, Sx.wake, ei + sd, T); }
+        if (tr.live) { const hx = CM.hx, hy = CM.hy, k = 0.9 * 1.35, ux = tr.ux * T * k, uy = tr.uy * T * k * 0.55; Q.quad(1323, hx - tr.ux * T * 0.2, hy - tr.uy * T * 0.1, ux, uy, -uy, ux, Sx.wake, 0.6, ei, 0, 0); }   // (behind the pet: its silhouette leads the comet. v618: laid 1.35x, the shader feathers it to the quad's edge)
+        if (n && !low) starBits(Q, tr, n, fade, T, ei);
+        const m = tr.trail.length;
+        if (id() === 'AN02') for (let sgn = -1; sgn <= 1; sgn += 2) { const lw = (A.fl ? A.fl.lane : 1.5 * Wd) * 0.5 * sgn, a0 = tr.trail[0], a1 = tr.trail[m - 1], d = hyp(a1.x - a0.x, a1.y - a0.y) || 1, nx = -(a1.y - a0.y) / d * lw, ny = (a1.x - a0.x) / d * lw; qAlong(Q, 1326, H.sx(a0.x + nx), H.sy(a0.y + ny), H.sx(a1.x + nx), H.sy(a1.y + ny), T * 0.12, '#FFFFFF', 0.55 * fade, 0.2, sgn, 0, 1.05); }   // (Swallowtail: two forked white streamlines along the wider lane)
+        if (id() === 'AN10' && n) {   // (Nezha: red silk traces the flight. v618: a smooth wave across the path, three stations to each of the comet's: v606's one wobble a station zigzagged, its strip folding at each corner)
+          const m2 = (n - 1) * 3 + 1, nx = -CM.ty, ny = CM.tx; SK.x.length = SK.y.length = SK.h.length = SK.a.length = m2;
+          for (let i = 0; i < m2; i++) { const j = Math.min(n - 2, Math.floor(i / 3)), f = i / 3 - j, w = Math.sin(CM.L * (i / (m2 - 1)) / T * 4.8 + g.t * 12) * T * 0.3; SK.x[i] = RB.x[j] + (RB.x[j + 1] - RB.x[j]) * f + nx * w; SK.y[i] = RB.y[j] + (RB.y[j + 1] - RB.y[j]) * f + ny * w; SK.h[i] = T * 0.13; SK.a[i] = RB.a[j] + (RB.a[j + 1] - RB.a[j]) * f; }
+          Q.lstrip(1190, m2, SK.x, SK.y, SK.h, SK.a, '#E8242E', 2.2, T); } }
     }
     const TRL = { trail: null, star: null, t0: 0, live: 1, ux: 1, uy: 0 };
-    /* the live wake ends just behind the pet, so its silhouette stays visible at the head (one array reused, no allocation a frame) */
-    const TRIM = [];
-    function liveTrail(fl) { const n = fl.trail.length; TRIM.length = 0; for (let i = 0; i < n; i++) TRIM.push(fl.trail[i]); if (n >= 2) { const L = bodyLen() * 0.75, q = fl.trail[n - 1]; A.tmpHead = A.tmpHead || { x: 0, y: 0, t: 0 }; A.tmpHead.x = q.x - fl.P.ux * L; A.tmpHead.y = q.y - fl.P.uy * L; A.tmpHead.t = q.t; TRIM[n - 1] = A.tmpHead; } return TRIM; }
+    /* the trail being drawn: the live flight's (TRL, reused) or the one outliving it (A.trail) */
+    function curTrail() { const fl = A.fl; if (!fl) return A.trail; TRL.trail = fl.trail; TRL.star = fl.star; TRL.t0 = g.t; TRL.live = 1; TRL.ux = fl.P.ux; TRL.uy = fl.P.uy; return TRL; }
+    /* (v618, the user on an iPhone: "the edge of the trail ... is sharp and cropped off") the comet's stations, in RB: the flown path (on
+       screen) resampled evenly by its length, so no two stations sit on one another and nothing folds back; the live wake ends just behind
+       the pet (its silhouette stays visible at the head): the path cut that far short, never past its own tail (v606 moved the last point
+       back, behind the ones before it early and late in the eased flight: the strip folded over itself, its square ends cut across it).
+       The head is rounded: over its last CAP the half-width narrows on a quarter circle (to 0.6) and the strength fades to nothing;
+       the tail tapers and fades (the shader). Half-widths are the comet's x 1.45 (the strip's feathered margin: kind 1321 draws the comet
+       in 1.45 its uv.y). CM keeps the path's length and its head; returns the station count (0: no wake yet) */
+    const CX = [], CY = [], CS = [], CM = { L: 0, hx: 0, hy: 0, tx: 1, ty: 0 }, CW = 1.45;
+    function comet(tr, T, nS, fade) {
+      const P = tr.trail, m = P.length, yo = bodyLen() * 0.5 * T * CE; let L = 0;
+      for (let i = 0; i < m; i++) { CX[i] = H.sx(P[i].x); CY[i] = H.sy(P[i].y) - yo; if (i) L += hyp(CX[i] - CX[i - 1], CY[i] - CY[i - 1]); CS[i] = L; }
+      if (tr.live) { const q = P[m - 1], Lb = bodyLen() * 0.75; L -= hyp(H.sx(q.x) - H.sx(q.x - tr.ux * Lb), H.sy(q.y) - H.sy(q.y - tr.uy * Lb)); }
+      const at = (s, o) => { let j = 0; while (j < m - 2 && CS[j + 1] < s) j++; const d = CS[j + 1] - CS[j], f = d > 1e-6 ? cl01((s - CS[j]) / d) : 1; o.hx = CX[j] + (CX[j + 1] - CX[j]) * f; o.hy = CY[j] + (CY[j + 1] - CY[j]) * f; if (d > 1e-6) { o.tx = (CX[j + 1] - CX[j]) / d; o.ty = (CY[j + 1] - CY[j]) / d; } return o; };
+      CM.L = Math.max(0, L); if (tr.live && L <= 0) { const q = P[m - 1], Lb = bodyLen() * 0.75; CM.hx = H.sx(q.x - tr.ux * Lb); CM.hy = H.sy(q.y - tr.uy * Lb) - yo; return 0; }
+      at(CM.L, CM); if (L < 3) return 0;
+      const cap = Math.min(T * 0.62 * 0.9, L * 0.45); RB.x.length = RB.y.length = RB.h.length = RB.a.length = nS;
+      for (let i = 0; i < nS; i++) { const k = i / (nS - 1), s = L * k, e = cl01((L - s) / cap), cw = 0.6 + 0.4 * Math.sqrt(e * (2 - e));   // (never pinched to a point: that folds the strip's across-coordinate along the last triangle's diagonal, and squeezes its rims into hard lines)
+        at(s, TMPC); RB.x[i] = TMPC.hx; RB.y[i] = TMPC.hy; RB.h[i] = T * (0.2 + 0.42 * Math.pow(k, 0.6)) * cw * CW; RB.a[i] = fade * (0.15 + 0.7 * k) * sm(e); }
+      return nS;
+    }
+    const TMPC = { hx: 0, hy: 0, tx: 1, ty: 0 };
+    const SK = { x: [], y: [], h: [], a: [] };
     /* each element's own bits along the wake (AK-FX sprites: hearts, feathers, leaves, splinters, forks; the painter's embers, chips, foam) */
     function starBits(Q, tr, n, fade, T, ei) {
       for (let i = 1; i < n; i += 2) { const x = RB.x[i], y = RB.y[i], j = i * 1.7 + (A.tok % 13), s = (Math.sin(j * 12.9) * 0.5 + 0.5), c2 = Math.cos(j * 7.1), a = fade * i / n, sz = T * (0.32 + 0.25 * s), ph = g.t * 7 + j;
-        if (ei === 5) { if (i + 2 < n) { qAlong(Q, 1332, x, y, RB.x[i + 2] + (s - 0.5) * T * 1.2, RB.y[i + 2] + c2 * T * 0.8, T * 0.35, '#FFC21A', a, 0, j, 0, 1.05); if (s > 0.55) qAlong(Q, 1332, x, y, x + c2 * T * 1.1, y - s * T * 1.0, T * 0.25, '#FFE45A', a * 0.8, 0, j + 3, 0, 1.05); } }   // (branching gold lightning: gold even on Light's palette)
+        if (ei === 5) { if (i + 2 < n) { qAlong(Q, 1332, x, y, RB.x[i + 2] + (s - 0.5) * T * 1.2, RB.y[i + 2] + c2 * T * 0.8, T * 0.35, '#FFC21A', a, 0, j, 0, 1.3); if (s > 0.55) qAlong(Q, 1332, x, y, x + c2 * T * 1.1, y - s * T * 1.0, T * 0.25, '#FFE45A', a * 0.8, 0, j + 3, 0, 1.3); } }   // (branching gold lightning: gold even on Light's palette)
         else if (ei === 6) { Q.quad(1328, x + (s - 0.5) * T * 1.1, y - T * (0.2 + 0.5 * s), sz, 0, 0, sz, '#FF7AB8', a, 0, 0, 0); }
         else if (ei === 0) { Q.fire(x + (s - 0.5) * T * 0.7, y - T * 0.25 * s, T * 0.38, 1, 0.7 * a, j); }
         else if (ei === 1) { Q.ring(x, y, T * (0.25 + 0.35 * s), '#FFFFFF', 0.45 * a); Q.glow(x + c2 * T * 0.4, y + T * 0.35 * Math.sin(j), T * 0.18, '#E8FFFF', 0.8 * a); }
@@ -622,6 +644,22 @@ const ANKLETS_RT = (() => {
         else if (ei === 3) { const an = ph * 1.6 + i; Q.quad(1330, x + Math.cos(an) * T * 0.6, y + Math.sin(an) * T * 0.4, Math.cos(an) * sz, Math.sin(an) * sz, -Math.sin(an) * sz * 0.6, Math.cos(an) * sz * 0.6, '#8FE8C8', a, 0, 0, 0); }
         else if (ei === 4) { const an = ph * 1.3 + i; Q.quad(1199, x + Math.cos(an) * T * 0.65, y + Math.sin(an) * T * 0.42, T * 0.15, 0, 0, T * 0.15, '#8A6A44', a, j, an, 0); }
         else { const an = j * 1.9; Q.quad(1329, x + (s - 0.5) * T, y + c2 * T * 0.5, Math.cos(an) * sz * 1.3, Math.sin(an) * sz * 1.3, -Math.sin(an) * sz * 0.5, Math.cos(an) * sz * 0.5, '#D8B0FF', a, 0, 0, 0); } }
+    }
+    /* (v618) the 2D comet's two sprites per star, made once: its body (tail at the left .. head at the right: the GPU wake's profile, its
+       half-width tapering to the tail, feathered across to nothing at the sprite's edge) and its round head cap (the last of the body's
+       profile narrowing on a quarter circle and fading to nothing). Pixels: (colour, strength), drawn added */
+    const SPR = {};
+    function cometSpr(Sx) {
+      const key = Sx.wake + Sx.core; if (SPR[key]) return SPR[key];
+      const rgb = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255], W0 = rgb(Sx.wake), C0 = rgb(Sx.core);
+      const prof = (hd, uy, al, d, o) => { const ay = Math.abs(uy); if (ay >= 1) return; const y = uy * CW, core = Math.exp(-y * y / (0.012 + 0.03 * hd)) * (0.35 + 0.55 * hd), body = Math.exp(-y * y / (0.18 + 0.2 * hd)), halo = Math.exp(-y * y / 0.7) * 0.25, k = al * (1 - sm((ay - 0.6) / 0.4));
+        let mx = 0; const L3 = [0, 1, 2].map(j => { const v = Math.min(1, (C0[j] * core + W0[j] * (body * 0.85 + halo)) * k); mx = Math.max(mx, v); return v; }); if (mx < 1 / 255) return;
+        for (let j = 0; j < 3; j++) d[o + j] = Math.round(L3[j] / mx * 255); d[o + 3] = Math.round(mx * 255); };
+      const mk = (w, h, f) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x2 = cv.getContext('2d'), im = x2.createImageData(w, h);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) f((x + 0.5) / w, (y + 0.5) / h * 2 - 1, im.data, (y * w + x) * 4); x2.putImageData(im, 0, 0); return cv; };
+      const hwr = hd => (0.2 + 0.42 * Math.pow(hd, 0.6)) / 0.62;
+      return (SPR[key] = { b: mk(160, 48, (u, v, d, o) => prof(u, v / hwr(u), sm(u / 0.35) * (0.15 + 0.7 * u), d, o)),
+        c: mk(40, 48, (u, v, d, o) => { const e = 1 - u, cw = Math.sqrt(Math.max(0, e * (2 - e))); if (cw > 1e-3) prof(1, v / cw, 0.85 * sm(e), d, o); }) });
     }
     /* the 2D fallback (no WebGL): the same pictures, simpler */
     function fx2D(c) {
@@ -636,10 +674,12 @@ const ANKLETS_RT = (() => {
       for (const B of A.rings) { const n = B.trail.length; if (n < 2 || B.vis < 0.3) continue; c.strokeStyle = B.mv && B.mv.kind === 'hoop' ? HOOP[1] : Lk.l; for (let i = 1; i < n; i++) { const a = B.trail[i - 1], b = B.trail[i]; c.globalAlpha = 0.6 * i / n; c.lineWidth = Math.max(1, T * 0.1 * i / n); c.beginPath(); c.moveTo(H.sx(a.x), H.sy(a.y) - a.z * T * CE); c.lineTo(H.sx(b.x), H.sy(b.y) - b.z * T * CE); c.stroke(); } }
       c.restore();
       if (A.hoop) { const Hh = A.hoop; if (!Hh.crossed) drawHoop(c, null, Hh.split ? 1 : 2); else if (g.t - Hh.tcross < 0.07) drawHoop(c, null, 1, 1 - (g.t - Hh.tcross) / 0.07); hoopFx(c, null); }
-      const fl = A.fl, tr = fl ? { trail: liveTrail(fl), star: fl.star, live: 1 } : A.trail;
-      if (tr && tr.trail.length >= 2) { const n = tr.trail.length, fade = tr.live ? 1 : 1 - cl01((g.t - tr.t0) / 0.6); c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
-        for (let i = 1; i < n; i++) { const a = tr.trail[i - 1], b = tr.trail[i], k = i / n, y0 = H.sy(a.y) - bodyLen() * 0.5 * T * CE, y1 = H.sy(b.y) - bodyLen() * 0.5 * T * CE; c.globalAlpha = fade * k; c.strokeStyle = tr.star.wake; c.lineWidth = T * 0.9 * k; c.beginPath(); c.moveTo(H.sx(a.x), y0); c.lineTo(H.sx(b.x), y1); c.stroke(); c.strokeStyle = tr.star.core; c.lineWidth = T * 0.3 * k; c.stroke(); }
-        if (tr.star.k === 'heart') { c.fillStyle = '#FF7AB8'; for (let i = 1; i < n; i += 3) { const q = tr.trail[i], X = H.sx(q.x) + Math.sin(i * 7) * T * 0.4, Y = H.sy(q.y) - bodyLen() * 0.8 * T * CE, s = T * 0.16; c.globalAlpha = fade * i / n; c.beginPath(); c.moveTo(X, Y + s * 0.6); c.bezierCurveTo(X - s * 1.2, Y - s * 0.3, X - s * 0.5, Y - s * 1.2, X, Y - s * 0.45); c.bezierCurveTo(X + s * 0.5, Y - s * 1.2, X + s * 1.2, Y - s * 0.3, X, Y + s * 0.6); c.fill(); } }
+      const tr = curTrail();
+      if (tr && tr.trail.length >= 2) { const fade = tr.live ? 1 : 1 - cl01((g.t - tr.t0) / 0.6); c.save(); c.globalCompositeOperation = 'lighter';
+        if (comet(tr, T, 2, fade) && fade > 0.004) { const L = CM.L, cap = Math.min(T * 0.62 * 0.9, L * 0.45), hw = T * 0.62 * CW, sp = cometSpr(tr.star);   // (v618: the comet as two soft sprites along the path: no stroked edges, a rounded fading head)
+          c.save(); c.translate(RB.x[0], RB.y[0]); c.rotate(Math.atan2(CM.hy - RB.y[0], CM.hx - RB.x[0])); c.globalAlpha = Math.min(1, fade);
+          if (L - cap > 0.5) c.drawImage(sp.b, 0, -hw, L - cap, 2 * hw); c.drawImage(sp.c, L - cap, -hw, cap, 2 * hw); c.restore(); }
+        const n = tr.trail.length; if (tr.star.k === 'heart' && !(st && st.lowFx)) { c.fillStyle = '#FF7AB8'; for (let i = 1; i < n; i += 3) { const q = tr.trail[i], X = H.sx(q.x) + Math.sin(i * 7) * T * 0.4, Y = H.sy(q.y) - bodyLen() * 0.8 * T * CE, s = T * 0.16; c.globalAlpha = fade * i / n; c.beginPath(); c.moveTo(X, Y + s * 0.6); c.bezierCurveTo(X - s * 1.2, Y - s * 0.3, X - s * 0.5, Y - s * 1.2, X, Y - s * 0.45); c.bezierCurveTo(X + s * 0.5, Y - s * 1.2, X + s * 1.2, Y - s * 0.3, X, Y + s * 0.6); c.fill(); } }
         c.restore(); }
     }
     /* the HUD: the four pips split in two, eight halves filled in order; pairs 1-2, 3-4, 5-6, 7-8 the four mark phases */
