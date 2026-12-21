@@ -422,7 +422,7 @@ const BAS_RIDES = (() => {
     const y0 = deck(c, X, x, y, T, ch, L), bx = x - ux * T * 0.12, by = y0 + T * 0.04; if (!pput(c, hblkSpr(L), bx, by, T * 0.82)) { c.fillStyle = '#242428'; c.fillRect(bx - T * 0.5, by - T * 0.4, T, T * 0.4); }   // (the basalt block on the dais, beside the pet)
     const yt = by - T * 0.4, pv = [bx - ux * T * 0.1, yt - T * 0.02], aim = -ux * (0.25 + 0.55 * ch) + (fl ? ux * 0.6 : 0) + (mv ? Math.sin(t * 1.2 + E.x) * 0.02 : 0);   // (drawn back as it charges, swung over as it throws)
     if (ch > 0.02) lit(c, () => gla(c, pv[0] - ux * T * 0.6 * ch, pv[1] - T * 1.4, T * (0.5 + 0.8 * ch), OCHH, 0.25 + 0.5 * ch));
-    if (!pput(c, hornSpr(L), pv[0], pv[1], T * 0.9, ux, aim)) { c.strokeStyle = '#D8D1BB'; c.lineWidth = T * 0.2; c.beginPath(); c.moveTo(pv[0], pv[1]); c.lineTo(pv[0] + Math.sin(aim) * T * 1.6, pv[1] - Math.cos(aim) * T * 1.6); c.stroke(); }
+    if (!pput(c, hornSpr(L), pv[0], pv[1], T * 1.02, ux, aim)) { c.strokeStyle = '#D8D1BB'; c.lineWidth = T * 0.2; c.beginPath(); c.moveTo(pv[0], pv[1]); c.lineTo(pv[0] + Math.sin(aim) * T * 1.6, pv[1] - Math.cos(aim) * T * 1.6); c.stroke(); }
     if (ch > 0.02 && mv) { c.fillStyle = rgba(OCHH, 1); for (let i = 0; i < 6; i++) { const f = (t * 1.6 + i / 6) % 1, a = i * 1.05 + t, tx = pv[0] + Math.sin(aim) * T * 1.5, ty = pv[1] - Math.cos(aim) * T * 1.5; twinkle(c, tx + Math.cos(a) * T * 0.6 * (1 - f), ty + Math.sin(a) * T * 0.35 * (1 - f), T * 0.07, ch * f); } }   // (ochre light gathering in its curl)
     if (fl && mv) lit(c, () => gla(c, pv[0] + ux * T * 0.6, pv[1] - T * 1.3, T * 0.6, OCHH, 0.25)); };
 
@@ -437,6 +437,10 @@ const BAS_RIDES = (() => {
   const slabBSpr = L => paint('bslab', L, [-0.7, -0.4, 0.7, 0.25], (K, S, X, A) => { const sd = 201;
     K.rbox(S, 0, 0.02, 0.56, 0.24, 0, 0.12, 0.04, (f, u, vv) => { A.basM(u * 3, vv * 3, sd, f === 't' ? 1.3 : 1.05, true); const M = K.M; if (f === 't' && Math.abs(Math.abs(u) - 0.44) < 0.02) A.ochM(u * 3, vv * 3, sd, 1.1, true); if (f === 'f' && Math.abs(vv - 0.06) < 0.014) A.ochM(u * 3, vv, sd, 1, true); void M; }); S.unlock();
     A.eyeStone(K, S, 0, -0.22, 0.3, sd + 3, { tone: 0.95, n: [0, 0.4, 1] }); });
+  /* what floats in the beam's way: a lump of basalt with a sealed calcite eye set in its face */
+  const bobSpr = L => paint('bbob', L, [-0.4, -0.62, 0.4, 0.1], (K, S, X, A) => { const sd = 205;
+    X.lump(K, S, 0, -0.27, 0.32, 0.26, { amp: 0.22, fr: 3, sd: sd, bump: 0.5, leaf: 8, mat: (dx, dy, ao, e, nz, wx, wy) => { A.basM(wx * 3, wy * 3, sd + 1, 1.25, true); if (Math.abs(dy - 0.55) < 0.06) A.ochM(wx * 4, wy * 4, sd, 1, true); } }); S.unlock();
+    A.eyeStone(K, S, 0, -0.3, 0.36, sd + 3, { tone: 1.05 }); });
   XR.ends.beam = (c, x, y, T, E, dev, X) => { const t = tT(X), mv = MV(), L = landOf(X), R = riding(X, dev), side = sideOf(E, dev), away = R && R.from === side, O = otherEnd(E, dev), ux = Math.sign(X.sx(O.x) - x) || 1;
     if (!prop(c, 'eyeshrine', 0, x - ux * T * 0.55, y - T * 0.25, T, 0.5, L)) { c.fillStyle = '#242428'; c.fillRect(x - ux * T * 0.55 - T * 0.25, y - T * 1.5, T * 0.5, T * 1.25); }   // (the sealed eye shrine the beam comes from)
     const yt = deck(c, X, x, y, T, 0, L), ex = x - ux * T * 0.55, ey = y - T * 0.25 - T * 0.5 * 1.15;
@@ -539,7 +543,7 @@ const BAS_RIDES = (() => {
       if (R.play === 'surf' && R.ph === 'zoom' && R.bub) for (const b of R.bub) { if (b.st || b.u < R.u) continue; const Z = at(b.u), Pp = sp(X, Z.x, Z.y, Z.z), px = Pp[0], py = Pp[1], pr = clamp(1 - (b.u - R.u) / 0.3, 0, 1);
           const gy = py - T * (0.2 + 0.35 * pr) - (mv ? Math.abs(Math.sin(t * 3 + b.u * 20)) * T * 0.08 : 0), sc = T * (0.7 + 0.25 * pr);   // (a sealed eye stone floating in the beam, in the way)
           c.fillStyle = 'rgba(8,4,6,.3)'; c.beginPath(); c.ellipse(px, py + T * 0.05, sc * 0.35, sc * 0.1, 0, 0, TAU); c.fill(); lit(c, () => gla(c, px, gy, T * (0.5 + 0.3 * pr), MREDH, 0.25 + 0.25 * pr));
-          if (!pput(c, gazeSpr(L, 0), px, gy + sc * 0.18, sc, 1, mv ? Math.sin(t * 2 + b.u * 9) * 0.15 : 0)) { c.fillStyle = '#D8D1BB'; c.beginPath(); c.ellipse(px, gy, sc * 0.4, sc * 0.12, 0, 0, TAU); c.fill(); }
+          if (!pput(c, bobSpr(L), px, gy + sc * 0.3, sc, 1, mv ? Math.sin(t * 2 + b.u * 9) * 0.12 : 0)) { c.fillStyle = '#D8D1BB'; c.beginPath(); c.ellipse(px, gy, sc * 0.4, sc * 0.12, 0, 0, TAU); c.fill(); }
           if (pr > 0.55) { c.strokeStyle = rgba(CALH, 0.5 + 0.5 * (mv ? Math.sin(t * 18) : 1)); c.lineWidth = Math.max(1, T * 0.05); c.beginPath(); c.ellipse(px, py, T * 0.45, T * 0.18, 0, 0, TAU); c.stroke(); } }   // (hop!)
       if (R.ph === 'enter' || R.ph === 'zoom' || R.ph === 'exit') { if (!me) return true; let rx, ry; if (R.ph === 'enter') { const Z = at(0), Pp = sp(X, Z.x, Z.y, Z.z); rx = Pp[0]; ry = Pp[1]; } else if (R.ph === 'exit') { const Z = at(1), Pp = sp(X, Z.x, Z.y, Z.z); rx = Pp[0]; ry = Pp[1]; } else { const hz = R.hop > 0 ? Math.sin(Math.PI * (1 - R.hop / 0.5)) : 0; rx = X.sx(me.x); ry = X.sy(me.y) - ((me.z || 0) - 0.85 * hz) * T; }
         const ang = (R.dir || 0) + (fromA ? Math.PI : 0), bx = Math.cos(ang), by = Math.sin(ang), fx = bx > 0 ? -1 : 1, zm = R.ph === 'zoom' && mv;
@@ -566,7 +570,7 @@ const BAS_RIDES = (() => {
   const prevU = XR.under; XR.under = (c, X, S, T, R, me, t, mv) => { if (R && R.dev && BR.has(R.dev.g)) { let r = false; try { r = basUnder(c, X, S, T, R, me, t, mv); } catch (e) { r = false; } if (r) return true; } return prevU ? prevU(c, X, S, T, R, me, t, mv) : false; };
 
   /* ---------- the lights, on the GPU (called from the GL over pass) ---------- */
-  const GC = { brope: ['#EED6A0', 1.6], stairs: ['#EED6A0', 0.5], banfly: ['#EED6A0', 1.2], plift: ['#EED6A0', 1.0], bjet: ['#D6F0F8', 0.3], shbnc: ['#D2CEF6', 0.3], veil: ['#D2CEF6', 1.2], arcr: ['#EED6A0', 0.45], horn: ['#EED6A0', 1.2], beam: ['#E89680', 0.8], cens: ['#FFB070', 1.4], lid: ['#EED6A0', 0.2], gaze: ['#EED6A0', 0.3] };
+  const GC = { brope: ['#EED6A0', 1.25], stairs: ['#EED6A0', 0.5], banfly: ['#EED6A0', 0.25], plift: ['#EED6A0', 0.7], bjet: ['#D6F0F8', 0.3], shbnc: ['#D2CEF6', 0.3], veil: ['#D2CEF6', 0.25], arcr: ['#EED6A0', 0.45], horn: ['#EED6A0', 1.4], beam: ['#E89680', 0.8], cens: ['#FFB070', 0.5], lid: ['#EED6A0', 0.2], gaze: ['#EED6A0', 0.3] };   // (each end's light: its colour, its height over the end, tiles)
   const prevG = XR.glow; XR.glow = (Q, X, S, T) => { let n = prevG ? (prevG(Q, X, S, T) || 0) : 0; if (!S || !S.devs || !Q || !Q.glow) return n; const t = tT(X), lo = lowFx(), stl = still();
     for (const d of S.devs) { const gc = GC[d.g]; if (!gc) continue; const st = d.st || {};
       for (const E of [d.a, d.b]) { const sx = X.sx(E.x), sy = X.sy(E.y) - (d.pg === 'flap' ? (E.z || 0.9) * T : 0); if (!onScr(X, sx, sy, T * 3)) continue; const here = st.at === sideOf(E, d), ch = here ? clamp(Math.max(st.charge || 0, st.sq || 0), 0, 1) : 0, br = stl ? 1 : 0.85 + 0.15 * Math.sin(t * 2 + E.x);
@@ -580,7 +584,7 @@ const BAS_RIDES = (() => {
   /* ---------- warm the paintings on the loading screen (the land's rides only), chained onto the rift's preload ---------- */
   const WARM = { clo: [() => daisSpr('clo'), () => bellSpr('clo', false), () => bellSpr('clo', true), () => archSpr('clo'), () => slabSpr('clo', 0), () => slabSpr('clo', 1), () => slabSpr('clo', 2), () => stubSpr('clo'), () => colSpr('clo'), () => pylonSpr('clo', 0), () => pylonSpr('clo', 1), () => pylonSpr('clo', 2), () => pylonSpr('clo', 3)],
     crt: [() => daisSpr('crt'), () => basinSpr('crt'), () => shbBaseSpr('crt'), () => shbFrontSpr('crt'), () => facetSpr('crt'), () => colSpr('crt'), () => apilSpr('crt'), () => agpSpr('crt'), () => sledSpr('crt')],
-    snc: [() => daisSpr('snc'), () => hblkSpr('snc'), () => hornSpr('snc'), () => slabBSpr('snc'), () => censSpr('snc'), () => lidFrameSpr('snc'), () => lidSpr('snc', 0), () => lidSpr('snc', 1), () => lidSpr('snc', 2), () => gazeSock('snc'), () => gazeSpr('snc', 0), () => gazeSpr('snc', 1), () => gazeSpr('snc', 2)] };
+    snc: [() => daisSpr('snc'), () => hblkSpr('snc'), () => hornSpr('snc'), () => slabBSpr('snc'), () => bobSpr('snc'), () => censSpr('snc'), () => lidFrameSpr('snc'), () => lidSpr('snc', 0), () => lidSpr('snc', 1), () => lidSpr('snc', 2), () => gazeSock('snc'), () => gazeSpr('snc', 0), () => gazeSpr('snc', 1), () => gazeSpr('snc', 2)] };
   try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.basilica; if (Rf && !Rf.__basr) { Rf.__basr = 1; const op = Rf.preload; Rf.preload = function (P) { let a = []; try { a = op ? op.apply(this, arguments) || [] : []; } catch (e) { a = []; } const L = P && P.F ? LOF[P.F.biome] : null; if (!L || (P.S && P.S.kind === 'boss')) return a; return a.concat(WARM[L].map(f => () => { try { f(); } catch (e) {} })); }; } } catch (e) {}
 
   const api = { XR, PST, DBG, WARM, get land() { return LAST; }, set land(v) { if (LACC[v]) LAST = v; }, paints: () => PNT.size };
