@@ -115,7 +115,7 @@ const path = require('path'), fs = require('fs');
     function drawPet(h, nm, f, size, gl, face, c, union) {
       window.__forcePetGL = gl ? 1 : 0; if (gl) delete window.__noPetGL; else window.__noPetGL = 1;
       const me = h.me, X = h.H.sx(me.x + (me.akDX || 0)), Yb = h.H.sy(me.y + (me.akDY || 0)) + TZ * 0.18, hh = TZ * 1.02 * size, sq = me.hopSq || 0;
-      const poses = union ? [[0.6, 0, 0, 0], [2.2, 0, 0, 0], [3.9, 0, 0, 0], [5.4, 0, 0, 0], [0.6, 1, 95, -35], [3.9, 1, -40, 100], [2.2, 1, 130, 130]] : [[1.2, 0, 0, 0]];
+      const poses = union ? [[0.6, 0, 0, 0], [2.2, 0, 0, 0], [3.9, 0, 0, 0], [5.4, 0, 0, 0], [0.6, 1, 95, -35], [3.9, 1, -40, 100], [2.2, 1, 130, 130], [5.4, 1, 150, 150], [0.6, 1, 140, -26], [3.9, 1, -26, 140]] : [[1.2, 0, 0, 0]];
       for (const [wp, aw, al, ar] of poses) P.drawPetFull(c, X, Yb, hh, { sprites: SP[nm], form: f, t: 1.3, unit: TZ * size, tile: TZ, float: true, z: 0, moving: false, flip: face < 0, face: aw ? 'attack' : 'normal', sx: 1 + sq * 0.3, sy: 1 - sq * 0.3, rot: me.hopLean || 0, rig: true,
         circle: false, shadow: false, lights: false, glow: false, aurora: 0, pose: { walk: 0, moving: false, t: 1.3, cast: 0, wingPh: wp, wingAmp: 11, atkW: aw, atkL: al, atkR: ar, faceWarm: aw ? 'attack' : undefined } });
     }
