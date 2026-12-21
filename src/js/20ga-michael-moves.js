@@ -46,14 +46,14 @@ const MICH_MOVES = (() => {
     life: 30, enter: 4.6, formK: [1.25, 1.18, 1.0], fight: 1.35, k: 1, field: 0.15,
     move: { walk: 1.7, trot: 3.6, cruise: 2.6, acc: 9, dec: 13, turn: 5.5, keep: 2.3, R0: 2.6, R1: 3.6 },
     da: { max: 6, perCast: 2, thunder: 0.2, chain: 2, wave: 1.25, ally: 0.06, serp: 1.3, ult: 0.04, ultCap: 0.24 },
-    claw: { n: [2, 3, 5], crouch: 0.42, lungeMax: 0.62, gap: 0.3, R: 1.9, arc: 1.25, dmg: 1.0, fin: 1.35, rec: 0.45,
-      blade: { R: 1.35, spd: 7.5, life: 0.42, dmg: 0.42 }, chain: [2, 3, 4], chainD: 0.6, chainR: 3.4, serp: { t: 0.2, dmg: 1.4, R: 1.4 }, cross: { t: 0.42, R: 2.6, dmg: 2.4 }, cor: { R: 2.2, dmg: 0.9 } },
-    roar: { plant: 0.72, n: [2, 3, 5], gap: 0.3, R: [4.6, 5.2, 5.8], spd: 8.5, dmg: 0.72, stun: 0.45, rec: 0.55, pet: 7.5,
-      buff: { dur: 7, k: [0.12, 0.18, 0.24] }, det: { t: 0.35, R: 3.2, dmg: 1.8 } },
+    claw: { n: [2, 3, 5], crouch: 0.42, lungeMax: 0.62, gap: 0.3, R: 1.9, arc: 1.25, dmg: 1.7, fin: 1.4, rec: 0.45,
+      blade: { R: 1.35, spd: 7.5, life: 0.42, dmg: 0.75 }, chain: [2, 3, 4], chainD: 1.0, chainR: 3.4, serp: { t: 0.2, dmg: 2.4, R: 1.4 }, cross: { t: 0.42, R: 2.6, dmg: 3.6 }, cor: { R: 2.2, dmg: 1.2 } },
+    roar: { plant: 0.72, n: [2, 3, 5], gap: 0.3, R: [4.6, 5.2, 5.8], spd: 8.5, dmg: 1.05, stun: 0.45, rec: 0.55, pet: 7.5,
+      buff: { dur: 7, k: [0.12, 0.18, 0.24] }, det: { t: 0.35, R: 3.2, dmg: 2.6 } },
     charge: { n: [1, 2, 3], wind: 0.55, pivot: 0.42, vmax: 12.5, acc: 34, dec: 38, len: 7.5, over: 1.5, hitR: 0.85, dmg: 1.2, rec: 0.5,
       imp: { R: 1.9, dmg: 1.6 }, hop: 0.34, hopZ: 0.55, sweep: { R: 2.5, dmg: 0.9 }, leap: { up: 0.62, hang: 0.24, down: 0.3, z: 2.6, R: 3.3, dmg: 3.2 }, strikes: { gap: 1.2, R: 0.9, dmg: 0.5 } },
-    storm: { dur: [4, 6, 8], R: [2.7, 3.3, 3.9], cast: 1.25, fly: 0.6, form: 0.45, tick: [0.5, 0.42, 0.36], dmg: 0.52, intens: 0.5, chain: [0, 2, 3], chainT: 0.9, chainD: 0.35, stun: 0.25,
-      conv: 0.55, fin: [2.2, 2.8, 3.6], finR: 0.7, max: [1, 1, 2], rings: [1, 2, 3] },
+    storm: { dur: [4, 6, 8], R: [2.7, 3.3, 3.9], cast: 1.25, fly: 0.6, form: 0.45, tick: [0.5, 0.42, 0.33], dmg: 0.52, intens: 0.5, chain: [0, 2, 3], chainT: 0.9, chainD: 0.35, stun: 0.25,
+      conv: 0.55, fin: [2.2, 2.8, 4.4], finR: 0.7, max: [1, 1, 2], rings: [1, 2, 3] },
   };
   const COL = { gold: '#FFD447', pale: '#FFF0B0', white: '#FFFFFF', amber: '#FFB23A', deep: '#B7860B', pearl: '#F4F1EA' };
   const lowFx = () => !!(typeof st !== 'undefined' && st && st.lowFx), rmo = () => typeof reduceMotion !== 'undefined' && !!reduceMotion;
@@ -184,7 +184,7 @@ const MICH_MOVES = (() => {
     let OWN = 0; const BUFF = { t: -1, k: 0, dur: 0, n: 0, x: 0 };
     function thunder(a, m, d, o) { if (!m || m.dead || !(d > 0)) return 0; o = o || {}; const ab = a && a.mi; let k = CFG.k;
       if (ab && ab.cor) k *= 1 + CFG.da.thunder; if (inField(m)) k *= 1 + CFG.field;
-      OWN++; let r = 0; try { r = H.hit(m, d * k, { el: 'spark', mi: 1, noCrit: o.noCrit, big: o.big, kb: m.boss ? 0 : o.kb, stun: o.stun, noText: o.noText, dot: o.tick, noAggro: o.tick, flat: o.flat }) || 0; } finally { OWN--; }
+      OWN++; let r = 0; try { r = H.hit(m, d * k, { el: 'spark', mi: 1, noCrit: o.noCrit || !!(a && a.miUlt) /* (the ultimate's hundreds of blows never stack crit hit-stops: its timeline is real time) */, big: o.big, kb: m.boss ? 0 : o.kb, stun: o.stun, noText: o.noText, dot: o.tick, noAggro: o.tick, flat: o.flat }) || 0; } finally { OWN--; }
       if (ab) ab.dealt += r; return r; }
     function gain(a, A, n) { const ab = a && a.mi; if (!ab || ab.da >= CFG.da.max || !(n > 0)) return; if (A) { const room = CFG.da.perCast - (A.pg || 0); n = min(n, room); if (n <= 0) return; A.pg = (A.pg || 0) + n; }
       ab.da = min(CFG.da.max, ab.da + n); ab.daT = 1; ab.gains = (ab.gains || 0) + n; SND.chime();
@@ -276,9 +276,9 @@ const MICH_MOVES = (() => {
       const covered = c ? STORMS.some(s => !s.done && hypot(s.x - c.x, s.y - c.y) < s.R * 0.8 && s.t < s.dur - 1.2) : false, nS = STORMS.filter(s => !s.done).length;
       let inF = 0; for (const m of foes) if (inField(m)) inF++;
       if (fit('claw')) opts.push({ kind: 'claw', s: (dn < 3.4 ? 0.85 : dn < 5.5 ? 0.35 : 0.05) + (boss && hypot(boss.x - a.x, boss.y - a.y) < 4 ? 0.3 : 0) + (inField(near) ? 0.2 : 0) + (cor ? 0.12 : 0) });
-      if (fit('roar')) opts.push({ kind: 'roar', s: 0.12 + 0.13 * min(6, around) + (around >= 3 ? 0.25 : 0) + (!buffOn() && aroundPet >= 1 ? 0.3 : 0) - (buffOn() && BUFF.t - g.t > 3.5 ? 0.25 : 0) + (inF >= 2 && around >= 2 ? 0.15 : 0) + (cor ? 0.1 : 0) });
-      if (fit('charge')) opts.push({ kind: 'charge', s: (dn > 4.5 ? 0.8 : dn > 3 ? 0.35 : 0.08) + (foes.length >= 3 ? 0.08 : 0) + (inF ? 0.15 : 0) + (cor ? 0.2 : 0) });
-      if (c && c.n >= 3 && fit('storm')) opts.push({ kind: 'storm', s: (covered ? 0.05 : 0.45 + 0.07 * min(6, c.n)) + (cor && !covered ? 0.2 : 0) - (nS >= maxS ? 0.35 : 0) - (boss && c.n < 4 ? 0.1 : 0) });
+      if (fit('roar')) opts.push({ kind: 'roar', s: 0.12 + 0.13 * min(6, around) + (around >= 3 ? 0.25 : 0) + (around >= 4 ? 0.2 : 0) + (!buffOn() && aroundPet >= 1 ? 0.3 : 0) - (buffOn() && BUFF.t - g.t > 3.5 ? 0.25 : 0) + (inF >= 2 && around >= 2 ? 0.15 : 0) + (cor ? 0.1 : 0) });
+      if (fit('charge')) opts.push({ kind: 'charge', s: (dn > 4.5 ? 0.8 : dn > 3 ? 0.35 : 0.08) + (foes.length >= 3 ? 0.08 : 0) + (inF ? 0.15 : 0) + (cor ? 0.2 : 0) - (c && c.n >= 4 && !covered && nS < maxS ? 0.3 : 0) });   // (a tight pack far off is the storm's)
+      if (c && c.n >= 3 && fit('storm')) opts.push({ kind: 'storm', s: (covered ? 0.05 : 0.45 + 0.07 * min(6, c.n) - (around >= 4 ? 0.25 : 0)) + (cor && !covered ? 0.2 : 0) - (nS >= maxS ? 0.35 : 0) - (boss && c.n < 4 ? 0.1 : 0) });
       else if (boss && !covered && nS < maxS && fit('storm')) opts.push({ kind: 'storm', s: 0.32 });
       for (const q of opts) { if (q.kind === ab.last) q.s *= 0.6; else if (q.kind === ab.last2) q.s *= 0.85; if (!ab.casts[q.kind]) q.s += 0.1; q.s += rnd() * 0.15; }
       if (!opts.length) return null; opts.sort((p, q) => q.s - p.s); ab.opts = opts; return opts[0]; }
@@ -540,7 +540,7 @@ const MICH_MOVES = (() => {
         if (a.st === 'awaken' || a.miUlt) a.hold = true;
         if (a.st !== 'fight' && ab.act) interrupt(a);
         if ((a.st === 'enter' || (ab.en >= 0 && !ab.ready)) && a.st !== 'fight') { brake(a, dtReal, 20); heading(a, dtReal); } }
-      if (UL) { try { UL.update(dt, dtReal); } catch (e) { wn('ult update', e); UL = null; } }
+      if (UL) { try { UL.update(dt, dtReal); } catch (e) { wn('ult update', e); try { UL.stop(); } catch (e2) {} UL = null; for (const a of L) { a.judg = false; a.hold = false; a.jA = 1; } } }   // (a failing ultimate ends cleanly: Michael leaves, never stuck)
       for (const a of L) { const ab = a.mi; if ((a.st === 'leave' || a.st === 'awaken') && !ulOn()) { brake(a, dtReal, 20); heading(a, dtReal); if (a.st === 'leave') ab.dissolve = max(ab.dissolve, cl((a.lv || 0) / 0.6)); }
         poseOf(a, dtReal); released = false; }
       for (let i = STORMS.length - 1; i >= 0; i--) stormStep(STORMS[i], dt);

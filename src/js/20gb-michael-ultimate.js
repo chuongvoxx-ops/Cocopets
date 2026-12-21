@@ -33,7 +33,7 @@
    (no freeze, no invulnerability, a gentler zoom, lighter darkening) and the enemy telegraphs are drawn over its ground layers (20b draws the
    enemy zones after the Anima's ground and air passes). No render target is made: every picture is a quad of the shared painter. */
 const MICH_ULT = (() => {
-  const { sin, cos, hypot, max, min, pow, floor, atan2 } = Math, TAU = Math.PI * 2, PI = Math.PI, cl = u => (u < 0 ? 0 : u > 1 ? 1 : u), lerp = (a, b, u) => a + (b - a) * u;
+  const { sin, cos, hypot, max, min, pow, floor, atan2, abs } = Math, TAU = Math.PI * 2, PI = Math.PI, cl = u => (u < 0 ? 0 : u > 1 ? 1 : u), lerp = (a, b, u) => a + (b - a) * u;
   const sstep = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, eout = u => 1 - pow(1 - cl(u), 3), ein = u => cl(u) * cl(u) * cl(u);
   const bump = (t, a, b, c, d) => sstep(a, b, t) * (1 - sstep(c, d, t)), ex = (r, dt) => 1 - Math.exp(-r * dt), FSY = 0.55;
   const UT = { roar1: 1.6, beat: 2.1, launch: 2.3, p2: 2.6, p3: 5.4, roar2: 5.5, form: 5.6, run: 6.2, runEnd: 7.9, p4: 8.4, sph: 8.6, rise: 9.0, align: 9.6, hush: 10.15, dive: 10.55, imp: 11.0, claps: [11.0, 11.28, 11.62], last: 11.95, p6: 12.2, look: 12.9, roarF: 13.45, diss: 13.8, cc: 14.3, len: 14.8 };
