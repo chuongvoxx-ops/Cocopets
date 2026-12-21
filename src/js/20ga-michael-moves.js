@@ -567,7 +567,8 @@ const MICH_MOVES = (() => {
        Thunder Heart emerging, armour, torso, legs, claws, head, horns, mane, the serpent and its eyes, the wings pair by pair, the crown;
        electricity through it all, the roar and the serpent's cry, a circular shockwave; combat-ready, and the 30 s begin ================= */
     function descent(a) { const ab = stOf(a); ab.en = 0; ab.ready = false; ab.beats = {}; a.feet = true; a.dropZ = 0; a.scale = 1; a.life = CFG.life; ab.assemble = 0; ab.ex0 = a.x; ab.ey0 = a.y; ab.vx = ab.vy = 0; ab.body.x = a.x; ab.body.y = a.y;
-      entranceStart(a); X.light && X.light(a.x, a.y, 4, 1); SND.storm(); }
+      entranceStart(a); X.light && X.light(a.x, a.y, 4, 1); SND.storm();
+      setTimeout(() => { try { const G = GLM(); if (G && G.warm && glUsable()) G.warm(); } catch (e) {} }, 300); }   // (v614: each summon re-warms the model: the last dismissal released its GPU buffers)
     function entranceStart(a) { const ab = a.mi; if (ab.seal) return; ab.seal = 1; ab.enT0 = g.t; }
     function entranceBeats(a) { const ab = a.mi, e = ab.en, B = ab.beats, once = (n, at, f) => { if (!B[n] && e >= at) { B[n] = 1; f(); } }, T2 = ab.T;
       ab.assemble = cl((e - 1.3) / 2.6);
