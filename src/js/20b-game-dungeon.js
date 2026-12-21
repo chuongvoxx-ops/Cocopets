@@ -843,18 +843,28 @@ GAMES.dungeon = {
       const block = !!(me.dead || me.castT > 0 || me.dodge || me.dash || me.leap || me.spin || me.cspin || me.beam || me.swIn || me.ride || me.petAlt || (J && J.kind !== 'hop') || me.hopArm || me.hopArmS || vehOn() || (AN && AN.S && AN.S.cine) || g.won || g.exitIn);
       return ATK_POSE.step(S, g.t, me.face < 0 ? -1 : 1, me.x, me.y, block, !!reduceMotion);
     }
-    function atkFire(A) {
-      const S = me.atk, PF = formOf(P); MZ.x = MZ.y = 0;
-      ATK_POSE.fire(S, g.t, g.normalT, A.x, A.y, A.t || null, PF);
-      try { const SP = arc.sprites, RG = SP && SP.rig; if (!SP || !(SP.bodyTop > 0)) return;
-        // the paw at the pose's full aim (the first frame shows it there: 02h3 snap), in tiles from the shot's spawn
-        const fx = me.face < 0 ? -1 : 1, lx = A.x * fx, side = Math.abs(lx) > 0.2 ? (lx >= 0 ? 1 : -1) : S.side, th = Math.max(ATK_POSE.CFG.aimMin, Math.min(ATK_POSE.CFG.aimMax, Math.atan2(A.y, Math.abs(lx) + 1e-6) * 180 / Math.PI));
-        const Q = ATK_POSE.paw(MZP, RG, PF, S.a0 - th, side), kT = 1.02 * SIZE * PET_K * (g.pw.giant ? 1.35 : 1) * (g.petK || 1) / SP.bodyTop, fl = petFloatOf(PF, SIZE * PET_K, g.t);
-        MZ.x = fx * Q.x * kT; MZ.y = 0.18 + Q.y * kT - (me.z || 0) - fl + OY;
-        if (!(Math.abs(MZ.x) < 3 && Math.abs(MZ.y) < 3)) MZ.x = MZ.y = 0;
-      } catch (e) { MZ.x = MZ.y = 0; }
+    function atkFire(A) { ATK_POSE.fire(me.atk, g.t, g.normalT, A.x, A.y, A.t || null, formOf(P), me.face < 0 ? -1 : 1); }
+    /* v610 AB: the combo's final hit (after the weapon took this normal: its chain's last step; no weapon: every 4th normal of a chain):
+       the two-handed command and the charge-up hop (drawn only; none where another move already moves the pet: the Anklets' shooting
+       star, a jump, a lunge) */
+    const MZA = { side: 1, deg: 0 };
+    function atkFin() {
+      const S = me.atk, W = WEAP && WEAP.S; let fin = false, hop = true, th = 0;
+      if (W && W.d && !W.hide && W.lastNid === normalId) { fin = !!W.lastFin; th = W.lastHitT || 0; if (W.F && W.F.id === 'an') hop = false; }
+      else if (!(W && W.d)) fin = S.cn > 0 && S.cn % ATK_POSE.CFG.chainN === 0;
+      if (!fin) return;
+      if (me.jump || (me.z || 0) > 0.01 || me.hopDX || me.hopDY || me.hopLean || me.akDX || me.akDY || me.ank || me.push) hop = false;
+      ATK_POSE.finisher(S, g.t, { hop, th, jumpH: JHOP.h });
     }
-    function atkMuzzle(s0) { if (MZ.x || MZ.y) for (let i = s0; i < shots.length; i++) { const b = shots[i]; if (b.src === 'normal') { b.mx = MZ.x; b.my = MZ.y; } } MZ.x = MZ.y = 0; }
+    function atkMuzzle(s0) {
+      const S = me.atk, A = { x: S.ax, y: S.ay }; MZ.x = MZ.y = 0;
+      try { const SP = arc.sprites, RG = SP && SP.rig, PF = formOf(P); if (SP && SP.bodyTop > 0) {
+        // the commanding paw at its full thrust (the first frames show it on its way: 02h3), in tiles from the shot's spawn
+        const fx = me.face < 0 ? -1 : 1, C = ATK_POSE.cmdAim(MZA, S, fx, A.x, A.y);
+        const Q = ATK_POSE.paw(MZP, RG, PF, C.deg, C.side), kT = 1.02 * SIZE * PET_K * (g.pw.giant ? 1.35 : 1) * (g.petK || 1) / SP.bodyTop, fl = petFloatOf(PF, SIZE * PET_K, g.t);
+        MZ.x = fx * Q.x * kT; MZ.y = 0.18 + Q.y * kT - (me.z || 0) - fl + OY;
+        if (!(Math.abs(MZ.x) < 3 && Math.abs(MZ.y) < 3)) MZ.x = MZ.y = 0; } } catch (e) { MZ.x = MZ.y = 0; }
+      if (MZ.x || MZ.y) for (let i = s0; i < shots.length; i++) { const b = shots[i]; if (b.src === 'normal') { b.mx = MZ.x; b.my = MZ.y; } } MZ.x = MZ.y = 0; }
     /* one normal attack toward A, if the pet is ready for it */
     function tryFire(A) {
       if (g.trialLock) return false;   /* v391 B2: a trial that allows only movement and the dodge roll (the Belfry's Hundredfold Roll) */
@@ -867,10 +877,11 @@ GAMES.dungeon = {
       g.normalT = normalRate();
       const s0 = shots.length; atkFire(A);   /* v608 AA: the attack pose, once per committed normal (drawing only: nothing here moves a shot, a hit or the timing) */
       const nDmg = fireNormal(A);
-      atkMuzzle(s0);
       /* (v561 WP) the weapon follows this one committed normal: its id (deduplicated there), the representative projectile's damage
          (S x (1 + A): one primary projectile, never the volley), the interval and the aim (20b5) */
       if (WEAP) { normalId++; try { WEAP.onNormal({ id: normalId, Sa: lastRepS, T: g.normalT, A, el: KIT.normal.el }); } catch (e) { try { console.warn('weapon', e); } catch (e2) {} } }
+      try { atkFin(); } catch (e) {}   /* v610 AB: the combo's final hit: the two-handed command and the charge-up hop (drawing only) */
+      atkMuzzle(s0);   /* (the shots drawn leaving from the commanding paw: visual only) */
       /* (hook for Dark's Thriller, 20k5j) once per normal-attack action: its total damage before defences */
       if (normalHooks.length) for (const fn of normalHooks.slice()) fn({ dmg: nDmg, el: KIT.normal.el, key: KIT.normal.key, A });
       if (g.pw.multiply) after(0.07, () => { if (!me.dead) fireNormal(A); });
@@ -2628,7 +2639,7 @@ GAMES.dungeon = {
     function petLook0(moving, PF, fl) {   /* v492 PH (split out of petLook) */
       const AQ = atkStep();   // v608 AA (hurt and happy faces over the attack face; the attack face over the plain one)
       return { face: me.dead ? 'hurt' : me.hurtT < 0.4 ? 'hurt' : (g.won || me.lvFx > 0 || g.counterT > 0) ? 'happy' : AQ.face ? 'attack' : 'normal',
-        pose: { walk: me.bob, moving, t: g.t, cast: me.castT > 0 ? 1 - me.castT / (me.castM || 1) : 0, ult: !!me.castUlt, wingPh: me.wph || 0, wingAmp: (moving ? 14 : fl ? 11 : 8) + AQ.wingAmp, wingFl: AQ.wingFl, atkW: AQ.wPose, atkL: AQ.armL, atkR: AQ.armR, faceWarm: 'attack', hopArm: me.hopArm || 0, hopFoot: me.hopFoot || 0, hopArmS: me.hopArmS || null, yaw: me.yaw || 0 } };   /* (hopArmS: each arm's own swing [rig arm 1, arm 2], Earth's Rocky, 20k2k) */   /* (hopArm / hopFoot: Earth's Shockwave Trampoline, 20k2b; yaw: a turn about the pet's upright axis drawn in 3D by drawPetRig, Earth's Geode Arsenal 20k2d) */
+        pose: { walk: me.bob, moving, t: g.t, cast: me.castT > 0 ? 1 - me.castT / (me.castM || 1) : 0, ult: !!me.castUlt, wingPh: me.wph || 0, wingAmp: (moving ? 14 : fl ? 11 : 8) + AQ.wingAmp, wingFl: AQ.wingFl, wingAs: AQ.wingAs /* v610 AB: one side's wings flare */, atkW: AQ.wPose, atkL: AQ.armL, atkR: AQ.armR, faceWarm: 'attack', hopArm: me.hopArm || 0, hopFoot: me.hopFoot || 0, hopArmS: me.hopArmS || null, yaw: me.yaw || 0 } };   /* (hopArmS: each arm's own swing [rig arm 1, arm 2], Earth's Rocky, 20k2k) */   /* (hopArm / hopFoot: Earth's Shockwave Trampoline, 20k2b; yaw: a turn about the pet's upright axis drawn in 3D by drawPetRig, Earth's Geode Arsenal 20k2d) */
     }
     /* (v388 E) the pet walking into an exit: drawn into a small picture of its own, darkened toward a silhouette (feet first)
        and erased from the feet up along a soft edge, then laid down; a soft dark pool in the door's mouth over it. Nothing is
@@ -2657,7 +2668,7 @@ GAMES.dungeon = {
       /* (hook for Dark's Dracula, 20k5o: me.petAlt is an elemental effect that draws the pet as something else; the pet is
          hidden only while that effect is still running and the pet is alive, so it reappears by itself if the effect ends) */
       if (me.petAlt && !me.dead && ELEM && ELEM.fx.indexOf(me.petAlt) >= 0) return;
-      const T = Tz(), X = sx(me.x + (me.hopDX || 0) + (me.akDX || 0) /* v606 AK: drawn back for the Anklets' hoop */), Y0 = sy(me.y + (me.hopDY || 0) + (me.akDY || 0)), z = (me.z || 0) * T, h = T * 1.02 * SIZE * PET_K * (g.pw.giant ? 1.35 : 1) * (g.petK || 1);
+      const T = Tz(), X = sx(me.x + (me.hopDX || 0) + (me.akDX || 0) /* v606 AK: drawn back for the Anklets' hoop */), Y0 = sy(me.y + (me.hopDY || 0) + (me.akDY || 0)), AQ0 = atkStep() /* v610 AB (idempotent for one clock: petLook below gets the same) */, z = ((me.z || 0) + AQ0.hz /* v610 AB: the finisher's charge-up hop, drawn only */) * T, h = T * 1.02 * SIZE * PET_K * (g.pw.giant ? 1.35 : 1) * (g.petK || 1);
       // the pet as drawPetFull shows it everywhere: a Celestial six-star's magic circle and float, the contact shadow and
       // the element's glow on the ground, its lights circling, the body in parts (feet stepping, arms swinging, lifted for
       // a skill, the wings beating; when copies of the pet are out, laid down from the one picture drawn for them all this
@@ -2667,7 +2678,8 @@ GAMES.dungeon = {
       let sxs = 1, sys = 1, rot = me.tilt + (me.hopLean || 0);   /* (hopDX / hopDY: a drawn lunge, hopLean: a lean; Earth's Rocky, 20k2k) */
       if (me.spin) sxs = Math.cos(g.t * 30);
       sxs *= 1 + me.sq * 0.12; sys *= 1 - me.sq * 0.1;
-      if (me.hopSq) { sxs *= 1 + me.hopSq * 0.3; sys *= 1 - me.hopSq * 0.3; }   /* (Earth's Shockwave Trampoline, 20k2b: squash + / stretch -, about the feet; me.z lifts it) */
+      if (me.hopSq) { sxs *= 1 + me.hopSq * 0.3; sys *= 1 - me.hopSq * 0.3; }
+      if (AQ0.sq) { sxs *= 1 + AQ0.sq * 0.3; sys *= 1 - AQ0.sq * 0.3; }   /* v610 AB: the finisher hop's crouch, stretch and landing */   /* (Earth's Shockwave Trampoline, 20k2b: squash + / stretch -, about the feet; me.z lifts it) */
       if (me.dodge) rot = me.dodge.t / me.dodge.dur * 6.283 * (me.dodge.vx >= 0 ? 1 : -1);
       if (me.cspin) rot = me.cspin.t / me.cspin.dur * me.cspin.turns * 6.283 * me.cspin.dir;   /* v527 DC: the side spin rolls like the dodge */
       if (me.jump && me.jump.kind === 'dfin' && me.jump.t < me.jump.up + me.jump.hang) rot = Math.min(1, me.jump.t / (me.jump.up + me.jump.hang)) * 6.283 * -me.jump.dir;   /* (the final smash's somersault) */

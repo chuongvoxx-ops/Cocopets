@@ -873,7 +873,7 @@ void main() { vec4 c = texture2D(uT, uUV.xy + vUV * uUV.zw); float l = dot(c.rgb
     lay(L.back, { fine: true, A: backA, bend: earBend });
     if (L.wing && C.wingPv) { const [wx, wy] = C.wingPv, zW = -0.62 * bw, card2 = 0.42 + 0.58 * Math.abs(cw), fl = (P.wing || 0) * D;
       const ws = [[1, L.wing, wx], [-1, L.wingR, -wx]]; if (sw > 0) ws.reverse();
-      ws.forEach(([sd, tx, px]) => lay(tx, { fine: true, A: place(px, wy, card2, 0, (px * cw + zW * sw) - px, 0), bend: [px, wy, sd * fl, 70] })); }
+      ws.forEach(([sd, tx, px]) => lay(tx, { fine: true, A: place(px, wy, card2, 0, (px * cw + zW * sw) - px, 0), bend: [px, wy, sd * (fl + sd * (P.wingAs || 0) * D), 70] })); }   // (v610 AB: wingAs, one side flared)
     if (L.tail && C.tp) { const [tx, ty] = C.tp, zT = -0.85 * bw, ax = tx * cw + zT * sw * 0.8; lay(L.tail, { fine: true, A: place(tx, ty, 1, 0, ax - tx, 0), bend: [tx, ty, (P.tail || 0) * D, 40] }); }
     lay(L.backPost, { fine: true, A: backA, bend: earBend });
     // arms and shoulder plates: behind the body's outline (the drawing already sets them out from its side), at its sides

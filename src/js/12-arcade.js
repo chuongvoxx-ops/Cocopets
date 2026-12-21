@@ -171,7 +171,7 @@ function drawPetRig(c, RG, S, h, o) {
     let Y = PGL_YAW.get(S); if (!Y) { Y = { y: 0, t: P.t || 0 }; PGL_YAW.set(S, Y); } const ydt = clamp((P.t || 0) - Y.t, 0, 0.1); Y.t = P.t || 0; Y.y += ((mv ? 0.3 : 0) - Y.y) * (1 - Math.exp(-ydt * 6));
     // v608 AA: a normal attack's pose (ATK_POSE: pose.atkW of the way from the swing above to pose.atkL / atkR; none while hanging from a grip)
     const aw = P.atkW > 0 && !(P.hang > 0.001) ? Math.min(1, P.atkW) : 0, armA = sd => { const a0 = arm(sd); return aw ? a0 + ((sd > 0 ? P.atkL : P.atkR) - a0) * aw : a0; };
-    const GP = { t: P.t || 0, yaw: P.yaw ? P.yaw : Y.y, face: o.face || 'normal', faceWarm: P.faceWarm /* v608 AA: a face made ahead */, footL: fs(1), footR: fs(-1), armL: armA(1), armR: armA(-1), wing: Math.sin(P.wingPh || 0) * (P.wingAmp || 8) + (P.wingFl || 0), tail: Math.sin((P.t || 0) * 2.4 + ph) * (mv ? 12 : 6),
+    const GP = { t: P.t || 0, yaw: P.yaw ? P.yaw : Y.y, face: o.face || 'normal', faceWarm: P.faceWarm /* v608 AA: a face made ahead */, footL: fs(1), footR: fs(-1), armL: armA(1), armR: armA(-1), wing: Math.sin(P.wingPh || 0) * (P.wingAmp || 8) + (P.wingFl || 0), wingAs: P.wingAs || 0 /* v610 AB: + the left wing, - the right */, tail: Math.sin((P.t || 0) * 2.4 + ph) * (mv ? 12 : 6),
       legPh: P.wingPh || 0, legAmp: P.wingAmp || 8, air: (o.air || 0) / k, sq: o.sq || 0 /* v602: a worn wrap follows the jump and the squash */ };
     if (HG) { const fa = PET_HANG.foot(HG, 1), fb = PET_HANG.foot(HG, -1); GP.yaw = 0; GP.footL = [GP.footL[0] + fa[0], GP.footL[1] + fa[1]]; GP.footR = [GP.footR[0] + fb[0], GP.footR[1] + fb[1]]; GP.hangTop = -(HG.gy + HG.pr + 10);   /* v492 PH */
       if (HG.armed) { GP.armL = lerp(GP.armL, HG.gl.deg, HG.w); GP.armR = lerp(GP.armR, HG.gl.deg, HG.w); GP.armStr = { hv: HG.G.hv, cut: HG.G.cut, ext: HG.gl.ext * HG.w }; } }
@@ -212,7 +212,7 @@ function drawPetRig(c, RG, S, h, o) {
   if (yaw && S.form) { let Y3 = RIG3.get(RG); if (Y3 === undefined) { RIG3.set(RG, null); makeRig3(WR2 && RG !== S.rig ? arm30Strip(S.form) : S.form).then(r => RIG3.set(RG, r || false)).catch(() => RIG3.set(RG, false)); Y3 = null; }
     if (Y3) { drawRigYaw(c, RG, Y3, k, ppu, P, o, yaw, { put, lay, baked, D2R, ph, mv, cast, castUlt, legWings, S /* v591 AR */ }); return; } }
   if (RG.legW) legWings();
-  else if (RG.wing) { const F2 = baked(RG.wing, RG.wingPv, Math.sin(P.wingPh || 0) * (P.wingAmp || 8) + (P.wingFl || 0)); lay(F2, 1); lay(F2, -1); }
+  else if (RG.wing) { const wa = Math.sin(P.wingPh || 0) * (P.wingAmp || 8) + (P.wingFl || 0), as = P.wingAs || 0; lay(baked(RG.wing, RG.wingPv, wa + as), 1); lay(as ? baked(RG.wing, RG.wingPv, wa - as) : baked(RG.wing, RG.wingPv, wa), -1); }   // (v610 AB: wingAs, one side flared)
   put(RG.back, 1);
   // feet: stepping, one up as the other comes down, and shuffled a little; still, they rest
   const feet = () => { if (RG.foot) [1, -1].forEach(sd => { const q = Math.sin(ph + (sd < 0 ? Math.PI : 0)), lift = mv * Math.max(0, q) * 5.2, sh = mv * Math.cos(ph + (sd < 0 ? Math.PI : 0)) * 1.8, fd = HG ? PET_HANG.foot(HG, sd) : [0, 0];   /* v492 PH (fd: dangling) */
@@ -254,7 +254,7 @@ function drawRigYaw(c, RG, Y3, k, ppu, P, o, yaw, U) {
   // behind at the side view), mirrored from behind
   if (Y3.tail && Y3.tp) { const [tx, ty] = Y3.tp, zT = -0.85 * bw, u = (1 - cw) / 2, ax = lerp(tx * cw, 0, u * u) - zT * sw * 0.8, ay = lerp(ty, Y3.yb != null ? Y3.yb - (Y3.yb - ty) * 0.15 - bw * 0.45 : ty, sm(u));
     items.push([tx * sw * 0.3 + zT * cw, () => { c.save(); c.translate(ax * k, ay * k); c.scale(cw < 0 ? -1 : 1, 1); c.translate(-tx * k, -ty * k); put(Y3.tail, 1); c.restore(); }]); }
-  if (RG.legW || RG.wing) items.push([zB * 1.2 * cw - 0.001, () => { c.save(); c.translate(-zB * 1.2 * sw * k, 0); c.scale(card, 1); if (RG.legW) U.legWings(); else { const F2 = baked(RG.wing, RG.wingPv, Math.sin(P.wingPh || 0) * (P.wingAmp || 8) + (P.wingFl || 0)); lay(F2, 1); lay(F2, -1); } c.restore(); }]);
+  if (RG.legW || RG.wing) items.push([zB * 1.2 * cw - 0.001, () => { c.save(); c.translate(-zB * 1.2 * sw * k, 0); c.scale(card, 1); if (RG.legW) U.legWings(); else { const wa = Math.sin(P.wingPh || 0) * (P.wingAmp || 8) + (P.wingFl || 0), as = P.wingAs || 0; lay(baked(RG.wing, RG.wingPv, wa + as), 1); lay(baked(RG.wing, RG.wingPv, wa - as), -1); } c.restore(); }]);
   // feet and arms: forward of the middle, on either side
   if (RG.foot) { const lx = RG.footPv ? -RG.footPv[0] : bw * 0.5, zF = 0.32 * bw; [1, -1].forEach(sd => { const x = -sd * lx, xs = x * cw - zF * sw, q = Math.sin(ph + (sd < 0 ? Math.PI : 0)), lift = mv * Math.max(0, q) * 5.2, sh = mv * Math.cos(ph + (sd < 0 ? Math.PI : 0)) * 1.8;
     items.push([x * sw + zF * cw, () => { c.save(); c.translate((xs - x) * k, 0); if (sd < 0) c.scale(-1, 1); c.translate(sh * k, (-lift + (P.hopFoot || 0)) * k); put(RG.foot, 1); c.restore(); }]); }); }

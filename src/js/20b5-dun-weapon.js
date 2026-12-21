@@ -86,6 +86,10 @@ const DunWeapon = (() => {
       let step = -1;
       if (F.every === 2) { const p = k % 8; if (p % 2 === 0) step = p / 2; else S.recov = g.t; }
       else step = k % (F.steps.length || 4);   // (v565: the Satellite's chain is five)
+      // (v610 AB: told to the pet's attack pose (20b atkFin): this normal's id, whether it is the chain's final (strongest) step, and
+      // when its contact lands, s after the shot (the Anklets' shooting star: its launch; the pet's two-handed thrust comes then))
+      S.lastNid = ev.id; S.lastFin = step >= 0 && step === (F.steps.length || 4) - 1;
+      S.lastHitT = step < 0 ? 0 : F.id === 'an' ? (F.hoopT ? F.hoopT[1] : 0.36) * T : F.slow ? Math.max(F.slow[0], F.slow[1] * T) : (F.atS ? F.atS[step] : F.at[0]) * T;
       if (step === 0 || !S.ctx) S.ctx = newCtx();
       S.k = k + 1; if ((F.every === 2 && S.k >= 8) || (F.every === 1 && S.k >= F.steps.length)) S.k = 0;   // (shot 5, or shot 9 for the Claymore, starts the next chain)
       if (step < 0) { recovMove(T); return; }
