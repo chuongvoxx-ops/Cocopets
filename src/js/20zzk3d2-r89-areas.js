@@ -82,7 +82,7 @@ const R89_AREAS = (() => {
       for (let i = 0; i < 2; i++) lobed(a, 10 + R() * 22, 8 + R() * 18, 3.5 + R() * 1.5, R, 0.25, 1);   // (side swells)
       const n = count(a); if (n >= 480 && n <= 640) break; }
     const ed = edgeDist(a), holes = [];
-    for (let j = 0; j < 80 && holes.length < 6; j++) { const hx = 4 + R() * (a.W - 8), hy = 4 + R() * (a.H - 8), hr = 1.2 + R() * 0.9, k = Math.floor(hy) * a.W + Math.floor(hx);
+    for (let j = 0; j < 80 && holes.length < 6; j++) { const hx = 4 + R() * (a.W - 8), hy = 4 + R() * (a.H - 8), hr = 1.7 + R() * 0.8, k = Math.floor(hy) * a.W + Math.floor(hx);
       if (a.g[k] !== 1 || ed[k] < hr + 3 || holes.some(q => Math.hypot(q.x - hx, q.y - hy) < q.r + hr + 4)) continue; if (hole(a, () => disc(a, hx, hy, hr, 0))) holes.push({ x: hx, y: hy, r: hr }); }   // (small craters pocking the field)
     for (const q of holes) if (R() < 0.6) { const t = R() * TAU; prop(a, q.x + Math.cos(t) * (q.r + 1.3), q.y + Math.sin(t) * (q.r + 1.3), 'moonrock'); }
     scatter(a, R, 5, ['moonspire'], { minE: 3, sep: 6 }); scatter(a, R, 3, ['obelisk', 'geodecleft'], { minE: 2, sep: 5 }); scatter(a, R, 7, ['moonrock', 'moonrock', 'geodecleft'], { minE: 1, sep: 3 });
@@ -159,7 +159,7 @@ const R89_AREAS = (() => {
     for (const [x, y] of [[m - 2, 5], [m + 1, 5], [m - 2, S - 6], [m + 1, S - 6], [5, m - 2], [5, m + 1], [S - 6, m - 2], [S - 6, m + 1]]) prop(a, x, y, 'moonlantern');
     a.wild = 0; a.exit = { x: m + 0.5, y: m + 2.5 }; return a; };
   /* ---- Rift 9, the Outer Cloister ---- */
-  D.colonnade = R => { const S = 26, I0 = 5, a = area(S + 4, S + 4, 'The Colonnade Walk'), o = 2;
+  D.colonnade = R => { const S = 24 + 2 * Math.floor(R() * 3), I0 = 5, a = area(S + 4, S + 4, 'The Colonnade Walk'), o = 2;
     rect(a, o, o, o + S - 1, o + S - 1, 1); for (const [x, y] of [[o, o], [o + S - 1, o], [o, o + S - 1], [o + S - 1, o + S - 1]]) disc(a, x + 0.5, y + 0.5, 3.1, 1);   // (round bastions at the corners)
     rect(a, o + I0, o + I0, o + S - 1 - I0, o + S - 1 - I0, 0);   // (the open court)
     for (let i = I0 + 1; i <= S - 2 - I0; i += 3) { prop(a, o + i, o + I0 - 1, 'narrowpillar'); prop(a, o + i, o + S - I0, 'narrowpillar'); prop(a, o + I0 - 1, o + i, 'narrowpillar'); prop(a, o + S - I0, o + i, 'narrowpillar'); }   // (the colonnade facing the court)
@@ -167,29 +167,31 @@ const R89_AREAS = (() => {
     for (const [x, y] of [[o, o], [o + S - 1, o], [o, o + S - 1], [o + S - 1, o + S - 1]]) prop(a, x, y, 'beaststatue', true);
     const ey = R() < 0.5; prop(a, ey ? o + S / 2 - 1 : o + 2, ey ? o + 2 : o + S / 2 - 1, 'eyepylon', true);
     a.wild = 0; a.exit = { x: o + S / 2, y: o + S - 2.5 }; return a; };
-  D.eyestair = R => { const L = 26, wr = 5, gp = 3, a = area(L + 2, 3 * wr + 2 * gp + 8, 'The Eyelid Stair'); let y = 0;
+  D.eyestair = R => { const L = 24 + Math.floor(R() * 5), wr = 5, gp = 3, a = area(L + 2, 3 * wr + 2 * gp + 8, 'The Eyelid Stair'); let y = 0;
     for (let i = 0; i < 3; i++) { rect(a, 1, y, L, y + wr - 1, 1); y += wr; if (i < 2) { const xL = i % 2 === 0 ? L - wr + 1 : 1; rect(a, xL, y, xL + wr - 1, y + gp - 1, 1); y += gp; } }
     rect(a, 7, y, L - 6, y + 6, 1);   // (the top landing below the last run)
     const my = y + 3.5; prop(a, 8.5, my, 'eyelidmonolith', true); prop(a, L - 7.5, my, 'eyelidmonolith', true);
     for (let x = 4; x <= L - 3; x += 4) { prop(a, x, wr - 1, 'stonebanner'); prop(a, x + 2, wr + gp, 'stonebanner'); prop(a, x, 2 * wr + gp - 1, 'stonebanner'); prop(a, x + 2, 2 * wr + 2 * gp, 'stonebanner'); }
     prop(a, L - 2, 1, 'calcitecairn'); prop(a, 2, wr + gp + 2, 'calcitecairn'); prop(a, L - 2, 2 * (wr + gp) + 2, 'calcitecairn');
     a.wild = 0; a.exit = { x: L / 2 + 0.5, y: my + 0.5 }; return a; };
-  D.bellcourt = R => { const r = 12.2, S = 34, a = area(S, S, 'The Bell Court'), c = S / 2;
-    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = Math.abs(x + 0.5 - c), v = Math.abs(y + 0.5 - c); if (Math.max(u, v) <= r && u + v <= r * 1.38) put(a, x, y, 1); }   // (an octagon)
-    for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) disc(a, c + dx * (r + 0.6), c + dy * (r + 0.6), 4.2, 1);   // (four apses)
-    disc(a, c, c, 3.3, 0);   // (the bell well, open to the void)
-    for (let i = 0; i < 6; i++) { const t = i / 6 * TAU; prop(a, c + Math.cos(t) * 5.4, c + Math.sin(t) * 5.4, 'calcitecairn'); }
-    for (let i = 0; i < 4; i++) { const t = (i + 0.5) / 4 * TAU; prop(a, c + Math.cos(t) * 9.4, c + Math.sin(t) * 9.4, 'beaststatue', true); }
-    prop(a, c, c - r - 2.2, 'eyepylon', true); prop(a, c, c + r + 2.2, 'stonebanner'); prop(a, c - r - 2.2, c, 'stonebanner'); prop(a, c + r + 2.2, c, 'stonebanner');
-    rimLine(a, R, ['narrowpillar'], 4, { cx: c, cy: c, only: (x, y) => Math.hypot(x + 0.5 - c, y + 0.5 - c) > 6 });
-    a.wild = 0.05; a.exit = { x: c + 0.5, y: c - r + 0.5 }; return a; };
+  D.bellcourt = R => { const r = 11.6 + R() * 1.2, S = 36, a = area(S, S, 'The Bell Court'), c = S / 2;
+    disc(a, c, c, r, 1);   // (a round court)
+    for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { const px = c + dx * (r + 1.2), py = c + dy * (r + 1.2); rect(a, px - (dy ? 2.5 : 1.8), py - (dx ? 2.5 : 1.8), px + (dy ? 2.5 : 1.8) - 1, py + (dx ? 2.5 : 1.8) - 1, 1); }   // (four square porches)
+    disc(a, c, c, 3.4, 0);   // (the bell well, open to the void)
+    for (let i = 0; i < 8; i++) { const t = (i + 0.5) / 8 * TAU; prop(a, c + Math.cos(t) * 5.6, c + Math.sin(t) * 5.6, i % 2 ? 'calcitecairn' : 'narrowpillar'); }   // (a ring of cairns and pillars round the well)
+    for (let i = 0; i < 4; i++) { const t = (i + 0.5) / 4 * TAU; prop(a, c + Math.cos(t) * (r - 3), c + Math.sin(t) * (r - 3), 'beaststatue', true); }
+    prop(a, c - 0.5, c - r - 1.2, 'eyepylon', true); prop(a, c - 0.5, c + r + 1.2, 'stonebanner'); prop(a, c - r - 1.2, c - 0.5, 'stonebanner'); prop(a, c + r + 1.2, c - 0.5, 'stonebanner');
+    rimLine(a, R, ['narrowpillar'], 3.6, { cx: c, cy: c, only: (x, y) => { const d = Math.hypot(x + 0.5 - c, y + 0.5 - c); return d > r - 1.6 && d < r + 0.4; } });
+    a.wild = 0.05; a.exit = { x: c + 0.5, y: c - r + 1 }; return a; };
   /* ---- Rift 9, the Calcite Courtyard ---- */
-  D.basins = R => { const L = 30, Hh = 18, a = area(L + 2, Hh + 2, 'The Purification Basins'), o = 1;
-    rect(a, o, o, o + L - 1, o + Hh - 1, 1); for (const [x, y] of [[o, o], [o + L - 1, o], [o, o + Hh - 1], [o + L - 1, o + Hh - 1]]) { put(a, x, y, 0); put(a, x + (x > L / 2 ? -1 : 1), y, 0); put(a, x, y + (y > Hh / 2 ? -1 : 1), 0); }
-    const my = o + Hh / 2 - 0.5; for (let i = 0; i < 5; i++) prop(a, o + 4 + i * 5.4, my, 'purifybasin', true);
-    for (let x = o + 2; x <= o + L - 3; x += 4) { prop(a, x, o, 'narrowpillar'); prop(a, x, o + Hh - 1, 'narrowpillar'); }
-    prop(a, o + 0.5, my, 'eyespire', true); prop(a, o + L - 1, my, 'veilarch', true);
-    prop(a, o + 2, o + 3, 'beaststatue'); prop(a, o + 2, o + Hh - 4, 'beaststatue'); prop(a, o + L - 3, o + 3, 'beaststatue'); prop(a, o + L - 3, o + Hh - 4, 'beaststatue');
+  D.basins = R => { const L = 30 + 2 * Math.floor(R() * 2), Hh = 14, bay = 6, a = area(L + 2, Hh + 8, 'The Purification Basins'), o = 1, y0 = 4;
+    rect(a, o, y0, o + L - 1, y0 + Hh - 1, 1);   // (the plaza)
+    for (let x = o + 2; x + 3 < o + L - 2; x += bay) { rect(a, x, y0 - 3, x + 3, y0 - 1, 1); rect(a, x, y0 + Hh, x + 3, y0 + Hh + 2, 1); }   // (bays along its long sides, a niche between every two buttresses)
+    for (const [x, y] of [[o, y0], [o + L - 1, y0], [o, y0 + Hh - 1], [o + L - 1, y0 + Hh - 1]]) disc(a, x + 0.5, y + 0.5, 2.6, 1);   // (round corners swelling into bastions)
+    const my = y0 + Hh / 2 - 0.5, nb = 5, sp = (L - 8) / (nb - 1); for (let i = 0; i < nb; i++) prop(a, o + 4 + i * sp, my, 'purifybasin', true);
+    for (let x = o + 2; x + 3 < o + L - 2; x += bay) { prop(a, x + 1.5, y0 - 2, 'stonebanner'); prop(a, x + 1.5, y0 + Hh + 1, 'stonebanner'); prop(a, x + 4.5, y0, 'narrowpillar'); prop(a, x + 4.5, y0 + Hh - 1, 'narrowpillar'); }
+    prop(a, o + 0.5, my, 'eyespire', true); prop(a, o + L - 1.5, my, 'veilarch', true);
+    for (const [x, y] of [[o, y0], [o + L - 1, y0], [o, y0 + Hh - 1], [o + L - 1, y0 + Hh - 1]]) prop(a, x, y, 'beaststatue', true);
     a.wild = 0; a.exit = { x: o + L - 4, y: my + 0.5 }; return a; };
   D.shards = R => { let a; for (let tr = 0; tr < 8; tr++) { a = area(40, 34, 'The Shard Field'); const cx = 20, cy = 17;
       for (let i = 0; i < 8; i++) { const t = i / 8 * TAU + R() * 0.6, d = i ? 5 + R() * 6 : 0; obox(a, cx + Math.cos(t) * d, cy + Math.sin(t) * d * 0.8, 4.5 + R() * 3.5, 2.8 + R() * 2.2, R() * Math.PI, 1); }
@@ -213,23 +215,25 @@ const R89_AREAS = (() => {
     prop(a, cxr, cy, 'eyeshrine', true); for (let i = 0; i < 4; i++) { const t = (i + 0.5) / 4 * TAU; prop(a, cxr + Math.cos(t) * 4.4, cy + Math.sin(t) * 4.4, 'petrifiedplant'); }
     prop(a, L + 5, cy, 'eyeshrine', true); prop(a, L + 2, cy - 6, 'beaststatue', true); prop(a, L + 2, cy + 6, 'beaststatue', true); prop(a, L + 5, cy - 4, 'stonebanner'); prop(a, L + 5, cy + 4, 'stonebanner');
     a.wild = 0.05; a.exit = { x: L + 2.5, y: cy + 0.5 }; return a; };
-  D.hornforest = R => { const a = area(36, 36, 'The Horn Forest'), c = 18; lobed(a, c, c, 13.4, R, 0.12, 1);
-    const paths = [], np = 4, t0 = R() * TAU; for (let i = 0; i < np; i++) { const t = t0 + i / np * TAU + (R() - 0.5) * 0.6, ex = c + Math.cos(t) * 14, ey = c + Math.sin(t) * 14, mx = c + Math.cos(t + 0.5) * 7, my = c + Math.sin(t + 0.5) * 7; paths.push([c, c, mx, my], [mx, my, ex, ey]); }
-    const onPath = (x, y) => paths.some(([x0, y0, x1, y1]) => { const vx = x1 - x0, vy = y1 - y0, u = clamp(((x + 0.5 - x0) * vx + (y + 0.5 - y0) * vy) / (vx * vx + vy * vy), 0, 1); return Math.hypot(x + 0.5 - x0 - vx * u, y + 0.5 - y0 - vy * u) < 2.2; }) || Math.hypot(x + 0.5 - c, y + 0.5 - c) < 4.2;
+  D.hornforest = R => { const a = area(38, 38, 'The Horn Forest'), c = 19; lobed(a, c, c, 13.6, R, 0.16, 1);
+    for (let i = 0; i < 3; i++) { const t = R() * TAU; lobed(a, c + Math.cos(t) * 11, c + Math.sin(t) * 11, 4 + R() * 1.5, R, 0.2, 1); }   // (thickets bulging out of the edge)
+    const paths = [], np = 3 + (R() < 0.5 ? 1 : 0), t0 = R() * TAU; for (let i = 0; i < np; i++) { const t = t0 + i / np * TAU + (R() - 0.5) * 0.5, bend = (R() - 0.5) * 1.2, ex = c + Math.cos(t) * 15, ey = c + Math.sin(t) * 15, mx = c + Math.cos(t + bend) * 7.5, my = c + Math.sin(t + bend) * 7.5; paths.push([c, c, mx, my], [mx, my, ex, ey]); }
+    { const t = t0 + 0.5 / np * TAU, rr = 9; for (let j = 0; j < 12; j++) { const u = t + j * 0.35; paths.push([c + Math.cos(u) * rr, c + Math.sin(u) * rr, c + Math.cos(u + 0.35) * rr, c + Math.sin(u + 0.35) * rr]); } }   // (a winding ring path part way round)
+    const onPath = (x, y) => paths.some(([x0, y0, x1, y1]) => { const vx = x1 - x0, vy = y1 - y0, u = clamp(((x + 0.5 - x0) * vx + (y + 0.5 - y0) * vy) / (vx * vx + vy * vy || 1), 0, 1); return Math.hypot(x + 0.5 - x0 - vx * u, y + 0.5 - y0 - vy * u) < 1.9; }) || Math.hypot(x + 0.5 - c, y + 0.5 - c) < 4.4;
     prop(a, c, c, 'eyeshrine', true);
-    const ed = edgeDist(a); for (let j = 0; j < 900; j++) { const x = 1 + Math.floor(R() * (a.W - 2)), y = 1 + Math.floor(R() * (a.H - 2)), k = y * a.W + x; if (a.g[k] !== 1 || ed[k] < 2 || onPath(x, y)) continue;
-      if (a.props.some(p => Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) < (p.big ? 4 : 3))) continue; prop(a, x, y, pick(R, ['hornpillar', 'hornpillar', 'hornpillar', 'petrifiedplant', 'petrifiedplant', 'basaltblock'])); }
-    a.wild = 0.45; a.exit = { x: c + 0.5, y: c + 2.5 }; return a; };
+    const ed = edgeDist(a); for (let j = 0; j < 2400; j++) { const x = 1 + Math.floor(R() * (a.W - 2)), y = 1 + Math.floor(R() * (a.H - 2)), k = y * a.W + x; if (a.g[k] !== 1 || ed[k] < 2 || onPath(x, y)) continue;
+      if (a.props.some(p => Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) < (p.big ? 3 : 2))) continue; prop(a, x, y, pick(R, ['hornpillar', 'hornpillar', 'hornpillar', 'hornpillar', 'petrifiedplant', 'petrifiedplant', 'basaltblock'])); }
+    a.wild = 0.4; a.exit = { x: c + 0.5, y: c + 2.5 }; return a; };
   D.sealedeye = R => { const a = area(36, 26, 'The Hall of the Sealed Eye'), cx = 18, cy = 5, r = 16.2, ix = 18, iy = -2.5, ir = 11.6;
     for (let y = 0; y < a.H; y++) for (let x = 0; x < a.W; x++) { const d1 = Math.hypot(x + 0.5 - cx, y + 0.5 - cy), d2 = Math.hypot(x + 0.5 - ix, y + 0.5 - iy); if (d1 <= r && d2 > ir && y >= 1) put(a, x, y, 1); }
     disc(a, cx, cy + r - 3.2, 3.6, 1);   // (the shrine of the Sealed Eye, at the crescent's heart)
     prop(a, cx, cy + r - 2.5, 'eyelidmonolith', true);
     for (let i = 0; i < 7; i++) { const t = Math.PI * (0.12 + 0.76 * i / 6), x = ix + Math.cos(t) * (ir + 1.6), y = iy + Math.sin(t) * (ir + 1.6); if (Math.abs(x - cx) < 2.5) continue; prop(a, x, y, 'eyeshrine'); }   // (eye shrines along the inner curve, facing north)
     rimLine(a, R, ['stonebanner', 'hornpillar'], 4.5, { cx: ix, cy: iy, only: (x, y) => Math.hypot(x + 0.5 - cx, y + 0.5 - cy) > r - 1.2 });
-    a.wild = 0.05; a.turn = false; a.exit = { x: cx + 0.5, y: cy + r - 6 }; return a; };
+    a.wild = 0.05; a.turn = 'never'; a.exit = { x: cx + 0.5, y: cy + r - 6 }; return a; };
   /* ---- the start landing: a modest slab, two props at its back ---- */
   const START_P = { mare: 'moonrock', shafts: 'moonstone', innertide: 'moonlantern', cloister: 'calcitecairn', courtyard: 'narrowpillar', sanctuary: 'stonebanner' };
-  function landing(R, biome) { const a = area(12, 11, ''); rect(a, 0, 1, 11, 9, 1); rect(a, 1, 0, 10, 10, 1); for (const [x, y] of [[0, 1], [11, 1], [0, 9], [11, 9]]) put(a, x, y, 0); prop(a, 2, 2, START_P[biome]); prop(a, 9, 2, START_P[biome]); a.wild = 0.15; return a; }
+  function landing(R, biome) { const a = area(12, 11, ''); disc(a, 6, 5.5, 5.9, 1); rect(a, 1, 2, 10, 8, 1); prop(a, 2, 2, START_P[biome]); prop(a, 9, 2, START_P[biome]); a.wild = 0.15; return a; }
 
   /* the landmarks no device's end may clear (a device clears the props round its ends) */
   const LMK = { tajdome: 1, minaret: 1, pishtaq: 1, chhatri: 1, fountain: 1, eyelidmonolith: 1, eyepylon: 1, eyeshrine: 1, moonspire: 1, gravring: 1, purifybasin: 1, eyespire: 1 };
@@ -241,7 +245,7 @@ const R89_AREAS = (() => {
 
   /* ================= turned, mirrored, its props checked ================= */
   function finish(a, R) {
-    const fx = a.flip && R() < 0.5, rot = a.turn ? Math.floor(R() * 4) : (R() < 0.3 ? 2 : 0), W0 = a.W, H0 = a.H;
+    const fx = a.flip && R() < 0.5, rot = a.turn === 'never' ? 0 : a.turn ? Math.floor(R() * 4) : (R() < 0.3 ? 2 : 0), W0 = a.W, H0 = a.H;
     const map = (x, y) => { if (fx) x = W0 - 1 - x; for (let i = 0; i < rot; i++) { const w = i % 2 ? H0 : W0, h = i % 2 ? W0 : H0; const nx = h - 1 - y; y = x; x = nx; void w; } return [x, y]; };
     const W = rot % 2 ? H0 : W0, H = rot % 2 ? W0 : H0, g = new Uint8Array(W * H);
     for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) { const v = a.g[y * W0 + x]; if (!v) continue; const [X, Y] = map(x, y); g[Y * W + X] = v; }
@@ -357,9 +361,14 @@ const R89_AREAS = (() => {
   }
 
   /* ================= the set piece's name, once, as the pet first steps into it ================= */
+  /* (a small banner; held back while another small one has just been shown, so the new-monster notices do not push it off) */
   try { for (const id of ['moon', 'basilica']) { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID[id]; if (!Rf) continue;
-    for (const S of Rf.stages) if (S.kind === 'fight' && LANDS[S.biome || Rf.biome]) { const old = S.extra; S.extra = (X, self, H) => { const a = old ? old(X, self, H) || {} : {}, Mdes = X.M && X.M.design, seen = Mdes ? Mdes.names.map(() => false) : null; let t0 = 0;
-      return Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); t0 += dt; const IS = a.isles; if (!seen || !IS || IS.ride || t0 < 1) return; const i = IS.lastIsle; if (i > 0 && !seen[i] && Mdes.names[i]) { seen[i] = true; X.banner(Mdes.names[i], '', COL[X.M.biome || (X.F && X.F.biome)] || COL[S.biome || Rf.biome] || '#FFE37A', 2.4, false); } } }); }; } } } catch (e) {}
+    for (const S of Rf.stages) if (S.kind === 'fight' && LANDS[S.biome || Rf.biome]) { const old = S.extra; S.extra = (X, self, H) => { const a = old ? old(X, self, H) || {} : {}, Mdes = X.M && X.M.design; if (!Mdes) return a;
+      const seen = Mdes.names.map(() => false), col = COL[S.biome || Rf.biome] || '#FFE37A'; let t0 = 0, other = -9, pend = -1, pendT = 0, mine = false;
+      const b0 = X.banner; if (typeof b0 === 'function') X.banner = function (s, sub, c, life, big) { if (!mine && !big) other = t0; return b0.apply(this, arguments); };
+      return Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); t0 += dt; const IS = a.isles; if (!IS) return;
+        if (!IS.ride && t0 > 1) { const i = IS.lastIsle; if (i > 0 && !seen[i] && Mdes.names[i]) { seen[i] = true; pend = i; pendT = t0; } }
+        if (pend > 0 && (t0 - other > 1.4 || t0 - pendT > 3.5)) { mine = true; try { b0.call(X, Mdes.names[pend], '', col, 2.6, false); } finally { mine = false; } pend = -1; } } }); }; } } } catch (e) {}
 
   /* tests: a stage's floor made outside a game (nth: which of the land's fight stages) */
   function sample(seed, biome, nth) { const DB = typeof CATH_ISLES !== 'undefined' && CATH_ISLES.dbg ? null : null; void DB; const rid = LANDS[biome], Rf = RIFT_BY_ID[rid]; let i = -1, n = 0; Rf.stages.forEach((s, j) => { if (s.kind === 'fight' && (s.biome || Rf.biome) === biome) { if (n === (nth || 0)) i = j; n++; } }); const F = riftDef(rid, i); F.seed = seed >>> 0; return genFloor(F, mulberry32(F.seed)); }
