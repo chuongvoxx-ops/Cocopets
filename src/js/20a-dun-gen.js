@@ -31,7 +31,10 @@ const DECALS = {
 };
 function genFloor(F, R) {
   if (F.fiend) return genFiendArena(F, R);
-  const MW = 64, MH = 64, N = MW * MH;
+  /* v619 BIG: a floor may come hand-designed (F.layout: Rift 8 and 9's big set-piece areas, 20zzk3d2): its plan sets the map's size,
+     its rooms (their tiles given, not grown), the start and the population's scale; everything after the rooms is as for any floor */
+  const LY = F.layout ? F.layout.plan(R) : null;
+  const MW = LY ? LY.W : 64, MH = LY ? LY.H : 64, N = MW * MH;
   const P = BIOMES[F.biome], fill = P.out ? T_GAP : T_SOLID, bi = k => BIOME_ORDER.indexOf(k);
   const G = new Uint8Array(N).fill(fill), BI = new Uint8Array(N).fill(bi(F.biome)), RM = new Int16Array(N).fill(-1), CORR = new Uint8Array(N);
   const props = new Map(), rooms = [];
@@ -60,6 +63,7 @@ function genFloor(F, R) {
     return keep;
   }
   function roomTiles(rm) {
+    if (rm.pre) return rm.pre;   // (v619 BIG: a designed room's own tiles)
     const { x: x0, y: y0, w, h, shape } = rm, out = [], cx = x0 + w / 2, cy = y0 + h / 2;
     const cave = shape === 'cave' ? caveMask(w, h) : null;
     for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
@@ -101,10 +105,11 @@ function genFloor(F, R) {
   const corrTile = k => { if (RM[k] === -1) { G[k] = G[k] === T_GAP ? T_BRIDGE : G[k] === T_SOLID ? (fill === T_GAP ? T_BRIDGE : T_FLOOR) : G[k]; CORR[k] = 1; } else if (G[k] === T_GAP) { G[k] = T_BRIDGE; CORR[k] = 1; } };
 
   /* ---- rooms grow out from the first one ---- */
-  const first = { w: 9, h: 9, x: (MW - 9) >> 1, y: (MH - 9) >> 1, biome: F.biome, shape: P.out ? 'oval' : 'rect', lq: 0 };
+  const first = LY ? LY.rooms[0] : { w: 9, h: 9, x: (MW - 9) >> 1, y: (MH - 9) >> 1, biome: F.biome, shape: P.out ? 'oval' : 'rect', lq: 0 };
   rooms.push(first); carveRoom(first, 0);
   let tries = 0, arena = -1;
-  const want = F.rooms + (F.boss ? 1 : 0);
+  const want = LY ? 0 : F.rooms + (F.boss ? 1 : 0);
+  if (LY) { for (let i = 1; i < LY.rooms.length; i++) { rooms.push(LY.rooms[i]); carveRoom(LY.rooms[i], i); } LY.after({ G, RM, CORR, props, id, MW, MH, fill, walk }); }
   while (rooms.length < want && tries++ < 1400) {
     const isArena = F.boss && rooms.length === want - 1;
     const from = isArena ? rooms.reduce((a, b) => (Math.hypot(b.x + b.w / 2 - first.x - 4.5, b.y + b.h / 2 - first.y - 4.5) > Math.hypot(a.x + a.w / 2 - first.x - 4.5, a.y + a.h / 2 - first.y - 4.5) ? b : a), rooms[0]) : rooms[Math.floor(R() * rooms.length)];
@@ -128,13 +133,14 @@ function genFloor(F, R) {
     line2(ax, ay, bx, by, corrTile, dir < 2);
   }
   if (F.boss && arena < 0) { let best = 1, bt = 0; rooms.forEach((rm, i) => { if (i && rm.tiles > bt) { bt = rm.tiles; best = i; } }); arena = best; rooms[arena].arena = true; }
-  const start = { x: first.x + first.w / 2, y: first.y + first.h / 2 + 0.5 };
+  const start = LY ? LY.start : { x: first.x + first.w / 2, y: first.y + first.h / 2 + 0.5 };
   let bossAt = null;
   /* ---- what's inside each room ---- */
   const nearCorr = (x, y, d) => { for (let yy = y - d; yy <= y + d; yy++) for (let xx = x - d; xx <= x + d; xx++) if (inb(xx, yy) && CORR[id(xx, yy)]) return true; return false; };
   const okFeature = (x, y, i) => inb(x, y) && RM[id(x, y)] === i && G[id(x, y)] === T_FLOOR && !nearCorr(x, y, 1) && Math.hypot(x + 0.5 - start.x, y + 0.5 - start.y) > 2.5;
   const scatter = (rm, i, n, kinds) => { for (let j = 0; j < n * 4 && n > 0; j++) { const x = rm.x + 1 + Math.floor(R() * (rm.w - 2)), y = rm.y + 1 + Math.floor(R() * (rm.h - 2)); if (!okFeature(x, y, i)) continue; let crowd = false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (G[id(x + dx, y + dy)] === T_SOLID && RM[id(x + dx, y + dy)] === i) crowd = true; if (crowd) continue; G[id(x, y)] = T_SOLID; props.set(id(x, y), pickR(kinds)); n--; } };
   rooms.forEach((rm, i) => {
+    if (rm.design) return;   // (v619 BIG: a designed room is dressed by its design)
     const B = BIOMES[rm.biome], cx = rm.x + rm.w / 2, cy = rm.y + rm.h / 2, big = rm.w >= 11 && rm.h >= 10;
     const pool = (r, tile) => { for (let j = 0; j < 12; j++) { const x = rm.x + 2 + R() * (rm.w - 4), y = rm.y + 2 + R() * (rm.h - 4); if (!okFeature(Math.floor(x), Math.floor(y), i) || Math.hypot(x - cx, y - cy) < 1.5 && i === 0) continue; blob(x, y, r, (xx, yy, k) => { if (RM[k] === i && G[k] === T_FLOOR && !nearCorr(xx, yy, 1)) G[k] = tile; }); return; } };
     if (i === 0) { scatter(rm, i, B.propN ? B.propN[0] : B.out ? 2 : 0, B.props); return; }
@@ -183,7 +189,7 @@ function genFloor(F, R) {
     if (!B.out && fill === T_GAP) for (const [x, y] of rm.cells) { const k = id(x, y); if (RM[k] !== i || !walk(k) || nearCorr(x, y, 1)) continue; if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => G[id(x + dx, y + dy)] === T_GAP && RM[id(x + dx, y + dy)] !== i)) { G[k] = T_SOLID; props.delete(k); } }
   });
   // a land may dress its rooms further (the garden grows a thicket round each room's edge)
-  rooms.forEach((rm, i) => { const B = BIOMES[rm.biome]; if (B && B.dress && !rm.arena) B.dress({ rm, i, G, RM, props, R, id, MW, MH, walk, okFeature, CORR, first: i === 0 }); });
+  rooms.forEach((rm, i) => { const B = BIOMES[rm.biome]; if (B && B.dress && !rm.arena && !rm.design) B.dress({ rm, i, G, RM, props, R, id, MW, MH, walk, okFeature, CORR, first: i === 0 }); });
   /* ---- make sure everything can be reached ---- */
   const sx0 = Math.floor(start.x), sy0 = Math.floor(start.y);
   function flood() {
@@ -250,7 +256,7 @@ function genFloor(F, R) {
     }
   });
   // keep the whole floor's population sane: thin the busiest rooms first
-  const maxPacks = Math.max(3, Math.floor((F.maxMons || 120) / (F.pack + 0.5)));
+  const maxPacks = Math.max(3, Math.floor((F.maxMons || 120) * (LY ? LY.monK : 1) / (F.pack + 0.5)));   // (v619 BIG: a big designed floor holds more, about as many to a tile)
   while (packs.length > maxPacks) {
     const count = {}; packs.forEach(p => { count[p.room] = (count[p.room] || 0) + 1; });
     const busiest = Object.keys(count).sort((a, b) => count[b] - count[a])[0];
@@ -265,7 +271,7 @@ function genFloor(F, R) {
   /* traps: arrow launchers and flame jets sit against walls, saw blades run along tracks, mines and laser fences lie in the open */
   const wallDir = (x, y) => { const d = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => G[id(x + dx, y + dy)] === T_SOLID && !props.has(id(x + dx, y + dy))); return d.length ? pickR(d) : null; };
   const runLen = (x, y, dx, dy) => { let n = 0; while (n < 7 && open(x + dx * (n + 1), y + dy * (n + 1))) n++; return n; };
-  for (let t = 0; t < F.traps && combat.length; t++) {
+  for (let t = 0; t < Math.round(F.traps * (LY ? LY.monK : 1)) && combat.length; t++) {
     const i = pickR(combat), rm = rooms[i], kind = pickR(['arrow', 'arrow', 'saw', 'mine', 'mine', 'flame', 'fence', 'saw']);
     for (let j = 0; j < 14; j++) {
       const p = freeIn(rm, i, 1, plain); if (!p) break;

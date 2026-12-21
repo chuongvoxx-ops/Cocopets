@@ -140,6 +140,7 @@ const CATH_ISLES = (() => {
       const vn = (x, y, s) => { const xi = Math.floor(x), yi = Math.floor(y), u = smt(x - xi), v = smt(y - yi), a = hn(xi, yi, s), b = hn(xi + 1, yi, s), c = hn(xi, yi + 1, s), d = hn(xi + 1, yi + 1, s); return lerpN(lerpN(a, b, u), lerpN(c, d, u), v); };
       const fbn = (x, y, s) => 0.6 * vn(x, y, s) + 0.3 * vn(x * 2.1 + 5.3, y * 2.1 + 1.7, s + 7) + 0.1 * vn(x * 4.3, y * 4.3, s + 13);
       const own = new Int16Array(N).fill(-1); for (const c of L.cs) for (const k of c.tiles) own[k] = c.isle;
+      if (M.design) props.forEach((kd, k) => { for (const dk of [1, -1, MW, -MW]) if (own[k + dk] >= 0) { own[k] = own[k + dk]; break; } });   /* v619 BIG: a designed area's props are its land (no shore eaten round a prop in its middle) */
       const bnd = k => { const x = tx(k), y = ty(k); return x < 3 || y < 3 || x > MW - 4 || y > MH - 4; };
       const keep = new Uint8Array(N), oP = new Map();
       for (let k = 0; k < N; k++) if (Math.hypot(tx(k) + 0.5 - M.start.x, ty(k) + 0.5 - M.start.y) < 3.6) keep[k] = 1;
@@ -175,13 +176,13 @@ const CATH_ISLES = (() => {
             if (ok) for (const q of tl) { grew.push(q); own2[q] = is; } } } } }
       else {
       for (let k = 0; k < N; k++) { const is = own[k];
-        if (is >= 0) { if (keep[k] || G[k] === T_BRIDGE || !walk(k) && !props.has(k)) continue; const x = tx(k), y = ty(k), Em = Math.min(3.4, 0.8 + sz[is] * 0.2) * SG;
+        if (is >= 0) { if (keep[k] || G[k] === T_BRIDGE || !walk(k) && !props.has(k) || M.design && props.has(k)) continue; const x = tx(k), y = ty(k), Em = Math.min(3.4, 0.8 + sz[is] * 0.2) * SG * (M.design ? M.design.wild[is] : 1);
           let gc = 0; for (let yy = y - 2; yy <= y + 2; yy++) for (let xx = x - 2; xx <= x + 2; xx++) if (own[yy * MW + xx] !== is) gc++;
-          const bite = smt(clamp01((fbn(x / 6.5, y / 6.5, sd) - 0.42) / 0.3)), e = Em * (0.15 + 0.85 * bite) + SG * (0.9 * vn(x / 2.3, y / 2.3, sd + 3) + (gc >= 13 ? 1.2 * vn(x / 3, y / 3, sd + 5) + 0.4 : 0));
+          const bite = smt(clamp01((fbn(x / 6.5, y / 6.5, sd) - 0.42) / 0.3)), e = Em * (0.15 + 0.85 * bite) + SG * (M.design ? M.design.wild[is] * 0.5 : 1) * (0.9 * vn(x / 2.3, y / 2.3, sd + 3) + (gc >= 13 ? 1.2 * vn(x / 3, y / 3, sd + 5) + 0.4 : 0));
           if (din[k] <= Math.floor(e) && e >= 1) { let nd = 99; for (let yy = y - 13; yy <= y + 13; yy++) for (let xx = x - 13; xx <= x + 13; xx++) { if (xx < 0 || yy < 0 || xx >= MW || yy >= MH) continue; const o = own[yy * MW + xx]; if (o >= 0 && o !== is) { const d = Math.hypot(xx - x, yy - y); if (d < nd) nd = d; } }
             if (din[k] <= Math.floor(e * smt(clamp01((nd - 9) / 5)))) ate.push(k); } }   // (a shore that faces another island across a short gap is eaten less: the ride between them must still reach)
-        else if (G[k] === T_GAP && wo[k] >= 0 && dou[k] <= 5 && !bnd(k)) { const x = tx(k), y = ty(k), w2 = wo[k], Gm = Math.min(4.2, 1.2 + sz[w2] * 0.24) * SG;
-          const lob = smt(clamp01((fbn(x / 5.5 + 31, y / 5.5 + 17, sd + 9) - 0.48) / 0.28)), g = Gm * lob + SG * 1.1 * Math.pow(vn(x / 2.1 + 9, y / 2.1 + 4, sd + 11), 2) - 0.35;
+        else if (G[k] === T_GAP && wo[k] >= 0 && dou[k] <= 5 && !bnd(k)) { const x = tx(k), y = ty(k), w2 = wo[k], Gm = Math.min(4.2, 1.2 + sz[w2] * 0.24) * SG * (M.design ? M.design.wild[w2] : 1);
+          const lob = smt(clamp01((fbn(x / 5.5 + 31, y / 5.5 + 17, sd + 9) - 0.48) / 0.28)), g = Gm * lob + SG * (M.design ? M.design.wild[w2] * 0.5 : 1) * 1.1 * Math.pow(vn(x / 2.1 + 9, y / 2.1 + 4, sd + 11), 2) - 0.35;
           if (dou[k] <= Math.floor(g) && clear(k, w2)) { grew.push(k); own2[k] = w2; } } }
       }
       const oG = new Map(), oR = new Map(); const set = (k, g, rm) => { if (!oG.has(k)) { oG.set(k, G[k]); oR.set(k, RM[k]); if (props.has(k)) { oP.set(k, props.get(k)); props.delete(k); } } G[k] = g; RM[k] = rm; };
@@ -210,6 +211,7 @@ const CATH_ISLES = (() => {
         M.islesShapeUndo = (M.islesShapeUndo || 0) + 1; const ks = []; oG.forEach((g, k) => { if (own[k] === is || wo[k] === is) ks.push(k); }); undo(ks); }
       L = label(); for (const c of L.cs) if (c.isle < 0 || c.tiles.length < 4) kill(c); L = label();
       if (L.cs.length !== nI || L.cs.some(c => c.isle < 0) || new Set(L.cs.map(c => c.isle)).size !== nI) { undo(Array.from(oG.keys())); L = label(); }
+      if (M.design) props.forEach((kd, k) => { if (![1, -1, MW, -MW].some(dk => walk(k + dk))) { G[k] = T_GAP; props.delete(k); } });   // (v619 BIG: a prop left standing alone over the void falls)
       M.islesShaped = { ate: ate.length, grew: grew.length };
     }
     if (L.cs.length !== nI || L.cs.some(c => c.isle < 0) || new Set(L.cs.map(c => c.isle)).size !== nI) return no(5);
@@ -223,7 +225,7 @@ const CATH_ISLES = (() => {
     props.forEach((kind, k) => { if (of[k] >= 0) return; for (const dk of [1, -1, MW, -MW]) { const kk = k + dk; if (kk >= 0 && kk < N && of[kk] >= 0) { of[k] = of[kk]; list[of[kk]].tiles.push(k); break; } } });
     // the tree of islands (each new island grew off one room of another) and the exit: the island of the room farthest from the start
     const par = new Int16Array(nI).fill(-1); for (let i = 1; i < nR; i++) if (!D.dec[i].same) par[risl[i]] = risl[D.dec[i].fi];
-    let far = 0, fd = -1; rooms.forEach((r, i) => { const d = Math.hypot(r.x + r.w / 2 - M.start.x, r.y + r.h / 2 - M.start.y); if (d > fd) { fd = d; far = i; } });
+    let far = 0, fd = -1; rooms.forEach((r, i) => { const d = Math.hypot(r.x + r.w / 2 - M.start.x, r.y + r.h / 2 - M.start.y); if (d > fd) { fd = d; far = i; } }); if (M.design) far = M.design.exitRoom;   /* v619 BIG: a designed floor names its exit room */
     const exitI = risl[far]; if (exitI === 0) return no(6);
     const depth = new Int16Array(nI); for (let is = 1; is < nI; is++) { let d = 0, p = is; while (p > 0 && d < 9) { p = par[p]; d++; } depth[is] = d; }
     for (const isl of list) isl.level = isl.id === 0 ? 0 : isl.id === exitI ? 2 : isS(F.biome) ? (R() < 0.4 ? 0 : depth[isl.id] >= 2 ? (R() < 0.45 ? 1 : 2) : 1) : depth[isl.id] >= 2 ? (R() < 0.3 ? 1 : 2) : 1;   /* v509 DS: the desert: about four in ten low on the sand, the rest high */
@@ -233,7 +235,7 @@ const CATH_ISLES = (() => {
     const open = (x, y) => { const X0 = Math.floor(x), Y0 = Math.floor(y); for (let yy = Y0 - 1; yy <= Y0 + 1; yy++) for (let xx = X0 - 1; xx <= X0 + 1; xx++) { const k = yy * MW + xx; if (!walk(k) && !props.has(k)) return false; } return true; };
     const isleAtXY = (x, y) => { const X0 = Math.floor(x), Y0 = Math.floor(y); return X0 < 0 || Y0 < 0 || X0 >= MW || Y0 >= MH ? -1 : of[Y0 * MW + X0]; };
     // the exit spot: in the farthest room, near its middle, on open floor
-    const fr = rooms[far]; let exitAt = null; { let bd = 1e9; for (const k of list[exitI].tiles) { if (RM[k] !== far || !walk(k) || props.has(k) || G[k] === T_BRIDGE) continue; const x = tx(k) + 0.5, y = ty(k) + 0.5; if (!open(x, y)) continue; const d = Math.hypot(x - fr.x - fr.w / 2, y - fr.y - fr.h / 2); if (d < bd) { bd = d; exitAt = { x, y }; } } }
+    const fr = rooms[far]; let exitAt = null; { let bd = 1e9; for (const k of list[exitI].tiles) { if (RM[k] !== far || !walk(k) || props.has(k) || G[k] === T_BRIDGE) continue; const x = tx(k) + 0.5, y = ty(k) + 0.5; if (!open(x, y)) continue; const d = M.design && M.design.exitXY ? Math.hypot(x - M.design.exitXY.x, y - M.design.exitXY.y) : Math.hypot(x - fr.x - fr.w / 2, y - fr.y - fr.h / 2); if (d < bd) { bd = d; exitAt = { x, y }; } } }
     if (!exitAt) return no(7);
     // the links: the tree's edges, and one more between two islands the tree does not join when a pair lies well
     const gapD = (a, b) => { let bd = 1e9; for (const p of rim[a]) { const px = tx(p), py = ty(p); for (const q of rim[b]) { const d = (tx(q) - px) ** 2 + (ty(q) - py) ** 2; if (d < bd) bd = d; } } return Math.sqrt(bd); };
@@ -276,6 +278,7 @@ const CATH_ISLES = (() => {
         if (isleAtXY(ax, ay) !== e.a || isleAtXY(bx, by) !== e.b || !open(ax, ay) || !open(bx, by)) continue;
         if (Math.hypot(ax - M.start.x, ay - M.start.y) < 2.8 || Math.hypot(bx - M.start.x, by - M.start.y) < 2.8 || Math.hypot(ax - exitAt.x, ay - exitAt.y) < 4 || Math.hypot(bx - exitAt.x, by - exitAt.y) < 4) continue;
         if (!farFromEnds(ax, ay, 4.5) || !farFromEnds(bx, by, 4.5)) continue;
+        if (M.design && M.design.lm && [[ax, ay], [bx, by], [px, py], [qx, qy]].some(([x, y]) => M.design.lm.some(l => Math.abs(l[0] - x) < 2.7 && Math.abs(l[1] - y) < 2.7))) continue;   // (v619 BIG: a device's end clears the props round it: never a designed area's landmark)
         if (e.kind === 'zip') { if (L0 < ZIP.minLen || L0 > (isD(land) ? 15 : ZIP.maxLen) || crosses(px, py, qx, qy, e.a, e.b)) continue; return { a: { x: ax, y: ay, tx: px, ty: py }, b: { x: bx, y: by, tx: qx, ty: qy }, len: L0 }; }
         const LL = Math.hypot(bx - ax, by - ay);
         if (e.kind === 'zoom') { if (LL < ZOOM.minLen || LL > ZOOM.maxLen || crosses(ax, ay, bx, by, e.a, e.b)) continue; return { a: { x: ax, y: ay, tx: ax, ty: ay }, b: { x: bx, y: by, tx: bx, ty: by }, len: LL }; }   // v490 WC
@@ -419,10 +422,11 @@ const CATH_ISLES = (() => {
       const whys = [], gd = isD(F.biome), g3 = F.biome === 'garden3';   // v500 EO: the Orchard: more tries (six devices exactly), five or six islands; v502 EO: the Thorn Walks six or seven
       for (let tr = 0; tr < (g3 ? 24 : isC(F.biome) || isR(F.biome) || isA(F.biome) || isY(F.biome) || isL(F.biome) || isM(F.biome) || isV(F.biome) ? 22 : gd ? 16 : 8); tr++) {   /* v520 RS: (the caldera: six tries more, its last ones unshaped) */
         const D = { dec: [], h: tr, target: g3 ? (R() < 0.5 ? 6 : 7) : gd ? (R() < 0.5 ? 5 : 6) : R() < 0.2 ? 4 : R() < 0.85 ? 5 : 6 }; let M = null;
-        F.roomGap = gapHook(F, D);
-        try { M = og.call(this, F, R); } finally { delete F.roomGap; }
+        const LYF = api.design && api.design.want(F) ? api.design.layout(F, D) : null;   /* v619 BIG: Rift 8 and 9's six lands: a few big hand-designed areas (20zzk3d2), not grown rooms */
+        if (LYF) F.layout = LYF; else F.roomGap = gapHook(F, D);
+        try { M = og.call(this, F, R); } finally { delete F.roomGap; delete F.layout; } if (LYF && M) M.design = LYF.design;
         let I = null; try { I = build(M, F, R, D); } catch (e) { I = null; if (typeof console !== 'undefined') console.warn('CATH_ISLES build', e); }
-        if (I) { M.isles = I; M.islesTries = tr + 1; return M; } whys.push((D.why || []).join('/'));
+        if (I) { M.isles = I; M.islesTries = tr + 1; if (M.design) M.islesWhy = whys; return M; } whys.push((D.why || []).join('/'));
       }
       const M0 = og.call(this, F, R); M0.islesWhy = whys; return M0;
     };
