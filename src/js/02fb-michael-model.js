@@ -473,7 +473,7 @@ const MICH_GL = (() => {
   function eachOf(M, f) { for (const k in M) { const v = M[k]; if (Array.isArray(v)) v.forEach(m => { if (m && m.pos) f(m); }); else if (v && v.pos) f(v); } }
   /* ================= data sets, the GPU's state ================= */
   const MID = new Set(['skull', 'jaw', 'shead', 'scap', 'tor0', 'tor1', 'tor2']);
-  const LODPX = 560, OUTL = new Set(['tor0', 'tor1', 'tor2', 'skull', 'jaw', 'chin', 'scap', 'fup', 'hup', 'flo', 'hlo', 'hmt', 'pawF', 'pawH', 'mb', 'hseg', 'htip', 'svcU', 'svcT', 'svpU', 'svpT', 'shead', 'sjaw', 'fl', 'fb', 'wbone', 'thouse', 'mount', 'crO', 'dv', 'nk', 'cheek']);
+  const LODPX = 560, OUTL = new Set(['tor0', 'tor1', 'tor2', 'skull', 'jaw', 'scap', 'fup', 'hup', 'flo', 'hlo', 'pawF', 'pawH', 'mb', 'svcU', 'svcT', 'shead', 'fl', 'fb', 'wbone']);   // (the fight's ink outline: the silhouette's big volumes only, as Jörmungandr's)
   function data(lo) { if (lo) return DL || (DL = { ready: false, up: false, it: null, q: 0.5 }); return D || (D = { ready: false, up: false, it: null, q: 1 }); }
   function step(ms, lo) { const d = data(lo); if (d.ready) return true; if (typeof GLM === 'undefined') return false; d.it = d.it || gen(d.q, d); const until = nowMs() + ms; while (!d.ready && nowMs() < until) d.it.next(); return d.ready; }
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0; const OWN = new Set();
@@ -602,7 +602,7 @@ const MICH_GL = (() => {
       put('hshl', null, mm(Rhf, mm(rz(-hsp * 0.3), scl3(HR * 0.82 * (1 + 0.15 * hOpen)))), hO, 1, { d0: 0.85, glow: hG * 0.6, alpha: 0.92, kind: 1, noInk: 1 }, ASM.heart);
       put('hstar', null, mm(Rhf, mm(rz(hsp * 0.9), scl3(HR * 0.62))), add(hO, mul(hz, 0.15)), 1, { d0: 0.85, glow: hG * 0.8, noInk: 1 }, ASM.heart);
       put('hturb', null, mm(Rhf, mm(rz(-hsp * 2.6), scl3(HR * 1.02))), add(hO, mul(hz, -0.45)), 1, { d0: 0.84, glow: 0.3 + heartI * 0.5 }, ASM.heart);
-      for (let j = 0; j < 3; j++) { const tl = (0.6 + 0.25 * j) * sin(hsp * (0.35 + 0.12 * j) + j * 2.1), Rr = mm(Rhf, mm(rx(tl * (1 - 0.6 * hOpen)), mm(ry(tl * 0.7 * (j % 2 ? 1 : -1)), rz(hsp * (1.2 - 0.25 * j) * (j % 2 ? -1 : 1)))));
+      for (let j = 0; j < (lod ? 2 : 3); j++) { const tl = (0.6 + 0.25 * j) * sin(hsp * (0.35 + 0.12 * j) + j * 2.1), Rr = mm(Rhf, mm(rx(tl * (1 - 0.6 * hOpen)), mm(ry(tl * 0.7 * (j % 2 ? 1 : -1)), rz(hsp * (1.2 - 0.25 * j) * (j % 2 ? -1 : 1)))));
         put('hring', null, mm(Rr, scl3(HR * (0.98 + 0.16 * j) * (1 + 0.35 * hOpen))), add(hO, mul(hz, 0.05 * j)), 1, { d0: 0.84, glow: 0.3 + heartI * 0.7 + charge * 0.6, wear: charge, kind: j }, ASM.heart); }
       put('hrrune', null, mm(Rhf, mm(rz(hsp * 0.2), scl3(HR * 1.5))), add(HC, mul(hz, 0.08)), 1, { d0: 0.84, glow: 0.4 + heartI * 0.8, kind: hsp }, ASM.heart);
       for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2, d = mv(Rhf, [cos(a), sin(a), 0]); put('hreg', null, mm(Rhf, mm(frameZ([-sin(a), cos(a), 0], [0, 0, 1]), scl3(0.95))), add(HC, add(mul(d, HR * 1.42), mul(hz, -0.25))), 1, { d0: 0.84, glow: 0.3 + 0.6 * pow(0.5 + 0.5 * sin(t * 3 + i * 1.7), 3) * (0.4 + heartI + charge), g2: heartI }, ASM.heart); }
@@ -683,7 +683,7 @@ const MICH_GL = (() => {
       const dM = norm(sub(Ank, A)), xM = norm(cross(dM, sideY)); put('hmt', null, colsR(mul(xM, front ? 2.0 : 1.75), mul(cross(dM, xM), front ? 1.9 : 1.65), mul(dM, len(sub(Ank, A)) * 1.02)), A, 1, o0, ord);
       // the actuators: across the elbow / knee (behind it) and down the forearm / shin
       piston('l' + i + 'a', add(lerp3(H, K2, 0.3), mul(xU, front ? -0.55 : 0.6)), add(lerp3(K2, A, 0.35), mul(xL, front ? -0.5 : 0.5)), side, 1.0, o0, ord);
-      piston('l' + i + 'b', add(lerp3(K2, A, 0.15), mul(xL, front ? -0.45 : 0.45)), add(lerp3(A, Ank, 0.6), mul(xM, front ? -0.3 : 0.35)), side, 0.8, o0, ord);
+      if (!lod) piston('l' + i + 'b', add(lerp3(K2, A, 0.15), mul(xL, front ? -0.45 : 0.45)), add(lerp3(A, Ank, 0.6), mul(xM, front ? -0.3 : 0.35)), side, 0.8, o0, ord);
       // the paw: flat in stance, its toes curling back in swing; airborne pointed; a plant presses it down, a slash spreads it
       const curlA = 0.95 * sin(PI * sw) * mvK + air * 0.7 * (front ? 0.6 : 1) - slash * 0.5, toe = s * 0.1 * (front ? 1 : 0.6), Rp = mm(rz(toe), ry(curlA)), PS2 = (front ? 1.55 : 1.42) * (1 + 0.04 * (k - 1));
       put(front ? 'pawF' : 'pawH', null, mm(Rp, scl3(PS2)), add(Ank, [0, 0, -0.12 * plant]), 1, Object.assign({}, o0, { d0: 0.16 }), ord); cnt('leg');
@@ -776,7 +776,7 @@ const MICH_GL = (() => {
       const bone = (a, d2, L2) => { const [bx, by] = bF(d2); put('wbone', k, colsR(mul(bx, 1.5), mul(by, 1.5), mul(d2, L2)), a, 1, { d0: 0.62, g2: 0.4 + charge, glow: 0.2 + 0.1 * k + charge * 0.4, wear: charge }, wo); };
       bone(W0, dh, Ls[0]); bone(E, df, Ls[1]); bone(Wr, dn, Ls[2] * 0.72);
       put('wjoint', null, mm(BRw(I3), scl3(1.2)), E, 1, Object.assign({}, wd0, { glow: 0.3 + charge * 1.2 }), wo); put('wjoint', null, mm(BRw(I3), scl3(1.0)), Wr, 1, Object.assign({}, wd0, { glow: 0.3 + charge * 1.2 }), wo);
-      const PSw = [[add(W0, mul(dh, Ls[0] * 0.3)), add(E, mul(df, Ls[1] * 0.28))], [add(E, mul(df, Ls[1] * 0.62)), add(Wr, mul(dn, Ls[2] * 0.2))]]; if (p === 2 || k >= 3) PSw.push([add(W0, mul(dh, Ls[0] * 0.55)), add(E, mul(df, Ls[1] * 0.12))]);
+      const PSw = [[add(W0, mul(dh, Ls[0] * 0.3)), add(E, mul(df, Ls[1] * 0.28))], [add(E, mul(df, Ls[1] * 0.62)), add(Wr, mul(dn, Ls[2] * 0.2))]]; if (!lod && (p === 2 || k >= 3)) PSw.push([add(W0, mul(dh, Ls[0] * 0.55)), add(E, mul(df, Ls[1] * 0.12))]);
       PSw.forEach(([a3, b3], pi) => piston('w' + w + pi, add(a3, mul(n0, 0.6)), add(b3, mul(n0, 0.6)), upB, 1.2, wd0, wo));
       const bfS = st['bf' + w] || (st['bf' + w] = new Float32Array(96)), bvS = st['bv' + w] || (st['bv' + w] = new Float32Array(96)), drive = flap * 1.4 + trn * 0.05 * sg - vz * 0.02 + max(0, accl) * 0.25 - max(0, -accl) * 0.06 + lagV * 0.25 * spr + charge * 0.05 * sin(t * 19 + w);
       const L0 = Ls[0], L1 = Ls[1], L2 = Ls[2], LT = L0 + L1 + L2, onB = s0 => { const d0 = s0 * LT; return d0 < L0 ? [add(W0, mul(dh, d0)), dh] : d0 < L0 + L1 ? [add(E, mul(df, d0 - L0)), df] : [add(Wr, mul(dn, min(L2, d0 - L0 - L1))), dn]; };
