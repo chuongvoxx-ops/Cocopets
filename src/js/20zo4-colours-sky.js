@@ -20,7 +20,10 @@
    land's sand grain laid into them (FIEND_DEFS[id].paintGround wrapped: the fight's own ground painted first as before).
    Hooks: BIOMES.greyshore / prismreef / huedeep .gap -> 'colgry' / 'colref' / 'coldep' (getters: the old 'greysea' / 'lightshallow' /
    'huedeep' while window.__CSKY is 0 or the painter is off); RIFT_BY_ID.colours.everyStage (chained) and .preload (chained).
-   window.__CSKY = 0 turns all of it off; __CSKY_GL = 0 the GPU's part only. API (global COL_SKY). */
+   window.__CSKY = 0 turns all of it off; __CSKY_GL = 0 the GPU's part only. API (global COL_SKY).
+   v620 CS: a stage laid in the open void (the island fight stages) gets the layered open view instead (20zo4b COL_SKY2; stageOf marks
+   it open, back() hands it over, warm() warms its pictures, release() frees them; the sea's GPU light is left out there, its surface
+   being one of COL_SKY2's own layers); the trials, puzzle rooms and arenas keep this one. window.__CSKY2 = 0: this view everywhere. */
 var COL_SKY = (() => {
   const TAU = Math.PI * 2, HAS_W = typeof window !== 'undefined';
   const off = () => HAS_W && (window.__CSKY === 0 || window.__COLP === 0);
@@ -135,7 +138,8 @@ var COL_SKY = (() => {
 
   /* ======================= the view ======================= */
   let LIVE = null;
-  function view(X, land) { const T = X.Tz(), L = LIVE; return { W: X.W(), H: X.H(), T, sx: X.sx, sy: X.sy, t: X.g ? X.g.t : now() / 1000, land, top: L ? L.top : X.me.y - 8, bot: L ? L.bot : X.me.y + 8, k: 1 }; }
+  function view(X, land) { const T = X.Tz(), L = LIVE; return { W: X.W(), H: X.H(), T, sx: X.sx, sy: X.sy, t: X.g ? X.g.t : now() / 1000, land, top: L ? L.top : X.me.y - 8, bot: L ? L.bot : X.me.y + 8, xa: L && L.xa != null ? L.xa : X.me.x, k: 1 }; }
+  const S2 = () => HAS_W && window.COL_SKY2 && !window.COL_SKY2.off() ? window.COL_SKY2 : null;   // (v620 CS: the open view, 20zo4b)
   function each(V, per, fx, r, f) { const camX = (V.W / 2 - V.sx(0)) / V.T, lo = camX - V.W / 2 / V.T - r, hi = camX + V.W / 2 / V.T + r;
     for (let n = Math.floor((lo - fx * per) / per); n <= Math.ceil((hi - fx * per) / per); n++) { const xw = fx * per + n * per; if (xw < lo || xw > hi) continue; f(xw, n); } }
   function blitPart(c, cv, x, y, w, h, W, H) { const a0 = Math.max(0, -x / w), a1 = Math.min(1, (W - x) / w), b0 = Math.max(0, -y / h), b1 = Math.min(1, (H - y) / h); if (a1 <= a0 || b1 <= b0) return;
@@ -188,7 +192,7 @@ var COL_SKY = (() => {
       if (!same) { for (let i = 0; i < RP.length; i += 2) { RC.push(RP[i], rowStart, RP[i + 1], ty); n++; } RP.length = 0; for (const q of RQ) RP.push(q); rowStart = ty; }
       if (n > 60) return 0; }
     return n; }
-  function seaLight(Q, X) { if (off() || !LIVE || LIVE.X !== X || (HAS_W && window.__CSKY_GL === 0)) return 0; const L = LANDS[LIVE.land]; if (!L) return 0; const n = seaRects(X); if (!n) return 0; const T = X.Tz(), lf = lowFx(); let m = 0;
+  function seaLight(Q, X) { if (off() || !LIVE || LIVE.X !== X || (LIVE.open && S2()) || (HAS_W && window.__CSKY_GL === 0)) return 0; const L = LANDS[LIVE.land]; if (!L) return 0; const n = seaRects(X); if (!n) return 0; const T = X.Tz(), lf = lowFx(); let m = 0;
     for (let i = 0; i < n * 4; i += 4) { const x0 = RC[i], y0 = RC[i + 1], x1 = RC[i + 2], y1 = RC[i + 3], hw = (x1 - x0) / 2, hv = (y1 - y0) / 2, cx = x0 + hw, cy = y0 + hv, q0 = L.mode + 3 * landEdges(x0, y0, x1, y1) + 50 * Math.round(hw * 4) + 20000 * Math.round(hv * 4);
       if (hw * 4 > 399) continue; Q.quad(850, X.sx(cx), X.sy(cy), hw * T, 0, 0, hv * T, '#FFFFFF', lf ? 0.6 : 1, q0, cx, cy); m++; }
     STATS.seaQuads += m; return m; }
@@ -220,6 +224,9 @@ var COL_SKY = (() => {
         if (!V) { const T = Math.max(24, Math.min(o.W, o.H) / 10), cx = o.wx / T, cy = o.wy / T; V = { W: o.W, H: o.H, T, sx: x => (x - cx) * T + o.W / 2, sy: y => (y - cy) * T + o.H / 2, t: o.t, land, top: cy - 6, bot: cy + 6, k: o.k || 1 }; }
         const rn = Lv && Lv.X ? seenRects(Lv.X, o.W, o.H) : 0;
         if (rn < 0) { c.fillStyle = L.base; c.fillRect(0, 0, o.W, o.H); STATS.hidden++; return; }
+        /* v620 CS: a stage laid in the open void gets the layered open view (20zo4b COL_SKY2), cut to where the void is seen */
+        const X2 = Lv && Lv.X && Lv.land === land && Lv.open ? S2() : null;
+        if (X2) { try { c.save(); if (rn > 0) { c.beginPath(); for (let i = 0; i < rn * 4; i += 4) c.rect(SRC[i], SRC[i + 1], SRC[i + 2] - SRC[i], SRC[i + 3] - SRC[i + 1]); c.clip(); } const ok = X2.draw(c, V, {}); c.restore(); if (ok) { STATS.frames++; STATS.open = (STATS.open || 0) + 1; return; } } catch (e) { try { c.restore(); } catch (e2) {} STATS.err2 = (STATS.err2 || 0) + 1; } }
         try { vista(c, V, { rn, rects: SRC }); } catch (e) { c.fillStyle = L.base; c.fillRect(0, 0, o.W, o.H); } } }; }
   const OLDB = {};
   function install() { if (typeof BIOMES === 'undefined') return; for (const [gap, land] of Object.entries(LAND_OF)) { const B = BIOMES[land]; if (!B || B.__csky) continue; B.__csky = 1; const old = B.gap; OLDB[land] = old;
@@ -229,16 +236,22 @@ var COL_SKY = (() => {
   /* ======================= the stage: its land's top and bottom edges ======================= */
   function stageOf(X) { const M = X.M, F = X.F || {}, land = LANDS[F.biome] ? F.biome : 'greyshore', TG = typeof T_GAP !== 'undefined' ? T_GAP : 2, TS = typeof T_SOLID !== 'undefined' ? T_SOLID : 0;
     let y0 = 1e9, y1 = -1e9; if (M && M.G) { const G = M.G, MW = M.MW, MH = M.MH; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const g = G[y * MW + x]; if (g !== TG && g !== TS) { if (y < y0) y0 = y; if (y > y1) y1 = y; } } }
-    if (!(y1 >= y0)) { y0 = X.me.y - 8; y1 = X.me.y + 8; } return { X, land, top: y0, bot: y1 + 1 }; }
+    if (!(y1 >= y0)) { y0 = X.me.y - 8; y1 = X.me.y + 8; }
+    // (v620 CS: the stage's middle, and whether it is laid in the open void: the trials and puzzle rooms keep their land's edges)
+    let x0 = 1e9, x1 = -1e9; if (M && M.G) { const G = M.G, MW = M.MW, MH = M.MH; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const g = G[y * MW + x]; if (g !== TG && g !== TS) { if (x < x0) x0 = x; if (x > x1) x1 = x; } } } if (!(x1 >= x0)) x0 = x1 = X.me.x;
+    const Rf = F.rift, open = !(Rf && (Rf.gate || Rf.kind === 'puzzle'));
+    return { X, land, top: y0, bot: y1 + 1, xa: (x0 + x1 + 1) / 2, open }; }
   function hookRift() { try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.colours; if (!Rf || Rf.__csky) return; Rf.__csky = 1;
     const oe = Rf.everyStage; Rf.everyStage = function (X) { let a = {}; try { a = oe ? oe.apply(this, arguments) || {} : {}; } catch (e) { a = {}; } try { LIVE = X.F && X.F.fiend ? null : stageOf(X); } catch (e) { LIVE = null; } return a; };
     const op = Rf.preload; Rf.preload = function (P) { let a = []; try { a = op ? op.apply(this, arguments) || [] : []; } catch (e) {} let b = []; try { hookArena(); b = warm(P); } catch (e) {} return a.concat(b); }; } catch (e) {} }
   hookRift();
   if (HAS_W && window.COL_PROPS && window.COL_PROPS.onGround) window.COL_PROPS.onGround.push(seaLight);
-  function release() { const n = CACHE.size; CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); CACHE.clear(); STATS.released += n; }
+  function release() { const n = CACHE.size; CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); CACHE.clear(); STATS.released += n; try { if (HAS_W && window.COL_SKY2) window.COL_SKY2.release(); } catch (e) {} }
   function hookRelease() { try { if (typeof DunWorld === 'undefined' || !DunWorld.dropProps || DunWorld.dropProps.__csky) return; const od = DunWorld.dropProps; const f = function () { try { return od.apply(this, arguments); } finally { release(); LIVE = null; } }; for (const k in od) f[k] = od[k]; f.__csky = 1; DunWorld.dropProps = f; } catch (e) {} }
   hookRelease();
   function warm(P) { if (off() || !P || !(P.T > 0) || !P.F) return []; const land = P.F.fiend && MINE[P.F.fiend.id] ? MINE[P.F.fiend.id] : LANDS[P.F.biome] ? P.F.biome : null; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T, jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
+    // v620 CS: a stage in the open void warms the open view's pictures instead (one job each)
+    { const Lv = LIVE, X2 = S2(); if (!P.F.fiend && Lv && Lv.open && Lv.land === land && X2) { try { return X2.warm(land, T * k).map(f => () => { try { f(); } catch (e) {} }); } catch (e) { return []; } } }
     if (!lowFx()) job(() => rangeStrip(land, 'range3', sP(T * k * 0.3))); job(() => rangeStrip(land, 'range2', sP(T * k * 0.42))); job(() => rangeStrip(land, 'range', sP(T * k * 0.58))); job(() => seaTile(land, sP(T * k))); if (L.stars) job(() => starTile(land, sP(T * k)));
     if (L.sun) job(() => sunPic(land, pP(L.sun.r * T * k * 0.5)));
     for (const it of L.isles) { job(() => isle(land, it.v, pP(T * k * it.s))); if (it.prop && HAS_W && window.COL_PROPS) job(() => window.COL_PROPS.sprite(it.prop, it.pv || 0, Math.round(T * k * it.s * 0.62), L.L)); }
@@ -267,7 +280,7 @@ var COL_SKY = (() => {
 
   const API = { vista, view, release, warm, LANDS, stageOf, install, OLDB, rangeStrip, seaTile, isle, sunPic, starTile, seaLight, seaRects, arena: { hook: hookArena, MINE },
     get LIVE() { return LIVE; }, set LIVE(v) { LIVE = v; },
-    get stats() { return Object.assign({ cached: CACHE.size, px: [...CACHE.values()].reduce((a, q) => a + q.cv.width * q.cv.height, 0) }, STATS); } };
+    get stats() { return Object.assign({ cached: CACHE.size, px: [...CACHE.values()].reduce((a, q) => a + q.cv.width * q.cv.height, 0), px2: HAS_W && window.COL_SKY2 ? window.COL_SKY2.stats.px : 0 }, STATS); } };
   if (HAS_W) window.COL_SKY = API;
   return API;
 })();
