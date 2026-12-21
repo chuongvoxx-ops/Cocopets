@@ -83,11 +83,11 @@ var MOON_SKY2 = (() => {
   const LANDS = {
     mare: { base: '#02030A', haze: C3('#1E2338'), stars: ['#FFFFFF', '#CFDDFF', '#FFE8C8'], starA: 0.9, motes: '#E4E6EC', drift: '#B9BCC6',
       body: { kind: 'gaia', fx: 0.74, fy: 0.27, r: 0.19, f: 0.025 }, shoot: 1,
-      strips: [{ id: 'rim', f: 0.05, y: 2.2, per: 40, up: 3.6, dn: 2.6, res: 0.32 }],
+      strips: [{ id: 'rim', f: 0.05, y: 2.2, per: 40, up: 5.4, dn: 4.6, res: 0.32 }],
       shelves: [{ f: 0.12, Cx: 23, Cy: 11, p: 0.55, tint: 0.4, res: 0.3, n: 3, y0: 0.5 }, { f: 0.21, Cx: 31, Cy: 15, p: 0.5, tint: 0.14, res: 0.42, n: 3, y0: 0.2 }],
       rocks: [{ f: 0.3, C: 6.5, p: 0.45, s: [0.45, 0.85], tint: 0.42, n: 6 }, { f: 0.46, C: 9.5, p: 0.42, s: [0.8, 1.45], tint: 0.18, n: 6 }], isles: { f: 0.64, C: 18, p: 0.4, s: [0.55, 0.85], props: ['moonrock', 'obelisk', 'moonspire', null] } },
     shafts: { base: '#06051A', haze: C3('#14123A'), stars: ['#A9C8F0', '#B9A6FF', '#E2EEFF'], starA: 0.75, motes: '#E2EEFF', drift: '#7A8CE0',
-      body: { kind: 'heart' }, rings: { f: 0.075, C: 30, p: 0.85 }, cols: { f: 0.12, C: 15, p: 0.38 },
+      body: { kind: 'heart' }, rings: { f: 0.075, C: 30, p: 0.85 }, cols: { f: 0.12, C: 15, p: 0.38 }, cols2: { f: 0.065, C: 8.5, p: 0.5, s: 0.55, a: 0.55, h: 3 },
       strips: [{ id: 'ce', f: 0.18, anchor: 'top', y: -2.5, per: 36, up: 1.6, dn: 5.2, res: 0.42 }],
       rocks: [{ f: 0.24, C: 6.5, p: 0.5, s: [0.45, 0.85], tint: 0.45, n: 6 }, { f: 0.4, C: 9, p: 0.45, s: [0.8, 1.4], tint: 0.2, n: 6 }], isles: { f: 0.62, C: 17, p: 0.4, s: [0.55, 0.85], props: ['moonstone', 'gravring', 'moonstone', null] } },
     innertide: { base: '#030714', haze: C3('#16223E'), stars: ['#FFFFFF', '#D6E2FF', '#FFE6A8'], starA: 0.85, motes: '#FFF0B8', drift: '#7FA0D8',
@@ -129,16 +129,18 @@ var MOON_SKY2 = (() => {
         const n1 = fb(u * 2 + 9, v * 2, 43, 3); addC(o, ind, ss(0.55, 0.8, n1) * 0.14);
         const q = (u - ax) * -dy + (v - ay) * dx, b0 = Math.exp(-Math.pow(q / 0.09, 2)) * (0.6 + 0.6 * fb(u * 20, v * 20, 45, 2)); addC(o, C3('#8090C8'), b0 * 0.06);
         if (hh(px, py, 47) < 0.006 + 0.03 * b0) addC(o, dust, 0.2 + 0.5 * hh(px, py, 48)); else if (hh(px, py, 49) < 0.0018) addC(o, gold, 0.25 + 0.4 * hh(px, py, 50)); }; },
-    shafts(Wq, Hq, S) { const top = C3('#03021A'), mid = C3('#0C0E3C'), low = C3('#26389A'), glo = C3('#6A8AE8'), rk = C3('#030214'), rk2 = C3('#080726'), edge = C3('#5C78E0'), ms = C3('#A9C8F0'), vio = C3('#B9A6FF'), mist = C3('#3A4A9A');
+    shafts(Wq, Hq, S) { const top = C3('#010010'), mid = C3('#06072A'), low = C3('#1E2C84'), glo = C3('#6A8AE8'), rk = C3('#030214'), rk2 = C3('#080726'), edge = C3('#5C78E0'), ms = C3('#A9C8F0'), vio = C3('#B9A6FF'), mist = C3('#3A4A9A');
       return (X, Y, u, v, o, px, py) => {
         // the hollow's depth: dark above, the heart's light welling up from below (brightest under the middle)
-        const g = clamp(Y, 0, 1), cx = Math.exp(-Math.pow((X - 0.5) / 0.55, 2)); if (g < 0.5) { setC(o, top, 1); mixTo(o, mid, g / 0.5); } else { setC(o, mid, 1); mixTo(o, low, (g - 0.5) / 0.5 * (0.45 + 0.55 * cx)); } addC(o, glo, 0.3 * ss(0.5, 1.15, Y) * cx); o[3] = 1;
+        const g = clamp(Y, 0, 1), cx = Math.exp(-Math.pow((X - 0.5) / 0.55, 2)); if (g < 0.5) { setC(o, top, 1); mixTo(o, mid, g / 0.5); } else { setC(o, mid, 1); mixTo(o, low, (g - 0.5) / 0.5 * (0.45 + 0.55 * cx)); } addC(o, glo, 0.24 * ss(0.55, 1.15, Y) * cx); o[3] = 1;
         addC(o, mist, 0.2 * ss(0.5, 0.78, fb(u * 1.1 + 2, v * 3.4, 59, 3)) * ss(0.25, 0.9, Y));
         // far formations in two depths: columns and curtains of rock standing dark against the light, their edges lit toward it
+        // (pol: the cavern's own walls closing in at both sides, near black, a few veins of moonstone glowing in them)
+        { const sw = Math.abs(X - 0.5) * 2 + 0.12 * (fb(u * 0.8, v * 2.2, 57, 3) - 0.5), k = ss(0.6, 0.95, sw); if (k > 0) { mixTo(o, rk, 0.85 * k); const rv = 1 - Math.abs(2 * fb(u * 2.4 + 3, v * 1.1 + fb(u * 6, v * 6, 58, 2) * 0.5, 56, 3) - 1); addC(o, hh(Math.floor(v * 5), 3, 64) > 0.5 ? vio : ms, k * ss(0.95, 0.99, rv) * 0.55); addC(o, edge, k * ss(0.9, 0.97, rv) * 0.12); } }
         for (let L = 0; L < 2; L++) { const sc = L ? 2.6 : 1.5, f1 = fb(u * sc + L * 7, v * 0.32 * sc, 51 + L * 4, 3), th = 0.56 - L * 0.02, inside = ss(th, th + 0.02, f1); if (inside <= 0) continue;
           const gx = fb(u * sc + L * 7 + 0.01, v * 0.32 * sc, 51 + L * 4, 3) - fb(u * sc + L * 7 - 0.01, v * 0.32 * sc, 51 + L * 4, 3), rimk = ss(th + 0.05, th, f1) * (0.4 + 0.6 * ss(0.3, 1, Y));
           mixTo(o, L ? rk : rk2, inside * (L ? 0.94 : 0.8)); addC(o, edge, inside * rimk * (L ? 0.35 : 0.18));
-          const rv = 1 - Math.abs(2 * fb(u * sc * 3 + 11, v * sc * 1.2 + fb(u * 9, v * 9, 63, 2) * 0.6, 61 + L, 3) - 1); addC(o, (hh(Math.floor(u * 6), L, 64) > 0.5 ? vio : ms), inside * ss(0.93, 0.985, rv) * (L ? 0.35 : 0.2) * ss(0.5, 0.62, fb(u * 2, v * 2, 66 + L, 2))); }
+          const rv = 1 - Math.abs(2 * fb(u * sc * 3 + 11, v * sc * 1.2 + fb(u * 9, v * 9, 63, 2) * 0.6, 61 + L, 3) - 1); addC(o, (hh(Math.floor(u * 6), L, 64) > 0.5 ? vio : ms), inside * (ss(0.955, 0.99, rv) * (L ? 0.5 : 0.3) + ss(0.9, 0.97, rv) * 0.06) * ss(0.45, 0.6, fb(u * 2, v * 2, 66 + L, 2))); }
         const cx2 = Math.floor(u * 3), cy2 = Math.floor(v * 3); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const a = cx2 + i, b = cy2 + j; if (hh(a, b, 65) > 0.3) continue; const ox = (a + hh(a, b, 66)) / 3, oy = (b + hh(a, b, 67)) / 3, d2 = ((u - ox) * (u - ox) + (v - oy) * (v - oy)) * 2600;
           if (d2 < 40) addC(o, hh(a, b, 68) > 0.5 ? vio : ms, Math.exp(-d2 * 0.6) * 0.6 + Math.exp(-d2 * 0.07) * 0.08); }
         if (hh(px, py, 69) < 0.002) addC(o, hh(px, py, 70) > 0.5 ? ms : vio, 0.2 + 0.4 * hh(px, py, 71)); }; } };
@@ -207,13 +209,14 @@ var MOON_SKY2 = (() => {
     // the far rim of the great chasm the Mare broke into: grey highlands in the hard low sun (crests lit white, shadows black),
     // under them the chasm's wall, buttressed and banded, falling away into the haze of the depth
     rim(S0, P) { const per = S0.per, W = Math.round(per * P), H = Math.round((S0.up + S0.dn) * P), sh = C3('#151724'), lit = C3('#8A8EA0'), crest = C3('#F2F5FF'), haze = C3('#1A2036'), w0 = C3('#10111A'), w1 = C3('#3E4152'), hgt = new Float32Array(W + 2), lip = new Float32Array(W + 2), FQ = Math.round(per * 1.1);
-      const hs = new Float32Array(W + 2); for (let x = -1; x <= W; x++) { const u = md(x / W, 1), h0 = 0.15 + 2.3 * Math.pow(fp(u, 5, 101, 4), 2.1) + 1.3 * Math.pow(fp(u + 0.31, 13, 103, 3), 3); hs[x + 1] = h0; hgt[x + 1] = h0 + 0.3 * Math.pow(1 - Math.abs(2 * fp(u, 29, 104, 2) - 1), 3) + 0.05 * fp(u, 90, 105, 2); lip[x + 1] = 0.15 + 0.45 * fp(u, 17, 106, 3) + 0.35 * Math.pow(fp(u, 7, 108, 2), 2); }
+      const hs = new Float32Array(W + 2); for (let x = -1; x <= W; x++) { const u = md(x / W, 1), h0 = 0.4 + 2.0 * Math.pow(fp(u, 5, 101, 4), 1.7) + 1.2 * Math.pow(fp(u + 0.31, 13, 103, 3), 2.4) + 0.3 * fp(u, 37, 109, 2); const zo = 2.6 * (fp(u, 2, 117, 2) - 0.5); hs[x + 1] = h0 + zo; hgt[x + 1] = h0 + zo + 0.32 * Math.pow(1 - Math.abs(2 * fp(u, 29, 104, 2) - 1), 3) + 0.07 * fp(u, 90, 105, 2); lip[x + 1] = 0.2 + 0.85 * fp(u, 6, 106, 3) + 0.3 * fp(u, 19, 108, 2) - zo; }   // (pol: no long flat stretch of crest; the wall's foot rising and falling)
       const cv = pix(W, H, (x, y, q) => { const z = S0.up - (y + 0.5) / P, u = (x + 0.5) / P, h = hgt[x + 1], lp = lip[x + 1];
         if (z >= -lp) { if (z > h) return; const i0 = Math.max(0, x - 3), i1 = Math.min(W + 1, x + 5), sl = (hs[i1] - hs[i0]) * P / (i1 - i0), sl2 = (hgt[Math.min(W + 1, x + 2)] - hgt[Math.max(0, x)]) * P / 2, face = ss(-0.5, 0.9, sl), tex = fbu(u, 1.2, z * 1.2, 107, 3, per), dep = h - z;
           setC(q, sh, 1); mixTo(q, lit, clamp(Math.pow(face, 2) * (0.7 + 0.5 * tex) * (1 - ss(0.1, 1.4, dep)), 0, 1)); mixTo(q, crest, ss(0.06, 0, dep) * (0.25 + 0.75 * ss(-0.4, 0.8, sl2)));
           mixTo(q, haze, 0.25 + 0.45 * ss(h * 0.6, -lp, z)); q[3] = clamp((h - z) * P + 0.5, 0, 1); return; }
         const zz = -z - lp, n = fbu(u, 0.6, zz * 1.4, 111, 3, per);   // (the highlands' feet lost in the mist rising from the depth)
-        setC(q, sh, 1); mixTo(q, haze, 0.7 + 0.3 * ss(0, 1.5, zz)); addC(q, haze, 0.25 * n * (1 - ss(0.5, 2.5, zz))); q[3] = (1 - ss(0.2, S0.dn - 0.6, zz + (n - 0.5) * 0.8)); });
+        const bu = fbu(u, 1.6, zz * 0.25, 113, 3, per), bl = fbu(u + 0.01, 1.6, zz * 0.25, 113, 3, per) - bu;   // (pol: buttresses down the wall, lit on their sun side, strata across them)
+        setC(q, sh, 1); mixTo(q, lit, clamp((ss(0.45, 0.7, bu) * 0.2 + clamp(-bl * 60, 0, 1) * 0.14) * ss(0, 0.5, zz) * (1 - ss(0.5, 1.8, zz)), 0, 1)); mixTo(q, haze, 0.7 + 0.3 * ss(0, 1.5, zz)); addC(q, haze, 0.25 * n * (1 - ss(0.5, 2.5, zz))); q[3] = (1 - ss(0.05 + 0.6 * fbu(u, 0.25, 0.5, 115, 2, per), Math.max(0.8, S0.dn - 3.05), zz + (n - 0.5) * 0.7)); });   // (pol: gone into the mist well before the picture's foot: no straight seam)
       return { cv, P, W, H }; },
     // the Shafts' ceiling: a band of rock, crystal stalactites hanging from it (moonstone at their tips, a drop of light)
     ce(S0, P) { const per = S0.per, W = Math.round(per * P), H = Math.round((S0.up + S0.dn) * P), r0 = C3('#08071E'), r1 = C3('#2A2862'), rim = C3('#5A78D8'), ms = C3('#A9C8F0'), vio = C3('#B9A6FF'), hi = C3('#F2F6FF'), haze = C3('#141238'), R = rng(161), st2 = [];
@@ -305,15 +308,15 @@ var MOON_SKY2 = (() => {
     const lit = C3(deep ? '#4A4A86' : '#9A9DAA'), dk = C3(deep ? '#0A0920' : '#0E0F16'), topc = C3(deep ? '#5C5C9A' : '#B6B9C6'), ms = C3('#A9C8F0'), vio = C3('#B9A6FF'), ash = C3('#C2C4CE'), L = deep ? [0.42, 0.55, 0.72] : [-0.62, -0.52, 0.59];
     const a1 = v * 1.7, a2 = v * 2.9, sd = 191 + v * 7;
     const cv = pix(Wd, Ht, (x, y, q) => { const lx = (x + 0.5 - cx) / (r0 * P), ly = (y + 0.5 - cy) / (r0 * P), an = Math.atan2(ly, lx), rr = 1 + 0.16 * Math.sin(3 * an + a1) + 0.08 * Math.sin(5 * an + a2) + 0.12 * (fp(an / TAU + 0.5, 9, sd, 2) - 0.5);
-      let d = Math.hypot(lx, ly / 0.78) / rr; const flat = chunk && ly < -0.36; if (d < 1 && !flat) {
+      let d = Math.hypot(lx, ly / 0.78) / rr; const cutY = -0.36 + 0.14 * (fb(lx * 2.6 + v, 0.5, sd + 12, 2) - 0.5) + 0.07 * (hh(Math.floor(lx * 4.5 + 9), v, sd + 13) - 0.5), flat = chunk && ly < cutY; if (d < 1 && !flat) {   // (pol: a slab's top broken, not sawn flat)
         const nz = Math.sqrt(Math.max(0, 1 - d * d)), nx = lx / rr, ny = ly / 0.78 / rr, nn = Math.hypot(nx, ny, nz) || 1, lam = Math.max(0, (nx * L[0] + ny * L[1] + nz * L[2]) / nn), tex = fb(lx * 3 + v * 5, ly * 3, sd + 1, 3);
         const fc = facets(lx * 2.1 + v * 3, ly * 2.1, sd + 8, deep ? 0.5 : -0.75, deep ? 0.7 : -0.6, 0, 1);
-        setC(q, dk, 1); mixTo(q, lit, clamp(Math.pow(lam, 0.85) * (0.68 + 0.38 * fc) * (0.85 + 0.3 * tex), 0, 1)); if (chunk && ly < -0.2) mixTo(q, topc, ss(-0.2, -0.34, ly) * 0.8 * (0.5 + 0.5 * lam));
+        setC(q, dk, 1); mixTo(q, lit, clamp(Math.pow(lam, 0.85) * (0.68 + 0.38 * fc) * (0.85 + 0.3 * tex), 0, 1)); if (chunk && ly < cutY + 0.16) mixTo(q, topc, ss(cutY + 0.16, cutY + 0.02, ly) * 0.8 * (0.5 + 0.5 * lam));
         if (!deep) { const gx = Math.floor(lx / 0.32), gy = Math.floor(ly / 0.32); for (let j = 0; j <= 1; j++) for (let i = 0; i <= 1; i++) { const a = gx + i, b = gy + j; if (hh(a, b, sd + 2) > 0.18) continue; const px = (a + 0.5) * 0.32 + (hh(a, b, sd + 3) - 0.5) * 0.1, py = (b + 0.5) * 0.32, cr = 0.06 + 0.07 * hh(a, b, sd + 4), dd = Math.hypot(lx - px, ly - py) / cr;
           if (dd < 1.25) { const lt = ((lx - px) * -L[0] + (ly - py) * -L[1]) / cr, kk = dd < 1 ? 0.72 + 0.4 * ss(-0.3, 0.9, lt) : 1 + 0.18 * (1 - Math.abs(dd - 1.12) / 0.13) * ss(0.2, -0.6, lt); q[0] *= kk; q[1] *= kk; q[2] *= kk; } } }
         else { cellN(lx * 1.7 + v * 3, ly * 1.7, sd + 5); const e = WD[1], vm = ss(0.5, 0.64, fb(lx * 1.5 + v, ly * 1.5, sd + 6, 2)); addC(q, WD[2] > 0.5 ? vio : ms, vm * (ss(0.04, 0.006, e) * 0.6 + ss(0.12, 0, e) * 0.06) * (0.4 + 0.6 * lam)); }
         if (ly > 0.25) mixTo(q, dk, ss(0.25, 0.75, ly) * 0.5);
-        mixTo(q, haze, tk); q[3] = clamp((1 - d) * r0 * P * 1.2 + 0.5, 0, 1); return; }
+        mixTo(q, haze, tk); q[3] = clamp((1 - d) * r0 * P * 1.2 + 0.5, 0, 1) * (chunk ? clamp((ly - cutY) * r0 * P + 0.5, 0, 1) : 1); return; }
       if (trail && ly > 0.4) { const tr = 0.3 * Math.exp(-Math.pow(lx / 0.42, 2)) * (1 - ss(0.6, trail + 0.4, ly)) * ss(0.4, 0.8, ly) * (0.45 + 0.6 * fb(lx * 5 + v, ly * 0.7, sd + 6, 3)); if (tr > 0.004) { setC(q, ash, 1); mixTo(q, haze, tk * 0.6); q[3] = tr; } } });
     if (crys) { const c = cv.getContext('2d'), R = rng(sd); c.save(); c.translate(cx, cy); c.scale(r0 * P, r0 * P); const n = 3 + (v % 3) * 2;
       for (let i = 0; i < n; i++) { const bx = (R() - 0.5) * 1.1, by0 = -0.55 - 0.15 * R(), ln = 0.45 + 0.75 * R(), ang = (R() - 0.5) * 0.9, w = 0.07 + 0.07 * R(), tx = bx + Math.sin(ang) * ln, ty = by0 - Math.cos(ang) * ln, col = R() < 0.55 ? '#A9C8F0' : '#B9A6FF';
@@ -323,27 +326,40 @@ var MOON_SKY2 = (() => {
     return { cv, ax: cx, ay: cy, P, r0 }; }); }
   // a shelf of the broken Mare drifting in the chasm: its plateau (crater rims, a massif, boulders) in the low sun, its lip lit, the
   // underside a hanging mountain of strata and rubble, ash pouring from its points and fading into the void
-  function shelfPic(land, v, tk, P) { return keep(`shelf|${land}|${v}|${tk}|${P}`, () => { const wT = [11, 14.5, 9][v % 3], up = 1.2, dn = Math.min(5.4, 0.46 * wT), fl = 3.2, Ht = up + dn + fl, W = Math.round(wT * P), H = Math.round(Ht * P), sd = 301 + v * 17 + Math.round(tk * 100), R = rng(sd), haze = LANDS[land].haze;
-    const sh = C3('#101119'), lit = C3('#A2A5B2'), crest = C3('#F2F4FC'), top = C3('#7C7F8C'), lipc = C3('#E2E4EE'), u0 = C3('#0E0F16'), u1 = C3('#52545F'), blue = C3('#6E9CE8'), ash = C3('#D2D4DE'), lobes = [], falls = [], hills = [];
+  function shelfPic(land, v, tk, P) { return keep(`shelf|${land}|${v}|${tk}|${P}`, () => { const wT = [11, 14.5, 9][v % 3], up = 1.7, dn = Math.min(5.6, 0.5 * wT), fl = 3.2, Ht = up + dn + fl, W = Math.round(wT * P), H = Math.round(Ht * P), sd = 301 + v * 17 + Math.round(tk * 100), R = rng(sd), haze = LANDS[land].haze;
+    const sh = C3('#101119'), lit = C3('#A2A5B2'), crest = C3('#F2F4FC'), top = C3('#7C7F8C'), lipc = C3('#E2E4EE'), u0 = C3('#0E0F16'), u1 = C3('#52545F'), blue = C3('#6E9CE8'), ash = C3('#D2D4DE'), lobes = [], falls = [], hills = [], spikes = [];
     lobes.push([0.42 + (R() - 0.5) * 0.2, 0.16, 1]); for (let i = 0; i < 4; i++) lobes.push([0.1 + R() * 0.8, 0.04 + R() * 0.08, 0.3 + R() * 0.55]);
+    for (let i = 0; i < 6; i++) spikes.push([0.12 + R() * 0.76, 0.008 + R() * 0.02, 0.15 + R() * 0.35]);   // (pol: thin crags hanging from the underside)
     for (const [m, w, d] of lobes) if (d > 0.45 || R() < 0.5) falls.push([m + (R() - 0.5) * w * 0.4, 0.1 + R() * 0.25, 0.55 + 0.45 * R()]);
-    const nh = 3 + Math.floor(R() * 3); for (let i = 0; i < nh; i++) hills.push([0.12 + R() * 0.76, 0.07 + R() * 0.1, 0.08 + R() * (i === 0 ? 0.45 : 0.2), R() < 0.45]);
-    const ht = new Float32Array(W), dd = new Float32Array(W), env = new Float32Array(W);
-    for (let x = 0; x < W; x++) { const t = (x + 0.5) / W, e = Math.pow(Math.max(0, Math.sin(Math.PI * t)), 0.3) * ss(0, 0.04, t) * ss(1, 0.96, t); env[x] = e; let h0 = 0.05 + 0.06 * fb(t * 14, v, sd + 1, 2);
-      for (const [m, w, hgt, crater] of hills) { const qq = (t - m) / w; h0 = Math.max(h0, crater ? hgt * 0.6 * Math.exp(-Math.pow((Math.abs(qq) - 0.8) / 0.35, 2)) * (Math.abs(qq) < 1.6 ? 1 : 0) : hgt * Math.exp(-qq * qq) * (1 + 0.15 * Math.sin(qq * 5))); }
-      ht[x] = h0 * ss(0.15, 0.5, e);
-      let d0 = 0.3 * Math.pow(Math.sin(Math.PI * t), 0.5); for (const [m, w, d] of lobes) d0 = Math.max(d0, d * Math.exp(-Math.pow((t - m) / w, 2)) * Math.pow(Math.sin(Math.PI * t), 0.6)); dd[x] = d0 * dn * (0.9 + 0.2 * fb(t * 34, v, sd + 2, 2)) * (e > 0 ? 1 : 0); }
-    const cv = pix(W, H, (x, y, q) => { const z = (y + 0.5) / P - up, u = (x + 0.5) / P, t = (x + 0.5) / W, e = env[x];
-      if (z < 0) { const h = ht[x]; if (-z > h || e <= 0) return; const sl = (ht[Math.min(W - 1, x + 1)] - ht[Math.max(0, x - 1)]) * P / 2, face = ss(-0.4, 0.7, sl), dep = h + z;
-        setC(q, sh, 1); mixTo(q, lit, clamp(Math.pow(face, 1.6) * (0.75 + 0.45 * fb(u * 3, z * 3, sd + 3, 2)), 0, 1)); mixTo(q, crest, ss(0.05, 0, dep) * (0.3 + 0.7 * face)); mixTo(q, haze, tk); q[3] = clamp(dep * P + 0.5, 0, 1); return; }
-      const d = dd[x];
-      if (z < d) { const sb = 0.12 * e; if (z < sb) { setC(q, top, 0.8 + 0.35 * fb(u * 2.5, z * 8, sd + 4, 2)); mixTo(q, lipc, ss(sb - 0.06, sb, z) * 0.75 * ss(0.85, 0.3, t)); }
-        else { const zz = z - sb, fc = facets(u * 1.3, zz * 1.1, sd + 5, -1, 0.35, 0, 1), side = ss(0.5, 0.02, t) * 0.45;
-          setC(q, u0, 1); mixTo(q, u1, clamp(0.1 + fc * 0.45 + side + 0.3 * (fb(u * 0.9, zz * 0.9, sd + 9, 3) - 0.5), 0, 1) * (1 - 0.75 * ss(0, d * 0.85, zz))); addC(q, blue, Math.pow(ss(0.6, 1, t), 2) * 0.16 * (1 - ss(0, d, zz)));
-          if (zz < 0.08) mixTo(q, lipc, (1 - zz / 0.08) * 0.3); }
-        mixTo(q, haze, tk + (1 - tk) * 0.2 * ss(d * 0.5, d, z)); q[3] = clamp((d - z) * P * 0.6 + 0.3, 0, 1) * clamp(e * 8, 0, 1); return; }
-      let A = 0, B = 0; for (const [m, w, s] of falls) { const du = (t - m) * wT, d0 = dd[clamp(Math.round(m * W), 0, W - 1)], dz = z - d0 + 0.2; if (dz < 0) continue; const wz = w * (1 + 0.32 * dz), dx = du / wz; if (Math.abs(dx) > 2.2) continue;
-        const k = Math.exp(-dx * dx * 2.4) * clamp(0.4 + 0.8 * fb(dx * 2.2 + m * 9, dz * 0.3, sd + 7, 3), 0, 1.2) * (1 - ss(0.5, fl + 0.4, dz)) * ss(0, 0.3, dz) * s; A += k * 0.75; B += k * Math.exp(-dz * 0.8); }
+    const nh = 3 + Math.floor(R() * 3); for (let i = 0; i < nh; i++) hills.push([0.12 + R() * 0.76, 0.05 + R() * 0.09, 0.12 + R() * (i === 0 ? 0.5 : 0.24), R() < 0.5]);
+    const eL = 0.05 + 0.07 * R(), eR = 0.05 + 0.07 * R(), NS = Math.max(4, Math.round(wT * 1.4));
+    // (pol: the slab's profile, column by column: sk its broken skyline (above the lip's line, z < 0), lp the plateau's front edge, bt
+    //  the tip of the underside; terraces, crater rims, notches bitten out of the crust, the ends broken off lower and thinner)
+    const sk = new Float32Array(W), lp = new Float32Array(W), bt = new Float32Array(W), env = new Float32Array(W);
+    for (let x = 0; x < W; x++) { const t = (x + 0.5) / W, e = ss(0, eL, t) * ss(1, 1 - eR, t), e2 = Math.pow(Math.max(0, Math.sin(Math.PI * t)), 0.35); env[x] = e;
+      const j = Math.floor(t * NS), fj = t * NS - j, st = lerp((hh(j, v, sd + 13) - 0.5) * 0.26, (hh(j + 1, v, sd + 13) - 0.5) * 0.26, ss(0.78, 1, fj));
+      let h0 = 0.16 + 0.2 * fb(t * 7, v, sd + 11, 3) + 0.1 * fb(t * 26, v, sd + 12, 2) + st;
+      for (const [m, w, hgt, crater] of hills) { const qq = (t - m) / w; h0 += crater ? hgt * 0.75 * Math.exp(-Math.pow((Math.abs(qq) - 0.8) / 0.3, 2)) * (Math.abs(qq) < 1.6 ? 1 : 0) - (Math.abs(qq) < 0.75 ? hgt * 0.25 * (1 - qq * qq / 0.56) : 0) : hgt * Math.exp(-qq * qq) * (1 + 0.18 * Math.sin(qq * 5 + m * 9)); }
+      const bq = Math.floor(t * wT * 2.1); if (hh(bq, v, sd + 14) < 0.13) h0 -= (0.1 + 0.2 * hh(bq, v, sd + 15)) * Math.sin(Math.PI * clamp(t * wT * 2.1 - bq, 0, 1));
+      sk[x] = -Math.max(0.03, h0) * (0.3 + 0.7 * ss(0, 0.5, e)) - (1 - e) * 0.05; lp[x] = (0.06 + 0.22 * fb(t * 4.5, v, sd + 16, 3) + 0.07 * fb(t * 19, v, sd + 17, 2)) * (0.4 + 0.6 * e);
+      let d0 = 0.26 * e2; for (const [m, w, d] of lobes) d0 = Math.max(d0, d * Math.exp(-Math.pow((t - m) / w, 2)) * Math.pow(Math.max(0, Math.sin(Math.PI * t)), 0.6));
+      for (const [m, w, d] of spikes) { const qq = Math.abs(t - m) / w; if (qq < 1) d0 += d * (1 - qq) * (1 - qq) * e2; }
+      bt[x] = lp[x] + Math.max(0.06, d0 * dn * (0.85 + 0.3 * fb(t * 34, v, sd + 2, 2)) * (0.25 + 0.75 * ss(0, 0.32, t) * ss(1, 0.68, t))) * Math.pow(e, 0.6);   /* (tapering to its ends: a hanging mountain, not a block) */ if (e <= 0.001) { sk[x] = 1; bt[x] = 0; } }
+    const cv = pix(W, H, (x, y, q) => { const z = (y + 0.5) / P - up, u = (x + 0.5) / P, t = (x + 0.5) / W, e = env[x], s0 = sk[x], l0 = lp[x], b0 = bt[x]; if (e <= 0.001) return;
+      if (z < s0 - 1 / P) return;
+      if (z < l0) {   // (the plateau seen from just above: lit where it faces the low sun, a white crest, crater pits, its front edge bright)
+        const sl = (sk[Math.min(W - 1, x + 1)] - sk[Math.max(0, x - 1)]) * P / 2, face = ss(0.5, -0.6, sl), dep = z - s0, n = fb(u * 3, z * 3, sd + 3, 2);
+        setC(q, top, 0.72 + 0.4 * n); const nr = 1 - ss(0, 0.2, dep); mixTo(q, lit, clamp(face * 0.55 * nr, 0, 1)); mixTo(q, sh, clamp(ss(-0.1, -0.6, sl) * 0.5 * nr, 0, 0.6)); mixTo(q, crest, ss(0.06, 0, dep) * (0.35 + 0.65 * face));
+        const cx2 = Math.floor(u * 2.6), cz = Math.floor((z - s0) * 5); if (hh(cx2, cz, sd + 21) < 0.28) { const pu = (cx2 + 0.3 + 0.4 * hh(cx2, cz, sd + 22)) / 2.6, pz = s0 + (cz + 0.5) / 5, du = (u - pu) * 6, dz = (z - pz) * 14, dd = du * du + dz * dz; if (dd < 1) { const k2 = -du * 0.7 - dz * 0.3; mixTo(q, k2 > 0 ? sh : lipc, 0.35 * (1 - dd)); } }
+        mixTo(q, lipc, ss(l0 - 0.05, l0, z) * 0.7 * (0.4 + 0.6 * e)); mixTo(q, haze, tk); q[3] = clamp((z - s0) * P + 0.5, 0, 1); return; }
+      if (z < b0) {   // (the underside: a hanging mountain of broken strata and facets, lit from the left, darker toward its tip, a rim of light)
+        const zz = z - l0, d = b0 - l0, fc = facets(u * 1.3, zz * 1.1, sd + 5, -1, 0.35, 0, 1), side = ss(0.5, 0.02, t) * 0.45, band = 0.5 + 0.5 * Math.sin(zz * 7 + fb(u * 1.4, zz, sd + 8, 2) * 5), tipk = ss(d * 0.25, d, zz);
+        setC(q, u0, 1); mixTo(q, u1, clamp(0.12 + fc * 0.5 + side + 0.14 * band * (1 - ss(0, 1.2, zz)) + 0.3 * (fb(u * 0.9, zz * 0.9, sd + 9, 3) - 0.5), 0, 1) * (1 - 0.78 * tipk));
+        addC(q, blue, Math.pow(ss(0.6, 1, t), 2) * 0.16 * (1 - tipk)); if (zz < 0.08) mixTo(q, lipc, (1 - zz / 0.08) * 0.35);
+        { const g2 = (bt[Math.min(W - 1, x + 1)] - bt[Math.max(0, x - 1)]) * P / 2; mixTo(q, lit, ss(0.07, 0, b0 - z) * 0.35 * ss(0.3, -0.8, g2)); }
+        mixTo(q, haze, tk + (1 - tk) * 0.2 * ss(d * 0.5, d, zz)); q[3] = clamp((b0 - z) * P + 0.5, 0, 1); return; }
+      let A = 0, B = 0; for (const [m, w, s2] of falls) { const du = (t - m) * wT, d0 = bt[clamp(Math.round(m * W), 0, W - 1)], dz = z - d0 + 0.2; if (dz < 0) continue; const wz = w * (1 + 0.32 * dz), dx = du / wz; if (Math.abs(dx) > 2.2) continue;
+        const k = Math.exp(-dx * dx * 2.4) * clamp(0.4 + 0.8 * fb(dx * 2.2 + m * 9, dz * 0.3, sd + 7, 3), 0, 1.2) * (1 - ss(0.5, fl + 0.4, dz)) * ss(0, 0.3, dz) * s2; A += k * 0.75; B += k * Math.exp(-dz * 0.8); }
       if (A > 0.004) { setC(q, ash, 1); mixTo(q, [1, 1, 1], clamp(B, 0, 1) * 0.5); mixTo(q, haze, tk * 0.6); q[3] = clamp(A, 0, 0.85); } });
     return { cv, P, W, H, wT, up, ax: W / 2, ay: up * P }; }); }
   // a floating lantern of the Castle (paper and gold, a warm light within)
@@ -371,7 +387,7 @@ var MOON_SKY2 = (() => {
       const nx = u / hw, flute = 0.88 + 0.12 * Math.cos(nx * 8 + fb(z * Math.round(Ht * 0.6) / Ht, v, sd + 4, 2, Math.round(Ht * 0.6), 0) * 3), sh2 = (0.18 + 0.5 * Math.max(0, nx * 0.7 + 0.3)) * flute;
       setC(q, r0, 1); mixTo(q, r1, clamp(sh2 * 0.8 + 0.25 * (fb(u * 1.6, z * HP / Ht, sd + 2, 3, 0, HP) - 0.5), 0, 1)); addC(q, rim, Math.pow(Math.max(0, nx), 5) * 0.65 + Math.pow(Math.max(0, -nx), 10) * 0.12);
       cellN(u * 2.2 + v * 3, z * Math.round(Ht * 1.3) / Ht, sd + 3, 0, Math.round(Ht * 1.3)); const e = WD[1], vm = ss(0.56, 0.68, fb(u * 0.8, z * Math.round(Ht * 0.35) / Ht, sd + 5, 2, 0, Math.round(Ht * 0.35))); addC(q, WD[2] > 0.5 ? vio : ms, vm * (ss(0.035, 0.005, e) * 0.55 + ss(0.1, 0, e) * 0.06)); addC(q, hi, vm * ss(0.012, 0, e) * 0.3);
-      mixTo(q, haze, 0.32); q[3] = clamp((hw - ax) * P + 0.5, 0, 1); });
+      mixTo(q, haze, 0.16); q[3] = clamp((hw - ax) * P + 0.5, 0, 1); });
     const c = cv.getContext('2d'), R = rng(sd), side = v % 2 ? 1 : -1; c.save(); c.scale(P, P);
     for (let n = 0; n < 2; n++) { const bz = 2 + n * 7 + R() * 3, bx = Wt / 2 + side * 0.7; for (let i = 0; i < 5; i++) { const ang = side * (0.5 + R() * 0.9) - Math.PI / 2 * 0, ln = 0.35 + 0.6 * R(), w = 0.06 + 0.06 * R(), by = bz + (R() - 0.5) * 0.6, tx = bx + Math.cos(ang - (side > 0 ? 0 : Math.PI)) * ln * side * side, ty = by - Math.sin(Math.abs(ang)) * ln * 0.6, col = R() < 0.55 ? '#A9C8F0' : '#B9A6FF';
         const g = c.createLinearGradient(bx, by, tx, ty); g.addColorStop(0, '#24266A'); g.addColorStop(0.55, col); g.addColorStop(1, '#F4F8FF'); c.fillStyle = g; c.globalAlpha = 0.85; c.beginPath(); c.moveTo(bx, by - w); c.lineTo(tx, ty); c.lineTo(bx, by + w); c.closePath(); c.fill(); } }
@@ -434,7 +450,7 @@ var MOON_SKY2 = (() => {
       if (K.gaia) { const hl = K.halo, m = K.gaia, hs = R * hl.k, sz = m.S / m.R * R, gw = R * 4.2; c.globalCompositeOperation = 'lighter'; c.drawImage(K.gwide.cv, X - gw, Y - gw, gw * 2, gw * 2); c.globalCompositeOperation = 'source-over'; c.drawImage(hl.cv, X - hs, Y - hs, hs * 2, hs * 2); c.drawImage(m.cv, X - sz / 2, Y - sz / 2, sz, sz); STATS.draws += 2; }
       else { const co = K.corona, di = K.disc, cs = co.S / co.R * R, ds = di.S / di.R * R; c.globalCompositeOperation = 'lighter'; c.drawImage(co.cv, X - cs / 2, Y - cs / 2, cs, cs); c.globalCompositeOperation = 'source-over'; c.drawImage(di.cv, X - ds / 2, Y - ds / 2, ds, ds); STATS.draws += 2; } }
     if (K.g1) { const X = W / 2 - V.cx * 0.04 * T, Y = H / 2 + ((V.bot - V.top) / 2 + 9 - V.dy) * 0.16 * T + H * 0.42, R = Math.max(W, H) * 0.62;
-      c.globalCompositeOperation = 'lighter'; c.drawImage(K.g3.cv, X - R * 1.4, Y - R * 1.4, R * 2.8, R * 2.8); c.drawImage(K.g1.cv, X - R, Y - R * 0.8, R * 2, R * 1.6); c.drawImage(K.g2.cv, X - R * 0.4, Y - R * 0.25, R * 0.8, R * 0.5); c.globalCompositeOperation = 'source-over'; STATS.draws += 3; }
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.4; c.drawImage(K.g3.cv, X - R * 1.2, Y - R * 1.1, R * 2.4, R * 2.2); c.globalAlpha = 0.8; c.drawImage(K.g1.cv, X - R, Y - R * 0.8, R * 2, R * 1.6); c.globalAlpha = 1; c.drawImage(K.g2.cv, X - R * 0.4, Y - R * 0.25, R * 0.8, R * 0.5); c.globalCompositeOperation = 'source-over'; STATS.draws += 3; }   // (pol: the wide wash much fainter: the hollow stays dark, its light low and in the middle)
     // a shooting star now and then (every 7 s a chance)
     if (K.streak && !lf && !sm) { const n = Math.floor(V.t / 7), u = (V.t - n * 7) / 0.9; if (u < 1 && hh(n, 1, 231) < 0.55) { const a = 2.55 + hh(n, 2, 231) * 0.5, x0 = W * (0.25 + 0.6 * hh(n, 3, 231)), y0 = H * (0.08 + 0.35 * hh(n, 4, 231)), Ls = mn * 0.38, d = u * Ls * 1.4;
       c.save(); c.globalAlpha = Math.sin(u * Math.PI); c.globalCompositeOperation = 'lighter'; c.translate(x0 + Math.cos(a) * d, y0 + Math.sin(a) * d); c.rotate(a + Math.PI); c.drawImage(K.streak.cv, -Ls * 0.45, -T * 0.06, Ls * 0.45, T * 0.12); c.restore(); STATS.draws++; } }
@@ -444,8 +460,8 @@ var MOON_SKY2 = (() => {
       if (x + r * 1.2 < 0 || x - r * 1.2 > W || y + r * 1.2 < 0 || y - r * 1.2 > H) continue;
       for (let q = 0; q < 2; q++) { const ph = hh(i, j, 245 + q) * TAU + t * (0.11 + q * 0.07) * dir, sx = Math.max(0.06, Math.abs(Math.cos(ph))), rq = r * (1 - q * 0.26), w = rp.W / rp.R * rq, h = rp.H / rp.R * rq; c.globalAlpha = 0.9 - q * 0.2;
         c.save(); c.translate(x, y); c.scale(sx, 1); c.drawImage(rp.cv, -w, -h / 2, w, h); c.scale(-1, 1); c.drawImage(rp.cv, -w, -h / 2, w, h); c.restore(); STATS.draws += 2; } } c.globalAlpha = 1; }
-    if (K.cols.length) { const Cn = L.cols, G = grid(V, Cn.f, Cn.C, 2); for (let i = G[0]; i <= G[1]; i++) { if (hh(i, 0, 251) > Cn.p) continue; const cp = K.cols[Math.floor(hh(i, 0, 252) * 3)], x = G[4] + (i + 0.2 + 0.6 * hh(i, 0, 253)) * Cn.C * T, cw = cp.Wt * T, ch = cp.Ht * T, y0 = md(G[5] + hh(i, 0, 254) * ch, ch) - ch;
-      for (let y = y0; y < H; y += ch) blit(c, cp.cv, x - cw / 2, y, cw, ch + 0.5, W, H); } }
+    if (K.cols.length) for (const Cn of L.cols2 && !lf ? [L.cols2, L.cols] : [L.cols]) { const G = grid(V, Cn.f, Cn.C, 2), zs = Cn.s || 1; c.globalAlpha = Cn.a || 1; for (let i = G[0]; i <= G[1]; i++) { if (hh(i, Cn.h || 0, 251) > Cn.p) continue; const cp = K.cols[Math.floor(hh(i, Cn.h || 0, 252) * 3)], x = G[4] + (i + 0.2 + 0.6 * hh(i, Cn.h || 0, 253)) * Cn.C * T, cw = cp.Wt * T * zs, ch = cp.Ht * T * zs, y0 = md(G[5] + hh(i, Cn.h || 0, 254) * ch, ch) - ch;
+      for (let y = y0; y < H; y += ch) blit(c, cp.cv, x - cw / 2, y, cw, ch + 0.5, W, H); } c.globalAlpha = 1; }   // (pol: a far row of pillars, smaller and dimmer, behind the near ones)
     // the landscapes in depth (back to front); the Shafts' ceiling filled above its band; the sea under the reflections
     let yr0 = 1e9, ceil = -1e9; for (let n = 0; n < L.strips.length; n++) { const S0 = L.strips[n], s = K.strips[n], f = S0.f, wp = S0.per * T, base = S0.anchor === 'top' ? (V.top - (V.top + V.bot) / 2 - V.dy) * f + S0.y : S0.y - V.dy * f, Y = H / 2 + (base - S0.up) * T, x0 = md(W / 2 - V.cx * f * T, wp) - wp;
       if (S0.anchor === 'top') { ceil = Y + (S0.up + 0.2) * T; if (Y > 0) { c.fillStyle = '#0A0922'; c.fillRect(0, 0, W, Math.min(H, Y + 1)); } }

@@ -62,16 +62,29 @@ var BAS_SKY2 = (() => {
         const i = (y * W + x) * 4, a = clamp((dz + 1 / D) * D, 0, 1) * (1 - ss(bot - 2.5, bot, ly)); if (a <= 0) continue; const a0 = d[i + 3] / 255, A = a + a0 * (1 - a);
         d[i] = (r * a + d[i] * a0 * (1 - a)) / A; d[i + 1] = (g * a + d[i + 1] * a0 * (1 - a)) / A; d[i + 2] = (b * a + d[i + 2] * a0 * (1 - a)) / A; d[i + 3] = 255 * A; } }
     S.c.putImageData(im, 0, 0); }
-  // a bank of cloud (or mist): rows of billows back to front; each row a flat body, then every billow's top lit (a cauliflower edge,
-  // not a ball), its underside shadowed; the bank fading out below
-  function cloudPx(S, o) { tu(S); const c = S.c, R = RNG(o.seed || 3), per = S.per, ly0 = o.ly0 || 0, rows = o.rows || 3, rr = o.r || 1.6, sun = o.sun || 1, gap = o.gap || 1.1, fy = o.flat || 0.62;
-    for (let k = 0; k < rows; k++) { const ry = ly0 + k * gap, kk = rows > 1 ? k / (rows - 1) : 1, rk = rr * (1 - 0.2 * kk), lit = mix(o.lit, o.mid, kk * 0.3), body = mix(o.mid, o.sh, 0.35 + 0.15 * kk), P = [];
-      for (let x = R() * rk; x < per; x += rk * (0.5 + R() * 0.55)) { const r = rk * (0.45 + R() * 0.7), cy = ry + (R() - 0.5) * rk * 0.5; P.push([x, cy, r]); if (R() < 0.65) { const r2 = r * (0.35 + R() * 0.25), a = -Math.PI / 2 + (R() - 0.4) * 1.6 * sun; P.push([x + Math.cos(a) * r * 0.75, cy + Math.sin(a) * r * 0.75 * fy, r2]); } }
-      const el = (x, y, r) => { c.beginPath(); c.ellipse(x, y, r, r * fy, 0, 0, TAU); };
-      c.fillStyle = body; c.fillRect(-1, ry + rk * 0.15, per + 2, S.dn - ry + 1); for (const [x, y, r] of P) wrapX(S, x, r, xx => { el(xx, y, r); c.fill(); });
-      for (const [x, y, r] of P) wrapX(S, x, r, xx => { c.save(); el(xx, y, r); c.clip(); const g = c.createLinearGradient(xx + r * 0.3 * sun, y - r * fy, xx - r * 0.2 * sun, y + r * fy * 0.2); g.addColorStop(0, lit); g.addColorStop(0.35, rgba(mix(lit, o.mid, 0.5), 0.75)); g.addColorStop(1, rgba(o.mid, 0)); c.fillStyle = g; c.fillRect(xx - r, y - r, r * 2, r * 2);
-        const g2 = c.createLinearGradient(0, y, 0, y + r * fy); g2.addColorStop(0, rgba(o.sh, 0)); g2.addColorStop(1, rgba(o.sh, 0.45)); c.fillStyle = g2; c.fillRect(xx - r, y, r * 2, r); c.restore(); }); }
-    finish(S, { haze: o.haze || [-2, 0, 8, 0.25, o.sh], grain: 4, rim: o.rim, rimW: 0.05, rimK: 0.35, fadeB: o.fadeL || 3, aMul: o.alpha || 1 }); }
+  // a bank of cloud (or mist): layers back to front, each a rolling top (wide swells, smaller domes riding them, no two alike) whose
+  // edge is torn into wisps; lit on its tops and on the slopes that face the light, shadowed deeper in, a silver line where the light
+  // grazes it; the bank fading out below (pol: per pixel, in place of the rows of repeated ellipses: a cloud sea, not bubbles)
+  function cloudPx(S, o) { const { W, H, D, per } = S, im = S.c.getImageData(0, 0, W, H), d = im.data, ly0 = o.ly0 || 0, rows = o.rows || 3, rr = o.r || 1.6, sun = o.sun || 1, gap = o.gap || 1.1, fy = (o.flat || 0.62) / 0.62, sd = (o.seed || 3) * 7;
+    const L = [], cLit = hex(o.lit), cMid = hex(o.mid), cSh = hex(o.sh);
+    for (let k = 0; k < rows; k++) { const kk = rows > 1 ? k / (rows - 1) : 1, rk = rr * (1 - 0.2 * kk), ry = ly0 + k * gap, top = new Float32Array(W + 2), topS = new Float32Array(W + 2), topM = new Float32Array(W + 2), f0 = 0.55 / rk;
+      for (let x = -1; x <= W; x++) { const u = uOf(S, x), sw = ss(0.22, 0.78, fb(u, k * 3.1, per, f0 * 0.3, sd + k * 13, 2)); let bl = 0;   // (great swells; on them billows of every size, each a rounded dome, creased where two meet)
+        for (let q = 0, w = 0.55, f = f0 * 0.8; q < 3; q++, w *= 0.5, f *= 2.13) { const px = Math.max(1, Math.round(per * f)); const n2 = 2 * vn(u * px / per, k * 7.3 + q * 1.9, px, sd + k * 13 + 5 + q) - 1; bl += w * Math.sqrt(n2 * n2 + 0.015); }
+        top[x + 1] = ry - rk * fy * (1.15 * sw + 1.1 * bl - 0.75); topS[x + 1] = ry - rk * fy * (1.15 * sw - 0.2); }
+      { const Rp = Math.max(2, Math.round(0.7 * rk * D)), cc = 1 / (2 * rk) / (D * D); for (let x = -1; x <= W; x++) { let m = 1e9; for (let dx = -Rp; dx <= Rp; dx++) { const xx = Math.min(W + 1, Math.max(0, x + 1 + dx)), v = top[xx] + cc * dx * dx; if (v < m) m = v; } topM[x + 1] = m; } }   // (the domes' own surfaces: each column lit by the nearest crown over it, a parabola wide as a billow, not by its own top: no streaks)
+      const lit = hex(mix(o.lit, o.mid, kk * 0.3)), mid = hex(mix(o.mid, o.sh, 0.1 + 0.15 * kk)), sh = hex(mix(o.sh, o.mid, 0.15 * (1 - kk))), pw = Math.max(1, Math.round(per * 2.4 / rk)), pw2 = Math.max(1, Math.round(per * 1.5 / rk));
+      L.push({ rk, top, topS, topM, lit, mid, sh, pw, pw2, s: sd + k * 31 }); }
+    const ip = 1 / D;
+    for (let y = 0; y < H; y++) { const ly = y * ip - S.up; for (let x = 0; x < W; x++) { const u = uOf(S, x); let r = 0, g = 0, b = 0, a = 0;
+      for (const Q of L) { const tp = Q.top[x + 1], rk = Q.rk, dz = ly - tp; if (dz < -0.5 * rk) continue;
+        const w1 = vn(u * Q.pw / per, ly * 2.6 / rk, Q.pw, Q.s), edge = dz + (w1 - 0.5) * 0.55 * rk * fy, aa = ss(-0.06 * rk, 0.3 * rk * fy, edge); if (aa <= 0.002) continue;
+        const sl = (Q.topM[x + 2] - Q.topM[x]) * D * 0.5, Lf = clamp(0.5 - sl * sun * 1.3, 0, 1), lt = Math.exp(-Math.max(0, ly - Q.topM[x + 1]) / (0.42 * rk * fy)) * 0.85, w2 = 0.65 * vn(u * Q.pw2 / per, ly * 2.0 / rk + 3.3, Q.pw2, Q.s + 5) + 0.35 * vn(u * Q.pw2 * 2 / per, ly * 4.0 / rk + 1.1, Q.pw2 * 2, Q.s + 6), dS = ly - Q.topS[x + 1], dk = ss(0, 2.6 * rk, dS + (w2 - 0.5) * 0.8 * rk);   // (the light on each dome's crown; the depth's shade from the smooth swell, broken by billows inside)
+        let cr = lerp(Q.mid[0], Q.sh[0], dk), cg = lerp(Q.mid[1], Q.sh[1], dk), cb = lerp(Q.mid[2], Q.sh[2], dk); const kl = clamp(lt * (0.3 + 0.7 * Lf) + (1 - lt) * 0.26 * (1 - dk) + (w2 - 0.5) * 0.5 * (1 - 0.6 * dk), 0, 1);
+        cr = lerp(cr, Q.lit[0], kl); cg = lerp(cg, Q.lit[1], kl); cb = lerp(cb, Q.lit[2], kl); if (edge < 0.12 * rk && Lf > 0.45) { const k2 = (1 - Math.max(0, edge) / (0.12 * rk)) * (Lf - 0.45) * 0.7; cr = lerp(cr, cLit[0], k2); cg = lerp(cg, cLit[1], k2); cb = lerp(cb, cLit[2], k2); }
+        r = cr * aa + r * (1 - aa); g = cg * aa + g * (1 - aa); b = cb * aa + b * (1 - aa); a = aa + a * (1 - aa); }
+      if (a <= 0.002) continue; const i = (y * W + x) * 4; d[i] = r / a; d[i + 1] = g / a; d[i + 2] = b / a; d[i + 3] = 255 * a; } }
+    S.c.putImageData(im, 0, 0); void cMid; void cSh;
+    finish(S, { haze: o.haze || [-2, 0, 8, 0.25, o.sh], grain: 3, rim: o.rim, rimW: 0.05, rimK: 0.2, fadeB: o.fadeL || 3, aMul: o.alpha || 1 }); }
   // the finishing pass over a whole picture: crest rims on upward faces, a side rim toward the light, grain, and haze by height
   //   (haze: [ly_top, k_top, ly_bot, k_bot, colour]); `glow`: pixels brighter than the light keep their light through the haze
   function finish(S, o) { const { W, H, D } = S, fb0 = o.fadeB ? S.dn - o.fadeB : 1e9, aM = o.aMul || 1, im = S.c.getImageData(0, 0, W, H), d = im.data, rim = o.rim ? hex(o.rim) : null, hz = o.haze ? hex(o.haze[4]) : null, run = new Float32Array(W), side = o.side ? hex(o.side) : null, sun = o.sun || 1, rp = Math.max(1, D * (o.rimW || 0.1)), sp = Math.max(1, D * (o.sideW || 0.14)), gr = o.grain != null ? o.grain : 7;
