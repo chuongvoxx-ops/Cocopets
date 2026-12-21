@@ -40,7 +40,7 @@ const MICH_MOVES = (() => {
   const sstep = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, eout = u => 1 - pow(1 - cl(u), 3);
   const bump = (t, a, b, c, d) => sstep(a, b, t) * (1 - sstep(c, d, t)), ex = (r, dt) => 1 - exp(-r * dt);
   const angD = (a, b) => { let d = (a - b) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
-  const FSY = 0.55, BIG = 1.12, PITCH = 0.38, CP = cos(PITCH), SP = sin(PITCH);
+  const FSY = 0.55, BIG = 0.56 /* (v614: within Jörmungandr's footprint, about 40% of a phone's width at rest; was 1.12) */, PITCH = 0.38, CP = cos(PITCH), SP = sin(PITCH);
   /* the numbers: damage x P (the pet's attack x ANIMA_POWER[form]) x formK x fight; [a, b, c] by form */
   const CFG = {
     life: 30, enter: 4.6, formK: [1.25, 1.18, 1.0], fight: 1.35, k: 1, field: 0.15,
@@ -419,7 +419,7 @@ const MICH_MOVES = (() => {
         if (cor) { const done = hypot(a.x - A.sx, a.y - A.sy); if (done > (A.strk + 1) * C.strikes.gap) { A.strk++; const x = a.x - A.dx * 0.6, y = a.y - A.dy * 0.6; FX.strike(x, y, { life: 0.35, R: 0.8 }); for (const m of liv()) if (hypot(m.x - x, m.y - y) < C.strikes.R + m.r) thunder(a, m, P0 * C.strikes.dmg, { kb: 0.5 }); SND.crackle(1.3); } }
         if (rem <= 0.05 || blocked || pt > 1.6) impact(a, A, P0, cor); return; }
       if (A.ph === 'land') { brake(a, dt, C.dec); T2.crouch = 0.7 * (1 - sstep(0, 0.4, pt)) + 0.15; T2.lean = 0.1; T2.plant = 0.6 * (1 - sstep(0.1, 0.4, pt)); T2.sweep = -0.4; T2.w0 = T2.w1 = 0.35;
-        if (pt >= 0.28) { if (A.i < A.n - 1) { nextCharge(a, A); } else if (k >= 3 && !A.leap) { A.ph = 'leap'; A.pt = 0; A.leap = 1; const c = crowd(a.x, a.y, 9, 3); A.lx = c ? c.x : a.x + A.dx * 2.5; A.ly = c ? c.y : a.y + A.dy * 2.5; clampSpot(a, A.lx, A.ly); A.lx = TGT.x; A.ly = TGT.y; A.lsx = a.x; A.lsy = a.y; SND.wings(); SND.turbine(1); } else { A.ph = 'rec'; A.pt = 0; } } return; }
+        if (pt >= 0.28) { if (A.i < A.n - 1) { nextCharge(a, A); } else if (k >= 3 && !A.leap) { A.ph = 'leap'; A.pt = 0; A.leap = 1; const c = crowd(a.x, a.y, 9, 3); A.lx = c ? c.x : a.x + A.dx * 2.5; A.ly = c ? c.y : a.y + A.dy * 2.5; clampSpot(a, A.lx, A.ly); A.lx = TGT.x; A.ly = TGT.y; { const dx = A.lx - me.x, dy = A.ly - me.y; if (abs(dx) < 2.9 && dy > -1.8) A.lx = me.x + (dx >= 0 ? 1 : -1) * 2.9; }   /* (v614: the slam lands beside the pet, never on it: its body would cover the pet) */ A.lsx = a.x; A.lsy = a.y; SND.wings(); SND.turbine(1); } else { A.ph = 'rec'; A.pt = 0; } } return; }
       if (A.ph === 'leap') { const L = C.leap, up = L.up, hang = L.hang, dn = L.down, tot = up + hang + dn;
         const zt = pt < up ? L.z * eout(pt / up) : pt < up + hang ? L.z + 0.1 * sin((pt - up) / hang * PI) : L.z * (1 - pow(cl((pt - up - hang) / dn), 2)), hx = cl((pt - up * 0.3) / (tot - up * 0.3));
         const nx = lerp(A.lsx, A.lx, sstep(0, 1, hx)), ny = lerp(A.lsy, A.ly, sstep(0, 1, hx)); if (dt > 0) { ab.vx = (nx - a.x) / dt; ab.vy = (ny - a.y) / dt; } step(a, dt); ab.vz = dt > 0 ? (zt - ab.z) / dt : 0; ab.z = zt; faceTo(a, A.lx, A.ly, dt, 6);
@@ -482,11 +482,11 @@ const MICH_MOVES = (() => {
       if (!ab.act && !ulOn()) { T2.lean += 0.012 * ab.accS + 0.12 * run; T2.sweep += -0.6 * run; T2.w0 -= 0.08 * run; T2.w1 -= 0.08 * run; T2.beat += 0.2 * run; T2.sCoil += 0.15 * run; }
       // Divine Authority: low, medium, maximum (Coronation)
       const da = ab.da, med = da >= 2 ? 1 : 0, hi = da >= 4 ? 1 : 0, cor = ab.cor ? 1 : 0;
-      T2.horn = max(T2.horn, 0.15 + 0.1 * da); T2.turbine = max(T2.turbine, 0.25 + 0.12 * da); T2.sRise = max(T2.sRise, 0.38 + 0.12 * med + 0.15 * hi); T2.charge = max(T2.charge, 0.1 + 0.08 * da + 0.25 * cor); T2.heart = max(T2.heart, 0.35 + 0.08 * da);
+      T2.horn = max(T2.horn, 0.15 + 0.1 * da); T2.turbine = max(T2.turbine, 0.25 + 0.12 * da); T2.sRise = max(T2.sRise, 0.38 + 0.12 * med + 0.15 * hi); T2.charge = max(T2.charge, 0.06 + 0.03 * da + 0.1 * cor);   /* (v614: a faint crawl, never a constant electric veil over the armour) */ T2.heart = max(T2.heart, 0.35 + 0.08 * da);
       if (cor && T2.mane === 'rest') { T2.mane = 'crown'; T2.maneK = 0.55; } if (cor) { T2.cExp = max(T2.cExp, 0.5); T2.cSpin = max(T2.cSpin, 1.6); }
       // the last five seconds of its time: the reactor brightens, the crown spins faster, the horns charge, the mane half opens, the serpent stirs, the turbines race
       const fin5 = a.st === 'fight' && ab.ready && a.life < 5 ? 1 - max(0, a.life) / 5 : 0; ab.fin5 = fin5;
-      if (fin5 > 0) { T2.heart = max(T2.heart, 0.5 + 0.5 * fin5); T2.cSpin = max(T2.cSpin, 1 + 2.5 * fin5); T2.horn = max(T2.horn, 0.4 + 0.6 * fin5); T2.turbine = max(T2.turbine, 0.4 + 0.6 * fin5); T2.sRise = max(T2.sRise, 0.5 + 0.4 * fin5); T2.charge = max(T2.charge, 0.6 * fin5);
+      if (fin5 > 0) { T2.heart = max(T2.heart, 0.5 + 0.5 * fin5); T2.cSpin = max(T2.cSpin, 1 + 2.5 * fin5); T2.horn = max(T2.horn, 0.4 + 0.6 * fin5); T2.turbine = max(T2.turbine, 0.4 + 0.6 * fin5); T2.sRise = max(T2.sRise, 0.5 + 0.4 * fin5); T2.charge = max(T2.charge, 0.35 * fin5);
         if (T2.mane === 'rest' || T2.mane === 'run') { T2.mane = 'crown'; T2.maneK = 0.45 * fin5; } }
       // idle life: breathing (crouch), head turns, the wings' small independent adjustments, the serpent rising to look about
       const t = ab.clock; T2.crouch += 0.03 * sin(t * 2.3); T2.pitch += 0.03 * sin(t * 0.83 + 1); T2.w0 += 0.04 * sin(t * 1.31); T2.w1 += 0.04 * sin(t * 1.07 + 1); T2.w2 += 0.05 * sin(t * 1.53 + 2); T2.w3 += 0.05 * sin(t * 1.9 + 3); T2.sCoil += 0.1 * sin(t * 0.6);
@@ -637,7 +637,7 @@ const MICH_MOVES = (() => {
       if (UL) try { UL.drawFx(c, Q); } catch (e) { wn('ult drawFx', e); }
       fgClose(c);
     }
-    const PET = [0, 0, 0];
+    const PET = [0, 0, 0], CRAWL = [['crown', 'hornTipL'], ['heart', 'clawFL'], ['wing0L', 'heart'], ['crown', 'hornTipR'], ['heart', 'clawFR'], ['wing0R', 'heart'], ['heart', 'mouth'], ['heart', 'clawBL'], ['wing1L', 'crown']];
     function stormAir(Q, s, Tz) { const C = CFG.storm, X0 = sx(s.x), Y0 = sy(s.y), grow = sstep(0, C.form + 0.3, s.t), conv = sstep(s.dur - C.conv, s.dur, s.t), u = cl(s.t / s.dur), H0 = 3.6 * Tz, cy = Y0 - H0, R = s.R * Tz, P = FX.P, lo = lowFx();
       // animated electrical clouds over the field (a local bank, not the whole sky), the crown mechanism turning in them
       P.clouds(Q, X0, cy - Tz * 0.4, R * 1.5, R * 0.55, 0.55 * grow * (1 - conv), 0.35 + 0.65 * bump(s.t % 0.7, 0, 0.05, 0.12, 0.3), s.t * 0.5, s.seed);
@@ -650,7 +650,9 @@ const MICH_MOVES = (() => {
     /* the powers in the air: lightning down the forelegs (Thunder Claw), arcs between the horns (Roar, Charge), the charge's trail and wing streams, the storm cast's streams; Coronation's aura */
     function actAir(Q, a, Tz) { const ab = a.mi; if (!ab) return; const A = ab.act, P = FX.P, al = (a.alpha == null ? 1 : a.alpha) * (1 - ab.dissolve), lo = lowFx(); if (al < 0.02) return;
       const seedT = floor(g.t * 16) * 13;
-      if ((ab.cor || ab.fin5 > 0.3) && !lo) { anW(a, 'heart', AW); const [x, y] = FX.W2S(AW.x, AW.y, AW.z), sz = Tz * sizeT(a); P.aura(Q, x, y - sz * 0.15, sz * 0.62, sz * 0.48, (ab.cor ? 0.55 : 0.3 * ab.fin5) * al, 3, ab.cor ? 1 : ab.fin5); }
+      // (v614) Coronation / the last five seconds: thin arcs crawling over the armour between its parts (two at a time, re-picked ~7 Hz), never a veil
+      if ((ab.cor || ab.fin5 > 0.3) && !lo) { const kc = ab.cor ? 1 : ab.fin5, sd = floor(g.t * 7); for (let q = 0; q < 2; q++) { const pr = CRAWL[(sd * 3 + q * 5 + (a.mi.ph | 0)) % CRAWL.length]; anW(a, pr[0], AW); anW(a, pr[1], AW2);
+          const p0 = FX.W2S(AW.x, AW.y, AW.z), x0 = p0[0], y0 = p0[1], p1 = FX.W2S(AW2.x, AW2.y, AW2.z); P.bolt(Q, x0, y0, p1[0], p1[1], Tz * 0.016, 0.55 * kc * al, seedT + q * 11, 1, 3); } }
       if (ab.da >= 2 && !lo && (ab.clock * 3 % 1) < 0.35) { anW(a, 'hornTipL', AW); anW(a, 'hornTipR', AW2); const p0 = FX.W2S(AW.x, AW.y, AW.z), x0 = p0[0], y0 = p0[1], p1 = FX.W2S(AW2.x, AW2.y, AW2.z); P.bolt(Q, x0, y0, p1[0], p1[1], Tz * 0.025, 0.55 * al, seedT, 1, 3); }
       if (!A) return;
       if (A.kind === 'claw' && A.ph <= 1) { const k2 = A.ph === 0 ? sstep(0.05, CFG.claw.crouch, A.t) : 1; for (let q = 0; q < 2; q++) { anW(a, 'heart', AW); anW(a, q ? 'clawFR' : 'clawFL', AW2); const p0 = FX.W2S(AW.x, AW.y, AW.z), x0 = p0[0], y0 = p0[1], p1 = FX.W2S(AW2.x, AW2.y, AW2.z); P.bolt(Q, x0, y0, p1[0], p1[1], Tz * 0.03, 0.7 * k2 * al, seedT + q * 7, 2, 3); Q.glow(p1[0], p1[1], Tz * 0.35, COL.gold, 0.5 * k2 * al); } }
@@ -658,7 +660,7 @@ const MICH_MOVES = (() => {
         anW(a, 'mouth', AW); const pm = FX.W2S(AW.x, AW.y, AW.z); Q.glow(pm[0], pm[1], Tz * (0.2 + 0.4 * k2), COL.gold, 0.7 * k2 * al); }
       if (A.kind === 'charge') { const run = A.ph === 'run' || A.ph === 'leap', wind = A.ph === 'wind' ? sstep(0, 0.4, A.pt) : 0;
         if (wind > 0.01 || run) { for (let q = 0; q < 2; q++) { anW(a, q ? 'hornTipR' : 'hornTipL', AW); const p1 = FX.W2S(AW.x, AW.y, AW.z); Q.glow(p1[0], p1[1], Tz * (0.35 + 0.25 * wind), COL.gold, 0.75 * al); Q.star(p1[0], p1[1], Tz * 0.6, 0.6 * al, '#FFF6D8'); } }
-        if (run) { const sz = Tz * sizeT(a), X0 = sx(a.x), Y0 = sy(a.y) - ab.z * Tz - sz * 0.3; P.aura(Q, X0, Y0, sz * 0.7, sz * 0.42, 0.7 * al, 5, 1);
+        if (run) { const sz = Tz * sizeT(a), X0 = sx(a.x), Y0 = sy(a.y) - ab.z * Tz - sz * 0.3; P.aura(Q, X0, Y0, sz * 0.55, sz * 0.3, 0.3 * al, 5, 1);
           // the golden trail and the afterimages behind it, the wings' curved electrical streams
           const bx = X0 - A.dx * Tz * 2.6, by = Y0 - A.dy * Tz * 2.6 * FSY; P.bolt(Q, bx, by + sz * 0.15, X0, Y0 + sz * 0.15, Tz * 0.06, 0.8 * al, seedT, 3, 0); P.bolt(Q, bx, by - sz * 0.1, X0, Y0 - sz * 0.1, Tz * 0.035, 0.6 * al, seedT + 9, 2, 1);
           if (!lo) for (let q = 0; q < 3; q++) { const o = (q + 1) * 0.55; P.spec(Q, X0 - A.dx * Tz * o * 1.4, Y0 - A.dy * Tz * o * FSY, sz * 0.45, 0, 0, sz * 0.3, 0.25 * al * (1 - q * 0.28), q * 3, 0.2); }
@@ -695,7 +697,7 @@ const MICH_MOVES = (() => {
     function cast(a, kind, tg) { const ab = stOf(a); ab.ready = true; ab.assemble = 1; if (ab.act) interrupt(a); if (!H.near(a.x, a.y, 11).length && !tg) return false; start(a, kind, tg); return true; }
     return { tick, fin, cast, choose, update, stop, outK, empower: (k, dur) => setBuff(null, k, dur), descent, entrance, interrupt, drawGround, drawFx, drawBodyFx, drawCine, drawBtn, gain, consume, thunder, CFG, FX, SND, BUFF, buffOn, inField,
       camFocus: () => { try { if (UL && UL.active()) return UL.cam ? UL.cam() : null; return camPow(); } catch (e) { return null; } },
-      get ul() { return UL; }, get storms() { return STORMS; }, get blades() { return DB.filter(b => b.on).length; }, anW, seed: v => { RS = (abs(v | 0) % 2147483646) + 1; } };
+      glBody: () => glUsable(), get ul() { return UL; }, get storms() { return STORMS; }, get blades() { return DB.filter(b => b.on).length; }, anW, seed: v => { RS = (abs(v | 0) % 2147483646) + 1; } };
   }
   return { create, CFG, BIG, COL, newPose, idlePose, rig, rigAnchor, proj, drawBody };
 })();

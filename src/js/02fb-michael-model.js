@@ -125,6 +125,7 @@ const MICH_GL = (() => {
   const SREST = [[0, 0, 0], [-3.0, 0.5, -2.2], [-6.2, 1.4, -3.4], [-9.4, 2.2, -2.6], [-11.6, 2.4, 0.2], [-12.0, 1.8, 3.6], [-10.8, 0.8, 6.6], [-9.4, 0.4, 9.2], [-8.8, 0.8, 11.8], [-7.0, 1.4, 13.4]];
   const SCOIL = [[0, 0, 0], [-2.4, 1.6, -2.0], [-4.6, 3.8, -4.4], [-7.2, 4.0, -6.6], [-9.2, 1.4, -7.8], [-8.8, -2.0, -8.0], [-6.2, -3.6, -7.2], [-4.2, -2.0, -5.4], [-4.6, 0.6, -2.6], [-5.6, 1.0, 0.8]];
   const SRISE = [[0, 0, 0], [-3.2, 0.3, -1.2], [-6.2, 0.5, -0.8], [-8.8, 0.4, 1.0], [-10.2, 0.1, 3.8], [-10.2, -0.2, 7.0], [-9.0, -0.3, 9.8], [-6.8, -0.2, 11.8], [-4.0, 0, 12.8], [-1.0, 0.2, 13.0]];
+  for (const P of [SREST, SRISE]) for (const q of P) q[0] *= P === SREST ? 0.72 : 0.82;   // (v614: the serpent's loop held closer behind the body: a smaller footprint in the dungeon)
   /* the wing pairs (Jörmungandr's wing system): the mount (body frame), its outward direction, the bones' lengths, the spread and fold shapes
      ([upper arm sweep, elevation, forearm sweep, elevation, hand sweep, elevation, fan]; sweep + backward), the feathers' trailing direction, the beat */
   const PAIR = [
@@ -1029,12 +1030,13 @@ const MICH_GL = (() => {
     try { if (typeof glowSprite !== 'function' || typeof blitSized !== 'function' || !r || !r.heartP) return false; const u = r.unit || 1, lo = lowFx(), hI = cl(num(S.heart, 0.4)), chg = cl(num(S.charge, 0)), dis = cl(num(S.dissolve, 0)), asm = cl(num(S.assemble, 1)), a0 = al * (1 - dis * 0.7) * sstep(0, 0.1, asm);
       const g = (x, y, rad, col, a) => { if (!(a > 0.01) || !(rad > 0.5)) return; c.globalAlpha = min(1, a * a0); blitSized(c, glowSprite(col), x - rad, y - rad, rad * 2, rad * 2); };
       c.save(); c.globalCompositeOperation = 'lighter';
-      const hp = r.heartP; g(hp.x, hp.y, u * (5 + 3 * hI), '#FFB830', 0.22 + 0.25 * hI + 0.2 * chg); g(hp.x, hp.y, u * 1.8, '#FFF2C8', 0.3 + 0.35 * hI);
-      for (const sp of [r.shoulderLP, r.shoulderRP]) if (sp) { g(sp.x, sp.y, u * 3.4, '#FFB830', 0.3 + 0.2 * hI + 0.2 * chg); g(sp.x, sp.y, u * 1.2, '#FFF2C8', 0.35 + 0.2 * hI); }
-      if (r.turb) for (const t of r.turb) if (t) { g(t.x, t.y, t.r * (1.5 + t.lit), '#FFB830', 0.24 + 0.3 * t.lit); if (!lo) g(t.x, t.y, t.r * 0.55, '#FFF2C8', 0.3 + 0.3 * t.lit); }
-      if (r.crownP) { g(r.crownP.x, r.crownP.y, u * 4, '#FFD27A', 0.28 + 0.3 * chg); g(r.crownP.x, r.crownP.y, u * 1.2, '#FFFBEA', 0.4); }
-      for (const e of [r.eyeLP, r.eyeRP]) if (e) { g(e.x, e.y, u * 1.4, '#FFC23A', 0.55); g(e.x, e.y, u * 0.5, '#FFFBEA', 0.6); }
-      if (r.serpentHeadP) g(r.serpentHeadP.x, r.serpentHeadP.y, u * 1.4, '#FFD45A', 0.3);
+      // (v614) small accents only (eyes, the heart, the shoulder reactors, the turbines' cores, the crown's star): no haze over the armour
+      const hp = r.heartP; g(hp.x, hp.y, u * (1.9 + 0.8 * hI), '#FFB830', 0.16 + 0.18 * hI + 0.12 * chg); g(hp.x, hp.y, u * 0.8, '#FFF2C8', 0.25 + 0.3 * hI);
+      for (const sp of [r.shoulderLP, r.shoulderRP]) if (sp) g(sp.x, sp.y, u * 0.9, '#FFE09A', 0.22 + 0.15 * hI);
+      if (r.turb) for (const t of r.turb) if (t) g(t.x, t.y, t.r * (0.55 + 0.3 * t.lit), '#FFD27A', 0.14 + 0.22 * t.lit);
+      if (r.crownP) g(r.crownP.x, r.crownP.y, u * 0.9, '#FFFBEA', 0.3 + 0.15 * chg);
+      for (const e of [r.eyeLP, r.eyeRP]) if (e) { g(e.x, e.y, u * 0.75, '#FFC23A', 0.5); g(e.x, e.y, u * 0.3, '#FFFBEA', 0.55); }
+      if (r.serpentHeadP) g(r.serpentHeadP.x, r.serpentHeadP.y, u * 0.6, '#FFD45A', 0.25);
       c.restore(); return true; } catch (e) { return false; }
   }
   /* AnimaArt's entry (02f-anima-art, wired by the moves): o.inst.miS the live pose, else a still per form */
