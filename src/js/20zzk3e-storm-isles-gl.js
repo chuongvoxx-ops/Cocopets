@@ -955,9 +955,11 @@ var STORM_ISLES_GL = (() => {
     /* ======================= the rims, sharp (pol) =======================
        The five rock lands' rim (the lip: its band over the void's edge and in over the floor) is painted from one field laid every
        eighth of a tile (how far in from the rim's silhouette: the own floor's distance from the void, widened by smooth noise, its
-       corners rounded by the floor's smoothed field), so its outline is a clean curve, not the tiles' grid or pixel noise. Away from
-       lowFx it is painted at about twice the island picture's sharpness into small pictures of two by two tiles laid only along the
-       rims (Q.RC), the rim's pebbles, crystals and stones drawn into them too; with lowFx into the island's own picture. */
+       corners rounded by the floor's smoothed field, wide lobes and chips along it), so its outline is a clean curve, not the tiles'
+       grid or pixel noise; its lip lit where it faces the light (EL), a dark line under its edge, its inside melting into the floor.
+       Painted into the island's own picture (its pebbles, crystals and stones drawn over it by LKA.rim). window.__LKHI = 1 (off by
+       default: about 15 MB more and a second of node bake time a stage) paints it instead at 56 px a tile into one atlas of runs of
+       tiles along the rims, laid over the picture run by run (d.RC). */
     function band(L, K, Q) { const { gx0, gy0, gx1, gy1, PX, PG } = K, tw = gx1 - gx0, th = gy1 - gy0, oc = Q.oc, LKF = lip[L], LO = [0, 0, 0], RIM = PG.rim, LW = PG.lw || 1, BS = BAND[L] || BAND.ashm;
       // (the tiles a rim may reach: within RR of an edge of the floor on the void)
       const RR = 1 + (BS.rr || 0), TT = new Uint8Array(tw * th);
