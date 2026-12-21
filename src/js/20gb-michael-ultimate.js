@@ -215,7 +215,7 @@ const MICH_ULT = (() => {
       // III: eight streams from the crown to the wings
       const st3 = bump(t, UT.roar2, UT.roar2 + 0.3, UT.run, UT.run + 0.3); if (st3 > 0.01) for (let i = 0; i < 8; i++) { const nm = 'wing' + (i >> 1) + (i % 2 ? 'R' : 'L'); if (!H.anW(a, nm, AW)) continue; const pw2 = W(AW.x, AW.y, AW.z), wx = pw2[0], wy = pw2[1]; P.bolt(Q, CX, cyc, wx, wy, Tz * 0.05, 0.8 * st3, floor(t * 18) * 7 + i * 13, 3, 0); Q.glow(wx, wy, Tz * 0.5, COL.gold, 0.6 * st3); }
       // the beasts (one per wing): electrical ellipsoids in a running lion's shape; IV they dissolve into streams to the crown
-      for (const b of BEASTS) { if (!b.on || !(b.a > 0.01)) continue; const [bx, by] = W(b.x, b.y, b.z); beast(Q, bx, by, Tz * 1.05, b.dir, b.ph, b.a, b.id); }
+      if (!specBeasts(c, Q, J, t, Tz, a)) for (const b of BEASTS) { if (!b.on || !(b.a > 0.01)) continue; const [bx, by] = W(b.x, b.y, b.z); beast(Q, bx, by, Tz * 1.05, b.dir, b.ph, b.a, b.id); }
       const dsl = bump(t, UT.p4 - 0.1, UT.p4 + 0.1, 9.0, 9.4); if (dsl > 0.01) for (const b of BEASTS) { if (!b.on) continue; const [bx, by] = W(b.x, b.y, 0.6); P.bolt(Q, bx, by, CX, cyc, Tz * 0.05, 0.75 * dsl, floor(t * 16) * 5 + b.id, 3, 1); }
       // II: the serpent's stream up into the crown; III: its sweeping stream (the bolts are pooled; a glow at its mouth)
       if (H.anW(a, 'serpentMouth', AW)) { const pm = W(AW.x, AW.y, AW.z), mx = pm[0], my = pm[1]; const s2 = bump(t, UT.p2 + 0.2, UT.p2 + 0.6, UT.p3 - 0.3, UT.p3); if (s2 > 0.01) { P.bolt(Q, mx, my, CX, cyc, Tz * 0.07, 0.85 * s2, floor(t * 20) * 3, 4, 0); Q.glow(mx, my, Tz * 0.5, COL.gold, 0.6 * s2); }
@@ -230,11 +230,27 @@ const MICH_ULT = (() => {
       // V: the multi-layer impact (the pooled pillar, shockwaves, bolts and sparks draw themselves); here the bounded core flash, the spectral lion
       // rising out of the impact and the spectral serpent coiling round it
       const ik = bump(t, UT.imp - 0.02, UT.imp, UT.imp + 0.08, UT.imp + 0.45); if (ik > 0.01) { Q.glow(X0, Y0 - Tz * 1.2, Tz * 3 * ik, '#FFFFFF', 0.4 * ik); Q.star(X0, Y0 - Tz * 1.4, Tz * 6 * ik, 0.6 * ik, '#FFF6D8'); }   // (a bounded core: the pillar and the waves carry the strike, never a white-out)
-      const sl = bump(t, UT.imp + 0.05, UT.imp + 0.4, UT.p6 - 0.1, UT.p6 + 0.5); if (sl > 0.01) { const rise = eout((t - UT.imp) / 1.0); beast(Q, X0, Y0 - Tz * (1.5 + 3.5 * rise), Tz * 3.4, -PI / 2 + 0.25, t * 2, 0.65 * sl, 123, 1.2);
+      const sl = bump(t, UT.imp + 0.05, UT.imp + 0.4, UT.p6 - 0.1, UT.p6 + 0.5); if (sl > 0.01) { const rise = eout((t - UT.imp) / 1.0); if (!specLion(c, Q, J, t, Tz, X0, Y0 - Tz * (0.6 + 3.2 * rise), 0.75 * sl, a)) beast(Q, X0, Y0 - Tz * (1.5 + 3.5 * rise), Tz * 3.4, -PI / 2 + 0.25, t * 2, 0.65 * sl, 123, 1.2);
         for (let i = 0; i < 16; i++) { const v = i / 15, an = v * TAU * 2.2 + t * 3, r = Tz * (2.6 - 0.9 * v); P.spec(Q, X0 + cos(an) * r, Y0 - Tz * (0.3 + 6 * v * rise) + sin(an) * r * 0.35, Tz * (0.55 - 0.25 * v), 0, 0, Tz * (0.4 - 0.18 * v), 0.6 * sl * (1 - 0.4 * v), i * 3 + 7, 0.3); } }
       // the departure: the crown lasts a moment over the dissolving body, contracts into the Leo constellation and is gone
       const dc = bump(t, UT.diss + 0.2, UT.diss + 0.4, UT.len - 0.3, UT.len); if (dc > 0.01 && H.anW(a, 'crown', AW)) { const [kx, ky] = W(AW.x, AW.y, AW.z), cc = sstep(UT.cc, UT.len - 0.2, t); P.cring(Q, kx, ky, Tz * 0.7 * (1 - 0.7 * cc), 0.35, t * 2, 1, 8, dc * (1 - cc), 0.6); Q.glow(kx, ky, Tz * 0.9, COL.gold, 0.5 * dc);
         const CS = typeof CONSTELLATION !== 'undefined' && CONSTELLATION.leo; if (CS && cc > 0.01) for (let i = 0; i < CS.p.length; i++) { const p = CS.p[i], px = kx + (p[0] - 0.5) * Tz * 2.6 * cc, py = ky + (p[1] - 0.45) * Tz * 2.0 * cc; Q.star(px, py, Tz * 0.4, 0.9 * dc, '#FFF6D8'); Q.glow(px, py, Tz * 0.25, COL.gold, 0.6 * dc); } } }
+    /* (v614) the spectral celestial lions on the real model (MICH_GL.drawSpectrals: one GL pass for all of them, additive): each beast its own
+       pose (its springs live on its S), running along its line (face / yaw from its heading, a sprint gait, the stride's phase), roaring as it
+       bursts; Phase V's lion rising out of the impact, roaring at the sky. False when the GPU model cannot draw (the 2D lightning shapes then) */
+    const SPL = [], SPE = []; for (let i = 0; i < 9; i++) SPE.push({ X: 0, Y: 0, size: 0, S: null, alpha: 1 });
+    const GLm = () => (typeof MICH_GL !== 'undefined' && MICH_GL.drawSpectrals && MICH_GL.usable && MICH_GL.usable() ? MICH_GL : null);
+    function spPose(E, form) { if (!E.S) E.S = typeof MICH_MOVES !== 'undefined' ? MICH_MOVES.newPose() : MICH_GL.idle(form, 0); E.S.form = form; return E.S; }
+    function spDraw(c, Q, L) { const G = GLm(); if (!G || !L.length) return false; try { const F = Q && self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.flush(c); return !!G.drawSpectrals(c, L); } catch (e) { return false; } }   // (the painter's batch so far laid first: the order holds)
+    function specBeasts(c, Q, J, t, Tz, a) { if (!GLm()) return false; SPL.length = 0; const form = max(0, min(2, (J.k || 1) - 1)), sz = Tz * H.sizeT(a) * 0.6;
+      for (let i = 0; i < 8; i++) { const b = BEASTS[i]; if (!b.on || !(b.a > 0.01)) continue; const E = SPE[i], S = spPose(E, form), u = cl((t - b.t0) / 1.25), run = u > 0 && u < 1, [bx, by] = W(b.x, b.y, 0), cd = cos(b.dir), sd = sin(b.dir);
+        S.t = t; S.dt = 1 / 60; S.face = cd >= 0 ? 1 : -1; S.yaw = max(-1, min(1, sd * 0.85 + 0.15)); S.speed = run ? 7 : 1.5; S.gait = run ? 3 : 1; S.ph = b.ph / TAU; S.z = b.z; S.vz = 0; S.tile = Tz;
+        S.roar = run ? 0.25 + 0.25 * sin(t * 9 + i) : bump(t, b.t0 + 1.2, b.t0 + 1.3, b.t0 + 1.7, b.t0 + 2.0); S.jaw = S.roar; S.mane = run ? 'run' : 'roar'; S.maneK = 1; S.lean = run ? 0.25 : 0; S.crouch = run ? 0.2 : 0; S.charge = 1;
+        E.X = bx; E.Y = by; E.size = sz; E.S = S; E.alpha = b.a; SPL.push(E); }
+      return spDraw(c, Q, SPL); }
+    function specLion(c, Q, J, t, Tz, X1, Y1, al, a) { if (!GLm()) return false; const E = SPE[8], S = spPose(E, max(0, min(2, (J.k || 1) - 1))), rs = bump(t, UT.imp + 0.1, UT.imp + 0.3, UT.p6 - 0.3, UT.p6 + 0.3);
+      S.t = t; S.dt = 1 / 60; S.face = 1; S.yaw = 0.75; S.speed = 0; S.gait = 0; S.z = 0; S.tile = Tz; S.roar = rs; S.jaw = rs; S.mane = 'roar'; S.maneK = 1; S.pitch = 0.35 * rs; S.lean = -0.15; S.crouch = 0; S.charge = 1; S.headAim = null;
+      E.X = X1; E.Y = Y1; E.size = Tz * H.sizeT(a) * 1.7; E.alpha = al; SPL.length = 0; SPL.push(E); return spDraw(c, Q, SPL); }
     /* a spectral lion of lightning: torso, chest and mane, head, four legs in a running stride, a tail; s px its scale, dir its heading on the floor */
     function beast(Q, x, y, s, dir, ph, a, seed, hot) { const fx = cos(dir) >= 0 ? 1 : -1, dy = sin(dir) * 0.3, h = hot || 0.4;
       P.spec(Q, x, y - s * 0.55, s * 0.5 * fx, s * dy * 0.5, 0, s * 0.26, 0.85 * a, seed, h);

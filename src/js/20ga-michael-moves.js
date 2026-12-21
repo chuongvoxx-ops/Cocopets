@@ -227,7 +227,7 @@ const MICH_MOVES = (() => {
     function anW(a, name, out) { const ab = a && a.mi; if (!ab || !a.miS) return false; const Tz = T(), size = (a.miSz > 0 ? a.miSz : Tz * sizeT(a)), Sx = a.miS; let ok = false; const G = GLM();
       if (G && glUsable() && G.anchor) { try { ok = !!G.anchor(name, size, Sx, AO); } catch (e) { ok = false; } }
       if (!ok) rigAnchor(Sx, name, size, AO);
-      out.x = a.x + AO.x / Tz; out.y = a.y + 0.02; out.z = max(0, -AO.y / Tz); return true; }
+      out.x = a.x + AO.x / Tz; out.y = a.y; out.z = max(0, -AO.y / Tz + 0.02 + (a.dropZ || 0)); return true; }   // (v614: the body is drawn 0.02 tile (+ any drop) above its ground point: the anchors sit on it exactly)
     const AW = { x: 0, y: 0, z: 0 }, AW2 = { x: 0, y: 0, z: 0 };
 
     /* ================= locomotion: a quadruped on the floor ================= */
