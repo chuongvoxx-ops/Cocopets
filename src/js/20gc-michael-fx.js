@@ -123,7 +123,7 @@ const MICH_FX = (() => {
     function drawAir(Q) { const Tz = T(), lo = lowFx();
       for (let i = 0; i < PC; i++) { const j = i * PF, t = PD[j + 2], life = PD[j + 3], u = t / life, X0 = sx(PD[j]), Y0 = sy(PD[j + 1]), w = PD[j + 4] * Tz, k = PD[j + 6], a = (t < 0.05 ? t / 0.05 : 1) * (1 - sstep(0.4, 1, u)) * k;
         P.pillar(Q, X0, Y0, Y0 - PD[j + 7] * Tz, w * (1 + 0.3 * u), a, PD[j + 5], u); Q.glow(X0, Y0, w * 2.2, COL.gold, 0.4 * a, FSY); }
-      for (let i = 0; i < RC; i++) { const j = i * RF, u = RD[j + 3] / RD[j + 4], st = RD[j + 7]; if (st === 0) continue; const X0 = sx(RD[j]), Y0 = sy(RD[j + 1]) - RD[j + 2] * Tz, R = RD[j + 5] * Tz; P.wave(Q, X0, Y0 - R * 0.25 * eout(u), R * 0.9, u, RD[j + 6] * 0.8, RD[j + 8] + 7, true); }
+      for (let i = 0; i < RC; i++) { const j = i * RF, u = RD[j + 3] / RD[j + 4], st = RD[j + 7]; if (st === 0) continue; const X0 = sx(RD[j]), Y0 = sy(RD[j + 1]) - RD[j + 2] * Tz, R = RD[j + 5] * Tz; P.wave(Q, X0, Y0 - R * 0.25 * eout(u), R * 0.9, u, RD[j + 6] * 0.5, RD[j + 8] + 7, true); }
       for (let i = 0; i < LC; i++) { const j = i * LF, t = LD[j + 4], life = LD[j + 5], u = t / life, [X0, Y0] = W2S(LD[j], LD[j + 1], LD[j + 2]), R = LD[j + 6] * Tz * (0.75 + 0.35 * eout(u)), ang = atan2(sin(LD[j + 3]) * 0.75, cos(LD[j + 3])), dir = LD[j + 9];
         const sweep = eout(cl(u * 2.2)), span = LD[j + 7] * (0.25 + 0.75 * sweep), head = ang + dir * (span * 0.5), a = (1 - sstep(0.45, 1, u)) * LD[j + 13];
         P.blade(Q, X0, Y0, R, head, span, LD[j + 8] * (1 - 0.4 * u), a, LD[j + 10], dir);

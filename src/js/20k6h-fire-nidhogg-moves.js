@@ -1197,7 +1197,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
     if (v_k < 1341.5) { float pg = clamp(v_q.x, 0.0, 1.0), sd = v_q.y, sph = v_q.z, an = atan(u.y, u.x), eo = 1.0 - sq(1.0 - pg) * (1.0 - pg), fr = 0.06 + 0.84 * eo;
       float jag = (n2(vec2(an * 5.0 + sd, tt * 9.0)) - 0.5) * 0.06 + (n2(vec2(an * 19.0 - sd, tt * 17.0)) - 0.5) * 0.03, dd = rr - fr - jag * (0.4 + pg);
-      float front = exp(-sq(dd / (0.01 + 0.018 * pg))), glo = exp(-sq(dd / (0.06 + 0.07 * pg))) * 0.55, wake = smoothstep(fr - 0.32, fr, rr) * (1.0 - smoothstep(fr - 0.01, fr + 0.01, rr)) * 0.2;
+      float front = exp(-sq(dd / (0.01 + 0.018 * pg))), glo = exp(-sq(dd / (0.06 + 0.07 * pg))) * (sph > 0.5 ? 0.3 : 0.55), wake = smoothstep(fr - 0.32, fr, rr) * (1.0 - smoothstep(fr - 0.01, fr + 0.01, rr)) * (sph > 0.5 ? 0.08 : 0.2);
       float stk = pow(abs(sin(an * 21.0 + sd * 3.0 + n2(vec2(rr * 5.0 - tt * 2.0, an * 2.0)) * 4.0)), 24.0) * smoothstep(fr - 0.28, fr - 0.04, rr) * (1.0 - smoothstep(fr - 0.04, fr, rr));
       float ci = floor((an / 6.2831853 + 0.5) * 48.0), hc = h1(vec2(ci, sd + floor(tt * 14.0))), ca = fract((an / 6.2831853 + 0.5) * 48.0) - 0.5, ln = 0.03 + 0.07 * hc, ou = rr - fr;
       float spk = step(0.62, hc) * exp(-sq((ca + (n2(vec2(ou * 30.0, ci)) - 0.5) * 0.6) / 0.08)) * smoothstep(0.0, 0.01, ou) * (1.0 - smoothstep(ln * 0.5, ln, ou));

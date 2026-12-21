@@ -371,7 +371,7 @@ const MICH_MOVES = (() => {
       T2.sRise = 0.4 + 0.6 * sstep(0.1, tr, t) * hold; T2.turbine = 0.5 + 0.5 * hold; T2.charge = 0.3 + 0.6 * sstep(0.2, tr, t) * hold;
       const rk = sstep(tr - 0.12, tr, t) * (1 - sstep(tr + A.n * C.gap + 0.2, tr + A.n * C.gap + 0.6, t)); T2.jaw = 0.1 + 0.9 * rk; T2.roar = rk; T2.sJaw = rk; T2.pitch = -0.15 * rk; T2.beat = 0.5 * rk; ab.hAim.on = 0;
       if (cross(tr - 0.12)) { SND.roar(1); SND.cry(); }
-      for (let i = 0; i < A.n; i++) if (cross(tr + i * C.gap)) { const R = C.R[k - 1] * (cor ? CFG.da.wave : 1); A.W.push({ t: 0, R, id: AID++, hit: 0 }); FX.ring(a.x, a.y, R, { life: R / C.spd + 0.12, sty: 2, k: 1.1 - i * 0.06 }); FX.flare(a.x, a.y, 1.6, 0.25, 1.6, 0.8);
+      for (let i = 0; i < A.n; i++) if (cross(tr + i * C.gap)) { const R = C.R[k - 1] * (cor ? CFG.da.wave : 1); A.W.push({ t: 0, R, id: AID++, hit: 0 }); FX.ring(a.x, a.y, R, { life: R / C.spd + 0.12, sty: i ? 0 : 2, k: 1.05 - i * 0.1 });   // (the first wave a dimensional sphere and its floor ring; the rest floor rings: controlled, never a golden screen) FX.flare(a.x, a.y, 1.6, 0.25, 1.6, 0.8);
         SND.clap(i ? 0.6 : 1); shk(i ? 4 : 8, 0.25); if (!i) { FX.flash(0.14, '#FFF1C2'); X.light && X.light(a.x, a.y, 6, 0.4); }
         for (let j = 0; j < 4 * LQ(); j++) { const an = rnd() * TAU, rr = R * (0.5 + 0.5 * rnd()); FX.bolt(a.x + cos(an) * 0.6, a.y + sin(an) * 0.5, 0.3, a.x + cos(an) * rr, a.y + sin(an) * rr * 0.8, 0.05, { life: 0.3, w: 0.04, br: 3, ground: true }); } }
       // the waves: each front hits a monster once as it passes; a brief stagger (bosses resist: the game's own rule)
