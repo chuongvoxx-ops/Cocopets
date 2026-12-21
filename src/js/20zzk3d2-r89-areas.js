@@ -300,6 +300,8 @@ const R89_AREAS = (() => {
     cloister: [['colonnade', 'eyestair', 'bellcourt', 'nave']], courtyard: [['basins', 'shards', 'arcade', 'veilcross']], sanctuary: [['ritual', 'hornforest', 'sealedeye', 'ziggurat']] };
   /* the set piece that likes to be last (the far door's own): the plaza, the shaft's heart, the great dome, the Sealed Eye */
   const CLIMAX = { mare: 'avenue', shafts: 'spiral', innertide: ['canal', 'domecourt'], cloister: 'eyestair', courtyard: 'arcade', sanctuary: 'sealedeye' };
+  /* (v620 SC: which of a land's sets a stage draws, by the stage's name: innertide's second is the Dome's) */
+  const SETI = { innertide: /Dome/i };
 
   /* ================= turned, mirrored, its props checked ================= */
   function finish(a, R) {
@@ -360,7 +362,7 @@ const R89_AREAS = (() => {
   function layout(F, Dd) {
     const design = {};
     const plan = R => {
-      const sets = SETS[F.biome], si = F.biome === 'innertide' && /Dome/i.test((F.rift && F.rift.name) || '') ? 1 : 0, set = sets[Math.min(si, sets.length - 1)].slice();
+      const sets = SETS[F.biome], si = SETI[F.biome] && SETI[F.biome].test((F.rift && F.rift.name) || '') ? 1 : 0, set = sets[Math.min(si, sets.length - 1)].slice();
       const cl = CLIMAX[F.biome], climax = Array.isArray(cl) ? cl[si] : cl;
       // (the order: the climax set piece last, most times; the others shuffled)
       for (let i = set.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [set[i], set[j]] = [set[j], set[i]]; }
@@ -421,17 +423,19 @@ const R89_AREAS = (() => {
 
   /* ================= the set piece's name, once, as the pet first steps into it ================= */
   /* (a small banner; held back while another small one has just been shown, so the new-monster notices do not push it off) */
-  try { for (const id of ['moon', 'basilica']) { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID[id]; if (!Rf) continue;
+  function hook(id) { try { { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID[id]; if (!Rf) return;
     for (const S of Rf.stages) if (S.kind === 'fight' && LANDS[S.biome || Rf.biome]) { const old = S.extra; S.extra = (X, self, H) => { const a = old ? old(X, self, H) || {} : {}, Mdes = X.M && X.M.design; if (!Mdes) return a;
       const seen = Mdes.names.map(() => false), col = COL[S.biome || Rf.biome] || '#FFE37A'; let t0 = 0, other = -9, pend = -1, pendT = 0, mine = false;
       const b0 = X.banner; if (typeof b0 === 'function') X.banner = function (s, sub, c, life, big) { if (!mine && !big) other = t0; return b0.apply(this, arguments); };
       return Object.assign({}, a, { update(dt) { if (a.update) a.update(dt); t0 += dt; const IS = a.isles; if (!IS) return;
         if (!IS.ride && t0 > 1) { const i = IS.lastIsle; if (i > 0 && !seen[i] && Mdes.names[i]) { seen[i] = true; pend = i; pendT = t0; } }
-        if (pend > 0 && (t0 - other > 1.4 || t0 - pendT > 3.5)) { mine = true; try { b0.call(X, Mdes.names[pend], '', col, 2.6, false); } finally { mine = false; } pend = -1; } } }); }; } } } catch (e) {}
+        if (pend > 0 && (t0 - other > 1.4 || t0 - pendT > 3.5)) { mine = true; try { b0.call(X, Mdes.names[pend], '', col, 2.6, false); } finally { mine = false; } pend = -1; } } }); }; } } } catch (e) {} }
+  hook('moon'); hook('basilica');   /* (v620 SC: Rift 10's lands hook theirs from 20zzk3d3) */
 
   /* tests: a stage's floor made outside a game (nth: which of the land's fight stages) */
   function sample(seed, biome, nth) { const DB = typeof CATH_ISLES !== 'undefined' && CATH_ISLES.dbg ? null : null; void DB; const rid = LANDS[biome], Rf = RIFT_BY_ID[rid]; let i = -1, n = 0; Rf.stages.forEach((s, j) => { if (s.kind === 'fight' && (s.biome || Rf.biome) === biome) { if (n === (nth || 0)) i = j; n++; } }); const F = riftDef(rid, i); F.seed = seed >>> 0; return genFloor(F, mulberry32(F.seed)); }
-  const api = { want, layout, sample, D, SETS };
+  const api = { want, layout, sample, D, SETS, hook, LANDS, COL, START_P, LMK, CLIMAX, SETI,   /* v620 SC: the kit and the tables, so Rift 10's set pieces (20zzk3d3) join these */
+    kit: { TAU, clamp, area, put, at, rect, disc, cap, ellipse, lobed, obox, prop, pick, count, connected, hole, edgeDist, scatter, rimLine } };
   if (typeof CATH_ISLES !== 'undefined') CATH_ISLES.design = api;
   if (HAS_W) window.R89_AREAS = api;
   return api;

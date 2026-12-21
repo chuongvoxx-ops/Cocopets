@@ -355,7 +355,7 @@ const CATH_ISLES = (() => {
       trapN.kept++; return true; });
     M.islesTraps = trapN;
     // (the rooms' sweeping laser, 20b: its half-length held to the island under its middle, the same both ways)
-    M.clipLen = (x, y, a, L) => { if (M.isleRide) return 0; const is = of[Math.floor(y) * MW + Math.floor(x)]; if (is == null || is < 0 || !isleOk(x, y, is)) return 0; const ux = Math.cos(a), uy = Math.sin(a); const SP = isM(land) || isV(land) ? 0.04 : 0.1, st = (x0, y0, sx, sy) => { let d = 0; while (d + SP <= L && isleOk(x0 + sx * (d + SP), y0 + sy * (d + SP), is)) d += SP; return d; };   /* (pol: Rift 8 and 9: finer steps, so a slanting sweep never clips a corner of the void) */ return Math.max(0, Math.min(st(x, y, ux, uy), st(x, y, -ux, -uy)) - 0.15); };
+    M.clipLen = (x, y, a, L) => { if (M.isleRide) return 0; const is = of[Math.floor(y) * MW + Math.floor(x)]; if (is == null || is < 0 || !isleOk(x, y, is)) return 0; const ux = Math.cos(a), uy = Math.sin(a); const SP = isM(land) || isV(land) || isK(land) ? 0.04 : 0.1,   /* v620 SC: and Rift 10's big areas */ st = (x0, y0, sx, sy) => { let d = 0; while (d + SP <= L && isleOk(x0 + sx * (d + SP), y0 + sy * (d + SP), is)) d += SP; return d; };   /* (pol: Rift 8 and 9: finer steps, so a slanting sweep never clips a corner of the void) */ return Math.max(0, Math.min(st(x, y, ux, uy), st(x, y, -ux, -uy)) - 0.15); };
     M.hazards = M.hazards.filter(h => h.area || (onLand(h.x, h.y) && !nearEnd(h.x, h.y, 2.6)));
     /* v492 WC: the Eclipsed Crypt gets about twice the traps (the user, 2026-12-11: "More traps in this dungeon"): as many again as the
        engine laid, at least two more, of every kind (saws on a track, laser fences, mines, and on an island's rim arrow and flame

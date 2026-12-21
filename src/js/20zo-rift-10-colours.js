@@ -414,7 +414,8 @@ const COL = { INK: '#1C1A26', GREY: '#A8A8B2', GREY_D: '#76767F', GREY_HI: '#E2E
     c.fillStyle = hueAt(ph * 0.3, 95, 70); c.globalAlpha = 0.6; c.beginPath(); c.moveTo(-r * 0.12, r * 0.2); c.lineTo(0, -r * 1.0); c.lineTo(r * 0.12, r * 0.2); c.closePath(); c.fill(); c.globalAlpha = 1; };
   Object.assign(EXT, { prismcrystal: 4.0 }); Object.assign(NF, { prismcrystal: 1 }); mon.prismcrystal = () => {};
   function crystalsExtra(X, self, H) { const M = X.M, list = [];
-    for (const rm of M.rooms.slice(1)) { const n = 1 + (Math.random() < 0.5 ? 1 : 0); for (let k = 0; k < n; k++) { const q = X.freeSpot(rm.x + rm.w * (0.25 + Math.random() * 0.5), rm.y + rm.h * (0.25 + Math.random() * 0.5), 0.8); if (!q) continue; const m = X.spawnMon('prismcrystal', q.x, q.y, { pack: 883, rift: true }); m.aggro = false; m.optional = true; m.rot = Math.floor(Math.random() * 2) * (TAU / 12); list.push(m); } }
+    for (const rm of M.rooms.slice(1)) { const n = 1 + (Math.random() < 0.5 ? 1 : 0); const own = rm.pre ? rm.pre.filter(([x, y]) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => X.tileAt(x + dx, y + dy) === T_FLOOR)) : null;   /* v620 SC: a designed room (20zzk3d3) puts its crystals on its own open floor, never on a glass bridge or another island */
+      for (let k = 0; k < n; k++) { const o = own && own.length ? own[Math.floor(Math.random() * own.length)] : null, q = o ? X.freeSpot(o[0] + 0.5, o[1] + 0.5, 0.8) : X.freeSpot(rm.x + rm.w * (0.25 + Math.random() * 0.5), rm.y + rm.h * (0.25 + Math.random() * 0.5), 0.8); if (!q) continue; const m = X.spawnMon('prismcrystal', q.x, q.y, { pack: 883, rift: true }); m.aggro = false; m.optional = true; m.rot = Math.floor(Math.random() * 2) * (TAU / 12); list.push(m); } }
     X.after(4.5, () => X.banner('PRISM CRYSTALS', 'Break one: it fires beams of colour along six lines, through every monster in them', '#FFFFFF', 3, true));
     return { list }; }
 
