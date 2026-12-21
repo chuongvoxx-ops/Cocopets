@@ -58,3 +58,42 @@ const STRIP_FN = `(async (o) => {
 })`;
 function save(url, file) { fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64')); }
 module.exports = { ...L, SHAPES_FN, HOUSE2_FN, STRIP_FN, save };
+/* a page with Math.random seeded (re-seedable: window.__reseed(n)); o.html, o.gl (SwiftShader PetGL forced) */
+const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+async function launchSeeded(o) {
+  o = o || {};
+  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files'] });
+  const page = await browser.newPage({ viewport: o.viewport || { width: 390, height: 844 }, deviceScaleFactor: o.dpr || 2, hasTouch: true });
+  const errors = []; page.on('pageerror', e => errors.push(e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
+  await page.addInitScript(gl => { window.__reseed = seed => { let a = seed >>> 0; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }; window.__reseed(12345); if (gl) window.__forcePetGL = 1; }, o.gl !== false);
+  await page.goto('file://' + require('path').join(L.ROOT, o.html || 'test.html'));
+  await page.waitForFunction(() => window.__pp, null, { timeout: 30000 }); await page.waitForTimeout(400);
+  return { browser, page, errors };
+}
+/* into a Tower floor with the household's party, the frame loop stopped at the ready panel: the test steps it (STEP_FN) */
+const FIGHT_FN = `(async (o) => {
+  const P = window.__pp, st = P.st; st.unlockAll = true; st.dun.best = 30; st.energy = 100; st.dun.god = true;
+  P.openMap(); P.dun.setMapTab('dungeon', true); P.dun.startDungeon(o.floor || 12, o.seed || 4242);
+  for (let i = 0; i < 3000 && P.arc.state !== 'ready' && P.arc.state !== 'play'; i++) await new Promise(r => setTimeout(r, 20));
+  cancelAnimationFrame(P.arc.raf);
+  window.__reseed(777);
+  if (P.arc.state === 'ready') P.beginPlay(); cancelAnimationFrame(P.arc.raf);
+  const G = P.arc.game, D = G._dbg, cv = document.getElementById('arcCanvas'), ctx = cv.getContext('2d');
+  // (the drawing draws its own random numbers from a second generator: what it draws depends on pictures that load in their own
+  // time (rigs, GPU layers), so it must not move play's sequence; what play does is then the same run to run)
+  let da = 99; const drawRnd = () => { da |= 0; da = da + 0x6D2B79F5 | 0; let t = Math.imul(da ^ da >>> 15, 1 | da); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  // (and nothing else steps or draws the game meanwhile: a frame loop restarted by anything between the test's calls would run it on the wall clock)
+  const UPD = G.update.bind(G), DRW = G.draw.bind(G); G.update = () => {}; G.draw = () => {};
+  const drawIt = () => { const mr = Math.random; Math.random = drawRnd; try { ctx.save(); ctx.setTransform(P.arc.dpr, 0, 0, P.arc.dpr, 0, 0); DRW(ctx); ctx.restore(); } finally { Math.random = mr; } };
+  window.__F = { P, G, D, ctx, cv, drawIt, step(n, draw, each) { for (let i = 0; i < n; i++) { UPD(1 / 60); if (draw) drawIt(); if (each) each(i); } } };
+  window.__T = []; window.__F.step(170, !!o.draw, o.trace ? () => window.__T.push(D.mons.map(m => m.x.toFixed(5) + ',' + m.y.toFixed(5)).join(';') + '|' + D.me.x.toFixed(5) + ' r' + Math.random()) : null);   // (the intro)
+  // (o.run: the test's own steps, run at once in this same task: a timer of the page's firing between the test's calls would land
+  // at a wall-clock moment, not a game one)
+  if (o.run) return (0, eval)('(' + o.run + ')')(window.__F);
+  return { state: P.arc.state, intro: D.g.intro, mons: D.mons.length };
+})`;
+/* the monsters nearest the pet put round it (left and right), so normals have targets */
+const PLACE_FN = `((o) => { const { D } = window.__F, me = D.me, ms = D.mons.filter(m => !m.dead && !m.boss).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y)).slice(0, o.n || 3);
+  const spots = o.spots || [[2.6, -0.4], [-2.8, 0.3], [3.2, 1.0], [-2.2, -1.2]]; const out = [];
+  ms.forEach((m, i) => { const [dx, dy] = spots[i % spots.length]; m.x = me.x + dx; m.y = me.y + dy; if (o.freeze) { m.frozen = 99; m.stun = 99; } out.push([m.x, m.y]); }); return out; })`;
+module.exports.launchSeeded = launchSeeded; module.exports.FIGHT_FN = FIGHT_FN; module.exports.PLACE_FN = PLACE_FN;
