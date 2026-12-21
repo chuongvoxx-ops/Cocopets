@@ -26,7 +26,7 @@
    and then.
    Between acts it bounds back to its spot beside the mortar, near the crater's heart. It is never still: it breathes,
    its head turns to the pet, it crouches and lands heavily, and rocks back when struck. */
-RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', title: 'The Moon Titan', color: '#B8B2A6', glow: '#FFE29A', accent: '#FFF4D0',   /* (v476 HB: the Moon Titan; id kept) */ biome: 'mare', r: 3.0, els: ['light', 'dark'], phases: 2 }, (() => {
+RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', title: 'The Moon Titan', color: '#B8B2A6', glow: '#FFE29A', accent: '#FFF4D0',   /* (v476 HB: the Moon Titan; id kept) */ biome: 'mare', r: 1.6, els: ['light', 'dark'], phases: 2 }, (() => {
   const { TAU, TN, sorted, hit } = RiftFiend, tubeLite = TN.tubeLite, K = DunFiend.KIT;
   const { INK, REG, REG_D, MOONSTONE, MOON_HI } = MOON;
   /* (v476 HB) the GPU model (MOONTITAN_GL, 20zka): the Earth Titan's golem as an independent enlarged copy; without WebGL the Titan
@@ -53,12 +53,16 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', ti
   const LEAPC = '#FFB070', PESTC = '#FF7A9C', ELIXC = '#7FF0D0', MOCHIC = '#FFB938', WAVEC = '#E2EEFF', DANGER = '#FF6A7A', SEALC = '#CFE0FF';
   const FURS = { col: FUR, shade: FUR_SH, shade2: FUR_SH2, hi: FUR_HI, line: INK, glowCol: RIM, glowA: 0.32 };
   // the Great Crater: the floor the pet walks; its spot (home) and its mortar, relative to the crater's heart
-  const AR = 14.5, HOME = [0.6, -2.6], MORTP = [-1.25, 0.25], MR = 1.4, MRB = 1.2, MH = 1.45;
+  /* (v621 FB: the titan half its old size, as the user asked: ZK its body's scale (every body point goes through pose()'s frame, so the hit
+     areas, the weak points and the pestle shrink with the model), ZM the mortar's; the floor's hazards (boulders, shockwaves, the splash)
+     keep their reach, the body-bound ones (the pestle's lane and lunge, the leap's footprint, the shoves) shrink with it) */
+  const ZK = 0.5, ZM = 0.62;
+  const AR = 14.5, HOME = [0.6, -2.6], MORTP = [-1.25, 0.25], MR = 1.4 * ZM, MRB = 1.2 * ZM, MH = 1.45 * ZM;
   /* the body (metres; u forward, v to the side, h up): the fight's hit areas, kept from the old boss (v476 HB: the titan drawn over
      them); the pestle held on its v+ side (the viewer's left when it faces the camera) */
   const BODY = { u: -0.2, h: 1.68, a: 1.62, b: 1.9, c: 1.62 }, HEAD = { u: 0.35, h: 4.1, a: 1.12, b: 1.72, c: 1.32 }, HAUNCH = { u: -0.3, v: 1.5, h: 0.92, a: 1.3, b: 0.9, c: 0.9 }, NOD = 0.3;
   const FOOT = { u: 0.95, v: 1.25, h: 0.24, a: 0.78, b: 0.42, c: 0.26 }, SHOULDER = { u: 0.75, v: 1.1, h: 2.85 }, TAIL = { u: -1.75, h: 0.9, r: 0.6 };
-  const PSIDE = 1, PL = 3.9, BR = 0.6, BL = 2.0, EL = 3.15, EW = 0.98, REACH = 5.4;
+  const PSIDE = 1, PL = 3.9 * ZK, BR = 0.6 * ZK, BL = 2.0 * ZK, EL = 3.15, EW = 0.98, REACH = 2.9;   // (v621 FB: the pestle in world metres, scaled)
   // features on the head: (yaw, elevation) on its ellipsoid
   const F_EYE = [0.5, 0.36], F_CRES = [0, 0.86], F_NOSE = [0, 0.1], F_MOUTH = [0, -0.06], F_PUFF = [0.19, -0.05], F_BLUSH = [0.8, 0.1];
   // dust specks and a stamp on a rolling mochi: points on its sphere
@@ -104,7 +108,7 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', ti
     overlay(c, FX, t, T) { { const o = MT(); if (o) o.overlay(c, FX, t, T); } drawOverlay(c, FX, t, T); },   // (v476 HB: the floor's marks and warnings laid over on the GPU first (M.mtGL); the 2D overlay keeps the labels)
     /* ---- the fight ---- */
     init(FX) { const M = FX.mem, m = FX.m, h = homeP(FX); m.noTouch = true; m.x = h.x; m.y = h.y; m.act = 'enter'; if (mtGPU()) MT().init(FX);   // (v476 HB: its warnings marked for light)
-      Object.assign(M, { home: h, mo: mortarP(FX), bt: 0, hd: Math.PI / 2, hdTo: Math.PI / 2, alt: 14, altV: 0, altP: 14, crouch: 0, crouchTo: 0, lean: 0, leanTo: 0, pr: 0, ps: 0, prTo: 0, psTo: 0, pT: null, pHold: false, pAtM: false,
+      Object.assign(M, { home: h, mo: mortarP(FX), bt: 0, hd: Math.PI / 2, hdTo: Math.PI / 2, hdW: 0, fy: Math.PI / 2, stp: null, lastStep: null, wk: 0, wph: 0, alt: 14, altV: 0, altP: 14, crouch: 0, crouchTo: 0, lean: 0, leanTo: 0, pr: 0, ps: 0, prTo: 0, psTo: 0, pT: null, pHold: false, pAtM: false,
         elix: 0.2, elixTo: 0.2, swell: 0, crack: 0, mortHit: 0, curl: 0, earStuck: 0, dizzy: 0, evil: 0, evilTo: 0, grin: 0, recoil: 0, hitK: 0, ouch: 0, ouchCd: 0, stagK: 0, seal: 0, look: 0, tilt: 0, aim: Math.PI / 2,
         blink: 0, blinkT: 2.5, blinkA: 0, tw: [0, 0], twT: 1.2, nose: 0, cresHit: 0, flop: 0, flopV: 0,
         hop: null, hopCd: 2.5, sl: null, lp: null, bw: null, mc: null, wr: null, mochi: [], waves: [], craters: [], cracks: [], picks: 0, nextAct: null, last: null, seen: {}, taught: false, landed: false, roared: false, wasStun: false, wasEnter: true, stunKind: null, stunWas: null, trickleT: 9,
@@ -124,15 +128,15 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', ti
       }
       // the weak points: the swelling mortar while it brews, the pestle stuck in the ground (the crescent only staggered)
       const mo = mortarP(FX), W = M.bw;
-      if (m.act === 'brew' && W && W.state === 'pound' && !W.done) FX.weak('mortar', mo.x, mo.y - MH * 0.6, 1.35 + (M.swell || 0) * 0.3, 2.0, true);
+      if (m.act === 'brew' && W && W.state === 'pound' && !W.done) FX.weak('mortar', mo.x, mo.y - MH * 0.6, 0.95 + (M.swell || 0) * 0.2, 2.0, true);
       else if (FX.S.weak.mortar) FX.weak('mortar', 0, 0, 0, 0, false);
-      const S = M.sl; if (m.act === 'pestle' && S && S.state === 'stuck') { const b = pestle(m, M, pose(m, M)).head; FX.weak('pestle', b[0], b[1] - b[2], 1.15, 1.6, true); }
+      const S = M.sl; if (m.act === 'pestle' && S && S.state === 'stuck') { const b = pestle(m, M, pose(m, M)).head; FX.weak('pestle', b[0], b[1] - b[2], 0.85, 1.6, true); }
       else if (FX.S.weak.pestle) FX.weak('pestle', 0, 0, 0, 0, false);
       if (FX.S.weak.crescent) FX.weak('crescent', 0, 0, 0, 0, false);
       if (!m.under) FX.parts(bodyParts(m, M));
     },
     stunned(FX, m, dt) { const M = FX.mem, s = pose(m, M).cres, ex = M.stunKind === 'exposed'; m.noTouch = true;
-      FX.weak('crescent', s[0], s[1] - s[2], ex ? 1.35 : 1.15, ex ? 3.0 : 2.5, m.stunT > 0.05);
+      FX.weak('crescent', s[0], s[1] - s[2], ex ? 0.95 : 0.85, ex ? 3.0 : 2.5, m.stunT > 0.05);
       if (FX.S.weak.mortar) FX.weak('mortar', 0, 0, 0, 0, false); if (FX.S.weak.pestle) FX.weak('pestle', 0, 0, 0, 0, false);
       M.twT2 = (M.twT2 || 0) - dt; if (M.twT2 <= 0) { M.twT2 = 0.22 + Math.random() * 0.2; const a = Math.random() * TAU;
         if (M.stunKind === 'stuck') { const P = pose(m, M), q = P.Wb(1.6, (Math.random() < 0.5 ? 1 : -1) * 3.1, 0); FX.H.part({ kind: 'smoke', x: q[0] + Math.cos(a) * 0.4, y: q[1] + Math.sin(a) * 0.3, vx: Math.cos(a) * 0.6, vy: -0.8, drag: 0.6, life: 0.8, max: 0.8, size: 0.8, color: '#9A9EAE' }); }
@@ -140,13 +144,13 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', ti
         else FX.H.sparks(s[0] + FX.rnd(-0.5, 0.5), s[1] - s[2] - 0.3, Math.random() < 0.5 ? CRES : '#FFFFFF', 3, 3); }
       if (!m.under) FX.parts(bodyParts(m, M)); },
     update(FX, dt) { const M = FX.mem, m = FX.m; if (!m || !M.stat) return; M.bt += dt; const stun = m.stunT > 0, me = FX.me, mo = mortarP(FX);
-      if (!stun) { if (M.wasStun) { M.wasStun = false; M.recoil = 0.7; M.hitK = 0.5; FX.H.text(m.x, m.y - 6.4, M.stunWas === 'exposed' ? 'It shakes itself awake' : M.stunWas === 'cracked' ? 'Its mortar knits itself whole' : 'It wrenches its fists out of the ground', MOON_HI, 13); FX.H.sfx.thud(); FX.H.shake(5, 0.2); M.stunKind = null; } }
+      if (!stun) { if (M.wasStun) { M.wasStun = false; M.recoil = 0.7; M.hitK = 0.5; FX.H.text(m.x, m.y - 3.8, M.stunWas === 'exposed' ? 'It shakes itself awake' : M.stunWas === 'cracked' ? 'Its mortar knits itself whole' : 'It wrenches its fists out of the ground', MOON_HI, 13); FX.H.sfx.thud(); FX.H.shake(5, 0.2); M.stunKind = null; } }
       else { if (!M.wasStun) M.stunMax = m.stunT; M.wasStun = true; }   // (v476 HB: stunMax, the stun's length: its draining ring)
-      M.recoil = decay(M.recoil, dt, 2.6); M.hitK = decay(M.hitK, dt, 4); M.ouch = decay(M.ouch, dt, 3.2); M.ouchCd = decay(M.ouchCd, dt, 1); M.mortHit = decay(M.mortHit, dt, 4); M.cresHit = decay(M.cresHit, dt, 3);
+      M.recoil = decay(M.recoil, dt, 2.6); M.fall = decay(M.fall, dt, 4.5); M.hitK = decay(M.hitK, dt, 4); M.ouch = decay(M.ouch, dt, 3.2); M.ouchCd = decay(M.ouchCd, dt, 1); M.mortHit = decay(M.mortHit, dt, 4); M.cresHit = decay(M.cresHit, dt, 3);
       // the entrance: it drops out of the black sky beside its mortar, the floor shakes, it pounds the mortar once and grins
       if (m.act === 'enter') { const e = FX.S.enterT || 0, u = clamp(e / 1.3, 0, 1); M.alt = 14 * (1 - u * u);
-        if (u >= 1 && !M.landed) { M.landed = true; M.alt = 0; M.crouch = 1; FX.H.sfx.crash(); FX.H.sfx.thud(); dust(FX, m.x, m.y + 0.3, 3.8, 30, 16); M.craters.push({ x: m.x, y: m.y + 0.3, r: 3.6, t: 0, life: 9, seed: 41 }); M.recoil = 0.6; }
-        if (e > 1.6 && e < 2.2) { M.pHold = true; M.pT = [mo.x, mo.y, MH - 0.2]; const v = clamp((e - 1.6) / 0.6, 0, 1); M.pr = v < 0.6 ? smooth(v / 0.6) : 1 - smooth((v - 0.6) / 0.25); M.ps = v < 0.6 ? 0 : smooth((v - 0.6) / 0.2); M.hdTo = Math.atan2(mo.y - m.y, mo.x - m.x) - PSIDE * 0.5; }
+        if (u >= 1 && !M.landed) { M.landed = true; M.alt = 0; M.crouch = 1; FX.H.sfx.crash(); FX.H.sfx.thud(); dust(FX, m.x, m.y + 0.2, 2.4, 22, 14); M.craters.push({ x: m.x, y: m.y + 0.2, r: 2.2, t: 0, life: 9, seed: 41 }); M.recoil = 0.6; }
+        if (e > 1.6 && e < 2.2) { M.pHold = true; M.pT = [mo.x, mo.y, MH - 0.12]; const v = clamp((e - 1.6) / 0.6, 0, 1); M.pr = v < 0.6 ? smooth(v / 0.6) : 1 - smooth((v - 0.6) / 0.25); M.ps = v < 0.6 ? 0 : smooth((v - 0.6) / 0.2); M.hdTo = Math.atan2(mo.y - m.y, mo.x - m.x) - PSIDE * 0.5; }
         if (e > 2.0 && !M.roared) { M.roared = true; FX.H.sfx.hum(); FX.H.sfx.thud(); FX.H.ring(mo.x, mo.y, 0.3, 6, 1, ELIXC, 0.35); M.elix = 0.8; splish(FX, M, 10); }
         if (M.roared) { M.evilTo = 1; M.grin = toward(M.grin, 1, dt, 4); } }
       else if (M.wasEnter) { M.wasEnter = false; M.alt = 0; }
@@ -168,8 +172,13 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', ti
       if (m.act !== 'enter' && m.act !== 'leap' && !M.hop) M.alt = toward(M.alt, stun && M.stunKind === 'stuck' ? -0.15 : 0, dt, 6);
       M.altV = dt > 1e-4 ? (M.alt - M.altP) / dt : 0; M.altP = M.alt;
       // turning: quick for the pestle, slow at rest, not at all in the air or when stuck
-      if (!stun && m.act !== 'enter' && !(M.lp && M.lp.state !== 'crouch')) M.hd = turnTo(M.hd, M.hdTo == null ? M.hd : M.hdTo, dt, m.act === 'pestle' ? 5 : m.act === 'brew' ? 3 : 1.8);
-      else if (m.act === 'enter' && M.hdTo != null) M.hd = turnTo(M.hd, M.hdTo, dt, 3);
+      /* (v621 FB) an eased turn, no longer at a fixed rate: its turning speed builds up (ease in), and it slows as it nears its heading
+         (ease out), a heavy body's turn; the feet follow in steps (footwork) */
+      { const ent = m.act === 'enter' && M.hdTo != null, can = ent || (!stun && m.act !== 'enter' && !(M.lp && M.lp.state !== 'crouch'));
+        if (can) { const wMax = ent ? 3 : m.act === 'pestle' ? 5 : m.act === 'brew' ? 3 : 2.2, acc = wMax * (m.act === 'pestle' ? 7 : 4.5), err = angTo(M.hd, M.hdTo == null ? M.hd : M.hdTo), want = clamp(err * 3.2, -wMax, wMax);
+          M.hdW = (M.hdW || 0) + clamp(want - (M.hdW || 0), -acc * dt, acc * dt); if (Math.abs(err) < 0.004 && Math.abs(M.hdW) < 0.05) M.hdW = 0; M.hd += M.hdW * dt; }
+        else M.hdW = decay(Math.abs(M.hdW || 0), dt, 12) * Math.sign(M.hdW || 0);
+        footwork(FX, m, M, dt, stun); }
       // the head turns ahead of the body to the pet, the eyes and ears follow it; a sly tilt
       M.aim = turnTo(M.aim == null ? M.hd : M.aim, Math.atan2(me.y - m.y, me.x - m.x), dt, 5);
       M.look = toward(M.look, stun || M.curl > 0.5 ? 0 : clamp(angTo(M.hd, M.aim), -0.5, 0.5), dt, 4);
@@ -184,7 +193,7 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', ti
       updWaves(FX, m, M, dt); updMochi(FX, m, M, dt);
       M.craters.forEach(k => k.t += dt); M.craters = M.craters.filter(k => k.t < k.life); M.cracks.forEach(k => k.t += dt); M.cracks = M.cracks.filter(k => k.t < k.life);
       // curled up in the warren: moonstone glints crawling over its fur
-      if (M.seal > 0.5 && Math.random() < dt * 8) { const a = Math.random() * TAU; FX.H.sparks(m.x + Math.cos(a) * 2, m.y - 1.6 + Math.sin(a) * 1.2, Math.random() < 0.5 ? SEALC : '#FFFFFF', 2, 2); } },
+      if (M.seal > 0.5 && Math.random() < dt * 8) { const a = Math.random() * TAU; FX.H.sparks(m.x + Math.cos(a) * 1.1, m.y - 0.9 + Math.sin(a) * 0.7, Math.random() < 0.5 ? SEALC : '#FFFFFF', 2, 2); } },
     dmgK(FX, m) { const M = FX.mem; if (!M) return 1; M.recoil = Math.max(M.recoil || 0, 0.32); M.hitK = 1; if (!(M.ouchCd > 0) && !(m.stunT > 0)) { M.ouch = 0.35; M.ouchCd = 2.6; } return 1; },
     onWeakHit(FX, key) { const M = FX.mem, m = FX.m; if (!M) return;
       if (key === 'crescent') { M.cresHit = 1; M.recoil = Math.max(M.recoil || 0, 0.5); return; }
@@ -212,8 +221,8 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', ti
   function frameTitan(FX, m, M, me) {
     const g = FX.g || {}, T0 = (FX.Tz ? FX.Tz() : 40) / (g.zoom || 1), A0 = typeof arc !== 'undefined' && arc ? arc : { W: 390, H: 760 }, W = A0.W || 390, H = A0.H || 760;
     const top = Math.min(110, H * 0.14), bot = Math.min(60, H * 0.08), side = 12, Wv = Math.max(100, W - 2 * side), Hv = Math.max(100, H - top - bot);
-    let x0 = Math.min(m.x - 3, me.x - 0.8), x1 = Math.max(m.x + 3, me.x + 0.8), y0 = Math.min(m.y - (m.act === 'pestle' || m.act === 'brew' ? 8.6 : 7.4), me.y - 1.1), y1 = Math.max(m.y + 1.3, me.y + 0.8);
-    if (m.act === 'brew') { const mo = mortarP(FX); x0 = Math.min(x0, mo.x - 1.4); x1 = Math.max(x1, mo.x + 1.4); y0 = Math.min(y0, mo.y - 2.6); y1 = Math.max(y1, mo.y + 0.9); }
+    let x0 = Math.min(m.x - 1.8, me.x - 0.8), x1 = Math.max(m.x + 1.8, me.x + 0.8), y0 = Math.min(m.y - (m.act === 'pestle' || m.act === 'brew' ? 4.6 : 4.0), me.y - 1.1), y1 = Math.max(m.y + 0.9, me.y + 0.8);
+    if (m.act === 'brew') { const mo = mortarP(FX); x0 = Math.min(x0, mo.x - 1.0); x1 = Math.max(x1, mo.x + 1.0); y0 = Math.min(y0, mo.y - 1.7); y1 = Math.max(y1, mo.y + 0.7); }
     const mul = (g.camK || 1) * (g.zoomP || 1), zE0 = Math.min(Wv / ((x1 - x0) * T0), Hv / ((y1 - y0) * T0)), zoom = Math.max(0.42, Math.min(0.66, zE0 / mul)), px = T0 * zoom * mul;
     const hw = Wv / 2 / px, hh = Hv / 2 / px; let cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     cx = Math.max(me.x + 0.8 - hw, Math.min(me.x - 0.8 + hw, cx)); cy = Math.max(me.y + 0.8 - hh, Math.min(me.y - 1.1 + hh, cy));
@@ -247,41 +256,71 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', ti
     if ((M.hopCd <= 0 && dh > 1.0) || dh > 2.5 || rc > FX.C.R * 0.55) startHop(FX, m, M, F, h);   // (far from its mortar, or pinned out toward the rim, it bounds home at once)
     // the second phase: a few of its warren hop out of the mortar now and then
     if (FX.S.lv >= 3 && (M.trickleT -= dt) <= 0) { M.trickleT = 16; const n = FX.H.mons.filter(q => !q.dead && !q.horde && q.type === 'moonbun').length;
-      if (n < 2) { pour(FX, m, M, false); pour(FX, m, M, false); M.evil = 1; FX.H.text(m.x, m.y - 6.4, 'Moonlings hop out of its mortar', MOON_HI, 13); FX.H.sfx.pop && FX.H.sfx.pop(); } } }
+      if (n < 2) { pour(FX, m, M, false); pour(FX, m, M, false); M.evil = 1; FX.H.text(m.x, m.y - 3.8, 'Moonlings hop out of its mortar', MOON_HI, 13); FX.H.sfx.pop && FX.H.sfx.pop(); } } }
   // a hop to a spot (home by default; a long way home is a bigger bound)
   function startHop(FX, m, M, F, to) { const p = to || homeP(FX), d = Math.hypot(p.x - m.x, p.y - m.y);
     if (d < 0.5) { M.hopCd = 1.5; return false; }
-    M.hop = { t: 0, crouch: 0.28 / F, air: 0.5 + Math.min(0.45, d * 0.035), x0: m.x, y0: m.y, x1: p.x, y1: p.y, h: 1.0 + Math.min(4, d * 0.24), d, landed: false }; M.hopCd = 2.2 + Math.random(); M.stat.homeHops++; return true; }
-  function hopStep(FX, m, M, dt) { const H = M.hop; H.t += dt; if (H.d > 2.2) M.hdTo = Math.atan2(H.y1 - H.y0, H.x1 - H.x0);
+    // (v621 FB) a short way it walks, turning to face its way first; a long way it still bounds across the crater
+    if (d < 5.5) { M.hop = { kind: 'walk', t: 0, x0: m.x, y0: m.y, x1: p.x, y1: p.y, d, v: 0, go: false, landed: false }; M.hopCd = 2.2 + Math.random(); M.stat.homeHops++; return true; }
+    M.hop = { t: 0, crouch: 0.28 / F, air: 0.5 + Math.min(0.45, d * 0.035), x0: m.x, y0: m.y, x1: p.x, y1: p.y, h: 0.6 + Math.min(2.6, d * 0.16), d, landed: false }; M.hopCd = 2.2 + Math.random(); M.stat.homeHops++; return true; }
+  function hopStep(FX, m, M, dt) { const H = M.hop; H.t += dt;
+    if (H.kind === 'walk') { const dx = H.x1 - m.x, dy = H.y1 - m.y, d = Math.hypot(dx, dy), dir = Math.atan2(dy, dx), off = d > 0.3 ? Math.abs(angTo(M.hd, dir)) : 0;
+      if (d > 0.3) M.hdTo = dir; if (!H.go && (off < 0.55 || H.t > 1.8)) H.go = true;
+      // heavy: slow to get going, slow to stop; it slows right down while it is still turning onto its way
+      const want = H.go ? Math.min(1.7, d * 1.5 + 0.2) * (off > 0.9 ? 0.25 : 1 - off * 0.5) : 0; H.v += clamp(want - H.v, -dt * 4.5, dt * 2.6);
+      const st = Math.min(d, Math.max(0, H.v) * dt); if (d > 1e-4) { m.x += dx / d * st; m.y += dy / d * st; }
+      const ph0 = M.wph; M.wph += st / 2.3; walkFalls(FX, m, M, ph0, M.wph);
+      if (d < 0.06 && H.v < 0.35) { M.hop = null; M.hopCd = 1.4; } return; }
+    if (H.d > 2.2) M.hdTo = Math.atan2(H.y1 - H.y0, H.x1 - H.x0);
     if (H.t < H.crouch) { M.crouchTo = 0.8; return; }
     const u = clamp((H.t - H.crouch) / H.air, 0, 1); m.x = lerp(H.x0, H.x1, smooth(u)); m.y = lerp(H.y0, H.y1, smooth(u)); M.alt = Math.sin(u * Math.PI) * H.h;
-    if (u >= 1 && !H.landed) { H.landed = true; M.alt = 0; M.crouch = 0.7; M.flopV -= 3; FX.H.sfx.thud(); dust(FX, m.x, m.y + 0.4, 3.0, 10, 5);
-      const me = FX.me, dx = me.x - m.x, dy = me.y - m.y, d = Math.hypot(dx, dy) || 1; if (d < 2.4) me.push = { vx: dx / d * 12, vy: dy / d * 12, t: 0.25 }; }
+    if (u >= 1 && !H.landed) { H.landed = true; M.alt = 0; M.crouch = 0.7; M.flopV -= 3; FX.H.sfx.thud(); dust(FX, m.x, m.y + 0.25, 1.8, 10, 4);
+      const me = FX.me, dx = me.x - m.x, dy = me.y - m.y, d = Math.hypot(dx, dy) || 1; if (d < 1.6) me.push = { vx: dx / d * 12, vy: dy / d * 12, t: 0.25 }; }
     if (H.t > H.crouch + H.air + 0.22) M.hop = null; }
+
+  /* ---- (v621 FB) its feet: they keep their own heading (M.fy) and follow the body's (M.hd) in heavy steps: when the body has turned a
+     way past them (or comes to rest twisted) one foot lifts and swings round while the other bears its weight (the pose in 20zka twists
+     the hips, chest and head ahead of the feet: the head leads the turn); a quick turn steps quicker, foot after foot; dust where each
+     foot comes down. Walking (M.hop.kind 'walk'), the feet are the walk's (M.wph, its stride's phase; M.wk how much it walks) ---- */
+  function footwork(FX, m, M, dt, stun) { if (M.fy == null) M.fy = M.hd;
+    const H = M.hop, walk = H && H.kind === 'walk' && H.go && H.v > 0.15, air = (M.alt || 0) > 0.05 || (H && H.kind !== 'walk') || m.act === 'enter';
+    M.wk = toward(M.wk || 0, walk ? clamp(H.v / 1.2, 0, 1) : 0, dt, 5);
+    const S = M.stp; if (S) { S.t += dt; const u = clamp(S.t / S.dur, 0, 1); M.fy = S.y0 + S.sp * smooth(u); if (u >= 1) { M.stp = null; M.lastStep = { side: S.side, t: M.bt }; footfall(FX, m, M, S.side, 0.8); } return; }
+    if (air || M.wk > 0.3) { M.fy = M.fy + angTo(M.fy, M.hd) * Math.min(1, dt * (air ? 12 : 6)); return; }
+    if (stun || (M.curl || 0) > 0.3 || m.act === 'warren') return;   // planted
+    const err = angTo(M.fy, M.hd), a = Math.abs(err), w = Math.abs(M.hdW || 0); if (a > 1.15) { M.fy = M.hd - Math.sign(err) * 1.15; }   // (never twisted past ~65 degrees: the feet are dragged round)
+    if (a > 0.34 || (a > 0.09 && w < 0.25)) { const rec = M.lastStep && M.bt - M.lastStep.t < 0.4, side = rec ? -M.lastStep.side : err > 0 ? 1 : -1, sp = clamp(err + (M.hdW || 0) * 0.22, -0.85, 0.85);
+      M.stp = { side, t: 0, dur: clamp(0.52 - w * 0.06, 0.3, 0.52), y0: M.fy, sp }; } }
+  // a footfall: a puff of moon dust (and a shake of grit) under the foot that came down
+  function footfall(FX, m, M, side, k) { const a = M.fy, fx = m.x + Math.cos(a) * 0.15 - Math.sin(a) * side * 0.55, fy = m.y + Math.sin(a) * 0.15 + Math.cos(a) * side * 0.55;
+    for (let i = 0; i < 3; i++) { const b = Math.random() * TAU; FX.H.part({ kind: 'smoke', x: fx + Math.cos(b) * 0.25, y: fy + Math.sin(b) * 0.15, vx: Math.cos(b) * 0.9 * k, vy: Math.sin(b) * 0.45 - 0.35, drag: 1.3, life: 0.6, max: 0.6, size: 0.42 + 0.12 * k, color: i % 2 ? '#9A9EAE' : '#B9BCC8' }); }
+    M.fall = 1; }
+  // the walk's footfalls: its stride's phase past 0.25 (the left foot down) or 0.75 (the right)
+  function walkFalls(FX, m, M, p0, p1) { const n0 = Math.floor((p0 - 0.25) * 2), n1 = Math.floor((p1 - 0.25) * 2); if (n1 > n0) footfall(FX, m, M, (n1 % 2 === 0) ? 1 : -1, 1); }
 
   /* ---- Pestle Slam: it heaves the pestle overhead and brings it down along a shown lane; the pestle sticks fast at the
      lane's end a moment (a weak spot) while it tugs it free ---- */
   function startPestle(FX, m, o) { const M = FX.mem, F = FX.S.fast, P = FX.S.lv; m.act = 'pestle'; m.actT = 0;
-    M.sl = { age: 0, turn: 0.3 / F, wait: (P >= 3 ? 0.8 : 0.95) / F * ((o && o.k) || 1), state: 'aim', w: 2.3, n: o && o.n != null ? o.n : (P >= 3 ? 2 : 1) };
+    M.sl = { age: 0, turn: 0.3 / F, wait: (P >= 3 ? 0.8 : 0.95) / F * ((o && o.k) || 1), state: 'aim', w: 1.35, n: o && o.n != null ? o.n : (P >= 3 ? 2 : 1) };
     FX.H.sfx.hum(); if (!o) say(FX, 'pestle', 'PESTLE SLAM', 'It brings its pestle down along the pink lane: step out of it. Stuck in the ground, the PESTLE is a weak spot', PESTC); }
   function pestleStep(FX, m, M, dt, F) { const S = M.sl, me = FX.me; if (!S) { endAct(m, M); return; } S.age += dt;
     if (S.state === 'aim') { M.hdTo = FX.angPet(m.x, m.y); M.evilTo = 0.8; M.pHold = true; M.pr = smooth(S.age / S.turn) * 0.25;
       if (S.age >= S.turn) {
         // the lane: from its front out past the pet (from right at its side, if the pet is hugging it), as far as the
         // pestle reaches with a lunge, and never past the rim
-        const a = FX.angPet(m.x, m.y), d = [Math.cos(a), Math.sin(a)], dp = FX.dist(m.x, m.y), s0 = clamp(dp - 1.4, 0.2, 1.5); M.hd = M.hdTo = a;
-        let L = clamp(dp + 1.8, 5.6, 9.4); while (L > s0 + 2.5 && !FX.inArena(m.x + d[0] * L, m.y + d[1] * L, 0.5)) L -= 0.25;
-        Object.assign(S, { state: 'shown', t0: S.age, a, d, ox: m.x + d[0] * s0, oy: m.y + d[1] * s0, len: L - s0, L, x0: m.x, y0: m.y, lunge: clamp(L - 0.75 - REACH, 0, 3.5), bx: m.x + d[0] * (L - 0.75), by: m.y + d[1] * (L - 0.75), dodged: false }); M.stat.slams++; }
+        const a = FX.angPet(m.x, m.y), d = [Math.cos(a), Math.sin(a)], dp = FX.dist(m.x, m.y), s0 = clamp(dp - 0.9, 0.2, 0.9); M.hdTo = a;   // (v621 FB: no snap: it finishes the turn as it heaves)
+        let L = clamp(dp + 1.4, 3.6, 7.5); while (L > s0 + 2.5 && !FX.inArena(m.x + d[0] * L, m.y + d[1] * L, 0.5)) L -= 0.25;
+        Object.assign(S, { state: 'shown', t0: S.age, a, d, ox: m.x + d[0] * s0, oy: m.y + d[1] * s0, len: L - s0, L, x0: m.x, y0: m.y, lunge: clamp(L - 0.45 - REACH, 0, 4.0), bx: m.x + d[0] * (L - 0.45), by: m.y + d[1] * (L - 0.45), dodged: false }); M.stat.slams++; }
       return; }
     M.hdTo = S.a; M.pHold = true; M.pT = [S.bx, S.by, BR];
     if (S.state === 'shown') { const u = clamp((S.age - S.t0) / (S.wait * 0.85), 0, 1); M.pr = 0.25 + 0.75 * smooth(u); M.ps = 0; M.leanTo = -0.18 * u; M.evilTo = 1; M.crouchTo = 0.25 * u;
       if (S.age - S.t0 >= S.wait) { S.state = 'slam'; S.t1 = S.age; FX.H.sfx.whoosh(); } return; }
-    if (S.state === 'slam') { const u = clamp((S.age - S.t1) / 0.17, 0, 1); M.ps = u * u; M.pr = 1 - u; M.leanTo = 0.55 * u; M.lean = Math.max(M.lean, 0.5 * u); M.evilTo = 1;
+    if (S.state === 'slam') { const u = clamp((S.age - S.t1) / (0.17 + S.lunge * 0.03), 0, 1); M.ps = u * u; M.pr = 1 - u; M.leanTo = 0.55 * u; M.lean = Math.max(M.lean, 0.5 * u); M.evilTo = 1;
       const k = smooth(u); m.x = S.x0 + S.d[0] * S.lunge * k; m.y = S.y0 + S.d[1] * S.lunge * k;
       if (u >= 1) slamDown(FX, m, M, S); return; }
     if (S.state === 'stuck') { M.ps = 1; M.pr = 0; M.leanTo = 0.35 + Math.sin(M.bt * 16) * 0.08; M.evilTo = 0.4; M.crouchTo = 0.2;
       if (Math.random() < dt * 6) { const b = [S.bx + FX.rnd(-0.8, 0.8), S.by + FX.rnd(-0.4, 0.4)]; FX.H.part({ kind: 'smoke', x: b[0], y: b[1], vx: FX.rnd(-0.6, 0.6), vy: -0.5, drag: 0.8, life: 0.6, max: 0.6, size: 0.6, color: '#A6AAB8' }); }
-      if (S.age - S.t2 >= S.hold) { S.state = 'pull'; S.t3 = S.age; S.xL = m.x; S.yL = m.y; FX.H.sfx.whoosh(); dust(FX, S.bx, S.by, 1.2, 8, 3); } return; }
+      if (S.age - S.t2 >= S.hold) { S.state = 'pull'; S.t3 = S.age; S.xL = m.x; S.yL = m.y; FX.H.sfx.whoosh(); dust(FX, S.bx, S.by, 0.8, 6, 3); } return; }
     if (S.state === 'pull') { const u = clamp((S.age - S.t3) / 0.36, 0, 1); M.ps = 1 - smooth(u); M.pr = 0; M.leanTo = -0.2 * Math.sin(u * Math.PI); m.x = lerp(S.xL, S.x0, smooth(u)); m.y = lerp(S.yL, S.y0, smooth(u));
       if (u >= 1) { const n = S.n - 1; M.sl = null; if (n > 0 && !me.dead) startPestle(FX, m, { n, k: 0.8 }); else endAct(m, M); } } }
   function slamDown(FX, m, M, S) { const me = FX.me, P = FX.S.lv; S.state = 'stuck'; S.t2 = S.age; S.hold = (S.n > 1 ? 0.55 : P >= 3 ? 1.35 : 1.7) / FX.S.fast; M.stat.pestStuck++;
@@ -289,20 +328,20 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', ti
     if (inside && (me.dodge || me.leap)) { S.dodged = true; M.stat.slamDodged++; M.stat.slamMiss++; FX.H.text(me.x, me.y - 1.6, 'Rolled clear!', '#9CFFD8', 13); }
     else if (inside) { M.stat.slamHit++; FX.hurt(m.dmg * 1.5); FX.H.text(me.x, me.y - 1.6, 'Pounded!', DANGER, 15); const sd = -rx * S.d[1] + ry * S.d[0] >= 0 ? 1 : -1; me.push = { vx: -S.d[1] * sd * 11, vy: S.d[0] * sd * 11, t: 0.24 }; }
     else M.stat.slamMiss++;
-    FX.H.sfx.crash(); FX.H.sfx.thud(); FX.H.shake(13, 0.35); dust(FX, S.bx, S.by, 2.0, 18, 0);
+    FX.H.sfx.crash(); FX.H.sfx.thud(); FX.H.shake(13, 0.35); dust(FX, S.bx, S.by, 1.3, 14, 0);
     for (let s = 0.8; s < S.len; s += 1.3) dust(FX, S.ox + S.d[0] * s, S.oy + S.d[1] * s, 0.7, 2, 0);
     M.cracks.push({ x: S.ox, y: S.oy, a: S.a, len: S.len, w: S.w, t: 0, life: 4.5, seed: Math.floor(Math.random() * 1e4) });
     M.craters.push({ x: S.bx, y: S.by, r: 1.5, t: 0, life: 6, seed: Math.floor(Math.random() * 1e4) }); }
 
   /* ---- Moon Leap: it crouches and leaps out of sight; its shadow grows on the circle it will land on ---- */
   function startLeap(FX, m) { const M = FX.mem, F = FX.S.fast, P = FX.S.lv; m.act = 'leap'; m.actT = 0;
-    M.lp = { age: 0, crouch: 0.75 / F, rise: 0.55, show: (P >= 3 ? 1.45 : 1.7) / F, state: 'crouch', r: P >= 3 ? 4.4 : 4.0, tx: null, ty: null }; M.stat.leaps++; FX.H.sfx.hum();
+    M.lp = { age: 0, crouch: 0.75 / F, rise: 0.55, show: (P >= 3 ? 1.45 : 1.7) / F, state: 'crouch', r: P >= 3 ? 2.9 : 2.6, tx: null, ty: null }; M.stat.leaps++; FX.H.sfx.hum();
     say(FX, 'leap', 'MOON LEAP', 'It leaps out of sight: its SHADOW grows where it will land. Get out, then roll through its shockwave ring', LEAPC); }
   function leapStep(FX, m, M, dt, F) { const L = M.lp, me = FX.me; if (!L) { endAct(m, M); return; } L.age += dt;
-    if (L.state === 'crouch') { M.crouchTo = 1; M.hdTo = FX.angPet(m.x, m.y); M.evilTo = 1; if (Math.random() < dt * 10) { const a = Math.random() * TAU; FX.H.part({ kind: 'smoke', x: m.x + Math.cos(a) * 3, y: m.y + Math.sin(a) * 2.4, vx: Math.cos(a), vy: -0.6, drag: 0.7, life: 0.7, max: 0.7, size: 0.9, color: '#A6AAB8' }); }
-      if (L.age >= L.crouch) { L.state = 'rise'; L.t0 = L.age; FX.H.sfx.whoosh(); dust(FX, m.x, m.y + 0.4, 3.2, 16, 8);
+    if (L.state === 'crouch') { M.crouchTo = 1; M.hdTo = FX.angPet(m.x, m.y); M.evilTo = 1; if (Math.random() < dt * 10) { const a = Math.random() * TAU; FX.H.part({ kind: 'smoke', x: m.x + Math.cos(a) * 1.6, y: m.y + Math.sin(a) * 1.3, vx: Math.cos(a), vy: -0.6, drag: 0.7, life: 0.7, max: 0.7, size: 0.9, color: '#A6AAB8' }); }
+      if (L.age >= L.crouch) { L.state = 'rise'; L.t0 = L.age; FX.H.sfx.whoosh(); dust(FX, m.x, m.y + 0.25, 2.0, 14, 7);
         // where it comes down: on the pet, kept off the rim and clear of its own mortar
-        const p = FX.clampArena({ x: me.x, y: me.y }, 3.2), mo = mortarP(FX), dm = Math.hypot(p.x - mo.x, p.y - mo.y); if (dm < 3.6) { const k = 3.6 / (dm || 1); p.x = mo.x + (dm > 1e-3 ? (p.x - mo.x) * k : 3.6); p.y = mo.y + (dm > 1e-3 ? (p.y - mo.y) * k : 0); FX.clampArena(p, 3.2); }
+        const p = FX.clampArena({ x: me.x, y: me.y }, 2.2), mo = mortarP(FX), dm = Math.hypot(p.x - mo.x, p.y - mo.y); if (dm < 2.6) { const k = 2.6 / (dm || 1); p.x = mo.x + (dm > 1e-3 ? (p.x - mo.x) * k : 2.6); p.y = mo.y + (dm > 1e-3 ? (p.y - mo.y) * k : 0); FX.clampArena(p, 2.2); }
         L.tx = p.x; L.ty = p.y;
         L.tele = FX.tele({ shape: 'circle', x: p.x, y: p.y, r: L.r, t: L.rise + L.show, dmg: m.dmg * 1.8, col: LEAPC, fn: s => land(FX, m, M, s) }); }
       return; }
@@ -315,7 +354,7 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', ti
     FX.H.sfx.crash(); FX.H.sfx.thud(); FX.H.flash(0.08, '#FFFFFF'); dust(FX, s.x, s.y + 0.3, s.r, 30, 18);
     M.craters.push({ x: s.x, y: s.y + 0.2, r: s.r, t: 0, life: 12, seed: Math.floor(Math.random() * 1e4) });
     // a pet under it is shoved out from under its bulk
-    const dx = me.x - s.x, dy = me.y - s.y, d = Math.hypot(dx, dy) || 1; if (d < 3.4) me.push = { vx: dx / d * 14, vy: dy / d * 14, t: 0.28 };
+    const dx = me.x - s.x, dy = me.y - s.y, d = Math.hypot(dx, dy) || 1; if (d < 2.2) me.push = { vx: dx / d * 14, vy: dy / d * 14, t: 0.28 };
     M.waves.push({ x: s.x, y: s.y, r: s.r * 0.6, v: FX.S.lv >= 3 ? 3.9 : 3.4, w: 0.62, delay: 0.3, t: 0, hit: inside, passed: false, dodged: false }); M.stat.waves++;
     M.lp = null; stuck(FX, m, M); }
   function stuck(FX, m, M) { const first = !M.seen.stuck; M.seen.stuck = true; endAct(m, M); M.stat.stuck++;
@@ -341,7 +380,7 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', ti
     W.pAge += dt; const u = W.pAge / W.dur; M.hdTo = Math.atan2(mo.y - m.y, mo.x - m.x) - PSIDE * 0.5; M.evilTo = 1;
     if (u < 0.62) W.a = turnTo(W.a, Math.atan2(me.y - mo.y, me.x - mo.x), dt, 0.9);
     // the pestle rises and pounds into the mortar, again and again; the elixir rises with each blow
-    const ph = (W.pAge % W.per) / W.per; M.pHold = true; M.pT = [mo.x, mo.y, MH - 0.2]; M.pr = ph < 0.6 ? smooth(ph / 0.6) * 0.8 : 0.8 * (1 - smooth((ph - 0.6) / 0.14)); M.ps = ph < 0.6 ? 0 : smooth((ph - 0.6) / 0.14); M.leanTo = M.ps * 0.3; M.pAtM = true;
+    const ph = (W.pAge % W.per) / W.per; M.pHold = true; M.pT = [mo.x, mo.y, MH - 0.12]; M.pr = ph < 0.6 ? smooth(ph / 0.6) * 0.8 : 0.8 * (1 - smooth((ph - 0.6) / 0.14)); M.ps = ph < 0.6 ? 0 : smooth((ph - 0.6) / 0.14); M.leanTo = M.ps * 0.3; M.pAtM = true;
     const cyc = Math.floor(W.pAge / W.per + 0.26); if (cyc > W.last) { W.last = cyc; splish(FX, M, 6); FX.H.sfx.thud(); FX.H.shake(3, 0.1); M.flopV -= 2; }
     M.elixTo = 0.25 + 0.75 * smooth(u / 0.9);
     if (W.pAge >= W.dur && !W.done) splash(FX, m, M); }
@@ -370,7 +409,7 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', ti
     else if (!S.two) { S.two = true; M.ps = 1; M.pr = 0; pound(FX, m, M, g); }
     else { M.ps = Math.max(0, 1 - (S.age - S.p2) * 3); M.pr = 0; }
     if (S.two && !M.mochi.length && S.age > S.p2 + 0.5) { M.mc = null; endAct(m, M); } }
-  function pound(FX, m, M, g) { M.crouch = 0.8; M.recoil = 0.2; M.flopV -= 4; FX.H.sfx.crash(); FX.H.sfx.thud(); FX.H.shake(12, 0.4); dust(FX, g[0], g[1], 1.8, 12, 0); }
+  function pound(FX, m, M, g) { M.crouch = 0.8; M.recoil = 0.2; M.flopV -= 4; FX.H.sfx.crash(); FX.H.sfx.thud(); FX.H.shake(12, 0.4); dust(FX, g[0], g[1], 1.2, 10, 0); }
   // lanes for the mochi: the first through the pet (whatever it does), the others crossing the crater elsewhere; none
   // through the titan or its mortar if that can be helped
   function spawnMochi(FX, m, M, n) { const C = FX.C, me = FX.me, F = FX.S.fast, P = FX.S.lv, Rl = AR - 0.9, lanes = [], mo = mortarP(FX);
@@ -379,7 +418,7 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', ti
       for (let k = 0; k < 400 && !best; k++) { const relax = k > 150, a = Math.random() * TAU, e = [-Math.sin(a), Math.cos(a)];
         const off = i === 0 ? (me.x - C.x) * e[0] + (me.y - C.y) * e[1] : FX.rnd(-Rl * 0.75, Rl * 0.75);
         if (Math.abs(off) > Rl - 2.2) continue; const L = laneAt(a, off); if (L.hc < 4.5) continue;
-        if (L.perp(m.x, m.y) < (k > 280 ? 3.4 : 4.0)) continue;   // never through the titan
+        if (L.perp(m.x, m.y) < (k > 280 ? 2.2 : 2.6)) continue;   // never through the titan
         if (L.perp(mo.x, mo.y) < MR + 1.1 && !(relax && i === 0)) continue;   // nor its mortar
         if (i > 0 && L.perp(me.x, me.y) < (relax ? 2.4 : 2.8)) continue;   // only one lane over the pet
         if (Math.hypot(me.x - L.S[0], me.y - L.S[1]) < 3) continue;   // not dropped on its head
@@ -387,7 +426,7 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', ti
         best = L; }
       // the pet hugging the titan (no lane through it clears the titan): of all the lanes through the pet, the one
       // that keeps farthest from the titan (it may brush its stones), so the pet's lane is always there
-      if (!best && i === 0) { let sc = -1; for (let k = 0; k < 72; k++) { const a = k / 72 * TAU, e = [-Math.sin(a), Math.cos(a)], off = (me.x - C.x) * e[0] + (me.y - C.y) * e[1]; if (Math.abs(off) > Rl - 1.0) continue; const L = laneAt(a, off); if (L.hc < 3) continue; const s = Math.min(4, L.perp(m.x, m.y)) + (Math.hypot(me.x - L.S[0], me.y - L.S[1]) > 3 ? 1 : 0); if (s > sc) { sc = s; best = L; } } }
+      if (!best && i === 0) { let sc = -1; for (let k = 0; k < 72; k++) { const a = k / 72 * TAU, e = [-Math.sin(a), Math.cos(a)], off = (me.x - C.x) * e[0] + (me.y - C.y) * e[1]; if (Math.abs(off) > Rl - 1.0) continue; const L = laneAt(a, off); if (L.hc < 3) continue; const s = Math.min(2.6, L.perp(m.x, m.y)) + (Math.hypot(me.x - L.S[0], me.y - L.S[1]) > 3 ? 1 : 0); if (s > sc) { sc = s; best = L; } } }
       if (!best) continue; lanes.push(best);
       M.mochi.push(Object.assign({}, best, { x: best.S[0], y: best.S[1], s: 0, r: 0.85 + Math.random() * 0.2, t: 0, fall: (1.1 + i * 0.3) / F, z: 9, state: 'fall', hit: false, spin: Math.random() * TAU, v: (P >= 3 ? 7.2 : 6.2) * F, seed: Math.floor(Math.random() * 1e4), rt: 0, sq: 0 })); M.stat.mochi++; } }
   function updMochi(FX, m, M, dt) { const me = FX.me;
@@ -419,7 +458,7 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', ti
     if ((B.spawned >= B.total && !B.list.length) || B.t > B.T) expose(FX, m, M); }
   function expose(FX, m, M) { const B = M.wr, all = B && B.killed >= B.total; M.wr = null; FX.untarget(false); endAct(m, M); M.stat.exposed++; M.hop = null; M.alt = 0;
     m.stunT = Math.max(m.stunT || 0, all ? 7 : 4); M.stunKind = 'exposed'; M.stunWas = 'exposed'; M.recoil = 1;
-    FX.H.sfx.crash(); FX.H.shake(12, 0.5); FX.H.sparks(m.x, m.y - 3, SEALC, 30, 7); FX.H.ring(m.x, m.y, 1, 6, 0.6, SEALC, 0.35);
+    FX.H.sfx.crash(); FX.H.shake(12, 0.5); FX.H.sparks(m.x, m.y - 1.6, SEALC, 30, 7); FX.H.ring(m.x, m.y, 1, 6, 0.6, SEALC, 0.35);
     FX.H.banner('EXPOSED!', all ? 'Its brood is gone and it uncurls, dizzy: strike its CRESCENT, hard!' : 'It uncurls: strike its crescent!', CRES, 2.6, true); }
   // one of its warren: it hops out of the mortar to a spot on the floor
   function pour(FX, m, M, horde) { const mo = mortarP(FX), me = FX.me, a0 = Math.atan2(me.y - mo.y, me.x - mo.x); let p = null;
@@ -436,8 +475,8 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', ti
     // squashed in a crouch, stretched in a leap, swelling with each breath, rounder curled up, slumped when staggered
     const st = alt > 0.6 ? clamp(Math.abs(M.altV || 0) / 22, 0, 1) : 0, br = Math.sin(bt * 1.9) * 0.024 * (1 - st);
     const kh = 1 - cr * 0.2 - sk * 0.06 + br + st * 0.22 - rc * 0.05 - cu * 0.3, kv = 1 + cr * 0.08 + sk * 0.04 - st * 0.1 + br * 0.5 + rc * 0.03 + cu * 0.06, ku = 1 + cr * 0.05 - st * 0.08 + cu * 0.12;
-    const B = { x: m.x - cf * rc * 0.35, y: m.y - sf * rc * 0.35 };
-    const W0 = RiftFiend.frame(B, hd, { z: alt, pitch: -ln * 0.3 + rc * 0.06 - sk * 0.05 });
+    const B = { x: m.x - cf * rc * 0.35 * ZK, y: m.y - sf * rc * 0.35 * ZK };
+    const W00 = RiftFiend.frame(B, hd, { z: alt, pitch: -ln * 0.3 + rc * 0.06 - sk * 0.05 }), W0 = (u, v, h) => W00(u * ZK, v * ZK, h * ZK);   // (v621 FB: the body in design metres, drawn at ZK)
     const Wb = (u, v, h) => W0(u * ku, v * kv, h * kh);
     // the head: carried on the body (not squashed with it); it turns ahead of the body (look), nods (down when
     // staggered or curled), tilts slyly; curled, it tucks down into its fur
@@ -452,7 +491,7 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', ti
     return { hd, cf, sf, B, W0, Wb, Wh, H0, hdir, surf, alt, ku, kv, kh, st, cres, hdH: hd + yw };
   }
   // the hit proxies: the body, the head, the two haunches
-  function bodyParts(m, M) { const P = pose(m, M); return [hit('bd', P.Wb(BODY.u, 0, BODY.h + 0.3), 2.3, m), hit('hd', P.H0, 1.7, m), hit('hl', P.Wb(HAUNCH.u, HAUNCH.v, HAUNCH.h), 1.0, m), hit('hr', P.Wb(HAUNCH.u, -HAUNCH.v, HAUNCH.h), 1.0, m)]; }
+  function bodyParts(m, M) { const P = pose(m, M); return [hit('bd', P.Wb(BODY.u, 0, BODY.h + 0.3), 2.3 * ZK, m), hit('hd', P.H0, 1.7 * ZK, m), hit('hl', P.Wb(HAUNCH.u, HAUNCH.v, HAUNCH.h), 1.0 * ZK, m), hit('hr', P.Wb(HAUNCH.u, -HAUNCH.v, HAUNCH.h), 1.0 * ZK, m)]; }
   /* the pestle: held two-handed on its v+ side, resting over its shoulder; raised overhead; brought down on a target (a
      lane's end, the mortar, the ground before it), blended by M.pr (raise) and M.ps (strike) */
   function pestle(m, M, P) { const sd = PSIDE, dir = (u, v, h) => norm3(sub3(P.W0(u, v, h), P.W0(0, 0, 0)));
@@ -466,7 +505,7 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', ti
      with the 2D mortar and pestle, sorted by depth as the rabbit's parts were; little moons circling it when it is dizzy */
   function drawTitan2D(c, FX, m, X, Y, T, t) { const M = FX.mem || {}, P = pose(m, M), P3 = TN.cam(X, Y, T, m), lw = Math.max(1.3, T * 0.06), bt = M.bt || t, mo = mortarP(FX), parts = [], o = MT(), alt = P.alt;
     parts.push({ at: [mo.x, mo.y, 0], draw: () => drawMortar(c, FX, M, P3, T, lw, mo, bt) });
-    const sa = clamp(1 - Math.max(0, alt) / 4, 0, 1); if (sa > 0.02) { const g0 = P3(P.B.x, P.B.y, 0), k = 1 / (1 + Math.max(0, alt) * 0.15); K.shade(c, g0[0] + T * 0.2, g0[1] + T * 0.4, T * 3.4 * k, T * 2.0 * k, 0.55 * sa, '#141626'); }
+    const sa = clamp(1 - Math.max(0, alt) / 4, 0, 1); if (sa > 0.02) { const g0 = P3(P.B.x, P.B.y, 0), k = 1 / (1 + Math.max(0, alt) * 0.15); K.shade(c, g0[0] + T * 0.1, g0[1] + T * 0.2, T * 1.8 * k, T * 1.05 * k, 0.55 * sa, '#141626'); }
     if (alt <= 26) { const Pp = pestle(m, M, P), pm = lerp3(Pp.grip, Pp.head, 0.55);
       parts.push({ at: [P.B.x, P.B.y, 1.5], draw: () => { if (o) o.draw2D(c, FX, m, X, Y, T, t); } });
       parts.push({ at: M.pAtM && M.ps > 0.3 ? [mo.x, mo.y + 0.05, 0.2] : [pm[0], pm[1] + 0.4, pm[2]], draw: () => drawPestle(c, P3, T, lw, Pp, M) });
@@ -474,10 +513,10 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', ti
     sorted(parts).forEach(p => p.draw());
     if (alt > 26) return;
     // (v476 HB) stunned, a glowing crescent seal exactly on the fight's weak point (the 2D golem has no carved brow to put it on)
-    { const w = FX.S && FX.S.weak && FX.S.weak.crescent; if (w && !w.dead && m.stunT > 0) { const x = X + (w.x - m.x) * T, y = Y + (w.y - m.y) * T, r = T * 0.62, k = 0.85 + 0.15 * Math.sin(bt * 5);
+    { const w = FX.S && FX.S.weak && FX.S.weak.crescent; if (w && !w.dead && m.stunT > 0) { const x = X + (w.x - m.x) * T, y = Y + (w.y - m.y) * T, r = T * 0.4, k = 0.85 + 0.15 * Math.sin(bt * 5);
       c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(x, y, 0, x, y, r * 2.2); g.addColorStop(0, rgba(CRES, 0.5 * k)); g.addColorStop(1, rgba(CRES, 0)); c.fillStyle = g; c.fillRect(x - r * 2.2, y - r * 2.2, r * 4.4, r * 4.4); c.restore();
       c.save(); c.translate(x, y); c.scale(r, r); crescentPath(c, 1, -0.6); c.fillStyle = rgba('#FFF4C8', 0.95); c.fill(); c.lineWidth = 0.12; c.strokeStyle = rgba(CRES, 0.9); c.stroke(); c.restore(); } }
-    if ((M.dizzy || 0) > 0.4 && m.stunT > 0) { const q = P3(...add3(P.H0, [0, 0, HEAD.c + 0.9])); for (let i = 0; i < 4; i++) { const a = bt * 3.2 + i * TAU / 4, x = q[0] + Math.cos(a) * T * 1.4, y = q[1] + Math.sin(a) * T * 0.35; if (i % 2) TN.twinkle(c, x, y, T * 0.24, '#FFFFFF', 0.95); else { c.fillStyle = CRES; c.strokeStyle = INK; c.lineWidth = Math.max(1, lw * 0.6); c.beginPath(); c.arc(x, y, T * 0.18, 0.5, 0.5 + TAU); c.arc(x + T * 0.08, y - T * 0.05, T * 0.14, 0.5 + TAU, 0.5, true); c.fill('evenodd'); } } } }
+    if ((M.dizzy || 0) > 0.4 && m.stunT > 0) { const q = P3(...add3(P.H0, [0, 0, (HEAD.c + 0.9) * ZK])); for (let i = 0; i < 4; i++) { const a = bt * 3.2 + i * TAU / 4, x = q[0] + Math.cos(a) * T * 0.8, y = q[1] + Math.sin(a) * T * 0.22; if (i % 2) TN.twinkle(c, x, y, T * 0.24, '#FFFFFF', 0.95); else { c.fillStyle = CRES; c.strokeStyle = INK; c.lineWidth = Math.max(1, lw * 0.6); c.beginPath(); c.arc(x, y, T * 0.18, 0.5, 0.5 + TAU); c.arc(x + T * 0.08, y - T * 0.05, T * 0.14, 0.5 + TAU, 0.5, true); c.fill('evenodd'); } } } }
   /* (v476 HB) the rabbit's 2D painting removed: the titan is drawn by MOONTITAN_GL (20zka) or, without WebGL, by drawTitan2D; the
      pestle's and the boulders' 2D pictures keep these two helpers */
   function hull(P) { const pts = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], hi = [];
@@ -505,7 +544,7 @@ RiftFiend.define({ id: 'tsukimochi', hpK: 1.25, dmgK: 1.25, name: 'Regolith', ti
     const side = g => { g.moveTo(X - R, Yt); g.quadraticCurveTo(X - R * 0.84, (Yt + Yb) / 2, X - Rb, Yb); g.arc(X, Yb, Rb, Math.PI, 0, true); g.quadraticCurveTo(X + R * 0.84, (Yt + Yb) / 2, X + R, Yt); g.arc(X, Yt, R, 0, Math.PI, true); g.closePath(); };
     TN.shape(c, side, { col: mix(MORT, '#FFFFFF', hitK * 0.3), shade: MORT_SH, shade2: MORT_SH2, hi: MORT_HI, line: INK, lw: lw * 1.15, r: R * 1.1, d1: 0.08, d2: 0.14, force: true, glowCol: el > 0.5 ? ELIX : null, glowA: (el - 0.5) * 0.4, inner: g => {
       // the carved bands, front halves
-      for (const z of [0.3, MH - 0.42]) { const y = Yb - z * T, rr = lerp(Rb, R, z / MH) * 0.99; g.strokeStyle = 'rgba(40,44,64,.55)'; g.lineWidth = Math.max(1.2, T * 0.07); g.beginPath(); g.arc(X, y, rr, 0.05 * Math.PI, 0.95 * Math.PI); g.stroke(); g.strokeStyle = 'rgba(240,242,250,.5)'; g.lineWidth = Math.max(0.8, T * 0.035); g.beginPath(); g.arc(X, y + T * 0.07, rr, 0.08 * Math.PI, 0.92 * Math.PI); g.stroke(); }
+      for (const z of [0.3 * ZM, MH - 0.42 * ZM]) { const y = Yb - z * T, rr = lerp(Rb, R, z / MH) * 0.99; g.strokeStyle = 'rgba(40,44,64,.55)'; g.lineWidth = Math.max(1.2, T * 0.07); g.beginPath(); g.arc(X, y, rr, 0.05 * Math.PI, 0.95 * Math.PI); g.stroke(); g.strokeStyle = 'rgba(240,242,250,.5)'; g.lineWidth = Math.max(0.8, T * 0.035); g.beginPath(); g.arc(X, y + T * 0.07, rr, 0.08 * Math.PI, 0.92 * Math.PI); g.stroke(); }
       // little pits in the stone
       const Rr = mulberry32(606); for (let i = 0; i < 7; i++) { const a = 0.15 * Math.PI + Rr() * 0.7 * Math.PI, z = 0.45 + Rr() * 0.5, x = X + Math.cos(a) * R * 0.9, y = Yb - z * T + Math.sin(a) * Rb * 0.95 - T * 0.2, s = T * (0.06 + Rr() * 0.07); g.fillStyle = 'rgba(60,64,88,.45)'; g.beginPath(); g.ellipse(x, y, s, s * 0.7, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(240,242,250,.5)'; g.lineWidth = Math.max(0.6, s * 0.3); g.beginPath(); g.ellipse(x, y, s * 0.8, s * 0.55, 0, -0.1 * Math.PI, 0.6 * Math.PI); g.stroke(); }
       // the cracks of a broken brew, glowing with the elixir seeping in them

@@ -78,7 +78,7 @@ const MOONTITAN_GL = (() => {
   const RIG = () => { try { return typeof FIEND_DEFS !== 'undefined' && FIEND_DEFS.tsukimochi ? FIEND_DEFS.tsukimochi.RIG : null; } catch (e) { return null; } };
   const LIB = () => { try { const t = ELEM_IMPL.earth.ult.titan; return t && t.lib && t.lib.KP ? t.lib : null; } catch (e) { return null; } };
   const TG = () => (typeof TITAN_GPU !== 'undefined' && TITAN_GPU.copyOf ? TITAN_GPU : null);
-  const TIER = 3, SC = 0.29;   // the skill's Celestial golem; metres a model unit (the skill draws ~0.1 a tile a unit: ~2.8 times; about 7 m tall: imposing, its hit areas the fight's own)
+  const TIER = 3, SC = 0.145;   // (v621 FB: half the old 0.29, the user's ask: about 3.6 m tall now)   // the skill's Celestial golem; metres a model unit (the skill draws ~0.1 a tile a unit: ~2.8 times; about 7 m tall: imposing, its hit areas the fight's own)
   const M_MS = 1070, M_BAND = 1071, M_ELX = 1072, M_BLD = 1073, M_CRS = 1074;
   const GOLD = '#F2B73A', MOONL = '#E2EEFF', CRES = '#FFE39A', ELIX = '#8FF5DC', SEALC = '#CFE0FF', WHITE = '#FFFFFF';
   let DT = null;   // the copy's bones and stones
@@ -97,9 +97,10 @@ const MOONTITAN_GL = (() => {
     out.pestle = pestleMesh(); out.mortar = mortarMesh(); out.elix = elixMesh(); out.bould = boulderMesh();
     return out; });
   const gpu = () => !!RIG() && !!LIB() && !!TG() && G.on() && !!A.fg();
+  const PKs = () => { const R0 = RIG(); return R0 ? R0.PL / 3.9 : 1; }, MKs = () => { const R0 = RIG(); return R0 ? R0.MH / 1.45 : 1; }, ZK = SC / 0.29;   // (v621 FB: the pestle's, the mortar's and the body's scale against their designs)
   /* the pestle (local: x along it from the grip toward the drum 0..PL, the drum across y): a hewn octagonal shaft with a pommel, a drum
      of moonstone with two bands of light, a crescent cut in each end */
-  function pestleMesh() { const R0 = RIG(), PL = R0 ? R0.PL : 3.9, BR = R0 ? R0.BR : 0.6, BL = R0 ? R0.BL : 2.0, B = GLM.builder(1);
+  function pestleMesh() { const PL = 3.9, BR = 0.6, BL = 2.0, B = GLM.builder(1);   // (v621 FB: its design size; drawn at the fight's (PKs))
     B.tube([-1.05, 0, 0], [PL - 0.2, 0, 0], 0.27, 0.22, M_MS + 0.2, { seg: 8, rings: 6, cap0: 'flat', cap1: 'flat', edge: 0.5 });
     B.at([-1.05, 0, 0]); B.ell([0, 0, 0], [0.22, 0.36, 0.36], M_MS, { seg: 10, rings: 6 }); B.pop();
     for (const x of [0.15, 0.9]) { B.at([x, 0, 0]); B.tube([-0.08, 0, 0], [0.08, 0, 0], 0.3, 0.3, M_BAND, { seg: 8, cap0: 'flat', cap1: 'flat' }); B.pop(); }
@@ -111,7 +112,7 @@ const MOONTITAN_GL = (() => {
       if (sd < 0) B.pop(); B.pop(); }
     B.pop(); return B.done(); }
   // the mortar (local: z up from the floor): a squat drum, its rim and bowl, two carved bands of light
-  function mortarMesh() { const R0 = RIG(), MR = R0 ? R0.MR : 1.4, MRB = R0 ? R0.MRB : 1.2, MH = R0 ? R0.MH : 1.45, B = GLM.builder(1);
+  function mortarMesh() { const MR = 1.4, MRB = 1.2, MH = 1.45, B = GLM.builder(1);   // (v621 FB: its design size; drawn at the fight's (MKs))
     B.push([1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]); B.push([0, 0, 1], [0, 1, 0], [-1, 0, 0], [0, 0, 0]);   // (lathe about z: x the height)
     const lp = (z, f) => [z, MRB + (MR - MRB) * (z / MH) * f];
     B.lathe([[0.0, 0.0], [0.0, MRB * 0.98], [0.06, MRB * 1.03], lp(0.26, 1).concat([M_MS]), [0.27, lp(0.27, 1)[1] + 0.03, M_BAND], [0.36, lp(0.36, 1)[1] + 0.03, M_BAND], lp(0.37, 1), lp(MH - 0.48, 1), [MH - 0.47, lp(MH - 0.47, 1)[1] + 0.03, M_BAND], [MH - 0.38, lp(MH - 0.38, 1)[1] + 0.03, M_BAND], lp(MH - 0.37, 1), [MH - 0.08, MR * 1.02], [MH, MR * 0.98], [MH + 0.02, MR * 0.86], [MH - 0.04, MR * 0.78], [MH - 0.3, MR * 0.7], [MH - 0.62, MR * 0.45], [MH - 0.72, 0.0]], M_MS, { seg: 28 });
@@ -176,10 +177,28 @@ const MOONTITAN_GL = (() => {
     const dz = (M.dizzy || 0) * (stun ? 1 : 0); if (dz > 0.02) { Q.hY += 0.38 * Math.sin(bt * 2.2) * dz; Q.roll += 0.07 * Math.sin(bt * 2.2 + 1.2) * dz; Q.hP += 0.12 * dz; Q.tw += 0.08 * Math.sin(bt * 1.7) * dz; }
     // the lunge of a pestle slam: a stride
     const Sl = M.sl; if (Sl && Sl.lunge > 0 && (Sl.state === 'slam' || Sl.state === 'stuck' || Sl.state === 'pull')) { const k = Sl.state === 'pull' ? 1 - cl((Sl.age - Sl.t3) / 0.36) : Sl.state === 'slam' ? cl((Sl.age - Sl.t1) / 0.17) : 1, g = Math.min(1, Sl.lunge / 2) * k; Q.lLsw += 0.55 * g; Q.lLkn += 0.35 * g; Q.lRsw -= 0.35 * g; Q.lRkn += 0.2 * g; Q.hipP += 0.12 * g; }
+    /* (v621 FB) the walk (the skill's walk cycle, made heavy: the body drops onto each footfall and rises between, leaning into its
+       stride), the idle's slow weight shift from foot to foot, a turn's footwork (one foot lifts and swings round while the hips tilt off
+       it; the weight landing on each footfall), the upper body twisted ahead of the feet toward its heading (hips, chest, then the head
+       leading), leaning into the turn; the pestle's wind-up: rocked back on its loaded rear leg, coiled, then released in the strike */
+    const hdB = M.hd == null ? Math.PI / 2 : M.hd, fyaw = M.fy == null ? hdB : M.fy, twk = angN(hdB - fyaw), wv = M.hdW || 0, wk = cl(M.wk || 0);
+    if (wk > 0.004) { const ph = (((M.wph || 0) % 1) + 1) % 1, W = L.walkPose(ph, 1), ff = Math.pow(0.5 + 0.5 * Math.cos(TAU * 2 * (ph - 0.27)), 3);
+      for (const k in W) if (k[0] === 'l' && (k[1] === 'L' || k[1] === 'R')) Q[k] += (W[k] - L.BASE[k]) * wk;
+      for (const k of ['ry', 'hipR', 'roll', 'tw', 'hipY']) Q[k] += W[k] * wk * (k === 'ry' ? 0.5 : 1);
+      Q.rz += wk * (0.35 - 0.9 * ff); Q.lean += wk * (0.1 + 0.05 * ff); Q.hP += wk * 0.1 * ff; Q.hipP += wk * 0.05; }
+    { const id = 1 - wk, sw = Math.sin(bt * 0.55); Q.hipR += id * 0.035 * sw; Q.roll -= id * 0.03 * sw; Q.lLkn += id * 0.06 * Math.max(0, -sw); Q.lRkn += id * 0.06 * Math.max(0, sw); }
+    const Sp = M.stp; if (Sp) { const u = cl(Sp.t / Math.max(0.05, Sp.dur)), lift = Math.sin(Math.PI * u), q = Sp.side, sd = q > 0 ? 'L' : 'R';
+      Q['l' + sd + 'kn'] += 0.95 * lift; Q['l' + sd + 'sw'] += 0.28 * lift; Q['l' + sd + 'ab'] += 0.12 * lift; Q['l' + sd + 'fp'] -= 0.15 * lift;
+      Q['l' + (q > 0 ? 'R' : 'L') + 'kn'] += 0.18 * lift; Q.hipR += q * 0.07 * lift; Q.roll -= q * 0.05 * lift; Q.lean += 0.05 * lift; }
+    { const fl = M.fall || 0; Q.rz -= 0.7 * fl * fl; Q.lean += 0.05 * fl; Q.hP += 0.06 * fl; }
+    Q.hipY += twk * 0.45; Q.tw += twk * 0.35; Q.hY += twk * 0.2 + Math.max(-0.25, Math.min(0.25, wv * 0.12)); Q.roll -= Math.max(-0.12, Math.min(0.12, wv * 0.05)); Q.lean += Math.min(0.08, Math.abs(wv) * 0.03);
+    if (Sl && Sl.state === 'shown') { const k = sstep(0, 1, cl((M.pr || 0) * 1.1)); Q.lean -= 0.24 * k; Q.hipP -= 0.08 * k; Q.lLkn += 0.22 * k; Q.lRkn += 0.4 * k; Q.lRsw -= 0.18 * k; Q.tw += 0.2 * k * (R0.PSIDE || 1); Q.rz -= 0.4 * k; }
+    if (Sl && Sl.state === 'slam') { const u = cl((Sl.age - Sl.t1) / (0.17 + (Sl.lunge || 0) * 0.03)); Q.tw -= 0.25 * u * (R0.PSIDE || 1); Q.rz -= 0.8 * u * u; }
     // its height: the fight's; nothing sinks below the floor but the fists
     /* (the golem leans: its chest and head well forward of its feet; its base set back BACK metres so its body stands over the fight's
        body and its brow near the fight's head: the hit areas stay the fight's own) */
-    const yaw = M.hd == null ? Math.PI / 2 : M.hd, BACK = 1.25 * SC / 0.235, Bs = [P.B.x - Math.cos(yaw) * BACK, P.B.y - Math.sin(yaw) * BACK, alt < 0.01 ? Math.min(0, M.alt || 0) * 0.6 : alt];
+    const yaw = fyaw, BACK = 1.25 * SC / 0.235, Bs = [P.B.x - Math.cos(hdB) * BACK, P.B.y - Math.sin(hdB) * BACK,   // (v621 FB: the model's root (its feet) turned to the feet's heading, set back along the body's)
+      alt < 0.01 ? Math.min(0, M.alt || 0) * 0.6 : alt];
     // the hands: on the pestle (IK) unless stunned or curled up (then the pestle stands planted beside it), else the pose's own arms
     const free = Math.max(es, cu, sk * (stun ? 1 : 0)), held = 1 - cl(free * 1.25), Pp = R0.pestle(m, M, P);
     const B0 = L.rig(Q, D), ch = B0.chest;
@@ -189,7 +208,7 @@ const MOONTITAN_GL = (() => {
       for (const s of ['L', 'R']) for (const k of AK) { const a = Q['a' + s + k], b = Q2['a' + s + k]; Q['a' + s + k] = k === 'sw' || k === 'ab' || k === 'tw' ? a + angN(b - a) * held : a + (b - a) * held; } }
     // stuck: the fists driven into the regolith before it
     if (es > 0.01) { const Q2 = Object.assign({}, Q), cf = Math.cos(yaw), sf = Math.sin(yaw), at = (u, v, z) => [Bs[0] + cf * u - sf * v, Bs[1] + sf * u + cf * v, z];
-      armIK(Q2, D, ch, 1, 'L', toModel(at(2.9, 1.5, -0.45), Bs, yaw), 0.15, Q.aLsw); armIK(Q2, D, ch, -1, 'R', toModel(at(2.9, -1.5, -0.45), Bs, yaw), 0.15, Q.aRsw);
+      armIK(Q2, D, ch, 1, 'L', toModel(at(2.9 * ZK, 1.5 * ZK, -0.45 * ZK), Bs, yaw), 0.15, Q.aLsw); armIK(Q2, D, ch, -1, 'R', toModel(at(2.9 * ZK, -1.5 * ZK, -0.45 * ZK), Bs, yaw), 0.15, Q.aRsw);
       for (const s of ['L', 'R']) for (const k of AK) { const a = Q['a' + s + k], b = Q2['a' + s + k]; Q['a' + s + k] = k === 'sw' || k === 'ab' || k === 'tw' ? a + angN(b - a) * es : a + (b - a) * es; } }
     const B = L.rig(Q, D);
     /* stunned (stuck, reeling, exposed): the crescent on its brow laid exactly over the fight's weak point (where the pet strikes:
@@ -216,7 +235,7 @@ const MOONTITAN_GL = (() => {
   }
   // the pestle's transform: held (the fight's) or planted upright in the floor at its side, between
   function pestleXf(T, M) { const R0 = RIG(), Pp = T.Pp, w = 1 - T.held; let o = Pp.grip, d = Pp.d, ax = Pp.ax;
-    if (w > 0.01) { const cf = Math.cos(T.yaw), sf = Math.sin(T.yaw), side = R0.PSIDE || 1, gx = T.Bs[0] + cf * 0.9 - sf * side * 2.7, gy = T.Bs[1] + sf * 0.9 + cf * side * 2.7, dd = vnrm([0.12 * cf, 0.12 * sf, -1]), og = [gx - dd[0] * R0.PL, gy - dd[1] * R0.PL, R0.BR - dd[2] * R0.PL];   // (planted drum down, resting on the floor, its shaft up)
+    if (w > 0.01) { const cf = Math.cos(T.yaw), sf = Math.sin(T.yaw), side = R0.PSIDE || 1, gx = T.Bs[0] + (cf * 0.9 - sf * side * 2.7) * ZK, gy = T.Bs[1] + (sf * 0.9 + cf * side * 2.7) * ZK, dd = vnrm([0.12 * cf, 0.12 * sf, -1]), og = [gx - dd[0] * R0.PL, gy - dd[1] * R0.PL, R0.BR - dd[2] * R0.PL];   // (planted drum down, resting on the floor, its shaft up)
       const ag = vnrm(vcross(dd, [-sf, cf, 0])); o = K.vlerp ? K.vlerp(o, og, w) : vadd(vmul(o, 1 - w), vmul(og, w)); d = vnrm(vadd(vmul(d, 1 - w), vmul(dd, w))); ax = vnrm(vadd(vmul(ax, 1 - w), vmul(vlen(ag) > 0.5 ? ag : ax, w))); }
     const z = vnrm(vcross(d, ax)), y = vnrm(vcross(z, d)); return { R: M3(d, y, z), o }; }
 
@@ -233,11 +252,11 @@ const MOONTITAN_GL = (() => {
     oc(vadd(T.B.chest.t, GK.mv(T.B.chest.R, [1.5, 0, 4.5])), 6.2); oc(T.B.hips.t, 4.6); oc(vadd(T.B.head.t, GK.mv(T.B.head.R, [1.5, 0, 0.35])), 2.6);
     for (const s of ['L', 'R']) { const h = T.B['hand' + s]; oc(vadd(h.t, GK.mv(h.R, [0, 0, -3.8])), 2.0); }
     // the pestle
-    { const X = pestleXf(T, M); list.push({ mesh: ME.pestle, R: X.R, o: [X.o[0] - ox, X.o[1] - oy, X.o[2]], glow: 0.35 + 0.65 * (T.glow.fist || 0) + (M.mtPestHit || 0), glow2: fl2 * 0.2, wear: 0.3 }); }
+    { const X = pestleXf(T, M); const pk = PKs(); list.push({ mesh: ME.pestle, R: X.R, o: [X.o[0] - ox, X.o[1] - oy, X.o[2]], sc: [pk, pk, pk], glow: 0.35 + 0.65 * (T.glow.fist || 0) + (M.mtPestHit || 0), glow2: fl2 * 0.2, wear: 0.3 }); }
     return list; }
-  function mortarItems(FX, M, ox, oy, list) { const R0 = RIG(), mo = R0.mortarP(FX), sw = M.swell || 0, hitK = M.mortHit || 0, k = 1 + sw * 0.06 + hitK * 0.03, el = M.elix || 0, ME = G.MESH, I = K.I3();
-    list.push({ mesh: ME.mortar, R: I, o: [mo.x - ox, mo.y - oy, 0], sc: [k, k, 1 + sw * 0.04], glow: 0.45 + 0.6 * el + hitK * 0.8, spill: cl(M.crack || 0), glow2: hitK * 0.5, wear: 0.62 });
-    const lv = 0.25 + el * 0.75, er = R0.MR * 0.78 * k * (0.82 + el * 0.16), ez = R0.MH * (1 + sw * 0.04) - 0.62 + 0.5 * lv, dome = 0.04 + sw * 0.75;
+  function mortarItems(FX, M, ox, oy, list) { const R0 = RIG(), mo = R0.mortarP(FX), sw = M.swell || 0, hitK = M.mortHit || 0, k = 1 + sw * 0.06 + hitK * 0.03, el = M.elix || 0, ME = G.MESH, I = K.I3(), mk = MKs();
+    list.push({ mesh: ME.mortar, R: I, o: [mo.x - ox, mo.y - oy, 0], sc: [k * mk, k * mk, (1 + sw * 0.04) * mk], glow: 0.45 + 0.6 * el + hitK * 0.8, spill: cl(M.crack || 0), glow2: hitK * 0.5, wear: 0.62 });
+    const lv = 0.25 + el * 0.75, er = R0.MR * 0.78 * k * (0.82 + el * 0.16), ez = R0.MH * (1 + sw * 0.04) + (-0.62 + 0.5 * lv) * mk, dome = 0.04 + sw * 0.75;
     list.push({ mesh: ME.elix, R: I, o: [mo.x - ox, mo.y - oy, ez], sc: [er, er, dome], glow: 0.9 + el * 1.1 + sw * 0.7, spill: sw, wear: 0.5, outline: false });
     return mo; }
 
@@ -247,10 +266,10 @@ const MOONTITAN_GL = (() => {
     try { const t0 = nowMs(); TP = titanPose(FX, m, M); M.mtLast = TP; list = items(FX, m, M, TP, { flash: m.flash > 0 }); INFO.poseMs = +(INFO.poseMs * 0.9 + (nowMs() - t0) * 0.1).toFixed(2); } catch (e) { G.fail(); if (typeof console !== 'undefined') console.warn('MoonTitan: pose', e); return false; }
     const alt = TP.Bs[2], TN = RiftFiend.TN, ox = m.x, oy = m.y;
     // the mortar: with the titan when they are near, else a pass of its own
-    const R0 = RIG(), mo = R0.mortarP(FX), near = Math.hypot(TP.Bs[0] - mo.x, TP.Bs[1] - mo.y) < 5.5 && alt < 3;
+    const R0 = RIG(), mo = R0.mortarP(FX), near = Math.hypot(TP.Bs[0] - mo.x, TP.Bs[1] - mo.y) < 5.5 && alt < 3;   // (one pass for both, as before)
     let ok = false;
     try {
-      if (TN && TN.groundShadow) { const g = [X + (TP.Bs[0] - ox) * T, Y0 + (TP.Bs[1] - oy) * T], sa = cl(1 - alt / 4); if (sa > 0.02) TN.groundShadow(c, g[0] + T * 0.3, g[1] + T * 0.4, T * 3.6, T * 2.0, alt, 0.5 * sa); TN.groundShadow(c, X + (mo.x - ox) * T + T * 0.2, Y0 + (mo.y - oy) * T + T * 0.3, T * 1.7, T * 1.0, 0, 0.45); }
+      if (TN && TN.groundShadow) { const g = [X + (TP.Bs[0] - ox) * T, Y0 + (TP.Bs[1] - oy) * T], sa = cl(1 - alt / 4); if (sa > 0.02) TN.groundShadow(c, g[0] + T * 0.15, g[1] + T * 0.2, T * 1.9, T * 1.1, alt, 0.5 * sa); TN.groundShadow(c, X + (mo.x - ox) * T + T * 0.12, Y0 + (mo.y - oy) * T + T * 0.18, T * 1.05, T * 0.62, 0, 0.45); }
       if (!near) { const L2 = []; mortarItems(FX, M, ox, oy, L2); MN.draw(c, X, Y0, T, L2, { light: 'crater', t: M.bt || t, clip: -0.02 }, G, null); } else mortarItems(FX, M, ox, oy, list);
       if (alt <= 26) ok = MN.draw(c, X, Y0, T, list, { light: 'crater', t: M.bt || t, flash: m.flash > 0 ? 1 : 0, occ: OCCL, clip: -0.03, outlineBias: 0.002 }, G, INFO); else ok = true;
     } catch (e) { G.fail(); if (typeof console !== 'undefined') console.warn('MoonTitan: draw', e); }
@@ -269,17 +288,17 @@ const MOONTITAN_GL = (() => {
       if (TGo && SG.length) TGo.bloom(Q, { seams: SG, unit: SC * T }, lowFx() ? 0.6 : 0.85, bt, TP.glow.chest > 0.5 ? 1 : 0);
       // the crescent's light
       { const b = TP.B.head, p = scr(vadd(b.t, GK.mv(b.R, D.cresAt))), k = TP.cres.k, fw = GK.mv(GK.mm(Rh, b.R), [0.78, 0, 0.62]), vis = sstep(-0.35, 0.25, fw[1] * PD[1] + fw[2] * PD[2]);
-        if (k * vis > 0.03) { Q.glow(p[0], p[1], T * (0.9 + 0.6 * k), CRES, Math.min(0.9, 0.3 * k) * vis); Q.glow(p[0], p[1], T * 0.5, '#FFF8E0', Math.min(0.85, 0.32 * k) * vis);
-          if (TP.stun && k > 0.9) { const pu = 0.5 + 0.5 * Math.sin(bt * 6); Q.ring(p[0], p[1], T * (0.75 + 0.2 * pu), CRES, 0.45 + 0.3 * pu, T * 0.12); } } }   // (bared: a pulsing ring of its light, the weak point read at a glance)
+        if (k * vis > 0.03) { Q.glow(p[0], p[1], T * (0.9 + 0.6 * k) * 0.6, CRES, Math.min(0.9, 0.3 * k) * vis); Q.glow(p[0], p[1], T * 0.32, '#FFF8E0', Math.min(0.85, 0.32 * k) * vis);
+          if (TP.stun && k > 0.9) { const pu = 0.5 + 0.5 * Math.sin(bt * 6); Q.ring(p[0], p[1], T * (0.75 + 0.2 * pu) * 0.6, CRES, 0.45 + 0.3 * pu, T * 0.08); } } }   // (bared: a pulsing ring of its light, the weak point read at a glance)
       // the eyes
-      { const hd = TP.B.head, HO = TGo ? TGo.HO : [1.5, 0, 0.35], EX = TGo ? TGo.EYEX : 0.85; for (const e of DT.eyesP || []) { const p = scr(vadd(hd.t, GK.mv(hd.R, [e[0] + HO[0] + EX + 0.2, e[1] + HO[1], e[2] + HO[2]]))); Q.glow(p[0], p[1], T * 0.32, '#B4F2A6', 0.4 * TP.eye); } }
+      { const hd = TP.B.head, HO = TGo ? TGo.HO : [1.5, 0, 0.35], EX = TGo ? TGo.EYEX : 0.85; for (const e of DT.eyesP || []) { const p = scr(vadd(hd.t, GK.mv(hd.R, [e[0] + HO[0] + EX + 0.2, e[1] + HO[1], e[2] + HO[2]]))); Q.glow(p[0], p[1], T * 0.2, '#B4F2A6', 0.4 * TP.eye); } }
       // the elixir's glow over the mortar, swelling as it brews
-      { const mo = RIG().mortarP(FX), el = M.elix || 0, sw = M.swell || 0, mx = X + (mo.x - ox) * T, my = Y0 + (mo.y - oy - RIG().MH) * T; Q.glow(mx, my, T * (1.3 + sw * 0.8), ELIX, 0.12 + el * 0.32 + sw * 0.18); if ((M.crack || 0) > 0.05) Q.glow(mx, my + T * 0.6, T * 1.6, ELIX, 0.3 * M.crack); }
+      { const mo = RIG().mortarP(FX), el = M.elix || 0, sw = M.swell || 0, mx = X + (mo.x - ox) * T, my = Y0 + (mo.y - oy - RIG().MH) * T; Q.glow(mx, my, T * (0.8 + sw * 0.5), ELIX, 0.12 + el * 0.32 + sw * 0.18); if ((M.crack || 0) > 0.05) Q.glow(mx, my + T * 0.37, T * 1.0, ELIX, 0.3 * M.crack); }
       // the brood: a moonstone sheen crawling over the curled titan
-      if (TP.seal > 0.02) { const q = scr(vadd(TP.B.chest.t, GK.mv(TP.B.chest.R, [1.5, 0, 4.0]))); Q.glow(q[0], q[1], T * 4.2, SEALC, TP.seal * (0.12 + 0.05 * Math.sin(bt * 3)));
-        for (let i = 0; i < 6; i++) { const a = bt * 0.7 + i * 2.1, r = (0.4 + 0.5 * ((i * 0.37) % 1)) * T * 2.6; Q.star(q[0] + Math.cos(a) * r, q[1] + Math.sin(a * 1.3) * r * 0.7, T * (0.18 + 0.1 * Math.sin(bt * 5 + i)), TP.seal * (0.5 + 0.5 * Math.sin(bt * 7 + i)), WHITE); } }
+      if (TP.seal > 0.02) { const q = scr(vadd(TP.B.chest.t, GK.mv(TP.B.chest.R, [1.5, 0, 4.0]))); Q.glow(q[0], q[1], T * 2.3, SEALC, TP.seal * (0.12 + 0.05 * Math.sin(bt * 3)));
+        for (let i = 0; i < 6; i++) { const a = bt * 0.7 + i * 2.1, r = (0.4 + 0.5 * ((i * 0.37) % 1)) * T * 1.4; Q.star(q[0] + Math.cos(a) * r, q[1] + Math.sin(a * 1.3) * r * 0.7, T * (0.12 + 0.07 * Math.sin(bt * 5 + i)), TP.seal * (0.5 + 0.5 * Math.sin(bt * 7 + i)), WHITE); } }
       // dizzy: little moons and stars circling over its head
-      if (TP.dz > 0.4 && m.stunT > 0) { const q = scr(vadd(TP.B.head.t, GK.mv(TP.B.head.R, [1.5, 0, 3.6]))); for (let i = 0; i < 4; i++) { const a = bt * 3.2 + i * TAU / 4, x = q[0] + Math.cos(a) * T * 1.5, y = q[1] + Math.sin(a) * T * 0.38; Q.glow(x, y, T * 0.34, i % 2 ? WHITE : CRES, 0.55); Q.star(x, y, T * 0.22, 0.95, i % 2 ? WHITE : '#FFF4C8'); } }
+      if (TP.dz > 0.4 && m.stunT > 0) { const q = scr(vadd(TP.B.head.t, GK.mv(TP.B.head.R, [1.5, 0, 3.6]))); for (let i = 0; i < 4; i++) { const a = bt * 3.2 + i * TAU / 4, x = q[0] + Math.cos(a) * T * 0.85, y = q[1] + Math.sin(a) * T * 0.22; Q.glow(x, y, T * 0.22, i % 2 ? WHITE : CRES, 0.55); Q.star(x, y, T * 0.15, 0.95, i % 2 ? WHITE : '#FFF4C8'); } }
     } finally { F.flush(c); } }
 
   /* ---------- the fall: stone by stone (the skill's crumble), the rubble settling ---------- */
@@ -290,14 +309,14 @@ const MOONTITAN_GL = (() => {
         const pz = lerp(wc[2], rest, e) + bnc - 3.2 * sstep(1.8, 3.4, cr), px = wc[0] + ((Pt.cdx || 0) * 0.45 + out[0] * 2.2) * ex, py = wc[1] + ((Pt.cdy || 0) * 0.45 + out[1] * 2.2) * ex;
         const Rc = GK.axisR(Pt.cax || [1, 0, 0], (Pt.cang || 0.5) * 1.7 * ex), Rw2 = GK.mm(Rc, Rw), off = GK.mv(Rw2, q.c);
         list.push({ mesh: ME['b' + i], R: M3([Rw2[0], Rw2[3], Rw2[6]], [Rw2[1], Rw2[4], Rw2[7]], [Rw2[2], Rw2[5], Rw2[8]]), o: [TP.Bs[0] - ox + (px - off[0]) * sw, TP.Bs[1] - oy + (py - off[1]) * sw, (pz - off[2]) * sw], sc: [sw, sw, sw], first: q.first, cnt: q.cnt, glow: 0.4 * (1 - u), glow2: q.eye ? Math.max(0, 1 - cr * 1.5) : 0, fx: sstep(2.4, 3.6, cr) * 0.6, wear: 1 }); } }
-    { const X2 = pestleXf(Object.assign({}, TP, { held: 0 }), FX.mem || {}); list.push({ mesh: ME.pestle, R: X2.R, o: [X2.o[0] - ox, X2.o[1] - oy, X2.o[2] - 1.4 * sstep(0.3, 1.2, cr)], glow: 0.2, wear: 0.3 }); }
+    { const X2 = pestleXf(Object.assign({}, TP, { held: 0 }), FX.mem || {}), pk = PKs(); list.push({ mesh: ME.pestle, R: X2.R, o: [X2.o[0] - ox, X2.o[1] - oy, X2.o[2] - 1.4 * pk * sstep(0.3, 1.2, cr)], sc: [pk, pk, pk], glow: 0.2, wear: 0.3 }); }
     const al = 1 - sstep(4.2, 5.4, cr); try { MN.draw(c, X, Y0, T, list, { light: 'crater', t: (FX.mem && FX.mem.bt) || t, clip: -0.02, alpha: al }, G, INFO); } catch (e) { G.fail(); return false; }
-    const F = A.fg(); if (F && cr < 1.2) { const Q = F.begin(c, null); try { const q = [X + (TP.Bs[0] - ox) * T, Y0 + (TP.Bs[1] - oy - 3.2) * T]; Q.glow(q[0], q[1], T * 3.6, GOLD, 0.35 * (1 - cr / 1.2)); } finally { F.flush(c); } }
+    const F = A.fg(); if (F && cr < 1.2) { const Q = F.begin(c, null); try { const q = [X + (TP.Bs[0] - ox) * T, Y0 + (TP.Bs[1] - oy - 1.6) * T]; Q.glow(q[0], q[1], T * 2.0, GOLD, 0.35 * (1 - cr / 1.2)); } finally { F.flush(c); } }
     return true; }
   function ending(FX, m) { if (!gpu()) return null; const M = FX.mem; let TP = M.mtLast; try { TP = TP || titanPose(FX, m, M); } catch (e) { return null; }
     const R0 = RIG(); FX.noParts && FX.noParts(); for (const k of ['crescent', 'mortar', 'pestle']) if (FX.S.weak[k]) FX.weak(k, 0, 0, 0, 0, false); FX.S.tele.forEach(s => { s.dmg = 0; s.fn = null; s.done = true; });
     const p = { kind: 'titanHusk', x: m.x, y: m.y + 0.05, TP: { yaw: TP.yaw, B: TP.B, Bs: TP.Bs.slice(), Pp: TP.Pp, held: 0 }, t0: null };   // (t0: its first frame drawn)
-    FX.S.props.push(p); M.mtHusk = p; impact(FX, m.x, m.y, 3.2, 26, 1); void R0;
+    FX.S.props.push(p); M.mtHusk = p; impact(FX, m.x, m.y, 1.8, 20, 1); void R0;
     return { title: 'THE MOON TITAN FALLS', sub: 'Its stones come apart and settle into the crater', col: CRES, delay: 4.8, bannerAt: 1.7, fanfareAt: 1.7, slow: 0.55 }; }
   function drawPropLive(c, FX, p, X, Y0, T, t) { if (p.kind !== 'titanHusk') return false; if (p.t0 == null) p.t0 = t; const ok = drawHusk(c, FX, p, X, Y0, T, t); return ok; }
 
