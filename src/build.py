@@ -143,6 +143,12 @@ def build_web(dist):
         os.makedirs(os.path.join(dist, 'anklets'), exist_ok=True)
         for n in os.listdir(ksrc):
             shutil.copy(os.path.join(ksrc, n), os.path.join(dist, 'anklets', n))
+    # (v615) the Anima artworks used as their menu pictures (anima/<key>.webp: 02g AnimaPortrait.artURL)
+    msrc = os.path.join(os.path.dirname(HERE), 'assets', 'anima')
+    if os.path.isdir(msrc):
+        os.makedirs(os.path.join(dist, 'anima'), exist_ok=True)
+        for n in os.listdir(msrc):
+            shutil.copy(os.path.join(msrc, n), os.path.join(dist, 'anima', n))
     open(os.path.join(dist, '.nojekyll'), 'w').close()
 
 if __name__ == '__main__':
