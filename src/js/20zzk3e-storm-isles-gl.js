@@ -616,7 +616,14 @@ var STORM_ISLES_GL = (() => {
     const C = rgbS, H = (k, s) => hh(k, 0, s);
     const lit = (o, k) => { o[0] *= k; o[1] *= k; o[2] *= k; };
     const mixO = (o, c, u) => { o[0] += (c[0] - o[0]) * u; o[1] += (c[1] - o[1]) * u; o[2] += (c[2] - o[2]) * u; };
-    const edgeShade = (o, me, d) => { if (me) return; const dk = lerp(0.45, 1, ss(0, 0.09, d)); lit(o, dk); if (d > 0.08 && d < 0.15) { o[0] += 14; o[1] += 14; o[2] += 18; } };
+    // (the rim's rounded lip: lit where it faces the light, the upper left, shaded where it faces away (EL, set by band's painter: -1 to 1), a
+    //  little darker at its very edge; the old soft darkening when no light is given)
+    let EL = null; const edgeShade = (o, me, d) => { if (me) return; if (EL === null) { const dk = lerp(0.45, 1, ss(0, 0.09, d)); lit(o, dk); const k = ss(0.072, 0.086, d) - ss(0.142, 0.156, d); if (k > 0) { o[0] += 16 * k; o[1] += 16 * k; o[2] += 20 * k; } return; }
+      const u = 1 - ss(0.01, 0.075, d), k = EL > 0 ? 1 + 0.42 * EL * u : 1 + 0.5 * EL * u, e = 1 - 0.28 * (1 - ss(0, 0.018, d)); lit(o, k * e); if (EL > 0) { const w = 14 * EL * u; o[0] += w; o[1] += w; o[2] += w * 1.2; } };
+    // (pol: value noise turned 30 degrees off the grid, so a threshold of it leaves no square specks; and a pebble a cell, its disc lit from the upper left)
+    const vr = (x, y, s) => vn2(x * 0.866 - y * 0.5, x * 0.5 + y * 0.866, s), PB = [0, 0];
+    const pebble = (x, y, f, s, p) => { const X = x * f, Y = y * f, cx = Math.floor(X), cy = Math.floor(Y); if (hh(cx, cy, s) > p) return 0; const r = 0.14 + 0.22 * hh(cx, cy, s + 1), px = cx + 0.5 + (hh(cx, cy, s + 2) - 0.5) * (0.9 - 2 * r), py = cy + 0.5 + (hh(cx, cy, s + 3) - 0.5) * (0.9 - 2 * r), dx = (X - px) / r, dy = (Y - py) / (r * 0.82), dd = dx * dx + dy * dy;
+      if (dd < 1) { PB[0] = -0.62 * dx - 0.78 * dy; PB[1] = hh(cx, cy, s + 4); return 1; } const sx = dx - 0.42, sy = dy - 0.5, sd = sx * sx + sy * sy; if (sd < 1.15) { PB[0] = 1 - sd / 1.15; return 2; } return 0; };
     /* ---- the keels (botAt0 for the five rock lands; the Castle keeps the stepped tiers) ---- */
     function keel(ks, x, Q) { const kx = (x - Q.kc) / Q.hw, e = Math.min(x - Q.xa, Q.xb - x), tp = Math.max(Q.topAt(x), Q.topS(x)), tn = Q.tpN(tp, x), Dk = Q.Dk, i = Q.i, sd = Q.sd0, wd = Q.wd, k2 = Math.max(0, 1 - kx * kx);
       if (ks === 'chunk') { const prof = Math.pow(k2, 0.6), base = Q.kref(tn) + 0.25 + Dk * Q.kfac(tn) * prof * (0.72 + 0.5 * vn1(x * 0.6, sd + 5));   // (a broken boulder of basalt: flat faces meeting at angles)
@@ -637,15 +644,16 @@ var STORM_ISLES_GL = (() => {
       return null; }
     /* ---- the rims, per pixel (the lip pass of gardenBake: its shape kept, its colour the land's; d: how far in from the outer edge) ---- */
     const lip = {
-      ashm(x, y, me, q, o) { const d = me ? -q : q, t = vn2(x * 5.3, y * 5.3, 313), sp = vn2(x * 13, y * 13, 317);
-        o[0] = lerp(128, 204, t); o[1] = lerp(132, 208, t); o[2] = lerp(144, 220, t); if (sp > 0.74) { o[0] -= 36; o[1] -= 35; o[2] -= 30; } else if (sp < 0.2) { o[0] += 10; o[1] += 10; o[2] += 10; }
+      ashm(x, y, me, q, o) { const d = me ? -q : q, t = 0.62 * vr(x * 3.3, y * 3.3, 313) + 0.38 * vr(x * 8.1, y * 8.1, 314), sp = vr(x * 15, y * 15, 317), m = vr(x * 1.2, y * 1.2, 315);
+        o[0] = lerp(138, 210, t); o[1] = lerp(142, 214, t); o[2] = lerp(156, 226, t) + 10 * (1 - m); { const k = ss(0.62, 0.8, sp) * 22 - ss(0.3, 0.12, sp) * 10; o[0] -= k; o[1] -= k; o[2] -= k * 0.85; }   // (fine dust: darker and lighter grains)
+        { const pk = pebble(x, y, 5, 721, 0.2); if (pk === 1) { const dk = PB[1] < 0.55, k = 0.78 + 0.34 * PB[0]; o[0] = (dk ? 92 : 178) * k; o[1] = (dk ? 96 : 182) * k; o[2] = (dk ? 106 : 192) * k; } else if (pk === 2) lit(o, 1 - 0.3 * PB[0]); }   // (pebbles of basalt and of pale regolith, each with its shadow)
         const cx = Math.floor(x * 1.7), cy = Math.floor(y * 1.7), hq = hh(cx, cy, 727); if (hq < 0.55) { const px = (cx + 0.3 + 0.4 * hh(cx, cy, 728)) / 1.7, py = (cy + 0.3 + 0.4 * hh(cx, cy, 729)) / 1.7, rr = 0.06 + 0.12 * hh(cx, cy, 730) * hh(cx, cy, 731), dx = x - px, dy = (y - py) * 1.3, dd = Math.sqrt(dx * dx + dy * dy) / rr;   // (a crater: its bowl shaded from the upper left, earthshine in its shadow, a raised lit rim)
           if (dd < 1.35) { const sh = (dx * 0.6 + dy * 0.8) / (rr * Math.max(0.2, dd)) * Math.min(1, dd); if (dd < 1) { const k = 0.55 + 0.4 * sh + 0.1 * dd; lit(o, k); if (sh < 0) { o[2] += 26 * -sh; o[1] += 8 * -sh; } } else { const u = (dd - 1) / 0.35, k = lerp(1.2 - 0.32 * sh, 1, u); lit(o, k); } } }
         edgeShade(o, me, d); },
-      geod(x, y, me, q, o) { const d = me ? -q : q, t = vn2(x * 5.3, y * 5.3, 313), sp = vn2(x * 13, y * 13, 317);
-        o[0] = lerp(46, 112, t); o[1] = lerp(42, 102, t); o[2] = lerp(84, 172, t); if (sp > 0.76) { o[0] -= 18; o[1] -= 18; o[2] -= 22; }
+      geod(x, y, me, q, o) { const d = me ? -q : q, t = 0.65 * vr(x * 4.1, y * 4.1, 313) + 0.35 * vr(x * 9.3, y * 9.3, 314);
+        o[0] = lerp(46, 112, t); o[1] = lerp(42, 102, t); o[2] = lerp(84, 172, t); { const k = ss(0.66, 0.84, vr(x * 14, y * 14, 318)) * 20; o[0] -= k; o[1] -= k; o[2] -= k * 1.2; }
         const v = Math.abs(vn2(x * 2.9 + 7.1, y * 2.9 + 1.3, 741) - 0.5); if (v < 0.04) { const k = 1 - v / 0.04; mixO(o, [200, 218, 252], 0.85 * k * k); } else if (v < 0.09) { const k = (0.09 - v) / 0.05; o[2] += 22 * k; o[1] += 10 * k; }   // (moonstone veins, a blue haze round them)
-        if (hh(Math.floor(x * 16), Math.floor(y * 16), 743) > 0.991) { o[0] = 236; o[1] = 228; o[2] = 255; }
+        if (pebble(x, y, 6, 743, 0.05) === 1) { const k = 0.5 + 0.5 * PB[0]; mixO(o, [236, 228, 255], 0.55 + 0.45 * k); }   // (a glint of moonstone: a round bead, not a square speck)
         edgeShade(o, me, d); },
       clst(x, y, me, q, o) { const d = me ? -q : q, ry = y / 0.74, row = Math.floor(ry), off = hh(row, 3, 751) * 1.3, wq = 0.85 + 0.5 * hh(row, 4, 751), rx = (x + off) / wq, col = Math.floor(rx), fu = rx - col, fv = ry - row;   // (courses of calcite flagstones, ochre in the joints)
         const gd = Math.min(Math.min(fu, 1 - fu) * wq, Math.min(fv, 1 - fv) * 0.74) + (vn2(x * 9, y * 9, 759) - 0.5) * 0.014, tn = hh(col, row, 753), n6 = vn2(x * 6, y * 6, 757);
@@ -654,14 +662,14 @@ var STORM_ISLES_GL = (() => {
         if (gd < 0.022) { const k = 1 - gd / 0.022; mixO(o, [122, 102, 70], 0.9 * k); } else if (gd < 0.05) { const k = (gd - 0.022) / 0.028; if (fv < 0.5) lit(o, 1.04 - 0.04 * k); else lit(o, 0.9 + 0.1 * k); }   // (the joint, each slab's lit top edge and shaded foot)
         if (tn > 0.86) mixO(o, [176, 150, 104], 0.22);   // (an ochre-stained slab)
         edgeShade(o, me, d); },
-      calc(x, y, me, q, o) { const d = me ? -q : q, t = vn2(x * 5.3, y * 5.3, 313), sp = vn2(x * 13, y * 13, 317);
-        o[0] = lerp(50, 92, t); o[1] = lerp(52, 96, t); o[2] = lerp(80, 134, t); if (sp > 0.78) { o[0] -= 12; o[1] -= 12; o[2] -= 16; }
+      calc(x, y, me, q, o) { const d = me ? -q : q, t = 0.65 * vr(x * 4.1, y * 4.1, 313) + 0.35 * vr(x * 9.3, y * 9.3, 314);
+        o[0] = lerp(50, 92, t); o[1] = lerp(52, 96, t); o[2] = lerp(80, 134, t); { const k = ss(0.68, 0.86, vr(x * 14, y * 14, 318)) * 14; o[0] -= k; o[1] -= k; o[2] -= k * 1.3; }
         const cr = me ? 0 : fb2(x * 2.3, y * 2.3, 761) + 0.44 * (1 - ss(0.02, 0.24, d)); if (cr > 0.72) { const k = ss(0.72, 0.78, cr), wx = x * 7.5, wy = y * 7.5, ix = Math.floor(wx), iy = Math.floor(wy); let d1 = 9, d2 = 9, cx = 0, cy = 0; for (let jy = -1; jy <= 1; jy++) for (let jx = -1; jx <= 1; jx++) { const qx = ix + jx, qy = iy + jy, dx = qx + hh(qx, qy, 762) - wx, dy = qy + hh(qx, qy, 764) - wy, dd = dx * dx + dy * dy; if (dd < d1) { d2 = d1; d1 = dd; cx = qx; cy = qy; } else if (dd < d2) d2 = dd; } const g3 = hh(cx, cy, 765), fx = Math.sqrt(d2) - Math.sqrt(d1), fy = 1;   // (a crust of sugary calcite crystals: each little facet lit, half lit or in lavender shade)
           const tn = g3 < 0.42 ? 240 : g3 < 0.78 ? 224 : 204, ed2 = fx * 0.5; mixO(o, [tn, tn - 4, tn - 22 + (g3 > 0.78 ? 40 : 0)], 0.94 * k); if (ed2 < 0.05) lit(o, 0.86 + 2.8 * ed2); if (g3 > 0.985) { o[0] = 255; o[1] = 252; o[2] = 244; } }
-        if (hh(Math.floor(x * 16), Math.floor(y * 16), 767) > 0.994) { o[0] = 236; o[1] = 232; o[2] = 255; }
+        if (pebble(x, y, 6, 767, 0.04) === 1) { const k = 0.5 + 0.5 * PB[0]; mixO(o, [236, 232, 255], 0.5 + 0.5 * k); }
         edgeShade(o, me, d); },
-      sanc(x, y, me, q, o) { const d = me ? -q : q, t = vn2(x * 5.3, y * 5.3, 313), sp = vn2(x * 13, y * 13, 317);
-        o[0] = lerp(24, 66, t); o[1] = lerp(24, 62, t); o[2] = lerp(28, 70, t); if (sp > 0.75) { o[0] += 16; o[1] += 16; o[2] += 20; }   // (glassy black, a sheen on its facets)
+      sanc(x, y, me, q, o) { const d = me ? -q : q, t = 0.65 * vr(x * 4.1, y * 4.1, 313) + 0.35 * vr(x * 9.3, y * 9.3, 314);
+        o[0] = lerp(24, 66, t); o[1] = lerp(24, 62, t); o[2] = lerp(28, 70, t); { const k = ss(0.64, 0.84, vr(x * 12, y * 12, 318)) * 18; o[0] += k; o[1] += k; o[2] += k * 1.2; }   // (glassy black, a sheen on its facets)
         const v = Math.abs(vn2(x * 2.6 + 3.3, y * 2.6 + 9.1, 771) - 0.5), w = 0.028 + 0.012 * vn2(x * 0.9, y * 0.9, 773); if (v < w) { const k = 1 - v / w; mixO(o, k > 0.6 ? [236, 156, 140] : [191, 103, 93], 0.95 * Math.min(1, k * 1.4)); } else if (v < w * 3) { const k = (w * 3 - v) / (w * 2); o[0] += 34 * k * k; o[1] += 9 * k * k; o[2] += 6 * k * k; }   // (a glowing seam, its warm halo)
         edgeShade(o, me, d); } };
     /* ---- small kit ---- */
@@ -684,8 +692,8 @@ var STORM_ISLES_GL = (() => {
     /* ======================= the faces (inside the keel's outline) ======================= */
     function face(L, K) { const { g, U, WX, WY, i, sd0, PG, lf, wd, xa, xb, bx0, bx1, yb, ymax, topAt, topS, botAt } = K, k = kit(K), S = sd0 + 800, A = wd * (ymax - yb + 1);
       const rnd = (q, s) => hh(q, i, S + s), at = (q, s) => { const x = xa + 0.1 + rnd(q, s) * Math.max(0.1, xb - xa - 0.2), tp = topAt(x), b = botAt(x); return [x, tp, b]; };
-      const vesicles = (n, y0, col) => { for (let q = 0; q < n; q++) { const [x, tp, b] = at(q, 11); if (b - tp < 0.5) continue; const y = tp + y0 + rnd(q, 12) * (b - tp - y0 - 0.12), r = 0.02 + 0.05 * rnd(q, 13) * rnd(q, 14); g.fillStyle = 'rgba(2,2,6,.55)'; g.beginPath(); g.ellipse(WX(x), WY(y), U(r * 1.2), U(r), 0, 0, TAU); g.fill(); g.strokeStyle = C(col, 0.28); g.lineWidth = Math.max(1, U(0.012)); g.beginPath(); g.ellipse(WX(x), WY(y), U(r * 1.2), U(r), 0, 0.2, 2.2); g.stroke(); } };
-      const sideLight = (c0, a0, c1, a1) => { g.fillStyle = k.lin(bx0, 0, bx1 + 1, 0, [[0, C(c0, a0)], [0.4, C(c0, 0)], [0.7, C(c1, 0)], [1, C(c1, a1)]]); g.fillRect(WX(bx0 - 1), WY(K.by0), U(wd + 2), U(ymax - K.by0 + 1)); };
+      const vesicles = (n, y0, col) => { for (let q = 0; q < n; q++) { const [x, tp, b] = at(q, 11); if (b - tp < 0.5) continue; const y = tp + y0 + rnd(q, 12) * (b - tp - y0 - 0.12), r = 0.02 + 0.05 * rnd(q, 13) * rnd(q, 14); g.fillStyle = 'rgba(2,2,6,.55)'; g.beginPath(); g.ellipse(WX(x), WY(y), U(r * 1.2), U(r), 0, 0, TAU); g.fill(); if (U(r) < 2.2) continue; g.strokeStyle = C(col, 0.28); g.lineWidth = Math.max(1, U(0.012)); g.beginPath(); g.ellipse(WX(x), WY(y), U(r * 1.2), U(r), 0, 0.2, 2.2); g.stroke(); } };
+      const sideLight = (c0, a0, c1, a1) => { g.fillStyle = k.lin(bx0, 0, bx1 + 1, 0, [[0, C(c0, a0)], [0.4, C(c0, 0)], [0.7, C(c1, 0)], [1, C(c1, a1)]]); const y0 = K.kT != null ? K.kT : K.by0; g.fillRect(WX(bx0 - 1), WY(y0), U(wd + 2), U(ymax - y0 + 1)); };
       const footFade = (c, a, h) => { g.fillStyle = k.lin(0, ymax - h, 0, ymax + 0.2, [[0, C(c, 0)], [1, C(c, a)]]); g.fillRect(WX(bx0 - 1), WY(ymax - h), U(wd + 2), U(h + 0.3)); };
       const band = (o0, h, cA, cB, aA, wav, s) => { g.beginPath(); for (let x = xa - 0.2; x <= xb + 0.2001; x += 0.125) { const y = topS(x) + o0 + (vn1(x * 1.1, S + s) - 0.5) * wav; if (x === xa - 0.2) g.moveTo(WX(x), WY(y)); else g.lineTo(WX(x), WY(y)); } for (let x = xb + 0.2; x >= xa - 0.2001; x -= 0.125) { const y = topS(x) + o0 + h * (0.75 + 0.5 * vn1(x * 2.3, S + s + 1)) + (vn1(x * 1.1, S + s) - 0.5) * wav; g.lineTo(WX(x), WY(y)); } g.closePath(); g.fillStyle = C(cA, aA); g.fill(); g.strokeStyle = C(cB, aA * 0.9); g.lineWidth = Math.max(1, U(0.03)); g.stroke(); };
       const rimLight = (c, a, w) => { g.lineJoin = 'round'; g.strokeStyle = C(c, a); g.lineWidth = Math.max(1, U(w)); g.beginPath(); K.bots.forEach(([x, b], q) => q ? g.lineTo(WX(x), WY(b)) : g.moveTo(WX(x), WY(b))); g.stroke(); };
@@ -908,7 +916,7 @@ var STORM_ISLES_GL = (() => {
       g.strokeStyle = 'rgba(224,138,126,.7)'; g.lineWidth = Math.max(1, U(0.018)); g.beginPath(); g.moveTo(WX(x - w * 0.2), WY(y0 + 0.25)); g.lineTo(WX(x + w * 0.1), WY(y0 + 0.25 + h * 0.2)); g.lineTo(WX(x - w * 0.15), WY(y0 + 0.25 + h * 0.4)); g.stroke(); k.glow(x, y0 + 0.25 + h * 0.25, w * 2, [191, 103, 93], 0.14); }
     /* ======================= the rims' things (over the lip, at every edge over the void) ======================= */
     function rim(L, K) { const { g, U, WX, WY, i, sd0, PG, lf } = K, k = kit(K), S = sd0 + 1100, ed = K.ed, NX = [1, -1, 0, 0], NY = [0, 0, 1, -1];
-      const each = (p, fn) => { for (const [x, y, d] of ed) { const q = (x * 31 + y * 17) * 4 + d; if (hh(q, 1, S) > p) continue; const nx = NX[d], ny = NY[d], al = (hh(q, 2, S) - 0.5) * 0.8; fn(x + 0.5 + nx * 0.5 - ny * al, y + 0.5 + ny * 0.5 + nx * al, nx, ny, q, d); } };
+      const BX = K.box, each = (p, fn) => { for (const [x, y, d] of ed) { if (BX && (x < BX[0] || x > BX[2] || y < BX[1] || y > BX[3])) continue; const q = (x * 31 + y * 17) * 4 + d; if (hh(q, 1, S) > p) continue; const nx = NX[d], ny = NY[d], al = (hh(q, 2, S) - 0.5) * 0.8; fn(x + 0.5 + nx * 0.5 - ny * al, y + 0.5 + ny * 0.5 + nx * al, nx, ny, q, d); } };
       if (L === 'ashm') {   // (pebbles and boulders of basalt and regolith at the edges, a moonstone glinting among them)
         each(lf ? 0.35 : 0.6, (x, y, nx, ny, q) => { const n = 1 + Math.floor(hh(q, 3, S) * 3); for (let m = 0; m < n; m++) { const o = -0.12 + 0.3 * hh(q * 5 + m, 4, S), r = 0.05 + 0.12 * hh(q * 5 + m, 5, S) * (m ? 0.65 : 1), cx = x + nx * o + (hh(q * 5 + m, 6, S) - 0.5) * 0.5 * Math.abs(ny), cy = y + ny * o + (hh(q * 5 + m, 6, S) - 0.5) * 0.5 * Math.abs(nx);
           g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(WX(cx + r * 0.4), WY(cy + r * 0.5), U(r * 1.1), U(r * 0.6), 0, 0, TAU); g.fill(); const P = []; for (let p = 0; p < 6; p++) { const t = p / 6 * TAU, rr = r * (0.7 + 0.5 * hh(q * 31 + m * 7 + p, 7, S)); P.push([cx + Math.cos(t) * rr, cy + Math.sin(t) * rr * 0.8]); } k.P(P); g.fillStyle = k.lin(cx - r, cy - r, cx + r, cy + r, m % 2 ? [[0, '#C8CCD6'], [1, '#62666F']] : [[0, '#70747F'], [1, '#22242C']]); g.fill(); g.strokeStyle = 'rgba(8,8,12,.5)'; g.lineWidth = Math.max(1, U(0.012)); g.stroke(); }
@@ -944,6 +952,66 @@ var STORM_ISLES_GL = (() => {
             k.P([[bx - sa * w, by + ca * w], [ex, ey], [bx + sa * w, by - ca * w]]); g.fillStyle = k.lin(bx, by, ex, ey, [[0, '#18181C'], [1, '#3A3640']]); g.fill(); g.strokeStyle = 'rgba(224,138,126,.55)'; g.lineWidth = Math.max(1, U(0.012)); g.beginPath(); g.moveTo(WX(bx + sa * w), WY(by - ca * w)); g.lineTo(WX(ex), WY(ey)); g.stroke(); }
           if (hh(q, 8, S) < 0.25) { k.glow(x, y, 0.22, [191, 103, 93], 0.3); } }); }
     }
+    /* ======================= the rims, sharp (pol) =======================
+       The five rock lands' rim (the lip: its band over the void's edge and in over the floor) is painted from one field laid every
+       eighth of a tile (how far in from the rim's silhouette: the own floor's distance from the void, widened by smooth noise, its
+       corners rounded by the floor's smoothed field, wide lobes and chips along it), so its outline is a clean curve, not the tiles'
+       grid or pixel noise; its lip lit where it faces the light (EL), a dark line under its edge, its inside melting into the floor.
+       Painted into the island's own picture (its pebbles, crystals and stones drawn over it by LKA.rim). window.__LKHI = 1 (off by
+       default: about 15 MB more and a second of node bake time a stage) paints it instead at 56 px a tile into one atlas of runs of
+       tiles along the rims, laid over the picture run by run (d.RC). */
+    function band(L, K, Q) { const { gx0, gy0, gx1, gy1, PX, PG } = K, tw = gx1 - gx0, th = gy1 - gy0, oc = Q.oc, LKF = lip[L], LO = [0, 0, 0], RIM = PG.rim, LW = PG.lw || 1, BS = BAND[L] || BAND.ashm;
+      // (the tiles a rim may reach: within RR of an edge of the floor on the void)
+      const RR = 1 + (BS.rr || 0), TT = new Uint8Array(tw * th);
+      for (let y = gy0; y < gy1; y++) for (let x = gx0; x < gx1; x++) { if (oc(x, y) !== 1 || !(oc(x + 1, y) === 2 || oc(x - 1, y) === 2 || oc(x, y + 1) === 2 || oc(x, y - 1) === 2 || oc(x + 1, y + 1) === 2 || oc(x - 1, y - 1) === 2 || oc(x + 1, y - 1) === 2 || oc(x - 1, y + 1) === 2)) continue;
+        for (let yy = Math.max(gy0, y - RR); yy <= Math.min(gy1 - 1, y + RR); yy++) for (let xx = Math.max(gx0, x - RR); xx <= Math.min(gx1 - 1, x + RR); xx++) TT[(yy - gy0) * tw + xx - gx0] = 1; }
+      // (the field, every eighth of a tile: > 0 inside the rim, about its distance in from the edge)
+      const E = 8, NW = tw * E + 1, NH = th * E + 1, FV = new Float32Array(NW * NH).fill(-1), FS = 4, FW = tw * FS + 1, FHn = th * FS + 1, FG = new Float32Array(FW * FHn).fill(-1), KR2 = 1.6 * 1.6;
+      // (the floor's smoothed field, a quarter tile apart, made where it is asked for: its level rounds the rim's corners)
+      const fgS = (j, k) => { const o = j * FW + k; let f = FG[o]; if (f >= 0) return f; const x = gx0 + k / FS, y = gy0 + j / FS, fx = Math.floor(x), fy = Math.floor(y); let s2 = 0, w2 = 0;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const cx = fx + dx + 0.5 - x, cy = fy + dy + 0.5 - y, d2 = (cx * cx + cy * cy) / KR2; if (d2 >= 1) continue; const q = (1 - d2) * (1 - d2); if (oc(fx + dx, fy + dy) === 1) s2 += q; w2 += q; } return (FG[o] = w2 ? s2 / w2 : 0); };
+      const fgAt = (x, y) => { const fx = (x - gx0) * FS, fy = (y - gy0) * FS, k = Math.min(FW - 2, Math.max(0, Math.floor(fx))), j = Math.min(FHn - 2, Math.max(0, Math.floor(fy))), u = fx - k, v = fy - j; return (fgS(j, k) * (1 - u) + fgS(j, k + 1) * u) * (1 - v) + (fgS(j + 1, k) * (1 - u) + fgS(j + 1, k + 1) * u) * v; };
+      const near = (x, y, want) => { const fx = Math.floor(x), fy = Math.floor(y); let m = 4; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const tx = fx + dx, ty = fy + dy; if (oc(tx, ty) !== want) continue; const ex = x < tx ? tx - x : x > tx + 1 ? x - tx - 1 : 0, ey = y < ty ? ty - y : y > ty + 1 ? y - ty - 1 : 0, d = ex * ex + ey * ey; if (d < m) m = d; } return Math.sqrt(m); };
+      const TM = new Float32Array(tw * th).fill(-9);   // (each tile's highest field)
+      for (let ty = gy0; ty < gy1; ty++) for (let tx = gx0; tx < gx1; tx++) { const ti = (ty - gy0) * tw + tx - gx0; if (!TT[ti]) continue;
+        for (let j = 0; j <= E; j++) for (let k = 0; k <= E; k++) { const o = ((ty - gy0) * E + j) * NW + (tx - gx0) * E + k; let f = FV[o];
+          if (f === -1) { const x = tx + k / E, y = ty + j / E, t = oc(Math.min(gx1 - 1, Math.floor(x)), Math.min(gy1 - 1, Math.floor(y)));
+            if (t === 2) { const n1 = ss(0.25, 0.75, fb2(x * 0.55, y * 0.55, 301)), n2 = vr(x * 2.4, y * 2.4, 302), w = (BS.w0 + BS.w1 * vn2(x * 2.3, y * 2.3, 303)) * LW, tO = BS.t0 - BS.t1 * n1 - 0.07 * (n2 - 0.5); f = Math.max(w - near(x, y, 1), (fgAt(x, y) - tO) * 1.6); }   // (wide lobes two tiles across, chips in them)
+            else if (t === 1) { const sd = near(x, y, 2), w = (BS.i0 + BS.i1 * ss(0.25, 0.75, fb2(x * 1.2 + 40, y * 1.2, 311)) + 0.05 * vr(x * 3.6, y * 3.6, 313)) * LW; f = Math.min(2, w - sd); }
+            else f = -2; FV[o] = f === -1 ? -1.0001 : f; }
+          if (f > TM[ti]) TM[ti] = f; } }
+      const fAt = (x, y) => { const fx = (x - gx0) * E, fy = (y - gy0) * E, k = Math.min(NW - 2, Math.max(0, Math.floor(fx))), j = Math.min(NH - 2, Math.max(0, Math.floor(fy))), u = fx - k, v = fy - j, o = j * NW + k; return (FV[o] * (1 - u) + FV[o + 1] * u) * (1 - v) + (FV[o + NW] * (1 - u) + FV[o + NW + 1] * u) * v; };
+      // (the pixels of a block: R a tile, (x0, y0) the world point of its first pixel's corner; over what the buffer holds)
+      const OL = BS.ol, SH = 0.06, IB = BS.ib;
+      const paint = (Dd, Wd, R, x0, y0, px0, py0, w, h) => { const ip = 1 / R; let n = 0;
+        for (let py = 0; py < h; py++) { const y = y0 + (py + 0.5) * ip, tyy = Math.floor(y); for (let px = 0; px < w; px++) { const x = x0 + (px + 0.5) * ip, v = fAt(x, y); if (v < -SH) continue;
+          const t = oc(Math.floor(x), tyy); let r, gg, b, a;
+          if (t === 2) { const ab = clamp(v * R + 0.5, 0, 1), ao = clamp((v + OL) * R + 0.5, 0, 1) * 0.9; if (ab <= 0.004 && ao <= 0.004) continue;
+            if (ab > 0.004) { if (v < 0.08) { const e2 = 0.06, gx = fAt(x + e2, y) - fAt(x - e2, y), gy = fAt(x, y + e2) - fAt(x, y - e2), gl = Math.hypot(gx, gy) || 1; EL = (gx * 0.6 + gy * 0.8) / gl; } else EL = 0; LKF(x, y, 0, Math.max(0, v), LO); EL = null; r = LO[0]; gg = LO[1]; b = LO[2]; } else { r = RIM[0]; gg = RIM[1]; b = RIM[2]; }
+            a = ab + ao * (1 - ab); if (a > 0) { const k2 = ao * (1 - ab) / a; r = r * (1 - k2) + RIM[0] * k2; gg = gg * (1 - k2) + RIM[1] * k2; b = b * (1 - k2) + RIM[2] * k2; } }
+          else if (t === 1) { if (!(v > 0)) continue; a = ss(0, IB, v); if (a < 0.004) continue; LKF(x, y, 1, -0.2, LO); r = LO[0]; gg = LO[1]; b = LO[2]; }
+          else continue;
+          if (a < 0.004) continue; const po = ((py0 + py) * Wd + px0 + px) * 4, a0 = Dd[po + 3] / 255, aa = a + a0 * (1 - a), ka = a0 * (1 - a);
+          Dd[po] = (r * a + Dd[po] * ka) / aa; Dd[po + 1] = (gg * a + Dd[po + 1] * ka) / aa; Dd[po + 2] = (b * a + Dd[po + 2] * ka) / aa; Dd[po + 3] = aa * 255; n++; } } return n; };
+      const keep = (ti) => TM[ti] > -OL - 0.01;   // (a tile any of the rim reaches)
+      if (Q.D) { let n = 0; for (let ty = gy0; ty < gy1; ty++) for (let tx = gx0; tx < gx1; tx++) if (keep((ty - gy0) * tw + tx - gx0)) n += paint(Q.D, Q.W, PX, tx, ty, (tx - gx0) * PX, (ty - gy0) * PX, PX, PX); return { n }; }
+      // (the sharp picture: the rim's tiles in runs along each row, packed into one atlas, each run with a pixel's border of its own
+      //  continuation so no seam shows where two runs meet when it is enlarged)
+      const RP = Q.RP, AW = 2048, runs = [];
+      for (let ty = gy0; ty < gy1; ty++) { let s0 = -1; for (let tx = gx0; tx <= gx1; tx++) { const k2 = tx < gx1 && keep((ty - gy0) * tw + tx - gx0); if (k2 && s0 < 0) s0 = tx; if (!k2 && s0 >= 0) { let a = s0; while (a < tx) { const n2 = Math.min(tx - a, Math.floor((AW - 2) / RP)); runs.push([a, ty, n2]); a += n2; } s0 = -1; } } }
+      if (!runs.length) return { A: null, R: [], n: 0 };
+      let ax = 0, ay = 0; const RH = RP + 2; for (const r of runs) { const w2 = r[2] * RP + 2; if (ax + w2 > AW) { ax = 0; ay += RH; } r.push(ax, ay); ax += w2; }
+      const AHt = ay + RH, cv = document.createElement('canvas'); cv.width = AW; cv.height = AHt; const g2 = cv.getContext('2d'); if (!g2) return null;
+      const tp0 = Date.now(), im = g2.createImageData(AW, AHt); let n = 0; for (const [x, y, nn, px0, py0] of runs) n += paint(im.data, AW, RP, x - 1 / RP, y - 1 / RP, px0, py0, nn * RP + 2, RP + 2); g2.putImageData(im, 0, 0); const tp1 = Date.now();
+      for (const [x, y, nn, px0, py0] of runs) { g2.save(); g2.beginPath(); g2.rect(px0, py0, nn * RP + 2, RP + 2); g2.clip(); const ox2 = px0 + 1 - x * RP, oy2 = py0 + 1 - y * RP;
+        rim(L, Object.assign({}, K, { g: g2, PX: RP, U: v => v * RP, WX: x2 => ox2 + x2 * RP, WY: y2 => oy2 + y2 * RP, box: [x - 1, y - 1, x + nn, y + 1] })); g2.restore(); }
+      if (typeof STATS !== 'undefined') { STATS.rimPaint = (STATS.rimPaint || 0) + tp1 - tp0; STATS.rimVec = (STATS.rimVec || 0) + Date.now() - tp1; }
+      return { A: cv, RP, R: runs.map(r => [r[0], r[1], r[2], r[3] + 1, r[4] + 1]), n, px: AW * AHt }; }
+    // (each land's rim: its reach over the void (w0, w1: the floor's own grown edge; t0, t1: the smoothed field's level, rounding its
+    //  corners), its width in over the floor (i0, i1) and how softly it melts there (ib), its dark outline (ol); rr: a tile more of reach)
+    const BAND = { ashm: { w0: 0.04, w1: 0.08, t0: 0.47, t1: 0.3, i0: 0.12, i1: 0.32, ib: 0.09, ol: 0.035 }, geod: { w0: 0.04, w1: 0.07, t0: 0.47, t1: 0.26, i0: 0.1, i1: 0.24, ib: 0.07, ol: 0.04 },
+      clst: { w0: 0.05, w1: 0.06, t0: 0.47, t1: 0.22, i0: 0.14, i1: 0.22, ib: 0.04, ol: 0.03 }, calc: { w0: 0.04, w1: 0.08, t0: 0.47, t1: 0.28, i0: 0.12, i1: 0.3, ib: 0.08, ol: 0.035 },
+      sanc: { w0: 0.04, w1: 0.08, t0: 0.47, t1: 0.28, i0: 0.1, i1: 0.26, ib: 0.06, ol: 0.04 } };
     /* ======================= what moves (the 2D frame; anchors from the bake) ======================= */
     function anim(c, W, Hh, GD, T, ox, oy, t, lo, gl) { let n = 0;
       for (const d of GD) { const A = d.LS; if (!A) continue; for (let q = 0; q < A.length; q++) { const a = A[q], kind = a[3], px = ox + a[0] * T, py = oy + a[1] * T; if (px < -T * 3 || py < -T * 4 || px > W + T * 3 || py > Hh + T) continue;
@@ -952,7 +1020,7 @@ var STORM_ISLES_GL = (() => {
           else if (kind === 2) { const th = t * 0.9 + a[2], ct = Math.cos(a[6]), st2 = Math.sin(a[6]); for (let j = 0; j < (lo ? 1 : 2); j++) { const u = th + j * Math.PI, ex = Math.cos(u) * a[4], ey = Math.sin(u) * a[5], gx = px + (ex * ct - ey * st2) * T, gy = py + (ex * st2 + ey * ct) * T, front = Math.sin(u) > 0; c.globalAlpha = front ? 0.95 : 0.4; gl(c, gx, gy, T * 0.22, '226,238,255', front ? 0.8 : 0.3); c.fillStyle = '#FFFFFF'; c.fillRect(gx - 1, gy - 1, 2, 2); } n++; }
           else if (kind === 4) { const nE = lo ? 2 : 4; for (let j = 0; j < nE; j++) { const k = (t * 0.22 + a[2] / TAU + j / nE) % 1, ex = px + Math.sin(a[2] * 5 + j * 2.3 + k * 3) * T * 0.35, ey = py + T * 0.2 - k * T * 1.4, sz = Math.max(1, T * 0.04 * (1 - k * 0.5)); c.globalAlpha = (1 - k) * Math.min(1, k * 5) * 0.9; c.fillStyle = k < 0.35 ? '#F0B0A0' : '#BF675D'; c.fillRect(ex - sz / 2, ey - sz / 2, sz, sz); } n++; } } }
       c.globalAlpha = 1; return n; }
-    return { keel, lip, face, hang, rim, anim };
+    return { keel, lip, face, hang, rim, anim, band };
   })();
   /* v619 LK END */
   function gardenBake(S, B) { if (B.GD !== undefined) return B.GD; B.GD = null; if (typeof document === 'undefined') return null;
@@ -960,7 +1028,7 @@ var STORM_ISLES_GL = (() => {
     const inb = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH, gapT = (x, y) => !inb(x, y) || G[y * MW + x] === tg, floorOf = (x, y) => { if (!inb(x, y)) return -1; const k = y * MW + x; if (G[k] === tg || (G[k] === tb && BRT.has(k))) return -1; const i = I.of ? I.of[k] : -1; return i == null ? -1 : i; };
     const out = [], lf = lowFx(), PG = GPAL[I.land] || GPAL.garden, WTR = !!PG.water, BNK = !!PG.bunker, LVA = !!PG.lava, DS = !!PG.desert, FR = !!PG.frost, MC = !!PG.mech, FRX = FR || MC, CLD = !!PG.cloud, SHD = LVA || FRX || CLD, now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
     const LK = PG.lk || '', KS = PG.ks || '', LKL = LK && LKA.lip[LK] ? LKA.lip[LK] : null, LKO = [0, 0, 0];   /* v619 LK: Rift 8's and Rift 9's own island art (LKA, below GPAL) */
-    const BR = !!PG.mas;   /* v524 BR: Rift 4's islands (the cut-masonry lands) built as brutalist concrete: square, straight, stepped */
+    const BR = !!PG.mas, LKR = !!LKL && !BR, LKHI = LKR && !lf && typeof window !== 'undefined' && window.__LKHI === 1;   /* (pol: LKR, the five rock lands' sharp rims, LKA.band) */   /* v524 BR: Rift 4's islands (the cut-masonry lands) built as brutalist concrete: square, straight, stepped */
     const one = i => { const L = I.list[i]; let bx0 = 1e9, bx1 = -1, by0 = 1e9, by1 = -1; const own = new Set();
       for (const k of (L.tiles || [])) { const x = k % MW, y = (k / MW) | 0; if (floorOf(x, y) !== i) continue; own.add(k); bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by0 = Math.min(by0, y); by1 = Math.max(by1, y); }
       if (bx1 < 0) return; const wd = bx1 + 1 - bx0, lv = clamp(L.level | 0, 0, 2), isl = (x, y) => inb(x, y) && own.has(y * MW + x), sty = DS ? (lv === 0 ? 'low' : hh(i, 7, 977) < 0.5 ? 'tower' : 'float') : '', LOW = sty === 'low', TWR = sty === 'tower', FLT = sty === 'float';   /* v509 DS: (a desert island's style: low on the sand, a tall mesa, or a floating island) */
@@ -1143,7 +1211,7 @@ var STORM_ISLES_GL = (() => {
       const LKK = LK ? { g, PX, U, WX, WY, i, sd0, PG, lf, wd, lv, bx0, bx1, by0, by1, xa, xb, yb, ymax, gx0, gy0, gx1, gy1, Dk, BR, BRS, BRN, brY, brTier, _bt: null, get bots() { if (this._bt) return this._bt; const A = []; for (let x = xb; x >= xa - 0.0001; x -= step) A.push([x, botAt(x)]); return (this._bt = A); }, top, topAt, topS, botAt, isl, gapT, LS: [], _ed: null, get ed() { if (this._ed) return this._ed; const E = []; for (let y = gy0; y < gy1; y++) for (let x = gx0; x < gx1; x++) { if (!isl(x, y)) continue; if (gapT(x + 1, y)) E.push([x, y, 0]); if (gapT(x - 1, y)) E.push([x, y, 1]); if (gapT(x, y + 1)) E.push([x, y, 2]); if (gapT(x, y - 1)) E.push([x, y, 3]); } return (this._ed = E); } } : null;   /* v619 LK */
       if (LK) LKA.hang(LK, LKK);   /* v619 LK: what hangs under the land's islands, laid first so the keel's rock, drawn over it, covers where each is fixed */
       // the underside's outline (its top runs along the columns' edges, a hair under the lip)
-      g.beginPath(); g.moveTo(WX(xa), WY(topAt(xa) - 0.06)); for (let c = 0; c < wd; c++) { const x0c = Math.max(xa, bx0 + c), x1c = Math.min(xb, bx0 + c + 1); if (x1c <= x0c) continue; const tO = topAt(bx0 + c + 0.5), nb = [[topAt(Math.max(xa, bx0 + c - 0.5)), c - 1], [topAt(Math.min(xb, bx0 + c + 1.5)), c + 1]], tp = Math.min(tO, ...nb.filter(([v, cn]) => !KCAP || tO - v <= 1.25 || (cn >= 0 && cn < wd && NCH[cn])).map(q => q[0])) - 0.06; g.lineTo(WX(x0c), WY(tp)); g.lineTo(WX(x1c), WY(tp)); }   /* (a notch in the edge shows the rock behind it, not the void; v553 CK: a notch, not a cleft, whose own keel hangs in it) */
+      let KT = topAt(xa) - 0.06; g.beginPath(); g.moveTo(WX(xa), WY(topAt(xa) - 0.06)); for (let c = 0; c < wd; c++) { const x0c = Math.max(xa, bx0 + c), x1c = Math.min(xb, bx0 + c + 1); if (x1c <= x0c) continue; const tO = topAt(bx0 + c + 0.5), nb = [[topAt(Math.max(xa, bx0 + c - 0.5)), c - 1], [topAt(Math.min(xb, bx0 + c + 1.5)), c + 1]], tp = Math.min(tO, ...nb.filter(([v, cn]) => !KCAP || tO - v <= 1.25 || (cn >= 0 && cn < wd && NCH[cn])).map(q => q[0])) - 0.06; if (tp < KT) KT = tp; g.lineTo(WX(x0c), WY(tp)); g.lineTo(WX(x1c), WY(tp)); }   /* (a notch in the edge shows the rock behind it, not the void; v553 CK: a notch, not a cleft, whose own keel hangs in it) */
       const bots = []; let pbB = null; for (let x = xb; x >= xa - 0.0001; x -= step) { if (KCAP) { const n = Math.floor(x + step); if (n > x && n < x + step) { const ca = n - bx0, cb = n - 1 - bx0; if (ca > 0 && ca < wd && top[ca] >= 0 && top[cb] >= 0 && Math.abs(top[ca] - top[cb]) > 1.25) for (const xe of [n + 0.002, n - 0.002]) { const be = botAt(xe); bots.push([xe, be]); g.lineTo(WX(xe), WY(be)); } } }   /* v553 CK: (a sample each side of a step in the edge, so no sliver of the deeper keel runs up it) */
         const b = botAt(x); if (BR && pbB != null && Math.abs(b - pbB) > 0.02) { g.lineTo(WX(x + step * 0.5), WY(pbB)); g.lineTo(WX(x + step * 0.5), WY(b)); } bots.push([x, b]); g.lineTo(WX(x), WY(b)); pbB = b; } g.closePath();
       const PK = []; for (let c = 1; c < wd - 1; c++) { const x = bx0 + c; for (let y = by0; y < top[c] - 1; y++) if (isl(x, y) && gapT(x, y + 1)) { let y2 = y + 1; while (y2 < top[c] && gapT(x, y2)) y2++; PK.push([x, y + 1, y2]); } }   /* (the rock under an inner edge too: a cleft between two parts of the island) */
@@ -1156,15 +1224,15 @@ var STORM_ISLES_GL = (() => {
         const tpS = x => { let t = 0, n = 0; for (let d = -1; d <= 1; d += 0.5) { t += col(clamp(x + d, x0, x1 - 0.001))[1]; n++; } return t / n; }, flr = x => Math.min(col(x - 0.45)[2], col(x)[2], col(x + 0.45)[2]);
         r.x0 = x0; r.x1 = x1; r.y1 = C[0][1]; r.bot = x => { const kx = (x - kc2) / hw2, prof = Math.pow(Math.max(0, 1 - kx * kx), 0.55), tp = Math.max(col(x)[1], tpS(x)), av = flr(x) - tp, D = Math.min(clamp(0.45 * w, 1.1, 3.2) * (0.8 + 0.4 * vn1(x * 0.7, rs)), Math.max(0.45, 0.72 * av - 0.2)), e = Math.min(x - x0, x1 - x);
           return Math.min(flr(x) - 0.42, Math.max(tp + 0.16, lerp(tp + 0.22, tp + 0.25 + D * prof, ss(0, Math.max(0.7, Math.min(w * 0.35, 1.6)), e)) + toothAt(x) * (0.18 + 0.5 * prof) * Math.min(1, D / 2) + (hh(Math.floor(x * 8), i, rs + 9) - 0.5) * 0.08)); };
-        g.moveTo(WX(x0), WY(C[0][1] - 0.06)); for (const [x, y1] of C) { g.lineTo(WX(x), WY(y1 - 0.06)); g.lineTo(WX(x + 1), WY(y1 - 0.06)); }
+        g.moveTo(WX(x0), WY(C[0][1] - 0.06)); for (const [x, y1] of C) { if (y1 - 0.06 < KT) KT = y1 - 0.06; g.lineTo(WX(x), WY(y1 - 0.06)); g.lineTo(WX(x + 1), WY(y1 - 0.06)); }
         r.pts = []; for (let x = x1; x >= x0 - 0.0001; x -= step) { const b = r.bot(x); r.pts.push([x, b]); g.lineTo(WX(x), WY(b)); } g.closePath(); }
-      g.save(); g.clip();
+      g.save(); g.clip(); const yK = LK ? clamp(Math.floor(KT * 4) / 4 - 0.25, by0, ymax) : by0; if (LKK) LKK.kT = yK;   /* (pol: the clip's top: the keel's fills start there, none of them over the floors above, cut away anyway) */
       if (LOW) {   /* v509 DS: the low islands keep their bottoms as they were: the desert's own cliff (sand band, basalt or strata, sand falls) */
         const TX = typeof DUNE_PROPS !== 'undefined' && DUNE_PROPS.tex ? DUNE_PROPS.tex('cliff:' + PG.bio, 32) : null, col = (x, ty) => { if (TX) g.drawImage(TX.cv, (((x % 4) + 4) % 4) * TX.P, 0, TX.P, TX.cv.height, WX(x), WY(ty) - PX * 0.02, PX + 0.5, TX.cv.height * PX / TX.P * 1.7);   /* (drawn deeper than on the flat map, so the wild lip leaves it showing) */
           else { const gr = g.createLinearGradient(0, WY(ty), 0, WY(ty + 1.25)); gr.addColorStop(0, rgbS(PG.band, 1)); gr.addColorStop(0.18, PG.earth[1]); gr.addColorStop(1, PG.earth[3]); g.fillStyle = gr; g.fillRect(WX(x), WY(ty) - PX * 0.02, PX + 0.5, U(1.3)); } };
         for (let c = 0; c < wd; c++) col(bx0 + c, top[c] >= 0 ? top[c] : topAt(bx0 + c + 0.5)); for (const [x, y1] of PK) col(x, y1); }
       else {
-      { const gr = g.createLinearGradient(0, WY(yb - 0.6), 0, WY(ymax)); gr.addColorStop(0, PG.earth[0]); gr.addColorStop(0.18, PG.earth[1]); gr.addColorStop(0.5, PG.earth[2]); gr.addColorStop(0.8, PG.earth[3]); gr.addColorStop(1, PG.earth[4]); g.fillStyle = gr; g.fillRect(WX(bx0 - 1), WY(by0), U(wd + 2), U(ymax - by0 + 1)); }
+      { const gr = g.createLinearGradient(0, WY(yb - 0.6), 0, WY(ymax)); gr.addColorStop(0, PG.earth[0]); gr.addColorStop(0.18, PG.earth[1]); gr.addColorStop(0.5, PG.earth[2]); gr.addColorStop(0.8, PG.earth[3]); gr.addColorStop(1, PG.earth[4]); g.fillStyle = gr; g.fillRect(WX(bx0 - 1), WY(yK), U(wd + 2), U(ymax - yK + 1)); }
       if (LVA) {   /* v518 RW (the user: "I want actual rock lava texture" on the islands' sides and bottoms): the cliff's face shaded per
          pixel as rough lava rock: a craggy height field stretched down the face (blocks, ridges, pits), lit from the upper left, lit
          orange from the lava under it the deeper it goes, dark under the lip; its foot dissolves into the smoke instead of ending */
@@ -1311,7 +1379,7 @@ var STORM_ISLES_GL = (() => {
         g.globalCompositeOperation = 'source-over';
       }
       // the light: lit from the left, the right side and the deep in shadow
-      { const gr = g.createLinearGradient(WX(bx0), 0, WX(bx1 + 1), 0); gr.addColorStop(0, rgbS(PG.light, LK ? PG.lA || 0.08 : 0.08)); gr.addColorStop(0.45, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${LK ? PG.dA || 0.3 : 0.3})`); g.fillStyle = gr; g.fillRect(WX(bx0 - 1), WY(by0), U(wd + 2), U(ymax - by0 + 1)); }
+      { const gr = g.createLinearGradient(WX(bx0), 0, WX(bx1 + 1), 0); gr.addColorStop(0, rgbS(PG.light, LK ? PG.lA || 0.08 : 0.08)); gr.addColorStop(0.45, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${LK ? PG.dA || 0.3 : 0.3})`); g.fillStyle = gr; g.fillRect(WX(bx0 - 1), WY(yK), U(wd + 2), U(ymax - yK + 1)); }
       if (PG.strata) {   /* v509 DS: the mesas' red strata: wavy bands of cream, orange, rust and maroon, a dark seam between each */
         const SC = [[238, 190, 140], [218, 124, 66], [170, 74, 40], [232, 150, 88], [130, 50, 30], [206, 104, 54]];
         for (let s = 0; s < 40; s++) { const y0 = yb - 0.15 + s * 0.38, y1 = y0 + 0.38; if (y0 > ymax) break; const C = SC[(s + i) % 6], wv = x => (vn1(x * 0.9, sd0 + 200 + s) - 0.5) * 0.3 + (vn1(x * 3.1, sd0 + 220 + s) - 0.5) * 0.06;
@@ -1586,7 +1654,7 @@ var STORM_ISLES_GL = (() => {
       g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; for (let y = gy0; y < gy1; y++) for (let x = gx0; x < gx1; x++) if (!gapT(x, y)) g.fillRect(WX(x), WY(y), PX, PX); g.globalCompositeOperation = 'source-over';
       // the wild lip: a band of moss whose outer edge is world noise (it overhangs the void by up to half a tile, tufted) and whose
       // inner edge melts into the floor; a dark earth rim under its silhouette
-      const LWK = LK && !BR ? PG.lw || 1 : PG.mas ? 0.62 : BNK ? 0.3 : LVA ? 0.6 : LOW ? 0.7 : 1, W = cv.width, H = cv.height, im = g.getImageData(0, 0, W, H), D = im.data, ip = 1 / PX, L0 = PG.lip0, L1 = PG.lip1, LB = PG.lipB, HL = PG.hl;
+      const LWK = LK && !BR ? PG.lw || 1 : PG.mas ? 0.62 : BNK ? 0.3 : LVA ? 0.6 : LOW ? 0.7 : 1, W = cv.width, H = cv.height, im = LKR && LKHI ? null : g.getImageData(0, 0, W, H), D = im ? im.data : null, ip = 1 / PX, L0 = PG.lip0, L1 = PG.lip1, LB = PG.lipB, HL = PG.hl;
       // (a smooth field of the island's tiles: its contours round every corner and cut across every staircase, so the lip follows the
       //  island's shape, not its grid)
       // (the tiles round it as a grid: 1 its floor, 2 the void, 0 anything else; and a smooth field of its floor, laid at a quarter
@@ -1632,7 +1700,7 @@ var STORM_ISLES_GL = (() => {
         return [r, g2, b2]; };
       const OM = 3, OW = tw + OM * 2, OH = th + OM * 2, OCC = new Uint8Array(OW * OH); for (let y = 0; y < OH; y++) for (let x = 0; x < OW; x++) { const wx = gx0 - OM + x, wy = gy0 - OM + y; OCC[y * OW + x] = isl(wx, wy) ? 1 : gapT(wx, wy) ? 2 : 0; }
       const oc = (x, y) => OCC[(y - gy0 + OM) * OW + x - gx0 + OM], FS = 4, FW = tw * FS + 1, FH = th * FS + 1, FG = new Float32Array(FW * FH), NG = new Float32Array(FW * FH), RG = new Float32Array(FW * FH), TG2 = new Float32Array(FW * FH), KR2 = 1.6 * 1.6;
-      for (let j = 0; j < (LVA || BR ? 0 : FH); j++) for (let k = 0; k < FW; k++) { const x = gx0 + k / FS, y = gy0 + j / FS, fx = Math.floor(x), fy = Math.floor(y); let s = 0, w = 0;
+      for (let j = 0; j < (LVA || BR || LKR ? 0 : FH); j++) for (let k = 0; k < FW; k++) { const x = gx0 + k / FS, y = gy0 + j / FS, fx = Math.floor(x), fy = Math.floor(y); let s = 0, w = 0;   /* (pol: LKR's rim makes only the samples it needs, LKA.band) */
         for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const cx = fx + dx + 0.5 - x, cy = fy + dy + 0.5 - y, d2 = (cx * cx + cy * cy) / KR2; if (d2 >= 1) continue; const q = (1 - d2) * (1 - d2); if (oc(fx + dx, fy + dy) === 1) s += q; w += q; }
         const o = j * FW + k; FG[o] = w ? s / w : 0; if (FG[o] > 0.005 && FG[o] < 0.995) { NG[o] = fb2(x * 1.3, y * 1.3, 301) * 0.45 + fb2(x * 0.5 + 9.1, y * 0.5 + 4.3, 331) * 0.55; RG[o] = fb2(x * 2.1 + 40, y * 2.1, 311); TG2[o] = fb2(x * 0.9 + 11, y * 0.9 + 3, 321); } }
       let BO = 0, BU = 0, BV = 0; const bil = A => (A[BO] * (1 - BU) + A[BO + 1] * BU) * (1 - BV) + (A[BO + FW] * (1 - BU) + A[BO + FW + 1] * BU) * BV;
@@ -1723,6 +1791,7 @@ var STORM_ISLES_GL = (() => {
               if (scv > 0.01) { const sc = shardCol(S2, dS > 0), sgr = 0.86 + 0.001 * LGR[((Math.floor(y * 64 + 97) & 511) << 9) | (Math.floor(x * 64 + 31) & 511)]; sc[0] *= sgr; sc[1] *= sgr; sc[2] *= sgr; const ao2 = scv + a * (1 - scv); r = (sc[0] * scv + r * a * (1 - scv)) / ao2; gg = (sc[1] * scv + gg * a * (1 - scv)) / ao2; b = (sc[2] * scv + b * a * (1 - scv)) / ao2; a = ao2; }
               if (a < 0.02) continue;
               const a0 = D[po + 3] / 255, ao = a + a0 * (1 - a), ka = a0 * (1 - a); D[po] = (r * a + D[po] * ka) / ao; D[po + 1] = (gg * a + D[po + 1] * ka) / ao; D[po + 2] = (b * a + D[po + 2] * ka) / ao; D[po + 3] = ao * 255; } } } STATS.lipMs = (STATS.lipMs || 0) + now() - t0l; }
+      else if (LKR) { if (!LKHI) LKA.band(LK, LKK, { oc, D, W }); }   /* (pol: with lowFx the sharp rim's own painter into this picture; else after it, LKA.band) */
       else if (!BR) for (let ty = gy0; ty < gy1; ty++) for (let tx = gx0; tx < gx1; tx++) { const ot = oc(tx, ty); if (ot === 0) continue; const me = ot === 1;
         let adj = false; for (let dy = -1; dy <= 1 && !adj; dy++) for (let dx = -1; dx <= 1; dx++) if (oc(tx + dx, ty + dy) === (me ? 2 : 1)) { adj = true; break; }
         if (!adj) { if (me) continue; let mf = 0; const k0 = (tx - gx0) * FS, j0 = (ty - gy0) * FS; for (let j = j0; j <= j0 + FS && j < FH; j++) for (let k = k0; k <= k0 + FS && k < FW; k++) mf = Math.max(mf, FG[j * FW + k]); if (mf < 0.06) continue; }
@@ -1753,11 +1822,12 @@ var STORM_ISLES_GL = (() => {
             if (!BNK && !LVA && !LK && hh(Math.floor(x * 16), Math.floor(y * 16), 319) > (DS ? 0.996 : 0.985)) { r = PG.spark[0]; gg = PG.spark[1]; b = PG.spark[2]; } a *= 0.97; }
           const o = ((ty - gy0) * PX + py) * W * 4 + ((tx - gx0) * PX + px) * 4, a0 = D[o + 3] / 255, ao = a + a0 * (1 - a);
           const ka = a0 * (1 - a); D[o] = (r * a + D[o] * ka) / ao; D[o + 1] = (gg * a + D[o + 1] * ka) / ao; D[o + 2] = (b * a + D[o + 2] * ka) / ao; D[o + 3] = ao * 255;   /* (a clamped array rounds) */ } } } }
-      g.putImageData(im, 0, 0);
+      if (im) g.putImageData(im, 0, 0);
       if (BR) brCoping();
       if (PG.cub) cubEdge();   /* v539 LC */
       if (MC) scrapRim();   /* v539 MS */
-      if (LK) LKA.rim(LK, LKK);   /* v619 LK: the land's own rim */
+      let RCK = null; if (LKR && LKHI) { const t0r = now(), RB = LKA.band(LK, LKK, { oc, RP: 56 }); RCK = RB && RB.A ? RB : null; STATS.rimMs = Math.round(((STATS.rimMs || 0) + now() - t0r) * 10) / 10; STATS.rimRuns = (STATS.rimRuns || 0) + (RCK ? RCK.R.length : 0); STATS.rimPx = (STATS.rimPx || 0) + (RB ? RB.n : 0); STATS.rimKB = (STATS.rimKB || 0) + (RCK ? Math.round(RCK.px * 4 / 1024) : 0); STATS.isleKB = (STATS.isleKB || 0) + Math.round(cv.width * cv.height * 4 / 1024); }   /* (pol: the sharp rim, LKA.band) */
+      if (LK && !RCK) LKA.rim(LK, LKK);   /* v619 LK: the land's own rim */
       /* v541 IR (the user, 2026-12-15, Rift 5: "Add more ice crystals to the edge of the platforms in rift 5's dungeons. They need to look
          like ice crystals, really beautiful detailed ice crystals, draw new assets and add to the edges"): clusters of clear hexagonal ice
          crystals painted along the edges of all three lands, each one a prism of three faces lit from the upper left and a pointed tip,
@@ -1806,7 +1876,7 @@ var STORM_ISLES_GL = (() => {
       const MA = []; for (let q = 0; q < (WTR || BNK || LVA || LOW || TWR ? 0 : bots.length); q += Math.max(3, Math.round(bots.length / (lf ? 4 : 8)))) { const [x, b] = bots[q]; const y = b - 0.2, r0 = 1.1 + 0.7 * hh(q, i, sd0 + 95); let r = r0;
         for (let yy = Math.floor(y - r0); yy <= Math.floor(y + r0); yy++) for (let xx = Math.floor(x - r0); xx <= Math.floor(x + r0); xx++) if (!gapT(xx, yy)) { const ex = Math.max(xx - x, 0, x - xx - 1), ey = Math.max(yy - y, 0, y - yy - 1); r = Math.min(r, Math.hypot(ex, ey)); }
         if (r > 0.5) MA.push({ x, y, r, ph: hh(q, i, sd0 + 96) * TAU }); }
-      out.push({ i, cv: CHK ? null : cv, CH: CHK, gx0, gy0, tw, th, yb, MA, PH: PHS, FT: LVA ? bots.filter((q, k) => k % 6 === 2).map(q => [q[0], q[1], hh(q[0] * 10 | 0, i, 123) * TAU]) : null, SV: BNK ? bots.filter((q, k) => k % 6 === 3).map(q => [q[0], q[1], hh(q[0] * 10 | 0, i, 121) * TAU]) : null, ST: FLT ? bots.filter((q, k) => k % 5 === 2).map(q => [q[0], q[1], hh(q[0] * 10 | 0, i, 125) * TAU]) : null, LS: LK ? LKK.LS : null }); out.sort((p, q) => p.yb - q.yb); };
+      out.push({ i, cv: CHK ? null : cv, CH: CHK, gx0, gy0, tw, th, yb, MA, PH: PHS, FT: LVA ? bots.filter((q, k) => k % 6 === 2).map(q => [q[0], q[1], hh(q[0] * 10 | 0, i, 123) * TAU]) : null, SV: BNK ? bots.filter((q, k) => k % 6 === 3).map(q => [q[0], q[1], hh(q[0] * 10 | 0, i, 121) * TAU]) : null, ST: FLT ? bots.filter((q, k) => k % 5 === 2).map(q => [q[0], q[1], hh(q[0] * 10 | 0, i, 125) * TAU]) : null, LS: LK ? LKK.LS : null, RC: RCK }); out.sort((p, q) => p.yb - q.yb); };
     // (baked a few at a time: the islands nearest the pet first, the rest over the next frames, each frame's share kept short)
     const me = S.X && S.X.me, cen = i => { const t = I.list[i].tiles || []; let sx = 0, sy = 0; for (const k of t) { sx += k % MW; sy += (k / MW) | 0; } return t.length ? [sx / t.length, sy / t.length] : [0, 0]; },
       pend = I.list.map((L, i) => i).sort((p, q) => { if (!me) return p - q; const a = cen(p), b = cen(q); return Math.hypot(a[0] - me.x, a[1] - me.y) - Math.hypot(b[0] - me.x, b[1] - me.y); });
@@ -2741,7 +2811,8 @@ var STORM_ISLES_GL = (() => {
       for (let q = 0; q < 6; q++) { const a = q * 1.05, x = 32 + Math.cos(a) * 9 * (q % 2 ? 1 : 0.6), y = 34 + Math.sin(a) * 7, r = 14 + (q % 3) * 3, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${col},.42)`); gr.addColorStop(0.6, `rgba(${col},.16)`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); } } catch (e) { cv = null; } SMK.set(PG, cv); return cv; }
   function garden2D(c, X, S, B, T, W, Hh, ox, oy) { const G0 = gardenBake(S, B); if (!G0) return false; { const P0 = GPAL[S.I.land] || {}; if (P0.water || P0.sea) water2D(c, X, S, B, T, W, Hh, ox, oy); }   /* v506 BF: (the Undercroft's sea too) */ const GD = G0.pend.length ? G0.step(10) : G0.out; c.imageSmoothingEnabled = true;
     for (const d of GD) { if (d.CH) { for (const q of d.CH) { const x0 = Math.floor(ox + q.x * T), y0 = Math.floor(oy + q.y * T), x1 = Math.floor(ox + (q.x + q.w) * T), y1 = Math.floor(oy + (q.y + q.h) * T); if (x0 > W || y0 > Hh || x1 < 0 || y1 < 0) continue; c.drawImage(q.cv, x0, y0, x1 - x0, y1 - y0); } continue; }   /* v518 RW: (a lava island: only its rock's chunks, laid on whole pixels so no seam shows) */
-      const x0 = ox + d.gx0 * T, y0 = oy + d.gy0 * T, w = d.tw * T, h = d.th * T; if (x0 > W || y0 > Hh || x0 + w < 0 || y0 + h < 0) continue; c.drawImage(d.cv, x0, y0, w, h); }
+      const x0 = ox + d.gx0 * T, y0 = oy + d.gy0 * T, w = d.tw * T, h = d.th * T; if (x0 > W || y0 > Hh || x0 + w < 0 || y0 + h < 0) continue; c.drawImage(d.cv, x0, y0, w, h);
+      if (d.RC) { const A = d.RC.A, RP = d.RC.RP; for (const q of d.RC.R) { const y0 = Math.floor(oy + q[1] * T); if (y0 > Hh) continue; const y1 = Math.floor(oy + (q[1] + 1) * T); if (y1 < 0) continue; const x0 = Math.floor(ox + q[0] * T), x1 = Math.floor(ox + (q[0] + q[2]) * T); if (x0 > W || x1 < 0) continue; c.drawImage(A, q[3], q[4], q[2] * RP, RP, x0, y0, x1 - x0, y1 - y0); } } }   /* (pol: the sharp rim, run by run from its atlas, laid on whole pixels so no seam shows) */
     const sp = mistSprite(S.I.land), PM = GPAL[S.I.land] || {}; if (sp) { const t = X.g ? X.g.t || 0 : 0, mv = still() ? 0 : 1;
       for (const d of GD) for (const m of d.MA) { const dx = Math.sin(t * 0.21 + m.ph) * 0.35 * mv, dy = Math.sin(t * 0.13 + m.ph * 1.7) * 0.12 * mv, r = m.r * (0.9 + 0.1 * Math.sin(t * 0.3 + m.ph)) * T, px = ox + (m.x + dx) * T, py = oy + (m.y + dy) * T; if (!onScr(X, px, py, r)) continue;
         c.globalAlpha = (0.55 + 0.25 * Math.sin(t * 0.4 + m.ph * 2) * mv) * (PM.lk ? PM.mA || 1 : 1); c.drawImage(sp, px - r, py - r * 0.7, r * 2, r * 1.4); } c.globalAlpha = 1; }

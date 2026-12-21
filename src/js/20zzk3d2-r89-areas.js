@@ -408,7 +408,7 @@ const R89_AREAS = (() => {
       { let er = -1, bd = 1e9; rooms.forEach((rm, i) => { if (rm.part !== last) return; const ex = design.exitXY || { x: lx + lb.W / 2, y: ly + lb.H / 2 }; for (const [x, y] of rm.pre) { const d = Math.hypot(x + 0.5 - ex.x, y + 0.5 - ex.y); if (d < bd) { bd = d; er = i; } } }); design.exitRoom = er; }
       Dd.dec = dec;
       const s0 = parts[0], sx = lay.pos[0][0] - ox0, sy = lay.pos[0][1] - oy0;
-      return { W, H, rooms, start: { x: sx + s0.W / 2, y: sy + s0.H / 2 + 0.5 }, monK: clamp(tiles / 1100, 1, 1.6),
+      return { W, H, rooms, start: { x: sx + s0.W / 2, y: sy + s0.H / 2 + 0.5 }, monK: 1.08,   /* (pol: about 1.4 times the old layout's monsters, not twice: 20a's cap holds a stage to 10 packs) */
         after({ G, RM, CORR, props: PR, id, fill, walk }) {
           for (const [x, y] of bridges) G[id(x, y)] = T_BRIDGE;
           for (const [x, y, k] of props) { const kk = id(x, y); G[kk] = T_SOLID; PR.set(kk, k); }
