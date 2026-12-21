@@ -24,7 +24,7 @@
 const ATK_POSE = (() => {
   const D2R = Math.PI / 180, cl = (v, a, b) => v < a ? a : v > b ? b : v;
   const CFG = { holdK: 1.25, holdMin: 0.16, holdAdd: 0.1, faceAdd: 0.35, upTau: 0.03, downTau: 0.1, downTauK: 0.2, blockTau: 0.045, snap: 0.85,
-    aimMin: -72, aimMax: 52, brace: 34, braceKick: 12, armKick: 10, lean: 0.1, recoil: 0.075, wingFl: 14, wingAmp: 6, rmArm: 0.45 };
+    aimMin: -72, aimMax: 52, brace: -10, braceKick: -10, armKick: 10, lean: 0.1, recoil: 0.075, wingFl: 14, wingAmp: 6, rmArm: 0.45 };
   const HAND0 = [-4, 13, 8];
   function rec() { return { last: -99, iv: 0.3, n: 0, seen: 0, ax: 1, ay: 0, tgt: null, chain: 0, k0: 1, w: 0, t: null, side: 1, kick: 0, lean: 0, aimDeg: 0, braceDeg: CFG.brace,
     armL: 0, armR: 0, wPose: 0, face: false, wingFl: 0, wingAmp: 0, a0: 73, rm: false, mx: 0, my: 0, lx: 1, ly: 0 }; }
