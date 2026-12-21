@@ -3,7 +3,7 @@
 // flushes = GL draw passes, quads, model passes) are meaningful; GL milliseconds are software-rasterised and only RELATIVE; the update's CPU ms
 // is real. Windows: base (no Anima), the entrance, a cruise, each power at L7 (Coronation), the ultimate's phases, after (Michael gone: the
 // pools empty, the heap).
-// usage: HTML=test.html ANIMA=leo|aquarius [CROWD=30] [GL=0] [LOW=1] [F=6] node tests/_michael-moves-perf.js
+// usage (JM=0: Jörmungandr's cel fallback, like Michael's stand-in until MICH_GL merges): HTML=test.html ANIMA=leo|aquarius [CROWD=30] [GL=0] [JM=0] [LOW=1] [F=6] node tests/_michael-moves-perf.js
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path');
 (async () => {
@@ -11,7 +11,7 @@ const path = require('path');
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog', '--js-flags=--expose-gc', '--allow-file-access-from-files'] });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true });
   const errors = []; page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' '))); page.on('console', m => { if (/Michael|Jorm|GLM|GFX/i.test(m.text()) && !/ReadPixels/.test(m.text())) errors.push('console: ' + m.text().slice(0, 300)); });
-  await page.addInitScript(gl => { window.__NG_GL = gl ? 1 : 0; window.__JM_GL = gl ? 1 : 0; window.__SP_OFF = 1; let sd = 4242; Math.random = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }; }, GL);
+  await page.addInitScript(([gl, jm]) => { window.__NG_GL = gl ? 1 : 0; window.__JM_GL = gl && jm ? 1 : 0; window.__SP_OFF = 1; let sd = 4242; Math.random = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }; }, [GL, process.env.JM !== '0']);
   await page.goto('file://' + path.resolve(process.env.HTML || 'test.html')); await page.waitForFunction(() => window.__pp, null, { timeout: 120000 });
   await page.evaluate(([id, low]) => { const P = window.__pp; P.quickStart('Bot'); P.st.unlockAll = true; P.st.energy = 100; P.st.dun.best = 99; P.ANIMA_ORDER.forEach(a => P.st.animas.have[a] = 3); P.st.animas.eq = id; P.st.animas.res = null; if (low) P.st.lowFx = true; P.dun.startDungeon(3, 5); }, [AID, process.env.LOW === '1']);
   await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 400000 }); await page.evaluate(() => window.__pp.beginPlay()); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 400000 });
