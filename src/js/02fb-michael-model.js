@@ -82,7 +82,7 @@ const MICH_GL = (() => {
     B.surf((u, v) => { const q = v * 2 - 1; return [bw(u) - X(q, u) * 0.55, q * W(u) * 1.02, u]; }, nu, nq, () => m, { e: () => 0, a: u => u, flip: true });
     for (const sg of [1, -1]) B.surf((u, v) => { const x0 = bw(u) - X(sg, u) * 0.55, x1 = bw(u) + X(sg, u); return [lerp(x0, x1, v), sg * (W(u) * (1.02 - 0.03 * sin(PI * v))), u]; }, nu, 2, (u) => (shp === 1 && sg < 0 && u > 0.35 ? em : GOLD), { e: () => 1, a: u => u, flip: sg < 0 });
     sweep(B, [0, 1, 2, 3, 4, 5, 6].map(i => { const u = 0.03 + i / 6 * (mane ? 0.86 : 0.82); return [bw(u) + TH(u) + (mane ? 0.07 : 0.012), 0, u]; }), u => (mane ? 0.035 : 0.03) * (1 - 0.6 * u), GOLD, LOQ ? 3 : 4, 0.6);
-    if (shp >= 1 && shp <= 2) { const u0 = shp === 1 ? 0.32 : 0.55, u1 = 0.97, ww = shp === 1 ? 0.58 : 0.34; B.surf((u, v) => { const uu = lerp(u0, u1, u), q = v * 2 - 1; return [bw(uu) + TH(uu) * 1.05, q * W(uu) * ww, uu]; }, Q(7), 2, () => BLD + 0.2, { e: (u, v) => abs(v * 2 - 1), a: u => lerp(u0, u1, u) }); }
+    if (shp >= 1 && shp <= 2) { const u0 = shp === 1 ? 0.4 : 0.55, u1 = 0.97, ww = shp === 1 ? 0.46 : 0.34; B.surf((u, v) => { const uu = lerp(u0, u1, u), q = v * 2 - 1; return [bw(uu) + TH(uu) * 1.05, q * W(uu) * ww, uu]; }, Q(7), 2, () => BLD + 0.2, { e: (u, v) => abs(v * 2 - 1), a: u => lerp(u0, u1, u) }); }
     if (mane) {   // the mane blade's conduit groove each side of the spine, and its hinge: a gold barrel across the root on a platinum knuckle
       B.tube([0.02, -0.16, 0.0], [0.02, 0.16, 0.0], 0.075, 0.075, GOLD, { seg: Q(8), cap0: 'flat', cap1: 'flat' }); B.box([-0.06, 0, -0.07], [0.06, 0.09, 0.08], 0.02, PLAT);
     }
@@ -283,7 +283,7 @@ const MICH_GL = (() => {
         fpl(B, [[1.1, s * 1.68, 1.68], [1.95, s * 1.58, 1.62], [2.7, s * 1.3, 1.42], [3.3, s * 0.85, 1.32]], [0.25, s * 0.7, 1], 0.46, PRL, { th: 0.18, nu: Q(7), cup: -0.45 });
         sweep(B, bzP([[1.0, s * 1.9, 1.42], [1.9, s * 1.84, 1.32], [2.85, s * 1.52, 1.16], [3.45, s * 1.0, 1.08]], 10), () => 0.07, GOLD, 4, 0.6);
         // the eye: deep-set and narrowed under the brow, a dark socket, an emissive amber iris, a gold bezel
-        B.push(norm([1, -s * 0.42, 0.1]), norm([s * 0.42, 1, 0]), norm([-0.1, 0, 1]), [2.8, s * 1.6, 1.02]); B.ell([0, 0, 0], [0.6, 0.14, 0.2], TI, { seg: Q(12), rings: Q(5) }); B.ell([0.06, s * 0.06, -0.01], [0.46, 0.1, 0.1], EYE, { seg: Q(14), rings: Q(5) }); B.pop();
+        B.push(norm([1, -s * 0.42, 0.1]), norm([s * 0.42, 1, 0]), norm([-0.1, 0, 1]), [2.8, s * 1.6, 1.02]); B.ell([0, 0, 0], [0.6, 0.1, 0.19], TI, { seg: Q(12), rings: Q(5) }); B.ell([0.06, s * 0.09, -0.01], [0.48, 0.12, 0.12], EYE, { seg: Q(14), rings: Q(5) }); B.pop();
         { const ey = []; for (let i = 0; i <= 18; i++) { const a = i / 18 * TAU; ey.push([2.84 + 0.55 * cos(a), s * (1.68 + 0.04 * sin(a) - 0.2 * cos(a)), 1.02 + 0.13 * sin(a) + 0.06 * cos(a)]); } sweep(B, ey, () => 0.04, GOLD, LOQ ? 3 : 4, 0.8); }
         // the cheekbone frame sweeping back into the mane
         sweep(B, bzP([[3.9, s * 1.32, 0.45], [2.7, s * 2.0, 0.32], [1.2, s * 2.12, 0.55], [-0.4, s * 1.85, 0.95]], 12), u => 0.07 * (1 - 0.3 * u), GOLD, 5, 0.6);
