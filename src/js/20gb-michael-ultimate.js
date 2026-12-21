@@ -39,7 +39,7 @@ const MICH_ULT = (() => {
   const UT = { roar1: 1.6, beat: 2.1, launch: 2.3, p2: 2.6, p3: 5.4, roar2: 5.5, form: 5.6, run: 6.2, runEnd: 7.9, p4: 8.4, sph: 8.6, rise: 9.0, align: 9.6, hush: 10.15, dive: 10.55, imp: 11.0, claps: [11.0, 11.28, 11.62], last: 11.95, p6: 12.2, look: 12.9, roarF: 13.45, diss: 13.8, cc: 14.3, len: 14.8 };
   /* the numbers (x P x formK): the first roar's wave, the storm strikes, a beast's run and its burst, the serpent's stream, the judgment (+core within
      coreR), the last detonation; R the reach (tiles from C) */
-  const CFG = { R: 10, roar: 0.6, strike: 0.5, strikeR: 1.0, beast: 1.1, beastR: 1.1, burst: 1.0, burstR: 1.6, stream: 0.8, main: 15, core: 3.2, coreK: 0.3, last: 4, lastR: 12, formK: [1.2, 1.3, 1.0], zoom: 0.72, zoomBoss: 0.86, buff: 8, crownZ: 8.6, hoverZ: 3.2, riseZ: 5.6 };
+  const CFG = { R: 10, roar: 0.6, strike: 0.5, strikeR: 1.0, beast: 1.1, beastR: 1.1, burst: 1.0, burstR: 1.6, stream: 0.8, main: 15, core: 3.2, coreK: 0.3, last: 4, lastR: 12, formK: [1.2, 1.3, 1.0], zoom: 0.72, zoomBoss: 0.86, buff: 8, crownZ: 10.5, hoverZ: 3.2, riseZ: 5.6 };
   function create(H) {
     const X = H.X, me = H.me, g = H.g, T = H.T, FX = H.FX, P = FX.P, SND = H.SND, COL = H.COL, sx = x => X.sx(x), sy = y => X.sy(y);
     const { gpu, rmo, lowFx, LQ } = H; let UL = null, warmT = 0;
@@ -122,10 +122,10 @@ const MICH_ULT = (() => {
       hitAll(J, J.cx, J.cy, CFG.R, CFG.main * k, CFG.core, CFG.coreK, { kb: 6, big: true, noCrit: true });
       if (!me.dead && hypot(me.x - J.cx, me.y - J.cy) < CFG.R + 4) H.setBuff(a, H.CFG.roar.buff.k[J.k - 1] + 0.04, CFG.buff);
       FX.pillar(J.cx, J.cy, 1.25, { life: 1.1, top: 14, k: 1.2 }); FX.ring(J.cx, J.cy, CFG.R * 0.7, { life: 0.8, sty: 2, k: 1.5 }); FX.ring(J.cx, J.cy, CFG.R, { life: 1.1, sty: 0, k: 1.3 }); FX.ring(J.cx, J.cy, CFG.R * 0.45, { life: 0.6, sty: 1, k: 1.2 });
-      FX.fract(J.cx, J.cy, CFG.R * 0.75, { life: 2.6, k: 1.4, grow: 0.6 }); FX.fract(J.cx, J.cy, CFG.R * 0.4, { life: 2.0, k: 1.2, grow: 0.3 }); FX.flare(J.cx, J.cy, 0.8, 0.5, 4.5, 1.6);
+      FX.fract(J.cx, J.cy, CFG.R * 0.75, { life: 2.6, k: 1.4, grow: 0.6 }); FX.fract(J.cx, J.cy, CFG.R * 0.4, { life: 2.0, k: 1.2, grow: 0.3 }); FX.flare(J.cx, J.cy, 0.8, 0.5, 3.4, 1.2);
       for (let i = 0; i < 8; i++) { const an = i / 8 * TAU + 0.39, x1 = J.cx + cos(an) * 5.5, y1 = J.cy + sin(an) * 5.5 * 0.8; FX.bolt(J.cx, J.cy, 0.3, x1, y1, 0, { life: 0.55, w: 0.14, br: 7, sty: 2, ground: true }); FX.pillar(J.cx + cos(an) * 3.2, J.cy + sin(an) * 3.2 * 0.8, 0.32, { life: 0.6, top: 6, k: 0.9 }); }
       FX.sparks(J.cx, J.cy, 0.4, 60, 8, 6); FX.frags(J.cx, J.cy, 0.3, 26, 2.2, 1.3); impactArcs(J, 8);
-      SND.impact(1.4); SND.clap(1); H.sfx('crash'); X.after && X.after(0.25, () => H.sfx('fanfare')); H.shk(26, 0.9); g.hitStop = max(g.hitStop || 0, 0.08); FX.flash(0.35, '#FFF6DA', 0.35); X.light && X.light(J.cx, J.cy, 6, 0.6);
+      SND.impact(1.4); SND.clap(1); H.sfx('crash'); X.after && X.after(0.25, () => H.sfx('fanfare')); H.shk(26, 0.9); g.hitStop = max(g.hitStop || 0, 0.08); FX.flash(0.22, '#FFF6DA', 0.22); X.light && X.light(J.cx, J.cy, 6, 0.6);
       if (!gpu()) { X.boom && X.boom(J.cx, J.cy, 5, '#FFD447', '#FFFFFF', { n: 40, shake: 0, smoke: 0 }); X.ring(J.cx, J.cy, 0.5, CFG.R, 0.8, '#FFF0B0', 0.4); } }
     /* hundreds of branching arcs: pooled bolts thrown out of the impact (each a GPU discharge with its forks; the pool caps them) */
     function impactArcs(J, n) { n = Math.round(n * LQ()); for (let i = 0; i < n; i++) { const an = Math.random() * TAU, d = 2 + Math.random() * 7, x1 = J.cx + cos(an) * d, y1 = J.cy + sin(an) * d * 0.8, up = Math.random() < 0.4;
@@ -189,7 +189,10 @@ const MICH_ULT = (() => {
     /* the floor: the storm's shadow (laid over, under the enemies and their telegraphs), the Leo constellation, the judged point's field, the crown rings on the floor */
     function drawGround(c, Q) { const J = UL; if (!J) return; const t = J.t, Tz = T(), X0 = sx(J.cx), Y0 = sy(J.cy), dk = darkOf(J, t);
       if (!Q) { c.save(); c.fillStyle = `rgba(16,12,6,${0.35 * dk})`; c.fillRect(-1e4, -1e4, 2e4, 2e4); c.restore(); return; }
-      if (dk > 0.01) { const Wd = (X.W ? X.W() : 800) * 1.6, Hd = (X.H ? X.H() : 800) * 1.6; P.clouds(Q, X0, Y0, max(Wd, Hd), max(Wd, Hd), 0.42 * dk, 0.3 + 0.7 * flashOf(t), t * 0.15, J.seed % 50); }
+      if (dk > 0.01) { const Wd = X.W ? X.W() : 800, Hd = X.H ? X.H() : 800, fl2 = 0.3 + 0.9 * flashOf(t) + 0.6 * bump(t, UT.imp - 0.02, UT.imp, UT.imp + 0.1, UT.imp + 0.5);
+        // (the storm's shadow over the whole floor, then the cloud bank wheeling round the crown's eye over the upper field; both under the entities and the enemy telegraphs)
+        P.clouds(Q, X0, Y0, Tz * 30, Tz * 30, 0.3 * dk, fl2 * 0.5, t * 0.12, J.seed % 50);
+        const [cx0, cy0] = W(J.cx, J.cy, CFG.crownZ); P.clouds(Q, cx0, cy0 + Tz * 1.5, Tz * 16, Tz * 7.5, 0.72 * dk, fl2, t * 0.25 + (t > UT.p4 ? (t - UT.p4) * 0.6 : 0), (J.seed + 7) % 50); void Wd; void Hd; }
       const leo = sstep(9.3, 10.0, t) * (1 - sstep(UT.imp + 0.6, UT.p6 + 0.6, t)); if (leo > 0.01) leoGround(Q, X0, Y0, Tz * 6.5, leo, t);
       const fld = bump(t, UT.p4, 9.5, UT.imp + 0.3, UT.p6); if (fld > 0.01) P.field(Q, X0, Y0, Tz * 4.2, 0.6 * fld, 11, sstep(UT.p4, UT.imp, t));
       const cr = bump(t, UT.imp, UT.imp + 0.15, UT.p6, UT.p6 + 0.6); if (cr > 0.01) for (let i = 0; i < 3; i++) P.cring(Q, X0, Y0, Tz * (2.2 + i * 1.6) * eout((t - UT.imp) / 0.8), 0.55, t * (1 + 0.5 * i) * (i % 2 ? -1 : 1), 1, 8 + 4 * i, 0.85 * cr, 0.6 - 0.15 * i);
@@ -204,8 +207,8 @@ const MICH_ULT = (() => {
       const t = J.t, Tz = T(), a = J.a, X0 = sx(J.cx), Y0 = sy(J.cy), cz = CFG.crownZ, lo = lowFx(), [CX, CY] = W(J.cx, J.cy, cz), cyc = CY;
       // the colossal crown engine: concentric rings, nodes, the golden nucleus; it unfolds in II, compresses in IV, returns in VI
       const eng = sstep(2.2, 3.6, t) * (1 - sstep(UT.p6, 13.0, t)), comp = sstep(UT.sph, UT.hush, t) * (1 - sstep(UT.imp, UT.imp + 0.3, t));
-      if (eng > 0.01) { const nR = J.k >= 3 ? 6 : J.k >= 2 ? 5 : 4; for (let i = 0; i < nR; i++) { const R = Tz * (1.4 + i * 0.95) * eout(eng) * (1 - 0.35 * comp) * (1 + 0.04 * sin(t * 2 + i)), tilt = 0.26 + 0.05 * i;
-          P.cring(Q, CX, cyc + Tz * 0.08 * i, R, tilt, t * (0.6 + 0.25 * i) * (i % 2 ? -1 : 1) * (1 + 1.5 * comp), 0.5 + 0.5 * eng, 8 + 4 * i, eng, 0.65 - 0.06 * i); }
+      if (eng > 0.01) { const nR = J.k >= 3 ? 5 : J.k >= 2 ? 4 : 3; for (let i = 0; i < nR; i++) { const R = Tz * (1.1 + i * 1.05) * eout(eng) * (1 - 0.35 * comp) * (1 + 0.04 * sin(t * 2 + i)), tilt = 0.2 + 0.09 * i + 0.05 * sin(t * 0.7 + i);
+          P.cring(Q, CX, cyc + Tz * (0.15 * i - 0.2) + Tz * 0.25 * sin(t * 0.9 + i * 1.3), R, tilt, t * (0.6 + 0.25 * i) * (i % 2 ? -1 : 1) * (1 + 1.5 * comp), 0.5 + 0.5 * eng, 6 + 3 * i, eng, 0.28 - 0.03 * i); }
         Q.glow(CX, cyc, Tz * 2.2 * eng, COL.gold, 0.45 * eng); Q.star(CX, cyc, Tz * 3 * eng * (1 + comp), 0.75 * eng, '#FFF6D8');
         if (!lo && eng > 0.5 && t < UT.imp) for (let i = 0; i < 2; i++) { const an = t * 1.3 + i * PI, R = Tz * 3.2 * eng; P.bolt(Q, CX + cos(an) * R, cyc + sin(an) * R * 0.3, CX + cos(an + 2) * R * 0.8, cyc + sin(an + 2) * R * 0.24, Tz * 0.04, 0.7 * eng, floor(t * 14) * 11 + i * 5, 3, 1); } }
       // III: eight streams from the crown to the wings
@@ -225,7 +228,7 @@ const MICH_ULT = (() => {
         for (let i = 0; i < 10; i++) { const v = i / 9, an = v * 9 + t * 12, r = Tz * 0.7 * (1 - v * 0.5); Q.glow(mx + cos(an) * r - v * Tz * 0.6 * a.mi.face, my - v * Tz * 3 + sin(an) * r * 0.4, Tz * 0.22 * (1 - v * 0.6), COL.gold, 0.7 * dv * (1 - v)); } }
       // V: the multi-layer impact (the pooled pillar, shockwaves, bolts and sparks draw themselves); here the bounded core flash, the spectral lion
       // rising out of the impact and the spectral serpent coiling round it
-      const ik = bump(t, UT.imp - 0.02, UT.imp, UT.imp + 0.08, UT.imp + 0.45); if (ik > 0.01) { Q.glow(X0, Y0 - Tz * 1.2, Tz * 4 * ik, '#FFFFFF', 0.55 * ik); Q.star(X0, Y0 - Tz * 1.4, Tz * 7 * ik, 0.7 * ik, '#FFF6D8'); }
+      const ik = bump(t, UT.imp - 0.02, UT.imp, UT.imp + 0.08, UT.imp + 0.45); if (ik > 0.01) { Q.glow(X0, Y0 - Tz * 1.2, Tz * 3 * ik, '#FFFFFF', 0.4 * ik); Q.star(X0, Y0 - Tz * 1.4, Tz * 6 * ik, 0.6 * ik, '#FFF6D8'); }   // (a bounded core: the pillar and the waves carry the strike, never a white-out)
       const sl = bump(t, UT.imp + 0.05, UT.imp + 0.4, UT.p6 - 0.1, UT.p6 + 0.5); if (sl > 0.01) { const rise = eout((t - UT.imp) / 1.0); beast(Q, X0, Y0 - Tz * (1.5 + 3.5 * rise), Tz * 3.4, -PI / 2 + 0.25, t * 2, 0.65 * sl, 123, 1.2);
         for (let i = 0; i < 16; i++) { const v = i / 15, an = v * TAU * 2.2 + t * 3, r = Tz * (2.6 - 0.9 * v); P.spec(Q, X0 + cos(an) * r, Y0 - Tz * (0.3 + 6 * v * rise) + sin(an) * r * 0.35, Tz * (0.55 - 0.25 * v), 0, 0, Tz * (0.4 - 0.18 * v), 0.6 * sl * (1 - 0.4 * v), i * 3 + 7, 0.3); } }
       // the departure: the crown lasts a moment over the dissolving body, contracts into the Leo constellation and is gone
@@ -247,9 +250,8 @@ const MICH_ULT = (() => {
       c.restore(); }
     /* screen space: the storm overhead (the upper sky only: the floor and its telegraphs stay readable below), a gentle darkening, the hush */
     function drawCine(c, Wd, Hd) { const J = UL; if (!J) return; const t = J.t, dk = darkOf(J, t); if (dk < 0.01) return;
-      if (gpu()) { const NM = self.NIDHOGG_MOVES, F = NM && NM.FGFX; if (!F) return; F.flush(c); const Q = F.begin(c, null); const [, cy0] = W(J.cx, J.cy, CFG.crownZ), cy = max(-Hd * 0.1, min(Hd * 0.35, cy0)), hh = max(Hd * 0.3, cy + Hd * 0.18);
-        P.clouds(Q, Wd / 2, cy, Wd * 0.9, hh, 0.78 * dk, 0.3 + 0.9 * flashOf(t) + 0.8 * bump(t, UT.imp - 0.02, UT.imp, UT.imp + 0.1, UT.imp + 0.5), t * 0.25 + (t > UT.p4 ? (t - UT.p4) * 0.6 : 0), J.seed % 50); F.flush(c); F.begin(c, null); }
-      else { c.save(); const gr = c.createLinearGradient(0, 0, 0, Hd * 0.6); gr.addColorStop(0, `rgba(12,9,4,${0.7 * dk})`); gr.addColorStop(1, 'rgba(12,9,4,0)'); c.fillStyle = gr; c.fillRect(0, 0, Wd, Hd * 0.6); c.restore(); }
+      // (the clouds themselves lie in the ground pass, under the entities; here only a gentle darkening at the top of the view)
+      c.save(); const gr = c.createLinearGradient(0, 0, 0, Hd * 0.45); gr.addColorStop(0, `rgba(10,8,3,${(gpu() ? 0.2 : 0.6) * dk})`); gr.addColorStop(1, 'rgba(10,8,3,0)'); c.fillStyle = gr; c.fillRect(0, 0, Wd, Hd * 0.45); c.restore();
       const hu = bump(t, UT.hush, UT.hush + 0.1, UT.dive, UT.dive + 0.2); if (hu > 0.01 && !J.boss) { c.save(); c.fillStyle = `rgba(6,4,2,${0.22 * hu})`; c.fillRect(0, 0, Wd, Hd); c.restore(); } }
     return { start, active, update, stop, warm, cam, drawGround, drawFx, drawCine, UT, CFG, get J() { return UL; } };
   }

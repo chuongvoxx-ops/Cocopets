@@ -586,6 +586,7 @@ const MICH_MOVES = (() => {
 
     /* ================= drawing ================= */
     const Tq = () => T();
+    const enDim = () => { let dim = 0; for (const a of list()) if (a.mi && a.mi.en >= 0 && a.mi.en < CFG.enter + 1) dim = max(dim, 0.4 * sstep(0, 1.0, a.mi.en) * (1 - sstep(CFG.enter - 0.5, CFG.enter + 0.4, max(0, a.mi.en)))); return dim; };
     /* the floor layer: the Leo constellation (entrance), the storm fields, the empowerment under the pet, the authority ring, the last five seconds */
     function drawGround(c) {
       const L = list(); if (!L.length && !FX.count() && !STORMS.length && !ulOn() && !buffOn()) return;
@@ -593,6 +594,8 @@ const MICH_MOVES = (() => {
       const Tz = Tq(), Q = fgOpen(c), P = FX.P;
       for (const a of L) { const ab = a.mi, al = a.alpha == null ? 1 : a.alpha; if (!ab) continue; const X0 = sx(a.x), Y0 = sy(a.y);
         if (ab.en >= 0 && ab.en < CFG.enter + 0.6) leoSeal(Q, a.x, a.y, 3.6, sstep(0, 1.2, ab.en), (1 - sstep(CFG.enter - 0.2, CFG.enter + 0.6, ab.en)), ab.en);
+        // (the entrance's storm gathering over the summoning point: a bank of cloud on the floor's upper field, under the entities)
+        { const dim = ab.en >= 0 && ab.en < CFG.enter + 1 ? 0.4 * sstep(0, 1.0, ab.en) * (1 - sstep(CFG.enter - 0.5, CFG.enter + 0.4, ab.en)) : 0; if (dim > 0.005) FX.P.clouds(Q, X0, Y0 - Tz * 6, Tz * 14, Tz * 6, dim * 1.6, 0.4 + 0.9 * bump((g.t * 1.7) % 1, 0, 0.05, 0.1, 0.25), g.t * 0.2, 5); }
         if (ab.da > 0 && al > 0.1) { const k2 = 0.25 + 0.08 * ab.da + (ab.cor ? 0.25 : 0); Q.glow(X0, Y0, Tz * sizeT(a) * 0.5, COL.gold, 0.06 * k2 * al, FSY); }
         if (ab.fin5 > 0.02) { P.field(Q, X0, Y0, Tz * (2.2 + 1.6 * ab.fin5), 0.35 * ab.fin5, 7, ab.fin5); } }
       for (const s of STORMS) stormGround(Q, s, Tz);
@@ -619,7 +622,7 @@ const MICH_MOVES = (() => {
       const L = list(); if (UL && UL.tint) try { UL.tint(c); } catch (e) { wn('ult tint', e); }
       if (!gpu()) { FX.draw2D(c, 1); air2D(c); if (UL) try { UL.drawFx(c, null); } catch (e) { wn('ult drawFx 2D', e); } return; }
       if (!L.length && !FX.count() && !STORMS.length && !ulOn() && !buffOn()) return;
-      const Tz = Tq(), Q = fgOpen(c, null), P = FX.P;
+      const Tz = Tq(); PET[0] = sx(me.x); PET[1] = sy(me.y) - 0.45 * Tz; PET[2] = Tz * 0.9; const Q = fgOpen(c, me.dead ? null : PET), P = FX.P;   // (the pet's face kept clear of the light: readability)
       for (const s of STORMS) stormAir(Q, s, Tz);
       for (const a of L) actAir(Q, a, Tz);
       if (buffOn()) { const u = cl((BUFF.t - g.t) / max(0.1, BUFF.dur)), X0 = sx(me.x), Y0 = sy(me.y) - Tz * 1.35; for (let i = 0; i < 6; i++) { const an = i / 6 * TAU + g.t * 1.5, x = X0 + cos(an) * Tz * 0.32, y = Y0 + sin(an) * Tz * 0.1; Q.glow(x, y, Tz * 0.09, COL.gold, 0.8 * min(1, u * 3)); } Q.ring(X0, Y0, Tz * 0.34, COL.gold, 0.5 * min(1, u * 3), Tz * 0.04, 0.3); }
@@ -627,6 +630,7 @@ const MICH_MOVES = (() => {
       if (UL) try { UL.drawFx(c, Q); } catch (e) { wn('ult drawFx', e); }
       fgClose(c);
     }
+    const PET = [0, 0, 0];
     function stormAir(Q, s, Tz) { const C = CFG.storm, X0 = sx(s.x), Y0 = sy(s.y), grow = sstep(0, C.form + 0.3, s.t), conv = sstep(s.dur - C.conv, s.dur, s.t), u = cl(s.t / s.dur), H0 = 3.6 * Tz, cy = Y0 - H0, R = s.R * Tz, P = FX.P, lo = lowFx();
       // animated electrical clouds over the field (a local bank, not the whole sky), the crown mechanism turning in them
       P.clouds(Q, X0, cy - Tz * 0.4, R * 1.5, R * 0.55, 0.55 * grow * (1 - conv), 0.35 + 0.65 * bump(s.t % 0.7, 0, 0.05, 0.12, 0.3), s.t * 0.5, s.seed);
@@ -663,9 +667,7 @@ const MICH_MOVES = (() => {
       Q.glow(x, y, Tz * 0.8, COL.pale, 0.7 * ab.daT * al); Q.ring(x, y, Tz * (0.4 + 0.9 * (1 - ab.daT)), COL.gold, ab.daT * al, Tz * 0.05, 0.4); fgClose(c); }
     /* screen space: the entrance's gathering storm; the ultimate's own */
     function drawCine(c, W, Hh) {
-      let dim = 0; for (const a of list()) if (a.mi && a.mi.en >= 0 && !a.mi.ready) dim = max(dim, 0.4 * sstep(0, 1.0, a.mi.en) * (1 - sstep(CFG.enter - 0.5, CFG.enter + 0.2, max(0, a.mi.en))));
-      if (dim > 0.005) { if (gpu()) { const Q = fgOpen(c); FX.P.clouds(Q, W / 2, -Hh * 0.15, W * 1.4, Hh * 0.75, dim * 1.3, 0.5 + 0.5 * bump((g.t * 1.7) % 1, 0, 0.05, 0.1, 0.25), g.t * 0.2, 5); fgClose(c); }
-        else { c.save(); const gr = c.createLinearGradient(0, 0, 0, Hh * 0.7); gr.addColorStop(0, `rgba(14,10,4,${dim * 1.6})`); gr.addColorStop(1, 'rgba(14,10,4,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, Hh * 0.7); c.restore(); } }
+      const dim = enDim(); if (dim > 0.005) { c.save(); const gr = c.createLinearGradient(0, 0, 0, Hh * 0.5); gr.addColorStop(0, `rgba(14,10,4,${dim * (gpu() ? 0.6 : 1.4)})`); gr.addColorStop(1, 'rgba(14,10,4,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, Hh * 0.5); c.restore(); }
       if (UL) try { UL.drawCine(c, W, Hh); } catch (e) { wn('ult drawCine', e); }
     }
     /* the summon button: the time left (a golden arc) and the six crown nodes of Divine Authority (blazing in Coronation) */

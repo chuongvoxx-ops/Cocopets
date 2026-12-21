@@ -1202,7 +1202,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       float ci = floor((an / 6.2831853 + 0.5) * 48.0), hc = h1(vec2(ci, sd + floor(tt * 14.0))), ca = fract((an / 6.2831853 + 0.5) * 48.0) - 0.5, ln = 0.03 + 0.07 * hc, ou = rr - fr;
       float spk = step(0.62, hc) * exp(-sq((ca + (n2(vec2(ou * 30.0, ci)) - 0.5) * 0.6) / 0.08)) * smoothstep(0.0, 0.01, ou) * (1.0 - smoothstep(ln * 0.5, ln, ou));
       float band = exp(-sq((rr - fr * 0.84) / 0.03)) * 0.18;
-      float shell = sph > 0.5 ? (1.0 - smoothstep(fr * 0.98, fr, rr)) * pow(clamp(rr / max(fr, 0.01), 0.0, 1.0), 3.0) * 0.35 * (0.6 + 0.4 * n2(u * 9.0 + tt * 3.0)) : 0.0;
+      float shell = sph > 0.5 ? (1.0 - smoothstep(fr * 0.98, fr, rr)) * pow(clamp(rr / max(fr, 0.01), 0.0, 1.0), 4.0) * 0.16 * (0.6 + 0.4 * n2(u * 9.0 + tt * 3.0)) : 0.0;
       L = (WH * front * 1.3 + GD * glo + GD * wake + mix(GD, WH, 0.4) * stk * 0.7 + mix(GD, WH, 0.5) * spk * 0.9 + WH * band + GD * shell) * (1.0 - pg * pg) * (1.0 - smoothstep(0.92, 1.0, rr)) * (sph > 0.5 ? pk : 1.0);
       L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
     if (v_k < 1342.5) { float gr = clamp(v_q.x, 0.0, 1.0), sd = v_q.y; vec2 b = tmBr(u * 4.0, 4.0 * gr + 0.05, sd, tt); float fk = 0.8 + 0.2 * sin(tt * 37.0 + sd * 5.0);
@@ -1220,7 +1220,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       float d1 = fbm(q * 1.1 + w * 1.6 + vec2(tt * 0.03, sd)), d2 = fbm(q * 2.6 - w + vec2(-tt * 0.05, sd * 0.5)), den = smoothstep(0.32, 0.78, d1 * 0.72 + d2 * 0.38);
       float lit = smoothstep(0.45, 0.9, d2) * fla * exp(-r0 * 0.45), rim = smoothstep(0.5, 0.75, d1) * (1.0 - smoothstep(0.75, 0.95, d1));
       vec3 c = mix(vec3(0.05, 0.045, 0.06), vec3(0.2, 0.17, 0.15), den) + vec3(0.55, 0.42, 0.2) * rim * 0.25 + mix(GD, WH, 0.35) * lit * 0.9 + GD * exp(-r0 * 1.2) * 0.25 * (0.5 + fla);
-      float A = v_c.a * (0.35 + 0.6 * den) * (1.0 - smoothstep(0.92, 1.0, max(abs(u.x), abs(u.y))));
+      float A = v_c.a * (0.35 + 0.6 * den) * (1.0 - smoothstep(0.5, 1.0, abs(u.y))) * (1.0 - smoothstep(0.8, 1.0, abs(u.x)));   /* (a soft edge top and bottom: a bank of cloud, never a box) */
       gl_FragColor = vec4(min(c, vec3(1.0)) * A, A); return; }
     if (v_k < 1345.5) { float sd = v_q.x, cp = clamp(v_q.y, 0.0, 1.0); vec2 p = u / 0.74; float r2 = length(p), ins = step(r2, 1.0), zz = sqrt(max(0.0, 1.0 - r2 * r2));
       float f = fbm3(vec3(p * 2.2, tt * 0.9 + sd) + vec3(0.0, 0.0, zz)), g2 = fbm3(vec3(p * 4.5 + f, tt * 1.7 - sd)), rid = 1.0 - abs(g2 * 2.0 - 1.0), lt = pow(rid, 10.0) * ins;

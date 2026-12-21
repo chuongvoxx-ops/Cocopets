@@ -130,7 +130,7 @@ const MICH_FX = (() => {
         if (!lo && u < 0.4) { const hx = X0 + cos(head) * R * 0.8, hy = Y0 + sin(head) * R * 0.8 * 0.75; Q.glow(hx, hy, Tz * 0.4, '#FFFFFF', 0.6 * (1 - u / 0.4)); } }
       for (let i = 0; i < BC; i++) if (BD[i * BF + 15] < 0.5) boltGPU(Q, i, Tz);
       for (let i = 0; i < FLC; i++) { const j = i * LFF, u = FLD[j + 3] / FLD[j + 4], [X0, Y0] = W2S(FLD[j], FLD[j + 1], FLD[j + 2]), R = FLD[j + 5] * Tz, k = FLD[j + 6], e = 1 - eout(u);
-        Q.glow(X0, Y0, R * (0.6 + 0.6 * u), COL.gold, 0.55 * e * k); Q.glow(X0, Y0, R * 0.35, '#FFFFFF', 0.85 * e * k); if (!lo) Q.star(X0, Y0, R * (0.9 + 0.5 * u) * e, 0.8 * e * k, '#FFF6D8'); }
+        Q.glow(X0, Y0, R * (0.6 + 0.6 * u), COL.gold, 0.45 * e * k); Q.glow(X0, Y0, R * 0.35, '#FFFFFF', 0.65 * e * k); if (!lo) Q.star(X0, Y0, R * (0.9 + 0.5 * u) * e, 0.8 * e * k, '#FFF6D8'); }
       for (let i = 0; i < SC; i++) { const j = i * SF, k = SD[j + 9], u = SD[j + 6] / SD[j + 7], s = SD[j + 8], X0 = sx(SD[j]), Y0 = sy(SD[j + 1]) - SD[j + 2] * Tz;
         if (k === 0 || k === 3) { const b = k ? 0.05 : 0.035, X1 = sx(SD[j] - SD[j + 3] * b), Y1 = sy(SD[j + 1] - SD[j + 4] * b) - (SD[j + 2] - SD[j + 5] * b) * Tz, a = k ? sstep(0, 0.2, u) : 1 - u * u;
           Q.rbeam(X1, Y1, X0, Y0, Tz * 0.035 * s + 0.6, COL.gold, 0.9 * a, 0.05, 1); Q.glow(X0, Y0, Tz * 0.07 * s + 1, '#FFFFFF', 0.85 * a); }
