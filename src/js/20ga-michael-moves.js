@@ -88,7 +88,7 @@ const MICH_MOVES = (() => {
     const R = RIG, u = max(1e-3, size / 110), tpu = (S.tile || 40) / u, t = S.t || 0, cr = S.crouch || 0, z = (S.z || 0) * tpu, lean = S.lean || 0, pit = S.pitch || 0, roll = S.bodyRoll || 0;
     R.psi = (S.face < 0 ? -1 : 1) * (PI / 2 - 0.62 * max(-1, min(1, S.yaw || 0))); R.z = z;
     const br = sin(t * 2.3) * 0.6, sp = S.speed || 0, ph = S.ph || 0, bob = sp > 0.2 ? abs(sin(ph)) * min(2.2, sp * 0.45) : 0;
-    const hb = R.hb = 27 - cr * 9 + br * 0.4 + bob + z;
+    const hb = R.hb = 25 - cr * 8 + br * 0.4 + bob + z;
     set3(R.chest, 10 + lean * 7, roll * 2, hb + 4 + pit * 8); set3(R.hips, -15 - lean * 2, -roll * 2, hb + 1.5 - pit * 7 + (S.paw.plant || 0) * 0);
     // the head on its neck: forward of the chest, nodding with the pitch, turned toward the aim (in its own yaw and nod)
     let hy = 0, hn = 0; if (S.headAim) { const ax = S.headAim.x / u, ay = S.headAim.y / u; hn = max(-0.45, min(0.5, atan2(-ay - 40, abs(ax) + 25) * 0.6)); hy = max(-0.3, min(0.3, (S.headAim.x * (S.face < 0 ? -1 : 1) < 0 ? 0.25 : 0))); }
@@ -96,7 +96,8 @@ const MICH_MOVES = (() => {
     set3(R.head, R.chest[0] + 15 + lean * 5, R.chest[1], hb + 19 - cr * 3 + pit * 10 + R.hpitch * 6);
     const jaw = S.jaw || 0; set3(R.mouth, R.head[0] + 10, R.head[1], R.head[2] - 4 - jaw * 2); set3(R.jawP, R.head[0] + 7, R.head[1], R.head[2] - 7 - jaw * 4);
     const hk = 1 + 0.15 * (S.form || 0), hu = S.hornUnfold || 0;
-    for (let q = 0; q < 2; q++) { const sd = q ? 1 : -1; set3(R.hornB[q], R.head[0] - 2, sd * 6, R.head[2] + 6); set3(R.hornM[q], R.head[0] - 6, sd * (13 + 3 * hu) * hk, R.head[2] + 9 + 3 * hu); set3(R.hornT[q], R.head[0] - 3 + 4 * hu, sd * (17 + 6 * hu) * hk, R.head[2] + 19 * hk + 9 * hu); }
+    // (bull horns: out to the side from the skull, then sweeping forward and up; unfolded they reach higher and wider, two conductors)
+    for (let q = 0; q < 2; q++) { const sd = q ? 1 : -1; set3(R.hornB[q], R.head[0] - 2, sd * 5, R.head[2] + 5); set3(R.hornM[q], R.head[0] - 4 - 2 * hu, sd * (15 + 4 * hu) * hk, R.head[2] + 7 + 2 * hu); set3(R.hornT[q], R.head[0] + 6 + 3 * hu, sd * (17 + 7 * hu) * hk, R.head[2] + 17 * hk + 10 * hu); }
     set3(R.crown, R.head[0] - 3, R.head[1], R.head[2] + 22 + (S.crownLift || 0) * tpu + sin(t * 1.6) * 0.8);
     set3(R.heart, R.chest[0] + 9, R.chest[1], R.chest[2] - 2); set3(R.maneTop, R.head[0] - 7, R.head[1], R.head[2] + 13);
     // legs: front at the chest, hind at the hips; the feet by the gait (the model keeps its own cycle; this is the stand-in's)
@@ -111,12 +112,13 @@ const MICH_MOVES = (() => {
     // the serpent: from the rear torso, up over the back (risen) to its head, slithering; its head aims, lunges and coils
     const rise = S.serpentRise == null ? 0.3 : S.serpentRise, coil = S.serpentCoil || 0, stk = S.serpentStrike || 0, n = R.serpN, b0 = R.serp[0];
     set3(b0, R.hips[0] - 9, 0, R.hips[2] + 2);
-    let tf = R.hips[0] - 22 + 6 * rise - 8 * coil, ts = 0, th = hb + 12 + 34 * rise - 10 * coil;
+    let tf = R.hips[0] - 16 + 10 * rise - 8 * coil, ts = 0, th = hb + 10 + 32 * rise - 10 * coil;
     if (S.serpentAim) { const sgn = (R.psi >= 0 ? 1 : -1), ax = S.serpentAim.x / u * sgn, ay = S.serpentAim.y / u, af = ax, ah = -ay;   // (the aim, px from the feet, into model f / h)
       const dx = af - tf, dh = ah - th, dd = hypot(dx, dh) || 1, reach = min(dd, 22 + 18 * stk) * stk; tf += dx / dd * reach; th += dh / dd * reach; tf += (af - tf) * 0.08; }
-    const c1f = R.hips[0] - 22 - 4 * coil, c1h = R.hips[2] - 4 + 3 * coil, c2f = tf - 8 + 10 * coil, c2h = th - 14 - 4 * coil;
+    // (an S: back and down from the rump, a long loop behind, then up and forward over the back to the head; the slither travels along it)
+    const c1f = R.hips[0] - 34 - 4 * coil, c1h = R.hips[2] - 12 + 4 * coil, c2f = tf - 26 + 12 * coil, c2h = th + 6 - 6 * coil;
     for (let i = 0; i < n; i++) { const v = i / (n - 1), w = 1 - v, f = w * w * w * b0[0] + 3 * w * w * v * c1f + 3 * w * v * v * c2f + v * v * v * tf, hh = w * w * w * b0[2] + 3 * w * w * v * c1h + 3 * w * v * v * c2h + v * v * v * th;
-      const wv = sin(v * 7.5 - t * 3.2) * (2.2 + 3 * v) * (1 - 0.6 * stk) + coil * sin(v * 12 + t) * 3, P = R.serp[i]; set3(P, f + coil * cos(v * 9) * 3, wv, hh + sin(v * 5 - t * 2.1) * 1.4 * (1 - stk)); }
+      const wv = sin(v * 7.5 - t * 3.2) * (2.6 + 4 * v) * (1 - 0.6 * stk) + coil * sin(v * 12 + t) * 4, P = R.serp[i]; set3(P, f + coil * cos(v * 9) * 3 + sin(v * 6 - t * 2.4) * 2 * (1 - stk), wv, hh + sin(v * 5 - t * 2.1) * 1.8 * (1 - stk)); }
     return R; }
   /* a rig point to screen px from the ground point (X, Y): the cel camera (02f2), so the stand-in and its anchors agree */
   function proj(R, p, u, out) { const sy0 = sin(R.psi), cy0 = cos(R.psi), wx = p[0] * sy0 + p[1] * cy0, wy = -p[0] * cy0 + p[1] * sy0; out.x = wx * u; out.y = -(p[2] * CP + wy * SP) * u; out.z = wy * CP - p[2] * SP; return out; }
@@ -536,6 +538,7 @@ const MICH_MOVES = (() => {
       for (const a of L) { const ab = stOf(a); a.feet = true;
         if (a.st === 'enter' && a.en >= 0) { if (ab.en < 0) { ab.en = 0; entranceStart(a); } ab.en += dtReal; a.dropZ = 0; a.scale = 1; a.alpha = 1; entranceBeats(a); }
         else if (ab.en >= 0 && !ab.ready) { ab.en += dtReal; entranceBeats(a); }
+        else if (ab.en >= 0 && ab.en < CFG.enter + 1) ab.en += dtReal;   // (after combat-ready the entrance's floor seal finishes fading)
         if (a.st === 'awaken' && !a.miUlt) begin(a);
         if (a.st === 'awaken' || a.miUlt) a.hold = true;
         if (a.st !== 'fight' && ab.act) interrupt(a);

@@ -605,7 +605,7 @@ const Anima3D = (() => {
     const ch = clamp01(S.charge || 0), hz = S.heart || 0.3;
     // the eight wings (far ones sort behind): pairs 0 Sovereign (largest, upper) .. 3 Seraphic (small, rear)
     const spans = [62, 54, 45, 34], beat = S.wingBeat || 0, sweep = S.wingSweep || 0;
-    for (let p = 0; p < 4; p++) { const aw = on(0.8 + p * 0.03, 0.0 + p * 0.05, 0.35 + p * 0.05); if (aw < 0.02) continue; const sp = clamp01(S.wings[p] == null ? 0.3 : S.wings[p]), fl = Math.sin(t * (3.2 + p * 0.6) + p * 0.9) * (0.06 + 0.3 * beat) + (1 - sp) * 0.35;
+    for (let p = 0; p < 4; p++) { const aw = on(0.8 + p * 0.03, 0.0 + p * 0.05, 0.35 + p * 0.05); if (aw < 0.02) continue; const sp = clamp01(S.wings[p] == null ? 0.3 : S.wings[p]), fl = 0.62 + 0.4 * sp - 0.12 * p + Math.sin(t * (3.2 + p * 0.6) + p * 0.9) * (0.05 + 0.3 * beat);   // (raised over the back, folded along it; spread up and out)
       for (let q = 0; q < 2; q++) { const sd = q ? 1 : -1, r0 = RG.wingR[p * 2 + q]; const root = [r0[0] - sweep * 3, r0[1], r0[2]];
         wing(root, sd, spans[p] * fs * (0.55 + 0.45 * sp), fl - sweep * 0.25, sp * (1 - 0.3 * Math.max(0, -sweep)), [pearl, '#E9DFC8', gold], { n: p < 2 ? 8 : 6, rows: p < 2 ? 3 : 2, z: 4 + p * 0.5, line: L, alpha: aw, fw: 0.2 });
         // the turbine at its root: a gold rim, the lit amber core spinning
@@ -615,7 +615,7 @@ const Anima3D = (() => {
     // four legs: armoured upper legs, titanium shins, golden claws (the front pair strikes)
     const lg = on(0.25, 0.3, 0.9), cw = on(0.35, 0.3, 0.9);
     for (let i = 0; i < 4; i++) { if (lg < 0.02) break; const hip = RG.hip4[i], kn = RG.knee[i], cl3 = RG.claw[i], front = i < 2;
-      tube([hip, kn], u => lerp(6.2, 4.4, u) * fs, Object.assign(PE(lg), { z: 1 })); tube([kn, cl3], u => lerp(3.6, 2.6, u) * fs, Object.assign(TI(lg), { z: 1 }));
+      tube([hip, kn], u => lerp(7.4, 5.2, u) * fs, Object.assign(PE(lg), { z: 1 })); tube([kn, cl3], u => lerp(4.4, 3.2, u) * fs, Object.assign(TI(lg), { z: 1 }));
       ell(add(kn, [0, 0, 0.5]), [2.8 * fs, 2.6 * fs, 2.8 * fs], Object.assign(GO(lg), { z: 0.5 }));
       const paw = add(cl3, [front ? 2 : 1.5, 0, 1.6]); ell(paw, [4.6 * fs, 3.6 * fs, 2.4 * fs], Object.assign(PE(lg), { z: 0.5 }));
       if (cw > 0.02) for (let j = -1; j <= 1; j++) { const b = add(paw, [3.6 * fs, j * 1.5, -0.6]), tip = add(b, [3 * fs, j * 0.6, -1.6]); tube([b, tip], u => (1.1 - u * 0.9) * fs, Object.assign(GO(cw), { z: 0.2 })); }
@@ -645,12 +645,12 @@ const Anima3D = (() => {
     // the two bull horns: interlocking curved segments sweeping out and up; their tips charged (they unfold in the ultimate)
     const hn = on(0.5, 0.4, 0.92);
     if (hn > 0.02) for (let q = 0; q < 2; q++) { const pts = bez3(RG.hornB[q], RG.hornM[q], mix3(RG.hornM[q], RG.hornT[q], 0.6), RG.hornT[q], 9);
-      tube(pts, u => (3.4 - u * 2.6) * fs * (1 + 0.1 * (k - 1)), Object.assign(PE(hn), { z: -1, inner: c => { c.strokeStyle = gold; c.lineWidth = Math.max(1, R.u * 1.4); const sp = pts.map(P); for (let i = 1; i < 9; i += 2) { const p0 = sp[i], p1 = sp[i + 1], dx = p1[0] - p0[0], dy = p1[1] - p0[1], d = Math.hypot(dx, dy) || 1, w = (3.4 - i / 9 * 2.6) * fs * R.u; c.beginPath(); c.moveTo(p0[0] - dy / d * w, p0[1] + dx / d * w); c.lineTo(p0[0] + dy / d * w, p0[1] - dx / d * w); c.stroke(); } } }));
+      tube(pts, u => (3.8 - u * 3.0) * fs * (1 + 0.1 * (k - 1)), Object.assign(PE(hn), { z: -1, inner: c => { c.strokeStyle = gold; c.lineWidth = Math.max(1, R.u * 1.4); const sp = pts.map(P); for (let i = 1; i < 9; i += 2) { const p0 = sp[i], p1 = sp[i + 1], dx = p1[0] - p0[0], dy = p1[1] - p0[1], d = Math.hypot(dx, dy) || 1, w = (3.4 - i / 9 * 2.6) * fs * R.u; c.beginPath(); c.moveTo(p0[0] - dy / d * w, p0[1] + dx / d * w); c.lineTo(p0[0] + dy / d * w, p0[1] - dx / d * w); c.stroke(); } } }));
       glowAt(RG.hornT[q], (3 + 7 * (S.horn || 0)) * fs, bolt, (0.25 + 0.7 * (S.horn || 0)) * hn); }
     // the mane: 36 blade-feathers in three layers round the head and neck; rest (layered back), run (folded back), roar / crown (a circle), charge (compressed), defend (interlocked)
     const mn = on(0.55, 0.4, 0.9);
     if (mn > 0.02) { const mode = S.mane || 'rest', mk = clamp01(S.maneK || 0), C0 = at(-3 * fs, 0, 1 * fs);
-      for (let ly = 2; ly >= 0; ly--) { const n = 12, len = (13 - ly * 2.2) * fs, rad = (6 + ly * 1.5) * fs;
+      for (let ly = 2; ly >= 0; ly--) { const n = 12, len = (17 - ly * 2.6) * fs, rad = (6.5 + ly * 1.6) * fs;
         for (let i = 0; i < n; i++) { const a0 = (i + ly * 0.33) / n * TAU, wob = Math.sin(t * 1.7 + i * 1.3 + ly) * 0.05;
           let sp = 0.55, back = 0.5; if (mode === 'roar' || mode === 'crown') { sp = lerp(0.55, 1.0, mk); back = lerp(0.5, 0.0, mk); } else if (mode === 'run') { sp = lerp(0.55, 0.35, mk); back = lerp(0.5, 1.0, mk); } else if (mode === 'charge') { sp = lerp(0.55, 0.3, mk); back = lerp(0.5, 0.75, mk); } else if (mode === 'defend') { sp = lerp(0.55, 0.45, mk); back = lerp(0.5, 0.2, mk); }
           const ca = Math.cos(a0 + wob), sa = Math.sin(a0 + wob), base = F.at(-3 * fs - back * 2, ca * rad * 0.9, sa * rad + 1), dir = norm(F.dir(-back * 1.2 - 0.15, ca * sp * 1.3, sa * sp * 1.3)), tip = add(base, mul(dir, len)), sw = mul(norm(F.dir(0, -sa, ca)), 1.8 * fs);
@@ -659,11 +659,11 @@ const Anima3D = (() => {
     // the serpent: a long segmented body rising from the rear torso, its own head with golden eyes and jaws
     const sv = on(0.65, 0.12, 0.6), sh2 = on(0.75, 0.12, 0.6), sp2 = RG.serp, nS = RG.serpN;
     if (sv > 0.02) { const vis = Math.max(2, Math.round(nS * clamp01((A - 0.65) / 0.1))), pts = sp2.slice(0, vis);
-      tube(pts, u => lerp(4.4, 1.9, u) * fs, Object.assign(PE(sv), { z: 2, inner: c => { c.strokeStyle = gold; c.lineWidth = Math.max(1, R.u * 1.2); const sp = pts.map(P); for (let i = 1; i < sp.length - 1; i++) { const p0 = sp[i], p1 = sp[i + 1], dx = p1[0] - p0[0], dy = p1[1] - p0[1], d = Math.hypot(dx, dy) || 1, w = lerp(4.4, 1.9, i / (nS - 1)) * fs * R.u; c.beginPath(); c.moveTo(p0[0] - dy / d * w, p0[1] + dx / d * w); c.lineTo(p0[0] + dy / d * w, p0[1] - dx / d * w); c.stroke(); } } }));
+      tube(pts, u => lerp(4.8, 2.4, u) * fs, Object.assign(PE(sv), { z: 2, inner: c => { c.strokeStyle = gold; c.lineWidth = Math.max(1, R.u * 1.2); const sp = pts.map(P); for (let i = 1; i < sp.length - 1; i++) { const p0 = sp[i], p1 = sp[i + 1], dx = p1[0] - p0[0], dy = p1[1] - p0[1], d = Math.hypot(dx, dy) || 1, w = lerp(4.4, 1.9, i / (nS - 1)) * fs * R.u; c.beginPath(); c.moveTo(p0[0] - dy / d * w, p0[1] + dx / d * w); c.lineTo(p0[0] + dy / d * w, p0[1] - dx / d * w); c.stroke(); } } }));
       if (ch > 0.5) for (let i = 2; i < vis; i += 4) glowAt(sp2[i], 2.2 * fs, bolt, 0.4 * sv); }
     if (sh2 > 0.02) { const hp = sp2[nS - 1], pv = sp2[nS - 2], d = norm(sub(hp, pv)), side = norm(cross(d, [0, 0, 1])), up = cross(side, d), sj = S.serpentJaw || 0;
-      const B2 = [d, side.map(v => v), up]; ell(add(hp, mul(d, 2 * fs)), [4.6 * fs, 3 * fs, 2.6 * fs], Object.assign(PE(sh2), { B: B2, z: 1.5 }));
-      const jw = add(add(hp, mul(d, 2.4 * fs)), mul(up, -1.6 * fs - sj * 2.4 * fs)); ell(jw, [3.8 * fs, 2.4 * fs, 1.2 * fs], Object.assign(GO(sh2), { B: B2, z: 1.4 }));
+      const B2 = [d, side.map(v => v), up]; ell(add(hp, mul(d, 2.4 * fs)), [6.2 * fs, 3.8 * fs, 3.2 * fs], Object.assign(PE(sh2), { B: B2, z: 1.5 }));
+      const jw = add(add(hp, mul(d, 3.2 * fs)), mul(up, -2.2 * fs - sj * 3 * fs)); ell(jw, [5 * fs, 3 * fs, 1.4 * fs], Object.assign(GO(sh2), { B: B2, z: 1.4 }));
       for (const sd of [-1, 1]) { const hb = add(add(hp, mul(up, 2 * fs)), mul(side, sd * 1.6 * fs)), ht = add(add(hb, mul(d, -3.5 * fs)), mul(up, 2.2 * fs)); tube([hb, ht], u => (1.1 - u * 0.8) * fs, Object.assign(GO(sh2), { z: 1.3 }));
         const ep = add(add(add(hp, mul(d, 3.5 * fs)), mul(up, 0.9 * fs)), mul(side, sd * 1.7 * fs)); glowAt(ep, 2.2 * fs, bolt, 0.6 * sh2); }
       if (sj > 0.3) glowAt(add(hp, mul(d, 6 * fs)), (2 + 5 * sj) * fs, bolt, 0.5 * sj * sh2); }
