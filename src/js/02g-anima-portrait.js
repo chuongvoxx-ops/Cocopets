@@ -163,16 +163,20 @@ const AnimaPortrait = (() => {
         add(c, () => { c.save(); c.translate(w * 0.5, h * 0.8); c.scale(1, 0.22); for (let i = 0; i < 5 + k; i++) { c.globalAlpha = 0.45 - i * 0.05; c.strokeStyle = i % 2 ? '#6FA2FF' : '#BFD8FF'; c.lineWidth = 1.6 * w / 300; c.beginPath(); c.arc(0, 0, w * (0.08 + i * 0.07), 0, TAU); c.stroke(); } c.restore(); });
         return { fy: h * 0.8, light: '#9FB8FF', reflect: 0.3, float: true, grade: ['#3A6AFF', 0.12] };
       }, front(c, w, h, k, R) { particles(c, w, h, 14 + k * 8, R, 'mote', ['#8FB8FF', '#DDE8FF'], { y0: 0.4, s: 0.8 }); } },
-    // Michael: above the clouds, a snowy peak in blinding holy light
+    // (v613 MI) Michael, The Crown of Heaven: a celestial thunderstorm over ruined heavenly spires, the storm's eye lit gold, golden
+    // lightning branching down to a dark mirror floor (no warm dawn, no pink: Thunder is gold)
     leo: { back(c, w, h, k, R) {
-        sky(c, w, h, [[0, '#24306E'], [0.4, '#5A68B8'], [0.64, '#E8A07A'], [0.8, '#FFD0A0'], [1, '#6A5A7A']]);
-        sunDisc(c, w * 0.5, h * 0.5, w * 0.07, '#FFD38A', { rays: 10 });
-        rays(c, w * 0.5, h * 0.5, 16, h * 0.8, w * 0.05, '#FFE0A8', 0.08 + k * 0.03, R, 0, TAU);
-        clouds(c, -30, w + 30, h * 0.3, h * 0.06, 14, R, '#FFC9A8', '#5A5A9A', 0.5);
-        ridge(c, w, h * 0.74, h * 0.22, 7, R, '#4A4A7A', '#7A7AA8', { snow: true, rim: '#FFD8A8', rimA: 0.7 });
-        clouds(c, -30, w + 30, h * 0.8, h * 0.1, 30, R, '#FFE8D8', '#9A90C0', 0.8);
-        return { fy: h * 0.84, light: '#FFD38A', float: true, grade: ['#FFB070', 0.12] };
-      }, front(c, w, h, k, R) { clouds(c, -30, w + 30, h * 1.0, h * 0.08, 18, R, '#FFE8D8', '#9A90C0', 0.85); particles(c, w, h, 22 + k * 10, R, 'mote', ['#FFFFFF', '#FFE9A8'], { s: 0.8 }); } },
+        sky(c, w, h, [[0, '#07060A'], [0.35, '#1C1810'], [0.6, '#4A3A16'], [0.7, '#1A140A'], [1, '#050403']]);
+        add(c, () => { blot(c, w * 0.5, h * 0.3, w * 0.55, '#FFD447', 0.28 + k * 0.05); blot(c, w * 0.5, h * 0.3, w * 0.18, '#FFF4C8', 0.4); });
+        for (let i = 0; i < 18; i++) { const x = R() * w, y = h * (0.02 + R() * 0.42), s = w * (0.14 + R() * 0.2); c.globalAlpha = 0.6; blitSized(c, puffSprite('rgba(18,14,8,'), x - s, y - s * 0.55, s * 2, s * 1.1); } c.globalAlpha = 1;
+        rays(c, w * 0.5, h * 0.3, 12, h * 0.7, w * 0.035, '#FFE7A0', 0.05 + k * 0.025, R, 0, TAU);
+        ridge(c, w, h * 0.7, h * 0.16, 6, R, '#2A2416', '#0E0B06', { rim: '#FFD447', rimA: 0.45 });
+        for (const x of [0.16, 0.84, 0.3, 0.7]) { const bw = w * (x === 0.16 || x === 0.84 ? 0.05 : 0.03), bh = h * (x === 0.16 || x === 0.84 ? 0.3 : 0.2); c.fillStyle = '#1A160E'; c.fillRect(w * x - bw / 2, h * 0.7 - bh, bw, bh); c.beginPath(); c.moveTo(w * x - bw * 0.7, h * 0.7 - bh); c.lineTo(w * x, h * 0.7 - bh - bw * 1.4); c.lineTo(w * x + bw * 0.7, h * 0.7 - bh); c.fill(); add(c, () => blot(c, w * x, h * 0.7 - bh * 0.6, bw * 1.4, '#FFD447', 0.25)); }
+        const s0 = Math.floor(R() * 99); for (let i = 0; i < 2 + k; i++) bolt(c, w * (0.1 + R() * 0.8), 0, w * (0.1 + R() * 0.8), h * 0.72, s0 + i * 7, '#FFE27A', 26 * w / 300);
+        waterSurface(c, w, h * 0.72, h, '#2A2210', '#050403', R, { n: 80, col: '#FFE27A', a: 0.3, rx: w * 0.5, rcol: '#FFF4C8' });
+        add(c, () => { c.save(); c.translate(w * 0.5, h * 0.84); c.scale(1, 0.22); for (let i = 0; i < 3 + k; i++) { c.globalAlpha = 0.5 - i * 0.07; c.strokeStyle = i % 2 ? '#FFD447' : '#FFF0B0'; c.lineWidth = 1.6 * w / 300; c.beginPath(); c.arc(0, 0, w * (0.16 + i * 0.07), 0, TAU); c.stroke(); } c.restore(); });
+        return { fy: h * 0.84, light: '#FFD447', reflect: 0.25, grade: ['#FFC23A', 0.1] };
+      }, front(c, w, h, k, R) { particles(c, w, h, 16 + k * 8, R, 'mote', ['#FFFFFF', '#FFE27A'], { s: 0.8 }); } },
     // (v475 GM) Gabriel, The Sacred Oracle: Eden reborn in pink light: a rose-gold sky, a great heart of light behind, golden
     // cathedral arches shaped like hearts, waterfalls of light into a still pink lake, roses and lilies, drifting petals
     virgo: { back(c, w, h, k, R) {

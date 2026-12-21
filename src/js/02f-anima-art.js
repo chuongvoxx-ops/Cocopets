@@ -713,7 +713,7 @@ const AnimaArt = (() => {
   /* ---- life: how each Anima moves and strikes. A pose (o.mv speed 0..1, o.ph stride phase, o.atk 0..1 strike progress)
      bends the painted model: the body bobs and leans, the legs step in alternation (the lower band of the model is cut in
      two and each half lifts and swings), swimmers undulate, flyers bank, and strikes wind up, lunge and recover ---- */
-  const LOCO = { aries: 'trot', taurus: 'stomp', gemini: 'float', cancer: 'float' /* v418 AB: it hovers */, leo: 'float', virgo: 'fly', libra: 'hop', scorpio: 'scuttle', sagittarius: 'gallop', capricorn: 'swim', aquarius: 'swim', pisces: 'swim', ophiuchus: 'fly' };
+  const LOCO = { aries: 'trot', taurus: 'stomp', gemini: 'float', cancer: 'float' /* v418 AB: it hovers */, leo: 'trot' /* v613 MI: a quadruped */, virgo: 'fly', libra: 'hop', scorpio: 'scuttle', sagittarius: 'gallop', capricorn: 'swim', aquarius: 'swim', pisces: 'swim', ophiuchus: 'fly' };
   const STRIKE = { aries: 'lunge', taurus: 'lunge', gemini: 'cast', cancer: 'cast' /* v418 AB */, leo: 'lunge', virgo: 'cast', libra: 'cast', scorpio: 'lunge', sagittarius: 'shoot', capricorn: 'cast', aquarius: 'cast', pisces: 'lunge', ophiuchus: 'cast' };
   const GAIT = { trot: { bob: 2.6, lift: 4.5, stride: 2.6, lean: 0.05 }, stomp: { bob: 1.6, lift: 3.4, stride: 2, lean: 0.03, thud: 1 }, gallop: { bob: 3.2, lift: 5, stride: 3.4, lean: 0.04, rock: 0.05 }, scuttle: { bob: 0.6, lift: 2.4, stride: 1.6, lean: 0.02, jitter: 0.9 } };
   const ease = u => u * u * (3 - 2 * u);
@@ -869,6 +869,11 @@ const AnimaArt = (() => {
       if (o.bloom || o.aura !== false) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (o.alpha == null ? 1 : o.alpha) * (o.bloom ? 0.22 : 0.1); const gs = size * 0.8; blitSized(c, glowSprite('#9FE8FF'), x - gs, y - size * 0.5 - gs, gs * 2, gs * 2); c.restore(); }
       if (LEVI_GL.drawAnima(c, k, x, y, size, t, o)) return;
     }
+    // v613 MI: Michael, The Crown of Heaven: the GPU model MICH_GL (02fb) posed by the fight (20ga), else the cel stand-in of the same design (02f2), both through MICH_MOVES.drawBody
+    if (id === 'leo' && !o.legacy && typeof MICH_MOVES !== 'undefined') {
+      if (o.bloom || o.aura !== false) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (o.alpha == null ? 1 : o.alpha) * (o.bloom ? 0.24 : 0.12); const gs = size * 0.8; blitSized(c, glowSprite('#FFD447'), x - gs, y - size * 0.5 - gs, gs * 2, gs * 2); c.restore(); }
+      if (MICH_MOVES.drawBody(c, k, x, y, size, t, o)) return;
+    }
     if (id === 'taurus' && o.yaw != null) o = Object.assign({}, o, { yaw: undefined });   // (v426 BL) the cel model keeps its own three-quarter view, like the GPU one
     if (typeof Anima3D !== 'undefined' && Anima3D.has(id) && !o.legacy) return draw3d(c, id, k, x, y, size, t, o);
     const p = P[id]; if (!p) return;
@@ -916,7 +921,7 @@ const AnimaArt = (() => {
     const dpr = 2, w = Math.round(px * 1.3), h = Math.round(px * 1.3); cv = document.createElement('canvas'); cv.width = w * dpr; cv.height = h * dpr;
     const c = cv.getContext('2d'); c.scale(dpr, dpr);
     const fy = h * 0.86; c.fillStyle = 'rgba(20,10,40,.22)'; c.beginPath(); c.ellipse(w / 2, fy, px * 0.34, px * 0.065, 0, 0, TAU); c.fill();
-    draw(c, id, k, w / 2, fy, px * (id === 'aquarius' ? 0.55 : 0.78) /* v495 JM: the eight wings fit the square; v496 JM: 0.66 / 1.2, the model itself now 1.2x: the same frame */, 0.7, { dpr, bloom: o.bloom == null ? px * 0.06 : o.bloom, aura: o.aura, yaw: 0.42 });
+    draw(c, id, k, w / 2, fy, px * (id === 'aquarius' ? 0.55 : id === 'leo' ? 0.6 /* v613 MI: eight wings, the crown */ : 0.78) /* v495 JM: the eight wings fit the square; v496 JM: 0.66 / 1.2, the model itself now 1.2x: the same frame */, 0.7, { dpr, bloom: o.bloom == null ? px * 0.06 : o.bloom, aura: o.aura, yaw: 0.42 });
     stills.set(key, cv); return cv;
   }
   function picture(id, k, px) { const key = id + k + '|' + px; let u = pics.get(key); if (u) return u; u = still(id, k, px).toDataURL(); pics.set(key, u); return u; }

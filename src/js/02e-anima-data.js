@@ -45,10 +45,16 @@ const ANIMAS = {
     tag: 'Zodiac Anima No. 04 · Water / Shadow · a primordial guardian that would rather seal life away beneath an eternal moon than see it harmed.',
     skill: 'Guards your pet like a fortress: Lunar Carapace shields it and stores every blow it absorbs, Crescent Reavers sweep monsters together, Gravitational Tide lifts and drags them in, and Eclipse Requiem seals the stored power into a great shockwave.',
     finisher: 'The Ninth Tide', finDesc: 'Abaddon rises over the room, raises the sea into the sky round an artificial moon, crushes it to a single point and lets it burst as one vast tide: huge damage, Lunar Weakness on every monster and a lunar shield on your pet.' },
-  leo: { sign: 'Leo', name: 'Michael', title: 'The Just', role: 'Paladin', realm: 'heaven', el: 'gold', gem: 'citrine', floor: 3, opp: 'aquarius',
-    color: '#FFD36B', glow: '#FFF3C2', dark: '#B9861A', forms: ['Sunpuff Cub', 'Dawnshield Paladin', 'Michael the Just'],
-    skill: 'Bounds into monsters behind its shield of sunlight while its warm glow heals your pet over time.',
-    finisher: 'Judgement of the Sun', finDesc: 'A roar that bursts like the sun: huge damage around it and a big heal for your pet.' },
+  // v613 MI: Michael remade as The Crown of Heaven, Zodiac Anima No. 05: a biomechanical celestial chimera (a mechanical lion with two great
+  // bull horns, a living serpent for a tail, eight mechanical wings, a transforming mane, the floating Crown of Leo and the Thunder Heart);
+  // Thunder (the game's 'spark': lightning is gold), Heavy DPS / Bruiser / Team Empowerment (the same 'leo' key, sign, gem, floor and
+  // opposite, so saves, gems, ascension, the constellation and unlocks carry over; the old Light / Fire healer is gone). Its forms are The
+  // Golden Sovereign, The Lord of Thunder and The King of Heaven; Divine Authority, its four powers and Heavenly Judgment are 20ga / 20gb, its model 02fb
+  leo: { sign: 'Leo', name: 'Michael', title: 'The Crown of Heaven', role: 'Heavy DPS · Bruiser · Team Empowerment', realm: 'heaven', el: 'spark', elems: 'Thunder', no: 5, gem: 'citrine', floor: 3, opp: 'aquarius',
+    color: '#FFD447', glow: '#FFF2B8', dark: '#6A4A0E', forms: ['The Golden Sovereign', 'The Lord of Thunder', 'The King of Heaven'],
+    tag: 'Zodiac Anima No. 05 · Thunder · an ancient celestial war machine: a mechanical lion with bull horns, a living serpent tail, eight wings and the Crown of Leo, built to command the heavens and deliver judgment in golden lightning.',
+    skill: 'Commands the storm with Thunder and picks its attack for the fight: Thunder Claw lunges and rends with curved blades of lightning, Heavenly Roar sends thunderclap shockwaves out and empowers your pet\'s attacks, Seraphic Charge hurls it through the monsters horns-first, and Crown of Storms turns its crown into a storm that strikes everything beneath it. Every attack that lands builds Divine Authority in the crown; at six, Coronation strengthens every power.',
+    finisher: 'Heavenly Judgment', finDesc: 'Michael rises into a celestial thunderstorm, its crown becomes a colossal storm engine, eight spectral beasts charge the field, and it dives from the heavens in a pillar of golden lightning: massive Thunder damage, strengthened by every stack of Divine Authority, and your pet is empowered.' },
   // v475 GM: Gabriel remade as The Sacred Oracle, Zodiac Anima No. 06: a colossal white-and-gold mechanical phoenix holding the Bound
   // Oracle in the Heart of Eden, its chest, under a halo of Twelve Petals of Mercy; Light (the game's pink 'prism'), a Healer (the same
   // 'virgo' key, so saves, gems, ascension and the Virgo gate carry over). The model is 02f8-gabriel-model.js
@@ -108,7 +114,7 @@ const RESONANCE = {
   'taurus|scorpio': { name: 'Fortress of Rot', desc: 'Belial\'s golden fortress shields your pet while Asmodeus\'s plague erupts in every monster on the floor.' },
   'gemini|sagittarius': { name: 'Starfall Volley', desc: 'Streams of fire and ice cross the room as Raphael looses a thousand star arrows through them.' },   // v464 RZ-A: Fire / Ice
   'cancer|capricorn': { name: 'Abyssal Storm', desc: 'Abaddon\'s lunar tide drags every monster down and weakens it; Mammon\'s lightning strikes each one through the water.' },   // v418 AB
-  'leo|aquarius': { name: 'Solar Tide', desc: 'Sunlight and celestial water become one radiant wave that crushes monsters and restores your pet.' },
+  'leo|aquarius': { name: 'Thunder Tide', desc: 'Golden lightning rides a wave of celestial water that crushes and stuns monsters and empowers your pet.' },   // v613 MI: Thunder (was Solar Tide, Light)
   'virgo|pisces': { name: 'Eternal Covenant', desc: 'Holy light and the deep winter: your pet is fully healed and freed, and every monster is smitten.' },
 };
 const resKey = (a, b) => [a, b].sort((x, y) => ANIMA_ORDER.indexOf(x) - ANIMA_ORDER.indexOf(y)).join('|');

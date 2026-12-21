@@ -253,9 +253,9 @@ const Anima3D = (() => {
       const u = 0.2 + i / (n - 1) * 0.8, k2 = u * 8, j = Math.min(7, Math.floor(k2)), base = mix3(arm[j], arm[j + 1], k2 - j), len = span * (0.32 + u * 0.4) * (1 - r * 0.38), dn = [-(0.35 + u * 0.4) * len * 0.6, side * len * 0.12 * u, -len];
       const tipF = rot(add(base, mul(dn, 1))), wv = rot0([-len * 0.1, side * len * (o.fw || 0.17), 0]), b2 = rot(base), mid = mix3(b2, tipF, 0.55);
       const col = cols[Math.min(cols.length - 1, r + (u > 0.75 ? 1 : 0))];
-      blob([add(b2, mul(wv, 1)), add(mid, mul(wv, 1.1)), tipF, sub(mid, mul(wv, 0.9)), sub(b2, mul(wv, 1))], { col, shade: sh(col, -0.28), hi: sh(col, 0.25), line, z: (o.z || 0) + r * 0.6 - u * 0.2 });
+      blob([add(b2, mul(wv, 1)), add(mid, mul(wv, 1.1)), tipF, sub(mid, mul(wv, 0.9)), sub(b2, mul(wv, 1))], { col, shade: sh(col, -0.28), hi: sh(col, 0.25), line, z: (o.z || 0) + r * 0.6 - u * 0.2, alpha: o.alpha /* v613 MI */ });
     }
-    tube(arm, u => (o.armW || span * 0.1) * (1 - u * 0.6), { col: cols[0], shade: sh(cols[0], -0.25), hi: sh(cols[0], 0.3), line, z: (o.z || 0) - 1 });
+    tube(arm, u => (o.armW || span * 0.1) * (1 - u * 0.6), { col: cols[0], shade: sh(cols[0], -0.25), hi: sh(cols[0], 0.3), line, z: (o.z || 0) - 1, alpha: o.alpha /* v613 MI */ });
     return { tip: arm[8], arm };
   }
   H.wing = wing;
@@ -590,46 +590,94 @@ const Anima3D = (() => {
     if (k >= 2) for (let i = 0; i < 3; i++) { const a = (i - 1) * 0.5; tube([[Math.cos(a) * BL * 0.2, Math.sin(a) * BW * 0.4, hb + BH * 0.85], [Math.cos(a) * BL * 0.2 - 1, Math.sin(a) * BW * 0.45, hb + BH * 0.85 + (k === 3 ? 6 : 3.5) * s]], u => 2.2 * s * (1 - u), { col: red, shade: '#A01428', hi: '#FFB0B8', line: INK }); }
   };
 
-  /* Michael (Leo): a sun sprite. A round cat-faced cub of dawn whose mane is a corona of sun petals, riding a little cloud;
-     it grows wings of dawn and a shield of light, then gold armour, a lance and a blazing sun disc behind it */
+  /* (v613 MI) Michael, The Crown of Heaven: the cel stand-in of the biomechanical chimera (the GPU model is MICH_GL, 02fb). A mechanical lion
+     of pearl ceramic, royal gold and dark titanium; two great bull horns; a living serpent for a tail; eight wings in four pairs, turbines at
+     their roots; a mane of 36 blade-feathers in three layers; the floating Crown of Leo; the Thunder Heart in the chest. Posed entirely by
+     the fight's pose object (o.miS, 20ga; an idle pose in menus) through MICH_MOVES.rig, the same joints the effects attach to: the gait,
+     slashes, roars, the serpent's aim and strikes, the wings' spread and beat, the crown's lift / split / spin / nodes, assembly and dissolve */
   MODELS.scorpio.yaw = 0.42;
   MODELS.leo = (k, t, o) => {
-    const s = [1.08, 1.18, 1.28][k - 1], S = strikeOf(o.atk, o.atkBig), fur = '#FFC979', furSh = '#E8863C', furHi = '#FFE8B8', belly = '#FFF0D2', petA = '#FF9F2E', petB = '#FFD24A', gold = '#F2C65A', goldSh = '#B8862A';
-    const lean = S.hit * 5 - S.wind * 2, hb = 18 * s, body = [lean * 0.5, 0, hb];
-    // the cloud it rides
-    const cw = [17, 20, 24][k - 1] * s; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, rr = cw * (0.62 + (i % 2) * 0.15); sphere([Math.cos(a) * rr * 0.8, Math.sin(a) * rr * 0.65, 3 * s + Math.sin(t * 2 + i) * 0.5], (6 + (i % 3)) * s, { col: '#FFF6F2', shade: '#F2C8BC', hi: '#FFFFFF', line: '#C8907E' }); }
-    sphere([0, 0, 5 * s], 9 * s, { col: '#FFF6F2', shade: '#F2C8BC', hi: '#FFFFFF', line: '#C8907E' }); glowAt([0, 0, 4 * s], cw * 1.2, '#FFE3A8', 0.25, true);
-    if (k === 3) fx(c => { const q = P([-10 * s, 0, 44 * s]); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = R.alpha * 0.5; blitSized(c, glowSprite('#FFC24D'), q[0] - 70 * R.u * s, q[1] - 70 * R.u * s, 140 * R.u * s, 140 * R.u * s); c.restore(); }, true);
-    if (k === 3) { const dc = [-10 * s, 0, 44 * s]; fx(c => { const q = P(dc); c.save(); c.globalAlpha = R.alpha * 0.9; c.translate(q[0], q[1]); c.rotate(t * 0.15); c.fillStyle = '#FFD36B'; c.strokeStyle = '#B8742A'; c.lineWidth = Math.max(1, R.u * 1.2); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, L2 = (i % 2 ? 30 : 42) * R.u * s; c.beginPath(); c.moveTo(Math.cos(a - 0.12) * 24 * R.u * s, Math.sin(a - 0.12) * 24 * R.u * s); c.lineTo(Math.cos(a) * L2, Math.sin(a) * L2); c.lineTo(Math.cos(a + 0.12) * 24 * R.u * s, Math.sin(a + 0.12) * 24 * R.u * s); c.fill(); c.stroke(); } c.beginPath(); c.arc(0, 0, 26 * R.u * s, 0, TAU); c.fillStyle = '#FFE9A0'; c.fill(); c.stroke(); c.restore(); }, true); }
-    // wings of dawn
-    if (k >= 2) [-1, 1].forEach(q => wing([body[0] - 3 * s, q * 8 * s, hb + 8 * s], q, (k === 3 ? 34 : 24) * s, Math.sin(t * 3.4 + q * 0.3) * 0.12, 0.7, ['#FFFFFF', '#FFF0D6', '#FFC98A'], { n: k === 3 ? 8 : 6, rows: 2, z: 6 }));
-    // the body, sitting, with a sunny belly
-    ell(body, [11 * s, 12 * s, 12.5 * s], { col: fur, shade: furSh, hi: furHi, line: '#8A4A1A', spec: 0.4 });
-    ell(add(body, [8 * s, 0, -1 * s]), [4 * s, 8 * s, 8.5 * s], { col: belly, shade: '#F2C890', hi: '#FFFFFF', line: false, z: -1 });
-    [-1, 1].forEach(q => { sphere([body[0] + 9 * s, q * 6 * s, 6 * s], 4.4 * s, { col: fur, shade: furSh, hi: furHi, line: '#8A4A1A' }); sphere([body[0] - 2 * s, q * 9 * s, 5 * s], 5.2 * s, { col: fur, shade: furSh, hi: furHi, line: '#8A4A1A' }); });
-    if (k === 3) { [-1, 1].forEach(q => ell([body[0] + 1 * s, q * 10 * s, hb + 9 * s], [6 * s, 5 * s, 3.5 * s], { col: gold, shade: goldSh, hi: '#FFF0B0', line: INK, spec: 0.8 })); mark([body[0] + 11 * s, 0, hb + 3 * s], [1, 0, 0.1], 6 * s, (c, r) => { c.fillStyle = gold; c.strokeStyle = INK; c.lineWidth = r * 0.1; c.beginPath(); c.moveTo(-r, -r); c.lineTo(r, -r); c.lineTo(r * 0.9, r * 0.2); c.lineTo(0, r); c.lineTo(-r * 0.9, r * 0.2); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#FF9F43'; c.beginPath(); c.arc(0, -r * 0.2, r * 0.3, 0, TAU); c.fill(); }); }
-    // the tail with a star (then a comet flame) at the tip
-    const tw = Math.sin(t * 2.4) * 3, tp = bez3([body[0] - 9 * s, 0, 8 * s], [body[0] - 18 * s, tw * 0.5, 7 * s], [body[0] - 20 * s, tw, 18 * s], [body[0] - 15 * s, tw * 1.3, 26 * s], 8);
-    tube(tp, u => (3.2 - u * 1.2) * s, { col: fur, shade: furSh, hi: furHi, line: '#8A4A1A', z: 4 });
-    if (k === 1) mark(tp[8], [0.3, 0, 1], 4 * s, (c, r) => { c.fillStyle = petB; c.strokeStyle = '#B8862A'; c.lineWidth = r * 0.15; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i / 10 * TAU, rr = i % 2 ? r * 0.45 : r; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath(); c.fill(); c.stroke(); }); else flame(tp[8], 3.4, 12, 3, ['#FFB020', '#FFD24A', '#FFF8D8'], { line: '#B8742A' });
-    glowAt(tp[8], 8 * s, '#FFE37A', 0.6);
-    // the shield of light (and a lance on the last form)
-    if (k >= 2) { const sc = [body[0] + 8 * s, -15 * s, hb + 2 * s], sr = (k === 3 ? 11 : 9) * s; ell(sc, [1.6 * s, sr, sr * 1.1], { col: gold, shade: goldSh, hi: '#FFF0B0', line: INK, spec: 0.7, z: -3 });
-      mark(add(sc, [1.8 * s, 0, 0]), [1, -0.35, 0], sr * 0.78, (c, r) => { c.fillStyle = '#FFF8E0'; c.beginPath(); c.ellipse(0, 0, r, r * 1.08, 0, 0, TAU); c.fill(); c.fillStyle = '#FFC24D'; c.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, rr = i % 2 ? r * 0.3 : r * 0.68; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath(); c.fill(); c.fillStyle = '#FFF3C2'; c.beginPath(); c.arc(0, 0, r * 0.25, 0, TAU); c.fill(); }, -3.5); glowAt(sc, sr * 1.6, '#FFE37A', 0.3 + 0.12 * Math.sin(t * 2.6)); }
-    if (k === 3) { const lb = [body[0] + 6 * s, 15 * s, 4 * s], lt = [body[0] + 9 * s, 15 * s, 62 * s]; tube([lb, lt], u => 1.6 * s, { col: gold, shade: goldSh, hi: '#FFF0B0', line: INK }); const tipP = add(lt, [0, 0, 5 * s]); blob([add(lt, [0, -3 * s, 0]), tipP, add(lt, [0, 3 * s, 0]), add(lt, [0, 0, -2 * s])], { col: '#FFF3C2', shade: '#F2C66A', hi: '#FFFFFF', line: '#B8862A', sharp: true }); glowAt(tipP, 10 * s, '#FFE37A', 0.8); }
-    // the head: big, round and sunny, ringed by a corona of petals
-    const hr = 14.5 * s, F = frame([body[0] + 4 * s + lean * 0.4, 0, hb + 19 * s + Math.sin(t * 2.2) * 0.8], Math.sin(t * 0.8) * 0.22, Math.sin(t * 1.2) * 0.05 + S.hit * 0.12, Math.sin(t * 0.9) * 0.08), at = F.at;
-    const pn = [11, 14, 17][k - 1], pl = [12, 15, 18][k - 1] * s;
-    for (const [ring, col, len, off] of [[1.0, petA, pl, 0], [0.92, petB, pl * 0.66, 0.5]]) for (let i = 0; i < pn; i++) { const a = (i + off) / pn * TAU + Math.sin(t * 1.5 + i) * 0.04, d = norm(F.dir(-0.25, Math.cos(a), Math.sin(a))), b = add(F.c, mul(d, hr * ring * 0.85)), tip = add(b, mul(d, len * (0.9 + 0.2 * Math.sin(i * 2.7)))), wv = mul(norm(cross(d, F.B[0])), len * 0.32);
-      blob([sub(b, wv), add(mix3(b, tip, 0.5), mul(wv, 1.05)), tip, sub(mix3(b, tip, 0.5), mul(wv, 1.05)), add(b, wv)], { col, shade: sh(col, -0.22), hi: sh(col, 0.35), line: '#B8742A', z: 6 + (ring < 1 ? -0.5 : 0) }); }
-    ell(F.c, [hr * 0.9, hr, hr * 0.92], { B: F.B, col: fur, shade: furSh, hi: furHi, line: '#8A4A1A', spec: 0.5 });
-    ell(at(hr * 0.55, 0, -hr * 0.42), [hr * 0.45, hr * 0.6, hr * 0.38], { B: F.B, col: belly, shade: '#F2C890', hi: '#FFFFFF', line: false });
-    [-1, 1].forEach(q => { const eb = at(-hr * 0.05, q * hr * 0.55, hr * 0.7), et = at(-hr * 0.05, q * hr * 0.85, hr * 1.2), wv = F.dir(0.25 * hr, 0, 0); blob([sub(eb, mul(wv, 1.2)), et, add(eb, mul(wv, 1.2)), add(eb, [0, 0, -2])], { col: fur, shade: furSh, hi: furHi, line: '#8A4A1A', z: 1 }); blob([sub(eb, mul(wv, 0.6)), mix3(eb, et, 0.75), add(eb, mul(wv, 0.6))], { col: '#FFB3A8', shade: '#E08A80', hi: false, line: false, z: 0.8 });
-      eye(at(hr * 0.68, q * hr * 0.38, hr * 0.02), F.dir(0.78, q * 0.55, 0.05), 4.7 * s, { iris: '#E8902A', blink: o.blink, irisR: 0.9, white: '#FFFFFF', line: '#5A2E10', look: [0.2, 0.1] });
-      mark(at(hr * 0.55, q * hr * 0.66, -hr * 0.32), F.dir(0.55, q * 0.8, -0.2), 3.4 * s, (c, r) => { c.fillStyle = 'rgba(255,138,144,.6)'; c.beginPath(); c.ellipse(0, 0, r, r * 0.6, 0, 0, TAU); c.fill(); }); });
-    mark(at(hr * 0.95, 0, -hr * 0.28), F.B[0], 2.2 * s, (c, r) => { c.fillStyle = '#FF8FA0'; c.strokeStyle = '#A8505A'; c.lineWidth = r * 0.2; c.beginPath(); c.moveTo(-r, -r * 0.4); c.lineTo(r, -r * 0.4); c.lineTo(0, r * 0.5); c.closePath(); c.fill(); c.stroke(); c.strokeStyle = '#5A2E10'; c.lineWidth = r * 0.3; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, r * 0.5); c.lineTo(0, r); c.moveTo(-r, r * 1.2); c.quadraticCurveTo(-r * 0.5, r * 1.7, 0, r * 1); c.quadraticCurveTo(r * 0.5, r * 1.7, r, r * 1.2); c.stroke(); });
-    const bm = at(hr * 0.72, 0, hr * 0.55); if (k === 1) { sphere(bm, 1.4 * s, { col: petB, shade: '#E0A030', hi: '#FFFFFF', line: '#B8862A', z: -1 }); glowAt(bm, 5 * s, '#FFE37A', 0.6); } else { mark(bm, F.dir(0.7, 0, 0.7), 3.4 * s, (c, r) => { c.fillStyle = gold; c.strokeStyle = '#8A5A12'; c.lineWidth = r * 0.12; c.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, rr = i % 2 ? r * 0.45 : r; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath(); c.fill(); c.stroke(); if (k === 3) { c.fillStyle = '#FF9F43'; c.beginPath(); c.arc(0, 0, r * 0.35, 0, TAU); c.fill(); } }); glowAt(bm, 8 * s, '#FFE37A', 0.6); }
-    if (k === 3) for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.32, b = add(F.c, F.dir(-0.1, Math.sin(a) * hr * 1.0, Math.cos(a) * hr * 1.0)), tp2 = add(b, F.dir(0, Math.sin(a) * (i === 2 ? 9 : 6) * s, Math.cos(a) * (i === 2 ? 9 : 6) * s)); blob([add(b, F.dir(0, -2 * s, 0)), tp2, add(b, F.dir(0, 2 * s, 0))], { col: '#FFF3C2', shade: '#F2D06A', hi: '#FFFFFF', line: '#B8862A', sharp: true, z: 5 }); }
+    if (typeof MICH_MOVES === 'undefined') return;
+    const S = o.miS || MICH_MOVES.idlePose(k, t, R.u * 110), RG = MICH_MOVES.rig(S, R.u * 110), fs = 1 + 0.08 * (k - 1), A = S.assemble == null ? 1 : S.assemble, D = S.dissolve || 0;
+    const L = '#2A1E0E', pearl = '#F2EEE6', pearlSh = '#B9AE9C', gold = '#F2C24A', goldSh = '#A8761A', goldHi = '#FFF1B8', ti = '#3C3640', tiSh = '#1C1820', amber = '#FFC63F', bolt = '#FFE27A';
+    const on = (t0, d0, d1) => clamp01((A - t0) / 0.06) * (1 - clamp01((D - d0) / Math.max(0.05, d1 - d0)));
+    const PE = a => ({ col: pearl, shade: pearlSh, hi: '#FFFFFF', line: L, alpha: a, spec: 0.35 }), GO = a => ({ col: gold, shade: goldSh, hi: goldHi, line: L, alpha: a, spec: 0.6 }), TI = a => ({ col: ti, shade: tiSh, hi: '#6A6070', line: L, alpha: a });
+    const ch = clamp01(S.charge || 0), hz = S.heart || 0.3;
+    // the eight wings (far ones sort behind): pairs 0 Sovereign (largest, upper) .. 3 Seraphic (small, rear)
+    const spans = [62, 54, 45, 34], beat = S.wingBeat || 0, sweep = S.wingSweep || 0;
+    for (let p = 0; p < 4; p++) { const aw = on(0.8 + p * 0.03, 0.0 + p * 0.05, 0.35 + p * 0.05); if (aw < 0.02) continue; const sp = clamp01(S.wings[p] == null ? 0.3 : S.wings[p]), fl = Math.sin(t * (3.2 + p * 0.6) + p * 0.9) * (0.06 + 0.3 * beat) + (1 - sp) * 0.35;
+      for (let q = 0; q < 2; q++) { const sd = q ? 1 : -1, r0 = RG.wingR[p * 2 + q]; const root = [r0[0] - sweep * 3, r0[1], r0[2]];
+        wing(root, sd, spans[p] * fs * (0.55 + 0.45 * sp), fl - sweep * 0.25, sp * (1 - 0.3 * Math.max(0, -sweep)), [pearl, '#E9DFC8', gold], { n: p < 2 ? 8 : 6, rows: p < 2 ? 3 : 2, z: 4 + p * 0.5, line: L, alpha: aw, fw: 0.2 });
+        // the turbine at its root: a gold rim, the lit amber core spinning
+        const tp = P(root); decal(root, c => { const r = (3.6 - p * 0.4) * R.u * fs; c.globalAlpha = R.alpha * aw; c.fillStyle = gold; c.strokeStyle = L; c.lineWidth = Math.max(1, R.u); c.beginPath(); c.arc(tp[0], tp[1], r, 0, TAU); c.fill(); c.stroke();
+          c.fillStyle = amber; c.beginPath(); c.arc(tp[0], tp[1], r * 0.55, 0, TAU); c.fill(); c.strokeStyle = '#7A5410'; c.beginPath(); for (let i = 0; i < 6; i++) { const an = i / 6 * TAU + t * (2 + 10 * (S.turbine || 0)); c.moveTo(tp[0] + Math.cos(an) * r * 0.55, tp[1] + Math.sin(an) * r * 0.55); c.lineTo(tp[0] + Math.cos(an) * r, tp[1] + Math.sin(an) * r); } c.stroke(); }, -1);
+        glowAt(root, (5 + 4 * (S.turbine || 0)) * fs, bolt, 0.35 + 0.5 * (S.turbine || 0) * aw); } }
+    // four legs: armoured upper legs, titanium shins, golden claws (the front pair strikes)
+    const lg = on(0.25, 0.3, 0.9), cw = on(0.35, 0.3, 0.9);
+    for (let i = 0; i < 4; i++) { if (lg < 0.02) break; const hip = RG.hip4[i], kn = RG.knee[i], cl3 = RG.claw[i], front = i < 2;
+      tube([hip, kn], u => lerp(6.2, 4.4, u) * fs, Object.assign(PE(lg), { z: 1 })); tube([kn, cl3], u => lerp(3.6, 2.6, u) * fs, Object.assign(TI(lg), { z: 1 }));
+      ell(add(kn, [0, 0, 0.5]), [2.8 * fs, 2.6 * fs, 2.8 * fs], Object.assign(GO(lg), { z: 0.5 }));
+      const paw = add(cl3, [front ? 2 : 1.5, 0, 1.6]); ell(paw, [4.6 * fs, 3.6 * fs, 2.4 * fs], Object.assign(PE(lg), { z: 0.5 }));
+      if (cw > 0.02) for (let j = -1; j <= 1; j++) { const b = add(paw, [3.6 * fs, j * 1.5, -0.6]), tip = add(b, [3 * fs, j * 0.6, -1.6]); tube([b, tip], u => (1.1 - u * 0.9) * fs, Object.assign(GO(cw), { z: 0.2 })); }
+      if (front && ((i === 0 ? S.paw.slashL : S.paw.slashR) || 0) > 0.3) glowAt(paw, 7 * fs, bolt, 0.6 * lg); }
+    // the torso: pearl chest and hindquarters, exposed dark machinery between them, gold trim; shoulder plates
+    const ts = on(0.08, 0.35, 0.92);
+    if (ts > 0.02) { const mid = mix3(RG.chest, RG.hips, 0.5);
+      ell(mid, [12 * fs, 8.6 * fs, 8.8 * fs], Object.assign(TI(ts), { inner: c => { c.strokeStyle = 'rgba(255,214,90,' + (0.25 + 0.6 * ch) + ')'; c.lineWidth = Math.max(1, R.u * 1.1); const p0 = P(mid); for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(p0[0] + i * 5 * R.u, p0[1] - 7 * R.u); c.lineTo(p0[0] + i * 5.5 * R.u, p0[1] + 6 * R.u); c.stroke(); } } }));
+      ell(RG.hips, [12 * fs, 10.5 * fs, 10.5 * fs], PE(ts)); ell(RG.chest, [15 * fs, 12.5 * fs, 13 * fs], PE(ts));
+      for (const sd of [-1, 1]) ell(add(RG.chest, [2, sd * 9 * fs, 6]), [9 * fs, 2.4 * fs, 7 * fs], Object.assign(GO(ts), { z: -0.5 }));
+      ell(add(RG.hips, [0, 0, 6]), [8 * fs, 8 * fs, 3.2 * fs], Object.assign(GO(ts), { z: -0.4 })); }
+    // the Thunder Heart in the chest: a golden crystalline nucleus in turning containment rings (they unfold in the ultimate)
+    const ha = on(0.0, 0.5, 1.0);
+    if (ha > 0.02) { const hc = RG.heart, hp = P(hc); decal(hc, c => { const r = (4.6 + 1.2 * (S.heartOpen || 0)) * R.u * fs; c.globalAlpha = R.alpha * ha; c.fillStyle = '#4A3410'; c.beginPath(); c.arc(hp[0], hp[1], r * 1.25, 0, TAU); c.fill();
+        const g = c.createRadialGradient(hp[0], hp[1], 0, hp[0], hp[1], r); g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.35, '#FFF0A0'); g.addColorStop(1, '#E0A020'); c.fillStyle = g; c.beginPath(); c.arc(hp[0], hp[1], r * (0.75 + 0.1 * Math.sin(t * 9) * hz), 0, TAU); c.fill();
+        c.strokeStyle = gold; c.lineWidth = Math.max(1, R.u * 1.3); for (let i = 0; i < 2; i++) { c.beginPath(); c.ellipse(hp[0], hp[1], r * (1.1 + 0.35 * i + (S.heartOpen || 0) * 0.5), r * (0.45 + 0.2 * i), t * (i ? -1.6 : 1.1), 0, TAU); c.stroke(); } }, -2);
+      glowAt(hc, (8 + 12 * hz) * fs, amber, (0.35 + 0.5 * hz) * ha); }
+    // the head on its neck: a broad lion skull of pearl and gold, golden eyes, the articulated jaw, fangs
+    const hd = on(0.4, 0.4, 0.92), H0 = RG.head, F = frame(H0, RG.hyaw, RG.hpitch, 0), at = F.at, jaw = S.jaw || 0, roar = S.roar || 0;
+    if (hd > 0.02) { tube([RG.chest, mix3(RG.chest, H0, 0.55), H0], u => lerp(9, 6.5, u) * fs, Object.assign(PE(hd), { z: 1 }));
+      ell(H0, [9.5 * fs, 8 * fs, 8.4 * fs], Object.assign(PE(hd), { B: F.B }));
+      ell(at(7 * fs, 0, -2.5 * fs), [5.2 * fs, 5 * fs, 3.8 * fs], Object.assign(PE(hd), { B: F.B, z: -0.5 }));
+      const jb = frame(at(2 * fs, 0, -4.5 * fs), RG.hyaw, RG.hpitch + 0.15 + jaw * 0.75, 0); ell(jb.at(5 * fs, 0, -1.4 * fs), [5.6 * fs, 4.4 * fs, 2.2 * fs], Object.assign(PE(hd), { B: jb.B, z: -0.3 }));
+      if (jaw > 0.15) { const mo = at(7.5 * fs, 0, -4.4 * fs - jaw * 2); decal(mo, c => { const p0 = P(mo), r = (2.4 + 3 * jaw) * R.u * fs; c.globalAlpha = R.alpha * hd; c.fillStyle = '#3A1A08'; c.beginPath(); c.ellipse(p0[0], p0[1], r * 0.8, r * 0.6, 0, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,220,110,' + (0.35 + 0.65 * Math.max(roar, ch)) + ')'; c.beginPath(); c.arc(p0[0], p0[1], r * 0.4, 0, TAU); c.fill(); c.fillStyle = '#FFFFFF'; for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(p0[0] + sd * r * 0.55, p0[1] - r * 0.55); c.lineTo(p0[0] + sd * r * 0.35, p0[1] + r * 0.05); c.lineTo(p0[0] + sd * r * 0.2, p0[1] - r * 0.5); c.fill(); } }, -1.2); }
+      mark(at(3 * fs, 0, 5.5 * fs), F.dir(0.5, 0, 0.85), 5 * fs, (c, r) => { c.fillStyle = gold; c.strokeStyle = L; c.lineWidth = r * 0.12; c.beginPath(); c.moveTo(-r, r * 0.2); c.quadraticCurveTo(0, -r * 0.9, r, r * 0.2); c.lineTo(r * 0.5, r * 0.35); c.quadraticCurveTo(0, -r * 0.3, -r * 0.5, r * 0.35); c.closePath(); c.fill(); c.stroke(); });
+      for (const sd of [-1, 1]) { const ep = at(6.2 * fs, sd * 3.6 * fs, 1.8 * fs); decal(ep, c => { const p0 = P(ep), r = 1.6 * R.u * fs; c.globalAlpha = R.alpha * hd; c.fillStyle = '#2A1A06'; c.beginPath(); c.ellipse(p0[0], p0[1], r * 1.4, r * 0.8, -0.2 * sd, 0, TAU); c.fill(); c.fillStyle = '#FFE680'; c.beginPath(); c.ellipse(p0[0], p0[1], r * 1.0, r * 0.55, -0.2 * sd, 0, TAU); c.fill(); c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(p0[0] + r * 0.2, p0[1] - r * 0.1, r * 0.25, 0, TAU); c.fill(); }, -1); glowAt(ep, (3 + 4 * roar) * fs, bolt, 0.4 + 0.5 * roar); } }
+    // the two bull horns: interlocking curved segments sweeping out and up; their tips charged (they unfold in the ultimate)
+    const hn = on(0.5, 0.4, 0.92);
+    if (hn > 0.02) for (let q = 0; q < 2; q++) { const pts = bez3(RG.hornB[q], RG.hornM[q], mix3(RG.hornM[q], RG.hornT[q], 0.6), RG.hornT[q], 9);
+      tube(pts, u => (3.4 - u * 2.6) * fs * (1 + 0.1 * (k - 1)), Object.assign(PE(hn), { z: -1, inner: c => { c.strokeStyle = gold; c.lineWidth = Math.max(1, R.u * 1.4); const sp = pts.map(P); for (let i = 1; i < 9; i += 2) { const p0 = sp[i], p1 = sp[i + 1], dx = p1[0] - p0[0], dy = p1[1] - p0[1], d = Math.hypot(dx, dy) || 1, w = (3.4 - i / 9 * 2.6) * fs * R.u; c.beginPath(); c.moveTo(p0[0] - dy / d * w, p0[1] + dx / d * w); c.lineTo(p0[0] + dy / d * w, p0[1] - dx / d * w); c.stroke(); } } }));
+      glowAt(RG.hornT[q], (3 + 7 * (S.horn || 0)) * fs, bolt, (0.25 + 0.7 * (S.horn || 0)) * hn); }
+    // the mane: 36 blade-feathers in three layers round the head and neck; rest (layered back), run (folded back), roar / crown (a circle), charge (compressed), defend (interlocked)
+    const mn = on(0.55, 0.4, 0.9);
+    if (mn > 0.02) { const mode = S.mane || 'rest', mk = clamp01(S.maneK || 0), C0 = at(-3 * fs, 0, 1 * fs);
+      for (let ly = 2; ly >= 0; ly--) { const n = 12, len = (13 - ly * 2.2) * fs, rad = (6 + ly * 1.5) * fs;
+        for (let i = 0; i < n; i++) { const a0 = (i + ly * 0.33) / n * TAU, wob = Math.sin(t * 1.7 + i * 1.3 + ly) * 0.05;
+          let sp = 0.55, back = 0.5; if (mode === 'roar' || mode === 'crown') { sp = lerp(0.55, 1.0, mk); back = lerp(0.5, 0.0, mk); } else if (mode === 'run') { sp = lerp(0.55, 0.35, mk); back = lerp(0.5, 1.0, mk); } else if (mode === 'charge') { sp = lerp(0.55, 0.3, mk); back = lerp(0.5, 0.75, mk); } else if (mode === 'defend') { sp = lerp(0.55, 0.45, mk); back = lerp(0.5, 0.2, mk); }
+          const ca = Math.cos(a0 + wob), sa = Math.sin(a0 + wob), base = F.at(-3 * fs - back * 2, ca * rad * 0.9, sa * rad + 1), dir = norm(F.dir(-back * 1.2 - 0.15, ca * sp * 1.3, sa * sp * 1.3)), tip = add(base, mul(dir, len)), sw = mul(norm(F.dir(0, -sa, ca)), 1.8 * fs);
+          const col = ly === 0 ? gold : pearl; blob([add(base, sw), add(mix3(base, tip, 0.5), mul(sw, 1.3)), tip, sub(mix3(base, tip, 0.5), mul(sw, 1.3)), sub(base, sw)], { col, shade: ly === 0 ? goldSh : pearlSh, hi: ly === 0 ? goldHi : '#FFFFFF', line: L, alpha: mn, z: 2 + ly * 0.4 - (sa > 0 ? 0 : 0.2) });
+          if (ch > 0.4 && (i + ly) % 4 === 0) glowAt(tip, 2.5 * fs, bolt, (ch - 0.3) * mn); } } void C0; }
+    // the serpent: a long segmented body rising from the rear torso, its own head with golden eyes and jaws
+    const sv = on(0.65, 0.12, 0.6), sh2 = on(0.75, 0.12, 0.6), sp2 = RG.serp, nS = RG.serpN;
+    if (sv > 0.02) { const vis = Math.max(2, Math.round(nS * clamp01((A - 0.65) / 0.1))), pts = sp2.slice(0, vis);
+      tube(pts, u => lerp(4.4, 1.9, u) * fs, Object.assign(PE(sv), { z: 2, inner: c => { c.strokeStyle = gold; c.lineWidth = Math.max(1, R.u * 1.2); const sp = pts.map(P); for (let i = 1; i < sp.length - 1; i++) { const p0 = sp[i], p1 = sp[i + 1], dx = p1[0] - p0[0], dy = p1[1] - p0[1], d = Math.hypot(dx, dy) || 1, w = lerp(4.4, 1.9, i / (nS - 1)) * fs * R.u; c.beginPath(); c.moveTo(p0[0] - dy / d * w, p0[1] + dx / d * w); c.lineTo(p0[0] + dy / d * w, p0[1] - dx / d * w); c.stroke(); } } }));
+      if (ch > 0.5) for (let i = 2; i < vis; i += 4) glowAt(sp2[i], 2.2 * fs, bolt, 0.4 * sv); }
+    if (sh2 > 0.02) { const hp = sp2[nS - 1], pv = sp2[nS - 2], d = norm(sub(hp, pv)), side = norm(cross(d, [0, 0, 1])), up = cross(side, d), sj = S.serpentJaw || 0;
+      const B2 = [d, side.map(v => v), up]; ell(add(hp, mul(d, 2 * fs)), [4.6 * fs, 3 * fs, 2.6 * fs], Object.assign(PE(sh2), { B: B2, z: 1.5 }));
+      const jw = add(add(hp, mul(d, 2.4 * fs)), mul(up, -1.6 * fs - sj * 2.4 * fs)); ell(jw, [3.8 * fs, 2.4 * fs, 1.2 * fs], Object.assign(GO(sh2), { B: B2, z: 1.4 }));
+      for (const sd of [-1, 1]) { const hb = add(add(hp, mul(up, 2 * fs)), mul(side, sd * 1.6 * fs)), ht = add(add(hb, mul(d, -3.5 * fs)), mul(up, 2.2 * fs)); tube([hb, ht], u => (1.1 - u * 0.8) * fs, Object.assign(GO(sh2), { z: 1.3 }));
+        const ep = add(add(add(hp, mul(d, 3.5 * fs)), mul(up, 0.9 * fs)), mul(side, sd * 1.7 * fs)); glowAt(ep, 2.2 * fs, bolt, 0.6 * sh2); }
+      if (sj > 0.3) glowAt(add(hp, mul(d, 6 * fs)), (2 + 5 * sj) * fs, bolt, 0.5 * sj * sh2); }
+    // the Crown of Leo: concentric golden rings, spikes, a star nucleus, six containment nodes lit by Divine Authority; it lifts, splits and spins
+    const cr = on(0.92, 0.6, 1.0) * (1 - 0.75 * clamp01(S.crownAway || 0));
+    if (cr > 0.02) { const cc = RG.crown, cp = P(cc), ex = S.crownExpand || 0, spl = S.crownSplit || 0, spin = S.crownSpin == null ? 1 : S.crownSpin, nodes = S.crownNodes || 0;
+      fx(c => { const r = (9 + 6 * ex) * R.u * fs, sp = spl * 6 * R.u; c.save(); c.globalAlpha = R.alpha * cr; c.lineCap = 'round';
+        for (let i = 0; i < 3; i++) { const rr = r * (1 - i * 0.22), yy = cp[1] + (i - 1) * sp; c.strokeStyle = L; c.lineWidth = Math.max(2, R.u * 2.4); c.beginPath(); c.ellipse(cp[0], yy, rr, rr * 0.28, 0, 0, TAU); c.stroke(); c.strokeStyle = i === 1 ? goldHi : gold; c.lineWidth = Math.max(1.2, R.u * 1.5); c.stroke();
+          c.fillStyle = gold; const ns = i === 0 ? 9 : 0; for (let j = 0; j < ns; j++) { const an = j / ns * TAU + t * 0.6 * spin, x = cp[0] + Math.cos(an) * rr, y = yy + Math.sin(an) * rr * 0.28; if (Math.sin(an) < -0.2) continue; c.beginPath(); c.moveTo(x - 1.6 * R.u, y); c.lineTo(x, y - (4 + 2 * ex) * R.u); c.lineTo(x + 1.6 * R.u, y); c.fill(); } }
+        for (let j = 0; j < 6; j++) { const an = j / 6 * TAU - t * 0.9 * spin, x = cp[0] + Math.cos(an) * r * 0.78, y = cp[1] + Math.sin(an) * r * 0.78 * 0.28, lit = j < nodes; c.fillStyle = lit ? '#FFFFFF' : '#8A6A2A'; c.beginPath(); c.arc(x, y, (lit ? 1.6 : 1.1) * R.u, 0, TAU); c.fill(); }
+        c.globalCompositeOperation = 'lighter'; c.globalAlpha = R.alpha * cr * (0.6 + 0.4 * Math.sin(t * 5)); blitSized(c, glowSprite('#FFE27A'), cp[0] - r * 0.5, cp[1] - r * 0.5, r, r); c.fillStyle = '#FFFFFF'; c.beginPath(); for (let j = 0; j < 8; j++) { const rr = j % 2 ? r * 0.08 : r * 0.24, an = j / 8 * TAU + t; c.lineTo(cp[0] + Math.cos(an) * rr, cp[1] + Math.sin(an) * rr); } c.closePath(); c.fill(); c.restore(); }); }
+    // the charge over the armour (light only), the flash at an impact
+    if (ch > 0.05) glowAt(RG.chest, 30 * fs, bolt, 0.18 * ch * (1 - D));
+    if ((S.flash || 0) > 0.05) glowAt(RG.chest, 40 * fs, '#FFFFFF', 0.5 * S.flash);
   };
 
   /* Uriel (Libra): a fluffy celestial owl of the balance: one wing of starry night, one of golden day, a sun-gold eye and a
