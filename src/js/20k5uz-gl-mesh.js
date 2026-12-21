@@ -3423,7 +3423,7 @@ void main() {
     if(id==2449){float fl=0.6+0.4*vn(L.xy*3.0+mT*2.0);vec3 c=mix(GE,WH,0.4+0.4*mNV)*fl*(0.6+0.5*mG);c=vec3(tone(c.r),tone(c.g),tone(c.b));float a=clamp((0.3+0.55*mNV*mNV)*fl,0.0,1.0);gl_FragColor=vec4(c*a*uAlpha,a*uAlpha);return;}
     if(id==2453){float fr=pow(1.0-mNV,1.8);vec2 q=vec2(L.x*1.1+L.z*0.6,L.y*1.1-L.z*0.8);float w0=vn(q*0.6+vec2(mT*0.8,-mT*0.5)),r1=abs(vn(q*1.6+vec2(w0*2.0,mT*2.3))-0.5),r2=abs(vn(q*3.9+vec2(-mT*3.1,w0*2.6))-0.5);
       float core=(smoothstep(0.045,0.0,r1)+smoothstep(0.03,0.0,r2)*0.6)*step(0.25,hs(vec2(floor(mT*14.0),floor(q.x*0.7)+floor(q.y*0.7)*5.0))),flk=0.82+0.18*sin(mT*27.0+L.x*2.3)*sin(mT*17.0+L.z);
-      vec3 c=(GE*(0.25+1.1*fr)+GW*fr*fr*0.9+WH*core*1.2)*flk*(0.8+0.3*mG);c=vec3(tone(c.r),tone(c.g),tone(c.b));float a=clamp(0.08+0.7*fr+0.55*core,0.0,1.0)*flk;gl_FragColor=vec4(c*a*uAlpha,a*uAlpha);return;}   // v612 MM: the spectral celestial beasts' electric glass
+      vec3 c=(GE*(0.25+1.1*fr)+GW*fr*fr*0.9+WH*core*1.2)*flk*(0.8+0.3*mG);c=vec3(tone(c.r),tone(c.g),tone(c.b));float a=clamp(0.16+0.75*fr+0.55*core,0.0,1.0)*flk;gl_FragColor=vec4(c*a*uAlpha,a*uAlpha);return;}   // v612 MM: the spectral celestial beasts' electric glass
     if(id==2450){float al=clamp(ao,0.0,1.0),fg=step(0.15,mF)*step(mF,0.25),cw=step(0.25,mF);
       if(cw>0.5){mC3=mGold*1.08+vec3(1.0,0.95,0.8)*pow(mSb,140.0)*3.0+GE*al*mC*0.6;}
       else if(fg>0.5){mC3=vec3(0.96,0.94,0.9)*((0.2+0.7*mDif)*mKEY+mAmb*1.4)*1.45+vec3(1.0)*pow(mSb,80.0)*1.6+mEv*mFr*0.6+mRim*0.3;}
