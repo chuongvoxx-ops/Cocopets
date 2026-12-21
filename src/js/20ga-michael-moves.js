@@ -174,7 +174,7 @@ const MICH_MOVES = (() => {
     let RS = ((Math.random() * 2147483645) | 0) + 1; const rnd = () => (RS = RS * 16807 % 2147483647) / 2147483647;
     const kOf = a => max(1, min(3, a.k | 0)), LQ = () => (lowFx() ? 0.5 : 1);
     const pwr = a => H.P(a) * CFG.formK[kOf(a) - 1] * CFG.fight;
-    const list = () => S.list.filter(a => a.id === 'leo');
+    const LST = []; let lstT = -1, lstN = -1; const list = () => { if (lstT !== g.t || lstN !== S.list.length) { lstT = g.t; lstN = S.list.length; LST.length = 0; for (const a of S.list) if (a.id === 'leo') LST.push(a); } return LST; };   // (once a frame, no new array)
     const sx = x => X.sx(x), sy = y => X.sy(y);
     const sizeT = a => { const aw = a.st === 'awaken' || a.miUlt; return ANIMA_SIZE[aw ? 3 : kOf(a)] * (aw ? 1.18 : 1) * BIG; };
     const LV = [], liv = () => { LV.length = 0; for (const m of X.mons) if (!m.dead && !m.under && !m.falling && !(m.fobj && m.forward)) LV.push(m); return LV; };
@@ -263,7 +263,7 @@ const MICH_MOVES = (() => {
       clampSpot(a, tx0, ty0); const vmax = max(CFG.move.cruise, psp * 1.15 + 0.6 * max(0, dp - 4)) * (dp > 7 ? 1.8 : 1);
       const d = drive(a, dt, TGT.x, TGT.y, vmax, { stop: 0.25 });
       // standing: it faces the nearest enemy (or the way the pet looks); the head and the serpent find their own targets
-      if (d < 0.5 && ab.sp < 0.6) { const f = H.near(a.x, a.y, 9)[0]; if (f) faceTo(a, f.x, f.y, dt, 2.2); }
+      if (d < 0.5 && ab.sp < 0.6) { const f = ab.lk; if (f && !f.dead) faceTo(a, f.x, f.y, dt, 2.2); }   // (the nearest enemy, as the head's look found it)
       // the pet walked into it: it steps aside (never stays over the pet)
       { const ox = (a.x - me.x) / 1.1, dy = a.y - me.y, oy = dy / 0.8 * (dy > 0 ? 1.6 : 1), dd = hypot(ox, oy); if (dd < CFG.move.keep * 0.85 && dt > 0) { const k = (CFG.move.keep * 0.85 - dd) * min(1, dt * 8), nx = dd > 0.05 ? ox / dd : (P.sd || 1), ny = dd > 0.05 ? oy / dd : -0.5; ab.vx += nx * k * 6; ab.vy += ny * k * 4; } }
     }
@@ -581,7 +581,7 @@ const MICH_MOVES = (() => {
       once('charge', 3.88, () => { SND.crackle(2); for (let j = 0; j < 6 * LQ(); j++) { const nm = ['clawFL', 'clawFR', 'hornTipL', 'hornTipR', 'wing0L', 'wing0R', 'serpentMouth'][j % 7]; anW(a, nm, AW); anW(a, 'heart', AW2); FX.bolt(AW2.x, AW2.y, AW2.z, AW.x, AW.y, AW.z, { life: 0.4, w: 0.03, br: 2, sty: 3 }); } });
       once('roar', 4.0, () => { SND.roar(1.2); SND.clap(0.9); });
       once('cry', 4.25, () => SND.cry());
-      once('shock', 4.3, () => { FX.ring(a.x, a.y, 5.5, { life: 0.9, sty: 2, k: 1.3 }); FX.ring(a.x, a.y, 3.2, { life: 0.6, sty: 0, k: 1 }); FX.fract(a.x, a.y, 3, { life: 1.4 }); shk(7, 0.4); g.zoomP = 0.97; g.zoomT = 0.6; FX.flash(0.12, '#FFF1C2'); }); }
+      once('shock', 4.3, () => { FX.ring(a.x, a.y, 5.5, { life: 0.9, sty: 2, k: 1.3 }); FX.ring(a.x, a.y, 3.2, { life: 0.6, sty: 0, k: 1 }); FX.fract(a.x, a.y, 3, { life: 1.4 }); shk(7, 0.4); if (!rmo()) { g.zoomP = 0.97; g.zoomT = 0.6; } FX.flash(0.12, '#FFF1C2'); }); }
     function entrance(a) { stOf(a); }
 
     /* ================= drawing ================= */

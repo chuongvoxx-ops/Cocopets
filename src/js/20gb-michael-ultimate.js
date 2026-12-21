@@ -174,10 +174,11 @@ const MICH_ULT = (() => {
       const ds = sstep(UT.diss, UT.len - 0.35, t); ab.dissolve = ds; a.alpha = 1 - sstep(0.65, 1, ds);
       if (ds > 0.02 && ds < 0.98) { J.fT = (J.fT || 0) - dt; if (J.fT <= 0) { J.fT = 0.06; FX.feathers(a.x, a.y, 1.2, 3, 1.4, 1); FX.frags(a.x, a.y, 1.0, 2, 1.2, 0.8); if (H.anW(a, 'serpentMouth', AW)) { const sp = t * 5; FX.bead(AW.x, AW.y, AW.z, AW.x + cos(sp) * 0.8, AW.y + sin(sp) * 0.4, AW.z + 1.6, 0.7, 1.2); } } }
       // streams of lightning through I: claws, horns, wings and serpent; the heart to the crown in IV; the crown into the wings in III
-      J.lnT = (J.lnT || 0) - dt; if (J.lnT <= 0 && t < UT.imp) { J.lnT = I ? 0.09 : 0.12; const NM = ['clawFL', 'clawFR', 'hornTipL', 'hornTipR', 'wing0L', 'wing1R', 'wing2L', 'wing3R', 'serpentMouth', 'maneTop']; const n1 = NM[floor(Math.random() * NM.length)], n2 = NM[floor(Math.random() * NM.length)];
+      J.lnT = (J.lnT || 0) - dt; if (J.lnT <= 0 && t < UT.imp) { J.lnT = I ? 0.09 : 0.12; const n1 = NM[floor(Math.random() * NM.length)], n2 = NM[floor(Math.random() * NM.length)];
         if (n1 !== n2 && H.anW(a, n1, AW) && H.anW(a, n2, AW2)) FX.bolt(AW.x, AW.y, AW.z, AW2.x, AW2.y, AW2.z, { life: 0.13, w: 0.03, br: 2, sty: 3 });
         if (IV && t > 9.2 && t < UT.hush && H.anW(a, 'heart', AW)) FX.bolt(AW.x, AW.y, AW.z, J.cx, J.cy, CFG.crownZ - 1, { life: 0.14, w: 0.09, br: 4 }); } }
     const sizeOfHead = a => H.sizeT(a) * 0.62;
+    const NM = ['clawFL', 'clawFR', 'hornTipL', 'hornTipR', 'wing0L', 'wing1R', 'wing2L', 'wing3R', 'serpentMouth', 'maneTop'];
     function end(clean) { const J = UL; if (!J) return; const a = J.a; UL = null; a.judg = false; a.hold = false; a.jA = 1; a.miuOn = false; g.zoomT = 0; if (!J.boss && g.cineT > 0) g.cineT = 0; for (const b of BEASTS) b.on = 0; void clean; }
     function stop() { if (UL) end(false); }
     function warm() { try { if (typeof MICH_GL !== 'undefined' && MICH_GL.warm) MICH_GL.warm(); } catch (e) {} try { const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.usable(); } catch (e) {} }
