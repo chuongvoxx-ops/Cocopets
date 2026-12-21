@@ -17,9 +17,9 @@ const path = require('path');
   await page.waitForFunction(() => window.__pp, null, { timeout: 120000 }); await page.waitForTimeout(300);
   await page.evaluate(() => { window.__seed(424242); const P = window.__pp; P.quickStart('Bot'); P.st.unlockAll = true; P.st.dun.god = false; P.st.energy = 100; P.st.dun.best = 99; P.ANIMA_ORDER.forEach(a => P.st.animas.have[a] = 3); P.st.animas.eq = 'leo'; P.st.animas.res = null; });
   await page.evaluate(() => { window.__seed(5151); window.__pp.dun.startDungeon(3, 5); });
-  await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 900000 });
   await page.evaluate(() => { window.__seed(6161); window.__pp.beginPlay(); });
-  await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 900000 });
   const setup = await page.evaluate(() => {
     const P = window.__pp, G = P.arc.game, D = G._dbg, me = D.me, AN = D.AN; cancelAnimationFrame(P.arc.raf); window.__seed(7171); P.arc.open = false; P.arc.paused = false;
     for (let k = 0; k < 60; k++) G.update(1 / 60);

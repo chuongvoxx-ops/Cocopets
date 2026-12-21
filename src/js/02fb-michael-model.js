@@ -666,7 +666,7 @@ const MICH_GL = (() => {
       setA('head', hp); setA('mouth', jP([5.3, 0, -0.85])); setA('throat', HPt(hwarp([2.6, 0, -0.72]))); setA('eyeL', HPt(hwarp([2.9, 1.68, 1.02]))); setA('eyeR', HPt(hwarp([2.9, -1.68, 1.02]))); out.jaw = jawV; }
     /* ---- the horns: interlocking segments along each spline; hornUnfold parts them (the core shows), opens their shells and forks the tips ---- */
     const hnE = aE(ASM.horns), unf = f2(st, 'unf', cl(num(S.hornUnfold, 0)), 3.5, 0.8, dt, snap);
-    for (const s of [1, -1]) { const KH = HORNK[k] * (0.3 + 0.7 * hnE), P = HORNP.map(p => [p[0] * KH + 0.85 * (1 - KH), s * (1.25 + (abs(p[1]) - 1.25) * KH * (1 + 0.12 * unf)), 1.55 + (p[2] - 1.55) * KH * (1 + 0.22 * unf)]), nh = NHS[k] - (lod ? 1 : 0);
+    for (const s of [1, -1]) { const KH = HORNK[k] * (0.3 + 0.7 * hnE) * (SPEC ? 0.55 : 1) /* (v614: the spectral lions carry small horns, never tusks) */, P = HORNP.map(p => [p[0] * KH + 0.85 * (1 - KH), s * (1.25 + (abs(p[1]) - 1.25) * KH * (1 + 0.12 * unf)), 1.55 + (p[2] - 1.55) * KH * (1 + 0.22 * unf)]), nh = NHS[k] - (lod ? 1 : 0);
       { const w0 = hwarp(P[0]), d0 = sub(w0, P[0]); for (const q of P) { q[0] += d0[0]; q[1] += d0[1]; q[2] += d0[2]; } }   // (v614: rooted in the warped skull's socket)
       const PS = [], NS = 32; for (let i = 0; i <= NS; i++) PS.push(bz(P, i / NS)); const C = cumL(PS), Lt = C[NS], seg = Lt / (nh + 0.9) / (1 + 0.35 * unf), so = { i: 0 };
       for (let j = 0; j < nh; j++) { const s0 = j * seg * (1 + 0.35 * unf), u = s0 / Lt, a = samp(PS, C, s0, so), b = samp(PS, C, s0 + seg, so), T = norm(sub(b, a)), b2 = samp(PS, C, s0 + seg * 2, { i: 0 }), cv = sub(sub(b2, b), sub(b, a));

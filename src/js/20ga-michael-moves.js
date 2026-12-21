@@ -247,9 +247,12 @@ const MICH_MOVES = (() => {
       const c = cos(ab.hd); if (c > 0.2) ab.face = 1; else if (c < -0.2) ab.face = -1; ab.yaw += (max(-1, min(1, sin(ab.hd) * 0.9)) * 0.85 + 0.2 - ab.yaw) * ex(5, dt); ab.faceAt = null; ab.turnK = 0; }
     function faceTo(a, x, y, dt, rate) { const ab = a.mi, F = ab.fa || (ab.fa = { x: 0, y: 0 }); F.x = x; F.y = y; ab.faceAt = F; if (rate) ab.turnK = rate; void dt; }
     /* a spot by the pet: its own side, behind or beside (never in front, where its body would cover the pet), clear of it, in the view */
-    function clampSpot(a, tx, ty) { const K = CFG.move.keep;
+    function clampSpot(a, tx, ty, whole) { const K = CFG.move.keep;
       try { const W = X.W ? X.W() : 0, Hh = X.H ? X.H() : 0, s0 = sx(me.x), kx = sx(me.x + 1) - s0, y0 = sy(me.y), ky = sy(me.y + 1) - y0;
-        if (W > 0 && Hh > 0 && kx > 1 && ky > 1) { const xl = me.x + (W * 0.16 - s0) / kx, xr = me.x + (W * 0.84 - s0) / kx, yt = me.y + (Hh * 0.2 + sizeT(a) * 0.6 * kx - y0) / ky, yb = me.y + (Hh * 0.78 - y0) / ky;
+        if (W > 0 && Hh > 0 && kx > 1 && ky > 1) { let xl = me.x + (W * 0.16 - s0) / kx, xr = me.x + (W * 0.84 - s0) / kx, yt = me.y + (Hh * 0.2 + sizeT(a) * 0.6 * kx - y0) / ky; const yb = me.y + (Hh * 0.78 - y0) / ky;
+          // (v614) the real body's extents (MICH_GL.bounds: wings, horns, the serpent's rise): the whole of it kept in the view
+          const G = GLM(), bb = whole && G && glUsable() && a.miS && a.miS._mi && G.bounds ? (() => { try { return G.bounds(a.miSz > 0 ? a.miSz : kx * sizeT(a), a.miS); } catch (e) { return null; } })() : null;
+          if (bb && isFinite(bb.x0) && isFinite(bb.y0)) { const xl2 = me.x + (W * 0.02 - bb.x0 - s0) / kx, xr2 = me.x + (W * 0.98 - bb.x1 - s0) / kx; if (xl2 < xr2) { xl = xl2; xr = xr2; } yt = me.y + (Hh * 0.08 - bb.y0 - y0) / ky; }   // (between powers only: a charge or a leap goes where it must)
           if (xl < xr) tx = max(xl, min(xr, tx)); if (yt < yb) ty = max(yt, min(yb, ty)); } } catch (e) {}
       const ox = (tx - me.x) / 1.1, dy = ty - me.y, oy = dy / 0.8 * (dy > 0 ? 1.6 : 1), d = hypot(ox, oy); if (d < K) { if (d > 0.05) { const k = K / d; tx = me.x + (tx - me.x) * k; ty = me.y + dy * k; } else { tx = me.x + (a.side || -1) * K; } }
       TGT.x = tx; TGT.y = ty; return TGT; }
@@ -260,7 +263,7 @@ const MICH_MOVES = (() => {
         P.sd = sd; P.th = -PI / 2 + sd * (0.55 + rnd() * 0.75); P.R = lerp(CFG.move.R0, CFG.move.R1, rnd()); }
       if (dt > 0 && ab.pmx != null) { ab.pvx = lerp(ab.pvx || 0, (me.x - ab.pmx) / dt, ex(4, dt)); ab.pvy = lerp(ab.pvy || 0, (me.y - ab.pmy) / dt, ex(4, dt)); } ab.pmx = me.x; ab.pmy = me.y; const psp = min(12, hypot(ab.pvx || 0, ab.pvy || 0));
       P.t += dt; const lead = cl((psp - 0.8) / 2) * 0.6, tx0 = me.x + cos(P.th) * P.R * 1.1 + (ab.pvx || 0) * lead, ty0 = me.y + sin(P.th) * P.R * 0.75 + (ab.pvy || 0) * lead;
-      clampSpot(a, tx0, ty0); const vmax = max(CFG.move.cruise, psp * 1.15 + 0.6 * max(0, dp - 4)) * (dp > 7 ? 1.8 : 1);
+      clampSpot(a, tx0, ty0, true); const vmax = max(CFG.move.cruise, psp * 1.15 + 0.6 * max(0, dp - 4)) * (dp > 7 ? 1.8 : 1);
       const d = drive(a, dt, TGT.x, TGT.y, vmax, { stop: 0.25 });
       // standing: it faces the nearest enemy (or the way the pet looks); the head and the serpent find their own targets
       if (d < 0.5 && ab.sp < 0.6) { const f = ab.lk; if (f && !f.dead) faceTo(a, f.x, f.y, dt, 2.2); }   // (the nearest enemy, as the head's look found it)
