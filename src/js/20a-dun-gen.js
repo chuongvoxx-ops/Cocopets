@@ -271,7 +271,7 @@ function genFloor(F, R) {
   /* traps: arrow launchers and flame jets sit against walls, saw blades run along tracks, mines and laser fences lie in the open */
   const wallDir = (x, y) => { const d = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => G[id(x + dx, y + dy)] === T_SOLID && !props.has(id(x + dx, y + dy))); return d.length ? pickR(d) : null; };
   const runLen = (x, y, dx, dy) => { let n = 0; while (n < 7 && open(x + dx * (n + 1), y + dy * (n + 1))) n++; return n; };
-  for (let t = 0; t < Math.round(F.traps * (LY ? LY.monK : 1)) && combat.length; t++) {
+  for (let t = 0; t < (LY ? Math.round(F.traps * LY.monK) : F.traps) && combat.length; t++) {
     const i = pickR(combat), rm = rooms[i], kind = pickR(['arrow', 'arrow', 'saw', 'mine', 'mine', 'flame', 'fence', 'saw']);
     for (let j = 0; j < 14; j++) {
       const p = freeIn(rm, i, 1, plain); if (!p) break;

@@ -234,7 +234,7 @@ const R89_AREAS = (() => {
     a.wild = 0.05; a.turn = 'never'; a.exit = { x: cx + 0.5, y: cy + r - 6 }; return a; };
   /* ---- the fourth set piece of each land (three of the four are drawn for a stage) ---- */
   /* the Mare: a long crescent ridge, moonspires in two rows along its crest, a geode at each horn */
-  D.ridge = R => { const a = area(42, 30, 'The Moonspire Ridge'), cx = 21, cy = 4 + R() * 2, rr = 17 + R() * 2, w = 3.2, span = 2.0 + R() * 0.4, t0 = Math.PI / 2 - span / 2;
+  D.ridge = R => { const a = area(44, 32, 'The Moonspire Ridge'), cx = 22, cy = 4 + R() * 2, rr = 17 + R() * 2, w = 3.7, span = 2.0 + R() * 0.4, t0 = Math.PI / 2 - span / 2;
     for (let t = t0; t <= t0 + span; t += 0.02) disc(a, cx + Math.cos(t) * rr, cy + Math.sin(t) * rr, w + 0.9 * Math.sin((t - t0) / span * Math.PI), 1);
     for (const t of [t0, t0 + span]) disc(a, cx + Math.cos(t) * rr, cy + Math.sin(t) * rr, 4.2, 1);   // (a knoll at each horn)
     disc(a, cx, cy + rr + 2.5, 4.6, 1);   // (the crest's lookout)
@@ -252,9 +252,8 @@ const R89_AREAS = (() => {
   /* the Moon Castle's gardens: a round garden of six lotus pools round a fountain, cypresses between them */
   D.lotus = R => { const S = 30, a = area(S, S, 'The Lotus Pools'), c = S / 2, r = 13.2;
     disc(a, c, c, r, 1); const n = 6, t0 = R() * TAU;
-    for (let i = 0; i < n; i++) { const t = t0 + i / n * TAU; disc(a, c + Math.cos(t) * 7.6, c + Math.sin(t) * 7.6, 2.4, 0); prop(a, c + Math.cos(t + Math.PI / n) * 7.8, c + Math.sin(t + Math.PI / n) * 7.8, 'cypress'); prop(a, c + Math.cos(t) * 11.6, c + Math.sin(t) * 11.6, 'moonlantern'); }
+    for (let i = 0; i < n; i++) { const t = t0 + i / n * TAU; disc(a, c + Math.cos(t) * 8.0, c + Math.sin(t) * 8.0, 2.65, 0); prop(a, c + Math.cos(t) * 4.6, c + Math.sin(t) * 4.6, 'blacklotus'); prop(a, c + Math.cos(t + Math.PI / n) * 8.4, c + Math.sin(t + Math.PI / n) * 8.4, 'cypress'); prop(a, c + Math.cos(t) * 11.9, c + Math.sin(t) * 11.9, 'moonlantern'); }   // (six lotus pools, a black lotus on the path before each)
     prop(a, c, c, 'fountain', true);
-    for (let i = 0; i < 4; i++) { const t = t0 + Math.PI / n + i * TAU / 4; prop(a, c + Math.cos(t) * 3.4, c + Math.sin(t) * 3.4, 'jali'); }
     a.wild = 0; a.exit = { x: c + 0.5, y: c + 2.5 }; return a; };
   /* the Moon Castle's halls: a broad forecourt walled by jali screens, a great pishtaq gate in its far wall between two minarets */
   D.gate = R => { const W = 30, a = area(W + 2, 26, 'The Minaret Gate'), o = 1;
