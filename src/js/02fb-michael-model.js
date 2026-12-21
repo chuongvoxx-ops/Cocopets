@@ -108,7 +108,7 @@ const MICH_GL = (() => {
   /* the head (its frame: x forward along the skull, z up, the origin at the occipital joint): rest point (body frame) and the neck's root */
   const HREST = [11.4, 0, 15.0], NROOT = [7.9, 0, 12.6], HSC = 1.28;
   /* the horns: the spline in the head frame (+y side), the segments by form */
-  const HORNP = [[0.7, 1.35, 1.55], [-0.9, 4.4, 1.3], [1.2, 6.7, 3.3], [3.2, 6.0, 6.3]], NHS = [0, 8, 9, 10], HORNK = [0, 1.45, 1.68, 1.92];
+  const HORNP = [[0.65, 1.35, 1.55], [-0.7, 4.6, 1.05], [0.1, 6.9, 3.0], [1.5, 5.7, 6.0]], NHS = [0, 8, 9, 10], HORNK = [0, 1.45, 1.68, 1.92];
   /* the mane: three rings of major blades (count, angle range, root radius, length, rest sweep back, rest outward) = 10 + 12 + 14 = 36 */
   const MANE = [{ n: 12, r: 2.0, L: 4.4, back: 1.25, out: 0.85, a0: -1.2, a1: 1.2, h: 0, drop: 0.1 }, { n: 12, r: 2.3, L: 6.2, back: 2.2, out: 0.55, a0: -1.35, a1: 1.35, h: 0.45, drop: 0.35 }, { n: 12, r: 2.55, L: 7.8, back: 3.0, out: 0.4, a0: -1.5, a1: 1.5, h: 0.9, drop: 0.55 }];
   const NMAJ = 36, NMIN = [0, 18, 24, 30];
@@ -236,7 +236,7 @@ const MICH_GL = (() => {
       if (kind < 2) { B.tube([-r0 - 0.02, 0, 0.12], [-r0 + 0.02, 0, 0.84], 0.08, 0.07, PLAT + 0.2, { seg: 8, cap0: 'flat', cap1: 'flat' }); B.tube([-r0 - 0.04, 0, 0.3], [-r0 - 0.02, 0, 0.6], 0.12, 0.12, TI, { seg: 8, cap0: 'flat', cap1: 'flat' }); }
     };
     M.fup = mk(B => upper(B, 0)); M.hup = mk(B => upper(B, 1)); M.flo = mk(B => lower(B, 0)); M.hlo = mk(B => lower(B, 1)); M.hmt = mk(B => lower(B, 2));
-    M.joint = mk(B => { B.sph([0, 0, 0], 0.44, TI + 0.2, 14); for (const zs of [1, -1]) { B.push([1, 0, 0], [0, zs, 0], [0, 0, zs], [0, 0, 0.06 * zs]); B.ell([0, 0, 0], [0.58, 0.5, 0.42], PRL, { seg: Q(14), rings: Q(5), th1: PI * 0.48, cap: true, capM: GOLD }); B.tor([0, 0, 0.1], 0.5, 0.04, GOLD, { seg: Q(16), rseg: 3 }); B.pop(); } for (const s of [1, -1]) { B.push([0, 0, 1], [1, 0, 0], [0, s, 0], [0, 0, 0]); B.lathe([[0.0, 0.52, GOLD], [0.1, 0.48, GOLD, 1], [0.18, 0.34, PLAT], [0.22, 0.14, AMB], [0.23, 0.0, AMB]], GOLD, { seg: Q(18), edge: j => (j < 2 ? 1 : 0) }); B.tor([0, 0, 0.06], 0.5, 0.03, GOLD + 0.3, { seg: LOQ ? 12 : 20, rseg: 3, teeth: LOQ ? 6 : 10, tooth: 0.05 }); B.pop(); } });
+    M.joint = mk(B => { B.sph([0, 0, 0], 0.44, PLAT + 0.2, 14); for (const zs of [1, -1]) { B.push([1, 0, 0], [0, zs, 0], [0, 0, zs], [0, 0, 0.06 * zs]); B.ell([0, 0, 0], [0.58, 0.5, 0.42], PRL, { seg: Q(14), rings: Q(5), th1: PI * 0.48, cap: true, capM: GOLD }); B.tor([0, 0, 0.1], 0.5, 0.04, GOLD, { seg: Q(16), rseg: 3 }); B.pop(); } for (const s of [1, -1]) { B.push([0, 0, 1], [1, 0, 0], [0, s, 0], [0, 0, 0]); B.lathe([[0.0, 0.52, GOLD], [0.1, 0.48, GOLD, 1], [0.18, 0.34, PLAT], [0.22, 0.14, AMB], [0.23, 0.0, AMB]], GOLD, { seg: Q(18), edge: j => (j < 2 ? 1 : 0) }); B.tor([0, 0, 0.06], 0.5, 0.03, GOLD + 0.3, { seg: LOQ ? 12 : 20, rseg: 3, teeth: LOQ ? 6 : 10, tooth: 0.05 }); B.pop(); } });
     /* a paw: a broad metacarpal pad and four toes in an arc (front: a dewclaw), dark titanium pads, pearl knuckle armour; the claws posed alone.
        TOES (paw frame): each toe's base, its tip (the claw's root) and direction */
     const paw = (B, front) => {
@@ -282,8 +282,8 @@ const MICH_GL = (() => {
         fpl(B, [[1.1, s * 1.68, 1.68], [1.95, s * 1.58, 1.62], [2.7, s * 1.3, 1.42], [3.3, s * 0.85, 1.32]], [0.25, s * 0.7, 1], 0.46, PRL, { th: 0.18, nu: Q(7), cup: -0.45 });
         sweep(B, bzP([[1.0, s * 1.9, 1.42], [1.9, s * 1.84, 1.32], [2.85, s * 1.52, 1.16], [3.45, s * 1.0, 1.08]], 10), () => 0.07, GOLD, 4, 0.6);
         // the eye: deep-set and narrowed under the brow, a dark socket, an emissive amber iris, a gold bezel
-        B.push(norm([1, -s * 0.42, 0.1]), norm([s * 0.42, 1, 0]), norm([-0.1, 0, 1]), [2.8, s * 1.42, 1.02]); B.ell([0, 0, 0], [0.6, 0.14, 0.2], TI, { seg: Q(12), rings: Q(5) }); B.ell([0.06, s * 0.06, -0.01], [0.46, 0.1, 0.1], EYE, { seg: Q(14), rings: Q(5) }); B.pop();
-        { const ey = []; for (let i = 0; i <= 18; i++) { const a = i / 18 * TAU; ey.push([2.84 + 0.55 * cos(a), s * (1.5 + 0.04 * sin(a) - 0.2 * cos(a)), 1.02 + 0.13 * sin(a) + 0.06 * cos(a)]); } sweep(B, ey, () => 0.04, GOLD, LOQ ? 3 : 4, 0.8); }
+        B.push(norm([1, -s * 0.42, 0.1]), norm([s * 0.42, 1, 0]), norm([-0.1, 0, 1]), [2.8, s * 1.6, 1.02]); B.ell([0, 0, 0], [0.6, 0.14, 0.2], TI, { seg: Q(12), rings: Q(5) }); B.ell([0.06, s * 0.06, -0.01], [0.46, 0.1, 0.1], EYE, { seg: Q(14), rings: Q(5) }); B.pop();
+        { const ey = []; for (let i = 0; i <= 18; i++) { const a = i / 18 * TAU; ey.push([2.84 + 0.55 * cos(a), s * (1.68 + 0.04 * sin(a) - 0.2 * cos(a)), 1.02 + 0.13 * sin(a) + 0.06 * cos(a)]); } sweep(B, ey, () => 0.04, GOLD, LOQ ? 3 : 4, 0.8); }
         // the cheekbone frame sweeping back into the mane
         sweep(B, bzP([[3.9, s * 1.32, 0.45], [2.7, s * 2.0, 0.32], [1.2, s * 2.12, 0.55], [-0.4, s * 1.85, 0.95]], 12), u => 0.07 * (1 - 0.3 * u), GOLD, 5, 0.6);
         // the muzzle: whisker pads (rounded, gold studs), the upper lip falling over the jaw, the snarl line from the nose to the lip's corner
@@ -631,7 +631,7 @@ const MICH_GL = (() => {
         put('cheek', null, mm(Rhd, mm(scl3(hsc), mm(Rk, Rm))), HPt([0.1, s * (1.68 + sep * 0.6), -0.05 - jawV * 0.12]), 1, o0, hwA);
         piston('j' + s, HPt([0.3, s * 1.2, -0.2]), jP([2.6, s * 1.1, -0.95]), hz, 0.8 * hsc, o0, hwA); }
       const tA = st.tA = (st.tA || 0) + dt * (0.8 + thrG * 14); put('thr', null, mm(Rhd, mm(frameZ([1, 0, 0], [0, 0, 1]), mm(rz(tA), scl3(0.55 * hsc)))), HPt([2.4, 0, -0.76]), 1, { d0: 0.4, glow: 0.3 + thrG * 1.8, g2: thrG }, hwA);
-      setA('head', hp); setA('mouth', jP([5.3, 0, -0.85])); setA('throat', HPt([2.6, 0, -0.72])); setA('eyeL', HPt([2.9, 1.5, 1.02])); setA('eyeR', HPt([2.9, -1.5, 1.02])); out.jaw = jawV; }
+      setA('head', hp); setA('mouth', jP([5.3, 0, -0.85])); setA('throat', HPt([2.6, 0, -0.72])); setA('eyeL', HPt([2.9, 1.68, 1.02])); setA('eyeR', HPt([2.9, -1.68, 1.02])); out.jaw = jawV; }
     /* ---- the horns: interlocking segments along each spline; hornUnfold parts them (the core shows), opens their shells and forks the tips ---- */
     const hnE = aE(ASM.horns), unf = f2(st, 'unf', cl(num(S.hornUnfold, 0)), 3.5, 0.8, dt, snap);
     for (const s of [1, -1]) { const KH = HORNK[k] * (0.3 + 0.7 * hnE), P = HORNP.map(p => [p[0] * KH + 0.85 * (1 - KH), s * (1.25 + (abs(p[1]) - 1.25) * KH * (1 + 0.12 * unf)), 1.55 + (p[2] - 1.55) * KH * (1 + 0.22 * unf)]), nh = NHS[k] - (lod ? 1 : 0);
