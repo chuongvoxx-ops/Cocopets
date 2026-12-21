@@ -122,8 +122,8 @@ const MICH_GL = (() => {
      ([upper arm sweep, elevation, forearm sweep, elevation, hand sweep, elevation, fan]; sweep + backward), the feathers' trailing direction, the beat */
   const PAIR = [
     { n: 'Sovereign', m: [4.4, 1.22], o: [-0.15, 0.5, 0.85], L: [6.4, 8.6, 7.6], sp: [-0.15, 1.05, 0.3, 0.88, 0.55, 0.62, 1.0], fd: [1.05, 0.95, 1.4, 0.62, 1.62, 0.38, 0.25], tr: [-1, 0.2, -0.32], hz: 0.3, amp: 1.0, tR: 1.35 },
-    { n: 'Dominion', m: [2.3, 0.88], o: [-0.2, 0.92, 0.32], L: [6.6, 9.4, 8.2], sp: [0.05, 0.72, 0.35, 0.58, 0.62, 0.4, 1.0], fd: [1.0, 1.0, 1.28, 0.78, 1.45, 0.55, 0.25], tr: [-1, 0.3, -0.2], hz: 0.36, amp: 0.35, tR: 1.25 },
-    { n: 'Judgment', m: [0.3, 0.5], o: [-0.25, 0.95, -0.12], L: [4.6, 6.0, 5.2], sp: [0.3, 0.3, 0.55, 0.15, 0.8, 0.02, 1.0], fd: [1.1, 0.9, 1.35, 0.68, 1.5, 0.45, 0.25], tr: [-1, 0.2, -0.38], hz: 0.7, amp: 0.3, tR: 1.1 },
+    { n: 'Dominion', m: [2.3, 0.88], o: [-0.2, 0.92, 0.32], L: [6.6, 9.4, 8.2], sp: [0.05, 0.72, 0.35, 0.58, 0.62, 0.4, 1.0], fd: [1.0, 1.25, 1.22, 1.0, 1.4, 0.8, 0.25], tr: [-1, 0.3, 0.12], hz: 0.36, amp: 0.35, tR: 1.25 },
+    { n: 'Judgment', m: [0.3, 0.5], o: [-0.25, 0.95, -0.12], L: [4.6, 6.0, 5.2], sp: [0.3, 0.3, 0.55, 0.15, 0.8, 0.02, 1.0], fd: [1.05, 1.1, 1.3, 0.9, 1.45, 0.7, 0.25], tr: [-1, 0.2, -0.05], hz: 0.7, amp: 0.3, tR: 1.1 },
     { n: 'Seraphic', m: [-3.6, 1.2], o: [-0.55, 0.5, 0.65], L: [4.4, 6.0, 5.4], sp: [0.65, 1.2, 0.9, 1.0, 1.1, 0.78, 0.9], fd: [1.3, 1.0, 1.55, 0.75, 1.7, 0.5, 0.25], tr: [-1, 0.4, 0.05], hz: 0.45, amp: 0.55, tR: 0.95 }];
   /* the feather rows per pair: [mesh, count by form, from, to (along the three bones 0..1), length(u), fan from, to, layer offset, width] */
   const ROWS = [
@@ -138,7 +138,7 @@ const MICH_GL = (() => {
   /* the heart (the chest's front), the crown's rest (above the head, in the head's frame), the shoulder mechanisms (on the scapulae) */
   const HEARTC = [8.45, 0, 9.3], HEARTR = 1.1, CROWNR = [0, 3.3, 3.6, 3.95], CROWNH = 9.2;
   /* each form's height for its size (model units: the shoulders to the crown), the scale constant (as JORM's: applied here only) */
-  const HEIGHT = [0, 25, 25.6, 26.2], SCALE = 1, unitOf = (size, k) => size * SCALE / HEIGHT[k], YAWK = 1.15;
+  const HEIGHT = [0, 25, 25.6, 26.2], SCALE = 1, unitOf = (size, k) => size * SCALE / HEIGHT[k], YAWK = PI / 2;   // (S.yaw 1: facing the camera, -1 away, 0 the side view)
 
   let D = null, DL = null;
   function* gen(qq, OUT) {
@@ -662,8 +662,8 @@ const MICH_GL = (() => {
           const fl = (id < 120 ? mbf[id] : 0) + 0.04 * sin(t * (1.3 + 0.4 * hv) + id) * lv + charge * 0.03 * sin(t * 37 + id * 3);
           const dir = norm(add(mul(radial, outK + fl * 0.6), [-back - fl, 0, -0.15 * (1 - abs(cos(a)))])), tgt = norm(sub([0, cos(a), -sin(a)], mul(dir, dot(dir, [0, cos(a), -sin(a)])))), xA = cross(tgt, dir);
           const roll = tg[3] * 0.85 * (j % 2 ? 1 : -1) * 0.5 + tg[3] * 0.4, Rb = mm(colsR(xA, tgt, dir), axisR([0, 0, 1], roll)), Lb = R0.L * (m ? 0.55 : 1) * (0.9 + 0.2 * hv) * (1 + 0.08 * (k - 1)) * (0.35 + 0.65 * mnE) * (1 + 0.15 * tg[4]);
-          const wB = m ? 1.4 : 1.75 + 0.25 * r;
-          put(m ? 'mbs' : 'mb', null, mm(Rr, mm(Rb, scl3(1.15, wB, Lb))), add(Pc, mv(Rr, root)), 1, { d0: 0.35 + 0.02 * r, glow: mg, g2: charge + 0.2 * mK * (mMode === 'crown' ? 1 : 0), wear: charge, kind: 1000 * bi + 60, bd: (0.13 + 0.06 * hv - 0.05 * tg[3] - 0.08 * tg[4]) * Lb / 1.15, noInk: m ? 1 : 0 }, [ASM.mane[0] + 0.06 * uA * (1 - m * 0.3), ASM.mane[1]]); bi++;
+          const wB = m ? 1.5 : 2.0 + 0.3 * r;
+          put(m ? 'mbs' : 'mb', null, mm(Rr, mm(Rb, scl3(1.15, wB, Lb))), add(Pc, mv(Rr, root)), 1, { d0: 0.35 + 0.02 * r, glow: mg, g2: charge + 0.2 * mK * (mMode === 'crown' ? 1 : 0), wear: charge, kind: 1000 * bi + 60, bd: (-0.12 - 0.06 * hv + 0.05 * tg[3] + 0.16 * tg[4] + 0.1 * max(0, -tg[0])) * Lb / 1.15, noInk: m ? 1 : 0 }, [ASM.mane[0] + 0.06 * uA * (1 - m * 0.3), ASM.mane[1]]); bi++;
           if (!m) cnt('maneMajor'); else cnt('maneMinor');
           if (r === 2 && !m && j === (nn >> 1)) setA('maneTop', add(Pc, mv(Rr, add(root, mul(dir, Lb))))); } } } }
     /* ---- the shoulder blades (articulated with the forelegs, rising and falling in the stride) and their circular mechanisms; the legs: IK from the
@@ -712,6 +712,8 @@ const MICH_GL = (() => {
         const tr = [-j * 4.1, 0.0, -2.6 - 0.9 * sin(PI * u) + 3.5 * sstep(0.6, 1, u)]; p = lerp3(p, tr, trail);
         const A = (0.25 + 1.4 * u) * sstep(0.08, 0.3, u) * (0.6 + 0.6 * mvK) * lv, ph = u * TAU * 1.3 - swp; p = add(p, [0.3 * A * cos(ph * 0.7), A * sin(ph), 0.45 * A * sin(ph * 0.8 + 1.1)]);
         TN.push(add(TROOT, mul(p, 1 + 0.04 * (k - 1)))); }
+      // an aim: the last stretch bends toward it (the serpent turns round to watch a threat behind or beside); the strike straightens it at the aim
+      if (sAimM) { const P6 = TN[Nn - 4], L3 = len(sub(TN[Nn - 1], P6)), dA = norm(sub(add(sAimM, [0, 0, 4]), P6)), kA = 0.62 * shE; for (let j = Nn - 3; j < Nn; j++) { const u = (j - (Nn - 4)) / 3, tg2 = add(P6, add(mul(dA, u * L3), [0, 0, 1.2 * sin(PI * u)])); TN[j] = lerp3(TN[j], tg2, kA * u); } }
       // the strike: the head's end of the curve straightens toward the aim (model frame)
       if (sStr > 0.01 && sAimM) { const P5 = TN[Nn - 5], aimP3 = add(sAimM, [0, 0, 3.2]), dd = sub(aimP3, P5), dl = len(dd), reachL = min(dl, Ls * 0.42), D2 = mul(norm(dd), reachL); for (let j = Nn - 4; j < Nn; j++) { const u = (j - (Nn - 5)) / 4; TN[j] = lerp3(TN[j], add(P5, mul(D2, u)), sStr); } }
       // target polyline in the hindquarters' frame -> world (model frame, posed)
@@ -736,8 +738,8 @@ const MICH_GL = (() => {
       // the serpent's head: along the last segment, turned toward its aim (or looking about on its own)
       const dEnd = SD[nS - 1], hpS = SP[nS]; let lookD = null;
       if (sAimM) lookD = norm(sub(add(sAimM, [0, 0, 2.5]), hpS)); else { const la = hold(t, 4.3, 9.7) * 1.3 * lv, lp = 0.15 + 0.25 * hold(t, 3.1, 5.3) * lv, base = norm(mv(BRh(I3), [cos(la) * 0.7 + 0.3, sin(la), lp])); lookD = base; }
-      const dot2 = dot(dEnd, lookD), mix2 = dot2 < -0.2 ? 0.45 : 0.8, fwdT = norm(lerp3(dEnd, lookD, mix2 * shE)), sF = st.sF ? (st.sF = norm(lerp3(st.sF, fwdT, 1 - exp(-dt * 9)))) : (st.sF = fwdT); if (snap) st.sF = fwdT;
-      const sUp = norm(sub([0, 0, 1], mul(st.sF, dot(st.sF, [0, 0, 1])))), Rsh = colsR(st.sF, cross(sUp, st.sF), sUp), ssc = (0.62 + 0.05 * (k - 1)) * (0.4 + 0.6 * shE), SHP = p2 => add(hpS, mv(Rsh, mul(p2, ssc))), sw0 = ASM.shead;
+      const lk2 = lerp3(dEnd, lookD, 0.85 * shE), fwdT = len(lk2) > 0.25 ? norm(lk2) : norm(add(lk2, [0, 0, 0.5])), sF = st.sF ? (st.sF = norm(lerp3(st.sF, fwdT, 1 - exp(-dt * 9)))) : (st.sF = fwdT); if (snap) st.sF = fwdT;
+      const sUp = norm(sub([0, 0, 1], mul(st.sF, dot(st.sF, [0, 0, 1])))), Rsh = colsR(st.sF, cross(sUp, st.sF), sUp), ssc = (0.92 + 0.06 * (k - 1)) * (0.4 + 0.6 * shE), SHP = p2 => add(hpS, mv(Rsh, mul(p2, ssc))), sw0 = ASM.shead;
       const so = { d0: 0.55, glow: 0.3 + charge * 0.5 + sStr * 0.5, g2: charge + sJaw * 0.5, wear: charge };
       put('shead', k, mm(Rsh, scl3(ssc)), SHP([0.1, 0, 0]), 1, so, sw0); cnt('serpentHead');
       const SJ = [0.5, 0, -0.45], Rsj = ry(sJaw * 0.85); put('sjaw', null, mm(Rsh, mm(scl3(ssc), Rsj)), SHP(add([0.1, 0, 0], sub(SJ, mv(Rsj, SJ)))), 1, so, sw0); cnt('serpentJaw');
@@ -829,7 +831,7 @@ const MICH_GL = (() => {
       const Lc = L0 * 0.58, Lr = L0 * 0.58, R = frameZ(dn, upH); put('pc', null, mm(R, scl3(rr, rr, min(Lc, Dd))), a, 1, op, ord); put('pr', null, mm(frameZ(mul(dn, -1), upH), scl3(rr, rr, min(Lr, Dd))), b, 1, op, ord); }
   }
   /* the serpent's radius along it (0 the root .. 1 the head) */
-  const srad = (u, k) => (lerp(1.2, 0.5, pow(u, 0.85)) + 0.12 * sstep(0.88, 1, u)) * (1 + 0.05 * (k - 1));
+  const srad = (u, k) => (lerp(1.2, 0.52, pow(u, 0.85)) + 0.22 * sstep(0.86, 1, u)) * (1 + 0.05 * (k - 1));
   /* a blend of two rotations (component-wise, re-orthonormalised: for small angles) */
   function lerpR(A, B, u) { const x = norm([lerp(A[0], B[0], u), lerp(A[3], B[3], u), lerp(A[6], B[6], u)]), z0 = [lerp(A[2], B[2], u), lerp(A[5], B[5], u), lerp(A[8], B[8], u)], y = norm(cross(z0, x)), z = cross(x, y); return colsR(x, y, z); }
 
@@ -935,8 +937,11 @@ const MICH_GL = (() => {
   }
   const NOPUT = () => null;
   /* census: the parts a pose puts, per mesh (instances, triangles; no GL) and the model's own part table (wings, horns, legs, mane blades...) */
-  function census(S, opts) { opts = opts || {}; const lo = opts.lod !== false; step(1e9, lo); const d = data(lo), M = d.M, by = {}; let tris = 0, items = 0;
-    const put = (nm, ix, R, T, sc, op) => { let m = M[nm]; if (m && ix != null) m = m[ix]; if (!m || !m.pos) return null; const o = by[nm] || (by[nm] = { n: 0, tris: 0 }); o.n++; o.tris += m.ntri; tris += m.ntri; items++; return null; };
+  function census(S, opts) { opts = opts || {}; const lo = opts.lod !== false; step(1e9, lo); const d = data(lo), M = d.M, by = {}, sig = opts.sig || null; let tris = 0, items = 0;
+    const asm = cl(num(S.assemble, 1)), dis = cl(num(S.dissolve, 0));   // (as the pass: parts not yet assembled, or dissolved, are not drawn)
+    const put = (nm, ix, R, T, sc, op, ordW) => { if (asm < 0.999 && ordW && sstep(ordW[0], ordW[1], asm) < 0.02) return null; const d0 = op.d0 != null ? op.d0 : 0.4; if (dis > 0 && d0 < 1.5 && cl((dis - d0 * 0.75) / 0.3) >= 0.999) return null;
+      let m = M[nm]; if (m && ix != null) m = m[ix]; if (!m || !m.pos) return null; const o = by[nm] || (by[nm] = { n: 0, tris: 0 }); o.n++; o.tris += m.ntri; tris += m.ntri; items++;
+      if (sig) sig.push(T[0], T[1], T[2], R[0], R[1], R[2], R[4], R[5], R[8], sc || 1, op.glow || 0, op.g2 || 0, op.wear || 0, op.alpha == null ? 1 : op.alpha, op.bd || 0); return null; };
     const out = solve0(S, 0, 0, opts.size || 146, Object.assign({ tile: 56 }, opts), put, lo); return { tris, items, meshes: Object.keys(by).length, by, parts: Object.assign({}, out.parts) }; }
   function solve(x, y, size, S, opts) { try { return solve0(S, x, y, size, opts || {}, NOPUT, !!(opts && opts.lod)); } catch (e) { return null; } }
   /* the contract: draw(c, X, Y, size, S [, opts]) -> the anchors object (truthy) when drawn, else false */
