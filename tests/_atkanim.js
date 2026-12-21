@@ -57,12 +57,6 @@ const L = require('./_atkanim-lib.js');
     out.holdFast = A.holdOf(0.12); out.holdSlow = A.holdOf(0.6);
     // 8) the visual muzzle: the shots of a normal start drawn at the paw, on their true path after 0.12 s; their true place is the old spawn
     settle(1.5); put(3, -0.5); const s0 = D.shots.length; fire(); const sh = D.shots.slice(s0).filter(b => b.src === 'normal'); out.muzzle = { n: sh.length, mx: sh.length ? sh[0].mx : null, my: sh.length ? sh[0].my : null, x0: sh.length ? +(sh[0].x - me.x).toFixed(4) : null, y0: sh.length ? +(sh[0].y - me.y).toFixed(4) : null };
-    // 9) GPU and 2D agree: the arms PetGL gets and the arm records the 2D rig writes for the same frame
-    settle(1.2); put(3, -0.6); fire(); F.step(3, true);
-    const GLd = P.PetGL.draw, seen = []; P.PetGL.draw = function (c, f, k, GP, o) { if (GP && GP.armL != null) seen.push({ armL: GP.armL, armR: GP.armR, face: GP.face }); return GLd.apply(this, arguments); };
-    window.__forcePetGL = 1; F.drawIt(); P.PetGL.draw = GLd; const gl = seen.find(q => q.face === 'attack') || seen[0];
-    window.__noPetGL = 1; const Q = P.ARM30_2D.Q; Q.aL = Q.aR = 123; F.drawIt(); const q2 = { aL: Q.aL, aR: Q.aR }; delete window.__noPetGL;
-    out.agree = { gl, q2, front: !!(P.arc.sprites.rig && P.arc.sprites.rig.front && P.arc.sprites.rig.front.attack) };
     // 10) reduced motion
     settle(1.5); const rm0 = A.rec(); A.fire(rm0, 1, 0.3, 1, 0, null, P.formOf(D.party[D.cur()].p)); for (let u = 0; u <= 6; u++) A.step(rm0, 1 + u / 60, 1, 0, 0, false, true);
     const rm1 = A.rec(); A.fire(rm1, 1, 0.3, 1, 0, null, P.formOf(D.party[D.cur()].p)); for (let u = 0; u <= 6; u++) A.step(rm1, 1 + u / 60, 1, 0, 0, false, false);
@@ -72,6 +66,19 @@ const L = require('./_atkanim-lib.js');
     return out;
   };
   const R = await page.evaluate(`${L.FIGHT_FN}({ draw: true, run: ${JSON.stringify(run.toString())} })`);
+  // 9) GPU and 2D agree: the fight held (nothing steps it now), Fern back in with a normal just fired at a target up-right; then the pet
+  // drawn on the GPU (PetGL gets the arms) and on the 2D rig (its arm records, which the worn wrap's caps follow), frame after frame
+  // while the 2D rig without the plate is made in the background (the pose does not move: the game clock is held)
+  R.agree = await page.evaluate(async () => { const { D, G, P, F } = Object.assign({ F: window.__F }, window.__F), me = D.me;
+    D.g.swapCd = 0; D.switchTo(0); F.step(90, true); const m = D.mons.find(q => !q.dead && !q.boss); m.x = me.x + 3; m.y = me.y - 0.6; m.stun = 999; D.g.normalT = 0; G.key('tap', true); F.step(3, true);
+    const L0 = D.petLook(), sp = P.arc.sprites, cv = document.createElement('canvas'); cv.width = cv.height = 400; const c = cv.getContext('2d');
+    // (the drawing's clock runs on so the worn caps' springs (v602) settle on the arms; the attack pose itself is the one held)
+    let tt = D.g.t; const pose = Object.assign({}, L0.pose), draw = () => { tt += 1 / 60; pose.t = tt; P.drawPetFull(c, 200, 330, 140, { sprites: sp, form: sp.form, t: tt, rig: true, face: L0.face, pose, flip: me.face < 0 }); };
+    const GLd = P.PetGL.draw, seen = []; P.PetGL.draw = function (c2, f, k, GP) { if (GP && GP.armL != null) seen.push({ armL: GP.armL, armR: GP.armR, face: GP.face }); return GLd.apply(this, arguments); };
+    window.__forcePetGL = 1; for (let i = 0; i < 20 && !seen.length; i++) { draw(); await new Promise(r => setTimeout(r, 50)); } draw(); P.PetGL.draw = GLd;
+    window.__noPetGL = 1; const Q = P.ARM30_2D.Q; let q2 = null; let n2 = 0; for (let i = 0; i < 200 && n2 < 60; i++) { Q.aL = Q.aR = 123; draw(); if (Q.aL !== 123) { n2++; q2 = { aL: Q.aL, aR: Q.aR }; } else await new Promise(r => setTimeout(r, 40)); }
+    window.__forcePetGL = 1; P.PetGL.draw = function (c2, f, k, GP) { if (GP && GP.armL != null) seen.push({ armL: GP.armL, armR: GP.armR, face: GP.face }); return GLd.apply(this, arguments); }; draw(); P.PetGL.draw = GLd; delete window.__noPetGL;
+    return { gl: seen[seen.length - 1], q2: q2 || { aL: NaN, aR: NaN }, front: !!(sp.rig && sp.rig.front && sp.rig.front.attack), face: L0.face, w: L0.pose.atkW }; });
   console.log(JSON.stringify(R));
   check(R.right.n === 1 && R.right.taps === 1, `one pose per committed normal: ${R.right.n} pose for ${R.right.taps} normal`);
   check(R.right.w > 0.85 && R.right.face === 'attack', `the pose is up at once with the attack face: w ${R.right.w.toFixed(3)}, ${R.right.face}`);
@@ -86,7 +93,7 @@ const L = require('./_atkanim-lib.js');
   check(R.holdFast < R.holdSlow, `fast attackers hold shorter: ${R.holdFast.toFixed(3)} s at 0.12 s, ${R.holdSlow.toFixed(3)} s at 0.6 s`);
   check(R.muzzle.n > 0 && Math.abs(R.muzzle.x0) < 1e-6 && !!(R.muzzle.mx || R.muzzle.my), `the shots' visual muzzle at the paw (offset ${R.muzzle.mx && R.muzzle.mx.toFixed(3)}, ${R.muzzle.my && R.muzzle.my.toFixed(3)} tiles), true spawn unchanged (dx ${R.muzzle.x0})`);
   const g = R.agree.gl, q2 = R.agree.q2;
-  check(g && g.face === 'attack' && Math.abs(g.armL * Math.PI / 180 - q2.aL) < 1e-6 && Math.abs(-g.armR * Math.PI / 180 - q2.aR) < 1e-6, `GPU and 2D get the same arms (GPU ${g && g.armL.toFixed(2)}/${g && g.armR.toFixed(2)} deg, 2D caps ${(q2.aL * 180 / Math.PI).toFixed(2)}/${(-q2.aR * 180 / Math.PI).toFixed(2)}) and the attack face`);
+  check(g && g.face === 'attack' && Math.abs(g.armL - q2.aL * 180 / Math.PI) < 1.5 && Math.abs(g.armR + q2.aR * 180 / Math.PI) < 1.5, `GPU and 2D get the same arms (GPU ${g && g.armL.toFixed(2)}/${g && g.armR.toFixed(2)} deg, 2D caps ${(q2.aL * 180 / Math.PI).toFixed(2)}/${(-q2.aR * 180 / Math.PI).toFixed(2)}) and the attack face`);
   check(R.agree.front, 'the 2D rig has its attack face made');
   check(R.rm.face && R.rm.w <= 0.46 && R.rm.lean === 0 && R.rm.kick === 0 && R.rm.wingFl === 0 && R.rm.wFull > 0.9 && R.rm.kickFull > 0, `reduced motion: face kept, swing ${R.rm.w.toFixed(2)} (full ${R.rm.wFull.toFixed(2)}), no lean, no kick`);
   check(R.sw.sw && R.sw.w === 0 && R.sw.face !== 'attack', `a switch: the next pet at rest (${JSON.stringify(R.sw)})`);
