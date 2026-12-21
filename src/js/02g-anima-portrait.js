@@ -330,7 +330,7 @@ const AnimaPortrait = (() => {
   function canvas(id, k, w, h, o) { const key = `${id}${k}|${w}x${h}|${(o && o.zoom) || 1}`; let cv = canvases.get(key); if (!cv) { cv = render(id, k, w, h, o); canvases.set(key, cv); } return cv; }
   /* (v615) the Anima's own artwork as its menu picture, where the user has given one (assets/anima/<key>.webp, a crop of the
      concept sheet's hero painting; anima/ beside the page on the web build); the painted portrait stays for the rest */
-  const ART = { leo: 1, pisces: 1 }, ART_V = 615;
+  const ART = { aries: 1, taurus: 1, gemini: 1, cancer: 1, leo: 1, virgo: 1, scorpio: 1, aquarius: 1, pisces: 1 }, ART_V = 616;
   function artURL(id) { if (!ART[id]) return null; let web = false; try { web = /github\.io$/.test(location.hostname); } catch (e) {} return `${web ? 'anima/' : 'assets/anima/'}${id}.webp?v=${ART_V}`; }
   function portrait(id, k, w, h, o) { const a = artURL(id); if (a) return a; const key = `${id}${k}|${w}x${h}|${(o && o.zoom) || 1}`; let u = urls.get(key); if (!u) { u = canvas(id, k, w, h, o).toDataURL('image/jpeg', 0.9); urls.set(key, u); } return u; }
   // a soft-edged version for the summoning cinematic
