@@ -150,6 +150,27 @@ const path = require('path'), fs = require('fs');
     delete window.__forcePetGL; delete window.__noPetGL;
     return { R, shots, M, worst };
   });
+  /* ---- part 3 (v609): reduced motion and Fewer effects: the whole of hit 8 drawn frame by frame on the GPU and in 2D, no exception, the hoop lit ---- */
+  const page3 = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }); page3.on('pageerror', e => errors.push(e.message));
+  await page3.addInitScript(() => { window.__WP_GL = 1; window.__NG_GL = 1; window.__AK_GL = 1; }); await page3.route(/googleapis|gstatic|accounts\.google/, r => r.abort());
+  await page3.goto('file://' + path.resolve(process.env.HTML || 'test.html')); await page3.waitForFunction(() => window.__pp, null, { timeout: 600000 });
+  const out3 = await page3.evaluate(() => {
+    const P = window.__pp; P.quickStart('Bot'); const st = P.st, W = window.WEAPONS, R = [], ok = (n, c, i) => R.push([c ? 'PASS' : 'FAIL', n, i === undefined ? '' : JSON.stringify(i)]); st.lowFx = true;
+    const rmOn = matchMedia('(prefers-reduced-motion: reduce)').matches; ok('reduced motion is on in this page', rmOn);
+    const me = { x: 0, y: 0, ax: 1, ay: 0, dead: false, r: 0.3, face: 1, z: 0 }, g = { t: 0, won: false }, mons = [{ x: 1.9, y: 1.5, r: 0.38, hp: 1e9, maxhp: 1e9, i: 0 }];
+    const H = { me, g, mons, pet: () => st, los: () => true, solidAt: () => false, clear: () => true, hazardAt: () => false, part() {}, ring() {}, sparks() {}, text() {}, shake() {}, sfx: { note() {}, hiss() {}, chime() {}, whoosh() {} }, vehOn: () => false, fd: () => null, shotSpeed: () => 11, elCol: () => '#FFFFFF', hitMon: (m, d) => d, sx: x => x * 60 + 200, sy: y => y * 60 + 200, Tz: () => 60, size: () => 0.8 };
+    const w = W.newW(W.BY_ID.AN10, 'test'); w.k = 10; H.wep = () => w; const D = window.DunWeapon.create(H); D.update(0);
+    let n = 0, next = 0, err = null, lit = { gpu: 0, '2d': 0 }, frames = 0; const FG = self.NIDHOGG_MOVES.FGFX, cv = document.createElement('canvas'); cv.width = 480; cv.height = 420; const c = cv.getContext('2d');
+    for (let f = 0; f < 900 && !err; f++) { if (n < 8 && g.t >= next) { D.onNormal({ id: ++n, Sa: 100, T: 0.32, A: { t: mons[0], a: 0.67 }, el: 'spark' }); next = g.t + 0.32; } g.t += 1 / 120; D.update(1 / 120);
+      if (!D.AK.A.hoop) continue; frames++;
+      for (const mode of ['gpu', '2d']) { try { c.fillStyle = '#000'; c.fillRect(0, 0, 480, 420); window.__DUN_GL = mode === 'gpu' ? 1 : 0; for (const e of D.AK.ents([])) if (e[1].hoopRear) D.AK.drawEnt(c, e[1]);
+          if (mode === 'gpu' && FG.usable()) { const Q = FG.begin(c, null); D.AK.fxGPU(c, Q); FG.flush(c); } else D.AK.fx2D(c);
+          if (f % 6 === 0) { const d = c.getImageData(0, 0, 480, 420).data; let b = 0; for (let i = 0; i < d.length; i += 16) if (d[i] > 180) b++; lit[mode] = Math.max(lit[mode], b); } } catch (e) { err = mode + ': ' + e.message; } }
+      window.__DUN_GL = 1; }
+    ok('reduced motion + Fewer effects: hit 8 drawn frame by frame on the GPU and in 2D without an exception, the hoop lit in both', !err && frames > 20 && lit.gpu > 200 && lit['2d'] > 200, { err, frames, lit });
+    return { R };
+  });
+  out.R.push(...out3.R);
   out.R.push(...out2.R); Object.assign(out.shots, out2.shots); console.log('hoop sizes (R / size, Rb / R) at the first flight', JSON.stringify(out2.M), 'tightest', JSON.stringify(out2.worst));
   if (process.env.OUT) { for (const [k, v] of Object.entries(out.shots)) fs.writeFileSync(`${process.env.OUT}-${k}.png`, Buffer.from(v.split(',')[1], 'base64')); console.log('shots', process.env.OUT + '-*.png', Object.keys(out.shots).length); }
   for (const r of out.R) console.log(r.join(' ')); const nf = out.R.filter(r => r[0] === 'FAIL').length; console.log(`${out.R.length - nf}/${out.R.length} passed; page errors ${errors.length}`, JSON.stringify(errors.slice(0, 4)));
