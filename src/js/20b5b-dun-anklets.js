@@ -348,7 +348,7 @@ const ANKLETS_RT = (() => {
         for (let i = 0; i < tmpP.length; i += 2) { let x = tmpP[i], y = tmpP[i + 1]; if (pv && an) { const dx = x - pv[0], dy = y - pv[1]; x = pv[0] + c * dx - sn * dy; y = pv[1] + sn * dx + c * dy; } P0.push(x, y); } } };
       if (R) { part(R.back); part(R.front && R.front.normal); part(R.front && R.front.attack); part(R.foot); part(R.paul, R.paulPv);
         (R.legW || []).forEach(w => part(w, w && w.pv, [-0.35, 0, 0.35]));   // (the wings' beat)
-        part(R.wing, R.wingPv, [-0.4, 0, 0.4]); part(R.arm, R.armPv, [-2.4, -1.6, -0.8, 0, 0.8, 1.6, 2.4]); }   // (an arm swung out, forward or up)
+        part(R.wing, R.wingPv, [-0.4, 0, 0.4]); part(R.arm, R.armPv, [-1.4, -0.7, 0, 0.7, 1.4]); }   // (an arm swung out or forward: the attack pose aims within 72 degrees, 02h3)
       else if (S2.normal && S2.normal.vb) { const vb = S2.normal.vb; part({ vb: [vb[0] * 0.84, vb[1], vb[2] * 0.84, vb[3]] }); }   // (the whole picture's square frame, a little narrower)
       if (!P0.length) return PBD;
       const f = S2.form;
