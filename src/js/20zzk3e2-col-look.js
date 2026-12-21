@@ -138,7 +138,7 @@ var COL_LOOK = (() => {
     // the colour seeping through a crack or two (faint: the shore is drained, but not wholly)
     g.lineCap = 'round'; g.lineJoin = 'round'; for (let q = 0; q < (wd >= 3 ? 1 + (wd >= 7 ? 1 : 0) : 0); q++) { let [x, tp, b] = at(q, 71); let y = tp + 0.3; const pts = [[x, y]]; for (let s = 0; s < 7 && y < b - 0.3; s++) { x += (rnd(q * 9 + s, 72) - 0.5) * 0.3; y += 0.18 + 0.2 * rnd(q * 9 + s, 73); pts.push([x, y]); } if (pts.length < 3) continue;
       k.curve(pts, 0.05, 'rgba(20,20,28,.5)'); const h0 = rnd(q, 74); for (let m = 1; m < pts.length; m += 2) k.glow(pts[m][0], pts[m][1], 0.28 + 0.2 * rnd(q * 5 + m, 76), HC(h0 + m * 0.07, [0, 0, 0]), 0.16); for (let m = 0; m + 2 < pts.length; m += 2) { const seg = pts.slice(m, m + 3); k.curve(seg, 0.08, HS(h0 + m * 0.07, 0.1)); k.curve(seg, 0.018, HS(h0 + m * 0.07, 0.6)); } K.LS.push([pts[pts.length - 1][0], pts[pts.length - 1][1], rnd(q, 75) * TAU, 11, h0]); }
-    void topAt; footFade(K, k, [30, 30, 40], 0.42, 1.6); rimLight(K, [236, 236, 244], 0.36, 0.045); };
+    void topAt; footFade(K, k, [26, 26, 34], 0.55, 1.8); rimLight(K, [24, 24, 32], 0.5, 0.06); rimLight(K, [236, 236, 244], 0.22, 0.02); };   // (a dark edge: the grey rock must stand off the grey sky)
   // a log of bleached driftwood (its grain, a knot, its broken ends), lying at angle a (bake time)
   function log(K, k, x, y, L, r, a, q) { const { g, U, WX, WY, i, sd0 } = K, ca = Math.cos(a), sa = Math.sin(a), P = (u, v) => [x + ca * u - sa * v, y + sa * u + ca * v], s = sd0 + 1390;
     g.fillStyle = 'rgba(20,20,26,.35)'; k.P([P(-L / 2, r * 0.6), P(L / 2, r * 0.6), P(L / 2, r * 1.6), P(-L / 2, r * 1.6)]); g.fill();
