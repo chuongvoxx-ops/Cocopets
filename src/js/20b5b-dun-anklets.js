@@ -222,6 +222,9 @@ const ANKLETS_RT = (() => {
       let want = 0; if (tg) { const tx = legal(tg) ? tg.x : tg.x, ty = legal(tg) ? tg.y : tg.y, along = (tx - me.x) * Math.cos(a) + (ty - me.y) * Math.sin(a); want = Math.max(0, Math.min(WEP_CFG.R + F.extra * Wd, along + F.extra * Wd)); }
       const P = want > 0 ? preflight(me.x, me.y, a, want) : null;
       if (!P || P.len < 0.35) { Hh.blocked = true; A.fl = null; K.fxPush({ kind: 'blink', x: me.x, y: me.y, z: bodyLen() * 0.6, life: 0.3, col: HOOP[1], sd: 1, big: 1 }); sfx(330, 0.12, 'triangle', 0.05, 220); return; }   // (a short blocked take-off: no displacement, no hits)
+      /* (v609) the whole pet must come out through the band: if the flight is shorter than that (a near target, a wall), the hoop sweeps back
+         the rest of the way over the pet as it flies (eased with the flight): it always reads as passing through */
+      hoopGeom(Hh); Hh.slide = Math.max(0, Math.min(2.5 * Hh.R, Hh.fit.out - P.len)); Hh.sk = 0;
       const fl = { st, ctx, P, t0: g.t, dur, lx: me.x, ly: me.y, n: 0, first: null, trail: [{ x: me.x, y: me.y, t: g.t }], lane: (id() === 'AN02' ? 1.5 : F.lane) * Wd, el: st.el, star: starOf(st.el), done: false };
       A.fl = fl; me.ank = fl; me.face = P.ux >= 0 ? 1 : -1; Hh.split = true;   // (v609: from here the pet is passing the hoop's plane: its rear half under the pet, its front over)
       sweep(fl, me.x, me.y, me.x, me.y);   // (point blank: the starting overlap counts, once)
@@ -243,7 +246,7 @@ const ANKLETS_RT = (() => {
       if (hyp(me.x - fl.lx, me.y - fl.ly) > 0.6) { endFlight(fl, 'moved'); return; }   // (something else moved the pet: let go)
       const u = cl01((g.t - fl.t0) / fl.dur), s = fl.P.len * sm(u), x = fl.P.x0 + fl.P.ux * s, y = fl.P.y0 + fl.P.uy * s, r = me.r || 0.3;
       if (H.clear && !H.clear(x, y, r)) { endFlight(fl, 'blocked'); return; }   // (a new obstruction: stop before it, never embedded)
-      const xa = me.x, ya = me.y; me.x = x; me.y = y; me.vx = me.vy = 0; fl.lx = x; fl.ly = y;
+      const xa = me.x, ya = me.y; me.x = x; me.y = y; me.vx = me.vy = 0; fl.lx = x; fl.ly = y; if (A.hoop) { A.hoop.sk = sm(u); hoopGeom(A.hoop); }
       sweep(fl, xa, ya, x, y);
       fl.trail.push({ x, y, t: g.t }); if (fl.trail.length > 24) fl.trail.shift();
       if (A.hoop && !A.hoop.crossed && ((x - A.hoop.px) * fl.P.ux + (y - A.hoop.py) * fl.P.uy) > 0) { A.hoop.crossed = true; A.hoop.tcross = g.t; if (id() === 'AN10' || id() === 'AN06') K.fxPush({ kind: 'bloom', x: A.hoop.cx, y: A.hoop.cy, R: 0.9 * Wd, life: 0.5, col: id() === 'AN10' ? '#FF6A86' : '#FF9ACD' }); }
@@ -380,8 +383,9 @@ const ANKLETS_RT = (() => {
       while (R > Math.max(1.3 * L, best * 1.15) + 1e-6 && q < 0.92) { q = Math.min(0.92, q + 0.04); R = solve(q); }
       R = Math.min(3.2 * L, R / 0.965);   // (room for the settle's wobble)
       const dx = ux, dy = uy / 1.02, ra = (ma0 * dx + ma1 * dy) / R, rb = (mb0 * dx + mb1 * dy) / (q * R), rho = 1 / Math.sqrt(ra * ra + rb * rb + 1e-9);
-      const back = (0 - cxo) * ux + ((y0 + y1) / 2 - cyo) * uy;   // (the pet's middle, along the path from the centre: behind it)
-      Hh.fit = { R, q, cxo, cyo, ma0, ma1, mb0, mb1, dg: 0.15 * L, dp: Math.max(0.2 * L, 0.85 * rho - back), m, box: [x0, y0, x1, y1], n };
+      const ym = (y0 + y1) / 2, back = (0 - cxo) * ux + (ym - cyo) * uy;   // (the pet's middle, along the path from the centre: behind it)
+      let ha = 0; for (let i = 0; i < n; i++) ha = Math.max(ha, A2[i * 2] * ux + (A2[i * 2 + 1] + 0.18 - ym) * uy);   // (how far the pet reaches ahead of its middle)
+      Hh.fit = { R, q, cxo, cyo, ma0, ma1, mb0, mb1, dg: 0.15 * L, dp: Math.max(0.2 * L, 0.85 * rho - back), m, box: [x0, y0, x1, y1], n, out: rho + ha + 0.5 * m - back };
     }
     /* the settle: the ring flares out at the ignition and settles with a little overshoot (softer with reduced motion) */
     function hoopWob(Hh) { const tau = g.t - Hh.tj; if (tau < 0) return 1; if (tau > 0.5) return 1; return 1 + (rm() ? 0.035 : 0.075) * Math.exp(-tau / 0.09) * Math.sin(tau * TAU / 0.15); }
@@ -393,6 +397,7 @@ const ANKLETS_RT = (() => {
       // on screen the centre is (cxo, cyo) from the pet's ground point; its ground point a little ahead (depth), its height to match
       Hh.cx = Hh.x + Fi.cxo; Hh.cy = Hh.y + uy * Fi.dg; Hh.cz = (Hh.cy - (Hh.y + Fi.cyo - Hh.z)) / CE;
       Hh.px = Hh.x + ux * Fi.dp; Hh.py = Hh.y + uy * Fi.dp;
+      if (Hh.slide) { const d = Hh.slide * (Hh.sk || 0); Hh.cx -= ux * d; Hh.cy -= uy * d; Hh.px -= ux * d; Hh.py -= uy * d; }   // (a short flight: the hoop sweeps back over the pet as it shoots through)
       Hh.R = Fi.R * wb; Hh.Rb = Fi.R * Fi.q * wb; Hh.tw = 0.3 * L;
       const ma = Hh.ma || (Hh.ma = [0, 0]), mb = Hh.mb || (Hh.mb = [0, 0]); ma[0] = Fi.ma0; ma[1] = Fi.ma1; mb[0] = Fi.mb0; mb[1] = Fi.mb1;
     }
@@ -521,20 +526,20 @@ const ANKLETS_RT = (() => {
     function hoopFx(c, Q) {
       const Hh = A.hoop; if (!Hh || g.t >= Hh.tb0) return; const T = H.Tz(), low = !!(st && st.lowFx), soft = rm() ? 0.6 : 1, w = Hh.tw * T, gr = hoopGrow(Hh), u = hoopU(Hh);
       const X0 = H.sx(Hh.cx), Y0 = H.sy(Hh.cy) - Hh.cz * T * CE, rot = Math.atan2(Hh.ma[1], Hh.ma[0]);
-      const pt = th => { const q = hoopPt(Hh, th, tmp2); tmp.X = H.sx(q.x); tmp.Y = H.sy(q.y) - q.z * T * CE; return tmp; };
       if (u >= FU2 && gr < 1) { const hs = gr * Math.PI / 4 + 0.05;   // (the growing fronts)
-        for (let k = 0; k < 4; k++) for (let sd = -1; sd <= 1; sd += 2) { const p = pt(arrTh(k) + sd * hs);
-          if (Q) { Q.glow(p.X, p.Y, w * 1.9, '#FFFFFF', 0.75 * soft); Q.glow(p.X, p.Y, w * 3, HOOP[1], 0.45); }
-          else { c.save(); c.globalCompositeOperation = 'lighter'; const gd = c.createRadialGradient(p.X, p.Y, 0, p.X, p.Y, w * 2.4); gd.addColorStop(0, 'rgba(255,250,230,' + (0.85 * soft).toFixed(3) + ')'); gd.addColorStop(1, 'rgba(255,140,40,0)'); c.fillStyle = gd; c.fillRect(p.X - w * 2.4, p.Y - w * 2.4, w * 4.8, w * 4.8); c.restore(); } } }
+        for (let k = 0; k < 4; k++) for (let sd = -1; sd <= 1; sd += 2) { const p = pt(Hh, arrTh(k) + sd * hs, T);
+          if (Q) { Q.glow(p.X, p.Y, w * 1.9, '#FFFFFF', 0.75 * soft); Q.glow(p.X, p.Y, w * 3, HOOP[1], 0.45); } else glow2D(c, p.X, p.Y, w * 2.4, 0.85 * soft); } }
       const ig = (g.t - Hh.tj) / 0.24;   // (the ignition)
       if (ig >= 0 && ig < 1) { const e = 1 - ig;
-        for (let k = 0; k < 4; k++) { const th = k * Math.PI / 2, p = pt(th), X = p.X, Y = p.Y;
+        for (let k = 0; k < 4; k++) { const th = k * Math.PI / 2, p = pt(Hh, th, T), X = p.X, Y = p.Y;
           if (Q) { Q.glow(X, Y, w * (2.6 + 3 * ig), '#FFFFFF', 0.95 * e * soft); Q.glow(X, Y, w * (4.5 + 4 * ig), HOOP[1], 0.55 * e);
             if (!low) for (let j = 0; j < 3; j++) { const an = th + j * 2.1 + k, r2 = w * (0.6 + 3.2 * easeO(ig)) * (0.7 + 0.3 * j); Q.fire(X + Math.cos(an) * r2, Y + Math.sin(an) * r2 * 0.8 - w * ig, w * (0.9 - 0.5 * ig), 1, 0.8 * e, k * 3 + j); } }
-          else { c.save(); c.globalCompositeOperation = 'lighter'; const r2 = w * (3 + 3 * ig), gd = c.createRadialGradient(X, Y, 0, X, Y, r2); gd.addColorStop(0, 'rgba(255,255,240,' + (0.95 * e * soft).toFixed(3) + ')'); gd.addColorStop(0.4, 'rgba(255,180,58,' + (0.6 * e).toFixed(3) + ')'); gd.addColorStop(1, 'rgba(255,122,26,0)'); c.fillStyle = gd; c.fillRect(X - r2, Y - r2, r2 * 2, r2 * 2); c.restore(); } }
+          else glow2D(c, X, Y, w * (3 + 3 * ig), 0.95 * e * soft); }
         hoopShock(c, Q, X0, Y0, rot, Hh, T, ig, 1.4, 0.85 * soft); }
       if (Hh.crossed && Hh.tcross != null) { const kc = (g.t - Hh.tcross) / 0.3; if (kc >= 0 && kc < 1) hoopShock(c, Q, X0, Y0, rot, Hh, T, kc, 1.3, 0.6 * soft); }
     }
+    function pt(Hh, th, T) { const q = hoopPt(Hh, th, tmp2); tmp.X = H.sx(q.x); tmp.Y = H.sy(q.y) - q.z * T * CE; return tmp; }   // (a rim point on screen, in tmp)
+    function glow2D(c, X, Y, r, a) { if (a < 0.02 || r < 1) return; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, a); const gd = c.createRadialGradient(X, Y, 0, X, Y, r); gd.addColorStop(0, '#FFFFF0'); gd.addColorStop(0.4, 'rgba(255,180,58,0.6)'); gd.addColorStop(1, 'rgba(255,122,26,0)'); c.fillStyle = gd; c.fillRect(X - r, Y - r, r * 2, r * 2); c.restore(); }
     /* a ghost of the rim running outward from the band (sc: how far, in ring radii), thinning and fading */
     function hoopShock(c, Q, X0, Y0, rot, Hh, T, k, sc, a) {
       const e = easeO(k), f = 1 + (sc - 1) * e, al = a * (1 - k) * (1 - k), w = Hh.tw * T; if (al < 0.02) return;
