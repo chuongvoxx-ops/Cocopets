@@ -276,13 +276,12 @@ const MICH_GL = (() => {
       // the nose leather: broad, flat, a triangle over the muzzle's front (titanium with a gold rim), the philtrum down to the lip
       B.push(norm([0.55, 0, 1]), [0, 1, 0], norm([-1, 0, 0.55]), [4.82, 0, 0.88]); B.ell([0, 0, 0], [0.4, 0.6, 0.18], GOLD + 0.3, { seg: Q(14), rings: Q(6) }); B.pop();
       sweep(B, bzP([[4.6, 0.62, 0.92], [5.1, 0.45, 0.82], [5.15, -0.45, 0.82], [4.6, -0.62, 0.92]], 10), () => 0.04, GOLD, 4, 0.6);
-      strip(B, [[5.12, 0, 0.6], [5.15, 0, 0.3], [5.12, 0, 0.0], [5.05, 0, -0.3]], () => [1, 0, 0], 0.1, TI, 0.01);
       for (const s of [1, -1]) {
-        B.ell([5.02, s * 0.3, 0.66], [0.12, 0.14, 0.08], MOU, { seg: 8, rings: 4 });   // the nostrils
+        B.ell([5.0, s * 0.3, 0.7], [0.08, 0.11, 0.06], TI, { seg: 8, rings: 4 });   // the nostrils
         // the brow: a heavy gold-framed plate angled down toward the nose (a lion's scowl), the eye beneath it in a deep gold bezel
-        fpl(B, [[1.0, s * 1.55, 1.55], [1.8, s * 1.48, 1.45], [2.6, s * 1.25, 1.28], [3.2, s * 0.85, 1.18]], [0.2, s * 0.75, 1], 0.46, PRL, { th: 0.14, nu: Q(7), cup: -0.45 });
+        fpl(B, [[0.9, s * 1.58, 1.66], [1.7, s * 1.5, 1.58], [2.45, s * 1.26, 1.42], [3.05, s * 0.86, 1.3]], [0.2, s * 0.75, 1], 0.4, PRL, { th: 0.14, nu: Q(7), cup: -0.45 });
         sweep(B, bzP([[0.95, s * 1.78, 1.36], [1.8, s * 1.72, 1.26], [2.75, s * 1.45, 1.08], [3.35, s * 0.98, 0.98]], 10), () => 0.065, GOLD, 4, 0.6);
-        B.push(norm([1, -s * 0.38, 0.12]), norm([s * 0.38, 1, 0]), norm([-0.12, 0, 1]), [2.65, s * 1.38, 0.9]); B.ell([0, 0, 0], [0.5, 0.12, 0.17], TI, { seg: Q(12), rings: Q(5) }); B.ell([0.04, s * 0.07, -0.01], [0.43, 0.1, 0.12], EYE, { seg: Q(12), rings: Q(5) }); B.pop();
+        B.push(norm([1, -s * 0.38, 0.12]), norm([s * 0.38, 1, 0]), norm([-0.12, 0, 1]), [2.65, s * 1.42, 0.95]); B.ell([0, 0, 0], [0.55, 0.12, 0.2], TI, { seg: Q(12), rings: Q(5) }); B.ell([0.04, s * 0.08, -0.01], [0.48, 0.11, 0.15], EYE, { seg: Q(12), rings: Q(5) }); B.pop();
         { const ey = []; for (let i = 0; i <= 18; i++) { const a = i / 18 * TAU; ey.push([2.65 + 0.56 * cos(a), s * (1.43 + 0.05 * sin(a) - 0.18 * cos(a)), 0.9 + 0.2 * sin(a) + 0.07 * cos(a)]); } sweep(B, ey, () => 0.045, GOLD, LOQ ? 3 : 4, 0.8); }
         // the cheekbone (zygomatic) frame in gold, sweeping from under the eye back to the mane
         sweep(B, bzP([[3.6, s * 1.35, 0.35], [2.6, s * 1.95, 0.25], [1.4, s * 2.05, 0.45], [0.2, s * 1.75, 0.75]], 12), u => 0.07 * (1 - 0.3 * u), GOLD, 5, 0.6);
