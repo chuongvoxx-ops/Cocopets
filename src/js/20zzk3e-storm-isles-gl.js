@@ -1805,7 +1805,7 @@ var STORM_ISLES_GL = (() => {
     if (k > 0.02) { c.globalCompositeOperation = 'lighter'; glowA(c, x, yt, rx * 2, '255,190,100', 0.6 * k); c.globalCompositeOperation = 'source-over'; }
     c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(255,210,120,.75)'; c.lineWidth = Math.max(1, rx * 0.07); c.beginPath(); c.ellipse(x, yb2, rx * 1.05, ry * 1.05, 0, 0.05, Math.PI - 0.05); c.stroke(); c.globalCompositeOperation = 'source-over'; }   // (the molten collar where it meets the lava)
   /* (under the pets) the lava raft and the magma bubbles in its way; the geyser's and the steam's column; the cannon's arc and its reticle */
-  function calUnder2D(c, X, S, T, R, me, t, mv) { const d = R.dev; if (dsUnder(c, X, S, T, R, me, t, mv)) return; if (XR.under && XR.under(c, X, S, T, R, me, t, mv)) return;   // v509 DS, v521 SR
+  function calUnder2D(c, X, S, T, R, me, t, mv) { const d = R.dev; if (R.pl) { plUnder2D(c, X, S, T, R, me, t, mv); return; }   /* v619 PL */ if (dsUnder(c, X, S, T, R, me, t, mv)) return; if (XR.under && XR.under(c, X, S, T, R, me, t, mv)) return;   // v509 DS, v521 SR
     if (R.play === 'surf') { const fromA = R.from === 'a', at = (u) => { const U = fromA ? u : 1 - u; return { x: lerp(d.a.x, d.b.x, U), y: lerp(d.a.y, d.b.y, U), z: lerp(d.a.z, d.b.z, U) }; };
       if (R.ph === 'zoom') for (const b of R.bub) { if (b.st || b.u < R.u) continue; const P = scr(X, at(b.u)), pr = clamp(1 - (b.u - R.u) / 0.3, 0, 1), r = T * (0.16 + 0.34 * pr) * (1 + (mv ? 0.08 * Math.sin(t * 12 + b.u * 30) : 0));
         c.globalCompositeOperation = 'lighter'; glowA(c, P[0], P[1], r * 2.2, '255,150,50', 0.35 + 0.3 * pr); c.globalCompositeOperation = 'source-over';
@@ -1821,6 +1821,7 @@ var STORM_ISLES_GL = (() => {
     }
   /* (over the pets) the pressure gauge over the pet in the vent or on the valve; the frost rings round the chute */
   function calOver2D(c, X, S, T, R, me, t, mv) { const d = R.dev; if (XR.over) try { XR.over(c, X, S, T, R, me, t, mv); } catch (e) {}
+    if (R.pl) { plOver2D(c, X, S, T, R, me, t, mv); return; }   // v619 PL
     if (R.play === 'cannon' && R.ph === 'brew') { const p = R.p, q = R.q, H = R.H1 || 4; c.fillStyle = 'rgba(255,170,200,.75)'; for (let k = 1; k < 12; k++) { const u = k / 12, P = scr(X, { x: lerp(p.x, q.x, u), y: lerp(p.y, q.y, u), z: H * 4 * u * (1 - u) }); c.beginPath(); c.arc(P[0], P[1], Math.max(1, T * 0.05), 0, TAU); c.fill(); }   // (the shot's arc)
       const C = scr(X, { x: q.x, y: q.y, z: 0 }), hot = R.hot, rr = T * 0.8, mx = C[0] + R.aim * rr; c.strokeStyle = hot ? 'rgba(255,255,255,.95)' : 'rgba(255,110,140,.8)'; c.lineWidth = Math.max(1.5, T * 0.06); c.beginPath(); c.ellipse(C[0], C[1], rr, rr * 0.42, 0, 0, TAU); c.stroke();
       c.fillStyle = hot ? 'rgba(255,240,220,.45)' : 'rgba(255,90,120,.22)'; c.beginPath(); c.ellipse(C[0], C[1], rr * 0.32, rr * 0.2, 0, 0, TAU); c.fill(); c.strokeStyle = hot ? '#FFFFFF' : '#FF5A6A'; c.lineWidth = Math.max(1.5, T * 0.07); c.beginPath(); c.moveTo(mx - T * 0.18, C[1]); c.lineTo(mx + T * 0.18, C[1]); c.moveTo(mx, C[1] - T * 0.14); c.lineTo(mx, C[1] + T * 0.14); c.stroke();
@@ -2262,6 +2263,106 @@ var STORM_ISLES_GL = (() => {
     else if (R.cart) { cart(c, gx, gy - T * 0.16, T * 1.1, false, t, mv); }
     else if (R.kite) { const hgx = gx, hgy = gy - petH(me) * 0.9 * T, sw = R.sway || 0, kx = hgx + Math.sin(sw) * T * 1.1 + T * 0.2, ky = hgy - Math.cos(sw) * T * 1.4; c.strokeStyle = 'rgba(240,230,210,.8)'; c.lineWidth = Math.max(1, T * 0.025); c.beginPath(); c.moveTo(hgx, hgy); c.lineTo(kx, ky + T * 0.5); c.stroke(); kite(c, kx, ky, T * 0.6, sw * 0.8 + 0.1, t, mv);
       if (mv && !lowFx()) { c.strokeStyle = 'rgba(220,230,255,.5)'; c.lineWidth = Math.max(1, T * 0.02); for (let i = 0; i < 5; i++) { const k = (t * 1.2 + i / 5) % 1, ax = kx - Math.cos(R.dir || 0) * T * 2.4 * k + (i - 2) * T * 0.2, ay = ky + (i - 2) * T * 0.25; c.globalAlpha = 1 - k; c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax - Math.cos(R.dir || 0) * T * 0.6, ay - Math.sin(R.dir || 0) * T * 0.3); c.stroke(); } c.globalAlpha = 1; } } }
+  /* ======================= v619 PL: THE THREE NEW PLAYS DRAWN (20zzk3d "v619 PL": BOUNCE d.pg 'bounce', FLAP 'flap', JUMP 'djump').
+     A plain look in the ride's own colour (d.col / R.col, BCOL) that any ride of these plays gets: the timing cue, the stars, the
+     rings, the light wings, the trail, the bursts, and a plain pad / perch at each end. All from pictures baked once a colour
+     (PLS, at most 96), no gradient or path built a frame; still (reduceMotion): nothing pulses or beats; lowFx: no trail or sparkle.
+     A RIDE'S OWN LOOK plugs in through XR (STORM_ISLES_GL.XR, with STORM_ISLES_GL.kit() for scr, glowA, petH ...):
+       XR.ends[g](c, x, y, T, E, dev, X)  its pad / perch at an end (x, y the end's ground point on screen; E the end: E.x, E.y, E.z
+              (FLAP: the perch's height, tiles), E.face; dev.st.sq BOUNCE's squash, dev.st.at the end ridden from, dev.st.mode,
+              dev.st.charge, dev.st.land (just landed on, 1..0), dev.st.flashA / flashB (FLAP: an end flashing as it is left or
+              reached), dev.col). Takes the plain pad's place
+       XR.pl[g] = { under(c, X, S, T, R, me, t, mv), over(c, X, S, T, R, me, t, mv), token(c, x, y, T, k, lit, t, i, R) }
+              (all optional) under: drawn under the pets while the ride is ridden (return true: the plain under-layer is left out);
+              over: over the pets (return true: the plain over-layer left out); token: one star (FLAP) or ring (JUMP) at (x, y) on
+              screen, k its size (1 = waiting, more as it pops, its alpha set), lit: the one to fly through next / the ring open, i its
+              index (return true: drawn). The ride's geometry (R) is listed in 20zzk3d's "v619 PL" note: R.p / R.q, R.stars, R.rings,
+              R.bk / R.win / R.ok / R.miss / R.combo / R.Hf (BOUNCE), R.fp / R.wp (FLAP's wing beat and phase), R.tr / R.trI / R.trN
+       XR.pfx[g](c, X, dev, f, a, T)  one of the device's bursts (f from dev.st.pfx: f.k 1 a ring on a pad, 2 a pop, 3 a flap's puff,
+              4 a double jump's kick; a its age 0..1); return true: drawn
+     ======================= */
+  const PLS = new Map(), PLST = { draws: 0, frames: 0, bakes: 0 };
+  function plSpr(key, w, h, fn) { let s = PLS.get(key); if (s !== undefined) return s; s = null; try { if (typeof document !== 'undefined') { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); if (g) { fn(g, w, h); s = cv; PLST.bakes++; } } } catch (e) { s = null; } if (PLS.size < 96) PLS.set(key, s); return s; }
+  const plRGB = hex => { const n = parseInt(String(hex || '#FFFFFF').slice(1, 7), 16) || 0; return (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255); };
+  const plGlow = col => plSpr('g|' + col, 64, 64, (g) => { const q = plRGB(col), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, `rgba(${q},1)`); gr.addColorStop(0.35, `rgba(${q},.45)`); gr.addColorStop(1, `rgba(${q},0)`); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
+  // (a ring of light: half 0 whole, 1 its far half only, 2 its near half only; drawn squashed for a flat hoop)
+  const plRing = (col, half) => plSpr('r|' + col + '|' + (half || 0), 128, 128, (g) => { const q = plRGB(col); if (half) { g.beginPath(); if (half === 1) g.rect(0, 0, 128, 64); else g.rect(0, 64, 128, 64); g.clip(); }
+    for (const [w, a, cc] of [[24, 0.12, q], [12, 0.42, '14,10,30'], [14, 0.22, q], [7, 0.95, q], [2.4, 0.95, '255,255,255']]) { g.strokeStyle = `rgba(${cc},${a})`; g.lineWidth = w; g.beginPath(); g.arc(64, 64, 48, 0, TAU); g.stroke(); }   // (a dark band under the light: it reads on a pale land too)
+    g.fillStyle = 'rgba(255,255,255,.9)'; for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; g.beginPath(); g.arc(64 + Math.cos(a) * 48, 64 + Math.sin(a) * 48, 2.6, 0, TAU); g.fill(); } });
+  const plStar = col => plSpr('s|' + col, 64, 64, (g) => { const q = plRGB(col), gr = g.createRadialGradient(32, 32, 0, 32, 32, 30); gr.addColorStop(0, `rgba(${q},.55)`); gr.addColorStop(1, `rgba(${q},0)`); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const st = (r0, r1) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? r1 : r0; g.lineTo(32 + Math.cos(a) * r, 33 + Math.sin(a) * r); } g.closePath(); };
+    g.lineJoin = 'round'; st(22, 10); g.strokeStyle = 'rgba(20,14,34,.6)'; g.lineWidth = 4.5; g.stroke(); g.fillStyle = `rgb(${q})`; g.fill(); st(12, 5.5); g.fillStyle = 'rgba(255,255,255,.95)'; g.fill(); });
+  // (a wing of light, its root at (6, 58), reaching up and out)
+  const plWing = col => plSpr('w|' + col, 64, 64, (g) => { const q = plRGB(col), gr = g.createLinearGradient(6, 58, 58, 6); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.55, `rgba(${q},.75)`); gr.addColorStop(1, `rgba(${q},0)`); g.fillStyle = gr;
+    g.beginPath(); g.moveTo(6, 58); g.bezierCurveTo(10, 30, 30, 6, 60, 4); g.bezierCurveTo(52, 16, 50, 22, 56, 26); g.bezierCurveTo(44, 30, 44, 36, 50, 40); g.bezierCurveTo(36, 42, 30, 48, 34, 54); g.bezierCurveTo(22, 52, 14, 54, 6, 58); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(8, 56); g.quadraticCurveTo(24, 30, 54, 8); g.moveTo(10, 56); g.quadraticCurveTo(28, 40, 48, 30); g.stroke(); });
+  const plChev = col => plSpr('c|' + col, 32, 20, (g) => { const q = plRGB(col); g.lineCap = 'round'; g.lineJoin = 'round'; for (const [w, a] of [[8, 0.3], [4, 0.95]]) { g.strokeStyle = `rgba(${q},${a})`; g.lineWidth = w; g.beginPath(); g.moveTo(5, 16); g.lineTo(16, 5); g.lineTo(27, 16); g.stroke(); } });
+  // (the plain pads: BOUNCE's springy drum, JUMP's launch disc, FLAP's perch top; anchored at the end's ground point)
+  const plPad = (kind, col) => plSpr('p|' + kind + '|' + col, 128, 96, (g) => { const q = plRGB(col), cx = 64, cy = 48;
+    g.fillStyle = 'rgba(0,0,0,.32)'; g.beginPath(); g.ellipse(cx + 4, cy + 10, 58, 22, 0, 0, TAU); g.fill();
+    if (kind === 'bounce') { g.fillStyle = '#2E3140'; g.beginPath(); g.ellipse(cx, cy + 6, 54, 21, 0, 0, TAU); g.fill(); g.fillRect(cx - 54, cy - 4, 108, 10); g.fillStyle = '#4A4F63'; g.beginPath(); g.ellipse(cx, cy - 4, 54, 21, 0, 0, TAU); g.fill();
+      g.strokeStyle = `rgba(${q},.95)`; g.lineWidth = 4; g.beginPath(); g.ellipse(cx, cy - 6, 50, 19, 0, 0, TAU); g.stroke();
+      const gr = g.createRadialGradient(cx - 10, cy - 12, 2, cx, cy - 6, 46); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.5, `rgba(${q},.85)`); gr.addColorStop(1, `rgba(${q},.45)`); g.fillStyle = gr; g.beginPath(); g.ellipse(cx, cy - 6, 44, 16, 0, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.5; for (const r of [0.45, 0.75]) { g.beginPath(); g.ellipse(cx, cy - 6, 44 * r, 16 * r, 0, 0, TAU); g.stroke(); }
+      g.fillStyle = `rgba(${q},.9)`; for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; g.beginPath(); g.arc(cx + Math.cos(a) * 52, cy - 4 + Math.sin(a) * 20, 3, 0, TAU); g.fill(); } }
+    else if (kind === 'djump') { g.fillStyle = '#2E3140'; g.beginPath(); g.ellipse(cx, cy + 5, 52, 20, 0, 0, TAU); g.fill(); g.fillStyle = '#50566C'; g.beginPath(); g.ellipse(cx, cy - 1, 52, 20, 0, 0, TAU); g.fill();
+      g.strokeStyle = `rgba(${q},.9)`; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, cy - 1, 46, 17, 0, 0, TAU); g.stroke(); g.beginPath(); g.ellipse(cx, cy - 1, 22, 8, 0, 0, TAU); g.stroke();
+      g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; for (const o of [-6, 2]) { g.beginPath(); g.moveTo(cx - 10, cy + o + 4); g.lineTo(cx, cy + o - 3); g.lineTo(cx + 10, cy + o + 4); g.stroke(); } }
+    else { g.fillStyle = '#3A3E50'; g.beginPath(); g.ellipse(cx, cy + 3, 40, 15, 0, 0, TAU); g.fill(); g.fillStyle = '#5A6078'; g.beginPath(); g.ellipse(cx, cy - 2, 40, 15, 0, 0, TAU); g.fill(); g.strokeStyle = `rgba(${q},.95)`; g.lineWidth = 3.5; g.beginPath(); g.ellipse(cx, cy - 2, 34, 12, 0, 0, TAU); g.stroke();
+      g.fillStyle = `rgba(${q},.85)`; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx + s * 30, cy - 4); g.quadraticCurveTo(cx + s * 52, cy - 30, cx + s * 58, cy - 34); g.quadraticCurveTo(cx + s * 44, cy - 12, cx + s * 36, cy); g.fill(); } } });
+  const plPut = (c, sp, x, y, w, h, a) => { if (!sp || !(a > 0.004)) return; const ga = c.globalAlpha; c.globalAlpha = ga * Math.min(1, a); c.drawImage(sp, x - w / 2, y - h / 2, w, h); c.globalAlpha = ga; PLST.draws++; };
+  const PLF = new Map(), plFill = (col, a) => { const k = col + a; let v = PLF.get(k); if (!v) { v = `rgba(${plRGB(col)},${a})`; if (PLF.size < 64) PLF.set(k, v); } return v; };
+  XR.pl = XR.pl || {}; XR.pfx = XR.pfx || {}; XR.PLST = PLST;   // (the hooks for the rides' own looks; PLST: its draw counts)
+  const PQ = [0, 0], plScr = (X, x, y, z) => { PQ[0] = X.sx(x); PQ[1] = X.sy(y) - z * X.Tz(); return PQ; }, plNext = A => { for (const a of A) if (!a.st) return a; return null; };   // (no array or closure a frame)
+  const plXR = g => (XR.pl && XR.pl[g]) || null;
+  // (its plain pad, when no XR.ends[g] is registered: 20zzk3e's end2D)
+  function plEnd2D(c, x, y, T, E, dev, X) { const st = dev.st || {}, side = sideOf(E, dev), col = dev.col || '#FFFFFF', mine = st.at === side, P = dev.pg;
+    if (P === 'bounce') { const sq = mine ? clamp(st.sq || 0, 0, 1.4) : 0, w = T * 2.0 * (1 + 0.12 * sq), h = T * 1.5 * (1 - 0.22 * sq); c.drawImage(plPad('bounce', col), x - w / 2, y - h * 0.5 - T * 0.02 + T * 0.08 * sq, w, h); PLST.draws++;
+      plPut(c, plGlow(col), x, y - T * 0.1, T * 1.8, T * 0.8, 0.15 + 0.35 * Math.max(sq, st.land || 0) * (mine || st.land ? 1 : 0)); return; }
+    if (P === 'djump') { c.drawImage(plPad('djump', col), x - T, y - T * 0.75, T * 2, T * 1.5); PLST.draws++; plPut(c, plGlow(col), x, y - T * 0.1, T * 1.6, T * 0.7, 0.12 + 0.4 * (mine && st.mode === 'fly' ? 1 : st.land || 0)); return; }
+    if (P === 'flap') { const zt = (E.z || 0.9) * T, fl = side === 'a' ? st.flashA || 0 : st.flashB || 0; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(x + T * 0.1, y + T * 0.06, T * 0.5, T * 0.2, 0, 0, TAU); c.fill();
+      c.fillStyle = '#3A3E50'; c.fillRect(x - T * 0.16, y - zt, T * 0.32, zt); c.fillStyle = '#5A6078'; c.fillRect(x - T * 0.16, y - zt, T * 0.1, zt); c.fillStyle = plFill(col, 0.75); c.fillRect(x - T * 0.16, y - zt * 0.55, T * 0.32, Math.max(1, T * 0.05));
+      c.drawImage(plPad('flap', col), x - T * 0.8, y - zt - T * 0.6, T * 1.6, T * 1.2); PLST.draws++; plPut(c, plGlow(col), x, y - zt - T * 0.1, T * 1.4, T * 0.8, 0.15 + 0.6 * fl + (st.mode === 'ready' && mine ? 0.25 : 0)); } }
+  // (under the pets, while one of the three is ridden)
+  function plUnder2D(c, X, S, T, R, me, t, mv) { const d = R.dev, O = plXR(d.g); if (O && O.under) { try { if (O.under(c, X, S, T, R, me, t, mv)) return; } catch (e) {} } const col = R.col || '#FFFFFF', lf = lowFx();
+    if (R.pl === 'bounce' && R.ph === 'bnc') { const P = plScr(X, R.p.x, R.p.y, 0), win = !!R.win, pul = win && mv ? 1 + 0.07 * Math.sin(t * 40) : 1, rx = T * (0.55 + 1.3 * clamp(R.bk || 0, 0, 1)) * pul;   // (the ring closing on the pad as the pet comes down: white while a press is good)
+      plPut(c, plRing(win ? '#FFFFFF' : col), P[0], P[1] - T * 0.08, rx * 2, rx * 0.84, win ? 1 : 0.55); plPut(c, plRing(col), P[0], P[1] - T * 0.08, T * 1.1, T * 0.46, 0.45);
+      if (win) plPut(c, plGlow(col), P[0], P[1] - T * 0.1, T * 2.4, T * 1.0, 0.55);
+      const n = lf ? 6 : 10, H = R.Hf || 4, a0 = 0.18 + 0.12 * (R.combo || 0); for (let i = 1; i < n; i++) { const u = i / n, Q = plScr(X, lerp(R.p.x, R.q.x, u), lerp(R.p.y, R.q.y, u), H * 4 * u * (1 - u)); plPut(c, plGlow(col), Q[0], Q[1], T * 0.32, T * 0.32, a0); }   // (where the fling will go, rising with the combo)
+      return; }
+    if (R.pl === 'djump') { for (let i = 0; i < R.rings.length; i++) { const rg = R.rings[i], vis = rg.st === 3 ? 1 : rg.st === 0 || rg.st === 2 ? rg.show : 0; if (!(vis > 0.02)) continue; const zz = rg.st === 2 ? rg.z - (t - rg.t) * 2.5 : rg.z, P = plScr(X, rg.x, rg.y, zz), lit = rg.open || rg.st === 3, w = T * 2.0 * (lit && mv ? 1 + 0.06 * Math.sin(t * 30) : 1);
+        plPut(c, plRing(lit ? '#FFFFFF' : col, 1), P[0], P[1], w, w * 0.42, vis * (rg.st === 2 ? 0.5 : 1)); } }
+    if (!lf && R.tr && R.trN > 2 && (R.pl === 'flap' || R.perf)) { const sp = R.perf && R.pl !== 'flap' ? plStar(col) : plGlow(col); for (let j = 1; j < R.trN; j++) { const i = ((R.trI - 1 - j) % 16 + 16) % 16, k = 1 - j / R.trN, Q = plScr(X, R.tr[i * 3], R.tr[i * 3 + 1], R.tr[i * 3 + 2] + 0.45), s = T * (0.18 + 0.32 * k); plPut(c, sp, Q[0], Q[1], s, s, 0.55 * k); } } }
+  // (over the pets, while one of the three is ridden)
+  function plOver2D(c, X, S, T, R, me, t, mv) { const d = R.dev, O = plXR(d.g); if (O && O.over) { try { if (O.over(c, X, S, T, R, me, t, mv)) return; } catch (e) {} } const col = R.col || '#FFFFFF', gx = X.sx(me.x), gy = X.sy(me.y) - (me.z || 0) * T, ph = petH(me);
+    if (R.pl === 'bounce' && R.ph === 'bnc') { const y = gy - (ph + 0.5) * T; for (let j = 0; j < 3; j++) { const x = gx + (j - 1) * T * 0.5, ok = R.ok[j] && !R.miss[j], ms = R.miss[j] || (j < R.j && !R.ok[j]);   // (three pips: a good press lit, a miss dark)
+        plPut(c, plGlow('#0E0A1E'), x, y, T * 0.62, T * 0.62, 0.6);   // (a dark bed under each pip)
+        if (ok) { plPut(c, plStar(col), x, y, T * 0.55, T * 0.55, 1); } else if (ms) plPut(c, plRing('#5A5468'), x, y, T * 0.34, T * 0.34, 0.9); else plPut(c, plRing(j === R.j ? '#FFFFFF' : col), x, y, T * 0.38, T * 0.38, j === R.j ? 1 : 0.6); }
+      return; }
+    if (R.pl === 'djump') { const lit0 = R.rings[R.k]; for (let i = 0; i < R.rings.length; i++) { const rg = R.rings[i];
+        if (rg.st === 1) { const a = clamp((t - rg.t) / 0.45, 0, 1); if (a >= 1) continue; const P = plScr(X, rg.x, rg.y, rg.z), w = T * 2.0 * (1 + 1.2 * a); plPut(c, plRing('#FFFFFF'), P[0], P[1], w, w * 0.42, 1 - a); plPut(c, plGlow(col), P[0], P[1], T * 2.4 * (1 + a), T * 1.6 * (1 + a), 0.55 * (1 - a)); continue; }
+        const vis = rg.st === 3 ? 1 : rg.st === 0 || rg.st === 2 ? rg.show : 0; if (!(vis > 0.02)) continue; const zz = rg.st === 2 ? rg.z - (t - rg.t) * 2.5 : rg.z, P = plScr(X, rg.x, rg.y, zz), lit = rg.open || rg.st === 3, w = T * 2.0 * (lit && mv ? 1 + 0.06 * Math.sin(t * 30) : 1);
+        if (O && O.token) { let dn = false; try { dn = O.token(c, P[0], P[1], T, 1, lit, t, i, R); } catch (e) {} if (dn) continue; }
+        plPut(c, plRing(lit ? '#FFFFFF' : col, 2), P[0], P[1], w, w * 0.42, vis * (rg.st === 2 ? 0.5 : 1)); if (lit) plPut(c, plGlow(col), P[0], P[1], T * 2.2, T * 1.2, 0.5 * vis);
+        if (rg === lit0 && rg.open) for (let k = 0; k < 2; k++) { const f = mv ? (t * 2.5 + k / 2) % 1 : k / 2, yy = lerp(gy - ph * T, P[1], 0.25 + 0.5 * f); plPut(c, plChev('#FFFFFF'), gx + (P[0] - gx) * (0.25 + 0.5 * f), yy, T * 0.5, T * 0.32, 1 - f * 0.6); } }
+      return; }
+    if (R.pl === 'flap') { const nx = plNext(R.stars); for (let i = 0; i < R.stars.length; i++) { const s = R.stars[i], P = plScr(X, s.x, s.y, s.z);
+        if (s.st === 1) { const a = clamp((t - s.t) / 0.4, 0, 1); if (a >= 1) continue; plPut(c, plRing('#FFFFFF'), P[0], P[1], T * (0.6 + 1.6 * a), T * (0.6 + 1.6 * a), 1 - a); plPut(c, plStar(col), P[0], P[1] - a * T * 0.5, T * (0.7 + 0.6 * a), T * (0.7 + 0.6 * a), 1 - a); continue; }
+        if (s.st === 2) { const a = clamp((t - s.t) / 0.5, 0, 1); if (a >= 1) continue; plPut(c, plStar(col), P[0], P[1] + a * T * 0.6, T * 0.5, T * 0.5, 0.45 * (1 - a)); continue; }
+        const lit = s === nx, k = (lit ? 1.2 : 0.9) * (mv ? 1 + 0.08 * Math.sin(t * 6 + i * 1.7) : 1);
+        if (O && O.token) { let dn = false; try { dn = O.token(c, P[0], P[1], T, k, lit, t, i, R); } catch (e) {} if (dn) continue; }
+        if (lit) plPut(c, plGlow(col), P[0], P[1], T * 2.0, T * 2.0, 0.5); plPut(c, plStar(col), P[0], P[1], T * k, T * k, lit ? 1 : 0.75); }
+      if (R.ph === 'zoom' || R.ph === 'enter') { const sx = gx, sy = gy - ph * 0.62 * T, fp = R.fp || 0, beat = mv ? Math.sin(R.wp || 0) : 0.3, ang = -0.25 + 0.55 * beat * (0.45 + 0.55 * fp) - 0.35 * fp, sz = T * (0.95 + 0.2 * fp), sp = plWing(col);   // (two wings of light, beating harder after a flap)
+        if (sp) { const ga = c.globalAlpha; c.globalAlpha = ga * (0.75 + 0.25 * fp); for (const s of [-1, 1]) { c.save(); c.translate(sx + s * T * 0.18, sy); c.scale(s, 1); c.rotate(-ang); c.drawImage(sp, -sz * 0.08, -sz * 0.92, sz, sz); c.restore(); PLST.draws++; } c.globalAlpha = ga; } } } }
+  // (the devices' bursts, ridden or not: over2D)
+  function plFx2D(c, X, S, T) { const t = tT(X); PLST.frames++; for (const d of S.devs) { const F = d.st && d.st.pfx; if (!F) continue; const col = d.col || '#FFFFFF';
+      for (const f of F) { const life = f.k === 3 ? 0.3 : f.big ? 0.7 : 0.5, a = (t - f.t0) / life; if (!(a >= 0 && a < 1)) continue;
+        if (XR.pfx && XR.pfx[d.g]) { let dn = false; try { dn = XR.pfx[d.g](c, X, d, f, a, T); } catch (e) {} if (dn) continue; }
+        const P = plScr(X, f.x, f.y, f.z), e = 1 - (1 - a) * (1 - a), big = f.big ? 1.5 : 1;
+        if (f.k === 1) { const w = T * (0.6 + 2.2 * e) * big; plPut(c, plRing(col), P[0], P[1], w, w * 0.42, 1 - a); if (f.big) plPut(c, plGlow(col), P[0], P[1] - T * 0.3, T * 2.4, T * 1.6, 0.5 * (1 - a)); }
+        else if (f.k === 2) { const w = T * (0.4 + 1.3 * e) * big; plPut(c, plRing(col), P[0], P[1], w, w, 0.8 * (1 - a)); plPut(c, plGlow('#FFFFFF'), P[0], P[1], T * 1.0 * big, T * 1.0 * big, 0.8 * (1 - a) * (1 - a)); }
+        else if (f.k === 3) { const w = T * (0.4 + 0.9 * e); plPut(c, plRing('#FFFFFF'), P[0], P[1] + T * 0.15, w, w * 0.4, 0.7 * (1 - a)); }
+        else if (f.k === 4) { const w = T * (0.5 + 1.8 * e) * big; plPut(c, plRing(col), P[0], P[1], w, w * 0.42, 1 - a); plPut(c, plGlow(col), P[0], P[1], T * 1.6, T * 1.6, 0.7 * (1 - a)); } } } }
   const LSP = {};
   function lavaSprite(land) { if (LSP[land] !== undefined) return LSP[land]; LSP[land] = false; if (typeof document === 'undefined') return false; const P = GPAL[land]; if (!P || !P.lava) return false; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'); if (!g) return false;   /* v508 RZ: the lava's glow at a cliff's foot, laid with lighter */
     const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, rgbS(P.hotC, 0.55)); gr.addColorStop(0.35, rgbS(P.crack, 0.35)); gr.addColorStop(1, rgbS(P.crack, 0)); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); LSP[land] = cv; return cv; }
@@ -2305,7 +2406,7 @@ var STORM_ISLES_GL = (() => {
       for (const dev of S.devs) if (dev.kind === 'zip') for (const E of [dev.a, dev.b]) { const st = dev.st || {}, ch = clamp(E === dev.a ? st.chA || 0 : st.chB || 0, 0, 1); c.strokeStyle = rgba(GOLD, 0.45 + 0.5 * ch); c.lineWidth = Math.max(1.5, T * 0.06); c.beginPath(); c.ellipse(X.sx(E.x), X.sy(E.y), T * 0.5, T * 0.3, 0, 0, TAU); c.stroke(); }
     } finally { c.restore(); } }
   function end2D(c, Xs, Ys, T, E, dev, X) { if (dev.g && !(off() || live(X))) { c.save(); c.strokeStyle = { vine: 'rgba(155,227,138,.9)', seed: 'rgba(234,242,255,.9)', spore: 'rgba(230,184,255,.9)', puffb: 'rgba(217,166,255,.9)', jelly: 'rgba(159,240,255,.9)' }[dev.g] || (BRC[dev.g] ? `rgba(${BRC[dev.g]},.9)` : 'rgba(184,245,200,.9)'); c.lineWidth = Math.max(1.5, T * 0.06); c.beginPath(); c.ellipse(Xs, Ys, T * 0.5, T * 0.24, 0, 0, TAU); c.stroke();
-      try { if (dev.g === 'seed') dandelion(c, Xs, Ys, T, E, dev, X); else if (dev.g === 'spore') shroomPad(c, Xs, Ys, T, E, dev, X); else if (dev.g === 'puffb') puffball(c, Xs, Ys, T, E, dev, X); else if (dev.g === 'jelly') jellyPad(c, Xs, Ys, T, E, dev, X); else if (BEND[dev.g]) BEND[dev.g](c, Xs, Ys, T, E, dev, X); else if (XR.ends[dev.g]) XR.ends[dev.g](c, Xs, Ys, T, E, dev, X); } catch (e) {} c.restore(); return; }   /* v502 EO: the drift's dandelion, the hops' mushroom */   // v500 EO: (the Orchard's plain glow ring)
+      try { if (dev.g === 'seed') dandelion(c, Xs, Ys, T, E, dev, X); else if (dev.g === 'spore') shroomPad(c, Xs, Ys, T, E, dev, X); else if (dev.g === 'puffb') puffball(c, Xs, Ys, T, E, dev, X); else if (dev.g === 'jelly') jellyPad(c, Xs, Ys, T, E, dev, X); else if (BEND[dev.g]) BEND[dev.g](c, Xs, Ys, T, E, dev, X); else if (XR.ends[dev.g]) XR.ends[dev.g](c, Xs, Ys, T, E, dev, X); else if (dev.pg === 'bounce' || dev.pg === 'flap' || dev.pg === 'djump') plEnd2D(c, Xs, Ys, T, E, dev, X); /* v619 PL */ } catch (e) {} c.restore(); return; }   /* v502 EO: the drift's dandelion, the hops' mushroom */   // v500 EO: (the Orchard's plain glow ring)
     if (off() || live(X)) return; setLand(cur(X)); STATS.e2d++; c.save(); try { c.lineJoin = 'round'; c.lineCap = 'round'; const ink = 'rgba(10,12,18,.85)', lw = Math.max(1, T * 0.04);
       if (dev.kind === 'zip') { const Fx = X.sx(E.tx), Fy = X.sy(E.ty), Z = E.z || 2.6, yTop = Fy - (Z - 0.28) * T, yH = Fy - (Z - 0.05) * T, yM1 = Fy - (Z + 1.45) * T;
         c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(Fx + T * 0.25, Fy + T * 0.12, T * 0.8, T * 0.3, 0, 0, TAU); c.fill();
@@ -2341,7 +2442,7 @@ var STORM_ISLES_GL = (() => {
         c.strokeStyle = K2('#2A2E36'); c.lineWidth = T * 0.05; c.beginPath(); c.moveTo(p[0], p[1] + T * 0.08); c.lineTo(gx, gy); c.stroke(); c.strokeStyle = K2('#D8A84E'); c.lineWidth = T * 0.065; c.beginPath(); { const HB = riding && typeof PET_HANG !== 'undefined' ? PET_HANG.bar(T) : null, ga = riding && R.sway ? R.sway : 0, ux = Math.cos(ga), uy = Math.sin(ga), seg = (a, b) => { c.moveTo(gx + ux * a, gy + uy * a); c.lineTo(gx + ux * b, gy + uy * b); };   /* v492 PH: (as the GPU's: the bar to the paws, under them left out; it swings with the ride) */
           if (!HB) seg(-T * 0.2, T * 0.2); else if (HB.gaps) { seg(-HB.gaps[0], HB.gaps[0]); if (HB.half > HB.gaps[1] + T * 0.02) { seg(-HB.half, -HB.gaps[1]); seg(HB.gaps[1], HB.half); } } else seg(-HB.half, HB.half); } c.stroke();
         c.fillStyle = K2('#2A2E36'); c.fillRect(p[0] - T * 0.2, p[1] - T * 0.02, T * 0.4, T * 0.14); c.fillStyle = K2('#E8C060'); for (const s of [-1, 1]) { c.beginPath(); c.arc(p[0] + s * T * 0.15, p[1] - T * 0.04, T * 0.08, 0, TAU); c.fill(); } }
-      { const t = X.g ? X.g.t || 0 : 0, mv = still() ? 0 : 1; for (const dev of S.devs) if (dev.g === 'spore' || dev.g === 'stones' || dev.pg === 'stones') caps2D(c, X, dev, T, t, mv); seedRide2D(c, X, S, T); try { jellyRide2D(c, X, S, T); } catch (e) {} try { belRide2D(c, X, S, T); } catch (e) {} }   // v502 EO: the floating caps, the drifting puff
+      { const t = X.g ? X.g.t || 0 : 0, mv = still() ? 0 : 1; for (const dev of S.devs) if (dev.g === 'spore' || dev.g === 'stones' || dev.pg === 'stones') caps2D(c, X, dev, T, t, mv); seedRide2D(c, X, S, T); try { jellyRide2D(c, X, S, T); } catch (e) {} try { belRide2D(c, X, S, T); } catch (e) {} try { plFx2D(c, X, S, T); } catch (e) {} /* v619 PL */ }   // v502 EO: the floating caps, the drifting puff
       c.globalCompositeOperation = 'lighter';
       for (const dev of S.devs) { if (dev.kind !== 'zoom' || dev.g) continue; const n = 16; c.beginPath(); for (let i = 0; i <= n; i++) { const p = scr(X, tubePt(dev, i / n)); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }   // (v490 WV: the rail, a band of violet light)
         c.strokeStyle = rgba(PL.zoom, 0.22); c.lineWidth = T * 0.5; c.stroke(); c.strokeStyle = rgba(PL.zoom, 0.6); c.lineWidth = Math.max(1, T * 0.06); c.stroke();
