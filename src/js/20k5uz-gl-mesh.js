@@ -3356,6 +3356,79 @@ void main() {
     qC+=CY*qDE*2.0+WH*qDE*qDE;
     gl_FragColor=vec4(vec3(tone(qC.r),tone(qC.g),tone(qC.b))*uAlpha,uAlpha);return;}
   /*</LV-MAT>*/
+  /*<MICH-MAT 2440..2459 (v612 MM: 02fb MICH_GL, Michael the Crown of Heaven; ids in its api). A standalone block, separate ifs (SwiftShader mis-shades deep else-if chains); it always returns. Shared: a celestial environment (pale gold-white sky, a warm golden horizon band, a dark storm floor) for the reflections, the key light with the pass's occluders (AO, soft shadows), uAmb (the impact flash tints it), a warm rim; the electrical surface discharge (uWear = the charge 0..1: branching gold filaments with white-hot cores and fine secondary filaments, crawling, in sharp temporal pulses) on the armour metals and blades; uSpill the dissolve (noise holes with hot gold edges). 2440 pearl-white ceramic (micro-relief, roughness varying across it, clear-coat glints, fine scratches; .2 underside, .3 engraved celestial filigree inlaid gold (eight-rayed stars in rings, scrolls); edge 1 a gold trim), 2441 royal gold (brushed anisotropic highlight; .2 engraved lines lit by uGlow2, .3 antique bronze), 2442 platinum (.2 brushed and ribbed titanium plate, .3 polished platinum with scratches), 2443 dark titanium machinery (.2 ribbed; its grooves catch the current), 2444 a gold energy conduit (aux along; uKind >= 1000: a chain batch, aux = its index + along, the current running outward; uGlow2 the flow), 2445 an eye (gold, a round pupil; .2 the serpent's slit), 2446 amber crystal (refraction, inner facets; .2 a lit nucleus, .3 a see-through shell), 2447 a feather-blade (aux along, edge across: engraved veins, a lit vein of current; .2 an amber-gold crystal feather, .3 a slender platinum blade), 2448 electrical plasma (turbulent gold, white-hot filaments; .2 a see-through shell), 2449 light, 2450 ivory horn (.2 a fang, .3 a polished gold claw), 2451 a rune ring (.2 a rune strip along aux), 2452 the throat (uGlow2 its charge)>*/
+  if(id>=2440&&id<=2459){   // v612 MM
+    float mF=vA.x-float(id),mG=clamp(uGlow,0.0,4.0),mG2=clamp(uGlow2,0.0,4.0),mT=uTime,mC=clamp(uWear,0.0,1.0),mDE=0.0;
+    if(uSpill>0.0){float dn=vn(L.xy*5.0+vec2(0.0,mT*0.6)+L.z*3.7)*0.55+vn(L.yz*13.0+L.x*5.0-vec2(mT*0.4,0.0))*0.3+vn(L.xz*29.0+3.0)*0.15,th=uSpill*1.15-0.08;if(dn<th)discard;mDE=smoothstep(th+0.09,th,dn);}
+    float mNV=max(0.001,dot(n,uV)),mNL=dot(n,uLK),mFr=pow(1.0-mNV,5.0),mHm=0.5+0.5*dot(n,uUP);
+    float mOc=uNOcc>0.5?occAO(vW,n):1.0,mSh=uNOcc>0.5&&uLow<0.5?occSH(vW,uLK):1.0,mDif=max(mNL,0.0)*mSh;
+    vec3 mH=normalize(uLK+uV),mR=2.0*mNV*n-uV;float mUp=dot(mR,uUP),mSb=max(dot(mR,uLK),0.0)*mSh,mHz=mUp-0.05;
+    vec3 mEv=(mUp>0.0?mix(vec3(0.6,0.59,0.58),vec3(1.06,1.05,1.02),pow(clamp(mUp,0.0,1.0),1.2)):mix(vec3(0.3,0.26,0.22),vec3(0.11,0.1,0.09),clamp(-mUp*2.5,0.0,1.0)))+vec3(1.0,0.76,0.38)*exp(-mHz*mHz/0.006)*0.5;
+    vec3 mKEY=vec3(1.5,1.45,1.34)*uAmb,mAmb=mix(vec3(0.11,0.1,0.11),vec3(0.44,0.43,0.45),mHm)*mOc*uAmb,mRim=pow(1.0-mNV,2.4)*max(0.0,dot(n,uLR)+0.35)*uRim*0.55;
+    vec3 GE=vec3(1.0,0.7,0.2),GW=vec3(1.0,0.86,0.5),WH=vec3(1.6,1.52,1.3),mC3=vec3(0.0);float mEd=smoothstep(0.8,0.95,edge);
+    vec3 g0=(id==2441&&mF>0.25)?vec3(0.66,0.45,0.24):vec3(1.0,0.77,0.38),gF=g0+(1.0-g0)*mFr;
+    vec3 mTg=normalize(cross(n,uUP)+vec3(1e-4,0.0,0.0));float mTH=dot(mTg,mH),mAn=pow(sqrt(max(0.0,1.0-mTH*mTH)),80.0)*mSh*step(0.0,mNL);
+    vec3 mGold=(g0*(0.22+0.62*mDif)*mKEY*0.55+gF*mix(mEv,vec3(dot(mEv,vec3(0.33)))*vec3(1.0,0.84,0.6),0.5)*1.4*mOc+vec3(1.0,0.9,0.7)*(pow(mSb,90.0)*4.0+pow(mSb,12.0)*0.5+mAn*0.5)+mRim*0.3)*1.3+vec3(0.22,0.14,0.04);
+    float mEl=0.0;if(mC>0.01&&uLow<0.5&&(id==2440||id==2441||id==2442||id==2447||id==2450)){vec2 q=vec2(L.x*1.7+L.z*0.9,L.y*1.7-L.z*1.1+L.x*0.3);float w0=vn(q*0.7+vec2(mT*0.35,-mT*0.2));
+      float r1=abs(vn(q*1.9+vec2(w0*2.2,mT*1.3))-0.5),r2=abs(vn(q*4.7+vec2(-mT*2.1,w0*3.1))-0.5),pul=step(0.42-0.25*mC,hs(vec2(floor(mT*11.0),floor(q.x*0.6)+floor(q.y*0.6)*7.0)));
+      mEl=(smoothstep(0.032,0.0,r1)+smoothstep(0.018,0.0,r2)*smoothstep(0.14,0.0,r1)*0.8)*pul*mC;}
+    if(id==2440){float und=step(0.15,mF)*step(mF,0.25),eng=step(0.25,mF);vec3 alb=vec3(0.95,0.93,0.89)*(und>0.5?0.68:1.0)*(0.96+0.06*vn(L.xy*7.0+L.z*3.0));
+      float cv=0.15+0.85*clamp(ao,0.0,1.0),rg=0.5+0.5*vn(L.yz*4.0+L.x*2.6),scr=0.0;vec3 nM=n;
+      if(uLow<0.5){nM=normalize(n+(vec3(vn(L.xy*31.0+L.z*17.0),vn(L.zx*29.0+1.7),vn(L.xy*23.0+5.0))-0.5)*0.1);vec2 sq=vec2(L.x*19.0+L.z*7.0,L.y*19.0-L.z*6.0);scr=smoothstep(0.03,0.0,abs(fract(sq.x+0.2*vn(sq*0.3))-0.5)-0.47)*step(0.78,vn(floor(sq*0.22)+3.0));}
+      float sb2=max(dot(2.0*max(0.001,dot(nM,uV))*nM-uV,uLK),0.0)*mSh;
+      vec3 c=alb*((0.1+0.8*mDif)*mKEY*mix(0.55,1.0,cv)+mAmb*1.15*cv)*(1.0-0.1*scr)+mEv*(0.05+0.62*mFr)*mOc*cv+vec3(1.0,0.98,0.95)*(pow(sb2,40.0+90.0*rg)*(0.7+1.3*rg)+pow(mSb,10.0)*0.25)*cv+vec3(1.0)*pow(mSb,320.0)*2.2*cv+mRim*0.4;
+      if(eng>0.5&&uLow<0.5){vec2 q=vec2(L.x*2.4+L.y*1.7,L.z*2.4+L.y*0.6);vec2 d=q-floor(q)-0.5;float r=length(d),a=atan(d.y,d.x),pk=hs(floor(q)+3.1);
+        float star=smoothstep(0.03,0.01,abs(fract(a*1.2732+0.5)-0.5)*r*0.8)*smoothstep(0.33,0.08,r),ring=max(smoothstep(0.028,0.009,abs(r-0.4)),smoothstep(0.02,0.006,abs(r-0.31))*0.7),scl=smoothstep(0.045,0.015,abs(fract(q.y*1.6+0.22*sin(q.x*5.0))-0.5)-0.42)*step(0.35,vn(floor(q*1.3)+0.5));
+        float fil=pk>0.4?max(star,ring):scl;c=mix(c,mGold*0.95,fil*0.85);c+=GE*fil*(0.04+0.35*mG2);}
+      mC3=mix(c*1.6,mGold,mEd*(1.0-und));}
+    if(id==2441){float ln=(1.0-uLow)*step(0.15,mF)*step(mF,0.25)*smoothstep(0.06,0.02,abs(fract(L.x*5.0+L.z*4.0+0.6*sin(L.y*7.0))-0.5));mC3=mGold*(1.0-ln*0.45)+GE*ln*(0.1+0.6*mG2)+GE*mG*0.05;}
+    if(id==2442){float rib=step(0.15,mF)*step(mF,0.25),pol=step(0.25,mF),br=vn(vec2(L.x*40.0+L.y*40.0,L.z*2.0)),rg=mix(0.24+0.08*br,0.1,pol);
+      vec3 T0=vec3(0.8,0.79,0.8)*(0.86+0.18*br),TF=T0+(1.0-T0)*mFr,c=T0*(0.08+0.55*mDif)*mKEY*0.45*mOc+TF*mEv*(1.05+0.25*pol)*mOc+vec3(1.0,0.98,0.95)*pow(mSb,2.0/(rg*rg))*(0.9+0.6*pol)+mRim*0.4;
+      if(pol>0.5&&uLow<0.5){vec2 sq=vec2(L.x*24.0+L.z*9.0,L.y*24.0-L.z*7.0);c*=1.0-0.18*smoothstep(0.03,0.0,abs(fract(sq.x+0.15*vn(sq*0.3))-0.5)-0.47)*step(0.7,vn(floor(sq*0.25)+3.0));}
+      if(rib>0.5&&uLow<0.5){float rb=abs(fract(L.z*9.0+L.x*2.0)-0.5);c*=0.62+0.45*smoothstep(0.1,0.3,rb);c+=GE*smoothstep(0.07,0.0,rb)*(0.03+0.35*mG2+0.3*mC);}
+      mC3=c;}
+    if(id==2443){float rib=step(0.15,mF),br=vn(vec2(L.x*30.0,L.z*30.0+L.y*20.0)),cv=0.12+0.88*clamp(ao,0.0,1.0);vec3 T0=vec3(0.07,0.068,0.08)*(0.85+0.25*br),TF=T0+(vec3(0.55,0.52,0.5)-T0)*mFr;
+      vec3 c=(T0*(0.15+0.6*mDif)*mKEY*0.6*mOc+TF*mEv*0.9*mOc+vec3(1.0,0.95,0.88)*pow(mSb,30.0)*0.7)*cv+mRim*0.22;
+      if(rib>0.5&&uLow<0.5){float rb=abs(fract(L.x*7.0+L.z*7.0)-0.5);c*=0.75+0.4*smoothstep(0.08,0.25,rb);c+=GE*smoothstep(0.05,0.0,rb)*(0.04+0.3*mG+0.35*mG2+0.6*mC*step(0.5,hs(vec2(floor(mT*9.0),floor(L.x*3.0+L.z*2.0)))));}
+      mC3=c+GE*0.03*mG;}
+    if(id==2444){float kb=floor(uKind/1000.0),kt=max(1.0,uKind-kb*1000.0),s=uKind>999.0?(kb+ao)/kt:ao,e2=abs(edge*2.0-1.0),fq=clamp(0.25+mG2*0.6,0.0,1.6);
+      float w1=vn(vec2(s*9.0-mT*2.2*(1.0+fq),edge*2.0)),p1=pow(max(0.0,sin(s*18.85-mT*5.0*(1.0+fq))),10.0),fl=step(0.35,hs(vec2(floor(mT*13.0),floor(s*6.0))));
+      vec3 c=GE*(0.16+0.24*w1)+GW*p1*(0.5+0.8*fq)+WH*p1*p1*fq*0.7*fl;c*=(0.8+0.4*mG)*(1.0-0.45*smoothstep(0.6,1.0,e2));c+=vec3(1.0,0.95,0.85)*pow(mSb,40.0)*0.4;mC3=c;}
+    if(id==2445){float sl=step(0.15,mF),pu=sl>0.5?smoothstep(0.035,0.012,abs(L.x-2.62))*smoothstep(0.16,0.05,abs(L.z-0.58)):smoothstep(0.1,0.05,length(vec2(L.x-3.02,(L.z-0.82)*1.3)));
+      mC3=mix(GE*1.25,WH,0.25+0.55*mNV*mNV)*(1.0+0.35*mG+0.4*mG2)*(0.95+0.05*sin(mT*5.0))*(1.0-0.8*pu)+vec3(1.0)*pow(mSb,60.0)*2.0;}
+    if(id==2446){float nuc=step(0.15,mF)*step(mF,0.25),shl=step(0.25,mF);vec3 rf=refract(-uV,n,0.7),p1=L*1.6+rf*0.7;
+      float w1=vn(p1.xy*2.2+p1.z*1.6+vec2(0.0,-mT*0.3)),fac=pow(1.0-abs(sin((p1.x+p1.y*0.7+w1*2.0)*4.0-mT*1.2)),6.0),dep=clamp(0.3+0.7*mNV,0.0,1.0),ec,ev=env(mR,0.04,ec);
+      vec3 c=mix(vec3(1.25,0.82,0.3),vec3(0.42,0.18,0.03),dep*0.8)*(0.7+0.4*w1)*(0.6+0.5*max(0.0,mNL*0.5+0.5))+(ev*(0.04+0.9*pow(1.0-mNV,4.0))+pow(max(0.0,dot(n,mH)),220.0)*10.0*max(0.0,mNL))*vec3(1.05,1.0,0.95);
+      c+=GE*(0.15+0.4*mG)+GW*fac*(0.2+0.5*mG)+GW*pow(1.0-mNV,2.5)*0.35+WH*smoothstep(0.82,1.0,edge)*(0.2+0.3*mG);
+      if(nuc>0.5)c=c*1.05+mix(GW,WH,0.4+0.3*mG2)*(0.45+0.2*sin(mT*2.4)+0.4*mG2)*(1.0-0.3*dep)+GE*0.25*mG;
+      if(shl>0.5){float a=clamp(0.1+0.55*pow(1.0-mNV,1.8)+0.35*smoothstep(0.85,1.0,edge),0.0,0.9)*(1.0-mDE);c=vec3(tone(c.r),tone(c.g),tone(c.b));gl_FragColor=vec4(c*a*uAlpha,a*uAlpha);return;}
+      mC3=c;}
+    if(id==2447){float cry=step(0.15,mF)*step(mF,0.25),sln=step(0.25,mF),ac=edge,al=clamp(ao,0.0,1.0),run=mG2*pow(max(0.0,1.0-abs(al-fract(mT*0.7+uKind*0.37))*5.0),2.0);vec3 c;
+      if(cry>0.5){vec3 rf=refract(-uV,n,0.72);float w1=vn(vec2(al*7.0,ac*3.0)+rf.xy*2.0),fac=pow(1.0-abs(sin((al*6.0+ac*2.0+w1*2.0)-mT*1.4)),8.0),ec,ev=env(mR,0.05,ec);
+        c=mix(vec3(1.2,0.84,0.32),vec3(0.4,0.2,0.05),clamp(0.3+0.6*mNV,0.0,1.0))*(0.75+0.35*w1)+vec3(1.05,1.0,0.92)*(ev*(0.03+0.6*pow(1.0-mNV,4.0))+pow(max(0.0,dot(n,mH)),200.0)*6.0)+GW*fac*(0.25+0.5*mG)+GE*pow(1.0-mNV,2.0)*0.4+mix(GW,WH,0.3)*run*1.2+GE*(0.2+mG*0.3);
+        float eh=max(smoothstep(0.7,0.97,abs(ac*2.0-1.0)),smoothstep(0.86,1.0,1.0-al));c+=GW*eh*(0.25+0.25*mG);}
+      else{float grv=smoothstep(0.06,0.0,abs(fract(abs(ac*2.0-1.0)*4.0-al*0.4)-0.5)-0.42)*(1.0-uLow),spine=smoothstep(0.035,0.0,abs(ac-0.5)),fr3=max(smoothstep(0.93,0.995,abs(ac*2.0-1.0)),smoothstep(0.95,1.0,al));
+        vec3 alb=sln>0.5?vec3(0.8,0.8,0.82):vec3(0.95,0.93,0.89);float rt=mix(0.42,1.0,smoothstep(0.0,0.3,al));
+        c=alb*((0.16+0.8*clamp((mNL+0.4)/1.4,0.0,1.0)*mSh)*mKEY+mAmb*1.1)*(1.0-grv*0.2)*rt+mEv*(0.06+0.7*mFr)*mOc+vec3(1.0,0.98,0.95)*pow(mSb,60.0)*1.3+mRim*0.4;
+        float vn2=smoothstep(0.025,0.0,abs(fract(al*3.0-abs(ac*2.0-1.0)*0.7)-0.5)-0.47)*step(0.2,al)*step(abs(ac*2.0-1.0),0.7)*(1.0-uLow);
+        c=mix(c*1.6+vec3(0.3,0.28,0.24)*0.1*rt,mGold,max(fr3,spine*0.6)*0.8)+GE*vn2*(0.12+0.5*mG2)*(0.7+0.3*vn(vec2(al*6.0-mT*1.5,ac*2.0)))+mix(GW,WH,0.3)*(run*1.5+mG2*0.08)*(0.4+0.6*spine)+GE*smoothstep(0.6,1.0,al)*mG*0.15;}
+      mC3=c;}
+    if(id==2448){float shl=step(0.15,mF);vec3 P=normalize(L+vec3(0.0001));float an=atan(P.y,P.x),zz=P.z,sw=vn(vec2(an*2.0+zz*3.0+mT*0.9,zz*4.0-mT*0.5)),sw2=vn(vec2(an*5.0-zz*2.0-mT*1.7,zz*9.0+mT*0.8));
+      float r1=abs(vn(vec2(an*3.0+sw*2.0,zz*5.0-mT*2.3))-0.5),arc=smoothstep(0.04,0.0,r1)*step(0.3,hs(vec2(floor(mT*12.0),floor(an*2.0))));
+      vec3 c=mix(GE*0.7,GW*1.2,0.3+0.6*sw)+GW*sw2*0.4+WH*arc*(0.8+0.6*mG2)+WH*pow(mNV,3.0)*(0.5+0.4*mG);c*=0.75+0.4*mG+0.15*mG2;
+      if(shl>0.5){float fr=pow(1.0-mNV,1.6),a=clamp(0.1+0.55*fr+0.3*arc,0.0,0.9)*(1.0-mDE);c=c*0.7+GW*fr*0.5;c=vec3(tone(c.r),tone(c.g),tone(c.b));gl_FragColor=vec4(c*a*uAlpha,a*uAlpha);return;}
+      mC3=c;}
+    if(id==2449){float fl=0.6+0.4*vn(L.xy*3.0+mT*2.0);vec3 c=mix(GE,WH,0.4+0.4*mNV)*fl*(0.6+0.5*mG);c=vec3(tone(c.r),tone(c.g),tone(c.b));float a=clamp((0.3+0.55*mNV*mNV)*fl,0.0,1.0);gl_FragColor=vec4(c*a*uAlpha,a*uAlpha);return;}
+    if(id==2450){float al=clamp(ao,0.0,1.0),fg=step(0.15,mF)*step(mF,0.25),cw=step(0.25,mF);
+      if(cw>0.5){mC3=mGold*1.08+vec3(1.0,0.95,0.8)*pow(mSb,140.0)*3.0+GE*al*mC*0.6;}
+      else if(fg>0.5){mC3=vec3(0.96,0.94,0.9)*((0.2+0.7*mDif)*mKEY+mAmb*1.4)*1.45+vec3(1.0)*pow(mSb,80.0)*1.6+mEv*mFr*0.6+mRim*0.3;}
+      else{float rg=smoothstep(0.1,0.0,abs(fract(al*12.0)-0.5)-0.38)*(1.0-uLow);vec3 c=vec3(0.95,0.93,0.89)*((0.14+0.7*mDif)*mKEY+mAmb*1.4)*(1.0-rg*0.25)+mEv*(0.06+0.7*mFr)*mOc+vec3(1.0)*pow(mSb,70.0)*1.3+mRim*0.4;mC3=mix(c*1.8,mGold,smoothstep(0.72,0.95,al));}}
+    if(id==2451){float strp=step(0.15,mF),an=strp>0.5?ao*40.0:atan(L.y,L.x)*7.6394+24.0,cell=floor(an),dd=fract(an)-0.5,ac=strp>0.5?edge*2.0-1.0:NL.z,h=hs(vec2(cell,9.0)),wv=smoothstep(0.1,0.04,abs(ac-0.35*sin(dd*6.2832)))*step(abs(dd),0.42),stem=smoothstep(0.1,0.05,abs(dd-(h-0.5)*0.2))*step(abs(ac),0.6),rune=max(wv*step(0.45,h),stem*step(h,0.3)),pl=pow(0.5+0.5*sin(an*0.4-mT*2.0),6.0);
+      mC3=mGold*(strp>0.5?0.85:1.05)*(1.0-rune*0.6)+mix(GE,WH,0.25+0.45*pl)*rune*(0.6+0.5*mG+0.6*pl);}
+    if(id==2452){float fl=vn(L.xy*4.0-mT*1.2);mC3=vec3(0.06,0.04,0.03)*(0.5+mAmb.r)+mix(GE,GW,0.5+0.5*fl)*(0.04+0.9*mG2)*(0.6+0.4*fl)+GE*mG*0.04;}
+    mC3+=mix(GE*1.3,WH,clamp(mEl*0.8,0.0,1.0))*mEl*1.6+GE*smoothstep(1.2,3.0,mG)*0.6+GE*mDE*2.2+WH*mDE*mDE;
+    gl_FragColor=vec4(vec3(tone(mC3.r),tone(mC3.g),tone(mC3.b))*uAlpha,uAlpha);return;}
+  /*</MICH-MAT>*/
   /*<WP-MAT 1720..1739 (v561 WP: 02fb WEAPON_GL, the orbiting weapons). A standalone block (separate ifs, always returns). The pass carries the weapon's palette in uOcc[0..11].rgb (uNOcc 0: no occluders); a material's fraction picks its colour slot (fraction / 0.04). 1720 polished metal (the slot's colour as F0: steel, gold, bronze, copper), 1721 brushed or dark metal (rougher, cavities), 1722 lacquer and enamel (a deep coat, a clear-coat glint), 1723 crystal and glass (tinted depth through refraction, inner facets, a bright rim, sparkle), 1724 an emissive light (slot colour; brighter with uGlow2), 1725 wood and bamboo (grain along x), 1726 cord, cloth and leather wrap (a diagonal wrap), 1727 stone (grain, chips), 1728 pearl and porcelain (soft sheen, iridescence), 1729 a honed edge (bright, sharp highlight). Shared: a studio sky with a warm horizon strip, the key light, a cool rim; uGlow (the finisher ready) lights the edges and the light parts in slot 5's colour; uKind 1 a still menu render (no time drift)>*/
   if(id>=1720&&id<=1739){
     float wF=vA.x-float(id);int wS=int(floor(wF/0.04+0.5));vec3 wc=vec3(1.0);
