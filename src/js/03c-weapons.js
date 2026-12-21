@@ -74,8 +74,8 @@ const WEP_FAM = {
      (1,040 over eight, the Broadsword's). Marks: Edge on hits 1-6, Crown on 7-8 (edgeTo; markPh the four HUD phases). The kit's numbers
      are first-pass tuning values */
   an: { id: 'an', name: 'Anklets', many: 'Anklets', steps: [['First ring', [0.55]], ['Second ring', [0.6]], ['Third ring', [0.65]], ['Fourth ring', [0.7]], ['Fault Line', [1.4]], ['Aftershock', [1.6]], ['Fourfold Ray', [1.9]], ['Shooting Star', [3.0]]],
-    at: [0.34, 0.34, 0.34, 0.34, 0.4, 0.44, 0.36, 0.36], end: [0.78, 0.78, 0.78, 0.78, 0.86, 0.84, 0.74, 0.98], sweepEnd: 0.78, caps: [1, 1, 1, 1, 4, 5, 1, 6], every: 1, len: 0.34, perN: 1.3,
-    rings: 4, markPh: [1, 1, 2, 2, 3, 3, 4, 4], edgeTo: 6, radii: [1.55, 1.9], lane: 1.2, extra: 1.0, hoopT: [0.27, 0.36], breakT: [0.78, 0.98],
+    at: [0.34, 0.34, 0.34, 0.34, 0.4, 0.44, 0.36, 0.55], end: [0.78, 0.78, 0.78, 0.78, 0.86, 0.84, 0.74, 1.17], sweepEnd: 0.97, caps: [1, 1, 1, 1, 4, 5, 1, 6], every: 1, len: 0.34, perN: 1.3,
+    rings: 4, markPh: [1, 1, 2, 2, 3, 3, 4, 4], edgeTo: 6, radii: [1.55, 1.9], lane: 1.2, extra: 1.0, hoopT: [0.46, 0.55], breakT: [0.97, 1.17],   /* (v609 AK: the hoop's merge 1.7x as long, 0.27 -> 0.46 T; what follows it later by the same 0.19 T, the flight as long) */
     orbit: { r: 1.35, tilt: 15, period: 3.0, ring: 0.34 },
     rhythm: 'An eight-shot combo: four rings dart out one by one, dive together twice cracking the ground, fire four beams at once, then become one wheel of fire your pet flies through as a shooting star.', shape: 'The solo rings strike one enemy each; the dives burst 1.55 W then 1.9 W; the beams strike one target; the shooting star pierces up to six enemies along a 1.2 W lane.' },
 };
