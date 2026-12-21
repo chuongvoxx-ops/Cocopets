@@ -110,7 +110,7 @@ const MICH_GL = (() => {
   /* the horns: the spline in the head frame (+y side), the segments by form */
   const HORNP = [[0.75, 1.3, 1.5], [-0.3, 4.3, 1.2], [2.1, 6.1, 2.7], [2.5, 4.7, 5.2]], NHS = [0, 7, 8, 9], HORNK = [0, 1, 1.14, 1.3];
   /* the mane: three rings of major blades (count, angle range, root radius, length, rest sweep back, rest outward) = 10 + 12 + 14 = 36 */
-  const MANE = [{ n: 12, r: 1.95, L: 3.9, back: 0.5, out: 1.0, a0: -1.15, a1: 1.15, h: 0 }, { n: 12, r: 2.2, L: 5.8, back: 1.4, out: 0.62, a0: -1.3, a1: 1.3, h: 0.45 }, { n: 12, r: 2.4, L: 7.6, back: 2.1, out: 0.42, a0: -1.45, a1: 1.45, h: 0.9 }];
+  const MANE = [{ n: 12, r: 1.95, L: 3.9, back: 0.5, out: 1.0, a0: -1.15, a1: 1.15, h: 0 }, { n: 12, r: 2.2, L: 5.8, back: 1.4, out: 0.62, a0: -1.3, a1: 1.3, h: 0.45 }, { n: 12, r: 2.4, L: 6.7, back: 2.1, out: 0.42, a0: -1.45, a1: 1.45, h: 0.9 }];
   const NMAJ = 36, NMIN = [0, 12, 18, 24];
   /* the serpent: the tail's root (body frame), vertebrae by form, its length, the rest curve (offsets from the root: back, down near the
      floor, then an S rising behind the body to the head looking forward over the back) */
@@ -121,10 +121,10 @@ const MICH_GL = (() => {
   /* the wing pairs (Jörmungandr's wing system): the mount (body frame), its outward direction, the bones' lengths, the spread and fold shapes
      ([upper arm sweep, elevation, forearm sweep, elevation, hand sweep, elevation, fan]; sweep + backward), the feathers' trailing direction, the beat */
   const PAIR = [
-    { n: 'Sovereign', m: [4.4, 1.22], o: [-0.15, 0.5, 0.85], L: [6.4, 8.6, 7.6], sp: [-0.15, 1.05, 0.3, 0.88, 0.55, 0.62, 1.0], fd: [1.05, 0.95, 1.4, 0.62, 1.62, 0.38, 0.25], tr: [-1, 0.2, -0.32], hz: 0.3, amp: 1.0, tR: 1.35 },
-    { n: 'Dominion', m: [2.3, 0.88], o: [-0.2, 0.92, 0.32], L: [6.6, 9.4, 8.2], sp: [-0.05, 0.62, 0.28, 0.46, 0.52, 0.3, 1.0], fd: [1.0, 1.25, 1.22, 1.0, 1.4, 0.8, 0.25], tr: [-1, 0.3, 0.12], hz: 0.36, amp: 0.35, tR: 1.25 },
-    { n: 'Judgment', m: [0.3, 0.5], o: [-0.25, 0.95, -0.12], L: [4.6, 6.0, 5.2], sp: [0.18, 0.12, 0.42, -0.04, 0.66, -0.16, 1.0], fd: [1.05, 1.1, 1.3, 0.9, 1.45, 0.7, 0.25], tr: [-1, 0.2, -0.05], hz: 0.7, amp: 0.3, tR: 1.1 },
-    { n: 'Seraphic', m: [-3.6, 1.2], o: [-0.55, 0.5, 0.65], L: [4.4, 6.0, 5.4], sp: [0.65, 1.2, 0.9, 1.0, 1.1, 0.78, 0.9], fd: [1.3, 1.0, 1.55, 0.75, 1.7, 0.5, 0.25], tr: [-1, 0.4, 0.05], hz: 0.45, amp: 0.55, tR: 0.95 }];
+    { n: 'Sovereign', m: [3.1, 1.22], o: [-0.15, 0.5, 0.85], L: [6.4, 8.6, 7.6], sp: [-0.15, 1.05, 0.3, 0.88, 0.55, 0.62, 1.0], fd: [1.05, 0.95, 1.4, 0.62, 1.62, 0.38, 0.25], tr: [-1, 0.2, -0.32], hz: 0.3, amp: 1.0, tR: 1.75 },
+    { n: 'Dominion', m: [1.4, 0.9], o: [-0.2, 0.92, 0.32], L: [6.6, 9.4, 8.2], sp: [-0.05, 0.62, 0.28, 0.46, 0.52, 0.3, 1.0], fd: [1.0, 1.25, 1.22, 1.0, 1.4, 0.8, 0.25], tr: [-1, 0.3, 0.12], hz: 0.36, amp: 0.35, tR: 1.6 },
+    { n: 'Judgment', m: [-0.4, 0.55], o: [-0.25, 0.95, -0.12], L: [4.6, 6.0, 5.2], sp: [0.18, 0.12, 0.42, -0.04, 0.66, -0.16, 1.0], fd: [1.05, 1.1, 1.3, 0.9, 1.45, 0.7, 0.25], tr: [-1, 0.2, -0.05], hz: 0.7, amp: 0.3, tR: 1.35 },
+    { n: 'Seraphic', m: [-4.4, 1.2], o: [-0.55, 0.5, 0.65], L: [4.4, 6.0, 5.4], sp: [0.65, 1.2, 0.9, 1.0, 1.1, 0.78, 0.9], fd: [1.3, 1.0, 1.55, 0.75, 1.7, 0.5, 0.25], tr: [-1, 0.4, 0.05], hz: 0.45, amp: 0.55, tR: 1.15 }];
   /* the feather rows per pair: [mesh, count by form, from, to (along the three bones 0..1), length(u), fan from, to, layer offset, width] */
   const ROWS = [
     [['fc', [0, 2, 3, 4], 0.68, 1.0, u => 6.4 + 3.4 * u, 0.35, 1.5, -0.3, 2.4], ['fl', [0, 9, 11, 13], 0.5, 1.0, u => 8 + 5 * u, 0.22, 1.45, 0, 3.4], ['fb', [0, 8, 10, 12], 0.14, 0.6, u => 5.6 + 2.0 * u, -0.15, 0.32, 0.18, 3.4], ['fb', [0, 6, 8, 10], 0.05, 0.78, u => 2.9 + 0.8 * sin(PI * u), 0.2, 1.0, 0.36, 2.4],
@@ -707,9 +707,9 @@ const MICH_GL = (() => {
     const sCoil = f2(st, 'sCo', cl(num(S.serpentCoil, 0)), 2.6, 0.85, dt, snap), sStr = f2(st, 'sSt', cl(num(S.serpentStrike, 0)), 14, 0.6, dt, snap), sJaw = f2(st, 'sJw', cl(max(num(S.serpentJaw, 0), sStr * 0.8)), 12, 0.7, dt, snap);
     const sA = S.serpentAim; let sAimM = null; if (sA && isFinite(sA.x) && isFinite(sA.y)) sAimM = toModel(num(sA.x, 0), num(sA.y, 0));
     { const nS = max(12, round(NSV[k] * (lod ? 0.7 : 1))), Ls = SLEN[k] * (0.25 + 0.75 * srE), sl = Ls / nS, root = BPh(TROOT), Rh0 = BRh(I3), swp = st.swp = (st.swp || 0) + dt * (1.1 + 1.6 * mvK * runK);
-      const trail = cl(mvK * (0.35 + 0.65 * runK) * (1 - sRise * 0.6) * (1 - sCoil)), Nn = SREST.length, TN = [], camS = f1(st, 'camS', max(-1, min(1, cos(hd) * 2.5)), 3, dt, snap);
+      const trail = cl(mvK * (0.25 + 0.55 * sprK + 0.2 * runK) * (1 - sRise * 0.6) * (1 - sCoil)), Nn = SREST.length, TN = [], camS = f1(st, 'camS', max(-1, min(1, cos(hd) * 2.5)), 3, dt, snap);
       for (let j = 0; j < Nn; j++) { const u = j / (Nn - 1); let p = lerp3(lerp3(SREST[j], SCOIL[j], sCoil), SRISE[j], sRise * (1 - sCoil * 0.5));
-        const tr = [-j * 4.1, 0.0, -2.6 - 0.9 * sin(PI * u) + 3.5 * sstep(0.6, 1, u)]; p = lerp3(p, tr, trail); p[1] *= camS;
+        const tr = [-j * 3.8, 2.6 * sin(u * TAU * 1.1 - swp * 1.4) * sstep(0.1, 0.4, u), -2.8 - 0.6 * sin(PI * u) + 5.5 * sstep(0.55, 1, u)]; p = lerp3(p, tr, trail); p[1] *= camS;
         const A = (0.25 + 1.4 * u) * sstep(0.08, 0.3, u) * (0.6 + 0.6 * mvK) * lv, ph = u * TAU * 1.3 - swp; p = add(p, [0.3 * A * cos(ph * 0.7), A * sin(ph), 0.45 * A * sin(ph * 0.8 + 1.1)]);
         TN.push(add(TROOT, mul(p, 1 + 0.04 * (k - 1)))); }
       // an aim: the last stretch bends toward it (the serpent turns round to watch a threat behind or beside); the strike straightens it at the aim
@@ -760,7 +760,7 @@ const MICH_GL = (() => {
       const sq = SWq(ph), lagV = (sq < 0.42 ? sin(PI * sq / 0.42) : -sin(PI * (sq - 0.42) / 0.58)) * min(1, ba * 2), upF = (sq > 0.42 ? sin(PI * (sq - 0.42) / 0.58) : 0) * 0.2 * min(1, ba * 2) * spr;
       const Af = j => lerp(PP.fd[j], PP.sp[j], spr), hSw = Af(0) + swS + adj, hEl = Af(1) + elS + flap, fSw = Af(2) + swS * 1.1, fEl = Af(3) + elS + flap2, nSw = Af(4) + swS * 1.2, nEl = Af(5) + elS + flap3 + adj;
       const dirW = (sw2, el) => mv(Mb, [-sin(sw2) * cos(el), sg * cos(sw2) * cos(el), sin(el)]), o = norm([PP.o[0], sg * PP.o[1], PP.o[2]]);
-      const mb0 = bodyPt(PP.m[0], PP.m[1], 0.1), mp0 = [mb0[0], sg * mb0[1], mb0[2]], M0 = BPw(mp0), W0 = BPw(add(mp0, mul(o, 1.0)));
+      const mb0 = bodyPt(PP.m[0], PP.m[1], 0.1), mp0 = [mb0[0], sg * mb0[1], mb0[2]], M0 = BPw(mp0), W0 = BPw(add(mp0, mul(o, 1.45)));
       const Ls = PP.L.map(v => v * kL * (0.35 + 0.65 * wE)), dh = dirW(hSw, hEl), E = add(W0, mul(dh, Ls[0])), df = dirW(fSw, fEl), Wr = add(E, mul(df, Ls[1])), dn = dirW(nSw, nEl), Tp = add(Wr, mul(dn, Ls[2]));
       const trl0 = mv(Mb, [PP.tr[0], sg * PP.tr[1], PP.tr[2]]), perp = d2 => { let v = sub(trl0, mul(d2, dot(trl0, d2))); if (len(v) < 0.05) v = sub(mul(upB, -1), mul(d2, -dot(upB, d2))); return norm(v); };
       const nOf = d2 => { let nW = norm(cross(d2, perp(d2))); if (dot(nW, cF) < 0) nW = mul(nW, -1); return nW; }, n0 = nOf(dh), wo = WASM(p), wd0 = { d0: 0.62 + 0.02 * p, g2: charge, wear: charge, glow: 0.1 + charge * 0.3 };
@@ -944,9 +944,11 @@ const MICH_GL = (() => {
       if (sig) sig.push(T[0], T[1], T[2], R[0], R[1], R[2], R[4], R[5], R[8], sc || 1, op.glow || 0, op.g2 || 0, op.wear || 0, op.alpha == null ? 1 : op.alpha, op.bd || 0); return null; };
     const out = solve0(S, 0, 0, opts.size || 146, Object.assign({ tile: 56 }, opts), put, lo); return { tris, items, meshes: Object.keys(by).length, by, parts: Object.assign({}, out.parts) }; }
   function solve(x, y, size, S, opts) { try { return solve0(S, x, y, size, opts || {}, NOPUT, !!(opts && opts.lod)); } catch (e) { return null; } }
-  /* the contract: draw(c, X, Y, size, S [, opts]) -> the anchors object (truthy) when drawn, else false */
+  /* the contract: draw(c, X, Y, size, S [, opts]) -> true when drawn, else false (the moves then draw the 2D fallback); the solved anchors object of
+     the last pose: out(S) (screen anchors as <name>P, the feet with their step times, the turbines, the extents) */
   function draw(c, X, Y, size, S, opts) { if (!S || !usable()) return false; opts = opts || {}; const sh = opts.shadow !== false; if (sh && S._mi && S._mi.out) groundShadow(c, S, X, Y, size);
-    const r = pass(c, S, X, Y, size, opts); if (r && opts.glow !== false && size >= 40) glows2D(c, r, S, opts.alpha == null ? 1 : opts.alpha); return r || false; }
+    const r = pass(c, S, X, Y, size, opts); if (r && opts.glow !== false && size >= 40) glows2D(c, r, S, opts.alpha == null ? 1 : opts.alpha); return !!r; }
+  const lastOut = S => (S && S._mi && S._mi.out) || null;
   /* anchor(name, size, S, out): a named point's screen offset from X, Y (out.x, out.y px; out.z a depth hint, larger = nearer the camera), from the
      last pose (solved here without the GPU when the model has not been posed yet) */
   const ZA = { x: 0, y: 0, z: 0 };
@@ -981,10 +983,10 @@ const MICH_GL = (() => {
     o = o || {}; if (!usable()) return false; const ip = o.inst && o.inst.miS; let S = ip;
     if (!S) { const key = 'k' + k; S = STILLS[key] || (STILLS[key] = idle(k - 1, 0)); S.t = t || 0; S.face = o.flip ? -1 : 1; }
     const r = draw(c, x, y, size, S, { alpha: o.alpha == null ? 1 : o.alpha, still: !ip && !o.live, tile: o.tile, full: !ip, bloom: ip ? 0 : 0.6, shadow: !!ip });
-    if (o.inst && ip) o.inst.miOut = r || null; return !!r;
+    if (o.inst && ip) o.inst.miOut = r ? lastOut(S) : null; return r;
   }
   return { API: 1, SCALE, HEIGHT, MT, WS, STATS, RES, LODPX, PAIRS: PAIR.map(p => p.n), NMAJ, ANCH, census, solve, hq, ok: usable, usable, warm, ensure, step, upload, ready: () => !!(D && D.ready) || !!(DL && DL.ready),
-    draw, anchor, bounds, release, free: release, gpuCount, idle, idlePose: idle, drawAnima, kOf, parts: S => census(S || idle(0, 1)).parts,
+    draw, anchor, bounds, release, free: release, gpuCount, out: lastOut, idle, idlePose: idle, drawAnima, kOf, parts: S => census(S || idle(0, 1)).parts,
     get nv() { return D ? D.nv : 0; }, get nt() { return D ? D.nt : 0; }, get ntL() { return DL ? DL.nt : 0; }, get off() { return NOGL; }, get up() { return !!(D && D.up) && !!(DL && DL.up); }, meshes: lo => { const d = lo ? DL : D; return (d && d.M) || null; } };
 })();
 if (typeof self !== 'undefined') self.MICH_GL = MICH_GL;
