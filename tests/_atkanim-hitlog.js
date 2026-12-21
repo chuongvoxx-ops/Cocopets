@@ -1,4 +1,4 @@
-// v608 AA: the attack pose changes nothing in play. One seeded Tower fight (Math.random seeded, the frame loop stopped and
+// v608 AA: the attack pose changes nothing in play. (The party fought: the lead Snow, then the two named pets; the switch at step 300 brings in the first named.) One seeded Tower fight (Math.random seeded, the frame loop stopped and
 // stepped at 1/60 s, drawn every frame, normals pressed every 9 steps at monsters placed round the pet and held still (stunned: their own walking does not repeat run to run), the pet steered and switched) is run on the
 // v606 build (test-base.html, built from 323654a: see below) and on this build: every step's log (each monster's hp and place,
 // every shot's place, the pet's place, kills, the normal cooldown, g.taps) must be identical, and the hit log (damage per step) equal.
