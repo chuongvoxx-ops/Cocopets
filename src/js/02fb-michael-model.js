@@ -115,7 +115,7 @@ const MICH_GL = (() => {
   /* the serpent: the tail's root (body frame), vertebrae by form, its length, the rest curve (offsets from the root: back, down near the
      floor, then an S rising behind the body to the head looking forward over the back) */
   const TROOT = [-9.9, 0, 11.0], NSV = [0, 30, 34, 38], SLEN = [0, 36, 38, 40];
-  const SREST = [[0, 0, 0], [-3.2, 0.6, -3.0], [-6.8, 1.8, -6.2], [-10.8, 2.6, -7.4], [-14.8, 2.2, -6.4], [-17.6, 1.2, -3.6], [-18.6, 0.6, 0.2], [-17.8, 0.8, 3.6], [-15.9, 1.2, 5.9], [-13.5, 1.4, 6.8]];
+  const SREST = [[0, 0, 0], [-3.2, 0.6, -3.0], [-6.8, 1.8, -6.2], [-10.8, 2.6, -7.4], [-14.8, 2.2, -6.4], [-17.6, 1.2, -3.6], [-18.6, 0.6, 0.2], [-17.6, 1.2, 4.2], [-16.0, 2.2, 7.8], [-13.6, 3.0, 10.4]];
   const SCOIL = [[0, 0, 0], [-2.4, 1.6, -2.0], [-4.6, 3.8, -4.4], [-7.2, 4.0, -6.6], [-9.2, 1.4, -7.8], [-8.8, -2.0, -8.0], [-6.2, -3.6, -7.2], [-4.2, -2.0, -5.4], [-4.6, 0.6, -2.6], [-5.6, 1.0, 0.8]];
   const SRISE = [[0, 0, 0], [-3.2, 0.3, -1.2], [-6.2, 0.5, -0.8], [-8.8, 0.4, 1.0], [-10.2, 0.1, 3.8], [-10.2, -0.2, 7.0], [-9.0, -0.3, 9.8], [-6.8, -0.2, 11.8], [-4.0, 0, 12.8], [-1.0, 0.2, 13.0]];
   /* the wing pairs (Jörmungandr's wing system): the mount (body frame), its outward direction, the bones' lengths, the spread and fold shapes
@@ -501,7 +501,7 @@ const MICH_GL = (() => {
 
   /* ================= the pose ================= */
   const kOf = S => { if (S && S.form != null) { const f = num(S.form, 0); return f >= 1.5 ? 3 : f >= 0.5 ? 2 : 1; } const e = S && S.evo != null ? S.evo : 1; return e >= 7 ? 3 : e >= 4 ? 2 : 1; };
-  const WDEF = [0.85, 0.62, 0.48, 0.75];
+  const WDEF = [0.85, 0.42, 0.3, 0.75];
   function idle(form, t) { return { t: t || 0, dt: 0, form: form || 0, face: 1, yaw: 0.32, turnRate: 0, speed: 0, gait: null, z: 0, vz: 0, land: 0, crouch: 0, lean: 0, pitch: 0, bodyRoll: 0, headAim: null, jaw: 0, roar: 0,
     paw: { slashL: 0, slashR: 0, plant: 0 }, mane: 'rest', maneK: 1, horn: 0, hornUnfold: 0, wings: WDEF.slice(), wingBeat: 0.25, wingSweep: 0, turbine: 0.3, crownLift: 0, crownExpand: 0, crownSplit: 0, crownSpin: 1, crownNodes: 0,
     heart: 0.4, heartOpen: 0, serpentAim: null, serpentRise: 0, serpentStrike: 0, serpentJaw: 0, serpentCoil: 0, charge: 0, assemble: 1, dissolve: 0, alpha: 1, lowFx: false, rm: false, flash: 0 }; }
@@ -707,9 +707,9 @@ const MICH_GL = (() => {
     const sCoil = f2(st, 'sCo', cl(num(S.serpentCoil, 0)), 2.6, 0.85, dt, snap), sStr = f2(st, 'sSt', cl(num(S.serpentStrike, 0)), 14, 0.6, dt, snap), sJaw = f2(st, 'sJw', cl(max(num(S.serpentJaw, 0), sStr * 0.8)), 12, 0.7, dt, snap);
     const sA = S.serpentAim; let sAimM = null; if (sA && isFinite(sA.x) && isFinite(sA.y)) sAimM = toModel(num(sA.x, 0), num(sA.y, 0));
     { const nS = max(12, round(NSV[k] * (lod ? 0.7 : 1))), Ls = SLEN[k] * (0.25 + 0.75 * srE), sl = Ls / nS, root = BPh(TROOT), Rh0 = BRh(I3), swp = st.swp = (st.swp || 0) + dt * (1.1 + 1.6 * mvK * runK);
-      const trail = cl(mvK * (0.35 + 0.65 * runK) * (1 - sRise * 0.6) * (1 - sCoil)), Nn = SREST.length, TN = [];
+      const trail = cl(mvK * (0.35 + 0.65 * runK) * (1 - sRise * 0.6) * (1 - sCoil)), Nn = SREST.length, TN = [], camS = f1(st, 'camS', max(-1, min(1, cos(hd) * 2.5)), 3, dt, snap);
       for (let j = 0; j < Nn; j++) { const u = j / (Nn - 1); let p = lerp3(lerp3(SREST[j], SCOIL[j], sCoil), SRISE[j], sRise * (1 - sCoil * 0.5));
-        const tr = [-j * 4.1, 0.0, -2.6 - 0.9 * sin(PI * u) + 3.5 * sstep(0.6, 1, u)]; p = lerp3(p, tr, trail);
+        const tr = [-j * 4.1, 0.0, -2.6 - 0.9 * sin(PI * u) + 3.5 * sstep(0.6, 1, u)]; p = lerp3(p, tr, trail); p[1] *= camS;
         const A = (0.25 + 1.4 * u) * sstep(0.08, 0.3, u) * (0.6 + 0.6 * mvK) * lv, ph = u * TAU * 1.3 - swp; p = add(p, [0.3 * A * cos(ph * 0.7), A * sin(ph), 0.45 * A * sin(ph * 0.8 + 1.1)]);
         TN.push(add(TROOT, mul(p, 1 + 0.04 * (k - 1)))); }
       // an aim: the last stretch bends toward it (the serpent turns round to watch a threat behind or beside); the strike straightens it at the aim
