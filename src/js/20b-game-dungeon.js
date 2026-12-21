@@ -847,20 +847,20 @@ GAMES.dungeon = {
     /* v610 AB: the combo's final hit (after the weapon took this normal: its chain's last step; no weapon: every 4th normal of a chain):
        the two-handed command and the charge-up hop (drawn only; none where another move already moves the pet: the Anklets' shooting
        star, a jump, a lunge) */
-    const MZA = { side: 1, deg: 0 };
+    const MZA = { side: 1, deg: 0 }, FINO = { hop: true, th: 0, jumpH: 1, rm: false };
     function atkFin() {
       const S = me.atk, W = WEAP && WEAP.S; let fin = false, hop = true, th = 0;
       if (W && W.d && !W.hide && W.lastNid === normalId) { fin = !!W.lastFin; th = W.lastHitT || 0; if (W.F && W.F.id === 'an') hop = false; }
       else if (!(W && W.d)) fin = S.cn > 0 && S.cn % ATK_POSE.CFG.chainN === 0;
       if (!fin) return;
       if (me.jump || (me.z || 0) > 0.01 || me.hopDX || me.hopDY || me.hopLean || me.akDX || me.akDY || me.ank || me.push) hop = false;
-      ATK_POSE.finisher(S, g.t, { hop, th, jumpH: JHOP.h, rm: !!reduceMotion });
+      FINO.hop = hop; FINO.th = th; FINO.jumpH = JHOP.h; FINO.rm = !!reduceMotion; ATK_POSE.finisher(S, g.t, FINO);
     }
     function atkMuzzle(s0) {
-      const S = me.atk, A = { x: S.ax, y: S.ay }; MZ.x = MZ.y = 0;
+      const S = me.atk; MZ.x = MZ.y = 0;
       try { const SP = arc.sprites, RG = SP && SP.rig, PF = formOf(P); if (SP && SP.bodyTop > 0) {
         // the commanding paw at its full thrust (the first frames show it on its way: 02h3), in tiles from the shot's spawn
-        const fx = me.face < 0 ? -1 : 1, C = ATK_POSE.cmdAim(MZA, S, fx, A.x, A.y);
+        const fx = me.face < 0 ? -1 : 1, C = ATK_POSE.cmdAim(MZA, S, fx, S.ax, S.ay);
         const Q = ATK_POSE.paw(MZP, RG, PF, C.deg, C.side), kT = 1.02 * SIZE * PET_K * (g.pw.giant ? 1.35 : 1) * (g.petK || 1) / SP.bodyTop, fl = petFloatOf(PF, SIZE * PET_K, g.t);
         MZ.x = fx * Q.x * kT; MZ.y = 0.18 + Q.y * kT - (me.z || 0) - fl + OY;
         if (!(Math.abs(MZ.x) < 3 && Math.abs(MZ.y) < 3)) MZ.x = MZ.y = 0; } } catch (e) { MZ.x = MZ.y = 0; }

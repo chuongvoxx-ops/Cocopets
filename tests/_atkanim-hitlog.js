@@ -2,12 +2,14 @@
 // stepped at 1/60 s, drawn every frame, normals pressed every 9 steps at monsters placed round the pet and held still (stunned: their own walking does not repeat run to run), the pet steered and switched) is run on the
 // v606 build (test-base.html, built from 323654a: see below) and on this build: every step's log (each monster's hp and place,
 // every shot's place, the pet's place, kills, the normal cooldown, g.taps) must be identical, and the hit log (damage per step) equal.
-// usage: node tests/_atkanim-hitlog.js   (needs test-base.html: git archive 323654a src | tar -x -C /tmp/b && python3 /tmp/b/src/build.py --test-only test-base.html)
+// usage: node tests/_atkanim-hitlog.js (env PAIRS=Fern+Chibi,..., WEP=BS01)   (needs test-base.html: git archive 323654a src | tar -x -C /tmp/b && python3 /tmp/b/src/build.py --test-only test-base.html)
 const L = require('./_atkanim-lib.js');
 async function run(html, pets) {
   const { browser, page, errors } = await L.launchSeeded({ html });
   const seeds = await page.evaluate(L.PETS_FN), shapes = await page.evaluate(L.SHAPES_FN);
   await page.evaluate(`${L.HOUSE2_FN}(${JSON.stringify({ seeds, shapes, party: pets })})`);
+  // (v610: env WEP=<weapon id>: the party fights with that weapon (its chain, its finisher hop), both builds alike)
+  if (process.env.WEP) await page.evaluate(id => { const P = window.__pp, W = window.WEAPONS, st = P.st; [st, ...st.others].filter(p => (st.party || []).includes(p.uid)).forEach(p => { const w = W.newW(W.BY_ID[id], 'test'); W.bank([w]); W.equip(p, w.u); }); }, process.env.WEP);
   const run = (function (F) { (0, eval)('__PLACE__')({ n: 4 }); const { D, G } = F, me = D.me, log = [], hits = []; let hp0 = null;
     const hpSum = () => D.mons.reduce((s, m) => s + (m.dead ? 0 : m.hp), 0);
     const hold = () => D.mons.forEach(m => { if (!m.boss) { m.stun = 999; m.vx = m.vy = 0; } });   // (the monsters held still: their walking is not part of this comparison, and is not repeatable run to run)
