@@ -623,15 +623,16 @@ const ANKLETS_RT = (() => {
       const P = tr.trail, m = P.length, yo = bodyLen() * 0.5 * T * CE; let L = 0;
       for (let i = 0; i < m; i++) { CX[i] = H.sx(P[i].x); CY[i] = H.sy(P[i].y) - yo; if (i) L += hyp(CX[i] - CX[i - 1], CY[i] - CY[i - 1]); CS[i] = L; }
       if (tr.live) { const q = P[m - 1], Lb = bodyLen() * 0.75; L -= hyp(H.sx(q.x) - H.sx(q.x - tr.ux * Lb), H.sy(q.y) - H.sy(q.y - tr.uy * Lb)); }
-      const at = (s, o) => { let j = 0; while (j < m - 2 && CS[j + 1] < s) j++; const d = CS[j + 1] - CS[j], f = d > 1e-6 ? cl01((s - CS[j]) / d) : 1; o.hx = CX[j] + (CX[j + 1] - CX[j]) * f; o.hy = CY[j] + (CY[j + 1] - CY[j]) * f; if (d > 1e-6) { o.tx = (CX[j + 1] - CX[j]) / d; o.ty = (CY[j + 1] - CY[j]) / d; } return o; };
       CM.L = Math.max(0, L); if (tr.live && L <= 0) { const q = P[m - 1], Lb = bodyLen() * 0.75; CM.hx = H.sx(q.x - tr.ux * Lb); CM.hy = H.sy(q.y - tr.uy * Lb) - yo; return 0; }
-      at(CM.L, CM); if (L < 3) return 0;
+      at(m, CM.L, CM); if (L < 3) return 0;
       const cap = Math.min(T * 0.62 * 0.9, L * 0.45); RB.x.length = RB.y.length = RB.h.length = RB.a.length = nS;
       for (let i = 0; i < nS; i++) { const k = i / (nS - 1), s = L * k, e = cl01((L - s) / cap), cw = 0.6 + 0.4 * Math.sqrt(e * (2 - e));   // (never pinched to a point: that folds the strip's across-coordinate along the last triangle's diagonal, and squeezes its rims into hard lines)
-        at(s, TMPC); RB.x[i] = TMPC.hx; RB.y[i] = TMPC.hy; RB.h[i] = T * (0.2 + 0.42 * Math.pow(k, 0.6)) * cw * CW; RB.a[i] = fade * (0.15 + 0.7 * k) * sm(e); }
+        at(m, s, TMPC); RB.x[i] = TMPC.hx; RB.y[i] = TMPC.hy; RB.h[i] = T * (0.2 + 0.42 * Math.pow(k, 0.6)) * cw * CW; RB.a[i] = fade * (0.15 + 0.7 * k) * sm(e); }
       return nS;
     }
     const TMPC = { hx: 0, hy: 0, tx: 1, ty: 0 };
+    /* the point s along the path (CX, CY, CS: m points) and its direction, into o */
+    function at(m, s, o) { let j = 0; while (j < m - 2 && CS[j + 1] < s) j++; const d = CS[j + 1] - CS[j], f = d > 1e-6 ? cl01((s - CS[j]) / d) : 1; o.hx = CX[j] + (CX[j + 1] - CX[j]) * f; o.hy = CY[j] + (CY[j + 1] - CY[j]) * f; if (d > 1e-6) { o.tx = (CX[j + 1] - CX[j]) / d; o.ty = (CY[j + 1] - CY[j]) / d; } return o; }
     const SK = { x: [], y: [], h: [], a: [] };
     /* each element's own bits along the wake (AK-FX sprites: hearts, feathers, leaves, splinters, forks; the painter's embers, chips, foam) */
     function starBits(Q, tr, n, fade, T, ei) {
@@ -650,7 +651,7 @@ const ANKLETS_RT = (() => {
        profile narrowing on a quarter circle and fading to nothing). Pixels: (colour, strength), drawn added */
     const SPR = {};
     function cometSpr(Sx) {
-      const key = Sx.wake + Sx.core; if (SPR[key]) return SPR[key];
+      if (Sx.spr2) return Sx.spr2; const key = Sx.wake + Sx.core; if (SPR[key]) return (Sx.spr2 = SPR[key]);
       const rgb = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255], W0 = rgb(Sx.wake), C0 = rgb(Sx.core);
       const prof = (hd, uy, al, d, o) => { const ay = Math.abs(uy); if (ay >= 1) return; const y = uy * CW, core = Math.exp(-y * y / (0.012 + 0.03 * hd)) * (0.35 + 0.55 * hd), body = Math.exp(-y * y / (0.18 + 0.2 * hd)), halo = Math.exp(-y * y / 0.7) * 0.25, k = al * (1 - sm((ay - 0.6) / 0.4));
         let mx = 0; const L3 = [0, 1, 2].map(j => { const v = Math.min(1, (C0[j] * core + W0[j] * (body * 0.85 + halo)) * k); mx = Math.max(mx, v); return v; }); if (mx < 1 / 255) return;
@@ -658,7 +659,7 @@ const ANKLETS_RT = (() => {
       const mk = (w, h, f) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x2 = cv.getContext('2d'), im = x2.createImageData(w, h);
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) f((x + 0.5) / w, (y + 0.5) / h * 2 - 1, im.data, (y * w + x) * 4); x2.putImageData(im, 0, 0); return cv; };
       const hwr = hd => (0.2 + 0.42 * Math.pow(hd, 0.6)) / 0.62;
-      return (SPR[key] = { b: mk(160, 48, (u, v, d, o) => prof(u, v / hwr(u), sm(u / 0.35) * (0.15 + 0.7 * u), d, o)),
+      return (Sx.spr2 = SPR[key] = { b: mk(160, 48, (u, v, d, o) => prof(u, v / hwr(u), sm(u / 0.35) * (0.15 + 0.7 * u), d, o)),
         c: mk(40, 48, (u, v, d, o) => { const e = 1 - u, cw = Math.sqrt(Math.max(0, e * (2 - e))); if (cw > 1e-3) prof(1, v / cw, 0.85 * sm(e), d, o); }) });
     }
     /* the 2D fallback (no WebGL): the same pictures, simpler */
