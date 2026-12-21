@@ -22,7 +22,10 @@
    laid into them (FIEND_DEFS[id].paintGround wrapped: the fight's own ground painted first as before).
    Hooks: BIOMES.cloister / courtyard / sanctuary .gap -> 'veilclo' / 'veilcrt' / 'veilsnc' (getters: the old 'veilchasm' while window.__BSKY
    is 0 or the painter is off); RIFT_BY_ID.basilica.everyStage (chained) and .preload (chained). window.__BSKY = 0 turns all of it off;
-   __BSKY_GL = 0 the GPU's part only. API (global BAS_SKY). */
+   __BSKY_GL = 0 the GPU's part only. API (global BAS_SKY).
+   v619 B2: when BAS_SKY2 (20zt4b) is present the far views are its layered, world-anchored parallax landscapes (made for fight stages
+   that float over open void, and used by the trial stages and the arenas' still skies too); vista() hands the frame to BAS_SKY2.draw,
+   warm() returns its bake jobs, release() frees its pictures. window.__BSKY2 = 0 restores the v478 views below. */
 var BAS_SKY = (() => {
   const TAU = Math.PI * 2, HAS_W = typeof window !== 'undefined';
   const off = () => HAS_W && (window.__BSKY === 0 || window.__BASP === 0);
@@ -135,7 +138,7 @@ var BAS_SKY = (() => {
 
   /* ======================= the view ======================= */
   let LIVE = null;
-  function view(X, land) { const T = X.Tz(), L = LIVE; return { W: X.W(), H: X.H(), T, sx: X.sx, sy: X.sy, t: X.g ? X.g.t : now() / 1000, land, top: L ? L.top : X.me.y - 8, bot: L ? L.bot : X.me.y + 8, k: 1 }; }
+  function view(X, land) { const T = X.Tz(), L = LIVE; return { W: X.W(), H: X.H(), T, sx: X.sx, sy: X.sy, t: X.g ? X.g.t : now() / 1000, land, top: L ? L.top : X.me.y - 8, bot: L ? L.bot : X.me.y + 8, xa: L && L.xa != null ? L.xa : X.me.x, k: 1 }; }
   function each(V, per, fx, r, f) { const camX = (V.W / 2 - V.sx(0)) / V.T, lo = camX - V.W / 2 / V.T - r, hi = camX + V.W / 2 / V.T + r;
     for (let n = Math.floor((lo - fx * per) / per); n <= Math.ceil((hi - fx * per) / per); n++) { const xw = fx * per + n * per; if (xw < lo || xw > hi) continue; f(xw, n); } }
   function blitPart(c, cv, x, y, w, h, W, H) { const a0 = Math.max(0, -x / w), a1 = Math.min(1, (W - x) / w), b0 = Math.max(0, -y / h), b1 = Math.min(1, (H - y) / h); if (a1 <= a0 || b1 <= b0) return;
@@ -144,7 +147,9 @@ var BAS_SKY = (() => {
   function vista(c, V, o) { o = o || {}; const L = LANDS[V.land]; if (!L) return; STATS.frames++;
     if (o.rn > 0) { const R = o.rects; c.save(); try { c.beginPath(); for (let i = 0; i < o.rn * 4; i += 4) c.rect(R[i], R[i + 1], R[i + 2] - R[i], R[i + 3] - R[i + 1]); c.clip(); vistaIn(c, V, o, L); } finally { c.restore(); } return; }
     vistaIn(c, V, o, L); }
-  function vistaIn(c, V, o, L) { const W = V.W, H = V.H, T = V.T, k = V.k || 1, t = V.t, yt = dy => V.sy(V.top + dy), yb = dy => V.sy(V.bot + dy), lf = lowFx();
+  const S2on = () => HAS_W && window.BAS_SKY2 && window.__BSKY2 !== 0;   // (v619 B2: the layered views for open floating areas, 20zt4b)
+  function vistaIn(c, V, o, L) { if (S2on()) { try { if (window.BAS_SKY2.draw(c, V, o)) return; } catch (e) { if (typeof console !== 'undefined') console.warn('BAS_SKY2', e && e.message); } }
+    const W = V.W, H = V.H, T = V.T, k = V.k || 1, t = V.t, yt = dy => V.sy(V.top + dy), yb = dy => V.sy(V.bot + dy), lf = lowFx();
     { const y0 = yt(-18), y1 = yt(0), y2 = yb(2), y3 = yb(9), g = c.createLinearGradient(0, y0, 0, y3), span = Math.max(1, y3 - y0), at = y => clamp((y - y0) / span, 0, 1);
       g.addColorStop(0, L.zen); g.addColorStop(at(y1 - T * 5), L.sky); g.addColorStop(at(y1), L.hor); g.addColorStop(clamp(at(y1) + 0.02, 0, 1), L.deep); g.addColorStop(at(y2), L.deep); g.addColorStop(1, L.sea); c.fillStyle = g; c.fillRect(0, 0, W, H); }
     if (L.stars) { const st2 = starTile(V.land, sP(T * k)), S2 = st2.N * T, ox = md(V.sx(0) * 0.92, S2) - S2, oy = md(V.sy(0) * 0.92, S2) - S2, ylim = yt(-1); for (let x = ox; x < W; x += S2) for (let y = oy; y < Math.min(H, ylim); y += S2) c.drawImage(st2.cv, x, y, S2 + 0.5, S2 + 0.5); }
@@ -224,7 +229,7 @@ var BAS_SKY = (() => {
       paint(c, S, R) { c.fillStyle = L.base; c.fillRect(0, 0, S, S); for (let i = 0; i < 18; i++) { c.fillStyle = `rgba(216,209,187,${0.06 + R() * 0.12})`; c.beginPath(); c.arc(R() * S, R() * S, 0.7, 0, TAU); c.fill(); } },
       back(c, o) { let V = null; const Lv = LIVE;
         if (Lv && Lv.X && Lv.land === land) { try { V = view(Lv.X, land); V.W = o.W; V.H = o.H; V.k = o.k || 1; V.t = o.t; } catch (e) { V = null; } }
-        if (!V) { const T = Math.max(24, Math.min(o.W, o.H) / 10), cx = o.wx / T, cy = o.wy / T; V = { W: o.W, H: o.H, T, sx: x => (x - cx) * T + o.W / 2, sy: y => (y - cy) * T + o.H / 2, t: o.t, land, top: cy - 6, bot: cy + 6, k: o.k || 1 }; }
+        if (!V) { const T = Math.max(24, Math.min(o.W, o.H) / 10), cx = o.wx / T, cy = o.wy / T; V = { W: o.W, H: o.H, T, sx: x => (x - cx) * T + o.W / 2, sy: y => (y - cy) * T + o.H / 2, t: o.t, land, top: cy - 6, bot: cy + 6, xa: cx, k: o.k || 1 }; }
         const rn = Lv && Lv.X ? seenRects(Lv.X, o.W, o.H) : 0, gn = rn > 0 ? coarse(SRC, rn) : 0;
         if (rn < 0) { c.fillStyle = L.base; c.fillRect(0, 0, o.W, o.H); STATS.hidden = (STATS.hidden || 0) + 1; return; }
         try { vista(c, V, { gpu: !!(Lv && Lv.X), rn, rects: SRC, gn, grects: GRC }); } catch (e) { c.fillStyle = L.base; c.fillRect(0, 0, o.W, o.H); } } }; }
@@ -235,16 +240,17 @@ var BAS_SKY = (() => {
 
   /* ======================= the stage: its land's top and bottom edges ======================= */
   function stageOf(X) { const M = X.M, F = X.F || {}, land = LANDS[F.biome] ? F.biome : 'cloister', TG = typeof T_GAP !== 'undefined' ? T_GAP : 2, TS = typeof T_SOLID !== 'undefined' ? T_SOLID : 0;
-    let y0 = 1e9, y1 = -1e9; if (M && M.G) { const G = M.G, MW = M.MW, MH = M.MH; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const g = G[y * MW + x]; if (g !== TG && g !== TS) { if (y < y0) y0 = y; if (y > y1) y1 = y; } } }
-    if (!(y1 >= y0)) { y0 = X.me.y - 8; y1 = X.me.y + 8; } return { X, land, top: y0, bot: y1 + 1 }; }
+    let y0 = 1e9, y1 = -1e9, x0 = 1e9, x1 = -1e9; if (M && M.G) { const G = M.G, MW = M.MW, MH = M.MH; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const g = G[y * MW + x]; if (g !== TG && g !== TS) { if (y < y0) y0 = y; if (y > y1) y1 = y; if (x < x0) x0 = x; if (x > x1) x1 = x; } } }
+    if (!(y1 >= y0)) { y0 = X.me.y - 8; y1 = X.me.y + 8; x0 = x1 = X.me.x; } return { X, land, top: y0, bot: y1 + 1, xa: (x0 + x1 + 1) / 2 }; }
   function hookRift() { try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.basilica; if (!Rf || Rf.__bsky) return; Rf.__bsky = 1;
     const oe = Rf.everyStage; Rf.everyStage = function (X) { let a = {}; try { a = oe ? oe.apply(this, arguments) || {} : {}; } catch (e) { a = {}; } try { LIVE = X.F && X.F.fiend ? null : stageOf(X); } catch (e) { LIVE = null; } return a; };
     const op = Rf.preload; Rf.preload = function (P) { let a = []; try { a = op ? op.apply(this, arguments) || [] : []; } catch (e) {} let b = []; try { hookArena(); b = warm(P); } catch (e) {} return a.concat(b); }; } catch (e) {} }
   hookRift();
-  function release() { const n = CACHE.size; CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); CACHE.clear(); STATS.released += n; }
+  function release() { try { if (HAS_W && window.BAS_SKY2) window.BAS_SKY2.release(); } catch (e) {} const n = CACHE.size; CACHE.forEach(s => { if (s && s.cv) s.cv.width = s.cv.height = 1; }); CACHE.clear(); STATS.released += n; }
   function hookRelease() { try { if (typeof DunWorld === 'undefined' || !DunWorld.dropProps || DunWorld.dropProps.__bsky) return; const od = DunWorld.dropProps; const f = function () { try { return od.apply(this, arguments); } finally { release(); LIVE = null; } }; for (const k in od) f[k] = od[k]; f.__bsky = 1; DunWorld.dropProps = f; } catch (e) {} }
   hookRelease();
   function warm(P) { if (off() || !P || !(P.T > 0) || !P.F) return []; const land = P.F.fiend && MINE[P.F.fiend.id] ? MINE[P.F.fiend.id] : LANDS[P.F.biome] ? P.F.biome : null; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T, jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
+    if (S2on()) { try { return window.BAS_SKY2.warm(land, T * k).map(f => () => { try { f(); } catch (e) {} }); } catch (e) { return []; } }
     job(() => rangeStrip(land, 'range2', sP(T * k))); job(() => rangeStrip(land, 'range', sP(T * k))); job(() => seaStrip(land, sP(T * k))); if (L.stars) job(() => starTile(land, sP(T * k)));
     if (L.sun) job(() => sunPic(land, pP(L.sun.r * T * k * 0.5))); if (L.weye) job(() => weyePic(land, pP(T * k * 0.5)));
     if (P.F.fiend) return jobs;
@@ -253,7 +259,7 @@ var BAS_SKY = (() => {
 
   /* ======================= the arenas: the fight's cached sky is this view, still; its floor carries the land's grain ======================= */
   const MINE = { eshra: 'cloister', thessarym: 'courtyard', gharaal: 'sanctuary' };
-  function arenaSky(id) { return function (c, W, H, t, cam, T) { const land = MINE[id], V = { W, H, T, sx: x => (x - cam.x) * T + W / 2, sy: y => (y - cam.y) * T + H / 2, t: 0, land, top: cam.y - (id === 'gharaal' ? 21 : 16), bot: cam.y + (id === 'gharaal' ? 22 : 18), k: kOf(c) }; vista(c, V, { gpu: false, still: true }); STATS.arena++; }; }
+  function arenaSky(id) { return function (c, W, H, t, cam, T) { const land = MINE[id], V = { W, H, T, sx: x => (x - cam.x) * T + W / 2, sy: y => (y - cam.y) * T + H / 2, t: 0, land, top: cam.y - (id === 'gharaal' ? 21 : 16), bot: cam.y + (id === 'gharaal' ? 22 : 18), xa: cam.x, k: kOf(c) }; vista(c, V, { gpu: false, still: true }); STATS.arena++; }; }
   function wrapDef(id) { try { const D = typeof FIEND_DEFS !== 'undefined' && FIEND_DEFS[id]; if (!D || D.__bsky) return; D.__bsky = 1; const os = typeof D.sky === 'function' ? D.sky : null, mine = arenaSky(id);
       D.sky = function (c, W, H, t, cam, T, FX) { if (!(FX && FX.m && FX.m.dead && os) && !off() && HAS_W && window.BELPROPS && window.BAS_PROPS && cam && T > 0) { try { c.save(); mine(c, W, H, t, cam, T); c.restore(); return; } catch (e) { try { c.restore(); } catch (e2) {} } }
         if (os) return os.apply(this, arguments); c.fillStyle = '#070304'; c.fillRect(0, 0, W, H); }; } catch (e) {} }
@@ -272,7 +278,7 @@ var BAS_SKY = (() => {
 
   const API = { vista, view, release, warm, LANDS, stageOf, install, OLDB, rangeStrip, seaStrip, isle, sunPic, weyePic, starTile, arena: { hook: hookArena, MINE },
     get LIVE() { return LIVE; }, set LIVE(v) { LIVE = v; },
-    get stats() { return Object.assign({ cached: CACHE.size, px: [...CACHE.values()].reduce((a, q) => a + q.cv.width * q.cv.height, 0) }, STATS); } };
+    get stats() { return Object.assign({ cached: CACHE.size, px: [...CACHE.values()].reduce((a, q) => a + q.cv.width * q.cv.height, 0), px2: HAS_W && window.BAS_SKY2 ? window.BAS_SKY2.stats.px : 0 }, STATS); } };
   if (HAS_W) window.BAS_SKY = API;
   return API;
 })();
