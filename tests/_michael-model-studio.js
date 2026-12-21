@@ -65,6 +65,8 @@ const path = require('path'), fs = require('fs');
         if (MODE === 'frames') { const run = FNAME === 'run', S = window.__clipS || (window.__clipS = P({ yaw: run ? 0.15 : 0.5, speed: run ? 4.4 : 0, gait: run ? 3 : 0 })); if (fi === 0) { S.t = 1; delete S._mi; }
           if (run) floor(); S.t = 1 + fi / 30; const sz = H * (run ? 0.42 : 0.6), x = run ? W * 0.55 : W * 0.55, y = H * (run ? 0.8 : 0.88);
           const o = G.draw(c, x, y, sz, S, { tile: sz / 2.6, full: true, bloom: 0, glow: false, shadow: run }); res.push({ ok: !!o }); if (fi === 0 && false) lab(x, y, ''); }
+        if (MODE === 'spectral') { const L = []; for (let i = 0; i < 8; i++) { const S8 = P({ yaw: 0.2 + 0.1 * (i % 3), speed: 4, gait: 3, roar: i % 2 ? 0.6 : 0, mane: 'run' }, 2); S8.t = 1 + i * 0.13; for (let f = 0; f < 40; f++) { S8.t += 1 / 60; G.solve(0, 0, 170, S8, { tile: 65, spec: true }); } L.push({ X: W * (0.1 + (i % 4) * 0.25), Y: H * (i < 4 ? 0.42 : 0.88), size: 190, S: S8 }); }
+          const t1 = performance.now(); const ok = G.drawSpectrals(c, L); res.push({ n: '8 SPECTRAL BEASTS, ONE PASS', ok, ms: Math.round(performance.now() - t1), tris: G.STATS.tris, calls: G.STATS.calls, items: G.STATS.items }); lab(W / 2, H - 20, 'THE HOST OF THUNDER: 8 SPECTRAL CELESTIAL LIONS IN ONE PASS · ' + G.STATS.tris + ' tris · ' + G.STATS.calls + ' calls'); }
         for (const C of cells) {
           let x = C.x, y = C.y; const S1 = C.S;
           if (C.gaitPh != null) { sim(S1, 120, C.size); const tile = C.size / 2.6; const ph0 = S1._mi.ph; let i = 0; while (S1._mi.ph < ph0 + C.gaitPh + 1 && i++ < 2000) { S1.t += 1 / 120; G.solve(0, 0, C.size, S1, { tile }); } }

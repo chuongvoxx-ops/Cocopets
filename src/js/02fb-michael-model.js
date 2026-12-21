@@ -43,7 +43,8 @@ const MICH_GL = (() => {
   const MT = { PRL: 2440, GOLD: 2441, PLAT: 2442, TI: 2443, CH: 2444, EYE: 2445, AMB: 2446, BLD: 2447, PLS: 2448, LIT: 2449, HORN: 2450, RUNE: 2451, MOU: 2452,
     pearl: 2440, pearlUnder: 2440.2, pearlEngraved: 2440.3, gold: 2441, goldEngraved: 2441.2, bronze: 2441.3, platinum: 2442, brushedTitanium: 2442.2, polishedPlatinum: 2442.3, titanium: 2443, machinery: 2443.2,
     conduit: 2444, eye: 2445, amber: 2446, nucleus: 2446.2, amberShell: 2446.3, blade: 2447, crystalBlade: 2447.2, slenderBlade: 2447.3, plasma: 2448, plasmaShell: 2448.2, light: 2449, ivory: 2450, fang: 2450.2, claw: 2450.3, rune: 2451, runeStrip: 2451.2, throat: 2452 };
-  const { PRL, GOLD, PLAT, TI, CH, EYE, AMB, BLD, PLS, LIT, HORN, RUNE, MOU } = MT;
+  MT.SPC = 2453; MT.spectral = 2453;
+  const { PRL, GOLD, PLAT, TI, CH, EYE, AMB, BLD, PLS, LIT, HORN, RUNE, MOU, SPC } = MT;
 
   /* ================= mesh helpers ================= */
   /* a thick armour patch: F(u, v, d) the surface point at u, v (0..1) lifted d along its normal; its top m (edge 1 at the rims: the gold
@@ -464,6 +465,18 @@ const MICH_GL = (() => {
     M.bead = mk(B => B.ell([0, 0, 0.5], [0.24, 0.24, 0.62], LIT, { seg: 8, rings: 5 }));
     M.frag = mk(B => mblade(B, BLD, 2, n => max(3, round(n * 0.5)), true));
     M.shard = mk(B => B.crystal([0, 0, -0.5], [0, 0, 0.5], 0.28, GOLD, { n: 4, thin: 0.6, belly: 0.5, base: 0.3, up: [1, 0, 0] }));
+    /* ---- the spectral beast (the ultimate's celestial lions: drawSpectral): a few simple shells in the electric material, posed by the same solver
+       (the body, the head and jaw, the neck, the limbs, the paws, the 36 mane blades, the horns; no wings, serpent or crown) ---- */
+    M.spBody = mk(B => B.surf((u, v) => bodyPt(lerp(-10.4, 9.25, u), v * TAU, 0.12), 14, 12, () => SPC, { a: u => u }));
+    M.spHead = mk(B => B.surf((u, v) => hpt(u, v * TAU), 10, 10, () => SPC, { a: u => u }));
+    M.spJaw = mk(B => B.ell([3.4, 0, -0.95], [2.3, 1.15, 0.5], SPC, { seg: 8, rings: 5 }));
+    M.spNeck = mk(B => B.tube([0, 0, 0], [0, 0, 1], 0.85, 0.85, SPC, { seg: 7, cap0: false, cap1: false }));
+    M.spUp = mk(B => B.tube([0, 0, 0], [0, 0, 1], 0.72, 0.5, SPC, { seg: 7, cap0: 'flat', cap1: false }));
+    M.spLo = mk(B => B.tube([0, 0, 0], [0, 0, 1], 0.44, 0.34, SPC, { seg: 6, cap0: false, cap1: false }));
+    M.spPaw = mk(B => B.ell([0.2, 0, 0.4], [1.05, 0.85, 0.42], SPC, { seg: 8, rings: 4 }));
+    M.spBlade = mk(B => B.surf((u, v) => [0.08 * sin(PI * u), (v * 2 - 1) * BW[3](u), u], 5, 2, () => SPC, { a: u => u, e: (u, v) => abs(v * 2 - 1) }));
+    M.spHorn = mk(B => B.tube([0, 0, 0], [0, 0, 1.05], 1, 0.9, SPC, { seg: 6, cap0: false, cap1: false }));
+    M.spTip = mk(B => B.tube([0, 0, 0], [0, 0, 1.9], 0.9, 0.02, SPC, { seg: 6, cap0: false, cap1: false }));
     yield;
     const bsph = m => { if (!m.pos) return; let cx = 0, cy = 0, cz = 0; const n = m.nv; for (let i = 0; i < n; i++) { cx += m.pos[i * 3]; cy += m.pos[i * 3 + 1]; cz += m.pos[i * 3 + 2]; } cx /= n; cy /= n; cz /= n; let r = 0; for (let i = 0; i < n; i++) r = max(r, hypot(m.pos[i * 3] - cx, m.pos[i * 3 + 1] - cy, m.pos[i * 3 + 2] - cz)); m.bs = [cx, cy, cz, r]; };
     eachOf(M, bsph);
@@ -521,7 +534,7 @@ const MICH_GL = (() => {
 
   /* ================= the solver: every part's place and the anchors (put(mesh, ix, R, T, sc, op, ordW) receives the parts) ================= */
   function solve0(S, X0, Y0, size, opts, put, lod) {
-    opts = opts || {}; const k = kOf(S), K = unitOf(size, k), tile = opts.tile || size / 2.6, still = !!opts.still, low = !!(S.lowFx || lowFx() || opts.low), rm = !!(S.rm || redM());
+    opts = opts || {}; const SPEC = !!opts.spec, k = kOf(S), K = unitOf(size, k), tile = opts.tile || (S.tile > 0 ? +S.tile : size / 2.6), still = !!opts.still, low = !!(S.lowFx || lowFx() || opts.low), rm = !!(S.rm || redM());
     let st = S._mi || (S._mi = {}); const t = num(S.t, 0); let dt = st.t == null || still ? 0 : t - st.t; if (!(dt >= 0) || dt > 0.5) { if (st.t != null && !still) { S._mi = st = {}; } dt = 0; } dt = min(dt, 0.1);
     const snap = still || st.t == null; st.t = t;
     const out = st.out || (st.out = { turb: [], feet: [{}, {}, {}, {}], parts: {}, bb: [0, 0, 0, 0] }); const AW = st.aw || (st.aw = {}); const PT = out.parts; for (const kk2 in PT) PT[kk2] = 0;
@@ -541,7 +554,7 @@ const MICH_GL = (() => {
     const gi = min(2, floor(gv)), gu = gv - gi, GA = GAITS[gi], GB = GAITS[gi + 1], duty = lerp(GA.duty, GB.duty, gu), stride = lerp(GA.stride, GB.stride, gu), liftH = lerp(GA.lift, GB.lift, gu), off = i => lerp(GA.off[i], GB.off[i], gu);
     const mvK = f1(st, 'mvk', sstep(0.02, 0.3, spd) * (gv > 0.3 ? 1 : 0), 6, dt, snap), sprK = sstep(2.2, 3, gv), trotK = sstep(1.3, 2, gv) * (1 - sprK), runK = sstep(1.5, 2.6, gv);
     const zIn = max(0, num(S.z, 0)), zU = f2(st, 'zU', zIn * zT, 9, 0.85, dt, snap), air = f1(st, 'air', sstep(0.2, 2.5, zU), 8, dt, snap), vz = num(S.vz, 0);
-    st.ph = (st.ph || 0) + (air > 0.5 ? 0 : spd * xT * dt / stride);
+    st.ph = S.ph != null && isFinite(S.ph) ? +S.ph : (st.ph || 0) + (air > 0.5 ? 0 : spd * xT * dt / stride);   // (S.ph: the moves' gait phase 0..1, so footfalls match their footstep effects)
     /* ---- landing compression (S.land set on touchdown, decayed here), crouch, lean, pitch, roll ---- */
     const lIn = cl(num(S.land, 0)); if (lIn > (st.lp || 0) + 0.01) st.lnd = max(st.lnd || 0, lIn); st.lp = lIn; st.lnd = max(0, (st.lnd || 0) - dt * 2.2); const landC = f2(st, 'lnd2', st.lnd || 0, 13, 0.42, dt, snap);
     const crouch = f2(st, 'cr', cl(num(S.crouch, 0)), 7, 0.8, dt, snap), roar = f2(st, 'roar', cl(num(S.roar, 0)), 7, 0.65, dt, snap), plant = f2(st, 'pl', cl(num(S.paw && S.paw.plant, 0)), 8, 0.75, dt, snap);
@@ -705,7 +718,7 @@ const MICH_GL = (() => {
     const srE = aE(ASM.serp), shE = aE(ASM.shead), sRise = f2(st, 'sRi', cl(num(S.serpentRise, 0) + (S.serpentAim ? 0 : 0.35 * sstep(0.55, 0.95, hold(t, 7.3, 4.1) * 0.5 + 0.5) * lv)), 2.6, 0.85, dt, snap);
     const sCoil = f2(st, 'sCo', cl(num(S.serpentCoil, 0)), 2.6, 0.85, dt, snap), sStr = f2(st, 'sSt', cl(num(S.serpentStrike, 0)), 14, 0.6, dt, snap), sJaw = f2(st, 'sJw', cl(max(num(S.serpentJaw, 0), sStr * 0.8)), 12, 0.7, dt, snap);
     const sA = S.serpentAim; let sAimM = null; if (sA && isFinite(sA.x) && isFinite(sA.y)) sAimM = toModel(num(sA.x, 0), num(sA.y, 0));
-    { const nS = max(12, round(NSV[k] * (lod ? 0.7 : 1))), Ls = SLEN[k] * (0.25 + 0.75 * srE), sl = Ls / nS, root = BPh(TROOT), Rh0 = BRh(I3), swp = st.swp = (st.swp || 0) + dt * (1.1 + 1.6 * mvK * runK);
+    if (!SPEC) { const nS = max(12, round(NSV[k] * (lod ? 0.7 : 1))), Ls = SLEN[k] * (0.25 + 0.75 * srE), sl = Ls / nS, root = BPh(TROOT), Rh0 = BRh(I3), swp = st.swp = (st.swp || 0) + dt * (1.1 + 1.6 * mvK * runK);
       const trail = cl(mvK * (0.25 + 0.55 * sprK + 0.2 * runK) * (1 - sRise * 0.6) * (1 - sCoil)), Nn = SREST.length, TN = [], camS = f1(st, 'camS', max(-1, min(1, cos(hd) * 2.5)), 3, dt, snap);
       for (let j = 0; j < Nn; j++) { const u = j / (Nn - 1); let p = lerp3(lerp3(SREST[j], SCOIL[j], sCoil), SRISE[j], sRise * (1 - sCoil * 0.5));
         const tr = [-j * 3.8, 2.6 * sin(u * TAU * 1.1 - swp * 1.4) * sstep(0.1, 0.4, u), -2.8 - 0.6 * sin(PI * u) + 5.5 * sstep(0.55, 1, u)]; p = lerp3(p, tr, trail); p[1] *= camS;
@@ -751,7 +764,7 @@ const MICH_GL = (() => {
     for (let p = 0; p < 4; p++) Wph[p] += dt * TAU * PAIR[p].hz * (0.7 + 0.8 * wBeat + 0.3 * turbI) * (0.5 + 0.5 * wBeat + 0.3 * air);
     Wph[3] = Wph[0] - 0.95;
     const SWq = f => (((f / TAU + 0.21) % 1) + 1) % 1, SW = f => { const q = SWq(f); return q < 0.42 ? cos(PI * q / 0.42) : -cos(PI * (q - 0.42) / 0.58); };
-    for (let w = 0; w < 8; w++) { const p = w >> 1, sg = w & 1 ? -1 : 1, PP = PAIR[p], wE = aE(WASM(p)), BPw = PP.m[0] > SPJ[0][0] ? BPf : BP, BRw = PP.m[0] > SPJ[0][0] ? BRf : BR;
+    for (let w = 0; w < (SPEC ? 0 : 8); w++) { const p = w >> 1, sg = w & 1 ? -1 : 1, PP = PAIR[p], wE = aE(WASM(p)), BPw = PP.m[0] > SPJ[0][0] ? BPf : BP, BRw = PP.m[0] > SPJ[0][0] ? BRf : BR;
       const spT = cl(num(wIn[p], WDEF[p]) * wE + air * 0.35 * wE); shp[w] = snap ? spT : lerp(shp[w], spT, 1 - exp(-dt * 3.2)); const spr = cl(shp[w] - max(0, accl) * 0.1);
       const swS = -wSw * 0.55 + max(0, accl) * 0.25 + runK * mvK * 0.2, elS = sg * rollS * 0.1 + 0.03 * sin(t * 0.9 + w) * lv + charge * 0.04 * sin(t * 23 + w);
       const ba = wBeat * PP.amp * (0.3 + 0.7 * spr), ph = Wph[p] + (sg < 0 ? 0.3 : 0) + 0.2 * hold(t, 2.3 + p * 0.4, w * 1.7) * lv, adj = 0.05 * hold(t, 1.7 + p * 0.3, w * 3.1) * lv;
@@ -790,29 +803,29 @@ const MICH_GL = (() => {
       out.turb[w].tip = scrO(Tp, out.turb[w].tip || {}); }
     /* ---- the Crown of Leo: above the head (lagging, bobbing), lifted (tiles), expanded, split into its storm mechanism; its rings each turning,
        six crystal nodes lit one by one (crownNodes), the Leo emblem, the star nucleus ---- */
-    { const crE = aE(ASM.crown), cLift = f2(st, 'cLf', max(0, num(S.crownLift, 0)) * zT, 2.4, 0.8, dt, snap), cExp = f2(st, 'cEx', cl(num(S.crownExpand, 0)), 3, 0.75, dt, snap), cSpl = f2(st, 'cSp', cl(num(S.crownSplit, 0)), 2.6, 0.8, dt, snap);
+    if (!SPEC) { const crA = 1 - cl(num(S.crownAway, 0)), crE = aE(ASM.crown) * sstep(0.02, 0.35, crA), cLift = f2(st, 'cLf', max(0, num(S.crownLift, 0)) * zT, 2.4, 0.8, dt, snap), cExp = f2(st, 'cEx', cl(num(S.crownExpand, 0)), 3, 0.75, dt, snap), cSpl = f2(st, 'cSp', cl(num(S.crownSplit, 0)), 2.6, 0.8, dt, snap);
       const cNod = max(0, min(6, num(S.crownNodes, 0))), csp = st.csp = (st.csp || 0) + dt * (0.35 + 0.9 * cExp + 1.2 * cSpl + charge * 0.8) * num(S.crownSpin, 1);
-      const tgtC = add(add(hp, mv(BRf(rz(hYaw * 0.5)), [0.6 + 0.4 * roar, 0, CROWNH + 0.2 * (k - 1)])), [0, 0, cLift + 0.25 * sin(t * 1.1) * lv + (1 - crE) * 3]);
+      const tgtC = add(add(hp, mv(BRf(rz(hYaw * 0.5)), [0.6 + 0.4 * roar, 0, CROWNH + 0.2 * (k - 1)])), [0, 0, cLift + 0.25 * sin(t * 1.1) * lv + (1 - crE) * 3 + (1 - crA) * 14]);   // (S.crownAway: it has flown off to a Crown of Storms field: up and away, shrinking)
       const cP = st.cP && !snap ? (st.cP = lerp3(st.cP, tgtC, 1 - exp(-dt * 5))) : (st.cP = tgtC), CR = CROWNR[k] * (1 + 1.1 * cExp) * (0.2 + 0.8 * crE);
       const tlt = mm(rx(0.12 * sin(t * 0.7) * lv + rollS * 0.3), ry(-pitch * 0.4 + hPit * 0.2 + 0.08 * sin(t * 0.53 + 1) * lv)), co = { d0: 0.92, glow: 0.35 + charge * 0.6 + cExp * 0.5 + cNod * 0.08, g2: charge + cNod / 6, wear: charge };
       const R1 = mm(tlt, mm(mm(rx(cSpl * 0.55), ry(cSpl * 0.25)), rz(csp))), R2 = mm(tlt, mm(mm(rx(-cSpl * 0.7), ry(cSpl * 0.4)), rz(-csp * 1.4))), R3 = mm(tlt, mm(mm(ry(cSpl * 0.9), rx(cSpl * 0.2)), rz(csp * 2.1)));
-      put('crO', k, mm(R1, scl3(CR)), add(cP, [0, 0, cSpl * 0.9]), 1, co, ASM.crown); cnt('crown');
+      if (crE > 0.02 || asm < 0.999) { put('crO', k, mm(R1, scl3(CR)), add(cP, [0, 0, cSpl * 0.9]), 1, co, ASM.crown); cnt('crown');
       put('crM', null, mm(R2, scl3(CR * 0.76)), add(cP, [0, 0, -cSpl * 0.4 + cExp * 0.3]), 1, Object.assign({}, co, { kind: csp }), ASM.crown);
       put('crI', null, mm(R3, scl3(CR * 0.48)), add(cP, [0, 0, -cSpl * 1.2 + cExp * 0.6]), 1, co, ASM.crown);
       for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, lit = cl(cNod - i), d = mv(R1, [cos(a), sin(a), 0]), np = add(add(cP, [0, 0, cSpl * 0.9]), mul(d, CR * (1.0 + 0.35 * cSpl)));
         put('crN', null, mm(mm(R1, rz(a)), scl3(CR * 0.55 * (1 + 0.3 * lit))), add(np, mul(mv(R1, [0, 0, 1]), 0.12 * CR)), 1, { d0: 0.92, glow: 0.2 + lit * 2.2 + charge * 0.5, g2: lit, noInk: 1 }, ASM.crown); }
       if (cSpl > 0.02) for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * TAU, d = mv(R1, [cos(a), sin(a), -0.15]); put('crP', null, mm(frameZ(d, mv(R1, [0, 0, 1])), scl3(CR * 0.6, CR * 0.6, CR * (0.15 + 0.7 * cSpl))), add(add(cP, [0, 0, cSpl * 0.9]), mul(d, CR * 1.05)), 1, { d0: 0.92, glow: 0.4 + cSpl + charge, g2: cSpl }, ASM.crown); }
       put('crS', null, mm(tlt, mm(rz(-csp * 0.8), scl3(CR * 0.55 * (1 + 0.4 * cExp)))), add(cP, [0, 0, -cSpl * 0.4 + cExp * 0.4]), 1, { d0: 0.93, glow: 0.8 + cNod * 0.15 + charge * 0.8 + cExp, noInk: 1 }, ASM.crown);
-      put('crC', null, mm(tlt, scl3(CR * 0.1 * (1 + 0.8 * cExp + 0.15 * sin(t * 6)))), add(cP, [0, 0, -cSpl * 0.4 + cExp * 0.4]), 1, { d0: 0.93, glow: 1.2 + charge + cExp, g2: 1, kind: 0, noInk: 1 }, ASM.crown);
+      put('crC', null, mm(tlt, scl3(CR * 0.1 * (1 + 0.8 * cExp + 0.15 * sin(t * 6)))), add(cP, [0, 0, -cSpl * 0.4 + cExp * 0.4]), 1, { d0: 0.93, glow: 1.2 + charge + cExp, g2: 1, kind: 0, noInk: 1 }, ASM.crown); }
       setA('crown', add(cP, [0, 0, -cSpl * 0.4 + cExp * 0.4])); out.crownR = CR; }
     { const occ = st.occ || (st.occ = []); occ.length = 0; const oc4 = (p, r) => occ.push([p[0], p[1], p[2], r]); oc4(BPf([5.5, 0, 10.0]), 2.3); oc4(BP([-0.5, 0, 10.0]), 2.0); oc4(BPh([-6.6, 0, 10.2]), 2.2); oc4(add(hp, mv(Rhd, [1.8, 0, 0.3])), 1.3 * hsc); if (st.sP) for (let i = 4; i < st.sP.length && occ.length < 10; i += 8) oc4(st.sP[i], srad(i / st.sP.length, k) * 0.6); }
     /* ---- the charge: beads of gold light running from the heart along the conduits to the horns, the claws, the serpent and the wings ---- */
-    if (charge > 0.05 && !low) { const paths = [[HC, hp, HPt([0.9, 1.3, 1.6])], [HC, hp, HPt([0.9, -1.3, 1.6])], [HC, BPf([5.5, 2.4, 9.3]), add(FP[0], [0, 0, 1])], [HC, BPf([5.5, -2.4, 9.3]), add(FP[1], [0, 0, 1])], [HC, BP([0, 0, 12]), BPh(TROOT), st.sP[st.sP.length >> 1]]];
+    if (charge > 0.05 && !low && !SPEC) { const paths = [[HC, hp, HPt([0.9, 1.3, 1.6])], [HC, hp, HPt([0.9, -1.3, 1.6])], [HC, BPf([5.5, 2.4, 9.3]), add(FP[0], [0, 0, 1])], [HC, BPf([5.5, -2.4, 9.3]), add(FP[1], [0, 0, 1])], [HC, BP([0, 0, 12]), BPh(TROOT), st.sP[st.sP.length >> 1]]];
       paths.forEach((P, pi) => { const C = cumL(P), Lt = C[C.length - 1]; for (let j = 0; j < 3; j++) { const f = (t * (1.4 + charge) + j / 3 + pi * 0.17) % 1, q2 = samp(P, C, f * Lt, { i: 0 }), q3 = samp(P, C, min(Lt, f * Lt + 0.3), { i: 0 }), dd = norm(sub(q3, q2));
         put('bead', null, mm(frameZ(dd, upB), scl3(0.7, 0.7, 0.7 + 1.5 * charge)), q2, 1, { d0: 0.9, glow: 0.8 + charge * 1.5, alpha: 0.95, noInk: 1 }, null); } }); }
     /* ---- the dissolve: pearl-white feathers and gold fragments leaving the body (the body first, the serpent in a spiralling stream, the wings,
        the crown last) ---- */
-    if (dis > 0.01) { const nF = low ? 24 : lod ? 40 : 64, sP = st.sP || [];
+    if (dis > 0.01 && !SPEC) { const nF = low ? 24 : lod ? 40 : 64, sP = st.sP || [];
       for (let i = 0; i < nF; i++) { const h1 = hash(i * 3.17 + 1), h2 = hash(i * 7.31 + 2), h3 = hash(i * 1.91 + 5), grp = i % 4, d0 = [0.15, 0.4, 0.66, 0.9][grp], f = cl((dis - d0 * 0.75 + 0.05) / 0.38); if (f <= 0.001 || f >= 0.999) continue;
         let p0; if (grp === 0) p0 = BP([lerp(-9, 8.5, h1), (h2 - 0.5) * 5, 7 + h3 * 6]); else if (grp === 1) p0 = sP[floor(h1 * (sP.length - 1))] || BP([-12, 0, 8]); else if (grp === 2) p0 = BP([lerp(-3, 4, h1), (h2 > 0.5 ? 1 : -1) * (3 + h3 * 12), 13 + h2 * 9]); else p0 = st.cP || BP([11, 0, 22]);
         const sp2 = grp === 1 ? f * 7 + h1 * 6 : f * 3, rr = (grp === 1 ? 2.5 : 4 + 6 * h2) * f, pos = add(p0, [cos(sp2 + h3 * 6) * rr - f * 4 * h1, sin(sp2 + h3 * 6) * rr, f * (6 + 10 * h3)]), a2 = f * 9 + h1 * 7;
@@ -849,7 +862,7 @@ const MICH_GL = (() => {
     const x = Sv0.X, y = Sv0.Y, kk = Sv0.kk; const Sv = Object.assign({}, Sv0.base, { cl: [2 * kk / bw, 2 * (x - rx0) / bw - 1, -2 * kk / bh, 1 - 2 * (y - ry0) / bh], outline: Sv0.base.outline ? max(0.6, 0.7 * (W / bw)) : 0 });
     const alp = opts.alpha == null ? 1 : opts.alpha, blA = opts.bloom && alp > 0.004 ? alp * opts.bloom : 0, blB = blA > 0.01 && bloom(c, items, Sv, W, H, rx0, ry0, bw, bh, blA);
     const cvs = GLM.render(W, H, Sv, items); if (!cvs) return false; STATS.passes++; STATS.calls += GLM.stats ? GLM.stats.calls : 0; STATS.tris += GLM.stats ? round(GLM.stats.tris) : 0; STATS.W = W; STATS.H = H;
-    if (alp > 0.004) { c.save(); c.globalAlpha = min(1, alp); c.drawImage(cvs, 0, 0, W, H, rx0, ry0, bw, bh); c.restore(); if (blB) bloomDraw(c, blB, blA); } return true;
+    if (alp > 0.004) { c.save(); c.globalAlpha = min(1, alp); if (opts.comp) c.globalCompositeOperation = opts.comp; c.drawImage(cvs, 0, 0, W, H, rx0, ry0, bw, bh); c.restore(); if (blB) bloomDraw(c, blB, blA); } return true;
   }
   /* the soft bloom (the heart, the turbines' cores, the crown's star and nodes, the crystal feathers): the bright parts alone rendered small,
      blurred, laid over with 'screen'; never under lowFx; off by default in fights (opts.bloom) */
@@ -892,8 +905,9 @@ const MICH_GL = (() => {
     try {
       const tP = nowMs(); const M = DS.M, k = kOf(S), K = unitOf(size, k), kk = K / WS, sw = WS, dis = cl(num(S.dissolve, 0)), low = !!(S.lowFx || lowFx() || opts.low), asm = cl(num(S.assemble, 1));
       ITEMS.length = 0; TRANS.length = 0; NP = 0; for (const L of BL) L.n = 0; BL.length = 0; STATS.verts = 0; const BX = [1e9, 1e9, -1e9, -1e9];
-      const HID = opts.hide ? new Set(opts.hide) : null, MIDM = lodM && !low && D && D.ready ? D.M : null; let yawC = 0, HCm = null;
+      const SPM = opts.spec ? SPMAP : null, HID = opts.hide ? new Set(opts.hide) : null, MIDM = lodM && !low && D && D.ready ? D.M : null; let yawC = 0, HCm = null;
       const put = (nm, ix, R, T, sc, op, ordW) => {
+        if (SPM) { const sn = SPM[nm]; if (!sn) return null; nm = sn; ix = null; op = { d0: 0, glow: op.glow || 0, g2: op.g2 || 0, kind: 0, noInk: 1, alpha: 0.99 * (SPA == null ? 1 : SPA), tp: op.tp, bd: op.bd }; }
         if (HID && HID.has(nm)) return null; let mesh = MIDM && MID.has(nm) ? MIDM[nm] || M[nm] : M[nm]; if (!mesh) return null; if (ix != null) mesh = mesh[ix]; if (!mesh) return null;
         sc = sc || 1; let ga = 0; const al = op.alpha == null ? 1 : op.alpha;
         // (the assembly: each part flies in out of the heart at its turn, turning, small, glowing gold)
@@ -912,7 +926,12 @@ const MICH_GL = (() => {
           if (X - rr < BX[0]) BX[0] = X - rr; if (X + rr > BX[2]) BX[2] = X + rr; if (Y - rr < BX[1]) BX[1] = Y - rr; if (Y + rr > BX[3]) BX[3] = Y + rr; }
         return null; };
       let first = true; const put2 = (nm, ix, R, T, sc, op, ordW) => { if (first) { first = false; const s1 = S._mi; yawC = s1 && s1.hd != null ? s1.hd : 0; if (s1 && s1.hpH) HCm = s1.hpH; } return put(nm, ix, R, T, sc, op, ordW); };
-      const out = solve0(S, x, y, size, opts, put2, lodM); out.lod = lodM; if (S._mi) S._mi.hpH = S._mi.aw && S._mi.aw.heart ? mv(rz(-S._mi.hd), S._mi.aw.heart) : null;
+      let SPA = null, out;
+      if (opts.multi) { yawC = 0; const sOpt = { spec: true, tile: opts.tile, low: true };   // (several spectral beasts in one pass: each posed in its own frame, laid into the first's)
+        for (const E of opts.multi) { const Si = E.S; if (!Si) continue; const Ki = unitOf(E.size, kOf(Si)), f = Ki / K, off = [(E.X - x) / K, (E.Y - y) / (SE * K), 0]; SPA = E.alpha == null ? (Si.alpha == null ? 1 : cl(Si.alpha)) : cl(E.alpha);
+          const putM = (nm, ix, R, T, sc, op, ordW) => { const Rz = rz(Si._mi && Si._mi.hd != null ? Si._mi.hd : 0); return put(nm, ix, mm(Rz, R), add(mul(mv(Rz, T), f), off), (sc || 1) * f, op, ordW); };
+          const o2 = solve0(Si, E.X, E.Y, E.size, sOpt, putM, true); if (!out) out = o2; } if (!out) return null; }
+      else out = solve0(S, x, y, size, opts, put2, lodM); out.lod = lodM; if (S._mi) S._mi.hpH = S._mi.aw && S._mi.aw.heart ? mv(rz(-S._mi.hd), S._mi.aw.heart) : null;
       for (const L of BL) { const bm = batchMesh(L); fillBatch(bm, L); const g = item(); g.R0[0] = sw; g.R0[1] = 0; g.R0[2] = 0; g.R1[0] = 0; g.R1[1] = sw; g.R1[2] = 0; g.R2[0] = 0; g.R2[1] = 0; g.R2[2] = sw; g.T[0] = g.T[1] = g.T[2] = 0;
         g.mesh = bm; g.br = L.br; g.cnt = L.n * L.src.idx.length; g.first = 0; g.glow = L.gl; g.glow2 = L.g2; g.spill = L.sp / L.n; g.kind = L.kind; g.wear = L.wear; g.fx = 0; g.alpha = L.al; g.sd = L.dz / L.n * sw;
         g.outline = L.ink && !(g.spill > 0.001) && L.al > 0.995 && (!lodM || OUTL.has(L.nm)); (g.alpha < 0.995 ? TRANS : ITEMS).push(g); L.n = 0; }
@@ -922,11 +941,11 @@ const MICH_GL = (() => {
       const ALL = ITEMS.concat(TRANS);
       // the occluders (soft shadows and AO between the parts): the chest, the abdomen, the haunch, the head, the serpent's middle
       let no = 0; const st1 = S._mi, oc = (p, r) => { if (no >= 12 || !p) return; const w = mv(rz(yawC), p); OCC[no * 4] = w[0] * sw; OCC[no * 4 + 1] = w[1] * sw; OCC[no * 4 + 2] = w[2] * sw; OCC[no * 4 + 3] = r * sw; no++; };
-      if (!low && st1 && st1.occ) for (const s of st1.occ) oc(s, s[3]);
+      if (!low && !SPM && st1 && st1.occ) for (const s of st1.occ) oc(s, s[3]);
       const fl = cl(num(S.flash, 0)), amb = [AMBC[0] * (1 + 0.9 * fl), AMBC[1] * (1 + 0.75 * fl), AMBC[2] * (1 + 0.45 * fl)];
-      const base = { px: PXW, py: PYW, pd: PDW, v: PDW, lk: LW, ls: SBW, lr: RIMW, up: UPW, low, rim: RIMC, amb, t: nowMs() / 1000 % 1000, keep: 2, outline: opts.ink === false || low ? 0 : 1, outlineCol: OUTC, outlineBias: 0.0025, clip: null, occ: no ? OCC : null, nocc: no };
+      const base = { px: PXW, py: PYW, pd: PDW, v: PDW, lk: LW, ls: SBW, lr: RIMW, up: UPW, low, rim: RIMC, amb, t: nowMs() / 1000 % 1000, keep: 2, outline: opts.ink === false || low || SPM ? 0 : 1, outlineCol: OUTC, outlineBias: 0.0025, clip: null, occ: no ? OCC : null, nocc: no };
       const Sv0 = { X: x, Y: y, kk, base }, t0 = nowMs(); STATS.passes = 0; STATS.calls = 0; STATS.tris = 0;
-      const blm = low || opts.bloom === false || flag('__MI_NOBLOOM') ? 0 : num(opts.bloom, 0);
+      const blm = low || SPM || opts.bloom === false || flag('__MI_NOBLOOM') ? 0 : num(opts.bloom, 0);
       if (!blit(c, ALL, [floor(BX[0]) - 3, floor(BX[1]) - 3, ceil(BX[2]) + 3, ceil(BX[3]) + 3], Sv0, budget(0), Object.assign({}, opts, { alpha: (opts.alpha == null ? 1 : opts.alpha) * (S.alpha == null ? 1 : cl(S.alpha)), bloom: blm }))) return null;
       STATS.ms = STATS.ms * 0.9 + (nowMs() - t0) * 0.1; STATS.n++; if (!GLM.soft && STATS.n > 20) RES.k = STATS.ms > 7 ? max(0.6, RES.k - 0.02) : STATS.ms < 3.5 ? min(1, RES.k + 0.01) : RES.k;
       STATS.items = ALL.length; STATS.batches = ALL.reduce((n, g) => n + (g.cnt ? 1 : 0), 0);
@@ -948,6 +967,14 @@ const MICH_GL = (() => {
   function draw(c, X, Y, size, S, opts) { if (!S || !usable()) return false; opts = opts || {}; const sh = opts.shadow !== false; if (sh && S._mi && S._mi.out) groundShadow(c, S, X, Y, size);
     const r = pass(c, S, X, Y, size, opts); if (r && opts.glow !== false && size >= 40) glows2D(c, r, S, opts.alpha == null ? 1 : opts.alpha); return !!r; }
   const lastOut = S => (S && S._mi && S._mi.out) || null;
+  /* (v612 MM, optional) the ultimate's spectral celestial lions: a low-detail lion silhouette (about 2.5k triangles: body, head, jaw, neck, limbs, paws, the 36
+     mane blades, the horns; no wings, serpent or crown) in a translucent golden electric material (fresnel rim, white-hot core lines, flicker), drawn
+     additively. drawSpectral(c, X, Y, size, S [, form]) one beast; drawSpectrals(c, [{ X, Y, size, S, alpha }]) any number in ONE pass (eight cost
+     about one model's pass). S: the same pose fields (each beast its own S, its springs on S._mi); S.alpha fades it */
+  const SPMAP = { tor1: 'spBody', skull: 'spHead', jaw: 'spJaw', nk: 'spNeck', fup: 'spUp', hup: 'spUp', flo: 'spLo', hlo: 'spLo', hmt: 'spLo', pawF: 'spPaw', pawH: 'spPaw', mb: 'spBlade', hseg: 'spHorn', htip: 'spTip' };
+  function drawSpectrals(c, list, opts) { if (!usable() || !list || !list.length) return false; const L = list.filter(E => E && E.S && E.size > 0); if (!L.length) return false; const E0 = L[0];
+    if (!ensure(true)) return false; return !!pass(c, E0.S, E0.X, E0.Y, E0.size, Object.assign({ spec: true, multi: L, lod: true, comp: 'lighter', tile: E0.S.tile || E0.size / 2.6 }, opts || {})); }
+  function drawSpectral(c, X, Y, size, S, form) { if (!S) return false; if (form != null) S.form = form; return drawSpectrals(c, [{ X, Y, size, S }]); }
   /* anchor(name, size, S, out): a named point's screen offset from X, Y (out.x, out.y px; out.z a depth hint, larger = nearer the camera), from the
      last pose (solved here without the GPU when the model has not been posed yet) */
   const ZA = { x: 0, y: 0, z: 0 };
@@ -986,7 +1013,7 @@ const MICH_GL = (() => {
     if (o.inst && ip) o.inst.miOut = r ? lastOut(S) : null; return r;
   }
   return { API: 1, SCALE, HEIGHT, MT, WS, STATS, RES, LODPX, PAIRS: PAIR.map(p => p.n), NMAJ, ANCH, census, solve, hq, ok: usable, usable, warm, ensure, step, upload, ready: () => !!(D && D.ready) || !!(DL && DL.ready),
-    draw, anchor, bounds, release, free: release, gpuCount, out: lastOut, idle, idlePose: idle, drawAnima, kOf, parts: S => census(S || idle(0, 1)).parts,
+    draw, anchor, bounds, release, free: release, gpuCount, out: lastOut, drawSpectral, drawSpectrals, idle, idlePose: idle, drawAnima, kOf, parts: S => census(S || idle(0, 1)).parts,
     get nv() { return D ? D.nv : 0; }, get nt() { return D ? D.nt : 0; }, get ntL() { return DL ? DL.nt : 0; }, get off() { return NOGL; }, get up() { return !!(D && D.up) && !!(DL && DL.up); }, meshes: lo => { const d = lo ? DL : D; return (d && d.M) || null; } };
 })();
 if (typeof self !== 'undefined') self.MICH_GL = MICH_GL;
