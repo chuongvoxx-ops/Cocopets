@@ -1,6 +1,6 @@
-// v610 AB: a GIF of combos in a real Tower fight (GPU pet renderer on SwiftShader): Chibi with a Broadsword (the hands taking turns,
+// v610 AB: a GIF of combos in a real Tower fight (GPU pet renderer on SwiftShader): Snow (the white Legendary, the lead) with a Broadsword (the hands taking turns,
 // the 4th swing the finisher: both hands up, the charge-up hop, the two-handed thrust), lone shots and continuous fire on both sides,
-// then a switch to Fern (wearing a wraparound outfit, no weapon: every 4th normal of a chain the finisher). The game is stepped at
+// then a switch to Chibi (no weapon: every 4th normal of a chain the finisher). The game is stepped at
 // 1/60 s and every 2nd step captured round the pet. Writes shots/atkanim2-fight.gif (+ shots/atkanim2-fight-NN.png every 10th frame).
 // usage: node tests/_atkanim2-gif.js   (env GL=0: the 2D rig instead)
 const L = require('./_atkanim-lib.js');
@@ -14,7 +14,7 @@ const fs = require('fs'), { execFileSync } = require('child_process');
   await page.evaluate(async () => { const P = window.__pp, st = P.st, A = P.acc, AR = self.ARMOUR; st.arms = [];
     A.accBank([Object.assign(A.rollAccessory(30, { t: 'armour', r: 4 }), { d: 'armour_amora' })]); const fern = st.others.find(p => p.name === 'Fern'); AR.equip(fern, st.arms[0].u);
     await new Promise(r => self.ARMOUR30.ATLAS.onReady(AR.BY_ID.armour_amora.fam, r));
-    const W = window.WEAPONS, chibi = st.others.find(p => p.name === 'Chibi'), w = W.newW(W.BY_ID.BS01, 'test'); W.bank([w]); W.equip(chibi, w.u); });
+    const W = window.WEAPONS, w = W.newW(W.BY_ID.BS01, 'test'); W.bank([w]); W.equip(st, w.u); });
   await page.evaluate(`${L.FIGHT_FN}({ draw: true })`);
   const dir = `${L.ROOT}/shots/atkanim2-gif-tmp`; fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
   const frames = await page.evaluate(async () => { const F = window.__F, { D, G, P, cv } = F, me = D.me, out = [];
@@ -24,7 +24,7 @@ const fs = require('fs'), { execFileSync } = require('child_process');
     const hold = () => { ms.forEach(m => { m.stun = 999; }); if (D.banners) D.banners.length = 0; };   // (and no banners over the pet)
     for (let i = 0; i < 60; i++) { hold(); F.step(1, true); await new Promise(r => setTimeout(r, 30)); }   // (the attack face made on the GPU meanwhile)
     const dpr = P.arc.dpr, W = Math.round(220 * dpr), H = Math.round(190 * dpr), oc = document.createElement('canvas'); oc.width = 330; oc.height = 285; const oc2 = oc.getContext('2d');
-    const grab = () => { const X = (cv.width - W) / 2, Y = cv.height / 2 - H * 0.28; oc2.clearRect(0, 0, 330, 285); oc2.drawImage(cv, X, Y, W, H, 0, 0, 330, 285); out.push(oc.toDataURL('image/png')); };
+    const grab = () => { const X = (cv.width - W) / 2, Y = cv.height / 2 - H * 0.6; oc2.clearRect(0, 0, 330, 285); oc2.drawImage(cv, X, Y, W, H, 0, 0, 330, 285); out.push(oc.toDataURL('image/png')); };
     // (one target in reach at a time, so the aim (the nearest monster) is the one the script means; the others wait far off)
     const target = k => { ms.forEach((m, j) => { if (j === k % ms.length) { m.x = me.x + spots[j][0]; m.y = me.y + spots[j][1]; } else { m.x = me.x + 30 + j; m.y = me.y + 30; } }); return ms[k % ms.length]; };
     // a script: lone shots right, left, right-low; continuous fire right; switch; Chibi lone shots and continuous
