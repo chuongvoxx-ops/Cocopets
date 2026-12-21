@@ -3,7 +3,7 @@
 // usage: HTML=test.html OUT=/dir node tests/_michael-moves-shots.js "<name>:<kind>:<k>:<t0>:<t1>:<fps>;..."  kind enter | claw | roar | charge |
 // storm | ult | idle | close (a lightning close-up: zoomed on a storm strike); t0..t1 seconds into it. LOW=1 lowFx, NOGL=1 the 2D fallback
 // (v614) KEEPGL=1: GL forced the whole time (as on a real GPU: the anchors come from the drawn model in the updates too); MARK=1: crosses on the
-// effect anchors (claws, horn tips, mouth, serpent mouth, heart, crown, wing turbines) for the alignment check; ZOOM=z the view's zoom; FACE=-1 flips the start side
+// effect anchors (claws, horn tips, mouth, serpent mouth, heart, crown, wing turbines) for the alignment check; ZOOM=z the view's zoom; FACE=-1 flips the start side; FOCUS=<anchor> the camera on that body part (close-ups)
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path'), fs = require('fs'), { execSync } = require('child_process');
 (async () => {
@@ -12,7 +12,7 @@ const path = require('path'), fs = require('fs'), { execSync } = require('child_
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true });
   const errors = []; page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' '))); page.on('console', m => { if ((m.type() === 'warning' || m.type() === 'error') && /Michael|GFX|GLM|shader|WebGL|MICH/i.test(m.text())) errors.push('console: ' + m.text().slice(0, 300)); });
   await page.addInitScript((kg) => { window.__NG_GL = kg ? 1 : 0; let sd = 424242; window.__seed = v => { sd = v; }; Math.random = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }; }, !!process.env.KEEPGL);
-  await page.goto('file://' + path.resolve(process.env.HTML || 'test.html')); await page.evaluate(([kg, zm, fc]) => { window.__KG = kg; window.__ZM = zm; window.__FC = fc; }, [!!process.env.KEEPGL, +(process.env.ZOOM || 0), +(process.env.FACE || 1)]); await page.waitForFunction(() => window.__pp, null, { timeout: 120000 });
+  await page.goto('file://' + path.resolve(process.env.HTML || 'test.html')); await page.evaluate(([kg, zm, fc, foc]) => { window.__KG = kg; window.__ZM = zm; window.__FC = fc; window.__FOC = foc; }, [!!process.env.KEEPGL, +(process.env.ZOOM || 0), +(process.env.FACE || 1), process.env.FOCUS || null]); await page.waitForFunction(() => window.__pp, null, { timeout: 120000 });
   await page.evaluate(low => { window.__seed(424242); const P = window.__pp; P.quickStart('Bot'); P.st.unlockAll = true; P.st.dun.god = false; P.st.energy = 100; P.st.dun.best = 99; P.ANIMA_ORDER.forEach(a => P.st.animas.have[a] = 3); P.st.animas.eq = 'leo'; P.st.animas.res = null; if (low) P.st.lowFx = true; P.dun.startDungeon(3, 5); }, !!process.env.LOW);
   await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 900000 }); await page.evaluate(() => window.__pp.beginPlay()); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 900000 });
   const env = await page.evaluate(() => { const P = window.__pp, G = P.arc.game, D = G._dbg, me = D.me, AN = D.AN; cancelAnimationFrame(P.arc.raf); P.arc.open = false; P.arc.paused = false; for (let k = 0; k < 60; k++) G.update(1 / 60);
@@ -39,7 +39,7 @@ const path = require('path'), fs = require('fs'), { execSync } = require('child_
       if (S.kind === 'ult') { a.mi.da = 6; a.mi.cor = true; a.life = 0.05; step(0.1 + S.t0); }
       else if (S.kind === 'idle') step(S.t0);
       else if (S.kind === 'close') { a.mi.da = 4; M.cast(a, 'storm'); step(1.8 + S.t0); }
-      else { if (S.k >= 3) { a.mi.da = 6; a.mi.cor = true; } M.cast(a, S.kind); step(S.t0); } if (FC < 0 && a) { a.x = me.x + 1.2; } }, { S, KG: !!process.env.KEEPGL, MK: !!process.env.MARK, FC: +(process.env.FACE || 1) });
+      else { if (S.k >= 3) { a.mi.da = 6; a.mi.cor = true; } M.cast(a, S.kind); step(S.t0); } if (FC < 0 && a) { a.x = me.x + 1.2; } if (window.__FOC && !AN.__foc) { AN.__foc = 1; const c0 = AN.camFocus, o = { x: 0, y: 0, z: 0 }, F = { x: 0, y: 0, k: 1, zoom: 0 }; AN.camFocus = function () { const b = AN.S.list[0]; if (b && b.mi && M.anW(b, window.__FOC, o)) { F.x = o.x; F.y = o.y - o.z; return F; } return c0.call(this); }; } }, { S, KG: !!process.env.KEEPGL, MK: !!process.env.MARK, FC: +(process.env.FACE || 1) });
     const n = Math.max(1, Math.round((S.t1 - S.t0) * S.fps)), files = [];
     for (let i = 0; i < n; i++) {
       const info = await page.evaluate(({ S, i, nogl }) => { const { G, P, AN, step, D } = window.__MS; if (i) step(1 / S.fps, 1 / 60); window.__NG_GL = nogl ? 0 : 1; if (window.__ZM) { D.g.zoomP = window.__ZM; D.g.zoomT = 0.3; } const t0 = performance.now();

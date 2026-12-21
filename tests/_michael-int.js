@@ -31,7 +31,7 @@ const path = require('path');
     for (const k of [1, 2, 3]) {
       AN.stop(); AN.kit.main.k = k; Object.assign(AN.S, { used: false, gauge: 1, resDone: false, list: [], fx: [], cine: null }); D.g.zoomP = 1; const c0 = Object.assign({}, C), gpu0 = MG.gpuCount(); AN.summon(); await sleep(600);   // (warm at 300 ms)
       const R = { k, gpu0, gpuMax: 0, anchorsBad: 0, anchorsOut: 0, ultPhases: {}, petOff: 0, frames: 0, t: 0 }; let t = 0, drawn = 0; const a0 = AN.S.list[0];
-      while (t < 70 && AN.S.list.length) { G.update(1 / 30); hold(); t += 1 / 30;
+      while (t < 70 && AN.S.list.length) { G.update(1 / 30); hold(); t += 1 / 30; if (Math.round(t * 30) % 6 === 0) await sleep(5);   // (timers and idle callbacks run, as between real frames: the summon's warm)
         const a = AN.S.list[0]; if (a && a.mi && a.mi.ready && a.life > 3 && !a.miUlt) a.life = 3;   // (a short fight: then the ultimate)
         if ((Math.round(t * 30) % 5) === 0) { G.draw(ctx); drawn++; R.gpuMax = Math.max(R.gpuMax, MG.gpuCount());
           const M = AN.mi; if (a && a.miS && a.miS._mi) { const bb = MG.bounds(a.miSz, a.miS); for (const n of NMS) { if (!M.anW(a, n, o) || !isFinite(o.x + o.y + o.z)) { R.anchorsBad++; continue; } const p = M.FX.W2S(o.x, o.y, o.z), px0 = p[0], py0 = p[1], g0 = M.FX.W2S(a.x, a.y, 0.02 + (a.dropZ || 0)), dx = px0 - g0[0], dy = py0 - g0[1]; if (bb && (dx < bb.x0 - 8 || dx > bb.x1 + 8 || dy < bb.y0 - 8 || dy > bb.y1 + 8)) R.anchorsOut++; } }

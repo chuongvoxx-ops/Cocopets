@@ -504,7 +504,7 @@ const MICH_GL = (() => {
   function eachOf(M, f) { for (const k in M) { const v = M[k]; if (Array.isArray(v)) v.forEach(m => { if (m && m.pos) f(m); }); else if (v && v.pos) f(v); } }
   /* ================= data sets, the GPU's state ================= */
   const MID = new Set(['skull', 'jaw', 'shead', 'scap', 'tor0', 'tor1', 'tor2']);
-  const LODPX = 560, OUTL = new Set(['tor0', 'tor1', 'tor2', 'skull', 'jaw', 'scap', 'fup', 'hup', 'flo', 'hlo', 'pawF', 'pawH', 'mb', 'svcU', 'svcT', 'shead', 'fl', 'fb', 'wbone']);   // (the fight's ink outline: the silhouette's big volumes only, as Jörmungandr's)
+  const LODPX = 560, LODHQ = 720, OUTL = new Set(['tor0', 'tor1', 'tor2', 'skull', 'jaw', 'scap', 'fup', 'hup', 'flo', 'hlo', 'pawF', 'pawH', 'mb', 'svcU', 'svcT', 'shead', 'fl', 'fb', 'wbone']);   // (the fight's ink outline: the silhouette's big volumes only, as Jörmungandr's)
   function data(lo) { if (lo) return DL || (DL = { ready: false, up: false, it: null, q: 0.5 }); return D || (D = { ready: false, up: false, it: null, q: 1 }); }
   function step(ms, lo) { const d = data(lo); if (d.ready) return true; if (typeof GLM === 'undefined') return false; d.it = d.it || gen(d.q, d); const until = nowMs() + ms; while (!d.ready && nowMs() < until) d.it.next(); return d.ready; }
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0; const OWN = new Set();
@@ -932,7 +932,7 @@ const MICH_GL = (() => {
   const VIEW = [0, 0, 0];
   function pass(c, S, x, y, size, opts) {
     if (NOGL) return null; opts = opts || {};
-    const tf0 = c.getTransform ? c.getTransform() : null, dpx = size * (tf0 ? hypot(tf0.a, tf0.b) : 1), hqN = hq(), st0 = S._mi || null; let lod = opts.lod != null ? !!opts.lod : !opts.full && !hqN && dpx < LODPX;
+    const tf0 = c.getTransform ? c.getTransform() : null, dpx = size * (tf0 ? hypot(tf0.a, tf0.b) : 1), hqN = hq(), st0 = S._mi || null; let lod = opts.lod != null ? !!opts.lod : !opts.full && dpx < (hqN ? LODHQ : LODPX);   // (v614: the fight LOD in fights at every quality: the full set (450k triangles at L7) only for bodies over LODHQ device px)
     if (opts.lod == null && !opts.full && st0) { if (st0.lodSel != null && st0.lodHq === hqN) lod = st0.lodSel; else { st0.lodSel = lod; st0.lodHq = hqN; } }
     if (!ensure(lod) && !(data(!lod).ready)) return null; const DS = data(lod).ready ? data(lod) : data(!lod), lodM = DS === DL;
     try {
