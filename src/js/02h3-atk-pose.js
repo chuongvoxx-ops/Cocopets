@@ -47,9 +47,9 @@ const ATK_POSE = (() => {
   function rec() { return { last: -99, iv: 0.3, n: 0, seen: 0, ax: 1, ay: 0, tgt: null, chain: 0, k0: 1, w: 0, t: null, side: 1, kick: 0, lean: 0, aimDeg: 0, braceDeg: CFG.brace,
     armL: 0, armR: 0, wPose: 0, face: false, wingFl: 0, wingAs: 0, wingAmp: 0, a0: 73, rm: false, mx: 0, my: 0, lx: 1, ly: 0, armed: true,
     hand: 1, cn: 0, fx0: 1, fL: 0, fR: 0, wu: 0.03, thT: 0.09, drT: 0.12, ov: CFG.over, sh: 0,
-    fin: false, finT0: -99, finTh: 0.28, finHop: false, finN: 0, finH: 0.5, keep: false, hz: 0, sq: 0, fins: 0 }; }
+    fin: false, finT0: -99, finTh: 0.28, finHop: false, finN: 0, finH: 0.5, keep: false, hopOn: false, hopT0: -99, hz: 0, sq: 0, fins: 0, hops: 0 }; }
   function reset(S) { if (!S) return; S.last = -99; S.w = 0; S.t = null; S.tgt = null; S.kick = 0; S.lean = 0; S.wPose = 0; S.face = false; S.wingFl = 0; S.wingAs = 0; S.wingAmp = 0; S.chain = 0; S.seen = S.n;
-    S.cn = 0; S.fin = false; S.finT0 = -99; S.finHop = false; S.keep = false; S.hz = 0; S.sq = 0; S.armL = S.armR = 0; S.fL = S.fR = 0; }
+    S.cn = 0; S.fin = false; S.finT0 = -99; S.finHop = false; S.keep = false; S.hopOn = false; S.hz = 0; S.sq = 0; S.armL = S.armR = 0; S.fL = S.fR = 0; }
   const holdOf = iv => Math.max(CFG.holdMin, CFG.holdK * iv) + CFG.holdAdd;
   const finDur = S => CFG.hopTc + CFG.hopUp + CFG.hopDn + CFG.hopLand;
   // (the pose's hold after the last shot: a finisher's lasts through its hop and thrust)
@@ -83,7 +83,7 @@ const ATK_POSE = (() => {
     // (a finisher's two-handed thrust is not cut short by the shots that follow it inside its window)
     S.keep = S.fin && t < S.finT0 + S.finTh + CFG.finTau && !S.rm;
     if (!S.keep) {
-      S.fin = false; S.finHop = false;
+      S.fin = false;
       S.hand = chained && S.n > 0 ? -S.hand : near;
       const w = S.w; S.fL = S.armL * w; S.fR = S.armR * w;   // (from where the arms are drawn now: the pose blended from the walk's swing, ~0)
     } else S.hand = -S.hand;
@@ -96,11 +96,12 @@ const ATK_POSE = (() => {
   /* the combo's final hit (told after fire, the same clock): o.hop (the charge-up hop is drawn; false: the hands only), o.th (the
      weapon's contact, s after the shot: the two-handed thrust), o.jumpH (the normal jump's height, tiles) */
   function finisher(S, t, o) {
-    o = o || {}; if (S.rm) return;
+    o = o || {}; if (o.rm || S.rm) return;
     S.fin = true; S.finT0 = t; S.keep = true; S.fins++; S.finN = S.n;
     S.finHop = o.hop !== false; S.finH = CFG.hopK * (o.jumpH > 0 ? o.jumpH : 1);
+    if (S.finHop) { S.hopOn = true; S.hopT0 = t; S.hops++; }   // (the hop runs to its landing whatever shots follow)
     const tc = CFG.hopTc, th = o.th > 0 ? o.th : tc + CFG.hopUp;
-    S.finTh = S.finHop ? cl(th, tc + 0.06, tc + CFG.hopUp + 0.04) : cl(th, 0.1, 1.0);
+    S.finTh = S.finHop ? cl(th, tc + 0.12, tc + CFG.hopUp + 0.04) : cl(th, 0.1, 1.0);   // (on the hop: at the weapon's contact, kept near the top)
     S.fL = S.armL * S.w; S.fR = S.armR * S.w; S.w = Math.max(S.w, CFG.snap);
   }
   /* the pose at clock t. fx: +1 drawn as is, -1 mirrored (the pet faces left); (mx, my) the pet's place (a live target is
@@ -143,13 +144,15 @@ const ATK_POSE = (() => {
     const flr = rm ? 0 : CFG.wingFl * S.kick; S.wingFl = fin ? flr : flr * 0.5; S.wingAs = fin ? 0 : -S.hand * flr * 0.5; S.wingAmp = rm ? 0 : CFG.wingAmp * S.w;
     // the charge-up hop (drawn only: hz tiles up, sq the squash)
     let hz = 0, sq = 0;
-    if (fin && S.finHop) { const tc = CFG.hopTc, tu = tc + CFG.hopUp, tl = tu + CFG.hopDn, H = S.finH;
-      if (ft < tc) sq = CFG.sqCrouch * Math.sin(ft / tc * Math.PI / 2);
-      else if (ft < tu) { const u = (ft - tc) / CFG.hopUp; hz = H * (1 - (1 - u) * (1 - u)); sq = CFG.sqTake * (1 - u); }
-      else if (ft < tl) { const u = (ft - tu) / CFG.hopDn; hz = H * (1 - u * u); sq = CFG.sqFall * u; }
-      else if (ft < tl + CFG.hopLand) sq = CFG.sqLand * (1 - (ft - tl) / CFG.hopLand); }
-    else if (S.fin && block) S.finHop = false;   // (another move took the pet: the hop is let go)
-    if (fin || !S.hz) { S.hz = hz; S.sq = sq; } else { const k = dt > 0 ? Math.exp(-dt / CFG.blockTau) : 1; S.hz *= k; S.sq *= k; if (S.hz < 1e-3) S.hz = 0; if (Math.abs(S.sq) < 1e-3) S.sq = 0; }
+    if (S.hopOn && (block || rm)) S.hopOn = false;   // (another move took the pet: the hop is let go)
+    const hopOn = S.hopOn;
+    if (hopOn) { const ht = t - S.hopT0, tc = CFG.hopTc, tu = tc + CFG.hopUp, tl = tu + CFG.hopDn, H = S.finH;
+      if (ht < tc) sq = CFG.sqCrouch * Math.sin(Math.max(0, ht) / tc * Math.PI / 2);
+      else if (ht < tu) { const u = (ht - tc) / CFG.hopUp; hz = H * (1 - (1 - u) * (1 - u)); sq = CFG.sqTake * (1 - u); }
+      else if (ht < tl) { const u = (ht - tu) / CFG.hopDn; hz = H * (1 - u * u); sq = CFG.sqFall * u; }
+      else if (ht < tl + CFG.hopLand) sq = CFG.sqLand * (1 - (ht - tl) / CFG.hopLand);
+      else S.hopOn = false; }
+    if (hopOn) { S.hz = hz; S.sq = sq; } else if (S.hz || S.sq) { const k = dt > 0 ? Math.exp(-dt / CFG.blockTau) : 1; S.hz *= k; S.sq *= k; if (S.hz < 1e-3) S.hz = 0; if (Math.abs(S.sq) < 1e-3) S.sq = 0; }
     S.face = since >= 0 && since < hold + CFG.faceAdd;
     return S;
   }

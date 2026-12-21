@@ -1,6 +1,6 @@
 // v608 AA: the normal attack's pose and face in a real Tower fight (this build only; the before/after play log is _atkanim-hitlog.js).
 // Checks: the pose fires once per committed normal (and not for a Strong / Ult); the aiming paw points at the target on screen with the
-// target on the right, on the left, and behind the pet (the other arm takes over); the face switches to the attack face and back;
+// target on the right, on the left, and behind the pet (v610: the commanding hand stays, as the far hand); the face switches to the attack face and back;
 // hurt wins over it; a Strong's and an Ultimate's cast pose are left alone (the attack arms ease out within 0.15 s); continuous fire
 // holds an aiming pose (no fall back between shots) while a lone shot eases back; fast attackers hold shorter; reduced motion keeps
 // the face with less swing, no lean and no kick; GPU (PetGL) and 2D rig get the same arm angles (the worn wrap's caps on both: the
@@ -28,8 +28,8 @@ const L = require('./_atkanim-lib.js');
     const fire = () => { D.g.normalT = 0; G.key('tap', true); };
     const settle = s => F.step(Math.round(s * 60), true);
     // the screen direction the aiming paw points (shoulder -> paw tip), from the pose this frame
-    const paw = () => { const S = me.atk, PF = P.formOf(D.party[D.cur()].p), RG = P.arc.sprites.rig, fx = me.face < 0 ? -1 : 1, Q = A.paw({ x: 0, y: 0 }, RG, PF, S.aimDeg, S.side), sx = (S.side > 0 ? -RG.armPv[0] : RG.armPv[0]);
-      return { dx: fx * (Q.x - sx), dy: Q.y - RG.armPv[1], side: S.side, screenSide: S.side * fx }; };
+    const paw = () => { const S = me.atk, PF = P.formOf(D.party[D.cur()].p), RG = P.arc.sprites.rig, fx = me.face < 0 ? -1 : 1, Q = A.paw({ x: 0, y: 0 }, RG, PF, S.aimDeg, S.hand), sx = (S.hand > 0 ? -RG.armPv[0] : RG.armPv[0]);   // (v610: the commanding hand)
+      return { dx: fx * (Q.x - sx), dy: Q.y - RG.armPv[1], side: S.hand, screenSide: S.hand * fx }; };
     const dirOK = (dx, dy, Pw) => { const a = Math.hypot(dx, dy), b = Math.hypot(Pw.dx, Pw.dy); return (dx * Pw.dx + dy * Pw.dy) / (a * b); };
     settle(0.6);
     // 1) once per committed normal; target right
@@ -38,7 +38,7 @@ const L = require('./_atkanim-lib.js');
     // 2) target left (the pet turns to it)
     settle(1.2); put(-3, 0.6); fire(); F.step(2, true); L1 = look(); out.left = { w: L1.pose.atkW, face: L1.face, cos: dirOK(-3, 0.6, paw()), side: paw().screenSide, faceDir: me.face };
     // 3) target behind: fired right, then the pet is turned away (as walking would): the other arm takes the aim
-    settle(1.2); put(3, 0.2); fire(); F.step(2, true); me.face = -1; F.step(2, true); L1 = look(); out.behind = { cos: dirOK(3, 0.2, paw()), side: me.atk.side, screenSide: paw().screenSide, armL: L1.pose.atkL, armR: L1.pose.atkR }; me.face = 1;
+    settle(1.2); put(3, 0.2); fire(); F.step(2, true); me.face = -1; F.step(2, true); L1 = look(); const h0 = me.atk.hand; out.behind = { cos: dirOK(3, 0.2, paw()), side: me.atk.side, hand: me.atk.hand, h0, screenSide: paw().screenSide, aim: me.atk.aimDeg, near: A.CFG && me.atk.a0 - Math.atan2(0.2, 3) * 180 / Math.PI, armL: L1.pose.atkL, armR: L1.pose.atkR }; me.face = 1;
     // 4) the face switches and returns; the arms ease back
     settle(1.5); put(3, -0.3); fire(); F.step(1, true); const f1 = look().face; const hold = A.holdOf(me.atk.iv);
     settle(hold + A.CFG.faceAdd + 0.1); const L2 = look(); settle(0.5); const L3 = look();
@@ -84,7 +84,8 @@ const L = require('./_atkanim-lib.js');
   check(R.right.w > 0.85 && R.right.face === 'attack', `the pose is up at once with the attack face: w ${R.right.w.toFixed(3)}, ${R.right.face}`);
   check(R.right.cos > 0.97 && R.right.side > 0, `target on the right: the paw points at it (cos ${R.right.cos.toFixed(3)}), the right-side arm on screen`);
   check(R.left.cos > 0.97 && R.left.side < 0 && R.left.faceDir < 0, `target on the left: the paw points at it (cos ${R.left.cos.toFixed(3)}), the left-side arm on screen`);
-  check(R.behind.cos > 0.97 && R.behind.side < 0 && R.behind.screenSide > 0, `target behind the turned pet: the other arm aims (side ${R.behind.side}, cos ${R.behind.cos.toFixed(3)})`);
+  // (v610: the hands take turns by shot, not by side: turned away, the hand that commanded the shot stays, now the far hand, thrust out and up on its own side)
+  check(R.behind.side < 0 && R.behind.hand > 0 && R.behind.screenSide < 0 && R.behind.aim > R.behind.near + 10, `target behind the turned pet: the commanding hand stays (hand ${R.behind.hand}, target side ${R.behind.side}), now the far hand thrust up and out (${R.behind.aim.toFixed(1)} deg, the near aim ${R.behind.near.toFixed(1)})`);
   check(R.face.during === 'attack' && R.face.after === 'normal' && R.face.wAfter < 0.02, `the face switches and returns (${R.face.during} -> ${R.face.after}), arms back (${R.face.wAfter.toFixed(3)}), hold ${R.face.hold.toFixed(3)} s`);
   check(R.hurt === 'hurt', `hurt wins over the attack face (${R.hurt})`);
   check(R.strong.castOn && R.strong.cast > 0 && R.strong.w < 0.05 && R.strong.nAdd === 0, `a Strong keeps its own pose: cast ${R.strong.cast.toFixed(2)}, attack arms ${R.strong.w.toFixed(3)} after 0.15 s, no pose fired`);

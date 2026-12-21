@@ -854,7 +854,7 @@ GAMES.dungeon = {
       else if (!(W && W.d)) fin = S.cn > 0 && S.cn % ATK_POSE.CFG.chainN === 0;
       if (!fin) return;
       if (me.jump || (me.z || 0) > 0.01 || me.hopDX || me.hopDY || me.hopLean || me.akDX || me.akDY || me.ank || me.push) hop = false;
-      ATK_POSE.finisher(S, g.t, { hop, th, jumpH: JHOP.h });
+      ATK_POSE.finisher(S, g.t, { hop, th, jumpH: JHOP.h, rm: !!reduceMotion });
     }
     function atkMuzzle(s0) {
       const S = me.atk, A = { x: S.ax, y: S.ay }; MZ.x = MZ.y = 0;
