@@ -111,7 +111,7 @@ const MICH_GL = (() => {
   /* (v614) the lion's proportions: the skull and jaw are built long (x -0.6 .. 5.95) and then warped in the head frame: the muzzle shortened
      to ~0.45 of the skull (behind HWX unchanged, in front of it compressed by HWK), broadened and deepened toward the nose, the cheeks and
      the zygomatic arches widened; every head point the solver uses (mouth, throat, eyes, the chin's hinge) goes through the same warp */
-  const HWX = 1.9, HWK = 0.56, CHK0 = [0.1, 1.68, -0.05];
+  const HWX = 1.9, HWK = 0.7, CHK0 = [0.1, 1.68, -0.05];
   function hwarp(p) { const x = p[0], y = p[1], z = p[2], mz = sstep(1.5, 5.4, x), ck = exp(-(x - 1.3) * (x - 1.3) / 2.6);
     return [x > HWX ? HWX + (x - HWX) * HWK : x, y * (1.1 + 0.2 * mz + 0.2 * ck), z + (z > 0 ? (0.2 * mz + 0.22 * sstep(-0.6, 1.4, x)) * z : 0.3 * z * mz) + 0.12 * mz]; }
   /* the horns: the spline in the head frame (+y side), the segments by form */

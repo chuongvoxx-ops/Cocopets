@@ -3394,7 +3394,7 @@ void main() {
     if(id==2444){float kb=floor(uKind/1000.0),kt=max(1.0,uKind-kb*1000.0),s=uKind>999.0?(kb+ao)/kt:ao,e2=abs(edge*2.0-1.0),fq=clamp(0.25+mG2*0.6,0.0,1.6);
       float w1=vn(vec2(s*9.0-mT*2.2*(1.0+fq),edge*2.0)),p1=pow(max(0.0,sin(s*18.85-mT*5.0*(1.0+fq))),10.0),fl=step(0.35,hs(vec2(floor(mT*13.0),floor(s*6.0))));
       vec3 c=GE*(0.55+0.3*w1)+GW*(0.12+p1*(0.5+0.8*fq))+WH*p1*p1*fq*0.7*fl;c*=(0.8+0.4*mG)*(1.0-0.45*smoothstep(0.6,1.0,e2));c+=vec3(1.0,0.95,0.85)*pow(mSb,40.0)*0.4;mC3=c;}
-    if(id==2445){float sl=step(0.15,mF),pu=sl>0.5?smoothstep(0.04,0.012,abs(L.x-2.62))*smoothstep(0.16,0.05,abs(L.z-0.58)):smoothstep(0.15,0.03,length(cross(vec3(L.x-2.415,abs(L.y)-2.06,L.z-1.36),vec3(0.83,0.53,0.17))));   /* (v614) the lion's round pupil on the forward-set eye's axis */
+    if(id==2445){float sl=step(0.15,mF),pu=sl>0.5?smoothstep(0.04,0.012,abs(L.x-2.62))*smoothstep(0.16,0.05,abs(L.z-0.58)):smoothstep(0.15,0.03,length(cross(vec3(L.x-2.544,abs(L.y)-2.05,L.z-1.36),vec3(0.83,0.53,0.17))));   /* (v614) the lion's round pupil on the forward-set eye's axis */
       vec3 ir=mix(GE*1.5,GW*1.7,0.35+0.5*pow(mNV,2.0));ir*=0.9+0.15*vn(vec2(atan(L.z-1.36,abs(L.y)-2.06)*3.0,mT*0.5));mC3=(ir*(1.0+0.35*mG+0.4*mG2)+WH*pu*(1.2+0.6*mG))*(0.95+0.05*sin(mT*5.0))+vec3(1.0)*pow(mSb,60.0)*2.0;}
     if(id==2446){float nuc=step(0.15,mF)*step(mF,0.25),shl=step(0.25,mF);vec3 rf=refract(-uV,n,0.7),p1=L*1.6+rf*0.7;
       float w1=vn(p1.xy*2.2+p1.z*1.6+vec2(0.0,-mT*0.3)),fac=pow(1.0-abs(sin((p1.x+p1.y*0.7+w1*2.0)*4.0-mT*1.2)),6.0),dep=clamp(0.3+0.7*mNV,0.0,1.0),ec,ev=env(mR,0.04,ec);
