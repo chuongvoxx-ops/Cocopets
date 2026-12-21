@@ -60,12 +60,12 @@ const R89_AREAS = (() => {
   D.crater = R => { const a = area(40, 40, 'The Great Crater Rim'), cx = 20, cy = 20, r = 12.6 + R() * 0.8, r0 = 6.9 + R() * 0.7;
     disc(a, cx, cy, r, 1, r0);
     const t0 = R() * TAU, ter = [t0, t0 + 2.1 + R() * 0.4, t0 + 4.1 + R() * 0.4];
-    for (const t of ter) disc(a, cx + Math.cos(t) * (r + 0.4), cy + Math.sin(t) * (r + 0.4), 3.8 + R() * 0.8, 1);   // (three terraces swelling out of the rim)
+    for (const t of ter) disc(a, cx + Math.cos(t) * (r - 0.3), cy + Math.sin(t) * (r - 0.3), 3.1 + R() * 0.6, 1);   // (three terraces swelling out of the rim)
     const ts = t0 + 1.05 + R() * 0.3;   // (the Lookout: a spur of rock out over the pit, a moonspire at its tip)
     const sx = cx + Math.cos(ts) * 3.1, sy = cy + Math.sin(ts) * 3.1; cap(a, cx + Math.cos(ts) * (r0 + 0.5), cy + Math.sin(ts) * (r0 + 0.5), sx, sy, 3.2, 1); disc(a, sx, sy, 2.1, 1);
     prop(a, sx, sy, 'moonspire', true);
     for (let i = 0; i < 7; i++) { const t = ts + (i + 0.5) / 7 * TAU; if (Math.abs(Math.atan2(Math.sin(t - ts), Math.cos(t - ts))) < 0.5) continue; prop(a, cx + Math.cos(t) * (r0 + 1.0), cy + Math.sin(t) * (r0 + 1.0), 'geodecleft'); }
-    for (const t of ter) prop(a, cx + Math.cos(t) * (r + 1.6), cy + Math.sin(t) * (r + 1.6), 'obelisk', true);
+    for (const t of ter) prop(a, cx + Math.cos(t) * (r + 0.9), cy + Math.sin(t) * (r + 0.9), 'obelisk', true);
     rimLine(a, R, ['moonrock', 'moonrock', 'moonspire'], 6, { cx, cy, only: (x, y) => Math.hypot(x + 0.5 - cx, y + 0.5 - cy) > r - 0.5 });
     a.wild = 0.4; a.exit = { x: sx + Math.cos(ts) * 1.8, y: sy + Math.sin(ts) * 1.8 }; return a; };
   D.avenue = R => { const L = 22 + Math.floor(R() * 6), pr = 8 + R() * 0.8, a = area(L + 8 + Math.ceil(pr * 2) + 2, 24, 'The Obelisk Avenue'), cy = 11.5;
@@ -135,7 +135,8 @@ const R89_AREAS = (() => {
     a.wild = 0; a.exit = { x: m + 0.5, y: m + 2.5 }; return a; };
   D.domecourt = R => { const S = 25 + (R() < 0.5 ? 2 : 0), a = area(S, S, 'The Court of the Great Dome'), m = S / 2;
     rect(a, 0, 0, S - 1, S - 1, 1); for (let i = 0; i < 3; i++) for (let j = 0; j < 3 - i; j++) for (const [x, y] of [[i, j], [S - 1 - i, j], [i, S - 1 - j], [S - 1 - i, S - 1 - j]]) put(a, x, y, 0);   // (chamfered corners)
-    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const px = m + sx * 6.5, py = m + sy * 6.5; rect(a, px - 1, py - 1, px + 1, py + 1, 0); }   // (four reflecting pools on the diagonals)
+    { const ct = (S - 1) / 2; for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { for (let d = 4; d <= ct - 4; d++) for (const o of [-1, 0, 1]) put(a, ct + dx * d + (dy ? o : 0), ct + dy * d + (dx ? o : 0), 0);   // (four long reflecting channels running out from the dome, three wide)
+      for (let d = 5; d <= ct - 4; d += 3) for (const o of [-2, 2]) prop(a, ct + dx * d + (dy ? o : 0), ct + dy * d + (dx ? o : 0), 'cypress'); } }
     prop(a, m, m, 'tajdome', true);
     for (const [x, y] of [[3, 3], [S - 4, 3], [3, S - 4], [S - 4, S - 4]]) prop(a, x, y, 'minaret', true);
     for (const [x, y] of [[m, 1.5], [m, S - 2], [1.5, m], [S - 2, m]]) prop(a, x, y, 'chhatri', true);
@@ -231,6 +232,64 @@ const R89_AREAS = (() => {
     for (let i = 0; i < 7; i++) { const t = Math.PI * (0.12 + 0.76 * i / 6), x = ix + Math.cos(t) * (ir + 1.6), y = iy + Math.sin(t) * (ir + 1.6); if (Math.abs(x - cx) < 2.5) continue; prop(a, x, y, 'eyeshrine'); }   // (eye shrines along the inner curve, facing north)
     rimLine(a, R, ['stonebanner', 'hornpillar'], 4.5, { cx: ix, cy: iy, only: (x, y) => Math.hypot(x + 0.5 - cx, y + 0.5 - cy) > r - 1.2 });
     a.wild = 0.05; a.turn = 'never'; a.exit = { x: cx + 0.5, y: cy + r - 6 }; return a; };
+  /* ---- the fourth set piece of each land (three of the four are drawn for a stage) ---- */
+  /* the Mare: a long crescent ridge, moonspires in two rows along its crest, a geode at each horn */
+  D.ridge = R => { const a = area(42, 30, 'The Moonspire Ridge'), cx = 21, cy = 4 + R() * 2, rr = 17 + R() * 2, w = 3.2, span = 2.0 + R() * 0.4, t0 = Math.PI / 2 - span / 2;
+    for (let t = t0; t <= t0 + span; t += 0.02) disc(a, cx + Math.cos(t) * rr, cy + Math.sin(t) * rr, w + 0.9 * Math.sin((t - t0) / span * Math.PI), 1);
+    for (const t of [t0, t0 + span]) disc(a, cx + Math.cos(t) * rr, cy + Math.sin(t) * rr, 4.2, 1);   // (a knoll at each horn)
+    disc(a, cx, cy + rr + 2.5, 4.6, 1);   // (the crest's lookout)
+    for (let t = t0 + 0.22; t < t0 + span - 0.15; t += 0.2) { for (const o of [-1.9, 1.9]) prop(a, cx + Math.cos(t) * (rr + o), cy + Math.sin(t) * (rr + o), Math.abs(t - Math.PI / 2) < 0.12 ? 'obelisk' : 'moonspire'); }
+    for (const t of [t0, t0 + span]) prop(a, cx + Math.cos(t) * rr, cy + Math.sin(t) * rr, 'geodecleft', true);
+    prop(a, cx, cy + rr + 3, 'obelisk', true); scatter(a, R, 4, ['moonrock'], { minE: 1, sep: 4 });
+    a.wild = 0.45; a.turn = true; a.exit = { x: cx + 0.5, y: cy + rr + 1 }; return a; };
+  /* the Shafts: a broad hall pierced by two round shafts, each ringed by moonstone, a floatrock between */
+  D.twinshafts = R => { const L = 32 + Math.floor(R() * 4), Hh = 17, a = area(L + 2, Hh + 6, 'The Twin Shafts'), o = 1, y0 = 3, cyy = y0 + Hh / 2;
+    rect(a, o, y0, o + L - 1, y0 + Hh - 1, 1); for (const x of [o + 4, o + L / 2 - 2, o + L - 8]) disc(a, x + 2, y0 - 0.5, 3.0, 1); for (const x of [o + 8, o + L - 12]) disc(a, x + 2, y0 + Hh + 0.5, 3.0, 1);   // (the hall's buttressed walls)
+    const s1 = o + L * 0.27, s2 = o + L * 0.73, sr = 3.6;
+    for (const sx of [s1, s2]) { disc(a, sx, cyy, sr, 0); for (let i = 0; i < 7; i++) { const t = i / 7 * TAU; prop(a, sx + Math.cos(t) * (sr + 1.3), cyy + Math.sin(t) * (sr + 1.3), i % 3 ? 'moonstone' : 'gravring'); } }
+    prop(a, o + L / 2, cyy, 'floatrock', true); prop(a, o + L / 2, y0 + 2, 'moonspire', true); prop(a, o + L / 2, y0 + Hh - 3, 'moonspire', true);
+    a.wild = 0.2; a.exit = { x: o + L / 2 + 0.5, y: cyy + 3 }; return a; };
+  /* the Moon Castle's gardens: a round garden of six lotus pools round a fountain, cypresses between them */
+  D.lotus = R => { const S = 30, a = area(S, S, 'The Lotus Pools'), c = S / 2, r = 13.2;
+    disc(a, c, c, r, 1); const n = 6, t0 = R() * TAU;
+    for (let i = 0; i < n; i++) { const t = t0 + i / n * TAU; disc(a, c + Math.cos(t) * 7.6, c + Math.sin(t) * 7.6, 2.4, 0); prop(a, c + Math.cos(t + Math.PI / n) * 7.8, c + Math.sin(t + Math.PI / n) * 7.8, 'cypress'); prop(a, c + Math.cos(t) * 11.6, c + Math.sin(t) * 11.6, 'moonlantern'); }
+    prop(a, c, c, 'fountain', true);
+    for (let i = 0; i < 4; i++) { const t = t0 + Math.PI / n + i * TAU / 4; prop(a, c + Math.cos(t) * 3.4, c + Math.sin(t) * 3.4, 'jali'); }
+    a.wild = 0; a.exit = { x: c + 0.5, y: c + 2.5 }; return a; };
+  /* the Moon Castle's halls: a broad forecourt walled by jali screens, a great pishtaq gate in its far wall between two minarets */
+  D.gate = R => { const W = 30, a = area(W + 2, 26, 'The Minaret Gate'), o = 1;
+    rect(a, o, 6, o + W - 1, 24, 1); rect(a, o + W / 2 - 6, 1, o + W / 2 + 5, 6, 1);   // (the forecourt, the gate's own terrace)
+    for (let x = o + 1; x < o + W - 1; x += 3) { if (Math.abs(x - o - W / 2) < 7) continue; prop(a, x, 6, 'jali'); }
+    prop(a, o + W / 2, 2.5, 'pishtaq', true); prop(a, o + W / 2 - 5, 2, 'minaret', true); prop(a, o + W / 2 + 4, 2, 'minaret', true);
+    for (const [x, y] of [[o + 4, 11], [o + W - 5, 11], [o + 4, 19], [o + W - 5, 19]]) prop(a, x, y, 'chhatri', true);
+    prop(a, o + W / 2, 15, 'fountain', true); for (let y = 9; y <= 22; y += 3.5) { prop(a, o + W / 2 - 4, y, 'cypress'); prop(a, o + W / 2 + 3, y, 'cypress'); }
+    for (let x = o + 2; x < o + W - 2; x += 5) prop(a, x, 24, 'moonlantern');
+    a.wild = 0; a.turn = false; a.exit = { x: o + W / 2 + 0.5, y: 4.5 }; return a; };
+  /* the Cloister: a long nave of three aisles (two rows of pillars down it, banners between), its round apse at the end */
+  D.nave = R => { const L = 30 + Math.floor(R() * 5), Hh = 13, a = area(L + 12, Hh + 4, 'The Banner Nave'), o = 1, y0 = 2, cyy = y0 + Hh / 2;
+    rect(a, o, y0, o + L - 1, y0 + Hh - 1, 1); disc(a, o + L - 1, cyy, Hh / 2 + 1.4, 1); rect(a, o - 1, cyy - 3, o, cyy + 2, 1);   // (the nave, its apse, its door)
+    for (let x = o + 3; x <= o + L - 4; x += 3) { prop(a, x, y0 + 3, 'narrowpillar'); prop(a, x, y0 + Hh - 4, 'narrowpillar'); if ((x - o) % 6 === 0) { prop(a, x, y0, 'stonebanner'); prop(a, x, y0 + Hh - 1, 'stonebanner'); } }
+    prop(a, o + L + 2, cyy - 0.5, 'eyepylon', true); prop(a, o + L - 1, cyy - 4, 'beaststatue'); prop(a, o + L - 1, cyy + 3, 'beaststatue'); prop(a, o + 1, y0 + 1, 'calcitecairn'); prop(a, o + 1, y0 + Hh - 2, 'calcitecairn');
+    a.wild = 0; a.exit = { x: o + L - 1.5, y: cyy }; return a; };
+  /* the Courtyard: a cross of four broad arms, a veil arch closing each, a basin at the crossing, eye spires at its inner corners */
+  D.veilcross = R => { const c = 12, arm = 9, S = c + arm * 2 + 2, a = area(S, S, 'The Cross of Veils'), m = S / 2, h = c / 2, aw = 4;
+    rect(a, m - h, m - h, m + h - 1, m + h - 1, 1); rect(a, m - aw, 1, m + aw - 1, S - 2, 1); rect(a, 1, m - aw, S - 2, m + aw - 1, 1);
+    for (const [x, y] of [[m - 0.5, 1], [m - 0.5, S - 2], [1, m - 0.5], [S - 2, m - 0.5]]) prop(a, x, y, 'veilarch', true);
+    prop(a, m - 0.5, m - 0.5, 'purifybasin', true);
+    for (const [x, y] of [[m - h, m - h], [m + h - 1, m - h], [m - h, m + h - 1], [m + h - 1, m + h - 1]]) prop(a, x, y, 'eyespire', true);
+    for (const t of [5, S - 6]) { prop(a, m - aw, t, 'narrowpillar'); prop(a, m + aw - 1, t, 'narrowpillar'); prop(a, t, m - aw, 'narrowpillar'); prop(a, t, m + aw - 1, 'narrowpillar'); }
+    scatter(a, R, 3, ['calcitecairn', 'beaststatue'], { minE: 2, sep: 4 });
+    a.wild = 0; a.exit = { x: m + 0.5, y: m + 3 }; return a; };
+  /* the Sanctuary: a basalt ziggurat seen from above, three square rings stepping in to a summit, each joined to the next on alternate sides */
+  D.ziggurat = R => { const S = 31, a = area(S, S, 'The Basalt Ziggurat'), m = S / 2, sides = [0, 1, 2, 3].sort(() => R() - 0.5);
+    const ring = (h0, h1) => { rect(a, m - h0, m - h0, m + h0 - 1, m + h0 - 1, 1); rect(a, m - h1, m - h1, m + h1 - 1, m + h1 - 1, 0); };
+    ring(15, 11); ring(9, 6); rect(a, m - 4, m - 4, m + 3, m + 3, 1);   // (the outer terrace, the middle one, the summit)
+    const join = (side, r0, r1) => { const d = [[0, -1], [1, 0], [0, 1], [-1, 0]][side]; for (let t = r1 - 0.5; t <= r0 + 0.5; t += 0.5) for (let o = -1.5; o <= 1.5; o += 1) put(a, m + d[0] * t + (d[1] ? o : 0) - (d[0] < 0 ? 1 : 0), m + d[1] * t + (d[0] ? o : 0) - (d[1] < 0 ? 1 : 0), 2); };
+    join(sides[0], 11, 9); join(sides[1], 6, 4);   // (stairs between the steps, never on the same side)
+    prop(a, m - 0.5, m - 0.5, 'eyeshrine', true);
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { prop(a, m + sx * 13 - (sx > 0 ? 1 : 0), m + sy * 13 - (sy > 0 ? 1 : 0), 'hornpillar'); prop(a, m + sx * 7.5 - (sx > 0 ? 1 : 0), m + sy * 7.5 - (sy > 0 ? 1 : 0), 'basaltblock'); }
+    rimLine(a, R, ['hornpillar', 'stonebanner', 'petrifiedplant'], 5, { cx: m, cy: m, only: (x, y) => Math.max(Math.abs(x + 0.5 - m), Math.abs(y + 0.5 - m)) > 14 });
+    a.wild = 0; a.exit = { x: m + 0.5, y: m + 2 }; return a; };
   /* ---- the start landing: a modest slab, two props at its back ---- */
   const START_P = { mare: 'moonrock', shafts: 'moonstone', innertide: 'moonlantern', cloister: 'calcitecairn', courtyard: 'narrowpillar', sanctuary: 'stonebanner' };
   function landing(R, biome) { const a = area(12, 11, ''); disc(a, 6, 5.5, 5.9, 1); rect(a, 1, 2, 10, 8, 1); prop(a, 2, 2, START_P[biome]); prop(a, 9, 2, START_P[biome]); a.wild = 0.15; return a; }
@@ -238,8 +297,8 @@ const R89_AREAS = (() => {
   /* the landmarks no device's end may clear (a device clears the props round its ends) */
   const LMK = { tajdome: 1, minaret: 1, pishtaq: 1, chhatri: 1, fountain: 1, eyelidmonolith: 1, eyepylon: 1, eyeshrine: 1, moonspire: 1, gravring: 1, purifybasin: 1, eyespire: 1 };
   /* which set pieces each stage draws from (innertide's two stages each their own) */
-  const SETS = { mare: [['crater', 'avenue', 'dunes']], shafts: [['spiral', 'orrery', 'gallery']], innertide: [['canal', 'charbagh', 'terraces'], ['domecourt', 'chhatris', 'terraces']],
-    cloister: [['colonnade', 'eyestair', 'bellcourt']], courtyard: [['basins', 'shards', 'arcade']], sanctuary: [['ritual', 'hornforest', 'sealedeye']] };
+  const SETS = { mare: [['crater', 'avenue', 'dunes', 'ridge']], shafts: [['spiral', 'orrery', 'gallery', 'twinshafts']], innertide: [['canal', 'charbagh', 'terraces', 'lotus'], ['domecourt', 'chhatris', 'terraces', 'gate']],
+    cloister: [['colonnade', 'eyestair', 'bellcourt', 'nave']], courtyard: [['basins', 'shards', 'arcade', 'veilcross']], sanctuary: [['ritual', 'hornforest', 'sealedeye', 'ziggurat']] };
   /* the set piece that likes to be last (the far door's own): the plaza, the shaft's heart, the great dome, the Sealed Eye */
   const CLIMAX = { mare: 'avenue', shafts: 'spiral', innertide: ['canal', 'domecourt'], cloister: 'eyestair', courtyard: 'arcade', sanctuary: 'sealedeye' };
 
@@ -306,6 +365,7 @@ const R89_AREAS = (() => {
       const cl = CLIMAX[F.biome], climax = Array.isArray(cl) ? cl[si] : cl;
       // (the order: the climax set piece last, most times; the others shuffled)
       for (let i = set.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [set[i], set[j]] = [set[j], set[i]]; }
+      while (set.length > 3) { const j = set.findIndex(k => k !== climax); set.splice(j, 1); }   // (three of the land's four, the climax always among them)
       if (set.includes(climax) && R() < 0.75) { set.splice(set.indexOf(climax), 1); set.push(climax); }
       let parts = null, par = null, lay = null;
       for (let tr = 0; tr < 6 && !lay; tr++) {
