@@ -30,6 +30,12 @@ const CATH_ISLES = (() => {
   const LAU = { charge: 0.42, r: 0.8, land: 0.28, minLen: 6, maxLen: 23 };
   const GAP_IN = [2, 3], GAP_OUT = [8, 11];   // (between rooms of one island; between islands)
   const ZOOM = { enter: 0.22, exit: 0.25, minLen: 8, maxLen: 26, vTop: 26, dMin: 0.6, dMax: 1.0 };   // v490 WC: the zooming machine (Dark): its leap in, its pop out, its rail's length range, top speed, the shot's time range (s)
+  /* v619 PL: the tuning of the three plays added in v619 (see "v619 PL" in stage() below): BOUNCE (bounce, a launch kind), FLAP (flap, a
+     zoom kind), JUMP (djump, a launch kind). Times in s, heights in tiles above the pad / the route */
+  const PL3 = {
+    bounce: { n: 3, H: [0.9, 1.8, 2.8], Hrm: [0.45, 0.75, 1.05], tb0: 0.28, tbH: 0.11, tc: 0.09, win: 0.6, moon: 1.32, moonT: 1.05, dur0: 0.8, durL: 0.026 },
+    flap: { dur0: 1.25, durL: 0.08, dMin: 2.0, dMax: 3.1, h0: 0.9, vh0: 2.0, g: 8.5, V: 4.0, cd: 0.1, Hmax: 3.0, rad: 0.55, en: 0.34, ex: 0.4, ease: 0.3 },
+    djump: { dur0: 1.0, durL: 0.032, Hd: [2.4, 1.8], win: 0.2, show: 0.5, two: 15 } };
   /* v490 WC: all three of the rift's elemental dungeons are islands now (the user: "apply this same redesign of the storm belfrey to
      all the dungeons in this rift"): Light zip lines + launchers, Dark + the zooming machine, Thunder as v488 */
   const LAND = { cathlight: 'light', cathdark: 'dark', cathstorm: 'storm', garden: 'garden', garden2: 'garden2', garden3: 'garden3', belfoundry: 'foundry', belstorm: 'gale', ashen: 'ember', rimeforge: 'rime', glassheart: 'glass', dunes: 'sand', mesa: 'rust', nightdune: 'bone', sepulchre: 'hour', borrowed: 'stair', orrery: 'lull', glacier: 'floe', observatory: 'obsv', whiteout: 'drift', wreckfield: 'hulk', coolant: 'cool', engineheart: 'core', catalogue: 'tomes', binding: 'silv', archive: 'candy', mare: 'ashm', shafts: 'geod', innertide: 'marb', cloister: 'clst', courtyard: 'calc', sanctuary: 'sanc' };   /* v619 MB: Rift 8's three (the Mare of Ash, the Hollow Shafts, the Moon Castle) and Rift 9's three (the Outer Cloister, the Calcite Courtyard, the Petrified Sanctuary) */   /* v536 IC: Rift 5's three dungeons (the Split Iceberg, the Frozen Stair, the Last Shelter): ice islands on three levels over the abyss */   /* v525 OR: and the Drowsing Orrery (moonlit teal) */   /* v521 SP: Rift 4's two fight dungeons: the Clockless Hall, the Corner Kennels */   /* v509 DS: Rift 3's three (the Buried Road, the Rust Flats, the Moonlit Barrows): low platforms on the sand and high islands and mesas over it */   /* v508 RZ: Rift 0's three dungeons (the Cinder Galleries, the Rimebound Forge, the Glass Heart) as islands rising out of the lava */   // v505 BF: the Drowned Belfry's Bell Foundry Undercroft (bunkers over the flooded deep) and Storm Galleries (platforms in the storm)   // v500 EO: the Egg Orchard (Rift 02's garden) in islands too; v502 EO: and its Glassless Conservatory (garden2, islands in purple water) and Thorn Walks (garden3)
@@ -42,7 +48,7 @@ const CATH_ISLES = (() => {
      raft, the rib catapult and the grave hand as the eruption, the jaw-tooth, hoodoo and spine hops as the stones, the fang and the soul
      chain as the fire chain, the tumbleweed and the bone wyrm as the chute, the crystal cannon as the cannon, the dust devil as the valve */
   const PM = { worm: 'surf', coffin: 'surf', rib: 'geyser', hand: 'geyser', tooth: 'stones', hoodoo: 'stones', spine: 'stones', fang: 'chain', soul: 'chain', tumble: 'slide', wyrm: 'slide', prism: 'cannon', devil: 'steam',
-    pend: 'chain', hglass: 'geyser', cog: 'stones', dial: 'surf', penrose: 'slide', door: 'cannon', fold: 'steam', shard: 'stones', parade: 'surf', crescent: 'surf', pillow: 'stones', orrarm: 'chain', comet: 'cannon', ichute: 'slide', sled: 'surf', icrys: 'stones', drib: 'chain', scope: 'cannon', ribbon: 'surf', icile: 'chain', fvent: 'geyser', dskull: 'steam', mrail: 'slide', hboard: 'surf', hpad: 'stones', grap: 'chain', rgun: 'cannon', lcyc: 'surf', claw: 'chain', svent: 'geyser', msuit: 'steam', ladder: 'slide', pgboat: 'surf', tome: 'stones', chand: 'chain', quill: 'cannon', ribpg: 'surf', censer: 'chain', wing: 'surf', fount: 'geyser', bell: 'steam', cpuff: 'stones' , crbnc: 'stones', obzip: 'chain', ashsled: 'surf', geocan: 'cannon', gbub: 'slide', gring: 'geyser', cstep: 'stones', mlift: 'geyser', mboat: 'surf', lantfly: 'slide', dome: 'stones', fjet: 'geyser', minsw: 'chain', brope: 'chain', stairs: 'stones', banfly: 'slide', plift: 'geyser', bjet: 'geyser', shbnc: 'stones', veil: 'slide', arcr: 'slide', horn: 'cannon', beam: 'surf', cens: 'chain', lid: 'stones', gaze: 'geyser' };   /* v536 IC: Rift 5's nine: the ice chute (a chute: BOOST is a dash), the avalanche sled (a raft on a river of tumbling snow: HOP the boulders), crystal hops (stones), the dragon-rib swing (a chain), the frost telescope (a cannon), the aurora ribbon (a raft on light), the icicle chandelier (a swing), the frost geyser (an eruption) and the dragon skull (a valve: its frozen breath throws the pet) */   /* v525 OR: the Drowsing Orrery's four: the crescent moon boat (a raft on a ribbon of starlight), dream pillows (hops), the orrery arm (a swing) and the shooting star (a cannon) */   /* v521 SP: Rift 4's nine: the Clockless Hall's clock pendulum (a swing), hourglass (an eruption: flip it as the sand runs out), floating cogs (hops) and drifting clock face (a raft); the Corner Kennels' endless stair (a chute), door between angles (a cannon), folding street (a valve), mirror shards (hops) and dream parade (a raft) */
+    pend: 'chain', hglass: 'geyser', cog: 'stones', dial: 'surf', penrose: 'slide', door: 'cannon', fold: 'steam', shard: 'stones', parade: 'surf', crescent: 'surf', pillow: 'stones', orrarm: 'chain', comet: 'cannon', ichute: 'slide', sled: 'surf', icrys: 'stones', drib: 'chain', scope: 'cannon', ribbon: 'surf', icile: 'chain', fvent: 'geyser', dskull: 'steam', mrail: 'slide', hboard: 'surf', hpad: 'stones', grap: 'chain', rgun: 'cannon', lcyc: 'surf', claw: 'chain', svent: 'geyser', msuit: 'steam', ladder: 'slide', pgboat: 'surf', tome: 'stones', chand: 'chain', quill: 'cannon', ribpg: 'surf', censer: 'chain', wing: 'surf', fount: 'geyser', bell: 'steam', cpuff: 'stones' , crbnc: 'bounce', obzip: 'chain', ashsled: 'surf', geocan: 'cannon', gbub: 'flap', gring: 'djump', cstep: 'stones', mlift: 'geyser', mboat: 'surf', lantfly: 'flap', dome: 'bounce', fjet: 'djump', minsw: 'chain', brope: 'chain', stairs: 'stones', banfly: 'flap', plift: 'djump', bjet: 'geyser', shbnc: 'bounce', veil: 'flap', arcr: 'slide', horn: 'cannon', beam: 'surf', cens: 'chain', lid: 'bounce', gaze: 'djump' };   /* v619 PL: Rift 8's and Rift 9's bouncers, fliers and double jumps play the three new plays (BOUNCE, FLAP, JUMP) */   /* v536 IC: Rift 5's nine: the ice chute (a chute: BOOST is a dash), the avalanche sled (a raft on a river of tumbling snow: HOP the boulders), crystal hops (stones), the dragon-rib swing (a chain), the frost telescope (a cannon), the aurora ribbon (a raft on light), the icicle chandelier (a swing), the frost geyser (an eruption) and the dragon skull (a valve: its frozen breath throws the pet) */   /* v525 OR: the Drowsing Orrery's four: the crescent moon boat (a raft on a ribbon of starlight), dream pillows (hops), the orrery arm (a swing) and the shooting star (a cannon) */   /* v521 SP: Rift 4's nine: the Clockless Hall's clock pendulum (a swing), hourglass (an eruption: flip it as the sand runs out), floating cogs (hops) and drifting clock face (a raft); the Corner Kennels' endless stair (a chute), door between angles (a cannon), folding street (a valve), mirror shards (hops) and dream parade (a raft) */
   const SWG = g => g === 'vine' || g === 'rope' || g === 'chain' || PM[g] === 'chain';   /* v508 RZ: and the fire chain */
   const BCOL = { whirl: '#7FE0E8', piston: '#FFB066', hook: '#E0A050', cart: '#FFC27A', bolt: '#CFE0FF', spout: '#9FD8FF', rope: '#E8C88A', glide: '#E4ECFF', geyser: '#FF8A3C', surf: '#FFB347', chain: '#FF6A2A', stones: '#FFA060', steam: '#BFE8FF', slide: '#9FE0FF', cannon: '#FF5A6A', worm: '#E8B060', rib: '#F2E2C0', tooth: '#FFE6B0', fang: '#62BFC9', tumble: '#D9A060', prism: '#FF5FC4', devil: '#FFB08A', hoodoo: '#FF8A5A', wyrm: '#7CFF6A', hand: '#B8FF9A', coffin: '#9FE8C0', soul: '#6AFFC8', spine: '#E0F0D0', pend: '#E8CF8E', hglass: '#FFE6A8', cog: '#D8B870', dial: '#F2E2B0', penrose: '#C9B0FF', door: '#FF9FD8', fold: '#9FD0FF', shard: '#E4EAFF', parade: '#FFB0E0', crescent: '#BFF4F2', pillow: '#F2A7C6', orrarm: '#DDEBF5', comet: '#9FE3E0', ichute: '#9FE0FF', sled: '#E8F4FF', icrys: '#BFF0FF', drib: '#D8F0FF', scope: '#B8F5DA', ribbon: '#78D7B2', icile: '#CFE8F4', fvent: '#AEE6FF', dskull: '#9CD8FF', mrail: '#5FF2FF', hboard: '#FF4FD8', hpad: '#7CFF6A', grap: '#FFB43C', rgun: '#FF3B5C', lcyc: '#3BE8FF', claw: '#FFC94A', svent: '#9CFF5A', msuit: '#FF6A3C', ladder: '#E8C878', pgboat: '#FFE9A8', tome: '#D9A6FF', chand: '#FFD27A', quill: '#EEF2FF', ribpg: '#C8D4FF', censer: '#DCE3F0', wing: '#FFD6EC', fount: '#BFF4FF', bell: '#FFE9A8', cpuff: '#FFB8DC', crbnc: '#E2EEFF', obzip: '#A9C8F0', ashsled: '#CFE0FF', geocan: '#B9A6FF', gbub: '#9FD0FF', gring: '#E4ECFF', cstep: '#B9A6FF', mlift: '#7FD8E0', mboat: '#FFF0B8', lantfly: '#FFC27A', dome: '#F4EEF6', fjet: '#7FD8E0', minsw: '#E8C46A', brope: '#D8D1BB', stairs: '#EDE3C8', banfly: '#C9B98E', plift: '#E8A090', bjet: '#9FD8FF', shbnc: '#D8D1BB', veil: '#C9C5EC', arcr: '#A18E65', horn: '#E8C88A', beam: '#FF8A7A', cens: '#E8B060', lid: '#D8D1BB', gaze: '#FFB0A0' };   /* v619 MB */   // v505 BF: (the minimap's colours)
   /* v502 EO: the Thorn Walks' four devices: the wind pocket and the vine, the dandelion drift (a slow glide under a seed puff, a zoom
@@ -440,6 +446,7 @@ const CATH_ISLES = (() => {
   const LABEL = { zip: 'Zip line', launch: 'Launch pad', zoom: 'Zoom ring' };
   const CTX = { zip: ['zip', 'ZIP', 'zip'], launch: ['launch', 'SUPER JUMP', 'superjump'], zoom: ['zoom', 'ZOOM', 'zoom'] };
   let offered = null;
+  const PLB = { bounce: { label: 'BOUNCE', icon: 'hop2' }, flap: { label: 'FLY', icon: 'zoom' }, djump: { label: 'JUMP', icon: 'hop2' } };   // v619 PL: the boarding words of the three new plays
   // (JB's JUMP.offer, every frame the pet stands in an end's boarding ring: the button becomes ZIP / SUPER JUMP / ZOOM; a zip whose
   // trolley is still on its way is offered dimmed (ready false): a press then calls it and boards as it docks)
   function offer(tc) { const J = jb(); if (!J || !J.offer || !tc) { offered = null; return; }
@@ -448,7 +455,7 @@ const CATH_ISLES = (() => {
       whirl: { label: 'DIVE', icon: 'zoom', col: '#7FE0E8' }, piston: { label: 'PISTON', icon: 'hop2', col: '#FFB066' }, hook: { label: 'HOOK', icon: 'zipl', col: '#E0A050' }, cart: { label: 'RIDE', icon: 'zoom', col: '#FFC27A' },
       bolt: { label: 'ARC', icon: 'zipl', col: '#CFE0FF' }, spout: { label: 'SPOUT', icon: 'hop2', col: '#9FD8FF' }, rope: { label: 'SWING', icon: 'zipl', col: '#E8C88A' }, glide: { label: 'GLIDE', icon: 'zoom', col: '#E4ECFF' },
       geyser: { label: 'GEYSER', icon: 'hop2', col: '#FF8A3C' }, surf: { label: 'SURF', icon: 'zoom', col: '#FFB347' }, chain: { label: 'SWING', icon: 'zipl', col: '#FF6A2A' }, stones: { label: 'HOP', icon: 'hop2', col: '#FFA060' },
-      steam: { label: 'VALVE', icon: 'hop2', col: '#BFE8FF' }, slide: { label: 'SLIDE', icon: 'zoom', col: '#9FE0FF' }, cannon: { label: 'CANNON', icon: 'hop2', col: '#FF5A6A' } }[tc.d.g] || {});   // v508 RZ   // v505 BF   // v500 EO; v502 EO: the drift and the hops
+      steam: { label: 'VALVE', icon: 'hop2', col: '#BFE8FF' }, slide: { label: 'SLIDE', icon: 'zoom', col: '#9FE0FF' }, cannon: { label: 'CANNON', icon: 'hop2', col: '#FF5A6A' } }[tc.d.g] || PLB[tc.d.pg] && Object.assign({ col: BCOL[tc.d.g] || '#FFFFFF' }, PLB[tc.d.pg]) || {});   /* v619 PL: (PLB) */   // v508 RZ   // v505 BF   // v500 EO; v502 EO: the drift and the hops
     offered.d = tc.dist; offered.ready = tc.d.kind !== 'zip' || SWG(tc.d.g) || (tc.d.st.mode === 'park' && Math.abs(tc.d.st.u - (tc.side === 'a' ? 0 : 1)) < 1e-3); J.offer(offered); }
   function stage(X, self, H) {
     const { M, me, g } = X, I = M.isles; if (!I) return null;
@@ -538,6 +545,7 @@ const CATH_ISLES = (() => {
     function launch(d, side) { const p = d[side], q = d[side === 'a' ? 'b' : 'a'];
       me.dodge = me.dash = me.leap = me.push = me.spin = me.beam = null; me.vx = me.vy = 0; me.x = p.x; me.y = p.y;
       S.ride = { kind: 'launch', dev: d, from: side, ph: 'fly', t: 0, u: 0, x: p.x, y: p.y, z: 0, hang: 0, sway: 0, spd: d.len / (1.05 + d.len * 0.03), dur: 1.05 + d.len * 0.03, H: RMo() ? Math.min(d.arcH, 3.8) : d.arcH, p, q };
+      if (PLN[d.pg]) { plLaunch(d, side); return; }   // v619 PL: BOUNCE and JUMP
       if (d.g === 'wind') Object.assign(S.ride, { ph: 'rise', H0: 2.4, rd: 0.8 });   // v500 EO: the wind pocket: a spiral up first
       if (d.g === 'spout') { Object.assign(S.ride, { ph: 'rise', H0: 3.2, rd: 0.95, spout: true }); sfx('whoosh'); sfx('note', 98, 0.8, 'sawtooth', 0.04, 196); }   // v505 BF: the waterspout: the column lifts the pet, turning, then throws it
       if (d.g === 'piston') { Object.assign(S.ride, { ph: 'rise', H0: 1.4, rd: 0.22, straight: true, piston: true, dur: S.ride.dur * 1.1 }); sfx('crack'); sfx('thud'); }   // v505 BF: the steam piston: a hard shove straight up in a burst of steam, then the throw
@@ -549,6 +557,7 @@ const CATH_ISLES = (() => {
       if (!api.art) { X.ring(p.x, p.y, 0.3, 1.8, 0.35, '#FFD447', 0.25); if (!LOW()) X.sparks(p.x, p.y, '#FFE08A', 10, 6); }
       if (Math.abs(q.x - p.x) > 0.3) me.face = q.x > p.x ? 1 : -1; }
     function launchTick(R, dt) { const d = R.dev; R.t += dt; if (R.play === 'stones' && R.combo) R.t += dt * 0.1 * Math.min(4, R.combo);   // v508 RZ: (a combo on the stones quickens the hops)
+      if (R.pl) { if (R.ph !== 'land') { plTick(R, dt); return; } me.hopSq = 0.5 * (1 - clamp01(R.t / LAU.land)); d.st.sq = Math.max(0, (d.st.sq || 0) - dt * 4); }   // v619 PL
       if (R.ph === 'brew') { R.bt += dt; const rm = RMo();   /* v508 RZ: the pet in the vent / on the valve / in the barrel: the press goes now */
         if (R.play === 'geyser') { R.pw = 0.5 - 0.5 * Math.cos(R.bt * 5); R.hot = R.pw > 0.78; if (!rm && !LOW() && !api.art && Math.random() < dt * 30 * R.pw) X.sparks(R.p.x, R.p.y - 0.3, '#FF9A3C', 1, 3 + 4 * R.pw); }
         else if (R.play === 'steam') { R.pw = Math.max(0, R.pw - dt * 0.22); R.hot = R.pw > 0.75; }
@@ -577,7 +586,7 @@ const CATH_ISLES = (() => {
        PUMP, BOOST). A press well timed makes the ride better (higher, faster, a blast of fire or frost where it lands, a little health
        for a flawless run); a press mistimed or none at all leaves it a plain ride: nothing here can stop the pet getting across ---- */
     const say = (x, y, t, col, sz) => { try { if (X.text) X.text(x, y, t, col, sz || 15); } catch (e) {} };
-    const COLS = { geyser: '#FFB066', steam: '#CFF0FF', cannon: '#FF8A8A', stones: '#FFC27A', surf: '#FFD08A', slide: '#BFF0FF', chain: '#FF9A5C' };
+    const COLS = { geyser: '#FFB066', steam: '#CFF0FF', cannon: '#FF8A8A', stones: '#FFC27A', surf: '#FFD08A', slide: '#BFF0FF', chain: '#FF9A5C', bounce: '#E2EEFF', flap: '#FFE6A8', djump: '#C9F0FF' };   /* v619 PL: and the three new plays */
     /* v509 DS: the desert's own words for its rides (the button's word, the cheers, the misses), keyed by d.g; RC: a ride's colour */
     const TX = {
       worm: { label: 'HOP', dodge: 'Over!', hit: 'Thump!', flaw: 'WORM RIDER!' },
@@ -597,7 +606,7 @@ const CATH_ISLES = (() => {
       mrail: { boost: 'Boost!', flaw: 'MAGLEV RUNNER!' }, hboard: { label: 'JUMP', dodge: 'Kickflip!', hit: 'Bump!', flaw: 'HOVER ACE!' }, hpad: { W: ['Beep!', 'Clank!', 'Online!', 'Overclock!', 'Full power!'], flaw: 'SYSTEM PERFECT!' }, grap: { pump: 'GRAPPLE SWING!' },
       rgun: { label: 'FIRE', perf: 'BULLSEYE!', go: 'Railgun!' }, lcyc: { label: 'JUMP', dodge: 'Neon hop!', hit: 'Bump!', flaw: 'LIGHT RIDER!' }, claw: { pump: 'CRANE SWING!' }, svent: { label: 'ERUPT', perf: 'PERFECT BLAST!', go: 'Vent!' }, msuit: { label: 'PUNCH', perf: 'TITAN PUNCH!', go: 'Thrown!' },
       ladder: { boost: 'Whee!', flaw: 'SHELF SURFER!' }, pgboat: { label: 'JUMP', dodge: 'Page turn!', hit: 'Bump!', flaw: 'BOOKWORM!' }, tome: { W: ['Thump!', 'Flip!', 'Chapter!', 'Volume!', 'The end!'], flaw: 'WELL READ!' }, chand: { pump: 'CHANDELIER SWING!' },
-      quill: { label: 'FIRE', perf: 'FULL STOP!', go: 'Flourish!' }, ribpg: { label: 'JUMP', dodge: 'Bookmark!', hit: 'Bump!', flaw: 'SILVER SCRIBE!' }, censer: { pump: 'CENSER SWING!' }, wing: { label: 'JUMP', dodge: 'Flutter!', hit: 'Bump!', flaw: 'ANGEL WINGS!' }, fount: { label: 'ERUPT', perf: 'HOLY SPRING!', go: 'Splash!' }, bell: { label: 'RING', perf: 'HEAVEN\'S BELL!', go: 'Dong!' }, cpuff: { W: ['Poof!', 'Fluff!', 'Sweet!', 'Candy cloud!', 'Sugar rush!'], flaw: 'COTTON CANDY!' }, crbnc: { W: ['Boing!', 'Moonhop!', 'Weightless!', 'Orbit!', 'Escape velocity!'], flaw: 'CRATER KING!' }, obzip: { pump: 'OBELISK SWING!' }, ashsled: { label: 'JUMP', dodge: 'Ash jump!', hit: 'Bump!', flaw: 'MOONBEAM RIDER!' }, geocan: { label: 'FIRE', perf: 'GEODE BULLSEYE!', go: 'Geode shot!' }, gbub: { boost: 'Float!', flaw: 'BUBBLE PILOT!' }, gring: { label: 'SLING', perf: 'PERFECT ORBIT!', go: 'Slung!' }, cstep: { W: ['Clink!', 'Glint!', 'Moonstone!', 'Prism!', 'Starlight!'], flaw: 'CRYSTAL PATH!' }, mlift: { label: 'ERUPT', perf: 'MOONBURST!', go: 'Lift!' }, mboat: { label: 'JUMP', dodge: 'Starhop!', hit: 'Bump!', flaw: 'MOON SAILOR!' }, lantfly: { boost: 'Lift!', flaw: 'LANTERN FLYER!' }, dome: { W: ['Boing!', 'Bounce!', 'Higher!', 'Sky dome!', 'Over the minarets!'], flaw: 'DOME DANCER!' }, fjet: { label: 'ERUPT', perf: 'MOON FOUNTAIN!', go: 'Splash!' }, minsw: { pump: 'MINARET SWING!' }, brope: { pump: 'BELL SWING!' }, stairs: { W: ['Step!', 'Climb!', 'Ascend!', 'Pilgrim!', 'The summit!'], flaw: 'STAIR MASTER!' }, banfly: { boost: 'Glide!', flaw: 'BANNER GLIDER!' }, plift: { label: 'ERUPT', perf: 'OPEN EYE!', go: 'Lifted!' }, bjet: { label: 'ERUPT', perf: 'PURE SPRING!', go: 'Splash!' }, shbnc: { W: ['Ping!', 'Crack!', 'Calcite!', 'Crystal!', 'Shatterproof!'], flaw: 'SHARD SKIPPER!' }, veil: { boost: 'Drift!', flaw: 'VEIL DANCER!' }, arcr: { boost: 'Whoosh!', flaw: 'ARCADE RUNNER!' }, horn: { label: 'FIRE', perf: 'HORN BULLSEYE!', go: 'Flung!' }, beam: { label: 'JUMP', dodge: 'Blink!', hit: 'Bump!', flaw: 'GAZE SURFER!' }, cens: { pump: 'CENSER SWING!' }, lid: { W: ['Blink!', 'Bounce!', 'Wide awake!', 'Unblinking!', 'All-seeing!'], flaw: 'EYELID ACE!' }, gaze: { label: 'ERUPT', perf: 'PIERCING GAZE!', go: 'Leap!' } };   /* v525 OR; v536 IC; v619 MB */
+      quill: { label: 'FIRE', perf: 'FULL STOP!', go: 'Flourish!' }, ribpg: { label: 'JUMP', dodge: 'Bookmark!', hit: 'Bump!', flaw: 'SILVER SCRIBE!' }, censer: { pump: 'CENSER SWING!' }, wing: { label: 'JUMP', dodge: 'Flutter!', hit: 'Bump!', flaw: 'ANGEL WINGS!' }, fount: { label: 'ERUPT', perf: 'HOLY SPRING!', go: 'Splash!' }, bell: { label: 'RING', perf: 'HEAVEN\'S BELL!', go: 'Dong!' }, cpuff: { W: ['Poof!', 'Fluff!', 'Sweet!', 'Candy cloud!', 'Sugar rush!'], flaw: 'COTTON CANDY!' }, crbnc: { label: 'BOUNCE', W: ['Boing!', 'Moonhop!', 'Weightless!', 'Orbit!', 'Escape velocity!'], perf: 'MOON JUMP!', go: 'Up!', flaw: 'CRATER KING!' }, obzip: { pump: 'OBELISK SWING!' }, ashsled: { label: 'JUMP', dodge: 'Ash jump!', hit: 'Bump!', flaw: 'MOONBEAM RIDER!' }, geocan: { label: 'FIRE', perf: 'GEODE BULLSEYE!', go: 'Geode shot!' }, gbub: { label: 'FLAP', W: ['Pop!', 'Bubbly!', 'Floaty!', 'Gem bubble!', 'Bubble ace!'], flaw: 'BUBBLE PILOT!' }, gring: { label: 'JUMP', dj: ['Double!', 'TRIPLE ORBIT!'], flaw: 'RING MASTER!' }, cstep: { W: ['Clink!', 'Glint!', 'Moonstone!', 'Prism!', 'Starlight!'], flaw: 'CRYSTAL PATH!' }, mlift: { label: 'ERUPT', perf: 'MOONBURST!', go: 'Lift!' }, mboat: { label: 'JUMP', dodge: 'Starhop!', hit: 'Bump!', flaw: 'MOON SAILOR!' }, lantfly: { label: 'FLAP', W: ['Glow!', 'Lantern!', 'Alight!', 'Starlit!', 'Lamplighter!'], flaw: 'LANTERN FLYER!' }, dome: { label: 'BOUNCE', W: ['Boing!', 'Bounce!', 'Higher!', 'Sky dome!', 'Over the minarets!'], perf: 'OVER THE DOMES!', go: 'Up!', flaw: 'DOME DANCER!' }, fjet: { label: 'JUMP', dj: ['Splash jump!', 'FOUNTAIN TRIPLE!'], flaw: 'MOON FOUNTAIN!' }, minsw: { pump: 'MINARET SWING!' }, brope: { pump: 'BELL SWING!' }, stairs: { W: ['Step!', 'Climb!', 'Ascend!', 'Pilgrim!', 'The summit!'], flaw: 'STAIR MASTER!' }, banfly: { label: 'FLAP', W: ['Flutter!', 'Glide!', 'Soar!', 'Pennant!', 'Standard bearer!'], flaw: 'BANNER GLIDER!' }, plift: { label: 'JUMP', dj: ['Up again!', 'ASCENSION!'], flaw: 'OPEN EYE!' }, bjet: { label: 'ERUPT', perf: 'PURE SPRING!', go: 'Splash!' }, shbnc: { label: 'BOUNCE', W: ['Ping!', 'Crack!', 'Calcite!', 'Crystal!', 'Shatterproof!'], perf: 'SHARD SOAR!', go: 'Up!', flaw: 'SHARD SKIPPER!' }, veil: { label: 'FLAP', W: ['Shimmer!', 'Drift!', 'Gossamer!', 'Ethereal!', 'Veil walker!'], flaw: 'VEIL DANCER!' }, arcr: { boost: 'Whoosh!', flaw: 'ARCADE RUNNER!' }, horn: { label: 'FIRE', perf: 'HORN BULLSEYE!', go: 'Flung!' }, beam: { label: 'JUMP', dodge: 'Blink!', hit: 'Bump!', flaw: 'GAZE SURFER!' }, cens: { pump: 'CENSER SWING!' }, lid: { label: 'BOUNCE', W: ['Blink!', 'Bounce!', 'Wide awake!', 'Unblinking!', 'All-seeing!'], perf: 'EYE IN THE SKY!', go: 'Up!', flaw: 'EYELID ACE!' }, gaze: { label: 'JUMP', dj: ['Blink jump!', 'PIERCING TRIPLE!'], flaw: 'PIERCING GAZE!' } };   /* v525 OR; v536 IC; v619 MB; v619 PL: the bouncers' (label, W the bounces' cheers, perf the moon jump's word, flaw the perfect run's), the fliers' (label, W the stars' cheers, flaw) and the double jumps' (label, dj the double's and the triple's words, flaw) */
     const tx = (R, k) => { const t = R && R.dev && TX[R.dev.g]; return t && t[k]; };
     const RC = R => (R && R.dev && BCOL[R.dev.g] && TX[R.dev.g] ? BCOL[R.dev.g] : COLS[R.play]);
     function erupt(R, perf) { const d = R.dev, p = R.p, rm = RMo(); if (R.ph !== 'brew') return;
@@ -614,6 +623,7 @@ const CATH_ISLES = (() => {
     function stoneLand(R, sg) { const hit = !!R.ok[sg] && !R.miss[sg]; if (hit) { R.combo++; const W = tx(R, 'W') || ['Hop!', 'Nice!', 'Great!', 'Blazing!', 'Unstoppable!']; say(R.x, R.y - R.z - 1.2, W[Math.min(W.length - 1, R.combo - 1)] + (R.combo > 1 ? ' x' + R.combo : ''), RC(R), 13 + Math.min(4, R.combo)); sfx('note', 440 + 110 * R.combo, 0.1, 'triangle', 0.06, 880 + 110 * R.combo); if (!api.art && !LOW()) X.sparks(R.x, R.y - R.z, '#FFB066', 6 + 2 * R.combo, 5); } else R.combo = 0; }
     /* (the press while riding: true when the button is the ride's now) */
     function rideAct(R) { if (!R || !R.play) return false; const d = R.dev, rm = RMo();
+      if (R.pl) return plAct(R);   // v619 PL
       if (R.play === 'geyser' || R.play === 'cannon') { if (R.ph !== 'brew') return false; erupt(R, R.hot); return true; }
       if (R.play === 'steam') { if (R.ph !== 'brew') return false; R.pw = Math.min(1, R.pw + 0.24); R.taps = (R.taps || 0) + 1; sfx('note', 300 + 260 * R.pw, 0.06, 'sawtooth', 0.04, 500 + 300 * R.pw); if (!api.art && !LOW()) X.sparks(R.p.x, R.p.y - 0.4, '#E8F6FF', 3, 4); if (R.pw >= 1) erupt(R, true); return true; }
       if (R.play === 'stones') { if (R.ph !== 'fly') return false; const n = R.hops, u = clamp01(R.t / R.dur), sg = Math.min(n - 1, Math.floor(u * n)), v = u * n - sg; if (R.ok[sg] || R.miss[sg]) return true; if (v >= 0.6) R.ok[sg] = 1; else R.miss[sg] = 1; sfx('note', R.ok[sg] ? 660 : 220, 0.06, 'sine', 0.05, R.ok[sg] ? 880 : 180); return true; }
@@ -634,14 +644,15 @@ const CATH_ISLES = (() => {
       else if (P === 'surf' && R.ph === 'zoom') { label = 'HOP'; ready = R.hopCd <= 0 && R.bub.some(b => !b.st && b.u > R.u && R.du > 0 && (b.u - R.u) / R.du < 0.38); }
       else if (P === 'slide' && R.ph === 'zoom') { label = 'BOOST'; ready = R.rings.some(r => !r.st && Math.abs(r.u - R.u) < 0.075); }
       else if (P === 'chain' && R.ph === 'slide') { label = 'PUMP'; ready = !R.pumped && !R.pmiss && Math.abs((R.k || 0) - 0.5) < 0.15; }
+      else if (R.pl) { const o = plOffer(R); if (o) { label = o[0]; ready = o[1]; } }   // v619 PL
       if (!label) return;
-      if (!rOff || rOff.R !== R) rOff = { R, kind: 'launch', key: 'ride' + R.dev.id + R.from, d: 0, go: () => rideAct(R), icon: P === 'chain' ? 'zipl' : P === 'surf' || P === 'slide' ? 'zoom' : 'hop2', col: RC(R) };
+      if (!rOff || rOff.R !== R) rOff = { R, kind: 'launch', key: 'ride' + R.dev.id + R.from, d: 0, go: () => rideAct(R), icon: P === 'chain' ? 'zipl' : P === 'surf' || P === 'slide' || P === 'flap' ? 'zoom' : 'hop2', col: RC(R) };
       rOff.label = label; rOff.ready = ready; J.offer(rOff); }
     /* (a perfect ride's landing: a ring of fire, or frost, that strikes what stands round; a flawless run of the stones, the raft or the
        chute: a little health too) */
     function reward(R, e1) { const rm = RMo(), frost = I.land === 'rime', DSB = { sand: ['#FFC27A', '#FFF0C8', 'Sand burst!'], rust: ['#FF5FC4', '#FFD0F0', 'Crystal burst!'], bone: ['#7CFF6A', '#E0FFD8', 'Soul burst!'], hour: ['#E8CF8E', '#FFF6DC', 'Golden hour!'], stair: ['#C9B0FF', '#F4ECFF', 'Dream burst!'], lull: ['#9FE3E0', '#E8FFFE', 'Moonlight burst!'], floe: ['#BFF0FF', '#FFFFFF', 'Shatter burst!'], obsv: ['#78D7B2', '#E0FFF2', 'Aurora burst!'], drift: ['#CFE8F4', '#FFFFFF', 'Avalanche burst!'], hulk: ['#9CFFE0', '#FFFFFF', 'Overload burst!'], cool: ['#5FF2FF', '#E8FFFF', 'Neon burst!'], core: ['#FF8A6A', '#FFF0E0', 'Thunder burst!'], tomes: ['#FFE3A0', '#FFF8E0', 'Story burst!'], silv: ['#E4EAFF', '#FFFFFF', 'Silver burst!'], candy: ['#FFC8E4', '#FFF4FA', 'Sugar burst!'], ashm: ['#E2EEFF', '#FFFFFF', 'Moondust burst!'], geod: ['#B9A6FF', '#F0EAFF', 'Gravity burst!'], marb: ['#FFE08A', '#FFF8E0', 'Lantern burst!'], clst: ['#EDE3C8', '#FFFFFF', 'Calcite burst!'], calc: ['#C9C5EC', '#F4F2FF', 'Veil burst!'], sanc: ['#E8A090', '#FFE8E0', 'Ember burst!'] }[I.land], col = DSB ? DSB[0] : frost ? '#CFF0FF' : '#FF8A3C', col2 = DSB ? DSB[1] : frost ? '#FFFFFF' : '#FFE08A';   /* v509 DS */
       try { const ST = X.ST ? X.ST() : null, atk = ST && ST.atk ? ST.atk : 20, n = X.hitArea ? X.hitArea(e1.x, e1.y, 2.6, atk * 2.4, { src: 'isle', noProxy: true }) : 0; if (n) say(e1.x, e1.y - 1.6, DSB ? DSB[2] : frost ? 'Frost burst!' : 'Fire burst!', col, 15); } catch (e) {}
-      if (R.flaw) { try { const ST = X.ST ? X.ST() : null; if (ST && X.heal) X.heal(ST.hp * 0.06); } catch (e) {} say(e1.x, e1.y - 2.1, tx(R, 'flaw') || { stones: 'PERFECT RUN!', surf: 'FLAWLESS SURF!', slide: 'ICE COLD!' }[R.play] || 'PERFECT!', RC(R) || col, 17); }
+      if (R.flaw) { try { const ST = X.ST ? X.ST() : null; if (ST && X.heal) X.heal(ST.hp * 0.06); } catch (e) {} say(e1.x, e1.y - 2.1, tx(R, 'flaw') || { stones: 'PERFECT RUN!', surf: 'FLAWLESS SURF!', slide: 'ICE COLD!', bounce: 'MOON BOUNCE!', flap: 'ALL THE STARS!', djump: 'SKY HIGH!' }[R.play] || 'PERFECT!', RC(R) || col, 17); }
       sfx('crack'); if (!rm) X.shake(5, 0.2); if (!api.art) { X.ring(e1.x, e1.y, 0.4, 2.6, 0.4, col, 0.3); if (!LOW()) { X.sparks(e1.x, e1.y - 0.3, col, 20, 8); X.sparks(e1.x, e1.y - 0.3, col2, 8, 5); } }
       ev(R.dev, 'burst', R.from === 'a' ? 'b' : 'a'); }
     function padTick(d, dt) { const s = d.st; if (d.kind !== 'launch') return; s.land = Math.max(0, (s.land || 0) - dt * 2.5);
@@ -649,7 +660,7 @@ const CATH_ISLES = (() => {
         if (!e.arm) { e.ch = 0; continue; }
         if (!jb() && !S.ride && !me.dead && !g.won && !me.dodge && !g.exitIn && dd < LAU.r) { e.ch += dt; s.mode = 'charge'; s.at = side; s.charge = clamp01(e.ch / LAU.charge); if (e.ch - dt <= 0) { ev(d, 'charge', side); sfx('note', 330, 0.4, 'sawtooth', 0.04, 660); } if (e.ch >= LAU.charge) launch(d, side); }
         else if (e.ch > 0) { e.ch = Math.max(0, e.ch - dt * 2); if (s.at === side && s.mode === 'charge') { s.charge = clamp01(e.ch / LAU.charge); if (e.ch <= 0) s.mode = 'idle'; } } } }
-    function endRide(R, e1) { if (R.perf) reward(R, e1); me.x = e1.x; me.y = e1.y; me.z = 0; me.vx = me.vy = 0; me.sq = Math.max(me.sq || 0, 0.6); S.ride = null; me.ride = null; if (e1.obj && e1.obj.use) e1.obj.used = true; e1.arm = false; S.lastIsle = e1.isle; }   // (v490 WC: e1.arm: the end just arrived at offers nothing until the pet steps off)
+    function endRide(R, e1) { if (R.perf) reward(R, e1); if (R.pl) { me.hopLean = 0; me.hopSq = 0; me.plOwn = 0; R.dev.st.sq = 0; }   /* v619 PL */ me.x = e1.x; me.y = e1.y; me.z = 0; me.vx = me.vy = 0; me.sq = Math.max(me.sq || 0, 0.6); S.ride = null; me.ride = null; if (e1.obj && e1.obj.use) e1.obj.used = true; e1.arm = false; S.lastIsle = e1.isle; }   // (v490 WC: e1.arm: the end just arrived at offers nothing until the pet steps off)
     /* ---- v490 WC: the zooming machine (the Crypt): a leap into the gate ring, a shot along the violet rail, a pop out of the far ring ---- */
     function zoom(d, side, direct) { const p = d[side], q = d[side === 'a' ? 'b' : 'a'];
       me.dodge = me.dash = me.leap = me.push = me.spin = me.beam = null; me.vx = me.vy = 0;
@@ -658,9 +669,11 @@ const CATH_ISLES = (() => {
       if (sf || sl) { const n = d.len >= 14 ? 3 : 2, L = []; for (let j = 0; j < n; j++) L.push({ u: 0.24 + 0.58 * (n === 1 ? 0.5 : j / (n - 1)) + (Math.random() - 0.5) * 0.06, st: 0 }); Object.assign(S.ride, sf ? { play: 'surf', bub: L, hop: 0, hopCd: 0, slow: 0 } : { play: 'slide', rings: L, boost: 0, bcd: 0 }); if (sf) { sfx('note', 110, 0.4, 'sine', 0.04, 82); } else { sfx('whoosh'); sfx('note', 988, 0.2, 'sine', 0.03, 1319); } }   // v508 RZ: the magma bubbles in the raft's way, the frost rings down the chute   // v505 BF: the whirlpool, the ore cart and the storm kite glide too (each its own way)
       if (wh) { sfx('whoosh'); sfx('note', 196, 0.7, 'sine', 0.05, 98); } else if (ct) { sfx('kick'); sfx('note', 147, 0.3, 'square', 0.04, 220); } else if (kt) sfx('whoosh');   // v503 EO: the jelly-cap glides like the drift, the pet standing on it
       if (direct) Object.assign(S.ride, { ph: 'zoom', x: p.x, y: p.y, z: p.z });   // (JB's leap brought it into the ring)
+      if (PLN[d.pg]) plZoom(d, side);   // v619 PL: FLAP
       me.ride = S.ride; d.st.mode = 'zoom'; d.st.at = side; d.st.u = side === 'a' ? 0 : 1; d.st['flash' + side.toUpperCase()] = 1; ev(d, 'enter', side); sfx('jump'); sfx('note', 660, 0.25, 'sawtooth', 0.05, 1320);
       if (Math.abs(q.x - p.x) > 0.3) me.face = q.x > p.x ? 1 : -1; }
     function zoomTick(R, dt) { const d = R.dev, s = d.st, fromA = R.from === 'a'; R.t += dt;
+      if (R.pl && R.ph === 'zoom') { plZoomTick(R, dt); return; }   // v619 PL
       if (R.play && R.ph === 'zoom') {   // v508 RZ: the raft lurches after a splash; the chute's boost speeds it
         if (R.play === 'surf') { R.hop = Math.max(0, R.hop - dt); R.hopCd = Math.max(0, R.hopCd - dt); if (R.slow > 0) { R.slow = Math.max(0, R.slow - dt); R.t -= dt * 0.45; } }
         else { R.bcd = Math.max(0, R.bcd - dt); if (R.boost > 0) { R.boost = Math.max(0, R.boost - dt); R.t += dt * 0.7; } } }
@@ -712,9 +725,153 @@ const CATH_ISLES = (() => {
     function hopLaunch(d, side) { const p = d[side]; me.dodge = me.dash = me.leap = me.push = me.spin = me.beam = null; me.vx = me.vy = 0;
       S.ride = { kind: 'launch', dev: d, from: side, ph: 'hop', t: 0, u: 0, x: me.x, y: me.y, z: 0, x0: me.x, y0: me.y, hang: 0, sway: 0, spd: 0, p, q: d[side === 'a' ? 'b' : 'a'] };
       me.ride = S.ride; d.st.mode = 'charge'; d.st.at = side; d.st.charge = 0; ev(d, 'charge', side); sfx('jump'); }
+    /* ================= v619 PL: THREE MORE PLAYS (the user, 2026-12-21: "I want the transitional devices to be fun and interactive,
+       like a ride where player can jump, fly, hop, or double jump higher, the more interactive the better"). Kept apart from the seven
+       above; like them a miss never fails the crossing, a pet left alone is carried over all the same, and the pet takes no damage
+       and no orders while it rides.
+       BOUNCE (d.pg 'bounce', a launch kind: crbnc, dome, shbnc, lid): the pet lands on a springy pad and bounces on it three times; a
+         press timed as it comes down (the last 40% of a bounce, or the 0.09 s it is on the pad) springs the next bounce higher
+         (0.9, 1.8, 2.8 tiles), a miss sets it back to the lowest; after the third landing the pad flings it in a tall arc to the
+         far pad (higher for each good press in a row). Three in a row: the MOON JUMP (1.32x the arc, two flips, a burst where it lands,
+         a little health)
+       FLAP (d.pg 'flap', a zoom kind: gbub, lantfly, banfly, veil): the pet takes off from its perch and flies the route to the far
+         one; it sinks gently, each press flaps it up (a beat of light wings); three to five stars hang along the way at different
+         heights: flying through one scores it (its cheer, a chime a step higher, a sparkle); all of them is the perfect. The route's
+         end is fixed: it always arrives
+       JUMP (d.pg 'djump', a launch kind: gring, fjet, plift, gaze): thrown up in an arc; as it nears the top a glowing ring shows higher
+         up: pressing near the top (0.2 s either side of it) is a double jump up through it (a flip, a burst, a higher arc); on the
+         longer crossings (15 tiles and more) a second ring shows over the second arc: a triple. A press too early fizzles the ring;
+         no press: it lands as an ordinary throw. Every ring taken is the perfect
+       FOR THE RIDE PAINTERS (20zzk3e draws a plain look of all three in its "v619 PL" block; a ride's own look plugs in through
+       STORM_ISLES_GL.XR, see there). The device: d.col (its colour, BCOL), d.st.sq (BOUNCE: the pad's squash, 0..1+, set while the
+       pet is on it, falling back after), d.st.at (the end ridden from), d.st.mode ('bnc' bouncing | 'fly' | 'land' | 'idle' | for FLAP
+       the zoom's modes), d.st.pfx (ten bursts the painter draws round the device after the ride too: { x, y, z, k: 1 a ring on a pad,
+       2 a star's / a ring's pop, 3 a flap's puff of air, 4 a double jump's kick, big, t0: g.t when it went off }), d.st.ev (the usual
+       events: 'bnc' the pet on the pad, 'hop' each landing on it, 'launch' the fling / the throw, 'land', 'dj' a double jump, 'star' a
+       star taken; FLAP: 'enter' / 'zoom' / 'arrive' as every zoom). The ride (me.ride, R.pl = R.play = the play's name, R.col, R.p /
+       R.q the pads, R.tr a Float32Array of its last 16 points (x, y, z) from R.trI, R.trN of them):
+         BOUNCE  R.ph 'bnc' (on the pad: R.j the bounce 0..2, R.c true while it touches the pad, R.bk 1 high .. 0 landing, R.win the
+                 window open, R.ok / R.miss the three landings' presses, R.combo, R.Hf the fling's height as it stands), then 'fly'
+                 (R.u, R.H, R.spins), 'land'
+         FLAP    R.ph 'enter' / 'zoom' / 'exit'; in 'zoom' R.u 0..1 along the route (U = R.from === 'a' ? u : 1 - u), R.h over the
+                 route, R.vh, R.fp the last flap's beat 1..0, R.stars [{ u, x, y, z, st: 0 waiting | 1 taken | 2 passed, t }],
+                 R.got / R.n
+         JUMP    R.ph 'fly' then 'land'; R.rings [{ x, y, z, st: 0 to come | 1 taken | 2 missed | 3 jumped for, not reached yet,
+                 show 0..1, open (the window), t }], R.k the ring now, R.djT the last double jump's time (g.t) ================= */
+    const PLN = { bounce: 1, flap: 1, djump: 1 };
+    const plCol = d => BCOL[d.g] || COLS[d.pg] || '#FFFFFF';
+    const plHint = { bounce: L => 'Press ' + L + ' as you land: higher!', flap: L => 'Tap ' + L + ' to fly through the stars!', djump: L => 'Press ' + L + ' at the top: through the ring!' };
+    const plTold = {};
+    function plTune(d) { const L = d.len; d.col = plCol(d); d.st.sq = 0; d.st.pfx = []; for (let i = 0; i < 10; i++) d.st.pfx.push({ x: 0, y: 0, z: 0, k: 0, big: 0, t0: -9 });
+      if (d.pg === 'bounce') d.arcH = Math.max(5.8, Math.min(8, 5.0 + L * 0.18));   // (the fling's arc; the moon jump 1.32x)
+      if (d.pg === 'djump') d.arcH = Math.max(4.2, Math.min(6.2, 3.4 + L * 0.13)); }   // (the first jump's top: the doubles climb over it)
+    const plFx = (d, x, y, z, k, big) => { const F = d.st.pfx; if (!F) return; let o = F[0]; for (const f of F) if (f.t0 < o.t0) o = f; o.x = x; o.y = y; o.z = z; o.k = k; o.big = big || 0; o.t0 = g.t; };
+    const plTr = R => { const a = R.tr, i = R.trI; a[i * 3] = R.x; a[i * 3 + 1] = R.y; a[i * 3 + 2] = R.z; R.trI = (i + 1) % 16; R.trN = Math.min(16, R.trN + 1); };
+    const plTell = R => { const P = R.pl; if (plTold[P]) return; plTold[P] = 1; say(R.p.x, R.p.y - 2.6, plHint[P](tx(R, 'label') || { bounce: 'BOUNCE', flap: 'FLAP', djump: 'JUMP' }[P]), R.col, 13); };
+    const plCommon = (R, d) => { R.pl = d.pg; R.play = d.pg; R.col = d.col || plCol(d); R.dirX = R.q.x >= R.p.x ? 1 : -1; R.tr = new Float32Array(48); R.trI = 0; R.trN = 0; me.plOwn = 1; };
+    const plU = k => (1 - PL3.flap.ease) * k + PL3.flap.ease * (k - Math.sin(TAU * k) / TAU), plK = u => { let a = 0, b = 1; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (plU(m) < u) a = m; else b = m; } return (a + b) / 2; };   // (FLAP: the way along the route over the time, and back)
+    const bH = (c) => (RMo() ? PL3.bounce.Hrm : PL3.bounce.H)[Math.min(2, c)], bT = h => PL3.bounce.tb0 + PL3.bounce.tbH * h;
+    /* (from launch(): the pet has just come onto the pad) */
+    function plLaunch(d, side) { const R = S.ride, B = PL3.bounce, rm = RMo(); plCommon(R, d); me.ride = R; d.st.at = side; d.st.charge = 0; R.p.ch = 0; if (Math.abs(R.q.x - R.p.x) > 0.3) me.face = R.dirX;
+      if (d.pg === 'bounce') { Object.assign(R, { ph: 'bnc', j: -1, c: true, ct: 0, bt: 0, bh: bH(0), tb: bT(bH(0)), ok: [0, 0, 0], miss: [0, 0, 0], combo: 0, win: false, bk: 0, Hf: d.arcH });
+        d.st.mode = 'bnc'; ev(d, 'bnc', side); sfx('note', 196, 0.12, 'sine', 0.06, 294); sfx('kick'); plFx(d, R.p.x, R.p.y, 0, 1, 0); plTell(R); return; }
+      // (JUMP: thrown at once, in an arc whose top is d.arcH)
+      const D = PL3.djump, H1 = rm ? Math.min(d.arcH, 2.6) : d.arcH, dur = D.dur0 + d.len * D.durL, G = 8 * H1 / (dur * dur), nr = d.len >= D.two ? 2 : 1;
+      Object.assign(R, { ph: 'fly', G, rings: [], k: 0, djT: -9, nr, spins: 0, fl0: 0, flT: -9 }); for (let i = 0; i < nr; i++) R.rings.push({ x: 0, y: 0, z: 0, u: 0, st: 0, show: 0, open: false, t: -9 });
+      plSeg(R, 0, 0, Math.sqrt(2 * G * H1)); plRing(R);
+      d.st.mode = 'fly'; ev(d, 'launch', side); sfx('jump'); sfx('whoosh'); sfx('note', 262, 0.4, 'triangle', 0.05, 784); if (!rm) X.shake(2, 0.12); plFx(d, R.p.x, R.p.y, 0, 1, 1); plTell(R); }
+    // (JUMP: a new arc from (u0, z0) going up at vz0, landing on the far pad at u = 1, z = 0)
+    function plSeg(R, u0, z0, vz0) { const G = R.G, Ts = (vz0 + Math.sqrt(vz0 * vz0 + 2 * G * z0)) / G; R.sg = { t0: R.t, u0, z0, vz0, vu: (1 - u0) / Math.max(0.05, Ts), tA: vz0 / G }; }
+    // (JUMP: the ring the pet would pass at the top of a double jump made at this arc's top)
+    function plRing(R) { const rg = R.rings[R.k]; if (!rg || rg.st) return; const s = R.sg, G = R.G, uA = s.u0 + s.vu * s.tA, zA = s.z0 + s.vz0 * s.tA - G * s.tA * s.tA / 2; plRingAt(R, rg, uA, zA); }
+    function plRingAt(R, rg, uA, zA) { const G = R.G, Hd = RMo() ? 1.0 : PL3.djump.Hd[Math.min(1, R.k)], v = Math.sqrt(2 * G * Hd), Ts = (v + Math.sqrt(v * v + 2 * G * zA)) / G, vu = (1 - uA) / Math.max(0.05, Ts), ur = Math.min(0.97, uA + vu * v / G);
+      rg.u = ur; rg.x = lerpN(R.p.x, R.q.x, ur); rg.y = lerpN(R.p.y, R.q.y, ur); rg.z = zA + Hd; rg.Hd = Hd; }
+    function plLand(R) { const d = R.dev; R.ph = 'land'; R.t = 0; R.x = R.q.x; R.y = R.q.y; R.z = 0; R.sway = 0; d.st.mode = 'land'; d.st.land = 1; R.q.arm = false; ev(d, 'land', R.from === 'a' ? 'b' : 'a'); me.sq = 1; me.hopLean = 0; me.hopSq = 0.5; sfx('stomp'); sfx('thud'); if (!RMo()) X.shake(R.perf ? 6 : 4, 0.2); plFx(d, R.q.x, R.q.y, 0, 1, R.perf ? 1 : 0); }
+    function plTick(R, dt) { const d = R.dev, rm = RMo(), B = PL3.bounce;
+      if (R.ph === 'bnc') { R.x = R.p.x; R.y = R.p.y;
+        if (R.c) { R.ct += dt; const k = clamp01(R.ct / B.tc); R.z = rm ? 0 : -0.07 * Math.sin(Math.PI * k); me.hopSq = (rm ? 0.25 : 0.55) * Math.sin(Math.PI * k); d.st.sq = Math.sin(Math.PI * k) * (0.55 + 0.25 * R.combo); R.bk = 0;
+          R.win = R.j >= 0 && !R.ok[R.j] && !R.miss[R.j];
+          if (k >= 1) { R.c = false; R.bt = 0;
+            if (R.j >= 0) { const hit = !!R.ok[R.j] && !R.miss[R.j]; R.combo = hit ? R.combo + 1 : 0;
+              if (hit) { const W = tx(R, 'W') || ['Boing!', 'Higher!', 'Higher still!']; say(R.x, R.y - 1.4 - bH(R.combo) * 0.5, W[Math.min(W.length - 1, R.combo - 1)] + (R.combo > 1 ? ' x' + R.combo : ''), R.col, 13 + 2 * R.combo); sfx('note', 392 + 130 * R.combo, 0.14, 'triangle', 0.07, 784 + 196 * R.combo); plFx(d, R.p.x, R.p.y, 0, 1, R.combo >= 2 ? 1 : 0); if (!rm) X.shake(1 + R.combo, 0.1); }
+              else sfx('note', 175, 0.1, 'sine', 0.04, 147); }
+            R.Hf = d.arcH * (R.combo >= B.n ? B.moon : 0.9 + 0.08 * R.combo);
+            if (R.j >= B.n - 1) { plFling(R); return; }
+            R.j++; R.bh = bH(R.combo); R.tb = bT(R.bh); sfx('note', 262 + 60 * R.combo, 0.16, 'sine', 0.05, 392 + 90 * R.combo); }
+          return; }
+        R.bt += dt; const v = clamp01(R.bt / R.tb); R.z = R.bh * 4 * v * (1 - v); R.bk = 1 - v; R.win = v >= B.win && !R.ok[R.j] && !R.miss[R.j]; d.st.sq = Math.max(0, (d.st.sq || 0) - dt * 6);
+        me.hopSq = rm ? 0 : v < 0.22 ? -0.32 * (1 - v / 0.22) : v > 0.8 ? -0.14 * (v - 0.8) / 0.2 : 0; R.sway = rm ? 0 : 0.06 * Math.sin(v * Math.PI) * R.dirX;
+        if (v >= 1) { R.c = true; R.ct = 0; R.z = 0; ev(d, 'hop', R.from); sfx('kick'); sfx('note', 147 + 40 * R.j, 0.1, 'sine', 0.06, 98); }
+        return; }
+      if (R.ph === 'fly' && R.pl === 'bounce') { const u = clamp01(R.t / R.dur); R.u = u; R.x = lerpN(R.p.x, R.q.x, u); R.y = lerpN(R.p.y, R.q.y, u); R.z = R.H * 4 * u * (1 - u); R.sway = 0; plTr(R);
+        me.hopSq = u < 0.18 ? -0.34 * (1 - u / 0.18) : u > 0.85 ? -0.12 : 0; me.hopLean = rm ? 0 : R.spins ? R.dirX * TAU * R.spins * sm((u - 0.12) / 0.7) : R.dirX * 0.25 * Math.sin(u * Math.PI);
+        d.st.sq = Math.max(0, (d.st.sq || 0) - dt * 4);
+        if (R.perf && !api.art && !LOW() && Math.random() < dt * 30) X.sparks(R.x, R.y - R.z, R.col, 1, 3);
+        if (u >= 1) plLand(R);
+        return; }
+      if (R.ph === 'fly') { const s = R.sg, G = R.G, tau = R.t - s.t0, u = Math.min(1, s.u0 + s.vu * tau), z = s.z0 + s.vz0 * tau - G * tau * tau / 2, W = PL3.djump;   // JUMP
+        R.u = u; R.x = lerpN(R.p.x, R.q.x, u); R.y = lerpN(R.p.y, R.q.y, u); R.z = Math.max(0, z); plTr(R);
+        const vz = s.vz0 - G * tau; me.hopSq = vz > 0 ? -0.3 * clamp01(vz / 10) : 0.08 * clamp01(-vz / 10);
+        const fk = clamp01((g.t - R.flT) / 0.55); me.hopLean = rm ? 0 : R.fl0 + R.dirX * TAU * sm(fk) * (R.flT > 0 ? 1 : 0) + R.dirX * 0.18 * clamp01(-vz / 12);
+        for (const rg of R.rings) { if (rg.st === 3 && u >= rg.u - 1e-3) { rg.st = 1; rg.t = g.t; const DJ = tx(R, 'dj') || ['Double!', 'TRIPLE!'], i = R.rings.indexOf(rg); say(rg.x, rg.y - rg.z - 1.0, DJ[Math.min(DJ.length - 1, i)], R.col, 16 + 2 * i); sfx('note', 784 + 262 * i, 0.22, 'sine', 0.07, 1175 + 392 * i); plFx(d, rg.x, rg.y, rg.z, 2, 1); ev(d, 'star', R.from); }
+          if (rg.st === 2) rg.show = Math.max(0, rg.show - dt * 3); }
+        const rg = R.rings[R.k]; if (rg && rg.st === 0) { const dtA = tau - s.tA; rg.open = Math.abs(dtA) <= W.win * (rm ? 1.3 : 1); rg.show = Math.min(1, Math.max(rg.show, clamp01((dtA + W.show) / 0.2))); R.win = rg.open;
+          if (dtA > W.win * (rm ? 1.3 : 1)) { rg.st = 2; rg.t = g.t; rg.open = false; R.win = false; R.k = R.nr; sfx('note', 220, 0.12, 'sine', 0.03, 165); } }
+        else R.win = false;
+        if (z <= 0 && tau > 0.05 || u >= 1) { if (R.rings.every(r => r.st === 1)) { R.perf = true; R.flaw = true; } plLand(R); }
+        return; } }
+    function plFling(R) { const d = R.dev, B = PL3.bounce, rm = RMo(), perf = R.combo >= B.n; R.ph = 'fly'; R.t = 0; R.u = 0; R.c = false; R.win = false;
+      R.H = rm ? Math.min(R.Hf, 4.2) : R.Hf; R.dur = (B.dur0 + d.len * B.durL) * (perf ? B.moonT : 1); R.spins = perf ? 2 : R.combo >= 2 ? 1 : 0;
+      d.st.mode = 'fly'; d.st.sq = 1.2; ev(d, 'launch', R.from); sfx('jump'); sfx('whoosh'); sfx('note', 220, 0.5, 'triangle', 0.06, 880);
+      if (perf) { R.perf = true; R.flaw = true; sfx('note', 523, 0.3, 'square', 0.06, 1047); say(R.p.x, R.p.y - 2.2, tx(R, 'perf') || 'MOON JUMP!', R.col, 19); if (!rm) X.shake(6, 0.25); plFx(d, R.p.x, R.p.y, 0, 1, 1); }
+      else { say(R.p.x, R.p.y - 1.8, tx(R, 'go') || 'Up!', '#FFF0E0', 14); if (!rm) X.shake(3, 0.15); plFx(d, R.p.x, R.p.y, 0, 1, 0); }
+      if (!api.art) { X.ring(R.p.x, R.p.y, 0.3, perf ? 2.6 : 1.8, 0.35, R.col, 0.25); if (!LOW()) X.sparks(R.p.x, R.p.y, R.col, perf ? 24 : 10, perf ? 9 : 6); } }
+    /* (from zoom(): FLAP's flight set up; its 'enter' and 'exit' are the zoom's own) */
+    function plZoom(d, side) { const R = S.ride, F = PL3.flap, rm = RMo(); plCommon(R, d);
+      Object.assign(R, { glide: false, en: F.en, ex: F.ex, dur: Math.max(F.dMin, Math.min(F.dMax, F.dur0 + d.len * F.durL)), h: F.h0, vh: F.vh0, fp: 0, fcd: 0, wp: 0, got: 0, stars: [] });
+      /* (the stars: three to five along the middle of the way, each as high or low as the time since the one before lets a pet reach:
+         up to 1.1 tiles higher by flapping, or down as far as it sinks in that time) */
+      const n = Math.max(3, Math.min(5, Math.round(d.len / 5.5))), fromA = side === 'a'; R.n = n; let h = 1.9 + 0.4 * Math.random(), k0 = 0;
+      for (let i = 0; i < n; i++) { const u = 0.2 + 0.6 * (n === 1 ? 0.5 : i / (n - 1)) + (Math.random() - 0.5) * 0.04, U = fromA ? u : 1 - u, k = plK(u), dT = (k - k0) * R.dur; k0 = k;
+        if (i) { const up = Math.min(1.1, 1.5 * dT), dn = Math.min(0.85, 0.42 * F.g * dT * dT), go = h < 1.4 ? 1 : h > 2.5 ? -1 : i % 2 ? -1 : 1; h = go > 0 ? Math.min(2.8, h + up * (0.55 + 0.45 * Math.random())) : Math.max(1.0, h - dn * (0.55 + 0.45 * Math.random())); }
+        const hh = rm ? 0.6 + 0.6 * h / 2.8 : h; R.stars.push({ u, x: lerpN(d.a.x, d.b.x, U), y: lerpN(d.a.y, d.b.y, U), z: lerpN(d.a.z, d.b.z, U) + hh, st: 0, t: -9 }); }
+      d.st.sq = 0; plTell(R); }
+    function plZoomTick(R, dt) { const d = R.dev, s = d.st, F = PL3.flap, rm = RMo(), fromA = R.from === 'a';
+      const k = clamp01(R.t / R.dur), u = plU(k), U = fromA ? u : 1 - u, base = lerpN(d.a.z, d.b.z, U), env = sm(k / 0.12) * (1 - sm((k - 0.82) / 0.18));
+      R.vh = Math.max(-4.2, R.vh - F.g * dt); R.h += R.vh * dt; if (R.h < 0) { R.h = 0; R.vh = Math.max(0, R.vh); } if (R.h > F.Hmax) { R.h = F.Hmax; R.vh = Math.min(0, R.vh); }
+      R.fp = Math.max(0, R.fp - dt * 3.2); R.fcd = Math.max(0, R.fcd - dt); R.wp += dt * (rm ? 0 : 5 + 14 * R.fp);
+      R.u = u; R.x = lerpN(d.a.x, d.b.x, U); R.y = lerpN(d.a.y, d.b.y, U); R.z = base + R.h * env + (rm ? 0 : 0.05 * Math.sin(R.t * 7) * env); R.spd = d.len / R.dur; s.u = U; s.v = R.spd * (fromA ? 1 : -1); plTr(R);
+      me.hopSq = rm ? 0 : -0.22 * R.fp + (R.h <= 0.01 ? 0.12 : 0); me.hopLean = rm ? 0 : -R.dirX * Math.max(-0.3, Math.min(0.3, R.vh * 0.06)); R.sway = 0;
+      for (const st of R.stars) if (!st.st && u >= st.u) { if (Math.abs(R.z - st.z) < F.rad * (rm ? 1.3 : 1)) { st.st = 1; st.t = g.t; R.got++; const W = tx(R, 'W') || ['Star!', 'Nice!', 'Great!', 'Superb!', 'Stellar!']; say(st.x, st.y - st.z - 0.9, W[Math.min(W.length - 1, R.got - 1)] + ' ' + R.got + '/' + R.n, R.col, 13 + R.got); sfx('note', 523 * Math.pow(1.122, R.got), 0.16, 'sine', 0.07, 1047 * Math.pow(1.122, R.got)); plFx(d, st.x, st.y, st.z, 2, R.got === R.n ? 1 : 0); ev(d, 'star', R.from); if (!api.art && !LOW()) X.sparks(st.x, st.y - st.z, R.col, 10, 5); }
+        else { st.st = 2; st.t = g.t; } }
+      if (k >= 1) { if (R.got >= R.n) { R.perf = true; R.flaw = true; } R.ph = 'exit'; R.t = 0; R.sway = 0; me.hopLean = 0; s.mode = 'exit'; s.v = 0; s['flash' + (fromA ? 'B' : 'A')] = 1; ev(d, 'arrive', fromA ? 'b' : 'a'); sfx('note', 523, 0.2, 'sine', 0.05, 392); } }
+    /* (the press while riding one of the three) */
+    function plAct(R) { const d = R.dev, B = PL3.bounce, rm = RMo();
+      if (R.pl === 'bounce') { if (R.ph !== 'bnc') return false; const j = R.j; if (j < 0) return true;   // (the first touch of the pad: nothing to time yet)
+        if (R.ok[j] || R.miss[j]) return true; const v = R.c ? 1 : clamp01(R.bt / R.tb);
+        if (R.c || v >= B.win) { R.ok[j] = 1; sfx('note', 660, 0.06, 'sine', 0.05, 990); } else { R.miss[j] = 1; sfx('note', 196, 0.06, 'sine', 0.04, 165); }
+        return true; }
+      if (R.pl === 'flap') { if (R.ph !== 'zoom') return R.ph === 'enter'; if (R.fcd > 0) return true; R.fcd = PL3.flap.cd; R.vh = Math.max(R.vh, PL3.flap.V * (rm ? 0.8 : 1)); R.fp = 1; sfx('note', 330 + 40 * Math.min(4, R.got), 0.07, 'triangle', 0.05, 494); sfx('whoosh'); plFx(d, R.x, R.y, R.z, 3, 0); return true; }
+      if (R.pl === 'djump') { if (R.ph !== 'fly') return false; const rg = R.rings[R.k]; if (!rg || rg.st !== 0 || rg.show <= 0.02) return true;
+        if (!rg.open) { rg.st = 2; rg.t = g.t; R.k = R.nr; R.win = false; say(R.x, R.y - R.z - 1.0, 'Too soon!', '#E8E4F0', 12); sfx('note', 175, 0.1, 'sine', 0.04, 131); return true; }
+        const s = R.sg, tau = R.t - s.t0, u = Math.min(1, s.u0 + s.vu * tau), z = Math.max(0.1, s.z0 + s.vz0 * tau - R.G * tau * tau / 2);
+        plRingAt(R, rg, u, z); rg.st = 3; rg.open = false; plSeg(R, u, z, Math.sqrt(2 * R.G * rg.Hd)); R.k++; plRing(R); R.win = false;
+        R.fl0 = me.hopLean || 0; R.flT = g.t; R.djT = g.t; ev(d, 'dj', R.from); plFx(d, R.x, R.y, R.z, 4, R.k > 1 ? 1 : 0); sfx('jump'); sfx('whoosh'); sfx('note', 523 + 196 * R.k, 0.18, 'square', 0.05, 1047 + 262 * R.k); if (!rm) X.shake(2 + R.k, 0.12);
+        if (!api.art) { X.ring(R.x, R.y - R.z, 0.2, 1.4, 0.3, R.col, 0.2); if (!LOW()) X.sparks(R.x, R.y - R.z, R.col, 14, 6); }
+        return true; }
+      return false; }
+    // (the button's word and whether a press is good now)
+    function plOffer(R) { const L = tx(R, 'label') || { bounce: 'BOUNCE', flap: 'FLAP', djump: 'JUMP' }[R.pl];
+      if (R.pl === 'bounce') return R.ph === 'bnc' ? [L, !!R.win] : null;
+      if (R.pl === 'flap') { if (R.ph !== 'zoom' && R.ph !== 'enter') return null; let nx = null; for (const st of R.stars) if (!st.st) { nx = st; break; } if (R.ph !== 'enter' && nx && R.fcd <= 0) {   // (lit when, left alone, it would pass under the next star and a flap now brings it nearer)
+          const F = PL3.flap, k = clamp01(R.t / R.dur), du = ((1 - F.ease) + F.ease * (1 - Math.cos(TAU * k))) / R.dur, tt = Math.max(0, (nx.u - R.u) / Math.max(0.05, du)), fall = F.g * tt * tt / 2, zn = Math.max(R.z - R.h, R.z + R.vh * tt - fall), zf = R.z + Math.max(R.vh, F.V) * tt - fall;
+          return [L, zn < nx.z - 0.4 && (Math.abs(zf - nx.z) < 0.45 || zf < nx.z - 0.4)]; }
+        return [L, false]; }
+      if (R.pl === 'djump') return R.ph === 'fly' ? [L, !!R.win] : null;
+      return null; }
     S.board = boardEnd; S.touching = touching;
     /* ---- the camera: on the pet in the air, a little wider for a launch ---- */
-    const cam = () => { const R = S.ride; if (!R) return null; const z = R.z + (R.kind === 'zip' ? R.hang * 0.5 : 0), rm = RMo(); return { x: R.x, y: R.y - z * 0.6, k: 1, zoom: rm ? 1 : R.kind === 'launch' ? 0.8 : R.kind === 'zoom' ? (R.seed ? 0.84 : 0.86) : 0.92 }; };
+    const cam = () => { const R = S.ride; if (!R) return null; const z = (R.pl === 'bounce' && R.ph === 'bnc' ? R.z * 0.3 : R.z) /* v619 PL: (the camera steady while it bounces on the pad) */ + (R.kind === 'zip' ? R.hang * 0.5 : 0), rm = RMo(); return { x: R.x, y: R.y - z * 0.6, k: 1, zoom: rm ? 1 : R.kind === 'launch' ? 0.8 : R.kind === 'zoom' ? (R.seed ? 0.84 : 0.86) : 0.92 }; };
     /* ---- the hint: the island clear, the way to the nearest one with monsters (or, the floor clear, to the exit's island) ---- */
     const hint = () => { if (S.ride || g.won) return null; const here = S.lastIsle; let l = null;
       if (self.done) { if (here === I.exit) return null; l = S.route(here, i => i === I.exit); }
@@ -766,9 +923,11 @@ const CATH_ISLES = (() => {
       if (S.ride && g.eventT < 1.5) g.eventT = 1.5;   // (no floor event while the pet is in the air: an ambush made round it would stand on the abyss)
       if (S.ride) { const R = S.ride; me.vx = me.vy = 0; me.dodge = me.dash = me.leap = me.push = null; if (R.kind === 'zip') zipTick(R, dt); else if (R.kind === 'zoom') zoomTick(R, dt); else launchTick(R, dt); const R2 = S.ride; if (R2) { me.x = R2.x; me.y = R2.y; me.z = R2.z; me.ride = R2; } }
       else if (me.ride) me.ride = null;
+      if (!S.ride && me.plOwn) { me.plOwn = 0; me.hopLean = 0; me.hopSq = 0; }   // v619 PL: (the lean and the squash are the play's only while it rides)
     }
     function drawGround(c) { const A = api.art; if (A) { if (A.ground) try { A.ground(c, X); } catch (e) {} return; } drawGround2D(c, X, S); }
     function drawOver(c) { const A = api.art; if (A) { if (A.over) try { A.over(c, X); } catch (e) {} return; } drawOver2D(c, X, S); }
+    for (const d of I.devs) if (PLN[d.pg]) plTune(d);   // v619 PL
     return { update, drawGround, drawOver, S };
   }
 
@@ -805,6 +964,7 @@ const CATH_ISLES = (() => {
       return S.board(d, side); },
     /* a stage-6 map made outside a game (a studio page, the overview picture) */
     T: { WALK: T_WALK, BRIDGE: T_BRIDGE, GAP: T_GAP, FLOOR: T_FLOOR },
+    PL3,   /* v619 PL: the three new plays' tuning */
     sample(seed, biome) { const rid = isG(biome) ? 'garden' : isB(biome) ? 'belfry' : isC(biome) ? 'caldera' : isS(biome) ? 'dunes' : isR(biome) ? 'sepulchre' : isA(biome) ? 'aurora' : isY(biome) ? 'yuggoth' : isL(biome) ? 'library' : isM(biome) ? 'moon' : isV(biome) ? 'basilica' : 'threshold', Rf = RIFT_BY_ID[rid], i = Rf.stages.findIndex(s => s.kind === 'fight' && (s.biome || Rf.biome) === (biome || 'cathstorm'));   /* v490 WC: biome 'cathlight' | 'cathdark' | 'cathstorm' */ const F = riftDef(rid, i); F.seed = seed >>> 0; return genFloor(F, mulberry32(F.seed)); },
   };
   if (HAS_W) window.CATH_ISLES = api;
