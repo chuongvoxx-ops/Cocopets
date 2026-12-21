@@ -1,14 +1,14 @@
 // (v618 AK) the Anklets' shooting-star trail has soft edges (the user, v616 on an iPhone: "the edge of the trail when the pet shoots
 // through the giant ring at the end of the anklet combo is sharp and cropped off"). The game's own runtime (DunWeapon + ANKLETS_RT, no
-// dungeon) is driven through the eight-hit chain to hit 8's flight; at moments through the flight and after it (the wake outliving the dash),
-// for flights in four directions (level, diagonal, down, up-left), on the GPU (FGFX) and in 2D, the trail alone is drawn on a black canvas
-// (the hoop, the rings, the blasts held back) and every lit pixel is checked: no cliff, i.e. no pixel of brightness >= 48 whose neighbour
-// 2 px away in any of 16 directions is <= 6 (a soft falloff spans several px; a quad or strip cut through its own glow, a square end cap
-// or a stroked edge makes such a cliff). Also: the head and tail fade (along the axis, the light 0.25 T past the head and behind the tail is
-// faint), and the falloff across the body spans >= 4 px. Every element (with Fewer effects: the comet itself) and, with all effects, the
-// elements whose bits are glows (thunder's forks, fire's flames; hearts, shards, leaves, chips, feathers and bubbles are crisp sprites by
-// design); reduced motion
-// too. usage: HTML=test.html [OUT=/abs/prefix] node tests/_anklets-trail.js
+// dungeon) is driven through the eight-hit chain to hit 8's flight at 60 frames a second; at moments through the flight and after it (the
+// wake outliving the dash), for flights in four directions (level, diagonal, down, up-left), on the GPU (FGFX) and in 2D, the trail alone is
+// drawn on a black canvas (the hoop, the rings, the blasts held back) and every lit pixel is checked: no cliff, i.e. no pixel of brightness
+// >= 48 (64 with all effects: the painter's own embers and flames flicker by the clock) whose neighbour 2 px away in any of 16 directions is <= 6 while the pixel 2 px the other way keeps >= 0.6 of it (the edge of a lit
+// area, not a thin filament: a quad or strip cut through its own glow, a square end cap at the head or the tail, a stroked edge). And across
+// the body's middle the light falls from 0.8 of its peak to 0.05 over >= 4 px on both sides. Every element with Fewer effects (the comet
+// itself: its wake, head, dark core, Nezha's silk) and, with all effects, the elements whose bits are glows (thunder's forks, fire's flames;
+// hearts, shards, leaves, chips, feathers and bubbles are crisp sprites by design); reduced motion too.
+// usage: HTML=test.html [OUT=/abs/prefix] node tests/_anklets-trail.js
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path'), fs = require('fs');
 (async () => {
@@ -43,7 +43,7 @@ const path = require('path'), fs = require('fs');
     const lum = cv => { const d = cv.getContext('2d').getImageData(0, 0, CW, CH).data, L = new Float32Array(CW * CH); for (let i = 0; i < CW * CH; i++) L[i] = Math.max(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]); return L; };
     const at = (L, x, y) => { if (x < 0 || y < 0 || x > CW - 1.001 || y > CH - 1.001) return 0; const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, o = y0 * CW + x0; return (L[o] * (1 - fx) + L[o + 1] * fx) * (1 - fy) + (L[o + CW] * (1 - fx) + L[o + CW + 1] * fx) * fy; };
     const DIRS = []; for (let k = 0; k < 16; k++) DIRS.push([Math.cos(k / 16 * Math.PI * 2) * 2, Math.sin(k / 16 * Math.PI * 2) * 2]);
-    function cliffs(L) { let n = 0, lit = 0, ex = null; const pts = []; for (let y = 2; y < CH - 2; y++) for (let x = 2; x < CW - 2; x++) { const v = L[y * CW + x]; if (v < 48) continue; lit++;
+    function cliffs(L, B0) { let n = 0, lit = 0, ex = null; const pts = []; for (let y = 2; y < CH - 2; y++) for (let x = 2; x < CW - 2; x++) { const v = L[y * CW + x]; if (v < B0) continue; lit++;
       for (const [dx, dy] of DIRS) if (at(L, x + dx, y + dy) <= 6 && at(L, x - dx, y - dy) >= 0.6 * v) { n++; if (!ex) ex = [x, y, Math.round(v)]; if (pts.length < 400) pts.push([x, y]); break; } } return { n, lit, ex, pts }; }
     // the trail's axis on screen: tail and head (the live wake ends 0.75 of the body behind the pet), for the ends' and the width's checks
     function axis(h) { const A = h.D.AK.A, tr = A.fl ? A.fl.trail : A.trail && A.trail.trail; if (!tr || tr.length < 2) return null; const a = tr[0], b = tr[tr.length - 1], yo = 0.8 * 0.5 * TZ * 0.835;   // (bodyLen: size 0.8)
@@ -61,14 +61,14 @@ const path = require('path'), fs = require('fs');
         for (const el of ELS) { const S2 = STAR[el]; if (!S2.e) S2.e = el; if (A.fl) A.fl.star = S2; if (A.trail) A.trail.star = S2;
           for (const low of [true, false]) { if (!low && !SOFTBITS.includes(el)) continue; if (!low && el !== 'thunder' && mn !== 'mid' && mn !== 'after') continue;
             for (const rmo of (el === 'thunder' && low ? [false, true] : [false])) { st.lowFx = low; try { reduceMotion = rmo; } catch (e) {}
-              for (const mode of gpu ? ['gpu', '2d'] : ['2d']) { const cv = render(h, mode), L = lum(cv), C = cliffs(L), tag = `${dn}/${mn}/${el}/${low ? 'fewer' : 'all'}${rmo ? '/rm' : ''}/${mode}`; stats.renders++;
+              for (const mode of gpu ? ['gpu', '2d'] : ['2d']) { const cv = render(h, mode), L = lum(cv), C = cliffs(L, low ? 48 : 64), tag = `${dn}/${mn}/${el}/${low ? 'fewer' : 'all'}${rmo ? '/rm' : ''}/${mode}`; stats.renders++;
                 if (C.n > 0) { fails.push([tag, C.n, C.lit, C.ex]); if (want && fails.length <= 24) { const c = cv.getContext('2d'); c.strokeStyle = '#F00'; c.lineWidth = 1; for (const q of C.pts) c.strokeRect(q[0] - 1.5, q[1] - 1.5, 3, 3); shots['FAIL-' + tag.replace(/\//g, '-')] = cv.toDataURL('image/png'); } }
                 if (low && C.lit > 0) { const sp = across(L, ax); if (sp) spans.push([tag, sp.span, sp.pk]); }
                 if (want && (el === 'thunder' || el === 'light') && low === (el !== 'thunder') && !rmo && (mn === 'mid' || mn === 'after' || mn === 'launch') && (dn === 'level' || dn === 'diagonal')) shots[`${dn}-${mn}-${el}-${mode}`] = cv.toDataURL('image/png'); } } } } }
       st.lowFx = false; try { reduceMotion = false; } catch (e) {}
     }
     ok('frames rendered (4 directions x 5 moments; 8 elements; GPU and 2D)', stats.renders > 100, stats);
-    ok('no cliff anywhere in the trail: nothing >= 48 drops to <= 6 within 2 px (no cut edge, no square end, no stroked edge)', fails.length === 0, { n: fails.length, first: fails.slice(0, 8) });
+    ok('no cliff anywhere in the trail: nothing >= 48 (64 with its bits) drops to <= 6 within 2 px (no cut edge, no square end, no stroked edge)', fails.length === 0, { n: fails.length, first: fails.slice(0, 8) });
     const thin = spans.filter(s => s[1] < 4); ok('across the body the light falls off over >= 4 px on both sides', spans.length > 20 && thin.length === 0, { n: spans.length, thin: thin.slice(0, 6), sample: spans.slice(0, 4) });
     return { R, shots };
   }, !!process.env.OUT);
