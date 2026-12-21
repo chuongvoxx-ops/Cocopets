@@ -525,6 +525,7 @@ const ANKLETS_RT = (() => {
        white-gold flashes, embers, a shock round the ring); a smaller shock as the pet passes through. Q the GPU painter, else 2D */
     function hoopFx(c, Q) {
       const Hh = A.hoop; if (!Hh || g.t >= Hh.tb0) return; const T = H.Tz(), low = !!(st && st.lowFx), soft = rm() ? 0.6 : 1, w = Hh.tw * T, gr = hoopGrow(Hh), u = hoopU(Hh);
+      hoopGeom(Hh);   // (v611: the geometry before reading it: a frame drawn before any rim point had none yet)
       const X0 = H.sx(Hh.cx), Y0 = H.sy(Hh.cy) - Hh.cz * T * CE, rot = Math.atan2(Hh.ma[1], Hh.ma[0]);
       if (u >= FU2 && gr < 1) { const hs = gr * Math.PI / 4 + 0.05;   // (the growing fronts)
         for (let k = 0; k < 4; k++) for (let sd = -1; sd <= 1; sd += 2) { const p = pt(Hh, arrTh(k) + sd * hs, T);
