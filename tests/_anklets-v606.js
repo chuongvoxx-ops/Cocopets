@@ -22,9 +22,9 @@ const path = require('path');
         h.g.t += 1 / 60; const x0 = h.me.x; h.D.update(1 / 60); if (n === 8 && !h.me.ank) maxBack = Math.max(maxBack, -(h.me.akDX || 0)); if (h.me.ank && backAtLaunch == null) backAtLaunch = h.me.akDX || 0; if (n === 8 && !h.me.ank && h.D.AK.A.fl == null && x0 === h.me.x && h.me.akDX) xs.add(+h.me.x.toFixed(3)); }
       ok('close range: the pet is drawn back before the shooting star (drawn only: me.x unchanged while drawn back)', maxBack > 0.05 && xs.size <= 1, { maxBack: +maxBack.toFixed(3), xs: [...xs] });
       ok('the draw-back is gone by the launch and after the chain', Math.abs(h.me.akDX || 0) < 1e-6 && (backAtLaunch == null || Math.abs(backAtLaunch) < 0.4), { end: h.me.akDX, backAtLaunch }); }
-    // far: no draw-back
+    // far: (v609) only the anticipation step back, 0.2 body lengths (the user: "the pet takes one step back and then shoots forward"), less than at close range
     { const h = mk({ mons: [[5.0, 0]] }); let n = 0, next = 0, maxBack = 0; for (let f = 0; f < 600; f++) { if (n < 8 && h.g.t >= next) { h.D.onNormal({ id: ++n, Sa: 100, T: 0.4, A: { t: h.mons[0], a: 0 }, el: 'spark' }); next = h.g.t + 0.4; } h.g.t += 1 / 60; h.D.update(1 / 60); maxBack = Math.max(maxBack, Math.abs(h.me.akDX || 0)); }
-      ok('far away: no draw-back', maxBack === 0, maxBack); }
+      ok('far away: only the small anticipation step back (<= 0.2 body lengths + 1 %)', maxBack > 0.02 && maxBack <= 0.2 * 0.8 * 1.01, maxBack); }
     // 2. the rings in a move: a jump (move 'smash'), the pet up; then its landing
     { const h = mk(); const A = h.D.AK ? h.D.AK.A : null; h.D.update(1 / 60); const A2 = h.D.AK.A; for (let i = 0; i < 30; i++) { h.g.t += 1 / 60; h.D.update(1 / 60); }
       const r0 = Math.hypot(A2.rings[0].x - h.me.x, A2.rings[0].y - h.me.y), z0 = A2.rings.reduce((s, B) => s + B.z, 0) / 4; let ph0 = A2.orbPh;
