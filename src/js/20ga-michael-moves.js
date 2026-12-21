@@ -264,6 +264,9 @@ const MICH_MOVES = (() => {
       const d = drive(a, dt, TGT.x, TGT.y, vmax, { stop: 0.25 });
       // standing: it faces the nearest enemy (or the way the pet looks); the head and the serpent find their own targets
       if (d < 0.5 && ab.sp < 0.6) { const f = ab.lk; if (f && !f.dead) faceTo(a, f.x, f.y, dt, 2.2); }   // (the nearest enemy, as the head's look found it)
+      // an enemy telegraph over it: it braces, the larger mane blades interlocking into their defensive formation (look only: summons take no damage)
+      ab.dfT = (ab.dfT || 0) - dt; if (ab.dfT <= 0) { ab.dfT = 0.25; ab.df = 0; for (const z of X.zones) if (z.own === 'enemy' && z.r && hypot(z.x - a.x, z.y - a.y) < z.r + 0.6) { ab.df = 1; break; } }
+      if (ab.df) { ab.T.mane = 'defend'; ab.T.maneK = 1; ab.T.crouch = 0.3; ab.T.w0 = ab.T.w1 = 0.35; }
       // the pet walked into it: it steps aside (never stays over the pet)
       { const ox = (a.x - me.x) / 1.1, dy = a.y - me.y, oy = dy / 0.8 * (dy > 0 ? 1.6 : 1), dd = hypot(ox, oy); if (dd < CFG.move.keep * 0.85 && dt > 0) { const k = (CFG.move.keep * 0.85 - dd) * min(1, dt * 8), nx = dd > 0.05 ? ox / dd : (P.sd || 1), ny = dd > 0.05 ? oy / dd : -0.5; ab.vx += nx * k * 6; ab.vy += ny * k * 4; } }
     }

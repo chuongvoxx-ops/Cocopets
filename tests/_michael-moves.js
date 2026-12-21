@@ -136,6 +136,11 @@ const path = require('path');
         out.push({ left: !AN.S.list.length, fx: M.FX.count(), storms: M.storms.length, blades: M.blades, ul: M.ul.active(), buffT: +(M.BUFF.t - D.g.t).toFixed(1) }); }
       return { runs: out, rel }; });
     console.log('clean', JSON.stringify(r)); ok(r.runs.every(x => x.left && x.fx === 0 && x.storms === 0 && x.blades === 0 && !x.ul), 'every summon cleans up'); }
+  /* a pair: Michael with its opposite (Thunder Tide resonance) and as the second Anima: both fight, the ultimate plays, both leave */
+  if (want('pair')) { const r = await page.evaluate(() => { const B = window.__MI, { AN, D, step, place } = B; AN.stop(); AN.kit.res = { id: 'aquarius', k: 3 }; AN.kit.resonance = window.__pp.pairResonance('leo', 'aquarius'); Object.assign(AN.S, { used: false, gauge: 1, resDone: false, list: [], fx: [], cine: null }); place(); AN.summon();
+      step(9); const ids = AN.S.list.map(a => a.id + ':' + a.st); for (const a of AN.S.list) a.life = 1; let t = 0, ul = 0; while (AN.S.list.length && t < 40) { step(1 / 30, 1 / 30); t += 1 / 30; if (AN.mi.ul.active()) ul = 1; }
+      const out = { ids, ul, left: !AN.S.list.length, t: +t.toFixed(1), res: AN.kit.resonance && AN.kit.resonance.name, buff: +(AN.mi.BUFF.t - D.g.t).toFixed(1) }; AN.kit.res = null; AN.kit.resonance = null; return out; });
+    console.log('pair', JSON.stringify(r)); ok(r.ul && r.left && r.ids.length === 2, 'a pair: both fight, Heavenly Judgment plays, both leave'); }
   console.log('errors', errors.length, JSON.stringify(errors.slice(0, 8)));
   console.log(fails.length ? 'FAIL ' + JSON.stringify(fails) : 'PASS');
   await browser.close(); process.exit(fails.length ? 1 : 0);
