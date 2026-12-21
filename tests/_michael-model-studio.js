@@ -59,7 +59,7 @@ const path = require('path'), fs = require('fs');
           const SJ = J.idle(7, 1.3), SM = P({ yaw: 0.5 }, 2); for (let i = 0; i < 60; i++) { SJ.t = SM.t = 1 + i / 60; J.solve(0, 0, sz, SJ, { tile }); G.solve(0, 0, sz, SM, { tile }); }
           const xs = MODE === 'fight' ? [W * 0.3, W * 0.7] : [W * 0.28, W * 0.72];
           const tJ = performance.now(); const oj = J.draw(c, xs[0], y0, sz * jf, SJ, { tile, lod: MODE === 'fight', full: MODE !== 'fight', bloom: 0 }); const dJ = performance.now() - tJ, sJ = Object.assign({}, J.STATS);
-          const tM = performance.now(); const om = G.draw(c, xs[1], y0, sz, SM, { tile, lod: MODE === 'fight', full: MODE !== 'fight', bloom: 0, glow: false, shadow: false }) && G.out(SM); const dM = performance.now() - tM, sM = Object.assign({}, G.STATS);
+          const tM = performance.now(); const om = G.draw(c, xs[1], y0, sz, SM, { tile, lod: MODE === 'fight', full: MODE !== 'fight', bloom: 0, glow: MODE === 'fight', shadow: MODE === 'fight' }) && G.out(SM); const dM = performance.now() - tM, sM = Object.assign({}, G.STATS);
           lab(xs[0], y0 + 34, 'JORMUNGANDR L7 · ' + sJ.tris + ' tris · ' + sJ.calls + ' calls'); lab(xs[1], y0 + 34, 'MICHAEL L7 · ' + sM.tris + ' tris · ' + sM.calls + ' calls');
           res.push({ jorm: { ok: !!oj, ms: Math.round(dJ), tris: sJ.tris, calls: sJ.calls, W: sJ.W, H: sJ.H }, mich: { ok: !!om, ms: Math.round(dM), tris: sM.tris, calls: sM.calls, W: sM.W, H: sM.H, pose: sM.msPose } }); }
         if (MODE === 'frames') { const run = FNAME === 'run', S = window.__clipS || (window.__clipS = P({ yaw: run ? 0.15 : 0.5, speed: run ? 4.4 : 0, gait: run ? 3 : 0 })); if (fi === 0) { S.t = 1; delete S._mi; }

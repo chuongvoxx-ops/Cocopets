@@ -3393,9 +3393,9 @@ void main() {
       mC3=c+GE*0.03*mG;}
     if(id==2444){float kb=floor(uKind/1000.0),kt=max(1.0,uKind-kb*1000.0),s=uKind>999.0?(kb+ao)/kt:ao,e2=abs(edge*2.0-1.0),fq=clamp(0.25+mG2*0.6,0.0,1.6);
       float w1=vn(vec2(s*9.0-mT*2.2*(1.0+fq),edge*2.0)),p1=pow(max(0.0,sin(s*18.85-mT*5.0*(1.0+fq))),10.0),fl=step(0.35,hs(vec2(floor(mT*13.0),floor(s*6.0))));
-      vec3 c=GE*(0.16+0.24*w1)+GW*p1*(0.5+0.8*fq)+WH*p1*p1*fq*0.7*fl;c*=(0.8+0.4*mG)*(1.0-0.45*smoothstep(0.6,1.0,e2));c+=vec3(1.0,0.95,0.85)*pow(mSb,40.0)*0.4;mC3=c;}
-    if(id==2445){float sl=step(0.15,mF),pu=sl>0.5?smoothstep(0.035,0.012,abs(L.x-2.62))*smoothstep(0.16,0.05,abs(L.z-0.58)):0.0;
-      mC3=mix(GE*1.3,WH,0.15+0.7*pow(mNV,3.0))*(0.85+0.35*mG+0.4*mG2)*(0.95+0.05*sin(mT*5.0))*(1.0-0.8*pu)+vec3(1.0)*pow(mSb,60.0)*2.0;}
+      vec3 c=GE*(0.55+0.3*w1)+GW*(0.12+p1*(0.5+0.8*fq))+WH*p1*p1*fq*0.7*fl;c*=(0.8+0.4*mG)*(1.0-0.45*smoothstep(0.6,1.0,e2));c+=vec3(1.0,0.95,0.85)*pow(mSb,40.0)*0.4;mC3=c;}
+    if(id==2445){float sl=step(0.15,mF),pu=sl>0.5?smoothstep(0.04,0.012,abs(L.x-2.62))*smoothstep(0.16,0.05,abs(L.z-0.58)):smoothstep(0.16,0.02,length(vec2((L.x-2.86)*0.9,(L.z-1.03)*1.7)));
+      vec3 ir=mix(GE*1.5,GW*1.7,0.35+0.5*pow(mNV,2.0));ir*=0.9+0.15*vn(vec2(atan(L.z-1.03,L.x-2.86)*3.0,mT*0.5));mC3=(ir*(1.0+0.35*mG+0.4*mG2)+WH*pu*(1.2+0.6*mG))*(0.95+0.05*sin(mT*5.0))+vec3(1.0)*pow(mSb,60.0)*2.0;}
     if(id==2446){float nuc=step(0.15,mF)*step(mF,0.25),shl=step(0.25,mF);vec3 rf=refract(-uV,n,0.7),p1=L*1.6+rf*0.7;
       float w1=vn(p1.xy*2.2+p1.z*1.6+vec2(0.0,-mT*0.3)),fac=pow(1.0-abs(sin((p1.x+p1.y*0.7+w1*2.0)*4.0-mT*1.2)),6.0),dep=clamp(0.3+0.7*mNV,0.0,1.0),ec,ev=env(mR,0.04,ec);
       vec3 c=mix(vec3(1.25,0.82,0.3),vec3(0.42,0.18,0.03),dep*0.8)*(0.7+0.4*w1)*(0.6+0.5*max(0.0,mNL*0.5+0.5))+(ev*(0.04+0.9*pow(1.0-mNV,4.0))+pow(max(0.0,dot(n,mH)),220.0)*10.0*max(0.0,mNL))*vec3(1.05,1.0,0.95);
@@ -3407,11 +3407,13 @@ void main() {
       if(cry>0.5){vec3 rf=refract(-uV,n,0.72);float w1=vn(vec2(al*7.0,ac*3.0)+rf.xy*2.0),fac=pow(1.0-abs(sin((al*6.0+ac*2.0+w1*2.0)-mT*1.4)),8.0),ec,ev=env(mR,0.05,ec);
         c=mix(vec3(1.2,0.84,0.32),vec3(0.4,0.2,0.05),clamp(0.3+0.6*mNV,0.0,1.0))*(0.75+0.35*w1)+vec3(1.05,1.0,0.92)*(ev*(0.03+0.6*pow(1.0-mNV,4.0))+pow(max(0.0,dot(n,mH)),200.0)*6.0)+GW*fac*(0.25+0.5*mG)+GE*pow(1.0-mNV,2.0)*0.4+mix(GW,WH,0.3)*run*1.2+GE*(0.2+mG*0.3);
         float eh=max(smoothstep(0.7,0.97,abs(ac*2.0-1.0)),smoothstep(0.86,1.0,1.0-al));c+=GW*eh*(0.25+0.25*mG);}
-      else{float grv=smoothstep(0.06,0.0,abs(fract(abs(ac*2.0-1.0)*4.0-al*0.4)-0.5)-0.42)*(1.0-uLow),spine=smoothstep(0.035,0.0,abs(ac-0.5)),fr3=max(smoothstep(0.93,0.995,abs(ac*2.0-1.0)),smoothstep(0.95,1.0,al));
-        vec3 alb=sln>0.5?vec3(0.8,0.8,0.82):vec3(0.95,0.93,0.89);float rt=mix(0.42,1.0,smoothstep(0.0,0.3,al));
-        c=alb*((0.16+0.8*clamp((mNL+0.4)/1.4,0.0,1.0)*mSh)*mKEY+mAmb*1.1)*(1.0-grv*0.2)*rt+mEv*(0.06+0.7*mFr)*mOc+vec3(1.0,0.98,0.95)*pow(mSb,60.0)*1.3+mRim*0.4;
-        float vn2=smoothstep(0.025,0.0,abs(fract(al*3.0-abs(ac*2.0-1.0)*0.7)-0.5)-0.47)*step(0.2,al)*step(abs(ac*2.0-1.0),0.7)*(1.0-uLow);
-        c=mix(c*1.6+vec3(0.3,0.28,0.24)*0.1*rt,mGold,max(fr3,spine*0.6)*0.8)+GE*vn2*(0.12+0.5*mG2)*(0.7+0.3*vn(vec2(al*6.0-mT*1.5,ac*2.0)))+mix(GW,WH,0.3)*(run*1.5+mG2*0.08)*(0.4+0.6*spine)+GE*smoothstep(0.6,1.0,al)*mG*0.15;}
+      else{float plm=step(0.05,mF)*step(mF,0.15),aw=abs(ac*2.0-1.0),spine=smoothstep(0.035,0.0,abs(ac-0.5)),fr3=max(smoothstep(0.9,0.99,aw),smoothstep(0.95,1.0,al)*(1.0-plm));
+        float oc2=mix(1.0,mOc,0.35),sh2=mix(1.0,mSh,0.45),wr=clamp((mNL+0.55)/1.55,0.0,1.0)*sh2,tr=max(0.0,-mNL)*0.5+0.18;
+        vec3 alb=sln>0.5?vec3(0.9,0.88,0.84):mix(vec3(1.0,0.97,0.9),vec3(1.0,0.86,0.6),plm*smoothstep(0.55,0.0,al)*0.6);float rt=mix(0.75,1.0,smoothstep(0.0,0.3,al));
+        float brb=(1.0-uLow)*plm*smoothstep(0.1,0.0,abs(fract(aw*7.0-al*2.5)-0.5)-0.38)*step(0.08,aw);
+        c=alb*((0.3+0.75*wr)*mKEY*0.85+mAmb*1.3*oc2+vec3(0.1,0.085,0.06))*rt*(1.0-0.1*brb)+GW*tr*0.22*(0.4+0.6*aw)+mEv*(0.08+0.6*mFr)*oc2+vec3(1.0,0.98,0.95)*pow(mSb,50.0)*1.2+mRim*0.5;
+        float vn2=(1.0-plm)*smoothstep(0.025,0.0,abs(fract(al*3.0-aw*0.7)-0.5)-0.47)*step(0.2,al)*step(aw,0.7)*(1.0-uLow);
+        c=mix(c*1.45,mGold*1.1,max(fr3,spine*0.55)*0.85)+GW*smoothstep(0.55,1.0,aw)*0.16+GE*0.05+GE*vn2*(0.1+0.5*mG2)+mix(GW,WH,0.3)*(run*1.5+mG2*0.08)*(0.4+0.6*spine)+GE*smoothstep(0.6,1.0,al)*mG*0.15;}
       mC3=c;}
     if(id==2448){float shl=step(0.15,mF);vec3 P=normalize(L+vec3(0.0001));float an=atan(P.y,P.x),zz=P.z,sw=vn(vec2(an*2.0+zz*3.0+mT*0.9,zz*4.0-mT*0.5)),sw2=vn(vec2(an*5.0-zz*2.0-mT*1.7,zz*9.0+mT*0.8));
       float r1=abs(vn(vec2(an*3.0+sw*2.0,zz*5.0-mT*2.3))-0.5),arc=smoothstep(0.04,0.0,r1)*step(0.3,hs(vec2(floor(mT*12.0),floor(an*2.0))));
