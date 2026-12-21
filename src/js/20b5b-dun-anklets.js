@@ -316,49 +316,72 @@ const ANKLETS_RT = (() => {
        its picture's parts, wings, headgear; both where it stands and where it steps back to) so the whole pet sits in its open centre with
        the band's flames and a gap clear of it; the ring is more open (rounder) when that keeps it smaller. Until the launch the whole band
        is drawn over the pet; the pet passes its plane (px, py) only in flight, as its middle reaches the band (ahead along the path) */
-    const PBOX = typeof WeakMap !== 'undefined' ? new WeakMap() : null, PBD = { hw: 0.52, top: 1.06, bot: 0.06, rig: 0 }, PBT = { hw: 0, top: 0, bot: 0 }, CN = [[0, 0], [0, 0], [0, 0], [0, 0]];
-    /* the pet's box in pet heights (its picture's units / bodyTop) about its feet: from its rig's parts, each cut to the pixels it paints
-       (12-arcade makeRig): what lies behind the body (ears, horns, tail), the body and face, a Legendary's wings at both ends of their beat
-       and both sides, the arms round their shoulders, the headgear's top (03b3), a Celestial's float; a margin for the breath. Kept per picture */
+    const PBOX = typeof WeakMap !== 'undefined' ? new WeakMap() : null, PBD = { pts: null, n: 0, rig: 0 }, PT = { a: new Float64Array(1024), n: 0, pad: 0 }, PCV = { cv: null, g: null };
+    /* the pet's outline in pet heights (its picture's units / bodyTop) about its feet, y down, as a convex hull: what its rig's parts really
+       paint (each part's picture read once, row by row, 12-arcade makeRig): what lies behind the body (ears, horns, tail), the body and face
+       (and the attack face), the feet, a Legendary's wings (at both ends of their beat), the arms swung round their shoulders (the attack
+       pose), the headgear (03b3); both sides (either facing), leaned either way a little, a Celestial's float, a margin for the breath (the
+       step back's squash is added per hoop). Kept per picture. The hoop clears every point of it; the ellipse being convex, it then clears the whole pet */
+    function partRows(pt, out) {   // a part's painted rows: the left and right ends of each, in its picture's units
+      const im = pt && pt.img, vb = pt && pt.vb; if (!vb) return;
+      const corners = () => { for (let i = 0; i < 4; i++) out.push(vb[0] + (i & 1 ? vb[2] : 0), vb[1] + (i & 2 ? vb[3] : 0)); };
+      if (!im || !(im.naturalWidth > 0) || typeof document === 'undefined') { corners(); return; }
+      try { const W = 40, Hp = Math.max(6, Math.min(80, Math.round(W * vb[3] / Math.max(1e-6, vb[2])))); let cv = PCV.cv; if (!cv) { cv = PCV.cv = document.createElement('canvas'); PCV.g = cv.getContext('2d', { willReadFrequently: true }); }
+        if (cv.width !== W || cv.height !== Hp) { cv.width = W; cv.height = Hp; } const c = PCV.g; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, Hp); c.drawImage(im, 0, 0, W, Hp); const d = c.getImageData(0, 0, W, Hp).data; let any = false;
+        for (let y = 0; y < Hp; y++) { let xl = -1, xr = -1; for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 24) { if (xl < 0) xl = x; xr = x; } if (xl < 0) continue; any = true;
+          for (const yy of [y, y + 1]) out.push(vb[0] + xl / W * vb[2], vb[1] + yy / Hp * vb[3], vb[0] + (xr + 1) / W * vb[2], vb[1] + yy / Hp * vb[3]); }
+        if (!any) corners(); } catch (e) { corners(); }
+    }
+    function hull(P, n) {   // monotone chain over n points (x, y pairs in P): the hull's points, in order, into a new array
+      const id = []; for (let i = 0; i < n; i++) id.push(i); id.sort((i, j) => P[i * 2] - P[j * 2] || P[i * 2 + 1] - P[j * 2 + 1]);
+      const cr = (o, a, b) => (P[a * 2] - P[o * 2]) * (P[b * 2 + 1] - P[o * 2 + 1]) - (P[a * 2 + 1] - P[o * 2 + 1]) * (P[b * 2] - P[o * 2]), lo = [], up = [];
+      for (const i of id) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], i) <= 0) lo.pop(); lo.push(i); }
+      for (let k = id.length - 1; k >= 0; k--) { const i = id[k]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], i) <= 0) up.pop(); up.push(i); }
+      const h = lo.slice(0, -1).concat(up.slice(0, -1)), out = new Float64Array(h.length * 2); h.forEach((i, k) => { out[k * 2] = P[i * 2]; out[k * 2 + 1] = P[i * 2 + 1]; }); return out;
+    }
     function petBoxU() {
       let S2 = null; try { S2 = typeof arc !== 'undefined' && arc ? arc.sprites : null; } catch (e) { S2 = null; }
       if (!S2 || !(S2.bodyTop > 0) || !PBOX) return PBD;
       const R = S2.rig || null, rg = R ? 1 : 0; let B = PBOX.get(S2); if (B && B.rig === rg) return B;
-      B = { hw: 0, top: 0, bot: 0, rig: rg }; const bt = S2.bodyTop;
-      const add = (x, y) => { B.hw = Math.max(B.hw, Math.abs(x)); B.top = Math.max(B.top, -y); B.bot = Math.max(B.bot, y); };
-      const box = (vb, pv, ang) => { if (!vb) return; const [vx, vy, vw, vh] = vb; for (let i = 0; i < 4; i++) { let x = vx + (i & 1 ? vw : 0), y = vy + (i & 2 ? vh : 0);
-        if (pv && ang) { const c = Math.cos(ang), sn = Math.sin(ang), dx = x - pv[0], dy = y - pv[1]; x = pv[0] + c * dx - sn * dy; y = pv[1] + sn * dx + c * dy; } add(x, y); } };
-      if (R) { box(R.back && R.back.vb); box(R.front && R.front.normal && R.front.normal.vb); box(R.front && R.front.attack && R.front.attack.vb); box(R.foot && R.foot.vb);
-        (R.legW || []).forEach(w => { if (w && w.vb) for (const an of [-0.3, 0, 0.3]) box(w.vb, w.pv, an); });   // (the wings' beat)
-        if (R.wing && R.wing.vb) for (const an of [-0.35, 0, 0.35]) box(R.wing.vb, R.wingPv, an);
-        if (R.arm && R.arm.vb && R.armPv) { const [vx, vy, vw, vh] = R.arm.vb, pv = R.armPv; let rr = 0; for (let i = 0; i < 4; i++) rr = Math.max(rr, hyp(vx + (i & 1 ? vw : 0) - pv[0], vy + (i & 2 ? vh : 0) - pv[1])); add(Math.abs(pv[0]) + rr, pv[1] - rr * 0.7); } }   // (an arm swung out or up, the attack pose)
-      else if (S2.normal && S2.normal.vb) { const vb = S2.normal.vb; B.hw = 0.42 * vb[2]; B.top = -vb[1]; B.bot = Math.max(4, vb[1] + vb[3]); }   // (the whole picture's square frame)
-      if (!(B.hw > 0 && B.top > 0)) return PBD;
+      const bt = S2.bodyTop, P0 = [], tmpP = [];
+      const part = (pt, pv, angs) => { if (!pt) return; tmpP.length = 0; partRows(pt, tmpP); for (const an of angs || [0]) { const c = Math.cos(an), sn = Math.sin(an);
+        for (let i = 0; i < tmpP.length; i += 2) { let x = tmpP[i], y = tmpP[i + 1]; if (pv && an) { const dx = x - pv[0], dy = y - pv[1]; x = pv[0] + c * dx - sn * dy; y = pv[1] + sn * dx + c * dy; } P0.push(x, y); } } };
+      if (R) { part(R.back); part(R.front && R.front.normal); part(R.front && R.front.attack); part(R.foot); part(R.paul, R.paulPv);
+        (R.legW || []).forEach(w => part(w, w && w.pv, [-0.35, 0, 0.35]));   // (the wings' beat)
+        part(R.wing, R.wingPv, [-0.4, 0, 0.4]); part(R.arm, R.armPv, [-2.4, -1.6, -0.8, 0, 0.8, 1.6, 2.4]); }   // (an arm swung out, forward or up)
+      else if (S2.normal && S2.normal.vb) { const vb = S2.normal.vb; part({ vb: [vb[0] * 0.84, vb[1], vb[2] * 0.84, vb[3]] }); }   // (the whole picture's square frame, a little narrower)
+      if (!P0.length) return PBD;
       const f = S2.form;
-      try { if (f && typeof hgTopOf === 'function') { const tp = hgTopOf(f, (R && R.armSc) || 1); if (tp != null && isFinite(tp)) B.top = Math.max(B.top, -tp); } } catch (e) {}
-      if (f && f.x && f.x.gold && f.stage >= 7 && f.x.leg) B.top += 0.28 / 1.02 * bt;   // (a Celestial six-star's float, 12-arcade petFloatOf)
-      B.hw = B.hw / bt * 1.06 + 0.03; B.top = B.top / bt * 1.03 + 0.04; B.bot = Math.max(0.02, B.bot / bt) + 0.02;
-      PBOX.set(S2, B); return B;
+      try { if (f && typeof hgOfForm === 'function' && typeof hgPlace === 'function') { const D = hgOfForm(f), Q = D ? hgPlace(D, hgAnchor(f, (R && R.armSc) || 1), {}) : null; if (Q && isFinite(Q.x) && isFinite(Q.top)) part({ vb: [Q.x - Q.w / 2, Math.min(Q.top, Q.y - Q.h / 2), Q.w, Math.abs(Q.h)] }); } } catch (e) {}
+      const fl = f && f.x && f.x.gold && f.stage >= 7 && f.x.leg ? 0.24 / 1.02 * bt : 0;   // (a Celestial six-star's float, 12-arcade petFloatOf)
+      const n0 = P0.length / 2, all = new Float64Array(n0 * 2 * 3 * 2); let o = 0;
+      for (const ln of [-0.13, 0, 0.13]) { const c = Math.cos(ln), sn = Math.sin(ln);   // (the attack pose's lean into the aim against the step back's lean away: at most 0.13 either way)
+        for (let i = 0; i < n0; i++) for (const sd of [1, -1]) { const x = P0[i * 2] * sd * 1.03, y = (P0[i * 2 + 1] - fl) * 1.03; all[o++] = (c * x - sn * y) / bt; all[o++] = (sn * x + c * y) / bt; } }   // (x 1.03: the breath)
+      const pts = hull(all, o / 2); B = { pts, n: pts.length / 2, rig: rg, pad: 0.03 + (fl ? 0.04 : 0) }; PBOX.set(S2, B); return B;
     }
-    /* in tiles about the feet's point on screen (y down), at the battle's drawn height (20b drawPet: 1.02 x size, a giant 1.35x) */
-    function petBox() { const U = petBoxU(), gg = H.g || g, hT = 1.02 * Math.max(0.3, H.size ? H.size() : 0.8) * (gg.pw && gg.pw.giant ? 1.35 : 1) * (gg.petK || 1);
-      PBT.hw = U.hw * hT; PBT.top = U.top * hT; PBT.bot = U.bot * hT; return PBT; }
-    /* the fit, once per hoop: the box at rest and stepped back, the centre on it (a little ahead), the least ring that clears it */
+    /* the outline in tiles about the feet's point on screen (y down), at the battle's drawn height (20b drawPet: 1.02 x size, a giant 1.35x);
+       with no picture, a plain blob of the pet's size */
+    function petPts() { const U = petBoxU(), gg = H.g || g, hT = 1.02 * Math.max(0.3, H.size ? H.size() : 0.8) * (gg.pw && gg.pw.giant ? 1.35 : 1) * (gg.petK || 1), A2 = PT.a;
+      if (!U.pts) { let o = 0; for (let i = 0; i < 16; i++) { const an = i / 16 * TAU; A2[o++] = Math.cos(an) * 0.56 * hT; A2[o++] = (-0.55 + Math.sin(an) * 0.62) * hT; } PT.n = 16; PT.pad = 0.05 * hT; return PT; }
+      let n = Math.min(U.n, A2.length / 2); for (let i = 0; i < n * 2; i++) A2[i] = U.pts[i] * hT; PT.n = n; PT.pad = U.pad * hT; return PT; }
+    /* the fit, once per hoop: the outline at rest and stepped back, the centre on it (a little ahead), the least ring that clears it */
     function hoopFit(Hh, L, ux, uy) {
-      const P = petBox(), bk = Hh.back || 0, bx = -ux * bk, by = -uy * bk * 0.9;
-      const x0 = Math.min(-P.hw, bx - P.hw), x1 = Math.max(P.hw, bx + P.hw), y0 = 0.18 - P.top + Math.min(0, by), y1 = 0.18 + P.bot + Math.max(0, by);
+      const P = petPts(), A2 = P.a, n = P.n, bk = Hh.back || 0, bx = -ux * bk, by = -uy * bk * 0.9, aq = ANT_SQ(ux, uy), kx = 1 + Math.max(0, aq) * 0.3, ky = 1 + Math.max(0, -aq) * 0.3;   // (the step back's squash, about the feet)
+      for (let i = 0; i < n; i++) { A2[i * 2] *= kx; A2[i * 2 + 1] *= ky; }
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < n; i++) { const x = A2[i * 2], y = A2[i * 2 + 1] + 0.18; x0 = Math.min(x0, x, x + bx); x1 = Math.max(x1, x, x + bx); y0 = Math.min(y0, y, y + by); y1 = Math.max(y1, y, y + by); }
       const fs = 0.08 * L, cxo = (x0 + x1) / 2 + ux * fs, cyo = (y0 + y1) / 2 + uy * fs;
-      CN[0][0] = x0 - cxo; CN[0][1] = y0 - cyo; CN[1][0] = x1 - cxo; CN[1][1] = y0 - cyo; CN[2][0] = x0 - cxo; CN[2][1] = y1 - cyo; CN[3][0] = x1 - cxo; CN[3][1] = y1 - cyo;
       const s = ux >= 0 ? 1 : -1, lean = 35 * D2R * (0.35 + 0.65 * Math.abs(ux)), ma0 = Math.sin(lean) * s, ma1 = -Math.cos(lean), mb0 = Math.cos(lean), mb1 = Math.sin(lean) * s;
-      const m = 0.32 * L;   // (the band's flames, 0.6 of its drawn half-width 1.35 x 0.3 L, and a gap)
-      const need = (R, q) => { const ra = R - m, rb = q * R - m; if (ra <= 0 || rb <= 0) return 9; let w = 0; for (const c of CN) { const V = c[1] / 1.02, a = ma0 * c[0] + ma1 * V, b = mb0 * c[0] + mb1 * V; w = Math.max(w, (a / ra) * (a / ra) + (b / rb) * (b / rb)); } return w; };
-      const solve = q => { let lo = Math.max(1.35 * L, m / q + 0.01), hi = 4 * L; if (need(lo, q) <= 1) return lo; if (need(hi, q) > 1) return hi; for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (need(mid, q) <= 1) hi = mid; else lo = mid; } return hi; };
+      const m = 0.29 * L + P.pad;   // (the band's flames, 0.6 of its drawn half-width 1.35 x 0.3 L, a gap, the outline's margin)
+      const need = (R, q) => { const ra = R - m, rb = q * R - m; if (ra <= 0 || rb <= 0) return 9; let w = 0;
+        for (let k = 0; k < 2; k++) { const ox = (k ? bx : 0) - cxo, oy = (k ? by : 0) + 0.18 - cyo; for (let i = 0; i < n; i++) { const dx = A2[i * 2] + ox, V = (A2[i * 2 + 1] + oy) / 1.02, a = ma0 * dx + ma1 * V, b = mb0 * dx + mb1 * V, e = (a / ra) * (a / ra) + (b / rb) * (b / rb); if (e > w) w = e; } }
+        return w; };
+      const solve = q => { let lo = Math.max(1.2 * L, m / q + 0.01), hi = 4 * L; if (need(lo, q) <= 1) return lo; if (need(hi, q) > 1) return hi; for (let i = 0; i < 22; i++) { const mid = (lo + hi) / 2; if (need(mid, q) <= 1) hi = mid; else lo = mid; } return hi; };
       const q0 = 0.58 + 0.34 * Math.abs(uy), best = solve(0.92); let q = q0, R = solve(q0);
-      while (R > Math.max(1.35 * L, best * 1.12) + 1e-6 && q < 0.92) { q = Math.min(0.92, q + 0.04); R = solve(q); }
-      R = Math.min(3.2 * L, R / 0.96);   // (room for the settle's wobble)
+      while (R > Math.max(1.3 * L, best * 1.15) + 1e-6 && q < 0.92) { q = Math.min(0.92, q + 0.04); R = solve(q); }
+      R = Math.min(3.2 * L, R / 0.965);   // (room for the settle's wobble)
       const dx = ux, dy = uy / 1.02, ra = (ma0 * dx + ma1 * dy) / R, rb = (mb0 * dx + mb1 * dy) / (q * R), rho = 1 / Math.sqrt(ra * ra + rb * rb + 1e-9);
-      const back = (0 - cxo) * ux + (0.18 + (P.bot - P.top) / 2 - cyo) * uy;   // (the pet's middle at rest, along the path from the centre: behind it)
-      Hh.fit = { R, q, cxo, cyo, ma0, ma1, mb0, mb1, dg: 0.15 * L, dp: Math.max(0.2 * L, 0.85 * rho - back), m };
+      const back = (0 - cxo) * ux + ((y0 + y1) / 2 - cyo) * uy;   // (the pet's middle, along the path from the centre: behind it)
+      Hh.fit = { R, q, cxo, cyo, ma0, ma1, mb0, mb1, dg: 0.15 * L, dp: Math.max(0.2 * L, 0.85 * rho - back), m, box: [x0, y0, x1, y1], n };
     }
     /* the settle: the ring flares out at the ignition and settles with a little overshoot (softer with reduced motion) */
     function hoopWob(Hh) { const tau = g.t - Hh.tj; if (tau < 0) return 1; if (tau > 0.5) return 1; return 1 + (rm() ? 0.035 : 0.075) * Math.exp(-tau / 0.09) * Math.sin(tau * TAU / 0.15); }
@@ -400,9 +423,10 @@ const ANKLETS_RT = (() => {
     /* (v609 AK) the pet's body in hit 8 (the engine's own squash and lean, me.hopSq / me.hopLean, taken only when no one else holds them and
        set back after): squashed along the path as it steps back, leaning away; stretched along the path as it shoots forward, leaning in;
        a little squash on landing. Halved with reduced motion */
+    const ANT_SQ = (ux, uy) => 0.08 - 0.24 * Math.cos(2 * Math.atan2(uy, ux));   // (squashed along the path: + wider, - taller)
     function akPose() {
       let sq = 0, ln = 0; const D = A.dbk, fl = A.fl, fc = me.face < 0 ? -1 : 1;
-      if (D && g.t < D.tl && g.t > D.tb) { const k = sm((g.t - D.tb) / Math.max(0.01, (D.tl - D.tb) * 0.7)), c2 = Math.cos(2 * Math.atan2(D.uy, D.ux)); sq = k * (0.12 - 0.3 * c2); ln = -0.13 * k * (D.ux >= 0 ? 1 : -1); }
+      if (D && g.t < D.tl && g.t > D.tb) { const k = sm((g.t - D.tb) / Math.max(0.01, (D.tl - D.tb) * 0.7)); sq = k * ANT_SQ(D.ux, D.uy); ln = -0.13 * k * (D.ux >= 0 ? 1 : -1); }
       if (fl && !fl.done) { const sF = (g.t - fl.t0) / Math.max(0.05, fl.dur), k = Math.min(1, sF / 0.08) * (1 - sm((sF - 0.15) / 0.6)), c2 = Math.cos(2 * Math.atan2(fl.P.uy, fl.P.ux)); sq = 0.5 * k * c2; ln = 0.16 * k * fc; }
       else if (A.landT != null && g.t - A.landT < 0.16) sq = 0.3 * (1 - sm((g.t - A.landT) / 0.16));
       const soft = rm() ? 0.5 : 1, on = Math.abs(sq) > 1e-3 || Math.abs(ln) > 1e-3;
@@ -462,6 +486,9 @@ const ANKLETS_RT = (() => {
     const RB = { x: [], y: [], h: [], a: [] }, HOV = 0.34, HN = 34, HP = { th: [], w: [] };
     function hoopAlpha(Hh) { const t = g.t; if (t < Hh.t0) return 0; if (t < Hh.tm) return hoopU(Hh) >= FU2 ? 1 : 0; if (t < Hh.tb0) return 1; return 1 - sm((t - Hh.tb0) / Math.max(0.01, (Hh.tb1 - Hh.tb0) * 0.6)); }
     function hoopPhi(Hh) { hoopGeom(Hh); return Math.atan2(Hh.ma[1] * Hh.R, Hh.mb[1] * Hh.Rb); }   // (the front half's middle: V = Am sin th + Bm cos th = M cos(th - phi))
+    /* one half's stations: its arc and the cross-fade weight at each (1 inside, smoothstep to 0 over HOV past each join) */
+    function halfArc(phi, front, n) { const a0 = phi + (front ? -Math.PI / 2 : Math.PI / 2) - HOV / 2, span = Math.PI + HOV; HP.th.length = HP.w.length = n;
+      for (let i = 0; i < n; i++) { const u = i / (n - 1), th = a0 + span * u, e = Math.min(u, 1 - u) * span / HOV; HP.th[i] = th; HP.w[i] = sm(e); } return HP; }
     /* (v609 AK) the merge's four arcs: the share of the rim lit at th (1 everywhere once joined; a soft growing front before) */
     function hoopMask(th, gr) { if (gr >= 1) return 1; const q = th - Math.PI / 4, d = Math.abs(q - Math.round(q / (Math.PI / 2)) * (Math.PI / 2)), hs = gr * Math.PI / 4 + 0.05; return sm((hs - d) / 0.14 + 0.5); }
     /* the band's flare: at the ignition and as the pet passes through (wider and brighter, 0.16 s) */
@@ -505,13 +532,16 @@ const ANKLETS_RT = (() => {
           if (Q) { Q.glow(X, Y, w * (2.6 + 3 * ig), '#FFFFFF', 0.95 * e * soft); Q.glow(X, Y, w * (4.5 + 4 * ig), HOOP[1], 0.55 * e);
             if (!low) for (let j = 0; j < 3; j++) { const an = th + j * 2.1 + k, r2 = w * (0.6 + 3.2 * easeO(ig)) * (0.7 + 0.3 * j); Q.fire(X + Math.cos(an) * r2, Y + Math.sin(an) * r2 * 0.8 - w * ig, w * (0.9 - 0.5 * ig), 1, 0.8 * e, k * 3 + j); } }
           else { c.save(); c.globalCompositeOperation = 'lighter'; const r2 = w * (3 + 3 * ig), gd = c.createRadialGradient(X, Y, 0, X, Y, r2); gd.addColorStop(0, 'rgba(255,255,240,' + (0.95 * e * soft).toFixed(3) + ')'); gd.addColorStop(0.4, 'rgba(255,180,58,' + (0.6 * e).toFixed(3) + ')'); gd.addColorStop(1, 'rgba(255,122,26,0)'); c.fillStyle = gd; c.fillRect(X - r2, Y - r2, r2 * 2, r2 * 2); c.restore(); } }
-        hoopShock(c, Q, X0, Y0, rot, Hh, T, ig, 1.5, 0.9 * soft); }
-      if (Hh.crossed && Hh.tcross != null) { const kc = (g.t - Hh.tcross) / 0.3; if (kc >= 0 && kc < 1) hoopShock(c, Q, X0, Y0, rot, Hh, T, kc, 1.35, 0.6 * soft); }
+        hoopShock(c, Q, X0, Y0, rot, Hh, T, ig, 1.4, 0.85 * soft); }
+      if (Hh.crossed && Hh.tcross != null) { const kc = (g.t - Hh.tcross) / 0.3; if (kc >= 0 && kc < 1) hoopShock(c, Q, X0, Y0, rot, Hh, T, kc, 1.3, 0.6 * soft); }
     }
+    /* a ghost of the rim running outward from the band (sc: how far, in ring radii), thinning and fading */
     function hoopShock(c, Q, X0, Y0, rot, Hh, T, k, sc, a) {
-      const R = Hh.R * T * sc, Rb = Hh.Rb * T * sc, cr = Math.cos(rot), sr = Math.sin(rot);
-      if (Q) Q.quad(1325, X0, Y0, cr * R, sr * R * 1.02, -sr * Rb, cr * Rb * 1.02, HOOP[1], a, k, 1.7, 0);
-      else { const e = easeO(k), f = 0.1 + 0.85 * e; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * (1 - k); c.strokeStyle = HOOP[0]; c.lineWidth = Math.max(1.5, Hh.tw * T * 0.5 * (1 - k)); c.beginPath(); c.ellipse(X0, Y0, R * f, Rb * f, rot, 0, TAU); c.stroke(); c.restore(); }
+      const e = easeO(k), f = 1 + (sc - 1) * e, al = a * (1 - k) * (1 - k), w = Hh.tw * T; if (al < 0.02) return;
+      if (Q) { const n = 28; RB.x.length = RB.y.length = RB.h.length = RB.a.length = n + 1;
+        for (let i = 0; i <= n; i++) { const q = hoopPt(Hh, i / n * TAU, tmp2), X = H.sx(q.x), Y = H.sy(q.y) - q.z * T * CE; RB.x[i] = X0 + (X - X0) * f; RB.y[i] = Y0 + (Y - Y0) * f; RB.h[i] = w * (0.75 - 0.45 * k); RB.a[i] = al; }
+        Q.lstrip(1320, n + 1, RB.x, RB.y, RB.h, RB.a, HOOP[0], 0.5, T); }
+      else { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = al; c.strokeStyle = HOOP[0]; c.lineWidth = Math.max(1.5, w * (0.9 - 0.6 * k)); c.beginPath(); c.ellipse(X0, Y0, Hh.R * T * f, Hh.Rb * T * f * 1.02, rot, 0, TAU); c.stroke(); c.restore(); }
     }
     const BG = [0, 1, 2, 3].map(() => [0, 0, 0, 0]);
     function beamGeom() {
@@ -617,7 +647,7 @@ const ANKLETS_RT = (() => {
       c.restore();
     }
     function end() { reset('end'); }
-    return { A, step, update, reset, end, ents, drawEnt, fxGPU, fx2D, hud, preflight, starOf, get flying() { return !!A.fl; } };
+    return { A, step, update, reset, end, ents, drawEnt, fxGPU, fx2D, hud, preflight, starOf, petPts, get flying() { return !!A.fl; } };   // (petPts: the pet's outline the hoop clears, for the tests)
   }
   return { make, iconURL, wantImg, IMG, STAR, get ART() { return typeof ANK_ART !== 'undefined' ? ANK_ART : null; } };
 })();

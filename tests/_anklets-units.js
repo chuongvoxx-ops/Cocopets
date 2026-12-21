@@ -55,7 +55,7 @@ const path = require('path');
       // contact times as fractions of T
       const T = 0.4, starts = [0, 1, 2, 3, 4, 5, 6].map(i => i * T), fr = r.log.slice(0, 7).map((l, i) => +((l[3] - starts[i]) / T).toFixed(2)); M.contactT = fr;
       ok('contact times 0.34 x4, 0.40, 0.44, 0.36 of T (within a frame)', [0.34, 0.34, 0.34, 0.34, 0.4, 0.44, 0.36].every((x, i) => Math.abs(fr[i] - x) < 0.05), fr);
-      const f8 = (r.log[7][3] - 7 * T) / T; ok('hit 8 lands inside the sweep window 0.36..0.78 T', f8 >= 0.35 && f8 <= 0.79, f8.toFixed(3)); }
+      const f8 = (r.log[7][3] - 7 * T) / T; ok('hit 8 lands inside the sweep window 0.55..0.97 T (v609: the merge 1.7x, 0.27 -> 0.46 T; the flight as long)', f8 >= 0.54 && f8 <= 0.98, f8.toFixed(3)); }
     { const r = run(mk('AN02'), { noTraits: true, Sa: 120 }); M.amp20 = sumOf(r.log); ok('+20% amplification only: 1,248', sumOf(r.log) === 1248, sumOf(r.log)); }
     { const r = run(mk('AN02'), { noTraits: true, N: 9 }); const steps = r.wlog.filter(l => l[0] === 'hit').map(l => l[1]); ok('shot 9 restarts at A', steps.length === 9 && steps[8] === 0, steps); }
     { const r = run(mk('AN02'), { noTraits: true, dup: true }); ok('a repeated normal id advances nothing (dedup by normal id)', r.log.length === 8 && r.S.stats.normals === 8, [r.log.length, r.S.stats.normals]); }

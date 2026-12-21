@@ -5,6 +5,12 @@
 // break-up), on the GPU and in 2D, for a level and a diagonal flight, the band is sampled along its own ellipse (360 angles; at each the
 // brightest pixel across the band's middle third): no angular sector may fall dark (the smoothed profile's minimum >= 0.55 of its median),
 // except the rear half where the pet covers it; the front half must show OVER the pet before the crossing.
+// (v609 AK) and the pet clear of the band (the user, v608 on an iPhone: "the pet is currently overlapping the ring sometimes"): real pets
+// (a dragon-winged and an angel-winged six-star Legendary, a winged pet, a small chibi, a pet in the tallest crown) drawn by the game's own
+// drawPetFull (the GPU rig and the 2D rig, wing beats and the attack pose's arms laid over one another: the union of what it paints) where
+// the battle draws it (its step back, squash and lean included), for flights in five directions with the pet facing either way: through
+// the merge, at the ignition, at its end, in the hold and on the frame before the launch, no lit part of the band (0.6 of its half-width
+// about its centre line) may touch a painted pixel of the pet, and before the launch no part of the hoop is drawn under the pet.
 // usage: HTML=test.html [OUT=/abs/prefix] node tests/_anklets-hoop.js
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path'), fs = require('fs');
@@ -78,6 +84,73 @@ const path = require('path'), fs = require('fs');
     }
     return { R, shots };
   });
+  /* ---- part 2 (v609): the real pets clear of the band ---- */
+  const out2 = await page.evaluate(async () => {
+    const P = window.__pp, st = P.st, W = window.WEAPONS, R = [], ok = (n, c, i) => R.push([c ? 'PASS' : 'FAIL', n, i === undefined ? '' : JSON.stringify(i)]), shots = {}, M = {};
+    const CW = 640, CH = 560, TZ = 70, CE = 0.835, OX = 320, OY = 300;
+    // the pets: found by seed (six-star Legendaries with dragon and angel wings; a winged five-star; a small baby); one in the tallest crown
+    const want = { dragon: null, angel: null, winged: null, chibi: null };
+    for (let sd = 1; sd < 40000 && (!want.dragon || !want.angel); sd++) { const Rr = P.mulberry32(sd * 7919 + 13), gn = P.summonGenome(6, Rr), line = P.evolveLine(gn.form, 7, Rr), f = line[6], L = f && f.x && f.x.leg; if (!L) continue;
+      if (!want.dragon && L.w === 'dragon') want.dragon = f; else if (!want.angel && L.w === 'angel') want.angel = f; }
+    for (let sd = 1; sd < 40000 && (!want.winged || !want.chibi); sd++) for (const n of [3, 5]) { const Rr = P.mulberry32(sd * 7919 + 13), gn = P.summonGenome(3, Rr), line = P.evolveLine(gn.form, n, Rr), f = line[n - 1], X = f && f.x || {};
+      if (!f || X.leg) continue; if (!want.winged && n === 5 && X.wings && X.wings.t) want.winged = f; else if (!want.chibi && n === 3 && !(X.wings && X.wings.t)) want.chibi = f; }
+    const HG = self.HEADGEAR; await new Promise(r => { try { HG.ATLAS.onReady(r); } catch (e) { r(); } setTimeout(r, 15000); });
+    const crowned = P.evolveLine(P.summonGenome(3, P.mulberry32(4242)).form, 5, P.mulberry32(4242))[4];
+    let hgBest = null, hgTop = 0; for (const D of HG.ITEMS) { try { HG.preview(crowned, D.id); const tp = HG.topOf(crowned, 1); if (tp != null && -tp > hgTop) { hgTop = -tp; hgBest = D.id; } } catch (e) {} } HG.preview(crowned, hgBest);
+    const pets = [['dragon', want.dragon, 1.0], ['angel', want.angel, 1.0], ['winged', want.winged, 0.8], ['chibi', want.chibi, 0.7], ['crowned', crowned, 0.8]].filter(x => x[1]);
+    ok('five test pets found (dragon / angel Legendaries, winged, chibi, crowned: ' + hgBest + ')', pets.length === 5 && !!hgBest, pets.map(x => x[0]));
+    const SP = {}; for (const [nm, f] of pets) { const sp = await P.loadSprites(f); sp.rig = await P.loadRig(f); SP[nm] = sp; }
+    const mk = (tgt, size) => { const me = { x: 0, y: 0, ax: 1, ay: 0, dead: false, r: 0.3, face: 1, z: 0 }, g = { t: 0, won: false }, mons = [{ x: tgt[0], y: tgt[1], r: 0.38, hp: 1e9, maxhp: 1e9, i: 0 }];
+      const H = { me, g, mons, pet: () => st, los: () => true, solidAt: () => false, clear: () => true, hazardAt: () => false, part() {}, ring() {}, sparks() {}, text() {}, shake() {}, sfx: { note() {}, hiss() {}, chime() {}, whoosh() {} }, vehOn: () => false, fd: () => null, shotSpeed: () => 11, elCol: () => '#FFFFFF',
+        hitMon: (m, d) => d, sx: x => (x - me.cx) * TZ + OX, sy: y => (y - me.cy) * TZ + OY, Tz: () => TZ, size: () => size };
+      me.cx = 0; me.cy = 0; const w = W.newW(W.BY_ID.AN10, 'test'); w.k = 10; H.wep = () => w; const D = window.DunWeapon.create(H); D.update(0); return { H, D, me, g, mons }; };
+    const toHoop = (h) => { let n = 0, next = 0; for (let f = 0; f < 2400 && !h.D.AK.A.hoop; f++) { if (n < 8 && h.g.t >= next) { h.D.onNormal({ id: ++n, Sa: 100, T: 0.32, A: { t: h.mons[0], a: Math.atan2(h.mons[0].y, h.mons[0].x) }, el: 'spark' }); next = h.g.t + 0.32; } h.g.t += 1 / 240; h.D.update(1 / 240); } return h.D.AK.A.hoop; };
+    const stepTo = (h, t) => { while (h.g.t < t - 1e-9) { const dt = Math.min(1 / 240, t - h.g.t); h.g.t += dt; h.D.update(dt); } };
+    const rim = (h, th) => { const Hh = h.D.AK.A.hoop, a = Math.sin(th) * Hh.R, b = Math.cos(th) * Hh.Rb, U = Hh.ma[0] * a + Hh.mb[0] * b, V = Hh.ma[1] * a + Hh.mb[1] * b;
+      return { X: h.H.sx(Hh.cx + U), Y: h.H.sy(Hh.cy + V * 0.02) - (Hh.cz - V / CE) * TZ * CE }; };
+    const lit = (Hh, t, th) => { const u = Math.min(1, Math.max(0, (t - Hh.t0) / (Hh.tm - Hh.t0))); if (u < 0.66) return 0; const k = Math.min(1, Math.max(0, (u - 0.66) / (0.95 - 0.66))), gr = k * k * (3 - 2 * k); if (gr >= 1) return 1;
+      const q = th - Math.PI / 4, d = Math.abs(q - Math.round(q / (Math.PI / 2)) * (Math.PI / 2)), hs = gr * Math.PI / 4 + 0.05, e = Math.min(1, Math.max(0, (hs - d) / 0.14 + 0.5)); return e * e * (3 - 2 * e); };
+    // the pet as the battle draws it (20b drawPet: the feet 0.18 tiles below its point, 1.02 x size tall; its drawn step back, squash and lean), the union over wing beats and arm poses
+    const petCv = document.createElement('canvas'); petCv.width = CW; petCv.height = CH; const pc = petCv.getContext('2d');
+    function drawPet(h, nm, f, size, gl, face, c, union) {
+      window.__forcePetGL = gl ? 1 : 0; if (gl) delete window.__noPetGL; else window.__noPetGL = 1;
+      const me = h.me, X = h.H.sx(me.x + (me.akDX || 0)), Yb = h.H.sy(me.y + (me.akDY || 0)) + TZ * 0.18, hh = TZ * 1.02 * size, sq = me.hopSq || 0;
+      const poses = union ? [[0.6, 0, 0, 0], [2.2, 0, 0, 0], [3.9, 0, 0, 0], [5.4, 0, 0, 0], [0.6, 1, 95, -35], [3.9, 1, -40, 100], [2.2, 1, 130, 130]] : [[1.2, 0, 0, 0]];
+      for (const [wp, aw, al, ar] of poses) P.drawPetFull(c, X, Yb, hh, { sprites: SP[nm], form: f, t: 1.3, unit: TZ * size, tile: TZ, float: true, z: 0, moving: false, flip: face < 0, face: aw ? 'attack' : 'normal', sx: 1 + sq * 0.3, sy: 1 - sq * 0.3, rot: me.hopLean || 0, rig: true,
+        circle: false, shadow: false, lights: false, glow: false, aurora: 0, pose: { walk: 0, moving: false, t: 1.3, cast: 0, wingPh: wp, wingAmp: 11, atkW: aw, atkL: al, atkR: ar, faceWarm: aw ? 'attack' : undefined } });
+    }
+    const dirs = [['right', [2.6, 0]], ['left', [-2.6, 0]], ['down-right', [1.9, 1.5]], ['up', [0.3, -2.6]], ['down-left', [-1.4, 2.2]]];
+    let worst = { clear: 1e9 }, nChecks = 0, nBad = 0;
+    for (const [nm, f, size] of pets) { P.arc.sprites = SP[nm];
+      for (const [dn, tgt] of dirs) for (const face of [1, -1]) {
+        const h = mk(tgt, size); const Hh0 = toHoop(h); if (!Hh0) { ok(`${nm} ${dn}: the hoop appears`, false); continue; }
+        const t0 = Hh0.t0, tm = Hh0.tm, tl = Hh0.tl, moments = [['arrive', t0 + 0.7 * (tm - t0)], ['ignite', t0 + 0.95 * (tm - t0)], ['merged', tm], ['hold', (tm + tl) / 2], ['prelaunch', tl - 0.003]];
+        for (const [mom, tt] of moments) { stepTo(h, tt); h.me.face = face; const A = h.D.AK.A, Hh = A.hoop; if (!Hh) continue;
+          const under = h.D.AK.ents([]).filter(e => e[1].hoopRear).length; if (under) { nBad++; ok(`${nm} ${dn} ${mom}: nothing of the hoop under the pet before the launch`, false); }
+          for (const gl of [true, false]) {
+            pc.setTransform(1, 0, 0, 1, 0, 0); pc.clearRect(0, 0, CW, CH); drawPet(h, nm, f, size, gl, face, pc, true);
+            const px = pc.getImageData(0, 0, CW, CH).data, rb = 0.6 * 1.35 * Hh.tw * TZ, win = Math.ceil(rb * 2.2); let clear = 1e9, at = null;
+            for (let i = 0; i < 360; i++) { const th = i / 360 * Math.PI * 2; if (lit(Hh, h.g.t, th) < 0.3) continue; const p = rim(h, th), cx = Math.round(p.X), cy = Math.round(p.Y);
+              for (let y = Math.max(0, cy - win); y <= Math.min(CH - 1, cy + win); y++) for (let x = Math.max(0, cx - win); x <= Math.min(CW - 1, cx + win); x++) if (px[(y * CW + x) * 4 + 3] > 40) { const d = Math.hypot(x - p.X, y - p.Y) - rb; if (d < clear) { clear = d; at = i; } } }
+            nChecks++; const pass = clear > 0; if (!pass) nBad++;
+            if (clear < worst.clear) worst = { clear: +clear.toFixed(1), nm, dn, face, mom, gl, at, R: +(Hh.R / Math.max(0.5, size)).toFixed(2), q: +(Hh.Rb / Hh.R).toFixed(2) };
+            if (!pass) ok(`${gl ? 'gpu' : '2d'} ${nm} ${dn} face ${face} ${mom}: the pet clear of the band`, false, { clear: +clear.toFixed(1), at, rb: +rb.toFixed(1) });
+          }
+          // a picture: the battle's order (the hoop's rear under the pet if any, the pet, the effects layer), at the hold, facing the flight
+          if (mom === 'hold' && face === (tgt[0] >= 0 ? 1 : -1) && (dn === 'right' || dn === 'down-right' || dn === 'up')) for (const mode of ['gpu', '2d']) {
+            const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; const c = cv.getContext('2d'); c.fillStyle = '#20182c'; c.fillRect(0, 0, CW, CH);
+            window.__DUN_GL = mode === 'gpu' ? 1 : 0; const AK = h.D.AK; for (const e of AK.ents([])) if (e[1].hoopRear) AK.drawEnt(c, e[1]);
+            drawPet(h, nm, f, size, mode === 'gpu', face, c, false);
+            const FG = self.NIDHOGG_MOVES.FGFX; if (mode === 'gpu' && FG.usable()) { const Q = FG.begin(c, null); AK.fxGPU(c, Q); FG.flush(c); } else AK.fx2D(c); window.__DUN_GL = 1;
+            shots[`pet-${mode}-${nm}-${dn}`] = cv.toDataURL('image/png'); }
+        }
+        if (!M[nm]) M[nm] = { R_over_L: +(Hh0.R / Math.max(0.5, size)).toFixed(2), q: +(Hh0.Rb / Hh0.R).toFixed(2) };
+      } }
+    ok(`the pets clear of the lit band at every checked moment (${nChecks} renders: five pets x five flights x both facings x five moments x GPU/2D)`, nBad === 0 && nChecks >= 400, { bad: nBad, worst });
+    delete window.__forcePetGL; delete window.__noPetGL;
+    return { R, shots, M, worst };
+  });
+  out.R.push(...out2.R); Object.assign(out.shots, out2.shots); console.log('hoop sizes (R / size, Rb / R) at the first flight', JSON.stringify(out2.M), 'tightest', JSON.stringify(out2.worst));
   if (process.env.OUT) { for (const [k, v] of Object.entries(out.shots)) fs.writeFileSync(`${process.env.OUT}-${k}.png`, Buffer.from(v.split(',')[1], 'base64')); console.log('shots', process.env.OUT + '-*.png', Object.keys(out.shots).length); }
   for (const r of out.R) console.log(r.join(' ')); const nf = out.R.filter(r => r[0] === 'FAIL').length; console.log(`${out.R.length - nf}/${out.R.length} passed; page errors ${errors.length}`, JSON.stringify(errors.slice(0, 4)));
   await browser.close(); process.exit(nf || errors.length ? 1 : 0);
