@@ -869,7 +869,7 @@ const R13_XOTH = (() => {
     const left = Math.max(0, m.hp), bar = S.barHP, n = Math.max(0, Math.ceil(left / bar - 1e-9)), cur = n ? (left - (n - 1) * bar) / bar : 0, fam = typeof arcFont !== 'undefined' ? arcFont : 'sans-serif';
     S.barShow = S.barShow == null ? n - 1 + cur : S.barShow + ((n - 1 + cur) - S.barShow) * 0.08; if (Math.abs(S.barShow - (n - 1 + cur)) > 1.2) S.barShow = n - 1 + cur;
     const HO = typeof HUD_OBJ !== 'undefined' ? HUD_OBJ : null, hoOn = HO && HO.on && (typeof performance === 'undefined' || performance.now() - HO.t < 500);
-    const bw = Math.min(150, W * 0.38), x0 = W - 12 - bw, by = Math.max(10 + Math.min(88, W * 0.24) + 14, hoOn ? HO.y + HO.h + 12 : 0), cols = ['#FF4FA8', '#D23A8A', '#3E8F5A', '#E0183A', '#FFB84A', '#8A3AD0'];
+    const bw = Math.min(150, W * 0.38), BP = hudBarPos(W, bw), x0 = BP.x, by = BP.y /* v621 FH: 12b, by the objectives panel */, cols = ['#FF4FA8', '#D23A8A', '#3E8F5A', '#E0183A', '#FFB84A', '#8A3AD0'];
     const lab = (s, x, y, size, col, al) => { c.font = `900 ${size}px ${fam}`; c.textAlign = al || 'left'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineJoin = 'round'; c.strokeText(s, x, y); c.fillStyle = col || '#FFFFFF'; c.fillText(s, x, y); };
     const rr = (x, y, w, h, r) => { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
     c.save(); c.globalAlpha = 0.94;

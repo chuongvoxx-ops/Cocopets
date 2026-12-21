@@ -805,7 +805,7 @@ const R13_YOG = (() => {
     if (!S || S.mode === 'over' || S.mode === 'intro') return; const m = S.m; if (m.dead && S.mode !== 'dead') return;
     const f = frac(), F2 = fam(), HO = typeof HUD_OBJ !== 'undefined' ? HUD_OBJ : null, hoOn = HO && HO.on && (typeof performance === 'undefined' || performance.now() - HO.t < 500);
     S.barShow = S.barShow == null ? f : S.barShow + (f - S.barShow) * 0.08; if (Math.abs(S.barShow - f) > 0.2) S.barShow = f;
-    const bw = Math.min(150, W * 0.38), x0 = W - 12 - bw, by = Math.max(10 + Math.min(88, W * 0.24) + 14, hoOn ? HO.y + HO.h + 12 : 0);
+    const bw = Math.min(150, W * 0.38), BP = hudBarPos(W, bw), x0 = BP.x, by = BP.y /* v621 FH: 12b, by the objectives panel */;
     const lab = (s, x, y, size, col, al) => { c.font = `900 ${size}px ${F2}`; c.textAlign = al || 'left'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineJoin = 'round'; c.strokeText(s, x, y); c.fillStyle = col || '#FFFFFF'; c.fillText(s, x, y); };
     const rr = (x, y, w, h, r) => { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
     c.save(); c.globalAlpha = 0.95;
@@ -821,7 +821,7 @@ const R13_YOG = (() => {
         if (mk.on) { c.strokeStyle = '#8FE0A6'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x + 3, y + 5); c.lineTo(x + 6, y + 9); c.lineTo(x + 11, y + 1); c.stroke(); } x += s + 4; } y += 16; }
     c.restore();
     // the prominent counters, top middle: the Witnesses, the condemnation, End of All Creation
-    const cx = W / 2, ty = 106; c.save();
+    const cx = W / 2, ty = 106, K = hudClear(W / 2 - 120, ty - 12, 240, 64); c.save(); c.translate(K.dx, K.dy);   /* v621 FH: clear of the objectives panel (12b) */
     if (S.wit && !S.wit.done && S.mode === 'fight') { const Wt = S.wit; lab(`WITNESSES ${Wt.killed} / 200`, cx, ty, 15, COL.lilac, 'center'); const sec = Math.ceil(Wt.left); lab(Wt.exec ? 'THEY HAVE SEEN YOU' : Wt.timerOn ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : 'they gather…', cx, ty + 18, Wt.timerOn && Wt.left < 10 ? 18 : 15, Wt.exec || (Wt.timerOn && Wt.left < 10) ? COL.red : '#FFFFFF', 'center'); }
     if (S.cond && !S.cond.done && S.mode === 'fight') { const C = S.cond; lab('FOURFOLD CONDEMNATION', cx, ty, 14, COL.gold, 'center'); lab(`${Math.ceil(C.left)} s · ${C.marks.filter(k => !k.on).length} mark${C.marks.filter(k => !k.on).length === 1 ? '' : 's'} on you`, cx, ty + 18, C.left < 8 ? 17 : 14, C.left < 8 ? COL.red : '#FFFFFF', 'center'); }
     if (S.fin && S.mode === 'fight') { const L = S.fin.left, pulse = calm() ? 1 : 1 + 0.06 * Math.sin(S.t * (L < 10 ? 12 : 5)); lab('END OF ALL CREATION', cx, ty, 17, COL.goldHi, 'center'); c.save(); c.translate(cx, ty + 30); c.scale(pulse, pulse); lab(L.toFixed(1), 0, 0, 30, L < 10 ? COL.red : '#FFFFFF', 'center'); c.restore(); }

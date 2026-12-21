@@ -210,7 +210,7 @@
     return OVM.get(src) || 1; }
   BAS.gl.cone = (c, X, src, k) => { if (!live() || src.gl2d) return false; if (src.gl) { try { if (src.gl(c, X, src, k)) return true; } catch (e) {} }
     const kk = k == null ? 1 : k, m = overlapOf(X, src), fillA = 1 - Math.pow(1 - FILL, 1 / m); const ok = gq(c, Q => coneQuads(Q, X, src, kk, 751, fillA), true); if (ok) STATS.cones++; return ok; };
-  BAS.gl.preview = (c, X, src, a) => { if (!live()) return false; const s2 = Object.assign({}, src, { a }); const ok = gq(c, Q => coneQuads(Q, X, s2, 0.9, 752), true); if (ok) STATS.previews++; return ok; };
+  BAS.gl.preview = (c, X, src, a) => { if (!live()) return false; const s2 = Object.assign({}, src, { a }); const ok = gq(c, Q => coneQuads(Q, X, s2, 0.9 * TELL_K /* v621 FH (12b) */, 752), true); if (ok) STATS.previews++; return ok; };
   // a shadow drawn alone: a soft dark wash and its edges in pale light (the safe ground)
   BAS.gl.shadow = (c, X, Pp, k) => { if (!live()) return false; const T = X.Tz(), pts = Pp.map(p => [X.sx(p[0]), X.sy(p[1])]), kk = k == null ? 1 : k;
     c.save(); c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fillStyle = `rgba(16,14,24,${0.34 * kk})`; c.fill(); c.lineJoin = 'round'; c.strokeStyle = `rgba(16,14,24,${0.12 * kk})`; c.lineWidth = T * 0.5; c.stroke(); c.restore();

@@ -691,7 +691,7 @@ const DunFiend = (() => {
       const left = Math.max(0, m.hp), n = Math.max(0, Math.ceil(left / barHP - 1e-9)), cur = n ? (left - (n - 1) * barHP) / barHP : 0;
       S.barShow += ((n - 1 + cur) - S.barShow) * 0.06; if (Math.abs(S.barShow - (n - 1 + cur)) > 1.2) S.barShow = n - 1 + cur;
       // a slim strip under the pet HUD: name and phase pips on one 10px line, a 6px stacked bar beneath, the bar count at its end
-      const bw = Math.min(140, W * 0.36), x0 = W - 12 - bw, by = 10 + Math.min(88, W * 0.24) + 14, cols = ['#FF3B4E', '#FF7A2E', '#FFD447', '#8FE0A6', '#5FD4FF', '#B983F5', '#FF6FD8', '#FFFFFF'];
+      const bw = Math.min(140, W * 0.36), BP = hudBarPos(W, bw), x0 = BP.x, by = BP.y, cols = ['#FF3B4E', '#FF7A2E', '#FFD447', '#8FE0A6', '#5FD4FF', '#B983F5', '#FF6FD8', '#FFFFFF'];
       c.save(); c.globalAlpha = 0.92;
       // (its name, cut to fit once for the width it has, and its count are pictures kept between frames)
       if (S.hudNmW !== bw) { c.font = `900 8.5px ${arcFont}`; let nm = FD.name.toUpperCase(); while (nm.length > 4 && c.measureText(nm).width > bw - 34 - phases * 8) nm = nm.slice(0, -2) + '…'; S.hudNm = nm; S.hudNmW = bw; }

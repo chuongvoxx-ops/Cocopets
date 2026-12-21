@@ -5,7 +5,7 @@
    and shrinks the font a step at a time only when the text would not fit the screen.
    HUD_OBJ is where the dungeon's objectives panel sits under the minimap (20b, set each frame it is drawn); hudSpot keeps a
    pill or a bar clear of it: moved left if there is room, else below it. */
-var HUD_OBJ = { x: 0, y: 0, w: 0, h: 0, on: false, t: 0 };
+var HUD_OBJ = { x: 0, y: 0, w: 0, h: 0, on: false, t: 0, W: 0, H: 0 };
 function hudSpot(W, y, w) {
   let x = W / 2;
   const O = HUD_OBJ, live = O.on && (typeof performance === 'undefined' || performance.now() - O.t < 500);
@@ -28,3 +28,35 @@ function hudPill(c, W, y, txt, o) {
   c.restore();
   return { x: P.x, y: P.y, w, h };
 }
+/* v621 FH: the user (2026-12-22, Rift 8 on a phone): "Fix the boss's hp bar is overlapping with the objective hud. This can
+   happen across the board actually so fix it across the game overall." The objectives panel sits under the minimap (20b,
+   HUD_OBJ) where the boss and mini boss strips were drawn (10 + map + 14), and the trials' wide bars (The Last Lamp's, the
+   statues', the Horizon's) ran the screen's width through it. Every such bar now asks here where to go:
+   hudBarPos(W, bw)  the right-hand boss / mini boss strip (bw wide): while the panel shows, beside it on its left on a wide
+                     screen (landscape, desktop: under the panel are the buttons), else under it (a phone held upright).
+                     Returns { x, y }; hudBarY(W) its y alone
+   hudClear(x, y, w, h, o)  any other box at the top (a trial's bar and its line, a counter, a timer): kept clear of the
+                     panel; o.shrink: its right end drawn in to the panel's left (the box keeps its place); o.below: moved
+                     under the panel; else moved left as a whole; when neither leaves it readable (o.min px wide), moved below the panel.
+                     Returns { x, y, w, dx, dy } */
+function hudObjLive() { const O = HUD_OBJ; return !!O.on && (typeof performance === 'undefined' || performance.now() - O.t < 500); }
+function hudBarPos(W, bw) { const y = 10 + Math.min(88, W * 0.24) + 14, R = { x: W - 12 - bw, y }; if (!hudObjLive()) return R;
+  const O = HUD_OBJ; if (O.H && O.H < W * 0.9 && O.x - 10 - bw >= W * 0.45) { R.x = O.x - 10 - bw; return R; }
+  R.y = Math.max(y, O.y + O.h + 12); return R; }
+function hudBarY(W, bw) { return hudBarPos(W, bw || 140).y; }
+function hudClear(x, y, w, h, o) {
+  o = o || {}; const R = { x, y, w, dx: 0, dy: 0 };
+  if (!hudObjLive()) return R;
+  const O = HUD_OBJ, L = O.x - 8, top = O.y - 4, bot = O.y + O.h + 4;
+  if (y + h <= top || y >= bot || x + w <= L) return R;
+  if (o.shrink) { if (L - x >= (o.min || Math.min(w, 140))) { R.w = L - x; return R; } }
+  else if (!o.below) { const nx = L - w; if (nx >= (o.edge == null ? 6 : o.edge)) { R.x = nx; R.dx = nx - x; return R; } }
+  R.y = bot + 6; R.dy = R.y - y; return R;
+}
+/* v621 FH: the user (2026-12-22, The Last Lamp's crater wisps' blue pull rings): "I think the opacity of the damage indicator
+   is too much, reduce them by 40% and make it red instead of blue, change this across the board on all dungeons and
+   rifts." Every monster's and boss's attack-area tell made with warn (20b warnZone, X.warn: circles, lines, cones; and their
+   strike flare) is this red, at 0.6 of the opacity it had: the 2D path (20b drawZones) and the rifts' GPU tell layers
+   (20s6f Rift 5, 20u6f Rift 6, 20zb5 Rift 7, 20zi5 Rift 8, 20zt5 Rift 9, 20zo5 Rift 10, 20zy5 Rift 11, 20zz9 Rift 0's
+   evil Cocopets). The pet's own and its allies' marks are not tells and keep their colours */
+var TELL_RED = '#F0303F', TELL_K = 0.6;

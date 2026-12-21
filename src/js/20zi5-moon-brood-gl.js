@@ -471,7 +471,7 @@ const MOON_BROOD = (() => {
         if (!LAY.zones && X.zones) LAY.zones = X.zones;
         for (let i = LAY.tells.length - 1; i >= 0; i--) { const z = LAY.tells[i]; if (live(z)) continue; LAY.tells.splice(i, 1);
           // (its strike: the same shape flaring out where it was)
-          if (on && LAY.bursts.length < 40) LAY.bursts.push({ strike: z.shape || 'ring', sty: z.hmSty || 0, x: z.x, y: z.y, a: z.a || 0, len: z.len || 0, w: z.w || 0, spread: z.spread || 0, R: z.r || 1, col: tellCol(z.color), t: 0, max: z.shape === 'cone' ? 0.4 : 0.42, sd: z.hmSd || 0 }); }
+          if (on && LAY.bursts.length < 40) LAY.bursts.push({ strike: z.shape || 'ring', sty: z.hmSty || 0, x: z.x, y: z.y, a: z.a || 0, len: z.len || 0, w: z.w || 0, spread: z.spread || 0, R: z.r || 1, col: TELL_RED /* v621 FH (12b) */, t: 0, max: z.shape === 'cone' ? 0.4 : 0.42, sd: z.hmSd || 0 }); }
         for (let i = LAY.pools.length - 1; i >= 0; i--) if (!live(LAY.pools[i])) LAY.pools.splice(i, 1);
         for (let i = LAY.bursts.length - 1; i >= 0; i--) { const b = LAY.bursts[i]; b.t += dt; if (b.t >= b.max) LAY.bursts.splice(i, 1); }
         // (a moth's dive: where it set off, for its streak; a wraith under the ground: the last stretch of its path, for its furrow)
@@ -483,16 +483,16 @@ const MOON_BROOD = (() => {
         if (!LAY.tells.length && !LAY.pools.length && !LAY.bursts.length && !LAY.dash.size && !LAY.furrow.size) return;
         const F = FGX(); if (!F) return; let Q = null; try { Q = F.begin(c, null); } catch (e) { Q = null; } if (!Q) return;
         const T = X.Tz(), p = pal(), n0 = (Q.nl || 0) + (Q.ns || 0), VW = X.W ? X.W() : 1e5, VH = X.H ? X.H() : 1e5, vis = (x, y, R) => x + R > -40 && x - R < VW + 40 && y + R > -40 && y - R < VH + 40;   /* (off screen: nothing laid) */
-        const lane = (ax, ay, a, len, w, col, q0, sd) => { const dx = Math.cos(a), dy = Math.sin(a), L2 = len * T / 2, W2 = Math.max(0.5, w) * T * 0.62; Q.quad(720, ax + dx * L2, ay + dy * L2, dx * L2, dy * L2, -dy * W2, dx * W2, col, 1, q0, sd, len / Math.max(0.3, w)); };
+        const lane = (ax, ay, a, len, w, col, q0, sd) => { const dx = Math.cos(a), dy = Math.sin(a), L2 = len * T / 2, W2 = Math.max(0.5, w) * T * 0.62; Q.quad(720, ax + dx * L2, ay + dy * L2, dx * L2, dy * L2, -dy * W2, dx * W2, col, TELL_K, q0, sd, len / Math.max(0.3, w)); };
         try {
           let px = 1e9, py = 1e9; for (const z of LAY.pools) { if (Math.abs(z.x - px) + Math.abs(z.y - py) < 0.3) continue; px = z.x; py = z.y; const s = Math.max(0, Math.min(1, z.life / 0.6, (z.max - z.life) / 0.25 + 0.15)), R = z.r * T * 1.12; if (!vis(X.sx(z.x), X.sy(z.y), R)) continue; Q.quad(724, X.sx(z.x), X.sy(z.y), R, 0, 0, R * 0.78, p.tide, 1, s, z.hmSd || 0); ST.fx.pools++; }
           for (const [m, Fw] of LAY.furrow) { const pts = Fw.pts.concat(m.dead ? [] : [{ x: m.x, y: m.y }]), w = T * 0.42; if (!vis(X.sx(m.x), X.sy(m.y), T * 5)) continue;
             for (let i = 1; i < pts.length; i++) { const ax = X.sx(pts[i - 1].x), ay = X.sy(pts[i - 1].y), bx = X.sx(pts[i].x), by = X.sy(pts[i].y), hx = (bx - ax) / 2, hy = (by - ay) / 2, l = Math.hypot(hx, hy); if (l < 1) continue;
               const ex = hx / l * w * 0.5, ey = hy / l * w * 0.5; Q.quad(726, ax + hx, ay + hy, hx + ex, hy + ey, -hy / l * w, hx / l * w, p.dust, 1, 2 + Math.max(0, Fw.k) * (0.4 + 0.6 * i / pts.length), m.x * 3.1 + i); ST.fx.furrows++; } }
-          for (const z of LAY.tells) { const u = z.max ? Math.max(0, Math.min(1, 1 - z.life / z.max)) : 0.5, col = tellCol(z.color), Xs = X.sx(z.x), Ys = X.sy(z.y); if (!vis(Xs, Ys, (z.len || z.r || 1) * T * 1.2 + (z.hmLob ? T * 4 : 0))) continue; ST.fx.tells++;
+          for (const z of LAY.tells) { const u = z.max ? Math.max(0, Math.min(1, 1 - z.life / z.max)) : 0.5, col = TELL_RED /* v621 FH: red, at 0.6 (12b) */, Xs = X.sx(z.x), Ys = X.sy(z.y); if (!vis(Xs, Ys, (z.len || z.r || 1) * T * 1.2 + (z.hmLob ? T * 4 : 0))) continue; ST.fx.tells++;
             if (z.shape === 'line') lane(Xs, Ys, z.a, z.len, z.w, col, u, z.hmSd);
-            else if (z.shape === 'cone') { const R = z.len * T * 1.06; Q.quad(722, Xs, Ys, R, 0, 0, R, col, 1, u, z.a, z.spread); }
-            else { const R = z.r * T * 1.1; Q.quad(721, Xs, Ys, R, 0, 0, R, col, 1, u, z.hmSd, z.hmSty || 0);
+            else if (z.shape === 'cone') { const R = z.len * T * 1.06; Q.quad(722, Xs, Ys, R, 0, 0, R, col, TELL_K, u, z.a, z.spread); }
+            else { const R = z.r * T * 1.1; Q.quad(721, Xs, Ys, R, 0, 0, R, col, TELL_K, u, z.hmSd, z.hmSty || 0);
               if (z.hmLob) { const L = z.hmLob, k = Math.min(1, u * 1.05), bx = X.sx(L.x + (z.x - L.x) * k), by = X.sy(L.y + (z.y - L.y) * k) - Math.sin(k * Math.PI) * T * 2.2 - T * 0.4 * (1 - k), rb = T * 0.62, a = Math.atan2(X.sy(z.y) - X.sy(L.y) - Math.cos(k * Math.PI) * T * 2.2 * Math.PI, X.sx(z.x) - X.sx(L.x)), ca = Math.cos(a), sa = Math.sin(a);
                 if (k < 0.98) { Q.quad(723, bx, by, ca * rb, sa * rb, -sa * rb, ca * rb, p.bubble, 1, 1, z.hmSd); ST.fx.lobs++; } } } }
           for (const [m, D] of LAY.dash) { const ex = D.ex != null ? D.ex : m.x, ey = D.ey != null ? D.ey : m.y, s = D.ex != null ? Math.max(0, 1 - D.t / 0.25) : 1, dl = Math.hypot(ex - D.x, ey - D.y); if (dl < 0.3) continue;
@@ -500,8 +500,8 @@ const MOON_BROOD = (() => {
             Q.quad(726, ax + hx, ay + hy, hx, hy, -hy / l * w, hx / l * w, p.gold, 1, 0.85 * s, D.x * 7.3); ST.fx.dashes++; }
           for (const b of LAY.bursts) { const k = Math.min(1, b.t / b.max), Xs = X.sx(b.x), Ys = X.sy(b.y); if (!vis(Xs, Ys, (b.len || b.R || 1) * T * 1.2)) continue; ST.fx.bursts++;
             if (b.strike === 'line') lane(Xs, Ys, b.a, b.len, b.w, b.col, 1 + k, b.sd);
-            else if (b.strike === 'cone') { const R = b.len * T * 1.06; Q.quad(722, Xs, Ys, R, 0, 0, R, b.col, 1, 1 + k, b.a, b.spread); }
-            else if (b.strike) { const R = b.R * T * 1.1; Q.quad(721, Xs, Ys, R, 0, 0, R, b.col, 1, 1 + k, b.sd, b.sty || 0); }
+            else if (b.strike === 'cone') { const R = b.len * T * 1.06; Q.quad(722, Xs, Ys, R, 0, 0, R, b.col, TELL_K, 1 + k, b.a, b.spread); }
+            else if (b.strike) { const R = b.R * T * 1.1; Q.quad(721, Xs, Ys, R, 0, 0, R, b.col, TELL_K, 1 + k, b.sd, b.sty || 0); }
             else { const R = b.R * T; Q.quad(725, Xs, Ys, R, 0, 0, R * 0.72, p[b.col] || b.col, 1, k, b.sd, b.mode || 0); } }
         } catch (e) { /* (the pass still closes) */ }
         ST.fx.quads += Math.round(((Q.nl || 0) + (Q.ns || 0) - n0) / 6); ST.fx.passes++;

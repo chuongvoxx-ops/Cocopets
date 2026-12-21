@@ -1000,7 +1000,7 @@ var BELFRY_HALL = (() => {
       const mx = (a[0] + a[2]) / 2, my = (a[1] + a[3]) / 2; label(c, 'START', mx + (B === 'N' ? 0 : B === 'W' ? -T * 0.9 : T * 0.9), my + (B === 'N' ? -T * 0.55 : 0), T * 0.26, col);
       LG.q(Q => Q.beam(a[0], a[1], a[2], a[3], T * 0.35, col, 0.5 * k)); }
     function drawOver(c) { const W = X.W(), Hh = X.H();
-      const B = activeB(); if (B && TR[B].hud && (TR[B].state === 'run' || TR[B].state === 'cue' || (TR[B].state === 'won' && !has(PS.earn, B)))) TR[B].hud(c, W, Hh);
+      const B = activeB(); if (B && TR[B].hud && (TR[B].state === 'run' || TR[B].state === 'cue' || (TR[B].state === 'won' && !has(PS.earn, B)))) { const w0 = Math.min(260, W - 30), K = hudClear(W / 2 - w0 / 2, 100, w0, 66); c.save(); c.translate(K.dx, K.dy); TR[B].hud(c, W, Hh); c.restore(); }   /* v621 FH: the trial's panel clear of the objectives panel (12b) */
       if (S.cue) cueArt(c, W, Hh); }
     function cueArt(c, W, Hh) { const C = S.cue, B = C.B, n = C.n, left = n - C.t, k = left - Math.floor(left), s = left > 1e-3 ? (B === 'E' ? 'READY' : String(Math.ceil(left))) : 'GO';
       c.save(); const y = Hh * 0.36, sc = 1 + 0.35 * Math.pow(k, 3); c.translate(W / 2, y); c.scale(sc, sc); label(c, s, 0, 0, 64, BR[B].hi, { w: 900, lw: 8, ink: rgba(BR[B].deep, 0.9) }); c.restore();

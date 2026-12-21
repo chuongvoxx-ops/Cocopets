@@ -415,16 +415,16 @@ const BAS_BROOD = (() => {
         try { watchDeaths(X, LAY, dt); } catch (e) { /* (only pictures) */ } },
       /* every quad of this layer laid through Q (anything with .quad(...)): the environment's ground pass's queue, or a pass of its own */
       emit(Q) { const g = X.g, C = LAY.C, T = X.Tz(), p = pal(), VW = X.W ? X.W() : 1e5, VH = X.H ? X.H() : 1e5, vis = (x, y, R) => x + R > -40 && x - R < VW + 40 && y + R > -40 && y - R < VH + 40; let n = 0;
-        const lane = (ax, ay, a, len, w, col, q0, sd) => { const dx = Math.cos(a), dy = Math.sin(a), L2 = len * T / 2, W2 = Math.max(0.5, w) * T * 0.62; Q.quad(772, ax + dx * L2, ay + dy * L2, dx * L2, dy * L2, -dy * W2, dx * W2, col, 1, q0, sd, len / Math.max(0.3, w)); n++; };
+        const lane = (ax, ay, a, len, w, col, q0, sd) => { const dx = Math.cos(a), dy = Math.sin(a), L2 = len * T / 2, W2 = Math.max(0.5, w) * T * 0.62; Q.quad(772, ax + dx * L2, ay + dy * L2, dx * L2, dy * L2, -dy * W2, dx * W2, col, TELL_K, q0, sd, len / Math.max(0.3, w)); n++; };   /* v621 FH: the lane tells and their strikes red, at 0.6 (12b) */
         // the lanes: the LOCKED charge, the slabs and the heave, filling from their maker to their far end
-        for (const z of LAY.tells) { const u = z.max ? clamp(1 - z.life / z.max, 0, 1) : 0.5, Xs = X.sx(z.x), Ys = X.sy(z.y); if (!vis(Xs, Ys, (z.len || 1) * T * 1.2)) continue; ST.fx.tells++; lane(Xs, Ys, z.a, z.len, z.w, p.lane, u, z.bmSd); }
+        for (const z of LAY.tells) { const u = z.max ? clamp(1 - z.life / z.max, 0, 1) : 0.5, Xs = X.sx(z.x), Ys = X.sy(z.y); if (!vis(Xs, Ys, (z.len || 1) * T * 1.2)) continue; ST.fx.tells++; lane(Xs, Ys, z.a, z.len, z.w, TELL_RED, u, z.bmSd); }
         // a charging sentinel's dust plume
         for (const [m, D] of LAY.dash) { const ex = D.ex != null ? D.ex : m.x, ey = D.ex != null ? D.ey : m.y, s = D.ex != null ? Math.max(0, 1 - D.t / 0.3) : 1, dl = Math.hypot(ex - D.x, ey - D.y); if (dl < 0.3) continue;
           const ax = X.sx(D.x), ay = X.sy(D.y), bx = X.sx(ex), by = X.sy(ey), hx = (bx - ax) / 2, hy = (by - ay) / 2, l = Math.hypot(hx, hy) || 1, w = T * 0.7; if (!vis(ax + hx, ay + hy, l + w)) continue;
           Q.quad(774, ax + hx, ay + hy, hx, hy, -hy / l * w, hx / l * w, p.dust, 1, s, D.x * 7.3); n++; ST.fx.dashes++; }
         // the bursts: strikes down the lanes, puffs, splashes, shocks and the crumbling of the slain
         for (const b of LAY.bursts) { const k = Math.min(1, b.t / b.max), Xs = X.sx(b.x), Ys = X.sy(b.y); if (!vis(Xs, Ys, (b.len || b.R || 1) * T * 1.2)) continue; ST.fx.bursts++;
-          if (b.strike) lane(Xs, Ys, b.a, b.len, b.w, p.lane, 1 + k, b.sd);
+          if (b.strike) lane(Xs, Ys, b.a, b.len, b.w, TELL_RED, 1 + k, b.sd);
           else { const R = b.R * T; Q.quad(773, Xs, Ys - (b.mode === 3 ? T * 0.45 : 0), R, 0, 0, R * 0.72, p[b.col] || b.col, 1, k, b.sd, b.mode || 0); n++; } }
         // the sentinels' lock lines: from the orb to you
         for (const m of X.mons) { if (m.type !== 'brokensentinel' || m.dead || !m.lock) continue; const [ox, oy] = orbAt(X, m), tx = X.sx(m.lock.x), ty = X.sy(m.lock.y) - T * 0.4, hx = (tx - ox) / 2, hy = (ty - oy) / 2, l = Math.hypot(hx, hy); if (l < 2 || !vis(ox + hx, oy + hy, l)) continue;

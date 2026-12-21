@@ -420,8 +420,8 @@ const CHO_BROOD = (() => {
         try { watchDeaths(X, LAY, dt); } catch (e) { /* (only pictures) */ } },
       /* every quad of this layer laid through Q (anything with .quad(...)): the environment's ground pass, or a pass of its own */
       emit(Q) { const T = X.Tz(), p = pal(), K = CALM(), VW = X.W ? X.W() : 1e5, VH = X.H ? X.H() : 1e5, vis = (x, y, R) => x + R > -40 && x - R < VW + 40 && y + R > -40 && y - R < VH + 40; let n = 0;
-        const lane = (ax, ay, a, len, w, col, q0, sd, lit) => { const dx = Math.cos(a), dy = Math.sin(a), L2 = len * T / 2, W2 = Math.max(0.4, w) * T * 0.62; Q.quad(921, ax + dx * L2, ay + dy * L2, dx * L2, dy * L2, -dy * W2, dx * W2, col, 1, q0, sd + 100 * (lit || 0) + K, len / Math.max(0.3, w)); n++; };
-        const disc = (ax, ay, r, col, q0, sd) => { const R = r * T; Q.quad(920, ax, ay, R / 0.88, 0, 0, R / 0.88, col, 1, q0, sd + K, 0); n++; };
+        const lane = (ax, ay, a, len, w, col, q0, sd, lit) => { const dx = Math.cos(a), dy = Math.sin(a), L2 = len * T / 2, W2 = Math.max(0.4, w) * T * 0.62; Q.quad(921, ax + dx * L2, ay + dy * L2, dx * L2, dy * L2, -dy * W2, dx * W2, col, TELL_K, q0, sd + 100 * (lit || 0) + K, len / Math.max(0.3, w)); n++; };
+        const disc = (ax, ay, r, col, q0, sd) => { const R = r * T; Q.quad(920, ax, ay, R / 0.88, 0, 0, R / 0.88, col, TELL_K, q0, sd + K, 0); n++; };   /* v621 FH: the tells and their strikes red, at 0.6 (12b) */
         // the shade of a hushing moth's spread wings on its pad, and the tether from the pad up into the moth
         for (const [pd, k] of LAY.hush) { const Xs = X.sx(pd.x), Ys = X.sy(pd.y), R = pd.r * T * 0.82 / 0.8 * 1.12; if (!vis(Xs, Ys, R)) continue;
           Q.quad(925, Xs, Ys, R, 0, 0, R, p.tether, 1, k, pd.x * 3.7 % 40 + K, 0); n++;
@@ -429,11 +429,11 @@ const CHO_BROOD = (() => {
           Q.quad(924, ax + hx, ay + hy, hx, hy, -hy / l * w, hx / l * w, p.tether, 1, k, m.x * 3.1 % 40 + K, l / w); n++; ST.fx.tethers++; }
         // the tells: each on its zone's own circle or line, filling to its own time
         for (const z of LAY.tells) { if (!live(z)) continue; const u = z.max ? clamp(1 - z.life / z.max, 0, 1) : 0.5, Xs = X.sx(z.x), Ys = X.sy(z.y); if (!vis(Xs, Ys, (z.len || z.r || 1) * T * 1.2)) continue; ST.fx.tells++;
-          if (z.shape === 'line') { const m = z.src, lit = m && !m.dead ? (m.fireN > 0 ? 3 : clamp(m.lights || 0, 0, 3)) : 0; lane(Xs, Ys, z.a, z.len, z.w, p.line, u, z.kmSd, lit); }
-          else disc(Xs, Ys, z.r, p.pulse, u, z.kmSd); }
+          if (z.shape === 'line') { const m = z.src, lit = m && !m.dead ? (m.fireN > 0 ? 3 : clamp(m.lights || 0, 0, 3)) : 0; lane(Xs, Ys, z.a, z.len, z.w, TELL_RED, u, z.kmSd, lit); }
+          else disc(Xs, Ys, z.r, TELL_RED, u, z.kmSd); }
         // the strikes and bursts: the pulse's shock ring, the volley's line fading, the matter of the slain
         for (const b of LAY.bursts) { const k = Math.min(1, b.t / b.max), Xs = X.sx(b.x), Ys = X.sy(b.y); if (!vis(Xs, Ys, (b.len || b.r || b.R || 1) * T * 1.2)) continue;
-          if (b.strike) { ST.fx.strikes++; if (b.shape === 'line') lane(Xs, Ys, b.a, b.len, b.w, p.line, 1 + k, b.sd, 3); else disc(Xs, Ys, b.r, p.pulse, 1 + k, b.sd); }
+          if (b.strike) { ST.fx.strikes++; if (b.shape === 'line') lane(Xs, Ys, b.a, b.len, b.w, TELL_RED, 1 + k, b.sd, 3); else disc(Xs, Ys, b.r, TELL_RED, 1 + k, b.sd); }
           else { ST.fx.bursts++; const R = b.R * T; Q.quad(923, Xs, Ys - (b.mode === 2 ? T * 0.4 : T * 0.15), R, 0, 0, R * 0.8, b.col, 1, k, b.sd + K, b.mode || 0); n++; } }
         ST.fx.quads += n; return n; },
       /* (from the environment's pass: CHO_PROPS.onGround) every quad folded into it: no pass of this layer's own */

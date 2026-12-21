@@ -338,7 +338,7 @@ const AUR_BROOD = (() => {
       update(dt) { const on = fxOn(); try { trim(); } catch (e) { /* */ }
         for (let i = LAY.tells.length - 1; i >= 0; i--) { const z = LAY.tells[i]; if (live(z)) continue; LAY.tells.splice(i, 1);
           // (its strike: the same shape flaring out where it was)
-          if (on && LAY.bursts.length < 24) LAY.bursts.push({ strike: z.shape || 'ring', x: z.x, y: z.y, a: z.a || 0, len: z.len || 0, w: z.w || 0, spread: z.spread || 0, R: z.r || 1, col: tellCol(z.color), t: 0, max: 0.35, sd: z.amSd || 0 }); }
+          if (on && LAY.bursts.length < 24) LAY.bursts.push({ strike: z.shape || 'ring', x: z.x, y: z.y, a: z.a || 0, len: z.len || 0, w: z.w || 0, spread: z.spread || 0, R: z.r || 1, col: TELL_RED /* v621 FH (12b) */, t: 0, max: 0.35, sd: z.amSd || 0 }); }
         for (let i = LAY.lanes.length - 1; i >= 0; i--) { const z = LAY.lanes[i]; if (!live(z)) { LAY.lanes.splice(i, 1); continue; } z.kind = on ? 'aurwind' : 'windlane'; }
         for (let i = LAY.bursts.length - 1; i >= 0; i--) { const b = LAY.bursts[i]; b.t += dt; if (b.t >= b.max) LAY.bursts.splice(i, 1); } },
       drawGround(c) { if (!fxOn()) return; const g = X.g; LAY.ft = g.t;
@@ -349,17 +349,17 @@ const AUR_BROOD = (() => {
         try {
           for (const z of LAY.lanes) { const s = Math.max(0, Math.min(1, z.life / 0.4, (z.max - z.life) / 0.3)), dx = Math.cos(z.a), dy = Math.sin(z.a), L2 = z.len * T / 2, W2 = z.w * T * 0.6, X0 = X.sx(z.x), Y0 = X.sy(z.y);
             Q.quad(530, X0 + dx * L2, Y0 + dy * L2, dx * L2, dy * L2, -dy * W2, dx * W2, p.green === PAL.observatory.green ? '#C8F5E6' : '#6FB9D8', 0.95, 2 + s, z.amSd || 0, z.len / Math.max(0.3, z.w)); ST.fx.lanes++; }
-          for (const z of LAY.tells) { const u = z.max ? Math.max(0, Math.min(1, 1 - z.life / z.max)) : 0.5, col = tellCol(z.color), Xs = X.sx(z.x), Ys = X.sy(z.y); ST.fx.tells++;
-            if (z.shape === 'line') { const dx = Math.cos(z.a), dy = Math.sin(z.a), L2 = z.len * T / 2, W2 = Math.max(0.5, z.w) * T * 0.62; Q.quad(530, Xs + dx * L2, Ys + dy * L2, dx * L2, dy * L2, -dy * W2, dx * W2, col, 1, u, z.amSd, z.len / Math.max(0.3, z.w)); }
-            else if (z.shape === 'cone') { const R = z.len * T * 1.06; Q.quad(532, Xs, Ys, R, 0, 0, R, col, 1, u, z.a, z.spread); }
-            else { const R = z.r * T * 1.1; Q.quad(531, Xs, Ys, R, 0, 0, R, col, 1, u, z.amSd); } }
+          for (const z of LAY.tells) { const u = z.max ? Math.max(0, Math.min(1, 1 - z.life / z.max)) : 0.5, col = TELL_RED /* v621 FH: red, at 0.6 (12b) */, Xs = X.sx(z.x), Ys = X.sy(z.y); ST.fx.tells++;
+            if (z.shape === 'line') { const dx = Math.cos(z.a), dy = Math.sin(z.a), L2 = z.len * T / 2, W2 = Math.max(0.5, z.w) * T * 0.62; Q.quad(530, Xs + dx * L2, Ys + dy * L2, dx * L2, dy * L2, -dy * W2, dx * W2, col, TELL_K, u, z.amSd, z.len / Math.max(0.3, z.w)); }
+            else if (z.shape === 'cone') { const R = z.len * T * 1.06; Q.quad(532, Xs, Ys, R, 0, 0, R, col, TELL_K, u, z.a, z.spread); }
+            else { const R = z.r * T * 1.1; Q.quad(531, Xs, Ys, R, 0, 0, R, col, TELL_K, u, z.amSd); } }
           for (const m of shd) { const s = Math.min(1, m.lanternT / 0.3), Xs = X.sx(m.x), Ys = X.sy(m.y) + m.r * T * 0.6, R = m.r * T * 1.55; Q.quad(535, Xs, Ys, R, 0, 0, R * 0.62, p.ice, 0.9, s * (0.8 + 0.2 * Math.sin(g.t * 3 + m.x)), m.x); ST.fx.shields++;
             let best = null, bd = 9; for (const L0 of lan) { const d = Math.hypot(L0.x - m.x, L0.y - m.y); if (d < bd) { bd = d; best = L0; } }
             if (best && bd > 0.6) { const x0 = X.sx(best.x), y0 = X.sy(best.y) + best.r * T * 0.6, dx = (Xs - x0) / 2, dy = (Ys - y0) / 2, l = Math.hypot(dx, dy) || 1, w = T * 0.16; Q.quad(535, x0 + dx, y0 + dy, dx, dy, -dy / l * w, dx / l * w, p.ice, 0.8, 2 + s, best.x * 3.1); } }
           for (const b of LAY.bursts) { const k = Math.min(1, b.t / b.max), Xs = X.sx(b.x), Ys = X.sy(b.y); ST.fx.bursts++;
-            if (b.strike === 'line') { const dx = Math.cos(b.a), dy = Math.sin(b.a), L2 = b.len * T / 2, W2 = Math.max(0.5, b.w) * T * 0.62; Q.quad(530, Xs + dx * L2, Ys + dy * L2, dx * L2, dy * L2, -dy * W2, dx * W2, b.col, 1, 1 + k, b.sd, b.len / Math.max(0.3, b.w)); }
-            else if (b.strike === 'cone') { const R = b.len * T * 1.06; Q.quad(532, Xs, Ys, R, 0, 0, R, b.col, 1, 1 + k, b.a, b.spread); }
-            else if (b.strike) { const R = b.R * T * 1.1; Q.quad(531, Xs, Ys, R, 0, 0, R, b.col, 1, 1 + k, b.sd); }
+            if (b.strike === 'line') { const dx = Math.cos(b.a), dy = Math.sin(b.a), L2 = b.len * T / 2, W2 = Math.max(0.5, b.w) * T * 0.62; Q.quad(530, Xs + dx * L2, Ys + dy * L2, dx * L2, dy * L2, -dy * W2, dx * W2, b.col, TELL_K, 1 + k, b.sd, b.len / Math.max(0.3, b.w)); }
+            else if (b.strike === 'cone') { const R = b.len * T * 1.06; Q.quad(532, Xs, Ys, R, 0, 0, R, b.col, TELL_K, 1 + k, b.a, b.spread); }
+            else if (b.strike) { const R = b.R * T * 1.1; Q.quad(531, Xs, Ys, R, 0, 0, R, b.col, TELL_K, 1 + k, b.sd); }
             else { const R = b.R * T; Q.quad(535, Xs, Ys, R, 0, 0, R * 0.75, b.col === 'ice' ? p.ice : b.col, 1, 1 + k, b.sd); } }
         } catch (e) { /* (the pass still closes) */ }
         ST.fx.quads += Math.round(((Q.nl || 0) + (Q.ns || 0) - n0) / 6); ST.fx.passes++;

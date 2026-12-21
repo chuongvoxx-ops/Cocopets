@@ -2848,8 +2848,8 @@ GAMES.dungeon = {
           if (enemyPass) continue;   // every warning is painted on the ground, under the pets and monsters, and kept faint
           if (z.own === 'pet') continue;   // (the pet's own attacks show no target marker: warnings are for dodging, and nobody dodges their own blow)
           if (z.drawn && z.drawn()) continue;   // v404 EM: its maker paints it (glow on the GPU: the evil Cocopets' tells, 20zz9)
-          const col = z.color || '#FF4D6D', pulse = 0.25 + 0.2 * Math.sin(g.t * 20);
-          c.save(); c.globalAlpha = z.own === 'enemy' ? 0.4 : 0.6;
+          const col = TELL_RED, pulse = 0.25 + 0.2 * Math.sin(g.t * 20);   // v621 FH: every attack tell red, at 0.6 of its old opacity (12b)
+          c.save(); c.globalAlpha = (z.own === 'enemy' ? 0.4 : 0.6) * TELL_K;
           if (z.shape === 'line') { c.translate(X, Y); c.rotate(z.a); c.fillStyle = hexA(col, 0.14 + u * 0.22); c.fillRect(0, -z.w * T / 2, z.len * T, z.w * T); c.strokeStyle = hexA(col, 0.6 + pulse); c.lineWidth = 2; c.setLineDash([8, 6]); c.strokeRect(0, -z.w * T / 2, z.len * T, z.w * T); c.setLineDash([]); c.fillStyle = hexA(col, 0.38); c.fillRect(0, -z.w * T / 2, z.len * T * u, z.w * T); for (let i = 1; i < 4; i++) { const ax = ((i / 4 + g.t * 0.8) % 1) * z.len * T; c.fillStyle = hexA('#FFFFFF', 0.35); c.beginPath(); c.moveTo(ax + 6, 0); c.lineTo(ax - 4, -z.w * T * 0.25); c.lineTo(ax - 4, z.w * T * 0.25); c.fill(); } }
           else if (z.shape === 'cone') { c.translate(X, Y); c.rotate(z.a); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, z.len * T, -z.spread, z.spread); c.closePath(); c.fillStyle = hexA(col, 0.15 + u * 0.28); c.fill(); c.strokeStyle = hexA(col, 0.75); c.lineWidth = 2; c.stroke(); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, z.len * T * u, -z.spread, z.spread); c.closePath(); c.fillStyle = hexA(col, 0.25); c.fill(); }
           else { c.beginPath(); c.arc(X, Y, z.r * T, 0, 6.283); c.fillStyle = hexA(col, 0.12 + u * 0.18); c.fill(); c.strokeStyle = hexA(col, 0.6 + pulse); c.lineWidth = 2.5; c.stroke(); c.beginPath(); c.arc(X, Y, z.r * T * u, 0, 6.283); c.fillStyle = hexA(col, 0.28); c.fill(); if (z.r > 1.6) { c.strokeStyle = hexA(col, 0.4); c.lineWidth = 1.5; c.beginPath(); c.arc(X, Y, z.r * T * 0.6, g.t * 3, g.t * 3 + 1.5); c.stroke(); c.beginPath(); c.arc(X, Y, z.r * T * 0.6, g.t * 3 + 3.14, g.t * 3 + 4.64); c.stroke(); } }
@@ -3263,7 +3263,7 @@ GAMES.dungeon = {
             c.fillStyle = done ? 'rgba(200,240,210,.85)' : '#FFFFFF'; r.lines.forEach((t, i) => c.fillText(t, bx + 9, yy + 7.5 + i * LH)); yy += r.lines.length * LH;
             if (r.p != null) { const bw = pw - 21; c.fillStyle = 'rgba(255,255,255,.14)'; GFX.rr(c, bx + 9, yy, bw, 3, 1.5); c.fill(); if (r.p > 0) { c.fillStyle = done ? '#8FE0A6' : r.col; GFX.rr(c, bx + 9, yy, Math.max(3, bw * r.p), 3, 1.5); c.fill(); } yy += 5; }
             yy += 3; }
-          c.restore(); HUD_OBJ.x = px0; HUD_OBJ.y = py0; HUD_OBJ.w = pw; HUD_OBJ.h = ph; HUD_OBJ.on = true; HUD_OBJ.t = typeof performance !== 'undefined' ? performance.now() : 0;
+          c.restore(); HUD_OBJ.x = px0; HUD_OBJ.y = py0; HUD_OBJ.w = pw; HUD_OBJ.h = ph; HUD_OBJ.W = W; HUD_OBJ.H = H; HUD_OBJ.on = true; HUD_OBJ.t = typeof performance !== 'undefined' ? performance.now() : 0;
         } else HUD_OBJ.on = false; }
       const bossUp = g.boss && !g.boss.dead, sleeping = bossUp && g.boss.act === 'sleep';
       if ((!bossUp || sleeping) && left.length && (sleeping || left.length <= 8) && !left.some(m => !m.boss && Math.abs(sx(m.x) - W / 2) < W / 2 && Math.abs(sy(m.y) - H / 2) < H / 2)) {
@@ -3277,7 +3277,7 @@ GAMES.dungeon = {
       if (BB && BB.ownBar && !FD) { try { BB.ownBar(c, W); } catch (e) { /* (its own bar failed: none this frame) */ } }   /* v420 CB: a boss that draws its own stacked bars (Abaddon, 20o2) */
       else if (BB && !FD) {
         // the finale boss (or a mini boss): one slim strip under the pet HUD
-        const bw2 = Math.min(140, W * 0.36), bx0 = W - 12 - bw2, by = 10 + Math.min(88, W * 0.24) + 14, yb = by + 7, bh = 5;
+        const bw2 = Math.min(140, W * 0.36), BP = hudBarPos(W, bw2), bx0 = BP.x, by = BP.y, yb = by + 7, bh = 5;
         c.save(); c.globalAlpha = 0.92;
         c.font = `900 8.5px ${arcFont}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineJoin = 'round';
         let label = BB.bname.toUpperCase() + (BB.phase === 3 ? ' · FRENZY' : BB.phase === 2 ? ' · ENRAGED' : ''); while (label.length > 6 && c.measureText(label).width > bw2 - 34) label = label.slice(0, -2) + '…'; c.strokeText(label, bx0, by); c.fillStyle = '#FFFFFF'; c.fillText(label, bx0, by);

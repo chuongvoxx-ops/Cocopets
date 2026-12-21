@@ -591,7 +591,7 @@ const CANCER_BOSS = (() => {
     if (!S || S.mode === 'over') return; const m = S.m; if (m.dead && S.mode !== 'dead') return;
     const left = Math.max(0, realHp()), bar = S.barHP, n = Math.max(0, Math.ceil(left / bar - 1e-9)), cur = n ? (left - (n - 1) * bar) / bar : 0;
     S.barShow = S.barShow == null ? n - 1 + cur : S.barShow + ((n - 1 + cur) - S.barShow) * 0.06; if (Math.abs(S.barShow - (n - 1 + cur)) > 1.2) S.barShow = n - 1 + cur;
-    const bw = Math.min(140, W * 0.36), x0 = W - 12 - bw, by = 10 + Math.min(88, W * 0.24) + 14, cols = ['#B983F5', '#6FA2FF', '#7FE6FF', '#C9B4FF', '#E8C27A', '#9A7CFF', '#BFD8FF', '#FFFFFF'];
+    const bw = Math.min(140, W * 0.36), BP = hudBarPos(W, bw), x0 = BP.x, by = BP.y, cols = ['#B983F5', '#6FA2FF', '#7FE6FF', '#C9B4FF', '#E8C27A', '#9A7CFF', '#BFD8FF', '#FFFFFF'];
     c.save(); c.globalAlpha = 0.92;
     GFX.labelS(c, 'ABADDON', x0, by, 8.5, 900, '#FFFFFF', 'rgba(0,0,0,.7)', 3, 'left');
     for (let i = 0; i < 3; i++) { const px = x0 + bw - 26 - (2 - i) * 8, onP = i < S.phase; c.fillStyle = onP ? COL.lilac : 'rgba(255,255,255,.25)'; c.beginPath(); c.moveTo(px, by - 3.5); c.lineTo(px + 3, by); c.lineTo(px, by + 3.5); c.lineTo(px - 3, by); c.closePath(); c.fill(); }

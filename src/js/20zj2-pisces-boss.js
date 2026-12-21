@@ -629,7 +629,7 @@ const PISCES_BOSS = (() => {
     if (S.mode === 'over') return; const G = GFXo(); if (!G) return; const m = S.m, bar = m.maxhp / TUNE.bars, left = S.mode === 'dead' ? 0 : max(0, m.hp);
     const n = max(0, Math.ceil(left / bar - 1e-9)), cur = n ? (left - (n - 1) * bar) / bar : 0;
     S.barShow = S.barShow == null ? n - 1 + cur : S.barShow + ((n - 1 + cur) - S.barShow) * 0.06; if (abs(S.barShow - (n - 1 + cur)) > 1.2) S.barShow = n - 1 + cur;
-    const bw = min(150, W * 0.38), x0 = W - 12 - bw, by = 10 + min(88, W * 0.24) + 14;
+    const bw = min(150, W * 0.38), BP = hudBarPos(W, bw), x0 = BP.x, by = BP.y;
     c.globalAlpha = 0.92; G.labelS(c, 'Leviathan, The Glacial Sovereign', x0 + bw, by - 11, 8, 900, '#FFFFFF', 'rgba(0,0,0,.7)', 3, 'right');
     for (let i = 0; i < 4; i++) { const px = x0 + bw - 26 - (3 - i) * 8; c.fillStyle = i < S.phase ? (i === 3 ? COL.gold : COL.ice) : 'rgba(255,255,255,.25)'; c.beginPath(); c.moveTo(px, by - 3.5); c.lineTo(px + 3, by); c.lineTo(px, by + 3.5); c.lineTo(px - 3, by); c.closePath(); c.fill(); }
     const bh = 5, yb = by + 7, ci = max(0, n - 1), under = n > 1 ? BARCOL[(ci - 1) % BARCOL.length] : null, colNow = BARCOL[ci % BARCOL.length];
