@@ -222,7 +222,7 @@ const MICH_GL = (() => {
        limb (bone, plates, a conduit, a tendon actuator), a joint (a gear disc), the paws (the ankle's frame: x forward, z up, the sole at z 0) ---- */
     const upper = (B, hind) => {
       const rr = (z, ph) => { const b = (hind ? 0.66 : 0.6) + (hind ? 0.22 : 0.16) * sin(PI * min(1, z * 1.3)) - 0.22 * sstep(0.6, 1, z), c = cos(ph); return b * (1 + 0.16 * max(0, hind ? -c : c) * sin(PI * min(1, z * 1.5)) + 0.06 * sin(ph * 2) * (1 - z)); };
-      B.surf((u, v) => { const z = u, ph = v * TAU, r = rr(z, ph) * 0.9; return [cos(ph) * r, sin(ph) * r * 0.9, z]; }, Q(12), Q(16), () => TI + 0.2, { flip: true, e: () => 0, a: () => 0.7 });
+      B.surf((u, v) => { const z = u, ph = v * TAU, r = rr(z, ph) * 0.9; return [cos(ph) * r, sin(ph) * r * 0.9, z]; }, Q(12), Q(16), () => PRL + 0.2, { flip: true, e: () => 0, a: () => 0.7 });
       for (let r = 0; r < 3; r++) for (let j = 0; j < 4; j++) { const ph = -1.35 + j * 0.9 + (hind ? PI : 0) * 0, z0 = 0.04 + r * 0.29, d = [cos(ph), sin(ph) * 0.9, 0], rad = z => rr(z, ph) + 0.05;
         plate(B, { c: [add(mul(d, rad(z0)), [0, 0, z0]), add(mul(d, rad(z0 + 0.11) + 0.04), [0, 0, z0 + 0.11]), add(mul(d, rad(z0 + 0.22) + 0.04), [0, 0, z0 + 0.22]), add(mul(d, rad(z0 + 0.34)), [0, 0, z0 + 0.34])], nrm: d, w: u => 0.34 * pow(sin(PI * (0.05 + 0.9 * u)), 0.3) * (1 - 0.2 * r), cup: -0.45, th: 0.07, nu: Q(6), nv: 2, mat: PRL + ((r + j) % 2 ? 0.3 : 0), under: TI + 0.2, rimMat: GOLD, trim0: 0.74, endTrim: 2 }); }
       latheZ(B, [[0.86, 0.4, TI], [0.9, 0.47, GOLD, 1], [0.95, 0.47, GOLD, 1], [1.0, 0.38, TI]], TI, Q(16));
@@ -766,7 +766,7 @@ const MICH_GL = (() => {
     const SWq = f => (((f / TAU + 0.21) % 1) + 1) % 1, SW = f => { const q = SWq(f); return q < 0.42 ? cos(PI * q / 0.42) : -cos(PI * (q - 0.42) / 0.58); };
     for (let w = 0; w < (SPEC ? 0 : 8); w++) { const p = w >> 1, sg = w & 1 ? -1 : 1, PP = PAIR[p], wE = aE(WASM(p)), BPw = PP.m[0] > SPJ[0][0] ? BPf : BP, BRw = PP.m[0] > SPJ[0][0] ? BRf : BR;
       const spT = cl(num(wIn[p], WDEF[p]) * wE + air * 0.35 * wE); shp[w] = snap ? spT : lerp(shp[w], spT, 1 - exp(-dt * 3.2)); const spr = cl(shp[w] - max(0, accl) * 0.1);
-      const swS = -wSw * 0.55 + max(0, accl) * 0.25 + runK * mvK * 0.2, elS = sg * rollS * 0.1 + 0.03 * sin(t * 0.9 + w) * lv + charge * 0.04 * sin(t * 23 + w);
+      const swS = -wSw * 0.55 + max(0, accl) * 0.25 + runK * mvK * 0.2 + 0.42 * (1 - spr * spr) * (1 - air) + 0.18, elS = sg * rollS * 0.1 + 0.03 * sin(t * 0.9 + w) * lv + charge * 0.04 * sin(t * 23 + w);
       const ba = wBeat * PP.amp * (0.3 + 0.7 * spr), ph = Wph[p] + (sg < 0 ? 0.3 : 0) + 0.2 * hold(t, 2.3 + p * 0.4, w * 1.7) * lv, adj = 0.05 * hold(t, 1.7 + p * 0.3, w * 3.1) * lv;
       const flap = SW(ph) * ba * 0.24 * (0.4 + 0.6 * spr), flap2 = SW(ph - 0.7) * ba * 0.3 * (0.4 + 0.6 * spr), flap3 = SW(ph - 1.3) * ba * 0.34 * (0.4 + 0.6 * spr);
       const sq = SWq(ph), lagV = (sq < 0.42 ? sin(PI * sq / 0.42) : -sin(PI * (sq - 0.42) / 0.58)) * min(1, ba * 2), upF = (sq > 0.42 ? sin(PI * (sq - 0.42) / 0.58) : 0) * 0.2 * min(1, ba * 2) * spr;
