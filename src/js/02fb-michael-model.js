@@ -73,7 +73,7 @@ const MICH_GL = (() => {
   /* a feather-blade (along +z unit long, across y, thin in x; Jörmungandr's machined blade in pearl / gold / amber): shape 0 broad, 1 long
      primary (an amber crystal inlay), 2 slender, 3 the mane's blade (lanceolate, thick, cupped, a hinge at its root) */
   const BWK = 1.45, BW = [u => BWK * 0.5 * pow(sin(PI * min(1, 0.02 + pow(u, 0.82) * 0.98)), 0.62) + 0.008, u => BWK * 0.4 * pow(sin(PI * min(1, 0.03 + pow(u, 0.7) * 0.97)), 0.85) * (1 - 0.2 * u) + 0.006, u => BWK * 0.28 * pow(sin(PI * min(1, 0.03 + pow(u, 0.75) * 0.97)), 0.8) + 0.005,
-    u => 0.5 * pow(sin(PI * min(1, 0.04 + pow(u, 0.62) * 0.96)), 0.7) * (1 - 0.15 * u) + 0.012];
+    u => 0.46 * pow(sin(PI * min(1, 0.04 + pow(u, 0.7) * 0.96)), 0.85) * (1 - 0.2 * u) + 0.01];
   function mblade(B, m, shp, Q, LOQ) {
     const W = BW[shp], mane = shp === 3, bw = u => (mane ? 0.1 * sin(PI * u) : 0.08 * sin(PI * u) + (shp === 1 ? 0.12 * u * u : 0)), TH = u => (mane ? 0.2 : shp === 2 ? 0.12 : 0.15) * (1 - 0.5 * u), X = (q, u) => TH(u) * (0.22 + 0.78 * sqrt(max(0, 1 - q * q))) + (mane ? 0.06 * (1 - q * q) : 0);
     const nu = Q(mane ? 11 : 12), nq = Q(6), em = shp === 1 ? BLD + 0.2 : GOLD;
@@ -106,37 +106,37 @@ const MICH_GL = (() => {
   /* the gaits (S.gait 1 walk, 2 trot, 3 sprint; blended): each leg's phase offset [LF, RF, LH, RH], the duty factor, the stride, the lift */
   const GAITS = [{ off: [0, 0.5, 0.75, 0.25], duty: 0.7, stride: 6.5, lift: 0.9 }, { off: [0, 0.5, 0.75, 0.25], duty: 0.66, stride: 7.6, lift: 1.25 }, { off: [0, 0.5, 0.5, 0], duty: 0.48, stride: 10.5, lift: 1.7 }, { off: [0.06, 0, 0.56, 0.47], duty: 0.33, stride: 17, lift: 2.3 }];
   /* the head (its frame: x forward along the skull, z up, the origin at the occipital joint): rest point (body frame) and the neck's root */
-  const HREST = [11.2, 0, 15.2], NROOT = [7.9, 0, 12.6], HSC = 1.0;
+  const HREST = [11.4, 0, 15.0], NROOT = [7.9, 0, 12.6], HSC = 1.28;
   /* the horns: the spline in the head frame (+y side), the segments by form */
-  const HORNP = [[0.85, 1.25, 1.55], [0.55, 3.0, 2.05], [1.35, 4.35, 3.4], [2.35, 4.05, 5.5]], NHS = [0, 7, 8, 9], HORNK = [0, 1, 1.14, 1.3];
+  const HORNP = [[0.75, 1.3, 1.5], [0.2, 3.6, 1.75], [1.0, 5.4, 3.0], [2.6, 5.2, 5.4]], NHS = [0, 7, 8, 9], HORNK = [0, 1, 1.14, 1.3];
   /* the mane: three rings of major blades (count, angle range, root radius, length, rest sweep back, rest outward) = 10 + 12 + 14 = 36 */
-  const MANE = [{ n: 10, r: 1.55, L: 3.2, back: 0.55, out: 0.85, a0: -1.0, a1: 1.0, h: 0 }, { n: 12, r: 2.05, L: 4.5, back: 0.85, out: 0.8, a0: -1.35, a1: 1.35, h: 0.45 }, { n: 14, r: 2.45, L: 5.8, back: 1.15, out: 0.72, a0: -1.6, a1: 1.6, h: 0.9 }];
-  const NMAJ = 36, NMIN = [0, 24, 34, 46];
+  const MANE = [{ n: 12, r: 1.95, L: 3.8, back: 0.45, out: 1.0, a0: -1.15, a1: 1.15, h: 0 }, { n: 12, r: 2.2, L: 5.6, back: 1.3, out: 0.72, a0: -1.3, a1: 1.3, h: 0.45 }, { n: 12, r: 2.4, L: 7.2, back: 1.9, out: 0.55, a0: -1.45, a1: 1.45, h: 0.9 }];
+  const NMAJ = 36, NMIN = [0, 12, 18, 24];
   /* the serpent: the tail's root (body frame), vertebrae by form, its length, the rest curve (offsets from the root: back, down near the
      floor, then an S rising behind the body to the head looking forward over the back) */
   const TROOT = [-9.9, 0, 11.0], NSV = [0, 30, 34, 38], SLEN = [0, 36, 38, 40];
-  const SREST = [[0, 0, 0], [-3.2, 0.4, -2.4], [-6.6, 1.6, -5.6], [-10.6, 2.4, -7.2], [-14.4, 1.2, -6.4], [-16.6, -0.8, -3.6], [-16.2, -1.6, 0.4], [-13.8, -0.9, 3.6], [-11.4, 0.2, 5.4], [-9.4, 0.4, 6.4]];
+  const SREST = [[0, 0, 0], [-3.2, 0.6, -3.0], [-6.8, 1.8, -6.2], [-10.8, 2.6, -7.4], [-14.8, 2.2, -6.4], [-17.6, 1.2, -3.6], [-18.6, 0.6, 0.2], [-17.8, 0.8, 3.6], [-15.9, 1.2, 5.9], [-13.5, 1.4, 6.8]];
   const SCOIL = [[0, 0, 0], [-2.4, 1.6, -2.0], [-4.6, 3.8, -4.4], [-7.2, 4.0, -6.6], [-9.2, 1.4, -7.8], [-8.8, -2.0, -8.0], [-6.2, -3.6, -7.2], [-4.2, -2.0, -5.4], [-4.6, 0.6, -2.6], [-5.6, 1.0, 0.8]];
   const SRISE = [[0, 0, 0], [-3.2, 0.3, -1.2], [-6.2, 0.5, -0.8], [-8.8, 0.4, 1.0], [-10.2, 0.1, 3.8], [-10.2, -0.2, 7.0], [-9.0, -0.3, 9.8], [-6.8, -0.2, 11.8], [-4.0, 0, 12.8], [-1.0, 0.2, 13.0]];
   /* the wing pairs (Jörmungandr's wing system): the mount (body frame), its outward direction, the bones' lengths, the spread and fold shapes
      ([upper arm sweep, elevation, forearm sweep, elevation, hand sweep, elevation, fan]; sweep + backward), the feathers' trailing direction, the beat */
   const PAIR = [
-    { n: 'Sovereign', m: [4.4, 1.22], o: [-0.15, 0.5, 0.85], L: [6.4, 8.6, 7.6], sp: [0.35, 1.0, 0.45, 0.72, 0.55, 0.4, 1.0], fd: [1.3, 0.55, 2.35, -0.35, 2.4, -0.55, 0.22], tr: [-0.35, 0.3, -1], hz: 0.3, amp: 1.0, tR: 1.35 },
-    { n: 'Dominion', m: [2.3, 0.88], o: [-0.2, 0.92, 0.32], L: [6.6, 9.4, 8.2], sp: [0.4, 0.38, 0.5, 0.12, 0.6, -0.08, 1.0], fd: [1.35, 0.3, 2.4, -0.25, 2.45, -0.45, 0.22], tr: [-0.35, 0.15, -1], hz: 0.36, amp: 0.35, tR: 1.25 },
-    { n: 'Judgment', m: [0.3, 0.5], o: [-0.25, 0.95, -0.12], L: [5.2, 7.0, 6.2], sp: [0.5, -0.22, 0.62, -0.5, 0.72, -0.72, 1.0], fd: [1.4, 0.05, 2.45, -0.35, 2.5, -0.6, 0.22], tr: [-0.25, -0.1, -1], hz: 0.7, amp: 0.3, tR: 1.1 },
-    { n: 'Seraphic', m: [-3.6, 1.2], o: [-0.55, 0.5, 0.65], L: [4.4, 6.0, 5.4], sp: [0.85, 1.15, 0.95, 0.95, 1.05, 0.7, 0.9], fd: [1.6, 0.45, 2.5, -0.25, 2.55, -0.45, 0.22], tr: [-0.4, 0.8, -0.6], hz: 0.45, amp: 0.55, tR: 0.95 }];
+    { n: 'Sovereign', m: [4.4, 1.22], o: [-0.15, 0.5, 0.85], L: [6.4, 8.6, 7.6], sp: [-0.15, 1.05, 0.3, 0.88, 0.55, 0.62, 1.0], fd: [1.05, 0.95, 1.4, 0.62, 1.62, 0.38, 0.25], tr: [-1, 0.2, -0.32], hz: 0.3, amp: 1.0, tR: 1.35 },
+    { n: 'Dominion', m: [2.3, 0.88], o: [-0.2, 0.92, 0.32], L: [6.6, 9.4, 8.2], sp: [0.05, 0.72, 0.35, 0.58, 0.62, 0.4, 1.0], fd: [1.0, 1.0, 1.28, 0.78, 1.45, 0.55, 0.25], tr: [-1, 0.3, -0.2], hz: 0.36, amp: 0.35, tR: 1.25 },
+    { n: 'Judgment', m: [0.3, 0.5], o: [-0.25, 0.95, -0.12], L: [4.6, 6.0, 5.2], sp: [0.3, 0.3, 0.55, 0.15, 0.8, 0.02, 1.0], fd: [1.1, 0.9, 1.35, 0.68, 1.5, 0.45, 0.25], tr: [-1, 0.2, -0.38], hz: 0.7, amp: 0.3, tR: 1.1 },
+    { n: 'Seraphic', m: [-3.6, 1.2], o: [-0.55, 0.5, 0.65], L: [4.4, 6.0, 5.4], sp: [0.65, 1.2, 0.9, 1.0, 1.1, 0.78, 0.9], fd: [1.3, 1.0, 1.55, 0.75, 1.7, 0.5, 0.25], tr: [-1, 0.4, 0.05], hz: 0.45, amp: 0.55, tR: 0.95 }];
   /* the feather rows per pair: [mesh, count by form, from, to (along the three bones 0..1), length(u), fan from, to, layer offset, width] */
   const ROWS = [
-    [['fc', [0, 5, 7, 9], 0.55, 1.0, u => 9.6 + 6 * u, 0.35, 1.5, -0.3, 2.4], ['fl', [0, 9, 11, 13], 0.5, 1.0, u => 8 + 5 * u, 0.22, 1.45, 0, 3.4], ['fb', [0, 8, 10, 12], 0.14, 0.6, u => 5.6 + 2.0 * u, -0.15, 0.32, 0.18, 3.4], ['fb', [0, 6, 8, 10], 0.05, 0.78, u => 2.9 + 0.8 * sin(PI * u), 0.2, 1.0, 0.36, 2.4],
+    [['fc', [0, 3, 4, 5], 0.6, 1.0, u => 7 + 4 * u, 0.35, 1.5, -0.3, 2.4], ['fl', [0, 9, 11, 13], 0.5, 1.0, u => 8 + 5 * u, 0.22, 1.45, 0, 3.4], ['fb', [0, 8, 10, 12], 0.14, 0.6, u => 5.6 + 2.0 * u, -0.15, 0.32, 0.18, 3.4], ['fb', [0, 6, 8, 10], 0.05, 0.78, u => 2.9 + 0.8 * sin(PI * u), 0.2, 1.0, 0.36, 2.4],
       ['fc', [0, 0, 6, 8], 0.22, 0.62, u => 5.8 + 2.6 * u, -0.05, 0.55, -0.45, 2.0], ['fl', [0, 0, 0, 10], 0.36, 0.96, u => 6.6 + 4 * u, 0.45, 1.6, -0.18, 2.8]],
-    [['fc', [0, 5, 7, 9], 0.55, 1.0, u => 10 + 6 * u, 0.3, 1.45, -0.3, 2.4], ['fl', [0, 8, 10, 12], 0.48, 1.0, u => 8.8 + 4.5 * u, 0.18, 1.4, 0, 3.6], ['fb', [0, 8, 9, 11], 0.1, 0.56, u => 6.2 + 2.0 * u, -0.15, 0.3, 0.18, 3.6], ['fb', [0, 6, 7, 9], 0.04, 0.72, u => 3.0 + 0.8 * sin(PI * u), 0.2, 1.0, 0.36, 2.4],
+    [['fc', [0, 3, 4, 5], 0.6, 1.0, u => 7.2 + 4 * u, 0.3, 1.45, -0.3, 2.4], ['fl', [0, 8, 10, 12], 0.48, 1.0, u => 8.8 + 4.5 * u, 0.18, 1.4, 0, 3.6], ['fb', [0, 8, 9, 11], 0.1, 0.56, u => 6.2 + 2.0 * u, -0.15, 0.3, 0.18, 3.6], ['fb', [0, 6, 7, 9], 0.04, 0.72, u => 3.0 + 0.8 * sin(PI * u), 0.2, 1.0, 0.36, 2.4],
       ['fc', [0, 0, 6, 8], 0.2, 0.6, u => 6.2 + 2.6 * u, -0.05, 0.5, -0.45, 2.0], ['fl', [0, 0, 0, 9], 0.34, 0.95, u => 7 + 4 * u, 0.4, 1.55, -0.18, 2.8]],
-    [['fc', [0, 4, 5, 7], 0.4, 1.0, u => 7 + 3.5 * u, 0.3, 1.3, -0.3, 3.2], ['fl', [0, 6, 7, 9], 0.45, 1.0, u => 6.2 + 2.6 * u, 0.2, 1.3, 0, 3.2], ['fb', [0, 5, 6, 8], 0.08, 0.5, u => 4.6 + 1.4 * u, -0.1, 0.35, 0.18, 3.2],
+    [['fc', [0, 2, 3, 4], 0.5, 1.0, u => 5.2 + 2.6 * u, 0.3, 1.3, -0.3, 3.2], ['fl', [0, 6, 7, 9], 0.45, 1.0, u => 6.2 + 2.6 * u, 0.2, 1.3, 0, 3.2], ['fb', [0, 5, 6, 8], 0.08, 0.5, u => 4.6 + 1.4 * u, -0.1, 0.35, 0.18, 3.2],
       ['fc', [0, 0, 4, 5], 0.18, 0.5, u => 4.8 + 2.2 * u, -0.05, 0.5, -0.45, 2.8]],
-    [['fc', [0, 3, 4, 5], 0.5, 1.0, u => 6.6 + 3 * u, 0.3, 1.35, -0.3, 2.0], ['fs', [0, 6, 7, 8], 0.4, 1.0, u => 5.6 + 3 * u, 0.2, 1.35, 0, 3.0], ['fs', [0, 4, 5, 6], 0.06, 0.45, u => 3.9 + 1.1 * u, -0.1, 0.35, 0.18, 2.8],
+    [['fc', [0, 2, 3, 3], 0.55, 1.0, u => 5 + 2.4 * u, 0.3, 1.35, -0.3, 2.0], ['fs', [0, 6, 7, 8], 0.4, 1.0, u => 5.6 + 3 * u, 0.2, 1.35, 0, 3.0], ['fs', [0, 4, 5, 6], 0.06, 0.45, u => 3.9 + 1.1 * u, -0.1, 0.35, 0.18, 2.8],
       ['fc', [0, 0, 0, 4], 0.3, 0.65, u => 4.4 + 1.8 * u, -0.05, 0.55, -0.45, 1.6]]];
   /* the heart (the chest's front), the crown's rest (above the head, in the head's frame), the shoulder mechanisms (on the scapulae) */
-  const HEARTC = [8.45, 0, 9.3], HEARTR = 1.1, CROWNR = [0, 2.45, 2.75, 3.05], CROWNH = 6.4;
+  const HEARTC = [8.45, 0, 9.3], HEARTR = 1.1, CROWNR = [0, 3.3, 3.6, 3.95], CROWNH = 9.2;
   /* each form's height for its size (model units: the shoulders to the crown), the scale constant (as JORM's: applied here only) */
   const HEIGHT = [0, 25, 25.6, 26.2], SCALE = 1, unitOf = (size, k) => size * SCALE / HEIGHT[k], YAWK = 1.15;
 
@@ -240,12 +240,13 @@ const MICH_GL = (() => {
     /* a paw: a broad metacarpal pad and four toes in an arc (front: a dewclaw), dark titanium pads, pearl knuckle armour; the claws posed alone.
        TOES (paw frame): each toe's base, its tip (the claw's root) and direction */
     const paw = (B, front) => {
-      B.ell([0.15, 0, 0.42], [0.95, 0.82, 0.48], PRL, { seg: Q(14), rings: Q(8) }); B.ell([0.1, 0, 0.16], [0.88, 0.76, 0.22], TI, { seg: Q(14), rings: Q(5) });
+      B.ell([0.15, 0, 0.4], [0.92, 0.8, 0.44], TI + 0.2, { seg: Q(14), rings: Q(8) }); B.ell([0.1, 0, 0.14], [0.86, 0.74, 0.18], TI, { seg: Q(14), rings: Q(5) });
+      for (const s3 of [1, -1]) fpl(B, [[-0.6, s3 * 0.55, 0.75], [-0.1, s3 * 0.78, 0.62], [0.4, s3 * 0.74, 0.5], [0.8, s3 * 0.5, 0.42]], [0, s3, 0.6], 0.34, PRL + 0.3, { th: 0.08, nu: Q(5), cup: -0.4 });
       fpl(B, [[-0.55, 0, 0.95], [-0.05, 0, 0.98], [0.45, 0, 0.82], [0.85, 0, 0.55]], [0, 0, 1], 0.62, PRL + 0.3, { th: 0.1, nu: Q(6), cup: -0.6 });
       latheZ(B, [[0.7, 0.42, TI], [0.85, 0.5, GOLD, 1], [1.0, 0.5, GOLD, 1], [1.15, 0.4, TI]], TI, Q(14), [-0.2, 0, 0]);
       for (const T of TOES[front ? 0 : 1]) { const [b0, tp] = T, d = norm(sub(tp, b0)), sd = norm(cross([0, 0, 1], d));
-        B.ell(lerp3(b0, tp, 0.5), [0.34, 0.24, 0.24].map((v, i) => v), TI + 0.2, { seg: Q(10), rings: Q(5) });
-        B.push(d, sd, [0, 0, 1], lerp3(b0, tp, 0.55)); B.ell([0, 0, 0.04], [0.36, 0.25, 0.25], PRL, { seg: Q(10), rings: Q(6), th1: PI * 0.55 }); B.pop();
+        B.ell(lerp3(b0, tp, 0.5), [0.34, 0.22, 0.22], TI + 0.2, { seg: Q(10), rings: Q(5) });
+        B.push(d, sd, [0, 0, 1], lerp3(b0, tp, 0.55)); B.ell([0, 0, 0.05], [0.38, 0.24, 0.22], PRL, { seg: Q(10), rings: Q(6), th1: PI * 0.42, cap: true, capM: GOLD }); B.pop();
         if (!LOQ) { B.push(d, sd, [0, 0, 1], tp); B.tor([0, 0, 0], 0.15, 0.04, GOLD, { seg: 10, rseg: 4 }); B.pop(); }
         B.ell(add(lerp3(b0, tp, 0.5), [0, 0, -0.14]), [0.26, 0.18, 0.1], TI, { seg: Q(8), rings: 3 }); }
     };
@@ -261,41 +262,44 @@ const MICH_GL = (() => {
       shell(B, { z0: -0.05, z1: 1.15, r0: 0.82, r1: 0.9, p0: -1.3, p1: 1.3, pt: 0.3, th: 0.1, m: PRL, nu: Q(5), nv: Q(6) }); for (const s of [1, -1]) shell(B, { z0: 0.05, z1: 1.0, r0: 0.8, r1: 0.86, p0: s > 0 ? 1.5 : -2.6, p1: s > 0 ? 2.6 : -1.5, pt: 0.3, th: 0.08, m: PRL + 0.3, nu: Q(4), nv: Q(4) }); });
     /* ---- the lion's head (x forward along the skull, z up, y its left; the origin the occipital joint): a broad skull, the brow, a broad
        muzzle with a nose pad, wide cheekbones, layered facial armour, gold frames, golden eyes; the jaw and the cheek plates posed alone ---- */
-    const hw = u => (u < 0.38 ? lerp(1.35, 1.95, sstep(0, 0.38, u)) : lerp(1.95, 1.18, sstep(0.38, 0.72, u)) - 0.22 * sstep(0.9, 1, u));
-    const htop = u => (u < 0.32 ? lerp(1.45, 2.0, sstep(0, 0.32, u)) : lerp(2.0, 1.0, sstep(0.32, 0.92, u)) - 0.55 * sstep(0.93, 1, u));
-    const hbot = u => lerp(1.25, 0.42, sstep(0.25, 0.62, u));
-    const HZ0 = -0.35, hpt = (u, a) => { const x = lerp(-0.6, 5.55, u), ca = cos(a), sa = sin(a), w = hw(u) * (sa < 0 ? 1 - 0.12 * (-sa) : 1);
+    const hw = u => (u < 0.38 ? lerp(1.4, 2.0, sstep(0, 0.38, u)) : lerp(2.0, 1.38, sstep(0.38, 0.68, u)) - 0.1 * sstep(0.85, 1, u));
+    const htop = u => (u < 0.3 ? lerp(1.5, 1.95, sstep(0, 0.3, u)) : lerp(1.95, 1.22, sstep(0.3, 0.9, u)) - 0.62 * sstep(0.94, 1, u));
+    const hbot = u => lerp(1.25, 0.66, sstep(0.25, 0.62, u)) - 0.08 * sstep(0.85, 1, u);
+    const HZ0 = -0.35, hpt = (u, a) => { const x = lerp(-0.6, 5.0, u), ca = cos(a), sa = sin(a), w = hw(u) * (sa < 0 ? 1 - 0.12 * (-sa) : 1);
       return [x - 0.28 * sstep(0.9, 1, u) * (1 - abs(sa)) - 0.4 * sstep(0, 0.08, 0.08 - u) * (1 - abs(sa)), w * se(ca, 2.7), HZ0 + (sa > 0 ? htop(u) * se(sa, 2.3) : hbot(u) * se(sa, 2.8))]; };
     M.skull = K3((B, k) => {
       B.surf((u, v) => hpt(u, v * TAU), Q(20), Q(20), (u, v) => (sin(v * TAU) < -0.6 && u > 0.35 ? MOU : PRL + 0.2), { e: (u, v) => { const a = v * TAU; return sstep(0.92, 1, abs(cos(a))) * 0.5; }, a: u => 0.65 + 0.35 * u });
       // the forehead plate (engraved), the nasal ridge (a platinum bridge with a gold keel) down to the nose pad
       fpl(B, [[0.7, 0, 1.75], [1.7, 0, 1.72], [2.7, 0, 1.45], [3.4, 0, 1.15]], [0, 0, 1], 1.0, PRL + 0.3, { th: 0.1, nu: Q(8), cup: -0.55 });
-      fpl(B, [[2.6, 0, 1.5], [3.6, 0, 1.12], [4.6, 0, 0.88], [5.25, 0, 0.66]], [0.2, 0, 1], 0.45, PLAT + 0.3, { th: 0.08, nu: Q(8), cup: -0.6 });
-      sweep(B, bzP([[0.9, 0, 1.98], [2.2, 0, 1.92], [3.8, 0, 1.4], [5.2, 0, 0.82]], 12), u => 0.05 * (1 - 0.4 * u), GOLD, 4, 0.6);
-      B.ell([5.32, 0, 0.42], [0.36, 0.62, 0.34], TI, { seg: Q(14), rings: Q(7) });   // the nose pad
+      fpl(B, [[2.5, 0, 1.6], [3.3, 0, 1.38], [4.1, 0, 1.2], [4.75, 0, 1.0]], [0.2, 0, 1], 0.55, PLAT + 0.3, { th: 0.08, nu: Q(8), cup: -0.6 });
+      sweep(B, bzP([[0.9, 0, 1.98], [2.2, 0, 1.95], [3.6, 0, 1.5], [4.8, 0, 1.05]], 12), u => 0.05 * (1 - 0.4 * u), GOLD, 4, 0.6);
+      // the nose leather: broad, flat, a triangle over the muzzle's front (titanium with a gold rim), the philtrum down to the lip
+      B.push(norm([0.55, 0, 1]), [0, 1, 0], norm([-1, 0, 0.55]), [4.82, 0, 0.88]); B.ell([0, 0, 0], [0.4, 0.6, 0.18], GOLD + 0.3, { seg: Q(14), rings: Q(6) }); B.pop();
+      sweep(B, bzP([[4.6, 0.62, 0.92], [5.1, 0.45, 0.82], [5.15, -0.45, 0.82], [4.6, -0.62, 0.92]], 10), () => 0.04, GOLD, 4, 0.6);
+      strip(B, [[5.12, 0, 0.6], [5.15, 0, 0.3], [5.12, 0, 0.0], [5.05, 0, -0.3]], () => [1, 0, 0], 0.1, TI, 0.01);
       for (const s of [1, -1]) {
-        B.ell([5.5, s * 0.3, 0.38], [0.1, 0.13, 0.09], MOU, { seg: 8, rings: 4 });   // the nostrils
+        B.ell([5.02, s * 0.3, 0.66], [0.12, 0.14, 0.08], MOU, { seg: 8, rings: 4 });   // the nostrils
         // the brow: a heavy gold-framed plate angled down toward the nose (a lion's scowl), the eye beneath it in a deep gold bezel
-        fpl(B, [[1.1, s * 1.35, 1.6], [1.9, s * 1.28, 1.55], [2.7, s * 1.08, 1.32], [3.25, s * 0.78, 1.12]], [0.15, s * 0.6, 1], 0.42, PRL, { th: 0.12, nu: Q(7), cup: -0.4 });
-        sweep(B, bzP([[1.05, s * 1.6, 1.42], [1.9, s * 1.55, 1.38], [2.8, s * 1.28, 1.15], [3.35, s * 0.9, 0.95]], 10), () => 0.06, GOLD, 4, 0.6);
-        B.push(norm([1, -s * 0.32, 0.0]), norm([s * 0.32, 1, 0]), [0, 0, 1], [2.85, s * 1.24, 0.82]); B.ell([0, 0, 0], [0.48, 0.12, 0.2], TI, { seg: Q(12), rings: Q(5) }); B.ell([0.05, s * 0.07, 0.0], [0.42, 0.1, 0.16], EYE, { seg: Q(12), rings: Q(5) }); B.pop();
-        { const ey = []; for (let i = 0; i <= 18; i++) { const a = i / 18 * TAU; ey.push([2.85 + 0.55 * cos(a), s * (1.28 + 0.04 * sin(a) - 0.08 * cos(a)), 0.82 + 0.25 * sin(a) + 0.04 * cos(a)]); } sweep(B, ey, () => 0.045, GOLD, LOQ ? 3 : 4, 0.8); }
+        fpl(B, [[1.0, s * 1.55, 1.55], [1.8, s * 1.48, 1.45], [2.6, s * 1.25, 1.28], [3.2, s * 0.85, 1.18]], [0.2, s * 0.75, 1], 0.46, PRL, { th: 0.14, nu: Q(7), cup: -0.45 });
+        sweep(B, bzP([[0.95, s * 1.78, 1.36], [1.8, s * 1.72, 1.26], [2.75, s * 1.45, 1.08], [3.35, s * 0.98, 0.98]], 10), () => 0.065, GOLD, 4, 0.6);
+        B.push(norm([1, -s * 0.38, 0.12]), norm([s * 0.38, 1, 0]), norm([-0.12, 0, 1]), [2.65, s * 1.38, 0.9]); B.ell([0, 0, 0], [0.5, 0.12, 0.17], TI, { seg: Q(12), rings: Q(5) }); B.ell([0.04, s * 0.07, -0.01], [0.43, 0.1, 0.12], EYE, { seg: Q(12), rings: Q(5) }); B.pop();
+        { const ey = []; for (let i = 0; i <= 18; i++) { const a = i / 18 * TAU; ey.push([2.65 + 0.56 * cos(a), s * (1.43 + 0.05 * sin(a) - 0.18 * cos(a)), 0.9 + 0.2 * sin(a) + 0.07 * cos(a)]); } sweep(B, ey, () => 0.045, GOLD, LOQ ? 3 : 4, 0.8); }
         // the cheekbone (zygomatic) frame in gold, sweeping from under the eye back to the mane
         sweep(B, bzP([[3.6, s * 1.35, 0.35], [2.6, s * 1.95, 0.25], [1.4, s * 2.05, 0.45], [0.2, s * 1.75, 0.75]], 12), u => 0.07 * (1 - 0.3 * u), GOLD, 5, 0.6);
         // the muzzle: the whisker pads (rounded plates with gold studs), the upper lip falling over the jaw
-        fpl(B, [[5.35, s * 0.35, 0.05], [4.8, s * 0.92, 0.05], [4.0, s * 1.2, 0.0], [3.3, s * 1.32, -0.05]], [0.3, s, 0.2], 0.48, PRL, { th: 0.1, nu: Q(7), cup: -0.5 });
-        if (!LOQ) for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) B.ell([5.0 - i * 0.38, s * (0.82 + i * 0.12 + 0.02 * r), 0.22 - r * 0.2], [0.05, 0.05, 0.05], GOLD + 0.3, { seg: 6, rings: 3 });
-        fpl(B, [[5.3, s * 0.42, -0.38], [4.6, s * 1.0, -0.48], [3.8, s * 1.22, -0.5], [3.0, s * 1.28, -0.42]], [0.2, s, -0.5], 0.3, PRL + 0.3, { th: 0.08, nu: Q(6), cup: -0.3 });
+        fpl(B, [[4.95, s * 0.42, 0.28], [4.5, s * 1.08, 0.22], [3.8, s * 1.42, 0.12], [3.0, s * 1.55, 0.05]], [0.35, s, 0.2], 0.55, PRL, { th: 0.12, nu: Q(7), cup: -0.5 });
+        if (!LOQ) for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) B.ell([4.75 - i * 0.36, s * (0.98 + i * 0.13 + 0.02 * r), 0.42 - r * 0.2], [0.05, 0.05, 0.05], GOLD + 0.3, { seg: 6, rings: 3 });
+        fpl(B, [[5.0, s * 0.4, -0.42], [4.4, s * 1.12, -0.55], [3.6, s * 1.38, -0.58], [2.8, s * 1.42, -0.48]], [0.2, s, -0.5], 0.34, PRL + 0.3, { th: 0.09, nu: Q(6), cup: -0.3 });
         // the temple plates sweeping back into the mane, the horn's socket (a gold ring on a platinum boss)
         for (let j = 0; j < 2; j++) fpl(B, [[1.6 - j * 0.3, s * (1.5 + 0.2 * j), 1.35 - 0.45 * j], [0.6 - j * 0.3, s * (1.62 + 0.2 * j), 1.3 - 0.45 * j], [-0.3 - j * 0.3, s * (1.5 + 0.2 * j), 1.05 - 0.45 * j], [-1.0 - j * 0.3, s * (1.25 + 0.2 * j), 0.7 - 0.45 * j]], [-0.2, s, 0.6 - 0.3 * j], 0.45, j ? PRL + 0.3 : PRL, { th: 0.1, nu: Q(6) });
         B.push(norm([0.2, s * 0.85, 0.5]), norm([1, -s * 0.2, 0]), norm(cross(norm([0.2, s * 0.85, 0.5]), norm([1, -s * 0.2, 0]))), [0.85, s * 1.3, 1.5]); latheZ(B, [[-0.3, 0.55, PLAT], [0.0, 0.62, GOLD, 1], [0.2, 0.58, GOLD, 1], [0.32, 0.45, TI]], PLAT, Q(16)); B.pop();
         // the upper fangs: a great canine and three incisors each side, the carnassials behind
-        B.crystal([4.95, s * 0.72, -0.5], [5.05, s * 0.66, -1.5 - 0.06 * k], 0.15, HORN + 0.2, { n: 5, thin: 0.75, belly: 0.25, bend: 0.15, up: [1, 0, 0], seed: 1 });
-        for (let i = 0; i < 3; i++) B.crystal([5.32 - i * 0.04, s * (0.12 + i * 0.17), -0.5], [5.36 - i * 0.04, s * (0.12 + i * 0.17), -0.78], 0.055, HORN + 0.2, { n: 4, thin: 0.7, up: [1, 0, 0], seed: i + 3 });
-        if (!LOQ) for (let i = 0; i < 3; i++) B.crystal([4.3 - i * 0.45, s * (1.0 - 0.02 * i), -0.5], [4.32 - i * 0.45, s * 0.98, -0.82 + 0.04 * i], 0.08, HORN + 0.2, { n: 4, thin: 0.7, up: [1, 0, 0], seed: i + 6 });
+        B.crystal([4.62, s * 0.78, -0.55], [4.72, s * 0.72, -1.55 - 0.06 * k], 0.16, HORN + 0.2, { n: 5, thin: 0.75, belly: 0.25, bend: 0.15, up: [1, 0, 0], seed: 1 });
+        for (let i = 0; i < 3; i++) B.crystal([4.9 - i * 0.05, s * (0.12 + i * 0.18), -0.55], [4.94 - i * 0.05, s * (0.12 + i * 0.18), -0.82], 0.055, HORN + 0.2, { n: 4, thin: 0.7, up: [1, 0, 0], seed: i + 3 });
+        if (!LOQ) for (let i = 0; i < 3; i++) B.crystal([4.0 - i * 0.45, s * (1.1 - 0.02 * i), -0.55], [4.02 - i * 0.45, s * 1.08, -0.86 + 0.04 * i], 0.08, HORN + 0.2, { n: 4, thin: 0.7, up: [1, 0, 0], seed: i + 6 });
         // gold engraving behind the eye, the conduit under the facial armour
         if (!LOQ) curl(B, [1.55, s * 1.72, 0.65], [1, 0, 0], [0, 0, 1], 0.32, 1.3, 0.03);
-        strip(B, bzP([[4.4, s * 1.18, 0.62], [3.4, s * 1.5, 0.45], [2.0, s * 1.86, 0.15], [0.4, s * 1.7, 0.1]], 10), () => norm([0, s, 0.3]), 0.12, CH, 0.03);
+        strip(B, bzP([[4.2, s * 1.3, 0.62], [3.3, s * 1.62, 0.42], [2.0, s * 1.95, 0.15], [0.4, s * 1.75, 0.1]], 10), () => norm([0, s, 0.3]), 0.12, CH, 0.03);
         if (k >= 2) B.crystal([1.4, s * 1.5, 1.55], [0.3, s * 1.75, 2.2], 0.12, AMB, { n: 4, thin: 0.45, up: [0, s, 0] });
       }
       // the forehead's diadem: a gold band with small spikes (the concept's crown on the brow), an amber gem at its centre
@@ -303,20 +307,20 @@ const MICH_GL = (() => {
       for (let i = 0; i < (LOQ ? 3 : 5 + 2 * (k - 1)); i++) { const n = LOQ ? 3 : 5 + 2 * (k - 1), u = (i + 0.5) / n, p = bz([[1.0, 1.5, 1.6], [1.25, 0.55, 2.02], [1.25, -0.55, 2.02], [1.0, -1.5, 1.6]], u), L = 0.35 + 0.35 * sin(PI * u) + 0.08 * k; B.crystal(p, add(p, [0.1, 0, L]), 0.08, GOLD, { n: 4, thin: 0.5, up: [1, 0, 0] }); }
       B.push(norm([1, 0, 0.6]), [0, 1, 0], norm([-0.6, 0, 1]), [1.42, 0, 2.05]); gem(B, 0.2 + 0.02 * k, AMB, 0, 0.1); B.pop();
       // the mouth's back (a dark well with the throat's turbine glow) and the palate's ridges
-      B.ell([3.1, 0, -0.72], [1.2, 0.85, 0.32], MOU, { seg: Q(12), rings: Q(5) });
+      B.ell([2.9, 0, -0.75], [1.2, 0.9, 0.32], MOU, { seg: Q(12), rings: Q(5) });
     });
     /* the lower jaw (hinge at JAWP; two stages: the mandible, and the chin plate posed alone): fangs, the tongue */
     M.jaw = mk(B => {
-      const jp = (u, a) => { const x = 1.1 + 4.2 * u, w = lerp(1.25, 0.85, pow(u, 0.9)) - 0.25 * sstep(0.85, 1, u), dz = lerp(0.62, 0.38, u), zt = -0.62, ca = cos(a), sa = sin(a); return [x + 0.1 * sstep(0.8, 1, u) * (sa < 0 ? 1 : 0), w * se(ca, 2.4), sa > 0 ? zt + 0.06 * sa : zt + dz * se(sa, 2.4)]; };
+      const jp = (u, a) => { const x = 1.1 + 3.75 * u, w = lerp(1.3, 0.95, pow(u, 0.9)) - 0.25 * sstep(0.85, 1, u), dz = lerp(0.72, 0.48, u), zt = -0.66, ca = cos(a), sa = sin(a); return [x + 0.1 * sstep(0.8, 1, u) * (sa < 0 ? 1 : 0), w * se(ca, 2.4), sa > 0 ? zt + 0.06 * sa : zt + dz * se(sa, 2.4)]; };
       B.surf((u, v) => jp(u, v * TAU), Q(14), Q(14), (u, v) => (sin(v * TAU) > 0.3 ? MOU : PRL + 0.2), { e: (u, v) => sstep(0.9, 1, abs(cos(v * TAU))) * 0.6, a: u => 0.7 + 0.3 * u });
-      for (const s of [1, -1]) { fpl(B, [[4.9, s * 0.55, -0.88], [3.9, s * 0.95, -1.0], [2.7, s * 1.15, -1.02], [1.5, s * 1.2, -0.95]], [0, s, -0.5], 0.3, PRL + 0.3, { th: 0.08, nu: Q(6) });
+      for (const s of [1, -1]) { fpl(B, [[4.55, s * 0.6, -0.98], [3.6, s * 1.02, -1.12], [2.5, s * 1.22, -1.14], [1.4, s * 1.26, -1.05]], [0, s, -0.5], 0.32, PRL + 0.3, { th: 0.09, nu: Q(6) });
         sweep(B, bzP([jp(0.05, s > 0 ? -0.5 : PI + 0.5), jp(0.4, s > 0 ? -0.5 : PI + 0.5), jp(0.7, s > 0 ? -0.5 : PI + 0.5), jp(0.95, s > 0 ? -0.5 : PI + 0.5)].map(p => [p[0], p[1] * 1.04, p[2]]), 10), u => 0.04, GOLD, 4, 0.6);
-        B.crystal([4.75, s * 0.62, -0.62], [4.82, s * 0.58, 0.18], 0.12, HORN + 0.2, { n: 5, thin: 0.75, belly: 0.25, bend: -0.12, up: [1, 0, 0], seed: 9 });
-        for (let i = 0; i < 2; i++) B.crystal([5.15 - i * 0.05, s * (0.14 + i * 0.2), -0.6], [5.2 - i * 0.05, s * (0.14 + i * 0.2), -0.36], 0.05, HORN + 0.2, { n: 4, thin: 0.7, up: [1, 0, 0], seed: i + 11 });
-        if (!LOQ) for (let i = 0; i < 3; i++) B.crystal([4.1 - i * 0.48, s * 0.92, -0.62], [4.12 - i * 0.48, s * 0.9, -0.36], 0.07, HORN + 0.2, { n: 4, thin: 0.7, up: [1, 0, 0], seed: i + 14 }); }
-      B.surf((u, v) => { const a = v * PI, x = 1.6 + 3.2 * u, w = 0.55 * (1 - 0.5 * u * u); return [x, w * cos(a), -0.66 + 0.12 * sin(a) * (1 - u)]; }, Q(8), 4, () => MOU, { e: () => 0.2 });   // the tongue
+        B.crystal([4.35, s * 0.7, -0.66], [4.42, s * 0.66, 0.2], 0.13, HORN + 0.2, { n: 5, thin: 0.75, belly: 0.25, bend: -0.12, up: [1, 0, 0], seed: 9 });
+        for (let i = 0; i < 2; i++) B.crystal([4.72 - i * 0.05, s * (0.14 + i * 0.2), -0.64], [4.77 - i * 0.05, s * (0.14 + i * 0.2), -0.4], 0.05, HORN + 0.2, { n: 4, thin: 0.7, up: [1, 0, 0], seed: i + 11 });
+        if (!LOQ) for (let i = 0; i < 3; i++) B.crystal([3.75 - i * 0.48, s * 1.0, -0.66], [3.77 - i * 0.48, s * 0.98, -0.4], 0.07, HORN + 0.2, { n: 4, thin: 0.7, up: [1, 0, 0], seed: i + 14 }); }
+      B.surf((u, v) => { const a = v * PI, x = 1.6 + 2.8 * u, w = 0.6 * (1 - 0.5 * u * u); return [x, w * cos(a), -0.7 + 0.12 * sin(a) * (1 - u)]; }, Q(8), 4, () => MOU, { e: () => 0.2 });   // the tongue
     });
-    M.chin = mk(B => { fpl(B, [[4.2, 0, -1.05], [4.8, 0, -1.08], [5.3, 0, -0.98], [5.55, 0, -0.72]], [0.3, 0, -1], 0.62, PRL, { th: 0.1, nu: Q(6), cup: -0.5 }); sweep(B, bzP([[4.0, 0, -1.12], [4.7, 0, -1.18], [5.3, 0, -1.05], [5.62, 0, -0.75]], 8), () => 0.045, GOLD, 4, 0.6); });
+    M.chin = mk(B => { fpl(B, [[3.8, 0, -1.2], [4.4, 0, -1.24], [4.85, 0, -1.12], [5.05, 0, -0.82]], [0.3, 0, -1], 0.7, PRL, { th: 0.11, nu: Q(6), cup: -0.5 }); sweep(B, bzP([[3.6, 0, -1.28], [4.3, 0, -1.34], [4.88, 0, -1.2], [5.12, 0, -0.85]], 8), () => 0.045, GOLD, 4, 0.6); });
     M.cheek = mk(B => { for (let j = 0; j < 3; j++) fpl(B, [[3.7 - j * 0.5, 0.02 * j, 0.25 - 0.35 * j], [2.7 - j * 0.5, 0.14 + 0.05 * j, 0.15 - 0.35 * j], [1.6 - j * 0.45, 0.2 + 0.08 * j, 0.05 - 0.33 * j], [0.5 - j * 0.4, 0.12 + 0.1 * j, 0.0 - 0.3 * j]], [0.1, 1, 0.2], 0.42 - 0.05 * j, j === 1 ? PRL + 0.3 : PRL, { th: 0.09, nu: Q(6), under: TI + 0.2 }); });   // three layered cheek plates (+y side)
     M.thr = mk(B => { latheZ(B, [[-0.2, 0.18, GOLD], [0, 0.3, GOLD, 1], [0.15, 0.22, GOLD]], GOLD, Q(10)); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; B.surf((u, v) => { const r = lerp(0.25, 0.95, u), aa = a + v * 0.42 + u * 0.3; return [r * cos(aa), r * sin(aa), (v - 0.5) * 0.18]; }, 3, 2, () => PLAT, { e: (u, v) => (u > 0.9 ? 1 : 0) }); } B.tor([0, 0, 0], 1.0, 0.06, GOLD, { seg: Q(18), rseg: 4 }); });
     yield;
@@ -325,9 +329,9 @@ const MICH_GL = (() => {
        the tip (a pearl-and-gold point) and its prongs (the conductor's fork) ---- */
     M.hseg = K3((B, k) => {
       latheZ(B, [[-0.25, 0.62, TI], [-0.1, 0.7, TI + 0.2], [0.5, 0.66, TI + 0.2], [1.1, 0.6, TI + 0.2], [1.25, 0.5, TI]], TI, Q(12));
-      latheZ(B, [[-0.02, 0.98, GOLD], [0.02, 1.06, GOLD, 1], [0.12, 1.06, GOLD, 1], [0.16, 0.98, GOLD]], GOLD, Q(16));
-      shell(B, { z0: 0.1, z1: 1.08, r0: 0.95, r1: 0.92, p0: -2.2, p1: 2.2, pt: 0.05, th: 0.09, m: PRL + (k >= 2 ? 0.3 : 0), nu: Q(5), nv: Q(9), crown: 0.03 });
-      B.surf((u, v) => { const a = PI + (v - 0.5) * 0.7, r = 0.74; return [r * cos(a), r * sin(a), lerp(0.1, 1.05, u)]; }, Q(4), 2, () => CH, { e: (u, v) => v, a: u => u });
+      latheZ(B, [[-0.02, 0.96, GOLD], [0.02, 1.0, GOLD, 1], [0.08, 1.0, GOLD, 1], [0.11, 0.96, GOLD]], GOLD, Q(16));
+      shell(B, { z0: 0.06, z1: 1.12, r0: 0.97, r1: 0.94, p0: -2.72, p1: 2.72, pt: 0.04, th: 0.1, m: PRL + (k >= 2 ? 0.3 : 0), nu: Q(5), nv: Q(11), crown: 0.03 });
+      B.surf((u, v) => { const a = PI + (v - 0.5) * 0.85, r = 0.8; return [r * cos(a), r * sin(a), lerp(0.1, 1.05, u)]; }, Q(4), 2, () => CH, { e: (u, v) => v, a: u => u });
       if (!LOQ) for (const p of [-1.2, 1.2]) B.surf((u, v) => { const a = p + (v - 0.5) * 0.1, r = 0.97; return [r * cos(a), r * sin(a), lerp(0.15, 1.0, u)]; }, 4, 1, () => GOLD + 0.2, { e: () => 0.5 });
     });
     M.htip = mk(B => { latheZ(B, [[-0.1, 0.9, GOLD], [0.05, 1.0, GOLD, 1], [0.2, 0.85, PRL], [1.0, 0.42, PRL], [1.6, 0.14, GOLD, 1], [1.95, 0.0, GOLD]], PRL, Q(14)); B.surf((u, v) => { const a = PI + (v - 0.5) * 0.6, z = lerp(0.2, 1.5, u), r = lerp(0.84, 0.2, u) + 0.02; return [r * cos(a), r * sin(a), z]; }, Q(4), 2, () => CH, { e: (u, v) => v, a: u => u }); });
@@ -445,8 +449,8 @@ const MICH_GL = (() => {
       latheZ(B, [[-0.1, 0.24, GOLD], [0.0, 0.34, GOLD, 1], [0.1, 0.24, GOLD]], GOLD, Q(14)); });
     M.tcore = mk(B => { gem(B, 0.38, AMB + 0.2, 1, 0.12); B.tor([0, 0, 0], 0.5, 0.06, GOLD, { seg: Q(18), rseg: 5 }); B.tor([0, 0, 0], 0.62, 0.025, AMB, { seg: Q(18), rseg: 4 }); B.ell([0, 0, -0.12], [0.86, 0.86, 0.05], PLS, { seg: Q(24), rings: Q(6) }); });
     M.wbone = K3((B, k) => {
-      latheZ(B, [[0, 0.36, GOLD], [0.06, 0.44, GOLD, 1], [0.14, 0.36, TI + 0.2], [0.5, 0.33, TI + 0.2], [0.53, 0.38, GOLD, 1], [0.56, 0.33, TI + 0.2], [0.85, 0.29, TI + 0.2], [0.92, 0.36, GOLD, 1], [1.0, 0.28, GOLD]], TI + 0.2, Q(12));
-      fpl(B, [[0, 0.3, 0.04], [0.05, 0.46, 0.35], [0.03, 0.43, 0.65], [0, 0.3, 0.96]], [0, 1, 0], 0.4, PRL, { nu: Q(6), th: 0.07, cup: -0.8 });
+      latheZ(B, [[0, 0.36, GOLD], [0.06, 0.44, GOLD, 1], [0.14, 0.36, PLAT + 0.2], [0.5, 0.33, PLAT + 0.2], [0.53, 0.38, GOLD, 1], [0.56, 0.33, PLAT + 0.2], [0.85, 0.29, PLAT + 0.2], [0.92, 0.36, GOLD, 1], [1.0, 0.28, GOLD]], PLAT + 0.2, Q(12));
+      fpl(B, [[0, 0.3, 0.04], [0.05, 0.46, 0.35], [0.03, 0.43, 0.65], [0, 0.3, 0.96]], [0, 1, 0], 0.4, PRL, { nu: Q(6), th: 0.07, cup: -0.8 }); fpl(B, [[0, -0.3, 0.06], [0.04, -0.44, 0.36], [0.02, -0.42, 0.64], [0, -0.3, 0.94]], [0, -1, 0], 0.36, PRL + 0.3, { nu: Q(5), th: 0.06, cup: -0.8 });
       if (k >= 2) fpl(B, [[0.05, 0.42, 0.2], [0.08, 0.55, 0.42], [0.06, 0.52, 0.62], [0.04, 0.42, 0.8]], [0, 1, 0], 0.26, PRL + 0.3, { nu: Q(5), th: 0.05, cup: -0.8 });
       if (!LOQ) for (let i = 0; i < 6; i++) for (const s2 of [1, -1]) B.ell([s2 * 0.28, 0.14, 0.2 + i * 0.12], [0.03, 0.03, 0.03], GOLD, { seg: 6, rings: 3 });
       const pts = []; for (let i = 0; i <= 6; i++) pts.push([0.31, 0, 0.1 + i * 0.13]); strip(B, pts, () => [1, 0, 0], 0.2, CH, 0.03); strip(B, pts.map(p => [0.0, 0.36, p[2]]), () => [0, 1, 0], 0.12, CH, 0.12);
@@ -497,7 +501,7 @@ const MICH_GL = (() => {
 
   /* ================= the pose ================= */
   const kOf = S => { if (S && S.form != null) { const f = num(S.form, 0); return f >= 1.5 ? 3 : f >= 0.5 ? 2 : 1; } const e = S && S.evo != null ? S.evo : 1; return e >= 7 ? 3 : e >= 4 ? 2 : 1; };
-  const WDEF = [0.62, 0.5, 0.4, 0.55];
+  const WDEF = [0.82, 0.5, 0.35, 0.7];
   function idle(form, t) { return { t: t || 0, dt: 0, form: form || 0, face: 1, yaw: 0.32, turnRate: 0, speed: 0, gait: null, z: 0, vz: 0, land: 0, crouch: 0, lean: 0, pitch: 0, bodyRoll: 0, headAim: null, jaw: 0, roar: 0,
     paw: { slashL: 0, slashR: 0, plant: 0 }, mane: 'rest', maneK: 1, horn: 0, hornUnfold: 0, wings: WDEF.slice(), wingBeat: 0.25, wingSweep: 0, turbine: 0.3, crownLift: 0, crownExpand: 0, crownSplit: 0, crownSpin: 1, crownNodes: 0,
     heart: 0.4, heartOpen: 0, serpentAim: null, serpentRise: 0, serpentStrike: 0, serpentJaw: 0, serpentCoil: 0, charge: 0, assemble: 1, dissolve: 0, alpha: 1, lowFx: false, rm: false, flash: 0 }; }
@@ -621,25 +625,25 @@ const MICH_GL = (() => {
     const jawV = f2(st, 'jaw', cl(max(num(S.jaw, 0), roar * 0.95)), 11, 0.7, dt, snap), thrG = f1(st, 'thr', cl(max(roar, charge * 0.6, jawV * 0.4)), 5, dt, snap);
     { const o0 = { d0: 0.4, glow: 0.3 + charge * 0.4 + roar * 0.6, g2: charge, wear: charge }, hwA = ASM.head;
       put('skull', k, mm(Rhd, scl3(hsc)), hp, 1, o0, hwA); cnt('lionHead');
-      const J = [1.25, 0, -0.5], a1 = 0.58 * sstep(0, 0.62, jawV) + 0.14 * sstep(0.62, 1, jawV), Rj = ry(a1); put('jaw', null, mm(Rhd, mm(scl3(hsc), Rj)), HPt(sub(J, mv(Rj, J))), 1, o0, hwA); cnt('lionJaw');
-      const jP = p => HPt(add(J, mv(Rj, sub(p, J)))), CJ = [4.0, 0, -1.05], a2 = 0.32 * sstep(0.45, 1, jawV), Rc = mm(Rj, ry(a2));
+      const J = [1.25, 0, -0.5], a1 = 0.62 * sstep(0, 0.62, jawV) + 0.16 * sstep(0.62, 1, jawV), Rj = ry(a1); put('jaw', null, mm(Rhd, mm(scl3(hsc), Rj)), HPt(sub(J, mv(Rj, J))), 1, o0, hwA); cnt('lionJaw');
+      const jP = p => HPt(add(J, mv(Rj, sub(p, J)))), CJ = [3.7, 0, -1.15], a2 = 0.32 * sstep(0.45, 1, jawV), Rc = mm(Rj, ry(a2));
       put('chin', null, mm(Rhd, mm(scl3(hsc), Rc)), jP(sub(CJ, mv(ry(a2), CJ))), 1, o0, hwA);
       for (const s of [1, -1]) { const sep = roar * 0.32 + jawV * 0.08, Rk = mm(axisR([0, 0, 1], -s * sep * 0.45), axisR([1, 0, 0], s * sep * 0.25)), Rm = s > 0 ? I3 : MY;
         put('cheek', null, mm(Rhd, mm(scl3(hsc), mm(Rk, Rm))), HPt([0.1, s * (1.68 + sep * 0.6), -0.05 - jawV * 0.12]), 1, o0, hwA);
         piston('j' + s, HPt([0.3, s * 1.2, -0.2]), jP([2.6, s * 1.1, -0.95]), hz, 0.8 * hsc, o0, hwA); }
-      const tA = st.tA = (st.tA || 0) + dt * (0.8 + thrG * 14); put('thr', null, mm(Rhd, mm(frameZ([1, 0, 0], [0, 0, 1]), mm(rz(tA), scl3(0.55 * hsc)))), HPt([2.2, 0, -0.72]), 1, { d0: 0.4, glow: 0.3 + thrG * 1.8, g2: thrG }, hwA);
-      setA('head', hp); setA('mouth', jP([5.0, 0, -0.75])); setA('throat', HPt([2.4, 0, -0.7])); setA('eyeL', HPt([3.0, 1.3, 0.82])); setA('eyeR', HPt([3.0, -1.3, 0.82])); out.jaw = jawV; }
+      const tA = st.tA = (st.tA || 0) + dt * (0.8 + thrG * 14); put('thr', null, mm(Rhd, mm(frameZ([1, 0, 0], [0, 0, 1]), mm(rz(tA), scl3(0.55 * hsc)))), HPt([2.0, 0, -0.74]), 1, { d0: 0.4, glow: 0.3 + thrG * 1.8, g2: thrG }, hwA);
+      setA('head', hp); setA('mouth', jP([4.6, 0, -0.8])); setA('throat', HPt([2.3, 0, -0.7])); setA('eyeL', HPt([2.7, 1.42, 0.9])); setA('eyeR', HPt([2.7, -1.42, 0.9])); out.jaw = jawV; }
     /* ---- the horns: interlocking segments along each spline; hornUnfold parts them (the core shows), opens their shells and forks the tips ---- */
     const hnE = aE(ASM.horns), unf = f2(st, 'unf', cl(num(S.hornUnfold, 0)), 3.5, 0.8, dt, snap);
     for (const s of [1, -1]) { const KH = HORNK[k] * (0.3 + 0.7 * hnE), P = HORNP.map(p => [p[0] * KH + 0.85 * (1 - KH), s * (1.25 + (abs(p[1]) - 1.25) * KH * (1 + 0.12 * unf)), 1.55 + (p[2] - 1.55) * KH * (1 + 0.22 * unf)]), nh = NHS[k] - (lod ? 1 : 0);
       const PS = [], NS = 32; for (let i = 0; i <= NS; i++) PS.push(bz(P, i / NS)); const C = cumL(PS), Lt = C[NS], seg = Lt / (nh + 0.9) / (1 + 0.35 * unf), so = { i: 0 };
       for (let j = 0; j < nh; j++) { const s0 = j * seg * (1 + 0.35 * unf), u = s0 / Lt, a = samp(PS, C, s0, so), b = samp(PS, C, s0 + seg, so), T = norm(sub(b, a)), b2 = samp(PS, C, s0 + seg * 2, { i: 0 }), cv = sub(sub(b2, b), sub(b, a));
-        let xo = norm(sub(cv, mul(T, dot(cv, T)))); xo = len(xo) < 0.01 ? [0, 0, -1] : mul(xo, -1); const yo = cross(T, xo), r0 = lerp(0.62, 0.2, u) * KH, r1 = lerp(0.62, 0.2, (s0 + seg) / Lt) * KH, op = unf * 0.22 * (0.5 + u);
+        let xo = norm(sub(cv, mul(T, dot(cv, T)))); xo = len(xo) < 0.01 ? [0, 0, -1] : mul(xo, -1); const yo = cross(T, xo), r0 = lerp(0.82, 0.24, pow(u, 0.9)) * KH, r1 = lerp(0.82, 0.24, pow((s0 + seg) / Lt, 0.9)) * KH, op = unf * 0.22 * (0.5 + u);
         const R = mm(colsR(xo, yo, T), axisR([0, 1, 0], -op));
         put('hseg', k, mm(Rhd, mm(R, scl3(r0 * hsc, r0 * hsc, seg * 1.05 * hsc))), HPt(a), 1, { d0: 0.45, glow: 0.2 + hornG * 1.3 + charge * 0.5 + unf * 0.6, g2: hornG + unf * 0.5 + charge * 0.5, wear: charge, tp: r1 / r0, kind: 1000 * j + nh }, [hw2(ASM.horns, j / nh)[0], hw2(ASM.horns, j / nh)[1]]); }
-      const e = samp(PS, C, nh * seg * (1 + 0.35 * unf), { i: 0 }), e2 = samp(PS, C, nh * seg * (1 + 0.35 * unf) + 0.3, { i: 0 }), Te = norm(sub(e2, e)), rT = 0.2 * KH, Rt = frameZ(Te, [0, 0, 1]);
-      put('htip', null, mm(Rhd, mm(Rt, scl3(rT * 1.6 * hsc, rT * 1.6 * hsc, (0.9 + 0.3 * k) * hsc * (1 - 0.4 * unf)))), HPt(e), 1, { d0: 0.45, glow: 0.3 + hornG * 1.6 + unf, g2: hornG + unf, wear: charge }, ASM.horns); cnt('horn');
-      const tipW = HPt(add(e, mul(Te, (0.9 + 0.3 * k) * 1.95 * (1 - 0.4 * unf))));
+      const e = samp(PS, C, nh * seg * (1 + 0.35 * unf), { i: 0 }), e2 = samp(PS, C, nh * seg * (1 + 0.35 * unf) + 0.3, { i: 0 }), Te = norm(sub(e2, e)), rT = 0.24 * KH, Rt = frameZ(Te, [0, 0, 1]);
+      put('htip', null, mm(Rhd, mm(Rt, scl3(rT * 1.25 * hsc, rT * 1.25 * hsc, (0.55 + 0.15 * k) * hsc * (1 - 0.4 * unf)))), HPt(e), 1, { d0: 0.45, glow: 0.3 + hornG * 1.6 + unf, g2: hornG + unf, wear: charge }, ASM.horns); cnt('horn');
+      const tipW = HPt(add(e, mul(Te, (0.55 + 0.15 * k) * 1.95 * (1 - 0.4 * unf))));
       if (unf > 0.02) for (const pr of [1, -1]) { const d = norm(add(Te, mul(mv(Rt, [0, pr, 0]), 0.55 * unf))); put('hprong', null, mm(Rhd, mm(frameZ(d, mv(Rt, [1, 0, 0])), scl3(0.55 * hsc, 0.55 * hsc, (0.6 + 1.6 * unf) * KH * hsc))), HPt(add(e, mul(Te, 0.5))), 1, { d0: 0.45, glow: 0.6 + hornG * 1.5 + unf * 1.2, g2: 1 }, ASM.horns); }
       setA(s > 0 ? 'hornL' : 'hornR', HPt(bz(P, 0.5))); setA(s > 0 ? 'hornTipL' : 'hornTipR', unf > 0.02 ? HPt(add(e, mul(Te, 0.5 + (0.6 + 1.6 * unf) * KH))) : tipW); }
     /* ---- the mane: 36 major blades in three rings (+ minor blades between), each on its own spring; six modes blended by maneK ---- */
@@ -649,7 +653,7 @@ const MICH_GL = (() => {
       const nkR = BRf(mm(rz(hYaw * 0.5), ry(-hPit * 0.4))), nkP = lerp3(BPf(add(NROOT, [1.8, 0, 1.6])), hp, 0.55), mg = 0.12 + charge * 0.6 + (mMode === 'crown' || mMode === 'roar' ? 0.25 * mK : 0);
       const minN = lod ? round(NMIN[k] * 0.5) : NMIN[k]; let bi = 0;
       for (let r = 0; r < 3; r++) { const R0 = MANE[r], nMaj = R0.n, nMin = round(minN * nMaj / NMAJ), hk = 1 - 0.38 * r;   // (how much of the head's turn the ring follows: the inner ring is on the head)
-        const Rr = r === 0 ? mm(Rhd, scl3(hsc)) : mm(lerpR(Rhd, nkR, 1 - hk), scl3(hsc)), cO = [0.25 - 0.55 * r, 0, 0.3 + 0.1 * r], Pc = r === 0 ? hp : lerp3(hp, nkP, 1 - hk);
+        const Rr = r === 0 ? mm(Rhd, scl3(hsc)) : mm(lerpR(Rhd, nkR, 1 - hk), scl3(hsc)), cO = [1.0 - 0.6 * r, 0, 0.35 + 0.12 * r], Pc = r === 0 ? hp : lerp3(hp, nkP, 1 - hk);
         for (let m = 0; m < 2; m++) { const nn = m ? nMin : nMaj; for (let j = 0; j < nn; j++) {
           const id = r * 40 + j + (m ? 20 : 0), hv = hash(id * 1.37 + 0.3), uA = (j + (m ? 1 : 0.5)) / (nn + (m ? 1 : 0)), a = lerp(R0.a0 - 0.95, R0.a1 + 0.95, uA) * tg[2] + orb * (r % 2 ? -1 : 1);
           const fold = 1 - mnE, back = R0.back + tg[0] + 0.25 * abs(sin(a)) * (1 - tg[4]) + fold * 1.4 + (m ? 0.15 : 0), outK = max(-0.2, R0.out + tg[1] - fold * 0.8 - (m ? 0.1 : 0));
@@ -658,8 +662,8 @@ const MICH_GL = (() => {
           const fl = (id < 120 ? mbf[id] : 0) + 0.04 * sin(t * (1.3 + 0.4 * hv) + id) * lv + charge * 0.03 * sin(t * 37 + id * 3);
           const dir = norm(add(mul(radial, outK + fl * 0.6), [-back - fl, 0, -0.15 * (1 - abs(cos(a)))])), tgt = norm(sub([0, cos(a), -sin(a)], mul(dir, dot(dir, [0, cos(a), -sin(a)])))), xA = cross(tgt, dir);
           const roll = tg[3] * 0.85 * (j % 2 ? 1 : -1) * 0.5 + tg[3] * 0.4, Rb = mm(colsR(xA, tgt, dir), axisR([0, 0, 1], roll)), Lb = R0.L * (m ? 0.55 : 1) * (0.9 + 0.2 * hv) * (1 + 0.08 * (k - 1)) * (0.35 + 0.65 * mnE) * (1 + 0.15 * tg[4]);
-          const wB = m ? 1.6 : 2.2 + 0.4 * r;
-          put(m ? 'mbs' : 'mb', null, mm(Rr, mm(Rb, scl3(1.15, wB, Lb))), add(Pc, mv(Rr, root)), 1, { d0: 0.35 + 0.02 * r, glow: mg, g2: charge + 0.2 * mK * (mMode === 'crown' ? 1 : 0), wear: charge, kind: 1000 * bi + 60, bd: (0.06 + 0.04 * hv - 0.03 * tg[3]) * Lb / 1.15, noInk: m ? 1 : 0 }, [ASM.mane[0] + 0.06 * uA * (1 - m * 0.3), ASM.mane[1]]); bi++;
+          const wB = m ? 1.4 : 1.75 + 0.25 * r;
+          put(m ? 'mbs' : 'mb', null, mm(Rr, mm(Rb, scl3(1.15, wB, Lb))), add(Pc, mv(Rr, root)), 1, { d0: 0.35 + 0.02 * r, glow: mg, g2: charge + 0.2 * mK * (mMode === 'crown' ? 1 : 0), wear: charge, kind: 1000 * bi + 60, bd: (0.13 + 0.06 * hv - 0.05 * tg[3] - 0.08 * tg[4]) * Lb / 1.15, noInk: m ? 1 : 0 }, [ASM.mane[0] + 0.06 * uA * (1 - m * 0.3), ASM.mane[1]]); bi++;
           if (!m) cnt('maneMajor'); else cnt('maneMinor');
           if (r === 2 && !m && j === (nn >> 1)) setA('maneTop', add(Pc, mv(Rr, add(root, mul(dir, Lb))))); } } } }
     /* ---- the shoulder blades (articulated with the forelegs, rising and falling in the stride) and their circular mechanisms; the legs: IK from the
@@ -672,16 +676,16 @@ const MICH_GL = (() => {
       if (front) { A = add(F, [-0.3 - 0.25 * sw, 0, L.LM * (1 - 0.15 * sw)]); if (slash > 0.01) A = add(F, mul(norm([0.6 + 0.6 * slash, 0, 1 - 0.4 * slash]), L.LM)); const IK = ik(H, A, L.L1, L.L2, [-1, s * 0.15, 0]); K2 = IK.K; A = IK.A; Ank = F; }
       else { const md = norm([-0.42 - 0.5 * sw * mvK - 0.5 * air, 0, 0.9]); const Hk0 = add(F, mul(md, L.LM)), IK = ik(H, Hk0, L.L1, L.L2, [1, s * 0.15, 0]); K2 = IK.K; A = IK.A; Ank = add(A, mul(norm(sub(F, A)), L.LM)); }
       const dU = norm(sub(K2, H)), dL = norm(sub(A, K2)), xU = norm(cross(dU, sideY)), xL = norm(cross(dL, sideY));
-      put(front ? 'fup' : 'hup', null, colsR(mul(xU, front ? 2.2 : 2.55), mul(cross(dU, xU), front ? 2.0 : 2.35), mul(dU, L.L1 * 1.04)), H, 1, o0, ord);
-      put('joint', null, colsR(dU, sideY, cross(dU, sideY)), K2, front ? 1.35 : 1.5, Object.assign({}, o0, { glow: 0.25 + charge * 1.1 + 0.8 * charge * pow(max(0, sin(t * 11 + i * 1.9)), 16) }), ord);
-      put(front ? 'flo' : 'hlo', null, colsR(mul(xL, 1.9), mul(cross(dL, xL), 1.8), mul(dL, L.L2 * 1.03)), K2, 1, o0, ord);
-      put('joint', null, colsR(dL, sideY, cross(dL, sideY)), A, front ? 1.05 : 1.15, Object.assign({}, o0, { glow: 0.25 + charge * 1.1 }), ord);
-      const dM = norm(sub(Ank, A)), xM = norm(cross(dM, sideY)); put('hmt', null, colsR(mul(xM, front ? 1.6 : 1.5), mul(cross(dM, xM), front ? 1.55 : 1.45), mul(dM, len(sub(Ank, A)) * 1.02)), A, 1, o0, ord);
+      put(front ? 'fup' : 'hup', null, colsR(mul(xU, front ? 2.75 : 2.9), mul(cross(dU, xU), front ? 2.45 : 2.7), mul(dU, L.L1 * 1.04)), H, 1, o0, ord);
+      put('joint', null, colsR(dU, sideY, cross(dU, sideY)), K2, front ? 1.7 : 1.8, Object.assign({}, o0, { glow: 0.25 + charge * 1.1 + 0.8 * charge * pow(max(0, sin(t * 11 + i * 1.9)), 16) }), ord);
+      put(front ? 'flo' : 'hlo', null, colsR(mul(xL, front ? 2.35 : 2.1), mul(cross(dL, xL), front ? 2.2 : 2.0), mul(dL, L.L2 * 1.03)), K2, 1, o0, ord);
+      put('joint', null, colsR(dL, sideY, cross(dL, sideY)), A, front ? 1.35 : 1.4, Object.assign({}, o0, { glow: 0.25 + charge * 1.1 }), ord);
+      const dM = norm(sub(Ank, A)), xM = norm(cross(dM, sideY)); put('hmt', null, colsR(mul(xM, front ? 2.0 : 1.75), mul(cross(dM, xM), front ? 1.9 : 1.65), mul(dM, len(sub(Ank, A)) * 1.02)), A, 1, o0, ord);
       // the actuators: across the elbow / knee (behind it) and down the forearm / shin
       piston('l' + i + 'a', add(lerp3(H, K2, 0.3), mul(xU, front ? -0.55 : 0.6)), add(lerp3(K2, A, 0.35), mul(xL, front ? -0.5 : 0.5)), side, 1.0, o0, ord);
       piston('l' + i + 'b', add(lerp3(K2, A, 0.15), mul(xL, front ? -0.45 : 0.45)), add(lerp3(A, Ank, 0.6), mul(xM, front ? -0.3 : 0.35)), side, 0.8, o0, ord);
       // the paw: flat in stance, its toes curling back in swing; airborne pointed; a plant presses it down, a slash spreads it
-      const curlA = 0.95 * sin(PI * sw) * mvK + air * 0.7 * (front ? 0.6 : 1) - slash * 0.5, toe = s * 0.1 * (front ? 1 : 0.6), Rp = mm(rz(toe), ry(curlA)), PS2 = (front ? 1.25 : 1.2) * (1 + 0.04 * (k - 1));
+      const curlA = 0.95 * sin(PI * sw) * mvK + air * 0.7 * (front ? 0.6 : 1) - slash * 0.5, toe = s * 0.1 * (front ? 1 : 0.6), Rp = mm(rz(toe), ry(curlA)), PS2 = (front ? 1.55 : 1.42) * (1 + 0.04 * (k - 1));
       put(front ? 'pawF' : 'pawH', null, mm(Rp, scl3(PS2)), add(Ank, [0, 0, -0.12 * plant]), 1, Object.assign({}, o0, { d0: 0.16 }), ord); cnt('leg');
       // the claws: each on its own (retracted: short, pointing down; out: long, curved forward / down into the floor)
       const TOE = front ? [[1.05, 0.62, 0.28], [1.28, 0.22, 0.26], [1.28, -0.22, 0.26], [1.05, -0.62, 0.28], [0.05, 0.98, 0.72]] : [[0.98, 0.56, 0.28], [1.18, 0.2, 0.26], [1.18, -0.2, 0.26], [0.98, -0.56, 0.28]];
