@@ -257,9 +257,9 @@ const BAHA_MOVES = (() => {
     const SP = { x: 0, y: 0 };
     function spot(a) { const ab = a.bh, Hv = CFG.hover, side = a.side || -1; let tx = me.x + side * Hv.side + ab.pvx * 0.22, ty = me.y - Hv.back + ab.pvy * 0.22;
       try { const W = X.W ? X.W() : 0, Hh = X.H ? X.H() : 0, s0 = sx(me.x), kx = sx(me.x + 1) - s0, y0 = sy(me.y);
-        /* (BH-anim: at twice the size his wings pass the screen's edges by design, so his place is kept by his BODY: the chest inside the middle three fifths of the view, the horn crest under the top bar; the crest's height is taken as an envelope so his place does not ride his own strokes) */
+        /* (BH-anim: at twice the size his wings pass the screen's edges by design, so his place is kept by his BODY: the chest inside the middle third of the view (both wings then show), the horn crest under the top bar; the crest's height is taken as an envelope so his place does not ride his own strokes) */
         if (W > 0 && Hh > 0 && kx > 1 && a.bhS) { anchor(a.bhS, 'hornCrest', szPx(a), AO); const k = 1 - Math.exp(-max(0, min(0.1, g.t - (ab.crT || 0))) * 0.9); ab.crT = g.t; ab.crY = ab.crY == null || !(ab.crY === ab.crY) || AO.y < ab.crY ? AO.y : ab.crY + (AO.y - ab.crY) * k;
-          const xl = me.x + (W * 0.2 - s0) / kx, xr = me.x + (W * 0.8 - s0) / kx, yt = me.y + (Hh * 0.115 - ab.crY - y0) / kx; tx = max(xl, min(xr, tx)); if (ty < yt) ty = min(yt, me.y - 0.25); } } catch (e) {}
+          const xl = me.x + (W * 0.36 - s0) / kx, xr = me.x + (W * 0.64 - s0) / kx, yt = me.y + (Hh * 0.115 - ab.crY - y0) / kx; tx = max(xl, min(xr, tx)); if (ty < yt) ty = min(yt, me.y - 0.25); } } catch (e) {}
       if (ty > me.y - 0.25) ty = me.y - 0.25;   // (never in front of the pet: he is drawn before it, so the pet stays in sight)
       SP.x = tx; SP.y = ty; return SP; }
     function hover(a, dt) { const ab = a.bh, dp = hypot(me.x - a.x, me.y - a.y);
