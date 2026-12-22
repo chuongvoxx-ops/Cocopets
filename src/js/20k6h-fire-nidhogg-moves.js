@@ -1293,7 +1293,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
      1404 an arc of light, a STRIP (uv.x 0 its head .. 1 its tail, uv.y across; v_c its colour). 1405 a cone of light under a sigil (uv.x -1 the sigil .. 1 the floor; v_q
           strength, seed, time; v_c.x its width at the sigil). 1406 a bolt of red lightning (uv.x along; v_q a time step, seed, strength). 1407 a fine ring of light
           (v_c its colour; v_q thickness, -, its half -1 far / 1 near / 0 whole). 1408 a flake of ash (laid over; v_q turn, seed, its ember). 1409 a four-pointed flare
-          (v_c its colour; v_q turn, -, strength).>*/
+          (v_c its colour; v_q turn, a pixel in uv (its spikes are never thinner), strength).>*/
   if (v_k > 1379.5 && v_k < 1409.5) { vec3 WH = vec3(1.0, 0.97, 0.93), SC = vec3(1.0, 0.1, 0.17), DS = vec3(0.55, 0.03, 0.07), GD = vec3(1.0, 0.78, 0.24), L = vec3(0.0); float ay = abs(u.y), sd = v_q.y, an = atan(u.y, u.x);
     if (v_k < 1380.5) { float env = 1.0 - ay * ay, x = u.x + v_q.z * ay * ay * 0.22, xe = x / (0.55 + 0.45 * env), fd = v_q.x;
       float f1 = n2(vec2(u.y * 7.0 + sd, x * 3.2 - sd * 0.3)), f2 = n2(vec2(u.y * 19.0 - sd, x * 7.0 + 2.0 + sd)), stk = n2(vec2(u.y * 30.0 + sd * 3.0, x * 1.3)), fl = f1 * 0.6 + f2 * 0.4;
@@ -1402,7 +1402,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
     if (v_k < 1408.5) { float ca = cos(v_q.x), sa = sin(v_q.x); vec2 q = vec2(u.x * ca - u.y * sa, (u.x * sa + u.y * ca) * (1.6 + sin(v_q.x * 2.3))); float d = length(q), A = (1.0 - smoothstep(0.55, 0.9, d)) * v_c.a;
       vec3 c = vec3(0.09, 0.07, 0.075) * A + vec3(1.0, 0.35, 0.1) * v_q.z * exp(-sq((d - 0.6) / 0.2)) * A; gl_FragColor = vec4(c, A); return; }
     { float ca = cos(v_q.x), sa = sin(v_q.x); vec2 q = vec2(u.x * ca - u.y * sa, u.x * sa + u.y * ca), aq = abs(q);
-      float sp = exp(-aq.y * aq.y / 0.0014 - aq.x * 3.2) + exp(-aq.x * aq.x / 0.0014 - aq.y * 3.2) * 0.8, dg = exp(-sq((aq.x - aq.y) / 0.05) - r * 7.0) * 0.5;
+      float pw = max(0.0014, sq(1.4 * v_q.y)), sp = exp(-aq.y * aq.y / pw - aq.x * 3.2) + exp(-aq.x * aq.x / pw - aq.y * 3.2) * 0.8, dg = exp(-sq((aq.x - aq.y) / 0.05) - r * 7.0) * 0.5;
       L = (WH * (sp * 1.2 + exp(-r * r / 0.012) * 1.5 + dg) + col * (sp * 0.6 + exp(-r * r / 0.12) * 0.7 + exp(-r * r / 0.5) * 0.2)) * edge * v_q.z * pk; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; } }   /*</BH-FX BH>*/
   /*<PB-FX kinds 1290..1309 (PB: 20zj2-pisces-boss.js PISCES_BOSS, the Pisces Gate's Leviathan: its icy energy orbs, the lit warnings of its new moves, the
      ice shockwave, the glacial wall's band, the Oracle's rune rings, the ice nova). A standalone block before the chain (always returns), separate ifs inside;

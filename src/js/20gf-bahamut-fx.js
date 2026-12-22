@@ -236,7 +236,7 @@ const BAHA_FX = (() => {
       bolt(Q, x0, y0, x1, y1, w, tq, seed, k) { const dx = (x1 - x0) / 2, dy = (y1 - y0) / 2, L = hypot(dx, dy); if (L < 4 || !(k > 0.01)) return; Q.quad(K.BOLT, x0 + dx, y0 + dy, dx, dy, -dy / L * w, dx / L * w, COL.scarlet, 1, tq, seed || 0, min(1, k)); },
       /* a fine ring of light, an ellipse rx x ry: half -1 its far side, 1 its near side, 0 whole; th its thickness in px */
       halo(Q, x, y, rx, ry, col, a, th, half) { if (rx > 2 && a > 0.01) { const tk = max(0.008, max(0.6, th || 1) / max(4, ry) * 0.9); Q.shape(K.HALO, x, y, rx / 0.9, 0, 0, ry / 0.9, col, min(1, a), tk, 0, half || 0, max(0, 0.9 - 7 * tk), min(1, 0.9 + 7 * tk)); } },
-      flare(Q, x, y, r, col, a, rot) { if (r > 1 && a > 0.01) Q.quad(K.FLARE, x, y, r, 0, 0, r, col, 1, rot || 0, 0, min(1.5, a)); },
+      flare(Q, x, y, r, col, a, rot) { if (r > 1 && a > 0.01) Q.quad(K.FLARE, x, y, r, 0, 0, r, col, 1, rot || 0, 1 / max(4, r * (Q.k || 1)), min(1.5, a)); },
       rune(Q, x, y, R, turn, open, fl, a) { if (R > 2 && a > 0.01) litQuad(Q, K.RUNE, x, y, R, 0, 0, R, min(1, a), turn, cl(open), fl, 1 / max(4, R * (Q.k || 1)), 0, 0); },
       crack(Q, x, y, R, p, seed, a, sq) { if (R > 2 && a > 0.01) Q.shape(K.CRACK, x, y, R, 0, 0, R * (sq || 1), COL.scarlet, min(1, a), p, seed || 0, 0, 0, 1); },
     };
