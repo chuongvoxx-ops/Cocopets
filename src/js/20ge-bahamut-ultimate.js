@@ -27,7 +27,7 @@ const BAHA_ULT = (() => {
   const { sin, cos, hypot, max, min, pow, floor, atan2, abs, sqrt, PI } = Math, TAU = PI * 2, cl = u => (u < 0 ? 0 : u > 1 ? 1 : u), lerp = (a, b, u) => a + (b - a) * u;
   const sstep = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, eout = u => 1 - pow(1 - cl(u), 3), bump = (t, a, b, c, d) => sstep(a, b, t) * (1 - sstep(c, d, t));
   /* the timeline (s at len 6.0; fractions of the cast otherwise), the radius, the picture's sizes (tiles) */
-  const CFG = { len: 6.0, asc: 0.75, conv: 2.35, rel: 3.45, det: 3.60, R: 16, riseZ: 2.0, rings: [0.3, 0.54, 0.78], beamT: 0.2, cloudH: 9, capR: 6.8, shockR: 30, sq: 0.36, dark: 0.46, darkBoss: 0.28, zoom: 0.6, zoomRm: 0.86, beamW: 2.1 };   /* (nuclear in scale: the camera pulls back to 0.6 as the beam fires; the cap then spans a phone's whole width, the column runs the height of the play area, the shock leaves the screen) */
+  const CFG = { len: 6.0, asc: 0.75, conv: 2.35, rel: 3.45, det: 3.60, R: 16, riseZ: 2.0, rings: [0.3, 0.54, 0.78], beamT: 0.2, cloudH: 9, capR: 6.8, shockR: 30, sq: 0.36, dark: 0.46, darkBoss: 0.28, zoom: 0.6, zoomRm: 0.86, push: 0.12, beamW: 2.1 };   /* (nuclear in scale: the camera pulls back to 0.6 as the beam fires; the cap then spans a phone's whole width, the column runs the height of the play area, the shock leaves the screen) */
   function create(H) {
     const X = H.X, me = H.me, g = H.g, T = H.T, S = H.S, FX = H.FX, COL = H.COL, SND = H.SND, sx = H.sx, sy = H.sy, rmo = H.rmo, lowFx = H.lowFx, shk = H.shk, note = H.note, hiss = H.hiss;
     const sc = CFG.len / 6, UT = { asc: CFG.asc * sc, conv: CFG.conv * sc, rel: CFG.rel * sc, det: CFG.len * 0.6, len: CFG.len };   // (the detonation at 60% of the cast, whatever its length)
@@ -75,7 +75,7 @@ const BAHA_ULT = (() => {
       const f = fx();
       /* the camera (the game's own zoom control; it stays on the pet, which stays in the player's hands): back a little as he gathers, far back as the
          beam fires and through the cloud's rise, home again as it thins. Reduced motion: a small pull only. */
-      { const zf = rmo() ? CFG.zoomRm : CFG.zoom, k = 0.3 * sstep(UT.asc, UT.conv, t) + 0.7 * sstep(UT.conv, UT.rel - 0.25, t), back = 1 - sstep(UT.len - 0.3, UT.len, t); g.zoomP = 1 - (1 - zf) * k * back; g.zoomT = 0.4; }
+      { const zf = rmo() ? CFG.zoomRm : CFG.zoom, k = sstep(UT.conv - 0.3, UT.conv + 0.3, t), back = 1 - sstep(UT.len - 0.3, UT.len, t), push = rmo() ? 0 : CFG.push * sstep(0.15, UT.asc + 0.25, t);   /* (a push in on him and the sphere through the convergence: the pull back as the beam fires is the greater for it) */ g.zoomP = (1 + push * (1 - k)) * (1 - (1 - zf) * k * back); g.zoomT = 0.4; }
       if (cross(UT.asc)) { SND.star(); hiss(UT.conv - UT.asc, 0.05, 900); note(98, UT.conv - UT.asc, 'sawtooth', 0.05, 392); note(147, UT.conv - UT.asc, 'sine', 0.05, 587, 0.05); try { if (typeof music !== 'undefined' && music.duck) music.duck(0.6, UT.det - UT.asc); } catch (e) {} }
       if (cross(UT.conv)) { SND.roar(1.2); note(880, UT.rel - UT.conv, 'sawtooth', 0.05, 220); note(55, UT.rel - UT.conv, 'sine', 0.2, 41); hiss(UT.rel - UT.conv, 0.16, 2400); shk(5, 0.3); if (f) f.flash(0.16, '#FFE1DA', 0.16); }
       for (let i = 0; i < 3; i++) if (cross(UT.conv + CFG.beamT * sc * CFG.rings[i])) { note(1568 - i * 261, 0.5, 'triangle', 0.07, 1568 - i * 261); J.ev['ring' + i] = g.t; }
@@ -114,8 +114,10 @@ const BAHA_ULT = (() => {
     /* the cloud's own measures at a moment (tau s after the detonation, at len 6.0): shared by its meshes and the painter's light round them */
     const CL = { tau: 0, Hc: 0, Rc: 0, rl: 0, zc: 0, fade: 0, er: 0 };
     function cloudAt(J) { const tau = (J.t - UT.det) / sc, g2 = eout((tau - 0.12) / 1.35); CL.tau = tau; CL.Hc = CFG.cloudH * eout(tau / 1.5) + 0.6 * tau; CL.Rc = 1.7 + (CFG.capR - 1.7) * g2 + 0.3 * tau; CL.rl = CL.Rc * 0.37; CL.zc = CL.Hc + CL.rl * 0.2; CL.fade = 1 - sstep(1.9, 2.4, tau); CL.er = 0; return CL; }
+    /* the sky darkening: laid on the FLOOR layer (under the Cocopet, the enemies, their warnings and every effect: they keep their light and the effects their white cores), a light veil over the whole picture in drawCine */
+    function floorDark(c, J) { const dk = min(0.66, dark(J) * 1.3); if (dk < 0.01) return; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = dk; c.fillStyle = J.fired ? '#1E0206' : '#080206'; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); }
     /* the floor: the mark on legal ground, the scorch of the strike, the shock crossing the floor, the cracks of light it leaves */
-    function drawGround(c, Q) { const J = UL; if (!J) return; const t = J.t, Tz = T(), X0 = sx(J.ix), Y0 = sy(J.iy);
+    function drawGround(c, Q) { const J = UL; if (!J) return; const t = J.t, Tz = T(), X0 = sx(J.ix), Y0 = sy(J.iy); floorDark(c, J);
       if (!Q) { c.save(); c.globalCompositeOperation = 'lighter'; if (t < UT.det) { c.globalAlpha = 0.7 * sstep(0.1, UT.asc, t); c.strokeStyle = COL.scarlet; c.lineWidth = 2; for (let q = 0; q < 2; q++) { c.beginPath(); c.arc(X0, Y0, Tz * (1.6 - 0.5 * sstep(UT.asc, UT.conv, t)) * (1 + 0.7 * q), 0, TAU); c.stroke(); c.globalAlpha *= 0.5; } }
         else { const tau = (t - UT.det) / sc, u = cl(tau / 1.25), sk = 1 - sstep(1.2, 2.4, tau); c.globalAlpha = 0.35 * sk; c.fillStyle = COL.ember; c.beginPath(); c.ellipse(X0, Y0, Tz * 6, Tz * 6 * (CFG.sq + 0.14), 0, 0, TAU); c.fill();
           for (let q = 0; q < 2; q++) { const uu = cl(u * (1 + 0.25 * q)), R = CFG.shockR * (q ? 0.62 : 1) * Tz * eout(uu); c.globalAlpha = (0.85 - 0.3 * q) * (1 - sstep(0.72, 1, uu)); c.strokeStyle = q ? COL.scarlet : COL.hot; c.lineWidth = max(2, Tz * 0.14); c.beginPath(); c.ellipse(X0, Y0, max(1, R), max(1, R * CFG.sq), 0, 0, TAU); c.stroke(); } } c.restore(); return; }
@@ -129,7 +131,7 @@ const BAHA_ULT = (() => {
         P.crack(Q, X0, Y0, Tz * 8.5, cl(tau / 2.2) * 0.9, J.seed + 2, 0.9 * sk, CFG.sq + 0.14);
         P.shock(Q, X0, Y0, Rs, Rs * CFG.sq, eout(u), 0.009, J.seed, 1); P.shock(Q, X0, Y0, Rs * 0.62, Rs * 0.62 * CFG.sq, eout(cl(u * 1.25)), 0.012, J.seed + 3, 0.6); } }
     /* the gold rings across the beam: half -1 their far sides (behind the beam), 1 their near sides, 0 whole */
-    const RR = [1.15, 1.5, 1.9];
+    const RR = [1.5, 2.0, 2.6];
     function beamRings(Q, J, Tz, half, hd, bk, mode) { const P = FX.P, bx = J.gx - J.mx, by = J.gy - J.my, bl = hypot(bx, by) || 1, ux = bx / bl, uy = by / bl, t = J.t;
       for (let i = 0; i < 3; i++) { const f = CFG.rings[i], rx = J.mx + bx * f, ry = J.my + by * f, grow = sstep(-0.1, 0.25, (t - (UT.conv - 0.3 + i * 0.07)) / 0.3), turn = t * (i % 2 ? 1.3 : -1.1);
         if (mode === 0) P.ring(Q, rx, ry, Tz * RR[i] * grow, ux, uy, 0.34, 0.2, 0, 0, grow, turn);
@@ -174,12 +176,13 @@ const BAHA_ULT = (() => {
         for (let i = 0; i < n; i++) { const an = i * TAU / n + sd, wob = 0.1 * sin(tau * 1.7 + i * 2.1); M.add('lobe', MK.cap, cos(an) * Rc * 0.73, sin(an) * Rc * 0.73, zc - 0.25 * rl + wob * rl, rl * (1 + 0.12 * sin(i * 1.3)), rl * (1.06 + 0.12 * cos(i * 1.7)), rl * 0.7, an, 1, lz, hot, sd + i * 1.37, 0, wear, 0.3, 1.75, roll, mph); }
         for (let i = 0; i < n2; i++) { const an = i * TAU / n2 + sd * 2; M.add('lobe', MK.cap, cos(an) * Rc * 0.38, sin(an) * Rc * 0.38, zc + rl * 0.32, rl, rl, rl * 0.76, an, 1, lz, hot * 0.88, sd + 20 + i, 0, wear, 0.3, 1.75, roll * 0.7, mph); }
         for (let i = 0; i < 3; i++) { const an = i * TAU / 3 + sd * 3; M.add('lobe', MK.cap, cos(an) * Rc * 0.14, sin(an) * Rc * 0.14, zc + rl * 0.66, rl * 0.92, rl * 0.92, rl * 0.7, an, 1, lz, hot * 0.75, sd + 40 + i, 0, wear, 0.3, 1.75, roll * 0.4, mph); } }
-      // the surge at its foot: a low ring of the same fire-lit smoke rolling out along the ground from the fireball, breaking into puffs as it thins
-      { const u = cl(tau / 1.7), Rs = 1.6 + 5.6 * eout(u), es = sstep(0.75, 1.75, tau); if (es < 0.97) M.add('surge', MK.cap, 0, 0, 0.55 + 0.4 * u, Rs, Rs, 4.2 + 1.6 * u, tau * 0.35, 1, 0.8, 1.5 - 0.7 * u, sd + 50, es, 0.6 * u, 0.075, 5, 0, mph); }
+      // the surge at its foot: low puffs of the same fire-lit smoke rolling out along the ground from the fireball, breaking up as they thin
+      { const u = cl(tau / 1.7), Rs = 1.4 + 5.2 * eout(u), es = sstep(0.8, 1.8, tau), ns = lo ? 5 : 9; if (es < 0.97) for (let i = 0; i < ns; i++) { const h = hsh(i, sd), an = i * TAU / ns + sd * 5 + 0.4 * h, rr = Rs * (0.7 + 0.45 * h), sz = (1.0 + 0.9 * hsh(i, sd + 3)) * (0.7 + 0.5 * u);
+          M.add('ball', MK.cap, cos(an) * rr, sin(an) * rr, sz * 0.45, sz * 1.25, sz * 1.25, sz * 0.8, an, 1, 0.8, 1.5 - 0.7 * u, sd + 50 + i * 2.3, es, 0.6 * u, 0.26, 1.9, -tau * 1.4, mph); } }
       // the bright column: a white-gold stem streaming upward, flared at its foot and where it opens under the cap; it cools and thins before the smoke does
       { const rw = 1.45 + 0.35 * min(tau, 1.6), fa = 0.99 * (1 - 0.75 * sstep(1.6, 2.3, tau)), ht = 1.6 - 0.75 * sstep(0.8, 2.1, tau); if (Hc > 0.3) { M.add('column', MK.column, 0, 0, 0, rw, rw, Hc + rl * 0.5, tau * 0.4, fa, ht, 0, sd + 3, 0.5 * sstep(1.5, 2.4, tau), 0, 0.06, 4.5, 0, mph); M.add('column', MK.column, 0, 0, 0, rw * 0.5, rw * 0.5, Hc + rl * 0.5, -tau * 0.7, fa, ht + 0.05, 0, sd + 4, 0.4 * sstep(1.5, 2.4, tau), 0, 0.03, 6, 0, mph); } }
       // the fireball at the foot: white-gold, swelling, cooling to scarlet as it is drawn up into the cap
-      { const fb = 1.6 + 3.9 * eout(tau / 0.45), fa = (1 - sstep(0.75, 1.5, tau)) * 0.99; M.add('ball', MK.plasma, 0, 0, fb * 0.6 + 2.2 * sstep(0.3, 1.3, tau), fb, fb, fb * 0.95, tau * 0.7, fa, 1.65 - 0.8 * sstep(0.25, 1.4, tau), 0, sd, 0.12 * sstep(0.8, 1.5, tau), 0, 0.16, 2.2, 0, mph); }
+      { const fb = 1.6 + 3.9 * eout(tau / 0.45), fa = (1 - sstep(0.75, 1.5, tau)) * 0.99; M.add('lobe', MK.plasma, 0, 0, fb * 0.6 + 2.2 * sstep(0.3, 1.3, tau), fb, fb, fb * 0.95, tau * 0.7, fa, 1.65 - 0.8 * sstep(0.25, 1.4, tau), 0, sd, 0.12 * sstep(0.8, 1.5, tau), 0, 0.12, 2.0, 0, mph); }
       // the shock's dust wall racing out across the arena and off the screen; the fine scarlet ring under the brim
       { const u = cl(tau / 1.3), R = CFG.shockR * eout(u), a = 1 - sstep(0.72, 1, u); M.add('dust', MK.dust, 0, 0, 0.3, R * 0.93, R * 0.93, 5 + 7 * u, tau * 0.2, 0.85 * a, 1.1 * (1 - u), 0, sd, 0.1 + 0.5 * u, 0, 0.05, 7, 0, mph); }
       if (tau > 0.3) { const ur = cl((tau - 0.3) / 1.6), r2 = Rc * (1.1 + 0.5 * eout(ur)); M.add('ring', MK.ring, 0, 0, zc - rl * 0.55, r2, r2, r2 * 0.6, 0, (1 - sstep(0.65, 1, ur)) * 0.99, 1.4, 0, sd, 0, 0, 0); }
@@ -201,7 +204,7 @@ const BAHA_ULT = (() => {
           c.globalAlpha = 0.9 * fade; c.strokeStyle = COL.scarlet; c.lineWidth = 2; c.beginPath(); c.ellipse(X0, Y0 - Hc + rl * 0.5, Rc * 1.3, Rc * 1.3 * CFG.sq, 0, 0, TAU); c.stroke(); for (let i = 0; i < 3; i++) { const q = C2[i], u = cl((tau - q[1]) / 1.25); if (u <= 0) continue; const r2 = (q[2] + q[3] * eout(u)) * Tz; c.globalAlpha = 0.8 * (1 - sstep(0.55, 1, u)) * fade; c.beginPath(); c.ellipse(X0, Y0 - Hc * q[0], r2, r2 * CFG.sq, 0, 0, TAU); c.stroke(); } } }
       c.restore(); }
     /* screen space: the sky darkening while he gathers (lighter with a boss awake: its warnings stay easy to read), gone by the aftermath */
-    function drawCine(c, W, Hh) { const J = UL; if (!J) return; const dk = dark(J); if (dk < 0.01) return; c.save(); const gr = c.createLinearGradient(0, 0, 0, Hh); const rd = J.fired ? 34 : 10; gr.addColorStop(0, `rgba(${rd},2,6,${dk})`); gr.addColorStop(0.55, `rgba(${rd >> 1},2,6,${dk * 0.55})`); gr.addColorStop(1, `rgba(10,2,6,${dk * 0.3})`); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); c.restore(); }
+    function drawCine(c, W, Hh) { const J = UL; if (!J) return; const dk = dark(J) * 0.3; if (dk < 0.01) return; c.save(); const gr = c.createLinearGradient(0, 0, 0, Hh); const rd = J.fired ? 34 : 10; gr.addColorStop(0, `rgba(${rd},2,6,${dk})`); gr.addColorStop(0.55, `rgba(${rd >> 1},2,6,${dk * 0.55})`); gr.addColorStop(1, `rgba(10,2,6,${dk * 0.3})`); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); c.restore(); }
     return { start, update, pose, stop, end, warm, holds, drawGround, drawFx, drawCine, eligible: () => (UL ? eligible(UL, []) : []), canon, roomAt, cam: () => null, active: () => !!UL, get state() { return UL; }, get last() { return LAST; }, UT, CFG };
   }
   return { create, CFG };

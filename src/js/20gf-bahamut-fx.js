@@ -335,7 +335,7 @@ const BAHA_FX = (() => {
         for (let j = 0; j < seg; j++) for (let i = 0; i < rs; i++) { const a = j * (rs + 1) + i; idx[k++] = a; idx[k++] = a + 1; idx[k++] = a + rs + 2; idx[k++] = a; idx[k++] = a + rs + 2; idx[k++] = a + rs + 1; }
         return { pos, nrm, att, idx, nv, ntri: k / 3, gl: null }; }
       function build() { if (MESH || failed) return MESH; try { const lo = lowFx();
-          MESH = { lobe: sphere(lo ? 10 : 15), ball: sphere(lo ? 8 : 11),
+          MESH = { lobe: sphere(lo ? 10 : 15), ball: sphere(lo ? 8 : 12),
             column: lathe(h => 0.74 + 1.25 * exp(-h / 0.075) + 1.5 * pow(h, 5), lo ? 22 : 30, lo ? 14 : 22),   /* (a stem flared at its foot, where the fireball stands, and again where it opens under the cap) */
             ring: torus(0.012, lo ? 48 : 72, 6), surge: torus(0.2, lo ? 44 : 72, lo ? 10 : 14), dust: torus(0.16, lo ? 40 : 60, lo ? 8 : 12) }; } catch (e) { failed = true; MESH = null; try { console.warn('Bahamut M3: ' + (e && e.message)); } catch (e2) {} }
         return MESH; }
