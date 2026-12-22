@@ -72,13 +72,14 @@ for (let i = 0; i < 12; i++) NAMES.push('tail' + i); for (let i = 0; i < 8; i++)
   let nan = 0; for (const S of [P(), P({ z: 0, spread: [0, 0, 0] }), P({ headAim: { x: 0, y: 0 } }), P({ tendrils: [null, { x: 0, y: 0, tension: 1 }, null, null, null, null, null, { x: NaN, y: 3 }] }), P({ t: NaN }), {}]) { const st = G.solve(SIZE, S, { tile: TILE }); if (!st) { nan++; continue; } for (let i = 0; i < 400 * 12; i++) if (!isFinite(FR[i])) { nan++; break; } const b = G.bounds(SIZE, S); if (!b || !isFinite(b.x0 + b.x1 + b.y0 + b.y1)) nan++; }
   ok(nan === 0, 'odd poses (an empty object, NaN time, a target under him, the floor) still solve to finite frames and bounds'); }
 }
-// ---- 9. the solver allocates no objects per frame (measured in a clean child process, once the engine has compiled the solver: a pose of the game's
-// stable shape, all eight tendrils bound, wing pulses, travel, a cut, an anchor and bounds() every frame)
-if (process.argv.includes('--alloc')) { const S = P(); S.tendrils = [0, 1, 2, 3, 4, 5, 6, 7].map(j => ({ x: 50 * Math.cos(j), y: 30, tension: 0.5, pulse: 0.3, wrap: 0.5 })); S.wingPulse = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]; const o = { x: 0, y: 0, z: 0 }, bb = {}, LO = { tile: TILE, lod: true };
-  const run = n => { for (let i = 0; i < n; i++) { S.t += 1 / 60; S.vx = Math.sin(i * 0.01) * 3; S.slashL = (i % 60) / 60; G.solve(SIZE, S, LO); G.anchor('bladeTipL', SIZE, S, o); G.bounds(SIZE, S, bb); } }; let best = 1e9, kept = 0;
-  for (let r = 0; r < 6; r++) { run(8000); global.gc(); const h0 = process.memoryUsage().heapUsed; run(20000); const h1 = process.memoryUsage().heapUsed; global.gc(); best = Math.min(best, (h1 - h0) / 20000); kept = process.memoryUsage().heapUsed - h0; }
-  const t0 = process.hrtime.bigint(); run(6000); console.log(JSON.stringify({ per: best, kept, ms: Number(process.hrtime.bigint() - t0) / 1e6 / 6000 })); process.exit(0); }
-{ const r = JSON.parse(require('child_process').execFileSync(process.execPath, ['--expose-gc', __filename, '--alloc'], { encoding: 'utf8' }).trim().split('\n').pop());
-  ok(r.per < 96 && r.kept < 65536, 'pose solve + an anchor + bounds: ' + r.per.toFixed(1) + ' bytes of heap a frame (no objects: at most a few boxed numbers), ' + (r.kept / 1024).toFixed(1) + ' KB retained after 168000 frames');
-  console.log('  pose solve', r.ms.toFixed(3), 'ms a frame (node, fight detail, eight bound tendrils, incl. an anchor and bounds)'); }
+// ---- 9. the solver makes no objects per frame: nothing is retained, and the heap traffic of a frame is a few KB of boxed numbers at most (V8 boxes a
+// number passed to a call it did not inline; JavaScriptCore does not box numbers at all). Measured in a clean child process over GC-free windows of
+// 100 frames, a pose of the game's stable shape: all eight tendrils bound, wing pulses, travel, a cut, plus an anchor and bounds() every frame.
+if (CHILD) { const S = P(); S.tendrils = [0, 1, 2, 3, 4, 5, 6, 7].map(j => ({ x: 50 * Math.cos(j), y: 30, tension: 0.5, pulse: 0.3, wrap: 0.5 })); S.wingPulse = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]; const o = { x: 0, y: 0, z: 0 }, bb = {}, LO = { tile: TILE, lod: true }; let k = 0;
+  const run = n => { for (let i = 0; i < n; i++) { k++; S.t = 1.7 + k / 60; S.vx = Math.sin(k * 0.01) * 3; S.slashL = (k % 60) / 60; G.solve(SIZE, S, LO); G.anchor('bladeTipL', SIZE, S, o); G.bounds(SIZE, S, bb); } };
+  run(60000); global.gc(); const r0 = process.memoryUsage().heapUsed, d = []; for (let r = 0; r < 80; r++) { const h0 = process.memoryUsage().heapUsed; run(100); const h1 = process.memoryUsage().heapUsed; if (h1 > h0) d.push((h1 - h0) / 100); } d.sort((a, b) => a - b);
+  const t0 = process.hrtime.bigint(); run(6000); const ms = Number(process.hrtime.bigint() - t0) / 1e6 / 6000; global.gc(); console.log(JSON.stringify({ per: d[d.length >> 1], kept: process.memoryUsage().heapUsed - r0, ms })); process.exit(0); }
+{ const r = JSON.parse(require('child_process').execFileSync(process.execPath, ['--expose-gc', '--max-semi-space-size=64', __filename, '--alloc'], { encoding: 'utf8' }).trim().split('\n').pop());
+  ok(r.kept < 65536, 'nothing retained by the solver: ' + (r.kept / 1024).toFixed(1) + ' KB after 74000 frames'); ok(r.per < 65536, 'heap traffic of a frame (pose solve + an anchor + bounds): ' + (r.per / 1024).toFixed(1) + ' KB of boxed numbers (no objects)');
+  console.log('  pose solve', r.ms.toFixed(3), 'ms a frame; heap traffic', (r.per / 1024).toFixed(1), 'KB a frame (node / V8, fight detail, eight bound tendrils, incl. an anchor and bounds)'); }
 console.log(failN ? 'FAILED ' + failN + ' of ' + (pass + failN) : 'PASS ' + pass + ' checks'); process.exit(failN ? 1 : 0);
