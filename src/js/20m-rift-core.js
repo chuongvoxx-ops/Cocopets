@@ -103,7 +103,7 @@ function genRift(F) {
 const DunRift = (() => {
   function create(X) {
     const { F, M, me, g, mons } = X, Rf = RIFT_BY_ID[F.rift.id], S = F.rift.gate ? RIFT_GATES[F.rift.id] : Rf.stages[F.rift.stage], objs = [], R = X.R;
-    const self = { Rf, S, objs, done: false, goalText: S.goal || '', cine: null, flags: {}, timers: [], t: 0 };
+    const self = { Rf, S, objs, done: false, goalText: S.goal || '', cine: null, flags: {}, timers: [], t: 0, gateFx: [] /* v623 FD: what lies across the exit's door, drawn just after it: fn(c, Xs, Ys, T) (the Caldera guardians' seals, 20zz9) */ };
     /* an object on the floor: { x, y, kind, r, draw(c, X2, Y2, T), use(o) or none, label, ch (channel progress) }
        The pet uses one by standing beside it for a moment (channel 0.75 s, broken by moving away) */
     function obj(o) { o = Object.assign({ r: 0.9, ch: 0, on: false, label: '', busy: false }, o); objs.push(o); return o; }
@@ -161,13 +161,20 @@ const DunRift = (() => {
       c.save(); c.translate(ex, ey); c.globalAlpha = 0.85 + 0.15 * Math.sin(self.t * 6); c.fillStyle = col; c.strokeStyle = '#2B2433'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 16, 0, Math.PI * 2); c.fill(); c.stroke(); c.rotate(a); c.fillStyle = '#2B2433'; c.beginPath(); c.moveTo(9, 0); c.lineTo(-4, -7); c.lineTo(-4, 7); c.closePath(); c.fill(); c.rotate(-a); if (label) { c.font = `800 11px ${arcFont}`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.fillStyle = '#FFFFFF'; c.strokeText(label, 0, 30); c.fillText(label, 0, 30); } c.restore(); }
     function drawGround(c) {
       const T = X.Tz();
-      if (exit && !exit.hide) riftGate(c, X.sx(exit.x), X.sy(exit.y), T, self.done, self.t, exit.label);
+      // v623 FD: the exit's door stands among the depth-sorted things now (gateO, drawn by ents()), no longer in the ground pass
       if (mod.drawGround) mod.drawGround(c);
       if (amb.drawGround) amb.drawGround(c);
-      const hp = hintObj(); if (hp && !self.cine) pointer(c, hp.x, hp.y, hp === exit ? '#8FE0A6' : '#FFE37A');   /* v491 JB: the ground glow (no arrow) */   // (QA v386: the exit's arrow 2.6 -> 3.9 tiles up: at 2.6 it sat on the archway's label, "To F⬇ Flan")
+      const hp = hintObj(); if (hp && !self.cine && !(hp === exit && !exit.hide)) pointer(c, hp.x, hp.y, hp === exit ? '#8FE0A6' : '#FFE37A');   /* v491 JB: the ground glow (no arrow) */   // (QA v386: the exit's arrow 2.6 -> 3.9 tiles up: at 2.6 it sat on the archway's label, "To F⬇ Flan")
       // the channel ring over an object being used
       for (const o of objs) if (o.ch > 0) { const Xs = X.sx(o.x), Ys = X.sy(o.y) - T * 0.9; c.save(); c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(Xs, Ys, T * 0.3, 0, 6.283); c.stroke(); c.strokeStyle = '#FFFFFF'; c.beginPath(); c.arc(Xs, Ys, T * 0.3, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.min(1, o.ch / 0.75)); c.stroke(); c.restore(); }
     }
+    /* v623 FD (the user: "this fault on the doors occasionally across all rifts": an island's sandy rim over a door's top-left): the
+       exit's door was drawn in the ground pass, before the stage's own ground art (the islands' rims and fringes, 20zzk3e, a puzzle's
+       water and tracks), so any of it lying up the screen from the door's foot was painted over the door's arch and frame. The door
+       is a thing that stands: it is sorted by depth with the props, monsters and pet (its foot at the exit), over all ground art; its
+       ground glow (the open exit's pointer) is laid with it, over its threshold, as before */
+    const gateO = { gate: true, dy: 0.1, get x() { return exit ? exit.x : 0; }, get y() { return exit ? exit.y : 0; },
+      draw(c, Xs, Ys, T) { if (!exit || exit.hide) return; riftGate(c, Xs, Ys, T, self.done, self.t, exit.label); for (const f of self.gateFx) { try { f(c, Xs, Ys, T); } catch (e) {} } const hp = hintObj(); if (hp === exit && !self.cine) pointer(c, exit.x, exit.y, '#8FE0A6'); } };
     function drawObj(c, o) { const T = X.Tz(), Xs = X.sx(o.x), Ys = X.sy(o.y); if (o.draw) o.draw(c, Xs, Ys, T, o);
       if (o.label && Math.hypot(me.x - o.x, me.y - o.y) < 4) { c.save(); c.font = `800 ${Math.round(T * 0.24)}px ${arcFont}`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.55)'; c.fillStyle = '#FFFFFF'; const s = typeof o.label === 'function' ? o.label(o) : o.label; c.strokeText(s, Xs, Ys - T * (o.h || 1.1)); c.fillText(s, Xs, Ys - T * (o.h || 1.1)); c.restore(); } }
     function drawOver(c) { if (mod.drawOver) mod.drawOver(c); if (amb.drawOver) amb.drawOver(c); const hp = hintObj(); if (hp && hp === exit && !self.cine && !me.dead) edgeArrow(c, hp.x, hp.y, '#8FE0A6', '');   /* v491 JB: an edge pointer only toward the open exit, with no words (no '◀ Zip line'); the rest show only their ground glow */ if (self.cine && mod.drawCine) mod.drawCine(c, self.cine); }
@@ -175,7 +182,7 @@ const DunRift = (() => {
     function onBossDeath(m) { return mod.onBossDeath ? mod.onBossDeath(m) : false; }
     function startCine(kind) { self.cine = { kind, t: 0, step: 0 }; }
     // (v388 R: cineCam, the sealing's own camera, asked first by 20b's camPick while it plays; hideHud, the HUD set aside then)
-    return { self, objs, update, drawGround, drawObj, drawOver, goal, finish, onBossDeath, startCine, hintObj, tap: (x, y) => !!(mod.tap && mod.tap(x, y)), cam: () => (mod.cam ? mod.cam() : null), cineCam: () => (self.cine && mod.cineCam ? mod.cineCam(self.cine) : null), hideHud: () => !!(mod.hideHud && mod.hideHud()), hud: () => (mod.hud ? mod.hud() : null), act: () => !!(mod.act && mod.act()), ents: () => objs.map(o => [o.y + (o.dy || 0), o]), get exit() { return exit; }, get done() { return self.done; }, get surfAt() { return mod.surfAt || null; }, get petSurf() { return mod.petSurf || null; } };   /* v571 R13: surfaces of other orientations (20b's camera roll) */
+    return { self, objs, update, drawGround, drawObj, drawOver, goal, finish, onBossDeath, startCine, hintObj, tap: (x, y) => !!(mod.tap && mod.tap(x, y)), cam: () => (mod.cam ? mod.cam() : null), cineCam: () => (self.cine && mod.cineCam ? mod.cineCam(self.cine) : null), hideHud: () => !!(mod.hideHud && mod.hideHud()), hud: () => (mod.hud ? mod.hud() : null), act: () => !!(mod.act && mod.act()), ents: () => { const r = objs.map(o => [o.y + (o.dy || 0), o]); if (exit && !exit.hide) r.push([exit.y + gateO.dy, gateO]); return r; }, get exit() { return exit; }, get done() { return self.done; }, get surfAt() { return mod.surfAt || null; }, get petSurf() { return mod.petSurf || null; } };   /* v571 R13: surfaces of other orientations (20b's camera roll) */
   }
   return { create };
 })();
