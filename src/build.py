@@ -97,6 +97,20 @@ def minify(html):
         with open(out, encoding='utf-8') as f: code = f.read()
     return html[:a] + code + html[b:]
 
+def webstrip(html):
+    """(v627) the website's script without its comments and extra spacing (jsstrip.py, pure Python: the Pages build installs
+    nothing): about 26% less to download (gzip 11.3 -> 8.4 MB at v626). Names and code are untouched. If the stripper can't
+    read the script safely it keeps it whole. NOSTRIP=1 in the environment builds the full script."""
+    if os.environ.get('NOSTRIP') == '1':
+        return html
+    import jsstrip
+    a = html.index('<script>\n') + len('<script>\n'); b = html.rindex('</script>')
+    try:
+        code = jsstrip.strip(html[a:b])
+    except ValueError as e:
+        print('web strip skipped:', e); return html
+    return html[:a] + code + '\n' + html[b:]
+
 def build_web(dist):
     """The website build (GitHub Pages): no built-in songs; the full-quality songs are copied beside the page."""
     import shutil
@@ -111,7 +125,7 @@ def build_web(dist):
              'html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}'
              'img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>\n')
     with open(os.path.join(dist, 'index.html'), 'w', encoding='utf-8') as f:
-        f.write(shell + build(False, web=True) + '\n</body></html>\n')
+        f.write(shell + webstrip(build(False, web=True)) + '\n</body></html>\n')
     if '--test' in sys.argv:   # (a copy with the test hooks, for checking the website build in a browser)
         with open(os.path.join(dist, 'test.html'), 'w', encoding='utf-8') as f:
             f.write(shell + build(True, web=True) + '\n</body></html>\n')

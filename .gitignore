@@ -14,3 +14,4 @@ node_modules/
 bat2/
 /loading/
 test-min.html
+__pycache__/
