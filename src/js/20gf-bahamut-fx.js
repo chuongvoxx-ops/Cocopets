@@ -129,8 +129,9 @@ const BAHA_FX = (() => {
       const A = room(Q, false, (m - 1) * 6); let o = Q.nl * 12; const bow = R.idx ? -1 : -0.85;   /* (both crescents bow forward: the tips trail the centre; the second a little deeper) */
       for (let k = 0; k < m - 1; k++) { const j0 = ((R.h - 1 - k + NS * 2) % NS) * 5, j1 = ((R.h - 2 - k + NS * 2) % NS) * 5, u0 = (clock - R.S[j0 + 4]) / RLIFE, u1 = (clock - R.S[j1 + 4]) / RLIFE;
         const ax0 = sx(R.S[j0]), ay0 = sy(R.S[j0 + 1]), bx0 = sx(R.S[j0 + 2]), by0 = sy(R.S[j0 + 3]), ax1 = sx(R.S[j1]), ay1 = sy(R.S[j1 + 1]), bx1 = sx(R.S[j1 + 2]), by1 = sy(R.S[j1 + 3]);
-        o = vtx(Q, A, o, ax0, ay0, u0, -1, K.RIB, 1, 1, 1, 1, end, R.seed, bow); o = vtx(Q, A, o, bx0, by0, u0, 1, K.RIB, 1, 1, 1, 1, end, R.seed, bow); o = vtx(Q, A, o, ax1, ay1, u1, -1, K.RIB, 1, 1, 1, 1, end, R.seed, bow);
-        o = vtx(Q, A, o, ax1, ay1, u1, -1, K.RIB, 1, 1, 1, 1, end, R.seed, bow); o = vtx(Q, A, o, bx0, by0, u0, 1, K.RIB, 1, 1, 1, 1, end, R.seed, bow); o = vtx(Q, A, o, bx1, by1, u1, 1, K.RIB, 1, 1, 1, 1, end, R.seed, bow); }
+        const a0 = min(1, (m - 1 - k) / 2), a1 = min(1, (m - 2 - k) / 2);   // (the strip thins to nothing over its last two samples: its tail has no cut end, however young it is)
+        o = vtx(Q, A, o, ax0, ay0, u0, -1, K.RIB, 1, 1, 1, a0, end, R.seed, bow); o = vtx(Q, A, o, bx0, by0, u0, 1, K.RIB, 1, 1, 1, a0, end, R.seed, bow); o = vtx(Q, A, o, ax1, ay1, u1, -1, K.RIB, 1, 1, 1, a1, end, R.seed, bow);
+        o = vtx(Q, A, o, ax1, ay1, u1, -1, K.RIB, 1, 1, 1, a1, end, R.seed, bow); o = vtx(Q, A, o, bx0, by0, u0, 1, K.RIB, 1, 1, 1, a0, end, R.seed, bow); o = vtx(Q, A, o, bx1, by1, u1, 1, K.RIB, 1, 1, 1, a1, end, R.seed, bow); }
       Q.nl += (m - 1) * 6; }
     /* the pressure front: a strip over the tail's swept path (12 anchors and the hit radius, a sample a frame), its newest edge the thin gold line */
     function frontStrip(Q) { const B = TB; let m = 0; for (let k = 0; k < B.n; k++) { const j = (B.h - 1 - k + TS * 2) % TS; if (clock - B.born[j] < TLIFE) m++; else break; } if (m < 2) return;

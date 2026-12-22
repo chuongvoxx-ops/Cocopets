@@ -48,8 +48,8 @@ const L = require('./_bahamut-lib.js');
 
   if (want('sweep')) { const r = await page.evaluate(() => { const B = window.__BH, D = window.BAHA_DMG, a0 = B.a() || B.summon(3, { hold: true }); const res = [];
       for (const h of [1 / 60, 1 / 15]) { const R = B.BH.CFG.sweep.R, L = []; const a = B.a(); a.x = B.me.x - 0.5; a.y = B.me.y - 0.6; const ox = a.x - B.me.x, oy = a.y - B.me.y, th0 = a.bh.hd + Math.PI;
-        for (let i = 0; i < 10; i++) { const an = th0 + i * Math.PI * 2 / 10, rr = 1.2 + (i % 3) * 1.2; L.push([ox + Math.cos(an) * rr, oy + Math.sin(an) * rr]); }   // (i = 0: exactly on the seam, behind him where the tail starts)
-        L.push([ox + Math.cos(th0 - 0.02) * 3.0, oy + Math.sin(th0 - 0.02) * 3.0]); L.push([ox + Math.cos(th0 + 0.02) * 3.4, oy + Math.sin(th0 + 0.02) * 3.4]); L.push([ox + (R + 1.2), oy]); L.push([ox, oy + 0.1]);
+        for (let i = 0; i < 10; i++) { const an = th0 + i * Math.PI * 2 / 10, rr = R * (0.28 + (i % 3) * 0.28); L.push([ox + Math.cos(an) * rr, oy + Math.sin(an) * rr]); }   // (i = 0: exactly on the seam, behind him where the tail starts)
+        L.push([ox + Math.cos(th0 - 0.02) * R * 0.7, oy + Math.sin(th0 - 0.02) * R * 0.7]); L.push([ox + Math.cos(th0 + 0.02) * R * 0.8, oy + Math.sin(th0 + 0.02) * R * 0.8]);   /* (the radii follow the sweep's own: it is matched to the real tail) */ L.push([ox + (R + 1.2), oy]); L.push([ox, oy + 0.1]);
         B.place(L); a.bh.vx = a.bh.vy = 0; const c = B.cast('sweep', null, h); res.push({ h, got: c.got, n: c.n, total: c.plan.total, log: D.LOG.filter(e => e.kind === 'sweep').length }); }
       void a0; return res; });
     for (const q of r) { const ins = q.got.slice(0, 12).concat(q.got.slice(13)), out = q.got[12]; console.log('sweep at ' + Math.round(1 / q.h) + ' fps: ' + q.log + ' hits, inside ' + JSON.stringify(q.n.slice(0, 12).concat(q.n.slice(13))) + ' outside ' + q.n[12]);
