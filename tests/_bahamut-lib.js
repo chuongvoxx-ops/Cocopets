@@ -1,0 +1,62 @@
+// (BH) the harness the Bahamut tests share: a headless page of the test build, a Tower floor with Bahamut bound (alone, or with a partner in
+// either slot), a cleared patch of floor, durable dummies placed by layout, the fight stepped by hand at any frame rate.
+// In the page: window.__BH = { P, G, D, AN, BH (the moves module), me, pool, place(layout, o), step(sec, h), summon(k), a(), dealt(), log(), ... }
+const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const path = require('path');
+const ROOT = path.resolve(__dirname, '..');
+async function open(o) {
+  o = o || {}; const GL = o.gl == null ? !!process.env.GL : !!o.gl;
+  const browser = o.browser || await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files'] });
+  const page = await browser.newPage({ viewport: o.viewport || { width: 390, height: 844 }, deviceScaleFactor: o.dpr || 1, hasTouch: true });
+  const errors = []; page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' '))); page.on('console', m => { if ((m.type() === 'warning' || m.type() === 'error') && /Bahamut|BAHA|GFX|GLM|shader|link:/i.test(m.text())) errors.push('console: ' + m.text().slice(0, 500)); });
+  await page.addInitScript(gl => { window.__NG_GL = gl ? 1 : 0; let sd = 424242; window.__seed = v => { sd = v; }; Math.random = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }; }, GL);
+  await page.goto('file://' + path.resolve(o.html || process.env.HTML || path.join(ROOT, 'test.html')));
+  await page.waitForFunction(() => window.__pp, null, { timeout: 180000 }); await page.waitForTimeout(250);
+  await page.evaluate(({ eq, res, k, rk }) => { window.__seed(424242); const P = window.__pp; P.quickStart('Bot'); P.st.unlockAll = true; P.st.dun.god = false; P.st.energy = 100; P.st.dun.best = 199; if (res) P.st.stage = 7; P.ANIMA_ORDER.forEach(a => P.st.animas.have[a] = 3); P.st.animas.have[eq] = k; if (res) P.st.animas.have[res] = rk; P.st.animas.eq = eq; P.st.animas.res = res || null; },
+    { eq: o.eq || 'ophiuchus', res: o.res || null, k: o.k || 3, rk: o.rk || 3 });
+  await page.evaluate(({ floor, seed }) => { window.__seed(5151); window.__pp.dun.startDungeon(floor, seed); }, { floor: o.floor || 3, seed: o.seed == null ? 5 : o.seed });
+  await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 900000 });
+  await page.evaluate(() => { window.__seed(6161); window.__pp.beginPlay(); });
+  await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 900000 });
+  const setup = await page.evaluate(({ noClear }) => {
+    const P = window.__pp, G = P.arc.game, D = G._dbg, me = D.me, AN = D.AN; cancelAnimationFrame(P.arc.raf); window.__seed(7171); P.arc.open = false; P.arc.paused = false;
+    for (let k = 0; k < 60; k++) G.update(1 / 60);
+    if (!AN.kit) return { err: 'no kit' }; D.SKIP.fog = true; D.g.intro = 0; try { D.hazards.length = 0; D.traps.length = 0; } catch (e) {}
+    D.ST.acc = Object.assign({}, D.ST.acc || {}, { crit: -1 });   // (no random crits from anyone: the partner Anima's blows too)
+    // a clear patch of floor (17 x 11 tiles of one room, nearest the pet): every tile round the pet is tried in rings
+    const W = (x, y) => D.walkAt(Math.floor(x), Math.floor(y)) && !D.blocked(x, y, 0.5, 0), RM = D.M.RM, MW = D.M.MW, rid = (x, y) => (RM ? RM[Math.floor(y) * MW + Math.floor(x)] : 0); let best = null;
+    for (let rr = 0; rr < 60 && !best; rr++) for (let ax = -rr; ax <= rr && !best; ax++) for (let ay = -rr; ay <= rr && !best; ay++) { if (Math.max(Math.abs(ax), Math.abs(ay)) !== rr) continue; const sx = Math.floor(me.x) + ax + 0.5, sy = Math.floor(me.y) + ay + 0.5, r0 = rid(sx, sy); let ok = true; for (let dx = -7; dx <= 9 && ok; dx++) for (let dy = -5; dy <= 5 && ok; dy++) if (!W(sx + dx, sy + dy) || rid(sx + dx, sy + dy) !== r0) ok = false; if (ok) best = { x: sx, y: sy }; }
+    if (best) { me.x = best.x - 2; me.y = best.y + 1; }
+    const MONT = P.MON || {}, bad = { crab: 1, skull: 1, gremlin: 1, bomb: 1 };
+    const pool = D.mons.filter(m => !m.boss && !m.fobj && !bad[m.type] && !(MONT[m.type] && (MONT[m.type].armor || MONT[m.type].pile)));
+    if (!noClear) for (const m of D.mons) Object.assign(m, { dead: true, x: me.x + 300, y: me.y + 300, hx: null });
+    const BASE = { dead: false, still: false, spd: 0, atkCd: 99, dmg: 0, aggro: true, boss: false, kbx: 0, kby: 0, stun: 0, stunT: 0, freeze: 0, chill: 0, burn: 0, burnD: 0, venom: 0, venomT: 0, shield: 0, block: 0, mark: null, brittle: 0, judge: 0, prism: 0, curseT: 0, z: 0 };
+    const B = window.__BH = { P, G, D, AN, me, pool, mons: [], HP: 1e9, frames: 0, t: 0, hold: true, home: { x: me.x, y: me.y }, pin: true, free: false, room: best ? rid(me.x, me.y) : null };
+    Object.defineProperty(B, 'BH', { get() { return AN.bh; } });
+    /* dummies by layout: [[dx, dy, { boss, still, spd, hp, r }], ...] from the pet; each a clean pooled monster of huge health, restored every frame, its damage summed */
+    B.place = L => { for (const m of B.mons) Object.assign(m, { dead: true, x: me.x + 300, y: me.y + 300, hx: null }); B.mons = [];
+      L.forEach((q, i) => { const m = pool[i % pool.length], o2 = q[2] || {}; for (const k of Object.keys(m)) if (/^(as|gb|sm|bl|rz|jr|lv|mi|ab|bh)[A-Z]/.test(k) || k === 'falling' || k === 'under' || k === 'liftZ' || k === 'guardFn' || k === 'act' || k === 'fobj' || k === 'forward' || k === 'invuln' || k === 'partOf') delete m[k];
+        const hp = o2.hp || B.HP; Object.assign(m, BASE, { x: me.x + q[0], y: me.y + q[1], hx: me.x + q[0], hy: me.y + q[1], hp, maxhp: hp, HP0: hp, got: 0, hitsN: 0, free: !!o2.free, r: o2.r || m.r0 || m.r }, o2.set || {}); if (m.r0 == null) m.r0 = m.r; if (o2.boss) { m.boss = true; m.act = 'fight'; } if (o2.still) m.still = true; if (o2.spd) m.spd = o2.spd;
+        if (!D.mons.includes(m)) D.mons.push(m); B.mons.push(m); });
+      return B.mons; };
+    B.step = (sec, h) => { h = h || 1 / 60; const n = Math.max(1, Math.round(sec / h)); for (let k = 0; k < n; k++) { D.eshots.length = 0; for (let i = D.zones.length - 1; i >= 0; i--) if (D.zones[i].own === 'enemy' && !D.zones[i].keep) D.zones.splice(i, 1);
+        for (const m of B.mons) m.atkCd = 99; me.hp = D.ST.hp; D.g.normalT = 99; D.g.cdS = D.g.cdS2 = D.g.cdS3 = D.g.cdU = 99; D.g.eventT = 99; if (!B.stops) D.g.hitStop = 0; if (B.pin) { me.x = B.home.x; me.y = B.home.y; }
+        if (B.pre) B.pre(); G.update(h); B.frames++; B.t += h; if (B.onFrame) B.onFrame(h);
+        for (const m of B.mons) { if (m.gone) continue; if (m.dead) { if (m.mortal) { m.gone = true; continue; } m.dead = false; if (!D.mons.includes(m)) D.mons.push(m); } const d = m.HP0 - m.hp; if (d > 1e-6) { m.got += d; m.hitsN++; m.lastHit = B.t; if (B.onHit) B.onHit(m, d); } if (!m.mortal) { m.hp = m.HP0; m.maxhp = m.HP0; } else m.HP0 = m.hp; if (!m.free && !B.free) { m.x = m.hx; m.y = m.hy; m.kbx = m.kby = 0; } } } };
+    B.draw = () => { const t0 = performance.now(); try { const cx = P.arc.ctx || document.getElementById('arcCanvas').getContext('2d'); G.draw(cx); } catch (e) { return { e: e.message + ' ' + String(e.stack || '').split('\n').slice(1, 3).join(' ') }; } return { ms: performance.now() - t0 }; };
+    B.reset = () => { for (const m of B.mons) { m.got = 0; m.hitsN = 0; } if (window.BAHA_DMG) window.BAHA_DMG.LOG.length = 0; };
+    B.a = () => AN.S.list.find(q => q.id === 'ophiuchus') || null;
+    B.summon = (k, o2) => { o2 = o2 || {}; AN.stop(); if (AN.kit.main.id === 'ophiuchus') AN.kit.main.k = k || 3; else if (AN.kit.res && AN.kit.res.id === 'ophiuchus') AN.kit.res.k = k || 3; Object.assign(AN.S, { used: false, gauge: 1, resDone: false, list: [], fx: [], cine: null, q: [], judg: null }); D.g.cineT = 0; D.g.zoomP = 1; D.g.hitStop = 0;
+      if (!AN.summon()) return null; const a = B.a(); if (!a) return null; let t = 0; while (t < 30 && !(a.st === 'fight' && a.bh && a.bh.ready)) { if (o2.hold) for (const q of AN.S.list) if (q.bh) q.bh.thinkT = 9; B.step(0.1); t += 0.1; } if (o2.hold) { a.bh.thinkT = 1e9; } return a; };
+    /* keep him idle (no AI), or let him think again */
+    B.idle = on => { const a = B.a(); if (a && a.bh) a.bh.thinkT = on ? 1e9 : 0; };
+    /* cast and run until the cast, its crescents and late lances are done; returns { len, total per dummy, hits per dummy } */
+    B.cast = (kind, o2, h) => { const a = B.a(), M = AN.bh; if (!a) return { err: 'no anima' }; h = h || 1 / 60; B.reset(); a.life = Math.max(a.life, 20); a.bh.thinkT = 1e9; if (!M.cast(a, kind, o2)) return { err: 'cast refused' }; const A = a.bh.act; let t = 0, end = -1; while (t < 8) { B.step(h, h); t += h; a.bh.thinkT = 1e9; a.life = Math.max(a.life, 20); if (a.bh.act !== A && end < 0) end = t; if (end >= 0 && !M.crescents && !M.late && t > end + 0.25) break; }
+      return { kind, len: +end.toFixed(3), hits: A.hits, got: B.mons.map(m => m.got), n: B.mons.map(m => m.hitsN), plan: A.plan }; };
+    if (window.BAHA_DMG) { window.BAHA_DMG.DIAG.noCrit = true; window.BAHA_DMG.DIAG.log = true; }
+    return { atk: D.ST.atk, hp: D.ST.hp, pool: pool.length, place: !!best, kit: AN.kit, bh: !!AN.bh, rules: D.RULES ? D.RULES.dmgK() : 1, twist: D.AB.twist, tile: D.X ? 1 : 0, gl: !!(window.NIDHOGG_MOVES && window.NIDHOGG_MOVES.FGFX && window.NIDHOGG_MOVES.FGFX.usable()), glm: typeof GLM !== 'undefined' ? 1 : (window.GLM ? 1 : 0), model: typeof window.BAHA_GL !== 'undefined' };
+  }, { noClear: !!o.noClear });
+  return { browser, page, errors, setup, close: () => browser.close() };
+}
+const clean = s => s.split('\n').filter(l => !/agent-proxy|accounts\.google|fonts\.goog/.test(l)).join('\n');
+module.exports = { open, ROOT, clean };

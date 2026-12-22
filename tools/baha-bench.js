@@ -59,7 +59,7 @@ async function measureAnima(browser, html, id, forms, fixture, std, reps) {
     const B = window.__BB = { P, G, D, AN, me, pool, pi: 0, cur: null, STD: std * D.ST.atk, HP: 1e9, frames: 0, acc: 0, hits: 0, last: -1, t: 0, id, mod: MOD[id] || null };
     const BASE = { dead: false, still: false, spd: 0, atkCd: 99, dmg: 0, aggro: true, boss: false, kbx: 0, kby: 0, stun: 0, stunT: 0, freeze: 0, chill: 0, burn: 0, burnD: 0, venom: 0, venomT: 0, shield: 0, block: 0, mark: null, brittle: 0, judge: 0, prism: 0, curseT: 0, wornUntil: 0, brandDef: 0, ffDef: 0, pandemUntil: 0, aquaCurse: null, z: 0 };
     /* a clean target: the next monster of the pool (nothing an earlier cast left on it), standing 4.2 tiles off */
-    B.fresh = hp => { if (B.cur) Object.assign(B.cur, { dead: true, x: me.x + 300, y: me.y + 300, hx: null }); const m = pool[B.pi++ % pool.length]; B.HP = hp || 1e9; const ox = 4.2, oy = -0.2;   // (4.2 tiles from the pet: out of reach of anything of the pet's own)
+    B.fresh = (hp, lay) => { if (B.cur) Object.assign(B.cur, { dead: true, x: me.x + 300, y: me.y + 300, hx: null }); const m = pool[B.pi++ % pool.length]; B.HP = hp || 1e9; const ox = lay === 2 ? 1.9 : 4.2, oy = lay === 2 ? -0.5 : -0.2;   // (4.2 tiles from the pet; layout 2: beside it, for the powers centred on the pet)
       for (const k of Object.keys(m)) if (/^(as|gb|sm|bl|rz|jr|lv|mi|ab)[A-Z]/.test(k) || k === 'falling' || k === 'under' || k === 'liftZ' || k === 'guardFn') delete m[k];
       Object.assign(m, BASE, { x: me.x + ox, y: me.y + oy, hx: me.x + ox, hy: me.y + oy, hp: B.HP, maxhp: B.HP }); if (!D.mons.includes(m)) D.mons.push(m); B.cur = m; return m; };   // (the game drops dead monsters from its list: a pooled one is put back)
     B.step = (sec, h) => { h = h || 1 / 60; const n = Math.max(1, Math.round(sec / h)), m = B.cur; for (let k = 0; k < n; k++) { D.eshots.length = 0; for (let i = D.zones.length - 1; i >= 0; i--) if (D.zones[i].own === 'enemy') D.zones.splice(i, 1);
@@ -95,8 +95,8 @@ async function measureAnima(browser, html, id, forms, fixture, std, reps) {
         const quiet = (A, cap) => { let t = 0, end = -1; while (t < cap) { a.life = 25; const s = a[key]; if (s && s.act !== A) { if (end < 0) end = t; s.gap = 1e9; if (s.act) { try { M.interrupt ? M.interrupt(a) : (s.act = null); } catch (e) { s.act = null; } } } B.step(1 / 60); t += 1 / 60; if (end >= 0 && t - end > 3.5 && B.t - B.last > 3.5) break; } return end; };
         const settle = () => { const s = a[key]; let t = 0; if (s) s.gap = 1e9; B.pre = null; while (t < 30) { a.life = 25; B.step(0.25); t += 0.25; if (B.t - B.last > 3.5 && AN.outK(B.cur) === 1 && !(s && s.act)) break; } };
         for (const kd of kinds) for (const variant of ['fresh', 'primed']) { let best = null, skip = 0;
-          for (const near of [0, 1]) for (let rep = 0; rep < reps && !skip; rep++) {
-            settle(); const m = B.fresh(0); B.step(0.1); const s = a[key]; a.k = k; a.life = 25; if (near) { a.x = m.x - 2.0; a.y = m.y - 0.6; } else { a.x = B.me.x - 1.4; a.y = B.me.y - 1.0; } if (s) { s.act = null; s.gap = 1e9; }   // (the Anima 5.7 tiles from the target, or 2.1: inside every radial power's reach)
+          for (const near of [0, 1, 2]) for (let rep = 0; rep < reps && !skip; rep++) {   // (0 the Anima 5.7 tiles from the target, 1 at 2.1, 2 the target beside the pet)
+            settle(); const m = B.fresh(0, near); B.step(0.1); const s = a[key]; a.k = k; a.life = 25; if (near === 1) { a.x = m.x - 2.0; a.y = m.y - 0.6; } else { a.x = B.me.x - 1.4; a.y = B.me.y - 1.0; } if (s) { s.act = null; s.gap = 1e9; }   // (the Anima 5.7 tiles from the target, or 2.1: inside every radial power's reach)
             window.__seed(90001 + rep * 7919 + near * 31 + k * 101); if (M.seed) try { M.seed(90001 + rep * 7919 + near * 31 + k * 101); } catch (e) {}
             if (variant === 'primed' && !B.prime(a, kd.split(':')[0])) { skip = 1; break; }
             B.acc = 0; B.hits = 0; B.died = false; const t0 = B.t; let okc = false;
@@ -118,10 +118,10 @@ async function measureAnima(browser, html, id, forms, fixture, std, reps) {
     }
     /* ---- the Astral Awakening (its real path: the 30 s run out, the banner, fin with its own multiplier), fresh and primed, far and near ---- */
     for (const variant of ['fresh', 'primed']) { let best = null;
-      for (const near of [0, 1]) for (let rep = 0; rep < reps; rep++) {
+      for (const near of [0, 1, 2]) for (let rep = 0; rep < reps; rep++) {
         const r = await page.evaluate(({ k, variant, id, near, rep }) => { const B = window.__BB, AN = B.AN, a = B.summon(k); if (!a) return { err: 'no summon' }; const key = B.mod && B.mod[1], s = key && a[key], M = B.mod && AN[B.mod[0]];
           if (s) { s.gap = 1e9; } a.life = 25; let t = 0; while (t < 30) { a.life = 25; B.step(0.25); t += 0.25; if (B.t - B.last > 3.5 && !(s && s.act)) break; }
-          const m = B.fresh(id === 'libra' ? B.STD : 0); B.step(0.1); if (near) { a.x = m.x - 2.0; a.y = m.y - 0.6; } window.__seed(70001 + rep * 7919 + near * 31 + k * 101); if (M && M.seed) try { M.seed(70001 + rep * 7919 + near * 31 + k * 101); } catch (e) {}
+          const m = B.fresh(id === 'libra' ? B.STD : 0, near); B.step(0.1); if (near === 1) { a.x = m.x - 2.0; a.y = m.y - 0.6; } window.__seed(70001 + rep * 7919 + near * 31 + k * 101); if (M && M.seed) try { M.seed(70001 + rep * 7919 + near * 31 + k * 101); } catch (e) {}
           if (variant === 'primed' && !B.prime(a, 'ult')) return { skip: true }; B.pre = null;
           B.acc = 0; B.hits = 0; B.died = false; const t0 = B.t; a.life = 0.01; t = 0; let gone = -1;
           while (t < 60) { B.step(1 / 60); t += 1 / 60; if (gone < 0 && !AN.S.list.includes(a)) gone = t; if (gone >= 0 && t - gone > 3.5 && B.t - B.last > 3.5) break; }
@@ -159,7 +159,7 @@ function compose(results, STD) {
       if (q.type !== 'legacy' && (q.len < 0 || q.dur > 42)) notes.push('ERROR ' + R.id + ' ' + q.kind + ' k' + q.k + ' ' + q.variant + ': the cast never went quiet (' + q.hits + ' hits in ' + q.dur + ' s): not one cast');
       if (q.died) notes.push(R.id + ' ' + q.kind + ' k' + q.k + ' ' + q.variant + ': the target died (capped at its health)');
       const x = +(q.total / atk).toFixed(4), T = q.type === 'ult' ? e.ult : e.casts, nm = q.type === 'ult' ? 'ult' : q.kind, cur = T[nm] = T[nm] || [0, 0, 0, 0], var2 = (T[nm + '@'] = T[nm + '@'] || ['', '', '', '']);
-      if (x > cur[q.k]) { cur[q.k] = x; var2[q.k] = q.variant + (q.near ? ' near ' : ' far ') + q.hits + ' hits ' + q.dur + ' s'; } } }
+      if (x > cur[q.k]) { cur[q.k] = x; var2[q.k] = q.variant + [' far ', ' near ', ' by the pet '][q.near || 0] + q.hits + ' hits ' + q.dur + ' s'; } } }
   for (let k = 1; k <= 3; k++) { let s = null, u = null;
     for (const id of Object.keys(refs)) { const e = refs[id];
       for (const nm of Object.keys(e.casts)) { if (nm.endsWith('@')) continue; const x = e.casts[nm][k]; if (x > 0 && (!s || x > s.x)) s = { x, id, move: nm, how: (e.casts[nm + '@'] || [])[k] || '' }; if (x > 0 && (!u || x > u.x)) u = { x, id, move: nm, how: (e.casts[nm + '@'] || [])[k] || '' }; }
