@@ -691,7 +691,7 @@ const BAHA_GL = (() => {
     for (let j = 0; j < nr - 1; j++) for (let i = 0; i < ns; i++) { const a = base + j * (ns + 1) + i; M.I.push(a, a + 1, a + ns + 2, a, a + ns + 2, a + ns + 1); }
     M.nv += nr * (ns + 1); cnt('tendril');
     { const b2 = M.nv, n2 = 6, HI = M.HI || (M.HI = []);   /* the glow shell: a fat soft tube round the ribbon (material .47), six sides */
-      for (let j = 0; j < nr; j++) { const s = j / (nr - 1), f = s * (nk - 1), a = min(nk - 2, floor(f)), wt = f - a; for (let i = 0; i <= n2; i++) { const ph = i / n2 * TAU, c = cos(ph), sn = sin(ph), nl = hypot(c / 2.3, sn / 1.05) || 1; { const k = 1.35 - 0.35 * s; M.P.push(c * 2.4 * k, 1.3 * sn * k, 0); M.N.push(c / 2.3 / nl, sn / 1.05 / nl, 0); } M.A.push(AETH + 0.47, 0, s); M.W.push(slot0 + a, slot0 + a + 1, wt, 0); } }
+      for (let j = 0; j < nr; j++) { const s = j / (nr - 1), f = s * (nk - 1), a = min(nk - 2, floor(f)), wt = f - a; for (let i = 0; i <= n2; i++) { const ph = i / n2 * TAU, c = cos(ph), sn = sin(ph), nl = hypot(c / 2.3, sn / 1.05) || 1; { const k = 1.35 - 0.35 * s; M.P.push(c * 2.0 * k, 1.1 * sn * k, 0); M.N.push(c / 2.3 / nl, sn / 1.05 / nl, 0); } M.A.push(AETH + 0.47, 0, s); M.W.push(slot0 + a, slot0 + a + 1, wt, 0); } }
       for (let j = 0; j < nr - 1; j++) for (let i = 0; i < n2; i++) { const a = b2 + j * (n2 + 1) + i; HI.push(a, a + 1, a + n2 + 2, a, a + n2 + 2, a + n2 + 1); }
       M.nv += nr * (n2 + 1); } }
   /* limb pistons (elbows, knees, hocks): the anchors in their two bones' frames; lengths fitted to the range each joint is driven through */
