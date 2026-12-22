@@ -828,7 +828,7 @@ const BAHA_GL = (() => {
     return solveB(st, dt, snap, K, k, t, live, xT, yT, zT, hd, hdS, spinV, tmode, tk, swK, vwx, vwy, spd, trn, bank, bankLead, pitch, sag, jawI, look, roar, open, conv, lock, unf, chg, dis, lod, el, face);
   }
   /* the solver's second half: the neck and head, the foreclaws and legs, the star, the tail, the tendrils, the anchors and extents */
-  const HJ0 = F64([3.3, 0, 10.6]), NB0 = F64([0.5, 0, 3.6]), NKC = new Float64Array(12);
+  const HJ0 = F64([2.5, 0, 12.9]), NB0 = F64([0.5, 0, 3.6]), NKC = new Float64Array(12);   /* (BH-anim: the head is carried high over the chest on a proud S of a neck, as in the paintings: it was at 3.3 forward, 10.6 up, low enough to hide the neck behind the jaw and the breast plates) */
   const clr = (v, a, b) => (v < a ? a : v > b ? b : v);
   function solveB(st, dt, snap, K, k, t, live, xT, yT, zT, hd, hdS, spinV, tmode, tk, swK, vwx, vwy, spd, trn, bank, bankLead, pitch, sag, jawI, look, roar, open, conv, lock, unf, chg, dis, lod, el, face) {
     const A = st.A, N = st.IN, CH = B.CH, AB = B.AB, PV = B.PV, HD = B.HD, JW = B.JW; AWC = st.aw;
@@ -847,7 +847,7 @@ const BAHA_GL = (() => {
     /* (the aim is held within reach of the neck: never more than about 100 degrees off the chest's facing; looking down and the ultimate's convergence pull it onto the chest's axis) */
     fD(CH, 1, 0, 0); const cfx = SV[0], cfy = SV[1], cfz = SV[2]; fD(CH, 0, 0, 1); const cux = SV[0], cuy = SV[1], cuz = SV[2]; { const d = ax * cfx + ay * cfy + az * cfz; if (d < -0.15) { const f = -0.15 - d; ax += cfx * f * 1.4; ay += cfy * f * 1.4; az += cfz * f * 1.4; } }
     { const lk = max(look, conv * 0.85), dx2 = cfx * 0.62 - cux * 0.78 * (look > conv * 0.85 ? 1 : 0.35), dy2 = cfy * 0.62 - cuy * 0.78 * (look > conv * 0.85 ? 1 : 0.35), dz2 = cfz * 0.62 - cuz * 0.78 * (look > conv * 0.85 ? 1 : 0.35); if (!hA || conv > 0) { ax = lerp(ax, dx2, lk * 0.85); ay = lerp(ay, dy2, lk * 0.85); az = lerp(az, dz2, lk * 0.85); } else az -= 0.25 * look; }
-    az += 0.3 * roar + 0.35 * rear * (1 - look) + 0.25 * coil * (1 - look); al = hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
+    az += 0.3 * roar + 0.35 * rear * (1 - look) - 0.16 * coil * (1 - look) - 0.07 * (1 - roar);   /* (the chin a little tucked at rest, more as the neck coils) */ al = hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
     /* the look is eased in HIS frame (so a turn of the body never drags the head behind it), and it leads: into a turn before the body follows, round
        the Eclipse Sweep's full circle ahead of the shoulders, and over the dropped shoulder while the tail is still being drawn in */
     { let lx = ax * chd + ay * shd, ly = -ax * shd + ay * chd, lz = az; const drawK = tmode === 1 ? tk : 0, spn = sstep(1.5, 6, abs(spinV)) * (spinV > 0 ? 1 : -1);
@@ -868,7 +868,7 @@ const BAHA_GL = (() => {
     const jawA = 0.02 + 0.66 * jawI + 0.3 * roar + (0.035 * (0.5 + 0.5 * breath) + 0.02 * sin(t * 1.9) + 0.13 * snp) * live * (1 - jawI) + 0.02 * shake * sin(t * 103.1); fAt(JW, HD, JHINGE[0] * HEADK, 0, JHINGE[2] * HEADK); fRy(JW, jawA);
     /* the neck: a cubic from the chest to the skull's base; eight vertebrae and five throat plates ride it (the plates close up as he looks down) */
     fP(CH, NB0[0], NB0[1], NB0[2]); const nbx = SV[0], nby = SV[1], nbz = SV[2]; fD(HD, 1, 0, 0); const hx = SV[0], hy = SV[1], hz = SV[2]; fD(HD, 0, 0, 1); const ux = SV[0], uy = SV[1], uz = SV[2];
-    const nb = 3.0 - 1.6 * look + 2.2 * coil + 0.8 * rear, nu = 4.4 + 0.8 * coil;
+    const nb = 3.7 - 2.2 * look + 2.2 * coil + 0.8 * rear, nu = 4.6 + 0.8 * coil;   /* (the neck leaves the chest up and well back: the low half of the S) */
     NKC[0] = nbx; NKC[1] = nby; NKC[2] = nbz; NKC[3] = nbx + cux * nu - cfx * nb; NKC[4] = nby + cuy * nu - cfy * nb; NKC[5] = nbz + cuz * nu - cfz * nb;
     NKC[9] = jx - hx * 0.9 - ux * 0.5; NKC[10] = jy - hy * 0.9 - uy * 0.5; NKC[11] = jz - hz * 0.9 - uz * 0.5; NKC[6] = NKC[9] - hx * 2.4 - ux * 3.6 - cfx * 0.6 * (1 - look); NKC[7] = NKC[10] - hy * 2.4 - uy * 3.6 - cfy * 0.6 * (1 - look); NKC[8] = NKC[11] - hz * 2.4 - uz * 3.6 - cfz * 0.6 * (1 - look);
     for (let i = 0; i < NNK + NTP; i++) { const thr = i >= NNK, j = thr ? i - NNK : i, u0 = thr ? lerp(0.1, 0.88, j / (NTP - 1)) : (j + 0.5) / NNK, u = thr ? lerp(u0, 0.34 + 0.1 * j, 0.6 * look) : u0, v = 1 - u;
