@@ -7945,10 +7945,147 @@ void main() {
   c *= 1.0 - grime * 0.55; c += em; c = frostFx(c, L);
   gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha);
 }`;
+  /* (BH) BAHAMUT'S OWN PROGRAM (02fc BAHA_GL). His meshes are static on the GPU and posed by a palette of bones, and his materials are his alone, so they
+     live in a second, small program and not in the shared one: the shared VS / FS above are untouched (no other model compiles or runs a line of this),
+     his compiles in a fraction of the shared program's time and only when BAHA_GL.warm() asks (skinOk), and a device that cannot take it loses only him.
+     VSK: the shared vertex shader + attribute aB (bone a, bone b, the weight of b, a sail's free-span weight) and uBn (48 bones: a quaternion; a translation
+     + a uniform scale), uSk (on, the sail's clock, its ripple, its pressure); varying vQ the part's rotation. The fragment shader is assembled from the
+     shared one's declarations, helpers and the head of its main (fsK) + BH_FN + BH_MAT (materials 2500..2519; uXP an item's twelve extra parameters). */
+  const VSK = `
+attribute vec3 aP; attribute vec3 aN; attribute vec3 aA; attribute vec4 aB;
+uniform vec3 uR0, uR1, uR2, uT, uPX, uPY, uPD, uOutV; uniform vec4 uCl;
+uniform vec4 uBn[96]; uniform vec4 uSk;   // (BH: item.bones, a palette of 48 rigid bones (a quaternion; a translation + a uniform scale) posed on the GPU; uSk = on, the sail's clock, its ripple, its pressure)
+varying vec3 vW, vN, vL, vNL, vA; varying vec4 vQ;
+vec3 bq(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+void main() {
+  vec3 P = aP, Nn = aN; vQ = vec4(0.0, 0.0, 0.0, 1.0);
+  if (uSk.x > 0.5) {   // (BH) a skinned mesh: aB = bone a, bone b, the weight of b, the sail's free-span weight (0 pinned to its spar)
+    int ia = int(aB.x + 0.5) * 2, ib = int(aB.y + 0.5) * 2; vec4 qa = uBn[ia], ta = uBn[ia + 1], qb = uBn[ib], tb = uBn[ib + 1]; if (dot(qa, qb) < 0.0) qb = -qb;
+    P = mix(bq(qa, aP * ta.w) + ta.xyz, bq(qb, aP * tb.w) + tb.xyz, aB.z); vQ = normalize(mix(qa, qb, aB.z)); Nn = bq(vQ, aN);
+    if (aB.w > 0.0) { float ph = dot(aP, vec3(0.23, 0.31, 0.17)), rp = sin(ph * 2.1 - uSk.y * 2.6) * 0.6 + sin(ph * 4.7 + aP.y * 0.4 - uSk.y * 4.1) * 0.4; P += Nn * aB.w * (uSk.w + uSk.z * rp); }
+  }
+  vec3 w = uR0 * P.x + uR1 * P.y + uR2 * P.z + uT;
+  vW = w; vN = uR0 * Nn.x + uR1 * Nn.y + uR2 * Nn.z; vL = aP; vNL = aN; vA = aA;
+  vec4 p = vec4(dot(w, uPX) * uCl.x + uCl.y, dot(w, uPY) * uCl.z + uCl.w, 0.5 - dot(w, uPD) * 0.06, 1.0);
+  if (uOutV.z > 0.0) { vec2 d = vec2(dot(vN, uPX), dot(vN, uPY)); float l = length(d); if (l > 1e-5) p.xy += d / l * vec2(uOutV.x, -uOutV.y); p.z += uOutV.z; }   // (the outline pass: the hull pushed out a fixed number of pixels along the normal as seen, and back in depth)
+  gl_Position = p;
+}
+`;
+  const BH_FN = `
+/*<BAHA-FN (BH: Bahamut, 02fc BAHA_GL): a skinned part's own direction in the pass (bhQ: vQ its rotation); the dungeon as a reflection (bhEnv: a broad cool light overhead, the warm rim's source behind, a low warm band at the horizon, a dark floor), blurred by the roughness; a brushed metal's stretched highlight (bhAn: t the grain's direction)>*/
+vec3 bhQ(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+vec3 bhEnv(vec3 r, float rough) { float up = dot(r, uUP), w = 0.05 + rough * 0.55;
+  vec3 e = up >= 0.0 ? mix(vec3(0.1, 0.105, 0.13), vec3(0.42, 0.5, 0.66), pow(up, 0.8)) : mix(vec3(0.1, 0.105, 0.13), vec3(0.17, 0.165, 0.2), clamp(-up * 2.5, 0.0, 1.0));
+  e += vec3(1.2, 1.42, 1.8) * smoothstep(1.0 - 2.2 * w - 0.42, 1.0 - 0.3 * w, dot(r, uLS)) / (1.0 + rough * 1.5);
+  e += uRim * smoothstep(0.62 - w, 0.98 - 0.3 * w, dot(r, uLR)) / (1.0 + rough * 1.4);
+  float hz = up - 0.02; e += vec3(0.55, 0.32, 0.16) * exp(-hz * hz / (0.004 + rough * 0.06)) * 0.3;
+  return e * uAmb; }
+float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0.0, 1.0 - th * th), 0.5 / (rough * rough + 0.002)); }
+/*</BAHA-FN>*/
+`;
+  const BH_MAT = `
+  /*<BAHA-MAT 2500..2519 (BH: 02fc BAHA_GL, Bahamut the Thirteenth Anima; ids in its api). A standalone block, separate ifs; it always returns. Its meshes are skinned (vQ: a part's rotation; L, NL its own frame). uXP: [star, joints, eyes, charge], [blades, tendrils, lock (the tendrils' draws: convergence), throat], [pulse left, pulse right (the tendrils' draws: four pulses), px a unit, flags (1 the bloom pass: lit parts only; 2 a wing's draw: aux is the wing's own coordinate, + 2 on the right wing)]; uOcc[11] the Star Core's place (its blue light falls on the plates near it); uSpill the dissolve (noise holes, scarlet-hot edges). 2500 black titanium (metal, roughness 0.28..0.42 with the grain, fine machining marks that show in a highlight once they are wider than a pixel, a silver bevel where edge is 1; .2 a matte recess, .3 lacquer), 2501 gold (brushed along the part; .2 brushed radially round its x axis, .3 a polished cutting edge), 2502 silver (.2 the talons' steel, .3 a polished piston rod), 2503 obsidian (black glass; .2 the inset blade), 2504 the scarlet membrane (two-sided, deeper by the ribs, thin spans let light through, veins and dim currents; the id's fraction / 0.45 runs out from the wrist, edge 0 on a rib .. 1 mid-span, aux the wing's coordinate: the Starfall pulse), 2505 the Star Core (faceted, blue-white, its four points kept at full light; .2 the socket's lens), 2506 a powered seam (.2 the thin lit ring, .3 scarlet: the tail's last joints, the tendrils' ports), 2507 an eye, 2508 the throat (.2 gum), 2509 a steel tooth (.2 a claw), 2510 an aether tendril (a translucent ribbon: a hot filament, soft rims, streams along it; edge across, aux along, the fraction x 10 its pulse's slot), 2511 the tail's red blade, 2512 a soft light's shell (bright where it faces the eye, nothing at its limb: the star's, .2 an eye's, .3 the tail tip's; premultiplied, additive)>*/
+  if(id>=2500&&id<=2519){
+    float bF=vA.x-float(id),bT=uTime,bDE=0.0;
+    if(uSpill>0.0){float dn=vn(L.xy*0.8+vec2(0.0,bT*0.5)+L.z*0.6)*0.55+vn(L.yz*2.1+L.x*1.3-vec2(bT*0.4,0.0))*0.3+vn(L.xz*4.7+3.0)*0.15,th=uSpill*1.15-0.08;if(dn<th)discard;bDE=smoothstep(th+0.1,th,dn);}
+    vec4 xa=uXP[0],xb=uXP[1],xc=uXP[2];float bStar=xa.x,bJoint=xa.y,bEye=xa.z,bChg=xa.w,bBlade=xb.x,bTen=xb.y,bLock=xb.z,bThr=xb.w,bPx=xc.z,bBloom=step(0.5,mod(xc.w,2.0)),bWing=step(1.5,xc.w),bFar=1.0-smoothstep(4.0,14.0,bPx);
+    float bRt=step(1.5,ao)*bWing,bS=ao-2.0*bRt,bAO=mix(clamp(ao,0.0,1.0),1.0,bWing);
+    float nv=max(0.001,dot(n,uV)),nl=dot(n,uLK),fr=pow(1.0-nv,5.0),hm=0.5+0.5*dot(n,uUP);
+    float oc=uNOcc>0.5?occAO(vW,n):1.0,sh=uNOcc>0.5&&uLow<0.5?occSH(vW,uLK):1.0,dif=max(nl,0.0)*sh;
+    vec3 hv=normalize(uLK+uV),rr=2.0*nv*n-uV,KEY=vec3(1.55,1.6,1.72)*uAmb,c=vec3(0.0),em=vec3(0.0);
+    vec3 SC=vec3(1.0,0.07,0.06),GE=vec3(1.0,0.62,0.2),GW=vec3(1.0,0.84,0.5),WH=vec3(1.7,1.6,1.45),BL=vec3(0.5,0.72,1.6);
+    /* the grain: along the part's own z (round its x for the radial faces); the Star Core's light; the wing's pulse */
+    vec3 gl=abs(NL.z)>0.92?vec3(1.0,0.0,0.0):vec3(0.0,0.0,1.0);if(id==2501&&bF>0.15&&bF<0.25)gl=normalize(vec3(0.0,-L.z,L.y)+vec3(0.0,1e-4,0.0));
+    vec3 tgl=normalize(gl-NL*dot(gl,NL)),tg=normalize(bhQ(vQ,tgl)),bt=cross(n,tg),aNL=abs(NL);vec2 gq=aNL.x>aNL.y&&aNL.x>aNL.z?L.yz:aNL.y>aNL.z?L.xz:L.xy;float gAc=gq.x,gAl=gq.y;
+    float bDet=smoothstep(1.2,3.6,0.1*bPx)*(1.0-uLow),g1=vn(vec2(gAc*70.0,gAl*0.9)),g2=mix(0.5,vn(vec2(gAc*19.0+3.0,gAl*0.2+1.7)),0.35+0.65*bDet);
+    vec3 sd=uOcc[11].xyz-vW;float sl=length(sd)/0.06,sA=bStar*uOcc[11].w/(1.0+sl*sl*0.045)*max(0.0,dot(n,sd/max(1e-5,length(sd)))*0.75+0.25);vec3 starL=BL*sA;
+    float pp=mix(xc.x,xc.y,bRt),pul=bWing*step(0.002,pp)*sin(3.14159*clamp(pp,0.0,1.0))*exp(-pow((bS-pp)/0.07,2.0));
+    if(id==2500||id==2501||id==2502||id==2509){
+      float lac=(id==2500&&bF>0.25)?1.0:0.0,rec=(id==2500&&bF>0.15&&bF<0.25)?1.0:0.0,pol=(id!=2500&&id!=2509&&bF>0.25)?1.0:0.0,v2=(id!=2500&&bF>0.15&&bF<0.25)?1.0:0.0;
+      vec3 F0=vec3(0.33,0.32,0.37);float rough=0.36+0.08*(g2*2.0-1.0),anis=0.7,dfk=0.1;
+      if(rec>0.5){F0=vec3(0.035,0.035,0.04);rough=0.62;anis=0.0;}
+      if(lac>0.5){F0=vec3(0.05,0.05,0.06);rough=0.1;anis=0.0;}
+      if(id==2501){F0=vec3(1.0,0.6,0.19);rough=0.28+0.06*(g2*2.0-1.0);anis=0.75;dfk=0.1;if(v2>0.5)rough=0.26+0.05*(g2*2.0-1.0);if(pol>0.5){F0=vec3(1.0,0.76,0.38);rough=0.19+0.05*(g2*2.0-1.0);anis=0.3;}}
+      if(id==2502){F0=vec3(0.9,0.91,0.95);rough=0.22;anis=0.4;if(v2>0.5){F0=vec3(0.82,0.84,0.9);rough=0.2+0.05*(g2*2.0-1.0);anis=0.8;dfk=0.1;}if(pol>0.5){F0=vec3(0.95,0.95,0.97);rough=0.09;anis=0.15;}}
+      if(id==2509){F0=bF>0.15?vec3(0.95,0.7,0.3):vec3(0.74,0.72,0.68);rough=bF>0.15?0.2:0.26;anis=0.3;}
+      /* the bevel: black titanium's rims and cutting edges are silver, polished */
+      float bev=id==2500?smoothstep(0.78,0.92,edge)*(1.0-rec):0.0;F0=mix(F0,vec3(0.86,0.87,0.92),bev);rough=mix(rough,0.2,bev);
+      /* wear only where moving surfaces meet (the occluded seams near joints): fine bright scuffs */
+      float wr=(1.0-bWing)*(1.0-bAO)*smoothstep(0.55,0.75,vn(vec2(gAc*7.0,gAl*3.0)))*(1.0-rec)*bDet;rough=mix(rough,0.5,wr*0.5);
+      vec3 nm=normalize(n+bt*(g1-0.5)*0.07*bDet*anis);float nvm=max(0.001,dot(nm,uV));vec3 rm=2.0*nvm*nm-uV;
+      vec3 Fr=F0+(1.0-F0)*fr*(1.0-rough*0.6),ev=bhEnv(rm,rough);if(id==2501){float lu=dot(ev,vec3(0.4,0.45,0.15));lu=lu*lu*(1.6+1.2*lu);ev=mix(ev,vec3(lu)*vec3(1.5,1.08,0.66),0.75)*1.5;}else if(id==2500&&lac<0.5&&rec<0.5){float lu=dot(ev,vec3(0.33));ev=mix(ev,ev*(0.55+1.3*lu),0.7);}
+      float nh=max(0.0,dot(nm,hv)),pw=2.0/(rough*rough+0.003),sp=pow(nh,pw)*(pw+2.0)/8.0,an=bhAn(tg,hv,rough*0.8)*(0.35+0.65*pow(nh,pw*0.08));
+      float spec=mix(sp,an*1.3,anis*0.7)*max(0.0,nl)*sh;
+      /* the membrane beneath a wing's blade: a narrow scarlet reflection */
+      float scr=bWing*smoothstep(0.5,0.92,dot(bhQ(vQ,vec3(-0.35,0.94,0.0)),rm))*(0.35+0.65*fr+0.3*(1.0-rough));
+      float cav=mix(0.35,1.0,bAO)*oc;
+      c=(F0*dfk*(dif*KEY+0.3)+Fr*(ev*cav+spec*KEY)+Fr*SC*scr*0.55*cav)*(1.0+wr*0.6);
+      c+=pow(1.0-nv,2.2)*max(0.0,dot(n,uLR)+0.45)*uRim*(0.22+0.25*bFar)*cav;
+      c+=F0*(vec3(0.3,0.31,0.36)*bev*(0.35+0.65*bFar)+step(2500.5,float(id))*step(float(id),2501.5)*(0.1+0.3*bFar))*cav;
+      c+=vec3(1.0,0.09,0.05)*pow(1.0-nv,2.6)*(0.3+0.2*F0.r)*cav*(1.0-bWing);
+      c+=(F0*0.35+0.05)*starL*(1.0+2.0*(1.0-rough));
+      if(id==2509)c+=GE*bThr*0.25*max(0.0,-n.z*0.5+0.5);
+      em=mix(GW,WH,0.4)*pul*1.3+SC*bBlade*bWing*smoothstep(0.75,1.0,edge)*0.9;
+      if(id==2501&&bF<0.15){float sm=smoothstep(0.86,0.97,edge)*(1.0-bWing);em+=vec3(1.0,0.5,0.12)*sm*(0.1+0.5*bJoint+0.6*bChg+0.8*bLock*(1.0-bLock)*4.0);c+=vec3(0.2,0.1,0.02)*cav;}
+      c+=em;}
+    if(id==2503){float ins=step(0.15,bF);vec3 ev=bhEnv(rr,0.06),ev2=bhEnv(rr,0.4);float fd=0.045+0.955*fr,nh=max(0.0,dot(n,hv));
+      vec3 dp=mix(vec3(0.012,0.008,0.016),vec3(0.07,0.012,0.03),pow(1.0-nv,1.5))*(0.6+0.8*g2);
+      float bev=smoothstep(0.78,0.92,edge);vec3 FS2=vec3(0.86,0.87,0.92),FrS=FS2+(1.0-FS2)*fr;
+      float scr=smoothstep(0.45,0.9,dot(bhQ(vQ,vec3(-0.35,0.94,0.0)),rr));
+      c=dp*(0.5+dif*KEY)+ev*fd*1.25*oc+ev2*0.03+KEY*pow(nh,700.0)*5.0*max(0.0,nl)*sh+SC*scr*(0.1+0.5*fd)*oc;
+      if(ins>0.5)c=c*0.7+vec3(0.1,0.1,0.13)*ev2;
+      c=mix(c,FrS*(bhEnv(rr,0.2)*oc+KEY*pow(nh,50.0)*6.5*max(0.0,nl)*sh),bev);
+      c+=pow(1.0-nv,2.6)*max(0.0,dot(n,uLR)+0.3)*uRim*0.2+vec3(0.06)*starL;
+      em=mix(GW,WH,0.4)*pul*1.3+SC*bBlade*bev*0.9;c+=em;}
+    if(id==2504){float u=clamp(bF/0.45,0.0,1.0),sv=clamp(edge,0.0,1.0),rib=1.0-abs(sv*2.0-1.0),dm=abs(fract(sv*3.0+0.5)-0.5)/3.0,mrib=0.0*dm,thick=1.0-0.8*pow(rib,0.7)*(0.3+0.7*u);
+      /* the sail's own coordinates (out from the wrist, across the span): the veins and folds stretch with it. Folds run out along the fingers; the veins branch across them and glow */
+      vec2 q=vec2(u*6.0+bS*5.0,sv*3.0);float w0=vn(q*0.9+vec2(0.0,bT*0.05)),fold=vn(vec2(u*2.2+w0,sv*30.0+bS*9.0)),w1=vn(q*1.9+7.3);
+      /* the veins: five run out from the wrist along the panel, wavering, each throwing a fork part way out; a thin lit core, a soft glow round it */
+      float vd=1.0,wd=0.011/(0.3+1.2*u),ribV=smoothstep(0.2,0.0,rib);
+      for(int i=0;i<5;i++){float fi=float(i),s0=(fi+0.5)/5.0,wob=(vn(vec2(u*3.2+fi*5.3+bS*11.0,fi*1.7))-0.5)*0.22*(0.25+u)+(vn(vec2(u*9.0+fi*2.1,3.3+bS*5.0))-0.5)*0.05,ub=0.22+0.11*fi;
+        vd=min(vd,abs(sv-s0-wob));if(u>ub)vd=min(vd,abs(sv-s0-wob-(u-ub)*0.3*(mod(fi,2.0)*2.0-1.0)*(0.7+0.6*w1)));}
+      float vcore=smoothstep(wd,0.0,vd),vglow=exp(-vd/(wd*4.5))*0.8;
+      float vein=(vcore+vglow*0.6)*smoothstep(0.02,0.16,u)*(1.0-0.5*ribV);
+      float cur=vein*(0.45+0.55*sin(u*17.0-bT*1.5+w0*6.0))*(0.3+0.7*smoothstep(0.25,0.75,vn(vec2(u*3.0-bT*0.3,sv*2.0+bS))));
+      vec3 alb=mix(vec3(1.0,0.07,0.04),vec3(0.5,0.02,0.03),clamp(thick*0.8+0.2*ribV+0.25*(1.0-u)*(1.0-u),0.0,1.0))*(0.8+0.4*fold);alb*=1.0-0.8*mrib;alb=mix(alb,vec3(1.0,0.36,0.2),min(1.0,vein)*0.6);float lum=(0.5+0.75*pow(rib,0.7))*(0.6+0.4*smoothstep(0.0,0.3,u))*(0.85+0.3*w0)*(1.0+0.45*bFar);alb*=lum;
+      float wrap=clamp((nl+0.45)/1.45,0.0,1.0)*mix(1.0,sh,0.6),back=clamp((-nl+0.3)/1.3,0.0,1.0),nh=max(0.0,dot(n,hv));
+      vec3 amb=mix(vec3(0.1,0.09,0.11),vec3(0.34,0.36,0.44),hm)*uAmb*mix(1.0,oc,0.6);
+      vec3 tr=vec3(1.6,0.2,0.07)*(1.0-thick)*(back*1.15+0.2)*(0.75+0.5*w0)*uAmb;
+      c=alb*(wrap*KEY*0.95+amb+vec3(0.44,0.4,0.4)*(1.0-thick*0.6))+tr+vec3(1.0,0.75,0.7)*pow(nh,26.0)*0.16*wrap*(1.0-thick*0.5)*(0.6+0.8*fold)+pow(1.0-nv,3.0)*max(0.0,dot(n,uLR)+0.35)*uRim*0.2;
+      c+=vec3(0.07,0.03,0.08)*starL+vec3(0.62,0.035,0.02)*(1.0-thick)*lum*uAmb;
+      em=vec3(1.9,0.5,0.24)*(vein*(0.34+0.1*bTen+0.3*bChg)+cur*(0.3+0.22*bTen+0.5*bChg))+mix(GW,WH,0.3)*pul*(0.7+0.6*vein);c+=em;}
+    if(id==2505){float lens=step(0.15,bF),fl=0.5+0.5*vn(L.yz*3.1+vec2(bT*0.9,-bT*0.6)),fc=pow(nv,1.6),k=(0.55+0.95*min(1.6,bStar))*(1.0+0.3*bFar);
+      if(lens>0.5){float r=length(L.yz);c=vec3(0.02,0.035,0.09)+BL*(0.1+0.9*bStar)*exp(-r*r*1.3)*(0.7+0.3*fl);em=c*0.6;}
+      else{vec3 base=mix(vec3(0.3,0.5,1.6),vec3(1.5,1.7,2.1),fc*(0.45+0.55*fl));base=mix(base,vec3(0.2,0.35,1.2),0.6*smoothstep(0.86,1.0,edge));
+        float nh=max(0.0,dot(n,hv));c=base*k+vec3(1.0)*pow(nh,120.0)*2.0*sh+bhEnv(rr,0.05)*(0.05+0.6*fr);em=base*k*0.85;}}
+    if(id==2506){float ring=step(0.15,bF)*step(bF,0.25),red=step(0.25,bF),fl=0.75+0.25*sin(bT*3.1+L.z*2.0+L.y);
+      float lk=bLock*(1.0-bLock)*4.0;vec3 col=red>0.5?vec3(1.7,0.12,0.07)*(0.45+0.5*bTen+0.4*bChg):GE*(0.3+1.25*bJoint)*(ring>0.5?1.3:1.0)+WH*(lk*1.2+0.5*bLock);
+      c=col*fl*(0.55+0.45*nv);em=c;}
+    if(id==2507){float sl=smoothstep(0.09,0.02,abs(L.z-0.4*1.0))*0.0;vec3 col=mix(vec3(1.6,0.55,0.08),vec3(1.9,1.5,0.8),pow(nv,2.0));c=col*(0.35+1.0*bEye)*(0.9+0.1*sin(bT*5.0))+sl;em=c;}
+    if(id==2508){float gum=step(0.15,bF),dp=clamp(ao,0.0,1.0),fl=vn(L.xy*2.0-bT*1.1);
+      if(gum>0.5){c=vec3(0.16,0.02,0.02)*(0.3+dif+0.4*hm)+vec3(1.0)*pow(max(0.0,dot(n,hv)),60.0)*0.5*sh+GE*bThr*0.35;em=GE*bThr*0.2;}
+      else{c=vec3(0.05,0.015,0.012)*(0.4+hm)+mix(vec3(1.5,0.42,0.08),vec3(1.7,1.1,0.5),bThr*fl)*(0.1+1.1*bThr)*(1.0-0.75*dp)*(0.7+0.3*fl);em=c*0.8;}}
+    if(id==2511){float cen=1.0-smoothstep(0.0,0.9,edge);vec3 col=mix(vec3(1.15,0.04,0.03),vec3(2.3,1.2,0.9),pow(cen,3.0)*0.85);float fl=0.8+0.2*sin(bT*2.3+L.z*1.3);
+      c=col*(0.6+0.5*bTen+0.4*bChg)*fl+bhEnv(rr,0.1)*(0.04+0.7*fr);em=col*(0.5+0.4*bTen)*fl;}
+    if(id==2512){float k=bF>0.25?(0.3+0.5*bTen+0.4*bChg):bF>0.15?bEye:bStar;vec3 col=bF>0.25?vec3(1.6,0.14,0.08):bF>0.15?vec3(1.7,0.75,0.2):vec3(0.7,0.95,1.8);float a=pow(nv,2.6)*(bF>0.25?0.26:bF>0.15?0.5+0.45*bFar:0.42+0.5*bFar)*min(1.6,k)*(0.92+0.08*sin(bT*3.0))*(1.0-smoothstep(0.2,0.8,uSpill));col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*(bF>0.25?0.75:0.25));return;}
+    if(id==2510){float e=clamp(edge,0.0,1.0),s=clamp(ao,0.0,1.0),slot=floor(bF*10.0+0.5),pp2=slot<0.5?xc.x:slot<1.5?xc.y:slot<2.5?xc.z:xc.w,dir=1.0-2.0*bLock;
+      /* aether: a white-hot filament down the middle, a scarlet body of streams running along it, rims that fray to nothing */
+      float st1=vn(vec2(s*4.0-bT*1.0*dir,e*5.0+slot*3.0)),st2=vn(vec2(s*5.0-bT*1.6*dir,e*13.0+1.7)),st3=vn(vec2(s*9.0-bT*2.4*dir,e*7.0+slot));
+      float core=exp(-e*e*70.0)*(0.9+0.15*st2),body=smoothstep(1.0,0.22,e),halo=pow(1.0-e,1.5);
+      float pu=pp2>=0.0?exp(-pow((s-pp2)/0.06,2.0)):0.0,endF=smoothstep(0.0,0.05,s)*(1.0-smoothstep(0.93,1.0,s)),g=0.7+0.55*bTen;
+      vec3 col=(vec3(1.5,0.05,0.04)*(0.8+0.3*st1)*(0.55+0.45*body)+vec3(1.6,0.28,0.16)*pow(body,4.0)*(0.3+0.7*st3)+vec3(2.6,2.0,1.8)*core+WH*pu*1.6*(0.4+0.6*core))*g;
+      float a=clamp((0.3*halo+0.95*body+0.5*core)*endF+pu*0.5*endF,0.0,1.0)*(1.0-smoothstep(0.1,0.7,uSpill+0.35*uSpill*(1.0-s)));
+      if(a<0.06)discard;col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*0.96);return;}
+    c+=SC*bDE*2.4+WH*bDE*bDE;em+=SC*bDE*2.4;
+    if(bBloom>0.5)c=em;
+    gl_FragColor=vec4(vec3(tone(c.r),tone(c.g),tone(c.b))*uAlpha,uAlpha);return;}
+  /*</BAHA-MAT>*/
+`;
+
   /* (v479 TP) ready(): GLM without a stall. Where KHR_parallel_shader_compile exists the program is compiled and linked in the
      background (compile(true) checks nothing; PEND holds it) and ready() is false until COMPLETION_STATUS_KHR says it is done, then
      linked and true; ok() keeps its old contract (a pending program is finished there, blocking as before) */
-  let PEND = null, PAR = null, ASYNC = false, HOLD = false;
+  let PEND = null, PAR = null, ASYNC = false, HOLD = false, RN = '', CTXO = false, INK = false, progK = null, UK = null, genK = -1, PENDK = null, PARK = null, failK = false, maxVU = 0, msK = 0;
   /* (v479 TP) hold(true): until the program exists, ok() answers false instead of compiling (the town holds GLM while a new player's
      "Building the town" cover goes up, so no caller compiles the whole shader inside a frame); and while ready()'s background compile
      runs, ok() answers false at once instead of waiting for it (callers draw their 2D for those seconds) */
@@ -7970,7 +8107,7 @@ void main() {
     if (failed) return false;
     if (!ASYNC && ((HOLD && (!prog || PEND)) || (gl && PEND && PAR && !gl.isContextLost() && !gl.getProgramParameter(PEND, PAR.COMPLETION_STATUS_KHR)))) return false;   /* (v479 TP) */
     if (gl && PEND && !ASYNC && !gl.isContextLost()) { try { compile(false, PEND); } catch (e) { failed = true; gl = null; return false; } }   /* (v479 TP: a program left compiling by ready() is finished here: ok()'s old contract) */
-    if (gl) { const L = lost || gl.isContextLost(), t = typeof performance !== 'undefined' ? performance.now() : Date.now(); if (!L) { lostT = 0; return true; } if (!lostT) lostT = t; if (t - lostT < 1500) return false;
+    if (gl) { const L = lost || gl.isContextLost(), t = typeof performance !== 'undefined' ? performance.now() : Date.now(); if (!L) { lostT = 0; if (!prog && !PEND && !CTXO) { try { if (ASYNC && !PAR) PAR = gl.getExtension('KHR_parallel_shader_compile'); compile(!!(ASYNC && PAR)); } catch (e) { failed = true; gl = null; return false; } } return true; }   /* (BH: a context made by ctx() has no shared program yet: compiled here, as at its making) */ if (!lostT) lostT = t; if (t - lostT < 1500) return false;
       gl = null; cv = null; prog = null; lost = false; lostT = 0; PEND = null; }   // (lost and not restored: drop it and make a fresh context; the meshes upload again, their buffers are tagged by gen)
     try {
       if (typeof document === 'undefined') { failed = true; return false; }
@@ -7979,16 +8116,46 @@ void main() {
       gl = cv.getContext('webgl2', opt); isGL2 = !!gl; if (!gl) gl = cv.getContext('webgl', opt) || cv.getContext('experimental-webgl', opt);
       if (!gl) { failed = true; return false; }
       cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; }, false);
-      cv.addEventListener('webglcontextrestored', () => { try { compile(); lost = false; } catch (e) { failed = true; } }, false);
-      try { const di = gl.getExtension('WEBGL_debug_renderer_info'), rn = String(di ? gl.getParameter(di.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); soft = /swiftshader|llvmpipe|software|softpipe/i.test(rn); } catch (e) { soft = false; }   // (a CPU rasteriser: the model then renders at reduced resolution)
-      gen++; PAR = ASYNC ? gl.getExtension('KHR_parallel_shader_compile') : null; compile(!!PAR); return true;   /* (v479 TP: in the background when ready() asked and the extension is there) */
+      cv.addEventListener('webglcontextrestored', () => { try { if (prog || PEND) compile(); else gen++; lost = false; } catch (e) { failed = true; } }, false);   /* (BH: no shared program was in use: nothing to recompile, the buffers are still tagged stale) */
+      try { const di = gl.getExtension('WEBGL_debug_renderer_info'), rn = String(di ? gl.getParameter(di.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); RN = rn; soft = /swiftshader|llvmpipe|software|softpipe/i.test(rn); } catch (e) { soft = false; }   // (a CPU rasteriser: the model then renders at reduced resolution)
+      gen++; PAR = ASYNC ? gl.getExtension('KHR_parallel_shader_compile') : null; if (!CTXO) compile(!!PAR); return true;   /* (BH: CTXO, the context alone (ctx): Bahamut's program does not need the shared one) */   /* (v479 TP: in the background when ready() asked and the extension is there) */
     } catch (e) { failed = true; gl = null; return false; }
   }
+  /* (BH) ---- Bahamut's program ---- */
+  const BONES = 48, UKN = ['uR0', 'uR1', 'uR2', 'uT', 'uPX', 'uPY', 'uPD', 'uCl', 'uV', 'uLK', 'uLS', 'uLR', 'uUP', 'uGlow', 'uAlpha', 'uKind', 'uFx', 'uRim', 'uAmb', 'uLow', 'uWear', 'uGlow2', 'uSpill', 'uTime', 'uOutV', 'uOutF', 'uClip', 'uM0', 'uM1', 'uM2', 'uOcc', 'uNOcc', 'uBn', 'uSk', 'uXP'];
+  const NEEDVU = 2 * BONES + 10;   /* the vertex shader's uniform vectors: the palette + uR0..2, uT, uPX, uPY, uPD, uOutV, uCl, uSk (WebGL guarantees 128) */
+  /* ctx(): the WebGL context, made if need be, WITHOUT compiling the shared program (and whatever hold() says: that guards the shared compile) */
+  function ctx() { if (failed) return false; if (gl && !lost && !gl.isContextLost()) return true; const h = HOLD; CTXO = true; HOLD = false; try { return ok() && !!gl && !gl.isContextLost(); } finally { CTXO = false; HOLD = h; } }
+  function fsK() { const m = FS.indexOf('void main() {'), k = 'vec3 L = vL, NL = normalize(vNL);', e = m < 0 ? -1 : FS.indexOf(k, m); if (e < 0) return null;
+    return FS.slice(0, m) + 'varying vec4 vQ; uniform vec4 uXP[3];\n' + BH_FN + FS.slice(m, e + k.length) + '\n' + BH_MAT + '\n  gl_FragColor = vec4(0.0);\n}'; }
+  function compileK(p) {
+    if (!p) { const src = fsK(); if (!src) throw new Error('GLM skin: the shared shader changed shape'); msK = typeof performance !== 'undefined' ? performance.now() : 0;
+      const sh = (t, x) => { const o = gl.createShader(t); gl.shaderSource(o, x); gl.compileShader(o); return o; };
+      p = gl.createProgram(); p.fsK = sh(gl.FRAGMENT_SHADER, src); p.vsK = sh(gl.VERTEX_SHADER, VSK); gl.attachShader(p, p.vsK); gl.attachShader(p, p.fsK);
+      gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aA'); gl.bindAttribLocation(p, 3, 'aB'); gl.linkProgram(p);
+      PARK = gl.getExtension('KHR_parallel_shader_compile'); if (PARK) { PENDK = { p, gen }; return false; } }   /* left compiling in the background where the driver can */
+    PENDK = null;
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('GLM skin link: ' + gl.getProgramInfoLog(p) + ' | ' + gl.getShaderInfoLog(p.vsK) + ' | ' + String(gl.getShaderInfoLog(p.fsK)).slice(0, 600));
+    UK = {}; for (const n of UKN) UK[n] = gl.getUniformLocation(p, n); ext32 = isGL2 ? true : gl.getExtension('OES_element_index_uint'); progK = p; genK = gen; if (msK) msK = performance.now() - msK; return true; }
+  /* skinOk(wait): can a skinned pass be drawn now? The first call starts his program's compile (in the background where KHR_parallel_shader_compile
+     exists: false until it is done, never a stall; `wait` finishes it at once). false for good on a device whose vertex shaders cannot hold the palette
+     (MAX_VERTEX_UNIFORM_VECTORS) or whose driver refuses the program: only Bahamut falls back to his 2D art */
+  function skinOk(wait) {
+    if (failK || !ctx()) return false; if (progK && genK === gen) return true;
+    try {
+      if (PENDK && PENDK.gen === gen) { if (!wait && PARK && !gl.getProgramParameter(PENDK.p, PARK.COMPLETION_STATUS_KHR)) return false; return compileK(PENDK.p); }
+      maxVU = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) | 0; const lim = typeof window !== 'undefined' && window.__GLM_VU > 0 ? window.__GLM_VU : maxVU;   /* (__GLM_VU: a test's pretended limit) */
+      if (lim < NEEDVU || gl.getParameter(gl.MAX_VERTEX_ATTRIBS) < 4) { failK = true; return false; }
+      if (!compileK(null)) return wait ? compileK(PENDK.p) : false; return true;
+    } catch (e) { PENDK = null; if (gl && !gl.isContextLost()) { failK = true; try { console.warn(String((e && e.message) || e)); } catch (e2) {} } return false; }
+  }
+  /* renderSkin: render() with his program (items may carry bones: Float32Array(8 * BONES), xp: Float32Array(12), sailT, sailR, sailP) */
+  function renderSkin(W, H, S, items) { if (!skinOk(true)) return null; const p0 = prog, u0 = U; prog = progK; U = UK; INK = true; try { return render(W, H, S, items); } finally { prog = p0; U = u0; INK = false; } }
   function upload(M) {
     if (M.gl && M.gl.gen === gen) return M.gl;
     if (M.idx instanceof Uint32Array && !ext32) return null;
     const mk = (t, d) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, d, gl.STATIC_DRAW); return b; };
-    M.gl = { gen, p: mk(gl.ARRAY_BUFFER, M.pos), n: mk(gl.ARRAY_BUFFER, M.nrm), a: mk(gl.ARRAY_BUFFER, M.att), i: mk(gl.ELEMENT_ARRAY_BUFFER, M.idx), it: M.idx instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, n3: M.idx.length };
+    M.gl = { gen, p: mk(gl.ARRAY_BUFFER, M.pos), n: mk(gl.ARRAY_BUFFER, M.nrm), a: mk(gl.ARRAY_BUFFER, M.att), i: mk(gl.ELEMENT_ARRAY_BUFFER, M.idx), it: M.idx instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, n3: M.idx.length, b: M.bw ? mk(gl.ARRAY_BUFFER, M.bw) : null };   /* (BH: M.bw, four floats a vertex: a skinned mesh's bones) */
     return M.gl;
   }
   /* refresh a mesh's attributes (occlusion) after it changed */
@@ -7999,9 +8166,9 @@ void main() {
      items: [{ mesh, R0, R1, R2, T (part -> world), alpha, glow, kind, wear }] (opaque ones first). Returns the canvas. */
   let calls = 0, tris = 0, LX = null; const RIM0 = [0.8, 0.55, 1.45], AMB0 = [1, 1, 1];   // (the defaults: Susano O's violet rim)
   const KEPT = new Int32Array(16); let KI = 0;   /* v460 R3: the sizes (W, H) of the last 8 kept passes, for the canvas's envelope (render) */
-  const OUTC = [0.012, 0.03, 0.1];
+  const OUTC = [0.012, 0.03, 0.1], XP0 = new Float32Array(12);
   function render(W, H, S, items) {
-    if (!ok()) return null;
+    if (!(INK || ok())) return null;   /* (BH: INK, renderSkin's pass: its own program is bound, the shared one is not asked for) */
     if (typeof PERF !== 'undefined' && W * H > 64) PERF.copy();   /* (v439 SP: a model pass, laid on the canvas by its caller: counted for the readout) */
     /* (v434 PO) S.keep: a pass whose size wanders a few pixels every frame (a boss's box following its moving parts) no longer
        reallocates the drawing buffer and its depth buffer every frame: the canvas is kept while it holds W x H and is not much
@@ -8028,24 +8195,28 @@ void main() {
     gl.uniform3fv(U.uV, S.v); gl.uniform3fv(U.uLK, S.lk); gl.uniform3fv(U.uLS, S.ls); gl.uniform3fv(U.uLR, S.lr); gl.uniform3fv(U.uUP, S.up); gl.uniform1f(U.uLow, S.low ? 1 : 0); gl.uniform1f(U.uTime, S.t || 0); if (S.clip) gl.uniform3f(U.uClip, 1, S.clip[0], S.clip[1] || 0.05); else gl.uniform3f(U.uClip, 0, 0, 0); if (S.occ && U.uOcc) { gl.uniform4fv(U.uOcc, S.occ); gl.uniform1f(U.uNOcc, S.nocc || 0); } else gl.uniform1f(U.uNOcc, 0); gl.uniform3fv(U.uRim, S.rim || RIM0); gl.uniform3fv(U.uAmb, S.amb || AMB0);
     gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
     calls = 0; tris = 0; let lastM = null;
+    let skA = false;   /* (BH) his pass: attribute 3 an array only for a mesh with bones (else the constant 0), the palette and the extra parameters an item */
+    const skin = (g, it) => { if (g.b && it.bones) { if (!skA) { gl.enableVertexAttribArray(3); skA = true; } gl.bindBuffer(gl.ARRAY_BUFFER, g.b); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 0, 0); gl.uniform4fv(U.uBn, it.bones); gl.uniform4f(U.uSk, 1, it.sailT || 0, it.sailR || 0, it.sailP || 0); }
+      else { if (skA) { gl.disableVertexAttribArray(3); gl.vertexAttrib4f(3, 0, 0, 0, 0); skA = false; } gl.uniform4f(U.uSk, 0, 0, 0, 0); } gl.uniform4fv(U.uXP, it.xp || XP0); };
     const bindM = g => { if (lastM !== g) { gl.bindBuffer(gl.ARRAY_BUFFER, g.p); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, g.n); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, g.a); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i); lastM = g; } };
     // the outline (S.outline: its thickness in pixels of this image; off when absent): every opaque item that has not opted out
     // (item.outline === false) is drawn first as a hull pushed out along its normals by that many pixels and set back in
     // depth, in one flat colour (S.outlineCol, a dark blue by default); the items then draw over their own hulls
     if (DSPON && U.uDsp) { gl.uniform4f(U.uDsp, 0, 0, 0, 0); DSPON = false; }
     if (S.outline > 0) { const oc = S.outlineCol || OUTC; gl.uniform3f(U.uOutV, 2 * S.outline / W, 2 * S.outline / H, S.outlineBias || 0.006); gl.uniform4f(U.uOutF, oc[0], oc[1], oc[2], 1); gl.depthMask(true);
-      for (const it of items) { if (it.outline === false || !(it.alpha > 0.6)) continue; const g = upload(it.mesh); if (!g) continue; bindM(g);
+      for (const it of items) { if (it.outline === false || !(it.alpha > 0.6)) continue; const g = upload(it.mesh); if (!g) continue; bindM(g); if (INK) skin(g, it);
         gl.uniform3fv(U.uR0, it.R0); gl.uniform3fv(U.uR1, it.R1); gl.uniform3fv(U.uR2, it.R2); gl.uniform3fv(U.uT, it.T); gl.uniform1f(U.uAlpha, it.alpha > 0.995 ? 1 : it.alpha);
         gl.drawElements(gl.TRIANGLES, it.cnt || g.n3, g.it, (it.first || 0) * (g.it === gl.UNSIGNED_INT ? 4 : 2)); calls++; tris += (it.cnt || g.n3) / 3; } }   /* (v415 TI: it.first, it.cnt draw one stretch of a mesh's indices - one stone of a merged bone) */
     gl.uniform3f(U.uOutV, 0, 0, 0); gl.uniform4f(U.uOutF, 0, 0, 0, 0);
     for (const it of items) { const g = upload(it.mesh); if (!g) continue;
       if (lastM !== g) { gl.bindBuffer(gl.ARRAY_BUFFER, g.p); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, g.n); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, g.a); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i); lastM = g; }
+      if (INK) skin(g, it);
       gl.uniform3fv(U.uR0, it.R0); gl.uniform3fv(U.uR1, it.R1); gl.uniform3fv(U.uR2, it.R2); gl.uniform3fv(U.uT, it.T); gl.uniform3fv(U.uM0, it.R0); gl.uniform3fv(U.uM1, it.R1); gl.uniform3fv(U.uM2, it.R2);
       if (U.uDsp) { const d = it.dsp; if (d) { gl.uniform4f(U.uDsp, d[0], d[1], d[2], 0); DSPON = true; } else if (DSPON) { gl.uniform4f(U.uDsp, 0, 0, 0, 0); DSPON = false; } }   /* (BH: a displaced effect volume; set back to none for the next item) */
       gl.uniform1f(U.uAlpha, it.alpha); gl.uniform1f(U.uFx, it.fx || 0); gl.uniform1f(U.uGlow2, it.glow2 || 0); gl.uniform1f(U.uSpill, it.spill || 0); gl.uniform1f(U.uGlow, it.glow); gl.uniform1f(U.uKind, it.kind || 0); gl.uniform1f(U.uWear, it.wear == null ? 1 : it.wear);
       gl.depthMask(it.alpha > 0.995);
       gl.drawElements(gl.TRIANGLES, it.cnt || g.n3, g.it, (it.first || 0) * (g.it === gl.UNSIGNED_INT ? 4 : 2)); calls++; tris += (it.cnt || g.n3) / 3; }   /* (v415 TI) */
-    gl.depthMask(true);
+    gl.depthMask(true); if (skA) { gl.disableVertexAttribArray(3); gl.vertexAttrib4f(3, 0, 0, 0, 0); }
     return cv;
   }
   /* halos(c, list): soft feathered light discs composited with 'lighter' over what is drawn (a ring's, a blade edge's, a
@@ -8058,6 +8229,6 @@ void main() {
     for (const h of list) { const a = Math.max(0, Math.min(1, h.a == null ? 0.3 : h.a)); if (!(a > 0.004) || !(h.r > 0)) continue; const sp = haloSprite(HALO[h.col] || h.col || HALO.mint); if (!sp) break; const ry = h.r * (h.sy == null ? 1 : h.sy); c.globalAlpha = a; c.drawImage(sp, h.x - h.r, h.y - ry, h.r * 2, ry * 2); }
     c.restore(); }
   /* (v426 BL) free a mesh's GPU buffers (its arrays stay: it uploads again when next drawn) */
-  function free(M) { if (M && M.gl && gl && M.gl.gen === gen && !gl.isContextLost()) { try { gl.deleteBuffer(M.gl.p); gl.deleteBuffer(M.gl.n); gl.deleteBuffer(M.gl.a); gl.deleteBuffer(M.gl.i); } catch (e) {} } if (M) M.gl = null; }
-  return { builder, ok, render, touch, touchGeo, halos, HALO, free /* v426 BL */, ready, hold /* v479 TP */, get compiled() { return !!prog && !PEND; } /* v479 TP */, get parallel() { return !!PAR; } /* v479 TP */, get stats() { return { calls, tris, gl2: isGL2, lost, failed, soft }; }, get soft() { return soft; }, get canvas() { return cv; }, loseForTest() { LX = gl && gl.getExtension('WEBGL_lose_context'); if (LX) LX.loseContext(); return !!LX; }, restoreForTest() { if (LX) LX.restoreContext(); } };
+  function free(M) { if (M && M.gl && gl && M.gl.gen === gen && !gl.isContextLost()) { try { gl.deleteBuffer(M.gl.p); gl.deleteBuffer(M.gl.n); gl.deleteBuffer(M.gl.a); gl.deleteBuffer(M.gl.i); if (M.gl.b) gl.deleteBuffer(M.gl.b); } catch (e) {} } if (M) M.gl = null; }
+  return { builder, ok, render, touch, touchGeo, halos, HALO, free /* v426 BL */, ready, hold /* v479 TP */, get compiled() { return !!prog && !PEND; } /* v479 TP */, get parallel() { return !!PAR; } /* v479 TP */, get stats() { return { calls, tris, gl2: isGL2, lost, failed, soft }; }, get soft() { return soft; }, get canvas() { return cv; }, BONES, skinOk, renderSkin /* (BH) Bahamut's program */, get info() { return { renderer: RN, backend: gl ? (isGL2 ? 'WebGL2' : 'WebGL1') : 'none', soft, skin: !!progK && genK === gen, skinFailed: failK, skinMs: progK ? msK : 0, maxVertexUniforms: maxVU, needVertexUniforms: NEEDVU, shared: !!prog, parallel: !!PARK }; }, loseForTest() { LX = gl && gl.getExtension('WEBGL_lose_context'); if (LX) LX.loseContext(); return !!LX; }, restoreForTest() { if (LX) LX.restoreContext(); } };
 })();
