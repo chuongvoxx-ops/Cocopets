@@ -9,16 +9,16 @@ const fs = require('fs'), path = require('path'), { execSync } = require('child_
   fs.mkdirSync(OUTD, { recursive: true });
   const T = await L.open({ gl: !!process.env.GL, k: +(process.env.K || 3), dpr: +(process.env.DPR || 1) });
   console.log('setup', JSON.stringify({ atk: T.setup.atk, place: T.setup.place, painter: T.setup.gl, model: T.setup.model ? 'BAHA_GL' : 'stand-in rig' }));
-  const page = T.page, PACK = [[3.2, -2.6], [5.6, -1.2], [1.6, 2.6], [5.2, 2.2], [-2.2, 2.4], [3.6, 0.6], [6.4, 0.4], [-0.6, -3.2]];
+  const page = T.page, PACK = [[3.2, -2.6], [5.0, -1.2], [1.6, 2.6], [5.2, 2.2], [-2.2, 2.4], [3.6, 0.6], [5.2, 0.4], [-0.6, -3.2]];
   const SEQ = {
     arrive: { fps: 15, sec: 4.2, lay: PACK.slice(0, 3), pre: `B.place(LAY); B.AN.stop(); Object.assign(B.AN.S, { used: false, gauge: 1, resDone: false, list: [], fx: [], cine: null, q: [] }); B.AN.summon();` },
-    cross: { fps: 30, sec: 1.3, lay: [[4.6, -0.3]], pre: `B.place(LAY); const a = B.summon(K, { hold: true }); B.step(0.6); B.BH.cast(a, 'cross');` },
+    cross: { fps: 30, sec: 1.3, lay: [[3.6, -0.3]], pre: `B.place(LAY); const a = B.summon(K, { hold: true }); B.step(0.6); B.BH.cast(a, 'cross');` },
     bind: { fps: 20, sec: 3.4, lay: PACK, pre: `B.place(LAY); for (const m of B.mons) m.free = true; const a = B.summon(K, { hold: true }); B.step(0.6); B.BH.cast(a, 'bind', { chain: true });` },
     sweep: { fps: 30, sec: 1.6, lay: [[1.8, -0.4], [-1.4, 1.2], [0.6, 2.2], [-2.0, -1.6], [2.4, 1.6]], pre: `B.place(LAY); const a = B.summon(K, { hold: true }); B.step(0.4); a.x = B.me.x + 0.3; a.y = B.me.y - 0.3; B.step(0.2); B.BH.cast(a, 'sweep');` },
-    star: { fps: 20, sec: 2.1, lay: [[4.2, -0.6, { boss: true, r: 0.9 }]], pre: `B.place(LAY); const a = B.summon(K, { hold: true }); B.step(0.6); B.BH.cast(a, 'star');` },
+    star: { fps: 20, sec: 2.1, lay: [[3.4, -0.6, { boss: true, r: 0.9 }]], pre: `B.place(LAY); const a = B.summon(K, { hold: true }); B.step(0.6); B.BH.cast(a, 'star');` },
     pack: { fps: 20, sec: 2.1, lay: [[4.0, -0.6], [4.8, 0.1], [4.3, 0.7], [5.2, -0.4], [3.6, 0.2]], pre: `B.place(LAY); const a = B.summon(K, { hold: true }); B.step(0.6); B.BH.cast(a, 'star');` },
     ult: { fps: 15, sec: 8.4, lay: PACK.slice(0, 6), pre: `B.place(LAY); const a = B.summon(K, { hold: true }); B.step(0.5); a.life = 0.02;` },
-    boss: { fps: 15, sec: 8.4, lay: [[4.4, -1.4, { boss: true, r: 1.1 }], [2.4, 2.0], [5.6, 1.6]], pre: `B.place(LAY); const a = B.summon(K, { hold: true }); B.step(0.5); a.life = 0.02;` },
+    boss: { fps: 15, sec: 8.4, lay: [[3.4, -1.4, { boss: true, r: 1.1 }], [2.4, 2.0], [5.0, 1.6]], pre: `B.place(LAY); const a = B.summon(K, { hold: true }); B.step(0.5); a.life = 0.02;` },
   };
   for (const name of want) { const Sq = SEQ[name]; if (!Sq) { console.log('unknown', name); continue; } const dir = path.join(OUTD, name); fs.mkdirSync(dir, { recursive: true }); for (const f of fs.readdirSync(dir)) if (/^f\d+\.png$/.test(f)) fs.unlinkSync(path.join(dir, f));
     const t0 = Date.now(), pre = await page.evaluate(({ src, lay, K }) => { const B = window.__BH, LAY = lay; try { new Function('B', 'LAY', 'K', src)(B, LAY, K); } catch (e) { return String(e && e.message); } return 'ok'; }, { src: Sq.pre, lay: Sq.lay, K: +(process.env.K || 3) });
