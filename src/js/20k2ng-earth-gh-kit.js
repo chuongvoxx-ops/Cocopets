@@ -67,6 +67,8 @@ const GH_KIT = (() => {
   const LK = nrm([-0.55, 0.42, 0.75]), SBW = nrm([-0.5, -0.72, 0.55]), LR = nrm([0.62, -0.62, 0.48]), PXW = [1, 0, 0], PYW = [0, SE, -CE], PDW = [0, CE, SE], UPW = [0, 0, 1];
   const OUTC = [0.045, 0.028, 0.02], RIM = [1.0, 0.72, 0.46], AMB = [1.04, 0.98, 0.9], GLCAP = 1600, STATS = { ms: 0, n: 0, W: 0, H: 0, items: 0, calls: 0 };
   let SCR = null;
+  const feOn = () => !(typeof window !== 'undefined' && window.__FE_OFF === 1), CLIP0 = [0, 0.00005];   /* (v628 FE) */
+  const SC0 = { px: PXW, py: PYW, pd: PDW, cl: [0, 0, 0, 0], v: PDW, lk: LK, ls: SBW, lr: LR, up: UPW, low: false, t: 0, outline: 1, outlineCol: OUTC, outlineBias: 0.004, clip: null, rim: RIM, amb: AMB, keep: 'r3' };
   /* item: { mesh, R (9: part -> world, scaled), T (world, x tiles; y tiles / 0.55; z height), alpha, glow, glow2, spill, kind, wear, first, cnt, outline }
      o: { X0, Y0 (the screen point of world 0, 0, 0), k (px a world unit), bb [x0, y0, x1, y1] (screen px: what to render), alpha, pet [x, y, r] (a soft hole) }.
      Returns false when it cannot draw (the caller then draws its 2D picture). */
@@ -87,14 +89,22 @@ const GH_KIT = (() => {
       const soft = GLM.soft && !flag('__GH_GLHQ'), dev = Math.min(1.5, Math.max(0.25, Math.hypot(m.a, m.b))) * (soft ? 0.5 : 1) * gk();   /* (v510 EP: the fist at most 1.5 device px a point and at the visual quality's model scale: it was drawn at the full 2, a big model filling much of the screen at the blow) */
       let W = Math.ceil((bx1 - bx0) * dev), H = Math.ceil((by1 - by0) * dev); const sc = Math.min(1, GLCAP / Math.max(W, H)); W = Math.max(2, Math.ceil(W * sc)); H = Math.max(2, Math.ceil(H * sc));
       const bw = bx1 - bx0, bh = by1 - by0, k = o.k, X0 = o.X0, Y0 = o.Y0;
-      const S = { px: PXW, py: PYW, pd: PDW, cl: [2 * k / bw, 2 * (X0 - bx0) / bw - 1, -2 * k / bh, 1 - 2 * (Y0 - by0) / bh], v: PDW, lk: LK, ls: SBW, lr: LR, up: UPW, low: lowFx(), t: nowMs() / 1000 % 1000,
-        outline: Math.max(0.7, 0.62 * (W / bw)), outlineCol: OUTC, outlineBias: 0.004, clip: o.clip === false ? null : [0, 0.00005], rim: RIM, amb: AMB };
+      /* (v628 FE) one scene object filled in place (the same numbers); keep 'r3': the model canvas is kept while it holds W x H (it was resized
+         to the fist's box, which moves every frame, so its drawing and depth buffers were made again each frame) and the picture is drawn in its
+         top-left W x H, the rectangle copied out below. window.__FE_OFF = 1: as v627 */
+      const FE = feOn(), S = FE ? SC0 : { px: PXW, py: PYW, pd: PDW, cl: [0, 0, 0, 0], v: PDW, lk: LK, ls: SBW, lr: LR, up: UPW, outlineCol: OUTC, outlineBias: 0.004, rim: RIM, amb: AMB };
+      S.cl[0] = 2 * k / bw; S.cl[1] = 2 * (X0 - bx0) / bw - 1; S.cl[2] = -2 * k / bh; S.cl[3] = 1 - 2 * (Y0 - by0) / bh; S.low = lowFx(); S.t = nowMs() / 1000 % 1000; S.outline = Math.max(0.7, 0.62 * (W / bw)); S.clip = o.clip === false ? null : CLIP0; S.keep = FE ? 'r3' : 0;
       const t0 = nowMs(), cvs = GLM.render(W, H, S, ITEMS); if (!cvs) return false;
       const al = o.alpha == null ? 1 : o.alpha, pet = o.pet;
       if (al > 0.004) {
         if (pet && pet[2] > 0 && pet[0] > bx0 - pet[2] && pet[0] < bx1 + pet[2] && pet[1] > by0 - pet[2] && pet[1] < by1 + pet[2] && typeof document !== 'undefined') {
-          if (!SCR) SCR = document.createElement('canvas'); if (SCR.width !== W || SCR.height !== H) { SCR.width = W; SCR.height = H; } const g2 = SCR.getContext('2d');
-          g2.globalCompositeOperation = 'copy'; g2.globalAlpha = 1; g2.drawImage(cvs, 0, 0, W, H, 0, 0, W, H); g2.globalCompositeOperation = 'destination-out';
+          if (!SCR) SCR = document.createElement('canvas');
+          /* (v628 FE) the hole's canvas kept while it holds W x H and is not much larger (it was resized to the fist's box every frame: a new 2D
+             backing store each time); the picture is made in its top-left W x H, a 2-px band past it cleared, and that rectangle is laid */
+          if (!FE) { if (SCR.width !== W || SCR.height !== H) { SCR.width = W; SCR.height = H; } }
+          else if (SCR.width < W + 2 || SCR.height < H + 2 || SCR.width * SCR.height > Math.max((W + 2) * (H + 2) * 2.5, 6e5)) { SCR.width = Math.ceil((W + 2) / 32) * 32; SCR.height = Math.ceil((H + 2) / 32) * 32; }
+          const g2 = SCR.getContext('2d');
+          g2.globalCompositeOperation = 'copy'; g2.globalAlpha = 1; g2.drawImage(cvs, 0, 0, W, H, 0, 0, W, H); if (FE) { g2.clearRect(W, 0, 2, H + 2); g2.clearRect(0, H, W + 2, 2); } g2.globalCompositeOperation = 'destination-out';
           const px = (pet[0] - bx0) * W / bw, py = (pet[1] - by0) * H / bh, pr = pet[2] * W / bw, gr = g2.createRadialGradient(px, py, 0, px, py, pr); gr.addColorStop(0, 'rgba(0,0,0,0.6)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.42)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
           g2.fillStyle = gr; g2.fillRect(px - pr, py - pr, pr * 2, pr * 2); g2.globalCompositeOperation = 'source-over';
           c.save(); c.globalAlpha = Math.min(1, al); c.drawImage(SCR, 0, 0, W, H, bx0, by0, bw, bh); c.restore(); }
