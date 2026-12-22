@@ -3495,7 +3495,7 @@ void main() {
       if(rec>0.5){F0=vec3(0.035,0.035,0.04);rough=0.62;anis=0.0;}
       if(lac>0.5){F0=vec3(0.05,0.05,0.06);rough=0.1;anis=0.0;}
       if(id==2501){F0=vec3(1.0,0.76,0.34);rough=0.28+0.06*(g2*2.0-1.0);anis=0.75;if(v2>0.5)rough=0.26+0.05*(g2*2.0-1.0);if(pol>0.5){F0=vec3(1.0,0.82,0.46);rough=0.19+0.05*(g2*2.0-1.0);anis=0.3;}}
-      if(id==2502){F0=vec3(0.9,0.91,0.95);rough=0.22;anis=0.4;if(v2>0.5){F0=vec3(0.62,0.64,0.7);rough=0.25+0.05*(g2*2.0-1.0);anis=0.8;}if(pol>0.5){F0=vec3(0.95,0.95,0.97);rough=0.09;anis=0.15;}}
+      if(id==2502){F0=vec3(0.9,0.91,0.95);rough=0.22;anis=0.4;if(v2>0.5){F0=vec3(0.8,0.82,0.88);rough=0.22+0.05*(g2*2.0-1.0);anis=0.8;dfk=0.3;}if(pol>0.5){F0=vec3(0.95,0.95,0.97);rough=0.09;anis=0.15;}}
       if(id==2509){F0=bF>0.15?vec3(0.95,0.7,0.3):vec3(0.74,0.72,0.68);rough=bF>0.15?0.2:0.26;anis=0.3;}
       /* the bevel: black titanium's rims and cutting edges are silver, polished */
       float bev=id==2500?smoothstep(0.78,0.92,edge)*(1.0-rec):0.0;F0=mix(F0,vec3(0.86,0.87,0.92),bev);rough=mix(rough,0.2,bev);

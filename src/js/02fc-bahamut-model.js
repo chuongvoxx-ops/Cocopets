@@ -91,11 +91,11 @@ const BAHA_GL = (() => {
      forward at full spread: the fans cup toward the front), wb / sb the wrist and shoulder bearings' radii, fingers: [chord angle full, chord angle folded, length, root-to-tip bend (the chord's arc: + bows toward the leading side), kind] */
   const WING = [
     { par: 'CH', m: [-2.7, 1.9, 3.3], La: 5.6, Lf: 6.6, hu: [1.3, 0.75], fo: [1.75, 1.2], sw: [1.0, -0.1], wb: 1.55, sb: 1.0,
-      f: [[0.316, 1.62, 53.3, 0.32, 'crown'], [0.302, 1.7, 41.7, 0.28, 'crown2'], [0.28, 1.78, 17.2, 0.16, 'spur'], [0.1, 1.85, 10.4, 0.1, 'spur'], [-0.7, 1.93, 7.4, 0.0, 'spur']] },
+      f: [[0.27, 1.62, 53.3, 0.36, 'crown'], [0.25, 1.7, 41.7, 0.33, 'crown2'], [0.22, 1.78, 19.0, 0.2, 'spur'], [0.02, 1.85, 12.5, 0.14, 'spur'], [-0.62, 1.93, 9.0, 0.06, 'spur']] },
     { par: 'CH', m: [-1.9, 5.0, 0.4], La: 7.2, Lf: 7.8, hu: [1.05, 0.38], fo: [-0.1, 0.55], sw: [1.15, -0.07], wb: 2.0, sb: 1.45,
-      f: [[0.183, -0.3, 72.6, -0.045, 'lead'], [-0.105, -0.42, 51.0, 0.03, 'fork'], [-0.513, -0.54, 52.7, 0.1, 'sabre'], [-0.787, -0.66, 59.4, 0.12, 'sabre2']] },
+      f: [[0.183, -0.3, 72.6, -0.045, 'lead'], [-0.07, -0.42, 51.0, 0.1, 'fork'], [-0.45, -0.54, 52.7, 0.17, 'sabre'], [-0.71, -0.66, 59.4, 0.2, 'sabre2']] },
     { par: 'PV', m: [-1.5, 3.0, -2.2], La: 3.6, Lf: 3.9, hu: [0.5, 0.0], fo: [-0.7, 0.0], sw: [1.0, -0.09], wb: 1.5, sb: 0.95,
-      f: [[-0.698, -0.95, 68.8, 0.06, 'knife'], [-0.86, -1.03, 52.0, 0.05, 'rib'], [-1.02, -1.11, 33.0, 0.04, 'rib'], [-1.25, -1.19, 16.0, 0.0, 'rib']] }];
+      f: [[-0.698, -0.95, 68.8, 0.07, 'knife'], [-0.84, -1.03, 52.0, 0.1, 'rib'], [-0.99, -1.11, 33.0, 0.1, 'rib'], [-1.2, -1.19, 17.0, 0.06, 'rib']] }];
   const NFG = WING.map(w => w.f.length);
   /* a finger's centre line in its own frame (z along the chord, -y the leading side): the arc of bend b over its length L */
   const fingerY = (b, L, u) => -b * L * 0.5 * (4 * u * (1 - u)) * (0.75 + 0.5 * u);
@@ -246,15 +246,15 @@ const BAHA_GL = (() => {
       blade(Bd, L, b, { u0: 0.8, u1: 0.925, nu: Q(8), hw: u => 1.05 * pow(max(0, (0.925 - u) / 0.125), 0.7), th: u => 0.36 * pow(max(0, (0.925 - u) / 0.125), 0.5) + 0.02, bev: 0.5, mE: MT.goldEdge, mF: MT.GOLD, dy: u => 0.9 + (u - 0.8) * L * 0.36 + 80 * (u - 0.8) * (u - 0.8) * L * 0.02 });
       for (let i = 0; i < Q(9); i++) { const u = 0.03 + i * 0.045, Bs = GLM.builder(q); void Bs; Bd.push([1, 0, 0], [0, cos(0.5), sin(0.5)], [0, -sin(0.5), cos(0.5)], [0.2, fingerY(b, L, u) + 1.3, u * L]); scaleP(Bd, 5.2 - i * 0.28, 0.85, TI, { rim: i % 3 === 1 ? MT.GOLD : MT.SIL }); Bd.pop(); }
     } else if (kind === 'fork') {
-      blade(Bd, L, b, { u0: 0.02, u1: 0.78, nu: Q(18), hw: u => 1.8 * (0.75 + 0.25 * sin(PI * min(1, u * 1.6))) * (1 - 0.38 * sstep(0.4, 0.8, u)), th: u => 0.5 * (1 - 0.3 * u), bev: 0.36, mE: MT.SIL, mF: TI, mI: MT.GOLD, i0: -0.2, i1: 0.06, mS: MT.tiRecess, cap0: true });
+      blade(Bd, L, b, { u0: 0.02, u1: 0.78, nu: Q(18), hw: u => 1.3 * (0.75 + 0.25 * sin(PI * min(1, u * 1.6))) * (1 - 0.38 * sstep(0.4, 0.8, u)), th: u => 0.46 * (1 - 0.3 * u), bev: 0.4, mE: MT.SIL, mF: TI, mI: MT.GOLD, i0: -0.2, i1: 0.06, mS: MT.tiRecess, cap0: true });
       blade(Bd, L, b, { u0: 0.73, u1: 1.0, nu: Q(9), hw: u => 0.95 * pow(max(0, (1 - u) / 0.27), 0.6), th: u => 0.36 * pow(max(0, (1 - u) / 0.27), 0.5) + 0.02, bev: 0.5, mE: MT.goldEdge, mF: MT.GOLD, dy: u => 0.15 - (u - 0.73) * L * 0.12, skew: () => -0.4 });
       blade(Bd, L, b, { u0: 0.73, u1: 0.93, nu: Q(8), hw: u => 0.85 * pow(max(0, (0.93 - u) / 0.2), 0.7), th: u => 0.32 * pow(max(0, (0.93 - u) / 0.2), 0.5) + 0.02, bev: 0.5, mE: MT.goldEdge, mF: MT.GOLD, dy: u => 0.5 + (u - 0.73) * L * 0.42 });
     } else if (kind === 'sabre' || kind === 'sabre2') {
-      blade(Bd, L, b, { u0: 0.02, u1: 1, nu: Q(22), hw: u => 1.75 * (0.7 + 0.3 * sin(PI * min(1, u * 1.4))) * tp(u, 0.75, 2.4), th: u => 0.48 * tp(u, 0.5, 2), bev: 0.42, mE: MT.goldEdge, mF: TI, mI: MT.GOLD, i0: -0.38, i1: -0.2, mS: MT.tiRecess, cap0: true });
+      blade(Bd, L, b, { u0: 0.02, u1: 1, nu: Q(22), hw: u => 1.25 * (0.7 + 0.3 * sin(PI * min(1, u * 1.4))) * tp(u, 0.75, 2.4), th: u => 0.44 * tp(u, 0.5, 2), bev: 0.5, mE: MT.goldEdge, mF: TI, mI: MT.GOLD, i0: -0.38, i1: -0.2, mS: MT.tiRecess, cap0: true });
     } else if (kind === 'crown' || kind === 'crown2') {   // the upper crowns' crescents: obsidian, silver bevels, a thinner blade inset along the inside of the curve
       const k = kind === 'crown' ? 1 : 0.86;
-      blade(Bd, L, b, { u0: 0.02, u1: 1, nu: Q(26), hw: u => 2.5 * k * (0.5 + 0.5 * sin(PI * min(1, u * 1.25 + 0.08))) * tp(u, 0.8, 2.2), th: u => 0.56 * tp(u, 0.55, 2), bev: 0.32, mE: MT.SIL, mF: OBS, mS: MT.tiRecess, cap0: true });
-      blade(Bd, L, b, { u0: 0.1, u1: 0.8, nu: Q(18), hw: u => 0.8 * k * sin(PI * min(1, (u - 0.1) / 0.7 * 0.82 + 0.1)) * tp((u - 0.1) / 0.7, 0.7, 2.5), th: u => 0.26 * tp((u - 0.1) / 0.7, 0.5, 2), bev: 0.5, mE: MT.SIL, mF: MT.obsInset, dy: u => 2.1 * k + 1.8 * k * sin(PI * (u - 0.1) / 0.7), skew: () => 0.3 });
+      blade(Bd, L, b, { u0: 0.02, u1: 1, nu: Q(26), hw: u => 1.8 * k * (0.5 + 0.5 * sin(PI * min(1, u * 1.25 + 0.08))) * tp(u, 0.8, 2.2), th: u => 0.5 * tp(u, 0.55, 2), bev: 0.36, mE: MT.SIL, mF: OBS, mS: MT.tiRecess, cap0: true });
+      blade(Bd, L, b, { u0: 0.1, u1: 0.8, nu: Q(18), hw: u => 0.8 * k * sin(PI * min(1, (u - 0.1) / 0.7 * 0.82 + 0.1)) * tp((u - 0.1) / 0.7, 0.7, 2.5), th: u => 0.26 * tp((u - 0.1) / 0.7, 0.5, 2), bev: 0.5, mE: MT.SIL, mF: MT.obsInset, dy: u => 1.6 * k + 1.5 * k * sin(PI * (u - 0.1) / 0.7), skew: () => 0.3 });
     } else if (kind === 'knife') {   // the lower pair's leading blade: a large knife tip swept down and out
       blade(Bd, L, b, { u0: 0.015, u1: 1, nu: Q(26), hw: u => (1.6 + 1.4 * sstep(0.3, 0.74, u)) * tp(u, 0.82, 4.5), th: u => 0.6 * tp(u, 0.5, 2.5), bev: 0.34, mE: MT.SIL, mF: TI, mI: MT.GOLD, i0: -0.3, i1: -0.12, mS: MT.tiRecess, cap0: true, skew: u => 0.35 * sstep(0.3, 0.74, u) });
       for (let i = 0; i < Q(7); i++) { const u = 0.03 + i * 0.05; Bd.push([1, 0, 0], [0, cos(0.45), sin(0.45)], [0, -sin(0.45), cos(0.45)], [0.2, fingerY(b, L, u) + 1.0, u * L]); scaleP(Bd, 4.2 - i * 0.3, 0.75, TI, { rim: i % 2 ? MT.GOLD : MT.SIL }); Bd.pop(); }
@@ -271,7 +271,7 @@ const BAHA_GL = (() => {
     return Bd.done(); }
   /* a steel talon hanging from the main wing (its frame: z down the talon, -y its cutting side): the blade and its gold housing */
   function talonMesh(q, L) { const Bd = GLM.builder(q), Q = n => max(4, round(n * q));
-    blade(Bd, L, 0.13, { u0: 0.06, u1: 1, nu: Q(18), hw: u => 1.35 * (0.7 + 0.3 * sin(PI * min(1, u * 1.5))) * pow(max(0, 1 - pow(u, 2.2)), 0.7), th: u => 0.5 * pow(max(0, 1 - u * u), 0.5), bev: 0.45, mE: MT.chrome, mF: MT.steel, mS: MT.steel, cap0: true });
+    blade(Bd, L, 0.2, { u0: 0.06, u1: 1, nu: Q(18), hw: u => 1.1 * (0.7 + 0.3 * sin(PI * min(1, u * 1.5))) * pow(max(0, 1 - pow(u, 2.2)), 0.7), th: u => 0.46 * pow(max(0, 1 - u * u), 0.5), bev: 0.5, mE: MT.chrome, mF: MT.steel, mS: MT.steel, cap0: true });
     Bd.push([0.55, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]); latZ(Bd, [[-0.7, 0.35, MT.GOLD], [-0.35, 0.9, MT.GOLD], [0.5, 1.0, MT.GOLD], [0.5, 0.84, MT.SEAM], [0.72, 0.84, MT.SEAM], [0.72, 0.98, MT.GOLD], [1.5, 0.92, MT.GOLD], [2.6, 0.62, MT.GOLD], [3.6, 0.3, MT.GOLD]], GOLD, { seg: Q(10), edge: i => (i === 1 || i === 2 || i === 6 ? 0.8 : 0.1) }); Bd.pop();
     for (const sg of [1, -1]) { Bd.push([1, 0, 0], [0, cos(sg * 0.9), sin(sg * 0.9)], [0, -sin(sg * 0.9), cos(sg * 0.9)], [0, sg * 0.5, 0.3]); blade(Bd, 3.4, 0.1 * sg, { u0: 0, u1: 1, nu: Q(5), hw: u => 0.6 * pow(1 - u, 0.6) + 0.01, th: u => 0.3 * pow(1 - u, 0.5) + 0.01, bev: 0.5, mE: MT.goldEdge, mF: MT.GOLD }); Bd.pop(); }
     return Bd.done(); }
@@ -763,7 +763,7 @@ const BAHA_GL = (() => {
       fD(TENP[ti & 3], 0, sg, 0); let hx = SV[0], hy = SV[1], hz = SV[2];
       for (let q = 0; q < nk; q++) { const u = q / (nk - 1), a = max(0, q - 1) * 3, b = min(nk - 1, q + 1) * 3, f = b0 + q; fLook(f, TKP[q * 3], TKP[q * 3 + 1], TKP[q * 3 + 2], TKP[q * 3] + TKP[b] - TKP[a], TKP[q * 3 + 1] + TKP[b + 1] - TKP[a + 1], TKP[q * 3 + 2] + TKP[b + 2] - TKP[a + 2], hx, hy, hz);
         fD(f, 1, 0, 0); hx = SV[0]; hy = SV[1]; hz = SV[2]; fRz(f, u * 1.3 + 0.35 * sin(t * 0.5 + ti * 1.7 + u * 3));
-        let w = 1.9 * T.w * wK * (0.5 + 0.62 * sstep(0, 0.16, u)) * pow(max(0, 1 - u), 0.55) * (0.3 + 0.7 * ue) * (1 + 0.25 * ten) * (1 - 0.35 * conv * u); if (pul >= 0) { const d = (u - pul) / 0.075; w *= 1 + 0.7 * exp(-d * d); }
+        let w = 2.3 * T.w * wK * (0.5 + 0.62 * sstep(0, 0.16, u)) * pow(max(0, 1 - u), 0.55) * (0.3 + 0.7 * ue) * (1 + 0.25 * ten) * (1 - 0.35 * conv * u); if (pul >= 0) { const d = (u - pul) / 0.075; w *= 1 + 0.7 * exp(-d * d); }
         FSC[f] = max(0.0005, w); } }
     return solveD(st, K, k, t, el, lod, unf, dis, conv);
   }
