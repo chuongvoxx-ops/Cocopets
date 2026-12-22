@@ -5,6 +5,8 @@
 (() => {
   const S = ELEM_IMPL.wind.strong, TAU = Math.PI * 2, U = WDK.U, { cl, lerp, sm, eo, R1, tierOf, valid, aimPt } = U;
   const petOf = H => (H.X.pet ? H.X.pet() : H.X.ST()), alive = (H, P0) => !H.me.dead && petOf(H) === P0;
+  /* (v628 FW) H.living() into a kept array (the same monsters in the same order, no new array a frame) */
+  const livingInto = (H, L) => { L.length = 0; for (const m of H.mons) if (!m.dead && !m.under && !m.falling && !m.fobj) L.push(m); return L; };
 
   /* ================= W-S05 Blades of Wind =================
      A slightly tilted ring of pale silver (a dimensional band: lit top, shaded side, engraved notches, an emerald channel of
@@ -21,7 +23,7 @@
   S.windblades = (C, h) => { const H = h, me = H.me, g = H.g, tier = tierOf(C), ev = Math.max(1, Math.min(7, Math.round(C.evo || 1))), DUR = [20, 25, 30][tier], DMG = C.base * C.K * 0.35 * (1 + 0.08 * (ev - 1)), IV = 0.55, OM = 3.4, NS = 4, RR = 1.26 /* v478g: 20% bigger (the user; was 1.05): the swords cut where they are drawn */, LS = 1.5, FORM = 0.5, ENDT = 0.9;
     const old = H.fx.find(f => f.key === 'windblades' && f.st === 'on');
     if (old) { old.until = g.t + DUR; old.dur = DUR; old.flash = g.t; old.dmg = Math.max(old.dmg, DMG); H.X.sfx.hum && H.X.sfx.hum(); return old; }   /* (refreshed: never a second ring) */
-    const P0 = petOf(H), last = new Map(), imps = [], dbg = { hits: 0, refresh: 0 };
+    const P0 = petOf(H), last = new Map(), imps = [], dbg = { hits: 0, refresh: 0 }; const LV = [];
     H.X.sfx.hum && H.X.sfx.hum(); me.sq = 0.75;
     const F = H.add({ key: 'windblades', life: 1e6, st: 'on', t0: g.t, until: g.t + DUR, dur: DUR, dmg: DMG, rot: Math.random() * TAU, flash: -9, endT: 0, dbg, imps,
       update(dt, f) { const now = g.t;
@@ -29,7 +31,7 @@
         if (f.st === 'end') { f.rot += OM * dt * 0.6; if (now - f.endT > ENDT) f.life = 0; return; }
         const r0 = f.rot; f.rot += OM * dt; const form = cl((now - f.t0) / FORM); if (form < 0.6) return;
         // the cuts: each sword's floor angle swept since the last frame, against every monster in its reach
-        for (const m of H.living()) { if (!valid(m)) continue; const dx = m.x - me.x, dy = m.y - me.y, d = Math.hypot(dx, dy), mr = m.r || 0.4; if (d > RR + LS + mr || d < RR * 0.6 - mr) continue;
+        for (const m of livingInto(H, LV)) { if (!valid(m)) continue; const dx = m.x - me.x, dy = m.y - me.y, d = Math.hypot(dx, dy), mr = m.r || 0.4; if (d > RR + LS + mr || d < RR * 0.6 - mr) continue;
           const lt = last.get(m); if (lt != null && now - lt < IV) continue; const am = Math.atan2(dy, dx), tol = Math.asin(Math.min(1, mr / Math.max(d, mr))) + 0.05;
           for (let i = 0; i < NS; i++) { const a0 = r0 + i * TAU / NS; let da = ((am - a0) % TAU + TAU) % TAU; if (da > Math.PI) da -= TAU;
             if (da >= -tol && da <= OM * dt + tol) { last.set(m, now); dbg.hits++; H.X.hitMon(m, f.dmg, C.dmgO({ kb: 1.2 })); imps.push({ x: m.x, y: m.y, z: 0.35 + mr * 0.6, t: now, a: am, sd: Math.random() * 9 }); if (imps.length > 12) imps.shift();
@@ -38,33 +40,43 @@
       onEnd() { for (const k of kids) k.life = 0; } });
     // the far half (behind the pet) and the near half (in front of it), depth-sorted among the others
     const kids = [H.add({ key: 'windbladesB', life: 1e6, entY: me.y - 0.01, entOf: () => me.y - 0.01, drawEnt: c => paint(c, 0), update(dt, k) { k.entY = me.y - 0.01; } }), H.add({ key: 'windbladesF', life: 1e6, entY: me.y + 0.02, entOf: () => me.y + 0.02, drawEnt: c => paint(c, 1), update(dt, k) { k.entY = me.y + 0.02; } })];
+    /* (v628 FW) the same picture with less work a frame: the band's angles' cosines and sines from a table (the very values), each
+       point written into two numbers (no array a point), the swords of a half sorted in place, the band's gradient and the fixed
+       colours kept, no closures a frame, and the GPU's arcs laid only where they paint (tight, FGFX wOut) */
+    const BTB = [Math.PI, 0].map(a0 => { const a1 = a0 ? TAU : Math.PI, Cc = new Float64Array(25), Sn = new Float64Array(25); for (let j = 0; j <= 24; j++) { const th = a0 + (a1 - a0) * j / 24; Cc[j] = Math.cos(th); Sn[j] = Math.sin(th); } return { C: Cc, S: Sn }; });
+    const SW = [[0, 0], [0, 0], [0, 0], [0, 0]], TRO = { tight: 1, k: 0.42, beta: 0, dir: 1, mode: 0, span: 0, th: 0, seed: 0, dens: 0.55 }, SWO = { glow: 0, thick: 0 }, RGO = H.rgba('#24343A', 0.8), RGN = H.rgba('#4B5E62', 0.75);
+    let pX = 0, pY = 0, qX = 0, qT = 1, qK = 0.42, qCB = 1, qSB = 0, qYc = 0, GRK = null, GRV = null, EMK = -1, EMV = '';
+    const ptS = (th, r, dz) => { const ex = Math.cos(th) * r * qT, ey = Math.sin(th) * r * qT * qK; pX = qX + ex * qCB - ey * qSB; pY = qYc + ex * qSB + ey * qCB + (dz || 0) * qT; };
+    const ptJ = (B, j, r, dz) => { const ex = B.C[j] * r * qT, ey = B.S[j] * r * qT * qK; pX = qX + ex * qCB - ey * qSB; pY = qYc + ex * qSB + ey * qCB + (dz || 0) * qT; };
+    function band(c, B, n, r0, r1, dz0, dz1) { c.beginPath(); for (let j = 0; j <= n; j++) { ptJ(B, j, r0, dz0); j ? c.lineTo(pX, pY) : c.moveTo(pX, pY); } for (let j = n; j >= 0; j--) { ptJ(B, j, r1, dz1); c.lineTo(pX, pY); } c.closePath(); }
     function paint(c, near) { const G = WDK.bind(H), P = G.P, T = H.X.Tz(), now = g.t, f = F, X = H.sx(me.x), Yf = H.sy(me.y), zc = 0.42 + (me.r || 0.35) * 0.3, Yc = Yf - zc * T, k = 0.42, beta = 0.08 * Math.sin(now * 0.7), cb = Math.cos(beta), sb = Math.sin(beta);
       const form = eo((now - f.t0) / FORM), endU = f.st === 'end' ? cl((now - f.endT) / ENDT) : 0, rem = f.until - now, dim = f.st === 'on' ? 0.35 + 0.65 * cl(rem / 3) : 0.3, fl = Math.max(0, 1 - (now - f.flash) / 0.5), A = (1 - endU) * Math.min(1, form * 1.3);
-      const pt = (th, r, dz) => { const ex = Math.cos(th) * r * T, ey = Math.sin(th) * r * T * k; return [X + ex * cb - ey * sb, Yc + ex * sb + ey * cb + (dz || 0) * T]; };
-      const isNear = th => Math.sin(th) > 0;
-      // the swords' angles, this half's, back to front
-      const sw = []; for (let i = 0; i < NS; i++) { const th = f.rot + i * TAU / NS; if (isNear(th) === !!near) sw.push([th, i]); } sw.sort((a, b) => Math.sin(a[0]) - Math.sin(b[0]));
-      G.layer(c, () => {
+      qX = X; qYc = Yc; qT = T; qK = k; qCB = cb; qSB = sb;
+      // the swords' angles, this half's, back to front (a stable insertion sort: the order Array.sort gave)
+      let nS = 0; for (let i = 0; i < NS; i++) { const th = f.rot + i * TAU / NS; if ((Math.sin(th) > 0) === !!near) { const e = SW[nS++]; e[0] = th; e[1] = i; } }
+      for (let a = 1; a < nS; a++) { const e = SW[a], th = e[0], i0 = e[1]; let b = a - 1; while (b >= 0 && Math.sin(SW[b][0]) - Math.sin(th) > 0) { SW[b + 1][0] = SW[b][0]; SW[b + 1][1] = SW[b][1]; b--; } SW[b + 1][0] = th; SW[b + 1][1] = i0; }
+      const q = G.begin(c); try {
         // cutting trails behind each sword (thinner near the end), the energy channel in the ring
-        for (const [th, i] of sw) { const tr = 0.8 * dim * A, len = 1.2 * (0.5 + 0.5 * dim); G.arc(c, X, Yc, (RR + LS * 0.98) * T, th, tr, { k, beta, dir: 1, mode: 0, span: len, th: (LS * 0.82) / (RR + LS) * (0.55 + 0.45 * dim), seed: i * 2.3, dens: 0.55 }); }
+        for (let s = 0; s < nS; s++) { const th = SW[s][0], i = SW[s][1]; const tr = 0.8 * dim * A, len = 1.2 * (0.5 + 0.5 * dim); TRO.k = k; TRO.beta = beta; TRO.span = len; TRO.th = (LS * 0.82) / (RR + LS) * (0.55 + 0.45 * dim); TRO.seed = i * 2.3; G.arc(c, X, Yc, (RR + LS * 0.98) * T, th, tr, TRO); }
         G.wring(c, X, Yc, RR * T, RR * T * k, beta, (0.55 + 0.45 * fl) * dim * A, { side: near ? 1 : 0, th: 0.07, spin: 4, seed: 1.7, col: P.emer });
         if (near) G.glow(c, X, Yc, (RR + 0.3) * T, P.jade, 0.16 * dim * A, k);
         // the impact bursts (a small wind burst where a sword struck)
-        for (const q of f.imps) { const u = (now - q.t) / 0.35; if (u > 1 || (Math.sin(q.a) > 0) !== !!near) continue; const qx = H.sx(q.x), qy = H.sy(q.y) - q.z * T; G.arc(c, qx, qy, T * (0.35 + 0.5 * eo(u)), q.a + 1.6, 1 - u, { k: 0.7, beta: q.sd, mode: 0, span: 2.2, th: 0.18, seed: q.sd }); G.ring(c, qx, qy, T * 0.6 * eo(u), 0.8 * (1 - u), { k: 0.75, th: 0.15 }); }
+        for (const q of f.imps) { const u = (now - q.t) / 0.35; if (u > 1 || (Math.sin(q.a) > 0) !== !!near) continue; const qx = H.sx(q.x), qy = H.sy(q.y) - q.z * T; G.arc(c, qx, qy, T * (0.35 + 0.5 * eo(u)), q.a + 1.6, 1 - u, { tight: 1, k: 0.7, beta: q.sd, mode: 0, span: 2.2, th: 0.18, seed: q.sd }); G.ring(c, qx, qy, T * 0.6 * eo(u), 0.8 * (1 - u), { tight: 1, k: 0.75, th: 0.15 }); }
         // the dissolve: four streams of wind spiralling away from the swords
-        if (endU > 0) for (let i = 0; i < NS; i++) { const th0 = f.rot + i * TAU / NS; if (isNear(th0 + endU * 1.5) !== !!near) continue; const pts = []; for (let j = 0; j <= 12; j++) { const v = j / 12, th = th0 + endU * 2.2 - v * 1.4, r = RR + LS * (0.4 + 0.5 * v) + endU * 2.2 * (1 - v); const p = pt(th, r, -endU * 1.4 * (1 - v)); pts.push([p[0], p[1], T * 0.18 * (1 - v * 0.6)]); } G.rib(c, pts, T * 0.18, (1 - endU) * 0.95, { edge: 0, taper: 0.7, seed: i, flow: 7 }); } });
+        if (endU > 0) for (let i = 0; i < NS; i++) { const th0 = f.rot + i * TAU / NS; if ((Math.sin(th0 + endU * 1.5) > 0) !== !!near) continue; const pts = []; for (let j = 0; j <= 12; j++) { const v = j / 12, th = th0 + endU * 2.2 - v * 1.4, r = RR + LS * (0.4 + 0.5 * v) + endU * 2.2 * (1 - v); ptS(th, r, -endU * 1.4 * (1 - v)); pts.push([pX, pY, T * 0.18 * (1 - v * 0.6)]); } G.rib(c, pts, T * 0.18, (1 - endU) * 0.95, { edge: 0, taper: 0.7, seed: i, flow: 7 }); }
+      } finally { if (q) G.end(c); }
       if (A < 0.02) return;
       // the ring: a band of pale silver, seen in this half (its side faces, its top, engraved notches)
-      c.save(); c.globalAlpha = A; c.lineJoin = 'round'; const a0 = near ? 0 : Math.PI, a1 = near ? Math.PI : TAU, n = 24, bw = 0.18, bh = 0.13;   /* v478g: the band 20% wider (was 0.15 / 0.11) */
-      const band = (r0, r1, dz0, dz1) => { c.beginPath(); for (let j = 0; j <= n; j++) { const p = pt(a0 + (a1 - a0) * j / n, r0, dz0); j ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); } for (let j = n; j >= 0; j--) { const p = pt(a0 + (a1 - a0) * j / n, r1, dz1); c.lineTo(p[0], p[1]); } c.closePath(); };
-      if (near) { band(RR + bw, RR + bw, 0, bh); c.fillStyle = P.steel; c.fill(); } else { band(RR - bw, RR - bw, 0, bh); c.fillStyle = '#7F9396'; c.fill(); }
-      band(RR - bw, RR + bw, 0, 0); const gr = c.createLinearGradient(X, Yc - RR * T * k, X, Yc + RR * T * k); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(0.5, P.silver); gr.addColorStop(1, '#C3D0D1'); c.fillStyle = gr; c.fill();
-      c.strokeStyle = H.rgba('#24343A', 0.8); c.lineWidth = Math.max(1, T * 0.025); c.stroke();
+      c.save(); c.globalAlpha = A; c.lineJoin = 'round'; const n = 24, bw = 0.18, bh = 0.13, B = BTB[near ? 1 : 0];   /* v478g: the band 20% wider (was 0.15 / 0.11) */
+      if (near) { band(c, B, n, RR + bw, RR + bw, 0, bh); c.fillStyle = P.steel; c.fill(); } else { band(c, B, n, RR - bw, RR - bw, 0, bh); c.fillStyle = '#7F9396'; c.fill(); }
+      band(c, B, n, RR - bw, RR + bw, 0, 0); if (GRK !== c || GRV[0] !== X || GRV[1] !== Yc || GRV[2] !== T) { const gr = c.createLinearGradient(X, Yc - RR * T * k, X, Yc + RR * T * k); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(0.5, P.silver); gr.addColorStop(1, '#C3D0D1'); GRK = c; GRV = [X, Yc, T, gr]; } c.fillStyle = GRV[3]; c.fill();
+      c.strokeStyle = RGO; c.lineWidth = Math.max(1, T * 0.025); c.stroke();
       // the emerald channel (its glow is the GPU ring), engraved notches turning with it
-      c.strokeStyle = H.rgba(P.emer, 0.9 * (0.5 + 0.5 * dim)); c.lineWidth = Math.max(1, T * 0.03); c.beginPath(); for (let j = 0; j <= n; j++) { const p = pt(a0 + (a1 - a0) * j / n, RR, 0); j ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); } c.stroke();
-      c.strokeStyle = H.rgba('#4B5E62', 0.75); c.lineWidth = Math.max(0.7, T * 0.015); c.beginPath(); for (let j = 0; j < 24; j++) { const th = f.rot + j * TAU / 24; if (isNear(th) !== !!near) continue; const p = pt(th, RR - bw * 0.9), q = pt(th, RR - bw * 0.35); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); const p2 = pt(th, RR + bw * 0.35), q2 = pt(th, RR + bw * 0.9); c.moveTo(p2[0], p2[1]); c.lineTo(q2[0], q2[1]); } c.stroke(); c.restore();
+      if (EMK !== dim) { EMK = dim; EMV = H.rgba(P.emer, 0.9 * (0.5 + 0.5 * dim)); } c.strokeStyle = EMV; c.lineWidth = Math.max(1, T * 0.03); c.beginPath(); for (let j = 0; j <= n; j++) { ptJ(B, j, RR, 0); j ? c.lineTo(pX, pY) : c.moveTo(pX, pY); } c.stroke();
+      c.strokeStyle = RGN; c.lineWidth = Math.max(0.7, T * 0.015); c.beginPath(); for (let j = 0; j < 24; j++) { const th = f.rot + j * TAU / 24; if ((Math.sin(th) > 0) !== !!near) continue; ptS(th, RR - bw * 0.9); c.moveTo(pX, pY); ptS(th, RR - bw * 0.35); c.lineTo(pX, pY); ptS(th, RR + bw * 0.35); c.moveTo(pX, pY); ptS(th, RR + bw * 0.9); c.lineTo(pX, pY); } c.stroke(); c.restore();
       // the swords (back to front): hilt at the ring, point outward, in the ring's plane
-      for (const [th, i] of sw) { const b = pt(th, RR - 0.05), tp = pt(th, RR + LS); G.sword(c, b[0], b[1], tp[0], tp[1], T * 0.12 * (0.7 + 0.3 * Math.abs(Math.sin(th))), A, { glow: (0.45 + 0.55 * dim) * (1 + fl), thick: T * 0.07 }); } }
+      SWO.glow = (0.45 + 0.55 * dim) * (1 + fl); SWO.thick = T * 0.07;
+      for (let s = 0; s < nS; s++) { const th = SW[s][0]; ptS(th, RR - 0.05); const bx = pX, by = pY; ptS(th, RR + LS); G.sword(c, bx, by, pX, pY, T * 0.12 * (0.7 + 0.3 * Math.abs(Math.sin(th))), A, SWO); } }
     return F; };
 
   /* ================= W-S06 Coconut Cyclone =================
@@ -82,7 +94,7 @@
   S.cyclone = (C, h) => { const H = h, me = H.me, ev = Math.max(1, Math.min(7, Math.round(C.evo || 1))), EK = 1 + 0.08 * (ev - 1), RH = 2.0 * C.K, DT = C.base * C.K * 0.28 * EK, DF = C.base * C.K * 1.4 * EK, FORM = 0.6, DUR = 4.0, IVL = 0.4, COL = 0.6, FADE = 0.75, HH = 4.6, RW = 1.9 * C.K;
     const [x, y] = aimPt(H, C, 8), dbg = { ticks: 0, fin: 0, hits: 0 }; H.warn(x, y, RH, FORM, C.col); me.sq = 0.65; H.X.sfx.hum && H.X.sfx.hum();
     const deb = []; for (let i = 0; i < 14; i++) { const nut = i < 5; deb.push({ nut, th: R1(i * 3.7) * TAU, om: (nut ? 2.6 : 3.4) + R1(i * 5.1) * 1.4, hb: nut ? 0.18 + 0.4 * R1(i * 2.2) : 0.3 + 0.55 * R1(i * 7.9), hp: R1(i * 9.3) * TAU, s: nut ? 0.2 + 0.05 * R1(i) : 0.55 + 0.25 * R1(i + 3), rot: R1(i * 1.3) * TAU, vr: (R1(i * 4.4) - 0.5) * 9, sx: 0, sy: 0, vx: 0, vy: 0, vz: 0, z: 0, x: 0, y: 0 }); }
-    let next = FORM + IVL / 2, fin = false;
+    let next = FORM + IVL / 2, fin = false; const NR = [];
     const geo = t => { const cu = cl((t - (FORM + DUR - COL)) / COL), rise = eo(t / FORM); return { cu, rise, rw: RW * (0.35 + 0.65 * rise) * (1 - 0.55 * sm(cu)), hh: HH * rise * (1 - 0.18 * cu), spin: 1.2 + 2.2 * cu }; };
     const F = H.add({ key: 'cyclone', life: FORM + DUR + FADE + 0.1, x, y, dbg, deb,
       update(dt, f) { const t = f.t;
@@ -91,26 +103,26 @@
           for (const d of deb) { const G0 = geo(t), hgt = d.hb + 0.12 * Math.sin(t * 1.3 + d.hp), rr = (G0.rw / C.K) * (0.25 + 0.7 * hgt) * 0.8; d.x = x + Math.cos(d.th) * rr; d.y = y + Math.sin(d.th) * rr * 0.6; d.z = hgt * G0.hh; const v = 4 + Math.random() * 4; d.vx = Math.cos(d.th) * v; d.vy = Math.sin(d.th) * v * 0.6; d.vz = 2 + Math.random() * 3; }
           for (let k = 0; k < H.n(24); k++) { const b = k / 24 * TAU; U.wisp(H, x + Math.cos(b) * 0.6, y + Math.sin(b) * 0.4 - 0.5, Math.cos(b) * 9, Math.sin(b) * 6, 0.55); } }
         if (fin) { for (const d of deb) { d.x += d.vx * dt; d.y += d.vy * dt; d.z = Math.max(0, d.z + d.vz * dt); d.vz -= 9 * dt; d.rot += d.vr * dt * 2; } return; }
-        for (const d of deb) { d.th += d.om * dt * geo(t).spin * 0.8; d.rot += d.vr * dt; }
-        if (t > FORM * 0.4) for (const m of H.near(x, y, RH + 1)) H.pull(m, x, y, dt * 0.9);
+        { const spin = geo(t).spin; for (const d of deb) { d.th += d.om * dt * spin * 0.8; d.rot += d.vr * dt; } }   /* (v628 FW: its spin worked out once a frame, the same value) */
+        if (t > FORM * 0.4) { livingInto(H, NR); let n = 0; for (const m of NR) if (Math.hypot(m.x - x, m.y - y) < RH + 1 + m.r) NR[n++] = m; NR.length = n; for (const m of NR) H.pull(m, x, y, dt * 0.9); }   /* (v628 FW: H.near's monsters, in its order, in a kept array) */
         if (Math.random() < 3 * H.Q()) { const b = Math.random() * TAU, r = RH * (0.5 + 0.5 * Math.random()); H.P({ kind: 'spark', x: x + Math.cos(b) * r, y: y + Math.sin(b) * r * 0.6, vx: -Math.sin(b) * 5, vy: Math.cos(b) * 3 - 1.5, life: 0.5, max: 0.5, size: 1.6, color: Math.random() < 0.6 ? '#E6DAB4' : '#BFF5DA' }); }
         if (Math.random() < 0.7 * H.Q()) U.leafP(H, x + (Math.random() - 0.5) * 1.5, y - HH * 0.8, (Math.random() - 0.5) * 6, -1 - Math.random() * 2, 0.7); },   /* (debris peeling away near the top) */
       drawUnder(c, f, X, Y, T) { const G = WDK.bind(H), t = f.t, P = G.P, G0 = geo(t), fu = fin ? cl((t - FORM - DUR) / FADE) : 0, a = (1 - fu) * Math.min(1, t / 0.25);
-        G.layer(c, () => { G.swirl(c, X, Y, T * RH * (0.75 + 0.25 * G0.rise), 0.9 * a, { spin: 2.5 * G0.spin, seed: 3.1 });
-          G.ring(c, X, Y, T * RH, 0.7 * a * (1 - G0.cu * 0.5), { th: 0.08, seed: 2, col: P.deep, lite: P.mint });   /* (its reach, on the floor) */
-          for (let j = 0; j < 4; j++) G.arc(c, X, Y, T * RH * (0.45 + j * 0.14), t * (5 + j) * G0.spin + j * 1.6, 0.6 * a, { mode: 0, span: 2.2, th: 0.18, seed: j });
+        G.layer(c, () => { G.swirl(c, X, Y, T * RH * (0.75 + 0.25 * G0.rise), 0.9 * a, { tight: 1, spin: 2.5 * G0.spin, seed: 3.1 });
+          G.ring(c, X, Y, T * RH, 0.7 * a * (1 - G0.cu * 0.5), { tight: 1, th: 0.08, seed: 2, col: P.deep, lite: P.mint });   /* (its reach, on the floor) */
+          for (let j = 0; j < 4; j++) G.arc(c, X, Y, T * RH * (0.45 + j * 0.14), t * (5 + j) * G0.spin + j * 1.6, 0.6 * a, { tight: 1, mode: 0, span: 2.2, th: 0.18, seed: j });
           for (let j = 0; j < 5; j++) { const b = t * 3.5 * G0.spin + j * 1.25; G.puff(c, X + Math.cos(b) * T * RH * 0.45, Y + Math.sin(b) * T * RH * 0.25, T * 0.55, 0.45 * a, { col: '#E8DFC2', seed: j + Math.floor(t * 5) * 0.2, spread: 0.3, sy: 0.6 }); }
-          if (fin) { const e = eo(fu / 0.5); G.ring(c, X, Y, T * RH * 1.3 * (0.3 + 0.75 * e), 1 - fu, { th: 0.15, col: P.deep, lite: P.mintW, seed: 5 }); G.ripple(c, X, Y, T * RH * 1.3 * (0.5 + 0.8 * e), 0.6 * (1 - fu), { th: 0.06 }); } }); },
+          if (fin) { const e = eo(fu / 0.5); G.ring(c, X, Y, T * RH * 1.3 * (0.3 + 0.75 * e), 1 - fu, { tight: 1, th: 0.15, col: P.deep, lite: P.mintW, seed: 5 }); G.ripple(c, X, Y, T * RH * 1.3 * (0.5 + 0.8 * e), 0.6 * (1 - fu), { th: 0.06 }); } }); },
       draw(c, f, X, Y, T) { const G = WDK.bind(H), t = f.t, P = G.P, G0 = geo(t), fu = fin ? cl((t - FORM - DUR) / FADE) : 0;
         const dpos = d => { const hgt = cl(d.hb + 0.12 * Math.sin(t * 1.3 + d.hp)), rr = G0.rw * T * (0.22 + 0.72 * Math.pow(hgt, 1.1)) * 0.85; return [X + Math.cos(d.th) * rr + Math.sin(hgt * 4 - t * 1.7) * 0.05 * T, Y - hgt * G0.hh * T + Math.sin(d.th) * rr * 0.3, Math.sin(d.th)]; };
         const drawDeb = (front) => { for (const d of deb) { if (fin) { if (!front) continue; const a = 1 - fu; const sx = H.sx(d.x), sy = H.sy(d.y) - d.z * T; if (d.nut) G.coconut(c, sx, sy, T * d.s, d.rot, a); else G.palm(c, sx, sy, d.rot, T * d.s, a, Math.cos(d.rot * 2)); continue; }
             const p = dpos(d); if ((p[2] > 0) !== front) continue; const a = Math.min(1, t / FORM) * (front ? 1 : 0.7); if (d.nut) G.coconut(c, p[0], p[1], T * d.s, d.rot, a); else G.palm(c, p[0], p[1], d.th + Math.PI / 2 + Math.sin(t * 3 + d.hp) * 0.6, T * d.s, a, Math.cos(d.th * 2 + t)); } };
         if (!fin) drawDeb(false);
-        G.layer(c, () => { if (!fin || fu < 0.35) { const a = fin ? 1 - fu / 0.35 : Math.min(1, t / (FORM * 0.6)); G.funnel(c, X, Y + T * 0.1, G0.rw * T * (fin ? 1 + fu : 1), G0.hh * T, a * 0.95, { base: 0.13, spin: G0.spin, seed: 4.2, dens: 0.38 });
+        G.layer(c, () => { if (!fin || fu < 0.35) { const a = fin ? 1 - fu / 0.35 : Math.min(1, t / (FORM * 0.6)); G.funnel(c, X, Y + T * 0.1, G0.rw * T * (fin ? 1 + fu : 1), G0.hh * T, a * 0.95, { tight: 1, base: 0.13, spin: G0.spin, seed: 4.2, dens: 0.38 });
             G.glow(c, X, Y - G0.hh * T * 0.3, G0.rw * T * 0.9, P.jade, 0.18 * a);
             for (let j = 0; j < 6; j++) { const v = 0.1 + j * 0.14, rr = G0.rw * T * (0.13 + 0.79 * Math.pow(v, 1.25)) * 1.02, cx = X + Math.sin(v * 4 - t * 1.7) * 0.05 * (0.3 + v) * G0.rw * T;   /* (sharp-edged ribbons wound round it at different speeds) */
-              G.arc(c, cx, Y - v * G0.hh * T, rr, t * G0.spin * (3.2 + j * 0.7) + j * 1.9, 0.75 * a, { k: 0.3, mode: 0, span: 2.2 + 0.3 * (j % 3), th: 0.16, seed: j * 1.3, dens: 0.45 }); } }
-          if (fin && fu < 0.5) { const e = eo(fu / 0.4); G.gust(c, X, Y - T * RH * 0.5, T * RH * 1.25 * e, 1 - fu / 0.5, { core: 0.4 * Math.max(0, 1 - fu / 0.15), spin: 3, seed: 7, shade: 0 }); } });
+              G.arc(c, cx, Y - v * G0.hh * T, rr, t * G0.spin * (3.2 + j * 0.7) + j * 1.9, 0.75 * a, { tight: 1, k: 0.3, mode: 0, span: 2.2 + 0.3 * (j % 3), th: 0.16, seed: j * 1.3, dens: 0.45 }); } }
+          if (fin && fu < 0.5) { const e = eo(fu / 0.4); G.gust(c, X, Y - T * RH * 0.5, T * RH * 1.25 * e, 1 - fu / 0.5, { tight: 1, core: 0.4 * Math.max(0, 1 - fu / 0.15), spin: 3, seed: 7, shade: 0 }); } });
         drawDeb(true); } });
     return F; };
 

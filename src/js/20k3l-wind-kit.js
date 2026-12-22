@@ -19,6 +19,46 @@ const WDK = (() => {
   const end = c => K.gpuEnd(c), gq = () => (K ? K.gq() : null), xy = (c, x, y) => K.gpuXY(c, x, y);
   /* (v375) Wind's own kinds draw only where their program built (FGFX windOK); else these primitives fall back to 2D */
   const wq = () => { const q = gq(); return q && q.windOK ? q : null; };
+  /* (v628 FW) o.tight on an arc / ring, a funnel, a gust or a swirl: the GPU lays it only over the region it paints, the same
+     picture with far fewer pixels shaded and laid; Blades of Wind and Coconut Cyclone ask for it. As the painter's quad() for
+     Wind's kinds (33..39, written into its own wind batches wsmk / wlit, in the same order), but the uv triangles WP[0..WN)
+     replace the quad's two: the same uv reaches every pixel shaded, while the pixels the kind never lights are neither shaded,
+     cleared nor laid. Shapes: an annular sector (a blade of wind: its arc and band, a ring), a disc (a sphere of air, a shade),
+     a funnel's widening body; each holds the whole region its kind lights (outer corners pushed out). A quad small on the
+     screen (under ~60 x 60 px) stays a quad; window.__PF_OFF = 1 or __FWT_OFF = 1: every quad whole, as before */
+  let WP = new Float32Array(2 * 3 * 96), WN = 0; const RGBW = new Map();
+  const wpush = (u, v) => { if (WN * 2 + 2 > WP.length) { const z = new Float32Array(WP.length * 2); z.set(WP); WP = z; } WP[WN * 2] = u; WP[WN * 2 + 1] = v; WN++; };
+  const rgbW = h => { let v = RGBW.get(h); if (!v) { const q = hexRGB(h || '#FF7A2E'); v = [q[0] / 255, q[1] / 255, q[2] / 255]; RGBW.set(h, v); } return v; };   /* (the painter's rgbOf) */
+  function wSector(a0, a1, r0, r1) { WN = 0; const full = a1 - a0 >= 6.2832, n = Math.max(2, Math.ceil((full ? 6.2832 : a1 - a0) / 0.3927)), da = (full ? 6.2831853 : a1 - a0) / n, ro = r1 / Math.cos(da / 2);
+    for (let i = 0; i < n; i++) { const b0 = a0 + i * da, b1 = b0 + da, c0 = Math.cos(b0), s0 = Math.sin(b0), c1 = Math.cos(b1), s1 = Math.sin(b1), cm = Math.cos(b0 + da / 2), sm = Math.sin(b0 + da / 2);
+      /* (the outer edge: two chords through a corner pushed out at the middle angle, so the arc lies inside; the inner edge a chord, inside the inner arc) */
+      if (r0 > 0.01) { wpush(c0 * r0, s0 * r0); wpush(c0 * r1, s0 * r1); wpush(cm * ro, sm * ro); wpush(c0 * r0, s0 * r0); wpush(cm * ro, sm * ro); wpush(c1 * r0, s1 * r0); wpush(c1 * r0, s1 * r0); wpush(cm * ro, sm * ro); wpush(c1 * r1, s1 * r1); }
+      else { wpush(0, 0); wpush(c0 * r1, s0 * r1); wpush(cm * ro, sm * ro); wpush(0, 0); wpush(cm * ro, sm * ro); wpush(c1 * r1, s1 * r1); } } }
+  function wFunnel(b) { WN = 0; const f0 = Math.min(1, 1.04 * b + 0.035), f1 = 1.04 * 0.92 + 0.08 + 0.035;   /* (half-width at the foot, uv.y 1, and at the top, uv.y -1: wfun's bound, |x| 1.04) */
+    if (f1 <= 1) { wpush(-f0, 1); wpush(f0, 1); wpush(-f1, -1); wpush(-f1, -1); wpush(f0, 1); wpush(f1, -1); return; }
+    const yc = 1 - 2 * (1 - f0) / (f1 - f0);   /* (where it reaches the quad's sides) */
+    wpush(-f0, 1); wpush(f0, 1); wpush(-1, yc); wpush(-1, yc); wpush(f0, 1); wpush(1, yc); wpush(-1, yc); wpush(1, yc); wpush(-1, -1); wpush(-1, -1); wpush(1, yc); wpush(1, -1); }
+  const fwtOff = () => { try { return window.__PF_OFF === 1 || window.__FWT_OFF === 1; } catch (e) { return false; } };
+  /* WP's triangles for one wind kind into Q's wind batches (the vertex layout of Q.quad); false: lay the whole quad instead */
+  function wOut(Q, kind, x, y, ux, uy, vx, vy, col, al, q0, q1, q2) {
+    if (!(al > 0.004)) return true; const a = Q.a, b = Q.b, c = Q.c0, d = Q.d, Ux = a * ux + c * uy, Uy = b * ux + d * uy, Vx = a * vx + c * vy, Vy = b * vx + d * vy;
+    if (fwtOff() || Math.abs(Ux * Vy - Uy * Vx) < 900 || !WN || !Q.wsmk || !Q.wlit) return false;
+    const solid = kind === 33 || kind === 36 || kind === 39, ka = solid ? 'wsmk' : 'wlit', kn = solid ? 'nws' : 'nwl'; let A = Q[ka]; const n = Q[kn];
+    if ((n + WN) * 12 > A.length) { let L = A.length; while (L < (n + WN) * 12) L *= 2; const z = new Float32Array(L); z.set(A); A = z; Q[ka] = z; }
+    const cx = Q.X(x, y), cy = Q.Y(x, y), C = rgbW(col), al1 = al > 1 ? 1 : al, Q0 = q0 || 0, Q1 = q1 || 0, Q2 = q2 || 0; let o = n * 12;
+    for (let j = 0; j < WN; j++) { const su = WP[j * 2], sv = WP[j * 2 + 1]; A[o++] = cx + Ux * su + Vx * sv; A[o++] = cy + Uy * su + Vy * sv; A[o++] = su; A[o++] = sv; A[o++] = kind; A[o++] = C[0]; A[o++] = C[1]; A[o++] = C[2]; A[o++] = al1; A[o++] = Q0; A[o++] = Q1; A[o++] = Q2; }
+    Q[kn] += WN; return true; }
+  /* the painter's wblade / gust / wshade / funnel (20k6h), each part laid tight where it can, else its quad as there */
+  function tBlade(Q, x, y, ux, uy, vx, vy, col, lite, a, span, mode, th, seed, dens) { const k = 1.25, q = Math.min(6.28, Math.max(0.05, span)) + 10 * (mode || 0);
+    /* (the arc's own sector: radius 0.8 its edge, the body to 0.806, the light's halo (never quite nothing) under a fiftieth of a level past 1.04; inward 1.2 thicknesses, nothing past; along, its span (mode 0 from -span to 0.03, 1 +-span/2, 2 all) and 0.02 rad) */
+    const sp = Math.min(6.28, Math.max(0.05, span)), md = mode || 0, t0 = Math.max(0.004, th || 0.3), r0 = Math.max(0, 0.8 - 1.2 * t0 - 0.012), A0 = md === 0 ? -sp - 0.02 : md === 1 ? -sp / 2 - 0.02 : 0, A1 = md === 0 ? 0.05 : md === 1 ? sp / 2 + 0.02 : 6.3;
+    if (dens !== 0) { const ab = a * (dens == null ? 1 : dens); wSector(A0, A1, r0, 0.815); if (!wOut(Q, 33, x, y, ux * k, uy * k, vx * k, vy * k, col, ab, q, seed || 0, th || 0.3)) Q.quad(33, x, y, ux * k, uy * k, vx * k, vy * k, col, ab, q, seed || 0, th || 0.3); }
+    wSector(A0, A1, r0, 1.04); if (!wOut(Q, 34, x, y, ux * k, uy * k, vx * k, vy * k, lite || col, a, q, seed || 0, th || 0.3)) Q.quad(34, x, y, ux * k, uy * k, vx * k, vy * k, lite || col, a, q, seed || 0, th || 0.3); }
+  function tGust(Q, x, y, r, col, a, core, seed, spin) { if (!(r > 0.5)) return; wSector(0, 7, 0, 1); if (!wOut(Q, 35, x, y, r * 1.15, 0, 0, r * 1.15, col, a, core || 0, seed || 0, spin == null ? 1 : spin)) Q.quad(35, x, y, r * 1.15, 0, 0, r * 1.15, col, a, core || 0, seed || 0, spin == null ? 1 : spin); }
+  function tShade(Q, x, y, rx, ry, col, a, seed, dens) { if (!(rx > 0.5)) return; wSector(0, 7, 0, 1); if (!wOut(Q, 36, x, y, rx, 0, 0, ry || rx, col, a, 0, seed || 0, dens == null ? 0.5 : dens)) Q.quad(36, x, y, rx, 0, 0, ry || rx, col, a, 0, seed || 0, dens == null ? 0.5 : dens); }
+  function tFunnel(Q, x, y, rw, h, col, a, base, seed, spin, dens) { if (!(rw > 0.5 && h > 0.5)) return; const b = base == null ? 0.2 : base;
+    if (dens !== 0) { wFunnel(b); if (!wOut(Q, 36, x, y - h / 2, rw * 1.08, 0, 0, h / 2, col, a, 1 + b, seed || 0, dens == null ? 0.45 : dens)) Q.quad(36, x, y - h / 2, rw * 1.08, 0, 0, h / 2, col, a, 1 + b, seed || 0, dens == null ? 0.45 : dens); }
+    wFunnel(b); if (!wOut(Q, 37, x, y - h / 2, rw * 1.08, 0, 0, h / 2, col, a, b, seed || 0, spin == null ? 1 : spin)) Q.quad(37, x, y - h / 2, rw * 1.08, 0, 0, h / 2, col, a, b, seed || 0, spin == null ? 1 : spin); }
   /* paint: fn() queues GPU work and returns; the queue is flushed here so whatever the caller draws next in 2D lies over it */
   function layer(c, fn) { const q = begin(c); try { fn(!!q); } finally { if (q) end(c); } }
   /* ---- blades of wind ----
@@ -29,7 +69,7 @@ const WDK = (() => {
   function arc(c, x, y, R, phi, a, o) { if (!(R > 1) || !(a > 0.01)) return; o = o || {}; const k = o.k == null ? H.GY : o.k, b = o.beta || 0, dir = o.dir || 1, cb = Math.cos(b), sb = Math.sin(b), cp = Math.cos(phi), sp = Math.sin(phi);
     const e1 = [cb, sb], e2 = [-sb * k, cb * k], ux = R * (cp * e1[0] + sp * e2[0]), uy = R * (cp * e1[1] + sp * e2[1]), vx = dir * R * (-sp * e1[0] + cp * e2[0]), vy = dir * R * (-sp * e1[1] + cp * e2[1]);
     const Q = wq(), span = o.span == null ? 2.2 : o.span, mode = o.mode || 0, th = o.th == null ? 0.25 : o.th;
-    if (Q) { const p = xy(c, x, y), s = p[3]; Q.wblade(p[0], p[1], ux * s, uy * s, vx * s, vy * s, hx(o.col, P.deep), hx(o.lite, P.mint), Math.min(1, a), span, mode, th, o.seed || 0, o.dens); return; }
+    if (Q) { const p = xy(c, x, y), s = p[3]; if (o.tight) tBlade(Q, p[0], p[1], ux * s, uy * s, vx * s, vy * s, hx(o.col, P.deep), hx(o.lite, P.mint), Math.min(1, a), span, mode, th, o.seed || 0, o.dens); else Q.wblade(p[0], p[1], ux * s, uy * s, vx * s, vy * s, hx(o.col, P.deep), hx(o.lite, P.mint), Math.min(1, a), span, mode, th, o.seed || 0, o.dens); return; }
     // (2D) the same arc as a stroke: a faint body and a bright outer line
     c.save(); c.translate(x, y); c.rotate(b); c.scale(1, k); c.lineCap = 'round'; c.globalCompositeOperation = 'lighter';
     const a0 = mode === 1 ? phi - span / 2 : mode === 2 ? 0 : phi - span * dir, a1 = mode === 1 ? phi + span / 2 : mode === 2 ? TAU : phi, lo = Math.min(a0, a1), hi = Math.max(a0, a1);
@@ -39,12 +79,12 @@ const WDK = (() => {
   const ring = (c, x, y, R, a, o) => arc(c, x, y, R, 0, a, Object.assign({ mode: 2, span: TAU, th: 0.16 }, o));
   /* ---- a sphere of turbulent air (radius r, px): o.core the light at its heart, o.spin, o.seed, o.shade (the deep tint under it) */
   function gust(c, x, y, r, a, o) { if (!(r > 1) || !(a > 0.01)) return; o = o || {}; const Q = wq();
-    if (Q) { const p = xy(c, x, y), R = r * p[3]; if (o.shade) Q.wshade(p[0], p[1], R * 0.75, R * 0.75, P.deep, a * Math.min(0.3, o.shade), o.seed || 0, 0.35);   /* (v372: only a faint tint, never a dark blot over the fight) */ Q.gust(p[0], p[1], R, hx(o.col, P.jade), a, Math.min(0.5, o.core || 0), o.seed || 0, o.spin == null ? 1 : o.spin); Q.glow(p[0], p[1], R * 1.3, hx(o.col, P.jade), 0.14 * a); return; }
+    if (Q) { const p = xy(c, x, y), R = r * p[3]; if (o.shade) Q.wshade(p[0], p[1], R * 0.75, R * 0.75, P.deep, a * Math.min(0.3, o.shade), o.seed || 0, 0.35);   /* (v372: only a faint tint, never a dark blot over the fight) */ if (o.tight) tGust(Q, p[0], p[1], R, hx(o.col, P.jade), a, Math.min(0.5, o.core || 0), o.seed || 0, o.spin == null ? 1 : o.spin); else Q.gust(p[0], p[1], R, hx(o.col, P.jade), a, Math.min(0.5, o.core || 0), o.seed || 0, o.spin == null ? 1 : o.spin); Q.glow(p[0], p[1], R * 1.3, hx(o.col, P.jade), 0.14 * a); return; }
     c.save(); c.globalCompositeOperation = 'lighter'; const g2 = c.createRadialGradient(x, y, r * 0.2, x, y, r); g2.addColorStop(0, rgba(P.mintW, 0.25 * a + 0.5 * (o.core || 0) * a)); g2.addColorStop(0.75, rgba(P.jade, 0.15 * a)); g2.addColorStop(0.95, rgba(P.mintW, 0.7 * a)); g2.addColorStop(1, rgba(P.mint, 0));
     c.fillStyle = g2; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.restore(); }
   /* ---- a funnel of wind: foot at (x, y), top half-width rw, height h (px); o.base its foot's width (a fraction), o.spin, o.seed */
   function funnel(c, x, y, rw, h, a, o) { if (!(rw > 1) || !(a > 0.01)) return; o = o || {}; const Q = wq(), base = o.base == null ? 0.2 : o.base;
-    if (Q) { const p = xy(c, x, y), s = p[3]; Q.funnel(p[0], p[1], rw * s, h * s, hx(o.col, P.jade), a, base, o.seed || 0, o.spin == null ? 1 : o.spin, o.dens); return; }
+    if (Q) { const p = xy(c, x, y), s = p[3]; if (o.tight) tFunnel(Q, p[0], p[1], rw * s, h * s, hx(o.col, P.jade), a, base, o.seed || 0, o.spin == null ? 1 : o.spin, o.dens); else Q.funnel(p[0], p[1], rw * s, h * s, hx(o.col, P.jade), a, base, o.seed || 0, o.spin == null ? 1 : o.spin, o.dens); return; }
     c.save(); c.globalCompositeOperation = 'lighter'; c.lineWidth = Math.max(1, rw * 0.05); for (let j = 0; j < 7; j++) { const v = j / 6, w = rw * (base + (0.92 - base) * Math.pow(v, 1.25)); c.strokeStyle = rgba(j % 2 ? P.mint : P.jade, 0.5 * a); c.beginPath(); c.ellipse(x, y - h * v, w, w * 0.3, 0, 0, TAU); c.stroke(); } c.restore(); }
   /* ---- a ribbon of wind through screen points pts ([x, y] or [x, y, w]), half-width w, from its head pts[0]; o: edge (0 both
      edges bright, 1 the left of travel), taper (0..1: how far it thins toward its tail), fade (its light dims toward the tail),
@@ -60,7 +100,7 @@ const WDK = (() => {
   function star(c, x, y, s, a, col) { if (!(a > 0.01)) return; const Q = gq(); if (Q) { const p = xy(c, x, y); Q.glow(p[0], p[1], s * 0.5 * p[3], col || P.mintW, 0.6 * a); Q.star(p[0], p[1], s * 0.7 * p[3], 0.6 * a, col || '#FFFFFF'); return; } H.glow(c, x, y, s * 0.6, col || P.mintW, 0.6 * a); }
   function shade(c, x, y, rx, ry, a, seed) { const Q = wq(); if (!Q || !(rx > 1) || !(a > 0.01)) return; const p = xy(c, x, y); Q.wshade(p[0], p[1], rx * p[3], (ry || rx) * p[3], P.deep, a, seed || 0, 0.5); }
   function swirl(c, x, y, r, a, o) { if (!(r > 1) || !(a > 0.01)) return; o = o || {}; const Q = gq(), sy = o.sy == null ? H.GY : o.sy;
-    if (Q) { const p = xy(c, x, y); Q.wshade(p[0], p[1], r * p[3], r * sy * p[3], P.deep, a * 0.45, o.seed || 0, 0.5); Q.evortex(p[0], p[1], r * p[3], hx(o.col, P.jade), o.heat == null ? 0.62 : o.heat, a, o.seed || 0, o.spin || 1.5, sy); return; }
+    if (Q) { const p = xy(c, x, y); if (o.tight && Q.windOK) tShade(Q, p[0], p[1], r * p[3], r * sy * p[3], P.deep, a * 0.45, o.seed || 0, 0.5); else Q.wshade(p[0], p[1], r * p[3], r * sy * p[3], P.deep, a * 0.45, o.seed || 0, 0.5); Q.evortex(p[0], p[1], r * p[3], hx(o.col, P.jade), o.heat == null ? 0.62 : o.heat, a, o.seed || 0, o.spin || 1.5, sy); return; }
     c.save(); c.translate(x, y); c.scale(1, sy); c.globalCompositeOperation = 'lighter'; c.strokeStyle = rgba(P.mint, 0.4 * a); c.lineWidth = Math.max(1, r * 0.05); for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, 0, r * (0.4 + i * 0.25), i * 2, i * 2 + 2.6); c.stroke(); } c.restore(); }
   function puff(c, x, y, r, a, o) { const Q = gq(); if (!Q || !(r > 1) || !(a > 0.01)) return; o = o || {}; const p = xy(c, x, y); Q.spray(p[0], p[1], r * p[3], hx(o.col, '#DDF8EC'), a, o.seed || 0, o.spread || 0, o.sy || 1); }
   function ripple(c, x, y, r, a, o) { if (!(r > 1) || !(a > 0.01)) return; o = o || {}; const Q = gq(); if (Q) { const p = xy(c, x, y); Q.ripple(p[0], p[1], r * p[3], hx(o.col, P.mint), a, o.seed || 0, o.sy == null ? H.GY : o.sy, o.th == null ? 0.08 : o.th); return; } c.save(); c.translate(x, y); c.scale(1, o.sy == null ? H.GY : o.sy); c.globalCompositeOperation = 'lighter'; c.strokeStyle = rgba(P.mint, 0.6 * a); c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); c.restore(); }
@@ -90,6 +130,7 @@ const WDK = (() => {
   /* a sword lying from (x0, y0) (its hilt) to (x1, y1) (its point), w its blade's half-width (px): pale silver, the blade split
      along its ridge into a lit and a shaded bevel, a thin edge of solid thickness under it, luminous green cutting edges, an
      emerald-set guard, a dark wrapped grip; o.a alpha, o.glow its edges' light */
+  const SWE = [P.jade, P.mint, P.white, 0.55, 0.22, 0.08, 0.45, 0.9, 0.8];   /* (v628 FW: the cutting edges' three strokes, kept) */
   function sword(c, x0, y0, x1, y1, w, a, o) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (!(L > 4) || !(a > 0.01)) return; o = o || {}; const ang = Math.atan2(dy, dx), G = o.glow == null ? 1 : o.glow, th = o.thick == null ? w * 0.45 : o.thick;
     c.save(); c.translate(x0, y0); c.rotate(ang); c.globalAlpha = Math.min(1, a); c.lineJoin = 'round';
     const gx = L * 0.24, B0 = gx + w * 0.3;   // (the grip and guard take the first quarter)
@@ -110,18 +151,25 @@ const WDK = (() => {
     c.fillStyle = P.emer; c.beginPath(); c.arc(gx, 0, w * 0.42, 0, TAU); c.fill(); c.fillStyle = rgba(P.mintW, 0.9); c.beginPath(); c.arc(gx - w * 0.12, -w * 0.12, w * 0.15, 0, TAU); c.fill();
     c.fillStyle = P.silver; c.beginPath(); c.arc(L * 0.01, 0, w * 0.42, 0, TAU); c.fill(); c.strokeStyle = rgba(line(), 0.8); c.lineWidth = Math.max(0.8, w * 0.12); c.stroke();
     // the cutting edges, luminous green
-    if (G > 0.01) { c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; for (const [col, lw, al] of [[P.jade, w * 0.55, 0.45], [P.mint, w * 0.22, 0.9], [P.white, w * 0.08, 0.8]]) { c.strokeStyle = rgba(col, al * G); c.lineWidth = Math.max(0.6, lw); c.beginPath(); c.moveTo(B0 + w * 0.6, -w * 0.98); c.lineTo(L * 0.86, -w * 0.8); c.lineTo(L, 0); c.lineTo(L * 0.86, w * 0.8); c.lineTo(B0 + w * 0.6, w * 0.98); c.stroke(); } }
+    if (G > 0.01) { c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; for (let e = 0; e < 3; e++) { const col = SWE[e], lw = w * SWE[e + 3], al = SWE[e + 6]; c.strokeStyle = rgba(col, al * G); c.lineWidth = Math.max(0.6, lw); c.beginPath(); c.moveTo(B0 + w * 0.6, -w * 0.98); c.lineTo(L * 0.86, -w * 0.8); c.lineTo(L, 0); c.lineTo(L * 0.86, w * 0.8); c.lineTo(B0 + w * 0.6, w * 0.98); c.stroke(); } }
     c.restore(); }
   /* a coconut of radius r: a fibrous brown husk, lit and shaded in bands, three eyes when its face turns toward us (rot) */
+  /* (v628 FW) a coconut's husk gradient kept by its size and canvas (the same gradient: it lies in the coconut's own frame); its three
+     eyes, apart from one another, filled as one path */
+  const NUTG = new Map(); let NUTC = null;
   function coconut(c, x, y, r, rot, a) { if (!(r > 1) || !(a > 0.01)) return; c.save(); c.globalAlpha = Math.min(1, a); c.translate(x, y);
-    const g2 = c.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r); g2.addColorStop(0, '#B07A45'); g2.addColorStop(0.45, P.nut); g2.addColorStop(1, P.nutD); c.fillStyle = g2; c.beginPath(); c.ellipse(0, 0, r, r * 0.92, rot * 0.3, 0, TAU); c.fill();
+    if (NUTC !== c || NUTG.size > 48) { NUTG.clear(); NUTC = c; } let g2 = NUTG.get(r); if (!g2) { g2 = c.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r); g2.addColorStop(0, '#B07A45'); g2.addColorStop(0.45, P.nut); g2.addColorStop(1, P.nutD); NUTG.set(r, g2); } c.fillStyle = g2; c.beginPath(); c.ellipse(0, 0, r, r * 0.92, rot * 0.3, 0, TAU); c.fill();
     c.save(); c.clip(); c.strokeStyle = 'rgba(40,20,8,0.45)'; c.lineWidth = Math.max(0.6, r * 0.08); c.beginPath(); for (let i = 0; i < 6; i++) { const b = rot + i * 1.05; c.moveTo(Math.cos(b) * r * 1.2, Math.sin(b) * r * 1.2); c.quadraticCurveTo(Math.cos(b + 0.6) * r * 0.3, Math.sin(b + 0.6) * r * 0.3, Math.cos(b + Math.PI) * r * 1.2, Math.sin(b + Math.PI) * r * 1.2); } c.stroke();
     c.strokeStyle = 'rgba(255,220,170,0.35)'; c.lineWidth = Math.max(0.5, r * 0.05); c.beginPath(); c.arc(-r * 0.1, -r * 0.1, r * 0.75, Math.PI * 1.05, Math.PI * 1.55); c.stroke(); c.restore();
-    const fx = Math.cos(rot), fy = Math.sin(rot * 0.7); if (fx > 0) { c.fillStyle = 'rgba(30,14,4,' + (0.85 * fx) + ')'; for (let i = 0; i < 3; i++) { const b = i * 2.09 + 0.5; c.beginPath(); c.arc(fx * r * 0.35 + Math.cos(b) * r * 0.2, fy * r * 0.25 + Math.sin(b) * r * 0.2, r * 0.11, 0, TAU); c.fill(); } }
+    const fx = Math.cos(rot), fy = Math.sin(rot * 0.7); if (fx > 0) { c.fillStyle = 'rgba(30,14,4,' + (0.85 * fx) + ')'; c.beginPath(); for (let i = 0; i < 3; i++) { const b = i * 2.09 + 0.5, ex = fx * r * 0.35 + Math.cos(b) * r * 0.2, ey = fy * r * 0.25 + Math.sin(b) * r * 0.2; c.moveTo(ex + r * 0.11, ey); c.arc(ex, ey, r * 0.11, 0, TAU); } c.fill(); }
     c.strokeStyle = rgba(line(), 0.8); c.lineWidth = Math.max(0.8, r * 0.1); c.beginPath(); c.ellipse(0, 0, r, r * 0.92, rot * 0.3, 0, TAU); c.stroke(); c.restore(); }
+  const PALS = [-1, 1];
   /* a palm leaf (a frond) from (x, y) along ang, len long, rolled by roll: a midrib and paired leaflets, two greens */
   function palm(c, x, y, ang, len, a, roll) { if (!(len > 2) || !(a > 0.01)) return; const wk = 0.3 + 0.7 * Math.abs(roll == null ? 1 : roll); c.save(); c.globalAlpha = Math.min(1, a); c.translate(x, y); c.rotate(ang); c.scale(1, wk); c.lineCap = 'round';
-    for (let i = 1; i < 8; i++) { const u = i / 8, lx = len * u, ln = len * 0.42 * Math.sin(u * Math.PI) + len * 0.06; for (const s of [-1, 1]) { c.fillStyle = s < 0 ? P.leaf : P.leafD; c.beginPath(); c.moveTo(lx, 0); c.quadraticCurveTo(lx + ln * 0.5, s * ln * 0.55, lx + ln * 0.75, s * ln * 0.95); c.quadraticCurveTo(lx + ln * 0.3, s * ln * 0.4, lx - len * 0.03, 0); c.closePath(); c.fill(); } }
+    /* (v628 FW) opaque, each side's leaflets (which never cross the midrib) filled as one path, two fills in place of fourteen; seen
+       through (alpha under 1, where overlaps show) each leaflet still alone, as before */
+    if (Math.min(1, a) >= 1) { for (const s of PALS) { c.fillStyle = s < 0 ? P.leaf : P.leafD; c.beginPath(); for (let i = 1; i < 8; i++) { const u = i / 8, lx = len * u, ln = len * 0.42 * Math.sin(u * Math.PI) + len * 0.06; c.moveTo(lx, 0); c.quadraticCurveTo(lx + ln * 0.5, s * ln * 0.55, lx + ln * 0.75, s * ln * 0.95); c.quadraticCurveTo(lx + ln * 0.3, s * ln * 0.4, lx - len * 0.03, 0); c.closePath(); } c.fill(); } }
+    else for (let i = 1; i < 8; i++) { const u = i / 8, lx = len * u, ln = len * 0.42 * Math.sin(u * Math.PI) + len * 0.06; for (const s of PALS) { c.fillStyle = s < 0 ? P.leaf : P.leafD; c.beginPath(); c.moveTo(lx, 0); c.quadraticCurveTo(lx + ln * 0.5, s * ln * 0.55, lx + ln * 0.75, s * ln * 0.95); c.quadraticCurveTo(lx + ln * 0.3, s * ln * 0.4, lx - len * 0.03, 0); c.closePath(); c.fill(); } }
     c.strokeStyle = '#2B5A22'; c.lineWidth = Math.max(0.8, len * 0.035); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(len * 0.5, -len * 0.05, len, 0); c.stroke(); c.restore(); }
   /* a dandelion seed: a tiny glowing emerald core under a parasol of fine white filaments (open 0..1 spreads them) */
   function seed(c, x, y, s, a, open, rot) { if (!(s > 1) || !(a > 0.01)) return; c.save(); c.globalAlpha = Math.min(1, a); c.translate(x, y); c.rotate(rot || 0); const sp = 0.35 + 0.65 * (open || 0);
