@@ -397,6 +397,7 @@ const BAHA_GL = (() => {
          a dark silver-bevelled blade over each, four dark feather plates below them */
       for (let i = 0; i < 3; i++) { const a = sg * (0.52 + i * 0.14), z0 = 1.9 - i * 1.15, p0 = P(z0, a, 0.2 + 0.1 * (2 - i)), an = 0.75 - i * 0.42, d = norm([-0.22 - 0.05 * i, sg * cos(an), sin(an)]);
         fin(Bd, p0, d, [9.8, 6.6, 4.8][i], [2.8, 1.75, 1.3][i], { nrm: [1, sg * 0.3, 0.1], lead: [0, 0, 1], mF: MT.GOLD, mE: MT.goldEdge, mS: MT.GOLD, nu: Q(11), bend: 0.2, th: i ? 0.36 : 0.52, bev: 0.24 }); cnt('breastPlate');
+        if (!i) for (let j = 0; j < 3; j++) fin(Bd, add(p0, mul(d, 2.6 + 2.2 * j)), norm([-0.2, sg * (0.96 - 0.12 * j), -0.28 - 0.2 * j]), 3.6 - 0.7 * j, 0.9 - 0.12 * j, { nrm: [1, sg * 0.3, 0.1], lead: [0, 0, 1], mF: MT.GOLD, mE: MT.goldEdge, mS: MT.GOLD, nu: Q(6), bend: 0.28, th: 0.28, bev: 0.3 });   /* (the big plate's trailing points) */
         fin(Bd, [p0[0] + 0.36, p0[1] + sg * 0.6, p0[2] + 0.05], d, [5.6, 3.4, 2.4][i], [0.7, 0.5, 0.4][i], { nrm: [1, sg * 0.3, 0.1], lead: [0, 0, 1], mF: TI, mE: MT.SIL, nu: Q(7), bend: 0.2, th: 0.2 }); }
       for (let i = 0; i < 4; i++) { const a = sg * (0.55 + i * 0.28), p0 = P(-1.5 - 0.1 * i, a, 0.12), dn = norm([cos(a) * 0.3, sin(a) * (0.6 + 0.3 * i), -1]); Bd.push(norm([cos(a), sin(a), 0.3]), norm(cross(dn, [cos(a), sin(a), 0.3])), dn, p0); scaleP(Bd, 3.5 - 0.3 * i, 0.86, TI, { rim: i % 2 ? MT.GOLD : MT.SIL, lift: 0.18 }); Bd.pop(); }
       /* the shoulder: a pauldron shell over the main wing's mount, the upper wing's socket on the back, the collar */

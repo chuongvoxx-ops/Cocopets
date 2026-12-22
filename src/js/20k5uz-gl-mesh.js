@@ -8038,7 +8038,7 @@ vec3 bhFili(vec2 q, float px) { vec2 p = q * 1.15; float c1 = sin(p.y * 1.3), c2
       float spec=mix(sp,an*1.3,anis*0.7)*max(0.0,nl)*sh;
       /* the membrane beneath a wing's blade: a narrow scarlet reflection */
       float scr=bWing*smoothstep(0.5,0.92,dot(bhQ(vQ,vec3(-0.35,0.94,0.0)),rm))*(0.35+0.65*fr+0.3*(1.0-rough));
-      float cav=mix(0.2,1.0,bAO*(2.0-bAO))*oc*(1.0-0.6*dcv);
+      float cav=mix(0.2,1.0,bAO*(2.0-bAO))*oc*(1.0-0.5*dcv);
       c=(F0*dfk*(dif*KEY+0.3)+Fr*(ev*cav+spec*KEY)+Fr*SC*scr*0.55*cav)*(1.0+wr*0.6);
       c+=pow(1.0-nv,2.2)*max(0.0,dot(n,uLR)+0.45)*uRim*(0.22+0.25*bFar)*cav;
       c+=F0*(vec3(0.3,0.31,0.36)*bev*(0.35+0.65*bFar)+step(2500.5,float(id))*step(float(id),2501.5)*(0.1+0.3*bFar))*cav;
