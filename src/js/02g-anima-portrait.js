@@ -336,5 +336,34 @@ const AnimaPortrait = (() => {
     const key = `${id}${k}|${w}x${h}|${(o && o.zoom) || 1}`; let u = urls.get(key); if (!u) { u = canvas(id, k, w, h, o).toDataURL('image/jpeg', 0.9); urls.set(key, u); } return u; }
   // a soft-edged version for the summoning cinematic
   function splash(id, k, w, h) { const key = `splash|${id}${k}|${w}x${h}`; let cv = canvases.get(key); if (cv) return cv; const src = render(id, k, w, h, { dpr: 1.5 }); cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; const c = cv.getContext('2d'); c.drawImage(src, 0, 0); c.globalCompositeOperation = 'destination-in'; const g = c.createRadialGradient(cv.width / 2, cv.height * 0.5, Math.min(cv.width, cv.height) * 0.18, cv.width / 2, cv.height * 0.5, Math.max(cv.width, cv.height) * 0.55); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height); canvases.set(key, cv); return cv; }
-  return { render, canvas, portrait, splash, artURL, ART };
+  /* (v623 FACE) the battle icon: the artwork cropped close on the Anima's face (the user: "the anima icon on the battlefield
+     should be their cropped concept art, close up of their face"). FACE: the face's centre in the painting (fractions of its
+     width and height) and the crop's diameter (a fraction of its height; the circle is kept inside the painting). loadFace()
+     fetches and decodes the painting once, off the hot path, and keeps only a FACE_PX square of the face; face() returns
+     that square (null until it is ready, or for the four without artwork: the caller keeps its painted model). The HUD bakes
+     its round picture from it once per size (20g btnPic), so a frame lays down one kept picture, never the full painting. */
+  const FACE = { aries: [0.25, 0.29, 0.36], taurus: [0.80, 0.31, 0.55], gemini: [0.46, 0.19, 0.46], cancer: [0.41, 0.19, 0.27], leo: [0.13, 0.34, 0.40],
+    virgo: [0.535, 0.21, 0.32], scorpio: [0.405, 0.25, 0.22], aquarius: [0.375, 0.31, 0.32], pisces: [0.17, 0.45, 0.60] }, FACE_PX = 192;
+  const faces = new Map();   // id -> { cv } once ready, { busy } while loading, { fail } when it could not load
+  function cropFace(id, im) {
+    const [fx, fy, fd] = FACE[id], W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, D = Math.min(fd * H, W, H);
+    const x0 = clamp(fx * W - D / 2, 0, W - D), y0 = clamp(fy * H - D / 2, 0, H - D);
+    const cv = document.createElement('canvas'); cv.width = cv.height = FACE_PX; const x = cv.getContext('2d');
+    x.imageSmoothingEnabled = true; try { x.imageSmoothingQuality = 'high'; } catch (e) {}
+    x.drawImage(im, x0, y0, D, D, 0, 0, FACE_PX, FACE_PX); return cv;
+  }
+  function loadFace(id) {
+    if (!FACE[id] || faces.has(id) || typeof Image === 'undefined') return;
+    const u = artURL(id); if (!u) return;
+    const F = { busy: true }; faces.set(id, F);
+    const ok = () => { try { F.cv = cropFace(id, im); } catch (e) { F.fail = true; } F.busy = false; }, no = () => { F.fail = true; F.busy = false; };
+    let im = null;
+    try { im = new Image(); try { im.decoding = 'async'; } catch (e) {}
+      im.onerror = no; im.src = u;
+      const p = typeof im.decode === 'function' ? im.decode() : null;
+      if (p && typeof p.then === 'function') p.then(ok, () => { if (im.complete && im.naturalWidth) ok(); else im.onload = ok; }); else im.onload = ok;
+    } catch (e) { no(); }
+  }
+  function face(id) { const F = faces.get(id); if (!F) { loadFace(id); return null; } return F.cv || null; }
+  return { render, canvas, portrait, splash, artURL, ART, FACE, face, loadFace };
 })();
