@@ -34,7 +34,29 @@
   const BW = 192, BH = 80, BCX = 96, BCY = 40, BRX = 86, BRY = 33, SQ = BRY / BRX;   // a band: an ellipse ring seen from a little above
   const SPR = new Map();
   const mk = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; };
-  const spr = (key, make) => { let s = SPR.get(key); if (!s) { s = make(); SPR.set(key, s); } return s; };
+  /* (v628 TT) every baked picture is kept in a table of its family (looked up by number, no key string built per draw) and
+     handed to the GPU once as an ImageBitmap: a canvas source may be uploaded again on every draw (20k3i found that the
+     storm's main cost), and the tornado draws some 540 of these a frame. The canvas serves until its bitmap is ready; both
+     hold the same pixels. DBG.noBitmap = 1: canvases only, as v627 */
+  const useBM = () => typeof createImageBitmap === 'function' && !DBG.noBitmap;
+  /* (v628 TT) and cut to the box its pixels fill (2 clear texels round them, the box's corners on a grid of al texels, so a
+     drawn-down copy's coarser levels line up), drawn into the same place: a light or a seam is a thin arc on a 192 x 80 frame,
+     and the clear rest of the frame was filtered and blended for nothing (the tornado's lights, seams, bands and petals:
+     about a fifth of its area a frame). A box keeping over 85% of its frame stays whole. DBG.noCrop = 1: whole frames */
+  function cut(cv, al) { const W = cv.width, Hh = cv.height, r = { img: cv, ox: 0, oy: 0, w: W, h: Hh, W, H: Hh, full: true }; if (!al || DBG.noCrop) return r;
+    let d = null; try { d = cv.getContext('2d').getImageData(0, 0, W, Hh).data; } catch (e) { return r; }
+    let x0 = W, y0 = Hh, x1 = -1, y1 = -1; for (let y = 0; y < Hh; y++) for (let x = 0, p = y * W * 4 + 3; x < W; x++, p += 4) if (d[p]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return r; x0 = Math.max(0, Math.floor((x0 - 2) / al) * al); y0 = Math.max(0, Math.floor((y0 - 2) / al) * al); x1 = Math.min(W, Math.ceil((x1 + 3) / al) * al); y1 = Math.min(Hh, Math.ceil((y1 + 3) / al) * al);
+    const cw = x1 - x0, ch = y1 - y0; if (cw * ch > 0.85 * W * Hh) return r;
+    const c2 = mk(cw, ch), g2 = c2.getContext('2d'); g2.imageSmoothingEnabled = false; g2.drawImage(cv, x0, y0, cw, ch, 0, 0, cw, ch);   // (a 1:1 copy at whole texels: the same premultiplied pixels)
+    return { img: c2, ox: x0, oy: y0, w: cw, h: ch, W, H: Hh, full: false }; }
+  const toBM = (r, key) => { if (!useBM()) return; const im = r.img; try { createImageBitmap(im).then(b => { if (r.img === im) { r.img = b; if (key) SPR.set(key, b); } }, () => {}); } catch (e) { /* (the canvas serves) */ } };   // (the canvas let go once its bitmap is in)
+  function spr(T, i, key, make, al) { const s = T[i]; if (s) return s; let cv = SPR.get(key); if (!cv) cv = make(); const r = T[i] = cut(cv, al); SPR.set(key, r.img); toBM(r, key); return r; }
+  /* a picture laid where its whole frame would be (x, y, w, h: the frame's box) */
+  function blit(c, r, x, y, w, h) { if (r.full) c.drawImage(r.img, x, y, w, h); else { const kx = w / r.W, ky = h / r.H; c.drawImage(r.img, x + r.ox * kx, y + r.oy * ky, r.w * kx, r.h * ky); } }
+  const TB = [[], []], TL = [], TS = [], TWS = [], TP = [[], [], []], TFL = [[], []], TV = [];
+  /* the game's round glows this move lays (glowSprite), as bitmaps of their own once ready */
+  const GLW = {}; function glw(col) { let r = GLW[col]; if (!r) { r = GLW[col] = cut(glowSprite(col), 0); toBM(r); } return r; }
   /* the band's geometry, per pixel: where it lies across the ellipse, its vertical distance to the front and back
      curves, the angle round the funnel; only the pixels near the curves are kept */
   let BG = null;
@@ -79,11 +101,11 @@
     g.putImageData(im, 0, 0); return cv; }
   /* a turning frame, or (while the frames are still baking) the nearest one already baked: nothing heavy is painted on a
      frame that is drawing; only a family with no frame at all bakes one there */
-  function near(pre, fi, n, make) { let s = SPR.get(pre + fi); if (s) return s; for (let d = 1; d <= n >> 1; d++) { s = SPR.get(pre + ((fi + d) % n)) || SPR.get(pre + ((fi - d + n) % n)); if (s) return s; } return spr(pre + fi, make); }
-  const body = (v, fi) => near('b' + v + '|', fi, NF, () => bandPaint(0, v, fi, NF));
-  const light = fi => near('l', fi, NF, () => bandPaint(1, 0, fi, NF));
-  const seam = fi => near('s', fi, NSM, () => bandPaint(2, 0, fi, NSM));
-  const bakeBody = (v, fi) => spr('b' + v + '|' + fi, () => bandPaint(0, v, fi, NF)), bakeLight = fi => spr('l' + fi, () => bandPaint(1, 0, fi, NF)), bakeSeam = fi => spr('s' + fi, () => bandPaint(2, 0, fi, NSM));
+  function near(T, fi, n) { let s = T[fi]; if (s) return s; for (let d = 1; d <= n >> 1; d++) { s = T[(fi + d) % n] || T[(fi - d + n) % n]; if (s) return s; } return null; }
+  const body = (v, fi) => near(TB[v], fi, NF) || bakeBody(v, fi);
+  const light = fi => near(TL, fi, NF) || bakeLight(fi);
+  const seam = fi => near(TS, fi, NSM) || bakeSeam(fi);
+  const bakeBody = (v, fi) => spr(TB[v], fi, 'b' + v + '|' + fi, () => bandPaint(0, v, fi, NF), 8), bakeLight = fi => spr(TL, fi, 'l' + fi, () => bandPaint(1, 0, fi, NF), 8), bakeSeam = fi => spr(TS, fi, 's' + fi, () => bandPaint(2, 0, fi, NSM), 8);
   /* the floor swirl (additive, in the floor's plane: squashed when drawn): three spiral arms with pale cores, a soft
      ring with a pale hairline brightening in three places, a faint centre; feathered to nothing at the rim. 12 frames
      over its 120-degree repeat */
@@ -100,25 +122,25 @@
       const mintA = ring + arm * 0.4 * env + ctr, paleA = hair + core * 0.45 * env, a = cl(mintA + paleA) * edge; if (a < 0.004) continue;
       const w2 = paleA / (mintA + paleA + 1e-6), p = SG.I[n] * 4; Dd[p] = lerp(cM[0], cP[0], w2); Dd[p + 1] = lerp(cM[1], cP[1], w2); Dd[p + 2] = lerp(cM[2], cP[2], w2); Dd[p + 3] = a * 255; }
     g.putImageData(im, 0, 0); return cv; }
-  const swirl = fi => near('w', fi, NSW, () => swirlPaint(fi)), bakeSwirl = fi => spr('w' + fi, () => swirlPaint(fi));
+  const swirl = fi => near(TWS, fi, NSW) || bakeSwirl(fi), bakeSwirl = fi => spr(TWS, fi, 'w' + fi, () => swirlPaint(fi), 8);
   const swirlAt = ang => swirl(((Math.round(ang / (TAU / 3) * NSW) % NSW) + NSW) % NSW);
   /* a petal (cherry-blossom shape with a notched tip): base deep, body pink, tip pale; a soft darker edge so it reads on
      a bright floor, a pale vein and a highlight. 3 colourings x 16 turns */
   const PCOL = [[DEEP, PINK, '#FFE6F1'], ['#F48DBE', '#FFD3E6', '#FFF7FB'], ['#B8336F', DEEP, PINK]];
   function petalPath(g, L, W) { g.beginPath(); g.moveTo(0, L); g.bezierCurveTo(W * 1.35, L * 0.4, W * 1.15, -L * 0.72, W * 0.42, -L); g.lineTo(0, -L * 0.8); g.lineTo(-W * 0.42, -L); g.bezierCurveTo(-W * 1.15, -L * 0.72, -W * 1.35, L * 0.4, 0, L); g.closePath(); }
-  const petal = (v, ri) => near('p' + v + '|', ri, NPR, () => bakePetal(v, ri)), bakePetal = (v, ri) => spr('p' + v + '|' + ri, () => { const cv = mk(28, 28), g = cv.getContext('2d'), L = 11.5, W = 5.4, C3 = PCOL[v]; g.translate(14, 14); g.rotate(ri / NPR * TAU);
+  const petal = (v, ri) => near(TP[v], ri, NPR) || bakePetal(v, ri), bakePetal = (v, ri) => spr(TP[v], ri, 'p' + v + '|' + ri, () => { const cv = mk(28, 28), g = cv.getContext('2d'), L = 11.5, W = 5.4, C3 = PCOL[v]; g.translate(14, 14); g.rotate(ri / NPR * TAU);
     const gr = g.createLinearGradient(0, L, 0, -L); gr.addColorStop(0, C3[0]); gr.addColorStop(0.45, C3[1]); gr.addColorStop(1, C3[2]); petalPath(g, L, W); g.fillStyle = gr; g.fill();
     g.strokeStyle = 'rgba(140,30,80,0.38)'; g.lineWidth = 0.9; g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, L * 0.75); g.lineTo(0, -L * 0.45); g.stroke();
-    g.fillStyle = 'rgba(255,255,255,0.45)'; g.beginPath(); g.ellipse(-W * 0.4, -L * 0.25, W * 0.28, L * 0.32, 0.15, 0, TAU); g.fill(); return cv; });
+    g.fillStyle = 'rgba(255,255,255,0.45)'; g.beginPath(); g.ellipse(-W * 0.4, -L * 0.25, W * 0.28, L * 0.32, 0.15, 0, TAU); g.fill(); return cv; }, 4);
   /* a five-petal blossom, shaded from a deep centre to pale rims, a pale-gold heart with dots; 2 colourings x 8 turns of
      its 72-degree repeat */
-  const bloom = (v, ri) => near('f' + v + '|', ri, NBR, () => bakeBloom(v, ri)), bakeBloom = (v, ri) => spr('f' + v + '|' + ri, () => { const cv = mk(44, 44), g = cv.getContext('2d'), C3 = v ? ['#F7A3CB', '#FFDCEB', '#FFFFFF'] : [DEEP, PINK, '#FFEAF3']; g.translate(22, 22); g.rotate(ri / NBR * TAU / 5);
+  const bloom = (v, ri) => near(TFL[v], ri, NBR) || bakeBloom(v, ri), bakeBloom = (v, ri) => spr(TFL[v], ri, 'f' + v + '|' + ri, () => { const cv = mk(44, 44), g = cv.getContext('2d'), C3 = v ? ['#F7A3CB', '#FFDCEB', '#FFFFFF'] : [DEEP, PINK, '#FFEAF3']; g.translate(22, 22); g.rotate(ri / NBR * TAU / 5);
     for (let k = 0; k < 5; k++) { g.save(); g.rotate(k * TAU / 5); g.translate(0, -9.5); const gr = g.createLinearGradient(0, 9, 0, -10); gr.addColorStop(0, C3[0]); gr.addColorStop(0.5, C3[1]); gr.addColorStop(1, C3[2]); petalPath(g, 10, 6.6); g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(140,30,80,0.32)'; g.lineWidth = 0.9; g.stroke(); g.restore(); }
     const gc = g.createRadialGradient(-1, -1, 0, 0, 0, 5.5); gc.addColorStop(0, '#FFF6CF'); gc.addColorStop(0.6, '#F6D27A'); gc.addColorStop(1, 'rgba(222,90,154,0.6)'); g.fillStyle = gc; g.beginPath(); g.arc(0, 0, 5.2, 0, TAU); g.fill();
-    g.fillStyle = 'rgba(190,90,40,0.7)'; for (let k = 0; k < 5; k++) { const b = k * TAU / 5 + 0.6; g.beginPath(); g.arc(Math.cos(b) * 3.2, Math.sin(b) * 3.2, 0.8, 0, TAU); g.fill(); } return cv; });
+    g.fillStyle = 'rgba(190,90,40,0.7)'; for (let k = 0; k < 5; k++) { const b = k * TAU / 5 + 0.6; g.beginPath(); g.arc(Math.cos(b) * 3.2, Math.sin(b) * 3.2, 0.8, 0, TAU); g.fill(); } return cv; }, 4);
   const SHADOW = '#03241A';
   /* the funnel's inner volume at one height: a soft elliptical disc, pale on the lit left, emerald on the right */
-  const vol = () => spr('vol', () => { const W = 96, Hh = 40, cv = mk(W, Hh), g = cv.getContext('2d'), im = g.createImageData(W, Hh), Dd = im.data;
+  const vol = () => TV[0] || spr(TV, 0, 'vol', () => { const W = 96, Hh = 40, cv = mk(W, Hh), g = cv.getContext('2d'), im = g.createImageData(W, Hh), Dd = im.data;
     for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) { const ex = (x + 0.5 - W / 2) / (W / 2 - 2), ey = (y + 0.5 - Hh / 2) / (Hh / 2 - 1), r = Math.hypot(ex, ey); if (r >= 1) continue; const a = Math.pow(1 - r * r, 1.4), k = cl(0.5 - 0.6 * ex), p = (y * W + x) * 4;
       Dd[p] = lerp(cE[0] * 0.55, cM[0], k * 0.9); Dd[p + 1] = lerp(cE[1] * 0.55, cM[1], k * 0.9); Dd[p + 2] = lerp(cE[2] * 0.55, cM[2], k * 0.9); Dd[p + 3] = a * 255; }
     g.putImageData(im, 0, 0); return cv; });
@@ -129,7 +151,8 @@
   { const sw = SPREAD(NSW), nf = SPREAD(NF), sm2 = SPREAD(NSM), pr = SPREAD(NPR), br = SPREAD(NBR);
     // (first one of each family, so nothing is ever baked on a drawing frame; then the turns filled in, coarse to fine)
     JOBS.push(() => bakeSwirl(0), () => bakePetal(0, 0), () => bakePetal(1, 0), () => bakePetal(2, 0), () => bakeBody(0, 0), () => bakeBody(1, 0), () => bakeLight(0), () => bakeSeam(0), () => bakeBloom(0, 0), () => bakeBloom(1, 0));
-    for (let q = 1; q < NF; q++) { if (q < NSW) JOBS.push(() => bakeSwirl(sw[q])); if (q < NPR) for (let v = 0; v < 3; v++) JOBS.push(() => bakePetal(v, pr[q])); JOBS.push(() => bakeBody(0, nf[q]), () => bakeBody(1, nf[q]), () => bakeLight(nf[q])); if (q < NSM) JOBS.push(() => bakeSeam(sm2[q])); if (q < NBR) JOBS.push(() => bakeBloom(0, br[q]), () => bakeBloom(1, br[q])); } }
+    for (let q = 1; q < NF; q++) { if (q < NSW) JOBS.push(() => bakeSwirl(sw[q])); if (q < NPR) for (let v = 0; v < 3; v++) JOBS.push(() => bakePetal(v, pr[q])); JOBS.push(() => bakeBody(0, nf[q]), () => bakeBody(1, nf[q]), () => bakeLight(nf[q])); if (q < NSM) JOBS.push(() => bakeSeam(sm2[q])); if (q < NBR) JOBS.push(() => bakeBloom(0, br[q]), () => bakeBloom(1, br[q])); }
+    JOBS.push(() => glw(MINT), () => glw(PALE), () => glw(SHADOW)); }   // (v628 TT: the glows' bitmaps, last: the order of the rest unchanged)
   let bakeI = 0, idle = false;
   function bakeSome(ms) { const t0 = performance.now(); while (bakeI < JOBS.length && performance.now() - t0 < ms) JOBS[bakeI++](); }
 
@@ -228,7 +251,7 @@
           if (tau > TF && tau < t.D && f.t - t.trT > 0.2) { t.trT = f.t; t.tr.push({ x: t.bx, y: t.by, t: f.t }); if (t.tr.length > 7) t.tr.shift(); }
           // the damage: its own tick every 0.5 s on the game clock, its base circle, from the surge to the finale
           while (t.nt <= f.t + 1e-9 && t.nt <= t.s + t.D - FIN + 1e-6) { t.nt += 0.5; t.hits += H.hitArea(t.bx, t.by, t.R, dmgT, C.dmgO({})) || 0; }
-          if (tau > TF - 0.1 && tau < t.D - FIN) { live = live || H.living(); for (const m of live) { const ex = t.bx - m.x, ey = t.by - m.y, d = Math.hypot(ex, ey); if (d < t.R * 1.7 + m.r && d > 0.3) H.pull(m, t.bx, t.by, Math.min(d - 0.3, 1.2 * dt)); } }
+          if (tau > TF - 0.1 && tau < t.D - FIN) { live = live || H.living(); for (const m of live) { const ex = t.bx - m.x, ey = t.by - m.y, lim = t.R * 1.7 + m.r; if (ex >= lim || ex <= -lim || ey >= lim || ey <= -lim) continue; const d = Math.hypot(ex, ey); if (d < lim && d > 0.3) H.pull(m, t.bx, t.by, Math.min(d - 0.3, 1.2 * dt)); } }   // (v628 TT: a monster outside the pull's square is outside its circle: no root taken)
           // the surge at full size
           if (!t.surged && tau >= TF) { t.surged = true; if (t.k < 2) H.X.sfx.whoosh(); H.X.shake(N === 1 ? 5 : 3, 0.16); H.X.light(t.bx, t.by, 3, 0.3); H.X.ring(t.bx, t.by, 0.3, t.R * 2.2, 0.45, PALE, 0.14);
             for (let j = 0; j < H.n(14 * qN); j++) { const q = j / 14 * TAU + Math.random() * 0.3; H.P({ kind: 'wind', x: t.bx + Math.cos(q) * t.R * 0.6, y: t.by + Math.sin(q) * t.R * 0.4, vx: Math.cos(q) * 8, vy: Math.sin(q) * 5, drag: 2, life: 0.45, max: 0.45, size: 2, color: WHITE }); } }
@@ -247,22 +270,50 @@
         for (const t of tors) { const tau = tt - t.s; if (tau < 0 || t.gone) continue; const BX = H.sx(t.bx), BY = H.sy(t.by), fin = cl((tau - (t.D - FIN)) / (FIN * 0.9)), fs = sm(fin), grow = sm((tau - 0.28) / 0.62);
           c.save(); c.globalCompositeOperation = 'lighter';
           // the light the funnel leaves on the floor behind it, fading
-          for (const p of t.tr) { const k = 1 - (tt - p.t) / 1.3; if (k <= 0) continue; c.globalAlpha = 0.16 * k * (1 - fs); const r = T * t.R * 1.15; c.drawImage(glowSprite(MINT), H.sx(p.x) - r, H.sy(p.y) - r * GY, r * 2, r * 2 * GY); }
+          for (const p of t.tr) { const k = 1 - (tt - p.t) / 1.3; if (k <= 0) continue; c.globalAlpha = 0.16 * k * (1 - fs); const r = T * t.R * 1.15; blit(c, glw(MINT), H.sx(p.x) - r, H.sy(p.y) - r * GY, r * 2, r * 2 * GY); }
           // the formation's ground spiral: opens ahead of the pet, turning faster and faster, then gives way to the ring
-          if (tau < 1.6) { const sp = sm(tau / 0.55), a = (N === 6 ? 0.55 : 0.7) * sp * (1 - sm((tau - 0.9) / 0.7)), r = T * 2.3 * KS * (0.3 + 0.7 * sp) * (1 - 0.25 * sm((tau - 0.6) / 0.6)); if (a > 0.01) { c.globalAlpha = a; c.drawImage(swirlAt(t.spin * (tau * 2.5 + tau * tau * 3.5) + t.ph), BX - r, BY - r * GY, r * 2, r * 2 * GY); } }
+          if (tau < 1.6) { const sp = sm(tau / 0.55), a = (N === 6 ? 0.55 : 0.7) * sp * (1 - sm((tau - 0.9) / 0.7)), r = T * 2.3 * KS * (0.3 + 0.7 * sp) * (1 - 0.25 * sm((tau - 0.6) / 0.6)); if (a > 0.01) { c.globalAlpha = a; blit(c, swirlAt(t.spin * (tau * 2.5 + tau * tau * 3.5) + t.ph), BX - r, BY - r * GY, r * 2, r * 2 * GY); } }
           // the travelling ground ring (and in the finale, shed outward along the floor)
-          const ga = sm((tau - 0.55) / 0.5) * (1 - sm((fin - 0.25) / 0.75)); if (ga > 0.01) { const r = T * t.R * (1.05 + 0.05 * Math.sin(tau * 5 + t.ph)) * (1 + 1.8 * fs); c.globalAlpha = (N === 1 ? 0.95 : N === 3 ? 0.85 : 0.75) * ga; c.drawImage(swirlAt(t.spin * tau * 5.5 + t.ph), BX - r, BY - r * GY, r * 2, r * 2 * GY); c.globalAlpha = 0.22 * ga; const r2 = r * 1.35; c.drawImage(glowSprite(MINT), BX - r2, BY - r2 * GY, r2 * 2, r2 * 2 * GY); }
+          const ga = sm((tau - 0.55) / 0.5) * (1 - sm((fin - 0.25) / 0.75)); if (ga > 0.01) { const r = T * t.R * (1.05 + 0.05 * Math.sin(tau * 5 + t.ph)) * (1 + 1.8 * fs); c.globalAlpha = (N === 1 ? 0.95 : N === 3 ? 0.85 : 0.75) * ga; blit(c, swirlAt(t.spin * tau * 5.5 + t.ph), BX - r, BY - r * GY, r * 2, r * 2 * GY); c.globalAlpha = 0.22 * ga; const r2 = r * 1.35; blit(c, glw(MINT), BX - r2, BY - r2 * GY, r2 * 2, r2 * 2 * GY); }
           c.restore();
           // the contact shadow under the stem
-          const sa = 0.55 * grow * (1 - fs); if (sa > 0.01) { const r = T * (t.rb * 3 + 0.6); c.globalAlpha = sa; c.drawImage(glowSprite(SHADOW), BX - r, BY - r * GY * 0.8, r * 2, r * 2 * GY * 0.8); c.globalAlpha = 1; } }
+          const sa = 0.55 * grow * (1 - fs); if (sa > 0.01) { const r = T * (t.rb * 3 + 0.6); c.globalAlpha = sa; blit(c, glw(SHADOW), BX - r, BY - r * GY * 0.8, r * 2, r * 2 * GY * 0.8); c.globalAlpha = 1; } }
       },
       draw(c, f, X, Y, T) {
-        const tt = f.t, m = c.getTransform(), sa = m.a || 1, S = { x0: -m.e / sa, y0: -m.f / (m.d || 1), w: c.canvas.width / sa, h: c.canvas.height / (m.d || 1) };
-        const PX = H.sx(me.x), PY = H.sy(me.y) - T * 0.46, order = tors.filter(t => tt >= t.s && !t.gone).sort((p, q) => p.by - q.by);
-        for (const t of order) drawTornado(c, t, tt - t.s, T, PX, PY, S);
+        const tt = f.t, m = c.getTransform(), sa = m.a || 1, S = SO; S.x0 = -m.e / sa; S.y0 = -m.f / (m.d || 1); S.w = c.canvas.width / sa; S.h = c.canvas.height / (m.d || 1); S.ok = !m.b && !m.c;
+        const PX = H.sx(me.x), PY = H.sy(me.y) - T * 0.46; ORD.length = 0; for (const t of tors) if (tt >= t.s && !t.gone) ORD.push(t); ORD.sort(byY);
+        for (const t of ORD) drawTornado(c, t, tt - t.s, T, PX, PY, S);
       } });
-    /* ---- one tornado ---- */
+    /* ---- one tornado ----
+       (v628 TT: the same pictures from the same arithmetic, without the per-frame garbage: the funnel's curves are functions
+       made once a cast reading this tornado's values (cB*), the jitter of every petal, blossom and band hashed once at the cast
+       (the same numbers), the silhouette's points worked out once for its three lines, the streaks drawn as paths of the canvas
+       (no Path2D a frame), the draw order sorted in place; a draw that lands wholly off the canvas is skipped (it changes no
+       pixel). DBG.noCull = 1: every draw made, as v627) */
     const AX = new Float32Array(NS + 1), AY = new Float32Array(NS + 1), UU = new Float32Array(NS + 1);
+    const SO = { x0: 0, y0: 0, w: 0, h: 0, ok: false }, ORD = [], byY = (p, q) => p.by - q.by, ALS = [0.25, 0.6, 1], SAL = [0.16, 0.5, 0.95];
+    for (const t of tors) { const kk = t.k * 13.7, F64 = n => new Float64Array(n);
+      t.h = { a1: F64(NFP), a2: F64(NFP), p1: F64(NP), p2: F64(NP), p3: F64(NP), b1: F64(NBL), b2: F64(NBL), s1: F64(NS), s2: F64(NS) };
+      for (let i = 0; i < NFP; i++) { t.h.a1[i] = R1(i * 3.3 + kk); t.h.a2[i] = R1(i * 5.9 + kk); }
+      for (let i = 0; i < NP; i++) { t.h.p1[i] = R1(i * 3.17 + kk); t.h.p2[i] = R1(i * 7.31 + kk); t.h.p3[i] = R1(i * 1.93 + kk); }
+      for (let i = 0; i < NBL; i++) { t.h.b1[i] = R1(i * 2.71 + kk + 3); t.h.b2[i] = R1(i * 4.37 + kk); }
+      for (let j = 0; j < NS; j++) { t.h.s1[j] = R1(j * 3.7 + t.k); t.h.s2[j] = R1(j * 1.7 + t.k); } }
+    // (this tornado's values for its curves, set at the top of each drawTornado)
+    let cBX = 0, cBY = 0, cdX = 0, cdY = 0, cHpx = 0, crB = 0, crT = 0, ctau = 0, cph = 0, cT = 1, cPX = 0, cPY = 0, cS = SO;
+    const ax = u => cBX + cdX * Math.pow(u, 1.6) + cT * 0.07 * u * Math.sin(u * 6 - ctau * 3.2 + cph), ay = u => cBY - cHpx * u + cdY * Math.pow(u, 1.6);
+    const rad = u => (crB + (crT - crB) * Math.pow(u, 2.0)) * (1 + 0.05 * Math.sin(u * 9 - ctau * 6 + cph));
+    const edge = y => sm((y - cS.y0 - cT * 1.9) / (cT * 2.2));
+    const dimAt = (x, y, r) => { const kx = sm((r + cT * 0.85 - Math.abs(x - cPX)) / (cT * 0.55)), ky = sm((cT * 0.95 + r * SQ - Math.abs(y - cPY)) / (cT * 0.55)); return 1 - 0.68 * Math.min(kx, ky); };
+    /* is the rectangle x, y, w, h wholly off the canvas (with a pixel to spare)? */
+    const off = (x, y, w, h) => cS.ok && !DBG.noCull && (x + w < cS.x0 - 1 || x > cS.x0 + cS.w + 1 || y + h < cS.y0 - 1 || y > cS.y0 + cS.h + 1);
+    function drawItems(c, front) { for (let n = 0; n < nIt; n++) { const o = items[n]; if (o.fr !== front) continue; const w = o.s, hh = w * Math.max(0.22, o.fl);
+        const cv = o.b ? bloom(o.v & 1, ((Math.round(o.rot / (TAU / 5) * NBR) % NBR) + NBR) % NBR) : petal(o.v, ((Math.round(o.rot / TAU * NPR) % NPR) + NPR) % NPR); if (off(o.x - w / 2, o.y - hh / 2, w, hh)) continue; c.globalAlpha = Math.min(1, o.a * edge(o.y)); blit(c, cv, o.x - w / 2, o.y - hh / 2, w, hh); } }
+    // (the silhouette: per piece its ends and their curve values, kept for its three lines; the pieces in each alpha step)
+    const NE = 14, QA = new Float64Array(NE * 6), QB = [new Int32Array(NE), new Int32Array(NE), new Int32Array(NE)], QN = [0, 0, 0];
+    function line(c, side, off2, col, lw, al, ga) { c.strokeStyle = col; c.lineWidth = lw; for (let b = 0; b < 3; b++) { const L = QB[b], n = QN[b]; if (!n) continue; c.beginPath();
+        for (let i = 0; i < n; i++) { const o = L[i] * 6, r0 = QA[o + 2] * off2, r1 = QA[o + 5] * off2; c.moveTo(QA[o] + side * r0, QA[o + 1]); c.lineTo(QA[o + 3] + side * r1, QA[o + 4]); } c.globalAlpha = al * ga * ALS[b]; c.stroke(); } }
+    // (a streak's 13 points, and which of its three strokes each piece goes in)
+    const SX = new Float64Array(13), SY = new Float64Array(13), SB = new Int8Array(13);
     function drawTornado(c, t, tau, T, PX, PY, S) {
       const fin = cl((tau - (t.D - FIN)) / (FIN * 0.9)), fs = sm(fin), grow = sm((tau - 0.28) / 0.62), open = sm((tau - 0.5) / 0.55);
       const A = 1 - sm((fin - 0.3) / 0.6), A2 = 1 - sm((fin - 0.5) / 0.5);
@@ -271,61 +322,57 @@
       if (BX + rT * 2 < S.x0 || BX - rT * 2 > S.x0 + S.w || BY - Hpx - rT > S.y0 + S.h || BY + T * 2 < S.y0) return;
       let ox = t.svx * 0.32, oy = t.svy * 0.32; const ol = Math.hypot(ox, oy); if (ol > 1.3) { ox *= 1.3 / ol; oy *= 1.3 / ol; }
       const dX = (ox + 0.22 * Math.sin(tau * 1.3 + t.ph) * grow) * T, dY = oy * T * 0.6;
-      const ax = u => BX + dX * Math.pow(u, 1.6) + T * 0.07 * u * Math.sin(u * 6 - tau * 3.2 + t.ph), ay = u => BY - Hpx * u + dY * Math.pow(u, 1.6);
-      const rad = u => (rB + (rT - rB) * Math.pow(u, 2.0)) * (1 + 0.05 * Math.sin(u * 9 - tau * 6 + t.ph));
+      cBX = BX; cBY = BY; cdX = dX; cdY = dY; cHpx = Hpx; crB = rB; crT = rT; ctau = tau; cph = t.ph; cT = T; cPX = PX; cPY = PY; cS = S;
       /* (a funnel running up past the top of the screen, under the HUD, fades out softly rather than being cut) */
-      const edge = y => sm((y - S.y0 - T * 1.9) / (T * 2.2)), eT = edge(ay(1) + Hpx * 0.25);
-      const dimAt = (x, y, r) => { const kx = sm((r + T * 0.85 - Math.abs(x - PX)) / (T * 0.55)), ky = sm((T * 0.95 + r * SQ - Math.abs(y - PY)) / (T * 0.55)); return 1 - 0.68 * Math.min(kx, ky); };
+      const eT = edge(ay(1) + Hpx * 0.25);
       // ---- the petals: two streams spiralling up and peeling off the top, slow blossoms, the formation's sweep, the finale's flower spirals
-      nIt = 0; const sp = t.spin, Rsp = T * 2.3 * KS, kk = t.k * 13.7;
-      if (tau < 1.25) for (let i = 0; i < NFP; i++) { const j1 = R1(i * 3.3 + kk), j2 = R1(i * 5.9 + kk), po = sm((tau - 0.03 - j2 * 0.15) / 0.42), pin = Math.pow(cl((tau - 0.55 - j2 * 0.1) / 0.4), 2), a = sm(tau / 0.12) * (1 - sm((pin - 0.65) / 0.35)); if (a < 0.02) continue;
+      nIt = 0; const sp = t.spin, Rsp = T * 2.3 * KS, hh0 = t.h;
+      if (tau < 1.25) for (let i = 0; i < NFP; i++) { const j1 = hh0.a1[i], j2 = hh0.a2[i], po = sm((tau - 0.03 - j2 * 0.15) / 0.42), pin = Math.pow(cl((tau - 0.55 - j2 * 0.1) / 0.4), 2), a = sm(tau / 0.12) * (1 - sm((pin - 0.65) / 0.35)); if (a < 0.02) continue;
         const r = Rsp * (0.25 + 0.75 * po) * (1 - pin * 0.88), th = i / NFP * TAU + (j1 - 0.5) * 0.4 + sp * (tau * 2.2 + pin * 3.2), o = it();
         o.x = BX + Math.cos(th) * r; o.y = BY + Math.sin(th) * r * GY - pin * T * t.hf * 0.35; o.fr = Math.sin(th) > 0; o.s = T * (0.24 + 0.08 * j1); o.rot = j1 * TAU + tau * 6 * (j2 < 0.5 ? -1 : 1); o.fl = Math.abs(Math.cos(tau * 4 + j1 * 7)); o.v = i % 3; o.a = a; o.b = 0; }
       const ap0 = sm((tau - 0.7) / 0.5);
       if (ap0 > 0 && A2 > 0) {
-        for (let i = 0; i < NP; i++) { const j1 = R1(i * 3.17 + kk), j2 = R1(i * 7.31 + kk), j3 = R1(i * 1.93 + kk), uu = (j1 + tau * (0.28 + 0.12 * j2)) % 1, ap = sm((tau - 0.7 - j2 * 0.35) / 0.4);
+        for (let i = 0; i < NP; i++) { const j1 = hh0.p1[i], j2 = hh0.p2[i], j3 = hh0.p3[i], uu = (j1 + tau * (0.28 + 0.12 * j2)) % 1, ap = sm((tau - 0.7 - j2 * 0.35) / 0.4);
           let a = ap * A2 * sm(uu / 0.05); const pk = cl((uu - 0.78) / 0.22); a *= 1 - Math.pow(pk, 1.5); if (a < 0.02) continue;
           const u = u0 + uu * (1 - u0); let rr = rad(u) * (1.12 + 0.3 * j2); if (uu < 0.14) rr = lerp(T * t.R, rr, sm(uu / 0.14)); rr *= (1 + 1.7 * pk * pk) * (1 + 1.6 * fs * (0.4 + uu));
           const th = (i & 1) * Math.PI + sp * (tau * 4.2 + uu * 6) + (j3 - 0.5) * 1.0 + t.ph + fs * 2.4 * sp, o = it();
           o.x = ax(u) + Math.cos(th) * rr; o.y = ay(u) + Math.sin(th) * rr * SQ + fs * fs * T * (1 - uu); o.fr = Math.sin(th) > 0; o.s = T * (0.2 + 0.09 * j3); o.rot = j3 * TAU + tau * (3 + 4 * j2) * (j1 < 0.5 ? -1 : 1); o.fl = Math.abs(Math.cos(tau * (2 + 3 * j3) + j1 * 6)); o.v = i % 3; o.a = a * (o.fr ? 1 : 0.7); o.b = 0; }
-        for (let i = 0; i < NBL; i++) { const j1 = R1(i * 2.71 + kk + 3), j2 = R1(i * 4.37 + kk), uu = (j1 + tau * 0.17) % 1, pk = cl((uu - 0.8) / 0.2); let a = ap0 * A2 * sm(uu / 0.08) * (1 - pk); if (a < 0.02) continue;
+        for (let i = 0; i < NBL; i++) { const j1 = hh0.b1[i], j2 = hh0.b2[i], uu = (j1 + tau * 0.17) % 1, pk = cl((uu - 0.8) / 0.2); let a = ap0 * A2 * sm(uu / 0.08) * (1 - pk); if (a < 0.02) continue;
           const u = u0 + uu * (1 - u0), rr = rad(u) * (1.22 + 0.25 * j2) * (1 + 1.2 * pk) * (1 + 1.4 * fs * (0.4 + uu)), th = sp * (tau * 2.4 + uu * 4) + i / NBL * TAU + fs * 2 * sp, o = it();
           o.x = ax(u) + Math.cos(th) * rr; o.y = ay(u) + Math.sin(th) * rr * SQ + fs * fs * T * (1 - uu); o.fr = Math.sin(th) > 0; o.s = T * (0.4 + 0.1 * j2); o.rot = j2 * TAU + tau * 1.6 * (i & 1 ? -1 : 1); o.fl = 0.65 + 0.35 * Math.abs(Math.cos(tau * 1.7 + j1 * 5)); o.v = i & 1; o.a = a * (o.fr ? 1 : 0.75); o.b = 1; } }
       if (fin > 0.02) { const tx = ax(1), ty = ay(1), fa = sm(fin / 0.25) * (1 - sm((fin - 0.55) / 0.45));
         if (fa > 0.01) for (let i = 0; i < NFS; i++) { const arm = i % 5, j = Math.floor(i / 5), th = sp * (fin * 3 + tau * 1.1) + arm * TAU / 5 + j * 0.45 + t.ph, rr = rT * (0.2 + j * 0.13) * (0.35 + 1.3 * fs), o = it();
           o.x = tx + Math.cos(th) * rr; o.y = ty + Math.sin(th) * rr * SQ * 1.3 + T * 0.9 * fs * fs; o.fr = Math.sin(th) > 0; o.s = T * (0.24 + 0.03 * j); o.rot = th + Math.PI / 2; o.fl = 0.7 + 0.3 * Math.cos(tau * 3 + i); o.v = arm % 3; o.a = fa * (1 - j / (NFS / 5 + 1) * 0.5); o.b = (j === 0 && arm % 2 === 0) ? 1 : 0; } }
-      const drawItems = front => { for (let n = 0; n < nIt; n++) { const o = items[n]; if (o.fr !== front) continue; const w = o.s, hh = w * Math.max(0.22, o.fl);
-          const cv = o.b ? bloom(o.v & 1, ((Math.round(o.rot / (TAU / 5) * NBR) % NBR) + NBR) % NBR) : petal(o.v, ((Math.round(o.rot / TAU * NPR) % NPR) + NPR) % NPR); c.globalAlpha = Math.min(1, o.a * edge(o.y)); c.drawImage(cv, o.x - w / 2, o.y - hh / 2, w, hh); } };
       c.save();
-      drawItems(false);
+      drawItems(c, false);
       // ---- the funnel: bands scrolling upward with a helical twist (normal blend), seams among them
       const ga = A * (grow > 0.01 ? 1 : 0);
       if (ga > 0.01) {
-        for (let j = 0; j < NS; j++) { const uu = ((j + 0.45 * R1(j * 3.7 + t.k) + tau * SR) % NS) / NS, u = u0 + Math.pow(uu, 1.35) * (1 - u0), x = ax(u), y = ay(u), r = rad(u); AX[j] = x; AY[j] = y; UU[j] = uu;
+        for (let j = 0; j < NS; j++) { const uu = ((j + 0.45 * hh0.s1[j] + tau * SR) % NS) / NS, u = u0 + Math.pow(uu, 1.35) * (1 - u0), x = ax(u), y = ay(u), r = rad(u); AX[j] = x; AY[j] = y; UU[j] = uu;
           const a = ga * sm(uu / 0.05) * sm((1 - uu) / 0.16) * Math.min(1, 1.3 - 0.5 * u) * dimAt(x, y, r) * edge(y); if (a < 0.01 || r < 1) continue;
-          { const vw = Math.max(r * 1.75, T * 0.85), vh = Math.max(vw * SQ * 1.15, T * 0.5); c.globalAlpha = a * (0.36 + 0.3 * (1 - u)); c.drawImage(vol(), x - vw / 2, y - vh / 2, vw, vh); }
-          const phi = sp * tau * 7 + u * TW + t.ph, fi = ((Math.round(phi / TAU * NF) % NF) + NF) % NF, sc = r / BRX, w = BW * sc, hh = BH * Math.min(sc * 1.9, Math.max(sc, T * 0.0105)) * (0.8 + 0.45 * R1(j * 1.7 + t.k));
-          c.globalAlpha = a; c.drawImage(body(j & 1, fi), x - w / 2, y - hh / 2, w, hh);
-          if ((j + Math.floor(tau * 1.7 + t.ph * 3)) % 7 === 0) { const fs2 = ((Math.round((phi + 2.6) / TAU * NSM) % NSM) + NSM) % NSM; c.globalAlpha = a * 0.9; c.drawImage(seam(fs2), x - w / 2, y - hh / 2, w, hh); } }
+          { const vw = Math.max(r * 1.75, T * 0.85), vh = Math.max(vw * SQ * 1.15, T * 0.5), vc = vol(); if (!off(x - vw / 2, y - vh / 2, vw, vh)) { c.globalAlpha = a * (0.36 + 0.3 * (1 - u)); blit(c, vc, x - vw / 2, y - vh / 2, vw, vh); } }
+          const phi = sp * tau * 7 + u * TW + t.ph, fi = ((Math.round(phi / TAU * NF) % NF) + NF) % NF, sc = r / BRX, w = BW * sc, hh = BH * Math.min(sc * 1.9, Math.max(sc, T * 0.0105)) * (0.8 + 0.45 * hh0.s2[j]);
+          const bc = body(j & 1, fi), ob = off(x - w / 2, y - hh / 2, w, hh); if (!ob) { c.globalAlpha = a; blit(c, bc, x - w / 2, y - hh / 2, w, hh); }
+          if ((j + Math.floor(tau * 1.7 + t.ph * 3)) % 7 === 0) { const fs2 = ((Math.round((phi + 2.6) / TAU * NSM) % NSM) + NSM) % NSM, sc2 = seam(fs2); if (!ob) { c.globalAlpha = a * 0.9; blit(c, sc2, x - w / 2, y - hh / 2, w, hh); } } }
         // the silhouette: a dark emerald edge on the shaded right, a pale rim with a dark line outside it on the lit left
         // (each in three alpha steps: the ends and the screen's top edge faded)
-        { const pk = [[], [], []], NE = 14; for (let q = 0; q < NE; q++) { const ua = u0 + q / NE * (1 - u0), ub = u0 + (q + 1) / NE * (1 - u0), w = open * Math.min(sm((q + 0.5) / NE / 0.12), sm((1 - (q + 0.5) / NE) / 0.3)) * edge(ay(ub)) * dimAt(ax(ua), ay(ua), rad(ua)), b = w > 0.7 ? 2 : w > 0.35 ? 1 : w > 0.08 ? 0 : -1; if (b >= 0) pk[b].push(ua, ub); }
-          const line = (side, off, col, lw, al) => { c.strokeStyle = col; c.lineWidth = lw; for (let b = 0; b < 3; b++) { const L = pk[b]; if (!L.length) continue; c.beginPath(); for (let i = 0; i < L.length; i += 2) { const r0 = rad(L[i]) * off, r1 = rad(L[i + 1]) * off; c.moveTo(ax(L[i]) + side * r0, ay(L[i])); c.lineTo(ax(L[i + 1]) + side * r1, ay(L[i + 1])); } c.globalAlpha = al * ga * [0.25, 0.6, 1][b]; c.stroke(); } };
-          c.lineCap = 'round'; line(1, 0.97, '#0A5C42', Math.max(1.2, T * 0.05), 0.65); line(-1, 1.0, '#0A5C42', Math.max(1, T * 0.04), 0.45); line(-1, 0.94, PALE, Math.max(1, T * 0.035), 0.75); }
+        { QN[0] = QN[1] = QN[2] = 0; for (let q = 0; q < NE; q++) { const ua = u0 + q / NE * (1 - u0), ub = u0 + (q + 1) / NE * (1 - u0), xa = ax(ua), ya = ay(ua), yb = ay(ub), w = open * Math.min(sm((q + 0.5) / NE / 0.12), sm((1 - (q + 0.5) / NE) / 0.3)) * edge(yb) * dimAt(xa, ya, rad(ua)), b = w > 0.7 ? 2 : w > 0.35 ? 1 : w > 0.08 ? 0 : -1;
+            if (b >= 0) { const o = q * 6; QA[o] = xa; QA[o + 1] = ya; QA[o + 2] = rad(ua); QA[o + 3] = ax(ub); QA[o + 4] = yb; QA[o + 5] = rad(ub); QB[b][QN[b]++] = q; } }
+          c.lineCap = 'round'; line(c, 1, 0.97, '#0A5C42', Math.max(1.2, T * 0.05), 0.65, ga); line(c, -1, 1.0, '#0A5C42', Math.max(1, T * 0.04), 0.45, ga); line(c, -1, 0.94, PALE, Math.max(1, T * 0.035), 0.75, ga); }
         // the cutting light (additive), and the surge of air running up the whole column at full size
         c.globalCompositeOperation = 'lighter'; const uS = (tau - TF + 0.06) / 0.38, surge = uS > -0.2 && uS < 1.3;
         for (let j = 0; j < NS; j++) { if (j % 3 === 2 && !surge) continue; const uu = UU[j], u = u0 + Math.pow(uu, 1.35) * (1 - u0), r = rad(u); if (r < 1) continue; const x = AX[j], y = AY[j], boost = surge ? 2.2 * Math.exp(-Math.pow((u - uS) / 0.1, 2)) : 0;
           const a = ga * sm(uu / 0.1) * sm((1 - uu) / 0.16) * (0.8 + boost) * dimAt(x, y, r) * edge(y); if (a < 0.01) continue;
-          const phi = sp * tau * 7 + u * TW + t.ph + 1.9, fi = ((Math.round(phi / TAU * NF) % NF) + NF) % NF, sc = r / BRX, w = BW * sc, hh = BH * Math.min(sc * 1.9, Math.max(sc, T * 0.0105)); c.globalAlpha = Math.min(1, a); c.drawImage(light(fi), x - w / 2, y - hh / 2, w, hh); }
-        if (surge && uS > 0 && uS < 1.1) { const u = cl(uS), r = rad(u) * 1.25; c.globalAlpha = 0.5 * (1 - 0.5 * u) * ga; c.drawImage(glowSprite(PALE), ax(u) - r, ay(u) - r * 0.6, r * 2, r * 1.2); }
+          const phi = sp * tau * 7 + u * TW + t.ph + 1.9, fi = ((Math.round(phi / TAU * NF) % NF) + NF) % NF, sc = r / BRX, w = BW * sc, hh = BH * Math.min(sc * 1.9, Math.max(sc, T * 0.0105)), lc = light(fi); if (off(x - w / 2, y - hh / 2, w, hh)) continue; c.globalAlpha = Math.min(1, a); blit(c, lc, x - w / 2, y - hh / 2, w, hh); }
+        if (surge && uS > 0 && uS < 1.1) { const u = cl(uS), r = rad(u) * 1.25; c.globalAlpha = 0.5 * (1 - 0.5 * u) * ga; blit(c, glw(PALE), ax(u) - r, ay(u) - r * 0.6, r * 2, r * 1.2); }
         // thin white cutting streaks wound round it, faster than the bands, crawling upward (ends faded, the back faint)
         c.strokeStyle = WHITE; c.lineCap = 'round'; c.lineWidth = Math.max(1.2, T * 0.05);
-        for (let st = 0; st < NSTR; st++) { const ua = ((tau * 0.42 + st / NSTR + t.ph) % 1) * 0.72, pB = new Path2D(), pM = new Path2D(), pF = new Path2D(); let prev = null;
+        for (let st = 0; st < NSTR; st++) { const ua = ((tau * 0.42 + st / NSTR + t.ph) % 1) * 0.72; let pf = false;
           for (let j = 0; j <= 12; j++) { const u = u0 + (ua + j * 0.028) * (1 - u0), th = sp * tau * 11 + u * 7 + st * 2.4 + t.ph, r = rad(u) * 1.04, x = ax(u) + Math.cos(th) * r, y = ay(u) + Math.sin(th) * r * SQ, fr = Math.sin(th) > 0.05, w = Math.sin(Math.PI * j / 12);
-            if (prev) { const P = !prev.fr || !fr ? pB : w > 0.55 ? pF : pM; P.moveTo(prev.x, prev.y); P.lineTo(x, y); } prev = { x, y, fr }; }
-          c.globalAlpha = 0.16 * ga * eT; c.stroke(pB); c.globalAlpha = 0.5 * ga * eT; c.stroke(pM); c.globalAlpha = 0.95 * ga * eT; c.stroke(pF); }
+            SX[j] = x; SY[j] = y; if (j) SB[j] = !pf || !fr ? 0 : w > 0.55 ? 2 : 1; pf = fr; }
+          for (let b = 0; b < 3; b++) { c.globalAlpha = SAL[b] * ga * eT; let any = false; for (let j = 1; j <= 12; j++) if (SB[j] === b) { if (!any) { c.beginPath(); any = true; } c.moveTo(SX[j - 1], SY[j - 1]); c.lineTo(SX[j], SY[j]); } if (any) c.stroke(); } }
         c.globalCompositeOperation = 'source-over'; }
-      drawItems(true);
+      drawItems(c, true);
       c.restore(); }
   };
   U.terribletornado.warm = () => { if (idle || bakeI >= JOBS.length) return; idle = true; const step = () => { bakeSome(4); if (bakeI < JOBS.length) setTimeout(step, 40); else idle = false; }; setTimeout(step, 300); };
