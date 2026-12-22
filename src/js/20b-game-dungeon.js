@@ -816,6 +816,10 @@ GAMES.dungeon = {
     /* (hook for Wind's Zephyr's Blessing, 20k3j) the party blessing on g.zephyr while it lasts (t > 0): as attack speed
        (1.2-1.35: the normal attack's interval and the Strong cooldowns run that much faster), mv movement (1.3); it also
        makes the pet immune to slows (chill, mud) and blocks knockback just after a Windguard block (guardT) */
+    /* v622 CD (the user: "No cooldowns under 10 seconds"): a Strong or Ult cast starts its cooldown long enough that, at the
+       recovery speed it has now (the arcane buff, the floor's rules, accessory haste, Zephyr's attack speed on the Strongs),
+       it takes at least CD_MIN seconds to come back */
+    function cdFloor(cd, ult) { const k = (g.buff.arcane > 0 ? 1.6 : 1) * (RULES ? RULES.cdK() : 1) / (1 - Math.min(0.5, accK('cdr'))) * (ult ? 1 : zephK('as')); return Math.max(cd, (typeof CD_MIN !== 'undefined' ? CD_MIN : 10) * k); }
     function zephK(k) { const Z = g.zephyr; return Z && Z.t > 0 && !me.dead ? Z[k] || 1 : 1; }
     const normalHooks = [];
     let WEAP = null, normalId = 0, lastRepS = 0;   // (v561 WP: the weapon (20b5), the normal attacks' ids, the last normal's representative projectile damage)   // (listeners on the pet's normal attack: Dark's Thriller, 20k5j; ELEM's onNormal adds one)
@@ -1218,7 +1222,7 @@ GAMES.dungeon = {
       if (RULES && RULES.blocks('noskill')) { text(me.x, me.y - 1.1, 'Cursed: no skills', '#E07BF0', 13); api.sfx.wrong(); return; }
       if (g[CDK[slot]] > 0) return;
       if (me.mp < ab.cost) { text(me.x, me.y - 1.1, 'Not enough MP', '#7FB6FF', 13); api.sfx.wrong(); return; }
-      me.mp -= ab.cost; g[CDK[slot]] = ab.cd; me.castT = me.castM = 0.55; me.castUlt = false;   // (its arms thrust out with it)
+      me.mp -= ab.cost; g[CDK[slot]] = cdFloor(ab.cd, false); me.castT = me.castM = 0.55; me.castUlt = false;   // (its arms thrust out with it)
       const A = aim(), base = ST.atk * ab.mult, a = A.a, E = EL(ab.el), el = ab.el, tx = A.t ? A.t.x : me.x + Math.cos(a) * 3, ty = A.t ? A.t.y : me.y + Math.sin(a) * 3;
       api.sfx.whoosh(); me.sq = 0.8;
       switch (ab.key) {
@@ -1267,7 +1271,7 @@ GAMES.dungeon = {
       if (me.mp < ab.cost) { text(me.x, me.y - 1.1, `Ult needs ${ab.cost} MP`, '#7FB6FF', 13); api.sfx.wrong(); return; }
       /* (hook for Dark's Day of the Dead, 20k5q) an elemental Ultimate with nothing to act on refuses: no MP, no cooldown */
       if (ELEM && ELEM.refuse && ab.elem && String(ab.key).slice(0, 3) === 'ey_') { const why = ELEM.refuse('ult', ab.key.slice(3), ab.e8); if (why) { banner(why.toUpperCase(), ab.name, '#D0AEFF', 1.4); api.sfx.wrong(); return; } }
-      me.mp -= ab.cost; g.cdU = ab.cd; me.castT = me.castM = 1.0; me.castUlt = true;   // (its arms go up high)
+      me.mp -= ab.cost; g.cdU = cdFloor(ab.cd, true); me.castT = me.castM = 1.0; me.castUlt = true;   // (its arms go up high)
       const E = EL(ab.el), base = ST.atk * ab.mult, A = aim(), up = ab.tier >= 2;
       g.slowT = up ? 0.5 : 0.35; flash(up ? 0.7 : 0.55, E.color); g.zoomP = up ? 1.16 : 1.12; g.zoomT = up ? 0.7 : 0.5; shake(up ? 11 : 8, 0.35);
       // the cast: a column of light, a flare and two soft shockwaves

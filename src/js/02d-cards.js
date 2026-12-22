@@ -25,6 +25,9 @@ const SLOT_INFO = {
 /* the ultimate form of every Ult, unlocked at Celestial */
 const ULT_PLUS = { u_nova: 'Supernova Blast', u_shield: 'Crystal Citadel', u_meteor: 'Starfall', u_clone: 'Mirror Legion', u_warp: 'Chrono Rift', u_beam: 'Giga Beam', u_swarm: 'Galaxy Swarm',
   megabeam: 'Giga Beam', starswarm: 'Galaxy Swarm', blossom: 'Sakura Tempest', meteorstorm: 'Armageddon', clones: 'Shadow Legion', blizzard: 'Absolute Zero', timestop: 'World Freeze', dragon: 'Twin Dragon Spirits', supernova: 'Hypernova', phoenix: 'Eternal Phoenix' };
+/* v622 CD (the user, 22 Dec: "cooldown on strong attacks and ults that's below 46 seconds should be 1.7x longer across the game ... No
+   cooldowns under 10 seconds"): CD_LONG, CD_K and CD_MIN; the tables themselves are rescaled once, at load, by 24z-cd-balance.js */
+const CD_LONG = 46, CD_K = 1.7, CD_MIN = 10;
 const CARDS = {
   // normal attacks
   firedart: { slot: 'normal', r: 'common', el: 'fire', name: 'Fire Darts', glyph: 'flame', desc: 'A rapid stream of fiery darts.' },
@@ -132,7 +135,7 @@ function innateAbility(slot, AB, p) {
 function cardAbility(id, lv) {
   const C = CARDS[id], R = CARD_R[C.r];
   lv = clamp(lv || 1, 1, CARD_MAX_LV);
-  return { slot: C.slot, own: false, card: id, lv, r: C.r, key: id, name: C.name, glyph: C.glyph, el: C.el, mult: R.mult * (1 + 0.15 * (lv - 1)), cost: C.cost || 0, cd: (C.cd || 0) * (1 - 0.05 * (lv - 1)), desc: C.desc };
+  return { slot: C.slot, own: false, card: id, lv, r: C.r, key: id, name: C.name, glyph: C.glyph, el: C.el, mult: R.mult * (1 + 0.15 * (lv - 1)), cost: C.cost || 0, cd: C.slot === 'normal' ? (C.cd || 0) * (1 - 0.05 * (lv - 1)) : Math.max(Math.min(C.cd || 0, CD_MIN), (C.cd || 0) * (1 - 0.05 * (lv - 1))), desc: C.desc };   /* v622 CD: a Strong or Ult card's levels never take it under CD_MIN */
 }
 /* (v480 SY) kept ability cards: a released pet's Strong or Ult saved on a Blank / Mega Blank Card at the Science building
    (21f-science.js). st.kcards holds them ({ k, id: the skill id, from, stars, el, at }); a deck holds one as 'ks:<k>' (a
@@ -170,7 +173,7 @@ function tierUlt(a) {
   return Object.assign({}, a, { tier: 2, name: nm ? (a.own ? `${ELEMENTS[a.el].name} ${nm}` : nm) : a.elem ? (ELEM_ULT_PLUS[a.key.slice(3)] || a.name) : a.name + ' Ω', baseName: a.name, mult: a.mult * 1.6, desc: a.desc + ' Celestial form: bigger, longer and much stronger.' });
 }
 /* the Guardian upgrade: the same Strong attack, a new name and far more power */
-function tierStrong(a) { return Object.assign({}, a, { tier: 2, name: a.name + ' +', baseName: a.name, mult: a.mult * 1.6, cd: a.cd * 0.85, desc: a.desc + ' Guardian form: much stronger, and quicker to come back.' }); }
+function tierStrong(a) { return Object.assign({}, a, { tier: 2, name: a.name + ' +', baseName: a.name, mult: a.mult * 1.6, cd: Math.max(a.cd >= CD_MIN ? CD_MIN : a.cd, a.cd * 0.85), desc: a.desc + ' Guardian form: much stronger, and quicker to come back.' }); }
 function petKit(p) {
   const AB = applyAbOv(petAbility(formOf(p), p.dna.seed), p), deck = cleanDeck(p.deck, p), kit = {};
   kitSlots(p).forEach(s => {
