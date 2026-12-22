@@ -19,6 +19,8 @@ const fs = require('fs'), path = require('path'), { execSync } = require('child_
     star: { fps: 20, sec: 2.1, lay: [[3.4, -0.6, { boss: true, r: 0.9 }]], pre: `B.place(LAY); const a = B.summon(K, { hold: true }); B.step(0.6); B.BH.cast(a, 'star');` },
     pack: { fps: 20, sec: 2.1, lay: [[4.0, -0.6], [4.8, 0.1], [4.3, 0.7], [5.2, -0.4], [3.6, 0.2]], pre: `B.place(LAY); const a = B.summon(K, { hold: true }); B.step(0.6); B.BH.cast(a, 'star');` },
     ult: { fps: 15, sec: 8.4, lay: PACK.slice(0, 6), pre: `B.place(LAY); const a = B.summon(K, { hold: true }); B.step(0.5); a.life = 0.02;` },
+    /* the whole judgement and the ten seconds after it (the aftermath it leaves in the room, his leaving in between) */
+    ultlong: { fps: 12, sec: 18.5, strip: 12, lay: PACK.slice(0, 6), pre: `B.place(LAY); const a = B.summon(K, { hold: true }); B.step(0.5); a.life = 0.02;` },
     boss: { fps: 15, sec: 8.4, lay: [[3.4, -1.4, { boss: true, r: 1.1 }], [2.4, 2.0], [5.0, 1.6]], pre: `B.place(LAY); const a = B.summon(K, { hold: true }); B.step(0.5); a.life = 0.02;` },
     /* the dismissal: his time run out, the judgement over (stepped unseen), then the leaving frame by frame */
     leave: { fps: 20, sec: 2.4, lay: PACK.slice(0, 2), pre: `B.place(LAY); const a = B.summon(K, { hold: true }); B.step(0.5); a.life = 0.02; let n = 0; while (n++ < 1200 && a.st !== 'leave' && B.AN.S.list.includes(a)) B.step(1 / 30, 1 / 30);` },

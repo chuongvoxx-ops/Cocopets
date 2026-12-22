@@ -181,10 +181,10 @@ const BAHA_FX = (() => {
     function clear() { for (const R of RB) { R.on = 0; R.cr = null; R.a = null; R.n = 0; } BT[0].n = BT[1].n = 0; bladeA = null; TB.on = 0; TB.n = 0; TB.a = null; TT.a = null; TT.n = 0; EC = 0; PC = 0; flashT = 0; ANI = null; lingerT = 0; emAcc = 0; moteAcc = 0; lvPrev = -1; gone = false; }
     /* what the engine holds of his casts. The embers he leaves as he goes (gone: his leaving clock has stopped, they are still in the air) and the judgement's
        aftermath are not his any more: they belong to the room, are kept drawn through after(), and count for nothing here */
-    let gone = false;
-    const count = () => { if (gone) return 0; let n = EC + PC + (TB.on ? 1 : 0) + (TT.a ? 1 : 0); for (const R of RB) if (R.on) n++; return n; };
+    let gone = false; const off = () => gone || !!(ANI && ANI.st === 'leave' && (ANI.lv || 0) >= 0.8);   /* (0.8: where 20g takes a leaving Anima off its list; from that same frame on) */
+    const count = () => { if (off()) return 0; let n = EC + PC + (TB.on ? 1 : 0) + (TT.a ? 1 : 0); for (const R of RB) if (R.on) n++; return n; };
     /* embers still in the air after he has gone: the moves keep the engine a moment for them (never past 1.5 s) */
-    const linger = () => lingerT > 0 && PC > 0, after = () => !!AF.on || (gone && PC > 0);
+    const linger = () => lingerT > 0 && PC > 0, after = () => !!AF.on || (off() && PC > 0);
 
     /* ===== the strips ===== */
     /* a ribbon: ONE triangle strip through its edge samples, newest (the leading edge) to oldest */
