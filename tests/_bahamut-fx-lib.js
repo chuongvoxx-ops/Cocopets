@@ -101,7 +101,7 @@ async function open(o) {
     const step = dt => { S.g.t += dt; direct(dt); UL.update(dt, dt); FX.update(dt, dt); };
     /* the ultimate on the stand-in fight (its own update runs it: the clock, the camera's zoom, its particles) */
     const ult = o => { o = o || {}; S.g.zoomP = 1; try { UL.stop(); } catch (e) {} a.st = 'awaken'; a.bhuOn = false; a.judg = false; if (!S.list.includes(a)) S.list.push(a); return UL.start(a); };
-    const reset = () => { try { UL.stop(); } catch (e) {} FX.clear(); S.act = null; a.bh.act = null; a.st = 'fight'; a.bhS.z = CFG.hover.z; a.bhS.unfold = 1; a.bhS.dissolve = 0; a.bhS.starOpen = 0; a.bh.en = 99; for (const cr of CRS) cr.on = 0; for (const e of a.bh.td) { e.on = 0; e.m = null; } if (!S.list.includes(a)) S.list.push(a); S.g.zoomP = 1; S.flashes.length = 0; S.shakes = 0; S.lights = 0; };
+    const reset = () => { try { UL.stop(); } catch (e) {} FX.clearAll(); S.act = null; a.bh.act = null; a.st = 'fight'; a.bhS.z = CFG.hover.z; a.bhS.unfold = 1; a.bhS.dissolve = 0; a.bhS.starOpen = 0; a.bh.en = 99; for (const cr of CRS) cr.on = 0; for (const e of a.bh.td) { e.on = 0; e.m = null; } if (!S.list.includes(a)) S.list.push(a); S.g.zoomP = 1; S.flashes.length = 0; S.shakes = 0; S.lights = 0; };
     window.__FXS = { cv, c, W, H, dpr, S, FX, UL, F, a, mkA, anW, X, bg, ents, frame, step, play, ult, reset, sx, sy, Tz, CFG, COL, K: window.BAHA_FX.K, Hh };
     return { painter: !!(F && F.usable()), info: F ? F.info() : null, fxv: !!window.GLM_FXV, cut: window.__painterCut || 0 };
   }, { W, H, dpr, low: !!o.low, rm: !!o.rm });
