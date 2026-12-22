@@ -143,6 +143,7 @@ void main() {
   if (uOutV.z > 0.0) { vec2 d = vec2(dot(vN, uPX), dot(vN, uPY)); float l = length(d); if (l > 1e-5) p.xy += d / l * vec2(uOutV.x, -uOutV.y); p.z += uOutV.z; }   // (the outline pass: the hull pushed out a fixed number of pixels along the normal as seen, and back in depth)
   gl_Position = p;
 }`;
+  let DSPON = true;   /* (BH: item.dsp was set by the last item drawn; true at first so the first pass after a (re)compile writes the zero once) */
   const FS = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
@@ -7998,7 +7999,7 @@ void main() {
      items: [{ mesh, R0, R1, R2, T (part -> world), alpha, glow, kind, wear }] (opaque ones first). Returns the canvas. */
   let calls = 0, tris = 0, LX = null; const RIM0 = [0.8, 0.55, 1.45], AMB0 = [1, 1, 1];   // (the defaults: Susano O's violet rim)
   const KEPT = new Int32Array(16); let KI = 0;   /* v460 R3: the sizes (W, H) of the last 8 kept passes, for the canvas's envelope (render) */
-  const OUTC = [0.012, 0.03, 0.1]; let DSPON = true;   /* (BH: true so the first pass after a (re)compile writes the zero once) */
+  const OUTC = [0.012, 0.03, 0.1];
   function render(W, H, S, items) {
     if (!ok()) return null;
     if (typeof PERF !== 'undefined' && W * H > 64) PERF.copy();   /* (v439 SP: a model pass, laid on the canvas by its caller: counted for the readout) */
