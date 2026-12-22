@@ -3,17 +3,27 @@
 // can be judged where it will live: its footprint beside the pet and the monsters, its bounds() against the screen, and (RES=leo|aquarius) beside
 // Michael / Jormungandr summoned in the same fight. Software GL: shapes, sizes and relative cost only.
 // usage: HTML=test.html OUT=/dir [BIG=0.62] [Z=2.4] [RES=leo] [FORM=2] node tests/_bahamut-model-dungeon.js
+// (TMO=ms: each boot stage's timeout. On a software rasteriser the game's own shared GLM shader takes minutes to compile at boot, whoever is summoned:
+// Bahamut draws with his own small program and never asks for it; the final line reports whether another model compiled it.)
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path'), fs = require('fs');
 (async () => {
-  const OUT = process.env.OUT || '/tmp/bhdun', BIG = +(process.env.BIG || 0.62), Z = +(process.env.Z || 2.4), RES = process.env.RES || null, FORM = +(process.env.FORM || 2); fs.mkdirSync(OUT, { recursive: true });
+  const OUT = process.env.OUT || '/tmp/bhdun', BIG = +(process.env.BIG || 0.62), Z = +(process.env.Z || 2.4), RES = process.env.RES || null, TMO = +(process.env.TMO || 900000), FORM = +(process.env.FORM || 2); fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog', '--allow-file-access-from-files'] });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true }); const errors = [];
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'warning' && /Bahamut/.test(m.text())) errors.push('console: ' + m.text().slice(0, 600)); });
+  /* The page is the real test.html and Bahamut's shaders are the production ones, untouched. What this test trims (unless FULL=1) is the OTHER models'
+     shared GLM fragment shader, at the WebGL call: 1.2 MB of GLSL that this machine's software rasteriser needs minutes and gigabytes to compile at the
+     game's own boot (it has killed the GPU process here). Its main() is cut after the common head, keeping only the Michael / Jormungandr blocks (RES=). */
+  const FULL = process.env.FULL === '1';
+  if (!FULL) await page.addInitScript(() => { const cut = src => { const m = src.indexOf('void main() {'), k = 'vec3 L = vL, NL = normalize(vNL);', e = m < 0 ? -1 : src.indexOf(k, m); if (e < 0) return src; let keep = '';
+      for (const n of ['MICH-MAT', 'JORM-MAT']) { const a = src.indexOf('/*<' + n), b = a < 0 ? -1 : src.indexOf('/*</' + n + '>*/', a); if (b > 0) keep += '\n  ' + src.slice(a, b + n.length + 7); }
+      return src.slice(0, e + k.length) + keep + '\n  gl_FragColor = vec4(vec3(1.0, 0.0, 1.0) * uAlpha, uAlpha);\n}'; };
+    for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) { if (!C) continue; const f = C.prototype.shaderSource; C.prototype.shaderSource = function (sh, src) { if (src && src.length > 400000) { window.__sharedCut = (window.__sharedCut || 0) + 1; src = cut(src); } return f.call(this, sh, src); }; } });
   await page.addInitScript(() => { window.__NG_GL = 1; window.__BH_GL = 1; window.__BH_GLHQ = 1; window.__JM_GL = 1; window.__MI_GLHQ = 1; window.__JM_GLHQ = 1; let sd = 4242; Math.random = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }; });
-  const t0 = Date.now(); await page.goto('file://' + path.resolve(process.env.HTML || 'test.html')); await page.waitForFunction(() => window.__pp, null, { timeout: 900000 });
+  const t0 = Date.now(); await page.goto('file://' + path.resolve(process.env.HTML || 'test.html')); await page.waitForFunction(() => window.__pp, null, { timeout: TMO });
   await page.evaluate(([res]) => { const P = window.__pp; P.quickStart('Bot'); P.st.unlockAll = true; P.st.energy = 100; P.st.dun.best = 99; P.ANIMA_ORDER.forEach(a => P.st.animas.have[a] = 3); P.st.animas.eq = 'ophiuchus'; P.st.animas.res = res; if (res) { P.st.stage = Math.max(P.st.stage || 1, 6); (P.st.others || []).forEach(o => { o.stage = Math.max(o.stage || 1, 6); }); } P.dun.startDungeon(3, 5); }, [RES]);
-  await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 900000 }); await page.evaluate(() => window.__pp.beginPlay()); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 900000 });
+  await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: TMO }); await page.evaluate(() => window.__pp.beginPlay()); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: TMO });
   const R = await page.evaluate(async ([BIG, Z, FORM]) => { const P = window.__pp, G = P.arc.game, D = G._dbg, me = D.me, AN = D.AN, BH = window.BAHA_GL, sleep = ms => new Promise(r => setTimeout(r, ms)); cancelAnimationFrame(P.arc.raf); P.arc.open = false; P.arc.paused = false; for (let k = 0; k < 30; k++) G.update(1 / 30);
     D.SKIP.fog = true; D.g.intro = 0; D.god = true;
     const W = (x, y) => D.walkAt(Math.floor(x), Math.floor(y)) && !D.blocked(x, y, 0.5, 0); let best = null, bs = -1;
@@ -43,4 +53,4 @@ const path = require('path'), fs = require('fs');
   await shot('dun-fold', { spread: [0.25, 0.2, 0.2], beat: 0.2 }, 1.0, 0);
   await shot('dun-hover-bloom', {}, 0.6, 0.6);
   const fin = await page.evaluate(() => { const TS = window.__BH, st = window.BAHA_GL.stats(); return { drawn: TS.drawn, fail: TS.fail, program: st.program, programMs: Math.round(st.programMs), sharedCompiled: st.sharedCompiled, maxVertexUniforms: st.maxVertexUniforms, needVertexUniforms: st.needVertexUniforms, residentMB: +(st.bufBytes / 1048576).toFixed(2), fullResident: st.fullResident, renderer: st.renderer }; });
-  const bad = errors.length || !R.up || !(fin.drawn > 0) || fin.fail > 0; console.log('final', JSON.stringify(fin)); console.log('errors', JSON.stringify(errors.slice(0, 6))); console.log(bad ? 'FAILED' : 'PASS'); await browser.close(); process.exit(bad ? 1 : 0); })();
+  const bad = errors.length || !R.up || !(fin.drawn > 0) || fin.fail > 0; fin.otherModelsSharedShader = FULL ? 'full (untrimmed)' : 'trimmed by this test at the WebGL call (' + (await page.evaluate(() => window.__sharedCut || 0)) + ' time(s))'; console.log('final', JSON.stringify(fin)); console.log('errors', JSON.stringify(errors.slice(0, 6))); console.log(bad ? 'FAILED' : 'PASS'); await browser.close(); process.exit(bad ? 1 : 0); })();

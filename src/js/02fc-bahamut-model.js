@@ -86,6 +86,7 @@ const BAHA_GL = (() => {
      the chest frame's origin is the Star Core's height on the spine) ================= */
   const HEIGHT = 30, SCALE = 0.4, unitOf = size => size * SCALE / HEIGHT;   // (size px -> px a unit: the body, horn to claw, is 0.4 size tall, the full span 2.4 size)
   const BASEH = 20.5;                                  // the chest's height over the floor at S.z = 0 (the claws just clear it)
+  const BK = 1.16;                                     // the torso's breadth and depth over its first build (its meshes are put that much wider; everything mounted on it moves out with it)
   const HEADK = 1.3;                                   // the head, built in its own units, a little larger than the painting's (it is what people look at)
   const NNK = 8, NTP = 5, NTL = 46, TLSEG = 2.9, NTEN = 8, NKF = 24, NKL = 12;   // neck vertebrae, throat plates, tail segments and their length, tendrils, their knots (full / fight)
   /* the wings (left side; the right is the mirror image): par the bone it is mounted on, m the shoulder there, La / Lf the humerus and forearm,
@@ -99,7 +100,7 @@ const BAHA_GL = (() => {
     { par: 'PV', m: [-1.5, 3.0, -2.2], La: 3.6, Lf: 3.9, hu: [0.5, 0.0], fo: [-0.7, 0.0], sw: [1.0, -0.09], wb: 1.5, sb: 0.95,
       f: [[-0.698, -0.95, 68.8, 0.09, 'knife'], [-0.84, -1.03, 52.0, 0.16, 'rib'], [-0.99, -1.11, 33.0, 0.18, 'rib'], [-1.2, -1.19, 17.0, 0.14, 'rib']] }];
   const F64 = a => Float64Array.from(a);
-  for (const W of WING) { W.m = F64(W.m); W.hu = F64(W.hu); W.fo = F64(W.fo); W.sw = F64(W.sw); W.ff = F64([].concat(...W.f.map(F => [F[0], F[1], F[2], F[3]]))); }   /* (typed tables for the solver: plain arrays that mix whole and fractional numbers make the engine box numbers when read) */
+  for (const W of WING) { W.m = F64([W.m[0] * BK, W.m[1] * BK, W.m[2]]); W.hu = F64(W.hu); W.fo = F64(W.fo); W.sw = F64(W.sw); W.ff = F64([].concat(...W.f.map(F => [F[0], F[1], F[2], F[3]]))); }   /* (typed tables for the solver: plain arrays that mix whole and fractional numbers make the engine box numbers when read) */
   const NFG = WING.map(w => w.f.length);
   /* a finger's centre line in its own frame (z along the chord, -y the leading side): the arc of bend b over its length L */
   const HOOK = 0.4, fingerY = (b, L, u) => { const u2 = u * u; return -b * L * 0.5 * (4 * u * (1 - u)) * (0.75 + 0.5 * u) + HOOK * abs(b) * L * u2 * u2 * u2; };   /* (the arc bows toward the leading side; past it the tip hooks back toward the trailing side: a claw's curve) */
@@ -112,7 +113,7 @@ const BAHA_GL = (() => {
     { par: 'CH', r: [-3.2, 2.6, 0.9], c: [[0.57, 12.42, 3.3], [3.68, 30.36, -3.96], [2.76, 49.68, -10.56], [3.91, 69.0, -11.88]], w: 1.1, f: 0.27, p: 1.7, lag: 0.48 },
     { par: 'AB', r: [-2.6, 2.1, -1.2], c: [[-1.72, 11.04, -7.92], [1.72, 27.6, -23.76], [0.57, 45.54, -40.92], [2.3, 62.1, -54.12]], w: 1.05, f: 0.23, p: 3.1, lag: 0.6 },
     { par: 'PV', r: [-2.3, 1.4, -1.6], c: [[-3.45, 5.52, -11.88], [-1.72, 9.66, -29.04], [-4.02, 4.14, -44.88], [-2.3, 12.42, -60.72]], w: 0.95, f: 0.36, p: 4.6, lag: 0.42 }];
-  for (const T of TEN) T.r = Float64Array.from(T.r);
+  for (const T of TEN) T.r = Float64Array.from([T.r[0] * BK, T.r[1] * BK, T.r[2]]);
 
   /* ---- the bones: every rigid part's frame, by name; the draw groups (each a palette of at most 48) ---- */
   const BONE = {}, BNAME = []; let NB = 0;
@@ -373,7 +374,7 @@ const BAHA_GL = (() => {
   const ASEC = [[-3.9, 2.35, 1.5, -1.7], [-2.6, 2.1, 1.35, -1.55], [-1.2, 2.25, 1.5, -1.7], [0.3, 2.6, 1.8, -1.95]];
   const PSEC = [[-4.4, 1.2, 0.9, -1.5], [-3.2, 2.5, 1.5, -1.9], [-1.6, 3.1, 1.75, -2.0], [0.2, 2.5, 1.55, -1.75]];
   const torsoPt = (T, z, ph, k) => { const S = secOf(T, z), xc = (S[2] + S[3]) / 2, hx = (S[2] - S[3]) / 2, c = cos(ph), s = sin(ph); return [xc + (hx + (k || 0)) * se(c, 2.7), (S[1] + (k || 0)) * se(s, 2.7), z]; };
-  const STARP = F64([2.25, 0, 0]), STK = 1.4;   // the Star Core in the chest's frame; its size (the socket, the petals and the ring scale with it)
+  const STARP = F64([2.25 * BK, 0, 0]), STK = 1.4;   // the Star Core in the chest's frame; its size (the socket, the petals and the ring scale with it)
   function chestMesh(q) { const Bd = GLM.builder(q), Q = n => max(4, round(n * q)), P = (z, ph, k) => torsoPt(CSEC, z, ph, k);
     Bd.surf((u, v) => { const p = P(lerp(-2.9, 3.9, u), v * TAU); if (p[0] > 0) p[0] -= 1.3 * exp(-(p[1] * p[1] + p[2] * p[2]) / (1.9 * STK * STK)); return p; }, Q(20), Q(36), () => MT.tiRecess, { a: () => 0.55 });   /* (dented where the Star Core's socket sits) */
     for (const sg of [1, -1]) {
@@ -429,7 +430,7 @@ const BAHA_GL = (() => {
       else { fin(Bd, [-0.9, sg * 3.6, 3.0], [-0.25, sg * 0.55, 0.8], 5.6, 0.75, { mF: MT.GOLD, nu: Q(8), up: [1, 0, 0] }); fin(Bd, [1.5, sg * 2.2, 2.5], [0.35, sg * 0.5, 0.8], 2.4, 0.5, { mF: MT.GOLD, nu: Q(6), up: [0, sg, 0] }); } cnt('chestFin'); }
     return Bd.done(); }
   /* the foreclaw's parts (hanging: each bone runs down its own -z): upper arm, forearm, the hand, a clawed finger */
-  const ARM = { sh: F64([0.9, 4.05, -0.7]), L1: 4.0, L2: 4.3, hand: 1.5, fl: 2.5, min: 5.0 };
+  const ARM = { sh: F64([0.9 * BK, 4.05 * BK, -0.7]), L1: 4.0, L2: 4.3, hand: 1.5, fl: 2.5, min: 5.0 };
   function limbMesh(q, L, r0, r1, kind) { const Bd = GLM.builder(q), Q = n => max(4, round(n * q));
     shaft(Bd, L, r0, r1, { Q, flat: 0.9 });
     Bd.sph([0, 0, 0], r0 * 1.12, MT.GOLD, Q(10)); Bd.torY([0, 0, 0], r0 * 0.98, 0.08, MT.SEAM, { seg: Q(14), rseg: 5 });
@@ -447,7 +448,7 @@ const BAHA_GL = (() => {
     Bd.push([0, -1, 0], norm([-0.94, 0, 0.34]), norm([0.34, 0, -0.94]), k2); blade(Bd, L * 0.75, 0.3, { u0: 0, u1: 1, nu: Q(7), hw: u => r * 0.95 * pow(max(0, 1 - pow(u, 1.8)), 0.8) + 0.004, th: u => r * 0.62 * pow(max(0, 1 - u * u), 0.5) + 0.003, bev: 0.5, mE: MT.goldEdge, mF: MT.claw, cap0: true }); Bd.pop();
     return Bd.done(); }
   /* the legs (hanging bones): the hip in the pelvis' frame, thigh / shin / metatarsus lengths */
-  const LEG = { hip: F64([0.7, 2.25, -2.7]), L1: 3.9, L2: 3.6, L3: 2.7, toe: 2.0 };
+  const LEG = { hip: F64([0.7 * BK, 2.25 * BK, -2.7]), L1: 3.9, L2: 3.6, L3: 2.7, toe: 2.0 };
   /* a tail segment (z along the tail toward its tip, x its dorsal side), TLSEG long at unit radius: shingled black plates, gold bands, a dorsal blade */
   function tailSegMesh(q, alt) { const Bd = GLM.builder(q), Q = n => max(4, round(n * q)), L = TLSEG;
     Bd.tube([0, 0, -0.1 * L], [0, 0, 1.05 * L], 0.74, 0.7, MT.tiRecess, { seg: Q(10), cap0: 'flat', cap1: 'flat' });
@@ -472,7 +473,7 @@ const BAHA_GL = (() => {
   bindPose();
   const bP = (b, x, y, z) => { const f = (typeof b === 'number' ? b : B[b]) * 12; return [BIND[f + 9] + BIND[f] * x + BIND[f + 1] * y + BIND[f + 2] * z, BIND[f + 10] + BIND[f + 3] * x + BIND[f + 4] * y + BIND[f + 5] * z, BIND[f + 11] + BIND[f + 6] * x + BIND[f + 7] * y + BIND[f + 8] * z]; };
   /* the inner panels' body-side edge (from the shoulder down the flank), in the parent's frame */
-  const INNER = [[[-3.0, 1.9, 2.5], [-3.0, 1.3, 0.3]], [[-2.3, 4.1, -0.7], [-1.9, 2.7, -7.4]], [[-1.7, 2.6, -2.7], [-1.9, 0.9, -4.3]]];
+  const INNER = ([[[-3.0, 1.9, 2.5], [-3.0, 1.3, 0.3]], [[-2.3, 4.1, -0.7], [-1.9, 2.7, -7.4]], [[-1.7, 2.6, -2.7], [-1.9, 0.9, -4.3]]]).map(w => w.map(p => [p[0] * BK, p[1] * BK, p[2]]));
   /* a wing's membranes into the sail group: the panels between its fingers and the inner panel to the body (left side built in the bind pose, the right
      mirrored). A vertex: bones = its two spars, weight across, the free-span weight (0 on the spars); material + 0.45 x radial place, edge = how far
      from the ribs (0 on a rib, 1 mid-span), aux = the wing's own coordinate */
@@ -506,9 +507,9 @@ const BAHA_GL = (() => {
   function* gen(q, d) {
     const lo = q < 0.75, M = {}; for (const g of GROUPS) M[g.name] = GM(g); for (const k in PARTS) delete PARTS[k];
     /* the torso, the star, the neck and head */
-    put(M.body, chestMesh(q), 'CH'); yield; put(M.body, abdomenMesh(q), 'AB'); put(M.body, pelvisMesh(q), 'PV'); yield;
+    put(M.body, chestMesh(q), 'CH', { sx: BK }); yield; put(M.body, abdomenMesh(q), 'AB', { sx: BK }); put(M.body, pelvisMesh(q), 'PV', { sx: BK }); yield;
     put(M.body, starMesh(q), 'ST'); { const pm = petalMesh(q); for (let k = 0; k < 4; k++) put(M.body, pm, 'SP' + k, { R: rotX(k * PI / 2), part: 'starPetal' }); } put(M.body, starRingMesh(q), 'SR');
-    put(M.body, chestExtraMesh(q, 1), 'CX1'); put(M.body, chestExtraMesh(q, 2), 'CX2'); yield;
+    put(M.body, chestExtraMesh(q, 1), 'CX1', { sx: BK }); put(M.body, chestExtraMesh(q, 2), 'CX2', { sx: BK }); yield;
     for (let i = 0; i < NNK; i++) put(M.body, neckMesh(q, i), 'NK' + i); for (let i = 0; i < NTP; i++) put(M.body, throatMesh(q, i), 'TP' + i); yield;
     put(M.body, headMesh(q, 0), 'HD', { s: HEADK }); yield; put(M.body, headMesh(q, 1), 'HX1', { s: HEADK }); put(M.body, headMesh(q, 2), 'HX2', { s: HEADK }); put(M.body, jawMesh(q), 'JW', { s: HEADK }); yield;
     { const ua = limbMesh(q, ARM.L1, 1.06, 0.84, 'upperArm'), fa = limbMesh(q, ARM.L2, 0.9, 0.62, 'fore'), hn = handMesh(q, false), dg = digitMesh(q, ARM.fl, 0.27), pc = pistonMesh(q, LPIST.arm.L, 0.2, false), pr = pistonMesh(q, LPIST.arm.L, 0.2, true);
@@ -718,7 +719,7 @@ const BAHA_GL = (() => {
     return solveC(st, dt, snap, K, k, t, live, xT, yT, zT, hd, hdS, spinV, tmode, tk, swK, vwx, vwy, spd, trn, sag, conv, unf, dis, lod, el, jawA, roar);
   }
   /* the solver's third part: the tail (a chain of fixed-length segments following a travelling curve), the tendrils, the anchors, the extents */
-  const TROOT = F64([-1.3, 0, -3.7]), TIPL = 16, TENP = TEN.map(T => B[T.par]);
+  const TROOT = F64([-1.3 * BK, 0, -3.7]), TIPL = 21, TENP = TEN.map(T => B[T.par]);
   function solveC(st, dt, snap, K, k, t, live, xT, yT, zT, hd, hdS, spinV, tmode, tk, swK, vwx, vwy, spd, trn, sag, conv, unf, dis, lod, el, jawA, roar) {
     const A = st.A, N = st.IN, CH = B.CH, PV = B.PV, HD = B.HD, tp = st.tp; AWC = st.aw;
     /* ---- the tail: its curve's control points (rest S / drawn in / the sweep's reach / the flick's travelling whip) in a frame that lags the heading
@@ -778,7 +779,7 @@ const BAHA_GL = (() => {
       fD(TENP[ti & 3], 0, sg, 0); let hx = SV[0], hy = SV[1], hz = SV[2];
       for (let q = 0; q < nk; q++) { const u = q / (nk - 1), a = max(0, q - 1) * 3, b = min(nk - 1, q + 1) * 3, f = b0 + q; (LK[0] = TKP[q * 3], LK[1] = TKP[q * 3 + 1], LK[2] = TKP[q * 3 + 2], LK[3] = TKP[q * 3] + TKP[b] - TKP[a], LK[4] = TKP[q * 3 + 1] + TKP[b + 1] - TKP[a + 1], LK[5] = TKP[q * 3 + 2] + TKP[b + 2] - TKP[a + 2], LK[6] = hx, LK[7] = hy, LK[8] = hz, fLook(f));
         fD(f, 1, 0, 0); hx = SV[0]; hy = SV[1]; hz = SV[2]; fRz(f, u * 1.3 + 0.35 * sin(t * 0.5 + ti * 1.7 + u * 3));
-        let w = 3.1 * T.w * wK * (0.45 + 0.65 * sstep(0, 0.08, u)) * pow(max(0, 1 - u), 0.95) * (0.3 + 0.7 * ue) * (1 + 0.25 * ten) * (1 - 0.35 * conv * u); if (pul >= 0) { const d = (u - pul) / 0.075; w *= 1 + 0.7 * exp(-d * d); }
+        let w = 3.3 * T.w * wK * (0.45 + 0.65 * sstep(0, 0.08, u)) * pow(max(0, 1 - u), 0.78) * (0.3 + 0.7 * ue) * (1 + 0.25 * ten) * (1 - 0.35 * conv * u); if (pul >= 0) { const d = (u - pul) / 0.075; w *= 1 + 0.7 * exp(-d * d); }
         FSC[f] = max(0.0005, w); } }
     return solveD(st, K, k, t, el, lod, unf, dis, conv);
   }
