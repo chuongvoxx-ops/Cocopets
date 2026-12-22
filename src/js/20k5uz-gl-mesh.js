@@ -3530,13 +3530,13 @@ void main() {
       vec2 q=vec2(u*6.0+bS*5.0,sv*3.0);float w0=vn(q*0.9+vec2(0.0,bT*0.05)),fold=vn(vec2(u*2.2+w0,sv*30.0+bS*9.0)),w1=vn(q*1.9+7.3);vec2 qa=vec2(q.x*0.8-q.y*1.5,q.x*0.6+q.y*2.0)+vec2(w0*1.9,w1*1.6),qb=vec2(q.x*2.1+q.y*3.4,-q.x*1.7+q.y*4.6)+vec2(w1*2.4,w0*2.2),qc=vec2(q.x*5.1-q.y*9.0,q.x*4.2+q.y*11.0)+vec2(w0*3.0,w1*3.0);float v1=abs(vn(qa)+0.5*vn(qa*2.03+1.7)-0.75),v2=abs(vn(qb)+0.5*vn(qb*1.97+4.1)-0.75),v3=abs(vn(qc)-0.5);
       float vein=smoothstep(0.06,0.0,v1)+smoothstep(0.045,0.0,v2)*0.6+smoothstep(0.03,0.0,v3)*0.35*bDet,ribV=smoothstep(0.2,0.0,rib);vein*=smoothstep(0.03,0.2,u)*(1.0-0.6*ribV);
       float cur=vein*(0.45+0.55*sin(u*17.0-bT*1.5+w0*6.0))*(0.3+0.7*smoothstep(0.25,0.75,vn(vec2(u*3.0-bT*0.3,sv*2.0+bS))));
-      vec3 alb=mix(vec3(1.0,0.07,0.04),vec3(0.27,0.008,0.016),clamp(thick*0.8+0.2*ribV+0.25*(1.0-u)*(1.0-u),0.0,1.0))*(0.8+0.4*fold);alb*=1.0-0.8*mrib;alb=mix(alb,vec3(1.0,0.2,0.1),vein*0.4);
+      vec3 alb=mix(vec3(1.0,0.07,0.04),vec3(0.4,0.014,0.02),clamp(thick*0.8+0.2*ribV+0.25*(1.0-u)*(1.0-u),0.0,1.0))*(0.8+0.4*fold);alb*=1.0-0.8*mrib;alb=mix(alb,vec3(1.0,0.3,0.16),vein*0.5);
       float wrap=clamp((nl+0.45)/1.45,0.0,1.0)*mix(1.0,sh,0.6),back=clamp((-nl+0.3)/1.3,0.0,1.0),nh=max(0.0,dot(n,hv));
       vec3 amb=mix(vec3(0.1,0.09,0.11),vec3(0.34,0.36,0.44),hm)*uAmb*mix(1.0,oc,0.6);
       vec3 tr=vec3(1.6,0.2,0.07)*(1.0-thick)*(back*1.15+0.2)*(0.75+0.5*w0)*uAmb;
       c=alb*(wrap*KEY*0.95+amb+vec3(0.32,0.3,0.3)*(1.0-thick*0.6))+tr+vec3(1.0,0.75,0.7)*pow(nh,26.0)*0.16*wrap*(1.0-thick*0.5)*(0.6+0.8*fold)+pow(1.0-nv,3.0)*max(0.0,dot(n,uLR)+0.35)*uRim*0.2;
       c+=vec3(0.07,0.03,0.08)*starL;
-      em=vec3(1.6,0.24,0.1)*(vein*(0.1+0.1*bTen+0.3*bChg)+cur*(0.12+0.22*bTen+0.5*bChg))+mix(GW,WH,0.3)*pul*(0.7+0.6*vein);c+=em;}
+      em=vec3(1.6,0.24,0.1)*(vein*(0.17+0.1*bTen+0.3*bChg)+cur*(0.12+0.22*bTen+0.5*bChg))+mix(GW,WH,0.3)*pul*(0.7+0.6*vein);c+=em;}
     if(id==2505){float lens=step(0.15,bF),fl=0.5+0.5*vn(L.yz*3.1+vec2(bT*0.9,-bT*0.6)),fc=pow(nv,1.6),k=(0.55+0.95*min(1.6,bStar))*(1.0+0.3*bFar);
       if(lens>0.5){float r=length(L.yz);c=vec3(0.02,0.035,0.09)+BL*(0.1+0.9*bStar)*exp(-r*r*1.3)*(0.7+0.3*fl);em=c*0.6;}
       else{vec3 base=mix(vec3(0.3,0.5,1.6),vec3(1.5,1.7,2.1),fc*(0.45+0.55*fl));base=mix(base,vec3(0.2,0.35,1.2),0.6*smoothstep(0.86,1.0,edge));

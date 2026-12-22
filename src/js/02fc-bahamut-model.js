@@ -248,7 +248,7 @@ const BAHA_GL = (() => {
   const WSH = 0.15;   // the wrist's place on a wing's own coordinate (0 the shoulder .. 1 the longest tip): the Starfall pulse runs along it
   const fingerS = (w, j, u) => WSH + (1 - WSH) * u * WING[w].f[j][2] / WING[w].f[0][2];
   /* where a finger's membrane ends (a share of its length) */
-  const SAILTO = { lead: 0.7, fork: 0.9, sabre: 0.97, sabre2: 0.97, crown: 0.9, crown2: 0.92, spur: 0.98, knife: 0.88, rib: 0.98 };
+  const SAILTO = { lead: 0.88, fork: 0.9, sabre: 0.97, sabre2: 0.97, crown: 0.9, crown2: 0.92, spur: 0.98, knife: 0.88, rib: 0.98 };
   function fingerMesh(q, w, j) { const Bd = GLM.builder(q), F = WING[w].f[j], L = F[2], b = F[3], kind = F[4], Q = n => max(4, round(n * q));
     const tp = (u, a, p) => pow(max(0, 1 - pow(u, p || 3)), a || 1);
     if (kind === 'lead') {   // the long leading blade: black titanium, a polished gold cutting edge and a gold line, the forked gold tip
