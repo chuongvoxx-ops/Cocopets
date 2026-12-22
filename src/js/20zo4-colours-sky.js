@@ -142,17 +142,31 @@ var COL_SKY = (() => {
   const S2 = () => HAS_W && window.COL_SKY2 && !window.COL_SKY2.off() ? window.COL_SKY2 : null;   // (v620 CS: the open view, 20zo4b)
   function each(V, per, fx, r, f) { const camX = (V.W / 2 - V.sx(0)) / V.T, lo = camX - V.W / 2 / V.T - r, hi = camX + V.W / 2 / V.T + r;
     for (let n = Math.floor((lo - fx * per) / per); n <= Math.ceil((hi - fx * per) / per); n++) { const xw = fx * per + n * per; if (xw < lo || xw > hi) continue; f(xw, n); } }
-  function blitPart(c, cv, x, y, w, h, W, H) { const a0 = Math.max(0, -x / w), a1 = Math.min(1, (W - x) / w), b0 = Math.max(0, -y / h), b1 = Math.min(1, (H - y) / h); if (a1 <= a0 || b1 <= b0) return;
+  function blitPart(c, cv, x, y, w, h, W, H, X0, Y0) { X0 = X0 || 0; Y0 = Y0 || 0; const a0 = Math.max(0, (X0 - x) / w), a1 = Math.min(1, (W - x) / w), b0 = Math.max(0, (Y0 - y) / h), b1 = Math.min(1, (H - y) / h); if (a1 <= a0 || b1 <= b0) return;   /* (v621 FP: X0, Y0, W, H the box it is cut to) */
     c.drawImage(cv, a0 * cv.width, b0 * cv.height, (a1 - a0) * cv.width, (b1 - b0) * cv.height, x + a0 * w, y + b0 * h, (a1 - a0) * w, (b1 - b0) * h); }
   const soft = (c, x, y, r, col, a, sy) => { if (!(r > 0.5) || !(a > 0.004)) return; c.save(); c.translate(x, y); if (sy) c.scale(1, sy); const g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, rgbaS(col, a)); g.addColorStop(0.4, rgbaS(col, a * 0.45)); g.addColorStop(1, rgbaS(col, 0)); c.fillStyle = g; c.fillRect(-r, -r, r * 2, r * 2); c.restore(); };
+  /* v621 FP (as 20zi4's: the user's iPhone ran a trial slow): the finder's rectangles were laid as one clip, whose box covers the
+     screen as soon as two of them sit apart (the sea seen past two corners of a pool), and the whole view was drawn through it.
+     Now they are merged into at most four that never overlap, edges on whole device pixels, and the view is drawn into each alone */
+  const MRB = [], MRT = [];
+  function mergeRects(c, R, n, K) { const M = c.getTransform(), k = !M.b && !M.c && M.a > 0 ? M.a : 1, rd = v => Math.round(v * k) / k; MRT.length = 0;
+    for (let i = 0; i < n * 4; i += 4) { const b = [rd(R[i]), rd(R[i + 1]), rd(R[i + 2]), rd(R[i + 3])]; if (b[2] > b[0] && b[3] > b[1]) MRT.push(b); }
+    const ar = b => (b[2] - b[0]) * (b[3] - b[1]), un = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])], ov = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    for (let guard = 0; guard < 200; guard++) { let bi = -1, bj = -1, best = Infinity;
+      for (let i = 0; i < MRT.length && bi < 0; i++) for (let j = i + 1; j < MRT.length; j++) if (ov(MRT[i], MRT[j])) { bi = i; bj = j; break; }
+      if (bi < 0) { if (MRT.length <= K) break; for (let i = 0; i < MRT.length; i++) for (let j = i + 1; j < MRT.length; j++) { const d = ar(un(MRT[i], MRT[j])) - ar(MRT[i]) - ar(MRT[j]); if (d < best) { best = d; bi = i; bj = j; } } }
+      if (bi < 0) break; MRT[bi] = un(MRT[bi], MRT[bj]); MRT.splice(bj, 1); }
+    MRB.length = 0; for (const b of MRT) MRB.push(b[0], b[1], b[2], b[3]); return MRT.length; }
   function vista(c, V, o) { o = o || {}; const L = LANDS[V.land]; if (!L) return; STATS.frames++;
+    if (o.rn > 0 && !(HAS_W && window.__FP_OFF === 1)) { const n = mergeRects(c, o.rects, o.rn, 4); STATS.mrN = n;
+      for (let i = 0; i < n * 4; i += 4) { c.save(); try { c.beginPath(); c.rect(MRB[i], MRB[i + 1], MRB[i + 2] - MRB[i], MRB[i + 3] - MRB[i + 1]); c.clip(); o.cr = [MRB[i], MRB[i + 1], MRB[i + 2], MRB[i + 3]]; vistaIn(c, V, o, L); } finally { c.restore(); o.cr = null; } } return; }
     if (o.rn > 0) { const R = o.rects; c.save(); try { c.beginPath(); for (let i = 0; i < o.rn * 4; i += 4) c.rect(R[i], R[i + 1], R[i + 2] - R[i], R[i + 3] - R[i + 1]); c.clip(); vistaIn(c, V, o, L); } finally { c.restore(); } return; }
     vistaIn(c, V, o, L); }
-  function vistaIn(c, V, o, L) { const W = V.W, H = V.H, T = V.T, k = V.k || 1, t = o.still ? 0 : V.t, yt = dy => V.sy(V.top + dy), lf = lowFx(), yh = yt(L.hz);
+  function vistaIn(c, V, o, L) { const W = V.W, H = V.H, T = V.T, k = V.k || 1, t = o.still ? 0 : V.t, yt = dy => V.sy(V.top + dy), lf = lowFx(), yh = yt(L.hz), cr = o.cr, bx0 = cr ? cr[0] : 0, by0 = cr ? cr[1] : 0, bx1 = cr ? cr[2] : W, by1 = cr ? cr[3] : H;   /* (v621 FP: bx0..by1 the rectangle drawn into) */
     // the sky over the horizon and the sea under it (a soft brightening at the horizon, the far sea paler)
     { const y0 = yh - T * 14, g = c.createLinearGradient(0, y0, 0, yh + T * 6), span = Math.max(1, T * 20), at = y => clamp((y - y0) / span, 0, 1);
-      g.addColorStop(0, L.zen); g.addColorStop(at(yh - T * 3), L.sky); g.addColorStop(at(yh - T * 0.15), L.hor); g.addColorStop(at(yh + T * 0.1), L.seaFar); g.addColorStop(1, L.sea); c.fillStyle = g; c.fillRect(0, 0, W, H); }
-    if (L.stars) { const st2 = starTile(V.land, sP(T * k)), S2 = st2.N * T, ox = md(V.sx(0) * 0.92, S2) - S2, oy = md(V.sy(0) * 0.92, S2) - S2, ylim = yh; for (let x = ox; x < W; x += S2) for (let y = oy; y < Math.min(H, ylim); y += S2) c.drawImage(st2.cv, x, y, S2 + 0.5, S2 + 0.5); }
+      g.addColorStop(0, L.zen); g.addColorStop(at(yh - T * 3), L.sky); g.addColorStop(at(yh - T * 0.15), L.hor); g.addColorStop(at(yh + T * 0.1), L.seaFar); g.addColorStop(1, L.sea); c.fillStyle = g; c.fillRect(bx0, by0, bx1 - bx0, by1 - by0); }
+    if (L.stars) { const st2 = starTile(V.land, sP(T * k)), S2 = st2.N * T, ox = md(V.sx(0) * 0.92, S2) - S2, oy = md(V.sy(0) * 0.92, S2) - S2, ylim = yh; for (let x = ox; x < bx1; x += S2) if (x + S2 + 0.5 > bx0) for (let y = oy; y < Math.min(by1, ylim); y += S2) if (y + S2 + 0.5 > by0) { if (cr) blitPart(c, st2.cv, x, y, S2 + 0.5, S2 + 0.5, bx1, by1, bx0, by0); else c.drawImage(st2.cv, x, y, S2 + 0.5, S2 + 0.5); } }
     if (L.sun) each(V, L.per, L.sun.fx, L.sun.r * 3, xw => { const X = V.sx(xw), Y = yt(L.sun.t), Pm = pP(L.sun.r * T * k * 0.5), m = sunPic(V.land, Pm), sz = m.S / Pm * T; if (Y < -sz * 2 || Y > H + sz * 2 || Y > yh) return; soft(c, X, Y, L.sun.r * T * 4, '#F4F4F8', 0.22); c.drawImage(m.cv, X - sz / 2, Y - sz / 2, sz, sz); });
     if (L.well) each(V, L.per, L.well.fx, L.well.w, xw => { const X = V.sx(xw), Y = yh; if (Y < -T * 8 || Y > H + T * 8) return; c.save(); c.globalCompositeOperation = 'lighter'; soft(c, X, Y, L.well.w * 0.5 * T, UNSEEN, 0.2, 0.35); soft(c, X + T * 2, Y - T * 0.5, L.well.w * 0.3 * T, UNSEEN2, 0.12, 0.4); c.restore(); });
     if (L.bows) for (let i = 0; i < L.bows; i++) each(V, L.per, (0.22 + i * 0.47) % 1, 10, xw => { const X = V.sx(xw), Y = yh + T * 0.1, R = T * (3.4 + i * 1.3); if (Y < -R || Y - R > H) return; c.save(); c.globalCompositeOperation = 'lighter'; c.lineWidth = T * 0.16; for (let j = 0; j < 6; j++) { c.strokeStyle = rgbaS(HUE[j], 0.12); c.beginPath(); c.arc(X, Y, R - j * T * 0.16, Math.PI, TAU); c.stroke(); } c.restore(); });
@@ -160,11 +174,11 @@ var COL_SKY = (() => {
     // (round 2: a third, farthest and faintest skyline behind them, for depth; lowFx leaves it out)
     for (const which of ['range3', 'range2', 'range']) { const R0 = L[which]; if (!R0 || (which === 'range3' && lf)) continue; const FS = which === 'range' ? 0.58 : which === 'range2' ? 0.42 : 0.3, Ptx = sP(T * k * FS), s = rangeStrip(V.land, which, Ptx), wp = L.per * T * FS, Hp = R0.h * T * FS, Y = yh - Hp + T * FS * 0.06; if (Y > H || Y + Hp < 0) continue;
       if (which === 'range3') { c.save(); c.globalAlpha = 0.7; }
-      try { for (let x = md(V.sx(which === 'range2' ? L.per * 0.37 : which === 'range3' ? L.per * 0.71 : 0), wp) - wp; x < W; x += wp) if (x + wp > 0) blitPart(c, s.cv, x, Y, wp + 0.6, Hp + 0.6, W, H); } finally { if (which === 'range3') c.restore(); } }
+      try { for (let x = md(V.sx(which === 'range2' ? L.per * 0.37 : which === 'range3' ? L.per * 0.71 : 0), wp) - wp; x < W; x += wp) if (x + wp > bx0 && x < bx1) blitPart(c, s.cv, x, Y, wp + 0.6, Hp + 0.6, bx1, by1, bx0, by0); } finally { if (which === 'range3') c.restore(); } }
     // the sea: its tile laid in the world (drifting slowly, as the 2D's), fading into the far sea's haze toward the horizon
     { const tl = seaTile(V.land, sP(T * k)), S2 = tl.N * T, y0 = Math.max(0, Math.floor(yh)); if (y0 < H) { const ox = md(V.sx(0) + t * L.drift, S2) - S2, oy = md(V.sy(0) + Math.sin(t * 0.5) * T * 0.1, S2) - S2;
-      c.save(); try { c.beginPath(); c.rect(0, y0, W, H - y0); c.clip(); for (let x = ox; x < W; x += S2) for (let y = oy; y < H; y += S2) if (y + S2 > y0) c.drawImage(tl.cv, x, y, S2 + 0.5, S2 + 0.5);
-        const g = c.createLinearGradient(0, yh, 0, yh + T * 3.5); g.addColorStop(0, rgbaS(L.seaFar, 0.9)); g.addColorStop(1, rgbaS(L.seaFar, 0)); c.fillStyle = g; c.fillRect(0, y0, W, T * 3.5); } finally { c.restore(); } } }
+      c.save(); try { c.beginPath(); c.rect(0, y0, W, H - y0); c.clip(); for (let x = ox; x < bx1; x += S2) if (x + S2 + 0.5 > bx0) for (let y = oy; y < by1; y += S2) if (y + S2 > Math.max(y0, by0)) { if (cr) blitPart(c, tl.cv, x, y, S2 + 0.5, S2 + 0.5, bx1, by1, bx0, Math.max(y0, by0)); else c.drawImage(tl.cv, x, y, S2 + 0.5, S2 + 0.5); }
+        const g = c.createLinearGradient(0, yh, 0, yh + T * 3.5); g.addColorStop(0, rgbaS(L.seaFar, 0.9)); g.addColorStop(1, rgbaS(L.seaFar, 0)); c.fillStyle = g; c.fillRect(bx0, y0, bx1 - bx0, T * 3.5); } finally { c.restore(); } } }
     // the islets standing in the sea, with a prop of the land on each
     for (const it of L.isles) { const P2 = pP(T * k * it.s), base = it.t != null ? yt(it.t) : V.sy(V.bot + it.b); each(V, L.per, it.fx, 4 * it.s + 2, xw => { const X = V.sx(xw), Y = base + (o.still ? 0 : Math.sin(t * 0.3 + it.fx * 9) * T * 0.04); if (Y < -T * 6 || Y > H + T * 5) return;
       if (it.t != null && Y > yh + T * 2.5) return; const s = isle(V.land, it.v, P2); if (!s) return; const f = T * it.s / s.P; c.drawImage(s.cv, X - s.ax * f, Y - s.ay * f, s.cv.width * f, s.cv.height * f);
