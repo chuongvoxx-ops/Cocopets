@@ -19,7 +19,7 @@ function animaKitFor(p) {
   const res = A.res && A.res !== A.eq && animaK(A.res) && stage >= RESONANCE_STAGE ? { id: A.res, k: animaK(A.res) } : null;
   return { main, res, resonance: res ? pairResonance(main.id, res.id) : null };
 }
-/* the round button in the house is now the egg summon shortcut; Animas are managed from the Tower tab */
+/* the round button in town is the egg summon shortcut; Animas are managed from the Tower tab */
 function updateAnimaBtn() {
   const b = $('#animaBtn'); if (!b || !st) return;
   b.hidden = false;

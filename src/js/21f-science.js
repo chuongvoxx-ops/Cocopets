@@ -164,7 +164,7 @@ function releasePet(uid) {
   if (typeof fuseSel !== 'undefined') fuseSel = { a: -1, b: 0, seed: 1 };
   if (typeof fuseAllOut !== 'undefined') fuseAllOut = { key: '', out: new Set() };
   partyPets(); saveLocalNow(); Store.touch();
-  try { buildCompanions(); } catch (e) {}
+  try { petsChanged(); } catch (e) {}
   updateHud();
   return { name: P.name, form: formOf(P), el, made };
 }
@@ -188,7 +188,7 @@ function sciClick(e) {
   if (k === 'pick') { sciUid = b.dataset.uid; sciStep = 'pet'; sciKeep = { strong: true, ult: true }; sfx.boop(); renderScience(); sheetEl.scrollTop = 0; }
   else if (k === 'list') { sciUid = null; sciStep = 'list'; sciBye = null; sfx.boop(); renderScience(); sheetEl.scrollTop = 0; }
   else if (k === 'keep') { const s = b.dataset.slot; if (s === 'strong' || s === 'ult') { sciKeep[s] = !sciKeep[s]; sfx.boop(); renderScience(); } }
-  else if (k === 'unparty') { const P = sciPet(); if (P && P !== st && partyPets().includes(P)) { togglePartyPet(P.uid); try { buildCompanions(); } catch (er) {} saveSoon(); sfx.boop(); toast(`${P.name} rests in the pocket dimension now`); renderScience(); } }
+  else if (k === 'unparty') { const P = sciPet(); if (P && P !== st && partyPets().includes(P)) { togglePartyPet(P.uid); try { petsChanged(); } catch (er) {} saveSoon(); sfx.boop(); toast(`${P.name} rests in the pocket dimension now`); renderScience(); } }
   else if (k === 'ask') { const P = sciPet(); if (!P || releaseWhyNot(P)) { sfx.wrong(); return; } sciStep = 'confirm'; sfx.boop(); renderScience(); sheetEl.scrollTop = 0; }
   else if (k === 'back') { sciStep = 'pet'; sfx.boop(); renderScience(); }
   else if (k === 'release') { const r = releasePet(sciUid); if (!r) { sciStep = 'list'; renderScience(); return; } sciBye = r; sciUid = null; sciStep = 'bye'; renderScience(); sheetEl.scrollTop = 0; sfx.chime(1046, 0.18); setTimeout(() => { if (sheetKind === 'science' && sciStep === 'bye') { sfx.chime(784, 0.16); if (r.made.length) setTimeout(() => { if (sheetKind === 'science') sfx.sparkle(); }, 900); } }, 700); }

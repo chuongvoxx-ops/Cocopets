@@ -279,8 +279,6 @@ function fusePets() {
   const a = ia < 0 ? packPet() : st.others[ia], b = ib < 0 ? packPet() : st.others[ib];
   const child = fuseChild(a, b, fuseSel.seed, fuseSel.pick, fuseCanRise(a, b) && Math.random() < fuseUpChance(starsOf(a.rarity), 2), Math.random), cf = child.forms[child.forms.length - 1];   // (v391 K: the skill roll, if chosen, is made now)
   fusing = true; closeSheet();
-  if (act) endActivity(true);
-  if (ball) removeBall();
   // v460 META: one atomic step, saved before the cinematic: the stone spent, the parents gone, the child in (the
   // cinematic only shows it, so closing the app mid-way can neither lose the stone without the child nor keep both)
   const keep = st.others.filter((p, i) => i !== ia && i !== ib);
@@ -298,9 +296,7 @@ function fusePets() {
     perk.innerHTML = `<ul class="changes"><li>Born from ${esc(a.name)} and ${esc(b.name)}</li>${roseLine(a, b, child)}<li>${esc(RARITY[child.rarity].name)} · generation ${child.gen}</li>${fuseSkillLines(child)}<li>${esc(cf.pal.name)} coat, ${esc(tname('eyes', cf.eyes.t).toLowerCase())}, ${esc(tname('tail', cf.tail.t).toLowerCase())}</li></ul><span>You can rename ${esc(child.name)} on the pet card.</span>`;
     perk.hidden = false;
     $('#evoDone').hidden = false;
-    unperch(); pet.use = null; pet.goal = null; pet.lift = 0; pet.liftV = 0;
-    pet.stageS = petScaleTarget();
-    buildPet(true); renderDecor(); buildCompanions(); updateHud(); updateRoomBar();
+    petsChanged(); updateHud();
     levelSeen = 0;
     fusing = false;
   });
@@ -380,7 +376,7 @@ function fuseAll(gi, go) {
   child.skills = fuseSkillsFor(list, child, { strong: fuseAllSel.strong, ult: fuseAllSel.ult }, Math.random);   // v391 K: the chosen (or rolled) Strong and Ult
   const gold0 = list.some(p => starsOf(p.rarity) >= 6);
   const shown = list.map(p => (p === st ? packPet() : p));   // (the cinematic's picture of the parents, taken before the lead becomes the child)
-  fusing = true; closeSheet(); if (act) endActivity(true); if (ball) removeBall();
+  fusing = true; closeSheet();
   // v460 META: one atomic step, saved before the cinematic: the stones spent, every merged pet gone, the child in. The
   // parents leave; the child takes the lead pet's place if the lead was merged, else joins the others
   st.fusionStones -= need;
@@ -397,8 +393,7 @@ function fuseAll(gi, go) {
     $('#evoText').textContent = `Born from ${list.length} pets · ${speciesName(cf)} · Stage ${child.stage} of 7 · Level ${child.dlv}`;
     const perk = $('#evoPerk'); perk.innerHTML = `<ul class="changes"><li>${shown.map(p => esc(p.name)).join(', ')} became one</li>${child.rose ? (starsOf(child.rarity) >= 6 && !gold0 ? '<li><b>Born a six-star Legendary!</b></li>' : `<li><b>Rose to ${starsOf(child.rarity)}★!</b></li>`) : ''}<li>${esc(RARITY[child.rarity].name)} · generation ${child.gen}</li><li>Keeps the best Normal attack of the group</li>${fuseSkillLines(child)}</ul>`; perk.hidden = false;
     $('#evoDone').hidden = false;
-    unperch(); pet.use = null; pet.goal = null; pet.lift = 0; pet.liftV = 0; pet.stageS = petScaleTarget();
-    buildPet(true); renderDecor(); buildCompanions(); updateHud(); updateRoomBar(); levelSeen = 0; fusing = false;
+    petsChanged(); updateHud(); levelSeen = 0; fusing = false;
   });
 }
 

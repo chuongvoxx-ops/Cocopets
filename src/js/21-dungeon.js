@@ -264,7 +264,7 @@ function drinkNow(k) {
   if (st.energy >= 99) { toast(`${st.name} is already full of energy.`); return; }
   st.pantry[k]--; if (!st.pantry[k]) delete st.pantry[k];
   const before = st.energy; st.energy = Math.min(100, st.energy + DRINKS[k].energy);
-  if (st.asleep) { st.asleep = false; pet.awakeUntil = now() + 300; if (pet.mode === 'sleep') setMode('idle'); }
+  if (st.asleep) { st.asleep = false; st.lightsOff = false; }
   sfx.yum(); sfx.sparkle();
   toast(`${st.name} drank a ${DRINKS[k].name.toLowerCase()}: energy ${Math.round(before)}% → ${Math.round(st.energy)}%`);
   updateHud(); saveSoon(); renderDungeon();

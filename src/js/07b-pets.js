@@ -1,156 +1,22 @@
-/* ---------- more than one pet: the others live in the house as companions ---------- */
+/* ---------- more than one pet: the pet you play, the party, the others ---------- */
 function packPet() { const o = {}; PET_KEYS.forEach(k => { o[k] = st[k]; }); return o; }
 function unpackPet(o) { PET_KEYS.forEach(k => { st[k] = o[k]; }); }
 const petCount = () => (st ? 1 + st.others.length : 0);
 const otherScale = o => { const L = legScale(o); return (L != null ? L : STAGES[o.stage].scale * (formOf(o).grow || 1)) * (o.dna.size || 1); };
 
-let comps = [];
-function buildCompanions() {
-  const keep = new Map(comps.map(c => [c.o.uid, c]));
-  comps.forEach(c => c.el.remove());
-  comps = [];
-  if (!st) return;
-  // only the party shares the house; everyone else rests in the pocket dimension
-  const party = partyPets();
-  st.others.forEach((o, i) => {
-    if (!party.includes(o)) return;
-    const el = document.createElement('div');
-    el.className = 'pet comp';
-    const of = formOf(o), lf = of.x && of.x.gold && of.stage >= 7 ? of.x.leg : null;
-    el.innerHTML = `${lf ? magicCircleHTML(lf, of) : ''}<div class="pet-shadow"></div><div class="pet-rig">${petRigHTML(of, {})}</div><div class="bubble" hidden></div>`;
-    worldEl.appendChild(el);
-    const old = keep.get(o.uid);
-    const c = { i, o, el, rig: $('.pet-rig', el), svg: $('.pet-rig>.pet-svg', el) || $('.pet-rig svg', el), bub: $('.bubble', el), shadow: $('.pet-shadow', el), circle: $('.pet-circle', el),
-      x: old ? old.x : rand(B.x0, B.x1), y: old ? old.y : rand(B.y0 + (B.y1 - B.y0) * 0.3, B.y1), vx: 0, vy: 0, facing: Math.random() < 0.5 ? 1 : -1,
-      goal: null, think: rand(0.5, 3), phase: 0, lift: 0, liftV: 0, blinkEnd: 0, blinkAt: now() + rand(1, 4), zT: rand(0, 2), bubT: 0, sq: 0, face: '', needT: rand(4, 12) };
-    c.leg = legParts(c.rig); c.legPh = Math.random() * 6; c.gl = glRig(c.rig, c.svg, of2(o)); c.yaw = 0; c.tailPh = Math.random() * 6;
-    const cf = formOf(o); c.levit = !!(cf.x && cf.x.gold && cf.stage >= 7);
-    comps.push(c);
-  });
-}
-/* after switching rooms the others follow you in */
-function enterCompanions(side) {
-  comps.forEach((c, k) => {
-    c.x = side < 0 ? B.x0 + k * 14 : B.x1 - k * 14;
-    c.y = clamp(pet.y + rand(-0.15, 0.15) * (B.y1 - B.y0), B.y0, B.y1);
-    c.goal = c.o.asleep || st.lightsOff ? null : clampXY(c.x - side * W * rand(0.2, 0.55), c.y + rand(-30, 30));
-  });
-}
-function compHop(c, h) { if (c.lift <= 0) c.liftV = Math.sqrt(2 * GRAV * (h || ps * 0.12)); }
-function updateCompanions(dt) {
-  const t = now();
-  for (const c of comps) {
-    const o = c.o, asleep = o.asleep || st.lightsOff;
-    if (asleep) {
-      c.goal = null; c.vx *= 0.8; c.vy *= 0.8;
-      c.zT -= dt; if (c.zT <= 0) { c.zT = 2.2; spawnFx('z', c.x + c.facing * pb * 0.15 * otherScale(o), c.y - pb * otherScale(o) * 0.55); }
-    } else {
-      c.needT -= dt;
-      if (c.needT <= 0) {
-        c.needT = rand(12, 18);
-        const need = o.food < 25 ? ICON.bowl : o.energy < 18 ? ICON.moon : o.clean < 25 ? ICON.drop : o.joy < 30 ? ICON.ball : null;
-        if (need && c.bubT <= 0) { c.bub.innerHTML = need; c.bub.hidden = false; c.bub.classList.remove('pop'); void c.bub.offsetWidth; c.bub.classList.add('pop'); c.bubT = 2.6; }
-      }
-      c.think -= dt;
-      if (!c.goal && c.think <= 0) {
-        c.think = rand(3, 8);
-        const r = Math.random();
-        if (r < 0.45) c.goal = clampXY(c.x + rand(-0.4, 0.4) * W, c.y + rand(-0.2, 0.2) * H);
-        else if (r < 0.7) c.goal = clampXY(pet.x + rand(-1, 1) * ps * 0.9, pet.y + rand(-0.35, 0.35) * ps);
-        else if (r < 0.82 && bflies.length) { const b = pick(bflies); c.goal = clampXY(b.x, Math.max(b.y + ps * 0.5, B.y0)); c.run = true; }
-        else if (r < 0.92) { compHop(c); sfx.chirp && Math.random() < 0.3 && sfx.chirp(); }
-        else c.facing *= -1;
-      }
-      if (c.goal) {
-        const dx = c.goal[0] - c.x, dy = c.goal[1] - c.y, d = hyp(dx, dy);
-        if (d < 6) { c.goal = null; c.run = false; if (Math.random() < 0.35) compHop(c); c.vx = c.vy = 0; }
-        else {
-          const sp = ps * (c.run ? 1.9 : 0.95) * (o.food < 20 || o.energy < 15 ? 0.6 : 1) * clamp(d / (ps * 0.5), 0.3, 1);
-          const k = 1 - Math.exp(-dt * 7);
-          c.vx += (dx / d * sp - c.vx) * k; c.vy += (dy / d * sp - c.vy) * k;
-          const q = clampXY(c.x + c.vx * dt, c.y + c.vy * dt); c.x = q[0]; c.y = q[1];
-          if (Math.abs(c.vx) > 10) c.facing = c.vx > 0 ? 1 : -1;
-          c.phase += dt * (hyp(c.vx, c.vy) / ps) * 7.5;
-        }
-      } else if (Math.random() < dt * 0.3) c.facing = pet.x > c.x ? 1 : -1;
-    }
-    if (c.lift > 0 || c.liftV > 0) { c.liftV -= GRAV * dt; c.lift += c.liftV * dt; if (c.lift <= 0) { c.lift = 0; c.liftV = 0; c.sq = 0.18; } }
-    c.sq *= Math.exp(-dt * 9);
-    // draw
-    const depth = 0.88 + 0.12 * clamp((c.y - B.y0) / Math.max(1, B.y1 - B.y0), 0, 1);
-    const s = otherScale(o) * depth, moving = !!c.goal && hyp(c.vx, c.vy) > 15;
-    const lev = c.levit ? levitate(t + c.i * 1.3, asleep, false) : 0; c.lev = lev;
-    const bob = moving && !c.levit ? Math.abs(Math.sin(c.phase)) * ps * 0.04 : 0;
-    const br = Math.sin(t * (asleep ? 1.6 : 2.4) + c.i) * (asleep ? 0.035 : 0.016);
-    const sx = 1 + c.sq * 0.7 - br * 0.5, sy = 1 - c.sq + br;
-    const tilt = moving ? Math.sin(c.phase) * 4 : 0;
-    c.el.style.transform = `translate3d(${(c.x - pb / 2).toFixed(1)}px, ${(c.y - pb).toFixed(1)}px, 0)`;
-    c.rig.style.transform = `translateY(${(-(c.lift + bob + lev)).toFixed(1)}px) rotate(${tilt.toFixed(2)}deg) scale(${(c.facing * s * sx).toFixed(3)}, ${(s * sy).toFixed(3)})`;
-    c.el.style.zIndex = String(Math.round(c.y) + 1);
-    if (c.circle) c.circle.style.transform = `scale(${s.toFixed(3)})`;
-    c.shadow.style.transform = `scale(${(s * (1 - Math.min(0.45, (c.lift + lev) / (ps * 0.9)))).toFixed(3)})`;
-    c.bub.style.bottom = Math.round(pb * s * 0.82 + c.lift + 8) + 'px';
-    if (t >= c.blinkAt) { c.blinkEnd = t + 0.13; c.blinkAt = t + rand(2.2, 5.5); }
-    if (c.happyT > 0) c.happyT -= dt;
-    const eyes = asleep || t < c.blinkEnd ? 'closed' : c.happyT > 0 ? 'happy' : o.energy < 15 ? 'half' : 'normal';
-    const mouth = asleep ? 'o' : c.happyT > 0 ? 'open' : o.food < 20 || o.joy < 25 ? 'frown' : 'smile';
-    const face = eyes + mouth;
-    if (face !== c.face) { c.face = face; c.svg.setAttribute('data-eyes', eyes); c.svg.setAttribute('data-mouth', mouth); }
-    if (c.bubT > 0) { c.bubT -= dt; if (c.bubT <= 0) c.bub.hidden = true; }
-    if (c.leg && !asleep) { const fly = c.lift > 4; c.legPh += dt * (fly ? 17 : moving ? 9 : 3.2); c.legAmp = fly ? 24 : moving ? 14 : 8; if (!(c.gl && c.gl.on)) legMove(c.leg, t + c.i, c.legPh, c.legAmp); }
-    // on the GPU: stepping, swinging its arms, wagging, turning a little the way it walks
-    if (c.gl) {
-      const a = moving ? Math.sin(c.phase * 2) : 0, b = moving ? Math.cos(c.phase * 2) : 0, sw2 = moving ? a * 26 : Math.sin(t * 2 + c.i) * 3;
-      c.tailPh += dt * (asleep ? 0 : c.happyT > 0 ? 15 : 5); c.yaw += ((moving ? 0.38 : 0) - c.yaw) * (1 - Math.exp(-dt * 5));
-      const P = { t: t + c.i, yaw: c.yaw, face: { eyes, mouth }, footL: [b * 2.2, -Math.max(0, a) * 8], footR: [b * 2.2, -Math.max(0, -a) * 8], armL: asleep ? 8 : c.happyT > 0 ? 26 + Math.sin(t * 14) * 12 : sw2, armR: asleep ? 8 : c.happyT > 0 ? 26 + Math.sin(t * 14) * 12 : -sw2,
-        tail: Math.sin(c.tailPh) * (asleep ? 0 : c.happyT > 0 ? 16 : 6), wing: Math.sin(t * (c.lift > 4 ? 20 : 2.6) + c.i) * (c.lift > 4 ? 22 : 5), dirt: clamp((60 - (o.clean == null ? 60 : o.clean)) / 60, 0, 0.9), legPh: c.legPh, legAmp: asleep ? 4 : c.legAmp };
-      glFrame(c.gl, of2(o), s, P);
-    }
-  }
-}
-const of2 = o => formOf(o);
-function hitComp(x, y) {
-  let best = null, bz = -1;
-  for (const c of comps) {
-    const s = otherScale(c.o), cx = c.x, cy = c.y - c.lift - (c.lev || 0) - pb * s * 0.37;
-    const rx = Math.max(28, pb * s * 0.33), ry = Math.max(30, pb * s * 0.37);
-    const dx = (x - cx) / rx, dy = (y - cy) / ry;
-    if (dx * dx + dy * dy <= 1 && c.y > bz) { bz = c.y; best = c; }
-  }
-  return best;
-}
-function tapComp(c) {
-  const o = c.o;
-  if (o.asleep || st.lightsOff) { c.bub.innerHTML = `${esc(o.name)} is asleep`; }
-  else {
-    compHop(c, ps * 0.16); sfx.boop(); c.happyT = 1.6;
-    o.joy = Math.min(100, o.joy + 2); o.pats++;
-    spawnFx('heart', c.x, c.y - pb * otherScale(o) * 0.7);
-    c.bub.innerHTML = `<span>${esc(o.name)}</span><button class="bub-btn" type="button" data-sw="${c.i}">Play</button>`;
-  }
-  c.bub.hidden = false; c.bub.classList.remove('pop'); void c.bub.offsetWidth; c.bub.classList.add('pop');
-  c.bubT = 3.2;
-}
+/* v626 HS: the house is gone, and with it the room where the other pets lived as companions: the party walks the town
+   behind the pet you play (24a), everyone else rests in the pocket dimension. Whenever the pets change (a switch, an
+   evolution, a fusion, a new egg) the town is told, so it redraws them */
+function petsChanged() { if (typeof hubPetsChanged === 'function') hubPetsChanged(); }
 /* make another pet the one you play with; the current one becomes a companion where the other stood */
 function switchPet(i) {
   if (!st || !st.others[i] || evolving) return;
-  if (act) endActivity(true);
-  if (ball) removeBall();
-  foods.slice().forEach(removeFood);
-  hideBubble();
-  const c = comps.find(q => q.i === i), px = pet.x, py = pet.y;
   const cur = packPet(), next = st.others[i];
   st.others[i] = cur;
   unpackPet(next);
   if (st.party && !st.party.includes(cur.uid)) { st.party = st.party.filter(u => u !== next.uid); st.party.unshift(cur.uid); st.party = st.party.slice(0, PARTY_MAX - 1); } else if (st.party) st.party = st.party.filter(u => u !== next.uid).concat([cur.uid]).slice(0, PARTY_MAX - 1);
-  unperch(); pet.use = null; pet.goal = null; pet.zOver = 0; pet.lift = 0; pet.liftV = 0; pet.hover = 0; pet.hoverT = 0;
-  if (c) { pet.x = c.x; pet.y = c.y; }
-  pet.stageS = petScaleTarget();
-  buildPet(true); renderDecor(); buildCompanions();
-  const nc = comps.find(q => q.i === i); if (nc) { nc.x = px; nc.y = py; nc.goal = null; }
+  petsChanged();
   levelSeen = 0;
-  if (st.asleep || st.lightsOff) setMode('sleep');
-  else { setMode('idle'); jump(ps * 0.25); hearts(2); setFace({ eyes: 'happy', mouth: 'open' }, 1.2); }
   updateHud(); updateHint(); saveSoon();
   sfx.chirp();
   toast(`Now playing with ${st.name}`);
@@ -217,16 +83,13 @@ function startAdopt(how) {
     st.pearls -= EGG_PEARLS; updateHud();
   }
   closeSheet();
-  if (act) endActivity(true);
-  if (ball) removeBall();
-  if (decorating) exitDecor();
   closeTray();
   saveLocalNow();
   adopting = true;
   showIntro();
-  $('#introEyebrow').textContent = 'A new egg for your house';
+  $('#introEyebrow').textContent = 'A new egg for your team';
   $('#introTitle').textContent = 'A mystery egg!';
-  $('#introSub').textContent = 'Tap it to crack it open. Your new Cocopet moves in with the others.';
+  $('#introSub').textContent = 'Tap it to crack it open. Your new Cocopet joins the others.';
 }
 function adoptPet(name, genome) {
   adopting = false;
@@ -236,16 +99,13 @@ function adoptPet(name, genome) {
   introEl.hidden = true;
   appEl.classList.add('playing');
   layout();
-  const p = clampXY(W * 0.5, B.y0 + (B.y1 - B.y0) * 0.55);
-  pet.x = p[0]; pet.y = p[1]; pet.goal = null; pet.perch = 0; pet.perchZ = 0; pet.lift = 0; pet.zOver = 0;
-  pet.stageS = petScaleTarget();
-  setMode('idle');
-  st.asleep = false;
-  buildPet(true); renderDecor(); buildCompanions();
+  st.asleep = false; st.lightsOff = false;
+  petsChanged();
   lastStatAt = Date.now(); levelSeen = 0;
-  updateHud(); updateRoomBar(); updateHint();
-  setTimeout(() => { if (running) { jump(ps * 0.22); hearts(3); sfx.yum(); } }, 300);
-  toast(`Welcome home, ${name}! Tap the name tag to switch between pets.`, 3800);
+  updateHud(); updateHint();
+  if (typeof enterHub === 'function') enterHub(true);   // v626 HS: a new pet arrives in town
+  setTimeout(() => { if (running) sfx.yum(); }, 300);
+  toast(`Welcome, ${name}! Tap the name tag to switch between pets.`, 3800);
   saveLocalNow(); Store.touch();
   if (typeof eggTwinCheck === 'function') eggTwinCheck(st);   // v460 META: a six-star egg's twin check (22-gift)
 }

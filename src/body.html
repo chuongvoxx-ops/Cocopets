@@ -1,39 +1,11 @@
 <div id="app">
-  <div id="stage" aria-label="Your pet's room. Tap the floor to call your pet.">
-    <div class="room" id="room" data-theme="meadow">
-      <div class="wall" id="wall"></div>
-      <div class="floor" id="floor"></div>
-      <div class="baseboard"></div>
-      <div class="yard" aria-hidden="true"><div class="yd-sun"></div><div class="yd-cloud c1"></div><div class="yd-cloud c2"></div><div class="yd-hills"></div><div class="yd-fence"></div></div>
-      <div class="window" id="window" data-sky="day" aria-hidden="true">
-        <div class="sky"><div class="stars"></div><div class="sunball" id="sunball"></div><div class="moonball" id="moonball" hidden></div><div class="cloud c1"></div><div class="cloud c2"></div></div>
-        <div class="mul-v"></div><div class="mul-h"></div><div class="frame"></div><div class="sill"></div>
-        <div class="rod"></div><div class="curt l"></div><div class="curt r"></div>
-      </div>
-      <div id="wallItems" aria-hidden="true"></div>
-      <div class="sunbeam" id="sun" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      <div id="world" aria-hidden="true">
-        <div class="pet" id="pet"></div>
-        <div id="fx"></div>
-      </div>
-      <div class="room-dim"></div>
-    </div>
+  <!-- v626 HS: the page's own loading view (the house's living room used to show here while the script loaded): the title
+       picture, a paw-print bar; 06-shell bootDone() and 12b BootLoad take it over and fade it out -->
+  <div class="stage-load boot-load boot-static boot-wait" id="bootLoad" role="status" aria-label="Loading Cocopets">
+    <div class="sl-pic"></div><div class="sl-shade"></div>
+    <div class="sl-foot"><div class="sl-bar"><i></i></div><small class="sl-lbl">Loading</small><p class="sl-tip">Cocopets Town is waking up</p></div>
   </div>
-
   <div class="hub-wrap" id="hubWrap" hidden><canvas id="hubCv" aria-label="Cocopets Town. Tap anywhere to walk."></canvas><div class="hub-ui" id="hubUi"></div><button class="hub-map-btn" id="hubMapBtn" type="button" aria-label="Town map"></button></div>
-  <button class="outside-btn" id="outsideBtn" type="button" hidden aria-label="Go outside to the town"></button>
-
-  <div class="night" id="night" aria-hidden="true"></div>
-
-  <section class="home" id="home" hidden aria-label="Android live wallpaper preview">
-    <div class="home-top" id="homeTop">
-      <div class="home-clock" id="homeClock">9:41</div>
-      <div class="home-date" id="homeDate"></div>
-      <div class="home-note"><span>Android live wallpaper preview: the room is your wallpaper, behind your apps. Tap empty space and your pet walks over.</span><button class="btn small" id="homeExit" type="button">Done</button></div>
-    </div>
-    <div class="home-grid" id="homeGrid"></div>
-    <div class="home-dock" id="homeDock"></div>
-  </section>
 
   <header class="hud" id="hud">
     <div class="hud-inner">
@@ -43,7 +15,7 @@
           <span class="tag-plate"><span class="tag-gem" id="tagStage" aria-hidden="true">1</span><span class="tag-name" id="petName">Pet</span></span>
           <span class="tag-pets" id="tagPets" hidden></span>
         </button>
-        <button class="pill first" id="coinPill" type="button" aria-label="Coins. Open the decor shop"><span id="coinIcon"></span><span id="coinNum">0</span></button>
+        <button class="pill first" id="coinPill" type="button" aria-label="Coins. Open the shop"><span id="coinIcon"></span><span id="coinNum">0</span></button>
         <button class="pill" id="pearlPill" type="button" aria-label="Pearls. Get more pearls"><span id="pearlIcon"></span><span id="pearlNum">0</span></button>
         <button class="pill crystal" id="crystalPill" type="button" aria-label="Crystals. Open the crystal shop and fusion"><span id="crystalIcon"></span><span id="crystalNum">0</span></button>
         <button class="pill streak" id="streakPill" type="button" aria-label="Days fed in a row"><span id="streakIcon"></span><span id="streakNum">0</span></button>
@@ -57,12 +29,7 @@
     </div>
   </header>
 
-  <div class="roombar" id="roomBar"><button class="rb-arrow" id="roomPrev" type="button" aria-label="Previous room"></button><button class="rb-name" id="roomName" type="button"><span class="rb-ic"></span><b>Living room</b></button><button class="rb-arrow" id="roomNext" type="button" aria-label="Next room"></button><button class="rb-arrow rb-deco" id="roomDeco" type="button" aria-label="Decorate this room"></button></div>
   <button class="anima-btn" id="animaBtn" type="button" hidden aria-label="Animas"></button>
-  <button class="lab-btn" id="labBtn" type="button" hidden><span id="labBtnIc"></span>Open the Laboratory</button>
-  <button class="lab-btn shop-btn" id="shopBtn" type="button" hidden><span id="shopBtnIc"></span>Open the Shop</button>
-  <div class="banner" id="banner" hidden><b id="bannerTitle"></b><span class="stat" id="bannerStat"></span><button class="btn small" id="bannerBtn" type="button">End</button></div>
-  <div class="trick-card" id="trickCard" hidden><div class="inner" id="trickList"></div></div>
   <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
   <p class="hint" id="hint" aria-live="polite" hidden></p>
 
@@ -73,44 +40,14 @@
       <button class="toy" id="btnFeed" type="button" aria-expanded="false" aria-controls="tray"><span class="ti"></span><span>Feed</span></button>
       <button class="toy" id="btnPlay" type="button" aria-expanded="false" aria-controls="tray"><span class="ti"></span><span>Play</span></button>
       <button class="toy toy-map" id="btnMap" type="button"><span class="ti"></span><span>Adventure</span></button>
-      <button class="toy" id="btnHouse" type="button" aria-haspopup="dialog"><span class="ti"></span><span>House</span></button>
       <!-- v460 META: one Pets & Team hub (21c) for the old Team and Card buttons; the Card button stays in the page, hidden, for the code that reaches for it -->
       <button class="toy" id="btnTeam" type="button" aria-haspopup="dialog" aria-label="Pets and Team"><span class="ti"></span><span>Pets</span><span class="badge" id="evoBadge" hidden></span></button>
       <button class="toy" id="btnCard" type="button" aria-haspopup="dialog" hidden><span class="ti"></span><span>Card</span></button>
     </div>
   </nav>
 
-  <div class="deco-bar" id="decoBar">
-    <div class="deco-bar-inner">
-      <h2>Decorate</h2>
-      <p class="cozy" id="cozyText"></p>
-      <button class="btn small primary" id="decoDone" type="button">Done</button>
-    </div>
-  </div>
-  <div class="drawer" id="drawer">
-    <div class="drawer-inner">
-      <div class="drawer-top">
-        <div class="tabs" role="tablist" aria-label="Decor">
-          <button class="tab" role="tab" type="button" data-tab="shop" aria-selected="true">Shop</button>
-          <button class="tab" role="tab" type="button" data-tab="mine" aria-selected="false">My items</button>
-          <button class="tab" role="tab" type="button" data-tab="rooms" aria-selected="false">Walls &amp; floors</button>
-        </div>
-        <button class="icon-btn" id="drawerToggle" type="button" aria-label="Hide the shop"></button>
-      </div>
-      <div class="drawer-body">
-        <div class="chips" id="catChips"></div>
-        <div class="grid" id="drawerGrid"></div>
-      </div>
-    </div>
-  </div>
-  <div class="sel-tools" id="selTools" hidden>
-    <button class="btn small" id="selFlip" type="button">Flip</button>
-    <button class="btn small" id="selStore" type="button">Put away</button>
-  </div>
 
   <div class="sheet-wrap" id="sheetWrap" hidden><section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></section></div>
-  <div class="result-wrap" id="resultWrap" hidden><div class="result" id="result" role="dialog" aria-modal="true" aria-labelledby="resultTitle"></div></div>
-  <div class="seek-cover" id="seekCover" hidden></div>
 
   <div class="evo-wrap" id="evoWrap" hidden>
     <p class="eyebrow" style="color:#D8D2F2" id="evoEyebrow">Evolution</p>
@@ -158,7 +95,6 @@
     <div class="gw-flash" id="gwFlash" aria-hidden="true"></div>
   </div>
 
-  <section class="mansion" id="mansion" hidden aria-label="Your mansion"></section>
   <div class="ovl" id="widgetOvl" hidden></div>
   <div class="ovl" id="labOvl" hidden></div>
 
@@ -185,6 +121,5 @@
   </div>
 
   <div class="splash" id="splash" hidden><div class="paws" role="status" aria-label="Loading your Cocopet"><span></span><span></span><span></span></div></div>
-  <div class="inset-probe" id="insetProbe" aria-hidden="true"></div>
 </div>
 

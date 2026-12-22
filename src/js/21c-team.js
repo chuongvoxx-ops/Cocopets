@@ -125,18 +125,16 @@ function hubPickHTML(P, partyBtn, leadBtn, status) {
 function hubInvHTML() {
   const stones = st.fusionStones || 0, groups = typeof sameKindGroups === 'function' ? sameKindGroups().length : 0;
   return `<div class="box hub-inv"><div class="box-top"><span>Pets ${petCount()} / ${MAX_PETS}</span><span class="mono">${ICON.fusion}${stones} · ${ICON.crystal}${fmtNum(st.crystals || 0)}</span></div>
-    <p class="note">The four party pets live in the house and walk the town; the rest rest in the pocket dimension, safe and happy.${groups ? ` ${groups} group${groups > 1 ? 's' : ''} of the same kind could merge.` : ''}</p>
+    <p class="note">The four party pets walk the town with you; the rest rest in the pocket dimension, safe and happy.${groups ? ` ${groups} group${groups > 1 ? 's' : ''} of the same kind could merge.` : ''}</p>
     <div class="evo-actions hub-inv-acts">${runTeam ? '' : `<button class="btn small primary" type="button" data-go="fusion"${petCount() < 2 ? ' aria-disabled="true"' : ''}>${ICON.fusion}Fuse pets</button><button class="btn small" type="button" data-go="summon">${ICON.egg}Summon eggs</button><button class="btn small" type="button" data-go="stone-buy"${(st.crystals || 0) < FUSION_COST ? ' aria-disabled="true"' : ''}>${ICON.fusion}1 Fusion Stone · ${FUSION_COST}</button><button class="btn small" type="button" data-go="crystals">${ICON.crystal}Stone and crystal packs</button>`}</div></div>`;
 }
 /* the Pet card area: who the chosen pet is (the old pet card's identity, evolution line, bond, traits, space ability,
-   record and tricks), for any pet you own; renaming it; and, for the pet you play, the evolution box with its reset */
+   record), for any pet you own; renaming it; and, for the pet you play, the evolution box with its reset */
 function hubCardHTML(P) {
   const f = formOf(P), rr = RARITY[P.rarity] || RARITY[0], PE = persOf(P.dna.personality), b = bondInfo(P.xp || 0), own = P === st;
   const hatched = new Date(P.hatchedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
   const gems = GEM_ORDER.map(k => `<span class="gem-chip${st.gems[k] ? '' : ' zero'}">${gemSVG(k)}${st.gems[k] || 0}</span>`).join('');
   const traits = traitList(f).map(t => `<span class="trait" style="--rc:${RARITY[t.r].c}"><i></i>${esc(t.label)}</span>`).join('');
-  const tStars = id => TRICK_STEPS.filter(n => ((P.tricks || {})[id] || 0) >= n).length;
-  const tricks = TRICKS.map(t => `<li><b>${t.name}</b><span>${P.stage < t.stage ? `Unlocks at stage ${t.stage}` : `${t.how} · ${'★'.repeat(tStars(t.id))}${'☆'.repeat(5 - tStars(t.id))}`}</span></li>`).join('');
   let nodes = ''; for (let n = 1; n <= 7; n++) { const done = n <= P.stage, cur = n === P.stage, gk = STAGES[n].gem, fm = done ? P.forms[n - 1] : null; nodes += `<div class="evo-node${done ? ' done' : ''}${cur ? ' cur' : ''}" style="--gc:${gk ? GEMS[gk].color : 'var(--brass-hi)'}"><i>${fm ? petSVG(fm, { frame: 'fit' }) : (n === P.stage + 1 ? gemSVG(gk) : '<b class="q">?</b>')}</i><span>${STAGES[n].name}</span></div>`; }
   const wt = Math.round([0, 90, 160, 260, 380, 520, 680, 860][P.stage] * (P.dna.size || 1) + ((P.food || 0) - 50) * 0.5);
   const fed = dayGap(P.lastFedDay, dayKey(Date.now())) <= 1 ? (P.streak || 0) : 0;
@@ -165,7 +163,6 @@ function hubCardHTML(P) {
       <div class="fact"><dt>Tower level</dt><dd>${P.dlv || 1}</dd></div>
       <div class="fact"><dt>Tower best</dt><dd>Floor ${st.dun.best || 0}</dd></div>${'' /* v480 MG: (was the arcade stars and stages played) */}
     </dl>
-    <h3 class="sec">Tricks</h3><ul class="howto">${tricks}</ul>
     ${runTeam ? '' : `<div class="evo-actions"><button class="btn small" type="button" data-go="dungeon">${ICON.sword}Open the Tower</button><button class="btn small" type="button" data-go="gift">${ICON.gift}Gift box</button>${petCount() >= 2 ? `<button class="btn small" type="button" data-go="hub-fuse" data-uid="${P.uid}">${ICON.fusion}Fuse ${esc(P.name)}</button>` : ''}</div>`}
   </div>`;
 }
@@ -181,7 +178,7 @@ function teamFeedHTML(P) {
 /* in or out of the party; the pet you play is always in */
 function teamToggleParty(uid) {
   if (!st || uid === st.uid) return;
-  if (togglePartyPet(uid)) { sfx.boop(); if (typeof buildCompanions === 'function') buildCompanions(); renderTeam(); renderDungeon(); }
+  if (togglePartyPet(uid)) { sfx.boop(); petsChanged(); renderTeam(); renderDungeon(); }
   else { sfx.wrong(); toast(`The party is full (${PARTY_MAX}). Take someone out first.`); }
 }
 /* play as another pet: it leads the party from now on */

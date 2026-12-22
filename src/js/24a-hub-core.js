@@ -2,11 +2,12 @@
    The town is the game's main screen: a full-screen canvas (#hubWrap, above the room's #stage) where the active pet
    walks the HUB layout with the party trailing behind. This file is the world: camera, movement and collision (building
    footprints, terrace walls with ramps, the river with its bridges), the depth-sorted draw loop, the party's following
-   and idle behaviours, the interaction prompt, the screen flow (town ⇄ house ⇄ overlays), input and the save. The art
+   and idle behaviours, the interaction prompt, the screen flow (town ⇄ overlays; v626 HS: the house is gone), input
+   and the save. The art
    comes from the kits when they are present (HubGeo for buildings and props, HubLand for the ground and the trees,
    HubFacilities for what every place does); without them the core still runs on plain fallbacks: a green map with path
    lines, labelled boxes, doors that open what they obviously should. */
-const hubWrap = $('#hubWrap'), hubCv = $('#hubCv'), hubC = hubCv.getContext('2d'), hubUi = $('#hubUi'), hubMapBtn = $('#hubMapBtn'), outsideBtn = $('#outsideBtn');
+const hubWrap = $('#hubWrap'), hubCv = $('#hubCv'), hubC = hubCv.getContext('2d'), hubUi = $('#hubUi'), hubMapBtn = $('#hubMapBtn');
 const HUB_LIFT = 70, HUB_STEP = 18, HUB_SPEED = 230, HUB_CELL = 20, HUB_PET_H = 54, HUB_FOLLOW_GAP = 44;
 /* v478h: the party keeps a comfortable distance (the user: they clustered): the leader walks a fair way ahead of the pack
    (HUB_LEAD_GAP back to the first follower, HUB_PACK_GAP between the rest), and a soft push keeps any two pets apart */
@@ -247,7 +248,7 @@ function hubFallbackGround(c, cam, k, W, H) {
 /* ---------- the hub state ---------- */
 function hubInit() {
   if (hub) return hub;
-  if (!st.hub || typeof st.hub !== 'object') st.hub = { x: HUB.spawn.x, y: HUB.spawn.y, lv: 0, inside: false };
+  if (!st.hub || typeof st.hub !== 'object') st.hub = { x: HUB.spawn.x, y: HUB.spawn.y, lv: 0 };
   const h = st.hub;
   hub = { t: 0, last: 0, W: 390, H: 700, dpr: 1, k: 1, cam: { x: h.x, y: h.y - 60 }, pet: { x: h.x, y: h.y, lv: h.lv || 0, face: 1, walk: 0, bob: 0, z: 0, zv: 0, ramp: null }, goal: null, path: null, pending: null, trail: [],
     followers: [], sprites: new Map(), keys: {}, dust: [], hearts: [], ping: null, stick: null, near: null, nearKey: '', dashT: 0, dashCd: 0, emote: null, emoteI: 0, stillT: 0, moving: false, wasMoving: false,
@@ -300,9 +301,8 @@ function hubLayout() {
 function enterHub(quiet) {
   if (!st || !running) return;
   hubInit();
-  if (!hubOn) { closeTray(); if (decorating) exitDecor(); if (act) endActivity(true); if (homeMode) setHomeMode(false); }
-  hubOn = true; document.body.classList.add('in-hub'); hubWrap.hidden = false; outsideBtn.hidden = true;
-  st.hub.inside = false;
+  if (!hubOn) closeTray();
+  hubOn = true; document.body.classList.add('in-hub'); hubWrap.hidden = false;
   hubLayout(); hub.last = 0; hub.stillT = 0; hub.doorArmed = false; hub.goal = null;
   if (globalThis.HubGPU) { try { HubGPU.warm(); } catch (e) {} }   /* (v479 TP: the town's pictures warm first, nearest first, 24e) */
   if (!hub.warm && globalThis.HubLand && typeof HubLand.prewarm === 'function') { hub.warm = 1; try { hubC.setTransform(hub.dpr, 0, 0, hub.dpr, 0, 0); HubLand.prewarm(hubC, hub.cam, hub.k, hub.W, hub.H); } catch (e) {} } hub.path = null; hub.pending = null; hub.stick = null; hub.keys = {};
@@ -310,19 +310,17 @@ function enterHub(quiet) {
   updateHint();
   if (!quiet) { sfx.pop(); saveSoon(); }
 }
-function enterHouse(quiet) {
-  if (!st) return;
-  const was = hubOn;
-  hubOn = false; document.body.classList.remove('in-hub'); hubWrap.hidden = true; outsideBtn.hidden = !hub;
-  if (hub) { st.hub.inside = true; hub.goal = null; hub.path = null; hub.pending = null; hub.stick = null; hub.keys = {}; hubPrompt(null); }
-  if (was) { lastStatAt = Date.now(); layout(); updateHint(); if (!quiet) { sfx.pop(); saveSoon(); } }
-}
-/* the start of a session: the town, unless the save left the player indoors */
+/* the start of a session: the town, always (v626 HS: an older save that left the player in the house starts in town too) */
 function hubBoot(fresh) {
   if (!st) return;
-  if (!st.hub || typeof st.hub !== 'object') st.hub = { x: HUB.spawn.x, y: HUB.spawn.y, lv: 0, inside: false };
-  if (st.hub.inside && !fresh) { hubInit(); enterHouse(true); } else enterHub(true);
+  if (!st.hub || typeof st.hub !== 'object') st.hub = { x: HUB.spawn.x, y: HUB.spawn.y, lv: 0 };
+  delete st.hub.inside;
+  enterHub(true);
 }
+/* the pets changed (switched, evolved, fused, restyled, a new egg): their pictures are made again and the party re-forms */
+function hubPetsChanged() { if (!hub) return; hub.sprites.clear(); hubSyncParty(true); hubSpritesFor(st); }
+/* starting over: the town is made afresh for the next egg */
+function hubReset() { hubOn = false; hub = null; document.body.classList.remove('in-hub'); hubWrap.hidden = true; }
 const hubActive = () => hubOn && !!hub;
 /* (v480 MG: hubOpenStage, the mini-game houses' stage lists, is gone with the mini-games) */
 /* the facilities file's handle on the town */
@@ -332,7 +330,6 @@ const hubCore = {
   toast: (m, ms) => toast(m, ms),
   prompt: (id, on) => { if (on == null) delete hub.promptOv[id]; else hub.promptOv[id] = !!on; hub.nearKey = ''; },
   teleport: (x, y) => { hub.pet.x = x; hub.pet.y = y; hub.pet.ramp = hubRampAt(x, y); if (!hub.pet.ramp) hub.pet.lv = hubTerraceLv(x, y); hub.goal = null; hub.path = null; hub.trail = []; hub.followers.forEach((f, i) => { f.x = x - 30 * (i + 1); f.y = y + 8 * (i + 1); f.lv = hub.pet.lv; f.idle = null; }); hub.cam.x = x; hub.cam.y = y - 60; },
-  openHouse: () => enterHouse(),
   openOverlay: fn => { hub.goal = null; hub.path = null; hubPrompt(null); try { fn(); } catch (e) { if (globalThis.__errbox) __errbox('A town place failed to open: ' + (e && e.message)); } },
   onReturn: cb => { if (typeof cb === 'function') hub.onReturn.push(cb); },
   emitHearts: (x, y, n) => { for (let i = 0; i < (n || 3); i++) hub.hearts.push({ x: x + rand(-12, 12), y: y - rand(0, 10), vy: -rand(26, 44), vx: rand(-8, 8), life: 1.2, max: 1.2, s: rand(0.8, 1.2) }); },
@@ -347,12 +344,12 @@ const hubCore = {
 };
 
 /* ---------- places: what can be used, where ---------- */
-const HUB_FB_PROMPT = { cottage: ['door', 'Go inside'], shed: ['leaf', 'Tool shed'], dojo: ['sword', 'Train'], altar: ['gem', 'Evolution altar'], shrineL: ['gem', 'Fusion shrine'], shrineR: ['gem', 'Anima shrine'], kitchen: ['pot', 'Kitchen'], stallA: ['coin', 'Stall'], stallB: ['coin', 'Stall'], stallC: ['coin', 'Stall'], stallD: ['coin', 'Shop'], workshop: ['hammer', 'Workshop'], gate: ['gate', 'To the Tower'], riftgate: ['gate', 'To the Rifts'] };
+const HUB_FB_PROMPT = { cottage: ['door', 'Pet care'], shed: ['leaf', 'Tool shed'], dojo: ['sword', 'Train'], altar: ['gem', 'Evolution altar'], shrineL: ['gem', 'Fusion shrine'], shrineR: ['gem', 'Anima shrine'], kitchen: ['pot', 'Kitchen'], stallA: ['coin', 'Stall'], stallB: ['coin', 'Stall'], stallC: ['coin', 'Stall'], stallD: ['coin', 'Shop'], workshop: ['hammer', 'Workshop'], gate: ['gate', 'To the Tower'], riftgate: ['gate', 'To the Rifts'] };
 function hubFallbackPlaces() {
   return HUB.buildings.filter(b => b.door).map(b => {
     const [x, y] = b.door, pr = HUB_FB_PROMPT[b.id] || ['door', b.kind];   // v480 MG: (no mini-game houses: tb and b.game gone)
     const open = () => {
-      if (b.id === 'cottage') enterHouse();
+      if (b.id === 'cottage') toast('Feed & care: bath, brush and naps are in the Feed tray.');
       else if (b.id === 'gate') { openMap(); setMapTab('dungeon', true); }
       else if (b.id === 'riftgate') { openMap(); setMapTab('rift', true); }
       else if (b.id === 'dojo') openTeam();
@@ -360,7 +357,6 @@ function hubFallbackPlaces() {
       else if (b.id === 'shrineL' && typeof openFusion === 'function') openFusion();
       else if (b.id === 'shrineR' && typeof openAnimas === 'function') openAnimas();
       else if (b.id === 'stallD' && typeof openShop === 'function') openShop();
-      else if (b.id === 'workshop') openMansion();
       else toast(`The ${b.kind} is still being built.`);
     };
     return { id: b.id, x, y, r: 48, lv: hubTerraceLv(x, y), icon: pr[0], prompt: () => pr[1], open, door: true };
@@ -426,6 +422,8 @@ function hubUpdatePlayer(dt) {
   if (hub.emote) { hub.emote.t -= dt; if (hub.emote.t <= 0) hub.emote = null; }
   let mx = (K.ArrowRight || K.d || K.D ? 1 : 0) - (K.ArrowLeft || K.a || K.A ? 1 : 0), my = (K.ArrowDown || K.s || K.S ? 1 : 0) - (K.ArrowUp || K.w || K.W ? 1 : 0);
   const sv = hubStickVec(); if (sv && (sv[0] || sv[1])) { mx = sv[0]; my = sv[1]; }
+  // v626 HS: a napping pet (Feed & care, Nap: 24d) dozes where it stands; steering it or a tap to walk wakes it
+  if (st.asleep) { if (mx || my || hub.goal) { const F = globalThis.HubFacilities; if (F && typeof F.care === 'function') F.care('wake'); else st.asleep = st.lightsOff = false; } else if (!hub.emote || hub.emote.kind === 'zzz') hub.emote = { kind: 'zzz', t: 0.6 }; }
   if (mx || my) { hub.goal = null; hub.path = null; hub.pending = null; const n = Math.hypot(mx, my); if (n > 1) { mx /= n; my /= n; } }
   else if (hub.goal && hub.path) {
     const wp = hub.path[0], dx = wp.x != null ? wp.x - P.x : wp[0] - P.x, dy = wp.y != null ? wp.y - P.y : wp[1] - P.y, d = Math.hypot(dx, dy), last = hub.path.length === 1;
@@ -763,8 +761,8 @@ function hubFrame(dt) {
   const t0 = performance.now();
   if (hubWrap.hidden) hubWrap.hidden = false;
   if (hub.W !== Math.round(hubWrap.clientWidth) && hubWrap.clientWidth) hubLayout();
-  const overlay = !sheetWrap.hidden || !$('#labOvl').hidden || !$('#widgetOvl').hidden || !$('#giftWrap').hidden || !$('#resultWrap').hidden || !$('#evoWrap').hidden;
-  // back from something that covered the town (a sheet, the map, the mansion, a game, the house): tell the facilities
+  const overlay = !sheetWrap.hidden || !$('#labOvl').hidden || !$('#widgetOvl').hidden || !$('#giftWrap').hidden || !$('#evoWrap').hidden;
+  // back from something that covered the town (a sheet, the map, a game): tell the facilities
   const gap = hub.lastFrameAt && t0 - hub.lastFrameAt > 400; hub.lastFrameAt = t0;
   if (overlay !== hub.paused || (gap && !overlay)) { hub.paused = overlay; if (!overlay) { hub.keys = {}; hub.stick = null; hub.places = null; hub.nearKey = ''; hubSyncParty(false); hub.onReturn.forEach(cb => { try { cb(); } catch (e) {} }); } }
   hub.t += dt;
@@ -776,7 +774,7 @@ function hubFrame(dt) {
   hubDraw(dt);
   const ms = performance.now() - t0; hub.msAvg = hub.msAvg ? hub.msAvg * 0.95 + ms * 0.05 : ms; if (ms > hub.msMax) hub.msMax = ms; hub.frames++;
 }
-/* resuming after an overlay the game opened over the town (the map, the mansion, the arcade): the frame loop skips the
+/* resuming after an overlay the game opened over the town (the map, the arcade): the frame loop skips the
    town while they are open; when they close it comes back on its own */
 
 /* ---------- input ---------- */
@@ -819,7 +817,7 @@ function hubPetTap(ent) {
   hubCore.emitHearts(ent.walker.x, ent.walker.y - 40, 3); st.joy = Math.min(100, st.joy + 2); sfx.chirp(); ent.walker.emote = { kind: 'heart', t: 1.4 }; if (ent.me) hub.emote = { kind: 'heart', t: 1.4 };
 }
 document.addEventListener('keydown', e => {
-  if (!hub || !hubOn || hub.paused || mapOpen || arc.open || mansionOpen || !trayEl.hidden) return;
+  if (!hub || !hubOn || hub.paused || mapOpen || arc.open || !trayEl.hidden) return;
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 'a', 's', 'd', 'W', 'A', 'S', 'D'].includes(e.key)) { hub.keys[e.key] = true; e.preventDefault(); if (st.hub) st.hub.walked = true; return; }
   if (e.key === 'Shift') hubDash();
@@ -833,33 +831,6 @@ document.addEventListener('keyup', e => { if (hub) { hub.keys[e.key] = false; if
 hubUi.addEventListener('click', e => { const b = e.target.closest('[data-hp]'); if (!b || !hub) return; sfx.unlock(); if (hub.near && hub.near.id === b.dataset.hp) hubUsePlace(hub.near); });
 hubMapBtn.innerHTML = ICON.map; hubMapBtn.hidden = true;   // (the mini-map in the corner is the map button now; the M key still opens it)
 hubMapBtn.addEventListener('click', () => { if (!hub) return; sfx.unlock(); hub.mapOn = !hub.mapOn; });
-outsideBtn.innerHTML = ICON.door + '<span>Outside</span>';
-outsideBtn.addEventListener('click', () => { sfx.unlock(); enterHub(); });
 window.addEventListener('resize', () => { if (hub && hubOn) requestAnimationFrame(hubLayout); });
-/* the dock in town: Feed opens the tray and the snack picked goes to the town's feeding; Play is the town's play;
-   a care tile (bath, brush) is done indoors, so the house opens first */
-dockEl.addEventListener('click', e => {
-  if (!hubActive() || !st) return;
-  const F = globalThis.HubFacilities, b = e.target.closest('button'); if (!b) return;
-  if (b.id === 'btnFeed' && F && typeof F.openFeedTray === 'function') { e.stopPropagation(); e.preventDefault(); sfx.unlock(); if (!trayEl.hidden) { closeTray(); return; } try { F.openFeedTray(); } catch (err) { if (globalThis.__errbox) __errbox('Town feed tray failed: ' + (err && err.message)); } return; }
-  if (b.id === 'btnPlay' && F && typeof F.onPlay === 'function') { e.stopPropagation(); e.preventDefault(); sfx.unlock(); closeTray(); try { F.onPlay(); } catch (err) { if (globalThis.__errbox) __errbox('Town play failed: ' + (err && err.message)); } }
-}, true);
-// (a snack tile drags in the room; in town a tap is enough, so the drag never starts and the click does the feeding)
-const hubOwnFeed = () => { const F = globalThis.HubFacilities; return !(F && typeof F.openFeedTray === 'function'); };   // (with the facilities file, 09-ui's hubSnackHook does this)
-trayInner.addEventListener('pointerdown', e => { if (hubActive() && hubOwnFeed() && e.target.closest('[data-snack]')) { e.stopPropagation(); sfx.unlock(); } }, true);
-trayInner.addEventListener('click', e => {
-  if (!hubActive() || !st) return;
-  const F = globalThis.HubFacilities;
-  const sn = hubOwnFeed() ? e.target.closest('[data-snack]') : null;
-  if (sn && F && typeof F.onFeed === 'function') { e.stopPropagation(); e.preventDefault(); const k = sn.dataset.snack; if (sn.getAttribute('aria-disabled') === 'true') return; closeTray(); try { F.onFeed(k); } catch (err) { if (globalThis.__errbox) __errbox('Town feeding failed: ' + (err && err.message)); } return; }
-  if (sn) { e.stopPropagation(); e.preventDefault(); const k = sn.dataset.snack; if (sn.getAttribute('aria-disabled') === 'true') return; closeTray(); enterHouse(true); giveSnack(k); return; }
-  const care = e.target.closest('[data-care]'), actB = e.target.closest('[data-act]');
-  if ((care && care.dataset.care !== 'map' && care.dataset.care !== 'lights') || actB) enterHouse(true);
-}, true);
-/* a room chosen anywhere (the mansion, the house sheet, a build) means going indoors */
-{
-  const sw0 = switchRoom; switchRoom = function (i, dir) { sw0(i, dir); if (hubOn && running) enterHouse(true); };
-  const er0 = enterRoomFromMansion; enterRoomFromMansion = function (i) { er0(i); if (hubOn && running) enterHouse(); };
-}
 /* the test hook and other files reach the town through this */
-globalThis.HubCore = { HUB, get hub() { return hub; }, get on() { return hubOn; }, enterHub, enterHouse, goTo: hubGoTo, walkable: hubWalkable, terrain: hubTerrain, lift: hubLiftAt, findPath: hubFindPath, places: () => hub ? hubPlaces() : [], api: hubCore, frame: hubFrame, layout: hubLayout, /* v480 MG: (openStage gone) */ usePlace: hubUsePlace, near: () => hub && hub.near, stats: () => hub ? { avg: hub.msAvg, max: hub.msMax, frames: hub.frames, k: hub.k, W: hub.W, H: hub.H } : null, resetStats: () => { if (hub) { hub.msAvg = 0; hub.msMax = 0; hub.frames = 0; } } };
+globalThis.HubCore = { HUB, get hub() { return hub; }, get on() { return hubOn; }, enterHub, goTo: hubGoTo, walkable: hubWalkable, terrain: hubTerrain, lift: hubLiftAt, findPath: hubFindPath, places: () => hub ? hubPlaces() : [], api: hubCore, frame: hubFrame, layout: hubLayout, /* v480 MG: (openStage gone) */ usePlace: hubUsePlace, near: () => hub && hub.near, stats: () => hub ? { avg: hub.msAvg, max: hub.msMax, frames: hub.frames, k: hub.k, W: hub.W, H: hub.H } : null, resetStats: () => { if (hub) { hub.msAvg = 0; hub.msMax = 0; hub.frames = 0; } } };

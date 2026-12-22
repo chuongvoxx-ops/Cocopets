@@ -231,7 +231,7 @@ function doSummon(n) {
   if (ten) st.pity10 = rolls.includes(6) ? 0 : Math.min(PITY_N, (st.pity10 || 0) + 1);
   st.summons = (st.summons || 0) + count;
   if (count < n) st.crystals += Math.round(cost * (n - count) / n);
-  closeSheet(); buildCompanions();
+  closeSheet(); petsChanged();
   saveLocalNow(); updateHud();
   playGiftCeremony(items, { mode: 'summon', twinMsg: intro, title: count > 1 ? 'Tap the eggs!' : 'Tap the egg!', sub: st.dev6 ? `${count} egg${count > 1 ? 's' : ''} · developer test: every egg a ★6` : free ? `${count} free eggs: the welcome gift · 84% ★3 · 10% ★4 · 5% ★5 · 1% ★6` : sure ? `${count} eggs · a ★6 Legendary is guaranteed!` : `${count} egg${count > 1 ? 's' : ''} · 84% ★3 · 10% ★4 · 5% ★5 · 1% ★6`, box: eggsSVG() });
 }
@@ -275,7 +275,7 @@ function eggTwinCheck(p) {
   if (!T.twin) { saveLocalNow(); return; }
   const b = twinAward(p, { dna: p.dna, form: formOf(p) }, MAX_PETS - petCount() > 0);
   if (T.sure) st.twinIntro = 1;
-  buildCompanions(); saveLocalNow(); Store.touch(); updateHud();
+  petsChanged(); saveLocalNow(); Store.touch(); updateHud();
   const a = { kind: 'pet', stars: 6, form: formOf(p), name: p.name, uid: p.uid, twin: 'a' };
   setTimeout(() => playGiftCeremony([a, b], { mode: 'summon', twinMsg: T.sure, title: 'Twins inside!', sub: `${p.name}'s egg held two six-star Legendaries`, box: eggsSVG() }), 900);
 }
@@ -286,7 +286,7 @@ function twinOwedCheck() {
   if (owed.length && room > 0) {
     const n = Math.min(owed.length, room), items = [];
     owed.slice(0, n).forEach(w => { const f = newPetFields(w.name, { dna: w.dna, form: w.form }); st.others.push(f); items.push({ kind: 'pet', stars: starsOf(f.rarity), form: f.forms[0], name: f.name, uid: f.uid }); });
-    st.twinOwed = owed.slice(n); buildCompanions(); saveLocalNow(); updateHud();
+    st.twinOwed = owed.slice(n); petsChanged(); saveLocalNow(); updateHud();
     playGiftCeremony(items, { mode: 'summon', title: 'Your waiting twin!', sub: 'A six-star twin that was waiting for room has moved in', box: eggsSVG() });
     return;
   }
@@ -308,7 +308,7 @@ function lv10Check() {
     const stars = lv10Stars(), g = summonGenome(stars), name = speciesName(g.form).split(' ').pop(), f = newPetFields(name, g);
     st.others.push(f); items.push({ kind: 'pet', stars, form: g.form, name, uid: f.uid });
   }
-  st.lv10Owed = owed - count; buildCompanions(); saveLocalNow(); updateHud();
+  st.lv10Owed = owed - count; petsChanged(); saveLocalNow(); updateHud();
   playGiftCeremony(items, { mode: 'summon', title: 'Level 10! Tap the eggs!', sub: `A gift for reaching level 10: ${count} egg${count > 1 ? 's' : ''}, each a ★3 to ★5 pet${st.lv10Owed ? ` · ${st.lv10Owed} more when your house has room` : ''}`, box: eggsSVG() });
 }
 setInterval(lv10Check, 1500);

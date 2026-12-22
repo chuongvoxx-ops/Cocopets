@@ -76,9 +76,7 @@ function applyCosmetic(id) {
   }
   st.forms = st.forms.map(f => cleanForm(f) || f);
   st.crystals = (st.crystals || 0) - cost;
-  buildPet(true); buildCompanions(); updateHud(); saveSoon();
+  petsChanged(); updateHud(); saveSoon();
   sfx.sparkle(); toast(msg);
   openLaboratory('studio');
 }
-$('#labBtnIc').innerHTML = ICON.flask;
-$('#labBtn').addEventListener('click', () => { sfx.unlock(); openLaboratory(); });

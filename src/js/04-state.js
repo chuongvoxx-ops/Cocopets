@@ -4,26 +4,17 @@ let running = false;
 let hatchedThisSession = false;
 let loadedSavedAt = 0;
 let awayMs = 0;
-let cozyCache = -1;
 
 const uidGen = () => 'i' + Math.random().toString(36).slice(2, 9);
-function starterItems() {
-  return [
-    { u: uidGen(), id: 'rug_round', fx: 0.5, fy: 0.5, flip: false },
-    { u: uidGen(), id: 'bed_basic', fx: 0.1, fy: 0.86, flip: false },
-    { u: uidGen(), id: 'bowl', fx: 0.92, fy: 0.9, flip: false },
-    { u: uidGen(), id: 'plant_fern', fx: 0.94, fy: 0.08, flip: false },
-    { u: uidGen(), id: 'frame_pet', fx: 0.2, fy: 0.5, flip: false },
-  ];
-}
-/* ---------- the save: a household of pets in a house ----------
+/* ---------- the save: a household of pets ----------
    The active pet's fields sit at the top of st (as in earlier versions); the other pets wait in st.others.
-   st.room always points at the room you are in: st.house.rooms[st.house.cur]. */
+   (v626 HS: the house, st.house with its rooms and st.room, is gone; see houseRetire below for what an older save's
+   house becomes) */
 const PET_KEYS = ['uid', 'name', 'dna', 'forms', 'rarity', 'hatchedAt', 'food', 'joy', 'energy', 'clean', 'asleep', 'ageH', 'stage', 'xp',
   'streak', 'bestStreak', 'lastFedDay', 'meals', 'pats', 'kicks', 'pops', 'catches', 'digs', 'baths', 'seeks', 'tricks', 'digWait', 'evoResets', 'paid', 'dlv', 'dxp', 'deck', 'fusedFrom', 'gen', 'abOv', 'acc', 'skills', 'wep', 'wepLeg'];   // (v561 WP: wep, the weapon it carries; wepLeg, the legacy minimum from its old Ring)   // (v391 K: skills, the pet's own Strong and Ult, 20k1s-skills.js)
 /* v391 K: the skills rules' version. A save from before it is re-rolled once under the new rules (migrateSkills) */
 const SKILLS_V = 2;   // (v392 K: 2, the element tags; a v1 save re-rolls only the slots whose move is now wrong for its pet's element)
-const MAX_PETS = 50, MAX_ROOMS = 9;
+const MAX_PETS = 50;
 const petUid = () => 'p' + Math.random().toString(36).slice(2, 9);
 /* genome = { dna: {seed, personality, size}, form } from makeGenome() */
 function newPetFields(name, genome) {
@@ -39,19 +30,14 @@ function newPetFields(name, genome) {
     fusedFrom: null, gen: 0, abOv: null,   // abilities inherited from fusion parents: { normal: {shot}, strong: {key, tier}, ult: {key, tier} }   // parents' names and generation when the pet came from a fusion
   };
 }
-function newRoom(type, n) {
-  const T = ROOM_TYPES[type] || ROOM_TYPES.living;
-  const r = { id: 'r' + n, type: ROOM_TYPES[type] ? type : 'living', name: T.name, theme: T.theme || 'meadow', items: T.starter() };
-  if (r.type === 'farm') r.plots = newPlots();
-  return r;
-}
 const newPlots = () => Array.from({ length: 6 }, () => ({ crop: null, g: 0, water: false }));
 /* ---- Cocopets Town (24-hub-layout, 24a core, 24d facilities): where the player stands in town, the six town plots, the
    dish cooking at the kitchen, the town upgrades bought, the scenic rewards found, the seeds bought at the shed ---- */
 const HUB_UPS = ['greenhouse', 'dojo', 'shrine', 'porch', 'workshop'];
 const hubSpawn = () => { try { return HUB.spawn; } catch (e) { return { x: 1300, y: 1120 }; } };
-function newHub() { const sp = hubSpawn(); return { x: sp.x, y: sp.y, lv: 0, inside: false, plots: newPlots(), cook: null, up: {}, found: {}, seeds: {}, pearlDay: '' }; }
-/* a saved st.hub, or none (an old save): then the town plots start as a copy of the farm room's crops so nothing is lost */
+function newHub() { const sp = hubSpawn(); return { x: sp.x, y: sp.y, lv: 0, plots: newPlots(), cook: null, up: {}, found: {}, seeds: {}, pearlDay: '' }; }
+/* a saved st.hub, or none (an old save): then the town plots start as a copy of the farm room's crops so nothing is lost
+   (rooms: an older save's o.house.rooms as saved) */
 function cleanHub(o, rooms) {
   const h = newHub(), W = 2600, H = 2000;
   if (!o || typeof o !== 'object') {
@@ -59,7 +45,7 @@ function cleanHub(o, rooms) {
     if (farm) farm.plots.forEach((q, i) => { if (q.crop && i < 6) h.plots[i] = { crop: q.crop, g: q.g, water: q.water }; });
     return h;
   }
-  h.x = numOr(o.x, h.x, 0, W); h.y = numOr(o.y, h.y, 0, H); h.lv = Math.floor(numOr(o.lv, 0, 0, 2)); h.inside = !!o.inside;
+  h.x = numOr(o.x, h.x, 0, W); h.y = numOr(o.y, h.y, 0, H); h.lv = Math.floor(numOr(o.lv, 0, 0, 2));
   if (Array.isArray(o.plots)) o.plots.slice(0, 6).forEach((q, i) => { if (q && CROPS[q.crop]) h.plots[i] = { crop: q.crop, g: numOr(q.g, 0, 0, 1e4), water: !!q.water }; });
   if (o.cook && typeof o.cook === 'object' && typeof RECIPES !== 'undefined' && RECIPES[o.cook.recipe]) h.cook = { recipe: o.cook.recipe, at: Math.floor(numOr(o.cook.at, 0, 0, 1e14)) };
   if (o.up && typeof o.up === 'object') HUB_UPS.forEach(k => { if (o.up[k]) h.up[k] = 1; });
@@ -68,15 +54,47 @@ function cleanHub(o, rooms) {
   h.pearlDay = typeof o.pearlDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.pearlDay) ? o.pearlDay : '';
   return h;
 }
-function linkRoom(s) {
-  s.house.cur = clamp(Math.floor(s.house.cur) || 0, 0, s.house.rooms.length - 1);
-  s.room = s.house.rooms[s.house.cur];
+/* ---- v626 HS: an older save's house, retired once ----
+   The house (its rooms, furniture, wall-and-floor themes, the farm room) is gone from the game. When a save still holds
+   one (o.house, or a v2/v3 save's o.room, with o.inv and o.themes), it is let go here, once, and what had real value comes
+   back: every room that was built is refunded at its build price in coins (the first living room and the shop were
+   free); every piece of furniture and every wall-and-floor theme bought with pearls is refunded in pearls; crops still
+   growing in a farm room move to a free town plot (else a ripe one's harvest goes to the pantry and an unripe one's seed
+   is refunded). Furniture and themes bought with coins are not refunded. What happened is kept in s.houseGone (shown
+   once on load, then kept so a reload never pays again). */
+const HOUSE_ROOM_COINS = { living: 500, bedroom: 400, kitchen: 450, bathroom: 450, playroom: 600, garden: 800, lab: 650, farm: 700 };
+const HOUSE_PEARL_ITEMS = { bed_royal: 120, lavalamp: 35, fountain: 70, aquarium: 85, fireplace: 150, ballpit: 95, rug_heart: 30, stars: 45, cloud_pouf: 60, topiary: 40, saturn_lamp: 50, block_tower: 40, gloomy_plush: 40, crystal_geode: 60, arcade_cab: 80, trophy_cup: 90, pet_statue: 150 };
+const HOUSE_PEARL_THEMES = { candy: 60, observatory: 90 };
+function houseRetire(o, s) {
+  const H = o.house && typeof o.house === 'object' && Array.isArray(o.house.rooms) ? o.house : null, R = !H && o.room && typeof o.room === 'object' ? o.room : null;
+  if (o.houseGone || (!H && !R && !o.inv && !o.themes)) return null;
+  const rooms = (H ? H.rooms.slice(0, 9) : R ? [Object.assign({}, R, { type: 'living' })] : []).filter(r => r && typeof r === 'object');
+  const g = { rooms: 0, coins: 0, pearls: 0, pieces: 0, crops: 0, at: Date.now() };
+  let freeLiving = 1;
+  for (const r of rooms) {
+    const type = typeof r.type === 'string' ? r.type : 'living';
+    if (type === 'living' && freeLiving) freeLiving = 0;
+    else if (HOUSE_ROOM_COINS[type]) { g.rooms++; g.coins += HOUSE_ROOM_COINS[type]; }
+    (Array.isArray(r.items) ? r.items.slice(0, 60) : []).forEach(i => { if (i && typeof i.id === 'string') { g.pieces++; g.pearls += HOUSE_PEARL_ITEMS[i.id] || 0; } });
+  }
+  if (o.inv && typeof o.inv === 'object') for (const k in o.inv) { const n = Math.floor(numOr(o.inv[k], 0, 0, 99)); if (n) { g.pieces += n; g.pearls += (HOUSE_PEARL_ITEMS[k] || 0) * n; } }
+  if (Array.isArray(o.themes)) new Set(o.themes).forEach(t => { g.pearls += HOUSE_PEARL_THEMES[t] || 0; });
+  // the farm room's crops (an older save with no town yet had them copied into the town's plots already, cleanHub)
+  if (o.hub && typeof o.hub === 'object') for (const r of rooms) if (Array.isArray(r.plots)) for (const q of r.plots.slice(0, 6)) {
+    if (!q || !CROPS[q.crop]) continue;
+    const c = CROPS[q.crop], gg = numOr(q.g, 0, 0, 1e4), free = s.hub.plots.find(p => !p.crop);
+    if (free) { free.crop = q.crop; free.g = gg; free.water = !!q.water; g.crops++; }
+    else if (gg >= c.hours) { s.pantry[q.crop] = Math.min(999, (s.pantry[q.crop] || 0) + c.yield); g.crops++; }
+    else { g.coins += c.seed; g.crops++; }
+  }
+  s.coins = Math.min(1e9, s.coins + g.coins); s.pearls = Math.min(1e7, s.pearls + g.pearls);
+  return g;
 }
 function newState(name, genome) {
   const t = Date.now();
   const s = Object.assign(newPetFields(name, genome), {
     v: 4, hid: 'h' + t.toString(36), savedAt: t, lightsOff: false, gems: {}, coins: 300, pearls: 10, crystals: 0, fusionStones: 0, fuseRolls: 0, lastGiftDay: null, animas: { have: {}, eq: null, res: null, seen: {} },
-    house: { rooms: [newRoom('living', 1), newRoom('shop', 2)], cur: 0, n: 2, name: '', paint: 'cream', roof: 'terracotta' }, inv: {}, themes: ['meadow'], pantry: {}, others: [],
+    pantry: {}, others: [],
     cards: {}, accs: [], weps: [], wmats: {}, wepV: WEP_V, wpity: 0, dun: { best: 0, runs: 0, kills: 0, boxes: 0, pity: 0, god: false, tab: 'world', seen: {}, grades: {} }, rift: { seals: {}, prog: {}, gates: {}, rlyeh: 0, ver: { belfry: 4, garden: 2, dunes: 3 /* v460 R3: Rift 03's eight-stage route; v462 R3b: nine (the Grub Mounds back) */, threshold: 3 /* v485 YC: Rift 12's nine stages (its three elemental dungeons); v487 YC: eight (the Funeral dropped) */, sepulchre: 2 /* v525 DO: Rift 04's ten stages (the Drowsing Orrery in place of the Hall in Two Ages and the Room That Remembers) */ }, bel: {} },   // v437 GR: (the Garden's nine-stage layout: 2)   // v394 B1: the Belfry's layout 4 (eight stages, three dungeons)   // (v391 B1: ver, a rift's stage-layout version (the Belfry rebuilt: 2); bel, the Belfry's small checkpoint numbers)
     sound: true, retro: true, fast: false, fps: true, fpsV: 1 /* v438: the frame counter on for a new game too */, gq: 'auto', fpsD: false /* v439 SP: visual quality, the frame counter's details */, tips: {}, dev: false, unlockAll: false,
     skillsV: SKILLS_V,   // v391 K: a new game starts under the skills rules (no re-roll on its first load)
@@ -87,7 +105,6 @@ function newState(name, genome) {
     arms: [], armV: ARM_V, armGiven: 0,   // v596 AW: a new save has the Armour slot from the start (ARM_V 2)   // v591 AR: the armour test's pieces, whether the Ring slot is Armour, whether the samples were given (03b2)   // v480 SY: forge scrap (21e-armoury), Blank / Mega Blank Cards and the kept ability cards of released pets (21f-science)
     hub: newHub(),
   });
-  linkRoom(s);
   return s;
 }
 /* the pet's current look */
@@ -157,19 +174,6 @@ function sanitizePet(o, v) {
   p.skills = typeof cleanSkills === 'function' ? cleanSkills(o.skills) : null;   // v391 K (migrateSkills, in sanitize, fills or re-rolls)
   return p;
 }
-function cleanItems(list) {
-  return (Array.isArray(list) ? list : []).filter(i => i && ITEMS[i.id]).slice(0, 60).map(i => ({ u: typeof i.u === 'string' ? i.u.slice(0, 16) : uidGen(), id: i.id, fx: numOr(i.fx, 0.5, 0, 1), fy: numOr(i.fy, 0.5, 0, 1), flip: !!i.flip }));
-}
-function cleanRoom(r, n) {
-  if (!r || typeof r !== 'object') return null;
-  const type = ROOM_TYPES[r.type] ? r.type : 'living', T = ROOM_TYPES[type];
-  const out = { id: 'r' + n, type, name: (typeof r.name === 'string' ? r.name.replace(/[<>]/g, '').trim().slice(0, 18) : '') || T.name, theme: THEMES.some(t => t.id === r.theme) ? r.theme : (T.theme || 'meadow'), items: cleanItems(r.items) };
-  if (type === 'farm') {
-    out.plots = newPlots();
-    if (Array.isArray(r.plots)) r.plots.slice(0, 6).forEach((q, i) => { if (q && CROPS[q.crop]) out.plots[i] = { crop: q.crop, g: numOr(q.g, 0, 0, 1e4), water: !!q.water }; });
-  }
-  return out;
-}
 function sanitize(o) {
   if (!o || typeof o !== 'object' || typeof o.name !== 'string' || !o.hatchedAt) return null;
   if (o.v !== 2 && o.v !== 3 && o.v !== 4) return migrateV1(o);
@@ -185,8 +189,8 @@ function sanitize(o) {
   s.lightsOff = !!o.lightsOff;
   s.dev = !!o.dev; s.unlockAll = !!o.unlockAll; s.dev6 = !!o.dev6;
   /* v480 MG: an older save's o.map (the arcade stages' stars, best scores, milestones and play count) is let go: the six
-     mini-games are gone and nothing reads it. What it paid out (coins, crystals, pearls, gems, the rare decor in st.inv or
-     in a room) was banked when it was won and stays; the decor is in the shop now (03-items) */
+     mini-games are gone and nothing reads it. What it paid out (coins, crystals, pearls, gems) was banked when it was won
+     and stays (its rare decor went with the house, v626 HS: houseRetire) */
   s.coins = Math.floor(num(o.coins, 0, 0, 1e9)); s.pearls = Math.floor(num(o.pearls, 0, 0, 1e7));
   s.crystals = Math.floor(num(o.crystals, 0, 0, 1e9)); s.fusionStones = Math.floor(num(o.fusionStones, 0, 0, 999)); s.fuseRolls = Math.floor(num(o.fuseRolls, 0, 0, 1e6)); s.summons = Math.floor(num(o.summons, 0, 0, 1e9)); s.lv10Eggs = o.lv10Eggs ? 1 : 0; s.lv10Owed = Math.floor(num(o.lv10Owed, 0, 0, 9));
   // (the welcome gift waits only on a save made with it waiting: older saves had their start long ago)
@@ -201,22 +205,12 @@ function sanitize(o) {
     if (s.animas.eq && s.animas.have[A.res] && A.res !== s.animas.eq) s.animas.res = A.res;   // an opposite pair, or any pair in Astral Harmony
   }
   if (o.gems && typeof o.gems === 'object') GEM_ORDER.forEach(k => { const n = num(o.gems[k], 0, 0, 99); if (n) s.gems[k] = Math.floor(n); });
-  // the house: version 4 saves have rooms; older ones had a single room
-  let rooms = [];
-  if (o.v === 4 && o.house && Array.isArray(o.house.rooms)) rooms = o.house.rooms.slice(0, MAX_ROOMS).map((r, i) => cleanRoom(r, i + 1)).filter(Boolean);
-  else if (o.room && typeof o.room === 'object') rooms = [cleanRoom(Object.assign({}, o.room, { type: 'living', name: 'Living room' }), 1)];
-  if (!rooms.length) rooms = [newRoom('living', 1)];
-  if (!rooms.some(r => r.type === 'shop')) rooms.push(newRoom('shop', rooms.length + 1));   // every house has the shop
-  rooms.forEach(r => { if (r.type === 'shop') { r.items = ROOM_TYPES.shop.starter(); r.theme = 'shop'; r.name = 'Shop'; } });   // its fixtures are always the current set
-  rooms.forEach((r, i) => { r.id = 'r' + (i + 1); });
-  if (!rooms.some(r => r.items.some(i => i.id === 'bowl'))) { const home = rooms.find(r => r.type === 'kitchen') || rooms.find(r => !ROOM_TYPES[r.type].outdoor) || rooms[0]; home.items.push({ u: uidGen(), id: 'bowl', fx: 0.92, fy: 0.9, flip: false }); }
-  s.house = { rooms, cur: o.house && o.v === 4 ? num(o.house.cur, 0, 0, rooms.length - 1) : 0, n: rooms.length, name: '', paint: 'cream', roof: 'terracotta' };
   s.town = o.town && typeof o.town === 'object' ? { x: num(o.town.x, 0, 0, 2000), y: num(o.town.y, 0, 0, 2000), walked: !!o.town.walked } : null;
-  s.hub = cleanHub(o.hub, rooms);   // Cocopets Town (24d): position, plots, cooking, upgrades, finds
-  if (o.house && typeof o.house === 'object') { const h = o.house; if (typeof h.name === 'string') s.house.name = h.name.replace(/[<>]/g, '').trim().slice(0, 18); if (PAINTS.some(p => p.id === h.paint)) s.house.paint = h.paint; if (ROOFS.some(p => p.id === h.roof)) s.house.roof = h.roof; }
-  if (o.inv && typeof o.inv === 'object') for (const k in o.inv) if (ITEMS[k] && k !== 'bowl') { const n = Math.floor(num(o.inv[k], 0, 0, 99)); if (n) s.inv[k] = n; }
-  if (Array.isArray(o.themes)) s.themes = ['meadow'].concat(o.themes.filter(t => t !== 'meadow' && THEMES.some(x => x.id === t)));
+  s.hub = cleanHub(o.hub, o.house && Array.isArray(o.house.rooms) ? o.house.rooms.filter(r => r && typeof r === 'object' && Array.isArray(r.plots)).map(r => ({ plots: r.plots.slice(0, 6).filter(q => q && CROPS[q.crop]).map(q => ({ crop: q.crop, g: num(q.g, 0, 0, 1e4), water: !!q.water })) })) : []);   // Cocopets Town (24d): position, plots, cooking, upgrades, finds
   if (o.pantry && typeof o.pantry === 'object') PANTRY_KEYS.forEach(k => { const n = Math.floor(num(o.pantry[k], 0, 0, 999)); if (n) s.pantry[k] = n; });
+  // v626 HS: an older save's house, retired once (houseRetire above); the record of it is kept
+  if (o.houseGone && typeof o.houseGone === 'object') { const G = o.houseGone; s.houseGone = { rooms: Math.floor(num(G.rooms, 0, 0, 99)), coins: Math.floor(num(G.coins, 0, 0, 1e6)), pearls: Math.floor(num(G.pearls, 0, 0, 1e6)), pieces: Math.floor(num(G.pieces, 0, 0, 9999)), crops: Math.floor(num(G.crops, 0, 0, 99)), at: Math.floor(num(G.at, 0, 0, 1e14)), told: G.told ? 1 : 0 }; }
+  else { const g = houseRetire(o, s); if (g) s.houseGone = Object.assign(g, { told: 0 }); }
   if (o.cards && typeof o.cards === 'object') for (const k in o.cards) if (CARDS[k]) { const n = Math.floor(num(o.cards[k], 0, 0, CARD_MAX_LV)); if (n) s.cards[k] = n; }
   // v480 SY: forge scrap, the Blank / Mega Blank Cards and the kept ability cards (an older save has none: all start at 0)
   s.scrap = Math.floor(num(o.scrap, 0, 0, 1e7)); s.blank = Math.floor(num(o.blank, 0, 0, 999)); s.megaBlank = Math.floor(num(o.megaBlank, 0, 0, 999)); s.kcards = typeof cleanKcards === 'function' ? cleanKcards(o.kcards) : [];
@@ -296,43 +290,27 @@ function sanitize(o) {
   if (Array.isArray(o.party)) { const ok = new Set(s.others.map(p => p.uid)), seen2 = new Set(); s.party = o.party.filter(u => typeof u === 'string' && ok.has(u) && u !== s.uid && !seen2.has(u) && seen2.add(u)).slice(0, 3); }
   s.sound = o.sound !== false; s.retro = o.retro !== false; s.fast = !!o.fast; s.lowFx = !!o.lowFx; s.fps = o.fpsV ? !!o.fps : true; s.fpsV = 1; s.gq = ['high', 'balanced', 'perf'].includes(o.gq) ? o.gq : 'auto'; s.fpsD = !!o.fpsD; /* v439 SP */ /* v437 GR: the frame counter (Settings); v438: on by default, once, for every save (the user asked to see it; Settings turns it off) */ s.bellMute = !!o.bellMute; s.devMoves = !!o.devMoves; s.devFree = !!o.devFree;
   if (o.tips && typeof o.tips === 'object') for (const k in o.tips) if (o.tips[k] === true && k.length < 20) s.tips[k] = true;
-  linkRoom(s);
   return s;
 }
 function serialize() {
   st.savedAt = Date.now();
   const o = Object.assign({}, st);
-  delete o.room;
   return JSON.parse(JSON.stringify(o));
 }
 
 /* ---------- needs over time ---------- */
 function clampStats(s) { s.food = clamp(s.food, 0, 100); s.joy = clamp(s.joy, 0, 100); s.energy = clamp(s.energy, 0, 100); s.clean = clamp(s.clean, 0, 100); }
-function cozyScore() {
-  if (cozyCache >= 0) return cozyCache;
-  let c = 0;
-  if (st) for (const i of st.room.items) c += ITEMS[i.id].cozy || 0;
-  cozyCache = c;
-  return c;
-}
-/* the best bed anywhere in the house; beds in a bedroom count extra */
-function bestBedCozy(house) {
-  let b = 0;
-  if (house) for (const r of house.rooms) for (const i of r.items) if (ITEMS[i.id].act === 'sleep') b = Math.max(b, ITEMS[i.id].cozy * (r.type === 'bedroom' ? 1.3 : 1));
-  return b;
-}
-const hasRoom = (house, type) => !!house && house.rooms.some(r => r.type === type);
-function applyHours(s, h, asleep, house) {
-  house = house || s.house || (st && st.house);
-  const P = s.dna.personality, here = s === st && s.room ? s.room.type : null;
-  const cozyMul = 1 - Math.min(0.4, (s === st ? cozyScore() : 10) * 0.01);
-  const placeMul = here === 'garden' || here === 'farm' ? 0.6 : here === 'playroom' ? 0.8 : 1;
+/* v626 HS: the house's comforts went with it (cozy furniture slowed the loss of happiness up to 40%, the garden, farm and
+   playroom more, a bedroom and good beds made sleep up to a third more restful); every pet now has what a pet resting
+   with the others had: happiness drops a tenth slower, sleep at the plain rate */
+const HAPPY_MUL = 0.9;
+function applyHours(s, h, asleep) {
+  const P = s.dna.personality;
   if (asleep) {
-    const bedMul = (1 + Math.max(0, bestBedCozy(house) - 3) * 0.05) * (hasRoom(house, 'bedroom') ? 1.2 : 1);
-    s.food -= 1.6 * h; s.joy -= 0.3 * h; s.energy += 14 * h * bedMul; s.clean -= 0.4 * h;
+    s.food -= 1.6 * h; s.joy -= 0.3 * h; s.energy += 14 * h; s.clean -= 0.4 * h;
   } else {
     s.food -= 4.2 * h * (P === 'foodie' ? 1.2 : 1);
-    s.joy -= 2.4 * h * cozyMul * placeMul;
+    s.joy -= 2.4 * h * HAPPY_MUL;
     s.energy -= 4 * h * (P === 'sleepy' ? 0.75 : 1);
     s.clean -= 1.4 * h;
   }
@@ -346,18 +324,18 @@ function applyHours(s, h, asleep, house) {
 }
 /* pets you are not playing with keep each other company: their needs drop more slowly */
 const OTHER_RATE = 0.6;
-function simulatePet(p, from, end, house, k) {
+function simulatePet(p, from, end, k) {
   let t = from, napping = p.asleep && p.energy < 80;
   while (t < end) {
     const span = Math.min(15 * 60e3, end - t);
     if (p.energy < 12) napping = true; else if (napping && p.energy > 85) napping = false;
-    applyHours(p, span / 36e5 * (k || 1), isNightAt(t + span / 2) || napping, house);
+    applyHours(p, span / 36e5 * (k || 1), isNightAt(t + span / 2) || napping);
     t += span;
   }
 }
 /* crops grow in real time (and in fast-forward pet hours while the app is open) */
 function growFarm(s, h) {
-  if (!s || !s.house || !(h > 0)) return false;
+  if (!s || !(h > 0)) return false;
   let changed = false;
   const grow = (p, mul) => {
     if (!p.crop) return;
@@ -367,8 +345,7 @@ function growFarm(s, h) {
     p.g = Math.min(need, p.g + h * (p.water ? 2 : 1) * (mul || 1));
     if (Math.floor(before / need * 4) !== Math.floor(p.g / need * 4)) changed = true;
   };
-  for (const r of s.house.rooms) if (r.plots) for (const p of r.plots) grow(p, 1);
-  // the town's plots (24d) grow by the same rule; the greenhouse upgrade makes them half again as fast
+  // the town's plots (24d); the greenhouse upgrade makes them half again as fast (v626 HS: the farm room's are gone)
   if (s.hub && Array.isArray(s.hub.plots)) for (const p of s.hub.plots) grow(p, s.hub.up && s.hub.up.greenhouse ? 1.5 : 1);
   return changed;
 }
@@ -377,8 +354,8 @@ function catchUp(s, to) {
   const from = s.savedAt;
   if (!(to > from + 1000)) return 0;
   const end = Math.min(to, from + 14 * 864e5);
-  simulatePet(s, from, end, s.house, 1);
-  (s.others || []).forEach(o => simulatePet(o, from, end, s.house, OTHER_RATE));
+  simulatePet(s, from, end, 1);
+  (s.others || []).forEach(o => simulatePet(o, from, end, OTHER_RATE));
   growFarm(s, (end - from) / 36e5);
   const away = to - from;
   if (away > 30 * 60e3) {
@@ -426,7 +403,7 @@ function addBondTo(p, n) {
   const before = bondInfo(p.xp || 0).level; p.xp = (p.xp || 0) + n; const after = bondInfo(p.xp).level;
   if (after > before) { const gift = 20 * after; st.coins += gift; toast(`${p.name}: bond level ${after}! +${gift} coins`); }
 }
-/* p is the active pet (st) or a pet waiting in st.others; the gem pouch is shared by the whole house */
+/* p is the active pet (st) or a pet waiting in st.others; the gem pouch is shared by all the pets */
 function evoStatusOf(p) {
   if (!st || !p || !(p.stage < 7)) return null;
   const nx = STAGES[p.stage + 1], b = bondInfo(p.xp);
@@ -436,7 +413,7 @@ const EVO_CRYSTALS = 500;   // every evolution also costs crystals
 function evoStatus() { return evoStatusOf(st); }
 function evoReadyOf(p) { const e = evoStatusOf(p); return !!(e && e.bondOk && e.gemOk && e.crystalOk); }
 const evoReady = () => evoReadyOf(st);
-function coinMul() { return (st.stage >= 5 ? 1.2 : st.stage >= 3 ? 1.1 : 1) * (!arc.open && st.room && st.room.type === 'playroom' ? 1.25 : 1); }
+function coinMul() { return st.stage >= 5 ? 1.2 : st.stage >= 3 ? 1.1 : 1; }
 function addXP(n) {
   if (!st || n <= 0) return;
   const before = bondInfo(st.xp).level;
@@ -452,17 +429,15 @@ function addXP(n) {
   }
   updateHud();
 }
-function addCoins(n, x, y) {
+function addCoins(n) {
   n = Math.max(0, Math.round(n));
   if (!n) return;
   st.coins += n;
-  if (x != null) floatText(`+${n}`, x, y, ICON.coin);
   sfx.coin();
   updateHud();
 }
-function addPearls(n, x, y) {
+function addPearls(n) {
   st.pearls += n;
-  if (x != null) floatText(`+${n}`, x, y, ICON.pearl);
   updateHud();
 }
 function spend(price) {
@@ -472,9 +447,8 @@ function spend(price) {
   updateHud();
   return true;
 }
-function giveGem(key, x, y) {
+function giveGem(key) {
   st.gems[key] = (st.gems[key] || 0) + 1;
-  if (x != null) floatText(GEMS[key].name, x, y);
   updateHud();
 }
 function registerMeal() {

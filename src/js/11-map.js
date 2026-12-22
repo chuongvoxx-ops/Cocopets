@@ -6,7 +6,7 @@ let mapOpen = false;
 const mapEl = $('#mapView'), mapScroll = $('#mapScroll'), mapInner = $('#mapInner'), mapCard = $('#mapCard');
 function openMap() {
   if (!st) return;
-  closeTray(); if (decorating) exitDecor(); if (act) endActivity(true); if (homeMode) setHomeMode(false);
+  closeTray();
   mapOpen = true; mapEl.hidden = false; document.body.classList.add('in-map');
   mapCard.hidden = true;
   setMapTab('world', true);

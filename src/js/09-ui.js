@@ -10,7 +10,6 @@ $('#btnMap .ti').innerHTML = ICON.planet;
 $('#mapBack .bi').innerHTML = ICON.back;
 $('#mapView .mbolt').innerHTML = ICON.bolt;
 $('#arcPauseBtn').innerHTML = ICON.pause;
-$('#btnHouse .ti').innerHTML = ICON.mansion;
 $('#btnCard .ti').innerHTML = ICON.card;
 $('#btnTeam .ti').innerHTML = ICON.team;
 $$('.paws span').forEach(s => { s.innerHTML = ICON.paw; });
@@ -21,8 +20,7 @@ $$('.meter').forEach(el => { meters[el.dataset.k] = { el, fill: $('.bar i', el),
 let toastTimer = 0;
 function toast(msg, ms) {
   toastEl.textContent = msg; toastEl.hidden = false;
-  const base = parseFloat(bannerEl.style.top) || 150;
-  toastEl.style.top = (bannerEl.hidden ? base : base + bannerEl.offsetHeight + 8).toFixed(0) + 'px';
+  if (!toastEl.style.top) layout();
   toastEl.classList.remove('show'); void toastEl.offsetWidth; toastEl.classList.add('show');
   hintEl.style.visibility = 'hidden';
   clearTimeout(toastTimer);
@@ -56,7 +54,6 @@ function updateHud() {
   const tp = $('#tagPets'), n = st.others.length;
   tp.hidden = !n; if (n) tp.textContent = '+' + n;
   $('#tagBtn').setAttribute('aria-label', n ? `Open ${st.name}'s card and switch between your ${n + 1} pets` : 'Open pet card');
-  updateRoomBar();
   if (widgetOpen) refreshWidgets();
 }
 function syncEvoBadge() {
@@ -64,24 +61,11 @@ function syncEvoBadge() {
   if (ready && b.hidden) { b.innerHTML = gemSVG(STAGES[st.stage + 1].gem); b.hidden = false; }
   else if (!ready) b.hidden = true;
 }
-const TIPS = [
-  { k: 'tap', text: n => `Tap the floor and ${n} walks over.` },
-  { k: 'pet', text: n => `Rub ${n} with your finger to give pats.` },
-  { k: 'feed', text: n => `Open Feed and give ${n} a snack.` },
-  { k: 'item', text: n => `Tap the bed or the plant. ${n} goes to use it.` },
-  { k: 'map', text: n => `Tap Adventure to take ${n} into the Tower and the rifts and win gemstones.` },   // v480 MG
-  { k: 'play', text: () => 'Open Play for games in the room.' },
-  { k: 'decor', text: () => 'Open House to see your whole mansion, decorate it and build new rooms: a kitchen, a garden, a farm and more.' },
-];
-function doneTip(k) { if (!st || st.tips[k]) return; st.tips[k] = true; updateHint(); saveSoon(); }
-function updateHint() {
-  if (!st || homeMode || !running || decorating || act) { hintEl.hidden = true; return; }
-  const t = TIPS.find(x => !st.tips[x.k]);
-  if (!t) { hintEl.hidden = true; return; }
-  const txt = t.text(st.name);
-  if (hintEl.textContent !== txt) hintEl.textContent = txt;
-  hintEl.hidden = !trayEl.hidden || !sheetWrap.hidden;
-}
+/* the tips: what the player has already done (st.tips, read by the town and the sheets). v626 HS: the hint line under
+   the top bar taught the room (tap the floor, tap the furniture, open House); the town shows its own prompts, so the
+   line stays hidden */
+function doneTip(k) { if (!st || st.tips[k]) return; st.tips[k] = true; saveSoon(); }
+function updateHint() { hintEl.hidden = true; }
 
 /* ---------- trays: feed, play, care ---------- */
 let trayKind = null;
@@ -95,111 +79,54 @@ function openTray(kind) {
   trayKind = kind;
   let html = '';
   if (kind === 'feed') {
-    html = `<div class="tray-head"><h2>Feed &amp; care</h2><p>Tap a snack to fill the bowl, or drag one onto the floor</p><button class="icon-btn" type="button" data-close aria-label="Close">${ICON.close}</button></div><div class="tiles four">`;
+    html = `<div class="tray-head"><h2>Feed &amp; care</h2><p>Tap a snack to feed ${esc(st.name)}</p><button class="icon-btn" type="button" data-close aria-label="Close">${ICON.close}</button></div><div class="tiles four">`;
     html += Object.keys(SNACKS).filter(k => !SNACKS[k].farm && !SNACKS[k].drink && !SNACKS[k].rare).map(k => { const s = SNACKS[k]; return `<button class="tile snack" type="button" data-snack="${k}">${SNACK_SVG[k]}<b>${s.name}</b><small>${s.cost ? `${s.cost} coins` : `+${s.food} food`}</small></button>`; }).join('') + '</div>';
-    const grown = Object.keys(SNACKS).filter(k => SNACKS[k].farm), hasFarm = hasRoom(st.house, 'farm');
-    if (hasFarm || grown.some(k => st.pantry[k])) {
-      html += `<p class="tray-sub">From your farm · extra growth${roomType() === 'kitchen' ? ' · kitchen bonus on' : ''}</p><div class="tiles four">` + grown.map(k => { const s = SNACKS[k], n = st.pantry[k] || 0; return `<button class="tile snack${n ? '' : ' cant'}" type="button" data-snack="${k}"${n ? '' : ' aria-disabled="true"'}>${SNACK_SVG[k]}<b>${s.name}</b><small>${n ? `×${n} · +${s.xp} bond` : 'Grow it'}</small></button>`; }).join('') + '</div>';
-    } else if (roomType() === 'kitchen') html += '<p class="tray-sub">Kitchen bonus: meals here fill 25% more</p>';
+    const grown = Object.keys(SNACKS).filter(k => SNACKS[k].farm);
+    {
+      html += `<p class="tray-sub">From the town's farm · extra growth</p><div class="tiles four">` + grown.map(k => { const s = SNACKS[k], n = st.pantry[k] || 0; return `<button class="tile snack${n ? '' : ' cant'}" type="button" data-snack="${k}"${n ? '' : ' aria-disabled="true"'}>${SNACK_SVG[k]}<b>${s.name}</b><small>${n ? `×${n} · +${s.xp} bond` : 'Grow it'}</small></button>`; }).join('') + '</div>';
+    }
     const special = SPECIAL_FOODS.filter(k => st.pantry[k]);
     if (special.length) html += `<p class="tray-sub">Special foods · pet levels and bond · any pet can have them from Team</p><div class="tiles four">` + special.map(k => `<button class="tile snack" type="button" data-snack="${k}">${SNACK_SVG[k]}<b>${SNACKS[k].name}</b><small>×${st.pantry[k]} · ${foodEffect(k)}</small></button>`).join('') + '</div>';
     const drinks = Object.keys(DRINKS).filter(k => st.pantry[k]);
     if (drinks.length) html += `<p class="tray-sub">Energy drinks · refill energy for adventures</p><div class="tiles four">` + drinks.map(k => { const s = SNACKS[k]; return `<button class="tile snack" type="button" data-snack="${k}">${SNACK_SVG[k]}<b>${s.name}</b><small>×${st.pantry[k]} · +${s.energy} energy</small></button>`; }).join('') + '</div>';
     html += `<div class="tiles four care-row"><button class="tile" type="button" data-care="bath">${ICON.bath}<b>Bath</b><small>Clean ${Math.round(st.clean)}%</small></button>`;
     html += `<button class="tile" type="button" data-care="brush">${ICON.brush}<b>Brush</b><small>Shiny fur</small></button>`;
-    html += `<button class="tile" type="button" data-care="lights">${st.lightsOff ? ICON.sun : ICON.moon}<b>${st.lightsOff ? 'Wake' : 'Sleep'}</b><small>${st.lightsOff ? 'Lights on' : 'Lights off'}</small></button>`;
+    html += `<button class="tile" type="button" data-care="sleep">${st.asleep ? ICON.sun : ICON.moon}<b>${st.asleep ? 'Wake' : 'Nap'}</b><small>${st.asleep ? 'Wake up' : `Energy ${Math.round(st.energy)}%`}</small></button>`;
     html += `<button class="tile" type="button" data-care="map">${ICON.planet}<b>Adventure</b><small>World map</small></button></div>`;   // v480 MG: (no galaxy map)
-  } else if (kind === 'play') {
-    html = `<div class="tray-head"><h2>Play</h2><p>Activities earn coins and bond</p><button class="icon-btn" type="button" data-close aria-label="Close">${ICON.close}</button></div><div class="tiles">`;
-    const icons = { ball: ICON.ball, bubbles: ICON.bubbles, catch: ICON.basket, dig: ICON.shovel, tricks: ICON.star, seek: ICON.eye };
-    html += ACTIVITIES.map(a => {
-      let sub = a.sub, dis = false;
-      if (a.id === 'ball' && ball) sub = 'Tap to put away';
-      if (a.id === 'dig' && st.digWait > 0) { sub = `Ready in ${fmtWait(st.digWait)}`; dis = true; }
-      return `<button class="tile" type="button" data-act="${a.id}"${dis ? ' aria-disabled="true"' : ''}>${icons[a.id]}<b>${a.name}</b><small>${sub}</small></button>`;
-    }).join('') + '</div>';
-  } else {
-    html = `<div class="tray-head"><h2>Care</h2><p>Keep ${esc(st.name)} clean and rested</p><button class="icon-btn" type="button" data-close aria-label="Close">${ICON.close}</button></div><div class="tiles">`;
-    html += `<button class="tile" type="button" data-care="bath">${ICON.bath}<b>Bath</b><small>Clean ${Math.round(st.clean)}%</small></button>`;
-    html += `<button class="tile" type="button" data-care="brush">${ICON.brush}<b>Brush</b><small>Shiny fur</small></button>`;
-    html += `<button class="tile" type="button" data-care="lights">${st.lightsOff ? ICON.sun : ICON.moon}<b>${st.lightsOff ? 'Wake' : 'Sleep'}</b><small>${st.lightsOff ? 'Lights on' : 'Lights off'}</small></button></div>`;
   }
   trayInner.innerHTML = html;
   trayEl.hidden = false;
   syncDock(); updateHint();
-  if (kind === 'feed') bindSnackDrag();
+  if (kind === 'feed') bindSnackTaps();
 }
 trayInner.addEventListener('click', e => {
   if (e.target.closest('[data-close]')) { closeTray(); return; }
-  const a = e.target.closest('[data-act]');
-  if (a) { doneTip('play'); startActivity(a.dataset.act); return; }
   const c = e.target.closest('[data-care]');
   if (c) {
     const k = c.dataset.care;
-    if (k === 'lights') { closeTray(); setLights(!st.lightsOff); }
-    else if (k === 'map') { closeTray(); openMap(); }
-    else startActivity(k);
+    closeTray();
+    if (k === 'map') openMap();
+    else if (typeof HubFacilities !== 'undefined') HubFacilities.care(k);   // v626 HS: bath, brush and naps happen in town (24d)
   }
 });
 const btnFeed = $('#btnFeed'), btnPlay = $('#btnPlay');
-btnFeed.addEventListener('click', () => { sfx.unlock(); openTray('feed'); });
-btnPlay.addEventListener('click', () => { sfx.unlock(); openTray('play'); });
+btnFeed.addEventListener('click', () => { sfx.unlock(); if (trayKind === 'feed') { closeTray(); return; } if (typeof HubFacilities !== 'undefined') HubFacilities.openFeedTray(); else openTray('feed'); });
+btnPlay.addEventListener('click', () => { sfx.unlock(); closeTray(); if (typeof HubFacilities !== 'undefined') HubFacilities.onPlay(); });
 $('#btnMap').addEventListener('click', () => { sfx.unlock(); doneTip('map'); openMap(); });
-$('#btnHouse').addEventListener('click', () => { sfx.unlock(); doneTip('decor'); openMansion(); });
 $('#btnCard').addEventListener('click', () => { sfx.unlock(); openCard(); });
 $('#btnTeam').addEventListener('click', () => { sfx.unlock(); openTeam(); });
 $('#tagBtn').addEventListener('click', openCard);
 $('#streakPill').addEventListener('click', openCard);
-$('#coinPill').addEventListener('click', () => { drawerTab = 'shop'; drawerCat = 'all'; enterDecor(); });
+$('#coinPill').addEventListener('click', () => { sfx.unlock(); openShop(); });   // v626 HS: (was the furniture shop)
 $('#pearlPill').addEventListener('click', () => openPearlShop(0));
 $('#crystalPill').addEventListener('click', () => openCrystalShop(0));
 
-let drag = null;
-/* the town (24d): while the Feed tray is open over the hub, a tapped snack goes to HubFacilities.onFeed instead of the
-   room's bowl (set by HubFacilities.openFeedTray, cleared when the tray closes) */
+/* the town (24d): while the Feed tray is open, a tapped snack goes to HubFacilities.onFeed (set by
+   HubFacilities.openFeedTray, cleared when the tray closes). v626 HS: (snacks were dragged onto the room's floor) */
 let hubSnackHook = null;
-const snackTap = type => { const hook = hubSnackHook; closeTray(); if (hook) hook(type); else giveSnack(type); };
-function bindSnackDrag() {
-  $$('.tile.snack', trayInner).forEach(btn => {
-    btn.addEventListener('pointerdown', e => {
-      sfx.unlock();
-      if (drag || !running) return;
-      drag = { id: e.pointerId, type: btn.dataset.snack, sx: e.clientX, sy: e.clientY, moving: false, ghost: null };
-      try { btn.setPointerCapture(e.pointerId); } catch (_) {}
-      e.preventDefault();
-    });
-    btn.addEventListener('pointermove', e => {
-      if (!drag || e.pointerId !== drag.id) return;
-      if (!drag.moving && hyp(e.clientX - drag.sx, e.clientY - drag.sy) > 10) {
-        drag.moving = true;
-        drag.ghost = document.createElement('div'); drag.ghost.className = 'ghost'; drag.ghost.innerHTML = SNACK_SVG[drag.type];
-        document.body.appendChild(drag.ghost);
-      }
-      if (drag.moving) drag.ghost.style.transform = `translate3d(${e.clientX}px, ${e.clientY - 18}px, 0)`;
-    });
-    btn.addEventListener('pointerup', e => {
-      if (!drag || e.pointerId !== drag.id) return;
-      const d = drag; drag = null;
-      if (d.ghost) d.ghost.remove();
-      if (!d.moving || hubSnackHook) { snackTap(d.type); return; }
-      const tr = trayInner.getBoundingClientRect();
-      const over = e.clientX >= tr.left && e.clientX <= tr.right && e.clientY >= tr.top && e.clientY <= tr.bottom;
-      if (!over && e.clientY < dockEl.getBoundingClientRect().top - 4) { closeTray(); giveSnack(d.type, { x: e.clientX - stageRect.left, y: e.clientY - stageRect.top - 18 }); }
-    });
-    btn.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) { if (drag.ghost) drag.ghost.remove(); drag = null; } });
-    btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); snackTap(btn.dataset.snack); } });
-  });
-}
-function setLights(off, grumpy) {
-  st.lightsOff = off;
-  document.body.classList.toggle('lights-off', off);
-  if (off) {
-    if (act) endActivity(true);
-    if (pet.mode !== 'sleep') { pet.goal = null; if (pet.mode !== 'carried') setMode('idle'); goToBed(); }
-    toast(`Lights off. Night night, ${st.name}`);
-    sfx.sleepy();
-  } else if (pet.mode === 'sleep' || st.asleep) wake(!!grumpy);
-  saveSoon();
+const snackTap = type => { const hook = hubSnackHook || (typeof HubFacilities !== 'undefined' ? k => HubFacilities.onFeed(k) : null); closeTray(); if (hook) hook(type); };
+function bindSnackTaps() {
+  $$('.tile.snack', trayInner).forEach(btn => btn.addEventListener('click', e => { e.preventDefault(); sfx.unlock(); if (btn.getAttribute('aria-disabled') === 'true') return; snackTap(btn.dataset.snack); }));
 }
 
 /* ---------- sheets ---------- */
@@ -227,7 +154,6 @@ sheetWrap.addEventListener('click', e => {
   if (go) {
     const k = go.dataset.go;
     if (k === 'evolve') { closeSheet(); evolve(); }
-    else if (k === 'dig') { closeSheet(); startActivity('dig'); }
     else if (k === 'map') { closeSheet(); openMap(); if (go.dataset.gem) setMapTab('rift', true); }   // v480 MG: (gems come from the rifts now)
     else if (k === 'widgets') { closeSheet(); openWidgets(); }
     else if (k === 'lab') { closeSheet(); openLab(); }
@@ -253,14 +179,6 @@ sheetWrap.addEventListener('click', e => {
     else if (k === 'retro') { st.retro = st.retro === false; go.setAttribute('aria-checked', String(st.retro)); retro.frame(); saveSoon(); }
     else if (k === 'fast') { st.fast = !st.fast; go.setAttribute('aria-checked', String(st.fast)); toast(st.fast ? 'Fast-forward on: 1 minute = 4 pet hours' : 'Back to real time'); saveSoon(); }
     else if (k.startsWith('pack')) buyPearls(+go.dataset.n);
-    else if (k === 'room-go') { closeSheet(); if (mansionOpen) closeMansion(); switchRoom(+go.dataset.i, +go.dataset.i > st.house.cur ? 1 : -1); }
-    else if (k === 'room-deco') { closeSheet(); if (mansionOpen) closeMansion(); if (+go.dataset.i !== st.house.cur) switchRoom(+go.dataset.i, 1); enterDecor(); }
-    else if (k === 'mansion') { closeSheet(); openMansion(); }
-    else if (k === 'build') openBuildSheet(go.dataset.kind || 'any');
-    else if (k === 'paint' || k === 'roof') setPaint(k, go.dataset.id);
-    else if (k === 'room-build') buildRoom(go.dataset.type);
-    else if (k === 'room-move') moveRoom(+go.dataset.d);
-    else if (k === 'room-remove') removeRoom(go);
     else if (k === 'pet-sw') { switchPet(+go.dataset.i); if (sheetKind === 'card') renderCard(); if (sheetKind === 'accs') renderAccs(); if (sheetKind === 'pocket') openPocket(); if (sheetKind === 'team') renderTeam(); renderDungeon(); }
     else if (k === 'team') openTeam(go.dataset.uid);
     else if (k === 'hub-tab') hubSetArea(go.dataset.a);   // v460 META: the Pets & Team hub (21c)
@@ -303,7 +221,6 @@ sheetWrap.addEventListener('click', e => {
     else if (k === 'crystal-buy') { crysFrom = sheetKind === 'shop' ? 'shop' : null; confirmCrystalBuy(); }
     else if (k === 'shop') openShop(go.dataset.sec);
     else if (k === 'shop-buy') shopBuy(go.dataset.k, +go.dataset.n);
-    else if (k === 'shop-decor') { closeSheet(); drawerTab = 'shop'; drawerCat = 'all'; enterDecor(); }
     else if (k === 'crystal-confirm') buyCrystals();
     else if (k === 'stone-buy') buyFusionStone();
     else if (k === 'stone-pack') { if (buyStonePack(go.dataset.id, go.dataset.tok).ok) stonesRedraw(); }   // v460 META: the packs and the checkout (07h)
@@ -367,7 +284,7 @@ function evoSectionHTML() {
   else {
     const g = GEMS[e.nx.gem], have = st.gems[e.nx.gem] || 0;
     body = `<ul class="reqs"><li><span class="ck${e.bondOk ? ' ok' : ''}">${e.bondOk ? '✓' : ''}</span>Bond level ${e.nx.bond} <span class="mono" id="cBond">(now ${e.level})</span></li><li><span class="ck${e.gemOk ? ' ok' : ''}">${e.gemOk ? '✓' : ''}</span>${gemSVG(e.nx.gem)} ${g.name} ${have ? `<span class="mono">×${have}</span>` : ''}</li></ul>`;
-    body += `<p class="note">${e.gemOk ? 'You have the gemstone.' : `To find ${aOr(g.name)}: ${gemSourceText(e.nx.gem)}. You can also find one in Treasure dig, or feed 3 days in a row.` /* v480 MG */} ${e.bondOk ? '' : 'Bond grows with time together: feeding, pats, play and care.'}</p>`;
+    body += `<p class="note">${e.gemOk ? 'You have the gemstone.' : `To find ${aOr(g.name)}: ${gemSourceText(e.nx.gem)}. You can also feed 3 days in a row.` /* v480 MG */} ${e.bondOk ? '' : 'Bond grows with time together: feeding, pats, play, care and adventures.'}</p>`;
     body += `<p class="note"><span class="ck${e.crystalOk ? ' ok' : ''}">${e.crystalOk ? '✓' : ''}</span> <i class="ic-sm">${ICON.crystal}</i> ${EVO_CRYSTALS} crystals <span class="mono">(you have ${fmtNum(st.crystals || 0)})</span>${e.crystalOk ? '' : ' · crystals come from Tower floors and the crystal shop'}</p>`;
     body += `<div class="evo-actions"><button class="btn primary" type="button" data-go="evolve"${e.bondOk && e.gemOk && e.crystalOk ? '' : ' disabled'}>Evolve into ${e.nx.name}</button>${e.gemOk ? '' : `<button class="btn" type="button" data-go="map" data-gem="${e.nx.gem}">${ICON.map}Rifts</button>` /* v480 MG */}</div>`;
     body += `<p class="note">Next: ${esc(e.nx.perk)} Every evolution reshapes its features at random, so no two pets grow up alike.</p>`;
@@ -386,7 +303,6 @@ function renderCard() {
   const b = bondInfo(st.xp);
   const gems = GEM_ORDER.map(k => `<span class="gem-chip${st.gems[k] ? '' : ' zero'}">${gemSVG(k)}${st.gems[k] || 0}</span>`).join('');
   const traits = traitList(f).map(t => `<span class="trait" style="--rc:${RARITY[t.r].c}"><i></i>${esc(t.label)}</span>`).join('');
-  const tricks = TRICKS.map(t => `<li><b>${t.name}</b><span>${st.stage < t.stage ? `Unlocks at stage ${t.stage}` : `${t.how} · ${'★'.repeat(trickStars(t.id))}${'☆'.repeat(5 - trickStars(t.id))}`}</span></li>`).join('');
   const html = `
     ${petStripHTML()}
     <div class="card-head">
@@ -410,11 +326,9 @@ function renderCard() {
       <div class="fact"><dt>Days fed</dt><dd>${shownStreak()} (best ${st.bestStreak})</dd></div>
       <div class="fact"><dt>Meals</dt><dd>${st.meals}</dd></div>
       <div class="fact"><dt>Pats</dt><dd>${st.pats}</dd></div>
-      <div class="fact"><dt>Cozy room</dt><dd>${cozyScore()}</dd></div>
       <div class="fact"><dt>Tower best</dt><dd>Floor ${st.dun.best || 0}</dd></div>
       <div class="fact"><dt>Rifts sealed</dt><dd>${sealCount()} / 12</dd></div>${'' /* v480 MG: (was the arcade stars and stages played) */}
     </dl>
-    <h3 class="sec">Tricks</h3><ul class="howto">${tricks}</ul>
     ${cardSettingsHTML()}`;
   sheetEl.innerHTML = `<div class="sheet-grab" aria-hidden="true"></div><button class="icon-btn sheet-close" type="button" data-sheet-close aria-label="Close">${ICON.close}</button>${html}`;
 }
@@ -424,11 +338,9 @@ function cardSettingsHTML(noRename) {   // (noRename: the hub's Pet card has its
   return `
     <h3 class="sec">How to play</h3>
     <ul class="howto">
-      <li><b>Tap the floor</b><span>Your pet walks there. Hold and drag and it chases your finger.</span></li>
-      <li><b>Tap furniture</b><span>It goes to use it: sleeps in the bed, plays with toys, sniffs plants.</span></li>
-      <li><b>Tap your pet</b><span>A boop. Tap fast to tickle, but not too much.</span></li>
-      <li><b>Rub or hold</b><span>Rub for pats. Press and hold to pick it up.</span></li>
-      <li><b>Every day</b><span>It gets hungry, tired and messy over real time. Feed it daily for streak rewards.</span></li>
+      <li><b>Cocopets Town</b><span>Tap anywhere and your pet walks there, or use the stick. Walk up to a door, a stall or a plot to use it.</span></li>
+      <li><b>Tap your pet</b><span>A pat. Play makes the whole party happy.</span></li>
+      <li><b>Every day</b><span>It gets hungry, tired and messy over real time. Feed it daily for streak rewards; bath, brush and naps are in Feed &amp; care.</span></li>
       <li><b>Adventure</b><span>The world map: the Tower, the rifts and the Anima gates. Rift stages, bosses and gates win the gemstones your pets need to evolve.</span></li>
       <li><b>Evolve</b><span>Build bond, find the stage's gemstone, then evolve from this card. Each evolution reshapes it at random.</span></li>
       <li><b>Tower of Oblivion</b><span>Adventure, then the Tower tab: fight monsters with your pet's own Normal, Strong and Ult abilities, level up, and beat a boss every 4th floor.</span></li>
@@ -448,9 +360,9 @@ function cardSettingsHTML(noRename) {   // (noRename: the hub's Pet card has its
     <div class="setting"><div><span>Design lab</span><p class="note">Random pets and full evolution lines, to see the variety.</p></div><button class="btn" type="button" data-go="lab">${ICON.dice}Open</button></div>
     <div class="setting"><div><span>Developer tools</span><p class="note">Preview and unlock every evolution, unlock stages and floors, free gift boxes, ripen crops, hatch free eggs, add coins and gems. For testing only.</p></div><button class="btn" type="button" data-go="dev">${ICON.wrench}Open</button></div>
     <div class="setting"><div><span>Daily rewards</span><p class="note">This month's calendar: ${LOGIN_CRYSTALS} crystals every third day, goodies between, ${fmtNum(LOGIN_FINAL)} crystals at the month's end.</p></div><button class="btn" type="button" data-go="login">Open</button></div>
-    <div class="setting"><div><span>Move your save</span><p class="note">Copy a save code here, then paste it into the game on another device or website to carry your pets, house and progress across.</p></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" type="button" data-go="save-out">Copy code</button><button class="btn" type="button" data-go="save-in">Paste code</button></div></div>
+    <div class="setting"><div><span>Move your save</span><p class="note">Copy a save code here, then paste it into the game on another device or website to carry your pets and progress across.</p></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" type="button" data-go="save-out">Copy code</button><button class="btn" type="button" data-go="save-in">Paste code</button></div></div>
     <div id="saveBox" hidden style="margin:4px 0 12px"><textarea id="saveCode" rows="4" spellcheck="false" style="width:100%;box-sizing:border-box;font:11px ui-monospace,monospace;border-radius:10px;padding:8px;word-break:break-all"></textarea><div style="display:flex;gap:6px;margin-top:6px"><button class="btn primary" type="button" data-go="save-load" id="saveLoadBtn" hidden>Load this save</button><span class="note" id="saveMsg"></span></div></div>
-    <div class="setting"><div><span>Start over</span><p class="note">Say goodbye to every pet and the house, and hatch a new mystery egg.</p></div><button class="btn" type="button" data-go="reset" id="resetBtn">Start over</button></div>
+    <div class="setting"><div><span>Start over</span><p class="note">Say goodbye to every pet and all progress, and hatch a new mystery egg.</p></div><button class="btn" type="button" data-go="reset" id="resetBtn">Start over</button></div>
     <p class="note" style="margin-top:12px">${esc(saveNoteText())}</p>`;
 }
 function renderCardLive() {
@@ -478,9 +390,8 @@ function resetEvolution() {
   back.forEach(k => { st.gems[k] = (st.gems[k] || 0) + 1; });
   st.paid = {};
   st.stage = 1; st.forms.length = 1; st.evoResets = (st.evoResets || 0) + 1;
-  if (act) endActivity(true);
-  buildPet(true); renderDecor(); updateHud(); saveSoon();
-  sparkles(10); sfx.hum(); jump(ps * 0.2);
+  petsChanged(); updateHud(); saveSoon();
+  sfx.hum();
   toast(`${st.name} is a Hatchling again${back.length ? `. ${back.length} gemstone${back.length > 1 ? 's' : ''} returned` : ''}.`, 3600);
 }
 /* moving a save between devices or sites: the whole state as a code (base64 of its JSON, behind a short tag) */
@@ -510,7 +421,7 @@ function openPearlShop(short) {
   const packs = [[60, '$1.99'], [150, '$4.99'], [400, '$9.99']];
   openSheet('pearls', `
     <p class="eyebrow">Shop</p><h2 class="title" id="sheetTitle">Get pearls</h2>
-    <p class="note">${short ? `You need ${short} more pearls. ` : ''}Pearls buy premium decor, mystery eggs and gift boxes. Everything else can be won by playing.</p>
+    <p class="note">${short ? `You need ${short} more pearls. ` : ''}Pearls buy mystery eggs and gift boxes. Everything else can be won by playing.</p>
     <div class="packs">${packs.map(p => `<button class="pack" type="button" data-go="pack" data-n="${p[0]}">${ICON.pearl}<b>${p[0]} pearls</b><span class="mono">${p[1]}</span></button>`).join('')}</div>
     <div class="packs"><button class="pack" type="button" data-go="gift">${ICON.gift}<b>Gift box</b><span class="mono">${GIFT_PRICE} or ${GIFT_PEARLS} pearls</span></button></div>
     <p class="demo-note">Prototype: tapping a pack adds the pearls for free so you can try the shop. In the real app this opens the App Store or Google Play payment sheet. Prices are examples.</p>`);
@@ -519,7 +430,6 @@ function buyPearls(n) {
   st.pearls += n; updateHud(); saveSoon(); sfx.coin();
   closeSheet();
   toast(`Added ${n} pearls (prototype, nothing was charged)`);
-  if (decorating) renderDrawer();
 }
 
 /* ---------- evolution ceremony ---------- */
@@ -533,7 +443,7 @@ function evolve(next, free, P) {
   if (!e || evolving) return;
   if (!free && (!e.bondOk || !e.gemOk || !e.crystalOk)) return;
   evolving = true;
-  if (act && own) endActivity(true); evoFrom = own ? null : P;
+  evoFrom = own ? null : P;
   const wrap = $('#evoWrap'), petBox = $('#evoPet'), gemBox = $('#evoGem');
   const oldStage = P.stage, nx = e.nx, oldForm = formOf(P);
   const res = next && next.form && next.form.stage === nx.n ? next : evolveForm(oldForm, mulberry32(((Date.now() % 2147483647) ^ Math.floor(Math.random() * 2147483647)) >>> 0), nx.n);
@@ -563,7 +473,7 @@ function evolve(next, free, P) {
     perk.innerHTML = `<ul class="changes">${res.changes.slice(0, 4).map(c => `<li>${esc(c)}</li>`).join('')}</ul><span>${esc(nx.perk)}</span>`;
     perk.hidden = false;
     $('#evoDone').hidden = false;
-    if (own) { buildPet(true); renderDecor(); updateHud(); addXP(30); } else { P.xp = (P.xp || 0) + 30; if (typeof buildCompanions === 'function') buildCompanions(); updateHud(); }
+    if (own) { petsChanged(); updateHud(); addXP(30); } else { P.xp = (P.xp || 0) + 30; petsChanged(); updateHud(); }
     saveSoon();
     devPreview = null;
   }, 3600);
@@ -571,13 +481,14 @@ function evolve(next, free, P) {
 $('#evoDone').addEventListener('click', () => {
   $('#evoWrap').hidden = true; evolving = false;
   const other = evoFrom; evoFrom = null;
-  if (!other) { sparkles(12); hearts(3); jump(ps * 0.3); if (st.stage === 5) toast('New: wings! Happy pets float now and then.'); }
+  if (!other && st.stage === 5) toast('New: wings! Happy pets float now and then.');
   if (sheetKind === 'team') renderTeam();
   if (devReopen) { devReopen = false; setTimeout(openDev, 400); }
 });
 
 /* ---------- widget preview ---------- */
 let widgetOpen = false;
+const dirtLevel = () => clamp((60 - st.clean) / 60, 0, 0.9);
 function widgetPet(o) { return petSVG(curForm(), Object.assign({ dirt: dirtLevel(), frame: 'fit' }, o || {})); }
 function widgetMood() {
   const n = currentNeed(), m = mood();
@@ -593,13 +504,12 @@ function openWidgets(tab) {
   const o = $('#widgetOvl');
   o.innerHTML = `<div class="ovl-inner">
     <div class="ovl-head"><h2>Widgets</h2><button class="btn small" type="button" id="wgClose">Done</button></div>
-    <div class="tabs" role="tablist"><button class="tab" role="tab" type="button" data-wtab="home" aria-selected="true">Home screen</button><button class="tab" role="tab" type="button" data-wtab="lock" aria-selected="false">Lock screen</button><button class="tab" role="tab" type="button" data-wtab="live" aria-selected="false">Live wallpaper</button></div>
+    <div class="tabs" role="tablist"><button class="tab" role="tab" type="button" data-wtab="home" aria-selected="true">Home screen</button><button class="tab" role="tab" type="button" data-wtab="lock" aria-selected="false">Lock screen</button></div>
     <div id="wgBody"></div>
     <ul class="facts-list">
       <li>Widgets keep ${esc(st.name)} on your home and lock screen all day, on iPhone and Android, while the app is closed.</li>
       <li>Feed and Pat work right from the widget. On iPhone that needs iOS 17 or later, and the phone must be unlocked.</li>
       <li>Widgets show the pet's latest mood but can't run live animation. The phone refreshes them about every 15 to 60 minutes.</li>
-      <li>Only Android can make the room your live wallpaper, with the pet walking behind your apps. Try it in the third tab.</li>
     </ul>
   </div>`;
   o.hidden = false;
@@ -610,10 +520,6 @@ function renderWidgetTab(t) {
   wtab = t;
   $$('[data-wtab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.wtab === t)));
   const body = $('#wgBody');
-  if (t === 'live') {
-    body.innerHTML = `<div class="box" style="background:var(--paper)"><p class="note" style="margin:0 0 10px">The room becomes your Android wallpaper. Your pet lives behind your app icons and walks to wherever you tap empty space.</p><button class="btn primary" type="button" id="wgLive">Show me</button></div>`;
-    return;
-  }
   const [label, face] = widgetMood();
   const time = new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   const bars = [['food', ICON.bowl], ['joy', ICON.heart], ['energy', ICON.bolt], ['clean', ICON.drop]].map(([k, ic]) => `<div class="wbar">${ic}<span class="bar"><i style="width:${Math.round(st[k])}%;background:var(--${k === 'food' ? 'food' : k === 'joy' ? 'joy' : k === 'energy' ? 'zap' : 'soap'})"></i></span></div>`).join('');
@@ -632,42 +538,18 @@ function renderWidgetTab(t) {
     </div>`;
   }
 }
-function refreshWidgets() { if (widgetOpen && wtab !== 'live') renderWidgetTab(wtab); }
+function refreshWidgets() { if (widgetOpen) renderWidgetTab(wtab); }
 $('#widgetOvl').addEventListener('click', e => {
   if (e.target.closest('#wgClose')) { $('#widgetOvl').hidden = true; widgetOpen = false; return; }
   const t = e.target.closest('[data-wtab]');
   if (t) { renderWidgetTab(t.dataset.wtab); return; }
-  if (e.target.closest('#wgLive')) { $('#widgetOvl').hidden = true; widgetOpen = false; setHomeMode(true); return; }
   if (e.target.closest('[data-wfeed]')) {
     sfx.unlock();
     if (st.asleep) { toast(`${st.name} is asleep`); return; }
-    giveSnack('berries'); toast(`Fed from the widget. ${st.name} is eating.`); setTimeout(refreshWidgets, 300);
+    if (HubFacilities.onFeed('berries')) setTimeout(refreshWidgets, 300);
   }
   if (e.target.closest('[data-wpat]')) { sfx.unlock(); st.joy = Math.min(100, st.joy + 4); st.pats++; sfx.purr(); toast(`${st.name} loved that`); refreshWidgets(); saveSoon(); }
 });
-
-/* android live wallpaper preview */
-let homeBuilt = false, clockTimer = 0;
-function setHomeMode(on) {
-  homeMode = on;
-  document.body.classList.toggle('home-mode', on);
-  homeEl.hidden = !on;
-  closeTray();
-  if (on) {
-    if (act) endActivity(true);
-    if (!homeBuilt) {
-      homeBuilt = true;
-      $('#homeGrid').innerHTML = ['camera', 'photos', 'maps', 'mail', 'notes', 'calendar', 'clock', 'weather', 'music', 'games', 'chat', 'browser'].map(k => appIcon(k, 'button')).join('');
-      homeDockEl.innerHTML = ['phone', 'chat', 'browser', 'settings'].map(k => appIcon(k, 'button')).join('');
-      $$('.app-ic', homeEl).forEach(b => b.addEventListener('click', () => { b.classList.remove('bounce'); void b.offsetWidth; b.classList.add('bounce'); toast('The apps are pretend in this preview'); }));
-    }
-    const tick = () => { const d = new Date(); $('#homeClock').textContent = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); $('#homeDate').textContent = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); };
-    tick(); clockTimer = setInterval(tick, 10000);
-  } else clearInterval(clockTimer);
-  layout(); updateHint();
-  if (on) toast(`Tap empty space and ${st.name} walks over`);
-}
-$('#homeExit').addEventListener('click', () => setHomeMode(false));
 
 /* ---------- design lab ---------- */
 function openLab() {
@@ -714,6 +596,7 @@ const eggBtn = $('#egg');
 function updateEggDots() { $$('#eggDots i').forEach((d, i) => d.classList.toggle('on', i < eggTaps)); }
 function showIntro() {
   running = false;
+  bootDone();   // (v626 HS: the page's loading view gives way to the egg)
   appEl.classList.remove('playing');
   introEl.hidden = false;
   $('#nameForm').hidden = true; $('#baby').hidden = true; $('#reveal').hidden = true; $('#hatchRays').hidden = true;
@@ -778,7 +661,6 @@ $('#nameForm').addEventListener('submit', e => {
   if (adopting && st) { ni.blur(); adoptPet(name, eggGenome); return; }
   adopting = false;
   st = newState(name, eggGenome);
-  cozyCache = -1;
   hatchedThisSession = true; awayMs = 0; loadedSavedAt = st.savedAt;
   st.lastGiftDay = dayKey(Date.now());
   ni.blur();

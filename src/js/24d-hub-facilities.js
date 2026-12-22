@@ -5,14 +5,14 @@
    to do when the player feeds, pets or plays with the pet in town (onFeed/onPet/onPlay). Everything here works without
    the core too: init() takes any object with the core's API, and whatever is missing falls back to the game's own
    functions (toast, openSheet) or to nothing.
-   What each place opens: the cottage door → the house interior (core.openHouse); the shed → seeds and tools; the six farm
+   What each place opens: the cottage door → pet care (bath, brush, a nap; v626 HS: the house interior is gone); the shed → seeds and tools; the six farm
    plots → plant / water / harvest in place; the kitchen → cooking (RECIPES, 03-items: crops in, special foods out, real
    time); the dojo → Training (openTeam) and Skills (openCards), the dummies → Skills; the altar → Evolve (openCard) and the
    Laboratory; the left shrine → Fusion, the right shrine → Animas (ascension); stall A Madame Ova (eggs), stall B Marina
    (pearls), stall C Glim (the forge: Fusion Stones and the fusion lab), stall D → the Shop (openShop), Pockets the treasure
-   merchant by the kitchen's crates; the workshop → Decorate and the town upgrades (st.hub.up); the Tower gate → the
+   merchant by the kitchen's crates; the workshop → the town upgrades (st.hub.up) and the Weaponsmith; the Tower gate → the
    dungeon tab (the Sentinel stands by it); the rift gate → the rifts tab (v480 MG: the six mini-game houses and their
-   stage cards are gone with the mini-games); Grandpa Moss in the plaza; and the scenic spots: the lookout (a decoration, once), the hidden garden
+   stage cards are gone with the mini-games); Grandpa Moss in the plaza; and the scenic spots: the lookout (a few pearls, once), the hidden garden
    (a pearl a day), the reading bench, the dock's end and the hideaway under the big tree (the pets rest beside you).
    Saved in st.hub (04-state sanitizes it): plots, cook, up, found, seeds, pearlDay. */
 const HubFacilities = (() => {
@@ -23,7 +23,7 @@ const HubFacilities = (() => {
     { id: 'marina', name: 'Marina', role: 'Pearl diver', kind: 'frog', at: 'stallB', lines: ['Ribbit. Pearls from the deep. Earn them by playing, or buy a pouch if you\'re in a hurry.', 'Five hundred pearls buys a treasure box. Three hundred, an egg.', 'The river runs right past my stall now. I dive off the dock when nobody\'s looking.'], act: [['pearls', 'Pearl pouch']] },
     { id: 'glim', name: 'Glim', role: 'Crystal smith', kind: 'mole', at: 'stallC', lines: ['Crystals in, Fusion Stones out. Two pets become one, and the one is stronger.', 'Evolution takes five hundred crystals now. Inflation. Don\'t look at me.', 'I can\'t see much up here, but I can hear a five-star pet from across the plaza.'], act: [['fusion', 'Fusion lab'], ['stones', 'Fusion Stones']] },
     { id: 'pockets', name: 'Pockets', role: 'Treasure merchant', kind: 'raccoon', x: 1585, y: 1498, lines: ['Psst. Treasure boxes. A thousand crystals in every one, plus cards, gems, the works.', 'Found this chest in the Tower. Finders keepers, sellers... also keepers.', 'A legendary card is guaranteed every ten boxes. I keep count so you don\'t have to.'], act: [['gift', 'Treasure box'], ['cards', 'Ability cards']] },
-    { id: 'moss', name: 'Grandpa Moss', role: 'Town elder', kind: 'tortoise', x: 1400, y: 985, lines: ['Welcome to Cocopets Town, young one. Your cottage is up the hill to the west, the farm down the lane, the market south of the fountain.', 'Elements, child. Fire melts frost, water quenches fire, and light and dark make an eclipse. Break the scenery and see what it leaves behind.', 'The Tower has a hundred floors. Every tenth one, a Super Fiend. I climbed to floor three once.', 'Grow sunberries, cook them into jam at the kitchen, and your pet grows faster than any shop food could manage.', 'Climb to the lookout some evening. The whole town, and the hills beyond it. Nobody knows what\'s past them yet.'], act: [] },
+    { id: 'moss', name: 'Grandpa Moss', role: 'Town elder', kind: 'tortoise', x: 1400, y: 985, lines: ['Welcome to Cocopets Town, young one. The cottage up the hill to the west is where pets get their baths and naps, the farm down the lane, the market south of the fountain.', 'Elements, child. Fire melts frost, water quenches fire, and light and dark make an eclipse. Break the scenery and see what it leaves behind.', 'The Tower has a hundred floors. Every tenth one, a Super Fiend. I climbed to floor three once.', 'Grow sunberries, cook them into jam at the kitchen, and your pet grows faster than any shop food could manage.', 'Climb to the lookout some evening. The whole town, and the hills beyond it. Nobody knows what\'s past them yet.'], act: [] },
     { id: 'sentinel', name: 'The Sentinel', role: 'Gate keeper', kind: 'golem', x: 2500, y: 1044, lines: ['Beyond this gate lies the Tower of Oblivion. One hundred floors. Ten fiends. Are you ready?', 'The Tower remembers your best floor. Go back for better grades whenever you like.'], act: [['tower', 'Enter the Tower']] },
   ];
   /* the town upgrades the workshop sells: a flag each in st.hub.up; the greenhouse grows the town's crops half again as
@@ -36,7 +36,7 @@ const HubFacilities = (() => {
     { id: 'workshop', name: 'Better workshop', desc: 'A second bench, more tools and a brighter hearth.', cost: { c: 1000 } },
   ];
   const FLAG_OF = { cottage: 'porch', dojo: 'dojo', shrineL: 'shrine', shrineR: 'shrine', workshop: 'workshop' };
-  const LOOKOUT_GIFT = 'saturn_lamp';
+  const LOOKOUT_PEARLS = 3;   // v626 HS: the lookout's find (it was a lamp for the house)
   let core = null, places = [], plotEnts = [], npcEnts = [], fx = [], rest = null, greenhouse = null, cookTold = '', lastPet = 0, talkIdx = {}, geo = null;
 
   /* ---- small helpers: the core's API when it is there, the game's own functions otherwise ---- */
@@ -77,7 +77,7 @@ const HubFacilities = (() => {
   }
 
   /* ---- the farm in town: six plots in st.hub.plots, grown by growFarm (04-state) like the farm room's ---- */
-  const stageOf = q => (typeof cropStage === 'function' ? cropStage(q) : (!q.crop ? -1 : q.g >= CROPS[q.crop].hours ? 3 : Math.min(2, Math.floor(q.g / CROPS[q.crop].hours * 3))));
+  const stageOf = q => (!q.crop ? -1 : q.g >= CROPS[q.crop].hours ? 3 : Math.min(2, Math.floor(q.g / CROPS[q.crop].hours * 3)));
   const waitText = h => (typeof fmtWait === 'function' ? fmtWait(h) : `${Math.ceil(h * 60)} min`);
   function plotPrompt(i) {
     const q = hub().plots[i], sg = stageOf(q);
@@ -183,7 +183,7 @@ const HubFacilities = (() => {
     if (typeof sheetTimer !== 'undefined') { clearInterval(sheetTimer); sheetTimer = setInterval(() => { if (!kindIs('hub-kitchen')) { clearInterval(sheetTimer); return; } const el = sheetEl.querySelector('.hub-cook-left'); if (!el) return; const left = cookLeft(); if (left > 0) el.textContent = `Ready in ${leftText(left)}`; else openKitchen(); }, 1000); }
   }
 
-  /* ---- the workshop: decorating, and the town upgrades ---- */
+  /* ---- the workshop: the town upgrades ---- */
   const costText = c => c.cr ? `${I('crystal')}${c.cr}` : c.p ? `${I('pearl')}${c.p}` : `${I('coin')}${c.c}`;
   const canPay = c => c.cr ? (st.crystals || 0) >= c.cr : c.p ? st.pearls >= c.p : st.coins >= c.c;
   function openWorkshop() {
@@ -191,7 +191,7 @@ const HubFacilities = (() => {
     const rows = UPGRADES.map(u => { const got = !!h.up[u.id]; return `<div class="shop-row"><span class="shop-ic">${I(u.id === 'greenhouse' ? 'sprout' : u.id === 'dojo' ? 'sword' : u.id === 'shrine' ? 'crystal' : u.id === 'porch' ? 'house' : 'wrench')}</span><span class="shop-copy"><b>${E(u.name)}</b><small>${E(u.desc)}</small></span><span class="shop-buy">${got ? '<span class="mc-state done">Built</span>' : `<button class="btn small${canPay(u.cost) ? ' primary' : ''}" type="button" data-hub="up" data-k="${u.id}"${canPay(u.cost) ? '' : ' aria-disabled="true"'}>${costText(u.cost)}</button>`}</span></div>`; }).join('');
     sheet('hub-work', `<p class="eyebrow">Workshop</p><h2 class="title" id="sheetTitle">Workshop</h2>
       <div class="shop-wallet"><span>${I('coin')}${num(st.coins)}</span><span>${I('crystal')}${num(st.crystals || 0)}</span><span>${I('pearl')}${num(st.pearls || 0)}</span></div>
-      <div class="evo-actions"><button class="btn primary" type="button" data-hub="decor">${I('brush')}Decorate the house</button><button class="btn" type="button" data-hub="mansion">${I('mansion')}Rooms and building</button><button class="btn" type="button" data-wp="smith">${I('wrench')}Weaponsmith</button></div>
+      <div class="evo-actions"><button class="btn" type="button" data-wp="smith">${I('wrench')}Weaponsmith</button></div>
       <h3 class="sec">Town upgrades</h3>
       <p class="note">Built once, kept for good. The greenhouse speeds the farm; the rest change their building.</p>
       <div class="shop-list">${rows}</div>`);
@@ -205,7 +205,35 @@ const HubFacilities = (() => {
     else say(`${u.name}: built!`, 3000);
     hud(); save(); if (kindIs('hub-work')) openWorkshop();
   }
-  function decorate() { overlay(() => { if (has('openHouse')) core.openHouse(); if (typeof enterDecor === 'function') setTimeout(() => { try { enterDecor(); } catch (e) {} }, 60); }); }
+
+  /* ---- pet care in town (v626 HS: what the house's bath, brush and bed did): a bath at the cottage, a brush, a nap
+     where the pet stands (energy refills while it sleeps; any walk wakes it) and play with the whole party ---- */
+  let playAt = 0;
+  function openCare() {
+    sheet('hub-care', `<p class="eyebrow">The cottage</p><h2 class="title" id="sheetTitle">Pet care</h2>
+      <div class="shop-wallet"><span>${I('drop')}Clean ${Math.round(st.clean)}%</span><span>${I('bolt')}Energy ${Math.round(st.energy)}%</span><span>${I('heart')}Happy ${Math.round(st.joy)}%</span></div>
+      <p class="note">A bath makes ${E(st.name)} squeaky clean, a brush makes the fur shine, and a nap refills energy for adventures. Pets also sleep through the night on their own.</p>
+      <div class="evo-actions"><button class="btn primary" type="button" data-hub="care" data-k="bath">${I('bath')}Bath</button><button class="btn" type="button" data-hub="care" data-k="brush">${I('brush')}Brush</button><button class="btn" type="button" data-hub="care" data-k="sleep">${I('moon')}Nap</button></div>`);
+  }
+  function care(k) {
+    if (!st) return false;
+    const p = petPos(), lv = (has('pet') && core.pet().lv) || 0;
+    if (k === 'wake') { if (!st.asleep && !st.lightsOff) return false; st.asleep = false; st.lightsOff = false; say(`${st.name} wakes up and stretches`, 2200); snd('chirp'); save(); hud(); return true; }
+    if (k === 'sleep') { if (st.asleep) return care('wake'); st.asleep = true; st.lightsOff = true; say(`${st.name} curls up for a nap. Energy refills while it sleeps; walk anywhere to wake it.`, 3600); snd('sleepy'); save(); hud(); return true; }
+    if (st.asleep) care('wake');
+    if (k === 'bath') {
+      if (st.clean >= 98) { say(`${st.name} is already squeaky clean`); return false; }
+      st.clean = 100; st.baths = (st.baths || 0) + 1; st.joy = Math.min(100, st.joy + 8); if (typeof addXP === 'function') addXP(15);
+      burst(p.x, p.y, lv, 'Squeaky clean!', '#9FE3F5'); heartsAt(p.x, p.y - 44); snd('splash'); setTimeout(() => snd('sparkle'), 400);
+      say(`${st.name} smells like soap now: cleanliness 100%, +15 bond`, 3000); save(); hud(); return true;
+    }
+    if (k === 'brush') {
+      st.clean = Math.min(100, st.clean + 10); st.joy = Math.min(100, st.joy + 5); if (typeof addXP === 'function') addXP(10);
+      burst(p.x, p.y, lv, 'So shiny!', '#FFE37A'); heartsAt(p.x, p.y - 44); snd('purr');
+      say(`${st.name}'s fur is gleaming: happier, +10 bond`, 2800); save(); hud(); return true;
+    }
+    return false;
+  }
 
   /* ---- the dojo and the sanctuary: small choosers in front of the existing screens ---- */
   function openDojo() {
@@ -246,10 +274,8 @@ const HubFacilities = (() => {
       case 'evolve': run(() => call(() => openCard())); break;
       case 'shop': run(() => call(() => openShop())); break;
       case 'animas': run(() => call(() => openAnimas())); break;
-      case 'mansion': run(() => call(() => openMansion())); break;
       case 'tower': run(() => { call(() => { openMap(); setMapTab('dungeon'); }); }); break;
       case 'rift': run(() => { call(() => { openMap(); setMapTab('rift'); }); }); break;
-      case 'decor': closeIt(); decorate(); break;
       default: break;
     }
   }
@@ -258,7 +284,7 @@ const HubFacilities = (() => {
   /* ---- the scenic spots: a find at the lookout, a pearl a day in the hidden garden, resting places where the pets settle ---- */
   function lookout() {
     const h = hub(), p = petPos();
-    if (!h.found.lookout) { h.found.lookout = 1; if (ITEMS && ITEMS[LOOKOUT_GIFT]) { st.inv[LOOKOUT_GIFT] = (st.inv[LOOKOUT_GIFT] || 0) + 1; say(`From up here you can see the whole town. Tucked behind the telescope: a ${ITEMS[LOOKOUT_GIFT].name}! It's in your furniture drawer.`, 4200); } else say('From up here you can see the whole town.', 3000); snd('sparkle'); burst(2330, 282, 2, '', '#FFE37A'); heartsAt(p.x, p.y - 40); save(); return; }
+    if (!h.found.lookout) { h.found.lookout = 1; if (typeof addPearls === 'function') addPearls(LOOKOUT_PEARLS); else st.pearls += LOOKOUT_PEARLS; say(`From up here you can see the whole town. Tucked behind the telescope: ${LOOKOUT_PEARLS} pearls!`, 4200); hud(); snd('sparkle'); burst(2330, 282, 2, '', '#FFE37A'); heartsAt(p.x, p.y - 40); save(); return; }
     const n = (typeof partyPets === 'function' ? partyPets().length : 1);
     say(n > 1 ? `The whole town below you. ${st.name} and the others line up along the rail to look.` : `The whole town below you. ${st.name} leans on the rail beside you.`, 3200);
     rest = { kind: 'watch', x: 2330, y: 300, lv: 2, until: Date.now() + 8000 };
@@ -321,7 +347,7 @@ const HubFacilities = (() => {
   function buildPlaces() {
     const P = [];
     const door = (id, r, icon, prompt, open) => { const b = building(id); if (!b) return; const d = doorOf(b); P.push({ id, x: d.x, y: d.y, r: r || 60, lv: lvAt(b.x, b.y - 1), icon, prompt, open }); };
-    door('cottage', 64, 'door', () => 'Go inside', () => { if (has('openHouse')) core.openHouse(); else call(() => openHouse()); });
+    door('cottage', 64, 'door', () => st.asleep ? 'Wake up' : 'Bath, brush & nap', () => st.asleep ? care('wake') : openCare());
     door('shed', 60, 'leaf', () => 'Seeds & tools', openShed);
     door('dojo', 64, 'sword', () => 'Train', openDojo);
     door('altar', 64, 'gem', () => 'Evolve & ascend', openAltar);
@@ -366,8 +392,7 @@ const HubFacilities = (() => {
     else if (k === 'cook') startCook(b.dataset.k);
     else if (k === 'collect') collectCook();
     else if (k === 'up') buyUpgrade(b.dataset.k);
-    else if (k === 'decor') { closeIt(); decorate(); }
-    else if (k === 'mansion') go('mansion');
+    else if (k === 'care') { closeIt(); care(b.dataset.k); }
   }
   if (typeof sheetWrap !== 'undefined' && sheetWrap) sheetWrap.addEventListener('click', onSheetClick);
   /* the few styles these sheets need beyond the shop's (kept here so styles.css stays the core's) */
@@ -375,7 +400,7 @@ const HubFacilities = (() => {
 
   /* ---- the contract ---- */
   const api = {
-    NPCS, UPGRADES, LOOKOUT_GIFT,
+    NPCS, UPGRADES, LOOKOUT_PEARLS, care, openCare,
     init(c) {
       core = c || null; geo = typeof HubGeo !== 'undefined' && HubGeo && typeof HubGeo.make === 'function' ? HubGeo : null;
       if (!st) return;
@@ -408,7 +433,8 @@ const HubFacilities = (() => {
       const s = SNACKS[k]; if (!s || !st) return false;
       if (st.food >= 92 && !s.drink) { say(`${st.name} is full right now. Try again later.`); snd('grumble'); return false; }
       if (typeof spendSnack !== 'function' || !spendSnack(k)) return false;
-      const m = applyMeal(k, { kitchen: false }), p = petPos();
+      if (st.asleep) care('wake');
+      const m = applyMeal(k), p = petPos();
       hop(); heartsAt(p.x, p.y - 44); snd('yum'); burst(p.x, p.y, (has('pet') && core.pet().lv) || hub().lv || 0, `+${Math.round(m.food)} food`, '#FFB0C8');
       const parts = [`+${Math.round(m.food)} food`, `+${Math.round(m.joy)} joy`];
       if (s.energy) parts.push(`+${s.energy} energy`); if (m.growth) parts.push(`+${m.growth} growth`); if (m.bondLv) parts.push(`+${m.bondLv} bond levels`);
@@ -420,12 +446,25 @@ const HubFacilities = (() => {
     },
     onPet() {
       if (!st) return; const now = Date.now(), p = petPos();
+      if (st.asleep) { care('wake'); return; }
       heartsAt(p.x, p.y - 44); snd('chirp');
       if (now - lastPet > 2500) { lastPet = now; st.joy = Math.min(100, st.joy + 2); if (typeof addXP === 'function') addXP(1); hud(); if (Math.random() < 0.3) say([`${st.name} leans into your hand.`, `${st.name} purrs.`, `${st.name} wags all over.`][Math.floor(Math.random() * 3)], 1800); }
     },
+    /* the dock's Play: a romp with the whole party where you stand (v626 HS: the room's games went with the house).
+       Happiness and a little bond, a short breather between romps; a sleepy pet needs a nap first */
     onPlay() {
-      say('Play inside: the games are in the cottage.', 2200);
-      overlay(() => { if (has('openHouse')) core.openHouse(); else call(() => openHouse()); setTimeout(() => { if (typeof openTray === 'function') openTray('play'); }, 120); });
+      if (!st) return false;
+      if (st.asleep) care('wake');
+      if (st.energy < 8) { say(`${st.name} is too sleepy to play. A nap (Feed & care) recharges them.`, 3200); snd('sleepy'); return false; }
+      const now = Date.now(), p = petPos(), lv = (has('pet') && core.pet().lv) || 0;
+      if (now - playAt < 6000) { say(`${st.name} is catching their breath`); return false; }
+      playAt = now;
+      st.joy = Math.min(100, st.joy + 6); st.energy = Math.max(0, st.energy - 2); if (typeof addXP === 'function') addXP(4);
+      (typeof partyPets === 'function' ? partyPets() : [st]).forEach(q => { if (q !== st) q.joy = Math.min(100, (q.joy || 0) + 4); });
+      if (globalThis.HubCore && HubCore.hub) { const h = HubCore.hub; h.pet.zv = 320; h.emote = { kind: 'heart', t: 1.6 }; h.followers.forEach((f, i) => setTimeout(() => { f.zv = 300; f.emote = { kind: ['note', 'star', 'heart'][i % 3], t: 1.4 }; }, 150 + i * 130)); }
+      heartsAt(p.x, p.y - 44); burst(p.x, p.y, lv, '', '#FFB0C8'); snd('giggle');
+      say(`${st.name} ${['bounces about', 'chases its tail', 'does a happy spin', 'plays tag with the party'][Math.floor(Math.random() * 4)]}: happier, +4 bond`, 2400);
+      save(); hud(); return true;
     },
     /* the Feed tray over the hub: a tapped snack goes to onFeed (hubSnackHook, 09-ui) */
     openFeedTray() { if (typeof openTray !== 'function') return; hubSnackHook = k => api.onFeed(k); openTray('feed'); },
@@ -435,7 +474,7 @@ const HubFacilities = (() => {
     /* dev and tests: time passes (crop hours; the stove's clock moves the same amount) */
     advance(hours) { if (!st) return; if (typeof growFarm === 'function') growFarm(st, hours); const h = hub(); if (h.cook) h.cook.at -= hours * 36e5; },
     // the pieces, for tests and the dev menu
-    _: { plotOpen, plantPlot, harvestPlot, openSeeds, openShed, buySeeds, openKitchen, startCook, collectCook, cookLeft, openWorkshop, buyUpgrade, openDojo, openAltar, talk, go, /* v480 MG: (openGame gone) */ lookout, hiddenGarden, restAt, stageOf, lvAt, hub, burst },
+    _: { care, openCare, plotOpen, plantPlot, harvestPlot, openSeeds, openShed, buySeeds, openKitchen, startCook, collectCook, cookLeft, openWorkshop, buyUpgrade, openDojo, openAltar, talk, go, /* v480 MG: (openGame gone) */ lookout, hiddenGarden, restAt, stageOf, lvAt, hub, burst },
   };
   return api;
 })();

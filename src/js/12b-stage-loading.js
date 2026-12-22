@@ -94,15 +94,21 @@ const BootLoad = (() => {
   let done = false, el = null, bar = null, lbl = null;
   const now = () => performance.now() / 1000, frame = () => new Promise(r => requestAnimationFrame(() => r())), held = [];
   function set(u, what) { if (!el) return; bar.style.transform = `scaleX(${Math.max(0, Math.min(1, u)).toFixed(3)})`; if (what) lbl.textContent = what; }
-  function overlay() { el = document.createElement('div'); el.className = 'stage-load boot-load';
-    el.innerHTML = '<div class="sl-pic"></div><div class="sl-shade"></div><div class="sl-foot"><div class="sl-bar"><i></i></div><small class="sl-lbl">Loading</small><p class="sl-tip"></p></div>';
-    document.body.appendChild(el); bar = el.querySelector('.sl-bar i'); lbl = el.querySelector('.sl-lbl'); el.querySelector('.sl-tip').textContent = 'Getting every stage ready for you';
+  function overlay() {
+    // v626 HS: the page's own loading view (body.html #bootLoad, shown since the first byte) is taken over when it is still up
+    const own = typeof bootEl !== 'undefined' && bootEl && !bootEl.hidden ? bootEl : null;
+    if (own) { el = own; el.dataset.held = '1'; el.classList.remove('boot-wait'); }
+    else { el = document.createElement('div'); el.className = 'stage-load boot-load';
+      el.innerHTML = '<div class="sl-pic"></div><div class="sl-shade"></div><div class="sl-foot"><div class="sl-bar"><i></i></div><small class="sl-lbl">Loading</small><p class="sl-tip"></p></div>';
+      document.body.appendChild(el); }
+    bar = el.querySelector('.sl-bar i'); lbl = el.querySelector('.sl-lbl'); el.querySelector('.sl-tip').textContent = 'Getting every stage ready for you';
+    if (own) return;
     const pic = el.querySelector('.sl-pic'); LOAD_PICS.load('meadow').then(u => { if (u) { pic.style.backgroundImage = `url("${u}")`; void pic.offsetWidth; pic.classList.add('in'); } else el.classList.add('noimg'); }); }
   /* the Tower's tile size on this screen (20b layout: min(W / 9.6, H / 12.5), 28..64) and its pixel scale */
   const tileT = () => Math.max(28, Math.min(64, Math.round(Math.min(innerWidth / 9.6, innerHeight / 12.5)))), pxK = () => Math.min(2, Math.max(1, devicePixelRatio || 1));
-  async function run() { if (done) return; done = true;
-    try { if (navigator.webdriver && !window.__BOOT_LOAD) return; } catch (e) {}
-    if (typeof st === 'undefined' || !st) return;
+  async function run() { if (done) { bootDone(); return; } done = true;
+    try { if (navigator.webdriver && !window.__BOOT_LOAD) { bootDone(); return; } } catch (e) {}
+    if (typeof st === 'undefined' || !st) { bootDone(); return; }
     overlay(); const t0 = now(); set(0.03, 'Loading');
     try {
       // the stage pictures
@@ -132,6 +138,6 @@ const BootLoad = (() => {
       try { if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 800))]); } catch (e) {}
       while (now() - t0 < MIN) { await frame(); }
     } catch (e) {}
-    set(1, 'Ready'); await frame(); el.classList.add('out'); setTimeout(() => { el.remove(); }, 450); }
+    set(1, 'Ready'); await frame(); el.classList.add('out'); setTimeout(() => { if (el === bootEl) el.hidden = true; else el.remove(); }, 450); }
   return { run, get el() { return el; } };
 })();

@@ -558,7 +558,7 @@ function tiredToast() {
   toast(d ? `${st.name} is too tired. Drink a ${DRINKS[d].name.toLowerCase()} (Feed menu or the Tower tab), or let them nap.` : `${st.name} is too tired for an adventure. Let them nap, or use Fill needs in developer tools.`, 4200);
 }
 async function launchArc(W, S, w, s, mode, title, sub) {
-  if (st.asleep) { st.asleep = false; pet.awakeUntil = now() + 300; if (pet.mode === 'sleep') setMode('idle'); }
+  if (st.asleep) { st.asleep = false; st.lightsOff = false; }
   mapCard.hidden = true;
   arc.mode = mode; arc.s = s; arc.open = true; arc.state = 'loading'; arc.paused = false; arc.fx = []; arc.t = 0; arc.score = -1; arc.hearts = -1; arc.maxHearts = 0;
   Object.keys(arc.keys).forEach(k => { arc.keys[k] = false; });

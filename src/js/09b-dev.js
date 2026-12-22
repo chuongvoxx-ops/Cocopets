@@ -42,7 +42,7 @@ function renderDev() {
     <h3 class="sec">Adventure</h3>
     <div class="setting"><div><span id="unlockLbl">Unlock all floors and rifts</span><p class="note">Every Tower floor, rift and Anima gate is open, and energy is free. On a rift, tap any stage on its strip to play it.</p></div><button class="switch" type="button" role="switch" data-go="dev-unlock" aria-checked="${!!st.unlockAll}" aria-labelledby="unlockLbl"></button></div>
     ${devLevelHTML() /* v489 DV: the Level chooser */}
-    <h3 class="sec">House and pets</h3>
+    <h3 class="sec">Farm and pets</h3>
     <div class="evo-actions">
       <button class="btn small" type="button" data-go="dev-ripen">${ICON.sprout}Ripen all crops</button>
       <button class="btn small" type="button" data-go="dev-food">+3 of each farm food</button>
@@ -139,8 +139,7 @@ function devAction(k, btn) {
       st.stage = n;
       Object.keys(st.paid || {}).forEach(s => { if (+s > n) delete st.paid[s]; });
       devPreview = null;
-      if (act) endActivity(true);
-      buildPet(true); renderDecor(); updateHud(); saveSoon();
+      petsChanged(); updateHud(); saveSoon();
       renderDev(); sfx.sparkle();
       toast(`Stage ${n}: ${speciesName(curForm())}`);
       return;
@@ -151,14 +150,14 @@ function devAction(k, btn) {
       st.forms = evolveLine(g.form, st.stage, Math.random);
       st.rarity = rarityOf(g.form);
       devPreview = null;
-      buildPet(true); renderDecor(); updateHud(); saveSoon(); renderDev();
+      petsChanged(); updateHud(); saveSoon(); renderDev();
       toast(`A brand new look: ${speciesName(curForm())}`);
       return;
     }
     case 'bond': { let guard = 0; while (bondInfo(st.xp).level < 22 && guard++ < 500) st.xp += 200; updateHud(); saveSoon(); toast(`Bond level ${bondInfo(st.xp).level}`); return; }
-    case 'needs': st.food = st.joy = st.energy = st.clean = 100; if (st.asleep || pet.mode === 'sleep') wake(false); updateHud(); saveSoon(); toast('All needs filled'); return;
+    case 'needs': st.food = st.joy = st.energy = st.clean = 100; if (st.asleep) { st.asleep = false; st.lightsOff = false; } updateHud(); saveSoon(); toast('All needs filled'); return;
     case 'unlock': st.unlockAll = !st.unlockAll; btn.setAttribute('aria-checked', String(st.unlockAll)); saveSoon(); toast(st.unlockAll ? 'Every floor, rift and gate is open' : 'Floors and rifts unlock normally again'); if (mapOpen) renderMapTab(); return;   // v480 MG: (no arcade map to redraw)
-    case 'ripen': { let n = 0; st.house.rooms.forEach(r => (r.plots || []).forEach(p => { if (p.crop) { p.g = CROPS[p.crop].hours; n++; } })); refreshPlots(); saveSoon(); toast(n ? `${n} crop${n > 1 ? 's' : ''} ready to harvest` : hasRoom(st.house, 'farm') ? 'Nothing is planted yet. Tap a farm plot to plant a seed.' : 'No farm yet. Build one from the House button.'); return; }
+    case 'ripen': { let n = 0; ((st.hub && st.hub.plots) || []).forEach(p => { if (p.crop) { p.g = CROPS[p.crop].hours; n++; } }); saveSoon(); toast(n ? `${n} crop${n > 1 ? 's' : ''} ready to harvest` : 'Nothing is planted yet. Walk up to a plot on the town farm to plant a seed.'); return; }
     case 'food': Object.keys(CROPS).forEach(k => { st.pantry[k] = (st.pantry[k] || 0) + 3; }); saveSoon(); toast('+3 of each farm food in the pantry'); return;
     case 'egg': startAdopt('dev'); return;
     case 'moves': st.devMoves = !st.devMoves; btn.setAttribute('aria-checked', String(st.devMoves)); saveSoon(); toast(st.devMoves ? 'Developer: every skill can be equipped on any pet' : 'Skills are back to each pet\'s own'); if (typeof renderDungeon === 'function') try { renderDungeon(); } catch (e) {} return;   // (v391 K)

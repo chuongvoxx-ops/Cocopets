@@ -56,7 +56,7 @@ function renderShop() {
     <h3 class="sec" data-shop-sec="pantry">Pantry and energy</h3>
     <div class="shop-list">${SHOP_FOOD.pantry.map(shopRowHTML).join('')}</div>
     <p class="note">Food goes to the pantry. Feed the pet you play from the Feed tray, and any other pet from <b>Pets &amp; Team</b>: pick it and feed it there.</p>
-    <div class="evo-actions"><button class="btn" type="button" data-go="team">${ICON.paw || ICON.star}Pets &amp; Team</button><button class="btn" type="button" data-go="shop-decor">${ICON.brush}Furniture and decor</button></div>
+    <div class="evo-actions"><button class="btn" type="button" data-go="team">${ICON.paw || ICON.star}Pets &amp; Team</button></div>
     <p class="demo-note">Prototype: the ${GIFT_PRICE} and $4.00 buttons are test purchases and nothing is charged. In the real app they open the App Store or Google Play payment sheet.</p>`;
 }
 function shopBuy(k, n) {
@@ -67,5 +67,3 @@ function shopBuy(k, n) {
   st[key] = have - cost; st.pantry[k] = Math.min(999, (st.pantry[k] || 0) + n);
   sfx.coin(); toast(`${n} ${name} put in the pantry`); updateHud(); saveSoon(); renderShop();
 }
-$('#shopBtnIc').innerHTML = ICON.gift;
-$('#shopBtn').addEventListener('click', () => { sfx.unlock(); openShop(); });
