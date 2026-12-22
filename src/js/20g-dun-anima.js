@@ -21,11 +21,24 @@ const DunAnima = (() => {
     c.drawImage(p.cv, (Math.round((x - p.w / 2) * k + M.e) - M.e) / k, (Math.round((y - p.h / 2) * k + M.f) - M.f) / k, p.w, p.h);
   }
   const TAU = Math.PI * 2;
+  /* v623 FACE: the summon button's portrait from the Anima's artwork (a face crop kept by 02g; null until it has loaded, and
+     for the Animas without artwork, which keep the painted model). faceDisc paints it into a circle once, when the kept
+     picture is made: the crop, a soft shade round its edge so it sits in the glass, and a fine rim in the Anima's light */
+  const artFace = id => (typeof AnimaPortrait !== 'undefined' && AnimaPortrait.face) ? AnimaPortrait.face(id) : null;
+  function faceDisc(x, cx, cy, r, fc, A, rim) {
+    x.save(); x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.clip();
+    x.imageSmoothingEnabled = true; try { x.imageSmoothingQuality = 'high'; } catch (e) {}
+    x.drawImage(fc, cx - r, cy - r, r * 2, r * 2);
+    const g = x.createRadialGradient(cx, cy, r * 0.62, cx, cy, r); g.addColorStop(0, 'rgba(10,6,28,0)'); g.addColorStop(1, 'rgba(10,6,28,.55)'); x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2);
+    x.restore();
+    if (rim) { x.lineWidth = rim; x.strokeStyle = 'rgba(8,6,22,.7)'; x.beginPath(); x.arc(cx, cy, r + rim * 0.5, 0, TAU); x.stroke(); x.lineWidth = rim * 0.85; x.strokeStyle = (A && A.glow) || '#FFFFFF'; x.globalAlpha = 0.85; x.beginPath(); x.arc(cx, cy, r - rim * 0.35, 0, TAU); x.stroke(); x.globalAlpha = 1; }
+  }
   function create(X) {
     const kit = X.kit, me = X.me, g = X.g, mons = X.mons;
     const S = { gauge: 0, used: false, list: [], cine: null, fx: [], q: [], theme: null, bulwark: 0, balance: 0, liberate: 0, plagueT: 0, dome: 0, resDone: false, flashT: 0 };
     if (!kit) return { S, stop() {}, active: () => false, onHurt() {}, update() {}, drawFx() {}, drawGround() {}, drawCine() {}, drawBtn() {}, onBtn: () => false, summon() {}, inK: () => 1, outK: () => 1, rateK: () => 1, ents: () => [], drawAnima() {}, ready: () => false };
     const ST = () => X.ST(), T = () => X.Tz();
+    if (typeof AnimaPortrait !== 'undefined' && AnimaPortrait.loadFace) { AnimaPortrait.loadFace(kit.main.id); if (kit.res) AnimaPortrait.loadFace(kit.res.id); }   // v623 FACE: fetch + decode the two paintings now, off the frame
     setTimeout(() => { try { AnimaArt.still(kit.main.id, kit.main.k, 64, { aura: false, bloom: 0 }); if (kit.res) AnimaArt.still(kit.res.id, kit.res.k, 64, { aura: false, bloom: 0 }); } catch (e) {} }, 900);
     // (a.awk: what an Astral Awakening multiplies by, set as the attack begins: twice the blow for every Anima but Bahamut,
     // whose judgement is measured on its own; it stays on the Anima, so blows that land a moment later count it too)
@@ -615,7 +628,9 @@ const DunAnima = (() => {
          filling round inside it, a soft pulse when the summon is ready; the portrait sits inside the gauge */
       if (typeof SLEEK !== 'undefined') SLEEK.btn(c, b, { slot: 'an', kind: 'anima', col: A.color, ready: r, gauge: S.used ? 0 : S.gauge, pulse: true });
       { const id = kit.main.id, k = kit.main.k, rc = b.r - 9, d = rc * 2.75; c.save(); c.globalAlpha *= r || S.list.length ? 1 : 0.62;
-        blitC(c, btnPic('face2|' + id + '|' + k + '|' + b.r, b.r * 2 + 4, b.r * 2 + 4, (x, w, h) => { const cx = w / 2, cy = h / 2, im = AnimaArt.still(id, k, 64, { aura: false, bloom: 0 }); x.beginPath(); x.arc(cx, cy, rc, 0, TAU); x.clip(); x.drawImage(im, cx - d / 2, cy - d / 2 - rc * 0.2, d, d); }), b.x, b.y); c.restore(); }
+        const fc = artFace(id);   /* v623 FACE: the artwork cropped on the face (02g AnimaPortrait.face), baked into one kept round picture */
+        blitC(c, fc ? btnPic('art|' + id + '|' + b.r, b.r * 2 + 4, b.r * 2 + 4, (x, w, h) => faceDisc(x, w / 2, h / 2, rc, fc, A, 1.3))
+          : btnPic('face2|' + id + '|' + k + '|' + b.r, b.r * 2 + 4, b.r * 2 + 4, (x, w, h) => { const cx = w / 2, cy = h / 2, im = AnimaArt.still(id, k, 64, { aura: false, bloom: 0 }); x.beginPath(); x.arc(cx, cy, rc, 0, TAU); x.clip(); x.drawImage(im, cx - d / 2, cy - d / 2 - rc * 0.2, d, d); }), b.x, b.y); c.restore(); }
       AnimaArt.sigil(c, kit.main.id, b.x + b.r * 0.72, b.y - b.r * 0.72, 14, A.color, 1, 2.6);
       if (SM) SM.drawBtn(c, b);   // v435 SM: Ruin Pressure and the time left round the button
       if (AS) AS.drawBtn(c, b);   // v436 AS: the Venom Debt laid and the time left round the button
@@ -627,7 +642,9 @@ const DunAnima = (() => {
       if (typeof SLEEK !== 'undefined') SLEEK.label(c, r || S.used ? [[lab, r ? '#FFE37A' : '#DCE6FF']] : [['ANIMA ', '#DCE6FF'], [`${Math.round(S.gauge * 100)}%`, '#FFFFFF']], b.x, b.y + b.r + 9);   /* v483 UB: the clean label */
       c.font = `800 9px ${arcFont}`; c.textAlign = 'center'; c.textBaseline = 'middle';
       if (kit.res) { const id = kit.res.id, k = kit.res.k, r2 = b.r * 0.46, x2 = b.x + b.r * 0.78, y2 = b.y + b.r * 0.62;
-        blitC(c, btnPic('res|' + id + '|' + k + '|' + r2, r2 * 2 + 6, r2 * 2 + 6, (x, w, h) => { const cx = w / 2, cy = h / 2, im2 = AnimaArt.still(id, k, 64, { aura: false, bloom: 0 }); x.save(); x.beginPath(); x.arc(cx, cy, r2, 0, TAU); x.fillStyle = '#2A2260'; x.fill(); x.clip(); x.drawImage(im2, cx - r2 * 1.05, cy - r2 * 1.2, r2 * 2.1, r2 * 2.1); x.restore(); x.lineWidth = 2; x.strokeStyle = '#FFE37A'; x.beginPath(); x.arc(cx, cy, r2, 0, TAU); x.stroke(); }), x2, y2);
+        const fc2 = artFace(id);   /* v623 FACE: the second Anima's face too, ringed in gold as before */
+        if (fc2) blitC(c, btnPic('resart|' + id + '|' + r2, r2 * 2 + 6, r2 * 2 + 6, (x, w, h) => { const cx = w / 2, cy = h / 2; x.fillStyle = '#2A2260'; x.beginPath(); x.arc(cx, cy, r2, 0, TAU); x.fill(); faceDisc(x, cx, cy, r2 - 0.5, fc2, ANIMAS[id], 0); x.lineWidth = 2; x.strokeStyle = '#FFE37A'; x.beginPath(); x.arc(cx, cy, r2, 0, TAU); x.stroke(); }), x2, y2);
+        else blitC(c, btnPic('res|' + id + '|' + k + '|' + r2, r2 * 2 + 6, r2 * 2 + 6, (x, w, h) => { const cx = w / 2, cy = h / 2, im2 = AnimaArt.still(id, k, 64, { aura: false, bloom: 0 }); x.save(); x.beginPath(); x.arc(cx, cy, r2, 0, TAU); x.fillStyle = '#2A2260'; x.fill(); x.clip(); x.drawImage(im2, cx - r2 * 1.05, cy - r2 * 1.2, r2 * 2.1, r2 * 2.1); x.restore(); x.lineWidth = 2; x.strokeStyle = '#FFE37A'; x.beginPath(); x.arc(cx, cy, r2, 0, TAU); x.stroke(); }), x2, y2);
         SLEEK.label(c, [[kit.resonance.generic ? 'HARMONY' : 'RESONANCE', '#FFE37A']], b.x, b.y + b.r + 20, { size: 7.5 }); }   /* v483 UB */
       c.globalAlpha = 1;
     }
