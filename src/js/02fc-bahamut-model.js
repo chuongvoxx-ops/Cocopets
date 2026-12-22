@@ -1069,7 +1069,7 @@ const BAHA_GL = (() => {
         for (let i = 0; i < 8; i++) xp[i] = sx[i]; xp[8] = 0; xp[9] = 0; xp[10] = K * devC; xp[11] = g.wing != null ? 2 : 0;
         if (g.wing != null) { xp[6] = st.lockG[g.wing]; xp[8] = st.wp[g.wing * 2]; xp[9] = st.wp[g.wing * 2 + 1]; }
         else if (g.glow) { /* (the lights' strengths ride in the pose's own slots) */ }
-        else if (g.trans) { const per = lodM ? 4 : 2; for (let i = 0; i < 4; i++) xp[8 + i] = i < per ? st.tpu[g.ten + i] : -1; xp[6] = st.conv; it.first = 0; it.cnt = mesh.h0 || 0;
+        else if (g.trans) { const per = lodM ? 4 : 2; for (let i = 0; i < 4; i++) xp[8 + i] = i < per ? st.tpu[g.ten + i] : -1; xp[6] = st.conv; xp[7] = K * devC;   /* (their four pulses ride where the px a unit does elsewhere: it moves to the throat's slot) */ it.first = 0; it.cnt = mesh.h0 || 0;
           if (mesh.h0 && !low && dis < 0.6) { const ht = HITEM[gi]; ht.mesh = mesh; ht.first = mesh.h0; ht.cnt = mesh.idx.length - mesh.h0; ht.xp = xp; ht.spill = dis; HL.push(ht); } }
         else xp[6] = g.name === 'body' ? sstep(0, 0.3, sx[6]) : g.name === 'legs' ? sstep(0.5, 0.8, sx[6]) : sstep(0.65, 1, sx[6]);
         if (g.sail) { const w = g.wing, A = st.A; it.sailT = st.IN[I.t] % 1000; it.sailR = (0.3 + 0.5 * cl(st.IN[I.speed] / 4)) * (opts.still ? 0.4 : 1); it.sailP = max(-1.6, min(1.6, A[SK.wl + w * 4 + 2] * 9)); } LIST.push(it); }
