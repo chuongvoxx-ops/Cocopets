@@ -132,10 +132,12 @@ const GLM = (() => {
   let lostT = 0, gl = null, cv = null, prog = null, failed = false, lost = false, isGL2 = false, soft = false, U = {}, AT = {}, gen = 0, ext32 = null;
   const VS = `
 attribute vec3 aP; attribute vec3 aN; attribute vec3 aA;
-uniform vec3 uR0, uR1, uR2, uT, uPX, uPY, uPD, uOutV; uniform vec4 uCl;
+uniform vec3 uR0, uR1, uR2, uT, uPX, uPY, uPD, uOutV; uniform vec4 uCl; uniform vec4 uDsp;
 varying vec3 vW, vN, vL, vNL, vA;
 void main() {
-  vec3 w = uR0 * aP.x + uR1 * aP.y + uR2 * aP.z + uT;
+  vec3 ap = aP;   // (BH: item.dsp = [amplitude, frequency, phase, 0], off (0) for every model: a volume's surface pushed along its normals by a travelling wave, in the part's own units; the cloud of Bahamut's Final Judgement boils with it)
+  if (uDsp.x > 0.0) { float dn = sin(dot(aP, vec3(1.7, 2.3, 1.1)) * uDsp.y + uDsp.z) * sin(dot(aP, vec3(-2.1, 1.3, 2.9)) * uDsp.y * 1.37 - uDsp.z * 0.8) + 0.5 * sin(dot(aP, vec3(3.1, -1.9, 2.3)) * uDsp.y * 2.1 + uDsp.z * 1.7); ap += aN * (uDsp.x * dn); }
+  vec3 w = uR0 * ap.x + uR1 * ap.y + uR2 * ap.z + uT;
   vW = w; vN = uR0 * aN.x + uR1 * aN.y + uR2 * aN.z; vL = aP; vNL = aN; vA = aA;
   vec4 p = vec4(dot(w, uPX) * uCl.x + uCl.y, dot(w, uPY) * uCl.z + uCl.w, 0.5 - dot(w, uPD) * 0.06, 1.0);
   if (uOutV.z > 0.0) { vec2 d = vec2(dot(vN, uPX), dot(vN, uPY)); float l = length(d); if (l > 1e-5) p.xy += d / l * vec2(uOutV.x, -uOutV.y); p.z += uOutV.z; }   // (the outline pass: the hull pushed out a fixed number of pixels along the normal as seen, and back in depth)
@@ -3268,6 +3270,26 @@ void main() {
     gC+=PK*smoothstep(1.2,3.0,gG)*0.8+PK*gDE*2.0+WH*gDE*gDE;
     gl_FragColor=vec4(vec3(tone(gC.r),tone(gC.g),tone(gC.b))*uAlpha,uAlpha);return;}
   /*</GB-MAT>*/
+  /*<BH-FXM ids 2520..2539 (BH: 20gf-bahamut-fx.js BAHA_FX.M3, the volumes of Bahamut's Final Judgement: a small set of resident meshes (spheres, a column, tori) drawn many times with their own transforms, their surfaces displaced in the vertex shader (item.dsp) and shaded here with scrolling noise). A standalone block, separate ifs; it always returns. Emissive: no key light. uGlow the heat 0..1.5, uGlow2 a second light (the cap's luminous underside), uFx a seed, uSpill an erosion 0..1 (the volume thins from its limb and its cool hollows), uTime the fight's own clock. 2520 plasma (a fireball, .2 the rising column: white-gold where hot, scarlet where it cools, feathered at its limb, added), 2521 the cap's dark rolling lobes (near-black scarlet smoke, its underside and its crevices lit from the fire below, laid over), 2522 a fine ring of light (scarlet; .2 a pale condensation ring), 2524 the shock's dust wall (laid over, thin at its top).>*/
+  if (id >= 2520 && id <= 2539) {
+    float bF = vA.x - float(id), bT = uTime, nv = max(0.0, dot(n, uV)), sd = uFx; vec3 Nw = normalize(vN), WH = vec3(1.0, 0.97, 0.9), GD = vec3(1.0, 0.74, 0.22), SC = vec3(1.0, 0.1, 0.16), DS = vec3(0.42, 0.02, 0.06);
+    if (id == 2520) { float up = bF > 0.1 ? 2.6 : 0.9, n1 = vn(vec2(L.x * 2.3 + L.y * 1.3 + sd, L.z * 2.1 - bT * up)), n2b = vn(vec2(L.y * 4.7 - L.x * 2.1 - sd, L.z * 4.3 - bT * up * 1.7 + 3.0)), nz = n1 * 0.62 + n2b * 0.38;
+      float T = clamp(uGlow, 0.0, 1.6) * (0.42 + 0.95 * nz) * (0.45 + 0.55 * nv), er = smoothstep(uSpill * 1.25 - 0.12, uSpill * 1.25 + 0.14, nz * 0.75 + nv * 0.45);
+      vec3 c = mix(DS, SC, smoothstep(0.08, 0.4, T)); c = mix(c, GD, smoothstep(0.42, 0.78, T)); c = mix(c, WH, smoothstep(0.78, 1.15, T));
+      float a = clamp(pow(nv, 0.75) * (0.3 + T * 0.9), 0.0, 1.0) * er * uAlpha; gl_FragColor = vec4(c * a, a * 0.55); return; }
+    if (id == 2521) { float n1 = vn(vec2(L.x * 2.6 + L.z * 1.7 + sd, L.y * 2.6 - bT * 0.35)), n2b = vn(vec2(L.z * 5.3 - L.y * 2.3 - sd, L.x * 5.1 + bT * 0.5 + 1.7)), nz = n1 * 0.6 + n2b * 0.4, er = uSpill * 1.3 - 0.15;
+      if (nz * 0.7 + nv * 0.5 < er) discard;
+      float under = smoothstep(0.25, -0.55, Nw.z), crev = smoothstep(0.42, 0.2, nz), top = clamp(Nw.z * 0.5 + 0.5, 0.0, 1.0), rim = pow(1.0 - nv, 2.2);
+      vec3 c = mix(vec3(0.055, 0.012, 0.02), vec3(0.2, 0.03, 0.045), top * (0.5 + 0.5 * nz)) + DS * rim * 0.5;
+      c += (mix(SC, GD, clamp(uGlow2 * 0.7, 0.0, 1.0)) * under * (0.55 + 0.6 * nz) + SC * crev * 0.55) * clamp(uGlow2, 0.0, 1.6) + SC * smoothstep(er + 0.1, er, nz * 0.7 + nv * 0.5) * 1.2;
+      gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha); return; }
+    if (id == 2522) { vec3 c = bF > 0.1 ? mix(vec3(1.0, 0.78, 0.78), WH, 0.5) : mix(SC, WH, clamp(uGlow - 0.6, 0.0, 1.0) * 0.8); float a = clamp((0.35 + 0.65 * nv) * clamp(uGlow, 0.0, 1.5), 0.0, 1.0) * uAlpha * (0.75 + 0.25 * vn(vec2(L.x * 9.0 + sd, L.y * 9.0 - bT)));
+      gl_FragColor = vec4(c * a, a * (bF > 0.1 ? 0.35 : 0.5)); return; }
+    { float n1 = vn(vec2(L.x * 3.1 + L.y * 2.3 + sd, L.z * 3.0 - bT * 0.8)), n2b = vn(vec2(L.y * 7.0 - L.x * 5.0, L.z * 6.0 + bT * 0.6 + sd)), nz = n1 * 0.6 + n2b * 0.4, hg = clamp(L.z * 0.5 + 0.5, 0.0, 1.0);
+      float a = smoothstep(0.25 + 0.4 * hg + uSpill * 0.6, 0.75 + 0.3 * hg + uSpill * 0.6, nz + nv * 0.35) * (1.0 - hg * 0.7) * uAlpha; vec3 c = mix(vec3(0.16, 0.07, 0.07), vec3(0.46, 0.2, 0.14), nz) + SC * clamp(uGlow, 0.0, 1.5) * (1.0 - hg) * 0.5;
+      gl_FragColor = vec4(c * a, a); return; }
+  }
+  /*</BH-FXM>*/
   /*<TH-THES-MAT ids 2490..2499 (fix round 3: 20zwa-thessarym-gl.js, THESSARYM_GL, Rift 09's Veil Serpent rebuilt in carved marble and aged metal). A standalone block (it always returns; separate ifs). Its parts are placed in one group mesh (BAS3.group: their positions not their own), so every pattern comes from the surface's own coordinates the builder wrote: vA.y round the part, vA.z along it (in its units, each drum offset to its own stretch of stone); the fraction of vA.x (0.02..0.47) carries the surface's curvature (0.02 a hollow .. 0.47 a sharp edge) for cavity dirt, occlusion and worn bright edges. Lit by the reliquary's light (BAS3: the key's colour in uAmb, the ceiling slits' red rim in uRim) with the pass's occluder spheres (occlusion and soft key shadows between the stones). 2490 marble (warm pale calcite marble: domain-warped grey-ochre veins and a finer second set, cloudy mottling, a fine grain, pits, ochre dust in the hollows, chipped bright edges, a satin polish; a little relief from its noise), 2491 its carved band (vA.y eight motifs round, vA.z across 0..1: a gilt-inlaid veiled eye in each panel between two gilt rules, the stone sunk round them), 2492 aged bronze (warm brown metal, hammered, verdigris gathering in the hollows, polished bright on the rims), 2493 blackened iron (ribbed along vA.z, rust in the hollows, a dull sheen), 2494 gilding (bright worn gold, bronze showing through at the edges), 2495 a bronze band (vA.z across 0..1) with gilt lips, 2496 the head's marble carved in overlapping scales (each rim a groove), 2497 the throat (dark wet red, folded). uGlow2 a blow's flash; uFx the settling in death (odd uKind: the colour drains to dead grey stone, the metal dulls)>*/
   if (id >= 2490 && id <= 2499) {
     float cvR = clamp((vA.x - float(id) - 0.02) / 0.45, 0.0, 1.0) * 2.0 - 1.0, cav = max(0.0, -cvR), edg = max(0.0, cvR), ndv = max(0.0, dot(n, uV)), hm = dot(n, uUP), fl2 = clamp(uGlow2, 0.0, 1.0), dead = clamp(uFx, 0.0, 1.0), frs = pow(1.0 - ndv, 5.0);
@@ -7939,7 +7961,7 @@ void main() {
     if (async) { PEND = p; return; } pend = p; }   /* (v479 TP: left compiling in the background; ready() / ok() finish it) */
     const p = pend;
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('GLM link: ' + gl.getProgramInfoLog(p));
-    prog = p; U = {}; for (const n of ['uR0', 'uR1', 'uR2', 'uT', 'uPX', 'uPY', 'uPD', 'uCl', 'uV', 'uLK', 'uLS', 'uLR', 'uUP', 'uGlow', 'uAlpha', 'uKind', 'uFx', 'uRim', 'uAmb', 'uLow', 'uWear', 'uGlow2', 'uSpill', 'uTime', 'uOutV', 'uOutF', 'uClip', 'uM0', 'uM1', 'uM2', 'uOcc', 'uNOcc']) U[n] = gl.getUniformLocation(p, n);
+    prog = p; U = {}; for (const n of ['uR0', 'uR1', 'uR2', 'uT', 'uPX', 'uPY', 'uPD', 'uCl', 'uV', 'uLK', 'uLS', 'uLR', 'uUP', 'uGlow', 'uAlpha', 'uKind', 'uFx', 'uRim', 'uAmb', 'uLow', 'uWear', 'uGlow2', 'uSpill', 'uTime', 'uOutV', 'uOutF', 'uClip', 'uM0', 'uM1', 'uM2', 'uOcc', 'uNOcc', 'uDsp']) U[n] = gl.getUniformLocation(p, n);
     ext32 = isGL2 ? true : gl.getExtension('OES_element_index_uint'); gen++;
   }
   /* is WebGL ready (made on first call)? */
@@ -7976,7 +7998,7 @@ void main() {
      items: [{ mesh, R0, R1, R2, T (part -> world), alpha, glow, kind, wear }] (opaque ones first). Returns the canvas. */
   let calls = 0, tris = 0, LX = null; const RIM0 = [0.8, 0.55, 1.45], AMB0 = [1, 1, 1];   // (the defaults: Susano O's violet rim)
   const KEPT = new Int32Array(16); let KI = 0;   /* v460 R3: the sizes (W, H) of the last 8 kept passes, for the canvas's envelope (render) */
-  const OUTC = [0.012, 0.03, 0.1];
+  const OUTC = [0.012, 0.03, 0.1]; let DSPON = true;   /* (BH: true so the first pass after a (re)compile writes the zero once) */
   function render(W, H, S, items) {
     if (!ok()) return null;
     if (typeof PERF !== 'undefined' && W * H > 64) PERF.copy();   /* (v439 SP: a model pass, laid on the canvas by its caller: counted for the readout) */
@@ -8009,6 +8031,7 @@ void main() {
     // the outline (S.outline: its thickness in pixels of this image; off when absent): every opaque item that has not opted out
     // (item.outline === false) is drawn first as a hull pushed out along its normals by that many pixels and set back in
     // depth, in one flat colour (S.outlineCol, a dark blue by default); the items then draw over their own hulls
+    if (DSPON && U.uDsp) { gl.uniform4f(U.uDsp, 0, 0, 0, 0); DSPON = false; }
     if (S.outline > 0) { const oc = S.outlineCol || OUTC; gl.uniform3f(U.uOutV, 2 * S.outline / W, 2 * S.outline / H, S.outlineBias || 0.006); gl.uniform4f(U.uOutF, oc[0], oc[1], oc[2], 1); gl.depthMask(true);
       for (const it of items) { if (it.outline === false || !(it.alpha > 0.6)) continue; const g = upload(it.mesh); if (!g) continue; bindM(g);
         gl.uniform3fv(U.uR0, it.R0); gl.uniform3fv(U.uR1, it.R1); gl.uniform3fv(U.uR2, it.R2); gl.uniform3fv(U.uT, it.T); gl.uniform1f(U.uAlpha, it.alpha > 0.995 ? 1 : it.alpha);
@@ -8017,6 +8040,7 @@ void main() {
     for (const it of items) { const g = upload(it.mesh); if (!g) continue;
       if (lastM !== g) { gl.bindBuffer(gl.ARRAY_BUFFER, g.p); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, g.n); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, g.a); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i); lastM = g; }
       gl.uniform3fv(U.uR0, it.R0); gl.uniform3fv(U.uR1, it.R1); gl.uniform3fv(U.uR2, it.R2); gl.uniform3fv(U.uT, it.T); gl.uniform3fv(U.uM0, it.R0); gl.uniform3fv(U.uM1, it.R1); gl.uniform3fv(U.uM2, it.R2);
+      if (U.uDsp) { const d = it.dsp; if (d) { gl.uniform4f(U.uDsp, d[0], d[1], d[2], 0); DSPON = true; } else if (DSPON) { gl.uniform4f(U.uDsp, 0, 0, 0, 0); DSPON = false; } }   /* (BH: a displaced effect volume; set back to none for the next item) */
       gl.uniform1f(U.uAlpha, it.alpha); gl.uniform1f(U.uFx, it.fx || 0); gl.uniform1f(U.uGlow2, it.glow2 || 0); gl.uniform1f(U.uSpill, it.spill || 0); gl.uniform1f(U.uGlow, it.glow); gl.uniform1f(U.uKind, it.kind || 0); gl.uniform1f(U.uWear, it.wear == null ? 1 : it.wear);
       gl.depthMask(it.alpha > 0.995);
       gl.drawElements(gl.TRIANGLES, it.cnt || g.n3, g.it, (it.first || 0) * (g.it === gl.UNSIGNED_INT ? 4 : 2)); calls++; tris += (it.cnt || g.n3) / 3; }   /* (v415 TI) */

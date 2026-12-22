@@ -1262,6 +1262,76 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       float arcs = pow(1.0 - abs(n2(vec2(an * 4.0 + tt * 2.0, rr * 6.0 - tt * 5.0 + sd)) * 2.0 - 1.0), 14.0), fl2 = step(0.93, h1(vec2(floor(an * 3.0 + sd), floor(tt * 9.0)))) * exp(-sq((rr - 0.85) / 0.06));
       L = (WH * arcs * 0.9 + GD * arcs * 0.5 + mix(GD, WH, 0.5) * fl2 * 0.8) * shl * (0.4 + 0.6 * kk) * pk;
       L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; } }   /*</MI-FX v613 MI>*/
+  /*<BH-FX kinds 1380..1409 (BH: 20gf-bahamut-fx.js BAHA_FX for 20gd / 20ge, Bahamut the Thirteenth Anima). A standalone block before the chain (always returns),
+     separate ifs inside. Scarlet is his alone: white-hot cores, scarlet aether, the gold of his blades and sigils. Every picture's timing comes in through
+     v_q from the fight's own clock (never u_t), so a picture is where its hit is; every edge fades inside its quad. Added light except 1390 / 1391 (grit, pebbles: laid over).
+     1380 a crescent's ribbon, a STRIP between successive samples of a cutting edge (uv.x its age 0 at the leading edge .. 1 the oldest sample, uv.y across the
+     edge -1..1; v_q.x how far it has faded 0..1, v_q.y seed, v_q.z its bow): a white-hot leading line, a scarlet body, a wake that frays into nothing.
+     1381 the X's stroke left at the target (uv.x along; v_q.x 0..1: it fades from its ends). 1382 a fan of gold sparks thrown along +x (v_q.x progress).
+     1383 a tendril's loop round a captive (the unit disc; v_q.x contraction 0..1, v_q.z the snap's flash). 1384 Eclipse Sweep's pressure front, a STRIP along the
+     tail's swept path (uv.x age 0 the tail now .. 1, uv.y along the tail -1 root .. 1 tip; v_q.x strength): a thin gold line, a short glow behind it.
+     1385 the floor lit under the passing edge (the unit disc, a true circle; v_q.x the front's angle, v_q.y the lit span behind it (rad), v_q.z the turn +1 / -1).
+     1386 a sigil overhead (the unit disc; v_q.x its turn (rad), v_q.y open 0..1, v_q.z its flare as it fires): three engraved rings turning in alternating
+     directions round a four-pointed star. 1387 a marked impact circle on the floor (v_q.x 0..1 toward the strike, v_q.z 1 the last). 1388 the targeting line
+     sharpening into a descending lance (uv.x -1 the sigil .. 1 the floor; v_q.x 0..1 the line, 1..2 the lance's fall, v_q.z 1 the last, broader).
+     1389 a compact white impact (v_q.x progress, v_q.z 1 a broader corona). 1390 a puff of grit (solid; v_q.x progress). 1391 a pebble (solid; v_q.x turn).
+     1392 the scarlet sphere at the muzzle (v_q.x charge 0..1: it contracts and whitens; v_q.z time). 1393 a gold ring across the beam (an ellipse: the quad
+     squashed along the beam; v_q.x flare 0..1, v_q.y disintegration 0..1, v_q.z its half: -1 behind the beam, 1 before it, 0 whole). 1394 the beam (uv.x -1 the
+     jaws .. 1 the floor; v_q.x time, v_q.z its strength 0..1: it thins to a thread). 1395 the detonation's starburst (v_q.x progress). 1396 the ground
+     shockwave (the unit disc; v_q.x progress 0..1 across it, v_q.z its thickness). 1397 the impact collapsing to a point (v_q.x progress).
+     1398 a fragment of light (a glint tumbling; v_q.x turn). 1399 a soft scarlet bloom (the cloud's light on the air, a 2D stand-in's lobe; v_q.x heat 0..1).>*/
+  if (v_k > 1379.5 && v_k < 1409.5) { vec3 WH = vec3(1.0, 0.97, 0.93), SC = vec3(1.0, 0.1, 0.17), DS = vec3(0.55, 0.03, 0.07), GD = vec3(1.0, 0.78, 0.24), L = vec3(0.0); float ay = abs(u.y), sd = v_q.y;
+    if (v_k < 1380.5) { float x = u.x + v_q.z * ay * ay * 0.2, fd = v_q.x, tp = 1.0 - pow(ay, 2.6), fr = n2(vec2(u.y * 5.0 + sd, x * 6.0 - sd * 0.3)) * 0.65 + n2(vec2(u.y * 13.0 - sd, x * 15.0 + 2.0)) * 0.35;
+      float wake = smoothstep(-0.12, 0.2, fr + 0.3 - x * 1.1 - fd * 0.7), lead = exp(-sq(x / 0.05)) + 0.45 * exp(-sq(x / 0.15)), body = exp(-max(x, 0.0) * 3.0) * (0.5 + 0.5 * fr);
+      L = (WH * lead * 1.5 + SC * body * 1.2 + DS * exp(-max(x, 0.0) * 1.3) * 0.5) * tp * wake * (1.0 - fd * fd) * smoothstep(-0.07, -0.01, x) * pk; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1381.5) { float p = v_q.x, ax = abs(u.x), on = 1.0 - smoothstep(1.0 - p * 1.05 - 0.2, 1.0 - p * 1.05, ax), tp = pow(max(0.0, 1.0 - ax), 0.6), core = exp(-sq(u.y / (0.07 * tp + 0.01))), gl2 = exp(-sq(u.y / 0.32));
+      L = (WH * core * 1.3 + SC * gl2 * 0.75) * on * tp * (1.0 - p * 0.5) * pk; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1382.5) { float p = v_q.x, an = atan(u.y, u.x), cone = 1.0 - smoothstep(0.55, 1.05, abs(an)), k = floor(an * 9.0 + sd), h = h1(vec2(k, sd)), fa = abs(fract(an * 9.0 + sd) - 0.5), len = (0.35 + 0.65 * h) * (0.25 + 0.75 * p);
+      float st = exp(-sq(fa / 0.1)) * smoothstep(len - 0.22, len - 0.04, r) * (1.0 - smoothstep(len, len + 0.05, r)) * step(0.3, h), hot = exp(-r * r / 0.02) * (1.0 - p);
+      L = (GD * st * 1.4 + WH * st * 0.5 + WH * hot * 1.6) * cone * (1.0 - p * p) * pk; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1383.5) { float c = v_q.x, R0 = mix(0.88, 0.42, c), an = atan(u.y, u.x), tw = 0.5 + 0.5 * sin(an * 5.0 + sd * 6.0 + c * 9.0), d = abs(r - R0 - 0.035 * (tw - 0.5)), fil = exp(-sq(d / 0.028)), gl2 = exp(-sq(d / 0.13));
+      L = (WH * fil * (0.7 + 0.5 * tw) + SC * gl2 * 0.9 + WH * v_q.z * exp(-sq((r - R0) / 0.3)) * 0.9) * edge * pk; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1384.5) { float x = max(u.x, 0.0), al = 0.5 + 0.5 * u.y, tp = smoothstep(0.0, 0.12, al) * (0.45 + 0.55 * al), line = exp(-sq(x / 0.045)), gl2 = exp(-x * 4.2) * (0.6 + 0.4 * n2(vec2(al * 9.0 + sd, x * 7.0)));
+      L = (WH * line * 1.25 + GD * (line * 0.8 + gl2 * 0.95)) * tp * v_q.x * (1.0 - smoothstep(0.75, 1.0, x)); L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1385.5) { float an = atan(u.y, u.x), de = mod((an - v_q.x) * -v_q.z, 6.2831853), sp2 = max(0.05, v_q.y), bh = 1.0 - smoothstep(0.0, sp2, de), fl = exp(-sq(min(de, 6.2831853 - de) * r / 0.05));
+      float rad = smoothstep(0.08, 0.2, r) * (1.0 - smoothstep(0.86, 1.0, r)), gr = 0.6 + 0.4 * n2(u * 9.0 + sd); L = (GD * bh * bh * 0.55 * gr + WH * fl * 0.9 + GD * exp(-sq((r - 0.93) / 0.03)) * bh * 0.8) * rad; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1386.5) { float op = clamp(v_q.y, 0.0, 1.0), an = atan(u.y, u.x), a1 = an + v_q.x, a2 = an - v_q.x * 1.4, a3 = an + v_q.x * 2.1, fl = v_q.z;
+      float o1 = exp(-sq((r - 0.9 * op) / 0.022)) + 0.5 * exp(-sq((r - 0.82 * op) / 0.012)), tick = step(0.82, fract(a1 * 3.8197)) * step(0.82 * op, r) * step(r, 0.9 * op);
+      float ru = step(0.5, h1(vec2(floor(a2 * 2.864), 3.0))) * exp(-sq((r - 0.68 * op) / 0.05)) * step(0.2, fract(a2 * 2.864)) * step(fract(a2 * 2.864), 0.8), o2 = exp(-sq((r - 0.58 * op) / 0.014));
+      float pet = exp(-sq((r - 0.4 * op) / 0.02)) * (0.6 + 0.4 * cos(a3 * 6.0)), stq = max(0.0, 1.0 - (abs(u.x) * abs(u.y) * 60.0 + r * 2.6) / max(op, 0.05)), bl = exp(-r * r / 0.5) * 0.14;
+      L = (GD * (o1 + tick * 0.8 + ru * 0.7 + o2 + pet * 0.8 + bl) + WH * (stq * 1.2 + fl * exp(-r * r / (0.08 + 0.5 * fl)) * 1.4 + o1 * fl)) * edge * min(1.0, op * 1.5) * pk; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1387.5) { float p = v_q.x, an = atan(u.y, u.x), rim = exp(-sq((r - 0.94) / 0.022)), inner = exp(-sq((r - mix(0.94, 0.12, p)) / 0.03)) * 0.8, tk = step(0.86, fract(an * 2.546 + sd)) * step(0.8, r) * step(r, 0.94), fill = (1.0 - smoothstep(0.7, 0.96, r)) * (0.07 + 0.1 * p);
+      float cr = (exp(-sq(u.x / 0.012)) + exp(-sq(u.y / 0.012))) * (1.0 - smoothstep(0.1, 0.3, r)) * 0.6; L = (GD * (rim + tk * 0.7 + fill + inner) + WH * (rim * 0.5 * p + cr * p)) * (1.0 + 0.4 * v_q.z) * edge; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1388.5) { float ph = v_q.x, big = v_q.z, x = u.x;
+      if (ph < 1.0) { float w = mix(0.5, 0.06, ph), ln = exp(-sq(u.y / w)) * (0.12 + 0.6 * ph * ph), dash = 0.6 + 0.4 * step(0.5, fract(x * 6.0 - ph * 3.0)); L = (GD * ln * dash + WH * ln * ph * ph * 0.8) * (1.0 - smoothstep(0.9, 1.0, abs(x))) * pk; }
+      else { float f = ph - 1.0, hx = mix(-1.0, 1.0, f), dx = x - hx, hw = (0.16 + 0.1 * big) * clamp(1.0 + dx * 4.0, 0.0, 1.0) * step(dx, 0.0) + 0.0001, bld = exp(-sq(u.y / hw)) * step(-0.26, dx) * step(dx, 0.0);
+        float tr = exp(-sq(u.y / 0.1)) * exp(dx * 2.2) * step(dx, -0.2) * step(-1.0, x) * 0.65, tip = exp(-(sq(dx / 0.05) + sq(u.y / 0.09))); L = (WH * (bld * 1.5 + tip * 1.2) + GD * (tr + bld * 0.6 + exp(-sq(u.y / (0.3 + 0.2 * big))) * step(-0.3, dx) * step(dx, 0.02) * 0.35)) * pk; }
+      L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1389.5) { float p = v_q.x, big = v_q.z, core = exp(-r * r / (0.012 + 0.05 * p)) * (1.0 - p) * 2.0, ring = exp(-sq((r - (0.2 + 0.72 * p)) / (0.05 + 0.04 * big))) * (1.0 - p), an = atan(u.y, u.x);
+      float ray = pow(abs(cos(an * 4.0 + sd)), 26.0) * exp(-r * 3.2) * (1.0 - p) * (0.7 + big), cor = big * exp(-sq((r - 0.5 * p) / 0.34)) * (1.0 - p) * 0.55; L = (WH * (core + ray) + GD * (ring * 1.2 + cor + core * 0.4)) * edge * pk; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1390.5) { float p = v_q.x, dn = fbm(u * 2.3 + sd * 3.1 + vec2(0.0, -p * 0.8)), A = smoothstep(0.34 + 0.3 * p, 0.72 + 0.2 * p, dn + 0.5 * (1.0 - r)) * (1.0 - smoothstep(0.72, 1.0, r)) * (1.0 - p) * v_c.a * 0.8;
+      vec3 c = mix(vec3(0.2, 0.15, 0.13), col, 0.5) * (0.7 + 0.5 * dn) + vec3(0.5, 0.3, 0.08) * v_q.z * (1.0 - p) * 0.5; gl_FragColor = vec4(c * A, A); return; }
+    if (v_k < 1391.5) { float ca = cos(v_q.x), sa = sin(v_q.x); vec2 q = vec2(u.x * ca - u.y * sa, u.x * sa + u.y * ca); float d = max(abs(q.x) * 1.25 + abs(q.y) * 0.5, abs(q.y) * 1.3) - 0.62 - 0.12 * h1(vec2(sd, 1.0)), A = (1.0 - smoothstep(-0.08, 0.02, d)) * v_c.a;
+      vec3 c = mix(vec3(0.13, 0.1, 0.1), vec3(0.42, 0.34, 0.3), clamp(0.5 - q.y * 0.9 + q.x * 0.3, 0.0, 1.0)) + GD * v_q.z * 0.6; gl_FragColor = vec4(c * A, A); return; }
+    if (v_k < 1392.5) { float ch = v_q.x, tt = v_q.z, R0 = mix(0.86, 0.5, ch), an = atan(u.y, u.x), sw = fbm(vec2(an * 1.6 + r * 5.0 - tt * 3.0, r * 4.0 + tt * 1.3 + sd)), body = (1.0 - smoothstep(R0 * 0.55, R0, r)) * (0.55 + 0.6 * sw);
+      float core = exp(-r * r / (0.02 + 0.05 * ch)) * (0.5 + 1.5 * ch), rim = exp(-sq((r - R0) / 0.05)) * (0.5 + 0.5 * sw), arms = pow(max(0.0, sin(an * 4.0 + r * 9.0 - tt * 6.0)), 6.0) * (1.0 - smoothstep(R0, 1.0, r)) * smoothstep(R0 * 0.8, R0, r) * 0.6;
+      L = (SC * (body * 1.1 + rim + arms) + DS * body * 0.5 + WH * (core + rim * ch * 0.6)) * edge * pk; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1393.5) { float fl = v_q.x, dis = v_q.y, hf = v_q.z, an = atan(u.y, u.x), brk = step(dis * 1.05, 0.02 + h1(vec2(floor(an * 7.0), 2.0)) * 0.98), d = abs(r - 0.86), band = exp(-sq(d / 0.045)), fine = exp(-sq((r - 0.74) / 0.012)) * 0.6;
+      float tick = step(0.7, fract(an * 5.093)) * step(0.76, r) * step(r, 0.84) * 0.5, side = hf > 0.5 ? step(0.0, u.y) : hf < -0.5 ? step(u.y, 0.0) : 1.0;
+      L = (GD * (band * (0.8 + 0.9 * fl) + fine + tick) + WH * (band * fl * 1.3 + exp(-sq(d / 0.2)) * fl * 0.5)) * side * brk * (1.0 - dis * 0.6) * pk; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1394.5) { float tt = v_q.x, k = v_q.z, al = 0.5 + 0.5 * u.x, w = (0.16 + 0.2 * al) * (0.12 + 0.88 * k), core = exp(-sq(u.y / (w * 0.42))), sh = fbm(vec2(u.x * 5.0 - tt * 9.0, u.y * 3.0 + sd)), sheath = exp(-sq(u.y / (w * 1.1))) * (0.45 + 0.75 * sh);
+      float fr = fbm(vec2(u.x * 9.0 - tt * 14.0, u.y * 6.0 - sd)), fringe = exp(-sq(u.y / (w * 2.3))) * smoothstep(0.42, 0.8, fr + 0.25) * 0.8, ends = smoothstep(-1.0, -0.94, u.x) * (1.0 - smoothstep(0.96, 1.0, u.x));
+      L = (WH * core * 1.7 + SC * (sheath * 1.15 + fringe) + DS * fringe * 0.6 + vec3(1.0, 0.55, 0.4) * sheath * core * 0.5) * ends * (0.25 + 0.75 * k) * pk; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1395.5) { float p = v_q.x, an = atan(u.y, u.x), core = exp(-r * r / (0.02 + 0.5 * p)) * (1.0 - p) * 2.2, ray = (pow(abs(cos(an * 2.0 + 0.4)), 40.0) + 0.6 * pow(abs(cos(an * 6.0 + sd)), 18.0)) * exp(-r * (2.4 - 1.4 * p)) * (1.0 - p);
+      L = (WH * (core + ray * 1.3) + GD * (core * 0.6 + ray * 0.5) + SC * exp(-r * r / 0.6) * (1.0 - p) * 0.4) * edge; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1396.5) { float p = v_q.x, th = max(0.012, v_q.z), R0 = p * 0.96, d = r - R0, an = atan(u.y, u.x), nz = 0.6 + 0.4 * n2(vec2(an * 7.0 + sd, p * 5.0)), front = exp(-sq(d / th)), back = smoothstep(-th * 9.0, 0.0, d) * step(d, 0.0) * 0.35;
+      L = (WH * front * 0.9 + SC * (front * 1.3 + back * nz) + GD * exp(-sq((d + th * 2.2) / (th * 1.4))) * 0.5) * (1.0 - smoothstep(0.75, 1.0, p)) * edge; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1397.5) { float p = v_q.x, R0 = (1.0 - p) * 0.8, an = atan(u.y, u.x), ring = exp(-sq((r - R0) / (0.03 + 0.05 * (1.0 - p)))), st = pow(abs(cos(an * 8.0 + sd)), 20.0) * smoothstep(R0, R0 + 0.25, r) * (1.0 - smoothstep(R0 + 0.25, R0 + 0.6, r)) * 0.6, pt = exp(-r * r / 0.004) * p * p * 2.5;
+      L = (WH * (ring * 0.9 + pt) + SC * (ring + st)) * edge * pk; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    if (v_k < 1398.5) { float ca = cos(v_q.x), sa = sin(v_q.x); vec2 q = vec2(u.x * ca - u.y * sa, u.x * sa + u.y * ca); float d = abs(q.x) * 1.6 + abs(q.y) * 0.6, g2 = exp(-sq(d / 0.3)) + 0.4 * exp(-r * r / 0.25);
+      L = (WH * exp(-sq(d / 0.16)) + col * g2) * edge * pk; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
+    { float ht = v_q.x, dn = fbm(u * 1.8 + sd * 2.7 + vec2(0.0, -v_q.z * 0.5)), body = (1.0 - smoothstep(0.35, 1.0, r)) * (0.45 + 0.9 * dn);
+      L = mix(DS, SC, clamp(body * 0.9 + ht * 0.3, 0.0, 1.0)) * body + mix(GD, WH, ht) * exp(-r * r / 0.18) * ht * 1.2; L *= edge; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; } }   /*</BH-FX BH>*/
   /*<PB-FX kinds 1290..1309 (PB: 20zj2-pisces-boss.js PISCES_BOSS, the Pisces Gate's Leviathan: its icy energy orbs, the lit warnings of its new moves, the
      ice shockwave, the glacial wall's band, the Oracle's rune rings, the ice nova). A standalone block before the chain (always returns), separate ifs inside;
      every edge feathered; all added light (output premultiplied). v_c its colour, v_c.a its strength. 1296..1309 reserved.

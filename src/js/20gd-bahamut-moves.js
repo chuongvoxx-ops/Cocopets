@@ -483,7 +483,7 @@ const BAHA_MOVES = (() => {
         if (a.st === 'awaken' || a.bhUlt) a.hold = true;
         if (a.st !== 'fight' && ab.act) interrupt(a);
         if (a.st !== 'fight' && ab.go) ab.go = null;
-        if (a.st !== 'fight') { const d = a.st === 'enter' ? dtReal : dt; if (!ulOn() || !UL.holds || !UL.holds(a)) { if (a.st === 'enter' || a.st === 'awaken') hover(a, d); else brake(a, d); } heading(a, d); } }
+        if (a.st !== 'fight' && !(ulOn() && UL.holds && UL.holds(a))) { const d = a.st === 'enter' ? dtReal : dt; if (a.st === 'enter' || a.st === 'awaken') hover(a, d); else brake(a, d); heading(a, d); } }   // (the ultimate holds him itself)
       if (UL) { try { UL.update(dt, dtReal); } catch (e) { wn('ult update', e); try { UL.stop(); } catch (e2) {} UL = null; for (const a of L) { a.judg = false; a.hold = false; a.jA = 1; } } }   // (a failing ultimate ends cleanly: he leaves, never stuck)
       for (const a of L) { poseOf(a, a.st === 'enter' ? dtReal : dt); released = false; }
       crescents(dt); lateStep(dt); if (FX) { try { FX.update(dt, dtReal); } catch (e) { wn('fx update', e); } }

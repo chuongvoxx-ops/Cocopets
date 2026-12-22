@@ -48,7 +48,7 @@ async function measureAnima(browser, html, id, forms, fixture, std, reps) {
     const P = window.__pp, G = P.arc.game, D = G._dbg, me = D.me, AN = D.AN; cancelAnimationFrame(P.arc.raf); window.__seed(7171); P.arc.open = false; P.arc.paused = false;
     for (let k = 0; k < 60; k++) G.update(1 / 60);
     if (!AN.kit || AN.kit.main.id !== id) return { err: 'kit ' + (AN.kit && AN.kit.main.id) };
-    AN.kit.res = null; AN.kit.resonance = null; D.SKIP.fog = true; D.g.intro = 0;
+    AN.kit.res = null; AN.kit.resonance = null; D.SKIP.fog = true; D.g.intro = 0; try { D.hazards.length = 0; D.traps.length = 0; } catch (e) {}
     D.ST.acc = Object.assign({}, D.ST.acc || {}, { crit: -1 });   // no random crits: the chance forced below zero
     const W = (x, y) => D.walkAt(Math.floor(x), Math.floor(y)) && !D.blocked(x, y, 0.5, 0); let best = null;
     for (let k = 0; k < 8000 && !best; k++) { const sx = me.x + (Math.random() - 0.5) * 50, sy = me.y + (Math.random() - 0.5) * 50; let ok = true; for (let dx = -7; dx <= 9 && ok; dx++) for (let dy = -5; dy <= 5 && ok; dy++) if (!W(sx + dx, sy + dy)) ok = false; if (ok) best = { x: sx, y: sy }; }
@@ -59,11 +59,11 @@ async function measureAnima(browser, html, id, forms, fixture, std, reps) {
     const B = window.__BB = { P, G, D, AN, me, pool, pi: 0, cur: null, STD: std * D.ST.atk, HP: 1e9, frames: 0, acc: 0, hits: 0, last: -1, t: 0, id, mod: MOD[id] || null };
     const BASE = { dead: false, still: false, spd: 0, atkCd: 99, dmg: 0, aggro: true, boss: false, kbx: 0, kby: 0, stun: 0, stunT: 0, freeze: 0, chill: 0, burn: 0, burnD: 0, venom: 0, venomT: 0, shield: 0, block: 0, mark: null, brittle: 0, judge: 0, prism: 0, curseT: 0, wornUntil: 0, brandDef: 0, ffDef: 0, pandemUntil: 0, aquaCurse: null, z: 0 };
     /* a clean target: the next monster of the pool (nothing an earlier cast left on it), standing 4.2 tiles off */
-    B.fresh = (hp, near) => { if (B.cur) Object.assign(B.cur, { dead: true, x: me.x + 300, y: me.y + 300, hx: null }); const m = pool[B.pi++ % pool.length]; B.HP = hp || 1e9; const ox = near ? 0.9 : 4.2, oy = near ? -0.6 : -0.2;   // (far: 5.7 tiles from the Anima; near: 2.3, inside every radial power's reach)
+    B.fresh = hp => { if (B.cur) Object.assign(B.cur, { dead: true, x: me.x + 300, y: me.y + 300, hx: null }); const m = pool[B.pi++ % pool.length]; B.HP = hp || 1e9; const ox = 4.2, oy = -0.2;   // (4.2 tiles from the pet: out of reach of anything of the pet's own)
       for (const k of Object.keys(m)) if (/^(as|gb|sm|bl|rz|jr|lv|mi|ab)[A-Z]/.test(k) || k === 'falling' || k === 'under' || k === 'liftZ' || k === 'guardFn') delete m[k];
       Object.assign(m, BASE, { x: me.x + ox, y: me.y + oy, hx: me.x + ox, hy: me.y + oy, hp: B.HP, maxhp: B.HP }); if (!D.mons.includes(m)) D.mons.push(m); B.cur = m; return m; };   // (the game drops dead monsters from its list: a pooled one is put back)
     B.step = (sec, h) => { h = h || 1 / 60; const n = Math.max(1, Math.round(sec / h)), m = B.cur; for (let k = 0; k < n; k++) { D.eshots.length = 0; for (let i = D.zones.length - 1; i >= 0; i--) if (D.zones[i].own === 'enemy') D.zones.splice(i, 1);
-        if (m) { m.atkCd = 99; } me.hp = D.ST.hp; D.g.normalT = 99; D.g.cdS = D.g.cdS2 = D.g.cdS3 = D.g.cdU = 99; D.g.hitStop = 0;
+        if (m) { m.atkCd = 99; } me.hp = D.ST.hp; D.g.normalT = 99; D.g.cdS = D.g.cdS2 = D.g.cdS3 = D.g.cdU = 99; D.g.hitStop = 0; D.g.eventT = 99;   /* (no pet attacks, no floor events: a meteor shower or a lightning storm strikes monsters too) */
         if (B.pre) B.pre(); G.update(h); B.frames++; B.t += h;
         if (m) { if (m.dead) { B.died = true; m.dead = false; } const d = B.HP - m.hp; if (d > 1e-6) { B.acc += d; B.hits++; B.last = B.t; } m.hp = B.HP; m.maxhp = B.HP; m.x = m.hx; m.y = m.hy; m.kbx = m.kby = 0; } } };
     B.neutral = () => ({ rules: D.RULES ? D.RULES.dmgK() : 1, fury: D.g.buff.fury || 0, giant: (D.g.pw && D.g.pw.giant) || 0, twist: D.AB.twist, stopT: D.g.stopT || 0, blood: D.g.bloodT || 0, counter: D.g.counterT || 0 });
@@ -96,7 +96,7 @@ async function measureAnima(browser, html, id, forms, fixture, std, reps) {
         const settle = () => { const s = a[key]; let t = 0; if (s) s.gap = 1e9; B.pre = null; while (t < 30) { a.life = 25; B.step(0.25); t += 0.25; if (B.t - B.last > 3.5 && AN.outK(B.cur) === 1 && !(s && s.act)) break; } };
         for (const kd of kinds) for (const variant of ['fresh', 'primed']) { let best = null, skip = 0;
           for (const near of [0, 1]) for (let rep = 0; rep < reps && !skip; rep++) {
-            settle(); const m = B.fresh(0, near); B.step(0.1); const s = a[key]; a.k = k; a.life = 25; a.x = B.me.x - 1.4; a.y = B.me.y - 1.0; if (s) { s.act = null; s.gap = 1e9; }
+            settle(); const m = B.fresh(0); B.step(0.1); const s = a[key]; a.k = k; a.life = 25; if (near) { a.x = m.x - 2.0; a.y = m.y - 0.6; } else { a.x = B.me.x - 1.4; a.y = B.me.y - 1.0; } if (s) { s.act = null; s.gap = 1e9; }   // (the Anima 5.7 tiles from the target, or 2.1: inside every radial power's reach)
             window.__seed(90001 + rep * 7919 + near * 31 + k * 101); if (M.seed) try { M.seed(90001 + rep * 7919 + near * 31 + k * 101); } catch (e) {}
             if (variant === 'primed' && !B.prime(a, kd.split(':')[0])) { skip = 1; break; }
             B.acc = 0; B.hits = 0; B.died = false; const t0 = B.t; let okc = false;
@@ -110,7 +110,7 @@ async function measureAnima(browser, html, id, forms, fixture, std, reps) {
     } else {
       /* the three whose powers are 20g's own ticks: a cast = one blow of a cooldown (a.cd / a.cd2), measured as the blows fall for 12 s on the standard target */
       const r = await page.evaluate(({ k, id }) => { const B = window.__BB, a = B.summon(k); if (!a) return [{ err: 'no summon' }];
-        B.fresh(B.STD, 1); const ev = []; B.acc = 0; let last = 0;
+        B.fresh(B.STD); const ev = []; B.acc = 0; let last = 0;
         for (let i = 0; i < 12 * 60; i++) { a.life = 25; B.step(1 / 60); if (B.acc > last + 1e-9) { ev.push(B.acc - last); last = B.acc; } }
         const groups = []; for (const d of ev) { let g = groups.find(q => Math.abs(q.d - d) < 1e-6 * Math.max(1, d)); if (!g) groups.push(g = { d, n: 0 }); g.n++; }
         groups.sort((p, q) => q.n - p.n); return [{ k, groups: groups.slice(0, 8), total: B.acc }]; }, { k, id });
@@ -121,7 +121,7 @@ async function measureAnima(browser, html, id, forms, fixture, std, reps) {
       for (const near of [0, 1]) for (let rep = 0; rep < reps; rep++) {
         const r = await page.evaluate(({ k, variant, id, near, rep }) => { const B = window.__BB, AN = B.AN, a = B.summon(k); if (!a) return { err: 'no summon' }; const key = B.mod && B.mod[1], s = key && a[key], M = B.mod && AN[B.mod[0]];
           if (s) { s.gap = 1e9; } a.life = 25; let t = 0; while (t < 30) { a.life = 25; B.step(0.25); t += 0.25; if (B.t - B.last > 3.5 && !(s && s.act)) break; }
-          B.fresh(id === 'libra' ? B.STD : 0, near); B.step(0.1); window.__seed(70001 + rep * 7919 + near * 31 + k * 101); if (M && M.seed) try { M.seed(70001 + rep * 7919 + near * 31 + k * 101); } catch (e) {}
+          const m = B.fresh(id === 'libra' ? B.STD : 0); B.step(0.1); if (near) { a.x = m.x - 2.0; a.y = m.y - 0.6; } window.__seed(70001 + rep * 7919 + near * 31 + k * 101); if (M && M.seed) try { M.seed(70001 + rep * 7919 + near * 31 + k * 101); } catch (e) {}
           if (variant === 'primed' && !B.prime(a, 'ult')) return { skip: true }; B.pre = null;
           B.acc = 0; B.hits = 0; B.died = false; const t0 = B.t; a.life = 0.01; t = 0; let gone = -1;
           while (t < 60) { B.step(1 / 60); t += 1 / 60; if (gone < 0 && !AN.S.list.includes(a)) gone = t; if (gone >= 0 && t - gone > 3.5 && B.t - B.last > 3.5) break; }
@@ -137,7 +137,7 @@ function animaPower() { const m = /const ANIMA_POWER = \[([^\]]+)\]/.exec(fs.rea
 /* percentage-of-health mechanics, by the sources: every use of a monster's max health in another Anima's code is listed here with what it is. A boss-only cap
    never touches the neutral (non-boss) target; Uriel's two blows (20g: its scales, its judgement) are traced on the fixed standard target (BAHA_DMG.STD_HP_ATK x
    the owner's attack). A use that is not listed fails the table (a new execute or share-of-health move must be traced before it can be a reference) */
-const HP_USES = { '20g-dun-anima.js': [/m\.boss \? P\(a\) \* 0\.4 : Math\.max\(P\(a\) \* 0\.25, m\.maxhp \* 0\.015\)/, /\(m\.boss \? m\.maxhp \* 0\.08 : m\.maxhp \* 0\.22\) \+ P\(a\)/, /const room = m\.hp - m\.maxhp \* 0\.2/, /if \(AS\) return AS\.tick\(a, dt\);.*maxhp/, /if \(AS\) return AS\.fin\(a\);.*maxhp/, /k2 === 'taurus\|scorpio'.*maxhp/, /b\.maxhp \* 0\.3/],
+const HP_USES = { '20g-dun-anima.js': [/m\.boss \? P\(a\) \* 0\.4 : Math\.max\(P\(a\) \* 0\.25, m\.maxhp \* 0\.015\)/, /\(m\.boss \? m\.maxhp \* 0\.08 : m\.maxhp \* 0\.22\) \+ P\(a\)/, /const room = m\.hp - m\.maxhp \* 0\.2/, /if \(AS\) return AS\.tick\(a, dt\);.*maxhp/, /if \(AS\) return AS\.fin\(a\);.*maxhp/, /k2 === 'taurus\|scorpio'.*maxhp/, /b\.maxhp \* 0\.3/, /JUDG\.boss/ /* (Bahamut's own old judgement, only without his module: never a reference) */],
   '20g5-asmodeus-moves.js': [/if \(m\.boss\) d = Math\.min\(d, m\.maxhp/, /if \(m\.boss\) b = Math\.min\(b, m\.maxhp/], '20g6-raziel-moves.js': [/if \(m\.boss\) d = Math\.min\(d \* C\.bossK, m\.maxhp/], '20g7b-gabriel-ultimate.js': [/m\.boss \? min\(d, m\.maxhp/] };
 function scanHP(root) { const dir = path.join(root || ROOT, 'src', 'js'), bad = [];
   for (const f of fs.readdirSync(dir).filter(f => /^20g/.test(f) && !/^20g[d-g]-bahamut/.test(f)).sort()) { const L = fs.readFileSync(path.join(dir, f), 'utf8').split('\n');
@@ -156,6 +156,7 @@ function compose(results, STD) {
         for (const g of q.groups) { const x = g.d / atk; let ok = false; for (const v of sums) if (Math.abs(v - x) < 2e-3 * Math.max(1, x)) ok = true; if (!ok) notes.push('ERROR ' + R.id + ' k' + q.k + ': a measured blow of ' + x.toFixed(4) + ' x ATK matches none of its formulas (' + vals.map(v => v.toFixed(4)).join(', ') + '): 20g changed, update tools/baha-bench.js'); }
         if (!q.groups.length) notes.push('ERROR ' + R.id + ' k' + q.k + ': no blow measured');
         for (const nm of Object.keys(F)) (e.casts[nm] = e.casts[nm] || [0, 0, 0, 0])[q.k] = +F[nm].toFixed(4); continue; }
+      if (q.type !== 'legacy' && (q.len < 0 || q.dur > 42)) notes.push('ERROR ' + R.id + ' ' + q.kind + ' k' + q.k + ' ' + q.variant + ': the cast never went quiet (' + q.hits + ' hits in ' + q.dur + ' s): not one cast');
       if (q.died) notes.push(R.id + ' ' + q.kind + ' k' + q.k + ' ' + q.variant + ': the target died (capped at its health)');
       const x = +(q.total / atk).toFixed(4), T = q.type === 'ult' ? e.ult : e.casts, nm = q.type === 'ult' ? 'ult' : q.kind, cur = T[nm] = T[nm] || [0, 0, 0, 0], var2 = (T[nm + '@'] = T[nm + '@'] || ['', '', '', '']);
       if (x > cur[q.k]) { cur[q.k] = x; var2[q.k] = q.variant + (q.near ? ' near ' : ' far ') + q.hits + ' hits ' + q.dur + ' s'; } } }
