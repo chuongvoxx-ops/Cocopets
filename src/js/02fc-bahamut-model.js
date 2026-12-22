@@ -928,7 +928,7 @@ const BAHA_GL = (() => {
     { const TL = st.tl, stf = 1 + 5 * swS + 1.6 * drawK + 2 * sin(PI * flickK) + (zq ? 1 : 0);
       { let qx = rx, qy = ry, qz = rz, len = 0; for (let i = 0; i < NTL; i++) { crm(TCW, NTC, (i + 1) / NTL); TQ[i * 3] = SV[0]; TQ[i * 3 + 1] = SV[1]; TQ[i * 3 + 2] = SV[2]; len += hypot(SV[0] - qx, SV[1] - qy, SV[2] - qz); qx = SV[0]; qy = SV[1]; qz = SV[2]; }
         /* (the curve is drawn to the chain's own length, about its root: a shape that the travel, a twist or a recoil has squeezed or stretched would leave the chain's end over or short; the Sweep keeps its measured reach) */
-        const f = lerp(max(0.7, min(1.4, TLEN / max(1, len))), 1, swK); if (f !== 1) for (let i = 0; i < NTL; i++) { TQ[i * 3] = rx + (TQ[i * 3] - rx) * f; TQ[i * 3 + 1] = ry + (TQ[i * 3 + 1] - ry) * f; TQ[i * 3 + 2] = rz + (TQ[i * 3 + 2] - rz) * f; } }
+        const f = lerp(max(0.7, min(1.4, TLEN / max(1, len))), 1, swK), zf = tailR(NTL - 1) * 0.9 + 0.8; for (let i = 0; i < NTL; i++) { TQ[i * 3] = rx + (TQ[i * 3] - rx) * f; TQ[i * 3 + 1] = ry + (TQ[i * 3 + 1] - ry) * f; const z = rz + (TQ[i * 3 + 2] - rz) * f; TQ[i * 3 + 2] = z < zf ? zf : z; } }   /* (and never under the floor: the joints then come down ON it with their springs; a joint driven through it would be stopped dead and the tip's blade would slap) */
       follow(TL, 0, NTL, TQ, 30 * stf, 7.5 * stf, 0.5 + 0.4 * zq, dt, snap, shx, shy, 200, 300);
       /* (the chain: no joint lower than the tail is thick; each bone looks down its link, its front carried on from the bone before) */
       chainFix(TL, 0, NTL, rx, ry, rz, TLSEG, tailR(NTL - 1) * 0.9 + 0.4, snap); for (let i = 0; i < NTL; i++) { tp[i * 3 + 3] = TL[i * 6]; tp[i * 3 + 4] = TL[i * 6 + 1]; tp[i * 3 + 5] = TL[i * 6 + 2]; }
