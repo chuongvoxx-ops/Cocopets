@@ -131,12 +131,20 @@ const GLM = (() => {
   /* ================= the renderer ================= */
   let lostT = 0, gl = null, cv = null, prog = null, failed = false, lost = false, isGL2 = false, soft = false, U = {}, AT = {}, gen = 0, ext32 = null;
   const VS = `
-attribute vec3 aP; attribute vec3 aN; attribute vec3 aA;
+attribute vec3 aP; attribute vec3 aN; attribute vec3 aA; attribute vec4 aB;
 uniform vec3 uR0, uR1, uR2, uT, uPX, uPY, uPD, uOutV; uniform vec4 uCl;
-varying vec3 vW, vN, vL, vNL, vA;
+uniform vec4 uBn[96]; uniform vec4 uSk;   // (BH: item.bones, a palette of 48 rigid bones (a quaternion; a translation + a uniform scale) posed on the GPU; uSk = on, the sail's clock, its ripple, its pressure)
+varying vec3 vW, vN, vL, vNL, vA; varying vec4 vQ;
+vec3 bq(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 void main() {
-  vec3 w = uR0 * aP.x + uR1 * aP.y + uR2 * aP.z + uT;
-  vW = w; vN = uR0 * aN.x + uR1 * aN.y + uR2 * aN.z; vL = aP; vNL = aN; vA = aA;
+  vec3 P = aP, Nn = aN; vQ = vec4(0.0, 0.0, 0.0, 1.0);
+  if (uSk.x > 0.5) {   // (BH) a skinned mesh: aB = bone a, bone b, the weight of b, the sail's free-span weight (0 pinned to its spar)
+    int ia = int(aB.x + 0.5) * 2, ib = int(aB.y + 0.5) * 2; vec4 qa = uBn[ia], ta = uBn[ia + 1], qb = uBn[ib], tb = uBn[ib + 1]; if (dot(qa, qb) < 0.0) qb = -qb;
+    P = mix(bq(qa, aP * ta.w) + ta.xyz, bq(qb, aP * tb.w) + tb.xyz, aB.z); vQ = normalize(mix(qa, qb, aB.z)); Nn = bq(vQ, aN);
+    if (aB.w > 0.0) { float ph = dot(aP, vec3(0.23, 0.31, 0.17)), rp = sin(ph * 2.1 - uSk.y * 2.6) * 0.6 + sin(ph * 4.7 + aP.y * 0.4 - uSk.y * 4.1) * 0.4; P += Nn * aB.w * (uSk.w + uSk.z * rp); }
+  }
+  vec3 w = uR0 * P.x + uR1 * P.y + uR2 * P.z + uT;
+  vW = w; vN = uR0 * Nn.x + uR1 * Nn.y + uR2 * Nn.z; vL = aP; vNL = aN; vA = aA;
   vec4 p = vec4(dot(w, uPX) * uCl.x + uCl.y, dot(w, uPY) * uCl.z + uCl.w, 0.5 - dot(w, uPD) * 0.06, 1.0);
   if (uOutV.z > 0.0) { vec2 d = vec2(dot(vN, uPX), dot(vN, uPY)); float l = length(d); if (l > 1e-5) p.xy += d / l * vec2(uOutV.x, -uOutV.y); p.z += uOutV.z; }   // (the outline pass: the hull pushed out a fixed number of pixels along the normal as seen, and back in depth)
   gl_Position = p;
@@ -147,8 +155,8 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 vW, vN, vL, vNL, vA;
-uniform vec3 uV, uLK, uLS, uLR, uUP;
+varying vec3 vW, vN, vL, vNL, vA; varying vec4 vQ;
+uniform vec3 uV, uLK, uLS, uLR, uUP; uniform vec4 uXP[3];   // (BH: vQ the skinned part's rotation (its own frame -> the pass's), uXP an item's twelve extra parameters (item.xp))
 uniform float uGlow, uAlpha, uKind, uLow, uWear, uFx, uGlow2, uSpill, uTime; uniform vec4 uOutF; uniform vec3 uClip;
 uniform vec3 uRim, uAmb; uniform vec3 uM0, uM1, uM2; uniform vec4 uOcc[12]; uniform float uNOcc;   // (uOcc: analytic occluders, spheres posed with the model: occlusion and soft key-light shadows between its parts)   // (uM*: the part's axes, for normal detail made in its own frame)
 float hs(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -7925,7 +7933,7 @@ void main() {
   /* (v479 TP) ready(): GLM without a stall. Where KHR_parallel_shader_compile exists the program is compiled and linked in the
      background (compile(true) checks nothing; PEND holds it) and ready() is false until COMPLETION_STATUS_KHR says it is done, then
      linked and true; ok() keeps its old contract (a pending program is finished there, blocking as before) */
-  let PEND = null, PAR = null, ASYNC = false, HOLD = false;
+  let PEND = null, PAR = null, ASYNC = false, HOLD = false, RN = '';
   /* (v479 TP) hold(true): until the program exists, ok() answers false instead of compiling (the town holds GLM while a new player's
      "Building the town" cover goes up, so no caller compiles the whole shader inside a frame); and while ready()'s background compile
      runs, ok() answers false at once instead of waiting for it (callers draw their 2D for those seconds) */
@@ -7935,11 +7943,11 @@ void main() {
   function compile(async, pend) { PEND = null; if (!pend) {
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!async && !gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error('GLM shader: ' + gl.getShaderInfoLog(o)); return o; };
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS));
-    gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aA'); gl.linkProgram(p);
+    gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aA'); gl.bindAttribLocation(p, 3, 'aB'); gl.linkProgram(p);
     if (async) { PEND = p; return; } pend = p; }   /* (v479 TP: left compiling in the background; ready() / ok() finish it) */
     const p = pend;
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('GLM link: ' + gl.getProgramInfoLog(p));
-    prog = p; U = {}; for (const n of ['uR0', 'uR1', 'uR2', 'uT', 'uPX', 'uPY', 'uPD', 'uCl', 'uV', 'uLK', 'uLS', 'uLR', 'uUP', 'uGlow', 'uAlpha', 'uKind', 'uFx', 'uRim', 'uAmb', 'uLow', 'uWear', 'uGlow2', 'uSpill', 'uTime', 'uOutV', 'uOutF', 'uClip', 'uM0', 'uM1', 'uM2', 'uOcc', 'uNOcc']) U[n] = gl.getUniformLocation(p, n);
+    prog = p; U = {}; for (const n of ['uR0', 'uR1', 'uR2', 'uT', 'uPX', 'uPY', 'uPD', 'uCl', 'uV', 'uLK', 'uLS', 'uLR', 'uUP', 'uGlow', 'uAlpha', 'uKind', 'uFx', 'uRim', 'uAmb', 'uLow', 'uWear', 'uGlow2', 'uSpill', 'uTime', 'uOutV', 'uOutF', 'uClip', 'uM0', 'uM1', 'uM2', 'uOcc', 'uNOcc', 'uBn', 'uSk', 'uXP']) U[n] = gl.getUniformLocation(p, n);
     ext32 = isGL2 ? true : gl.getExtension('OES_element_index_uint'); gen++;
   }
   /* is WebGL ready (made on first call)? */
@@ -7957,7 +7965,7 @@ void main() {
       if (!gl) { failed = true; return false; }
       cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; }, false);
       cv.addEventListener('webglcontextrestored', () => { try { compile(); lost = false; } catch (e) { failed = true; } }, false);
-      try { const di = gl.getExtension('WEBGL_debug_renderer_info'), rn = String(di ? gl.getParameter(di.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); soft = /swiftshader|llvmpipe|software|softpipe/i.test(rn); } catch (e) { soft = false; }   // (a CPU rasteriser: the model then renders at reduced resolution)
+      try { const di = gl.getExtension('WEBGL_debug_renderer_info'), rn = String(di ? gl.getParameter(di.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); RN = rn; soft = /swiftshader|llvmpipe|software|softpipe/i.test(rn); } catch (e) { soft = false; }   // (a CPU rasteriser: the model then renders at reduced resolution)
       gen++; PAR = ASYNC ? gl.getExtension('KHR_parallel_shader_compile') : null; compile(!!PAR); return true;   /* (v479 TP: in the background when ready() asked and the extension is there) */
     } catch (e) { failed = true; gl = null; return false; }
   }
@@ -7965,7 +7973,7 @@ void main() {
     if (M.gl && M.gl.gen === gen) return M.gl;
     if (M.idx instanceof Uint32Array && !ext32) return null;
     const mk = (t, d) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, d, gl.STATIC_DRAW); return b; };
-    M.gl = { gen, p: mk(gl.ARRAY_BUFFER, M.pos), n: mk(gl.ARRAY_BUFFER, M.nrm), a: mk(gl.ARRAY_BUFFER, M.att), i: mk(gl.ELEMENT_ARRAY_BUFFER, M.idx), it: M.idx instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, n3: M.idx.length };
+    M.gl = { gen, p: mk(gl.ARRAY_BUFFER, M.pos), n: mk(gl.ARRAY_BUFFER, M.nrm), a: mk(gl.ARRAY_BUFFER, M.att), i: mk(gl.ELEMENT_ARRAY_BUFFER, M.idx), it: M.idx instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, n3: M.idx.length, b: M.bw ? mk(gl.ARRAY_BUFFER, M.bw) : null };   /* (BH: M.bw, four floats a vertex: the skinned meshes' bones) */
     return M.gl;
   }
   /* refresh a mesh's attributes (occlusion) after it changed */
@@ -7976,7 +7984,7 @@ void main() {
      items: [{ mesh, R0, R1, R2, T (part -> world), alpha, glow, kind, wear }] (opaque ones first). Returns the canvas. */
   let calls = 0, tris = 0, LX = null; const RIM0 = [0.8, 0.55, 1.45], AMB0 = [1, 1, 1];   // (the defaults: Susano O's violet rim)
   const KEPT = new Int32Array(16); let KI = 0;   /* v460 R3: the sizes (W, H) of the last 8 kept passes, for the canvas's envelope (render) */
-  const OUTC = [0.012, 0.03, 0.1];
+  const OUTC = [0.012, 0.03, 0.1], XP0 = new Float32Array(12);
   function render(W, H, S, items) {
     if (!ok()) return null;
     if (typeof PERF !== 'undefined' && W * H > 64) PERF.copy();   /* (v439 SP: a model pass, laid on the canvas by its caller: counted for the readout) */
@@ -8005,22 +8013,28 @@ void main() {
     gl.uniform3fv(U.uV, S.v); gl.uniform3fv(U.uLK, S.lk); gl.uniform3fv(U.uLS, S.ls); gl.uniform3fv(U.uLR, S.lr); gl.uniform3fv(U.uUP, S.up); gl.uniform1f(U.uLow, S.low ? 1 : 0); gl.uniform1f(U.uTime, S.t || 0); if (S.clip) gl.uniform3f(U.uClip, 1, S.clip[0], S.clip[1] || 0.05); else gl.uniform3f(U.uClip, 0, 0, 0); if (S.occ && U.uOcc) { gl.uniform4fv(U.uOcc, S.occ); gl.uniform1f(U.uNOcc, S.nocc || 0); } else gl.uniform1f(U.uNOcc, 0); gl.uniform3fv(U.uRim, S.rim || RIM0); gl.uniform3fv(U.uAmb, S.amb || AMB0);
     gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
     calls = 0; tris = 0; let lastM = null;
+    let skA = false, skU = false, xpU = false;   /* (BH) the skinned path's state: attribute 3 an array only for a mesh with bones (else the constant 0), the palette and the extra parameters sent only for an item that has them */
+    const skin = (g, it) => { const on = !!(g.b && it.bones && U.uBn); if (on) { if (!skA) { gl.enableVertexAttribArray(3); skA = true; } gl.bindBuffer(gl.ARRAY_BUFFER, g.b); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 0, 0); gl.uniform4fv(U.uBn, it.bones); gl.uniform4f(U.uSk, 1, it.sailT || 0, it.sailR || 0, it.sailP || 0); skU = true; }
+      else { if (skA) { gl.disableVertexAttribArray(3); gl.vertexAttrib4f(3, 0, 0, 0, 0); skA = false; } if (skU) { gl.uniform4f(U.uSk, 0, 0, 0, 0); skU = false; } }
+      if (it.xp && U.uXP) { gl.uniform4fv(U.uXP, it.xp); xpU = true; } else if (xpU) { gl.uniform4fv(U.uXP, XP0); xpU = false; } };
+    gl.disableVertexAttribArray(3); gl.vertexAttrib4f(3, 0, 0, 0, 0); if (U.uSk) gl.uniform4f(U.uSk, 0, 0, 0, 0); if (U.uXP) gl.uniform4fv(U.uXP, XP0);
     const bindM = g => { if (lastM !== g) { gl.bindBuffer(gl.ARRAY_BUFFER, g.p); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, g.n); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, g.a); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i); lastM = g; } };
     // the outline (S.outline: its thickness in pixels of this image; off when absent): every opaque item that has not opted out
     // (item.outline === false) is drawn first as a hull pushed out along its normals by that many pixels and set back in
     // depth, in one flat colour (S.outlineCol, a dark blue by default); the items then draw over their own hulls
     if (S.outline > 0) { const oc = S.outlineCol || OUTC; gl.uniform3f(U.uOutV, 2 * S.outline / W, 2 * S.outline / H, S.outlineBias || 0.006); gl.uniform4f(U.uOutF, oc[0], oc[1], oc[2], 1); gl.depthMask(true);
-      for (const it of items) { if (it.outline === false || !(it.alpha > 0.6)) continue; const g = upload(it.mesh); if (!g) continue; bindM(g);
+      for (const it of items) { if (it.outline === false || !(it.alpha > 0.6)) continue; const g = upload(it.mesh); if (!g) continue; bindM(g); skin(g, it);
         gl.uniform3fv(U.uR0, it.R0); gl.uniform3fv(U.uR1, it.R1); gl.uniform3fv(U.uR2, it.R2); gl.uniform3fv(U.uT, it.T); gl.uniform1f(U.uAlpha, it.alpha > 0.995 ? 1 : it.alpha);
         gl.drawElements(gl.TRIANGLES, it.cnt || g.n3, g.it, (it.first || 0) * (g.it === gl.UNSIGNED_INT ? 4 : 2)); calls++; tris += (it.cnt || g.n3) / 3; } }   /* (v415 TI: it.first, it.cnt draw one stretch of a mesh's indices - one stone of a merged bone) */
     gl.uniform3f(U.uOutV, 0, 0, 0); gl.uniform4f(U.uOutF, 0, 0, 0, 0);
     for (const it of items) { const g = upload(it.mesh); if (!g) continue;
       if (lastM !== g) { gl.bindBuffer(gl.ARRAY_BUFFER, g.p); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, g.n); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, g.a); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i); lastM = g; }
+      skin(g, it);
       gl.uniform3fv(U.uR0, it.R0); gl.uniform3fv(U.uR1, it.R1); gl.uniform3fv(U.uR2, it.R2); gl.uniform3fv(U.uT, it.T); gl.uniform3fv(U.uM0, it.R0); gl.uniform3fv(U.uM1, it.R1); gl.uniform3fv(U.uM2, it.R2);
       gl.uniform1f(U.uAlpha, it.alpha); gl.uniform1f(U.uFx, it.fx || 0); gl.uniform1f(U.uGlow2, it.glow2 || 0); gl.uniform1f(U.uSpill, it.spill || 0); gl.uniform1f(U.uGlow, it.glow); gl.uniform1f(U.uKind, it.kind || 0); gl.uniform1f(U.uWear, it.wear == null ? 1 : it.wear);
       gl.depthMask(it.alpha > 0.995);
       gl.drawElements(gl.TRIANGLES, it.cnt || g.n3, g.it, (it.first || 0) * (g.it === gl.UNSIGNED_INT ? 4 : 2)); calls++; tris += (it.cnt || g.n3) / 3; }   /* (v415 TI) */
-    gl.depthMask(true);
+    gl.depthMask(true); if (skA) { gl.disableVertexAttribArray(3); gl.vertexAttrib4f(3, 0, 0, 0, 0); }
     return cv;
   }
   /* halos(c, list): soft feathered light discs composited with 'lighter' over what is drawn (a ring's, a blade edge's, a
@@ -8033,6 +8047,6 @@ void main() {
     for (const h of list) { const a = Math.max(0, Math.min(1, h.a == null ? 0.3 : h.a)); if (!(a > 0.004) || !(h.r > 0)) continue; const sp = haloSprite(HALO[h.col] || h.col || HALO.mint); if (!sp) break; const ry = h.r * (h.sy == null ? 1 : h.sy); c.globalAlpha = a; c.drawImage(sp, h.x - h.r, h.y - ry, h.r * 2, ry * 2); }
     c.restore(); }
   /* (v426 BL) free a mesh's GPU buffers (its arrays stay: it uploads again when next drawn) */
-  function free(M) { if (M && M.gl && gl && M.gl.gen === gen && !gl.isContextLost()) { try { gl.deleteBuffer(M.gl.p); gl.deleteBuffer(M.gl.n); gl.deleteBuffer(M.gl.a); gl.deleteBuffer(M.gl.i); } catch (e) {} } if (M) M.gl = null; }
-  return { builder, ok, render, touch, touchGeo, halos, HALO, free /* v426 BL */, ready, hold /* v479 TP */, get compiled() { return !!prog && !PEND; } /* v479 TP */, get parallel() { return !!PAR; } /* v479 TP */, get stats() { return { calls, tris, gl2: isGL2, lost, failed, soft }; }, get soft() { return soft; }, get canvas() { return cv; }, loseForTest() { LX = gl && gl.getExtension('WEBGL_lose_context'); if (LX) LX.loseContext(); return !!LX; }, restoreForTest() { if (LX) LX.restoreContext(); } };
+  function free(M) { if (M && M.gl && gl && M.gl.gen === gen && !gl.isContextLost()) { try { gl.deleteBuffer(M.gl.p); gl.deleteBuffer(M.gl.n); gl.deleteBuffer(M.gl.a); gl.deleteBuffer(M.gl.i); if (M.gl.b) gl.deleteBuffer(M.gl.b); } catch (e) {} } if (M) M.gl = null; }
+  return { builder, ok, render, touch, touchGeo, halos, HALO, free /* v426 BL */, ready, hold /* v479 TP */, get compiled() { return !!prog && !PEND; } /* v479 TP */, get parallel() { return !!PAR; } /* v479 TP */, get stats() { return { calls, tris, gl2: isGL2, lost, failed, soft }; }, get soft() { return soft; }, get canvas() { return cv; }, BONES: 48 /* (BH) the skinned path's palette size */, get info() { return { renderer: RN, backend: gl ? (isGL2 ? 'WebGL2' : 'WebGL1') : 'none', soft, skin: !!(U && U.uBn) }; }, loseForTest() { LX = gl && gl.getExtension('WEBGL_lose_context'); if (LX) LX.loseContext(); return !!LX; }, restoreForTest() { if (LX) LX.restoreContext(); } };
 })();
