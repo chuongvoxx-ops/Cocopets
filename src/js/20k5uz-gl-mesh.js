@@ -8015,7 +8015,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       vec3 F0=vec3(0.16,0.156,0.182)*mix(0.7,1.4,tH)*(0.74+0.52*g2);float rough=0.36+0.12*(g2*2.0-1.0)+0.1*(tH-0.5),anis=0.7,dfk=0.3;
       if(rec>0.5){F0=vec3(0.035,0.035,0.04);rough=0.62;anis=0.0;}
       if(lac>0.5){F0=vec3(0.05,0.05,0.06);rough=0.1;anis=0.0;}
-      if(id==2501){F0=vec3(0.97,0.63,0.26)*mix(vec3(0.78,0.75,0.7),vec3(1.05,1.07,1.1),tH)*(0.82+0.36*g2);rough=0.3+0.12*(g2*2.0-1.0)+0.06*(tH-0.5);anis=0.75;dfk=0.1;if(v2>0.5)rough=0.26+0.05*(g2*2.0-1.0);if(pol>0.5){F0=vec3(1.0,0.76,0.38);rough=0.19+0.05*(g2*2.0-1.0);anis=0.3;}}
+      if(id==2501){F0=vec3(1.0,0.6,0.22)*mix(vec3(0.78,0.75,0.7),vec3(1.05,1.07,1.1),tH)*(0.82+0.36*g2);rough=0.3+0.12*(g2*2.0-1.0)+0.06*(tH-0.5);anis=0.75;dfk=0.1;if(v2>0.5)rough=0.26+0.05*(g2*2.0-1.0);if(pol>0.5){F0=vec3(1.0,0.76,0.38);rough=0.19+0.05*(g2*2.0-1.0);anis=0.3;}}
       if(id==2502){F0=vec3(0.9,0.91,0.95);rough=0.22;anis=0.4;if(v2>0.5){F0=mix(vec3(0.34,0.34,0.36),vec3(0.95,0.95,0.97),smoothstep(0.6,0.95,edge));rough=0.22+0.05*(g2*2.0-1.0);anis=0.8;dfk=0.04;}if(pol>0.5){F0=vec3(0.95,0.95,0.97);rough=0.09;anis=0.15;}}
       if(id==2509){F0=bF>0.15?vec3(0.95,0.7,0.3):vec3(0.74,0.72,0.68);rough=bF>0.15?0.2:0.26;anis=0.3;}
       /* the bevel: black titanium's rims and cutting edges are silver, polished */
@@ -8025,7 +8025,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       float wr=(id==2501?0.0:0.4)*(1.0-bWing)*(1.0-bAO)*smoothstep(0.55,0.75,dU.b)*(1.0-rec)*bDet;rough=mix(rough,0.5,wr*0.5);rough=max(0.1,rough-0.12*dSc);
       float dcv=grv;
       vec3 nm=normalize(n+bt*((g1-0.5)*0.1+dSc*0.12)*bDet*max(anis,0.3));float nvm=max(0.001,dot(nm,uV));vec3 rm=2.0*nvm*nm-uV;
-      vec3 Fr=F0+(1.0-F0)*fr*(1.0-rough*0.6),ev=bhEnv(rm,rough);if(id==2501){float lu=dot(ev,vec3(0.4,0.45,0.15));lu=lu*lu*(1.25+0.9*lu);ev=vec3(lu)*mix(vec3(1.0,0.82,0.6),vec3(1.2,1.22,1.2),smoothstep(0.9,3.0,lu))*mix(1.0,0.5+0.7*dT.g,0.3+0.6*bOc)+vec3(0.05,0.02,0.004);}else{float lu=dot(ev,vec3(0.33));ev=mix(ev,vec3(lu)*vec3(1.0,0.99,1.03),0.75);if(id==2500&&lac<0.5&&rec<0.5)ev=mix(ev,ev*(0.55+1.3*lu),0.7);}
+      vec3 Fr=F0+(1.0-F0)*fr*(1.0-rough*0.6),ev=bhEnv(rm,rough);if(id==2501){float lu=dot(ev,vec3(0.4,0.45,0.15));lu=lu*lu*(1.25+0.9*lu);ev=vec3(lu)*mix(vec3(1.06,0.8,0.52),vec3(1.2,1.2,1.16),smoothstep(0.9,3.0,lu))*mix(1.0,0.5+0.7*dT.g,0.3+0.6*bOc)+vec3(0.05,0.02,0.004);}else{float lu=dot(ev,vec3(0.33));ev=mix(ev,vec3(lu)*vec3(1.0,0.99,1.03),0.75);if(id==2500&&lac<0.5&&rec<0.5)ev=mix(ev,ev*(0.55+1.3*lu),0.7);}
       float nh=max(0.0,dot(nm,hv)),pw=2.0/(rough*rough+0.003),ga=rough*0.8,ga2=ga*ga,gd=nh*nh*(ga2-1.0)+1.0,sp=min(ga2/(3.14159*gd*gd)*0.75,10.0),an=bhAn(tg,hv,rough*0.8)*(0.35+0.65*pow(nh,pw*0.08));
       float spec=mix(sp,an*1.3,anis*0.7)*max(0.0,nl)*sh;
       /* the membrane beneath a wing's blade: a narrow scarlet reflection */
@@ -8033,12 +8033,12 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       float cav=mix(0.2,1.0,bAO*(2.0-bAO))*oc*(1.0-0.8*dcv)*(0.1+0.9*bK*bK);spec*=smoothstep(0.1,0.6,bK);
       c=(F0*dfk*(dif*KEY+0.3)+Fr*(ev*cav*(1.0+0.7*dSc)+spec*KEY)+Fr*SC*scr*0.55*cav)*(1.0+wr*0.6);
       c+=pow(1.0-nv,2.2)*max(0.0,dot(n,uLR)+0.45)*uRim*(0.22+0.25*bFar)*cav;
-      c+=F0*(vec3(0.3,0.31,0.36)*bev*(0.35+0.65*bFar)+step(2500.5,float(id))*step(float(id),2501.5)*(0.1+0.3*bFar))*cav;
+      c+=F0*(vec3(0.3,0.31,0.36)*bev*(0.35+0.65*bFar)+step(2500.5,float(id))*step(float(id),2501.5)*(0.1+0.3*bFar))*cav;if(id==2501)c=mix(c,c*vec3(1.5,1.3,0.95)+vec3(0.1,0.05,0.0)*cav,bFar);
       c+=vec3(1.0,0.09,0.05)*pow(1.0-nv,2.6)*(0.3+0.2*F0.r)*cav*(1.0-bWing);
       c+=(F0*0.35+0.05)*starL*(1.0+2.0*(1.0-rough));
-      if(id==2509)c+=GE*bThr*0.25*max(0.0,-n.z*0.5+0.5);
+      if(id==2509)c+=GE*(0.1+bThr)*0.55*max(0.0,-n.z*0.5+0.5);
       em=mix(GW,WH,0.4)*pul*1.3+SC*bBlade*bWing*smoothstep(0.75,1.0,edge)*0.9;
-      if(id==2501)em+=vec3(1.0,0.34,0.05)*smoothstep(0.5,0.95,bOc)*(0.1+0.22*bJoint+0.3*bChg);
+      if(id==2501)em+=vec3(1.0,0.34,0.05)*smoothstep(0.4,0.95,bOc)*(0.14+0.3*bJoint+0.3*bChg);
       if(id==2501&&bF<0.15){float sm=smoothstep(0.86,0.97,edge)*(1.0-bWing);em+=vec3(1.0,0.5,0.12)*sm*(0.1+0.5*bJoint+0.6*bChg+0.8*bLock*(1.0-bLock)*4.0);c+=vec3(0.2,0.1,0.02)*cav;}
       c+=em;}
     if(id==2503){float ins=step(0.15,bF);vec3 ev=bhEnv(rr,0.06),ev2=bhEnv(rr,0.4);float fd=0.045+0.955*fr,nh=max(0.0,dot(n,hv));
@@ -8050,7 +8050,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       c=mix(c,FrS*(bhEnv(rr,0.2)*oc+KEY*pow(nh,50.0)*6.5*max(0.0,nl)*sh),bev);
       c+=pow(1.0-nv,2.6)*max(0.0,dot(n,uLR)+0.3)*uRim*0.2+vec3(0.06)*starL;
       em=mix(GW,WH,0.4)*pul*1.3+SC*bBlade*bev*0.9;c+=em;}
-    if(id==2504){float u=clamp(bF/0.45,0.0,1.0),sv=clamp(edge,0.0,1.0),rib=1.0-abs(sv*2.0-1.0),dm=abs(fract(sv*3.0+0.5)-0.5)/3.0,mrib=0.0*dm,thick=1.0-0.82*smoothstep(0.0,0.3,rib)*(0.35+0.65*u);
+    if(id==2504){float u=clamp(bF/0.45,0.0,1.0),sv=clamp(edge,0.0,1.0),rib=1.0-abs(sv*2.0-1.0),dm=abs(fract(sv*3.0+0.5)-0.5)/3.0,mrib=smoothstep(0.016,0.004,dm)*smoothstep(0.1,0.3,u)*(1.0-smoothstep(0.75,0.95,u))*(1.0-bFar)*0.5,hem=smoothstep(0.9,0.97,u),thick=1.0-0.82*smoothstep(0.0,0.3,rib)*(0.35+0.65*u);
       /* the sail's own coordinates (out from the wrist, across the span): the veins and folds stretch with it. Folds run out along the fingers; the veins branch across them and glow */
       vec2 q=vec2(u*6.0+bS*5.0,sv*3.0);float w0=vn(q*0.9+vec2(0.0,bT*0.05)),fold=vn(vec2(u*2.2+w0,sv*30.0+bS*9.0)),w1=vn(q*1.9+7.3);
       /* the veins: five run out from the wrist along the panel, wavering, each throwing a fork part way out; a thin lit core, a soft glow round it */
@@ -8061,7 +8061,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       float capl=smoothstep(0.045,0.0,abs(vn(vec2(u*24.0+w1*3.0+bS*9.0,sv*58.0+w0*5.0))-0.5))*bDet*(1.0-0.6*thick);
       float vein=(vcore+vglow*0.6+capl*0.3)*smoothstep(0.02,0.16,u)*(1.0-0.5*ribV);
       float cur=vein*(0.45+0.55*sin(u*17.0-bT*1.5+w0*6.0))*(0.3+0.7*smoothstep(0.25,0.75,vn(vec2(u*3.0-bT*0.3,sv*2.0+bS))));
-      vec3 alb=mix(vec3(1.0,0.07,0.04),vec3(0.5,0.02,0.03),clamp(thick*0.8+0.2*ribV+0.25*(1.0-u)*(1.0-u),0.0,1.0))*(0.8+0.4*fold);alb*=1.0-0.8*mrib;alb=mix(alb,vec3(1.0,0.3,0.16),min(1.0,vein)*0.6);alb*=1.0-0.22*bDet*thick*vn(vec2(u*40.0,sv*90.0+bS*7.0));float lum=(0.3+0.62*smoothstep(0.0,0.34,rib))*(0.42+0.58*smoothstep(0.0,0.45,u))*(0.75+0.5*w0)*(1.0+0.8*bFar);alb*=lum;
+      vec3 alb=mix(vec3(1.0,0.07,0.04),vec3(0.5,0.02,0.03),clamp(thick*0.8+0.2*ribV+0.25*(1.0-u)*(1.0-u),0.0,1.0))*(0.8+0.4*fold);alb*=(1.0-0.8*mrib)*(1.0-0.55*hem);alb=mix(alb,vec3(1.0,0.3,0.16),min(1.0,vein)*0.6);alb*=1.0-0.22*bDet*thick*vn(vec2(u*40.0,sv*90.0+bS*7.0));float lum=(0.3+0.62*smoothstep(0.0,0.34,rib))*(0.42+0.58*smoothstep(0.0,0.45,u))*(0.75+0.5*w0)*(1.0+0.8*bFar);alb*=lum;
       float wrap=clamp((nl+0.45)/1.45,0.0,1.0)*mix(1.0,sh,0.6),back=clamp((-nl+0.3)/1.3,0.0,1.0),nh=max(0.0,dot(n,hv));
       vec3 amb=mix(vec3(0.1,0.09,0.11),vec3(0.34,0.36,0.44),hm)*uAmb*mix(1.0,oc,0.6);
       vec3 tr=vec3(1.5,0.1,0.04)*(1.0-thick)*(back*1.15+0.2)*(0.75+0.5*w0)*uAmb;
@@ -8081,8 +8081,8 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
     if(id==2507){float ey=max(0.2,abs(NL.y)),ex=NL.x/ey,ez=NL.z/ey*0.42,er=length(vec2(ex,ez)),ang=atan(ez,ex),fac=0.72+0.28*sin(ang*16.0+0.6*sin(er*9.0)),pup=smoothstep(0.035,0.07,abs(ex)+0.25*ez*ez*8.0);
       vec3 col=mix(vec3(2.1,1.5,0.6),vec3(1.5,0.3,0.03),smoothstep(0.05,0.55,er))*fac*(0.25+0.75*pup);c=col*(0.35+1.0*bEye)*(0.9+0.1*sin(bT*5.0))+vec3(1.0)*pow(max(0.0,dot(n,hv)),90.0)*1.5;em=c;}
     if(id==2508){float gum=step(0.15,bF),dp=clamp(ao,0.0,1.0),fl=vn(L.xy*2.0-bT*1.1);
-      if(gum>0.5){c=vec3(0.16,0.02,0.02)*(0.3+dif+0.4*hm)+vec3(1.0)*pow(max(0.0,dot(n,hv)),60.0)*0.5*sh+GE*bThr*0.35;em=GE*bThr*0.2;}
-      else{c=vec3(0.05,0.015,0.012)*(0.4+hm)+mix(vec3(1.5,0.42,0.08),vec3(1.7,1.1,0.5),bThr*fl)*(0.1+1.1*bThr)*(1.0-0.75*dp)*(0.7+0.3*fl);em=c*0.8;}}
+      if(gum>0.5){c=vec3(0.16,0.02,0.02)*(0.3+dif+0.4*hm)+vec3(1.0)*pow(max(0.0,dot(n,hv)),60.0)*0.5*sh+GE*(0.12+bThr*0.7);em=GE*bThr*0.2;}
+      else{c=vec3(0.05,0.015,0.012)*(0.4+hm)+mix(vec3(1.5,0.42,0.08),vec3(1.7,1.1,0.5),bThr*fl)*(0.3+1.2*bThr)*(1.0-0.75*dp)*(0.7+0.3*fl);em=c*0.8;}}
     if(id==2511){float cen=1.0-smoothstep(0.0,0.9,edge);vec3 col=mix(vec3(1.15,0.04,0.03),vec3(2.3,1.2,0.9),pow(cen,3.0)*0.85);float fl=0.8+0.2*sin(bT*2.3+L.z*1.3);
       c=col*(0.6+0.5*bTen+0.4*bChg)*fl+bhEnv(rr,0.1)*(0.04+0.7*fr);em=col*(0.5+0.4*bTen)*fl;}
     if(id==2512){float k=bF>0.25?(0.3+0.5*bTen+0.4*bChg):bF>0.15?bEye:bStar;vec3 col=bF>0.25?vec3(1.6,0.14,0.08):bF>0.15?vec3(1.7,0.75,0.2):vec3(0.7,0.95,1.8);float a=pow(nv,2.6)*(bF>0.25?0.26:bF>0.15?0.5+0.45*bFar:0.42+0.5*bFar)*min(1.6,k)*(0.92+0.08*sin(bT*3.0))*(1.0-smoothstep(0.2,0.8,uSpill));col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*(bF>0.25?0.75:0.25));return;}
