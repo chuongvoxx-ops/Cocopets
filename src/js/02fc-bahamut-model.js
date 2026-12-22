@@ -191,7 +191,7 @@ const BAHA_GL = (() => {
     const Hh = sec ? sec.H : S.map(H), bk = sec && sec.B != null ? sec.B : 1;
     const ring = u => { const uu = lerp(u0, u1, u), c = Cc(uu), c2 = Cc(min(1, uu + 0.01)), c1 = Cc(max(0, uu - 0.01)), t = norm(sub(c2, c1)), a = [0, t[2], -t[1]], w = max(0.002, o.hw(uu)), tk = max(0.0015, o.th(uu)), cc = add(c, mul(a, sk(uu) * w)), P = [];
       for (let i = 0; i < S.length; i++) P.push(add(add(cc, mul(a, S[i] * w)), [Hh[i] * tk, 0, 0])); for (let i = S.length - 1; i >= 1; i--) P.push(add(add(cc, mul(a, S[i] * w)), [-Hh[i] * tk * bk, 0, 0])); return P; };
-    const n = S.length, F = [], au = u => lerp(u0, u1, u), mC = c => (c === 'E' ? o.mE : c === 'S' ? (o.mS == null ? o.mF : o.mS) : c === 'I' ? o.mI : o.mF), mOf = i => (sec ? mC(sec.M[i]) : i === 0 ? o.mE : o.mI != null && i === 2 ? o.mI : i === n - 2 ? (o.mS == null ? o.mF : o.mS) : o.mF);
+    const n = S.length, F = [], au = u => lerp(u0, u1, u), mC = c => (c === 'E' ? o.mE : c === 'S' ? (o.mS == null ? o.mF : o.mS) : c === 'I' ? (o.mI == null ? o.mF : o.mI) : c === 'R' ? MT.tiRecess : o.mF), mOf = i => (sec ? mC(sec.M[i]) : i === 0 ? o.mE : o.mI != null && i === 2 ? o.mI : i === n - 2 ? (o.mS == null ? o.mF : o.mS) : o.mF);
     for (let i = 0; i < n - 1; i++) F.push([i, i + 1, mOf(i), sec ? sec.E[i][0] : EA ? EA[i] : i === 0 ? 1 : 0.25, sec ? sec.E[i][1] : EA ? EA[i + 1] : i === 0 ? 0.85 : i === n - 2 ? 0.9 : 0.25, au]);
     F.push([n - 1, n, o.mS == null ? o.mF : o.mS, 0.9, 0.9, au]);
     for (let i = 0; i < n - 1; i++) { const k = n + i, j = n - 2 - i; F.push([k, (k + 1) % (2 * n - 1), mOf(j), sec ? sec.E[j][1] : EA ? EA[j + 1] : j === 0 ? 0.85 : 0.25, sec ? sec.E[j][0] : EA ? EA[j] : j === 0 ? 1 : 0.25, au]); }
@@ -203,17 +203,22 @@ const BAHA_GL = (() => {
     cup: o.cup == null ? -0.3 : o.cup, th: o.th || 0.09 * w + 0.05, nu: o.nu || 6, nv: 2, mat: m, under: MT.tiRecess, rimMat: o.rim == null ? MT.SIL : o.rim, trim0: 0.7, endTrim: 2 }); }
   /* a nested bearing round the frame's x axis: a titanium housing, a gold ring, a dark recess with the thin lit ring, the brushed face (face: true gives
      only the turning face and its boss; false only the housing) */
-  function bearing(Bd, r, o) { o = o || {}; const d = o.d || 0.42 * r, RC = MT.tiRecess, CR = MT.chrome, RG = MT.ring, G2 = MT.GOLD;
-    if (o.face !== true) Bd.lathe([[-d, r * 0.72, RC, 0], [-d, r * 0.98, TI, 0.3], [-d * 0.6, r * 1.08, TI, 0.95], [d * 0.6, r * 1.08, TI, 0.95], [d, r * 0.98, TI, 0.3], [d, r * 0.9, TI, 0.95],
-      [d, r * 0.9, G2, 0.2], [d * 1.16, r * 0.88, G2, 0.95], [d * 1.16, r * 0.78, G2, 0.95], [d * 0.95, r * 0.76, G2, 0.2],
-      [d * 0.95, r * 0.76, RC, 0], [d * 0.4, r * 0.74, RC, 0], [d * 0.4, r * 0.71, RC, 0],
-      [d * 0.4, r * 0.71, CR, 0], [d * 0.66, r * 0.7, CR, 0], [d * 0.66, r * 0.645, CR, 0], [d * 0.4, r * 0.635, CR, 0],
-      [d * 0.4, r * 0.635, RC, 0], [d * 0.4, r * 0.605, RC, 0],
-      [d * 0.4, r * 0.625, RG, 0], [d * 0.98, r * 0.615, RG, 0], [d * 0.98, r * 0.525, RG, 0], [d * 0.4, r * 0.515, RG, 0],
-      [d * 0.4, r * 0.535, RC, 0], [d * 0.4, r * 0.5, RC, 0]], TI, { seg: o.seg || 28, edge: j => [0, 0.3, 0.95, 0.95, 0.3, 0.95, 0.2, 0.95, 0.95, 0.2][j] || 0 });
-    if (o.face !== false) { Bd.lathe([[d * 0.45, r * 0.5, MT.goldRadial], [d * 1.0, r * 0.5, MT.goldRadial], [d * 1.1, r * 0.45, MT.goldRadial], [d * 1.16, r * 0.24, MT.goldRadial], [d * 1.16, r * 0.24, RC], [d * 1.02, r * 0.23, RC], [d * 1.02, r * 0.2, RC], [d * 1.02, r * 0.2, G2], [d * 1.4, r * 0.19, G2], [d * 1.48, r * 0.12, G2], [d * 1.48, 0.001, G2]], GOLD, { seg: o.seg || 28, edge: j => (j === 1 || j === 2 || j === 8 ? 0.8 : 0.1) });
-      const nb = o.bolts == null ? 6 : o.bolts; for (let i = 0; i < nb; i++) { const a = i / nb * TAU; Bd.ell([d * 1.12, cos(a) * r * 0.36, sin(a) * r * 0.36], [0.05 * r + 0.02, 0.055 * r, 0.055 * r], MT.chrome, { seg: 6, rings: 3 }); } }
-    if (o.back) Bd.lathe([[-d, r * 0.72, TI, 0.3], [-d * 1.12, r * 0.7, G2, 0.95], [-d * 1.12, r * 0.6, G2, 0.95], [-d * 0.92, r * 0.58, RC, 0], [-d * 0.92, r * 0.34, RC, 0], [-d * 1.2, r * 0.3, TI, 0.95], [-d * 1.3, r * 0.16, TI, 0.3], [-d * 1.3, r * 0.14, CR, 0], [-d * 1.42, r * 0.1, CR, 0], [-d * 1.42, 0.001, CR, 0]], TI, { seg: o.seg || 28, edge: j => [0.3, 0.95, 0.95, 0, 0, 0.95, 0.3, 0, 0, 0][j] || 0 });
+  function bearing(Bd, r, o) { o = o || {}; const d = o.d || 0.42 * r, RC = MT.tiRecess, CR = MT.chrome, RG = MT.ring, G2 = MT.GOLD, GR = MT.goldRadial, sg = o.seg || 28, ed = P => j => P[j][3] || 0;
+    if (o.face !== true) { tn(Bd, 1); const pf = [[-d, r * 0.74, RC, 0], [-d, r * 1.0, TI, 0.3], [-d * 0.55, r * 1.1, TI, 0.95], [d * 0.5, r * 1.1, TI, 0.95], [d * 0.8, r * 1.03, TI, 0.95],   /* the titanium housing */
+        [d * 0.8, r * 1.03, G2, 0.2], [d * 1.12, r * 1.0, G2, 0.95], [d * 1.24, r * 0.95, G2, 0.95], [d * 1.24, r * 0.9, G2, 0.3],   /* the outer brass ring, stepped */
+        [d * 1.24, r * 0.9, RC, 0], [d * 1.14, r * 0.888, RC, 0], [d * 1.14, r * 0.868, RC, 0],   /* a machined groove */
+        [d * 1.14, r * 0.868, GR, 0.9], [d * 1.32, r * 0.852, GR, 0.9], [d * 1.32, r * 0.74, GR, 0.9], [d * 1.1, r * 0.72, GR, 0.2],   /* the brushed brass land */
+        [d * 1.1, r * 0.72, RC, 0], [d * 0.5, r * 0.7, RC, 0], [d * 0.5, r * 0.69, RC, 0],   /* the dark recess */
+        [d * 0.5, r * 0.69, RG, 0], [d * 1.02, r * 0.675, RG, 0], [d * 1.02, r * 0.6, RG, 0], [d * 0.5, r * 0.585, RG, 0],   /* the lit ring */
+        [d * 0.5, r * 0.585, RC, 0], [d * 0.5, r * 0.56, RC, 0]]; Bd.lathe(pf, TI, { seg: sg, edge: ed(pf) }); }
+    if (o.face !== false) { tn(Bd, 5); const pf = [[d * 0.6, r * 0.56, GR, 0.2], [d * 1.18, r * 0.56, GR, 0.9], [d * 1.3, r * 0.52, GR, 0.9], [d * 1.3, r * 0.41, GR, 0.2],   /* the turning face: a brushed step */
+        [d * 1.3, r * 0.41, RC, 0], [d * 1.2, r * 0.4, RC, 0], [d * 1.2, r * 0.375, RC, 0],
+        [d * 1.2, r * 0.375, GR, 0.9], [d * 1.52, r * 0.355, GR, 0.9], [d * 1.58, r * 0.31, GR, 0.3], [d * 1.58, r * 0.21, GR, 0.2],   /* the raised hub */
+        [d * 1.58, r * 0.21, RC, 0], [d * 1.47, r * 0.2, RC, 0], [d * 1.47, r * 0.18, RC, 0],
+        [d * 1.47, r * 0.18, G2, 0.9], [d * 1.8, r * 0.168, G2, 0.9], [d * 1.9, r * 0.1, G2, 0.3], [d * 1.9, 0.001, G2, 0.1]];   /* the boss */
+      Bd.lathe(pf, GOLD, { seg: sg, edge: ed(pf) });
+      const nb = o.bolts == null ? 8 : o.bolts; for (let i = 0; i < nb; i++) { const a = i / nb * TAU; Bd.ell([d * 1.3, cos(a) * r * 0.465, sin(a) * r * 0.465], [0.045 * r + 0.02, 0.04 * r, 0.04 * r], MT.chrome, { seg: 6, rings: 3 }); } }
+    if (o.back) Bd.lathe([[-d, r * 0.72, TI, 0.3], [-d * 1.12, r * 0.7, G2, 0.95], [-d * 1.12, r * 0.6, G2, 0.95], [-d * 0.92, r * 0.58, RC, 0], [-d * 0.92, r * 0.34, RC, 0], [-d * 1.2, r * 0.3, TI, 0.95], [-d * 1.3, r * 0.16, TI, 0.3], [-d * 1.3, r * 0.14, CR, 0], [-d * 1.42, r * 0.1, CR, 0], [-d * 1.42, 0.001, CR, 0]], TI, { seg: sg, edge: j => [0.3, 0.95, 0.95, 0, 0, 0.95, 0.3, 0, 0, 0][j] || 0 });
   }
   /* a limb's armoured shaft down -z (hanging) or up +z: a dark core, shells with bevelled rims (front, back), a gold line */
   function shaft(Bd, L, r0, r1, o) { o = o || {}; const sg = o.up ? 1 : -1, Q = o.Q || (n => n), mS = o.m == null ? TI : o.m;
@@ -224,9 +229,11 @@ const BAHA_GL = (() => {
   }
   /* a piston's half up +z, L long: a sleeve (titanium, a gold collar) or the polished rod, with its clevis at the origin */
   const latZ = (Bd, prof, m, o) => { Bd.push([0, 0, 1], [1, 0, 0], [0, 1, 0], [0, 0, 0]); Bd.lathe(prof, m, o); Bd.pop(); };
-  function pistonHalf(Bd, L, r, rod, Q) { Bd.push([0, 0, 1], [0, 1, 0], [-1, 0, 0], [0, 0, 0]); Bd.tor([0, 0, 0], r * 1.15, r * 0.5, rod ? MT.GOLD : TI, { seg: Q(12), rseg: Q(6) }); Bd.pop(); Bd.tube([-r * 0.8, 0, 0], [r * 0.8, 0, 0], r * 0.62, r * 0.62, MT.chrome, { seg: Q(8), cap0: 'flat', cap1: 'flat' });
-    if (rod) latZ(Bd, [[r * 1.3, r * 0.75, MT.GOLD], [r * 2.4, r * 0.62, MT.GOLD], [r * 2.4, r * 0.56, MT.chrome], [L, r * 0.56, MT.chrome]], MT.chrome, { seg: Q(12) });
-    else latZ(Bd, [[r * 1.3, r * 0.8, TI], [r * 2.2, r, TI], [L * 0.72, r, TI], [L * 0.72, r * 1.16, MT.GOLD], [L * 0.8, r * 1.2, MT.GOLD], [L * 0.8, r * 1.02, MT.SEAM], [L * 0.86, r * 1.02, MT.SEAM], [L * 0.86, r * 1.2, MT.GOLD], [L * 0.96, r * 1.16, MT.GOLD], [L, r * 0.92, MT.GOLD], [L, r * 0.62, MT.tiRecess]], TI, { seg: Q(12), edge: j => (j === 1 || j === 2 ? 0.9 : j === 4 || j === 8 ? 0.8 : 0.2) }); }
+  function pistonHalf(Bd, L, r, rod, Q) { Bd.push([0, 0, 1], [0, 1, 0], [-1, 0, 0], [0, 0, 0]); Bd.tor([0, 0, 0], r * 1.2, r * 0.52, rod ? MT.GOLD : TI, { seg: Q(12), rseg: Q(6) }); Bd.pop(); Bd.tube([-r * 0.85, 0, 0], [r * 0.85, 0, 0], r * 0.62, r * 0.62, MT.chrome, { seg: Q(8), cap0: 'flat', cap1: 'flat' });
+    const ed = P => j => P[j][3] || 0;
+    if (rod) { const pf = [[r * 1.3, r * 0.75, MT.GOLD, 0.3], [r * 2.0, r * 0.82, MT.GOLD, 0.9], [r * 2.3, r * 0.82, MT.GOLD, 0.9], [r * 2.3, r * 0.66, MT.GOLD, 0.3], [r * 2.9, r * 0.66, MT.GOLD, 0.9], [r * 2.9, r * 0.56, MT.chrome, 0], [L, r * 0.56, MT.chrome, 0]]; latZ(Bd, pf, MT.chrome, { seg: Q(12), edge: ed(pf) }); }
+    else { const pf = [[r * 1.3, r * 0.85, TI, 0.3], [r * 2.0, r * 1.1, TI, 0.9], [L * 0.3, r * 1.1, TI, 0.2], [L * 0.3, r * 1.24, MT.GOLD, 0.9], [L * 0.36, r * 1.24, MT.GOLD, 0.9], [L * 0.36, r * 1.1, TI, 0.2], [L * 0.56, r * 1.1, TI, 0.2], [L * 0.56, r * 1.2, TI, 0.95], [L * 0.6, r * 1.2, TI, 0.95], [L * 0.6, r * 1.1, TI, 0.2], [L * 0.74, r * 1.1, TI, 0.2],
+        [L * 0.74, r * 1.28, MT.GOLD, 0.9], [L * 0.82, r * 1.32, MT.GOLD, 0.9], [L * 0.82, r * 1.06, MT.SEAM, 0], [L * 0.87, r * 1.06, MT.SEAM, 0], [L * 0.87, r * 1.32, MT.GOLD, 0.9], [L * 0.96, r * 1.26, MT.GOLD, 0.9], [L, r * 0.96, MT.GOLD, 0.3], [L, r * 0.62, MT.tiRecess, 0]]; latZ(Bd, pf, TI, { seg: Q(12), edge: ed(pf) }); } }
 
   /* ---- (showpiece round 2) the sculpting tools ---- */
   /* a builder that also keeps each plate's tone (seal() packs it with the baked occlusion into the fourth bone weight: occlusion 0..1 + 2 x tone) */
@@ -280,6 +287,7 @@ const BAHA_GL = (() => {
   /* cross-sections for blade(): S across (-1 the leading rim .. 1 the trailing), H the height there, M the faces' materials (E the cutting edge's, F the
      face's, S the spine's), E their edge values [at a, at b], B the underside's share of the height */
   const FEA = { S: [-1, -0.72, -0.12, 0.84, 1], H: [0.05, 0.58, 1, 0.5, 0.05], M: ['E', 'F', 'F', 'S'], E: [[1, 1], [0.1, 0], [0, 0.1], [1, 1]], B: 0.5 };
+  const SCY = { S: [-1, -0.66, -0.5, -0.36, -0.14, 0.3, 0.58, 1], H: [0, 0.94, 1, 1, 0.66, 0.66, 0.96, 0.42], M: ['E', 'F', 'I', 'F', 'R', 'F', 'S'], E: [[1, 0.9], [0.3, 0.1], [0.2, 0.2], [0.1, 0.95], [0, 0], [0.95, 0.1], [0.5, 1]], B: 1 };
   const FEA2 = { S: [-1, -0.8, 0, 0.8, 1], H: [0.05, 0.5, 1, 0.5, 0.05], M: ['E', 'F', 'F', 'E'], E: [[1, 1], [0.1, 0], [0, 0.1], [1, 1]], B: 0.6 };
   /* a curved fang seated at p: flat steel facets round a centre line that leaves along d and turns back along bk (a unit vector) toward its point */
   function fang(Bd, p, d, l, r, bk, bv, lo) { const e1 = norm(cross(d, [0.3, 1, 0.2])), e2 = norm(cross(d, e1)), n = lo ? 4 : 5;
@@ -313,7 +321,7 @@ const BAHA_GL = (() => {
   function fingerMesh(q, w, j) { const Bd = mk(q), F = WING[w].f[j], L = F[2], b = F[3], kind = F[4], Q = n => max(4, round(n * q));
     const tp = (u, a, p) => pow(max(0, 1 - pow(u, p || 3)), a || 1);
     if (kind === 'lead') {   // the long leading blade: black titanium, a polished gold cutting edge and a gold line, the forked gold tip
-      blade(Bd, L, b, { u0: 0.015, u1: 0.84, nu: Q(26), hw: u => 1.9 * (0.74 + 0.26 * sin(PI * min(1, u * 1.5))) * (1 - 0.45 * sstep(0.25, 0.86, u)), th: u => 0.7 * (1 - 0.4 * u), bev: 0.34, mE: MT.goldEdge, mF: TI, mI: MT.GOLD, i0: -0.34, i1: -0.12, mS: MT.tiRecess, cap0: true });
+      blade(Bd, L, b, { u0: 0.015, u1: 0.84, nu: Q(26), hw: u => 1.9 * (0.74 + 0.26 * sin(PI * min(1, u * 1.5))) * (1 - 0.45 * sstep(0.25, 0.86, u)), th: u => 0.8 * (1 - 0.4 * u), sec: SCY, mE: MT.goldEdge, mF: TI, mI: MT.GOLD, mS: MT.goldEdge, cap0: true });
       blade(Bd, L, b, { u0: 0.8, u1: 1.0, nu: Q(10), hw: u => 1.45 * pow(max(0, (1 - u) / 0.2), 0.62), th: u => 0.5 * pow(max(0, (1 - u) / 0.2), 0.5) + 0.02, bev: 0.5, mE: MT.goldEdge, mF: MT.GOLD, dy: u => 0.25 + 20 * (u - 0.8) * (u - 0.8) * L * 0.02, skew: () => -0.5 });
       blade(Bd, L, b, { u0: 0.8, u1: 0.925, nu: Q(8), hw: u => 1.05 * pow(max(0, (0.925 - u) / 0.125), 0.7), th: u => 0.36 * pow(max(0, (0.925 - u) / 0.125), 0.5) + 0.02, bev: 0.5, mE: MT.goldEdge, mF: MT.GOLD, dy: u => 0.9 + (u - 0.8) * L * 0.36 + 80 * (u - 0.8) * (u - 0.8) * L * 0.02 });
       for (let i = 0; i < Q(9); i++) { const u = 0.03 + i * 0.045, Bs = GLM.builder(q); void Bs; Bd.push([1, 0, 0], [0, cos(0.5), sin(0.5)], [0, -sin(0.5), cos(0.5)], [0.2, fingerY(b, L, u) + 1.3, u * L]); scaleP(Bd, 5.2 - i * 0.28, 0.85, TI, { rim: i % 3 === 1 ? MT.GOLD : MT.SIL }); Bd.pop(); }
@@ -328,7 +336,7 @@ const BAHA_GL = (() => {
       blade(Bd, L, b, { u0: 0.02, u1: 1, nu: Q(26), hw: u => 1.05 * k * (0.5 + 0.5 * sin(PI * min(1, u * 1.25 + 0.08))) * tp(u, 0.8, 2.2), th: u => 0.5 * tp(u, 0.55, 2), bev: 0.36, mE: MT.SIL, mF: OBS, mS: MT.tiRecess, cap0: true });
       blade(Bd, L, b, { u0: 0.1, u1: 0.8, nu: Q(18), hw: u => 0.8 * k * sin(PI * min(1, (u - 0.1) / 0.7 * 0.82 + 0.1)) * tp((u - 0.1) / 0.7, 0.7, 2.5), th: u => 0.26 * tp((u - 0.1) / 0.7, 0.5, 2), bev: 0.5, mE: MT.SIL, mF: MT.obsInset, dy: u => 1.6 * k + 1.5 * k * sin(PI * (u - 0.1) / 0.7), skew: () => 0.3 });
     } else if (kind === 'knife') {   // the lower pair's leading blade: a large knife tip swept down and out
-      blade(Bd, L, b, { u0: 0.015, u1: 1, nu: Q(26), hw: u => (1.0 + 0.8 * sstep(0.3, 0.74, u)) * tp(u, 0.82, 4.5), th: u => 0.6 * tp(u, 0.5, 2.5), bev: 0.34, mE: MT.SIL, mF: TI, mI: MT.GOLD, i0: -0.3, i1: -0.12, mS: MT.tiRecess, cap0: true, skew: u => 0.35 * sstep(0.3, 0.74, u) });
+      blade(Bd, L, b, { u0: 0.015, u1: 1, nu: Q(26), hw: u => (1.0 + 0.8 * sstep(0.3, 0.74, u)) * tp(u, 0.82, 4.5), th: u => 0.7 * tp(u, 0.5, 2.5), sec: SCY, mE: MT.SIL, mF: TI, mI: MT.GOLD, mS: TI, cap0: true, skew: u => 0.35 * sstep(0.3, 0.74, u) });
       for (let i = 0; i < Q(7); i++) { const u = 0.03 + i * 0.05; Bd.push([1, 0, 0], [0, cos(0.45), sin(0.45)], [0, -sin(0.45), cos(0.45)], [0.2, fingerY(b, L, u) + 1.0, u * L]); scaleP(Bd, 4.2 - i * 0.3, 0.75, TI, { rim: i % 2 ? MT.GOLD : MT.SIL }); Bd.pop(); }
     } else {   // spurs and ribs: slim dark spars with gold tips
       const g0 = kind === 'spur' ? 0.62 : 0.86, wk = kind === 'spur' ? 1.1 : 0.6;
@@ -337,24 +345,35 @@ const BAHA_GL = (() => {
     }
     /* the knuckle where the finger leaves the wrist bearing: a gold collar, a lit seam */
     latZ(Bd, [[0.2, 0.5, MT.GOLD], [0.5, 0.78, MT.GOLD], [1.5, 0.74, MT.GOLD], [1.5, 0.58, MT.SEAM], [1.75, 0.58, MT.SEAM], [1.75, 0.7, MT.GOLD], [2.3, 0.6, MT.GOLD], [2.6, 0.35, MT.GOLD]], GOLD, { seg: Q(10), edge: i => (i === 1 || i === 2 ? 0.7 : 0.1) });
+    if (kind === 'rib' || kind === 'sabre' || kind === 'sabre2' || kind === 'crown2') for (const u of (q < 0.75 ? [0.46] : [0.24, 0.46, 0.68])) { const a = 0.62; Bd.push([1, 0, 0], [0, cos(a), sin(a)], [0, -sin(a), cos(a)], [0.1, fingerY(b, L, u) + 0.25, u * L]); blade(Bd, 2.6 - 1.2 * u, 0.3, { u0: 0, u1: 1, nu: Q(5), hw: uu => 0.34 * pow(1 - uu, 0.6) + 0.01, th: uu => 0.2 * pow(1 - uu, 0.5) + 0.01, dia: true, mE: MT.goldEdge, mF: kind === 'rib' ? MT.GOLD : TI }); Bd.pop(); }
     /* a gold spur bracket partway out (the painting's gold forks inside the fans) */
     if (kind === 'crown') { const u = kind === 'knife' ? 0.36 : 0.4, y0 = fingerY(b, L, u);
       for (const a of [0.55, 1.05]) { Bd.push([1, 0, 0], [0, cos(a), sin(a)], [0, -sin(a), cos(a)], [0.12, y0 + 0.3, u * L]); blade(Bd, a < 0.8 ? 5.2 : 3.6, 0.12, { u0: 0, u1: 1, nu: Q(6), hw: uu => 0.55 * pow(1 - uu, 0.6) + 0.01, th: uu => 0.3 * pow(1 - uu, 0.5) + 0.01, bev: 0.5, mE: MT.goldEdge, mF: MT.GOLD }); Bd.pop(); } }
     return seal(Bd); }
   /* a steel talon hanging from the main wing (its frame: z down the talon, -y its cutting side): the blade and its gold housing */
   function talonMesh(q, L) { const Bd = mk(q), Q = n => max(4, round(n * q));
-    blade(Bd, L, 0.3, { u0: 0.04, u1: 1, nu: Q(20), hw: u => 0.95 * (0.62 + 0.38 * sin(PI * min(1, u * 1.3 + 0.1))) * pow(max(0, 1 - pow(u, 2.0)), 0.8), th: u => 0.5 * pow(max(0, 1 - u * u), 0.5), bev: 0.5, mE: MT.chrome, mF: MT.steel, mI: MT.tiRecess, i0: -0.1, i1: 0.12, mS: MT.steel, cap0: true });
+    blade(Bd, L, 0.3, { u0: 0.04, u1: 1, nu: Q(20), hw: u => 0.95 * (0.62 + 0.38 * sin(PI * min(1, u * 1.3 + 0.1))) * pow(max(0, 1 - pow(u, 2.0)), 0.8), th: u => 0.5 * pow(max(0, 1 - u * u), 0.5), sec: FEA2, mE: MT.chrome, mF: MT.steel, cap0: true });
     /* the knuckle: a dark collar with a gold ring and a lit seam, two swept plates over the root */
     Bd.push([0.55, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]); latZ(Bd, [[-0.6, 0.3, TI], [-0.3, 0.86, TI], [0.4, 0.92, TI], [0.4, 0.8, MT.SEAM], [0.58, 0.8, MT.SEAM], [0.58, 0.94, MT.GOLD], [1.0, 0.9, MT.GOLD], [1.0, 0.82, TI], [2.2, 0.6, TI], [3.0, 0.28, TI]], TI, { seg: Q(10), edge: i => (i === 1 || i === 2 || i === 5 || i === 6 ? 0.85 : 0.2) }); Bd.pop();
     for (const sg of [1, -1]) { Bd.push([1, 0, 0], [0, cos(sg * 0.42), sin(sg * 0.42)], [0, -sin(sg * 0.42), cos(sg * 0.42)], [0.15 * sg, sg * 0.55, 0.2]); blade(Bd, 5.5, 0.16 * sg, { u0: 0, u1: 1, nu: Q(6), hw: u => 0.75 * pow(1 - u, 0.6) + 0.01, th: u => 0.26 * pow(1 - u, 0.5) + 0.01, bev: 0.45, mE: MT.goldEdge, mF: TI }); Bd.pop(); }
     return seal(Bd); }
   /* the talons: [parent bone, root there (y, z in the finger's frame), the angle from the parent's axis (toward the trailing side), length] */
   const TALON = [['HU', 1.1, 6.2, 1.7, 9], ['FO', 1.2, 3.4, 1.84, 12.5], ['FO', 1.1, 7.0, 1.98, 16]];
-  function armMesh(q, w, hum) { const Bd = mk(q), W = WING[w], L = hum ? W.La : W.Lf, Q = n => max(4, round(n * q)), r = (w === 1 ? 1.0 : 0.82) * (hum ? 1 : 0.9);
-    shaft(Bd, L, r * 1.15, r * 1.0, { up: true, Q, flat: 0.85, rot: PI, m: TI, gold: true });
-    for (let i = 0; i < 5; i++) { const u = 0.04 + i * 0.19; Bd.push([1, 0, 0], [0, cos(-0.62), sin(-0.62)], [0, -sin(-0.62), cos(-0.62)], [0.3, -r * 0.6, u * L]); scaleP(Bd, 5.4 - i * 0.3, 1.2, TI, { rim: i & 1 ? MT.SIL : MT.GOLD }); Bd.pop(); Bd.push([1, 0, 0], [0, cos(0.75), sin(0.75)], [0, -sin(0.75), cos(0.75)], [0.3, r * 0.6, (u + 0.08) * L]); scaleP(Bd, 3.2 - i * 0.2, 0.85, TI, { rim: MT.GOLD }); Bd.pop(); }
-    if (hum) { Bd.sph([0, 0, L], r * 1.15, MT.GOLD, Q(10)); Bd.torX([0, 0, L], r * 1.0, 0.09, MT.SEAM, { seg: Q(14), rseg: 5 }); }
+  /* a wing's arm bone (z along it, x the wing's normal, -y its leading side): a faceted beam with cut bevels and a gold leading edge, swelling toward
+     its joints; overlapping pointed scales along its front and back faces; the elbow's gold knuckle, its lit seam and a swept spur; a gold bracket hook
+     on the forearm */
+  function armMesh(q, w, hum) { const Bd = mk(q), W = WING[w], L = hum ? W.La : W.Lf, Q = n => max(4, round(n * q)), lo = q < 0.75, r = (w === 1 ? 1.0 : 0.82) * (hum ? 1 : 0.9);
+    const wx = u => r * 0.8 * (1 + 0.14 * cos(u * TAU)), wy = u => r * 1.22 * (1 + 0.16 * cos(u * TAU)), c = 0.3 * r;
+    const ring = u => { const z = L * lerp(0.02, 0.98, u), a = wx(u), b = wy(u); return [[a, -(b - c), z], [a, b - c, z], [a - c, b, z], [-(a - c), b, z], [-a, b - c, z], [-a, -(b - c), z], [-(a - c), -b, z], [a - c, -b, z]]; };
+    tn(Bd); loftA(Bd, Q(8), ring, i => (i === 6 ? MT.goldEdge : i === 2 ? MT.tiRecess : TI), i => (i & 1 ? 1 : 0.1));
+    const ns = lo ? 3 : 6; for (let i = 0; i < ns; i++) for (const sx of [1, -1]) { if (sx < 0 && (i & 1)) continue; const z0 = L * (0.02 + i * 0.93 / (ns + 0.9)), Ls = L * 1.75 / (ns + 0.9), u0 = z0 / L, g = (i + (sx < 0 ? 1 : 0)) % 3 === 1;
+        plateS(Bd, (u, v, d) => [sx * (wx(u0) + 0.05 + 0.2 * u + d), (v * 2 - 1) * wy(u0) * 0.8 * pow(1 - u, 0.6) * (1 + 0.25 * sin(PI * u)), z0 + Ls * u], [0, 0.1, 0.5, 0.86, 1], [0, 0.16, 0.5, 0.84, 1], 0.1, g ? MT.GOLD : TI, { rim: g ? MT.goldEdge : i & 1 ? MT.goldEdge : TI, cr: 0.5, h: (u, v) => 0.06 * (1 - abs(v * 2 - 1)), bv: 0.05 }); }
+    if (hum) { Bd.sph([0, 0, L], r * 1.18, MT.GOLD, Q(10)); Bd.torX([0, 0, L], r * 1.02, 0.1, MT.SEAM, { seg: Q(14), rseg: 5 });
+      fin(Bd, [0.1, -r * 0.7, L * 0.96], [0, -0.82, -0.57], 3.4 * r, 0.5 * r, { sec: FEA, mF: TI, mE: MT.goldEdge, mS: TI, nu: Q(6), bend: 0.25, th: 0.2 * r, nrm: [1, 0, 0], lead: [0, 0, 1] });
+      plateS(Bd, (u, v, d) => { const a = lerp(-1.2, 1.2, v), b = lerp(-0.9, 1.0, u), rr = r * 1.24 + d; return [rr * cos(a) * cos(b), -rr * sin(b) * 0.9 - 0.1, L + rr * sin(a) * cos(b)]; }, kn(lo ? 2 : 4, 0.08), kn(lo ? 2 : 4, 0.08), 0.12, TI, { rim: MT.goldEdge }); }
+    else fin(Bd, [0.2, -r * 0.9, L * 0.42], [0, -0.5, 0.87], 2.6 * r, 0.42 * r, { sec: FEA2, mF: MT.GOLD, mE: MT.goldEdge, nu: Q(6), bend: 0.3, th: 0.22 * r, nrm: [1, 0, 0], lead: [0, -1, 0] });
     return seal(Bd); }
+  const SBK = 1.5;   // the shoulder bearings' meshes over the anatomy's radii (the big turned discs of the painting)
   const bearingMesh = (q, r, face) => { const Bd = mk(q); bearing(Bd, r, { face, back: !face, seg: max(10, round(28 * q)), d: 0.5 * r }); return seal(Bd); };
   const pistonMesh = (q, L, r, rod) => { const Bd = mk(q); pistonHalf(Bd, L, r, rod, n => max(4, round(n * q))); return seal(Bd); };
 
@@ -663,8 +682,8 @@ const BAHA_GL = (() => {
     { const sg = [tailSegMesh(q, false), tailSegMesh(q, true)]; for (let i = 0; i < NTL; i++) { const r = tailR(i), red = i >= NTL - 7; put(M.tail, sg[i & 1], 'TL' + i, { sx: r, map: red ? RED : null, T: [0, 0, i * TLSEG], blend: [slotOf(M.tail.g, i < NTL - 1 ? 'TL' + (i + 1) : 'TT'), i * TLSEG, TLSEG], part: 'tailSegment' }); if (!(i % 12)) yield; }
       put(M.tail, tailTipMesh(q), 'TT', { T: [0, 0, NTL * TLSEG], part: 'tailTip' }); cnt('tail'); } yield;
     /* the wings */
-    for (let w = 0; w < 3; w++) { const W = WING[w], Mw = M['wing' + w], hu = armMesh(q, w, true), fo = armMesh(q, w, false), sbH = bearingMesh(q, W.sb, false), sbF = bearingMesh(q, W.sb, true), wbH = bearingMesh(q, W.wb, false), wbF = bearingMesh(q, W.wb, true);
-      const fm = W.f.map((F, j) => fingerMesh(q, w, j)), pm = PIST[w].map(Pp => [pistonMesh(q, Pp.L, w === 1 ? 0.4 : 0.32, false), pistonMesh(q, Pp.L, w === 1 ? 0.4 : 0.32, true)]), tl = w === 1 ? TALON.map(T => talonMesh(q, T[4])) : null; yield;
+    for (let w = 0; w < 3; w++) { const W = WING[w], Mw = M['wing' + w], hu = armMesh(q, w, true), fo = armMesh(q, w, false), sbH = bearingMesh(q, W.sb * SBK, false), sbF = bearingMesh(q, W.sb * SBK, true), wbH = bearingMesh(q, W.wb, false), wbF = bearingMesh(q, W.wb, true);
+      const fm = W.f.map((F, j) => fingerMesh(q, w, j)), pm = PIST[w].map(Pp => [pistonMesh(q, Pp.L, w === 1 ? 0.5 : 0.4, false), pistonMesh(q, Pp.L, w === 1 ? 0.5 : 0.4, true)]), tl = w === 1 ? TALON.map(T => talonMesh(q, T[4])) : null; yield;
       for (let si = 0; si < 2; si++) { const s = SIDES[si], pre = 'W' + w, mir = si === 1, r2 = 2 * si, cA = v => () => v + r2;
         put(Mw, sbH, pre + 'SB' + s, { mir, aux: cA(0), part: 'bearing' }); put(Mw, sbF, pre + 'HU' + s, { mir, aux: cA(0) }); put(Mw, hu, pre + 'HU' + s, { mir, aux: (a, x, y, z) => 0.07 * cl(z / W.La) + r2 }); put(Mw, fo, pre + 'FO' + s, { mir, aux: (a, x, y, z) => lerp(0.07, WSH, cl(z / W.Lf)) + r2 });
         put(Mw, wbH, pre + 'FO' + s, { mir, T: [0, 0, W.Lf], aux: cA(WSH), part: 'bearing' }); put(Mw, wbF, pre + 'WB' + s, { mir, aux: cA(WSH) });
