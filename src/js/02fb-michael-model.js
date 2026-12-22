@@ -2,7 +2,7 @@
    A biomechanical celestial chimera (Thunder: GOLD lightning) built after the user's concept sheet (kept out of the repo), on the
    architecture of Jörmungandr (02f9) and Raziel (02f7): procedural meshes built once in idle-time slices, posed every frame from the pose
    object S the moves own (POSE_CONTRACT: t, dt, form, face, yaw, speed, gait, z, land, crouch, lean, pitch, bodyRoll, headAim, jaw, roar,
-   paw {slashL, slashR, plant}, mane, maneK, horn, hornUnfold, wings[4], wingBeat, wingSweep, turbine, crown*, heart, heartOpen, serpent*,
+   paw {slashL, slashR, plant}, mane, maneK, horn, hornUnfold, wings[4], wingBeat, wingSweep, wingKick (v623, optional), turbine, crown*, heart, heartOpen, serpent*,
    charge, assemble, dissolve, alpha, lowFx, rm, flash), the parts batched per mesh (one draw per mesh) and rendered into the 2D canvas.
    - the lion first: a three-segment torso on a flexing spine (deep chest and heavily armoured shoulders, a narrowing abdomen, powerful
      hindquarters), a dark titanium core under overlapping pearl ceramic plates (gold-trimmed, engraved) with pistons, gears and gold
@@ -129,10 +129,10 @@ const MICH_GL = (() => {
   /* the wing pairs (Jörmungandr's wing system): the mount (body frame), its outward direction, the bones' lengths, the spread and fold shapes
      ([upper arm sweep, elevation, forearm sweep, elevation, hand sweep, elevation, fan]; sweep + backward), the feathers' trailing direction, the beat */
   const PAIR = [
-    { n: 'Sovereign', m: [3.1, 1.22], o: [-0.15, 0.5, 0.85], L: [6.4, 8.6, 7.6], sp: [-0.15, 1.05, 0.3, 0.88, 0.55, 0.62, 1.0], fd: [1.05, 0.95, 1.4, 0.62, 1.62, 0.38, 0.25], tr: [-0.7, 0.25, -0.68], hz: 0.3, amp: 1.0, tR: 1.75 },
-    { n: 'Dominion', m: [1.4, 0.9], o: [-0.2, 0.92, 0.32], L: [6.6, 9.4, 8.2], sp: [-0.05, 0.62, 0.28, 0.46, 0.52, 0.3, 1.0], fd: [1.0, 1.25, 1.22, 1.0, 1.4, 0.8, 0.25], tr: [-0.75, 0.25, -0.55], hz: 0.36, amp: 0.35, tR: 1.6 },
-    { n: 'Judgment', m: [-0.4, 0.55], o: [-0.25, 0.95, -0.12], L: [4.6, 6.0, 5.2], sp: [0.18, 0.12, 0.42, -0.04, 0.66, -0.16, 1.0], fd: [1.05, 1.1, 1.3, 0.9, 1.45, 0.7, 0.25], tr: [-0.7, 0.15, -0.7], hz: 0.7, amp: 0.3, tR: 1.35 },
-    { n: 'Seraphic', m: [-4.4, 1.2], o: [-0.55, 0.5, 0.65], L: [4.4, 6.0, 5.4], sp: [0.65, 1.2, 0.9, 1.0, 1.1, 0.78, 0.9], fd: [1.3, 1.0, 1.55, 0.75, 1.7, 0.5, 0.25], tr: [-0.85, 0.35, -0.35], hz: 0.45, amp: 0.55, tR: 1.15 }];
+    { n: 'Sovereign', m: [3.1, 1.22], o: [-0.15, 0.5, 0.85], L: [6.4, 8.6, 7.6], rs: [0.15, 1.15, 0.65, 0.9, 1.05, 0.6, 1.0], sp: [-0.15, 1.05, 0.3, 0.88, 0.55, 0.62, 1.0], fd: [1.05, 0.95, 1.4, 0.62, 1.62, 0.38, 0.25], tr: [-0.7, 0.25, -0.68], hz: 0.3, amp: 1.0, tR: 1.75 },
+    { n: 'Dominion', m: [1.4, 0.9], o: [-0.2, 0.92, 0.32], L: [6.6, 9.4, 8.2], rs: [0.3, 1.0, 0.8, 0.72, 1.15, 0.45, 1.0], sp: [-0.05, 0.62, 0.28, 0.46, 0.52, 0.3, 1.0], fd: [1.0, 1.25, 1.22, 1.0, 1.4, 0.8, 0.25], tr: [-0.75, 0.25, -0.55], hz: 0.36, amp: 0.35, tR: 1.6 },
+    { n: 'Judgment', m: [-0.4, 0.55], o: [-0.25, 0.95, -0.12], L: [4.6, 6.0, 5.2], rs: [0.45, 0.72, 0.95, 0.5, 1.25, 0.25, 1.0], sp: [0.18, 0.12, 0.42, -0.04, 0.66, -0.16, 1.0], fd: [1.05, 1.1, 1.3, 0.9, 1.45, 0.7, 0.25], tr: [-0.7, 0.15, -0.7], hz: 0.7, amp: 0.3, tR: 1.35 },
+    { n: 'Seraphic', m: [-4.4, 1.2], o: [-0.55, 0.5, 0.65], L: [4.4, 6.0, 5.4], rs: [0.7, 1.05, 1.0, 0.8, 1.3, 0.55, 0.9], sp: [0.65, 1.2, 0.9, 1.0, 1.1, 0.78, 0.9], fd: [1.3, 1.0, 1.55, 0.75, 1.7, 0.5, 0.25], tr: [-0.85, 0.35, -0.35], hz: 0.45, amp: 0.55, tR: 1.15 }];
   /* the feather rows per pair: [mesh, count by form, from, to (along the three bones 0..1), length(u), fan from, to, layer offset, width] */
   const ROWS = [
     [['fc', [0, 2, 3, 4], 0.68, 1.0, u => 6.4 + 3.4 * u, 0.35, 1.5, -0.3, 2.4], ['fl', [0, 9, 11, 13], 0.5, 1.0, u => 8 + 5 * u, 0.22, 1.45, 0, 3.4], ['fb', [0, 8, 10, 12], 0.14, 0.6, u => 5.6 + 2.0 * u, -0.15, 0.32, 0.18, 3.4], ['fb', [0, 6, 8, 10], 0.05, 0.78, u => 2.9 + 0.8 * sin(PI * u), 0.2, 1.0, 0.36, 2.4],
@@ -533,9 +533,9 @@ const MICH_GL = (() => {
 
   /* ================= the pose ================= */
   const kOf = S => { if (S && S.form != null) { const f = num(S.form, 0); return f >= 1.5 ? 3 : f >= 0.5 ? 2 : 1; } const e = S && S.evo != null ? S.evo : 1; return e >= 7 ? 3 : e >= 4 ? 2 : 1; };
-  const WDEF = [0.85, 0.42, 0.3, 0.75];
+  const WDEF = [0.85, 0.42, 0.3, 0.75], RSP = 0.55, wIn0 = S => (Array.isArray(S.wings) ? S.wings[0] : WDEF[0]);
   function idle(form, t) { return { t: t || 0, dt: 0, form: form || 0, face: 1, yaw: 0.32, turnRate: 0, speed: 0, gait: null, z: 0, vz: 0, land: 0, crouch: 0, lean: 0, pitch: 0, bodyRoll: 0, headAim: null, jaw: 0, roar: 0,
-    paw: { slashL: 0, slashR: 0, plant: 0 }, mane: 'rest', maneK: 1, horn: 0, hornUnfold: 0, wings: WDEF.slice(), wingBeat: 0.25, wingSweep: 0, turbine: 0.3, crownLift: 0, crownExpand: 0, crownSplit: 0, crownSpin: 1, crownNodes: 0,
+    paw: { slashL: 0, slashR: 0, plant: 0 }, mane: 'rest', maneK: 1, horn: 0, hornUnfold: 0, wings: WDEF.slice(), wingBeat: 0.25, wingSweep: 0, wingKick: 0, turbine: 0.3, crownLift: 0, crownExpand: 0, crownSplit: 0, crownSpin: 1, crownNodes: 0,
     heart: 0.4, heartOpen: 0, serpentAim: null, serpentRise: 0, serpentStrike: 0, serpentJaw: 0, serpentCoil: 0, charge: 0, assemble: 1, dissolve: 0, alpha: 1, lowFx: false, rm: false, flash: 0 }; }
   /* the mane's modes: [extra sweep back, extra outward, angular spread, roll (interlock), orbit] */
   const MANEM = { rest: [0, 0, 1, 0, 0], run: [0.95, -0.4, 0.86, 0.1, 0], roar: [-0.5, 0.5, 1.16, 0, 0], charge: [0.55, -0.55, 0.78, 0.15, 0], defend: [0.12, -0.12, 0.92, 0.95, 0], crown: [-0.62, 0.62, 1.22, 0, 1] };
@@ -573,7 +573,7 @@ const MICH_GL = (() => {
     const spd = f1(st, 'spd', spdIn, 5, dt, snap), gT = gIn != null ? gIn : spd < 0.04 ? 0 : spd < 1.7 ? 1 : spd < 3.7 ? 1 + sstep(1.7, 2.4, spd) : 2 + sstep(3.7, 4.4, spd), gv = f1(st, 'gv', gT, 3, dt, snap);
     const gi = min(2, floor(gv)), gu = gv - gi, GA = GAITS[gi], GB = GAITS[gi + 1], duty = lerp(GA.duty, GB.duty, gu), stride = lerp(GA.stride, GB.stride, gu), liftH = lerp(GA.lift, GB.lift, gu), off = i => lerp(GA.off[i], GB.off[i], gu);
     const mvK = f1(st, 'mvk', sstep(0.02, 0.3, spd) * (gv > 0.3 ? 1 : 0), 6, dt, snap), sprK = sstep(2.2, 3, gv), trotK = sstep(1.3, 2, gv) * (1 - sprK), runK = sstep(1.5, 2.6, gv);
-    const zIn = max(0, num(S.z, 0)), zU = f2(st, 'zU', zIn * zT, 9, 0.85, dt, snap), air = f1(st, 'air', sstep(0.2, 2.5, zU), 8, dt, snap), vz = num(S.vz, 0);
+    const zIn = max(0, num(S.z, 0)), zU = f2(st, 'zU', zIn * zT, 9 + 3 * min(6, abs(num(S.vz, 0))), 0.85, dt, snap),   /* (v623: a fast climb or dive is followed closely: the body no longer trails its effects by a tenth of a second) */ air = f1(st, 'air', sstep(0.2, 2.5, zU), 8, dt, snap), vz = num(S.vz, 0);
     st.ph = S.ph != null && isFinite(S.ph) ? +S.ph : (st.ph || 0) + (air > 0.5 ? 0 : spd * xT * dt / stride);   // (S.ph: the moves' gait phase 0..1, so footfalls match their footstep effects)
     /* ---- landing compression (S.land set on touchdown, decayed here), crouch, lean, pitch, roll ---- */
     const lIn = cl(num(S.land, 0)); if (lIn > (st.lp || 0) + 0.01) st.lnd = max(st.lnd || 0, lIn); st.lp = lIn; st.lnd = max(0, (st.lnd || 0) - dt * 2.2); const landC = f2(st, 'lnd2', st.lnd || 0, 13, 0.42, dt, snap);
@@ -597,11 +597,19 @@ const MICH_GL = (() => {
       FP.push(F); }
     /* ---- the body: the weight shifting off each lifted foot, the walk's bob, the trot's bounce, the gallop's suspension and spine flex; crouch, landing,
        lean, pitch, roll; breathing ---- */
+    /* (v623) the wingbeat's clock (pair 0 leads; a fast powerful downstroke, a slower upstroke) and the heave it gives the body: a little lift on
+       each downstroke standing (the feet stay planted, the legs extend), a real rise and sink in flight (the weight of the beat) */
+    const wBeat = cl(num(S.wingBeat, 0.25)) * lv, Wph = st.wph || (st.wph = [0, 1.3, 2.1, 0.7]);
+    for (let p = 0; p < 4; p++) Wph[p] += dt * TAU * PAIR[p].hz * (0.7 + 0.8 * wBeat + 0.3 * turbI) * (0.5 + 0.5 * wBeat + 0.3 * air) * (1 + 0.9 * air * wBeat);
+    Wph[3] = Wph[0] - 0.95;
+    const SWq = f => (((f / TAU + 0.21) % 1) + 1) % 1, SW = f => { const q = SWq(f); return q < 0.42 ? cos(PI * q / 0.42) : -cos(PI * (q - 0.42) / 0.58); };
+    const hq0 = SWq(Wph[0]), wOpen = cl(min(num(wIn0(S), 0.2), 1) / 0.55), heave = (hq0 < 0.42 ? 0.5 - 0.5 * cos(PI * hq0 / 0.42) : 0.5 + 0.5 * cos(PI * (hq0 - 0.42) / 0.58)) * wBeat * wOpen * (0.55 * (1 - air) + 2.2 * air) * (rm ? 0.4 : 1);
+    out.heave = heave; out.beatQ = hq0;
     let wr = 0, wp = 0, wy = 0; for (let i = 0; i < 4; i++) { const L = LEGS[i], lf = cl(lifts[i] / max(0.5, liftH)) * (1 - air); wr -= lf * L.s * 0.03; wp += lf * (L.f - 0.5) * 0.035; wy -= lf * L.s * 0.1; }
     const brth = sin(t * 1.15) * lv, gph = st.ph * TAU, bob = (1 - air) * (0.06 * brth + mvK * ((1 - trotK - sprK) * 0.14 * abs(sin(gph * 2)) + trotK * 0.32 * abs(sin(gph * 2)) + sprK * 0.7 * max(0, sin(gph - 0.6))));
     const flex = sprK * mvK * 0.17 * sin(gph + 0.4) * (1 - air), pitchG = sprK * mvK * 0.05 * sin(gph - 0.9) + trotK * mvK * 0.015 * sin(gph * 2);
-    const crZ = crouch * 2.6 + landC * 2.0 + plant * 0.6, lift = bob - crZ + zU * (1 - 0) + (1 - legE) * -4.2 + roar * 0.25;
-    const pitch = -pitS * 0.9 + leanS * 0.25 + wp + pitchG + landC * 0.06 - roar * 0.05 + accl * 0.04 + air * (-0.25 * cl(vz * 0.3) + 0.2 * cl(-vz * 0.3)) + crouch * 0.04;
+    const crZ = crouch * 2.6 + landC * 2.0 + plant * 0.6, lift = bob - crZ + zU * (1 - 0) + (1 - legE) * -4.2 + roar * 0.25 + heave;
+    const pitch = -pitS * 0.9 + leanS * 0.25 + wp + pitchG + landC * 0.06 - roar * 0.05 + accl * 0.04 + air * (-0.25 * cl(vz * 0.3) + 0.2 * cl(-vz * 0.3)) + crouch * 0.04 - heave * 0.035;
     const Mb = mm(rx(rollS + wr), ry(pitch)), tbo = [leanS * 1.4 - plant * 0.4, wy * (1 - air), lift];
     const BP = p => add(add(mv(Mb, sub(p, BODYC)), BODYC), tbo), BR = R => mm(Mb, R);
     // the spine's joints: the chest and the hindquarters bend about them (gallop flex, the turn's C-curve, the roar's chest lift); the chest breathes
@@ -793,22 +801,20 @@ const MICH_GL = (() => {
       const ncr = lod ? 3 : 4 + (k - 1); for (let i = 0; i < ncr; i++) { const u = i / max(1, ncr - 1), dd = norm(mv(Rsh, [-0.8 - 0.3 * u, 0, 0.5 + 0.3 * (1 - u) + sStr * 0.3 + 0.05 * sin(t * 2 - i) * lv])); put('scrb', null, mm(frameZ(dd, mv(Rsh, [0, 1, 0])), scl3(ssc, 1.2 * ssc, (1.0 + 1.3 * sin(PI * min(1, 0.25 + u * 0.8))) * ssc)), SHP([lerp(1.9, -0.8, u), 0, 1.1 - 0.3 * u * u]), 1, { d0: 0.55, glow: 0.3 + charge * 0.5, g2: charge, noInk: 1 }, sw0); }
       setA('serpentHead', hpS); setA('serpentMouth', SHP([4.6 + 0.1, 0, -0.55])); out.sTip = scrO(hpS, out.sTip || {}); }
     /* ---- the wings (Jörmungandr's system): mounts on the back, turbines, three spars with pistons, rows of blades each on its own spring ---- */
-    const wIn = Array.isArray(S.wings) ? S.wings : WDEF, wBeat = cl(num(S.wingBeat, 0.25)) * lv, wSw = max(-1, min(1, num(S.wingSweep, 0))), kL = 1 + 0.14 * (k - 1);
-    const shp = st.wshp || (st.wshp = new Float32Array(8)), Wph = st.wph || (st.wph = [0, 1.3, 2.1, 0.7]), upB = mv(Mb, [0, 0, 1]), cF = mv(Mb, [1, 0, 0]);
-    for (let p = 0; p < 4; p++) Wph[p] += dt * TAU * PAIR[p].hz * (0.7 + 0.8 * wBeat + 0.3 * turbI) * (0.5 + 0.5 * wBeat + 0.3 * air);
-    Wph[3] = Wph[0] - 0.95;
-    const SWq = f => (((f / TAU + 0.21) % 1) + 1) % 1, SW = f => { const q = SWq(f); return q < 0.42 ? cos(PI * q / 0.42) : -cos(PI * (q - 0.42) / 0.58); };
+    const wIn = Array.isArray(S.wings) ? S.wings : WDEF, wSw = max(-1, min(1, num(S.wingSweep, 0))), kL = 1 + 0.14 * (k - 1);
+    const shp = st.wshp || (st.wshp = new Float32Array(8)), upB = mv(Mb, [0, 0, 1]), cF = mv(Mb, [1, 0, 0]);
+    const kick = f2(st, 'wkk', cl(num(S.wingKick, 0)) * lv, 13, 0.55, dt, snap);   // (v623 S.wingKick 0..1, optional: a strike's power stroke: the wings drive down and fold back, the primaries flare, then spring back)
     for (let w = 0; w < (SPEC ? 0 : 8); w++) { const p = w >> 1, sg = w & 1 ? -1 : 1, PP = PAIR[p], wE = aE(WASM(p)), BPw = PP.m[0] > SPJ[0][0] ? BPf : BP, BRw = PP.m[0] > SPJ[0][0] ? BRf : BR;
-      const spT = cl(num(wIn[p], WDEF[p]) * wE + air * 0.35 * wE); shp[w] = snap ? spT : lerp(shp[w], spT, 1 - exp(-dt * 3.2)); const spr = cl(shp[w] - max(0, accl) * 0.1);
-      const swS = -wSw * 0.55 + max(0, accl) * 0.25 + runK * mvK * 0.2 + 0.42 * (1 - spr * spr) * (1 - air) + 0.18, elS = sg * rollS * 0.1 + 0.03 * sin(t * 0.9 + w) * lv + charge * 0.04 * sin(t * 23 + w);
+      const spT = cl(num(wIn[p], WDEF[p]) * wE + air * 0.06 * wE);   /* (v623: was +0.35 airborne, which pushed every flight pose to the full sideways span: a spiked star from the game's camera) */ shp[w] = snap ? spT : lerp(shp[w], spT, 1 - exp(-dt * 3.2)); const spr = cl(shp[w] - max(0, accl) * 0.1), opn = cl(spr / RSP), ext = cl((spr - RSP) / (1 - RSP)), ops = opn * opn * (3 - 2 * opn), exs = ext * ext * (3 - 2 * ext);   // (v623: 0..RSP folded -> raised heraldic spread (up and back, fans open: it reads from the game's camera), RSP..1 -> the full span)
+      const swS = -wSw * 0.55 + max(0, accl) * 0.25 + runK * mvK * 0.2 + 0.42 * (1 - opn) * (1 - opn) * (1 - air) + 0.18, elS = sg * rollS * 0.1 + 0.03 * sin(t * 0.9 + w) * lv + charge * 0.04 * sin(t * 23 + w);
       const ba = wBeat * PP.amp * (0.3 + 0.7 * spr), ph = Wph[p] + (sg < 0 ? 0.3 : 0) + 0.2 * hold(t, 2.3 + p * 0.4, w * 1.7) * lv, adj = 0.05 * hold(t, 1.7 + p * 0.3, w * 3.1) * lv;
-      const flap = SW(ph) * ba * 0.24 * (0.4 + 0.6 * spr), flap2 = SW(ph - 0.7) * ba * 0.3 * (0.4 + 0.6 * spr), flap3 = SW(ph - 1.3) * ba * 0.34 * (0.4 + 0.6 * spr);
+      const fK = 0.4 + 0.6 * spr + 0.9 * ops, flap = SW(ph) * ba * 0.24 * fK, flap2 = SW(ph - 0.7) * ba * 0.3 * fK, flap3 = SW(ph - 1.3) * ba * 0.34 * fK;   // (v623: the raised spread beats deeper)
       const sq = SWq(ph), lagV = (sq < 0.42 ? sin(PI * sq / 0.42) : -sin(PI * (sq - 0.42) / 0.58)) * min(1, ba * 2), upF = (sq > 0.42 ? sin(PI * (sq - 0.42) / 0.58) : 0) * 0.2 * min(1, ba * 2) * spr;
-      const Af = j => lerp(PP.fd[j], PP.sp[j], spr), hSw = Af(0) + swS + adj, hEl = Af(1) + elS + flap, fSw = Af(2) + swS * 1.1, fEl = Af(3) + elS + flap2, nSw = Af(4) + swS * 1.2, nEl = Af(5) + elS + flap3 + adj;
+      const Af = j => (spr < RSP ? lerp(PP.fd[j], PP.rs[j], ops) : lerp(PP.rs[j], PP.sp[j], exs)), kS = kick * 0.32, hSw = Af(0) + swS + adj + kS, hEl = Af(1) + elS + flap - kick * 0.42, fSw = Af(2) + swS * 1.1 + kS * 1.2, fEl = Af(3) + elS + flap2 - kick * 0.55, nSw = Af(4) + swS * 1.2 + kS * 1.3, nEl = Af(5) + elS + flap3 + adj - kick * 0.5;
       const dirW = (sw2, el) => mv(Mb, [-sin(sw2) * cos(el), sg * cos(sw2) * cos(el), sin(el)]), o = norm([PP.o[0], sg * PP.o[1], PP.o[2]]);
       const mb0 = bodyPt(PP.m[0], PP.m[1], 0.1), mp0 = [mb0[0], sg * mb0[1], mb0[2]], M0 = BPw(mp0), W0 = BPw(add(mp0, mul(o, 1.45)));
       const Ls = PP.L.map(v => v * kL * 0.88 * (0.35 + 0.65 * wE)), dh = dirW(hSw, hEl), E = add(W0, mul(dh, Ls[0])), df = dirW(fSw, fEl), Wr = add(E, mul(df, Ls[1])), dn = dirW(nSw, nEl), Tp = add(Wr, mul(dn, Ls[2]));
-      const trl0 = mv(Mb, [PP.tr[0], sg * PP.tr[1], PP.tr[2]]), perp = d2 => { let v = sub(trl0, mul(d2, dot(trl0, d2))); if (len(v) < 0.05) v = sub(mul(upB, -1), mul(d2, -dot(upB, d2))); return norm(v); };
+      const rsK = ops * (1 - exs), trl0 = mv(Mb, norm([lerp(PP.tr[0], -0.85, rsK), sg * lerp(PP.tr[1], 0.2, rsK), lerp(PP.tr[2], -0.45, rsK)])), perp = d2 => { let v = sub(trl0, mul(d2, dot(trl0, d2))); if (len(v) < 0.05) v = sub(mul(upB, -1), mul(d2, -dot(upB, d2))); return norm(v); };
       const nOf = d2 => { let nW = norm(cross(d2, perp(d2))); if (dot(nW, cF) < 0) nW = mul(nW, -1); return nW; }, n0 = nOf(dh), wo = WASM(p), wd0 = { d0: 0.62 + 0.02 * p, g2: charge, wear: charge, glow: 0.1 + charge * 0.3 };
       const tl = cl(turbI * 0.6 + charge * 0.8 + heartI * 0.2), tsp = st['ts' + w] = (st['ts' + w] || 0) + dt * (1.0 + 7 * turbI + 5 * charge) * sg * (p % 2 ? -1 : 1) * TAU * 0.5;
       put('mount', null, mm(frameZ(dh, n0), scl3(1.2)), M0, 1, wd0, wo);
@@ -824,16 +830,16 @@ const MICH_GL = (() => {
       put('wjoint', null, mm(BRw(I3), scl3(1.2)), E, 1, Object.assign({}, wd0, { glow: 0.3 + charge * 1.2 }), wo); put('wjoint', null, mm(BRw(I3), scl3(1.0)), Wr, 1, Object.assign({}, wd0, { glow: 0.3 + charge * 1.2 }), wo);
       const PSw = [[add(W0, mul(dh, Ls[0] * 0.3)), add(E, mul(df, Ls[1] * 0.28))], [add(E, mul(df, Ls[1] * 0.62)), add(Wr, mul(dn, Ls[2] * 0.2))]]; if (!lod && (p === 2 || k >= 3)) PSw.push([add(W0, mul(dh, Ls[0] * 0.55)), add(E, mul(df, Ls[1] * 0.12))]);
       PSw.forEach(([a3, b3], pi) => piston('w' + w + pi, add(a3, mul(n0, 0.6)), add(b3, mul(n0, 0.6)), upB, 1.2, wd0, wo));
-      const bfS = st['bf' + w] || (st['bf' + w] = new Float32Array(96)), bvS = st['bv' + w] || (st['bv' + w] = new Float32Array(96)), drive = flap * 1.4 + trn * 0.05 * sg - vz * 0.02 + max(0, accl) * 0.25 - max(0, -accl) * 0.06 + lagV * 0.25 * spr + charge * 0.05 * sin(t * 19 + w);
+      const bfS = st['bf' + w] || (st['bf' + w] = new Float32Array(96)), bvS = st['bv' + w] || (st['bv' + w] = new Float32Array(96)), drive = flap * 1.4 + trn * 0.05 * sg - vz * 0.02 + max(0, accl) * 0.25 - max(0, -accl) * 0.06 + lagV * 0.25 * spr + charge * 0.05 * sin(t * 19 + w) + kick * 0.9;
       const L0 = Ls[0], L1 = Ls[1], L2 = Ls[2], LT = L0 + L1 + L2, onB = s0 => { const d0 = s0 * LT; return d0 < L0 ? [add(W0, mul(dh, d0)), dh] : d0 < L0 + L1 ? [add(E, mul(df, d0 - L0)), df] : [add(Wr, mul(dn, min(L2, d0 - L0 - L1))), dn]; };
-      let jj = 0; const fold = min(1, 1 - spr + upF), CURL = [0.05, 0.03, -0.02, 0.06][p];
+      let jj = 0; const fold = min(1, 1 - opn + upF), CURL = [0.05, 0.03, -0.02, 0.06][p];
       for (const [nm, cntF, s0, s1, Lf, fan0, fan1, offL, wd] of ROWS[p]) { if (!cntF[k]) continue; const nC = max(2, round(cntF[k] * (lod ? 0.62 : 1)) - (low && nm === 'fb' ? 1 : 0));
         for (let i = 0; i < nC; i++) { const u = nC > 1 ? i / (nC - 1) : 0, sp0 = lerp(s0, s1, u), [P0, bd] = onB(lerp(sp0, s0 + (sp0 - s0) * 0.7, fold)), trl = perp(bd), nW = nOf(bd);
-          const fan = lerp(lerp(fan0, fan1, pow(u, 1.2)), 0.12 + 0.9 * u, fold * 0.85), bdir = norm(add(mul(trl, cos(fan)), mul(bd, sin(fan))));
+          const fan = lerp(lerp(fan0, fan1, pow(u, 1.2)), 0.12 + 0.9 * u, fold * 0.85) + kick * 0.3 * u, bdir = norm(add(mul(trl, cos(fan)), mul(bd, sin(fan))));
           const j = jj++; if (j < 96) { if (dt > 0) { bvS[j] += ((drive * (0.5 + u) - bfS[j]) * (50 + 25 * hash(j + w * 9)) - bvS[j] * (6 + 3 * u)) * dt; bfS[j] += bvS[j] * dt; } else if (snap) { bfS[j] = 0; bvS[j] = 0; } }
           const wide = norm(cross(bdir, nW)), Rb = axisR(wide, (j < 96 ? bfS[j] : 0) + 0.03 * sin(t * 1.7 + j + w) * lv), zA = mv(Rb, bdir), hv = hash(j * 1.73 + w * 5.1), Rtw = axisR(zA, (hv - 0.5) * 0.08), xA = mv(Rtw, mv(Rb, nW)), yA = cross(zA, xA);
           const Lb = Lf(u) * kL * 0.9 * (0.4 + 0.6 * wE) * (nm === 'fc' ? (1 + 0.12 * (k - 1)) : 1) * (0.93 + 0.14 * hv), cr = nm === 'fc', bdv = cr ? 0 : max(-0.1, min(0.12, (CURL + (hv - 0.5) * 0.05 + (j < 96 ? bvS[j] : 0) * 0.006) * (0.4 + u)));
-          put(nm, null, colsR(mul(xA, cr ? 1.5 : 1.4), mul(yA, wd * (0.85 + 0.15 * sin(PI * u)) * (cr ? 0.5 : 1)), mul(zA, Lb)), add(add(P0, mul(nW, offL)), mul(trl, offL > 0.3 ? 0.9 : 0)), 1, { bd: bdv * Lb / 1.4, d0: 0.64 + 0.002 * j, g2: 0.3 + charge * 1.2, kind: u, glow: cr ? 0.55 + 0.2 * k + tl * 0.4 + charge * 0.8 : 0.12 + charge * 0.4 + 0.06 * (k - 1), wear: charge, noInk: 1, alpha: dis > 0.02 ? 0.985 : 1 }, [wo[0] + 0.03 * u, wo[1]]); } }
+          put(nm, null, colsR(mul(xA, cr ? 1.5 : 1.4), mul(yA, wd * (0.85 + 0.15 * sin(PI * u)) * (cr ? 0.5 : 1) * (1 + 0.22 * rsK)), mul(zA, Lb)), add(add(P0, mul(nW, offL)), mul(trl, offL > 0.3 ? 0.9 : 0)), 1, { bd: bdv * Lb / 1.4, d0: 0.64 + 0.002 * j, g2: 0.3 + charge * 1.2, kind: u, glow: cr ? 0.55 + 0.2 * k + tl * 0.4 + charge * 0.8 : 0.12 + charge * 0.4 + 0.06 * (k - 1), wear: charge, noInk: 1, alpha: dis > 0.02 ? 0.985 : 1 }, [wo[0] + 0.03 * u, wo[1]]); } }
       out.turb[w].tip = scrO(Tp, out.turb[w].tip || {}); }
     /* ---- the Crown of Leo: above the head (lagging, bobbing), lifted (tiles), expanded, split into its storm mechanism; its rings each turning,
        six crystal nodes lit one by one (crownNodes), the Leo emblem, the star nucleus ---- */
@@ -886,11 +892,12 @@ const MICH_GL = (() => {
   const item = () => { const g = POOL[NP] || (POOL[NP] = { R0: new Float32Array(3), R1: new Float32Array(3), R2: new Float32Array(3), T: new Float32Array(3) }); NP++; return g; };
   const STATS = { ms: 0, msPose: 0, n: 0, items: 0, W: 0, H: 0, calls: 0, tris: 0, passes: 0, batches: 0, verts: 0 }, RES = { k: 1 };
   const hq = () => { if (lowFx()) return false; try { return typeof GQ === 'undefined' || !GQ.level || GQ.level() === 0; } catch (e) { return true; } };
-  const budget = j => (j === 2 ? 0.7e6 : 1e12);
+  const budget = j => (j === 2 ? 0.7e6 : 1e12), FCAP = 1.75;
   const OCC = new Float32Array(48);
   function blit(c, items, box, Sv0, bud, opts) {
     let [rx0, ry0, rx1, ry1] = box; const vb = visBox(c); if (vb) { rx0 = max(rx0, vb[0]); ry0 = max(ry0, vb[1]); rx1 = min(rx1, vb[2]); ry1 = min(ry1, vb[3]); } if (!(rx1 > rx0 + 1 && ry1 > ry0 + 1) || !items.length) return true;
-    const m = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !flag('__MI_GLHQ'), dev = (m ? max(0.25, hypot(m.a, m.b)) : 1) * (soft ? 0.5 : RES.k) * (typeof GQ !== 'undefined' && GQ.animaK ? GQ.animaK() : 1) * (opts.res || 1);
+    let m = c.getTransform ? c.getTransform() : null, soft = GLM.soft && !flag('__MI_GLHQ'), dev = (m ? max(0.25, hypot(m.a, m.b)) : 1) * (soft ? 0.5 : RES.k) * (typeof GQ !== 'undefined' && GQ.animaK ? GQ.animaK() : 1) * (opts.res || 1);
+    if (opts.cap > 0 && dev > opts.cap) dev = opts.cap;   // (v623: the fight pass at most 1.75 device px a CSS px: the raised spread's larger box costs no more fill than the folded wings did at 2x)
     const bw = rx1 - rx0, bh = ry1 - ry0; let W = ceil(bw * dev), H = ceil(bh * dev); const scl = min(1, GLCAP / max(W, H)); W = max(2, ceil(W * scl)); H = max(2, ceil(H * scl));
     if (W * H > bud) { const q = sqrt(bud / (W * H)); W = max(2, ceil(W * q)); H = max(2, ceil(H * q)); }
     const x = Sv0.X, y = Sv0.Y, kk = Sv0.kk; const Sv = Object.assign({}, Sv0.base, { cl: [2 * kk / bw, 2 * (x - rx0) / bw - 1, -2 * kk / bh, 1 - 2 * (y - ry0) / bh], outline: Sv0.base.outline ? max(0.6, 0.7 * (W / bw)) : 0 });
@@ -980,7 +987,7 @@ const MICH_GL = (() => {
       const base = { px: PXW, py: PYW, pd: PDW, v: PDW, lk: LW, ls: SBW, lr: RIMW, up: UPW, low, rim: RIMC, amb, t: nowMs() / 1000 % 1000, keep: 2, outline: opts.ink === false || low || SPM ? 0 : 1, outlineCol: OUTC, outlineBias: 0.0025, clip: null, occ: no ? OCC : null, nocc: no };
       const Sv0 = { X: x, Y: y, kk, base }, t0 = nowMs(); STATS.passes = 0; STATS.calls = 0; STATS.tris = 0;
       const blm = low || SPM || opts.bloom === false || flag('__MI_NOBLOOM') ? 0 : num(opts.bloom, 0);
-      if (!blit(c, ALL, [floor(BX[0]) - 3, floor(BX[1]) - 3, ceil(BX[2]) + 3, ceil(BX[3]) + 3], Sv0, budget(0), Object.assign({}, opts, { alpha: (opts.alpha == null ? 1 : opts.alpha) * (S.alpha == null ? 1 : cl(S.alpha)), bloom: blm }))) return null;
+      if (!blit(c, ALL, [floor(BX[0]) - 3, floor(BX[1]) - 3, ceil(BX[2]) + 3, ceil(BX[3]) + 3], Sv0, budget(0), Object.assign({}, opts, { alpha: (opts.alpha == null ? 1 : opts.alpha) * (S.alpha == null ? 1 : cl(S.alpha)), bloom: blm, cap: lodM && !opts.full ? FCAP : 0 }))) return null;
       STATS.ms = STATS.ms * 0.9 + (nowMs() - t0) * 0.1; STATS.n++; if (!GLM.soft && STATS.n > 20) RES.k = STATS.ms > 7 ? max(0.6, RES.k - 0.02) : STATS.ms < 3.5 ? min(1, RES.k + 0.01) : RES.k;
       STATS.items = ALL.length; STATS.batches = ALL.reduce((n, g) => n + (g.cnt ? 1 : 0), 0);
       out.bb[0] = BX[0]; out.bb[1] = BX[1]; out.bb[2] = BX[2]; out.bb[3] = BX[3];
