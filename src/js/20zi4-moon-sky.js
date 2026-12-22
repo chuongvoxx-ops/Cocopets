@@ -167,37 +167,63 @@ var MOON_SKY = (() => {
   function view(X, land) { const T = X.Tz(), L = LIVE; return { W: X.W(), H: X.H(), T, sx: X.sx, sy: X.sy, t: X.g ? X.g.t : now() / 1000, land, top: L ? L.top : X.me.y - 8, bot: L ? L.bot : X.me.y + 8, ax: L ? L.ax : X.me.x, k: 1 }; }
   function each(V, per, fx, r, f) { const camX = (V.W / 2 - V.sx(0)) / V.T, lo = camX - V.W / 2 / V.T - r, hi = camX + V.W / 2 / V.T + r;
     for (let n = Math.floor((lo - fx * per) / per); n <= Math.ceil((hi - fx * per) / per); n++) { const xw = fx * per + n * per; if (xw < lo || xw > hi) continue; f(xw, n); } }
-  function blitPart(c, cv, x, y, w, h, W, H) { const a0 = Math.max(0, -x / w), a1 = Math.min(1, (W - x) / w), b0 = Math.max(0, -y / h), b1 = Math.min(1, (H - y) / h); if (a1 <= a0 || b1 <= b0) return;
+  function blitPart(c, cv, x, y, w, h, W, H, X0, Y0) { X0 = X0 || 0; Y0 = Y0 || 0; const a0 = Math.max(0, (X0 - x) / w), a1 = Math.min(1, (W - x) / w), b0 = Math.max(0, (Y0 - y) / h), b1 = Math.min(1, (H - y) / h); if (a1 <= a0 || b1 <= b0) return;   /* (v621 FP: X0, Y0, W, H the box it is cut to: the screen, or one of the view's rectangles) */
     c.drawImage(cv, a0 * cv.width, b0 * cv.height, (a1 - a0) * cv.width, (b1 - b0) * cv.height, x + a0 * w, y + b0 * h, (a1 - a0) * w, (b1 - b0) * h); }
   const gpuF = () => { try { if (HAS_W && (window.__DUN_GL === 0 || window.__MSKY_GL === 0)) return null; const F = HAS_W && window.NIDHOGG_MOVES && window.NIDHOGG_MOVES.FGFX; return F && F.usable() ? F : null; } catch (e) { return null; } };
+  /* v621 FP (the user, iPhone: the Black Sun Siege at 27-35 fps, other Rift 8 stages 46-60): measured in node (the real frame, the
+     GPU painter run with a stand-in WebGL, the pixels each layer lays counted), this view was the trial's biggest extra cost: from
+     the round island the gulf shows in the four corners, so the finder's rectangles (12-15 of them, or over 40 and none) were laid
+     as one clip whose box is the whole screen: the sky's gradient, its stars and its GPU light (3 screens of quads, one whole-screen
+     copy onto the canvas) were all done over the full screen behind the opaque floor. Now the rectangles are merged into at most
+     four (no two overlapping, edges on whole device pixels, so nothing is drawn twice and no seam shows) and each part of the view
+     is drawn into each rectangle alone, its GPU light shaded and laid only inside them: the same picture where the gulf shows */
+  const MRB = [], MRT = [];
+  function mergeRects(c, R, n, K) { const M = c.getTransform(), k = !M.b && !M.c && M.a > 0 ? M.a : 1, rd = v => Math.round(v * k) / k; MRT.length = 0;
+    for (let i = 0; i < n * 4; i += 4) { const b = [rd(R[i]), rd(R[i + 1]), rd(R[i + 2]), rd(R[i + 3])]; if (b[2] > b[0] && b[3] > b[1]) MRT.push(b); }
+    const ar = b => (b[2] - b[0]) * (b[3] - b[1]), un = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])], ov = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    for (let guard = 0; guard < 200; guard++) { let bi = -1, bj = -1, best = Infinity;
+      for (let i = 0; i < MRT.length && bi < 0; i++) for (let j = i + 1; j < MRT.length; j++) if (ov(MRT[i], MRT[j])) { bi = i; bj = j; break; }
+      if (bi < 0) { if (MRT.length <= K) break; for (let i = 0; i < MRT.length; i++) for (let j = i + 1; j < MRT.length; j++) { const d = ar(un(MRT[i], MRT[j])) - ar(MRT[i]) - ar(MRT[j]); if (d < best) { best = d; bi = i; bj = j; } } }
+      if (bi < 0) break; MRT[bi] = un(MRT[bi], MRT[bj]); MRT.splice(bj, 1); }
+    MRB.length = 0; for (const b of MRT) MRB.push(b[0], b[1], b[2], b[3]); return MRT.length; }
+  // a part of the view drawn into each merged rectangle alone (o.mn of them), or once over the screen
+  function inRects(c, o, fn) { const n = o.mn | 0; if (!(n > 0)) { fn(null); return; } const R = o.mr;
+    for (let i = 0; i < n * 4; i += 4) { c.save(); try { c.beginPath(); c.rect(R[i], R[i + 1], R[i + 2] - R[i], R[i + 3] - R[i + 1]); c.clip(); fn(R, i); } finally { c.restore(); } } }
+  const glClip = (Q, o) => { if (!Q.clipTo) return; if (o.mn > 0) Q.clipTo(o.mr, o.mn); else if (o.gn > 0) Q.clipTo(o.grects, o.gn); };
   function vista(c, V, o) { o = o || {}; const L = LANDS[V.land]; if (!L) return; STATS.frames++;
+    if (o.rn > 0 && !(HAS_W && window.__FP_OFF === 1)) { o.mn = mergeRects(c, o.rects, o.rn, 4); o.mr = MRB; STATS.mrN = o.mn; if (o.mn > 0) { vistaIn(c, V, o, L); return; } }
+    o.mn = 0;
     if (o.rn > 0) { const R = o.rects; c.save(); try { c.beginPath(); for (let i = 0; i < o.rn * 4; i += 4) c.rect(R[i], R[i + 1], R[i + 2] - R[i], R[i + 3] - R[i + 1]); c.clip(); vistaIn(c, V, o, L); } finally { c.restore(); } return; }
     vistaIn(c, V, o, L); }
   function vistaIn(c, V, o, L) { const W = V.W, H = V.H, T = V.T, k = V.k || 1, t = V.t, yt = dy => V.sy(V.top + dy), yb = dy => V.sy(V.bot + dy), lf = lowFx();
     { const y0 = yt(-18), y1 = yt(0), y2 = yb(2), y3 = yb(9), g = c.createLinearGradient(0, y0, 0, y3), span = Math.max(1, y3 - y0), at = y => clamp((y - y0) / span, 0, 1);
-      g.addColorStop(0, L.zen); g.addColorStop(at(y1 - T * 3), L.sky); g.addColorStop(at(y1), L.hor); g.addColorStop(clamp(at(y1) + 0.02, 0, 1), L.deep); g.addColorStop(at(y2), L.deep); g.addColorStop(1, L.sea); c.fillStyle = g; c.fillRect(0, 0, W, H); }
-    // the stars (the whole sky and the gulf: they are behind everything)
-    { const st2 = starTile(V.land, sP(T * k)), S2 = st2.N * T, ox = md(V.sx(0) * 0.92, S2) - S2, oy = md(V.sy(0) * 0.92, S2) - S2; for (let x = ox; x < W; x += S2) for (let y = oy; y < H; y += S2) c.drawImage(st2.cv, x, y, S2 + 0.5, S2 + 0.5); }
+      g.addColorStop(0, L.zen); g.addColorStop(at(y1 - T * 3), L.sky); g.addColorStop(at(y1), L.hor); g.addColorStop(clamp(at(y1) + 0.02, 0, 1), L.deep); g.addColorStop(at(y2), L.deep); g.addColorStop(1, L.sea);
+      // the stars (the whole sky and the gulf: they are behind everything)
+      const st2 = starTile(V.land, sP(T * k)), S2 = st2.N * T, ox = md(V.sx(0) * 0.92, S2) - S2, oy = md(V.sy(0) * 0.92, S2) - S2;
+      inRects(c, o, (R, i) => { const rx0 = R ? R[i] : 0, ry0 = R ? R[i + 1] : 0, rx1 = R ? R[i + 2] : W, ry1 = R ? R[i + 3] : H; c.fillStyle = g; c.fillRect(rx0, ry0, rx1 - rx0, ry1 - ry0);
+        for (let x = ox; x < rx1; x += S2) if (x + S2 + 0.5 > rx0) for (let y = oy; y < ry1; y += S2) if (y + S2 + 0.5 > ry0) { if (R) blitPart(c, st2.cv, x, y, S2 + 0.5, S2 + 0.5, rx1, ry1, rx0, ry0); else c.drawImage(st2.cv, x, y, S2 + 0.5, S2 + 0.5); } }); }
     const F = o.gpu === false ? null : gpuF();
-    if (L.galaxy && F) { try { const Q = F.begin(c, null); if (o.gn > 0 && Q.clipTo) Q.clipTo(o.grects, o.gn); const G = L.galaxy; each(V, L.per, G.fx, G.w, xw => { const X = V.sx(xw), Y = yt(G.t); if (Y < -T * 8 || Y > H + T * 8) return; const cr = Math.cos(G.rot), sr = Math.sin(G.rot); Q.quad(701, X, Y, G.w * 0.5 * T * cr, G.w * 0.5 * T * sr, -G.h * T * sr, G.h * T * cr, G.col, lf ? 0.5 : 0.8, (xw * 0.013) % 7, 0.8, 0); }); if (Q.nl || Q.ns) { STATS.quads += (Q.nl + Q.ns) / 6; F.flush(c); } } catch (e) {} }
-    else if (L.galaxy) { const G = L.galaxy; each(V, L.per, G.fx, G.w, xw => { const X = V.sx(xw), Y = yt(G.t); if (Y < -T * 8 || Y > H + T * 8) return; c.save(); c.translate(X, Y); c.rotate(G.rot); c.scale(G.w * 0.5 * T, G.h * T * 0.6); const gg = c.createRadialGradient(0, 0, 0, 0, 0, 1); gg.addColorStop(0, 'rgba(138,148,200,.16)'); gg.addColorStop(1, 'rgba(138,148,200,0)'); c.fillStyle = gg; c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill(); c.restore(); }); }
+    if (L.galaxy && F) { try { const Q = F.begin(c, null); glClip(Q, o); const G = L.galaxy; each(V, L.per, G.fx, G.w, xw => { const X = V.sx(xw), Y = yt(G.t); if (Y < -T * 8 || Y > H + T * 8) return; const cr = Math.cos(G.rot), sr = Math.sin(G.rot); Q.quad(701, X, Y, G.w * 0.5 * T * cr, G.w * 0.5 * T * sr, -G.h * T * sr, G.h * T * cr, G.col, lf ? 0.5 : 0.8, (xw * 0.013) % 7, 0.8, 0); }); if (Q.nl || Q.ns) { STATS.quads += (Q.nl + Q.ns) / 6; F.flush(c); } } catch (e) {} }
+    else if (L.galaxy) inRects(c, o, () => { const G = L.galaxy; each(V, L.per, G.fx, G.w, xw => { const X = V.sx(xw), Y = yt(G.t); if (Y < -T * 8 || Y > H + T * 8) return; c.save(); c.translate(X, Y); c.rotate(G.rot); c.scale(G.w * 0.5 * T, G.h * T * 0.6); const gg = c.createRadialGradient(0, 0, 0, 0, 0, 1); gg.addColorStop(0, 'rgba(138,148,200,.16)'); gg.addColorStop(1, 'rgba(138,148,200,0)'); c.fillStyle = gg; c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill(); c.restore(); }); });
     // Gaia / the black sun / the hollow's glow, behind the skyline
+    inRects(c, o, () => {
     if (L.earth) each(V, L.per, L.earth.fx, L.earth.r * 3, xw => { const X = V.sx(xw), Y = earthY(V, L), Pm = pP(L.earth.r * T * k * 0.5), m = earthPic(V.land, Pm), sz = m.S / Pm * T; if (Y < -sz || Y > H + sz) return;
       if (!F) { const gg = c.createRadialGradient(X, Y, L.earth.r * T, X, Y, L.earth.r * T * 1.5); gg.addColorStop(0, 'rgba(127,184,255,.35)'); gg.addColorStop(1, 'rgba(127,184,255,0)'); c.fillStyle = gg; c.fillRect(X - L.earth.r * T * 1.5, Y - L.earth.r * T * 1.5, L.earth.r * T * 3, L.earth.r * T * 3); }
       c.drawImage(m.cv, X - sz / 2, Y - sz / 2, sz, sz); });
     if (L.sun) each(V, L.per, L.sun.fx, L.sun.r * 3, xw => { const X = V.sx(xw), Y = yt(L.sun.t), Pm = pP(L.sun.r * T * k * 0.5), m = sunPic(V.land, Pm), sz = m.S / Pm * T; if (Y < -sz * 2 || Y > H + sz * 2) return;
       if (!F) { const gg = c.createRadialGradient(X, Y, L.sun.r * T, X, Y, L.sun.r * T * 2.4); gg.addColorStop(0, 'rgba(255,224,150,.32)'); gg.addColorStop(1, 'rgba(255,224,150,0)'); c.fillStyle = gg; c.fillRect(X - L.sun.r * T * 2.4, Y - L.sun.r * T * 2.4, L.sun.r * T * 4.8, L.sun.r * T * 4.8); }
       c.drawImage(m.cv, X - sz / 2, Y - sz / 2, sz, sz); });
-    if (L.glow && !F) each(V, L.per, L.glow.fx, L.glow.r * 2, xw => { const X = V.sx(xw), Y = yt(L.glow.t), R = L.glow.r * T; if (Y < -R || Y > H + R) return; const gg = c.createRadialGradient(X, Y, 0, X, Y, R); gg.addColorStop(0, 'rgba(90,122,216,.3)'); gg.addColorStop(1, 'rgba(90,122,216,0)'); c.fillStyle = gg; c.fillRect(X - R, Y - R, R * 2, R * 2); });
-    if (F && (L.earth || L.sun || L.glow)) { try { const Q = F.begin(c, null); if (o.gn > 0 && Q.clipTo) Q.clipTo(o.grects, o.gn); skyLight(Q, V, L, lf, t); if (Q.nl || Q.ns) { STATS.quads += (Q.nl + Q.ns) / 6; STATS.passes = (STATS.passes || 0) + 1; F.flush(c); } } catch (e) {} }
+    if (L.glow && !F) each(V, L.per, L.glow.fx, L.glow.r * 2, xw => { const X = V.sx(xw), Y = yt(L.glow.t), R = L.glow.r * T; if (Y < -R || Y > H + R) return; const gg = c.createRadialGradient(X, Y, 0, X, Y, R); gg.addColorStop(0, 'rgba(90,122,216,.3)'); gg.addColorStop(1, 'rgba(90,122,216,0)'); c.fillStyle = gg; c.fillRect(X - R, Y - R, R * 2, R * 2); }); });
+    if (F && (L.earth || L.sun || L.glow)) { try { const Q = F.begin(c, null); glClip(Q, o); skyLight(Q, V, L, lf, t); if (Q.nl || Q.ns) { STATS.quads += (Q.nl + Q.ns) / 6; STATS.passes = (STATS.passes || 0) + 1; F.flush(c); } } catch (e) {} }
+    inRects(c, o, (RR, ri) => { const bx0 = RR ? RR[ri] : 0, by0 = RR ? RR[ri + 1] : 0, bx1 = RR ? RR[ri + 2] : W, by1 = RR ? RR[ri + 3] : H;
     for (const which of ['range2', 'range']) { const R0 = L[which], Ptx = sP(T * k), s = rangeStrip(V.land, which, Ptx), wp = L.per * T, Hp = R0.h * T, Y = yt(R0.t) - Hp; if (Y > H || Y + Hp < 0) continue;
-      for (let x = md(V.sx(which === 'range2' ? L.per * 0.37 : 0), wp) - wp; x < W; x += wp) if (x + wp > 0) blitPart(c, s.cv, x, Y, wp + 0.6, Hp + 0.6, W, H);
-      const yf = Y + Hp, g = c.createLinearGradient(0, yf - T * 0.8, 0, yf + T * 0.6), hz = L.hor; g.addColorStop(0, hz + '00'); g.addColorStop(0.6, hz); g.addColorStop(1, L.deep); c.fillStyle = g; c.fillRect(0, yf - T * 0.8, W, T * 1.4); }
-    { const s = seaStrip(V.land, sP(T * k)), wp = L.per * T, Hp = 6 * T, Y = yb(3.5); if (Y < H && Y + Hp > 0) { for (let x = md(V.sx(0) + (L.depth === 'pool' ? 0 : t * T * 0.04), wp) - wp; x < W; x += wp) if (x + wp > 0) blitPart(c, s.cv, x, Y, wp + 0.6, Hp, W, H); if (Y + Hp < H) { c.fillStyle = L.seaSh; c.fillRect(0, Y + Hp - 1, W, H - Y - Hp + 1); } } }
+      for (let x = md(V.sx(which === 'range2' ? L.per * 0.37 : 0), wp) - wp; x < W; x += wp) if (x + wp > bx0 && x < bx1) blitPart(c, s.cv, x, Y, wp + 0.6, Hp + 0.6, bx1, by1, bx0, by0);
+      const yf = Y + Hp, g = c.createLinearGradient(0, yf - T * 0.8, 0, yf + T * 0.6), hz = L.hor; g.addColorStop(0, hz + '00'); g.addColorStop(0.6, hz); g.addColorStop(1, L.deep); c.fillStyle = g; c.fillRect(bx0, yf - T * 0.8, bx1 - bx0, T * 1.4); }
+    { const s = seaStrip(V.land, sP(T * k)), wp = L.per * T, Hp = 6 * T, Y = yb(3.5); if (Y < H && Y + Hp > 0) { for (let x = md(V.sx(0) + (L.depth === 'pool' ? 0 : t * T * 0.04), wp) - wp; x < W; x += wp) if (x + wp > bx0 && x < bx1) blitPart(c, s.cv, x, Y, wp + 0.6, Hp, bx1, by1, bx0, by0); if (Y + Hp < by1) { const y5 = Math.max(by0, Y + Hp - 1); c.fillStyle = L.seaSh; c.fillRect(bx0, y5, bx1 - bx0, by1 - y5); } } }
     for (const it of L.isles) { const P2 = pP(T * k * it.s), base = it.b != null ? yb(it.b) : yt(it.t); each(V, L.per, it.fx, 4 * it.s + 2, xw => { const X = V.sx(xw), Y = base + Math.sin(t * 0.35 + it.fx * 9) * T * 0.16; if (Y < -T * 6 || Y > H + T * 5) return;
       const s = isle(V.land, it.v, P2); if (!s) return; const f = T * it.s / s.P; c.drawImage(s.cv, X - s.ax * f, Y - s.ay * f, s.cv.width * f, s.cv.height * f);
-      if (it.prop && HAS_W && window.MOON_PROPS) window.MOON_PROPS.piece(c, it.prop, it.pv || 0, X, Y - T * 0.05 * it.s, T * it.s * 0.62, { L: L.L }); }); }
-    if (F) { try { const Q = F.begin(c, null); if (o.gn > 0 && Q.clipTo) Q.clipTo(o.grects, o.gn); airLight(Q, V, L, lf, t); if (Q.nl || Q.ns) { STATS.quads += (Q.nl + Q.ns) / 6; STATS.passes = (STATS.passes || 0) + 1; F.flush(c); } } catch (e) {} }
+      if (it.prop && HAS_W && window.MOON_PROPS) window.MOON_PROPS.piece(c, it.prop, it.pv || 0, X, Y - T * 0.05 * it.s, T * it.s * 0.62, { L: L.L }); }); } });
+    if (F) { try { const Q = F.begin(c, null); glClip(Q, o); airLight(Q, V, L, lf, t); if (Q.nl || Q.ns) { STATS.quads += (Q.nl + Q.ns) / 6; STATS.passes = (STATS.passes || 0) + 1; F.flush(c); } } catch (e) {} }
   }
   // Gaia hangs over the land's top edge; once that edge is off the screen above, she is seen in the gulf under its bottom edge instead
   const earthY = (V, L) => (V.sy(V.top) > 0 || L.earth.b == null ? V.sy(V.top + L.earth.t) : V.sy(V.bot + L.earth.b));
@@ -221,7 +247,7 @@ var MOON_SKY = (() => {
   const GAPX = HAS_W ? window.GAP_EXT : {};
   // the rectangles of the screen where the gulf can be seen (Rift 06 / 07's finder, 20zb4: the light is laid only there)
   const SRC = [], SRP = [], SRQ = [];
-  function seenRects(X, W, H) { const M = X.M; if (!M || !M.G || !(W > 0) || !(H > 0)) return 0; const G = M.G, MW = M.MW, MH = M.MH, T = X.Tz(), ox = X.sx(0), oy = X.sy(0); if (!(T > 0)) return 0;
+  function seenRects(X, W, H, lim) { lim = lim || 40; const M = X.M; if (!M || !M.G || !(W > 0) || !(H > 0)) return 0; const G = M.G, MW = M.MW, MH = M.MH, T = X.Tz(), ox = X.sx(0), oy = X.sy(0); if (!(T > 0)) return 0;
     const TG = typeof T_GAP !== 'undefined' ? T_GAP : 2, TB = typeof T_BRIDGE !== 'undefined' ? T_BRIDGE : 5;
     const open = (x, y) => { if (x < 0 || y < 0 || x >= MW || y >= MH) return true; const g = G[y * MW + x]; return g === TG || g === TB; };
     const tx0 = Math.floor(-ox / T) - 1, tx1 = Math.floor((W - ox) / T) + 1, ty0 = Math.floor(-oy / T) - 1, ty1 = Math.floor((H - oy) / T) + 1;
@@ -230,8 +256,8 @@ var MOON_SKY = (() => {
     for (let ty = ty0; ty <= ty1; ty++) { SRQ.length = 0; let s = null; for (let tx = tx0; tx <= tx1 + 1; tx++) { const v = tx <= tx1 && seen(tx, ty); if (v && s === null) s = tx; else if (!v && s !== null) { SRQ.push(s, tx); s = null; } }
       const same = SRQ.length === SRP.length && SRQ.every((q, i) => q === SRP[i]);
       if (!same) { for (let i = 0; i < SRP.length; i += 2) { SRC.push(SRP[i], rowStart, SRP[i + 1], ty); n++; } SRP.length = 0; for (const q of SRQ) SRP.push(q); rowStart = ty; }
-      if (n > 40) return 0; }
-    for (let i = 0; i < SRP.length; i += 2) { SRC.push(SRP[i], rowStart, SRP[i + 1], ty1 + 1); n++; } if (n > 40) return 0;
+      if (n > lim) return 0; }
+    for (let i = 0; i < SRP.length; i += 2) { SRC.push(SRP[i], rowStart, SRP[i + 1], ty1 + 1); n++; } if (n > lim) return 0;
     let k = 0; for (let i = 0; i < n * 4; i += 4) { const x0 = Math.max(0, SRC[i] * T + ox), y0 = Math.max(0, SRC[i + 1] * T + oy), x1 = Math.min(W, SRC[i + 2] * T + ox), y1 = Math.min(H, SRC[i + 3] * T + oy); if (x1 > x0 && y1 > y0) { SRC[k] = x0; SRC[k + 1] = y0; SRC[k + 2] = x1; SRC[k + 3] = y1; k += 4; } }
     SRC.length = k; if (!k) return -1; let a = 0; for (let i = 0; i < k; i += 4) a += (SRC[i + 2] - SRC[i]) * (SRC[i + 3] - SRC[i + 1]); STATS.seenN = k / 4; STATS.seenA = +(a / (W * H)).toFixed(3);
     return a > W * H * 0.85 ? 0 : k / 4; }
@@ -244,7 +270,7 @@ var MOON_SKY = (() => {
       back(c, o) { let V = null; const Lv = LIVE;
         if (Lv && Lv.X && Lv.land === land) { try { V = view(Lv.X, land); V.W = o.W; V.H = o.H; V.k = o.k || 1; V.t = o.t; } catch (e) { V = null; } }
         if (!V) { const T = Math.max(24, Math.min(o.W, o.H) / 10), cx = o.wx / T, cy = o.wy / T; V = { W: o.W, H: o.H, T, sx: x => (x - cx) * T + o.W / 2, sy: y => (y - cy) * T + o.H / 2, t: o.t, land, top: cy - 6, bot: cy + 6, k: o.k || 1 }; }
-        const rn = Lv && Lv.X ? seenRects(Lv.X, o.W, o.H) : 0, gn = rn > 0 ? coarse(SRC, rn) : 0;
+        const rn = Lv && Lv.X ? seenRects(Lv.X, o.W, o.H, Lv.open || (HAS_W && window.__FP_OFF === 1) ? 40 : 160) : 0, gn = rn > 0 && rn <= 40 ? coarse(SRC, rn) : 0;   /* v621 FP: a trial's view may have more rectangles (merged in vista) */
         if (rn < 0) { c.fillStyle = L.base; c.fillRect(0, 0, o.W, o.H); STATS.hidden = (STATS.hidden || 0) + 1; return; }
         /* v619 HV: a stage laid in the open void (not a trial, a puzzle room or an arena) gets the open view (20zi4b MOON_SKY2) */
         if (Lv && Lv.X && Lv.land === land && Lv.open && HAS_W && window.MOON_SKY2 && !window.MOON_SKY2.off()) { try { if (window.MOON_SKY2.draw(c, V, { gpu: true, rn, rects: SRC, gn, grects: GRC })) { STATS.frames++; STATS.open = (STATS.open || 0) + 1; return; } } catch (e) { STATS.err2 = (STATS.err2 || 0) + 1; } }
