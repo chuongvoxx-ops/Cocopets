@@ -428,10 +428,38 @@ const BAS_RIDES = (() => {
 
   /* ======================= beam: the gaze beam (Petrified Sanctuary, surf) ======================= */
   const BM = [0, 0];
+  /* v627 RA (the Ritual Avenue's frame): the beam's five still strokes (its shadow, and its four widths of light) are the same every frame
+     but for where the camera is: they are stroked ONCE into two pictures at the screen's own resolution (the beam's own box, world-
+     anchored) and each frame only laid down (the shadow plainly, the light added, as the strokes were); the pulse, the wobbling thread
+     and the dust motes stay live over them. A beam off the screen is not drawn at all (it was stroked every frame wherever it was).
+     Re-stroked when the tile size or the resolution has changed and held for 8 frames (stroked live meanwhile); a camera that turns or scales the canvas otherwise, a picture that would be
+     too big, or window.__BEAM_BAKE = 0: the strokes as before. Additive light summed into a picture first adds up the same (it only
+     clamps at white either way); the copy is laid at the camera's sub-pixel place (smoothed), so the beam may differ by a sub-pixel. */
+  const BMK = new WeakMap(), WANT = new WeakMap();
+  const beamPath = (g, X, d, T, n, dyy, ox, oy) => { g.beginPath(); for (let i = 0; i <= n; i++) { const u = i / n, Z = zpt(d, u), p = sp(X, Z.x, Z.y, Z.z); if (i) g.lineTo(p[0] - ox, p[1] + dyy - oy); else g.moveTo(p[0] - ox, p[1] + dyy - oy); } };
+  function beamPics(c, X, d, T, n) { if (HAS_W && window.__BEAM_BAKE === 0) return null; const M = c.getTransform(), k = M.a; if (M.b || M.c || M.a !== M.d || !(k > 0)) return null;
+    const ox = X.sx(0), oy = X.sy(0); let B = BMK.get(d);
+    if (!B || B.T !== T || B.k !== k || B.n !== n) { if (B && B.bad && B.T === T && B.k === k) return null;
+      // (a size still changing, a camera zoom under way, is stroked as before: baked once it has held for 8 frames)
+      const Wt = WANT.get(d); if (!Wt || Wt.T !== T || Wt.k !== k) { WANT.set(d, { T, k, n: 1 }); return null; } if (++Wt.n < 8) return null;
+      // (the box: every point of both paths, widened by the widest stroke's half and a pixel)
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i <= n; i++) { const Z = zpt(d, i / n), p = sp(X, Z.x, Z.y, Z.z), px = p[0] - ox, py = p[1] - oy; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; }
+      const m = T * 0.55 + 2 / k; x0 -= m; x1 += m; y0 += T * 0.06 - m; y1 += T * 0.35 + m; x0 = Math.floor(x0 * k) / k; y0 = Math.floor(y0 * k) / k;
+      const w = Math.ceil((x1 - x0) * k) + 1, h = Math.ceil((y1 - y0) * k) + 1; if (w * h > 1.6e6 || typeof document === 'undefined') { BMK.set(d, { T, k, n, bad: 1 }); return null; }
+      const mkB = () => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.translate(-x0, -y0); g.lineCap = 'round'; g.lineJoin = 'round'; return [cv, g]; };
+      const [cs, gs] = mkB(); beamPath(gs, X, d, T, n, T * 0.35, ox, oy); gs.strokeStyle = 'rgba(8,4,6,.25)'; gs.lineWidth = T * 0.7; gs.stroke();
+      const [cl, gl] = mkB(); gl.globalCompositeOperation = 'lighter'; beamPath(gl, X, d, T, n, T * 0.06, ox, oy); gl.strokeStyle = rgba(MRED, 0.2); gl.lineWidth = T * 1.0; gl.stroke(); gl.strokeStyle = rgba(MREDH, 0.26); gl.lineWidth = T * 0.55; gl.stroke(); gl.strokeStyle = rgba(OCHH, 0.4); gl.lineWidth = T * 0.22; gl.stroke(); gl.strokeStyle = rgba(CALH, 0.5); gl.lineWidth = Math.max(1, T * 0.06); gl.stroke();
+      if (B && B.sh) { B.sh.width = B.sh.height = 1; B.li.width = B.li.height = 1; }
+      B = { T, k, n, sh: cs, li: cl, x0, y0, w: w / k, h: h / k }; BMK.set(d, B); }
+    return B.bad ? null : { B, ox, oy }; }
   XR.tracks.beam = (c, X, d, T, t, mv) => { const n = Math.max(10, Math.round(d.len * 2.5)), lo = lowFx(); c.lineCap = 'round'; c.lineJoin = 'round';
+    { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i <= n; i++) { const Z = zpt(d, i / n), p = sp(X, Z.x, Z.y, Z.z); if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+      const m = T * 1.5; if (x1 + m < 0 || x0 - m > X.W() || y1 + m < 0 || y0 - m > X.H()) return; }   // (off the screen with all its light, its glows and its motes: nothing to draw)
     const path0 = (dyy, wob) => { c.beginPath(); for (let i = 0; i <= n; i++) { const u = i / n, Z = zpt(d, u), p = sp(X, Z.x, Z.y, Z.z), w = wob ? Math.sin(u * 9 - t * 3) * wob : 0; if (i) c.lineTo(p[0], p[1] + dyy + w); else c.moveTo(p[0], p[1] + dyy + w); } };
-    path0(T * 0.35, 0); c.strokeStyle = 'rgba(8,4,6,.25)'; c.lineWidth = T * 0.7; c.stroke();
-    lit(c, () => { path0(T * 0.06, 0); c.strokeStyle = rgba(MRED, 0.2); c.lineWidth = T * 1.0; c.stroke(); c.strokeStyle = rgba(MREDH, 0.26); c.lineWidth = T * 0.55; c.stroke(); c.strokeStyle = rgba(OCHH, 0.4); c.lineWidth = T * 0.22; c.stroke(); c.strokeStyle = rgba(CALH, 0.5); c.lineWidth = Math.max(1, T * 0.06); c.stroke();   // (a beam of soft red-ochre light, warm white at its core)
+    const P = beamPics(c, X, d, T, n);
+    if (P) { const B = P.B; c.drawImage(B.sh, P.ox + B.x0, P.oy + B.y0, B.w, B.h); c.globalCompositeOperation = 'lighter'; c.drawImage(B.li, P.ox + B.x0, P.oy + B.y0, B.w, B.h); c.globalCompositeOperation = 'source-over'; }
+    else { path0(T * 0.35, 0); c.strokeStyle = 'rgba(8,4,6,.25)'; c.lineWidth = T * 0.7; c.stroke(); }
+    lit(c, () => { if (!P) { path0(T * 0.06, 0); c.strokeStyle = rgba(MRED, 0.2); c.lineWidth = T * 1.0; c.stroke(); c.strokeStyle = rgba(MREDH, 0.26); c.lineWidth = T * 0.55; c.stroke(); c.strokeStyle = rgba(OCHH, 0.4); c.lineWidth = T * 0.22; c.stroke(); c.strokeStyle = rgba(CALH, 0.5); c.lineWidth = Math.max(1, T * 0.06); c.stroke(); }   // (a beam of soft red-ochre light, warm white at its core)
       if (mv) { path0(T * 0.06, T * 0.08); c.strokeStyle = rgba(OCHH, 0.2); c.lineWidth = Math.max(1, T * 0.05); c.stroke(); const m = lo ? 2 : 3; for (let k = 0; k < m; k++) { const u = (t * 0.35 + k / m) % 1, Z = zpt(d, u), p = sp(X, Z.x, Z.y, Z.z); gla(c, p[0], p[1] + T * 0.06, T * 0.55, OCHH, 0.4 * Math.sin(Math.PI * u)); } } });   // (a pulse of the gaze running along it)
     if (mv && !lo) { c.fillStyle = rgba(CALH, 0.9); for (let k = 0; k < 6; k++) { const u = (t * 0.15 + k / 6) % 1, Z = zpt(d, u), p = sp(X, Z.x, Z.y, Z.z); c.globalAlpha = Math.sin(Math.PI * u) * 0.8; c.beginPath(); c.arc(p[0] + Math.sin(t + k * 2) * T * 0.25, p[1] - T * (0.1 + 0.25 * Math.abs(Math.sin(t * 0.7 + k))), Math.max(1, T * 0.03), 0, TAU); c.fill(); } c.globalAlpha = 1; } };   // (motes of dust turning in it)
   const slabBSpr = L => paint('bslab', L, [-0.7, -0.4, 0.7, 0.25], (K, S, X, A) => { const sd = 201;

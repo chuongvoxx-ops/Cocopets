@@ -237,9 +237,14 @@ BAS.gl = BAS.gl || {};   // v478 BE: the GPU files' hooks (20zt3/20zt3b/20zt5/..
   function drawShadow(c, X, P, k) { if (BAS.gl.shadow && BAS.gl.shadow(c, X, P, k)) return;   /* v478 BE */ const T = X.Tz(); c.save(); c.beginPath(); P.forEach((p, i) => i ? c.lineTo(X.sx(p[0]), X.sy(p[1])) : c.moveTo(X.sx(p[0]), X.sy(p[1]))); c.closePath();
     c.fillStyle = `rgba(28,26,34,${0.5 * k})`; c.fill(); c.strokeStyle = `rgba(20,18,24,${0.9 * k})`; c.lineWidth = Math.max(2, T * 0.09); c.stroke(); c.strokeStyle = rgba(CALCITE_HI, 0.75 * k); c.lineWidth = Math.max(1, T * 0.03); c.stroke();
     const cx = (P[0][0] + P[1][0] + P[2][0] + P[3][0]) / 4, cy = (P[0][1] + P[1][1] + P[2][1] + P[3][1]) / 4; c.globalAlpha = k; closedEye(c, X.sx(cx), X.sy(cy) - T * 0.1, T * 0.9, CALCITE_HI, Math.max(1.5, T * 0.06)); c.restore(); }
+  /* (v627 RA) the box round a cone (its apex, its arc's ends and the arc's extremes between them), 2 px wider all round */
+  const CBX = [0, 0, 0, 0];
+  function coneBox(X, Y, r, a, sp) { let x0 = X, y0 = Y, x1 = X, y1 = Y; const ad = (u) => { const x = X + Math.cos(u) * r, y = Y + Math.sin(u) * r; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
+    ad(a - sp); ad(a + sp); for (let q = Math.ceil((a - sp) / (Math.PI / 2)); q * Math.PI / 2 <= a + sp; q++) ad(q * Math.PI / 2);
+    CBX[0] = x0 - 2; CBX[1] = y0 - 2; CBX[2] = x1 + 2; CBX[3] = y1 + 2; return CBX; }
   /* one gaze cone in the game's warning red, the screens' shadows cut into it */
   function coneTint(c, X, src, k) { const T = X.Tz(), Xs = X.sx(src.x), Ys = X.sy(src.y), len = (src.len || 9) * T, sp = src.spread == null ? 0.42 : src.spread; k = k == null ? 1 : k;   // v478 lead: under the GPU cone, the 2D's plain tint of the watched ground (the GPU's light alone vanished on pale calcite), the screens' shadows left clear
-    c.save(); c.beginPath(); c.moveTo(Xs, Ys); c.arc(Xs, Ys, len, src.a - sp, src.a + sp); c.closePath(); c.clip(); c.beginPath(); c.rect(Xs - len - 2, Ys - len - 2, len * 2 + 4, len * 2 + 4);
+    c.save(); c.beginPath(); c.moveTo(Xs, Ys); c.arc(Xs, Ys, len, src.a - sp, src.a + sp); c.closePath(); c.clip(); c.beginPath(); { const B = coneBox(Xs, Ys, len, src.a, sp); c.rect(B[0], B[1], B[2] - B[0], B[3] - B[1]); }   /* v627 RA: the rectangle round the cone itself (it was the whole circle's square, ~10 times the cone): the same pixels under the cone's clip, less to fill */
     for (const s of screensOf()) { const P = shadowOf(s, src); if (P && P.length > 2) P.forEach((p, i) => i ? c.lineTo(X.sx(p[0]), X.sy(p[1])) : c.moveTo(X.sx(p[0]), X.sy(p[1]))); }
     c.fillStyle = rgba(WARN, 0.3 * k); c.fill("evenodd"); c.restore(); }
   function drawCone(c, X, src, k) { k = (k == null ? 1 : k) * TELL_K;   /* v621 FH: the gaze cones (already the warning red) at 0.6 of their opacity, as every tell (12b) */ if (BAS.gl.cone && BAS.gl.cone(c, X, src, k)) { coneTint(c, X, src, k); return; }   /* v478 BE; the tint v478 lead */ const T = X.Tz(), Xs = X.sx(src.x), Ys = X.sy(src.y), len = (src.len || 9) * T, sp = src.spread == null ? 0.42 : src.spread, t = X.g.t; k = k == null ? 1 : k;

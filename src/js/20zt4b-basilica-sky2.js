@@ -165,9 +165,9 @@ var BAS_SKY2 = (() => {
         { id: 'sun', k: 'spr', p: 0.03, per: 160, q: 0.42, w: 26, h: 26, places: [[19, -8.2, 1]], paint: sunPaint },
         { id: 'cirrus', k: 'strip', p: 0.02, per: 130, up: 30, dn: 0, q: 0.3, drift: 0.03, paint: cloCirrus, lite: 1 },
         { id: 'birds', k: 'spr', p: 0.07, per: 90, q: 0.9, w: 6, h: 3, places: [[-14, -12, 1], [22, -16, 0.7]], drift: 0.35, bob: 0.4, paint: birdsPaint, lite: 1 },
-        { id: 'peaks', k: 'strip', p: 0.05, per: 110, up: 22, dn: 2.5, q: 0.5, c0: 0.55, paint: cloPeaks },
+        { id: 'peaks', k: 'strip', p: 0.05, per: 110, up: 22, dn: 2.5, q: 0.5, c0: 0.55, paint: cloPeaks, cover: 1 },
         { id: 'cloudF', k: 'strip', p: 0.065, per: 96, up: 2, dn: 4.5, q: 0.42, drift: 0.04, paint: S => { cloudPx(S, { lit: '#FFE6C2', mid: '#DCA492', sh: '#8E7290', ly0: 0.5, r: 1.0, rows: 3, gap: 0.8, seed: 5, fadeL: 2.5, haze: [-2, 0.15, 4, 0.35, '#D8A090'] }); }, lite: 1 },
-        { id: 'massif', k: 'strip', p: 0.11, per: 90, up: 17, dn: 4, q: 0.74, c0: 0.3, paint: cloMassif },
+        { id: 'massif', k: 'strip', p: 0.11, per: 90, up: 17, dn: 4, q: 0.74, c0: 0.3, paint: cloMassif, cover: 1 },
         { id: 'mistC', k: 'strip', p: 0.13, per: 100, up: 9, dn: 2, q: 0.3, drift: 0.06, paint: S => mistBands(S, '#C08A8C', '#FFD8B4', 34, 19), lite: 1 },
         { id: 'cloudM', k: 'strip', p: 0.15, per: 84, up: 3, dn: 5.5, q: 0.54, drift: 0.08, paint: S => { cloudPx(S, { lit: '#FFE2BA', mid: '#C2908E', sh: '#64506E', ly0: 2.4, r: 1.6, rows: 3, gap: 1.1, seed: 9, fadeL: 2.5, haze: [0, 0.05, 6, 0.3, '#8A6C80'] }); } },
         { id: 'crags', k: 'strip', p: 0.23, per: 76, up: 14, dn: 7, q: 0.95, c0: 0.62, paint: cloCrags },
@@ -199,7 +199,7 @@ var BAS_SKY2 = (() => {
     sanctuary: { per: 96, ya: 1.0, top: '#0A0506', bot: '#080304',
       sky: [[-36, '#0C0607'], [-26, '#140909'], [-16, '#1E0D0D'], [-8, '#2A1311'], [-3, '#3A1A15'], [-0.5, '#4A2219'], [1, '#3E1A14'], [4, '#2C120F'], [9, '#1C0B0A'], [16, '#110607'], [26, '#080304']],
       layers: [
-        { id: 'wall', k: 'strip', p: 0.035, per: 72, up: 30, dn: 2, q: 0.44, c0: 0.5, paint: sncWall, lite: 0 },
+        { id: 'wall', k: 'strip', p: 0.035, per: 72, up: 30, dn: 2, q: 0.44, c0: 0.5, paint: sncWall, lite: 0, cover: 1 },
         { id: 'eye', k: 'spr', p: 0.035, per: 72, q: 0.62, w: 40, h: 22, places: [[0, -11, 1]], paint: eyePaint },
         { id: 'shaftF', k: 'spr', p: 0.06, per: 72, q: 0.22, w: 10, h: 34, places: [[-30, -15, 1], [-14, -15, 0.9], [17, -15, 1.1], [33, -15, 0.9]], add: 1, pulse: 0.5, paint: shaftPaint, lite: 1 },
         { id: 'ribs', k: 'strip', p: 0.085, per: 96, up: 34, dn: 0, c0: 0.5, q: 0.42, paint: sncRibs },
@@ -385,7 +385,7 @@ var BAS_SKY2 = (() => {
   function free(land) { for (const [k, s] of CACHE) if (k.startsWith(land + '|')) { if (s && s.cv) s.cv.width = s.cv.height = 1; CACHE.delete(k); STATS.freed++; } }
   function bakeOne(land, Y, D, v) { const key = kOf(land, Y.id, D, v); let s = CACHE.get(key); if (s) return s; const t0 = now(); RLIVE.length = 0;
     try { const q = Y.q || 1, d = Math.max(3, Math.round(D * q));
-      if (Y.k === 'strip') { s = strip(Y.per, Y.up, Y.dn, d); Y.paint(s); s.c = null; }
+      if (Y.k === 'strip') { s = strip(Y.per, Y.up, Y.dn, d); Y.paint(s); s.c = null; if (Y.cover) s.op = opRows(s); }   // (v627 RA: its opaque rows, once)
       else if (Y.k === 'spr') { const cv = mkc(Y.w * d, Y.h * d); s = { cv, c: cv.getContext('2d'), D: d, w: Y.w, h: Y.h, W: cv.width, H: cv.height, per: Y.w, up: 0, dn: Y.h }; Y.paint(s, v); if (Y.tint) { const c = s.c; c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = rgba(LAND2[land].sky[4][1], Y.tint); c.fillRect(0, 0, s.W, s.H); c.globalCompositeOperation = 'source-over'; } s.c = null; }
       else if (Y.k === 'frag') { const F = Y.F, far = v >= 100, vv = v % 100, w = F.kind === 'shard' ? F.w * 2.2 : F.w * 1.7, h = F.h * 1.9 + 3, dd = Math.max(3, Math.round(D * (far ? 0.55 : 0.9))), cv = mkc(w * dd, h * dd);
         s = { cv, c: cv.getContext('2d'), D: dd, ax: w / 2, ay: F.kind === 'shard' ? h * 0.6 : 3, W: cv.width, H: cv.height, per: w, up: F.kind === 'shard' ? h * 0.6 : 3, dn: h - (F.kind === 'shard' ? h * 0.6 : 3) }; fragPic(s, vv, F);
@@ -409,22 +409,77 @@ var BAS_SKY2 = (() => {
   // a strip's copy: its inner region (without the wrap margins), cut to the screen
   function blitS(c, s, x, y, w, h, W, H) { const iw = s.W - s.pad * 2, a0 = Math.max(0, -x / w), a1 = Math.min(1, (W - x) / w), b0 = Math.max(0, -y / h), b1 = Math.min(1, (H - y) / h); if (a1 <= a0 || b1 <= b0) return;
     c.drawImage(s.cv, s.pad + a0 * iw, b0 * s.H, (a1 - a0) * iw, (b1 - b0) * s.H, x + a0 * w, y + b0 * h, (a1 - a0) * w, (b1 - b0) * h); STATS.draws++; }
+  /* (v627 RA) the longest run of rows a baked strip covers completely (every pixel of the row, its wrap margins too, fully opaque):
+     read once from a copy (the strip itself is never read back), [first, last + 1] or null */
+  function opRows(S) { try { const w = S.W, h = S.H, cv = mkc(w, h), x = cv.getContext('2d'); x.drawImage(S.cv, 0, 0); const d = x.getImageData(0, 0, w, h).data; let best = null, a = -1;
+      for (let y = 0; y < h; y++) { let ok = true; for (let i = y * w * 4 + 3, e = (y + 1) * w * 4; i < e; i += 4) if (d[i] !== 255) { ok = false; break; }
+        if (ok) { if (a < 0) a = y; if (!best || y + 1 - a > best[1] - best[0]) best = [a, y + 1]; } else a = -1; }
+      cv.width = cv.height = 1; return best; } catch (e) { return null; } }
   const SKYK = {}, UNDK = {};
-  function underPic(land, Y) { const k = land + Y.id; if (UNDK[k]) return UNDK[k]; const n = 128, cv = mkc(2, n), c = cv.getContext('2d'), e = Y.cols[Y.cols.length - 1][0], g = c.createLinearGradient(0, 0, 0, n); for (const [ly, col, a] of Y.cols) g.addColorStop(ly / e, rgba(col, a == null ? 1 : a)); c.fillStyle = g; c.fillRect(0, 0, 2, n); return (UNDK[k] = cv); }
+  function underPic(land, Y) { const k = land + Y.id; if (UNDK[k]) return UNDK[k]; const n = 128, cv = mkc(2, n), c = cv.getContext('2d'), e = Y.cols[Y.cols.length - 1][0], g = c.createLinearGradient(0, 0, 0, n); for (const [ly, col, a] of Y.cols) g.addColorStop(ly / e, rgba(col, a == null ? 1 : a)); c.fillStyle = g; c.fillRect(0, 0, 2, n);
+    { let j = Y.cols.length; while (j > 0 && !(Y.cols[j - 1][2] != null && Y.cols[j - 1][2] < 1)) j--; if (j < Y.cols.length) cv.op = Math.ceil(Y.cols[j][0] / e * n); }   // (v627 RA: the row from which it and the fill under it are opaque)
+    return (UNDK[k] = cv); }
   function skyPic(land) { if (SKYK[land]) return SKYK[land]; const L = LAND2[land], a = L.sky[0][0], b = L.sky[L.sky.length - 1][0], n = 256, cv = mkc(2, n), c = cv.getContext('2d'), g = c.createLinearGradient(0, 0, 0, n); for (const [ly, col] of L.sky) g.addColorStop((ly - a) / (b - a), col); c.fillStyle = g; c.fillRect(0, 0, 2, n); return (SKYK[land] = { cv, a, b }); }
   let G_land = '', G_D = 0, G_budget = 0;   // (the frame's getter state: a picture not painted yet is painted now, two a frame at most)
   function get(Y, v) { const s = CACHE.get(kOf(G_land, Y.id, G_D, v)); if (s) return s.bad ? null : s; if (G_budget-- <= 0) { STATS.pending++; return null; } const r = bakeOne(G_land, Y, G_D, v); return r.bad ? null : r; }
   // draw the land's far view: V { W, H, T, sx, sy, t, land, top, bot, k }; o.still: a cached arena sky (bake everything now)
   // (v625 CY: on a narrow screen (a phone in portrait shows ~8 tiles across) the layers are laid out at Tv = T x sqrt(tiles across / 20),
   //  0.6..1, not at the tile size: more of the panorama shows, each picture enlarged less (the camera's motion still moves them by T))
+  /* (v627 RA) the rows each opaque cover hides this frame: flat triples [i: its layer's place (the sky is 0, layer li is li + 1), a, b] in screen
+     units, already pulled in by the reach of its texels (bilinear: 1.5 texels and a pixel), so a farther layer's rows inside are
+     hidden whatever it is */
+  const COVB = [];
+  function covers(L, V, W, H, T, Tv, lf, t, camX, hz) { COVB.length = 0;
+    for (let li = 0; li < L.layers.length; li++) { const Y = L.layers[li]; if (lf && Y.lite) continue;
+      if (Y.k === 'strip' && Y.cover && !Y.alpha) { const s = CACHE.get(kOf(G_land, Y.id, G_D, 0)); if (!s || s.bad || !s.op) continue;
+        const p = Y.p, wp = Y.per * Tv, Hp = (Y.up + Y.dn) * Tv, y0 = hz(p) + ((Y.ly || 0) - Y.up) * Tv, dr = (Y.drift || 0) * t * Tv, x = md(W / 2 - (Y.c0 || 0) * wp - camX * T * p + dr, wp) - wp;
+        // (one copy must span the screen: the first drawn starts at x (< 0) and ends past the left edge; the next one starts at x + wp)
+        const x1 = x + wp <= 0 ? x + wp : x; if (!(x1 <= 0 && x1 + wp >= W)) continue;
+        const m = 1.5 * Hp / s.H + 1, a = y0 + s.op[0] / s.H * Hp + m, b = y0 + s.op[1] / s.H * Hp - m; if (b - a > 4) COVB.push(li + 1, a, b); }
+      else if (Y.k === 'under') { const s = underPic(V.land, Y), n = s.height, y0 = hz(Y.p) + Y.ly0 * Tv, h = Y.cols[Y.cols.length - 1][0] * Tv; if (!s.op) continue;
+        const m = 1.5 * h / n + 1, a = y0 + s.op / n * h + m; if (H - a > 4) COVB.push(li + 1, a, H + 4); } }
+    return COVB.length ? COVB : null; }
+  // draw f() (layer i: 0 the sky, li + 1 a layer) where no nearer cover hides it: whole when none does, not at all when its rows all hide, else
+  // in the rectangles above, between and below the hidden rows (each a clip of its own: a scissor, not a mask)
+  // (an outer clip's edges, the stage's gap box, are whole css pixels: on whole device pixels only at a whole device scale, where no clip
+  //  edge is antialiased inside a cover: other scales draw every layer whole)
+  const devInt = c => { const M = c.getTransform(); return !M.b && !M.c && M.a === M.d && Math.abs(M.a - Math.round(M.a)) < 1e-6; };
+  // (runs of rows as flat pairs [a0, b0, a1, b1, ...] in arrays kept between frames: sorted by their start and merged in place, no garbage)
+  function runs(A) { for (let i = 2; i < A.length; i += 2) { const a = A[i], b = A[i + 1]; let j = i - 2; while (j >= 0 && A[j] > a) { A[j + 2] = A[j]; A[j + 3] = A[j + 1]; j -= 2; } A[j + 2] = a; A[j + 3] = b; }
+    let n = 0; for (let i = 0; i < A.length; i += 2) { if (n && A[i] <= A[n - 1]) { if (A[i + 1] > A[n - 1]) A[n - 1] = A[i + 1]; } else { A[n] = A[i]; A[n + 1] = A[i + 1]; n += 2; } } A.length = n; return A; }
+  // draw f(a) in the rows between the hidden runs Q (each band its own plain rectangle clip)
+  function gaps(c, Q, W, H, f, a) { let y = -2; for (let i = 0; i < Q.length; i += 2) { if (Q[i] > y && Q[i] > 0) part(c, y, Math.min(Q[i], H + 2), W, f, a); y = Math.max(y, Q[i + 1]); if (y >= H) return; } if (y < H) part(c, y, H + 2, W, f, a); }
+  const CUTS = [], HR = [];
+  let CR = null;   // (this frame's gap rectangles, when the far view is clipped to them)
+  function cut(c, CB, i, W, H, f, a) { if (!CB) { f(a); return; } CUTS.length = 0; for (let q = 0; q < CB.length; q += 3) if (CB[q] > i) CUTS.push(CB[q + 1], CB[q + 2]);
+    if (!CUTS.length) { f(a); return; } runs(CUTS);
+    if (!CR) { gaps(c, CUTS, W, H, f, a); return; }   // (clipped to the box alone: the rows between the hidden runs)
+    /* (clipped to the gap rectangles, an outer clip with edges anywhere) a hidden row is one the outer clip leaves whole: a row inside a
+       rectangle as wide as the screen (2 px in from its top and bottom, where its edge is soft), or a row no rectangle reaches at all (2 px
+       clear of them: nothing of the far view shows there whatever is drawn). The cover's rows that are also whole rows hide; in the rows
+       where the gaps are narrower the farther layers are drawn as before (their pixels along a gap's soft edge show) */
+    const Rr = CR.rects, n = CR.rn; HR.length = 0;
+    for (let k = 0; k < n * 4; k += 4) HR.push(Rr[k + 1] - 2, Rr[k + 3] + 2); runs(HR);   // (the rows the rectangles reach)
+    let y = -4; const m = HR.length; for (let k = 0; k < m; k += 2) { if (HR[k] > y) HR.push(y, HR[k]); y = Math.max(y, HR[k + 1]); } if (y < H + 4) HR.push(y, H + 4); HR.copyWithin(0, m); HR.length -= m;   // (now the rows they do not)
+    for (let k = 0; k < n * 4; k += 4) if (Rr[k] <= 0 && Rr[k + 2] >= W && Rr[k + 3] - Rr[k + 1] > 4) { const u = Rr[k + 1] + 2, v = Rr[k + 3] - 2;
+      for (let j = 0; j < CUTS.length; j += 2) { const y0 = Math.max(CUTS[j], u), y1 = Math.min(CUTS[j + 1], v); if (y1 - y0 > 1) HR.push(y0, y1); } }
+    if (!HR.length) { f(a); return; } gaps(c, runs(HR), W, H, f, a); }
+  function part(c, y0, y1, W, f, a) { if (y1 - y0 <= 0.01) return; c.save(); c.beginPath(); c.rect(-2, y0, W + 4, y1 - y0); c.clip(); try { f(a); } finally { c.restore(); } }
   function draw(c, V, o) { o = o || {}; const L = LAND2[V.land]; if (!L) return false; STATS.frames++;
     const W = V.W, H = V.H, T = V.T, Tv = T * (o.still ? 1 : clamp(Math.sqrt(W / T / 20), 0.6, 1)), Tk = Tv * (V.k || 1), lf = lowFx(), still = !!o.still || stillFx(), t = still ? 0 : V.t || 0, camY = (H / 2 - V.sy(0)) / T, camX = (W / 2 - V.sx(0)) / T - (V.xa != null ? V.xa : (W / 2 - V.sx(0)) / T);   // (x: from the stage's middle, so the set pieces stand there)
     const D = dens(V.land, Tk); if (CUR[V.land] !== D) { free(V.land); CUR[V.land] = D; }
     G_land = V.land; G_D = D; G_budget = o.still || o.warm ? 1e9 : 2;
     const Ya = (V.top + V.bot) / 2 + (L.ya || 0), dyw = Ya - camY, hz = p => H * 0.56 + sbound(dyw * T * p * 0.85, H * 0.44);
-    { const sp = skyPic(V.land), Y0 = hz(0.04) + sp.a * Tv, Hs = (sp.b - sp.a) * Tv; c.fillStyle = L.top; if (Y0 > 0) c.fillRect(0, 0, W, Math.ceil(Y0) + 1); c.fillStyle = L.bot; if (Y0 + Hs < H) c.fillRect(0, Math.floor(Y0 + Hs) - 1, W, H - Y0 - Hs + 2); blit(c, sp.cv, 0, Y0, W, Hs, W, H); }
-    for (const Y of L.layers) { if (lf && Y.lite) continue; const d0 = STATS.draws;
-      if (Y.k === 'strip') { const s = get(Y, 0); if (!s) continue; const p = Y.p, wp = Y.per * Tv, Hp = (Y.up + Y.dn) * Tv, y0 = hz(p) + ((Y.ly || 0) - Y.up) * Tv; if (y0 > H || y0 + Hp < 0) continue; const dr = (Y.drift || 0) * t * Tv;
+    /* v627 RA: what a nearer layer hides is not drawn. A strip with a fully opaque band of rows (s.op, found once when it is baked: the
+       sanctuary's far wall, the cloister's massif and peaks) laid as ONE copy across the whole screen, and the 'under' gradient's opaque
+       foot, hide every farther layer in those rows: each farther layer is drawn only above and below them (a plain rectangle clip, kept
+       inside the hidden rows by its texels' reach, so every pixel that shows is the same draw with the same sampling: the frame is
+       identical, pixel for pixel; the hidden rows simply are not filled again). window.__BSKY_OCC = 0: every layer drawn whole */
+    const occ = !(HAS_W && window.__BSKY_OCC === 0) && c.globalAlpha === 1 && c.globalCompositeOperation === 'source-over' && devInt(c), CB = occ ? covers(L, V, W, H, T, Tv, lf, t, camX, hz) : null; CR = CB && o.rn > 0 ? o : null; if (CB) STATS.occ = (STATS.occ || 0) + 1; else STATS.noOcc = (STATS.noOcc || 0) + 1;
+    const sky = () => { const sp = skyPic(V.land), Y0 = hz(0.04) + sp.a * Tv, Hs = (sp.b - sp.a) * Tv; c.fillStyle = L.top; if (Y0 > 0) c.fillRect(0, 0, W, Math.ceil(Y0) + 1); c.fillStyle = L.bot; if (Y0 + Hs < H) c.fillRect(0, Math.floor(Y0 + Hs) - 1, W, H - Y0 - Hs + 2); blit(c, sp.cv, 0, Y0, W, Hs, W, H); };
+    cut(c, CB, 0, W, H, sky, null);
+    const one = (Y) => {
+      if (Y.k === 'strip') { const s = get(Y, 0); if (!s) return; const p = Y.p, wp = Y.per * Tv, Hp = (Y.up + Y.dn) * Tv, y0 = hz(p) + ((Y.ly || 0) - Y.up) * Tv; if (y0 > H || y0 + Hp < 0) return; const dr = (Y.drift || 0) * t * Tv;
         if (Y.alpha) c.globalAlpha = Y.alpha; for (let x = md(W / 2 - (Y.c0 || 0) * wp - camX * T * p + dr, wp) - wp; x < W; x += wp) if (x + wp > 0) blitS(c, s, x, y0, wp, Hp, W, H); if (Y.alpha) c.globalAlpha = 1; }
       else if (Y.k === 'spr') { const p = Y.p, wp = Y.per * Tv, hzp = hz(p); 
         for (let i = 0; i < Y.places.length; i++) { const pl = Y.places[i], s = get(Y, pl[3] || 0); if (!s) continue; const sc = pl[2] || 1, w = Y.w * Tv * sc, h = Y.h * Tv * sc, dr = (Y.drift || 0) * t * Tv, cy = hzp + pl[1] * Tv + (Y.bob ? Math.sin(t * 0.7 + i * 2) * Tv * Y.bob : 0);
@@ -433,8 +488,8 @@ var BAS_SKY2 = (() => {
             if (Y.sway && !still) { const sh = Math.sin(t * 0.3 + i * 1.9) * 0.06, ty = cy - h / 2; c.save(); c.transform(1, 0, sh, 1, -sh * ty, 0); c.drawImage(s.cv, x0, ty, w, h); c.restore(); STATS.draws++; }
             else blit(c, s.cv, x0, cy - h / 2, w, h, W, H); } }
         c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
-      else if (Y.k === 'under') { const s = underPic(V.land, Y), y0 = hz(Y.p) + Y.ly0 * Tv, h = (Y.cols[Y.cols.length - 1][0]) * Tv; if (y0 >= H) continue; blit(c, s, 0, y0, W, h, W, H); if (y0 + h < H) { c.fillStyle = Y.cols[Y.cols.length - 1][1]; c.fillRect(0, Math.max(0, y0 + h - 1), W, H - y0 - h + 1); } }
-      else if (Y.k === 'stars') { const s = get(Y, 0); if (!s) continue; const k = V.k || 1, lim = hz(0.02) + 1 * Tv; if (lim <= 0) continue;
+      else if (Y.k === 'under') { const s = underPic(V.land, Y), y0 = hz(Y.p) + Y.ly0 * Tv, h = (Y.cols[Y.cols.length - 1][0]) * Tv; if (y0 >= H) return; blit(c, s, 0, y0, W, h, W, H); if (y0 + h < H) { c.fillStyle = Y.cols[Y.cols.length - 1][1]; c.fillRect(0, Math.max(0, y0 + h - 1), W, H - y0 - h + 1); } }
+      else if (Y.k === 'stars') { const s = get(Y, 0); if (!s) return; const k = V.k || 1, lim = hz(0.02) + 1 * Tv; if (lim <= 0) return;
         for (let j = 0; j < 2; j++) { const cv = j ? s.cv2 : s.cv, S2 = cv.width / k, p = j ? 0.012 : 0.006, ox = md(-camX * T * p + (j ? S2 * 0.37 : 0), S2) - S2, oy = md(-camY * T * p * 0.5 + (j ? S2 * 0.61 : 0), S2) - S2;
           for (let x = ox; x < W; x += S2) for (let y = oy; y < Math.min(H, lim); y += S2) { c.drawImage(cv, x, y, S2, S2); STATS.draws++; } } }
       else if (Y.k === 'frag') { const per = Y.per, wp = per * Tv; for (let bi = 0; bi < Y.bands.length; bi++) { const [p, sc, near] = Y.bands[bi]; if (lf && bi === 0) continue; const hzp = hz(p), n = Y.n[bi];
@@ -442,10 +497,12 @@ var BAS_SKY2 = (() => {
             const bob = still ? 0 : Math.sin(t * (0.35 + 0.1 * bi) + i * 2.3) * Tv * 0.18, cy = hzp + ly * Tv + bob;
             if (cy - s.ay * Tv * sc > H || cy + (s.H / s.D - s.ay) * Tv * sc < 0) continue;
             for (let x = md(W / 2 + fx * wp - camX * T * p + w, wp) - w; x < W + w; x += wp) { const x0 = x - s.ax * Tv * sc; if (x0 > W || x0 + w < 0) continue; blit(c, s.cv, x0, cy - s.ay * Tv * sc, w, h, W, H); } } } }
-      else if (Y.k === 'motes') { if (lf) continue; const s = get(Y, 0); if (!s) continue; const p = Y.p, Cc = 6, sz = Tv * 0.5, ox = camX * p, oy = camY * p;
+      else if (Y.k === 'motes') { if (lf) return; const s = get(Y, 0); if (!s) return; const p = Y.p, Cc = 6, sz = Tv * 0.5, ox = camX * p, oy = camY * p;
         const gx0 = Math.floor((ox - W / 2 / T) / Cc) - 1, gx1 = Math.ceil((ox + W / 2 / T) / Cc) + 1, gy0 = Math.floor((oy - H / 2 / T) / Cc) - 1, gy1 = Math.ceil((oy + H / 2 / T) / Cc) + 1;
         for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) { if (hs(gx, gy, 91) > 0.55) continue; const ph = hs(gx, gy, 92), u = still ? ph : md(t * 0.05 * (0.6 + ph) + ph, 1), xw = (gx + hs(gx, gy, 93)) * Cc + Math.sin(u * TAU + ph * 9) * 0.8, yw = (gy + hs(gx, gy, 94)) * Cc - u * Cc * Y.rise * 6;
           const X = W / 2 + (xw - ox) * T, Yy = H / 2 + (yw - oy) * T; if (X < -sz || X > W + sz || Yy < -sz || Yy > H + sz) continue; c.globalAlpha = (still ? 0.6 : Math.sin(u * Math.PI)) * (0.5 + 0.5 * ph); c.drawImage(s.cv, X - sz / 2, Yy - sz / 2, sz, sz); STATS.draws++; } c.globalAlpha = 1; }
+    };
+    for (let li = 0; li < L.layers.length; li++) { const Y = L.layers[li]; if (lf && Y.lite) continue; const d0 = STATS.draws; cut(c, CB, li + 1, W, H, one, Y);
       if (STATS.per) STATS.per[Y.id] = (STATS.per[Y.id] || 0) + STATS.draws - d0; }
     return true; }
   function warm(land, Tk, o) { let f = 1; try { if (!(o && o.arena) && typeof arc !== 'undefined' && arc && arc.W > 0) { const k = arc.dpr >= 1.5 ? arc.dpr : 1; f = clamp(Math.sqrt(arc.W / (Tk / k) / 20), 0.6, 1); } } catch (e) {} return jobs(land, Tk * f); }   // (v625 CY: the density draw() will ask for)
