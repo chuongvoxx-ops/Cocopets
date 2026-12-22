@@ -25,7 +25,7 @@ const path = require('path'), fs = require('fs');
     /* the temporary test-only wire: 'ophiuchus' drawn by BAHA_GL (the pose from this test), everything else untouched */
     const TS = { S: BH.idle(FORM, 0), size: 0, drawn: 0, fail: 0, pose: {}, tile: 56 }, A0 = P.AnimaArt.draw; window.__BH = TS;
     P.AnimaArt.draw = function (c, id, k, x, y, size, t, o) { if (id !== 'ophiuchus' || !BH.usable()) return A0.apply(this, arguments); const a = o && o.inst, T = (o && o.tile) || 56, S = TS.S; TS.tile = T;
-      Object.assign(S, { t: t || 0, form: FORM, tile: T, face: a && a.face < 0 ? -1 : 1, z: Z, alpha: o && o.alpha != null ? o.alpha : 1 }, TS.pose); TS.size = size * BIG; TS.X = x; TS.Y = y + T * 0.55;
+      Object.assign(S, BH.idle(FORM, 0), { t: t || 0, form: FORM, tile: T, face: a && a.face < 0 ? -1 : 1, z: Z, alpha: o && o.alpha != null ? o.alpha : 1 }, TS.pose); TS.size = size * BIG; TS.X = x; TS.Y = y + T * 0.55;
       const ok = BH.draw(c, x, y + T * 0.55, TS.size, S, { tile: T, bloom: TS.bloom || 0 }); if (ok) TS.drawn++; else { TS.fail++; return A0.apply(this, arguments); } };
     AN.stop(); AN.kit.main.k = 3; if (AN.kit.res) AN.kit.res.k = 3; Object.assign(AN.S, { used: false, gauge: 1, resDone: false, list: [], fx: [], cine: null }); D.g.zoomP = 1; place(); AN.summon();
     for (let i = 0; i < 30; i++) { step(0.3); await sleep(5); } for (const a of AN.S.list) { a.life = 25; const ab = a.mi || a.jr; if (ab) ab.gap = 1e9; }

@@ -3486,7 +3486,7 @@ void main() {
     /* the grain: along the part's own z (round its x for the radial faces); the Star Core's light; the wing's pulse */
     vec3 gl=abs(NL.z)>0.92?vec3(1.0,0.0,0.0):vec3(0.0,0.0,1.0);if(id==2501&&bF>0.15&&bF<0.25)gl=normalize(vec3(0.0,-L.z,L.y)+vec3(0.0,1e-4,0.0));
     vec3 tgl=normalize(gl-NL*dot(gl,NL)),tg=normalize(bhQ(vQ,tgl)),bt=cross(n,tg);float gAc=dot(L,cross(NL,tgl)),gAl=dot(L,tgl);
-    float bDet=smoothstep(1.2,3.6,0.1*bPx)*(1.0-uLow),g1=vn(vec2(gAc*26.0,gAl*1.1)),g2=vn(vec2(gAc*9.0+3.0,gAl*0.5+1.7));
+    float bDet=smoothstep(1.2,3.6,0.1*bPx)*(1.0-uLow),g1=vn(vec2(gAc*26.0,gAl*1.1)),g2=mix(0.5,vn(vec2(gAc*17.0+3.0,gAl*0.22+1.7)),0.35+0.65*bDet);
     vec3 sd=uOcc[11].xyz-vW;float sl=length(sd)/0.06,sA=bStar*uOcc[11].w/(1.0+sl*sl*0.045)*max(0.0,dot(n,sd/max(1e-5,length(sd)))*0.75+0.25);vec3 starL=BL*sA;
     float pp=mix(xc.x,xc.y,bRt),pul=bWing*step(0.002,pp)*sin(3.14159*clamp(pp,0.0,1.0))*exp(-pow((bS-pp)/0.07,2.0));
     if(id==2500||id==2501||id==2502||id==2509){
@@ -3549,7 +3549,7 @@ void main() {
     if(id==2511){float cen=1.0-smoothstep(0.0,0.9,edge);vec3 col=mix(vec3(0.9,0.03,0.03),vec3(1.9,0.75,0.6),cen*0.8+0.2*pow(nv,3.0));float fl=0.8+0.2*sin(bT*2.3+L.z*1.3);
       c=col*(0.6+0.5*bTen+0.4*bChg)*fl+bhEnv(rr,0.1)*(0.04+0.7*fr);em=col*(0.5+0.4*bTen)*fl;}
     if(id==2510){float e=clamp(edge,0.0,1.0),s=clamp(ao,0.0,1.0),slot=floor(bF*10.0+0.5),pp2=slot<0.5?xc.x:slot<1.5?xc.y:slot<2.5?xc.z:xc.w,dir=1.0-2.0*bLock;
-      float core=exp(-e*e*16.0),body=pow(1.0-e,0.9),st1=vn(vec2(s*13.0-bT*1.3*dir,e*2.6+slot*3.0)),st2=vn(vec2(s*31.0-bT*2.6*dir,e*5.0+1.7));
+      float core=exp(-e*e*16.0),body=pow(1.0-e,0.9),st1=vn(vec2(s*3.2-bT*0.9*dir,e*6.0+slot*3.0)),st2=vn(vec2(s*8.0-bT*2.0*dir,e*15.0+1.7));
       float pu=pp2>=0.0?exp(-pow((s-pp2)/0.06,2.0)):0.0,endF=smoothstep(0.0,0.05,s)*(1.0-smoothstep(0.93,1.0,s)),g=0.55+0.6*bTen;
       vec3 col=SC*1.5*(0.55+0.7*st1)*body+vec3(2.0,1.15,0.95)*core*(0.55+0.5*st2)+WH*pu*1.6*(0.4+0.6*core);col*=g;
       float a=clamp((0.3+0.75*smoothstep(0.0,0.55,body)+0.5*core)*smoothstep(0.0,0.45,body)*endF*(0.8+0.2*st1)+pu*0.5*endF,0.0,1.0)*pow(nv,0.15);
