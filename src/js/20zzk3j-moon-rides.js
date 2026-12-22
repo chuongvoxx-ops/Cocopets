@@ -18,7 +18,11 @@
        cstep   the crystal steps: floating moonstone clusters on shards of basalt (stones)
        mlift   the moonstone lift: a vent ringed with crystals that pulses blue and throws the pet up a column of motes (geyser)
      the Moon Castle (white marble, gold, lanterns, still water):
-       mboat   the moon boat: a white-and-gold crescent gliding a ribbon of starlight; it hops the drifting lotus lights (surf)
+       mspring the moon spring machine (v621 FR, in place of v620's moon boat): a white marble drum inlaid with lapis crescents, a
+               brass coil spring in its well under a marble platen with a pietra-dura crescent, two brass columns either side with
+               three moonstone lamps each that light as the spring is wound, gilt gears at their feet that whirr as it winds, gold
+               crescent finials; the rings in the air are gold hoops set with pietra dura, the third (after a perfect wind) a
+               brighter one (bjump: BOUNCE's wind, then JUMP's doubles)
        lantfly the moon lantern: a great brass-and-silk lantern balloon the pet hangs from; each flap flares its flame; the stars
                are little floating lanterns (flap)
        dome    the onion dome: a white marble drum inlaid with gold and pietra dura, a taut silk dome on it that squashes (bounce)
@@ -53,7 +57,7 @@ const MOON_RIDES = (() => {
   const softSpr = (key, rgb) => mk('ms' + key, 1, 1, g => { const gr = g.createRadialGradient(0.5, 0.5, 0.02, 0.5, 0.5, 0.5); gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(0.4, `rgba(${rgb},.5)`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.fillRect(0, 0, 1, 1); });
   const puff = (c, x, y, r, a, rgb) => { const s = softSpr(rgb, rgb); if (!s || a <= 0.02) return; const ga = c.globalAlpha; c.globalAlpha = ga * clamp(a, 0, 1); c.drawImage(s.cv, x - r, y - r, r * 2, r * 2); c.globalAlpha = ga; };
 
-  const MOON = new Set(['crbnc', 'obzip', 'ashsled', 'geocan', 'gbub', 'gring', 'cstep', 'mlift', 'mboat', 'lantfly', 'dome', 'fjet', 'minsw']);
+  const MOON = new Set(['crbnc', 'obzip', 'ashsled', 'geocan', 'gbub', 'gring', 'cstep', 'mlift', 'mspring', 'lantfly', 'dome', 'fjet', 'minsw']);   // v621 FR: (mspring for mboat)
   const MS = '169,200,240', MSH = '226,238,255', VIO = '185,166,255', VIOH = '236,228,255', GOLD = '232,196,106', GOLDH = '255,240,184', SILV = '217,222,232', SILVH = '246,248,255', TIDE = '127,216,224', WHT = '255,255,255', FLAME = '255,190,96', ASH = '196,198,206';
   const LL = { ashm: 'ash', geod: 'deep', marb: 'castle', mare: 'ash', shafts: 'deep', innertide: 'castle' };
   let LAST = 'ash';   // (the land last drawn: the caps' hook gets no X)
@@ -158,23 +162,40 @@ const MOON_RIDES = (() => {
         X.disc(K, S, 0, cy, rx, ry, (dx, dy, r) => { const M = K.M, k = 1 - r; if (r > 0.82) { X2.basaltM(K, dx, dy, sd + 2, L); M.r *= 1.4; M.g *= 1.4; M.b *= 1.5; return; } M.r = 0.1 + 0.5 * k * k; M.g = 0.2 + 0.6 * k * k; M.b = 0.45 + 0.5 * k; M.rg = 0.2; glowAdd(M, [0.5, 0.85, 1.0], 0.15 + 0.7 * k * k); }, { bv: 0.2, dome: -0.6 }); S.unlock();
         for (const q of cr) if (q[4] >= 0) crys(K, S, q[0], q[1], 0.09, 0.36 + 0.2 * hh(q[3], 2, 5), q[2], sd + q[3], q[3], 1, q[3] % 2 === 1); S.unlock();
         X2.rubble(K, S, R, 3, 1.2, sd + 20, L); K.ink(S, INK[L], 0.4); } },
-      /* the moon boat: a white crescent hull banded in gold, a gold rim, a little gold star at the prow (faces +x) */
-      mrBoat: { box: () => [-1.05, -1.25, 1.05, 0.3], paint(K, S, v, L) { const sd = 721;
-        K.contact(S, 0, 0.05, 0.85, 0.18, 0.35);
-        const arc = (n, r0, a0, a1, cy) => { const P = []; for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n); P.push([Math.cos(a) * r0, cy + Math.sin(a) * r0 * 0.62]); } return P; };
-        const H = arc(20, 0.88, Math.PI * 0.98, Math.PI * 0.02, -0.72).reverse();   // (from the stern tip down round to the prow tip)
-        const mid = 10; K.tube(S, H.slice(0, mid + 1), 0.05, 0.24, (t, s2) => { pearlM(K, t * 2, s2, sd, 0.5); if (s2 < -0.35 && s2 > -0.6) X2.goldM(K, t * 4, s2, sd, 0.4); }); S.unlock();
-        K.tube(S, H.slice(mid), 0.24, 0.05, (t, s2) => { pearlM(K, t * 2 + 3, s2, sd, 0.5); if (s2 < -0.35 && s2 > -0.6) X2.goldM(K, t * 4, s2, sd, 0.4); }); S.unlock();
-        const rim = arc(20, 0.78, Math.PI * 0.94, Math.PI * 0.06, -0.86).reverse(); K.tube(S, rim, 0.025, 0.025, (t, s2) => X2.goldM(K, t * 9, s2, sd, 0.5)); S.unlock();
-        for (const [x, y] of [[0.88, -0.86], [-0.86, -0.84]]) K.ball(S, x, y, 0.06, 0.06, () => { X2.goldM(K, x, y, sd, 0.5); glowAdd(K.M, E_GOLD, 0.15); }); S.unlock();
-        K.ink(S, INK[L], 0.35); } },
-      /* the moon boat's landing: a marble step, gold-edged, a mooring post with a gold cap */
-      mrJetty: { box: () => [-1.1, -1.4, 1.1, 0.45], paint(K, S, v, L) { const sd = 731;
-        K.contact(S, 0, 0.06, 1.0, 0.33, 0.55);
-        K.rbox(S, 0, 0.08, 0.86, 0.36, 0, 0.2, 0.05, (f, u, vv) => { X2.marbM(K, u * 2.2, vv * 2.2, sd); if (f === 'f' && Math.abs(vv - 0.15) < 0.025) X2.goldM(K, u * 4, vv, sd, 0.4); if (f === 't' && Math.abs(Math.abs(u) - 0.7) < 0.03) X2.goldM(K, u, vv, sd, 0.4); }); S.unlock();
-        K.rbox(S, 0, -0.06, 0.62, 0.26, 0.2, 0.32, 0.04, (f, u, vv) => { X2.marbM(K, u * 2.2, vv * 2.2, sd + 1); if (f === 't') { const r = Math.hypot(u / 0.62, vv / 0.26); if (Math.abs(r - 0.6) < 0.05) X2.inlayM(K, Math.floor((Math.atan2(vv, u) + Math.PI) / TAU * 12)); } }); S.unlock();
-        K.rev(S, -0.62, -0.1, h => h < 0.62 ? 0.08 : h < 0.7 ? 0.11 : 0.09 * Math.max(0, 1 - (h - 0.7) / 0.22), 0.3, 0.92, { mat: (u, h) => { if (h > 0.6) X2.goldM(K, u * 4, h * 4, sd, 0.4); else X2.marbM(K, u * 3, h * 3, sd + 2); } }); S.unlock();
-        K.ink(S, INK[L], 0.35); } },
+      /* v621 FR: the moon spring machine's plinth: a broad marble step, a drum of white marble with a frieze of lapis crescents
+         between gold bands, a dark brass well in its top (the coil stands in it, drawn live); two brass columns behind either side,
+         fluted, on marble plinths, gold rings and three gold lamp sockets up each, a gold crescent finial on each (the lamps and the
+         gears at their feet are drawn live) */
+      mrSpBase: { box: () => [-1.35, -2.9, 1.35, 0.55], paint(K, S, v, L) { const sd = 821, CX = 1.04, CB = -0.08, CH = 2.3;
+        K.contact(S, 0, 0.08, 1.2, 0.4, 0.6);
+        for (const sx of [-1, 1]) { const cx = sx * CX;
+          K.rev(S, cx, CB, h => h < 0.22 ? 0.15 : h < 0.27 ? 0.12 : h > CH - 0.14 ? 0.13 : 0.085, 0.06, CH, { mat: (u, h) => { if (h < 0.27) { X2.marbM(K, u * 3, h * 3, sd + 2); if (Math.abs(h - 0.2) < 0.02) X2.goldM(K, u * 4, h * 4, sd, 0.4); return; }
+              K.brass(u * 4, h * 3, K.M.ao, sd, 0.35); if (Math.abs(((u / 0.07) % 1 + 1) % 1 - 0.5) < 0.12) K.M.ao *= 0.82;   // (fluting)
+              if ([0.3, 1.02, 1.57, 2.12].some(b => Math.abs(h - b) < 0.022) || h > CH - 0.14) X2.goldM(K, u * 4, h * 4, sd, 0.4); }, top: true, capMat: (x) => X2.goldM(K, x * 4, 0, sd, 0.5) }); S.unlock();
+          for (const h of [0.75, 1.3, 1.85]) K.ball(S, cx, CB - h, 0.075, 0.075, (dx, dy) => { X2.goldM(K, dx * 3, dy * 3, sd, 0.5); }); S.unlock();   // (the lamps' gold sockets)
+          for (const h of [0.75, 1.3, 1.85]) K.ball(S, cx, CB - h, 0.05, 0.05, (dx, dy) => { pearlM(K, dx * 2, dy * 2, sd, 0); K.M.r *= 0.78; K.M.g *= 0.84; K.M.b *= 1.0; K.M.cc = 0.9; }); S.unlock();
+          K.tube(S, [[cx, CB - CH], [cx, CB - CH - 0.12]], 0.03, 0.022, (t, s2) => X2.goldM(K, t * 3, s2, sd, 0.3)); S.unlock();
+          const cr = []; for (let i = 0; i <= 14; i++) { const a = Math.PI * 0.12 + i / 14 * Math.PI * 0.76; cr.push([cx + Math.cos(a) * 0.15, CB - CH - 0.3 + Math.sin(a) * 0.15]); } K.tube(S, cr, 0.035, 0.035, (t, s2) => { X2.goldM(K, t * 5, s2, sd, 0.6); glowAdd(K.M, E_GOLD, 0.08); }); S.unlock();
+          K.ball(S, cx, CB - CH - 0.32, 0.04, 0.04, () => { X2.goldM(K, 0, 0, sd, 0.6); glowAdd(K.M, E_GOLD, 0.12); }); S.unlock(); }
+        K.rev(S, 0, 0.06, h => 1.12, 0, 0.08, { mat: (u, h) => { X2.marbM(K, u * 2, h * 2, sd + 3, 0.96); if (h > 0.06) X2.goldM(K, u * 4, h * 4, sd, 0.4); }, top: true, capMat: (x, z, ao, ins, phi, xx, ey) => { const r = Math.hypot(x / 1.12, ey || 0); if (r > 0.95) X2.goldM(K, x * 4, 0, sd, 0.4); else X2.marbM(K, x * 2, (ey || 0) * 2, sd + 4, 0.96); } }); S.unlock();
+        K.rev(S, 0, 0.06, h => h < 0.12 ? 0.9 : h > 0.33 ? 0.88 : 0.84, 0.08, 0.36, { mat: (u, h) => { X2.marbM(K, u * 2, h * 2, sd); if (Math.abs(h - 0.11) < 0.02 || Math.abs(h - 0.34) < 0.018) { X2.goldM(K, u * 4, h * 4, sd, 0.4); return; }
+            if (h > 0.15 && h < 0.3) { const q = ((u / 0.34) % 1 + 1) % 1, z = (h - 0.225) / 0.075, d1 = Math.hypot(q - 0.5, z * 0.22), d2 = Math.hypot(q - 0.565, z * 0.22 - 0.02);
+              if (d1 < 0.16 && d2 > 0.125) { if (d1 > 0.14 || d2 < 0.14) X2.goldM(K, u * 4, h * 4, sd, 0.4); else X2.inlayM(K, 2); }   // (a lapis crescent edged in gold)
+              else if (Math.abs(q - 0.02) < 0.035 && Math.abs(z) < 0.32) X2.inlayM(K, Math.floor(u / 0.34 + 99) % 2); } },   // (a red / green lozenge between)
+          top: true, capMat: (x, z, ao, ins, phi, xx, ey) => { const r = Math.hypot(x / 0.88, ey || 0); if (r > 0.9) X2.goldM(K, x * 4, 0, sd, 0.5); else if (r > 0.72) X2.marbM(K, x * 2, (ey || 0) * 2, sd + 1); else if (r > 0.66) X2.goldM(K, x * 4, 0, sd, 0.4); else { const M = K.M, q = K.vn(x * 9 + sd, (ey || 0) * 9); M.r = 0.07 + 0.03 * q; M.g = 0.08 + 0.03 * q; M.b = 0.2 + 0.06 * q; M.rg = 0.3; M.cc = 0.4; M.ao *= 0.35 + 0.65 * r; if (Math.abs(r - 0.4) < 0.025) glowAdd(M, E_GOLD, 0.12); } } }); S.unlock();   // (the well: a deep night-blue hollow, a faint gold ring in it)
+        K.ink(S, INK[L], 0.34); } },
+      /* v621 FR: its platen: a thick disc of white marble on the spring, a gold band round its edge, on its top a pietra-dura border
+         and a great lapis crescent edged in gold, little inlaid stars (its feet: the platen's underside) */
+      mrSpTop: { box: () => [-0.95, -0.6, 0.95, 0.4], paint(K, S, v, L) { const sd = 831, R0 = 0.76;
+        K.rev(S, 0, 0, h => h < 0.03 ? R0 - 0.05 + h : R0, 0, 0.13, { mat: (u, h) => { X2.marbM(K, u * 2, h * 3, sd); if (h > 0.055 && h < 0.09) X2.goldM(K, u * 4, h * 4, sd, 0.4); else if (h < 0.03) K.M.ao *= 0.7; },
+          top: true, capMat: (x, z, ao, ins, phi, xx, ey) => { const cx = x / R0, cy = ey || 0, r = Math.hypot(cx, cy);
+            if (r > 0.94) { X2.goldM(K, x * 4, 0, sd, 0.5); return; }
+            if (r > 0.82) { const a = Math.atan2(cy, cx), q = ((a / TAU * 16) % 1 + 1) % 1; if (Math.abs(q - 0.5) < 0.3 && r > 0.85 && r < 0.91) X2.inlayM(K, Math.floor((a + Math.PI) / TAU * 16) % 3); else if (r < 0.845 || r > 0.915) X2.goldM(K, x * 4, cy * 4, sd, 0.4); else X2.marbM(K, x * 2, cy * 2, sd + 1); return; }
+            const d1 = Math.hypot(cx + 0.05, cy * 0.9), d2 = Math.hypot(cx - 0.16, cy * 0.9 + 0.07);
+            if (d1 < 0.56 && d2 > 0.47) { if (d1 > 0.52 || d2 < 0.51) X2.goldM(K, x * 4, cy * 4, sd, 0.4); else { X2.inlayM(K, 2); if (K.vn(x * 30 + sd, cy * 30) > 0.78) glowAdd(K.M, E_GOLD, 0.25); } return; }   // (the crescent, lapis flecked with gold)
+            for (const [sx, sy] of [[0.34, -0.32], [0.46, 0.12], [0.22, 0.4]]) if (Math.abs(cx - sx) + Math.abs(cy - sy) < 0.07) { X2.goldM(K, x * 4, cy * 4, sd, 0.5); glowAdd(K.M, E_GOLD, 0.12); return; }
+            X2.marbM(K, x * 2, cy * 2, sd + 2); } }); S.unlock();
+        K.ink(S, INK[L], 0.3); } },
       /* the moon lantern's perch: a slim marble column to its height (v: quarter tiles), gold rings, a little gilt-domed cap */
       mrLperch: { box: v => [-0.7, -(v / 4 + 0.75), 0.7, 0.45], paint(K, S, v, L) { const sd = 741 + v, H = v / 4;
         K.contact(S, 0, 0.04, 0.55, 0.19, 0.55);
@@ -242,6 +263,10 @@ const MOON_RIDES = (() => {
     if (kind === 's') { for (const [w, col] of [[0.3, 'rgba(14,10,34,.45)'], [0.2, lt ? 'rgba(200,220,255,.5)' : 'rgba(150,160,200,.35)'], [0.15, '#3E4462'], [0.11, lt ? '#F4F8FF' : '#C4CCE0'], [0.04, '#FFFFFF']]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(1, 1, R, 0, TAU); g.stroke(); }
       g.strokeStyle = lt ? 'rgba(120,170,255,.9)' : 'rgba(60,70,110,.9)'; g.lineWidth = 0.03; g.beginPath(); g.arc(1, 1, R + 0.035, 0, TAU); g.stroke();
       for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; g.fillStyle = k % 3 ? (lt ? '#CFE2FF' : '#9FB8E8') : (lt ? '#FFFFFF' : '#D8CCFF'); g.beginPath(); g.arc(1 + Math.cos(a) * R, 1 + Math.sin(a) * R, k % 3 ? 0.035 : 0.06, 0, TAU); g.fill(); } }
+    else if (kind === 'g' || kind === 'G') { const B = kind === 'G';   // v621 FR: the spring machine's rings: gold hoops set with pietra dura (G: the third, after a perfect wind, brighter and heavier)
+      for (const [w, col] of [[B ? 0.4 : 0.3, 'rgba(30,18,4,.45)'], [B ? 0.3 : 0.2, lt || B ? 'rgba(255,232,160,.6)' : 'rgba(220,180,90,.35)'], [B ? 0.2 : 0.15, '#5A3C0C'], [B ? 0.15 : 0.11, lt || B ? '#FFF0B8' : '#E8C46A'], [0.04, '#FFFFFF']]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(1, 1, R, 0, TAU); g.stroke(); }
+      const GEM = ['#B8323C', '#2E8A5A', '#3050B8']; for (let k = 0; k < 12; k++) { const a = k / 12 * TAU + 0.13; g.fillStyle = '#FFF0B8'; g.beginPath(); g.arc(1 + Math.cos(a) * R, 1 + Math.sin(a) * R, B ? 0.075 : 0.06, 0, TAU); g.fill(); g.fillStyle = GEM[k % 3]; g.beginPath(); g.arc(1 + Math.cos(a) * R, 1 + Math.sin(a) * R, B ? 0.05 : 0.038, 0, TAU); g.fill(); }
+      if (B) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 0.02; g.beginPath(); g.arc(1, 1, R + 0.11, 0, TAU); g.stroke(); g.beginPath(); g.arc(1, 1, R - 0.11, 0, TAU); g.stroke(); } }
     else { for (const [w, col] of [[0.32, 'rgba(10,30,50,.35)'], [0.24, lt ? 'rgba(170,240,255,.55)' : 'rgba(110,200,230,.35)'], [0.15, lt ? 'rgba(200,250,255,.9)' : 'rgba(127,216,224,.75)'], [0.05, 'rgba(255,255,255,.95)']]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(1, 1, R, 0, TAU); g.stroke(); }
       g.fillStyle = 'rgba(240,255,255,.95)'; for (let k = 0; k < 16; k++) { const a = k / 16 * TAU + 0.2, rr = R + (hh(k, 1, 9) - 0.5) * 0.2; g.beginPath(); g.arc(1 + Math.cos(a) * rr, 1 + Math.sin(a) * rr, 0.025 + 0.03 * hh(k, 2, 9), 0, TAU); g.fill(); } } });
   // a bubble: thin and clear, a bright rim, a window's glint, a faint sheen of moonstone colours
@@ -253,10 +278,6 @@ const MOON_RIDES = (() => {
     g.fillStyle = 'rgba(80,82,96,.5)'; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(0.25 + 0.5 * hh(i, 1, 3), 0.3 + 0.45 * hh(i, 2, 3), 0.02 + 0.03 * hh(i, 3, 3), 0, TAU); g.fill(); }
     g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.ellipse(0.33, 0.27, 0.1, 0.055, -0.6, 0, TAU); g.fill(); g.strokeStyle = 'rgba(20,22,34,.7)'; g.lineWidth = 0.035; g.beginPath(); g.arc(0.5, 0.5, 0.47, 0, TAU); g.stroke(); });
   // a lotus light (the moon boat's hops): a pink lotus floating, a candle's flame in its heart
-  const lotSpr = () => mk('mlot', 1, 0.8, g => { g.lineJoin = 'round'; const pet = (a, l, w, c0, c1) => { g.save(); g.translate(0.5, 0.6); g.rotate(a); const gr = g.createLinearGradient(0, 0, 0, -l); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-w, -l * 0.5, 0, -l); g.quadraticCurveTo(w, -l * 0.5, 0, 0); g.fill(); g.strokeStyle = 'rgba(90,30,60,.6)'; g.lineWidth = 0.018; g.stroke(); g.restore(); };
-    g.fillStyle = 'rgba(40,110,90,.85)'; g.beginPath(); g.ellipse(0.5, 0.64, 0.42, 0.11, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(10,40,30,.7)'; g.lineWidth = 0.02; g.stroke();
-    for (const a of [-1.25, 1.25, -0.8, 0.8]) pet(a, 0.3, 0.1, '#FFF4FA', '#F08CC0'); for (const a of [-0.35, 0.35, 0]) pet(a, 0.38, 0.12, '#FFFFFF', '#FF9ACC');
-    g.fillStyle = '#FFE6A0'; g.beginPath(); g.arc(0.5, 0.5, 0.05, 0, TAU); g.fill(); });
   // the obelisk swing's crescent handle (horns up; its grip the bottom of the bowl)
   const cresSpr = () => mk('mcres', 0.9, 0.62, g => { const gr = g.createLinearGradient(0, 0, 0.9, 0.6); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(0.5, '#C8D2EC'); gr.addColorStop(1, '#6E7894'); g.fillStyle = gr; g.beginPath(); g.arc(0.45, 0.1, 0.4, 0.15, Math.PI - 0.15); g.arc(0.45, 0.02, 0.33, Math.PI - 0.32, 0.32, true); g.closePath(); g.fill(); g.strokeStyle = 'rgba(20,22,40,.85)'; g.lineWidth = 0.035; g.stroke();
     g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 0.02; g.beginPath(); g.arc(0.45, 0.1, 0.36, 0.5, 1.4); g.stroke(); g.fillStyle = '#A9C8F0'; g.beginPath(); g.arc(0.45, 0.47, 0.045, 0, TAU); g.fill(); });
@@ -327,7 +348,7 @@ const MOON_RIDES = (() => {
     if (rd && mv && !lo) { c.fillStyle = rgba(gold ? GOLDH : MSH, 1); for (let i = 0; i < 6; i++) { const k = (t * 1.5 + i / 6) % 1; twinkle(c, Q[0] + (hh(i, 1, 9) - 0.5) * T * 0.6, Q[1] + k * T * 0.6 + (hh(i, 2, 9) - 0.5) * T * 0.3, T * 0.07, (1 - k) * (0.4 + 0.6 * hot)); } }
     return true; };
   XR.zip.obzip = swingZip; XR.zip.minsw = swingZip;
-  /* ---------- ashsled: the ribbon of moonbeam; mboat: the ribbon of starlight ---------- */
+  /* ---------- ashsled: the ribbon of moonbeam ---------- */
   XR.tracks.ashsled = (c, X, d, T, t, mv) => { const n = Math.max(12, Math.round(d.len * 3)), { C, A: Aa, B } = trackPts(X, d, n, 0.36), lo = lowFx(), fl = mv ? t : 0; c.lineCap = 'round'; c.lineJoin = 'round';
     path(c, C, T * 0.34); c.strokeStyle = 'rgba(6,8,20,.22)'; c.lineWidth = T * 0.9; c.stroke();   // (its shadow on the dust far below)
     lit(c, () => { path(c, C, T * 0.06); c.strokeStyle = rgba(MS, 0.1); c.lineWidth = T * 1.0; c.stroke(); c.strokeStyle = rgba(MS, 0.14); c.lineWidth = T * 0.56; c.stroke(); c.strokeStyle = rgba(MSH, 0.2); c.lineWidth = T * 0.24; c.stroke(); c.strokeStyle = rgba(WHT, 0.36); c.lineWidth = Math.max(1, T * 0.07); c.stroke(); });   // (a beam of pale moonlight, white at its heart)
@@ -335,21 +356,10 @@ const MOON_RIDES = (() => {
     if (mv) lit(c, () => { const m = lo ? 3 : 6; c.lineWidth = Math.max(1, T * 0.09); for (let k = 0; k < m; k++) { const u = (t * 0.32 + k / m) % 1, i = Math.min(n - 1, Math.floor(u * n)), j = Math.min(n, i + 1), al = Math.sin(Math.PI * u); c.strokeStyle = rgba(WHT, 0.5 * al); c.beginPath(); c.moveTo(C[i][0], C[i][1] + T * 0.06); c.lineTo(C[j][0], C[j][1] + T * 0.06); c.stroke(); } });   // (pulses of light running down the beam)
     const m = Math.max(5, Math.round(d.len * (lo ? 0.8 : 1.6))); c.fillStyle = rgba(ASH, 0.8);
     for (let k = 0; k < m; k++) { const u = (k / m + (mv ? t * 0.05 : 0)) % 1, p = scr(X, zoomPt(d, u)), h1 = hh(k, 3, 9), s = Math.sin(Math.PI * u), yy = p[1] - T * (0.12 + 0.4 * h1) - (mv ? ((t * 0.3 + h1) % 1) * T * 0.3 : 0); c.globalAlpha = 0.6 * s; c.beginPath(); c.arc(p[0] + (hh(k, 5, 9) - 0.5) * T * 0.8, yy, Math.max(1, T * 0.025), 0, TAU); c.fill(); } c.globalAlpha = 1; };   // (ash motes drifting up through the light)
-  XR.tracks.mboat = (c, X, d, T, t, mv) => { const n = Math.max(12, Math.round(d.len * 3)), { C, A: Aa, B } = trackPts(X, d, n, 0.42), lo = lowFx(), fl = mv ? t : 0; c.lineCap = 'round'; c.lineJoin = 'round';
-    path(c, C, T * 0.3); c.strokeStyle = 'rgba(6,10,30,.22)'; c.lineWidth = T * 0.95; c.stroke();
-    c.beginPath(); Aa.forEach((p, i) => i ? c.lineTo(p[0], p[1] + T * 0.06) : c.moveTo(p[0], p[1] + T * 0.06)); for (let i = n; i >= 0; i--) c.lineTo(B[i][0], B[i][1] + T * 0.06); c.closePath(); c.fillStyle = 'rgba(28,34,86,.55)'; c.fill();   // (a ribbon of night)
-    lit(c, () => { path(c, C, T * 0.06); c.strokeStyle = rgba('120,140,255', 0.16); c.lineWidth = T * 0.8; c.stroke(); c.strokeStyle = rgba(GOLDH, 0.18); c.lineWidth = T * 0.22; c.stroke(); });
-    for (const [Rl, o] of [[Aa, 0], [B, 1]]) { c.beginPath(); for (let i = 0; i <= n; i++) { const p = Rl[i], w = Math.sin(i * 1.1 - fl * 1.8 + o * 2) * T * 0.03; if (i) c.lineTo(p[0], p[1] + T * 0.06 + w); else c.moveTo(p[0], p[1] + T * 0.06 + w); } c.strokeStyle = rgba(GOLD, 0.85); c.lineWidth = Math.max(1, T * 0.03); c.stroke(); }   // (gold hems)
-    const m = Math.max(8, Math.round(d.len * (lo ? 1.5 : 3))), off = mv ? (t * 0.04) % (1 / m) : 0; c.fillStyle = rgba(WHT, 1);
-    for (let k = 0; k < m; k++) { const u = k / m + off; if (u > 1) continue; const p = scr(X, zoomPt(d, u)), h1 = hh(k, 7, 3), tw = mv ? 0.5 + 0.5 * Math.sin(t * (2 + h1 * 3) + k * 1.7) : 0.7; c.fillStyle = k % 4 ? rgba(WHT, 1) : rgba(GOLDH, 1); twinkle(c, p[0] + (h1 - 0.5) * T * 0.6, p[1] + T * 0.06 + (hh(k, 8, 3) - 0.5) * T * 0.18, T * (0.05 + 0.05 * hh(k, 9, 3)), tw * Math.sin(Math.PI * u)); } };   // (stars in it, drifting with the current)
   XR.ends.ashsled = (c, x, y, T, E, dev, X) => { const t = tT(X), mv = MV(), R = riding(X, dev), side = sideOf(E, dev), away = R && R.from === side, ux = uxOf(X, E, dev, x);
     const lx = x - ux * T * 0.55, ly = y - T * 0.12; if (!pc(c, 'mrBeam', 0, lx, ly, T * 0.8, 'ash')) fallback(c, x, y, T, MS);
     lit(c, () => glowA(c, lx, ly - T * 1.36, T * (0.7 + (away ? 0.4 : 0)), MSH, 0.35 + (mv ? 0.12 * Math.sin(t * 2 + E.x) : 0)));
     if (!away) pc(c, 'mrSled', 0, x + ux * T * 0.1, y + T * 0.05 + (mv ? Math.sin(t * 1.6 + E.x) * T * 0.02 : 0), T * 0.85, 'ash', { flip: ux < 0 }); };
-  XR.ends.mboat = (c, x, y, T, E, dev, X) => { const t = tT(X), mv = MV(), R = riding(X, dev), side = sideOf(E, dev), away = R && R.from === side, ux = uxOf(X, E, dev, x);
-    if (!pc(c, 'mrJetty', 0, x - ux * T * 0.25, y, T * 0.85, 'castle', { flip: ux < 0 })) fallback(c, x, y, T, GOLD);
-    const px = x - ux * T * 0.25 - ux * T * 0.53, py = y - T * 0.72; flameS(c, px, py, T * 0.09, t, E.x | 0, mv, 0);
-    if (!away) { const b = mv ? Math.sin(t * 1.4 + E.x) * T * 0.04 : 0; lit(c, () => glowA(c, x + ux * T * 0.15, y - T * 0.2, T * 0.8, GOLDH, 0.14)); pc(c, 'mrBoat', 0, x + ux * T * 0.15, y - T * 0.28 + b, T * 0.8, 'castle', { flip: ux < 0, rot: mv ? Math.sin(t * 1.1 + E.x) * 0.03 : 0 }); } };
   /* ---------- geocan: the geode cannon ---------- */
   XR.ends.geocan = (c, x, y, T, E, dev, X) => { const t = tT(X), mv = MV(), S = st0(E, dev), ch = S.ch, fl = S.fl, ux = uxOf(X, E, dev, x), lo = lowFx();
     const gx = x - ux * T * 0.55, gy = y - T * 0.28; if (!pc(c, 'mrGeode', 0, gx, gy + T * 0.06, T, 'ash')) { fallback(c, x, y, T, VIO); return; }
@@ -437,10 +447,10 @@ const MOON_RIDES = (() => {
     if (mv) { c.fillStyle = 'rgba(235,252,255,.9)'; for (let i = 0; i < (lo ? 4 : 8); i++) { const f = (t * (0.9 + burst) + i / 8) % 1, sg = i % 2 ? 1 : -1, rr = T * (0.2 + 0.4 * burst) * f + T * 0.05; c.beginPath(); c.arc(x + sg * rr * (1 + i % 3 * 0.3), jy - h * (1 - (2 * f - 1) * (2 * f - 1)) * 0.9 - (1 - f) * 0, Math.max(1, T * 0.03), 0, TAU); c.fill(); } }
     if (mv) { c.strokeStyle = rgba(WHT, 0.4); c.lineWidth = Math.max(1, T * 0.02); const f = (t * 0.5 + E.x * 0.1) % 1; c.globalAlpha = 1 - f; c.beginPath(); c.ellipse(x, y - T * 0.17, T * (0.35 + 0.5 * f), T * (0.12 + 0.17 * f), 0, 0, TAU); c.stroke(); c.globalAlpha = 1; } };
   /* ---------- the double jumps in flight (XR.pl): their rings ---------- */
-  const djRings = (c, X, R, T, t, mv, kind, half) => { const lit0 = R.rings[R.k], col = kind === 's' ? MSH : TIDE;
-    for (let i = 0; i < R.rings.length; i++) { const rg = R.rings[i];
+  const djRings = (c, X, R, T, t, mv, kind0, half) => { const lit0 = R.rings[R.k], col = kind0 === 's' ? MSH : kind0 === 'g' ? GOLDH : TIDE;   // v621 FR: ('g': the spring machine's gold rings, its third 'G')
+    for (let i = 0; i < R.rings.length; i++) { const rg = R.rings[i], kind = kind0 === 'g' && rg.gold ? 'G' : kind0;
       if (rg.st === 1) { if (half === 1) continue; const a = clamp((t - rg.t) / 0.45, 0, 1); if (a >= 1) continue; const P = scr(X, { x: rg.x, y: rg.y, z: rg.z }), w = T * 2.0 * (1 + 1.2 * a); const rs = ringSpr(kind, 0, 1); if (rs) { c.globalAlpha = 1 - a; c.drawImage(rs.cv, P[0] - w / 2, P[1] - w * 0.21, w, w * 0.42); c.globalAlpha = 1; } lit(c, () => glowA(c, P[0], P[1], T * 1.6 * (1 + a), col, 0.5 * (1 - a)));
-        if (mv) { c.fillStyle = kind === 's' ? rgba(MSH, 1) : 'rgba(235,252,255,1)'; for (let j = 0; j < 8; j++) { const an = j / 8 * TAU, r = w * 0.5 * (0.9 + 0.4 * a); twinkle(c, P[0] + Math.cos(an) * r, P[1] + Math.sin(an) * r * 0.42 + a * T * 0.5 * (kind === 's' ? 0 : 1), T * 0.07, 1 - a); } }   // (motes / spray flung off it)
+        if (mv) { c.fillStyle = kind === 's' ? rgba(MSH, 1) : kind0 === 'g' ? rgba(GOLDH, 1) : 'rgba(235,252,255,1)'; for (let j = 0; j < 8; j++) { const an = j / 8 * TAU, r = w * 0.5 * (0.9 + 0.4 * a); twinkle(c, P[0] + Math.cos(an) * r, P[1] + Math.sin(an) * r * 0.42 + a * T * 0.5 * (kind === 's' ? 0 : 1), T * 0.07, 1 - a); } }   // (motes / spray flung off it)
         continue; }
       const vis = rg.st === 3 ? 1 : rg.st === 0 || rg.st === 2 ? rg.show : 0; if (!(vis > 0.02)) continue; const zz = rg.st === 2 ? rg.z - (t - rg.t) * 2.5 : rg.z, P = scr(X, { x: rg.x, y: rg.y, z: zz }), lt = rg.open || rg.st === 3, w = T * 2.0 * (lt && mv ? 1 + 0.06 * Math.sin(t * 30) : 1), sp = ringSpr(kind, half, lt);
       if (sp) { c.globalAlpha = vis * (rg.st === 2 ? 0.45 : 1); c.drawImage(sp.cv, P[0] - w / 2, P[1] - w * 0.21, w, w * 0.42); c.globalAlpha = 1; }
@@ -456,19 +466,67 @@ const MOON_RIDES = (() => {
   const djPfx = rgb => (c, X, dev, f, a, T) => { if (f.k !== 4 && !(f.k === 1 && f.big)) return false; const P = scr(X, { x: f.x, y: f.y, z: f.z }), e = 1 - (1 - a) * (1 - a), n = lowFx() ? 5 : 10; c.fillStyle = rgba(rgb, 1); for (let i = 0; i < n; i++) { const an = i / n * TAU + f.t0, r = T * (0.4 + 1.4 * e); twinkle(c, P[0] + Math.cos(an) * r, P[1] + Math.sin(an) * r * 0.6 + e * T * 0.3, T * 0.08, 1 - a); } return false; };
   XR.pfx.gring = djPfx(MSH); XR.pfx.fjet = djPfx('225,250,255'); XR.pfx.gbub = (c, X, dev, f, a, T) => { if (f.k !== 3) return false; const P = scr(X, { x: f.x, y: f.y, z: f.z }); c.fillStyle = rgba(MSH, 1); for (let i = 0; i < 5; i++) twinkle(c, P[0] + (i - 2) * T * 0.18, P[1] + T * (0.3 + 0.6 * a), T * 0.06, 1 - a); return true; };
   XR.pfx.lantfly = (c, X, dev, f, a, T) => { if (f.k !== 3) return false; const P = scr(X, { x: f.x, y: f.y, z: f.z }); for (let i = 0; i < 3; i++) puff(c, P[0] + (i - 1) * T * 0.25, P[1] + T * (0.2 + 0.5 * a), T * (0.15 + 0.2 * a), 0.4 * (1 - a), '255,220,170'); return true; };
-  /* ---------- the rides in flight (under the pet): the sled, the boat, the lift's column, the geode's shot ---------- */
+  /* ---------- v621 FR: mspring, the moon spring machine (bjump: 20zzk3d "v621 FR") ---------- */
+  // its coil: a brass helix of five turns, the far half of each turn darker (stretched to the gap it spans: it squashes as it winds)
+  const coilSpr = () => mk('mcoil', 1, 1.2, g => { const n = 5, N = 120, cx = 0.5, rx = 0.4, ry = 0.1, y0 = 1.08, y1 = 0.12, pt = th => [cx + rx * Math.cos(th), y0 + (y1 - y0) * th / (n * TAU) + ry * Math.sin(th)];
+    g.lineCap = 'round'; for (const pass of [0, 1]) { for (let i = 0; i < N; i++) { const a0 = i / N * n * TAU, a1 = (i + 1) / N * n * TAU, front = Math.sin((a0 + a1) / 2) > 0; if (front !== !!pass) continue; const p = pt(a0), q = pt(a1), lt = 0.5 + 0.5 * Math.cos((a0 + a1) / 2 + 0.9);
+        g.strokeStyle = 'rgba(40,24,6,.9)'; g.lineWidth = 0.11; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke();
+        g.strokeStyle = pass ? `rgb(${Math.round(150 + 100 * lt)},${Math.round(110 + 80 * lt)},${Math.round(40 + 50 * lt)})` : `rgb(${Math.round(90 + 40 * lt)},${Math.round(62 + 30 * lt)},${Math.round(22 + 14 * lt)})`; g.lineWidth = 0.075; g.stroke();
+        if (pass && lt > 0.6) { g.strokeStyle = `rgba(255,246,214,${(lt - 0.6) * 1.6})`; g.lineWidth = 0.018; g.beginPath(); g.moveTo(p[0], p[1] - 0.012); g.lineTo(q[0], q[1] - 0.012); g.stroke(); } } } });
+  // a gilt gear: ten teeth, a ring of lightening holes, a brass hub
+  const gearSpr = () => mk('mgear', 1, 1, g => { const c = 0.5, n = 12, P = []; for (let i = 0; i < n * 4; i++) { const a = (i + 0.5) / (n * 4) * TAU, r = i % 4 === 1 || i % 4 === 2 ? 0.48 : 0.4; P.push([c + Math.cos(a) * r, c + Math.sin(a) * r]); }
+    g.lineJoin = 'round'; const gr = g.createLinearGradient(0.1, 0.1, 0.9, 0.9); gr.addColorStop(0, '#FFF2BE'); gr.addColorStop(0.45, '#E2B455'); gr.addColorStop(1, '#8A5A18');
+    poly(g, P); g.strokeStyle = 'rgba(40,24,6,.9)'; g.lineWidth = 0.05; g.stroke(); g.fillStyle = gr; g.fill();
+    g.save(); g.beginPath(); g.arc(c, c, 0.3, 0, TAU); g.clip(); g.fillStyle = 'rgba(46,28,8,.9)'; g.fillRect(0, 0, 1, 1); g.restore();   // (the open web inside the rim)
+    g.strokeStyle = gr; g.lineCap = 'round'; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; g.lineWidth = 0.075; g.beginPath(); g.moveTo(c, c); g.lineTo(c + Math.cos(a) * 0.31, c + Math.sin(a) * 0.31); g.stroke(); }
+    g.strokeStyle = 'rgba(255,248,220,.75)'; g.lineWidth = 0.025; g.beginPath(); g.arc(c, c, 0.36, Math.PI * 1.05, Math.PI * 1.6); g.stroke();
+    g.fillStyle = '#6A4412'; g.beginPath(); g.arc(c, c, 0.11, 0, TAU); g.fill(); g.fillStyle = '#F4D27A'; g.beginPath(); g.arc(c - 0.02, c - 0.02, 0.07, 0, TAU); g.fill(); g.fillStyle = '#B8323C'; g.beginPath(); g.arc(c, c, 0.035, 0, TAU); g.fill(); });
+  // a moonstone lamp's light (lit: warm gold, the next to light: white, unlit: a cool glint)
+  const lampSpr = k => mk('mlamp' + k, 1, 1, g => { const C = k === 2 ? ['255,250,236', '255,226,150'] : k === 1 ? ['255,244,200', '255,196,90'] : ['214,226,255', '120,140,200'], gr = g.createRadialGradient(0.42, 0.4, 0, 0.5, 0.5, 0.5);
+    gr.addColorStop(0, `rgba(${C[0]},1)`); gr.addColorStop(0.3, `rgba(${C[1]},${k ? 0.9 : 0.55})`); gr.addColorStop(1, `rgba(${C[1]},0)`); g.fillStyle = gr; g.fillRect(0, 0, 1, 1); });
+  const SPV = { u: 1.0, CX: 1.04, CB: -0.08, Hd: 0.36, Hc: 0.48, Hp: 0.13, LH: [0.75, 1.3, 1.85], CH: 2.3 };   // (the machine's measures, tiles at scale 1: the columns' x and foot, the drum's, the coil's and the platen's heights, the lamps', the columns')
+  XR.ends.mspring = (c, x, y, T, E, dev, X) => { const t = tT(X), mv = MV(), st = dev.st || {}, side = sideOf(E, dev), mine = st.at === side, R = riding(X, dev), rd = R && R.from === side ? R : null, lo = lowFx(), V = SPV, u = V.u * T;
+    const yB = y + (V.Hp + V.Hc + V.Hd) * u;   // (its feet: the platen's top sits at the end's own point, where the pet stands)
+    if (!pc(c, 'mrSpBase', 0, x, yB, T, 'castle', { s: V.u })) { fallback(c, x, y, T, GOLD); return; }
+    // (the platen's give: pressed down under the pet as it lands, springing up as it lets go, shooting up and ringing as it flings, a wobble on the far one as the pet lands)
+    const sq = mine ? clamp(st.sq || 0, 0, 1.4) : 0, ld = !mine ? clamp(st.land || 0, 0, 1) : 0; let dip = 0, lvl = 0, win = false;
+    if (rd && rd.ph === 'bnc') { dip = rd.c ? Math.max(0, -(rd.z || 0)) * T : -T * 0.06 * Math.min(1, sq); lvl = rd.combo || 0; win = !!rd.win; }
+    else if (rd && (rd.ph === 'fly' || rd.ph === 'land')) { lvl = rd.bjC || 0; if (mv && rd.ph === 'fly') { const e = Math.exp(-rd.t * 6); dip = -T * 0.3 * e * Math.cos(rd.t * 24); } }
+    if (ld > 0.01) dip += T * 0.14 * ld * (mv ? Math.cos((1 - ld) * 11) : 1);
+    if (!rd && mv) dip += Math.sin(t * 2 + E.x) * T * 0.012;
+    const y0 = y + dip, yP = yB - V.Hd * u, full = lvl >= 3, wk = clamp(lvl / 3, 0, 1);
+    // (the gears at the columns' feet: idle a slow turn, whirring as it winds and as it flings)
+    const now = t, gdt = clamp(now - (E.mgT == null ? now : E.mgT), 0, 0.1); E.mgT = now; const gv = mv ? 0.3 + 4 * Math.min(1, sq) + 1.2 * lvl + (rd && rd.ph === 'fly' ? 9 * Math.exp(-rd.t * 2.5) : 0) + 6 * ld : 0; E.mgA = ((E.mgA || 0) + gv * gdt) % TAU;
+    const gs = gearSpr(); if (gs) for (const sx of [-1, 1]) { const gx = x + sx * V.CX * u, gy = yB + V.CB * u - 0.34 * u, gr = 0.42 * u; c.save(); c.translate(gx, gy); c.rotate(sx * E.mgA); c.drawImage(gs.cv, -gr / 2, -gr / 2, gr, gr); c.restore(); }
+    // (the well's moonlight, brighter as the spring winds)
+    lit(c, () => glowA(c, x, yP, u * (0.55 + 0.35 * wk), full ? GOLDH : '255,226,160', 0.14 + 0.3 * wk + 0.2 * Math.min(1, sq)));
+    // (the coil, from the well to the platen's underside)
+    const cs = coilSpr(), top = y0 + V.Hp * u, hC = Math.max(u * 0.08, yP - top); if (cs) c.drawImage(cs.cv, x - 0.42 * u, top - hC * 0.1, 0.84 * u, hC * 1.2);
+    pc(c, 'mrSpTop', 0, x, top, T, 'castle', { s: V.u });
+    if (win || full) lit(c, () => glowA(c, x, y0 - u * 0.02, u * (0.8 + (win && mv ? 0.15 * Math.sin(t * 30) : 0)), win ? WHT : GOLDH, win ? 0.32 : 0.22));
+    // (the lamps up the columns: one lit for each good press in a row; the next to light glows white while a press is good)
+    for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { const lx = x + sx * V.CX * u, ly = yB + V.CB * u - V.LH[i] * u, on = i < lvl, nx = !on && i === lvl && win, k = on ? 1 : nx ? 2 : 0, pul = mv ? 0.85 + 0.15 * Math.sin(t * (nx ? 30 : 3) + i) : 1, ls = lampSpr(k);
+      if (ls) { const r = u * (on ? 0.42 : nx ? 0.5 : 0.18) * pul; if (on || nx) lit(c, () => c.drawImage(ls.cv, lx - r, ly - r, r * 2, r * 2)); else c.drawImage(ls.cv, lx - r, ly - r, r * 2, r * 2); } }
+    // (the crescent finials: aglow at a full wind; a glint now and then)
+    const fy = yB + V.CB * u - (V.CH + 0.3) * u; if (full) lit(c, () => { for (const sx of [-1, 1]) glowA(c, x + sx * V.CX * u, fy, u * 0.6, GOLDH, 0.5 + (mv ? 0.15 * Math.sin(t * 8) : 0)); });
+    else if (mv && !lo) { c.fillStyle = rgba(GOLDH, 1); const sx = Math.sin(t * 0.7 + E.x) > 0 ? 1 : -1; twinkle(c, x + sx * V.CX * u + u * 0.1, fy - u * 0.06, T * 0.08, 0.6 * Math.max(0, Math.sin(t * 2.3 + E.y))); }
+    if (rd && rd.ph === 'fly' && mv && !lo && rd.t < 0.5) { c.fillStyle = rgba(GOLDH, 1); const e = rd.t / 0.5; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; twinkle(c, x + Math.cos(a) * u * (0.6 + 1.2 * e), y0 - u * 0.1 + Math.sin(a) * u * 0.3 * (0.6 + 1.2 * e) - e * u * 0.3, T * 0.09, 1 - e); } } };   // (gold sparks off the platen as it fires)
+  XR.pl.mspring = {
+    under(c, X, S, T, R, me, t, mv) { if (R.ph === 'bnc') return false; djRings(c, X, R, T, t, mv, 'g', 1); djTrail(c, X, R, T, t, GOLDH); return true; },   // (on the platen: the plain BOUNCE cue, its ring closing on the pad and the fling's path)
+    over(c, X, S, T, R, me, t, mv) { if (R.ph === 'bnc') return false; R.me = me ? [X.sx(me.x), X.sy(me.y) - (me.z || 0) * T - petH(me) * T] : null; djRings(c, X, R, T, t, mv, 'g', 2); return true; } };
+  const djPfxG = djPfx(GOLDH);
+  XR.pfx.mspring = (c, X, dev, f, a, T) => { if (f.k === 1) { const P = scr(X, { x: f.x, y: f.y, z: 0 }), n = lowFx() ? 5 : 9, e = 1 - (1 - a) * (1 - a), big = f.big ? 1.5 : 1; c.fillStyle = rgba(GOLDH, 1); for (let i = 0; i < n; i++) { const an = i / n * TAU + f.t0 * 3; twinkle(c, P[0] + Math.cos(an) * T * (0.5 + 1.3 * e) * big, P[1] + Math.sin(an) * T * 0.35 * (0.5 + 1.3 * e) * big - e * T * 0.4, T * 0.08, 1 - a); } return false; } return djPfxG(c, X, dev, f, a, T); };
+  /* ---------- the rides in flight (under the pet): the sled, the lift's column, the geode's shot ---------- */
   const moonUnder = (c, X, S, T, R, me, t, mv) => { const d = R.dev, g = d.g, lo = lowFx();
     if (R.play === 'surf') { const fromA = R.from === 'a', at = u => { const U = fromA ? u : 1 - u; return { x: lerp(d.a.x, d.b.x, U), y: lerp(d.a.y, d.b.y, U), z: lerp(d.a.z, d.b.z, U) }; };
       if (R.ph === 'zoom' && R.bub) for (const b of R.bub) { if (b.st || b.u < R.u) continue; const Pp = scr(X, at(b.u)), pr = clamp(1 - (b.u - R.u) / 0.3, 0, 1);
         if (g === 'ashsled') { const r = T * (0.34 + 0.16 * pr), by = Pp[1] - T * 0.32 - r * 0.4 - (mv ? Math.sin(t * 3 + b.u * 30) * T * 0.06 : 0); c.fillStyle = 'rgba(10,10,20,.25)'; c.beginPath(); c.ellipse(Pp[0], Pp[1] + T * 0.06, r * 0.9, r * 0.3, 0, 0, TAU); c.fill(); put(c, ashSpr(), Pp[0], by, r * 2, 0.5, 0.5); }   // (a bubble of ash in the beam)
-        else { const by = Pp[1] - T * 0.1 - (mv ? Math.sin(t * 2.4 + b.u * 20) * T * 0.05 : 0), s = T * (0.9 + 0.3 * pr); lit(c, () => glowA(c, Pp[0], by - s * 0.2, s * 1.1, FLAME, 0.3 + 0.25 * pr)); put(c, lotSpr(), Pp[0], by, s, 0.5, 0.65); flameS(c, Pp[0], by - s * 0.12, s * 0.12, t, b.u * 40 | 0, mv, 0); }   // (a lotus light drifting on the starlight)
         if (pr > 0.55) { c.strokeStyle = `rgba(255,250,235,${(0.5 + 0.5 * Math.sin(t * 18)).toFixed(3)})`; c.lineWidth = Math.max(1, T * 0.05); c.beginPath(); c.ellipse(Pp[0], Pp[1], T * 0.45, T * 0.18, 0, 0, TAU); c.stroke(); } }   // (hop!)
       if (R.ph === 'enter' || R.ph === 'zoom' || R.ph === 'exit') { if (!me) return true; let rx, ry; if (R.ph === 'enter') { const Pp = scr(X, at(0)); rx = Pp[0]; ry = Pp[1]; } else if (R.ph === 'exit') { const Pp = scr(X, at(1)); rx = Pp[0]; ry = Pp[1]; } else { const hz = R.hop > 0 ? Math.sin(Math.PI * (1 - R.hop / 0.5)) : 0; rx = X.sx(me.x); ry = X.sy(me.y) - ((me.z || 0) - 0.85 * hz) * T; }
         const ang = (R.dir || 0) + (fromA ? Math.PI : 0), bx = Math.cos(ang), by = Math.sin(ang), fx = bx > 0 ? -1 : 1, zm = R.ph === 'zoom' && mv, tilt = mv ? Math.sin(t * 5) * 0.04 : 0;
         if (g === 'ashsled') { if (zm) for (let k = 0; k < (lo ? 3 : 6); k++) { const f = (t * 2.4 + k / 6) % 1; puff(c, rx + bx * T * (0.4 + 1.3 * f) + (hh(k, 2, 5) - 0.5) * T * 0.3, ry + T * 0.12 + by * T * 0.5 * f - Math.sin(Math.PI * f) * T * 0.3, T * (0.12 + 0.25 * f), 0.6 * (1 - f), ASH); }   // (a plume of ash thrown up behind)
           if (zm) lit(c, () => glowA(c, rx, ry + T * 0.1, T * 0.8, MS, 0.3)); pc(c, 'mrSled', 0, rx, ry + T * 0.16, T * 0.95, 'ash', { flip: fx > 0, rot: tilt }); return true; }
-        if (zm) { c.strokeStyle = rgba(GOLDH, 0.6); c.lineWidth = Math.max(1, T * 0.03); for (let k = 0; k < 3; k++) { const f = (t * 1.6 + k / 3) % 1; c.globalAlpha = 1 - f; c.beginPath(); c.ellipse(rx + bx * T * (0.5 + 0.9 * f), ry + T * 0.12 + by * T * 0.4 * f, T * (0.3 + 0.5 * f), T * (0.1 + 0.15 * f), 0, 0, TAU); c.stroke(); } c.globalAlpha = 1; c.fillStyle = rgba(WHT, 1); for (let k = 0; k < (lo ? 2 : 4); k++) { const f = (t * 2 + k / 4) % 1; twinkle(c, rx + bx * T * (0.4 + 1.2 * f) + (hh(k, 3, 5) - 0.5) * T * 0.4, ry + by * T * 0.4 * f - f * T * 0.2, T * 0.07, 1 - f); } }   // (a wake of gold ripples and stars)
-        lit(c, () => glowA(c, rx, ry, T * 0.9, GOLDH, 0.18)); pc(c, 'mrBoat', 0, rx, ry + T * 0.22, T * 0.95, 'castle', { flip: fx > 0, rot: tilt }); return true; }
+        return true; }
       return true; }
     if (R.play === 'geyser') { if (!(R.ph === 'rise' || (R.ph === 'fly' && R.u < 0.25)) || !R.p) return true; const px = X.sx(R.p.x), py = X.sy(R.p.y) - T * 0.28, top = R.ph === 'rise' ? (me.z || 0) : (R.H0 || 2) * (1 - R.u * 4), h = Math.max(0.2, top) * T, al = R.ph === 'rise' ? 1 : 1 - R.u * 4;
       const s = colSpr('127,200,255'); if (s) lit(c, () => { c.globalAlpha = 0.85 * al; c.drawImage(s.cv, px - T * 0.75, py - h, T * 1.5, h); c.globalAlpha = 1; glowA(c, px, py - h * 0.4, T * 1.2, MS, 0.35 * al); });
@@ -483,18 +541,18 @@ const MOON_RIDES = (() => {
   const prevU = XR.under; XR.under = (c, X, S, T, R, me, t, mv) => { if (R && R.dev && MOON.has(R.dev.g)) { let r = false; try { r = moonUnder(c, X, S, T, R, me, t, mv); } catch (e) { r = false; } if (r) return true; } return prevU ? prevU(c, X, S, T, R, me, t, mv) : false; };
 
   /* ---------- the lights, on the GPU (called from the GL over pass) ---------- */
-  const GC = { crbnc: ['#A9C8F0', 0.2], obzip: ['#A9C8F0', 1.2], ashsled: ['#E2EEFF', 1.1], geocan: ['#B9A6FF', 0.7], gbub: ['#A9C8F0', 1.4], gring: ['#E2EEFF', 1.3], cstep: ['#A9C8F0', 0.4], mlift: ['#7FC8FF', 0.3], mboat: ['#FFF0B8', 0.4], lantfly: ['#FFC27A', 1.6], dome: ['#FFF0B8', 0.6], fjet: ['#7FD8E0', 0.6], minsw: ['#E8C46A', 1.4] };
+  const GC = { crbnc: ['#A9C8F0', 0.2], obzip: ['#A9C8F0', 1.2], ashsled: ['#E2EEFF', 1.1], geocan: ['#B9A6FF', 0.7], gbub: ['#A9C8F0', 1.4], gring: ['#E2EEFF', 1.3], cstep: ['#A9C8F0', 0.4], mlift: ['#7FC8FF', 0.3], mspring: ['#FFE08A', 0.5], lantfly: ['#FFC27A', 1.6], dome: ['#FFF0B8', 0.6], fjet: ['#7FD8E0', 0.6], minsw: ['#E8C46A', 1.4] };
   const prevG = XR.glow; XR.glow = (Q, X, S, T) => { let n = prevG ? (prevG(Q, X, S, T) || 0) : 0; if (!S || !S.devs || !Q || !Q.glow) return n; const t = tT(X), lo = lowFx(), stl = still();
     for (const d of S.devs) { const gc = GC[d.g]; if (!gc) continue; const st = d.st || {};
       for (const E of [d.a, d.b]) { const sx = X.sx(E.x), sy = X.sy(E.y); if (!onScr(X, sx, sy, T * 3)) continue; const here = st.at === sideOf(E, d), ch = here ? clamp(st.charge || st.sq || 0, 0, 1) : 0, br = stl ? 1 : 0.85 + 0.15 * Math.sin(t * 2 + E.x), hz = d.pg === 'flap' ? (E.z || 0.9) : 0;
         Q.glow(sx, sy - T * (gc[1] + hz), T * (0.85 + 0.7 * ch), gc[0], (0.13 + 0.32 * ch) * br); n++;
         if (!lo && Q.star) { const k = stl ? 0.5 : 0.5 + 0.5 * Math.sin(t * 2.7 + E.x * 5); Q.star(sx + T * 0.25 * Math.sin(E.y), sy - T * (gc[1] + hz + 0.3), T * 0.09, 0.5 * k, '#EEF4FF'); n++; } }
-      if ((d.g === 'ashsled' || d.g === 'mboat') && !lo) { for (let k = 1; k < 4; k++) { const p = scr(X, zoomPt(d, k / 4)); if (onScr(X, p[0], p[1], T * 3)) { Q.glow(p[0], p[1] - T * 0.1, T * 1.2, gc[0], 0.08); n++; } } } }
+      if (d.g === 'ashsled' && !lo) { for (let k = 1; k < 4; k++) { const p = scr(X, zoomPt(d, k / 4)); if (onScr(X, p[0], p[1], T * 3)) { Q.glow(p[0], p[1] - T * 0.1, T * 1.2, gc[0], 0.08); n++; } } } }
     const R = ride(S), me = X.me; if (R && R.dev && GC[R.dev.g] && me && (R.ph === 'fly' || R.ph === 'zoom' || R.ph === 'rise' || R.kind === 'zip')) { Q.glow(X.sx(me.x), X.sy(me.y) - ((me.z || 0) + 0.4) * T, T * 0.9, GC[R.dev.g][0], 0.18); n++; }
     return n; };
 
   /* ---------- warm the pieces with the stage (the rift's preload, chained after 20zi3's: MOON_PROPS.base is set by then) ---------- */
-  const NEED = { mare: [['mrCrater', 0], ['mrSled', 0], ['mrBeam', 0], ['mrGeode', 0], ['mrGeode', 1], ['mrBarrel', 0], ['obelisk', 0], ['obelisk', 1]], shafts: [['mrGring', 0], ['mrCstone', 0], ['mrCstone', 1], ['mrCsEnd', 0], ['mrVent', 0]], innertide: [['mrBoat', 0], ['mrJetty', 0], ['mrBalloon', 0], ['mrDrum', 0], ['mrSilk', 0], ['mrLotus', 0], ['minaret', 0], ['minaret', 1]] };
+  const NEED = { mare: [['mrCrater', 0], ['mrSled', 0], ['mrBeam', 0], ['mrGeode', 0], ['mrGeode', 1], ['mrBarrel', 0], ['obelisk', 0], ['obelisk', 1]], shafts: [['mrGring', 0], ['mrCstone', 0], ['mrCstone', 1], ['mrCsEnd', 0], ['mrVent', 0]], innertide: [['mrSpBase', 0], ['mrSpTop', 0], ['mrBalloon', 0], ['mrDrum', 0], ['mrSilk', 0], ['mrLotus', 0], ['minaret', 0], ['minaret', 1]] };
   const PERCH = { shafts: 'mrPerch', innertide: 'mrLperch' };
   try { const Rf = typeof RIFT_BY_ID !== 'undefined' && RIFT_BY_ID.moon; if (Rf && !Rf.__moonr) { Rf.__moonr = 1; const op = Rf.preload;
     Rf.preload = function (P) { let a = []; try { a = op ? op.apply(this, arguments) || [] : []; } catch (e) { a = []; } try { const F = P && P.F, S2 = P && P.S, b = F && F.biome, L = LL[b]; if (!L || !on() || (S2 && S2.kind === 'boss') || !A.base) return a;
