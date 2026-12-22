@@ -496,7 +496,7 @@ const BAHA_MOVES = (() => {
       if (UL) { try { UL.update(dt, dtReal); } catch (e) { wn('ult update', e); try { UL.stop(); } catch (e2) {} UL = null; for (const a of L) { a.judg = false; a.hold = false; a.jA = 1; } } }   // (a failing ultimate ends cleanly: he leaves, never stuck)
       for (const a of L) { poseOf(a, a.st === 'enter' ? dtReal : dt); released = false; }
       crescents(dt); lateStep(dt); if (FX) { try { FX.update(dt, dtReal); } catch (e) { wn('fx update', e); } }
-      if (!L.length && !ulOn()) { if (!released) { released = true; cleanup(); } }   // (Bahamut gone: his effects, his pooled state and his GPU buffers go with him)
+      if (!L.length && !ulOn() && !(FX && FX.linger && FX.linger())) { if (!released) { released = true; cleanup(); } }   // (Bahamut gone: his effects, his pooled state and his GPU buffers go with him)
       if (me.dead) for (const a of L) interrupt(a);
     }
     function cleanup() { for (const cr of CR) { cr.on = 0; cr.a = null; cr.A = null; cr.hit.clear(); } LQ2.length = 0; if (FX) try { FX.clear(); } catch (e) {} freeGL(); }
