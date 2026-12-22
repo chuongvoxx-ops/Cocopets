@@ -27,7 +27,7 @@ const BAHA_ULT = (() => {
   const { sin, cos, hypot, max, min, pow, floor, atan2, abs, sqrt, PI } = Math, TAU = PI * 2, cl = u => (u < 0 ? 0 : u > 1 ? 1 : u), lerp = (a, b, u) => a + (b - a) * u;
   const sstep = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, eout = u => 1 - pow(1 - cl(u), 3), bump = (t, a, b, c, d) => sstep(a, b, t) * (1 - sstep(c, d, t));
   /* the timeline (s at len 6.0; fractions of the cast otherwise), the radius, the picture's sizes (tiles) */
-  const CFG = { len: 6.0, asc: 0.75, conv: 2.35, rel: 3.45, det: 3.60, R: 16, riseZ: 2.9, rings: [0.3, 0.54, 0.78], beamT: 0.2, cloudH: 7.6, capR: 3.9, shockR: 15, sq: 0.36, dark: 0.42, darkBoss: 0.26, zoom: 0.9 };
+  const CFG = { len: 6.0, asc: 0.75, conv: 2.35, rel: 3.45, det: 3.60, R: 16, riseZ: 2.9, rings: [0.3, 0.54, 0.78], beamT: 0.2, cloudH: 5.4, capR: 3.1, shockR: 15, sq: 0.36, dark: 0.42, darkBoss: 0.26, zoom: 0.9 };
   function create(H) {
     const X = H.X, me = H.me, g = H.g, T = H.T, S = H.S, FX = H.FX, COL = H.COL, SND = H.SND, sx = H.sx, sy = H.sy, rmo = H.rmo, lowFx = H.lowFx, shk = H.shk, note = H.note, hiss = H.hiss;
     const sc = CFG.len / 6, UT = { asc: CFG.asc * sc, conv: CFG.conv * sc, rel: CFG.rel * sc, det: CFG.len * 0.6, len: CFG.len };   // (the detonation at 60% of the cast, whatever its length)
@@ -46,6 +46,10 @@ const BAHA_ULT = (() => {
     function aimPoint(J) { let bx = me.x, by = me.y - 2.2, best = -1, boss = null; const L = H.liv();
       for (const m of L) { if (!H.strikable(m) || hypot(m.x - me.x, m.y - me.y) > 12) continue; if (m.boss) { boss = m; break; } let n = 0; for (const q of L) if (H.strikable(q) && hypot(q.x - m.x, q.y - m.y) < 2.6) n++; n -= hypot(m.x - me.x, m.y - me.y) * 0.08; if (n > best) { best = n; bx = m.x; by = m.y; } }
       if (boss) { bx = boss.x; by = boss.y; }
+      /* kept where the player can see it (the camera stays on the pet, and a phone's screen is under eight tiles wide): the judgement falls inside
+         the view, its cloud under the top of the screen; who it strikes does not depend on this (the whole encounter within its radius) */
+      try { const W = X.W ? X.W() : 0, Hh = X.H ? X.H() : 0, kx = sx(me.x + 1) - sx(me.x); if (W > 0 && Hh > 0 && kx > 1) { const wx = p => me.x + (p - sx(me.x)) / kx, wy = p => me.y + (p - sy(me.y)) / kx, m = min(1.7 * kx, W * 0.3);
+          bx = max(wx(m), min(wx(W - m), bx)); by = max(wy(Hh * 0.44), min(wy(Hh * 0.72), by)); } } catch (e) {}
       try { const p = X.walkPoint(bx, by, { r: 0.4, mv: 0, x: me.x, y: me.y }); if (p && p.x === p.x) { bx = p.x; by = p.y; } } catch (e) {}
       J.ix = bx; J.iy = by; }
     function start(a) {
@@ -137,7 +141,7 @@ const BAHA_ULT = (() => {
       { const u = cl(tau / 1.25), R = CFG.shockR * eout(u), a = 1 - sstep(0.7, 1, u); M.add('dust', 0, 0, 0.25, R * 0.9, R * 0.9, 2.6 + 3 * u, 0, 0.75 * a, 0.9 * (1 - u), 0, sd, 0.15 + 0.5 * u, 0.05, 6); M.add('ring', 0, 0, 0.08, R, R, 3, 0, a, 1.4, 0, sd, 0, 0, 0); }
       // the bright column: a white-gold stem boiling upward, the fireball at its foot
       { const fb = 1.2 + 2.5 * eout(tau / 0.5), fa = (1 - sstep(0.8, 1.7, tau)); M.add('fire', 0, 0, fb * 0.55, fb, fb, fb * 0.85, tau * 0.7, fa, 1.55 - 0.8 * sstep(0.25, 1.3, tau), 0, sd, 0.1 * sstep(0.9, 1.7, tau), 0.07, 3.2);
-        const rw = 0.6 + 0.32 * min(tau, 1.6); if (Hc > 0.1) M.add('column', 0, 0, 0, rw, rw, Hc, tau * 0.5, fade, 1.5 - 0.55 * sstep(0.6, 2.0, tau), 0, sd + 3, er * 0.5, 0.06, 4.5); }
+        const rw = 0.6 + 0.32 * min(tau, 1.6); if (Hc > 0.1) M.add('column', 0, 0, 0, rw, rw, Hc / 6, tau * 0.5, fade, 1.5 - 0.55 * sstep(0.6, 2.0, tau), 0, sd + 3, er * 0.5, 0.06, 4.5); }
       // condensation rings round the stem, at their own heights and rates
       { const C2 = [[0.3, 0.0, 0.9, 1.9], [0.52, 0.18, 0.8, 2.7], [0.7, 0.4, 0.7, 2.2]]; for (let i = 0; i < 3; i++) { const q = C2[i], u = cl((tau - q[1]) / 1.1); if (u <= 0) continue; M.add('cond', 0, 0, Hc * q[0], q[2] + q[3] * eout(u), q[2] + q[3] * eout(u), 1.4, 0, (1 - sstep(0.45, 1, u)) * 0.9, 0.9, 0, sd + i, 0, 0, 0); } }
       // the dark rolling cap: a ring of lobes turning outward over a luminous underside, a crown of smaller ones above; the fine scarlet ring beneath its brim

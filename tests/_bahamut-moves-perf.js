@@ -9,7 +9,7 @@
 // usage: HTML=test.html GL=1 node tests/_bahamut-moves-perf.js [scenarios: none,heavy,baha,both] [out.json]
 const L = require('./_bahamut-lib.js'); const fs = require('fs');
 (async () => {
-  const want = process.argv[2] ? process.argv[2].split(',') : ['baha', 'heavy', 'both'], HEAVY = process.env.HEAVY || 'aquarius', out = {}; let browser = null;
+  const want = process.argv[2] ? process.argv[2].split(',') : ['none', 'heavy', 'baha', 'both'], HEAVY = process.env.HEAVY || 'aquarius', out = {}; let browser = null;
   const KITS = { baha: { eq: 'ophiuchus' }, heavy: { eq: HEAVY }, both: { eq: 'ophiuchus', res: HEAVY } };
   for (const sc of want) { const T = await L.open(Object.assign({ gl: !!process.env.GL, browser }, KITS[sc] || KITS.baha)); browser = T.browser; const page = T.page;
     console.log('--- ' + sc + ': ' + JSON.stringify(T.setup.kit) + ' painter ' + T.setup.gl + ' model ' + (T.setup.model ? 'BAHA_GL' : 'stand-in'));
@@ -24,17 +24,17 @@ const L = require('./_bahamut-lib.js'); const fs = require('fs');
       B.home0 = { x: B.home.x, y: B.home.y }; const hold = () => { for (const a of AN.S.list) { if (a.bh) a.bh.thinkT = 1e9; if (HK && a[HK]) a[HK].gap = 1e9; } };
       // warm: a few frames first (the first draws compile the shaders: cold start, kept apart)
       phase('cold', rec => { for (let i = 0; i < 4; i++) frame(rec); }); phase('idle', rec => { for (let i = 0; i < 60; i++) frame(rec); });
-      AN.stop(); Object.assign(AN.S, { used: false, gauge: 1, resDone: false, list: [], fx: [], cine: null, q: [] }); B.D.g.cineT = 0; AN.summon();
+      AN.stop(); Object.assign(AN.S, { used: false, gauge: 1, resDone: false, list: [], fx: [], cine: null, q: [] }); B.D.g.cineT = 0; const NONE = sc === 'none'; if (!NONE) AN.summon();
       const ready = () => AN.S.list.every(a => a.st === 'fight' && (!a.bh || a.bh.ready) && (!HK || !a[HK] || a[HK].ready !== false) && a.life < 29.9);
-      phase('arrival', rec => { let n = 0; while (n < 300 && !ready()) { hold(); frame(rec); n++; } });
+      phase('arrival', rec => { let n = 0; while (n < 300 && (NONE ? n < 105 : !ready())) { hold(); frame(rec); n++; } });
       phase('move', rec => { walk = true; for (let i = 0; i < 75; i++) { hold(); for (const a of AN.S.list) a.life = 25; frame(rec); } walk = false; B.home.x = B.home0.x; B.home.y = B.home0.y; });
       phase('attacks', rec => { const ba = B.a(), ha = AN.S.list.find(a => a.id === HEAVY), HM = HK && AN[HK === 'lvS' ? 'lv' : HK]; const bk = ['cross', 'bind', 'sweep', 'star'], hk = { aquarius: ['lance', 'curr', 'del', 'bind'], leo: ['claw', 'roar', 'charge', 'storm'] }[HEAVY] || [];
         for (let i = 0; i < 4; i++) { for (const a of AN.S.list) a.life = 25; hold(); if (ba) { if (bk[i] === 'sweep') { ba.x = me.x + 0.3; ba.y = me.y - 0.3; } AN.bh.cast(ba, bk[i]); } if (ha && HM && HM.cast && hk[i]) { try { HM.cast(ha, hk[i]); } catch (e) {} }
-          let n = 0; while (n < 100 && ((ba && (ba.bh.act || AN.bh.crescents)) || (ha && HK && ha[HK] && ha[HK].act) || n < 20)) { for (const a of AN.S.list) { a.life = 25; if (a.bh) a.bh.thinkT = 1e9; if (HK && a[HK]) a[HK].gap = 1e9; } frame(rec); n++; } } });
-      phase('ultimate', rec => { for (const a of AN.S.list) { if (a.bh && a.bh.act) AN.bh.interrupt(a); a.life = 0.02; } let n = 0; while (n < 700 && AN.S.list.length) { for (const a of AN.S.list) if (a.bh) a.bh.thinkT = 1e9; frame(rec); n++; } });
+          let n = 0; while (n < 100 && ((ba && (ba.bh.act || AN.bh.crescents)) || (ha && HK && ha[HK] && ha[HK].act) || n < (NONE ? 45 : 20))) { for (const a of AN.S.list) { a.life = 25; if (a.bh) a.bh.thinkT = 1e9; if (HK && a[HK]) a[HK].gap = 1e9; } frame(rec); n++; } } });
+      phase('ultimate', rec => { for (const a of AN.S.list) { if (a.bh && a.bh.act) AN.bh.interrupt(a); a.life = 0.02; } let n = 0; while (n < 700 && (NONE ? n < 240 : AN.S.list.length)) { for (const a of AN.S.list) if (a.bh) a.bh.thinkT = 1e9; frame(rec); n++; } });
       phase('cleanup', rec => { for (let i = 0; i < 45; i++) frame(rec); });
       // summon / dismiss cycles: what is still held after each
-      res.cycles = []; for (let c = 0; c < 4; c++) { Object.assign(AN.S, { used: false, gauge: 1, resDone: false, list: [], fx: [], cine: null, q: [] }); AN.summon(); const rec = { f: [], u: [], d: [], draws: 0, quads: 0, m3: [0, 0, ''], gl: [0, 0, 0] }; for (let i = 0; i < 100; i++) { for (const a of AN.S.list) a.life = Math.max(a.life, 20); frame(rec); } AN.stop(); Object.assign(AN.S, { list: [], fx: [] }); for (let i = 0; i < 20; i++) frame(rec);
+      res.cycles = []; for (let c = 0; c < (NONE ? 0 : 4); c++) { Object.assign(AN.S, { used: false, gauge: 1, resDone: false, list: [], fx: [], cine: null, q: [] }); AN.summon(); const rec = { f: [], u: [], d: [], draws: 0, quads: 0, m3: [0, 0, ''], gl: [0, 0, 0] }; for (let i = 0; i < 100; i++) { for (const a of AN.S.list) a.life = Math.max(a.life, 20); frame(rec); } AN.stop(); Object.assign(AN.S, { list: [], fx: [] }); for (let i = 0; i < 20; i++) frame(rec);
         const M = AN.bh && AN.bh.FX && AN.bh.FX.M3.meshes; res.cycles.push({ heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null, fx: AN.bh ? AN.bh.FX.count() : 0, cres: AN.bh ? AN.bh.crescents : 0, volBufs: M ? Object.values(M).filter(m => m && m.gl).length : 0, modelBufs: (() => { try { return window.BAHA_GL && window.BAHA_GL.stats ? window.BAHA_GL.stats().bufs || 0 : 0; } catch (e) { return -1; } })(), frame: q(rec.f) }); }
       res.renderer = F ? F.info() : null; return res; }, { sc, HEAVY });
     out[sc] = r; for (const ph of ['cold', 'idle', 'arrival', 'move', 'attacks', 'ultimate', 'cleanup']) { const p = r[ph]; console.log(ph.padEnd(9) + ' n ' + String(p.n).padStart(3) + '  frame median ' + p.frame[0] + ' p95 ' + p.frame[1] + ' ms  (update ' + p.update[0] + ' / ' + p.update[1] + ', draw ' + p.draw[0] + ' / ' + p.draw[1] + ')  painter ' + p.painter[0] + ' draws ' + p.painter[1] + ' quads  volumes ' + p.volumes[0] + ' draws ' + p.volumes[1] + ' tris ' + p.volumes[2] + '  model ' + p.model.join('/') + '  heap ' + p.heapMB + ' MB'); }

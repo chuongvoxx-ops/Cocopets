@@ -232,7 +232,7 @@ const BAHA_FX = (() => {
       function build() { if (MESH || failed) return MESH; try { const q = lowFx() ? 0.7 : 1;
           const mk = (f) => { const B = GLM.builder(q); f(B); return B.done(); };
           MESH = { fire: mk(B => B.ell([0, 0, 0], [1, 1, 1], MAT.fire, { seg: 28, rings: 18 })), cap: mk(B => B.ell([0, 0, 0], [1, 1, 1], MAT.cap, { seg: 30, rings: 20 })),
-            column: mk(B => B.tube([0, 0, 0], [0, 0, 1], 1, 0.62, MAT.column, { seg: 22, cap: 'round' })), ring: mk(B => B.torZ([0, 0, 0], 1, 0.02, MAT.ring, { seg: 56 })),
+            column: mk(B => B.tube([0, 0, 0], [0, 0, 6], 1, 0.7, MAT.column, { seg: 24, rings: 12, cap0: false, cap1: false })) /* (six long to one across, open ends: drawn near its true proportions, so its normals stay true and its limb feathers; its foot is in the fireball, its head in the cap) */, ring: mk(B => B.torZ([0, 0, 0], 1, 0.02, MAT.ring, { seg: 56 })),
             cond: mk(B => B.torZ([0, 0, 0], 1, 0.035, MAT.cond, { seg: 48 })), dust: mk(B => B.torZ([0, 0, 0], 1, 0.16, MAT.dust, { seg: 44 })) }; } catch (e) { failed = true; MESH = null; try { console.warn('Bahamut M3: ' + (e && e.message)); } catch (e2) {} }
         return MESH; }
       function begin(t) { N = 0; ITEMS.length = 0; tt = t; }

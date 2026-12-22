@@ -151,7 +151,7 @@ const L = require('./_bahamut-lib.js');
       out.fps = {}; for (const [nm, h] of [['15', 1 / 15], ['30', 1 / 30], ['60', 1 / 60]]) out.fps[nm] = go(ROOMY, { h });
       out.skip = go(ROOMY, { h: (t, J) => (J && !J.fired && J.t > 3.3 && J.t < 3.6 ? 0.9 : 1 / 60) });
       // a target dying before the detonation: the blast stays where the aim was locked; the others are struck
-      out.death = go([[3.4, -0.4, { mortal: true, hp: 50 }], [4.4, 0.6], [2.4, -1.4]], { at: (t, J) => { if (t > 2.6 && !B.mons[0].gone && !B.mons[0].dead) { B.D.hitMon(B.mons[0], 1e6, { src: 'anima', noCrit: true }); } } });
+      out.death = go([[3.4, -0.4, { mortal: true, hp: 50 }], [4.4, 0.6], [2.4, -1.4]], { at: (t, J) => { if (J.locked && J.lockX == null) J.lockX = J.ix - B.me.x; if (t > 2.6 && !B.mons[0].gone && !B.mons[0].dead) { B.D.hitMon(B.mons[0], 1e6, { src: 'anima', noCrit: true }); } } });
       // an interrupt before the detonation: nothing lands; after it: nothing repeats
       out.intBefore = go(ROOMY, { at: (t, J, a) => { if (t > 2.0 && !J.cancelled) B.AN.stop(); } }); out.intAfter = go(ROOMY, { at: (t, J, a) => { if (t > 4.0 && !J.stopped) { J.stopped = 1; B.AN.stop(); } } });
       // the pet leaves the room before the impact (the judged room is still struck, once), and after it (nothing more)
@@ -168,7 +168,7 @@ const L = require('./_bahamut-lib.js');
     ok(r.prot.got[0] === 0 && r.prot.n === 2 && r.prot.log.length === 2 && r.prot.log.some(e => e[1] === U && e[2] < U) && r.prot.got[2] === U, 'ult: a sleeping boss is struck, or a shield\'s mitigation is not logged apart: ' + JSON.stringify(r.prot.log));
     if (!r.farRoom.skipped) ok(r.farRoom.n === 1 && r.farRoom.got[1] === 0, 'ult: a monster of another room was struck'); else console.log('  (other room: ' + r.farRoom.skipped + ')');
     for (const k of ['15', '30', '60']) ok(r.fps[k].n === 6 && r.fps[k].dmg === 6 * U && r.fps[k].hits.every(v => v === 1), 'ult at ' + k + ' fps: ' + r.fps[k].n + ' hits'); ok(r.skip.n === 6 && r.skip.hits.every(v => v === 1) && r.skip.fired === 1, 'ult: a frame skipping the marker loses or repeats the detonation');
-    ok(r.death.n === 2 && r.death.hits[1] === 1 && r.death.hits[2] === 1 && Math.abs(r.death.ix - 3.4) < 0.6, 'ult: a target dying first moves the blast or loses the others: ' + JSON.stringify(r.death));
+    ok(r.death.n === 2 && r.death.hits[1] === 1 && r.death.hits[2] === 1 && r.death.lockX != null && Math.abs(r.death.ix - r.death.lockX) < 1e-6 && r.death.ix > 1.2 && r.death.ix < 4 /* (where the aim was locked, on the side the pack stood: inside the view) */, 'ult: a target dying first moves the blast or loses the others: ' + JSON.stringify(r.death));
     ok(r.intBefore.n === 0 && r.intBefore.dmg === 0 && r.intBefore.fired === 0 && r.intBefore.cancelled === 1, 'ult: an interrupt before the detonation still deals damage'); ok(r.intAfter.n === 6 && r.intAfter.hits.every(v => v === 1), 'ult: an interrupt after the detonation repeats or reverses it');
     ok(r.leaveBefore.n === 6 && r.leaveBefore.hits.every(v => v === 1) && r.leaveAfter.n === 6 && r.leaveAfter.hits.every(v => v === 1), 'ult: the pet leaving the room loses or repeats hits: ' + r.leaveBefore.n + ' / ' + r.leaveAfter.n); ok(r.pause.hits === 6 && r.pause.n0 === 0 && r.pause.mid === r.pause.before, 'ult: a pause loses or repeats the detonation');
     for (const k of ['one', 'room', 'multi', 'intBefore', 'intAfter']) ok(r[k].left.fx === 0 && r[k].left.list === 0, 'ult ' + k + ': effects or a summon left behind: ' + JSON.stringify(r[k].left)); }
