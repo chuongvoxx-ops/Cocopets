@@ -152,7 +152,7 @@
     STATS.fall++; return true; };
   // the falling colour's circle (a tell: an even fill, its true edge, a band closing in) and the stain it leaves (an iridescent pool)
   COL.gl.fallTell = (x, y, r, life) => { if (!live()) return undefined; const t0 = gt(), sd = (x * 7 + y * 3) % 50;
-    return () => { const L = A.L; if (!live() || !L) return false; const X = L.X, T = X.Tz(), u = clamp((gt() - t0) / life, 0, 1); A.ql('quad', 855, X.sx(x), X.sy(y), r * T / 0.86, 0, 0, r * T / 0.86 * 0.8, UNSEEN, 0.95, u, sd, 0); STATS.tells++; return true; }; };
+    return () => { const L = A.L; if (!live() || !L) return false; const X = L.X, T = X.Tz(), u = clamp((gt() - t0) / life, 0, 1); A.ql('quad', 855, X.sx(x), X.sy(y), r * T / 0.86, 0, 0, r * T / 0.86 * 0.8, TELL_RED, 0.95 * TELL_K, u, sd, 0); STATS.tells++;   /* v621 FH: red, at 0.6 (12b) */ return true; }; };
   COL.gl.stain = (x, y, r, life) => { if (!live()) return undefined; const t0 = gt(), sd = (x * 5 + y * 11) % 50;
     return () => { const L = A.L; if (!live() || !L) return false; const X = L.X, T = X.Tz(), u = clamp((gt() - t0) / life, 0, 1); A.ql('quad', 855, X.sx(x), X.sy(y), r * T / 0.8, 0, 0, r * T / 0.8 * 0.8, UNSEEN, 0.9, u, sd, 1); STATS.stains++; return true; }; };
 

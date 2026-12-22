@@ -1160,7 +1160,7 @@ const R13_CTHU = (() => {
     { const c0 = nowMs(), F = FXM(), FG = F && F.gfx ? F.gfx() : null; let Q = null; if (FG) { try { Q = FG.begin(c, null); } catch (e) { Q = null; } }   // (R13 CTG) one GPU pass over the actors
       try { safeDraw(c, cc => drawSpecOver(cc, Q)); } finally { if (Q) { try { FG.flush(c); } catch (e) { /* (dropped this frame) */ } } } costAdd('draw', nowMs() - c0); }
     // the big countdowns (DOOM, Drowned World, End of Time) at the top of the play area
-    const big = (title, sub, sec, col, k) => { const y = 108; c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 15px ${fam()}`; c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.75)'; c.lineJoin = 'round'; c.strokeText(title, W / 2, y); c.fillStyle = col; c.fillText(title, W / 2, y);
+    const big = (title, sub, sec, col, k) => { const y = 108, K = hudClear(W / 2 - 120, y - 12, 240, 80); c.save(); c.translate(K.dx, K.dy);   /* v621 FH: clear of the objectives panel (12b) */ c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 15px ${fam()}`; c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.75)'; c.lineJoin = 'round'; c.strokeText(title, W / 2, y); c.fillStyle = col; c.fillText(title, W / 2, y);
       c.font = `900 30px ${fam()}`; const s2 = sec; c.strokeText(s2, W / 2, y + 26); c.fillStyle = '#FFFFFF'; c.fillText(s2, W / 2, y + 26);
       if (sub) { c.font = `800 10px ${fam()}`; c.lineWidth = 3; c.strokeText(sub, W / 2, y + 50); c.fillStyle = 'rgba(255,255,255,.92)'; c.fillText(sub, W / 2, y + 50); }
       const bw = Math.min(220, W * 0.55); c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(W / 2 - bw / 2, y + 60, bw, 5); c.fillStyle = col; c.fillRect(W / 2 - bw / 2, y + 60, bw * cl(k), 5); c.restore(); };
@@ -1215,7 +1215,7 @@ const R13_CTHU = (() => {
     const left = Math.max(0, m.hp), bar = S.barHP, n = Math.max(0, Math.ceil(left / bar - 1e-9)), cur = n ? (left - (n - 1) * bar) / bar : 0;
     S.barShow = S.barShow == null ? n - 1 + cur : S.barShow + ((n - 1 + cur) - S.barShow) * 0.08; if (Math.abs(S.barShow - (n - 1 + cur)) > 1.2) S.barShow = n - 1 + cur;
     const HO = typeof HUD_OBJ !== 'undefined' ? HUD_OBJ : null, hoOn = HO && HO.on && (typeof performance === 'undefined' || performance.now() - HO.t < 500);
-    const bw = Math.min(160, W * 0.4), x0 = W - 12 - bw, by = Math.max(10 + Math.min(88, W * 0.24) + 14, hoOn ? HO.y + HO.h + 12 : 0), cols = ['#2FB8A8', '#1F8A9A', '#5A4AC8', '#2A6A8A', '#6AD0C0', '#3A3A9A'];
+    const bw = Math.min(160, W * 0.4), BP = hudBarPos(W, bw), x0 = BP.x, by = BP.y /* v621 FH: 12b, by the objectives panel */, cols = ['#2FB8A8', '#1F8A9A', '#5A4AC8', '#2A6A8A', '#6AD0C0', '#3A3A9A'];
     const lab = (s, x, y, size, col, al) => { c.font = `900 ${size}px ${fam()}`; c.textAlign = al || 'left'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineJoin = 'round'; c.strokeText(s, x, y); c.fillStyle = col || '#FFFFFF'; c.fillText(s, x, y); };
     const rr = (x, y, w, h, r) => { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); };
     c.save(); c.globalAlpha = 0.94; lab('CTHULHU', x0, by, 8.5);

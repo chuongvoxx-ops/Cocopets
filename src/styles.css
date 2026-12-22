@@ -2123,6 +2123,12 @@ body.in-map .outside-btn,body.in-mansion .outside-btn,body.home-mode .outside-bt
 .arm-detail{flex-wrap:wrap}
 .ad-art.arm-big.arm-cc{width:100%;height:auto;aspect-ratio:4.2;border-radius:16px;padding:4px 10px;box-sizing:border-box}
 .arm-ico-wait.cc{border-radius:999px;height:40%;align-self:center}
+/* v621 FH (the user, on the stage-clear message: "the armour icon is too big, make sure they fit in the box"): an armour
+   picture in a reward row sits in a fixed icon box (its wide strip scaled to fit, centred) and the name wraps beside it */
+.rewards li>.arm-ico{flex:none;width:64px;height:26px;max-width:34%;object-fit:contain;object-position:center}
+.ar-card .rewards li>.arm-ico{width:70px;height:28px}
+.rewards li>.arm-ico.arm-ico-wait,.ar-card .rewards li>.arm-ico.arm-ico-wait{height:12px}
+.rewards li>span{min-width:0;overflow-wrap:anywhere}
 .arm-rings{margin:12px 0 4px;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.05)}.arm-rings>summary{cursor:pointer;font-weight:700;font-size:13px;opacity:.85}.arm-rings .acc-grid{margin-top:8px}.arm-pair{margin:4px 0 2px;font-size:12px;opacity:.85}   /* v596 AW */
 .ad-art.arm-big{width:120px;height:78px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 .arm-stage{display:block;width:100%;height:200px;margin-top:10px;border-radius:18px;background:radial-gradient(ellipse at 50% 88%,rgba(255,255,255,.16) 0 18%,transparent 46%),linear-gradient(180deg,#1B1633,#2D2550 70%,#221C3E);box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}

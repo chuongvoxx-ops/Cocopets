@@ -1325,7 +1325,7 @@ FIEND_DEFS.bahamut = (() => {
   }
   // Oblivion's cast across the top of the screen: the bar, its seconds, and the eight runes beneath it
   function drawCastBar(c, FX, M, W, Hh, t) {
-    const O = M.obl, corr = O.corr, again = O.again != null, bw = Math.min(260, W * 0.6), x0 = (W - bw) / 2, y = 10 + Math.min(88, W * 0.24) + 14 + 40;
+    const O = M.obl, corr = O.corr, again = O.again != null, bw = Math.min(260, W * 0.6), x0 = (W - bw) / 2, y = hudBarY(W) + 40;
     const k = corr ? clamp(O.win / 10, 0, 1) : again ? clamp(1 - O.again / 6, 0, 1) : clamp(1 - O.cast / O.total, 0, 1);
     const title = corr ? 'THE GOLDEN CORRIDOR · STRIKE THE JEWEL' : again ? 'THE CORRIDOR WILL OPEN AGAIN' : `OBLIVION · ${Math.max(0, Math.ceil(O.cast))}s`;
     c.save(); c.font = `900 11px ${arcFont}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';

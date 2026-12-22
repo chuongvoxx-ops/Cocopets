@@ -864,7 +864,7 @@ const R13_AZA = (() => {
     S.barShow = S.barShow == null ? n - 1 + cur : S.barShow + ((n - 1 + cur) - S.barShow) * 0.08; if (Math.abs(S.barShow - (n - 1 + cur)) > 1.2) S.barShow = n - 1 + cur;
     // (under the objectives panel when it is up, 20b's HUD_OBJ, laid out just before this in the same frame)
     const HO = typeof HUD_OBJ !== 'undefined' ? HUD_OBJ : null, hoOn = HO && HO.on && (typeof performance === 'undefined' || performance.now() - HO.t < 500);
-    const bw = Math.min(150, W * 0.38), x0 = W - 12 - bw, by = Math.max(10 + Math.min(88, W * 0.24) + 14, hoOn ? HO.y + HO.h + 12 : 0), cols = ['#E04A9A', '#B03A70', '#8A3AD0', '#C83A4A', '#FF6A9A', '#6A2A8A'];
+    const bw = Math.min(150, W * 0.38), BP = hudBarPos(W, bw), x0 = BP.x, by = BP.y /* v621 FH: 12b, by the objectives panel */, cols = ['#E04A9A', '#B03A70', '#8A3AD0', '#C83A4A', '#FF6A9A', '#6A2A8A'];
     const lab = (s, x, y, size, col, al) => { c.font = `900 ${size}px ${fam}`; c.textAlign = al || 'left'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineJoin = 'round'; c.strokeText(s, x, y); c.fillStyle = col || '#FFFFFF'; c.fillText(s, x, y); };
     c.save(); c.globalAlpha = 0.94;
     lab('AZATHOTH', x0, by, 8.5);

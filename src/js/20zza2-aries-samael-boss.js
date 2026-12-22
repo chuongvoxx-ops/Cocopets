@@ -824,7 +824,7 @@ const ARIES_BOSS = (() => {
     if (!S || S.mode === 'over') return; const m = S.m; if (m.dead && S.mode !== 'dead') return;
     const left = Math.max(0, S.mode === 'dead' ? 0 : realHp()), bar = S.barHP, n = Math.max(0, Math.ceil(left / bar - 1e-9)), cur = n ? (left - (n - 1) * bar) / bar : 0;
     S.barShow = S.barShow == null ? n - 1 + cur : S.barShow + ((n - 1 + cur) - S.barShow) * 0.06; if (Math.abs(S.barShow - (n - 1 + cur)) > 1.2) S.barShow = n - 1 + cur;
-    const bw = Math.min(150, W * 0.38), x0 = W - 12 - bw, by = 10 + Math.min(88, W * 0.24) + 14, cols = ['#FF8A3D', '#FFB15A', '#FFC24D', '#E89A50', '#FFD9A0', '#C98A4A', '#FFE6C8', '#FFA060'];
+    const bw = Math.min(150, W * 0.38), BP = hudBarPos(W, bw), x0 = BP.x, by = BP.y, cols = ['#FF8A3D', '#FFB15A', '#FFC24D', '#E89A50', '#FFD9A0', '#C98A4A', '#FFE6C8', '#FFA060'];
     c.save(); c.globalAlpha = 0.92;
     GFX.labelS(c, 'Samael, The First Cataclysm', x0 + bw, by - 11, 8, 900, '#FFFFFF', 'rgba(0,0,0,.7)', 3, 'right');
     for (let i = 0; i < 3; i++) { const px = x0 + bw - 26 - (2 - i) * 8, onP = i < S.phase; c.fillStyle = onP ? COL.hot : 'rgba(255,255,255,.25)'; c.beginPath(); c.moveTo(px, by - 3.5); c.lineTo(px + 3, by); c.lineTo(px, by + 3.5); c.lineTo(px - 3, by); c.closePath(); c.fill(); }

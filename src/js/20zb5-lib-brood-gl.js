@@ -437,7 +437,7 @@ const LIB_BROOD = (() => {
         for (let i = LAY.tells.length - 1; i >= 0; i--) { const z = LAY.tells[i]; if (live(z)) continue; LAY.tells.splice(i, 1);
           // (its strike: the same shape flaring out where it was)
           const cel = celOf(z); if (cel && (lowFx() || (z.src && z.src.type === 'seraphling'))) continue;   // (the column is its strike; lowFx: no flare)
-          if (on && LAY.bursts.length < 32) LAY.bursts.push({ strike: z.shape || 'ring', x: z.x, y: z.y, a: z.a || 0, len: z.len || 0, w: z.w || 0, spread: z.spread || 0, R: z.r || 1, col: tellCol(z.color), t: 0, max: cel ? 0.28 : 0.35, sd: (z.lmSd || 0) + (cel ? 100 : 0) }); }
+          if (on && LAY.bursts.length < 32) LAY.bursts.push({ strike: z.shape || 'ring', x: z.x, y: z.y, a: z.a || 0, len: z.len || 0, w: z.w || 0, spread: z.spread || 0, R: z.r || 1, col: TELL_RED /* v621 FH (12b) */, t: 0, max: cel ? 0.28 : 0.35, sd: (z.lmSd || 0) + (cel ? 100 : 0) }); }
         for (let i = LAY.pools.length - 1; i >= 0; i--) if (!live(LAY.pools[i])) LAY.pools.splice(i, 1);
         for (let i = LAY.bursts.length - 1; i >= 0; i--) { const b = LAY.bursts[i]; b.t += dt; if (b.t >= b.max) LAY.bursts.splice(i, 1); }
         // (a dash: where it set off, for its streak)
@@ -447,21 +447,21 @@ const LIB_BROOD = (() => {
         if (!LAY.tells.length && !LAY.pools.length && !LAY.bursts.length && !LAY.dash.size && !near.length) return;
         const F = FGX(); if (!F) return; let Q = null; try { Q = F.begin(c, null); } catch (e) { Q = null; } if (!Q) return;
         const T = X.Tz(), p = pal(), n0 = (Q.nl || 0) + (Q.ns || 0);
-        const lane = (ax, ay, a, len, w, col, q0, sd) => { const dx = Math.cos(a), dy = Math.sin(a), L2 = len * T / 2, W2 = Math.max(0.5, w) * T * 0.62; Q.quad(640, ax + dx * L2, ay + dy * L2, dx * L2, dy * L2, -dy * W2, dx * W2, col, 1, q0, sd, len / Math.max(0.3, w)); };
+        const lane = (ax, ay, a, len, w, col, q0, sd, al) => { const dx = Math.cos(a), dy = Math.sin(a), L2 = len * T / 2, W2 = Math.max(0.5, w) * T * 0.62; Q.quad(640, ax + dx * L2, ay + dy * L2, dx * L2, dy * L2, -dy * W2, dx * W2, col, al == null ? 1 : al, q0, sd, len / Math.max(0.3, w)); };
         try {
           let px = 1e9, py = 1e9; for (const z of LAY.pools) { if (Math.abs(z.x - px) + Math.abs(z.y - py) < 0.3) continue; px = z.x; py = z.y; const s = Math.max(0, Math.min(1, z.life / 0.6, (z.max - z.life) / 0.2 + 0.15)), R = z.r * T * 1.15;   /* (a trail's patches laid 0.07 s apart: one picture for a run of them that overlap) */ Q.quad(644, X.sx(z.x), X.sy(z.y), R, 0, 0, R * 0.78, p.ink, 1, s, z.lmSd || 0); ST.fx.pools++; }
           for (const m of near) { const a = Math.atan2(m.y - X.me.y, m.x - X.me.x), s = Math.min(1, (5.5 - Math.hypot(X.me.x - m.x, X.me.y - m.y)) / 1.2 + 0.3) * (0.8 + 0.2 * Math.sin(g.t * 6)); lane(X.sx(m.x), X.sy(m.y), a, FALL, FALLW, p.gold, 2 + s, (m.x * 3.7 + m.y) % 40);   /* (seed under 100: 100+ is the celestial look) */ ST.fx.falls++; }
-          for (const z of LAY.tells) { const u = z.max ? Math.max(0, Math.min(1, 1 - z.life / z.max)) : 0.5, col = tellCol(z.color), Xs = X.sx(z.x), Ys = X.sy(z.y), sd = (z.lmSd || 0) + (celOf(z) ? 100 : 0); ST.fx.tells++;
-            if (z.shape === 'line') lane(Xs, Ys, z.a, z.len, z.w, col, u, sd);
-            else if (z.shape === 'cone') { const R = z.len * T * 1.06; Q.quad(642, Xs, Ys, R, 0, 0, R, col, 1, u, z.a, z.spread); }
-            else { const R = z.r * T * 1.1; Q.quad(641, Xs, Ys, R, 0, 0, R, col, 1, u, sd); } }
+          for (const z of LAY.tells) { const u = z.max ? Math.max(0, Math.min(1, 1 - z.life / z.max)) : 0.5, col = TELL_RED /* v621 FH: red, at 0.6 (12b) */, Xs = X.sx(z.x), Ys = X.sy(z.y), sd = (z.lmSd || 0) + (celOf(z) ? 100 : 0); ST.fx.tells++;
+            if (z.shape === 'line') lane(Xs, Ys, z.a, z.len, z.w, col, u, sd, TELL_K);
+            else if (z.shape === 'cone') { const R = z.len * T * 1.06; Q.quad(642, Xs, Ys, R, 0, 0, R, col, TELL_K, u, z.a, z.spread); }
+            else { const R = z.r * T * 1.1; Q.quad(641, Xs, Ys, R, 0, 0, R, col, TELL_K, u, sd); } }
           for (const [m, D] of LAY.dash) { const ex = D.ex != null ? D.ex : m.x, ey = D.ey != null ? D.ey : m.y, s = D.ex != null ? Math.max(0, 1 - D.t / 0.25) : 1, dl = Math.hypot(ex - D.x, ey - D.y); if (dl < 0.3) continue;
             const ax = X.sx(D.x), ay = X.sy(D.y) - T * 0.3, bx = X.sx(ex), by = X.sy(ey) - T * 0.3, hx = (bx - ax) / 2, hy = (by - ay) / 2, l = Math.hypot(hx, hy) || 1, w = T * 0.42;
             Q.quad(647, ax + hx, ay + hy, hx, hy, -hy / l * w, hx / l * w, m.type === 'inkstalker' ? p.ink : m.type === 'haloguard' ? p.gold : p.violet, 1, 0.85 * s, D.x * 7.3); ST.fx.dashes++; }
           for (const b of LAY.bursts) { const k = Math.min(1, b.t / b.max), Xs = X.sx(b.x), Ys = X.sy(b.y); ST.fx.bursts++;
-            if (b.strike === 'line') lane(Xs, Ys, b.a, b.len, b.w, b.col, 1 + k, b.sd);
-            else if (b.strike === 'cone') { const R = b.len * T * 1.06; Q.quad(642, Xs, Ys, R, 0, 0, R, b.col, 1, 1 + k, b.a, b.spread); }
-            else if (b.strike) { const R = b.R * T * 1.1; Q.quad(641, Xs, Ys, R, 0, 0, R, b.col, 1, 1 + k, b.sd); }
+            if (b.strike === 'line') lane(Xs, Ys, b.a, b.len, b.w, b.col, 1 + k, b.sd, TELL_K);
+            else if (b.strike === 'cone') { const R = b.len * T * 1.06; Q.quad(642, Xs, Ys, R, 0, 0, R, b.col, TELL_K, 1 + k, b.a, b.spread); }
+            else if (b.strike) { const R = b.R * T * 1.1; Q.quad(641, Xs, Ys, R, 0, 0, R, b.col, TELL_K, 1 + k, b.sd); }
             else { const R = b.R * T; Q.quad(645, Xs, Ys, R, 0, 0, R * 0.75, p[b.col] || b.col, 1, k, b.sd, b.mode || 0); } }
         } catch (e) { /* (the pass still closes) */ }
         ST.fx.quads += Math.round(((Q.nl || 0) + (Q.ns || 0) - n0) / 6); ST.fx.passes++;

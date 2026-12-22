@@ -474,7 +474,7 @@ const COL_BROOD = (() => {
     if (by === 'bleachpet') return { mode: 1, col: p.grey }; if (by === 'chromapet') return { mode: z.color === UNSEEN2 ? 3 : 2, col: z.color === UNSEEN2 ? (p.deep ? '#1E9C88' : UNSEEN2) : p.unseen };
     return { mode: 0, col: onFloor(z.color) || '#FF5C7A' }; }
   function tagZone(z, t, by) { if (!z || LAY.seen.has(z)) return; LAY.seen.add(z);
-    if (z.kind === 'warn' && z.own !== 'pet' && !z.drawn && (z.shape === 'line' || z.shape === 'cone' || !z.shape)) { const lk = tellLook(by, z); z.drawn = DRAWN; z.cmSd = Math.random() * 40; z.cmBy = by; z.cmMode = lk.mode; z.cmCol = lk.col; LAY.tells.push(z); } }
+    if (z.kind === 'warn' && z.own !== 'pet' && !z.drawn && (z.shape === 'line' || z.shape === 'cone' || !z.shape)) { const lk = tellLook(by, z); z.drawn = DRAWN; z.cmSd = Math.random() * 40; z.cmBy = by; z.cmMode = lk.mode; z.cmCol0 = lk.col; z.cmCol = TELL_RED; /* v621 FH: tells red, at 0.6 (12b); its own colour kept for the stain it leaves */ LAY.tells.push(z); } }
   /* a Refract mini's flung shard of glass, on the engine's own GPU pass */
   function paintShard(Q, X, Y, r, T, b) { ST.fx.shards++; const sd = (b.cmSd = b.cmSd || Math.random() * 40), a = Math.atan2(b.vy || 0, b.vx || 1), R = r * 2.8, ca = Math.cos(a), sa = Math.sin(a);
     Q.quad(876, X, Y, ca * R, sa * R, -sa * R * 0.6, ca * R * 0.6, b.cmCol || (b.cmCol = onFloor(b.color) || '#4FB8FF'), 1, 0, sd); return true; }
@@ -509,7 +509,7 @@ const COL_BROOD = (() => {
         // (a tell that ran out: its strike; remembered a moment, so the stain its strike leaves (made by the zone's own fn) wears its colour)
         for (let i = LAY.tells.length - 1; i >= 0; i--) { const z = LAY.tells[i]; if (live(z)) continue; LAY.tells.splice(i, 1);
           if (on && LAY.bursts.length < 48) LAY.bursts.push({ strike: 1, z, x: z.x, y: z.y, a: z.a || 0, len: z.len || 0, w: z.w || 0, r: z.r || 0, spread: z.spread || 0, shape: z.shape || 'circle', mode: z.cmMode, col: z.cmCol, t: 0, max: z.shape === 'line' ? 0.4 : 0.45, sd: z.cmSd || 0 });
-          if (!z.shape) LAY.ended.push({ x: z.x, y: z.y, col: z.cmCol, by: z.cmBy, t }); }
+          if (!z.shape) LAY.ended.push({ x: z.x, y: z.y, col: z.cmCol0 || z.cmCol, by: z.cmBy, t }); }
         for (let i = LAY.ended.length - 1; i >= 0; i--) if (t - LAY.ended[i].t > 0.4) LAY.ended.splice(i, 1);
         // (the slowing stains: a stall zone born where one of their circles struck takes its look)
         const Z = LAY.zones || X.zones; if (Z && LAY.ended.length) for (const z of Z) { if (z.kind !== 'stall' || z.drawn || LAY.seen.has(z)) continue; LAY.seen.add(z);
@@ -523,15 +523,15 @@ const COL_BROOD = (() => {
         try { watchDeaths(X, LAY, dt); } catch (e) { /* (only pictures) */ } },
       /* every quad of this layer laid through Q (anything with .quad(...)): the environment's ground pass, or a pass of its own */
       emit(Q) { const g = X.g, T = X.Tz(), p = pal(), me = X.me, VW = X.W ? X.W() : 1e5, VH = X.H ? X.H() : 1e5, vis = (x, y, R) => x + R > -40 && x - R < VW + 40 && y + R > -40 && y - R < VH + 40; let n = 0;
-        const lane = (ax, ay, a, len, w, col, q0, sd, md) => { const dx = Math.cos(a), dy = Math.sin(a), L2 = len * T / 2, W2 = Math.max(0.4, w) * T * 0.62; Q.quad(871, ax + dx * L2, ay + dy * L2, dx * L2, dy * L2, -dy * W2, dx * W2, col, 1, q0, sd + 100 * (md || 0), len / Math.max(0.3, w)); n++; };
-        const arc = (ax, ay, a, len, spread, col, q0, sd) => { const R = len * T, ca = Math.cos(a), sa = Math.sin(a); Q.quad(872, ax, ay, ca * R, sa * R, -sa * R, ca * R, col, 1, q0, sd, spread); n++; };
-        const disc = (ax, ay, r, col, q0, sd, md) => { const R = r * T; Q.quad(870, ax, ay, R, 0, 0, R, col, 1, q0, sd, md || 0); n++; };
+        const lane = (ax, ay, a, len, w, col, q0, sd, md, al) => { const dx = Math.cos(a), dy = Math.sin(a), L2 = len * T / 2, W2 = Math.max(0.4, w) * T * 0.62; Q.quad(871, ax + dx * L2, ay + dy * L2, dx * L2, dy * L2, -dy * W2, dx * W2, col, al || 1, q0, sd + 100 * (md || 0), len / Math.max(0.3, w)); n++; };
+        const arc = (ax, ay, a, len, spread, col, q0, sd, al) => { const R = len * T, ca = Math.cos(a), sa = Math.sin(a); Q.quad(872, ax, ay, ca * R, sa * R, -sa * R, ca * R, col, al || 1, q0, sd, spread); n++; };
+        const disc = (ax, ay, r, col, q0, sd, md, al) => { const R = r * T; Q.quad(870, ax, ay, R, 0, 0, R, col, al || 1, q0, sd, md || 0); n++; };
         // the slowing stains of paint (and Bleach's grey) under everything else
         for (const z of LAY.stains) { const Xs = X.sx(z.x), Ys = X.sy(z.y), R = z.r * T; if (!vis(Xs, Ys, R)) continue; const k = Math.min(1, z.life / 0.5, (z.max - z.life) / 0.25 + 0.2);
           Q.quad(873, Xs, Ys, R * 1.08, 0, 0, R * 1.08, z.cmCol || '#FF5C7A', 1, k, z.cmSd || 0, z.cmGrey || 0); n++; ST.fx.stains++; }
         // the tells: each on its zone's own circle, line or arc, filling to its own time
         for (const z of LAY.tells) { if (!live(z)) continue; const u = z.max ? clamp(1 - z.life / z.max, 0, 1) : 0.5, Xs = X.sx(z.x), Ys = X.sy(z.y); if (!vis(Xs, Ys, (z.len || z.r || 1) * T * 1.2)) continue; ST.fx.tells++;
-          if (z.shape === 'line') lane(Xs, Ys, z.a, z.len, z.w, z.cmCol, u, z.cmSd, z.cmMode); else if (z.shape === 'cone') arc(Xs, Ys, z.a, z.len, z.spread, z.cmCol, u, z.cmSd); else disc(Xs, Ys, z.r, z.cmCol, u, z.cmSd, z.cmMode); }
+          if (z.shape === 'line') lane(Xs, Ys, z.a, z.len, z.w, z.cmCol, u, z.cmSd, z.cmMode, TELL_K); else if (z.shape === 'cone') arc(Xs, Ys, z.a, z.len, z.spread, z.cmCol, u, z.cmSd, TELL_K); else disc(Xs, Ys, z.r, z.cmCol, u, z.cmSd, z.cmMode, TELL_K); }
         // a holding greyling's drain: beads of your colours running from you into its husk
         for (const m of X.mons) { if (m.type !== 'greyling' || m.dead || !(m.holdT > 0)) continue; const ax = X.sx(me.x), ay = X.sy(me.y) - T * 0.45, bx = X.sx(m.x), by = X.sy(m.y) - T * 0.35, hx = (bx - ax) / 2, hy = (by - ay) / 2, l = Math.hypot(hx, hy) || 1, w = T * 0.42;
           if (!vis(ax + hx, ay + hy, l + w)) continue; Q.quad(875, ax + hx, ay + hy, hx, hy, -hy / l * w, hx / l * w, '#FFFFFF', 1, Math.min(1, m.holdT * 3), m.x * 3.1 % 40, l / w); n++; ST.fx.tethers++; }
@@ -541,7 +541,7 @@ const COL_BROOD = (() => {
           Q.quad(877, ax + hx, ay + hy, hx, hy, -hy / l * w, hx / l * w, p.glass, 1, s, D.x * 7.3 % 40); n++; ST.fx.dashes++; }
         // the strikes and bursts: beams firing, splashes, slashes, the matter of the slain
         for (const b of LAY.bursts) { const k = Math.min(1, b.t / b.max), Xs = X.sx(b.x), Ys = X.sy(b.y); if (!vis(Xs, Ys, (b.len || b.r || b.R || 1) * T * 1.2)) continue;
-          if (b.strike) { ST.fx.strikes++; if (b.shape === 'line') lane(Xs, Ys, b.a, b.len, b.w, b.col, 1 + k, b.sd, b.mode); else if (b.shape === 'cone') arc(Xs, Ys, b.a, b.len, b.spread, b.col, 1 + k, b.sd); else disc(Xs, Ys, b.r, b.col, 1 + k, b.sd, b.mode); }
+          if (b.strike) { ST.fx.strikes++; if (b.shape === 'line') lane(Xs, Ys, b.a, b.len, b.w, b.col, 1 + k, b.sd, b.mode, TELL_K); else if (b.shape === 'cone') arc(Xs, Ys, b.a, b.len, b.spread, b.col, 1 + k, b.sd, TELL_K); else disc(Xs, Ys, b.r, b.col, 1 + k, b.sd, b.mode, TELL_K); }
           else { ST.fx.bursts++; const R = b.R * T; Q.quad(874, Xs, Ys - (b.mode === 2 ? T * 0.35 : 0), R, 0, 0, R * (b.mode === 2 ? 1 : 0.75), b.col, 1, k, b.sd, b.mode || 0); n++; } }
         ST.fx.quads += n; return n; },
       /* (from the environment's pass: COL_PROPS.onGround) every quad folded into it: no pass of this layer's own */

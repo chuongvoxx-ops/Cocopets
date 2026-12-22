@@ -287,8 +287,8 @@ const CAL_MINI = (() => {
   function softArc(Q, x, y, R, b0, b1, w, col, a) { if (!(R > 1) || !(a > 0.004)) return; const n = clamp(linksFor(R, w, Math.abs(b1 - b0)), 3, 18), st = (b1 - b0) / n, e = st / 8, env = u => Math.sin(Math.PI * clamp(u, 0, 1));
     for (let i = 0; i < n; i++) { const c0 = b0 + i * st - e, c1 = b0 + (i + 1) * st + e; Q.rbeam(x + Math.cos(c0) * R, y + Math.sin(c0) * R, x + Math.cos(c1) * R, y + Math.sin(c1) * R, w, col, a, env(i / n) * 0.9 + 0.1, env((i + 1) / n) * 0.9 + 0.1); } }
   /* a tell, painted in the layer's ground batch (z: the engine's warn zone) */
-  function paintTell(Q, X, z, t, T) { const life = z.max || 1, u = clamp(1 - z.life / life, 0, 1), k = clamp((life - z.life) / 0.12, 0, 1) * clamp(z.life / 0.06, 0, 1); if (!(k > 0.01)) return;
-    const col = z.color || '#FF4D6D', hi = z.calHi || (z.calHi = mixHex(col, '#FFFFFF', 0.45)), x = X.sx(z.x), y = X.sy(z.y), pulse = 0.5 + 0.5 * Math.sin(t * (7 + 9 * u)), lw = Math.max(2.5, T * 0.08);
+  function paintTell(Q, X, z, t, T) { const life = z.max || 1, u = clamp(1 - z.life / life, 0, 1), k = clamp((life - z.life) / 0.12, 0, 1) * clamp(z.life / 0.06, 0, 1) * TELL_K; if (!(k > 0.01)) return;   // v621 FH: every tell red, at 0.6 (12b)
+    const col = TELL_RED, hi = z.calHi || (z.calHi = mixHex(col, '#FFFFFF', 0.45)), x = X.sx(z.x), y = X.sy(z.y), pulse = 0.5 + 0.5 * Math.sin(t * (7 + 9 * u)), lw = Math.max(2.5, T * 0.08);
     if (z.shape === 'line') { const L = z.len * T, hw = z.w * T / 2, ca = Math.cos(z.a), sa = Math.sin(z.a), nx = -sa, ny = ca, x1 = x + ca * L, y1 = y + sa * L, f = Math.max(0.1, u), xf = x + ca * L * f, yf = y + sa * L * f;
       Q.rbeam(x, y, x1, y1, hw * 1.7, col, (0.3 + 0.3 * u) * k, 0.45, 1);              // the lane: a soft band of its colour
       Q.rbeam(x, y, xf, yf, hw * 1.15, col, (0.3 + 0.4 * u) * k, 0.25, 1);              // the count: light filling it from its root

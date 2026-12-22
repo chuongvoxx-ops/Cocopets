@@ -389,7 +389,7 @@ const YUG_BROOD = (() => {
       update(dt) { const on = fxOn(); try { trim(); } catch (e) { /* */ }
         for (let i = LAY.tells.length - 1; i >= 0; i--) { const z = LAY.tells[i]; if (live(z)) continue; LAY.tells.splice(i, 1);
           // (its strike: the same shape flaring out where it was)
-          if (on && LAY.bursts.length < 24) LAY.bursts.push({ strike: z.shape || 'ring', x: z.x, y: z.y, a: z.a || 0, len: z.len || 0, w: z.w || 0, spread: z.spread || 0, R: z.r || 1, col: tellCol(z.color), t: 0, max: 0.35, sd: z.ymSd || 0 }); }
+          if (on && LAY.bursts.length < 24) LAY.bursts.push({ strike: z.shape || 'ring', x: z.x, y: z.y, a: z.a || 0, len: z.len || 0, w: z.w || 0, spread: z.spread || 0, R: z.r || 1, col: TELL_RED /* v621 FH (12b) */, t: 0, max: 0.35, sd: z.ymSd || 0 }); }
         for (let i = LAY.spores.length - 1; i >= 0; i--) { const z = LAY.spores[i]; if (!live(z)) { LAY.spores.splice(i, 1); continue; } z.kind = on ? 'yugspore' : 'poison'; }
         for (let i = LAY.bursts.length - 1; i >= 0; i--) { const b = LAY.bursts[i]; b.t += dt; if (b.t >= b.max) LAY.bursts.splice(i, 1); }
         // (a spark mite's dash: where it set off, for its streak)
@@ -402,18 +402,18 @@ const YUG_BROOD = (() => {
         const beam = (ax, ay, bx, by, w, col, s, sd) => { const dx = (bx - ax) / 2, dy = (by - ay) / 2, l = Math.hypot(dx, dy) || 1; Q.quad(593, ax + dx, ay + dy, dx, dy, -dy / l * w, dx / l * w, col, 1, s, sd, l * 2 / Math.max(4, w * 2)); };
         try {
           for (const z of LAY.spores) { const s = Math.max(0, Math.min(1, z.life / 0.6, (z.max - z.life) / 0.3)), R = z.r * T * 1.12; Q.quad(596, X.sx(z.x), X.sy(z.y), R, 0, 0, R * 0.78, p.spore, 0.9, s, z.ymSd || 0); ST.fx.spores++; }
-          for (const z of LAY.tells) { const u = z.max ? Math.max(0, Math.min(1, 1 - z.life / z.max)) : 0.5, col = tellCol(z.color), Xs = X.sx(z.x), Ys = X.sy(z.y); ST.fx.tells++;
-            if (z.shape === 'line') { const dx = Math.cos(z.a), dy = Math.sin(z.a), L2 = z.len * T / 2, W2 = Math.max(0.5, z.w) * T * 0.62; Q.quad(590, Xs + dx * L2, Ys + dy * L2, dx * L2, dy * L2, -dy * W2, dx * W2, col, 1, u, z.ymSd, z.len / Math.max(0.3, z.w)); }
-            else if (z.shape === 'cone') { const R = z.len * T * 1.06; Q.quad(592, Xs, Ys, R, 0, 0, R, col, 1, u, z.a, z.spread); }
-            else { const R = z.r * T * 1.1; Q.quad(591, Xs, Ys, R, 0, 0, R, col, 1, u, z.ymSd); } }
+          for (const z of LAY.tells) { const u = z.max ? Math.max(0, Math.min(1, 1 - z.life / z.max)) : 0.5, col = TELL_RED /* v621 FH: red, at 0.6 (12b) */, Xs = X.sx(z.x), Ys = X.sy(z.y); ST.fx.tells++;
+            if (z.shape === 'line') { const dx = Math.cos(z.a), dy = Math.sin(z.a), L2 = z.len * T / 2, W2 = Math.max(0.5, z.w) * T * 0.62; Q.quad(590, Xs + dx * L2, Ys + dy * L2, dx * L2, dy * L2, -dy * W2, dx * W2, col, TELL_K, u, z.ymSd, z.len / Math.max(0.3, z.w)); }
+            else if (z.shape === 'cone') { const R = z.len * T * 1.06; Q.quad(592, Xs, Ys, R, 0, 0, R, col, TELL_K, u, z.a, z.spread); }
+            else { const R = z.r * T * 1.1; Q.quad(591, Xs, Ys, R, 0, 0, R, col, TELL_K, u, z.ymSd); } }
           for (const m of links) { const q = m.link.to, rr = m.r * T, ax = X.sx(m.x), ay = X.sy(m.y) - (m.z || 0) * T + SENTRY_UP * rr, bx = X.sx(q.x), by = X.sy(q.y) - ((q.z || 0) + (q.r || 0.5) * 0.9) * T;
             beam(ax, ay, bx, by, T * 0.34, p.volt, 1, m.x * 3.1 + q.y); ST.fx.beams++; }
           for (const [m, D] of LAY.dash) { const ex = D.ex != null ? D.ex : m.x, ey = D.ey != null ? D.ey : m.y, s = D.ex != null ? Math.max(0, 1 - D.t / 0.25) : 1; if (Math.hypot(ex - D.x, ey - D.y) < 0.3) continue;
             beam(X.sx(D.x), X.sy(D.y) - T * 0.25, X.sx(ex), X.sy(ey) - T * 0.25, T * 0.28, p.volt, 0.9 * s, D.x * 7.3); ST.fx.dashes++; }
           for (const b of LAY.bursts) { const k = Math.min(1, b.t / b.max), Xs = X.sx(b.x), Ys = X.sy(b.y); ST.fx.bursts++;
-            if (b.strike === 'line') { const dx = Math.cos(b.a), dy = Math.sin(b.a), L2 = b.len * T / 2, W2 = Math.max(0.5, b.w) * T * 0.62; Q.quad(590, Xs + dx * L2, Ys + dy * L2, dx * L2, dy * L2, -dy * W2, dx * W2, b.col, 1, 1 + k, b.sd, b.len / Math.max(0.3, b.w)); }
-            else if (b.strike === 'cone') { const R = b.len * T * 1.06; Q.quad(592, Xs, Ys, R, 0, 0, R, b.col, 1, 1 + k, b.a, b.spread); }
-            else if (b.strike) { const R = b.R * T * 1.1; Q.quad(591, Xs, Ys, R, 0, 0, R, b.col, 1, 1 + k, b.sd); }
+            if (b.strike === 'line') { const dx = Math.cos(b.a), dy = Math.sin(b.a), L2 = b.len * T / 2, W2 = Math.max(0.5, b.w) * T * 0.62; Q.quad(590, Xs + dx * L2, Ys + dy * L2, dx * L2, dy * L2, -dy * W2, dx * W2, b.col, TELL_K, 1 + k, b.sd, b.len / Math.max(0.3, b.w)); }
+            else if (b.strike === 'cone') { const R = b.len * T * 1.06; Q.quad(592, Xs, Ys, R, 0, 0, R, b.col, TELL_K, 1 + k, b.a, b.spread); }
+            else if (b.strike) { const R = b.R * T * 1.1; Q.quad(591, Xs, Ys, R, 0, 0, R, b.col, TELL_K, 1 + k, b.sd); }
             else { const R = b.R * T; Q.quad(595, Xs, Ys, R, 0, 0, R * 0.75, p[b.col] || b.col, 1, k, b.sd); } }
         } catch (e) { /* (the pass still closes) */ }
         ST.fx.quads += Math.round(((Q.nl || 0) + (Q.ns || 0) - n0) / 6); ST.fx.passes++;
