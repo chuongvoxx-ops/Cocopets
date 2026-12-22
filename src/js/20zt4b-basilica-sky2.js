@@ -31,7 +31,9 @@ var BAS_SKY2 = (() => {
   const hex = h => { const n = parseInt(String(h).slice(1, 7), 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
   const rgba = (h, a) => { const q = hex(h); return `rgba(${q[0]},${q[1]},${q[2]},${clamp(a, 0, 1).toFixed(3)})`; };
   const mix = (h1, h2, u) => { const a = hex(h1), b = hex(h2); return '#' + [0, 1, 2].map(i => Math.round(lerp(a[i], b[i], u)).toString(16).padStart(2, '0')).join(''); };
-  const RNG = s => { let q = (s | 0) * 2654435761 >>> 0 || 1; return () => { q ^= q << 13; q >>>= 0; q ^= q >>> 17; q ^= q << 5; q >>>= 0; return q / 4294967296; }; };
+  // (v621 SKY: each generator can be read and set back, and the live ones are listed, so wrapX can give a piece's copies across the
+  //  strip's seam the same random draws: drawn with different ones, a piece crossing the seam was cut there by a straight line)
+  const RLIVE = [], RNG = s => { let q = (s | 0) * 2654435761 >>> 0 || 1; const f = () => { q ^= q << 13; q >>>= 0; q ^= q >>> 17; q ^= q << 5; q >>>= 0; return q / 4294967296; }; f.get = () => q; f.set = v => { q = v; }; if (RLIVE.length < 4096) RLIVE.push(f); return f; };
   const hs = (x, y, s) => { let n = (x * 374761393 + y * 668265263 + (s | 0) * 982451653) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
   // value noise, periodic along x with an integer period px (0: none)
   function vn(x, y, px, s) { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); let x0 = xi, x1 = xi + 1; if (px > 0) { x0 = ((x0 % px) + px) % px; x1 = ((x1 % px) + px) % px; }
@@ -47,8 +49,11 @@ var BAS_SKY2 = (() => {
   const tu = S => S.c.setTransform(S.D, 0, 0, S.D, S.pad || 0, S.up * S.D);
   const uOf = (S, x) => md((x - (S.pad || 0)) / S.D, S.per);
   // draw a shape at x and its wrapped twins (the strip repeats)
-  const wrapX = (S, x, w, f) => { f(x); if (x - w < 1) f(x + S.per); if (x + w > S.per - 1) f(x - S.per); };
+  const wrapX = (S, x, w, f) => { const a = x - w < 1, b = x + w > S.per - 1; if (!a && !b) { f(x); return; } const n = RLIVE.length, st = RLIVE.map(g => g.get()), back = () => { for (let i = 0; i < n; i++) RLIVE[i].set(st[i]); };
+    f(x); const end = RLIVE.slice(0, n).map(g => g.get()); if (a) { back(); f(x + S.per); } if (b) { back(); f(x - S.per); } for (let i = 0; i < n; i++) RLIVE[i].set(end[i]); };   // (every copy the same draws; after them the state the first left)
   // a heightfield mass painted per pixel: h(u) its crest's height over the horizon (tiles); lit from the side `sun` (+1: right)
+  // (v621 SKY: a rock layer's foot (o.fade) feathered over its last 1.2 tiles only, no longer 2.5: its body stays opaque, the farther layers
+  //  no longer show through the rock; the haze laid by finish() has already taken its colour into the mist there)
   function massPx(S, h, o) { const { W, H, D, per } = S, im = S.c.getImageData(0, 0, W, H), d = im.data, sh = hex(o.sh), mid = hex(o.mid || mix(o.sh, o.lit, 0.45)), lit = hex(o.lit), rim = hex(o.rim), snow = o.snow ? hex(o.snow) : null, hc = new Float32Array(W + 4);
     for (let x = -2; x < W + 2; x++) hc[x + 2] = h(uOf(S, x));
     const sun = o.sun || 1, fs = o.facet || 0.9, sd = o.seed || 1, bot = o.fade != null ? o.fade : 99, gam = o.gamma || 1.25, ff = o.ff || 0.32;
@@ -59,7 +64,7 @@ var BAS_SKY2 = (() => {
         let r, g, b; if (l < 0.5) { const k = l * 2; r = lerp(sh[0], mid[0], k); g = lerp(sh[1], mid[1], k); b = lerp(sh[2], mid[2], k); } else { const k = (l - 0.5) * 2; r = lerp(mid[0], lit[0], k); g = lerp(mid[1], lit[1], k); b = lerp(mid[2], lit[2], k); }
         if (snow && dz > 0.1 && dz < (o.snowD || 6)) { const sk = ss(0.6, 0.72, str * 0.55 + l * 0.6 + (det - 0.5) * 0.4) * (1 - ss((o.snowD || 6) * 0.4, o.snowD || 6, dz)); r = lerp(r, snow[0], sk * 0.8); g = lerp(g, snow[1], sk * 0.8); b = lerp(b, snow[2], sk * 0.8); }
         const cr = Math.exp(-Math.max(0, dz) * D / Math.max(1.2, D * 0.07)) * (0.25 + 0.75 * L0) * (o.rimK != null ? o.rimK : 0.9); r = lerp(r, rim[0], cr); g = lerp(g, rim[1], cr); b = lerp(b, rim[2], cr);
-        const i = (y * W + x) * 4, a = clamp((dz + 1 / D) * D, 0, 1) * (1 - ss(bot - 2.5, bot, ly)); if (a <= 0) continue; const a0 = d[i + 3] / 255, A = a + a0 * (1 - a);
+        const i = (y * W + x) * 4, a = clamp((dz + 1 / D) * D, 0, 1) * (1 - ss(bot - 1.2, bot, ly)); if (a <= 0) continue; const a0 = d[i + 3] / 255, A = a + a0 * (1 - a);
         d[i] = (r * a + d[i] * a0 * (1 - a)) / A; d[i + 1] = (g * a + d[i + 1] * a0 * (1 - a)) / A; d[i + 2] = (b * a + d[i + 2] * a0 * (1 - a)) / A; d[i + 3] = 255 * A; } }
     S.c.putImageData(im, 0, 0); }
   // a bank of cloud (or mist): layers back to front, each a rolling top (wide swells, smaller domes riding them, no two alike) whose
@@ -378,7 +383,7 @@ var BAS_SKY2 = (() => {
   function dens(land, Tk) { const L = LAND2[land], cap = Math.sqrt(BUDGET() / Math.max(1, areaOf(L))), want = Math.min(cap, Tk * 0.62); let D = LADDER[0]; for (const q of LADDER) if (q <= want) D = q; return D; }
   const kOf = (land, id, D, v) => `${land}|${id}|${v || 0}|${D}`;
   function free(land) { for (const [k, s] of CACHE) if (k.startsWith(land + '|')) { if (s && s.cv) s.cv.width = s.cv.height = 1; CACHE.delete(k); STATS.freed++; } }
-  function bakeOne(land, Y, D, v) { const key = kOf(land, Y.id, D, v); let s = CACHE.get(key); if (s) return s; const t0 = now();
+  function bakeOne(land, Y, D, v) { const key = kOf(land, Y.id, D, v); let s = CACHE.get(key); if (s) return s; const t0 = now(); RLIVE.length = 0;
     try { const q = Y.q || 1, d = Math.max(3, Math.round(D * q));
       if (Y.k === 'strip') { s = strip(Y.per, Y.up, Y.dn, d); Y.paint(s); s.c = null; }
       else if (Y.k === 'spr') { const cv = mkc(Y.w * d, Y.h * d); s = { cv, c: cv.getContext('2d'), D: d, w: Y.w, h: Y.h, W: cv.width, H: cv.height, per: Y.w, up: 0, dn: Y.h }; Y.paint(s, v); if (Y.tint) { const c = s.c; c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = rgba(LAND2[land].sky[4][1], Y.tint); c.fillRect(0, 0, s.W, s.H); c.globalCompositeOperation = 'source-over'; } s.c = null; }

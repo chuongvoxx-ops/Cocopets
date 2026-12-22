@@ -24,6 +24,10 @@
    here); a frame is drawImage only (about 40-70 of them), no gradients, paths or allocation. lowFx: lighter pictures, one star
    field, no far boulders, no terraces, no shooting stars; reduced motion: nothing drifts, bobs, turns or twinkles (the camera's
    parallax stays). Light on the GPU where it is usable (FGFX: HE-FX 701 the galaxy, 702 Gaia's air, 620 the corona, glows).
+   v621 SKY (the user's fixes from her iPhone): the GPU's light is laid straight after the far body (the galaxy's band before Gaia, her
+   air and the corona after it), so every nearer layer covers it (laid last, it shone over the ridges, rocks and terraces: Gaia and the
+   eclipse seemed to show through them); the motes are 2D pictures drawn nearest; the Mare's far rim is a broken, fully opaque land
+   (ridged skylines in three ranges, a hanging underside of crags) with no flat stretch or straight cut, and the shelves' lips wander.
    window.__MSKY2 = 0: the v476 view everywhere. API (global MOON_SKY2): draw, release, stats, LANDS, pics. */
 var MOON_SKY2 = (() => {
   const TAU = Math.PI * 2, HAS_W = typeof window !== 'undefined';
@@ -83,7 +87,7 @@ var MOON_SKY2 = (() => {
   const LANDS = {
     mare: { base: '#02030A', haze: C3('#1E2338'), stars: ['#FFFFFF', '#CFDDFF', '#FFE8C8'], starA: 0.9, motes: '#E4E6EC', drift: '#B9BCC6',
       body: { kind: 'gaia', fx: 0.74, fy: 0.27, r: 0.19, f: 0.025 }, shoot: 1,
-      strips: [{ id: 'rim', f: 0.05, y: 2.2, per: 40, up: 5.4, dn: 4.6, res: 0.32 }],
+      strips: [{ id: 'rim', f: 0.05, y: 2.2, per: 40, up: 5.4, dn: 4.6, res: 0.4 }],
       shelves: [{ f: 0.12, Cx: 23, Cy: 11, p: 0.55, tint: 0.4, res: 0.3, n: 3, y0: 0.5 }, { f: 0.21, Cx: 31, Cy: 15, p: 0.5, tint: 0.14, res: 0.42, n: 3, y0: 0.2 }],
       rocks: [{ f: 0.3, C: 6.5, p: 0.45, s: [0.45, 0.85], tint: 0.42, n: 6 }, { f: 0.46, C: 9.5, p: 0.42, s: [0.8, 1.45], tint: 0.18, n: 6 }], isles: { f: 0.64, C: 18, p: 0.4, s: [0.55, 0.85], props: ['moonrock', 'obelisk', 'moonspire', null] } },
     shafts: { base: '#06051A', haze: C3('#14123A'), stars: ['#A9C8F0', '#B9A6FF', '#E2EEFF'], starA: 0.75, motes: '#E2EEFF', drift: '#7A8CE0',
@@ -156,6 +160,9 @@ var MOON_SKY2 = (() => {
         q[0] = lerp(cs[0], 1, 0.6); q[1] = lerp(cs[1], 1, 0.6); q[2] = lerp(cs[2], 1, 0.6); q[3] = clamp(k, 0, 1); }), S }; }); }
   // a shooting star's streak (its head at the right)
   function streakPic() { return keep('streak', () => ({ cv: pix(96, 7, (x, y, q) => { const u = x / 95, d = Math.abs(y - 3) / 3.2; q[0] = 0.92; q[1] = 0.95; q[2] = 1; q[3] = Math.pow(u, 2.2) * Math.exp(-d * d * 3) * (0.4 + 0.6 * u) + Math.exp(-Math.pow((u - 0.97) / 0.03, 2) - d * d * 2) * 0.8; }) })); }
+  // a mote of dust in the light (v621 SKY: was two GPU glows laid over the whole view; now a picture, drawn nearest of all)
+  const motePic = land => keep(`mote|${land}`, () => { const c = C3(LANDS[land].motes); return { cv: pix(24, 24, (x, y, q) => { const r = Math.hypot(x - 11.5, y - 11.5) / 12, k1 = Math.exp(-r * r * 9) * 0.5, k2 = Math.exp(-r * r * 90) * 0.8;
+    q[3] = clamp(k1 + k2, 0, 1); const w = k2 / (k1 + k2 + 1e-6); q[0] = lerp(c[0], 1, w); q[1] = lerp(c[1], 1, w); q[2] = lerp(c[2], 1, w); }) }; });
   const glowPic = (key, col, a0, sharp) => keep(`glow|${key}`, () => { const c = C3(col); return { cv: pix(96, 96, (x, y, q) => { const r = Math.hypot(x - 47.5, y - 47.5) / 48; q[0] = c[0]; q[1] = c[1]; q[2] = c[2]; q[3] = a0 * Math.exp(-r * r * sharp) * (1 - ss(0.85, 1, r)); }) }; });
 
   /* ======================= Gaia (the Mare's sky) ======================= */
@@ -206,17 +213,39 @@ var MOON_SKY2 = (() => {
   /* ======================= the strips (a depth's landscape, repeating every `per` tiles) ======================= */
   function stripPic(land, S0, P) { return keep(`strip|${land}|${S0.id}|${P}`, () => STRIP[S0.id](S0, P)); }
   const STRIP = {
-    // the far rim of the great chasm the Mare broke into: grey highlands in the hard low sun (crests lit white, shadows black),
-    // under them the chasm's wall, buttressed and banded, falling away into the haze of the depth
-    rim(S0, P) { const per = S0.per, W = Math.round(per * P), H = Math.round((S0.up + S0.dn) * P), sh = C3('#151724'), lit = C3('#8A8EA0'), crest = C3('#F2F5FF'), haze = C3('#1A2036'), w0 = C3('#10111A'), w1 = C3('#3E4152'), hgt = new Float32Array(W + 2), lip = new Float32Array(W + 2), FQ = Math.round(per * 1.1);
-      const hs = new Float32Array(W + 2); for (let x = -1; x <= W; x++) { const u = md(x / W, 1), h0 = 0.4 + 2.0 * Math.pow(fp(u, 5, 101, 4), 1.7) + 1.2 * Math.pow(fp(u + 0.31, 13, 103, 3), 2.4) + 0.3 * fp(u, 37, 109, 2); const zo = 2.6 * (fp(u, 2, 117, 2) - 0.5); hs[x + 1] = h0 + zo; hgt[x + 1] = h0 + zo + 0.32 * Math.pow(1 - Math.abs(2 * fp(u, 29, 104, 2) - 1), 3) + 0.07 * fp(u, 90, 105, 2); lip[x + 1] = 0.2 + 0.85 * fp(u, 6, 106, 3) + 0.3 * fp(u, 19, 108, 2) - zo; }   // (pol: no long flat stretch of crest; the wall's foot rising and falling)
-      const cv = pix(W, H, (x, y, q) => { const z = S0.up - (y + 0.5) / P, u = (x + 0.5) / P, h = hgt[x + 1], lp = lip[x + 1];
-        if (z >= -lp) { if (z > h) return; const i0 = Math.max(0, x - 3), i1 = Math.min(W + 1, x + 5), sl = (hs[i1] - hs[i0]) * P / (i1 - i0), sl2 = (hgt[Math.min(W + 1, x + 2)] - hgt[Math.max(0, x)]) * P / 2, face = ss(-0.5, 0.9, sl), tex = fbu(u, 1.2, z * 1.2, 107, 3, per), dep = h - z;
-          setC(q, sh, 1); mixTo(q, lit, clamp(Math.pow(face, 2) * (0.7 + 0.5 * tex) * (1 - ss(0.1, 1.4, dep)), 0, 1)); mixTo(q, crest, ss(0.06, 0, dep) * (0.25 + 0.75 * ss(-0.4, 0.8, sl2)));
-          mixTo(q, haze, 0.25 + 0.45 * ss(h * 0.6, -lp, z)); q[3] = clamp((h - z) * P + 0.5, 0, 1); return; }
-        const zz = -z - lp, n = fbu(u, 0.6, zz * 1.4, 111, 3, per);   // (the highlands' feet lost in the mist rising from the depth)
-        const bu = fbu(u, 1.6, zz * 0.25, 113, 3, per), bl = fbu(u + 0.01, 1.6, zz * 0.25, 113, 3, per) - bu;   // (pol: buttresses down the wall, lit on their sun side, strata across them)
-        setC(q, sh, 1); mixTo(q, lit, clamp((ss(0.45, 0.7, bu) * 0.2 + clamp(-bl * 60, 0, 1) * 0.14) * ss(0, 0.5, zz) * (1 - ss(0.5, 1.8, zz)), 0, 1)); mixTo(q, haze, 0.7 + 0.3 * ss(0, 1.5, zz)); addC(q, haze, 0.25 * n * (1 - ss(0.5, 2.5, zz))); q[3] = (1 - ss(0.05 + 0.6 * fbu(u, 0.25, 0.5, 115, 2, per), Math.max(0.8, S0.dn - 3.05), zz + (n - 0.5) * 0.7)); });   // (pol: gone into the mist well before the picture's foot: no straight seam)
+    // the far rim of the great chasm the Mare broke into: a broken land of grey highlands in the hard low sun (peaks, crags and
+    // crater rims along its skyline, their sunward faces lit, gullies running down them), its underside a hanging mass of strata
+    // and facets ending in a broken edge of crags over the void. v621 SKY (the user: "fix the background in dungeon 1" and "Earth
+    // shows through ... I don't want this"): no flat stretch or straight cut anywhere (every scale of the skyline is ridged noise),
+    // and the whole of it fully opaque (no fade into mist, nothing behind ever showing through): only its edges are smoothed
+    rim(S0, P) { const per = S0.per, W = Math.round(per * P), H = Math.round((S0.up + S0.dn) * P), sh = C3('#12131C'), mid = C3('#3A3D4C'), lit = C3('#9094A4'), crest = C3('#E8ECF8'), haze = C3('#1A2036'), u0 = C3('#0B0C14'), u1 = C3('#2E3140'), blue = C3('#5E86D0');
+      const rdg = (u, n, s, o) => 1 - Math.abs(2 * fp(u, n, s, o || 3) - 1);   // (ridged: sharp crests, never a plateau)
+      const hgt = new Float32Array(W + 2), h1 = new Float32Array(W + 2), h2 = new Float32Array(W + 2), bot = new Float32Array(W + 2), lip = new Float32Array(W + 2), CR = [];
+      { const R = rng(419), nc = Math.round(per / 3.2); for (let i = 0; i < nc; i++) if (R() < 0.55) CR.push([(i + 0.2 + 0.6 * R()) / nc, (0.7 + 1.1 * R()) / per]); }   // (crater bowls on the skyline: [place, half-width], in strip fractions)
+      for (let x = -1; x <= W; x++) { const t = md((x + 0.5) / W, 1);
+        let h = 0.9 + 1.5 * fp(t, 3, 401, 3) + 1.25 * Math.pow(rdg(t, 9, 403), 1.6) + 0.5 * Math.pow(rdg(t + 0.17, 23, 405), 2.2) + 0.16 * rdg(t, 61, 407, 2) + 0.05 * fp(t, 160, 409, 2);
+        for (const [m, w] of CR) { let d = (t - m); if (d > 0.5) d -= 1; if (d < -0.5) d += 1; const q2 = Math.abs(d) / w; if (q2 < 1.4) h += 0.32 * Math.exp(-Math.pow((q2 - 0.85) / 0.22, 2)) - (q2 < 0.85 ? 0.22 * (1 - q2 * q2 / 0.72) : 0); }
+        hgt[x + 1] = Math.min(S0.up - 0.25, h); h1[x + 1] = 0.15 + 1.0 * fp(t, 5, 437, 3) + 0.95 * Math.pow(rdg(t + 0.41, 13, 439), 1.8) + 0.25 * Math.pow(rdg(t, 34, 441), 2.5) + 0.04 * fp(t, 140, 443, 2);
+        h2[x + 1] = -0.3 + 0.75 * fp(t, 8, 445, 3) + 0.75 * Math.pow(rdg(t + 0.07, 21, 447), 2.2) + 0.18 * Math.pow(rdg(t, 53, 449), 2.5);
+        // the front edge of the land (its cliff top, wandering in and out) and the underside's foot: a hanging mass, deepest under
+        // the big massifs, broken into pointed crags and spurs (never a level line)
+        lip[x + 1] = 1.3 * (fp(t, 5, 433, 3) - 0.5) + 0.45 * (rdg(t, 23, 435) - 0.5);
+        bot[x + 1] = Math.min(S0.dn - 0.3, 0.9 + 1.2 * fp(t, 4, 411, 3) + 1.3 * Math.pow(rdg(t + 0.31, 17, 413), 3) + 0.6 * Math.pow(rdg(t, 43, 415), 4) + 0.08 * fp(t, 120, 417, 2)); }
+      const rel = (u, z) => 1 - Math.abs(2 * fbu(u, 1.4, z * 0.8, 421, 3, per) - 1);   // (the faces' relief: spurs and ravines down the slopes)
+      const cv = pix(W, H, (x, y, q) => { const z = S0.up - (y + 0.5) / P, u = (x + 0.5) / P, h = hgt[x + 1], b = bot[x + 1], lp = lip[x + 1]; if (z > h + 1 / P || z < -b - 1 / P) return;
+        if (z >= lp) {   // the highlands in three ranges one before another (the frontmost range reaching above z is the one seen): each lit by its
+          // own slope (the sun low on the left), a white crest, darker down its flanks, facets; the farther the hazier
+          const H3 = z <= h2[x + 1] + lp ? h2 : z <= h1[x + 1] + lp * 0.5 ? h1 : hgt, k = H3 === h2 ? 2 : H3 === h1 ? 1 : 0, o3 = k === 2 ? lp : k === 1 ? lp * 0.5 : 0, hk = H3[x + 1] + o3, dep = hk - z;
+          const wq = Math.max(2, Math.round((0.06 + 0.55 * Math.max(0, dep)) * P)), sl = (H3[Math.min(W + 1, x + 1 + wq)] - H3[Math.max(0, x + 1 - wq)]) * P / (2 * wq),   /* (the slope over a window widening down the flank: each peak's faces spread down from it as facets, not streaks) */ fc = facets(u * 1.6 + k * 7, z * 1.6, 423 + k, -0.8, -0.5, Math.round(per * 1.6), 1), face = clamp(ss(-0.5, 0.7, sl) * (1 - ss(0.25, 1.5, dep)) * (0.7 + 0.45 * fc), 0, 1);
+          setC(q, sh, 1); mixTo(q, mid, clamp(0.3 + 0.4 * fc - 0.25 * ss(0.3, 1.6, dep), 0, 1)); mixTo(q, lit, clamp(Math.pow(face, 1.2), 0, 1));
+          mixTo(q, crest, ss(Math.max(0.06, 1.6 / P), 0, dep) * (0.35 + 0.65 * ss(-0.3, 0.6, sl)) * (k ? 0.5 : 0.9));
+          const zc = z - lp; if (zc < 0.12) mixTo(q, lit, (1 - zc / 0.12) * 0.3);   // (the cliff top catching the light, wandering with the edge)
+          mixTo(q, haze, [0.64, 0.56, 0.48][k]); q[3] = k ? 1 : clamp((h - z) * P + 0.5, 0, 1); return; }
+        // the underside: strata and facets, lit on the left, darker toward its crags, a faint blue light from the void at the edge
+        const zz = lp - z, fc = facets(u * 1.1, zz * 1.4, 427, -1, 0.3, Math.round(per * 1.1), 1), band = 0.5 + 0.5 * Math.sin(zz * 6.5 + fbu(u, 0.9, zz, 429, 2, per) * 6), tip = ss(b * 0.35, b + lp, zz);
+        setC(q, u0, 1); mixTo(q, u1, clamp(0.15 + 0.5 * fc + 0.16 * band * (1 - tip) + 0.25 * (fbu(u, 0.7, zz * 0.8, 431, 3, per) - 0.5), 0, 1) * (1 - 0.7 * tip));
+        mixTo(q, mid, ss(0.7, 0, zz) * 0.4 * (0.6 + 0.4 * fc)); { const g2 = (bot[Math.min(W + 1, x + 2)] - bot[Math.max(0, x)]) * P / 2; addC(q, blue, ss(0.12, 0, b + z) * 0.14 * (0.4 + 0.6 * ss(0.5, -0.5, g2))); }
+        mixTo(q, haze, 0.5 + 0.2 * tip); q[3] = clamp((b + z) * P + 0.5, 0, 1); });
       return { cv, P, W, H }; },
     // the Shafts' ceiling: a band of rock, crystal stalactites hanging from it (moonstone at their tips, a drop of light)
     ce(S0, P) { const per = S0.per, W = Math.round(per * P), H = Math.round((S0.up + S0.dn) * P), r0 = C3('#08071E'), r1 = C3('#2A2862'), rim = C3('#5A78D8'), ms = C3('#A9C8F0'), vio = C3('#B9A6FF'), hi = C3('#F2F6FF'), haze = C3('#141238'), R = rng(161), st2 = [];
@@ -341,7 +370,8 @@ var MOON_SKY2 = (() => {
       let h0 = 0.16 + 0.2 * fb(t * 7, v, sd + 11, 3) + 0.1 * fb(t * 26, v, sd + 12, 2) + st;
       for (const [m, w, hgt, crater] of hills) { const qq = (t - m) / w; h0 += crater ? hgt * 0.75 * Math.exp(-Math.pow((Math.abs(qq) - 0.8) / 0.3, 2)) * (Math.abs(qq) < 1.6 ? 1 : 0) - (Math.abs(qq) < 0.75 ? hgt * 0.25 * (1 - qq * qq / 0.56) : 0) : hgt * Math.exp(-qq * qq) * (1 + 0.18 * Math.sin(qq * 5 + m * 9)); }
       const bq = Math.floor(t * wT * 2.1); if (hh(bq, v, sd + 14) < 0.13) h0 -= (0.1 + 0.2 * hh(bq, v, sd + 15)) * Math.sin(Math.PI * clamp(t * wT * 2.1 - bq, 0, 1));
-      sk[x] = -Math.max(0.03, h0) * (0.3 + 0.7 * ss(0, 0.5, e)) - (1 - e) * 0.05; lp[x] = (0.06 + 0.22 * fb(t * 4.5, v, sd + 16, 3) + 0.07 * fb(t * 19, v, sd + 17, 2)) * (0.4 + 0.6 * e);
+      sk[x] = -Math.max(0.03, h0) * (0.3 + 0.7 * ss(0, 0.5, e)) - (1 - e) * 0.05; const nq = Math.floor(t * wT * 1.3), nb = hh(nq, v, sd + 18) < 0.3 ? 0.28 * Math.pow(Math.sin(Math.PI * clamp(t * wT * 1.3 - nq, 0, 1)), 0.7) : 0;   /* (v621 SKY: the plateau's front edge wanders far more and is bitten into in places: no long straight lip) */
+      lp[x] = (0.08 + 0.55 * fb(t * 3.2, v, sd + 16, 3) + 0.2 * fb(t * 13, v, sd + 17, 2) + nb) * (0.4 + 0.6 * e);
       let d0 = 0.26 * e2; for (const [m, w, d] of lobes) d0 = Math.max(d0, d * Math.exp(-Math.pow((t - m) / w, 2)) * Math.pow(Math.max(0, Math.sin(Math.PI * t)), 0.6));
       for (const [m, w, d] of spikes) { const qq = Math.abs(t - m) / w; if (qq < 1) d0 += d * (1 - qq) * (1 - qq) * e2; }
       bt[x] = lp[x] + Math.max(0.06, d0 * dn * (0.85 + 0.3 * fb(t * 34, v, sd + 2, 2)) * (0.25 + 0.75 * ss(0, 0.32, t) * ss(1, 0.68, t))) * Math.pow(e, 0.6);   /* (tapering to its ends: a hanging mountain, not a block) */ if (e <= 0.001) { sk[x] = 1; bt[x] = 0; } }
@@ -416,6 +446,7 @@ var MOON_SKY2 = (() => {
     for (const S0 of L.strips) { K.strips.push(J(() => stripPic(land, S0, pP(Tk * S0.res * (lf ? 0.8 : 1))))); if (S0.falls) K.falls = J(() => stripPic(land, S0.fallsDef || (S0.fallsDef = { id: 'falls', per: S0.per, up: S0.up }), pP(Tk * 0.22))); }
     if (L.rocks) L.rocks.forEach((Rk, di) => { const a = []; if (!(lf && di === 0)) for (let v = 0; v < Rk.n; v++) a.push(J(() => rockPic(land, v, Math.round(Rk.tint * 20) / 20, pP(Tk * Rk.s[1] * 0.9)))); K.rocks.push(a); });
     K.shelves = []; if (L.shelves) L.shelves.forEach((Sh, di) => { const a = []; for (let v = 0; v < Sh.n; v++) a.push(J(() => shelfPic(land, v, Math.round(Sh.tint * 20) / 20, pP(Tk * Sh.res * (lf ? 0.8 : 1))))); K.shelves.push(a); });
+    if (!lf) K.mote = J(() => motePic(land));
     if (L.lanterns) { K.lantern = J(() => lanternPic(pP(Tk * 0.5))); K.lglow = J(() => glowPic('lantern', '#FFC070', 0.55, 3.2)); }
     if (L.isles && !lf && HAS_W && window.MOON_SKY && window.MOON_SKY.isle) { K.isleP = pP(Tk * L.isles.s[1]); for (let v = 0; v < 3; v++) K.isles.push(J(() => window.MOON_SKY.isle(land, v, K.isleP))); }
     if (jobs) { jobs.push(() => { try { kitOf(land, W, H, k, T); } catch (e) {} }); return null; }
@@ -444,6 +475,8 @@ var MOON_SKY2 = (() => {
     if (K.spark) { const sp = K.spark, s0 = T * 0.9, C = 4.4, G = grid(V, 0.11, C, 1); for (let j = G[2]; j <= G[3]; j++) for (let i = G[0]; i <= G[1]; i++) { const hv = hh(i, j, 221); if (hv > 0.3) continue;
       const x = G[4] + (i + hh(i, j, 222)) * C * T, y = G[5] + (j + hh(i, j, 223)) * C * T, z = 0.45 + 0.9 * hh(i, j, 224), tw = sm ? 0.85 : 0.7 + 0.3 * Math.sin(t * (1.3 + hh(i, j, 225)) + i * 3.1 + j);
       c.globalAlpha = tw; blit(c, sp.cv, x - s0 * z / 2, y - s0 * z / 2, s0 * z, s0 * z, W, H); } c.globalAlpha = 1; }
+    // (v621 SKY: the galaxy's band on the GPU laid here, behind Gaia; it was laid last, over her and every rock)
+    if (Fg && V.land === 'mare') { try { const Q = Fg.begin(c, null); if (o.gn > 0 && Q.clipTo) Q.clipTo(o.grects, o.gn); gpuLight(Q, V, L, lf, t, sm, 0); if (Q.nl || Q.ns) { STATS.quads += (Q.nl + Q.ns) / 6; Fg.flush(c); } } catch (e) {} }
     // the sky's great body: Gaia with her halo, the black sun in its corona, the heart's glow
     const B = L.body;
     if (K.gaia || K.disc) { const R = B.r * mn, X = W * B.fx - V.cx * B.f * T, Y = H * B.fy - V.dy * B.f * T; V.bx = X; V.by = Y; V.br = R;
@@ -454,6 +487,10 @@ var MOON_SKY2 = (() => {
     // a shooting star now and then (every 7 s a chance)
     if (K.streak && !lf && !sm) { const n = Math.floor(V.t / 7), u = (V.t - n * 7) / 0.9; if (u < 1 && hh(n, 1, 231) < 0.55) { const a = 2.55 + hh(n, 2, 231) * 0.5, x0 = W * (0.25 + 0.6 * hh(n, 3, 231)), y0 = H * (0.08 + 0.35 * hh(n, 4, 231)), Ls = mn * 0.38, d = u * Ls * 1.4;
       c.save(); c.globalAlpha = Math.sin(u * Math.PI); c.globalCompositeOperation = 'lighter'; c.translate(x0 + Math.cos(a) * d, y0 + Math.sin(a) * d); c.rotate(a + Math.PI); c.drawImage(K.streak.cv, -Ls * 0.45, -T * 0.06, Ls * 0.45, T * 0.12); c.restore(); STATS.draws++; } }
+    // light on the GPU: the galaxy's band, Gaia's air, the corona, the heart. v621 SKY (the user: "the eclipse should be the furtherest
+    // outer layer always", and Earth seen through the ridges): laid here, straight after the far body, so every nearer layer (the
+    // strips, shelves, boulders, lanterns, terraces) covers it; it was laid last, over all of them
+    if (Fg) { try { const Q = Fg.begin(c, null); if (o.gn > 0 && Q.clipTo) Q.clipTo(o.grects, o.gn); gpuLight(Q, V, L, lf, t, sm, 1); if (Q.nl || Q.ns) { STATS.quads += (Q.nl + Q.ns) / 6; Fg.flush(c); } } catch (e) {} }
     // the Shafts' far rings turning, and its pillars
     if (K.ring && !lf) { const rp = K.ring, Rn = L.rings, G = grid(V, Rn.f, Rn.C, 8); for (let j = Math.max(-1, G[2]); j <= Math.min(1, G[3]); j++) for (let i = G[0]; i <= G[1]; i++) { if (hh(i, j, 241) > Rn.p) continue;
       const x = G[4] + (i + 0.3 + 0.4 * hh(i, j, 242)) * Rn.C * T, y = G[5] + ((j + 0.5) * Rn.C * 0.5 + (hh(i, j, 243) - 0.5) * 6) * T, r = T * (3.2 + 2.6 * hh(i, j, 244)), dir = hh(i, j, 247) > 0.5 ? 1 : -1;
@@ -468,12 +505,13 @@ var MOON_SKY2 = (() => {
       const hT = s.H / s.P * T; if (Y < H && Y + hT > 0) for (let x = x0; x < W; x += wp) blit(c, s.cv, x, Y, wp + 0.6, hT + 0.6, W, H);
       if (s.rf) { const yr = Y + S0.up * T - 0.5, hr = s.Hd / s.P * T; if (yr < H) { for (let x = x0; x < W; x += wp) blit(c, s.rf, x, yr, wp + 0.6, hr + 0.6, W, H); if (yr + hr < H) { c.fillStyle = s.sea; c.fillRect(0, yr + hr - 0.5, W, H - yr - hr + 1); } }
         if (n === 0) yr0 = yr; }
+      // (the corona's glitter on the far sea, under the sun: v621 SKY laid on the far city's water before the nearer palace, not over it)
+      if (n === 0 && K.glitter && V.bx != null && !lf && yr0 < H) { const gp = K.glitter, gw = V.br * 1.8, gh = gw / gp.W * gp.H; c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.85; blit(c, gp.cv, V.bx - gw / 2, yr0, gw, gh, W, H); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
       if (S0.falls && K.falls) { const fl = K.falls, fh = fl.H / fl.P * T; if (Y < H && Y + fh > 0) for (let x = x0; x < W; x += wp) blit(c, fl.cv, x, Y, wp + 0.6, fh + 0.6, W, H); } }
     // the shelves of the broken Mare drifting in the chasm (two depths; a 2D grid of cells, each holding one or none)
     if (L.shelves) for (let di = 0; di < L.shelves.length; di++) { const Sh = L.shelves[di], set = K.shelves[di]; if (!set || !set.length) continue; const fx = Sh.f, lx = V.cx * fx, ly = V.dy * fx, bx = W / 2 - lx * T, by = H / 2 - ly * T, i0 = Math.floor((lx - W / 2 / T - 16) / Sh.Cx), i1 = Math.floor((lx + W / 2 / T + 2) / Sh.Cx), j0 = Math.floor((ly - H / 2 / T - 10) / Sh.Cy), j1 = Math.floor((ly + H / 2 / T + 2) / Sh.Cy);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const hv = hh(i, j, 291 + di); if (hv > Sh.p) continue; const sp = set[Math.floor(hh(i, j, 292 + di) * set.length)], f = T / sp.P, x = bx + (i + 0.1 + 0.8 * hh(i, j, 293 + di)) * Sh.Cx * T - sp.ax * f, y = by + (j + Sh.y0 + 0.5 * hh(i, j, 294 + di)) * Sh.Cy * T - sp.ay * f + (sm ? 0 : Math.sin(t * 0.18 + i * 2.3 + j) * T * 0.1);
         blit(c, sp.cv, x, y, sp.cv.width * f, sp.cv.height * f, W, H); } }
-    if (K.glitter && V.bx != null && !lf && yr0 < H) { const gp = K.glitter, gw = V.br * 1.8, gh = gw / gp.W * gp.H; c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.85; blit(c, gp.cv, V.bx - gw / 2, yr0, gw, gh, W, H); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }   // (the corona's glitter on the sea, under the sun)
     // boulders and fragments adrift (each depth its own grid and hash: nothing lines up, nothing repeats)
     if (L.rocks) for (let di = 0; di < L.rocks.length; di++) { const Rk = L.rocks[di], set = K.rocks[di]; if (!set || !set.length) continue; const C = Rk.C, G = grid(V, Rk.f, C, 3);
       for (let j = G[2]; j <= G[3]; j++) for (let i = G[0]; i <= G[1]; i++) { const hv = hh(i, j, 261 + di); if (hv > Rk.p) continue; const rp = set[Math.floor(hh(i, j, 262 + di) * set.length)], z = lerp(Rk.s[0], Rk.s[1], hh(i, j, 263 + di)), f = T * z / rp.P;
@@ -486,16 +524,23 @@ var MOON_SKY2 = (() => {
       for (let j = G[2]; j <= G[3]; j++) for (let i = G[0]; i <= G[1]; i++) { if (hh(i, j, 281) > Is.p) continue; const s = K.isles[Math.floor(hh(i, j, 282) * 3)]; if (!s) continue; const z = lerp(Is.s[0], Is.s[1], Math.floor(hh(i, j, 283) * 3) / 2), f = T * z / s.P;
         const x = G[4] + (i + 0.2 + 0.6 * hh(i, j, 284)) * C * T, y = G[5] + (j + 0.2 + 0.6 * hh(i, j, 285)) * C * T + (sm ? 0 : Math.sin(t * 0.3 + i * 1.7 + j) * T * 0.14 * z); if (x < -T * 6 || x > W + T * 6 || y < -T * 6 || y > H + T * 6 || y < ceil + T) continue;
         blit(c, s.cv, x - s.ax * f, y - s.ay * f, s.cv.width * f, s.cv.height * f, W, H); const pr = Is.props[Math.floor(hh(i, j, 286) * Is.props.length)]; if (pr && MP && MP.piece) try { MP.piece(c, pr, Math.floor(hh(i, j, 287) * 2), x, y - T * 0.05 * z, T * z * 0.62, po); } catch (e) {} } }
-    // light on the GPU: the galaxy's band, Gaia's air, the corona, the heart; motes drifting
-    if (Fg) { try { const Q = Fg.begin(c, null); if (o.gn > 0 && Q.clipTo) Q.clipTo(o.grects, o.gn); gpuLight(Q, V, L, lf, t, sm); if (Q.nl || Q.ns) { STATS.quads += (Q.nl + Q.ns) / 6; Fg.flush(c); } } catch (e) {} } }
-  function gpuLight(Q, V, L, lf, t, sm) { const T = V.T, W = V.W, H = V.H, mn = Math.min(W, H);
-    if (V.land === 'mare') { const ax = -0.12 * W, ay = 0.96 * H, bx = 1.12 * W, by = 0.06 * H, mx = (ax + bx) / 2 - V.cx * 0.025 * T, my = (ay + by) / 2 - V.dy * 0.025 * T, ln = Math.hypot(bx - ax, by - ay) / 2, dx = (bx - ax) / 2 / ln, dy = (by - ay) / 2 / ln, bw = mn * 0.22;
-      Q.quad(701, mx, my, dx * ln, dy * ln, -dy * bw, dx * bw, '#8A94C8', lf ? 0.25 : 0.38, 0.37, 0.6, 0); if (V.bx != null) Q.quad(702, V.bx, V.by, V.br * 1.6, 0, 0, V.br * 1.6, '#7FB8FF', 0.7, 1 / 1.6, Math.atan2(-0.42, -0.62), 0.8); }
+    // motes drifting (v621 SKY: drawn here in 2D, nearest of all, now that the GPU's light is laid behind every layer)
+    if (!lf && K.mote) moteDraw(c, V, K, t, sm); }
+  function gpuLight(Q, V, L, lf, t, sm, ph) {   // (ph 0: the galaxy's band, laid before Gaia; 1: the light of the far body itself, laid after it)
+    const T = V.T, W = V.W, H = V.H, mn = Math.min(W, H);
+    if (V.land === 'mare' && ph === 0) { const ax = -0.12 * W, ay = 0.96 * H, bx = 1.12 * W, by = 0.06 * H, mx = (ax + bx) / 2 - V.cx * 0.025 * T, my = (ay + by) / 2 - V.dy * 0.025 * T, ln = Math.hypot(bx - ax, by - ay) / 2, dx = (bx - ax) / 2 / ln, dy = (by - ay) / 2 / ln, bw = mn * 0.22;
+      Q.quad(701, mx, my, dx * ln, dy * ln, -dy * bw, dx * bw, '#8A94C8', lf ? 0.25 : 0.38, 0.37, 0.6, 0); return; }
+    if (ph === 0) return;
+    if (V.land === 'mare') { if (V.bx != null) Q.quad(702, V.bx, V.by, V.br * 1.6, 0, 0, V.br * 1.6, '#7FB8FF', 0.7, 1 / 1.6, Math.atan2(-0.42, -0.62), 0.8); }
     if (V.land === 'innertide' && V.bx != null) { const R = V.br; Q.quad(620, V.bx, V.by, R * 3.2, 0, 0, R * 3.2, '#E8C46A', 0.55, 1 / 3.2, 1.0, lf ? 0.4 : 0.9); }
     if (V.land === 'shafts') { const X = W / 2 - V.cx * 0.04 * T, Y = H * 1.05 - V.dy * 0.12 * T; Q.glow(X, Y, Math.max(W, H) * 0.7, '#5A7AD8', 0.16 + (sm ? 0 : 0.03 * Math.sin(t * 0.4)), 0.6); }
-    if (lf) return; const C = 5, camX = (W / 2 - V.sx(0)) / T, camY = (H / 2 - V.sy(0)) / T, gx0 = Math.floor((camX - W / 2 / T) / C) - 1, gx1 = Math.ceil((camX + W / 2 / T) / C) + 1, gy0 = Math.floor((camY - H / 2 / T) / C) - 1, gy1 = Math.ceil((camY + H / 2 / T) / C) + 1;
-    for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) { if (hh(gx, gy, 91) > 0.5) continue; const ph = hh(gx, gy, 92), u = sm ? 0.5 : md(t * 0.04 * (0.6 + ph) + ph, 1), xw = (gx + hh(gx, gy, 93)) * C + (u - 0.5) * C * 0.5, yw = (gy + hh(gx, gy, 94)) * C - u * C * 1.2;
-      const X = V.sx(xw), Y = V.sy(yw); if (X < -20 || X > W + 20 || Y < -20 || Y > H + 20) continue; const a = Math.sin(u * Math.PI) * 0.5; Q.glow(X, Y, T * 0.1, L.motes, a * 0.5); Q.glow(X, Y, T * 0.03, '#FFFFFF', a * 0.8); } }
+  }
+  // the motes (2D: a soft dot and a bright core, one picture, laid 'lighter'; as the GPU's were: world-fixed cells of 5 tiles, half of them
+  // holding one rising and fading)
+  function moteDraw(c, V, K, t, sm) { const T = V.T, W = V.W, H = V.H, mp = K.mote, C = 5, camX = (W / 2 - V.sx(0)) / T, camY = (H / 2 - V.sy(0)) / T, gx0 = Math.floor((camX - W / 2 / T) / C) - 1, gx1 = Math.ceil((camX + W / 2 / T) / C) + 1, gy0 = Math.floor((camY - H / 2 / T) / C) - 1, gy1 = Math.ceil((camY + H / 2 / T) / C) + 1, sz = T * 0.24;
+    c.globalCompositeOperation = 'lighter'; for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) { if (hh(gx, gy, 91) > 0.5) continue; const ph = hh(gx, gy, 92), u = sm ? 0.5 : md(t * 0.04 * (0.6 + ph) + ph, 1), xw = (gx + hh(gx, gy, 93)) * C + (u - 0.5) * C * 0.5, yw = (gy + hh(gx, gy, 94)) * C - u * C * 1.2;
+      const X = V.sx(xw), Y = V.sy(yw); if (X < -20 || X > W + 20 || Y < -20 || Y > H + 20) continue; c.globalAlpha = Math.sin(u * Math.PI) * 0.5; c.drawImage(mp.cv, X - sz / 2, Y - sz / 2, sz, sz); STATS.draws++; }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
 
   function release() { const n = CACHE.size; CACHE.forEach(s => { for (const k of ['cv', 'rf']) if (s && s[k]) s[k].width = s[k].height = 1; }); CACHE.clear(); STATS.released += n; for (const k in KIT) delete KIT[k]; }
   // the loading screen's jobs for a land (one picture each; the last makes the kit): W, H the screen (css px), k its sharpness, T the tile
