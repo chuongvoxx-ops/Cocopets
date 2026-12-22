@@ -3268,6 +3268,53 @@ void main() {
     gC+=PK*smoothstep(1.2,3.0,gG)*0.8+PK*gDE*2.0+WH*gDE*gDE;
     gl_FragColor=vec4(vec3(tone(gC.r),tone(gC.g),tone(gC.b))*uAlpha,uAlpha);return;}
   /*</GB-MAT>*/
+  /*<TH-THES-MAT ids 2490..2499 (fix round 3: 20zwa-thessarym-gl.js, THESSARYM_GL, Rift 09's Veil Serpent rebuilt in carved marble and aged metal). A standalone block (it always returns; separate ifs). Its parts are placed in one group mesh (BAS3.group: their positions not their own), so every pattern comes from the surface's own coordinates the builder wrote: vA.y round the part, vA.z along it (in its units, each drum offset to its own stretch of stone); the fraction of vA.x (0.02..0.47) carries the surface's curvature (0.02 a hollow .. 0.47 a sharp edge) for cavity dirt, occlusion and worn bright edges. Lit by the reliquary's light (BAS3: the key's colour in uAmb, the ceiling slits' red rim in uRim) with the pass's occluder spheres (occlusion and soft key shadows between the stones). 2490 marble (warm pale calcite marble: domain-warped grey-ochre veins and a finer second set, cloudy mottling, a fine grain, pits, ochre dust in the hollows, chipped bright edges, a satin polish; a little relief from its noise), 2491 its carved band (vA.y eight motifs round, vA.z across 0..1: a gilt-inlaid veiled eye in each panel between two gilt rules, the stone sunk round them), 2492 aged bronze (warm brown metal, hammered, verdigris gathering in the hollows, polished bright on the rims), 2493 blackened iron (ribbed along vA.z, rust in the hollows, a dull sheen), 2494 gilding (bright worn gold, bronze showing through at the edges), 2495 a bronze band (vA.z across 0..1) with gilt lips, 2496 the head's marble carved in overlapping scales (each rim a groove), 2497 the throat (dark wet red, folded). uGlow2 a blow's flash; uFx the settling in death (odd uKind: the colour drains to dead grey stone, the metal dulls)>*/
+  if (id >= 2490 && id <= 2499) {
+    float cvR = clamp((vA.x - float(id) - 0.02) / 0.45, 0.0, 1.0) * 2.0 - 1.0, cav = max(0.0, -cvR), edg = max(0.0, cvR), ndv = max(0.0, dot(n, uV)), hm = dot(n, uUP), fl2 = clamp(uGlow2, 0.0, 1.0), dead = clamp(uFx, 0.0, 1.0), frs = pow(1.0 - ndv, 5.0);
+    vec2 st = vA.yz; vec3 a = vec3(0.8), nb = n, emi = vec3(0.0); float rg = 0.55, met = 0.0, cc = 0.0, cvv = cav * 0.45;
+    if (id == 2490 || id == 2491 || id == 2496) { vec2 q = st * 2.3; float wp = lbF(q * 0.55 + 3.1), w1 = lbF(q * 0.9 + 11.0), w2 = vn(q * 4.7 + 5.0), w3 = vn(q * 13.0 + 1.7);
+      float vs = sin((q.x * 0.8 + q.y * 1.9) * 1.6 + wp * 7.0), vein = 1.0 - smoothstep(0.0, 0.09, abs(vs)), vs2 = sin((q.x * 2.3 - q.y * 1.1) * 2.4 + wp * 9.0 + w1 * 3.0), vein2 = (1.0 - smoothstep(0.0, 0.05, abs(vs2))) * smoothstep(0.45, 0.7, w1);
+      a = mix(vec3(0.83, 0.79, 0.7), vec3(0.96, 0.94, 0.88), smoothstep(0.25, 0.75, w1)) * (0.94 + 0.1 * w2);
+      a = mix(a, vec3(0.5, 0.47, 0.42), vein * 0.68 + vein2 * 0.4); a = mix(a, vec3(0.74, 0.62, 0.42), vein * smoothstep(0.55, 0.8, w2) * 0.35);
+      float pit = smoothstep(0.86, 0.93, w3) * (1.0 - uLow); cvv += pit * 0.5 + vein * 0.08;
+      a = mix(a, vec3(0.66, 0.55, 0.37), clamp(cav * 0.55 + smoothstep(0.2, -0.6, hm) * 0.25, 0.0, 1.0));   // (ochre dust in the hollows and underneath)
+      a = mix(a, vec3(0.99, 0.97, 0.92), edg * (0.35 + 0.4 * step(0.55, w2)));   // (worn, chipped bright edges)
+      rg = mix(0.5, 0.3, smoothstep(0.4, 0.8, w1)) + cav * 0.25; cc = 0.25 * (1.0 - cav);
+      if (uLow < 0.5) nb = normalize(n + (vec3(vn(q * 5.0 + 2.0), vn(q * 5.0 + 9.0), vn(q * 5.0 + 17.0)) - 0.5) * 0.16 + (vec3(w3, vn(q * 13.0 + 8.0), w2) - 0.5) * 0.06);
+      if (id == 2491) { vec2 c = vec2(fract(st.x) - 0.5, st.y - 0.5); float ey = length(vec2(c.x * 1.25, c.y * 2.2 * (1.0 + 0.6 * abs(c.x * 2.0)))), lens = abs(ey - 0.36), pu = length(vec2(c.x * 3.0, c.y * 2.6)), rule = min(abs(st.y - 0.08), abs(st.y - 0.92));
+        float gl = max(max(smoothstep(0.035, 0.012, lens), smoothstep(0.03, 0.01, rule)), smoothstep(0.17, 0.13, pu) * 0.9), sunk = smoothstep(0.42, 0.3, ey) * (1.0 - smoothstep(0.17, 0.13, pu));
+        a = mix(a * 0.9, a * 0.78, sunk * 0.6); cvv += sunk * 0.25 + smoothstep(0.06, 0.035, lens) * 0.2;
+        a = mix(a, vec3(1.0, 0.76, 0.36), gl); met = gl; rg = mix(rg, 0.3, gl); }
+      if (id == 2496) { vec2 sq = vec2(abs(st.x - 31.3) * 7.0, -st.y * 4.2); sq.x += 0.5 * mod(floor(sq.y), 2.0); vec2 gq = fract(sq); float sd2 = length(vec2(gq.x - 0.5, gq.y * 1.15)), arc = smoothstep(0.07, 0.015, abs(sd2 - 0.56)) * step(0.0, gq.y), sh2 = smoothstep(0.56, 0.3, sd2);   // (the head carved in overlapping scales, mirrored across its crown: each scale's rim a groove, the stone swelling toward its middle)
+        a = mix(a, vec3(0.6, 0.53, 0.41), arc * 0.45); a *= 0.93 + 0.09 * sh2; cvv += arc * 0.4; a = mix(a, vec3(0.99, 0.97, 0.92), smoothstep(0.62, 0.66, sd2) * (1.0 - smoothstep(0.66, 0.74, sd2)) * 0.35); rg += arc * 0.15; } }
+    if (id == 2492 || id == 2494 || id == 2495) { vec2 q = st * 3.0; float w1 = lbF(q * 1.3 + 4.0), w2 = vn(q * 7.0 + 2.0), ham = vn(q * 16.0), lip = id == 2494 ? 1.0 : id == 2495 ? max(smoothstep(0.2, 0.12, st.y), smoothstep(0.8, 0.88, st.y)) : 0.0;
+      a = mix(vec3(0.5, 0.33, 0.17), vec3(0.66, 0.46, 0.24), w1); met = 1.0; rg = 0.42 + 0.15 * w2;
+      float pat = clamp(cav * 0.9 + smoothstep(0.55, 0.8, w1) * 0.5 - edg * 0.8, 0.0, 1.0);
+      a = mix(a, vec3(0.86, 0.66, 0.4), edg * 0.75); rg = mix(rg, 0.26, edg);
+      if (lip > 0.0) { a = mix(a, mix(vec3(0.98, 0.76, 0.38), vec3(1.0, 0.86, 0.55), w2), lip); rg = mix(rg, 0.24 + 0.12 * w2, lip); a = mix(a, vec3(0.6, 0.4, 0.2), smoothstep(0.75, 0.95, w1) * 0.6 * lip); pat *= 1.0 - lip * 0.65; }
+      a = mix(a, vec3(0.26, 0.47, 0.4), pat * 0.85); met = mix(met, 0.0, pat * 0.9); rg = mix(rg, 0.85, pat); cvv += pat * 0.15;
+      if (uLow < 0.5) nb = normalize(n + (vec3(ham, vn(q * 16.0 + 5.0), vn(q * 16.0 + 9.0)) - 0.5) * 0.14); }
+    if (id == 2493) { vec2 q = st * 3.0; float w1 = lbF(q * 1.5 + 8.0), rib = abs(fract(st.y * 2.0) - 0.5), bolt = smoothstep(0.09, 0.06, length(vec2((fract(st.x * 2.0) - 0.5) * 0.6, (st.y < 0.5 ? st.y - 0.035 : st.y - 0.965) * 5.0)));
+      a = mix(vec3(0.085, 0.08, 0.08), vec3(0.17, 0.16, 0.15), w1); met = 0.75; rg = 0.5 + 0.2 * w1;
+      float rust = clamp(cav * 0.45 + smoothstep(0.78, 0.95, vn(q * 4.0)) * 0.5, 0.0, 1.0); a = mix(a, vec3(0.3, 0.15, 0.08), rust * 0.5); met = mix(met, 0.1, rust * 0.7); rg = mix(rg, 0.9, rust);
+      a = mix(a, vec3(0.42, 0.38, 0.33), edg * 0.4 + bolt * 0.5); cvv += smoothstep(0.12, 0.02, rib) * 0.2; rg = mix(rg, 0.3, edg); }
+    if (id == 2497) { float w = vn(st * 9.0 + 3.0), fo = smoothstep(0.55, 0.9, vn(vec2(st.x * 3.0, st.y * 14.0))); a = mix(vec3(0.16, 0.035, 0.035), vec3(0.3, 0.07, 0.06), w) * (1.0 - fo * 0.4); rg = 0.22; cc = 0.7; cvv += fo * 0.3; emi += vec3(0.5, 0.06, 0.03) * clamp(uGlow, 0.0, 1.0) * 0.25; }
+    if (mod(uKind, 2.0) > 0.5 && dead > 0.0) { float lum = dot(a, vec3(0.3, 0.55, 0.15)); a = mix(a, vec3(lum) * vec3(0.8, 0.79, 0.77), dead * 0.8); met *= 1.0 - dead * 0.7; rg = mix(rg, 0.85, dead); cc *= 1.0 - dead; }
+    // the light: the key with the occluders' soft shadows, a sky / floor ambient, a reflected vault and floor, the slits' red rim
+    float oAO = 1.0, oSH = 1.0; if (uNOcc > 0.5 && uLow < 0.5) { oAO = occAO(vW, nb); oSH = occSH(vW, uLK); } float occ = oAO * (1.0 - cav * 0.5);
+    float ndl0 = dot(nb, uLK), ndl = max(0.0, ndl0) * oSH, wrap = max(0.0, (ndl0 + 0.4) / 1.4) * mix(1.0, oSH, 0.7);
+    vec3 key = uAmb, sky = vec3(0.12, 0.11, 0.13), gnd = vec3(0.5, 0.45, 0.36), ambC = mix(gnd, sky, 0.5 + 0.5 * dot(nb, uUP)) * occ;
+    vec3 hh = normalize(uLK + uV); float nh = max(0.0, dot(nb, hh)), pw2 = 2.0 / (rg * rg + 0.003), spec = pow(nh, pw2) * (pw2 + 2.0) / 8.0 * ndl;
+    vec3 rr = reflect(-uV, nb); float ru = dot(rr, uUP);
+    vec3 envC = mix(gnd * 0.7, vec3(0.3, 0.28, 0.31), smoothstep(-0.35, 0.4, ru)) + key * 0.85 * smoothstep(0.8, 0.97, dot(rr, uLS)) / (1.0 + rg * 3.0) + uRim * 0.25 * smoothstep(0.1, 0.7, dot(rr, uLR));
+    vec3 F0 = mix(vec3(0.04), a, met), Fr = F0 + (vec3(1.0) - F0) * frs * (1.0 - rg * 0.7), dif = a * (1.0 - met);
+    vec3 col = dif * (mix(ndl, wrap, 0.3) * key + ambC) + Fr * (spec * key * 0.55 + envC * occ * (0.3 + 0.7 * met));
+    col += cc * (pow(nh, 160.0) * ndl * key * 0.7 + frs * envC * 0.35) * occ;
+    col += pow(1.0 - ndv, 2.5) * max(0.0, dot(nb, uLR) + 0.25) * uRim * 0.42 * occ + dif * max(0.0, -hm) * gnd * 0.35 * occ;
+    col *= 1.0 - min(0.75, cvv * 0.6);
+    col += emi + vec3(1.0, 0.97, 0.92) * fl2 * (0.22 + 0.45 * pow(1.0 - ndv, 2.0));
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
+  /*</TH-THES-MAT>*/
   /*<JORM-MAT 1660..1689 (v495 JM: 02f9 Jormungandr, the World Serpent; ids in its api). A standalone block, separate ifs (SwiftShader mis-shades deep else-if chains); it always returns. 1660 pearl armour (.2 underside, .3 engraved with inlaid gold waves; edge 1 a gold trim), 1661 antique gold (.2 engraved lines lit by uGlow2, .3 dark), 1662 platinum (.2 ribbed titanium, .3 a recess of flowing water), 1663 dark cobalt (.2 ribbed machinery), 1664 a water conduit (aux along it; uKind > 1.5: a vertebra batch, aux = its index + along, the flow running from the reactor; uGlow2 the flow), 1665 an eye, 1666 sapphire (.2 the lit nucleus, .3 a see-through shell), 1667 a feather-blade (aux along, edge across; .2 a sapphire crystal feather, .3 a slender platinum blade; uSpill turns it to translucent water), 1668 liquid water (.0 the swirling core, .2 a see-through shell), 1669 light, 1670 horn (.2 a fang), 1671 a rune ring (.2 a rune strip along aux), 1672 the throat (uGlow2 its charge). uFx: the spectral water-glass serpent; uSpill: the dissolve into water>*/
   if(id>=1660&&id<=1689){   // v495 JM
     float jF=vA.x-float(id),jG=clamp(uGlow,0.0,4.0),jG2=clamp(uGlow2,0.0,4.0),jT=uTime,jDE=0.0;

@@ -35,6 +35,7 @@ RiftFiend.define({ id: 'thessarym', hpK: 1.42, dmgK: 1.45,   /* v478: 1.25x Sele
   /* the body (metres): the coil's radius, seven segments' girths, the court's places it lies */
   const AR = B.arena.thessarym.R, RR = 1.75, NS = 7, WK = [1.0, 1.06, 1.06, 1.0, 0.92, 0.82, 0.7], STEP = 0.79, A0 = 0.78;
   const HOME_A = [-Math.PI / 2 - 0.42, -Math.PI / 2 + 0.42, Math.PI / 2 + 0.42, Math.PI / 2 - 0.42], HOME_R = 9.6;
+  const GL_L = [1.5, 1.36, 1.36, 1.34, 1.3, 1.24, 1.16, 1.7], GL_LAM = 7.6, GL_TH = 0.5;   // (fix round 3: the glide's link lengths (neck, segments, tail), its wave's length and swing)
   const LANE_W = 1.3, LANE_L = 27, BEAM_S = 0.34, BEAM_L = 30;
   const L3 = (() => { const v = [-0.55, 0.12, 0.82], l = Math.hypot(...v); return v.map(q => q / l); })(), V3 = [0, Math.SQRT1_2, Math.SQRT1_2];
   const fastK = FX => (1 + (FX.S.phase - 1) * 0.1) * FX.S.fast;
@@ -69,7 +70,7 @@ RiftFiend.define({ id: 'thessarym', hpK: 1.42, dmgK: 1.45,   /* v478: 1.25x Sele
     get MODEL() { return TG(); }, preload(P) { const o = TG(); return o ? o.preload(P) : []; },   // (v478 BB)
     /* ---- the fight ---- */
     init(FX) { const M = FX.mem, m = FX.m; m.noTouch = true; const h = homeP(FX, 0); m.x = h.x; m.y = h.y; m.act = 'enter';
-      Object.assign(M, { bt: 0, hd: Math.PI / 2, hdT: Math.PI / 2, dir: 1, rise: 0, coil: 0, coilT: 0, rear: 0, rearT: 0, eyeR: 0, eyeT: 0, fin: 0, finT: 0, recoil: 0, reel: 0, tailExt: 0, tailExtT: 0, tailA: 0, tailLift: 0, spdK: 0, mvA: Math.PI / 2,
+      Object.assign(M, { bt: 0, hd: Math.PI / 2, hdT: Math.PI / 2, dir: 1, rise: 0, coil: 0, coilT: 0, rear: 0, rearT: 0, eyeR: 0, eyeT: 0, fin: 0, finT: 0, recoil: 0, reel: 0, tailExt: 0, tailExtT: 0, tailA: 0, tailLift: 0, spdK: 0, mvA: Math.PI / 2, glide: 0, glideT: 0, trav: 0, cx: FX.C.x, cy: FX.C.y,
         segEye: [0, 0, 0, 0, 0, 0, 0], segEyeT: [0, 0, 0, 0, 0, 0, 0], segNum: [0, 0, 0, 0, 0, 0, 0], segNext: 0, segHit: [0, 0, 0, 0, 0, 0, 0], eyeHit: 0, settle: ZERO8.slice(), home: 0, wait: 1.2, J: null, U: null, SW: null, end: null, nextAct: null, picks: 0, seen: {}, taught: false, roared: false, wasStun: false, stunKind: null, chain: null, marks: [], dust: [],
         stat: { judges: 0, lanes: 0, laneHit: 0, laneMiss: 0, laneShadow: 0, order: [], unveils: 0, beamTicks: 0, beamHit: 0, blocked: 0, reels: 0, sweeps: 0, sweepHit: 0, sweepMiss: 0, sweepShadow: 0, sweepRoll: 0, slithers: 0, homes: [] } });
       solve(m, M, 0, true); },
@@ -106,6 +107,7 @@ RiftFiend.define({ id: 'thessarym', hpK: 1.42, dmgK: 1.45,   /* v478: 1.25x Sele
       for (let i = 0; i < NS; i++) { M.segEye[i] = toward(M.segEye[i], M.segEyeT[i], dt, M.segEyeT[i] > M.segEye[i] ? 7 : 4); M.segHit[i] = decay(M.segHit[i], dt, 4); }
       M.tailExt = toward(M.tailExt, M.tailExtT, dt, M.tailExtT > M.tailExt ? 6 : 3); M.tailLift = toward(M.tailLift, M.tailLiftT || 0, dt, 5);
       M.reel = toward(M.reel, stun && M.stunKind === 'reel' ? 1 : 0, dt, stun ? 6 : 2.5);
+      { const gT = m.act === 'slither' && !stun ? (M.glideT || 0) : 0; M.glide = toward(M.glide, gT, dt, gT > (M.glide || 0) ? 1.7 : 1.8); }
       M.recoil = decay(M.recoil, dt, 2.2); M.eyeHit = decay(M.eyeHit, dt, 4); M.finT = decay(M.finT, dt, 1.2);
       if ((m.hitSq || 0) > 0.5) M.recoil = Math.max(M.recoil, 0.3);
       M.hd = lerpA(M.hd, M.hdT == null ? M.hd : M.hdT, Math.min(1, dt * (M.U && M.U.st === 'lock' ? 9 : 3.2)));
@@ -136,8 +138,11 @@ RiftFiend.define({ id: 'thessarym', hpK: 1.42, dmgK: 1.45,   /* v478: 1.25x Sele
     // (it likes a place not too near the pet, so the coil is never on top of it)
     opts.sort((a, b) => (Math.hypot(homeP(FX, b).x - me.x, homeP(FX, b).y - me.y) > 6 ? 1 : 0) - (Math.hypot(homeP(FX, a).x - me.x, homeP(FX, a).y - me.y) > 6 ? 1 : 0) || Math.random() - 0.5);
     M.home = opts[opts.length - 1]; m.act = 'slither'; m.actT = 0; M.wait = (FX.S.phase >= 2 ? 0.8 : 1.2) / FX.S.fast; M.stat.slithers++; M.stat.homes.push(M.home); M.coilT = 0; M.rearT = 0; M.eyeT = 0; }
-  function slitherStep(FX, m, M, dt, F) { const h = homeP(FX, M.home), dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy), v = Math.min(3.6 * F, d * 2.2);
-    if (d > 0.05) { m.x += dx / d * v * dt; m.y += dy / d * v * dt; M.mvA = Math.atan2(dy, dx); }
+  function slitherStep(FX, m, M, dt, F) { const h = homeP(FX, M.home), dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy), v = Math.min(3.6 * F * (0.45 + 0.55 * smooth(M.glide || 0)), d * 2.2);
+    // (fix round 3: it GLIDES between its places: the ring opens into a long S-wave trailing behind the head (glideBlend), the speed
+    //  coming up as it uncoils, and closes again as it arrives; M.trav the distance travelled, the wave's phase along the ground)
+    M.glideT = d > 3.2 ? 1 : 0;
+    if (d > 0.05) { m.x += dx / d * v * dt; m.y += dy / d * v * dt; M.mvA = Math.atan2(dy, dx); M.trav = (M.trav || 0) + v * dt; }
     M.spdK = toward(M.spdK, d > 0.4 ? 1 : 0, dt, 4);
     M.hdT = d > 1.2 ? Math.atan2(dy, dx) : FX.angPet(m.x, m.y);
     if (d < 0.2 && m.actT > M.wait) { m.actT = 0; choose(FX, m); } }
@@ -215,7 +220,7 @@ RiftFiend.define({ id: 'thessarym', hpK: 1.42, dmgK: 1.45,   /* v478: 1.25x Sele
     for (let i = 0; i < NS; i++) { const tc = 0.6 + i * 0.36; if (E.t >= tc && M.segEyeT[i]) { M.segEyeT[i] = 0; M.segHit[i] = 1; const p = M.chain[i + 1]; for (let k = 0; k < 3; k++) dustAt(FX, p[0] + FX.rnd(-0.4, 0.4), p[1] + FX.rnd(-0.3, 0.3), CAL_SH); sfx(FX, 'thud'); FX.H.shake(2.5, 0.1); }
       M.segEye[i] = toward(M.segEye[i], M.segEyeT[i], dt, 6); M.settle[i] = toward(M.settle[i], E.t > tc ? 1 : 0, dt, 2.6); }
     const th = 0.6 + NS * 0.36; if (E.t >= th) { if (M.eyeT) { M.eyeT = 0; M.rearT = 0; const h = M.chain[0]; for (let k = 0; k < 5; k++) dustAt(FX, h[0] + FX.rnd(-0.6, 0.6), h[1] + FX.rnd(-0.4, 0.4), CAL_SH); sfx(FX, 'crash'); FX.H.shake(5, 0.3); } M.settle[7] = toward(M.settle[7], 1, dt, 2.2); }
-    M.tailExt = decay(M.tailExt, dt, 2); M.coil = decay(M.coil, dt, 2); }
+    M.tailExt = decay(M.tailExt, dt, 2); M.coil = decay(M.coil, dt, 2); M.glide = decay(M.glide, dt, 2.4); }
 
   /* ---------- the body: target places for the head, the seven segments and the tail tip, each easing behind ---------- */
   function targets(m, M) {
@@ -238,9 +243,23 @@ RiftFiend.define({ id: 'thessarym', hpK: 1.42, dmgK: 1.45,   /* v478: 1.25x Sele
     const lash = [m.x + Math.cos(ta) * (R + 0.6 + ext * 2.9), m.y + Math.sin(ta) * (R + 0.6 + ext * 2.9), 0.28 + ext * 0.25];
     const tip = ext > 0.01 ? [lerp(tuck[0], lash[0], ext), lerp(tuck[1], lash[1], ext), lerp(tuck[2], lash[2], ext)] : tuck; tip[2] = lerp(sink(tip[2], NS + 1), 0.08, st[NS - 1]);
     out.push(tip);
+    return glideBlend(m, M, out, hr); }
+  /* (fix round 3) THE GLIDE: the coil's links unroll, head first, into a long S-wave trailing straight back from the head along its path
+     (each link's heading lerped, unwrapped, from the coil's to the wave's; its length from the coil's chord to the glide's), so the body
+     never bunches, the tail lies stretched out behind and tapering, and the ring closes again link by link as it arrives. The wave is
+     fixed on the ground (its phase the distance travelled), so each stone slides along the same S the head drew. Kept off the wall. */
+  function glideBlend(m, M, P, hr) { const G = M.glide || 0; if (!(G > 0.002)) return P;
+    const n = P.length, mv = M.mvA == null ? (M.hd || 0) : M.mvA, trav = M.trav || 0, k2 = TAU / GL_LAM, pxv = -Math.sin(mv), pyv = Math.cos(mv), gs = smooth(G);
+    const phc = [], Lc = []; for (let k = 0; k < n - 1; k++) { const dx = P[k + 1][0] - P[k][0], dy = P[k + 1][1] - P[k][1]; let a = Math.atan2(dy, dx); if (k) { while (a - phc[k - 1] > Math.PI) a -= TAU; while (a - phc[k - 1] < -Math.PI) a += TAU; } phc.push(a); Lc.push(Math.hypot(dx, dy)); }
+    let back = mv + Math.PI; back += TAU * Math.round((phc[0] - back) / TAU);
+    const lat = -GL_TH / k2 * Math.cos(k2 * trav), hx = m.x + Math.cos(mv) * (hr + 1.4) + pxv * lat, hy = m.y + Math.sin(mv) * (hr + 1.4) + pyv * lat;
+    const out = [[lerp(P[0][0], hx, gs), lerp(P[0][1], hy, gs), P[0][2]]]; let s = 0;
+    for (let k = 0; k < n - 1; k++) { const gk = smooth(G * 1.6 - 0.6 * k / (n - 2)), Lk = lerp(Lc[k], GL_L[k], gk), sm = s + Lk / 2, phg = back + GL_TH * Math.sin(k2 * (trav - sm)), ph = lerp(phc[k], phg, gk), q = out[k];
+      out.push([q[0] + Math.cos(ph) * Lk, q[1] + Math.sin(ph) * Lk, lerp(P[k + 1][2], k === n - 2 ? 0.16 : P[k + 1][2], gk)]); s += Lk; }
+    if (M.cx != null) { const lim = AR - 1.3; for (let k = 1; k < n; k++) { const q = out[k], dx = q[0] - M.cx, dy = q[1] - M.cy, d = Math.hypot(dx, dy); if (d > lim) { q[0] = M.cx + dx / d * lim; q[1] = M.cy + dy / d * lim; } } }
     return out; }
   function solve(m, M, dt, snap) { const P = targets(m, M); if (!M.chain || snap) { M.chain = P.map(p => p.slice()); return; }
-    for (let i = 0; i < P.length; i++) { const s = M.chain[i], q = P[i], k = Math.min(1, dt * (i === P.length - 1 ? ((M.tailExt || 0) > 0.1 ? 16 : 7) : 9.5 - i * 0.6)); s[0] += (q[0] - s[0]) * k; s[1] += (q[1] - s[1]) * k; s[2] += (q[2] - s[2]) * k; } }
+    for (let i = 0; i < P.length; i++) { const s = M.chain[i], q = P[i], k = Math.min(1, dt * lerp(i === P.length - 1 ? ((M.tailExt || 0) > 0.1 ? 16 : 7) : 9.5 - i * 0.6, 13, M.glide || 0)); s[0] += (q[0] - s[0]) * k; s[1] += (q[1] - s[1]) * k; s[2] += (q[2] - s[2]) * k; } }
 
   /* ---------- painting it ---------- */
   // a faceted solid: its faces (3D points), each shaded by how it meets the light, those turned from the camera left out;
@@ -323,7 +342,7 @@ RiftFiend.define({ id: 'thessarym', hpK: 1.42, dmgK: 1.45,   /* v478: 1.25x Sele
     if (ext > 0.3 && M.SW) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35 * ext; blitSized(c, glowSprite(CAL_HI), e[0] - T, e[1] - T, T * 2, T * 2); c.restore(); } }
   /* the head: a broad faceted wedge (no jaw), a ridge from its snout to its crown with the red vertical eye in it, two hooked
      fins swept back from its rear corners */
-  function headGeo(M) { const S = M.chain, H = S[0], hd = M.hd == null ? Math.PI / 2 : M.hd, rear = M.rear || 0, reel = M.reel || 0, fin = M.fin || 0, bt = M.bt || 0;
+  function headGeo(M) { const S = M.chain, H = S[0], hd = (M.hd == null ? Math.PI / 2 : M.hd) + (M.glide || 0) * GL_TH * 0.8 * Math.sin(TAU / GL_LAM * (M.trav || 0)), rear = M.rear || 0, reel = M.reel || 0, fin = M.fin || 0, bt = M.bt || 0;
     // (it pitches up as it rears, droops and rolls as it reels)
     const pit = rear * 0.28 - reel * 0.2 + (M.recoil || 0) * 0.15, rol = reel * 0.35 * Math.sin(bt * 5) + Math.sin(bt * 0.8) * 0.04;
     const f0 = [Math.cos(hd), Math.sin(hd), 0], l0 = [-Math.sin(hd), Math.cos(hd), 0], u0 = [0, 0, 1];
