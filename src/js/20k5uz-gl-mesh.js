@@ -8075,6 +8075,7 @@ vec3 bhFili(vec2 q, float px) { vec2 p = q * 1.15; float c1 = sin(p.y * 1.3), c2
       c=alb*(wrap*KEY*0.95+amb+vec3(0.44,0.4,0.4)*(1.0-thick*0.6))+tr+vec3(1.0,0.75,0.7)*pow(nh,26.0)*0.16*wrap*(1.0-thick*0.5)*(0.6+0.8*fold)+pow(1.0-nv,3.0)*max(0.0,dot(n,uLR)+0.35)*uRim*0.2;
       c+=vec3(0.07,0.03,0.08)*starL+vec3(0.5,0.02,0.015)*(1.0-thick)*lum*uAmb;
       c+=vec3(1.0,0.32,0.5)*pow(1.0-nv,4.0)*0.2*(0.4+0.6*wrap)*uAmb+vec3(1.5,0.16,0.05)*(1.0-thick)*pow(max(0.0,-dot(uV,uLK)),3.0)*0.5*lum;
+      c+=vec3(0.62,0.03,0.02)*bFar*(0.45+0.55*lum)*uAmb;   /* (at fight size the sails keep their own scarlet whatever way they face the light) */
       c*=vec3(1.0,0.66,0.82)*(0.84+0.16*cos(sv*18.85))*(0.72+0.28*smoothstep(0.0,0.7,u)+0.12*sin(u*9.0+w0*4.0-bT*0.25));
       em=vec3(1.9,0.5,0.24)*(vein*(0.34+0.1*bTen+0.3*bChg)+cur*(0.3+0.22*bTen+0.5*bChg))+mix(GW,WH,0.3)*pul*(0.7+0.6*vein);c+=em;}
     if(id==2505){float lens=step(0.15,bF),fl=0.5+0.5*vn(L.yz*3.1+vec2(bT*0.9,-bT*0.6)),fc=pow(nv,1.6),k=(0.75+1.15*min(1.6,bStar))*(1.0+0.3*bFar);float fy=abs(L.y),fz=abs(L.z),flr=max(exp(-fy*9.0)*exp(-fz*0.7),exp(-fz*9.0)*exp(-fy*1.1));
