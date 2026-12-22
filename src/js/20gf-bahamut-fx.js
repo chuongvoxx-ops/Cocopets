@@ -307,7 +307,7 @@ const BAHA_FX = (() => {
       c.restore(); }
 
     /* ================= M3: Final Judgement's volumes on the mesh system's context (GLM_FXV, 20k5uz) =================
-       A small set of meshes built once (a sphere with even vertices, a flared column, tori), kept resident on the GPU and drawn many times a
+       A small set of meshes built once (two spheres with even vertices, a flared column, two tori), kept resident on the GPU and drawn many times a
        frame, each with its own transform, heat, erosion, seed and billow (the vertex stage pushes the surface out along its normals in round
        domes and sharp creases and rolls that pattern over; the fragment stage is fire or lit smoke). One pass, the mesh system's own depth
        buffer (lobes hide what is behind them), laid on the game canvas where it stands. World here: x right, y toward the viewer, z up, in
@@ -339,7 +339,7 @@ const BAHA_FX = (() => {
       function build() { if (MESH || failed) return MESH; try { const lo = lowFx();
           MESH = { lobe: sphere(lo ? 10 : 15), ball: sphere(lo ? 8 : 12),
             column: lathe(h => 0.74 + 1.25 * exp(-h / 0.075) + 1.5 * pow(h, 5), lo ? 22 : 30, lo ? 14 : 22),   /* (a stem flared at its foot, where the fireball stands, and again where it opens under the cap) */
-            ring: torus(0.012, lo ? 48 : 72, 6), surge: torus(0.2, lo ? 44 : 72, lo ? 10 : 14), dust: torus(0.16, lo ? 40 : 60, lo ? 8 : 12) }; } catch (e) { failed = true; MESH = null; try { console.warn('Bahamut M3: ' + (e && e.message)); } catch (e2) {} }
+            ring: torus(0.012, lo ? 48 : 72, 6), dust: torus(0.16, lo ? 40 : 60, lo ? 8 : 12) }; } catch (e) { failed = true; MESH = null; try { console.warn('Bahamut M3: ' + (e && e.message)); } catch (e2) {} }
         return MESH; }
       function begin(t) { N = 0; ITEMS.length = 0; tt = t; }
       /* a mesh of `kind` at (x, y, z), scaled (sx2, sy2, sz2), turned rot about z; a alpha (under 1: no depth written), heat, glow2, seed, spill its erosion,
@@ -358,10 +358,15 @@ const BAHA_FX = (() => {
         const t0 = typeof performance !== 'undefined' ? performance.now() : 0; let cvs = null; try { cvs = g.render(W, Hh, Sv, ITEMS, sync()); } catch (e) { failed = true; return false; } if (!cvs) return false;
         c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = ga == null ? 1 : cl(ga); c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = true; c.drawImage(cvs, 0, 0, W, Hh, x0, y0, x1 - x0, y1 - y0); c.restore();
         try { const s2 = g.stats; ST.tris = s2.tris; ST.calls = s2.calls; } catch (e) {} ST.passes = 1; ST.W = W; ST.H = Hh; ST.ms = typeof performance !== 'undefined' ? performance.now() - t0 : 0; return true; }
-      function release() { const g = G(); if (MESH && g) for (const k2 in MESH) try { g.free(MESH[k2]); } catch (e) {} }   // (the GPU buffers go; the arrays stay and upload again at the next summon)
+      function release() { const g = G(); if (MESH && g) for (const k2 in MESH) try { g.free(MESH[k2]); } catch (e) {} warmed = false; }   // (the GPU buffers go; the arrays stay and upload again at the next summon)
       /* as he arrives: the meshes are built and the volumes' program starts compiling (in the background where the driver can), so nothing hitches at the judgement */
-      function warm() { try { const g = G(); if (!g || failed || H.noFx()) return false; build(); return g.ok(false) && !!MESH; } catch (e) { return false; } }
-      return { ok, build, begin, add, flush, release, warm, age() {}, stats: ST, CP, SPv, get count() { return N; }, get meshes() { return MESH; } };
+      let wantWarm = false, warmed = false;
+      function warm() { try { const g = G(); if (!g || failed || H.noFx()) return false; build(); wantWarm = true; return g.ok(false) && !!MESH; } catch (e) { return false; } }
+      /* once the program is there: every mesh uploaded and every kind drawn once into a 16 px pass nobody sees (drivers that finish a program at its first draw do it now, not at the detonation) */
+      function age() { if (!wantWarm || warmed || failed || !MESH) return; const g = G(); let rdy = false; try { rdy = !!g && g.ok(false); } catch (e) {} if (!rdy) return; warmed = true; wantWarm = false;
+        try { begin(0); add('lobe', MK.cap, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0.2, 2, 0, 0); add('ball', MK.cap, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0.2, 0, 0.2, 2, 0, 0); add('column', MK.column, 0, 0, 0, 1, 1, 1, 0, 0.99, 1, 0, 0, 0, 0, 0.05, 4, 0, 0); add('lobe', MK.plasma, 0, 0, 0, 1, 1, 1, 0, 0.99, 1, 0, 0, 0, 0, 0.1, 2, 0, 0); add('ring', MK.ring, 0, 0, 0, 1, 1, 1, 0, 0.99, 1, 0, 0, 0, 0, 0); add('dust', MK.dust, 0, 0, 0, 1, 1, 1, 0, 0.9, 1, 0, 0, 0, 0, 0.05, 7, 0, 0);
+          Sv.cl[0] = 0.3; Sv.cl[1] = 0; Sv.cl[2] = -0.3; Sv.cl[3] = 0; Sv.rim[2] = 0; Sv.t = 0; g.render(16, 16, Sv, ITEMS, false); } catch (e) {} N = 0; ITEMS.length = 0; }
+      return { ok, build, begin, add, flush, release, warm, age, stats: ST, CP, SPv, get count() { return N; }, get meshes() { return MESH; }, get warmed() { return warmed; } };
     })();
 
     return { cut, loose, xflash, wrapped, snap, bindPulse, front, flick, sweepHit, marks, impact, arrive, ev, part, flash, update, clear, count, linger, drawGround, drawAir, drawBody, draw2D, P, K, MK, M3, solidQuad, litQuad, release: () => M3.release(), warm: () => M3.warm(), rnd,
