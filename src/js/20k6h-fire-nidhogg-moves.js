@@ -1282,7 +1282,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
      1398 a fragment of light (a glint tumbling; v_q.x turn). 1399 a soft scarlet bloom (the cloud's light on the air, a 2D stand-in's lobe; v_q.x heat 0..1).>*/
   if (v_k > 1379.5 && v_k < 1409.5) { vec3 WH = vec3(1.0, 0.97, 0.93), SC = vec3(1.0, 0.1, 0.17), DS = vec3(0.55, 0.03, 0.07), GD = vec3(1.0, 0.78, 0.24), L = vec3(0.0); float ay = abs(u.y), sd = v_q.y;
     if (v_k < 1380.5) { float x = u.x + v_q.z * ay * ay * 0.2, fd = v_q.x, tp = 1.0 - pow(ay, 2.6), fr = n2(vec2(u.y * 5.0 + sd, x * 6.0 - sd * 0.3)) * 0.65 + n2(vec2(u.y * 13.0 - sd, x * 15.0 + 2.0)) * 0.35;
-      float wake = smoothstep(-0.12, 0.2, fr + 0.3 - x * 1.1 - fd * 0.7), lead = exp(-sq(x / 0.05)) + 0.45 * exp(-sq(x / 0.15)), body = exp(-max(x, 0.0) * 3.0) * (0.5 + 0.5 * fr);
+      float wake = smoothstep(-0.12, 0.2, fr + 0.3 - x * 1.1 - fd * 0.7), lead = exp(-sq(x / 0.03)) + 0.4 * exp(-sq(x / 0.1)), body = exp(-max(x, 0.0) * 3.4) * (0.5 + 0.5 * fr);
       L = (WH * lead * 1.5 + SC * body * 1.2 + DS * exp(-max(x, 0.0) * 1.3) * 0.5) * tp * wake * (1.0 - fd * fd) * smoothstep(-0.07, -0.01, x) * pk; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
     if (v_k < 1381.5) { float p = v_q.x, ax = abs(u.x), on = 1.0 - smoothstep(1.0 - p * 1.05 - 0.2, 1.0 - p * 1.05, ax), tp = pow(max(0.0, 1.0 - ax), 0.6), core = exp(-sq(u.y / (0.07 * tp + 0.01))), gl2 = exp(-sq(u.y / 0.32));
       L = (WH * core * 1.3 + SC * gl2 * 0.75) * on * tp * (1.0 - p * 0.5) * pk; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
@@ -1291,7 +1291,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       L = (GD * st * 1.4 + WH * st * 0.5 + WH * hot * 1.6) * cone * (1.0 - p * p) * pk; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
     if (v_k < 1383.5) { float c = v_q.x, R0 = mix(0.88, 0.42, c), an = atan(u.y, u.x), tw = 0.5 + 0.5 * sin(an * 5.0 + sd * 6.0 + c * 9.0), d = abs(r - R0 - 0.035 * (tw - 0.5)), fil = exp(-sq(d / 0.028)), gl2 = exp(-sq(d / 0.13));
       L = (WH * fil * (0.7 + 0.5 * tw) + SC * gl2 * 0.9 + WH * v_q.z * exp(-sq((r - R0) / 0.3)) * 0.9) * edge * pk; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
-    if (v_k < 1384.5) { float x = max(u.x, 0.0), al = 0.5 + 0.5 * u.y, tp = smoothstep(0.0, 0.12, al) * (0.45 + 0.55 * al), line = exp(-sq(x / 0.045)), gl2 = exp(-x * 4.2) * (0.6 + 0.4 * n2(vec2(al * 9.0 + sd, x * 7.0)));
+    if (v_k < 1384.5) { float x = max(u.x, 0.0), al = 0.5 + 0.5 * u.y, tp = smoothstep(0.0, 0.12, al) * (0.45 + 0.55 * al) * (1.0 - smoothstep(0.86, 1.0, al)), line = exp(-sq(x / 0.045)), gl2 = exp(-x * 4.2) * (0.6 + 0.4 * n2(vec2(al * 9.0 + sd, x * 7.0)));
       L = (WH * line * 1.25 + GD * (line * 0.8 + gl2 * 0.95)) * tp * v_q.x * (1.0 - smoothstep(0.75, 1.0, x)); L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
     if (v_k < 1385.5) { float an = atan(u.y, u.x), de = mod((an - v_q.x) * -v_q.z, 6.2831853), sp2 = max(0.05, v_q.y), bh = 1.0 - smoothstep(0.0, sp2, de), fl = exp(-sq(min(de, 6.2831853 - de) * r / 0.05));
       float rad = smoothstep(0.08, 0.2, r) * (1.0 - smoothstep(0.86, 1.0, r)), gr = 0.6 + 0.4 * n2(u * 9.0 + sd); L = (GD * bh * bh * 0.55 * gr + WH * fl * 0.9 + GD * exp(-sq((r - 0.93) / 0.03)) * bh * 0.8) * rad; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }

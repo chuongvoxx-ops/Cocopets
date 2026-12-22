@@ -54,11 +54,20 @@ const BAHA_FX = (() => {
     const E4 = [0, 0, 0, 0];
 
     /* ===== the tail's swept samples (Eclipse Sweep): a ring of 13 points a sample (tail0..11, then the hit radius on the front's own angle) ===== */
-    const TN = 13, TS = 12, TLIFE = 0.2, TB = { n: 0, h: 0, P: new Float32Array(TS * TN * 2), born: new Float32Array(TS), on: 0, seed: 0, a: null, cx: 0, cy: 0, R: 0, th: 0, dir: 1, swept: 0, lit: 0 };
+    const TN = 13, TS = 28, TLIFE = 0.2, TB = { n: 0, h: 0, P: new Float32Array(TS * TN * 2), born: new Float32Array(TS), on: 0, seed: 0, a: null, cx: 0, cy: 0, R: 0, th: 0, dir: 1, swept: 0, lit: 0 };
     const TNAME = []; for (let i = 0; i < 12; i++) TNAME.push('tail' + i);
+    const EDG = new Float32Array(TN * 2), EDP = new Float32Array(TN * 2);
     function front(a, A, x, y, th0, th1, R) { const B = TB; if (B.a !== a || B.cast !== A.id) { B.n = 0; B.h = 0; B.a = a; B.cast = A.id; B.seed = rnd() * 40; B.swept = 0; } B.on = 1; B.cx = x; B.cy = y; B.R = R; B.th = th1; B.dir = A.dir; B.swept = abs(th1 - (A.th0 || th1)); B.lit = 1;
-      const o = B.h * TN * 2; for (let i = 0; i < 12; i++) { H.anW(a, TNAME[i], AW); B.P[o + i * 2] = AW.x; B.P[o + i * 2 + 1] = AW.y; }
-      B.P[o + 24] = x + cos(th1) * R; B.P[o + 25] = y + sin(th1) * R; B.born[B.h] = clock; B.h = (B.h + 1) % TS; if (B.n < TS) B.n++;
+      /* this frame's edge (the 12 tail anchors and the hit radius); between the last edge and this one, edges are put in by turning each point round
+         the centre (its radius and angle eased), so a long frame still leaves an arc and not a facet */
+      for (let i = 0; i < 12; i++) { H.anW(a, TNAME[i], AW); EDG[i * 2] = AW.x; EDG[i * 2 + 1] = AW.y; } EDG[24] = x + cos(th1) * R; EDG[25] = y + sin(th1) * R;
+      const prev = B.n ? ((B.h - 1 + TS) % TS) : -1, dA = abs(th1 - th0), sub = prev >= 0 ? max(1, min(6, Math.ceil(dA / 0.1))) : 1, pb = prev >= 0 ? B.born[prev] : clock, po = prev * TN * 2;
+      if (sub > 1) for (let i = 0; i < TN; i++) EDP[i * 2] = B.P[po + i * 2], EDP[i * 2 + 1] = B.P[po + i * 2 + 1];
+      for (let q = 1; q <= sub; q++) { const f = q / sub, o = B.h * TN * 2;
+        for (let i = 0; i < TN; i++) { if (sub === 1) { B.P[o + i * 2] = EDG[i * 2]; B.P[o + i * 2 + 1] = EDG[i * 2 + 1]; continue; }
+          const ax = EDP[i * 2] - x, ay = EDP[i * 2 + 1] - y, bx = EDG[i * 2] - x, by = EDG[i * 2 + 1] - y, ra = hypot(ax, ay), rb = hypot(bx, by); let d = Math.atan2(by, bx) - Math.atan2(ay, ax); while (d > PI) d -= 2 * PI; while (d < -PI) d += 2 * PI;
+          const an = Math.atan2(ay, ax) + d * f, rr = ra + (rb - ra) * f; B.P[o + i * 2] = x + cos(an) * rr; B.P[o + i * 2 + 1] = y + sin(an) * rr; }
+        B.born[B.h] = pb + (clock - pb) * f; B.h = (B.h + 1) % TS; if (B.n < TS) B.n++; }
       // the skirt: grit and pebbles lifted along the edge that just passed, thrown outward and a little along the turn
       const dth = abs(th1 - th0), n = Math.round(dth * 5 * LQ() + rnd() * 0.7); for (let k = 0; k < n; k++) { const an = lerp(th0, th1, rnd()), rr = R * (0.35 + 0.65 * sqrt(rnd())), px = x + cos(an) * rr, py = y + sin(an) * rr, tx = -sin(an) * A.dir, ty = cos(an) * A.dir, v = 1.2 + rnd() * 2.2;
         if (rnd() < 0.6) part(1, px, py, 0.05, cos(an) * v * 0.6 + tx * 0.8, sin(an) * v * 0.6 + ty * 0.8, 0.4 + rnd() * 0.5, 0.45 + rnd() * 0.3, 0.26 + rnd() * 0.24); else part(2, px, py, 0.05, cos(an) * v + tx * 1.4, sin(an) * v + ty * 1.4, 1.6 + rnd() * 2.2, 0.5 + rnd() * 0.35, 0.05 + rnd() * 0.05); } }
@@ -110,7 +119,7 @@ const BAHA_FX = (() => {
     /* ===== the strips ===== */
     /* a crescent's ribbon: ONE triangle strip through its edge samples, newest (the leading edge) to oldest */
     function ribbon(Q, R) { let m = 0; const end = R.end >= 0 ? cl((clock - R.end) / RLIFE) : 0; for (let k = 0; k < R.n; k++) { const j = ((R.h - 1 - k + NS * 2) % NS) * 5; if (clock - R.S[j + 4] < RLIFE) m++; else break; } if (m < 2) return;
-      const A = room(Q, false, (m - 1) * 6); let o = Q.nl * 12; const bow = R.idx ? -1 : 1;
+      const A = room(Q, false, (m - 1) * 6); let o = Q.nl * 12; const bow = R.idx ? -1 : -0.85;   /* (both crescents bow forward: the tips trail the centre; the second a little deeper) */
       for (let k = 0; k < m - 1; k++) { const j0 = ((R.h - 1 - k + NS * 2) % NS) * 5, j1 = ((R.h - 2 - k + NS * 2) % NS) * 5, u0 = (clock - R.S[j0 + 4]) / RLIFE, u1 = (clock - R.S[j1 + 4]) / RLIFE;
         const ax0 = sx(R.S[j0]), ay0 = sy(R.S[j0 + 1]), bx0 = sx(R.S[j0 + 2]), by0 = sy(R.S[j0 + 3]), ax1 = sx(R.S[j1]), ay1 = sy(R.S[j1 + 1]), bx1 = sx(R.S[j1 + 2]), by1 = sy(R.S[j1 + 3]);
         o = vtx(Q, A, o, ax0, ay0, u0, -1, K.RIB, 1, 1, 1, 1, end, R.seed, bow); o = vtx(Q, A, o, bx0, by0, u0, 1, K.RIB, 1, 1, 1, 1, end, R.seed, bow); o = vtx(Q, A, o, ax1, ay1, u1, -1, K.RIB, 1, 1, 1, 1, end, R.seed, bow);
