@@ -43,7 +43,8 @@ const L = require('./_bahamut-lib.js'); const fs = require('fs'), path = require
   for (const t of [0.5, 1.6, 2.9, 3.5, 3.9, 4.6, 5.6]) R['ult' + t] = await shot('ult-' + String(t).replace('.', ''), (t) => { const B = window.__BH, J = B.AN.bh.ult.state; if (!J) return { err: 'over' }; while (J.t < t && !J.ended) B.step(1 / 60); return null; }, t);
   // what must hold: with the real model he is imposing at hover (60..70% of the width), never a line (his heading within 40 deg of the camera in every state but the sweep's turn), never over the pet
   const model = R.hover && R.hover.model; if (!model) console.log('(the stand-in rig was measured: run with GL=1 on a build that has BAHA_GL)');
-  else { ok(R.hover.share >= 0.58 && R.hover.share <= 0.74, 'hover: his span is ' + (R.hover.share * 100).toFixed(0) + '% of the screen width (wanted 60..70)');
+  else { { const tr = Object.values(R).map(m => m && m.tailReachTiles).filter(v => v > 0); void tr; }
+    ok(R.hover.share >= 0.6 && R.hover.share <= 0.7, 'hover: his span is ' + (R.hover.share * 100).toFixed(0) + '% of the screen width (wanted 60..70)');
     for (const k of Object.keys(R)) { const m = R[k]; if (!m) continue; if (!/^sweep/.test(k)) ok(m.off <= 40, k + ': turned ' + m.off + ' deg from the camera (edge-on)'); if (/^hover|^fly/.test(k)) ok(m.petBox <= 0.15, k + ': he covers ' + (m.petBox * 100).toFixed(0) + '% of the pet'); ok(m.standIn === 0 || m.drawn > 0, k + ': the model did not draw'); } }
   ok(!T.errors.length, 'page errors: ' + T.errors.slice(0, 3).join(' | '));
   fs.writeFileSync(path.join(OUT, 'size.json'), JSON.stringify(R, null, 1)); console.log(fails.length ? 'FAIL\n  ' + fails.join('\n  ') : 'PASS'); await T.close(); process.exit(fails.length ? 1 : 0);

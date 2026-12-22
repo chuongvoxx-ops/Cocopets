@@ -3285,7 +3285,7 @@ void main() {
       float under = smoothstep(0.05, -0.7, Nw.z), top = smoothstep(-0.25, 0.75, Nw.z), crev = smoothstep(0.4, 0.24, nz), limb = pow(1.0 - nv, 1.5), g2 = clamp(uGlow2, 0.0, 1.6);
       vec3 c = mix(vec3(0.74, 0.03, 0.04), vec3(0.11, 0.004, 0.022), clamp(top * 0.85 + limb * 0.55, 0.0, 1.0)) * (0.5 + 0.9 * nz) * (0.6 + 0.35 * g2);
       c += (vec3(1.0, 0.3, 0.04) * crev * (0.35 + 0.9 * under) * (1.0 - top * 0.75) * (1.0 - limb * 0.6) + mix(vec3(1.0, 0.16, 0.04), vec3(1.0, 0.78, 0.34), clamp(g2 * 0.75 - 0.1, 0.0, 1.0)) * under * (0.5 + 0.9 * nz)) * g2;
-      c += SC * smoothstep(er + 0.1, er, nz * 0.7 + nv * 0.5) * 1.2;
+      c += vec3(1.0, 0.22, 0.06) * smoothstep(er + 0.05, er, nz * 0.7 + nv * 0.5) * 0.7 * step(0.001, uSpill);   /* (a thin ember edge where it thins away) */
       gl_FragColor = vec4(min(c, vec3(1.0)) * uAlpha, uAlpha); return; }
     if (id == 2522) { vec3 c = bF > 0.1 ? mix(vec3(1.0, 0.78, 0.78), WH, 0.5) : mix(SC, WH, clamp(uGlow - 0.6, 0.0, 1.0) * 0.8); float a = clamp((0.35 + 0.65 * nv) * clamp(uGlow, 0.0, 1.5), 0.0, 1.0) * uAlpha * (0.75 + 0.25 * vn(vec2(L.x * 9.0 + sd, L.y * 9.0 - bT)));
       gl_FragColor = vec4(c * a, a * (bF > 0.1 ? 0.35 : 0.5)); return; }

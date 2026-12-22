@@ -41,7 +41,7 @@ const BAHA_MOVES = (() => {
   const sstep = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, eout = u => 1 - pow(1 - cl(u), 3);
   const bump = (t, a, b, c, d) => sstep(a, b, t) * (1 - sstep(c, d, t)), ex = (r, dt) => 1 - exp(-r * dt);
   const angD = (a, b) => { let d = (a - b) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
-  const BIG = 0.77;   // his size against the zodiac's (the model's `size` = a tile x ANIMA_SIZE[form] x BIG)
+  const BIG = 0.73;   // his size against the zodiac's (the model's `size` = a tile x ANIMA_SIZE[form] x BIG)
   /* the ability data: every timing, range and curve the attacks read (s, tiles); starting values, meant to be tuned here */
   const CFG = {
     life: 30, enter: 2.9,
@@ -50,7 +50,7 @@ const BAHA_MOVES = (() => {
     cd0: { cross: 0.35, bind: 0.15, sweep: 0, star: 0.9 },   // (readiness as the fight begins: a pack is bound, then struck)
     cross: { cd: 1.8, cuts: [0.24, 0.46], end: 0.86, reach: 8.6, half: 1.55, ang: 0.66, spd: 17, s0: 0.7, over: 2.2, minS: 4.2, maxS: 11, swing: 0.36 },
     bind: { cd: 7, fan: 0.20, wrap: 0.45, pull: 0.55, snap: 1.00, end: 1.46, max: 8, reach: 10.5, ring: 0.55, lead: 0.03 },
-    sweep: { cd: 5, t0: 0.30, t1: 0.85, flick: 1.06, end: 1.28, R: 3.5 /* (the real tail's reach as he turns: its tip passes 3.5 tiles from his centre at this size; tests/_bahamut-size.js measures it) */, near: 2.8, z: 1.1 },
+    sweep: { cd: 5, t0: 0.30, t1: 0.85, flick: 1.06, end: 1.28, R: 2.9 /* (the real tail's reach as he turns, and the thin shock front it leads: its tip passes 2.5 to 3.4 tiles from his centre at this size (tests/_bahamut-size.js measures it), the front between) */, near: 2.4, z: 1.1 },
     star: { cd: 8, open: 0.10, openGap: 0.05, mark: 0.30, first: 0.70, gap: 0.12, n: 6, R: 1.3, ring: 0.8, fall: 0.2, end: 1.78, reach: 11.5, zSig: 4.6 },
     ai: { think: 0.2, sight: 11.5, close: 2.9, pack: 3, spread: 2.4, cluster: 2.0, opening: 0.7 },
   };

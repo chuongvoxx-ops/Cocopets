@@ -75,7 +75,7 @@ const BAHA_ULT = (() => {
       const f = fx();
       /* the camera (the game's own zoom control; it stays on the pet, which stays in the player's hands): back a little as he gathers, far back as the
          beam fires and through the cloud's rise, home again as it thins. Reduced motion: a small pull only. */
-      { const zf = rmo() ? CFG.zoomRm : CFG.zoom, k = 0.3 * sstep(UT.asc, UT.conv, t) + 0.7 * sstep(UT.conv, UT.rel - 0.25, t), back = 1 - sstep(UT.len - 1.0, UT.len - 0.15, t); g.zoomP = 1 - (1 - zf) * k * back; g.zoomT = 0.4; }
+      { const zf = rmo() ? CFG.zoomRm : CFG.zoom, k = 0.3 * sstep(UT.asc, UT.conv, t) + 0.7 * sstep(UT.conv, UT.rel - 0.25, t), back = 1 - sstep(UT.len - 0.3, UT.len, t); g.zoomP = 1 - (1 - zf) * k * back; g.zoomT = 0.4; }
       if (cross(UT.asc)) { SND.star(); hiss(UT.conv - UT.asc, 0.05, 900); note(98, UT.conv - UT.asc, 'sawtooth', 0.05, 392); note(147, UT.conv - UT.asc, 'sine', 0.05, 587, 0.05); try { if (typeof music !== 'undefined' && music.duck) music.duck(0.6, UT.det - UT.asc); } catch (e) {} }
       if (cross(UT.conv)) { SND.roar(1.2); note(880, UT.rel - UT.conv, 'sawtooth', 0.05, 220); note(55, UT.rel - UT.conv, 'sine', 0.2, 41); hiss(UT.rel - UT.conv, 0.16, 2400); shk(5, 0.3); if (f) f.flash(0.16, '#FFE1DA', 0.16); }
       for (let i = 0; i < 3; i++) if (cross(UT.conv + CFG.beamT * sc * CFG.rings[i])) { note(1568 - i * 261, 0.5, 'triangle', 0.07, 1568 - i * 261); J.ev['ring' + i] = g.t; }
@@ -139,7 +139,7 @@ const BAHA_ULT = (() => {
         const u = cl((t - UT.det) / 0.6); if (u < 1) { const X0 = sx(J.ix), Y0 = sy(J.iy) - 0.6 * Tz, w = (1 - u) * (1 - u) * (rmo() ? 0.5 : 1);   // (the fireball's flash whites the impact out: light on the picture, never a full-screen flash)
           Q.glow(X0, Y0, Tz * (7 + 9 * eout(u)), '#FFE9C8', 0.9 * w); Q.glow(X0, Y0, Tz * (4 + 5 * eout(u)), '#FFFFFF', w); Q.glow(X0, Y0, Tz * (2 + 2 * eout(u)), '#FFFFFF', w); P.burst(Q, X0, Y0, Tz * (4 + 16 * eout(u)), u, J.seed, 1); } } }
     /* the cloud: resident meshes placed in the world round the impact (x right, y toward the view, z up; tiles), one depth-tested pass (FX.M3) */
-    function cloud(c, J, Tz) { const M = FX.M3; if (!M.build()) return false; const tau = (J.t - UT.det) / sc, sd = J.seed, Hc = CFG.cloudH * eout(tau / 1.35), fade = 1 - sstep(1.8, 2.4, tau), er = sstep(1.55, 2.4, tau) * 0.85, lo = lowFx(); if (tau < 0) return false;
+    function cloud(c, J, Tz) { const M = FX.M3; if (!M.build()) return false; const tau = (J.t - UT.det) / sc, sd = J.seed, Hc = CFG.cloudH * eout(tau / 1.35), fade = 1 - sstep(1.75, 2.35, tau), er = sstep(1.45, 2.35, tau) * 0.9, lo = lowFx(); if (tau < 0) return false;
       M.begin(J.t);
       // the ground: the shock ring racing out across the arena and off the screen, its dust wall rolling behind it, a second fainter front
       { const u = cl(tau / 1.3), R = CFG.shockR * eout(u), a = 1 - sstep(0.72, 1, u); M.add('dust', 0, 0, 0.3, R * 0.93, R * 0.93, 3.2 + 4.5 * u, 0, 0.8 * a, 1.0 * (1 - u), 0, sd, 0.12 + 0.5 * u, 0.05, 6); M.add('ring', 0, 0, 0.1, R, R, 4.5, 0, a, 1.5, 0, sd, 0, 0, 0);
