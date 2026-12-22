@@ -576,6 +576,7 @@ const BAHA_GL = (() => {
     if (si) { const b0 = UA; for (let i = 0; i < 9; i++) fMirW(b0 + i, b0 + i, CH); } }
   let LPD2 = 0;
   function legFK(si, a1, a2, a3, a4, toe, splay) { const PV = B.PV, TH = LEGB[si], SN = TH + 1, MTb = TH + 2, FT = TH + 3;
+    a2 = a2 < -2.45 ? -2.45 : a2 > -0.55 ? -0.55 : a2; a3 = a3 < 0.55 ? 0.55 : a3 > 2.05 ? 2.05 : a3;
     fAt(TH, PV, LEG.hip[0], LEG.hip[1], LEG.hip[2]); fRx(TH, -splay); fRy(TH, -a1); fAt(SN, TH, 0, 0, -LEG.L1); fRy(SN, -a2); fAt(MTb, SN, 0, 0, -LEG.L2); fRy(MTb, -a3); fAt(FT, MTb, 0, 0, -LEG.L3); fRy(FT, -a4);
     for (let f = 0; f < 3; f++) { const F = TH + 4 + f; fAt(F, FT, 0.2, (f - 1) * 0.42, -1.0); fRx(F, (f - 1) * 0.34); fRy(F, -toe - 0.25); }
     { const F = TH + 7; fAt(F, FT, -0.3, -0.1, -0.5); fRy(F, 1.9 + toe * 0.5); }
@@ -598,38 +599,50 @@ const BAHA_GL = (() => {
   let OCC_ = null, NOC = 0; const occ1 = (f, x, y, z, r) => { fP(f, x, y, z); OCC_[NOC * 4] = PX * WS; OCC_[NOC * 4 + 1] = PY * WS; OCC_[NOC * 4 + 2] = PZ * WS; OCC_[NOC * 4 + 3] = r * WS; NOC++; };
   const kOf = S => { const f = num(S && S.form, 0); return f >= 1.5 ? 3 : f >= 0.5 ? 2 : 1; };
   const arr = (A, i, d) => (A && A[i] != null && isFinite(A[i]) ? +A[i] : d);
-  function newState() { return { t: null, sig: NaN, lod: -1, A: new Float64Array(NSK), aw: new Float64Array(ANCH.length * 3), ext: new Float64Array(4), tp: new Float64Array((NTL + 2) * 3), wph: 0, hd: 0, spin0: 0, K: 1, k: 1, zU: 0, xp: new Float32Array(16), wp: new Float32Array(6), occ: new Float32Array(48), nocc: 0, sail: new Float32Array(9), lockG: new Float32Array(8), tpu: new Float32Array(NTEN), first: true, out: null }; }
-  let LAST = null;
-  const sigOf = (S, size, lod, tile) => { let s = num(S.t, 0) * 1.37 + size * 0.11 + lod * 7 + tile * 0.0171 + num(S.form, 0) * 3 + num(S.face, 1) + num(S.yaw, 0) * 2.1 + num(S.bank, 0) * 3.3 + num(S.pitch, 0) * 4.7 + num(S.z, 0) * 5.1 + num(S.vx, 0) * 0.71 + num(S.vy, 0) * 0.93 + num(S.speed, 0) + num(S.turnRate, 0) * 1.9 + num(S.settle, 0) * 2.3 + num(S.beat, 0) * 1.1 + num(S.ph, -1) * 6.1 + num(S.brake, 0) * 1.7 + num(S.unfold, 1) * 8.3 + num(S.slashL, 0) * 9.1 + num(S.slashR, 0) * 10.3 + num(S.jaw, 0) * 1.3 + num(S.lookDown, 0) * 2.9 + num(S.roar, 0) * 3.7 + num(S.starOpen, 0) * 4.1 + num(S.lock, 0) * 5.3 + num(S.tailK, 0) * 6.7 + num(S.sweep, 0) * 7.9 + num(S.spin, 0) * 8.9 + num(S.converge, 0) * 9.7 + num(S.dissolve, 0) * 1.03 + (TMODES[S.tailMode] || 0) * 11;
-    if (S.spread) s += arr(S.spread, 0, 0) * 1.9 + arr(S.spread, 1, 0) * 2.7 + arr(S.spread, 2, 0) * 3.1; if (S.headAim) s += num(S.headAim.x, 0) * 0.017 + num(S.headAim.y, 0) * 0.023;
-    if (S.tendrils) for (let i = 0; i < NTEN; i++) { const E = S.tendrils[i]; if (E) s += (num(E.x, 0) * 0.011 + num(E.y, 0) * 0.013 + num(E.tension, 0) * 1.7 + num(E.wrap, 0) * 2.3 + num(E.pulse, 0) * 0.9 + (E.x == null ? 0.37 : 0)) * (i + 1); } return s; };
-  /* solve0(S, size, opts): pose every bone (FR), the anchors and the extents (S._bh); returns the pose state. opts: tile, still (springs snap), lod, el (the view's elevation) */
+  function newState() { return { t: null, IN: new Float64Array(IN_N).fill(NaN), lod: -1, A: new Float64Array(NSK), aw: new Float64Array(ANCH.length * 3), ext: new Float64Array(4), tp: new Float64Array((NTL + 2) * 3), wph: 0, hd: 0, spin0: 0, K: 1, k: 1, zU: 0, xp: new Float32Array(16), wp: new Float32Array(6), occ: new Float32Array(48), nocc: 0, sail: new Float32Array(9), lockG: new Float32Array(8), tpu: new Float32Array(NTEN), first: true, out: null }; }
+  let LAST = null; const NOOPT = { lod: false, tile: 0, el: null, still: false, force: false };
+  /* the pose's fields, read ONCE a solve into a flat array (ingest: the only code that looks at S, so pose objects of any shape cost the solver nothing);
+     the array is also the pose's signature: an identical one means the frame already solved is still right (an anchor() after draw() solves nothing) */
+  const IN_N = 56 + NTEN * 6, I = { t: 0, k: 1, face: 2, yaw: 3, bank: 4, pitch: 5, z: 6, vx: 7, vy: 8, speed: 9, turn: 10, settle: 11, spread: 12, beat: 15, ph: 16, brake: 17, unfold: 18, pulse: 19, slashL: 25, slashR: 26, bladeGlow: 27, aim: 28, aimX: 29, aimY: 30,
+    jaw: 31, look: 32, roar: 33, eye: 34, star: 35, open: 36, lock: 37, joint: 38, tmode: 39, tailK: 40, sweep: 41, spin: 42, conv: 43, tenGlow: 44, dis: 45, charge: 46, rm: 47, size: 48, lod: 49, tile: 50, el: 51, ten: 56 };
+  const INB = new Float64Array(IN_N), NONE = -1e9;
+  function ingest(S, size, lod, tile, el) { const N = INB; N[I.t] = num(S.t, 0); N[I.k] = kOf(S); N[I.face] = num(S.face, 1) >= 0 ? 1 : -1; N[I.yaw] = max(-1, min(1, num(S.yaw, 0.88))); N[I.bank] = num(S.bank, 0); N[I.pitch] = num(S.pitch, 0); N[I.z] = max(0, num(S.z, 0)); N[I.vx] = num(S.vx, 0); N[I.vy] = num(S.vy, 0);
+    N[I.speed] = S.speed != null && isFinite(S.speed) ? max(0, +S.speed) : hypot(N[I.vx], N[I.vy]); N[I.turn] = max(-4, min(4, num(S.turnRate, 0))); N[I.settle] = cl(num(S.settle, 0)); const sp = S.spread; for (let i = 0; i < 3; i++) N[I.spread + i] = cl(arr(sp, i, SPREAD0[i]));
+    N[I.beat] = S.beat != null && isFinite(S.beat) ? cl(+S.beat) : NONE; N[I.ph] = S.ph != null && isFinite(S.ph) ? +S.ph : NONE; N[I.brake] = cl(num(S.brake, 0)); N[I.unfold] = cl(num(S.unfold, 1)); const wp = S.wingPulse; for (let i = 0; i < 6; i++) N[I.pulse + i] = cl(arr(wp, i, 0));
+    N[I.slashL] = cl(num(S.slashL, 0)); N[I.slashR] = cl(num(S.slashR, 0)); N[I.bladeGlow] = cl(num(S.bladeGlow, 0)); const hA = S.headAim; if (hA && isFinite(hA.x) && isFinite(hA.y)) { N[I.aim] = 1; N[I.aimX] = +hA.x; N[I.aimY] = +hA.y; } else { N[I.aim] = 0; N[I.aimX] = 0; N[I.aimY] = 0; }
+    N[I.jaw] = cl(num(S.jaw, 0)); N[I.look] = cl(num(S.lookDown, 0)); N[I.roar] = cl(num(S.roar, 0)); N[I.eye] = cl(num(S.eye, 0.7)); N[I.star] = max(0, min(2, num(S.star, 0.6))); N[I.open] = cl(num(S.starOpen, 0)); N[I.lock] = cl(num(S.lock, 0)); N[I.joint] = max(0, min(2, num(S.jointGlow, 0.5)));
+    const tm = TMODES[S.tailMode] || 0; N[I.tmode] = tm; N[I.tailK] = cl(num(S.tailK, tm ? 1 : 0)); N[I.sweep] = cl(num(S.sweep, 0)); N[I.spin] = num(S.spin, 0); N[I.conv] = cl(num(S.converge, 0)); N[I.tenGlow] = max(0, min(2, num(S.tendrilGlow, 0.6))); N[I.dis] = cl(num(S.dissolve, 0)); N[I.charge] = cl(num(S.charge, 0));
+    N[I.rm] = S.rm || redM() ? 1 : 0; N[I.size] = size; N[I.lod] = lod; N[I.tile] = tile; N[I.el] = el;
+    const T = S.tendrils; for (let i = 0; i < NTEN; i++) { const o = I.ten + i * 6, E = T ? T[i] : null; if (E) { const has = E.x != null && isFinite(E.x) && isFinite(E.y); N[o] = has ? 1 : 0.5; N[o + 1] = has ? +E.x : 0; N[o + 2] = has ? +E.y : 0; N[o + 3] = has ? cl(num(E.tension, 1)) : 0; N[o + 4] = max(-1, min(1, num(E.pulse, -1))); N[o + 5] = has ? cl(num(E.wrap, 0)) : 0; } else { N[o] = 0; N[o + 1] = 0; N[o + 2] = 0; N[o + 3] = 0; N[o + 4] = -1; N[o + 5] = 0; } } }
   function solve0(S, size, opts) {
-    opts = opts || {}; let st = S._bh || (S._bh = newState()); const lod = opts.lod ? 1 : 0, K = unitOf(size), k = kOf(S), t = num(S.t, 0), still = !!opts.still, el = opts.el == null ? EL : opts.el, tile = opts.tile || (S.tile > 0 ? +S.tile : size / 3), sig = sigOf(S, size, lod, tile) + el * 13.7;
-    if (LAST === st && st.sig === sig && !opts.force) return st;
-    let dt = st.t == null || still ? 0 : t - st.t; if (!(dt >= 0) || dt > 0.5) { st.first = true; dt = 0; } if (dt > 0.1) dt = 0.1; const snap = still || st.first; st.first = false; st.t = t; st.sig = sig; st.lod = lod; st.K = K; st.k = k; LAST = st;
-    const A = st.A, rm = !!(S.rm || redM()), live = rm ? 0.3 : 1, xT = tile / K, zT = tile / (CE * K), yT = tile / (SE * K);
+    opts = opts || NOOPT; const st = S._bh || (S._bh = newState()), lod = opts.lod ? 1 : 0, el = opts.el == null ? EL : opts.el, tile = opts.tile || (S.tile > 0 ? +S.tile : size / 3); ingest(S, size, lod, tile, el);
+    const N = st.IN; let same = LAST === st && !opts.force; if (same) for (let i = 0; i < IN_N; i++) if (N[i] !== INB[i]) { same = false; break; } if (same) return st; N.set(INB);
+    return solveA(st, size, lod, !!opts.still, el, tile);
+  }
+  function solveA(st, size, lod, still, el, tile) { const N = st.IN, K = unitOf(size);
+    const k = N[I.k], t = N[I.t]; let dt = st.t == null || still ? 0 : t - st.t; if (!(dt >= 0) || dt > 0.5) { st.first = true; dt = 0; } if (dt > 0.1) dt = 0.1; const snap = still || st.first; st.first = false; st.t = t; st.lod = lod; st.K = K; st.k = k; LAST = st;
+    const A = st.A, live = N[I.rm] ? 0.3 : 1, xT = tile / K, zT = tile / (CE * K), yT = tile / (SE * K);
     /* ---- inputs, eased ---- */
-    const dis = cl(num(S.dissolve, 0)), unf = s1(A, SK.unf, cl(num(S.unfold, 1)), 14, dt, snap), chg = s1(A, SK.chg, cl(num(S.charge, 0)), 8, dt, snap);
-    const face = num(S.face, 1) >= 0 ? 1 : -1, yawIn = max(-1, min(1, num(S.yaw, 0.88))), hdT = face > 0 ? yawIn * PI / 2 : PI - yawIn * PI / 2, spin = num(S.spin, 0);
-    if (snap) { st.hd = hdT; A[SK.hdM] = hdT; A[SK.hdT] = hdT; } else { let d = angD(hdT, st.hd); if (abs(d) > 2.6) d = abs(d) * (cos(st.hd) >= 0 ? 1 : -1); st.hd += d * (1 - exp(-dt * 4.2)); }
+    const dis = N[I.dis], unf = s1(A, SK.unf, N[I.unfold], 14, dt, snap), chg = s1(A, SK.chg, N[I.charge], 8, dt, snap);
+    const face = N[I.face], hdT = face > 0 ? N[I.yaw] * PI / 2 : PI - N[I.yaw] * PI / 2, spin = N[I.spin];
+    if (snap) { st.hd = hdT; A[SK.hdM] = hdT + spin; A[SK.hdT] = hdT + spin; } else { let d = angD(hdT, st.hd); if (abs(d) > 2.6) d = abs(d) * (cos(st.hd) >= 0 ? 1 : -1); st.hd += d * (1 - exp(-dt * 4.2)); }
     const hd = st.hd, hdS = hd + spin, spinV = dt > 0 ? (spin - st.spin0) / dt : 0; st.spin0 = spin;
-    const tk = cl(num(S.tailK, S.tailMode && S.tailMode !== 'rest' ? 1 : 0)), tmode = TMODES[S.tailMode] || 0, swK = tmode === 2 ? tk : 0;
+    const tk = N[I.tailK], tmode = N[I.tmode], swK = tmode === 2 ? tk : 0;
     sA(A, SK.hdM, hdS, lerp(3.2, 30, swK), dt, snap); sA(A, SK.hdT, hdS, lerp(1.7, 30, swK), dt, snap);
-    const vwx = s1(A, SK.vwx, num(S.vx, 0) * xT, 5, dt, snap), vwy = s1(A, SK.vwy, num(S.vy, 0) * yT, 5, dt, snap), ch = cos(hd), sh = sin(hd), vfT = (vwx * ch + vwy * sh) / xT, vlT = (-vwx * sh + vwy * ch) / xT;
-    const spd = s1(A, SK.spd, S.speed != null && isFinite(S.speed) ? max(0, +S.speed) : hypot(num(S.vx, 0), num(S.vy, 0)), 5, dt, snap), trn = s2(A, SK.trn, max(-4, min(4, num(S.turnRate, 0))), 7, 0.75, dt, snap);
-    const bankT = num(S.bank, 0) - trn * 0.11 - max(-0.35, min(0.35, vlT * 0.07)), bank = s2(A, SK.bank, max(-0.9, min(0.9, bankT)), 5.2, 0.62, dt, snap), bankLead = bankT - bank;
-    const pitchT = num(S.pitch, 0) + 0.06 + 0.3 * sstep(0.2, 4.5, spd) * (vfT >= -0.2 ? 1 : -0.4), pitch = s2(A, SK.pitch, max(-0.6, min(1.25, pitchT)), 4.6, 0.7, dt, snap);
-    const sag = s2(A, SK.sag, cl(num(S.settle, 0)), 8, 0.42, dt, snap), jawI = s1(A, SK.jaw, cl(num(S.jaw, 0)), 22, dt, snap), look = s2(A, SK.look, cl(num(S.lookDown, 0)), 9, 0.8, dt, snap), roar = s1(A, SK.roar, cl(num(S.roar, 0)), 12, dt, snap);
-    const open = s2(A, SK.open, cl(num(S.starOpen, 0)), 9, 0.6, dt, snap), conv = s1(A, SK.conv, cl(num(S.converge, 0)), 10, dt, snap), brake = s2(A, SK.brake, cl(num(S.brake, 0)), 8, 0.6, dt, snap), lock = cl(num(S.lock, 0));
-    const beatIn = S.beat != null && isFinite(S.beat) ? cl(+S.beat) : 0.3 + 0.45 * sstep(0.2, 4, spd), beat = s1(A, SK.beat, beatIn, 5, dt, snap) * (1 - 0.85 * sstep(0.2, 0.9, lock)) * live;
-    if (S.ph != null && isFinite(S.ph)) st.wph = +S.ph; else if (dt > 0) st.wph += dt * lerp(0.46, 0.92, sstep(0.2, 4.5, spd)) * (0.75 + 0.5 * beat); const wph = st.wph;
+    const vwx = s1(A, SK.vwx, N[I.vx] * xT, 5, dt, snap), vwy = s1(A, SK.vwy, N[I.vy] * yT, 5, dt, snap), ch = cos(hd), sh = sin(hd), vfT = (vwx * ch + vwy * sh) / xT, vlT = (-vwx * sh + vwy * ch) / xT;
+    const spd = s1(A, SK.spd, N[I.speed], 5, dt, snap), trn = s2(A, SK.trn, N[I.turn], 7, 0.75, dt, snap);
+    const bankT = N[I.bank] - trn * 0.11 - max(-0.35, min(0.35, vlT * 0.07)), bank = s2(A, SK.bank, max(-0.9, min(0.9, bankT)), 5.2, 0.62, dt, snap), bankLead = bankT - bank;
+    const pitchT = N[I.pitch] + 0.06 + 0.3 * sstep(0.2, 4.5, spd) * (vfT >= -0.2 ? 1 : -0.4), pitch = s2(A, SK.pitch, max(-0.6, min(1.25, pitchT)), 4.6, 0.7, dt, snap);
+    const sag = s2(A, SK.sag, N[I.settle], 8, 0.42, dt, snap), jawI = s1(A, SK.jaw, N[I.jaw], 22, dt, snap), look = s2(A, SK.look, N[I.look], 9, 0.8, dt, snap), roar = s1(A, SK.roar, N[I.roar], 12, dt, snap);
+    const open = s2(A, SK.open, N[I.open], 9, 0.6, dt, snap), conv = s1(A, SK.conv, N[I.conv], 10, dt, snap), brake = s2(A, SK.brake, N[I.brake], 8, 0.6, dt, snap), lock = N[I.lock];
+    const beatIn = N[I.beat] > NONE ? N[I.beat] : 0.3 + 0.45 * sstep(0.2, 4, spd), beat = s1(A, SK.beat, beatIn, 5, dt, snap) * (1 - 0.85 * sstep(0.2, 0.9, lock)) * live;
+    if (N[I.ph] > NONE) st.wph = N[I.ph]; else if (dt > 0) st.wph += dt * lerp(0.46, 0.92, sstep(0.2, 4.5, spd)) * (0.75 + 0.5 * beat); const wph = st.wph;
     /* ---- the root: the heading, the hover height (the stroke heaves it), the lean into travel, the bank (the body follows the head into it) ---- */
-    const zU = max(0, num(S.z, 0)) * zT, heave = (-0.9 * strokeA(wph + 0.12) * beat + 0.45 * sin(t * 1.3) * live * (1 - beat)) * sstep(0.2, 0.9, unf); st.zU = zU;
+    const zU = N[I.z] * zT, heave = (-0.9 * strokeA(wph + 0.12) * beat + 0.45 * sin(t * 1.3) * live * (1 - beat)) * sstep(0.2, 0.9, unf); st.zU = zU;
     fI(HDG); fRz(HDG, hdS);
     fAt(ROOT, HDG, 0, 0, BASEH + zU + heave - 2.6 * sag); fRy(ROOT, pitch + 0.1 * sag); fRx(ROOT, bank);
-    const CH = B.CH, AB = B.AB, PV = B.PV, slL = cl(num(S.slashL, 0)), slR = cl(num(S.slashR, 0));
-    const shL = cutS(slL), shR = cutS(slR), dropS = sstep(0.05, 0.3, num(S.sweep, 0)) * (1 - sstep(0.8, 1, num(S.sweep, 0))) * swK;
+    const CH = B.CH, AB = B.AB, PV = B.PV, slL = N[I.slashL], slR = N[I.slashR];
+    const shL = cutS(slL), shR = cutS(slR), dropS = sstep(0.05, 0.3, N[I.sweep]) * (1 - sstep(0.8, 1, N[I.sweep])) * swK;
     fCp(CH, ROOT); fRz(CH, -0.32 * (shL - shR)); fRx(CH, -0.3 * dropS); fRy(CH, 0.12 * (shL + shR) + 0.1 * look - 0.12 * roar);
     fAt(AB, CH, ABJ[0], ABJ[1], ABJ[2]); fRy(AB, -0.05 - 0.3 * pitch + 0.1 * look + 0.14 * sag); fRx(AB, -0.3 * bank + 0.22 * dropS); fRz(AB, 0.2 * (shL - shR) - 0.05 * trn);
     fAt(PV, AB, PVJ[0], PVJ[1], PVJ[2]); fRy(PV, 0.07 - 0.26 * pitch + 0.16 * sag); fRx(PV, -0.22 * bank + 0.12 * dropS); fRz(PV, -0.1 * trn);
@@ -637,7 +650,7 @@ const BAHA_GL = (() => {
     /* ---- the wings: arrival unfolds the pairs in sequence (main, upper, lower); the main pair drives the downstroke, the upper pair steadies, the
        lower pair brakes; the blades' cuts; the joints lock one pair after another ---- */
     for (let w = 0; w < 3; w++) { const u0 = w === 1 ? 0.16 : w === 0 ? 0.38 : 0.58, uk = sstep(u0, u0 + 0.34, unf), lk = sstep(0.12 + 0.2 * w, 0.42 + 0.2 * w, lock), ph = wph - (w === 0 ? 0.42 : w === 2 ? 0.17 : 0), amp = beat * (w === 1 ? 0.5 : w === 0 ? 0.13 : 0.24) * (1 - lk);
-      const a = strokeA(ph), up = strokeUp(ph), va = (strokeA(ph + 0.03) - strokeA(ph - 0.03)) * 8, spIn = cl(arr(S.spread, w, SPREAD0[w]));
+      const a = strokeA(ph), up = strokeUp(ph), va = (strokeA(ph + 0.03) - strokeA(ph - 0.03)) * 8, spIn = N[I.spread + w];
       const lagA = s2(A, SK.wl + w * 4, -0.2 * va * amp, 9, 0.55, dt, snap), cam = s2(A, SK.wl + w * 4 + 2, 0.2 * va * amp, 8, 0.5, dt, snap);
       st.lockG[w] = lk;
       for (let si = 0; si < 2; si++) { const sgn = si ? -1 : 1, sl = w === 1 ? (si ? slR : slL) : 0, cw = cutW(sl), cc = cutC(sl), osl = w === 1 ? (si ? slL : slR) : 0;
@@ -648,21 +661,21 @@ const BAHA_GL = (() => {
         const swA = -0.22 * amp * a + (w === 2 ? -0.55 : -0.1) * brake + 0.42 * cw - 1.72 * cc + 0.25 * pitch * (w === 1 ? 0.6 : 1) - 0.12 * roar - 0.22 * conv * (w === 1 ? 1 : 0.5);
         const twist = 0.16 * va * amp + (w === 2 ? 0.5 : 0.1) * brake - 0.45 * cc + 0.2 * cw;
         wingFK(w, si, sp, flap, swA, twist, lagA + 0.3 * cw - 0.22 * cc, cam + 0.12 * cc, 0.36 * up * amp * 2 + 0.3 * sag + 0.25 * cw, -0.16 * cc - 0.06 * up * amp * 2); } }
-    return solveB(S, st, opts, dt, snap, K, k, t, live, xT, yT, zT, hd, hdS, spinV, tmode, tk, swK, vwx, vwy, spd, trn, bank, bankLead, pitch, sag, jawI, look, roar, open, conv, lock, unf, chg, dis, lod, el, face);
+    return solveB(st, dt, snap, K, k, t, live, xT, yT, zT, hd, hdS, spinV, tmode, tk, swK, vwx, vwy, spd, trn, bank, bankLead, pitch, sag, jawI, look, roar, open, conv, lock, unf, chg, dis, lod, el, face);
   }
   /* the solver's second half: the neck and head, the foreclaws and legs, the star, the tail, the tendrils, the anchors and extents */
-  const HJ0 = [1.9, 0, 7.5], NB0 = [0.5, 0, 3.6], NKC = new Float64Array(12);
-  function solveB(S, st, opts, dt, snap, K, k, t, live, xT, yT, zT, hd, hdS, spinV, tmode, tk, swK, vwx, vwy, spd, trn, bank, bankLead, pitch, sag, jawI, look, roar, open, conv, lock, unf, chg, dis, lod, el, face) {
-    const A = st.A, CH = B.CH, AB = B.AB, PV = B.PV, HD = B.HD, JW = B.JW; AWC = st.aw;
+  const HJ0 = [2.0, 0, 7.0], NB0 = [0.5, 0, 3.6], NKC = new Float64Array(12);
+  function solveB(st, dt, snap, K, k, t, live, xT, yT, zT, hd, hdS, spinV, tmode, tk, swK, vwx, vwy, spd, trn, bank, bankLead, pitch, sag, jawI, look, roar, open, conv, lock, unf, chg, dis, lod, el, face) {
+    const A = st.A, N = st.IN, CH = B.CH, AB = B.AB, PV = B.PV, HD = B.HD, JW = B.JW; AWC = st.aw;
     /* ---- the head: where it looks (headAim: a point on the floor; else the facing side, scanning slowly), the neck's curve to it ---- */
     fP(CH, HJ0[0] + 2.4 * look - 0.5 * roar + 0.5 * conv, HJ0[1], HJ0[2] - 1.9 * look + 0.9 * roar - 0.4 * sag - 0.5 * conv); let jx = PX, jy = PY, jz = PZ;
-    let ax, ay, az; const hA = S.headAim;
-    if (hA && isFinite(hA.x) && isFinite(hA.y)) { ax = hA.x / K - jx; ay = (hA.y / K + 1.5 * CE) / SE - jy; az = 1.5 - jz; }
+    let ax, ay, az; const hA = N[I.aim] > 0.5;
+    if (hA) { ax = N[I.aimX] / K - jx; ay = (N[I.aimY] / K + 1.5 * CE) / SE - jy; az = 1.5 - jz; }
     else { const sc = 0.24 * sin(t * 0.37 + 1.1) * live + 0.1 * sin(t * 0.83) * live; ax = face * 0.86 + sc * 0.5; ay = 0.5 - sc; az = -0.2 - 0.03 * st.zU / max(1, zT) + 0.06 * sin(t * 0.5) * live; }
     let al = hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
     /* (the aim is held within reach of the neck: never more than about 100 degrees off the chest's facing; looking down and the ultimate's convergence pull it onto the chest's axis) */
     fD(CH, 1, 0, 0); const cfx = PX, cfy = PY, cfz = PZ; fD(CH, 0, 0, 1); const cux = PX, cuy = PY, cuz = PZ; { const d = ax * cfx + ay * cfy + az * cfz; if (d < -0.15) { const f = -0.15 - d; ax += cfx * f * 1.4; ay += cfy * f * 1.4; az += cfz * f * 1.4; } }
-    { const lk = max(look, conv * 0.85), dx2 = cfx * 0.62 - cux * 0.78 * (look > conv * 0.85 ? 1 : 0.35), dy2 = cfy * 0.62 - cuy * 0.78 * (look > conv * 0.85 ? 1 : 0.35), dz2 = cfz * 0.62 - cuz * 0.78 * (look > conv * 0.85 ? 1 : 0.35); if (!(hA && isFinite(hA.x)) || conv > 0) { ax = lerp(ax, dx2, lk * 0.85); ay = lerp(ay, dy2, lk * 0.85); az = lerp(az, dz2, lk * 0.85); } else az -= 0.25 * look; }
+    { const lk = max(look, conv * 0.85), dx2 = cfx * 0.62 - cux * 0.78 * (look > conv * 0.85 ? 1 : 0.35), dy2 = cfy * 0.62 - cuy * 0.78 * (look > conv * 0.85 ? 1 : 0.35), dz2 = cfz * 0.62 - cuz * 0.78 * (look > conv * 0.85 ? 1 : 0.35); if (!hA || conv > 0) { ax = lerp(ax, dx2, lk * 0.85); ay = lerp(ay, dy2, lk * 0.85); az = lerp(az, dz2, lk * 0.85); } else az -= 0.25 * look; }
     az += 0.3 * roar; al = hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
     ax = s1(A, SK.hax, ax, 9, dt, snap); ay = s1(A, SK.hay, ay, 9, dt, snap); az = s1(A, SK.haz, az, 9, dt, snap);
     fLookX(HD, jx, jy, jz, ax, ay, az, cux * 0.4, cuy * 0.4, 0.6 + cuz * 0.4); fRx(HD, -0.5 * bankLead - 0.18 * bank + 0.05 * sin(t * 0.6) * live); FSC[HD] = 1;
@@ -678,19 +691,19 @@ const BAHA_GL = (() => {
       const tx = d0 * (NKC[3] - NKC[0]) + d1 * (NKC[6] - NKC[3]) + d2 * (NKC[9] - NKC[6]), ty = d0 * (NKC[4] - NKC[1]) + d1 * (NKC[7] - NKC[4]) + d2 * (NKC[10] - NKC[7]), tz = d0 * (NKC[5] - NKC[2]) + d1 * (NKC[8] - NKC[5]) + d2 * (NKC[11] - NKC[8]);
       const b = thr ? B.TP0 + j : B.NK0 + j; fLook(b, px, py, pz, px + tx, py + ty, pz + tz, lerp(cfx, hx, u), lerp(cfy, hy, u), lerp(cfz, hz, u)); if (thr) { fRy(b, 0.1 + 0.22 * look * (1 - j / NTP)); FSC[b] = 1 - 0.04 * j; } }
     /* ---- the foreclaws (the hand's place in the chest's frame) and the legs (they trail in travel, fold on a landing) ---- */
-    for (let si = 0; si < 2; si++) { const sl = cl(num(si ? S.slashR : S.slashL, 0)), cs = sstep(0.1, 0.4, sl) * (1 - sstep(0.6, 1, sl)), ph = t * 0.7 + si * 1.9, idl = live * (1 - conv);
+    for (let si = 0; si < 2; si++) { const sl = N[si ? I.slashR : I.slashL], cs = sstep(0.1, 0.4, sl) * (1 - sstep(0.6, 1, sl)), ph = t * 0.7 + si * 1.9, idl = live * (1 - conv);
       armFK(si, 3.0 + 0.3 * sin(ph) * idl + 1.6 * conv + 1.0 * look + 0.9 * cs - 0.5 * roar - 0.9 * pitch, 6.9 + 0.25 * cos(ph * 0.8) * idl - 1.6 * conv - 0.8 * look - 1.7 * cs + 1.5 * roar, -5.0 + 0.3 * sin(ph * 1.3) * idl + 2.2 * conv + 0.9 * look + 0.6 * cs + 1.1 * roar - 0.9 * sag, 0.3 + 0.35 * cs + 0.25 * sin(ph * 0.9) * idl - 0.25 * roar + 0.3 * chg, 0.14 * roar + 0.1 * conv);
       const lp = t * 0.6 + si * 2.6, tr = 0.9 * pitch + 0.07 * sstep(0.5, 4, spd);
-      legFK(si, 0.9 - tr + 0.1 * sin(lp) * live + 0.3 * sag, -1.7 + 0.5 * tr - 0.12 * sin(lp + 0.6) * live - 0.4 * sag, 1.35 - 0.25 * tr + 0.1 * sin(lp + 1.3) * live + 0.36 * sag, -0.45 + 0.3 * sag, 0.3 + 0.2 * sin(lp * 1.3) * live - 0.3 * sag, 0.13 + 0.05 * sag); }
+      legFK(si, 1.02 - tr + 0.1 * sin(lp) * live + 0.28 * sag, -1.9 + 0.5 * tr - 0.12 * sin(lp + 0.6) * live - 0.36 * sag, 1.48 - 0.25 * tr + 0.1 * sin(lp + 1.3) * live + 0.3 * sag, -0.45 + 0.3 * sag, 0.3 + 0.2 * sin(lp * 1.3) * live - 0.3 * sag, 0.13 + 0.05 * sag); }
     /* ---- the Star Core: the star swells and comes forward as its socket opens (the four petals slide out along their diagonals), the lit ring turns ---- */
     { const pu = 0.03 * sin(t * 2.3) * live; fAt(B.ST, CH, STARP[0] + 0.32 * open, 0, 0); FSC[B.ST] = (1 + 0.16 * open + pu) * sstep(0.02, 0.16, unf); fAt(B.SR, CH, STARP[0], 0, 0); fRx(B.SR, t * (0.5 + 2.2 * open)); FSC[B.SR] = 1 + 0.3 * open;
       for (let q = 0; q < 4; q++) { const a = PI / 4 - q * PI / 2, o = 0.78 * open; fAt(B.SP0 + q, CH, STARP[0] + 0.1 * open, sin(a) * o, cos(a) * o); } }
-    return solveC(S, st, opts, dt, snap, K, k, t, live, xT, yT, zT, hd, hdS, spinV, tmode, tk, swK, vwx, vwy, spd, trn, sag, conv, unf, dis, lod, el, jawA, roar);
+    return solveC(st, dt, snap, K, k, t, live, xT, yT, zT, hd, hdS, spinV, tmode, tk, swK, vwx, vwy, spd, trn, sag, conv, unf, dis, lod, el, jawA, roar);
   }
   /* the solver's third part: the tail (a chain of fixed-length segments following a travelling curve), the tendrils, the anchors, the extents */
   const TROOT = [-1.3, 0, -3.7], TIPL = 11.5, TENP = TEN.map(T => B[T.par]);
-  function solveC(S, st, opts, dt, snap, K, k, t, live, xT, yT, zT, hd, hdS, spinV, tmode, tk, swK, vwx, vwy, spd, trn, sag, conv, unf, dis, lod, el, jawA, roar) {
-    const A = st.A, CH = B.CH, PV = B.PV, HD = B.HD, tp = st.tp; AWC = st.aw;
+  function solveC(st, dt, snap, K, k, t, live, xT, yT, zT, hd, hdS, spinV, tmode, tk, swK, vwx, vwy, spd, trn, sag, conv, unf, dis, lod, el, jawA, roar) {
+    const A = st.A, N = st.IN, CH = B.CH, PV = B.PV, HD = B.HD, tp = st.tp; AWC = st.aw;
     /* ---- the tail: its curve's control points (rest S / drawn in / the sweep's reach / the flick's travelling whip) in a frame that lags the heading
        (more toward the tip: it follows late in turns) and trails the travel; then the chain, each segment exactly TLSEG long, kept off the floor ---- */
     fP(PV, TROOT[0], TROOT[1], TROOT[2]); const rx = PX, ry = PY, rz = PZ; tp[0] = rx; tp[1] = ry; tp[2] = rz;
@@ -726,14 +739,14 @@ const BAHA_GL = (() => {
     /* ---- the eight tendrils: each a curve from its port on the back: an idle S that drifts on its own clock and trails travel and turns with its own
        delay; a target pulls it taut (tension), loops it round the point (wrap); convergence spirals all eight into the muzzle. Knots along it carry
        the tube: a twisting, tapering ribbon ---- */
-    const nk = lod ? NKL : NKF, ue = sstep(0.68, 1, unf) * (1 - 0.6 * sstep(0.5, 1, dis)), TEs = S.tendrils, wK = 0.8 + 0.1 * k, rch = 0.5 + 0.5 * cl((A[SK.sp + 4] + A[SK.sp + 6]) * 0.5);
-    for (let ti = 0; ti < NTEN; ti++) { const si = ti < 4 ? 0 : 1, sg = si ? -1 : 1, T = TEN[ti & 3], C0 = TENC[ti & 3], b0 = TK0 + ti * NKF, E = TEs ? TEs[ti] : null;
+    const nk = lod ? NKL : NKF, ue = sstep(0.68, 1, unf) * (1 - 0.6 * sstep(0.5, 1, dis)), wK = 0.8 + 0.1 * k, rch = 0.5 + 0.5 * cl((A[SK.sp + 4] + A[SK.sp + 6]) * 0.5);
+    for (let ti = 0; ti < NTEN; ti++) { const si = ti < 4 ? 0 : 1, sg = si ? -1 : 1, T = TEN[ti & 3], C0 = TENC[ti & 3], b0 = TK0 + ti * NKF, eo = I.ten + ti * 6;
       fP(TENP[ti & 3], T.r[0], sg * T.r[1], T.r[2]); const ox = PX, oy = PY, oz = PZ; setA(AI.tendrilRoot0 + ti, ox, oy, oz);
       const o6 = SK.ten + ti * 6, lx = s2(A, o6, -vwx * T.lag * 0.6, 1.6 / T.lag, 0.75, dt, snap), ly = s2(A, o6 + 2, -vwy * T.lag * 0.6, 1.6 / T.lag, 0.75, dt, snap), hl = sA(A, o6 + 4, hdS, 1.4 / T.lag, dt, snap), c = cos(hl), s = sin(hl), ph = t * T.f * TAU + T.p + ti * 0.9;
       for (let j = 0; j < 5; j++) { const u = j / 4, am = (0.5 + 3.6 * u) * live, x = C0[j * 3] + am * 0.7 * sin(ph * 0.8 + j * 1.3), y = sg * C0[j * 3 + 1] * rch + am * sin(ph + j * 1.1 + 0.5), z = C0[j * 3 + 2] + am * 0.8 * cos(ph * 0.9 + j * 0.9);
         TCC[j * 3] = ox + x * c - y * s + lx * u * u; TCC[j * 3 + 1] = oy + x * s + y * c + ly * u * u; TCC[j * 3 + 2] = max(0.6, oz + z - 2 * sag * u); }
-      let ten = 0, wr = 0, tx = 0, ty = 0, tz = 0, pul = -1; if (E) { pul = num(E.pulse, -1); if (E.x != null && isFinite(E.x) && isFinite(E.y)) { ten = cl(num(E.tension, 1)); wr = cl(num(E.wrap, 0)); tz = 1.4; tx = E.x / K; ty = (E.y / K + tz * CE) / SE; } }
-      ten = s2(A, SK.tenT + ti * 2, ten, 16, 0.85, dt, snap || !E); if (ten < 0) ten = 0; st.tpu[ti] = pul;
+      let ten = 0, wr = 0, tx = 0, ty = 0, tz = 0; const pul = N[eo + 4]; if (N[eo] > 0.75) { ten = N[eo + 3]; wr = N[eo + 5]; tz = 1.4; tx = N[eo + 1] / K; ty = (N[eo + 2] / K + tz * CE) / SE; }
+      ten = s2(A, SK.tenT + ti * 2, ten, 16, 0.85, dt, snap || N[eo] < 0.25); if (ten < 0) ten = 0; st.tpu[ti] = pul;
       const dxr = tx - ox, dyr = ty - oy, a0 = atan2(-dyr, -dxr), rW = 0.4 * xT, cx = mzx - ox, cy = mzy - oy, cz = mzz - oz, cl2 = hypot(cx, cy, cz) || 1;
       /* (two directions square to the root -> muzzle line, for the convergence's spiral) */
       let e1x = cy * 1 - cz * 0, e1y = cz * 0 - cx * 1, e1z = 0, l1 = hypot(e1x, e1y, e1z) || 1; e1x /= l1; e1y /= l1; const e2x = (cy * e1z - cz * e1y) / cl2, e2y = (cz * e1x - cx * e1z) / cl2, e2z = (cx * e1y - cy * e1x) / cl2;
@@ -750,11 +763,11 @@ const BAHA_GL = (() => {
         fD(f, 1, 0, 0); hx = PX; hy = PY; hz = PZ; fRz(f, u * 2.2 + 0.5 * sin(t * 0.5 + ti * 1.7 + u * 3));
         let w = 2.1 * T.w * wK * (0.5 + 0.62 * sstep(0, 0.16, u)) * pow(max(0, 1 - u), 0.55) * (0.3 + 0.7 * ue) * (1 + 0.25 * ten) * (1 - 0.35 * conv * u); if (pul >= 0) { const d = (u - pul) / 0.075; w *= 1 + 0.7 * exp(-d * d); }
         FSC[f] = max(0.0005, w); } }
-    return solveD(S, st, opts, K, k, t, el, lod, unf, dis, conv);
+    return solveD(st, K, k, t, el, lod, unf, dis, conv);
   }
   /* the solver's last part: the extents on the screen (relative to X, Y), the shading's parameters, the occluders */
-  function solveD(S, st, opts, K, k, t, el, lod, unf, dis, conv) {
-    const aw = st.aw, ext = st.ext, se2 = sin(el), ce2 = cos(el), nk = lod ? NKL : NKF; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  function solveD(st, K, k, t, el, lod, unf, dis, conv) {
+    const N = st.IN, aw = st.aw, ext = st.ext, se2 = sin(el), ce2 = cos(el), nk = lod ? NKL : NKF; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     const m = 3.4 * K + 2;
     for (let i = 0, n = ANCH.length * 3; i < n; i += 3) { const x = aw[i] * K, y = (aw[i + 1] * se2 - aw[i + 2] * ce2) * K; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     for (let w = 0; w < 3; w++) for (let si = 0; si < 2; si++) { const W = WING[w]; for (let j = 0; j < W.f.length; j++) { const F = W.f[j], f = WB0[w][si] + 4 + j;
@@ -764,9 +777,9 @@ const BAHA_GL = (() => {
     ext[0] = x0 - m; ext[1] = y0 - m; ext[2] = x1 + m; ext[3] = y1 + m;
     /* the shading: star, joints, eyes, charge; blades, tendrils, throat, convergence; the six wing pulses */
     const xp = st.xp, chg = st.A[SK.chg], open = st.A[SK.open], jaw = st.A[SK.jaw], roar = st.A[SK.roar], look = st.A[SK.look];
-    xp[0] = min(2, num(S.star, 0.6) * sstep(0, 0.16, unf) * (1 + 0.6 * open + 0.4 * chg)); xp[1] = min(2, num(S.jointGlow, 0.5) * (1 + 0.6 * chg)) * sstep(0.1, 0.5, unf); xp[2] = cl(num(S.eye, 0.7)) * (1 + 0.5 * chg) * sstep(0.05, 0.3, unf); xp[3] = chg;
-    xp[4] = cl(num(S.bladeGlow, 0)); xp[5] = min(2, num(S.tendrilGlow, 0.6) * (1 + 0.5 * conv + 0.3 * chg)); xp[6] = cl(num(S.lock, 0)); xp[7] = cl(max(0.12, jaw * 0.6, roar, conv) * (0.5 + 0.5 * max(chg, conv, roar, look * 0.6)) + 0.1);
-    for (let i = 0; i < 6; i++) st.wp[i] = cl(arr(S.wingPulse, i, 0));
+    xp[0] = min(2, N[I.star] * sstep(0, 0.16, unf) * (1 + 0.6 * open + 0.4 * chg)); xp[1] = min(2, N[I.joint] * (1 + 0.6 * chg)) * sstep(0.1, 0.5, unf); xp[2] = N[I.eye] * (1 + 0.5 * chg) * sstep(0.05, 0.3, unf); xp[3] = chg;
+    xp[4] = N[I.bladeGlow]; xp[5] = min(2, N[I.tenGlow] * (1 + 0.5 * conv + 0.3 * chg)); xp[6] = N[I.lock]; xp[7] = cl(max(0.12, jaw * 0.6, roar, conv) * (0.5 + 0.5 * max(chg, conv, roar, look * 0.6)) + 0.1);
+    for (let i = 0; i < 6; i++) st.wp[i] = N[I.pulse + i];
     /* the occluders (soft shadows and occlusion between the parts): the chest, the abdomen, the pelvis, the head, the thighs */
     OCC_ = st.occ; NOC = 0; occ1(B.CH, -0.2, 0, 0.3, 3.6); occ1(B.AB, 0, 0, -1.8, 2.3); occ1(B.PV, 0, 0, -1.8, 2.7); occ1(B.HD, 1.4 * HEADK, 0, 0.2 * HEADK, 1.5 * HEADK); occ1(B.THL, 0, 0, -2, 1.3); occ1(B.THR, 0, 0, -2, 1.3); st.nocc = NOC;
     OCC_[44] = aw[AI.star * 3] * WS; OCC_[45] = aw[AI.star * 3 + 1] * WS; OCC_[46] = aw[AI.star * 3 + 2] * WS; OCC_[47] = 1;   /* (the Star Core's place rides in the last occluder slot, which the occlusion loop never reaches) */
@@ -829,7 +842,7 @@ const BAHA_GL = (() => {
         if (g.wing != null) { xp[6] = st.lockG[g.wing]; xp[8] = st.wp[g.wing * 2]; xp[9] = st.wp[g.wing * 2 + 1]; }
         else if (g.trans) { const per = lodM ? 4 : 2; for (let i = 0; i < 4; i++) xp[8 + i] = i < per ? st.tpu[g.ten + i] : -1; xp[6] = st.conv; }
         else xp[6] = g.name === 'body' ? sstep(0, 0.3, sx[6]) : g.name === 'legs' ? sstep(0.5, 0.8, sx[6]) : sstep(0.65, 1, sx[6]);
-        if (g.sail) { const w = g.wing, A = st.A; it.sailT = num(S.t, 0) % 1000; it.sailR = (0.3 + 0.5 * cl(num(S.speed, 0) / 4)) * (opts.still ? 0.4 : 1); it.sailP = max(-1.6, min(1.6, A[SK.wl + w * 4 + 2] * 9)); } LIST.push(it); }
+        if (g.sail) { const w = g.wing, A = st.A; it.sailT = st.IN[I.t] % 1000; it.sailR = (0.3 + 0.5 * cl(st.IN[I.speed] / 4)) * (opts.still ? 0.4 : 1); it.sailP = max(-1.6, min(1.6, A[SK.wl + w * 4 + 2] * 9)); } LIST.push(it); }
       STATS.msPose = STATS.msPose * 0.9 + (nowMs() - tP) * 0.1; STATS.bones = nb; STATS.lod = lodM ? 1 : 0; if (!LIST.length) return st;
       /* the view, the lights, the box */
       const se2 = sin(el), ce2 = cos(el), Lg = LIGHTS[opts.light || 0], fl = cl(num(S.flash, 0)), Sv = SVB; Sv.py[0] = 0; Sv.py[1] = se2; Sv.py[2] = -ce2; Sv.pd[0] = 0; Sv.pd[1] = ce2; Sv.pd[2] = se2; Sv.v[0] = 0; Sv.v[1] = ce2; Sv.v[2] = se2;
