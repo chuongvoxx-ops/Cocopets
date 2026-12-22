@@ -8016,7 +8016,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       if(rec>0.5){F0=vec3(0.035,0.035,0.04);rough=0.62;anis=0.0;}
       if(lac>0.5){F0=vec3(0.05,0.05,0.06);rough=0.1;anis=0.0;}
       if(id==2501){F0=vec3(1.0,0.6,0.22)*mix(vec3(0.78,0.75,0.7),vec3(1.05,1.07,1.1),tH)*(0.82+0.36*g2);rough=0.3+0.12*(g2*2.0-1.0)+0.06*(tH-0.5);anis=0.75;dfk=0.1;if(v2>0.5)rough=0.26+0.05*(g2*2.0-1.0);if(pol>0.5){F0=vec3(1.0,0.76,0.38);rough=0.19+0.05*(g2*2.0-1.0);anis=0.3;}}
-      if(id==2502){F0=vec3(0.9,0.91,0.95);rough=0.22;anis=0.4;if(v2>0.5){F0=mix(vec3(0.34,0.34,0.36),vec3(0.95,0.95,0.97),smoothstep(0.6,0.95,edge));rough=0.22+0.05*(g2*2.0-1.0);anis=0.8;dfk=0.04;}if(pol>0.5){F0=vec3(0.95,0.95,0.97);rough=0.09;anis=0.15;}}
+      if(id==2502){F0=vec3(0.6,0.61,0.67)*(0.8+0.4*g2);rough=0.26;anis=0.4;if(v2>0.5){F0=mix(vec3(0.34,0.34,0.36),vec3(0.95,0.95,0.97),smoothstep(0.6,0.95,edge));rough=0.22+0.05*(g2*2.0-1.0);anis=0.8;dfk=0.04;}if(pol>0.5){F0=vec3(0.95,0.95,0.97);rough=0.09;anis=0.15;}}
       if(id==2509){F0=bF>0.15?vec3(0.95,0.7,0.3):vec3(0.74,0.72,0.68);rough=bF>0.15?0.2:0.26;anis=0.3;}
       /* the bevel: black titanium's rims and cutting edges are silver, polished */
       float bev=id==2500?smoothstep(0.8,0.94,edge)*(1.0-rec):0.0;F0=mix(F0,vec3(0.5,0.51,0.57),bev);rough=mix(rough,0.24,bev);
@@ -8025,7 +8025,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       float wr=(id==2501?0.0:0.4)*(1.0-bWing)*(1.0-bAO)*smoothstep(0.55,0.75,dU.b)*(1.0-rec)*bDet;rough=mix(rough,0.5,wr*0.5);rough=max(0.1,rough-0.12*dSc);
       float dcv=grv;
       vec3 nm=normalize(n+bt*((g1-0.5)*0.1+dSc*0.12)*bDet*max(anis,0.3));float nvm=max(0.001,dot(nm,uV));vec3 rm=2.0*nvm*nm-uV;
-      vec3 Fr=F0+(1.0-F0)*fr*(1.0-rough*0.6),ev=bhEnv(rm,rough);if(id==2501){float lu=dot(ev,vec3(0.4,0.45,0.15));lu=lu*lu*(1.25+0.9*lu);ev=vec3(lu)*mix(vec3(1.06,0.8,0.52),vec3(1.2,1.2,1.16),smoothstep(0.9,3.0,lu))*mix(1.0,0.5+0.7*dT.g,0.3+0.6*bOc)+vec3(0.05,0.02,0.004);}else{float lu=dot(ev,vec3(0.33));ev=mix(ev,vec3(lu)*vec3(1.0,0.99,1.03),0.75);if(id==2500&&lac<0.5&&rec<0.5)ev=mix(ev,ev*(0.55+1.3*lu),0.7);}
+      vec3 Fr=F0+(1.0-F0)*fr*(1.0-rough*0.6),ev=bhEnv(rm,rough);if(id==2501){float lu=dot(ev,vec3(0.4,0.45,0.15));lu=lu*lu*(1.25+0.9*lu);lu=2.6*(1.0-exp(-lu/2.6));ev=vec3(lu)*mix(vec3(1.06,0.8,0.52),vec3(1.22,1.1,0.86),smoothstep(0.9,2.4,lu))*mix(1.0,0.5+0.7*dT.g,0.3+0.6*bOc)+vec3(0.05,0.02,0.004);}else{float lu=dot(ev,vec3(0.33));ev=mix(ev,vec3(lu)*vec3(1.0,0.99,1.03),0.75);if(id==2500&&lac<0.5&&rec<0.5)ev=mix(ev,ev*(0.55+1.3*lu),0.7);}
       float nh=max(0.0,dot(nm,hv)),pw=2.0/(rough*rough+0.003),ga=rough*0.8,ga2=ga*ga,gd=nh*nh*(ga2-1.0)+1.0,sp=min(ga2/(3.14159*gd*gd)*0.75,10.0),an=bhAn(tg,hv,rough*0.8)*(0.35+0.65*pow(nh,pw*0.08));
       float spec=mix(sp,an*1.3,anis*0.7)*max(0.0,nl)*sh;
       /* the membrane beneath a wing's blade: a narrow scarlet reflection */
@@ -8069,7 +8069,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       c+=vec3(0.07,0.03,0.08)*starL+vec3(0.5,0.02,0.015)*(1.0-thick)*lum*uAmb;
       c+=vec3(1.0,0.32,0.5)*pow(1.0-nv,4.0)*0.2*(0.4+0.6*wrap)*uAmb+vec3(1.5,0.16,0.05)*(1.0-thick)*pow(max(0.0,-dot(uV,uLK)),3.0)*0.5*lum;
       c+=vec3(0.62,0.03,0.02)*bFar*(0.45+0.55*lum)*uAmb;   /* (at fight size the sails keep their own scarlet whatever way they face the light) */
-      c*=vec3(1.0,0.66,0.82)*(0.84+0.16*cos(sv*18.85))*(0.72+0.28*smoothstep(0.0,0.7,u)+0.12*sin(u*9.0+w0*4.0-bT*0.25));
+      c*=(1.0-0.6*smoothstep(0.94,0.985,u))*vec3(1.0,0.66,0.82)*(0.84+0.16*cos(sv*18.85))*(0.72+0.28*smoothstep(0.0,0.7,u)+0.12*sin(u*9.0+w0*4.0-bT*0.25));
       em=vec3(1.9,0.5,0.24)*(vein*(0.34+0.1*bTen+0.3*bChg)+cur*(0.3+0.22*bTen+0.5*bChg))+mix(GW,WH,0.3)*pul*(0.7+0.6*vein);c+=em;}
     if(id==2505){float lens=step(0.15,bF),fl=0.5+0.5*vn(L.yz*3.1+vec2(bT*0.9,-bT*0.6)),fc=pow(nv,1.6),k=(0.75+1.15*min(1.6,bStar))*(1.0+0.3*bFar);float fy=abs(L.y),fz=abs(L.z),flr=max(exp(-fy*9.0)*exp(-fz*0.7),exp(-fz*9.0)*exp(-fy*1.1));
       if(lens>0.5){float r=length(L.yz);c=vec3(0.02,0.035,0.09)+BL*(0.1+0.9*bStar)*exp(-r*r*1.3)*(0.7+0.3*fl);em=c*0.6;}
