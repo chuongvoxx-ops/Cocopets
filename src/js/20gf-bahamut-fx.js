@@ -73,7 +73,7 @@ const BAHA_FX = (() => {
     const TN = 13, TS = 28, TLIFE = 0.24, TB = { n: 0, h: 0, P: new Float32Array(TS * TN * 2), born: new Float32Array(TS), on: 0, seed: 0, a: null, cx: 0, cy: 0, R: 0, th: 0, dir: 1, swept: 0, lit: 0 };
     const EDG = new Float32Array(TN * 2), EDP = new Float32Array(TN * 2);
     /* the tail tip's own path (through the sweep and its delayed flick): an arc of light */
-    const NT = 26, ALIFE = 0.3, TT = { n: 0, h: 0, P: new Float32Array(NT * 3), a: null, until: 0 };
+    const NT = 72, ALIFE = 0.3, TT = { n: 0, h: 0, P: new Float32Array(NT * 3), a: null, until: 0 };
     function front(a, A, x, y, th0, th1, R) { const B = TB; ANI = a; if (B.a !== a || B.cast !== A.id) { B.n = 0; B.h = 0; B.a = a; B.cast = A.id; B.seed = rnd() * 40; B.swept = 0; TT.n = 0; TT.h = 0; } B.on = 1; B.cx = x; B.cy = y; B.R = R; B.th = th1; B.dir = A.dir; B.swept = abs(th1 - (A.th0 || th1)); B.lit = 1; TT.a = a; TT.until = clock + 0.3;
       /* this frame's edge (the 12 tail anchors and the hit radius); between the last edge and this one, edges are put in by turning each point round
          the centre (its radius and angle eased), so a long frame still leaves an arc and not a facet */
@@ -140,12 +140,14 @@ const BAHA_FX = (() => {
         else { if (R.end < 0) R.end = clock; R.cr = null; if (clock - R.end > RLIFE) { R.on = 0; R.a = null; } } }
       if (TB.on) { TB.lit = max(0, TB.lit - dt * 3.5); let live = 0; for (let k = 0; k < TB.n; k++) { const j = (TB.h - 1 - k + TS * 2) % TS; if (clock - TB.born[j] < TLIFE) live++; } if (!live && TB.lit <= 0) { TB.on = 0; TB.n = 0; TB.a = null; } }
       // the tail tip's path, a sample a frame through the sweep and the flick after it
-      if (TT.a) { if (clock > TT.until + ALIFE) { TT.a = null; TT.n = 0; } else if (clock <= TT.until && H.anW(TT.a, 'tailTip', AW)) { const j = TT.h * 3; TT.P[j] = AW.x; TT.P[j + 1] = AW.y; TT.P[j + 2] = clock; TT.h = (TT.h + 1) % NT; if (TT.n < NT) TT.n++; } }
+      if (TT.a) { if (clock > TT.until + ALIFE) { TT.a = null; TT.n = 0; } else if (clock <= TT.until && H.anW(TT.a, 'tailTip', AW)) { let sub = 1, pa = 0, pr = 0, d = 0, pt = clock; const cx = TB.cx, cy = TB.cy;
+          if (TT.n && TB.on && TB.a === TT.a) { const jp = ((TT.h - 1 + NT) % NT) * 3, ax = TT.P[jp] - cx, ay = TT.P[jp + 1] - cy; pa = atan2(ay, ax); pr = hypot(ax, ay); pt = TT.P[jp + 2]; d = atan2(AW.y - cy, AW.x - cx) - pa; while (d > PI) d -= TAU; while (d < -PI) d += TAU; sub = max(1, min(8, Math.ceil(abs(d) / 0.14))); }
+          const nr = hypot(AW.x - cx, AW.y - cy); for (let q = 1; q <= sub; q++) { const f = q / sub, j = TT.h * 3; if (sub === 1) { TT.P[j] = AW.x; TT.P[j + 1] = AW.y; } else { const an = pa + d * f, rr = pr + (nr - pr) * f; TT.P[j] = cx + cos(an) * rr; TT.P[j + 1] = cy + sin(an) * rr; } TT.P[j + 2] = pt + (clock - pt) * f; TT.h = (TT.h + 1) % NT; if (TT.n < NT) TT.n++; } } }
       for (let i = EC - 1; i >= 0; i--) { const j = i * EF; ED[j + 3] += dt; if (ED[j + 3] >= ED[j + 4]) { EC--; if (i !== EC) ED.copyWithin(j, EC * EF, EC * EF + EF); } }
       // he sheds: scarlet motes from the wing tips as he arrives and unfolds; embers from every joint as he goes
       const A0 = ANI; let going = false; if (A0 && A0.bh && A0.bhS) { const ab = A0.bh, lv = A0.lv || 0; going = A0.st === 'leave' && lv !== lvPrev; lvPrev = lv;   /* (going: his leaving clock is running; once he is off the list it stands still) */
         if (ab.en >= 0 && ab.en < CFG.enter && A0.st === 'enter') { moteAcc += dt * 26 * LQ() * sstep(0.1, 0.5, ab.en / CFG.enter); while (moteAcc >= 1) { moteAcc -= 1; const i = (rnd() * 6) | 0; if (cl(A0.bhS.unfold) * 3 > (i >> 1) * 0.8 && H.anW(A0, WNM[i], AW)) part(4, AW.x + (rnd() - 0.5) * 0.3, AW.y + (rnd() - 0.5) * 0.3, 0, (rnd() - 0.5) * 1.2, 0.4 + rnd() * 1.2, 0, 0.5 + rnd() * 0.6, 0.5 + rnd() * 0.6); } }
-        if (going) { lingerT = 1.5; emAcc += dt * 190 * LQ(); while (emAcc >= 1) { emAcc -= 1; if (H.anW(A0, EMB[(rnd() * EMB.length) | 0], AW)) { const w = rnd(); part(w < 0.6 ? 5 : w < 0.85 ? 4 : 7, AW.x + (rnd() - 0.5) * 0.5, AW.y + (rnd() - 0.5) * 0.5, 0, (rnd() - 0.5) * 1.4, (rnd() - 0.5) * 0.6, 0.6 + rnd() * 1.6, 0.6 + rnd() * 0.8, 0.6 + rnd() * 0.8); } } } }
+        if (going) { lingerT = 1.5; emAcc += dt * 190 * LQ(); while (emAcc >= 1) { emAcc -= 1; if (H.anW(A0, EMB[(rnd() * EMB.length) | 0], AW)) { const w = rnd(); part(w < 0.6 ? 5 : w < 0.85 ? 4 : 7, AW.x + (rnd() - 0.5) * 0.5, AW.y + (rnd() - 0.5) * 0.5, 0, (rnd() - 0.5) * 1.4, (rnd() - 0.5) * 0.6, 0.6 + rnd() * 1.6, 0.8 + rnd() * 0.7, 0.9 + rnd() * 1.1); } } } }
       if (lingerT > 0 && !going) { lingerT -= dt; if (lingerT <= 0 || !PC) { lingerT = 0; ANI = null; } }
       const dr = exp(-2.4 * dt), dr2 = exp(-5 * dt);
       for (let i = PC - 1; i >= 0; i--) { const j = i * PF, k = PD[j + 9]; PD[j + 6] += dt; if (PD[j + 6] >= PD[j + 7]) { PC--; if (i !== PC) PD.copyWithin(j, PC * PF, PC * PF + PF); continue; }
@@ -182,12 +184,12 @@ const BAHA_FX = (() => {
       if (solid) Q.ns += nv; else Q.nl += nv; }
     /* the tail tip's arc: a strip along its recorded path, newest (its head) to oldest, its width across the path */
     function tipArc(Q) { let m = 0; for (let k = 0; k < TT.n; k++) { const j = ((TT.h - 1 - k + NT * 2) % NT) * 3; if (clock - TT.P[j + 2] < ALIFE) m++; else break; } if (m < 3) return;
-      const A = room(Q, false, (m - 1) * 6), W = T() * 0.3, fade = clock > TT.until ? 1 - cl((clock - TT.until) / ALIFE) : 1; let o = Q.nl * 12, pnx = 0, pny = 0, px0 = 0, py0 = 0, pu = 0, nq = 0;
+      const A = room(Q, false, (m - 1) * 6), W = T() * 0.3, fade = clock > TT.until ? 1 - cl((clock - TT.until) / ALIFE) : 1; let o = Q.nl * 12, pnx = 0, pny = 0, px0 = 0, py0 = 0, pu = 0;
       for (let k = 0; k < m; k++) { const j = ((TT.h - 1 - k + NT * 2) % NT) * 3, jn = ((TT.h - 1 - min(m - 1, k + 1) + NT * 2) % NT) * 3, jp = ((TT.h - 1 - max(0, k - 1) + NT * 2) % NT) * 3, x = sx(TT.P[j]), y = sy(TT.P[j + 1]);
         let tx = sx(TT.P[jn]) - sx(TT.P[jp]), ty = sy(TT.P[jn + 1]) - sy(TT.P[jp + 1]); const tl = hypot(tx, ty) || 1; tx /= tl; ty /= tl; const nx = -ty * W, ny = tx * W, u = (clock - TT.P[j + 2]) / ALIFE, jump = k > 0 && hypot(x - px0, y - py0) > T() * 0.9;
         if (k && !jump) { o = vtx(Q, A, o, px0 + pnx, py0 + pny, pu, 1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0); o = vtx(Q, A, o, px0 - pnx, py0 - pny, pu, -1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0); o = vtx(Q, A, o, x + nx, y + ny, u, 1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0);
           o = vtx(Q, A, o, x + nx, y + ny, u, 1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0); o = vtx(Q, A, o, px0 - pnx, py0 - pny, pu, -1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0); o = vtx(Q, A, o, x - nx, y - ny, u, -1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0); }
-        pnx = nx; pny = ny; px0 = x; py0 = y; pu = u; nq++; if (jump) nq--; }
+        pnx = nx; pny = ny; px0 = x; py0 = y; pu = u; }
       Q.nl = o / 12; }
 
     /* ===== the painter's pictures (Q an open FGFX batch; screen px) ===== */
@@ -217,7 +219,7 @@ const BAHA_FX = (() => {
       // the floor lit under the sweep's passing edge (a true circle: where its hits are)
       if (TB.on && TB.lit > 0.01) { const B = TB; Q.quad(K.LIT, sx(B.cx), sy(B.cy), B.R * Tz / 0.88, 0, 0, B.R * Tz / 0.88, COL.gold, min(1, 0.9 * B.lit), B.th, min(1.3, B.swept), B.dir); }
       for (const a of L) { const ab = a.bh, A = ab && ab.act; if (!A) continue;
-        if (A.kind === 'star' && A.marked) { const C = CFG.star, P8 = ab.sp8; let first = -1; for (let i = 0; i < 6; i++) { const ti = C.first + i * C.gap; if (A.t > ti + 0.05) continue; if (first >= 0 && abs(P8[i * 2] - P8[first * 2]) + abs(P8[i * 2 + 1] - P8[first * 2 + 1]) < 0.1) continue; if (first < 0) first = i; P.mark(Q, sx(P8[i * 2]), sy(P8[i * 2 + 1]), C.R * Tz, (A.t - C.mark) / (ti - C.mark), i * 3.1, i === 5, 0.85); } }
+        if (A.kind === 'star' && A.marked) { const C = CFG.star, P8 = ab.sp8; let first = -1; for (let i = 0; i < 6; i++) { const ti = C.first + i * C.gap; if (A.t > ti + 0.05) continue; if (first >= 0 && abs(P8[i * 2] - P8[first * 2]) + abs(P8[i * 2 + 1] - P8[first * 2 + 1]) < 0.1) continue; if (first < 0) first = i; P.mark(Q, sx(P8[i * 2]), sy(P8[i * 2 + 1]), C.R * Tz, (A.t - C.mark) / (ti - C.mark), i * 3.1, i === 5, 0.62); } }
         // the Bind's rune circle at the gathering centre: opening as the ribbons fan, tightening and brightening as they reel, a flash at the snap
         if (A.kind === 'bind' && A.n) { const C = CFG.bind, k = sstep(C.fan * 0.4, C.wrap, A.t) * (1 - sstep(C.snap + 0.12, C.snap + 0.42, A.t)), reel = sstep(C.wrap, C.snap, A.t), fl = bump(A.t, C.snap - 0.05, C.snap, C.snap + 0.04, C.snap + 0.3);
           if (k > 0.02) { P.rune(Q, sx(A.cx), sy(A.cy), Tz * (2.25 - 0.55 * reel), A.t * 1.3, sstep(C.fan * 0.4, C.wrap + 0.1, A.t), fl + 0.25 * reel, 0.9 * k); Q.glow(sx(A.cx), sy(A.cy), Tz * 1.5, COL.scarlet, (0.14 + 0.2 * reel) * k); } } }
@@ -249,11 +251,11 @@ const BAHA_FX = (() => {
             sigAt(a, i, cx, cy, SG); const X0 = sx(SG.x), Y0 = sy(SG.y), fl = sstep(ti - C.fall - 0.05, ti, A.t) * (1 - sstep(ti, ti + 0.25, A.t)), last = i === 5, rr = Tz * (last ? 1.12 : 0.98), ry = rr * 0.46;
             if (A.t < tp + 0.5 && H.anW(a, WNM[i], AW)) { const wx = sx(AW.x), wy = sy(AW.y), p1 = cl((A.t - tp) / 0.2), p0 = max(0, p1 - 0.5), k = 1 - sstep(tp + 0.25, tp + 0.5, A.t); Q.rbeam(wx + (X0 - wx) * p0, wy + (Y0 - wy) * p0, wx + (X0 - wx) * p1, wy + (Y0 - wy) * p1, Tz * 0.06, COL.pale, 0.9 * k * al, 0.1, 1); Q.rbeam(wx, wy, X0, Y0, Tz * 0.03, COL.gold, 0.45 * k * al, 1, 0.4); }
             if (op <= 0) continue;
-            if (A.marked && !lo) { const gx = sx(P8[i * 2]), gy = sy(P8[i * 2 + 1]); P.cone(Q, X0, Y0, gx, gy, rr * 0.8, C.R * Tz * 0.6, (0.1 + 0.34 * fl) * op * (1 - gone) * sstep(C.mark, C.mark + 0.15, A.t), i * 2.3, A.t); }
-            P.sigil(Q, X0, Y0, rr, ry, A.t * (1.5 + 0.2 * i) * (i % 2 ? 1 : -1), op, fl, (1 - gone), i * 1.3, last); Q.glow(X0, Y0, rr * 1.3, COL.gold, 0.16 * op * (1 - gone) + 0.3 * fl, 0.5);
+            if (A.marked && !lo) { const gx = sx(P8[i * 2]), gy = sy(P8[i * 2 + 1]); P.cone(Q, X0, Y0, gx, gy, rr * 0.8, C.R * Tz * 0.6, (0.07 + 0.24 * fl) * op * (1 - gone) * sstep(C.mark, C.mark + 0.15, A.t), i * 2.3, A.t); }
+            P.sigil(Q, X0, Y0, rr, ry, A.t * (1.5 + 0.2 * i) * (i % 2 ? 1 : -1), op, fl, (1 - gone), i * 1.3, last); Q.glow(X0, Y0, rr * 1.3, COL.gold, 0.14 * op * (1 - gone) + 0.16 * fl, 0.5);
             if (A.marked && A.t < ti + 0.02) { const gx = sx(P8[i * 2]), gy = sy(P8[i * 2 + 1]), ph = A.t < ti - C.fall ? cl((A.t - C.mark) / max(0.05, ti - C.fall - C.mark)) : 1 + cl((A.t - (ti - C.fall)) / C.fall); P.lance(Q, X0, Y0, gx, gy, Tz * 0.5, ph, last, 1, i * 2.1); } } }
         // the blades' light through a cut
-        if (A && A.kind === 'cross') for (let q = 0; q < 2; q++) { const ph = q ? a.bhS.slashR : a.bhS.slashL; if (ph > 0.2 && ph < 0.8 && H.anW(a, q ? 'bladeTipR' : 'bladeTipL', AW)) { const w = sin(PI * (ph - 0.2) / 0.6) * al; P.flare(Q, sx(AW.x), sy(AW.y), Tz * 0.9, COL.pale, 0.8 * w, 0.5); if (!lo) Q.glow(sx(AW.x), sy(AW.y), Tz * 0.45, COL.hot, 0.5 * w); } } }
+        if (A && A.kind === 'cross') for (let q = 0; q < 2; q++) { const ph = q ? a.bhS.slashR : a.bhS.slashL; if (ph > 0.2 && ph < 0.8 && H.anW(a, q ? 'bladeTipR' : 'bladeTipL', AW)) { const w = sin(PI * (ph - 0.2) / 0.6) * al; P.flare(Q, sx(AW.x), sy(AW.y), Tz * 0.75, COL.pale, 0.55 * w, 0.5); if (!lo) Q.glow(sx(AW.x), sy(AW.y), Tz * 0.45, COL.hot, 0.5 * w); } } }
       for (let i = 0; i < EC; i++) { const j = i * EF, kd = ED[j], u = ED[j + 3] / ED[j + 4], x = sx(ED[j + 1]), y = sy(ED[j + 2]), R = ED[j + 5] * Tz, sd = ED[j + 10];
         if (kd === 0) { for (let q = 0; q < 2; q++) { const ex2 = ED[j + 6 + q * 2], ey2 = ED[j + 7 + q * 2]; Q.quad(K.XM, x, y, ex2 * R, ey2 * R, -ey2 * R * 0.3, ex2 * R * 0.3, COL.scarlet, 1, u, sd + q, 0); } }
         else if (kd === 1) { const ux = ED[j + 6], uy = ED[j + 7]; Q.quad(K.FAN, x, y, ux * R, uy * R, -uy * R, ux * R, COL.gold, 1, u, sd, 0); }
@@ -277,8 +279,8 @@ const BAHA_FX = (() => {
       if (en >= 0 && en < E + 0.5 && a.st === 'enter') {
         const ig = bump(en, E * 0.16, E * 0.2, E * 0.34, E * 0.7); if (ig > 0.01 && H.anW(a, 'star', AW)) { const x = sx(AW.x), y = sy(AW.y), g = sstep(E * 0.16, E * 0.5, en); P.flare(Q, x, y, Tz * (0.8 + 2.4 * ig), COL.star, 1.3 * ig * al, 0); Q.glow(x, y, Tz * (0.5 + 1.2 * g), COL.star, 0.7 * ig * al); Q.ring(x, y, Tz * (0.3 + 3.2 * g), COL.star, 0.6 * (1 - g) * al, Tz * 0.05); }
         for (let p = 0; p < 3; p++) { const t0 = E * (0.34 + 0.16 * p), u = (en - t0) / 0.42; if (u <= 0 || u >= 1.6) continue; const k = (1 - sstep(0.9, 1.6, u)) * al;
-          for (let s = 0; s < 2; s++) { if (!H.anW(a, SHN[s], AW) || !H.anW(a, WNM[p * 2 + s], AW2)) continue; const x0 = sx(AW.x), y0 = sy(AW.y), x1 = sx(AW2.x), y1 = sy(AW2.y), p1 = cl(u), p0 = max(0, p1 - 0.35);
-            Q.rbeam(x0 + (x1 - x0) * p0, y0 + (y1 - y0) * p0, x0 + (x1 - x0) * p1, y0 + (y1 - y0) * p1, Tz * 0.12, p === 1 ? COL.pale : COL.scarlet, 0.85 * k, 0, 1); Q.glow(x0 + (x1 - x0) * p1, y0 + (y1 - y0) * p1, Tz * 0.35, COL.hot, 0.7 * k);
+          for (let s = 0; s < 2; s++) { if (!H.anW(a, SHN[s], AW) || !H.anW(a, WNM[p * 2 + s], AW2)) continue; const x0 = sx(AW.x), y0 = sy(AW.y), x1 = sx(AW2.x), y1 = sy(AW2.y), p1 = cl(u), p0 = max(0, p1 - 0.75);
+            Q.rbeam(x0 + (x1 - x0) * p0, y0 + (y1 - y0) * p0, x0 + (x1 - x0) * p1, y0 + (y1 - y0) * p1, Tz * 0.2, p === 1 ? COL.gold : COL.scarlet, 0.5 * k, 0, 1); Q.glow(x0 + (x1 - x0) * p1, y0 + (y1 - y0) * p1, Tz * 0.4, p === 1 ? COL.pale : COL.scarlet, 0.6 * k * (1 - sstep(0.85, 1.2, u)));
             if (u > 0.9) { const g = (u - 0.9) / 0.7; P.flare(Q, x1, y1, Tz * (1.1 - 0.4 * g), p === 1 ? COL.gold : COL.scarlet, 1.1 * (1 - g) * al, 0.4); } } } }
       if (S2.starOpen > 0.05 && H.anW(a, 'star', AW)) { const k = cl(S2.starOpen) * al, pu = 0.85 + 0.15 * sin(clock * 9); P.flare(Q, sx(AW.x), sy(AW.y), Tz * (0.9 + 1.3 * k) * pu, COL.star, 0.9 * k, 0); Q.glow(sx(AW.x), sy(AW.y), Tz * 0.8 * k, COL.star, 0.5 * k); }
       if (a.st === 'leave' && H.anW(a, 'star', AW)) { const u = cl((a.lv || 0) / 0.7), w = bump(u, 0, 0.25, 0.5, 1); P.flare(Q, sx(AW.x), sy(AW.y), Tz * (0.6 + 1.6 * u), COL.ember, 0.9 * w, 0.3 * u); Q.glow(sx(AW.x), sy(AW.y), Tz * (1 + 2 * u), COL.scarlet, 0.4 * w); } }
