@@ -250,7 +250,7 @@ var BAS_SKY = (() => {
   function hookRelease() { try { if (typeof DunWorld === 'undefined' || !DunWorld.dropProps || DunWorld.dropProps.__bsky) return; const od = DunWorld.dropProps; const f = function () { try { return od.apply(this, arguments); } finally { release(); LIVE = null; } }; for (const k in od) f[k] = od[k]; f.__bsky = 1; DunWorld.dropProps = f; } catch (e) {} }
   hookRelease();
   function warm(P) { if (off() || !P || !(P.T > 0) || !P.F) return []; const land = P.F.fiend && MINE[P.F.fiend.id] ? MINE[P.F.fiend.id] : LANDS[P.F.biome] ? P.F.biome : null; if (!land) return []; const L = LANDS[land], k = Math.min(3, P.k || 1), T = P.T, jobs = [], job = f => jobs.push(() => { try { f(); } catch (e) {} });
-    if (S2on()) { try { return window.BAS_SKY2.warm(land, T * k).map(f => () => { try { f(); } catch (e) {} }); } catch (e) { return []; } }
+    if (S2on()) { try { return window.BAS_SKY2.warm(land, T * k, { arena: !!P.F.fiend }).map(f => () => { try { f(); } catch (e) {} }); } catch (e) { return []; } }
     job(() => rangeStrip(land, 'range2', sP(T * k))); job(() => rangeStrip(land, 'range', sP(T * k))); job(() => seaStrip(land, sP(T * k))); if (L.stars) job(() => starTile(land, sP(T * k)));
     if (L.sun) job(() => sunPic(land, pP(L.sun.r * T * k * 0.5))); if (L.weye) job(() => weyePic(land, pP(T * k * 0.5)));
     if (P.F.fiend) return jobs;
