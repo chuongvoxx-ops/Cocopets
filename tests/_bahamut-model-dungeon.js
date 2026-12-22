@@ -8,7 +8,7 @@
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path'), fs = require('fs');
 (async () => {
-  const OUT = process.env.OUT || '/tmp/bhdun', BIG = +(process.env.BIG || 0.62), Z = +(process.env.Z || 2.4), RES = process.env.RES || null, TMO = +(process.env.TMO || 900000), FORM = +(process.env.FORM || 2); fs.mkdirSync(OUT, { recursive: true });
+  const OUT = process.env.OUT || '/tmp/bhdun', BIG = +(process.env.BIG || 0.73), Z = +(process.env.Z || 2.4), RES = process.env.RES || null, TMO = +(process.env.TMO || 900000), FORM = +(process.env.FORM || 2); fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog', '--allow-file-access-from-files'] });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true }); const errors = [];
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'warning' && /Bahamut/.test(m.text())) errors.push('console: ' + m.text().slice(0, 600)); });
@@ -20,6 +20,7 @@ const path = require('path'), fs = require('fs');
       for (const n of ['MICH-MAT', 'JORM-MAT']) { const a = src.indexOf('/*<' + n), b = a < 0 ? -1 : src.indexOf('/*</' + n + '>*/', a); if (b > 0) keep += '\n  ' + src.slice(a, b + n.length + 7); }
       return src.slice(0, e + k.length) + keep + '\n  gl_FragColor = vec4(vec3(1.0, 0.0, 1.0) * uAlpha, uAlpha);\n}'; };
     for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) { if (!C) continue; const f = C.prototype.shaderSource; C.prototype.shaderSource = function (sh, src) { if (src && src.length > 400000) { window.__sharedCut = (window.__sharedCut || 0) + 1; src = cut(src); } return f.call(this, sh, src); }; } });
+  if (process.env.REAL === '1') await page.addInitScript(() => { window.__BH_REAL = 1; });
   await page.addInitScript(() => { window.__NG_GL = 1; window.__BH_GL = 1; window.__BH_GLHQ = 1; window.__JM_GL = 1; window.__MI_GLHQ = 1; window.__JM_GLHQ = 1; let sd = 4242; Math.random = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }; });
   const t0 = Date.now(); await page.goto('file://' + path.resolve(process.env.HTML || 'test.html')); await page.waitForFunction(() => window.__pp, null, { timeout: TMO });
   await page.evaluate(([res]) => { const P = window.__pp; P.quickStart('Bot'); P.st.unlockAll = true; P.st.energy = 100; P.st.dun.best = 99; P.ANIMA_ORDER.forEach(a => P.st.animas.have[a] = 3); P.st.animas.eq = 'ophiuchus'; P.st.animas.res = res; if (res) { P.st.stage = Math.max(P.st.stage || 1, 6); (P.st.others || []).forEach(o => { o.stage = Math.max(o.stage || 1, 6); }); } P.dun.startDungeon(3, 5); }, [RES]);
@@ -34,7 +35,7 @@ const path = require('path'), fs = require('fs');
     const step = sec => { const n = Math.round(sec * 30); for (let i = 0; i < n; i++) { G.update(1 / 30); for (const m of mons) { m.x = m.hx; m.y = m.hy; m.atkCd = 99; } me.hp = D.ST.hp; D.eshots.length = 0; } };
     /* the temporary test-only wire: 'ophiuchus' drawn by BAHA_GL (the pose from this test), everything else untouched */
     const TS = { S: BH.idle(FORM, 0), size: 0, drawn: 0, fail: 0, pose: {}, tile: 56 }, A0 = P.AnimaArt.draw; window.__BH = TS;
-    P.AnimaArt.draw = function (c, id, k, x, y, size, t, o) { if (id !== 'ophiuchus' || !BH.usable()) return A0.apply(this, arguments); const a = o && o.inst, T = (o && o.tile) || 56, S = TS.S; TS.tile = T;
+    P.AnimaArt.draw = function (c, id, k, x, y, size, t, o) { if (id !== 'ophiuchus' || window.__BH_REAL || !BH.usable()) return A0.apply(this, arguments);   /* (REAL=1: the game's own wiring draws him, the moves pose him) */ const a = o && o.inst, T = (o && o.tile) || 56, S = TS.S; TS.tile = T;
       Object.assign(S, BH.idle(FORM, 0), { t: t || 0, form: FORM, tile: T, face: a && a.face < 0 ? -1 : 1, z: Z, alpha: o && o.alpha != null ? o.alpha : 1 }, TS.pose); TS.size = size * BIG; TS.X = x; TS.Y = y + T * 0.55;
       const ok = BH.draw(c, x, y + T * 0.55, TS.size, S, { tile: T, bloom: TS.bloom || 0 }); if (ok) TS.drawn++; else { TS.fail++; return A0.apply(this, arguments); } };
     /* his own program compiles in the background (warm): the 2D art stands in until it is ready */
@@ -52,5 +53,5 @@ const path = require('path'), fs = require('fs');
   await shot('dun-spread', { spread: [1, 1, 1], beat: 0.5 }, 1.0, 0);
   await shot('dun-fold', { spread: [0.25, 0.2, 0.2], beat: 0.2 }, 1.0, 0);
   await shot('dun-hover-bloom', {}, 0.6, 0.6);
-  const fin = await page.evaluate(() => { const TS = window.__BH, st = window.BAHA_GL.stats(); return { drawn: TS.drawn, fail: TS.fail, program: st.program, programMs: Math.round(st.programMs), sharedCompiled: st.sharedCompiled, maxVertexUniforms: st.maxVertexUniforms, needVertexUniforms: st.needVertexUniforms, residentMB: +(st.bufBytes / 1048576).toFixed(2), fullResident: st.fullResident, renderer: st.renderer }; });
-  const bad = errors.length || !R.up || !(fin.drawn > 0) || fin.fail > 0; fin.otherModelsSharedShader = FULL ? 'full (untrimmed)' : 'trimmed by this test at the WebGL call (' + (await page.evaluate(() => window.__sharedCut || 0)) + ' time(s))'; console.log('final', JSON.stringify(fin)); console.log('errors', JSON.stringify(errors.slice(0, 6))); console.log(bad ? 'FAILED' : 'PASS'); await browser.close(); process.exit(bad ? 1 : 0); })();
+  const fin = await page.evaluate(() => { const TS = window.__BH, st = window.BAHA_GL.stats(); return { drawn: TS.drawn, fail: TS.fail, tris: st.tris, program: st.program, programMs: Math.round(st.programMs), sharedCompiled: st.sharedCompiled, maxVertexUniforms: st.maxVertexUniforms, needVertexUniforms: st.needVertexUniforms, residentMB: +(st.bufBytes / 1048576).toFixed(2), fullResident: st.fullResident, renderer: st.renderer }; });
+  const bad = errors.length || !R.up || !(fin.drawn > 0 || (process.env.REAL === '1' && fin.tris > 0)) || fin.fail > 0; fin.otherModelsSharedShader = FULL ? 'full (untrimmed)' : 'trimmed by this test at the WebGL call (' + (await page.evaluate(() => window.__sharedCut || 0)) + ' time(s))'; console.log('final', JSON.stringify(fin)); console.log('errors', JSON.stringify(errors.slice(0, 6))); console.log(bad ? 'FAILED' : 'PASS'); await browser.close(); process.exit(bad ? 1 : 0); })();
