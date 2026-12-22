@@ -603,6 +603,8 @@ const BAHA_GL = (() => {
   /* scratch the solver's parts share (typed, so nothing is boxed on the way): the eased choreography and this solve's stroke */
   const AV = new Float64Array(48), V = { rear: 0, flare: 1, twist: 2, tuckL: 3, tuckR: 4, tfan: 5, brace: 6, rec: 7, shake: 8, flinch: 9, gust: 10, gwx: 11, gwy: 12, coil: 13, bow: 14, heave: 15, amp: 16, wph: 17, breath: 18, climb: 19, af: 20, al: 21, shx: 22, shy: 23, rm: 24, brake: 25, swS: 26, lead: 27, blink: 28, drawK: 29 };
   const bumpS = (x, c) => { const d = (x - c) / 0.09; return exp(-d * d); };
+  /* (a soft floor for the chains' targets: above h a height is itself; below, it eases onto zf and never passes it, so a tail or a tendril that reaches the ground lies down in a curve, not a corner) */
+  const softFloor = (z, zf, h) => (z >= h ? z : zf + (h - zf) * exp((z - h) / (h - zf)));
   /* Catmull-Rom through flat control points C (n of them, 3 each) at u in 0..1: into SV[0], SV[1], SV[2] */
   function crm(C, n, u) { const f = (u < 0 ? 0 : u > 1 ? 1 : u) * (n - 1), i = min(n - 2, floor(f)), t = f - i, t2 = t * t, t3 = t2 * t, i0 = max(0, i - 1) * 3, i1 = i * 3, i2 = (i + 1) * 3, i3 = min(n - 1, i + 2) * 3;
     const a = -0.5 * t3 + t2 - 0.5 * t, b = 1.5 * t3 - 2.5 * t2 + 1, c = -1.5 * t3 + 2 * t2 + 0.5 * t, d = 0.5 * t3 - 0.5 * t2;
@@ -928,7 +930,7 @@ const BAHA_GL = (() => {
     { const TL = st.tl, stf = 1 + 5 * swS + 1.6 * drawK + 2 * sin(PI * flickK) + (zq ? 1 : 0);
       { let qx = rx, qy = ry, qz = rz, len = 0; for (let i = 0; i < NTL; i++) { crm(TCW, NTC, (i + 1) / NTL); TQ[i * 3] = SV[0]; TQ[i * 3 + 1] = SV[1]; TQ[i * 3 + 2] = SV[2]; len += hypot(SV[0] - qx, SV[1] - qy, SV[2] - qz); qx = SV[0]; qy = SV[1]; qz = SV[2]; }
         /* (the curve is drawn to the chain's own length, about its root: a shape that the travel, a twist or a recoil has squeezed or stretched would leave the chain's end over or short; the Sweep keeps its measured reach) */
-        const f = lerp(max(0.7, min(1.4, TLEN / max(1, len))), 1, swK), zf = tailR(NTL - 1) * 0.9 + 0.8; for (let i = 0; i < NTL; i++) { TQ[i * 3] = rx + (TQ[i * 3] - rx) * f; TQ[i * 3 + 1] = ry + (TQ[i * 3 + 1] - ry) * f; const z = rz + (TQ[i * 3 + 2] - rz) * f; TQ[i * 3 + 2] = z < zf ? zf : z; } }   /* (and never under the floor: the joints then come down ON it with their springs; a joint driven through it would be stopped dead and the tip's blade would slap) */
+        const f = lerp(max(0.7, min(1.4, TLEN / max(1, len))), 1, swK), zf = tailR(NTL - 1) * 0.9 + 0.8; for (let i = 0; i < NTL; i++) { TQ[i * 3] = rx + (TQ[i * 3] - rx) * f; TQ[i * 3 + 1] = ry + (TQ[i * 3 + 1] - ry) * f; TQ[i * 3 + 2] = softFloor(rz + (TQ[i * 3 + 2] - rz) * f, zf, zf + 5); } }   /* (and never under the floor: the joints then come down ON it with their springs; a joint driven through it would be stopped dead and the tip's blade would slap) */
       follow(TL, 0, NTL, TQ, 30 * stf, 7.5 * stf, 0.5 + 0.4 * zq, dt, snap, shx, shy, 200, 300);
       /* (the chain: no joint lower than the tail is thick; each bone looks down its link, its front carried on from the bone before) */
       chainFix(TL, 0, NTL, rx, ry, rz, TLSEG, tailR(NTL - 1) * 0.9 + 0.4, snap); for (let i = 0; i < NTL; i++) { tp[i * 3 + 3] = TL[i * 6]; tp[i * 3 + 4] = TL[i * 6 + 1]; tp[i * 3 + 5] = TL[i * 6 + 2]; }
@@ -966,7 +968,7 @@ const BAHA_GL = (() => {
         z += 2.6 * amp * u * sin(sph - TAU * 0.9 * u); y += sg * 1.6 * amp * u * cos(sph - TAU * 0.9 * u);
         if (tfan > 0.001) { x = lerp(x, -1.5 - 4 * u * u, tfan); y = lerp(y, sg * sin(fa) * fL * u, tfan); z = lerp(z, cos(fa) * fL * u + 2 * sin(PI * u), tfan); }
         const g = gust * u * sqrt(u);
-        TCC[j * 3] = ox + x * chd - y * shd + gwx * 24 * g; TCC[j * 3 + 1] = oy + x * shd + y * chd + gwy * 24 * g; TCC[j * 3 + 2] = max(0.6, oz + z - 2 * sag * u + 6 * g); }
+        TCC[j * 3] = ox + x * chd - y * shd + gwx * 24 * g; TCC[j * 3 + 1] = oy + x * shd + y * chd + gwy * 24 * g; TCC[j * 3 + 2] = softFloor(oz + z - 2 * sag * u + 6 * g, 0.8, 7); }
       let ten = 0, wr = 0, tx = 0, ty = 0, tz = 0; const pul = N[eo + 4]; if (N[eo] > 0.75) { ten = N[eo + 3]; wr = N[eo + 5]; tz = 1.4; tx = N[eo + 1] / K; ty = (N[eo + 2] / K + tz * CE) / SE; }
       ten = s2(A, SK.tenT + ti * 2, ten, 16, 0.85, dt, snap || N[eo] < 0.25); if (ten < 0) ten = 0; st.tpu[ti] = pul;
       const dxr = tx - ox, dyr = ty - oy, a0 = atan2(-dyr, -dxr), rW = 0.4 * xT, cx = mzx - ox, cy = mzy - oy, cz = mzz - oz, cl2 = hypot(cx, cy, cz) || 1;
@@ -980,7 +982,7 @@ const BAHA_GL = (() => {
           x = lerp(x, ox + cx * ul + (e1x * cos(be) + e2x * sin(be)) * R + e2x * bow2, conv); y = lerp(y, oy + cy * ul + (e1y * cos(be) + e2y * sin(be)) * R + e2y * bow2, conv); z = lerp(z, oz + cz * ul + (e1z * cos(be) + e2z * sin(be)) * R + e2z * bow2, conv); }
         TKT[q * 3] = x; TKT[q * 3 + 1] = y; TKT[q * 3 + 2] = z; }
       /* (a free tendril's curve is drawn to its own length, about its root) */
-      { const bn0 = max(cl(ten * 1.4), conv); if (bn0 < 0.999) { let len = 0; for (let q = 1; q < nk; q++) len += hypot(TKT[q * 3] - TKT[q * 3 - 3], TKT[q * 3 + 1] - TKT[q * 3 - 2], TKT[q * 3 + 2] - TKT[q * 3 - 1]); const f = lerp(max(0.6, min(1.6, TENL[tq] * ue * 0.97 / max(0.5, len))), 1, bn0); for (let q = 1; q < nk; q++) { TKT[q * 3] = ox + (TKT[q * 3] - ox) * f; TKT[q * 3 + 1] = oy + (TKT[q * 3 + 1] - oy) * f; TKT[q * 3 + 2] = max(0.6, oz + (TKT[q * 3 + 2] - oz) * f); } } }
+      { const bn0 = max(cl(ten * 1.4), conv); if (bn0 < 0.999) { let len = 0; for (let q = 1; q < nk; q++) len += hypot(TKT[q * 3] - TKT[q * 3 - 3], TKT[q * 3 + 1] - TKT[q * 3 - 2], TKT[q * 3 + 2] - TKT[q * 3 - 1]); const f = lerp(max(0.6, min(1.6, TENL[tq] * ue * 0.97 / max(0.5, len))), 1, bn0); for (let q = 1; q < nk; q++) { TKT[q * 3] = ox + (TKT[q * 3] - ox) * f; TKT[q * 3 + 1] = oy + (TKT[q * 3 + 1] - oy) * f; TKT[q * 3 + 2] = softFloor(oz + (TKT[q * 3 + 2] - oz) * f, 0.8, 7); } } }
       /* the knots follow (the root is pinned); the chain of equal links along them */
       { const o6 = ti * NKF * 6, bnd = max(cl(ten * 1.4), conv), stf = 1 + 2.2 * bnd + 1.2 * tfan + zq, lg = T.lag / 0.45; follow(TN, o6, nk, TKT, 34 * stf, 5.0 * (stf + 3.6 * bnd) / lg, 0.46 + 0.4 * zq, dt, snapT, shx, shy, 300, 400);
         TN[o6] = ox; TN[o6 + 1] = oy; TN[o6 + 2] = oz; let pl = 0; for (let q = 1; q < nk; q++) { const a = o6 + q * 6; pl += hypot(TN[a] - TN[a - 6], TN[a + 1] - TN[a - 5], TN[a + 2] - TN[a - 4]); }
