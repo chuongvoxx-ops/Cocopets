@@ -7991,7 +7991,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
 /*</BAHA-FN>*/
 `;
   const BH_MAT = `
-  /*<BAHA-MAT 2500..2519 (BH: 02fc BAHA_GL, Bahamut the Thirteenth Anima; ids in its api). A standalone block, separate ifs; it always returns. Its meshes are skinned (vQ: a part's rotation; L, NL its own frame). uXP: [star, joints, eyes, charge], [blades, tendrils, lock (the tendrils' draws: convergence), throat (the tendrils' draws: px a unit)], [pulse left, pulse right (the tendrils' draws: four pulses), px a unit, flags (1 the bloom pass: lit parts only; 2 a wing's draw: aux is the wing's own coordinate, + 2 on the right wing)]; uOcc[11] the Star Core's place (its blue light falls on the plates near it); uSpill the dissolve (noise holes, scarlet-hot edges). 2500 black titanium (metal, roughness 0.28..0.42 with the grain, fine machining marks that show in a highlight once they are wider than a pixel, a silver bevel where edge is 1; .2 a matte recess, .3 lacquer), 2501 gold (brushed along the part; .2 brushed radially round its x axis, .3 a polished cutting edge), 2502 silver (.2 the talons' steel, .3 a polished piston rod), 2503 obsidian (black glass; .2 the inset blade), 2504 the scarlet membrane (two-sided, deeper by the ribs, thin spans let light through, veins and dim currents; the id's fraction / 0.45 runs out from the wrist, edge 0 on a rib .. 1 mid-span, aux the wing's coordinate: the Starfall pulse), 2505 the Star Core (faceted, blue-white, its four points kept at full light; .2 the socket's lens), 2506 a powered seam (.2 the thin lit ring, .3 scarlet: the tail's last joints, the tendrils' ports), 2507 an eye, 2508 the throat (.2 gum), 2509 a steel tooth (.2 a claw), 2510 an aether tendril (a translucent ribbon: a hot filament, soft rims, streams along it; edge across, aux along, the fraction x 10 its pulse's slot), 2511 the tail's red blade, 2512 a soft light's shell (bright where it faces the eye, nothing at its limb: the star's, .2 an eye's, .3 the tail tip's; premultiplied, additive)>*/
+  /*<BAHA-MAT 2500..2519 (BH: 02fc BAHA_GL, Bahamut the Thirteenth Anima; ids in its api). A standalone block, separate ifs; it always returns. Its meshes are skinned (vQ: a part's rotation; L, NL its own frame). uXP: [star, joints, eyes, charge], [blades, tendrils, lock (the tendrils' draws: convergence), throat (the tendrils' draws: px a unit)], [pulse left, pulse right (the tendrils' draws: four pulses), px a unit, flags (1 the bloom pass: lit parts only; 2 a wing's draw: aux is the wing's own coordinate, + 2 on the right wing)]; uOcc[11] the Star Core's place (its blue light falls on the plates near it); uSpill the dissolve (noise holes, scarlet-hot edges). 2500 black titanium (metal, roughness 0.28..0.42 with the grain, fine machining marks that show in a highlight once they are wider than a pixel, a silver bevel where edge is 1; .2 a matte recess, .3 lacquer), 2501 gold (brushed along the part; .2 brushed radially round its x axis, .3 a polished cutting edge), 2502 silver (.2 the talons' steel, .3 a polished piston rod), 2503 obsidian (black glass; .2 the inset blade), 2504 the scarlet membrane (two-sided, deeper by the ribs, thin spans let light through, veins and dim currents; the id's fraction / 0.45 runs out from the wrist, edge 0 on a rib .. 1 mid-span, aux the wing's coordinate: the Starfall pulse), 2505 the Star Core (faceted, blue-white, its four points kept at full light; .2 the socket's lens), 2506 a powered seam (.2 the thin lit ring, .3 scarlet: the tail's last joints, the tendrils' ports), 2507 an eye, 2508 the throat (.2 gum), 2509 a steel tooth (.2 a claw), 2510 an aether tendril (a translucent ribbon: a hot filament, soft rims, streams along it; edge across, aux along, the fraction x 10 its pulse's slot), 2511 the tail's red blade, 2512 a soft light's shell (bright where it faces the eye, nothing at its limb: the star's, .2 an eye's, .3 the tail tip's, .4 the mouth's fire; premultiplied, additive)>*/
   if(id>=2500&&id<=2519){
     float bF=vA.x-float(id),bT=uTime,bDE=0.0;
     if(uSpill>0.0){float dn=vn(L.xy*0.8+vec2(0.0,bT*0.5)+L.z*0.6)*0.55+vn(L.yz*2.1+L.x*1.3-vec2(bT*0.4,0.0))*0.3+vn(L.xz*4.7+3.0)*0.15,th=uSpill*1.15-0.08;if(dn<th)discard;bDE=smoothstep(th+0.1,th,dn);}
@@ -8006,7 +8006,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
     vec3 gl=abs(NL.z)>0.92?vec3(1.0,0.0,0.0):vec3(0.0,0.0,1.0);if(id==2501&&bF>0.15&&bF<0.25)gl=normalize(vec3(0.0,-L.z,L.y)+vec3(0.0,1e-4,0.0));
     vec3 tgl=normalize(gl-NL*dot(gl,NL)),tg=normalize(bhQ(vQ,tgl)),bt=cross(n,tg),aNL=abs(NL);vec2 gq=aNL.x>aNL.y&&aNL.x>aNL.z?L.yz:aNL.y>aNL.z?L.xz:L.xy;float gAc=gq.x,gAl=gq.y;
     /* the detail texture (generated, tiling, mipmapped: r brushed streaks, g a soft mottle, b grain, a sparse scratches): once coarse, once fine along the grain */
-    vec4 dT=texture2D(uDT,gq*0.17),dU=texture2D(uDT,vec2(gAl,gAc)*0.83+0.37);
+    vec4 dT=vec4(0.5,0.5,0.5,0.0),dU=dT;if(uLow<0.5){dT=texture2D(uDT,gq*0.17);dU=texture2D(uDT,vec2(gAl,gAc)*0.83+0.37);}
     float bDet=smoothstep(1.2,3.6,0.1*bPx)*(1.0-uLow),g1=dU.r,g2=mix(0.5,dT.g,0.4+0.6*bDet),dSc=dU.a*bDet;
     vec3 sd=uOcc[11].xyz-vW;float sl=length(sd)/0.06,sA=bStar*uOcc[11].w/(1.0+sl*sl*0.045)*max(0.0,dot(n,sd/max(1e-5,length(sd)))*0.75+0.25);vec3 starL=BL*sA;
     float pp=mix(xc.x,xc.y,bRt),pul=bWing*step(0.002,pp)*sin(3.14159*clamp(pp,0.0,1.0))*exp(-pow((bS-pp)/0.07,2.0));
@@ -8015,17 +8015,17 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       vec3 F0=vec3(0.16,0.156,0.182)*mix(0.7,1.4,tH)*(0.74+0.52*g2);float rough=0.36+0.12*(g2*2.0-1.0)+0.1*(tH-0.5),anis=0.7,dfk=0.3;
       if(rec>0.5){F0=vec3(0.035,0.035,0.04);rough=0.62;anis=0.0;}
       if(lac>0.5){F0=vec3(0.05,0.05,0.06);rough=0.1;anis=0.0;}
-      if(id==2501){F0=vec3(1.0,0.63,0.2)*mix(vec3(0.78,0.75,0.7),vec3(1.05,1.07,1.1),tH)*(0.82+0.36*g2);rough=0.3+0.12*(g2*2.0-1.0)+0.06*(tH-0.5);anis=0.75;dfk=0.1;if(v2>0.5)rough=0.26+0.05*(g2*2.0-1.0);if(pol>0.5){F0=vec3(1.0,0.76,0.38);rough=0.19+0.05*(g2*2.0-1.0);anis=0.3;}}
+      if(id==2501){F0=vec3(1.0,0.55,0.16)*mix(vec3(0.78,0.75,0.7),vec3(1.05,1.07,1.1),tH)*(0.82+0.36*g2);rough=0.3+0.12*(g2*2.0-1.0)+0.06*(tH-0.5);anis=0.75;dfk=0.1;if(v2>0.5)rough=0.26+0.05*(g2*2.0-1.0);if(pol>0.5){F0=vec3(1.0,0.76,0.38);rough=0.19+0.05*(g2*2.0-1.0);anis=0.3;}}
       if(id==2502){F0=vec3(0.6,0.61,0.67)*(0.8+0.4*g2);rough=0.26;anis=0.4;if(v2>0.5){F0=mix(vec3(0.34,0.34,0.36),vec3(0.95,0.95,0.97),smoothstep(0.6,0.95,edge));rough=0.22+0.05*(g2*2.0-1.0);anis=0.8;dfk=0.04;}if(pol>0.5){F0=vec3(0.95,0.95,0.97);rough=0.09;anis=0.15;}}
       if(id==2509){F0=bF>0.15?vec3(0.95,0.7,0.3):vec3(0.74,0.72,0.68);rough=bF>0.15?0.2:0.26;anis=0.3;}
       /* the bevel: black titanium's rims and cutting edges are silver, polished */
-      float bev=id==2500?smoothstep(0.8,0.94,edge)*(1.0-rec):0.0;F0=mix(F0,vec3(0.5,0.51,0.57),bev);rough=mix(rough,0.24,bev);
+      float bev=id==2500?smoothstep(0.8,0.94,edge)*(1.0-rec):0.0;F0=mix(F0,vec3(0.74,0.75,0.82),bev);rough=mix(rough,0.2,bev);
       if(id==2501&&pol<0.5){float gb=smoothstep(0.72,0.95,edge)*(1.0-bWing);F0=mix(F0,vec3(1.0,0.8,0.46),gb*0.7);rough=mix(rough,0.15,gb);}
       /* wear only where moving surfaces meet (the occluded seams near joints): fine bright scuffs */
       float wr=(id==2501?0.0:0.4)*(1.0-bWing)*(1.0-bAO)*smoothstep(0.55,0.75,dU.b)*(1.0-rec)*bDet;rough=mix(rough,0.5,wr*0.5);rough=max(0.1,rough-0.12*dSc);
       float dcv=grv;
       vec3 nm=normalize(n+bt*((g1-0.5)*0.1+dSc*0.12)*bDet*max(anis,0.3));float nvm=max(0.001,dot(nm,uV));vec3 rm=2.0*nvm*nm-uV;
-      vec3 Fr=F0+(1.0-F0)*fr*(1.0-rough*0.6),ev=bhEnv(rm,rough);if(id==2501){float lu=dot(ev,vec3(0.4,0.45,0.15));lu=lu*lu*(1.25+0.9*lu);lu=2.6*(1.0-exp(-lu/2.6));ev=vec3(lu)*mix(vec3(1.2,0.9,0.56),vec3(1.3,1.16,0.9),smoothstep(0.9,2.4,lu))*mix(1.0,0.5+0.7*dT.g,0.3+0.6*bOc)+vec3(0.05,0.02,0.004);}else{float lu=dot(ev,vec3(0.33));ev=mix(ev,vec3(lu)*vec3(1.0,0.99,1.03),0.75);if(id==2500&&lac<0.5&&rec<0.5)ev=mix(ev,ev*(0.55+1.3*lu),0.7);}
+      vec3 Fr=F0+(1.0-F0)*fr*(1.0-rough*0.6),ev=bhEnv(rm,rough);if(id==2501){float lu=dot(ev,vec3(0.4,0.45,0.15));lu=lu*lu*(1.25+0.9*lu);lu=2.6*(1.0-exp(-lu/2.6));ev=vec3(lu)*mix(vec3(1.2,0.78,0.38),vec3(1.3,1.08,0.74),smoothstep(0.9,2.4,lu))*mix(1.0,0.5+0.7*dT.g,0.3+0.6*bOc)+vec3(0.05,0.02,0.004);}else{float lu=dot(ev,vec3(0.33));ev=mix(ev,vec3(lu)*vec3(1.0,0.99,1.03),0.75);if(id==2500&&lac<0.5&&rec<0.5)ev=mix(ev,ev*(0.55+1.3*lu),0.7);}
       float nh=max(0.0,dot(nm,hv)),pw=2.0/(rough*rough+0.003),ga=rough*0.8,ga2=ga*ga,gd=nh*nh*(ga2-1.0)+1.0,sp=min(ga2/(3.14159*gd*gd)*0.75,10.0),an=bhAn(tg,hv,rough*0.8)*(0.35+0.65*pow(nh,pw*0.08));
       float spec=mix(sp,an*1.3,anis*0.7)*max(0.0,nl)*sh;
       /* the membrane beneath a wing's blade: a narrow scarlet reflection */
@@ -8033,12 +8033,12 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       float cav=mix(0.2,1.0,bAO*(2.0-bAO))*oc*(1.0-0.8*dcv)*(0.1+0.9*bK*bK);spec*=smoothstep(0.1,0.6,bK);
       c=(F0*dfk*(dif*KEY+0.3)+Fr*(ev*cav*(1.0+0.7*dSc)+spec*KEY)+Fr*SC*scr*0.55*cav)*(1.0+wr*0.6);
       c+=pow(1.0-nv,2.2)*max(0.0,dot(n,uLR)+0.45)*uRim*(0.22+0.25*bFar)*cav;
-      c+=F0*(vec3(0.3,0.31,0.36)*bev*(0.35+0.65*bFar)+step(2500.5,float(id))*step(float(id),2501.5)*(0.1+0.3*bFar))*cav;if(id==2501)c=mix(c,c*vec3(1.5,1.3,0.95)+vec3(0.1,0.05,0.0)*cav,bFar);
+      c+=F0*(vec3(0.3,0.31,0.36)*bev*(0.35+0.65*bFar)+step(2500.5,float(id))*step(float(id),2501.5)*(0.1+0.3*bFar))*cav;if(id==2501)c=mix(c,c*vec3(1.45,1.1,0.66)+vec3(0.1,0.04,0.0)*cav,bFar);
       c+=vec3(1.0,0.09,0.05)*pow(1.0-nv,2.6)*(0.3+0.2*F0.r)*cav*(1.0-bWing)*(0.7+0.8*bTen);
       c+=(F0*0.35+0.05)*min(starL,vec3(0.45,0.6,1.1))*(0.6+1.1*(1.0-rough));
-      if(id==2509)c+=GE*(0.1+bThr)*0.55*max(0.0,-n.z*0.5+0.5);
+      if(id==2509&&bF<0.15){vec3 fg=vec3(1.0,0.42,0.07)*(0.3+bThr)*(0.25+0.6*smoothstep(0.12,0.7,bOc));c+=fg;em+=fg*0.5;}   /* (the fangs' roots catch the throat's fire) */
       em=mix(GW,WH,0.4)*pul*1.3+SC*bBlade*bWing*smoothstep(0.75,1.0,edge)*0.9;
-      if(id==2501)em+=vec3(1.0,0.34,0.05)*smoothstep(0.35,0.95,bOc)*(0.26+0.44*bJoint+0.3*bChg);
+      if(id==2501){em+=vec3(1.0,0.34,0.05)*smoothstep(0.22,0.85,bOc)*(0.42+0.6*bJoint+0.3*bChg);c+=vec3(1.0,0.36,0.06)*pow(1.0-nv,2.4)*(0.3+0.3*bJoint)*cav*(1.0-bWing);}
       if(id==2500)em+=SC*smoothstep(0.45,0.95,bOc)*(0.1+0.14*bTen+0.3*bChg)*(1.0-lac)*(1.0-0.7*rec);   /* (the aether's scarlet glows in the gaps between the dark blades) */
       if(id==2501&&bF<0.15){float sm=smoothstep(0.86,0.97,edge)*(1.0-bWing);em+=vec3(1.0,0.5,0.12)*sm*(0.1+0.5*bJoint+0.6*bChg+0.8*bLock*(1.0-bLock)*4.0);c+=vec3(0.2,0.1,0.02)*cav;}
       c+=em;}
@@ -8071,32 +8071,33 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       c+=vec3(1.0,0.32,0.5)*pow(1.0-nv,4.0)*0.2*(0.4+0.6*wrap)*uAmb+vec3(1.5,0.16,0.05)*(1.0-thick)*pow(max(0.0,-dot(uV,uLK)),3.0)*0.5*lum;
       c+=vec3(0.62,0.03,0.02)*bFar*(0.45+0.55*lum)*uAmb;   /* (at fight size the sails keep their own scarlet whatever way they face the light) */
       c*=(1.0-0.6*smoothstep(0.94,0.985,u))*mix(vec3(0.78,0.62,0.74),vec3(1.0),bFar)*vec3(1.0,0.66,0.82)*(0.84+0.16*cos(sv*18.85))*(0.72+0.28*smoothstep(0.0,0.7,u)+0.12*sin(u*9.0+w0*4.0-bT*0.25));
-      em=vec3(1.9,0.5,0.24)*(vein*(0.34+0.1*bTen+0.3*bChg)+cur*(0.3+0.22*bTen+0.5*bChg))+mix(GW,WH,0.3)*pul*(0.7+0.6*vein);c+=em;}
+      {float sl=(c.r*0.8+c.g*0.9)*(1.0+0.25*bFar);c=mix(vec3(0.06,0.0,0.012),vec3(0.4,0.006,0.04),smoothstep(0.1,1.5,sl));c=mix(c,vec3(0.82,0.03,0.07),smoothstep(1.5,3.4,sl));c=mix(c,vec3(1.7,0.3,0.3),smoothstep(3.4,6.5,sl));}   /* (the grade: dark wine by the spars and in the folds, saturated red mid-panel, hot only where it is lit through) */
+      em=vec3(2.2,0.17,0.2)*(vein*(0.55+0.1*bTen+0.3*bChg)+cur*(0.45+0.22*bTen+0.5*bChg))+mix(GW,WH,0.3)*pul*(0.7+0.6*vein);c+=em;}
     if(id==2505){float lens=step(0.15,bF),fl=0.5+0.5*vn(L.yz*3.1+vec2(bT*0.9,-bT*0.6)),fc=pow(nv,1.6),k=(0.9+1.25*min(1.6,bStar))*(1.0+0.3*bFar);float fy=abs(L.y),fz=abs(L.z),flr=max(exp(-fy*9.0)*exp(-fz*0.7),exp(-fz*9.0)*exp(-fy*1.1));
       if(lens>0.5){float r=length(L.yz);c=vec3(0.02,0.035,0.09)+BL*(0.1+0.9*bStar)*exp(-r*r*1.3)*(0.7+0.3*fl);em=c*0.6;}
       else{vec3 base=mix(vec3(0.14,0.34,1.9),vec3(1.2,1.5,2.4),fc*(0.45+0.55*fl));base=mix(base,vec3(0.2,0.35,1.2),0.6*smoothstep(0.86,1.0,edge));
         float nh=max(0.0,dot(n,hv));c=base*k+vec3(1.0)*pow(nh,120.0)*2.0*sh+bhEnv(rr,0.05)*(0.05+0.6*fr);{float rf=0.5+0.5*sin(dot(rr,vec3(7.0,5.0,3.0))+bT*0.8),sk2=pow(vn(L.yz*6.0+n.xy*8.0+vec2(bT*1.7,-bT*1.1)),7.0)*5.0;c=mix(c,c*vec3(0.55,0.8,1.5),0.3*rf)+vec3(1.6,1.8,2.2)*sk2*k*0.6;}c+=vec3(1.5,1.7,2.2)*flr*k*0.9;em=base*k*0.85+vec3(1.5,1.7,2.2)*flr*k*0.7;}}
     if(id==2506){float ring=step(0.15,bF)*step(bF,0.25),red=step(0.25,bF),fl=0.75+0.25*sin(bT*3.1+L.z*2.0+L.y);
-      float lk=bLock*(1.0-bLock)*4.0;vec3 col=red>0.5?vec3(1.7,0.12,0.07)*(0.45+0.5*bTen+0.4*bChg):vec3(1.0,0.36,0.05)*(0.7+1.8*bJoint)*(ring>0.5?2.1:1.0)+WH*(lk*1.2+0.5*bLock);
+      float lk=bLock*(1.0-bLock)*4.0;vec3 col=red>0.5?vec3(1.7,0.12,0.07)*(0.45+0.5*bTen+0.4*bChg):vec3(1.0,0.36,0.05)*(0.7+1.8*bJoint)*(ring>0.5?3.0:1.0)+WH*(lk*1.2+0.5*bLock);
       c=col*fl*(0.55+0.45*nv);em=c;}
     if(id==2507){float ey=max(0.2,abs(NL.y)),ex=NL.x/ey,ez=NL.z/ey*0.42,er=length(vec2(ex,ez)),ang=atan(ez,ex),fac=0.72+0.28*sin(ang*16.0+0.6*sin(er*9.0)),pup=smoothstep(0.035,0.07,abs(ex)+0.25*ez*ez*8.0);
-      vec3 col=mix(vec3(2.1,1.5,0.6),vec3(1.5,0.3,0.03),smoothstep(0.05,0.55,er))*fac*(0.25+0.75*pup);c=col*(0.55+1.25*bEye)*(0.9+0.1*sin(bT*5.0))+vec3(1.0)*pow(max(0.0,dot(n,hv)),90.0)*1.5;em=c;}
+      vec3 col=mix(vec3(2.0,1.0,0.22),vec3(1.5,0.26,0.02),smoothstep(0.05,0.55,er))*fac*(0.25+0.75*pup);c=col*(0.65+1.3*bEye)*(0.9+0.1*sin(bT*5.0))+vec3(1.0)*pow(max(0.0,dot(n,hv)),90.0)*1.5;em=c;}
     if(id==2508){float gum=step(0.15,bF),dp=clamp(ao,0.0,1.0),fl=vn(L.xy*2.0-bT*1.1);
-      if(gum>0.5){c=vec3(0.16,0.02,0.02)*(0.3+dif+0.4*hm)+vec3(1.0)*pow(max(0.0,dot(n,hv)),60.0)*0.5*sh+GE*(0.12+bThr*0.7);em=GE*bThr*0.2;}
-      else{c=vec3(0.05,0.015,0.012)*(0.4+hm)+mix(vec3(1.5,0.42,0.08),vec3(1.7,1.1,0.5),bThr*fl)*(0.3+1.2*bThr)*(1.0-0.75*dp)*(0.7+0.3*fl);em=c*0.8;}}
+      if(gum>0.5){c=vec3(0.16,0.02,0.02)*(0.3+dif+0.4*hm)+vec3(1.0)*pow(max(0.0,dot(n,hv)),60.0)*0.5*sh+vec3(1.0,0.5,0.1)*(0.34+bThr);em=GE*(0.1+bThr*0.3);}
+      else{c=vec3(0.05,0.015,0.012)*(0.4+hm)+mix(vec3(1.5,0.42,0.08),vec3(1.7,1.1,0.5),bThr*fl)*(0.6+1.4*bThr)*(1.0-0.75*dp)*(0.7+0.3*fl);em=c*0.8;}}
     if(id==2511){float cen=1.0-smoothstep(0.0,0.9,edge);vec3 col=mix(vec3(1.15,0.04,0.03),vec3(2.3,1.2,0.9),pow(cen,3.0)*0.85);float fl=0.8+0.2*sin(bT*2.3+L.z*1.3);
       c=col*(0.6+0.5*bTen+0.4*bChg)*fl+bhEnv(rr,0.1)*(0.04+0.7*fr);em=col*(0.5+0.4*bTen)*fl;}
-    if(id==2512){float k=bF>0.25?(0.3+0.5*bTen+0.4*bChg):bF>0.15?bEye:bStar;vec3 col=bF>0.25?vec3(1.6,0.14,0.08):bF>0.15?vec3(1.8,0.7,0.16):vec3(0.4,0.66,2.0);float a=pow(nv,2.6)*(bF>0.25?0.26:bF>0.15?0.8+0.2*bFar:0.28+0.66*bFar)*min(1.6,k)*(0.92+0.08*sin(bT*3.0))*(1.0-smoothstep(0.2,0.8,uSpill));col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*(bF>0.25?0.75:0.25));return;}
+    if(id==2512){float k=bF>0.35?smoothstep(0.17,0.45,bThr)*(0.5+1.2*bThr):bF>0.25?(0.3+0.5*bTen+0.4*bChg):bF>0.15?bEye:bStar;vec3 col=bF>0.35?vec3(1.9,0.5,0.07):bF>0.25?vec3(1.6,0.14,0.08):bF>0.15?vec3(1.8,0.6,0.12):vec3(0.4,0.66,2.0);float a=pow(nv,2.6)*(bF>0.35?0.9:bF>0.25?0.26:bF>0.15?0.6+0.4*bFar:0.28+0.66*bFar)*min(1.6,k)*(0.92+0.08*sin(bT*3.0))*(1.0-smoothstep(0.2,0.8,uSpill));col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*(bF>0.35?0.3:bF>0.25?0.75:0.25));return;}
     if(id==2510){float e=clamp(edge,0.0,1.0),s=clamp(ao,0.0,1.0),slot=floor(bF*10.0+0.5);
-      if(slot>4.5){if(dot(vN,uV)<0.0)discard;float hg=0.6+0.5*bTen+0.3*bChg,ha=pow(nv,2.6)*mix(0.05,0.6,1.0-smoothstep(4.0,14.0,xb.w))*hg*smoothstep(0.02,0.2,s)*(1.0-smoothstep(0.8,1.0,s))*(1.0-smoothstep(0.1,0.6,uSpill))*(0.85+0.15*sin(s*30.0-bT*4.0));vec3 hc=vec3(1.6,0.09,0.05)+vec3(0.5,0.3,0.2)*pow(nv,7.0);gl_FragColor=vec4(vec3(tone(hc.r),tone(hc.g),tone(hc.b))*ha*uAlpha,0.0);return;}   /* (the glow shell: bright where it faces the eye, nothing at its limb; added to what is behind it) */
+      if(slot>4.5){if(dot(vN,uV)<0.0)discard;float hg=0.6+0.5*bTen+0.3*bChg,ha=pow(nv,2.2)*mix(0.07,0.66,1.0-smoothstep(4.0,14.0,xb.w))*hg*smoothstep(0.02,0.2,s)*(1.0-smoothstep(0.8,1.0,s))*(1.0-smoothstep(0.1,0.6,uSpill))*(0.85+0.15*sin(s*30.0-bT*4.0));vec3 hc=vec3(1.9,0.05,0.05)+vec3(0.5,0.2,0.14)*pow(nv,7.0);gl_FragColor=vec4(vec3(tone(hc.r),tone(hc.g),tone(hc.b))*ha*uAlpha,ha*uAlpha*0.8);return;}   /* (the glow shell: strongest where it faces the eye, nothing at its limb; laid over what is behind it and mostly added to it, so the red also shows on a light ground) */
       float pp2=slot>3.5?-1.0:slot<0.5?xc.x:slot<1.5?xc.y:slot<2.5?xc.z:xc.w,dir=slot>3.5?1.0:1.0-2.0*bLock;
       /* aether: a white-hot filament down the middle, a scarlet body of streams running along it, rims that fray to nothing */
       float st1=vn(vec2(s*4.0-bT*1.0*dir,e*5.0+slot*3.0)),st2=vn(vec2(s*5.0-bT*1.6*dir,e*13.0+1.7)),st3=vn(vec2(s*9.0-bT*2.4*dir,e*7.0+slot));
-      float core=exp(-e*e*70.0)*(0.9+0.15*st2),body=smoothstep(1.0,0.22,e),halo=pow(1.0-e,1.5);
+      float core=exp(-e*e*420.0)*(0.9+0.15*st2),body=smoothstep(1.0,0.5,e),halo=pow(1.0-e,1.5);
       float pu=pp2>=0.0?exp(-pow((s-pp2)/0.06,2.0)):0.0,endF=smoothstep(0.0,0.05,s)*(1.0-smoothstep(0.93,1.0,s)),g=1.0+0.6*bTen;
-      vec3 col=(vec3(1.5,0.05,0.04)*(0.8+0.3*st1)*(0.55+0.45*body)+vec3(1.6,0.28,0.16)*pow(body,4.0)*(0.3+0.7*st3)+vec3(2.6,2.0,1.8)*core+WH*pu*1.6*(0.4+0.6*core))*g;
-      {float f1=exp(-pow((e-0.34-0.1*sin(s*26.0-bT*3.0*dir+slot))*13.0,2.0)),f2=exp(-pow((e-0.62-0.08*sin(s*19.0-bT*2.2*dir+slot*2.0))*15.0,2.0));col+=vec3(1.9,0.55,0.32)*(f1+0.7*f2)*(0.35+0.3*st3)*g*(1.0-uLow);col+=vec3(2.4,1.3,1.0)*pow(max(0.0,sin(s*46.0-bT*5.0*dir+slot*2.1)),14.0)*(0.25+0.75*core)*0.7*g;}
-      float a=clamp((0.3*halo+0.95*body+0.5*core)*endF+pu*0.5*endF,0.0,1.0)*(1.0-smoothstep(0.1,0.7,uSpill+0.35*uSpill*(1.0-s)));
+      vec3 col=(vec3(2.1,0.035,0.05)*(0.72+0.38*st1)*(0.5+0.5*body)+vec3(1.3,0.1,0.07)*pow(body,4.0)*(0.3+0.7*st3)+vec3(2.6,1.8,1.6)*core+WH*pu*1.6*(0.4+0.6*core))*g;
+      {float f1=exp(-pow((e-0.34-0.1*sin(s*26.0-bT*3.0*dir+slot))*13.0,2.0)),f2=exp(-pow((e-0.62-0.08*sin(s*19.0-bT*2.2*dir+slot*2.0))*15.0,2.0));col+=vec3(1.7,0.16,0.1)*(f1+0.7*f2)*(0.35+0.3*st3)*g*(1.0-uLow);col+=vec3(2.6,0.5,0.4)*pow(max(0.0,sin(s*38.0-bT*5.0*dir+slot*2.1)),10.0)*(0.35+0.65*body)*0.6*g;}
+      float a=clamp((0.2*halo+1.3*body+core)*endF+pu*0.5*endF,0.0,1.0)*(1.0-smoothstep(0.1,0.7,uSpill+0.35*uSpill*(1.0-s)));
       if(slot>3.5)a*=0.8*smoothstep(0.0,0.3,s);if(a<0.06)discard;col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*0.96);return;}
     c+=SC*bDE*2.4+WH*bDE*bDE;em+=SC*bDE*2.4;
     if(bBloom>0.5)c=em;
