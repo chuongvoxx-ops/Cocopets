@@ -218,7 +218,7 @@ const BAHA_FX = (() => {
        oblique one (heights 0.93, depth 0.36). Items are pooled records; nothing is allocated while it plays. */
     const M3 = (() => {
       let MESH = null, failed = false; const ITEMS = [], POOL = []; let N = 0, tt = 0; const ST = { tris: 0, calls: 0, passes: 0, W: 0, H: 0, ms: 0 };
-      const CP = 0.93, SPv = 0.36, PX = [1, 0, 0], PY = [0, SPv, -CP], PD = [0, CP * 0.6, SPv * 0.6], UP = [0, 0, 1], LK = [0.3, 0.45, 0.84], Sv = { px: PX, py: PY, pd: PD, cl: [0, 0, 0, 0], v: [0, CP, SPv], lk: LK, ls: LK, lr: [-0.5, -0.3, 0.6], up: UP, low: false, t: 0, keep: 2 };
+      const CP = 0.93, SPv = 0.36, PX = [1, 0, 0], PY = [0, SPv, -CP], PD = [0, CP * 0.3, SPv * 0.3] /* (depth kept inside the clip range out to the shock ring's 15 units) */, UP = [0, 0, 1], LK = [0.3, 0.45, 0.84], Sv = { px: PX, py: PY, pd: PD, cl: [0, 0, 0, 0], v: [0, CP, SPv], lk: LK, ls: LK, lr: [-0.5, -0.3, 0.6], up: UP, low: false, t: 0, keep: 2 };
       const ok = () => { try { return !failed && !H.noFx() && typeof GLM !== 'undefined' && GLM.ok(); } catch (e) { return false; } };
       function build() { if (MESH || failed) return MESH; try { const q = lowFx() ? 0.7 : 1;
           const mk = (f) => { const B = GLM.builder(q); f(B); return B.done(); };
