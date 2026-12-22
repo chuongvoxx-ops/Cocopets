@@ -71,99 +71,181 @@ const BAS3 = (() => {
   return { group, gput, gitem, ghide, gdone, eyeAtt, alongAtt, MN, Y, A, K, MAT, COL, Rx, Rz, mm, eyeBall, socket, lid, lidR, unitSeg, unitBall, unitSpike, segItem, ballItem, tell, lane, ring, prog, draw, has, lowFx, cl, lerp, TAU };
 })();
 
-/* ---------- (v478 BB) ESHRA THE MANY-LIDDED in three dimensions (Rift 09's first boss: the Ossuary) ----------
-   The 2D scorpion of 20zv-rift-fiend-basilica-1.js rebuilt as a sculpted, lit GPU model from its drawing and posed every frame on the
-   fight's own skeleton (its RIG: pose() for the body frame (heading, recoil, rise, settle, lean, gait roll), legPose(), clawPose(),
-   tailPose()), so every part lies where the 2D drew it; hit areas, weak point, timings and the fight untouched.
-   THE BODY: a core of volcanic black under six heavy calcite dorsal plates (the head plate and five behind it), each a bevelled
-   slab with a crowned top, breathing in a ripple from front to back; across each plate behind the head a carved closed eye (from
-   half health they crack open, red light in the slit). Under the head plate two short black mouthparts.
-   THE LEGS: six, hewn calcite segments on black joints, black pointed feet, shuffling and striding with the fight's gait.
-   THE SHIELD CLAWS: calcite arms to broad jaws (calcite outside, glossy black inner faces), opening, rising with the faces turned
-   out, slamming flat. THE TAIL: six calcite rings with a dorsal keel on black joints, up and over to the bulb that holds THE EYE: a
-   wet red eye (fibred hot iris, a vertical slit that narrows as it locks on, glints) in a fleshy socket behind three stone lids that
-   slide over it like real lids, each on its own (blinks, flinches, the flutter when it reels, the aperture wide when it fires).
+/* ---------- (v478 BB, rebuilt fix3 FE) ESHRA THE MANY-LIDDED in three dimensions (Rift 09's first boss: the Ossuary) ----------
+   The 2D scorpion of 20zv-rift-fiend-basilica-1.js as a sculpted, lit GPU model posed every frame on the fight's own skeleton (its RIG:
+   pose() for the body frame, legPose() (the planted feet and their IK), clawPose(), tailPose()), so every part lies where the fight
+   puts it; hit areas, weak point, timings and the fight untouched.
+   (fix3 FE) A reliquary beast of carved calcite MARBLE inlaid with AGED BRONZE and GILT (the user: "top level graphics, beautiful
+   stone/metal texture"), its own materials ESH-MAT 1190..1199 (20k5uz): cloudy ivory marble with thin grey-ochre veins, sparkling
+   grain and chipped bright edges; hammered bronze bands, caps and sheaths with verdigris in their hollows and polished wear on their
+   edges; gilt rivets and trims; black iron and obsidian; every pattern from coordinates baked into the part (so a part placed in a
+   group keeps its veins however it moves), its edge wear baked too; lit with soft shadows and occlusion between its parts (the
+   pass's occluder spheres along body, claws, tail and eye), the ossuary's warm key, the vault's dark, the floor's warm bounce and
+   the slits' red rim.
+   THE BODY: an iron core under six marble dorsal plates (the head plate and five behind it), each a bevelled slab with a crowned
+   top framed by a bronze band studded with gilt rivets, breathing in a ripple from front to back; across each plate behind the
+   head a carved closed eye (from half health they crack open, red light in the slit). Under the head plate two bronze chelicerae.
+   THE LEGS: six, a marble femur rising to a bronze knee cap, a marble tibia banded in bronze, a bronze-sheathed tarsus to a gilt
+   point; long, high-kneed, each planted on the floor and stepping (the fight's feet).
+   THE SHIELD CLAWS: marble arms on bronze elbows to a swollen marble hand banded in bronze, and two sculpted pincer blades (a convex
+   marble back with a bronze spine, an obsidian inner face, a row of black teeth where they meet), opening, rising with the faces
+   turned out, slamming flat. THE TAIL: six marble rings, each with a gilt-edged dorsal keel and a bronze collar, on iron joints, up
+   and over to the bulb (marble, a bronze crown round its socket, gilt rivets) that holds THE EYE: a wet red eye (fibred hot iris, a
+   vertical slit that narrows as it locks on, veins, glints) in a fleshy socket behind three marble lids with gilt edges that slide
+   over it like real lids (blinks, flinches, the flutter when it reels, the aperture wide when it fires); it tracks the pet.
    Its light: the eye's red glow (stronger as it glares and fires), the slit of each opened plate eye. Death: the lids close one at a
-   time, the body settles and calcite washes over everything (the fight's own end). Its marks (BB-FX): the ray's lane (a band
-   filling while the tether holds, blazing as it fires), the tether and the ray in the air, the crush wedge, the falling pillar's
-   circle with its shadow, scorches and claw dents, the marked pillar's ring, a draining ring for the tether's three seconds and the
-   reel (no numbers). */
+   time, the body settles and calcite washes over everything (the fight's own end). Its marks (BB-FX): the ray's lane, the tether and
+   the ray in the air, the crush wedge, the falling pillar's circle, scorches and claw dents, the marked pillar's ring, the rings. */
 const ESHRA_GL = (() => {
   const S3 = BAS3, MN = S3.MN, Y = S3.Y, A = S3.A, K = S3.K, { TAU, cl, lerp, vadd, vsub, vmul, vnrm, vcross, M3 } = K, MAT = S3.MAT, COL = S3.COL, nowMs = K.nowMs;
   const RIG = () => { try { return typeof FIEND_DEFS !== 'undefined' && FIEND_DEFS.eshra ? FIEND_DEFS.eshra.RIG : null; } catch (e) { return null; } };
   const INFO = { calls: 0, tris: 0, W: 0, H: 0, ms: 0, poseMs: 0 }, SETS = [null, null];
-  const CFG = [{ q: 1, s: 9, eye: 30, ls: 10, lv: 7 }, { q: 0.6, s: 6, eye: 18, ls: 6, lv: 4 }];
+  // detail levels: q the builder's, s a limb's sides, eye the eye's segments, ls / lv the lids' grid, r rivets' segments
+  const CFG = [{ q: 1, s: 7, eye: 24, ls: 8, lv: 5, r: 4 }, { q: 0.62, s: 5, eye: 16, ls: 6, lv: 3, r: 4 }];   // (fix3 FE: built near the old model's triangles)
   const G = A.model('Eshra', () => ({}));
   const gpu = () => !!RIG() && G.on() && !!A.fg();
-  const ER = 0.66, LR = 0.72, TH1 = 1.25, VIEW = [0, Math.SQRT1_2, Math.SQRT1_2];   // (the eye ball's radius, the lids' shell, how far a shut lid reaches from the pole)
-  /* a plate: a bevelled slab (its bottom at the plates' foot 0.48), a crowned top; local origin the top's centre */
-  function plate(B, u0, u1, w, h1, sub, q) { const hx = (u1 - u0) / 2, bu = 0.1, bw = 0.2, z0 = 0.48 - h1, tx = hx - bu, ty = w - bw, crown = 0.07;
+  const ER = 0.66, LR = 0.72, TH1 = 1.25, VIEW = [0, Math.SQRT1_2, Math.SQRT1_2];
+  const EM = { MARB: 1190, BRZ: 1191, GILT: 1192, IRON: 1193, TOP: 1194, OBS: 1196 };   // ESH-MAT (20k5uz)
+  /* ---- the materials' baked attributes: vA.x = id + 0.44 x edge wear, vA.yz = the part's own pattern coordinates (model units) ---- */
+  const isE = id => id >= 1189.5 && id < 1199.5;
+  // the builder's edge weight (att[1]) to wear, and pattern coordinates from a projection f(x, y, z, nx, ny, nz) -> [u, v]
+  function bake(M, f, wk) { const P = M.pos, N = M.nrm, A2 = M.att; wk = wk == null ? 1 : wk;
+    for (let i = 0; i < M.nv; i++) { const id = Math.round(A2[i * 3]); if (!isE(A2[i * 3])) continue; const e = Math.max(0, Math.min(1, A2[i * 3 + 1] * wk)), uv = f(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], N[i * 3], N[i * 3 + 1], N[i * 3 + 2]);
+      A2[i * 3] = id + 0.44 * e; A2[i * 3 + 1] = uv[0]; A2[i * 3 + 2] = uv[1]; } return M; }
+  const cyl = (len, rad, o) => (x, y, z) => [x * len + (o || 0), Math.atan2(z, y) * rad];   // a part along x: along, round
+  const box = (s, o) => (x, y, z, nx, ny, nz) => { const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz); o = o || 0; return az >= ax && az >= ay ? [x * s + o, y * s] : ay >= ax ? [x * s + o, z * s + 7] : [y * s + o + 13, z * s]; };
+  // several meshes as one (static parts)
+  function merge(list) { let nv = 0, ni = 0; for (const b of list) { nv += b.nv; ni += b.idx.length; } const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), att = new Float32Array(nv * 3), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, i0 = 0;
+    for (const b of list) { pos.set(b.pos, v * 3); nrm.set(b.nrm, v * 3); att.set(b.att, v * 3); for (let i = 0; i < b.idx.length; i++) idx[i0 + i] = b.idx[i] + v; v += b.nv; i0 += b.idx.length; }
+    return { pos, nrm, att, idx, nv, ntri: ni / 3, gl: null }; }
+  const one = (q, fn) => { const B = GLM.builder(q); fn(B); return B.done(); };
+  /* ---- the pieces ---- */
+  // a limb bone along x 0..1 (scaled [length, r, r]): hewn marble swelling a little, bronze bands (b: [[x0, x1], ...]) with a gilt bead
+  function bone(q, sides, bands, seed) { const r = x => (x <= 0 ? 0.62 : x >= 1 ? 0.66 : 0.84 + 0.16 * Math.sin(Math.PI * x)), M0 = EM.MARB, Bz = EM.BRZ, inb = x => bands.some(([a, b]) => x > a - 0.02 && x < b + 0.02);
+    const lo = q < 0.8, ev = []; for (const x of lo ? [0, 0.5, 1] : [0, 0.05, 0.3, 0.55, 0.8, 0.96, 1]) if (!inb(x)) ev.push([x, 0]); for (const [a, b] of bands) ev.push([a, 1, b]); ev.sort((p, q2) => p[0] - q2[0]);
+    const pr = [], ed = []; const add = (x, rr, m, e) => { pr.push([x, rr, m]); ed.push(e); };
+    for (const e of ev) { if (!e[1]) { add(e[0], r(e[0]), M0, e[0] === 0 || e[0] === 1 ? 0.9 : 0.15); continue; } const a = e[0], b = e[2];
+      if (a > 0) add(a, r(a), M0, 0.5); if (lo) { add(a, r(a) * 1.07, Bz, 0.9); add(b, r(b) * 1.07, Bz, 0.9); } else { add(a, r(a), Bz, 0.6); add(a + 0.015, r(a) * 1.1, Bz, 0.9); add(b - 0.015, r(b) * 1.1, Bz, 0.9); add(b, r(b), Bz, 0.6); } if (b < 1) add(b, r(b), M0, 0.5); }
+    const M = one(q, B => B.lathe(pr, M0, { seg: sides, edge: j => ed[j] }));
+    return bake(M, cyl(2.2, 0.55, seed || 0)); }
+  // a cap (a knuckle): a bronze dome along x with a ring of gilt rivets round it
+  function cap(q, seed) { const lo = q < 0.8, pr = lo ? [[-1, 0.02], [-0.4, 0.95], [0.38, 1.06], [1, 0.02]] : [[-1, 0.02], [-0.7, 0.74], [-0.2, 1], [0.3, 1.08], [0.45, 1.06], [0.8, 0.6], [1, 0.02]];   // (a domed knuckle cap with a raised ridge worn bright)
+    return bake(one(q, B => B.lathe(pr, EM.BRZ, { seg: lo ? 5 : 7, edge: j => (pr[j][1] > 1.02 ? 1 : 0.2) })), cyl(1.5, 0.6, seed || 0), 0.9); }
+  // a bronze sheath (a tarsus): from 0 to a point at 1, a gilt ring near its root, a gilt point
+  function sheath(q, sides) { const pr = q < 0.8 ? [[0, 0.9, EM.BRZ], [0.08, 1.04, EM.GILT], [0.14, 0.96, EM.BRZ], [0.6, 0.6, EM.BRZ], [1, 0.01, EM.GILT]] : [[0, 0.9, EM.BRZ], [0.05, 1.0, EM.BRZ], [0.05, 1.0, EM.GILT], [0.08, 1.06, EM.GILT], [0.12, 1.0, EM.GILT], [0.12, 1.0, EM.BRZ], [0.45, 0.76, EM.BRZ], [0.74, 0.44, EM.BRZ], [0.8, 0.36, EM.GILT], [1, 0.01, EM.GILT]];   // (a long tapering talon sheath, a thin gilt collar, a gilt point)
+    return bake(one(q, B => B.lathe(pr, EM.BRZ, { seg: sides, edge: j => (pr[j][2] === EM.GILT ? 0.9 : pr[j][1] < 0.4 ? 0.8 : 0.3) })), cyl(2.4, 0.5)); }
+  // a tail ring along x 0..1 (scaled [length, r, r]): marble, a bronze collar at its end, a gilt-edged dorsal keel
+  function tailRing(q, sides) { const lo = q < 0.8, pr = lo ? [[0, 0.8, EM.MARB], [0.35, 1.0, EM.MARB], [0.72, 0.94, EM.MARB], [0.72, 1.04, EM.BRZ], [0.88, 1.02, EM.BRZ], [1, 0.72, EM.BRZ]] : [[0, 0.8, EM.MARB], [0.06, 0.96, EM.MARB], [0.4, 1.0, EM.MARB], [0.72, 0.94, EM.MARB], [0.72, 0.94, EM.BRZ], [0.74, 1.04, EM.BRZ], [0.88, 1.04, EM.BRZ], [0.9, 0.9, EM.BRZ], [1, 0.72, EM.BRZ]];
+    const ring = bake(one(q, B => B.lathe(pr, EM.MARB, { seg: sides, edge: j => (j === 0 || pr[j][1] > 1.02 ? 0.85 : 0.15) })), cyl(1.6, 0.8));
+    const keel = bake(one(q, B => { B.prism([[0.08, 0], [0.36, 0.09], [0.66, 0.06], [0.74, 0], [0.66, -0.06], [0.36, -0.09]], 0.84, 1.18, EM.MARB, { sideM: EM.GILT }); }), box(2.2), 1);
+    return merge([ring, keel]); }
+  const ball = (q, m, seg) => bake(one(q, B => B.sph([0, 0, 0], 1, m, seg)), box(2.5), 0.3);
+  /* a pincer blade from an outline (x along, y up: the jaw's plane) as a sculpted solid: a convex marble back (z < 0) with a bronze
+     spine along its top edge, a flatter obsidian inner face (z > 0), the edges meeting sharp; teeth (black) along its biting edge */
+  function blade(q, pts, sc, th, teethUp, nu) { const P2 = pts.map(p => [p[0] * sc, p[1] * sc]), xs = P2.map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs);
+    // the outline's upper and lower edge at x (the outline split at its leftmost and rightmost points)
+    const iL = xs.indexOf(x0), iR = xs.indexOf(x1), n = P2.length, chainA = [], chainB = []; for (let i = iL; ; i = (i + 1) % n) { chainA.push(P2[i]); if (i === iR) break; } for (let i = iR; ; i = (i + 1) % n) { chainB.push(P2[i]); if (i === iL) break; }
+    const at = (ch, x) => { const c = ch.slice().sort((a, b) => a[0] - b[0]); for (let i = 0; i < c.length - 1; i++) if (x >= c[i][0] && x <= c[i + 1][0]) { const u = (x - c[i][0]) / Math.max(1e-6, c[i + 1][0] - c[i][0]); return lerp(c[i][1], c[i + 1][1], u); } return c[x <= c[0][0] ? 0 : c.length - 1][1]; };
+    const yA = x => at(chainA, x), yB = x => at(chainB, x), hi = x => Math.max(yA(x), yB(x)), lo = x => Math.min(yA(x), yB(x));
+    const L = x1 - x0, nv = q > 0.8 ? 5 : 3, tk = x => th * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, (x - x0) / L * 0.95 + 0.05)));
+    const pos = (s, w, sg) => { const x = x0 + s * L, y = lerp(lo(x), hi(x), w), bulge = Math.pow(Math.max(0, Math.sin(Math.PI * w)), 0.6); return [x, y, sg * tk(x) * bulge * (sg < 0 ? 1 : 0.45)]; };
+    const B = GLM.builder(q), spine = teethUp ? w => w > 0.84 : w => w > 0.84;
+    B.surf((s, w) => pos(s, w, -1), nu, nv, (s, w) => (spine(w) ? EM.BRZ : EM.MARB), { e: (s, w) => (w < 0.06 || w > 0.94 || s > 0.96 ? 0.9 : spine(w) ? 0.5 : 0.1), flip: true });
+    B.surf((s, w) => pos(s, w, 1), nu, nv, () => EM.OBS, { e: (s, w) => (w < 0.06 || w > 0.94 ? 0.8 : 0) });
+    const blk = bake(B.done(), (x, y, z) => [x * 1.4, y * 1.4 + z * 0.8]);
+    // teeth along the biting edge (the lower edge of the upper blade, the upper edge of the lower)
+    const T2 = one(q, B2 => { const nt = q > 0.8 ? 5 : 4; for (let i = 0; i < nt; i++) { const x = x0 + L * (0.18 + i * 0.7 / nt), y = teethUp ? lo(x) : hi(x), h = 0.09 + 0.05 * Math.sin(i * 2.1); B2.spike([x, y, 0.02], [x + 0.03, y + (teethUp ? -h : h), 0.03], 0.05, EM.OBS, { seg: q > 0.8 ? 4 : 3 }); } });
+    return merge([blk, bake(T2, box(4), 0.5)]); }
+  /* a dorsal plate: a bevelled marble slab (its bottom at the plates' foot 0.48), its top crowned (1194: the carved eye from its own
+     coordinates, vA.y = 2k + across, vA.z = 2k + along), a bronze band round the top's edge, gilt rivets on it; corners a little chipped */
+  function plate(q, k, u0, u1, w, h1, rs) { const hx = (u1 - u0) / 2, bu = 0.1, bw = 0.2, z0 = 0.48 - h1, tx = hx - bu, ty = w - bw, crown = 0.07, R = n => K.hash(k * 7.3 + n * 1.91);
     const bot = [[hx, w], [hx, -w], [-hx, -w], [-hx, w]], top = [[tx, ty], [tx, -ty], [-tx, -ty], [-tx, ty]];
-    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; B.facet([[bot[i][0], bot[i][1], z0], [bot[j][0], bot[j][1], z0], [top[j][0], top[j][1], 0], [top[i][0], top[i][1], 0]], MAT.CAL); }
-    // (round 2: the top carries its own coordinates, across in edge and back to front in ao: the carved eye drawn from them, as the 2D)
-    B.surf((u, v) => { const x = (u * 2 - 1) * tx, y = (v * 2 - 1) * ty, k = 1 - Math.min(1, (u * 2 - 1) * (u * 2 - 1) * 0.7 + (v * 2 - 1) * (v * 2 - 1) * 0.7); return [x, y, crown * k * (q > 0.8 ? 1 : 0.6)]; }, q > 0.8 ? 8 : 4, q > 0.8 ? 8 : 4, () => MAT.CAL + sub, sub ? { e: (u, v) => v, a: (u, v) => u } : { e: (u, v) => Math.max(Math.abs(u * 2 - 1), Math.abs(v * 2 - 1)) > 0.85 ? 0.8 : 0 }); }
-  /* (round 2) the parts in three groups a frame, one draw each (and the eye): the BODY (core and plates) in the body's own frame (its
-     patterns its own; the plates breathe in their ripple), the LIMBS (legs, claws, jaws, the tail's rings and joints, the bulb) and the
-     LIDS placed in the fight's frame (uKind 2). Legs and claws a little thicker than round 1 (the 2D's ink made them read heavier) */
-  const LEG = [0.25, 0.2, 0.14, 0.21, 0.15], CLAW = [0.27, 0.25, 0.24, 0.26];
+    const sides = one(q, B => { for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; B.facet([[bot[i][0], bot[i][1], z0], [bot[j][0], bot[j][1], z0], [top[j][0], top[j][1], 0], [top[i][0], top[i][1], 0]], EM.MARB); } });
+    bake(sides, box(1.7, k * 5.3), 0.7);
+    const g = q > 0.8 ? 6 : 3, topM = one(q, B => B.surf((u, v) => { const x = (u * 2 - 1) * tx, y = (v * 2 - 1) * ty, kk = 1 - Math.min(1, (u * 2 - 1) * (u * 2 - 1) * 0.7 + (v * 2 - 1) * (v * 2 - 1) * 0.7); return [x, y, crown * kk * (q > 0.8 ? 1 : 0.6)]; }, g, g, () => EM.TOP, { e: (u, v) => Math.max(Math.abs(u * 2 - 1), Math.abs(v * 2 - 1)) > 0.85 ? 0.8 : 0 }));
+    { const P = topM.pos, A2 = topM.att; for (let i = 0; i < topM.nv; i++) { A2[i * 3] = EM.TOP + 0.44 * Math.min(1, A2[i * 3 + 1]); A2[i * 3 + 1] = 2 * k + 0.5 + P[i * 3 + 1] / (2 * ty); A2[i * 3 + 2] = 2 * k + 0.5 + P[i * 3] / (2 * tx); } }
+    // the bronze band: four bars just inside the top's rim, rivets on it
+    const band = one(q, B => { const e = 0.065, hb = 0.036, zt = 0.01; B.box([0, ty - e, zt], [tx, hb, hb], 0, EM.BRZ); B.box([0, -ty + e, zt], [tx, hb, hb], 0, EM.BRZ); B.box([tx - e, 0, zt], [hb, ty - e * 1.3, hb], 0, EM.BRZ); B.box([-tx + e, 0, zt], [hb, ty - e * 1.3, hb], 0, EM.BRZ); });
+    { const A2 = band.att; for (let i = 0; i < band.nv; i++) A2[i * 3 + 1] = 0.6; }   // (the bars' edges worn bright)
+    bake(band, box(4, k * 3.7), 1);
+    const riv = one(q, B => { const e = 0.07, zz = 0.05; for (const [x, y] of [[tx - e, ty - e], [tx - e, -ty + e], [-tx + e, ty - e], [-tx + e, -ty + e]]) B.ell([x, y, zz], [0.06, 0.06, 0.045], EM.GILT, { seg: rs, rings: 2, th1: Math.PI / 2 }); });
+    bake(riv, box(6), 0.5);
+    return merge(q > 0.8 ? [sides, topM, band, riv] : [sides, topM, band]); }
   function set(L) { if (SETS[L] && G.MESH && G.MESH['eye' + L]) return SETS[L]; const t0 = nowMs(), C = CFG[L], R0 = RIG(), q = C.q, out = {};
-    // the black core under the plates
-    { const B = GLM.builder(q), pts = [[1.35, 0.6], [1.15, 0.9], [-1.25, 0.9], [-1.45, 0.6], [-1.45, -0.6], [-1.25, -0.9], [1.15, -0.9], [1.35, -0.6]]; B.prism(pts, 0.14, 0.62, MAT.BAS, { b: 0.08 });
-      // the mouthparts: two short black tusks under the head plate
-      for (const sd of [-1, 1]) B.tube([1.3, sd * 0.32, 0.36], [1.78, sd * 0.2, 0.2], 0.12, 0.03, MAT.SINEW + 0.2, { seg: 6, cap1: false });
-      out['core' + L] = B.done(); }
-    R0.PLATES.forEach(([u0, u1, w], k) => { const B = GLM.builder(q); plate(B, u0, u1, w, k ? 1.02 : 0.9, k ? 0.1 : 0, q); out['plate' + k + L] = B.done(); });
-    out['seg' + L] = S3.unitSeg(q, MAT.CAL, C.s);
-    out['tseg' + L] = (() => { const B = GLM.builder(q); B.lathe([[0, 0.84], [0.1, 1], [0.8, 0.94], [0.92, 0.86], [1, 0.7]], MAT.CAL, { seg: C.s + 2, edge: j => (j === 1 || j === 3 ? 0.8 : 0.1) }); B.prism([[0.08, 0.0], [0.5, 0.06], [0.9, 0.0], [0.5, -0.06]].map(p => [p[0], p[1]]), 0.82, 1.16, MAT.CAL, { b: 0.02 }); return B.done(); })();
-    out['joint' + L] = S3.unitBall(q, MAT.SINEW + 0.2, C.s + 3);
-    out['spike' + L] = S3.unitSpike(q, MAT.SINEW + 0.2, C.s);
-    // the jaws: an outline extruded through its thickness (z the claw's inner side: black there; calcite outside and round the rim)
-    for (const [nm, pts, sc] of [['jawU', R0.JAW_U, 1.5], ['jawL', R0.JAW_L, 1.4]]) { const B = GLM.builder(q); B.prism(pts.map(p => [p[0] * sc, p[1] * sc]), -0.19, 0.17, MAT.SINEW + 0.2, { b: 0.04, backM: MAT.CAL, sideM: MAT.CAL }); out[nm + L] = B.done(); }
-    // the eye: the bulb that holds it, the ball, the lids
-    { const B = GLM.builder(q); B.ell([-0.46, 0, 0], [0.62, 0.7, 0.66], MAT.CAL, { seg: C.eye, rings: C.eye >> 1, th0: 0, th1: Math.PI }); out['bulb' + L] = B.done(); }
-    { const B = GLM.builder(q); S3.eyeBall(B, ER, C.eye); S3.socket(B, ER * 1.03, 0.1, C.eye); out['eye' + L] = B.done(); }
-    { const B = GLM.builder(q); S3.lid(B, LR, Math.PI / 3 - 0.025, TH1, C.ls, C.lv); out['lid' + L] = B.done(); }
+    // the body: an iron core, the plates, bronze chelicerae and a bronze collar under the head plate
+    { const core = bake(one(q, B => B.prism([[1.35, 0.6], [1.15, 0.9], [-1.25, 0.9], [-1.45, 0.6], [-1.45, -0.6], [-1.25, -0.9], [1.15, -0.9], [1.35, -0.6]], 0.14, 0.62, EM.IRON, { b: q > 0.8 ? 0.08 : 0 })), box(1.4), 0.6);
+      const jaw = bake(one(q, B => { for (const sd of [-1, 1]) { B.tube([1.28, sd * 0.32, 0.38], [1.7, sd * 0.24, 0.26], 0.13, 0.08, EM.BRZ, { seg: C.s - 2, cap1: false, edge: 0.4 }); B.spike([1.7, sd * 0.24, 0.26], [1.92, sd * 0.08, 0.12], 0.085, EM.GILT, { seg: 5 }); } }), box(3), 0.8);
+      out['core' + L] = merge([core, jaw]); }
+    R0.PLATES.forEach(([u0, u1, w], k) => { out['plate' + k + L] = plate(q, k, u0, u1, w, k ? 1.02 : 0.9, C.r); });
+    out['femur' + L] = bone(q, C.s, [[0.8, 0.92]], 0); out['tibia' + L] = bone(q, C.s, [[0.84, 0.95]], 3);
+    out['arm' + L] = bone(q, C.s, [[0.08, 0.16], [0.84, 0.94]], 6);
+    out['cap' + L] = cap(q, 0); out['tars' + L] = sheath(q, C.s - 1);
+    out['tseg' + L] = tailRing(q, C.s + 1);
+    out['joint' + L] = ball(q, EM.IRON, q > 0.8 ? 8 : 6);
+    // the hand of a shield claw (in the claw's frame: x along, y up, z the inner side): a swollen marble palm, two bronze bands
+    out['manus' + L] = merge([bake(one(1, B => B.ell([-0.32, 0, 0], [0.66, 0.5, 0.4], EM.MARB, { seg: q > 0.8 ? 12 : 8, rings: q > 0.8 ? 6 : 4 })), cyl(1.8, 0.5), 0.2),
+      bake(one(1, B => { B.push([1, 0, 0], [0, 1, 0], [0, 0, 0.8], [-0.5, 0, 0]); B.torX([0, 0, 0], 0.47, 0.06, EM.BRZ, { seg: q > 0.8 ? 12 : 8, rseg: 3 }); B.pop(); }), box(4), 1)]);
+    out['jawU' + L] = blade(q, R0.JAW_U, 1.5, 0.28, true, q > 0.8 ? 9 : 5);
+    out['jawL' + L] = blade(q, R0.JAW_L, 1.4, 0.24, false, q > 0.8 ? 8 : 4);
+    // the bulb that holds the eye: a marble cup, a bronze crown round its socket, gilt rivets
+    { const hi = q > 0.8, cup = bake(one(1, B => B.ell([-0.46, 0, 0], [0.62, 0.7, 0.66], EM.MARB, { seg: hi ? 14 : 10, rings: hi ? 7 : 5, th0: 0, th1: Math.PI })), cyl(1.2, 0.7), 0.4);
+      const crown = bake(one(1, B => { B.torX([-0.02, 0, 0], 0.7, 0.08, EM.BRZ, { seg: hi ? 14 : 10, rseg: hi ? 4 : 3 }); if (hi) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.5; B.ell([0.03, Math.cos(a) * 0.7, Math.sin(a) * 0.7], [0.075, 0.075, 0.075], EM.GILT, { seg: 4, rings: 2 }); } }), box(4), 1);
+      out['bulb' + L] = merge([cup, crown]); }
+    { const B = GLM.builder(q); S3.eyeBall(B, ER, C.eye); S3.socket(B, ER * 1.03, 0.1, C.eye, EM.GILT); out['eye' + L] = bake(B.done(), cyl(1, 0.7), 0.8); }   // (a gilt socket ring)
+    { const B = GLM.builder(q); S3.lid(B, LR, Math.PI / 3 - 0.025, TH1, C.ls, C.lv, EM.MARB); const Ld = B.done(); for (let i = 0; i < Ld.nv; i++) if (Ld.att[i * 3] === EM.MARB && Ld.att[i * 3 + 1] > 0.5) Ld.att[i * 3] = EM.GILT;   // (the lids' rims gilt)
+      out['lid' + L] = bake(Ld, (x, y, z) => [y * 2 + x, z * 2], 0.6); }
     out['body' + L] = S3.group([out['core' + L]].concat(R0.PLATES.map((p, k) => out['plate' + k + L])));
-    const limbs = []; for (let i = 0; i < 6; i++) limbs.push(out['seg' + L], out['seg' + L], out['spike' + L], out['joint' + L], out['joint' + L]);
-    for (let i = 0; i < 2; i++) limbs.push(out['seg' + L], out['seg' + L], out['joint' + L], out['joint' + L], out['jawL' + L], out['jawU' + L]);
+    const limbs = []; for (let i = 0; i < 6; i++) limbs.push(out['femur' + L], out['cap' + L], out['tibia' + L], out['cap' + L], out['tars' + L]);
+    for (let i = 0; i < 2; i++) limbs.push(out['arm' + L], out['cap' + L], out['arm' + L], out['manus' + L], out['jawL' + L], out['jawU' + L]);
     for (let i = 0; i < 6; i++) limbs.push(out['tseg' + L], out['joint' + L]); limbs.push(out['bulb' + L]);
-    out['limbs' + L] = S3.group(limbs); out['lids' + L] = S3.group([out['lid' + L], out['lid' + L], out['lid' + L]]);
-    Object.assign(G.MESH, out); SETS[L] = { C, ms: nowMs() - t0 }; return SETS[L]; }
+    const LMk = S3.group(limbs); out['limbs' + L] = LMk;
+    // each slot's pattern shifted a little (the six legs' veins not all the same)
+    LMk.slots.forEach((S2, k) => { for (let i = 0; i < S2.b.nv; i++) { const j = S2.off + i * 3; if (isE(LMk.att[j])) LMk.att[j + 1] += k * 2.37; } });
+    out['lids' + L] = S3.group([out['lid' + L], out['lid' + L], out['lid' + L]]);
+    Object.assign(G.MESH, out); let tris = 0; for (const nm of ['body', 'limbs', 'lids', 'eye']) tris += out[nm + L].ntri; SETS[L] = { C, ms: nowMs() - t0, tris }; return SETS[L]; }
 
   /* ---------- posing on the fight's skeleton ---------- */
-  function pose(FX, m, o) { const R0 = RIG(), L = MN.lod(); set(L); const ME = G.MESH, M = FX.mem || {}, P = R0.pose(m, M), Tl = R0.tailPose(P, M, FX.me), ox = m.x, oy = m.y, items = [], halo = [];
+  const along = d => K.frameXZ(d, Math.abs(vnrm(d)[2]) > 0.92 ? [1, 0, 0] : [0, 0, 1]);
+  function pose(FX, m, o) { const R0 = RIG(), L = MN.lod(); set(L); const ME = G.MESH, M = FX.mem || {}, P = R0.pose(m, M), Tl = R0.tailPose(P, M, FX.me), ox = m.x, oy = m.y, items = [], halo = [], occ = [];
     const bt = M.bt || 0, calc = M.calc || 0, fl2 = o.flash ? 1 : 0, Rb = A.frameOf(P.W0, 1), rel = p => [p[0] - ox, p[1] - oy, p[2]], at = (x) => Object.assign({ glow2: fl2, fx: calc }, x), I = K.I3();
     // the body: the core, the plates breathing in a ripple (in the body's frame)
     const BD = ME['body' + L], oe = M.plEyes || 0; S3.gput(BD, 0, I, [0, 0, 0]);
     R0.PLATES.forEach(([u0, u1], k) => { const rip = Math.sin(bt * 1.6 - k * 0.7) * 0.03; S3.gput(BD, k + 1, I, [(u0 + u1) / 2, 0, (k ? 1.02 : 0.9) + rip]); }); S3.gdone(BD);
     items.push(at({ mesh: BD, R: Rb, o: rel(P.W0(0, 0, 0)), spill: oe * (0.75 + 0.25 * Math.sin(bt * 2.2)), wear: 0.3 }));
     // the limbs, the claws, the tail, the bulb (in the fight's frame)
-    const LM = ME['limbs' + L], put = (it) => S3.gitem(LM, n++, it); let n = 0;
-    for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) { const Lg = R0.legPose(P, M, sd, k), an = [lerp(Lg.knee[0], Lg.foot[0], 0.72), lerp(Lg.knee[1], Lg.foot[1], 0.72), lerp(Lg.knee[2], Lg.foot[2], 0.72)];
-      put(S3.segItem(null, Lg.hip, Lg.knee, LEG[0], ox, oy)); put(S3.segItem(null, Lg.knee, an, LEG[1], ox, oy)); put(S3.segItem(null, an, Lg.foot, LEG[2], ox, oy)); put(S3.ballItem(null, Lg.knee, LEG[3], ox, oy)); put(S3.ballItem(null, an, LEG[4], ox, oy)); }
+    const LM = ME['limbs' + L]; let n = 0; const put = (R, p, sc) => S3.gput(LM, n++, R, rel(p), sc);
+    const seg = (a, b, r) => { const d = vsub(b, a), Lq = K.vlen(d) || 1e-4; put(along(d), a, [Lq, r, r]); };
+    for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) { const Lg = R0.legPose(P, M, sd, k), an = [lerp(Lg.knee[0], Lg.foot[0], 0.5), lerp(Lg.knee[1], Lg.foot[1], 0.5), lerp(Lg.knee[2], Lg.foot[2], 0.5)];
+      const df = vsub(Lg.knee, Lg.hip), dt2 = vsub(Lg.foot, Lg.knee);
+      seg(Lg.hip, Lg.knee, 0.175 - k * 0.01); put(along(vadd(vnrm(df), vnrm(dt2))), Lg.knee, [0.19, 0.18, 0.18]); seg(Lg.knee, an, 0.14 - k * 0.006); put(along(dt2), an, [0.115, 0.12, 0.12]);
+      const tip = Lg.foot, ds = vsub(tip, an), Ls = K.vlen(ds) || 1e-3; put(along(ds), an, [Ls, 0.115, 0.115]); }
     for (const sd of [-1, 1]) { const Q = R0.clawPose(P, M, sd), Rj = M3(Q.d, Q.up, Q.nin);
-      put(S3.segItem(null, Q.sh, Q.el, CLAW[0], ox, oy)); put(S3.segItem(null, Q.el, Q.pc, CLAW[1], ox, oy)); put(S3.ballItem(null, Q.el, CLAW[2], ox, oy)); put(S3.ballItem(null, Q.pc, CLAW[3], ox, oy));
-      put({ R: S3.mm(Rj, S3.Rz(-Q.open * 0.28)), o: rel(Q.pc) }); put({ R: S3.mm(Rj, S3.Rz(Q.open * 0.85)), o: rel(Q.pc) }); }
-    for (let i = 0; i < 6; i++) { const a = Tl.pts[i], b = Tl.pts[i + 1], s0 = [lerp(a[0], b[0], 0.06), lerp(a[1], b[1], 0.06), lerp(a[2], b[2], 0.06)], s1 = [lerp(a[0], b[0], 0.96), lerp(a[1], b[1], 0.96), lerp(a[2], b[2], 0.96)], d = vsub(s1, s0), Lq = K.vlen(d) || 1e-3, r = Tl.W[i] * 0.52;
-      put({ R: K.frameXZ(d, [0, 0, 1]), o: rel(s0), sc: [Lq, r, r * 1.02] }); if (i > 0) put(S3.ballItem(null, a, Tl.W[i] * 0.4, ox, oy)); else S3.ghide(LM, n++); }
+      seg(Q.sh, Q.el, 0.24); put(along(vadd(vnrm(vsub(Q.el, Q.sh)), vnrm(vsub(Q.pc, Q.el)))), Q.el, [0.26, 0.25, 0.25]); seg(Q.el, Q.pc, 0.22);
+      put(Rj, Q.pc); put(S3.mm(Rj, S3.Rz(-Q.open * 0.28)), Q.pc); put(S3.mm(Rj, S3.Rz(Q.open * 0.85)), Q.pc);
+      occ.push([...rel(vadd(Q.pc, vmul(Q.d, 0.4))), 0.62]); }
+    for (let i = 0; i < 6; i++) { const a = Tl.pts[i], b = Tl.pts[i + 1], s0 = [lerp(a[0], b[0], 0.04), lerp(a[1], b[1], 0.04), lerp(a[2], b[2], 0.04)], s1 = [lerp(a[0], b[0], 0.97), lerp(a[1], b[1], 0.97), lerp(a[2], b[2], 0.97)], d = vsub(s1, s0), Lq = K.vlen(d) || 1e-3, r = Tl.W[i] * 0.52;
+      put(K.frameXZ(d, [0, 0, 1]), s0, [Lq, r, r * 1.02]); if (i > 0) put(I, a, [Tl.W[i] * 0.4, Tl.W[i] * 0.4, Tl.W[i] * 0.4]); else S3.ghide(LM, n++); }
     const E = Tl.E, gz = vnrm(vadd(Tl.L, vmul(VIEW, 0.95))),   /* (turned a little to the camera, as the 2D's eye always shows its face) */ Re = K.frameXZ(gz, [0, 0, 1]), stun = m.stunT > 0 && (M.reel || 0) > 0.4, gl = M.glare || 0, fire = M.fire || 0, eh = M.eyeHit || 0;
-    put({ R: Re, o: rel(vadd(E, vmul(gz, -0.1))) }); S3.gdone(LM);
-    items.push(at({ mesh: LM, kind: 2, wear: 0.5 }));
+    // the bulb holds the eye, swivelling with its gaze on the tail's tip
+    put(Re, vadd(E, vmul(gz, -0.1)));
+    S3.gdone(LM); items.push(at({ mesh: LM, kind: 2, wear: 0.5 }));
     // the eye (its own draw: its iris from its own frame) and the three lids
     const lids = M.lidK || [M.lidAll == null ? 0.55 : M.lidAll, M.lidAll == null ? 0.55 : M.lidAll, M.lidAll == null ? 0.55 : M.lidAll], openAvg = (lids[0] + lids[1] + lids[2]) / 3;
     const jit = stun ? [Math.sin(bt * 9) * 0.12, Math.cos(bt * 7) * 0.1] : [0, 0], Rg = jit[0] || jit[1] ? K.frameXZ(vnrm(vadd(gz, [jit[0], jit[1], 0])), [0, 0, 1]) : Re;
     items.push(at({ mesh: ME['eye' + L], R: Rg, o: rel(E), spill: cl(0.72 - gl * 0.6 + eh * 0.3), glow: (gl * 0.7 + fire * 1.0 + eh * 0.3) * (1 - calc), kind: stun ? 1 : 0, outline: false, wear: 0.4 }));
     const LD = ME['lids' + L], rot = Math.sin(bt * 0.35) * 0.08; for (let i = 0; i < 3; i++) { const lk = cl(lids[i]), ph = Math.PI / 2 + rot + i * TAU / 3 + (stun ? Math.sin(bt * 13 + i * 2.1) * 0.05 : 0); S3.gput(LD, i, S3.lidR(Re, ph, lk * 1.12), rel(E)); } S3.gdone(LD);
     items.push(at({ mesh: LD, kind: 2, wear: 0.3 }));
+    // occluders: the body (front, back), the tail's middle, the bulb (soft shadows and occlusion between the parts)
+    occ.push([...rel(P.W0(0.75, 0, 0.45)), 0.82], [...rel(P.W0(-0.1, 0, 0.45)), 0.85], [...rel(P.W0(-0.95, 0, 0.45)), 0.8], [...rel(Tl.pts[3]), Tl.W[3] * 0.5], [...rel(E), 0.62]);
     // its light: the eye's glow, the opened plate eyes' slits
     if (openAvg > 0.05 && calc < 0.9) { const k = Math.min(1, (0.16 + gl * 0.45 + fire * 0.4) * openAvg) * (1 - calc); halo.push([E, 2.0 + gl * 0.9 + fire * 1.0, COL.REDL, k * 0.5]); if (fire > 0.05) halo.push([vadd(E, vmul(gz, 0.7)), 0.8, COL.HOT, fire * 0.6]); }
     if ((M.plEyes || 0) > 0.05) R0.PLATES.forEach(([u0, u1], k) => { if (!k) return; halo.push([P.W0((u0 + u1) / 2, 0, 1.06), 0.55, COL.RED_HI, (M.plEyes || 0) * 0.35 * (0.6 + 0.4 * Math.sin(bt * 2.2 + k * 1.3))]); });
-    INFO.lod = L; return { items, halo, P, Tl }; }
+    INFO.lod = L; return { items, halo, occ, P, Tl }; }
 
   function draw(c, FX, m, X, Y0, T, t) { if (!gpu()) return false; const M = FX.mem || {}; let R;
     try { const t0 = nowMs(); R = pose(FX, m, { flash: m.flash > 0 }); INFO.poseMs = +(INFO.poseMs * 0.9 + (nowMs() - t0) * 0.1).toFixed(2); } catch (e) { G.fail(); if (typeof console !== 'undefined') console.warn('Eshra: pose', e); return false; }
     { const fw = R.P.fw, g0 = [X + (R.P.B.x - fw[0] * 0.4 - m.x) * T, Y0 + (R.P.B.y - fw[1] * 0.4 - m.y) * T]; FX.K.shade(c, g0[0] + T * 0.2, g0[1] + T * 0.3, T * 3.8, T * 2.2, 0.55, '#120F0C'); }
-    let ok = false; try { ok = MN.draw(c, X, Y0, T, R.items, { light: 'ossuary', t: M.bt || t, flash: m.flash > 0 ? 1 : 0, clip: 0 }, G, INFO); } catch (e) { G.fail(); if (typeof console !== 'undefined') console.warn('Eshra: draw', e); }
+    let ok = false; try { ok = MN.draw(c, X, Y0, T, R.items, { light: 'ossuary', t: M.bt || t, flash: m.flash > 0 ? 1 : 0, clip: 0, occ: MN.lod() ? null : R.occ /* (fix3 FE: soft shadows and occlusion between its parts, on High only) */ }, G, INFO); } catch (e) { G.fail(); if (typeof console !== 'undefined') console.warn('Eshra: draw', e); }
     if (!ok) return false;
     const F = A.fg(); if (F) { const Q = F.begin(c, null), sx = p => X + (p[0] - m.x) * T, sy = p => Y0 + (p[1] - m.y - p[2]) * T;
       try { for (const h of R.halo) Q.glow(sx(h[0]), sy(h[0]), h[1] * T, h[2], h[3]);

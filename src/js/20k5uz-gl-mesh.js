@@ -494,6 +494,58 @@ void main() {
     if (tBlo > 0.5) { float fk = smoothstep(0.3, 0.75, lit); c = mix(c, vec3(1.0, 0.95, 0.97), max(tFl, 0.0) * fk * 0.75); c = mix(c, vec3(0.93, 0.5, 0.62), max(-tFl, 0.0) * fk); }   // (the little blossoms only where the light falls)
     gl_FragColor = vec4(clamp(c, 0.0, 1.0) * uAlpha, uAlpha); return; }
   /*</TB-MAT>*/
+  /*<ESH-MAT ids 1190..1199 (fix3 FE: 20zva-eshra-gl.js ESHRA_GL, Eshra the Many-Lidded rebuilt in carved calcite marble inlaid with aged bronze and gilt). A standalone block (it always returns; separate ifs). Its own vertex layout: vA.x = id + 0.44 x the edge wear baked at build (chipped marble edges, polished metal edges), vA.yz = the part's own pattern coordinates in model units (baked, so a part placed in a group keeps its veins however it moves); uWear a per-item seed, uGlow2 a blow's flash, uFx the death (calcite washing over it; odd uKind settled grey), uSpill the plate eyes opening (1194). Lit by the ossuary: uAmb the warm key from the upper left with the pass's occluder spheres (soft shadows, occlusion), the dark vault above, the pale flagstones' warm bounce below, uRim the ceiling slits' red from behind; a studio reflection for the metals.
+     1190 calcite marble (cloudy ivory, thin grey and ochre veins (domain-warped), sparkling grain, worn bright edges with chips, ochre dust in the hollows and on low faces, a soft glow through it, a faint polish), 1191 aged bronze (hammered, warm, verdigris crusted in the hollows and on low faces, bright and polished where worn), 1192 gilt (gold leaf, rubbed through to dark bronze in places), 1193 black iron (satin, rust bloom in the hollows), 1194 a dorsal plate's top (marble; vA.y = 2k + across 0..1, vA.z = 2k + back-to-front 0..1: the carved closed eye with its lashes, uSpill cracking it open red), 1196 obsidian (the claws' inner faces and teeth: glossy black glass with a clear coat)>*/
+  if (id >= 1190 && id <= 1199) {
+    float fe = clamp((vA.x - float(id)) / 0.44, 0.0, 1.0), sd = uWear * 17.0, hm = dot(n, uUP), ndv = max(0.0, dot(n, uV)), frs = pow(1.0 - ndv, 5.0), dead = clamp(uFx, 0.0, 1.0), fl2 = clamp(uGlow2, 0.0, 1.0), tt = uTime;
+    vec2 uv = vA.yz + vec2(sd * 1.3, sd * 0.7);
+    vec3 alb = vec3(0.8), F0 = vec3(0.04), emi = vec3(0.0); float rg = 0.5, met = 0.0, cav = 0.0, sss = 0.0, cc = 0.0;
+    float oAO = 1.0, oSH = 1.0; if (uNOcc > 0.5 && uLow < 0.5) { oAO = mix(1.0, occAO(vW, n), 0.7); oSH = occSH(vW, uLK); }
+    float lowK = smoothstep(0.15, -0.6, hm), hol = clamp((1.0 - oAO) * 1.6, 0.0, 1.0);
+    if (id == 1190 || id == 1194) { vec2 q = uv * 1.25; if (id == 1194) q = vA.yz * vec2(1.9, 1.3) + L.z;
+      float w0 = vn(q * 0.9 + 3.1), w1 = vn(q * 0.9 + 7.7), w = lbF(q + vec2(w0, w1) * 1.5), cl2 = vn(q * 2.6 + 4.0);   // (a cheap warp: one octave each)
+      float vein = smoothstep(0.05, 0.005, abs(w - 0.52)) * (0.5 + 0.5 * vn(q * 1.3 + 9.0)), fine = smoothstep(0.03, 0.0, abs(vn(q * 3.1 + w * 1.6 + 11.0) - 0.5)) * 0.55;
+      alb = mix(vec3(0.80, 0.76, 0.66), vec3(0.96, 0.94, 0.88), clamp(cl2 * 0.65 + w * 0.5 - 0.1, 0.0, 1.0));
+      alb = mix(alb, vec3(0.42, 0.39, 0.35), clamp(vein * 0.7 + fine * 0.4, 0.0, 0.85)); alb = mix(alb, vec3(0.72, 0.56, 0.32), vein * 0.3 * smoothstep(0.35, 0.75, cl2));
+      float chip = smoothstep(0.62, 0.8, vn(uv * 7.0 + 2.0)) * fe; alb = mix(alb, vec3(1.0, 0.99, 0.95), fe * 0.42 * (1.0 - chip)); cav += chip * 0.55;
+      alb = mix(alb, vec3(0.64, 0.53, 0.35), clamp(lowK * 0.45 + hol * 0.5 + smoothstep(0.7, 0.9, vn(uv * 3.3 + 5.0)) * 0.2, 0.0, 1.0) * 0.38);
+      vec3 jn = vec3(vn(uv * 11.0), vn(uv * 11.0 + 3.7), vn(uv * 11.0 + 8.3)) - 0.5; n = normalize(n + jn * 0.06 * (1.0 - uLow));
+      rg = 0.42 - cl2 * 0.1 + chip * 0.3; sss = 0.7; cc = 0.22 * (1.0 - chip);
+      float gr = hs(floor(uv * 70.0) + sd); emi += vec3(1.0, 0.98, 0.94) * step(0.97, gr) * pow(max(0.0, dot(reflect(-uV, n), uLK)), 6.0) * 0.35 * (1.0 - uLow);
+      /* 1194: the carved closed eye across the plate (as BB-BAS-MAT's 1160.1), its slit opened red by uSpill */
+      if (id == 1194) { float qa = mod(vA.y, 2.0), sa = mod(vA.z, 2.0), top = smoothstep(0.55, 0.8, hm), op = clamp(uSpill, 0.0, 1.0), inE = step(0.24, qa) * step(qa, 0.76), b = sin(clamp((qa - 0.24) / 0.52, 0.0, 1.0) * 3.1416);
+        float up = 0.5 + 0.2 * b, lo = 0.5 - (0.06 + 0.16 * op) * b, gU = smoothstep(0.035, 0.0, abs(sa - up)) * inE, gL = smoothstep(0.03, 0.0, abs(sa - lo)) * inE * 0.6, lash = 0.0;
+        for (int i = 0; i < 3; i++) { float lq = 0.36 + float(i) * 0.14, s0 = 0.5 + 0.2 * sin((lq - 0.24) / 0.52 * 3.1416), tl = clamp((sa - s0) / 0.11, 0.0, 1.0), lqq = lq + (lq - 0.5) * 0.3 * tl; lash = max(lash, smoothstep(0.014, 0.0, abs(qa - lqq)) * step(s0, sa) * step(sa, s0 + 0.11)); }
+        float slitE = step(lo, sa) * step(sa, up) * inE * step(0.02, op); cav += (gU + gL + lash * 0.7) * top * 1.1; alb = mix(alb, vec3(1.0, 0.98, 0.93), smoothstep(0.04, 0.0, abs(sa - up - 0.04)) * inE * top * 0.4);
+        alb = mix(alb, vec3(0.62, 0.45, 0.22), (gU + lash * 0.7) * top * 0.35);   // (ochre dust caught in the carving)
+        alb = mix(alb, vec3(0.2, 0.06, 0.05), slitE * top); emi += vec3(1.2, 0.22, 0.1) * slitE * top * op * (0.6 + 0.4 * sin(tt * 2.2 + sd)) * exp(-(qa - 0.5) * (qa - 0.5) / 0.03); } }
+    if (id == 1191 || id == 1192) { vec2 q = uv * 2.2; float pat = lbF(q + 5.0), ham = vn(q * 3.4);
+      vec3 hn = vec3(vn(q * 4.1), vn(q * 4.1 + 3.3), vn(q * 4.1 + 7.1)) - 0.5; n = normalize(n + hn * 0.22 * (1.0 - uLow));
+      if (id == 1191) { F0 = mix(vec3(0.62, 0.41, 0.2), vec3(0.8, 0.58, 0.31), ham) * (0.85 + 0.3 * pat); rg = 0.32 + 0.2 * pat; }
+      else { float rub = smoothstep(0.62, 0.8, vn(q * 2.3 + 1.0)) * (1.0 - fe * 0.5); F0 = mix(vec3(1.0, 0.79, 0.4), vec3(0.42, 0.27, 0.12), rub); rg = mix(0.2, 0.4, rub); }
+      met = 1.0; F0 = mix(F0, vec3(1.0, 0.86, 0.6), fe * 0.45); rg = mix(rg, 0.16, fe * 0.7);
+      float verd = clamp(smoothstep(0.62, 0.92, pat * 0.6 + lowK * 0.3 + hol * 0.9 + vn(q * 7.0) * 0.22) * (1.0 - fe) * (id == 1192 ? 0.4 : 1.0), 0.0, 1.0);
+      alb = mix(vec3(0.24, 0.5, 0.42), vec3(0.42, 0.64, 0.54), vn(q * 9.0)); met = 1.0 - verd; rg = mix(rg, 0.85, verd); cav += verd * 0.15; }
+    if (id == 1193) { vec2 q = uv * 3.0; float pat = lbF(q), rust = smoothstep(0.55, 0.8, pat + hol * 0.6 + lowK * 0.2) * (1.0 - fe);
+      F0 = vec3(0.16, 0.16, 0.17) * (0.8 + 0.4 * vn(q * 5.0)); met = 1.0 - rust; rg = 0.42 + 0.15 * pat; alb = mix(vec3(0.3, 0.13, 0.06), vec3(0.45, 0.22, 0.1), vn(q * 8.0)); rg = mix(rg, 0.9, rust); F0 = mix(F0, vec3(0.5, 0.5, 0.52), fe * 0.5); }
+    if (id == 1196) { alb = vec3(0.025, 0.022, 0.028) * (0.85 + 0.3 * vn(uv * 6.0)); rg = 0.1; cc = 1.0; alb = mix(alb, vec3(0.2, 0.18, 0.2), fe * 0.3); }
+    // the death: calcite washing over it (metals too), or settled grey
+    if (dead > 0.0) { vec3 cal = mod(uKind, 2.0) > 0.5 ? vec3(0.6, 0.59, 0.55) : vec3(0.93, 0.92, 0.87); alb = mix(met > 0.5 ? F0 : alb, cal, dead * 0.85); met *= 1.0 - dead; rg = mix(rg, 0.6, dead); sss *= 1.0 - dead * 0.5; cc *= 1.0 - dead; }
+    // the light
+    float occ = oAO * (1.0 - cav * 0.6), ndl0 = dot(n, uLK), ndl = max(0.0, ndl0) * oSH, wrap = max(0.0, (ndl0 + 0.5) / 1.5) * mix(1.0, oSH, 0.75);
+    vec3 key = uAmb, sky = vec3(0.09, 0.075, 0.08), gnd = vec3(0.5, 0.44, 0.34), ambC = mix(gnd, sky, 0.5 + 0.5 * hm) * occ;
+    vec3 hh = normalize(uLK + uV); float nh = max(0.0, dot(n, hh)), pw = 2.0 / (rg * rg + 0.004), spec = pow(nh, pw) * (pw + 2.0) / 8.0 * ndl;
+    vec3 rr = reflect(-uV, n); float ec, ev = env(rr, rg, ec), ru = dot(rr, uUP);
+    vec3 envC = (mix(gnd * 0.55, vec3(0.2, 0.17, 0.16), smoothstep(-0.25, 0.4, ru)) * (0.5 + 0.6 * ev) + key * 0.5 * smoothstep(0.86, 0.98, dot(rr, uLS)) / (1.0 + rg * 4.0) + uRim * ec * 0.4) * occ;
+    vec3 Fr = F0 + (vec3(1.0) - F0) * frs * (1.0 - rg * 0.7), colM = Fr * (envC * 1.25 + spec * key * 1.1) + F0 * (wrap * key * 0.18 + ambC * 0.15);
+    vec3 col = alb * (mix(ndl, wrap, 0.25 + 0.4 * sss) * key + ambC) + (0.04 + 0.96 * frs) * envC * 0.5 / (1.0 + rg * 1.5) + spec * key * 0.08 * (1.0 - rg * 0.6);
+    if (sss > 0.0) col += vec3(0.42, 0.3, 0.2) * sss * pow(1.0 - ndv, 1.6) * (0.25 + 0.5 * wrap) * key * 0.22;
+    col = mix(col, colM, clamp(met, 0.0, 1.0));
+    if (cc > 0.0) col += cc * (pow(nh, 160.0) * 0.9 * ndl * key + (0.04 + 0.96 * frs) * envC * 0.55);
+    col += pow(1.0 - ndv, 2.6) * max(0.0, dot(n, uLR) + 0.25) * uRim * 0.34 * occ + mix(alb, F0, met) * max(0.0, -hm) * gnd * 0.4 * occ;
+    col += emi + vec3(1.0, 0.97, 0.92) * fl2 * (0.22 + 0.45 * pow(1.0 - ndv, 2.0));
+    gl_FragColor = vec4(vec3(tone(col.r), tone(col.g), tone(col.b)) * uAlpha, uAlpha); return; }
+  /*</ESH-MAT>*/
   /*<BM-BAS-MAT ids 1140..1159 (v478 BM: 20zt5-basilica-brood-gl.js, Rift 09's brood baked into sprite frames once). A standalone block (not in the else-if chain: SwiftShader mis-shades deep chains); it always returns. Its passes carry the land's key light in uAmb and its rim in uRim (the cloister's pale daylight and the slits' red, the courtyard's lilac-white and ochre, the sanctuary's dim warmth and red). Every pattern from the surface's own coordinates. 1140 stone: .0 a calcite leech's shell (pale cream calcite, polished and wet, ochre growth bands from vA.y = its place along the cone, light through its thin rim, the mouth end blushing), .1 weathered calcite blocks (a sentinel: grit, fine cracks from a cellular pattern, ochre dust in the hollows, worn bright edges), .2 a fresh fracture (white crystalline calcite with glints; uGlow a faint red heat in it), .3 black basalt (pitted with vesicles, worn smooth faces, ochre dust in the pits), .4 ochre inlay (gilded flecks); 1141 light (emissive only: uKind 0 red eye-light, 1 ochre gold, 2 calcite white; uGlow its strength), 1142 a wet eye (a sphere looking along +x: moist bone sclera with faint veins, a red iris with two scales of fibres and a dark limbal ring, a slit pupil (uKind 1 narrowed), a clear cornea with a key glint and a window reflection; uGlow its iris glowing), .1 fleshy lids (pale grey-pink stone-flesh, wet at the rim, a crease; uKind 1: shut, a dark seam across), .2 a floating glass orb (deep red glass with depth, an inner glow toward you, a slit pupil, swirls, a hard glint; uGlow its blaze, uKind 1 the pupil narrowed); 1143 chitin (.0 a scarab's glossy black elytra with punctures holding calcite dust and a faint bronze-ochre sheen, .1 its legs and mandibles: dull, jointed, .2 a groove); 1144 .0 a wet red throat (folds; uGlow the coal deep in it), .1 a bead of petrifying calcite (milky glass, a red heart seen through it); uGlow2 a white flash, uFx a death's drain of colour, uWear the part's seed>*/
   if (id >= 1140 && id <= 1159) {   // ---- (v478 BM) the Basilica's brood
     int sk = int((vA.x - float(id)) * 10.0 + 0.5);

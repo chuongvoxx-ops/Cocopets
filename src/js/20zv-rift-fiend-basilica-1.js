@@ -27,6 +27,11 @@ RiftFiend.define({ id: 'eshra', hpK: 1.42, dmgK: 1.45,   /* v478: 1.25x Tsukimoc
   const angTo = (a, b) => { let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
   const turnTo = (a, b, dt, w) => a + clamp(angTo(a, b), -w * dt, w * dt);
   const smooth = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  /* (fix3 FE) the locomotion's constants (see steer / feet below) */
+  const sstep5 = u => { u = clamp(u, 0, 1); return u * u * u * (u * (u * 6 - 15) + 10); };
+  // the legs' rest: hip, knee, foot in the body's frame (u along, v across, h up); the bones' lengths from it
+  const LEGR = [0, 1, 2].map(k => { const hip = [0.55 - k * 0.6, 1.0, 0.5], knee = [0.74 - k * 0.74, 1.78, 1.24], foot = [1.02 - k * 1.02, 2.36, 0]; return { hip, knee, foot, L1: len3(sub3(knee, hip)), L2: len3(sub3(foot, knee)) }; });
+  const legI = (sd, k) => (sd < 0 ? 0 : 3) + k, legG = (sd, k) => (k + (sd > 0 ? 1 : 0)) % 2;
   const mix = (a, b, u) => K.mixC(a, b, clamp(u, 0, 1)), rgba = TN.rgba;
   const { BLACK, OCHRE, OCHRE_HI, OCHRE_D, CALCITE, CALCITE_HI, CALCITE_D, RED, RED_HI, RED_D, WARN, INK } = BAS;
   // the painter's palette: calcite (three tones and a deep), volcanic black joints, the red eye and its hot light, ochre dust
@@ -68,7 +73,7 @@ RiftFiend.define({ id: 'eshra', hpK: 1.42, dmgK: 1.45,   /* v478: 1.25x Tsukimoc
     init(FX) { const M = FX.mem, m = FX.m; m.noTouch = true; m.act = 'enter'; if (egGPU()) EG().init(FX);   // (v478 BB: its warnings marked for light)
       Object.assign(M, { mod: stageMod(FX), bt: 0, hd: Math.PI / 2, hdTo: Math.PI / 2, rise: 0, settle: 0, calc: 0, tailDrop: 1, tailA: Math.PI / 2, tailV: 0, tailTo: Math.PI / 2, tailK: 5, tailC: 3.5, rear: 0, rearTo: 0, reach: 0, reachTo: 0,
         raise: 0, raiseTo: 0, slam: 0, slamTo: 0, lean: 0, leanTo: 0, crouch: 0, recoil: 0, reel: 0, glare: 0, glareTo: 0, fire: 0, lidK: [0, 0, 0], lidTo: 0.55, blinkT: 3, blinkU: -1, flinch: 0, eyeHit: 0, twitch: 0, twitchT: 2,
-        gait: 0, spdK: 0, px: m.x, py: m.y, orb: null, odir: 1, picks: 0, nextAct: null, ry: null, cr: null, sc: null, mkA: null, mk: null, fall: null, scorch: [], marks: [], seen: {}, taught: false, flared: false, wasStun: false, stunKind: null, end: null, plEyes: 0, E: null,
+        gait: 0, spdK: 0, px: m.x, py: m.y, hdV: 0, turn: null, tw: 0, gath: 0, pk: 0, vS: [0, 0], aS: [0, 0], lpA: 0, lrA: 0, rcS: 0, bob: 0, ft: null, gz: null, sac: [0, 0], sacT: 0.5, orb: null, odir: 1, picks: 0, nextAct: null, ry: null, cr: null, sc: null, mkA: null, mk: null, fall: null, scorch: [], marks: [], seen: {}, taught: false, flared: false, wasStun: false, stunKind: null, end: null, plEyes: 0, E: null,
         stat: { rays: 0, tethers: 0, broken: 0, rayHit: 0, rayMiss: 0, scorched: 0, reels: 0, crushes: 0, crushHit: 0, crushMiss: 0, scuttles: 0, marks: 0, cracks: 0, destroyed: 0 } }); },
     phase(FX, p, lv) { const M = FX.mem, m = FX.m; clearActs(FX, m, M); m.stunT = 0; M.recoil = 0.8; M.flinch = 1;
       if (lv >= 3) { M.plEyes = 0.01; M.nextAct = 'mark'; } },
@@ -124,15 +129,16 @@ RiftFiend.define({ id: 'eshra', hpK: 1.42, dmgK: 1.45,   /* v478: 1.25x Tsukimoc
       M.tailFree = true;
       M.tailV += (M.tailK * angTo(M.tailA, M.tailTo) - M.tailC * M.tailV) * dt; M.tailA += M.tailV * dt;
       // the body's heading, its gait from how fast it moves, and the claws' idle twitch
-      if (!stun && !M.end && m.act !== 'enter') M.hd = turnTo(M.hd, M.hdTo == null ? M.hd : M.hdTo, dt, M.sc ? 5 : m.act === 'crush' ? 3.5 : 1.3);
-      if (dt > 1e-4) { const sp = Math.hypot(m.x - M.px, m.y - M.py) / dt; M.px = m.x; M.py = m.y; M.spdK = toward(M.spdK, clamp(sp / 6, 0, 1), dt, 6); }
+      // (fix3 FE) the heading turned by steer() (a deliberate turn with anticipation for a big one, a damped spring for small ones), its
+      // speed and acceleration read for the body's lean, the feet planted on the floor and stepping in a tripod gait, the eye's gaze
+      steer(m, M, dt, stun); lean(m, M, dt);
       M.gait += dt * (1.3 + M.spdK * 13);
       M.twitchT -= dt; if (M.twitchT <= 0) { M.twitchT = 1.5 + Math.random() * 2.5; M.twitch = 1; } M.twitch = decay(M.twitch, dt, 3);
       // where the eye is, for the acts and the painting of the air
-      M.E = tailPose(pose(m, M), M, me).E;
+      { const P0 = pose(m, M); feet(FX, m, M, P0, dt); M.E = tailPose(P0, M, me).E; gaze(FX, m, M, dt, stun); }
       if (M.fall && !FX.S.tele.includes(M.fall.tele)) finishFall(FX, m, M);
       // dust trickling from its joints as it moves
-      if (!M.end && M.spdK > 0.3 && Math.random() < dt * 10) dust(FX, m.x + FX.rnd(-2, 2), m.y + FX.rnd(-0.8, 1.2), 0.6, 1, 0);
+      if (!M.end && M.spdK > 0.3 && Math.random() < dt * 4) dust(FX, m.x + FX.rnd(-2, 2), m.y + FX.rnd(-0.8, 1.2), 0.6, 1, 0);   // (fix3 FE: fewer; the feet kick up their own as they land)
       M.scorch.forEach(s => s.t += dt); M.scorch = M.scorch.filter(s => s.t < 14); M.marks.forEach(k => k.t += dt); M.marks = M.marks.filter(k => k.t < k.life); },
     dmgK(FX, m) { const M = FX.mem; if (!M || !M.stat) return 1; M.recoil = Math.max(M.recoil || 0, 0.42); if (!(m.act === 'ray' && M.ry && M.ry.st !== 'turn')) M.flinch = Math.max(M.flinch, 0.5); return m.stunT > 0 ? 1.25 : 1; },
     onWeakHit(FX, key) { const M = FX.mem; if (!M) return; if (key === 'eye') { M.eyeHit = 1; M.recoil = Math.max(M.recoil || 0, 0.35); } },
@@ -166,16 +172,16 @@ RiftFiend.define({ id: 'eshra', hpK: 1.42, dmgK: 1.45,   /* v478: 1.25x Tsukimoc
     if (shake) FX.H.shake(shake, 0.3); }
   function say(FX, key, s, sub, col) { const M = FX.mem, first = !M.seen[key]; M.seen[key] = true; FX.H.banner(s, sub, col, first ? 2.4 : 1.1, true); }
   function cancelTele(FX) { FX.S.tele.forEach(s => { if (s.keep) return; s.dmg = 0; s.fn = null; s.done = true; s.linger = 0; }); }
-  function clearActs(FX, m, M) { cancelTele(FX); M.ry = null; M.cr = null; M.sc = null; M.mkA = null; M.raise = M.slam = 0; M.cHold = false; m.act = 'prowl'; m.actT = 0; }
+  function clearActs(FX, m, M) { cancelTele(FX); M.ry = null; M.cr = null; M.sc = null; M.mkA = null; M.cHold = false; m.act = 'prowl'; m.actT = 0; }   // (fix3 FE: raise / slam ease down from where they were, no snap)
   function dropPart(FX, key) { const P = FX.S.partsMap; if (P && P[key]) { P[key].dead = true; P[key] = null; } }
-  function toProwl(FX, m, M) { m.act = 'prowl'; m.actT = 0; M.ry = null; M.cr = null; M.sc = null; M.mkA = null; if (M.mk && M.mk.st === 'doomed' && !M.fall) startFall(FX, m, M); }
+  function toProwl(FX, m, M) { m.act = 'prowl'; m.actT = 0; M.pk = 0; M.ry = null; M.cr = null; M.sc = null; M.mkA = null; if (M.mk && M.mk.st === 'doomed' && !M.fall) startFall(FX, m, M); }
   function choose(FX, m) { const M = FX.mem; let k = M.nextAct; M.nextAct = null;
     if (!k) { const cyc = FX.S.lv >= 3 ? CYC3 : CYC1; k = cyc[M.picks % cyc.length]; M.picks++; }
     ({ ray: startRay, crush: startCrush, scuttle: startScuttle, mark: startMark })[k](FX, m); }
   function moveToward(m, x, y, v, dt) { const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy); if (d < 1e-3) return 0; const s = Math.min(d, v * dt); m.x += dx / d * s; m.y += dy / d * s; return d; }
   /* ---- at rest: it paces round the ossuary's heart, turned to the pet, the tail surveying on its own ---- */
-  function prowl(FX, m, M, dt, F) { const C = FX.C; if (M.orb == null) M.orb = Math.atan2(m.y - C.y, m.x - C.x); M.orb += dt * 0.16 * M.odir * F;
-    moveToward(m, C.x + Math.cos(M.orb) * 3.6, C.y + Math.sin(M.orb) * 3.6, 1.2 * F, dt); M.hdTo = FX.angPet(m.x, m.y); M.lidTo = 0.62; }
+  function prowl(FX, m, M, dt, F) { const C = FX.C; if (M.orb == null) M.orb = Math.atan2(m.y - C.y, m.x - C.x); M.pk = toward(M.pk, M.turn ? 0.25 : 1, dt, 2.2); M.orb += dt * 0.16 * M.odir * F * M.pk;   // (fix3 FE: M.pk eases it into its pace, and holds it back while it turns)
+    moveToward(m, C.x + Math.cos(M.orb) * 3.6, C.y + Math.sin(M.orb) * 3.6, 1.2 * F * M.pk, dt); M.hdTo = FX.angPet(m.x, m.y); M.lidTo = 0.62; }
 
   /* ---- Witness Ray: the tail rears, swings to the pet and stops; a tether and a lane for three seconds; then the ray.
      A pillar between pet and eye breaks the tether: the ray scorches the pillar, and the eye reels ---- */
@@ -234,7 +240,7 @@ RiftFiend.define({ id: 'eshra', hpK: 1.42, dmgK: 1.45,   /* v478: 1.25x Tsukimoc
     // the eye keeps watching the pet on its own, whatever the claws do
     M.tailFree = false; M.tailTo = Math.atan2(me.y - m.y, me.x - m.x); M.tailK = 12; M.tailC = 5;
     if (Cr.st === 'close') { const d = FX.dist(m.x, m.y); M.hdTo = FX.angPet(m.x, m.y);
-      if (d > 3.9 && Cr.age < 1.6) { const a = FX.angPet(m.x, m.y); moveToward(m, me.x - Math.cos(a) * 3.4, me.y - Math.sin(a) * 3.4, 5.2 * F, dt); return; }
+      if (d > 3.9 && Cr.age < 1.6) { const a = FX.angPet(m.x, m.y), ramp = smooth(Cr.age / 0.3) * clamp((d - 3.9) / 1.4 + 0.3, 0.3, 1); moveToward(m, me.x - Math.cos(a) * 3.4, me.y - Math.sin(a) * 3.4, 5.2 * F * Math.max(0.15, ramp), dt); return; }   // (fix3 FE: it lunges in and brakes, no instant start or stop)
       Cr.st = 'wind'; Cr.t0 = Cr.age; Cr.a = FX.angPet(m.x, m.y); FX.H.sfx.whoosh();
       Cr.tele = FX.tele({ shape: 'cone', x: m.x, y: m.y, a: Cr.a, len: Cr.len, spread: Cr.spread, t: Cr.wind, dmg: 0, col: WARN, fn: s => crushDown(FX, FX.m, M, s) }); return; }
     M.hdTo = Cr.a;
@@ -254,16 +260,67 @@ RiftFiend.define({ id: 'eshra', hpK: 1.42, dmgK: 1.45,   /* v478: 1.25x Tsukimoc
     for (let k = 0; k < 40 && !to; k++) { const a = Math.random() * TAU, d = 1.5 + Math.random() * C.R * 0.42, x = C.x + Math.cos(a) * d, y = C.y + Math.sin(a) * d;
       if (Math.hypot(x - m.x, y - m.y) < 3.5) continue; if (P.some(Q => !Q.gone && (Math.hypot(Q.x - x, Q.y - y) < 3.6 || segDist(Q.x, Q.y, m.x, m.y, x, y) < 2.7))) continue; to = { x, y }; }
     if (!to) to = { x: C.x + (C.x - m.x) * 0.3, y: C.y + (C.y - m.y) * 0.3 };
-    const d = Math.hypot(to.x - m.x, to.y - m.y); m.act = 'scuttle'; m.actT = 0; M.sc = { t: 0, dur: (0.5 + d / (FX.S.lv >= 3 ? 7.5 : 6.5)) / F, x0: m.x, y0: m.y, x1: to.x, y1: to.y, a: Math.atan2(to.y - m.y, to.x - m.x) }; M.stat.scuttles++; FX.H.sfx.whoosh(); }
-  function scuttleStep(FX, m, M, dt) { const S = M.sc; if (!S) { toProwl(FX, m, M); return; } S.t += dt; const k = smooth(S.t / S.dur); m.x = lerp(S.x0, S.x1, k); m.y = lerp(S.y0, S.y1, k); M.hdTo = S.a; M.lidTo = 0.45;
+    const d = Math.hypot(to.x - m.x, to.y - m.y); m.act = 'scuttle'; m.actT = 0; M.sc = { t: 0, pre: 0.26 / F, dur: (0.5 + d / (FX.S.lv >= 3 ? 7.5 : 6.5)) / F, x0: m.x, y0: m.y, x1: to.x, y1: to.y, a: Math.atan2(to.y - m.y, to.x - m.x) }; M.stat.scuttles++; FX.H.sfx.whoosh(); }
+  function scuttleStep(FX, m, M, dt) { const S = M.sc; if (!S) { toProwl(FX, m, M); return; } S.t += dt; const u = clamp((S.t - (S.pre || 0)) / Math.max(0.1, S.dur - (S.pre || 0)), 0, 1), k = u * u * u * (u * (u * 6 - 15) + 10); m.x = lerp(S.x0, S.x1, k); m.y = lerp(S.y0, S.y1, k); M.hdTo = S.a; M.lidTo = 0.45;   // (fix3 FE: it gathers and turns for pre, then runs eased in and out)
+    if (S.t < (S.pre || 0)) M.gath = Math.max(M.gath || 0, smooth(S.t / S.pre));
     if (S.t >= S.dur) { M.sc = null; M.orb = null; M.odir = Math.random() < 0.5 ? 1 : -1; toProwl(FX, m, M); } }
 
+  /* ---------- (fix3 FE) its locomotion: the turn, the lean, the planted feet, the gaze ----------
+     STEER: a turn of more than ~60 degrees is a deliberate act: it gathers (a short crouch, a small counter-turn, the feet still
+     planted), swings round on an eased curve that overshoots a hair and settles, re-aimed every frame if the target moves, the
+     prowl held back meanwhile; smaller corrections follow a critically damped spring with a capped speed (no linear snapping).
+     LEAN: the body's speed and acceleration (smoothed) pitch it back as it sets off and forward as it brakes, roll it into a turn;
+     a blow's recoil eased in over a few frames instead of jumping. FEET: six feet world-locked on the floor; each has a home under
+     the body and steps (an arc, the tripod gait: L1 R2 L3 then R1 L2 R3) when the body has carried its home too far, aimed ahead
+     of where the body is going (and where its turn is taking it); a landing tripod thumps the body down; standing, now and then a
+     foot shuffles. The legs reach their feet by two-bone IK (knee up and out). GAZE: the eye tracks the pet with a short lag and
+     small saccades, as the act allows. */
+  function steer(m, M, dt, stun) { if (M.hdV == null) M.hdV = 0; const tgt = M.hdTo == null ? M.hd : M.hdTo, act = m.act;
+    const fast = M.sc ? 1 : act === 'crush' ? 0.7 : act === 'ray' ? 0.25 : 0;
+    if (stun || M.end || act === 'enter') { M.hdV *= Math.max(0, 1 - dt * 5); M.hd += M.hdV * dt; M.turn = null; M.tw = toward(M.tw, 0, dt, 4); return; }
+    const err = angTo(M.hd, tgt), locked = act === 'crush' && M.cr && (M.cr.st === 'slam' || M.cr.st === 'stuck');
+    if (!M.turn && !locked && Math.abs(err) > 1.05) M.turn = { a0: M.hd, v0: M.hdV, t: 0, prep: lerp(0.2, 0.1, fast), dur: lerp(0.5, 0.36, fast) + Math.abs(err) * lerp(0.22, 0.14, fast), sg: Math.sign(err) };
+    const T = M.turn;
+    if (T) { T.t += dt; let tn = angTo(T.a0, tgt); if (Math.sign(tn) !== T.sg && Math.abs(tn) > 2.4) tn += T.sg * TAU; if (T.tot == null) T.tot = tn; T.tot += clamp(tn - T.tot, -2.2 * dt, 2.2 * dt); const tot = T.tot;   // (its goal re-aimed at a capped rate, so a darting pet never jerks it)
+      const u = clamp((T.t - T.prep) / T.dur, 0, 1), sn = Math.sin(Math.PI * u), k = sstep5(u) + 0.25 * sn * sn * u * u;
+      const pre = T.t < T.prep ? sstep5(T.t / T.prep) : 1 - sstep5(u / 0.35), drift = T.v0 * Math.min(T.t, 0.2) * (1 - sstep5(T.t / 0.2) * 0.5);
+      const nh = T.a0 + drift * (1 - sstep5(u)) + tot * k - T.sg * 0.07 * pre;
+      M.hdV = angTo(M.hd, nh) / Math.max(dt, 1e-4); M.hd = nh;
+      M.tw = T.t < T.prep ? sstep5(T.t / T.prep) : 1 - sstep5((u - 0.3) / 0.7); M.twS = T.sg;
+      if (u >= 1) { M.turn = null; M.hdV = 0; } return; }
+    const w0 = lerp(3.4, 9, fast), vmax = lerp(1.5, 5.5, fast);
+    M.hdV += (w0 * w0 * err - 2 * w0 * M.hdV) * dt; M.hdV = clamp(M.hdV, -vmax, vmax); M.hd += M.hdV * dt; M.tw = toward(M.tw, 0, dt, 5); }
+  function lean(m, M, dt) { if (dt < 1e-4) return; const vx = (m.x - M.px) / dt, vy = (m.y - M.py) / dt; M.px = m.x; M.py = m.y; if (!M.vS) M.vS = [0, 0];
+    const ok = Math.hypot(vx, vy) < 40, v0 = M.vS.slice(); if (ok) { M.vS[0] = toward(M.vS[0], vx, dt, 9); M.vS[1] = toward(M.vS[1], vy, dt, 9); }
+    const ax = (M.vS[0] - v0[0]) / dt, ay = (M.vS[1] - v0[1]) / dt, cf = Math.cos(M.hd), sf = Math.sin(M.hd), af = ax * cf + ay * sf, as = -ax * sf + ay * cf;
+    M.spdK = toward(M.spdK, clamp(Math.hypot(M.vS[0], M.vS[1]) / 6, 0, 1), dt, 6);
+    M.lpA = toward(M.lpA, clamp(af * 0.006, -0.09, 0.09), dt, 7); M.lrA = toward(M.lrA, clamp(-as * 0.005 + (M.hdV || 0) * Math.hypot(M.vS[0], M.vS[1]) * 0.006, -0.08, 0.08), dt, 7);
+    M.rcS = (M.rcS || 0) + ((M.recoil || 0) - (M.rcS || 0)) * Math.min(1, dt * ((M.recoil || 0) > (M.rcS || 0) ? 26 : 9));
+    M.bob = decay(M.bob, dt, 5); M.gath = decay(M.gath, dt, 3); }
+  function home(P, M, sd, k) { const st = P.st || 0, R0 = LEGR[k], p = P.W0(R0.foot[0], sd * (R0.foot[1] + st * 0.3), 0); return [p[0], p[1]]; }
+  function feet(FX, m, M, P, dt) { if (!M.ft) { M.ft = []; for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) { const h = home(P, M, sd, k); M.ft.push({ p: h.slice(), a: h.slice(), t: -1, sd, k, g: legG(sd, k), idle: Math.random() * 3 }); } }
+    const sp = Math.hypot(M.vS[0], M.vS[1]), w = M.hdV || 0, dur = clamp(0.3 - sp * 0.026, 0.13, 0.3), lead = dur * 0.75, B = P.B, still = !!M.end || m.act === 'enter';
+    let swing = [0, 0]; for (const f of M.ft) if (f.t >= 0) swing[f.g]++;
+    for (const f of M.ft) { const h = home(P, M, f.sd, f.k), dx = h[0] - B.x, dy = h[1] - B.y, ca = Math.cos(w * lead), sa = Math.sin(w * lead);
+      const tg = [B.x + dx * ca - dy * sa + M.vS[0] * lead, B.y + dx * sa + dy * ca + M.vS[1] * lead];
+      if (Math.hypot(f.p[0] - h[0], f.p[1] - h[1]) > 4) { f.p = h.slice(); f.t = -1; }
+      if (f.t >= 0) { f.t += dt / f.dur; const e = sstep5(f.t); f.p = [lerp(f.a[0], tg[0], e), lerp(f.a[1], tg[1], e)]; f.z = Math.sin(Math.min(1, f.t) * Math.PI) * f.lift;
+        if (f.t >= 1) { f.t = -1; f.z = 0; f.p = tg.slice(); swing[f.g]--; M.bob = Math.min(1, M.bob + 0.22 + sp * 0.03); f.idle = 2 + Math.random() * 3; if (sp > 2.5 && Math.random() < 0.5) dust(FX, f.p[0], f.p[1], 0.35, 1, 0); }
+        continue; }
+      f.z = 0; if (still) continue; const d = Math.hypot(f.p[0] - tg[0], f.p[1] - tg[1]), other = swing[1 - f.g] > 0;
+      f.idle -= dt; const want = d > (sp > 0.4 || Math.abs(w) > 0.3 ? 0.34 : 0.5) || (f.idle < 0 && d > 0.07 && sp < 0.2);
+      if (want && (!other || d > 0.95)) { f.t = 0; f.a = f.p.slice(); f.dur = dur * (d > 0.95 && other ? 0.8 : 1); f.lift = 0.2 + Math.min(0.28, d * 0.22) + sp * 0.02; swing[f.g]++;
+        if (sp > 0.4 || Math.abs(w) > 0.3) for (const q of M.ft) if (q !== f && q.g === f.g && q.t < 0 && Math.hypot(q.p[0] - home(P, M, q.sd, q.k)[0], q.p[1] - home(P, M, q.sd, q.k)[1]) > 0.12) { q.t = 0; q.a = q.p.slice(); q.dur = f.dur; q.lift = f.lift; swing[q.g]++; } } } }
+  function gaze(FX, m, M, dt, stun) { const me = FX.me, E = M.E; if (!E || !me) return; M.sacT -= dt; if (M.sacT <= 0) { M.sacT = 0.35 + Math.random() * 0.9; M.sac = [(Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.5]; }
+    const want = norm3([me.x + M.sac[0] - E[0], me.y + M.sac[1] - E[1], 0.5 - E[2]]); if (!M.gz) M.gz = want.slice();
+    const k = stun ? 1.5 : m.act === 'ray' ? 9 : 7; M.gz = norm3(add3(M.gz, sub3(want, M.gz), Math.min(1, dt * k))); }
   /* ---------- the body: where everything is ---------- */
   function pose(m, M) {
-    const hd = M.hd == null ? Math.PI / 2 : M.hd, bt = M.bt || 0, rc = M.recoil || 0, rise = M.rise == null ? 1 : M.rise, st = M.settle || 0, ln = M.lean || 0, rl = M.reel || 0;
+    const hd = M.hd == null ? Math.PI / 2 : M.hd, bt = M.bt || 0, rc = M.rcS == null ? M.recoil || 0 : M.rcS, rise = M.rise == null ? 1 : M.rise, st = M.settle || 0, ln = M.lean || 0, rl = M.reel || 0;
     const cf = Math.cos(hd), sf = Math.sin(hd), br = Math.sin(bt * 1.6) * 0.025, sp = M.spdK || 0;
     const B = { x: m.x - cf * rc * 0.35, y: m.y - sf * rc * 0.35 };
-    const W0 = RiftFiend.frame(B, hd, { z: -(1 - rise) * 0.42 - st * 0.3 + br * 0.4 - Math.max(0, ln) * 0.08 + (M.slam || 0) * -0.1, pitch: rc * 0.07 + ln * 0.1 - (M.slam || 0) * 0.08 + rl * 0.05 * Math.sin(bt * 5), roll: Math.sin(bt * 0.8) * 0.012 + sp * Math.sin((M.gait || 0) * 2) * 0.025 });
+    const tw = M.tw || 0, ga = M.gath || 0, bob = M.bob || 0;   // (fix3 FE: the turn's gather, the scuttle's gather, the feet's landing thump; the lean from its acceleration)
+    const W0 = RiftFiend.frame(B, hd, { z: -(1 - rise) * 0.42 - st * 0.3 + br * 0.4 - Math.max(0, ln) * 0.08 + (M.slam || 0) * -0.1 - tw * 0.13 - ga * 0.12 - bob * 0.05, pitch: rc * 0.07 + ln * 0.1 - (M.slam || 0) * 0.08 + rl * 0.05 * Math.sin(bt * 5) + (M.lpA || 0) - tw * 0.035 - ga * 0.05 + bob * 0.012, roll: Math.sin(bt * 0.8) * 0.012 + (M.lrA || 0) + tw * (M.twS || 0) * 0.045 });
     const O = W0(0, 0, 0), dirW = (u, v, h) => sub3(W0(u, v, h), O);
     return { hd, cf, sf, B, W0, dirW, br, rise, st, bt, fw: [cf, sf] };
   }
@@ -276,16 +333,23 @@ RiftFiend.define({ id: 'eshra', hpK: 1.42, dmgK: 1.45,   /* v478: 1.25x Tsukimoc
     const T0 = W0(-1.38, 0, 0.82), C1 = W0(-2.55 - rear * 0.3, 0, 1.45 - drop * 0.6), C2w = W0(-2.25 - rear * 0.45, 0, 0), C2 = [(C2w[0] + E[0]) / 2, (C2w[1] + E[1]) / 2, E[2] + 0.8 - drop * 0.4];
     const pts = []; for (let i = 0; i <= 6; i++) { const t = i / 6, a = 1 - t; pts.push([0, 1, 2].map(k => a * a * a * T0[k] + 3 * a * a * t * C1[k] + 3 * a * t * t * C2[k] + t * t * t * E[k])); }
     // where it looks: a point set by the act, the pet when it is tethered, else the floor ahead along its aim
-    let L; if (M.look) L = norm3(sub3(M.look, E)); else { const R = M.ry; if (R && (R.st === 'tether' || R.st === 'fire')) { const d = R.broken || R.locked ? Math.min(R.cut, 7) : (me ? Math.hypot(me.x - E[0], me.y - E[1]) : 6); L = norm3([Math.cos(R.dir) * d, Math.sin(R.dir) * d, 0.6 - E[2]]); } else L = norm3([Math.cos(ta) * 6, Math.sin(ta) * 6, 0.4 - E[2]]); }
+    let L; if (M.look) L = norm3(sub3(M.look, E)); else { const R = M.ry; if (R && (R.st === 'tether' || R.st === 'fire')) { const d = R.broken || R.locked ? Math.min(R.cut, 7) : (me ? Math.hypot(me.x - E[0], me.y - E[1]) : 6); L = norm3([Math.cos(R.dir) * d, Math.sin(R.dir) * d, 0.6 - E[2]]); } else { L = norm3([Math.cos(ta) * 6, Math.sin(ta) * 6, 0.4 - E[2]]); if (M.gz && !(M.reel > 0.4)) L = norm3(add3(mul3(L, 0.3), M.gz, 0.7)); } }   // (fix3 FE: the eye tracks the pet)
     return { pts, E, L, W: [0.78, 0.72, 0.66, 0.6, 0.55, 0.5, 0.46] }; }
   // the legs: three a side, hip under the plates, knee up and out, a black-tipped foot on the floor
-  function legPose(P, M, sd, k) { const sp = M.spdK || 0, st = P.st, rise = P.rise, ph = (M.gait || 0) + ((k % 2 === 0) !== (sd > 0) ? Math.PI : 0) + k * 0.3, lift = Math.max(0, Math.sin(ph)) * (0.38 * sp + 0.05) + (k === 1 ? Math.max(0, Math.sin(P.bt * 0.9 + sd)) * 0.04 : 0), gu = Math.cos(ph) * (0.36 * sp + 0.04), fold = (1 - rise) * 0.8 + st * 0.5;
-    const hip = P.W0(0.55 - k * 0.6, sd * 1.0, 0.5), knee = P.W0(0.72 - k * 0.72 + gu * 0.5, sd * (1.5 + st * 0.25), 0.98 + lift * 0.5 - fold * 0.55), foot = P.W0(0.98 - k * 0.98 + gu * 1.4, sd * (2.0 - fold * 0.5 + st * 0.35), lift - P.W0(0, 0, 0)[2]);
+  function legPose(P, M, sd, k) { if (M.ft && M.ft[legI(sd, k)]) return legIK(P, M, sd, k); const sp = M.spdK || 0, st = P.st, rise = P.rise, ph = (M.gait || 0) + ((k % 2 === 0) !== (sd > 0) ? Math.PI : 0) + k * 0.3, lift = Math.max(0, Math.sin(ph)) * (0.38 * sp + 0.05) + (k === 1 ? Math.max(0, Math.sin(P.bt * 0.9 + sd)) * 0.04 : 0), gu = Math.cos(ph) * (0.36 * sp + 0.04), fold = (1 - rise) * 0.8 + st * 0.5;
+    const R0 = LEGR[k], hip = P.W0(R0.hip[0], sd * R0.hip[1], R0.hip[2]), knee = P.W0(R0.knee[0] + gu * 0.5, sd * (R0.knee[1] + st * 0.25), R0.knee[2] + lift * 0.5 - fold * 0.55), foot = P.W0(R0.foot[0] + gu * 1.4, sd * (R0.foot[1] - fold * 0.5 + st * 0.35), lift - P.W0(0, 0, 0)[2]);
     return { hip, knee, foot }; }
+  // (fix3 FE) a leg to its planted (or stepping) foot: two-bone IK, the knee bent up and out
+  function legIK(P, M, sd, k) { const f = M.ft[legI(sd, k)], R0 = LEGR[k], hip = P.W0(R0.hip[0], sd * R0.hip[1], R0.hip[2]); let foot = [f.p[0], f.p[1], f.z || 0];
+    const d0 = sub3(foot, hip), L1 = R0.L1, L2 = R0.L2; let dl = len3(d0); const dir = mul3(d0, 1 / (dl || 1)), mx = L1 + L2 - 0.02;
+    if (dl > mx) { foot = add3(hip, dir, mx); dl = mx; } dl = Math.max(dl, Math.abs(L1 - L2) + 0.05);
+    const out = norm3(P.dirW(0, sd, 0)), pole = norm3(add3(mul3(out, 0.75), [0, 0, 1])), pp = norm3(sub3(pole, mul3(dir, dot3(pole, dir)))), a = (L1 * L1 - L2 * L2 + dl * dl) / (2 * dl), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+    return { hip, knee: add3(add3(hip, dir, a), pp, h), foot }; }
   /* the claws: an arm from the front corner to a broad shield claw. At rest held low before it, inner (black) faces turned
      in; winding up, raised and spread with the black faces turned out at the pet; slammed flat onto the floor */
   function clawPose(P, M, sd) { const W0 = P.W0, dirW = P.dirW, rs = M.raise || 0, sl = M.slam || 0, bt = P.bt, tw = (M.twitch || 0) * Math.sin(bt * 30) * 0.05;
-    const sh = W0(1.32, sd * 0.58, 0.62), el = W0(1.9 + sl * 0.15, sd * (1.3 + rs * 0.35), 0.95 + rs * 0.95 - sl * 0.4), pc = W0(2.45 - rs * 0.3 + sl * 0.3, sd * (0.92 + rs * 0.5 - sl * 0.1), 0.78 + rs * 1.75 - sl * 0.58 + Math.sin(bt * 1.4 + sd) * 0.03);
+    const sw = clamp(-(M.hdV || 0) * 0.07, -0.25, 0.25), bb = (M.bob || 0) * 0.06;   // (fix3 FE: the claws lag a turn and dip as the feet land)
+    const sh = W0(1.32, sd * 0.58, 0.62), el = W0(1.9 + sl * 0.15, sd * (1.3 + rs * 0.35), 0.95 + rs * 0.95 - sl * 0.4), pc = W0(2.45 - rs * 0.3 + sl * 0.3 - Math.abs(sw) * 0.3, sd * (0.92 + rs * 0.5 - sl * 0.1) + sw, 0.78 + rs * 1.75 - sl * 0.58 + Math.sin(bt * 1.4 + sd) * 0.03 - bb);
     const Fw = norm3(dirW(1, 0, 0)), Up = [0, 0, 1], Vin = norm3(dirW(0, -sd, 0));
     const nin = norm3(add3(add3(add3(mul3(Vin, 0.5 * (1 - rs)), Up, -0.85 * (1 - rs) - sl * 0.5), Fw, rs * 0.9), Up, rs * 0.5));
     let d = norm3(add3(add3(Fw, Vin, 0.2 * (1 - rs) - sd * 0 ), mul3(dirW(0, sd, 0), 1), rs * 0.9)); d = norm3(sub3(d, mul3(nin, dot3(d, nin))));
