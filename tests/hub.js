@@ -1,6 +1,6 @@
 // Cocopets Town (the hub core, 24a): the page boots into the town; the player can walk from spawn to every district
-// without getting stuck; terraces block except at their ramps; the cottage opens the house and Outside returns; a
-// mini-game door opens its stage card; a reload keeps the position; no page errors.
+// without getting stuck; terraces block except at their ramps; the cottage door opens pet care (v626 HS: the house is
+// gone); no mini-game doors; a reload keeps the position; no page errors.
 // usage: node tests/hub.js          HTML=test-a.html (a build of your own)     SHOTS=1 (screenshots into shots/hub-*.png)
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path');
@@ -13,8 +13,8 @@ const path = require('path');
   await page.goto(url);
   await page.waitForFunction(() => window.__pp, null, { timeout: 15000 }); await page.waitForTimeout(300);
   // a fresh game boots into the town
-  const boot = await page.evaluate(() => { const P = window.__pp; P.quickStart('Hubby'); P.st.unlockAll = true; const HC = window.HubCore; return { on: HC.on, inHub: document.body.classList.contains('in-hub'), hubHidden: document.getElementById('hubWrap').hidden, stageVis: getComputedStyle(document.getElementById('stage')).visibility, hub: P.st.hub && { x: P.st.hub.x, y: P.st.hub.y, inside: P.st.hub.inside }, kits: { geo: !!window.HubGeo, land: !!window.HubLand, fac: !!window.HubFacilities } }; });
-  ok(boot.on && boot.inHub && !boot.hubHidden && boot.stageVis === 'hidden', 'a new game opens in the town with the room hidden', boot);
+  const boot = await page.evaluate(() => { const P = window.__pp; P.quickStart('Hubby'); P.st.unlockAll = true; const HC = window.HubCore; return { on: HC.on, inHub: document.body.classList.contains('in-hub'), hubHidden: document.getElementById('hubWrap').hidden, noRoom: !document.getElementById('stage') && !document.getElementById('room'), bootGone: !!document.getElementById('bootLoad').hidden || document.getElementById('bootLoad').classList.contains('out'), hub: P.st.hub && { x: P.st.hub.x, y: P.st.hub.y, inside: P.st.hub.inside }, kits: { geo: !!window.HubGeo, land: !!window.HubLand, fac: !!window.HubFacilities } }; });
+  ok(boot.on && boot.inHub && !boot.hubHidden && boot.noRoom && boot.bootGone, 'a new game opens in the town; the page has no room; the loading view is gone', boot);
   console.log('kits present', JSON.stringify(boot.kits));
   await page.waitForTimeout(600);
   // step game time: the frame loop runs on rAF; walking is driven by setting the goal and waiting for arrival
@@ -49,15 +49,14 @@ const path = require('path');
   });
   ok(cliff.blocked && !cliff.wallOk && cliff.wallUp && cliff.rampOk && cliff.insideUp && !cliff.insideDown, 'a cliff blocks a level-0 walker, the ramp is open at both levels, the terrace top is only for level 1', cliff);
   ok(!cliff.river && cliff.bridge && cliff.shallows.splash && !cliff.shallows.water, 'the river blocks except on a bridge; its edge is a splash zone', { river: cliff.river, bridge: cliff.bridge, shallows: cliff.shallows });
-  // the cottage door opens the house; Outside returns to town
+  // the cottage door opens pet care (bath, brush, nap) and the player stays in town (v626 HS: the house is gone)
   await page.evaluate(() => { const HC = window.HubCore; HC.api.teleport(720, 600); });
   const house = await walkTo(720, 540, 20);
   await page.waitForTimeout(400);
-  const inHouse = await page.evaluate(() => ({ on: window.HubCore.on, stageVis: getComputedStyle(document.getElementById('stage')).visibility, inside: window.__pp.st.hub.inside, outsideBtn: !document.getElementById('outsideBtn').hidden }));
-  ok(!inHouse.on && inHouse.stageVis === 'visible' && inHouse.inside && inHouse.outsideBtn, 'walking into the cottage door shows the house with an Outside button', { house, inHouse });
-  await page.click('#outsideBtn'); await page.waitForTimeout(300);
-  const back = await page.evaluate(() => ({ on: window.HubCore.on, inside: window.__pp.st.hub.inside, x: Math.round(window.HubCore.hub.pet.x), y: Math.round(window.HubCore.hub.pet.y) }));
-  ok(back.on && !back.inside && Math.abs(back.x - 720) < 30 && Math.abs(back.y - 540) < 30, 'Outside returns to the town at the door', back);
+  const care = await page.evaluate(() => ({ on: window.HubCore.on, sheet: window.__pp.sheetKind, buttons: document.querySelectorAll('#sheet [data-hub="care"]').length }));
+  ok(care.on && care.sheet === 'hub-care' && care.buttons === 3, 'walking into the cottage door opens pet care in town', { house, care });
+  const cared = await page.evaluate(() => { const P = window.__pp, F = window.HubFacilities; P.st.clean = 30; F.care('bath'); const c = P.st.clean; F.care('sleep'); const a = P.st.asleep; F.care('wake'); P.closeSheet(); return { clean: c, slept: a, awake: !P.st.asleep }; });
+  ok(cared.clean === 100 && cared.slept && cared.awake, 'a bath cleans, a nap puts the pet to sleep and it wakes', cared);
   // (v480 MG) the mini-game houses are gone: walking to the old observatory's door opens nothing, no stage list anywhere
   await page.evaluate(() => window.HubCore.api.teleport(920, 420));
   const game = await walkTo(860, 320, 20); await page.waitForTimeout(500);
@@ -82,12 +81,11 @@ const path = require('path');
   await page.reload(); await page.waitForFunction(() => window.__pp && window.__pp.st && window.HubCore && window.HubCore.hub, null, { timeout: 15000 }); await page.waitForTimeout(600);
   const after = await page.evaluate(() => ({ on: window.HubCore.on, x: Math.round(window.HubCore.hub.pet.x), y: Math.round(window.HubCore.hub.pet.y), saved: { x: window.__pp.st.hub.x, y: window.__pp.st.hub.y } }));
   ok(after.on && Math.abs(after.x - saved.x) < 2 && Math.abs(after.y - saved.y) < 2, 'a reload returns the player to where they stood', { saved, after });
-  // the house state survives too: save while indoors, reload lands indoors, Outside works
-  await page.evaluate(() => { window.HubCore.enterHouse(); window.__pp.saveLocalNow(); });
+  // an older save made indoors (st.hub.inside) reloads in town
+  await page.evaluate(() => { window.__pp.st.hub.inside = true; window.__pp.saveLocalNow(); });
   await page.reload(); await page.waitForFunction(() => window.__pp && window.__pp.st && window.HubCore && window.HubCore.hub, null, { timeout: 15000 }); await page.waitForTimeout(500);
-  const indoors = await page.evaluate(() => ({ on: window.HubCore.on, inside: window.__pp.st.hub.inside, outsideBtn: !document.getElementById('outsideBtn').hidden }));
-  ok(!indoors.on && indoors.inside && indoors.outsideBtn, 'a save made indoors reloads indoors with the Outside button', indoors);
-  await page.click('#outsideBtn'); await page.waitForTimeout(300);
+  const indoors = await page.evaluate(() => ({ on: window.HubCore.on, inside: !!window.__pp.st.hub.inside }));
+  ok(indoors.on && !indoors.inside, 'a save made in the old house reloads in town', indoors);
   // frame cost in town, with everything present on this build
   await page.evaluate(() => { if (!window.HubCore.on) window.HubCore.enterHub(true); window.HubCore.api.teleport(1300, 1000); });
   await page.waitForTimeout(3000); await page.evaluate(() => window.HubCore.resetStats()); await page.waitForTimeout(3000);

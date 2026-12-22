@@ -13,7 +13,7 @@ const path = require('path');
   for (const sg of [1, 2, 3, 4, 5, 6, 7]) {
     await page.evaluate(([seed, sg]) => {
       const P = window.__pp, g = P.summonGenome(6, P.mulberry32(seed)), line = P.evolveLine(g.form, sg, P.mulberry32(seed * 7)), p = P.newPetFields('Lumi', g);
-      p.forms = line; p.stage = sg; for (let n = 2; n <= sg; n++) p.paid[n] = true; p.rarity = 5; P.st.others = [p]; P.switchPet(0); P.st.others = []; P.buildCompanions();
+      p.forms = line; p.stage = sg; for (let n = 2; n <= sg; n++) p.paid[n] = true; p.rarity = 5; P.st.others = [p]; P.switchPet(0); P.st.others = []; P.petsChanged();
     }, [seed, sg]);
     await page.waitForTimeout(1600);
     const box = await page.evaluate(() => { const r = document.querySelector('#pet').getBoundingClientRect(); return { x: Math.max(0, r.x + r.width / 2 - 120), y: Math.max(0, r.bottom - 230), width: 240, height: 260 }; });

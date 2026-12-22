@@ -1,4 +1,4 @@
-// Laboratory room, studio cosmetics, crystal pill and mansion text in dark mode. usage: node tests/lab.js
+// The Laboratory (from the town's altar), studio cosmetics and the crystal pill in dark mode. usage: node tests/lab.js
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path');
 (async () => {
@@ -10,13 +10,8 @@ const path = require('path');
   await page.waitForFunction(() => window.__pp, null, { timeout: 15000 }); await page.waitForTimeout(400);
   await page.evaluate(() => { const P = window.__pp; P.quickStart('Taro'); P.st.coins = 99999; P.st.crystals = 5000; });
   await page.waitForTimeout(800);
-  await page.evaluate(() => { const P = window.__pp; P.startAdopt && 0; P.buildRoom('lab'); });
-  await page.waitForTimeout(900);
-  const r = await page.evaluate(() => { const P = window.__pp; return { type: P.st.room.type, rooms: P.st.house.rooms.map(r => r.type), btn: !document.querySelector('#labBtn').hidden }; });
-  console.log('after build', JSON.stringify(r));
-  await page.evaluate(() => window.__pp.closeSheet()); await page.waitForTimeout(500);
-  await shot('room');
-  await page.click('#labBtn'); await page.waitForTimeout(500); await shot('fuse');
+  // v626 HS: the Laboratory is at the town's altar (the house's lab room is gone)
+  await page.evaluate(() => globalThis.HubFacilities._.go('lab')); await page.waitForTimeout(500); await shot('fuse');
   await page.click('[data-go="laboratory"][data-tab="shop"]'); await page.waitForTimeout(400); await shot('shop');
   await page.click('[data-go="laboratory"][data-tab="studio"]'); await page.waitForTimeout(400);
   for (const id of ['coat', 'eyes', 'aura', 'halo', 'rare']) { await page.click(`[data-go="cos"][data-id="${id}"]`); await page.waitForTimeout(350); }
@@ -25,7 +20,6 @@ const path = require('path');
   await shot('studio');
   await page.click('[data-go="cos"][data-id="clear"]'); await page.waitForTimeout(300);
   await page.evaluate(() => window.__pp.closeSheet()); await page.waitForTimeout(400);
-  await page.click('#roomName'); await page.waitForTimeout(900); await shot('mansion');
   console.log('errors', errors.length, errors.slice(0, 3));
   await browser.close();
 })().catch(e => { console.error(e); process.exit(2); });

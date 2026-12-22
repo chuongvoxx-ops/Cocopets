@@ -27,7 +27,7 @@ const path = require('path');
   await page.click('[data-go="summon-10"]'); await page.waitForTimeout(900);
   await page.click('#gwBox'); await page.waitForTimeout(3800);
   await page.screenshot({ path: path.resolve(__dirname, '../shots/summon-result.png') });
-  out.after = await page.evaluate(() => ({ pets: 1 + window.__pp.st.others.length, crystals: window.__pp.st.crystals, stars: window.__pp.st.others.map(p => window.__pp.starsOf(p.rarity)), title: document.querySelector('#gwTitle').textContent, comps: window.__pp.comps.length }));
+  out.after = await page.evaluate(() => ({ pets: 1 + window.__pp.st.others.length, crystals: window.__pp.st.crystals, stars: window.__pp.st.others.map(p => window.__pp.starsOf(p.rarity)), title: document.querySelector('#gwTitle').textContent }));
   await page.click('[data-gw="done"]'); await page.waitForTimeout(300);
   // not enough crystals: the shop opens instead
   await page.evaluate(() => { window.__pp.st.crystals = 10; window.__pp.doSummon(10); }); await page.waitForTimeout(300);

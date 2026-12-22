@@ -19,7 +19,7 @@ const path = require('path'), fs = require('fs');
     const P = window.__pp; P.quickStart('Mayor'); P.st.coins = 5000; P.st.crystals = 1000; P.st.energy = 100; P.st.food = 40; P.st.joy = 40;
     const F = globalThis.HubFacilities, log = { toasts: [], hearts: 0, opened: [] };
     const stub = { pet: () => ({ x: P.st.hub.x, y: P.st.hub.y, lv: 0 }), party: () => [], toast: (m, ms) => { log.toasts.push(m); window.__pp_toast && window.__pp_toast(m, ms); }, prompt() {}, teleport(x, y) { P.st.hub.x = x; P.st.hub.y = y; },
-      openHouse() { log.opened.push('house'); }, openOverlay: fn => fn(), onReturn() {}, emitHearts() { log.hearts++; }, say() {}, addEntity() {}, removeEntity() {}, blockers: () => [], walkable: () => true, /* v480 MG: (openStage gone) */ };
+      openOverlay: fn => fn(), onReturn() {}, emitHearts() { log.hearts++; }, say() {}, addEntity() {}, removeEntity() {}, blockers: () => [], walkable: () => true, /* v480 MG: (openStage gone) */ };
     window.__hubLog = log;
     F.init(stub);
     const places = F.places(), ents = F.extraEntities();
@@ -49,7 +49,7 @@ const path = require('path'), fs = require('fs');
     byId('altar').open(); await new Promise(r => setTimeout(r, 40)); document.querySelector('#sheet [data-hub="go"][data-k="evolve"]').click(); await new Promise(r => setTimeout(r, 60)); res.altarEvolve = P.sheetKind; P.closeSheet();
     return res;
   });
-  const want = { cottage: 'house', shed: 'hub-shed', dojo: 'hub-dojo', altar: 'hub-altar', shrineL: 'fusion', shrineR: 'animas', kitchen: 'hub-kitchen', stallD: 'shop', workshop: 'hub-work', gate: 'map:dungeon', riftgate: 'map:rift', 'npc-ova': 'hub-npc', 'npc-moss': 'hub-npc', 'npc-sentinel': 'hub-npc', dummies: 'cards', plot0: 'hub-plot', ovaSummon: 'summon', glimStones: 'lab', dojoTeam: 'team', dojoCards: 'cards', altarEvolve: 'card' };
+  const want = { cottage: 'hub-care', shed: 'hub-shed', dojo: 'hub-dojo', altar: 'hub-altar', shrineL: 'fusion', shrineR: 'animas', kitchen: 'hub-kitchen', stallD: 'shop', workshop: 'hub-work', gate: 'map:dungeon', riftgate: 'map:rift', 'npc-ova': 'hub-npc', 'npc-moss': 'hub-npc', 'npc-sentinel': 'hub-npc', dummies: 'cards', plot0: 'hub-plot', ovaSummon: 'summon', glimStones: 'lab', dojoTeam: 'team', dojoCards: 'cards', altarEvolve: 'card' };
   want.shrineL = opens.shrineL === 'crystals' ? 'crystals' : 'fusion';   // (openFusion sends a one-pet house to the crystal shop)
   const bad = Object.keys(want).filter(k => opens[k] !== want[k]).map(k => `${k}: ${opens[k]} (want ${want[k]})`);
   check('every place opens its screen', !bad.length, bad.length ? bad : Object.keys(want).length + ' places');
@@ -122,15 +122,15 @@ const path = require('path'), fs = require('fs');
   const care = await page.evaluate(async () => {
     const P = window.__pp, F = globalThis.HubFacilities, log = window.__hubLog, res = {}; const j0 = P.st.joy = 50, h0 = log.hearts;
     F.onPet(); res.joy = P.st.joy - j0; res.hearts = log.hearts - h0;
-    F.onPlay(); await new Promise(r => setTimeout(r, 200)); res.house = log.opened.slice(-1)[0]; res.tray = !document.querySelector('#tray').hidden && !!document.querySelector('#trayInner [data-act]'); P.st.joy = 50; document.querySelector('#trayInner [data-close]').click();
+    P.st.energy = 80; const j1 = P.st.joy = 50; res.play = F.onPlay(); res.playJoy = P.st.joy - j1; res.again = F.onPlay(); P.st.joy = 50;   // v626 HS: play in town (a romp with the party), not the house's games
     return res;
   });
-  check('onPet / onPlay', care.joy === 2 && care.hearts === 1 && care.house === 'house' && care.tray, care);
+  check('onPet / onPlay', care.joy === 2 && care.hearts === 1 && care.play === true && care.playJoy === 6 && care.again === false, care);
 
-  // the scenic spots: the lookout's decoration once, the hidden garden's pearl once a day, resting places
+  // the scenic spots: the lookout's pearls once (v626 HS: it was a decoration for the house), the hidden garden's pearl once a day, resting places
   const spots = await page.evaluate(() => {
     const P = window.__pp, F = globalThis.HubFacilities, h = P.st.hub, res = {}, by = id => F.places().find(p => p.id === id);
-    const gift = F.LOOKOUT_GIFT; res.p0 = by('lookout').prompt(); by('lookout').open(); res.inv = P.st.inv[gift] || 0; res.found = h.found.lookout; res.p1 = by('lookout').prompt(); by('lookout').open(); res.inv2 = P.st.inv[gift] || 0;
+    const n = F.LOOKOUT_PEARLS, pl0 = P.st.pearls; res.p0 = by('lookout').prompt(); by('lookout').open(); res.inv = (P.st.pearls - pl0) / n; res.found = h.found.lookout; res.p1 = by('lookout').prompt(); by('lookout').open(); res.inv2 = (P.st.pearls - pl0) / n;
     const pearls = P.st.pearls; by('hidden').open(); res.pearl = P.st.pearls - pearls; by('hidden').open(); res.pearl2 = P.st.pearls - pearls; res.day = h.pearlDay;
     by('reading').open(); res.rest = F.resting() && F.resting().kind; res.idle = F.petIdle({ x: 1690, y: 1860 }, { index: 1 }); res.idleFar = F.petIdle({ x: 300, y: 300 }, {});
     res.bench = F.petIdle({ x: 1180, y: 1060 }, { kind: 'bench', x: 1180, y: 1062 }); res.none = F.petIdle({ x: 0, y: 0 }, { kind: 'lanternpost' });
@@ -154,23 +154,24 @@ const path = require('path'), fs = require('fs');
   // st.hub round-trips through serialize/sanitize; an old save (no hub) gets defaults and copies its farm room's crops
   const save = await page.evaluate(() => {
     const P = window.__pp, h = P.st.hub, res = {};
-    h.x = 777; h.y = 888; h.lv = 1; h.inside = true; h.cook = { recipe: 'pie', at: Date.now() }; h.plots[2] = { crop: 'pumpkin', g: 1.5, water: true }; h.seeds.starfruit = 3; h.found.lookout = 1;
+    h.x = 777; h.y = 888; h.lv = 1; h.cook = { recipe: 'pie', at: Date.now() }; h.plots[2] = { crop: 'pumpkin', g: 1.5, water: true }; h.seeds.starfruit = 3; h.found.lookout = 1;
     const o = P.serialize(), s = P.sanitize(JSON.parse(JSON.stringify(o)));
     const canon = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((a, kk) => (a[kk] = x[kk], a), {}) : x); res.round = canon(s.hub) === canon(h); if (!res.round) res.diff = [canon(s.hub), canon(h)];
     // bounds and junk
     const bad = JSON.parse(JSON.stringify(o)); bad.hub = { x: -50, y: 99999, lv: 9, plots: [{ crop: 'bogus', g: 5 }, { crop: 'carrot', g: -3, water: 'yes' }], cook: { recipe: 'nope', at: 1 }, up: { greenhouse: 1, bogus: 1 }, found: { 'x y': 1, lookout: 1 }, seeds: { carrot: 1e9, nope: 2 }, pearlDay: 'junk' };
     const b = P.sanitize(bad).hub; res.bounds = b.x === 0 && b.y === 2000 && b.lv === 2 && b.plots[0].crop === null && b.plots[1].crop === 'carrot' && b.plots[1].g === 0 && b.plots[1].water === true && b.cook === null && b.up.greenhouse === 1 && !b.up.bogus && !b.found['x y'] && b.found.lookout === 1 && b.seeds.carrot === 99 && !b.seeds.nope && b.pearlDay === '';
     // an old save: no hub at all, a farm room with crops
-    const old = JSON.parse(JSON.stringify(o)); delete old.hub; old.house.rooms.push({ id: 'r9', type: 'farm', name: 'Farm', theme: 'meadow', items: [], plots: [{ crop: 'starfruit', g: 2, water: false }, { crop: null, g: 0, water: false }] });
-    const so = P.sanitize(old); res.old = so.hub && so.hub.x === 1300 && so.hub.y === 1120 && so.hub.lv === 0 && so.hub.inside === false && so.hub.plots.length === 6 && so.hub.plots[0].crop === 'starfruit' && so.hub.plots[0].g === 2 && so.hub.cook === null && Object.keys(so.hub.up).length === 0;
-    res.roomKept = so.house.rooms.find(r => r.type === 'farm').plots[0].crop === 'starfruit';
-    // growFarm grows both the room's and the town's plots (the town's with the greenhouse's 1.5)
+    const old = JSON.parse(JSON.stringify(o)); delete old.hub; old.house = { rooms: [{ id: 'r1', type: 'living', name: 'Living room', theme: 'meadow', items: [] }], cur: 0 }; old.house.rooms.push({ id: 'r9', type: 'farm', name: 'Farm', theme: 'meadow', items: [], plots: [{ crop: 'starfruit', g: 2, water: false }, { crop: null, g: 0, water: false }] });
+    const so = P.sanitize(old); res.old = so.hub && so.hub.x === 1300 && so.hub.y === 1120 && so.hub.lv === 0 && !('inside' in so.hub) && so.hub.plots.length === 6 && so.hub.plots[0].crop === 'starfruit' && so.hub.plots[0].g === 2 && so.hub.cook === null && Object.keys(so.hub.up).length === 0;
+    // v626 HS: the old save's house is retired: no house left, the farm room refunded (700 coins), its crops not doubled
+    res.roomKept = !('house' in so) && !!so.houseGone && so.houseGone.rooms === 1 && so.houseGone.coins === 700 && so.hub.plots.filter(q => q.crop === 'starfruit').length === 1;
+    // growFarm grows the town's plots (with the greenhouse's 1.5)
     globalThis.HubFacilities.advance(1); res.grow = Math.abs(h.plots[2].g - (1.5 + 2 * 1.5)) < 1e-6;
     return res;
   });
   check('st.hub round-trips', save.round, save);
   check('sanitize bounds st.hub', save.bounds);
-  check('old save gets hub defaults + farm copy', save.old && save.roomKept);
+  check('old save gets hub defaults + farm copy, its house retired', save.old && save.roomKept);
   check('growFarm grows the town plots', save.grow);
 
   // the new recipes exist and point at real foods

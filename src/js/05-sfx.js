@@ -74,7 +74,6 @@ const sfx = (() => {
     squeak: () => tone(1050, 0.13, 'sine', 0.5, 1650),
     grumble: () => tone(190, 0.28, 'sawtooth', 0.18, 130),
     sleepy: () => tone(480, 0.45, 'sine', 0.35, 280),
-    mumble: () => tone(300, 0.18, 'triangle', 0.2, 240),
     sparkle: () => { [0, 1, 2, 3].forEach(i => tone(1046 + i * 262, 0.14, 'sine', 0.3, 0, i * 0.06)); },
     pop: () => tone(420, 0.06, 'square', 0.15, 820),
     bubble: () => tone(700 + Math.random() * 500, 0.08, 'sine', 0.35, 1400),

@@ -1,4 +1,4 @@
-// The Shop room at home: its button and its fixtures open the Shop; everything is for sale there (crystals, boxes and eggs
+// The Shop (v626 HS: at the town's market stall; the house's shop room is gone): everything is for sale there (crystals, boxes and eggs
 // as test purchases, Fusion Stones, the special foods, pantry food and drinks); buying spends the right money and fills
 // the pantry; crystals and stones bought there come back to it; the new foods do what they say for any pet (from Team
 // and the Feed tray); every treasure box holds a bond treat; the Tower drops them; they survive a save.
@@ -15,26 +15,12 @@ const path = require('path');
   const S = await page.evaluate(() => {
     const P = window.__pp; P.quickStart('Lead'); P.st.coins = 5000; P.st.crystals = 700; P.st.energy = 100; P.st.dlv = 10;
     for (let i = 0; i < 2; i++) { const f = P.newPetFields('Pal' + i, P.makeGenome(P.mulberry32(i * 17 + 3))); f.dlv = [12, 40][i]; f.xp = [500, 3000][i]; P.st.others.push(f); }
-    return { others: P.st.others.map(p => p.uid), rooms: P.st.house.rooms.map(r => r.type) };
+    return { others: P.st.others.map(p => p.uid) };
   });
-  // 1. the shop room: its button shows there (and only there), and its fixtures can be tapped
-  const shopAt = S.rooms.indexOf('shop');
-  check(shopAt >= 0, 'every house has a shop room');
-  const btn0 = await page.evaluate(() => !document.querySelector('#shopBtn').hidden);
-  await page.evaluate(i => window.__pp.switchRoom(i), shopAt); await page.waitForTimeout(600);
-  const room = await page.evaluate(() => { const b = document.querySelector('#shopBtn'), r = b.getBoundingClientRect(); const fx = [...document.querySelectorAll('.decor.labtap')].map(d => getComputedStyle(d).pointerEvents); return { vis: !b.hidden && r.width > 60, fx }; });
-  check(!btn0 && room.vis, 'the Open the Shop button shows in the shop room, not elsewhere');
-  check(room.fx.length >= 4 && room.fx.every(v => v === 'auto'), 'the shop fixtures can be tapped (' + room.fx.length + ')');
-  await page.screenshot({ path: path.resolve(__dirname, '../shots/shop-room.png') });
-  // tapping the counter opens the Shop
-  const counter = await page.evaluate(() => { const d = [...document.querySelectorAll('.decor.labtap')].find(e => /counter/i.test(e.getAttribute('aria-label') || e.dataset.id || e.className) ) || [...document.querySelectorAll('.decor.labtap')][0]; const r = d.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height * 0.6 }; });
-  await page.touchscreen.tap(counter.x, counter.y); await page.waitForTimeout(400);
-  const k1 = await page.evaluate(() => window.__pp.sheetKind);
-  check(k1 === 'shop' || k1 === 'crystals' || k1 === 'gift', 'tapping a fixture opens a shop (' + k1 + ')');
-  await page.evaluate(() => window.__pp.closeSheet()); await page.waitForTimeout(200);
-  await page.click('#shopBtn'); await page.waitForTimeout(400);
+  // 1. the Shop in town (v626 HS: the house's shop room is gone): stall D and the coin pill open it
+  await page.evaluate(() => { const F = globalThis.HubFacilities; F.places().find(p => p.id === 'stallD').open(); }); await page.waitForTimeout(400);
   const sh = await page.evaluate(() => ({ kind: window.__pp.sheetKind, txt: document.querySelector('#sheet').textContent.replace(/\s+/g, ' '), rows: [...document.querySelectorAll('.shop-row')].map(r => r.querySelector('b').textContent) }));
-  check(sh.kind === 'shop', 'the button opens the Shop');
+  check(sh.kind === 'shop', 'the town stall opens the Shop');
   check(/5,?000 crystals/.test(sh.txt) && /\$10\.00 · test purchase/.test(sh.txt), 'the Shop sells 5000 crystals for $10 as a test purchase');
   check(/Treasure box/.test(sh.txt) && /Mystery egg/.test(sh.txt) && /Fusion Stone/.test(sh.txt), 'and treasure boxes, eggs and Fusion Stones');
   check(['Ambrosia', 'Moon honeycomb', 'Grand feast', 'Heart tart', 'Kindred sundae', 'Carrots', 'Star soda'].every(n => sh.rows.includes(n)), 'and every food: ' + sh.rows.join(', '));
@@ -102,7 +88,7 @@ const path = require('path');
   check(G.got.some(k => k === 'hearttart' || k === 'sundae'), 'opening a box puts its treat in the pantry: ' + G.got.join(','));
   check(['hearttart', 'sundae', 'honeycomb'].every(k => G.drops.includes(k)) && ['hearttart', 'sundae', 'honeycomb', 'feast'].every(k => G.boss.includes(k)), 'monsters and bosses drop the new foods');
   check(G.keep.every(([k, a, b]) => a === b), 'the new foods survive a save: ' + JSON.stringify(G.keep));
-  console.log(JSON.stringify({ room, sh: sh.rows, b1, b2, b3, b4, b5, c2, s2, T, F, G }));
+  console.log(JSON.stringify({ sh: sh.rows, b1, b2, b3, b4, b5, c2, s2, T, F, G }));
   console.log(fails.length ? 'shop FAIL: ' + fails.join('; ') : 'shop OK');
   console.log('errors', errors.length, errors.slice(0, 5));
   await browser.close();

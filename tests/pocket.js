@@ -8,7 +8,7 @@ const path = require('path');
   await page.goto('file://' + path.resolve(__dirname, '../test.html'));
   await page.waitForFunction(() => window.__pp, null, { timeout: 15000 }); await page.waitForTimeout(300);
   const out = {};
-  out.fill = await page.evaluate(() => { const P = window.__pp; P.quickStart('Lead'); P.st.crystals = 5000; P.st.fusionStones = 20; for (let i = 0; i < 60; i++) { if (1 + P.st.others.length >= 50) break; const g = P.summonGenome(i % 4 === 0 ? 4 : 3, P.mulberry32(i * 17 + 3)); P.st.others.push(P.newPetFields('P' + i, g)); } P.st.party = null; P.partyPets(); P.buildCompanions(); return { pets: 1 + P.st.others.length, comps: P.comps.length, party: P.partyPets().length }; });
+  out.fill = await page.evaluate(() => { const P = window.__pp; P.quickStart('Lead'); P.st.crystals = 5000; P.st.fusionStones = 20; for (let i = 0; i < 60; i++) { if (1 + P.st.others.length >= 50) break; const g = P.summonGenome(i % 4 === 0 ? 4 : 3, P.mulberry32(i * 17 + 3)); P.st.others.push(P.newPetFields('P' + i, g)); } P.st.party = null; P.partyPets(); P.buildCompanions(); return { pets: 1 + P.st.others.length, party: P.partyPets().length }; });
   // the card strip and pocket sheet
   await page.evaluate(() => window.__pp.openCard()); await page.waitForTimeout(400);
   out.strip = await page.evaluate(() => ({ tiles: document.querySelectorAll('.pet-strip .ps-pet').length, pocketBtn: !!document.querySelector('[data-go="pocket"]') }));
@@ -17,7 +17,7 @@ const path = require('path');
   out.pocket = await page.evaluate(() => ({ tiles: document.querySelectorAll('.pocket-grid .pk-pet').length, badges: document.querySelectorAll('.pk-badge').length, sheetH: document.querySelector('.sheet').scrollHeight }));
   await page.screenshot({ path: path.resolve(__dirname, '../shots/pocket-sheet.png') });
   // switching to a resting pet brings it into the party
-  out.sw = await page.evaluate(() => { const P = window.__pp; const b = document.querySelector('.pk-pet:not(.on)[data-go="pet-sw"]'); const i = +b.dataset.i, name = P.st.others[i].name; b.click(); return { name, now: P.st.name, inParty: P.partyPets().includes(P.st), party: P.partyPets().length, comps: P.comps.length }; });
+  out.sw = await page.evaluate(() => { const P = window.__pp; const b = document.querySelector('.pk-pet:not(.on)[data-go="pet-sw"]'); const i = +b.dataset.i, name = P.st.others[i].name; b.click(); return { name, now: P.st.name, inParty: P.partyPets().includes(P.st), party: P.partyPets().length }; });
   // the Tower party section stays short
   await page.evaluate(() => { const P = window.__pp; P.closeSheet(); P.openMap(); P.dun.setMapTab('dungeon', true); }); await page.waitForTimeout(500);
   out.tower = await page.evaluate(() => { const g = document.querySelector('.party-grid'); const pg = document.querySelectorAll('.dun-inner .pocket-grid'); return { slots: g.querySelectorAll('.pt-pet').length, pocketGrids: pg.length, pocketH: pg[0] && pg[0].getBoundingClientRect().height, pageH: document.querySelector('#dunInner').scrollHeight }; });
