@@ -590,36 +590,54 @@ const BAHA_GL = (() => {
     return seal(Bd); }
   /* the foreclaw's parts (hanging: each bone runs down its own -z): upper arm, forearm, the hand, a clawed finger */
   const ARM = { sh: F64([0.9 * BK, 4.05 * BK, -0.7]), L1: 4.0, L2: 4.3, hand: 1.5, fl: 2.5, min: 5.0 };
-  function limbMesh(q, L, r0, r1, kind) { const Bd = mk(q), Q = n => max(4, round(n * q));
-    shaft(Bd, L, r0, r1, { Q, flat: 0.9 });
+  /* a limb bone (hanging: it runs down its own -z, x its front): a faceted dark beam with cut bevels, the joint's gold ball and lit seam, and its armour
+     seated round it (LP: a the angle round the limb from the front, z down it): the thigh's three overlapping cuisses and back spikes, the knee cap and its
+     spike over the shin's creased greave, the forearm's vambrace and elbow blade, a plate down the metatarsus */
+  function limbMesh(q, L, r0, r1, kind) { const Bd = mk(q), Q = n => max(4, round(n * q)), lo = q < 0.75, K = (n, b, g) => kn(max(2, round(n * (lo ? 0.6 : 1))), b, lo ? 0 : g), tent = v => 1 - abs(v * 2 - 1);
+    const rr = u => lerp(r0, r1, u) * (1 + 0.1 * sin(PI * u));
+    const ring = u => { const z = -L * lerp(0.03, 0.97, u), a = rr(u) * 0.86, b = rr(u) * 0.8, c = a * 0.42; return [[a, -(b - c), z], [a, b - c, z], [a - c, b, z], [-(a - c), b, z], [-a, b - c, z], [-a, -(b - c), z], [-(a - c), -b, z], [a - c, -b, z]]; };
+    tn(Bd); loftA(Bd, Q(6), ring, i => (i & 1 ? TI : MT.tiRecess), i => (i & 1 ? 0.9 : 0.1));
     Bd.sph([0, 0, 0], r0 * 1.12, MT.GOLD, Q(10)); Bd.torY([0, 0, 0], r0 * 0.98, 0.08, MT.SEAM, { seg: Q(14), rseg: 5 });
-    if (kind === 'thigh') { Bd.ell([0.1, 0, -L * 0.36], [r0 * 1.12, r0 * 0.98, L * 0.52], MT.tiRecess, { seg: Q(12), rings: Q(8) });
-      for (let row = 0; row < 3; row++) for (let j = 0; j < 5; j++) { const a = (j - 2) * 0.62 + (row & 1) * 0.3, z0 = -L * (0.02 + row * 0.27), rr = r0 * (1.16 - 0.16 * row), ax = [cos(a), sin(a), 0]; Bd.push(ax, norm(cross([0, 0, -1], ax)), norm([cos(a) * 0.16, sin(a) * 0.16, -1]), [rr * cos(a), rr * sin(a) * 0.9, z0]); scaleP(Bd, 2.5 - 0.25 * row, 0.78 - 0.08 * row, row === 0 && (j === 1 || j === 3) ? MT.GOLD : TI, { rim: (j + row) % 2 ? MT.GOLD : MT.SIL, lift: 0.1 }); Bd.pop(); }
-      for (let i = 0; i < 3; i++) { Bd.push([-1, 0, 0], [0, -1, 0], norm([-0.5, 0, -0.86]), [-r0 * 0.95, 0, -L * (0.12 + 0.25 * i)]); scaleP(Bd, 2.3 - 0.3 * i, 0.6, TI, { rim: i % 2 ? MT.GOLD : MT.SIL }); Bd.pop(); } }
-    if (kind === 'fore' || kind === 'shin') for (let i = 0; i < 3; i++) { Bd.push([-1, 0, 0], [0, -1, 0], norm([-0.55, 0, -0.83]), [-r0 * 0.8, 0, -L * (0.12 + 0.26 * i)]); scaleP(Bd, 1.9 - 0.25 * i, 0.5, TI, { rim: i % 2 ? MT.SIL : MT.GOLD }); Bd.pop(); }
+    const LP = (af, zf, lf, U, V, th, m, o) => plateS(Bd, (u, v, d) => { const z = zf(u, v), a = af(u, v), r = rr(cl(-z / L)) + lf(u, v) + d; return [r * cos(a), r * sin(a) * 0.92, z]; }, U, V, th, m, o);
+    const spike = (z, l, w, g) => fin(Bd, [-rr(cl(-z / L)) * 0.8, 0, z], [-0.62, 0, -0.78], l, w, { sec: FEA, mF: g ? MT.GOLD : TI, mE: MT.goldEdge, mS: TI, nu: Q(5), bend: 0.22, th: 0.36 * w, nrm: [0, 1, 0], lead: [0, 0, 1] });
+    if (kind === 'thigh') { for (let i = 0; i < 3; i++) LP((u, v) => 0.3 + (v * 2 - 1) * (1.3 - 0.16 * i) * (1 - 0.4 * u * u), (u, v) => -L * (0.27 * i + 0.46 * u) - 0.12 * L * tent(v) * u + 0.2, (u, v) => 0.12 + 0.18 * u + (i ? 0 : 0.05), K(5, 0.04, 0.04), K(6, 0.04, 0.04), 0.17, i === 1 ? MT.GOLD : TI, { rim: MT.goldEdge, cr: 0.5, inl: true, h: (u, v) => 0.1 * tent(v) });
+      for (let i = 0; i < 3; i++) spike(-L * (0.12 + 0.26 * i), 2.6 - 0.35 * i, 0.5, i === 1); }
+    if (kind === 'upperArm') { for (let i = 0; i < 2; i++) LP((u, v) => 0.5 + (v * 2 - 1) * (1.15 - 0.15 * i) * (1 - 0.4 * u * u), (u, v) => -L * (0.36 * i + 0.5 * u) - 0.1 * L * tent(v) * u + 0.15, (u, v) => 0.1 + 0.16 * u, K(4, 0.05, 0.05), K(4, 0.05, 0.05), 0.14, i ? TI : MT.GOLD, { rim: MT.goldEdge, cr: 0.5, inl: true, h: (u, v) => 0.08 * tent(v) }); spike(-L * 0.2, 1.8, 0.4, false); }
+    if (kind === 'fore') { LP((u, v) => 2.3 + (v * 2 - 1) * 1.05 * (1 - 0.35 * u), (u, v) => -L * (0.04 + 0.8 * u) - 0.1 * L * tent(v) * u, (u, v) => 0.1 + 0.08 * sin(PI * u), K(6, 0.035, 0.04), K(4, 0.05, 0.05), 0.14, TI, { rim: MT.goldEdge, cr: 0.5, inl: true, h: (u, v) => 0.09 * tent(v) });
+      fin(Bd, [-r0 * 0.7, 0, -0.1], [-0.7, 0, 0.71], 2.4, 0.46, { sec: FEA, mF: MT.GOLD, mE: MT.goldEdge, mS: MT.goldEdge, nu: Q(5), bend: 0.22, th: 0.16, nrm: [0, 1, 0], lead: [0, 0, -1] }); for (let i = 0; i < 2; i++) spike(-L * (0.3 + 0.28 * i), 1.5 - 0.3 * i, 0.36, false); }
+    if (kind === 'shin') { LP((u, v) => (v * 2 - 1) * 1.05 * (1 - 0.3 * u), (u, v) => 0.45 - 1.5 * u - 0.5 * tent(v) * u, (u, v) => 0.24 + 0.1 * sin(PI * u), K(4, 0.05, 0.05), K(4, 0.06, 0.06), 0.18, MT.GOLD, { rim: MT.goldEdge, cr: 0.5, inl: true, h: (u, v) => 0.14 * tent(v) });
+      fin(Bd, [r0 * 0.95, 0, 0.1], [0.75, 0, 0.66], 1.7, 0.4, { sec: FEA2, mF: MT.GOLD, mE: MT.goldEdge, nu: Q(5), bend: 0.25, th: 0.16, nrm: [0, 1, 0], lead: [0, 0, 1] });
+      LP((u, v) => (v * 2 - 1) * 1.0 * (1 - 0.35 * u), (u, v) => -L * (0.22 + 0.72 * u) - 0.1 * L * tent(v) * u, (u, v) => 0.08 + 0.12 * u, K(5, 0.04, 0.04), K(4, 0.05, 0.05), 0.14, TI, { rim: MT.goldEdge, cr: 0.5, inl: true, h: (u, v) => 0.1 * tent(v) });
+      for (let i = 0; i < 3; i++) spike(-L * (0.12 + 0.26 * i), 1.9 - 0.25 * i, 0.4, i === 0); }
+    if (kind === 'meta') { LP((u, v) => (v * 2 - 1) * 1.0 * (1 - 0.3 * u), (u, v) => -L * (0.06 + 0.84 * u) - 0.08 * L * tent(v) * u, (u, v) => 0.06 + 0.1 * u, K(4, 0.05, 0.05), K(4, 0.06, 0.06), 0.12, TI, { rim: MT.goldEdge, cr: 0.5, inl: true, h: (u, v) => 0.08 * tent(v) }); spike(-L * 0.25, 1.3, 0.32, true); }
     return seal(Bd); }
-  function handMesh(q, foot) { const Bd = mk(q), Q = n => max(4, round(n * q)), L = foot ? 1.3 : ARM.hand;
-    Bd.box([0.05, 0, -L * 0.5], [0.34, foot ? 0.6 : 0.72, L * 0.55], 0.14, TI); slab(Bd, (u, v, d) => [0.4 + d + 0.08 * sin(PI * v), (v * 2 - 1) * (foot ? 0.55 : 0.68), -L * lerp(-0.1, 1.0, u)], Q(4), Q(4), 0.1, MT.GOLD, { rimU: 0.75, cov: false });
+  /* the hand / the foot: a bevelled palm, a creased gold guard over it, three knuckle studs, the wrist's gold ball */
+  function handMesh(q, foot) { const Bd = mk(q), Q = n => max(4, round(n * q)), lo = q < 0.75, L = foot ? 1.3 : ARM.hand, w = foot ? 0.6 : 0.72;
+    Bd.box([0.05, 0, -L * 0.5], [0.34, w, L * 0.55], 0.14, TI);
+    plateS(Bd, (u, v, d) => [0.42 + d + 0.1 * sin(PI * v), (v * 2 - 1) * (w - 0.04) * (1 - 0.25 * u), -L * lerp(-0.12, 1.0, u) - 0.25 * (1 - abs(v * 2 - 1)) * u], kn(lo ? 2 : 4, 0.06, lo ? 0 : 0.06), kn(lo ? 2 : 4, 0.07, lo ? 0 : 0.07), 0.12, MT.GOLD, { rim: MT.goldEdge, cr: 0.5, inl: !lo, h: (u, v) => 0.07 * (1 - abs(v * 2 - 1)) });
+    for (let i = -1; i <= 1; i++) Bd.ell([0.2, i * w * 0.62, -L * 1.0], [0.22, 0.2, 0.22], MT.GOLD, { seg: Q(6), rings: 3 });
     Bd.sph([0, 0, 0], foot ? 0.62 : 0.6, MT.GOLD, Q(8)); return seal(Bd); }
-  /* a clawed digit: two armoured phalanges already curled a little, a gold knuckle, the hooked claw (down -z, curling toward +x: the palm side) */
+  /* a clawed digit: two faceted phalanges already curled a little, gold knuckles, the hooked claw (down -z, curling toward +x: the palm side) with a ridge */
   function digitMesh(q, L, r) { const Bd = mk(q), Q = n => max(4, round(n * q)), k1 = [0.0, 0, -L * 0.5], k2 = [L * 0.14, 0, -L * 0.92];
-    Bd.tube([0, 0, 0], k1, r, r * 0.9, TI, { seg: Q(8), edge: 0.3 }); Bd.tube(k1, k2, r * 0.88, r * 0.74, TI, { seg: Q(8), edge: 0.3 }); Bd.sph([0, 0, 0], r * 1.2, MT.GOLD, Q(7)); Bd.sph(k1, r * 1.08, MT.GOLD, Q(7));
-    Bd.push([0, -1, 0], norm([-0.94, 0, 0.34]), norm([0.34, 0, -0.94]), k2); blade(Bd, L * 0.75, 0.3, { u0: 0, u1: 1, nu: Q(7), hw: u => r * 0.95 * pow(max(0, 1 - pow(u, 1.8)), 0.8) + 0.004, th: u => r * 0.62 * pow(max(0, 1 - u * u), 0.5) + 0.003, bev: 0.5, mE: MT.goldEdge, mF: MT.claw, cap0: true }); Bd.pop();
+    const ph = (a, b, ra, rb) => loftA(Bd, 2, u => { const c = lerp3(a, b, u), rq = lerp(ra, rb, u), R = []; for (let i = 0; i < 6; i++) { const t = i / 6 * TAU + 0.52; R.push([c[0] + rq * cos(t), c[1] + rq * sin(t) * 0.92, c[2]]); } return R; }, i => (i % 3 === 1 ? MT.tiRecess : TI), i => (i % 3 === 1 ? 0.1 : 0.85));
+    tn(Bd); ph([0, 0, 0], k1, r * 1.05, r * 0.92); ph(k1, k2, r * 0.9, r * 0.76); Bd.sph([0, 0, 0], r * 1.22, MT.GOLD, Q(7)); Bd.sph(k1, r * 1.1, MT.GOLD, Q(7));
+    Bd.push([0, -1, 0], norm([-0.94, 0, 0.34]), norm([0.34, 0, -0.94]), k2); blade(Bd, L * 0.8, 0.34, { u0: 0, u1: 1, nu: Q(7), hw: u => r * 1.0 * pow(max(0, 1 - pow(u, 1.8)), 0.8) + 0.004, th: u => r * 0.66 * pow(max(0, 1 - u * u), 0.5) + 0.003, sec: FEA2, mE: MT.goldEdge, mF: MT.claw, cap0: true }); Bd.pop();
     return seal(Bd); }
   /* the legs (hanging bones): the hip in the pelvis' frame, thigh / shin / metatarsus lengths */
   const LEG = { hip: F64([0.7 * BK, 2.25 * BK, -2.7]), L1: 3.9, L2: 3.6, L3: 2.7, toe: 2.0 };
-  /* a tail segment (z along the tail toward its tip, x its dorsal side), TLSEG long at unit radius: shingled black plates, gold bands, a dorsal blade */
-  function tailSegMesh(q, alt) { const Bd = mk(q), Q = n => max(4, round(n * q)), L = TLSEG;
-    Bd.tube([0, 0, -0.1 * L], [0, 0, 1.05 * L], 0.74, 0.7, MT.tiRecess, { seg: Q(10), cap0: 'flat', cap1: 'flat' });
-    for (let s = 0; s < 4; s++) { const a0 = s * PI / 2 + (alt ? PI / 4 : 0); slab(Bd, (u, v, d) => { const a = a0 + (v * 2 - 1) * 0.86, rr = lerp(1.06, 0.88, u) + d, z = L * lerp(-0.02, 1.16, u) - 0.56 * L * abs(v * 2 - 1) * (0.3 + 0.7 * u); return [rr * cos(a), rr * sin(a), z]; }, Q(4), Q(5), 0.15, MT.GOLD, { rimU: 0.74, rimV: 0.76, rim: TI }); }
-    fin(Bd, [0.85, 0, 0.1 * L], [0.74, 0, 0.67], alt ? 2.5 : 1.5, 0.4, { mF: TI, mI: MT.GOLD, nu: Q(4), up: [0, 1, 0] });
+  /* a tail segment (z along the tail toward its tip, x its dorsal side), TLSEG long at unit radius: four overlapping gold chevrons braided round a dark core
+     (cut bevels, dark walls: the dark edging), a lit seam at the joint, an upright dorsal blade */
+  function tailSegMesh(q, alt) { const Bd = mk(q), Q = n => max(4, round(n * q)), lo = q < 0.75, L = TLSEG;
+    Bd.tube([0, 0, -0.1 * L], [0, 0, 1.05 * L], 0.76, 0.72, MT.tiRecess, { seg: Q(10), cap0: 'flat', cap1: 'flat' });
+    for (let s = 0; s < 4; s++) { const a0 = s * PI / 2 + (alt ? PI / 4 : 0); plateS(Bd, (u, v, d) => { const a = a0 + (v * 2 - 1) * 0.84, rq = lerp(1.07, 0.9, u) + d, z = L * lerp(-0.02, 1.14, u) - 0.56 * L * abs(v * 2 - 1) * (0.3 + 0.7 * u); return [rq * cos(a), rq * sin(a), z]; }, lo ? [0, 0.1, 0.9, 1] : [0, 0.06, 0.5, 0.94, 1], lo ? [0, 0.1, 0.5, 0.9, 1] : [0, 0.07, 0.28, 0.5, 0.72, 0.93, 1], 0.16, MT.GOLD, { rim: MT.goldEdge, wall: TI, cr: 0.5, h: (u, v) => 0.06 * (1 - abs(v * 2 - 1)), bv: 0.06, tone: (s * 3 + (alt ? 1 : 0)) & 7 }); }
+    fin(Bd, [0.85, 0, 0.1 * L], [0.74, 0, 0.67], alt ? 2.7 : 1.7, 0.46, { sec: FEA, mF: TI, mE: MT.goldEdge, mS: TI, nu: Q(4), bend: 0.2, th: 0.16, nrm: [0, 1, 0], lead: [-1, 0, 0] });
     Bd.torZ([0, 0, 0], 0.82, 0.1, MT.SEAM, { seg: Q(12), rseg: 4 });
     return seal(Bd); }
-  /* the tail's tip: a gold collar and the long glowing red blade (z along it) */
+  /* the tail's tip: a gold collar with two swept guards and the long red crystal blade (z along it): flat facets meeting on a ridge */
   function tailTipMesh(q) { const Bd = mk(q), Q = n => max(4, round(n * q));
-    latZ(Bd, [[-0.2, 0.5, MT.GOLD], [0.1, 0.82, MT.GOLD], [1.2, 0.78, MT.GOLD], [1.9, 0.5, MT.GOLD]], GOLD, { seg: Q(10), edge: i => (i === 1 || i === 2 ? 0.7 : 0.1) });
-    blade(Bd, 21, 0.2, { u0: 0.05, u1: 1, nu: Q(18), hw: u => 1.5 * sin(PI * min(1, u * 0.8 + 0.14)) * pow(max(0, 1 - pow(u, 2.2)), 0.8) + 0.004, th: u => 0.34 * pow(max(0, 1 - u * u), 0.5) + 0.004, bev: 0.5, mE: MT.TIP, mF: MT.TIP });
-    for (const sg of [1, -1]) { Bd.push([1, 0, 0], [0, cos(sg * 0.7), sin(sg * 0.7)], [0, -sin(sg * 0.7), cos(sg * 0.7)], [0, sg * 0.4, 1.0]); blade(Bd, 3.6, 0.12 * sg, { u0: 0, u1: 1, nu: Q(5), hw: u => 0.5 * pow(1 - u, 0.6) + 0.01, th: u => 0.26 * pow(1 - u, 0.5) + 0.01, bev: 0.5, mE: MT.goldEdge, mF: MT.GOLD }); Bd.pop(); }
+    latZ(Bd, [[-0.2, 0.5, MT.GOLD], [0.1, 0.84, MT.GOLD], [0.5, 0.84, MT.GOLD], [0.5, 0.7, MT.SEAM], [0.72, 0.7, MT.SEAM], [0.72, 0.82, MT.GOLD], [1.3, 0.76, MT.GOLD], [1.9, 0.5, MT.GOLD]], GOLD, { seg: Q(10), edge: i => (i === 1 || i === 2 || i === 5 || i === 6 ? 0.8 : 0.1) });
+    blade(Bd, 21, 0.2, { u0: 0.05, u1: 1, nu: Q(18), hw: u => 1.5 * sin(PI * min(1, u * 0.8 + 0.14)) * pow(max(0, 1 - pow(u, 2.2)), 0.8) + 0.004, th: u => 0.4 * pow(max(0, 1 - u * u), 0.5) + 0.004, sec: FEA2, mE: MT.TIP, mF: MT.TIP, tone: false });
+    for (const sg of [1, -1]) { Bd.push([1, 0, 0], [0, cos(sg * 0.7), sin(sg * 0.7)], [0, -sin(sg * 0.7), cos(sg * 0.7)], [0, sg * 0.4, 1.0]); blade(Bd, 4.2, 0.14 * sg, { u0: 0, u1: 1, nu: Q(5), hw: u => 0.56 * pow(1 - u, 0.6) + 0.01, th: u => 0.28 * pow(1 - u, 0.5) + 0.01, sec: FEA2, mE: MT.goldEdge, mF: MT.GOLD }); Bd.pop(); }
     return seal(Bd); }
 
   /* ---- the rest (bind) pose: the chest at the origin, upright, the wings at full spread; the membranes are built in it and their spars' palettes
@@ -973,6 +991,19 @@ const BAHA_GL = (() => {
   let D = null, DL = null;
   function data(lo) { if (lo) return DL || (DL = { ready: false, up: false, it: null, q: 0.5, G: null }); return D || (D = { ready: false, up: false, it: null, q: 1, G: null }); }
   function step(ms, lo) { const d = data(lo); if (d.ready) return true; if (typeof GLM === 'undefined' || !RH) return false; d.it = d.it || gen(d.q, d); const until = nowMs() + ms; while (!d.ready && nowMs() < until) d.it.next(); return d.ready; }
+  /* THE DETAIL TEXTURE (generated when his program first draws, and again after a release or a lost context; never kept in memory): 256 x 256, tiling,
+     mipmapped by the GPU (about 350 KB there). R brushed streaks along u, G a soft mottle (patina, the hammer's work), B fine grain, A sparse scratches */
+  function detailTex() { const N = 256, D = new Uint8Array(N * N * 4); let sd = 1234567; const rnd = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const lat = (px, py) => { const A = new Float32Array(px * py); for (let i = 0; i < A.length; i++) A[i] = rnd(); A.px = px; A.py = py; return A; };
+    const vnP = (A, x, y) => { const px = A.px, py = A.py, xi = floor(x), yi = floor(y), fx = x - xi, fy = y - yi, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), x0 = xi % px, x1 = (x0 + 1) % px, y0 = yi % py, y1 = (y0 + 1) % py; return lerp(lerp(A[y0 * px + x0], A[y0 * px + x1], ux), lerp(A[y1 * px + x0], A[y1 * px + x1], ux), uy); };
+    const S1 = lat(5, 128), S2 = lat(11, 256), S3 = lat(3, 64), M1 = lat(6, 6), M2 = lat(13, 13), M3 = lat(29, 29), M4 = lat(64, 64), G1 = lat(128, 128), F = new Float32Array(N * N);
+    for (let k = 0; k < 90; k++) { let x = rnd() * N, y = rnd() * N; const a = (rnd() - 0.5) * (k % 7 === 0 ? 2.6 : 0.5), dx = cos(a), dy = sin(a), n = 14 + rnd() * rnd() * 150, w = 0.35 + 0.65 * rnd();
+      for (let i = 0; i < n; i++) { const t = i / n, v = w * sin(PI * t), xi = floor(x), yi = floor(y), fy = y - yi; F[((yi % N + N) % N) * N + ((xi % N + N) % N)] += v * (1 - fy); F[(((yi + 1) % N + N) % N) * N + ((xi % N + N) % N)] += v * fy; x += dx; y += dy; } }
+    for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) { const u = x / N, v = y / N;
+      D[i * 4] = 255 * cl(0.45 * vnP(S1, u * 5, v * 128) + 0.35 * vnP(S2, u * 11, v * 256) + 0.2 * vnP(S3, u * 3, v * 64)); D[i * 4 + 1] = 255 * cl(0.5 + 1.5 * (0.42 * vnP(M1, u * 6, v * 6) + 0.28 * vnP(M2, u * 13, v * 13) + 0.18 * vnP(M3, u * 29, v * 29) + 0.12 * vnP(M4, u * 64, v * 64) - 0.5));
+      D[i * 4 + 2] = 255 * (0.5 * rnd() + 0.5 * vnP(G1, u * 128, v * 128)); D[i * 4 + 3] = 255 * cl(F[i]); }
+    return { size: N, data: D }; }
+  let DTS = false; const dtSet = () => { if (!DTS && typeof GLM !== 'undefined' && GLM.skinDetail) { GLM.skinDetail(detailTex); DTS = true; } };
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0;
   const fail = e => { const t = nowMs(); if (t - LASTF > 20000) FAIL = 0; LASTF = t; if (++FAIL >= 3) NOGL = true; else RETRY = t + 1500; try { console.warn('Bahamut GL: ' + String(e && e.stack || e)); } catch (e2) {} };
   function usable() {
@@ -997,12 +1028,12 @@ const BAHA_GL = (() => {
     go(); return true;
   }
   const UPB = new Float32Array(384), UPX = new Float32Array(12), UPI = [];
-  function upload(lo) { const d = data(lo); if (d.up || !d.ready || !GLM.skinOk()) return; UPI.length = 0; for (let i = 3; i < 384; i += 8) UPB[i] = 1;
+  function upload(lo) { const d = data(lo); dtSet(); if (d.up || !d.ready || !GLM.skinOk()) return; UPI.length = 0; for (let i = 3; i < 384; i += 8) UPB[i] = 1;
     for (const n in d.G) UPI.push({ mesh: d.G[n], R0: [1, 0, 0], R1: [0, 1, 0], R2: [0, 0, 1], T: [0, 0, 0], alpha: n.indexOf('aeth') === 0 ? 0.99 : 1, glow: 0, kind: 0, wear: 0, spill: 0, fx: 0, bones: UPB, xp: UPX });
     GLM.renderSkin(4, 4, { px: [1, 0, 0], py: [0, 1, 0], pd: [0, 0, 1], cl: [1, 0, 1, 0], v: [0, 0, 1], lk: [0, 0, 1], ls: [0, 0, 1], lr: [1, 0, 0], up: [0, 0, 1], low: lowFxG(), t: 0 }, UPI); d.up = true; }
-  function ensure(lo) { if (!usable()) return false; const d = data(lo); if (!d.ready) { try { step(1e9, lo); } catch (e) { fail(e); return false; } } return d.ready; }
+  function ensure(lo) { if (!usable()) return false; dtSet(); const d = data(lo); if (!d.ready) { try { step(1e9, lo); } catch (e) { fail(e); return false; } } return d.ready; }
   /* release(): free every GPU buffer (the meshes keep their arrays: a later draw or warm uploads them again) */
-  function release() { let n = 0; for (const d of [D, DL]) { if (!d || !d.G) continue; for (const k in d.G) { const m = d.G[k]; if (m.gl) { n += m.gl.b ? 5 : 4; if (GLM.free) GLM.free(m); else m.gl = null; } } d.up = false; } return n; }
+  function release() { let n = 0; if (typeof GLM !== 'undefined' && GLM.skinDetailFree) GLM.skinDetailFree(); for (const d of [D, DL]) { if (!d || !d.G) continue; for (const k in d.G) { const m = d.G[k]; if (m.gl) { n += m.gl.b ? 5 : 4; if (GLM.free) GLM.free(m); else m.gl = null; } } d.up = false; } return n; }
   const gpuCount = () => { let n = 0; for (const d of [D, DL]) if (d && d.G) for (const k in d.G) { const m = d.G[k]; if (m.gl) n += m.gl.b ? 5 : 4; } return n; };
   const gpuBytes = () => { let n = 0; for (const d of [D, DL]) if (d && d.G) for (const k in d.G) { const m = d.G[k]; if (m.gl) n += m.pos.byteLength + m.nrm.byteLength + m.att.byteLength + m.bw.byteLength + m.idx.byteLength; } return n; };
 
@@ -1018,7 +1049,7 @@ const BAHA_GL = (() => {
   const GLCAP = 2048, FCAP = 1.75, LODK = 7.5;   // the pass's largest side; a fight's device px a CSS px; the px a model unit above which the full set draws
   let BLC = null, BLX = null, BL2 = null, BL2X = null; const POPT = { lod: false, tile: 0, el: null, still: false, force: false };
   function pass(c, S, X, Y, size, opts) {
-    if (NOGL) return null; opts = opts || {};
+    if (NOGL) return null; opts = opts || {}; dtSet();
     const tf = c.getTransform ? c.getTransform() : null, devT = tf ? max(0.25, hypot(tf.a, tf.b)) : 1, K = unitOf(size), st0 = S._bh;
     let lod = opts.lod != null ? !!opts.lod : !opts.full && K * devT < LODK; if (opts.lod == null && !opts.full && st0 && st0.lodSel != null) lod = st0.lodSel;
     let DS = null; if (!lod) { const f = data(false); useFull(); if (!f.ready && usable()) { try { step(opts.wait || opts.still || flag('__BH_SYNC') ? 1e9 : 5, false); } catch (e) { fail(e); } } if (f.ready) DS = f; }   /* (the full set, not built yet: in 5 ms slices a frame, the fight set drawn meanwhile; a still waits for it) */
@@ -1091,7 +1122,7 @@ const BAHA_GL = (() => {
   let PVS = null;
   /* the proof report: the last frame's triangles, draw calls, passes, the buffers and their bytes, the backend and the renderer string */
   function stats() { const inf = typeof GLM !== 'undefined' && GLM.info ? GLM.info : { renderer: '', backend: 'none', soft: false, skin: false };
-    return { tris: STATS.tris, draws: STATS.calls, passes: STATS.passes, bufs: gpuCount(), bufBytes: gpuBytes(), texBytes: 0, backend: inf.backend, renderer: inf.renderer, software: !!inf.soft, skinning: inf.skin ? 'GPU bone palette (48 x 8 floats a draw)' : 'none', program: inf.skin ? 'own (GLM skin program; the shared GLM program ' + (inf.shared ? 'is also compiled, by another model' : 'is not compiled') + ')' : 'none', programMs: inf.skinMs || 0, sharedCompiled: !!inf.shared, maxVertexUniforms: inf.maxVertexUniforms || 0, needVertexUniforms: inf.needVertexUniforms || 0, fullResident: !!(D && D.G), bones: STATS.bones, lod: STATS.lod ? 'fight' : 'full', W: STATS.W, H: STATS.H, msPose: STATS.msPose, ms: STATS.ms,
+    return { tris: STATS.tris, draws: STATS.calls, passes: STATS.passes, bufs: gpuCount(), bufBytes: gpuBytes(), texBytes: inf.skinTexBytes || 0, backend: inf.backend, renderer: inf.renderer, software: !!inf.soft, skinning: inf.skin ? 'GPU bone palette (48 x 8 floats a draw)' : 'none', program: inf.skin ? 'own (GLM skin program; the shared GLM program ' + (inf.shared ? 'is also compiled, by another model' : 'is not compiled') + ')' : 'none', programMs: inf.skinMs || 0, sharedCompiled: !!inf.shared, maxVertexUniforms: inf.maxVertexUniforms || 0, needVertexUniforms: inf.needVertexUniforms || 0, fullResident: !!(D && D.G), bones: STATS.bones, lod: STATS.lod ? 'fight' : 'full', W: STATS.W, H: STATS.H, msPose: STATS.msPose, ms: STATS.ms,
       trisFull: D && D.ready ? D.nt : 0, trisFight: DL && DL.ready ? DL.nt : 0, vertsFull: D && D.ready ? D.nv : 0, vertsFight: DL && DL.ready ? DL.nv : 0, meshBytesFull: D && D.ready ? D.bytes : 0, meshBytesFight: DL && DL.ready ? DL.bytes : 0 }; }
   /* the model's own part table (from the generator's counts) and a census of a data set's groups */
   function parts(lo) { const d = data(!!lo); if (!d.ready) { if (typeof GLM === 'undefined' || !RH) return null; step(1e9, !!lo); } return Object.assign({}, d.parts, { wingBones: WING.map(w => 4 + w.f.length + 6), tailSegLen: TLSEG, tendrilKnots: lo ? NKL : NKF }); }
