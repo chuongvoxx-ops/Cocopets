@@ -48,7 +48,8 @@ const BAHA_FX = (() => {
     function cut(a) { bladeA = a; BT[0].n = 0; BT[1].n = 0; }
     /* a crescent leaves: its ribbon begins with what its blade just drew in the air */
     function loose(cr, a) { const R = RB[cr.slot % NR], B = BT[cr.idx ? 1 : 0]; R.on = 1; R.cr = cr; R.a = a; R.n = 0; R.h = 0; R.end = -1; R.seed = rnd() * 40; R.idx = cr.idx; R.born = clock; R.cast = cr.cast;
-      for (let k = B.n - 1; k >= 0; k--) { const j = ((B.h - 1 - k + NS * 2) % NS) * 5; if (clock - B.S[j + 4] < RLIFE) { const q = R.h * 5; for (let m = 0; m < 5; m++) R.S[q + m] = B.S[j + m]; R.h = (R.h + 1) % NS; R.n++; } } }
+      /* the ribbon begins with the blade's newest edge only (one sample), then follows the crescent: the whole swing's samples made one wide flat facet on the real body, whose blade travels far in a frame */
+      if (B.n > 0) { const j = ((B.h - 1 + NS * 2) % NS) * 5; if (clock - B.S[j + 4] < RLIFE * 0.5) { for (let m = 0; m < 5; m++) R.S[m] = B.S[j + m]; R.h = 1; R.n = 1; } } }
     /* the crescent's edge in picture-plane units: its two ends on the floor line it travels, lifted from the blade's height down to the target's */
     function edgeOf(cr, a, out) { const cxp = cr.ox + cr.ux * cr.s, cyp = cr.oy + cr.uy * cr.s, z = lerp(CFG.hover.zAtk * 0.75, 0.5, cl(cr.s / 2.6)); out[0] = cxp - cr.ex * cr.half; out[1] = cyp - cr.ey * cr.half - z; out[2] = cxp + cr.ex * cr.half; out[3] = cyp + cr.ey * cr.half - z; }
     const E4 = [0, 0, 0, 0];
