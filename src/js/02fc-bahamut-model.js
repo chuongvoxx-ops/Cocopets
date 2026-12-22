@@ -806,22 +806,30 @@ const BAHA_GL = (() => {
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0;
   const fail = e => { const t = nowMs(); if (t - LASTF > 20000) FAIL = 0; LASTF = t; if (++FAIL >= 3) NOGL = true; else RETRY = t + 1500; try { console.warn('Bahamut GL: ' + String(e && e.stack || e)); } catch (e2) {} };
   function usable() {
-    if (NOGL || (RETRY && nowMs() < RETRY) || flag('__BH_GL') === 0 || typeof GLM === 'undefined' || !RH || !GLM.ok() || !(GLM.BONES >= 48)) return false;
+    if (NOGL || (RETRY && nowMs() < RETRY) || flag('__BH_GL') === 0 || typeof GLM === 'undefined' || !RH || !GLM.skinOk || !(GLM.BONES >= 48) || !GLM.skinOk()) return false;   /* (his own program in GLM: compiled on the first ask, in the background where the driver can; false while it compiles and on a device that cannot take it) */
     return !(GLM.soft && !(flag('__BH_GL') === 1 || flag('__NG_GL') === 1));
   }
-  let IDLE = 0;
-  /* warm(): build both mesh sets in idle-time slices; upload the fight set and run the shader once (one tiny pass with every group). The full set's
-     buffers go to the GPU only when something is first drawn at full detail (the preview, a close-up): a fight keeps 5 MB resident, not 14 */
-  function warm() {
-    if (!usable()) return false; const a = data(true), b = data(false); if ((a.up && b.ready) || IDLE) return true; IDLE = 1;
-    const go = () => { const run = ms => { try { const lo = !a.up; if (!step(ms, lo)) return go(); if (lo) upload(true); if (!(a.up && b.ready)) return go(); } catch (e) { fail(e); } IDLE = 0; };
+  let IDLE = 0, WANTF = false, FULLT = 0, FULLTM = 0; const FULLKEEP = 4000;
+  /* THE FULL SET IS A GUEST. A fight keeps only the fight set resident (about 6 MB of buffers). The full-detail set (10 MB) is built and uploaded when
+     something first draws at full detail (the roster's preview, a close-up; warm(true) starts it ahead), and both its GPU buffers and its arrays are
+     dropped once nothing has drawn it for FULLKEEP ms (a timer: the preview closing ends the draws, so no draw could notice) */
+  function dropFull() { if (D && D.G) for (const k in D.G) { const m = D.G[k]; if (m.gl) { if (GLM.free) GLM.free(m); else m.gl = null; } } D = null; }
+  function fullSweep() { FULLTM = 0; if (!D || flag('__BH_KEEPFULL')) return; if (nowMs() - FULLT > FULLKEEP) dropFull(); else armFull(); }
+  function armFull() { if (!FULLTM && typeof setTimeout === 'function') { FULLTM = setTimeout(fullSweep, 1500); if (FULLTM && FULLTM.unref) FULLTM.unref(); } }
+  function useFull() { FULLT = nowMs(); armFull(); }
+  /* warm([full]): build the fight set in idle-time slices, upload it and run his program once (one tiny pass with every group); warm(true) goes on to
+     build the full set too (a preview about to open) */
+  function warm(full) {
+    if (!usable()) { if (typeof GLM !== 'undefined' && GLM.info && GLM.info.skinFailed) return false; if (NOGL || flag('__BH_GL') === 0 || typeof GLM === 'undefined' || !RH || !GLM.skinOk || (GLM.soft && !(flag('__BH_GL') === 1 || flag('__NG_GL') === 1))) return false; }   /* (his program still compiling in the background: the meshes are built meanwhile) */
+    const a = data(true); if (full) { WANTF = true; useFull(); } if ((a.up && !(WANTF && !(D && D.ready))) || IDLE) return true; IDLE = 1;
+    const go = () => { const run = ms => { try { if (NOGL || (GLM.info && GLM.info.skinFailed)) { IDLE = 0; WANTF = false; return; } const lo = !a.ready || !WANTF; if (!step(ms, lo)) return go(); if (!a.up) { upload(true); if (!a.up) return go(); } if (WANTF && !(D && D.ready)) { data(false); return go(); } } catch (e) { fail(e); } IDLE = 0; WANTF = false; };
       if (typeof requestIdleCallback === 'function') requestIdleCallback(dl => run(dl.didTimeout ? 3 : max(1, min(8, dl.timeRemaining() - 1))), { timeout: 200 }); else setTimeout(() => run(3), 30); };
     go(); return true;
   }
   const UPB = new Float32Array(384), UPX = new Float32Array(12), UPI = [];
-  function upload(lo) { const d = data(lo); if (d.up || !d.ready || !GLM.ok()) return; UPI.length = 0; for (let i = 3; i < 384; i += 8) UPB[i] = 1;
+  function upload(lo) { const d = data(lo); if (d.up || !d.ready || !GLM.skinOk()) return; UPI.length = 0; for (let i = 3; i < 384; i += 8) UPB[i] = 1;
     for (const n in d.G) UPI.push({ mesh: d.G[n], R0: [1, 0, 0], R1: [0, 1, 0], R2: [0, 0, 1], T: [0, 0, 0], alpha: n.indexOf('aeth') === 0 ? 0.99 : 1, glow: 0, kind: 0, wear: 0, spill: 0, fx: 0, bones: UPB, xp: UPX });
-    GLM.render(4, 4, { px: [1, 0, 0], py: [0, 1, 0], pd: [0, 0, 1], cl: [1, 0, 1, 0], v: [0, 0, 1], lk: [0, 0, 1], ls: [0, 0, 1], lr: [1, 0, 0], up: [0, 0, 1], low: lowFxG(), t: 0 }, UPI); d.up = true; }
+    GLM.renderSkin(4, 4, { px: [1, 0, 0], py: [0, 1, 0], pd: [0, 0, 1], cl: [1, 0, 1, 0], v: [0, 0, 1], lk: [0, 0, 1], ls: [0, 0, 1], lr: [1, 0, 0], up: [0, 0, 1], low: lowFxG(), t: 0 }, UPI); d.up = true; }
   function ensure(lo) { if (!usable()) return false; const d = data(lo); if (!d.ready) { try { step(1e9, lo); } catch (e) { fail(e); return false; } } return d.ready; }
   /* release(): free every GPU buffer (the meshes keep their arrays: a later draw or warm uploads them again) */
   function release() { let n = 0; for (const d of [D, DL]) { if (!d || !d.G) continue; for (const k in d.G) { const m = d.G[k]; if (m.gl) { n += m.gl.b ? 5 : 4; if (GLM.free) GLM.free(m); else m.gl = null; } } d.up = false; } return n; }
@@ -843,9 +851,10 @@ const BAHA_GL = (() => {
     if (NOGL) return null; opts = opts || {};
     const tf = c.getTransform ? c.getTransform() : null, devT = tf ? max(0.25, hypot(tf.a, tf.b)) : 1, K = unitOf(size), st0 = S._bh;
     let lod = opts.lod != null ? !!opts.lod : !opts.full && K * devT < LODK; if (opts.lod == null && !opts.full && st0 && st0.lodSel != null) lod = st0.lodSel;
-    if (!ensure(lod) && !data(!lod).ready) return null; const DS = data(lod).ready ? data(lod) : data(!lod), lodM = DS === DL;
+    let DS = null; if (!lod) { const f = data(false); useFull(); if (!f.ready && usable()) { try { step(opts.wait || opts.still || flag('__BH_SYNC') ? 1e9 : 5, false); } catch (e) { fail(e); } } if (f.ready) DS = f; }   /* (the full set, not built yet: in 5 ms slices a frame, the fight set drawn meanwhile; a still waits for it) */
+    if (!DS) { if (!ensure(true)) return null; DS = DL; } const lodM = DS === DL;
     try {
-      const tP = nowMs(), el = opts.el == null ? EL : opts.el; POPT.tile = opts.tile; POPT.still = !!opts.still; POPT.lod = lodM; POPT.el = el; const st = solve0(S, size, POPT); if (opts.lod == null && !opts.full) st.lodSel = lodM;
+      const tP = nowMs(), el = opts.el == null ? EL : opts.el; POPT.tile = opts.tile; POPT.still = !!opts.still; POPT.lod = lodM; POPT.el = el; const st = solve0(S, size, POPT); if (opts.lod == null && !opts.full) st.lodSel = lod;
       const low = !!(S.lowFx || lowFxG() || opts.low), dis = st.dis, alp = (opts.alpha == null ? 1 : opts.alpha) * (S.alpha == null ? 1 : cl(S.alpha)) * sstep(0, 0.1, st.unf);
       /* the palettes, the items */
       LIST.length = 0; let nb = 0; const soft = GLM.soft && !flag('__BH_GLHQ'), dev = devT * (soft ? 0.5 : RES.k) * (typeof GQ !== 'undefined' && GQ.animaK ? GQ.animaK() : 1) * (opts.res || 1), devC = lodM && !opts.full && dev > FCAP ? FCAP : dev, tS = opts.shaderT != null ? opts.shaderT : opts.still ? st.IN[I.t] % 1000 : nowMs() / 1000 % 1000;   /* (the shader's clock: wall time; a still, or opts.shaderT, pins it: the same pose then draws the same picture) */
@@ -871,11 +880,11 @@ const BAHA_GL = (() => {
       const blm = low || opts.bloom === false || flag('__BH_NOBLOOM') ? 0 : num(opts.bloom, 0) * alp; let blOK = false, bw2 = 0, bh2 = 0;
       if (blm > 0.01 && typeof document !== 'undefined') { /* the bloom: the lit parts alone (the same meshes, the shader's emissive terms only, so the armour still hides what is behind it), small, blurred */
         try { if (!BLC) { BLC = document.createElement('canvas'); BLX = BLC.getContext('2d'); BL2 = document.createElement('canvas'); BL2X = BL2.getContext('2d'); }
-          bw2 = max(8, ceil(W / 5)); bh2 = max(8, ceil(H / 5)); for (const it of LIST) if (!it.g.trans) it.xp[11] += 1; const cv2 = GLM.render(bw2, bh2, Sv, LIST); for (const it of LIST) if (!it.g.trans) it.xp[11] -= 1;
+          bw2 = max(8, ceil(W / 5)); bh2 = max(8, ceil(H / 5)); for (const it of LIST) if (!it.g.trans) it.xp[11] += 1; const cv2 = GLM.renderSkin(bw2, bh2, Sv, LIST); for (const it of LIST) if (!it.g.trans) it.xp[11] -= 1;
           if (cv2 && BLX && BL2X) { STATS.passes++; STATS.calls += GLM.stats.calls; STATS.tris += round(GLM.stats.tris); const pd = 8, cw = bw2 + pd * 2, chh = bh2 + pd * 2; if (BLC.width !== cw || BLC.height !== chh) { BLC.width = cw; BLC.height = chh; }
             BLX.setTransform(1, 0, 0, 1, 0, 0); BLX.globalCompositeOperation = 'source-over'; BLX.clearRect(0, 0, cw, chh); BLX.filter = 'blur(1.6px)'; BLX.drawImage(cv2, 0, 0, bw2, bh2, pd, pd, bw2, bh2); BLX.filter = 'none';
             const w3 = ceil(cw / 3), h3 = ceil(chh / 3); if (BL2.width !== w3 || BL2.height !== h3) { BL2.width = w3; BL2.height = h3; } BL2X.setTransform(1, 0, 0, 1, 0, 0); BL2X.clearRect(0, 0, w3, h3); BL2X.filter = 'blur(1.3px)'; BL2X.drawImage(BLC, 0, 0, cw, chh, 0, 0, w3, h3); BL2X.filter = 'none'; blOK = true; } } catch (e) { blOK = false; } }
-      const cvs = GLM.render(W, H, Sv, LIST); if (!cvs) return null; STATS.passes++; STATS.calls += GLM.stats.calls; STATS.tris += round(GLM.stats.tris); STATS.W = W; STATS.H = H;
+      const cvs = GLM.renderSkin(W, H, Sv, LIST); if (!cvs) return null; STATS.passes++; STATS.calls += GLM.stats.calls; STATS.tris += round(GLM.stats.tris); STATS.W = W; STATS.H = H;
       if (alp > 0.004) { c.save(); c.globalAlpha = min(1, alp); if (opts.comp) c.globalCompositeOperation = opts.comp; c.imageSmoothingEnabled = true; c.drawImage(cvs, 0, 0, W, H, rx0, ry0, bw, bh);
         if (blOK) { const pd = 8, sx = bw / bw2, sy = bh / bh2; c.globalCompositeOperation = 'screen'; c.globalAlpha = min(1, 0.55 * blm); c.drawImage(BLC, 0, 0, BLC.width, BLC.height, rx0 - pd * sx, ry0 - pd * sy, BLC.width * sx, BLC.height * sy); c.globalAlpha = min(1, 0.75 * blm); c.drawImage(BL2, 0, 0, BL2.width, BL2.height, rx0 - pd * sx, ry0 - pd * sy, BLC.width * sx, BLC.height * sy); }
         c.restore(); }
@@ -924,7 +933,7 @@ const BAHA_GL = (() => {
   function drawAnima(c, k, x, y, size, t, o) { o = o || {}; if (!usable()) return false; const ip = o.inst && o.inst.bhS; let S = ip; if (!S) { S = STILLS[k] || (STILLS[k] = idle(k - 1, 0)); S.t = t || 0; S.face = o.flip ? -1 : 1; }
     return draw(c, x, y, size, S, { alpha: o.alpha == null ? 1 : o.alpha, tile: o.tile, full: !ip, bloom: ip ? 0 : 0.6, shadow: !!ip }); }
   return { API: 1, SCALE, HEIGHT, MT, WS, STATS, RES, ANCH, GROUPS, BONE, WING, PIST, LPIST, NTL, TLSEG, NTEN, HEADK, usable, ok: usable, warm, ensure, step, upload, draw, drawPreview, anchor, bounds, release, free: release, stats, gpuCount, gpuBytes,
-    idle, idlePose: idle, solve, parts, census, tailPoints, drawAnima, kOf, unitOf, lights: LIGHTS, get off() { return NOGL; }, get up() { return !!(DL && DL.up) && !!(D && D.ready); }, ready: () => !!(D && D.ready) || !!(DL && DL.ready), meshes: lo => { const d = lo ? DL : D; return (d && d.G) || null; },
+    idle, idlePose: idle, solve, parts, census, tailPoints, drawAnima, kOf, unitOf, lights: LIGHTS, get off() { return NOGL; }, get up() { return !!(DL && DL.up); }, get fullUp() { if (!D || !D.G) return false; for (const k in D.G) if (D.G[k].gl) return true; return false; }, dropFull, ready: () => !!(D && D.ready) || !!(DL && DL.ready), meshes: lo => { const d = lo ? DL : D; return (d && d.G) || null; },
     _dbg: { FR, FSC, BIND, wingFK, solve0, data } };
 })();
 if (typeof self !== 'undefined') self.BAHA_GL = BAHA_GL;
