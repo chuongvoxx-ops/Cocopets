@@ -3537,7 +3537,7 @@ void main() {
       c=alb*(wrap*KEY*0.95+amb+vec3(0.32,0.3,0.3)*(1.0-thick*0.6))+tr+vec3(1.0,0.75,0.7)*pow(nh,26.0)*0.16*wrap*(1.0-thick*0.5)*(0.6+0.8*fold)+pow(1.0-nv,3.0)*max(0.0,dot(n,uLR)+0.35)*uRim*0.2;
       c+=vec3(0.07,0.03,0.08)*starL;
       em=vec3(1.6,0.24,0.1)*(vein*(0.1+0.1*bTen+0.3*bChg)+cur*(0.12+0.22*bTen+0.5*bChg))+mix(GW,WH,0.3)*pul*(0.7+0.6*vein);c+=em;}
-    if(id==2505){float lens=step(0.15,bF),fl=0.5+0.5*vn(L.yz*3.1+vec2(bT*0.9,-bT*0.6)),fc=pow(nv,1.6),k=0.55+0.95*min(1.6,bStar);
+    if(id==2505){float lens=step(0.15,bF),fl=0.5+0.5*vn(L.yz*3.1+vec2(bT*0.9,-bT*0.6)),fc=pow(nv,1.6),k=(0.55+0.95*min(1.6,bStar))*(1.0+0.3*bFar);
       if(lens>0.5){float r=length(L.yz);c=vec3(0.02,0.035,0.09)+BL*(0.1+0.9*bStar)*exp(-r*r*1.3)*(0.7+0.3*fl);em=c*0.6;}
       else{vec3 base=mix(vec3(0.3,0.5,1.6),vec3(1.5,1.7,2.1),fc*(0.45+0.55*fl));base=mix(base,vec3(0.2,0.35,1.2),0.6*smoothstep(0.86,1.0,edge));
         float nh=max(0.0,dot(n,hv));c=base*k+vec3(1.0)*pow(nh,120.0)*2.0*sh+bhEnv(rr,0.05)*(0.05+0.6*fr);em=base*k*0.85;}}
@@ -3550,14 +3550,14 @@ void main() {
       else{c=vec3(0.05,0.015,0.012)*(0.4+hm)+mix(vec3(1.5,0.42,0.08),vec3(1.7,1.1,0.5),bThr*fl)*(0.1+1.1*bThr)*(1.0-0.75*dp)*(0.7+0.3*fl);em=c*0.8;}}
     if(id==2511){float cen=1.0-smoothstep(0.0,0.9,edge);vec3 col=mix(vec3(0.9,0.03,0.03),vec3(1.9,0.75,0.6),cen*0.8+0.2*pow(nv,3.0));float fl=0.8+0.2*sin(bT*2.3+L.z*1.3);
       c=col*(0.6+0.5*bTen+0.4*bChg)*fl+bhEnv(rr,0.1)*(0.04+0.7*fr);em=col*(0.5+0.4*bTen)*fl;}
-    if(id==2512){float k=bF>0.25?(0.3+0.5*bTen+0.4*bChg):bF>0.15?bEye:bStar;vec3 col=bF>0.25?vec3(1.6,0.14,0.08):bF>0.15?vec3(1.7,0.75,0.2):vec3(0.7,0.95,1.8);float a=pow(nv,2.6)*(bF>0.25?0.26:bF>0.15?0.5:0.42)*min(1.6,k)*(0.92+0.08*sin(bT*3.0));col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*0.25);return;}
+    if(id==2512){float k=bF>0.25?(0.3+0.5*bTen+0.4*bChg):bF>0.15?bEye:bStar;vec3 col=bF>0.25?vec3(1.6,0.14,0.08):bF>0.15?vec3(1.7,0.75,0.2):vec3(0.7,0.95,1.8);float a=pow(nv,2.6)*(bF>0.25?0.26:bF>0.15?0.5+0.45*bFar:0.42+0.5*bFar)*min(1.6,k)*(0.92+0.08*sin(bT*3.0))*(1.0-smoothstep(0.2,0.8,uSpill));col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*0.25);return;}
     if(id==2510){float e=clamp(edge,0.0,1.0),s=clamp(ao,0.0,1.0),slot=floor(bF*10.0+0.5),pp2=slot<0.5?xc.x:slot<1.5?xc.y:slot<2.5?xc.z:xc.w,dir=1.0-2.0*bLock;
       /* aether: a white-hot filament down the middle, a scarlet body of streams running along it, rims that fray to nothing */
       float st1=vn(vec2(s*4.0-bT*1.0*dir,e*5.0+slot*3.0)),st2=vn(vec2(s*5.0-bT*1.6*dir,e*13.0+1.7)),st3=vn(vec2(s*9.0-bT*2.4*dir,e*7.0+slot));
       float core=exp(-e*e*30.0)*(0.88+0.2*st2),body=1.0-e,fray=smoothstep(0.0,0.5+0.35*st1,body)*(0.55+0.45*st3);
       float pu=pp2>=0.0?exp(-pow((s-pp2)/0.06,2.0)):0.0,endF=smoothstep(0.0,0.06,s)*(1.0-smoothstep(0.9,1.0,s)),g=0.55+0.6*bTen;
       vec3 col=(vec3(1.6,0.07,0.07)*(0.6+0.7*st1)*(0.45+0.55*body)+vec3(1.9,0.35,0.22)*pow(body,3.0)*(0.3+0.7*st2)+vec3(2.1,1.5,1.3)*core+WH*pu*1.6*(0.4+0.6*core))*g;
-      float a=clamp((0.34+0.5*body+0.6*core)*smoothstep(0.0,0.28,body)*(0.7+0.3*fray)*endF+pu*0.5*endF,0.0,1.0)*pow(nv,0.3);
+      float a=clamp((0.34+0.5*body+0.6*core)*smoothstep(0.0,0.28,body)*(0.7+0.3*fray)*endF+pu*0.5*endF,0.0,1.0)*pow(nv,0.3)*(1.0-smoothstep(0.1,0.7,uSpill+0.35*uSpill*(1.0-s)));
       col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*0.7);return;}
     c+=SC*bDE*2.4+WH*bDE*bDE;em+=SC*bDE*2.4;
     if(bBloom>0.5)c=em;

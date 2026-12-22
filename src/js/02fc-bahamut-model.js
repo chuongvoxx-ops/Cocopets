@@ -86,7 +86,7 @@ const BAHA_GL = (() => {
      the chest frame's origin is the Star Core's height on the spine) ================= */
   const HEIGHT = 30, SCALE = 0.4, unitOf = size => size * SCALE / HEIGHT;   // (size px -> px a unit: the body, horn to claw, is 0.4 size tall, the full span 2.4 size)
   const BASEH = 20.5;                                  // the chest's height over the floor at S.z = 0 (the claws just clear it)
-  const HEADK = 1.2;                                   // the head, built in its own units, a little larger than the painting's (it is what people look at)
+  const HEADK = 1.3;                                   // the head, built in its own units, a little larger than the painting's (it is what people look at)
   const NNK = 8, NTP = 5, NTL = 46, TLSEG = 2.9, NTEN = 8, NKF = 24, NKL = 12;   // neck vertebrae, throat plates, tail segments and their length, tendrils, their knots (full / fight)
   /* the wings (left side; the right is the mirror image): par the bone it is mounted on, m the shoulder there, La / Lf the humerus and forearm,
      hu / fo their in-plane angles [folded, full] from the outboard horizontal (up positive), sw the plane's sweep back [folded, full] (a little
@@ -530,7 +530,7 @@ const BAHA_GL = (() => {
       cnt('wingPair'); yield; }
     /* the small soft lights: shells round the Star Core, the eyes, the tail's tip (true volumes, a few hundred triangles) */
     { const sh = (r, m, c2) => { const Bd = GLM.builder(q); Bd.ell(c2 || [0, 0, 0], r, m, { seg: max(8, round(18 * q)), rings: max(5, round(10 * q)) }); return Bd.done(); };
-      put(M.glow, sh([1.5, 2.2 * STK, 2.5 * STK], MT.HALO), 'ST'); for (const sg of [1, -1]) put(M.glow, sh([0.75, 0.5, 0.6], MT.haloEye, [EYEP[0] + 0.1, sg * (EYEP[1] + 0.12), EYEP[2]]), 'HD', { s: HEADK }); put(M.glow, sh([1.1, 1.3, 6.5], MT.haloRed, [0, 0, 8]), 'TT'); cnt('softLight', 4); }
+      put(M.glow, sh([1.5, 2.2 * STK, 2.5 * STK], MT.HALO), 'ST'); for (const sg of [1, -1]) put(M.glow, sh([0.85, 0.62, 0.7], MT.haloEye, [EYEP[0] + 0.1, sg * (EYEP[1] + 0.12), EYEP[2]]), 'HD', { s: HEADK }); put(M.glow, sh([1.1, 1.3, 6.5], MT.haloRed, [0, 0, 8]), 'TT'); cnt('softLight', 4); }
     /* the tendrils */
     for (const g of GROUPS) { if (!g.trans || g.glow || g.lod !== (lo ? 1 : 0)) continue; const nk = lo ? NKL : NKF, per = lo ? 4 : 2; for (let k = 0; k < per; k++) tubeInto(M[g.name], k * nk, nk, lo ? 34 : 72, lo ? 8 : 12); }
     d.G = {}; d.nt = 0; d.nv = 0; d.bytes = 0;
