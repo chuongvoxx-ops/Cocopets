@@ -593,6 +593,10 @@ const CAL_MINI = (() => {
     // (the gate: riftFight's exit, found as riftFight finds it: X.rift is not yet set while the stage is being made)
     let ex = X.rift && X.rift.exit; if (!ex) { const M = X.M; let best = -1; for (const r of M.rooms) { const cx = r.x + r.w / 2, cy = r.y + r.h / 2, dd = Math.hypot(cx - M.start.x, cy - M.start.y); if (dd > best) { best = dd; ex = X.freeSpot(cx, cy, 0.8) || { x: cx, y: cy }; } } }
     const G = arm(X, m, d, { gate: ex, home: ex ? postBy(X, ex, m) : null, self });
+    /* v623 FD: its seal of black fire lies across the exit's door, drawn with the door (20m self.gateFx) now that the door stands among the
+       depth-sorted things (no longer drawn under the ground pass's seal); on an island stage the gate is the far door (H.setExit), so the
+       seal and its words follow the live exit, not the farthest room's middle found above */
+    if (self && self.gateFx) { G.onGate = true; self.gateFx.push(sealFx(X, G, true)); }
     m.calChamp = d.name;   // (the far room's guardian, for the probes that looked for the champion)
     C.guard = G; G.leaders = RUN(X).leaders;
     packLeaders(X, m, q => { const p = q.pack; return !(p == null || p < 0 || (p >= 1000 && p < 1400) || p >= 1900); });
@@ -640,7 +644,7 @@ const CAL_MINI = (() => {
       },
       drawGround(c) { const T = X.Tz(), t = X.g.t, W = X.W(), Hh = X.H();
         // the seal of black fire on each guarded gate
-        for (const G of R.guards) if (G.exit && (sealed(G) || G.fall && G.fall.t < 1.6)) sealArt(c, X.sx(G.exit.x), X.sy(G.exit.y), T, t, G);
+        for (const G of R.guards) if (G.exit && !G.onGate && (gateHook(X, G), !G.onGate) && (sealed(G) || G.fall && G.fall.t < 1.6)) sealArt(c, X.sx(G.exit.x), X.sy(G.exit.y), T, t, G);
         // the leaders' rings and auras: a dark ring under (2D, for a light floor); on the GPU a ring of ember light, embers on
         // the floor and dark smoke curling off them; else a dashed gold ring and a glow
         const res = resOf(X, R), vis = R.leaders.filter(L => !L.dead && !(res && res.has(L)) && Math.abs(X.sx(L.x) - W / 2) < W / 2 + T * 2 && Math.abs(X.sy(L.y) - Hh / 2) < Hh / 2 + T * 3);
@@ -722,6 +726,11 @@ const CAL_MINI = (() => {
     if (G.show > f) { c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(Xs - w / 2, y - bh, w * G.show, bh); }
     const g = c.createLinearGradient(Xs - w / 2, 0, Xs + w / 2, 0); g.addColorStop(0, '#C8203A'); g.addColorStop(1, d.col); c.fillStyle = g; c.fillRect(Xs - w / 2, y - bh, w * f, bh); c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(Xs - w / 2, y - bh, w * f, bh * 0.4);
     c.fillStyle = 'rgba(14,6,12,.9)'; for (const k of [1 / 3, 2 / 3]) c.fillRect(Xs - w / 2 + w * k - 1, y - bh, 2, bh); c.restore(); }
+  /* v623 FD: a seal across the stage's exit door is drawn with the door (20m self.gateFx: just after it, in the depth-sorted pass), as
+     it lay over it when the door was drawn in the ground pass; sync: follow the live exit (the Caldera's island stages). gateHook: a
+     guard's gate found to be the stage's exit (within 1.5 tiles: the Belfry's lift and doors) is moved onto the door once */
+  const sealFx = (X, G, sync) => (c, Xs, Ys, T) => { const e = X.rift && X.rift.exit; if (sync && e && G.exit) { G.exit.x = e.x; G.exit.y = e.y; } if (G.exit && ((G.self ? !G.self.done : !G.m.dead) || G.fall && G.fall.t < 1.6)) sealArt(c, Xs, Ys, T, X.g.t, G); };
+  function gateHook(X, G) { const RX = X.rift, e = RX && RX.exit, S = RX && RX.self; if (!e || e.hide || !S || !S.gateFx || Math.hypot(e.x - G.exit.x, e.y - G.exit.y) > 1.5) return; G.onGate = true; S.gateFx.push(sealFx(X, G, false)); }
   /* the seal on the gate: a disc of black fire across its opening, a ring of embers, cracks that blaze as it weakens */
   function sealArt(c, Xs, Ys, T, t, G) { const m = G.m, f = m.dead ? 0 : clamp(m.hp / m.maxhp, 0, 1), fall = G.fall ? clamp(G.fall.t / 1.6, 0, 1) : 0, T2 = T * 1.4, ih = T2 * 1.45, iw = T2 * 0.61, cy = Ys - ih * 0.5, a = 1 - fall;
     if (a <= 0.01) return; c.save(); c.globalAlpha = a;
