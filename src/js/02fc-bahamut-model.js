@@ -776,7 +776,7 @@ const BAHA_GL = (() => {
     const CH = B.CH, AB = B.AB, PV = B.PV, slL = N[I.slashL], slR = N[I.slashR];
     const shL = sL(A, SK.shd, cutS(slL), 14, dt, snap), shR = sL(A, SK.shd + 1, cutS(slR), 14, dt, snap), dropS = sstep(0.05, 0.3, N[I.sweep]) * (1 - sstep(0.8, 1, N[I.sweep])) * swK;
     /* (the body follows the head: the chest turns a sixth of the way to where he looks, late, the hips less: he faces what he fights, and his wings stay presented) */
-    const cyaw = s2(A, SK.cyaw, 0.18 * max(-1.2, min(1.2, A[SK.hax])) * (1 - swK) * (1 - 0.7 * conv) * (1 - bow), 5, 0.8, dt, snap);
+    const cyaw = s2(A, SK.cyaw, (N[I.aim] > 0.5 ? 0.18 : 0.05) * max(-1.2, min(1.2, A[SK.hax])) * (1 - swK) * (1 - 0.7 * conv) * (1 - bow), 5, 0.8, dt, snap);
     fCp(CH, ROOT); fRz(CH, -0.36 * (shL - shR) + 0.2 * (windL - windR) + 0.55 * twist + cyaw); fRx(CH, -0.3 * dropS); fRy(CH, 0.12 * (shL + shR) + 0.1 * look - 0.12 * roar - 0.1 * rear + 0.016 * breath); FSC[CH] = 1 + 0.018 * breath;
     fAt(AB, CH, ABJ[0], ABJ[1], ABJ[2]); fRy(AB, -0.05 - 0.3 * pitch + 0.1 * look + 0.14 * sag + 0.2 * rear + 0.06 * ampM * cos(TAU * (wph - 0.2)) - 0.02 * breath); fRx(AB, -0.3 * bank + 0.22 * dropS); fRz(AB, 0.2 * (shL - shR) - 0.05 * trn - 0.3 * twist - 0.45 * cyaw); FSC[AB] = 1 - 0.008 * breath;
     fAt(PV, AB, PVJ[0], PVJ[1], PVJ[2]); fRy(PV, 0.07 - 0.26 * pitch + 0.16 * sag + 0.18 * rear + 0.05 * ampM * cos(TAU * (wph - 0.32))); fRx(PV, -0.22 * bank + 0.12 * dropS); fRz(PV, -0.1 * trn - 0.3 * twist - 0.25 * cyaw);
