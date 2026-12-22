@@ -139,7 +139,7 @@ const BAHA_FX = (() => {
     function aftermath(x, y, crackSeed) { if (!(x === x && y === y)) return; AF.on = 1; AF.x = x; AF.y = y; AF.t = 0; AF.seed = rnd() * 40; AF.cs = crackSeed || 0; AF.room = roomAt(x, y); AF.out = 0; }
     const afterK = () => (AF.on ? sstep(0.7, 2.3, AF.t) * (1 - sstep(AFL() - 5, AFL(), AF.t)) * (1 - AF.out) : 0);
     function afterGround(Q, Tz) { const k = afterK(); if (k < 0.01) return; const x = sx(AF.x), y = sy(AF.y), cool = 1 - sstep(2, AFL() - 2, AF.t);
-      Q.glow(x, y, Tz * 7.5, COL.ember, 0.34 * k * (0.35 + 0.65 * cool), 0.5); Q.glow(x, y, Tz * 3, COL.gold, 0.3 * k * cool * cool, 0.5); Q.shape(K.CRACK, x, y, Tz * 8.5, 0, 0, Tz * 8.5 * 0.5, COL.scarlet, min(1, 0.75 * k * (0.25 + 0.75 * cool)), 1, AF.cs, 1, 0, 1); }
+      Q.glow(x, y, Tz * 7.5, COL.ember, 0.34 * k * (0.35 + 0.65 * cool), 0.5); Q.glow(x, y, Tz * 3, COL.gold, 0.3 * k * cool * cool, 0.5); Q.shape(K.CRACK, x, y, Tz * 8.5, 0, 0, Tz * 8.5 * 0.5, COL.scarlet, min(1, 0.55 * k * (0.2 + 0.8 * cool)), 1, AF.cs, 1, 0, 1); }
     function afterAir(Q, Tz) { const k = afterK(); if (k < 0.01) return; const R = Tz * (lowFx() ? 6 : 8.5); Q.shape(K.BLOOM, sx(AF.x), sy(AF.y) - Tz * 2.6, R, 0, 0, R * 0.78, COL.ember, min(1, k), 2, AF.seed, AF.t, 0, 1); }
 
     /* ===== aging: the fight's own time (it pauses, slows and stops with the game) ===== */

@@ -8192,7 +8192,7 @@ void main() {
   else if (uKind < 2.5) {
     float fine = f3(vL * 3.6 + sd * 1.7 + vec3(0.0, 0.0, t * 0.12)), hh = vD.x + 0.14 * (fine - 0.5), crease = smoothstep(0.58, 0.12, hh), g2 = uGlow2;
     vec3 ld = vec3(0.0, 0.0, uGlow) - vW; float dl = length(ld), lam = max(0.0, dot(n, ld / dl)), fall = 1.0 / (1.0 + dl * dl * 0.02), top = smoothstep(-0.2, 0.8, n.z), limb = pow(1.0 - nv, 2.0);
-    vec3 body = mix(vec3(0.6, 0.035, 0.05), vec3(0.09, 0.004, 0.022), clamp(top * 0.7 + limb * 0.3 + (1.0 - hh) * 0.25, 0.0, 1.0)) * (0.5 + 0.8 * hh);
+    vec3 body = mix(vec3(0.66, 0.04, 0.05), vec3(0.2, 0.01, 0.032), clamp(top * 0.7 + limb * 0.3 + (1.0 - hh) * 0.25, 0.0, 1.0)) * (0.55 + 0.75 * hh);
     vec3 lit = mix(vec3(1.0, 0.2, 0.05), vec3(1.0, 0.74, 0.3), clamp(g2 * 0.6 - 0.25 + lam * 0.5, 0.0, 1.0)) * lam * fall * 2.8 * (0.35 + 0.65 * hh) * (0.35 + 0.65 * g2);
     float ch = crease * g2 * (0.35 + 1.1 * fall * (0.45 + 0.55 * lam)) * (1.0 - top * uWear * 0.75);
     c = body * (0.7 + 0.3 * g2) + lit + heat(ch * 0.9 + 0.04) * smoothstep(0.02, 0.3, ch) + vec3(1.0, 0.22, 0.08) * pow(1.0 - nv, 3.0) * 0.4 * g2 * (1.0 - top * 0.6);

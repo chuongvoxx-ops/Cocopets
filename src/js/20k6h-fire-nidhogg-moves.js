@@ -1385,7 +1385,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       float ka = an * 1.7507 + sd, ki = floor(ka), hk = h1(vec2(ki, sd)), jag = (n2(vec2(r * 9.0 + ki * 3.1, sd)) - 0.5) * 0.9 + (n2(vec2(r * 23.0, ki + sd)) - 0.5) * 0.35, len = 0.35 + 0.55 * hk, rm = min(len, R0 * 0.9), em = (1.0 - smoothstep(rm - 0.1, rm, r)) * smoothstep(0.03, 0.12, r);
       float da = (fract(ka) - 0.5 - jag * 0.55) * 0.5712 * r, ln = exp(-sq(da / (0.006 + 0.012 * max(0.0, 1.0 - r / len)))) * em, gl2 = exp(-sq(da / 0.035)) * em;
       float da2 = da - (r - len * 0.45) * (hk - 0.5) * 1.3 * r, ln2 = exp(-sq(da2 / 0.008)) * smoothstep(len * 0.45, len * 0.5, r) * (1.0 - smoothstep(min(len * 0.85, R0 * 0.9) - 0.08, min(len * 0.85, R0 * 0.9), r)) * 0.7, dec = 1.0 - smoothstep(0.3, 1.0, p);
-      if (v_q.z > 0.5) L = (vec3(1.0, 0.36, 0.1) * (ln + ln2) * 0.9 + DS * (gl2 * 0.8 + exp(-r * r / 0.25) * 0.5)) * (1.0 - smoothstep(0.92, 1.0, r));
+      if (v_q.z > 0.5) L = (vec3(1.0, 0.4, 0.1) * (ln + ln2) * 0.8 + vec3(0.5, 0.08, 0.03) * (gl2 * 0.45 + exp(-r * r / 0.25) * 0.4)) * (1.0 - smoothstep(0.92, 1.0, r));
       else L = (WH * (ring * 1.2 + ln * dec * 0.8) + SC * (ring + (ln + ln2) * dec * 1.2 + gl2 * dec * 0.35 + exp(-r * r / 0.1) * (1.0 - p) * 0.5)) * (1.0 - smoothstep(0.92, 1.0, r)); L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
     if (v_k < 1403.5) { float x = u.x, al = 0.5 + 0.5 * u.y, tp = smoothstep(0.22, 0.6, al) * (0.4 + 0.6 * al) * (1.0 - smoothstep(0.7, 1.0, al)), A = smoothstep(0.08, 0.22, x) * (1.0 - smoothstep(0.26, 0.66, x)) * tp * 0.52 * v_q.x * v_c.a;
       gl_FragColor = vec4(vec3(0.03, 0.012, 0.016) * A, A); return; }
