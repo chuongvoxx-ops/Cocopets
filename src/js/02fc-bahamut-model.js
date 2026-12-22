@@ -111,8 +111,8 @@ const BAHA_GL = (() => {
   /* the tendrils: root (bone, point there), idle control points from the root (heading frame; the right side mirrored), width, its own clock */
   const TEN = [
     { par: 'CH', r: [-3.0, 1.1, 2.6], c: [[-2.88, 3.45, 9.24], [-5.17, 8.97, 21.12], [-4.02, 3.2, 35.64], [-5.75, -9.5, 48.84]], w: 1.0, f: 0.31, p: 0.0, lag: 0.34 },
-    { par: 'CH', r: [-3.2, 2.6, 0.9], c: [[0.57, 12.42, 3.3], [3.68, 30.36, -3.96], [2.76, 49.68, -10.56], [3.91, 69.0, -11.88]], w: 1.1, f: 0.27, p: 1.7, lag: 0.48 },
-    { par: 'AB', r: [-2.6, 2.1, -1.2], c: [[-1.72, 11.04, -7.92], [1.72, 27.6, -23.76], [0.57, 45.54, -40.92], [2.3, 62.1, -54.12]], w: 1.05, f: 0.23, p: 3.1, lag: 0.6 },
+    { par: 'CH', r: [-3.2, 2.6, 0.9], c: [[2.07, 12.42, 3.3], [8.68, 30.36, -3.96], [10.26, 49.68, -10.56], [12.91, 69.0, -11.88]], w: 1.1, f: 0.27, p: 1.7, lag: 0.48 },
+    { par: 'AB', r: [-2.6, 2.1, -1.2], c: [[-0.22, 11.04, -7.92], [6.72, 27.6, -23.76], [8.07, 45.54, -40.92], [11.3, 62.1, -54.12]], w: 1.05, f: 0.23, p: 3.1, lag: 0.6 },
     { par: 'PV', r: [-2.3, 1.4, -1.6], c: [[-3.45, 5.52, -11.88], [-1.72, 9.66, -29.04], [-4.02, 4.14, -44.88], [-2.3, 12.42, -60.72]], w: 0.95, f: 0.36, p: 4.6, lag: 0.42 }];
   for (const T of TEN) { T.r = Float64Array.from([T.r[0] * BK, T.r[1] * BK, T.r[2]]); T.c = T.c.map(p => p.map(v => v * WK)); }
 
@@ -284,13 +284,13 @@ const BAHA_GL = (() => {
     return Bd.done(); }
   /* a steel talon hanging from the main wing (its frame: z down the talon, -y its cutting side): the blade and its gold housing */
   function talonMesh(q, L) { const Bd = GLM.builder(q), Q = n => max(4, round(n * q));
-    blade(Bd, L, 0.3, { u0: 0.04, u1: 1, nu: Q(20), hw: u => 1.55 * (0.62 + 0.38 * sin(PI * min(1, u * 1.3 + 0.1))) * pow(max(0, 1 - pow(u, 2.0)), 0.8), th: u => 0.5 * pow(max(0, 1 - u * u), 0.5), bev: 0.5, mE: MT.chrome, mF: MT.steel, mI: MT.tiRecess, i0: -0.1, i1: 0.12, mS: MT.steel, cap0: true });
+    blade(Bd, L, 0.3, { u0: 0.04, u1: 1, nu: Q(20), hw: u => 1.35 * (0.62 + 0.38 * sin(PI * min(1, u * 1.3 + 0.1))) * pow(max(0, 1 - pow(u, 2.0)), 0.8), th: u => 0.5 * pow(max(0, 1 - u * u), 0.5), bev: 0.5, mE: MT.chrome, mF: MT.steel, mI: MT.tiRecess, i0: -0.1, i1: 0.12, mS: MT.steel, cap0: true });
     /* the knuckle: a dark collar with a gold ring and a lit seam, two swept plates over the root */
     Bd.push([0.55, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]); latZ(Bd, [[-0.6, 0.3, TI], [-0.3, 0.86, TI], [0.4, 0.92, TI], [0.4, 0.8, MT.SEAM], [0.58, 0.8, MT.SEAM], [0.58, 0.94, MT.GOLD], [1.0, 0.9, MT.GOLD], [1.0, 0.82, TI], [2.2, 0.6, TI], [3.0, 0.28, TI]], TI, { seg: Q(10), edge: i => (i === 1 || i === 2 || i === 5 || i === 6 ? 0.85 : 0.2) }); Bd.pop();
     for (const sg of [1, -1]) { Bd.push([1, 0, 0], [0, cos(sg * 0.42), sin(sg * 0.42)], [0, -sin(sg * 0.42), cos(sg * 0.42)], [0.15 * sg, sg * 0.55, 0.2]); blade(Bd, 5.5, 0.16 * sg, { u0: 0, u1: 1, nu: Q(6), hw: u => 0.75 * pow(1 - u, 0.6) + 0.01, th: u => 0.26 * pow(1 - u, 0.5) + 0.01, bev: 0.45, mE: MT.goldEdge, mF: TI }); Bd.pop(); }
     return Bd.done(); }
   /* the talons: [parent bone, root there (y, z in the finger's frame), the angle from the parent's axis (toward the trailing side), length] */
-  const TALON = [['HU', 1.1, 4.6, 1.74, 13], ['FO', 1.2, 2.4, 1.86, 17], ['FO', 1.1, 6.2, 1.98, 21]];
+  const TALON = [['HU', 1.1, 6.0, 1.7, 10.5], ['FO', 1.2, 3.2, 1.84, 14], ['FO', 1.1, 6.9, 1.98, 17.5]];
   function armMesh(q, w, hum) { const Bd = GLM.builder(q), W = WING[w], L = hum ? W.La : W.Lf, Q = n => max(4, round(n * q)), r = (w === 1 ? 1.0 : 0.82) * (hum ? 1 : 0.9);
     shaft(Bd, L, r * 1.15, r * 1.0, { up: true, Q, flat: 0.85, rot: PI, m: TI, gold: true });
     for (let i = 0; i < 5; i++) { const u = 0.04 + i * 0.19; Bd.push([1, 0, 0], [0, cos(-0.62), sin(-0.62)], [0, -sin(-0.62), cos(-0.62)], [0.3, -r * 0.6, u * L]); scaleP(Bd, 5.4 - i * 0.3, 1.2, TI, { rim: i & 1 ? MT.SIL : MT.GOLD }); Bd.pop(); Bd.push([1, 0, 0], [0, cos(0.75), sin(0.75)], [0, -sin(0.75), cos(0.75)], [0.3, r * 0.6, (u + 0.08) * L]); scaleP(Bd, 3.2 - i * 0.2, 0.85, TI, { rim: MT.GOLD }); Bd.pop(); }
@@ -538,8 +538,8 @@ const BAHA_GL = (() => {
     { const sh = (r, m, c2) => { const Bd = GLM.builder(q); Bd.ell(c2 || [0, 0, 0], r, m, { seg: max(8, round(18 * q)), rings: max(5, round(10 * q)) }); return Bd.done(); };
       put(M.glow, sh([1.5, 2.2 * STK, 2.5 * STK], MT.HALO), 'ST'); for (const sg of [1, -1]) put(M.glow, sh([0.85, 0.62, 0.7], MT.haloEye, [EYEP[0] + 0.1, sg * (EYEP[1] + 0.12), EYEP[2]]), 'HD', { s: HEADK }); put(M.glow, sh([0.9, 1.5, 9.5], MT.haloRed, [0, 0, 10.5]), 'TT'); cnt('softLight', 4);
       { const Mg = M.glow, ns = 8, base = Mg.nv, R = [], n0 = NTL - TRL0, nT = lo ? 8 : 14, tot = n0 + nT;   /* rings: [slot, y, z, half width] */
-        for (let i = 0; i < n0; i++) R.push([slotOf(Mg.g, 'TL' + (TRL0 + i)), 0, 0, 0.5 + 2.4 * pow((i + 1) / n0, 1.3)]);
-        for (let i = 0; i < nT; i++) { const f = (i + 1) / nT, z = f * TRLZ; R.push([slotOf(Mg.g, 'TT'), 2.6 * sin(f * 5.2) * f, z, 2.9 * pow(1 - f, 0.7) + 0.02]); }
+        for (let i = 0; i < n0; i++) R.push([slotOf(Mg.g, 'TL' + (TRL0 + i)), 0, 0, 0.6 + 3.0 * pow((i + 1) / n0, 1.3)]);
+        for (let i = 0; i < nT; i++) { const f = (i + 1) / nT, z = f * TRLZ; R.push([slotOf(Mg.g, 'TT'), 2.6 * sin(f * 5.2) * f, z, 3.6 * pow(1 - f, 0.6) + 0.02]); }
         for (let j = 0; j < tot; j++) for (let i = 0; i <= ns; i++) { const ph = i / ns * TAU, c = cos(ph), sn = sin(ph), r = R[j]; Mg.P.push(c * r[3], 0.12 * sn * r[3] + r[1], r[2]); Mg.N.push(0.12 * c, sn, 0); Mg.A.push(MT.trail, abs(c), j / (tot - 1)); Mg.W.push(r[0], r[0], 0, 0); }
         for (let j = 0; j < tot - 1; j++) for (let i = 0; i < ns; i++) { const a = base + j * (ns + 1) + i; Mg.I.push(a, a + 1, a + ns + 2, a, a + ns + 2, a + ns + 1); }
         Mg.nv += tot * (ns + 1); cnt('tailTrail'); } }
