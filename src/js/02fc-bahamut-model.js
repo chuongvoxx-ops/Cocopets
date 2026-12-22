@@ -689,7 +689,7 @@ const BAHA_GL = (() => {
   function follow(P, o, n, TG, w0, w1, z, dt, snap, shx, shy, lim0, lim1) {
     if (snap) { for (let i = 0; i < n; i++) { const a = o + i * 6, b = i * 3; P[a] = TG[b]; P[a + 1] = TG[b + 1]; P[a + 2] = TG[b + 2]; P[a + 3] = 0; P[a + 4] = 0; P[a + 5] = 0; } return; }
     if (!(dt > 0)) return;
-    const ns = max(1, ceil(dt * max(w0, w1) * 1.8)), h = dt / ns, n1 = n > 1 ? 1 / (n - 1) : 0;
+    const ns = max(1, ceil(dt * max(w0, w1) * 1.25)), h = dt / ns, n1 = n > 1 ? 1 / (n - 1) : 0;
     for (let i = 0; i < n; i++) { const a = o + i * 6, b = i * 3, u = i * n1, w = w0 + (w1 - w0) * u, ww = w * w, dd = 2 * z * w, tx = TG[b], ty = TG[b + 1], tz = TG[b + 2];
       let x = P[a] + shx, y = P[a + 1] + shy, zz = P[a + 2], vx = P[a + 3], vy = P[a + 4], vz = P[a + 5];
       for (let s = 0; s < ns; s++) { vx += (ww * (tx - x) - dd * vx) * h; vy += (ww * (ty - y) - dd * vy) * h; vz += (ww * (tz - zz) - dd * vz) * h; x += vx * h; y += vy * h; zz += vz * h; }
