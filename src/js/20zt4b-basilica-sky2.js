@@ -377,7 +377,7 @@ var BAS_SKY2 = (() => {
 
   /* ======================= the pictures (baked once per density; one density kept per land) ======================= */
   const CACHE = new Map(), CUR = {}, LADDER = [6, 8, 10, 12, 14, 16, 18, 20, 22];
-  const BUDGET = () => lowFx() ? 0.5e6 : 1.5e6;
+  const BUDGET = () => lowFx() ? 0.5e6 : 2.2e6;   // (v625 CY: 1.5 -> 2.2 Mpx; with the portrait view scale below the layers are enlarged ~2.5x less on a phone)
   const areaOf = L => { let a = 0; for (const Y of L.layers) { if (lowFx() && Y.lite) continue; const q = Y.q || 1; if (Y.k === 'strip') a += Y.per * (Y.up + Y.dn) * q * q; else if (Y.k === 'spr') a += Y.w * Y.h * q * q * new Set(variants(Y, lowFx())).size;
     else if (Y.k === 'frag') { const F = Y.F, w = F.kind === 'shard' ? F.w * 2.2 : F.w * 1.7, h = F.h * 1.9 + 3; a += w * h * (lowFx() ? 3 * 0.81 : 4 * (0.81 + 0.3)); } } return a; };
   function dens(land, Tk) { const L = LAND2[land], cap = Math.sqrt(BUDGET() / Math.max(1, areaOf(L))), want = Math.min(cap, Tk * 0.62); let D = LADDER[0]; for (const q of LADDER) if (q <= want) D = q; return D; }
@@ -415,38 +415,40 @@ var BAS_SKY2 = (() => {
   let G_land = '', G_D = 0, G_budget = 0;   // (the frame's getter state: a picture not painted yet is painted now, two a frame at most)
   function get(Y, v) { const s = CACHE.get(kOf(G_land, Y.id, G_D, v)); if (s) return s.bad ? null : s; if (G_budget-- <= 0) { STATS.pending++; return null; } const r = bakeOne(G_land, Y, G_D, v); return r.bad ? null : r; }
   // draw the land's far view: V { W, H, T, sx, sy, t, land, top, bot, k }; o.still: a cached arena sky (bake everything now)
+  // (v625 CY: on a narrow screen (a phone in portrait shows ~8 tiles across) the layers are laid out at Tv = T x sqrt(tiles across / 20),
+  //  0.6..1, not at the tile size: more of the panorama shows, each picture enlarged less (the camera's motion still moves them by T))
   function draw(c, V, o) { o = o || {}; const L = LAND2[V.land]; if (!L) return false; STATS.frames++;
-    const W = V.W, H = V.H, T = V.T, Tk = T * (V.k || 1), lf = lowFx(), still = !!o.still || stillFx(), t = still ? 0 : V.t || 0, camY = (H / 2 - V.sy(0)) / T, camX = (W / 2 - V.sx(0)) / T - (V.xa != null ? V.xa : (W / 2 - V.sx(0)) / T);   // (x: from the stage's middle, so the set pieces stand there)
+    const W = V.W, H = V.H, T = V.T, Tv = T * (o.still ? 1 : clamp(Math.sqrt(W / T / 20), 0.6, 1)), Tk = Tv * (V.k || 1), lf = lowFx(), still = !!o.still || stillFx(), t = still ? 0 : V.t || 0, camY = (H / 2 - V.sy(0)) / T, camX = (W / 2 - V.sx(0)) / T - (V.xa != null ? V.xa : (W / 2 - V.sx(0)) / T);   // (x: from the stage's middle, so the set pieces stand there)
     const D = dens(V.land, Tk); if (CUR[V.land] !== D) { free(V.land); CUR[V.land] = D; }
     G_land = V.land; G_D = D; G_budget = o.still || o.warm ? 1e9 : 2;
     const Ya = (V.top + V.bot) / 2 + (L.ya || 0), dyw = Ya - camY, hz = p => H * 0.56 + sbound(dyw * T * p * 0.85, H * 0.44);
-    { const sp = skyPic(V.land), Y0 = hz(0.04) + sp.a * T, Hs = (sp.b - sp.a) * T; c.fillStyle = L.top; if (Y0 > 0) c.fillRect(0, 0, W, Math.ceil(Y0) + 1); c.fillStyle = L.bot; if (Y0 + Hs < H) c.fillRect(0, Math.floor(Y0 + Hs) - 1, W, H - Y0 - Hs + 2); blit(c, sp.cv, 0, Y0, W, Hs, W, H); }
+    { const sp = skyPic(V.land), Y0 = hz(0.04) + sp.a * Tv, Hs = (sp.b - sp.a) * Tv; c.fillStyle = L.top; if (Y0 > 0) c.fillRect(0, 0, W, Math.ceil(Y0) + 1); c.fillStyle = L.bot; if (Y0 + Hs < H) c.fillRect(0, Math.floor(Y0 + Hs) - 1, W, H - Y0 - Hs + 2); blit(c, sp.cv, 0, Y0, W, Hs, W, H); }
     for (const Y of L.layers) { if (lf && Y.lite) continue; const d0 = STATS.draws;
-      if (Y.k === 'strip') { const s = get(Y, 0); if (!s) continue; const p = Y.p, wp = Y.per * T, Hp = (Y.up + Y.dn) * T, y0 = hz(p) + ((Y.ly || 0) - Y.up) * T; if (y0 > H || y0 + Hp < 0) continue; const dr = (Y.drift || 0) * t * T;
+      if (Y.k === 'strip') { const s = get(Y, 0); if (!s) continue; const p = Y.p, wp = Y.per * Tv, Hp = (Y.up + Y.dn) * Tv, y0 = hz(p) + ((Y.ly || 0) - Y.up) * Tv; if (y0 > H || y0 + Hp < 0) continue; const dr = (Y.drift || 0) * t * Tv;
         if (Y.alpha) c.globalAlpha = Y.alpha; for (let x = md(W / 2 - (Y.c0 || 0) * wp - camX * T * p + dr, wp) - wp; x < W; x += wp) if (x + wp > 0) blitS(c, s, x, y0, wp, Hp, W, H); if (Y.alpha) c.globalAlpha = 1; }
-      else if (Y.k === 'spr') { const p = Y.p, wp = Y.per * T, hzp = hz(p); 
-        for (let i = 0; i < Y.places.length; i++) { const pl = Y.places[i], s = get(Y, pl[3] || 0); if (!s) continue; const sc = pl[2] || 1, w = Y.w * T * sc, h = Y.h * T * sc, dr = (Y.drift || 0) * t * T, cy = hzp + pl[1] * T + (Y.bob ? Math.sin(t * 0.7 + i * 2) * T * Y.bob : 0);
+      else if (Y.k === 'spr') { const p = Y.p, wp = Y.per * Tv, hzp = hz(p); 
+        for (let i = 0; i < Y.places.length; i++) { const pl = Y.places[i], s = get(Y, pl[3] || 0); if (!s) continue; const sc = pl[2] || 1, w = Y.w * Tv * sc, h = Y.h * Tv * sc, dr = (Y.drift || 0) * t * Tv, cy = hzp + pl[1] * Tv + (Y.bob ? Math.sin(t * 0.7 + i * 2) * Tv * Y.bob : 0);
           if (cy - h / 2 > H || cy + h / 2 < 0) continue; if (Y.pulse) c.globalAlpha = clamp(1 - Y.pulse * 0.5 + Y.pulse * 0.5 * Math.sin(t * 0.45 + i * 1.7), 0, 1);
-          for (let x = md(W / 2 + pl[0] * T - camX * T * p + dr + w, wp) - w; x < W + w; x += wp) { const x0 = x - w / 2; if (x0 > W || x0 + w < 0) continue;
+          for (let x = md(W / 2 + pl[0] * Tv - camX * T * p + dr + w, wp) - w; x < W + w; x += wp) { const x0 = x - w / 2; if (x0 > W || x0 + w < 0) continue;
             if (Y.sway && !still) { const sh = Math.sin(t * 0.3 + i * 1.9) * 0.06, ty = cy - h / 2; c.save(); c.transform(1, 0, sh, 1, -sh * ty, 0); c.drawImage(s.cv, x0, ty, w, h); c.restore(); STATS.draws++; }
             else blit(c, s.cv, x0, cy - h / 2, w, h, W, H); } }
         c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
-      else if (Y.k === 'under') { const s = underPic(V.land, Y), y0 = hz(Y.p) + Y.ly0 * T, h = (Y.cols[Y.cols.length - 1][0]) * T; if (y0 >= H) continue; blit(c, s, 0, y0, W, h, W, H); if (y0 + h < H) { c.fillStyle = Y.cols[Y.cols.length - 1][1]; c.fillRect(0, Math.max(0, y0 + h - 1), W, H - y0 - h + 1); } }
-      else if (Y.k === 'stars') { const s = get(Y, 0); if (!s) continue; const k = V.k || 1, lim = hz(0.02) + 1 * T; if (lim <= 0) continue;
+      else if (Y.k === 'under') { const s = underPic(V.land, Y), y0 = hz(Y.p) + Y.ly0 * Tv, h = (Y.cols[Y.cols.length - 1][0]) * Tv; if (y0 >= H) continue; blit(c, s, 0, y0, W, h, W, H); if (y0 + h < H) { c.fillStyle = Y.cols[Y.cols.length - 1][1]; c.fillRect(0, Math.max(0, y0 + h - 1), W, H - y0 - h + 1); } }
+      else if (Y.k === 'stars') { const s = get(Y, 0); if (!s) continue; const k = V.k || 1, lim = hz(0.02) + 1 * Tv; if (lim <= 0) continue;
         for (let j = 0; j < 2; j++) { const cv = j ? s.cv2 : s.cv, S2 = cv.width / k, p = j ? 0.012 : 0.006, ox = md(-camX * T * p + (j ? S2 * 0.37 : 0), S2) - S2, oy = md(-camY * T * p * 0.5 + (j ? S2 * 0.61 : 0), S2) - S2;
           for (let x = ox; x < W; x += S2) for (let y = oy; y < Math.min(H, lim); y += S2) { c.drawImage(cv, x, y, S2, S2); STATS.draws++; } } }
-      else if (Y.k === 'frag') { const per = Y.per, wp = per * T; for (let bi = 0; bi < Y.bands.length; bi++) { const [p, sc, near] = Y.bands[bi]; if (lf && bi === 0) continue; const hzp = hz(p), n = Y.n[bi];
-          for (let i = 0; i < n; i++) { const vv = (i + bi * 2) % (lf ? 3 : 4), s = get(Y, near || lf ? vv : 100 + vv); if (!s) continue; const fx = md(hs(i, bi, 701) + i / n, 1), ly = lerp(Y.ly[0], Y.ly[1], hs(i, bi, 703)), f = T * sc / s.D, w = s.W * f, h = s.H * f;
-            const bob = still ? 0 : Math.sin(t * (0.35 + 0.1 * bi) + i * 2.3) * T * 0.18, cy = hzp + ly * T + bob;
-            if (cy - s.ay * T * sc > H || cy + (s.H / s.D - s.ay) * T * sc < 0) continue;
-            for (let x = md(W / 2 + fx * wp - camX * T * p + w, wp) - w; x < W + w; x += wp) { const x0 = x - s.ax * T * sc; if (x0 > W || x0 + w < 0) continue; blit(c, s.cv, x0, cy - s.ay * T * sc, w, h, W, H); } } } }
-      else if (Y.k === 'motes') { if (lf) continue; const s = get(Y, 0); if (!s) continue; const p = Y.p, Cc = 6, sz = T * 0.5, ox = camX * p, oy = camY * p;
+      else if (Y.k === 'frag') { const per = Y.per, wp = per * Tv; for (let bi = 0; bi < Y.bands.length; bi++) { const [p, sc, near] = Y.bands[bi]; if (lf && bi === 0) continue; const hzp = hz(p), n = Y.n[bi];
+          for (let i = 0; i < n; i++) { const vv = (i + bi * 2) % (lf ? 3 : 4), s = get(Y, near || lf ? vv : 100 + vv); if (!s) continue; const fx = md(hs(i, bi, 701) + i / n, 1), ly = lerp(Y.ly[0], Y.ly[1], hs(i, bi, 703)), f = Tv * sc / s.D, w = s.W * f, h = s.H * f;
+            const bob = still ? 0 : Math.sin(t * (0.35 + 0.1 * bi) + i * 2.3) * Tv * 0.18, cy = hzp + ly * Tv + bob;
+            if (cy - s.ay * Tv * sc > H || cy + (s.H / s.D - s.ay) * Tv * sc < 0) continue;
+            for (let x = md(W / 2 + fx * wp - camX * T * p + w, wp) - w; x < W + w; x += wp) { const x0 = x - s.ax * Tv * sc; if (x0 > W || x0 + w < 0) continue; blit(c, s.cv, x0, cy - s.ay * Tv * sc, w, h, W, H); } } } }
+      else if (Y.k === 'motes') { if (lf) continue; const s = get(Y, 0); if (!s) continue; const p = Y.p, Cc = 6, sz = Tv * 0.5, ox = camX * p, oy = camY * p;
         const gx0 = Math.floor((ox - W / 2 / T) / Cc) - 1, gx1 = Math.ceil((ox + W / 2 / T) / Cc) + 1, gy0 = Math.floor((oy - H / 2 / T) / Cc) - 1, gy1 = Math.ceil((oy + H / 2 / T) / Cc) + 1;
         for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) { if (hs(gx, gy, 91) > 0.55) continue; const ph = hs(gx, gy, 92), u = still ? ph : md(t * 0.05 * (0.6 + ph) + ph, 1), xw = (gx + hs(gx, gy, 93)) * Cc + Math.sin(u * TAU + ph * 9) * 0.8, yw = (gy + hs(gx, gy, 94)) * Cc - u * Cc * Y.rise * 6;
           const X = W / 2 + (xw - ox) * T, Yy = H / 2 + (yw - oy) * T; if (X < -sz || X > W + sz || Yy < -sz || Yy > H + sz) continue; c.globalAlpha = (still ? 0.6 : Math.sin(u * Math.PI)) * (0.5 + 0.5 * ph); c.drawImage(s.cv, X - sz / 2, Yy - sz / 2, sz, sz); STATS.draws++; } c.globalAlpha = 1; }
       if (STATS.per) STATS.per[Y.id] = (STATS.per[Y.id] || 0) + STATS.draws - d0; }
     return true; }
-  function warm(land, Tk) { return jobs(land, Tk); }
+  function warm(land, Tk, o) { let f = 1; try { if (!(o && o.arena) && typeof arc !== 'undefined' && arc && arc.W > 0) { const k = arc.dpr >= 1.5 ? arc.dpr : 1; f = clamp(Math.sqrt(arc.W / (Tk / k) / 20), 0.6, 1); } } catch (e) {} return jobs(land, Tk * f); }   // (v625 CY: the density draw() will ask for)
   function release() { for (const [, s] of CACHE) { if (s && s.cv) s.cv.width = s.cv.height = 1; if (s && s.cv2) s.cv2.width = s.cv2.height = 1; } STATS.freed += CACHE.size; CACHE.clear(); for (const k in CUR) delete CUR[k]; }
   const API = { draw, warm, release, LAND2, dens, bakeOne, CACHE, STATS,
     get stats() { let px = 0; for (const [, s] of CACHE) { if (s && s.cv) px += s.cv.width * s.cv.height; if (s && s.cv2) px += s.cv2.width * s.cv2.height; } return Object.assign({ cached: CACHE.size, px }, STATS); } };
