@@ -110,11 +110,16 @@ const BAHA_GL = (() => {
   const TREST = ([[0, 0, 0], [-2, 0.7, -5.5], [-4, 13, -20], [-5.5, 28, -27], [-6.5, 40, -30], [-7, 41.5, -34], [-7, 38, -36.5], [-6.5, 9, -33.4], [-6, -22, -26.2], [-6, -36.5, -28.3], [-6.5, -38.5, -33], [-7, -30, -37.5]]).map(p => p.map(v => v * 0.8));
   const TDRAW = ([[0, 0, 0], [-3, 1, -5], [-6, 5, -9], [-5, 10, -13], [2, 11, -15], [8, 4, -16], [6, -6, -17.5], [-3, -10, -19], [-10, -4, -20.5], [-9, 6, -22], [0, 11, -23.5], [8, 5, -25], [7, -6, -26.5], [-2, -10, -28], [-9, -3, -29.5]]).map(p => p.map(v => v * 0.8));
   /* the tendrils: root (bone, point there), idle control points from the root (heading frame; the right side mirrored), width, its own clock */
+  /* (BH-anim, the user's note: 'the tendrils ... 2x longer') each resting curve is drawn again for twice the length: the first still rises above the horns, the second
+     streams out across the main wings, the third sweeps diagonally down and then out, the fourth drops beside the legs and trails out just over the floor (at the
+     doubled size he hovers only some 50 units up: a curve simply stretched downward would lie on the ground). c0: the first build's curve, kept to measure against:
+     each new curve is scaled about its root to exactly twice that one's length */
   const TEN = [
-    { par: 'CH', r: [-3.0, 1.1, 2.6], c: [[-2.88, 3.45, 9.24], [-5.17, 8.97, 21.12], [-4.02, 3.2, 35.64], [-5.75, -9.5, 48.84]], w: 1.0, f: 0.31, p: 0.0, lag: 0.34 },
-    { par: 'CH', r: [-3.2, 2.6, 0.9], c: [[2.07, 12.42, 3.3], [8.68, 30.36, -3.96], [10.26, 49.68, -10.56], [12.91, 69.0, -11.88]], w: 1.1, f: 0.27, p: 1.7, lag: 0.48 },
-    { par: 'AB', r: [-2.6, 2.1, -1.2], c: [[-0.22, 11.04, -7.92], [6.72, 27.6, -23.76], [8.07, 45.54, -40.92], [11.3, 62.1, -54.12]], w: 1.05, f: 0.23, p: 3.1, lag: 0.6 },
-    { par: 'PV', r: [-2.3, 1.4, -1.6], c: [[-3.45, 5.52, -11.88], [-1.72, 9.66, -29.04], [-4.02, 4.14, -44.88], [-2.3, 12.42, -60.72]], w: 0.95, f: 0.36, p: 4.6, lag: 0.42 }];
+    { par: 'CH', r: [-3.0, 1.1, 2.6], c0: [[-2.88, 3.45, 9.24], [-5.17, 8.97, 21.12], [-4.02, 3.2, 35.64], [-5.75, -9.5, 48.84]], c: [[-4.5, 6.5, 20], [-9, 15, 46], [-7, 3, 74], [-11, -19, 100]], w: 1.0, f: 0.31, p: 0.0, lag: 0.34 },
+    { par: 'CH', r: [-3.2, 2.6, 0.9], c0: [[2.07, 12.42, 3.3], [8.68, 30.36, -3.96], [10.26, 49.68, -10.56], [12.91, 69.0, -11.88]], c: [[4, 25, 7], [17, 62, -7], [21, 102, -19], [27, 140, -17]], w: 1.1, f: 0.27, p: 1.7, lag: 0.48 },
+    { par: 'AB', r: [-2.6, 2.1, -1.2], c0: [[-0.22, 11.04, -7.92], [6.72, 27.6, -23.76], [8.07, 45.54, -40.92], [11.3, 62.1, -54.12]], c: [[-0.5, 22, -15], [11, 56, -33], [15, 96, -41], [22, 134, -36]], w: 1.05, f: 0.23, p: 3.1, lag: 0.6 },
+    { par: 'PV', r: [-2.3, 1.4, -1.6], c0: [[-3.45, 5.52, -11.88], [-1.72, 9.66, -29.04], [-4.02, 4.14, -44.88], [-2.3, 12.42, -60.72]], c: [[-4, 11, -17], [-7, 30, -36], [-18, 58, -42], [-38, 88, -38]], w: 0.95, f: 0.36, p: 4.6, lag: 0.42 }];
+  { const lenOf = c => { let L = 0, p = [0, 0, 0]; for (const q of c) { L += hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]); p = q; } return L; }; for (const T of TEN) { const k = 2 * lenOf(T.c0) / lenOf(T.c); T.c = T.c.map(p => p.map(v => v * k)); } }
   for (const T of TEN) { T.r = Float64Array.from([T.r[0] * BK, T.r[1] * BK, T.r[2]]); T.c = T.c.map(p => p.map(v => v * WK)); }
 
   /* ---- the bones: every rigid part's frame, by name; the draw groups (each a palette of at most 48) ---- */
@@ -893,7 +898,7 @@ const BAHA_GL = (() => {
   /* the solver's third part: the tail (a chain of fixed-length segments following a travelling curve), the tendrils, the anchors, the extents */
   const TROOT = F64([-1.3 * BK, 0, -3.7]), TIPL = 21, TENP = TEN.map(T => B[T.par]);
   /* (BH-anim) the tendrils' free length (the length of each one's resting curve: a free tendril keeps it), the fan's rays (from straight up, outward) */
-  const TENL = F64(TENC.map(C => { let L = 0, px = 0, py = 0, pz = 0; for (let i = 0; i <= 200; i++) { crm(C, 5, i / 200); if (i) L += hypot(SV[0] - px, SV[1] - py, SV[2] - pz); px = SV[0]; py = SV[1]; pz = SV[2]; } return L; })), FANA = F64([0.3, 1.02, 1.8, 2.6]);
+  const TENL = F64(TENC.map(C => { let L = 0, px = 0, py = 0, pz = 0; for (let i = 0; i <= 200; i++) { crm(C, 5, i / 200); if (i) L += hypot(SV[0] - px, SV[1] - py, SV[2] - pz); px = SV[0]; py = SV[1]; pz = SV[2]; } return L; })), FANA = F64([0.3, 1.0, 1.55, 1.98]);
   const TQ2 = new Float64Array(NTR * 3), TKT = new Float64Array(NKF * 3), TRB = B.TR0;
   function solveC(st, dt, snap, K, k, t, live, xT, yT, zT, hd, hdS, spinV, tmode, tk, swK, vwx, vwy, spd, trn, sag, conv, unf, dis, lod, el, jawA, roar) {
     const A = st.A, N = st.IN, CH = B.CH, PV = B.PV, HD = B.HD, tp = st.tp; AWC = st.aw;
@@ -909,7 +914,7 @@ const BAHA_GL = (() => {
     /* (the Sweep's reach: the tail's last joint passes SWK of the old straight reach from him, and the slack of the chain is taken up by the curve it
        trails behind the turn (the bend is solved so the curve is exactly the chain's length: the tip's radius is then the planned one, 2.5 to 3.4
        tiles at his fight size, whatever the height)) */
-    let swB = 0; const swR = reach * 0.775; if (N[I.spin] > 0.0005) st.swDir = 1; else if (N[I.spin] < -0.0005) st.swDir = -1; const swD = st.swDir || 1;
+    let swB = 0; const swR = reach * 0.73; if (N[I.spin] > 0.0005) st.swDir = 1; else if (N[I.spin] < -0.0005) st.swDir = -1; const swD = st.swDir || 1;
     if (swK > 0) { let lo = 0, hi = 2.6; for (let it = 0; it < 11; it++) { const Bm = (lo + hi) * 0.5; let len = 0, qx = 0, qy = 0, qz = 0; for (let i = 1; i < NTC; i++) { const u = i / (NTC - 1), r = swR * pow(u, 0.92), b = Bm * u * u, x = -r * cos(b) - 2 * u, y = r * sin(b), z = -(rz - 1.6) * sstep(0, 0.55, u) + 1.2 * sin(PI * u); len += hypot(x - qx, y - qy, z - qz); qx = x; qy = y; qz = z; } if (len < TLEN * 0.99) lo = Bm; else hi = Bm; } swB = (lo + hi) * 0.5; }
     const swS = s1(A, SK.swS, swK, swK > A[SK.swS] ? 14 : 30, dt, snap), fr = (1 - swK) * live;   /* (the tail stiffens INTO the sweep: it lashes out as the turn begins, it is not there at once) */
     for (let i = 0; i < NTC; i++) { const u = i / (NTC - 1), j = i * 3; let x = lerp(TC_REST[j], TC_DRAW[j], drawK), y = lerp(TC_REST[j + 1], TC_DRAW[j + 1], drawK) * (1 - 0.3 * run * (1 - drawK)), z = lerp(TC_REST[j + 2], TC_DRAW[j + 2], drawK);
@@ -957,8 +962,8 @@ const BAHA_GL = (() => {
     for (let ti = 0; ti < NTEN; ti++) { const si = ti < 4 ? 0 : 1, sg = si ? -1 : 1, tq = ti & 3, T = TEN[tq], C0 = TENC[tq], b0 = TK0 + ti * NKF, eo = I.ten + ti * 6;
       fP(TENP[tq], T.r[0], sg * T.r[1], T.r[2]); const ox = SV[0], oy = SV[1], oz = SV[2]; (AWC[(AI.tendrilRoot0 + ti) * 3] = ox, AWC[(AI.tendrilRoot0 + ti) * 3 + 1] = oy, AWC[(AI.tendrilRoot0 + ti) * 3 + 2] = oz);
       const ph = t * T.f * 1.5 * TAU + T.p + ti * 0.9, sph = TAU * (wph - 0.11 * tq - 0.03 * si), fa = FANA[tq], fL = TENL[tq] * 0.92;
-      for (let j = 0; j < 5; j++) { const u = j / 4, am = (0.7 + 4.6 * u) * live; let x = C0[j * 3] + am * 0.7 * sin(ph * 0.8 - j * 1.3), y = sg * (C0[j * 3 + 1] * rch + am * sin(ph - j * 1.1 + 0.5)), z = C0[j * 3 + 2] + am * 0.8 * cos(ph * 0.9 - j * 0.9);
-        z += 1.5 * amp * u * sin(sph - TAU * 0.7 * u); y += sg * 0.9 * amp * u * cos(sph - TAU * 0.7 * u);
+      for (let j = 0; j < 5; j++) { const u = j / 4, am = (1.0 + 8.0 * u) * live; let x = C0[j * 3] + am * 0.7 * sin(ph * 0.8 - j * 1.3), y = sg * (C0[j * 3 + 1] * rch + am * sin(ph - j * 1.1 + 0.5)), z = C0[j * 3 + 2] + am * 0.8 * cos(ph * 0.9 - j * 0.9);
+        z += 2.6 * amp * u * sin(sph - TAU * 0.9 * u); y += sg * 1.6 * amp * u * cos(sph - TAU * 0.9 * u);
         if (tfan > 0.001) { x = lerp(x, -1.5 - 4 * u * u, tfan); y = lerp(y, sg * sin(fa) * fL * u, tfan); z = lerp(z, cos(fa) * fL * u + 2 * sin(PI * u), tfan); }
         const g = gust * u * sqrt(u);
         TCC[j * 3] = ox + x * chd - y * shd + gwx * 24 * g; TCC[j * 3 + 1] = oy + x * shd + y * chd + gwy * 24 * g; TCC[j * 3 + 2] = max(0.6, oz + z - 2 * sag * u + 6 * g); }
@@ -977,7 +982,7 @@ const BAHA_GL = (() => {
       /* (a free tendril's curve is drawn to its own length, about its root) */
       { const bn0 = max(cl(ten * 1.4), conv); if (bn0 < 0.999) { let len = 0; for (let q = 1; q < nk; q++) len += hypot(TKT[q * 3] - TKT[q * 3 - 3], TKT[q * 3 + 1] - TKT[q * 3 - 2], TKT[q * 3 + 2] - TKT[q * 3 - 1]); const f = lerp(max(0.6, min(1.6, TENL[tq] * ue * 0.97 / max(0.5, len))), 1, bn0); for (let q = 1; q < nk; q++) { TKT[q * 3] = ox + (TKT[q * 3] - ox) * f; TKT[q * 3 + 1] = oy + (TKT[q * 3 + 1] - oy) * f; TKT[q * 3 + 2] = max(0.6, oz + (TKT[q * 3 + 2] - oz) * f); } } }
       /* the knots follow (the root is pinned); the chain of equal links along them */
-      { const o6 = ti * NKF * 6, bnd = max(cl(ten * 1.4), conv), stf = 1 + 2.2 * bnd + 1.2 * tfan + zq, lg = T.lag / 0.45; follow(TN, o6, nk, TKT, 34 * stf, 6.2 * (stf + 3 * bnd) / lg, 0.46 + 0.4 * zq, dt, snapT, shx, shy, 300, 400);
+      { const o6 = ti * NKF * 6, bnd = max(cl(ten * 1.4), conv), stf = 1 + 2.2 * bnd + 1.2 * tfan + zq, lg = T.lag / 0.45; follow(TN, o6, nk, TKT, 34 * stf, 5.0 * (stf + 3.6 * bnd) / lg, 0.46 + 0.4 * zq, dt, snapT, shx, shy, 300, 400);
         TN[o6] = ox; TN[o6 + 1] = oy; TN[o6 + 2] = oz; let pl = 0; for (let q = 1; q < nk; q++) { const a = o6 + q * 6; pl += hypot(TN[a] - TN[a - 6], TN[a + 1] - TN[a - 5], TN[a + 2] - TN[a - 4]); }
         const Lw = lerp(TENL[tq] * ue * 0.97, pl, bnd), seg = max(1e-4, s1(A, SK.tlen + ti, Lw, Lw > A[SK.tlen + ti] ? 60 : 9, dt, snapT) / (nk - 1));   /* (its length follows: a tendril let go draws back, it does not vanish from its captive) */ TKP[0] = ox; TKP[1] = oy; TKP[2] = oz; { const a = o6 + (nk - 1) * 6; SV[3] = TN[a]; SV[4] = TN[a + 1]; SV[5] = TN[a + 2]; }   /* (where the last knot's own spring has it: a bound tendril's end) */
         chainFix(TN, o6 + 6, nk - 1, ox, oy, oz, seg, 0.6, snapT); for (let q = 1; q < nk; q++) { TKP[q * 3] = TN[o6 + q * 6]; TKP[q * 3 + 1] = TN[o6 + q * 6 + 1]; TKP[q * 3 + 2] = TN[o6 + q * 6 + 2]; } const px = TKP[(nk - 1) * 3], py = TKP[(nk - 1) * 3 + 1], pz = TKP[(nk - 1) * 3 + 2];
@@ -987,7 +992,7 @@ const BAHA_GL = (() => {
       fD(TENP[tq], 0, sg, 0); let hx = SV[0], hy = SV[1], hz = SV[2];
       for (let q = 0; q < nk; q++) { const u = q / (nk - 1), a = max(0, q - 1) * 3, b = min(nk - 1, q + 1) * 3, f = b0 + q; (LK[0] = TKP[q * 3], LK[1] = TKP[q * 3 + 1], LK[2] = TKP[q * 3 + 2], LK[3] = TKP[q * 3] + TKP[b] - TKP[a], LK[4] = TKP[q * 3 + 1] + TKP[b + 1] - TKP[a + 1], LK[5] = TKP[q * 3 + 2] + TKP[b + 2] - TKP[a + 2], LK[6] = hx, LK[7] = hy, LK[8] = hz, fLook(f));
         fD(f, 1, 0, 0); hx = SV[0]; hy = SV[1]; hz = SV[2]; fRz(f, u * 1.3 + 0.35 * sin(t * 0.5 + ti * 1.7 + u * 3));
-        let w = 3.3 * T.w * wK * (0.45 + 0.65 * sstep(0, 0.08, u)) * pow(max(0, 1 - u), 0.78) * (0.3 + 0.7 * ue) * (1 + 0.25 * ten) * (1 - 0.35 * conv * u); if (pul >= 0) { const d = (u - pul) / 0.075; w *= 1 + 0.7 * exp(-d * d); }
+        let w = 3.7 * T.w * wK * (0.45 + 0.65 * sstep(0, 0.08, u)) * pow(max(0, 1 - u), 0.78) * (0.3 + 0.7 * ue) * (1 + 0.25 * ten) * (1 - 0.35 * conv * u); if (pul >= 0) { const d = (u - pul) / 0.075; w *= 1 + 0.7 * exp(-d * d); }
         FSC[f] = max(0.0005, w); } }
     return solveD(st, K, k, t, el, lod, unf, dis, conv);
   }
@@ -1123,6 +1128,19 @@ const BAHA_GL = (() => {
     const a = st.aw, K = st.K, se2 = el == null ? SE : sin(el), ce2 = el == null ? CE : cos(el); o.x = a[i * 3] * K; o.y = (a[i * 3 + 1] * se2 - a[i * 3 + 2] * ce2) * K; o.z = (a[i * 3 + 1] * ce2 + a[i * 3 + 2] * se2) * K; return o; }
   /* bounds(size, S): the screen extents relative to X, Y ({ x0, y0, x1, y1 } px) of this pose: wings, horns, tail, tendrils */
   function bounds(size, S, o, el) { if (!S) return null; let st; AOPT.lod = !!(S._bh && S._bh.lod > 0); AOPT.tile = S.tile; AOPT.el = el == null ? null : el; try { st = solve0(S, size, AOPT); } catch (e) { return null; } o = o || {}; o.x0 = st.ext[0]; o.y0 = st.ext[1]; o.x1 = st.ext[2]; o.y1 = st.ext[3]; return o; }
+  /* (BH-anim) covers(size, S, x, y [, r]): is the screen point (px from X, Y; r px round it) under his BODY (answers 2) or under a wing's MEMBRANE (1) in this
+     pose, or clear (0)? At his size his extents say nothing about what he hides: the moves ask this for the pet and for an enemy's warning. A wing is the fan
+     shoulder - elbow - wrist - its finger tips; the body the chest-to-pelvis capsule, the head and the neck between. */
+  const CVP = new Float64Array(24);
+  function covers(size, S, x, y, r) { if (!S) return 0; let st; AOPT.lod = !!(S._bh && S._bh.lod > 0); AOPT.tile = S.tile; AOPT.el = null; try { st = solve0(S, size, AOPT); } catch (e) { return 0; } const K = st.K; r = r || 0;
+    const seg = (ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, u = l2 > 1e-9 ? cl(((x - ax) * dx + (y - ay) * dy) / l2) : 0; return hypot(x - ax - dx * u, y - ay - dy * u); };
+    fP(B.CH, 0, 0, 4); const c0x = SV[0] * K, c0y = (SV[1] * SE - SV[2] * CE) * K; fP(B.PV, 0, 0, -5); const p0x = SV[0] * K, p0y = (SV[1] * SE - SV[2] * CE) * K; fP(B.HD, 1.5 * HEADK, 0, 0); const hx = SV[0] * K, hy = (SV[1] * SE - SV[2] * CE) * K;
+    if (seg(c0x, c0y, p0x, p0y) < 4.6 * K + r || seg(c0x, c0y, hx, hy) < 2.6 * K + r) return 2;
+    for (let w = 0; w < 3; w++) for (let si = 0; si < 2; si++) { const b0 = WB0[w][si], nf = NFG[w], FF = WING[w].ff, sg = si ? -1 : 1; let n = 0; const put = () => { CVP[n * 2] = SV[0] * K; CVP[n * 2 + 1] = (SV[1] * SE - SV[2] * CE) * K; n++; };
+      fP(b0 + 1, 0, 0, 0); put(); fP(b0 + 2, 0, 0, 0); put(); fP(b0 + 3, 0, 0, 0); put(); for (let j = 0; j < nf; j++) { const f = b0 + 4 + j; fP(f, 0, fingerY(FF[j * 4 + 3], FF[j * 4 + 2], 1) * sg * FSC[f], FF[j * 4 + 2] * FSC[f]); put(); }
+      /* (the point, and four more a radius off it: any inside the fan) */
+      for (let q = 0; q < (r > 0 ? 5 : 1); q++) { const qx = x + (q === 1 ? r : q === 2 ? -r : 0) * 0.8, qy = y + (q === 3 ? r : q === 4 ? -r : 0) * 0.8; let ins = false; for (let i = 0, j = n - 1; i < n; j = i++) { const yi = CVP[i * 2 + 1], yj = CVP[j * 2 + 1]; if ((yi > qy) !== (yj > qy) && qx < (CVP[j * 2] - CVP[i * 2]) * (qy - yi) / (yj - yi) + CVP[i * 2]) ins = !ins; } if (ins) return 1; } }
+    return 0; }
   /* the soft shadow on the floor under him (canvas sprites): fainter and wider the higher he flies */
   function groundShadow(c, S, x, y, size) {
     try { if (typeof glowSprite !== 'function' || typeof blitSized !== 'function') return; const st = S._bh, K = unitOf(size), al = (S.alpha == null ? 1 : cl(S.alpha)) * (1 - st.dis) * sstep(0.1, 0.5, st.unf); if (!(al > 0.02)) return;
@@ -1146,7 +1164,7 @@ const BAHA_GL = (() => {
   const STILLS = {};
   function drawAnima(c, k, x, y, size, t, o) { o = o || {}; if (!usable()) return false; const ip = o.inst && o.inst.bhS; let S = ip; if (!S) { S = STILLS[k] || (STILLS[k] = idle(k - 1, 0)); S.t = t || 0; S.face = o.flip ? -1 : 1; }
     return draw(c, x, y, size, S, { alpha: o.alpha == null ? 1 : o.alpha, tile: o.tile, full: !ip, bloom: ip ? 0 : 0.6, shadow: !!ip }); }
-  return { API: 1, SCALE, HEIGHT, MT, WS, STATS, RES, ANCH, GROUPS, BONE, WING, PIST, LPIST, NTL, TLSEG, NTEN, HEADK, BODYK, usable, ok: usable, warm, ensure, step, upload, draw, drawPreview, anchor, bounds, release, free: release, stats, gpuCount, gpuBytes,
+  return { API: 1, SCALE, HEIGHT, MT, WS, STATS, RES, ANCH, GROUPS, BONE, WING, PIST, LPIST, NTL, TLSEG, NTEN, HEADK, BODYK, usable, ok: usable, warm, ensure, step, upload, draw, drawPreview, anchor, bounds, covers, release, free: release, stats, gpuCount, gpuBytes,
     idle, idlePose: idle, solve, parts, census, tailPoints, drawAnima, kOf, unitOf, lights: LIGHTS, get off() { return NOGL; }, get up() { return !!(DL && DL.up); }, get fullUp() { if (!D || !D.G) return false; for (const k in D.G) if (D.G[k].gl) return true; return false; }, dropFull, ready: () => !!(D && D.ready) || !!(DL && DL.ready), meshes: lo => { const d = lo ? DL : D; return (d && d.G) || null; },
     _dbg: { FR, FSC, BIND, wingFK, solve0, data } };
 })();

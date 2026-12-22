@@ -41,7 +41,7 @@ const BAHA_MOVES = (() => {
   const sstep = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, eout = u => 1 - pow(1 - cl(u), 3);
   const bump = (t, a, b, c, d) => sstep(a, b, t) * (1 - sstep(c, d, t)), ex = (r, dt) => 1 - exp(-r * dt);
   const angD = (a, b) => { let d = (a - b) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
-  const BIG = 0.73;   // his size against the zodiac's (the model's `size` = a tile x ANIMA_SIZE[form] x BIG)
+  const BIG = 1.46;   // his size against the zodiac's (the model's `size` = a tile x ANIMA_SIZE[form] x BIG). The user, after the first previews: 'Bahamut should be 2x bigger' (it was 0.73): at full spread his wings now pass a phone's screen on both sides, by design; his place, the veil and the judgement's rise go by his BODY, never by his extents
   /* the ability data: every timing, range and curve the attacks read (s, tiles); starting values, meant to be tuned here */
   const CFG = {
     life: 30, enter: 2.9,
@@ -50,7 +50,7 @@ const BAHA_MOVES = (() => {
     cd0: { cross: 0.35, bind: 0.15, sweep: 0, star: 0.9 },   // (readiness as the fight begins: a pack is bound, then struck)
     cross: { cd: 1.8, cuts: [0.24, 0.46], end: 0.86, reach: 8.6, half: 1.55, ang: 0.66, spd: 17, s0: 0.7, over: 2.2, minS: 4.2, maxS: 11, swing: 0.36 },
     bind: { cd: 7, fan: 0.20, wrap: 0.45, pull: 0.55, snap: 1.00, end: 1.46, max: 8, reach: 10.5, ring: 0.55, lead: 0.03 },
-    sweep: { cd: 5, t0: 0.30, t1: 0.85, flick: 1.06, end: 1.28, R: 2.9 /* (the real tail's reach as he turns, and the thin shock front it leads: its tip passes 2.5 to 3.4 tiles from his centre at this size (tests/_bahamut-size.js measures it), the front between) */, near: 2.4, z: 1.1 },
+    sweep: { cd: 5, t0: 0.30, t1: 0.85, flick: 1.06, end: 1.28, R: 5.8 /* (BH-anim: twice the size, twice the tail: was 2.9) */ /* (the real tail's reach as he turns, and the thin shock front it leads: its tip passes 2.5 to 3.4 tiles from his centre at this size (tests/_bahamut-size.js measures it), the front between) */, near: 2.4, z: 1.1 },
     star: { cd: 8, open: 0.10, openGap: 0.05, mark: 0.30, first: 0.70, gap: 0.12, n: 6, R: 1.3, ring: 0.8, fall: 0.2, end: 1.78, reach: 11.5, zSig: 4.6 },
     ai: { think: 0.2, sight: 11.5, close: 2.9, pack: 3, spread: 2.4, cluster: 2.0, opening: 0.7 },
   };
@@ -257,13 +257,11 @@ const BAHA_MOVES = (() => {
     const SP = { x: 0, y: 0 };
     function spot(a) { const ab = a.bh, Hv = CFG.hover, side = a.side || -1; let tx = me.x + side * Hv.side + ab.pvx * 0.22, ty = me.y - Hv.back + ab.pvy * 0.22;
       try { const W = X.W ? X.W() : 0, Hh = X.H ? X.H() : 0, s0 = sx(me.x), kx = sx(me.x + 1) - s0, y0 = sy(me.y);
-        if (W > 0 && Hh > 0 && kx > 1 && a.bhS) { const bb = envB(a), xl = me.x + (W * 0.02 - bb.x0 - s0) / kx, xr = me.x + (W * 0.98 - bb.x1 - s0) / kx, yt = me.y + (Hh * 0.07 - bb.y0 - y0) / kx;
-          if (xl < xr) tx = max(xl, min(xr, tx)); else tx = me.x; if (ty < yt) ty = min(yt, me.y - 0.25); } } catch (e) {}
+        /* (BH-anim: at twice the size his wings pass the screen's edges by design, so his place is kept by his BODY: the chest inside the middle three fifths of the view, the horn crest under the top bar; the crest's height is taken as an envelope so his place does not ride his own strokes) */
+        if (W > 0 && Hh > 0 && kx > 1 && a.bhS) { anchor(a.bhS, 'hornCrest', szPx(a), AO); const k = 1 - Math.exp(-max(0, min(0.1, g.t - (ab.crT || 0))) * 0.9); ab.crT = g.t; ab.crY = ab.crY == null || !(ab.crY === ab.crY) || AO.y < ab.crY ? AO.y : ab.crY + (AO.y - ab.crY) * k;
+          const xl = me.x + (W * 0.2 - s0) / kx, xr = me.x + (W * 0.8 - s0) / kx, yt = me.y + (Hh * 0.115 - ab.crY - y0) / kx; tx = max(xl, min(xr, tx)); if (ty < yt) ty = min(yt, me.y - 0.25); } } catch (e) {}
       if (ty > me.y - 0.25) ty = me.y - 0.25;   // (never in front of the pet: he is drawn before it, so the pet stays in sight)
       SP.x = tx; SP.y = ty; return SP; }
-    /* (BH-anim) his extents as an envelope: wide at once, narrow slowly (about a stroke and a half), so his place and his height never ride his own wing beats */
-    function envB(a) { const ab = a.bh, bb = bounds(szPx(a), a.bhS); let E = ab.env; if (!E || !(E.x0 === E.x0)) { E = ab.env = { x0: bb.x0, y0: bb.y0, x1: bb.x1, y1: bb.y1, t: g.t }; return E; } const k = 1 - Math.exp(-max(0, min(0.1, g.t - E.t)) * 0.9); E.t = g.t;
-      E.x0 = bb.x0 < E.x0 ? bb.x0 : E.x0 + (bb.x0 - E.x0) * k; E.y0 = bb.y0 < E.y0 ? bb.y0 : E.y0 + (bb.y0 - E.y0) * k; E.x1 = bb.x1 > E.x1 ? bb.x1 : E.x1 + (bb.x1 - E.x1) * k; E.y1 = bb.y1 > E.y1 ? bb.y1 : E.y1 + (bb.y1 - E.y1) * k; return E; }
     function hover(a, dt) { const ab = a.bh, dp = hypot(me.x - a.x, me.y - a.y);
       if (dt > 0 && ab.pmx != null) { ab.pvx = lerp(ab.pvx, (me.x - ab.pmx) / dt, ex(4, dt)); ab.pvy = lerp(ab.pvy, (me.y - ab.pmy) / dt, ex(4, dt)); } ab.pmx = me.x; ab.pmy = me.y;
       if (dp > 16) { const p = spot(a); a.x = p.x; a.y = p.y; ab.vx = ab.vy = 0; return; }   // (the pet was carried far off: he is there at once, as every Anima is)
@@ -387,7 +385,7 @@ const BAHA_MOVES = (() => {
     /* ---- Eclipse Sweep ---- */
     function sweepStep(a, A, t0, t, dt, cross) { const ab = a.bh, C = CFG.sweep, T2 = ab.T, Xp = ab.X;
       brake(a, dt); const u = cl((t - C.t0) / (C.t1 - C.t0)), ue = u * u * (3 - 2 * u);
-      T2.z = lerp(CFG.hover.z, max(C.z, 1.5), sstep(0, C.t0, t) * (1 - sstep(C.t1, C.end, t)));   /* (BH-anim: he dips less: the tail's reach is the model's to keep at any height, and at 1.5 tiles his tucked wings pass over the pet, not across it) */ T2.bank = A.dir * (0.2 * sstep(0, C.t0, t) * (1 - sstep(C.t1 - 0.1, C.flick, t))); T2.pitch = 0.1 * bump(t, 0, C.t0, C.t1, C.end); T2.s0 = 1; T2.s1 = 0.82 + 0.16 * ue; T2.s2 = 0.7; T2.brake = 0.6 * (1 - sstep(C.t1, C.end, t)); T2.beat = 0.1; T2.joint = 0.9; T2.glow = 0.6; T2.charge = 0.5; T2.settle = 0.5 * bump(t, C.t1, C.t1 + 0.06, C.flick, C.end);
+      T2.z = lerp(CFG.hover.z, max(C.z, 1.8), sstep(0, C.t0, t) * (1 - sstep(C.t1, C.end, t)));   /* (BH-anim: he dips less: the tail's reach is the model's to keep at any height, and at 1.8 tiles his body and tucked wings pass over the pet, not across it) */ T2.bank = A.dir * (0.2 * sstep(0, C.t0, t) * (1 - sstep(C.t1 - 0.1, C.flick, t))); T2.pitch = 0.1 * bump(t, 0, C.t0, C.t1, C.end); T2.s0 = 1; T2.s1 = 0.82 + 0.16 * ue; T2.s2 = 0.7; T2.brake = 0.6 * (1 - sstep(C.t1, C.end, t)); T2.beat = 0.1; T2.joint = 0.9; T2.glow = 0.6; T2.charge = 0.5; T2.settle = 0.5 * bump(t, C.t1, C.t1 + 0.06, C.flick, C.end);
       /* (BH-anim) the body through the Sweep: while the tail is drawn in he coils AGAINST the turn and looks into it over the dropped shoulder (the model turns the head from the twist); through the turn the wings are tucked, the inside ones hard, the outside ones half; as it ends they are thrown open to stop it (the air brake), then he settles */
       { const k = sstep(0, C.t0 * 0.8, t) * (1 - sstep(C.t1 - 0.1, C.t1 + 0.08, t)); Xp.twist = -A.dir * 0.7 * bump(t, 0, C.t0 * 0.5, C.t0 * 0.9, C.t0 + 0.1) + A.dir * 0.3 * bump(t, C.t1 - 0.05, C.t1 + 0.04, C.t1 + 0.1, C.flick);
         Xp.tuckL = k * (A.dir > 0 ? 0.8 : 0.42); Xp.tuckR = k * (A.dir > 0 ? 0.42 : 0.8); Xp.flare = 0.9 * bump(t, C.t1 - 0.04, C.t1 + 0.07, C.flick - 0.04, C.end - 0.02); Xp.rear = 0.35 * bump(t, C.t1 - 0.02, C.t1 + 0.08, C.flick, C.end); T2.jaw = 0.25 + 0.35 * bump(t, C.t0 - 0.05, C.t0 + 0.05, C.t1, C.t1 + 0.1); T2.eye = 1; }
@@ -455,7 +453,7 @@ const BAHA_MOVES = (() => {
       if (a.st === 'leave') { const u = cl((a.lv || 0) / 0.7); Xp.dissolve = max(Xp.dissolve, u); T2.s0 = T2.s1 = T2.s2 = 0.35; T2.z = CFG.hover.z + 1.6 * u; T2.tglow = 0.2; T2.star = 0.3; T2.beat = 0.6; Xp.bow = sstep(0, 0.55, u); Xp.tailMode = 'draw'; Xp.tailK = sstep(0, 0.8, u); }
       if (a.bhUlt && UL && UL.pose) { try { UL.pose(a, T2, Xp, C2); } catch (e) { wn('ult pose', e); } }
       /* (BH-anim) the judgement's rise stops under the top bar: what his crown would pass it by is taken off the height he is asked for (eased, on the clock) */
-      { let want = 0; if (a.bhUlt) { try { const Hh = X.H ? X.H() : 0; if (Hh > 0) { const E = envB(a), top = sy(a.y) + E.y0, lim = Hh * 0.085; want = max(0, min(1.8, ab.zHud + (lim - top) / Tz)); } } catch (e) {} } ab.zHud += (want - ab.zHud) * ex(a.bhUlt ? 5 : 2, dt); if (ab.zHud > 0.005) T2.z -= ab.zHud; }
+      { let want = 0; if (a.bhUlt) { try { const Hh = X.H ? X.H() : 0; if (Hh > 0) { anchor(P, 'hornCrest', szPx(a), AO); const top = sy(a.y) + AO.y, lim = Hh * 0.1; want = max(0, min(1.8, ab.zHud + (lim - top) / Tz)); } } catch (e) {} } ab.zHud += (want - ab.zHud) * ex(a.bhUlt ? 5 : 2, dt); if (ab.zHud > 0.005) T2.z -= ab.zHud; }
       // a little life in the hover: breathing, the wings' small independent adjustments, the star's slow pulse
       const t = ab.clock; T2.s0 += 0.025 * sin(t * 1.31); T2.s1 += 0.02 * sin(t * 1.07 + 1); T2.s2 += 0.03 * sin(t * 1.53 + 2); T2.star += 0.08 * sin(t * 2.3); T2.pitch += 0.025 * sin(t * 0.83 + 1); T2.tglow += 0.06 * sin(t * 1.9);
       for (const kk in DEF) C2[kk] += (T2[kk] - C2[kk]) * ex(RATE[kk], dt);
@@ -479,8 +477,10 @@ const BAHA_MOVES = (() => {
       Xp.rear = Xp.flare = Xp.twist = Xp.tuckL = Xp.tuckR = Xp.tfan = Xp.brace = Xp.recoil = Xp.shake = Xp.flinch = Xp.gust = Xp.coil = Xp.bow = Xp.windL = Xp.windR = 0; for (let i = 0; i < 6; i++) Xp.pt[i] = 0;
       for (const kk in DEF) T2[kk] = DEF[kk]; ab.aim.on = 0; if (!ab.act) { Xp.slashL = 0; Xp.slashR = 0; if (!a.bhUlt) { Xp.tailMode = 'rest'; Xp.tailK = 0; Xp.sweep = 0; Xp.spin = 0; } for (let i = 0; i < 6; i++) Xp.wp[i] = 0; }
       // the veil: he thins while his wings would cover the pet or an enemy's warning (looked at a few times a second)
-      ab.veilT -= dt; if (ab.veilT <= 0) { ab.veilT = 0.15; let w = 1, zn = 0; try { const bb = bounds(szPx(a), P), X0 = sx(a.x), Y0 = sy(a.y), mx = (bb.x1 - bb.x0) * 0.14, my = (bb.y1 - bb.y0) * 0.14, x0 = X0 + bb.x0 + mx, x1 = X0 + bb.x1 - mx, y0 = Y0 + bb.y0 + my, y1 = Y0 + bb.y1 - my, px = sx(me.x), py = sy(me.y) - 0.5 * Tz;
-          if (px > x0 && px < x1 && py > y0 && py < y1) w = 0.62; for (const z of X.zones) { if (z.own !== 'enemy' || !(z.r > 0)) continue; const zx = sx(z.x), zy = sy(z.y); if (zx > x0 && zx < x1 && zy > y0 && zy < y1) { w = min(w, 0.5); zn = 1; break; } } } catch (e) {} ab.veilW = w; ab.liftW = zn; }
+      /* (BH-anim: at his size the question is what his body or a wing's membrane actually hides (BAHA_GL.covers), not his extents: the pet under a membrane thins him a little, under his body more; an enemy's warning under him thins him and lifts him, the lower pair drawn in) */
+      ab.veilT -= dt; if (ab.veilT <= 0) { ab.veilT = 0.15; let w = 1, zn = 0; try { const G = GLB(), sz = szPx(a), X0 = sx(a.x), Y0 = sy(a.y);
+          if (G && G.covers) { const cv = G.covers(sz, P, sx(me.x) - X0, sy(me.y) - 0.5 * Tz - Y0, 0.45 * Tz); if (cv) w = cv > 1 ? 0.45 : 0.62; for (const z of X.zones) { if (z.own !== 'enemy' || !(z.r > 0)) continue; if (G.covers(sz, P, sx(z.x) - X0, sy(z.y) - Y0, min(1.2, z.r) * 0.6 * Tz)) { w = min(w, 0.55); zn = 1; break; } } }
+          else { const bb = bounds(sz, P), mx = (bb.x1 - bb.x0) * 0.3, my = (bb.y1 - bb.y0) * 0.3, x0 = X0 + bb.x0 + mx, x1 = X0 + bb.x1 - mx, y0 = Y0 + bb.y0 + my, y1 = Y0 + bb.y1 - my, px = sx(me.x), py = sy(me.y) - 0.5 * Tz; if (px > x0 && px < x1 && py > y0 && py < y1) w = 0.62; } } catch (e) {} ab.veilW = w; ab.liftW = zn; }
       ab.veil += (ab.veilW - ab.veil) * ex(6, dt); ab.lift = (ab.lift || 0) + ((ab.liftW || 0) - (ab.lift || 0)) * ex(4, dt);
     }
 
