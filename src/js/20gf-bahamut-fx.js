@@ -74,7 +74,7 @@ const BAHA_FX = (() => {
     const EDG = new Float32Array(TN * 2), EDP = new Float32Array(TN * 2);
     /* the tail tip's own path (through the sweep and its delayed flick): an arc of light */
     const NT = 26, ALIFE = 0.3, TT = { n: 0, h: 0, P: new Float32Array(NT * 3), a: null, until: 0 };
-    function front(a, A, x, y, th0, th1, R) { const B = TB; ANI = a; if (B.a !== a || B.cast !== A.id) { B.n = 0; B.h = 0; B.a = a; B.cast = A.id; B.seed = rnd() * 40; B.swept = 0; TT.n = 0; TT.h = 0; } B.on = 1; B.cx = x; B.cy = y; B.R = R; B.th = th1; B.dir = A.dir; B.swept = abs(th1 - (A.th0 || th1)); B.lit = 1; TT.a = a; TT.until = clock + 0.5;
+    function front(a, A, x, y, th0, th1, R) { const B = TB; ANI = a; if (B.a !== a || B.cast !== A.id) { B.n = 0; B.h = 0; B.a = a; B.cast = A.id; B.seed = rnd() * 40; B.swept = 0; TT.n = 0; TT.h = 0; } B.on = 1; B.cx = x; B.cy = y; B.R = R; B.th = th1; B.dir = A.dir; B.swept = abs(th1 - (A.th0 || th1)); B.lit = 1; TT.a = a; TT.until = clock + 0.3;
       /* this frame's edge (the 12 tail anchors and the hit radius); between the last edge and this one, edges are put in by turning each point round
          the centre (its radius and angle eased), so a long frame still leaves an arc and not a facet */
       for (let i = 0; i < 12; i++) { H.anW(a, TNAME[i], AW); EDG[i * 2] = AW.x; EDG[i * 2 + 1] = AW.y; } EDG[24] = x + cos(th1) * R; EDG[25] = y + sin(th1) * R;
@@ -90,7 +90,7 @@ const BAHA_FX = (() => {
         if (w < 0.5) part(1, px, py, 0.05, cos(an) * v * 0.6 + tx * 0.8, sin(an) * v * 0.6 + ty * 0.8, 0.4 + rnd() * 0.5, 0.6 + rnd() * 0.5, 0.2 + rnd() * 0.18);
         else if (w < 0.8) part(2, px, py, 0.05, cos(an) * v + tx * 1.4, sin(an) * v + ty * 1.4, 1.6 + rnd() * 2.2, 0.5 + rnd() * 0.35, 0.05 + rnd() * 0.05);
         else part(7, px, py, 0.1 + rnd() * 0.4, cos(an) * v * 0.5 + tx, sin(an) * v * 0.5 + ty, 0.5 + rnd() * 0.8, 0.5 + rnd() * 0.5, 0.6 + rnd() * 0.6); } }
-    function flick(a) { if (!H.anW(a, 'tailTip', AW)) return; ev(4, AW.x, AW.y, 0.35, 0.6, 0, 0, 0); TT.a = a; TT.until = clock + 0.4; for (let i = 0; i < 12 * LQ(); i++) { const an = rnd() * TAU, v = 2 + rnd() * 4; part(i % 3 ? 0 : 7, AW.x, AW.y, 0, cos(an) * v, sin(an) * v * 0.6, 0, 0.2 + rnd() * 0.25, 0.8 + rnd() * 0.6); } }
+    function flick(a) { if (!H.anW(a, 'tailTip', AW)) return; ev(4, AW.x, AW.y, 0.35, 0.6, 0, 0, 0); TT.a = a; TT.until = clock + 0.3; for (let i = 0; i < 12 * LQ(); i++) { const an = rnd() * TAU, v = 2 + rnd() * 4; part(i % 3 ? 0 : 7, AW.x, AW.y, 0, cos(an) * v, sin(an) * v * 0.6, 0, 0.2 + rnd() * 0.25, 0.8 + rnd() * 0.6); } }
     function sweepHit(x, y, nx, ny) { for (let i = 0; i < 7 * LQ(); i++) { const v = 2 + rnd() * 4; part(0, x, y - 0.4, 0, nx * v + (rnd() - 0.5) * 2, ny * v * 0.7 + (rnd() - 0.5) * 2, 0, 0.18 + rnd() * 0.16, 0.8 + rnd() * 0.5); } ev(4, x, y - 0.4, 0.22, 0.5, 0, 0, 0); }
 
     /* ===== events (pooled): 0 kind 1 x 2 y 3 t 4 life 5 r 6..9 a b c d 10 seed =====
@@ -107,7 +107,7 @@ const BAHA_FX = (() => {
     function snap(x, y, r) { ev(2, x, y - r * 0.8, 0.32, r + 0.6); for (let i = 0; i < 9 * LQ(); i++) { const an = rnd() * TAU, v = 1.8 + rnd() * 3.6; part(i % 3 ? 4 : 0, x, y - r * 0.8, 0, cos(an) * v, sin(an) * v * 0.7, 0, 0.25 + rnd() * 0.25, 0.7 + rnd() * 0.6); }
       // the line recoils: streaks run back up it toward him
       const a = ANI; if (a && H.anW(a, 'tailRoot', AW)) { const dx = AW.x - x, dy = AW.y - (y - r * 0.8), d = hypot(dx, dy) || 1; for (let i = 0; i < 3 * LQ(); i++) { const v = 9 + rnd() * 9; part(6, x + dx / d * rnd() * 0.6, y - r * 0.8 + dy / d * rnd() * 0.6, 0, dx / d * v + (rnd() - 0.5) * 1.5, dy / d * v + (rnd() - 0.5) * 1.5, 0, 0.16 + rnd() * 0.14, 0.9 + rnd() * 0.6); } } }
-    function bindPulse(x, y) { ev(3, x, y, 0.85, 3.4); ev(8, x, y - 0.3, 0.18, 0.7); }
+    function bindPulse(x, y) { ev(3, x, y, 0.85, 3.4); ev(8, x, y - 0.3, 0.16, 0.45); }
     function marks() {}
     /* where Starfall's sigil i hangs: over its own wing tip of the drawn body (0L 0R 1L 1R 2L 2R), a little outward; without a body, above the target */
     const SG = { x: 0, y: 0 };
@@ -168,7 +168,7 @@ const BAHA_FX = (() => {
       const A = room(Q, false, (m - 1) * 6); let o = Q.nl * 12; const bow = R.idx ? -1 : -0.85;   /* (both crescents bow forward: the tips trail the centre; the second a little deeper) */
       for (let k = 0; k < m - 1; k++) { const j0 = ((R.h - 1 - k + NS * 2) % NS) * 5, j1 = ((R.h - 2 - k + NS * 2) % NS) * 5, u0 = (clock - R.S[j0 + 4]) / life, u1 = (clock - R.S[j1 + 4]) / life;
         const ax0 = sx(R.S[j0]), ay0 = sy(R.S[j0 + 1]), bx0 = sx(R.S[j0 + 2]), by0 = sy(R.S[j0 + 3]), ax1 = sx(R.S[j1]), ay1 = sy(R.S[j1 + 1]), bx1 = sx(R.S[j1 + 2]), by1 = sy(R.S[j1 + 3]);
-        const a0 = min(1, (m - 1 - k) / 2) * am, a1 = min(1, (m - 2 - k) / 2) * am;   // (the strip thins to nothing over its last two samples: its tail has no cut end, however young it is)
+        const q0 = min(1, (m - 1 - k) / 3), q1 = min(1, (m - 2 - k) / 3), a0 = q0 * q0 * am, a1 = q1 * q1 * am;   // (the strip thins to nothing over its last three samples, gently (its light is far over white at its lead): its tail has no cut end, however young it is)
         o = vtx(Q, A, o, ax0, ay0, u0, -1, K.RIB, 1, 1, 1, a0, end, R.seed, bow); o = vtx(Q, A, o, bx0, by0, u0, 1, K.RIB, 1, 1, 1, a0, end, R.seed, bow); o = vtx(Q, A, o, ax1, ay1, u1, -1, K.RIB, 1, 1, 1, a1, end, R.seed, bow);
         o = vtx(Q, A, o, ax1, ay1, u1, -1, K.RIB, 1, 1, 1, a1, end, R.seed, bow); o = vtx(Q, A, o, bx0, by0, u0, 1, K.RIB, 1, 1, 1, a0, end, R.seed, bow); o = vtx(Q, A, o, bx1, by1, u1, 1, K.RIB, 1, 1, 1, a1, end, R.seed, bow); }
       Q.nl += (m - 1) * 6; }
@@ -182,13 +182,13 @@ const BAHA_FX = (() => {
       if (solid) Q.ns += nv; else Q.nl += nv; }
     /* the tail tip's arc: a strip along its recorded path, newest (its head) to oldest, its width across the path */
     function tipArc(Q) { let m = 0; for (let k = 0; k < TT.n; k++) { const j = ((TT.h - 1 - k + NT * 2) % NT) * 3; if (clock - TT.P[j + 2] < ALIFE) m++; else break; } if (m < 3) return;
-      const A = room(Q, false, (m - 1) * 6), W = T() * 0.3, fade = clock > TT.until ? 1 - cl((clock - TT.until) / ALIFE) : 1; let o = Q.nl * 12, pnx = 0, pny = 0, px0 = 0, py0 = 0, pu = 0;
+      const A = room(Q, false, (m - 1) * 6), W = T() * 0.3, fade = clock > TT.until ? 1 - cl((clock - TT.until) / ALIFE) : 1; let o = Q.nl * 12, pnx = 0, pny = 0, px0 = 0, py0 = 0, pu = 0, nq = 0;
       for (let k = 0; k < m; k++) { const j = ((TT.h - 1 - k + NT * 2) % NT) * 3, jn = ((TT.h - 1 - min(m - 1, k + 1) + NT * 2) % NT) * 3, jp = ((TT.h - 1 - max(0, k - 1) + NT * 2) % NT) * 3, x = sx(TT.P[j]), y = sy(TT.P[j + 1]);
-        let tx = sx(TT.P[jn]) - sx(TT.P[jp]), ty = sy(TT.P[jn + 1]) - sy(TT.P[jp + 1]); const tl = hypot(tx, ty) || 1; tx /= tl; ty /= tl; const nx = -ty * W, ny = tx * W, u = (clock - TT.P[j + 2]) / ALIFE;
-        if (k) { o = vtx(Q, A, o, px0 + pnx, py0 + pny, pu, 1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0); o = vtx(Q, A, o, px0 - pnx, py0 - pny, pu, -1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0); o = vtx(Q, A, o, x + nx, y + ny, u, 1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0);
+        let tx = sx(TT.P[jn]) - sx(TT.P[jp]), ty = sy(TT.P[jn + 1]) - sy(TT.P[jp + 1]); const tl = hypot(tx, ty) || 1; tx /= tl; ty /= tl; const nx = -ty * W, ny = tx * W, u = (clock - TT.P[j + 2]) / ALIFE, jump = k > 0 && hypot(x - px0, y - py0) > T() * 0.9;
+        if (k && !jump) { o = vtx(Q, A, o, px0 + pnx, py0 + pny, pu, 1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0); o = vtx(Q, A, o, px0 - pnx, py0 - pny, pu, -1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0); o = vtx(Q, A, o, x + nx, y + ny, u, 1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0);
           o = vtx(Q, A, o, x + nx, y + ny, u, 1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0); o = vtx(Q, A, o, px0 - pnx, py0 - pny, pu, -1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0); o = vtx(Q, A, o, x - nx, y - ny, u, -1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0); }
-        pnx = nx; pny = ny; px0 = x; py0 = y; pu = u; }
-      Q.nl += (m - 1) * 6; }
+        pnx = nx; pny = ny; px0 = x; py0 = y; pu = u; nq++; if (jump) nq--; }
+      Q.nl = o / 12; }
 
     /* ===== the painter's pictures (Q an open FGFX batch; screen px) ===== */
     const P = {
@@ -217,7 +217,7 @@ const BAHA_FX = (() => {
       // the floor lit under the sweep's passing edge (a true circle: where its hits are)
       if (TB.on && TB.lit > 0.01) { const B = TB; Q.quad(K.LIT, sx(B.cx), sy(B.cy), B.R * Tz / 0.88, 0, 0, B.R * Tz / 0.88, COL.gold, min(1, 0.9 * B.lit), B.th, min(1.3, B.swept), B.dir); }
       for (const a of L) { const ab = a.bh, A = ab && ab.act; if (!A) continue;
-        if (A.kind === 'star' && A.marked) { const C = CFG.star, P8 = ab.sp8; for (let i = 0; i < 6; i++) { const ti = C.first + i * C.gap; if (A.t > ti + 0.05) continue; P.mark(Q, sx(P8[i * 2]), sy(P8[i * 2 + 1]), C.R * Tz, (A.t - C.mark) / (ti - C.mark), i * 3.1, i === 5, 0.85); } }
+        if (A.kind === 'star' && A.marked) { const C = CFG.star, P8 = ab.sp8; let first = -1; for (let i = 0; i < 6; i++) { const ti = C.first + i * C.gap; if (A.t > ti + 0.05) continue; if (first >= 0 && abs(P8[i * 2] - P8[first * 2]) + abs(P8[i * 2 + 1] - P8[first * 2 + 1]) < 0.1) continue; if (first < 0) first = i; P.mark(Q, sx(P8[i * 2]), sy(P8[i * 2 + 1]), C.R * Tz, (A.t - C.mark) / (ti - C.mark), i * 3.1, i === 5, 0.85); } }
         // the Bind's rune circle at the gathering centre: opening as the ribbons fan, tightening and brightening as they reel, a flash at the snap
         if (A.kind === 'bind' && A.n) { const C = CFG.bind, k = sstep(C.fan * 0.4, C.wrap, A.t) * (1 - sstep(C.snap + 0.12, C.snap + 0.42, A.t)), reel = sstep(C.wrap, C.snap, A.t), fl = bump(A.t, C.snap - 0.05, C.snap, C.snap + 0.04, C.snap + 0.3);
           if (k > 0.02) { P.rune(Q, sx(A.cx), sy(A.cy), Tz * (2.25 - 0.55 * reel), A.t * 1.3, sstep(C.fan * 0.4, C.wrap + 0.1, A.t), fl + 0.25 * reel, 0.9 * k); Q.glow(sx(A.cx), sy(A.cy), Tz * 1.5, COL.scarlet, (0.14 + 0.2 * reel) * k); } } }
@@ -233,7 +233,7 @@ const BAHA_FX = (() => {
         else solidQuad(Q, K.PEB, x, y, s, 0, 0, s, 1, 1, 1, 1 - sstep(0.7, 1, u), PD[j + 6] * 9 + PD[j + 10], PD[j + 10], kd === 9 ? 0.9 * (1 - u) : 0); } }
     function drawAir(Q, L, CR) { const Tz = T(), lo = lowFx(); if (L.length && !ANI) ANI = L[0];
       if (TB.on) { frontStrip(Q, true); frontStrip(Q, false); } if (TT.a) tipArc(Q);
-      for (let q = 0; q < 2; q++) if (BT[q].n > 1 && clock - BT[q].S[((BT[q].h - 1 + NS) % NS) * 5 + 4] < BLIFE) ribbon(Q, BT[q], BLIFE, 0.55);
+      for (let q = 0; q < 2; q++) if (BT[q].n > 3 && clock - BT[q].S[((BT[q].h - 1 + NS) % NS) * 5 + 4] < BLIFE) ribbon(Q, BT[q], BLIFE, 0.5 * min(1, (BT[q].n - 3) / 4));   /* (the blade's own smear: eased in once it has swung a little) */
       for (const R of RB) if (R.on) ribbon(Q, R, RLIFE, 1);
       for (const a of L) { const ab = a.bh, A = ab && ab.act, al = (a.alpha == null ? 1 : a.alpha); if (!ab) continue;
         // Aether Bind: the pulses that race down each tendril as it tightens, the loops cinching round each captive
@@ -242,14 +242,14 @@ const BAHA_FX = (() => {
             if (H.anW(a, TRN[i], AW)) { const rx = sx(AW.x), ry = sy(AW.y), dx = tx - rx, dy = ty - ry;
               if (e.pulse > 0.01 && e.pulse < 0.99) { const p1 = e.pulse, p0 = max(0, p1 - 0.16); Q.rbeam(rx + dx * p0, ry + dy * p0, rx + dx * p1, ry + dy * p1, Tz * 0.11, COL.hot, 0.95 * al, 0, 1); Q.glow(rx + dx * p1, ry + dy * p1, Tz * 0.24, COL.hot, 0.9 * al); Q.glow(rx + dx * p1, ry + dy * p1, Tz * 0.55, COL.scarlet, 0.5 * al); }
               if (racing && !(lo && (i & 1))) for (let k = 0; k < 2; k++) { const p1 = ((A.t - C.wrap) / 0.2 + k * 0.5 + i * 0.37) % 1, p0 = max(0, p1 - 0.1), w = sin(PI * p1) * (0.35 + 0.5 * reel) * e.tension; Q.rbeam(rx + dx * p0, ry + dy * p0, rx + dx * p1, ry + dy * p1, Tz * 0.07, COL.hot, w * al, 0, 1); Q.glow(rx + dx * p1, ry + dy * p1, Tz * 0.3, COL.scarlet, 0.5 * w * al); } }
-            if (e.wrap > 0.05 && !(lo && e.spare)) { const r0 = ((e.m.r || 0.4) + 0.5 + 0.1 * (i % 3)) * Tz; Q.quad(K.LOOP, tx, ty, r0, 0, 0, r0 * (0.5 + 0.12 * (i % 2)), COL.scarlet, min(1, e.wrap) * al, reel, i * 1.7, fl); } } }
+            if (e.wrap > 0.05 && !(lo && e.spare)) { const r0 = ((e.m.r || 0.4) + 0.62 + 0.1 * (i % 3)) * Tz; Q.quad(K.LOOP, tx, ty, r0, 0, 0, r0 * (0.5 + 0.12 * (i % 2)), COL.scarlet, min(1, e.wrap) * al, reel, i * 1.7, fl); } } }
         // Starfall: a pulse from each wing tip to its sigil, the sigils overhead and the cones of light they throw down, the line that sharpens into the lance
         if (A && A.kind === 'star') { const C = CFG.star, P8 = ab.sp8, cx = A.marked ? A.cx : A.tx, cy = A.marked ? A.cy : A.ty;
           for (let i = 0; i < 6; i++) { const tp = C.open + i * C.openGap, ti = C.first + i * C.gap, op = cl((A.t - tp - 0.16) / 0.22), gone = sstep(ti + 0.12, ti + 0.4, A.t); if (A.t < tp || gone >= 1) continue;
             sigAt(a, i, cx, cy, SG); const X0 = sx(SG.x), Y0 = sy(SG.y), fl = sstep(ti - C.fall - 0.05, ti, A.t) * (1 - sstep(ti, ti + 0.25, A.t)), last = i === 5, rr = Tz * (last ? 1.12 : 0.98), ry = rr * 0.46;
             if (A.t < tp + 0.5 && H.anW(a, WNM[i], AW)) { const wx = sx(AW.x), wy = sy(AW.y), p1 = cl((A.t - tp) / 0.2), p0 = max(0, p1 - 0.5), k = 1 - sstep(tp + 0.25, tp + 0.5, A.t); Q.rbeam(wx + (X0 - wx) * p0, wy + (Y0 - wy) * p0, wx + (X0 - wx) * p1, wy + (Y0 - wy) * p1, Tz * 0.06, COL.pale, 0.9 * k * al, 0.1, 1); Q.rbeam(wx, wy, X0, Y0, Tz * 0.03, COL.gold, 0.45 * k * al, 1, 0.4); }
             if (op <= 0) continue;
-            if (A.marked && !lo) { const gx = sx(P8[i * 2]), gy = sy(P8[i * 2 + 1]); P.cone(Q, X0, Y0, gx, gy, rr * 0.8, C.R * Tz * 0.6, (0.16 + 0.45 * fl) * op * (1 - gone) * sstep(C.mark, C.mark + 0.15, A.t), i * 2.3, A.t); }
+            if (A.marked && !lo) { const gx = sx(P8[i * 2]), gy = sy(P8[i * 2 + 1]); P.cone(Q, X0, Y0, gx, gy, rr * 0.8, C.R * Tz * 0.6, (0.1 + 0.34 * fl) * op * (1 - gone) * sstep(C.mark, C.mark + 0.15, A.t), i * 2.3, A.t); }
             P.sigil(Q, X0, Y0, rr, ry, A.t * (1.5 + 0.2 * i) * (i % 2 ? 1 : -1), op, fl, (1 - gone), i * 1.3, last); Q.glow(X0, Y0, rr * 1.3, COL.gold, 0.16 * op * (1 - gone) + 0.3 * fl, 0.5);
             if (A.marked && A.t < ti + 0.02) { const gx = sx(P8[i * 2]), gy = sy(P8[i * 2 + 1]), ph = A.t < ti - C.fall ? cl((A.t - C.mark) / max(0.05, ti - C.fall - C.mark)) : 1 + cl((A.t - (ti - C.fall)) / C.fall); P.lance(Q, X0, Y0, gx, gy, Tz * 0.5, ph, last, 1, i * 2.1); } } }
         // the blades' light through a cut
@@ -257,7 +257,7 @@ const BAHA_FX = (() => {
       for (let i = 0; i < EC; i++) { const j = i * EF, kd = ED[j], u = ED[j + 3] / ED[j + 4], x = sx(ED[j + 1]), y = sy(ED[j + 2]), R = ED[j + 5] * Tz, sd = ED[j + 10];
         if (kd === 0) { for (let q = 0; q < 2; q++) { const ex2 = ED[j + 6 + q * 2], ey2 = ED[j + 7 + q * 2]; Q.quad(K.XM, x, y, ex2 * R, ey2 * R, -ey2 * R * 0.3, ex2 * R * 0.3, COL.scarlet, 1, u, sd + q, 0); } }
         else if (kd === 1) { const ux = ED[j + 6], uy = ED[j + 7]; Q.quad(K.FAN, x, y, ux * R, uy * R, -uy * R, ux * R, COL.gold, 1, u, sd, 0); }
-        else if (kd === 2) { Q.glow(x, y, R * (0.5 + 0.5 * u), COL.hot, 0.8 * (1 - u) * (1 - u)); Q.ring(x, y, R * (0.5 + 0.9 * eout(u)), COL.hot, 0.9 * (1 - u), Tz * 0.045, 0.6); P.flare(Q, x, y, R * 1.3 * (1 - 0.5 * u), COL.scarlet, 0.9 * (1 - u), 0.6); }
+        else if (kd === 2) { Q.glow(x, y, R * (0.4 + 0.4 * u), COL.scarlet, 0.5 * (1 - u) * (1 - u)); Q.ring(x, y, R * (0.5 + 0.9 * eout(u)), COL.hot, 0.8 * (1 - u), Tz * 0.045, 0.6); P.flare(Q, x, y, R * 1.2 * (1 - 0.5 * u), COL.scarlet, 0.55 * (1 - u), 0.6); }
         else if (kd === 4) { Q.glow(x, y, R * (0.6 + 0.6 * u), COL.gold, 0.6 * (1 - u)); Q.glow(x, y, R * 0.3, '#FFFFFF', 0.7 * (1 - u)); if (!lo) P.flare(Q, x, y, R * 1.5 * (1 - 0.4 * u), COL.pale, 0.8 * (1 - u), 0.4); }
         else if (kd === 5) { Q.quad(K.IMP, x, y, R, 0, 0, R * 0.85, COL.gold, 1, u, sd, ED[j + 7]); }
         else if (kd === 7) { Q.glow(x, y, R * (0.6 + 0.6 * u), COL.scarlet, 0.6 * (1 - u)); }
