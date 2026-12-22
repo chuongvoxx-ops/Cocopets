@@ -204,7 +204,7 @@ const BAHA_GL = (() => {
   /* a nested bearing round the frame's x axis: a titanium housing, a gold ring, a dark recess with the thin lit ring, the brushed face (face: true gives
      only the turning face and its boss; false only the housing) */
   function bearing(Bd, r, o) { o = o || {}; const d = o.d || 0.42 * r, RC = MT.tiRecess, CR = MT.chrome, RG = MT.ring, G2 = MT.GOLD, GR = MT.goldRadial, sg = o.seg || 28, ed = P => j => P[j][3] || 0;
-    if (o.face !== true) { tn(Bd, 1); const pf = [[-d, r * 0.74, RC, 0], [-d, r * 1.0, TI, 0.3], [-d * 0.55, r * 1.1, TI, 0.95], [d * 0.5, r * 1.1, TI, 0.95], [d * 0.8, r * 1.03, TI, 0.95],   /* the titanium housing */
+    if (o.face !== true) { tn(Bd, 1); const pf = [[-d, r * 0.74, RC, 0], [-d, r * 1.0, TI, 0.3], [-d * 0.55, r * 1.1, TI, 0.5], [d * 0.5, r * 1.1, TI, 0.5], [d * 0.8, r * 1.03, TI, 0.95],   /* the titanium housing */
         [d * 0.8, r * 1.03, G2, 0.2], [d * 1.12, r * 1.0, G2, 0.95], [d * 1.24, r * 0.95, G2, 0.95], [d * 1.24, r * 0.9, G2, 0.3],   /* the outer brass ring, stepped */
         [d * 1.24, r * 0.9, RC, 0], [d * 1.14, r * 0.888, RC, 0], [d * 1.14, r * 0.868, RC, 0],   /* a machined groove */
         [d * 1.14, r * 0.868, GR, 0.9], [d * 1.32, r * 0.852, GR, 0.9], [d * 1.32, r * 0.74, GR, 0.9], [d * 1.1, r * 0.72, GR, 0.2],   /* the brushed brass land */
@@ -286,7 +286,7 @@ const BAHA_GL = (() => {
     const fl = dot(cross(sub(r1[0], r0[0]), sub(r0[1], r0[0])), sub(lerp3(r0[0], r0[1], 0.5), [cx, cy, cz])) < 0, F = []; for (let i = 0; i < n; i++) { const e = E ? E(i) : 0; F.push([i, i + 1, typeof M === 'function' ? M(i) : M, e, e, ax]); } loft(Bd, nu, ring, F, fl); }
   /* cross-sections for blade(): S across (-1 the leading rim .. 1 the trailing), H the height there, M the faces' materials (E the cutting edge's, F the
      face's, S the spine's), E their edge values [at a, at b], B the underside's share of the height */
-  const FEA = { S: [-1, -0.72, -0.12, 0.84, 1], H: [0.05, 0.58, 1, 0.5, 0.05], M: ['E', 'F', 'F', 'S'], E: [[1, 1], [0.1, 0], [0, 0.1], [1, 1]], B: 0.5 };
+  const FEA = { S: [-1, -0.78, -0.12, 0.88, 1], H: [0.05, 0.58, 1, 0.5, 0.05], M: ['E', 'F', 'F', 'S'], E: [[1, 1], [0.1, 0], [0, 0.1], [1, 1]], B: 0.5 };
   const SCY = { S: [-1, -0.66, -0.5, -0.36, -0.14, 0.3, 0.58, 1], H: [0, 0.94, 1, 1, 0.66, 0.66, 0.96, 0.42], M: ['E', 'F', 'I', 'F', 'R', 'F', 'S'], E: [[1, 0.9], [0.3, 0.1], [0.2, 0.2], [0.1, 0.95], [0, 0], [0.95, 0.1], [0.5, 1]], B: 1 };
   const FEA2 = { S: [-1, -0.8, 0, 0.8, 1], H: [0.05, 0.5, 1, 0.5, 0.05], M: ['E', 'F', 'F', 'E'], E: [[1, 1], [0.1, 0], [0, 0.1], [1, 1]], B: 0.6 };
   /* a curved fang seated at p: flat steel facets round a centre line that leaves along d and turns back along bk (a unit vector) toward its point */
