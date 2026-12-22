@@ -210,7 +210,7 @@ const BAHA_GL = (() => {
       [d * 0.4, r * 0.535, RC, 0], [d * 0.4, r * 0.5, RC, 0]], TI, { seg: o.seg || 28, edge: j => [0, 0.3, 0.95, 0.95, 0.3, 0.95, 0.2, 0.95, 0.95, 0.2][j] || 0 });
     if (o.face !== false) { Bd.lathe([[d * 0.45, r * 0.5, MT.goldRadial], [d * 1.0, r * 0.5, MT.goldRadial], [d * 1.1, r * 0.45, MT.goldRadial], [d * 1.16, r * 0.24, MT.goldRadial], [d * 1.16, r * 0.24, RC], [d * 1.02, r * 0.23, RC], [d * 1.02, r * 0.2, RC], [d * 1.02, r * 0.2, G2], [d * 1.4, r * 0.19, G2], [d * 1.48, r * 0.12, G2], [d * 1.48, 0.001, G2]], GOLD, { seg: o.seg || 28, edge: j => (j === 1 || j === 2 || j === 8 ? 0.8 : 0.1) });
       const nb = o.bolts == null ? 6 : o.bolts; for (let i = 0; i < nb; i++) { const a = i / nb * TAU; Bd.ell([d * 1.12, cos(a) * r * 0.36, sin(a) * r * 0.36], [0.05 * r + 0.02, 0.055 * r, 0.055 * r], MT.chrome, { seg: 6, rings: 3 }); } }
-    if (o.back) Bd.lathe([[-d, r * 0.72, TI], [-d * 1.2, r * 0.5, TI], [-d * 1.25, 0.001, TI]], TI, { seg: o.seg || 28 });
+    if (o.back) Bd.lathe([[-d, r * 0.72, TI, 0.3], [-d * 1.12, r * 0.7, G2, 0.95], [-d * 1.12, r * 0.6, G2, 0.95], [-d * 0.92, r * 0.58, RC, 0], [-d * 0.92, r * 0.34, RC, 0], [-d * 1.2, r * 0.3, TI, 0.95], [-d * 1.3, r * 0.16, TI, 0.3], [-d * 1.3, r * 0.14, CR, 0], [-d * 1.42, r * 0.1, CR, 0], [-d * 1.42, 0.001, CR, 0]], TI, { seg: o.seg || 28, edge: j => [0.3, 0.95, 0.95, 0, 0, 0.95, 0.3, 0, 0, 0][j] || 0 });
   }
   /* a limb's armoured shaft down -z (hanging) or up +z: a dark core, shells with bevelled rims (front, back), a gold line */
   function shaft(Bd, L, r0, r1, o) { o = o || {}; const sg = o.up ? 1 : -1, Q = o.Q || (n => n), mS = o.m == null ? TI : o.m;
