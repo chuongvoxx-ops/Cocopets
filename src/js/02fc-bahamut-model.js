@@ -694,6 +694,23 @@ const BAHA_GL = (() => {
       const ex = x - tx, ey = y - ty, ez = zz - tz, e2 = ex * ex + ey * ey + ez * ez, lim = lim0 + (lim1 - lim0) * u;
       if (!(e2 < lim * lim)) { if (e2 === e2) { const f = lim / sqrt(e2); x = tx + ex * f; y = ty + ey * f; zz = tz + ez * f; vx *= f; vy *= f; vz *= f; } else { x = tx; y = ty; zz = tz; vx = 0; vy = 0; vz = 0; } }   /* (never further than lim; a number gone wrong is put back on its target) */
       P[a] = x; P[a + 1] = y; P[a + 2] = zz; P[a + 3] = vx; P[a + 4] = vy; P[a + 5] = vz; } }
+  /* (BH-anim) a chain of n equal links laid ALONG a path (from (rx, ry, rz) through the n points of P, none lower than zmin): each joint is where a
+     sphere of one link's length round the joint before it first meets the path ahead; past the path's end the chain runs straight on. Every link
+     is exactly L long, and the chain never zigzags (a joint simply aimed at a point nearer than its link overshoots it, and the next one turns
+     back). The joints go to OUT from oo (three numbers each). */
+  function layChain(P, o, n, rx, ry, rz, L, OUT, oo, zmin) {
+    let px = rx, py = ry, pz = rz, cx = rx, cy = ry, cz = rz, s = 0, dx = 0, dy = 0, dz = -1; const LL = L * L;
+    for (let i = 0; i < n; i++) { let done = false;
+      while (s < n) { const a = o + s * 6, bx = P[a], by = P[a + 1]; let bz = P[a + 2]; if (bz < zmin) bz = zmin; const ex = bx - px, ey = by - py, ez = bz - pz, ux = bx - cx, uy = by - cy, uz = bz - cz, qa = ux * ux + uy * uy + uz * uz;
+        if (qa > 1e-10) { const l = sqrt(qa); dx = ux / l; dy = uy / l; dz = uz / l; }
+        if (ex * ex + ey * ey + ez * ez >= LL) { const wx = cx - px, wy = cy - py, wz = cz - pz, qb = 2 * (ux * wx + uy * wy + uz * wz), qc = wx * wx + wy * wy + wz * wz - LL; let tt = 1;
+          if (qa > 1e-10) { const dsc = qb * qb - 4 * qa * qc; tt = dsc > 0 ? (-qb + sqrt(dsc)) / (2 * qa) : 1; if (!(tt > 0)) tt = 0; else if (tt > 1) tt = 1; }
+          cx += ux * tt; cy += uy * tt; cz += uz * tt; done = true; break; }
+        cx = bx; cy = by; cz = bz; s++; }
+      if (!done) { const wx = cx - px, wy = cy - py, wz = cz - pz, wd = wx * dx + wy * dy + wz * dz, dsc = wd * wd - (wx * wx + wy * wy + wz * wz - LL), tt = dsc > 0 ? -wd + sqrt(dsc) : 0; cx += dx * tt; cy += dy * tt; cz += dz * tt; }
+      /* (the link's length made exact) */
+      let vx = cx - px, vy = cy - py, vz = cz - pz, l = sqrt(vx * vx + vy * vy + vz * vz); if (l < 1e-9) { vx = dx; vy = dy; vz = dz; l = 1; } const f = L / l; px += vx * f; py += vy * f; pz += vz * f; if (done || s >= n) { cx = px; cy = py; cz = pz; }
+      OUT[oo + i * 3] = px; OUT[oo + i * 3 + 1] = py; OUT[oo + i * 3 + 2] = pz; } }
   function solveA(st, size, lod, still, el, tile) { const N = st.IN, K = unitOf(size);
     const k = N[I.k], t = N[I.t]; let dt = st.first || still ? 0 : t - st.t; if (!(dt >= 0) || dt > 0.5) { st.first = true; dt = 0; } if (dt > 0.1) dt = 0.1; const snap = still || st.first; st.first = false; st.t = t; st.lod = lod; st.K = K; st.k = k; LAST = st;
     const A = st.A, rm = N[I.rm] > 0.5, live = rm ? 0.3 : 1, zq = rm ? 1 : 0, xT = tile / K, zT = tile / (CE * K), yT = tile / (SE * K);
@@ -872,23 +889,17 @@ const BAHA_GL = (() => {
     { const TL = st.tl, stf = 1 + 5 * swS + 1.6 * drawK + 2 * sin(PI * flickK) + (zq ? 1 : 0);
       for (let i = 0; i < NTL; i++) { crm(TCW, NTC, (i + 1) / NTL); TQ[i * 3] = SV[0]; TQ[i * 3 + 1] = SV[1]; TQ[i * 3 + 2] = SV[2]; }
       follow(TL, 0, NTL, TQ, 30 * stf, 7.5 * stf, 0.5 + 0.4 * zq, dt, snap, shx, shy, 4, 46);
-      let px = rx, py = ry, pz = rz, ldx = 0, ldy = 0, ldz = -1; fD(PV, -1, 0, 0); let dx = SV[0], dy = SV[1], dz = SV[2]; const b0 = B.TL0;
-      for (let i = 0; i < NTL; i++) { const rad = tailR(i) * 0.9; let qx = TL[i * 6] - px, qy = TL[i * 6 + 1] - py, qz = max(rad, TL[i * 6 + 2]) - pz, l = hypot(qx, qy, qz);
-        if (l < 1e-6) { qx = ldx; qy = ldy; qz = ldz; l = 1; } qx /= l; qy /= l; qz /= l;
-        /* (a segment never folds back on the one before it: at most about 40 degrees a joint) */
-        if (i > 0) { const d = qx * ldx + qy * ldy + qz * ldz; if (d < 0.76) { const f = (0.76 - d) * 1.3; qx += ldx * f; qy += ldy * f; qz += ldz * f; l = hypot(qx, qy, qz) || 1; qx /= l; qy /= l; qz /= l; } }
-        const nx = px + qx * TLSEG, ny = py + qy * TLSEG; let nz = pz + qz * TLSEG; if (nz < rad) { const h = rad - pz, r2 = TLSEG * TLSEG - h * h, hl2 = hypot(qx, qy) || 1; if (r2 > 0) { const r = sqrt(r2); tp[i * 3 + 3] = px + qx / hl2 * r; tp[i * 3 + 4] = py + qy / hl2 * r; tp[i * 3 + 5] = rad; } else { tp[i * 3 + 3] = nx; tp[i * 3 + 4] = ny; tp[i * 3 + 5] = nz; } }
-        else { tp[i * 3 + 3] = nx; tp[i * 3 + 4] = ny; tp[i * 3 + 5] = nz; }
-        (LK[0] = px, LK[1] = py, LK[2] = pz, LK[3] = tp[i * 3 + 3], LK[4] = tp[i * 3 + 4], LK[5] = tp[i * 3 + 5], LK[6] = dx, LK[7] = dy, LK[8] = dz, fLook(b0 + i)); fD(b0 + i, 1, 0, 0); dx = SV[0]; dy = SV[1]; dz = SV[2]; ldx = (tp[i * 3 + 3] - px) / TLSEG; ldy = (tp[i * 3 + 4] - py) / TLSEG; ldz = (tp[i * 3 + 5] - pz) / TLSEG; px = tp[i * 3 + 3]; py = tp[i * 3 + 4]; pz = tp[i * 3 + 5]; FSC[b0 + i] = 1; }
+      /* (the chain: no joint lower than the tail is thick; each bone looks down its link, its front carried on from the bone before) */
+      layChain(TL, 0, NTL, rx, ry, rz, TLSEG, tp, 3, tailR(NTL - 1) * 0.9 + 0.4);
+      let px = rx, py = ry, pz = rz; fD(PV, -1, 0, 0); let dx = SV[0], dy = SV[1], dz = SV[2]; const b0 = B.TL0;
+      for (let i = 0; i < NTL; i++) { (LK[0] = px, LK[1] = py, LK[2] = pz, LK[3] = tp[i * 3 + 3], LK[4] = tp[i * 3 + 4], LK[5] = tp[i * 3 + 5], LK[6] = dx, LK[7] = dy, LK[8] = dz, fLook(b0 + i)); fD(b0 + i, 1, 0, 0); dx = SV[0]; dy = SV[1]; dz = SV[2]; px = tp[i * 3 + 3]; py = tp[i * 3 + 4]; pz = tp[i * 3 + 5]; FSC[b0 + i] = 1; }
       const e = NTL * 3; fD(B.TL0 + NTL - 1, 0, 0, 1); const ex = SV[0], ey = SV[1], ez = SV[2]; (LK[0] = px, LK[1] = py, LK[2] = pz, LK[3] = px + ex, LK[4] = py + ey, LK[5] = pz + ez, LK[6] = dx, LK[7] = dy, LK[8] = dz, fLook(B.TT)); fRx(B.TT, 0.35 * flickK * sin(PI * flickK) + 0.2 * iFl * sin(PI * iFl) * iSg); FSC[B.TT] = 0.9 + 0.1 * k; fCp(B.TG, B.TT);
       /* the scarlet trail past the tip: a chain of its own, looser still (it flows after the tip and curls as the tip turns) */
       { const sc = FSC[B.TT], sg = TRLZ * sc / NTR; fD(B.TT, 0, 0, 1); const tx = SV[0], ty = SV[1], tz = SV[2]; fD(B.TT, 0, 1, 0); const wx2 = SV[0], wy2 = SV[1], wz2 = SV[2];
         for (let j = 0; j < NTR; j++) { const d = (j + 1) * sg, wv2 = 1.6 * sc * sin(t * 2.3 - j * 0.9) * (j + 1) / NTR * live; TQ2[j * 3] = px + tx * d + wx2 * wv2 + gwx * 10 * gust; TQ2[j * 3 + 1] = py + ty * d + wy2 * wv2 + gwy * 10 * gust; TQ2[j * 3 + 2] = max(0.4, pz + tz * d + wz2 * wv2); }
         follow(TL, NTL * 6, NTR, TQ2, 9 + 20 * swS, 4.5 + 10 * swS, 0.5 + 0.4 * zq, dt, snap, shx, shy, 6, 30);
-        let qx0 = px, qy0 = py, qz0 = pz, hx2 = dx, hy2 = dy, hz2 = dz, lx = tx, ly = ty, lz = tz;
-        for (let j = 0; j < NTR; j++) { const o = (NTL + j) * 6; let vx = TL[o] - qx0, vy = TL[o + 1] - qy0, vz = max(0.4, TL[o + 2]) - qz0, l = hypot(vx, vy, vz); if (l < 1e-6) { vx = lx; vy = ly; vz = lz; l = 1; } vx /= l; vy /= l; vz /= l;
-          { const d = vx * lx + vy * ly + vz * lz; if (d < 0.6) { const f = (0.6 - d) * 1.3; vx += lx * f; vy += ly * f; vz += lz * f; l = hypot(vx, vy, vz) || 1; vx /= l; vy /= l; vz /= l; } }
-          const nx = qx0 + vx * sg, ny = qy0 + vy * sg, nz = qz0 + vz * sg; (LK[0] = nx, LK[1] = ny, LK[2] = nz, LK[3] = nx + vx, LK[4] = ny + vy, LK[5] = nz + vz, LK[6] = hx2, LK[7] = hy2, LK[8] = hz2, fLook(TRB + j)); fD(TRB + j, 1, 0, 0); hx2 = SV[0]; hy2 = SV[1]; hz2 = SV[2]; FSC[TRB + j] = sc; qx0 = nx; qy0 = ny; qz0 = nz; lx = vx; ly = vy; lz = vz; }
+        layChain(TL, NTL * 6, NTR, px, py, pz, sg, TQ2, 0, 0.4); let qx0 = px, qy0 = py, qz0 = pz, hx2 = dx, hy2 = dy, hz2 = dz;
+        for (let j = 0; j < NTR; j++) { const nx = TQ2[j * 3], ny = TQ2[j * 3 + 1], nz = TQ2[j * 3 + 2]; (LK[0] = nx, LK[1] = ny, LK[2] = nz, LK[3] = 2 * nx - qx0, LK[4] = 2 * ny - qy0, LK[5] = 2 * nz - qz0, LK[6] = hx2, LK[7] = hy2, LK[8] = hz2, fLook(TRB + j)); fD(TRB + j, 1, 0, 0); hx2 = SV[0]; hy2 = SV[1]; hz2 = SV[2]; FSC[TRB + j] = sc; qx0 = nx; qy0 = ny; qz0 = nz; }
         fP(TRB + NTR - 1, 0, 0, 0); setP(AI.trailEnd); }
       fP(B.TT, 0, fingerY(0.2, TIPL, 0.84) * FSC[B.TT], TIPL * 0.84 * FSC[B.TT]);   /* (on the blade's arc where it still has width: the last sixth is a hair-thin hooked point) */ tp[e + 3] = SV[0]; tp[e + 4] = SV[1]; tp[e + 5] = SV[2];
       (AWC[(AI.tailRoot) * 3] = rx, AWC[(AI.tailRoot) * 3 + 1] = ry, AWC[(AI.tailRoot) * 3 + 2] = rz); (AWC[(AI.tailMid) * 3] = tp[(NTL >> 1) * 3], AWC[(AI.tailMid) * 3 + 1] = tp[(NTL >> 1) * 3 + 1], AWC[(AI.tailMid) * 3 + 2] = tp[(NTL >> 1) * 3 + 2]); setP(AI.tailTip);
@@ -930,8 +941,7 @@ const BAHA_GL = (() => {
       /* the knots follow (the root is pinned); the chain of equal links along them */
       { const o6 = ti * NKF * 6, bnd = max(cl(ten * 1.4), conv), stf = 1 + 5 * bnd + 1.5 * tfan + zq, lg = T.lag / 0.45; follow(TN, o6, nk, TKT, 34 * stf, 6.2 * stf / lg, 0.46 + 0.4 * zq, dt, snapT, shx, shy, 2, 34);
         TN[o6] = ox; TN[o6 + 1] = oy; TN[o6 + 2] = oz; let pl = 0; for (let q = 1; q < nk; q++) { const a = o6 + q * 6; pl += hypot(TN[a] - TN[a - 6], TN[a + 1] - TN[a - 5], TN[a + 2] - TN[a - 4]); }
-        const seg = lerp(TENL[tq] * ue * 0.97, pl, bnd) / (nk - 1); let px = ox, py = oy, pz = oz, lx = 0, ly = 0, lz = 1; TKP[0] = ox; TKP[1] = oy; TKP[2] = oz;
-        for (let q = 1; q < nk; q++) { const a = o6 + q * 6; let vx = TN[a] - px, vy = TN[a + 1] - py, vz = TN[a + 2] - pz, l = hypot(vx, vy, vz); if (l < 1e-6) { vx = lx; vy = ly; vz = lz; l = 1; } vx /= l; vy /= l; vz /= l; px += vx * seg; py += vy * seg; pz += vz * seg; if (pz < 0.6) pz = 0.6; TKP[q * 3] = px; TKP[q * 3 + 1] = py; TKP[q * 3 + 2] = pz; lx = vx; ly = vy; lz = vz; }
+        const seg = max(1e-4, lerp(TENL[tq] * ue * 0.97, pl, bnd) / (nk - 1)); TKP[0] = ox; TKP[1] = oy; TKP[2] = oz; layChain(TN, o6 + 6, nk - 1, ox, oy, oz, seg, TKP, 3, 0.6); const px = TKP[(nk - 1) * 3], py = TKP[(nk - 1) * 3 + 1], pz = TKP[(nk - 1) * 3 + 2];
         /* (a bound tendril ends ON its target: what is left of the gap is shared out along it) */
         if (bnd > 0.001) { const a = o6 + (nk - 1) * 6, ex = (TN[a] - px) * bnd, ey = (TN[a + 1] - py) * bnd, ez = (TN[a + 2] - pz) * bnd; for (let q = 1; q < nk; q++) { const f = q / (nk - 1); TKP[q * 3] += ex * f; TKP[q * 3 + 1] += ey * f; TKP[q * 3 + 2] += ez * f; } } }
       (AWC[(AI.tendrilTip0 + ti) * 3] = TKP[(nk - 1) * 3], AWC[(AI.tendrilTip0 + ti) * 3 + 1] = TKP[(nk - 1) * 3 + 1], AWC[(AI.tendrilTip0 + ti) * 3 + 2] = TKP[(nk - 1) * 3 + 2]);

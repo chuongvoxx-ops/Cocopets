@@ -66,13 +66,15 @@ const BAHA_MOVES = (() => {
   function newPose() { const T8 = []; for (let i = 0; i < 8; i++) T8.push({ x: null, y: null, tension: 0, pulse: 0, wrap: 0 });
     return { t: 0, dt: 0, form: 0, tile: 40, alpha: 1, lowFx: false, rm: false, flash: 0, face: 1, yaw: 0.6, hd: 0.64 /* (optional extra: the exact heading, rad, 0 = screen right, PI / 2 = toward the view; face and yaw are sin / cos of it) */, bank: 0, pitch: 0, z: CFG.hover.z, vx: 0, vy: 0, speed: 0, turnRate: 0, settle: 0,
       spread: [0.9, 0.92, 0.86], beat: 0.35, ph: 0, brake: 0, unfold: 1, wingPulse: [0, 0, 0, 0, 0, 0], slashL: 0, slashR: 0, bladeGlow: 0.2, headAim: null, jaw: 0.05, lookDown: 0, roar: 0, eye: 0.6,
-      star: 0.6, starOpen: 0, lock: 0, jointGlow: 0.4, tailMode: 'rest', tailK: 0, sweep: 0, spin: 0, tendrils: T8, converge: 0, tendrilGlow: 0.5, dissolve: 0, charge: 0.2, _ha: { x: 0, y: 0 } }; }
+      star: 0.6, starOpen: 0, lock: 0, jointGlow: 0.4, tailMode: 'rest', tailK: 0, sweep: 0, spin: 0, tendrils: T8, converge: 0, tendrilGlow: 0.5, dissolve: 0, charge: 0.2, _ha: { x: 0, y: 0 },
+      /* (BH-anim) the choreography's own fields (POSE_CONTRACT.md, all 0 at rest): the body rears / flares its wings / twists, a side's wings tuck, the tendrils fan, the brace, recoil and tremble against the beam, the shielding flinch, the shock front (and where it blows to), the neck's coil, the bow, each blade cocked, each wing pointing */
+      rear: 0, flare: 0, twist: 0, tuckL: 0, tuckR: 0, tendrilFan: 0, brace: 0, recoil: 0, shake: 0, flinch: 0, gust: 0, gustX: 0, gustY: 0, neckCoil: 0, bow: 0, windL: 0, windR: 0, wingPoint: [0, 0, 0, 0, 0, 0] }; }
   /* a pose for menus, cards and portraits (no fight): a slow hover, the wings out, the tail in its S, the tendrils adrift */
   const IDLE = newPose();
   function idlePose(k, t, size) { const S = IDLE; S.t = t; S.dt = 0; S.form = max(0, min(2, (k | 0) - 1)); S.tile = size ? size / 2.4 : 40; S.alpha = 1; S.lowFx = lowFx(); S.rm = rmo(); S.flash = 0; S.face = 1; S.yaw = 0.88; S.hd = 0.88 * PI / 2; S.bank = 0.03 * sin(t * 0.7); S.pitch = 0.03 * sin(t * 0.9 + 1);
     S.z = 0.35 + 0.05 * sin(t * 1.3); S.vx = 0; S.vy = 0; S.speed = 0; S.turnRate = 0; S.settle = 0; S.spread[0] = 0.9 + 0.03 * sin(t * 1.1); S.spread[1] = 0.94 + 0.03 * sin(t * 0.9 + 1); S.spread[2] = 0.86 + 0.04 * sin(t * 1.3 + 2);
     S.beat = 0.32; S.ph = (t * 0.42) % 1; S.brake = 0.1; S.unfold = 1; for (let i = 0; i < 6; i++) S.wingPulse[i] = 0; S.slashL = 0; S.slashR = 0; S.bladeGlow = 0.25 + 0.1 * sin(t * 1.7); S.headAim = null; S.jaw = 0.06 + 0.04 * sin(t * 1.1); S.lookDown = 0; S.roar = 0; S.eye = 0.7;
-    S.star = 0.7 + 0.15 * sin(t * 2.1); S.starOpen = 0; S.lock = 0; S.jointGlow = 0.45; S.tailMode = 'rest'; S.tailK = 0; S.sweep = 0; S.spin = 0; for (const e of S.tendrils) { e.x = null; e.y = null; e.tension = 0; e.pulse = 0; e.wrap = 0; } S.converge = 0; S.tendrilGlow = 0.55; S.dissolve = 0; S.charge = 0.25; return S; }
+    S.star = 0.7 + 0.15 * sin(t * 2.1); S.starOpen = 0; S.lock = 0; S.jointGlow = 0.45; S.tailMode = 'rest'; S.tailK = 0; S.sweep = 0; S.spin = 0; for (const e of S.tendrils) { e.x = null; e.y = null; e.tension = 0; e.pulse = 0; e.wrap = 0; } S.converge = 0; S.tendrilGlow = 0.55; S.dissolve = 0; S.charge = 0.25; S.beat = 0.3; S.ph = (t * (S.rm ? 0.5 : 0.8)) % 1; return S; }
 
   /* ================= the stand-in rig =================
      A cheap proxy of the dragon with the model's anchors (the contract's names), computed from the pose alone: body space (F forward, D to his
@@ -156,7 +158,9 @@ const BAHA_MOVES = (() => {
   const WARN = new Set(); function warnOnce(w, e) { const kk = w + ':' + (e && e.message); if (WARN.has(kk) || WARN.size > 40) return; WARN.add(kk); try { console.warn('Bahamut ' + w + ': ' + (e && e.message)); } catch (e2) {} }
   function drawBody(c, k, x, y, size, t, o) {
     o = o || {}; const a = o.inst && o.inst.bhS ? o.inst : null, S = a ? a.bhS : idlePose(k, t, size);
-    if (a) { a.bhSz = a.bhSz > 0 ? a.bhSz + (size - a.bhSz) * 0.08 : size; size = a.bhSz; }   // (the awakened size grows in, never pops)
+    /* (the awakened size grows in, never pops. Eased on the clock, not per draw call, and in TILES: the camera's zoom changes the tile under him and he must change with it at once, at any frame rate) */
+    if (a) { const tl = o.tile > 0 ? o.tile : S.tile > 0 ? S.tile : 0, kk = tl > 0 ? size / tl : 0, now = S.t, dts = a.bhSzT != null ? max(0, min(0.1, now - a.bhSzT)) : 0; a.bhSzT = now;   /* (the fight's clock: the pose's own time) */
+      if (kk > 0) { a.bhSzK = a.bhSzK > 0 ? a.bhSzK + (kk - a.bhSzK) * (1 - Math.exp(-dts * 5)) : kk; size = a.bhSzK * tl; } a.bhSz = size; }
     if (!a) { S.alpha = o.alpha == null ? 1 : o.alpha; S.face = o.flip ? -1 : 1; S.hd = o.flip ? PI - 0.88 * PI / 2 : 0.88 * PI / 2; if (o.tile) S.tile = o.tile; } else S.alpha = (o.alpha == null ? 1 : o.alpha) * (a.bh ? a.bh.veil : 1);
     const G = GLB(); if (G && glUsable()) { try { if (G.draw(c, x, y, size, S)) return true; } catch (e) { warnOnce('BAHA_GL.draw', e); } }
     try { drawProxy(c, x, y, size, S); } catch (e) { warnOnce('stand-in', e); } return true; }
@@ -225,7 +229,7 @@ const BAHA_MOVES = (() => {
       if (!a.bh) { const td = []; for (let i = 0; i < 8; i++) td.push({ on: 0, m: null, x: 0, y: 0, z: 0, tension: 0, pulse: 0, wrap: 0 });
         a.bh = { act: null, go: null, cd: { cross: 0, bind: 0, sweep: 0, star: 0 }, thinkT: 0.2, ready: false, en: -1, beats: {}, clock: 0, fightT: 0, body: { x: a.x, y: a.y, r: CFG.move.r, mv: 1 },
           vx: 0, vy: 0, sp: 0, sp0: 0, accS: 0, hd: a.side < 0 ? 0.9 : PI - 0.9, face: a.side < 0 ? 1 : -1, trS: 0, faceAt: null, fa: { x: 0, y: 0 }, wph: rnd(),
-          T: Object.assign({}, DEF), C: Object.assign({}, DEF), X: { slashL: 0, slashR: 0, tailMode: 'rest', tailK: 0, sweep: 0, spin: 0, wp: [0, 0, 0, 0, 0, 0], unfold: 0, dissolve: 0 }, td,
+          T: Object.assign({}, DEF), C: Object.assign({}, DEF), X: { slashL: 0, slashR: 0, tailMode: 'rest', tailK: 0, sweep: 0, spin: 0, wp: [0, 0, 0, 0, 0, 0], unfold: 0, dissolve: 0, rear: 0, flare: 0, twist: 0, tuckL: 0, tuckR: 0, tfan: 0, brace: 0, recoil: 0, shake: 0, flinch: 0, gust: 0, gx: 0, gy: 0, coil: 0, bow: 0, windL: 0, windR: 0, pt: [0, 0, 0, 0, 0, 0] }, syT: 0, syP: 0, zHud: 0, env: null, td,
           aim: { x: 0, y: 0, on: 0 }, lk: null, lookT: 0, veil: 1, veilT: 0, veilW: 1, dealt: 0, blows: 0, casts: { cross: 0, bind: 0, sweep: 0, star: 0 }, last: null, fin5: 0, hit: new Set(), tg: [], sp8: new Float32Array(12), chainN: 0, pvx: 0, pvy: 0, pmx: null, pmy: null, readyT: { star: 0 } };
         a.bhS = newPose(); a.bhInst = INST++; }
       return a.bh; }
@@ -253,10 +257,13 @@ const BAHA_MOVES = (() => {
     const SP = { x: 0, y: 0 };
     function spot(a) { const ab = a.bh, Hv = CFG.hover, side = a.side || -1; let tx = me.x + side * Hv.side + ab.pvx * 0.22, ty = me.y - Hv.back + ab.pvy * 0.22;
       try { const W = X.W ? X.W() : 0, Hh = X.H ? X.H() : 0, s0 = sx(me.x), kx = sx(me.x + 1) - s0, y0 = sy(me.y);
-        if (W > 0 && Hh > 0 && kx > 1 && a.bhS) { const bb = bounds(szPx(a), a.bhS), xl = me.x + (W * 0.02 - bb.x0 - s0) / kx, xr = me.x + (W * 0.98 - bb.x1 - s0) / kx, yt = me.y + (Hh * 0.07 - bb.y0 - y0) / kx;
+        if (W > 0 && Hh > 0 && kx > 1 && a.bhS) { const bb = envB(a), xl = me.x + (W * 0.02 - bb.x0 - s0) / kx, xr = me.x + (W * 0.98 - bb.x1 - s0) / kx, yt = me.y + (Hh * 0.07 - bb.y0 - y0) / kx;
           if (xl < xr) tx = max(xl, min(xr, tx)); else tx = me.x; if (ty < yt) ty = min(yt, me.y - 0.25); } } catch (e) {}
       if (ty > me.y - 0.25) ty = me.y - 0.25;   // (never in front of the pet: he is drawn before it, so the pet stays in sight)
       SP.x = tx; SP.y = ty; return SP; }
+    /* (BH-anim) his extents as an envelope: wide at once, narrow slowly (about a stroke and a half), so his place and his height never ride his own wing beats */
+    function envB(a) { const ab = a.bh, bb = bounds(szPx(a), a.bhS); let E = ab.env; if (!E || !(E.x0 === E.x0)) { E = ab.env = { x0: bb.x0, y0: bb.y0, x1: bb.x1, y1: bb.y1, t: g.t }; return E; } const k = 1 - Math.exp(-max(0, min(0.1, g.t - E.t)) * 0.9); E.t = g.t;
+      E.x0 = bb.x0 < E.x0 ? bb.x0 : E.x0 + (bb.x0 - E.x0) * k; E.y0 = bb.y0 < E.y0 ? bb.y0 : E.y0 + (bb.y0 - E.y0) * k; E.x1 = bb.x1 > E.x1 ? bb.x1 : E.x1 + (bb.x1 - E.x1) * k; E.y1 = bb.y1 > E.y1 ? bb.y1 : E.y1 + (bb.y1 - E.y1) * k; return E; }
     function hover(a, dt) { const ab = a.bh, dp = hypot(me.x - a.x, me.y - a.y);
       if (dt > 0 && ab.pmx != null) { ab.pvx = lerp(ab.pvx, (me.x - ab.pmx) / dt, ex(4, dt)); ab.pvy = lerp(ab.pvy, (me.y - ab.pmy) / dt, ex(4, dt)); } ab.pmx = me.x; ab.pmy = me.y;
       if (dp > 16) { const p = spot(a); a.x = p.x; a.y = p.y; ab.vx = ab.vy = 0; return; }   // (the pet was carried far off: he is there at once, as every Anima is)
@@ -324,7 +331,10 @@ const BAHA_MOVES = (() => {
       if (A.m && !A.m.dead) { A.tx = A.m.x; A.ty = A.m.y; }
       brake(a, dt); faceTo(a, A.tx, A.ty); ab.aim.on = 1; ab.aim.x = A.tx; ab.aim.y = A.ty;
       Xp.slashL = slashPh(t, C.cuts[0]); Xp.slashR = slashPh(t, C.cuts[1]);
-      T2.bank = A.sd * (0.17 * bump(t, 0, 0.16, 0.26, 0.4) - 0.17 * bump(t, 0.3, 0.42, 0.52, 0.74)); T2.pitch = 0.12 * bump(t, 0.05, 0.25, 0.5, 0.8); T2.z = CFG.hover.zAtk; T2.glow = 1; T2.eye = 1; T2.jaw = 0.3; T2.s1 = 0.94; T2.s0 = 1; T2.beat = 0.15; T2.joint = 0.8; T2.charge = 0.5;
+      T2.bank = A.sd * (0.17 * bump(t, 0, 0.16, 0.26, 0.4) - 0.17 * bump(t, 0.3, 0.42, 0.52, 0.74)); T2.pitch = -0.08 * bump(t, 0, 0.05, 0.1, 0.18) + 0.2 * bump(t, 0.1, 0.24, 0.5, 0.8); T2.z = CFG.hover.zAtk; T2.glow = 1; T2.eye = 1; T2.jaw = 0.3 + 0.3 * bump(t, 0.16, 0.24, 0.5, 0.7); T2.s1 = 0.94; T2.s0 = 1; T2.beat = 0.15; T2.joint = 0.8; T2.charge = 0.5;
+      /* (BH-anim) the body through the Cross. Anticipation: he rears a little and turns his left shoulder back, the first blade cocked from the first frame; the second is raised while the first cuts (its follow-through is the second's wind-up); the upper pair flares as a counterweight; after the second cut he sags and recovers */
+      { const c0 = C.cuts[0], c1 = C.cuts[1], w = C.swing * 0.5; Xp.windL = bump(t, 0, 0.06, c0 - w * 0.6, c0 - w * 0.25); Xp.windR = bump(t, 0.05, c0 - 0.02, c1 - w * 0.6, c1 - w * 0.25);
+        Xp.twist = 0.55 * bump(t, 0, 0.07, c0 - w * 0.55, c0 - 0.03); Xp.rear = 0.45 * bump(t, 0, 0.06, c0 - 0.1, c0); Xp.flare = 0.5 * bump(t, 0.02, 0.12, c1 + 0.02, c1 + 0.25); T2.settle = 0.55 * bump(t, c1 + 0.03, c1 + 0.09, c1 + 0.2, C.end); }
       for (let i = 0; i < 2; i++) if (cross(C.cuts[i])) loose(a, A, i); }
     /* a crescent leaves: from his floor point toward the target as it stands now, its edge a diagonal (the second the opposing one) */
     function loose(a, A, i) { const C = CFG.cross; let cr = null; for (const q of CR) if (!q.on) { cr = q; break; } if (!cr) { cr = CR[0]; for (const q of CR) if (q.t > cr.t) cr = q; }
@@ -351,11 +361,15 @@ const BAHA_MOVES = (() => {
       for (let i = 0; i < 8; i++) { const e = ab.td[i]; e.on = L.length ? 1 : 0; e.m = L.length ? L[i % L.length] : null; e.spare = i >= L.length ? 1 : 0; e.tension = 0; e.pulse = 0; e.wrap = 0; if (e.m) { e.x = e.m.x; e.y = e.m.y; e.z = (e.m.r || 0.4) * 0.8; } }
       SND.fan(); }
     function release(a) { const ab = a.bh; for (const e of ab.td) { e.on = 0; e.m = null; } }
-    function bindStep(a, A, t0, t, dt, cross) { const ab = a.bh, C = CFG.bind, T2 = ab.T, L = ab.tg;
+    function bindStep(a, A, t0, t, dt, cross) { const ab = a.bh, C = CFG.bind, T2 = ab.T, Xp = ab.X, L = ab.tg;
       brake(a, dt); faceTo(a, A.cx, A.cy); ab.aim.on = 1; ab.aim.x = A.cx; ab.aim.y = A.cy;
       const reel = sstep(C.wrap, C.snap, t), rec = sstep(C.snap, C.snap + 0.3, t);
       T2.z = CFG.hover.z + 0.25 * bump(t, 0, C.fan, C.snap - 0.1, C.snap + 0.1); T2.pitch = -0.1 * bump(t, 0, C.fan, C.wrap, C.snap) + 0.16 * bump(t, C.snap - 0.05, C.snap, C.snap + 0.1, C.end); T2.s0 = 1; T2.s1 = 0.98 - 0.12 * reel * (1 - rec); T2.s2 = 0.95; T2.beat = 0.5 * (1 - reel) + 0.15;
       T2.tglow = 0.7 + 0.3 * sstep(0, C.wrap, t) + 0.5 * bump(t, C.snap - 0.04, C.snap, C.snap + 0.05, C.snap + 0.3); T2.star = 0.9; T2.jaw = 0.2 + 0.5 * bump(t, C.snap - 0.1, C.snap, C.snap + 0.1, C.snap + 0.35); T2.charge = 0.55; T2.settle = 0.7 * bump(t, C.snap, C.snap + 0.05, C.snap + 0.12, C.end); T2.joint = 0.7;
+      /* (BH-anim) the body through the Bind: he rears and flares all six wings while the eight tendrils stand out in a fan; throws them with one heavy downstroke (the stroke is timed to it); leans back against the reel, wings drawing in; at the snap the wings cinch with the tendrils and he recoils, then opens again */
+      { Xp.rear = 0.85 * bump(t, 0, C.fan * 0.6, C.fan + 0.02, C.wrap) + 0.4 * reel * (1 - sstep(C.snap - 0.05, C.snap + 0.05, t)); Xp.flare = bump(t, 0, C.fan * 0.7, C.fan + 0.04, C.wrap + 0.05) + 0.6 * bump(t, C.snap + 0.12, C.snap + 0.25, C.end - 0.15, C.end); Xp.tfan = bump(t, 0, C.fan * 0.55, C.fan, C.fan + 0.1);
+        const cin = bump(t, C.snap - 0.07, C.snap, C.snap + 0.1, C.snap + 0.34); Xp.tuckL = Xp.tuckR = 0.25 * reel * (1 - rec) + 0.55 * cin; Xp.recoil = 0.8 * bump(t, C.snap - 0.01, C.snap + 0.04, C.snap + 0.12, C.snap + 0.45); Xp.twist = 0; Xp.shake = 0.3 * reel * (1 - sstep(C.snap - 0.03, C.snap, t));
+        if (t < C.fan) { ab.syT = C.fan - t; ab.syP = 0; T2.beat = 0.9; } else if (t < C.wrap) T2.beat = 0.9; }
       if (cross(C.wrap)) { A.teth = 1; SND.wrap(); const f = fx(); if (f) for (let i = 0; i < 8; i++) if (ab.td[i].on) f.wrapped(a, i, ab.td[i]); }
       // the pull: each eligible captive toward its place round the centre, arriving as the tendrils tighten (the game's mover: walls and edges hold)
       if (t > C.wrap && t0 < C.snap && A.pn > 0) { const te = min(t, C.snap), ts = max(t0, C.wrap), rem = C.snap - ts, fr = rem > 1e-4 ? min(1, (te - ts) / rem) : 1; let j = 0;
@@ -374,6 +388,9 @@ const BAHA_MOVES = (() => {
     function sweepStep(a, A, t0, t, dt, cross) { const ab = a.bh, C = CFG.sweep, T2 = ab.T, Xp = ab.X;
       brake(a, dt); const u = cl((t - C.t0) / (C.t1 - C.t0)), ue = u * u * (3 - 2 * u);
       T2.z = lerp(CFG.hover.z, C.z, sstep(0, C.t0, t) * (1 - sstep(C.t1, C.end, t))); T2.bank = A.dir * (0.2 * sstep(0, C.t0, t) * (1 - sstep(C.t1 - 0.1, C.flick, t))); T2.pitch = 0.1 * bump(t, 0, C.t0, C.t1, C.end); T2.s0 = 1; T2.s1 = 0.82 + 0.16 * ue; T2.s2 = 0.7; T2.brake = 0.6 * (1 - sstep(C.t1, C.end, t)); T2.beat = 0.1; T2.joint = 0.9; T2.glow = 0.6; T2.charge = 0.5; T2.settle = 0.5 * bump(t, C.t1, C.t1 + 0.06, C.flick, C.end);
+      /* (BH-anim) the body through the Sweep: while the tail is drawn in he coils AGAINST the turn and looks into it over the dropped shoulder (the model turns the head from the twist); through the turn the wings are tucked, the inside ones hard, the outside ones half; as it ends they are thrown open to stop it (the air brake), then he settles */
+      { const k = sstep(0, C.t0 * 0.8, t) * (1 - sstep(C.t1 - 0.1, C.t1 + 0.08, t)); Xp.twist = -A.dir * 0.7 * bump(t, 0, C.t0 * 0.5, C.t0 * 0.9, C.t0 + 0.1) + A.dir * 0.3 * bump(t, C.t1 - 0.05, C.t1 + 0.04, C.t1 + 0.1, C.flick);
+        Xp.tuckL = k * (A.dir > 0 ? 0.8 : 0.42); Xp.tuckR = k * (A.dir > 0 ? 0.42 : 0.8); Xp.flare = 0.9 * bump(t, C.t1 - 0.04, C.t1 + 0.07, C.flick - 0.04, C.end - 0.02); Xp.rear = 0.35 * bump(t, C.t1 - 0.02, C.t1 + 0.08, C.flick, C.end); T2.jaw = 0.25 + 0.35 * bump(t, C.t0 - 0.05, C.t0 + 0.05, C.t1, C.t1 + 0.1); T2.eye = 1; }
       if (t < C.t0) { Xp.tailMode = 'draw'; Xp.tailK = sstep(0, C.t0 * 0.85, t); Xp.sweep = 0; Xp.spin = 0; }
       else if (t < C.t1 || !A.done) { Xp.tailMode = 'sweep'; Xp.tailK = 1; Xp.sweep = ue; Xp.spin = A.dir * TAU * ue; }
       else if (t < C.flick) { Xp.tailMode = 'flick'; Xp.tailK = (t - C.t1) / (C.flick - C.t1); Xp.sweep = 1; Xp.spin = 0; }
@@ -392,6 +409,9 @@ const BAHA_MOVES = (() => {
     function starStep(a, A, t0, t, dt, cross) { const ab = a.bh, C = CFG.star, T2 = ab.T, Xp = ab.X, P8 = ab.sp8;
       brake(a, dt); if (!A.marked && A.m && !A.m.dead) { A.tx = A.m.x; A.ty = A.m.y; } faceTo(a, A.tx, A.ty); ab.aim.on = 1; ab.aim.x = A.tx; ab.aim.y = A.ty;
       T2.z = CFG.hover.z + 0.5 * sstep(0, C.first, t) * (1 - sstep(C.end - 0.3, C.end, t)); T2.s0 = 1; T2.s1 = 1; T2.s2 = 1; T2.beat = 0.08; T2.pitch = -0.12 * bump(t, 0, C.mark, C.first + 0.5, C.end); T2.star = 1; T2.joint = 1; T2.charge = 0.7; T2.look = 0.3; T2.jaw = 0.15 + 0.5 * bump(t, C.first + 5 * C.gap - 0.1, C.first + 5 * C.gap, C.first + 5 * C.gap + 0.15, C.end);
+      /* (BH-anim) the body through Starfall: he rises with his chest out; each wing in turn snaps out to point as its pulse runs to the tip (the model springs it past its mark), holds, stabs down as its lance is called and lets go; after the last lance all six spread wide, then ease */
+      { const tl5 = C.first + (C.n - 1) * C.gap; Xp.rear = 0.4 * sstep(0, C.mark, t) * (1 - sstep(tl5, tl5 + 0.3, t)); Xp.flare = bump(t, tl5 + 0.03, tl5 + 0.13, C.end - 0.25, C.end);
+        for (let i = 0; i < 6; i++) { const tp = C.open + i * C.openGap, tl = C.first + i * C.gap; Xp.pt[i] = cl(sstep(tp, tp + 0.06, t) * (1 - sstep(tl + 0.04, tl + 0.26, t)) - 0.5 * bump(t, tl - 0.08, tl - 0.015, tl + 0.02, tl + 0.12)); } }
       // a pulse runs to the tip of each wing in turn (each lights its sigil); and again as its lance is called down
       for (let i = 0; i < 6; i++) { const tp = C.open + i * C.openGap, ti = C.first + i * C.gap - 0.1; Xp.wp[i] = max(t > tp && t < tp + 0.2 ? (t - tp) / 0.2 : 0, t > ti && t < ti + 0.12 ? (t - ti) / 0.12 : 0); if (cross(tp + 0.18)) SND.sigil(i); }
       // the impact circles are marked here and do not move again: a target that walks out of its circle escapes that lance
@@ -413,7 +433,8 @@ const BAHA_MOVES = (() => {
       // flight's own share: the stroke quickens with speed, the lower pair brakes when he slows, he banks into his turns, the nose dips into a run
       const sp = ab.sp, accl = dt > 0 ? (sp - ab.sp0) / dt : 0; ab.sp0 = sp; ab.accS = lerp(ab.accS, max(-30, min(30, accl)), ex(6, dt)); const run = cl(sp / 6);
       if (!ab.act && !a.bhUlt && ab.lift > 0.01) { T2.z += 0.9 * ab.lift; T2.s2 -= 0.3 * ab.lift; T2.s1 -= 0.08 * ab.lift; }   // (an enemy's warning under his wings: he rises and draws the lower pair in, so the telegraph reads)
-      if (!ab.act && !a.bhUlt) { T2.beat += 0.4 * run; T2.brake += cl(-ab.accS / 14); T2.pitch += 0.1 * run - 0.012 * ab.accS; T2.s1 -= 0.05 * run; T2.s2 -= 0.1 * run; }
+      const clm = cl((T2.z - C2.z) * 1.3);   // (a climb under way: the height he is asked for is above him)
+      if (!ab.act && !a.bhUlt) { T2.beat += 0.07 + 0.36 * run + 0.3 * clm; T2.brake += cl(-ab.accS / 14); T2.pitch += 0.1 * run - 0.012 * ab.accS; T2.s0 -= 0.05 * run; T2.s1 -= 0.1 * run; T2.s2 -= 0.14 * run; }
       /* the heading he SHOWS. His spread wings are presented to the camera in every state (the model: yaw 1 = facing the view, 0 = side-on, where six
          wings are a line): the heading he fights on (ab.hd) only leans him toward his target, 5 to 15 degrees off the view, to its side of the screen.
          The Eclipse Sweep's full turn is the one exception (spin). His banking follows the turn he shows, as an accent. */
@@ -424,14 +445,22 @@ const BAHA_MOVES = (() => {
       const fin5 = a.st === 'fight' && ab.ready && a.life < 5 ? 1 - max(0, a.life) / 5 : 0; ab.fin5 = fin5;
       if (fin5 > 0) { T2.star = max(T2.star, 0.6 + 0.4 * fin5); T2.joint = max(T2.joint, 0.4 + 0.5 * fin5); T2.tglow = max(T2.tglow, 0.5 + 0.4 * fin5); T2.charge = max(T2.charge, 0.2 + 0.4 * fin5); }
       // the arrival: he comes down from above, the chest star lights, the six wings unfold in sequence; the leaving: the wings fold and he thins away
-      const en = ab.en; if (en >= 0 && en < CFG.enter + 0.4) { const e = cl(en / CFG.enter); Xp.unfold = sstep(0.12, 0.92, e); T2.z = CFG.hover.z + 5.5 * (1 - eout(cl(en / (CFG.enter * 0.7)))); T2.star = 1; T2.joint = 0.3 + 0.7 * e; T2.s0 = T2.s1 = T2.s2 = 1; T2.beat = 0.2 + 0.5 * bump(en, CFG.enter * 0.6, CFG.enter * 0.8, CFG.enter, CFG.enter + 0.3); T2.brake = 0.8 * bump(en, CFG.enter * 0.4, CFG.enter * 0.7, CFG.enter, CFG.enter + 0.3); T2.tglow = e; T2.charge = 0.3 + 0.5 * bump(en, CFG.enter * 0.7, CFG.enter * 0.9, CFG.enter, CFG.enter + 0.4); T2.roar = bump(en, CFG.enter * 0.82, CFG.enter * 0.9, CFG.enter, CFG.enter + 0.2); T2.jaw = 0.1 + 0.8 * T2.roar; if (en < CFG.enter * 0.7) C2.z = T2.z; }
+      /* (BH-anim) he comes down curled in his own wings, the tail coiled under him; the star lights, he uncurls and the pairs unfurl in turn (the model: main, upper, lower); they stretch past full, he rears and roars, and the first heavy downstroke falls as the stretch lets go (the stroke is timed to it) */
+      const en = ab.en; if (en >= 0 && en < CFG.enter + 0.6) { const E = CFG.enter, e = cl(en / E); Xp.unfold = sstep(0.12, 0.92, e); T2.z = CFG.hover.z + 5.5 * (1 - eout(cl(en / (E * 0.7)))); T2.star = 1; T2.joint = 0.3 + 0.7 * e; if (en < E + 0.3) T2.s0 = T2.s1 = T2.s2 = 1;
+        if (!ab.act) { T2.beat = 0.12 + 0.85 * bump(en, E * 0.86, E * 0.93, E + 0.3, E + 0.6); if (en < E * 0.93) { ab.syT = E * 0.93 - en; ab.syP = 0; } } T2.brake = 0.8 * bump(en, E * 0.4, E * 0.7, E * 0.88, E + 0.1); T2.tglow = e; T2.charge = 0.3 + 0.5 * bump(en, E * 0.7, E * 0.9, E, E + 0.4); T2.roar = bump(en, E * 0.82, E * 0.9, E, E + 0.2); T2.jaw = 0.1 + 0.8 * T2.roar;
+        if (!ab.act) { Xp.bow = 1 - sstep(0.08, 0.5, e); Xp.flare = bump(en, E * 0.74, E * 0.86, E * 0.93, E + 0.1); Xp.rear = 0.75 * bump(en, E * 0.78, E * 0.88, E + 0.05, E + 0.4); Xp.shake = 0.3 * T2.roar; if (e < 0.75) { Xp.tailMode = 'draw'; Xp.tailK = 1 - sstep(0.3, 0.75, e); } }
+        if (en < E * 0.7) C2.z = T2.z; }
       else if (ab.ready || a.st !== 'enter') Xp.unfold = 1;
-      if (a.st === 'leave') { const u = cl((a.lv || 0) / 0.7); Xp.dissolve = max(Xp.dissolve, u); T2.s0 = T2.s1 = T2.s2 = 0.35; T2.z = CFG.hover.z + 1.6 * u; T2.tglow = 0.2; T2.star = 0.3; T2.beat = 0.6; }
+      /* the leaving: a last beat, then he bows his head, the wings fold round him, the tail coils in, and he thins away upward */
+      if (a.st === 'leave') { const u = cl((a.lv || 0) / 0.7); Xp.dissolve = max(Xp.dissolve, u); T2.s0 = T2.s1 = T2.s2 = 0.35; T2.z = CFG.hover.z + 1.6 * u; T2.tglow = 0.2; T2.star = 0.3; T2.beat = 0.6; Xp.bow = sstep(0, 0.55, u); Xp.tailMode = 'draw'; Xp.tailK = sstep(0, 0.8, u); }
       if (a.bhUlt && UL && UL.pose) { try { UL.pose(a, T2, Xp, C2); } catch (e) { wn('ult pose', e); } }
+      /* (BH-anim) the judgement's rise stops under the top bar: what his crown would pass it by is taken off the height he is asked for (eased, on the clock) */
+      { let want = 0; if (a.bhUlt) { try { const Hh = X.H ? X.H() : 0; if (Hh > 0) { const E = envB(a), top = sy(a.y) + E.y0, lim = Hh * 0.085; want = max(0, min(1.8, ab.zHud + (lim - top) / Tz)); } } catch (e) {} } ab.zHud += (want - ab.zHud) * ex(a.bhUlt ? 5 : 2, dt); if (ab.zHud > 0.005) T2.z -= ab.zHud; }
       // a little life in the hover: breathing, the wings' small independent adjustments, the star's slow pulse
       const t = ab.clock; T2.s0 += 0.025 * sin(t * 1.31); T2.s1 += 0.02 * sin(t * 1.07 + 1); T2.s2 += 0.03 * sin(t * 1.53 + 2); T2.star += 0.08 * sin(t * 2.3); T2.pitch += 0.025 * sin(t * 0.83 + 1); T2.tglow += 0.06 * sin(t * 1.9);
       for (const kk in DEF) C2[kk] += (T2[kk] - C2[kk]) * ex(RATE[kk], dt);
-      ab.wph = (ab.wph + dt * (0.38 + 0.5 * cl(C2.beat) + 0.03 * sp)) % 1;
+      /* (BH-anim) the stroke's clock: just under one stroke a second in the hover, quicker in travel, in a climb, braking and when he beats hard; an attack may time a downstroke (syT s from now the phase is syP: the clock hurries or waits, it never jumps); calmer with reduced motion */
+      { let rate = (0.84 + 0.4 * run + 0.3 * clm + 0.2 * cl(C2.brake) + 0.3 * cl(C2.beat - 0.45)) * (rmo() ? 0.6 : 1); if (ab.syT > 0.001) { let d = ab.syP - ab.wph; d -= floor(d); if (d / ab.syT < rate * 0.55) d += 1; rate = max(0.45, min(3.4, d / ab.syT)); } ab.wph = (ab.wph + dt * rate) % 1; ab.syT = 0; }
       // the head: an attack's aim wins; else the nearest enemy the game's targeting gives (looked for a few times a second)
       ab.lookT -= dt; if (ab.lookT <= 0) { ab.lookT = 0.3; let f = null; try { f = H.near(a.x, a.y, 9)[0] || null; } catch (e) {} ab.lk = f; }
       const ha = P._ha; let aim = false; if (ab.aim.on) { ha.x = (ab.aim.x - a.x) * Tz; ha.y = (ab.aim.y - 0.5 - a.y) * Tz; aim = true; } else if (ab.lk && !ab.lk.dead) { ha.x = (ab.lk.x - a.x) * Tz; ha.y = (ab.lk.y - 0.5 - a.y) * Tz; aim = true; }
@@ -444,7 +473,10 @@ const BAHA_MOVES = (() => {
       P.tailMode = MODES[Xp.tailMode] ? Xp.tailMode : 'rest'; P.tailK = cl(Xp.tailK); P.sweep = cl(Xp.sweep); P.spin = fin0(Xp.spin);
       const oy = 0.02 + (a.dropZ || 0); for (let i = 0; i < 8; i++) { const e = ab.td[i], q = P.tendrils[i]; if (e.on) { q.x = (e.x - a.x) * Tz; q.y = (e.y - e.z - a.y + oy) * Tz; q.tension = cl(e.tension); q.pulse = cl(e.pulse); q.wrap = cl(e.wrap); } else { q.x = null; q.y = null; q.tension = 0; q.pulse = 0; q.wrap = 0; } }
       P.converge = cl(C2.conv); P.tendrilGlow = cl(C2.tglow); P.dissolve = cl(Xp.dissolve); P.charge = cl(C2.charge);
+      P.rear = cl(fin0(Xp.rear)); P.flare = cl(fin0(Xp.flare)); P.twist = max(-1, min(1, fin0(Xp.twist))); P.tuckL = cl(fin0(Xp.tuckL)); P.tuckR = cl(fin0(Xp.tuckR)); P.tendrilFan = cl(fin0(Xp.tfan)); P.brace = cl(fin0(Xp.brace)); P.recoil = cl(fin0(Xp.recoil)); P.shake = cl(fin0(Xp.shake)); P.flinch = cl(fin0(Xp.flinch));
+      P.gust = cl(fin0(Xp.gust)); P.gustX = fin0(Xp.gx); P.gustY = fin0(Xp.gy); P.neckCoil = cl(fin0(Xp.coil)); P.bow = cl(fin0(Xp.bow)); P.windL = cl(fin0(Xp.windL)); P.windR = cl(fin0(Xp.windR)); for (let i = 0; i < 6; i++) P.wingPoint[i] = cl(fin0(Xp.pt[i]));
       // next frame's targets start from rest
+      Xp.rear = Xp.flare = Xp.twist = Xp.tuckL = Xp.tuckR = Xp.tfan = Xp.brace = Xp.recoil = Xp.shake = Xp.flinch = Xp.gust = Xp.coil = Xp.bow = Xp.windL = Xp.windR = 0; for (let i = 0; i < 6; i++) Xp.pt[i] = 0;
       for (const kk in DEF) T2[kk] = DEF[kk]; ab.aim.on = 0; if (!ab.act) { Xp.slashL = 0; Xp.slashR = 0; if (!a.bhUlt) { Xp.tailMode = 'rest'; Xp.tailK = 0; Xp.sweep = 0; Xp.spin = 0; } for (let i = 0; i < 6; i++) Xp.wp[i] = 0; }
       // the veil: he thins while his wings would cover the pet or an enemy's warning (looked at a few times a second)
       ab.veilT -= dt; if (ab.veilT <= 0) { ab.veilT = 0.15; let w = 1, zn = 0; try { const bb = bounds(szPx(a), P), X0 = sx(a.x), Y0 = sy(a.y), mx = (bb.x1 - bb.x0) * 0.14, my = (bb.y1 - bb.y0) * 0.14, x0 = X0 + bb.x0 + mx, x1 = X0 + bb.x1 - mx, y0 = Y0 + bb.y0 + my, y1 = Y0 + bb.y1 - my, px = sx(me.x), py = sy(me.y) - 0.5 * Tz;
