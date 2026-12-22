@@ -1389,7 +1389,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       else L = (WH * (ring * 1.2 + ln * dec * 0.8) + SC * (ring + (ln + ln2) * dec * 1.2 + gl2 * dec * 0.35 + exp(-r * r / 0.1) * (1.0 - p) * 0.5)) * (1.0 - smoothstep(0.92, 1.0, r)); L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
     if (v_k < 1403.5) { float x = u.x, al = 0.5 + 0.5 * u.y, tp = smoothstep(0.22, 0.6, al) * (0.4 + 0.6 * al) * (1.0 - smoothstep(0.7, 1.0, al)), A = smoothstep(0.08, 0.22, x) * (1.0 - smoothstep(0.26, 0.66, x)) * tp * 0.52 * v_q.x * v_c.a;
       gl_FragColor = vec4(vec3(0.03, 0.012, 0.016) * A, A); return; }
-    if (v_k < 1404.5) { float x = u.x, tp = pow(max(0.0, 1.0 - x), 1.3) * smoothstep(0.0, 0.05, x), w = 0.16 * (0.3 + 0.7 * tp) + 0.02;
+    if (v_k < 1404.5) { float x = u.x, tp = pow(max(0.0, 1.0 - x), 1.3) * smoothstep(0.0, 0.14, x), w = 0.16 * (0.3 + 0.7 * tp) + 0.02;
       L = (WH * exp(-sq(u.y / w)) * 1.3 + col * (exp(-sq(u.y / (w * 3.2))) * 0.8 + exp(-sq(u.y / w)) * 0.5)) * tp * v_q.x * (1.0 - smoothstep(0.8, 1.0, ay)) * pk; L = min(L * v_c.a, vec3(1.0)); gl_FragColor = vec4(L, max(max(L.r, L.g), L.b)); return; }
     if (v_k < 1405.5) { float al = 0.5 + 0.5 * u.x, w = mix(max(0.05, v_c.r), 1.0, al), q = ay / w, ins = 1.0 - smoothstep(0.45, 1.0, q), tt = v_q.z;
       float ds = 0.45 + 0.55 * n2(vec2(u.y / w * 5.0 + sd, al * 2.2 - tt * 0.9)), mo = pow(n2(vec2(u.y / w * 14.0 - sd, al * 7.0 - tt * 2.2)), 5.0) * 2.5;

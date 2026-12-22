@@ -210,7 +210,8 @@ const BAHA_FX = (() => {
       if (solid) Q.ns += nv; else Q.nl += nv; }
     /* the tail tip's arc: a strip along its recorded path, newest (its head) to oldest, its width across the path */
     function tipArc(Q) { let m = 0; for (let k = 0; k < TT.n; k++) { const j = ((TT.h - 1 - k + NT * 2) % NT) * 3; if (clock - TT.P[j + 2] < ALIFE) m++; else break; } if (m < 3) return;
-      const A = room(Q, false, (m - 1) * 6), W = T() * 0.3, fade = clock > TT.until ? 1 - cl((clock - TT.until) / ALIFE) : 1; let o = Q.nl * 12, pnx = 0, pny = 0, px0 = 0, py0 = 0, pu = 0;
+      let len = 0; for (let k = 0; k < m - 1; k++) { const j = ((TT.h - 1 - k + NT * 2) % NT) * 3, j2 = ((TT.h - 2 - k + NT * 2) % NT) * 3; len += hypot(TT.P[j] - TT.P[j2], TT.P[j + 1] - TT.P[j2 + 1]); }
+      const A = room(Q, false, (m - 1) * 6), W = T() * 0.3, fade = (clock > TT.until ? 1 - cl((clock - TT.until) / ALIFE) : 1) * sstep(0.3, 1.6, len);   /* (a tip that has hardly moved leaves no arc: never a bright stub) */ if (!(fade > 0.004)) return; let o = Q.nl * 12, pnx = 0, pny = 0, px0 = 0, py0 = 0, pu = 0;
       for (let k = 0; k < m; k++) { const j = ((TT.h - 1 - k + NT * 2) % NT) * 3, jn = ((TT.h - 1 - min(m - 1, k + 1) + NT * 2) % NT) * 3, jp = ((TT.h - 1 - max(0, k - 1) + NT * 2) % NT) * 3, x = sx(TT.P[j]), y = sy(TT.P[j + 1]);
         let tx = sx(TT.P[jn]) - sx(TT.P[jp]), ty = sy(TT.P[jn + 1]) - sy(TT.P[jp + 1]); const tl = hypot(tx, ty) || 1; tx /= tl; ty /= tl; const nx = -ty * W, ny = tx * W, u = (clock - TT.P[j + 2]) / ALIFE, jump = k > 0 && hypot(x - px0, y - py0) > T() * 0.9;
         if (k && !jump) { o = vtx(Q, A, o, px0 + pnx, py0 + pny, pu, 1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0); o = vtx(Q, A, o, px0 - pnx, py0 - pny, pu, -1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0); o = vtx(Q, A, o, x + nx, y + ny, u, 1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0);
