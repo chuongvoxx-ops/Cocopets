@@ -282,6 +282,16 @@ vec3 tgGrass(vec2 p, vec3 T, float fl) {
 // a stone's face in a wall or a step (u along, v up, px): rounded rubble in courses; x its relief 0..1, y/z the stone's hashes, w the joint
 vec4 tgStone(vec2 q, vec2 sz) { vec4 v = tgV(q / sz, 0.72); float gap = v.x * min(sz.x, sz.y); return vec4(smoothstep(0.12, 1.7, gap) * (0.9 + 0.1 * v.z), v.y, v.z, gap); }
 /*</TG-FN>*/
+/*<BAHA-FN (BH: Bahamut, 02fc BAHA_GL): a skinned part's own direction in the pass (bhQ: vQ its rotation); the dungeon as a reflection (bhEnv: a broad cool light overhead, the warm rim's source behind, a low warm band at the horizon, a dark floor), blurred by the roughness; a brushed metal's stretched highlight (bhAn: t the grain's direction)>*/
+vec3 bhQ(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+vec3 bhEnv(vec3 r, float rough) { float up = dot(r, uUP), w = 0.05 + rough * 0.55;
+  vec3 e = up >= 0.0 ? mix(vec3(0.075, 0.08, 0.1), vec3(0.4, 0.48, 0.64), pow(up, 0.8)) : mix(vec3(0.075, 0.08, 0.1), vec3(0.03, 0.026, 0.024), clamp(-up * 3.0, 0.0, 1.0));
+  e += vec3(1.2, 1.42, 1.8) * smoothstep(1.0 - 2.2 * w - 0.42, 1.0 - 0.3 * w, dot(r, uLS)) / (1.0 + rough * 1.5);
+  e += uRim * smoothstep(0.62 - w, 0.98 - 0.3 * w, dot(r, uLR)) / (1.0 + rough * 1.4);
+  float hz = up - 0.02; e += vec3(0.55, 0.32, 0.16) * exp(-hz * hz / (0.004 + rough * 0.06)) * 0.3;
+  return e * uAmb; }
+float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0.0, 1.0 - th * th), 0.5 / (rough * rough + 0.002)); }
+/*</BAHA-FN>*/
 void main() {
   if (uClip.x > 0.5) { if (vW.z < uClip.y) discard; if (vW.z < uClip.y + uClip.z) { float wl = 1.0 - (vW.z - uClip.y) / uClip.z; gl_FragColor = vec4(mix(vec3(0.35, 0.9, 1.0), vec3(1.0), wl * wl) * uAlpha, uAlpha); return; } }   // (S.clip: nothing below a level; a bright waterline band just above the cut)
   if (uOutF.a > 0.0) { gl_FragColor = vec4(uOutF.rgb * uAlpha, uAlpha); return; }
@@ -3463,6 +3473,90 @@ void main() {
     qC+=CY*qDE*2.0+WH*qDE*qDE;
     gl_FragColor=vec4(vec3(tone(qC.r),tone(qC.g),tone(qC.b))*uAlpha,uAlpha);return;}
   /*</LV-MAT>*/
+  /*<BAHA-MAT 2500..2519 (BH: 02fc BAHA_GL, Bahamut the Thirteenth Anima; ids in its api). A standalone block, separate ifs; it always returns. Its meshes are skinned (vQ: a part's rotation; L, NL its own frame). uXP: [star, joints, eyes, charge], [blades, tendrils, lock (the tendrils' draws: convergence), throat], [pulse left, pulse right (the tendrils' draws: four pulses), px a unit, flags (1 the bloom pass: lit parts only; 2 a wing's draw: aux is the wing's own coordinate, + 2 on the right wing)]; uOcc[11] the Star Core's place (its blue light falls on the plates near it); uSpill the dissolve (noise holes, scarlet-hot edges). 2500 black titanium (metal, roughness 0.28..0.42 with the grain, fine machining marks that show in a highlight once they are wider than a pixel, a silver bevel where edge is 1; .2 a matte recess, .3 lacquer), 2501 gold (brushed along the part; .2 brushed radially round its x axis, .3 a polished cutting edge), 2502 silver (.2 the talons' steel, .3 a polished piston rod), 2503 obsidian (black glass; .2 the inset blade), 2504 the scarlet membrane (two-sided, deeper by the ribs, thin spans let light through, veins and dim currents; the id's fraction / 0.45 runs out from the wrist, edge 0 on a rib .. 1 mid-span, aux the wing's coordinate: the Starfall pulse), 2505 the Star Core (faceted, blue-white, its four points kept at full light; .2 the socket's lens), 2506 a powered seam (.2 the thin lit ring, .3 scarlet: the tail's last joints, the tendrils' ports), 2507 an eye, 2508 the throat (.2 gum), 2509 a steel tooth (.2 a claw), 2510 an aether tendril (a translucent ribbon: a hot filament, soft rims, streams along it; edge across, aux along, the fraction x 10 its pulse's slot), 2511 the tail's red blade>*/
+  if(id>=2500&&id<=2519){
+    float bF=vA.x-float(id),bT=uTime,bDE=0.0;
+    if(uSpill>0.0){float dn=vn(L.xy*0.8+vec2(0.0,bT*0.5)+L.z*0.6)*0.55+vn(L.yz*2.1+L.x*1.3-vec2(bT*0.4,0.0))*0.3+vn(L.xz*4.7+3.0)*0.15,th=uSpill*1.15-0.08;if(dn<th)discard;bDE=smoothstep(th+0.1,th,dn);}
+    vec4 xa=uXP[0],xb=uXP[1],xc=uXP[2];float bStar=xa.x,bJoint=xa.y,bEye=xa.z,bChg=xa.w,bBlade=xb.x,bTen=xb.y,bLock=xb.z,bThr=xb.w,bPx=xc.z,bBloom=step(0.5,mod(xc.w,2.0)),bWing=step(1.5,xc.w);
+    float bRt=step(1.5,ao)*bWing,bS=ao-2.0*bRt,bAO=mix(clamp(ao,0.0,1.0),1.0,bWing);
+    float nv=max(0.001,dot(n,uV)),nl=dot(n,uLK),fr=pow(1.0-nv,5.0),hm=0.5+0.5*dot(n,uUP);
+    float oc=uNOcc>0.5?occAO(vW,n):1.0,sh=uNOcc>0.5&&uLow<0.5?occSH(vW,uLK):1.0,dif=max(nl,0.0)*sh;
+    vec3 hv=normalize(uLK+uV),rr=2.0*nv*n-uV,KEY=vec3(1.55,1.6,1.72)*uAmb,c=vec3(0.0),em=vec3(0.0);
+    vec3 SC=vec3(1.0,0.07,0.06),GE=vec3(1.0,0.62,0.2),GW=vec3(1.0,0.84,0.5),WH=vec3(1.7,1.6,1.45),BL=vec3(0.5,0.72,1.6);
+    /* the grain: along the part's own z (round its x for the radial faces); the Star Core's light; the wing's pulse */
+    vec3 gl=abs(NL.z)>0.92?vec3(1.0,0.0,0.0):vec3(0.0,0.0,1.0);if(id==2501&&bF>0.15&&bF<0.25)gl=normalize(vec3(0.0,-L.z,L.y)+vec3(0.0,1e-4,0.0));
+    vec3 tgl=normalize(gl-NL*dot(gl,NL)),tg=normalize(bhQ(vQ,tgl)),bt=cross(n,tg);float gAc=dot(L,cross(NL,tgl)),gAl=dot(L,tgl);
+    float bDet=smoothstep(1.2,3.6,0.1*bPx)*(1.0-uLow),g1=vn(vec2(gAc*26.0,gAl*1.1)),g2=vn(vec2(gAc*9.0+3.0,gAl*0.5+1.7));
+    vec3 sd=uOcc[11].xyz-vW;float sl=length(sd)/0.06,sA=bStar*uOcc[11].w/(1.0+sl*sl*0.045)*max(0.0,dot(n,sd/max(1e-5,length(sd)))*0.75+0.25);vec3 starL=BL*sA;
+    float pp=mix(xc.x,xc.y,bRt),pul=bWing*step(0.002,pp)*sin(3.14159*clamp(pp,0.0,1.0))*exp(-pow((bS-pp)/0.07,2.0));
+    if(id==2500||id==2501||id==2502||id==2509){
+      float lac=(id==2500&&bF>0.25)?1.0:0.0,rec=(id==2500&&bF>0.15&&bF<0.25)?1.0:0.0,pol=(id!=2500&&id!=2509&&bF>0.25)?1.0:0.0,v2=(id!=2500&&bF>0.15&&bF<0.25)?1.0:0.0;
+      vec3 F0=vec3(0.15,0.155,0.18);float rough=0.35+0.07*(g2*2.0-1.0),anis=0.55,dfk=0.02;
+      if(rec>0.5){F0=vec3(0.035,0.035,0.04);rough=0.62;anis=0.0;}
+      if(lac>0.5){F0=vec3(0.05,0.05,0.06);rough=0.1;anis=0.0;}
+      if(id==2501){F0=vec3(1.0,0.76,0.34);rough=0.28+0.06*(g2*2.0-1.0);anis=0.75;if(v2>0.5)rough=0.26+0.05*(g2*2.0-1.0);if(pol>0.5){F0=vec3(1.0,0.82,0.46);rough=0.19+0.05*(g2*2.0-1.0);anis=0.3;}}
+      if(id==2502){F0=vec3(0.9,0.91,0.95);rough=0.22;anis=0.4;if(v2>0.5){F0=vec3(0.62,0.64,0.7);rough=0.25+0.05*(g2*2.0-1.0);anis=0.8;}if(pol>0.5){F0=vec3(0.95,0.95,0.97);rough=0.09;anis=0.15;}}
+      if(id==2509){F0=bF>0.15?vec3(0.95,0.7,0.3):vec3(0.74,0.72,0.68);rough=bF>0.15?0.2:0.26;anis=0.3;}
+      /* the bevel: black titanium's rims and cutting edges are silver, polished */
+      float bev=id==2500?smoothstep(0.78,0.92,edge)*(1.0-rec):0.0;F0=mix(F0,vec3(0.86,0.87,0.92),bev);rough=mix(rough,0.2,bev);
+      /* wear only where moving surfaces meet (the occluded seams near joints): fine bright scuffs */
+      float wr=(1.0-bWing)*(1.0-bAO)*smoothstep(0.55,0.75,vn(vec2(gAc*7.0,gAl*3.0)))*(1.0-rec)*bDet;rough=mix(rough,0.5,wr*0.5);
+      vec3 nm=normalize(n+bt*(g1-0.5)*0.11*bDet*anis);float nvm=max(0.001,dot(nm,uV));vec3 rm=2.0*nvm*nm-uV;
+      vec3 Fr=F0+(1.0-F0)*fr*(1.0-rough*0.6),ev=bhEnv(rm,rough);
+      float nh=max(0.0,dot(nm,hv)),pw=2.0/(rough*rough+0.003),sp=pow(nh,pw)*(pw+2.0)/8.0,an=bhAn(tg,hv,rough*0.8)*(0.35+0.65*pow(nh,pw*0.08));
+      float spec=mix(sp,an*1.3,anis*0.7)*max(0.0,nl)*sh;
+      /* the membrane beneath a wing's blade: a narrow scarlet reflection */
+      float scr=bWing*smoothstep(0.5,0.92,dot(bhQ(vQ,vec3(-0.35,0.94,0.0)),rm))*(0.35+0.65*fr+0.3*(1.0-rough));
+      float cav=mix(0.35,1.0,bAO)*oc;
+      c=(F0*dfk*(dif*KEY+0.3)+Fr*(ev*cav+spec*KEY)+Fr*SC*scr*0.55*cav)*(1.0+wr*0.6);
+      c+=pow(1.0-nv,2.6)*max(0.0,dot(n,uLR)+0.3)*uRim*0.16*cav;
+      c+=(F0*0.35+0.05)*starL*(1.0+2.0*(1.0-rough));
+      if(id==2509)c+=GE*bThr*0.25*max(0.0,-n.z*0.5+0.5);
+      em=mix(GW,WH,0.4)*pul*1.3+SC*bBlade*bWing*smoothstep(0.75,1.0,edge)*0.9;
+      c+=em;}
+    if(id==2503){float ins=step(0.15,bF);vec3 ev=bhEnv(rr,0.06),ev2=bhEnv(rr,0.4);float fd=0.045+0.955*fr,nh=max(0.0,dot(n,hv));
+      vec3 dp=mix(vec3(0.012,0.008,0.016),vec3(0.07,0.012,0.03),pow(1.0-nv,1.5))*(0.6+0.8*g2);
+      float bev=smoothstep(0.78,0.92,edge);vec3 FS2=vec3(0.86,0.87,0.92),FrS=FS2+(1.0-FS2)*fr;
+      float scr=smoothstep(0.45,0.9,dot(bhQ(vQ,vec3(-0.35,0.94,0.0)),rr));
+      c=dp*(0.5+dif*KEY)+ev*fd*1.25*oc+ev2*0.03+KEY*pow(nh,700.0)*5.0*max(0.0,nl)*sh+SC*scr*(0.1+0.5*fd)*oc;
+      if(ins>0.5)c=c*0.7+vec3(0.1,0.1,0.13)*ev2;
+      c=mix(c,FrS*(bhEnv(rr,0.2)*oc+KEY*pow(nh,50.0)*6.5*max(0.0,nl)*sh),bev);
+      c+=pow(1.0-nv,2.6)*max(0.0,dot(n,uLR)+0.3)*uRim*0.2+vec3(0.06)*starL;
+      em=mix(GW,WH,0.4)*pul*1.3+SC*bBlade*bev*0.9;c+=em;}
+    if(id==2504){float u=clamp(bF/0.45,0.0,1.0),sv=clamp(edge,0.0,1.0),rib=1.0-abs(sv*2.0-1.0),dm=abs(fract(sv*3.0+0.5)-0.5)/3.0,mrib=smoothstep(0.012,0.004,dm)*step(0.1,sv)*step(sv,0.9)*smoothstep(0.08,0.3,u),thick=1.0-0.78*pow(rib,0.8)*(0.25+0.75*u)*(1.0-0.5*smoothstep(0.05,0.0,dm));
+      vec2 q=vec2(u*7.0,rib*2.6+bS*3.0);float w0=vn(q*0.9+vec2(0.0,bT*0.05)),v1=abs(vn(q*vec2(1.0,2.2)+vec2(w0*1.6,0.0))-0.5),v2=abs(vn(q*vec2(2.6,5.5)+vec2(3.0,w0*2.0))-0.5);
+      float vein=smoothstep(0.045,0.0,v1)*0.9+smoothstep(0.03,0.0,v2)*0.45*bDet,ribV=smoothstep(0.16,0.0,rib);
+      float cur=vein*(0.5+0.5*sin(u*19.0-bT*1.6+w0*6.0))*(0.35+0.65*smoothstep(0.2,0.8,vn(vec2(u*3.0-bT*0.35,rib*2.0))));
+      vec3 alb=mix(vec3(0.95,0.06,0.04),vec3(0.26,0.008,0.014),thick*0.85+0.15*ribV)*(0.85+0.3*w0);alb*=(1.0-0.45*vein)*(1.0-0.75*mrib);
+      float wrap=clamp((nl+0.45)/1.45,0.0,1.0)*mix(1.0,sh,0.6),back=clamp((-nl+0.3)/1.3,0.0,1.0),nh=max(0.0,dot(n,hv));
+      vec3 amb=mix(vec3(0.1,0.09,0.11),vec3(0.34,0.36,0.44),hm)*uAmb*mix(1.0,oc,0.6);
+      vec3 tr=vec3(1.5,0.2,0.07)*(1.0-thick)*(back*1.15+0.12)*(0.75+0.5*w0)*uAmb;
+      c=alb*(wrap*KEY*0.95+amb)+tr+vec3(1.0,0.75,0.7)*pow(nh,26.0)*0.16*wrap*(1.0-thick*0.5)+pow(1.0-nv,3.0)*max(0.0,dot(n,uLR)+0.35)*uRim*0.2;
+      c+=vec3(0.07,0.03,0.08)*starL;
+      em=vec3(1.5,0.16,0.08)*cur*(0.1+0.22*bTen+0.5*bChg)+mix(GW,WH,0.3)*pul*(0.7+0.6*vein);c+=em;}
+    if(id==2505){float lens=step(0.15,bF),fl=0.5+0.5*vn(L.yz*3.1+vec2(bT*0.9,-bT*0.6)),fc=pow(nv,1.6),k=0.55+0.95*min(1.6,bStar);
+      if(lens>0.5){float r=length(L.yz);c=vec3(0.02,0.035,0.09)+BL*(0.1+0.9*bStar)*exp(-r*r*1.3)*(0.7+0.3*fl);em=c*0.6;}
+      else{vec3 base=mix(vec3(0.32,0.52,1.5),vec3(1.5,1.7,2.1),fc*(0.45+0.55*fl));base*=1.0-0.5*smoothstep(0.86,1.0,edge);
+        float nh=max(0.0,dot(n,hv));c=base*k+vec3(1.0)*pow(nh,120.0)*2.0*sh+bhEnv(rr,0.05)*(0.05+0.6*fr);em=base*k*0.85;}}
+    if(id==2506){float ring=step(0.15,bF)*step(bF,0.25),red=step(0.25,bF),fl=0.75+0.25*sin(bT*3.1+L.z*2.0+L.y);
+      float lk=bLock*(1.0-bLock)*4.0;vec3 col=red>0.5?vec3(1.7,0.12,0.07)*(0.45+0.5*bTen+0.4*bChg):GE*(0.3+1.25*bJoint)*(ring>0.5?1.3:1.0)+WH*(lk*1.2+0.5*bLock);
+      c=col*fl*(0.55+0.45*nv);em=c;}
+    if(id==2507){float sl=smoothstep(0.09,0.02,abs(L.z-0.4*1.0))*0.0;vec3 col=mix(vec3(1.6,0.55,0.08),vec3(1.9,1.5,0.8),pow(nv,2.0));c=col*(0.35+1.0*bEye)*(0.9+0.1*sin(bT*5.0))+sl;em=c;}
+    if(id==2508){float gum=step(0.15,bF),dp=clamp(ao,0.0,1.0),fl=vn(L.xy*2.0-bT*1.1);
+      if(gum>0.5){c=vec3(0.16,0.02,0.02)*(0.3+dif+0.4*hm)+vec3(1.0)*pow(max(0.0,dot(n,hv)),60.0)*0.5*sh+GE*bThr*0.35;em=GE*bThr*0.2;}
+      else{c=vec3(0.05,0.015,0.012)*(0.4+hm)+mix(vec3(1.5,0.42,0.08),vec3(1.7,1.1,0.5),bThr*fl)*(0.1+1.1*bThr)*(1.0-0.75*dp)*(0.7+0.3*fl);em=c*0.8;}}
+    if(id==2511){float cen=1.0-smoothstep(0.0,0.9,edge);vec3 col=mix(vec3(0.9,0.03,0.03),vec3(1.9,0.75,0.6),cen*0.8+0.2*pow(nv,3.0));float fl=0.8+0.2*sin(bT*2.3+L.z*1.3);
+      c=col*(0.6+0.5*bTen+0.4*bChg)*fl+bhEnv(rr,0.1)*(0.04+0.7*fr);em=col*(0.5+0.4*bTen)*fl;}
+    if(id==2510){float e=clamp(edge,0.0,1.0),s=clamp(ao,0.0,1.0),slot=floor(bF*10.0+0.5),pp2=slot<0.5?xc.x:slot<1.5?xc.y:slot<2.5?xc.z:xc.w,dir=1.0-2.0*bLock;
+      float core=exp(-e*e*11.0),body=pow(1.0-e,1.25),st1=vn(vec2(s*13.0-bT*1.3*dir,e*2.6+slot*3.0)),st2=vn(vec2(s*31.0-bT*2.6*dir,e*5.0+1.7));
+      float pu=pp2>=0.0?exp(-pow((s-pp2)/0.06,2.0)):0.0,endF=smoothstep(0.0,0.05,s)*(1.0-smoothstep(0.93,1.0,s)),g=0.55+0.6*bTen;
+      vec3 col=SC*1.5*(0.55+0.7*st1)*body+vec3(2.0,1.15,0.95)*core*(0.55+0.5*st2)+WH*pu*1.6*(0.4+0.6*core);col*=g;
+      float a=clamp((0.35+0.7*body+0.6*core)*pow(body,0.6)*endF*(0.8+0.2*st1)+pu*0.5*endF,0.0,1.0)*pow(nv,0.2);
+      col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*0.9);return;}
+    c+=SC*bDE*2.4+WH*bDE*bDE;em+=SC*bDE*2.4;
+    if(bBloom>0.5)c=em;
+    gl_FragColor=vec4(vec3(tone(c.r),tone(c.g),tone(c.b))*uAlpha,uAlpha);return;}
+  /*</BAHA-MAT>*/
   /*<MICH-MAT 2440..2459 (v612 MM: 02fb MICH_GL, Michael the Crown of Heaven; ids in its api). A standalone block, separate ifs (SwiftShader mis-shades deep else-if chains); it always returns. Shared: a celestial environment (pale gold-white sky, a warm golden horizon band, a dark storm floor) for the reflections, the key light with the pass's occluders (AO, soft shadows), uAmb (the impact flash tints it), a warm rim; the electrical surface discharge (uWear = the charge 0..1: branching gold filaments with white-hot cores and fine secondary filaments, crawling, in sharp temporal pulses) on the armour metals and blades; uSpill the dissolve (noise holes with hot gold edges). 2440 pearl-white ceramic (micro-relief, roughness varying across it, clear-coat glints, fine scratches; .2 underside, .3 engraved celestial filigree inlaid gold (eight-rayed stars in rings, scrolls); edge 1 a gold trim), 2441 royal gold (brushed anisotropic highlight; .2 engraved lines lit by uGlow2, .3 antique bronze), 2442 platinum (.2 brushed and ribbed titanium plate, .3 polished platinum with scratches), 2443 dark titanium machinery (.2 ribbed; its grooves catch the current), 2444 a gold energy conduit (aux along; uKind >= 1000: a chain batch, aux = its index + along, the current running outward; uGlow2 the flow), 2445 an eye (gold, a round pupil; .2 the serpent's slit), 2446 amber crystal (refraction, inner facets; .2 a lit nucleus, .3 a see-through shell), 2447 a feather-blade (aux along, edge across: engraved veins, a lit vein of current; .2 an amber-gold crystal feather, .3 a slender platinum blade), 2448 electrical plasma (turbulent gold, white-hot filaments; .2 a see-through shell), 2449 light, 2450 ivory horn (.2 a fang, .3 a polished gold claw), 2451 a rune ring (.2 a rune strip along aux), 2452 the throat (uGlow2 its charge), 2453 the spectral beasts' electric glass (fresnel rim, white-hot crawling core lines, flicker; premultiplied, drawn additively)>*/
   if(id>=2440&&id<=2459){   // v612 MM
     float mF=vA.x-float(id),mG=clamp(uGlow,0.0,4.0),mG2=clamp(uGlow2,0.0,4.0),mT=uTime,mC=clamp(uWear,0.0,1.0),mDE=0.0;
