@@ -293,8 +293,11 @@ const BAHA_MOVES = (() => {
         if (fit(a, 'bind')) { CH.kind = 'bind'; CH.chain = true; return CH; } }
       // a lone mobile target (one or two): the Cross leads; Starfall in a readable opening (or bound first, when both are ready)
       else if (nb > 0) { const m = nearest && !nearest.boss ? nearest : L.find(q => !q.boss);
-        if (fit(a, 'star')) { ab.readyT.star += A.think; if (opening(m) || ab.readyT.star > 3) { CH.kind = 'star'; CH.mode = 'lone'; CH.m = m; return CH; } if (fit(a, 'bind') && pullable(m)) { CH.kind = 'bind'; CH.chain = true; return CH; } }
-        if (fit(a, 'cross')) { CH.kind = 'cross'; CH.m = m; return CH; } }
+        const sf = fit(a, 'star'); if (sf) ab.readyT.star += A.think;
+        if (sf && opening(m)) { CH.kind = 'star'; CH.mode = 'lone'; CH.m = m; return CH; }   // (a readable opening: it is held, slowed, or still reeling from his last blow)
+        if (fit(a, 'cross')) { CH.kind = 'cross'; CH.m = m; return CH; }   // (the Cross leads)
+        if (sf && fit(a, 'bind') && pullable(m)) { CH.kind = 'bind'; CH.chain = true; return CH; }   // (the Cross spent and no opening: he makes one)
+        if (sf && ab.readyT.star > 3) { CH.kind = 'star'; CH.mode = 'lone'; CH.m = m; return CH; } }
       if (fit(a, 'cross') && nearest) { CH.kind = 'cross'; CH.m = nearest; return CH; }
       return null; }
 
