@@ -2704,7 +2704,10 @@ GAMES.dungeon = {
           const gw = T * 0.55; c.globalAlpha = fade * 0.85; blitSized(c, glowSprite(col), X + Math.cos(ab) * R * 0.94 - gw, yg + Math.sin(ab) * R * 0.94 - gw, gw * 2, gw * 2); }
         c.globalAlpha = fade * 0.22; c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); c.arc(X, yg, R, 0, 6.283); c.stroke(); c.restore(); }
       if (me.jump && me.jump.kind === 'dfin') { const J = me.jump, C = EL(AB.el).color, yg = Y0 + T * 0.18, k = clamp(J.t / J.dur, 0, 1), w = h * (0.5 + 0.9 * k); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25 + 0.55 * k; blitSized(c, glowSprite(C), X - w, yg - w * 0.32, w * 2, w * 0.64); c.restore(); }   /* (where the final smash will land, gathering light) */
-      drawPetFull(c, X, Y0 + T * 0.18, h, { sprites: arc.sprites, form: PF, t: g.t, unit: T * SIZE * PET_K, tile: T, float: !me.dead, el: party[cur].el, z, moving, walk: me.bob, flip: me.face < 0, face: L2.face, pose: L2.pose, sx: sxs, sy: sys, rot, rig: !me.dead, snap: petSnapF, body: !blink, aurora: me.aurK, pre: () => {
+      // v627 CP: calcified (Rift 9's gaze, 20zt2c PET_CALCITE): the pet drawn from its one picture of the frame (as for the Mirror
+      // Twins), and the stone laid over that picture, cut to its outline
+      const STN = typeof PET_CALCITE !== 'undefined' && !me.dead && !blink ? PET_CALCITE.state(g, me, h, T) : null, snapP = petSnapF || (STN && api.petSnap ? api.petSnap(c, h, L2) : null);
+      drawPetFull(c, X, Y0 + T * 0.18, h, { sprites: arc.sprites, form: PF, t: g.t, unit: T * SIZE * PET_K, tile: T, float: !me.dead, el: party[cur].el, z, moving, walk: me.bob, flip: me.face < 0, face: L2.face, pose: L2.pose, sx: sxs, sy: sys, rot, rig: !me.dead, snap: snapP, stone: snapP ? STN : null, body: !blink, aurora: me.aurK, pre: () => {
         if (typeof CATH_FINALE !== 'undefined' && !me.dead) CATH_FINALE.petHalo(c, P, X, Y0 + T * 0.18 - z - fl, h, g.t, me.face < 0);   /* v484 XC: the Unborn Halo (Rift 12's seal), behind the pet that wears it */
         if (g.phoenixT > 0) { c.save(); c.globalCompositeOperation = 'lighter'; const wg = Math.sin(g.t * 10) * 0.3, cy = Y0 - T * 0.45 - z, fadeP = Math.min(1, g.phoenixT * 2);
           const as = T * 1.7; c.globalAlpha = 0.55 * fadeP; blitSized(c, glowSprite('#FF9F43'), X - as, cy - as, as * 2, as * 2);
@@ -2714,6 +2717,7 @@ GAMES.dungeon = {
         if (supernova > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.8; const s2 = T * (1 + (1 - supernova) * 2); blitSized(c, glowSprite('#FFE37A'), X - s2, Y0 - T * 0.5 - s2, s2 * 2, s2 * 2); c.restore(); }
         if (g.counterT > 0 || g.buff.fury > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35 + 0.15 * Math.sin(g.t * 12); const s2 = h * 0.9; blitSized(c, glowSprite(g.counterT > 0 ? '#FFE37A' : '#FF5C5C'), X - s2, Y0 - h * 0.5 - s2, s2 * 2, s2 * 2); c.restore(); }
       } });
+      if (typeof PET_CALCITE !== 'undefined') PET_CALCITE.after(c, g, sx, sy, T);   /* v627 CP: its chips and dust */
       if (!blink && me.chill > 0 && zephK('mv') === 1) { c.save(); c.globalAlpha = 0.3; c.fillStyle = '#9FD8F0'; c.beginPath(); c.ellipse(X, Y0 - h * 0.4 - z - fl, h * 0.45, h * 0.55, 0, 0, 6.283); c.fill(); c.restore(); }
       if (g.shieldT > 0 || g.guardHP > 0) { const gr = g.shieldT > 0 ? 1 : 0.6, R2 = h * 0.85, bx = X, by = Y0 - h * 0.35, flick = g.shieldT > 0 && g.shieldT < 1.5 && Math.floor(g.t * 10) % 2 ? 0.45 : 1, col = g.shieldT > 0 && KIT.ult.tier ? '#FFE9A8' : '#8FE3F0';
         c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.9 * gr * flick; const s2 = R2 / 0.86 * (1 + 0.03 * Math.sin(g.t * 6)); blitSized(c, shockSprite(col), bx - s2, by - s2, s2 * 2, s2 * 2);
