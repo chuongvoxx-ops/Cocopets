@@ -12,7 +12,7 @@ const path = require('path'), fs = require('fs');
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog', '--allow-file-access-from-files'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); const errors = [];
   page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n')[1])); page.on('console', m => { if (m.type() === 'error' || (m.type() === 'warning' && /Bahamut|Michael|Jorm/.test(m.text()))) errors.push('console: ' + m.text().slice(0, 800)); });
-  await page.addInitScript(() => { window.__NG_GL = 1; window.__BH_GL = 1; window.__BH_GLHQ = 1; window.__MI_GL = 1; window.__MI_GLHQ = 1; window.__JM_GL = 1; window.__JM_GLHQ = 1; });
+  await page.addInitScript(() => { window.__NG_GL = 1; window.__BH_GL = 1; window.__BH_GLHQ = 1; window.__BH_SYNC = 1; window.__BH_KEEPFULL = 1; window.__MI_GL = 1; window.__MI_GLHQ = 1; window.__JM_GL = 1; window.__JM_GLHQ = 1; });
   await page.goto('file://' + path.resolve(process.env.HTML || 'test.html')); await page.waitForFunction(() => window.__pp || window.__mini, null, { timeout: 900000 });
   const ENV = { FORM: +(process.env.FORM == null ? 2 : process.env.FORM), BLOOM: +(process.env.BLOOM || 0), LIGHT: +(process.env.LIGHT || 0), BG: process.env.BG || null }, REF = process.env.REF || null;
   const ref = n => (REF && fs.existsSync(path.join(REF, n)) ? 'data:image/png;base64,' + fs.readFileSync(path.join(REF, n)).toString('base64') : null);

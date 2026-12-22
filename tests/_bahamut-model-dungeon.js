@@ -27,10 +27,12 @@ const path = require('path'), fs = require('fs');
     P.AnimaArt.draw = function (c, id, k, x, y, size, t, o) { if (id !== 'ophiuchus' || !BH.usable()) return A0.apply(this, arguments); const a = o && o.inst, T = (o && o.tile) || 56, S = TS.S; TS.tile = T;
       Object.assign(S, BH.idle(FORM, 0), { t: t || 0, form: FORM, tile: T, face: a && a.face < 0 ? -1 : 1, z: Z, alpha: o && o.alpha != null ? o.alpha : 1 }, TS.pose); TS.size = size * BIG; TS.X = x; TS.Y = y + T * 0.55;
       const ok = BH.draw(c, x, y + T * 0.55, TS.size, S, { tile: T, bloom: TS.bloom || 0 }); if (ok) TS.drawn++; else { TS.fail++; return A0.apply(this, arguments); } };
+    /* his own program compiles in the background (warm): the 2D art stands in until it is ready */
+    const w0 = performance.now(); BH.warm(); while (!BH.up && performance.now() - w0 < 600000) { step(0.1); await sleep(50); } TS.warmMs = Math.round(performance.now() - w0); TS.up = BH.up;
     AN.stop(); AN.kit.main.k = 3; if (AN.kit.res) AN.kit.res.k = 3; Object.assign(AN.S, { used: false, gauge: 1, resDone: false, list: [], fx: [], cine: null }); D.g.zoomP = 1; place(); AN.summon();
     for (let i = 0; i < 30; i++) { step(0.3); await sleep(5); } for (const a of AN.S.list) { a.life = 25; const ab = a.mi || a.jr; if (ab) ab.gap = 1e9; }
     const ctx = P.arc.ctx || document.getElementById('arcCanvas').getContext('2d'); const a = AN.S.list.find(q => q.id === 'ophiuchus'), b = AN.S.list.find(q => q.id !== 'ophiuchus'); window.__BHT = { G, D, AN, me, ctx, step, place, a, b, TS, sleep };
-    return { list: AN.S.list.map(q => q.id), cw: ctx.canvas.width, ch: ctx.canvas.height }; }, [BIG, Z, FORM]);
+    return { list: AN.S.list.map(q => q.id), cw: ctx.canvas.width, ch: ctx.canvas.height, up: TS.up, warmMs: TS.warmMs, stats: BH.stats() }; }, [BIG, Z, FORM]);
   console.log('summoned', JSON.stringify(R), 'boot s', ((Date.now() - t0) / 1000).toFixed(0));
   const shot = async (name, pose, sec, bloom) => { const t1 = Date.now(); const r = await page.evaluate(async ([pose, sec, bloom]) => { const { G, a, b, me, ctx, step, TS, sleep } = window.__BHT, BH = window.BAHA_GL; TS.pose = pose || {}; TS.bloom = bloom || 0; if (a) { a.x = me.x - 0.2; a.y = me.y - 1.9; a.life = 25; } if (b) { b.x = me.x + 2.3; b.y = me.y + 1.2; b.life = 25; }
       let t = 0; while (t < sec) { step(0.1); t += 0.1; if (a) { a.x = me.x - 0.2; a.y = me.y - 1.9; } if (b) { b.x = me.x + 2.3; b.y = me.y + 1.2; } G.draw(ctx); await sleep(1); }
@@ -40,4 +42,5 @@ const path = require('path'), fs = require('fs');
   await shot('dun-spread', { spread: [1, 1, 1], beat: 0.5 }, 1.0, 0);
   await shot('dun-fold', { spread: [0.25, 0.2, 0.2], beat: 0.2 }, 1.0, 0);
   await shot('dun-hover-bloom', {}, 0.6, 0.6);
-  console.log('errors', JSON.stringify(errors.slice(0, 6))); await browser.close(); })();
+  const fin = await page.evaluate(() => { const TS = window.__BH, st = window.BAHA_GL.stats(); return { drawn: TS.drawn, fail: TS.fail, program: st.program, programMs: Math.round(st.programMs), sharedCompiled: st.sharedCompiled, maxVertexUniforms: st.maxVertexUniforms, needVertexUniforms: st.needVertexUniforms, residentMB: +(st.bufBytes / 1048576).toFixed(2), fullResident: st.fullResident, renderer: st.renderer }; });
+  const bad = errors.length || !R.up || !(fin.drawn > 0) || fin.fail > 0; console.log('final', JSON.stringify(fin)); console.log('errors', JSON.stringify(errors.slice(0, 6))); console.log(bad ? 'FAILED' : 'PASS'); await browser.close(); process.exit(bad ? 1 : 0); })();

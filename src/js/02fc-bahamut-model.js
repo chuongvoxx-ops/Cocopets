@@ -108,10 +108,10 @@ const BAHA_GL = (() => {
   const TDRAW = [[0, 0, 0], [-3, 1, -5], [-6, 5, -9], [-5, 10, -13], [2, 11, -15], [8, 4, -16], [6, -6, -17.5], [-3, -10, -19], [-10, -4, -20.5], [-9, 6, -22], [0, 11, -23.5], [8, 5, -25], [7, -6, -26.5], [-2, -10, -28], [-9, -3, -29.5]];
   /* the tendrils: root (bone, point there), idle control points from the root (heading frame; the right side mirrored), width, its own clock */
   const TEN = [
-    { par: 'CH', r: [-3.0, 1.1, 2.6], c: [[-2.5, 2.5, 7], [-4.5, 6.5, 16], [-3.5, 1.5, 27], [-5, -4, 37]], w: 1.0, f: 0.31, p: 0.0, lag: 0.34 },
-    { par: 'CH', r: [-3.2, 2.6, 0.9], c: [[0.5, 9, 2.5], [3.2, 22, -3], [2.4, 36, -8], [3.4, 50, -9]], w: 1.1, f: 0.27, p: 1.7, lag: 0.48 },
-    { par: 'AB', r: [-2.6, 2.1, -1.2], c: [[-1.5, 8, -6], [1.5, 20, -18], [0.5, 33, -31], [2, 45, -41]], w: 1.05, f: 0.23, p: 3.1, lag: 0.6 },
-    { par: 'PV', r: [-2.3, 1.4, -1.6], c: [[-3, 4, -9], [-1.5, 7, -22], [-3.5, 3, -34], [-2, 9, -46]], w: 0.95, f: 0.36, p: 4.6, lag: 0.42 }];
+    { par: 'CH', r: [-3.0, 1.1, 2.6], c: [[-2.88, 3.45, 9.24], [-5.17, 8.97, 21.12], [-4.02, 2.07, 35.64], [-5.75, -5.52, 48.84]], w: 1.0, f: 0.31, p: 0.0, lag: 0.34 },
+    { par: 'CH', r: [-3.2, 2.6, 0.9], c: [[0.57, 12.42, 3.3], [3.68, 30.36, -3.96], [2.76, 49.68, -10.56], [3.91, 69.0, -11.88]], w: 1.1, f: 0.27, p: 1.7, lag: 0.48 },
+    { par: 'AB', r: [-2.6, 2.1, -1.2], c: [[-1.72, 11.04, -7.92], [1.72, 27.6, -23.76], [0.57, 45.54, -40.92], [2.3, 62.1, -54.12]], w: 1.05, f: 0.23, p: 3.1, lag: 0.6 },
+    { par: 'PV', r: [-2.3, 1.4, -1.6], c: [[-3.45, 5.52, -11.88], [-1.72, 9.66, -29.04], [-4.02, 4.14, -44.88], [-2.3, 12.42, -60.72]], w: 0.95, f: 0.36, p: 4.6, lag: 0.42 }];
   for (const T of TEN) T.r = Float64Array.from(T.r);
 
   /* ---- the bones: every rigid part's frame, by name; the draw groups (each a palette of at most 48) ---- */
@@ -282,15 +282,16 @@ const BAHA_GL = (() => {
     return Bd.done(); }
   /* a steel talon hanging from the main wing (its frame: z down the talon, -y its cutting side): the blade and its gold housing */
   function talonMesh(q, L) { const Bd = GLM.builder(q), Q = n => max(4, round(n * q));
-    blade(Bd, L, 0.2, { u0: 0.06, u1: 1, nu: Q(18), hw: u => 1.1 * (0.7 + 0.3 * sin(PI * min(1, u * 1.5))) * pow(max(0, 1 - pow(u, 2.2)), 0.7), th: u => 0.46 * pow(max(0, 1 - u * u), 0.5), bev: 0.5, mE: MT.chrome, mF: MT.steel, mS: MT.steel, cap0: true });
-    Bd.push([0.55, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]); latZ(Bd, [[-0.7, 0.35, MT.GOLD], [-0.35, 0.9, MT.GOLD], [0.5, 1.0, MT.GOLD], [0.5, 0.84, MT.SEAM], [0.72, 0.84, MT.SEAM], [0.72, 0.98, MT.GOLD], [1.5, 0.92, MT.GOLD], [2.6, 0.62, MT.GOLD], [3.6, 0.3, MT.GOLD]], GOLD, { seg: Q(10), edge: i => (i === 1 || i === 2 || i === 6 ? 0.8 : 0.1) }); Bd.pop();
-    for (const sg of [1, -1]) { Bd.push([1, 0, 0], [0, cos(sg * 0.9), sin(sg * 0.9)], [0, -sin(sg * 0.9), cos(sg * 0.9)], [0, sg * 0.5, 0.3]); blade(Bd, 3.4, 0.1 * sg, { u0: 0, u1: 1, nu: Q(5), hw: u => 0.6 * pow(1 - u, 0.6) + 0.01, th: u => 0.3 * pow(1 - u, 0.5) + 0.01, bev: 0.5, mE: MT.goldEdge, mF: MT.GOLD }); Bd.pop(); }
+    blade(Bd, L, 0.3, { u0: 0.04, u1: 1, nu: Q(20), hw: u => 1.0 * (0.62 + 0.38 * sin(PI * min(1, u * 1.3 + 0.1))) * pow(max(0, 1 - pow(u, 2.0)), 0.8), th: u => 0.4 * pow(max(0, 1 - u * u), 0.5), bev: 0.5, mE: MT.chrome, mF: MT.steel, mI: MT.tiRecess, i0: -0.1, i1: 0.12, mS: MT.steel, cap0: true });
+    /* the knuckle: a dark collar with a gold ring and a lit seam, two swept plates over the root */
+    Bd.push([0.55, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 0]); latZ(Bd, [[-0.6, 0.3, TI], [-0.3, 0.86, TI], [0.4, 0.92, TI], [0.4, 0.8, MT.SEAM], [0.58, 0.8, MT.SEAM], [0.58, 0.94, MT.GOLD], [1.0, 0.9, MT.GOLD], [1.0, 0.82, TI], [2.2, 0.6, TI], [3.0, 0.28, TI]], TI, { seg: Q(10), edge: i => (i === 1 || i === 2 || i === 5 || i === 6 ? 0.85 : 0.2) }); Bd.pop();
+    for (const sg of [1, -1]) { Bd.push([1, 0, 0], [0, cos(sg * 0.42), sin(sg * 0.42)], [0, -sin(sg * 0.42), cos(sg * 0.42)], [0.15 * sg, sg * 0.55, 0.2]); blade(Bd, 5.5, 0.16 * sg, { u0: 0, u1: 1, nu: Q(6), hw: u => 0.75 * pow(1 - u, 0.6) + 0.01, th: u => 0.26 * pow(1 - u, 0.5) + 0.01, bev: 0.45, mE: MT.goldEdge, mF: TI }); Bd.pop(); }
     return Bd.done(); }
   /* the talons: [parent bone, root there (y, z in the finger's frame), the angle from the parent's axis (toward the trailing side), length] */
-  const TALON = [['F2', 0.6, 12.7, 0.655, 22.2], ['F3', 0.55, 8.1, 0.62, 30.2], ['FO', 1.3, 3.3, 1.89, 22]];
+  const TALON = [['F2', 0.6, 12.7, 0.655, 25], ['F3', 0.55, 8.1, 0.62, 33], ['FO', 1.3, 3.3, 1.89, 26]];
   function armMesh(q, w, hum) { const Bd = GLM.builder(q), W = WING[w], L = hum ? W.La : W.Lf, Q = n => max(4, round(n * q)), r = (w === 1 ? 1.0 : 0.82) * (hum ? 1 : 0.9);
-    shaft(Bd, L, r, r * 0.9, { up: true, Q, flat: 0.85, rot: PI, m: MT.GOLD, gold: false });
-    for (let i = 0; i < 5; i++) { const u = 0.04 + i * 0.19; Bd.push([1, 0, 0], [0, cos(-0.62), sin(-0.62)], [0, -sin(-0.62), cos(-0.62)], [0.3, -r * 0.6, u * L]); scaleP(Bd, 4.4 - i * 0.25, 0.95, TI, { rim: MT.SIL }); Bd.pop(); Bd.push([1, 0, 0], [0, cos(0.75), sin(0.75)], [0, -sin(0.75), cos(0.75)], [0.3, r * 0.6, (u + 0.08) * L]); scaleP(Bd, 2.6 - i * 0.2, 0.7, TI, { rim: MT.SIL }); Bd.pop(); }
+    shaft(Bd, L, r * 1.15, r * 1.0, { up: true, Q, flat: 0.85, rot: PI, m: TI, gold: true });
+    for (let i = 0; i < 5; i++) { const u = 0.04 + i * 0.19; Bd.push([1, 0, 0], [0, cos(-0.62), sin(-0.62)], [0, -sin(-0.62), cos(-0.62)], [0.3, -r * 0.6, u * L]); scaleP(Bd, 5.4 - i * 0.3, 1.2, TI, { rim: i & 1 ? MT.SIL : MT.GOLD }); Bd.pop(); Bd.push([1, 0, 0], [0, cos(0.75), sin(0.75)], [0, -sin(0.75), cos(0.75)], [0.3, r * 0.6, (u + 0.08) * L]); scaleP(Bd, 3.2 - i * 0.2, 0.85, TI, { rim: MT.GOLD }); Bd.pop(); }
     if (hum) { Bd.sph([0, 0, L], r * 1.15, MT.GOLD, Q(10)); Bd.torX([0, 0, L], r * 1.0, 0.09, MT.SEAM, { seg: Q(14), rseg: 5 }); }
     return Bd.done(); }
   const bearingMesh = (q, r, face) => { const Bd = GLM.builder(q); bearing(Bd, r, { face, back: !face, seg: max(10, round(28 * q)), d: 0.5 * r }); return Bd.done(); };
@@ -314,10 +315,10 @@ const BAHA_GL = (() => {
   const JSEC = [[0, 1.2, 0.14, -0.86], [1.2, 1.14, 0.02, -1.22], [2.6, 0.9, -0.02, -1.08], [3.9, 0.7, 0.0, -0.84], [4.85, 0.48, 0.06, -0.62], [5.45, 0.15, 0.38, -0.2]];
   const JHINGE = F64([0.72, 0, -0.72]), EYEP = F64([2.0, 1.24, 0.62]), MOUTHP = F64([4.6, 0, -0.8]), MUZZLE = F64([8.6, 0, -1.0]);
   /* the horn crown: [root, direction, length, width, form (0 always, 1 from the second form, 2 the third), gold-faced] (the left side; mirrored) */
-  const HORNS = [[[1.3, 0.45, 1.6], [-0.84, 0.12, 0.52], 7.6, 0.72, 0, 1], [[0.7, 0.85, 1.5], [-0.86, 0.26, 0.44], 6.7, 0.7, 0, 0], [[0.1, 1.15, 1.3], [-0.86, 0.4, 0.32], 5.9, 0.66, 0, 1], [[-0.4, 1.3, 1.0], [-0.85, 0.5, 0.16], 5.1, 0.62, 0, 0],
+  const HORNS = [[[1.3, 0.45, 1.6], [-0.84, 0.12, 0.52], 7.6, 0.72, 0, 0], [[0.7, 0.85, 1.5], [-0.86, 0.26, 0.44], 6.7, 0.7, 0, 0], [[0.1, 1.15, 1.3], [-0.86, 0.4, 0.32], 5.9, 0.66, 0, 0], [[-0.4, 1.3, 1.0], [-0.85, 0.5, 0.16], 5.1, 0.62, 0, 0],
     [[0.6, 1.55, 0.3], [-0.88, 0.46, 0.06], 5.3, 0.68, 0, 0], [[0.3, 1.5, -0.3], [-0.88, 0.42, -0.2], 4.3, 0.6, 0, 0], [[1.9, 1.25, 1.3], [-0.76, 0.5, 0.42], 2.7, 0.4, 0, 1],
-    [[1.9, 0.3, 1.6], [-0.8, 0.06, 0.6], 8.6, 0.72, 1, 0], [[-0.7, 1.3, 0.6], [-0.84, 0.54, 0.02], 5.8, 0.62, 1, 1], [[0.1, 1.38, -0.75], [-0.86, 0.34, -0.38], 3.7, 0.52, 1, 0],
-    [[2.4, 0.2, 1.4], [-0.74, 0.04, 0.67], 9.4, 0.74, 2, 1], [[-0.9, 1.1, 1.1], [-0.8, 0.5, 0.33], 6.8, 0.64, 2, 0], [[2.7, 0.85, 1.05], [-0.72, 0.34, 0.6], 2.1, 0.32, 2, 1]];
+    [[1.9, 0.3, 1.6], [-0.8, 0.06, 0.6], 8.6, 0.72, 1, 0], [[-0.7, 1.3, 0.6], [-0.84, 0.54, 0.02], 5.8, 0.62, 1, 0], [[0.1, 1.38, -0.75], [-0.86, 0.34, -0.38], 3.7, 0.52, 1, 0],
+    [[2.4, 0.2, 1.4], [-0.74, 0.04, 0.67], 9.4, 0.74, 2, 0], [[-0.9, 1.1, 1.1], [-0.8, 0.5, 0.33], 6.8, 0.64, 2, 0], [[2.7, 0.85, 1.05], [-0.72, 0.34, 0.6], 2.1, 0.32, 2, 1]];
   function headMesh(q, lvl) { const Bd = GLM.builder(q), Q = n => max(4, round(n * q));
     const sk = (x, ph, k) => { const S = secOf(HSEC, x), h = (S[2] - S[3]) / 2, zc = (S[2] + S[3]) / 2, c = cos(ph), s = sin(ph); return [x, (S[1] + (k || 0)) * se(c, 3.2), zc + (h + (k || 0)) * se(s, 3.0)]; };
     if (lvl === 0) {
@@ -418,8 +419,8 @@ const BAHA_GL = (() => {
     void q; cnt('star'); return Bd.done(); }
   /* one of the socket's four petals: a gold-rimmed plate between two of the star's points; it slides out along its diagonal as the socket opens */
   function petalMesh(q) { const Bd = GLM.builder(q), Q = n => max(3, round(n * q));
-    slab(Bd, (u, v, d) => { const r = lerp(0.82, 1.75, u) * STK, a = PI / 4 + (v * 2 - 1) * lerp(0.42, 0.24, u) * (1 - 0.25 * u); return [0.52 + d - 0.1 * u, r * sin(a), r * cos(a)]; }, Q(6), Q(6), 0.16, MT.GOLD, { rimU: 0.8, rim0: 0.2, cov: false });
-    slab(Bd, (u, v, d) => { const r = lerp(0.98, 1.5, u) * STK, a = PI / 4 + (v * 2 - 1) * lerp(0.24, 0.12, u); return [0.6 + d - 0.1 * u, r * sin(a), r * cos(a)]; }, Q(4), Q(4), 0.07, TI, { rimU: 0.7, rim0: 0.25, cov: false });
+    slab(Bd, (u, v, d) => { const r = lerp(0.98, 1.72, u) * STK, a = PI / 4 + (v * 2 - 1) * lerp(0.66, 0.34, u); return [0.42 + d - 0.16 * u, r * sin(a), r * cos(a)]; }, Q(5), Q(8), 0.16, MT.GOLD, { rimU: 0.8, rim0: 0.2, cov: false });
+    fin(Bd, [0.5, 1.05 * STK * 0.707, 1.05 * STK * 0.707], [0.1, 0.707, 0.707], 1.5 * STK, 0.42, { mF: TI, mE: MT.goldEdge, nu: Q(5), nrm: [1, 0, 0], th: 0.14 });
     return Bd.done(); }
   function starRingMesh(q) { const Bd = GLM.builder(q); Bd.torX([-0.2, 0, 0], 0.5 * STK, 0.05, MT.ring, { seg: max(12, round(40 * q)), rseg: 5 }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; Bd.box([-0.2, sin(a) * 0.5 * STK, cos(a) * 0.5 * STK], [0.05, 0.06, 0.06], 0.02, MT.GOLD); } return Bd.done(); }
   /* the form's extra chest blades (gold pauldron fins): lvl 1 a pair, lvl 2 a taller pair */
@@ -495,7 +496,7 @@ const BAHA_GL = (() => {
      of its broad face, 1 its rims), aux = along */
   function tubeInto(M, slot0, nk, nr, ns) { const base = M.nv;
     for (let j = 0; j < nr; j++) { const s = j / (nr - 1), f = s * (nk - 1), a = min(nk - 2, floor(f)), wt = f - a;
-      for (let i = 0; i <= ns; i++) { const ph = i / ns * TAU, c = cos(ph), sn = sin(ph), nl = hypot(0.42 * c, sn) || 1; M.P.push(c, 0.42 * sn, 0); M.N.push(0.42 * c / nl, sn / nl, 0); M.A.push(AETH, abs(c), s); M.W.push(slot0 + a, slot0 + a + 1, wt, 0); } }
+      for (let i = 0; i <= ns; i++) { const ph = i / ns * TAU, c = cos(ph), sn = sin(ph), nl = hypot(0.14 * c, sn) || 1; M.P.push(c, 0.14 * sn, 0); M.N.push(0.14 * c / nl, sn / nl, 0);   /* (a flat ribbon: its two faces lie together, so the translucent rims never show the far face through the near one) */ M.A.push(AETH, abs(c), s); M.W.push(slot0 + a, slot0 + a + 1, wt, 0); } }
     for (let j = 0; j < nr - 1; j++) for (let i = 0; i < ns; i++) { const a = base + j * (ns + 1) + i; M.I.push(a, a + 1, a + ns + 2, a, a + ns + 2, a + ns + 1); }
     M.nv += nr * (ns + 1); cnt('tendril'); }
   /* limb pistons (elbows, knees, hocks): the anchors in their two bones' frames; lengths fitted to the range each joint is driven through */
@@ -533,7 +534,7 @@ const BAHA_GL = (() => {
       cnt('wingPair'); yield; }
     /* the small soft lights: shells round the Star Core, the eyes, the tail's tip (true volumes, a few hundred triangles) */
     { const sh = (r, m, c2) => { const Bd = GLM.builder(q); Bd.ell(c2 || [0, 0, 0], r, m, { seg: max(8, round(18 * q)), rings: max(5, round(10 * q)) }); return Bd.done(); };
-      put(M.glow, sh([1.5, 2.2 * STK, 2.5 * STK], MT.HALO), 'ST'); for (const sg of [1, -1]) put(M.glow, sh([0.85, 0.62, 0.7], MT.haloEye, [EYEP[0] + 0.1, sg * (EYEP[1] + 0.12), EYEP[2]]), 'HD', { s: HEADK }); put(M.glow, sh([1.4, 1.9, 9.5], MT.haloRed, [0, 0, 10.5]), 'TT'); cnt('softLight', 4); }
+      put(M.glow, sh([1.5, 2.2 * STK, 2.5 * STK], MT.HALO), 'ST'); for (const sg of [1, -1]) put(M.glow, sh([0.85, 0.62, 0.7], MT.haloEye, [EYEP[0] + 0.1, sg * (EYEP[1] + 0.12), EYEP[2]]), 'HD', { s: HEADK }); put(M.glow, sh([0.9, 1.5, 9.5], MT.haloRed, [0, 0, 10.5]), 'TT'); cnt('softLight', 4); }
     /* the tendrils */
     for (const g of GROUPS) { if (!g.trans || g.glow || g.lod !== (lo ? 1 : 0)) continue; const nk = lo ? NKL : NKF, per = lo ? 4 : 2; for (let k = 0; k < per; k++) tubeInto(M[g.name], k * nk, nk, lo ? 34 : 72, lo ? 8 : 12); }
     d.G = {}; d.nt = 0; d.nv = 0; d.bytes = 0;
@@ -777,7 +778,7 @@ const BAHA_GL = (() => {
       fD(TENP[ti & 3], 0, sg, 0); let hx = SV[0], hy = SV[1], hz = SV[2];
       for (let q = 0; q < nk; q++) { const u = q / (nk - 1), a = max(0, q - 1) * 3, b = min(nk - 1, q + 1) * 3, f = b0 + q; (LK[0] = TKP[q * 3], LK[1] = TKP[q * 3 + 1], LK[2] = TKP[q * 3 + 2], LK[3] = TKP[q * 3] + TKP[b] - TKP[a], LK[4] = TKP[q * 3 + 1] + TKP[b + 1] - TKP[a + 1], LK[5] = TKP[q * 3 + 2] + TKP[b + 2] - TKP[a + 2], LK[6] = hx, LK[7] = hy, LK[8] = hz, fLook(f));
         fD(f, 1, 0, 0); hx = SV[0]; hy = SV[1]; hz = SV[2]; fRz(f, u * 1.3 + 0.35 * sin(t * 0.5 + ti * 1.7 + u * 3));
-        let w = 3.3 * T.w * wK * (0.4 + 0.7 * sstep(0, 0.1, u)) * pow(max(0, 1 - u), 0.75) * (0.3 + 0.7 * ue) * (1 + 0.25 * ten) * (1 - 0.35 * conv * u); if (pul >= 0) { const d = (u - pul) / 0.075; w *= 1 + 0.7 * exp(-d * d); }
+        let w = 3.1 * T.w * wK * (0.45 + 0.65 * sstep(0, 0.08, u)) * pow(max(0, 1 - u), 0.95) * (0.3 + 0.7 * ue) * (1 + 0.25 * ten) * (1 - 0.35 * conv * u); if (pul >= 0) { const d = (u - pul) / 0.075; w *= 1 + 0.7 * exp(-d * d); }
         FSC[f] = max(0.0005, w); } }
     return solveD(st, K, k, t, el, lod, unf, dis, conv);
   }
@@ -809,7 +810,7 @@ const BAHA_GL = (() => {
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0;
   const fail = e => { const t = nowMs(); if (t - LASTF > 20000) FAIL = 0; LASTF = t; if (++FAIL >= 3) NOGL = true; else RETRY = t + 1500; try { console.warn('Bahamut GL: ' + String(e && e.stack || e)); } catch (e2) {} };
   function usable() {
-    if (NOGL || (RETRY && nowMs() < RETRY) || flag('__BH_GL') === 0 || typeof GLM === 'undefined' || !RH || !GLM.skinOk || !(GLM.BONES >= 48) || !GLM.skinOk()) return false;   /* (his own program in GLM: compiled on the first ask, in the background where the driver can; false while it compiles and on a device that cannot take it) */
+    if (NOGL || (RETRY && nowMs() < RETRY) || flag('__BH_GL') === 0 || typeof GLM === 'undefined' || !RH || !GLM.skinOk || !(GLM.BONES >= 48) || !GLM.skinOk(flag('__BH_SYNC') === 1)) return false;   /* (his own program in GLM: compiled on the first ask, in the background where the driver can; false while it compiles and on a device that cannot take it) */
     return !(GLM.soft && !(flag('__BH_GL') === 1 || flag('__NG_GL') === 1));
   }
   let IDLE = 0, WANTF = false, FULLT = 0, FULLTM = 0; const FULLKEEP = 4000;
@@ -863,7 +864,7 @@ const BAHA_GL = (() => {
       LIST.length = 0; let nb = 0; const soft = GLM.soft && !flag('__BH_GLHQ'), dev = devT * (soft ? 0.5 : RES.k) * (typeof GQ !== 'undefined' && GQ.animaK ? GQ.animaK() : 1) * (opts.res || 1), devC = lodM && !opts.full && dev > FCAP ? FCAP : dev, tS = opts.shaderT != null ? opts.shaderT : opts.still ? st.IN[I.t] % 1000 : nowMs() / 1000 % 1000;   /* (the shader's clock: wall time; a still, or opts.shaderT, pins it: the same pose then draws the same picture) */
       for (let gi = 0; gi < GROUPS.length; gi++) { const g = GROUPS[gi], mesh = DS.G[g.name]; if (!mesh || (opts.hide && opts.hide.indexOf(g.name) >= 0)) continue; const it = ITEM[gi], P = g.pal, bn = g.bones, n = bn.length, xp = it.xp, sx = st.xp;
         if (g.rel) for (let i = 0; i < n; i++) fPalRel(P, i * 8, bn[i], BIND, bn[i]); else for (let i = 0; i < n; i++) fPal(P, i * 8, bn[i], FSC[bn[i]]); nb += n;
-        it.mesh = mesh; it.spill = g.trans ? 0 : cl((dis - (g.wing != null ? 0 : g.name === 'tail' ? 0.1 : 0.25)) / 0.75); it.alpha = g.trans ? 0.99 * (1 - sstep(0.3, 0.9, dis)) : 1;
+        it.mesh = mesh; it.spill = g.trans ? 0 : cl((dis - (g.wing != null ? 0 : g.name === 'tail' ? 0.1 : 0.25)) / 0.75); it.alpha = g.trans ? (g.glow || dis > 0.3 ? 0.99 * (1 - sstep(0.3, 0.9, dis)) : 1) : 1;   /* (the ribbons write depth while whole: a ribbon that twists or doubles back over itself must not add its own light twice) */
         for (let i = 0; i < 8; i++) xp[i] = sx[i]; xp[8] = 0; xp[9] = 0; xp[10] = K * devC; xp[11] = g.wing != null ? 2 : 0;
         if (g.wing != null) { xp[6] = st.lockG[g.wing]; xp[8] = st.wp[g.wing * 2]; xp[9] = st.wp[g.wing * 2 + 1]; }
         else if (g.glow) { /* (the lights' strengths ride in the pose's own slots) */ }
@@ -924,7 +925,7 @@ const BAHA_GL = (() => {
   let PVS = null;
   /* the proof report: the last frame's triangles, draw calls, passes, the buffers and their bytes, the backend and the renderer string */
   function stats() { const inf = typeof GLM !== 'undefined' && GLM.info ? GLM.info : { renderer: '', backend: 'none', soft: false, skin: false };
-    return { tris: STATS.tris, draws: STATS.calls, passes: STATS.passes, bufs: gpuCount(), bufBytes: gpuBytes(), texBytes: 0, backend: inf.backend, renderer: inf.renderer, software: !!inf.soft, skinning: inf.skin ? 'GPU bone palette (48 x 8 floats a draw)' : 'none', bones: STATS.bones, lod: STATS.lod ? 'fight' : 'full', W: STATS.W, H: STATS.H, msPose: STATS.msPose, ms: STATS.ms,
+    return { tris: STATS.tris, draws: STATS.calls, passes: STATS.passes, bufs: gpuCount(), bufBytes: gpuBytes(), texBytes: 0, backend: inf.backend, renderer: inf.renderer, software: !!inf.soft, skinning: inf.skin ? 'GPU bone palette (48 x 8 floats a draw)' : 'none', program: inf.skin ? 'own (GLM skin program; the shared GLM program ' + (inf.shared ? 'is also compiled, by another model' : 'is not compiled') + ')' : 'none', programMs: inf.skinMs || 0, sharedCompiled: !!inf.shared, maxVertexUniforms: inf.maxVertexUniforms || 0, needVertexUniforms: inf.needVertexUniforms || 0, fullResident: !!(D && D.G), bones: STATS.bones, lod: STATS.lod ? 'fight' : 'full', W: STATS.W, H: STATS.H, msPose: STATS.msPose, ms: STATS.ms,
       trisFull: D && D.ready ? D.nt : 0, trisFight: DL && DL.ready ? DL.nt : 0, vertsFull: D && D.ready ? D.nv : 0, vertsFight: DL && DL.ready ? DL.nv : 0, meshBytesFull: D && D.ready ? D.bytes : 0, meshBytesFight: DL && DL.ready ? DL.bytes : 0 }; }
   /* the model's own part table (from the generator's counts) and a census of a data set's groups */
   function parts(lo) { const d = data(!!lo); if (!d.ready) { if (typeof GLM === 'undefined' || !RH) return null; step(1e9, !!lo); } return Object.assign({}, d.parts, { wingBones: WING.map(w => 4 + w.f.length + 6), tailSegLen: TLSEG, tendrilKnots: lo ? NKL : NKF }); }
