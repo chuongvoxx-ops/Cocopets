@@ -31,7 +31,7 @@ const BAHA_GL = (() => {
 
   /* the materials (20k5uz BAHA-MAT; a fraction .2 / .3 picks a variant, never .5 or more) */
   const MT = { TI: 2500, tiRecess: 2500.2, lacquer: 2500.3, GOLD: 2501, goldRadial: 2501.2, goldEdge: 2501.3, SIL: 2502, steel: 2502.2, chrome: 2502.3, OBS: 2503, obsInset: 2503.2,
-    SAIL: 2504, STAR: 2505, starLens: 2505.2, SEAM: 2506, ring: 2506.2, tailGlow: 2506.3, EYE: 2507, MOU: 2508, gum: 2508.2, FANG: 2509, claw: 2509.2, AETH: 2510, TIP: 2511 };
+    SAIL: 2504, STAR: 2505, starLens: 2505.2, HALO: 2512, haloEye: 2512.2, haloRed: 2512.3, SEAM: 2506, ring: 2506.2, tailGlow: 2506.3, EYE: 2507, MOU: 2508, gum: 2508.2, FANG: 2509, claw: 2509.2, AETH: 2510, TIP: 2511 };
   const { TI, GOLD, SIL, OBS, SAIL, STAR, SEAM, EYE, MOU, FANG, AETH, TIP } = MT;
 
   /* ================= frames: flat, allocation-free (12 numbers a frame: the rotation row-major, then the origin; world = R local + T) ================= */
@@ -122,6 +122,7 @@ const BAHA_GL = (() => {
     const tail = []; for (let i = 0; i < NTL; i++) tail.push(bone('TL' + i)); tail.push(bone('TT'), bone('TG')); grp('tail', tail, { rel: true });
     for (let w = 0; w < 3; w++) { const L = []; for (const s of SIDES) { for (const n of ['SB', 'HU', 'FO', 'WB']) L.push(bone('W' + w + n + s)); for (let j = 0; j < NFG[w]; j++) L.push(bone('W' + w + 'F' + j + s)); for (let p = 0; p < 3; p++) L.push(bone('W' + w + 'C' + p + s), bone('W' + w + 'R' + p + s)); } grp('wing' + w, L, { wing: w }); }
     for (let w = 0; w < 3; w++) { const L = []; for (const s of SIDES) { L.push(BONE[WING[w].par], BONE['W' + w + 'HU' + s], BONE['W' + w + 'FO' + s]); for (let j = 0; j < NFG[w]; j++) L.push(BONE['W' + w + 'F' + j + s]); } grp('sail' + w, L, { rel: true, wing: w, sail: true }); }
+    grp('glow', [BONE.ST, BONE.HD, BONE.TT], { trans: true, glow: true });
     for (let t = 0; t < NTEN; t++) for (let k = 0; k < NKF; k++) bone('TK' + t + '_' + k);
     /* the tendrils' tubes: at full detail two a draw (24 knots each), in fights four a draw (12 knots each: every other knot frame is solved in place) */
     for (let d = 0; d < 4; d++) { const L = []; for (let t = d * 2; t < d * 2 + 2; t++) for (let k = 0; k < NKF; k++) L.push(BONE['TK' + t + '_' + k]); grp('aeth' + d, L, { trans: true, lod: 0, ten: d * 2 }); }
@@ -417,8 +418,9 @@ const BAHA_GL = (() => {
   function limbMesh(q, L, r0, r1, kind) { const Bd = GLM.builder(q), Q = n => max(4, round(n * q));
     shaft(Bd, L, r0, r1, { Q, flat: 0.9 });
     Bd.sph([0, 0, 0], r0 * 1.12, MT.GOLD, Q(10)); Bd.torY([0, 0, 0], r0 * 0.98, 0.08, MT.SEAM, { seg: Q(14), rseg: 5 });
-    if (kind === 'thigh') { slab(Bd, (u, v, d) => { const a = lerp(-1.3, 1.3, v), rr = r0 * (1.28 - 0.3 * u) + d, z = -L * lerp(-0.05, 0.8, u) + 0.4 * abs(v * 2 - 1); return [rr * cos(a), rr * sin(a), z]; }, Q(7), Q(7), 0.16, TI, { rimU: 0.82, rim: MT.GOLD });
-      for (let i = 0; i < 3; i++) { Bd.push([-1, 0, 0], [0, -1, 0], norm([-0.5, 0, -0.86]), [-r0 * 0.9, 0, -L * (0.15 + 0.25 * i)]); scaleP(Bd, 2.3 - 0.3 * i, 0.6, TI, { rim: i % 2 ? MT.GOLD : MT.SIL }); Bd.pop(); } }
+    if (kind === 'thigh') { Bd.ell([0.1, 0, -L * 0.36], [r0 * 1.12, r0 * 0.98, L * 0.52], MT.tiRecess, { seg: Q(12), rings: Q(8) });
+      for (let row = 0; row < 3; row++) for (let j = 0; j < 5; j++) { const a = (j - 2) * 0.62 + (row & 1) * 0.3, z0 = -L * (0.02 + row * 0.27), rr = r0 * (1.16 - 0.16 * row), ax = [cos(a), sin(a), 0]; Bd.push(ax, norm(cross([0, 0, -1], ax)), norm([cos(a) * 0.16, sin(a) * 0.16, -1]), [rr * cos(a), rr * sin(a) * 0.9, z0]); scaleP(Bd, 2.5 - 0.25 * row, 0.78 - 0.08 * row, row === 0 && (j === 1 || j === 3) ? MT.GOLD : TI, { rim: (j + row) % 2 ? MT.GOLD : MT.SIL, lift: 0.1 }); Bd.pop(); }
+      for (let i = 0; i < 3; i++) { Bd.push([-1, 0, 0], [0, -1, 0], norm([-0.5, 0, -0.86]), [-r0 * 0.95, 0, -L * (0.12 + 0.25 * i)]); scaleP(Bd, 2.3 - 0.3 * i, 0.6, TI, { rim: i % 2 ? MT.GOLD : MT.SIL }); Bd.pop(); } }
     if (kind === 'fore' || kind === 'shin') for (let i = 0; i < 3; i++) { Bd.push([-1, 0, 0], [0, -1, 0], norm([-0.55, 0, -0.83]), [-r0 * 0.8, 0, -L * (0.12 + 0.26 * i)]); scaleP(Bd, 1.9 - 0.25 * i, 0.5, TI, { rim: i % 2 ? MT.SIL : MT.GOLD }); Bd.pop(); }
     return Bd.done(); }
   function handMesh(q, foot) { const Bd = GLM.builder(q), Q = n => max(4, round(n * q)), L = foot ? 1.3 : ARM.hand;
@@ -441,7 +443,7 @@ const BAHA_GL = (() => {
   /* the tail's tip: a gold collar and the long glowing red blade (z along it) */
   function tailTipMesh(q) { const Bd = GLM.builder(q), Q = n => max(4, round(n * q));
     latZ(Bd, [[-0.2, 0.5, MT.GOLD], [0.1, 0.82, MT.GOLD], [1.2, 0.78, MT.GOLD], [1.9, 0.5, MT.GOLD]], GOLD, { seg: Q(10), edge: i => (i === 1 || i === 2 ? 0.7 : 0.1) });
-    blade(Bd, 11.5, 0.1, { u0: 0.08, u1: 1, nu: Q(14), hw: u => 1.25 * sin(PI * min(1, u * 0.9 + 0.12)) * pow(max(0, 1 - pow(u, 2.6)), 0.7) + 0.004, th: u => 0.36 * pow(max(0, 1 - u * u), 0.5) + 0.004, bev: 0.5, mE: MT.TIP, mF: MT.TIP });
+    blade(Bd, 16, 0.16, { u0: 0.05, u1: 1, nu: Q(18), hw: u => 1.05 * sin(PI * min(1, u * 0.8 + 0.14)) * pow(max(0, 1 - pow(u, 2.2)), 0.8) + 0.004, th: u => 0.34 * pow(max(0, 1 - u * u), 0.5) + 0.004, bev: 0.5, mE: MT.TIP, mF: MT.TIP });
     for (const sg of [1, -1]) { Bd.push([1, 0, 0], [0, cos(sg * 0.7), sin(sg * 0.7)], [0, -sin(sg * 0.7), cos(sg * 0.7)], [0, sg * 0.4, 1.0]); blade(Bd, 3.6, 0.12 * sg, { u0: 0, u1: 1, nu: Q(5), hw: u => 0.5 * pow(1 - u, 0.6) + 0.01, th: u => 0.26 * pow(1 - u, 0.5) + 0.01, bev: 0.5, mE: MT.goldEdge, mF: MT.GOLD }); Bd.pop(); }
     return Bd.done(); }
 
@@ -479,7 +481,7 @@ const BAHA_GL = (() => {
      of its broad face, 1 its rims), aux = along */
   function tubeInto(M, slot0, nk, nr, ns) { const base = M.nv;
     for (let j = 0; j < nr; j++) { const s = j / (nr - 1), f = s * (nk - 1), a = min(nk - 2, floor(f)), wt = f - a;
-      for (let i = 0; i <= ns; i++) { const ph = i / ns * TAU, c = cos(ph), sn = sin(ph), nl = hypot(0.3 * c, sn) || 1; M.P.push(c, 0.3 * sn, 0); M.N.push(0.3 * c / nl, sn / nl, 0); M.A.push(AETH, abs(c), s); M.W.push(slot0 + a, slot0 + a + 1, wt, 0); } }
+      for (let i = 0; i <= ns; i++) { const ph = i / ns * TAU, c = cos(ph), sn = sin(ph), nl = hypot(0.42 * c, sn) || 1; M.P.push(c, 0.42 * sn, 0); M.N.push(0.42 * c / nl, sn / nl, 0); M.A.push(AETH, abs(c), s); M.W.push(slot0 + a, slot0 + a + 1, wt, 0); } }
     for (let j = 0; j < nr - 1; j++) for (let i = 0; i < ns; i++) { const a = base + j * (ns + 1) + i; M.I.push(a, a + 1, a + ns + 2, a, a + ns + 2, a + ns + 1); }
     M.nv += nr * (ns + 1); cnt('tendril'); }
   /* limb pistons (elbows, knees, hocks): the anchors in their two bones' frames; lengths fitted to the range each joint is driven through */
@@ -515,8 +517,11 @@ const BAHA_GL = (() => {
         if (tl) TALON.forEach((T, k) => put(Mw, tl[k], pre + T[0] + s, { mir, R: rotX(-T[3]), T: [0.95, T[1], T[2]], aux: cA(WSH + 0.03), part: 'talon' }));
         sailInto(M['sail' + w], w, si, q); cnt('wing'); }
       cnt('wingPair'); yield; }
+    /* the small soft lights: shells round the Star Core, the eyes, the tail's tip (true volumes, a few hundred triangles) */
+    { const sh = (r, m, c2) => { const Bd = GLM.builder(q); Bd.ell(c2 || [0, 0, 0], r, m, { seg: max(8, round(18 * q)), rings: max(5, round(10 * q)) }); return Bd.done(); };
+      put(M.glow, sh([1.5, 2.2, 2.2], MT.HALO), 'ST'); for (const sg of [1, -1]) put(M.glow, sh([0.75, 0.5, 0.6], MT.haloEye, [EYEP[0] + 0.1, sg * (EYEP[1] + 0.12), EYEP[2]]), 'HD', { s: HEADK }); put(M.glow, sh([1.1, 1.3, 6.5], MT.haloRed, [0, 0, 8]), 'TT'); cnt('softLight', 4); }
     /* the tendrils */
-    for (const g of GROUPS) { if (!g.trans || g.lod !== (lo ? 1 : 0)) continue; const nk = lo ? NKL : NKF, per = lo ? 4 : 2; for (let k = 0; k < per; k++) tubeInto(M[g.name], k * nk, nk, lo ? 34 : 72, lo ? 8 : 12); }
+    for (const g of GROUPS) { if (!g.trans || g.glow || g.lod !== (lo ? 1 : 0)) continue; const nk = lo ? NKL : NKF, per = lo ? 4 : 2; for (let k = 0; k < per; k++) tubeInto(M[g.name], k * nk, nk, lo ? 34 : 72, lo ? 8 : 12); }
     d.G = {}; d.nt = 0; d.nv = 0; d.bytes = 0;
     for (const g of GROUPS) { const m = M[g.name]; if (!m.nv) continue; const mesh = doneM(m); d.G[g.name] = mesh; d.nt += mesh.ntri; d.nv += mesh.nv; d.bytes += mesh.pos.byteLength + mesh.nrm.byteLength + mesh.att.byteLength + mesh.bw.byteLength + mesh.idx.byteLength; yield; }
     d.parts = Object.assign({}, PARTS); d.ready = true; }
@@ -533,7 +538,7 @@ const BAHA_GL = (() => {
   for (const n of ['hd', 'hdM', 'hdT', 'bank', 'pitch', 'sag', 'vf', 'vl', 'vwx', 'vwy', 'spd', 'trn', 'jaw', 'look', 'roar', 'open', 'conv', 'brake', 'beat', 'lock', 'hax', 'hay', 'haz', 'tk', 'unf', 'chg']) sk(n, 2);
   sk('sp', 12); sk('wl', 12); sk('ten', NTEN * 6); sk('tenT', NTEN * 2); sk('slash', 4);
   const TMODES = { rest: 0, draw: 1, sweep: 2, flick: 3 };
-  const SPREAD0 = [0.62, 0.5, 0.42];
+  const SPREAD0 = [0.55, 0.4, 0.34];
   /* the stroke: 1 at the top of the stroke, -1 at the bottom; a heavy fast downstroke (the first 0.38 of the cycle), a slower recovery */
   const DSTR = 0.38;
   const strokeA = u => { u -= floor(u); const d = u < DSTR ? u / DSTR : 1 - (u - DSTR) / (1 - DSTR); return cos(PI * d * d * (3 - 2 * d)); };
@@ -701,7 +706,7 @@ const BAHA_GL = (() => {
     return solveC(st, dt, snap, K, k, t, live, xT, yT, zT, hd, hdS, spinV, tmode, tk, swK, vwx, vwy, spd, trn, sag, conv, unf, dis, lod, el, jawA, roar);
   }
   /* the solver's third part: the tail (a chain of fixed-length segments following a travelling curve), the tendrils, the anchors, the extents */
-  const TROOT = [-1.3, 0, -3.7], TIPL = 11.5, TENP = TEN.map(T => B[T.par]);
+  const TROOT = [-1.3, 0, -3.7], TIPL = 16, TENP = TEN.map(T => B[T.par]);
   function solveC(st, dt, snap, K, k, t, live, xT, yT, zT, hd, hdS, spinV, tmode, tk, swK, vwx, vwy, spd, trn, sag, conv, unf, dis, lod, el, jawA, roar) {
     const A = st.A, N = st.IN, CH = B.CH, PV = B.PV, HD = B.HD, tp = st.tp; AWC = st.aw;
     /* ---- the tail: its curve's control points (rest S / drawn in / the sweep's reach / the flick's travelling whip) in a frame that lags the heading
@@ -760,8 +765,8 @@ const BAHA_GL = (() => {
       setA(AI.tendrilTip0 + ti, TKP[(nk - 1) * 3], TKP[(nk - 1) * 3 + 1], TKP[(nk - 1) * 3 + 2]);
       fD(TENP[ti & 3], 0, sg, 0); let hx = PX, hy = PY, hz = PZ;
       for (let q = 0; q < nk; q++) { const u = q / (nk - 1), a = max(0, q - 1) * 3, b = min(nk - 1, q + 1) * 3, f = b0 + q; fLook(f, TKP[q * 3], TKP[q * 3 + 1], TKP[q * 3 + 2], TKP[q * 3] + TKP[b] - TKP[a], TKP[q * 3 + 1] + TKP[b + 1] - TKP[a + 1], TKP[q * 3 + 2] + TKP[b + 2] - TKP[a + 2], hx, hy, hz);
-        fD(f, 1, 0, 0); hx = PX; hy = PY; hz = PZ; fRz(f, u * 2.2 + 0.5 * sin(t * 0.5 + ti * 1.7 + u * 3));
-        let w = 2.1 * T.w * wK * (0.5 + 0.62 * sstep(0, 0.16, u)) * pow(max(0, 1 - u), 0.55) * (0.3 + 0.7 * ue) * (1 + 0.25 * ten) * (1 - 0.35 * conv * u); if (pul >= 0) { const d = (u - pul) / 0.075; w *= 1 + 0.7 * exp(-d * d); }
+        fD(f, 1, 0, 0); hx = PX; hy = PY; hz = PZ; fRz(f, u * 1.3 + 0.35 * sin(t * 0.5 + ti * 1.7 + u * 3));
+        let w = 1.9 * T.w * wK * (0.5 + 0.62 * sstep(0, 0.16, u)) * pow(max(0, 1 - u), 0.55) * (0.3 + 0.7 * ue) * (1 + 0.25 * ten) * (1 - 0.35 * conv * u); if (pul >= 0) { const d = (u - pul) / 0.075; w *= 1 + 0.7 * exp(-d * d); }
         FSC[f] = max(0.0005, w); } }
     return solveD(st, K, k, t, el, lod, unf, dis, conv);
   }
@@ -840,6 +845,7 @@ const BAHA_GL = (() => {
         it.mesh = mesh; it.spill = g.trans ? 0 : cl((dis - (g.wing != null ? 0 : g.name === 'tail' ? 0.1 : 0.25)) / 0.75); it.alpha = g.trans ? 0.99 * (1 - sstep(0.3, 0.9, dis)) : 1;
         for (let i = 0; i < 8; i++) xp[i] = sx[i]; xp[8] = 0; xp[9] = 0; xp[10] = K * devC; xp[11] = g.wing != null ? 2 : 0;
         if (g.wing != null) { xp[6] = st.lockG[g.wing]; xp[8] = st.wp[g.wing * 2]; xp[9] = st.wp[g.wing * 2 + 1]; }
+        else if (g.glow) { /* (the lights' strengths ride in the pose's own slots) */ }
         else if (g.trans) { const per = lodM ? 4 : 2; for (let i = 0; i < 4; i++) xp[8 + i] = i < per ? st.tpu[g.ten + i] : -1; xp[6] = st.conv; }
         else xp[6] = g.name === 'body' ? sstep(0, 0.3, sx[6]) : g.name === 'legs' ? sstep(0.5, 0.8, sx[6]) : sstep(0.65, 1, sx[6]);
         if (g.sail) { const w = g.wing, A = st.A; it.sailT = st.IN[I.t] % 1000; it.sailR = (0.3 + 0.5 * cl(st.IN[I.speed] / 4)) * (opts.still ? 0.4 : 1); it.sailP = max(-1.6, min(1.6, A[SK.wl + w * 4 + 2] * 9)); } LIST.push(it); }

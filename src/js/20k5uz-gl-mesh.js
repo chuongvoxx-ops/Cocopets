@@ -3473,7 +3473,7 @@ void main() {
     qC+=CY*qDE*2.0+WH*qDE*qDE;
     gl_FragColor=vec4(vec3(tone(qC.r),tone(qC.g),tone(qC.b))*uAlpha,uAlpha);return;}
   /*</LV-MAT>*/
-  /*<BAHA-MAT 2500..2519 (BH: 02fc BAHA_GL, Bahamut the Thirteenth Anima; ids in its api). A standalone block, separate ifs; it always returns. Its meshes are skinned (vQ: a part's rotation; L, NL its own frame). uXP: [star, joints, eyes, charge], [blades, tendrils, lock (the tendrils' draws: convergence), throat], [pulse left, pulse right (the tendrils' draws: four pulses), px a unit, flags (1 the bloom pass: lit parts only; 2 a wing's draw: aux is the wing's own coordinate, + 2 on the right wing)]; uOcc[11] the Star Core's place (its blue light falls on the plates near it); uSpill the dissolve (noise holes, scarlet-hot edges). 2500 black titanium (metal, roughness 0.28..0.42 with the grain, fine machining marks that show in a highlight once they are wider than a pixel, a silver bevel where edge is 1; .2 a matte recess, .3 lacquer), 2501 gold (brushed along the part; .2 brushed radially round its x axis, .3 a polished cutting edge), 2502 silver (.2 the talons' steel, .3 a polished piston rod), 2503 obsidian (black glass; .2 the inset blade), 2504 the scarlet membrane (two-sided, deeper by the ribs, thin spans let light through, veins and dim currents; the id's fraction / 0.45 runs out from the wrist, edge 0 on a rib .. 1 mid-span, aux the wing's coordinate: the Starfall pulse), 2505 the Star Core (faceted, blue-white, its four points kept at full light; .2 the socket's lens), 2506 a powered seam (.2 the thin lit ring, .3 scarlet: the tail's last joints, the tendrils' ports), 2507 an eye, 2508 the throat (.2 gum), 2509 a steel tooth (.2 a claw), 2510 an aether tendril (a translucent ribbon: a hot filament, soft rims, streams along it; edge across, aux along, the fraction x 10 its pulse's slot), 2511 the tail's red blade>*/
+  /*<BAHA-MAT 2500..2519 (BH: 02fc BAHA_GL, Bahamut the Thirteenth Anima; ids in its api). A standalone block, separate ifs; it always returns. Its meshes are skinned (vQ: a part's rotation; L, NL its own frame). uXP: [star, joints, eyes, charge], [blades, tendrils, lock (the tendrils' draws: convergence), throat], [pulse left, pulse right (the tendrils' draws: four pulses), px a unit, flags (1 the bloom pass: lit parts only; 2 a wing's draw: aux is the wing's own coordinate, + 2 on the right wing)]; uOcc[11] the Star Core's place (its blue light falls on the plates near it); uSpill the dissolve (noise holes, scarlet-hot edges). 2500 black titanium (metal, roughness 0.28..0.42 with the grain, fine machining marks that show in a highlight once they are wider than a pixel, a silver bevel where edge is 1; .2 a matte recess, .3 lacquer), 2501 gold (brushed along the part; .2 brushed radially round its x axis, .3 a polished cutting edge), 2502 silver (.2 the talons' steel, .3 a polished piston rod), 2503 obsidian (black glass; .2 the inset blade), 2504 the scarlet membrane (two-sided, deeper by the ribs, thin spans let light through, veins and dim currents; the id's fraction / 0.45 runs out from the wrist, edge 0 on a rib .. 1 mid-span, aux the wing's coordinate: the Starfall pulse), 2505 the Star Core (faceted, blue-white, its four points kept at full light; .2 the socket's lens), 2506 a powered seam (.2 the thin lit ring, .3 scarlet: the tail's last joints, the tendrils' ports), 2507 an eye, 2508 the throat (.2 gum), 2509 a steel tooth (.2 a claw), 2510 an aether tendril (a translucent ribbon: a hot filament, soft rims, streams along it; edge across, aux along, the fraction x 10 its pulse's slot), 2511 the tail's red blade, 2512 a soft light's shell (bright where it faces the eye, nothing at its limb: the star's, .2 an eye's, .3 the tail tip's; premultiplied, additive)>*/
   if(id>=2500&&id<=2519){
     float bF=vA.x-float(id),bT=uTime,bDE=0.0;
     if(uSpill>0.0){float dn=vn(L.xy*0.8+vec2(0.0,bT*0.5)+L.z*0.6)*0.55+vn(L.yz*2.1+L.x*1.3-vec2(bT*0.4,0.0))*0.3+vn(L.xz*4.7+3.0)*0.15,th=uSpill*1.15-0.08;if(dn<th)discard;bDE=smoothstep(th+0.1,th,dn);}
@@ -3510,7 +3510,7 @@ void main() {
       float cav=mix(0.35,1.0,bAO)*oc;
       c=(F0*dfk*(dif*KEY+0.3)+Fr*(ev*cav+spec*KEY)+Fr*SC*scr*0.55*cav)*(1.0+wr*0.6);
       c+=pow(1.0-nv,2.2)*max(0.0,dot(n,uLR)+0.45)*uRim*(0.22+0.25*bFar)*cav;
-      c+=F0*(vec3(0.3,0.31,0.36)*bev+step(2500.5,float(id))*step(float(id),2501.5)*0.16)*(0.35+0.65*bFar)*cav;
+      c+=F0*(vec3(0.3,0.31,0.36)*bev+step(2500.5,float(id))*step(float(id),2501.5)*0.3)*(0.35+0.65*bFar)*cav;
       c+=(F0*0.35+0.05)*starL*(1.0+2.0*(1.0-rough));
       if(id==2509)c+=GE*bThr*0.25*max(0.0,-n.z*0.5+0.5);
       em=mix(GW,WH,0.4)*pul*1.3+SC*bBlade*bWing*smoothstep(0.75,1.0,edge)*0.9;
@@ -3526,8 +3526,8 @@ void main() {
       em=mix(GW,WH,0.4)*pul*1.3+SC*bBlade*bev*0.9;c+=em;}
     if(id==2504){float u=clamp(bF/0.45,0.0,1.0),sv=clamp(edge,0.0,1.0),rib=1.0-abs(sv*2.0-1.0),dm=abs(fract(sv*3.0+0.5)-0.5)/3.0,mrib=smoothstep(0.012,0.004,dm)*step(0.1,sv)*step(sv,0.9)*smoothstep(0.08,0.3,u),thick=1.0-0.78*pow(rib,0.8)*(0.25+0.75*u)*(1.0-0.5*smoothstep(0.05,0.0,dm));
       /* the sail's own coordinates (out from the wrist, across the span): the veins and folds stretch with it. Folds run out along the fingers; the veins branch across them and glow */
-      vec2 q=vec2(u*6.0+bS*5.0,sv*3.0);float w0=vn(q*0.9+vec2(0.0,bT*0.05)),fold=vn(vec2(u*2.2+w0,sv*30.0+bS*9.0)),v1=abs(vn(q*vec2(1.0,2.4)+vec2(w0*1.7,0.0))-0.5),v2=abs(vn(q*vec2(2.7,6.0)+vec2(3.0,w0*2.2))-0.5),v3=abs(vn(q*vec2(6.5,13.0)+vec2(w0*3.0,7.0))-0.5);
-      float vein=smoothstep(0.05,0.0,v1)+smoothstep(0.035,0.0,v2)*0.6+smoothstep(0.03,0.0,v3)*0.35*bDet,ribV=smoothstep(0.2,0.0,rib);vein*=smoothstep(0.03,0.2,u)*(1.0-0.6*ribV);
+      vec2 q=vec2(u*6.0+bS*5.0,sv*3.0);float w0=vn(q*0.9+vec2(0.0,bT*0.05)),fold=vn(vec2(u*2.2+w0,sv*30.0+bS*9.0)),w1=vn(q*1.9+7.3);vec2 qa=vec2(q.x*0.8-q.y*1.5,q.x*0.6+q.y*2.0)+vec2(w0*1.9,w1*1.6),qb=vec2(q.x*2.1+q.y*3.4,-q.x*1.7+q.y*4.6)+vec2(w1*2.4,w0*2.2),qc=vec2(q.x*5.1-q.y*9.0,q.x*4.2+q.y*11.0)+vec2(w0*3.0,w1*3.0);float v1=abs(vn(qa)+0.5*vn(qa*2.03+1.7)-0.75),v2=abs(vn(qb)+0.5*vn(qb*1.97+4.1)-0.75),v3=abs(vn(qc)-0.5);
+      float vein=smoothstep(0.06,0.0,v1)+smoothstep(0.045,0.0,v2)*0.6+smoothstep(0.03,0.0,v3)*0.35*bDet,ribV=smoothstep(0.2,0.0,rib);vein*=smoothstep(0.03,0.2,u)*(1.0-0.6*ribV);
       float cur=vein*(0.45+0.55*sin(u*17.0-bT*1.5+w0*6.0))*(0.3+0.7*smoothstep(0.25,0.75,vn(vec2(u*3.0-bT*0.3,sv*2.0+bS))));
       vec3 alb=mix(vec3(1.0,0.07,0.04),vec3(0.27,0.008,0.016),clamp(thick*0.8+0.2*ribV+0.25*(1.0-u)*(1.0-u),0.0,1.0))*(0.8+0.4*fold);alb*=1.0-0.8*mrib;alb=mix(alb,vec3(1.0,0.2,0.1),vein*0.4);
       float wrap=clamp((nl+0.45)/1.45,0.0,1.0)*mix(1.0,sh,0.6),back=clamp((-nl+0.3)/1.3,0.0,1.0),nh=max(0.0,dot(n,hv));
@@ -3549,12 +3549,15 @@ void main() {
       else{c=vec3(0.05,0.015,0.012)*(0.4+hm)+mix(vec3(1.5,0.42,0.08),vec3(1.7,1.1,0.5),bThr*fl)*(0.1+1.1*bThr)*(1.0-0.75*dp)*(0.7+0.3*fl);em=c*0.8;}}
     if(id==2511){float cen=1.0-smoothstep(0.0,0.9,edge);vec3 col=mix(vec3(0.9,0.03,0.03),vec3(1.9,0.75,0.6),cen*0.8+0.2*pow(nv,3.0));float fl=0.8+0.2*sin(bT*2.3+L.z*1.3);
       c=col*(0.6+0.5*bTen+0.4*bChg)*fl+bhEnv(rr,0.1)*(0.04+0.7*fr);em=col*(0.5+0.4*bTen)*fl;}
+    if(id==2512){float k=bF>0.25?(0.3+0.5*bTen+0.4*bChg):bF>0.15?bEye:bStar;vec3 col=bF>0.25?vec3(1.6,0.14,0.08):bF>0.15?vec3(1.7,0.75,0.2):vec3(0.7,0.95,1.8);float a=pow(nv,2.6)*(bF>0.15?0.5:0.42)*min(1.6,k)*(0.92+0.08*sin(bT*3.0));col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*0.25);return;}
     if(id==2510){float e=clamp(edge,0.0,1.0),s=clamp(ao,0.0,1.0),slot=floor(bF*10.0+0.5),pp2=slot<0.5?xc.x:slot<1.5?xc.y:slot<2.5?xc.z:xc.w,dir=1.0-2.0*bLock;
-      float core=exp(-e*e*16.0),body=pow(1.0-e,0.9),st1=vn(vec2(s*3.2-bT*0.9*dir,e*6.0+slot*3.0)),st2=vn(vec2(s*8.0-bT*2.0*dir,e*15.0+1.7));
-      float pu=pp2>=0.0?exp(-pow((s-pp2)/0.06,2.0)):0.0,endF=smoothstep(0.0,0.05,s)*(1.0-smoothstep(0.93,1.0,s)),g=0.55+0.6*bTen;
-      vec3 col=SC*1.5*(0.55+0.7*st1)*body+vec3(2.0,1.15,0.95)*core*(0.55+0.5*st2)+WH*pu*1.6*(0.4+0.6*core);col*=g;
-      float a=clamp((0.3+0.75*smoothstep(0.0,0.55,body)+0.5*core)*smoothstep(0.0,0.45,body)*endF*(0.8+0.2*st1)+pu*0.5*endF,0.0,1.0)*pow(nv,0.15);
-      col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*0.9);return;}
+      /* aether: a white-hot filament down the middle, a scarlet body of streams running along it, rims that fray to nothing */
+      float st1=vn(vec2(s*4.0-bT*1.0*dir,e*5.0+slot*3.0)),st2=vn(vec2(s*11.0-bT*2.3*dir,e*13.0+1.7)),st3=vn(vec2(s*27.0-bT*4.0*dir,e*4.0+slot));
+      float core=exp(-e*e*30.0)*(0.7+0.5*st2),body=1.0-e,fray=smoothstep(0.0,0.5+0.35*st1,body)*(0.55+0.45*st3);
+      float pu=pp2>=0.0?exp(-pow((s-pp2)/0.06,2.0)):0.0,endF=smoothstep(0.0,0.06,s)*(1.0-smoothstep(0.9,1.0,s)),g=0.55+0.6*bTen;
+      vec3 col=(vec3(1.6,0.07,0.07)*(0.6+0.7*st1)*(0.45+0.55*body)+vec3(1.9,0.35,0.22)*pow(body,3.0)*(0.3+0.7*st2)+vec3(2.1,1.5,1.3)*core+WH*pu*1.6*(0.4+0.6*core))*g;
+      float a=clamp((0.34+0.5*body+0.6*core)*smoothstep(0.0,0.28,body)*(0.7+0.3*fray)*endF+pu*0.5*endF,0.0,1.0)*pow(nv,0.3);
+      col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*0.7);return;}
     c+=SC*bDE*2.4+WH*bDE*bDE;em+=SC*bDE*2.4;
     if(bBloom>0.5)c=em;
     gl_FragColor=vec4(vec3(tone(c.r),tone(c.g),tone(c.b))*uAlpha,uAlpha);return;}
