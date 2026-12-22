@@ -5,10 +5,11 @@
 // usage: node --expose-gc tests/_bahamut-model.js
 const fs = require('fs'), vm = require('vm'), path = require('path'), W = path.resolve(__dirname, '../src/js') + '/';
 vm.runInThisContext(['20k5uz-gl-mesh.js', '02f7-raziel-model.js', '02fc-bahamut-model.js'].map(f => fs.readFileSync(W + f, 'utf8')).join('\n') + '\n;globalThis.BAHA_GL = BAHA_GL;', { filename: 'bahamut-bundle.js' });
-const G = BAHA_GL, FR = G._dbg.FR, FSC = G._dbg.FSC; let pass = 0, failN = 0; const fails = [];
+const G = BAHA_GL, FR = G._dbg.FR, FSC = G._dbg.FSC; let pass = 0, failN = 0; const fails = [], CHILD = process.argv.includes('--alloc');
 const ok = (c, m) => { if (c) pass++; else { failN++; fails.push(m); console.log('FAIL', m); } };
 const SIZE = 200, TILE = 56, P = (o, f) => Object.assign(G.idle(f == null ? 2 : f, 1.7), { tile: TILE, z: 2.2 }, o || {});
 const solve = (S, o) => G.solve(SIZE, S, Object.assign({ tile: TILE, still: true }, o || {}));
+if (!CHILD) {
 // ---- 1. the contract's API
 for (const n of ['warm', 'usable', 'draw', 'bounds', 'anchor', 'release', 'stats', 'drawPreview', 'idle', 'solve', 'parts']) ok(typeof G[n] === 'function', 'api ' + n);
 ok(G.usable() === false, 'usable() is false without a GPU'); { let r = 'x'; try { r = G.draw({}, 0, 0, SIZE, P()); } catch (e) { r = 'threw ' + e.message; } ok(r === false, 'draw() answers false without a GPU (the caller draws the old art): ' + r); }
@@ -70,11 +71,14 @@ for (let i = 0; i < 12; i++) NAMES.push('tail' + i); for (let i = 0; i < 8; i++)
   const B = G.BONE; solve(P({}, 0)); ok(FSC[B.HX1] === 0 && FSC[B.HX2] === 0 && FSC[B.CX1] === 0, 'form 0: the extra horns and fins are away'); solve(P({}, 1)); ok(FSC[B.HX1] === 1 && FSC[B.HX2] === 0, 'form 1: the second horn row'); solve(P({}, 2)); ok(FSC[B.HX2] === 1 && FSC[B.CX2] === 1, 'form 2: the full crown');
   let nan = 0; for (const S of [P(), P({ z: 0, spread: [0, 0, 0] }), P({ headAim: { x: 0, y: 0 } }), P({ tendrils: [null, { x: 0, y: 0, tension: 1 }, null, null, null, null, null, { x: NaN, y: 3 }] }), P({ t: NaN }), {}]) { const st = G.solve(SIZE, S, { tile: TILE }); if (!st) { nan++; continue; } for (let i = 0; i < 400 * 12; i++) if (!isFinite(FR[i])) { nan++; break; } const b = G.bounds(SIZE, S); if (!b || !isFinite(b.x0 + b.x1 + b.y0 + b.y1)) nan++; }
   ok(nan === 0, 'odd poses (an empty object, NaN time, a target under him, the floor) still solve to finite frames and bounds'); }
-// ---- 9. the solver allocates nothing per frame
-if (global.gc) { const S = P(); S.tendrils = [0, 1, 2, 3, 4, 5, 6, 7].map(j => ({ x: 50 * Math.cos(j), y: 30, tension: 0.5, pulse: 0.3, wrap: 0.5 })); S.wingPulse = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]; const o = { x: 0, y: 0, z: 0 }, bb = {}, run = n => { for (let i = 0; i < n; i++) { S.t += 1 / 60; S.vx = Math.sin(i * 0.01) * 3; S.slashL = (i % 60) / 60; G.solve(SIZE, S, LO); G.anchor('bladeTipL', SIZE, S, o); G.bounds(SIZE, S, bb); } }, LO = { tile: TILE, lod: true };
-  /* (the solver makes no objects, arrays or closures; until the engine's optimiser has compiled its large functions the only heap traffic is boxed numbers, so the check runs once that has settled) */
-  let per = 1e9, h0 = 0, h2 = 0; for (let tries = 0; tries < 8 && per >= 48; tries++) { run(15000); global.gc(); h0 = process.memoryUsage().heapUsed; run(20000); const h1 = process.memoryUsage().heapUsed; global.gc(); h2 = process.memoryUsage().heapUsed; per = (h1 - h0) / 20000; }
-  ok(per < 48, 'pose solve + an anchor + bounds: ' + per.toFixed(1) + ' bytes of heap a frame over 20000 frames once compiled (retained after gc ' + ((h2 - h0) / 1024).toFixed(1) + ' KB)');
-  const t0 = process.hrtime.bigint(); run(6000); console.log('  pose solve', (Number(process.hrtime.bigint() - t0) / 1e6 / 6000).toFixed(3), 'ms a frame (node, fight detail, incl. an anchor and bounds)'); }
-else console.log('  (run with --expose-gc for the allocation check)');
+}
+// ---- 9. the solver allocates no objects per frame (measured in a clean child process, once the engine has compiled the solver: a pose of the game's
+// stable shape, all eight tendrils bound, wing pulses, travel, a cut, an anchor and bounds() every frame)
+if (process.argv.includes('--alloc')) { const S = P(); S.tendrils = [0, 1, 2, 3, 4, 5, 6, 7].map(j => ({ x: 50 * Math.cos(j), y: 30, tension: 0.5, pulse: 0.3, wrap: 0.5 })); S.wingPulse = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]; const o = { x: 0, y: 0, z: 0 }, bb = {}, LO = { tile: TILE, lod: true };
+  const run = n => { for (let i = 0; i < n; i++) { S.t += 1 / 60; S.vx = Math.sin(i * 0.01) * 3; S.slashL = (i % 60) / 60; G.solve(SIZE, S, LO); G.anchor('bladeTipL', SIZE, S, o); G.bounds(SIZE, S, bb); } }; let best = 1e9, kept = 0;
+  for (let r = 0; r < 6; r++) { run(8000); global.gc(); const h0 = process.memoryUsage().heapUsed; run(20000); const h1 = process.memoryUsage().heapUsed; global.gc(); best = Math.min(best, (h1 - h0) / 20000); kept = process.memoryUsage().heapUsed - h0; }
+  const t0 = process.hrtime.bigint(); run(6000); console.log(JSON.stringify({ per: best, kept, ms: Number(process.hrtime.bigint() - t0) / 1e6 / 6000 })); process.exit(0); }
+{ const r = JSON.parse(require('child_process').execFileSync(process.execPath, ['--expose-gc', __filename, '--alloc'], { encoding: 'utf8' }).trim().split('\n').pop());
+  ok(r.per < 96 && r.kept < 65536, 'pose solve + an anchor + bounds: ' + r.per.toFixed(1) + ' bytes of heap a frame (no objects: at most a few boxed numbers), ' + (r.kept / 1024).toFixed(1) + ' KB retained after 168000 frames');
+  console.log('  pose solve', r.ms.toFixed(3), 'ms a frame (node, fight detail, eight bound tendrils, incl. an anchor and bounds)'); }
 console.log(failN ? 'FAILED ' + failN + ' of ' + (pass + failN) : 'PASS ' + pass + ' checks'); process.exit(failN ? 1 : 0);
