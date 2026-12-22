@@ -8035,11 +8035,11 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       c+=pow(1.0-nv,2.2)*max(0.0,dot(n,uLR)+0.45)*uRim*(0.22+0.25*bFar)*cav;
       c+=F0*(vec3(0.3,0.31,0.36)*bev*(0.35+0.65*bFar)+step(2500.5,float(id))*step(float(id),2501.5)*(0.1+0.3*bFar))*cav;if(id==2501)c=mix(c,c*vec3(1.5,1.3,0.95)+vec3(0.1,0.05,0.0)*cav,bFar);
       c+=vec3(1.0,0.09,0.05)*pow(1.0-nv,2.6)*(0.3+0.2*F0.r)*cav*(1.0-bWing)*(0.7+0.8*bTen);
-      c+=(F0*0.35+0.05)*starL*(1.0+2.0*(1.0-rough));
+      c+=(F0*0.35+0.05)*min(starL,vec3(0.45,0.6,1.1))*(0.6+1.1*(1.0-rough));
       if(id==2509)c+=GE*(0.1+bThr)*0.55*max(0.0,-n.z*0.5+0.5);
       em=mix(GW,WH,0.4)*pul*1.3+SC*bBlade*bWing*smoothstep(0.75,1.0,edge)*0.9;
       if(id==2501)em+=vec3(1.0,0.34,0.05)*smoothstep(0.35,0.95,bOc)*(0.26+0.44*bJoint+0.3*bChg);
-      if(id==2500)em+=SC*smoothstep(0.45,0.95,bOc)*(0.1+0.14*bTen+0.3*bChg)*(1.0-lac);   /* (the aether's scarlet glows in the gaps between the dark blades) */
+      if(id==2500)em+=SC*smoothstep(0.45,0.95,bOc)*(0.1+0.14*bTen+0.3*bChg)*(1.0-lac)*(1.0-0.7*rec);   /* (the aether's scarlet glows in the gaps between the dark blades) */
       if(id==2501&&bF<0.15){float sm=smoothstep(0.86,0.97,edge)*(1.0-bWing);em+=vec3(1.0,0.5,0.12)*sm*(0.1+0.5*bJoint+0.6*bChg+0.8*bLock*(1.0-bLock)*4.0);c+=vec3(0.2,0.1,0.02)*cav;}
       c+=em;}
     if(id==2503){float ins=step(0.15,bF);vec3 ev=bhEnv(rr,0.06),ev2=bhEnv(rr,0.4);float fd=0.045+0.955*fr,nh=max(0.0,dot(n,hv));
@@ -8086,9 +8086,9 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       else{c=vec3(0.05,0.015,0.012)*(0.4+hm)+mix(vec3(1.5,0.42,0.08),vec3(1.7,1.1,0.5),bThr*fl)*(0.3+1.2*bThr)*(1.0-0.75*dp)*(0.7+0.3*fl);em=c*0.8;}}
     if(id==2511){float cen=1.0-smoothstep(0.0,0.9,edge);vec3 col=mix(vec3(1.15,0.04,0.03),vec3(2.3,1.2,0.9),pow(cen,3.0)*0.85);float fl=0.8+0.2*sin(bT*2.3+L.z*1.3);
       c=col*(0.6+0.5*bTen+0.4*bChg)*fl+bhEnv(rr,0.1)*(0.04+0.7*fr);em=col*(0.5+0.4*bTen)*fl;}
-    if(id==2512){float k=bF>0.25?(0.3+0.5*bTen+0.4*bChg):bF>0.15?bEye:bStar;vec3 col=bF>0.25?vec3(1.6,0.14,0.08):bF>0.15?vec3(1.8,0.7,0.16):vec3(0.4,0.66,2.0);float a=pow(nv,2.6)*(bF>0.25?0.26:bF>0.15?0.8+0.2*bFar:0.56+0.44*bFar)*min(1.6,k)*(0.92+0.08*sin(bT*3.0))*(1.0-smoothstep(0.2,0.8,uSpill));col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*(bF>0.25?0.75:0.25));return;}
+    if(id==2512){float k=bF>0.25?(0.3+0.5*bTen+0.4*bChg):bF>0.15?bEye:bStar;vec3 col=bF>0.25?vec3(1.6,0.14,0.08):bF>0.15?vec3(1.8,0.7,0.16):vec3(0.4,0.66,2.0);float a=pow(nv,2.6)*(bF>0.25?0.26:bF>0.15?0.8+0.2*bFar:0.28+0.66*bFar)*min(1.6,k)*(0.92+0.08*sin(bT*3.0))*(1.0-smoothstep(0.2,0.8,uSpill));col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*(bF>0.25?0.75:0.25));return;}
     if(id==2510){float e=clamp(edge,0.0,1.0),s=clamp(ao,0.0,1.0),slot=floor(bF*10.0+0.5);
-      if(slot>4.5){float hg=0.6+0.5*bTen+0.3*bChg,ha=pow(nv,2.6)*mix(0.2,0.42,bFar)*hg*smoothstep(0.0,0.07,s)*(1.0-smoothstep(0.8,1.0,s))*(1.0-smoothstep(0.1,0.6,uSpill))*(0.85+0.15*sin(s*30.0-bT*4.0));vec3 hc=vec3(1.6,0.09,0.05)+vec3(0.5,0.3,0.2)*pow(nv,7.0);gl_FragColor=vec4(vec3(tone(hc.r),tone(hc.g),tone(hc.b))*ha*uAlpha,0.0);return;}   /* (the glow shell: bright where it faces the eye, nothing at its limb; added to what is behind it) */
+      if(slot>4.5){if(dot(vN,uV)<0.0)discard;float hg=0.6+0.5*bTen+0.3*bChg,ha=pow(nv,2.6)*mix(0.025,0.6,bFar)*hg*smoothstep(0.02,0.2,s)*(1.0-smoothstep(0.8,1.0,s))*(1.0-smoothstep(0.1,0.6,uSpill))*(0.85+0.15*sin(s*30.0-bT*4.0));vec3 hc=vec3(1.6,0.09,0.05)+vec3(0.5,0.3,0.2)*pow(nv,7.0);gl_FragColor=vec4(vec3(tone(hc.r),tone(hc.g),tone(hc.b))*ha*uAlpha,0.0);return;}   /* (the glow shell: bright where it faces the eye, nothing at its limb; added to what is behind it) */
       float pp2=slot>3.5?-1.0:slot<0.5?xc.x:slot<1.5?xc.y:slot<2.5?xc.z:xc.w,dir=slot>3.5?1.0:1.0-2.0*bLock;
       /* aether: a white-hot filament down the middle, a scarlet body of streams running along it, rims that fray to nothing */
       float st1=vn(vec2(s*4.0-bT*1.0*dir,e*5.0+slot*3.0)),st2=vn(vec2(s*5.0-bT*1.6*dir,e*13.0+1.7)),st3=vn(vec2(s*9.0-bT*2.4*dir,e*7.0+slot));
