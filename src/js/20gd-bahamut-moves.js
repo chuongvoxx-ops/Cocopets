@@ -412,6 +412,7 @@ const BAHA_MOVES = (() => {
       ab.clock += dt;
       // flight's own share: the stroke quickens with speed, the lower pair brakes when he slows, he banks into his turns, the nose dips into a run
       const sp = ab.sp, accl = dt > 0 ? (sp - ab.sp0) / dt : 0; ab.sp0 = sp; ab.accS = lerp(ab.accS, max(-30, min(30, accl)), ex(6, dt)); const run = cl(sp / 6);
+      if (!ab.act && !a.bhUlt && ab.lift > 0.01) { T2.z += 0.9 * ab.lift; T2.s2 -= 0.3 * ab.lift; T2.s1 -= 0.08 * ab.lift; }   // (an enemy's warning under his wings: he rises and draws the lower pair in, so the telegraph reads)
       if (!ab.act && !a.bhUlt) { T2.beat += 0.4 * run; T2.brake += cl(-ab.accS / 14); T2.pitch += 0.1 * run - 0.012 * ab.accS; T2.s1 -= 0.05 * run; T2.s2 -= 0.1 * run; }
       /* the heading he SHOWS. His spread wings are presented to the camera in every state (the model: yaw 1 = facing the view, 0 = side-on, where six
          wings are a line): the heading he fights on (ab.hd) only leans him toward his target, 5 to 15 degrees off the view, to its side of the screen.
@@ -446,9 +447,9 @@ const BAHA_MOVES = (() => {
       // next frame's targets start from rest
       for (const kk in DEF) T2[kk] = DEF[kk]; ab.aim.on = 0; if (!ab.act) { Xp.slashL = 0; Xp.slashR = 0; if (!a.bhUlt) { Xp.tailMode = 'rest'; Xp.tailK = 0; Xp.sweep = 0; Xp.spin = 0; } for (let i = 0; i < 6; i++) Xp.wp[i] = 0; }
       // the veil: he thins while his wings would cover the pet or an enemy's warning (looked at a few times a second)
-      ab.veilT -= dt; if (ab.veilT <= 0) { ab.veilT = 0.15; let w = 1; try { const bb = bounds(szPx(a), P), X0 = sx(a.x), Y0 = sy(a.y), mx = (bb.x1 - bb.x0) * 0.14, my = (bb.y1 - bb.y0) * 0.14, x0 = X0 + bb.x0 + mx, x1 = X0 + bb.x1 - mx, y0 = Y0 + bb.y0 + my, y1 = Y0 + bb.y1 - my, px = sx(me.x), py = sy(me.y) - 0.5 * Tz;
-          if (px > x0 && px < x1 && py > y0 && py < y1) w = 0.62; for (const z of X.zones) { if (z.own !== 'enemy' || !(z.r > 0)) continue; const zx = sx(z.x), zy = sy(z.y); if (zx > x0 && zx < x1 && zy > y0 && zy < y1) { w = min(w, 0.5); break; } } } catch (e) {} ab.veilW = w; }
-      ab.veil += (ab.veilW - ab.veil) * ex(6, dt);
+      ab.veilT -= dt; if (ab.veilT <= 0) { ab.veilT = 0.15; let w = 1, zn = 0; try { const bb = bounds(szPx(a), P), X0 = sx(a.x), Y0 = sy(a.y), mx = (bb.x1 - bb.x0) * 0.14, my = (bb.y1 - bb.y0) * 0.14, x0 = X0 + bb.x0 + mx, x1 = X0 + bb.x1 - mx, y0 = Y0 + bb.y0 + my, y1 = Y0 + bb.y1 - my, px = sx(me.x), py = sy(me.y) - 0.5 * Tz;
+          if (px > x0 && px < x1 && py > y0 && py < y1) w = 0.62; for (const z of X.zones) { if (z.own !== 'enemy' || !(z.r > 0)) continue; const zx = sx(z.x), zy = sy(z.y); if (zx > x0 && zx < x1 && zy > y0 && zy < y1) { w = min(w, 0.5); zn = 1; break; } } } catch (e) {} ab.veilW = w; ab.liftW = zn; }
+      ab.veil += (ab.veilW - ab.veil) * ex(6, dt); ab.lift = (ab.lift || 0) + ((ab.liftW || 0) - (ab.lift || 0)) * ex(4, dt);
     }
 
     /* ================= the fighter's loop (20g's tick in 'fight'); his time counts only from combat-ready ================= */
