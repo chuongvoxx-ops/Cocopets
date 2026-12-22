@@ -44,7 +44,7 @@ const MICH_MOVES = (() => {
   /* the numbers: damage x P (the pet's attack x ANIMA_POWER[form]) x formK x fight; [a, b, c] by form */
   const CFG = {
     life: 30, enter: 4.6, formK: [1.25, 1.18, 1.0], fight: 1.35, k: 1, field: 0.15,
-    move: { walk: 1.7, trot: 3.6, cruise: 2.6, acc: 9, dec: 13, turn: 5.5, keep: 2.3, R0: 2.6, R1: 3.6 },
+    move: { walk: 1.7, trot: 3.6, cruise: 1.5, acc: 4.2, dec: 6.5, turn: 3.6,   /* (v624 WK: a heavy beast's start, stop and turn; was cruise 2.6, acc 9, dec 13, turn 5.5) */ keep: 2.3, R0: 2.6, R1: 3.6 },
     da: { max: 6, perCast: 2, thunder: 0.2, chain: 2, wave: 1.25, ally: 0.06, serp: 1.3, ult: 0.04, ultCap: 0.24 },
     claw: { n: [2, 3, 5], crouch: 0.42, lungeMax: 0.62, gap: 0.3, R: 1.9, arc: 1.25, dmg: 1.7, fin: 1.4, rec: 0.45,
       blade: { R: 1.35, spd: 7.5, life: 0.42, dmg: 0.75 }, chain: [2, 3, 4], chainD: 1.0, chainR: 3.4, serp: { t: 0.2, dmg: 2.4, R: 1.4 }, cross: { t: 0.42, R: 2.6, dmg: 3.6 }, cor: { R: 2.2, dmg: 1.2 } },
@@ -87,7 +87,7 @@ const MICH_MOVES = (() => {
   function rig(S, size) {
     const R = RIG, u = max(1e-3, size / 110), tpu = (S.tile || 40) / u, t = S.t || 0, cr = S.crouch || 0, z = (S.z || 0) * tpu, lean = S.lean || 0, pit = S.pitch || 0, roll = S.bodyRoll || 0;
     R.psi = (S.face < 0 ? -1 : 1) * (PI / 2 - 0.62 * max(-1, min(1, S.yaw || 0))); R.z = z;
-    const br = sin(t * 2.3) * 0.6, sp = S.speed || 0, ph = S.ph || 0, bob = sp > 0.2 ? abs(sin(ph)) * min(2.2, sp * 0.45) : 0;
+    const br = sin(t * 2.3) * 0.6, sp = S.speed || 0, ph = S.phR != null ? S.phR : S.ph || 0, bob = sp > 0.2 ? abs(sin(ph)) * min(2.2, sp * 0.45) : 0;
     const wb = S.wingBeat || 0, bp0 = (t * (1.7 + 1.2 * wb) + 0.9) % TAU, hv = (bp0 < 2.6 ? 0.5 - 0.5 * cos(bp0 / 2.6 * PI) : 0.5 + 0.5 * cos((bp0 - 2.6) / (TAU - 2.6) * PI)) * wb * (z > 1 ? 3.5 : 1.2);   // (v623: each downstroke lifts the body a little; in flight it rises and sinks with the beat)
     const hb = R.hb = 25 - cr * 8 + br * 0.4 + bob + z + hv;
     set3(R.chest, 10 + lean * 7, roll * 2, hb + 4 + pit * 8); set3(R.hips, -15 - lean * 2, -roll * 2, hb + 1.5 - pit * 7 + (S.paw.plant || 0) * 0);
@@ -261,19 +261,21 @@ const MICH_MOVES = (() => {
     function guard(a, dt) {
       const ab = a.mi, dp = hypot(me.x - a.x, me.y - a.y); ab.gcT = (ab.gcT || 0) - dt; if (ab.gcT <= 0) { ab.gcT = 0.5; ab.gc = crowd(me.x, me.y, 9, 2.8); } const c = ab.gc;
       if (dp > 15) { const p = X.walkPoint(me.x + (a.side || -1) * 2.6, me.y - 1.4, { r: 0.45, mv: 0, x: me.x, y: me.y }); a.x = p.x; a.y = p.y; ab.vx = ab.vy = 0; FX.sparks(a.x, a.y, 0.5, 10, 4, 3); FX.strike(a.x, a.y, { life: 0.3 }); return; }
-      let P = ab.pl; if (!P || P.t >= P.dur) { P = ab.pl = ab.pl || {}; P.t = 0; P.dur = 2.6 + rnd() * 2.6; let sd = c ? (me.x >= c.x ? 1 : -1) : (a.side || -1); try { const W = X.W ? X.W() : 0, xs = sx(me.x); if (W > 0) { if (xs < W * 0.34) sd = 1; else if (xs > W * 0.66) sd = -1; } } catch (e) {}
+      let P = ab.pl; if (!P || P.t >= P.dur) { P = ab.pl = ab.pl || {}; P.t = 0; P.dur = 4.5 + rnd() * 3.5;   /* (v624 WK: fewer, longer repositioning walks; was 2.6..5.2 s) */ let sd = c ? (me.x >= c.x ? 1 : -1) : (a.side || -1); try { const W = X.W ? X.W() : 0, xs = sx(me.x); if (W > 0) { if (xs < W * 0.34) sd = 1; else if (xs > W * 0.66) sd = -1; } } catch (e) {}
         P.sd = sd; P.th = -PI / 2 + sd * (0.55 + rnd() * 0.75); P.R = lerp(CFG.move.R0, CFG.move.R1, rnd()); }
       if (dt > 0 && ab.pmx != null) { ab.pvx = lerp(ab.pvx || 0, (me.x - ab.pmx) / dt, ex(4, dt)); ab.pvy = lerp(ab.pvy || 0, (me.y - ab.pmy) / dt, ex(4, dt)); } ab.pmx = me.x; ab.pmy = me.y; const psp = min(12, hypot(ab.pvx || 0, ab.pvy || 0));
       P.t += dt; const lead = cl((psp - 0.8) / 2) * 0.6, tx0 = me.x + cos(P.th) * P.R * 1.1 + (ab.pvx || 0) * lead, ty0 = me.y + sin(P.th) * P.R * 0.75 + (ab.pvy || 0) * lead;
       clampSpot(a, tx0, ty0, true); const vmax = max(CFG.move.cruise, psp * 1.15 + 0.6 * max(0, dp - 4)) * (dp > 7 ? 1.8 : 1);
-      const d = drive(a, dt, TGT.x, TGT.y, vmax, { stop: 0.25 });
+      /* (v624 WK) a small correction is not worth a step: it stays planted until its spot is a real walk away (no little darting hops) */
+      { const dd = hypot(TGT.x - a.x, TGT.y - a.y); if (ab.sp < 0.15 && dd < 1.1 && psp < 0.8) { TGT.x = a.x; TGT.y = a.y; } }
+      const d = drive(a, dt, TGT.x, TGT.y, vmax, { stop: 0.35 });
       // standing: it faces the nearest enemy (or the way the pet looks); the head and the serpent find their own targets
       if (d < 0.5 && ab.sp < 0.6) { const f = ab.lk; if (f && !f.dead) faceTo(a, f.x, f.y, dt, 2.2); }   // (the nearest enemy, as the head's look found it)
       // an enemy telegraph over it: it braces, the larger mane blades interlocking into their defensive formation (look only: summons take no damage)
       ab.dfT = (ab.dfT || 0) - dt; if (ab.dfT <= 0) { ab.dfT = 0.25; ab.df = 0; for (const z of X.zones) if (z.own === 'enemy' && z.r && hypot(z.x - a.x, z.y - a.y) < z.r + 0.6) { ab.df = 1; break; } }
       if (ab.df) { ab.T.mane = 'defend'; ab.T.maneK = 1; ab.T.crouch = 0.3; ab.T.w0 = ab.T.w1 = 0.42; ab.T.sweep = -0.3; }
       // the pet walked into it: it steps aside (never stays over the pet)
-      { const ox = (a.x - me.x) / 1.1, dy = a.y - me.y, oy = dy / 0.8 * (dy > 0 ? 1.6 : 1), dd = hypot(ox, oy); if (dd < CFG.move.keep * 0.85 && dt > 0) { const k = (CFG.move.keep * 0.85 - dd) * min(1, dt * 8), nx = dd > 0.05 ? ox / dd : (P.sd || 1), ny = dd > 0.05 ? oy / dd : -0.5; ab.vx += nx * k * 6; ab.vy += ny * k * 4; } }
+      { const ox = (a.x - me.x) / 1.1, dy = a.y - me.y, oy = dy / 0.8 * (dy > 0 ? 1.6 : 1), dd = hypot(ox, oy); if (dd < CFG.move.keep * 0.85 && dt > 0) { const k = (CFG.move.keep * 0.85 - dd) * min(1, dt * 8), nx = dd > 0.05 ? ox / dd : (P.sd || 1), ny = dd > 0.05 ? oy / dd : -0.5; ab.vx += nx * k * 2.6; ab.vy += ny * k * 1.8; } }   /* (v624 WK: a step aside, not a shove; was x6 / x4) */
     }
 
     /* ================= the mind: no cooldowns; it reads distance, grouping, the field, its authority and the pet ================= */
@@ -477,7 +479,7 @@ const MICH_MOVES = (() => {
     const MODES = { rest: 1, run: 1, roar: 1, charge: 1, defend: 1, crown: 1 };
     function poseOf(a, dt) {
       const ab = a.mi, P = a.miS, T2 = ab.T, C2 = ab.C, k = kOf(a), Tz = T(); if (!P) return;
-      ab.clock += dt; ab.ph += dt * (2.2 + ab.sp * 2.1) * (ab.sp > 0.12 ? 1 : 0.2); ab.wph += dt * (1.1 + 0.8 * (C2.beat || 0));
+      ab.clock += dt; ab.ph += dt * (1.4 + ab.sp * 1.25) * (ab.sp > 0.12 ? 1 : 0.2);   /* (v624 WK: was 2.2 + 2.1 sp; a slower, heavier stride) */ ab.wph += dt * (1.1 + 0.8 * (C2.beat || 0));
       // movement's own share: the mane folds back when running, the wings tuck and sweep, the body leans into acceleration
       const sp = ab.sp, run = cl((sp - 1.5) / 3), accl = dt > 0 ? (sp - (ab.sp0 || 0)) / dt : 0; ab.sp0 = sp; ab.accS = lerp(ab.accS || 0, max(-20, min(20, accl)), ex(6, dt));
       if (!ab.act && !ulOn() && run > 0.05 && T2.mane === 'rest') { T2.mane = 'run'; T2.maneK = run; }
@@ -511,7 +513,7 @@ const MICH_MOVES = (() => {
       if (!ab.sAim.on) { if (ab.sb && !ab.sb.dead) { ab.sLook.x = lerp(ab.sLook.x, ab.sb.x, ex(3, dt)); ab.sLook.y = lerp(ab.sLook.y, ab.sb.y, ex(3, dt)); ab.sLook.z = 0.6; ab.sW = 1; } else { ab.sLookT -= dt; if (ab.sLookT <= 0) { ab.sLookT = 1.6 + rnd() * 2; const an = rnd() * TAU; ab.sLook.x = a.x + cos(an) * 3; ab.sLook.y = a.y + sin(an) * 2; ab.sLook.z = 1 + rnd() * 2; } ab.sW = 0.7; } }
       else { ab.sLook.x = lerp(ab.sLook.x, ab.sAim.x, ex(10, dt)); ab.sLook.y = lerp(ab.sLook.y, ab.sAim.y, ex(10, dt)); ab.sLook.z = lerp(ab.sLook.z, ab.sAim.z, ex(10, dt)); ab.sW = 1; }
       // write the contract's object
-      P.t = g.t; P.dt = dt; P.form = k - 1; P.face = ab.face; P.yaw = ab.yaw; P.turnRate = fin0(ab.trS); P.speed = sp; P.gait = sp < 0.12 ? 0 : sp < 1.8 ? 1 : sp < 4 ? 2 : 3; P.z = max(0, ab.z); P.vz = fin0(ab.vz); P.land = ab.land;
+      P.t = g.t; P.dt = dt; P.form = k - 1; P.face = ab.face; P.yaw = ab.yaw; P.turnRate = fin0(ab.trS); P.speed = sp; P.gait = sp < 0.12 ? 0 : sp < 2.4 ? 1 : sp < 4.4 ? 1 + (sp - 2.4) / 2 : min(3, 2 + (sp - 4.4) / 2.5);   /* (v624 WK: a striding walk up to 2.4 tiles a second, blended into the trot) */ P.z = max(0, ab.z); P.vz = fin0(ab.vz); P.land = ab.land;
       P.crouch = cl(C2.crouch); P.lean = max(-0.5, min(0.7, C2.lean)); P.pitch = max(-0.5, min(0.5, C2.pitch)); P.bodyRoll = max(-0.4, min(0.4, C2.roll + ab.trS * 0.035));
       const ha = P._ha; if (ab.hAim.on || ab.hW) { ha.x = sx(ab.hAim.x) - sx(a.x); ha.y = sy(ab.hAim.y) - ab.hAim.z * Tz - sy(a.y); P.headAim = ha; } else P.headAim = null;
       P.jaw = cl(C2.jaw); P.roar = cl(C2.roar); P.paw.slashL = cl(C2.slashL); P.paw.slashR = cl(C2.slashR); P.paw.plant = cl(C2.plant);
@@ -520,7 +522,7 @@ const MICH_MOVES = (() => {
       P.crownLift = max(0, C2.cLift); P.crownExpand = cl(C2.cExp); P.crownSplit = cl(C2.cSplit); P.crownSpin = max(0, C2.cSpin); P.crownNodes = da; P.heart = cl(C2.heart + 0.25 * ab.daT); P.heartOpen = cl(C2.hOpen);
       const sa = P._sa; sa.x = sx(ab.sLook.x) - sx(a.x); sa.y = sy(ab.sLook.y) - ab.sLook.z * Tz - sy(a.y); P.serpentAim = sa;
       P.serpentRise = cl(C2.sRise); P.serpentStrike = cl(C2.sStrike); P.serpentJaw = cl(C2.sJaw); P.serpentCoil = cl(C2.sCoil); P.charge = cl(C2.charge + 0.3 * ab.daT);
-      P.assemble = cl(ab.assemble); P.dissolve = cl(ab.dissolve); P.alpha = a.alpha == null ? 1 : a.alpha; P.lowFx = lowFx(); P.rm = rmo(); P.flash = cl(C2.flash); P.tile = Tz; P.ph = ab.ph; P.crownAway = cl(C2.away);
+      P.assemble = cl(ab.assemble); P.dissolve = cl(ab.dissolve); P.alpha = a.alpha == null ? 1 : a.alpha; P.lowFx = lowFx(); P.rm = rmo(); P.flash = cl(C2.flash); P.tile = Tz; P.ph = null; P.phR = ab.ph;   /* (v624 WK: the GPU model's gait clock follows the travel (feet planted); it was given this radian phase as if in cycles, about 6 steps a second) */ P.crownAway = cl(C2.away);
       // next frame's targets start from rest
       for (const kk in DEF) T2[kk] = DEF[kk]; ab.hAim.on = 0; ab.sAim.on = 0;
     }

@@ -105,7 +105,7 @@ const MICH_GL = (() => {
     { x: -6.6, y: 2.65, z: 9.8, fx: -6.4, fy: 2.75, L1: 4.9, L2: 4.6, LM: 3.3, s: 1, f: 0 },
     { x: -6.6, y: -2.65, z: 9.8, fx: -6.4, fy: -2.75, L1: 4.9, L2: 4.6, LM: 3.3, s: -1, f: 0 }];
   /* the gaits (S.gait 1 walk, 2 trot, 3 sprint; blended): each leg's phase offset [LF, RF, LH, RH], the duty factor, the stride, the lift */
-  const GAITS = [{ off: [0, 0.5, 0.75, 0.25], duty: 0.7, stride: 6.5, lift: 0.9 }, { off: [0, 0.5, 0.75, 0.25], duty: 0.66, stride: 7.6, lift: 1.25 }, { off: [0, 0.5, 0.5, 0], duty: 0.48, stride: 10.5, lift: 1.7 }, { off: [0.06, 0, 0.56, 0.47], duty: 0.33, stride: 17, lift: 2.3 }];
+  const GAITS = [{ off: [0, 0.5, 0.75, 0.25], duty: 0.74, stride: 15, lift: 1.6 }, { off: [0, 0.5, 0.75, 0.25], duty: 0.68, stride: 17, lift: 2.0 }, { off: [0, 0.5, 0.5, 0], duty: 0.52, stride: 21, lift: 2.4 }, { off: [0.06, 0, 0.56, 0.47], duty: 0.36, stride: 30, lift: 2.8 }];   /* (v624 WK: a big cat's strides, about 0.75 / 1 / 1.5 body lengths, so the steps are long and deliberate; were 6.5 / 7.6 / 10.5 / 17) */
   /* the head (its frame: x forward along the skull, z up, the origin at the occipital joint): rest point (body frame) and the neck's root */
   const HREST = [11.9, 0, 15.1], NROOT = [7.9, 0, 12.6], HSC = 1.56;
   /* (v614) the lion's proportions: the skull and jaw are built long (x -0.6 .. 5.95) and then warped in the head frame: the muzzle shortened
@@ -603,10 +603,10 @@ const MICH_GL = (() => {
     for (let p = 0; p < 4; p++) Wph[p] += dt * TAU * PAIR[p].hz * (0.7 + 0.8 * wBeat + 0.3 * turbI) * (0.5 + 0.5 * wBeat + 0.3 * air) * (1 + 0.9 * air * wBeat);
     Wph[3] = Wph[0] - 0.95;
     const SWq = f => (((f / TAU + 0.21) % 1) + 1) % 1, SW = f => { const q = SWq(f); return q < 0.42 ? cos(PI * q / 0.42) : -cos(PI * (q - 0.42) / 0.58); };
-    const hq0 = SWq(Wph[0]), wOpen = cl(min(num(wIn0(S), 0.2), 1) / 0.55), heave = (hq0 < 0.42 ? 0.5 - 0.5 * cos(PI * hq0 / 0.42) : 0.5 + 0.5 * cos(PI * (hq0 - 0.42) / 0.58)) * wBeat * wOpen * (0.55 * (1 - air) + 2.2 * air) * (rm ? 0.4 : 1);
+    const hq0 = SWq(Wph[0]), wOpen = cl(min(num(wIn0(S), 0.2), 1) / 0.55), heave = (hq0 < 0.42 ? 0.5 - 0.5 * cos(PI * hq0 / 0.42) : 0.5 + 0.5 * cos(PI * (hq0 - 0.42) / 0.58)) * wBeat * wOpen * (0.55 * (1 - air) * (1 - 0.8 * mvK) + 2.2 * air)   /* (v624 WK: walking, the beat no longer hops the body) */ * (rm ? 0.4 : 1);
     out.heave = heave; out.beatQ = hq0;
     let wr = 0, wp = 0, wy = 0; for (let i = 0; i < 4; i++) { const L = LEGS[i], lf = cl(lifts[i] / max(0.5, liftH)) * (1 - air); wr -= lf * L.s * 0.03; wp += lf * (L.f - 0.5) * 0.035; wy -= lf * L.s * 0.1; }
-    const brth = sin(t * 1.15) * lv, gph = st.ph * TAU, bob = (1 - air) * (0.06 * brth + mvK * ((1 - trotK - sprK) * 0.14 * abs(sin(gph * 2)) + trotK * 0.32 * abs(sin(gph * 2)) + sprK * 0.7 * max(0, sin(gph - 0.6))));
+    const brth = sin(t * 1.15) * lv, gph = st.ph * TAU, bob = (1 - air) * (0.06 * brth + mvK * ((1 - trotK - sprK) * 0.14 * abs(sin(gph * 2)) + trotK * 0.22 * abs(sin(gph * 2)) + sprK * 0.7 * max(0, sin(gph - 0.6))));
     const flex = sprK * mvK * 0.17 * sin(gph + 0.4) * (1 - air), pitchG = sprK * mvK * 0.05 * sin(gph - 0.9) + trotK * mvK * 0.015 * sin(gph * 2);
     const crZ = crouch * 2.6 + landC * 2.0 + plant * 0.6, lift = bob - crZ + zU * (1 - 0) + (1 - legE) * -4.2 + roar * 0.25 + heave;
     const pitch = -pitS * 0.9 + leanS * 0.25 + wp + pitchG + landC * 0.06 - roar * 0.05 + accl * 0.04 + air * (-0.25 * cl(vz * 0.3) + 0.2 * cl(-vz * 0.3)) + crouch * 0.04 - heave * 0.035;
