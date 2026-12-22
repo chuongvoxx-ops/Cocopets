@@ -594,7 +594,7 @@ const BAHA_GL = (() => {
   const WROLE = F64([0.26, 0.46, 0.16, 0.3, 0.68, 0, 0.3, 0.55, 0.36, 0.2, 0.2, 0.36]);
   /* the wings' set poses, per pair (upper, main, lower): the lift of a flare, of a pointing wing, of a tucked one, of the brace against the beam;
      the shielding flinch (spread, sweep, lift); the lift of a wing the shock front blows back */
-  const FLARE_F = F64([0.3, 0.16, -0.26]), POINT_F = F64([0.36, 0.4, 0.55]), TUCK_F = F64([-0.1, -0.22, 0.2]), BRACE_F = F64([0.12, 0.2, -0.06]), FLIN_SP = F64([0.7, 0.72, 0.5]), FLIN_SW = F64([-1.65, -0.9, -0.35]), FLIN_F = F64([0.1, -0.2, 0.15]), GUST_F = F64([0.3, 0.22, 0.1]);
+  const FLARE_F = F64([0.3, 0.16, -0.26]), POINT_F = F64([0.36, 0.4, 0.55]), TUCK_F = F64([-0.1, -0.22, 0.2]), BRACE_F = F64([0.12, 0.2, -0.06]), FLIN_SP = F64([0.5, 0.82, 0.6]), FLIN_SW = F64([-0.45, -0.3, -0.2]), FLIN_F = F64([-0.55, -0.8, 0.45])   /* (the flinch: the upper pair comes down beside the head, the main pair is drawn down and cupped across the body, the lower pair up to it; the fans stay open and face-on to the view) */, GUST_F = F64([0.3, 0.22, 0.1]);
   /* scratch the solver's parts share (typed, so nothing is boxed on the way): the eased choreography and this solve's stroke */
   const AV = new Float64Array(48), V = { rear: 0, flare: 1, twist: 2, tuckL: 3, tuckR: 4, tfan: 5, brace: 6, rec: 7, shake: 8, flinch: 9, gust: 10, gwx: 11, gwy: 12, coil: 13, bow: 14, heave: 15, amp: 16, wph: 17, breath: 18, climb: 19, af: 20, al: 21, shx: 22, shy: 23, rm: 24, brake: 25, swS: 26, lead: 27, blink: 28, drawK: 29 };
   const bumpS = (x, c) => { const d = (x - c) / 0.09; return exp(-d * d); };
@@ -809,7 +809,7 @@ const BAHA_GL = (() => {
           + FLARE_F[w] * flare + POINT_F[w] * pt + TUCK_F[w] * tuck + BRACE_F[w] * brace + FLIN_F[w] * flinch + GUST_F[w] * gust + 0.16 * rear * (w === 2 ? -0.6 : 1) + 0.02 * tr + fl2 + 0.03 * click - 0.05 * lk3;
         const swA = -0.3 * q * cos(TAU * (phs - DSTR * 0.5)) + (w === 2 ? -0.55 : -0.1) * brake + 0.5 * cwv - 1.72 * cc + 0.25 * pitch * (w === 1 ? 0.6 : 1) - 0.12 * roar - 0.22 * conv * (w === 1 ? 1 : 0.5)
           - 0.1 * flare - 0.16 * pt + 0.55 * tuck - 0.26 * brace + FLIN_SW[w] * flinch + 0.75 * gf * gust * -1 + 0.2 * bow + 0.12 * sstep(1, 5, spd) * (w === 2 ? 1.6 : 1) - 0.12 * rear;
-        const twistW = 0.24 * va * aS * (w === 1 ? 1 : 0.7) + (w === 2 ? 0.5 : 0.1) * brake - 0.45 * cc + 0.2 * cwv + 0.18 * brace + 0.3 * flinch + 0.25 * gf * gust + 0.03 * tr;
+        const twistW = 0.24 * va * aS * (w === 1 ? 1 : 0.7) + (w === 2 ? 0.5 : 0.1) * brake - 0.45 * cc + 0.2 * cwv + 0.18 * brace - 0.25 * flinch + 0.25 * gf * gust + 0.03 * tr;
         const hand = Eh - E, lagW = 0.5 * q * hand + 0.34 * cwv - 0.22 * cc + 0.2 * gust, camW = -0.45 * q * hand + 0.12 * cc + 0.3 * gust * -gf;
         const flexW = flexK * aS * strokeUp(phs - 0.05) + 0.3 * sag + 0.3 * cwv + 0.35 * flinch - 0.08 * ptc - 0.06 * lk2 + 0.2 * tuck, fanW = -0.16 * cc + 0.1 * aS * dn - 0.14 * aS * up + 0.12 * flare - 0.14 * ptc + 0.08 * lk3 + 0.08 * brace;
         /* (each finger reads the stroke a little later than the hand, the trailing ones last: the fan ripples and the tips whip) */
