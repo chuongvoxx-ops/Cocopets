@@ -278,7 +278,7 @@ const BAHA_GL = (() => {
     const E1 = { e: () => 1, a: A, flip: fl }, T01 = [0, 1];
     surfK(Bd, (u, t) => (t ? top(cu(u), v1) : rimP(u, V[0])), U, T01, mr, E1); surfK(Bd, (u, t) => (t ? rimP(u, V[nv]) : top(cu(u), v2)), U, T01, mr, E1);
     surfK(Bd, (t, v) => (t ? top(u1, cv(v)) : rimP(U[0], v)), T01, V, mr, E1); surfK(Bd, (t, v) => (t ? rimP(U[nu], v) : top(u2, cv(v))), T01, V, mr, E1);
-    if (o.walls !== false) { const W1 = { e: () => 0.3, a: () => ao * 0.8, flip: fl };
+    if (o.walls !== false && !(Bd.q < 0.75 && th < 0.125)) { const W1 = { e: () => 0.3, a: () => ao * 0.8, flip: fl };
       surfK(Bd, (u, s) => wal(u, V[0], s), U, T01, mw, W1); surfK(Bd, (u, s) => wal(u, V[nv], 1 - s), U, T01, mw, W1); surfK(Bd, (v, s) => wal(U[nu], v, s), V, T01, mw, W1); surfK(Bd, (v, s) => wal(U[0], v, 1 - s), V, T01, mw, W1); }
     if (o.under != null) surfK(Bd, (u, v) => F(u, v, -th), U, V, o.under, { a: () => ao * 0.5, flip: !fl }); }
   /* a lofted solid with flat sides whose outward side is found by itself: ring(u) a closed polygon round the centre line; M(i) / E(i) a side's material / edge */
@@ -374,7 +374,12 @@ const BAHA_GL = (() => {
     else fin(Bd, [0.2, -r * 0.9, L * 0.42], [0, -0.5, 0.87], 2.6 * r, 0.42 * r, { sec: FEA2, mF: MT.GOLD, mE: MT.goldEdge, nu: Q(6), bend: 0.3, th: 0.22 * r, nrm: [1, 0, 0], lead: [0, -1, 0] });
     return seal(Bd); }
   const SBK = 1.5;   // the shoulder bearings' meshes over the anatomy's radii (the big turned discs of the painting)
-  const bearingMesh = (q, r, face) => { const Bd = mk(q); bearing(Bd, r, { face, back: !face, seg: max(10, round(28 * q)), d: 0.5 * r }); return seal(Bd); };
+  /* (crest: the shoulder's housing also carries a crest of dark blades swept out along the wing over the bearing, a gold one among them, and a gold cradle under it;
+     the wing's plane there: x its normal, y outboard, z up) */
+  const bearingMesh = (q, r, face, crest) => { const Bd = mk(q), Q = n => max(4, round(n * q)); bearing(Bd, r, { face, back: !face, seg: max(10, round(28 * q)), d: 0.5 * r });
+    if (crest) { for (let i = 0; i < (q < 0.75 ? 2 : 4); i++) { const a = 0.95 - i * 0.3, g = i === 2; fin(Bd, [0.35 - 0.2 * i, -r * 0.5 + i * r * 0.14, r * (1.0 - 0.16 * i)], [0.05, cos(a), sin(a)], r * (4.6 - 0.7 * i), r * (0.6 - 0.05 * i), { sec: FEA, mF: g ? MT.GOLD : TI, mE: g ? MT.goldEdge : TI, mS: MT.goldEdge, nu: Q(8), bend: 0.16, th: 0.16 * r, nrm: [1, 0, 0], lead: [0, 0, -1] }); }
+      fin(Bd, [0.3, -r * 0.9, -r * 0.5], [0, 0.5, -0.87], r * 2.6, r * 0.42, { sec: FEA2, mF: MT.GOLD, mE: MT.goldEdge, nu: Q(7), bend: 0.3, th: 0.14 * r, nrm: [1, 0, 0], lead: [0, -1, 0] }); }
+    return seal(Bd); };
   const pistonMesh = (q, L, r, rod) => { const Bd = mk(q); pistonHalf(Bd, L, r, rod, n => max(4, round(n * q))); return seal(Bd); };
 
   /* ---- the body's parts (each in its bone's own frame) ---- */
@@ -537,7 +542,7 @@ const BAHA_GL = (() => {
         wingPlate(Bd, p0, a, b, n, 9.7, { top: u => (0.95 * pow(sin(PI * min(1, u * 1.15)), 0.7) + 0.5 * (1 - u)) * pow(max(0, 1 - pow(u, 3)), 0.8), bot: u => scal(u, PT, x => 1.25 * pow(1 - x, 0.6) + 0.4) * pow(max(0, 1 - pow(u, 2.6)), 0.8), sw: 0.42, cv: 0.2, cr: 0.3, hc: 0.3, R: PT.map(p => [p[0], 0.16, 0.07]), U: U1, V: V1, th: 0.36, bv: 0.13, m: MT.GOLD, rim: MT.goldEdge, inl: !lo }); cnt('breastPlate');
         wingPlate(Bd, add(p0, mul(n, 0.34)), norm([a[0], a[1], a[2] + 0.1]), b, n, 5.4, { top: u => (0.7 * pow(sin(PI * min(1, u * 1.2)), 0.7) + 0.35 * (1 - u)) * pow(max(0, 1 - pow(u, 3)), 0.8), bot: u => scal(u, PT2, x => 0.9 * pow(1 - x, 0.6) + 0.3) * pow(max(0, 1 - pow(u, 2.6)), 0.8), sw: 0.4, cv: 0.16, cr: 0.32, hc: 0.22, R: [[0.4, 0.12, 0.08]], U: kpt(lo ? 8 : 14, 0.02, PT2), V: lo ? [0, 0.08, 0.32, 0.92, 1] : [0, 0.06, 0.13, 0.32, 0.6, 0.86, 0.94, 1], th: 0.26, bv: 0.1, m: MT.GOLD, rim: MT.goldEdge, inl: !lo, under: null });
         fin(Bd, add(p0, add(mul(a, 4.4), mul(b, -0.7))), norm([a[0] - b[0] * 0.75, a[1] - b[1] * 0.75, a[2] - b[2] * 0.75]), 3.2, 0.5, { sec: FEA2, mF: MT.GOLD, mE: MT.goldEdge, nu: Q(6), bend: 0.25, th: 0.2, nrm: n, lead: mul(b, -1) });
-        for (let L2 = 0; L2 < 3; L2++) { const nf = lo ? [4, 3, 3][L2] : [7, 6, 5][L2]; for (let j = 0; j < nf; j++) { const f = (j + 0.5 * (L2 & 1)) / (nf - 0.5), an = lerp(0.5, -1.45, f) - 0.08 * L2, d = norm(add(add(mul(a, cos(an)), mul(b, -sin(an))), mul(n, -0.12 - 0.05 * L2))), rt = add(add(p0, mul(a, lerp(5.6, 0.6, f) * (1 - 0.12 * L2))), add(mul(b, lerp(0.4, 2.3, f)), mul(n, -0.42 - 0.3 * L2))), gd = L2 === 0 && j % 3 === 1;
+        for (let L2 = 0; L2 < 3; L2++) { const nf = lo ? [4, 3, 0][L2] : [7, 6, 5][L2]; for (let j = 0; j < nf; j++) { const f = (j + 0.5 * (L2 & 1)) / (nf - 0.5), an = lerp(0.5, -1.45, f) - 0.08 * L2, d = norm(add(add(mul(a, cos(an)), mul(b, -sin(an))), mul(n, -0.12 - 0.05 * L2))), rt = add(add(p0, mul(a, lerp(5.6, 0.6, f) * (1 - 0.12 * L2))), add(mul(b, lerp(0.4, 2.3, f)), mul(n, -0.42 - 0.3 * L2))), gd = L2 === 0 && j % 3 === 1;
             fin(Bd, rt, d, (5.2 + 1.5 * L2) * (0.8 + 0.3 * sin(PI * f)), 0.95 - 0.08 * L2, { sec: FEA, mF: TI, mE: gd ? MT.goldEdge : TI, mS: TI, nu: Q(7), bend: 0.2, th: 0.2, nrm: n, lead: [a[0] * 0.7 - b[0] * 0.7, a[1] * 0.7 - b[1] * 0.7, a[2] * 0.7 - b[2] * 0.7] }); } } }
       /* the shoulder: a pauldron shell over the main wing's mount (gold rim, an engraved line), the upper wing's socket on the back, the collar's chevrons */
       plateS(Bd, (u, v, d) => { const a = lerp(-0.9, 1.5, u), b = lerp(-1.25, 1.25, v), r = 2.2 + d; return [-1.9 + r * sin(b) * 0.85 + 0.5, sg * (5.0 + r * cos(b) * cos(a) * 0.62 - 0.3), 0.4 + r * cos(b) * sin(a) * 0.9 + 0.3]; }, K(7, 0.04, 0.04), K(7, 0.04, 0.04), 0.22, TI, { rim: MT.goldEdge, inl: true, under: MT.tiRecess });
@@ -700,7 +705,7 @@ const BAHA_GL = (() => {
     { const sg = [tailSegMesh(q, false), tailSegMesh(q, true)]; for (let i = 0; i < NTL; i++) { const r = tailR(i), red = i >= NTL - 7; put(M.tail, sg[i & 1], 'TL' + i, { sx: r, map: red ? RED : null, T: [0, 0, i * TLSEG], blend: [slotOf(M.tail.g, i < NTL - 1 ? 'TL' + (i + 1) : 'TT'), i * TLSEG, TLSEG], part: 'tailSegment' }); if (!(i % 12)) yield; }
       put(M.tail, tailTipMesh(q), 'TT', { T: [0, 0, NTL * TLSEG], part: 'tailTip' }); cnt('tail'); } yield;
     /* the wings */
-    for (let w = 0; w < 3; w++) { const W = WING[w], Mw = M['wing' + w], hu = armMesh(q, w, true); yield; const fo = armMesh(q, w, false); yield; const sbH = bearingMesh(q, W.sb * SBK, false), sbF = bearingMesh(q, W.sb * SBK, true); yield; const wbH = bearingMesh(q, W.wb, false), wbF = bearingMesh(q, W.wb, true); yield;
+    for (let w = 0; w < 3; w++) { const W = WING[w], Mw = M['wing' + w], hu = armMesh(q, w, true); yield; const fo = armMesh(q, w, false); yield; const sbH = bearingMesh(q, W.sb * SBK, false, true), sbF = bearingMesh(q, W.sb * SBK, true); yield; const wbH = bearingMesh(q, W.wb, false), wbF = bearingMesh(q, W.wb, true); yield;
       const fm = []; for (let j = 0; j < W.f.length; j++) { fm.push(fingerMesh(q, w, j)); yield; } const pm = PIST[w].map(Pp => [pistonMesh(q, Pp.L, w === 1 ? 0.5 : 0.4, false), pistonMesh(q, Pp.L, w === 1 ? 0.5 : 0.4, true)]), tl = w === 1 ? TALON.map(T => talonMesh(q, T[4])) : null; yield;
       for (let si = 0; si < 2; si++) { const s = SIDES[si], pre = 'W' + w, mir = si === 1, r2 = 2 * si, cA = v => () => v + r2;
         put(Mw, sbH, pre + 'SB' + s, { mir, aux: cA(0), part: 'bearing' }); put(Mw, sbF, pre + 'HU' + s, { mir, aux: cA(0) }); put(Mw, hu, pre + 'HU' + s, { mir, aux: (a, x, y, z) => 0.07 * cl(z / W.La) + r2 }); put(Mw, fo, pre + 'FO' + s, { mir, aux: (a, x, y, z) => lerp(0.07, WSH, cl(z / W.Lf)) + r2 });

@@ -8039,6 +8039,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       if(id==2509)c+=GE*(0.1+bThr)*0.55*max(0.0,-n.z*0.5+0.5);
       em=mix(GW,WH,0.4)*pul*1.3+SC*bBlade*bWing*smoothstep(0.75,1.0,edge)*0.9;
       if(id==2501)em+=vec3(1.0,0.34,0.05)*smoothstep(0.4,0.95,bOc)*(0.14+0.3*bJoint+0.3*bChg);
+      if(id==2500)em+=SC*smoothstep(0.45,0.95,bOc)*(0.1+0.14*bTen+0.3*bChg)*(1.0-lac);   /* (the aether's scarlet glows in the gaps between the dark blades) */
       if(id==2501&&bF<0.15){float sm=smoothstep(0.86,0.97,edge)*(1.0-bWing);em+=vec3(1.0,0.5,0.12)*sm*(0.1+0.5*bJoint+0.6*bChg+0.8*bLock*(1.0-bLock)*4.0);c+=vec3(0.2,0.1,0.02)*cav;}
       c+=em;}
     if(id==2503){float ins=step(0.15,bF);vec3 ev=bhEnv(rr,0.06),ev2=bhEnv(rr,0.4);float fd=0.045+0.955*fr,nh=max(0.0,dot(n,hv));
