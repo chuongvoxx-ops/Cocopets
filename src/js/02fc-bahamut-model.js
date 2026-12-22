@@ -577,7 +577,7 @@ const BAHA_GL = (() => {
   /* the springs' slots */
   const SK = {}; let NSK = 0; const sk = (n, sz) => { SK[n] = NSK; NSK += sz || 1; };
   for (const n of ['hd', 'hdM', 'hdT', 'bank', 'pitch', 'sag', 'vf', 'vl', 'vwx', 'vwy', 'spd', 'trn', 'jaw', 'look', 'roar', 'open', 'conv', 'brake', 'beat', 'lock', 'hax', 'hay', 'haz', 'tk', 'unf', 'chg',
-    'zu', 'rear', 'flare', 'twist', 'tuckL', 'tuckR', 'tfan', 'brace', 'rec', 'flinch', 'gust', 'gwx', 'gwy', 'coil', 'bow', 'acx', 'acy', 'legL', 'legR', 'swS', 'windL', 'windR', 'lead']) sk(n, 2);
+    'zu', 'rear', 'flare', 'twist', 'tuckL', 'tuckR', 'tfan', 'brace', 'rec', 'flinch', 'gust', 'gwx', 'gwy', 'coil', 'bow', 'acx', 'acy', 'legL', 'legR', 'swS', 'windL', 'windR', 'lead', 'cyaw']) sk(n, 2);
   sk('sp', 12); sk('wl', 12); sk('ten', NTEN * 6); sk('tenT', NTEN * 2); sk('slash', 4); sk('pt', 12); sk('shd', 2); sk('tlen', NTEN);
   const TMODES = { rest: 0, draw: 1, sweep: 2, flick: 3 };
   const SPREAD0 = [0.55, 0.4, 0.34];
@@ -775,9 +775,11 @@ const BAHA_GL = (() => {
     fRy(ROOT, pitch + 0.1 * sag - 0.36 * rear - 0.2 * rec + 0.2 * gf * gust + 0.22 * flinch + 0.3 * bow + 0.05 * ampM * sin(TAU * (wph - 0.15))); fRx(ROOT, bank + 0.2 * gl2 * gust);
     const CH = B.CH, AB = B.AB, PV = B.PV, slL = N[I.slashL], slR = N[I.slashR];
     const shL = sL(A, SK.shd, cutS(slL), 14, dt, snap), shR = sL(A, SK.shd + 1, cutS(slR), 14, dt, snap), dropS = sstep(0.05, 0.3, N[I.sweep]) * (1 - sstep(0.8, 1, N[I.sweep])) * swK;
-    fCp(CH, ROOT); fRz(CH, -0.36 * (shL - shR) + 0.2 * (windL - windR) + 0.55 * twist); fRx(CH, -0.3 * dropS); fRy(CH, 0.12 * (shL + shR) + 0.1 * look - 0.12 * roar - 0.1 * rear + 0.016 * breath); FSC[CH] = 1 + 0.018 * breath;
-    fAt(AB, CH, ABJ[0], ABJ[1], ABJ[2]); fRy(AB, -0.05 - 0.3 * pitch + 0.1 * look + 0.14 * sag + 0.2 * rear + 0.06 * ampM * cos(TAU * (wph - 0.2)) - 0.02 * breath); fRx(AB, -0.3 * bank + 0.22 * dropS); fRz(AB, 0.2 * (shL - shR) - 0.05 * trn - 0.3 * twist); FSC[AB] = 1 - 0.008 * breath;
-    fAt(PV, AB, PVJ[0], PVJ[1], PVJ[2]); fRy(PV, 0.07 - 0.26 * pitch + 0.16 * sag + 0.18 * rear + 0.05 * ampM * cos(TAU * (wph - 0.32))); fRx(PV, -0.22 * bank + 0.12 * dropS); fRz(PV, -0.1 * trn - 0.3 * twist);
+    /* (the body follows the head: the chest turns a third of the way to where he looks, late, the hips less: he faces what he fights) */
+    const cyaw = s2(A, SK.cyaw, 0.32 * max(-1.2, min(1.2, A[SK.hax])) * (1 - swK) * (1 - 0.7 * conv) * (1 - bow), 5, 0.8, dt, snap);
+    fCp(CH, ROOT); fRz(CH, -0.36 * (shL - shR) + 0.2 * (windL - windR) + 0.55 * twist + cyaw); fRx(CH, -0.3 * dropS); fRy(CH, 0.12 * (shL + shR) + 0.1 * look - 0.12 * roar - 0.1 * rear + 0.016 * breath); FSC[CH] = 1 + 0.018 * breath;
+    fAt(AB, CH, ABJ[0], ABJ[1], ABJ[2]); fRy(AB, -0.05 - 0.3 * pitch + 0.1 * look + 0.14 * sag + 0.2 * rear + 0.06 * ampM * cos(TAU * (wph - 0.2)) - 0.02 * breath); fRx(AB, -0.3 * bank + 0.22 * dropS); fRz(AB, 0.2 * (shL - shR) - 0.05 * trn - 0.3 * twist - 0.45 * cyaw); FSC[AB] = 1 - 0.008 * breath;
+    fAt(PV, AB, PVJ[0], PVJ[1], PVJ[2]); fRy(PV, 0.07 - 0.26 * pitch + 0.16 * sag + 0.18 * rear + 0.05 * ampM * cos(TAU * (wph - 0.32))); fRx(PV, -0.22 * bank + 0.12 * dropS); fRz(PV, -0.1 * trn - 0.3 * twist - 0.25 * cyaw);
     FSC[B.CX1] = k >= 2 ? 1 : 0; FSC[B.CX2] = k >= 3 ? 1 : 0; fCp(B.CX1, CH); fCp(B.CX2, CH);
     AV[V.rear] = rear; AV[V.flare] = flare; AV[V.twist] = twist; AV[V.tuckL] = tuckL; AV[V.tuckR] = tuckR; AV[V.tfan] = tfan; AV[V.brace] = brace; AV[V.rec] = rec; AV[V.shake] = shake; AV[V.flinch] = flinch; AV[V.gust] = gust; AV[V.gwx] = gwx; AV[V.gwy] = gwy;
     AV[V.coil] = coil; AV[V.bow] = bow; AV[V.heave] = heave; AV[V.amp] = ampM; AV[V.wph] = wph; AV[V.breath] = breath; AV[V.climb] = climb; AV[V.af] = af; AV[V.al] = al; AV[V.shx] = shx; AV[V.shy] = shy; AV[V.rm] = zq; AV[V.brake] = brake;
@@ -803,7 +805,7 @@ const BAHA_GL = (() => {
         sp = lerp(sp, 1.1, ptc * uk); sp += 0.13 * flare * uk; sp *= (1 - 0.55 * tuck) * (1 - 0.45 * bow); sp = lerp(sp, FLIN_SP[w], flinch); sp = lerp(sp, 1.08, brace * uk);
         sp = s2(A, SK.sp + wi * 2, sp, 12, 0.72 + 0.2 * zq, dt, snap); sp *= 1 - foldK * aS * up;
         const tr = shake * (sin(t * 71.3 + wi * 2.3) + 0.6 * sin(t * 113.9 + wi)), fl2 = gust * 0.03 * sin(t * 23 + wi * 1.9) * (1 - zq);
-        const flap = (w === 0 ? 0.08 : w === 1 ? 0.14 + 0.3 * (1 - spIn) : -0.08) + q * E - 0.22 * sag * (w === 1 ? 1 : 0.6) + (w === 0 ? -0.45 : w === 2 ? 0.25 : 0.12) * bank * sgn + 0.1 * bankLead * sgn + (w === 2 ? 0.3 : 0.08) * brake + 0.6 * cwv - 1.02 * cc + 0.2 * roar * (w === 0 ? 1 : 0.4) + (1 - uk) * (w === 0 ? 0.3 : -0.2)
+        const flap = (w === 0 ? 0.08 : w === 1 ? 0.14 + 0.3 * (1 - spIn) + 0.2 * q : -0.08) + q * E - 0.22 * sag * (w === 1 ? 1 : 0.6) + (w === 0 ? -0.45 : w === 2 ? 0.25 : 0.12) * bank * sgn + 0.1 * bankLead * sgn + (w === 2 ? 0.3 : 0.08) * brake + 0.6 * cwv - 1.02 * cc + 0.2 * roar * (w === 0 ? 1 : 0.4) + (1 - uk) * (w === 0 ? 0.3 : -0.2)
           + FLARE_F[w] * flare + POINT_F[w] * pt + TUCK_F[w] * tuck + BRACE_F[w] * brace + FLIN_F[w] * flinch + GUST_F[w] * gust + 0.16 * rear * (w === 2 ? -0.6 : 1) + 0.02 * tr + fl2 + 0.03 * click - 0.05 * lk3;
         const swA = -0.3 * q * cos(TAU * (phs - DSTR * 0.5)) + (w === 2 ? -0.55 : -0.1) * brake + 0.5 * cwv - 1.72 * cc + 0.25 * pitch * (w === 1 ? 0.6 : 1) - 0.12 * roar - 0.22 * conv * (w === 1 ? 1 : 0.5)
           - 0.1 * flare - 0.16 * pt + 0.55 * tuck - 0.26 * brace + FLIN_SW[w] * flinch + 0.75 * gf * gust * -1 + 0.2 * bow + 0.12 * sstep(1, 5, spd) * (w === 2 ? 1.6 : 1) - 0.12 * rear;

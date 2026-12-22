@@ -40,12 +40,12 @@ const fs = require('fs'), path = require('path'), { execSync } = require('child_
     const n = Math.round(Sq.sec * fps), files = [], crops = []; let worst = 0, err = null, cx = null, cy = null;
     for (let i = 0; i < n; i++) { const r = await page.evaluate(h => window.__BH.frame(h), 1 / fps); if (r.e) { err = r.e; break; } worst = Math.max(worst, r.ms);
       const f = path.join(dir, 'f' + String(i).padStart(3, '0') + '.png'); await page.screenshot({ path: f, timeout: 900000 }); files.push(f);
-      if (r.x != null) { const tx = Math.max(150, Math.min(240, r.x)), ty = Math.max(200, Math.min(640, r.y - r.z * 0.8)); cx = cx == null ? tx : cx + (tx - cx) * 0.12; cy = cy == null ? ty : cy + (ty - cy) * 0.12; } crops.push([Math.round((cx || 195) - 150) * DPR, Math.round((cy || 300) - 190) * DPR]); }
+      if (r.x != null) { const tx = Math.max(180, Math.min(210, r.x)), ty = Math.max(200, Math.min(640, r.y - r.z * 0.8)); cx = cx == null ? tx : cx + (tx - cx) * 0.12; cy = cy == null ? ty : cy + (ty - cy) * 0.12; } crops.push([Math.round((cx || 195) - 180) * DPR, Math.round((cy || 300) - 190) * DPR]); }
     console.log(name, pre, files.length + ' frames', ((Date.now() - t0) / 1000).toFixed(0) + ' s', 'slowest draw ' + worst.toFixed(0) + ' ms', err ? 'DRAW ERROR ' + err : '');
     if (files.length > 2) { try { execSync(`ffmpeg -y -loglevel error -framerate ${fps} -i ${dir}/f%03d.png -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p" -c:v libx264 -crf 18 ${OUTD}/${name}.mp4`);
-        files.forEach((f, i) => execSync(`convert ${f} -crop ${300 * DPR}x${340 * DPR}+${Math.max(0, crops[i][0])}+${Math.max(0, crops[i][1])} +repage ${dir}/c${String(i).padStart(3, '0')}.png`));
+        files.forEach((f, i) => execSync(`convert ${f} -crop ${360 * DPR}x${360 * DPR}+${Math.max(0, crops[i][0])}+${Math.max(0, crops[i][1])} +repage ${dir}/c${String(i).padStart(3, '0')}.png`));
         execSync(`ffmpeg -y -loglevel error -framerate ${fps} -i ${dir}/c%03d.png -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p" -c:v libx264 -crf 18 ${OUTD}/${name}-crop.mp4`);
-        const m = Math.min(+(process.env.STRIP || 16), files.length), pick = []; for (let j = 0; j < m; j++) pick.push(`${dir}/c${String(Math.round(j * (files.length - 1) / Math.max(1, m - 1))).padStart(3, '0')}.png`); execSync(`montage ${pick.join(' ')} -tile 8x -geometry ${300}x${340}+2+2 -background '#111' ${OUTD}/${name}-strip.png`); } catch (e) { console.log('encode', e.message.slice(0, 300)); }
+        const m = Math.min(+(process.env.STRIP || 16), files.length), pick = []; for (let j = 0; j < m; j++) pick.push(`${dir}/c${String(Math.round(j * (files.length - 1) / Math.max(1, m - 1))).padStart(3, '0')}.png`); execSync(`montage ${pick.join(' ')} -tile 8x -geometry ${300}x${300}+2+2 -background '#111' ${OUTD}/${name}-strip.png`); } catch (e) { console.log('encode', e.message.slice(0, 300)); }
       console.log('wrote', `${OUTD}/${name}.mp4`, `${OUTD}/${name}-crop.mp4`, `${OUTD}/${name}-strip.png`); } }
   console.log('errors', JSON.stringify(T.errors.slice(0, 8))); await T.close();
 })().catch(e => { console.error(e); process.exit(1); });
