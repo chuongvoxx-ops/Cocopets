@@ -41,7 +41,7 @@ const BAHA_MOVES = (() => {
   const sstep = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, eout = u => 1 - pow(1 - cl(u), 3);
   const bump = (t, a, b, c, d) => sstep(a, b, t) * (1 - sstep(c, d, t)), ex = (r, dt) => 1 - exp(-r * dt);
   const angD = (a, b) => { let d = (a - b) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
-  const BIG = 0.8;   // his size against the zodiac's (the model's `size` = a tile x ANIMA_SIZE[form] x BIG)
+  const BIG = 0.77;   // his size against the zodiac's (the model's `size` = a tile x ANIMA_SIZE[form] x BIG)
   /* the ability data: every timing, range and curve the attacks read (s, tiles); starting values, meant to be tuned here */
   const CFG = {
     life: 30, enter: 2.9,
@@ -50,7 +50,7 @@ const BAHA_MOVES = (() => {
     cd0: { cross: 0.35, bind: 0.15, sweep: 0, star: 0.9 },   // (readiness as the fight begins: a pack is bound, then struck)
     cross: { cd: 1.8, cuts: [0.24, 0.46], end: 0.86, reach: 8.6, half: 1.55, ang: 0.66, spd: 17, s0: 0.7, over: 2.2, minS: 4.2, maxS: 11, swing: 0.36 },
     bind: { cd: 7, fan: 0.20, wrap: 0.45, pull: 0.55, snap: 1.00, end: 1.46, max: 8, reach: 10.5, ring: 0.55, lead: 0.03 },
-    sweep: { cd: 5, t0: 0.30, t1: 0.85, flick: 1.06, end: 1.28, R: 4.3, near: 3.3, z: 1.1 },
+    sweep: { cd: 5, t0: 0.30, t1: 0.85, flick: 1.06, end: 1.28, R: 3.5 /* (the real tail's reach as he turns: its tip passes 3.5 tiles from his centre at this size; tests/_bahamut-size.js measures it) */, near: 2.8, z: 1.1 },
     star: { cd: 8, open: 0.10, openGap: 0.05, mark: 0.30, first: 0.70, gap: 0.12, n: 6, R: 1.3, ring: 0.8, fall: 0.2, end: 1.78, reach: 11.5, zSig: 4.6 },
     ai: { think: 0.2, sight: 11.5, close: 2.9, pack: 3, spread: 2.4, cluster: 2.0, opening: 0.7 },
   };
@@ -246,7 +246,7 @@ const BAHA_MOVES = (() => {
       if (B.x === B.x && B.y === B.y) { a.x = B.x; a.y = B.y; } ab.sp = hypot(ab.vx, ab.vy); return hit; }
     function faceTo(a, x, y) { const ab = a.bh; ab.fa.x = x; ab.fa.y = y; ab.faceAt = ab.fa; }
     /* the heading turns toward the travel (or what he faces), never faster than he can bank; at rest he hangs three-quarters toward the view, his wings across it */
-    function heading(a, dt) { const ab = a.bh; let want; if (ab.faceAt && hypot(ab.faceAt.x - a.x, ab.faceAt.y - a.y) > 0.3) want = atan2(ab.faceAt.y - a.y, ab.faceAt.x - a.x); else if (ab.sp > 1.2) want = atan2(ab.vy, ab.vx); else want = (a.side || -1) < 0 ? 0.95 : PI - 0.95;
+    function heading(a, dt) { const ab = a.bh; let want; if (ab.faceAt && hypot(ab.faceAt.x - a.x, ab.faceAt.y - a.y) > 0.3) want = atan2(ab.faceAt.y - a.y, ab.faceAt.x - a.x); else if (ab.sp > 1.2) want = atan2(ab.vy, ab.vx); else want = (a.side || -1) < 0 ? 1.25 : PI - 1.25;
       const d = angD(want, ab.hd), mxd = CFG.move.turn * (ab.faceAt ? 1.8 : 1) * dt, st2 = max(-mxd, min(mxd, d)); ab.hd += st2; ab.trS += ((dt > 0 ? st2 / dt : 0) - ab.trS) * ex(8, dt);
       const c = cos(ab.hd); if (c > 0.12) ab.face = 1; else if (c < -0.12) ab.face = -1; ab.faceAt = null; }
     /* his place: above and behind the pet, on his own side (the other Anima keeps the other), inside the view by his real extents, behind the pet in the draw order */
@@ -324,7 +324,7 @@ const BAHA_MOVES = (() => {
       if (A.m && !A.m.dead) { A.tx = A.m.x; A.ty = A.m.y; }
       brake(a, dt); faceTo(a, A.tx, A.ty); ab.aim.on = 1; ab.aim.x = A.tx; ab.aim.y = A.ty;
       Xp.slashL = slashPh(t, C.cuts[0]); Xp.slashR = slashPh(t, C.cuts[1]);
-      T2.bank = A.sd * (0.34 * bump(t, 0, 0.16, 0.26, 0.4) - 0.34 * bump(t, 0.3, 0.42, 0.52, 0.74)); T2.pitch = 0.12 * bump(t, 0.05, 0.25, 0.5, 0.8); T2.z = CFG.hover.zAtk; T2.glow = 1; T2.eye = 1; T2.jaw = 0.3; T2.s1 = 0.78; T2.s0 = 0.95; T2.beat = 0.15; T2.joint = 0.8; T2.charge = 0.5;
+      T2.bank = A.sd * (0.17 * bump(t, 0, 0.16, 0.26, 0.4) - 0.17 * bump(t, 0.3, 0.42, 0.52, 0.74)); T2.pitch = 0.12 * bump(t, 0.05, 0.25, 0.5, 0.8); T2.z = CFG.hover.zAtk; T2.glow = 1; T2.eye = 1; T2.jaw = 0.3; T2.s1 = 0.94; T2.s0 = 1; T2.beat = 0.15; T2.joint = 0.8; T2.charge = 0.5;
       for (let i = 0; i < 2; i++) if (cross(C.cuts[i])) loose(a, A, i); }
     /* a crescent leaves: from his floor point toward the target as it stands now, its edge a diagonal (the second the opposing one) */
     function loose(a, A, i) { const C = CFG.cross; let cr = null; for (const q of CR) if (!q.on) { cr = q; break; } if (!cr) { cr = CR[0]; for (const q of CR) if (q.t > cr.t) cr = q; }
@@ -373,7 +373,7 @@ const BAHA_MOVES = (() => {
     /* ---- Eclipse Sweep ---- */
     function sweepStep(a, A, t0, t, dt, cross) { const ab = a.bh, C = CFG.sweep, T2 = ab.T, Xp = ab.X;
       brake(a, dt); const u = cl((t - C.t0) / (C.t1 - C.t0)), ue = u * u * (3 - 2 * u);
-      T2.z = lerp(CFG.hover.z, C.z, sstep(0, C.t0, t) * (1 - sstep(C.t1, C.end, t))); T2.bank = A.dir * (0.42 * sstep(0, C.t0, t) * (1 - sstep(C.t1 - 0.1, C.flick, t))); T2.pitch = 0.1 * bump(t, 0, C.t0, C.t1, C.end); T2.s0 = 1; T2.s1 = 0.82 + 0.16 * ue; T2.s2 = 0.7; T2.brake = 0.6 * (1 - sstep(C.t1, C.end, t)); T2.beat = 0.1; T2.joint = 0.9; T2.glow = 0.6; T2.charge = 0.5; T2.settle = 0.5 * bump(t, C.t1, C.t1 + 0.06, C.flick, C.end);
+      T2.z = lerp(CFG.hover.z, C.z, sstep(0, C.t0, t) * (1 - sstep(C.t1, C.end, t))); T2.bank = A.dir * (0.2 * sstep(0, C.t0, t) * (1 - sstep(C.t1 - 0.1, C.flick, t))); T2.pitch = 0.1 * bump(t, 0, C.t0, C.t1, C.end); T2.s0 = 1; T2.s1 = 0.82 + 0.16 * ue; T2.s2 = 0.7; T2.brake = 0.6 * (1 - sstep(C.t1, C.end, t)); T2.beat = 0.1; T2.joint = 0.9; T2.glow = 0.6; T2.charge = 0.5; T2.settle = 0.5 * bump(t, C.t1, C.t1 + 0.06, C.flick, C.end);
       if (t < C.t0) { Xp.tailMode = 'draw'; Xp.tailK = sstep(0, C.t0 * 0.85, t); Xp.sweep = 0; Xp.spin = 0; }
       else if (t < C.t1 || !A.done) { Xp.tailMode = 'sweep'; Xp.tailK = 1; Xp.sweep = ue; Xp.spin = A.dir * TAU * ue; }
       else if (t < C.flick) { Xp.tailMode = 'flick'; Xp.tailK = (t - C.t1) / (C.flick - C.t1); Xp.sweep = 1; Xp.spin = 0; }
@@ -414,10 +414,10 @@ const BAHA_MOVES = (() => {
       const sp = ab.sp, accl = dt > 0 ? (sp - ab.sp0) / dt : 0; ab.sp0 = sp; ab.accS = lerp(ab.accS, max(-30, min(30, accl)), ex(6, dt)); const run = cl(sp / 6);
       if (!ab.act && !a.bhUlt) { T2.beat += 0.4 * run; T2.brake += cl(-ab.accS / 14); T2.pitch += 0.1 * run - 0.012 * ab.accS; T2.s1 -= 0.05 * run; T2.s2 -= 0.1 * run; }
       /* the heading he SHOWS. His spread wings are presented to the camera in every state (the model: yaw 1 = facing the view, 0 = side-on, where six
-         wings are a line): the heading he fights on (ab.hd) only leans him toward his target, 7 to 30 degrees off the view, to its side of the screen.
+         wings are a line): the heading he fights on (ab.hd) only leans him toward his target, 5 to 15 degrees off the view, to its side of the screen.
          The Eclipse Sweep's full turn is the one exception (spin). His banking follows the turn he shows, as an accent. */
-      { const cxh = cos(ab.hd), lat = sstep(0.12, 0.92, abs(cxh)); if (ab.shF == null) { ab.shF = cxh >= 0 ? 1 : -1; ab.shY = 0.92 - 0.25 * lat; ab.shH = PI / 2; ab.shR = 0; } if (cxh > 0.2) ab.shF = 1; else if (cxh < -0.2) ab.shF = -1;
-        ab.shY += (0.92 - 0.25 * lat - ab.shY) * ex(5, dt); const hs = ab.shF > 0 ? ab.shY * PI / 2 : PI - ab.shY * PI / 2, rr = dt > 0 ? (hs - ab.shH) / dt : 0; ab.shH = hs; ab.shR = lerp(ab.shR, max(-3, min(3, rr)), ex(8, dt)); }
+      { const cxh = cos(ab.hd), lat = sstep(0.12, 0.92, abs(cxh)); if (ab.shF == null) { ab.shF = cxh >= 0 ? 1 : -1; ab.shY = 0.95 - 0.12 * lat; ab.shH = PI / 2; ab.shR = 0; } if (cxh > 0.2) ab.shF = 1; else if (cxh < -0.2) ab.shF = -1;
+        ab.shY += (0.95 - 0.12 * lat - ab.shY) * ex(5, dt); const hs = ab.shF > 0 ? ab.shY * PI / 2 : PI - ab.shY * PI / 2, rr = dt > 0 ? (hs - ab.shH) / dt : 0; ab.shH = hs; ab.shR = lerp(ab.shR, max(-3, min(3, rr)), ex(8, dt)); }
       T2.bank += max(-0.22, min(0.22, -ab.shR * 0.11 - 0.035 * (ab.vx || 0) * (sp > 0.6 ? 1 : 0)));
       // the last five seconds: the star and the joints brighten, the tendrils stir (the judgement is near)
       const fin5 = a.st === 'fight' && ab.ready && a.life < 5 ? 1 - max(0, a.life) / 5 : 0; ab.fin5 = fin5;

@@ -48,10 +48,13 @@ const BAHA_FX = (() => {
     function cut(a) { bladeA = a; BT[0].n = 0; BT[1].n = 0; }
     /* a crescent leaves: its ribbon begins with what its blade just drew in the air */
     function loose(cr, a) { const R = RB[cr.slot % NR], B = BT[cr.idx ? 1 : 0]; R.on = 1; R.cr = cr; R.a = a; R.n = 0; R.h = 0; R.end = -1; R.seed = rnd() * 40; R.idx = cr.idx; R.born = clock; R.cast = cr.cast;
-      /* the ribbon begins with the blade's newest edge only (one sample), then follows the crescent: the whole swing's samples made one wide flat facet on the real body, whose blade travels far in a frame */
-      if (B.n > 0) { const j = ((B.h - 1 + NS * 2) % NS) * 5; if (clock - B.S[j + 4] < RLIFE * 0.5) { for (let m = 0; m < 5; m++) R.S[m] = B.S[j + m]; R.h = 1; R.n = 1; } } }
+      /* it leaves the REAL blade: the blade's edge of this frame (bladeRoot .. bladeTip of the drawn body) is where the ribbon's edge begins, and over
+         its first tiles of flight that edge opens into the crescent's own (edgeOf). One continuous edge: no facet between a swing and a crescent. */
+      void B; R.bl = 0; if (H.anW(a, cr.idx ? 'bladeRootR' : 'bladeRootL', AW) && H.anW(a, cr.idx ? 'bladeTipR' : 'bladeTipL', AW2)) { edgeOf0(cr, E4); const d0 = hypot(AW.x - E4[0], AW.y - E4[1]) + hypot(AW2.x - E4[2], AW2.y - E4[3]), d1 = hypot(AW2.x - E4[0], AW2.y - E4[1]) + hypot(AW.x - E4[2], AW.y - E4[3]);
+        if (d0 <= d1) { R.b0 = AW.x; R.b1 = AW.y; R.b2 = AW2.x; R.b3 = AW2.y; } else { R.b0 = AW2.x; R.b1 = AW2.y; R.b2 = AW.x; R.b3 = AW.y; } R.bl = 1; } }
     /* the crescent's edge in picture-plane units: its two ends on the floor line it travels, lifted from the blade's height down to the target's */
-    function edgeOf(cr, a, out) { const cxp = cr.ox + cr.ux * cr.s, cyp = cr.oy + cr.uy * cr.s, z = lerp(CFG.hover.zAtk * 0.75, 0.5, cl(cr.s / 2.6)); out[0] = cxp - cr.ex * cr.half; out[1] = cyp - cr.ey * cr.half - z; out[2] = cxp + cr.ex * cr.half; out[3] = cyp + cr.ey * cr.half - z; }
+    function edgeOf0(cr, out) { const cxp = cr.ox + cr.ux * cr.s, cyp = cr.oy + cr.uy * cr.s, z = lerp(CFG.hover.zAtk * 0.75, 0.5, cl(cr.s / 2.6)); out[0] = cxp - cr.ex * cr.half; out[1] = cyp - cr.ey * cr.half - z; out[2] = cxp + cr.ex * cr.half; out[3] = cyp + cr.ey * cr.half - z; }
+    function edgeOf(cr, a, out, R) { edgeOf0(cr, out); if (R && R.bl) { const f = sstep(0, 2.4, cr.s), g = 1 - f; out[0] = out[0] * f + R.b0 * g; out[1] = out[1] * f + R.b1 * g; out[2] = out[2] * f + R.b2 * g; out[3] = out[3] * f + R.b3 * g; } }
     const E4 = [0, 0, 0, 0];
 
     /* ===== the tail's swept samples (Eclipse Sweep): a ring of 13 points a sample (tail0..11, then the hit radius on the front's own angle) ===== */
@@ -87,6 +90,9 @@ const BAHA_FX = (() => {
     function snap(x, y, r) { ev(2, x, y - r * 0.8, 0.3, r + 0.55); for (let i = 0; i < 6 * LQ(); i++) { const an = rnd() * TAU, v = 1.5 + rnd() * 3; part(4, x, y - r * 0.8, 0, cos(an) * v, sin(an) * v * 0.7, 0, 0.25 + rnd() * 0.2, 0.7 + rnd() * 0.5); } }
     function bindPulse(x, y) { ev(3, x, y, 0.5, 2.3); }
     function marks() {}
+    /* where Starfall's sigil i hangs: over its own wing tip of the drawn body (0L 0R 1L 1R 2L 2R), a little outward; without a body, above the target */
+    const SG = { x: 0, y: 0 }, WNM = ['wingTip0L', 'wingTip0R', 'wingTip1L', 'wingTip1R', 'wingTip2L', 'wingTip2R'];
+    function sigAt(a, i, cx, cy, out) { if (H.anW(a, WNM[i], AW)) { out.x = AW.x + (AW.x - a.x) * (i < 4 ? 0.08 : 0.3); out.y = AW.y - (i < 2 ? 0.8 : i < 4 ? 0.95 : 1.3); } else { const an = i * TAU / 6 + 0.52; out.x = cx + cos(an) * 2.0; out.y = cy + sin(an) * 1.0 - CFG.star.zSig; } return out; }
     function impact(x, y, R, i, last, n) { ev(5, x, y, last ? 0.5 : 0.34, R * (last ? 2.0 : 1.15), i, last ? 1 : 0); try { if (X.light) X.light(x, y, last ? 4.4 : 3, last ? 0.4 : 0.22); } catch (e) {}   // (a brief light on the armour and floor about it: the game's own light)
       const k = (last ? 14 : 7) * LQ(); for (let q = 0; q < k; q++) { const an = rnd() * TAU, v = 2 + rnd() * (last ? 6 : 4); if (q % 3 === 2) part(2, x, y, 0.05, cos(an) * v * 0.7, sin(an) * v * 0.7, 2 + rnd() * 2.5, 0.45 + rnd() * 0.3, 0.045 + rnd() * 0.04); else part(3, x, y, 0.1, cos(an) * v, sin(an) * v, 1.5 + rnd() * 3, 0.3 + rnd() * 0.3, 0.6 + rnd() * 0.7); } void n; }
     function arrive(a, stage) { if (stage === 0) { if (H.anW(a, 'star', AW)) { ev(6, AW.x, AW.y, 0.9, 1.6); } } else { ev(9, a.x, a.y, 0.7, 4.2); ev(7, a.x, a.y - CFG.hover.z, 0.4, 2.4); } }
@@ -103,7 +109,7 @@ const BAHA_FX = (() => {
     function update(dt) { if (!(dt > 0)) return; clock += dt; if (flashT > 0) flashT -= dt;
       // the blades' edges while they swing toward the cut (the ribbon's beginning), then each crescent's edge as it travels
       const a = bladeA; if (a && a.bhS && a.bh && a.bh.act && a.bh.act.kind === 'cross') { for (let q = 0; q < 2; q++) { const ph = q ? a.bhS.slashR : a.bhS.slashL; if (ph > 0.14 && ph <= 0.5) { H.anW(a, q ? 'bladeRootR' : 'bladeRootL', AW); H.anW(a, q ? 'bladeTipR' : 'bladeTipL', AW2); push(BT[q], AW.x, AW.y, AW2.x, AW2.y); } } } else bladeA = null;
-      for (const R of RB) { if (!R.on) continue; const cr = R.cr; if (cr && cr.on && cr.cast === R.cast && cr.idx === R.idx) { edgeOf(cr, R.a, E4);
+      for (const R of RB) { if (!R.on) continue; const cr = R.cr; if (cr && cr.on && cr.cast === R.cast && cr.idx === R.idx) { edgeOf(cr, R.a, E4, R);
           const w = cl((clock - R.born) / 0.07); if (w < 1 && R.n) { const j = ((R.h - 1 + NS) % NS) * 5; E4[0] = lerp(R.S[j], E4[0], w); E4[1] = lerp(R.S[j + 1], E4[1], w); E4[2] = lerp(R.S[j + 2], E4[2], w); E4[3] = lerp(R.S[j + 3], E4[3], w); }   // (the first instants: the edge leaves the blade itself)
           push(R, E4[0], E4[1], E4[2], E4[3]); }
         else { if (R.end < 0) R.end = clock; R.cr = null; if (clock - R.end > RLIFE) { R.on = 0; R.a = null; } } }
@@ -176,7 +182,7 @@ const BAHA_FX = (() => {
         // Starfall: a thread from each wing tip to its sigil, the sigils overhead, the line that sharpens into the lance
         if (A && A.kind === 'star') { const C = CFG.star, P8 = ab.sp8, cx = A.marked ? A.cx : A.tx, cy = A.marked ? A.cy : A.ty, WN = ['wingTip0L', 'wingTip0R', 'wingTip1L', 'wingTip1R', 'wingTip2L', 'wingTip2R'];
           for (let i = 0; i < 6; i++) { const tp = C.open + i * C.openGap, ti = C.first + i * C.gap, op = cl((A.t - tp - 0.16) / 0.22), gone = sstep(ti + 0.12, ti + 0.4, A.t); if (op <= 0 || gone >= 1) continue;
-            const an = i * TAU / 6 + 0.52, sxw = cx + cos(an) * 2.0, syw = cy + sin(an) * 1.0 - C.zSig, X0 = sx(sxw), Y0 = sy(syw), fl = sstep(ti - C.fall - 0.05, ti, A.t) * (1 - sstep(ti, ti + 0.25, A.t)), rr = Tz * (0.74 + 0.1 * (i === 5 ? 1 : 0));
+            sigAt(a, i, cx, cy, SG); const X0 = sx(SG.x), Y0 = sy(SG.y), fl = sstep(ti - C.fall - 0.05, ti, A.t) * (1 - sstep(ti, ti + 0.25, A.t)), rr = Tz * (0.74 + 0.1 * (i === 5 ? 1 : 0));
             if (A.t < tp + 0.5 && H.anW(a, WN[i], AW)) Q.rbeam(sx(AW.x), sy(AW.y), X0, Y0, Tz * 0.035, COL.gold, 0.7 * op * (1 - sstep(tp + 0.3, tp + 0.5, A.t)) * al, 1, 0.3);
             P.sigil(Q, X0, Y0, rr, rr * 0.5, A.t * (1.5 + 0.2 * i) * (i % 2 ? 1 : -1), op, fl, (1 - gone));
             if (A.marked && A.t < ti + 0.02) { const gx = sx(P8[i * 2]), gy = sy(P8[i * 2 + 1]), ph = A.t < ti - C.fall ? cl((A.t - C.mark) / max(0.05, ti - C.fall - C.mark)) : 1 + cl((A.t - (ti - C.fall)) / C.fall); P.lance(Q, X0, Y0, gx, gy, Tz * 0.42, ph, i === 5, 1); } } }
@@ -211,7 +217,7 @@ const BAHA_FX = (() => {
       else { c.globalCompositeOperation = 'lighter'; c.lineJoin = 'round';
         for (const R of RB) { if (!R.on || R.n < 2) continue; const j0 = ((R.h - 1 + NS) % NS) * 5, k = R.end >= 0 ? 1 - cl((clock - R.end) / RLIFE) : 1; c.globalAlpha = 0.5 * k; c.strokeStyle = COL.scarlet; c.lineWidth = max(2, Tz * 0.3); c.beginPath(); c.moveTo(sx(R.S[j0]), sy(R.S[j0 + 1])); c.lineTo(sx(R.S[j0 + 2]), sy(R.S[j0 + 3])); c.stroke(); c.globalAlpha = 0.95 * k; c.strokeStyle = '#FFFFFF'; c.lineWidth = max(1, Tz * 0.07); c.stroke(); }
         for (const a of L) { const ab = a.bh, A = ab && ab.act; if (!A) continue;
-          if (A.kind === 'star') { const C = CFG.star, P8 = ab.sp8, cx = A.marked ? A.cx : A.tx, cy = A.marked ? A.cy : A.ty; for (let i = 0; i < 6; i++) { const tp = C.open + i * C.openGap, ti = C.first + i * C.gap; if (A.t < tp + 0.16 || A.t > ti + 0.3) continue; const an = i * TAU / 6 + 0.52, X0 = sx(cx + cos(an) * 2.0), Y0 = sy(cy + sin(an) * 1.0 - C.zSig);
+          if (A.kind === 'star') { const C = CFG.star, P8 = ab.sp8, cx = A.marked ? A.cx : A.tx, cy = A.marked ? A.cy : A.ty; for (let i = 0; i < 6; i++) { const tp = C.open + i * C.openGap, ti = C.first + i * C.gap; if (A.t < tp + 0.16 || A.t > ti + 0.3) continue; sigAt(a, i, cx, cy, SG); const X0 = sx(SG.x), Y0 = sy(SG.y);
               c.globalAlpha = 0.8; c.strokeStyle = COL.gold; c.lineWidth = 2; c.beginPath(); c.ellipse(X0, Y0, Tz * 0.74, Tz * 0.37, 0, 0, TAU); c.stroke(); if (A.marked && A.t < ti) { const f = cl((A.t - (ti - C.fall)) / C.fall); c.globalAlpha = 0.25 + 0.7 * f; c.lineWidth = 1 + 3 * f; c.beginPath(); c.moveTo(X0, Y0); c.lineTo(lerp(X0, sx(P8[i * 2]), max(0.15, f)), lerp(Y0, sy(P8[i * 2 + 1]), max(0.15, f))); c.stroke(); } } }
           if (A.kind === 'bind') for (let i = 0; i < 8; i++) { const e = ab.td[i]; if (!e.on || !e.m || e.wrap < 0.05) continue; c.globalAlpha = 0.7 * e.wrap; c.strokeStyle = COL.scarlet; c.lineWidth = 2; c.beginPath(); c.ellipse(sx(e.x), sy(e.y - e.z), Tz * ((e.m.r || 0.4) + 0.4), Tz * ((e.m.r || 0.4) + 0.4) * 0.5, 0, 0, TAU); c.stroke(); } }
         for (let i = 0; i < EC; i++) { const j = i * EF, kd = ED[j], u = ED[j + 3] / ED[j + 4], x = sx(ED[j + 1]), y = sy(ED[j + 2]), R = ED[j + 5] * Tz; if (kd === 3 || kd === 9) continue;
