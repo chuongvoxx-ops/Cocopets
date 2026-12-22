@@ -70,7 +70,7 @@ const BAHA_FX = (() => {
     const E4 = [0, 0, 0, 0];
 
     /* ===== the tail's swept samples (Eclipse Sweep): a ring of 13 points a sample (tail0..11, then the hit radius on the front's own angle) ===== */
-    const TN = 13, TS = 28, TLIFE = 0.24, TB = { n: 0, h: 0, P: new Float32Array(TS * TN * 2), born: new Float32Array(TS), on: 0, seed: 0, a: null, cx: 0, cy: 0, R: 0, th: 0, dir: 1, swept: 0, lit: 0 };
+    const TN = 13, TS = 64, TLIFE = 0.24, TB = { n: 0, h: 0, P: new Float32Array(TS * TN * 2), born: new Float32Array(TS), on: 0, seed: 0, a: null, cx: 0, cy: 0, R: 0, th: 0, dir: 1, swept: 0, lit: 0 };
     const EDG = new Float32Array(TN * 2), EDP = new Float32Array(TN * 2);
     /* the tail tip's own path (through the sweep and its delayed flick): an arc of light */
     const NT = 72, ALIFE = 0.3, TT = { n: 0, h: 0, P: new Float32Array(NT * 3), a: null, until: 0 };
@@ -166,21 +166,25 @@ const BAHA_FX = (() => {
 
     /* ===== the strips ===== */
     /* a ribbon: ONE triangle strip through its edge samples, newest (the leading edge) to oldest */
+    const RD = new Float32Array(NS);
     function ribbon(Q, R, life, am) { let m = 0; const end = R.end >= 0 ? cl((clock - R.end) / life) : 0; for (let k = 0; k < R.n; k++) { const j = ((R.h - 1 - k + NS * 2) % NS) * 5; if (clock - R.S[j + 4] < life) m++; else break; } if (m < 2) return;
+      /* RD[k]: how far sample k lies from the strip's tail (its oldest sample), measured ACROSS the edge (an edge sliding along itself opens no ribbon), in tiles */
+      RD[m - 1] = 0; for (let k = m - 2; k >= 0; k--) { const j0 = ((R.h - 1 - k + NS * 2) % NS) * 5, j1 = ((R.h - 2 - k + NS * 2) % NS) * 5; const ex = R.S[j0 + 2] - R.S[j0], ey = R.S[j0 + 3] - R.S[j0 + 1], el = hypot(ex, ey) || 1; RD[k] = RD[k + 1] + abs(((R.S[j0] + R.S[j0 + 2] - R.S[j1] - R.S[j1 + 2]) * ey - (R.S[j0 + 1] + R.S[j0 + 3] - R.S[j1 + 1] - R.S[j1 + 3]) * ex) * 0.5 / el); }
+      am *= sstep(0.15, 1.1, RD[0]); if (!(am > 0.004)) return;   // (a strip only just begun, a blade barely moving: faint, never a bright sliver)
       const A = room(Q, false, (m - 1) * 6); let o = Q.nl * 12; const bow = R.idx ? -1 : -0.85;   /* (both crescents bow forward: the tips trail the centre; the second a little deeper) */
       for (let k = 0; k < m - 1; k++) { const j0 = ((R.h - 1 - k + NS * 2) % NS) * 5, j1 = ((R.h - 2 - k + NS * 2) % NS) * 5, u0 = (clock - R.S[j0 + 4]) / life, u1 = (clock - R.S[j1 + 4]) / life;
         const ax0 = sx(R.S[j0]), ay0 = sy(R.S[j0 + 1]), bx0 = sx(R.S[j0 + 2]), by0 = sy(R.S[j0 + 3]), ax1 = sx(R.S[j1]), ay1 = sy(R.S[j1 + 1]), bx1 = sx(R.S[j1 + 2]), by1 = sy(R.S[j1 + 3]);
-        const q0 = min(1, (m - 1 - k) / 3), q1 = min(1, (m - 2 - k) / 3), a0 = q0 * q0 * am, a1 = q1 * q1 * am;   // (the strip thins to nothing over its last three samples, gently (its light is far over white at its lead): its tail has no cut end, however young it is)
+        const q0 = min(1, RD[k] / 0.9), q1 = min(1, RD[k + 1] / 0.9), a0 = q0 * q0 * am, a1 = q1 * q1 * am;   // (the strip thins to nothing over the last 0.9 tile before its tail, gently (its light is far over white at its lead): no cut end, however young it is)
         o = vtx(Q, A, o, ax0, ay0, u0, -1, K.RIB, 1, 1, 1, a0, end, R.seed, bow); o = vtx(Q, A, o, bx0, by0, u0, 1, K.RIB, 1, 1, 1, a0, end, R.seed, bow); o = vtx(Q, A, o, ax1, ay1, u1, -1, K.RIB, 1, 1, 1, a1, end, R.seed, bow);
         o = vtx(Q, A, o, ax1, ay1, u1, -1, K.RIB, 1, 1, 1, a1, end, R.seed, bow); o = vtx(Q, A, o, bx0, by0, u0, 1, K.RIB, 1, 1, 1, a0, end, R.seed, bow); o = vtx(Q, A, o, bx1, by1, u1, 1, K.RIB, 1, 1, 1, a1, end, R.seed, bow); }
       Q.nl += (m - 1) * 6; }
     /* the pressure front: a strip over the tail's swept path (12 anchors and the hit radius, a sample a frame): its dark core laid over, then its gold corona, the bright edge leading */
     function frontStrip(Q, solid) { const B = TB; let m = 0; for (let k = 0; k < B.n; k++) { const j = (B.h - 1 - k + TS * 2) % TS; if (clock - B.born[j] < TLIFE) m++; else break; } if (m < 2) return;
       const nv = (m - 1) * (TN - 1) * 6, A = room(Q, solid, nv), kd = solid ? K.UMBRA : K.FRONT; let o = (solid ? Q.ns : Q.nl) * 12; const st = 0.55 + 0.45 * B.lit;
-      for (let k = 0; k < m - 1; k++) { const s0 = (B.h - 1 - k + TS * 2) % TS, s1 = (B.h - 2 - k + TS * 2) % TS, u0 = (clock - B.born[s0]) / TLIFE, u1 = (clock - B.born[s1]) / TLIFE, p0 = s0 * TN * 2, p1 = s1 * TN * 2;
+      for (let k = 0; k < m - 1; k++) { const s0 = (B.h - 1 - k + TS * 2) % TS, s1 = (B.h - 2 - k + TS * 2) % TS, u0 = (clock - B.born[s0]) / TLIFE, u1 = (clock - B.born[s1]) / TLIFE, p0 = s0 * TN * 2, p1 = s1 * TN * 2, e0 = min(1, (m - 1 - k) / 5), e1 = min(1, (m - 2 - k) / 5), c0 = e0 * e0, c1 = e1 * e1;   // (its last samples thinned: a strip younger than its life, or longer than its ring, has no cut tail)
         for (let i = 0; i < TN - 1; i++) { const v0 = i / (TN - 1) * 2 - 1, v1 = (i + 1) / (TN - 1) * 2 - 1, x00 = sx(B.P[p0 + i * 2]), y00 = sy(B.P[p0 + i * 2 + 1]), x01 = sx(B.P[p0 + i * 2 + 2]), y01 = sy(B.P[p0 + i * 2 + 3]), x10 = sx(B.P[p1 + i * 2]), y10 = sy(B.P[p1 + i * 2 + 1]), x11 = sx(B.P[p1 + i * 2 + 2]), y11 = sy(B.P[p1 + i * 2 + 3]);
-          o = vtx(Q, A, o, x00, y00, u0, v0, kd, 1, 1, 1, 1, st, B.seed, 0); o = vtx(Q, A, o, x01, y01, u0, v1, kd, 1, 1, 1, 1, st, B.seed, 0); o = vtx(Q, A, o, x10, y10, u1, v0, kd, 1, 1, 1, 1, st, B.seed, 0);
-          o = vtx(Q, A, o, x10, y10, u1, v0, kd, 1, 1, 1, 1, st, B.seed, 0); o = vtx(Q, A, o, x01, y01, u0, v1, kd, 1, 1, 1, 1, st, B.seed, 0); o = vtx(Q, A, o, x11, y11, u1, v1, kd, 1, 1, 1, 1, st, B.seed, 0); } }
+          o = vtx(Q, A, o, x00, y00, u0, v0, kd, 1, 1, 1, c0, st, B.seed, 0); o = vtx(Q, A, o, x01, y01, u0, v1, kd, 1, 1, 1, c0, st, B.seed, 0); o = vtx(Q, A, o, x10, y10, u1, v0, kd, 1, 1, 1, c1, st, B.seed, 0);
+          o = vtx(Q, A, o, x10, y10, u1, v0, kd, 1, 1, 1, c1, st, B.seed, 0); o = vtx(Q, A, o, x01, y01, u0, v1, kd, 1, 1, 1, c0, st, B.seed, 0); o = vtx(Q, A, o, x11, y11, u1, v1, kd, 1, 1, 1, c1, st, B.seed, 0); } }
       if (solid) Q.ns += nv; else Q.nl += nv; }
     /* the tail tip's arc: a strip along its recorded path, newest (its head) to oldest, its width across the path */
     function tipArc(Q) { let m = 0; for (let k = 0; k < TT.n; k++) { const j = ((TT.h - 1 - k + NT * 2) % NT) * 3; if (clock - TT.P[j + 2] < ALIFE) m++; else break; } if (m < 3) return;
@@ -248,7 +252,7 @@ const BAHA_FX = (() => {
         // Starfall: a pulse from each wing tip to its sigil, the sigils overhead and the cones of light they throw down, the line that sharpens into the lance
         if (A && A.kind === 'star') { const C = CFG.star, P8 = ab.sp8, cx = A.marked ? A.cx : A.tx, cy = A.marked ? A.cy : A.ty;
           for (let i = 0; i < 6; i++) { const tp = C.open + i * C.openGap, ti = C.first + i * C.gap, op = cl((A.t - tp - 0.16) / 0.22), gone = sstep(ti + 0.12, ti + 0.4, A.t); if (A.t < tp || gone >= 1) continue;
-            sigAt(a, i, cx, cy, SG); const X0 = sx(SG.x), Y0 = sy(SG.y), fl = sstep(ti - C.fall - 0.05, ti, A.t) * (1 - sstep(ti, ti + 0.25, A.t)), last = i === 5, rr = Tz * (last ? 1.12 : 0.98), ry = rr * 0.46;
+            sigAt(a, i, cx, cy, SG); const X0 = sx(SG.x), Y0 = sy(SG.y), fl = sstep(ti - C.fall - 0.05, ti, A.t) * (1 - sstep(ti, ti + 0.25, A.t)), last = i === 5, rr = Tz * (last ? 1.22 : 1.07), ry = rr * 0.46;
             if (A.t < tp + 0.5 && H.anW(a, WNM[i], AW)) { const wx = sx(AW.x), wy = sy(AW.y), p1 = cl((A.t - tp) / 0.2), p0 = max(0, p1 - 0.5), k = 1 - sstep(tp + 0.25, tp + 0.5, A.t); Q.rbeam(wx + (X0 - wx) * p0, wy + (Y0 - wy) * p0, wx + (X0 - wx) * p1, wy + (Y0 - wy) * p1, Tz * 0.06, COL.pale, 0.9 * k * al, 0.1, 1); Q.rbeam(wx, wy, X0, Y0, Tz * 0.03, COL.gold, 0.45 * k * al, 1, 0.4); }
             if (op <= 0) continue;
             if (A.marked && !lo) { const gx = sx(P8[i * 2]), gy = sy(P8[i * 2 + 1]); P.cone(Q, X0, Y0, gx, gy, rr * 0.8, C.R * Tz * 0.6, (0.07 + 0.24 * fl) * op * (1 - gone) * sstep(C.mark, C.mark + 0.15, A.t), i * 2.3, A.t); }
