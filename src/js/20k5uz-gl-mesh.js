@@ -7958,13 +7958,13 @@ void main() {
 attribute vec3 aP; attribute vec3 aN; attribute vec3 aA; attribute vec4 aB;
 uniform vec3 uR0, uR1, uR2, uT, uPX, uPY, uPD, uOutV; uniform vec4 uCl;
 uniform vec4 uBn[96]; uniform vec4 uSk;   // (BH: item.bones, a palette of 48 rigid bones (a quaternion; a translation + a uniform scale) posed on the GPU; uSk = on, the sail's clock, its ripple, its pressure)
-varying vec3 vW, vN, vL, vNL, vA; varying vec4 vQ;
+varying vec3 vW, vN, vL, vNL, vA; varying vec4 vQ; varying float vO;   // (vO: a plate's baked occlusion 0..1 + 2 x its tone 0..7, from the fourth bone weight where it is negative; a sail's is its free-span weight, positive)
 vec3 bq(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 void main() {
-  vec3 P = aP, Nn = aN; vQ = vec4(0.0, 0.0, 0.0, 1.0);
+  vec3 P = aP, Nn = aN; vQ = vec4(0.0, 0.0, 0.0, 1.0); vO = 0.0;
   if (uSk.x > 0.5) {   // (BH) a skinned mesh: aB = bone a, bone b, the weight of b, the sail's free-span weight (0 pinned to its spar)
     int ia = int(aB.x + 0.5) * 2, ib = int(aB.y + 0.5) * 2; vec4 qa = uBn[ia], ta = uBn[ia + 1], qb = uBn[ib], tb = uBn[ib + 1]; if (dot(qa, qb) < 0.0) qb = -qb;
-    P = mix(bq(qa, aP * ta.w) + ta.xyz, bq(qb, aP * tb.w) + tb.xyz, aB.z); vQ = normalize(mix(qa, qb, aB.z)); Nn = bq(vQ, aN);
+    P = mix(bq(qa, aP * ta.w) + ta.xyz, bq(qb, aP * tb.w) + tb.xyz, aB.z); vQ = normalize(mix(qa, qb, aB.z)); Nn = bq(vQ, aN); vO = max(0.0, -aB.w);
     if (aB.w > 0.0) { float ph = dot(aP, vec3(0.23, 0.31, 0.17)), rp = sin(ph * 2.1 - uSk.y * 2.6) * 0.6 + sin(ph * 4.7 + aP.y * 0.4 - uSk.y * 4.1) * 0.4; P += Nn * aB.w * (uSk.w + uSk.z * rp); }
   }
   vec3 w = uR0 * P.x + uR1 * P.y + uR2 * P.z + uT;
@@ -8006,6 +8006,7 @@ vec3 bhFili(vec2 q, float px) { vec2 p = q * 1.15; float c1 = sin(p.y * 1.3), c2
     if(uSpill>0.0){float dn=vn(L.xy*0.8+vec2(0.0,bT*0.5)+L.z*0.6)*0.55+vn(L.yz*2.1+L.x*1.3-vec2(bT*0.4,0.0))*0.3+vn(L.xz*4.7+3.0)*0.15,th=uSpill*1.15-0.08;if(dn<th)discard;bDE=smoothstep(th+0.1,th,dn);}
     vec4 xa=uXP[0],xb=uXP[1],xc=uXP[2];float bStar=xa.x,bJoint=xa.y,bEye=xa.z,bChg=xa.w,bBlade=xb.x,bTen=xb.y,bLock=xb.z,bThr=xb.w,bPx=xc.z,bBloom=step(0.5,mod(xc.w,2.0)),bWing=step(1.5,xc.w),bFar=1.0-smoothstep(4.0,14.0,bPx);
     float bRt=step(1.5,ao)*bWing,bS=ao-2.0*bRt,bAO=mix(clamp(ao,0.0,1.0),1.0,bWing);
+    float bTn=floor(vO*0.5+0.004),bOc=clamp(vO-2.0*bTn,0.0,1.0),bK=1.0-bOc,tH=fract(bTn*0.618+0.21),grv=0.0;if(edge<0.0){grv=smoothstep(0.34,0.06,abs(edge+0.5))*smoothstep(9.0,26.0,bPx)*(1.0-uLow);edge=0.0;}
     float nv=max(0.001,dot(n,uV)),nl=dot(n,uLK),fr=pow(1.0-nv,5.0),hm=0.5+0.5*dot(n,uUP);
     float oc=uNOcc>0.5?occAO(vW,n):1.0,sh=uNOcc>0.5&&uLow<0.5?occSH(vW,uLK):1.0,dif=max(nl,0.0)*sh;
     vec3 hv=normalize(uLK+uV),rr=2.0*nv*n-uV,KEY=vec3(1.55,1.6,1.72)*uAmb,c=vec3(0.0),em=vec3(0.0);
@@ -8018,10 +8019,10 @@ vec3 bhFili(vec2 q, float px) { vec2 p = q * 1.15; float c1 = sin(p.y * 1.3), c2
     float pp=mix(xc.x,xc.y,bRt),pul=bWing*step(0.002,pp)*sin(3.14159*clamp(pp,0.0,1.0))*exp(-pow((bS-pp)/0.07,2.0));
     if(id==2500||id==2501||id==2502||id==2509){
       float lac=(id==2500&&bF>0.25)?1.0:0.0,rec=(id==2500&&bF>0.15&&bF<0.25)?1.0:0.0,pol=(id!=2500&&id!=2509&&bF>0.25)?1.0:0.0,v2=(id!=2500&&bF>0.15&&bF<0.25)?1.0:0.0;
-      vec3 F0=vec3(0.15,0.15,0.165);float rough=0.34+0.08*(g2*2.0-1.0),anis=0.7,dfk=0.06;
+      vec3 F0=vec3(0.15,0.147,0.172)*mix(0.7,1.4,tH);float rough=0.36+0.08*(g2*2.0-1.0)+0.1*(tH-0.5),anis=0.7,dfk=0.08;
       if(rec>0.5){F0=vec3(0.035,0.035,0.04);rough=0.62;anis=0.0;}
       if(lac>0.5){F0=vec3(0.05,0.05,0.06);rough=0.1;anis=0.0;}
-      if(id==2501){F0=vec3(1.0,0.55,0.13);rough=0.28+0.06*(g2*2.0-1.0);anis=0.75;dfk=0.1;if(v2>0.5)rough=0.26+0.05*(g2*2.0-1.0);if(pol>0.5){F0=vec3(1.0,0.76,0.38);rough=0.19+0.05*(g2*2.0-1.0);anis=0.3;}}
+      if(id==2501){F0=vec3(1.0,0.62,0.22)*mix(vec3(0.8,0.78,0.74),vec3(1.06,1.08,1.12),tH);rough=0.3+0.06*(g2*2.0-1.0)+0.06*(tH-0.5);anis=0.75;dfk=0.1;if(v2>0.5)rough=0.26+0.05*(g2*2.0-1.0);if(pol>0.5){F0=vec3(1.0,0.76,0.38);rough=0.19+0.05*(g2*2.0-1.0);anis=0.3;}}
       if(id==2502){F0=vec3(0.9,0.91,0.95);rough=0.22;anis=0.4;if(v2>0.5){F0=mix(vec3(0.34,0.34,0.36),vec3(0.95,0.95,0.97),smoothstep(0.6,0.95,edge));rough=0.22+0.05*(g2*2.0-1.0);anis=0.8;dfk=0.04;}if(pol>0.5){F0=vec3(0.95,0.95,0.97);rough=0.09;anis=0.15;}}
       if(id==2509){F0=bF>0.15?vec3(0.95,0.7,0.3):vec3(0.74,0.72,0.68);rough=bF>0.15?0.2:0.26;anis=0.3;}
       /* the bevel: black titanium's rims and cutting edges are silver, polished */
@@ -8030,15 +8031,15 @@ vec3 bhFili(vec2 q, float px) { vec2 p = q * 1.15; float c1 = sin(p.y * 1.3), c2
       /* wear only where moving surfaces meet (the occluded seams near joints): fine bright scuffs */
       float wr=(id==2501?0.0:0.4)*(1.0-bWing)*(1.0-bAO)*smoothstep(0.55,0.75,vn(vec2(gAc*7.0,gAl*3.0)))*(1.0-rec)*bDet;rough=mix(rough,0.5,wr*0.5);
       vec2 dg=vec2(0.0);float dcv=0.0,dK=smoothstep(5.0,14.0,bPx)*(1.0-bWing)*(1.0-uLow);
-      if(dK>0.01){vec3 dd=(id==2501&&pol<0.5&&v2<0.5)?bhFili(gq,bPx):(id==2500&&lac<0.5&&rec<0.5)?bhPanel(gq,bPx):vec3(0.0);dg=dd.xy*dK;dcv=dd.z*dK;}
+      dcv=grv;
       bool dX=aNL.x>aNL.y&&aNL.x>aNL.z,dZ=!dX&&!(aNL.y>aNL.z);vec3 e1=bhQ(vQ,dX?vec3(0.0,1.0,0.0):vec3(1.0,0.0,0.0)),e2=bhQ(vQ,dZ?vec3(0.0,1.0,0.0):vec3(0.0,0.0,1.0));
       vec3 nm=normalize(n+bt*(g1-0.5)*0.07*bDet*anis+(e1*dg.x+e2*dg.y)*0.6);float nvm=max(0.001,dot(nm,uV));vec3 rm=2.0*nvm*nm-uV;
-      vec3 Fr=F0+(1.0-F0)*fr*(1.0-rough*0.6),ev=bhEnv(rm,rough);if(id==2501){float lu=dot(ev,vec3(0.4,0.45,0.15));lu=lu*lu*(1.6+1.2*lu);ev=mix(ev,vec3(lu)*vec3(1.6,0.9,0.32),0.88)*1.35+vec3(0.17,0.06,0.01);}else{float lu=dot(ev,vec3(0.33));ev=mix(ev,vec3(lu)*vec3(1.0,0.99,1.03),0.75);if(id==2500&&lac<0.5&&rec<0.5)ev=mix(ev,ev*(0.55+1.3*lu),0.7);}
+      vec3 Fr=F0+(1.0-F0)*fr*(1.0-rough*0.6),ev=bhEnv(rm,rough);if(id==2501){float lu=dot(ev,vec3(0.4,0.45,0.15));lu=lu*lu*(1.25+0.9*lu);ev=vec3(lu)*mix(vec3(1.05,0.74,0.4),vec3(1.3,1.32,1.3),smoothstep(0.7,2.6,lu))*1.25+vec3(0.06,0.024,0.005);}else{float lu=dot(ev,vec3(0.33));ev=mix(ev,vec3(lu)*vec3(1.0,0.99,1.03),0.75);if(id==2500&&lac<0.5&&rec<0.5)ev=mix(ev,ev*(0.55+1.3*lu),0.7);}
       float nh=max(0.0,dot(nm,hv)),pw=2.0/(rough*rough+0.003),ga=rough*0.8,ga2=ga*ga,gd=nh*nh*(ga2-1.0)+1.0,sp=min(ga2/(3.14159*gd*gd)*0.75,10.0),an=bhAn(tg,hv,rough*0.8)*(0.35+0.65*pow(nh,pw*0.08));
       float spec=mix(sp,an*1.3,anis*0.7)*max(0.0,nl)*sh;
       /* the membrane beneath a wing's blade: a narrow scarlet reflection */
       float scr=bWing*smoothstep(0.5,0.92,dot(bhQ(vQ,vec3(-0.35,0.94,0.0)),rm))*(0.35+0.65*fr+0.3*(1.0-rough));
-      float cav=mix(0.2,1.0,bAO*(2.0-bAO))*oc*(1.0-0.5*dcv);
+      float cav=mix(0.2,1.0,bAO*(2.0-bAO))*oc*(1.0-0.8*dcv)*(0.1+0.9*bK*bK);spec*=smoothstep(0.1,0.6,bK);
       c=(F0*dfk*(dif*KEY+0.3)+Fr*(ev*cav+spec*KEY)+Fr*SC*scr*0.55*cav)*(1.0+wr*0.6);
       c+=pow(1.0-nv,2.2)*max(0.0,dot(n,uLR)+0.45)*uRim*(0.22+0.25*bFar)*cav;
       c+=F0*(vec3(0.3,0.31,0.36)*bev*(0.35+0.65*bFar)+step(2500.5,float(id))*step(float(id),2501.5)*(0.1+0.3*bFar))*cav;
@@ -8153,7 +8154,7 @@ vec3 bhFili(vec2 q, float px) { vec2 p = q * 1.15; float c1 = sin(p.y * 1.3), c2
   /* ctx(): the WebGL context, made if need be, WITHOUT compiling the shared program (and whatever hold() says: that guards the shared compile) */
   function ctx() { if (failed) return false; if (gl && !lost && !gl.isContextLost()) return true; const h = HOLD; CTXO = true; HOLD = false; try { return ok() && !!gl && !gl.isContextLost(); } finally { CTXO = false; HOLD = h; } }
   function fsK() { const m = FS.indexOf('void main() {'), k = 'vec3 L = vL, NL = normalize(vNL);', e = m < 0 ? -1 : FS.indexOf(k, m); if (e < 0) return null;
-    return FS.slice(0, m) + 'varying vec4 vQ; uniform vec4 uXP[3];\n' + BH_FN + FS.slice(m, e + k.length) + '\n' + BH_MAT + '\n  gl_FragColor = vec4(0.0);\n}'; }
+    return FS.slice(0, m) + 'varying vec4 vQ; varying float vO; uniform vec4 uXP[3];\n' + BH_FN + FS.slice(m, e + k.length) + '\n' + BH_MAT + '\n  gl_FragColor = vec4(0.0);\n}'; }
   function compileK(p) {
     if (!p) { const src = fsK(); if (!src) throw new Error('GLM skin: the shared shader changed shape'); msK = typeof performance !== 'undefined' ? performance.now() : 0;
       const sh = (t, x) => { const o = gl.createShader(t); gl.shaderSource(o, x); gl.compileShader(o); return o; };

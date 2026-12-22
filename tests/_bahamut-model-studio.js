@@ -4,7 +4,7 @@
 //   concept's close-up angle, under two lights), head, star, bearing, wing, tailtip, unfold / flight / slashL / slashR / sweep / bind / ult / pulse / misc
 //   (strips), cmpfront / cmpclose (beside the paintings: REF=<dir holding concept-front.png, concept-closeup.png>; local only, never in the repo),
 //   fight (fight size on a floor beside Michael and Jormungandr), frames:<idle|flight|ult>:<n> (PNG frames for a clip)
-//   env: FORM 0..2, BLOOM 0..1 (default 0), LIGHT 0 / 1, BG (css colour)
+//   env: FORM 0..2, BLOOM 0..1 (default 0), LIGHT 0 / 1, BG (css colour), VIEWS (json, for the mode `views`: free close views, see below)
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const path = require('path'), fs = require('fs');
 (async () => {
@@ -14,7 +14,7 @@ const path = require('path'), fs = require('fs');
   page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n')[1])); page.on('console', m => { if (m.type() === 'error' || (m.type() === 'warning' && /Bahamut|Michael|Jorm/.test(m.text()))) errors.push('console: ' + m.text().slice(0, 800)); });
   await page.addInitScript(() => { window.__NG_GL = 1; window.__BH_GL = 1; window.__BH_GLHQ = 1; window.__BH_SYNC = 1; window.__BH_KEEPFULL = 1; window.__MI_GL = 1; window.__MI_GLHQ = 1; window.__JM_GL = 1; window.__JM_GLHQ = 1; });
   await page.goto('file://' + path.resolve(process.env.HTML || 'test.html')); await page.waitForFunction(() => window.__pp || window.__mini, null, { timeout: 900000 });
-  const ENV = { FORM: +(process.env.FORM == null ? 2 : process.env.FORM), BLOOM: +(process.env.BLOOM || 0), LIGHT: +(process.env.LIGHT || 0), BG: process.env.BG || null }, REF = process.env.REF || null;
+  const ENV = { FORM: +(process.env.FORM == null ? 2 : process.env.FORM), BLOOM: +(process.env.BLOOM || 0), LIGHT: +(process.env.LIGHT || 0), BG: process.env.BG || null, VIEWS: process.env.VIEWS ? JSON.parse(process.env.VIEWS) : null }, REF = process.env.REF || null;
   const ref = n => (REF && fs.existsSync(path.join(REF, n)) ? 'data:image/png;base64,' + fs.readFileSync(path.join(REF, n)).toString('base64') : null);
   for (const MODE0 of MODES) {
     const [MODE, FNAME, FN] = MODE0.split(':'), nFrames = MODE === 'frames' ? +(FN || 60) : 1, big = MODE === 'turn', W = MODE === 'frames' ? 960 : MODE === 'turn' ? 2800 : W0, H = MODE === 'frames' ? 540 : MODE === 'turn' ? 1560 : MODE === 'cmpfront' || MODE === 'cmpclose' ? H0 * 2 : H0;
@@ -44,6 +44,8 @@ const path = require('path'), fs = require('fs');
         if (MODE === 'closeup') { const S = P({ yaw: 0.6, face: -1, spread: [0.9, 0.96, 0.8], beat: 0, jaw: 0.55, eye: 1, star: 1 }); focus(S, ['head', 'star', 'shoulderL'], H * 3.3, 0, 0, W, H, { el: 0.14 }, null); }
         if (MODE === 'head') { focus(P({ yaw: 0, face: 1, jaw: 0 }), ['head'], H * 5, 0, 0, W / 3, H, { el: 0.2, hide: AETH }, 'HEAD (SIDE): THE HIGHLIGHT FROM THE CREST OVER THE CHEEK TO THE JAW HINGE'); focus(P({ yaw: 0.6, face: 1, jaw: 1, roar: 0.5 }), ['head', 'mouth'], H * 5, W / 3, 0, W / 3, H, { el: 0.2, hide: AETH }, 'JAW OPEN: INTERLOCKING TEETH, THE WARM THROAT');
           focus(P({ yaw: 0.9, face: 1, lookDown: 1, jaw: 0.8 }), ['head', 'throat'], H * 4.2, 2 * W / 3, 0, W / 3, H, { el: 0.25, hide: AETH }, 'LOOKING DOWN TO FIRE: THE THROAT PLATES SLIDE'); }
+        if (MODE === 'views' && ENV.VIEWS) { const V = ENV.VIEWS, rows = V.length > 4 ? 2 : 1, cols = Math.ceil(V.length / rows), cw = W / cols, ch = H / rows;   /* (free views for the sculpting passes: VIEWS='[{"a":["head"],"k":4,"yaw":0,"face":1,"el":0.2,"S":{"jaw":0.5},"hide":["aeth0"],"light":0,"n":"label"}]': the anchors to centre on, the zoom in screen heights, the pose) */
+          V.forEach((v, i) => focus(P(Object.assign({ yaw: v.yaw == null ? 0.6 : v.yaw, face: v.face == null ? 1 : v.face }, v.S || {})), v.a || ['head'], ch * (v.k || 4), (i % cols) * cw, Math.floor(i / cols) * ch, cw, ch, { el: v.el == null ? 0.2 : v.el, hide: v.hide === false ? [] : v.hide || AETH, light: v.light || 0, lod: v.lod ? true : undefined, full: v.lod ? false : true }, v.n || '')); }
         if (MODE === 'star') { [[0, 0.6], [0.5, 1.1], [1, 1.6]].forEach(([op, st], i) => focus(P({ yaw: 0.85, starOpen: op, star: st }), ['star'], H * 11, i * W / 3, 0, W / 3, H, { el: 0.25, hide: AETH }, 'STAR CORE · starOpen ' + op + ' · star ' + st)); }
         if (MODE === 'bearing') { focus(P({ yaw: 0.75, spread: [1, 1, 1], beat: 0 }), ['shoulderL', 'wrist1L'], H * 6, 0, 0, W / 2, H, { el: 0.2, hide: AETH }, 'MAIN WING: SHOULDER AND WRIST BEARINGS, PISTONS (SPREAD 1)'); focus(P({ yaw: 0.75, spread: [0.3, 0.3, 0.3], beat: 0 }), ['shoulderL', 'wrist1L'], H * 6, W / 2, 0, W / 2, H, { el: 0.2, hide: AETH }, 'FOLDED (SPREAD 0.3): THE PISTONS STAY SEATED'); }
         if (MODE === 'wing') { const S = P({ yaw: 1, spread: [1, 1, 1], beat: 0 }); focus(S, ['wingTip1L', 'wrist1L'], H * 2.2, 0, 0, W, H, { el: 0.1, hide: AETH }, 'THE MAIN WING: THE LONG GOLD-EDGED LEADING BLADE, THREE STEEL TALONS, THE SCARLET MEMBRANE'); }
