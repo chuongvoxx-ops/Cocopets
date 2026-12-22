@@ -7990,7 +7990,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       /* wear only where moving surfaces meet (the occluded seams near joints): fine bright scuffs */
       float wr=(1.0-bWing)*(1.0-bAO)*smoothstep(0.55,0.75,vn(vec2(gAc*7.0,gAl*3.0)))*(1.0-rec)*bDet;rough=mix(rough,0.5,wr*0.5);
       vec3 nm=normalize(n+bt*(g1-0.5)*0.07*bDet*anis);float nvm=max(0.001,dot(nm,uV));vec3 rm=2.0*nvm*nm-uV;
-      vec3 Fr=F0+(1.0-F0)*fr*(1.0-rough*0.6),ev=bhEnv(rm,rough);if(id==2501){float lu=dot(ev,vec3(0.4,0.45,0.15));lu=lu*lu*(1.6+1.2*lu);ev=mix(ev,vec3(lu)*vec3(1.6,1.0,0.42),0.85)*1.5+vec3(0.16,0.06,0.012);}else{float lu=dot(ev,vec3(0.33));ev=mix(ev,vec3(lu)*vec3(1.0,0.99,1.03),0.75);if(id==2500&&lac<0.5&&rec<0.5)ev=mix(ev,ev*(0.55+1.3*lu),0.7);}
+      vec3 Fr=F0+(1.0-F0)*fr*(1.0-rough*0.6),ev=bhEnv(rm,rough);if(id==2501){float lu=dot(ev,vec3(0.4,0.45,0.15));lu=lu*lu*(1.6+1.2*lu);ev=mix(ev,vec3(lu)*vec3(1.6,0.9,0.32),0.88)*1.35+vec3(0.17,0.06,0.01);}else{float lu=dot(ev,vec3(0.33));ev=mix(ev,vec3(lu)*vec3(1.0,0.99,1.03),0.75);if(id==2500&&lac<0.5&&rec<0.5)ev=mix(ev,ev*(0.55+1.3*lu),0.7);}
       float nh=max(0.0,dot(nm,hv)),pw=2.0/(rough*rough+0.003),sp=pow(nh,pw)*(pw+2.0)/8.0,an=bhAn(tg,hv,rough*0.8)*(0.35+0.65*pow(nh,pw*0.08));
       float spec=mix(sp,an*1.3,anis*0.7)*max(0.0,nl)*sh;
       /* the membrane beneath a wing's blade: a narrow scarlet reflection */
@@ -8024,7 +8024,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       float vcore=smoothstep(wd,0.0,vd),vglow=exp(-vd/(wd*4.5))*0.8;
       float vein=(vcore+vglow*0.6)*smoothstep(0.02,0.16,u)*(1.0-0.5*ribV);
       float cur=vein*(0.45+0.55*sin(u*17.0-bT*1.5+w0*6.0))*(0.3+0.7*smoothstep(0.25,0.75,vn(vec2(u*3.0-bT*0.3,sv*2.0+bS))));
-      vec3 alb=mix(vec3(1.0,0.07,0.04),vec3(0.5,0.02,0.03),clamp(thick*0.8+0.2*ribV+0.25*(1.0-u)*(1.0-u),0.0,1.0))*(0.8+0.4*fold);alb*=1.0-0.8*mrib;alb=mix(alb,vec3(1.0,0.3,0.16),min(1.0,vein)*0.6);float lum=(0.3+0.62*smoothstep(0.0,0.34,rib))*(0.42+0.58*smoothstep(0.0,0.45,u))*(0.75+0.5*w0)*(1.0+0.5*bFar);alb*=lum;
+      vec3 alb=mix(vec3(1.0,0.07,0.04),vec3(0.5,0.02,0.03),clamp(thick*0.8+0.2*ribV+0.25*(1.0-u)*(1.0-u),0.0,1.0))*(0.8+0.4*fold);alb*=1.0-0.8*mrib;alb=mix(alb,vec3(1.0,0.3,0.16),min(1.0,vein)*0.6);float lum=(0.3+0.62*smoothstep(0.0,0.34,rib))*(0.42+0.58*smoothstep(0.0,0.45,u))*(0.75+0.5*w0)*(1.0+0.8*bFar);alb*=lum;
       float wrap=clamp((nl+0.45)/1.45,0.0,1.0)*mix(1.0,sh,0.6),back=clamp((-nl+0.3)/1.3,0.0,1.0),nh=max(0.0,dot(n,hv));
       vec3 amb=mix(vec3(0.1,0.09,0.11),vec3(0.34,0.36,0.44),hm)*uAmb*mix(1.0,oc,0.6);
       vec3 tr=vec3(1.5,0.1,0.04)*(1.0-thick)*(back*1.15+0.2)*(0.75+0.5*w0)*uAmb;
