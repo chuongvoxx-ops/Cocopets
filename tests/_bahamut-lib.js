@@ -9,6 +9,15 @@ async function open(o) {
   const browser = o.browser || await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files'] });
   const page = await browser.newPage({ viewport: o.viewport || { width: 390, height: 844 }, deviceScaleFactor: o.dpr || 1, hasTouch: true });
   const errors = []; page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' '))); page.on('console', m => { if ((m.type() === 'warning' || m.type() === 'error') && /Bahamut|BAHA|GFX|GLM|shader|link:/i.test(m.text())) errors.push('console: ' + m.text().slice(0, 500)); });
+  /* GL forced on this machine's software rasteriser. Bahamut's own shaders (his program, the effect painter's kinds, the cloud's materials) are the
+     production ones, untouched. What is trimmed (unless FULL=1) is the OTHER models' shared mesh fragment shader at the WebGL call (the model test's
+     trick, tests/_bahamut-model-dungeon.js): 1.2 MB of GLSL that needs minutes and gigabytes to compile here. Its main() is cut after the common head,
+     keeping only the blocks this harness draws: the cloud's (BH-FXM), Michael's and Jormungandr's. */
+  if (GL && process.env.FULL !== '1') await page.addInitScript(() => { const cut = src => { const m = src.indexOf('void main() {'), k = 'vec3 L = vL, NL = normalize(vNL);', e = m < 0 ? -1 : src.indexOf(k, m); if (e < 0) return src; let keep = '';
+      for (const n of ['BH-FXM', 'MICH-MAT', 'JORM-MAT']) { const a = src.indexOf('/*<' + n), b = a < 0 ? -1 : src.indexOf('/*</' + n + '>*/', a); if (b > 0) keep += '\n  ' + src.slice(a, b + n.length + 7); }
+      return src.slice(0, e + k.length) + keep + '\n  gl_FragColor = vec4(vec3(1.0, 0.0, 1.0) * uAlpha, uAlpha);\n}'; };
+    for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) { if (!C) continue; const f = C.prototype.shaderSource; C.prototype.shaderSource = function (sh, src) { if (src && src.length > 400000 && src.indexOf('BH-FXM') >= 0) { window.__sharedCut = (window.__sharedCut || 0) + 1; src = cut(src); } return f.call(this, sh, src); }; } });
+  if (GL) await page.addInitScript(hq => { window.__BH_GL = 1; window.__JM_GL = 1; if (hq) { window.__BH_GLHQ = 1; window.__MI_GLHQ = 1; window.__JM_GLHQ = 1; } }, process.env.HQ === '1' || !!o.hq);
   await page.addInitScript(gl => { window.__NG_GL = gl ? 1 : 0; if (gl) window.__BH_SYNC = 1;   /* (the model's own program compiled at once, not in the background: the first captured frame has his body) */ let sd = 424242; window.__seed = v => { sd = v; }; Math.random = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }; }, GL);
   await page.goto('file://' + path.resolve(o.html || process.env.HTML || path.join(ROOT, 'test.html')));
   await page.waitForFunction(() => window.__pp, null, { timeout: 180000 }); await page.waitForTimeout(250);

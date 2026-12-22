@@ -69,7 +69,7 @@ const BAHA_MOVES = (() => {
       star: 0.6, starOpen: 0, lock: 0, jointGlow: 0.4, tailMode: 'rest', tailK: 0, sweep: 0, spin: 0, tendrils: T8, converge: 0, tendrilGlow: 0.5, dissolve: 0, charge: 0.2, _ha: { x: 0, y: 0 } }; }
   /* a pose for menus, cards and portraits (no fight): a slow hover, the wings out, the tail in its S, the tendrils adrift */
   const IDLE = newPose();
-  function idlePose(k, t, size) { const S = IDLE; S.t = t; S.dt = 0; S.form = max(0, min(2, (k | 0) - 1)); S.tile = size ? size / 2.4 : 40; S.alpha = 1; S.lowFx = lowFx(); S.rm = rmo(); S.flash = 0; S.face = 1; S.yaw = 0.72; S.hd = 0.804; S.bank = 0.03 * sin(t * 0.7); S.pitch = 0.03 * sin(t * 0.9 + 1);
+  function idlePose(k, t, size) { const S = IDLE; S.t = t; S.dt = 0; S.form = max(0, min(2, (k | 0) - 1)); S.tile = size ? size / 2.4 : 40; S.alpha = 1; S.lowFx = lowFx(); S.rm = rmo(); S.flash = 0; S.face = 1; S.yaw = 0.88; S.hd = 0.88 * PI / 2; S.bank = 0.03 * sin(t * 0.7); S.pitch = 0.03 * sin(t * 0.9 + 1);
     S.z = 0.35 + 0.05 * sin(t * 1.3); S.vx = 0; S.vy = 0; S.speed = 0; S.turnRate = 0; S.settle = 0; S.spread[0] = 0.9 + 0.03 * sin(t * 1.1); S.spread[1] = 0.94 + 0.03 * sin(t * 0.9 + 1); S.spread[2] = 0.86 + 0.04 * sin(t * 1.3 + 2);
     S.beat = 0.32; S.ph = (t * 0.42) % 1; S.brake = 0.1; S.unfold = 1; for (let i = 0; i < 6; i++) S.wingPulse[i] = 0; S.slashL = 0; S.slashR = 0; S.bladeGlow = 0.25 + 0.1 * sin(t * 1.7); S.headAim = null; S.jaw = 0.06 + 0.04 * sin(t * 1.1); S.lookDown = 0; S.roar = 0; S.eye = 0.7;
     S.star = 0.7 + 0.15 * sin(t * 2.1); S.starOpen = 0; S.lock = 0; S.jointGlow = 0.45; S.tailMode = 'rest'; S.tailK = 0; S.sweep = 0; S.spin = 0; for (const e of S.tendrils) { e.x = null; e.y = null; e.tension = 0; e.pulse = 0; e.wrap = 0; } S.converge = 0; S.tendrilGlow = 0.55; S.dissolve = 0; S.charge = 0.25; return S; }
@@ -157,7 +157,7 @@ const BAHA_MOVES = (() => {
   function drawBody(c, k, x, y, size, t, o) {
     o = o || {}; const a = o.inst && o.inst.bhS ? o.inst : null, S = a ? a.bhS : idlePose(k, t, size);
     if (a) { a.bhSz = a.bhSz > 0 ? a.bhSz + (size - a.bhSz) * 0.08 : size; size = a.bhSz; }   // (the awakened size grows in, never pops)
-    if (!a) { S.alpha = o.alpha == null ? 1 : o.alpha; S.face = o.flip ? -1 : 1; S.hd = o.flip ? PI - 0.804 : 0.804; if (o.tile) S.tile = o.tile; } else S.alpha = (o.alpha == null ? 1 : o.alpha) * (a.bh ? a.bh.veil : 1);
+    if (!a) { S.alpha = o.alpha == null ? 1 : o.alpha; S.face = o.flip ? -1 : 1; S.hd = o.flip ? PI - 0.88 * PI / 2 : 0.88 * PI / 2; if (o.tile) S.tile = o.tile; } else S.alpha = (o.alpha == null ? 1 : o.alpha) * (a.bh ? a.bh.veil : 1);
     const G = GLB(); if (G && glUsable()) { try { if (G.draw(c, x, y, size, S)) return true; } catch (e) { warnOnce('BAHA_GL.draw', e); } }
     try { drawProxy(c, x, y, size, S); } catch (e) { warnOnce('stand-in', e); } return true; }
   /* the preview (roster, loadout): the same master model through BAHA_GL.drawPreview when it has one, else the body at an idle pose */
@@ -413,7 +413,12 @@ const BAHA_MOVES = (() => {
       // flight's own share: the stroke quickens with speed, the lower pair brakes when he slows, he banks into his turns, the nose dips into a run
       const sp = ab.sp, accl = dt > 0 ? (sp - ab.sp0) / dt : 0; ab.sp0 = sp; ab.accS = lerp(ab.accS, max(-30, min(30, accl)), ex(6, dt)); const run = cl(sp / 6);
       if (!ab.act && !a.bhUlt) { T2.beat += 0.4 * run; T2.brake += cl(-ab.accS / 14); T2.pitch += 0.1 * run - 0.012 * ab.accS; T2.s1 -= 0.05 * run; T2.s2 -= 0.1 * run; }
-      T2.bank += max(-0.5, min(0.5, -ab.trS * 0.11));
+      /* the heading he SHOWS. His spread wings are presented to the camera in every state (the model: yaw 1 = facing the view, 0 = side-on, where six
+         wings are a line): the heading he fights on (ab.hd) only leans him toward his target, 7 to 30 degrees off the view, to its side of the screen.
+         The Eclipse Sweep's full turn is the one exception (spin). His banking follows the turn he shows, as an accent. */
+      { const cxh = cos(ab.hd), lat = sstep(0.12, 0.92, abs(cxh)); if (ab.shF == null) { ab.shF = cxh >= 0 ? 1 : -1; ab.shY = 0.92 - 0.25 * lat; ab.shH = PI / 2; ab.shR = 0; } if (cxh > 0.2) ab.shF = 1; else if (cxh < -0.2) ab.shF = -1;
+        ab.shY += (0.92 - 0.25 * lat - ab.shY) * ex(5, dt); const hs = ab.shF > 0 ? ab.shY * PI / 2 : PI - ab.shY * PI / 2, rr = dt > 0 ? (hs - ab.shH) / dt : 0; ab.shH = hs; ab.shR = lerp(ab.shR, max(-3, min(3, rr)), ex(8, dt)); }
+      T2.bank += max(-0.22, min(0.22, -ab.shR * 0.11 - 0.035 * (ab.vx || 0) * (sp > 0.6 ? 1 : 0)));
       // the last five seconds: the star and the joints brighten, the tendrils stir (the judgement is near)
       const fin5 = a.st === 'fight' && ab.ready && a.life < 5 ? 1 - max(0, a.life) / 5 : 0; ab.fin5 = fin5;
       if (fin5 > 0) { T2.star = max(T2.star, 0.6 + 0.4 * fin5); T2.joint = max(T2.joint, 0.4 + 0.5 * fin5); T2.tglow = max(T2.tglow, 0.5 + 0.4 * fin5); T2.charge = max(T2.charge, 0.2 + 0.4 * fin5); }
@@ -431,7 +436,7 @@ const BAHA_MOVES = (() => {
       const ha = P._ha; let aim = false; if (ab.aim.on) { ha.x = (ab.aim.x - a.x) * Tz; ha.y = (ab.aim.y - 0.5 - a.y) * Tz; aim = true; } else if (ab.lk && !ab.lk.dead) { ha.x = (ab.lk.x - a.x) * Tz; ha.y = (ab.lk.y - 0.5 - a.y) * Tz; aim = true; }
       // write the contract's object (exact where a hit is timed by it: the blades, the sweep, the wing pulses, the tendrils)
       P.t = g.t; P.dt = dt; P.form = k - 1; P.tile = Tz; P.alpha = a.alpha == null ? 1 : a.alpha; P.lowFx = lowFx(); P.rm = rmo(); P.flash = cl(C2.flash);
-      P.face = ab.face; P.yaw = cl1(sin(ab.hd)); P.hd = fin0(ab.hd); P.bank = max(-0.7, min(0.7, fin0(C2.bank))); P.pitch = max(-0.6, min(0.6, fin0(C2.pitch))); P.z = max(0, fin0(C2.z)); P.vx = fin0(ab.vx); P.vy = fin0(ab.vy); P.speed = fin0(sp); P.turnRate = fin0(ab.trS); P.settle = cl(C2.settle);
+      P.face = ab.shF; P.yaw = cl1(fin0(ab.shY)); P.hd = fin0(ab.shH); P.bank = max(-0.34, min(0.34, fin0(C2.bank))); P.pitch = max(-0.22, min(0.36, fin0(C2.pitch))); P.z = max(0, fin0(C2.z)); P.vx = fin0(ab.vx); P.vy = fin0(ab.vy); P.speed = fin0(sp); P.turnRate = fin0(ab.shR); P.settle = cl(C2.settle);
       P.spread[0] = cl(C2.s0); P.spread[1] = cl(C2.s1); P.spread[2] = cl(C2.s2); P.beat = cl(C2.beat); P.ph = ab.wph; P.brake = cl(C2.brake); P.unfold = cl(Xp.unfold); for (let i = 0; i < 6; i++) P.wingPulse[i] = cl(Xp.wp[i]);
       P.slashL = cl(Xp.slashL); P.slashR = cl(Xp.slashR); P.bladeGlow = cl(C2.glow); P.headAim = aim ? ha : null; P.jaw = cl(C2.jaw); P.lookDown = cl(C2.look); P.roar = cl(C2.roar); P.eye = cl(C2.eye);
       P.star = cl(C2.star); P.starOpen = cl(C2.open); P.lock = cl(C2.lock); P.jointGlow = cl(C2.joint);
