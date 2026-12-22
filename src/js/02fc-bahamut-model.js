@@ -313,9 +313,9 @@ const BAHA_GL = (() => {
       Bd.surf((u, v) => { const x = lerp(-0.6, 6.0, u), S = secOf(HSEC, x); return [x, (v * 2 - 1) * S[1] * 0.92, S[3] + 0.06 + 0.25 * (1 - pow(v * 2 - 1, 2)) * (1 - u)]; }, Q(12), 4, () => MT.MOU, { a: u => u });
       Bd.ell([-1.2, 0, 0.1], [0.7, 0.95, 0.75], MT.tiRecess, { seg: Q(12), rings: Q(8) });
       /* the nasal plates: three overlapping gold-rimmed slabs down the snout, the brow plates over the eyes, the cheek plates */
-      for (let i = 0; i < 3; i++) { const x0 = 2.2 + i * 1.2, x1 = x0 + 1.7 - i * 0.15; slab(Bd, (u, v, d) => { const x = lerp(x0, x1, u), p = sk(x, lerp(PI * 0.3, PI * 0.7, v), 0.08 + 0.1 * (1 - u) + d); return p; }, Q(6), Q(5), 0.1, TI, { rim: MT.GOLD, rimU: 0.7 }); }
+      for (let i = 0; i < 3; i++) { const x0 = 2.2 + i * 1.2, x1 = x0 + 1.7 - i * 0.15; slab(Bd, (u, v, d) => { const x = lerp(x0, x1, u), p = sk(x, lerp(PI * 0.26, PI * 0.74, v), 0.08 + 0.1 * (1 - u) + d); return p; }, Q(6), Q(5), 0.1, i === 1 ? TI : MT.GOLD, { rim: i === 1 ? MT.GOLD : MT.goldEdge, rimU: 0.7 }); }
       for (const sg of [1, -1]) { slab(Bd, (u, v, d) => { const x = lerp(0.5, 2.75, u), ph = PI / 2 - sg * lerp(0.42, 1.12, v); return sk(x, ph, 0.14 + 0.16 * sin(PI * u) + d); }, Q(8), Q(5), 0.14, MT.GOLD, { rimU: 0.8 });
-        slab(Bd, (u, v, d) => { const x = lerp(-0.4, 2.6, u), ph = PI / 2 - sg * lerp(1.3, 1.92, v); return sk(x, ph, 0.07 + d); }, Q(8), Q(4), 0.1, TI, { rimU: 0.8 });
+        slab(Bd, (u, v, d) => { const x = lerp(-0.4, 2.6, u), ph = PI / 2 - sg * lerp(1.3, 1.92, v); return sk(x, ph, 0.07 + d); }, Q(8), Q(4), 0.1, MT.GOLD, { rimU: 0.8, rim: MT.goldEdge });
         slab(Bd, (u, v, d) => { const x = lerp(2.3, 5.9, u), ph = PI / 2 - sg * lerp(1.42, 1.95, v); return sk(x, ph, 0.05 + d); }, Q(10), 3, 0.08, MT.GOLD, { rimU: 0.9, rimV: 0.6 });   // the upper lip's gold line
         /* the eye in its socket under the brow, the jaw hinge's gold pivot */
         Bd.ell([EYEP[0], sg * (EYEP[1] + 0.05), EYEP[2]], [0.5, 0.12, 0.2], MT.EYE, { seg: Q(12), rings: Q(6) }); Bd.ell([EYEP[0] - 0.05, sg * (EYEP[1] - 0.04), EYEP[2]], [0.7, 0.14, 0.34], MT.tiRecess, { seg: Q(12), rings: Q(6) });
@@ -358,16 +358,16 @@ const BAHA_GL = (() => {
   const ASEC = [[-3.9, 2.35, 1.5, -1.7], [-2.6, 2.1, 1.35, -1.55], [-1.2, 2.25, 1.5, -1.7], [0.3, 2.6, 1.8, -1.95]];
   const PSEC = [[-4.4, 1.2, 0.9, -1.5], [-3.2, 2.5, 1.5, -1.9], [-1.6, 3.1, 1.75, -2.0], [0.2, 2.5, 1.55, -1.75]];
   const torsoPt = (T, z, ph, k) => { const S = secOf(T, z), xc = (S[2] + S[3]) / 2, hx = (S[2] - S[3]) / 2, c = cos(ph), s = sin(ph); return [xc + (hx + (k || 0)) * se(c, 2.7), (S[1] + (k || 0)) * se(s, 2.7), z]; };
-  const STARP = [2.25, 0, 0];   // the Star Core in the chest's frame
+  const STARP = [2.25, 0, 0], STK = 1.4;   // the Star Core in the chest's frame; its size (the socket, the petals and the ring scale with it)
   function chestMesh(q) { const Bd = GLM.builder(q), Q = n => max(4, round(n * q)), P = (z, ph, k) => torsoPt(CSEC, z, ph, k);
-    Bd.surf((u, v) => { const p = P(lerp(-2.9, 3.9, u), v * TAU); if (p[0] > 0) p[0] -= 1.25 * exp(-(p[1] * p[1] + p[2] * p[2]) / 1.9); return p; }, Q(20), Q(36), () => MT.tiRecess, { a: () => 0.55 });   /* (dented where the Star Core's socket sits) */
+    Bd.surf((u, v) => { const p = P(lerp(-2.9, 3.9, u), v * TAU); if (p[0] > 0) p[0] -= 1.3 * exp(-(p[1] * p[1] + p[2] * p[2]) / (1.9 * STK * STK)); return p; }, Q(20), Q(36), () => MT.tiRecess, { a: () => 0.55 });   /* (dented where the Star Core's socket sits) */
     for (const sg of [1, -1]) {
       /* the breast: layered angular plates fanning out from the star like a second pair of wings: three broad gold blades a side sweeping up and out,
          a dark silver-bevelled blade over each, four dark feather plates below them */
-      for (let i = 0; i < 3; i++) { const a = sg * (0.3 + i * 0.16), z0 = 1.5 - i * 0.95, p0 = P(z0, a, 0.2 + 0.1 * (2 - i)), an = 0.75 - i * 0.42, d = norm([-0.22 - 0.05 * i, sg * cos(an), sin(an)]);
+      for (let i = 0; i < 3; i++) { const a = sg * (0.52 + i * 0.14), z0 = 1.9 - i * 1.15, p0 = P(z0, a, 0.2 + 0.1 * (2 - i)), an = 0.75 - i * 0.42, d = norm([-0.22 - 0.05 * i, sg * cos(an), sin(an)]);
         fin(Bd, p0, d, 5.0 - i * 0.55, 1.15 - 0.1 * i, { nrm: [1, sg * 0.3, 0.1], lead: [0, 0, 1], mF: MT.GOLD, mE: MT.goldEdge, mS: MT.GOLD, nu: Q(9), bend: 0.14, th: 0.34, bev: 0.3 }); cnt('breastPlate');
         fin(Bd, [p0[0] + 0.32, p0[1] + sg * 0.5, p0[2] + 0.05], d, 3.4 - i * 0.4, 0.62, { nrm: [1, sg * 0.3, 0.1], lead: [0, 0, 1], mF: TI, mE: MT.SIL, nu: Q(7), bend: 0.14, th: 0.22 }); }
-      for (let i = 0; i < 4; i++) { const a = sg * (0.42 + i * 0.3), p0 = P(-0.9 - 0.12 * i, a, 0.12), dn = norm([cos(a) * 0.3, sin(a) * (0.6 + 0.3 * i), -1]); Bd.push(norm([cos(a), sin(a), 0.3]), norm(cross(dn, [cos(a), sin(a), 0.3])), dn, p0); scaleP(Bd, 3.5 - 0.3 * i, 0.86, TI, { rim: i % 2 ? MT.GOLD : MT.SIL, lift: 0.18 }); Bd.pop(); }
+      for (let i = 0; i < 4; i++) { const a = sg * (0.55 + i * 0.28), p0 = P(-1.5 - 0.1 * i, a, 0.12), dn = norm([cos(a) * 0.3, sin(a) * (0.6 + 0.3 * i), -1]); Bd.push(norm([cos(a), sin(a), 0.3]), norm(cross(dn, [cos(a), sin(a), 0.3])), dn, p0); scaleP(Bd, 3.5 - 0.3 * i, 0.86, TI, { rim: i % 2 ? MT.GOLD : MT.SIL, lift: 0.18 }); Bd.pop(); }
       /* the shoulder: a pauldron shell over the main wing's mount, the upper wing's socket on the back, the collar */
       slab(Bd, (u, v, d) => { const a = lerp(-0.9, 1.5, u), b = lerp(-1.25, 1.25, v), r = 2.15 + d; return [-1.9 + r * sin(b) * 0.85 + 0.5, sg * (5.0 + r * cos(b) * cos(a) * 0.62 - 0.3), 0.4 + r * cos(b) * sin(a) * 0.9 + 0.3]; }, Q(8), Q(8), 0.2, TI, { rimU: 0.8, rim: MT.GOLD, rim0: 0.16 });
       Bd.ell([-2.6, sg * 1.9, 3.2], [0.9, 1.0, 1.0], TI, { seg: Q(12), rings: Q(8) });
@@ -376,7 +376,7 @@ const BAHA_GL = (() => {
       slab(Bd, (u, v, d) => P(lerp(3.3, -2.6, u), sg * lerp(PI - 0.08, PI - 1.1, v), 0.14 + d), Q(8), Q(5), 0.14, TI, { rimU: 0.9 });
       for (const T of [TEN[0], TEN[1]]) { Bd.push([-1, 0, 0], [0, sg, 0], [0, 0, 1], [T.r[0] + 0.25, sg * T.r[1], T.r[2]]); Bd.torX([0, 0, 0], 0.55, 0.16, MT.GOLD, { seg: Q(12), rseg: 5 }); Bd.ell([0.02, 0, 0], [0.1, 0.44, 0.44], MT.tailGlow, { seg: Q(10), rings: 4 }); Bd.pop(); } }
     /* the Star Core's socket: a layered recess (a gold bezel, a dark step, an inner gold ring, the lens at its floor), four-pointed like the star */
-    const sr = (a, k) => k * (1 + 0.55 * pow(abs(cos(2 * a)), 2.2));
+    const sr = (a, k) => k * STK * (1 + 0.38 * pow(abs(cos(2 * a)), 2.2));
     const lay = [[2.86, 1.5, MT.GOLD], [2.86, 1.28, MT.GOLD], [2.62, 1.2, MT.GOLD], [2.62, 1.2, MT.tiRecess], [2.42, 1.12, MT.tiRecess], [2.42, 1.0, MT.tiRecess], [2.42, 1.0, MT.GOLD], [2.3, 0.96, MT.GOLD], [2.3, 0.9, MT.GOLD], [2.3, 0.9, MT.starLens], [2.02, 0.84, MT.starLens], [2.0, 0.001, MT.starLens]];
     for (let j = 0; j < lay.length - 1; j++) { const A = lay[j], Bq = lay[j + 1]; if (A[2] !== Bq[2] && abs(A[0] - Bq[0]) + abs(A[1] - Bq[1]) < 1e-6) continue; Bd.surf((u, v) => { const a = u * TAU, L = v ? Bq : A, r = sr(a, L[1]); return [L[0] - 0.12 * (1 - cos(2 * a)) * 0.5, r * sin(a), r * cos(a)]; }, Q(48), 1, () => Bq[2], { e: () => (Bq[2] === MT.GOLD ? 0.6 : 0.1), a: () => (j > 4 ? 0.5 : 0.85) }); }
     cnt('chest'); return Bd.done(); }
@@ -398,16 +398,16 @@ const BAHA_GL = (() => {
     Bd.push([0, 1, 0], [-0.5, 0, -0.866], [-0.866, 0, 0.5], [-1.3, 0, -3.5]); Bd.tor([0, 0, 0], 1.75, 0.4, MT.GOLD, { seg: Q(18), rseg: Q(6) }); Bd.pop();
     cnt('pelvis'); return Bd.done(); }
   /* the Star Core: a faceted four-pointed star (two long points up and down, two across, a raised centre), flat facets with frosted edges */
-  function starMesh(q) { const Bd = GLM.builder(1), R = [1.55, 1.05], r0 = 0.3, h = 0.38;
+  function starMesh(q) { const Bd = GLM.builder(1), R = [1.6 * STK, 1.08 * STK], r0 = 0.3 * STK, h = 0.42;
     for (let k = 0; k < 4; k++) { const a = k * PI / 2, a1 = a + PI / 4, a0 = a - PI / 4, T = [0, sin(a) * R[k & 1], cos(a) * R[k & 1]], N1 = [0, sin(a1) * r0, cos(a1) * r0], N0 = [0, sin(a0) * r0, cos(a0) * r0], C = [h, 0, 0], Cb = [-h * 0.7, 0, 0], M = [h * 0.42, sin(a) * r0 * 1.25, cos(a) * r0 * 1.25];
       Bd.facet([C, N0, M], STAR); Bd.facet([C, M, N1], STAR); Bd.facet([M, N0, T], STAR); Bd.facet([M, T, N1], STAR); Bd.facet([Cb, T, N0], STAR); Bd.facet([Cb, N1, T], STAR); cnt('starPoint'); }
     void q; cnt('star'); return Bd.done(); }
   /* one of the socket's four petals: a gold-rimmed plate between two of the star's points; it slides out along its diagonal as the socket opens */
   function petalMesh(q) { const Bd = GLM.builder(q), Q = n => max(3, round(n * q));
-    slab(Bd, (u, v, d) => { const r = lerp(0.62, 1.7, u), a = PI / 4 + (v * 2 - 1) * lerp(0.62, 0.3, u) * (1 - 0.25 * u); return [0.52 + d - 0.1 * u, r * sin(a), r * cos(a)]; }, Q(6), Q(6), 0.16, MT.GOLD, { rimU: 0.8, rim0: 0.2, cov: false });
-    slab(Bd, (u, v, d) => { const r = lerp(0.8, 1.45, u), a = PI / 4 + (v * 2 - 1) * lerp(0.36, 0.16, u); return [0.6 + d - 0.1 * u, r * sin(a), r * cos(a)]; }, Q(4), Q(4), 0.07, TI, { rimU: 0.7, rim0: 0.25, cov: false });
+    slab(Bd, (u, v, d) => { const r = lerp(0.62, 1.62, u) * STK, a = PI / 4 + (v * 2 - 1) * lerp(0.56, 0.26, u) * (1 - 0.25 * u); return [0.52 + d - 0.1 * u, r * sin(a), r * cos(a)]; }, Q(6), Q(6), 0.16, MT.GOLD, { rimU: 0.8, rim0: 0.2, cov: false });
+    slab(Bd, (u, v, d) => { const r = lerp(0.8, 1.4, u) * STK, a = PI / 4 + (v * 2 - 1) * lerp(0.32, 0.14, u); return [0.6 + d - 0.1 * u, r * sin(a), r * cos(a)]; }, Q(4), Q(4), 0.07, TI, { rimU: 0.7, rim0: 0.25, cov: false });
     return Bd.done(); }
-  function starRingMesh(q) { const Bd = GLM.builder(q); Bd.torX([0.05, 0, 0], 0.98, 0.045, MT.ring, { seg: max(12, round(40 * q)), rseg: 5 }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; Bd.box([0.05, sin(a) * 0.98, cos(a) * 0.98], [0.06, 0.07, 0.07], 0.02, MT.GOLD); } return Bd.done(); }
+  function starRingMesh(q) { const Bd = GLM.builder(q); Bd.torX([0.05, 0, 0], 0.98 * STK, 0.05, MT.ring, { seg: max(12, round(40 * q)), rseg: 5 }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; Bd.box([0.05, sin(a) * 0.98 * STK, cos(a) * 0.98 * STK], [0.06, 0.08, 0.08], 0.02, MT.GOLD); } return Bd.done(); }
   /* the form's extra chest blades (gold pauldron fins): lvl 1 a pair, lvl 2 a taller pair */
   function chestExtraMesh(q, lvl) { const Bd = GLM.builder(q), Q = n => max(4, round(n * q));
     for (const sg of [1, -1]) { if (lvl === 1) { fin(Bd, [-0.6, sg * 4.3, 2.3], [-0.2, sg * 0.75, 0.62], 4.2, 0.7, { mF: MT.GOLD, nu: Q(7), up: [1, 0, 0] }); fin(Bd, [-1.2, sg * 4.6, 1.5], [-0.3, sg * 0.9, 0.3], 3.2, 0.6, { mF: TI, mI: MT.GOLD, nu: Q(6), up: [1, 0, 0] }); }
@@ -519,7 +519,7 @@ const BAHA_GL = (() => {
       cnt('wingPair'); yield; }
     /* the small soft lights: shells round the Star Core, the eyes, the tail's tip (true volumes, a few hundred triangles) */
     { const sh = (r, m, c2) => { const Bd = GLM.builder(q); Bd.ell(c2 || [0, 0, 0], r, m, { seg: max(8, round(18 * q)), rings: max(5, round(10 * q)) }); return Bd.done(); };
-      put(M.glow, sh([1.5, 2.2, 2.2], MT.HALO), 'ST'); for (const sg of [1, -1]) put(M.glow, sh([0.75, 0.5, 0.6], MT.haloEye, [EYEP[0] + 0.1, sg * (EYEP[1] + 0.12), EYEP[2]]), 'HD', { s: HEADK }); put(M.glow, sh([1.1, 1.3, 6.5], MT.haloRed, [0, 0, 8]), 'TT'); cnt('softLight', 4); }
+      put(M.glow, sh([1.5, 2.2 * STK, 2.5 * STK], MT.HALO), 'ST'); for (const sg of [1, -1]) put(M.glow, sh([0.75, 0.5, 0.6], MT.haloEye, [EYEP[0] + 0.1, sg * (EYEP[1] + 0.12), EYEP[2]]), 'HD', { s: HEADK }); put(M.glow, sh([1.1, 1.3, 6.5], MT.haloRed, [0, 0, 8]), 'TT'); cnt('softLight', 4); }
     /* the tendrils */
     for (const g of GROUPS) { if (!g.trans || g.glow || g.lod !== (lo ? 1 : 0)) continue; const nk = lo ? NKL : NKF, per = lo ? 4 : 2; for (let k = 0; k < per; k++) tubeInto(M[g.name], k * nk, nk, lo ? 34 : 72, lo ? 8 : 12); }
     d.G = {}; d.nt = 0; d.nv = 0; d.bytes = 0;
@@ -699,7 +699,7 @@ const BAHA_GL = (() => {
       legFK(si, 1.02 - tr + 0.1 * sin(lp) * live + 0.28 * sag, -1.9 + 0.5 * tr - 0.12 * sin(lp + 0.6) * live - 0.36 * sag, 1.48 - 0.25 * tr + 0.1 * sin(lp + 1.3) * live + 0.3 * sag, -0.45 + 0.3 * sag, 0.3 + 0.2 * sin(lp * 1.3) * live - 0.3 * sag, 0.13 + 0.05 * sag); }
     /* ---- the Star Core: the star swells and comes forward as its socket opens (the four petals slide out along their diagonals), the lit ring turns ---- */
     { const pu = 0.03 * sin(t * 2.3) * live; fAt(B.ST, CH, STARP[0] + 0.32 * open, 0, 0); FSC[B.ST] = (1 + 0.16 * open + pu) * sstep(0.02, 0.16, unf); fAt(B.SR, CH, STARP[0], 0, 0); fRx(B.SR, t * (0.5 + 2.2 * open)); FSC[B.SR] = 1 + 0.3 * open;
-      for (let q = 0; q < 4; q++) { const a = PI / 4 - q * PI / 2, o = 0.78 * open; fAt(B.SP0 + q, CH, STARP[0] + 0.1 * open, sin(a) * o, cos(a) * o); } }
+      for (let q = 0; q < 4; q++) { const a = PI / 4 - q * PI / 2, o = 0.85 * STK * open; fAt(B.SP0 + q, CH, STARP[0] + 0.1 * open, sin(a) * o, cos(a) * o); } }
     return solveC(st, dt, snap, K, k, t, live, xT, yT, zT, hd, hdS, spinV, tmode, tk, swK, vwx, vwy, spd, trn, sag, conv, unf, dis, lod, el, jawA, roar);
   }
   /* the solver's third part: the tail (a chain of fixed-length segments following a travelling curve), the tendrils, the anchors, the extents */
