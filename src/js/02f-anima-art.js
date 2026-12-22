@@ -828,6 +828,11 @@ const AnimaArt = (() => {
   function draw(c, id, k, x, y, size, t, o) {
     o = o || {}; if (!(size > 2)) return;
     k = clamp(k | 0, 1, 3); t = t || 0;
+    // BH: Bahamut, The Thirteenth Anima: the GPU model BAHA_GL (02fc) posed by the fight (20gd), else its stand-in of the same pose, both through BAHA_MOVES.drawBody (the old golden gyroscope only without the module, or when o.legacy asks for it: the Tower's own Bahamut is another thing, 20i)
+    if (id === 'ophiuchus' && !o.legacy && typeof BAHA_MOVES !== 'undefined') {
+      if (o.bloom || o.aura !== false) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (o.alpha == null ? 1 : o.alpha) * (o.bloom ? 0.22 : 0.1); const gs = size * 0.8; blitSized(c, glowSprite('#FF2F45'), x - gs, y - size * 0.55 - gs, gs * 2, gs * 2); c.restore(); }
+      if (BAHA_MOVES.drawBody(c, k, x, y, size, t, o)) return;
+    }
     if (id === 'ophiuchus') return drawOph(c, k, x, y, size, t, o);
     // v418 AB: Abaddon, the Eternal Moonlight, is a real 3D model on the GPU (02f3); without it, the cel-shaded model of the same design (02f2)
     if (id === 'cancer' && !o.legacy && typeof ABADDON_GL !== 'undefined' && ABADDON_GL.usable()) {

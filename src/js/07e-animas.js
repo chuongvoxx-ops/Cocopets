@@ -12,6 +12,9 @@ function animaRecognise() {
 }
 /* what a pet takes into the Tower: its Anima, and from Guardian (stage 5) a second one that resonates with it */
 function animaKitFor(p) {
+  // BH: the developer menu's "Summon Bahamut" (09b DEV_ANIMA: this session only, never saved, no unlock given): Bahamut bound as the first or the second Anima at a chosen form, his gauge full
+  if (typeof DEV_ANIMA !== 'undefined' && DEV_ANIMA.id && ANIMAS[DEV_ANIMA.id]) { const D = DEV_ANIMA, A0 = st && st.animas, own = A0 && A0.eq && A0.eq !== D.id && animaK(A0.eq) ? { id: A0.eq, k: animaK(A0.eq) } : null, me2 = { id: D.id, k: Math.max(1, Math.min(3, D.k | 0)) };
+    const main = D.slot === 'second' && own ? own : me2, res = D.slot === 'second' && own ? me2 : D.slot === 'pair' && own ? own : null; return { main, res, resonance: res ? pairResonance(main.id, res.id) : null, dev: true }; }
   const A = st && st.animas; if (!A || !A.eq || !animaK(A.eq)) return null;
   const main = { id: A.eq, k: animaK(A.eq) };
   // the second Anima answers only a party whose every member is a Guardian or beyond
@@ -34,6 +37,16 @@ function openAnimas(sel) {
   animaSel = sel || animaSel || st.animas.eq || 'aries';
   openSheet('animas', '');
   renderAnimas();
+}
+/* BH: the Thirteenth Anima's page: his designation and what his attacks deal for the party's leader at this form (BAHA_DMG: 4 x the strongest other
+   Anima's power for each attack, 4 x the strongest other cast of any kind for Final Judgement; every digit written out) */
+function animaXIII(id, k) {
+  const A = ANIMAS[id]; if (!A.xiii || typeof BAHA_DMG === 'undefined') return '';
+  let atk = 0; try { atk = petCombat(st).atk || 0; } catch (e) {} const f = Math.max(1, k || 1), P = BAHA_DMG.plan(f, atk), W = BAHA_DMG.winners(f), n = v => BAHA_DMG.fmt(v);
+  const row = (nm, desc, v, cls) => `<dt${cls ? ' class="ult"' : ''}>${esc(nm)}<small>${esc(desc)}</small></dt><dd${cls ? ' class="ult"' : ''}>${atk ? n(v) : `${n(Math.round(v))} × ATK`}</dd>`;
+  const one = atk ? P.total : BAHA_DMG.MULT * P.S, ult = atk ? P.ult : BAHA_DMG.MULT * P.U;
+  return `<div class="an-xiii"><h4><b>${esc(A.xiii)}</b>Anima No. ${esc(A.xiii)} · ${esc(A.title)}</h4><dl>${(A.moves || []).map(m => row(m[0], m[1], one)).join('')}${row(A.finisher, 'One hit on every monster in the fight.', ult, 1)}</dl>
+    <p>${atk ? `For your leader's attack of ${n(atk)} at form ${f}. ` : ''}Each attack is ${BAHA_DMG.MULT} × the strongest power of any other Anima${W ? ` (${esc(W.S.name)}, ${n(Math.round(W.S.x))} × ATK)` : ''}; Final Judgement is ${BAHA_DMG.MULT} × the strongest attack any other Anima has${W ? ` (${esc(W.U.name)}, ${n(Math.round(W.U.x))} × ATK)` : ''}. Crits, buffs and a monster's armour apply on top, once.</p></div>`;
 }
 const gemsHave = g => (st.gems && st.gems[g]) || 0;
 function ascendCost(id) { const k = animaK(id); return k >= 1 && k < 3 ? ASCEND[k + 1] : null; }
@@ -76,7 +89,7 @@ function renderAnimas() {
     <div class="an-hero ${A.realm}" style="--ac:${A.color};--ag:${A.glow}">
       <div class="an-splash${k ? '' : ' sealed'}${hid ? ' hid' : ''}"><img alt="${hid ? 'A sealed sign' : `${esc(A.name)}, ${esc(A.forms[Math.max(1, k) - 1])}`}" src="${AnimaPortrait.portrait(id, Math.max(1, k), 340, 220)}"><span class="an-stars">${k ? '★'.repeat(k) + '<i>' + '★'.repeat(3 - k) + '</i>' : hid ? 'Beyond the summit' : 'Sealed in the stars'}</span>
         <div class="an-cap"><p class="an-sign">${AnimaArt.sigilSVG(id)}${esc(A.sign)} · ${A.secret ? 'The thirteenth sign' : A.realm === 'heaven' ? 'Heaven' : 'Void'}</p><h3>${hid ? '???' : esc(A.name)} <span>${hid ? 'Who judges the twelve' : `${esc(A.title)} · ${esc(A.forms[Math.max(1, k) - 1])}`}</span></h3></div></div>
-      <div class="an-copy"><p class="an-role">${esc(A.role)}</p>${A.tag && !hid ? `<p class="an-realm">${esc(A.tag)}</p>` : ''}<p class="an-skill">${hid ? 'Waits at the summit of the Tower of Oblivion.' : esc(A.skill)}</p><p class="an-fin"><b>Astral Awakening · ${hid ? '???' : esc(A.finisher)}.</b> ${hid ? 'The strongest power in the Covenant, held by the one who judges the twelve.' : esc(A.finDesc)}</p><p class="an-realm">${opp ? `${realm}. Opposes ${esc(opp.name)} of ${esc(opp.sign)}${R ? ` · resonance: ${esc(R.name)}` : ''}.` : 'Stands outside the twelve: no sign opposes it, and any partner awakens with it in Astral Harmony.'}</p></div>
+      <div class="an-copy"><p class="an-role">${esc(A.role)}</p>${A.tag && !hid ? `<p class="an-realm">${esc(A.tag)}</p>` : ''}<p class="an-skill">${hid ? 'Waits at the summit of the Tower of Oblivion.' : esc(A.skill)}</p><p class="an-fin"><b>Astral Awakening · ${hid ? '???' : esc(A.finisher)}.</b> ${hid ? 'The strongest power in the Covenant, held by the one who judges the twelve.' : esc(A.finDesc)}</p><p class="an-realm">${opp ? `${realm}. Opposes ${esc(opp.name)} of ${esc(opp.sign)}${R ? ` · resonance: ${esc(R.name)}` : ''}.` : 'Stands outside the twelve: no sign opposes it, and any partner awakens with it in Astral Harmony.'}</p>${hid ? '' : animaXIII(id, k)}</div>
     </div>
     <div class="an-forms">${forms}</div>
     ${actions}

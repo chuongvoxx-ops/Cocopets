@@ -12,6 +12,33 @@ function devLine() {
   if (!devPreview || devPreview.from !== st.stage || devPreview.key !== dnaCode(curForm())) makeDevPreview();
   return st.forms.slice(0, st.stage).concat(devPreview.forms);
 }
+/* BH: the developer menu's Summon Bahamut: this session only (never saved, his seal untouched). 07e animaKitFor reads it */
+const DEV_ANIMA = { id: null, k: 3, slot: 'main' };
+/* BH: the renderer readout (developer only): which graphics backend is drawing, the GPU's own renderer string (WEBGL_debug_renderer_info), Bahamut's draw
+   calls, triangles and passes (BAHA_GL.stats() when the model is in the build; his effect volumes' pass, the effect painter's batch) and the frame time
+   (median and 95th percentile of the last 120 frames, from requestAnimationFrame). A fixed box written twice a second: made to be screenshot on a real device */
+const BAHA_READOUT = (() => {
+  let on = false, el = null, timer = 0, raf = 0, last = 0; const FT = new Float32Array(120); let fn = 0, fh = 0, ren = null;
+  const frame = ms => { if (last) { const d = ms - last; if (d < 1000) { FT[fh] = d; fh = (fh + 1) % 120; if (fn < 120) fn++; } } last = ms; if (on) raf = requestAnimationFrame(frame); };
+  function renderer() { if (ren) return ren; try { const cv = document.createElement('canvas'), gl = cv.getContext('webgl2') || cv.getContext('webgl'); if (!gl) return (ren = { api: 'none', name: 'no WebGL', vendor: '' });
+      const di = gl.getExtension('WEBGL_debug_renderer_info'); ren = { api: typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext ? 'WebGL 2' : 'WebGL 1', name: String(di ? gl.getParameter(di.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)), vendor: String(di ? gl.getParameter(di.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR)), max: gl.getParameter(gl.MAX_TEXTURE_SIZE) };
+      const lx = gl.getExtension('WEBGL_lose_context'); if (lx) lx.loseContext(); } catch (e) { ren = { api: '?', name: String(e && e.message), vendor: '' }; } return ren; }
+  function lines() { const R = renderer(), L = []; const soft = /swiftshader|llvmpipe|software|softpipe/i.test(R.name);
+    L.push(`backend ${R.api}${soft ? ' (SOFTWARE rasteriser: not a GPU)' : ''}`); L.push(`renderer ${R.name}`); if (R.vendor) L.push(`vendor ${R.vendor}  max tex ${R.max || '?'}`);
+    const s = FT.slice(0, fn).sort(), med = fn ? s[fn >> 1] : 0, p95 = fn ? s[Math.min(fn - 1, Math.floor(fn * 0.95))] : 0; L.push(`frame ${med.toFixed(1)} ms median  ${p95.toFixed(1)} ms p95  (${med ? Math.round(1000 / med) : 0} fps)  dpr ${(window.devicePixelRatio || 1).toFixed(2)}`);
+    try { const cv = document.getElementById('arcCanvas'); if (cv && cv.width) L.push(`canvas ${cv.width} x ${cv.height}`); } catch (e) {}
+    try { if (typeof BAHA_GL !== 'undefined' && BAHA_GL.stats) { const q = BAHA_GL.stats() || {}; L.push(`Bahamut model: ${q.draws || 0} draws  ${q.tris || 0} tris  ${q.passes || 0} passes  ${q.bufs || 0} bufs  tex ${Math.round((q.texBytes || 0) / 1024)} KB`); if (q.backend || q.renderer) L.push(`  model backend ${q.backend || '?'}  ${q.renderer || ''}`); L.push(`  usable ${!!(BAHA_GL.usable && BAHA_GL.usable())}`); }
+      else L.push('Bahamut model: BAHA_GL not in this build (stand-in drawn)'); } catch (e) { L.push('Bahamut model: ' + (e && e.message)); }
+    try { const G = typeof arc !== 'undefined' && arc.game && arc.game._dbg, B = G && G.AN && G.AN.bh; if (B && B.FX) { const m = B.FX.M3.stats; L.push(`Bahamut effects: ${B.FX.events} events  ${B.FX.parts} particles  ${B.FX.ribbons} ribbons  |  volumes ${m.calls} draws  ${m.tris} tris  ${m.passes} pass  ${m.W}x${m.H}  ${m.ms.toFixed(1)} ms`); } } catch (e) {}
+    try { if (typeof GLM !== 'undefined') { const q = GLM.stats; L.push(`mesh system: ${q.gl2 ? 'WebGL 2' : 'WebGL 1'}  last pass ${q.calls} draws  ${q.tris} tris${q.soft ? '  SOFTWARE' : ''}${q.lost ? '  LOST' : ''}`); } } catch (e) {}
+    try { const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) { const i = F.info(), q = F.stats; L.push(`effect painter: ${i.ok ? 'on' : 'off'}${i.soft ? ' (software)' : ''}  ${q.draws} draws  ${q.quads} quads  layer ${q.W}x${q.H}`); } } catch (e) {}
+    return L; }
+  function write() { if (!el) return; el.textContent = lines().join('\n'); }
+  function set(v) { on = !!v; if (on) { if (!el) { el = document.createElement('pre'); el.id = 'bhReadout'; el.setAttribute('aria-hidden', 'true'); el.style.cssText = 'position:fixed;left:6px;bottom:calc(6px + env(safe-area-inset-bottom,0px));z-index:99999;margin:0;padding:6px 8px;max-width:calc(100vw - 12px);font:10px/1.35 ui-monospace,Menlo,Consolas,monospace;color:#FFE9E0;background:rgba(20,4,8,.82);border:1px solid rgba(255,47,69,.6);border-radius:8px;pointer-events:none;white-space:pre-wrap;overflow-wrap:anywhere'; document.body.appendChild(el); }
+      el.hidden = false; fn = 0; fh = 0; last = 0; raf = requestAnimationFrame(frame); clearInterval(timer); timer = setInterval(write, 500); write(); }
+    else { if (el) el.hidden = true; clearInterval(timer); cancelAnimationFrame(raf); } }
+  return { set, lines, renderer, get on() { return on; } };
+})();
 function openDev() {
   openSheet('dev', '');
   renderDev();
@@ -56,6 +83,16 @@ function renderDev() {
     ${devArmourHTML() /* v591 AR: the wearable armour test */}
     ${devHeadgearHTML() /* v593 HG: the headgear gallery */}
     ${devWeaponsHTML() /* v604 AK: the Anklets give-all */}
+    <h3 class="sec">Bahamut, the Thirteenth Anima (developer)</h3>
+    <p class="note"><b>Developer only.</b> Binds Bahamut for this session without his unlock (nothing is saved, the seal is not broken) and starts a Tower floor with the summon gauge full: tap the sigil to call him. ${DEV_ANIMA.id ? `<b>On now:</b> form ${DEV_ANIMA.k}, ${DEV_ANIMA.slot === 'second' ? 'as the second Anima (Dual Binding)' : DEV_ANIMA.slot === 'pair' ? 'with your own Anima as the second (Dual Binding)' : 'alone'}.` : ''}</p>
+    <div class="evo-actions">
+      ${[1, 2, 3].map(n => `<button class="btn small${DEV_ANIMA.id && DEV_ANIMA.k === n && DEV_ANIMA.slot === 'main' ? ' primary' : ''}" type="button" data-go="dev-baha" data-n="${n}" data-slot="main">${ICON.star}Summon Bahamut · form ${n}</button>`).join('')}
+      <button class="btn small" type="button" data-go="dev-baha" data-n="3" data-slot="pair">Bahamut + my Anima</button>
+      <button class="btn small" type="button" data-go="dev-baha" data-n="3" data-slot="second">My Anima + Bahamut</button>
+      <button class="btn small" type="button" data-go="dev-bahaoff"${DEV_ANIMA.id ? '' : ' disabled'}>Off</button>
+    </div>
+    <div class="setting"><div><span id="bhGpuLbl">Renderer readout</span><p class="note"><b>Developer only.</b> A box on screen with the graphics backend, the GPU's renderer string, Bahamut's draw calls, triangles and passes, and the frame time: screenshot it on the device.</p></div><button class="switch" type="button" role="switch" data-go="dev-bhgpu" aria-checked="${BAHA_READOUT.on}" aria-labelledby="bhGpuLbl"></button></div>
+    <div class="setting"><div><span id="bhFxLbl">Bahamut without effects (diagnostic)</span><p class="note"><b>Developer only.</b> Every effect of his is turned off; his hits must land exactly the same.</p></div><button class="switch" type="button" role="switch" data-go="dev-bhnofx" aria-checked="${!!(typeof BAHA_DMG !== 'undefined' && BAHA_DMG.DIAG.noFx)}" aria-labelledby="bhFxLbl"></button></div>
     <h3 class="sec">Tower of Oblivion</h3>
     <div class="setting"><div><span id="godLbl">Tower god mode</span><p class="note">Your pet can't be hurt in the Tower.</p></div><button class="switch" type="button" role="switch" data-go="dev-god" aria-checked="${!!st.dun.god}" aria-labelledby="godLbl"></button></div>
     <div class="evo-actions">
@@ -168,6 +205,10 @@ function devAction(k, btn) {
     case 'twinreset': st.twinGuaranteeUsed = 0; st.twinIntro = 0; saveSoon(); toast('The first six-star summon roll will be twins again'); return;   // v460 META (22-gift)
     case 'six': st.dev6 = !st.dev6; btn.setAttribute('aria-checked', String(st.dev6)); saveSoon(); toast(st.dev6 ? 'Every egg is now a six-star Legendary' : 'Eggs roll their usual odds again'); return;
     case 'god': st.dun.god = !st.dun.god; btn.setAttribute('aria-checked', String(st.dun.god)); saveSoon(); toast(st.dun.god ? 'God mode on: nothing can hurt your pet in the Tower' : 'God mode off'); return;
+    case 'baha': { DEV_ANIMA.id = 'ophiuchus'; DEV_ANIMA.k = Math.max(1, Math.min(3, +btn.dataset.n || 3)); DEV_ANIMA.slot = btn.dataset.slot || 'main'; const n = Math.max(1, Math.min((st.dun.best || 0) + 1, typeof TOWER_TOP !== 'undefined' ? TOWER_TOP : 999)); st.energy = Math.max(st.energy, 100); toast('Bahamut answers (developer): tap the sigil in the fight'); closeSheet(); if (!mapOpen) openMap(); setMapTab('dungeon', true); startDungeon(n, Math.floor(Math.random() * 9999)); return; }   // BH
+    case 'bahaoff': DEV_ANIMA.id = null; toast('Bahamut (developer) off: your own Animas again'); renderDev(); return;   // BH
+    case 'bhgpu': BAHA_READOUT.set(!BAHA_READOUT.on); btn.setAttribute('aria-checked', String(BAHA_READOUT.on)); return;   // BH
+    case 'bhnofx': if (typeof BAHA_DMG !== 'undefined') { BAHA_DMG.DIAG.noFx = !BAHA_DMG.DIAG.noFx; btn.setAttribute('aria-checked', String(BAHA_DMG.DIAG.noFx)); toast(BAHA_DMG.DIAG.noFx ? 'Bahamut\'s effects off (his hits unchanged)' : 'Bahamut\'s effects on'); } return;   // BH
     case 'tower': st.dun.best = TOWER_TOP - 1; st.unlockAll = true; saveSoon(); toast('Every floor is open, energy is free'); renderDungeon(); return;
     case 'fiend': { const n = +btn.dataset.n; st.dun.best = Math.max(st.dun.best || 0, n - 1); st.unlockAll = true; closeSheet(); if (!mapOpen) openMap(); setMapTab('dungeon', true); startDungeon(n, Math.floor(Math.random() * 9999)); return; }
     case 'floors': st.dun.best = (st.dun.best || 0) + 4; saveSoon(); toast(`Floors up to ${st.dun.best + 1} are open`); renderDungeon(); return;

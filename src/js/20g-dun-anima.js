@@ -38,6 +38,7 @@ const DunAnima = (() => {
     const S = { gauge: 0, used: false, list: [], cine: null, fx: [], q: [], theme: null, bulwark: 0, balance: 0, liberate: 0, plagueT: 0, dome: 0, resDone: false, flashT: 0 };
     if (!kit) return { S, stop() {}, active: () => false, onHurt() {}, update() {}, drawFx() {}, drawGround() {}, drawCine() {}, drawBtn() {}, onBtn: () => false, summon() {}, inK: () => 1, outK: () => 1, rateK: () => 1, ents: () => [], drawAnima() {}, ready: () => false };
     const ST = () => X.ST(), T = () => X.Tz();
+    if (kit.dev) S.gauge = 1;   // BH: the developer menu's Summon Bahamut (07e animaKitFor, 09b): ready at once
     if (typeof AnimaPortrait !== 'undefined' && AnimaPortrait.loadFace) { AnimaPortrait.loadFace(kit.main.id); if (kit.res) AnimaPortrait.loadFace(kit.res.id); }   // v623 FACE: fetch + decode the two paintings now, off the frame
     setTimeout(() => { try { AnimaArt.still(kit.main.id, kit.main.k, 64, { aura: false, bloom: 0 }); if (kit.res) AnimaArt.still(kit.res.id, kit.res.k, 64, { aura: false, bloom: 0 }); } catch (e) {} }, 900);
     // (a.awk: what an Astral Awakening multiplies by, set as the attack begins: twice the blow for every Anima but Bahamut,
