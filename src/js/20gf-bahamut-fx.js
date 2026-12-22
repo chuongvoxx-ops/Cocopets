@@ -87,7 +87,7 @@ const BAHA_FX = (() => {
         B.born[B.h] = pb + (clock - pb) * f; B.h = (B.h + 1) % TS; if (B.n < TS) B.n++; }
       // the skirt: dust, grit and pebbles lifted along the edge that just passed, thrown outward and a little along the turn; gold motes left hanging
       const dth = abs(th1 - th0), n = Math.round(dth * 7 * LQ() + rnd() * 0.7); for (let k = 0; k < n; k++) { const an = lerp(th0, th1, rnd()), rr = R * (0.35 + 0.65 * sqrt(rnd())), px = x + cos(an) * rr, py = y + sin(an) * rr, tx = -sin(an) * A.dir, ty = cos(an) * A.dir, v = 1.2 + rnd() * 2.2, w = rnd();
-        if (w < 0.5) part(1, px, py, 0.05, cos(an) * v * 0.6 + tx * 0.8, sin(an) * v * 0.6 + ty * 0.8, 0.4 + rnd() * 0.5, 0.6 + rnd() * 0.5, 0.26 + rnd() * 0.26);
+        if (w < 0.5) part(1, px, py, 0.05, cos(an) * v * 0.6 + tx * 0.8, sin(an) * v * 0.6 + ty * 0.8, 0.4 + rnd() * 0.5, 0.6 + rnd() * 0.5, 0.2 + rnd() * 0.18);
         else if (w < 0.8) part(2, px, py, 0.05, cos(an) * v + tx * 1.4, sin(an) * v + ty * 1.4, 1.6 + rnd() * 2.2, 0.5 + rnd() * 0.35, 0.05 + rnd() * 0.05);
         else part(7, px, py, 0.1 + rnd() * 0.4, cos(an) * v * 0.5 + tx, sin(an) * v * 0.5 + ty, 0.5 + rnd() * 0.8, 0.5 + rnd() * 0.5, 0.6 + rnd() * 0.6); } }
     function flick(a) { if (!H.anW(a, 'tailTip', AW)) return; ev(4, AW.x, AW.y, 0.35, 0.6, 0, 0, 0); TT.a = a; TT.until = clock + 0.4; for (let i = 0; i < 12 * LQ(); i++) { const an = rnd() * TAU, v = 2 + rnd() * 4; part(i % 3 ? 0 : 7, AW.x, AW.y, 0, cos(an) * v, sin(an) * v * 0.6, 0, 0.2 + rnd() * 0.25, 0.8 + rnd() * 0.6); } }
@@ -194,14 +194,14 @@ const BAHA_FX = (() => {
     const P = {
       orb(Q, x, y, r, ch, t, seed, a) { if (r > 1 && a > 0.01) Q.quad(K.ORB, x, y, r * 2.4, 0, 0, r * 2.4, COL.scarlet, min(1, a), ch, seed || 0, t); },
       /* a gold ring across the beam at (x, y): its plane faces along (ux, uy) (unit, the beam's screen direction), squashed by sq; half -1 behind the beam, 1 before it */
-      ring(Q, x, y, R, ux, uy, sq, flare, dis, half, a, turn) { if (R > 2 && a > 0.01) litQuad(Q, K.RING, x, y, -uy * R, ux * R, ux * R * sq, uy * R * sq, min(1, a), flare, dis, half, turn || 0, 0, 0); },
+      ring(Q, x, y, R, ux, uy, sq, flare, dis, half, a, turn) { R /= 0.8; if (R > 2 && a > 0.01) litQuad(Q, K.RING, x, y, -uy * R, ux * R, ux * R * sq, uy * R * sq, min(1, a), flare, dis, half, turn || 0, 0, 0); },
       beam(Q, x0, y0, x1, y1, w, t, k, seed, a) { const dx = (x1 - x0) / 2, dy = (y1 - y0) / 2, L = hypot(dx, dy); if (L < 2 || !(a > 0.01)) return; Q.quad(K.BEAM, x0 + dx, y0 + dy, dx, dy, -dy / L * w, dx / L * w, COL.scarlet, min(1, a), t, seed || 0, k); },
       burst(Q, x, y, r, p, seed, a, k) { if (r > 2 && a > 0.01) Q.shape(K.BURST, x, y, r, 0, 0, r, COL.hot, min(1, a), p, seed || 0, k == null ? 1 : k, 0, 1); },   /* (laid as its disc, and the rings below as their bands: nothing shaded where they paint nothing) */
       shock(Q, x, y, rx, ry, p, th, seed, a) { if (rx > 2 && a > 0.01) Q.shape(K.SHOCK, x, y, rx, 0, 0, ry, COL.scarlet, min(1, a), p, seed || 0, th, max(0, p * 0.95 - 16 * max(0.006, th)), min(1, p * 0.95 + 5 * max(0.006, th))); },
       coll(Q, x, y, r, p, seed, a) { if (r > 1 && a > 0.01) Q.quad(K.COLL, x, y, r, 0, 0, r, COL.scarlet, min(1, a), p, seed || 0, 0); },
       bloom(Q, x, y, rx, ry, heat, seed, t, a) { if (rx > 2 && a > 0.01) Q.shape(K.BLOOM, x, y, rx, 0, 0, ry, COL.scarlet, min(1, a), heat, seed || 0, t || 0, 0, 1); },
-      sigil(Q, x, y, rx, ry, turn, open, flare, a, seed, last) { if (rx > 1 && a > 0.01) litQuad(Q, K.SIG, x, y, rx, 0, 0, ry, min(1, a), turn, cl(open), flare, 1 / max(4, ry * (Q.k || 1)), seed || 0, last ? 1 : 0); },
-      mark(Q, x, y, R, p, seed, last, a) { if (R > 1 && a > 0.01) Q.quad(K.MARK, x, y, R, 0, 0, R, COL.gold, min(1, a), cl(p), seed || 0, last ? 1 : 0); },
+      sigil(Q, x, y, rx, ry, turn, open, flare, a, seed, last) { if (rx > 1 && a > 0.01) litQuad(Q, K.SIG, x, y, rx, 0, 0, ry, min(1, a), turn, cl(open), flare, 1 / max(4, sqrt(rx * ry) * (Q.k || 1)), seed || 0, last ? 1 : 0); },
+      mark(Q, x, y, R, p, seed, last, a) { R /= 0.86; if (R > 1 && a > 0.01) Q.quad(K.MARK, x, y, R, 0, 0, R, COL.gold, min(1, a), cl(p), seed || 0, last ? 1 : 0); },
       lance(Q, x0, y0, x1, y1, w, ph, last, a, seed) { const dx = (x1 - x0) / 2, dy = (y1 - y0) / 2, L = hypot(dx, dy); if (L < 2 || !(a > 0.01)) return; Q.quad(K.LANCE, x0 + dx, y0 + dy, dx, dy, -dy / L * w, dx / L * w, COL.gold, min(1, a), ph, seed || 0, last ? 1 : 0); },
       cone(Q, x0, y0, x1, y1, w0, w1, k, seed, t) { const dx = (x1 - x0) / 2, dy = (y1 - y0) / 2, L = hypot(dx, dy); if (L < 4 || !(k > 0.01)) return; litQuad(Q, K.CONE, x0 + dx, y0 + dy, dx, dy, -dy / L * w1, dx / L * w1, 1, min(1, k), seed || 0, t || 0, w0 / max(1, w1), 0, 0); },
       bolt(Q, x0, y0, x1, y1, w, tq, seed, k) { const dx = (x1 - x0) / 2, dy = (y1 - y0) / 2, L = hypot(dx, dy); if (L < 4 || !(k > 0.01)) return; Q.quad(K.BOLT, x0 + dx, y0 + dy, dx, dy, -dy / L * w, dx / L * w, COL.scarlet, 1, tq, seed || 0, min(1, k)); },
@@ -215,7 +215,7 @@ const BAHA_FX = (() => {
     /* ===== drawing ===== */
     function drawGround(Q, L, CR) { const Tz = T();
       // the floor lit under the sweep's passing edge (a true circle: where its hits are)
-      if (TB.on && TB.lit > 0.01) { const B = TB; Q.quad(K.LIT, sx(B.cx), sy(B.cy), B.R * Tz, 0, 0, B.R * Tz, COL.gold, min(1, 0.9 * B.lit), B.th, min(1.3, B.swept), B.dir); }
+      if (TB.on && TB.lit > 0.01) { const B = TB; Q.quad(K.LIT, sx(B.cx), sy(B.cy), B.R * Tz / 0.88, 0, 0, B.R * Tz / 0.88, COL.gold, min(1, 0.9 * B.lit), B.th, min(1.3, B.swept), B.dir); }
       for (const a of L) { const ab = a.bh, A = ab && ab.act; if (!A) continue;
         if (A.kind === 'star' && A.marked) { const C = CFG.star, P8 = ab.sp8; for (let i = 0; i < 6; i++) { const ti = C.first + i * C.gap; if (A.t > ti + 0.05) continue; P.mark(Q, sx(P8[i * 2]), sy(P8[i * 2 + 1]), C.R * Tz, (A.t - C.mark) / (ti - C.mark), i * 3.1, i === 5, 0.85); } }
         // the Bind's rune circle at the gathering centre: opening as the ribbons fan, tightening and brightening as they reel, a flash at the snap
@@ -229,7 +229,7 @@ const BAHA_FX = (() => {
         else if (kd === 10) { const a2 = 0.9 * (1 - sstep(0.6, 1, u)); for (let q = 0; q < 2; q++) { const ex2 = ED[j + 6 + q * 2], ey2 = ED[j + 7 + q * 2]; solidQuad(Q, K.SCOR, x, y, ex2 * R, ey2 * R, -ey2 * R * 0.2, ex2 * R * 0.2, 1, 1, 1, a2, u, sd + q * 3, 0); } } }
       // dust, pebbles and thrown debris lie on the floor layer (laid over, under the bodies)
       for (let i = 0; i < PC; i++) { const j = i * PF, kd = PD[j + 9]; if (kd !== 1 && kd !== 2 && kd !== 9) continue; const u = PD[j + 6] / PD[j + 7], x = sx(PD[j]), y = sy(PD[j + 1]) - PD[j + 2] * Tz, s = PD[j + 8] * Tz;
-        if (kd === 1) solidQuad(Q, K.GRIT, x, y, s * (1 + 1.2 * u), 0, 0, s * (0.7 + 0.7 * u), 0.5, 0.42, 0.36, 0.9, u, PD[j + 10], 0.7 * (1 - u));
+        if (kd === 1) solidQuad(Q, K.GRIT, x, y, s * (1 + 1.2 * u), 0, 0, s * (0.7 + 0.7 * u), 0.5, 0.42, 0.36, 0.62, u, PD[j + 10], 0.7 * (1 - u));
         else solidQuad(Q, K.PEB, x, y, s, 0, 0, s, 1, 1, 1, 1 - sstep(0.7, 1, u), PD[j + 6] * 9 + PD[j + 10], PD[j + 10], kd === 9 ? 0.9 * (1 - u) : 0); } }
     function drawAir(Q, L, CR) { const Tz = T(), lo = lowFx(); if (L.length && !ANI) ANI = L[0];
       if (TB.on) { frontStrip(Q, true); frontStrip(Q, false); } if (TT.a) tipArc(Q);
@@ -249,7 +249,7 @@ const BAHA_FX = (() => {
             sigAt(a, i, cx, cy, SG); const X0 = sx(SG.x), Y0 = sy(SG.y), fl = sstep(ti - C.fall - 0.05, ti, A.t) * (1 - sstep(ti, ti + 0.25, A.t)), last = i === 5, rr = Tz * (last ? 1.12 : 0.98), ry = rr * 0.46;
             if (A.t < tp + 0.5 && H.anW(a, WNM[i], AW)) { const wx = sx(AW.x), wy = sy(AW.y), p1 = cl((A.t - tp) / 0.2), p0 = max(0, p1 - 0.5), k = 1 - sstep(tp + 0.25, tp + 0.5, A.t); Q.rbeam(wx + (X0 - wx) * p0, wy + (Y0 - wy) * p0, wx + (X0 - wx) * p1, wy + (Y0 - wy) * p1, Tz * 0.06, COL.pale, 0.9 * k * al, 0.1, 1); Q.rbeam(wx, wy, X0, Y0, Tz * 0.03, COL.gold, 0.45 * k * al, 1, 0.4); }
             if (op <= 0) continue;
-            if (A.marked && !lo) { const gx = sx(P8[i * 2]), gy = sy(P8[i * 2 + 1]); P.cone(Q, X0, Y0, gx, gy, rr * 0.85, C.R * Tz * 0.8, (0.3 + 0.5 * fl) * op * (1 - gone) * sstep(C.mark, C.mark + 0.15, A.t), i * 2.3, A.t); }
+            if (A.marked && !lo) { const gx = sx(P8[i * 2]), gy = sy(P8[i * 2 + 1]); P.cone(Q, X0, Y0, gx, gy, rr * 0.8, C.R * Tz * 0.6, (0.16 + 0.45 * fl) * op * (1 - gone) * sstep(C.mark, C.mark + 0.15, A.t), i * 2.3, A.t); }
             P.sigil(Q, X0, Y0, rr, ry, A.t * (1.5 + 0.2 * i) * (i % 2 ? 1 : -1), op, fl, (1 - gone), i * 1.3, last); Q.glow(X0, Y0, rr * 1.3, COL.gold, 0.16 * op * (1 - gone) + 0.3 * fl, 0.5);
             if (A.marked && A.t < ti + 0.02) { const gx = sx(P8[i * 2]), gy = sy(P8[i * 2 + 1]), ph = A.t < ti - C.fall ? cl((A.t - C.mark) / max(0.05, ti - C.fall - C.mark)) : 1 + cl((A.t - (ti - C.fall)) / C.fall); P.lance(Q, X0, Y0, gx, gy, Tz * 0.5, ph, last, 1, i * 2.1); } } }
         // the blades' light through a cut
@@ -352,7 +352,7 @@ const BAHA_FX = (() => {
         let x0 = M.a * (X0 - bl * unit) + M.e, x1 = M.a * (X0 + br * unit) + M.e, y0 = M.d * (Y0 - bu * unit) + M.f, y1 = M.d * (Y0 + bd * unit) + M.f; x0 = max(0, floor(x0)); y0 = max(0, floor(y0)); x1 = min(cv0.width, Math.ceil(x1)); y1 = min(cv0.height, Math.ceil(y1)); if (x1 - x0 < 8 || y1 - y0 < 8) return false;
         const g = G(); let sc = (lowFx() ? 0.42 : 0.62) * (g.soft ? 0.6 : 1); const area = (x1 - x0) * (y1 - y0) * sc * sc; if (area > 1.1e6) sc *= sqrt(1.1e6 / area); const W = max(8, Math.round((x1 - x0) * sc)), Hh = max(8, Math.round((y1 - y0) * sc));
         const ox = (M.a * X0 + M.e - x0) * sc, oy = (M.d * Y0 + M.f - y0) * sc, ku = unit * k * sc; Sv.cl[0] = 2 * ku / W; Sv.cl[1] = 2 * ox / W - 1; Sv.cl[2] = -2 * ku / Hh; Sv.cl[3] = 1 - 2 * oy / Hh; Sv.t = tt % 1000; Sv.low = lowFx();
-        if (pr > 0) { Sv.rim[0] = px; Sv.rim[1] = py - 0.45; Sv.rim[2] = pr; Sv.amb[0] = py / SPv; Sv.amb[1] = 0.25; } else Sv.rim[2] = 0;
+        if (pr > 0) { Sv.rim[0] = px; Sv.rim[1] = py - 0.45; Sv.rim[2] = pr; Sv.amb[0] = py / SPv; Sv.amb[1] = 0.1; } else Sv.rim[2] = 0;
         const t0 = typeof performance !== 'undefined' ? performance.now() : 0; let cvs = null; try { cvs = g.render(W, Hh, Sv, ITEMS, sync()); } catch (e) { failed = true; return false; } if (!cvs) return false;
         c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = ga == null ? 1 : cl(ga); c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = true; c.drawImage(cvs, 0, 0, W, Hh, x0, y0, x1 - x0, y1 - y0); c.restore();
         try { const s2 = g.stats; ST.tris = s2.tris; ST.calls = s2.calls; } catch (e) {} ST.passes = 1; ST.W = W; ST.H = Hh; ST.ms = typeof performance !== 'undefined' ? performance.now() - t0 : 0; return true; }

@@ -45,7 +45,7 @@ async function open(o) {
     const mkA = (x, y) => { const td = []; for (let i = 0; i < 8; i++) td.push({ on: 0, m: null, x: 0, y: 0, z: 0, tension: 0, pulse: 0, wrap: 0, spare: 0 }); const a = { id: 'ophiuchus', x, y, st: 'fight', alpha: 1, side: -1, k: 3, life: 20, bhInst: 1, bhS: BM.newPose(), bh: { act: null, en: 99, td, sp8: new Float32Array(12), aim: { x: 0, y: 0, on: 0 }, ready: true, hit: new Set(), X: {} } }; return a; };
     const a = mkA(-1.6, -1.2); S.list.push(a);
     const nop = () => {}, SND = new Proxy({}, { get: () => nop });
-    const H2 = Object.assign({}, Hh, { S, FX, SND, stOf: q => q.bh, kOf: () => 3, planOf: () => ({ ult: 1 }), nextCast: () => 1, liv: () => X.mons, strikable: () => true, tid: m => 1, blow: () => 1, drive: nop, faceTo: nop, heading: nop, shk: () => { S.shakes++; }, note: nop, hiss: nop, list: () => S.list });
+    const H2 = Object.assign({}, Hh, { S, FX, SND, stOf: q => q.bh, kOf: () => 3, planOf: () => ({ ult: 1 }), nextCast: () => 1, liv: () => X.mons, strikable: () => true, tid: m => 1, blow: () => 1, drive: nop, faceTo: nop, heading: nop, shk: () => { if (!S.rm && !S.noFx) S.shakes++; } /* (as the moves' own: none with reduced motion) */, note: nop, hiss: nop, list: () => S.list });
     const UL = window.BAHA_ULT.create(H2);
     /* a floor to look at: the Tower's dark flagstones, a pet, a few monsters */
     function bg(o) { o = o || {}; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.fillStyle = o.fill || '#1B1622'; c.fillRect(0, 0, W, H); if (o.plain) return; const T = Tz(), x0 = Math.floor(S.cam.x - W / 2 / T) - 1, y0 = Math.floor(S.cam.y - H / 2 / T) - 1;

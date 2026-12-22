@@ -163,7 +163,7 @@ const BAHA_ULT = (() => {
           if (tau > 0.25) for (let s2 = 0; s2 < (lo ? 1 : 4); s2++) { const k0 = floor(J.t * 6 + s2 * 1.7), h0 = hsh(k0, s2 + J.seed); if (h0 > 0.55) continue; const dir = hsh(k0, 3.1 + s2) > 0.5 ? 1 : -1, h1 = hsh(k0, 5.3 + s2), h2 = hsh(k0, 7.7 + s2), h3 = hsh(k0, 9.1 + s2);
             const x0 = X0 + dir * C.Rc * (0.55 + 0.3 * h1) * Tz, y0 = capY - C.rl * (0.9 * h2 - 0.2) * Tz, x1 = X0 + dir * C.Rc * (1.25 + 0.7 * h3) * Tz, y1 = capY - C.rl * (2.2 * h1 - 0.9) * Tz; P.bolt(Q, x0, y0, x1, y1, Tz * 1.3, floor(J.t * 18), h0 * 40 + s2, 0.95 * C.fade * (0.5 + 0.5 * hsh(floor(J.t * 30), s2))); }
           fineRings(Q, J, Tz, -1);
-          if (F) F.flush(c); drawn = cloud(c, J, Tz); if (F) F.begin(c, null);
+          { const p0 = Q.pet[0], p1 = Q.pet[1], p2 = Q.pet[2]; if (F) F.flush(c); drawn = cloud(c, J, Tz); if (F) { F.begin(c, null); Q.pet[0] = p0; Q.pet[1] = p1; Q.pet[2] = p2; } }   /* (the batch opened again with the Cocopet's clear spot as it was) */
           if (drawn) fineRings(Q, J, Tz, 1); else fineRings(Q, J, Tz, 0) /* (not compiled yet: the rings whole, over the painter's cloud) */; }
         if (!drawn) cloudQuads(Q, J, Tz);
         const u = cl(tau / 0.6); if (u < 1) P.burst(Q, X0, Y0 - 0.8 * Tz, Tz * (7 + 15 * eout(u)), u, J.seed, 1, rmo() ? 0.45 : 1); } }   // (the fireball's flash whites the impact out: light on the picture in one quad, never a long full-screen flash)
