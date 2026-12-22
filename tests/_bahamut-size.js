@@ -32,7 +32,8 @@ const L = require('./_bahamut-lib.js'); const fs = require('fs'), path = require
   // each attack at marked moments, on both sides
   const CAST = async (name, kind, lay, at, o2) => { for (const side of [1, -1]) { for (const t of at) { R[name + (side > 0 ? 'R' : 'L') + t] = await shot(`${name}-${side > 0 ? 'right' : 'left'}-${String(t).replace('.', '')}`, ({ kind, lay, t, side, o2 }) => { const B = window.__BH, M = B.AN.bh; B.place(lay.map(q => [q[0] * side, q[1]].concat(q[2] ? [q[2]] : []))); const a = B.a(); a.life = 25; a.bh.thinkT = 1e9; if (a.bh.act) M.interrupt(a); B.step(0.8); a.life = 25; a.bh.cd[kind] = 0;
           const o = kind === 'cross' ? { m: B.mons[0] } : kind === 'star' ? (o2 && o2.lone ? { m: B.mons[0] } : { mode: 'pack', x: B.me.x + 3.0 * side, y: B.me.y - 0.4 }) : kind === 'sweep' ? null : null; if (kind === 'sweep') { a.x = B.me.x + 0.3 * side; a.y = B.me.y - 0.4; }
-          if (!M.cast(a, kind, o)) return { err: 'refused' }; let tt = 0; while (tt < t - 1e-6) { B.step(1 / 60); tt += 1 / 60; a.life = 25; a.bh.thinkT = 1e9; } return null; }, { kind, lay, t, side, o2: o2 || null }); } } };
+          if (!M.cast(a, kind, o)) return { err: 'refused' }; let tt = 0, reach = 0; const AW = { x: 0, y: 0, z: 0 }; while (tt < t - 1e-6) { B.step(1 / 60); tt += 1 / 60; a.life = 25; a.bh.thinkT = 1e9; if (kind === 'sweep' && tt > 0.3 && M.anW(a, 'tailTip', AW)) reach = Math.max(reach, Math.abs(AW.x - a.x)); }
+          return kind === 'sweep' && t > 0.6 ? { tailReachTiles: +reach.toFixed(2), sweepR: M.CFG.sweep.R } : null; }, { kind, lay, t, side, o2: o2 || null }); } } };
   await CAST('cross', 'cross', [[3.6, 0.2]], [0.24, 0.46]);
   await CAST('bind', 'bind', PACK.map(q => [Math.abs(q[0]) + 0.4, q[1]]), [0.45, 1.0]);
   await CAST('sweep', 'sweep', [[1.6, 0.6], [-1.4, 1.2], [0.4, -1.8], [-1.8, -0.6]], [0.2, 0.45, 0.7]);

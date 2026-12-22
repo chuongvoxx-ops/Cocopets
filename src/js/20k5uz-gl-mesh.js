@@ -3282,9 +3282,9 @@ void main() {
       if (nz * 0.7 + nv * 0.5 < er) discard;
       /* a lobe of the crown: saturated crimson where the fire below lights it, deep maroon over its top and round its limb (so each lobe reads as a ball
          and the crown as rolling), its creases glowing orange-gold, its underside luminous gold: scarlet, never brown */
-      float under = smoothstep(0.3, -0.6, Nw.z), top = clamp(Nw.z * 0.5 + 0.5, 0.0, 1.0), crev = smoothstep(0.47, 0.25, nz), limb = pow(1.0 - nv, 1.5), g2 = clamp(uGlow2, 0.0, 1.6);
-      vec3 c = mix(vec3(0.66, 0.03, 0.045), vec3(0.17, 0.006, 0.026), clamp(top * 0.7 + limb * 0.6, 0.0, 1.0)) * (0.62 + 0.7 * nz) * (0.55 + 0.4 * g2);
-      c += (vec3(1.0, 0.34, 0.05) * crev * (0.55 + 0.75 * under) * (1.0 - limb * 0.6) + mix(vec3(1.0, 0.16, 0.04), vec3(1.0, 0.76, 0.32), clamp(g2 * 0.75 - 0.1, 0.0, 1.0)) * under * (0.55 + 0.8 * nz)) * g2;
+      float under = smoothstep(0.05, -0.7, Nw.z), top = smoothstep(-0.25, 0.75, Nw.z), crev = smoothstep(0.4, 0.24, nz), limb = pow(1.0 - nv, 1.5), g2 = clamp(uGlow2, 0.0, 1.6);
+      vec3 c = mix(vec3(0.74, 0.03, 0.04), vec3(0.11, 0.004, 0.022), clamp(top * 0.85 + limb * 0.55, 0.0, 1.0)) * (0.5 + 0.9 * nz) * (0.6 + 0.35 * g2);
+      c += (vec3(1.0, 0.3, 0.04) * crev * (0.35 + 0.9 * under) * (1.0 - top * 0.75) * (1.0 - limb * 0.6) + mix(vec3(1.0, 0.16, 0.04), vec3(1.0, 0.78, 0.34), clamp(g2 * 0.75 - 0.1, 0.0, 1.0)) * under * (0.5 + 0.9 * nz)) * g2;
       c += SC * smoothstep(er + 0.1, er, nz * 0.7 + nv * 0.5) * 1.2;
       gl_FragColor = vec4(min(c, vec3(1.0)) * uAlpha, uAlpha); return; }
     if (id == 2522) { vec3 c = bF > 0.1 ? mix(vec3(1.0, 0.78, 0.78), WH, 0.5) : mix(SC, WH, clamp(uGlow - 0.6, 0.0, 1.0) * 0.8); float a = clamp((0.35 + 0.65 * nv) * clamp(uGlow, 0.0, 1.5), 0.0, 1.0) * uAlpha * (0.75 + 0.25 * vn(vec2(L.x * 9.0 + sd, L.y * 9.0 - bT)));

@@ -27,7 +27,7 @@ const BAHA_ULT = (() => {
   const { sin, cos, hypot, max, min, pow, floor, atan2, abs, sqrt, PI } = Math, TAU = PI * 2, cl = u => (u < 0 ? 0 : u > 1 ? 1 : u), lerp = (a, b, u) => a + (b - a) * u;
   const sstep = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, eout = u => 1 - pow(1 - cl(u), 3), bump = (t, a, b, c, d) => sstep(a, b, t) * (1 - sstep(c, d, t));
   /* the timeline (s at len 6.0; fractions of the cast otherwise), the radius, the picture's sizes (tiles) */
-  const CFG = { len: 6.0, asc: 0.75, conv: 2.35, rel: 3.45, det: 3.60, R: 16, riseZ: 2.0, rings: [0.3, 0.54, 0.78], beamT: 0.2, cloudH: 12, capR: 6.6, shockR: 27, sq: 0.36, dark: 0.46, darkBoss: 0.28, zoom: 0.6, zoomRm: 0.86, beamW: 2.1 };   /* (nuclear in scale: the camera pulls back to 0.6 as the beam fires; the cap then spans a phone's whole width, the column runs the height of the play area, the shock leaves the screen) */
+  const CFG = { len: 6.0, asc: 0.75, conv: 2.35, rel: 3.45, det: 3.60, R: 16, riseZ: 2.0, rings: [0.3, 0.54, 0.78], beamT: 0.2, cloudH: 10, capR: 6.6, shockR: 27, sq: 0.36, dark: 0.46, darkBoss: 0.28, zoom: 0.6, zoomRm: 0.86, beamW: 2.1 };   /* (nuclear in scale: the camera pulls back to 0.6 as the beam fires; the cap then spans a phone's whole width, the column runs the height of the play area, the shock leaves the screen) */
   function create(H) {
     const X = H.X, me = H.me, g = H.g, T = H.T, S = H.S, FX = H.FX, COL = H.COL, SND = H.SND, sx = H.sx, sy = H.sy, rmo = H.rmo, lowFx = H.lowFx, shk = H.shk, note = H.note, hiss = H.hiss;
     const sc = CFG.len / 6, UT = { asc: CFG.asc * sc, conv: CFG.conv * sc, rel: CFG.rel * sc, det: CFG.len * 0.6, len: CFG.len };   // (the detonation at 60% of the cast, whatever its length)
