@@ -80,6 +80,7 @@ const BAHA_GL = (() => {
   /* springs on a flat state: a first-order follow and a second-order one (value at k, its speed at k + 1) */
   function s1(A, k, v, rate, dt, snap) { if (snap) A[k] = v; else if (dt > 0) A[k] += (v - A[k]) * (1 - exp(-dt * rate)); return A[k]; }
   function s2(A, k, v, w, z, dt, snap) { if (snap) { A[k] = v; A[k + 1] = 0; return v; } if (dt > 0) { const n = dt > 0.04 ? ceil(dt / 0.04) : 1, h = dt / n; for (let i = 0; i < n; i++) { A[k + 1] += (w * w * (v - A[k]) - 2 * z * w * A[k + 1]) * h; A[k] += A[k + 1] * h; } } return A[k]; }
+  function sL(A, k, v, rate, dt, snap) { if (snap) A[k] = v; else if (dt > 0) { const d = v - A[k], m = rate * dt; A[k] += d > m ? m : d < -m ? -m : d; } return A[k]; }   /* (BH-anim: a follow at a limited speed) */
   function sA(A, k, v, rate, dt, snap) { if (snap) A[k] = v; else if (dt > 0) A[k] += angD(v, A[k]) * (1 - exp(-dt * rate)); return A[k]; }
 
   /* ================= the anatomy (model units: horn crest to claw = 30; body axes x forward (the chest's normal), y his left, z up the spine;
@@ -577,7 +578,7 @@ const BAHA_GL = (() => {
   const SK = {}; let NSK = 0; const sk = (n, sz) => { SK[n] = NSK; NSK += sz || 1; };
   for (const n of ['hd', 'hdM', 'hdT', 'bank', 'pitch', 'sag', 'vf', 'vl', 'vwx', 'vwy', 'spd', 'trn', 'jaw', 'look', 'roar', 'open', 'conv', 'brake', 'beat', 'lock', 'hax', 'hay', 'haz', 'tk', 'unf', 'chg',
     'zu', 'rear', 'flare', 'twist', 'tuckL', 'tuckR', 'tfan', 'brace', 'rec', 'flinch', 'gust', 'gwx', 'gwy', 'coil', 'bow', 'acx', 'acy', 'legL', 'legR', 'swS', 'windL', 'windR', 'lead']) sk(n, 2);
-  sk('sp', 12); sk('wl', 12); sk('ten', NTEN * 6); sk('tenT', NTEN * 2); sk('slash', 4); sk('pt', 12);
+  sk('sp', 12); sk('wl', 12); sk('ten', NTEN * 6); sk('tenT', NTEN * 2); sk('slash', 4); sk('pt', 12); sk('shd', 2); sk('tlen', NTEN);
   const TMODES = { rest: 0, draw: 1, sweep: 2, flick: 3 };
   const SPREAD0 = [0.55, 0.4, 0.34];
   /* ---- (BH-anim) the flight cycle. One stroke is one turn of the phase (S.ph, else the model's own clock): the downstroke is its first DSTR (heavy,
@@ -683,7 +684,8 @@ const BAHA_GL = (() => {
   /* (BH-anim) a chain's points follow their targets late: each a damped spring to its target (stiff at the root, loose at the tip), stepped in slices no
      longer than the stiffest spring allows (so 15, 30 and 60 frames a second trace nearly the same path). The points are held in the WORLD: his own
      travel this frame (shx, shy) is taken off them first, so a chain streams behind him as he flies and swings wide as he turns, and catches up with
-     an overshoot when he stops. P: x, y, z and their speeds a point (from o); TG: the targets; lim: how far a point may fall behind (root, tip) */
+     an overshoot when he stops. P: x, y, z and their speeds a point (from o); TG: the targets; lim: a guard only (root, tip): no point is ever
+     further than that from its target, and a number gone wrong is put back on it */
   function follow(P, o, n, TG, w0, w1, z, dt, snap, shx, shy, lim0, lim1) {
     if (snap) { for (let i = 0; i < n; i++) { const a = o + i * 6, b = i * 3; P[a] = TG[b]; P[a + 1] = TG[b + 1]; P[a + 2] = TG[b + 2]; P[a + 3] = 0; P[a + 4] = 0; P[a + 5] = 0; } return; }
     if (!(dt > 0)) return;
@@ -694,31 +696,50 @@ const BAHA_GL = (() => {
       const ex = x - tx, ey = y - ty, ez = zz - tz, e2 = ex * ex + ey * ey + ez * ez, lim = lim0 + (lim1 - lim0) * u;
       if (!(e2 < lim * lim)) { if (e2 === e2) { const f = lim / sqrt(e2); x = tx + ex * f; y = ty + ey * f; zz = tz + ez * f; vx *= f; vy *= f; vz *= f; } else { x = tx; y = ty; zz = tz; vx = 0; vy = 0; vz = 0; } }   /* (never further than lim; a number gone wrong is put back on its target) */
       P[a] = x; P[a + 1] = y; P[a + 2] = zz; P[a + 3] = vx; P[a + 4] = vy; P[a + 5] = vz; } }
-  /* (BH-anim) a chain of n equal links laid ALONG a path (from (rx, ry, rz) through the n points of P, none lower than zmin): each joint is where a
-     sphere of one link's length round the joint before it first meets the path ahead; past the path's end the chain runs straight on. Every link
-     is exactly L long, and the chain never zigzags (a joint simply aimed at a point nearer than its link overshoots it, and the next one turns
-     back). The joints go to OUT from oo (three numbers each). */
+  /* (BH-anim) a chain of n equal links laid ALONG a path (from (rx, ry, rz) through the n points of P, none lower than zmin). First the path is
+     walked and a mark left every link's length ALONG it (past its end: straight on, in the direction its last stretch of any length had); then
+     each joint is set exactly one link from the joint before it, toward its mark. Marks a link apart are never nearer than a joint can reach, so
+     the chain does not zigzag (a joint aimed at a point closer than its link overshoots it and the next turns back), every link is exactly L
+     long, and the whole is continuous in the path's points: nothing can pop. The joints go to OUT from oo (three numbers each). */
   function layChain(P, o, n, rx, ry, rz, L, OUT, oo, zmin) {
-    let px = rx, py = ry, pz = rz, cx = rx, cy = ry, cz = rz, s = 0, dx = 0, dy = 0, dz = -1; const LL = L * L;
-    for (let i = 0; i < n; i++) { let done = false;
-      while (s < n) { const a = o + s * 6, bx = P[a], by = P[a + 1]; let bz = P[a + 2]; if (bz < zmin) bz = zmin; const ex = bx - px, ey = by - py, ez = bz - pz, ux = bx - cx, uy = by - cy, uz = bz - cz, qa = ux * ux + uy * uy + uz * uz;
-        if (qa > 1e-10) { const l = sqrt(qa); dx = ux / l; dy = uy / l; dz = uz / l; }
-        if (ex * ex + ey * ey + ez * ez >= LL) { const wx = cx - px, wy = cy - py, wz = cz - pz, qb = 2 * (ux * wx + uy * wy + uz * wz), qc = wx * wx + wy * wy + wz * wz - LL; let tt = 1;
-          if (qa > 1e-10) { const dsc = qb * qb - 4 * qa * qc; tt = dsc > 0 ? (-qb + sqrt(dsc)) / (2 * qa) : 1; if (!(tt > 0)) tt = 0; else if (tt > 1) tt = 1; }
-          cx += ux * tt; cy += uy * tt; cz += uz * tt; done = true; break; }
-        cx = bx; cy = by; cz = bz; s++; }
-      if (!done) { const wx = cx - px, wy = cy - py, wz = cz - pz, wd = wx * dx + wy * dy + wz * dz, dsc = wd * wd - (wx * wx + wy * wy + wz * wz - LL), tt = dsc > 0 ? -wd + sqrt(dsc) : 0; cx += dx * tt; cy += dy * tt; cz += dz * tt; }
-      /* (the link's length made exact) */
-      let vx = cx - px, vy = cy - py, vz = cz - pz, l = sqrt(vx * vx + vy * vy + vz * vz); if (l < 1e-9) { vx = dx; vy = dy; vz = dz; l = 1; } const f = L / l; px += vx * f; py += vy * f; pz += vz * f; if (done || s >= n) { cx = px; cy = py; cz = pz; }
-      OUT[oo + i * 3] = px; OUT[oo + i * 3 + 1] = py; OUT[oo + i * 3 + 2] = pz; } }
+    /* (the path's length; where it runs out the chain goes straight on, along the chord of the path's last three links' worth: a tight hook or a
+       speck of a last piece cannot swing the chain's end about) */
+    let pl = 0; { let qx = rx, qy = ry, qz = rz; for (let s = 0; s < n; s++) { const a = o + s * 6, bx = P[a], by = P[a + 1]; let bz = P[a + 2]; if (bz < zmin) bz = zmin; pl += sqrt((bx - qx) * (bx - qx) + (by - qy) * (by - qy) + (bz - qz) * (bz - qz)); qx = bx; qy = by; qz = bz; } }
+    const sR = pl - 3 * L; let ax = rx, ay = ry, az = rz, s = 0, need = L, i = 0, run = 0, fx = rx, fy = ry, fz = rz, ex = rx, ey = ry, ez = rz;
+    { let qx = rx, qy = ry, qz = rz; for (let q = 0; q < n; q++) { const a = o + q * 6, bx = P[a], by = P[a + 1]; let bz = P[a + 2]; if (bz < zmin) bz = zmin; const len = sqrt((bx - qx) * (bx - qx) + (by - qy) * (by - qy) + (bz - qz) * (bz - qz)); if (sR > run && sR <= run + len && len > 1e-12) { const f = (sR - run) / len; fx = qx + (bx - qx) * f; fy = qy + (by - qy) * f; fz = qz + (bz - qz) * f; } run += len; qx = bx; qy = by; qz = bz; } ex = qx; ey = qy; ez = qz; }
+    let dx = ex - fx, dy = ey - fy, dz = ez - fz; { const dl = sqrt(dx * dx + dy * dy + dz * dz); if (dl > 1e-6) { dx /= dl; dy /= dl; dz /= dl; } else { dx = 0; dy = 0; dz = -1; } }
+    while (i < n && s < n) { const a = o + s * 6, bx = P[a], by = P[a + 1]; let bz = P[a + 2]; if (bz < zmin) bz = zmin; const ux = bx - ax, uy = by - ay, uz = bz - az, len = sqrt(ux * ux + uy * uy + uz * uz);
+      if (len >= need && len > 1e-9) { const f = need / len; ax += ux * f; ay += uy * f; az += uz * f; OUT[oo + i * 3] = ax; OUT[oo + i * 3 + 1] = ay; OUT[oo + i * 3 + 2] = az; i++; need = L; }
+      else { need -= len; ax = bx; ay = by; az = bz; s++; } }
+    for (; i < n; i++) { ax += dx * need; ay += dy * need; az += dz * need; if (az < zmin) az = zmin; OUT[oo + i * 3] = ax; OUT[oo + i * 3 + 1] = ay; OUT[oo + i * 3 + 2] = az; need = L; }
+    let px = rx, py = ry, pz = rz, lx = dx, ly = dy, lz = dz;
+    /* (a mark nearer than half a link only half-turns the chain: it cannot flip it) */
+    for (i = 0; i < n; i++) { const a = oo + i * 3; let vx = OUT[a] - px, vy = OUT[a + 1] - py, vz = OUT[a + 2] - pz, l = sqrt(vx * vx + vy * vy + vz * vz); if (l < 1e-9) { vx = lx; vy = ly; vz = lz; l = 1; } vx /= l; vy /= l; vz /= l;
+      if (l < 0.5 * L) { const w = l / (0.5 * L); vx = lx + (vx - lx) * w; vy = ly + (vy - ly) * w; vz = lz + (vz - lz) * w; const d = sqrt(vx * vx + vy * vy + vz * vz); if (d > 1e-6) { vx /= d; vy /= d; vz /= d; } else { vx = lx; vy = ly; vz = lz; } }
+      px += vx * L; py += vy * L; pz += vz * L; OUT[a] = px; OUT[a + 1] = py; OUT[a + 2] = pz; lx = vx; ly = vy; lz = vz; } }
+  /* (BH-anim) the chain itself. Its points ARE the chain's joints from one frame to the next: after they have followed their targets (follow), each
+     is put back exactly one link from the joint before it, in the direction it already lies from it (root to tip), and never under zmin (a link
+     that would dip under is laid along the floor at its full length). Because every point starts a frame a link from its neighbour, that
+     direction is always well defined: the chain cannot zigzag or flip, every link is exactly L long, and the pose is continuous in time. On a
+     snap (the first frame, a still) there is no frame before: the chain is laid along its targets' path instead (layChain). */
+  function chainFix(P, o, n, rx, ry, rz, L, zmin, snap) {
+    if (snap) { layChain(P, o, n, rx, ry, rz, L, CHT, 0, zmin); for (let i = 0; i < n; i++) { const a = o + i * 6; P[a] = CHT[i * 3]; P[a + 1] = CHT[i * 3 + 1]; P[a + 2] = CHT[i * 3 + 2]; } return; }
+    let px = rx, py = ry, pz = rz, lx = 0, ly = 0, lz = -1;
+    for (let i = 0; i < n; i++) { const a = o + i * 6; let vx = P[a] - px, vy = P[a + 1] - py, vz = P[a + 2] - pz, l = sqrt(vx * vx + vy * vy + vz * vz); if (!(l > 1e-9)) { vx = lx; vy = ly; vz = lz; l = 1; } vx /= l; vy /= l; vz /= l;
+      let nx = px + vx * L, ny = py + vy * L, nz = pz + vz * L;
+      if (nz < zmin) { const h = zmin - pz, r2 = L * L - h * h, hl = sqrt(vx * vx + vy * vy); if (r2 > 0 && hl > 1e-6) { const r = sqrt(r2); nx = px + vx / hl * r; ny = py + vy / hl * r; nz = zmin; } }
+      lx = (nx - px) / L; ly = (ny - py) / L; lz = (nz - pz) / L; P[a] = nx; P[a + 1] = ny; P[a + 2] = nz; px = nx; py = ny; pz = nz; } }
+  const CHT = new Float64Array(64 * 3);
   function solveA(st, size, lod, still, el, tile) { const N = st.IN, K = unitOf(size);
     const k = N[I.k], t = N[I.t]; let dt = st.first || still ? 0 : t - st.t; if (!(dt >= 0) || dt > 0.5) { st.first = true; dt = 0; } if (dt > 0.1) dt = 0.1; const snap = still || st.first; st.first = false; st.t = t; st.lod = lod; st.K = K; st.k = k; LAST = st;
     const A = st.A, rm = N[I.rm] > 0.5, live = rm ? 0.3 : 1, zq = rm ? 1 : 0, xT = tile / K, zT = tile / (CE * K), yT = tile / (SE * K);
     /* ---- inputs, eased ---- */
     const dis = N[I.dis], unf = s1(A, SK.unf, N[I.unfold], 14, dt, snap), chg = s1(A, SK.chg, N[I.charge], 8, dt, snap);
-    const face = N[I.face], hdT = face > 0 ? N[I.yaw] * PI / 2 : PI - N[I.yaw] * PI / 2, spin = N[I.spin];
+    const face = N[I.face], hdT = face > 0 ? N[I.yaw] * PI / 2 : PI - N[I.yaw] * PI / 2;
+    /* (the Sweep's spin is followed at up to 26 rad/s: the turn itself peaks near 17 and is followed exactly; a spin cut short swings home, it never snaps. A whole turn more or less is the same heading) */
+    let spinV = 0; if (snap) st.spin0 = N[I.spin]; else if (dt > 0) { const d = angD(N[I.spin], st.spin0), m = 26 * dt, e = d > m ? m : d < -m ? -m : d; st.spin0 += e; spinV = e / dt; if (st.spin0 > 50 || st.spin0 < -50) st.spin0 = angD(st.spin0, 0); } const spin = st.spin0;
     if (snap) st.hd = hdT; else { let d = angD(hdT, st.hd); if (abs(d) > 2.6) d = abs(d) * (cos(st.hd) >= 0 ? 1 : -1); st.hd += d * (1 - exp(-dt * 4.2)); }
-    const hd = st.hd, hdS = hd + spin, spinV = dt > 0 ? max(-30, min(30, angD(spin, st.spin0) / dt)) : 0; st.spin0 = spin;
+    const hd = st.hd, hdS = hd + spin;
     const tk = N[I.tailK], tmode = N[I.tmode], swK = tmode === 2 ? tk : 0;
     const vwx = s1(A, SK.vwx, N[I.vx] * xT, 5, dt, snap), vwy = s1(A, SK.vwy, N[I.vy] * yT, 5, dt, snap), ch = cos(hd), sh = sin(hd), vfT = (vwx * ch + vwy * sh) / xT, vlT = (-vwx * sh + vwy * ch) / xT;
     const spd = s1(A, SK.spd, N[I.speed], 5, dt, snap), trn = s2(A, SK.trn, N[I.turn], 7, 0.75, dt, snap);
@@ -728,7 +749,7 @@ const BAHA_GL = (() => {
     const bankT = N[I.bank] - trn * 0.11 - max(-0.35, min(0.35, vlT * 0.07)), bank = s2(A, SK.bank, max(-0.9, min(0.9, bankT)), 5.2, 0.62, dt, snap), bankLead = bankT - bank;
     const pitchT = N[I.pitch] + 0.06 + 0.3 * sstep(0.2, 4.5, spd) * (vfT >= -0.2 ? 1 : -0.4) - 0.008 * max(-12, min(12, af)), pitch = s2(A, SK.pitch, max(-0.6, min(1.25, pitchT)), 4.6, 0.7, dt, snap);
     const sag = s2(A, SK.sag, N[I.settle], 8, 0.42, dt, snap), jawI = s1(A, SK.jaw, N[I.jaw], 22, dt, snap), look = s2(A, SK.look, N[I.look], 9, 0.8, dt, snap), roar = s1(A, SK.roar, N[I.roar], 12, dt, snap);
-    const open = s2(A, SK.open, N[I.open], 9, 0.6, dt, snap), conv = s1(A, SK.conv, N[I.conv], 10, dt, snap), brake = s2(A, SK.brake, N[I.brake], 8, 0.6, dt, snap), lock = N[I.lock];
+    const open = s2(A, SK.open, N[I.open], 9, 0.6, dt, snap), conv = s1(A, SK.conv, N[I.conv], 10, dt, snap), brake = s2(A, SK.brake, N[I.brake], 8, 0.6, dt, snap), lock = s1(A, SK.lock, N[I.lock], 16, dt, snap);
     /* the choreography's channels: the eased value of each (some spring past their mark and settle: a flare, a recoil, the shock front) */
     const rear = s2(A, SK.rear, N[I.rear], 11, 0.7 + 0.3 * zq, dt, snap), flare = s2(A, SK.flare, N[I.flare], 13, 0.5 + 0.5 * zq, dt, snap), twist = s2(A, SK.twist, N[I.twist], 15, 0.6 + 0.4 * zq, dt, snap);
     const tuckL = s1(A, SK.tuckL, N[I.tuckL], 12, dt, snap), tuckR = s1(A, SK.tuckR, N[I.tuckR], 12, dt, snap), tfan = s2(A, SK.tfan, N[I.tfan], 14, 0.62, dt, snap), brace = s1(A, SK.brace, N[I.brace], 16, dt, snap);
@@ -753,7 +774,7 @@ const BAHA_GL = (() => {
     FR[ROOT * 12 + 9] += gwx * 3.2 * gust; FR[ROOT * 12 + 10] += gwy * 3.2 * gust; FR[ROOT * 12 + 11] += 1.1 * gust;
     fRy(ROOT, pitch + 0.1 * sag - 0.36 * rear - 0.2 * rec + 0.2 * gf * gust + 0.22 * flinch + 0.3 * bow + 0.05 * ampM * sin(TAU * (wph - 0.15))); fRx(ROOT, bank + 0.2 * gl2 * gust);
     const CH = B.CH, AB = B.AB, PV = B.PV, slL = N[I.slashL], slR = N[I.slashR];
-    const shL = cutS(slL), shR = cutS(slR), dropS = sstep(0.05, 0.3, N[I.sweep]) * (1 - sstep(0.8, 1, N[I.sweep])) * swK;
+    const shL = sL(A, SK.shd, cutS(slL), 14, dt, snap), shR = sL(A, SK.shd + 1, cutS(slR), 14, dt, snap), dropS = sstep(0.05, 0.3, N[I.sweep]) * (1 - sstep(0.8, 1, N[I.sweep])) * swK;
     fCp(CH, ROOT); fRz(CH, -0.36 * (shL - shR) + 0.2 * (windL - windR) + 0.55 * twist); fRx(CH, -0.3 * dropS); fRy(CH, 0.12 * (shL + shR) + 0.1 * look - 0.12 * roar - 0.1 * rear + 0.016 * breath); FSC[CH] = 1 + 0.018 * breath;
     fAt(AB, CH, ABJ[0], ABJ[1], ABJ[2]); fRy(AB, -0.05 - 0.3 * pitch + 0.1 * look + 0.14 * sag + 0.2 * rear + 0.06 * ampM * cos(TAU * (wph - 0.2)) - 0.02 * breath); fRx(AB, -0.3 * bank + 0.22 * dropS); fRz(AB, 0.2 * (shL - shR) - 0.05 * trn - 0.3 * twist); FSC[AB] = 1 - 0.008 * breath;
     fAt(PV, AB, PVJ[0], PVJ[1], PVJ[2]); fRy(PV, 0.07 - 0.26 * pitch + 0.16 * sag + 0.18 * rear + 0.05 * ampM * cos(TAU * (wph - 0.32))); fRx(PV, -0.22 * bank + 0.12 * dropS); fRz(PV, -0.1 * trn - 0.3 * twist);
@@ -769,14 +790,16 @@ const BAHA_GL = (() => {
       const spIn = N[I.spread + w], RA = WROLE[w * 4], off = WROLE[w * 4 + 1], foldK = WROLE[w * 4 + 2], flexK = WROLE[w * 4 + 3], aMod = 1 + (0.09 * sin(t * 0.53 + w * 2.1) + 0.05 * sin(t * 0.91 + w * 1.3)) * live, nf = NFG[w];
       st.lockG[w] = lk; let vaS = 0, upS = 0;
       for (let si = 0; si < 2; si++) { const sgn = si ? -1 : 1, wi = w * 2 + si, uk = sstep(u0 + 0.04 * si, u0 + 0.04 * si + 0.34, unf);
-        const sl = w === 1 ? (si ? slR : slL) : 0, cwv = max(cutW(sl), w === 1 ? (si ? windR : windL) * (1 - sstep(0.2, 0.34, sl)) : 0), cc = cutC(sl), osl = w === 1 ? (si ? slL : slR) : 0, cut = max(cwv, sstep(0, 0.3, cc));
+        const sl = w === 1 ? (si ? slR : slL) : 0, osl = w === 1 ? (si ? slL : slR) : 0; let cwv = 0, cc = 0;
+        if (w === 1) { cwv = sL(A, SK.slash + si * 2, max(cutW(sl), (si ? windR : windL) * (1 - sstep(0.2, 0.34, sl))), 20, dt, snap); cc = sL(A, SK.slash + si * 2 + 1, cutC(sl), 24, dt, snap); }   /* (the cut's curves are followed at the blade's own top speed, never jumped to: a cast cut short lets the blade swing home) */
+        const cut = max(cwv, sstep(0, 0.3, cc));
         const pt = s2(A, SK.pt + wi * 2, N[I.point + wi], 24, 0.45 + 0.5 * zq, dt, snap), ptc = cl(pt), tuck = si ? tuckR : tuckL;
         /* the stroke of this wing: its strength (a locked, pointing, braced, shielding or cutting wing holds still), its own place in the cycle */
         const aS = amp * aMod * (1 - lk) * (1 - 0.85 * ptc) * (1 - 0.7 * brace) * (1 - 0.85 * flinch) * (1 - 0.8 * cut) * (1 - 0.5 * cl(gust)) * uk * (1 + 0.14 * sgn * turnK);
         const phs = wph - off - sgn * dph, E = strokeA(phs), Eh = strokeA(phs - 0.1), up = strokeUp(phs - 0.02), dn = strokeDn(phs), va = (strokeA(phs + 0.02) - strokeA(phs - 0.02)) * 1.92, q = RA * aS;
         vaS += va * aS * 0.5; upS += up * aS * 0.5;
         let sp = lerp(spIn, 1, lk1) * uk * (1 + 0.1 * sin(PI * uk) * (1 - uk)) + 0.06 * sag * (w === 1 ? 1 : 0.5);
-        if (w === 2) sp = max(sp, 0.92 * brake * uk); if (w === 1) sp = lerp(sp, 1.0, cut * uk) * (1 - 0.3 * cutS(osl) * (1 - cc));
+        if (w === 2) sp = max(sp, 0.92 * brake * uk); if (w === 1) sp = lerp(sp, 1.0, cut * uk) * (1 - 0.3 * (si ? shL : shR) * (1 - cc));
         sp = lerp(sp, 1.1, ptc * uk); sp += 0.13 * flare * uk; sp *= (1 - 0.55 * tuck) * (1 - 0.45 * bow); sp = lerp(sp, FLIN_SP[w], flinch); sp = lerp(sp, 1.08, brace * uk);
         sp = s2(A, SK.sp + wi * 2, sp, 12, 0.72 + 0.2 * zq, dt, snap); sp *= 1 - foldK * aS * up;
         const tr = shake * (sin(t * 71.3 + wi * 2.3) + 0.6 * sin(t * 113.9 + wi)), fl2 = gust * 0.03 * sin(t * 23 + wi * 1.9) * (1 - zq);
@@ -805,6 +828,8 @@ const BAHA_GL = (() => {
        neck's curve to it. The head is steadier than the body (the neck takes up most of each stroke's heave); the neck coils back before the head
        drops to fire; a bow tucks it to the chest, a flinch ducks it ---- */
     fP(CH, HJ0[0] + 2.4 * look - 0.5 * roar + 0.5 * conv - 2.5 * coil * (1 - 0.6 * look) + 0.9 * rear - 0.8 * bow - 1.2 * flinch - 0.9 * rec, HJ0[1], HJ0[2] - 1.9 * look + 0.9 * roar - 0.4 * sag - 0.5 * conv + 1.0 * coil - 2.6 * bow - 1.6 * flinch + 0.4 * rear + 0.22 * breath); let jx = SV[0], jy = SV[1], jz = SV[2] - 0.6 * heave;
+    /* (the skull's base is never nearer the neck's root than the neck can fold: every channel at once must not crush it) */
+    { fP(CH, NB0[0], NB0[1], NB0[2]); const ex = jx - SV[0], ey = jy - SV[1], ez = jz - SV[2], el2 = hypot(ex, ey, ez); if (el2 < 6.4) { const f = el2 > 1e-6 ? 6.4 / el2 : 1; if (el2 > 1e-6) { jx = SV[0] + ex * f; jy = SV[1] + ey * f; jz = SV[2] + ez * f; } else jz = SV[2] + 6.4; } }
     let ax, ay, az; const hA = N[I.aim] > 0.5, chd = cos(hdS), shd = sin(hdS);
     if (hA) { ax = N[I.aimX] / K - jx; ay = (N[I.aimY] / K + 1.5 * CE) / SE - jy; az = 1.5 - jz; }
     else { const sc = 0.24 * sin(t * 0.37 + 1.1) * live + 0.1 * sin(t * 0.83) * live, gT = t * 0.137, gi = floor(gT), gp = (gT - gi) / 0.14, gl = gp < 1 ? sin(PI * gp) * sin(PI * gp) * (hash(gi) - 0.5) * 1.5 * live : 0;   /* (a glance: under a second, every seven or so, to one side or the other) */
@@ -823,7 +848,9 @@ const BAHA_GL = (() => {
       /* (a flinch turns the face from the blast and down; a bow looks at his own chest) */
       if (flinch > 0.001) { lx = lerp(lx, 0.45, flinch); ly = lerp(ly, ly >= 0 ? 0.75 : -0.75, flinch); lz = lerp(lz, -0.55, flinch); }
       if (bow > 0.001) { lx = lerp(lx, 0.55, bow); ly = lerp(ly, 0, bow); lz = lerp(lz, -0.85, bow); }
-      lx = s1(A, SK.hax, lx, 10, dt, snap); ly = s1(A, SK.hay, ly, 10, dt, snap); lz = s1(A, SK.haz, lz, 10, dt, snap); al = hypot(lx, ly, lz) || 1; lx /= al; ly /= al; lz /= al;
+      /* (eased as two angles, to the side and up or down, so the look swings ROUND and never passes over his own head or under his feet, where the
+         head's roll is lost and the neck would flip; never further round than the neck reaches, never steeper than about 55 degrees) */
+      { const l3 = hypot(lx, ly, lz) || 1, yw = s1(A, SK.hax, hypot(lx, ly) > 1e-4 ? clr(atan2(ly, lx), -1.8, 1.8) : A[SK.hax], 10, dt, snap), pt2 = s1(A, SK.hay, clr(Math.asin(clr(lz / l3, -1, 1)), -0.96, 0.9), 10, dt, snap), cp = cos(pt2); lx = cp * cos(yw); ly = cp * sin(yw); lz = sin(pt2); }
       ax = lx * chd - ly * shd; ay = lx * shd + ly * chd; az = lz; }
     fLookX(HD, jx, jy, jz, ax, ay, az, cux * 0.4, cuy * 0.4, 0.6 + cuz * 0.4); fRx(HD, -0.5 * bankLead - 0.18 * bank + 0.05 * sin(t * 0.6) * live + 0.25 * flinch + 0.012 * shake * sin(t * 91.7)); fRy(HD, 0.02 * breath + 0.02 * shake * sin(t * 77.3 + 1)); FSC[HD] = 1;
     fCp(B.HX1, HD); fCp(B.HX2, HD); FSC[B.HX1] = k >= 2 ? 1 : 0; FSC[B.HX2] = k >= 3 ? 1 : 0;
@@ -877,7 +904,7 @@ const BAHA_GL = (() => {
     const drawK = max(tmode === 1 ? tk : 0, 0.9 * bow), flickK = tmode === 3 ? tk : 0, run = sstep(0.4, 5, spd), chd = cos(hdS), shd = sin(hdS);
     const reach = sqrt(max(100, TLEN * TLEN * 0.86 - rz * rz)), wv = 0.9 + 0.1 * sin(t * 0.21);
     const iT = t * 0.17, ii = floor(iT), ip = (iT - ii) / 0.12, iFl = ip < 1 && !tmode && hash(ii + 3.3) > 0.3 ? ip : 0, iSg = hash(ii + 9.1) > 0.5 ? 1 : -1;   // (the idle flick: every six seconds or so, a small whip to one side)
-    const swS = max(swK, s1(A, SK.swS, swK, 7, dt, snap)), fr = (1 - swK) * live;
+    const swS = s1(A, SK.swS, swK, swK > A[SK.swS] ? 14 : 30, dt, snap), fr = (1 - swK) * live;   /* (the tail stiffens INTO the sweep: it lashes out as the turn begins, it is not there at once) */
     for (let i = 0; i < NTC; i++) { const u = i / (NTC - 1), j = i * 3; let x = lerp(TC_REST[j], TC_DRAW[j], drawK), y = lerp(TC_REST[j + 1], TC_DRAW[j + 1], drawK) * (1 - 0.3 * run * (1 - drawK)), z = lerp(TC_REST[j + 2], TC_DRAW[j + 2], drawK);
       y += (6.0 * sin(t * 1.05 * wv - u * 5.2) + 2.6 * sin(t * 1.7 - u * 8.3 + 1)) * u * fr * (1 - 0.6 * drawK); x += 2.4 * sin(t * 0.8 - u * 4.4 + 2) * u * fr; z += 2.2 * sin(t * 1.3 - u * 6.0 + 0.5) * u * fr * (1 - drawK);
       z += 2.6 * amp * pow(u, 0.6) * sin(TAU * (wph - 0.3 - 0.9 * u)) * (1 - swK) * (1 - 0.5 * drawK);
@@ -887,18 +914,20 @@ const BAHA_GL = (() => {
       y -= 16 * twist * u * (1 - swK); x += (5 * rear * sin(PI * u) - 7 * rec * u) * (1 - swK); z += (-3 * rear * u + 4 * rec * u * u) * (1 - swK);
       TCW[j] = rx + x * chd - y * shd + gwx * 26 * gust * u * sqrt(u); TCW[j + 1] = ry + x * shd + y * chd + gwy * 26 * gust * u * sqrt(u); TCW[j + 2] = rz + z - 1.5 * sag * u + 7 * gust * u * u; }
     { const TL = st.tl, stf = 1 + 5 * swS + 1.6 * drawK + 2 * sin(PI * flickK) + (zq ? 1 : 0);
-      for (let i = 0; i < NTL; i++) { crm(TCW, NTC, (i + 1) / NTL); TQ[i * 3] = SV[0]; TQ[i * 3 + 1] = SV[1]; TQ[i * 3 + 2] = SV[2]; }
-      follow(TL, 0, NTL, TQ, 30 * stf, 7.5 * stf, 0.5 + 0.4 * zq, dt, snap, shx, shy, 4, 46);
+      { let qx = rx, qy = ry, qz = rz, len = 0; for (let i = 0; i < NTL; i++) { crm(TCW, NTC, (i + 1) / NTL); TQ[i * 3] = SV[0]; TQ[i * 3 + 1] = SV[1]; TQ[i * 3 + 2] = SV[2]; len += hypot(SV[0] - qx, SV[1] - qy, SV[2] - qz); qx = SV[0]; qy = SV[1]; qz = SV[2]; }
+        /* (the curve is drawn to the chain's own length, about its root: a shape that the travel, a twist or a recoil has squeezed or stretched would leave the chain's end over or short; the Sweep keeps its measured reach) */
+        const f = lerp(max(0.7, min(1.4, TLEN / max(1, len))), 1, swK); if (f !== 1) for (let i = 0; i < NTL; i++) { TQ[i * 3] = rx + (TQ[i * 3] - rx) * f; TQ[i * 3 + 1] = ry + (TQ[i * 3 + 1] - ry) * f; TQ[i * 3 + 2] = rz + (TQ[i * 3 + 2] - rz) * f; } }
+      follow(TL, 0, NTL, TQ, 30 * stf, 7.5 * stf, 0.5 + 0.4 * zq, dt, snap, shx, shy, 200, 300);
       /* (the chain: no joint lower than the tail is thick; each bone looks down its link, its front carried on from the bone before) */
-      layChain(TL, 0, NTL, rx, ry, rz, TLSEG, tp, 3, tailR(NTL - 1) * 0.9 + 0.4);
+      chainFix(TL, 0, NTL, rx, ry, rz, TLSEG, tailR(NTL - 1) * 0.9 + 0.4, snap); for (let i = 0; i < NTL; i++) { tp[i * 3 + 3] = TL[i * 6]; tp[i * 3 + 4] = TL[i * 6 + 1]; tp[i * 3 + 5] = TL[i * 6 + 2]; }
       let px = rx, py = ry, pz = rz; fD(PV, -1, 0, 0); let dx = SV[0], dy = SV[1], dz = SV[2]; const b0 = B.TL0;
       for (let i = 0; i < NTL; i++) { (LK[0] = px, LK[1] = py, LK[2] = pz, LK[3] = tp[i * 3 + 3], LK[4] = tp[i * 3 + 4], LK[5] = tp[i * 3 + 5], LK[6] = dx, LK[7] = dy, LK[8] = dz, fLook(b0 + i)); fD(b0 + i, 1, 0, 0); dx = SV[0]; dy = SV[1]; dz = SV[2]; px = tp[i * 3 + 3]; py = tp[i * 3 + 4]; pz = tp[i * 3 + 5]; FSC[b0 + i] = 1; }
       const e = NTL * 3; fD(B.TL0 + NTL - 1, 0, 0, 1); const ex = SV[0], ey = SV[1], ez = SV[2]; (LK[0] = px, LK[1] = py, LK[2] = pz, LK[3] = px + ex, LK[4] = py + ey, LK[5] = pz + ez, LK[6] = dx, LK[7] = dy, LK[8] = dz, fLook(B.TT)); fRx(B.TT, 0.35 * flickK * sin(PI * flickK) + 0.2 * iFl * sin(PI * iFl) * iSg); FSC[B.TT] = 0.9 + 0.1 * k; fCp(B.TG, B.TT);
       /* the scarlet trail past the tip: a chain of its own, looser still (it flows after the tip and curls as the tip turns) */
       { const sc = FSC[B.TT], sg = TRLZ * sc / NTR; fD(B.TT, 0, 0, 1); const tx = SV[0], ty = SV[1], tz = SV[2]; fD(B.TT, 0, 1, 0); const wx2 = SV[0], wy2 = SV[1], wz2 = SV[2];
         for (let j = 0; j < NTR; j++) { const d = (j + 1) * sg, wv2 = 1.6 * sc * sin(t * 2.3 - j * 0.9) * (j + 1) / NTR * live; TQ2[j * 3] = px + tx * d + wx2 * wv2 + gwx * 10 * gust; TQ2[j * 3 + 1] = py + ty * d + wy2 * wv2 + gwy * 10 * gust; TQ2[j * 3 + 2] = max(0.4, pz + tz * d + wz2 * wv2); }
-        follow(TL, NTL * 6, NTR, TQ2, 9 + 20 * swS, 4.5 + 10 * swS, 0.5 + 0.4 * zq, dt, snap, shx, shy, 6, 30);
-        layChain(TL, NTL * 6, NTR, px, py, pz, sg, TQ2, 0, 0.4); let qx0 = px, qy0 = py, qz0 = pz, hx2 = dx, hy2 = dy, hz2 = dz;
+        follow(TL, NTL * 6, NTR, TQ2, 9 + 20 * swS, 4.5 + 10 * swS, 0.5 + 0.4 * zq, dt, snap, shx, shy, 150, 150);
+        chainFix(TL, NTL * 6, NTR, px, py, pz, sg, 0.4, snap); for (let j = 0; j < NTR; j++) { TQ2[j * 3] = TL[(NTL + j) * 6]; TQ2[j * 3 + 1] = TL[(NTL + j) * 6 + 1]; TQ2[j * 3 + 2] = TL[(NTL + j) * 6 + 2]; } let qx0 = px, qy0 = py, qz0 = pz, hx2 = dx, hy2 = dy, hz2 = dz;
         for (let j = 0; j < NTR; j++) { const nx = TQ2[j * 3], ny = TQ2[j * 3 + 1], nz = TQ2[j * 3 + 2]; (LK[0] = nx, LK[1] = ny, LK[2] = nz, LK[3] = 2 * nx - qx0, LK[4] = 2 * ny - qy0, LK[5] = 2 * nz - qz0, LK[6] = hx2, LK[7] = hy2, LK[8] = hz2, fLook(TRB + j)); fD(TRB + j, 1, 0, 0); hx2 = SV[0]; hy2 = SV[1]; hz2 = SV[2]; FSC[TRB + j] = sc; qx0 = nx; qy0 = ny; qz0 = nz; }
         fP(TRB + NTR - 1, 0, 0, 0); setP(AI.trailEnd); }
       fP(B.TT, 0, fingerY(0.2, TIPL, 0.84) * FSC[B.TT], TIPL * 0.84 * FSC[B.TT]);   /* (on the blade's arc where it still has width: the last sixth is a hair-thin hooked point) */ tp[e + 3] = SV[0]; tp[e + 4] = SV[1]; tp[e + 5] = SV[2];
@@ -938,12 +967,15 @@ const BAHA_GL = (() => {
         if (conv > 0.001) { const be = ul * TAU * 1.6 + ti * TAU / 8 - t * 5 * conv, R = (5.5 - 2.5 * conv) * sin(PI * ul) * (1 + 0.5 * sin(ul * 9 + ti)), bow2 = 5 * sin(PI * ul) * (ti & 3) / 3;
           x = lerp(x, ox + cx * ul + (e1x * cos(be) + e2x * sin(be)) * R + e2x * bow2, conv); y = lerp(y, oy + cy * ul + (e1y * cos(be) + e2y * sin(be)) * R + e2y * bow2, conv); z = lerp(z, oz + cz * ul + (e1z * cos(be) + e2z * sin(be)) * R + e2z * bow2, conv); }
         TKT[q * 3] = x; TKT[q * 3 + 1] = y; TKT[q * 3 + 2] = z; }
+      /* (a free tendril's curve is drawn to its own length, about its root) */
+      { const bn0 = max(cl(ten * 1.4), conv); if (bn0 < 0.999) { let len = 0; for (let q = 1; q < nk; q++) len += hypot(TKT[q * 3] - TKT[q * 3 - 3], TKT[q * 3 + 1] - TKT[q * 3 - 2], TKT[q * 3 + 2] - TKT[q * 3 - 1]); const f = lerp(max(0.6, min(1.6, TENL[tq] * ue * 0.97 / max(0.5, len))), 1, bn0); for (let q = 1; q < nk; q++) { TKT[q * 3] = ox + (TKT[q * 3] - ox) * f; TKT[q * 3 + 1] = oy + (TKT[q * 3 + 1] - oy) * f; TKT[q * 3 + 2] = max(0.6, oz + (TKT[q * 3 + 2] - oz) * f); } } }
       /* the knots follow (the root is pinned); the chain of equal links along them */
-      { const o6 = ti * NKF * 6, bnd = max(cl(ten * 1.4), conv), stf = 1 + 5 * bnd + 1.5 * tfan + zq, lg = T.lag / 0.45; follow(TN, o6, nk, TKT, 34 * stf, 6.2 * stf / lg, 0.46 + 0.4 * zq, dt, snapT, shx, shy, 2, 34);
+      { const o6 = ti * NKF * 6, bnd = max(cl(ten * 1.4), conv), stf = 1 + 2.2 * bnd + 1.2 * tfan + zq, lg = T.lag / 0.45; follow(TN, o6, nk, TKT, 34 * stf, 6.2 * (stf + 3 * bnd) / lg, 0.46 + 0.4 * zq, dt, snapT, shx, shy, 300, 400);
         TN[o6] = ox; TN[o6 + 1] = oy; TN[o6 + 2] = oz; let pl = 0; for (let q = 1; q < nk; q++) { const a = o6 + q * 6; pl += hypot(TN[a] - TN[a - 6], TN[a + 1] - TN[a - 5], TN[a + 2] - TN[a - 4]); }
-        const seg = max(1e-4, lerp(TENL[tq] * ue * 0.97, pl, bnd) / (nk - 1)); TKP[0] = ox; TKP[1] = oy; TKP[2] = oz; layChain(TN, o6 + 6, nk - 1, ox, oy, oz, seg, TKP, 3, 0.6); const px = TKP[(nk - 1) * 3], py = TKP[(nk - 1) * 3 + 1], pz = TKP[(nk - 1) * 3 + 2];
+        const Lw = lerp(TENL[tq] * ue * 0.97, pl, bnd), seg = max(1e-4, s1(A, SK.tlen + ti, Lw, Lw > A[SK.tlen + ti] ? 60 : 9, dt, snapT) / (nk - 1));   /* (its length follows: a tendril let go draws back, it does not vanish from its captive) */ TKP[0] = ox; TKP[1] = oy; TKP[2] = oz; { const a = o6 + (nk - 1) * 6; SV[3] = TN[a]; SV[4] = TN[a + 1]; SV[5] = TN[a + 2]; }   /* (where the last knot's own spring has it: a bound tendril's end) */
+        chainFix(TN, o6 + 6, nk - 1, ox, oy, oz, seg, 0.6, snapT); for (let q = 1; q < nk; q++) { TKP[q * 3] = TN[o6 + q * 6]; TKP[q * 3 + 1] = TN[o6 + q * 6 + 1]; TKP[q * 3 + 2] = TN[o6 + q * 6 + 2]; } const px = TKP[(nk - 1) * 3], py = TKP[(nk - 1) * 3 + 1], pz = TKP[(nk - 1) * 3 + 2];
         /* (a bound tendril ends ON its target: what is left of the gap is shared out along it) */
-        if (bnd > 0.001) { const a = o6 + (nk - 1) * 6, ex = (TN[a] - px) * bnd, ey = (TN[a + 1] - py) * bnd, ez = (TN[a + 2] - pz) * bnd; for (let q = 1; q < nk; q++) { const f = q / (nk - 1); TKP[q * 3] += ex * f; TKP[q * 3 + 1] += ey * f; TKP[q * 3 + 2] += ez * f; } } }
+        const onT = sstep(0.7, 1, bnd); if (onT > 0.001) { const ex = (SV[3] - px) * onT, ey = (SV[4] - py) * onT, ez = (SV[5] - pz) * onT; for (let q = 1; q < nk; q++) { const f = q / (nk - 1); TKP[q * 3] += ex * f; TKP[q * 3 + 1] += ey * f; TKP[q * 3 + 2] += ez * f; } } }
       (AWC[(AI.tendrilTip0 + ti) * 3] = TKP[(nk - 1) * 3], AWC[(AI.tendrilTip0 + ti) * 3 + 1] = TKP[(nk - 1) * 3 + 1], AWC[(AI.tendrilTip0 + ti) * 3 + 2] = TKP[(nk - 1) * 3 + 2]);
       fD(TENP[tq], 0, sg, 0); let hx = SV[0], hy = SV[1], hz = SV[2];
       for (let q = 0; q < nk; q++) { const u = q / (nk - 1), a = max(0, q - 1) * 3, b = min(nk - 1, q + 1) * 3, f = b0 + q; (LK[0] = TKP[q * 3], LK[1] = TKP[q * 3 + 1], LK[2] = TKP[q * 3 + 2], LK[3] = TKP[q * 3] + TKP[b] - TKP[a], LK[4] = TKP[q * 3 + 1] + TKP[b + 1] - TKP[a + 1], LK[5] = TKP[q * 3 + 2] + TKP[b + 2] - TKP[a + 2], LK[6] = hx, LK[7] = hy, LK[8] = hz, fLook(f));
