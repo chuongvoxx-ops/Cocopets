@@ -200,7 +200,7 @@ const BAHA_FX = (() => {
       shock(Q, x, y, rx, ry, p, th, seed, a) { if (rx > 2 && a > 0.01) Q.quad(K.SHOCK, x, y, rx, 0, 0, ry, COL.scarlet, min(1, a), p, seed || 0, th); },
       coll(Q, x, y, r, p, seed, a) { if (r > 1 && a > 0.01) Q.quad(K.COLL, x, y, r, 0, 0, r, COL.scarlet, min(1, a), p, seed || 0, 0); },
       bloom(Q, x, y, rx, ry, heat, seed, t, a) { if (rx > 2 && a > 0.01) Q.quad(K.BLOOM, x, y, rx, 0, 0, ry, COL.scarlet, min(1, a), heat, seed || 0, t || 0); },
-      sigil(Q, x, y, rx, ry, turn, open, flare, a, seed, last) { if (rx > 1 && a > 0.01) litQuad(Q, K.SIG, x, y, rx, 0, 0, ry, min(1, a), turn, cl(open), flare, 1 / max(4, ry), seed || 0, last ? 1 : 0); },
+      sigil(Q, x, y, rx, ry, turn, open, flare, a, seed, last) { if (rx > 1 && a > 0.01) litQuad(Q, K.SIG, x, y, rx, 0, 0, ry, min(1, a), turn, cl(open), flare, 1 / max(4, ry * (Q.k || 1)), seed || 0, last ? 1 : 0); },
       mark(Q, x, y, R, p, seed, last, a) { if (R > 1 && a > 0.01) Q.quad(K.MARK, x, y, R, 0, 0, R, COL.gold, min(1, a), cl(p), seed || 0, last ? 1 : 0); },
       lance(Q, x0, y0, x1, y1, w, ph, last, a, seed) { const dx = (x1 - x0) / 2, dy = (y1 - y0) / 2, L = hypot(dx, dy); if (L < 2 || !(a > 0.01)) return; Q.quad(K.LANCE, x0 + dx, y0 + dy, dx, dy, -dy / L * w, dx / L * w, COL.gold, min(1, a), ph, seed || 0, last ? 1 : 0); },
       cone(Q, x0, y0, x1, y1, w0, w1, k, seed, t) { const dx = (x1 - x0) / 2, dy = (y1 - y0) / 2, L = hypot(dx, dy); if (L < 4 || !(k > 0.01)) return; litQuad(Q, K.CONE, x0 + dx, y0 + dy, dx, dy, -dy / L * w1, dx / L * w1, 1, min(1, k), seed || 0, t || 0, w0 / max(1, w1), 0, 0); },
@@ -208,8 +208,8 @@ const BAHA_FX = (() => {
       /* a fine ring of light, an ellipse rx x ry: half -1 its far side, 1 its near side, 0 whole; th its thickness in px */
       halo(Q, x, y, rx, ry, col, a, th, half) { if (rx > 2 && a > 0.01) Q.quad(K.HALO, x, y, rx / 0.9, 0, 0, ry / 0.9, col, min(1, a), max(0.6, th || 1) / max(4, ry) * 0.9, 0, half || 0); },
       flare(Q, x, y, r, col, a, rot) { if (r > 1 && a > 0.01) Q.quad(K.FLARE, x, y, r, 0, 0, r, col, 1, rot || 0, 0, min(1.5, a)); },
-      rune(Q, x, y, R, turn, open, fl, a) { if (R > 2 && a > 0.01) litQuad(Q, K.RUNE, x, y, R, 0, 0, R, min(1, a), turn, cl(open), fl, 1 / max(4, R), 0, 0); },
-      crack(Q, x, y, R, p, seed, a) { if (R > 2 && a > 0.01) Q.quad(K.CRACK, x, y, R, 0, 0, R, COL.scarlet, min(1, a), p, seed || 0, 0); },
+      rune(Q, x, y, R, turn, open, fl, a) { if (R > 2 && a > 0.01) litQuad(Q, K.RUNE, x, y, R, 0, 0, R, min(1, a), turn, cl(open), fl, 1 / max(4, R * (Q.k || 1)), 0, 0); },
+      crack(Q, x, y, R, p, seed, a, sq) { if (R > 2 && a > 0.01) Q.quad(K.CRACK, x, y, R, 0, 0, R * (sq || 1), COL.scarlet, min(1, a), p, seed || 0, 0); },
     };
 
     /* ===== drawing ===== */
@@ -337,7 +337,7 @@ const BAHA_FX = (() => {
       function build() { if (MESH || failed) return MESH; try { const lo = lowFx();
           MESH = { lobe: sphere(lo ? 10 : 15), ball: sphere(lo ? 8 : 11),
             column: lathe(h => 0.74 + 1.25 * exp(-h / 0.075) + 1.5 * pow(h, 5), lo ? 22 : 30, lo ? 14 : 22),   /* (a stem flared at its foot, where the fireball stands, and again where it opens under the cap) */
-            ring: torus(0.012, lo ? 48 : 72, 6), surge: torus(0.3, lo ? 44 : 72, lo ? 12 : 18), dust: torus(0.16, lo ? 40 : 60, lo ? 8 : 12) }; } catch (e) { failed = true; MESH = null; try { console.warn('Bahamut M3: ' + (e && e.message)); } catch (e2) {} }
+            ring: torus(0.012, lo ? 48 : 72, 6), surge: torus(0.2, lo ? 44 : 72, lo ? 10 : 14), dust: torus(0.16, lo ? 40 : 60, lo ? 8 : 12) }; } catch (e) { failed = true; MESH = null; try { console.warn('Bahamut M3: ' + (e && e.message)); } catch (e2) {} }
         return MESH; }
       function begin(t) { N = 0; ITEMS.length = 0; tt = t; }
       /* a mesh of `kind` at (x, y, z), scaled (sx2, sy2, sz2), turned rot about z; a alpha (under 1: no depth written), heat, glow2, seed, spill its erosion,

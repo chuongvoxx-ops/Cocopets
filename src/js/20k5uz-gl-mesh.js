@@ -8190,21 +8190,22 @@ void main() {
     float er = smoothstep(uSpill * 1.3 - 0.15, uSpill * 1.3 + 0.12, st * 0.8 + nv * 0.4), ends = smoothstep(0.0, 0.06, vD.y) * (1.0 - smoothstep(0.9, 1.0, vD.y));
     c = heat(T); a *= smoothstep(0.02, 0.55, nv) * clamp(0.3 + T * 1.5, 0.0, 1.0) * er * ends; }
   else if (uKind < 2.5) {
-    float fine = f3(vL * 5.5 + sd * 1.7 + vec3(0.0, 0.0, t * 0.15)), hh = vD.x + 0.24 * (fine - 0.5), crease = smoothstep(0.52, 0.1, hh);
-    float under = smoothstep(0.3, -0.75, n.z), top = smoothstep(-0.2, 0.8, n.z), limb = pow(1.0 - nv, 2.0), g2 = uGlow2;
-    vec3 body = mix(vec3(0.66, 0.035, 0.05), vec3(0.1, 0.004, 0.022), clamp(top * 0.72 + limb * 0.3 + (1.0 - hh) * 0.25, 0.0, 1.0)) * (0.5 + 0.8 * hh);
-    vec3 lit = mix(vec3(1.0, 0.2, 0.05), vec3(1.0, 0.74, 0.3), clamp(g2 * 0.7 - 0.15 + under * 0.3, 0.0, 1.0)) * under * (0.3 + 0.7 * hh) * g2;
-    float ch = crease * g2 * (0.5 + 0.8 * under) * (1.0 - top * uWear);
-    c = body * (0.72 + 0.3 * g2) + lit + heat(ch * 0.95 + 0.04) * smoothstep(0.02, 0.3, ch) * 1.1 + vec3(1.0, 0.22, 0.08) * pow(1.0 - nv, 3.0) * 0.45 * g2 * (1.0 - top * 0.6);
+    float fine = f3(vL * 3.6 + sd * 1.7 + vec3(0.0, 0.0, t * 0.12)), hh = vD.x + 0.14 * (fine - 0.5), crease = smoothstep(0.58, 0.12, hh), g2 = uGlow2;
+    vec3 ld = vec3(0.0, 0.0, uGlow) - vW; float dl = length(ld), lam = max(0.0, dot(n, ld / dl)), fall = 1.0 / (1.0 + dl * dl * 0.02), top = smoothstep(-0.2, 0.8, n.z), limb = pow(1.0 - nv, 2.0);
+    vec3 body = mix(vec3(0.6, 0.035, 0.05), vec3(0.09, 0.004, 0.022), clamp(top * 0.7 + limb * 0.3 + (1.0 - hh) * 0.25, 0.0, 1.0)) * (0.5 + 0.8 * hh);
+    vec3 lit = mix(vec3(1.0, 0.2, 0.05), vec3(1.0, 0.74, 0.3), clamp(g2 * 0.6 - 0.25 + lam * 0.5, 0.0, 1.0)) * lam * fall * 2.8 * (0.35 + 0.65 * hh) * (0.35 + 0.65 * g2);
+    float ch = crease * g2 * (0.35 + 1.1 * fall * (0.45 + 0.55 * lam)) * (1.0 - top * uWear * 0.75);
+    c = body * (0.7 + 0.3 * g2) + lit + heat(ch * 0.9 + 0.04) * smoothstep(0.02, 0.3, ch) + vec3(1.0, 0.22, 0.08) * pow(1.0 - nv, 3.0) * 0.4 * g2 * (1.0 - top * 0.6);
     float ev = hh * 0.75 + nv * 0.35, e0 = uSpill * 1.3 - 0.12; if (ev < e0) discard; c += vec3(1.0, 0.3, 0.06) * smoothstep(0.07, 0.0, ev - e0) * step(0.001, uSpill) * 0.8; }
   else if (uKind < 3.5) {
     c = mix(mix(vec3(1.0, 0.12, 0.16), vec3(1.0, 0.8, 0.8), uWear), vec3(1.0, 0.96, 0.9), clamp(uGlow - 0.6, 0.0, 1.0) * 0.85);
     a *= clamp((0.3 + 0.7 * nv) * uGlow, 0.0, 1.0) * (0.72 + 0.28 * n3(vL * 9.0 + vec3(sd, -t, 0.0))); }
   else {
-    float fine = f3(vL * vec3(7.0, 7.0, 5.0) + sd + vec3(0.0, 0.0, -t * 0.5)), hg = vD.y, hh = vD.x * 0.6 + fine * 0.5;
-    float dens = smoothstep(0.22 + 0.42 * hg + uSpill * 0.7, 0.7 + 0.3 * hg + uSpill * 0.7, hh + nv * 0.3);
-    c = mix(vec3(0.12, 0.045, 0.05), vec3(0.44, 0.2, 0.15), hh) + heat(uGlow * (1.0 - hg) * (0.35 + 0.5 * (1.0 - vD.x))) * 0.7 * (1.0 - hg);
-    a *= dens * (1.0 - hg * 0.65); }
+    float fine = f3(vL * vec3(7.0, 7.0, 5.0) + sd + vec3(0.0, 0.0, -t * 0.5)), hg = vD.y, hh = vD.x * 0.6 + fine * 0.5, g2 = uGlow2;
+    float dens = smoothstep(0.22 + 0.42 * hg * (1.0 - g2) + uSpill * 0.7, 0.7 + 0.3 * hg * (1.0 - g2) + uSpill * 0.7, hh + nv * 0.3);
+    c = mix(vec3(0.12, 0.045, 0.05), vec3(0.44, 0.2, 0.15), hh) * (1.0 - 0.5 * g2) + heat(uGlow * (1.0 - hg) * (0.35 + 0.5 * (1.0 - vD.x))) * 0.7 * (1.0 - hg)
+      + (mix(vec3(0.5, 0.03, 0.04), vec3(0.12, 0.006, 0.02), smoothstep(-0.3, 0.7, n.z)) * (0.5 + 0.8 * vD.x) + heat(g2 * smoothstep(0.6, 0.1, vD.x + 0.2 * (fine - 0.5)) * (0.6 + 0.6 * smoothstep(0.4, -0.6, n.z))) * 1.1) * step(0.01, g2);
+    a *= dens * (1.0 - hg * 0.65 * (1.0 - g2)); }
   a = clamp(a, 0.0, 1.0) * hole; gl_FragColor = vec4(min(c, vec3(1.0)) * a, a);
 }`;
   const UFN = ['uR0', 'uR1', 'uR2', 'uT', 'uPX', 'uPY', 'uPD', 'uCl', 'uV', 'uGlow', 'uAlpha', 'uKind', 'uFx', 'uRim', 'uAmb', 'uLow', 'uWear', 'uGlow2', 'uSpill', 'uTime', 'uDsp'];

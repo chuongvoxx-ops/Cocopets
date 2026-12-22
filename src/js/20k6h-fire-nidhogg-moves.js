@@ -1355,12 +1355,12 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       float sh = fbm(vec2(u.x * 6.0 - tt * 11.0, u.y / w * 0.9 + sd)), sheath = exp(-sq(u.y / (w * 2.2))) * (0.3 + 0.9 * sh), fr = fbm(vec2(u.x * 10.0 - tt * 16.0, u.y / w * 0.6 - sd)), fringe = exp(-sq(u.y / (w * 3.6))) * smoothstep(0.4, 0.75, fr + 0.2) * 0.75;
       float ends = smoothstep(-1.0, -0.93, u.x) * (1.0 - smoothstep(0.95, 1.0, u.x)), hd = exp(-sq((u.x - 0.93) / 0.05) - sq(u.y / (w * 2.0)));
       L = (WH * (core * 1.8 + inner * 0.45 + hd) + vec3(1.0, 0.5, 0.36) * inner * 0.6 + SC * (sheath + (wr1 + wr2) * 0.85 + fringe) + DS * fringe * 0.5) * ends * (0.2 + 0.8 * k) * (1.0 - smoothstep(0.8, 1.0, ay)) * pk; }
-    else if (v_k < 1395.5) { float p = v_q.x, q1 = (1.0 - p) * (1.0 - p), core = exp(-r * r / (0.012 + 0.5 * p)) * q1 * 2.4, wide = exp(-r * r / (0.18 + 0.3 * p)) * q1 * 0.85;
-      float ray = (pow(abs(cos(an * 2.0 + 0.4)), 40.0) + 0.6 * pow(abs(cos(an * 6.0 + sd)), 18.0) + 0.35 * pow(abs(cos(an * 13.0 - sd)), 10.0)) * exp(-r * (2.6 - 1.5 * p)) * (1.0 - p);
-      L = (WH * (core + ray * 1.3 + wide * 0.6) + vec3(1.0, 0.85, 0.6) * wide * 0.6 + GD * (core * 0.6 + ray * 0.5) + SC * exp(-r * r / 0.6) * (1.0 - p) * 0.35) * edge * v_q.z; }
-    else if (v_k < 1396.5) { float p = v_q.x, th = max(0.01, v_q.z), R0 = p * 0.95, d = r - R0, nz = 0.5 + 0.5 * n2(vec2(an * 9.0 + sd, p * 5.0)), front = exp(-sq(d / th)), back = smoothstep(-th * 12.0, 0.0, d) * step(d, 0.0);
+    else if (v_k < 1395.5) { float p = v_q.x, q1 = (1.0 - p) * (1.0 - p) * (1.0 - p), core = exp(-r * r / (0.01 + 0.3 * p)) * q1 * 2.0, wide = exp(-r * r / (0.15 + 0.3 * p)) * q1 * 0.8;
+      float ray = (pow(abs(cos(an * 2.0 + 0.4)), 40.0) + 0.6 * pow(abs(cos(an * 6.0 + sd)), 18.0) + 0.35 * pow(abs(cos(an * 13.0 - sd)), 10.0)) * exp(-r * (2.8 - 1.5 * p)) * (1.0 - p) * (1.0 - p);
+      L = (WH * (core + ray * 1.2 + wide * 0.6) + vec3(1.0, 0.85, 0.6) * wide * 0.6 + GD * (core * 0.6 + ray * 0.5) + SC * exp(-r * r / 0.6) * (1.0 - p) * 0.3) * edge * v_q.z; }
+    else if (v_k < 1396.5) { float p = v_q.x, th = max(0.006, v_q.z), R0 = p * 0.95, d = r - R0, nz = 0.5 + 0.5 * n2(vec2(an * 9.0 + sd, p * 5.0)), front = exp(-sq(d / th)), back = smoothstep(-th * 14.0, 0.0, d) * step(d, 0.0);
       float stk = pow(n2(vec2(an * 40.0 + sd, r * 3.0 - p * 6.0)), 2.0);
-      L = (WH * front * 1.1 + SC * (front * 1.3 + back * (0.2 + 0.5 * nz * stk)) + GD * (exp(-sq((d + th * 2.4) / (th * 1.5))) * 0.55 + back * stk * 0.25)) * (1.0 - smoothstep(0.72, 1.0, p)) * edge; }
+      L = (WH * front * 0.8 + SC * (front * 1.4 + exp(-sq(d / (th * 4.0))) * 0.5 + back * (0.15 + 0.5 * nz * stk)) + GD * (exp(-sq((d + th * 2.4) / (th * 1.5))) * 0.5 + back * stk * 0.25)) * (1.0 - smoothstep(0.72, 1.0, p)) * edge; }
     else if (v_k < 1397.5) { float p = v_q.x, R0 = (1.0 - p) * 0.8, ring = exp(-sq((r - R0) / (0.025 + 0.05 * (1.0 - p)))), st = pow(abs(cos(an * 9.0 + sd)), 24.0) * smoothstep(R0, R0 + 0.2, r) * (1.0 - smoothstep(R0 + 0.2, R0 + 0.55, r)) * 0.7, pt = exp(-r * r / 0.004) * p * p * 2.5;
       float swl = pow(0.5 + 0.5 * sin(an * 5.0 + log(r + 0.02) * 6.0 + p * 20.0), 4.0) * (1.0 - smoothstep(0.0, R0 + 0.05, r)) * 0.5 * (1.0 - p);
       L = (WH * (ring * 0.9 + pt) + SC * (ring + st + swl)) * edge * pk; }
@@ -1376,10 +1376,11 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       float tA = mod(a2, 1.5708) - 0.7854, tB = mod(a2 + 0.7854, 1.5708) - 0.7854, oct = (exp(-sq((rr * cos(tA) - 0.5657) / w1)) + exp(-sq((rr * cos(tB) - 0.5657) / w1))) * step(rr, 0.8);
       float o2 = exp(-sq((rr - 0.4) / w1)) + 0.6 * exp(-sq((rr - 0.3) / w1)), spk = exp(-sq((fract(a1 * 1.2732) - 0.5) / max(0.025, px * 2.0) * rr)) * step(0.4, rr) * step(rr, 0.565) * 0.8, fill = (1.0 - smoothstep(0.2, 0.95, rr)) * (0.07 + 0.3 * fl);
       L = (SC * (o1 + gly + oct * 0.9 + o2 + spk + fill) + WH * ((o1 + oct * 0.6 + o2 * 0.6) * (0.25 + fl) + exp(-rr * rr / 0.03) * (0.4 + fl))) * (1.0 - smoothstep(0.94, 1.0, rr)) * min(1.0, op * 1.5); }
-    else if (v_k < 1402.5) { float p = v_q.x, R0 = 1.0 - (1.0 - p) * (1.0 - p) * (1.0 - p), ring = exp(-sq((r - R0 * 0.95) / (0.012 + 0.02 * (1.0 - p)))) * (1.0 - p); vec2 vo = rzVor(u * 3.6 + sd, sd);
-      float wob = n2(u * 11.0 + sd), ln = smoothstep(0.075, 0.0, vo.y + (wob - 0.5) * 0.04) * step(r, R0 * 0.95) * smoothstep(0.05, 0.2, r), dec = (1.0 - smoothstep(0.25, 1.0, p)) * (0.35 + 0.65 * smoothstep(R0 - 0.5, R0, r));
-      float ray = pow(abs(cos(an * 8.0 + sd)), 30.0) * exp(-sq((r - R0 * 0.8) / 0.2)) * (1.0 - p) * 0.6;
-      L = (WH * (ring * 1.2 + ln * dec * 0.7 + ray * 0.5) + SC * (ring + ln * dec * 1.2 + ray + exp(-r * r / 0.1) * (1.0 - p) * 0.5)) * edge; }
+    else if (v_k < 1402.5) { float p = v_q.x, R0 = 1.0 - (1.0 - p) * (1.0 - p) * (1.0 - p), ring = exp(-sq((r - R0 * 0.95) / (0.012 + 0.02 * (1.0 - p)))) * (1.0 - p);
+      float ka = an * 1.7507 + sd, ki = floor(ka), hk = h1(vec2(ki, sd)), jag = (n2(vec2(r * 9.0 + ki * 3.1, sd)) - 0.5) * 0.9 + (n2(vec2(r * 23.0, ki + sd)) - 0.5) * 0.35, len = 0.35 + 0.6 * hk, rm = min(len, R0 * 0.95);
+      float da = (fract(ka) - 0.5 - jag * 0.55) * 0.5712 * r, ln = exp(-sq(da / (0.005 + 0.012 * max(0.0, 1.0 - r / len)))) * step(r, rm) * smoothstep(0.03, 0.12, r), gl2 = exp(-sq(da / 0.035)) * step(r, rm) * smoothstep(0.03, 0.12, r);
+      float da2 = da - (r - len * 0.45) * (hk - 0.5) * 1.3 * r, ln2 = exp(-sq(da2 / 0.007)) * step(len * 0.45, r) * step(r, min(len * 0.85, R0 * 0.95)) * 0.7, dec = 1.0 - smoothstep(0.3, 1.0, p);
+      L = (WH * (ring * 1.2 + ln * dec * 0.8) + SC * (ring + (ln + ln2) * dec * 1.2 + gl2 * dec * 0.35 + exp(-r * r / 0.1) * (1.0 - p) * 0.5)) * edge; }
     else if (v_k < 1403.5) { float x = u.x, al = 0.5 + 0.5 * u.y, tp = smoothstep(0.0, 0.15, al) * (0.4 + 0.6 * al) * (1.0 - smoothstep(0.9, 1.0, al)), A = smoothstep(0.035, 0.11, x) * (1.0 - smoothstep(0.24, 0.46, x)) * tp * 0.66 * v_q.x * v_c.a;
       gl_FragColor = vec4(vec3(0.03, 0.012, 0.016) * A, A); return; }
     else if (v_k < 1404.5) { float x = u.x, tp = pow(max(0.0, 1.0 - x), 1.3) * smoothstep(0.0, 0.05, x), w = 0.16 * (0.3 + 0.7 * tp) + 0.02;
@@ -1389,7 +1390,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       L = (GD * (ds * 0.55 + mo * 0.5) + WH * (exp(-q * q * 9.0) * 0.25 + mo * 0.3)) * ins * (1.0 - 0.75 * al) * smoothstep(0.0, 0.08, al) * (1.0 - smoothstep(0.86, 1.0, al)) * v_q.x * pk; }
     else if (v_k < 1406.5) { float x = u.x, e = 1.0 - x * x, tq = v_q.x, off = bhJag(x, sd, tq), d = abs(u.y - off * e * 0.8), bx = h1(vec2(sd, tq)) * 0.8 - 0.6, o2 = off + (n2(vec2(x * 5.0 + sd * 2.0, tq)) - 0.3) * 1.3 * smoothstep(bx, bx + 0.6, x);
       float d2 = abs(u.y - o2 * e * 0.8), br = exp(-sq(d2 / 0.03)) * step(bx, x) * (1.0 - smoothstep(bx + 0.3, bx + 0.9, x));
-      L = (WH * (exp(-sq(d / 0.035)) * 1.25 + br * 0.5) + SC * (exp(-sq(d / 0.2)) * 0.9 + exp(-sq(d / 0.05)) + br * 0.9 + exp(-sq(d2 / 0.14)) * 0.3 * step(bx, x))) * smoothstep(0.0, 0.12, e) * (1.0 - smoothstep(0.8, 1.0, ay)) * v_q.z; }
+      L = (WH * (exp(-sq(d / 0.022)) * 0.9 + br * 0.3) + SC * (exp(-sq(d / 0.24)) * 1.0 + exp(-sq(d / 0.06)) * 1.3 + br * 1.1 + exp(-sq(d2 / 0.14)) * 0.4 * step(bx, x))) * smoothstep(0.0, 0.12, e) * (1.0 - smoothstep(0.8, 1.0, ay)) * v_q.z; }
     else if (v_k < 1407.5) { float d = abs(r - 0.9), th = max(0.008, v_q.x), hf = v_q.z, side = hf > 0.5 ? smoothstep(-0.03, 0.03, u.y) : hf < -0.5 ? smoothstep(0.03, -0.03, u.y) : 1.0;
       L = (mix(col, WH, 0.75) * exp(-sq(d / th)) + col * exp(-sq(d / (th * 5.0))) * 0.45) * side * (0.8 + 0.2 * n2(vec2(an * 14.0, sd))); }
     else if (v_k < 1408.5) { float ca = cos(v_q.x), sa = sin(v_q.x); vec2 q = vec2(u.x * ca - u.y * sa, (u.x * sa + u.y * ca) * (1.6 + sin(v_q.x * 2.3))); float d = length(q), A = (1.0 - smoothstep(0.55, 0.9, d)) * v_c.a;

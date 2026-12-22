@@ -27,7 +27,7 @@ const BAHA_ULT = (() => {
   const { sin, cos, hypot, max, min, pow, floor, atan2, abs, sqrt, PI } = Math, TAU = PI * 2, cl = u => (u < 0 ? 0 : u > 1 ? 1 : u), lerp = (a, b, u) => a + (b - a) * u;
   const sstep = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, eout = u => 1 - pow(1 - cl(u), 3), bump = (t, a, b, c, d) => sstep(a, b, t) * (1 - sstep(c, d, t));
   /* the timeline (s at len 6.0; fractions of the cast otherwise), the radius, the picture's sizes (tiles) */
-  const CFG = { len: 6.0, asc: 0.75, conv: 2.35, rel: 3.45, det: 3.60, R: 16, riseZ: 2.0, rings: [0.3, 0.54, 0.78], beamT: 0.2, cloudH: 12.5, capR: 7.4, shockR: 30, sq: 0.36, dark: 0.46, darkBoss: 0.28, zoom: 0.6, zoomRm: 0.86, beamW: 2.1 };   /* (nuclear in scale: the camera pulls back to 0.6 as the beam fires; the cap then spans a phone's whole width, the column runs the height of the play area, the shock leaves the screen) */
+  const CFG = { len: 6.0, asc: 0.75, conv: 2.35, rel: 3.45, det: 3.60, R: 16, riseZ: 2.0, rings: [0.3, 0.54, 0.78], beamT: 0.2, cloudH: 9, capR: 6.8, shockR: 30, sq: 0.36, dark: 0.46, darkBoss: 0.28, zoom: 0.6, zoomRm: 0.86, beamW: 2.1 };   /* (nuclear in scale: the camera pulls back to 0.6 as the beam fires; the cap then spans a phone's whole width, the column runs the height of the play area, the shock leaves the screen) */
   function create(H) {
     const X = H.X, me = H.me, g = H.g, T = H.T, S = H.S, FX = H.FX, COL = H.COL, SND = H.SND, sx = H.sx, sy = H.sy, rmo = H.rmo, lowFx = H.lowFx, shk = H.shk, note = H.note, hiss = H.hiss;
     const sc = CFG.len / 6, UT = { asc: CFG.asc * sc, conv: CFG.conv * sc, rel: CFG.rel * sc, det: CFG.len * 0.6, len: CFG.len };   // (the detonation at 60% of the cast, whatever its length)
@@ -107,13 +107,13 @@ const BAHA_ULT = (() => {
     const holds = a => !!(UL && UL.a === a);
 
     /* ================= drawing (pictures only) ================= */
-    const dark = J => (J.boss ? CFG.darkBoss : CFG.dark) * sstep(UT.asc * 0.5, UT.conv * 0.7, J.t) * (1 - 0.45 * sstep(UT.det, UT.det + 0.5, J.t)) * (1 - sstep(UT.len - 1.1, UT.len - 0.2, J.t));
+    const dark = J => (J.boss ? CFG.darkBoss : CFG.dark) * sstep(UT.asc * 0.5, UT.conv * 0.7, J.t) * (1 - 0.85 * sstep(UT.det - 0.03, UT.det + 0.08, J.t))   /* (the detonation lights the sky: the dark lifts with it, so the cloud keeps its colour) */ * (1 - sstep(UT.len - 1.1, UT.len - 0.2, J.t));
     const hsh = (a, b) => { const v = sin(a * 127.1 + b * 311.7) * 43758.5453; return v - floor(v); };
     /* the beam's two ends on the screen: the jaws (his real anchor) and the locked ground point; how far its head has travelled (0..1) */
     function beamEnds(J, Tz) { const a = J.a; if (H.anW(a, 'mouth', AW)) { J.mx = sx(AW.x); J.my = sy(AW.y); } else { J.mx = sx(a.x); J.my = sy(a.y) - 4 * Tz; } J.gx = sx(J.ix); J.gy = sy(J.iy) - 0.15 * Tz; }
     /* the cloud's own measures at a moment (tau s after the detonation, at len 6.0): shared by its meshes and the painter's light round them */
     const CL = { tau: 0, Hc: 0, Rc: 0, rl: 0, zc: 0, fade: 0, er: 0 };
-    function cloudAt(J) { const tau = (J.t - UT.det) / sc, g2 = eout((tau - 0.12) / 1.35); CL.tau = tau; CL.Hc = CFG.cloudH * eout(tau / 1.5) + 0.5 * tau; CL.Rc = 1.7 + (CFG.capR - 1.7) * g2 + 0.3 * tau; CL.rl = CL.Rc * 0.37; CL.zc = CL.Hc + CL.rl * 0.2; CL.fade = 1 - sstep(1.9, 2.4, tau); CL.er = sstep(1.55, 2.4, tau) * 0.8; return CL; }
+    function cloudAt(J) { const tau = (J.t - UT.det) / sc, g2 = eout((tau - 0.12) / 1.35); CL.tau = tau; CL.Hc = CFG.cloudH * eout(tau / 1.5) + 0.6 * tau; CL.Rc = 1.7 + (CFG.capR - 1.7) * g2 + 0.3 * tau; CL.rl = CL.Rc * 0.37; CL.zc = CL.Hc + CL.rl * 0.2; CL.fade = 1 - sstep(1.9, 2.4, tau); CL.er = 0; return CL; }
     /* the floor: the mark on legal ground, the scorch of the strike, the shock crossing the floor, the cracks of light it leaves */
     function drawGround(c, Q) { const J = UL; if (!J) return; const t = J.t, Tz = T(), X0 = sx(J.ix), Y0 = sy(J.iy);
       if (!Q) { c.save(); c.globalCompositeOperation = 'lighter'; if (t < UT.det) { c.globalAlpha = 0.7 * sstep(0.1, UT.asc, t); c.strokeStyle = COL.scarlet; c.lineWidth = 2; for (let q = 0; q < 2; q++) { c.beginPath(); c.arc(X0, Y0, Tz * (1.6 - 0.5 * sstep(UT.asc, UT.conv, t)) * (1 + 0.7 * q), 0, TAU); c.stroke(); c.globalAlpha *= 0.5; } }
@@ -125,9 +125,9 @@ const BAHA_ULT = (() => {
         for (let i = 0; i < 4; i++) { const an = i * PI / 2 + t * 0.9 * (J.locked ? 0 : 1); Q.rbeam(X0 + cos(an) * R * 0.7, Y0 + sin(an) * R * 0.7, X0 + cos(an) * R * 1.25, Y0 + sin(an) * R * 1.25, Tz * 0.04, col, 0.8 * k, 1, 0.3); }
         if (t > UT.conv) { const hit = sstep(UT.conv + CFG.beamT * sc - 0.02, UT.conv + CFG.beamT * sc + 0.05, t), cp = sstep(UT.rel, UT.det, t); Q.glow(X0, Y0, Tz * (3.4 - 3.0 * cp), COL.scarlet, 0.6 * hit); Q.glow(X0, Y0, Tz * (1.3 - 1.1 * cp), '#FFFFFF', 0.85 * hit); if (FX && hit > 0.05) FX.P.crack(Q, X0, Y0, Tz * 3.2, 0.25 + 0.3 * cl((t - UT.conv) / (UT.rel - UT.conv)), J.seed, 0.8 * hit * (1 - cp)); } }
       else if (FX) { const tau = (t - UT.det) / sc, u = cl(tau / 1.25), Rs = CFG.shockR * Tz, P = FX.P;   // (the shock crossing the floor to the horizon; the floor lit by the fire; the cracks it leaves)
-        const sk = 1 - sstep(1.2, 2.4, tau); Q.glow(X0, Y0, Tz * 9, COL.ember, 0.5 * sk, CFG.sq + 0.14); Q.glow(X0, Y0, Tz * 4.2, COL.gold, 0.6 * sk * (1 - sstep(0, 1.8, tau)), CFG.sq + 0.14);
-        P.crack(Q, X0, Y0, Tz * 7.5, cl(tau / 2.2) * 0.9, J.seed + 2, 0.9 * sk);
-        P.shock(Q, X0, Y0, Rs, Rs * CFG.sq, eout(u), 0.02, J.seed, 1); P.shock(Q, X0, Y0, Rs * 0.62, Rs * 0.62 * CFG.sq, eout(cl(u * 1.25)), 0.032, J.seed + 3, 0.7); } }
+        const sk = 1 - sstep(1.2, 2.4, tau); Q.glow(X0, Y0, Tz * 13, COL.ember, 0.6 * sk, CFG.sq + 0.2); Q.glow(X0, Y0, Tz * 5, COL.gold, 0.65 * sk * (1 - sstep(0, 1.8, tau)), CFG.sq + 0.14);
+        P.crack(Q, X0, Y0, Tz * 8.5, cl(tau / 2.2) * 0.9, J.seed + 2, 0.9 * sk, CFG.sq + 0.14);
+        P.shock(Q, X0, Y0, Rs, Rs * CFG.sq, eout(u), 0.009, J.seed, 1); P.shock(Q, X0, Y0, Rs * 0.62, Rs * 0.62 * CFG.sq, eout(cl(u * 1.25)), 0.012, J.seed + 3, 0.6); } }
     /* the gold rings across the beam: half -1 their far sides (behind the beam), 1 their near sides, 0 whole */
     const RR = [1.15, 1.5, 1.9];
     function beamRings(Q, J, Tz, half, hd, bk, mode) { const P = FX.P, bx = J.gx - J.mx, by = J.gy - J.my, bl = hypot(bx, by) || 1, ux = bx / bl, uy = by / bl, t = J.t;
@@ -170,22 +170,18 @@ const BAHA_ULT = (() => {
     function cloud(c, J, Tz) { const M = FX.M3; if (!M.build()) return false; const C = cloudAt(J), tau = C.tau; if (tau < 0) return false; const sd = J.seed, lo = lowFx(), MK = FX.MK, Hc = C.Hc, Rc = C.Rc, rl = C.rl, zc = C.zc, er = C.er, mph = tau * 1.3;
       M.begin(J.t);
       // the cap: a huge crown of rolling lobes (an outer ring turning outward and under, a second ring above it, a crown on top), dark scarlet, lit orange-gold from beneath, its creases glowing
-      if (tau > 0.12) { const hot = 1.65 - 0.95 * sstep(0.35, 1.9, tau), wear = sstep(0.4, 1.6, tau), roll = -(1.1 * tau + 1.3 * (1 - Math.exp(-tau * 1.6))), n = lo ? 8 : 11, n2 = lo ? 5 : 7;
-        for (let i = 0; i < n; i++) { const an = i * TAU / n + sd, wob = 0.1 * sin(tau * 1.7 + i * 2.1); M.add('lobe', MK.cap, cos(an) * Rc * 0.7, sin(an) * Rc * 0.7, zc - 0.1 * rl + wob * rl, rl * (1 + 0.12 * sin(i * 1.3)), rl * (1.06 + 0.12 * cos(i * 1.7)), rl * 0.8, an, 1, 0, hot, sd + i * 1.37, er, wear, 0.27, 2.3, roll, mph); }
-        for (let i = 0; i < n2; i++) { const an = i * TAU / n2 + sd * 2; M.add('lobe', MK.cap, cos(an) * Rc * 0.37, sin(an) * Rc * 0.37, zc + rl * 0.5, rl, rl, rl * 0.86, an, 1, 0, hot * 0.85, sd + 20 + i, er, wear, 0.27, 2.3, roll * 0.7, mph); }
-        for (let i = 0; i < 3; i++) { const an = i * TAU / 3 + sd * 3; M.add('lobe', MK.cap, cos(an) * Rc * 0.14, sin(an) * Rc * 0.14, zc + rl * 0.95, rl * 0.9, rl * 0.9, rl * 0.76, an, 1, 0, hot * 0.7, sd + 40 + i, er, wear, 0.27, 2.3, roll * 0.4, mph); } }
-      // the surge at its foot: a low ring of the same smoke rolling out along the ground from the fireball, thinning as it goes
-      { const u = cl(tau / 1.5), Rs = 1.6 + 7.2 * eout(u), es = max(er, sstep(0.7, 1.9, tau) * 0.92); if (es < 0.9) M.add('surge', MK.cap, 0, 0, 0.5 + 0.5 * u, Rs, Rs, 3.6 + 2.2 * u, tau * 0.3, 1, 0, 1.4 - 0.8 * u, sd + 50, es, sstep(0.3, 1.2, tau), 0.085, 5.5, 0, mph); }
-      // the bright column: a white-gold stem streaming upward, flared at its foot and where it opens under the cap
-      { const rw = 1.35 + 0.35 * min(tau, 1.6), fa = 0.99; if (Hc > 0.3) { M.add('column', MK.column, 0, 0, 0, rw, rw, Hc + rl * 0.5, tau * 0.4, fa, 1.6 - 0.55 * sstep(0.8, 2.1, tau), 0, sd + 3, er * 0.5, 0, 0.05, 4.5, 0, mph); M.add('column', MK.column, 0, 0, 0, rw * 0.5, rw * 0.5, Hc + rl * 0.5, -tau * 0.7, fa, 1.65, 0, sd + 4, er * 0.4, 0, 0.03, 6, 0, mph); } }
-      // the fireball at the foot (white-gold, swelling, cooling to scarlet as it is drawn up), its skirt along the ground; the fire spreading under the crown
-      { const fb = 1.6 + 4.4 * eout(tau / 0.45), fa = (1 - sstep(0.8, 1.7, tau)) * 0.99; M.add('ball', MK.plasma, 0, 0, fb * 0.55 + 1.6 * sstep(0.3, 1.3, tau), fb, fb, fb * 0.92, tau * 0.7, fa, 1.65 - 0.8 * sstep(0.25, 1.4, tau), 0, sd, 0.1 * sstep(0.9, 1.7, tau), 0, 0.07, 3.2, 0, mph);
-        M.add('ball', MK.plasma, 0, 0, 0.5, fb * 1.55, fb * 1.55, fb * 0.34, -tau * 0.4, fa * 0.9, 1.35 - 0.7 * sstep(0.2, 1.3, tau), 0, sd + 6, 0.15 * sstep(0.8, 1.7, tau), 0, 0.06, 4, 0, mph);
-        if (tau > 0.12) M.add('ball', MK.plasma, 0, 0, zc - 0.5 * rl, Rc * 0.8, Rc * 0.8, rl * 0.62, tau * 0.4, 0.97, 1.55 - 0.55 * sstep(0.6, 2.0, tau), 0, sd + 9, er * 0.6, 0, 0.06, 3, 0, mph); }
-      // rings: the shock racing out across the arena and off the screen with its dust wall, a second fainter front; soft collars of vapour round the stem; the fine scarlet ring under the brim
-      { const u = cl(tau / 1.3), R = CFG.shockR * eout(u), a = 1 - sstep(0.72, 1, u); M.add('dust', MK.dust, 0, 0, 0.3, R * 0.93, R * 0.93, 5 + 7 * u, tau * 0.2, 0.85 * a, 1.1 * (1 - u), 0, sd, 0.1 + 0.5 * u, 0, 0.05, 7, 0, mph); M.add('ring', MK.ring, 0, 0, 0.12, R, R, R * 0.5, 0, a * 0.99, 1.5, 0, sd, 0, 0, 0);
-        const u2 = cl((tau - 0.18) / 1.5); if (u2 > 0) { const R2 = CFG.shockR * 0.7 * eout(u2); M.add('ring', MK.ring, 0, 0, 0.12, R2, R2, R2 * 0.4, 0, 0.6 * (1 - sstep(0.6, 1, u2)), 1.0, 0, sd + 5, 0, 0, 0); } }
-      for (let i = 0; i < 3; i++) { const q = C2[i], u = cl((tau - q[1]) / 1.25); if (u <= 0) continue; const r2 = q[2] + q[3] * eout(u); M.add('dust', MK.ring, 0, 0, Hc * q[0], r2 * 0.9, r2 * 0.9, 0.7, 0, (1 - sstep(0.5, 1, u)) * 0.4, 0.9, 0, sd + i, 0, 1, 0); }
+      if (tau > 0.12) { const hot = 1.65 - 0.7 * sstep(0.35, 1.9, tau), wear = 0.8 * sstep(0.4, 1.8, tau), roll = -(1.1 * tau + 1.3 * (1 - Math.exp(-tau * 1.6))), n = lo ? 8 : 11, n2 = lo ? 5 : 7, lz = zc - rl * 0.9;   /* (lz: the height of the fire that lights it, in the stem's head) */
+        for (let i = 0; i < n; i++) { const an = i * TAU / n + sd, wob = 0.1 * sin(tau * 1.7 + i * 2.1); M.add('lobe', MK.cap, cos(an) * Rc * 0.73, sin(an) * Rc * 0.73, zc - 0.25 * rl + wob * rl, rl * (1 + 0.12 * sin(i * 1.3)), rl * (1.06 + 0.12 * cos(i * 1.7)), rl * 0.7, an, 1, lz, hot, sd + i * 1.37, 0, wear, 0.3, 1.75, roll, mph); }
+        for (let i = 0; i < n2; i++) { const an = i * TAU / n2 + sd * 2; M.add('lobe', MK.cap, cos(an) * Rc * 0.38, sin(an) * Rc * 0.38, zc + rl * 0.32, rl, rl, rl * 0.76, an, 1, lz, hot * 0.88, sd + 20 + i, 0, wear, 0.3, 1.75, roll * 0.7, mph); }
+        for (let i = 0; i < 3; i++) { const an = i * TAU / 3 + sd * 3; M.add('lobe', MK.cap, cos(an) * Rc * 0.14, sin(an) * Rc * 0.14, zc + rl * 0.66, rl * 0.92, rl * 0.92, rl * 0.7, an, 1, lz, hot * 0.75, sd + 40 + i, 0, wear, 0.3, 1.75, roll * 0.4, mph); } }
+      // the surge at its foot: a low ring of the same fire-lit smoke rolling out along the ground from the fireball, breaking into puffs as it thins
+      { const u = cl(tau / 1.7), Rs = 1.6 + 5.6 * eout(u), es = sstep(0.75, 1.75, tau); if (es < 0.97) M.add('surge', MK.cap, 0, 0, 0.55 + 0.4 * u, Rs, Rs, 4.2 + 1.6 * u, tau * 0.35, 1, 0.8, 1.5 - 0.7 * u, sd + 50, es, 0.6 * u, 0.075, 5, 0, mph); }
+      // the bright column: a white-gold stem streaming upward, flared at its foot and where it opens under the cap; it cools and thins before the smoke does
+      { const rw = 1.45 + 0.35 * min(tau, 1.6), fa = 0.99 * (1 - 0.75 * sstep(1.6, 2.3, tau)), ht = 1.6 - 0.75 * sstep(0.8, 2.1, tau); if (Hc > 0.3) { M.add('column', MK.column, 0, 0, 0, rw, rw, Hc + rl * 0.5, tau * 0.4, fa, ht, 0, sd + 3, 0.5 * sstep(1.5, 2.4, tau), 0, 0.06, 4.5, 0, mph); M.add('column', MK.column, 0, 0, 0, rw * 0.5, rw * 0.5, Hc + rl * 0.5, -tau * 0.7, fa, ht + 0.05, 0, sd + 4, 0.4 * sstep(1.5, 2.4, tau), 0, 0.03, 6, 0, mph); } }
+      // the fireball at the foot: white-gold, swelling, cooling to scarlet as it is drawn up into the cap
+      { const fb = 1.6 + 3.9 * eout(tau / 0.45), fa = (1 - sstep(0.75, 1.5, tau)) * 0.99; M.add('ball', MK.plasma, 0, 0, fb * 0.6 + 2.2 * sstep(0.3, 1.3, tau), fb, fb, fb * 0.95, tau * 0.7, fa, 1.65 - 0.8 * sstep(0.25, 1.4, tau), 0, sd, 0.12 * sstep(0.8, 1.5, tau), 0, 0.16, 2.2, 0, mph); }
+      // the shock's dust wall racing out across the arena and off the screen; the fine scarlet ring under the brim
+      { const u = cl(tau / 1.3), R = CFG.shockR * eout(u), a = 1 - sstep(0.72, 1, u); M.add('dust', MK.dust, 0, 0, 0.3, R * 0.93, R * 0.93, 5 + 7 * u, tau * 0.2, 0.85 * a, 1.1 * (1 - u), 0, sd, 0.1 + 0.5 * u, 0, 0.05, 7, 0, mph); }
       if (tau > 0.3) { const ur = cl((tau - 0.3) / 1.6), r2 = Rc * (1.1 + 0.5 * eout(ur)); M.add('ring', MK.ring, 0, 0, zc - rl * 0.55, r2, r2, r2 * 0.6, 0, (1 - sstep(0.65, 1, ur)) * 0.99, 1.4, 0, sd, 0, 0, 0); }
       return M.flush(c, sx(J.ix), sy(J.iy), Tz, CFG.shockR + 1, CFG.shockR + 1, CFG.cloudH + CFG.capR * 0.75 + 5, CFG.shockR * CFG.sq + 2, C.fade, me.x - J.ix, me.y - J.iy, me.dead ? 0 : 0.85); }
     /* the cloud without the mesh system (the painter alone): the same three shapes in soft quads: the bright column, the dark rolling cap lit from beneath, the fine rings */
