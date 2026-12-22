@@ -27,7 +27,7 @@ const BAHA_ULT = (() => {
   const { sin, cos, hypot, max, min, pow, floor, atan2, abs, sqrt, PI } = Math, TAU = PI * 2, cl = u => (u < 0 ? 0 : u > 1 ? 1 : u), lerp = (a, b, u) => a + (b - a) * u;
   const sstep = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, eout = u => 1 - pow(1 - cl(u), 3), bump = (t, a, b, c, d) => sstep(a, b, t) * (1 - sstep(c, d, t));
   /* the timeline (s at len 6.0; fractions of the cast otherwise), the radius, the picture's sizes (tiles) */
-  const CFG = { len: 6.0, asc: 0.75, conv: 2.35, rel: 3.45, det: 3.60, R: 16, riseZ: 2.0, rings: [0.3, 0.54, 0.78], beamT: 0.2, cloudH: 9, capR: 6.8, shockR: 30, sq: 0.36, dark: 0.46, darkBoss: 0.28, zoom: 0.6, zoomRm: 0.86, push: 0.09, beamW: 2.1 };   /* (nuclear in scale: the camera pulls back to 0.6 as the beam fires; the cap then spans a phone's whole width, the column runs the height of the play area, the shock leaves the screen) */
+  const CFG = { len: 6.0, asc: 0.75, conv: 2.35, rel: 3.45, det: 3.60, R: 16, riseZ: 2.0, rings: [0.3, 0.54, 0.78], beamT: 0.2, cloudH: 9, capR: 6.8, shockR: 30, sq: 0.36, dark: 0.46, darkBoss: 0.28, zoom: 0.6, zoomRm: 0.86, push: 0.09, neg: 0.1, beamW: 2.1 };   /* (nuclear in scale: the camera pulls back to 0.6 as the beam fires; the cap then spans a phone's whole width, the column runs the height of the play area, the shock leaves the screen) */
   function create(H) {
     const X = H.X, me = H.me, g = H.g, T = H.T, S = H.S, FX = H.FX, COL = H.COL, SND = H.SND, sx = H.sx, sy = H.sy, rmo = H.rmo, lowFx = H.lowFx, shk = H.shk, note = H.note, hiss = H.hiss;
     const sc = CFG.len / 6, UT = { asc: CFG.asc * sc, conv: CFG.conv * sc, rel: CFG.rel * sc, det: CFG.len * 0.6, len: CFG.len };   // (the detonation at 60% of the cast, whatever its length)
@@ -85,7 +85,7 @@ const BAHA_ULT = (() => {
       if (cross(UT.rel)) { try { if (X.sfx && X.sfx.duck) X.sfx.duck(0.05, UT.det - UT.rel + 0.08); if (typeof music !== 'undefined' && music.duck) music.duck(0.1, UT.det - UT.rel + 0.3); } catch (e) {} }   // (the silence: the sound ducked, combat still running)
       if (cross(UT.det)) { detonate(J);
         if (!J.cancelled) { SND.roar(0.5); note(36, 2.2, 'sine', 0.5, 24); note(55, 1.4, 'sawtooth', 0.12, 27, 0.02); hiss(1.1, 0.34, 240); hiss(0.5, 0.2, 1200, 0.03); try { if (X.sfx && X.sfx.crash) X.sfx.crash(); } catch (e) {}
-          shk(26, 1.1); if (f) { f.flash(0.34, '#FFF1E6', 0.34); const n = lowFx() ? 26 : 84; for (let i = 0; i < n; i++) { const an = f.rnd() * TAU, v = 4 + f.rnd() * 14, w = i % 4;   /* (thrown from the impact: fragments of light, pebbles, glowing chunks of the floor) */ if (w === 0) f.part(2, J.ix, J.iy, 0.1, cos(an) * v * 0.6, sin(an) * v * 0.5, 3 + f.rnd() * 4, 0.7 + f.rnd() * 0.5, 0.06 + f.rnd() * 0.05); else if (w === 1) f.part(9, J.ix, J.iy, 0.2, cos(an) * v * 0.75, sin(an) * v * 0.55, 4 + f.rnd() * 7, 0.9 + f.rnd() * 0.7, 0.09 + f.rnd() * 0.1); else f.part(3, J.ix, J.iy, 0.2, cos(an) * v, sin(an) * v * 0.6, 3 + f.rnd() * 6, 0.6 + f.rnd() * 0.6, 0.9 + f.rnd()); } }
+          shk(26, 1.1); J.negF = 1;   /* (the picture's negative for a split second: drawCine) */ if (f) { if (f.aftermath) f.aftermath(J.ix, J.iy, J.seed + 2);   /* (what it leaves in the room, long after: 20gf) */ f.flash(0.34, '#FFF1E6', 0.34); const n = lowFx() ? 26 : 84; for (let i = 0; i < n; i++) { const an = f.rnd() * TAU, v = 4 + f.rnd() * 14, w = i % 4;   /* (thrown from the impact: fragments of light, pebbles, glowing chunks of the floor) */ if (w === 0) f.part(2, J.ix, J.iy, 0.1, cos(an) * v * 0.6, sin(an) * v * 0.5, 3 + f.rnd() * 4, 0.7 + f.rnd() * 0.5, 0.06 + f.rnd() * 0.05); else if (w === 1) f.part(9, J.ix, J.iy, 0.2, cos(an) * v * 0.75, sin(an) * v * 0.55, 4 + f.rnd() * 7, 0.9 + f.rnd() * 0.7, 0.09 + f.rnd() * 0.1); else f.part(3, J.ix, J.iy, 0.2, cos(an) * v, sin(an) * v * 0.6, 3 + f.rnd() * 6, 0.6 + f.rnd() * 0.6, 0.9 + f.rnd()); } }
           try { if (X.light) X.light(J.ix, J.iy, 14, 1.6); } catch (e) {} } }
       // the aftermath's delayed, rolling rumble (on the fight's clock: it waits with a pause)
       if (J.fired) { const RB = [0.35, 0.8, 1.3, 1.9]; for (let i = 0; i < 4; i++) if (cross(UT.det + RB[i] * sc)) { hiss(0.9, 0.2 - 0.04 * i, 170 - 22 * i); note(44 - 4 * i, 1.0, 'sine', 0.22 - 0.045 * i, 30); if (i < 2) shk(7 - 3 * i, 0.4); }
@@ -132,7 +132,7 @@ const BAHA_ULT = (() => {
         P.shock(Q, X0, Y0, Rs, Rs * CFG.sq, eout(u), 0.009, J.seed, 1); P.shock(Q, X0, Y0, Rs * 0.62, Rs * 0.62 * CFG.sq, eout(cl(u * 1.25)), 0.012, J.seed + 3, 0.6); } }
     /* the gold rings across the beam: half -1 their far sides (behind the beam), 1 their near sides, 0 whole */
     const RR = [1.5, 2.0, 2.6];
-    function beamRings(Q, J, Tz, half, hd, bk, mode) { const P = FX.P, bx = J.gx - J.mx, by = J.gy - J.my, bl = hypot(bx, by) || 1, ux = bx / bl, uy = by / bl, t = J.t;
+    function beamRings(Q, J, Tz, half, hd, bk, mode) { Tz *= FX.SKs(); const P = FX.P, bx = J.gx - J.mx, by = J.gy - J.my, bl = hypot(bx, by) || 1, ux = bx / bl, uy = by / bl, t = J.t;
       for (let i = 0; i < 3; i++) { const f = CFG.rings[i], rx = J.mx + bx * f, ry = J.my + by * f, grow = sstep(-0.1, 0.25, (t - (UT.conv - 0.3 + i * 0.07)) / 0.3), turn = t * (i % 2 ? 1.3 : -1.1);
         if (mode === 0) P.ring(Q, rx, ry, Tz * RR[i] * grow, ux, uy, 0.34, 0.2, 0, 0, grow, turn);
         else if (mode === 2) { const dz = sstep(UT.det, UT.det + 0.8, t); P.ring(Q, rx, ry, Tz * RR[i] * (1 + 0.5 * dz), ux, uy, 0.34, 0.3 * (1 - dz), dz, 0, 1 - dz, turn); }
@@ -148,9 +148,9 @@ const BAHA_ULT = (() => {
       if (!Q) { air2D(c, J, Tz, hd, bk, on); if (J.fired && FX && FX.M3.ok()) cloud(c, J, Tz); return; }
       const P = FX.P;
       // the sphere: gathering through the convergence (a turbulent ball, arcs of lightning, an accretion swirl), spent as the beam goes
-      if (t > UT.asc && t < UT.conv + 0.25) { let ox = J.mx, oy = J.my; if (H.anW(a, 'muzzle', AW)) { ox = sx(AW.x); oy = sy(AW.y); } const ch = sstep(UT.asc, UT.conv, t), k = (1 - sstep(UT.conv, UT.conv + 0.22, t)); P.orb(Q, ox, oy, Tz * (1.0 - 0.4 * ch) * (0.4 + 0.6 * sstep(UT.asc, UT.asc + 0.3, t)), ch, t * 1.2, J.seed, k); if (ch > 0.5) P.flare(Q, ox, oy, Tz * 1.5 * ch, COL.hot, 0.7 * (ch - 0.5) * 2 * k, t * 0.7); }
+      if (t > UT.asc && t < UT.conv + 0.25) { let ox = J.mx, oy = J.my; if (H.anW(a, 'muzzle', AW)) { ox = sx(AW.x); oy = sy(AW.y); } const ch = sstep(UT.asc, UT.conv, t), k = (1 - sstep(UT.conv, UT.conv + 0.22, t)); const ks = FX.SKs(); P.orb(Q, ox, oy, Tz * ks * (1.0 - 0.4 * ch) * (0.4 + 0.6 * sstep(UT.asc, UT.asc + 0.3, t)), ch, t * 1.2, J.seed, k); if (ch > 0.5) P.flare(Q, ox, oy, Tz * ks * 1.5 * ch, COL.hot, 0.7 * (ch - 0.5) * 2 * k, t * 0.7); }
       if (on) { beamRings(Q, J, Tz, -1, hd, bk, 1);   // (the rings' far halves, behind the beam)
-        const ex2 = J.mx + bx * hd, ey2 = J.my + by * hd; P.beam(Q, J.mx, J.my, ex2, ey2, Tz * CFG.beamW, t, bk, J.seed, 1); Q.glow(J.mx, J.my, Tz * 1.0, '#FFFFFF', 0.85 * bk); P.flare(Q, J.mx, J.my, Tz * 2.2, COL.scarlet, 0.9 * bk, 0.4 + t * 0.5);
+        const ex2 = J.mx + bx * hd, ey2 = J.my + by * hd; const ks = FX.SKs(); P.beam(Q, J.mx, J.my, ex2, ey2, Tz * CFG.beamW * ks, t, bk, J.seed, 1); Q.glow(J.mx, J.my, Tz * ks, '#FFFFFF', 0.85 * bk); P.flare(Q, J.mx, J.my, Tz * 2.2 * ks, COL.scarlet, 0.9 * bk, 0.4 + t * 0.5);
         if (hd >= 1) { Q.glow(J.gx, J.gy, Tz * 2.6, COL.scarlet, 0.7 * bk); Q.glow(J.gx, J.gy, Tz * 1.0, '#FFFFFF', 0.95 * bk); P.flare(Q, J.gx, J.gy, Tz * (2.6 + 0.5 * sin(t * 37)), COL.hot, 0.9 * bk, t * 1.7); }
         beamRings(Q, J, Tz, 1, hd, bk, 1);
         if (t >= UT.rel) P.coll(Q, J.gx, J.gy, Tz * 2.6, sstep(UT.rel, UT.det, t), J.seed, 1); }
@@ -203,8 +203,15 @@ const BAHA_ULT = (() => {
           c.globalAlpha = 0.9 * fade; c.fillStyle = '#5E0A16'; c.beginPath(); c.ellipse(X0, Y0 - Hc - rl * 1.2, Rc * 0.55, rl * 0.9, 0, 0, TAU); c.fill(); c.globalCompositeOperation = 'lighter';
           c.globalAlpha = 0.9 * fade; c.strokeStyle = COL.scarlet; c.lineWidth = 2; c.beginPath(); c.ellipse(X0, Y0 - Hc + rl * 0.5, Rc * 1.3, Rc * 1.3 * CFG.sq, 0, 0, TAU); c.stroke(); for (let i = 0; i < 3; i++) { const q = C2[i], u = cl((tau - q[1]) / 1.25); if (u <= 0) continue; const r2 = (q[2] + q[3] * eout(u)) * Tz; c.globalAlpha = 0.8 * (1 - sstep(0.55, 1, u)) * fade; c.beginPath(); c.ellipse(X0, Y0 - Hc * q[0], r2, r2 * CFG.sq, 0, 0, TAU); c.stroke(); } } }
       c.restore(); }
-    /* screen space: the sky darkening while he gathers (lighter with a boss awake: its warnings stay easy to read), gone by the aftermath */
-    function drawCine(c, W, Hh) { const J = UL; if (!J) return; const dk = dark(J) * 0.3; if (dk < 0.01) return; c.save(); const gr = c.createLinearGradient(0, 0, 0, Hh); const rd = J.fired ? 34 : 10; gr.addColorStop(0, `rgba(${rd},2,6,${dk})`); gr.addColorStop(0.55, `rgba(${rd >> 1},2,6,${dk * 0.55})`); gr.addColorStop(1, `rgba(10,2,6,${dk * 0.3})`); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); c.restore(); }
+    /* screen space (under the HUD): the detonation's NEGATIVE, then the light veil of the darkened sky.
+       The negative: for CFG.neg s from the detonation the whole game view is its photographic negative (a 'difference' with white), then a very quick
+       white-gold veil hands over to the fireball. Timed on the cast's own clock, once a cast; a long frame that jumps the whole window still shows it for
+       the one frame drawn next (J.negF, set as the detonation fires). Reduced motion: no inversion and no veil, a soft dim for the same instant. */
+    function drawCine(c, W, Hh) { const J = UL; if (!J) return;
+      if (J.fired && !J.cancelled) { const dn = J.t - UT.det, N = CFG.neg * sc;
+        if (dn < N || J.negF) { J.negF = 0; J.negN = (J.negN || 0) + 1; c.save(); if (rmo()) { c.globalAlpha = 0.26; c.fillStyle = '#000000'; } else { c.globalCompositeOperation = 'difference'; c.fillStyle = '#FFFFFF'; } c.fillRect(0, 0, W, Hh); c.restore(); }
+        else if (dn < N + 0.09 && !rmo()) { const u = (dn - N) / 0.09; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.34 * (1 - u) * (1 - u); c.fillStyle = '#FFE9C0'; c.fillRect(0, 0, W, Hh); c.restore(); } }
+      const dk = dark(J) * 0.3; if (dk < 0.01) return; c.save(); const gr = c.createLinearGradient(0, 0, 0, Hh); const rd = J.fired ? 34 : 10; gr.addColorStop(0, `rgba(${rd},2,6,${dk})`); gr.addColorStop(0.55, `rgba(${rd >> 1},2,6,${dk * 0.55})`); gr.addColorStop(1, `rgba(10,2,6,${dk * 0.3})`); c.fillStyle = gr; c.fillRect(0, 0, W, Hh); c.restore(); }
     return { start, update, pose, stop, end, warm, holds, drawGround, drawFx, drawCine, eligible: () => (UL ? eligible(UL, []) : []), canon, roomAt, cam: () => null, active: () => !!UL, get state() { return UL; }, get last() { return LAST; }, UT, CFG };
   }
   return { create, CFG };

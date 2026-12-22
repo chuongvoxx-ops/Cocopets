@@ -501,7 +501,7 @@ const BAHA_MOVES = (() => {
     }
     function cleanup() { for (const cr of CR) { cr.on = 0; cr.a = null; cr.A = null; cr.hit.clear(); } LQ2.length = 0; if (FX) try { FX.clear(); } catch (e) {} freeGL(); }
     function freeGL() { const G = GLB(); if (G && G.release) try { G.release(); } catch (e) {} if (FX && FX.release) try { FX.release(); } catch (e) {} }
-    function stop() { for (const a of S.list) if (a.id === 'ophiuchus') { interrupt(a); if (a.bh) release(a); a.hold = false; a.judg = false; a.jA = 1; } if (UL) try { UL.stop(); } catch (e) {} cleanup(); released = true; }
+    function stop() { for (const a of S.list) if (a.id === 'ophiuchus') { interrupt(a); if (a.bh) release(a); a.hold = false; a.judg = false; a.jA = 1; } if (UL) try { UL.stop(); } catch (e) {} cleanup(); if (FX && FX.clearAll) try { FX.clearAll(); } catch (e) {} released = true; }   /* (clearAll: the judgement's lingering aftermath goes with the stage) */
 
     /* ================= the arrival: he comes down out of the dark above, the Star Core lights, the six wings unfold pair by pair ================= */
     function descent(a) { const ab = stOf(a); ab.en = 0; ab.ready = false; ab.beats = {}; a.feet = true; a.dropZ = 0; a.scale = 1; a.life = CFG.life; ab.X.unfold = 0; ab.X.dissolve = 0; ab.vx = ab.vy = 0; ab.body.x = a.x; ab.body.y = a.y; { const p = spot(a); a.x = p.x; a.y = p.y; }
@@ -517,10 +517,10 @@ const BAHA_MOVES = (() => {
 
     /* ================= drawing ================= */
     const PET = [0, 0, 0];
-    function drawGround(c) { const L = list(); if (noFx() || (!L.length && !(FX && FX.count()) && !ulOn())) return;
+    function drawGround(c) { const L = list(); if (noFx() || (!L.length && !(FX && (FX.count() || (FX.after && FX.after()))) && !ulOn())) return;
       if (!gpu()) { if (FX) try { FX.draw2D(c, 0, L, CR); } catch (e) { wn('fx ground 2D', e); } if (UL) try { UL.drawGround(c, null); } catch (e) { wn('ult ground 2D', e); } return; }
       const Q = fgOpen(c); try { if (FX) FX.drawGround(Q, L, CR); if (UL) UL.drawGround(c, Q); } catch (e) { wn('drawGround', e); } fgClose(c); }
-    function drawFx(c) { const L = list(); if (noFx() || (!L.length && !(FX && FX.count()) && !ulOn())) return;
+    function drawFx(c) { const L = list(); if (noFx() || (!L.length && !(FX && (FX.count() || (FX.after && FX.after()))) && !ulOn())) return;
       if (!gpu()) { if (FX) try { FX.draw2D(c, 1, L, CR); } catch (e) { wn('fx air 2D', e); } if (UL) try { UL.drawFx(c, null); } catch (e) { wn('ult fx 2D', e); } return; }
       const Tz = T(); PET[0] = sx(me.x); PET[1] = sy(me.y) - 0.45 * Tz; PET[2] = Tz * 0.9; const Q = fgOpen(c, me.dead ? null : PET);   // (the pet's face kept clear of the light)
       try { if (FX) FX.drawAir(Q, L, CR); if (UL) UL.drawFx(c, Q); } catch (e) { wn('drawFx', e); } fgClose(c); }
