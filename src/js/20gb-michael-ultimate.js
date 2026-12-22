@@ -133,15 +133,19 @@ const MICH_ULT = (() => {
     /* Michael's body through it (targets for 20ga's pose; its position, height and heading) */
     function motion(J, a, dt, t, cross) { const ab = a.mi, T2 = ab.T; if (!(dt > 0)) return;
       const heart = 0.6 + 0.4 * Math.abs(sin(t * 14)), I = t < UT.p2, II = t >= UT.p2 && t < UT.p3, III = t >= UT.p3 && t < UT.p4, IV = t >= UT.p4 && t < UT.imp, V = t >= UT.imp && t < UT.p6, VI = t >= UT.p6;
-      T2.mane = VI && t > 13.0 ? 'rest' : 'crown'; T2.maneK = VI ? (t > 13.0 ? 0 : 1 - sstep(UT.p6, 13.0, t)) : sstep(0.2, 1.4, t); T2.charge = VI ? 0.6 * (1 - sstep(UT.p6, 13.6, t)) + 0.5 * bump(t, 13.6, 13.9, 14.2, 14.6) : 0.4 + 0.6 * sstep(0, 2, t);
+      T2.mane = VI && t > 13.0 ? 'rest' : (II || III || IV) && !bump(t, UT.roar2 - 0.2, UT.roar2, UT.roar2 + 0.5, UT.roar2 + 0.8) && !(t > UT.hush && t < UT.dive) ? 'run' : 'crown';   /* (v623: in the air the mane streams back in the wind: the crown mode's radial blades only for the roars and the wind-up) */ T2.maneK = VI ? (t > 13.0 ? 0 : 1 - sstep(UT.p6, 13.0, t)) : sstep(0.2, 1.4, t); T2.charge = VI ? 0.6 * (1 - sstep(UT.p6, 13.6, t)) + 0.5 * bump(t, 13.6, 13.9, 14.2, 14.6) : 0.4 + 0.6 * sstep(0, 2, t);
       T2.heart = VI ? 0.6 + 0.4 * sstep(13.4, 14.2, t) : heart; T2.hOpen = bump(t, 9.2, 9.8, 11.4, 12.4); T2.horn = VI ? 1 - sstep(12.6, 13.8, t) : 1; T2.hornU = bump(t, 9.0, 9.9, 12.4, 13.4) + 0.3 * bump(t, UT.p2, 3.2, 8.4, 9.0);
       T2.turbine = VI ? 1 - sstep(12.6, 14, t) : sstep(0, 2.2, t); T2.cSpin = VI ? 1 + 2 * (1 - sstep(UT.p6, 13.4, t)) : 1 + 5 * sstep(0.5, 4, t); T2.cExp = VI ? 1 - sstep(12.4, 13.4, t) : sstep(0.4, 2.4, t);
       T2.cLift = I ? 1.6 * sstep(0.6, 2.4, t) : VI ? 1.6 * (1 - sstep(12.4, 13.2, t)) + 0.2 : 1.6; T2.away = I ? sstep(2.0, 2.6, t) : VI ? 1 - sstep(12.2, 13.0, t) : 1; T2.cSplit = bump(t, 2.0, 2.6, 12.2, 12.9);
-      // the wings: unfolding through I, full in II-III, maximum span in IV, half back for the dive, a discharge at the impact, folding in VI
-      const wA = I ? sstep(0.6, 2.2, t) * 0.85 : II || III ? 1 : IV ? (t < UT.dive ? 1 : 0.55) : V ? 1 : 1 - sstep(12.4, 13.5, t) * 0.8;
-      T2.w0 = wA; T2.w1 = wA; T2.w2 = wA * 0.96; T2.w3 = wA * 0.92; if (I) { T2.w1 = 0.85 * sstep(0.8, 2.3, t); T2.w2 = 0.8 * sstep(1.0, 2.4, t); T2.w3 = 0.75 * sstep(1.2, 2.5, t); }
-      T2.beat = I ? 1 * bump(t, UT.beat - 0.1, UT.beat, UT.launch, UT.p2) : II || III ? 0.55 : IV ? (t > UT.hush && t < UT.dive ? 0 : t < UT.hush ? 0.8 : 0.2) : V ? 0.3 : 0.4 * bump(t, 12.4, 12.8, 13.2, 13.6) + 0.6 * bump(t, 13.5, 13.7, 14, 14.3);
-      T2.sweep = IV && t >= UT.dive ? -0.85 : II || III ? 0.2 : 0;
+      // (v623) the wings: raised and spread (the heraldic span that reads from the game's camera), lifted high for the launch's wind-up and driven
+      // down in one power stroke; in the air deep beats with weight (each downstroke heaves the body: the model's clock), a flare at the second
+      // roar, the widest span rising to the sphere, held high through the hush (the wind-up), tucked for the dive, flared at the strike, settling in VI
+      const pre = bump(t, UT.beat - 0.5, UT.beat - 0.15, UT.beat, UT.beat + 0.05), fl2 = bump(t, UT.roar2 - 0.1, UT.roar2 + 0.1, UT.roar2 + 0.5, UT.roar2 + 0.9), fl5 = bump(t, UT.imp, UT.imp + 0.06, UT.imp + 0.3, UT.p6);
+      const wA = I ? 0.6 + 0.26 * pre + 0.08 * sstep(UT.launch, UT.p2, t) : II || III ? 0.68 + 0.04 * sin(t * 0.8) + 0.16 * fl2 : IV ? (t < UT.hush ? 0.7 + 0.14 * sstep(UT.rise, UT.hush, t) : t < UT.dive - 0.08 ? 0.8 : 0.16) : V ? 0.58 + 0.3 * fl5 : 0.6 - 0.1 * sstep(12.4, 13.5, t);
+      T2.w0 = wA; T2.w1 = wA * 0.97; T2.w2 = wA * 0.93; T2.w3 = wA * 0.95;
+      T2.beat = I ? 0.3 + 0.7 * bump(t, UT.launch - 0.05, UT.launch + 0.05, UT.p2 - 0.1, UT.p2 + 0.3) : II || III ? 0.85 : IV ? (t < UT.hush ? 1 : 0) : V ? 0.1 : 0.3 + 0.3 * bump(t, 12.4, 12.8, 13.2, 13.6);
+      T2.kick = I ? bump(t, UT.beat - 0.02, UT.beat + 0.06, UT.launch, UT.launch + 0.3) : IV && t >= UT.dive ? 0.35 : V ? bump(t, UT.imp - 0.02, UT.imp, UT.imp + 0.1, UT.imp + 0.5) : III ? 0.5 * bump(t, UT.run - 0.05, UT.run, UT.run + 0.15, UT.run + 0.5) : 0;
+      T2.sweep = IV && t >= UT.dive - 0.08 ? -1 : IV && t >= UT.hush ? 0.3 : II || III ? 0.1 : 0;
       // the serpent: rising, coiled above, streaming into the crown, sweeping, coiling round the streams, the final blast, beside the head, dissolving
       T2.sRise = VI ? 0.8 : 1; T2.sCoil = II ? 0.8 : IV ? 1 : I ? 0.4 : 0.2; T2.sJaw = II ? 0.8 : III && t > 6.3 && t < 7.8 ? 1 : V ? bump(t, UT.imp, UT.imp + 0.05, UT.imp + 0.6, UT.imp + 1) : VI ? bump(t, UT.roarF - 0.1, UT.roarF, UT.roarF + 0.4, UT.roarF + 0.7) : 0.4;
       T2.sStrike = III && t > 6.3 && t < 7.8 ? 0.5 : V ? bump(t, UT.imp, UT.imp + 0.05, UT.imp + 0.4, UT.imp + 0.8) : 0;
@@ -152,14 +156,16 @@ const MICH_ULT = (() => {
       const r1 = bump(t, UT.roar1 - 0.15, UT.roar1, UT.roar1 + 0.5, UT.roar1 + 0.8), r2 = bump(t, UT.roar2 - 0.1, UT.roar2, UT.roar2 + 0.5, UT.roar2 + 0.8), rf = bump(t, UT.roarF - 0.1, UT.roarF, UT.roarF + 0.45, UT.roarF + 0.75), ri = bump(t, UT.imp, UT.imp + 0.06, UT.imp + 0.4, UT.imp + 0.9);
       const rk = max(r1, r2, rf, ri * 0.8); T2.jaw = 0.15 + 0.85 * rk; T2.roar = rk; T2.flash = bump(t, UT.imp - 0.02, UT.imp, UT.imp + 0.1, UT.imp + 0.5);
       if (I) { T2.plant = 1 - sstep(UT.launch - 0.1, UT.launch + 0.1, t); T2.crouch = 0.6 * sstep(0.3, 1.4, t) - 0.2 * r1 + 0.5 * bump(t, UT.beat, UT.beat + 0.1, UT.launch, UT.launch + 0.15); T2.pitch = -0.2 * r1 + 0.25 * sstep(UT.launch, UT.p2, t); }
-      else if (IV && t >= UT.hush) { const dv = sstep(UT.hush, UT.dive, t); T2.pitch = -0.45 * dv; T2.lean = 0.6 * sstep(UT.dive, UT.imp, t); T2.crouch = 0.1; }
-      else if (V) { const k2 = 1 - sstep(UT.imp + 0.1, UT.p6, t); T2.crouch = 0.9 * k2 + 0.1; T2.plant = k2; T2.pitch = -0.1 * k2; }
+      else if (IV && t >= UT.hush) { const wu = sstep(UT.hush, UT.hush + 0.22, t) * (1 - sstep(UT.dive - 0.12, UT.dive, t)), dv = sstep(UT.dive - 0.12, UT.dive + 0.1, t);   // (v623: the wind-up: it rears back, legs gathered, wings high; then it pitches over into the dive)
+        T2.pitch = 0.35 * wu - 0.5 * dv; T2.lean = 0.65 * sstep(UT.dive, UT.imp, t); T2.crouch = 0.1 + 0.45 * wu; T2.jaw = max(T2.jaw, 0.25 + 0.4 * wu + 0.4 * dv); T2.slashL = T2.slashR = 0.35 * dv; }
+      else if (V) { const k2 = 1 - sstep(UT.imp + 0.1, UT.p6, t), sk = bump(t, UT.imp - 0.04, UT.imp, UT.imp + 0.18, UT.imp + 0.5); T2.crouch = 0.9 * k2 + 0.1; T2.plant = k2 * (1 - sk); T2.pitch = -0.1 * k2; T2.slashL = 0.9 * sk; T2.slashR = 0.75 * sk; }   // (v623: the strike pose: both forepaws driven into C)
       else if (VI) { T2.crouch = 0.1 + 0.2 * bump(t, UT.roarF - 0.2, UT.roarF, UT.roarF + 0.3, UT.roarF + 0.6); T2.pitch = -0.15 * rf; T2.plant = 0.3; }
-      else { T2.pitch = 0.1 * sin(t * 1.3); T2.lean = 0.05 * sin(t * 0.9); T2.roll = 0.08 * sin(t * 1.1); }
+      else { const vs = ab.face * (ab.vy || 0), vf = ab.face * (ab.vx || 0);   // (v623) in the air: banking into its sweeping turns (the lateral speed), nose a little up while it hangs, leaning into its drift; its own sway on top
+        T2.pitch = 0.1 + 0.07 * sin(t * 1.3) - 0.06 * max(-2, min(2, vf)); T2.lean = 0.05 * sin(t * 0.9) + 0.08 * max(-2, min(2, vf)); T2.roll = max(-0.38, min(0.38, -0.3 * vs)) + 0.07 * sin(t * 1.1); if (IV) T2.pitch += 0.12 * sstep(UT.rise, UT.hush, t); }
       // its flight: planted (I), launched to hover beneath the crown (II-III, drifting), rising to the sphere (IV), the dive onto C, standing (VI)
       let tx = a.x, ty = a.y, tz = 0; const hz = CFG.hoverZ;
       if (I) { tx = J.ax0; ty = J.ay0; tz = t < UT.launch ? 0 : hz * eout((t - UT.launch) / 1.3); }
-      else if (II || III) { const dr = t * 0.45; tx = J.hx + sin(dr) * 1.1; ty = J.hy + cos(dr * 0.7) * 0.5; tz = hz + 0.25 * sin(t * 1.7); }
+      else if (II || III) { const dr = (t - UT.p2) * 0.62; tx = J.hx + sin(dr) * 1.3; ty = J.hy + sin(dr * 2) * 0.7; tz = hz + 0.25 * sin(t * 1.7); }   // (v623: a slow figure-eight under the crown: it banks through each turn)
       else if (IV) { if (t < UT.hush) { tx = lerp(J.hx, J.cx, sstep(UT.p4, UT.align, t)); ty = lerp(J.hy, J.cy - 1.2, sstep(UT.p4, UT.align, t)); tz = lerp(hz, CFG.riseZ, sstep(UT.rise, UT.hush, t)); }
         else if (t < UT.dive) { tx = J.cx; ty = J.cy - 1.2; tz = CFG.riseZ + 0.15 * sstep(UT.hush, UT.dive, t); }
         else { const u = ein((t - UT.dive) / (UT.imp - UT.dive)); tx = J.cx; ty = lerp(J.cy - 1.2, J.cy, u); tz = (CFG.riseZ + 0.15) * (1 - u); } }
@@ -167,6 +173,7 @@ const MICH_ULT = (() => {
       const kz = IV && t >= UT.dive ? 60 : I && t < UT.launch ? 30 : 5, kxy = IV && t >= UT.dive ? 60 : V || VI ? 30 : 3.5;
       const nx = a.x + (tx - a.x) * ex(kxy, dt), ny = a.y + (ty - a.y) * ex(kxy, dt), nz = ab.z + (tz - ab.z) * ex(kz, dt); ab.vx = (nx - a.x) / dt; ab.vy = (ny - a.y) / dt; ab.vz = (nz - ab.z) / dt; a.x = nx; a.y = ny; ab.z = max(0, nz); ab.sp = Math.hypot(ab.vx, ab.vy); if (ab.body) { ab.body.x = a.x; ab.body.y = a.y; }
       if (cross(UT.launch)) ab.land = 0.6; if (cross(UT.imp)) { ab.land = 1; ab.z = 0; }
+      flightFx(J, a, ab, t, dt, cross, (t >= UT.launch && t < UT.dive) && ab.z > 0.4);
       // it faces the field: toward C (turning through the hush), then toward the serpent in its last look
       ab.faceAt = ab.fa || (ab.fa = { x: 0, y: 0 }); if (VI && t > UT.look && t < UT.diss) { ab.fa.x = a.x + ab.face * 3; ab.fa.y = a.y; } else { ab.fa.x = J.cx + (I ? 2 * (J.cx >= a.x ? 1 : -1) : 0); ab.fa.y = J.cy; }
       { const want = Math.abs(J.cx - a.x) > 0.4 ? (J.cx > a.x ? 0 : PI) : ab.hd; let d = ((want - ab.hd) % TAU + TAU * 1.5) % TAU - PI; ab.hd += max(-3 * dt, min(3 * dt, d)); const c2 = cos(ab.hd); if (c2 > 0.2) ab.face = 1; else if (c2 < -0.2) ab.face = -1; }
@@ -178,6 +185,31 @@ const MICH_ULT = (() => {
         if (n1 !== n2 && H.anW(a, n1, AW) && H.anW(a, n2, AW2)) FX.bolt(AW.x, AW.y, AW.z, AW2.x, AW2.y, AW2.z, { life: 0.13, w: 0.03, br: 2, sty: 3 });
         if (IV && t > 9.2 && t < UT.hush && H.anW(a, 'heart', AW)) FX.bolt(AW.x, AW.y, AW.z, J.cx, J.cy, CFG.crownZ - 1, { life: 0.14, w: 0.09, br: 4 }); } }
     const sizeOfHead = a => H.sizeT(a) * 0.62;
+    /* (v623) the wings in flight: each downstroke (the model's own wingbeat clock) pushes a ring of wind across the floor below, sheds pearl
+       feathers and gold sparks from the wing roots and sends a thread of lightning out along a wing; the four great wingtips leave short trails
+       of light (sampled every frame into fixed buffers: no allocation); the dive draws a streak from where it began */
+    const TR = []; for (let i = 0; i < 4; i++) TR.push({ n: 0, P: new Float32Array(3 * 14) }); const TRN = 14, AW3 = { x: 0, y: 0, z: 0 }, AW4 = { x: 0, y: 0, z: 0 };
+    function flightFx(J, a, ab, t, dt, cross, air) {
+      const G = typeof MICH_GL !== 'undefined' ? MICH_GL : null; let o = null; try { o = G && G.usable() ? G.out(a.miS) : null; } catch (e) { o = null; }
+      J.trK = (J.trK || 0) + ((air ? 1 : 0) - (J.trK || 0)) * ex(air ? 6 : 10, dt);
+      // the wingtips' trails (world points: the tip's screen offset from the heart, laid back onto the heart's world point)
+      if (o && o.turb && o.heartP && H.anW(a, 'heart', AW3) && J.trK > 0.02) { const Tz = T(); J.trT = (J.trT || 0) - dt; const push = J.trT <= 0; if (push) J.trT = 0.045;
+        for (let i = 0; i < 4; i++) { const tb = o.turb[i], tp = tb && tb.tip, R = TR[i]; if (!tp) continue; const wx = AW3.x + (tp.x - o.heartP.x) / Tz, wz = max(0, AW3.z - (tp.y - o.heartP.y) / Tz);
+          if (push || !R.n) { R.P.copyWithin(3, 0, 3 * (TRN - 1)); R.n = min(TRN, R.n + 1); } R.P[0] = wx; R.P[1] = AW3.y; R.P[2] = wz; } }
+      else if (J.trK <= 0.02) for (const R of TR) R.n = 0;
+      // the downstroke: its start read off the model's clock (or every 0.9 s on the stand-in)
+      const q = o && o.beatQ != null ? o.beatQ : ((t * 1.1) % 1), q0 = J.bq == null ? q : J.bq; J.bq = q;
+      if (air && q0 > 0.7 && q < 0.3) { const lo = lowFx(); FX.ring(a.x, a.y, 1.5 + 0.25 * ab.z, { life: 0.5, sty: 0, k: 0.55 }); if (!lo) FX.feathers(a.x, a.y, ab.z + 0.8, 3, 1.4, 1);
+        for (const nm of ['wing0L', 'wing0R']) if (H.anW(a, nm, AW4)) FX.sparks(AW4.x, AW4.y, AW4.z, lo ? 1 : 3, 2.2, 1.2);
+        if (o && TR[0].n && H.anW(a, (J.nb = (J.nb || 0) + 1) % 2 ? 'wing0L' : 'wing0R', AW4)) { const R = TR[J.nb % 2 ? 0 : 1]; FX.bolt(AW4.x, AW4.y, AW4.z, R.P[0], R.P[1], R.P[2], { life: 0.16, w: 0.028, br: 2, sty: 3 }); }
+        SND.wings(); }
+      if (cross(UT.dive) && H.anW(a, 'heart', AW4)) { J.dvx = AW4.x; J.dvy = AW4.y; J.dvz = AW4.z; } }
+    function flightDraw(Q, J, a, t, Tz) {
+      const k = J.trK || 0; if (k > 0.02) for (const R of TR) { if (R.n < 2) continue; let px = 0, py = 0; for (let j = 0; j < R.n; j++) { const p = W(R.P[j * 3], R.P[j * 3 + 1], R.P[j * 3 + 2]), x = p[0], y = p[1];
+          if (j) { const v0 = (j - 1) / (R.n - 1), v1 = j / (R.n - 1); Q.rbeam(px, py, x, y, Tz * 0.11 * (1 - 0.6 * v0), COL.gold, 0.55 * k, 1 - v0, 1 - v1); if (j < 6) Q.rbeam(px, py, x, y, Tz * 0.03, '#FFFFFF', 0.75 * k, 1 - v0, 1 - v1); } px = x; py = y; } }
+      // the dive's streak: from where it pitched over to the body, a gold sheath and a white core, gone a moment after the strike
+      const ds = bump(t, UT.dive, UT.dive + 0.08, UT.imp + 0.05, UT.imp + 0.3); if (ds > 0.01 && J.dvx != null && H.anW(a, 'heart', AW4)) { const p0 = W(J.dvx, J.dvy, J.dvz), x0 = p0[0], y0 = p0[1], p1 = W(AW4.x, AW4.y, AW4.z);
+        Q.rbeam(x0, y0, p1[0], p1[1], Tz * 0.42, COL.gold, 0.4 * ds, 0.2, 1); Q.rbeam(x0, y0, p1[0], p1[1], Tz * 0.12, '#FFFFFF', 0.75 * ds, 0.1, 1); } }
     const NM = ['clawFL', 'clawFR', 'hornTipL', 'hornTipR', 'wing0L', 'wing1R', 'wing2L', 'wing3R', 'serpentMouth', 'maneTop'];
     function end(clean) { const J = UL; if (!J) return; const a = J.a; UL = null; a.judg = false; a.hold = false; a.jA = 1; a.miuOn = false; g.zoomT = 0; if (!J.boss && g.cineT > 0) g.cineT = 0; for (const b of BEASTS) b.on = 0; void clean; }
     function stop() { if (UL) end(false); }
@@ -197,7 +229,8 @@ const MICH_ULT = (() => {
       const leo = sstep(9.3, 10.0, t) * (1 - sstep(UT.imp + 0.6, UT.p6 + 0.6, t)); if (leo > 0.01) leoGround(Q, X0, Y0, Tz * 6.5, leo, t);
       const fld = bump(t, UT.p4, 9.5, UT.imp + 0.3, UT.p6); if (fld > 0.01) P.field(Q, X0, Y0, Tz * 4.2, 0.6 * fld, 11, sstep(UT.p4, UT.imp, t));
       const cr = bump(t, UT.imp, UT.imp + 0.15, UT.p6, UT.p6 + 0.6); if (cr > 0.01) for (let i = 0; i < 3; i++) P.cring(Q, X0, Y0, Tz * (2.2 + i * 1.6) * eout((t - UT.imp) / 0.8), 0.55, t * (1 + 0.5 * i) * (i % 2 ? -1 : 1), 1, 8 + 4 * i, 0.85 * cr, 0.6 - 0.15 * i);
-      if (t > UT.imp && t < UT.p6 + 1) Q.glow(X0, Y0, Tz * 5 * (1 + (t - UT.imp)), COL.gold, 0.35 * (1 - sstep(UT.imp, UT.p6 + 1, t)), FSY); }
+      if (t > UT.imp && t < UT.p6 + 1) Q.glow(X0, Y0, Tz * 5 * (1 + (t - UT.imp)), COL.gold, 0.35 * (1 - sstep(UT.imp, UT.p6 + 1, t)), FSY);
+      { const a = J.a, k = J.trK || 0, z = a.mi ? a.mi.z : 0; if (k > 0.02) { const gx = sx(a.x), gy = sy(a.y); Q.glow(gx, gy, Tz * (1.4 + 0.3 * z), COL.gold, 0.26 * k, FSY); Q.glow(gx, gy, Tz * 0.7, COL.pale, 0.18 * k, FSY); } } }   // (v623: its own light on the floor beneath it while it flies)
     const flashOf = t => { const ph = (t * 1.9) % 1; return t > UT.p2 && t < UT.p6 ? bump(ph, 0, 0.04, 0.08, 0.22) * (t > UT.hush && t < UT.imp ? 0 : 1) : 0; };
     function leoGround(Q, X0, Y0, Rp, k, t) { const CS = typeof CONSTELLATION !== 'undefined' && CONSTELLATION.leo; if (!CS) return; const Tz = T(), draw = sstep(9.3, 10.0, t);
       for (let i = 0; i < CS.e.length; i++) { const u = cl(draw * CS.e.length - i); if (u <= 0) continue; const e = CS.e[i], p0 = CS.p[e[0]], p1 = CS.p[e[1]], ax = X0 + (p0[0] - 0.5) * Rp * 1.8, ay = Y0 + (p0[1] - 0.45) * Rp * 1.8 * FSY, bx = X0 + (p1[0] - 0.5) * Rp * 1.8, by = Y0 + (p1[1] - 0.45) * Rp * 1.8 * FSY;
@@ -205,6 +238,7 @@ const MICH_ULT = (() => {
       for (let i = 0; i < CS.p.length; i++) { const p = CS.p[i], px = X0 + (p[0] - 0.5) * Rp * 1.8, py = Y0 + (p[1] - 0.45) * Rp * 1.8 * FSY, s = Tz * (0.45 + 0.1 * sin(t * 7 + i)); Q.glow(px, py, s * 1.5, COL.gold, 0.6 * k); Q.star(px, py, s * 1.8, 0.9 * k, '#FFF6D8'); } }
     /* the air: the crown engine, its streams, the beasts, the sphere, the dive's lion, the pillar, the spectral lion and serpent, the shafts, the departure's crown */
     function drawFx(c, Q) { const J = UL; if (!J) return; if (!Q) { air2D(c, J); return; }
+      try { flightDraw(Q, J, J.a, J.t, T()); } catch (e) {}
       const t = J.t, Tz = T(), a = J.a, X0 = sx(J.cx), Y0 = sy(J.cy), cz = CFG.crownZ, lo = lowFx(), [CX, CY] = W(J.cx, J.cy, cz), cyc = CY;
       // the colossal crown engine: concentric rings, nodes, the golden nucleus; it unfolds in II, compresses in IV, returns in VI
       const eng = sstep(2.2, 3.6, t) * (1 - sstep(UT.p6, 13.0, t)), comp = sstep(UT.sph, UT.hush, t) * (1 - sstep(UT.imp, UT.imp + 0.3, t));

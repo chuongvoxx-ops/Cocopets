@@ -62,7 +62,7 @@ const MICH_MOVES = (() => {
 
   /* ================= the pose (the contract's object S) ================= */
   function newPose() { return { t: 0, dt: 0, form: 0, face: 1, yaw: 0.2, turnRate: 0, speed: 0, gait: 0, z: 0, vz: 0, land: 0, crouch: 0, lean: 0, pitch: 0, bodyRoll: 0,
-    headAim: null, jaw: 0, roar: 0, paw: { slashL: 0, slashR: 0, plant: 0 }, mane: 'rest', maneK: 0, horn: 0, hornUnfold: 0, wings: [0.2, 0.2, 0.2, 0.2], wingBeat: 0, wingSweep: 0,
+    headAim: null, jaw: 0, roar: 0, paw: { slashL: 0, slashR: 0, plant: 0 }, mane: 'rest', maneK: 0, horn: 0, hornUnfold: 0, wings: [0.6, 0.57, 0.52, 0.56], wingBeat: 0.3, wingSweep: 0, wingKick: 0,
     turbine: 0, crownLift: 0, crownExpand: 0, crownSplit: 0, crownSpin: 1, crownNodes: 0, heart: 0.3, heartOpen: 0, serpentAim: null, serpentRise: 0.3, serpentStrike: 0,
     serpentJaw: 0, serpentCoil: 0.2, charge: 0, assemble: 1, dissolve: 0, alpha: 1, lowFx: false, rm: false, flash: 0,
     /* optional fields (safe defaults; the model may ignore them): tile px a tile (to place z); ph the gait's phase; crownAway 0..1 the crown's projection away over a storm */
@@ -71,7 +71,7 @@ const MICH_MOVES = (() => {
   const IDLE = newPose();
   function idlePose(k, t, size) { const S = IDLE; S.t = t; S.dt = 0; S.form = max(0, min(2, (k | 0) - 1)); S.face = 1; S.yaw = 0.35; S.speed = 0; S.gait = 0; S.z = 0; S.vz = 0; S.land = 0;
     S.crouch = 0.05 + 0.03 * sin(t * 1.3); S.lean = 0; S.pitch = 0.04 * sin(t * 0.9); S.bodyRoll = 0; S.headAim = null; S.jaw = 0.12 + 0.06 * sin(t * 1.1); S.roar = 0; S.paw.slashL = 0; S.paw.slashR = 0; S.paw.plant = 0;
-    S.mane = 'rest'; S.maneK = 0; S.horn = 0.35; S.hornUnfold = 0; for (let i = 0; i < 4; i++) S.wings[i] = 0.55 - i * 0.06 + 0.04 * sin(t * 1.4 + i); S.wingBeat = 0.15; S.wingSweep = 0; S.turbine = 0.4;
+    S.mane = 'rest'; S.maneK = 0; S.horn = 0.35; S.hornUnfold = 0; for (let i = 0; i < 4; i++) S.wings[i] = 0.6 - i * 0.02 + 0.04 * sin(t * 1.4 + i); S.wingBeat = 0.3; S.wingSweep = 0; S.turbine = 0.4;
     S.crownLift = 0; S.crownExpand = 0.2; S.crownSplit = 0; S.crownSpin = 1; S.crownNodes = 0; S.heart = 0.55; S.heartOpen = 0; S.serpentAim = null; S.serpentRise = 0.75; S.serpentStrike = 0;
     S.serpentJaw = 0.2; S.serpentCoil = 0.3; S.charge = 0.25; S.assemble = 1; S.dissolve = 0; S.alpha = 1; S.lowFx = lowFx(); S.rm = rmo(); S.flash = 0; S.tile = size ? size / 2.5 : 40; S.ph = t * 2; S.crownAway = 0; return S; }
 
@@ -88,7 +88,8 @@ const MICH_MOVES = (() => {
     const R = RIG, u = max(1e-3, size / 110), tpu = (S.tile || 40) / u, t = S.t || 0, cr = S.crouch || 0, z = (S.z || 0) * tpu, lean = S.lean || 0, pit = S.pitch || 0, roll = S.bodyRoll || 0;
     R.psi = (S.face < 0 ? -1 : 1) * (PI / 2 - 0.62 * max(-1, min(1, S.yaw || 0))); R.z = z;
     const br = sin(t * 2.3) * 0.6, sp = S.speed || 0, ph = S.ph || 0, bob = sp > 0.2 ? abs(sin(ph)) * min(2.2, sp * 0.45) : 0;
-    const hb = R.hb = 25 - cr * 8 + br * 0.4 + bob + z;
+    const wb = S.wingBeat || 0, bp0 = (t * (1.7 + 1.2 * wb) + 0.9) % TAU, hv = (bp0 < 2.6 ? 0.5 - 0.5 * cos(bp0 / 2.6 * PI) : 0.5 + 0.5 * cos((bp0 - 2.6) / (TAU - 2.6) * PI)) * wb * (z > 1 ? 3.5 : 1.2);   // (v623: each downstroke lifts the body a little; in flight it rises and sinks with the beat)
+    const hb = R.hb = 25 - cr * 8 + br * 0.4 + bob + z + hv;
     set3(R.chest, 10 + lean * 7, roll * 2, hb + 4 + pit * 8); set3(R.hips, -15 - lean * 2, -roll * 2, hb + 1.5 - pit * 7 + (S.paw.plant || 0) * 0);
     // the head on its neck: forward of the chest, nodding with the pitch, turned toward the aim (in its own yaw and nod)
     let hy = 0, hn = 0; if (S.headAim) { const ax = S.headAim.x / u, ay = S.headAim.y / u; hn = max(-0.45, min(0.5, atan2(-ay - 40, abs(ax) + 25) * 0.6)); hy = max(-0.3, min(0.3, (S.headAim.x * (S.face < 0 ? -1 : 1) < 0 ? 0.25 : 0))); }
@@ -106,7 +107,8 @@ const MICH_MOVES = (() => {
     for (let i = 0; i < 4; i++) { const front = i < 2, sd = i % 2 ? 1 : -1, hip = R.hip4[i]; set3(hip, front ? R.chest[0] + 2 : R.hips[0] - 1, sd * 7.5, hb - (front ? 6 : 5));
       const pl = S.paw.plant || 0, sl = front ? (sd < 0 ? S.paw.slashL : S.paw.slashR) || 0 : 0, sw = sin(ph + off[i]) * amp * mv * (1 - pl), lf = max(0, cos(ph + off[i])) * lift * mv * (1 - pl);
       const reach = sl > 0 ? sin(PI * cl(sl)) : 0, fx = hip[0] + sin(sw) * (hb * 0.85) + reach * 12 + (front ? 2 : -1) + pl * (front ? 3 : -2), fz = lf + reach * 14 + z * (front ? 0.85 : 0.75) - min(z * 0.5, 8);
-      set3(R.claw[i], fx, sd * (7.5 + pl * 1.5), max(z > 0.5 ? fz : 0, fz)); set3(R.knee[i], lerp(hip[0], fx, 0.5) + (front ? 2.5 : -3) * (1 + cr), sd * 7.5, lerp(hip[2], R.claw[i][2], 0.5) + cr * 2); }
+      set3(R.claw[i], fx, sd * (7.5 + pl * 1.5), max(z > 0.5 ? fz : 0, fz));
+      { const ak = cl((z - 2) / 10); if (ak > 0) { const C = R.claw[i]; C[0] = lerp(C[0], hip[0] + (front ? 7 + 2 * sin(t * 2.2 + i) : -8 - 1.5 * sin(t * 1.8 + i)), ak); C[2] = lerp(C[2], hip[2] - (front ? 12 : 11), ak); } }   /* (v623: airborne the paws tuck under the body (forelegs reaching, hind legs trailing) instead of reaching for the floor) */ set3(R.knee[i], lerp(hip[0], R.claw[i][0], 0.5) + (front ? 2.5 : -3) * (1 + cr), sd * 7.5, lerp(hip[2], R.claw[i][2], 0.5) + cr * 2); }
     // the eight wings' roots (turbines) on the shoulders and back, pair 0 the largest upper pair
     for (let p = 0; p < 4; p++) for (let q = 0; q < 2; q++) set3(R.wingR[p * 2 + q], 4 - p * 4, (q ? 1 : -1) * (9 - p * 0.6), hb + 15 - p * 3.5);
     // the serpent: from the rear torso, up over the back (risen) to its head, slithering; its head aims, lunges and coils
@@ -213,7 +215,7 @@ const MICH_MOVES = (() => {
 
     /* ================= state ================= */
     const TGT = { x: 0, y: 0 };
-    const DEF = { crouch: 0, lean: 0, pitch: 0, roll: 0, jaw: 0.06, roar: 0, slashL: 0, slashR: 0, plant: 0, mane: 'rest', maneK: 0, horn: 0.15, hornU: 0, w0: 0.18, w1: 0.2, w2: 0.16, w3: 0.14, beat: 0.08, sweep: 0,
+    const DEF = { crouch: 0, lean: 0, pitch: 0, roll: 0, jaw: 0.06, roar: 0, slashL: 0, slashR: 0, plant: 0, mane: 'rest', maneK: 0, horn: 0.15, hornU: 0, w0: 0.6, w1: 0.57, w2: 0.52, w3: 0.56, beat: 0.3, sweep: 0, kick: 0,
       turbine: 0.25, cLift: 0, cExp: 0, cSplit: 0, cSpin: 1, heart: 0.35, hOpen: 0, sRise: 0.38, sStrike: 0, sJaw: 0.1, sCoil: 0.2, charge: 0.1, flash: 0, away: 0 };
     function stOf(a) {
       if (!a.mi) { const ab = a.mi = { act: null, last: null, last2: null, casts: {}, ready: false, en: -1, beats: {}, clock: 0, fightT: 0, gap: 0.4, body: { x: a.x, y: a.y, r: 0.45, mv: 0 },
@@ -269,7 +271,7 @@ const MICH_MOVES = (() => {
       if (d < 0.5 && ab.sp < 0.6) { const f = ab.lk; if (f && !f.dead) faceTo(a, f.x, f.y, dt, 2.2); }   // (the nearest enemy, as the head's look found it)
       // an enemy telegraph over it: it braces, the larger mane blades interlocking into their defensive formation (look only: summons take no damage)
       ab.dfT = (ab.dfT || 0) - dt; if (ab.dfT <= 0) { ab.dfT = 0.25; ab.df = 0; for (const z of X.zones) if (z.own === 'enemy' && z.r && hypot(z.x - a.x, z.y - a.y) < z.r + 0.6) { ab.df = 1; break; } }
-      if (ab.df) { ab.T.mane = 'defend'; ab.T.maneK = 1; ab.T.crouch = 0.3; ab.T.w0 = ab.T.w1 = 0.35; }
+      if (ab.df) { ab.T.mane = 'defend'; ab.T.maneK = 1; ab.T.crouch = 0.3; ab.T.w0 = ab.T.w1 = 0.42; ab.T.sweep = -0.3; }
       // the pet walked into it: it steps aside (never stays over the pet)
       { const ox = (a.x - me.x) / 1.1, dy = a.y - me.y, oy = dy / 0.8 * (dy > 0 ? 1.6 : 1), dd = hypot(ox, oy); if (dd < CFG.move.keep * 0.85 && dt > 0) { const k = (CFG.move.keep * 0.85 - dd) * min(1, dt * 8), nx = dd > 0.05 ? ox / dd : (P.sd || 1), ny = dd > 0.05 ? oy / dd : -0.5; ab.vx += nx * k * 6; ab.vy += ny * k * 4; } }
     }
@@ -314,16 +316,16 @@ const MICH_MOVES = (() => {
       if (A.m && !A.m.dead) { A.tx = A.m.x; A.ty = A.m.y; }
       const dx = A.tx - a.x, dy = A.ty - a.y, dd = hypot(dx, dy) || 1, ux = dx / dd, uy = dy / dd, rr = (A.m ? A.m.r : 0.4) + 1.05;
       T2.mane = 'charge'; T2.maneK = 0.6; T2.horn = 0.55; T2.heart = 0.7; T2.charge = 0.45; T2.turbine = 0.55; ab.hAim.on = 1; ab.hAim.x = A.tx; ab.hAim.y = A.ty; ab.hAim.z = 0.6; ab.sAim.on = 1; ab.sAim.x = A.tx; ab.sAim.y = A.ty; ab.sAim.z = 0.8;
-      if (A.ph === 0) { brake(a, dt, 20); faceTo(a, A.tx, A.ty, dt, 7); T2.crouch = 0.7 * sstep(0, C.crouch * 0.6, t); T2.lean = -0.12; T2.w0 = T2.w1 = 0.3; T2.sCoil = 0.6; T2.charge = 0.8;
+      if (A.ph === 0) { brake(a, dt, 20); faceTo(a, A.tx, A.ty, dt, 7); T2.crouch = 0.7 * sstep(0, C.crouch * 0.6, t); T2.lean = -0.12; T2.w0 = T2.w1 = 0.6 + 0.16 * sstep(0, C.crouch, t); T2.w2 = T2.w3 = 0.6; T2.beat = 0.15; T2.sCoil = 0.6; T2.charge = 0.8;
         if (cross(0.05)) SND.crackle(1); if (t >= C.crouch) { A.ph = 1; A.lt = 0; A.sx = a.x; A.sy = a.y; } return; }
-      if (A.ph === 1) { A.lt += dt; const gx = A.tx - ux * rr, gy = A.ty - uy * rr, d = drive(a, dt, gx, gy, 9.5, { acc: 40, dec: 30, stop: 0.08 }); T2.crouch = 0.35; T2.lean = 0.35; T2.sweep = -0.6; T2.w0 = T2.w1 = 0.22; T2.slashL = 0.15; T2.slashR = 0.1; T2.charge = 0.7;
+      if (A.ph === 1) { A.lt += dt; const gx = A.tx - ux * rr, gy = A.ty - uy * rr, d = drive(a, dt, gx, gy, 9.5, { acc: 40, dec: 30, stop: 0.08 }); T2.crouch = 0.35; T2.lean = 0.35; T2.sweep = -0.5; T2.w0 = T2.w1 = 0.42; T2.w2 = T2.w3 = 0.38; T2.kick = 0.6; T2.beat = 0; T2.slashL = 0.15; T2.slashR = 0.1; T2.charge = 0.7;
         if (d < 0.25 || A.lt > C.lungeMax) { A.ph = 2; A.t0 = t; SND.claw(); } return; }
       // the slashes: alternating forelegs; each one winds up, strikes (its damage window) and recovers, the body following it
       const ts = t - A.t0, i = floor(ts / C.gap), u = (ts - i * C.gap) / C.gap;
       faceTo(a, A.tx, A.ty, dt, 9); drive(a, dt, A.tx - ux * rr, A.ty - uy * rr, 1.6, { acc: 12, stop: 0.1 });
       if (i < A.n) { const L = i % 2 === 0, ph = sstep(0, 0.32, u) * (1 - sstep(0.62, 1, u)), str = sstep(0.28, 0.48, u);
         if (L) T2.slashL = 0.25 + 0.75 * str * (1 - sstep(0.7, 1, u)); else T2.slashR = 0.25 + 0.75 * str * (1 - sstep(0.7, 1, u));
-        T2.crouch = 0.25 + 0.15 * ph; T2.lean = 0.25 + 0.35 * str - 0.25 * (1 - str) * ph; T2.roll = (L ? -1 : 1) * 0.18 * ph; T2.pitch = -0.08 * ph + 0.1 * str; T2.beat = 0.45 * str; T2.w0 = T2.w1 = 0.35 + 0.25 * str; T2.w2 = 0.3; T2.maneK = 0.7 + 0.3 * str; T2.jaw = 0.2 + 0.4 * str;
+        T2.crouch = 0.25 + 0.15 * ph; T2.lean = 0.25 + 0.35 * str - 0.25 * (1 - str) * ph; T2.roll = (L ? -1 : 1) * 0.18 * ph; T2.pitch = -0.08 * ph + 0.1 * str; const wu = ph * (1 - str); T2.beat = 0.1; T2.w0 = T2.w1 = 0.58 + 0.2 * wu - 0.1 * str; T2.w2 = T2.w3 = 0.55 + 0.12 * wu; T2.sweep = 0.2 * wu - 0.3 * str; T2.kick = str * (1 - sstep(0.62, 0.95, u)); T2.maneK = 0.7 + 0.3 * str; T2.jaw = 0.2 + 0.4 * str;
         if (A.sl !== i && u >= 0.45) { A.sl = i; slash(a, A, i, L, P0, ux, uy, i === A.n - 1); } }
       else { const tf = ts - A.n * C.gap; T2.crouch = 0.3; T2.lean = 0.1; T2.slashL = T2.slashR = 0;
         // the finisher: L4 the serpent lashes round Michael's side, L7 it strikes in sync, then the crossed explosion
@@ -373,7 +375,7 @@ const MICH_MOVES = (() => {
       brake(a, dt, 22); const f = H.near(a.x, a.y, 9)[0]; if (f) faceTo(a, f.x, f.y, dt, 3);
       const rel = A.end != null ? sstep(A.end - C.rec, A.end, t) : 0, hold = (1 - rel);
       T2.plant = pl * hold; T2.crouch = (0.45 * sstep(0, tr * 0.7, t) - 0.25 * sstep(tr - 0.1, tr + 0.1, t)) * hold + 0.2 * hold; T2.mane = 'roar'; T2.maneK = sstep(0.05, tr * 0.8, t) * hold;
-      T2.cExp = sstep(0.1, tr, t) * hold; T2.cSpin = 1 + 2 * sstep(0.1, tr, t) * hold; T2.horn = (0.4 + 0.6 * sstep(0.1, tr, t)) * hold; T2.heart = 0.5 + 0.5 * hold; T2.w0 = T2.w1 = 0.5 * hold + 0.2; T2.w2 = 0.45 * hold + 0.16; T2.w3 = 0.4 * hold + 0.14;
+      T2.cExp = sstep(0.1, tr, t) * hold; T2.cSpin = 1 + 2 * sstep(0.1, tr, t) * hold; T2.horn = (0.4 + 0.6 * sstep(0.1, tr, t)) * hold; T2.heart = 0.5 + 0.5 * hold; T2.w0 = T2.w1 = 0.6 + 0.3 * hold; T2.w2 = 0.55 + 0.25 * hold; T2.w3 = 0.56 + 0.24 * hold;
       T2.sRise = 0.4 + 0.6 * sstep(0.1, tr, t) * hold; T2.turbine = 0.5 + 0.5 * hold; T2.charge = 0.3 + 0.6 * sstep(0.2, tr, t) * hold;
       const rk = sstep(tr - 0.12, tr, t) * (1 - sstep(tr + A.n * C.gap + 0.2, tr + A.n * C.gap + 0.6, t)); T2.jaw = 0.1 + 0.9 * rk; T2.roar = rk; T2.sJaw = rk; T2.pitch = -0.15 * rk; T2.beat = 0.5 * rk; ab.hAim.on = 0;
       if (cross(tr - 0.12)) { SND.roar(1); SND.cry(); }
@@ -403,7 +405,7 @@ const MICH_MOVES = (() => {
     function chargeStep(a, A, t0, t, dt, cross) {
       const ab = a.mi, C = CFG.charge, P0 = pwr(a), k = A.k, T2 = ab.T, cor = ab.cor; A.pt += dt; const pt = A.pt;
       T2.mane = 'charge'; T2.maneK = 1; T2.horn = 1; T2.heart = 0.85; T2.charge = 0.8; T2.turbine = 0.8; ab.hAim.on = 0;
-      if (A.ph === 'wind') { const W = A.i ? C.pivot : C.wind; brake(a, dt, 26); faceTo(a, A.ex, A.ey, dt, A.i ? 9 : 6); T2.crouch = 0.75 * sstep(0, W * 0.6, pt); T2.lean = -0.1; T2.w0 = T2.w1 = T2.w2 = T2.w3 = 0.12; T2.sweep = -1; T2.sCoil = 0.9; T2.sRise = 0.2;
+      if (A.ph === 'wind') { const W = A.i ? C.pivot : C.wind; brake(a, dt, 26); faceTo(a, A.ex, A.ey, dt, A.i ? 9 : 6); T2.crouch = 0.75 * sstep(0, W * 0.6, pt); T2.lean = -0.1; T2.w0 = T2.w1 = T2.w2 = T2.w3 = 0.62 + 0.12 * sstep(0, W * 0.6, pt); T2.beat = 0.4; T2.sweep = 0.1; T2.sCoil = 0.9; T2.sRise = 0.2;
         // the pivot: the serpent lashes sideways, an electrical sweep round Michael (L4 / L7, between charges)
         if (A.i > 0) { const sw = bump(pt, 0.02, 0.14, 0.24, 0.4); T2.sStrike = sw; T2.sJaw = sw; T2.sCoil = 0.3; ab.sAim.on = 1; const sa = atan2(A.dy, A.dx) + PI * 0.75 * (A.i % 2 ? 1 : -1); ab.sAim.x = a.x + cos(sa) * 2.4; ab.sAim.y = a.y + sin(sa) * 2; ab.sAim.z = 0.6;
           if (A.sweep !== A.i && pt >= 0.14) { A.sweep = A.i; let n = 0; const R = C.sweep.R; for (const m of liv()) if (hypot(m.x - a.x, m.y - a.y) < R + m.r) { thunder(a, m, P0 * C.sweep.dmg * (cor ? CFG.da.serp : 1), { kb: 2 }); n++; }
@@ -412,18 +414,18 @@ const MICH_MOVES = (() => {
       if (A.ph === 'run') { // real movement along the line: accelerating, then (near the end) a hop and the horn-first landing
         const rem = (A.ex - a.x) * A.dx + (A.ey - a.y) * A.dy, hopD = max(0.9, ab.sp * C.hop);
         const want = rem > hopD ? C.vmax : max(2, ab.sp); let v = ab.sp + (want > ab.sp ? C.acc : -C.dec * 0.25) * dt; v = min(C.vmax, max(0, v)); ab.vx = A.dx * v; ab.vy = A.dy * v; const blocked = step(a, dt);
-        T2.crouch = 0.3; T2.lean = 0.55 * cl(v / C.vmax); T2.pitch = -0.12; T2.w0 = T2.w1 = T2.w2 = T2.w3 = 0.1; T2.sweep = -1; T2.sCoil = 0.4; T2.sRise = 0.15; T2.charge = 1; T2.jaw = 0.35;
+        T2.crouch = 0.3; T2.lean = 0.55 * cl(v / C.vmax); T2.pitch = -0.12; T2.w0 = T2.w1 = T2.w2 = T2.w3 = 0.2; T2.sweep = -1; T2.beat = 0; T2.sCoil = 0.4; T2.sRise = 0.15; T2.charge = 1; T2.jaw = 0.35;
         if (rem < hopD) { const hu = cl(1 - rem / hopD); ab.z = C.hopZ * sin(PI * min(1, hu)); ab.vz = C.hopZ * PI * cos(PI * hu); T2.lean = 0.25; T2.pitch = 0.12 - 0.3 * hu; T2.slashL = T2.slashR = 0.35 * hu; }
         for (const m of liv()) { if (m.miC === A.cid) continue; if (hypot(m.x - a.x, m.y - a.y) < C.hitR + m.r) { m.miC = A.cid; thunder(a, m, P0 * C.dmg, { kb: 3.5, big: true }); A.hitC++; FX.sparks(m.x, m.y, 0.6, 8, 5, 3); FX.flare(m.x, m.y, 0.6, 0.2, 0.9, 0.9); SND.claw(); shk(3, 0.1); } }
         // Coronation: strikes descend along its path
         if (cor) { const done = hypot(a.x - A.sx, a.y - A.sy); if (done > (A.strk + 1) * C.strikes.gap) { A.strk++; const x = a.x - A.dx * 0.6, y = a.y - A.dy * 0.6; FX.strike(x, y, { life: 0.35, R: 0.8 }); for (const m of liv()) if (hypot(m.x - x, m.y - y) < C.strikes.R + m.r) thunder(a, m, P0 * C.strikes.dmg, { kb: 0.5 }); SND.crackle(1.3); } }
         if (rem <= 0.05 || blocked || pt > 1.6) impact(a, A, P0, cor); return; }
-      if (A.ph === 'land') { brake(a, dt, C.dec); T2.crouch = 0.7 * (1 - sstep(0, 0.4, pt)) + 0.15; T2.lean = 0.1; T2.plant = 0.6 * (1 - sstep(0.1, 0.4, pt)); T2.sweep = -0.4; T2.w0 = T2.w1 = 0.35;
+      if (A.ph === 'land') { brake(a, dt, C.dec); T2.crouch = 0.7 * (1 - sstep(0, 0.4, pt)) + 0.15; T2.lean = 0.1; T2.plant = 0.6 * (1 - sstep(0.1, 0.4, pt)); T2.sweep = -0.2; T2.w0 = T2.w1 = 0.72 - 0.12 * sstep(0.1, 0.5, pt); T2.w2 = T2.w3 = 0.6; T2.kick = 0.7 * (1 - sstep(0.05, 0.3, pt));
         if (pt >= 0.28) { if (A.i < A.n - 1) { nextCharge(a, A); } else if (k >= 3 && !A.leap) { A.ph = 'leap'; A.pt = 0; A.leap = 1; const c = crowd(a.x, a.y, 9, 3); A.lx = c ? c.x : a.x + A.dx * 2.5; A.ly = c ? c.y : a.y + A.dy * 2.5; clampSpot(a, A.lx, A.ly); A.lx = TGT.x; A.ly = TGT.y; { const dx = A.lx - me.x, dy = A.ly - me.y; if (abs(dx) < 2.9 && dy > -1.8) A.lx = me.x + (dx >= 0 ? 1 : -1) * 2.9; }   /* (v614: the slam lands beside the pet, never on it: its body would cover the pet) */ A.lsx = a.x; A.lsy = a.y; SND.wings(); SND.turbine(1); } else { A.ph = 'rec'; A.pt = 0; } } return; }
       if (A.ph === 'leap') { const L = C.leap, up = L.up, hang = L.hang, dn = L.down, tot = up + hang + dn;
         const zt = pt < up ? L.z * eout(pt / up) : pt < up + hang ? L.z + 0.1 * sin((pt - up) / hang * PI) : L.z * (1 - pow(cl((pt - up - hang) / dn), 2)), hx = cl((pt - up * 0.3) / (tot - up * 0.3));
         const nx = lerp(A.lsx, A.lx, sstep(0, 1, hx)), ny = lerp(A.lsy, A.ly, sstep(0, 1, hx)); if (dt > 0) { ab.vx = (nx - a.x) / dt; ab.vy = (ny - a.y) / dt; } step(a, dt); ab.vz = dt > 0 ? (zt - ab.z) / dt : 0; ab.z = zt; faceTo(a, A.lx, A.ly, dt, 6);
-        const fly = bump(pt, 0, 0.15, up + hang, up + hang + dn * 0.6); T2.w0 = T2.w1 = T2.w2 = T2.w3 = 0.15 + 0.85 * fly; T2.beat = pt < up ? 1 : 0.6; T2.sweep = pt > up + hang ? -0.8 : 0.3; T2.crouch = pt < 0.12 ? 0.8 : 0.05; T2.lean = pt > up + hang ? 0.4 : -0.15; T2.pitch = pt > up + hang ? -0.35 : 0.2; T2.sRise = 0.8; T2.slashL = T2.slashR = pt > up + hang ? 0.6 : 0;
+        const fly = bump(pt, 0, 0.15, up + hang, up + hang + dn * 0.6); T2.w0 = T2.w1 = T2.w2 = T2.w3 = 0.3 + 0.7 * fly; T2.beat = pt < up ? 1 : 0.6; T2.sweep = pt > up + hang ? -0.8 : 0.3; T2.crouch = pt < 0.12 ? 0.8 : 0.05; T2.lean = pt > up + hang ? 0.4 : -0.15; T2.pitch = pt > up + hang ? -0.35 : 0.2; T2.sRise = 0.8; T2.slashL = T2.slashR = pt > up + hang ? 0.6 : 0;
         if (cross(up * 0.5)) SND.wings(); if (cross(up + hang)) SND.chargeUp(dn + 0.1);
         if (pt >= tot) { ab.z = 0; ab.vz = 0; ab.land = 1; const R = L.R * (cor ? CFG.da.wave : 1); let n = 0; for (const m of liv()) { const d = hypot(m.x - a.x, m.y - a.y); if (d < R + m.r) { thunder(a, m, P0 * L.dmg * (1 - 0.3 * cl(d / R)), { kb: 5, big: true, stun: 0.4 }); n++; } }
           FX.ring(a.x, a.y, R, { life: 0.8, sty: 2, k: 1.5 }); FX.ring(a.x, a.y, R * 1.4, { life: 1.0, sty: 0, k: 0.8 }); FX.fract(a.x, a.y, R * 1.3, { life: 1.8, k: 1.3 }); FX.pillar(a.x, a.y, 0.6, { life: 0.55, top: 10 }); FX.flare(a.x, a.y, 0.5, 0.4, 3, 1.4); FX.sparks(a.x, a.y, 0.3, 24, 7, 5); FX.frags(a.x, a.y, 0.2, 10, 1.2, 1);
@@ -442,7 +444,7 @@ const MICH_MOVES = (() => {
     /* ---- Crown of Storms ---- */
     function stormCast(a, A, t0, t, dt, cross) { const ab = a.mi, C = CFG.storm, T2 = ab.T; brake(a, dt, 18); faceTo(a, A.cx, A.cy, dt, 4);
       const up = sstep(0, 0.4, t) * (1 - sstep(C.cast - 0.25, C.cast, t)); T2.pitch = 0.3 * up; T2.crouch = 0.15; T2.cLift = 1.2 * up; T2.cSplit = sstep(0.2, 0.6, t) * (1 - sstep(C.cast - 0.1, C.cast + 0.2, t)); T2.cExp = up; T2.cSpin = 1 + 3 * up;
-      T2.w0 = T2.w1 = T2.w2 = T2.w3 = 0.2 + 0.5 * up; T2.turbine = 0.4 + 0.6 * up; T2.horn = 0.4 + 0.6 * up; T2.heart = 0.5 + 0.5 * up; T2.sRise = 0.5 + 0.5 * up; T2.sJaw = 0.8 * up; T2.charge = 0.3 + 0.6 * up; T2.mane = 'crown'; T2.maneK = 0.5 * up;
+      T2.w0 = T2.w1 = T2.w2 = T2.w3 = 0.6 + 0.3 * up; T2.beat = 0.3 + 0.4 * up; T2.turbine = 0.4 + 0.6 * up; T2.horn = 0.4 + 0.6 * up; T2.heart = 0.5 + 0.5 * up; T2.sRise = 0.5 + 0.5 * up; T2.sJaw = 0.8 * up; T2.charge = 0.3 + 0.6 * up; T2.mane = 'crown'; T2.maneK = 0.5 * up;
       T2.away = sstep(0.4, 1.0, t) * (1 - sstep(C.cast - 0.1, C.cast + 0.3, t)); ab.hAim.on = 1; ab.hAim.x = A.cx; ab.hAim.y = A.cy; ab.hAim.z = 4; ab.sAim.on = 1; ab.sAim.x = A.cx; ab.sAim.y = A.cy; ab.sAim.z = 4;
       if (cross(0.42)) { SND.wings(); SND.crackle(1.5); }
       if (t > 0.4 && t < 1.0) { A.st2 = (A.st2 || 0) - dt; if (A.st2 <= 0) { A.st2 = 0.07; const u = sstep(0.4, 1.0, t); anW(a, 'crown', AW); const fx2 = lerp(AW.x, A.cx, u), fy2 = lerp(AW.y, A.cy, u), fz2 = lerp(AW.z, 3.6, u);
@@ -479,7 +481,7 @@ const MICH_MOVES = (() => {
       // movement's own share: the mane folds back when running, the wings tuck and sweep, the body leans into acceleration
       const sp = ab.sp, run = cl((sp - 1.5) / 3), accl = dt > 0 ? (sp - (ab.sp0 || 0)) / dt : 0; ab.sp0 = sp; ab.accS = lerp(ab.accS || 0, max(-20, min(20, accl)), ex(6, dt));
       if (!ab.act && !ulOn() && run > 0.05 && T2.mane === 'rest') { T2.mane = 'run'; T2.maneK = run; }
-      if (!ab.act && !ulOn()) { T2.lean += 0.012 * ab.accS + 0.12 * run; T2.sweep += -0.6 * run; T2.w0 -= 0.08 * run; T2.w1 -= 0.08 * run; T2.beat += 0.2 * run; T2.sCoil += 0.15 * run; }
+      if (!ab.act && !ulOn()) { T2.lean += 0.012 * ab.accS + 0.12 * run; T2.sweep += -0.55 * run; T2.w0 -= 0.16 * run; T2.w1 -= 0.16 * run; T2.w2 -= 0.12 * run; T2.w3 -= 0.12 * run; T2.beat += 0.25 * run; T2.sCoil += 0.15 * run; }
       // Divine Authority: low, medium, maximum (Coronation)
       const da = ab.da, med = da >= 2 ? 1 : 0, hi = da >= 4 ? 1 : 0, cor = ab.cor ? 1 : 0;
       T2.horn = max(T2.horn, 0.15 + 0.1 * da); T2.turbine = max(T2.turbine, 0.25 + 0.12 * da); T2.sRise = max(T2.sRise, 0.38 + 0.12 * med + 0.15 * hi); T2.charge = max(T2.charge, 0.06 + 0.03 * da + 0.1 * cor);   /* (v614: a faint crawl, never a constant electric veil over the armour) */ T2.heart = max(T2.heart, 0.35 + 0.08 * da);
@@ -489,10 +491,12 @@ const MICH_MOVES = (() => {
       if (fin5 > 0) { T2.heart = max(T2.heart, 0.5 + 0.5 * fin5); T2.cSpin = max(T2.cSpin, 1 + 2.5 * fin5); T2.horn = max(T2.horn, 0.4 + 0.6 * fin5); T2.turbine = max(T2.turbine, 0.4 + 0.6 * fin5); T2.sRise = max(T2.sRise, 0.5 + 0.4 * fin5); T2.charge = max(T2.charge, 0.35 * fin5);
         if (T2.mane === 'rest' || T2.mane === 'run') { T2.mane = 'crown'; T2.maneK = 0.45 * fin5; } }
       // idle life: breathing (crouch), head turns, the wings' small independent adjustments, the serpent rising to look about
-      const t = ab.clock; T2.crouch += 0.03 * sin(t * 2.3); T2.pitch += 0.03 * sin(t * 0.83 + 1); T2.w0 += 0.04 * sin(t * 1.31); T2.w1 += 0.04 * sin(t * 1.07 + 1); T2.w2 += 0.05 * sin(t * 1.53 + 2); T2.w3 += 0.05 * sin(t * 1.9 + 3); T2.sCoil += 0.1 * sin(t * 0.6);
+      const t = ab.clock; T2.crouch += 0.03 * sin(t * 2.3); T2.pitch += 0.03 * sin(t * 0.83 + 1); T2.w0 += 0.04 * sin(t * 1.31); T2.w1 += 0.04 * sin(t * 1.07 + 1); T2.w2 += 0.05 * sin(t * 1.53 + 2); T2.w3 += 0.05 * sin(t * 1.9 + 3);
+      // (v623) the wings alive in the fight: slow majestic beats, a deeper stroke every few seconds (the wings lift a little higher into it)
+      if (!ulOn()) { const bp = pow(max(0, sin(t * 0.55 + 0.4)), 6); T2.beat += 0.35 * bp; T2.w0 += 0.08 * bp; T2.w1 += 0.06 * bp; } T2.sCoil += 0.1 * sin(t * 0.6);
       // ease (each its own rate: heavy parts slow, light parts quick)
       const E = (key, r) => { C2[key] += (T2[key] - C2[key]) * ex(r, dt); };
-      E('crouch', 9); E('lean', 7); E('pitch', 6); E('roll', 7); E('jaw', 14); E('roar', 10); E('slashL', 22); E('slashR', 22); E('plant', 10); E('horn', 5); E('hornU', 3); E('w0', 5); E('w1', 5.5); E('w2', 6); E('w3', 7); E('beat', 6); E('sweep', 5);
+      E('crouch', 9); E('lean', 7); E('pitch', 6); E('roll', 7); E('jaw', 14); E('roar', 10); E('slashL', 22); E('slashR', 22); E('plant', 10); E('horn', 5); E('hornU', 3); E('w0', 5); E('w1', 5.5); E('w2', 6); E('w3', 7); E('beat', 6); E('sweep', 5); E('kick', 24);
       E('turbine', 3); E('cLift', 4); E('cExp', 4); E('cSplit', 5); E('cSpin', 2.5); E('heart', 4); E('hOpen', 3); E('sRise', 4); E('sStrike', 18); E('sJaw', 12); E('sCoil', 5); E('charge', 5); E('flash', 10); E('away', 5);
       // the mane: when its mode changes, it folds back to rest first, then opens into the new one (never a snap between two forms)
       const mm = MODES[T2.mane] ? T2.mane : 'rest'; if (mm !== C2.mane) { C2.maneK = max(0, C2.maneK - dt * 4); if (C2.maneK <= 0.02) C2.mane = mm; } else C2.maneK += (cl(T2.maneK) - C2.maneK) * ex(6, dt);
@@ -512,7 +516,7 @@ const MICH_MOVES = (() => {
       const ha = P._ha; if (ab.hAim.on || ab.hW) { ha.x = sx(ab.hAim.x) - sx(a.x); ha.y = sy(ab.hAim.y) - ab.hAim.z * Tz - sy(a.y); P.headAim = ha; } else P.headAim = null;
       P.jaw = cl(C2.jaw); P.roar = cl(C2.roar); P.paw.slashL = cl(C2.slashL); P.paw.slashR = cl(C2.slashR); P.paw.plant = cl(C2.plant);
       P.mane = C2.mane; P.maneK = cl(C2.maneK); P.horn = cl(C2.horn); P.hornUnfold = cl(C2.hornU);
-      P.wings[0] = cl(C2.w0); P.wings[1] = cl(C2.w1); P.wings[2] = cl(C2.w2); P.wings[3] = cl(C2.w3); P.wingBeat = cl(C2.beat); P.wingSweep = max(-1, min(1, C2.sweep)); P.turbine = cl(C2.turbine);
+      P.wings[0] = cl(C2.w0); P.wings[1] = cl(C2.w1); P.wings[2] = cl(C2.w2); P.wings[3] = cl(C2.w3); P.wingBeat = cl(C2.beat); P.wingSweep = max(-1, min(1, C2.sweep)); P.wingKick = cl(C2.kick); P.turbine = cl(C2.turbine);
       P.crownLift = max(0, C2.cLift); P.crownExpand = cl(C2.cExp); P.crownSplit = cl(C2.cSplit); P.crownSpin = max(0, C2.cSpin); P.crownNodes = da; P.heart = cl(C2.heart + 0.25 * ab.daT); P.heartOpen = cl(C2.hOpen);
       const sa = P._sa; sa.x = sx(ab.sLook.x) - sx(a.x); sa.y = sy(ab.sLook.y) - ab.sLook.z * Tz - sy(a.y); P.serpentAim = sa;
       P.serpentRise = cl(C2.sRise); P.serpentStrike = cl(C2.sStrike); P.serpentJaw = cl(C2.sJaw); P.serpentCoil = cl(C2.sCoil); P.charge = cl(C2.charge + 0.3 * ab.daT);

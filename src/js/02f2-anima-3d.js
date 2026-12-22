@@ -605,9 +605,13 @@ const Anima3D = (() => {
     const ch = clamp01(S.charge || 0), hz = S.heart || 0.3;
     // the eight wings (far ones sort behind): pairs 0 Sovereign (largest, upper) .. 3 Seraphic (small, rear)
     const spans = [62, 54, 45, 34], beat = S.wingBeat || 0, sweep = S.wingSweep || 0;
-    for (let p = 0; p < 4; p++) { const aw = on(0.8 + p * 0.03, 0.0 + p * 0.05, 0.35 + p * 0.05); if (aw < 0.02) continue; const sp = clamp01(S.wings[p] == null ? 0.3 : S.wings[p]), fl = 0.62 + 0.4 * sp - 0.12 * p + Math.sin(t * (3.2 + p * 0.6) + p * 0.9) * (0.05 + 0.3 * beat);   // (raised over the back, folded along it; spread up and out)
-      for (let q = 0; q < 2; q++) { const sd = q ? 1 : -1, r0 = RG.wingR[p * 2 + q]; const root = [r0[0] - sweep * 3, r0[1], r0[2]];
-        wing(root, sd, spans[p] * fs * (0.55 + 0.45 * sp), fl - sweep * 0.25, sp * (1 - 0.3 * Math.max(0, -sweep)), [pearl, '#E9DFC8', gold], { n: p < 2 ? 8 : 6, rows: p < 2 ? 3 : 2, z: 4 + p * 0.5, line: L, alpha: aw, fw: 0.2 });
+    const kick = clamp01(S.wingKick || 0);   // (v623: a strike's power stroke: the wings drive down and back, then spring up)
+    for (let p = 0; p < 4; p++) { const aw = on(0.8 + p * 0.03, 0.0 + p * 0.05, 0.35 + p * 0.05); if (aw < 0.02) continue; const sp = clamp01(S.wings[p] == null ? 0.3 : S.wings[p]);   // (raised over the back, folded along it; spread up and out)
+      for (let q = 0; q < 2; q++) { const sd = q ? 1 : -1, r0 = RG.wingR[p * 2 + q]; const root = [r0[0] - sweep * 3 - kick * 2, r0[1], r0[2]];
+        // (v623) slow majestic beats (a fast downstroke, a slower upstroke), each side a little out of step; deeper when spread
+        const bph = (t * (1.7 + 1.2 * beat + p * 0.25) + p * 0.9 + q * 0.35) % TAU, bw = bph < 2.6 ? Math.cos(bph / 2.6 * Math.PI) : -Math.cos((bph - 2.6) / (TAU - 2.6) * Math.PI);
+        const fl = 0.62 + 0.45 * sp - 0.12 * p + bw * (0.06 + 0.36 * beat) * (0.5 + 0.7 * sp) - 0.6 * kick;
+        wing(root, sd, spans[p] * fs * (0.62 + 0.42 * sp), fl - sweep * 0.25, clamp01(sp * (1 - 0.3 * Math.max(0, -sweep)) * (1 - 0.35 * kick) + 0.25 * kick * (p < 2 ? 1 : 0)), [pearl, '#E9DFC8', gold], { n: p < 2 ? 8 : 6, rows: p < 2 ? 3 : 2, z: 4 + p * 0.5, line: L, alpha: aw, fw: 0.2 + 0.06 * sp });
         // the turbine at its root: a gold rim, the lit amber core spinning
         const tp = P(root); decal(root, c => { const r = (3.6 - p * 0.4) * R.u * fs; c.globalAlpha = R.alpha * aw; c.fillStyle = gold; c.strokeStyle = L; c.lineWidth = Math.max(1, R.u); c.beginPath(); c.arc(tp[0], tp[1], r, 0, TAU); c.fill(); c.stroke();
           c.fillStyle = amber; c.beginPath(); c.arc(tp[0], tp[1], r * 0.55, 0, TAU); c.fill(); c.strokeStyle = '#7A5410'; c.beginPath(); for (let i = 0; i < 6; i++) { const an = i / 6 * TAU + t * (2 + 10 * (S.turbine || 0)); c.moveTo(tp[0] + Math.cos(an) * r * 0.55, tp[1] + Math.sin(an) * r * 0.55); c.lineTo(tp[0] + Math.cos(an) * r, tp[1] + Math.sin(an) * r); } c.stroke(); }, -1);
