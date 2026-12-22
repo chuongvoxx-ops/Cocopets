@@ -344,7 +344,7 @@ const BAHA_GL = (() => {
       Bd.aux(0.1); Bd.push([-1, 0, 0], [0, 1, 0], [0, 0, -1], [1.7, 0, -0.2]); Bd.lathe([[0, 0.8, MT.MOU], [1.4, 0.62, MT.MOU], [2.4, 0.4, MT.MOU], [2.6, 0.001, MT.MOU]], MT.MOU, { seg: Q(12) }); Bd.pop(); Bd.aux(1);
       for (let i = 0; i < 3; i++) fin(Bd, [0.3 - i * 0.55, 0, 1.55 - i * 0.16], [-0.72, 0, 0.7], 1.6 + i * 0.5, 0.34, { mF: MT.GOLD, nu: Q(5) });
       cnt('head'); }
-    for (const H of HORNS) { if (H[4] !== lvl) continue; for (const sg of [1, -1]) { fin(Bd, [H[0][0], sg * H[0][1], H[0][2]], [H[1][0], sg * H[1][1], H[1][2]], H[2], H[3], { mF: H[5] ? MT.GOLD : TI, mE: MT.goldEdge, mI: H[5] ? null : MT.GOLD, nu: Q(10), bend: 0.24, th: 0.2, up: [0, sg * (0.2 + 0.9 * abs(H[1][1])), 1] }); cnt('horn'); } }
+    for (const H of HORNS) { if (H[4] !== lvl) continue; for (const sg of [1, -1]) { fin(Bd, [H[0][0], sg * H[0][1], H[0][2]], [H[1][0], sg * H[1][1], H[1][2]], H[2], H[3], { mF: H[5] ? MT.GOLD : TI, mE: MT.goldEdge, bev: H[5] ? 0.3 : 0.16, nu: Q(10), bend: 0.24, th: 0.2, up: [0, sg * (0.2 + 0.9 * abs(H[1][1])), 1] }); cnt('horn'); } }
     return Bd.done(); }
   function jawMesh(q) { const Bd = GLM.builder(q), Q = n => max(4, round(n * q));
     const jw = (x, ph, k) => { const S = secOf(JSEC, x), h = (S[2] - S[3]), c = cos(ph), s = sin(ph); return [x, (S[1] + (k || 0)) * se(c, 3.0), S[2] - (h + (k || 0)) * max(0, se(s, 2.6))]; };
@@ -374,7 +374,7 @@ const BAHA_GL = (() => {
   const ASEC = [[-3.9, 2.35, 1.5, -1.7], [-2.6, 2.1, 1.35, -1.55], [-1.2, 2.25, 1.5, -1.7], [0.3, 2.6, 1.8, -1.95]];
   const PSEC = [[-4.4, 1.2, 0.9, -1.5], [-3.2, 2.5, 1.5, -1.9], [-1.6, 3.1, 1.75, -2.0], [0.2, 2.5, 1.55, -1.75]];
   const torsoPt = (T, z, ph, k) => { const S = secOf(T, z), xc = (S[2] + S[3]) / 2, hx = (S[2] - S[3]) / 2, c = cos(ph), s = sin(ph); return [xc + (hx + (k || 0)) * se(c, 2.7), (S[1] + (k || 0)) * se(s, 2.7), z]; };
-  const STARP = F64([2.25 * BK, 0, 0]), STK = 1.4;   // the Star Core in the chest's frame; its size (the socket, the petals and the ring scale with it)
+  const STARP = F64([2.25 * BK, 0, 0]), STK = 1.62;   // the Star Core in the chest's frame; its size (the socket, the petals and the ring scale with it)
   function chestMesh(q) { const Bd = GLM.builder(q), Q = n => max(4, round(n * q)), P = (z, ph, k) => torsoPt(CSEC, z, ph, k);
     Bd.surf((u, v) => { const p = P(lerp(-2.9, 3.9, u), v * TAU); if (p[0] > 0) p[0] -= 1.3 * exp(-(p[1] * p[1] + p[2] * p[2]) / (1.9 * STK * STK)); return p; }, Q(20), Q(36), () => MT.tiRecess, { a: () => 0.55 });   /* (dented where the Star Core's socket sits) */
     for (const sg of [1, -1]) {

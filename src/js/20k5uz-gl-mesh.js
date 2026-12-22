@@ -8017,9 +8017,11 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
     if(id==2504){float u=clamp(bF/0.45,0.0,1.0),sv=clamp(edge,0.0,1.0),rib=1.0-abs(sv*2.0-1.0),dm=abs(fract(sv*3.0+0.5)-0.5)/3.0,mrib=0.0*dm,thick=1.0-0.8*pow(rib,0.7)*(0.3+0.7*u);
       /* the sail's own coordinates (out from the wrist, across the span): the veins and folds stretch with it. Folds run out along the fingers; the veins branch across them and glow */
       vec2 q=vec2(u*6.0+bS*5.0,sv*3.0);float w0=vn(q*0.9+vec2(0.0,bT*0.05)),fold=vn(vec2(u*2.2+w0,sv*30.0+bS*9.0)),w1=vn(q*1.9+7.3);
-      vec2 qa=vec2(u*2.6+w1*0.9+bS*3.0,sv*5.5+w0*1.8+u*1.2),qb=vec2(u*5.2-w0*1.2+bS*7.0,sv*11.0+w1*2.6-u*2.0),qc=vec2(u*9.0+w1*2.0,sv*23.0+w0*4.0);
-      float v1=abs(vn(qa)+0.5*vn(qa*2.03+1.7)-0.75),v2=abs(vn(qb)+0.5*vn(qb*1.97+4.1)-0.75),v3=abs(vn(qc)-0.5);
-      float vcore=smoothstep(0.04,0.0,v1)+smoothstep(0.028,0.0,v2)*0.5+smoothstep(0.03,0.0,v3)*0.0,vglow=exp(-v1*11.0)*0.7+exp(-v2*20.0)*0.25,ribV=smoothstep(0.2,0.0,rib);
+      /* the veins: five run out from the wrist along the panel, wavering, each throwing a fork part way out; a thin lit core, a soft glow round it */
+      float vd=1.0,wd=0.011/(0.3+1.2*u),ribV=smoothstep(0.2,0.0,rib);
+      for(int i=0;i<5;i++){float fi=float(i),s0=(fi+0.5)/5.0,wob=(vn(vec2(u*3.2+fi*5.3+bS*11.0,fi*1.7))-0.5)*0.22*(0.25+u)+(vn(vec2(u*9.0+fi*2.1,3.3+bS*5.0))-0.5)*0.05,ub=0.22+0.11*fi;
+        vd=min(vd,abs(sv-s0-wob));if(u>ub)vd=min(vd,abs(sv-s0-wob-(u-ub)*0.3*(mod(fi,2.0)*2.0-1.0)*(0.7+0.6*w1)));}
+      float vcore=smoothstep(wd,0.0,vd),vglow=exp(-vd/(wd*4.5))*0.8;
       float vein=(vcore+vglow*0.6)*smoothstep(0.02,0.16,u)*(1.0-0.5*ribV);
       float cur=vein*(0.45+0.55*sin(u*17.0-bT*1.5+w0*6.0))*(0.3+0.7*smoothstep(0.25,0.75,vn(vec2(u*3.0-bT*0.3,sv*2.0+bS))));
       vec3 alb=mix(vec3(1.0,0.07,0.04),vec3(0.5,0.02,0.03),clamp(thick*0.8+0.2*ribV+0.25*(1.0-u)*(1.0-u),0.0,1.0))*(0.8+0.4*fold);alb*=1.0-0.8*mrib;alb=mix(alb,vec3(1.0,0.36,0.2),min(1.0,vein)*0.6);float lum=(0.5+0.75*pow(rib,0.7))*(0.6+0.4*smoothstep(0.0,0.3,u))*(0.85+0.3*w0)*(1.0+0.45*bFar);alb*=lum;
