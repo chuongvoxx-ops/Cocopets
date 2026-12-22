@@ -5329,7 +5329,7 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
   function build() { if (!cv) { cv = document.createElement('canvas'); cv.width = cv.height = 4; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); ok = false; why = 'context lost'; lostAt = performance.now(); }); cv.addEventListener('webglcontextrestored', () => { ok = null; PR = null; PRW = null; RUN = null; /* v440 SQ */ }); }
     const o = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }; gl = gl || cv.getContext('webgl2', o) || cv.getContext('webgl', o); if (!gl) { why = 'no WebGL'; return false; }
     try { const di = gl.getExtension('WEBGL_debug_renderer_info'); info = String(di ? gl.getParameter(di.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch (e) { info = '?'; } soft = /swiftshader|llvmpipe|software|softpipe/i.test(info);
-    PR = prog(VS, FSM(), ['a_p', 'a_uv', 'a_k', 'a_c', 'a_q']); bq = gl.createBuffer();
+    PR = prog(VS, FSM(), ['a_p', 'a_uv', 'a_k', 'a_c', 'a_q']); bq = gl.createBuffer(); VB.length = 0; CURP = null;   /* (v627 GR2: a new context's buffers) */
     try { PRW = prog(VS, FS, ['a_p', 'a_uv', 'a_k', 'a_c', 'a_q']); whyW = ''; } catch (e) { PRW = null; whyW = String(e && e.message || e).slice(0, 300); try { console.warn('Nidhogg GFX (wind): ' + whyW); } catch (e2) {} }
     PRS = null; try { const s = FSS(); if (s) PRS = prog(VS, s, ['a_p', 'a_uv', 'a_k', 'a_c', 'a_q']); } catch (e) { PRS = null; }   /* v430 PF: the simple kinds' program (none: the main one draws them) */
     return true; }
@@ -5563,7 +5563,23 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
   let RUN = null, ARM = false, SD = 0; const CLIPS = [];
   let SVC = null;   /* v482 KE: the canvas saved (its transform set to the identity) while the GL layer is laid on it: given back in the catch too, so a throw there (a lost context) never leaves the game drawing at scale 1 */
   /* a slot of w x h (2 px round it) in the run's atlas (shelves, top to bottom): its top-left inside the margin, or null when full */
-  function slot(R, w, h) { const W2 = w + 4, H2 = h + 4; if (R.x + W2 > R.AW) { R.x = 0; R.y += R.sh; R.sh = 0; } if (W2 > R.AW || R.y + H2 > R.AH) return null; const p = [R.x + 2, R.y + 2]; R.x += W2; R.sh = Math.max(R.sh, H2); return p; }
+  /* (v627 GR2) window.__FGW2_OFF = 1: every pass drawn, every batch sent again for each draw, every slot 2 px in, as v626 */
+  const fgw2 = () => { try { return typeof window === 'undefined' || window.__FGW2_OFF !== 1; } catch (e) { return true; } };
+  let UG = 0, CURP = null, VG = 0; const VB = [];
+  /* a batch's vertices in a buffer of its own (four kept, the least recently used given to a new batch), sent once a lay (VG) */
+  function vbo(A, n) { let e = null; for (const v of VB) if (v.A === A && v.n === n && v.g === VG) { e = v; break; }
+    if (e) { e.u = ++VBU; gl.bindBuffer(gl.ARRAY_BUFFER, e.b); return; }
+    for (const v of VB) if (v.A === A) { e = v; break; } if (!e && VB.length < 4) { e = { b: VB.length ? gl.createBuffer() : bq, A: null, n: -1, g: -1, u: 0 }; VB.push(e); } if (!e) { e = VB[0]; for (const v of VB) if (v.u < e.u) e = v; }
+    e.A = A; e.n = n; e.g = VG; e.u = ++VBU; gl.bindBuffer(gl.ARRAY_BUFFER, e.b); gl.bufferData(gl.ARRAY_BUFFER, A.subarray(0, n * 12), gl.DYNAMIC_DRAW); }
+  let VBU = 0;
+  function slot(R, w, h, fl, ft) { let W2 = w + 4, H2 = h + 4; if (R.x + W2 > R.AW) { R.x = 0; R.y += R.sh; R.sh = 0; }
+    /* (v627 GR2, off unless window.__FGW2_SLOT = 1) a box that reaches the layer's own left (top) edge, at the start of a shelf (the
+       first shelf), put flush against the atlas's own left (top) edge: its edge is then the canvas's (what the laid copy's filtering read
+       when the layer was a canvas of its own), so its 1-px edge copies (edgeRep: up to 5 more draws of the whole layer) are not needed.
+       Measured on real GL (llvmpipe): the layer shaded 2 px further over rounds differently in a few pixels (at most 1.2 of 255, 0.04%
+       of the lit pixels, inside the light, none at its edges), so it is left off to keep the picture exactly as it was */
+    const fs = fgw2() && typeof window !== 'undefined' && window.__FGW2_SLOT === 1, dx = fl && R.x === 0 && fs ? 0 : 2, dy = ft && R.y === 0 && fs ? 0 : 2; W2 -= 2 - dx; H2 -= 2 - dy;
+    if (W2 > R.AW || R.y + H2 > R.AH) return null; const p = [R.x + dx, R.y + dy]; R.x += W2; R.sh = Math.max(R.sh, H2); return p; }
   function layRun() { const R = RUN; RUN = null; if (!R || !R.segs.length || ok !== true) return; try {
       const c = R.c, cv0 = c.canvas, sxr = cv0.width / R.W, syr = cv0.height / R.H, S = R.segs;
       c.save(); SVC = c; /* v482 KE */ c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.shadowBlur = 0; c.shadowColor = 'rgba(0,0,0,0)'; c.filter = 'none'; c.imageSmoothingEnabled = R.sm;
@@ -5602,7 +5618,11 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       const fe = Math.max(0.2, Math.min(0.7, 1.7 * hw / (2 * hl))), kk = k + 0.05 + (fe - 0.2) / 1.5, o = FE[p];
       for (let v = 0; v < 6; v++) A[o + v * 12 + 4] = kk; } }
   function flush(c) { if (PEND) { if (PEND.c !== c) settleP(); else PEND = null; }   /* (v439 SP: a kept wind pass laid where it belongs first; on its own canvas it is laid now, with this batch) (v440 SQ: settleP: into the run, when it can join one) */
-    if (!Q.nl && !Q.ns && !Q.nwl && !Q.nws) return; if (!usable()) return; try { const W = Q.W, Hh = Q.Hh; featherEnds(Q.lit, Q.nl); featherEnds(Q.smk, Q.ns);   /* (v388 E) */
+    if (!Q.nl && !Q.ns && !Q.nwl && !Q.nws) return; if (!usable()) return; try { const W = Q.W, Hh = Q.Hh;
+      /* (v627 GR2) a pass with nothing on the layer (every quad off the screen: an exit door, a prop's glow, a tell out of view) is not
+         drawn: no GL state, no clears, nothing laid (it laid nothing before either: its box was empty) */
+      if (fgw2() && !pfOff() && !(typeof window !== 'undefined' && window.__SP_OFF === 1) && !((Q.ns || Q.nws) && boxOf(Q.smk, Q.ns, Q.wsmk, Q.nws, W, Hh)) && !((Q.nl || Q.nwl) && boxOf(Q.lit, Q.nl, Q.wlit, Q.nwl, W, Hh))) { stats.skipped = (stats.skipped || 0) + 1; Q.nl = Q.ns = Q.nwl = Q.nws = 0; Q.sv = Q.nq = 0; return; }
+      featherEnds(Q.lit, Q.nl); featherEnds(Q.smk, Q.ns);   /* (v388 E) */
       /* (v440 SQ) this pass joins the run (DEF) when it can: the game canvas, watched since a frame's end, no clip, filter or shadow
          (or a kept wind batch laid late, whose state is reset for it anyway: LZ), not cut to rectangles; a run on another layer size
          or smoothing is laid first. The layer canvas: the atlas's size on the game canvas while this is on; elsewhere at least the
@@ -5616,8 +5636,12 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
       const OY = cv.height - Hh;   /* (v440 SQ: the layer drawn in the canvas's top-left corner: GL's rows run from the bottom) */
       gl.viewport(0, OY, W, Hh); gl.clearColor(0, 0, 0, 0); gl.enable(gl.BLEND); gl.useProgram(PR.p); gl.uniform2f(PR.U.u_res, W, Hh); gl.uniform1f(PR.U.u_t, Q.t); gl.uniform3f(PR.U.u_pet, Q.pet[0], Q.pet[1], Q.pet[2]); gl.bindBuffer(gl.ARRAY_BUFFER, bq);
       const attr = (i, n, off) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 48, off * 4); }; let draws = 0;
-      const use = P => { gl.useProgram(P.p); gl.uniform2f(P.U.u_res, W, Hh); gl.uniform1f(P.U.u_t, Q.t); gl.uniform3f(P.U.u_pet, Q.pet[0], Q.pet[1], Q.pet[2]); };
-      const pass0 = (A, n) => { gl.bufferData(gl.ARRAY_BUFFER, A.subarray(0, n * 12), gl.DYNAMIC_DRAW); attr(0, 2, 0); attr(1, 2, 2); attr(2, 1, 4); attr(3, 4, 5); attr(4, 3, 9); gl.drawArrays(gl.TRIANGLES, 0, n); draws++; };
+      /* (v627 GR2) within a pass a program's uniforms (the same for the whole pass) are set once, the program switched only when it
+         changes, and each batch's vertices sent once (a buffer of its own: the layer's edge copies and the split programs draw the same
+         vertices again, which were sent again every time) */
+      const W2 = fgw2(); UG++; CURP = PR; PR.ug = UG;
+      const use = P => { if (!W2) { gl.useProgram(P.p); gl.uniform2f(P.U.u_res, W, Hh); gl.uniform1f(P.U.u_t, Q.t); gl.uniform3f(P.U.u_pet, Q.pet[0], Q.pet[1], Q.pet[2]); return; } if (CURP !== P) { gl.useProgram(P.p); CURP = P; } if (P.ug !== UG) { gl.uniform2f(P.U.u_res, W, Hh); gl.uniform1f(P.U.u_t, Q.t); gl.uniform3f(P.U.u_pet, Q.pet[0], Q.pet[1], Q.pet[2]); P.ug = UG; } };
+      const pass0 = (A, n) => { if (W2) vbo(A, n); else gl.bufferData(gl.ARRAY_BUFFER, A.subarray(0, n * 12), gl.DYNAMIC_DRAW); attr(0, 2, 0); attr(1, 2, 2); attr(2, 1, 4); attr(3, 4, 5); attr(4, 3, 9); gl.drawArrays(gl.TRIANGLES, 0, n); draws++; };
       const pass = (A, n, AW, nw) => { if (n) { use(PR); pass0(A, n); } if (nw && PRW) { use(PRW); pass0(AW, nw); } };   /* (v375: the main program's quads, then Wind's with its own) */
       /* (v440 SQ) where a layer's region (layer px x0..x1, y0..y1, drawn at canvas offset ox, oy) reaches the layer's own edge but not the
          canvas's (a slot of the atlas, or the layer in the corner of a larger canvas), the pixel just past that edge is drawn as the
@@ -5638,11 +5662,11 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
          in any order, so splitting it changes nothing in the picture and keeps the big soft glows out of the heavy shader.
          window.__PF_OFF = 1: the whole layer every time, one program, as before */
       const off = pfOff(), sxr = cv0.width / W, syr = cv0.height / Hh;
-      const lay = (A, n, AW, nw, lit) => { const R = off ? [0, 0, W, Hh] : boxOf(A, n, AW, nw, W, Hh); if (!R) return; const full = R[0] === 0 && R[1] === 0 && R[2] === W && R[3] === Hh;
+      const lay = (A, n, AW, nw, lit) => { const R = off ? [0, 0, W, Hh] : boxOf(A, n, AW, nw, W, Hh); if (!R) return; VG++; const full = R[0] === 0 && R[1] === 0 && R[2] === W && R[3] === Hh;
         if (DEF) { /* (v440 SQ) into the run: the layer drawn as before, in a slot of the atlas (the viewport moved by whole pixels:
              the same pixels), its 2 px round it cleared; laid later, from the run's one copy */
-          const w = R[2] - R[0], h = R[3] - R[1]; let p = slot(RUN, w, h); if (!p) { const n0 = RUN.n; layRun(); RUN = { c, W, H: Hh, sm: c.imageSmoothingEnabled, n: n0, segs: [], x: 0, y: 0, sh: 0, AW: cv.width, AH: cv.height }; p = slot(RUN, w, h); if (!p) return; }
-          const ox = p[0] - R[0], oy = p[1] - R[1]; gl.viewport(ox, cv.height - Hh - oy, W, Hh); gl.enable(gl.SCISSOR_TEST); gl.scissor(p[0] - 2, cv.height - (p[1] + h + 2), w + 4, h + 4); gl.clear(gl.COLOR_BUFFER_BIT);
+          const w = R[2] - R[0], h = R[3] - R[1]; let p = slot(RUN, w, h, R[0] === 0, R[1] === 0); if (!p) { const n0 = RUN.n; layRun(); RUN = { c, W, H: Hh, sm: c.imageSmoothingEnabled, n: n0, segs: [], x: 0, y: 0, sh: 0, AW: cv.width, AH: cv.height }; p = slot(RUN, w, h, R[0] === 0, R[1] === 0); if (!p) return; }
+          const ox = p[0] - R[0], oy = p[1] - R[1]; gl.viewport(ox, cv.height - Hh - oy, W, Hh); gl.enable(gl.SCISSOR_TEST); { const sx0 = Math.max(0, p[0] - 2), sy0 = Math.max(0, p[1] - 2); gl.scissor(sx0, cv.height - (p[1] + h + 2), p[0] + w + 2 - sx0, p[1] + h + 2 - sy0); } gl.clear(gl.COLOR_BUFFER_BIT);
           const m = lit && PRS ? splitLit(A, n) : null, drawL = () => { if (m) { if (m.nr) { use(PR); pass0(SPL.r, m.nr); } if (m.ns) { use(PRS); pass0(SPL.s, m.ns); } if (nw && PRW) { use(PRW); pass0(AW, nw); } } else pass(A, n, AW, nw); };
           gl.blendFunc(gl.ONE, lit ? gl.ONE_MINUS_SRC_COLOR : gl.ONE_MINUS_SRC_ALPHA); drawL(); edgeRep(R[0], R[1], R[2], R[3], ox, oy, drawL);
           gl.viewport(0, OY, W, Hh);
