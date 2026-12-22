@@ -61,8 +61,48 @@ async function open(o) {
         if (gpu) { for (const q of L) { const Q = F.begin(c, null); FX.drawBody(Q, q); F.flush(c); } const T = Tz(), Q = F.begin(c, S.me.dead || o.noPet ? null : [sx(S.me.x), sy(S.me.y) - 0.45 * T, T * 0.9]); FX.drawAir(Q, L, CR); UL.drawFx(c, Q); F.flush(c); F.begin(c, null); F.flush(c); } else { FX.draw2D(c, 1, L, CR); UL.drawFx(c, null); }
         c.setTransform(dpr, 0, 0, dpr, 0, 0); UL.drawCine(c, W, H); } catch (e) { err = String(e && e.message) + ' ' + String((e && e.stack) || '').split('\n').slice(1, 3).join(' '); }
       c.setTransform(1, 0, 0, 1, 0, 0); return err; }
-    const step = dt => { S.g.t += dt; UL.update(dt, dt); FX.update(dt, dt); };
-    window.__FXS = { cv, c, W, H, dpr, S, FX, UL, F, a, mkA, anW, X, bg, ents, frame, step, sx, sy, Tz, CFG, COL, K: window.BAHA_FX.K, Hh };
+    /* a director for the stand-in fight: each cast told to the engine as the moves (20gd) tell it, from the same ability data (CFG), so every hook, pool and
+       picture runs without the dungeon. play(kind, o) begins one; step(dt) carries it; S.act is null when it is over (its leftovers then age out by themselves) */
+    const cl = u => (u < 0 ? 0 : u > 1 ? 1 : u), ss = (p, q, x) => { const u = cl((x - p) / (q - p)); return u * u * (3 - 2 * u); }, eo = u => 1 - Math.pow(1 - cl(u), 3), TAU = Math.PI * 2;
+    const slashPh = (t, tc) => { const w = CFG.cross.swing * 0.5; return t <= tc - w ? 0 : t < tc ? 0.5 * Math.pow((t - (tc - w)) / w, 1.7) : 0.5 + 0.5 * eo((t - tc) / (w * 1.5)); };
+    const CRS = [0, 1].map(i => ({ on: 0, slot: i, idx: i, cast: 0, ox: 0, oy: 0, ux: 0, uy: 0, ex: 0, ey: 0, s: 0, ps: 0, half: 0, D: 0, reach: 0 })); let CAST = 10;
+    function play(kind, o) { o = o || {}; const q = o.a || a, ab = q.bh, P = q.bhS; q.st = 'fight'; ab.en = 99; P.unfold = 1; P.z = CFG.hover.z; P.tailMode = 'rest'; P.spin = 0; P.slashL = P.slashR = 0; for (let i = 0; i < 6; i++) P.wingPulse[i] = 0; if (!S.list.includes(q)) S.list.push(q);
+      const A = { kind, t: 0, id: CAST++, tx: o.tx == null ? q.x + 4.6 : o.tx, ty: o.ty == null ? q.y + 1.6 : o.ty, done: 0 }; S.act = A; ab.act = null;
+      if (kind === 'cross') { ab.act = A; FX.cut(q); }
+      else if (kind === 'bind') { ab.act = A; const L = o.mons || X.mons; A.n = L.length; let cx = 0, cy = 0; for (const m of L) { cx += m.x; cy += m.y; } A.cx = cx / (L.length || 1); A.cy = cy / (L.length || 1); A.L = L.map(m => ({ m, x0: m.x, y0: m.y })); for (let i = 0; i < 8; i++) { const e = ab.td[i]; e.on = L.length ? 1 : 0; e.m = L.length ? L[i % L.length] : null; e.spare = i >= L.length ? 1 : 0; e.tension = e.pulse = e.wrap = 0; } }
+      else if (kind === 'sweep') { ab.act = A; A.dir = 1; A.th0 = 0.6 + Math.PI; A.pu = 0; }
+      else if (kind === 'star') { ab.act = A; A.marked = 0; A.i = 0; A.cx = A.tx; A.cy = A.ty; }
+      else if (kind === 'arrive') { q.st = 'enter'; ab.en = 0; P.unfold = 0; A.b0 = A.b1 = 0; }
+      else if (kind === 'leave') { q.st = 'leave'; q.lv = 0; }
+      return A; }
+    function direct(dt) { const A = S.act; if (!A) return; const q = a, ab = q.bh, P = q.bhS, t0 = A.t; A.t += dt; const t = A.t, cross = x => t0 < x && t >= x;
+      if (A.kind === 'cross') { const C = CFG.cross; P.slashL = slashPh(t, C.cuts[0]); P.slashR = slashPh(t, C.cuts[1]);
+        for (let i = 0; i < 2; i++) if (cross(C.cuts[i])) { const cr = CRS[i], dx = A.tx - q.x, dy = A.ty - q.y, D = Math.hypot(dx, dy) || 1, ux = dx / D, uy = dy / D, an = (i ? -1 : 1) * C.ang, px = -uy, py = ux; Object.assign(cr, { on: 1, cast: A.id, ox: q.x, oy: q.y, ux, uy, ex: px * Math.cos(an) + ux * Math.sin(an), ey: py * Math.cos(an) + uy * Math.sin(an), s: 0, ps: 0, D, half: C.half, reach: Math.max(C.minS, Math.min(C.maxS, D + C.over)) }); FX.loose(cr, q); }
+        if (t >= C.end) { A.done = 1; ab.act = null; } }
+      else if (A.kind === 'bind') { const C = CFG.bind, reel = ss(C.wrap, C.snap, t);
+        for (const r of A.L) { const j = A.L.indexOf(r), an = j * 2.399963 + 0.6, rr = A.n > 1 ? C.ring * Math.sqrt((j + 0.5) / A.n) * 1.6 : 0; r.m.x = r.x0 + (A.cx + Math.cos(an) * rr - r.x0) * reel; r.m.y = r.y0 + (A.cy + Math.sin(an) * rr - r.y0) * reel; }
+        for (let i = 0; i < 8; i++) { const e = ab.td[i]; if (!e.on) continue; const m = e.m; e.x = m.x; e.y = m.y; e.z = (m.r || 0.4) * 0.8; const ti = C.fan + i * C.lead; e.tension = t < C.snap ? 0.25 * ss(0, C.fan, t) + 0.75 * ss(ti, C.wrap, t) : 1 - ss(C.snap + 0.04, C.snap + 0.34, t); e.wrap = t < C.snap ? ss(C.wrap - 0.08, C.wrap + 0.06, t) * (0.6 + 0.4 * reel) : 1 - ss(C.snap, C.snap + 0.2, t);
+          const pt = t - (C.wrap - 0.05 + i * 0.012); e.pulse = pt > 0 && pt < 0.22 ? pt / 0.22 : (t > C.snap - 0.08 && t < C.snap + 0.1 ? (t - (C.snap - 0.08)) / 0.18 : 0); }
+        if (cross(C.wrap)) for (let i = 0; i < 8; i++) if (ab.td[i].on) FX.wrapped(q, i, ab.td[i]);
+        if (cross(C.snap)) { for (const r of A.L) FX.snap(r.m.x, r.m.y, r.m.r || 0.4); FX.bindPulse(A.cx, A.cy); }
+        if (t >= C.snap + 0.36) for (const e of ab.td) { e.on = 0; e.m = null; } if (t >= C.end) { A.done = 1; ab.act = null; for (const r of A.L) { r.m.x = r.x0; r.m.y = r.y0; } } }
+      else if (A.kind === 'sweep') { const C = CFG.sweep, u = cl((t - C.t0) / (C.t1 - C.t0)), ue = u * u * (3 - 2 * u);
+        if (t < C.t0) { P.tailMode = 'draw'; P.tailK = ss(0, C.t0 * 0.85, t); P.spin = 0; } else if (t < C.t1 || !A.sw) { P.tailMode = 'sweep'; P.tailK = 1; P.spin = A.dir * TAU * ue; } else if (t < C.flick) { P.tailMode = 'flick'; P.tailK = (t - C.t1) / (C.flick - C.t1); P.spin = 0; } else { P.tailMode = 'rest'; P.tailK = 0; P.spin = 0; }
+        if (t > C.t0 && !A.sw) { FX.front(q, A, q.x, q.y, A.th0 + A.dir * A.pu * TAU, A.th0 + A.dir * ue * TAU, C.R); if (Math.floor(ue * 5) !== Math.floor(A.pu * 5)) { const an = A.th0 + A.dir * ue * TAU; FX.sweepHit(q.x + Math.cos(an) * 2, q.y + Math.sin(an) * 2, Math.cos(an), Math.sin(an)); } A.pu = ue; if (ue >= 1) A.sw = 1; }
+        if (cross(C.t1 + 0.02)) FX.flick(q); if (t >= C.end) { A.done = 1; ab.act = null; } }
+      else if (A.kind === 'star') { const C = CFG.star, P8 = ab.sp8;
+        for (let i = 0; i < 6; i++) { const tp = C.open + i * C.openGap, ti = C.first + i * C.gap - 0.1; P.wingPulse[i] = Math.max(t > tp && t < tp + 0.2 ? (t - tp) / 0.2 : 0, t > ti && t < ti + 0.12 ? (t - ti) / 0.12 : 0); }
+        if (cross(C.mark)) { A.marked = 1; for (let i = 0; i < 6; i++) { const an = i * TAU / 6 + 0.52, rr = A.pack ? C.ring : 0; P8[i * 2] = A.cx + Math.cos(an) * rr; P8[i * 2 + 1] = A.cy + Math.sin(an) * rr; } }
+        for (let i = A.i; i < C.n; i++) { if (t >= C.first + i * C.gap) { FX.impact(P8[i * 2], P8[i * 2 + 1], C.R, i, i === C.n - 1, 1); A.i = i + 1; } else break; } if (t >= C.end) { A.done = 1; ab.act = null; } }
+      else if (A.kind === 'arrive') { const E = CFG.enter; ab.en = t; P.unfold = ss(0.12, 0.92, cl(t / E)); P.z = CFG.hover.z + 5.5 * (1 - eo(cl(t / (E * 0.7)))); if (!A.b0 && t >= E * 0.18) { A.b0 = 1; FX.arrive(q, 0); } if (!A.b1 && t >= E * 0.84) { A.b1 = 1; FX.arrive(q, 1); } if (t >= E + 0.4) { A.done = 1; q.st = 'fight'; ab.en = 99; P.z = CFG.hover.z; } }
+      else if (A.kind === 'leave') { q.lv = t; P.dissolve = cl(t / 0.7); if (t >= 0.82) { A.done = 1; const i = S.list.indexOf(q); if (i >= 0) S.list.splice(i, 1); } }
+      for (const cr of CRS) if (cr.on) { cr.ps = cr.s; cr.s = Math.min(cr.reach, cr.s + CFG.cross.spd * dt); if (cr.idx === 1 && cr.ps < cr.D && cr.s >= cr.D) FX.xflash(cr.ox + cr.ux * cr.D, cr.oy + cr.uy * cr.D, cr.ux, cr.uy, cr.ex, cr.ey); if (cr.s >= cr.reach) cr.on = 0; }
+      if (A.done) S.act = null; }
+    const step = dt => { S.g.t += dt; direct(dt); UL.update(dt, dt); FX.update(dt, dt); };
+    /* the ultimate on the stand-in fight (its own update runs it: the clock, the camera's zoom, its particles) */
+    const ult = o => { o = o || {}; S.g.zoomP = 1; try { UL.stop(); } catch (e) {} a.st = 'awaken'; a.bhuOn = false; a.judg = false; if (!S.list.includes(a)) S.list.push(a); return UL.start(a); };
+    const reset = () => { try { UL.stop(); } catch (e) {} FX.clear(); S.act = null; a.bh.act = null; a.st = 'fight'; a.bhS.z = CFG.hover.z; a.bhS.unfold = 1; a.bhS.dissolve = 0; a.bhS.starOpen = 0; a.bh.en = 99; for (const cr of CRS) cr.on = 0; for (const e of a.bh.td) { e.on = 0; e.m = null; } if (!S.list.includes(a)) S.list.push(a); S.g.zoomP = 1; S.flashes.length = 0; S.shakes = 0; S.lights = 0; };
+    window.__FXS = { cv, c, W, H, dpr, S, FX, UL, F, a, mkA, anW, X, bg, ents, frame, step, play, ult, reset, sx, sy, Tz, CFG, COL, K: window.BAHA_FX.K, Hh };
     return { painter: !!(F && F.usable()), info: F ? F.info() : null, fxv: !!window.GLM_FXV, cut: window.__painterCut || 0 };
   }, { W, H, dpr, low: !!o.low, rm: !!o.rm });
   return { browser, page, errors, setup, W, H, dpr, close: () => browser.close() };

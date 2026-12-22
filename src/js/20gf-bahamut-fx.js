@@ -128,7 +128,7 @@ const BAHA_FX = (() => {
     function part(kind, x, y, z, vx, vy, vz, life, s) { if (PC >= pcap() || !(x === x && y === y)) return; const j = PC * PF; PD[j] = x; PD[j + 1] = y; PD[j + 2] = z; PD[j + 3] = vx; PD[j + 4] = vy; PD[j + 5] = vz; PD[j + 6] = 0; PD[j + 7] = life; PD[j + 8] = s; PD[j + 9] = kind; PD[j + 10] = rnd() * 40; PC++; }
 
     /* ===== aging: the fight's own time (it pauses, slows and stops with the game) ===== */
-    let flashT = 0, ANI = null, lingerT = 0, emAcc = 0, moteAcc = 0;
+    let flashT = 0, ANI = null, lingerT = 0, emAcc = 0, moteAcc = 0, lvPrev = -1;
     function flash(a, col, cap) { if (rmo() || flashT > 0) return; flashT = 0.4; try { X.flash(min(a, cap == null ? 0.25 : cap), col || '#FFE9E0'); } catch (e) {} }   // (the flash limiter: one a while, never bright, none with reduced motion)
     function update(dt) { if (!(dt > 0)) return; clock += dt; if (flashT > 0) flashT -= dt;
       // the blades' edges while they swing toward the cut (the ribbon's beginning), then each crescent's edge as it travels
@@ -143,10 +143,10 @@ const BAHA_FX = (() => {
       if (TT.a) { if (clock > TT.until + ALIFE) { TT.a = null; TT.n = 0; } else if (clock <= TT.until && H.anW(TT.a, 'tailTip', AW)) { const j = TT.h * 3; TT.P[j] = AW.x; TT.P[j + 1] = AW.y; TT.P[j + 2] = clock; TT.h = (TT.h + 1) % NT; if (TT.n < NT) TT.n++; } }
       for (let i = EC - 1; i >= 0; i--) { const j = i * EF; ED[j + 3] += dt; if (ED[j + 3] >= ED[j + 4]) { EC--; if (i !== EC) ED.copyWithin(j, EC * EF, EC * EF + EF); } }
       // he sheds: scarlet motes from the wing tips as he arrives and unfolds; embers from every joint as he goes
-      const A0 = ANI; if (A0 && A0.bh && A0.bhS) { const ab = A0.bh;
+      const A0 = ANI; let going = false; if (A0 && A0.bh && A0.bhS) { const ab = A0.bh, lv = A0.lv || 0; going = A0.st === 'leave' && lv !== lvPrev; lvPrev = lv;   /* (going: his leaving clock is running; once he is off the list it stands still) */
         if (ab.en >= 0 && ab.en < CFG.enter && A0.st === 'enter') { moteAcc += dt * 26 * LQ() * sstep(0.1, 0.5, ab.en / CFG.enter); while (moteAcc >= 1) { moteAcc -= 1; const i = (rnd() * 6) | 0; if (cl(A0.bhS.unfold) * 3 > (i >> 1) * 0.8 && H.anW(A0, WNM[i], AW)) part(4, AW.x + (rnd() - 0.5) * 0.3, AW.y + (rnd() - 0.5) * 0.3, 0, (rnd() - 0.5) * 1.2, 0.4 + rnd() * 1.2, 0, 0.5 + rnd() * 0.6, 0.5 + rnd() * 0.6); } }
-        if (A0.st === 'leave') { lingerT = 1.5; emAcc += dt * 190 * LQ(); while (emAcc >= 1) { emAcc -= 1; if (H.anW(A0, EMB[(rnd() * EMB.length) | 0], AW)) { const w = rnd(); part(w < 0.6 ? 5 : w < 0.85 ? 4 : 7, AW.x + (rnd() - 0.5) * 0.5, AW.y + (rnd() - 0.5) * 0.5, 0, (rnd() - 0.5) * 1.4, (rnd() - 0.5) * 0.6, 0.6 + rnd() * 1.6, 0.6 + rnd() * 0.8, 0.6 + rnd() * 0.8); } } } }
-      if (lingerT > 0 && !(A0 && A0.st === 'leave')) { lingerT -= dt; if (lingerT <= 0 || !PC) { lingerT = 0; ANI = null; } }
+        if (going) { lingerT = 1.5; emAcc += dt * 190 * LQ(); while (emAcc >= 1) { emAcc -= 1; if (H.anW(A0, EMB[(rnd() * EMB.length) | 0], AW)) { const w = rnd(); part(w < 0.6 ? 5 : w < 0.85 ? 4 : 7, AW.x + (rnd() - 0.5) * 0.5, AW.y + (rnd() - 0.5) * 0.5, 0, (rnd() - 0.5) * 1.4, (rnd() - 0.5) * 0.6, 0.6 + rnd() * 1.6, 0.6 + rnd() * 0.8, 0.6 + rnd() * 0.8); } } } }
+      if (lingerT > 0 && !going) { lingerT -= dt; if (lingerT <= 0 || !PC) { lingerT = 0; ANI = null; } }
       const dr = exp(-2.4 * dt), dr2 = exp(-5 * dt);
       for (let i = PC - 1; i >= 0; i--) { const j = i * PF, k = PD[j + 9]; PD[j + 6] += dt; if (PD[j + 6] >= PD[j + 7]) { PC--; if (i !== PC) PD.copyWithin(j, PC * PF, PC * PF + PF); continue; }
         if (k === 2 || k === 3 || k === 9) PD[j + 5] -= 9.5 * dt;
@@ -157,7 +157,7 @@ const BAHA_FX = (() => {
         else { PD[j + 3] *= dr; PD[j + 4] *= dr; PD[j + 5] *= dr; }
         PD[j] += PD[j + 3] * dt; PD[j + 1] += PD[j + 4] * dt; PD[j + 2] += PD[j + 5] * dt; if (PD[j + 2] < 0 && (k === 2 || k === 3 || k === 9)) { PD[j + 2] = 0; PD[j + 5] *= -0.32; PD[j + 3] *= 0.5; PD[j + 4] *= 0.5; } else if (PD[j + 2] < 0 && k === 8) { PD[j + 2] = 0; PD[j + 3] = 0; PD[j + 5] = 0; } }
       if (M3) M3.age(dt); }
-    function clear() { for (const R of RB) { R.on = 0; R.cr = null; R.a = null; R.n = 0; } BT[0].n = BT[1].n = 0; bladeA = null; TB.on = 0; TB.n = 0; TB.a = null; TT.a = null; TT.n = 0; EC = 0; PC = 0; flashT = 0; ANI = null; lingerT = 0; emAcc = 0; moteAcc = 0; }
+    function clear() { for (const R of RB) { R.on = 0; R.cr = null; R.a = null; R.n = 0; } BT[0].n = BT[1].n = 0; bladeA = null; TB.on = 0; TB.n = 0; TB.a = null; TT.a = null; TT.n = 0; EC = 0; PC = 0; flashT = 0; ANI = null; lingerT = 0; emAcc = 0; moteAcc = 0; lvPrev = -1; }
     const count = () => { let n = EC + PC + (TB.on ? 1 : 0) + (TT.a ? 1 : 0); for (const R of RB) if (R.on) n++; return n; };
     /* embers still in the air after he has gone: the moves keep the engine a moment for them (never past 1.5 s) */
     const linger = () => lingerT > 0 && PC > 0;
@@ -196,20 +196,20 @@ const BAHA_FX = (() => {
       /* a gold ring across the beam at (x, y): its plane faces along (ux, uy) (unit, the beam's screen direction), squashed by sq; half -1 behind the beam, 1 before it */
       ring(Q, x, y, R, ux, uy, sq, flare, dis, half, a, turn) { if (R > 2 && a > 0.01) litQuad(Q, K.RING, x, y, -uy * R, ux * R, ux * R * sq, uy * R * sq, min(1, a), flare, dis, half, turn || 0, 0, 0); },
       beam(Q, x0, y0, x1, y1, w, t, k, seed, a) { const dx = (x1 - x0) / 2, dy = (y1 - y0) / 2, L = hypot(dx, dy); if (L < 2 || !(a > 0.01)) return; Q.quad(K.BEAM, x0 + dx, y0 + dy, dx, dy, -dy / L * w, dx / L * w, COL.scarlet, min(1, a), t, seed || 0, k); },
-      burst(Q, x, y, r, p, seed, a, k) { if (r > 2 && a > 0.01) Q.quad(K.BURST, x, y, r, 0, 0, r, COL.hot, min(1, a), p, seed || 0, k == null ? 1 : k); },
-      shock(Q, x, y, rx, ry, p, th, seed, a) { if (rx > 2 && a > 0.01) Q.quad(K.SHOCK, x, y, rx, 0, 0, ry, COL.scarlet, min(1, a), p, seed || 0, th); },
+      burst(Q, x, y, r, p, seed, a, k) { if (r > 2 && a > 0.01) Q.shape(K.BURST, x, y, r, 0, 0, r, COL.hot, min(1, a), p, seed || 0, k == null ? 1 : k, 0, 1); },   /* (laid as its disc, and the rings below as their bands: nothing shaded where they paint nothing) */
+      shock(Q, x, y, rx, ry, p, th, seed, a) { if (rx > 2 && a > 0.01) Q.shape(K.SHOCK, x, y, rx, 0, 0, ry, COL.scarlet, min(1, a), p, seed || 0, th, max(0, p * 0.95 - 16 * max(0.006, th)), min(1, p * 0.95 + 5 * max(0.006, th))); },
       coll(Q, x, y, r, p, seed, a) { if (r > 1 && a > 0.01) Q.quad(K.COLL, x, y, r, 0, 0, r, COL.scarlet, min(1, a), p, seed || 0, 0); },
-      bloom(Q, x, y, rx, ry, heat, seed, t, a) { if (rx > 2 && a > 0.01) Q.quad(K.BLOOM, x, y, rx, 0, 0, ry, COL.scarlet, min(1, a), heat, seed || 0, t || 0); },
+      bloom(Q, x, y, rx, ry, heat, seed, t, a) { if (rx > 2 && a > 0.01) Q.shape(K.BLOOM, x, y, rx, 0, 0, ry, COL.scarlet, min(1, a), heat, seed || 0, t || 0, 0, 1); },
       sigil(Q, x, y, rx, ry, turn, open, flare, a, seed, last) { if (rx > 1 && a > 0.01) litQuad(Q, K.SIG, x, y, rx, 0, 0, ry, min(1, a), turn, cl(open), flare, 1 / max(4, ry * (Q.k || 1)), seed || 0, last ? 1 : 0); },
       mark(Q, x, y, R, p, seed, last, a) { if (R > 1 && a > 0.01) Q.quad(K.MARK, x, y, R, 0, 0, R, COL.gold, min(1, a), cl(p), seed || 0, last ? 1 : 0); },
       lance(Q, x0, y0, x1, y1, w, ph, last, a, seed) { const dx = (x1 - x0) / 2, dy = (y1 - y0) / 2, L = hypot(dx, dy); if (L < 2 || !(a > 0.01)) return; Q.quad(K.LANCE, x0 + dx, y0 + dy, dx, dy, -dy / L * w, dx / L * w, COL.gold, min(1, a), ph, seed || 0, last ? 1 : 0); },
       cone(Q, x0, y0, x1, y1, w0, w1, k, seed, t) { const dx = (x1 - x0) / 2, dy = (y1 - y0) / 2, L = hypot(dx, dy); if (L < 4 || !(k > 0.01)) return; litQuad(Q, K.CONE, x0 + dx, y0 + dy, dx, dy, -dy / L * w1, dx / L * w1, 1, min(1, k), seed || 0, t || 0, w0 / max(1, w1), 0, 0); },
       bolt(Q, x0, y0, x1, y1, w, tq, seed, k) { const dx = (x1 - x0) / 2, dy = (y1 - y0) / 2, L = hypot(dx, dy); if (L < 4 || !(k > 0.01)) return; Q.quad(K.BOLT, x0 + dx, y0 + dy, dx, dy, -dy / L * w, dx / L * w, COL.scarlet, 1, tq, seed || 0, min(1, k)); },
       /* a fine ring of light, an ellipse rx x ry: half -1 its far side, 1 its near side, 0 whole; th its thickness in px */
-      halo(Q, x, y, rx, ry, col, a, th, half) { if (rx > 2 && a > 0.01) Q.quad(K.HALO, x, y, rx / 0.9, 0, 0, ry / 0.9, col, min(1, a), max(0.6, th || 1) / max(4, ry) * 0.9, 0, half || 0); },
+      halo(Q, x, y, rx, ry, col, a, th, half) { if (rx > 2 && a > 0.01) { const tk = max(0.008, max(0.6, th || 1) / max(4, ry) * 0.9); Q.shape(K.HALO, x, y, rx / 0.9, 0, 0, ry / 0.9, col, min(1, a), tk, 0, half || 0, max(0, 0.9 - 7 * tk), min(1, 0.9 + 7 * tk)); } },
       flare(Q, x, y, r, col, a, rot) { if (r > 1 && a > 0.01) Q.quad(K.FLARE, x, y, r, 0, 0, r, col, 1, rot || 0, 0, min(1.5, a)); },
       rune(Q, x, y, R, turn, open, fl, a) { if (R > 2 && a > 0.01) litQuad(Q, K.RUNE, x, y, R, 0, 0, R, min(1, a), turn, cl(open), fl, 1 / max(4, R * (Q.k || 1)), 0, 0); },
-      crack(Q, x, y, R, p, seed, a, sq) { if (R > 2 && a > 0.01) Q.quad(K.CRACK, x, y, R, 0, 0, R * (sq || 1), COL.scarlet, min(1, a), p, seed || 0, 0); },
+      crack(Q, x, y, R, p, seed, a, sq) { if (R > 2 && a > 0.01) Q.shape(K.CRACK, x, y, R, 0, 0, R * (sq || 1), COL.scarlet, min(1, a), p, seed || 0, 0, 0, 1); },
     };
 
     /* ===== drawing ===== */
