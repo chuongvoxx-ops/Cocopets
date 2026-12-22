@@ -122,6 +122,7 @@
     }
     const LK = nrm([-0.55, 0.42, 0.75]), SBW = nrm([-0.5, -0.72, 0.55]), LR = nrm([0.62, -0.62, 0.48]), PXW = [1, 0, 0], PYW = [0, SE, -CE], PDW = [0, CE, SE], UPW = [0, 0, 1];
     const RIM = [1.15, 0.78, 0.45], AMB = [1.04, 0.97, 0.9], OUTC = [0.07, 0.04, 0.025], GLCAP = 1400;
+    const SC0 = { px: PXW, py: PYW, pd: PDW, cl: [0, 0, 0, 0], v: PDW, lk: LK, ls: SBW, lr: LR, up: UPW, low: false, t: 0, rim: RIM, amb: AMB, outline: 1, outlineCol: OUTC, outlineBias: 0.004, keep: 'r3' };   /* (v628 FE: the hammer's scene, reused) */
     const IT = { mesh: null, R0: new Float32Array(3), R1: new Float32Array(3), R2: new Float32Array(3), T: new Float32Array(3), alpha: 1, glow: 0, glow2: 0, spill: 0, kind: 0, wear: 1, fx: 0, outline: true }, ITEMS = [IT];
     function upload() { if (UP || !ensure() || !GLM.ok()) return; const it = { mesh: MESH, R0: new Float32Array([0.001, 0, 0]), R1: new Float32Array([0, 0.001, 0]), R2: new Float32Array([0, 0, 0.001]), T: new Float32Array(3), alpha: 1, glow: 0, kind: 0, wear: 1 };
       GLM.render(4, 4, { px: PXW, py: PYW, pd: PDW, cl: [1, 0, 1, 0], v: PDW, lk: LK, ls: SBW, lr: LR, up: UPW, low: lowFx(), t: 0 }, [it]); UP = true; }
@@ -137,7 +138,7 @@
         const m = c.getTransform(), k = P.T, s = P.s, A = P.ax;
         const vx0 = -m.e / (m.a || 1), vy0 = -m.f / (m.d || 1), vx1 = vx0 + c.canvas.width / (m.a || 1), vy1 = vy0 + c.canvas.height / (m.d || 1);
         let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
-        for (const x of BBOX[0]) for (const y of BBOX[1]) for (const z of BBOX[2]) { const w = [P.O[0] + (A[0][0] * x + A[1][0] * y + A[2][0] * z) * s, P.O[1] + (A[0][1] * x + A[1][1] * y + A[2][1] * z) * s, P.O[2] + (A[0][2] * x + A[1][2] * y + A[2][2] * z) * s], X = P.X0 + w[0] * k, Y = P.Y0 + (w[1] * SE - w[2] * CE) * k;
+        for (const x of BBOX[0]) for (const y of BBOX[1]) for (const z of BBOX[2]) { const w0 = P.O[0] + (A[0][0] * x + A[1][0] * y + A[2][0] * z) * s, w1 = P.O[1] + (A[0][1] * x + A[1][1] * y + A[2][1] * z) * s, w2 = P.O[2] + (A[0][2] * x + A[1][2] * y + A[2][2] * z) * s, X = P.X0 + w0 * k, Y = P.Y0 + (w1 * SE - w2 * CE) * k;   /* (v628 FE: the corners as numbers, no array each) */
           bx0 = Math.min(bx0, X); bx1 = Math.max(bx1, X); by0 = Math.min(by0, Y); by1 = Math.max(by1, Y); }
         bx0 = Math.max(Math.floor(bx0) - 3, Math.floor(vx0)); by0 = Math.max(Math.floor(by0) - 3, Math.floor(vy0)); bx1 = Math.min(Math.ceil(bx1) + 3, Math.ceil(vx1)); by1 = Math.min(Math.ceil(by1) + 3, Math.ceil(vy1));
         if (!(bx1 > bx0 + 1 && by1 > by0 + 1)) return true;
@@ -146,8 +147,11 @@
         const soft = GLM.soft && !flag('__MH_GLHQ'), dev = Math.max(0.25, Math.hypot(m.a, m.b)) * (soft ? 0.5 : 1);
         let W = Math.ceil((bx1 - bx0) * dev), H = Math.ceil((by1 - by0) * dev); const sc = Math.min(1, GLCAP / Math.max(W, H)); W = Math.max(2, Math.ceil(W * sc)); H = Math.max(2, Math.ceil(H * sc));
         const bw = bx1 - bx0, bh = by1 - by0;
-        const Sc = { px: PXW, py: PYW, pd: PDW, cl: [2 * k / bw, 2 * (P.X0 - bx0) / bw - 1, -2 * k / bh, 1 - 2 * (P.Y0 - by0) / bh], v: PDW, lk: LK, ls: SBW, lr: LR, up: UPW, low: lowFx(), t: nowMs() / 1000 % 1000, rim: RIM, amb: AMB,
-          outline: Math.max(0.7, 0.62 * (W / bw)), outlineCol: OUTC, outlineBias: 0.004 };
+        /* (v628 FE) one scene object, filled in place each frame (the same numbers as before); keep 'r3': the model's canvas is kept while it
+           holds W x H (it was resized to the hammer's box every frame, its drawing and depth buffers made again each time) and the picture is
+           drawn into its top-left W x H, which is what is copied out below. window.__FE_OFF = 1: resized every frame, a new scene each, as v627 */
+        const FE = !(typeof window !== 'undefined' && window.__FE_OFF === 1), Sc = FE ? SC0 : { px: PXW, py: PYW, pd: PDW, cl: [0, 0, 0, 0], v: PDW, lk: LK, ls: SBW, lr: LR, up: UPW, rim: RIM, amb: AMB, outlineCol: OUTC, outlineBias: 0.004 };
+        Sc.cl[0] = 2 * k / bw; Sc.cl[1] = 2 * (P.X0 - bx0) / bw - 1; Sc.cl[2] = -2 * k / bh; Sc.cl[3] = 1 - 2 * (P.Y0 - by0) / bh; Sc.low = lowFx(); Sc.t = nowMs() / 1000 % 1000; Sc.outline = Math.max(0.7, 0.62 * (W / bw)); Sc.keep = FE ? 'r3' : 0;
         const t0 = nowMs(), cvs = GLM.render(W, H, Sc, ITEMS); if (!cvs) return false;
         const al = P.alpha == null ? 1 : P.alpha; if (al > 0.004) { c.save(); c.globalAlpha = Math.min(1, al); c.drawImage(cvs, 0, 0, W, H, bx0, by0, bw, bh); c.restore(); }
         STATS.ms = STATS.ms * 0.9 + (nowMs() - t0) * 0.1; STATS.n++; STATS.W = W; STATS.H = H;
@@ -362,8 +366,9 @@
     F.dbgPh = () => ph; F.dbgK = () => k; F.dbgPose = () => pose; F.dbgFa = () => fa; F.dbgParts = () => parts.length; F.dbgT = () => T;
 
     /* ================= drawing ================= */
+    const HPC = { q: null, S: null, r: null };   /* (v628 FE) the last pose's parts: a pure function of pose.q and pose.S, which are only ever replaced (never changed in place), so the same arrays give the same parts */
     function hammerParts() {   // the pose on the screen: origin, axes, model origin (true 3D, tiles from the feet)
-      if (!pose.q) return null; const A = qAxes(pose.q), G = add3(pose.S, A[2], TUNE.arm * hT), Om = add3(G, A[2], -ZG * sH); return { A, G, Om }; }
+      if (!pose.q) return null; if (HPC.q === pose.q && HPC.S === pose.S && HPC.r) return HPC.r; const A = qAxes(pose.q), G = add3(pose.S, A[2], TUNE.arm * hT), Om = add3(G, A[2], -ZG * sH); HPC.q = pose.q; HPC.S = pose.S; return (HPC.r = { A, G, Om }); }
     function drawHammer(c) {
       if (ph === 'gone' || !pose.q) return; const Tz = H.X.Tz(), O = origin(), hp = hammerParts(); if (!hp) return;
       const X0 = H.sx(O[0]), Y0 = H.sy(O[1] * SE) - O[2] * CE * Tz;

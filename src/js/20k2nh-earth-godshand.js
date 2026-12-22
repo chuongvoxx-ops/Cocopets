@@ -157,8 +157,12 @@
 
     /* a part's pose at t: [R (9), T (3)] in the world, or null when it is not to be drawn (still in the floor, or fallen through it) */
     const RF = { t: -1, R: null, Tf: null };
+    const ITL = [], ITP = [];   /* (v628 FE) the fist's mesh items, reused */
     function fistAt(t) { if (RF.t !== t) { RF.t = t; RF.R = rotAt(t); RF.Tf = [0, 0, zAt(t)]; } return RF; }
-    function partPose(q, t) { const fp = fistAt(t), c0 = q.p.c, cw = M3.ap(fp.R, [c0[0] - PV[0], c0[1] - PV[1], c0[2] - PV[2]]); let pos = [cw[0] + fp.Tf[0], cw[1] + fp.Tf[1], cw[2] + fp.Tf[2]], Rp = null, sp = 1;
+    /* (v628 FE) a part's pose is a pure function of the part and the cast's clock: the update and the draw of one frame both ask for it at the same
+       t, so the second gets the first's (the same object, never changed by either); window.__FE_OFF = 1: worked out again each time, as v627 */
+    function partPose(q, t) { if (q.ppT === t && !(typeof window !== 'undefined' && window.__FE_OFF === 1)) return q.ppV; const v = partPose0(q, t); q.ppT = t; q.ppV = v; return v; }
+    function partPose0(q, t) { const fp = fistAt(t), c0 = q.p.c, cw = M3.ap(fp.R, [c0[0] - PV[0], c0[1] - PV[1], c0[2] - PV[2]]); let pos = [cw[0] + fp.Tf[0], cw[1] + fp.Tf[1], cw[2] + fp.Tf[2]], Rp = null, sp = 1;
       if (t < q.ts) return null;
       if (t < q.ts + TUNE.riseDur && q.p.rank === 0) { const u = (t - q.ts) / TUNE.riseDur; Rp = M3.id(); sp = 0.25 + 0.75 * sm(u); }   // (the dark core: it swells in place, hidden as the plates gather round it)
       else if (t < q.ts + TUNE.riseDur) { const u = (t - q.ts) / TUNE.riseDur, e = 1 - Math.pow(1 - u, 3), b = Math.sin(u * Math.PI) * q.bul, ox = q.s0[0], oy = q.s0[1], ol = Math.hypot(ox, oy) || 1;
@@ -195,12 +199,13 @@
       const t = f.t, F1 = buildFist(), Xs = X.sx(tx), Ys = X.sy(ty), A = f.dead ? cl(1 - (t - f.deadT) / 0.3) : 1, PX = X.sx(me.x), PY = X.sy(me.y) - T * 0.45;
       if (!F1) return false;
       if (!f.up) { f.up = true; K.upload(F1.mesh); }
-      const items = [], gl = glowAt(t), g2 = runeAt(t), sp = dustAt(t), wr = wearAt(t);
+      const FE = !(typeof window !== 'undefined' && window.__FE_OFF === 1), items = FE ? ITL : [], gl = glowAt(t), g2 = runeAt(t), sp = dustAt(t), wr = wearAt(t); let ni = 0; items.length = 0;   /* (v628 FE: the item list and its items reused, filled with the same values) */
+      const itm = () => { if (!FE) { const o = {}; items.push(o); return o; } const o = ITP[ni] || (ITP[ni] = { mesh: null, R: null, T: [0, 0, 0], alpha: 0, glow: 0, glow2: 0, spill: 0, kind: 0, wear: 0, first: 0, cnt: 0 }); ni++; items.push(o); return o; };
       let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9; const box = (w, r) => { const sx = Xs + T * w[0], sy = Ys + T * (SE * w[1] - CE * w[2]); bx0 = Math.min(bx0, sx - r); bx1 = Math.max(bx1, sx + r); by0 = Math.min(by0, sy - r); by1 = Math.max(by1, sy + r); };
-      if (whole(t)) { const fp = fistAt(t), Rc = M3.ap(fp.R, PV); items.push({ mesh: F1.mesh, R: fp.R, T: [fp.Tf[0] - Rc[0], fp.Tf[1] - Rc[1], fp.Tf[2] - Rc[2]], alpha: A, glow: gl, glow2: g2, spill: sp, kind: tier, wear: wr, first: 0, cnt: 0 });
+      if (whole(t)) { const fp = fistAt(t), Rc = M3.ap(fp.R, PV), o = itm(); o.mesh = F1.mesh; o.R = fp.R; o.T = FE ? (o.TW || (o.TW = [0, 0, 0])) : []; o.T[0] = fp.Tf[0] - Rc[0]; o.T[1] = fp.Tf[1] - Rc[1]; o.T[2] = fp.Tf[2] - Rc[2]; o.alpha = A; o.glow = gl; o.glow2 = g2; o.spill = sp; o.kind = tier; o.wear = wr; o.first = 0; o.cnt = 0;
         for (const q of parts) { const cw = M3.ap(fp.R, [q.p.c[0] - PV[0], q.p.c[1] - PV[1], q.p.c[2] - PV[2]]); box([cw[0] + fp.Tf[0], cw[1] + fp.Tf[1], cw[2] + fp.Tf[2]], q.p.r * Sz * T * 1.08); } }
       else for (const q of parts) { const P2 = partPose(q, t); if (!P2) continue; const snap = t - q.ts - TUNE.riseDur, flash = snap > -0.05 && snap < 0.2 ? Math.exp(-sq(snap / 0.07)) * 0.9 : 0;
-        items.push({ mesh: F1.mesh, R: P2.R, T: P2.T, alpha: A, glow: gl + flash, glow2: g2, spill: sp, kind: tier, wear: Math.max(wr, t >= q.tc ? cl((t - q.tc) / 0.6) : 0), first: q.p.first, cnt: q.p.cnt }); box(P2.c, q.p.r * Sz * P2.sc * T * 1.08); }
+        { const o = itm(); o.mesh = F1.mesh; o.R = P2.R; o.T = P2.T; o.alpha = A; o.glow = gl + flash; o.glow2 = g2; o.spill = sp; o.kind = tier; o.wear = Math.max(wr, t >= q.tc ? cl((t - q.tc) / 0.6) : 0); o.first = q.p.first; o.cnt = q.p.cnt; } box(P2.c, q.p.r * Sz * P2.sc * T * 1.08); }
       if (items.length) { const pet = me.y < ty + 0.2 && !me.dead ? [PX, PY, T * 0.85] : null; if (!K.render(c, items, { X0: Xs, Y0: Ys, k: T, bb: [bx0, by0, bx1, by1], alpha: 1, pet })) return false; }
       // over it: the runes' light under it, glints as parts lock on, dust and chips, the flash of the blow
       const Q = FG.begin(c, [PX, PY, T * 0.6]);
