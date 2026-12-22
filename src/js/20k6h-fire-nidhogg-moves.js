@@ -1288,8 +1288,8 @@ vec2 wfun(float h, float br, float t){ return vec2(sin(h * 4.0 - t * 1.7) * 0.05
      1393 a gold ring across the beam (v_q flare, disintegration, its half -1 behind / 1 before / 0 whole; v_c.x its turn). 1394 the beam (uv.x -1 the jaws .. 1 its head;
           v_q time, seed, strength): a white core, a plasma sheath wound round it, a ragged scarlet fringe. 1395 the detonation's flash and starburst (v_q progress, seed, strength).
      1396 a shock ring on the floor (v_q progress, seed, thickness). 1397 the impact collapsing to a point (v_q.x progress). 1398 a fragment of light (v_q.x turn).
-     1399 a soft scarlet bloom (the cloud's light on the air; v_q heat, seed, time). 1400 a scorch stroke on the floor, embers cooling in it (laid over; v_q.x age).
-     1401 the scarlet rune circle of the Bind (v_q turn, open, flash; v_c.x a pixel in uv). 1402 cracks of light across the floor and the snap's sharp ring (v_q progress, seed).
+     1399 a soft scarlet bloom (the cloud's light on the air; v_q heat, seed, time); with v_q.x 2 the aftermath's field: embers rising, slow motes, cinders falling, thin smoke, each placed from the seed and v_q.z, the seconds since the detonation. 1400 a scorch stroke on the floor, embers cooling in it (laid over; v_q.x age).
+     1401 the scarlet rune circle of the Bind (v_q turn, open, flash; v_c.x a pixel in uv). 1402 cracks of light across the floor and the snap's sharp ring (v_q progress, seed; v_q.z 1: the same cracks cooling, no ring).
      1404 an arc of light, a STRIP (uv.x 0 its head .. 1 its tail, uv.y across; v_c its colour). 1405 a cone of light under a sigil (uv.x -1 the sigil .. 1 the floor; v_q
           strength, seed, time; v_c.x its width at the sigil). 1406 a bolt of red lightning (uv.x along; v_q a time step, seed, strength). 1407 a fine ring of light
           (v_c its colour; v_q thickness, -, its half -1 far / 1 near / 0 whole). 1408 a flake of ash (laid over; v_q turn, seed, its ember). 1409 a four-pointed flare
