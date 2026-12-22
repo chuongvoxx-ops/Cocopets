@@ -164,7 +164,8 @@ const BAHA_FX = (() => {
       const A0 = ANI; let going = false; if (A0 && A0.bh && A0.bhS) { const ab = A0.bh, lv = A0.lv || 0; going = A0.st === 'leave' && lv !== lvPrev; lvPrev = lv;   /* (going: his leaving clock is running; once he is off the list it stands still) */
         if (ab.en >= 0 && ab.en < CFG.enter && A0.st === 'enter') { moteAcc += dt * 26 * LQ() * sstep(0.1, 0.5, ab.en / CFG.enter); while (moteAcc >= 1) { moteAcc -= 1; const i = (rnd() * 6) | 0; if (cl(A0.bhS.unfold) * 3 > (i >> 1) * 0.8 && H.anW(A0, WNM[i], AW)) part(4, AW.x + (rnd() - 0.5) * 0.3, AW.y + (rnd() - 0.5) * 0.3, 0, (rnd() - 0.5) * 1.2, 0.4 + rnd() * 1.2, 0, 0.5 + rnd() * 0.6, 0.5 + rnd() * 0.6); } }
         if (going) { lingerT = 1.5; emAcc += dt * 190 * LQ(); while (emAcc >= 1) { emAcc -= 1; if (H.anW(A0, EMB[(rnd() * EMB.length) | 0], AW)) { const w = rnd(); part(w < 0.6 ? 5 : w < 0.85 ? 4 : 7, AW.x + (rnd() - 0.5) * 0.5, AW.y + (rnd() - 0.5) * 0.5, 0, (rnd() - 0.5) * 1.4, (rnd() - 0.5) * 0.6, 0.6 + rnd() * 1.6, 0.8 + rnd() * 0.7, 0.9 + rnd() * 1.1); } } } }
-      if (lingerT > 0 && !going) { lingerT -= dt; if (lingerT <= 0 || !PC) { lingerT = 0; ANI = null; } }
+      gone = lingerT > 0 && !going && !(A0 && A0.st !== 'leave');   /* (not while a new summon is here) */
+      if (lingerT > 0 && !going) { lingerT -= dt; if (lingerT <= 0 || !PC) { lingerT = 0; ANI = null; gone = false; } }
       const dr = exp(-2.4 * dt), dr2 = exp(-5 * dt);
       for (let i = PC - 1; i >= 0; i--) { const j = i * PF, k = PD[j + 9]; PD[j + 6] += dt; if (PD[j + 6] >= PD[j + 7]) { PC--; if (i !== PC) PD.copyWithin(j, PC * PF, PC * PF + PF); continue; }
         if (k === 2 || k === 3 || k === 9) PD[j + 5] -= 9.5 * dt;
@@ -177,10 +178,13 @@ const BAHA_FX = (() => {
         PD[j] += PD[j + 3] * dt; PD[j + 1] += PD[j + 4] * dt; PD[j + 2] += PD[j + 5] * dt; if (PD[j + 2] < 0 && (k === 2 || k === 3 || k === 9)) { PD[j + 2] = 0; PD[j + 5] *= -0.32; PD[j + 3] *= 0.5; PD[j + 4] *= 0.5; } else if (PD[j + 2] < 0 && k === 8) { PD[j + 2] = 0; PD[j + 3] = 0; PD[j + 5] = 0; } }
       if (M3) M3.age(dt); }
     function clearAll() { clear(); AF.on = 0; }   // (the stage ends, the room is left for good: the aftermath too)
-    function clear() { for (const R of RB) { R.on = 0; R.cr = null; R.a = null; R.n = 0; } BT[0].n = BT[1].n = 0; bladeA = null; TB.on = 0; TB.n = 0; TB.a = null; TT.a = null; TT.n = 0; EC = 0; PC = 0; flashT = 0; ANI = null; lingerT = 0; emAcc = 0; moteAcc = 0; lvPrev = -1; }
-    const count = () => { let n = EC + PC + (TB.on ? 1 : 0) + (TT.a ? 1 : 0); for (const R of RB) if (R.on) n++; return n; };
+    function clear() { for (const R of RB) { R.on = 0; R.cr = null; R.a = null; R.n = 0; } BT[0].n = BT[1].n = 0; bladeA = null; TB.on = 0; TB.n = 0; TB.a = null; TT.a = null; TT.n = 0; EC = 0; PC = 0; flashT = 0; ANI = null; lingerT = 0; emAcc = 0; moteAcc = 0; lvPrev = -1; gone = false; }
+    /* what the engine holds of his casts. The embers he leaves as he goes (gone: his leaving clock has stopped, they are still in the air) and the judgement's
+       aftermath are not his any more: they belong to the room, are kept drawn through after(), and count for nothing here */
+    let gone = false;
+    const count = () => { if (gone) return 0; let n = EC + PC + (TB.on ? 1 : 0) + (TT.a ? 1 : 0); for (const R of RB) if (R.on) n++; return n; };
     /* embers still in the air after he has gone: the moves keep the engine a moment for them (never past 1.5 s) */
-    const linger = () => lingerT > 0 && PC > 0, after = () => !!AF.on;
+    const linger = () => lingerT > 0 && PC > 0, after = () => !!AF.on || (gone && PC > 0);
 
     /* ===== the strips ===== */
     /* a ribbon: ONE triangle strip through its edge samples, newest (the leading edge) to oldest */
