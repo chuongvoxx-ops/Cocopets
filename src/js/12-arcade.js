@@ -331,7 +331,7 @@ function drawPetSprite(c, x, y, h, o) {
   if (o.rot) { c.translate(0, -h * 0.5); c.rotate(o.rot); c.translate(0, h * 0.5); }
   c.scale((o.flip ? -1 : 1) * (o.sx || 1), o.sy || 1);
   if (o.alpha != null) c.globalAlpha = o.alpha;
-  if (o.snap) { const N = o.snap, q = h / N.ph; c.drawImage(N.cv, N.sx, N.sy, N.sw, N.sh, N.x0 * q, N.y0 * q, N.w * q, N.h * q); }
+  if (o.snap) { const N = o.snap, q = h / N.ph; c.drawImage(N.cv, N.sx, N.sy, N.sw, N.sh, N.x0 * q, N.y0 * q, N.w * q, N.h * q); if (o.stone && typeof PET_CALCITE !== 'undefined') PET_CALCITE.lay(c, N, q, o.stone); }   /* v627 CP: Calcification's stone, cut to this picture's outline (20zt2c) */
   else if (o.rig && S.rig && S.rig.front && S.rig.front.normal) drawPetRig(c, S.rig, S, h, o);
   else if (s && s.img) {
     const [vx, vy, vw, vh] = s.vb, k = h / S.bodyTop, m = c.getTransform(), R = petRaster(s, k * Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d), 0.5));
@@ -412,7 +412,7 @@ function drawPetFull(c, X, Ybase, h, o) {
   lights(false);
   const pose = o.pose || { walk, moving, t, cast: o.cast || 0, ult: !!o.ult, wingPh: o.wingPh || 0, wingAmp: o.wingAmp != null ? o.wingAmp : moving ? 14 : fl ? 11 : 8, wingSmooth: !!o.wingSmooth };
   if (pose.hang > 0.001) { pose.hangSy = Math.abs(sy) || 1; pose.hangSx = Math.abs(sx) || 1; }   // v492 PH (PET_HANG: the grip in the pet's own units)
-  drawPetSprite(c, X, Y, h, { sprites: S, flip: !!o.flip, face: o.face || 'normal', sx, sy, rot: o.rot || 0, rig: o.rig !== false, pose, snap: o.snap, alpha: o.alpha, glLights: glL, aurora: o.aurora || 0, arm: o.arm /* v591 AR */, hg: o.hg /* v593 HG */, air: z /* v602 (a jump's height, px) */, sq });
+  drawPetSprite(c, X, Y, h, { sprites: S, flip: !!o.flip, face: o.face || 'normal', sx, sy, rot: o.rot || 0, rig: o.rig !== false, pose, snap: o.snap, stone: o.snap ? o.stone : null /* v627 CP */, alpha: o.alpha, glLights: glL, aurora: o.aurora || 0, arm: o.arm /* v591 AR */, hg: o.hg /* v593 HG */, air: z /* v602 (a jump's height, px) */, sq });
   lights(true);
 }
 
