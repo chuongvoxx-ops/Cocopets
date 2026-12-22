@@ -23,6 +23,9 @@ const L = require('./_bahamut-lib.js'); const fs = require('fs'), path = require
   const R = {};
   // hover beside the pet, no enemy; then enemies on either side (his heading turns to them: the wings must stay presented)
   R.hover = await shot('hover', () => { const B = window.__BH; B.place([]); const a = B.summon(3, { hold: true }); a.bh.thinkT = 1e9; B.step(2.5); a.life = 25; });
+  /* (BH-anim) the wings flap now, so the hover's width is a range: measured through two strokes (its mean is what is held to 60..70%; the widest and narrowest instants are reported) */
+  const HV = await page.evaluate(() => { const B = window.__BH, a = B.a(), G = window.BAHA_GL, M = window.BAHA_MOVES, W = document.getElementById('arcCanvas').clientWidth, o = {}; let mn = 1e9, mx = 0, s = 0, n = 0; for (let i = 0; i < 80; i++) { a.life = 25; a.bh.thinkT = 1e9; B.step(1 / 30, 1 / 30); const size = B.AN.bh.H2.szPx(a), bd = (G && G.usable() ? G.bounds(size, a.bhS, o) : null) || M.bounds(size, a.bhS), w = (bd.x1 - bd.x0) / W; mn = Math.min(mn, w); mx = Math.max(mx, w); s += w; n++; } return { min: +mn.toFixed(3), max: +mx.toFixed(3), mean: +(s / n).toFixed(3) }; });
+  console.log('hover through two strokes: width ' + (HV.min * 100).toFixed(0) + '..' + (HV.max * 100).toFixed(0) + '% of the screen, mean ' + (HV.mean * 100).toFixed(0) + '%');
   R.hoverR = await shot('hover-right', (P) => { const B = window.__BH; B.place(P.map(q => [Math.abs(q[0]) + 0.6, q[1]])); const a = B.a(); a.bh.thinkT = 1e9; a.life = 25; B.step(1.6); }, PACK);
   R.hoverL = await shot('hover-left', (P) => { const B = window.__BH; B.place(P.map(q => [-Math.abs(q[0]) - 0.6, q[1]])); const a = B.a(); a.bh.thinkT = 1e9; a.life = 25; B.step(1.6); }, PACK);
   R.hoverUp = await shot('hover-up', (P) => { const B = window.__BH; B.place([[0.4, -4.2], [-1.2, -3.6], [1.6, -3.4]]); const a = B.a(); a.bh.thinkT = 1e9; a.life = 25; B.step(1.6); }, PACK);
@@ -44,7 +47,7 @@ const L = require('./_bahamut-lib.js'); const fs = require('fs'), path = require
   // what must hold: with the real model he is imposing at hover (60..70% of the width), never a line (his heading within 40 deg of the camera in every state but the sweep's turn), never over the pet
   const model = R.hover && R.hover.model; if (!model) console.log('(the stand-in rig was measured: run with GL=1 on a build that has BAHA_GL)');
   else { { const tr = Object.values(R).map(m => m && m.tailReachTiles).filter(v => v > 0); void tr; }
-    ok(R.hover.share >= 0.6 && R.hover.share <= 0.7, 'hover: his span is ' + (R.hover.share * 100).toFixed(0) + '% of the screen width (wanted 60..70)');
+    ok(HV.mean >= 0.6 && HV.mean <= 0.7 && HV.max <= 0.76, 'hover: his span is ' + (HV.min * 100).toFixed(0) + '..' + (HV.max * 100).toFixed(0) + '% of the screen width through a stroke, mean ' + (HV.mean * 100).toFixed(0) + '% (wanted a mean of 60..70, never over 76)');
     for (const k of Object.keys(R)) { const m = R[k]; if (!m) continue; if (!/^sweep/.test(k)) ok(m.off <= 40, k + ': turned ' + m.off + ' deg from the camera (edge-on)'); if (/^hover|^fly/.test(k)) ok(m.petBox <= 0.15, k + ': he covers ' + (m.petBox * 100).toFixed(0) + '% of the pet'); ok(m.standIn === 0 || m.drawn > 0, k + ': the model did not draw'); } }
   ok(!T.errors.length, 'page errors: ' + T.errors.slice(0, 3).join(' | '));
   fs.writeFileSync(path.join(OUT, 'size.json'), JSON.stringify(R, null, 1)); console.log(fails.length ? 'FAIL\n  ' + fails.join('\n  ') : 'PASS'); await T.close(); process.exit(fails.length ? 1 : 0);

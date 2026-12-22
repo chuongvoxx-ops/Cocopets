@@ -594,7 +594,7 @@ const BAHA_GL = (() => {
   const WROLE = F64([0.26, 0.46, 0.16, 0.3, 0.68, 0, 0.3, 0.55, 0.36, 0.2, 0.2, 0.36]);
   /* the wings' set poses, per pair (upper, main, lower): the lift of a flare, of a pointing wing, of a tucked one, of the brace against the beam;
      the shielding flinch (spread, sweep, lift); the lift of a wing the shock front blows back */
-  const FLARE_F = F64([0.22, 0.14, -0.16]), POINT_F = F64([0.3, 0.3, 0.42]), TUCK_F = F64([-0.1, -0.22, 0.2]), BRACE_F = F64([0.12, 0.2, -0.06]), FLIN_SP = F64([0.62, 0.72, 0.5]), FLIN_SW = F64([-1.0, -0.7, -0.2]), FLIN_F = F64([-0.55, -0.25, 0.15]), GUST_F = F64([0.3, 0.22, 0.1]);
+  const FLARE_F = F64([0.3, 0.16, -0.26]), POINT_F = F64([0.36, 0.4, 0.55]), TUCK_F = F64([-0.1, -0.22, 0.2]), BRACE_F = F64([0.12, 0.2, -0.06]), FLIN_SP = F64([0.7, 0.72, 0.5]), FLIN_SW = F64([-1.65, -0.9, -0.35]), FLIN_F = F64([0.1, -0.2, 0.15]), GUST_F = F64([0.3, 0.22, 0.1]);
   /* scratch the solver's parts share (typed, so nothing is boxed on the way): the eased choreography and this solve's stroke */
   const AV = new Float64Array(48), V = { rear: 0, flare: 1, twist: 2, tuckL: 3, tuckR: 4, tfan: 5, brace: 6, rec: 7, shake: 8, flinch: 9, gust: 10, gwx: 11, gwy: 12, coil: 13, bow: 14, heave: 15, amp: 16, wph: 17, breath: 18, climb: 19, af: 20, al: 21, shx: 22, shy: 23, rm: 24, brake: 25, swS: 26, lead: 27, blink: 28, drawK: 29 };
   const bumpS = (x, c) => { const d = (x - c) / 0.09; return exp(-d * d); };
@@ -657,7 +657,7 @@ const BAHA_GL = (() => {
   const kOf = S => { const f = num(S && S.form, 0); return f >= 1.5 ? 3 : f >= 0.5 ? 2 : 1; };
   const arr = (A, i, d) => (A && A[i] != null && isFinite(A[i]) ? +A[i] : d);
   function newState() { return { t: 0.5, IN: new Float64Array(IN_N).fill(NaN), lod: -1, A: new Float64Array(NSK), aw: new Float64Array(ANCH.length * 3), ext: new Float64Array(4), tp: new Float64Array((NTL + 2) * 3), wph: 0, hd: 0, spin0: 0, K: 1, k: 1, zU: 0, xp: new Float32Array(16), wp: new Float32Array(6), occ: new Float32Array(48), nocc: 0, sail: new Float32Array(9), lockG: new Float32Array(8), tpu: new Float32Array(NTEN), first: true, out: null,
-    tl: new Float64Array((NTL + NTR) * 6), tn: new Float64Array(NTEN * NKF * 6), nk: 0, pvx: 0, pvy: 0, blink: 1 }; }
+    tl: new Float64Array((NTL + NTR) * 6), tn: new Float64Array(NTEN * NKF * 6), nk: 0, pvx: 0, pvy: 0, blink: 1, swDir: 1 }; }
   let LAST = null; const NOOPT = { lod: false, tile: 0, el: null, still: false, force: false };
   /* the pose's fields, read ONCE a solve into a flat array (ingest: the only code that looks at S, so pose objects of any shape cost the solver nothing);
      the array is also the pose's signature: an identical one means the frame already solved is still right (an anchor() after draw() solves nothing) */
@@ -906,13 +906,18 @@ const BAHA_GL = (() => {
     const drawK = max(tmode === 1 ? tk : 0, 0.9 * bow), flickK = tmode === 3 ? tk : 0, run = sstep(0.4, 5, spd), chd = cos(hdS), shd = sin(hdS);
     const reach = sqrt(max(100, TLEN * TLEN * 0.86 - rz * rz)), wv = 0.9 + 0.1 * sin(t * 0.21);
     const iT = t * 0.17, ii = floor(iT), ip = (iT - ii) / 0.12, iFl = ip < 1 && !tmode && hash(ii + 3.3) > 0.3 ? ip : 0, iSg = hash(ii + 9.1) > 0.5 ? 1 : -1;   // (the idle flick: every six seconds or so, a small whip to one side)
+    /* (the Sweep's reach: the tail's last joint passes SWK of the old straight reach from him, and the slack of the chain is taken up by the curve it
+       trails behind the turn (the bend is solved so the curve is exactly the chain's length: the tip's radius is then the planned one, 2.5 to 3.4
+       tiles at his fight size, whatever the height)) */
+    let swB = 0; const swR = reach * 0.775; if (N[I.spin] > 0.0005) st.swDir = 1; else if (N[I.spin] < -0.0005) st.swDir = -1; const swD = st.swDir || 1;
+    if (swK > 0) { let lo = 0, hi = 2.6; for (let it = 0; it < 11; it++) { const Bm = (lo + hi) * 0.5; let len = 0, qx = 0, qy = 0, qz = 0; for (let i = 1; i < NTC; i++) { const u = i / (NTC - 1), r = swR * pow(u, 0.92), b = Bm * u * u, x = -r * cos(b) - 2 * u, y = r * sin(b), z = -(rz - 1.6) * sstep(0, 0.55, u) + 1.2 * sin(PI * u); len += hypot(x - qx, y - qy, z - qz); qx = x; qy = y; qz = z; } if (len < TLEN * 0.99) lo = Bm; else hi = Bm; } swB = (lo + hi) * 0.5; }
     const swS = s1(A, SK.swS, swK, swK > A[SK.swS] ? 14 : 30, dt, snap), fr = (1 - swK) * live;   /* (the tail stiffens INTO the sweep: it lashes out as the turn begins, it is not there at once) */
     for (let i = 0; i < NTC; i++) { const u = i / (NTC - 1), j = i * 3; let x = lerp(TC_REST[j], TC_DRAW[j], drawK), y = lerp(TC_REST[j + 1], TC_DRAW[j + 1], drawK) * (1 - 0.3 * run * (1 - drawK)), z = lerp(TC_REST[j + 2], TC_DRAW[j + 2], drawK);
       y += (6.0 * sin(t * 1.05 * wv - u * 5.2) + 2.6 * sin(t * 1.7 - u * 8.3 + 1)) * u * fr * (1 - 0.6 * drawK); x += 2.4 * sin(t * 0.8 - u * 4.4 + 2) * u * fr; z += 2.2 * sin(t * 1.3 - u * 6.0 + 0.5) * u * fr * (1 - drawK);
       z += 2.6 * amp * pow(u, 0.6) * sin(TAU * (wph - 0.3 - 0.9 * u)) * (1 - swK) * (1 - 0.5 * drawK);
       if (flickK > 0) { const c = flickK * 1.55 - 0.3, g = exp(-(u - c) * (u - c) / 0.035) * sin(PI * min(1, flickK * 1.15)); y += 16 * g * (0.4 + u) * (u > c ? 1 : -0.6); x -= 5 * g * u; z += 5 * g * u; }
       if (iFl > 0) { const c = iFl * 1.5 - 0.25, g = exp(-(u - c) * (u - c) / 0.03) * sin(PI * iFl) * live; y += iSg * 8 * g * (0.3 + u); z += 2.5 * g * u; }
-      if (swK > 0) { const r = reach * pow(u, 0.92), bend = -max(-0.45, min(0.45, spinV * 0.04)) * u * u; x = lerp(x, -r * cos(bend) - 2 * u, swK); y = lerp(y, r * sin(bend), swK); z = lerp(z, -(rz - 1.6) * sstep(0, 0.55, u) + 1.2 * sin(PI * u), swK); }
+      if (swK > 0) { const r = swR * pow(u, 0.92), bend = swB * u * u; x = lerp(x, -r * cos(bend) - 2 * u, swK); y = lerp(y, swD * r * sin(bend), swK); z = lerp(z, -(rz - 1.6) * sstep(0, 0.55, u) + 1.2 * sin(PI * u), swK); }
       y -= 16 * twist * u * (1 - swK); x += (5 * rear * sin(PI * u) - 7 * rec * u) * (1 - swK); z += (-3 * rear * u + 4 * rec * u * u) * (1 - swK);
       TCW[j] = rx + x * chd - y * shd + gwx * 26 * gust * u * sqrt(u); TCW[j + 1] = ry + x * shd + y * chd + gwy * 26 * gust * u * sqrt(u); TCW[j + 2] = rz + z - 1.5 * sag * u + 7 * gust * u * u; }
     { const TL = st.tl, stf = 1 + 5 * swS + 1.6 * drawK + 2 * sin(PI * flickK) + (zq ? 1 : 0);
