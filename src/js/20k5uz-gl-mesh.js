@@ -285,7 +285,7 @@ vec4 tgStone(vec2 q, vec2 sz) { vec4 v = tgV(q / sz, 0.72); float gap = v.x * mi
 /*<BAHA-FN (BH: Bahamut, 02fc BAHA_GL): a skinned part's own direction in the pass (bhQ: vQ its rotation); the dungeon as a reflection (bhEnv: a broad cool light overhead, the warm rim's source behind, a low warm band at the horizon, a dark floor), blurred by the roughness; a brushed metal's stretched highlight (bhAn: t the grain's direction)>*/
 vec3 bhQ(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 vec3 bhEnv(vec3 r, float rough) { float up = dot(r, uUP), w = 0.05 + rough * 0.55;
-  vec3 e = up >= 0.0 ? mix(vec3(0.075, 0.08, 0.1), vec3(0.4, 0.48, 0.64), pow(up, 0.8)) : mix(vec3(0.075, 0.08, 0.1), vec3(0.03, 0.026, 0.024), clamp(-up * 3.0, 0.0, 1.0));
+  vec3 e = up >= 0.0 ? mix(vec3(0.1, 0.105, 0.13), vec3(0.42, 0.5, 0.66), pow(up, 0.8)) : mix(vec3(0.1, 0.105, 0.13), vec3(0.17, 0.165, 0.2), clamp(-up * 2.5, 0.0, 1.0));
   e += vec3(1.2, 1.42, 1.8) * smoothstep(1.0 - 2.2 * w - 0.42, 1.0 - 0.3 * w, dot(r, uLS)) / (1.0 + rough * 1.5);
   e += uRim * smoothstep(0.62 - w, 0.98 - 0.3 * w, dot(r, uLR)) / (1.0 + rough * 1.4);
   float hz = up - 0.02; e += vec3(0.55, 0.32, 0.16) * exp(-hz * hz / (0.004 + rough * 0.06)) * 0.3;
@@ -3477,7 +3477,7 @@ void main() {
   if(id>=2500&&id<=2519){
     float bF=vA.x-float(id),bT=uTime,bDE=0.0;
     if(uSpill>0.0){float dn=vn(L.xy*0.8+vec2(0.0,bT*0.5)+L.z*0.6)*0.55+vn(L.yz*2.1+L.x*1.3-vec2(bT*0.4,0.0))*0.3+vn(L.xz*4.7+3.0)*0.15,th=uSpill*1.15-0.08;if(dn<th)discard;bDE=smoothstep(th+0.1,th,dn);}
-    vec4 xa=uXP[0],xb=uXP[1],xc=uXP[2];float bStar=xa.x,bJoint=xa.y,bEye=xa.z,bChg=xa.w,bBlade=xb.x,bTen=xb.y,bLock=xb.z,bThr=xb.w,bPx=xc.z,bBloom=step(0.5,mod(xc.w,2.0)),bWing=step(1.5,xc.w);
+    vec4 xa=uXP[0],xb=uXP[1],xc=uXP[2];float bStar=xa.x,bJoint=xa.y,bEye=xa.z,bChg=xa.w,bBlade=xb.x,bTen=xb.y,bLock=xb.z,bThr=xb.w,bPx=xc.z,bBloom=step(0.5,mod(xc.w,2.0)),bWing=step(1.5,xc.w),bFar=1.0-smoothstep(4.0,14.0,bPx);
     float bRt=step(1.5,ao)*bWing,bS=ao-2.0*bRt,bAO=mix(clamp(ao,0.0,1.0),1.0,bWing);
     float nv=max(0.001,dot(n,uV)),nl=dot(n,uLK),fr=pow(1.0-nv,5.0),hm=0.5+0.5*dot(n,uUP);
     float oc=uNOcc>0.5?occAO(vW,n):1.0,sh=uNOcc>0.5&&uLow<0.5?occSH(vW,uLK):1.0,dif=max(nl,0.0)*sh;
@@ -3491,7 +3491,7 @@ void main() {
     float pp=mix(xc.x,xc.y,bRt),pul=bWing*step(0.002,pp)*sin(3.14159*clamp(pp,0.0,1.0))*exp(-pow((bS-pp)/0.07,2.0));
     if(id==2500||id==2501||id==2502||id==2509){
       float lac=(id==2500&&bF>0.25)?1.0:0.0,rec=(id==2500&&bF>0.15&&bF<0.25)?1.0:0.0,pol=(id!=2500&&id!=2509&&bF>0.25)?1.0:0.0,v2=(id!=2500&&bF>0.15&&bF<0.25)?1.0:0.0;
-      vec3 F0=vec3(0.15,0.155,0.18);float rough=0.35+0.07*(g2*2.0-1.0),anis=0.55,dfk=0.02;
+      vec3 F0=vec3(0.2,0.205,0.235);float rough=0.35+0.07*(g2*2.0-1.0),anis=0.55,dfk=0.02;
       if(rec>0.5){F0=vec3(0.035,0.035,0.04);rough=0.62;anis=0.0;}
       if(lac>0.5){F0=vec3(0.05,0.05,0.06);rough=0.1;anis=0.0;}
       if(id==2501){F0=vec3(1.0,0.76,0.34);rough=0.28+0.06*(g2*2.0-1.0);anis=0.75;if(v2>0.5)rough=0.26+0.05*(g2*2.0-1.0);if(pol>0.5){F0=vec3(1.0,0.82,0.46);rough=0.19+0.05*(g2*2.0-1.0);anis=0.3;}}
@@ -3509,7 +3509,8 @@ void main() {
       float scr=bWing*smoothstep(0.5,0.92,dot(bhQ(vQ,vec3(-0.35,0.94,0.0)),rm))*(0.35+0.65*fr+0.3*(1.0-rough));
       float cav=mix(0.35,1.0,bAO)*oc;
       c=(F0*dfk*(dif*KEY+0.3)+Fr*(ev*cav+spec*KEY)+Fr*SC*scr*0.55*cav)*(1.0+wr*0.6);
-      c+=pow(1.0-nv,2.6)*max(0.0,dot(n,uLR)+0.3)*uRim*0.16*cav;
+      c+=pow(1.0-nv,2.2)*max(0.0,dot(n,uLR)+0.45)*uRim*(0.22+0.25*bFar)*cav;
+      c+=F0*(vec3(0.3,0.31,0.36)*bev+step(2500.5,float(id))*step(float(id),2501.5)*0.16)*(0.35+0.65*bFar)*cav;
       c+=(F0*0.35+0.05)*starL*(1.0+2.0*(1.0-rough));
       if(id==2509)c+=GE*bThr*0.25*max(0.0,-n.z*0.5+0.5);
       em=mix(GW,WH,0.4)*pul*1.3+SC*bBlade*bWing*smoothstep(0.75,1.0,edge)*0.9;
@@ -3527,11 +3528,11 @@ void main() {
       vec2 q=vec2(u*7.0,rib*2.6+bS*3.0);float w0=vn(q*0.9+vec2(0.0,bT*0.05)),v1=abs(vn(q*vec2(1.0,2.2)+vec2(w0*1.6,0.0))-0.5),v2=abs(vn(q*vec2(2.6,5.5)+vec2(3.0,w0*2.0))-0.5);
       float vein=smoothstep(0.045,0.0,v1)*0.9+smoothstep(0.03,0.0,v2)*0.45*bDet,ribV=smoothstep(0.16,0.0,rib);
       float cur=vein*(0.5+0.5*sin(u*19.0-bT*1.6+w0*6.0))*(0.35+0.65*smoothstep(0.2,0.8,vn(vec2(u*3.0-bT*0.35,rib*2.0))));
-      vec3 alb=mix(vec3(0.95,0.06,0.04),vec3(0.26,0.008,0.014),thick*0.85+0.15*ribV)*(0.85+0.3*w0);alb*=(1.0-0.45*vein)*(1.0-0.75*mrib);
+      vec3 alb=mix(vec3(1.0,0.075,0.045),vec3(0.3,0.01,0.016),thick*0.85+0.15*ribV)*(0.85+0.3*w0);alb*=(1.0-0.45*vein)*(1.0-0.75*mrib);
       float wrap=clamp((nl+0.45)/1.45,0.0,1.0)*mix(1.0,sh,0.6),back=clamp((-nl+0.3)/1.3,0.0,1.0),nh=max(0.0,dot(n,hv));
       vec3 amb=mix(vec3(0.1,0.09,0.11),vec3(0.34,0.36,0.44),hm)*uAmb*mix(1.0,oc,0.6);
-      vec3 tr=vec3(1.5,0.2,0.07)*(1.0-thick)*(back*1.15+0.12)*(0.75+0.5*w0)*uAmb;
-      c=alb*(wrap*KEY*0.95+amb)+tr+vec3(1.0,0.75,0.7)*pow(nh,26.0)*0.16*wrap*(1.0-thick*0.5)+pow(1.0-nv,3.0)*max(0.0,dot(n,uLR)+0.35)*uRim*0.2;
+      vec3 tr=vec3(1.6,0.2,0.07)*(1.0-thick)*(back*1.15+0.2)*(0.75+0.5*w0)*uAmb;
+      c=alb*(wrap*KEY*0.95+amb+vec3(0.32,0.3,0.3)*(1.0-thick*0.6))+tr+vec3(1.0,0.75,0.7)*pow(nh,26.0)*0.16*wrap*(1.0-thick*0.5)+pow(1.0-nv,3.0)*max(0.0,dot(n,uLR)+0.35)*uRim*0.2;
       c+=vec3(0.07,0.03,0.08)*starL;
       em=vec3(1.5,0.16,0.08)*cur*(0.1+0.22*bTen+0.5*bChg)+mix(GW,WH,0.3)*pul*(0.7+0.6*vein);c+=em;}
     if(id==2505){float lens=step(0.15,bF),fl=0.5+0.5*vn(L.yz*3.1+vec2(bT*0.9,-bT*0.6)),fc=pow(nv,1.6),k=0.55+0.95*min(1.6,bStar);
@@ -3548,10 +3549,10 @@ void main() {
     if(id==2511){float cen=1.0-smoothstep(0.0,0.9,edge);vec3 col=mix(vec3(0.9,0.03,0.03),vec3(1.9,0.75,0.6),cen*0.8+0.2*pow(nv,3.0));float fl=0.8+0.2*sin(bT*2.3+L.z*1.3);
       c=col*(0.6+0.5*bTen+0.4*bChg)*fl+bhEnv(rr,0.1)*(0.04+0.7*fr);em=col*(0.5+0.4*bTen)*fl;}
     if(id==2510){float e=clamp(edge,0.0,1.0),s=clamp(ao,0.0,1.0),slot=floor(bF*10.0+0.5),pp2=slot<0.5?xc.x:slot<1.5?xc.y:slot<2.5?xc.z:xc.w,dir=1.0-2.0*bLock;
-      float core=exp(-e*e*11.0),body=pow(1.0-e,1.25),st1=vn(vec2(s*13.0-bT*1.3*dir,e*2.6+slot*3.0)),st2=vn(vec2(s*31.0-bT*2.6*dir,e*5.0+1.7));
+      float core=exp(-e*e*16.0),body=pow(1.0-e,0.9),st1=vn(vec2(s*13.0-bT*1.3*dir,e*2.6+slot*3.0)),st2=vn(vec2(s*31.0-bT*2.6*dir,e*5.0+1.7));
       float pu=pp2>=0.0?exp(-pow((s-pp2)/0.06,2.0)):0.0,endF=smoothstep(0.0,0.05,s)*(1.0-smoothstep(0.93,1.0,s)),g=0.55+0.6*bTen;
       vec3 col=SC*1.5*(0.55+0.7*st1)*body+vec3(2.0,1.15,0.95)*core*(0.55+0.5*st2)+WH*pu*1.6*(0.4+0.6*core);col*=g;
-      float a=clamp((0.35+0.7*body+0.6*core)*pow(body,0.6)*endF*(0.8+0.2*st1)+pu*0.5*endF,0.0,1.0)*pow(nv,0.2);
+      float a=clamp((0.3+0.75*smoothstep(0.0,0.55,body)+0.5*core)*smoothstep(0.0,0.45,body)*endF*(0.8+0.2*st1)+pu*0.5*endF,0.0,1.0)*pow(nv,0.15);
       col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*0.9);return;}
     c+=SC*bDE*2.4+WH*bDE*bDE;em+=SC*bDE*2.4;
     if(bBloom>0.5)c=em;
