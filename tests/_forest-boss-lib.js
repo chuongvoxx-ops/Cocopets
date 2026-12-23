@@ -52,6 +52,8 @@ function stage(o) {
     hurtPet(d, src, q) { if (me.dead) return false; if (q && q.ground && me.air) return false; T.hurts.push({ d, by: src && src.af && src.af.actor, t: g.t, x: me.x, y: me.y, ground: !!(q && q.ground) }); return true; },
     moveEnt(e, dx, dy) { e.x += dx; e.y += dy; return false; }, push() {}, jumpAir: () => me.air,
     sx: x => x, sy: y => y, Tz: () => 32, W: () => 390, H: () => 844 };
+  /* W8's camp, as a stub when asked: a protected circle (where a chase stops) */
+  if (o.camp) { const k = o.camp; AF.mod('camp', () => ({ protect: (x, y) => Math.hypot(x - k.x, y - k.y) < k.r })); } else AF.mod('camp', () => ({}));
   AF.scope.open();
   T.off = AF.on; for (const n of ['af:boss:hit', 'af:boss:stagger', 'af:boss:dead', 'af:boss:cast', 'af:hunt:flee', 'af:hunt:threshold', 'af:hunt:dead', 'af:hunt:clash:start', 'af:hunt:clash:cast', 'af:hunt:clash:exchange', 'af:hunt:clash:end', 'af:hunt:yield', 'af:hunt:enter', 'af:hunt:cross', 'af:hunt:spawn', 'af:hunt:hit', 'af:hunt:clash:score', 'af:hunt:rediscover'])
     AF.on(n, p => T.events.push([n, Object.assign({}, p), now, g.t]));

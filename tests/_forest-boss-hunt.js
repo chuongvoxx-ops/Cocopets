@@ -148,6 +148,20 @@ let saveAtClash = null, liveSchedule = null;
   ok(T.ev('af:boss:dead').length === 1 && T.ev('af:hunt:dead')[0].trophy === 'Heartwood plate' && T.kills.length === 1, 'one defeat, the Heartwood plate');
   T.close(); }
 
+/* ---------- D2. a trap's stagger and the 20 s of resistance; a camp's boundary ---------- */
+{ const M1 = L.AF.pad(1, 'M'), T = stage({ L, level: 10, camp: { x: M1.x + 9, y: M1.y, r: 3 } }), H = T.H, B = T.B; const tw = H.force({ seed: 4, place: PLACE }).ids[0];
+  T.near(tw, 5); T.step(1.5); B.cast(tw, 0, T.me); T.step(0.3);
+  ok(B.stagger(tw, 0.6, { by: 'trap', type: 'T' }) === true && !B.busy(tw) && B.info(tw).pose, 'the first activation of a trap staggers it (its wind-up is lost)');
+  ok(T.ev('af:boss:stagger').some(e => e.id === tw && e.by === 'trap' && e.type === 'T'), 'af:boss:stagger says so (by: trap)');
+  T.step(5); ok(B.stagger(tw, 0.6, { by: 'trap', type: 'T' }) === false && B.resists(tw, 'T'), 'the same mechanism is resisted for 20 s');
+  ok(B.stagger(tw, 0.6, { by: 'trap', type: 'R' }) === true, 'another mechanism still staggers it');
+  T.step(15.2); ok(!B.resists(tw, 'T') && B.stagger(tw, 0.6, { by: 'trap', type: 'T' }) === true, 'after 20 s the first one works again');
+  /* the pet steps into a camp beside the arena */
+  T.step(3, () => T.near(tw, 3)); ok(B.body(tw).aggro, 'it has the pet in its fight');
+  const m = B.body(tw); T.me.x = M1.x + 9; T.me.y = M1.y; const h0 = T.hurts.length; let inside = false; T.step(12, () => { if (Math.hypot(m.x - (M1.x + 9), m.y - M1.y) < 3) inside = true; });
+  ok(!m.aggro && !inside && !B.busy(tw), 'the chase stops at the camp\'s boundary: aggro dropped, no step inside, no cast');
+  ok(T.hurts.slice(h0).every(h => h.t < T.g.t - 10), 'and nothing strikes the pet in the camp once the move in hand has run out'); T.close(); }
+
 /* ---------- E. unload, reload ---------- */
 { const T = stage({ L, level: 10 }), H = T.H, B = T.B; const tw = H.force({ seed: 9, place: PLACE }).ids[0]; H.force({ clash: false });
   T.near(tw, 6); T.step(1.2); let m = B.body(tw); const max = m.maxhp;
