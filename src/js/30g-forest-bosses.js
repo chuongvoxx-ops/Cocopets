@@ -313,7 +313,7 @@ AF.mod('bosses', (X, made) => {
     if (!b.home || (A && b.home.d !== (A.at || A.d))) homeOf(b, A);
     /* aggro: on its floor, in sight, inside 18 m; held to 32 m; a camp is out of bounds */
     const d = hyp(me.x - m.x, me.y - m.y), safe = me.dead || inCamp(me.x, me.y), can = !safe && d < C.AGGRO && sameLevel(m, me) && sight(m, me);
-    if (can) { b.aggro = true; b.lostT = 0; } else if (b.aggro) { b.lostT += dt; if (safe || d > C.KEEP || b.lostT > C.LOSE_S) { b.aggro = false; b.R.retire(); } }
+    if (b.hold) b.aggro = false; else if (can) { b.aggro = true; b.lostT = 0; } else if (b.aggro) { b.lostT += dt; if (safe || d > C.KEEP || b.lostT > C.LOSE_S) { b.aggro = false; b.R.retire(); } }
     m.aggro = b.aggro;
     if (b.aggro) { b.contactT -= dt; if (b.contactT <= 0) { b.contactT = 0.5; if (h && h.contact) h.contact(b.id); } }
     const x0 = m.x, y0 = m.y; b.R.tick(dt, b.aggro && !b.hold ? me : null);
