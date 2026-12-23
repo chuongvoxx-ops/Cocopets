@@ -636,3 +636,100 @@ About 2–2.5 MB of source in all: the website build grows by ~6%; the Claude ar
 7. **SwiftShader hides GPU cost.** The test machine renders in software; frame numbers there rank changes, they do not
    predict the phone. Real numbers need the user's devices.
 
+
+---
+
+## Corrections
+
+Where the code that was built differs from the plan above. The plan's text is left as it was written; this section wins.
+
+### C1. The engine hooks as landed (replaces the table of 5.4)
+
+`src/js/20b-game-dungeon.js`, one patch (commit `AF-hooks:`). `FR` is declared beside `RIFT` and is null in every mode but
+the forest; every forest line is `FR &&` / `F.forest` guarded, so the Tower, the Rifts, the gates and the Super Fiends run
+the statements they always ran (one null test where a hook sits). Find them with `grep -n "AF H\|AF:\|AF (" src/js/20b-game-dungeon.js`.
+
+| # | Where (function) | What the engine asks of `FR` |
+| --- | --- | --- |
+| H1 | `create`: the map | `AF.game.map(F)` when `F.forest` (the same fields a rift's hand-drawn map has) |
+| H2 | `explored`; fog buffers (`NOFOG`), `fogSync`; `buildFlow`; `drawHUD` minimap | all explored, no fog canvas / pixels / arrays; `FR.flow(flow)` fills the flow field (a 96 × 96 window, reused queue); `FR.mini(c, box)` draws the minimap window (true: the engine draws no dots of its own) and no whole-floor picture is ever made |
+| H3 | `blockT`, `blocked`, `moveEnt`, `los` | `FR.block(tx, ty, mode)`, `FR.blocked(x, y, r, mode)`, `FR.move(e, dx, dy, mode)`, `FR.los(x0, y0, x1, y1)`: the forest owns the whole test (the plan had `blockT` alone ask, with a mover noted; a height step needs the body's own height and its last position, so the step loop itself is the world's) |
+| H4 | the walking branch; `jumpTick`; `smashLand`, `diveLand`, `finLand` | `FR.petMode()` (1 in a hop); `FR.air(J, u)` every frame of a hop (the arc rebased over higher and lower ground); `FR.land(J)` at every touch-down (true: the forest has the pet, a fall; the engine's landing and its blow are skipped) |
+| H5 | `key` | `FR.key(k, on)` first, for every key, press and release (true: taken). The rift convention of calling `tap(0, 0)` on Space / tap / up keys is skipped for the forest. `12-arcade.js` (new keys, pad) is W8's |
+| H6 | `updMon`, `updBoss`, `drawMon`, `killMon` | a forest body (`m.af`): `FR.idle(m, dt, d)` instead of the 7-tile auto-aggro; never teleported beside the pet; not killed by a gap while `FR.holds(m)` (it stands on a patch); `FR.boss(m, dt)` instead of the engine's boss script; `FR.drawBoss(c, m, X, Y, r)` (true: drawn); **new** `FR.onKill(m, big, how)` (true: the forest pays out; the engine's drops, experience and lesser-boss banner are skipped) |
+| H7 | `hitMon`, `hurtPet`, `nearestMon`, pickups, the depth sort | `FR.canHit(m, o)` (`o.afAny` passes), `FR.canHurt(src, o)`, `FR.sees(m)`, `FR.canPick(p)` (both the pull and the pick-up), **new** `FR.hides(m)` (a body on a floor the pet cannot see is not drawn) |
+| H8 | `makeBoss` | `makeBoss(B, { lesser: true, F: floorDef(n), name })`: with `F.forest`, the Tower's formula on the lesser path reads monHp, hpMul, monDmg, dmgMul, loop and n from `o.F` (the floor of the forest's level); no Rift-touched Cocopet is made for it |
+| H9 | the returned game object; the module's `X` | `takeLoot()` → `{ coins, gems, accs, mats, kills, xp, food }`, zeroed (food is already in the pantry and experience on the pets: reported, not owed). `X` = what a rift module gets, plus `api, cam, keys, stick(), zones, eshots, picks, ai (the monsters' own API), makeBoss, nearestMon, aggroPack, gainXP, hitstop, jumpAir, size(), TS(), SK(), toWorld, warmView, stale(), flowAt, takeLoot, collectAll, hud, finish(win, msg), anima(), vehOn()` |
+| H12 | the `F.rift` tests | shields as in a rift (20% / 60%); `matLv()` also takes `FR.matLv()`; no floor Cocopet; `air().hand` and `carProps` as on a hand-drawn stage; no `foeK`; boss names from `o.name` |
+| new | `getChunk`, `prepOne`; `drawWorld`; `drawBanners`; `preloadMore`; `destroy` | `FR.chunk(cx, cy, T, k)` paints the forest's ground into the engine's own chunk cache (LRU 40, 3 paints a frame, `warmView`); `FR.backdrop(c, W, H, T)` is what shows through open air; `FR.intro()` the opening card's spec (or none); `FR.preload(P)` loading jobs; `FR.destroy()` |
+
+Unguarded on `FR` (a composer must supply them): `update, goal, ents, drawGround, drawObj, drawOver, tap` (a rift module's
+own) and `block, blocked, move, los, flow, petMode, air, land, holds, canHit, canHurt, sees, canPick`, and `idle` / `boss`
+once any body carries `m.af`. Guarded (optional): `key, mini, chunk, backdrop, intro, preload, destroy, drawBoss, onKill,
+hides, matLv, cam, hud, act, hideHud, cineCam`.
+
+**A module's engine hooks.** A module returns them as `engine: { … }`; the composer copies every module's members onto the
+stage module it hands the engine, the first module in `AF.ORDER` to name a hook wins. The world supplies `block, blocked,
+move, los, flow, petMode, air, land, holds, canHit, canHurt, sees, hides, canPick, chunk, backdrop`; `idle` is pop's,
+`boss / drawBoss` the bosses', `onKill` pop's or the economy's, `mini / key` the map's, `matLv` pop's. `30d` installs a
+bare `AF.game` (`map`, `create`) when none exists as it loads, so the world can be entered alone; `30k` must assign
+`AF.game` outright. Tests reach the modules through the stage module: `arc.game._dbg.RIFT.made.world` (the composer
+keeps `made`).
+
+### C2. The walk rule (replaces "a step ≤ 0.75 m" of 2.2)
+
+Heights are quarter metres. A walker's **centre** crosses onto a neighbouring tile if a surface there is no more than
+**1.0 m (4 units)** above the body; the pet also takes any drop, a monster no more than 1.0 m down (`m.afDrop = true`
+lifts that for one body). A body's **circle** is stopped by a tile with no walk surface (solid, open air, water) and by
+ground more than **1.5 m (6 units)** above it. The bake eases every 4-neighbour step of 1.25 or 1.5 m on walked ground
+down to 1.0 m, so on the ground sheet a step is ≤ 1.0 m and a ledge ≥ 1.75 m; only shelf perches (the lips of jump
+courses) stand 1.25–1.5 m over what is beside them, and those are ledges. 0.75 m did not survive quarter-metre rounding
+on a ramp that runs diagonally (two tiles that share only a corner differ by up to 1.25 m at the survey's steepest grade).
+Ramps: GMAX 0.36 (0.72 m a tile); the survey's steepest stretch is 0.311.
+
+In a hop the pet is a flier: open air and water do not stop it, solid does, and so does ground higher than the pet is at
+that moment (+0.25 m). The hop's arc is kept in absolute height over whatever is under it. At touch-down: ground under it
+→ it stands (a drop if lower); else ground within 0.75 tile at a height the hop reached → it is set there; else the fall
+rule: the bake's `catch` list, then any walk surface ≥ 1 m lower within 2.5 tiles (a real lower walkway), else its most
+recent stable foothold on the floor it left (recorded five times a second, standing, 0.62 tile clear of any edge, outside
+enemy zones; six kept), with 1 s of recovery as a ride (safe, no orders); `af:fall` then `af:recover`.
+
+Sight and hits: no hit, target, pickup (2 m) or aggro between surfaces more than **3 m** apart in height (the same floor)
+or 2 m (different floors); `los` also stops at solid tiles, at ground more than 1.5 m over the sight line (eyes 1.25 m up)
+and at a patch passed through.
+
+### C3. The terrain file (replaces the estimates of 4.2)
+
+`src/js/30c-forest-terrain.js` is **112 KB** (est. 250–400): tiles 26 KB (runs of one kind), heights 29 KB (differences,
+zero runs), passages' centre-lines 23 KB, the rest anchors. Kinds: 0 solid, 1 pad, 2 junction, 3 arena, 4 path, 5 passage,
+6 shelf, 7 water, 8 open air. Per sector the bake stores the district and the strips and courses that cross it; the
+**point anchors** (pads, seams, slots, traps, device ends, landings, gather patches, gates, footholds) are indexed by
+sector by the world on first use from `AF_DATA` (`world.sector(ix)`), not stored twice. `lines` holds the passages'
+centre-lines; a walk link's is the straight line between its pads (`world.line(ref)` gives both, with height and floor).
+There is no `colliders`, `dress`, `overlooks` or `farview` yet (pass 1–3), and `catch` is empty.
+
+The skeleton has **one overlap patch**: the Spiral Gallery (AFP17) passes 22 m over the walk link 07 C–D (floor 1).
+The six course crossings of 2.2 are not patches yet: a shelf never takes a path's ground, so 12 of the 130 landing
+centres (in 03-J1, 07-J1, 08-J2, 08-J3, 09-J2, 10-J1, 12-J3) stand on a path or in a pad's flat middle at that ground's
+height until their shelf is shaped (W1 with W2, pass 1). Gaps between shelves are a fixed 1.5 tiles until W2's measured
+reach replaces them.
+
+### C4. Names
+
+- The lands are `BIOMES.afshore / aflower / afhigh` (`rift: true`: never rolled by the Tower), defined in `30d`; a
+  stage's own `F.biome` should be one of them (`afshore` at the tent).
+- `AF.terrain.get()` is the decoded ground (typed arrays, made once a page, shared by every entry; tiles never change:
+  a breakable is an object with its own collider). `AF.terrain.map(F)` is the engine's map; `F.forest.start = { x, y }`
+  and `F.forest.z` (metres) say where the pet stands (default 01 P).
+- A body's height and floor are `e.afq` (quarter metres) and `e.fl`, kept by `world.engine.move`; `world.place(e, x, y,
+  zMetres)` sets a body down (a spawn, a Traverse landing, a camp return), `world.zOf(e)` reads metres.
+- `world.los(a, b)` takes two bodies (`{ x, y }` with `afq` / `fl` once placed); the engine's own `los(x0, y0, x1, y1)`
+  takes each end at the surface nearest the pet's height.
+- Sector events: `af:sector:in { sector, level }` when a sector rises to `awake` or `live` (one event a level),
+  `af:sector:out { sector, level }` when it leaves that level; a module that listens for one level gets matched pairs.
+
+### C5. The battery
+
+`runbat.sh` runs four browsers at once without the shared lock, and its list is stale: `mansion, town, juice,
+gemini-dragons` have no file and `pocket` calls a function that no longer exists. Under the two-slot lock, on this
+machine, with other workstreams testing, a stage takes longer to load than several tests' fixed 15–30 s waits.
