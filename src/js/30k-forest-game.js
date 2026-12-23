@@ -1,32 +1,36 @@
 /* ---------- AF.game: the Ancient Forest as a stage (docs/FOREST.md §5.2, §5.4) ----------
    The whole region is one stage of the dungeon engine (20b): one load on entry from Gaia, none inside. This file is the stage:
      ENTER     startForest() builds the floor definition (the party, its kits, the team's Animas with Dual Binding, exactly as
-               startDungeon and startRift build theirs; `forest: { L, n, d, k, x, y, z }` is the engine's flag and the entry point)
-               and launches it through launchArc. Free: no energy is asked or spent, nothing has to be unlocked.
-     ENGINE    the engine calls AF.game.map(F) for the map (H1) and AF.game.create(X) for its stage module, which it holds in its
-               RIFT variable: every RIFT.* call site serves the forest unchanged, and the forest hooks (H3..H7) ask the same object.
+               startDungeon and startRift build theirs; `forest: { L, n, d, k, x, y, z, start }` is the engine's flag and the entry
+               point) and launches it through launchArc. Free: no energy is asked or spent, nothing has to be unlocked.
+     ENGINE    the engine calls AF.game.map(F) for the map (H1: the world's AF.terrain.map) and AF.game.create(X) for its stage
+               module, which it holds in its RIFT variable and, for the forest hooks, in FR.
      MODULES   create() makes the modules that are present (AF.make, in AF.ORDER) and fans the engine's calls out to them:
-               update, slow (5 Hz), drawGround, drawOver, drawHud, ents, tap, key, cam, mini, and the hook questions (block, los,
-               petMode, land, idle, boss, drawBoss, canHit, canHurt, sees, canPick: the first module that has the method answers; with
-               none the engine's own rule stands). A module that throws is reported once and skipped; a missing one is simply absent.
+               update, slow (5 Hz), drawGround, drawOver, drawHud, ents, tap, key, cam, goal, preload, destroy. What the ENGINE asks
+               through its hooks (block, blocked, move, los, flow, petMode, air, land, holds, idle, boss, drawBoss, onKill, canHit,
+               canHurt, sees, hides, canPick, matLv, mini, chunk, backdrop) a module answers from its `engine` object: every
+               module's `engine` members are copied onto the stage module, the first in AF.ORDER winning (they are the engine's
+               hottest calls: copied as they are, no wrapper). The ground's five (block, blocked, move, los, flow) must be
+               there: without a world there is no forest to stand on, and the stage refuses to start. The others have plain
+               answers when nobody gives one. A module that throws in a fanned-out call is reported once and skipped.
      PAUSE     Resume / Travel / Leave for Gaia (12-arcade togglePause asks AF.game.pauseHTML). No Restart. Leaving is always
                there: no clear, quota, key, fee or boss kill; what the run holds is banked first. Travel lists the discovered camps.
      LOOT      what the run picks up is banked without ending the stage (AF.loot, 30k3): every 20 s out of combat (90 s at most in
                a long fight), at a camp, on travel, on leaving, when the page is hidden.
      CARRY     AF.game.carry({ x, y, fl, at, done }): the one way the party is moved by the region (camp travel, defeat): a short
-               fade, the pet placed on safe ground, the view let settle, then back in.
-     LEAVE     closeArcade (12-arcade) calls AF.game.close() before the engine's own destroy: last sweep, af:leave, the modules'
-               destroy in reverse order, the visit's listeners off (AF.scope), nothing kept.
-   With no world module the stage stands on a plain stand-in map (the pads as discs, the links and passages as strips, flat), so
-   this file and any one module can be run alone. */
+               fade, the pet placed on safe ground (world.place), the view set there, then back in.
+     LEAVE     the engine's destroy calls the stage module's destroy, and closeArcade (12-arcade) calls AF.game.close() before
+               it: last sweep, af:leave, the modules' destroy in reverse order, the visit's listeners off (AF.scope), nothing kept. */
 function startForest() { return AF.game.start(); }
 function forestFinish(win, msg, data) { return AF.game.finish(win, msg, data); }
 (() => {
   const D = AF.D, hyp = Math.hypot;
   const SWEEP_S = 20, SWEEP_MAX_S = 90, CALM_S = 6, SLOW_S = 0.2;
   const CAM_ORDER = ['hunt', 'traverse', 'world'];
-  /* the hook questions: who is asked first */
-  const ASK = { block: ['world'], los: ['world'], petMode: ['traverse', 'world'], land: ['traverse', 'world'], idle: ['pop', 'species'], boss: ['bosses'], drawBoss: ['bosses'], canHit: ['world'], canHurt: ['world'], sees: ['world'], canPick: ['world'], mini: ['map', 'world'] };
+  /* what the engine asks through its hooks (20b, `FR.*`): the ground's own answers must come from a module (the world); the rest
+     have these plain ones when no module gives its own */
+  const NEED = ['block', 'blocked', 'move', 'los', 'flow'];
+  const PLAIN = { petMode: () => 0, air() {}, land: () => false, holds: () => false, idle() {}, boss() {}, canHit: () => true, canHurt: () => true, sees: () => true, canPick: () => true };
   let LIVE = null, cssIn = false, told = new Set();
   const G = { hooked: false, SWEEP_S };
   AF.game = G;
@@ -47,14 +51,17 @@ function forestFinish(win, msg, data) { return AF.game.finish(win, msg, data); }
     const bio = typeof BIOMES !== 'undefined' && BIOMES.afshore ? 'afshore' : BIOME_ORDER[0];
     const F = Object.assign(floorDef(n), { act: 0, boss: false, biome: bio, loop: 0, fiend: null, high: false, band: null, name: 'Ancient Forest', bossKind: BOSSES[0], bossName: '', events: false, dark: BIOMES[bio].dark || 0,
       rooms: 1, pack: 0, packsPer: 0, maxMons: 60, types: [], nests: 0, elite: 0, gremlin: 0, shrines: 0, hazards: false, traps: 0, stones: 0,
-      forest: { v: 1, L, n, d: at.d, k: at.k, x: at.x, y: at.y, z: at.z || 0 } });
+      forest: { v: 1, L, n, d: at.d, k: at.k, x: at.x, y: at.y, z: at.z || 0, start: { x: at.x, y: at.y } } });
     F.party = pets.map(p => { const k = petKit(p); k.name = p.name; return { p, kit: k }; });
     F.pet = F.party[0].kit; const teamAnima = animaKitFor(pets); F.party.forEach(m => { m.kit.anima = teamAnima; });
     return F;
   };
   /* into the forest from Gaia. Free: no energy, no lock. The Start card shows on a first visit only */
+  /* is the region in this build: the ground (30c, 30d) and the engine's side of it */
+  G.ready = () => !!(AF.has('world') && AF.terrain && typeof AF.terrain.map === 'function');
   G.start = () => {
     if (typeof st === 'undefined' || !st || (typeof arc !== 'undefined' && arc.open)) return false;
+    if (!G.ready()) { try { toast('The Ancient Forest is not in this build yet'); } catch (e) {} return false; }
     const S = G.def(); if (AF.visit && AF.visit.count > 0) S.autoGo = true;
     launchArc(DUN_W, S, 0, 3000 + S.forest.d, 'dungeon', 'Ancient Forest', AF.district(S.forest.d).name);
     return true;
@@ -66,25 +73,8 @@ function forestFinish(win, msg, data) { return AF.game.finish(win, msg, data); }
       <div class="dr-stats"><span>Level <b>${s2.L}</b></span><span class="hp">HP <b>${s2.hp}</b></span><span class="mp">MP <b>${s2.mp}</b></span></div>
       <button class="btn primary" type="button">${ICON.play}Start</button></div>`; };
 
-  /* ---- the map (H1) ---- */
-  G.map = F => { G.hooked = true; const w = AF.world || AF.terrain; let M = null;
-    try { if (w && typeof w.map === 'function') M = w.map(F); } catch (e) { warn('world map', e); }
-    return M || G.standIn(F); };
-  /* the stand-in ground for a build with no world module: the survey's pads as discs, its links and passage spines as strips */
-  G.standIn = F => {
-    const MW = D.MW, MH = D.MH, N = MW * MH, bi = Math.max(0, BIOME_ORDER.indexOf(F.biome));
-    const Gt = new Uint8Array(N).fill(T_SOLID), BI = new Uint8Array(N).fill(bi), RM = new Int16Array(N).fill(-1);
-    const put = (x, y) => { if (x > 0 && y > 0 && x < MW - 1 && y < MH - 1) { const i = y * MW + x; Gt[i] = T_FLOOR; RM[i] = 0; } };
-    const disc = (cx, cy, r) => { for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) if (hyp(x + 0.5 - cx, y + 0.5 - cy) <= r) put(x, y); };
-    const strip = (ax, ay, bx, by, w) => { const h = w / 2, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
-      for (let y = Math.floor(Math.min(ay, by) - h); y <= Math.ceil(Math.max(ay, by) + h); y++) for (let x = Math.floor(Math.min(ax, bx) - h); x <= Math.ceil(Math.max(ax, bx) + h); x++) { const px = x + 0.5, py = y + 0.5, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L2)); if (hyp(px - ax - dx * t, py - ay - dy * t) <= h) put(x, y); } };
-    for (const z of D.districts) { for (const k of AF.PADS) { const p = z.pads[k]; disc(p[0], p[1], k === 'M' ? z.arenaR : k > 'M' ? AF.m(10) : AF.m(18) * 0.6); }
-      for (const l of z.links) { const a = z.pads[l.ab[0]], b = z.pads[l.ab[1]]; strip(a[0], a[1], b[0], b[1], l.k === 'p' ? 5 : 3); } }
-    for (const e of D.passages) for (let i = 1; i < e.spine.length; i++) strip(e.spine[i - 1][0], e.spine[i - 1][1], e.spine[i][0], e.spine[i][1], 5);
-    const at = F.forest || {}, start = { x: at.x != null ? at.x : AF.pad(1, 'P').x, y: at.y != null ? at.y : AF.pad(1, 'P').y }, m1 = AF.pad(1, 'M');
-    const room = { x: 1, y: 1, w: MW - 2, h: MH - 2, biome: F.biome, shape: 'rect', arena: false, tiles: N, cells: [], from: -1, lq: 0, dir: 0 };
-    return { MW, MH, G: Gt, BI, RM, props: new Map(), rooms: [room], start, bossAt: { x: m1.x, y: m1.y }, arena: 0, lights: [], decals: [], pots: [], packs: [], hazards: [], shrines: [], nests: [], gremlin: null, traps: [], stones: [], sec: F.biome, ter: F.biome, marks: {}, forest: true, standIn: true };
-  };
+  /* ---- the map (H1): the world's one fixed map, decoded from the baked terrain; never made here ---- */
+  G.map = F => { G.hooked = true; if (!G.ready()) throw new Error('Ancient Forest: no ground in this build'); return AF.terrain.map(F); };
 
   /* ---- where the pet is: the world's answer, or the survey's plots when there is no world yet ---- */
   function whereAt(L, x, y) {
@@ -103,25 +93,26 @@ function forestFinish(win, msg, data) { return AF.game.finish(win, msg, data); }
   G.live = () => LIVE;
   G.carrying = () => !!(LIVE && LIVE.fade);
 
-  /* ---- the stage module the engine holds (RIFT) ---- */
+  /* ---- the stage module the engine holds (RIFT, FR) ---- */
   G.create = X => {
     if (LIVE) G.close();
     AF.scope.open();
-    let made = {}; try { made = AF.make(X); } catch (e) { warn('make', e); }
+    let made; try { made = AF.make(X); } catch (e) { AF.scope.close(); throw e; }
     const names = AF.ORDER.filter(k => made[k]), list = names.map(k => made[k]);
     const L = LIVE = { X, made, names, list, t: 0, acc: 0, begun: false, first: false, sweepT: SWEEP_S, lootAge: 0, d: X.F && X.F.forest ? X.F.forest.d : 1, pad: null, fade: null, game: null, gone: false };
     const safe = (name, fn, a, b, c) => { const m = made[name]; try { return m[fn](a, b, c); } catch (e) { warn(name + '.' + fn, e); } };
     const each = (fn, a, b) => { for (let i = 0; i < names.length; i++) if (list[i][fn]) safe(names[i], fn, a, b); };
-    const firstOf = (order, fn) => { for (const k of order) if (made[k] && typeof made[k][fn] === 'function') return k; return null; };
-    const me = X.me;
+    L.safe = safe; L.each = each;
     const FR = {
-      forest: true, self: { mod: { mini(c, box) { each('mini', c, box); } } }, exit: null, done: false, made, names,
+      forest: true, self: { mod: {} }, exit: null, done: false, made, names,
       onBossDeath() { return false; },                       /* (no boss ends this stage) */
-      hud() { return null; }, act() {}, hintObj() { return null; },
+      hud() { return null; }, act() { return false; }, hintObj() { return null; },
       goal() { for (let i = 0; i < names.length; i++) if (list[i].goal) { const t = safe(names[i], 'goal'); if (typeof t === 'string') return t; }
         const z = AF.district(L.d) || D.districts[0]; return L.pad === 'M' ? z.name + ' · ' + z.arena : z.name; },
+      /* the stage's opening card (the engine shows it over the first seconds) */
+      intro() { for (let i = 0; i < names.length; i++) if (list[i].intro) { const v = safe(names[i], 'intro'); if (v) return v; }
+        const z = AF.district(L.d) || D.districts[0]; return { kicker: 'ANCIENT FOREST', title: z.name.toUpperCase(), subs: [[L.pad && AF.camps && AF.camps.at(X.me.x, X.me.y) ? AF.camps.of(AF.camps.at(X.me.x, X.me.y)).name : z.arena, '#FFE9A0']], color: z.colour || '#C8B977' }; },
       update(dt) {
-        if (!L.begun) begin(L);
         if (!L.game && typeof arc !== 'undefined') L.game = arc.game;
         L.t += dt;
         each('update', dt);
@@ -133,32 +124,35 @@ function forestFinish(win, msg, data) { return AF.game.finish(win, msg, data); }
       drawObj(c, o) { try { if (o && o.draw) o.draw(c); } catch (e) { warn('drawObj', e); } },
       drawOver(c) { each('drawOver', c); each('drawHud', c); if (L.fade) fadeDraw(L, c); },
       hideHud() { for (let i = 0; i < names.length; i++) if (list[i].hideHud && safe(names[i], 'hideHud')) return true; return false; },
-      /* (the engine also sends its key presses here as a tap at 0, 0, for stages that take the whole screen: never a real tap) */
+      /* (a tap at exactly 0, 0 is how the engine passes a key press to stages that take the whole screen: never a real tap) */
       tap(x, y) { if (x === 0 && y === 0) return false; if (L.fade) return true; for (let i = 0; i < names.length; i++) if (list[i].tap && safe(names[i], 'tap', x, y) === true) return true; return false; },
-      key(k, on) { for (let i = 0; i < names.length; i++) if (list[i].key && safe(names[i], 'key', k, on) === true) return true; return false; },
+      /* (H5) a key first goes to the forest, press and release: true = taken */
+      key(k, on) { if (L.fade && on) return k !== 'left' && k !== 'right' && k !== 'up' && k !== 'down'; for (let i = 0; i < names.length; i++) if (list[i].key && safe(names[i], 'key', k, on) === true) return true; return false; },
       cam() { for (const k of CAM_ORDER) if (made[k] && made[k].cam) { const v = safe(k, 'cam'); if (v) return v; } return null; },
+      /* (the loading screen's work: the engine runs these jobs a few ms a frame behind the picture) */
+      preload(P) { let out = []; for (let i = 0; i < names.length; i++) if (list[i].preload) { const j = safe(names[i], 'preload', P); if (j && j.length) out = out.concat(j); } return out; },
+      destroy() { if (LIVE === L) G.close(); },
     };
-    /* the hook questions: defined only where a module answers, so `FR.block && FR.block(…)` and `FR.block ? … : own rule` both hold */
-    for (const fn in ASK) { const k = firstOf(ASK[fn], fn); if (k) FR[fn] = (a, b, c, d2) => { try { return made[k][fn](a, b, c, d2); } catch (e) { warn(k + '.' + fn, e); } }; }
-    L.FR = FR; L.safe = safe; L.each = each;
+    /* the engine's questions: each module's `engine` members, the first in AF.ORDER winning; then the plain answers */
+    const took = {};
+    for (let i = 0; i < names.length; i++) { const e = list[i].engine; if (e) for (const k in e) if (typeof e[k] === 'function' && !(k in took)) { took[k] = names[i]; FR[k] = e[k]; } }
+    for (const k in PLAIN) if (!(k in took)) FR[k] = PLAIN[k];
+    L.FR = FR; L.took = took;
+    const lack = NEED.filter(k => typeof FR[k] !== 'function');
+    if (lack.length) { G.close(); throw new Error('Ancient Forest: no module answers ' + lack.join(', ') + ' (the world module is missing)'); }
+    each('start');
     return FR;
   };
   const NONE = [];
   function begin(L) {
     L.begun = true; const v = AF.visit ? AF.visit.begin() : { first: false, resumed: false }; L.first = v.first;
-    L.each('start'); AF.emit('af:enter', { first: v.first, resumed: v.resumed, d: L.d });
+    AF.emit('af:enter', { first: v.first, resumed: v.resumed, d: L.d });
   }
-  /* (12-arcade launchArc, once the engine has made the stage) true when the engine took the forest's module */
-  G.attach = game => { if (LIVE && !LIVE.gone) { LIVE.game = game; return true; }
-    if (typeof window !== 'undefined' && window.__AF_STUB) { told = new Set(); LIVE = { X: null, made: {}, names: [], list: [], t: 0, acc: 0, begun: false, sweepT: SWEEP_S, lootAge: 0, d: 1, pad: null, fade: null, game, stub: true, each() {}, safe() {} }; AF.scope.open(); return true; }
-    return false; };
-  /* (12-arcade beginPlay) play begins: the visit is marked, the modules start */
+  /* (12-arcade launchArc, once the engine has made the stage) true when the engine took the forest's module: the forest never
+     plays as some other floor */
+  G.attach = game => { if (LIVE && !LIVE.gone) { LIVE.game = game; return true; } return false; };
+  /* (12-arcade beginPlay) play begins: the visit is marked, af:enter goes out */
   G.begin = () => { const L = LIVE; if (L && !L.begun) begin(L); };
-  /* (12-arcade launchArc, behind the loading picture) the modules' own preparation, a few ms a frame */
-  G.preload = async say => { const L = LIVE; if (!L) return 0; const jobs = []; for (let i = 0; i < L.names.length; i++) if (L.list[i].preload) { const j = L.safe(L.names[i], 'preload'); if (j && j.length) for (const f of j) if (typeof f === 'function') jobs.push(f); }
-    const t0 = performance.now(); let k = 0;
-    while (k < jobs.length && LIVE === L && performance.now() - t0 < 8000) { const f0 = performance.now(); while (k < jobs.length && performance.now() - f0 < 10) { try { jobs[k](); } catch (e) { warn('preload', e); } k++; } if (say) say(k / jobs.length); await new Promise(r => requestAnimationFrame(() => r())); }
-    return k; };
 
   /* ---- the stage's own slow work: where the party is, the loot sweep ---- */
   function own(L, sdt) {
@@ -171,18 +165,19 @@ function forestFinish(win, msg, data) { return AF.game.finish(win, msg, data); }
     if (L.sweepT <= 0) { const calm = !G.combat(X); if (calm || L.lootAge >= SWEEP_MAX_S) { L.sweepT = SWEEP_S; G.sweep(calm ? 'timer' : 'long'); } }
     if (AF.clock) AF.clock.now();
   }
-  G.sweep = why => { const L = LIVE; if (!L || !L.begun || !AF.loot) return null; L.lootAge = 0; let got = null; try { got = AF.loot.sweep(L.game || (typeof arc !== 'undefined' ? arc.game : null)); } catch (e) { warn('sweep', e); } if (got) got.why = why; return got; };
+  const looter = L => (L.X && typeof L.X.takeLoot === 'function' ? L.X : L.game || (typeof arc !== 'undefined' ? arc.game : null));   /* (H9: the engine's takeLoot, on X and on the game object) */
+  G.sweep = why => { const L = LIVE; if (!L || !L.begun || !AF.loot) return null; L.lootAge = 0; let got = null; try { got = AF.loot.sweep(looter(L)); } catch (e) { warn('sweep', e); } if (got) got.why = why; return got; };
 
   /* ---- carrying the party: fade out, place, let the view settle, fade in ---- */
   G.carry = o => { const L = LIVE; if (!L || !L.X || L.fade || !o) return false; L.fade = { o, ph: 0, t: 0, a: 0, hold: 0 }; return true; };
   function place(L, o) { const X = L.X, me = X.me, w = L.made.world; let x = o.x, y = o.y; const fl = o.fl || 0;
-    try { if (w && w.place) { w.place(x, y, fl); return; } if (w && w.safe) { const p = w.safe(x, y, fl, me.r); if (p) { x = p.x; y = p.y; } } } catch (e) { warn('place', e); }
-    me.x = x; me.y = y; me.fl = fl; me.vx = me.vy = 0; me.wx = x; me.wy = y;
-    try { const d = L.game && L.game._dbg, cam = d && d.cam; if (cam) { cam.x = x; cam.y = y; } } catch (e) {} }
+    try { if (w && w.safe) { const p = w.safe(x, y, fl, 2); if (p) { x = p.x; y = p.y; } } if (w && w.place) w.place(me, x, y, o.z); else { me.x = x; me.y = y; me.fl = fl; } } catch (e) { warn('place', e); me.x = x; me.y = y; }
+    me.vx = me.vy = 0; me.wx = me.x; me.wy = me.y; }
+  const camTo = L => { try { const X = L.X, cam = X.cam; if (cam && typeof cam.x === 'number') { cam.x = X.me.x; cam.y = X.me.y; } } catch (e) {} };   /* (the engine's camera, handed over with X: set where the party now stands) */
   function fadeTick(L, dt) {
     const f = L.fade, X = L.X, me = X.me, quick = typeof reduceMotion !== 'undefined' && reduceMotion, out = f.o.slow ? 0.9 : 0.3;
     f.t += dt; me.inv = Math.max(me.inv || 0, 0.5);
-    if (f.ph === 0) { f.a = quick ? 1 : Math.min(1, f.t / out); if (f.t >= out && (f.t > out + 1.5 || (!me.jump && !me.leap && !me.ride && !(me.z > 0.05)))) { place(L, f.o); try { if (f.o.at) f.o.at(); } catch (e) { warn('carry.at', e); } f.ph = 1; f.t = 0; } }
+    if (f.ph === 0) { f.a = quick ? 1 : Math.min(1, f.t / out); if (f.t >= out && (f.t > out + 1.5 || (!me.jump && !me.leap && !me.ride && !(me.z > 0.05)))) { place(L, f.o); camTo(L); try { if (f.o.at) f.o.at(); } catch (e) { warn('carry.at', e); } f.ph = 1; f.t = 0; } }
     else if (f.ph === 1) { f.a = 1; const sx = X.sx(me.x), sy = X.sy(me.y), T = X.Tz(); if (f.t > 1.6 || (f.t > 0.15 && Math.abs(sx - X.W() / 2) < T * 1.5 && Math.abs(sy - X.H() / 2) < T * 1.5)) { f.ph = 2; f.t = 0; } }
     else { f.a = quick ? 0 : Math.max(0, 1 - f.t / 0.35); if (f.a <= 0) { L.fade = null; try { if (f.o.done) f.o.done(); } catch (e) { warn('carry.done', e); } } }
   }
@@ -192,7 +187,7 @@ function forestFinish(win, msg, data) { return AF.game.finish(win, msg, data); }
 
   /* ---- leaving ---- */
   G.close = () => { const L = LIVE; if (!L || L.gone) return; L.gone = true;
-    if (L.begun) { try { if (AF.loot) AF.loot.sweep(L.game || (typeof arc !== 'undefined' ? arc.game : null)); } catch (e) { warn('last sweep', e); } AF.emit('af:leave', { d: L.d }); }
+    if (L.begun) { try { if (AF.loot) AF.loot.sweep(looter(L)); } catch (e) { warn('last sweep', e); } AF.emit('af:leave', { d: L.d }); }
     for (let i = L.names.length - 1; i >= 0; i--) if (L.list[i].destroy) L.safe(L.names[i], 'destroy');
     AF.scope.close();
     if (L.begun && AF.visit) AF.visit.end();

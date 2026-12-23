@@ -39,15 +39,19 @@ function boot(o) {
     function bankGems(g) { g.forEach(k => { st.gems[k] = (st.gems[k] || 0) + 1; }); } function accBank(l) { l.forEach(a => st.accs.push(a)); return { kept: l, scrapped: 0 }; } function wepMatLines(l) { l.forEach(m => { st.wmats[m] = (st.wmats[m] || 0) + 1; }); }`, C);
   for (const f of ['30a-forest-data.js', '30b-forest-core.js', '30k-forest-game.js', '30k2-forest-camp.js', '30k3-forest-save.js', '30k4-forest-audio.js']) vm.runInContext(rd(f), C, { filename: f });
   vm.runInContext('this.AF = AF; this.startForest = startForest; this.forestFinish = forestFinish;', C);
+  /* the ground: a stand-in for the world module (30d) and its terrain, unless the test wants none */
+  if (!o.noWorld) { C.AF.terrain = { map: F => ({ MW: 656, MH: 704, start: F.forest.start, terrain: true }) };
+    C.AF.mod('world', X => ({ engine: C.worldEngine = { block: () => false, blocked: () => false, move(e, dx, dy) { e.x += dx; e.y += dy; }, los: () => true, flow() {}, canHit: () => 'world' }, place(e, x, y, z) { e.x = x; e.y = y; e.placedZ = z; }, safe: (x, y) => ({ x, y }) })); }
   C.newGame = () => { C.st = { name: 'Pip', uid: 'p1', dlv: 10, stage: 1, coins: 300, gems: {}, accs: [], wmats: {}, dun: { kills: 0 }, sound: true, lowFx: false, party: ['p2', 'p3'], others: [{ uid: 'p2', name: 'Bo', dlv: 30 }, { uid: 'p3', name: 'Cy', dlv: 50 }, { uid: 'p4', name: 'Bench', dlv: 199 }], af: C.AF.save.fresh() }; return C.st; };
   /* a stand-in engine stage: what a rift module is handed, with a camera that follows at once */
   C.engine = F => { const AF = C.AF, at = F.forest, me = { x: at.x, y: at.y, r: 0.3, hp: 100, mp: 10, inv: 0, hurtT: 9, dead: false, z: 0, vx: 0, vy: 0, fl: 0 };
     const g = { t: 0, lastHit: 0, over: false, boss: null, koHook: null, slowT: 0, hpShow: 1 }, party = F.party.map(m => ({ p: m.p, ST: { hp: 100 }, hp: 100, down: false })); let cur = 0;
     const run = { coins: 0, gems: [], accs: [], mats: [], kills: 0 }, said = [];
-    const X = { F, M: AF.game.map(F), me, g, mons: [], party: () => party, partyCur: () => cur, ST: () => party[cur].ST, banner: (a, b) => said.push(a + '|' + b), flash() {}, text: (x, y, t) => said.push(t), sfx: new Proxy({}, { get: () => () => {} }), sx: x => (x - me.x) * 40 + 195, sy: y => (y - me.y) * 40 + 422, Tz: () => 40, W: () => 390, H: () => 844 };
+    const cam = { x: me.x, y: me.y };
+    const game = { run, takeLoot() { const L = JSON.parse(JSON.stringify(run)); run.coins = 0; run.gems = []; run.accs = []; run.mats = []; run.kills = 0; return L; } };
+    const X = { F, M: AF.game.map(F), me, g, mons: [], cam, takeLoot: () => game.takeLoot(), party: () => party, partyCur: () => cur, ST: () => party[cur].ST, banner: (a, b) => said.push(a + '|' + b), flash() {}, text: (x, y, t) => said.push(t), sfx: new Proxy({}, { get: () => () => {} }), sx: x => (x - me.x) * 40 + 195, sy: y => (y - me.y) * 40 + 422, Tz: () => 40, W: () => 390, H: () => 844 };
     const FR = AF.game.create(X);
-    const game = { run, takeLoot() { const L = JSON.parse(JSON.stringify(run)); run.coins = 0; run.gems = []; run.accs = []; run.mats = []; run.kills = 0; return L; }, _dbg: { cam: { x: me.x, y: me.y } } };
-    const E = { X, FR, game, me, g, party, said, setCur: i => { cur = i; }, attach: () => AF.game.attach(game),
+    const E = { X, FR, game, me, g, party, said, cam, setCur: i => { cur = i; }, attach: () => AF.game.attach(game),
       tick(s, dt) { dt = dt || 0.05; for (let t = 0; t < s - 1e-9; t += dt) { C.advance(dt * 1000); g.t += dt; me.hurtT += dt; me.inv = Math.max(0, me.inv - dt); FR.update(dt); } },
       hurt(d) { me.hp -= d; me.hurtT = 0; if (me.hp <= 0 && g.koHook && g.koHook()) { me.hp = Math.max(1, me.hp); return 'hook'; } if (me.hp <= 0) { party[cur].down = true; return 'down'; } return 'hit'; } };
     return E; };
@@ -72,43 +76,47 @@ const spy = (C, name, extra) => C.AF.mod(name, (X, made) => Object.assign({ star
   C.st.af.camp.seen = [1, 5]; C.st.af.camp.last = 5; ok(G.def().forest.d === 5 && G.def().forest.k === 'O', 'a visit begins at the most recent safe camp');
   C.arc = { open: true }; vm.runInContext('var arc = this.arc;', C); ok(C.startForest() === false, 'not while another stage is open');
 }
-/* ---- the stand-in ground ---- */
-{ const C = boot(), AF = C.AF; C.newGame(); const F = AF.game.def(), M = AF.game.standIn(F), D = AF.D;
-  ok(M.MW === 656 && M.MH === 704 && M.G.length === 656 * 704 && M.standIn && M.start.x === 306.5, 'the stand-in map is the region\'s frame');
-  const at = (x, y) => M.G[Math.floor(y) * M.MW + Math.floor(x)]; let pads = 0; for (const p of AF.graph().nodes) if (at(p.x, p.y) === 1) pads++;
-  ok(pads === 192, 'every pad of the survey stands on floor: ' + pads);
-  const seen = new Uint8Array(M.G.length), q = [Math.floor(M.start.y) * M.MW + Math.floor(M.start.x)]; seen[q[0]] = 1; for (let h = 0; h < q.length; h++) { const i = q[h]; for (const j of [i - 1, i + 1, i - M.MW, i + M.MW]) if (!seen[j] && M.G[j] === 1) { seen[j] = 1; q.push(j); } }
-  let reach = 0; for (const p of AF.graph().nodes) if (seen[Math.floor(p.y) * M.MW + Math.floor(p.x)]) reach++;
-  ok(reach === 192, 'and every pad can be walked to from the survey tent: ' + reach); ok(q.length > 20000 && q.length < 200000, 'floor tiles: ' + q.length);
-  let edge = true; for (let x = 0; x < M.MW; x++) if (M.G[x] || M.G[(M.MH - 1) * M.MW + x]) edge = false; for (let y = 0; y < M.MH; y++) if (M.G[y * M.MW] || M.G[y * M.MW + M.MW - 1]) edge = false; ok(edge, 'the frame is closed');
-  ok(AF.game.hooked === false && AF.game.map(F).standIn && AF.game.hooked === true, 'AF.game.map (H1) hands the stand-in over when there is no world module, and notes the engine asked');
-  AF.world = { map: f => ({ fromWorld: true, f }) }; ok(AF.game.map(F).fromWorld, 'and the world\'s own map when there is one'); delete AF.world;
+/* ---- no ground, no forest ---- */
+{ const C = boot({ noWorld: true }), AF = C.AF; C.newGame(); const base = AF.listeners();
+  ok(AF.game.ready() === false && C.startForest() === false && C.launched.length === 0, 'a build with no world module: the forest is not ready and startForest refuses');
+  let threw = 0; try { AF.game.map(AF.game.def()); } catch (e) { threw++; } ok(threw === 1, 'AF.game.map refuses too (nothing is ever made up for missing ground)');
+  AF.terrain = { map: () => ({}) }; AF.mod('world', () => ({ engine: { block: () => false } })); let msg = ''; try { C.engine(AF.game.def()); } catch (e) { msg = e.message; }
+  ok(/blocked, move, los, flow/.test(msg) && AF.game.live() === null && AF.listeners() === base, 'a world that does not answer the ground\'s questions: create refuses, and nothing is left open: ' + msg);
+  const C2 = boot(), F = C2.AF; C2.newGame(); ok(F.game.ready() === true && F.game.hooked === false && F.game.map(F.game.def()).terrain && F.game.hooked === true, 'with the world: AF.game.map (H1) hands over the terrain\'s map and notes that the engine asked');
+  ok(F.game.def().forest.start.x === 306.5 && F.game.def().forest.z === 0, 'the definition carries the start the terrain reads (x, y, height)');
 }
 /* ---- the fan-out ---- */
 { const C = boot(), AF = C.AF; C.newGame();
   spy(C, 'hunt', { cam: () => ({ x: 1, y: 2, k: 1, tag: 'hunt' }), tap: () => { calls.push('hunt.tap'); return false; }, ents: () => [[5, { draw() { calls.push('hunt.ent'); } }]] });
-  spy(C, 'world', { cam: () => ({ tag: 'world' }), block: (x, y, mode) => 'blk' + x + y + mode, tap: () => { calls.push('world.tap'); return true; }, key: k => k === 'act', ents: () => [[1, { draw() { calls.push('world.ent'); } }]], mini: () => { calls.push('world.mini'); }, where: () => ({ d: 3, pad: 'M', passage: null, sector: 7 }) });
-  spy(C, 'pop', { update() { throw new Error('pop broke'); }, tap: () => { calls.push('pop.tap'); return true; }, idle: () => 'idle!' });
-  spy(C, 'map', { goal: () => 'From the map' });
-  const E = C.engine(AF.game.def()), FR = E.FR; ok(E.attach() === true && AF.game.live().game === E.game, 'the engine took the module: attach is true');
+  const WE = { block: (x, y, mode) => 'blk' + x + y + mode, blocked: () => false, move() {}, los: () => true, flow() {}, canHit: () => 'world', chunk: () => 'pic' };
+  spy(C, 'world', { engine: WE, cam: () => ({ tag: 'world' }), tap: () => { calls.push('world.tap'); return true; }, key: (k, on) => k === 'act' && on, ents: () => [[1, { draw() { calls.push('world.ent'); } }]], where: () => ({ d: 3, pad: 'M', passage: null, sector: 7 }), preload: () => [() => calls.push('world.job')] });
+  spy(C, 'pop', { engine: { idle: () => 'idle!', canHit: () => 'pop', onKill: () => true }, update() { throw new Error('pop broke'); }, tap: () => { calls.push('pop.tap'); return true; }, preload: () => [() => calls.push('pop.job')] });
+  spy(C, 'map', { engine: { mini: () => { calls.push('map.mini'); return true; } }, goal: () => 'From the map' });
+  calls.length = 0; const E = C.engine(AF.game.def()), FR = E.FR; ok(E.attach() === true && AF.game.live().game === E.game, 'the engine took the module: attach is true');
   ok(J(FR.names) === '["world","pop","hunt","map","camp","audio"]', 'the modules that are present, in AF.ORDER: ' + J(FR.names));
+  ok(J(calls.slice(0, 4)) === '["world.start","pop.start","hunt.start","map.start"]', 'made, then started, in order: ' + J(calls.slice(0, 4)));
   calls.length = 0; FR.update(0.05);
-  ok(J(calls.slice(0, 4)) === '["world.start","pop.start","hunt.start","map.start"]', 'the first update starts them, in order: ' + J(calls.slice(0, 4)));
   ok(calls.includes('world.update') && calls.includes('hunt.update') && calls.includes('map.update') && calls.indexOf('world.update') < calls.indexOf('hunt.update'), 'update reaches every module in order, past one that throws');
   ok(C.warns.length === 1 && /pop\.update/.test(C.warns[0]), 'the one that throws is reported: ' + C.warns[0]); for (let i = 0; i < 30; i++) FR.update(0.05); ok(C.warns.length === 1, 'once');
   calls.length = 0; for (let i = 0; i < 20; i++) FR.update(0.05); ok(calls.filter(c => c === 'world.slow').length === 5 && calls.filter(c => c === 'world.update').length === 20, 'slow runs at 5 Hz: 5 times in a second of 20 frames: ' + calls.filter(c => c === 'world.slow').length);
   calls.length = 0; ok(FR.tap(100, 200) === true && J(calls) === '["world.tap"]', 'a tap stops at the first module that takes it');
   ok(FR.tap(0, 0) === false, 'the engine\'s key presses (a tap at 0, 0) are never a tap');
-  ok(FR.key('act') === true && FR.key('zzz') === false, 'keys the same way');
+  ok(FR.key('act', true) === true && FR.key('act', false) === false && FR.key('zzz', true) === false, 'keys the same way, press and release');
   ok(FR.cam().tag === 'hunt', 'the camera: hunt before traverse before world');
   calls.length = 0; const ents = FR.ents(); ok(ents.length >= 2 && ents[0][0] === 1 && ents[1][0] === 5, 'ents are joined'); FR.drawObj(null, ents[0][1]); ok(calls[0] === 'world.ent', 'and each drawn by its own draw()');
   calls.length = 0; FR.drawOver({}); ok(calls.indexOf('world.over') < calls.indexOf('world.hud') && calls.indexOf('map.over') < calls.indexOf('world.hud'), 'drawOver: every module\'s overlay, then every module\'s HUD');
   calls.length = 0; FR.drawGround({}); ok(J(calls) === '["world.ground","pop.ground","hunt.ground","map.ground"]', 'drawGround in order');
-  ok(typeof FR.block === 'function' && FR.block(1, 2, 0) === 'blk120' && FR.idle() === 'idle!' && FR.canHit === undefined && FR.los === undefined && FR.boss === undefined && FR.petMode === undefined, 'a hook question exists only where a module answers it (the engine\'s own rule stands elsewhere)');
-  calls.length = 0; FR.mini({}, {}); FR.self.mod.mini({}, {}); ok(calls.filter(c => c === 'world.mini').length === 2, 'the minimap\'s marks by both ways in');
+  ok(FR.block === WE.block && FR.block(1, 2, 0) === 'blk120' && FR.chunk === WE.chunk, 'the engine\'s questions are the modules\' own `engine` functions, handed over as they are (no wrapper on the hot paths)');
+  ok(FR.canHit() === 'world' && FR.idle() === 'idle!' && FR.onKill() === true && J(AF.game.live().took.canHit) === '"world"', 'where two modules answer the same question the first in AF.ORDER wins');
+  ok(FR.land() === false && FR.petMode() === 0 && FR.sees() === true && FR.canHurt() === true && FR.canPick() === true && FR.holds() === false && FR.boss() === undefined && FR.air() === undefined, 'a question nobody answers has its plain answer (walk, stand, see, hit as on any floor)');
+  ok(FR.drawBoss === undefined && FR.matLv === undefined && FR.hides === undefined && FR.backdrop === undefined, 'and the ones the engine only asks if they exist stay absent');
+  calls.length = 0; ok(FR.mini({}, {}) === true && J(calls) === '["map.mini"]', 'the minimap window is the map module\'s');
+  calls.length = 0; const jobs = FR.preload({}); jobs.forEach(f => f()); ok(jobs.length === 2 && J(calls) === '["world.job","pop.job"]', 'the loading screen\'s jobs are every module\'s, in order');
+  ok(FR.intro().kicker === 'ANCIENT FOREST' && typeof FR.intro().title === 'string' && FR.intro().subs.length === 1, 'the opening card: the forest and the district', FR.intro());
   ok(FR.goal() === 'From the map' && FR.onBossDeath({}) === false && FR.hud() === null && FR.exit === null && FR.done === false && FR.hideHud() === false, 'the rift interface\'s plain answers: no exit, no end by a boss, the HUD stays');
   ok(AF.game.where().d === 3 && AF.game.where().pad === 'M', 'where: the world\'s answer when there is a world');
-  AF.game.close();
+  calls.length = 0; FR.destroy(); ok(AF.game.live() === null && calls.filter(c => /destroy/.test(c)).length === 4 && calls.indexOf('map.destroy') < calls.indexOf('world.destroy'), 'the engine\'s destroy lets everything go, the modules in reverse order: ' + J(calls.filter(c => /destroy/.test(c))));
+  FR.destroy(); AF.game.close(); ok(true, 'and again is nothing');
 }
 /* ---- a visit's life, and nothing left behind ---- */
 { const C = boot(), AF = C.AF; C.newGame(); const st = C.st; const heard = [];
@@ -116,11 +124,11 @@ const spy = (C, name, extra) => C.AF.mod(name, (X, made) => Object.assign({ star
   const base = AF.listeners();
   spy(C, 'dev', X => { AF.on('af:kill', () => {}); AF.on('af:kill', () => {}); return {}; });   /* (a module that never takes its listeners off) */
   calls.length = 0; const E = C.engine(AF.game.def()); E.attach();
-  ok(AF.listeners() > base && AF.visit.count === 0, 'made, not begun: no visit is counted yet');
+  ok(AF.listeners() > base && AF.visit.count === 0 && AF.game.sweep('early') === null, 'made, not begun: no visit is counted yet, nothing is swept');
   AF.game.begin(); ok(AF.visit.count === 1 && AF.visit.inside && J(heard) === '["enter:true:1"]' && AF.game.live().first === true, 'begin: the visit is marked, af:enter says it is the first');
   AF.game.begin(); ok(AF.visit.count === 1, 'begin twice is once');
-  ok(AF.game.where().d === 1 && AF.game.where().pad === 'P', 'where, with no world: the survey\'s plots and pads');
-  E.me.x = 363.5; E.me.y = 451.5; E.tick(0.3); ok(heard.includes('district:5') && E.FR.goal() === 'Rainbell Basin', 'crossing into another district is noticed (af:district, the goal line)');
+  ok(AF.game.where().d === 1 && AF.game.where().pad === 'P', 'where, from a world that has not said: the survey\'s plots and pads');
+  E.me.x = 363.5; E.me.y = 451.5; E.tick(0.3); ok(E.FR.goal() === 'Rainbell Basin' && !heard.includes('district:5'), 'crossing into another district shows on the goal line (af:district is the world\'s to send)');
   ok(J(st.af.core.at) === '[5,363.5,451.5,0]', 'the last foothold is kept in the save: ' + J(st.af.core.at));
   E.me.x = AF.pad(5, 'M').x; E.me.y = AF.pad(5, 'M').y; E.tick(0.3); ok(E.FR.goal() === 'Rainbell Basin · The Stone Lily', 'in an arena the goal line names it');
   /* the sweep: every 20 s out of combat */
@@ -174,7 +182,7 @@ const spy = (C, name, extra) => C.AF.mod(name, (X, made) => Object.assign({ star
   const from = [me.x, me.y]; E.game.run.coins = 3; ok(camp.travel(1) === true && AF.game.carrying() && camp.canTravel(5).why === 'busy', 'travel begins: the party is being carried');
   ok(E.FR.tap(50, 50) === true, 'taps are swallowed while it is carried'); E.tick(0.2); ok(me.x === from[0], 'the fade comes first');
   E.tick(1.2); const p1 = AF.camps.of(1); ok(me.x === p1.x && me.y === p1.y && !AF.game.carrying() && camp.here() === 1 && camp.lastSafe().d === 1 && heard.includes('travel:1'), 'then it stands at the survey tent (af:travel), and the carrying is over');
-  ok(st.coins === 315 && E.game._dbg.cam.x === p1.x, 'what it held was banked before it left; the view went with it');
+  ok(st.coins === 315 && E.cam.x === p1.x && E.cam.y === p1.y && me.placedZ === 0, 'what it held was banked before it left; the view went with it; the world placed it at the camp\'s height');
   ok(E.said.some(s => /SURVEY TENT/.test(s)), 'the camp is named on arrival');
   /* rest */
   me.x += 20; E.tick(0.3); me.hp = 40; E.party[1].down = true; E.party[1].hp = 0; me.hurtT = 9; me.x = p1.x; E.tick(0.6); ok(me.hp === 40, 'rest is not instant');

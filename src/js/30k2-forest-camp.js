@@ -62,7 +62,7 @@
     function travel(d) {
       const ok = canTravel(d); if (!ok.ok) return false; const c = BY[d], from = here;
       busy = true; if (game().sweep) game().sweep('travel');
-      const started = game().carry({ x: c.x, y: c.y, fl: c.fl, why: 'travel', label: c.name, at() { arrive(d); here = d; calm = 0; rested = false; AF.emit('af:travel', { d, from, x: c.x, y: c.y, fl: c.fl }); }, done() { busy = false; try { X.banner(c.name.toUpperCase(), c.district, '#FFE9A0', 1.8); } catch (e) {} } });
+      const started = game().carry({ x: c.x, y: c.y, z: c.z, fl: c.fl, why: 'travel', label: c.name, at() { arrive(d); here = d; calm = 0; rested = false; AF.emit('af:travel', { d, from, x: c.x, y: c.y, fl: c.fl }); }, done() { busy = false; try { X.banner(c.name.toUpperCase(), c.district, '#FFE9A0', 1.8); } catch (e) {} } });
       if (!started) busy = false;
       return !!started;
     }
@@ -70,7 +70,7 @@
       const c = camps.last(), from = game().where ? game().where().d : 0; busy = true;
       me.inv = Math.max(me.inv || 0, 6); g.slowT = Math.max(g.slowT || 0, 0.6);
       try { X.flash(0.5, '#FF5C5C'); X.banner('THE PARTY FALLS', 'Carried back to the ' + c.name, '#FF5C5C', 2.4, true); } catch (e) {}
-      const ok = game().carry({ x: c.x, y: c.y, fl: c.fl, why: 'defeat', label: c.name, slow: true, at() { restore(); me.inv = Math.max(me.inv || 0, 2); here = c.d; calm = 0; rested = true; AF.emit('af:defeat', { d: c.d, from, x: c.x, y: c.y, fl: c.fl }); }, done() { busy = false; if (game().sweep) game().sweep('defeat'); } });
+      const ok = game().carry({ x: c.x, y: c.y, z: c.z, fl: c.fl, why: 'defeat', label: c.name, slow: true, at() { restore(); me.inv = Math.max(me.inv || 0, 2); here = c.d; calm = 0; rested = true; AF.emit('af:defeat', { d: c.d, from, x: c.x, y: c.y, fl: c.fl }); }, done() { busy = false; if (game().sweep) game().sweep('defeat'); } });
       if (!ok) { busy = false; restore(); }   /* (no carrier: stood up where it fell rather than left down) */
     }
     /* the engine's knockout hook (H10): true = this stage takes it */

@@ -594,9 +594,7 @@ async function launchArc(W, S, w, s, mode, title, sub) {
   try { arc.game = GAMES[W.key].create(arc.api);
     if (S.forest && !(typeof AF !== 'undefined' && AF.game && AF.game.attach(arc.game))) throw new Error('Ancient Forest: the engine did not take the stage');   /* vNEXT AF-stage: the forest plays only as its own stage (30k), never as a Tower floor */ }
   catch (err) { console.error(err); StageLoad.hide(true); closeArcade(); toast('That stage failed to load'); return; }
-  StageLoad.set(0.58); await StageLoad.warm(S, arc.game, arcCtx);
-  if (S.forest && typeof AF !== 'undefined' && arc.open) { try { await AF.game.preload(u => StageLoad.set(0.97 + 0.03 * u, 'Waking the forest')); } catch (e) {} }   /* vNEXT AF-stage: the forest modules' own preparation, behind the same picture */
-  await ldPic;
+  StageLoad.set(0.58); await StageLoad.warm(S, arc.game, arcCtx); await ldPic;
   if (!arc.open) { StageLoad.hide(true); return; }
   StageLoad.hide();
   arc.state = 'ready';
