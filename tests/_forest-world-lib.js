@@ -1,0 +1,33 @@
+// (AF-world) shared helpers for the Ancient Forest's world tests (W1): a page with the test hook, the forest entered, the world
+// module reached, the pet driven by the real stick. Until the composer (30k, W8) lands there is no startForest: a Tower floor is
+// started through the hook and its floor definition is turned into a forest stage as the game is made (GAMES.dungeon.create is
+// on the hook; nothing in the production code knows of this). With 30k merged, FOREST_ENTRY=1 uses its own entry instead.
+const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const ROOT = path.resolve(__dirname, '..'), rd = f => fs.readFileSync(path.join(ROOT, 'src/js', f), 'utf8');
+// the core in node: the graph and its routes (the page has no AF on its hook)
+const AF = vm.runInNewContext(rd('30a-forest-data.js') + '\n' + rd('30b-forest-core.js') + '\n;AF', { console });
+async function open(opts) {
+  opts = opts || {};
+  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const page = await browser.newPage({ viewport: opts.viewport || { width: 390, height: 844 }, deviceScaleFactor: process.env.SHOTS ? 2 : 1, hasTouch: true });
+  const errors = []; page.on('pageerror', e => errors.push(e.message + ' @ ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
+  await page.goto(process.env.URL || 'file://' + path.resolve(__dirname, '..', process.env.HTML || 'test.html'), { timeout: 120000 });
+  await page.waitForFunction(() => window.__pp, null, { timeout: 60000 }); await page.waitForTimeout(300);
+  await page.evaluate(o => { const P = window.__pp; P.quickStart('Bot'); if (o.god !== false) P.st.dun.god = true; P.st.energy = 100; P.st.dlv = o.lvl || 12; P.st.dun.best = Math.max(P.st.dun.best || 0, 10);
+    const orig = P.GAMES.dungeon.create;
+    P.GAMES.dungeon.create = api => { const F = api.def, E = window.__AF_ENTER; if (E) { window.__AF_ENTER = null; F.forest = E; F.rift = null; F.fiend = null; F.boss = false; F.band = null; F.events = false; F.biome = 'afshore'; F.liveCap = 0; F.typeShare = null; F.name = 'Ancient Forest'; F.dark = 0; } return orig(api); }; }, opts);
+  const shot = async name => { const dir = process.env.SHOTDIR || path.resolve(__dirname, '../shots'); fs.mkdirSync(dir, { recursive: true }); await page.screenshot({ path: path.join(dir, `forest-${name}.png`) }); };
+  // enter the forest (at a pad, or the survey tent), into play
+  const enter = async at => { await page.evaluate(at => { const P = window.__pp; if (P.arc.open) P.closeArcade(true); P.st.energy = 100; window.__AF_ENTER = at ? { start: at } : {}; P.dun.startDungeon(1); }, at || null);
+    await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 120000 }); await page.evaluate(() => window.__pp.beginPlay()); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 30000 }); await page.waitForTimeout(300); };
+  const leave = () => page.evaluate(() => { const P = window.__pp; if (P.arc.open) P.closeArcade(true); });
+  // game time run by the game's own update (no drawing between: fast and exact), n steps of 1/60 s
+  const steps = n => page.evaluate(n => { const G = window.__pp.arc.game; for (let i = 0; i < n; i++) G.update(1 / 60); }, n);
+  const frames = n => page.evaluate(async n => { for (let i = 0; i < n; i++) await new Promise(r => requestAnimationFrame(r)); }, n);
+  const info = () => page.evaluate(() => { const D = window.__pp.arc.game._dbg, W = D.RIFT.made.world, me = D.me; return { x: me.x, y: me.y, z: me.z, afq: me.afq, fl: me.fl, hp: me.hp, mp: me.mp, ride: !!me.ride, jump: me.jump ? me.jump.kind : null, where: W.where(me.x, me.y), stats: Object.assign({}, W.stats), foothold: W.foothold(), falling: W.falling(), t: D.g.t }; });
+  return { browser, page, errors, shot, enter, leave, steps, frames, info, AF };
+}
+// a ground route between two pads as the list of oriented centre-lines: [{ ref, rev }]
+function routeRefs(a, b) { const r = AF.route(a.ix, b.ix); if (!r) return null; return r.edges.map((e, i) => ({ ref: e.ref, rev: e.a !== r.nodes[i], len: e.len, kind: e.kind })); }
+module.exports = { open, AF, routeRefs };

@@ -413,7 +413,8 @@ class Bake:
                 t = 1.0 - k / 2.5
                 if t <= 0:
                     continue
-                w = t * t / (k * k + 0.01)               # exact on a centre-line, fading to nothing 2.5 half widths out
+                w = k * k + 0.01
+                w = t * t / (w * w)                      # all but exact near a centre-line, fading to nothing 2.5 half widths out
                 acc += w * profile(self.strips[ix]['knots'], s)
                 wsum += w
                 if t * t > m:
