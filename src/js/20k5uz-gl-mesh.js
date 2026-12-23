@@ -8152,7 +8152,7 @@ float fcel(vec3 p, out float f2) { vec3 i = floor(p - 0.5), f = p - i; float d =
   for (int x = 0; x <= 1; x++) for (int y = 0; y <= 1; y++) for (int z = 0; z <= 1; z++) { vec3 g = vec3(float(x), float(y), float(z)), r = g + 0.5 + 0.3 * sin(6.2831853 * fh3(i + g) + uDsp.w) - f; float q = dot(r, r); if (q < d) { f2 = d; d = q; } else f2 = min(f2, q); }
   f2 = sqrt(f2); return sqrt(d); }
 /* the billows: big round domes with sharp creases between them (cr: 1 on a crease, the gap between the nearest dome and the next), smaller ones riding on them */
-float fbil(vec3 q, out float cr) { float f2, g2, a = 1.0 - fcel(q, f2), big = clamp(a * 1.6 - 0.42, 0.0, 1.0); cr = 1.0 - smoothstep(0.0, 0.3, f2 - (1.0 - a)); if (uLow > 0.5) return big; float b = 1.0 - fcel(q * 2.7 + 11.3, g2); return clamp((a * 0.7 + b * 0.3 * (0.4 + a)) * 1.45 - 0.34, 0.0, 1.0); }
+float fbil(vec3 q, out float cr) { float f2, g2, a = 1.0 - fcel(q, f2), big = clamp(a * 1.6 - 0.42, 0.0, 1.0); cr = 1.0 - smoothstep(0.0, 0.55, f2 - (1.0 - a)); if (uLow > 0.5) return big; float b = 1.0 - fcel(q * 2.7 + 11.3, g2); return clamp((a * 0.7 + b * 0.3 * (0.4 + a)) * 1.45 - 0.34, 0.0, 1.0); }
 vec3 fdom(vec3 p) { float c = cos(uDsp.z), s = sin(uDsp.z); return vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s) * uDsp.y + uFx * 3.7; }
 void main() {
   vec3 ap = aP, an = aN; float h = 0.5, hb = 0.5, hx = 0.0;
@@ -8191,19 +8191,17 @@ void main() {
     float er = smoothstep(uSpill * 1.3 - 0.15, uSpill * 1.3 + 0.12, st * 0.8 + nv * 0.4), ends = smoothstep(0.0, 0.06, vD.y) * (1.0 - smoothstep(0.9, 1.0, vD.y));
     c = heat(T); a *= smoothstep(0.02, 0.55, nv) * clamp(0.3 + T * 1.5, 0.0, 1.0) * er * ends; }
   else if (uKind < 2.5) {
-    /* fire-lit smoke: crimson where the fire below lights it, maroon on its crown; the creases BETWEEN the billows glow (gold near the stem's fire,
-       orange to scarlet out at the crown's rim) with a red flush round them; cooled, it greys and darkens; thinned (uSpill), it tears into wisps */
-    float fine = f3(vL * 4.2 + sd * 1.7 + vec3(0.0, 0.0, t * 0.12)), fine2 = n3(vL * 11.0 - sd + vec3(t * 0.2, 0.0, 0.0)), hh = vD.x, g2 = uGlow2;
-    vec3 ld = vec3(0.0, 0.0, uGlow) - vW; float dl = length(ld), lam = dot(n, ld / dl), fall = 1.0 / (1.0 + dl * dl * 0.04), top = smoothstep(-0.1, 0.9, n.z), wrap = clamp(lam * 0.6 + 0.4, 0.0, 1.0), under = smoothstep(0.25, -0.75, n.z);
-    float cr = clamp(vD.z + 0.3 * (fine - 0.5) + 0.25 * (0.5 - hh), 0.0, 1.0), core = cr * cr, lit = wrap * wrap * fall, cm = (0.3 + 0.7 * smoothstep(0.3, 0.65, n3(vW * 0.42 + sd * 0.3 + vec3(0.0, 0.0, t * 0.15)))) * (1.0 - 0.8 * top);   /* (cm: where the fire shows through: in patches, and under the billows more than on the crown) */
-    float hv = g2 * (core * cm * (0.5 + 1.0 * fall) + cr * 0.1 + lit * 0.5 + under * fall * 0.4) * (1.0 - 0.7 * top * uWear) * (1.0 - 0.4 * uWear);
-    vec3 smoke = mix(vec3(0.66, 0.06, 0.06), vec3(0.3, 0.028, 0.055), clamp(top * 0.75 + (1.0 - wrap) * 0.35, 0.0, 1.0)) * (0.66 + 0.5 * hh) * (0.62 + 0.42 * fine2) * (0.72 + 0.56 * fine);
-    smoke = mix(smoke, vec3(0.98, 0.26, 0.06) * (0.75 + 0.35 * fine), clamp(lit * 1.1 * g2 - 0.08, 0.0, 0.8) * (1.0 - 0.5 * uWear));
-    smoke += vec3(0.75, 0.07, 0.03) * cr * (0.3 + 0.7 * cm) * (0.35 + 0.5 * fall) * g2 * 0.6 * (1.0 - 0.6 * uWear);
-    smoke = mix(smoke, vec3(0.2, 0.065, 0.08) * (0.55 + 0.6 * hh) * (0.75 + 0.5 * fine), uWear * 0.6);
-    c = smoke * (0.8 + 0.25 * g2) + heat(hv) * smoothstep(0.04, 0.32, hv) * (0.85 + 0.3 * fine2) + vec3(1.0, 0.24, 0.08) * pow(1.0 - nv, 2.5) * 0.6 * g2 * (0.25 + 0.75 * fall) * (1.0 - 0.6 * uWear);
-    float sil = nv * (1.0 - 0.4 * uSpill) + (0.5 + 0.8 * uSpill) * (fine - 0.5) + 0.25 * (hh - 0.5) - uSpill * 0.35 * cr, e0 = 0.12 + uSpill * 0.62; if (sil < e0) discard;
-    a *= smoothstep(e0, e0 + 0.24 + 0.4 * uSpill, sil) * (1.0 - 0.45 * uSpill); c += vec3(1.0, 0.35, 0.1) * (1.0 - smoothstep(e0, e0 + 0.14, sil)) * 0.4 * g2 * (1.0 - uWear) * (1.0 - uSpill); }
+    /* a billow of the fireball's cloud: LUMINOUS. Its own fire is its colour (orange over most of it; yellow to white by its nearness to the fire in the
+       stem's head, on its underside and deep in the broad creases between billows); crimson and maroon only on the tops that face away and out at the
+       crown's rim. Smooth, no grain. Cooled (uWear) it turns to smoky crimson; its silhouette is torn by noise from the start, more as it thins (uSpill) */
+    float fine = f3(vL * 3.1 + sd * 1.7 + vec3(0.0, 0.0, t * 0.15)), hh = vD.x, g2 = uGlow2;
+    vec3 ld = vec3(0.0, 0.0, uGlow) - vW; float dl = length(ld), lam = dot(n, ld / dl), fall = 1.0 / (1.0 + dl * dl * 0.03), top = smoothstep(-0.1, 0.9, n.z), wrap = clamp(lam * 0.55 + 0.45, 0.0, 1.0), under = smoothstep(0.3, -0.7, n.z);
+    float cr = clamp(vD.z + 0.2 * (fine - 0.5), 0.0, 1.0);
+    float T = g2 * (0.16 + 0.5 * fall + 0.22 * cr * (0.6 + 0.4 * fall) + 0.18 * wrap * fall + 0.14 * under - 0.36 * top * (1.0 - 0.5 * cr)) * (0.9 + 0.2 * fine) * (1.0 - 0.6 * uWear * (1.0 - 0.5 * cr));
+    vec3 smoke = mix(vec3(0.5, 0.05, 0.05), vec3(0.25, 0.03, 0.055), top) * (0.7 + 0.5 * hh) * (0.85 + 0.3 * fine); smoke = mix(smoke, vec3(0.21, 0.07, 0.085) * (0.6 + 0.6 * hh), uWear * 0.6);
+    c = heat(T) * (0.78 + 0.3 * hh) + smoke * (1.0 - smoothstep(0.18, 0.62, T)) + vec3(1.0, 0.3, 0.08) * pow(1.0 - nv, 2.5) * 0.45 * g2 * (0.3 + 0.7 * fall) * (1.0 - 0.6 * uWear);
+    float sil = nv * (1.0 - 0.4 * uSpill) + (0.72 + 0.6 * uSpill) * (fine - 0.5) + 0.2 * (hh - 0.5) - uSpill * 0.35 * cr, e0 = 0.2 + uSpill * 0.56; if (sil < e0) discard;
+    a *= smoothstep(e0, e0 + 0.3 + 0.35 * uSpill, sil) * (1.0 - 0.45 * uSpill); c += vec3(1.0, 0.5, 0.14) * (1.0 - smoothstep(e0, e0 + 0.2, sil)) * 0.5 * g2 * (1.0 - uWear) * (1.0 - uSpill); }
   else if (uKind < 3.5) {
     c = mix(mix(vec3(1.0, 0.12, 0.16), vec3(1.0, 0.8, 0.8), uWear), vec3(1.0, 0.96, 0.9), clamp(uGlow - 0.6, 0.0, 1.0) * 0.85);
     a *= clamp((0.3 + 0.7 * nv) * uGlow, 0.0, 1.0) * (0.72 + 0.28 * n3(vL * 9.0 + vec3(sd, -t, 0.0))); }
