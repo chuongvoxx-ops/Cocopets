@@ -40,7 +40,7 @@ const AF_B2 = (() => {
       wire(P, r, m, k, o) { o = o || {}; const N = P.length, K = k || 3; let up = o.up || [0.13, 0.4, 0.9]; const fr = P.map((p, i) => { const T = nrm(sub(P[min(N - 1, i + 1)], P[max(0, i - 1)])); let s = cross(up, T); if (hypot(s[0], s[1], s[2]) < 1e-4) s = cross([1, 0, 0.1], T); s = nrm(s); up = cross(T, s); return [s, up]; });
         B.surf((u, v) => { const i = round(u * (N - 1)), a = v * TAU, R0 = r(u), f = fr[i]; return add(P[i], add(mul(f[0], cos(a) * R0), mul(f[1], sin(a) * R0 * (o.flat || 1)))); }, N - 1, K, typeof m === 'function' ? m : () => m, { e: o.e || (() => 0.5), a: o.a || (u => u), flip: true }); return G; },
       /* a horn / claw / spine: through the points of a cubic, thick r0, to a point */
-      horn(p, r0, m, nn, k, o) { o = o || {}; const P = []; for (let i = 0; i <= nn; i++) P.push(bez(p, i / nn)); return G.wire(P, u => r0 * pow(1 - u, o.pw || 0.8) + 0.004, m, k || 5, o); },
+      horn(p, r0, m, nn, k, o) { o = o || {}; const P = []; for (let i = 0; i <= nn; i++) P.push(bez(p, i / nn)); return G.wire(P, u => r0 * pow(1 - u, o.pw || 0.8) * (o.tin ? 0.25 + 0.75 * ss(0, o.tin, u) : 1) + 0.004, m, k || 5, o); },
       ell(c, r, m, s, g) { B.ell(c, r, m, { seg: s || 10, rings: g || 6 }); return G; },
       /* a pointed scale / plate / feather blade: root p, along d, across w, its face n; L long, W half wide, thick rim of material rm */
       blade(p, d, nn, L, W, m, o) { o = o || {}; const D = nrm(d), Y = nrm(cross(nn, D)), N0 = cross(D, Y), prof = o.prof || (u => pow(sin(PI * (0.12 + 0.88 * u)), 0.7)), cup = o.cup || 0, bend = o.bend || 0;

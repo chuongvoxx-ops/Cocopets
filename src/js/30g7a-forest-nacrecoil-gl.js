@@ -10,21 +10,21 @@ const AF_NACRE = (() => {
   const HIDE = 200, NAC = 201, GOLD = 202, FIN = 203, IVO = 204, PEARL = 205, EYE = 206, MOUTH = 207;
   const L = 8.2, NS = 41, SEG = L / (NS - 1);
   /* half width of the body at s tiles behind the head's joint */
-  const RT = [[0, 0.33], [0.5, 0.36], [1.2, 0.45], [2.2, 0.55], [3.4, 0.57], [4.6, 0.49], [5.8, 0.36], [6.9, 0.22], [7.7, 0.12], [8.2, 0.05]], rad = s => tab(RT, s)[1];
+  const RT = [[0, 0.33], [0.5, 0.35], [1.2, 0.42], [2.2, 0.5], [3.4, 0.51], [4.6, 0.44], [5.8, 0.33], [6.9, 0.21], [7.7, 0.12], [8.2, 0.05]], rad = s => tab(RT, s)[1];
   /* ---- the bones ---- */
-  const SP = 0, HD = NS, JW = HD + 1, PR = HD + 2, LD = HD + 3, WK = HD + 5, NW = 8, FN = WK + 2 * NW;
+  const SP = 0, HD = NS, JW = HD + 1, PR = HD + 2, LD = HD + 3, WK = HD + 5, NW = 10, FN = WK + 2 * NW;
   /* the fins: where on the body (s), how far round from the back (phi), length, root chord, rays, layback; pairs are mirrored. The last lone
      fin is the one that stands up before Sluice; the two tail lobes stream behind */
   const FINS = [];
   const fin = (s, phi, len, ch, nr, back, o) => FINS.push(Object.assign({ s, phi, L: len, ch, nr, back, i: FINS.length }, o || {}));
-  fin(0.62, 0, 1.0, 0.9, 5, 0.75); fin(2.55, 0.1, 1.15, 1.0, 5, 0.7); fin(4.35, -0.1, 1.05, 0.95, 5, 0.75); fin(6.35, 0, 0.85, 0.75, 4, 0.7, { last: 1 });
-  for (const g of [1, -1]) { fin(1.0, 1.25 * g, 1.25, 0.8, 5, 0.85, { pair: g }); fin(3.4, 1.35 * g, 1.0, 0.75, 4, 0.9, { pair: g }); fin(5.5, 1.4 * g, 0.75, 0.6, 4, 0.95, { pair: g }); fin(8.0, 0.95 * g, 1.75, 0.35, 5, 1.22, { pair: g, tail: 1 }); }
+  fin(0.75, 0.3, 1.45, 0.95, 5, 0.8); fin(2.75, -0.42, 1.7, 1.1, 5, 0.78); fin(4.6, 0.42, 1.5, 0.95, 5, 0.8); fin(6.4, -0.1, 1.1, 0.7, 4, 0.75, { last: 1 });
+  for (const g of [1, -1]) { fin(1.15, 1.3 * g, 1.6, 0.8, 5, 0.85, { pair: g }); fin(3.7, 1.4 * g, 1.2, 0.7, 4, 0.9, { pair: g }); fin(5.6, 1.4 * g, 0.9, 0.55, 4, 0.95, { pair: g }); fin(7.95, 0.85 * g, 2.5, 0.4, 5, 1.2, { pair: g, tail: 1 }); }
   /* the frill of the head: three a side, on the skull */
-  for (const g of [1, -1]) { fin(0, 0.75 * g, 0.95, 0.42, 4, 1.0, { pair: g, hd: [-0.12, 0.3 * g, 0.24] }); fin(0, 1.45 * g, 0.8, 0.4, 4, 0.95, { pair: g, hd: [0.0, 0.38 * g, 0.02] }); fin(0, 2.05 * g, 0.55, 0.32, 3, 0.9, { pair: g, hd: [0.02, 0.33 * g, -0.16] }); }
+  for (const g of [1, -1]) { fin(0, 0.75 * g, 1.2, 0.42, 4, 1.0, { pair: g, hd: [-0.12, 0.3 * g, 0.24] }); fin(0, 1.45 * g, 1.05, 0.4, 4, 0.95, { pair: g, hd: [0.0, 0.38 * g, 0.02] }); fin(0, 2.05 * g, 0.7, 0.32, 3, 0.9, { pair: g, hd: [0.02, 0.33 * g, -0.16] }); }
   const NB = FN + FINS.length * 2;
   const PC = [1.7, 0, -0.27], PRAD = 0.35;
   function rest(F) { const R = F.rest, set = (i, x, y, z) => { R[i * 3] = x; R[i * 3 + 1] = y; R[i * 3 + 2] = z; };
-    for (let i = 0; i < NS; i++) set(SP + i, -i * SEG, 0, 0); set(HD, 0, 0, 0); set(JW, 0.16, 0, -0.12); set(PR, PC[0], PC[1], PC[2]); set(LD, 0.5, -0.33, 0.17); set(LD + 1, 0.5, 0.33, 0.17);
+    for (let i = 0; i < NS; i++) set(SP + i, -i * SEG, 0, 0); set(HD, 0, 0, 0); set(JW, 0.16, 0, -0.12); set(PR, PC[0], PC[1], PC[2]); set(LD, 0.52, -0.335, 0.19); set(LD + 1, 0.52, 0.335, 0.19);
     for (let i = 0; i < 2 * NW; i++) set(WK + i, -(i % NW) * 0.3, 0, 0); for (const f of FINS) { set(FN + f.i * 2, 0, 0, 0); set(FN + f.i * 2 + 1, -0.33 * f.L * sin(f.back), 0, 0.33 * f.L * cos(f.back)); } }
 
   /* ================= the meshes ================= */
@@ -36,19 +36,19 @@ const AF_NACRE = (() => {
       const S = RT.map(([s, r]) => [-s, 0, r, r, r * 0.9, 2.15]).reverse();
       G.loft(S, 76, 18, HIDE, { a: u => (1 - u) * L });
       /* the mother-of-pearl of the back: pointed plates laid like tiles, each rimmed in gold, its tip a little up */
-      const pl = (s0, a0, len, ha, lift, rim, nu, nv, sd) => { const at = (u, q) => { const w = pow(sin(PI * (0.2 + 0.8 * u)), 0.62) * (1 - 0.25 * u); return skin(s0 + len * (u - 0.1 * abs(q) * u), a0 + ha * w * q, 0.018 + lift * u * u + 0.03 * (1 - q * q) * sin(PI * u)); };
+      const pl = (s0, a0, len, ha, lift, rim, nu, nv, sd) => { const at = (u, q) => { const w = pow(sin(PI * (0.24 + 0.76 * u)), 0.8) * (1 - 0.15 * u); return skin(s0 + len * (u - 0.1 * abs(q) * u), a0 + ha * w * q, 0.018 + lift * u * u + 0.03 * (1 - q * q) * sin(PI * u)); };
         G.sheet((u, v) => at(u, v * 2 - 1), G.n(nu), G.n(nv), NAC, { out: [0, sin(a0), cos(a0)], a: u => u * 0.98 + sd });
         const P = [], K = G.n(5); for (let i = 0; i <= K; i++) P.push(at(0.12 + 0.88 * i / K, -1)); for (let i = K - 1; i >= 0; i--) P.push(at(0.12 + 0.88 * i / K, 1)); G.wire(P, () => rim, GOLD, 3, { up: [0, sin(a0), cos(a0)] }); };
-      for (let i = 0; i < 21; i++) { const s = 0.3 + i * 0.355, r = rad(s); pl(s, 0, 0.62 * (0.6 + 0.8 * r), 0.95, 0.1 * (0.5 + r), 0.016 + 0.018 * r, 4, 4, i); }
+      for (let i = 0; i < 21; i++) { const s = 0.3 + i * 0.355, r = rad(s); pl(s, 0, 0.74 * (0.6 + 0.8 * r), 0.74, 0.1 * (0.5 + r), 0.016 + 0.018 * r, 4, 4, i); }
       /* the breast: long chevrons down the sides of the neck and at the great bends */
       for (const g of [1, -1]) { for (let i = 0; i < 4; i++) pl(0.35 + i * 0.42, g * 1.72, 0.78, 0.42, 0.05, 0.022, 4, 3, 30 + i); for (let i = 0; i < 3; i++) pl(3.0 + i * 0.5, g * 1.5, 0.62, 0.3, 0.04, 0.018, 3, 2, 40 + i); }
     }); }
   /* a fin about its own root: x back is minus, z out along it, y its face. Rays fan from the root and lie back; the trailing edge is scalloped */
   function buildFin(G, f) { const A = FN + f.i * 2, n = f.nr, sp = f.tail ? 0.42 : 0.95;
-    const at = (u, v) => { const th = f.back - sp * 0.5 + sp * v, sc = 1 - 0.2 * pow(abs(sin(v * n * PI)), 0.8) * (u > 0.7 ? (u - 0.7) / 0.3 : 0), l = f.L * (1 - (f.tail ? 0.35 : 0.5) * v * v) * sc * u, cv = 0.5 * u * u, a = th + cv; return [f.ch * (0.5 - v) - l * sin(a), 0.05 * u * sin(v * n * PI) * f.L + (f.pair || 1) * 0.16 * u * u * f.L, l * cos(a)]; };
+    const at = (u, v) => { const th = f.back - sp * 0.5 + sp * v, sc = 1 - 0.17 * abs(sin(v * n * PI)) * ss(0.6, 1, u), l = f.L * (1 - (f.tail ? 0.45 : 0.6) * pow(v, 1.2)) * sc * u, cv = (0.72 - 0.3 * v) * u * u, a = th + cv; return [f.ch * (0.5 - v) - l * sin(a), 0.05 * u * sin(v * n * PI) * f.L + (f.pair || 1) * 0.16 * u * u * f.L, l * cos(a)]; };
     G.on(p => { const h = (-p[0] * sin(f.back) + p[2] * cos(f.back)) / f.L; return [A, A + 1, ss(0.12, 0.62, h)]; }, () => {
-      G.sheet(at, G.n(6), n * 3, FIN, { e: (u, v) => v * n, a: u => u, out: [0, 1, 0] });
-      const E = []; for (let i = 0; i <= 6; i++) E.push(at(i / 6, 0)); G.wire(E, u => 0.05 * (1 - u) + 0.008, GOLD, 4);     // (the leading spine)
+      G.sheet(at, G.n(7), n * 4, FIN, { e: (u, v) => v * n, a: u => u, out: [0, 1, 0] });
+      const E = []; for (let i = 0; i <= 8; i++) E.push(at(i / 8, 0)); G.wire(E, u => 0.05 * (1 - u) + 0.008, GOLD, 4);     // (the leading spine)
       for (let k = 1; k < n; k++) { const Q = []; for (let i = 0; i <= 3; i++) Q.push(at(i / 3 * 0.97, k / n)); G.wire(Q, u => 0.022 * (1 - u) + 0.005, GOLD, 3); }
     }, (p, e, a) => a * a); }
   /* the skull, side by side: [x, z, half width, up, down, squareness] */
@@ -59,21 +59,21 @@ const AF_NACRE = (() => {
       G.loft(SK, 22, 18, HIDE, { a: u => 20 + u * 2, d: (x, a) => 1 + 0.05 * sin(x * 9) * max(0, cos(a)) });
       /* the brow: a gold blade over each eye running back into the great horns; lesser spines under them */
       for (const g of [1, -1]) {
-        G.horn([[0.92, 0.2 * g, 0.2], [0.55, 0.44 * g, 0.42], [0.1, 0.5 * g, 0.42], [-0.35, 0.46 * g, 0.5]], 0.055, GOLD, 9, 5, { pw: 0.35 });
-        G.horn([[0.12, 0.27 * g, 0.36], [-0.5, 0.42 * g, 0.52], [-1.05, 0.62 * g, 0.42], [-1.45, 0.52 * g, 0.86]], 0.1, GOLD, 11, 6, { pw: 0.8 });
-        G.horn([[-0.02, 0.38 * g, 0.24], [-0.5, 0.62 * g, 0.3], [-0.85, 0.82 * g, 0.2], [-1.15, 0.86 * g, 0.44]], 0.065, GOLD, 8, 5);
+        G.horn([[0.98, 0.15 * g, 0.15], [0.66, 0.3 * g, 0.4], [0.2, 0.42 * g, 0.46], [-0.4, 0.46 * g, 0.52]], 0.05, GOLD, 9, 5, { pw: 0.35, tin: 0.3 });
+        G.horn([[0.12, 0.27 * g, 0.36], [-0.5, 0.42 * g, 0.52], [-1.05, 0.62 * g, 0.42], [-1.45, 0.52 * g, 0.86]], 0.1, GOLD, 11, 6, { pw: 0.8, tin: 0.12 });
+        G.horn([[-0.02, 0.38 * g, 0.24], [-0.5, 0.62 * g, 0.3], [-0.85, 0.82 * g, 0.2], [-1.15, 0.86 * g, 0.44]], 0.065, GOLD, 8, 5, { tin: 0.15 });
         G.horn([[-0.5, 0.42 * g, 0.5], [-0.72, 0.4 * g, 0.72], [-0.92, 0.45 * g, 0.86], [-1.02, 0.42 * g, 1.06]], 0.042, GOLD, 6, 4);
-        G.horn([[0.05, 0.42 * g, -0.06], [-0.35, 0.62 * g, -0.12], [-0.6, 0.72 * g, -0.22], [-0.85, 0.7 * g, -0.14]], 0.05, GOLD, 7, 5);
+        G.horn([[0.05, 0.42 * g, -0.06], [-0.35, 0.62 * g, -0.12], [-0.6, 0.72 * g, -0.22], [-0.85, 0.7 * g, -0.14]], 0.05, GOLD, 7, 5, { tin: 0.2 });
         /* cheek plates of nacre, the ivory beard under them */
         for (let i = 0; i < 3; i++) G.blade([0.42 - 0.24 * i, (0.37 + 0.03 * i) * g, 0.02 + 0.09 * i], [-1, 0.32 * g, 0.12 * i], [0.1, g, 0.35], 0.58, 0.14, NAC, { nu: 4, nv: 2, lift: 0.06, a: u => u + 50 + i, rim: 0.013, rm: GOLD, rn: 4 });
         for (let i = 0; i < 5; i++) G.blade([0.5 - 0.17 * i, (0.3 + 0.02 * i) * g, -0.16], [-1, (0.2 + 0.16 * i) * g, -0.55 + 0.05 * i], [0.2, g, -0.2], 0.42 + 0.06 * i, 0.055, IVO, { nu: 4, nv: 1, bend: 0.08 });
         /* the eye in its socket, a gold ring round it */
-        G.ell([0.52, 0.325 * g, 0.165], [0.13, 0.075, 0.1], EYE, 12, 8); { const R = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * TAU; R.push([0.52 + 0.15 * cos(a) - 0.02 * sin(a), (0.36 - 0.05 * sin(a)) * g, 0.165 + 0.105 * sin(a)]); } G.wire(R, () => 0.018, GOLD, 4); }
+        G.ell([0.52, 0.335 * g, 0.19], [0.155, 0.085, 0.12], EYE, 12, 8); { const R = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * TAU; R.push([0.52 + 0.175 * cos(a) - 0.02 * sin(a), (0.375 - 0.055 * sin(a)) * g, 0.19 + 0.125 * sin(a)]); } G.wire(R, () => 0.018, GOLD, 4); }
         /* the nostril's curl, the upper lip, the fangs */
         G.ell([1.32, 0.13 * g, 0.18], [0.13, 0.085, 0.075], HIDE, 9, 6); G.ell([1.41, 0.16 * g, 0.185], [0.045, 0.045, 0.035], MOUTH, 6, 4);
         for (let i = 0; i < 6; i++) { const x = 1.34 - i * 0.16, w = tab(SK, x)[2] * 0.88; G.horn([[x, w * g, -0.08], [x + 0.02, (w + 0.02) * g, -0.13], [x, (w + 0.01) * g, -0.19], [x - 0.04, w * g, -0.23 - (i === 0 ? 0.08 : 0)]], i === 0 ? 0.034 : 0.024, IVO, 3, 4); } }
       /* the crest: a row of nacre leaves from the snout to the nape */
-      for (let i = 0; i < 5; i++) G.blade([0.95 - i * 0.28, 0, tab(SK, 0.95 - i * 0.28)[3] + tab(SK, 0.95 - i * 0.28)[1] - 0.01], [-1, 0, 0.16 + 0.05 * i], [0, 0, 1], 0.42 + 0.05 * i, 0.085 + 0.028 * i, NAC, { nu: 4, nv: 2, cup: -0.35, a: u => u + 60 + i, rim: 0.014, rm: GOLD, rn: 4 });
+      for (let i = 0; i < 5; i++) G.blade([0.95 - i * 0.28, 0, tab(SK, 0.95 - i * 0.28)[3] + tab(SK, 0.95 - i * 0.28)[1] + 0.012], [-1, 0, [0.42, 0.42, 0.2, 0.1, 0.12][i]], [0, 0, 1], 0.42 + 0.05 * i, 0.1 + 0.03 * i, NAC, { nu: 4, nv: 4, cup: 0.3, a: u => u + 60 + i, rim: 0.014, rm: GOLD, rn: 4 });
       G.loft([[0.0, -0.13, 0.28, 0.03, 0.03], [0.6, -0.12, 0.24, 0.02, 0.03], [1.36, -0.1, 0.16, 0.02, 0.02]], 5, 8, MOUTH);
     });
     G.on(JW, () => {
@@ -85,16 +85,16 @@ const AF_NACRE = (() => {
         for (let i = 0; i < 3; i++) G.blade([0.95 - 0.22 * i, 0.15 * g, -0.25], [-0.9, 0.18 * g, -0.8], [0.4, 0.6 * g, -0.4], 0.36 + 0.05 * i, 0.05, IVO, { nu: 3, nv: 1, bend: 0.06 }); }
     });
     G.on(PR, () => G.B.ell(PC, [PRAD, PRAD, PRAD], PEARL, { seg: G.n(24), rings: G.n(15) }));
-    for (let k = 0; k < 2; k++) { const g = k ? 1 : -1, z = 0.17; G.on(LD + k, () => { G.sheet((u, v) => { const a = -0.25 + u * (PI + 0.5), b = lerp(0.02, 0.5, v) * PI; return [0.52 - 0.145 * cos(a) * sin(b), (0.325 + 0.088 * cos(b)) * g, z + 0.002 + 0.112 * sin(a) * sin(b)]; }, 7, 4, HIDE, { out: [0, g, 0], e: () => 0.05, a: () => 20.5 }); });
+    for (let k = 0; k < 2; k++) { const g = k ? 1 : -1, z = 0.19; G.on(LD + k, () => { G.sheet((u, v) => { const a = -0.25 + u * (PI + 0.5), b = lerp(0.02, 0.5, v) * PI; return [0.52 - 0.168 * cos(a) * sin(b), (0.335 + 0.098 * cos(b)) * g, z + 0.002 + 0.132 * sin(a) * sin(b)]; }, 7, 4, HIDE, { out: [0, g, 0], e: () => 0.05, a: () => 20.5 }); });
       /* a whisker: a rope of eight bones */
-      G.on(p => { const f = cl(-p[0] / 0.3, 0, NW - 1.001), i = floor(f); return [WK + k * NW + i, WK + k * NW + i + 1, f - i]; }, () => { const P = []; for (let i = 0; i <= 21; i++) P.push([-i * 0.1, 0, 0]); G.wire(P, u => 0.038 * pow(1 - u, 0.6) + 0.007, IVO, 4); }); }
+      G.on(p => { const f = cl(-p[0] / 0.3, 0, NW - 1.001), i = floor(f); return [WK + k * NW + i, WK + k * NW + i + 1, f - i]; }, () => { const P = []; for (let i = 0; i <= 27; i++) P.push([-i * 0.1, 0, 0]); G.wire(P, u => 0.04 * pow(1 - u, 0.6) + 0.007, IVO, 4); }); }
   }
 
   /* ================= the pose ================= */
   /* what each state asks of the body: hz the head's height, hx its reach ahead of the hit circle's middle, pt / yw / rl the head's pitch (down +), yaw and roll,
      jw the jaw, fl the fins' flare, hu the arches' height, q how quickly */
   const POSE = {
-    idle: { hz: 0.95, hx: -0.7, pt: 0.14, jw: 0.04, fl: 0.35, hu: 0.34, q: 5 }, walk: { hz: 0.82, hx: -0.62, pt: 0.08, jw: 0.05, fl: 0.25, hu: 0.4, q: 6 }, run: { hz: 0.5, hx: -0.45, pt: 0, jw: 0.1, fl: 0.02, hu: 0.46, q: 7 },
+    idle: { hz: 1.0, hx: -0.7, pt: 0.14, jw: 0.04, fl: 0.5, hu: 0.5, q: 5 }, walk: { hz: 0.85, hx: -0.62, pt: 0.08, jw: 0.05, fl: 0.35, hu: 0.52, q: 6 }, run: { hz: 0.5, hx: -0.45, pt: 0, jw: 0.1, fl: 0.02, hu: 0.46, q: 7 },
     recover: { hz: 0.8, hx: -0.75, pt: 0.2, jw: 0.12, fl: 0.2, hu: 0.26, q: 4 }, stagger: { hz: 0.62, hx: -1.0, pt: -0.35, yw: 0.5, rl: 0.45, jw: 0.4, fl: 0.75, hu: 0.12, q: 14 }, stun: { hz: 0.4, hx: -0.8, pt: 0.3, rl: 0.28, jw: 0.22, fl: 0.05, hu: 0.08, q: 8 },
     call: { hz: 1.55, hx: -0.95, pt: -0.55, jw: 0.5, fl: 0.9, hu: 0.4, q: 9 }, threat: { hz: 1.5, hx: -0.75, pt: -0.12, jw: 0.52, fl: 1, hu: 0.5, q: 8 }, exposed: { hz: 0.24, hx: -0.7, pt: 0.12, rl: 0.16, jw: 0.24, fl: 0, hu: 0.06, q: 4 },
     t0: { hz: 1.25, hx: -1.35, pt: 0.24, jw: 0.14, fl: 0.55, hu: 0.4, q: 7 }, s0: { hz: 0.52, hx: -0.35, pt: 0.05, jw: 0.55, fl: 0.15, hu: 0.16, q: 24 },
@@ -133,7 +133,7 @@ const AF_NACRE = (() => {
     if (coil > 0.002) { const g = s.cg || (s.cg = 1), spin = st === 5 ? u * 1.2 : 0; for (let i = 0; i < ND; i++) { const sg = i * DS, v = max(0, sg - 1.0), R = 1.42 + 0.05 * v, f = a + PI + g * (v / 1.42 - spin * (v > 0 ? 1 : 0)), k = ss(0, 1.35, sg); TX[i] = lerp(ca * hx, cos(f) * R, k); TY[i] = lerp(sa * hx, sin(f) * R, k); }
       for (let i = 0; i < ND; i++) { QX[i] = lerp(QX[i], TX[i], coil); QY[i] = lerp(QY[i], TY[i], coil); } }
     /* a slow side-to-side of its own, then the corners eased */
-    { const am = 0.09 * rm * (1 - coil) * (S.k === 'run' ? 2 : 1); for (let i = 3; i < ND; i++) { const e = ss(0.6, 2.5, i * DS) * am * sin(i * DS * 1.9 - t * (S.k === 'run' ? 7 : 1.6)), j = min(ND - 1, i + 1), dx = QX[j] - QX[i - 1], dy = QY[j] - QY[i - 1], l = hypot(dx, dy) || 1; TX[i] = QX[i] - dy / l * e; TY[i] = QY[i] + dx / l * e; } for (let i = 3; i < ND; i++) { QX[i] = TX[i]; QY[i] = TY[i]; }
+    { const am = 0.24 * rm * (1 - coil) * (1 - 0.7 * sw) * (S.k === 'exposed' || S.k === 'stun' ? 0.5 : 1); for (let i = 3; i < ND; i++) { const e = ss(0.6, 2.5, i * DS) * am * sin(i * DS * 1.75 - t * (S.k === 'run' ? 7 : 0.9)), j = min(ND - 1, i + 1), dx = QX[j] - QX[i - 1], dy = QY[j] - QY[i - 1], l = hypot(dx, dy) || 1; TX[i] = QX[i] - dy / l * e; TY[i] = QY[i] + dx / l * e; } for (let i = 3; i < ND; i++) { QX[i] = TX[i]; QY[i] = TY[i]; }
       for (let r = 0; r < 5; r++) { let ax = QX[0], ay = QY[0]; for (let i = 1; i < ND - 1; i++) { const x = QX[i], y = QY[i]; QX[i] = (ax + 2 * x + QX[i + 1]) / 4; QY[i] = (ay + 2 * y + QY[i + 1]) / 4; ax = x; ay = y; } } }
     /* ---- heights: the neck's rise, the arches; each point is the body's middle ---- */
     const lift = S.z || 0, seat = lerp(0.9, 0.86, hu); let last = 0; for (let i = 0; i < ND; i++) { const g = i * DS, r = rad(min(L, g)), nk = 1 - ss(0.3, lerp(1.7, 2.3, cl(hz - 0.6)), g), ar = hu * ss(1.4, 2.6, g) * (1 - ss(5.4, 7.6, g)) * (1 - 0.8 * coil) * (1 - 0.75 * sw) * (0.5 - 0.5 * cos((g - s.go) * TAU / 2.9)); QZ[i] = max(r * seat, lerp(r * seat + ar, hz, nk)) + (g > 6.6 ? 0.06 * (g - 6.6) * (1 + sin(t * 2.2 + g)) : 0) + lift; }
@@ -153,11 +153,10 @@ const AF_NACRE = (() => {
     /* ---- the whiskers: two ropes from the snout. They hang back and stream; before the River bite they are drawn into a V ahead ---- */
     const V = sp('V', tl === 0 ? 1 : 0, tl === 0 ? 8 : 5), WS = 0.3 * HK; if (!s.w || snap) { s.w = new Float64Array(2 * NW * 6); s.wf = 1; }
     for (let k = 0; k < 2; k++) { const g = k ? 1 : -1, W = s.w, at = i => (k * NW + i) * 6; F.p(HD, 1.2, 0.24 * g, 0.02, o3); const bx = S.x + o3[0], by = S.y / GY + o3[1], bz = o3[2], H = HD * 12, fx = A[H], fy = A[H + 1], rx = A[H + 3] * g, ry = A[H + 4] * g;
-      for (let i = 0; i < NW; i++) { const o = at(i), v = i / (NW - 1); /* where it would rest: out to the side, over the cheek, back along the neck in a long S */
-        const L0 = i * WS, ox = rx * (0.95 * sin(min(1.9, v * 2.3))) + fx * (0.35 * sin(v * 3.2) - 1.35 * v * v), oy = ry * (0.95 * sin(min(1.9, v * 2.3))) + fy * (0.35 * sin(v * 3.2) - 1.35 * v * v), oz = -0.25 * v + 0.16 * sin(t * 1.9 + v * 5 + k) * v;
-        const vx = fx * L0 * 0.92 + rx * L0 * 0.42, vy = fy * L0 * 0.92 + ry * L0 * 0.42, tx = bx + lerp(ox, vx, V), ty = by + lerp(oy, vy, V), tz = max(0.06 + lift, bz + lerp(oz, 0.12 * L0 - 0.1 * L0 * L0, V));
+      /* where it would rest, link by link: out from the lip, round over the cheek and back along the neck in a long S (the V: straight ahead and out) */
+      let tx = bx, ty = by, tz = bz; for (let i = 0; i < NW; i++) { const o = at(i), v = i / (NW - 1); if (i) { const an = lerp(1.05 + 1.95 * ss(0, 0.55, v) - 0.75 * ss(0.5, 1, v) + 0.16 * sin(t * 1.7 - v * 5 + k * 1.3) * rm, 0.42 - 0.1 * v, V), cx = cos(an), sx = sin(an), dz = lerp(0.1 - 0.5 * v + 0.12 * sin(t * 1.9 + v * 5 + k), 0.12 - 0.2 * v, V); tx += (fx * cx + rx * sx) * WS; ty += (fy * cx + ry * sx) * WS; tz = max(0.06 + lift, tz + dz * WS); }
         if (s.wf) { W[o] = tx; W[o + 1] = ty; W[o + 2] = tz; W[o + 3] = W[o + 4] = W[o + 5] = 0; continue; } if (i === 0) { W[o] = bx; W[o + 1] = by; W[o + 2] = bz; continue; }
-        const kf = lerp(lerp(60, 14, v), 130, V), n = max(1, Math.ceil(dt / 0.02)), h = dt / n; for (let e = 0; e < n; e++) for (let c = 0; c < 3; c++) { const to = c === 0 ? tx : c === 1 ? ty : tz; W[o + 3 + c] += (kf * (to - W[o + c]) - 2 * sqrt(kf) * 0.42 * W[o + 3 + c]) * h; W[o + c] += W[o + 3 + c] * h; } }
+        const kf = lerp(lerp(90, 16, v), 150, V), n = max(1, Math.ceil(dt / 0.02)), h = dt / n; for (let e = 0; e < n; e++) for (let c = 0; c < 3; c++) { const to = c === 0 ? tx : c === 1 ? ty : tz; W[o + 3 + c] += (kf * (to - W[o + c]) - 2 * sqrt(kf) * 0.5 * W[o + 3 + c]) * h; W[o + c] += W[o + 3 + c] * h; } }
       for (let i = 1; i < NW; i++) { const o = at(i), p = at(i - 1), dx = W[o] - W[p], dy = W[o + 1] - W[p + 1], dz = W[o + 2] - W[p + 2], l = hypot(dx, dy, dz) || 1, m = WS / l; W[o] = W[p] + dx * m; W[o + 1] = W[p + 1] + dy * m; W[o + 2] = max(0.05 + lift, W[p + 2] + dz * m); }
       for (let i = 0; i < NW; i++) { const p = at(max(0, i - 1)), n = at(min(NW - 1, i + 1)), b = WK + k * NW + i, o = at(i); F.aim(b, W[p] - W[n], W[p + 1] - W[n + 1], W[p + 2] - W[n + 2], 0, 0, 1); F.at(b, W[o] - S.x, W[o + 1] - S.y / GY, W[o + 2]); F.sc[b] = 1; } }
     s.wf = 0;
