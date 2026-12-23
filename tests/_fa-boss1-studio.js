@@ -3,12 +3,13 @@
 //   all six, from the game's camera, at the framework's own seconds), poses (idle walk run stagger stun call threat exposed), wear (whole, 65%, 30%), <n> a single move, big
 const { chromium } = require('/opt/npm-tools/node_modules/playwright'), fs = require('fs'), path = require('path');
 (async () => {
-  const OUT = process.argv[2], ID = process.argv[3], MODES = (process.argv[4] || 'hero').split(','), R = path.resolve(__dirname, '..'); fs.mkdirSync(OUT, { recursive: true });
+  const OUT = process.argv[2], NEXT = path.join(OUT, 'next.json'), JOBS = fs.existsSync(NEXT) ? JSON.parse(fs.readFileSync(NEXT, 'utf8')) : process.argv[3].split(',').map(id => [id, process.argv[4] || 'hero']), R = path.resolve(__dirname, '..'); fs.mkdirSync(OUT, { recursive: true });
   const src = ['30a-forest-data.js', '30a2-forest-artkit.js'].concat(fs.readdirSync(R + '/src/js').filter(f => /^30g\d+a-.*-gl\.js$/.test(f))).map(f => fs.readFileSync(R + '/src/js/' + f, 'utf8')).join('\n');
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog'] }), page = await browser.newPage(); page.on('pageerror', e => console.log('ERR', e.message, (e.stack || '').split('\n')[1])); page.on('console', m => { if (m.type() !== 'log') console.log('CON', m.text().slice(0, 600)); });
   await page.addInitScript(() => { window.__AF_GL = 1; }); await page.goto('about:blank'); await page.setContent('<canvas id=c></canvas>'); await page.addScriptTag({ content: src + '\nwindow.AF_BM=AF_BM;window.AF_DATA=AF_DATA;window.AF_ART=AF_ART;' });
   console.log(await page.evaluate(b => { AF_ART.enter({ res: 70, light: b }); const ok = AF_ART.ready('boss1', true); return 'program ' + ok + ' ' + AF_ART.S.why; }, process.env.BAND || 'lower'));
-  for (const mode of MODES) { const r = await page.evaluate(({ mode, ID }) => {
+  try { fs.unlinkSync(NEXT); } catch (e) {}      // (next.json in the out dir, [[boss, 'mode,mode'], ..]: what to draw, read when the render lane is reached)
+  for (const [ID, MODES] of JOBS) for (const mode of MODES.split(',')) { const r = await page.evaluate(({ mode, ID }) => {
       const cv = document.getElementById('c'), c = cv.getContext('2d'), B = AF_BM, M = (AF_DATA.bosses.find(b => b.id === ID) || { moves: [] }).moves, t0 = performance.now();
       const size = (w, h, col) => { cv.width = w; cv.height = h; c.fillStyle = col || '#7E9A62'; c.fillRect(0, 0, w, h); }, lab = (s, x, y) => { c.font = '600 15px sans-serif'; c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 3; c.textAlign = 'center'; c.strokeText(s, x, y); c.fillText(s, x, y); };
       const grass = (x, y, w, h, T) => { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); for (let j = 0; j < h / T + 1; j++) for (let i = 0; i < w / T + 1; i++) { c.fillStyle = (i + j) & 1 ? '#6C8A52' : '#74935A'; c.fillRect(x + i * T, y + j * T, T, T); } c.restore(); };
