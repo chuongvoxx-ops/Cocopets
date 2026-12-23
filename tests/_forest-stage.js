@@ -35,6 +35,7 @@ function boot(o) {
     function petKit(p) { return { stats: { L: p.dlv, hp: 100 + p.dlv, mp: 50 }, kit: {} }; }
     function animaKitFor(ps) { return { pair: ps.length > 1 ? 'dual' : 'one' }; }
     function launchArc(W, S, w, s, mode, title, sub) { launched.push({ W, S, s, mode, title, sub }); }
+    var music = { log: [], held: null, forced: undefined, has: k => k === 'explore' || k === 'triumph', hold(k) { this.held = k; this.log.push('hold:' + k); }, release(k) { if (this.held === k) this.held = null; this.log.push('release:' + k); }, duck(k, s) { this.k = k; this.log.push('duck:' + k); }, force(k) { this.forced = k; this.log.push('force:' + k); } };
     function saveLocalNow() { writes++; } var Store = { touch() {} }; function coinMul() { return 1; } function updateHud() {}
     function bankGems(g) { g.forEach(k => { st.gems[k] = (st.gems[k] || 0) + 1; }); } function accBank(l) { l.forEach(a => st.accs.push(a)); return { kept: l, scrapped: 0 }; } function wepMatLines(l) { l.forEach(m => { st.wmats[m] = (st.wmats[m] || 0) + 1; }); }`, C);
   for (const f of ['30a-forest-data.js', '30b-forest-core.js', '30k-forest-game.js', '30k2-forest-camp.js', '30k3-forest-save.js', '30k4-forest-audio.js']) vm.runInContext(rd(f), C, { filename: f });
@@ -231,11 +232,16 @@ const spy = (C, name, extra) => C.AF.mod(name, (X, made) => Object.assign({ star
   ok(A.cue('hush', { s: 2 }) && A.cue('chime') && A.cue('spent') && A.cue('peep') && !A.cue('nothing'), 'the named cues; an unknown name is no sound');
   let mine = 0; A.def('call:brinebuck', () => { mine++; }); A.cue('call', { sp: 0 }); A.def('arrive:raku', () => { mine += 10; }); A.cue('arrive', { boss: 1 }); ok(mine === 11, 'a workstream\'s own call replaces the place-holder (audio.def)');
   A.life(true); const made0 = C.audio.made; E.tick(40); ok(C.audio.made > made0 + 6, 'left to itself the district\'s wildlife calls now and then (' + (C.audio.made - made0) + ' nodes in 40 s)'); A.life(false); E.tick(4);
+  /* the game's music under the bed */
+  { const M = vm.runInContext('music', C); ok(M.held === 'explore' && M.k === 0.45 && M.forced === undefined && M.log[0] === 'force:null' && M.log.includes('force:undefined'), 'the calm roaming song is held under the bed at 45%; nothing plays behind the loading picture', M.log.slice(0, 6));
+    A.song('triumph'); ok(M.held === 'triumph', 'a fight may hold its own song'); A.song(null); ok(M.held === 'explore', 'and give the forest\'s back'); A.song('nosuch'); ok(M.held === 'explore', 'a song the build lacks changes nothing');
+    A.cue('arrive', { boss: 'sirocca' }); ok(M.k === 0.12, 'an arrival tell dips the song'); E.tick(6); ok(M.k === 0.45, 'for its five seconds'); }
   /* the settings */
   st.sound = false; C.advance(400); ok(A.state().level === 0 && A.cue('chime') === false, 'Sound off: silent, and cues make nothing'); st.sound = true; E.tick(0.1); C.advance(400); ok(A.state().level > 0, 'Sound on again');
   C.advance(1000); ok(A.state().level === 0, 'no updates for a moment (paused, a panel up): silent'); E.tick(0.1); C.advance(250); ok(A.state().level > 0, 'play resumes: the bed returns');
   C.document = { hidden: true }; vm.runInContext('var document = this.document;', C); E.tick(0.1); C.advance(250); ok(A.state().level === 0, 'a hidden page is silent'); C.document.hidden = false;
   AF.game.close(); ok(A.state().nodes === 0 && A.state().beds === 0 && C.audio.ctxs[0].state === 'suspended', 'leaving: every node let go, the context suspended');
+  { const M = vm.runInContext('music', C); ok(M.held === null && M.k === 1 && M.forced === undefined, 'and the music is the game\'s own again (released, full level)'); }
   st.lowFx = true; const E2 = C.engine(AF.game.def()); E2.attach(); AF.game.begin(); const A2 = E2.FR.made.audio; E2.tick(0.3); C.advance(300); const lite = A2.state().nodes; AF.game.close();
   st.lowFx = false; const E3 = C.engine(AF.game.def()); E3.attach(); AF.game.begin(); const A3 = E3.FR.made.audio; E3.tick(0.3); C.advance(300); ok(lite < A3.state().nodes, 'Fewer effects: a lighter bed (' + lite + ' nodes for ' + A3.state().nodes + ')'); AF.game.close();
   /* no audio on this device */

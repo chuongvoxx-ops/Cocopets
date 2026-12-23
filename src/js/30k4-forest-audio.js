@@ -12,13 +12,16 @@
               'chime', 'spent' (a seam's bright chime, a spent one's deep one), 'camp', 'thud'.
               audio.def(name, fn(A, o)) adds or replaces one: A = { ctx, out, t, tone, hiss, vol } (a workstream's own sound).
               audio.hush(s) and audio.life(on) quiet the wildlife; audio.bed(d) sets the bed; audio.state() says what is playing.
+     song     over the bed the game's own music plays as everywhere (05b): in the forest it is the calm roaming song (Exploratory
+              World), held at under half its level so the bed and the tells can be heard; audio.song(k) holds another for a
+              while (a hunt's fight: 'triumph'), audio.song(null) goes back. An arrival tell dips the song for its five seconds.
      settings the game's Sound switch (st.sound) silences all of it at once; a hidden page, a paused stage and the loading and
               ending screens are silent; Fewer effects (st.lowFx) keeps two layers a bed. Its own gain sits well under the
               effects' and the songs' (the bed is a floor, not a tune).
    One AudioContext for the forest, made on the first visit and suspended between visits; every node of a visit is stopped and
    let go when the visit ends. */
 (() => {
-  const D = AF.D, LEVEL = 0.2, XFADE = 1.6;
+  const D = AF.D, LEVEL = 0.2, XFADE = 1.6, SONG = 'explore', SONG_K = 0.45;
   const N = (type, f, q, gain, rate, depth, life) => ({ noise: 1, type, f, q, gain, rate, depth, life: life ? 1 : 0 });
   const T = (wave, f, gain, rate, depth, life) => ({ noise: 0, wave, f, gain, rate, depth, life: life ? 1 : 0 });
   /* a district's bed: its landmark's sound first (kept under Fewer effects), then air, then life; calls: [motif, lo s, hi s] */
@@ -124,12 +127,17 @@
     function play(fn, o) { if (!ctx || gone || !audible()) return false; const K = kit(o || {}); try { fn(K.A, o || {}); } catch (e) {} K.done(); return true; }
     const audible = () => soundOn() && ctx && ctx.state === 'running' && level > 0;
     function hush(s) { hushT = Math.max(hushT, +s || 5); hushGain = 0; for (const b of beds) ramp(b.lifeBus.gain, 0, 0.5); }
+    /* the game's music under the bed (05b music: hold, release, duck) */
+    const MU = () => (typeof music !== 'undefined' && music && music.hold ? music : null);
+    let song = null, songT = 0;
+    function setSong(k) { const m = MU(); if (!m) return; const w = k && m.has(k) ? k : m.has(SONG) ? SONG : null; if (song && song !== w) m.release(song); song = w; if (w) m.hold(w); m.duck(SONG_K, 1e6); }
+    function dipSong(k, s) { const m = MU(); if (m) m.duck(k, s); }
     function cue(name, o) {
       o = o || {}; if (gone) return false;
       if (name === 'hush') { hush(o.s); return true; }
       const own = DEFS[name] || (name === 'call' && DEFS['call:' + spId(o.sp)]) || (name === 'arrive' && DEFS['arrive:' + bossId(o.boss)]); if (own) return play(own, o);
       if (name === 'call') { const f = CALL[spId(o.sp)]; return f ? play(f, o) : false; }
-      if (name === 'arrive') { hush(o.s || 5); const f = ARRIVE[bossId(o.boss)]; return play(A => { A.hiss(70, 0.7, 2.6, 0.9); A.tone(46, 38, 2.4, 'sine', 0.5, 0.2); if (f) { const B = Object.assign({}, A, { tone: (a, b, c, d2, e, dl) => A.tone(a, b, c, d2, e, (dl || 0) + 1.6), hiss: (a, b, c, d2, dl) => A.hiss(a, b, c, d2, (dl || 0) + 1.6) }); f(B); } }, Object.assign({ reach: 90 }, o)); }
+      if (name === 'arrive') { hush(o.s || 5); dipSong(0.12, o.s || 5); const f = ARRIVE[bossId(o.boss)]; return play(A => { A.hiss(70, 0.7, 2.6, 0.9); A.tone(46, 38, 2.4, 'sine', 0.5, 0.2); if (f) { const B = Object.assign({}, A, { tone: (a, b, c, d2, e, dl) => A.tone(a, b, c, d2, e, (dl || 0) + 1.6), hiss: (a, b, c, d2, dl) => A.hiss(a, b, c, d2, (dl || 0) + 1.6) }); f(B); } }, Object.assign({ reach: 90 }, o)); }
       if (name === 'chime') return play(A => { A.tone(1568, 1568, 0.7, 'sine', 0.35); A.tone(2349, 2349, 0.5, 'sine', 0.16, 0.05); }, o);
       if (name === 'spent') return play(A => { A.tone(196, 185, 1.2, 'sine', 0.45); A.tone(98, 98, 1.4, 'sine', 0.25); }, o);
       if (name === 'camp') return play(A => { A.tone(523, 523, 0.3, 'sine', 0.3); A.tone(659, 659, 0.3, 'sine', 0.3, 0.12); A.tone(784, 784, 0.6, 'sine', 0.3, 0.24); }, o);
@@ -142,11 +150,12 @@
     const offs = [];
     const api = {
       cue, def(name, fn) { if (typeof name === 'string' && typeof fn === 'function') DEFS[name] = fn; }, hush, bed: setBed,
-      life(on) { lifeOn = !!on; },   /* (the wildlife's own sparse calls, on or off: a scene that wants the air to itself) */
+      life(on) { lifeOn = !!on; }, song(k) { if (!gone && started) setSong(k || null); },   /* (the wildlife's own sparse calls, on or off: a scene that wants the air to itself) */
       beds: BEDS, motifs: Object.keys(MOTIF),
       state: () => ({ ctx: ctx ? ctx.state : 'none', on: soundOn(), level, d: cur ? cur.d : 0, want, beds: beds.length, nodes: live.size, hush: hushT > 0 }),
       start() {
-        started = true; if (!context()) return; wake();
+        started = true; { const m = MU(); if (m && m.force) m.force(null); }   /* (no song behind the loading picture: the forest's own begins with play, af:enter) */
+        setSong(null); if (!context()) return; wake();
         if (typeof window !== 'undefined') for (const ev of ['pointerup', 'touchend', 'keydown']) { window.addEventListener(ev, wake, { capture: true, passive: true }); offs.push(() => window.removeEventListener(ev, wake, { capture: true })); }
         timer = setInterval(watch, 200); lastTick = performance.now();
         setBed(want || (AF.game && AF.game.where ? AF.game.where().d : 1));
@@ -154,15 +163,16 @@
       update() { lastTick = performance.now(); },
       slow(dt) {
         if (!ctx || gone) return;
-        if (hushT > 0) { hushT -= dt; if (hushT <= 0) { hushGain = 1; for (const b of beds) ramp(b.lifeBus.gain, 1, 2.5); } }
+        if (hushT > 0) { hushT -= dt; if (hushT <= 0) { hushGain = 1; for (const b of beds) ramp(b.lifeBus.gain, 1, 2.5); dipSong(SONG_K, 1e6); } }
+        if ((songT -= dt) <= 0) { songT = 2; if (!(hushT > 0)) dipSong(SONG_K, 1e6); }   /* (kept under the bed: the song's own engine may have started since) */
         if (!cur || !lifeOn || !audible() || hushT > 0) return;
         for (const c of cur.calls) { c.t -= dt; if (c.t <= 0) { c.t = rnd(c.lo, c.hi); const m = MOTIF[c.m]; if (m) play(m, { vol: rnd(0.5, 1), x: me.x + rnd(-16, 16), y: me.y + rnd(-10, 10), reach: 60 }); } }
       },
-      destroy() { gone = true; clearInterval(timer); for (const f of offs) f(); offs.length = 0; for (const b of beds.slice()) freeBed(b); for (const n of Array.from(live)) drop(n); cur = null;
+      destroy() { gone = true; { const m = MU(); if (m) { if (m.force) m.force(undefined); if (song) m.release(song); m.duck(1, 0); } song = null; } clearInterval(timer); for (const f of offs) f(); offs.length = 0; for (const b of beds.slice()) freeBed(b); for (const n of Array.from(live)) drop(n); cur = null;
         if (ctx) { try { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.value = 0; } catch (e) {} try { ctx.suspend(); } catch (e) {} } },
     };
     AF.on('af:district', o => { if (o && o.d) setBed(o.d); });
-    AF.on('af:enter', o => { if (o && o.d) setBed(o.d); });
+    AF.on('af:enter', o => { const m = MU(); if (m && m.force) m.force(undefined); setSong(song); if (o && o.d) setBed(o.d); });
     AF.on('af:camp:enter', o => { if (o && o.first) cue('camp'); });
     return api;
   });
