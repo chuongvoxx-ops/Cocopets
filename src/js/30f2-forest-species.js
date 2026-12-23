@@ -248,7 +248,7 @@ const AF_SPECIES = (() => {
       b.ell(0, -0.1, 0.72, 0.42, -0.15, '#2B3F78').ell(0.1, 0.08, 0.45, 0.18, -0.1, '#EFE9DA', false);
       const hx = fold ? -0.05 : th ? 1.25 : fish ? 0.95 : 0.55, hy = fold ? -1.0 : th ? -0.2 : fish ? 0.45 : -1.05, ba = th ? 0.05 : fish ? 0.9 : fold ? -0.35 : 0.35, bl = 1.15;
       b.line([[0.45, -0.3], [fold ? 0.5 : (0.45 + hx) / 2 + 0.15, fold ? -0.9 : (hy - 0.3) / 2 - 0.1], [hx, hy]], LN, 3.4).line([[0.45, -0.3], [fold ? 0.5 : (0.45 + hx) / 2 + 0.15, fold ? -0.9 : (hy - 0.3) / 2 - 0.1], [hx, hy]], '#E79A3A', 1.9);
-      b.poly([[hx + 0.1, hy - 0.08], [hx + 0.1 + Math.cos(ba) * bl, hy + Math.sin(ba) * bl], [hx + 0.1, hy + 0.1]], '#FF9F43');
+      { const ca = Math.cos(ba), sa = Math.sin(ba), q = (u, v) => [hx + 0.06 + ca * u - sa * v, hy + sa * u + ca * v]; b.poly([q(0, -0.17), q(0.55, -0.15), q(bl + 0.1, 0.06), q(0.5, 0.16), q(0, 0.15)], '#FF9F43').line([q(0.12, 0.02), q(bl - 0.25, 0.03)], '#C9651F', 0.7); }   // the blade of a bill
       b.ell(hx, hy, 0.2, 0.17, 0, '#2B3F78').dot(hx + 0.06, hy - 0.03, 0.05, '#FFE37A').line([[hx - 0.1, hy - 0.12], [hx - 0.7, hy - 0.4]], '#22305E', 1.2); },
     /* a red crab under a shell of basalt columns, one great basalt claw with an aqua seam, one small red claw */
     aflockclaw(c, r, ph, o) { const md = o.mode || '', b = B(c, r), w = Math.sin(ph * TAU), tuck = md === 'shelter', cl = md === 'close', sl = md === 'slam', sw = md === 'walk' || md === 'run' ? w * 0.12 : 0;
@@ -282,7 +282,8 @@ const AF_SPECIES = (() => {
     afveilwing(c, r, ph, o) { const md = o.mode || '', b = B(c, r), w = Math.sin(ph * TAU), hang = md === 'hang', fold = md === 'fold', dive = md === 'dive' || md === 'trace', open = fold ? 0.25 : hang ? 0.45 : 1 + (md === 'fly' || md === '' || md === 'walk' ? w * 0.18 : 0);
       if (hang) { b.poly([[-1.5, -1.25], [0.2, -1.75], [1.6, -1.2], [0.3, -0.95]], '#4E8F3A').line([[-1.4, -1.25], [1.5, -1.2]], '#2F6A2A', 1); c.rotate(Math.PI); }
       b.line([[-0.6, 0.05], [-1.2, 0.3], [-1.5, 0.0], [-1.3, -0.3], [-1.1, -0.1]], LN, 4.4).line([[-0.6, 0.05], [-1.2, 0.3], [-1.5, 0.0], [-1.3, -0.3], [-1.1, -0.1]], '#3FA89A', 2.8);
-      for (const s of [-1, 1]) { b.poly([[-0.5, 0], [-0.2, s * 1.15 * open], [0.55, s * 1.05 * open], [0.6, 0]], '#CFE3A0'); b.ell(0.1, s * 0.6 * open, 0.26, 0.2 * open, 0, '#F29BC4', false).dot(0.1, s * 0.6 * open, 0.07, '#FFE37A'); }
+      const sw = md === 'dive' ? -0.75 : 0;   /* (diving: the membranes swept back) */
+      for (const s of [-1, 1]) { b.poly([[-0.5, 0], [-0.2 + sw, s * (sw ? 0.7 : 1.15) * open], [0.55 + sw, s * (sw ? 0.85 : 1.05) * open], [0.6, 0]], '#CFE3A0'); b.ell(0.1 + sw * 0.4, s * (sw ? 0.45 : 0.6) * open, 0.26, 0.2 * open, 0, '#F29BC4', false).dot(0.1 + sw * 0.4, s * (sw ? 0.45 : 0.6) * open, 0.07, '#FFE37A'); }
       b.ell(0, 0, 0.85, 0.27, 0, '#3FA89A').dot(-0.3, 0, 0.09, '#FF9BD2').dot(0.15, 0, 0.09, '#FF9BD2');
       b.ell(0.95, dive ? 0.1 : 0, 0.3, 0.24, 0, '#3FA89A').dot(1.02, -0.1, 0.07, '#FFE37A').dot(1.02, 0.1, 0.07, '#FFE37A');
       if (fold) b.line([[-0.2, -0.45], [0.2, -0.45]], '#FFFFFF', 0.8); },
