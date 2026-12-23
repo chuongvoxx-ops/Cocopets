@@ -51,7 +51,7 @@ const BAHA_MOVES = (() => {
        settles back), jerk: how fast his push may build (a start and a stop swell, they never snap), acc: the most he can push (tiles/s2; more when the pet is far ahead) */
     follow: { w: 2.5, z: 0.9, acc: 10, far: 18, jerk: 8, stop: 2.2 },   // (stop: how much harder he can brake than push: six wings opened against the air)
     /* his stroke's clock, strokes a second: the hover; more with speed, in a climb, when he beats hard; less with the wings open against the air */
-    stroke: { hover: 0.4, run: 0.16, climb: 0.1, beat: 0.1, brake: 0.08, rm: 0.7 },
+    stroke: { hover: 0.4, run: 0.1, climb: 0.1, beat: 0.1, brake: 0.08, rm: 0.7 },
     cd0: { cross: 0.35, bind: 0.15, sweep: 0, star: 0.9 },   // (readiness as the fight begins: a pack is bound, then struck)
     cross: { cd: 1.8, cuts: [0.24, 0.46], end: 0.86, reach: 8.6, half: 1.55, ang: 0.66, spd: 17, s0: 0.7, over: 2.2, minS: 4.2, maxS: 11, swing: 0.36 },
     bind: { cd: 7, fan: 0.20, wrap: 0.45, pull: 0.55, snap: 1.00, end: 1.46, max: 8, reach: 10.5, ring: 0.55, lead: 0.03 },
@@ -235,7 +235,7 @@ const BAHA_MOVES = (() => {
       if (!a.bh) { const td = []; for (let i = 0; i < 8; i++) td.push({ on: 0, m: null, x: 0, y: 0, z: 0, tension: 0, pulse: 0, wrap: 0 });
         a.bh = { act: null, go: null, cd: { cross: 0, bind: 0, sweep: 0, star: 0 }, thinkT: 0.2, ready: false, en: -1, beats: {}, clock: 0, fightT: 0, body: { x: a.x, y: a.y, r: CFG.move.r, mv: 1 },
           vx: 0, vy: 0, sp: 0, sp0: 0, accS: 0, hd: a.side < 0 ? 0.9 : PI - 0.9, face: a.side < 0 ? 1 : -1, trS: 0, faceAt: null, fa: { x: 0, y: 0 }, wph: rnd(),
-          T: Object.assign({}, DEF), C: Object.assign({}, DEF), X: { slashL: 0, slashR: 0, tailMode: 'rest', tailK: 0, sweep: 0, spin: 0, wp: [0, 0, 0, 0, 0, 0], unfold: 0, dissolve: 0, rear: 0, flare: 0, twist: 0, tuckL: 0, tuckR: 0, tfan: 0, brace: 0, recoil: 0, shake: 0, flinch: 0, gust: 0, gx: 0, gy: 0, coil: 0, bow: 0, windL: 0, windR: 0, pt: [0, 0, 0, 0, 0, 0] }, syT: 0, syP: 0, hur: 0, gK: 0, gOn: 0, vg: 0, ax: 0, ay: 0, lkT: 0, lkx: 0, lky: 0, lko: 0, veilH: 0, zHud: 0, env: null, td,
+          T: Object.assign({}, DEF), C: Object.assign({}, DEF), X: { slashL: 0, slashR: 0, tailMode: 'rest', tailK: 0, sweep: 0, spin: 0, wp: [0, 0, 0, 0, 0, 0], unfold: 0, dissolve: 0, rear: 0, flare: 0, twist: 0, tuckL: 0, tuckR: 0, tfan: 0, brace: 0, recoil: 0, shake: 0, flinch: 0, gust: 0, gx: 0, gy: 0, coil: 0, bow: 0, windL: 0, windR: 0, pt: [0, 0, 0, 0, 0, 0] }, syT: 0, syP: 0, hur: 0, hold: 0, gV: -1, gK: 0, gOn: 0, vg: 0, ax: 0, ay: 0, lkT: 0, lkx: 0, lky: 0, lko: 0, veilH: 0, zHud: 0, env: null, td,
           aim: { x: 0, y: 0, on: 0 }, lk: null, lookT: 0, veil: 1, veilT: 0, veilW: 1, dealt: 0, blows: 0, casts: { cross: 0, bind: 0, sweep: 0, star: 0 }, last: null, fin5: 0, hit: new Set(), tg: [], sp8: new Float32Array(12), chainN: 0, pvx: 0, pvy: 0, pmx: null, pmy: null, readyT: { star: 0 } };
         a.bhS = newPose(); a.bhInst = INST++; }
       return a.bh; }
@@ -439,7 +439,7 @@ const BAHA_MOVES = (() => {
       const ab = a.bh, P = a.bhS, T2 = ab.T, C2 = ab.C, Xp = ab.X, k = kOf(a), Tz = T(); if (!P) return;
       ab.clock += dt;
       // flight's own share: the stroke quickens with speed, the lower pair brakes when he slows, he banks into his turns, the nose dips into a run
-      const sp = ab.sp, accl = dt > 0 ? (sp - ab.sp0) / dt : 0; ab.sp0 = sp; ab.accS = lerp(ab.accS, max(-30, min(30, accl)), ex(6, dt)); const run = sstep(0.4, 6.5, sp);
+      const sp = ab.sp, accl = dt > 0 ? (sp - ab.sp0) / dt : 0; ab.sp0 = sp; ab.accS = lerp(ab.accS, max(-30, min(30, accl)), ex(6, dt)); const run = sstep(0.4, 4.6, sp);
       { const vw = ab.act || a.bhUlt || (en1(ab) && ab.en > CFG.enter * 0.6) ? 1 : 0; ab.vg += (vw - ab.vg) * ex(vw > ab.vg ? 24 : 2.2, dt); }
       if (!ab.act && !a.bhUlt && ab.lift > 0.01) { T2.z += 0.9 * ab.lift; T2.s2 -= 0.3 * ab.lift; T2.s1 -= 0.08 * ab.lift; }   // (an enemy's warning under his wings: he rises and draws the lower pair in, so the telegraph reads)
       const clm = cl((T2.z - C2.z) * 1.3);   // (a climb under way: the height he is asked for is above him)
@@ -462,7 +462,9 @@ const BAHA_MOVES = (() => {
       else if (ab.ready || a.st !== 'enter') Xp.unfold = 1;
       /* the leaving: a last beat, then he bows his head, the wings fold round him, the tail coils in, and he thins away upward */
       if (a.st === 'leave') { const u = cl((a.lv || 0) / 0.7); Xp.dissolve = max(Xp.dissolve, u); T2.s0 = T2.s1 = T2.s2 = 0.35; T2.z = CFG.hover.z + 1.6 * u; T2.tglow = 0.2; T2.star = 0.3; T2.beat = 0.6; Xp.bow = sstep(0, 0.55, u); Xp.tailMode = 'draw'; Xp.tailK = sstep(0, 0.8, u); }
-      if (a.bhUlt && UL && UL.pose) { try { UL.pose(a, T2, Xp, C2); } catch (e) { wn('ult pose', e); } }
+      if (a.bhUlt && UL && UL.pose) { try { UL.pose(a, T2, Xp, C2); } catch (e) { wn('ult pose', e); }
+        /* (BH-motion) the judgement's climb: two whole sweeps from behind him to the front, the deepest and strongest he makes, each heaving him up; then the wings swing out wide and are held there, dead still, until the blast */
+        const J = UL.state, U = UL.UT; if (J && U && J.t < U.det) { if (J.t < U.asc + 0.52) { T2.beat = 1; C2.beat = max(C2.beat, 0.9); ab.hur = 1.6; } else ab.hold = 1; } }
       /* (BH-anim) the judgement's rise stops under the top bar: what his crown would pass it by is taken off the height he is asked for (eased, on the clock) */
       { let want = 0; if (a.bhUlt) { try { const Hh = X.H ? X.H() : 0; if (Hh > 0) { anchor(P, 'hornCrest', szPx(a), AO); const top = sy(a.y) + AO.y, lim = Hh * 0.1; want = max(0, min(1.8, ab.zHud + (lim - top) / Tz)); } } catch (e) {} } ab.zHud += (want - ab.zHud) * ex(a.bhUlt ? 5 : 2, dt); if (ab.zHud > 0.005) T2.z -= ab.zHud; }
       // a little life in the hover: breathing, the wings' small independent adjustments, the star's slow pulse
@@ -472,8 +474,9 @@ const BAHA_MOVES = (() => {
          wings open against the air; it only ever changes its speed. An attack may time a power stroke (syT s from now it must begin; ab.hur: its own speed): the wings are then drawn back from
          wherever they are (strokeK, the hold) while the clock underneath is brought to the stroke's start, and they swing from there */
       { const R = CFG.stroke; let rate = (R.hover + R.run * run + R.climb * clm + R.beat * cl((C2.beat - 0.45) * 2) - R.brake * cl(C2.brake)) * (rmo() ? R.rm : 1); if (ab.hur > 0) { rate = max(rate, ab.hur); ab.hur = 0; }
-        if (ab.syT > 0.001 && ab.syT < 0.6) { ab.gOn = 1; ab.gK += (1 - ab.gK) * (1 - exp(-dt * max(9, 3 / max(0.02, ab.syT)))); ab.wph = (ab.wph + dt * rate * (1 - ab.gK)) % 1; }
-        else { if (ab.gOn) { ab.gOn = 0; ab.wph = 0; } ab.gK = ab.gK > 0.001 ? ab.gK * exp(-dt * 16) : 0; ab.wph = (ab.wph + dt * rate) % 1; } ab.syT = 0; }
+        if (ab.syT > 0.001 && ab.syT < 0.6) { ab.gOn = 1; ab.gV = -1; ab.gK += (1 - ab.gK) * (1 - exp(-dt * max(9, 3 / max(0.02, ab.syT)))); ab.wph = (ab.wph + dt * rate * (1 - ab.gK)) % 1; }
+        else if (ab.hold > 0) { ab.gV += (0 - ab.gV) * (ab.gK < 0.02 ? 1 : ex(8, dt)); ab.gK += (1 - ab.gK) * ex(9, dt); ab.wph = (ab.wph + dt * rate) % 1; }
+        else { if (ab.gOn) { ab.gOn = 0; ab.wph = 0; } ab.gK = ab.gK > 0.001 ? ab.gK * exp(-dt * (ab.gV < -0.5 ? 16 : 2.5)) : 0; ab.wph = (ab.wph + dt * rate) % 1; } ab.syT = 0; ab.hold = 0; }
       // the head: an attack's aim wins; else the nearest enemy the game's targeting gives (looked for a few times a second)
       ab.lookT -= dt; if (ab.lookT <= 0) { ab.lookT = 0.3; let f = null; try { f = H.near(a.x, a.y, 9)[0] || null; } catch (e) {} ab.lk = f; }
       const ha = P._ha; let aim = false;
@@ -483,7 +486,7 @@ const BAHA_MOVES = (() => {
       // write the contract's object (exact where a hit is timed by it: the blades, the sweep, the wing pulses, the tendrils)
       P.t = g.t; P.dt = dt; P.form = k - 1; P.tile = Tz; P.alpha = a.alpha == null ? 1 : a.alpha; P.lowFx = lowFx(); P.rm = rmo(); P.flash = cl(C2.flash);
       P.face = ab.shF; P.yaw = cl1(fin0(ab.shY)); P.hd = fin0(ab.shH); P.bank = max(-0.34, min(0.34, fin0(C2.bank))); P.pitch = max(-0.22, min(0.36, fin0(C2.pitch))); P.z = max(0, fin0(C2.z)); P.vx = fin0(ab.vx); P.vy = fin0(ab.vy); P.speed = fin0(sp); P.turnRate = fin0(ab.shR); P.settle = cl(C2.settle);
-      P.spread[0] = cl(C2.s0); P.spread[1] = cl(C2.s1); P.spread[2] = cl(C2.s2); P.beat = cl(C2.beat); P.ph = ab.wph; P.vigor = cl(ab.vg); P.strokeK = cl(ab.gK); P.stroke = -1; P.brake = cl(C2.brake); P.unfold = cl(Xp.unfold); for (let i = 0; i < 6; i++) P.wingPulse[i] = cl(Xp.wp[i]);
+      P.spread[0] = cl(C2.s0); P.spread[1] = cl(C2.s1); P.spread[2] = cl(C2.s2); P.beat = cl(C2.beat); P.ph = ab.wph; P.vigor = cl(ab.vg); P.strokeK = cl(ab.gK); P.stroke = ab.gV; P.brake = cl(C2.brake); P.unfold = cl(Xp.unfold); for (let i = 0; i < 6; i++) P.wingPulse[i] = cl(Xp.wp[i]);
       P.slashL = cl(Xp.slashL); P.slashR = cl(Xp.slashR); P.bladeGlow = cl(C2.glow); P.headAim = aim ? ha : null; P.jaw = cl(C2.jaw); P.lookDown = cl(C2.look); P.roar = cl(C2.roar); P.eye = cl(C2.eye);
       P.star = cl(C2.star); P.starOpen = cl(C2.open); P.lock = cl(C2.lock); P.jointGlow = cl(C2.joint);
       P.tailMode = MODES[Xp.tailMode] ? Xp.tailMode : 'rest'; P.tailK = cl(Xp.tailK); P.sweep = cl(Xp.sweep); P.spin = fin0(Xp.spin);
