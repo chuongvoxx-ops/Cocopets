@@ -292,22 +292,23 @@ const AF_SPECIES = (() => {
 
   /* ---------- the species' own marks on the ground: shapes, so that no tell needs colour ---------- */
   function heart(c, x, y, s) { c.beginPath(); c.moveTo(x, y + s * 0.9); c.bezierCurveTo(x - s * 1.5, y - s * 0.2, x - s * 0.7, y - s * 1.2, x, y - s * 0.35); c.bezierCurveTo(x + s * 0.7, y - s * 1.2, x + s * 1.5, y - s * 0.2, x, y + s * 0.9); c.fill(); }
+  const low = () => !!(typeof st !== 'undefined' && st && st.lowFx), calm = () => typeof reduceMotion !== 'undefined' && !!reduceMotion;   /* (AF-int: Fewer effects, reduced motion: every warning stays, what is only for show goes or stands still) */
   function drawGround(c) {
-    const X = LIVE.X, pop = LIVE.pop; if (!X || !pop) return; const T = X.Tz(), t = X.g.t;
+    const X = LIVE.X, pop = LIVE.pop; if (!X || !pop) return; const T = X.Tz(), t = calm() ? 0 : X.g.t, few = low();
     for (const m of pop.bodies()) { if (m.dead || !pop.inView(m.x, m.y, 3)) continue; const a = m.afAtk;
       if (m.type === 'afreedvolt' && a && a.pts && (a.k === 'mark' || a.k === 'slide' || a.k === 'pause')) {   /* gold whiskers: the zigzag itself, with whisker ticks at each bend */
         const u = a.k === 'mark' && a.z ? 1 - a.z.life / a.z.max : 1; c.save(); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = '#FFD447'; c.lineWidth = Math.max(2, T * 0.07); c.globalAlpha = 0.9; c.beginPath(); let left = u * (a.pts.length - 1);
         a.pts.forEach((p, i) => { if (!i) { c.moveTo(X.sx(p[0]), X.sy(p[1])); return; } const q = a.pts[i - 1], f = Math.max(0, Math.min(1, left)); left -= 1; if (f > 0) c.lineTo(X.sx(q[0] + (p[0] - q[0]) * f), X.sy(q[1] + (p[1] - q[1]) * f)); }); c.stroke();
-        c.lineWidth = Math.max(1.2, T * 0.035); for (let i = 1; i < a.pts.length - 1; i++) { if (u * (a.pts.length - 1) < i) break; const p = a.pts[i]; for (let k = 0; k < 3; k++) { const an = k * 2.1 + i; c.beginPath(); c.moveTo(X.sx(p[0]), X.sy(p[1])); c.lineTo(X.sx(p[0] + Math.cos(an) * 0.35), X.sy(p[1] + Math.sin(an) * 0.35)); c.stroke(); } } c.restore(); }
+        c.lineWidth = Math.max(1.2, T * 0.035); if (!few) for (let i = 1; i < a.pts.length - 1; i++) { if (u * (a.pts.length - 1) < i) break; const p = a.pts[i]; for (let k = 0; k < 3; k++) { const an = k * 2.1 + i; c.beginPath(); c.moveTo(X.sx(p[0]), X.sy(p[1])); c.lineTo(X.sx(p[0] + Math.cos(an) * 0.35), X.sy(p[1] + Math.sin(an) * 0.35)); c.stroke(); } } c.restore(); }
       if (m.type === 'afveilwing' && a && a.k === 'trace' && a.z) {   /* pink hearts trace the landing's rim as the second runs */
-        const u = 1 - a.z.life / a.z.max, R = a.z.r, n = 10; c.save(); c.fillStyle = '#FF8FC7'; for (let i = 0; i < n; i++) { if (i / n > u) break; const an = i / n * TAU - Math.PI / 2; heart(c, X.sx(a.x + Math.cos(an) * R), X.sy(a.y + Math.sin(an) * R), Math.max(3, T * 0.13)); } c.restore(); }
+        const u = 1 - a.z.life / a.z.max, R = a.z.r, n = few ? 6 : 10; c.save(); c.fillStyle = '#FF8FC7'; for (let i = 0; i < n; i++) { if (i / n > u) break; const an = i / n * TAU - Math.PI / 2; heart(c, X.sx(a.x + Math.cos(an) * R), X.sy(a.y + Math.sin(an) * R), Math.max(3, T * 0.13)); } c.restore(); }
       if (m.type === 'aflockclaw' && m.aggro && m.afA != null) {   /* its armour: a thick arc on the ground, open on the small claw's side */
         const cl = m.afClaw || 1, a0 = m.afA - cl * 0.6, a1 = a0 + cl * (TAU - 1.9); c.save(); c.strokeStyle = 'rgba(70,68,76,.75)'; c.lineWidth = Math.max(2.5, T * 0.09); c.beginPath(); c.arc(X.sx(m.x), X.sy(m.y), m.r * 1.35 * T, Math.min(a0, a1), Math.max(a0, a1)); c.stroke(); c.restore(); }
     }
     /* a Capback pack's own mushroom beds: little shelf caps on the ground, fixed */
     for (const [, P] of pop._dbg.packs) if (P.ownBeds) P.ownBeds.forEach((q, k) => { if (!pop.inView(q[0], q[1], 1)) return; c.save(); c.strokeStyle = LN; c.lineWidth = Math.max(1, T * 0.025); for (let i = 0; i < 5; i++) { const an = i * 2.4 + k, R = 0.12 + 0.11 * i, x = X.sx(q[0] + Math.cos(an) * R), y = X.sy(q[1] + Math.sin(an) * R * 0.7), w = T * (0.13 - i * 0.012); c.fillStyle = '#EFE3CC'; c.fillRect(x - w * 0.25, y - w * 0.1, w * 0.5, w * 0.7); c.beginPath(); c.ellipse(x, y - w * 0.1, w, w * 0.6, 0, Math.PI, TAU); c.closePath(); c.fillStyle = i % 2 ? '#B4622A' : '#C9762E'; c.fill(); c.stroke(); } c.restore(); });
     /* the fish a Reedvolt pack chases: a ripple and a small fish, ambient */
-    for (const [, P] of pop._dbg.packs) if (P.fish && P.water && pop.inView(P.fish[0], P.fish[1], 1)) { const x = X.sx(P.fish[0]), y = X.sy(P.fish[1]); c.save(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, T * (0.18 + 0.1 * Math.sin(t * 5)), T * 0.08, 0, 0, TAU); c.stroke(); c.fillStyle = '#C9D6DE'; c.beginPath(); c.ellipse(x, y, T * 0.09, T * 0.04, Math.sin(t * 3), 0, TAU); c.fill(); c.restore(); }
+    for (const [, P] of pop._dbg.packs) if (!few && P.fish && P.water && pop.inView(P.fish[0], P.fish[1], 1)) { const x = X.sx(P.fish[0]), y = X.sy(P.fish[1]); c.save(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, T * (0.18 + 0.1 * Math.sin(t * 5)), T * 0.08, 0, 0, TAU); c.stroke(); c.fillStyle = '#C9D6DE'; c.beginPath(); c.ellipse(x, y, T * 0.09, T * 0.04, Math.sin(t * 3), 0, TAU); c.fill(); c.restore(); }
   }
   return { N, DEF, BY, AI, PAINT, HAB, LIVE, K_HP, of: sp => BYSP[sp] || null, drawGround, angTo };
 })();
@@ -318,12 +319,22 @@ const AF_SPECIES = (() => {
 AF.mod('species', (X, made) => {
   const L = AF_SPECIES.LIVE; L.pop = made.pop || null; L.world = made.world || null; L.X = X; L.clouds.length = 0;
   let acc = 0;
+  /* (AF-int) THE NEW MONSTER CARD waits for the end of the fight: the engine's own lies over the middle of a phone at the first blow, with
+     the first tell under it. Here the engine is told it has shown them; ours comes 1.2 s after the last body has calmed or fallen. */
+  const seen = () => (typeof st !== 'undefined' && st && st.dun && st.dun.seen) || null, known = new Set(), fresh = []; let quiet = 0;
+  const meet = sp => { const d = AF_SPECIES.BY ? AF_SPECIES.DEF.find(q => q.sp === sp) : null; if (d && !known.has(d.mon)) { known.add(d.mon); fresh.push(d.mon); } };
+  AF.on('af:pack:aggro', e => { const H = e && AF_POP.T().habs[e.hab]; if (H) meet(H.sp); }); AF.on('af:pop:dead', e => { if (e) meet(e.sp); });
+  function card(sdt) { if (!fresh.length) return; const B = made.bosses;
+    if (X.me.dead || X.me.ride || L.pop.bodies().some(m => m.aggro && !m.dead) || (B && B.bodies && B.bodies().length)) { quiet = 0; return; }
+    quiet += sdt; if (quiet < 1.2) return; quiet = -2.8; const mon = fresh.shift(), s = seen(); if (s && s[mon] == null) s[mon] = 0;   /* (two met in one fight: one after the other) */
+    if (X.banner) X.banner('NEW MONSTER: ' + MON[mon].name.toUpperCase(), MON[mon].tip, '#FF9BD2', 2.6); }
   return {
+    start() { const s = seen(), n = X.g.seenNew || (X.g.seenNew = {}); for (const d of AF_SPECIES.DEF) { n[d.mon] = 1; if (!s || s[d.mon] != null) known.add(d.mon); } },
     N: AF_SPECIES.N, list: AF_SPECIES.DEF, of: AF_SPECIES.of,
     update(dt) { const cs = L.clouds, t = X.g.t, me = X.me;
       for (let i = cs.length - 1; i >= 0; i--) { const q = cs[i]; if (t >= q.until || q.src.dead || q.src.afGone) { if (q.src.dead || q.src.afGone) { const zs = X.zones; for (let j = zs.length - 1; j >= 0; j--) if (zs[j].src === q.src && zs[j].kind === 'poison') zs.splice(j, 1); } cs.splice(i, 1); continue; }
         if (t >= q.next) { q.next = t + 0.4; if (Math.hypot(me.x - q.x, me.y - q.y) < q.r) X.hurtPet(q.src.dmg * 0.45, q.src, { dot: true, ground: true }); } } },
-    slow(sdt) { if (!L.pop) return; for (const m of L.pop.bodies()) if (m.aggro && !m.mark && !(m.afMarkT > 0) && m.afEl) { m.mark = { el: m.afEl, t: 9 }; m.afMarkT = 6; }   /* (roused: it shows its element) */
+    slow(sdt) { if (!L.pop) return; card(sdt); for (const m of L.pop.bodies()) if (m.aggro && !m.mark && !(m.afMarkT > 0) && m.afEl) { m.mark = { el: m.afEl, t: 9 }; m.afMarkT = 6; }   /* (roused: it shows its element) */
       acc += sdt; if (acc < 1) return; acc = 0;
       for (const m of L.pop.bodies()) { if (m.dead || !m.afEl) continue; if (!m.aggro) { if (m.mark && m.mark.el === m.afEl) m.mark = null; m.afMarkT = 0; continue; } if (m.mark) { if (m.mark.el === m.afEl) m.mark.t = 9; m.afMarkT = 6; } else { m.afMarkT = (m.afMarkT == null ? 6 : m.afMarkT) - 1; if (m.afMarkT <= 0) { m.mark = { el: m.afEl, t: 9 }; m.afMarkT = 6; } } } },
     drawGround: AF_SPECIES.drawGround,

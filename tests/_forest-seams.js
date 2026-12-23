@@ -130,5 +130,12 @@ const at = (T, o, dx, dy) => { T.goto(o.x + (dx || 0), o.y + (dy || 0), o.z); };
   /* the other way round: the cast stands, the trap is the newer */
   tr.state = 'idle'; tr.t = 0; tr.hold = 0; const real = Bz.hazards; Bz.hazards = () => [wall]; const was = T.ev('af:trap:warn').length; T.me.x = tr.x; T.me.y = tr.y; T.run2(1, () => { T.me.x = tr.x; T.me.y = tr.y; }); const closed = tr.state; Bz.hazards = () => []; T.run2(0.6, () => { T.me.x = tr.x; T.me.y = tr.y; }); ok(closed === 'idle' && tr.state === 'warn' && T.ev('af:trap:warn').length === was + 1, 'the trap waits while the cast stands, and warns once it is over'); Bz.hazards = real;
   const M = T.AF.pad(1, 'M'); at(T, M, 5); T.run2(1.5); Bz.hold(id, true); Bz.cast(id, 4); T.frame(); const hz = Bz.hazards(); ok(hz.length === 1 && hz[0].length === 2, 'a cast in hand declares its blows (Yoke: one blow, two walls)'); Bz.retire(id); ok(!Bz.hazards().length, 'a cast dropped declares none'); Bz.cast(id, 2); T.frame(); ok(!Bz.hazards().length, 'a low ring is not counted: a hop is always its way out'); T.leave(); }
+
+/* ---------- J: the new-monster card waits for the end of the fight ---------- */
+{ const T = open(), P = T.pop, h = P.packs().find(p => p.d === 1 && p.live && p.sp === 0); T.hunt.force({ place: [{ sp: 'nacrecoil', d: 4 }] }); const card = () => T.banners.filter(b => /^NEW MONSTER/.test(b));
+  at(T, { x: h.x, y: h.y, z: h.z }, 0, 6); T.run2(1); ok(T.g.seenNew.afbrinebuck === 1 && !card().length, 'the engine\'s own card is told it was shown; none for a pack that grazes');
+  const m = P.bodies().find(b => b.af.hab === h.hab && !b.af.calf); T.X.hitMon(m, 1, {}); T.run2(4, () => { T.me.inv = 1e9; for (const b of P.bodies()) if (b.af.hab === h.hab) b.aggro = true; }); ok(!card().length, 'none while they fight');
+  for (const b of P.bodies()) if (b.af.hab === h.hab) T.X.hitMon(b, 1e12, { afAny: true }); T.run2(0.8); ok(!card().length, 'nor on the last blow'); T.run2(1.2); ok(card().length === 1 && /BRINEBUCK/.test(card()[0]) && T.st.dun.seen.afbrinebuck != null, 'a breath later it comes: ' + card()[0]);
+  T.run2(12); ok(card().length === 1, 'once'); T.leave(); }
 console.log(bad ? `${bad} of ${n} checks FAILED` : `forest seams: ${n} checks passed`); process.exit(bad ? 1 : 0);
 })();
