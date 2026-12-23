@@ -58,8 +58,8 @@ const AF_BOSS = (() => {
     COMMIT: 0.3,           // the aim locks this long before the wind-up ends
     BREATH: 0.5,           // between a recovery and the next wind-up
     HUNT_S: 80,            // the solo hunt the health is sized for (60-100 s)
-    DPS_K: 2.8,            // a reference pet's damage a second over a real hunt, in attacks' worth: 4.6 measured on a body that stands still,
-                           // less the time it spends dodging and closing in (tests/_forest-boss-play.js, PART=dps,solo)
+    DPS_K: 3.5,            // a reference pet's damage a second over a real hunt, in attacks' worth: the middle of two test pets with different kits, whose
+                           // rates lay 1.9 x apart (tests/_forest-boss-play.js, PART=solo; FOREST.md W4 11): OPEN until measured over a set of pets
     LMAX: 200, LPLUS: 2,
     AGGRO: 9, KEEP: 16, LOSE_S: 4, LEASH: 13,        // tiles: notices at 18 m, holds to 32 m, gives up after 4 s
     RESIST_S: 20, STAGGER_S: 0.6, WALL_STUN: 1.2,

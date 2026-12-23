@@ -1159,7 +1159,7 @@ Refit in the smith's UI, trophy refinement in play, pins and the loop search are
 4. **One reference hit.** `stats(L).dmg = 0.12 × (80 + 12 L)`: 12% of the health `petCombat` gives a stage-1 pet with no gear at
    the boss's level. A sub-hit costs `dmg × power / (number of sub-hits of the move)`; it is resolved once a cast, a victim and
    a sub-hit, at first contact, through `hurtPet(d, body, { ground, afAny })` (the floor is checked here, at the volume: the
-   victim must be on the cast's floor within 3 m of its height). `stats(L).hp = 80 s × 2.8 × (8 + 1.6 L)`: measured by `tests/_forest-boss-play.js` (dps, solo);
+   victim must be on the cast's floor within 3 m of its height). `stats(L).hp = 80 s × 3.5 × (8 + 1.6 L)`: measured by `tests/_forest-boss-play.js` (dps, solo);
    The body is made by `makeBoss(kind, { lesser: true, F: floorDef(AF.game.floorOf(L)), name })` and then
    given these numbers; the director's `hpMax` is the snapshot, and the level a boss was first struck at is kept in its
    actor's saved `fx.lv` (`hunt.status`), so a reload or a stronger party changes neither.
@@ -1187,9 +1187,12 @@ Refit in the smith's UI, trophy refinement in play, pins and the loop search are
 10. **The fight's camera.** `bosses.cam()`; `start()` puts it behind the composer's own order (hunt, traverse, world first). A phone sees
     8.3 tiles across and the moves run to 8: the view eases to 0.70 (0.82 on a wide screen) with a boss awake within 13 tiles and
     leans a third of the way to it; in a contest it holds both bodies and the pet; it stays for the winner's 2.5 s.
-11. **Health, measured in play** (`_forest-boss-play.js`, PART=dps,solo, level 12 against boss level 14, no gear). A body that stands
-    still takes 4.6 x the pet's base attack a second; a scripted pet that leaves every telegraph and closes in again needed 101 s
-    (Thornwake) and 109 s (Nacrecoil) for 8,755 health: 80 s x 3.6. The constant is therefore 2.8.
+11. **Health: measured in play, not yet settled** (`_forest-boss-play.js`, PART=dps,solo, level 12 against boss level 14, no gear; a
+    scripted pet that leaves every telegraph and closes in again). The test's pet is rolled anew each session, and its kit decides:
+    one pet needed 101 s (Thornwake) and 109 s (Nacrecoil) for 8,755 health, another 53 s and 45 s for 6,810. Those four hunts
+    are 80-151 damage a second, 1.9 x apart, wider than the 60-100 s band (1.67 x), so no one constant puts every pet inside
+    it. 3.5 is the middle (8,512 health at boss level 14; by proportion 98 / 106 s and 66 / 56 s, NOT run). Pass 2: measure a fixed
+    set of pets and gear, and calibrate on their median.
 12. **Waiting on others.** The arena's broken scenery restored at a safe respawn (W2's breakables: `af:hunt:spawn` is the
     moment); sounds (W8 hears `af:hunt:arrive / :flee`; `af:boss:cast` is there for a tell's sound); the map's cards (W7).
 
