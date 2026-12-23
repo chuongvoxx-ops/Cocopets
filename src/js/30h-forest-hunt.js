@@ -233,6 +233,7 @@ const AF_HUNT = (() => {
     const stats = o.stats || (() => 1000), legal = o.legal || (() => true), able = o.able || (() => true);   // able(sp): may this species be drawn at all (AF-int: one with no body yet is not)
     let B = o.bodies || null, P = o.pop || null, geo = o.geo || null;
     let S = clean(o.state), dice = AF.dice(S.rs, true), NOW = S.t, nextT = -1, busy = false;
+    const SLOTS = Math.min(C.CAP, D.bosses.filter((b, i) => able(i)).length);   /* (AF-int) no more slots are filled than there are species to fill them: a spare one would bring a killed beast back at once instead of after its 120-180 s */
     const F = { clash: null, dest: {}, exit: 0 };                 // one-shot script overrides (tests, the dev panel); never saved
     const player = { on: false, d: 0, x: 0, y: 0, fl: 0 };
     const trails = AF_TRAILS.create({ plan, list: () => S.tr, geo: (ref, f, e) => (geo ? geo(ref, f, e) : null) });
@@ -646,7 +647,7 @@ const AF_HUNT = (() => {
         if (a.st === 'hiding' && S.pin !== a.id) put(a.hide, 'settle', a);
         if (a.defer && !a.cl) { const l = a.defer === '-' ? null : actor(a.defer); if (!l || l.clr || l.st !== 'yielding') put(Math.max(a.exp, S.t), 'defer', a); }
       }
-      for (let i = 0; i < S.slots.length; i++) if (!S.slots[i].a) put(S.slots[i].due, 'spawn', null, null, i);
+      for (let i = 0; i < SLOTS; i++) if (!S.slots[i].a) put(S.slots[i].due, 'spawn', null, null, i);
       for (const r of S.holds) if (!r[1].length) put(r[2], 'hold');
       for (const r of S.tr) { const q = trails.expires(r, S.pin); if (q < Infinity) put(q, 'trail'); }
       ev = { t, k, a: who, e: x, i: ix }; nextT = t;

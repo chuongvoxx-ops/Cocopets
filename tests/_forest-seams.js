@@ -53,6 +53,7 @@ const at = (T, o, dx, dy) => { T.goto(o.x + (dx || 0), o.y + (dy || 0), o.z); };
   const xp0 = T.g.xp; T.X.hitMon(m, m.hp + 5, {}); T.run2(0.2); const d = T.ev('af:hunt:dead')[0], rk = d && d.rk;
   ok(d && d.reward === true && T.AF.tx.seen(rk) && T.eco().inv.af_trophy_thornwake === 1 && T.eco().inv.af_cat === 3 && T.econ.choices().length === 1 && T.econ.choices()[0].n === 4, 'a real kill: the trophy, 3 catalysts and four parts to choose, under ' + rk);
   ok(!H.actor(id) && !B.body(id) && !T.mons.includes(m) && T.g.xp > xp0, 'the actor and its body are gone, its experience paid'); const j = J(T.eco()); T.AF.emit('af:hunt:dead', d); ok(J(T.eco()) === j, 'the same reward key again: nothing');
+  { T.setClock(T.clock() + 100000); H.tick(); const k0 = T.g.t; ok(!H.roster().some(a => a.key === 'thornwake'), 'a hundred seconds later it is not back yet'); T.setClock(T.clock() + 90000); H.tick(); ok(H.roster().some(a => a.key === 'thornwake' && a.id !== id), 'after 120-180 s another comes, with a new id'); }
   ok(T.econ.choose(0, 'af_part_capback').ok && T.eco().inv.af_part_capback === 4 && T.econ.choices().length === 0, 'four of the part chosen'); T.leave(); }
 
 /* ---------- D ---------- */
