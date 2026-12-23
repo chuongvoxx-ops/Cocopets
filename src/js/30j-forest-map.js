@@ -294,13 +294,15 @@ AF.mod('map', (X, made) => {
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(sheet.stat, 0, 0); c.setTransform(k, 0, 0, k, 0, 0);
     if (S.ore && v.s >= 1.5) { const r = clamp(v.s * 1.3, 3, 7); for (const o of S.ore) { const p = P(o.x, o.y); if (vis(p, 10)) M.drawOre(c, p[0], p[1], r, o.col, o.ready, o.rich); } }
     for (const cp of S.camps) { const p = P(cp.x, cp.y); if (!vis(p, 12)) continue; M.drawCamp(c, p[0], p[1], clamp(v.s * 3, 7, 12), cp.seen); if (cp.seen && v.s >= 1.2) label(c, cp.name, p[0], p[1] + clamp(v.s * 3, 7, 12) + 9, 11); }
+    const laid = [];   /* (AF-int: a challenger on its way to an arena that is held stands on the same spot as its holder: its mark goes beside, its words below) */
     for (const m of S.bosses) {
       const q = posOf(m, lk), p = P(q[0], q[1]), r = clamp(v.s * 4, 8, 13);
       if (m.kind === 'search' && m.glow) { const gp = P(m.glow.x, m.glow.y); c.save(); c.globalAlpha = 0.22 + (cm ? 0 : 0.07 * Math.sin(t * 3)); c.fillStyle = m.col; c.beginPath(); c.arc(gp[0], gp[1], Math.max(14, m.glow.r * v.s), 0, 6.283); c.fill(); c.globalAlpha = 0.9; c.setLineDash([6, 5]); c.lineWidth = 2; c.strokeStyle = m.col; c.stroke(); c.restore(); }
       if (m.last) { const lp = P(m.last.x, m.last.y); M.drawPrint(c, lp[0], lp[1], clamp(v.s * 2.4, 5, 8), m.col); }
       const x = p[0], y = p[1], near = v.s >= 0.9 || sheet.layers.length > 1, pr = M.pairOf(S.bosses, m); if (pr && !pr.lead) continue;
       if (pr) { M.drawClash(c, pr.a, pr.b, x, y, r, t, cm); label(c, pr.a.name + (pr.b ? ' v ' + pr.b.name : ''), x, y + r + 12, 12, '#FFE9A0'); if (near) label(c, m.text, x, y + r + 26, 10.5); continue; }
-      M.drawBoss(c, m, x, y, r, t, cm); label(c, m.name, x, y + r + 10, 12, m.col); if (near) label(c, m.text, x, y + r + 24, 10.5);
+      const nth = laid.filter(q => Math.abs(q[0] - x) < 30 && Math.abs(q[1] - y) < 20).length, dy = nth * (near ? 30 : 15); laid.push([x, y]);
+      M.drawBoss(c, m, x + nth * r * 2.1, y, r, t, cm); label(c, m.name, x, y + r + 10 + dy, 12, m.col); if (near) label(c, m.text, x, y + r + 24 + dy, 10.5);
     }
     { const p = P(me.x, me.y), r = clamp(v.s * 3.2, 8, 12); if (!cm) { c.save(); c.globalAlpha = 0.5 * (1 - (t * 0.8) % 1); c.strokeStyle = '#FFFFFF'; c.lineWidth = 2; c.beginPath(); c.arc(p[0], p[1], r + ((t * 0.8) % 1) * 16, 0, 6.283); c.stroke(); c.restore(); }
       M.drawPet(c, p[0], p[1], r, heading); label(c, S.h.text, p[0], p[1] - r - 9, 11); }
