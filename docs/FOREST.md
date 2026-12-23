@@ -698,21 +698,31 @@ Sight and hits: no hit, target, pickup (2 m) or aggro between surfaces more than
 or 2 m (different floors); `los` also stops at solid tiles, at ground more than 1.5 m over the sight line (eyes 1.25 m up)
 and at a patch passed through.
 
-### C3. The terrain file (replaces the estimates of 4.2)
+### C3. The terrain file (replaces the estimates of 4.2; as of W1's pass 1)
 
-`src/js/30c-forest-terrain.js` is **112 KB** (est. 250–400): tiles 26 KB (runs of one kind), heights 29 KB (differences,
-zero runs), passages' centre-lines 23 KB, the rest anchors. Kinds: 0 solid, 1 pad, 2 junction, 3 arena, 4 path, 5 passage,
-6 shelf, 7 water, 8 open air. Per sector the bake stores the district and the strips and courses that cross it; the
-**point anchors** (pads, seams, slots, traps, device ends, landings, gather patches, gates, footholds) are indexed by
-sector by the world on first use from `AF_DATA` (`world.sector(ix)`), not stored twice. `lines` holds the passages'
-centre-lines; a walk link's is the straight line between its pads (`world.line(ref)` gives both, with height and floor).
-There is no `colliders`, `dress`, `overlooks` or `farview` yet (pass 1–3), and `catch` is empty.
+`src/js/30c-forest-terrain.js` is **122 KB** (est. 250-400): tiles 28 KB, heights 31 KB, passages' centre-lines 23 KB, the rest
+anchors. Kinds: 0 solid, 1 pad, 2 junction, 3 arena, 4 path, 5 passage, 6 shelf, 7 water, 8 open air. Point anchors are indexed
+by sector by the world on first use from `AF_DATA` (`world.sector(ix)`), not stored twice.
 
-The skeleton has **one overlap patch**: the Spiral Gallery (AFP17) passes 22 m over the walk link 07 C–D (floor 1).
-The six course crossings of 2.2 are not patches yet: a shelf never takes a path's ground, so 12 of the 130 landing
-centres (in 03-J1, 07-J1, 08-J2, 08-J3, 09-J2, 10-J1, 12-J3) stand on a path or in a pad's flat middle at that ground's
-height until their shelf is shaped (W1 with W2, pass 1). Gaps between shelves are a fixed 1.5 tiles until W2's measured
-reach replaces them.
+Inputs of `tools/forest-bake.py`: `AF_DATA`; `tools/forest/shape.json` (`bow`, `arch`, `arch_more`, `moat`, `props`: W1);
+`tools/forest/courses.json` (W2, the `<AF-courses>` insertions). After either changes: `python3 tools/forest-bake.py`, then
+`node tests/_forest-terrain.js` and `node tests/_forest-world.js`. `--stats` prints and does **not** write; `--check` compares.
+
+- `strips [[ref, core, bow]]`: a walk link is an S-curve, pushed sideways by up to 2 tiles (0 where it would cross a neighbour);
+  `world.line(ref)` gives the bent line, with height and floor. Never assume the straight line between two pads.
+- Where a link or passage crosses the survey's water it narrows to 5 m and is painted as a ford or planks. The sea fills the
+  Shorelines south of the shore line. `moat`: Glowreed Island (3.5 tiles) and the Stone Lily (2.5) stand in water, their
+  exits the causeways.
+- **12 overlap patches**: the Spiral Gallery (AFP17 over 07 C-D) and an arch in each of the other eleven districts (a deck 3 m over
+  a path, ramps of at most 0.75 m a tile): `arches [[d, link, floor, x, y, ux, uy, hw, z, ramp, hd]]`, `world.arches()`.
+- `arenas [[d, pad, x, y, r, 4 rim marks]]`, `world.arenas()`; the marks stand 0.9 tile outside the ring on ground nobody walks.
+- `props [[kind, x, y, tiles]]`: a tent at each camp (01 P, 05 O, 10 N) and the lantern at 01 P. The world draws the tents (gold
+  flag: camp found) and puts the camp module's plain markers away with its own `camp.art(false)`.
+- `courses`: a landing's record is `[x, y, z, ux, uy, half length, half width, slope]`. The nine courses of 01, 04 and 05 are W2's
+  authored tiles; the other 27 are plain shelves (two sloped halves a landing, 1.5 tiles of open air on the line between two
+  centres). In plain courses 11 of the 130 landing centres still stand on a path or in a pad's flat middle (none in the slice).
+- `catch [[x0, y0, x1, y1, x, y]]`: seven, W2's. An authored tile never takes a path's ground nor a pad's exit (the bake refuses
+  it and says so in `--stats`: ten tiles of AF05-J1, which walled the mouth of 05 C-O).
 
 ### C4. Names
 
@@ -905,6 +915,7 @@ Everything went through the two-slot lock.
    perches. `tools/forest/courses-make.js` authors them (from AF_DATA, `reach.json` and the base ground: a bake with
    `AF_COURSE_SKIP`), checks them and writes `tools/forest/courses.json` (what the bake stamps) and the table in 30e. After any change of the
    ground: `node tools/forest/courses-make.js && python3 tools/forest-bake.py`. `--districts 1,2,...` adds districts (pass 2).
+   A pad's own tile is taken only with a fifth element: 1 (not on a path's exit), or 2 (right under a landing: also there, kept 3.4 m off the path's middle).
 3. **Catch routes.** Beside every gap, on one side, a pocket below the lips and a permanent step out of it. A gully's floor runs into it
    and is walked. One tile of open air cannot be fallen into by a hop (a touch-down there is always within the world's forgiving edge); what is
    knocked into it is set down in the pocket through `AF_TERRAIN.catch`.
@@ -960,3 +971,15 @@ Everything went through the two-slot lock.
   10 17, 11 23, 12 16, 13 41, 14 51, 15 48, 16 15, 17 35, 18 15, 19 32, 20 29, 21 16, 22 12, 23 32.
 - **Stage start**: the forest reached its Start panel in 129–192 s on the loaded test machine (a Rift stage took as
   long there); most of it is the engine's own loading jobs, paced by frames.
+
+### C7. The slice, pass 1 (W1: districts 01, 04, 05; AFP03, AFP04, AFP08)
+
+- `land()`: the forgiving edge (ground within 0.75 tile) looks first at the height the pet came down to, then at any ledge the
+  hop rose above. A hop that brushes past the corner of a perch it cleared is set on it.
+- Plain shelves, single hops, node: 74 of 80 land, none falls, 6 come down short on their own shelf (02-J3, 03-J1, 07-J1 both
+  ways, 09-J3, 12-J3): for W2's authoring in pass 2. This replaces the 95 of 116 of C6.
+- Authored courses, node, with W2's driver: 72 of 72 runs (nine courses, both ways, four ways of pressing).
+- The walk 01 P to 12 N again (`tests/_forest-walk.js`), on the shaped ground and the real composer (30k): 1,015 tiles in 247.6 s
+  of game time (236.0 were it straight), 0 of 14,498 steps blocked, all checks pass. Ground pictures held: 36.9 MB with 30 on a
+  phone, 92 MB with 40 at 1280 x 720 (the engine's own cache limit is 40, whatever their size).
+- The look is plain on purpose: flat colour by band, path grain, rims, cliff faces and cast shadows. No scenery, no far view.

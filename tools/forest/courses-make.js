@@ -170,7 +170,7 @@ function author(c) {
   for (const [pd, s, nm] of [[a, S[0], c.ab[0]], [b, S[n - 1], c.ab[1]]]) {
     if (!flood([tileOf(pd)], 6, 999).has(idx(...tileOf(s)))) notes.push(`landing ${s.i + 1} is not reached from pad ${nm}`);
     if (!flood([tileOf(s)], 6, 999).has(idx(...tileOf(pd)))) notes.push(`pad ${nm} is not reached from landing ${s.i + 1}`); }
-  const out = Array.from(tiles.values()).sort((p, q) => p.y - q.y || p.x - q.x).map(t => (t.pad ? [t.x, t.y, t.k, t.k === 6 ? t.h : 0, 1] : [t.x, t.y, t.k, t.k === 6 ? t.h : 0]));
+  const out = Array.from(tiles.values()).sort((p, q) => p.y - q.y || p.x - q.x).map(t => (t.pad ? [t.x, t.y, t.k, t.k === 6 ? t.h : 0, S.some(q => (t.x + 0.5 - q.x) ** 2 + (t.y + 0.5 - q.y) ** 2 < 1.44) ? 2 : 1] : [t.x, t.y, t.k, t.k === 6 ? t.h : 0]));
   const meta = { id: c.id, ix: c.ix, d: c.d, ab: c.ab, gap: c.gap, kind: opt.kind, depth: opt.depth, share: +opt.share.toFixed(3),
     st: S.map(s => [s.x, s.y, s.hq, s.on ? 1 : 0, s.carve ? s.pad : null]),
     hops: hops.map(h => (h.ground ? { ground: 1 } : { ax: h.ax, sg: h.sg, t: h.t, c0: h.c0, c1: h.c1, side: h.side, zl: h.zl, pocket: h.pocket, step: h.step, around: h.around || 0 })) };

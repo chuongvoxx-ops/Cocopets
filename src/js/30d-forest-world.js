@@ -409,7 +409,6 @@ AF.mod('world', (X, made) => {
       const z = D.districts[d - 1], hm = H[y * MW + x] / QM, lv = clamp(Math.round((hm - z.altM) / Math.max(4, z.riseM) * 2) + 1, 0, 4);
       c.fillStyle = kk === 4 || kk === 5 ? Pp.p[lv] : kk === 6 ? Pp.s[lv] : Pp.g[lv]; c.fillRect(X0, Y0, Tt + 0.5, Tt + 0.5);
       if (kk === 4 || kk === 5) { c.fillStyle = 'rgba(0,0,0,.10)'; c.fillRect(X0 + Tt * (0.15 + r1 * 0.5), Y0 + Tt * (0.2 + r2 * 0.55), Tt * 0.22, Tt * 0.07); c.fillStyle = 'rgba(255,255,255,.14)'; c.fillRect(X0 + Tt * (0.55 - r2 * 0.4), Y0 + Tt * (0.62 - r1 * 0.4), Tt * 0.16, Tt * 0.06);
-        if (kk === 5 && ((x + y) & 1)) { c.fillStyle = 'rgba(0,0,0,.05)'; c.fillRect(X0, Y0, Tt + 0.5, Tt + 0.5); }
         /* a crossing over water: planks */
         const wv = kAt(x, y - 1) === 7 || kAt(x, y + 1) === 7, wh = kAt(x - 1, y) === 7 || kAt(x + 1, y) === 7;
         if (wv || wh) { c.fillStyle = 'rgba(96,70,44,.55)'; c.fillRect(X0, Y0, Tt + 0.5, Tt + 0.5); c.fillStyle = 'rgba(255,240,200,.16)'; for (let q = 0; q < 3; q++) { if (wv) c.fillRect(X0 + Tt * (0.06 + q * 0.33), Y0, Tt * 0.24, Tt); else c.fillRect(X0, Y0 + Tt * (0.06 + q * 0.33), Tt, Tt * 0.24); } } }
@@ -486,21 +485,23 @@ AF.mod('world', (X, made) => {
   const onFloorNear = (p, px, py) => { const x = clamp(px, 0, p.w - 1), y = clamp(py, 0, p.h - 1); for (let r = 0; r < 3; r++) for (let yy = y - r; yy <= y + r; yy++) for (let xx = x - r; xx <= x + r; xx++) if (xx >= 0 && yy >= 0 && xx < p.w && yy < p.h && p.hq[yy * p.w + xx] >= 0) return p.hq[yy * p.w + xx]; return 32767; };
   const cutaway = (x, y) => { const tx = Math.floor(x), ty = Math.floor(y); for (const p of pats) { const px = tx - p.x, py = ty - p.y; if (px >= 0 && py >= 0 && px < p.w && py < p.h && p.hq[py * p.w + px] >= 0) return p.cut; } return 0; };
 
-  /* ---------- things that stand (plain for now): the survey tent and the gold seed lantern of 01 P ---------- */
+  /* ---------- things that stand (plain for now): the tents of the three camps (01 P, 05 O, 10 N; the flag
+     is gold once the camp is found; the camp module's own plain markers are put away) and the gold seed lantern of 01 P ---------- */
   const propPics = new Map();
   function propPic(kind, TS, k) { const key = kind + '|' + TS + '|' + k; let cv = propPics.get(key); if (cv) return cv; const P = TS * k;
     cv = document.createElement('canvas'); cv.width = Math.round(P * 3); cv.height = Math.round(P * 2.6); const c = cv.getContext('2d'); c.translate(cv.width / 2, cv.height - P * 0.25);
-    if (kind === 'tent') { c.fillStyle = 'rgba(8,12,20,.28)'; c.beginPath(); c.ellipse(P * 0.15, P * 0.05, P * 1.25, P * 0.3, 0, 0, 6.283); c.fill();
+    if (kind === 'tent' || kind === 'tent0') { c.fillStyle = 'rgba(8,12,20,.28)'; c.beginPath(); c.ellipse(P * 0.15, P * 0.05, P * 1.25, P * 0.3, 0, 0, 6.283); c.fill();
       c.fillStyle = '#F3E7C6'; c.beginPath(); c.moveTo(-P * 1.15, 0); c.lineTo(0, -P * 1.75); c.lineTo(P * 1.15, 0); c.closePath(); c.fill();
       c.fillStyle = '#D9B45A'; c.beginPath(); c.moveTo(-P * 0.62, 0); c.lineTo(0, -P * 1.75); c.lineTo(-P * 0.3, 0); c.closePath(); c.fill(); c.beginPath(); c.moveTo(P * 0.62, 0); c.lineTo(0, -P * 1.75); c.lineTo(P * 0.3, 0); c.closePath(); c.fill();
       c.fillStyle = '#3A2C22'; c.beginPath(); c.moveTo(-P * 0.26, 0); c.lineTo(0, -P * 0.95); c.lineTo(P * 0.26, 0); c.closePath(); c.fill();
-      c.strokeStyle = '#6B4E2E'; c.lineWidth = P * 0.05; c.beginPath(); c.moveTo(0, -P * 1.75); c.lineTo(0, -P * 2.05); c.stroke(); c.fillStyle = '#E8B84A'; c.beginPath(); c.moveTo(0, -P * 2.05); c.lineTo(P * 0.42, -P * 1.93); c.lineTo(0, -P * 1.8); c.closePath(); c.fill(); }
+      c.strokeStyle = '#6B4E2E'; c.lineWidth = P * 0.05; c.beginPath(); c.moveTo(0, -P * 1.75); c.lineTo(0, -P * 2.05); c.stroke(); c.fillStyle = kind === 'tent' ? '#E8B84A' : '#9A8FA8'; c.beginPath(); c.moveTo(0, -P * 2.05); c.lineTo(P * 0.42, -P * 1.93); c.lineTo(0, -P * 1.8); c.closePath(); c.fill(); }
     else { c.fillStyle = 'rgba(8,12,20,.25)'; c.beginPath(); c.ellipse(0, 0, P * 0.3, P * 0.1, 0, 0, 6.283); c.fill(); c.strokeStyle = '#6B4E2E'; c.lineWidth = P * 0.07; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(P * 0.05, -P * 0.8, P * 0.28, -P * 1.15); c.stroke();
       c.fillStyle = 'rgba(255,214,110,.35)'; c.beginPath(); c.arc(P * 0.3, -P * 1.0, P * 0.42, 0, 6.283); c.fill(); c.fillStyle = '#FFD86E'; c.beginPath(); c.ellipse(P * 0.3, -P * 1.0, P * 0.17, P * 0.22, 0, 0, 6.283); c.fill(); c.fillStyle = '#FFF6CF'; c.beginPath(); c.arc(P * 0.25, -P * 1.06, P * 0.06, 0, 6.283); c.fill(); }
     propPics.set(key, cv); return cv; }
-  const PROPS = T.raw.props.map(q => { const o = { kind: q[0], x: q[1] + (q[3] ? q[3] / 2 - 0.5 : 0), y: q[2] + 0.45, draw(c) { const TS = X.TS(), k = X.SK(), z = (g.zoom || 1), cv = propPic(o.kind, TS, k), w = cv.width / k * z, h = cv.height / k * z, sway = o.kind === 'lantern' && !calm() ? Math.sin(g.t * 1.7) * 0.05 : 0;
+  let ownTents = false;   /* the camp markers were put away (made.camp exists only once the stage is put together) */
+  const PROPS = T.raw.props.map(q => { const o = { kind: q[0], d: secD[(Math.floor(q[2]) >> 4) * SW + (Math.floor(q[1]) >> 4)], x: q[1] + (q[3] ? q[3] / 2 - 0.5 : 0), y: q[2] + 0.45, draw(c) { const TS = X.TS(), k = X.SK(), z = (g.zoom || 1), cv = propPic(o.kind === 'tent' && o.d && made.camp && made.camp.discovered && !made.camp.discovered(o.d) ? 'tent0' : o.kind, TS, k), w = cv.width / k * z, h = cv.height / k * z, sway = o.kind === 'lantern' && !calm() ? Math.sin(g.t * 1.7) * 0.05 : 0;
       const sx = X.sx(o.x), sy = X.sy(o.y); if (sway) { c.save(); c.translate(sx, sy); c.rotate(sway); c.drawImage(cv, -w / 2, -h + TS * z * 0.25, w, h); c.restore(); } else c.drawImage(cv, sx - w / 2, sy - h + TS * z * 0.25, w, h); } }; return o; });
-  function ents() { if (!PROPS.length) return NONE; const cam = X.cam, Tz = X.TS() * (g.zoom || 1), hw = X.W() / 2 / Tz + 3, hh = X.H() / 2 / Tz + 4; let out = null; for (const o of PROPS) if (Math.abs(o.x - cam.x) < hw && Math.abs(o.y - cam.y) < hh) (out || (out = [])).push([o.y, o]); return out || NONE; }
+  function ents() { if (!PROPS.length) return NONE; if (!ownTents && made.camp && made.camp.art) { ownTents = true; made.camp.art(false); } const cam = X.cam, Tz = X.TS() * (g.zoom || 1), hw = X.W() / 2 / Tz + 3, hh = X.H() / 2 / Tz + 4; let out = null; for (const o of PROPS) if (Math.abs(o.x - cam.x) < hw && Math.abs(o.y - cam.y) < hh) (out || (out = [])).push([o.y, o]); return out || NONE; }
   const NONE = [];
   /* ---------- the module ---------- */
   const ANCH = {};
