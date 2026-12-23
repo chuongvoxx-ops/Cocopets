@@ -3,6 +3,7 @@
 // at each stop, and what is left after leaving.
 // Every round stands in the same places with the same pet and dice, so two rounds' captures can be laid side by side: stops 1-14 keep their numbers, new ones go to the end.
 // (The forest has no time of day: 'fen-closed-wood' is the darkest-lit stand of the deep wood.)
+//   FILM=1 adds the walk at the strand's pack. ONLY=, LOW=1: below
 //   HTML=/abs/test.html SHOTDIR=/abs/dir SHOTS=1 /home/claude/work/slot.sh node tests/_fa-int-tour.js        GL=0: without the kit's GPU
 const { open, AF } = require('./_forest-world-lib'), fs = require('fs'), path = require('path'), DIR = process.env.SHOTDIR || path.resolve(__dirname, '../shots'), GL = process.env.GL !== '0'; fs.mkdirSync(DIR, { recursive: true });
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;   /* ONLY=nacrecoil,contest: the stops whose name holds one of these; LOW=1: with fewer effects */
@@ -25,6 +26,8 @@ let bad = 0, n = 0; const ok = (c, s, x) => { n++; if (!c) bad++; console.log((c
   await E(() => window.__K.H.force({ seed: 2, place: [{ sp: 'orivane', d: 11 }] }));
   await part('the survey tent', async () => { await at(1, 'P', 0, 0); await look('survey-tent', 70); });
   await part('the strand with a pack', async () => { await E(() => { const K = window.__K, h = K.Q.packs().find(p => p.d === 1 && p.live && p.sp === 0); K.put(h.x, h.y + 4.5, h.z); K.step(150); }); await look('strand-pack', 60); });
+  /* FILM=1: five seconds of it moving at its true speed (the game stepped 1/30 s a picture): he walks 2 s, stands 1 s, walks back 2 s (FA-flora's walk) */
+  if (process.env.FILM) await part('the film', async () => { await E(() => { const K = window.__K, h = K.Q.packs().find(p => p.d === 1 && p.live && p.sp === 0); K.put(h.x, h.y + 4.5, h.z); K.step(30); }); await T.frames(30); const F = path.join(DIR, 'film'); fs.mkdirSync(F, { recursive: true }); for (let i = 0; i < 150; i++) { await E(i => { const K = window.__K, me = K.me, v = i < 60 ? [1.7, -0.5] : i < 90 ? [0, 0] : [-1.4, 1.2]; K.step(2, () => { if (v[0] || v[1]) { K.W.engine.move(me, v[0] / 60 * 1.6, v[1] / 60 * 1.6, 0); me.dir = v[0] < 0 ? -1 : 1; } }); me.inv = 0; }, i); await T.frames(1); await page.screenshot({ path: path.join(F, String(i).padStart(4, '0') + '.jpg'), type: 'jpeg', quality: 88, timeout: 180000 }); } }, 'strand film');
   await part('the crabs round their ore', async () => { await E(() => { const K = window.__K, h = K.Q.packs().find(p => p.d === 1 && p.live && p.sp === 2); K.put(h.x, h.y + 4, h.z); K.step(150); }); await look('strand-crabs', 50); });
   await part('a jump course and a device', async () => { await at(1, 'L', 0, 2); await look('course-01-J1', 50); const d = AF.devices().find(q => q.d === 1).ends[0]; await E(d => { const K = window.__K; K.put(d.x - 1.5, d.y + 1, d.z); K.step(60); }, d); await look('traverse-palm', 40); });
   await part('the camp in 05', async () => { await at(5, 'O', 0, 1.5); await look('camp-05', 60); });
