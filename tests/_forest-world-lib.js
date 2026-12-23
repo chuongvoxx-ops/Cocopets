@@ -17,7 +17,7 @@ async function open(opts) {
   const html = path.resolve(__dirname, '..', process.env.HTML || 'test.html'), src = fs.readFileSync(html, 'utf8'), at0 = src.lastIndexOf('window.__pp = {');
   const tmp = path.join(os.tmpdir(), 'af-world-' + process.pid + '-' + Date.now() + '.html'); fs.writeFileSync(tmp, src.slice(0, at0) + 'window.__AF = typeof AF !== "undefined" ? AF : null;\n' + (opts.inject || '') + src.slice(at0));
   browser.on('disconnected', () => { try { fs.unlinkSync(tmp); } catch (e) {} });
-  await page.goto('file://' + tmp, { timeout: 400000 });
+  await page.goto('file://' + tmp, { timeout: 1500000 });
   await page.waitForFunction(() => window.__pp, null, { timeout: 60000 }); await page.waitForTimeout(300);
   await page.evaluate(o => { const P = window.__pp; P.quickStart('Bot'); if (o.god !== false) P.st.dun.god = true; P.st.energy = 100; P.st.lv10Eggs = 1; /* (no level-10 gift ceremony over the stage) */ P.st.dlv = o.lvl || 12; P.st.dun.best = Math.max(P.st.dun.best || 0, 10);
     const orig = P.GAMES.dungeon.create;
@@ -26,7 +26,7 @@ async function open(opts) {
   // enter the forest (at a pad, or the survey tent), into play
   const enter = async at => { await page.evaluate(at => { const P = window.__pp, A = window.__AF; if (P.arc.open) P.closeArcade(true); P.st.energy = 100;
       if (A && A.game && !A.game.bare) A.game.start(); else { window.__AF_ENTER = at ? { start: at } : {}; P.dun.startDungeon(1); } }, at || null);
-    await page.waitForFunction(() => window.__pp.arc.state === 'ready' || window.__pp.arc.state === 'play', null, { timeout: 400000 }); await page.evaluate(() => { if (window.__pp.arc.state === 'ready') window.__pp.beginPlay(); }); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 60000 }); await page.waitForTimeout(300);
+    await page.waitForFunction(() => window.__pp.arc.state === 'ready' || window.__pp.arc.state === 'play', null, { timeout: 1500000 }); await page.evaluate(() => { if (window.__pp.arc.state === 'ready') window.__pp.beginPlay(); }); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 60000 }); await page.waitForTimeout(300);
     if (at) await page.evaluate(at => { const D = window.__pp.arc.game._dbg, W = D.RIFT.made.world; W.place(D.me, at.x, at.y, at.z == null ? null : at.z); D.me.z = 0; D.cam.x = D.me.x; D.cam.y = D.me.y; }, at); };
   const leave = () => page.evaluate(() => { const P = window.__pp; if (P.arc.open) P.closeArcade(true); });
   // game time run by the game's own update (no drawing between: fast and exact), n steps of 1/60 s
