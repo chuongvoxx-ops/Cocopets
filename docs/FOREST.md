@@ -740,7 +740,13 @@ Everything went through the two-slot lock.
   roused monsters 139 → 102 µs. Nothing outside the machine's noise (the medians swing ±50% between rounds on both builds).
 - **Frames of the same fight** (`ab.js`, 420 frames a round, three rounds each way, medians): update 0.78 → 0.83 ms, draw
   9.9 → 9.1 ms, frame interval 33.3 → 33.3 ms (p95 50.1 → 50.1). Again inside the noise.
-- **The forest through the hooks**: `tests/_forest-walk.js` (below).
+- **The same fight, step for step** (`tests/_forest-hooks-same.js`): a Tower floor (floor 7: 33 kills, the floor's boss woken), a
+  Rift fight stage (Belfry 1) and a gate (the Oracle Shell), each made from one seed with the page's dice seeded and its
+  own frame loop stopped, the game's update stepped 3,000 times under one scripted stick, taps, Strongs, dodges, hops,
+  double jumps, smashes and Ults, the fight's whole state hashed at six checkpoints (the pet, every monster's kind, place,
+  health and act, the shots, zones, pickups, kills, coins, combo, experience). The pre-hooks build run twice gives the same
+  six hashes (the harness repeats itself); **the build with the hooks gives the same six hashes in all three stages**.
+- **The forest through the hooks**: `tests/_forest-walk.js` (C6).
 - **The stage battery.** `runbat.sh` runs four browsers at once without the shared lock, and its list is stale
   (`mansion, town, juice, gemini-dragons` have no file; `pocket` calls a function that no longer exists). On this
   machine, loaded as it was, a stage took 2–3 minutes to reach its Start panel, far over the 15–30 s waits the tests
