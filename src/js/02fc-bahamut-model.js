@@ -888,23 +888,25 @@ const BAHA_GL = (() => {
        0.74 .. 1.00  the wide-open glide runs into the slow WIND-UP: drawn back behind him, where it hangs a moment
      CY_E where the wing is (-1 drawn back .. +1 reaching forward), CY_P the power (0..1: its speed on the way forward), CY_F how far it is feathered and folded,
      CY_H the body's height in answer (each power stroke's push against a thick air: heaved up late, sinking slowly through the whole recovery; -1..1),
-     CY_L the same later and softer (the tail, the legs). A joint further out reads the same curve a little later (the elbow leads, then the wrist,
+     CY_C how far the wing is cupped round to the front (the forearm and the fingers curl in as it reaches forward: two arms gathering the air).
+     CY_L the same as CY_H, later and softer (the tail, the legs). A joint further out reads the same curve a little later (the elbow leads, then the wrist,
      then each finger in turn): the stroke runs out along the wing and the tips trail, then whip through.
      WROLE, per pair (upper, main, lower): the sweep's share, its place in the cycle after the main pair's, the fold on the recovery, the elbow's flex, the tilt of
      its path (how much higher it is drawn back than it reaches forward), how far its outer joints trail. The main pair drives; the others support it, smaller and later ---- */
-  const CYN = 512, CYT = () => new Float64Array(CYN + 1), CY_E = CYT(), CY_P = CYT(), CY_F = CYT(), CY_H = CYT(), CY_L = CYT();
+  const CYN = 512, CYT = () => new Float64Array(CYN + 1), CY_E = CYT(), CY_P = CYT(), CY_F = CYT(), CY_H = CYT(), CY_L = CYT(), CY_C = CYT();
   (function cycle() { const bump = (u, a, b, k) => { const x = (u - a) / (b - a); if (x <= 0 || x >= 1) return 0; const s = sin(PI * pow(x, k)); return s * s; }, N = CYN;
     let ip = 0, i1 = 0, i2 = 0, mp = 0; for (let i = 0; i < N; i++) { const u = (i + 0.5) / N; ip += bump(u, 0, 0.32, 1.4); i1 += bump(u, 0.32, 0.8, 0.9); i2 += bump(u, 0.72, 1, 0.9); }
-    let e = -1; for (let i = 0; i <= N; i++) { const u = i / N, m = (i + 0.5) / N; CY_E[i] = e; CY_P[i] = bump(u, 0, 0.32, 1.4); mp += i < N ? CY_P[i] / N : 0; CY_F[i] = sstep(0.33, 0.46, u) * (1 - sstep(0.62, 0.84, u)); e += 2 * bump(m, 0, 0.32, 1.4) / ip - 1.24 * bump(m, 0.32, 0.8, 0.9) / i1 - 0.76 * bump(m, 0.72, 1, 0.9) / i2; } CY_E[N] = CY_E[0];
+    let e = -1; for (let i = 0; i <= N; i++) { const u = i / N, m = (i + 0.5) / N; CY_E[i] = e; CY_P[i] = bump(u, 0, 0.32, 1.4); mp += i < N ? CY_P[i] / N : 0; CY_F[i] = sstep(0.33, 0.46, u) * (1 - sstep(0.62, 0.84, u)); e += 2 * bump(m, 0, 0.32, 1.4) / ip - 1.24 * bump(m, 0.32, 0.8, 0.9) / i1 - 0.76 * bump(m, 0.72, 1, 0.9) / i2; } CY_E[N] = CY_E[0]; for (let i = 0; i <= N; i++) CY_C[i] = sstep(-0.15, 1, CY_E[i]);
     /* (the push, its mean taken off, against drag: the speed follows it late (0.07 of a cycle); a few cycles until it repeats, then centred and set to -1..1) */
     let v = 0, y = 0, l = 0, l2 = 0; for (let c = 0; c < 40; c++) for (let i = 0; i < N; i++) { if (i === 0) y = 0; v += (CY_P[i] - mp - v) / (0.07 * N); y += v; if (c > 30) CY_H[i] = y; }
     const unit = T => { let lo = 1e9, hi = -1e9; for (let i = 0; i < N; i++) { lo = min(lo, T[i]); hi = max(hi, T[i]); } for (let i = 0; i < N; i++) T[i] = (T[i] - lo) / (hi - lo) * 2 - 1; T[N] = T[0]; }; unit(CY_H);
     for (let c = 0; c < 20; c++) for (let i = 0; i < N; i++) { l += (CY_H[i] - l) / (0.09 * N); l2 += (l - l2) / (0.06 * N); CY_L[i] = l2; } unit(CY_L); })();
   const cyc = (T, u) => { u = (u - floor(u)) * CYN; const i = u | 0, a = T[i]; return a + (T[i + 1] - a) * (u - i); };
-  const strokeQ = a => 1.28 * a / (a + 0.45);   // (the sweep's half angle, rad, by the stroke's strength: 0.7 in the hover, 0.9 at full beat: a soft beat still shows, a hard one does not wrap round him)
+  const strokeQ = a => 1.56 * a / (a + 0.45);   // (the sweep's half angle, rad, by the stroke's strength: 0.85 in the hover, 1.08 at full beat: a soft beat still shows, a hard one does not wrap round him)
   const HQ = 1 / strokeQ(0.545);                // (the body's own share of a stroke, 1 in the hover)
+  const CUPK = F64([0.35, 1, 0.45]);
   let FEATH = -0.55;   // (the feathering turn on the recovery, rad: the trailing edge follows)
-  const WROLE = F64([0.36, 0.13, 0.08, 0.16, 0.12, 0.7, 1, 0, 0.2, 0.42, 0.2, 1, 0.44, 0.22, 0.12, 0.28, -0.1, 0.8]);
+  const WROLE = F64([0.3, 0.13, 0.08, 0.16, 0.1, 0.7, 1, 0, 0.2, 0.42, -0.07, 1, 0.44, 0.22, 0.12, 0.28, -0.1, 0.8]);
   /* the wings' set poses, per pair (upper, main, lower): the lift of a flare, of a pointing wing, of a tucked one, of the brace against the beam;
      the shielding flinch (spread, sweep, lift); the lift of a wing the shock front blows back */
   const FLARE_F = F64([0.3, 0.16, -0.26]), POINT_F = F64([0.36, 0.4, 0.55]), TUCK_F = F64([-0.1, -0.22, 0.2]), BRACE_F = F64([0.12, 0.2, -0.06]), FLIN_SP = F64([0.5, 0.82, 0.6]), FLIN_SW = F64([-0.45, -0.3, -0.2]), FLIN_F = F64([-0.55, -0.8, 0.45])   /* (the flinch: the upper pair comes down beside the head, the main pair is drawn down and cupped across the body, the lower pair up to it; the fans stay open and face-on to the view) */, GUST_F = F64([0.3, 0.22, 0.1]);
@@ -940,9 +942,10 @@ const BAHA_GL = (() => {
   /* (BH-body) (tx, ty, tz) is the hand's place as the poses were written for the short arm: it is scaled out from the shoulder by ARM.AK, and with iw
      (how idle the arm is) held wider and a little higher, as in the paintings. The hand hangs past the wrist back upward, palm (+x) in and back, the
      talons hooking down; cv (the convergence) turns the palms to each other and the fingers forward and up, round the sphere */
+  const ARMG = new Float64Array(1);   // (BH-motion: how far this arm is drawn in, inside the main wing as it comes round: its elbow turns down and forward, clear of the membrane)
   function armFK(si, tx, ty, tz, curl, splay, iw, cv) { const CH = B.CH, UA = ARMB[si], FA = UA + 1, HN = UA + 2;
     tx = ARM.sh[0] + ARM.AK * (tx - ARM.sh[0]); ty = ARM.sh[1] + ARM.AK * (ty - ARM.sh[1]) + 7.8 * ARMQ * iw; tz = ARM.sh[2] + ARM.AK * (tz - ARM.sh[2]) + 2.3 * ARMQ * iw; tx += 3.8 * ARMQ * iw;
-    fP(CH, ARM.sh[0], ARM.sh[1], ARM.sh[2]); const sx = SV[0], sy = SV[1], sz = SV[2]; fP(CH, tx, ty, tz); const wx = SV[0], wy = SV[1], wz = SV[2]; fD(CH, -0.75 + 0.2 * iw, 0.55 - 0.45 * iw, -0.1 - 0.8 * iw); const qx = SV[0], qy = SV[1], qz = SV[2]; fD(CH, 1, 0, 0); const fx = SV[0], fy = SV[1], fz = SV[2];
+    fP(CH, ARM.sh[0], ARM.sh[1], ARM.sh[2]); const sx = SV[0], sy = SV[1], sz = SV[2]; fP(CH, tx, ty, tz); const wx = SV[0], wy = SV[1], wz = SV[2]; const ag = ARMG[0]; fD(CH, lerp(-0.75 + 0.2 * iw, 0.5, ag), lerp(0.55 - 0.45 * iw, -0.45, ag), lerp(-0.1 - 0.8 * iw, -0.9, ag)); const qx = SV[0], qy = SV[1], qz = SV[2]; fD(CH, 1, 0, 0); const fx = SV[0], fy = SV[1], fz = SV[2];
     { const d = hypot(wx - sx, wy - sy, wz - sz); if (d < ARM.min) { const f = ARM.min / max(1e-6, d); ik2(sx, sy, sz, sx + (wx - sx) * f, sy + (wy - sy) * f, sz + (wz - sz) * f, ARM.L1, ARM.L2, qx, qy, qz); } else ik2(sx, sy, sz, wx, wy, wz, ARM.L1, ARM.L2, qx, qy, qz); } const ex = SV[0], ey = SV[1], ez = SV[2], hx = SV[3], hy = SV[4], hz = SV[5];
     fHang(UA, sx, sy, sz, ex, ey, ez, fx, fy, fz); fHang(FA, ex, ey, ez, hx, hy, hz, fx, fy, fz);
     fD(CH, 0.3 + 0.5 * cv + 0.35 * iw, 0.45 - 0.55 * cv + 0.1 * iw, -0.84 + 1.14 * cv + 0.6 * iw); const gx = SV[0], gy = SV[1], gz = SV[2], fk = 0.9 / ARM.L2; fD(CH, -0.75 + 0.9 * cv + 1.35 * iw, -0.5 - 0.45 * cv + 0.25 * iw, -0.45 + 0.55 * cv - 0.25 * iw);
@@ -1135,7 +1138,7 @@ const BAHA_GL = (() => {
         /* the stroke of this wing: its strength (a locked, pointing, braced, shielding or cutting wing holds still), its own place in the cycle */
         const aS = amp * aMod * (1 - lk) * (1 - 0.85 * ptc) * (1 - 0.7 * brace) * (1 - 0.85 * flinch) * (1 - cut) * (1 - 0.5 * cl(gust)) * uk * (1 + 0.14 * sgn * turnK);
         /* (BH-motion: E where the wing is, sweeping back to front; e1, e2 the forearm's and the hand's own places, later; pw the power, fe the feathering. S.stroke / S.strokeK hold it at a set place: a cast's gathering) */
-        const phs = wph - off - sgn * dph, fK = 1 - sK, qr = strokeQ(aS) * (1 - 0.35 * brake) * rmQ, q = RA * qr, qn = qr * HQ, E = cyc(CY_E, phs) * fK + sV * sK, e1 = (cyc(CY_E, phs - 0.035) - cyc(CY_E, phs)) * fK, e2 = (cyc(CY_E, phs - 0.075) - cyc(CY_E, phs - 0.035)) * fK, pw = cyc(CY_P, phs - 0.02) * fK, fe = cyc(CY_F, phs) * fK * min(1.2, qn);
+        const phs = wph - off - sgn * dph, fK = 1 - sK, qr = strokeQ(aS) * (1 - 0.35 * brake) * rmQ, q = RA * qr, qn = qr * HQ, E = cyc(CY_E, phs) * fK + sV * sK, e1 = (cyc(CY_E, phs - 0.035) - cyc(CY_E, phs)) * fK, e2 = (cyc(CY_E, phs - 0.075) - cyc(CY_E, phs - 0.035)) * fK, cu = (cyc(CY_C, phs - 0.03) * fK + max(0, sV) * sK) * min(1.06, qn) * CUPK[w], pw = cyc(CY_P, phs - 0.02) * fK, fe = cyc(CY_F, phs) * fK * min(1.2, qn);
         vaS += pw * qn * 0.5; upS += fe * 0.5;
         let sp = lerp(spIn, 1, lk1) * uk * (1 + 0.1 * sin(PI * uk) * (1 - uk)) + 0.06 * sag * (w === 1 ? 1 : 0.5);
         if (w === 2) sp = max(sp, 0.92 * brake * uk); if (w === 1) sp = lerp(sp, 1.0, cut * uk) * (1 - 0.3 * (si ? shL : shR) * (1 - cc));
@@ -1144,13 +1147,13 @@ const BAHA_GL = (() => {
         const tr = shake * (sin(t * 71.3 + wi * 2.3) + 0.6 * sin(t * 113.9 + wi)), fl2 = gust * 0.03 * sin(t * 23 + wi * 1.9) * (1 - zq);
         const flap = (w === 0 ? 0.08 : w === 1 ? 0.2 + 0.3 * (1 - spIn) : -0.08) - tilt * qr * E - 0.22 * sag * (w === 1 ? 1 : 0.6) + (w === 0 ? -0.45 : w === 2 ? 0.25 : 0.12) * bank * sgn + 0.1 * bankLead * sgn + (w === 2 ? 0.3 : 0.08) * brake + 0.6 * cwv - 1.02 * cc + 0.2 * roar * (w === 0 ? 1 : 0.4) + (1 - uk) * (w === 0 ? 0.3 : -0.2)
           + FLARE_F[w] * flare + POINT_F[w] * pt + TUCK_F[w] * tuck + BRACE_F[w] * brace + FLIN_F[w] * flinch + GUST_F[w] * gust + 0.16 * rear * (w === 2 ? -0.6 : 1) + 0.02 * tr + fl2 + 0.03 * click - 0.05 * lk3;
-        const swA = -q * E + (w === 1 ? -0.04 : 0) + (w === 2 ? -0.55 : w === 1 ? -0.3 : -0.12) * brake + 0.5 * cwv - 1.72 * cc + 0.25 * pitch * (w === 1 ? 0.6 : 1) - 0.12 * roar - 0.22 * conv * (w === 1 ? 1 : 0.5)
+        const swA = -q * E - 1.2 * spIn * foldK * fe * (w === 1 ? 0.8 : 1) + (w === 1 ? 0.02 : 0) + (w === 2 ? -0.55 : w === 1 ? -0.3 : -0.12) * brake + 0.5 * cwv - 1.72 * cc + 0.25 * pitch * (w === 1 ? 0.6 : 1) - 0.12 * roar - 0.22 * conv * (w === 1 ? 1 : 0.5)
           - 0.1 * flare - 0.16 * pt + 0.55 * tuck - 0.26 * brace + FLIN_SW[w] * flinch + 0.75 * gf * gust * -1 + 0.2 * bow + 0.12 * sstep(1, 5, spd) * (w === 2 ? 1.6 : 1) - 0.12 * rear;
         const twistW = (w === 1 ? 0.16 : 0.08) * pw * qn + (w === 1 ? FEATH : 0.5 * FEATH) * fe + (w === 2 ? 0.5 : 0.1) * brake - 0.45 * cc + 0.2 * cwv + 0.18 * brace - 0.25 * flinch + 0.25 * gf * gust + 0.03 * tr;
         const lagW = 0.34 * cwv - 0.22 * cc + 0.2 * gust, camW = 0.62 * trl * q * e2 + 0.12 * cc + 0.3 * gust * -gf;
-        WBE[0] = max(-0.36, min(0.36, 0.7 * trl * q * e1)); const flexW = flexK * fe + 0.3 * sag + 0.3 * cwv + 0.35 * flinch - 0.08 * ptc - 0.06 * lk2 + 0.2 * tuck, fanW = -0.16 * cc + 0.09 * pw * qn - 0.1 * fe + 0.12 * flare - 0.14 * ptc + 0.08 * lk3 + 0.08 * brace;
+        WBE[0] = max(-0.36, min(0.36, 0.7 * trl * q * e1 + 0.28 * cu)); const flexW = flexK * fe + 0.3 * sag + 0.3 * cwv + 0.35 * flinch - 0.08 * ptc - 0.06 * lk2 + 0.2 * tuck, fanW = -0.16 * cc + 0.09 * pw * qn - 0.1 * fe + 0.12 * flare - 0.14 * ptc + 0.08 * lk3 + 0.08 * brace;
         /* (each finger reads the stroke a little later than the hand, the trailing ones last: the fan ripples and the tips whip) */
-        for (let j = 0; j < nf; j++) { const kj = nf > 1 ? j / (nf - 1) : 0, e3 = (cyc(CY_E, phs - 0.075 - 0.07 * (0.35 + 0.65 * kj)) - cyc(CY_E, phs - 0.075)) * fK; WFC[j] = 0.42 * trl * q * e3 * (1 - lk3); }
+        for (let j = 0; j < nf; j++) { const kj = nf > 1 ? j / (nf - 1) : 0, e3 = (cyc(CY_E, phs - 0.075 - 0.07 * (0.35 + 0.65 * kj)) - cyc(CY_E, phs - 0.075)) * fK; WFC[j] = (0.42 * trl * q * e3 + 0.36 * cu * (1 - 0.95 * kj)) * (1 - lk3); }   /* (the cupping curls the leading blades in most, the trailing ribs hardly: the wing closes round the front like a hand, and its lower edge stays clear of his arms) */
         WFS[w] = WFORM[(k - 1) * 3 + w]; wingFK(w, si, sp, flap, swA, twistW, lagW, camW, flexW, fanW); }
       /* the membranes: they belly with the stroke (the air's push on the way down, slack on the way up), flutter in travel and in the shock front */
       const sl = st.sail; sl[w * 3] = t % 1000; sl[w * 3 + 1] = (0.1 + 0.3 * cl(spd / 5) + 0.35 * upS + 1.2 * cl(gust) + 0.5 * shake) * (rm ? 0.5 : 1); sl[w * 3 + 2] = max(-3.4, min(2.2, -3.1 * vaS * (0.35 + 0.65 * RA) + 0.7 * upS - 1.4 * brake - 1.8 * gust * gf + 0.5 * flare)); }
@@ -1217,12 +1220,12 @@ const BAHA_GL = (() => {
        own weight (they swing back as he speeds up, forward as he brakes, and bob late with each stroke), tuck up in fast flight, reach as he rears,
        fold on a landing ---- */
     const tuckF = sstep(1.4, 5.2, spd), legSw = clr(-0.03 * af, -0.5, 0.5);
-    for (let si = 0; si < 2; si++) { const sl = N[si ? I.slashR : I.slashL], cs = sstep(0.1, 0.4, sl) * (1 - sstep(0.6, 1, sl)), ph = t * 0.46 + si * 1.9, idl = live * (1 - conv), bob = 2.4 * qb * (cyc(CY_H, wph - 0.1 - 0.05 * si) - cyc(CY_H, wph)), fx = hash(floor(t * 0.2 + si * 0.37) + si * 3.1) > 0.6 ? sin(PI * ((t * 0.2 + si * 0.37) % 1)) * live : 0;
-      armFK(si, clr(3.0 + 0.3 * sin(ph) * idl + 1.6 * conv + 1.0 * look + 0.9 * cs - 0.5 * roar - 0.9 * pitch - 0.5 * tuckF + 0.6 * rear + 1.3 * brace + 1.5 * flinch + 0.3 * bow - 0.04 * af + (si ? 0.45 : -0.3) * idl, 1.5, 5.1),
-        clr(6.9 + 0.25 * cos(ph * 0.8) * idl - 1.6 * conv - 0.8 * look - 1.7 * cs + 1.5 * roar - 1.3 * tuckF + 1.2 * rear * (1 - conv) - 1.6 * flinch - 2.2 * bow + 0.5 * brace, 4.2, 8.7),
+    for (let si = 0; si < 2; si++) { const sl = N[si ? I.slashR : I.slashL], cs = sstep(0.1, 0.4, sl) * (1 - sstep(0.6, 1, sl)), ph = t * 0.46 + si * 1.9, idl = live * (1 - conv), gth = 1.15 * min(1.2, qb) * cyc(CY_C, wph + 0.03 - 0.02 * si) * (1 - conv), bob = 2.4 * qb * (cyc(CY_H, wph - 0.1 - 0.05 * si) - cyc(CY_H, wph)), fx = hash(floor(t * 0.2 + si * 0.37) + si * 3.1) > 0.6 ? sin(PI * ((t * 0.2 + si * 0.37) % 1)) * live : 0;
+      ARMG[0] = cl(gth); armFK(si, clr(3.0 + 0.3 * sin(ph) * idl + 1.6 * conv + 1.0 * look + 0.9 * cs - 0.5 * roar - 0.9 * pitch - 0.5 * tuckF + 0.6 * rear + 1.3 * brace + 1.5 * flinch + 0.3 * bow - 0.04 * af + (si ? 0.45 : -0.3) * idl + 0.9 * gth, 1.5, 5.1),
+        clr(6.9 + 0.25 * cos(ph * 0.8) * idl - 1.6 * conv - 0.8 * look - 1.7 * cs + 1.5 * roar - 1.3 * tuckF + 1.2 * rear * (1 - conv) - 1.6 * flinch - 2.2 * bow + 0.5 * brace - 2.4 * gth, 4.2, 8.7),
         clr(-5.0 + 0.3 * sin(ph * 1.3) * idl + 2.2 * conv + 0.9 * look + 0.6 * cs + 1.1 * roar - 0.9 * sag + 1.5 * tuckF + 1.4 * rear - 0.5 * brace + 3.0 * flinch + 1.5 * bow + 0.3 * bob + 0.2 * breath + (si ? -0.35 : 0.75) * idl, -7, -1),
         0.3 + 0.25 * idl * (1 - 0.7 * cl(roar + rear)) + 0.35 * cs + 0.25 * sin(ph * 0.9) * idl - 0.25 * roar + 0.3 * chg + 0.35 * tuckF - 0.3 * rear + 0.4 * bow + 0.5 * fx + 0.3 * brace, 0.08 * idl + 0.14 * roar + 0.1 * conv + 0.16 * rear + 0.12 * brace,
-        (1 - conv) * (1 - flinch) * (1 - cl(bow)) * (1 - tuckF) * (1 - 0.6 * cs) * (1 - 0.5 * cl(brace)), conv);
+        (1 - conv) * (1 - flinch) * (1 - cl(bow)) * (1 - tuckF) * (1 - 0.6 * cs) * (1 - 0.5 * cl(brace)) * (1 - 0.4 * cl(gth)), conv);   /* (BH-motion: gth: the arms are drawn in as the main wings come round in front of him: they gather with the wings, inside them, and open again after) */
       /* (BH-body) the legs. Twice as long, they hang in a long relaxed zigzag (the thigh forward, the shin back, the metatarsus forward again, the toes
          drooping), not folded up under him. The thigh swings with his acceleration and each stroke (sw); the shin, the foot and the toes follow that
          swing late (sw2: the follow-through, a whip down the leg). In fast flight they trail back along the tail, the toes clenched; rearing, they
