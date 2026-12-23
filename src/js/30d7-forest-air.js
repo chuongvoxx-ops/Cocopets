@@ -15,7 +15,7 @@ var AF_AIR = (() => {
   const low = () => !!(typeof st !== 'undefined' && st && st.lowFx), calm = () => typeof reduceMotion !== 'undefined' && !!reduceMotion;
   const STATS = { frames: 0, ms: 0, drawn: 0 };
   /* the engine's own grade and motes belong to the land a stage began in; the forest has three lands in one stage, so its air is all here */
-  if (typeof BIOMES !== 'undefined') for (const k of ['afshore', 'aflower', 'afhigh']) if (BIOMES[k]) { BIOMES[k].grade = null; BIOMES[k].ambient = null; BIOMES[k].out = true; }   /* (out: under the open sky, as Rift 13's Love: the engine's corners go to 0.28 dark, not a dungeon's 0.5) */
+  if (typeof BIOMES !== 'undefined') for (const k of ['afshore', 'aflower', 'afhigh']) if (BIOMES[k]) { BIOMES[k].grade = null; BIOMES[k].ambient = null; }   /* (the engine's dark corners stay as they are: the user chose the ground with them) */
 
   /* the bands: shade (colour, how dark), holes: how far the sun opens it, sun (colour, lit: how bright in the patches), clouds' shadows, beams, mist.
      THE USER'S CHOICE: the walked ground as it stood in the pictures of tour3 (this table and light() are those of 112c1d1, word for word): rich brown earth in leaf shade, a
