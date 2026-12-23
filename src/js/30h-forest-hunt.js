@@ -884,7 +884,7 @@ AF.mod('hunt', (X, made) => {
   if (br) br.hunt = H.state();                    // the director's state is the save branch: saving st saves the hunt
   const offs = [];
   const BODY_IN = 30, BODY_OUT = 38, BODY_MAX = 2;   // tiles from the pet: a body is made inside, given up outside; two bodies at most (a contest), the third stays an actor
-  let acc = 0;
+  let acc = 0; const TM = X && X.me && X.sx && typeof AF_TRAILMARKS === 'function' ? AF_TRAILMARKS(X, H, made) : null;   /* (AF-int: the trails drawn and examined, 30h3) */
   function bodiesTick(pet) {
     if (!Bm || !Bm.spawn || !pet) return;
     const rows = [];
@@ -902,14 +902,17 @@ AF.mod('hunt', (X, made) => {
       offs.push(AF.on('af:hunt:dead', e => { if (Bm && Bm.despawn && e) Bm.despawn(e.id); }));
       const me = X && X.me, at = W && W.where && me ? W.where(me.x, me.y) : null;
       H.enter({ d: at ? at.d : 1 });
+      if (TM) TM.start();
       H.rescale();                                 // (AF-int: a party that changed level between visits: af:level went out before this module listened)
     },
-    destroy() { while (offs.length) offs.pop()(); },
+    destroy() { while (offs.length) offs.pop()(); if (TM) TM.stop(); },
+    drawGround(c) { if (TM) TM.draw(c); },
     update() { H.tick(); },
     slow(dt) {
       const me = X && X.me; if (!me) return;
       const at = W && W.where ? W.where(me.x, me.y) : null, fl = me.fl | 0;
       H.look({ d: at ? at.d : 0, x: me.x, y: me.y, fl, sees: W && W.los ? (id, q) => W.los({ x: me.x, y: me.y, fl }, q) : null, where: Bm && Bm.body ? id => { const b = Bm.body(id); return b ? { x: b.x, y: b.y, fl: (b.fl != null ? b.fl : b.af && b.af.fl) | 0 } : null; } : null });
+      if (TM) TM.read();
       acc += dt || 0.2; if (acc >= 0.5) { acc = 0; bodiesTick(me); }
     },
   });
