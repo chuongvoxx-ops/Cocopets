@@ -878,7 +878,7 @@ AF.mod('hunt', (X, made) => {
     /* (AF-int) what this build can show: a species whose boss file is not here yet has no body, and a district the population does
        not fill yet is bare: neither is given a roaming beast. Both open by themselves as the files and AF_POP.C.PASS do */
     able: sp => !Bm || typeof AF_BOSS === 'undefined' || !!AF_BOSS.of(sp),
-    legal: (sp, d) => !Pm || typeof AF_POP === 'undefined' || !AF_POP.C.PASS || AF_POP.C.PASS.includes(d),
+    legal: (sp, d) => !Pm || !Bm || typeof AF_POP === 'undefined' || !AF_POP.C.PASS || AF_POP.C.PASS.includes(d),
     geo: W && W.along && W.line ? (ref, f) => { const l = W.line(ref); if (!l || l.length < 2) return null; let len = 0; for (let i = 1; i < l.length; i++) len += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); return W.along(ref, f * len); } : null,
   });
   if (br) br.hunt = H.state();                    // the director's state is the save branch: saving st saves the hunt
