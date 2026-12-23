@@ -89,10 +89,11 @@ const BAHA_GL = (() => {
   const BASEH = 20.5;                                  // the chest's height over the floor at S.z = 0 (the claws just clear it)
   const BK = 1.16;                                     // the torso's breadth and depth over its first build (its meshes are put that much wider; everything mounted on it moves out with it)
   const HEADK = 1.26;                                  // the head, built in its own units, a little larger than the painting's (it is what people look at); (BH-head: 1.3 before: a small noble head on a long neck)
-  const TRL0 = 30, TRLZ = 44;   // the tail's trail: from this segment on, to this far past the tip's joint
+  const TLK = 1.4, TWK = 1.2;   // (BH-tail, the user: 'the tail 20% thicker and 40% longer') the tail's length and thickness over the first one's
+  const TRL0 = 30, TRLZ = 44 * TLK;   // the tail's trail: from this segment on, to this far past the tip's joint
   const NKS = 0.8, NKW = 1.15;   // (BH-body, the user: 'neck can be 20% shorter and 15% thicker') the neck's length and thickness over the long neck's: its curve, its pitch and its rest scale together, so the S keeps its shape
   const NKP = 2.4 * NKS;   // (BH-head) a neck vertebra's pitch along the long neck
-  const NNK = 8, NTP = 5, NTL = 46, TLSEG = 2.3, NTEN = 8, NKF = 24, NKL = 12, NTR = 6;   // neck vertebrae, throat plates, tail segments and their length, tendrils, their knots (full / fight)
+  const NNK = 8, NTP = 5, NTL = 46, TLSEG = 2.3 * TLK, NTS = 64, NTEN = 8, NKF = 24, NKL = 12, NTR = 6;   // neck vertebrae, throat plates, tail links and their length (as many as one draw's bones allow: 46 and the tip), the armour's segments along them (more of them, not longer ones: BH-tail), tendrils, their knots (full / fight)
   /* the wings (left side; the right is the mirror image): par the bone it is mounted on, m the shoulder there, La / Lf the humerus and forearm,
      hu / fo their in-plane angles [folded, full] from the outboard horizontal (up positive), sw the plane's sweep back [folded, full] (a little
      forward at full spread: the fans cup toward the front), wb / sb the wrist and shoulder bearings' radii, fingers: [chord angle full, chord angle folded, length, root-to-tip bend (the chord's arc: + bows toward the leading side), kind] */
@@ -109,7 +110,7 @@ const BAHA_GL = (() => {
   /* a finger's centre line in its own frame (z along the chord, -y the leading side): the arc of bend b over its length L */
   const HOOK = 0.4, fingerY = (b, L, u) => { const u2 = u * u; return -b * L * 0.5 * (4 * u * (1 - u)) * (0.75 + 0.5 * u) + HOOK * abs(b) * L * u2 * u2 * u2; };   /* (the arc bows toward the leading side; past it the tip hooks back toward the trailing side: a claw's curve) */
   /* the tail's rest curve (Catmull-Rom control points, from its root, in the heading frame: x forward, y his left, z up): the broad S below him */
-  const TREST = ([[0, 0, 0], [-2, 0.7, -5.5], [-4, 13, -20], [-5.5, 28, -27], [-6.5, 40, -30], [-7, 41.5, -34], [-7, 38, -36.5], [-6.5, 9, -33.4], [-6, -22, -26.2], [-6, -36.5, -28.3], [-6.5, -38.5, -33], [-7, -30, -37.5]]).map(p => p.map(v => v * 0.8));
+  const TREST = ([[0, 0, 0], [-4, 1, -7], [-7, 14, -21], [-9, 33, -31], [-10, 46, -35], [-9, 51, -40], [-6, 43, -45], [-4, 17, -43], [-7, -12, -35], [-11, -37, -32], [-13, -49, -35], [-9, -49, -41], [-4, -36, -45]]).map(p => p.map(v => v * 0.8));   /* (BH-motion, the tail 1.4 times as long: one great lazy S, as painted: down to one side, a wide turn, right across below and behind him, and back; wider and flatter, not lower) */
   const TDRAW = ([[0, 0, 0], [-3, 1, -5], [-6, 5, -9], [-5, 10, -13], [2, 11, -15], [8, 4, -16], [6, -6, -17.5], [-3, -10, -19], [-10, -4, -20.5], [-9, 6, -22], [0, 11, -23.5], [8, 5, -25], [7, -6, -26.5], [-2, -10, -28], [-9, -3, -29.5]]).map(p => p.map(v => v * 0.8));
   /* the tendrils: root (bone, point there), idle control points from the root (heading frame; the right side mirrored), width, its own clock */
   /* (BH-anim, the user's note: 'the tendrils ... 2x longer') each resting curve is drawn again for twice the length: the first still rises above the horns, the second
@@ -313,7 +314,7 @@ const BAHA_GL = (() => {
     for (let v = 0, i = 0; v < m.nv; v++, i += 3) { let x = P[i] * sc * sx, y = P[i + 1] * sc * sx, z = P[i + 2] * sc, a = N[i] / sx, b = N[i + 1] / sx, c = N[i + 2];
       if (R) { const x2 = R[0] * x + R[1] * y + R[2] * z, y2 = R[3] * x + R[4] * y + R[5] * z, z2 = R[6] * x + R[7] * y + R[8] * z, a2 = R[0] * a + R[1] * b + R[2] * c, b2 = R[3] * a + R[4] * b + R[5] * c, c2 = R[6] * a + R[7] * b + R[8] * c; x = x2; y = y2; z = z2; a = a2; b = b2; c = c2; }
       if (T) { x += T[0]; y += T[1]; z += T[2]; } const l = hypot(a, b, c) || 1;
-      M.P.push(x, y * my, z); M.N.push(a / l, b * my / l, c / l); M.A.push(o.map ? o.map(A[i]) : A[i], A[i + 1], o.aux ? o.aux(A[i + 2], x, y, z) : A[i + 2]); const oc = OC ? -OC[v] : 0; if (o.blend) M.W.push(sl, o.blend[0], cl((z - o.blend[1]) / o.blend[2]), oc); else M.W.push(sl, sl, 0, oc); }
+      M.P.push(x, y * my, z); M.N.push(a / l, b * my / l, c / l); M.A.push(o.map ? o.map(A[i]) : A[i], A[i + 1], o.aux ? o.aux(A[i + 2], x, y, z) : A[i + 2]); const oc = OC ? -OC[v] : 0; if (o.chain) { const f = max(0, min(o.chain.length - 1.0001, z / TLSEG)), k = floor(f); M.W.push(o.chain[k], o.chain[k + 1], f - k, oc); } else if (o.blend) M.W.push(sl, o.blend[0], cl((z - o.blend[1]) / o.blend[2]), oc); else M.W.push(sl, sl, 0, oc); }
     const I = m.idx; if (o.mir) for (let i = 0; i < I.length; i += 3) M.I.push(base + I[i], base + I[i + 2], base + I[i + 1]); else for (let i = 0; i < I.length; i++) M.I.push(base + I[i]);
     M.nv += m.nv; }
   function doneM(M) { const nv = M.nv, h0 = M.HI ? M.I.length : 0; if (M.HI) for (let i = 0; i < M.HI.length; i++) M.I.push(M.HI[i]); return { h0, pos: new Float32Array(M.P), nrm: new Float32Array(M.N), att: new Float32Array(M.A), bw: new Float32Array(M.W), idx: nv > 65535 ? new Uint32Array(M.I) : new Uint16Array(M.I), nv, ntri: M.I.length / 3, gl: null }; }
@@ -778,10 +779,11 @@ const BAHA_GL = (() => {
     if (!lo) { const pp = pal(a2); fin(Bd, add(k1, mul(pp, -r * 0.8)), [-pp[0] * 0.8 + 0.2, 0, -pp[2] * 0.8 - 0.55], r * 2.2, r * 0.7, { sec: FEA2, mF: MT.GOLD, mE: MT.goldEdge, nu: 4, bend: 0.2, th: r * 0.3, nrm: [0, 1, 0], lead: [0, 0, 1] }); }
     { const d3 = dir(a3), c3 = pal(a3); talon(Bd, add(k2, mul(d3, -0.12 * r)), d3, c3, D.T, r * 1.16, D.turn || 1.25, lo ? 6 : 12, lo ? 3 : 6, MT.goldEdge); cuticle(Bd, k2, d3, c3, r * 1.08, lo ? 12 : 16); }
     return seal(Bd); }
-  /* a tail segment (z along the tail toward its tip, x its dorsal side), TLSEG long at unit radius, after the painting: a dark core, a raised gold ridge
+  /* a tail segment (z along the tail toward its tip, x its dorsal side), SEGL long at unit radius, after the painting: a dark core, a raised gold ridge
      of long lozenges down its back and its belly (whichever side is seen, the gold line runs through it), dark pointed scales with thin gold edges
      between, and down each flank two rows of backswept dark spines, a long one lapped over a short one. (BH-head: it was four gold plates round a tube) */
-  function tailSegMesh(q, alt) { const Bd = mk(q), lo = q < 0.75, L = TLSEG, F = (z, a, k) => { const c = cos(a), sn = sin(a), rr = 0.84 + k; return [rr * c, rr * 0.92 * sn, z]; }, FT = (z, a, k) => F(-z, -a, k);
+  const SEGL = NTL * TLSEG / NTS;   // (one armour segment's length: 2.31, the first tail's was 2.3)
+  function tailSegMesh(q, alt) { const Bd = mk(q), lo = q < 0.75, L = SEGL, F = (z, a, k) => { const c = cos(a), sn = sin(a), rr = 0.84 + k; return [rr * c, rr * 0.92 * sn, z]; }, FT = (z, a, k) => F(-z, -a, k);
     Bd.tube([0, 0, -0.1 * L], [0, 0, 1.08 * L], 0.8, 0.76, MT.tiRecess, { seg: lo ? 6 : 12 });
     for (const b of [0, PI]) { const n = lo ? 2 : 6, U = u => u;   /* (the ridge: a lozenge, two gold faces meeting in a bright crease, each lapped over the next) */
       tn(Bd, alt ? 2 : 5); for (const sg of [1, -1]) Bd.surf((u, v) => { const t = U(u), w = 0.36 * (lo ? [0.45, 1, 0.08][round(t * 2)] : pow(sin(PI * (0.12 + 0.86 * t)), 0.7)); return F(L * lerp(-0.06, 1.16, t), b + sg * w * (1 - v), lerp(0.05, 0.2, v) + 0.1 * t); }, n, 1, () => MT.GOLD, { e: (u, v) => 0.2 + 0.8 * v, flip: sg < 0 }); }
@@ -857,9 +859,11 @@ const BAHA_GL = (() => {
       const hc = pistonMesh(q, LPIST.hock.L, 0.18, false), hr = pistonMesh(q, LPIST.hock.L, 0.18, true);
       for (let si = 0; si < 2; si++) { const s = SIDES[si], o = { mir: si === 1 }; put(M.legs, th, 'TH' + s, o); put(M.legs, sn, 'SN' + s, o); put(M.legs, mt, 'MT' + s, o); put(M.legs, ft, 'FT' + s, o); for (let f = 0; f < 3; f++) put(M.legs, dg, 'TO' + f + s, { mir: si === 1, R: TURN, s: f === 1 ? 1.06 : 1, part: 'claw' }); put(M.legs, dh, 'HX' + s, { mir: si === 1, part: 'claw' });
         put(M.legs, hc, 'HC' + s, { mir: si === 1, part: 'piston' }); put(M.legs, hr, 'HR' + s, o); cnt('leg'); } } yield;
-    /* the tail: forty-six segments of one mesh (a second, turned an eighth, alternates), tapering; the last ones carry red seams; the tip's blade */
-    { const sg = [tailSegMesh(q, false), tailSegMesh(q, true)]; for (let i = 0; i < NTL; i++) { const r = tailR(i) * TSLIM, red = i >= NTL - 7; put(M.tail, sg[i & 1], 'TL' + i, { sx: r, map: red ? RED : null, T: [0, 0, i * TLSEG], blend: [slotOf(M.tail.g, i < NTL - 1 ? 'TL' + (i + 1) : 'TT'), i * TLSEG, TLSEG], part: 'tailSegment' }); if (!(i % 12)) yield; }
-      put(M.tail, tailTipMesh(q), 'TT', { T: [0, 0, NTL * TLSEG], part: 'tailTip' }); cnt('tail'); } yield;
+    /* the tail: NTS segments of one mesh (a second alternates) along the links, tapering; every vertex rides the two links it lies between, so the armour
+       bends smoothly whatever its own spacing; the last ones carry red seams; the tip's blade, longer and broader by the same measures */
+    { const sg = [tailSegMesh(q, false), tailSegMesh(q, true)], TS = []; for (let i = 0; i < NTL; i++) TS.push(slotOf(M.tail.g, 'TL' + i)); TS.push(slotOf(M.tail.g, 'TT'));
+      for (let i = 0; i < NTS; i++) { put(M.tail, sg[i & 1], 'TL0', { sx: tailR((i + 0.5) / NTS * NTL - 0.5) * TSLIM, map: i >= NTS - 10 ? RED : null, T: [0, 0, i * SEGL], chain: TS, part: 'tailSegment' }); if (!(i % 12)) yield; }
+      put(M.tail, tailTipMesh(q), 'TT', { T: [0, 0, NTL * TLSEG], s: TLK, sx: TWK / TLK, part: 'tailTip' }); cnt('tail'); } yield;
     /* the wings */
     for (let w = 0; w < 3; w++) { const HUBM = w < 2 ? a => (floor(a + 0.01) === 2501 ? MT.hub : a) : null;   /* (BH-body: the upper two pairs' hubs stand round his head: old dark bronze, so the face is the brightest gold there) */
       const W = WING[w], Mw = M['wing' + w], hu = armMesh(q, w, true); yield; const fo = armMesh(q, w, false); yield; const sbH = bearingMesh(q, W.sb * SBK, false, SBF[w]), sbF = bearingMesh(q, W.sb * SBK, true, SBF[w]); yield; const wbH = bearingMesh(q, W.wb, false), wbF = bearingMesh(q, W.wb, true); yield;
@@ -876,8 +880,8 @@ const BAHA_GL = (() => {
     { const sh = (r, m, c2) => { const Bd = mk(q); Bd.ell(c2 || [0, 0, 0], r, m, { seg: max(8, round(18 * q)), rings: max(5, round(10 * q)) }); return seal(Bd); };
       put(M.glow, sh([1.5, 2.4 * STK, 2.8 * STK], MT.HALO), 'ST'); { const Bd = mk(q); Bd.ell([0, 0, 0], [3.4, 8.0, 8.8], MT.haloStar, { seg: lo ? 16 : 26, rings: lo ? 10 : 16 }); put(M.glow, seal(Bd), 'ST'); }   /* (BH-body: the star's ethereal light, a wide thin veil with slow wisps) */ for (const sg of [1, -1]) put(M.glow, sh([1.2, 0.6, 0.9], MT.haloEye, [EYEP[0] + 0.1, sg * (EYEP[1] + 0.02), EYEP[2]]), 'HD', { s: HEADK }); put(M.glow, sh([0.9, 1.5, 9.5], MT.haloRed, [0, 0, 10.5]), 'TT'); put(M.glow, sh([2.3, 0.86, 1.2], MT.haloMouth, [2.7, 0, -1.2]), 'HD', { s: HEADK }); cnt('softLight', 6);
       { const Mg = M.glow, ns = 8, base = Mg.nv, R = [], n0 = NTL - TRL0, nT = lo ? 8 : 14, tot = n0 + nT;   /* rings: [slot, y, z, half width] */
-        for (let i = 0; i < n0; i++) R.push([slotOf(Mg.g, 'TL' + (TRL0 + i)), 0, 0, 0.6 + 3.0 * pow((i + 1) / n0, 1.3)]);
-        for (let i = 0; i < nT; i++) { const f = (i + 1) / nT, p = f * NTR, a = min(NTR - 1, floor(p)); R.push([slotOf(Mg.g, a ? 'TR' + (a - 1) : 'TT'), 2.6 * sin(f * 5.2) * f, 0, 3.6 * pow(1 - f, 0.6) + 0.02, slotOf(Mg.g, 'TR' + a), p - a]); }   /* (BH-anim: each ring between two bones of the trail's chain, TT then TR0..: it flows) */
+        for (let i = 0; i < n0; i++) R.push([slotOf(Mg.g, 'TL' + (TRL0 + i)), 0, 0, (0.6 + 3.0 * pow((i + 1) / n0, 1.3)) * TWK]);
+        for (let i = 0; i < nT; i++) { const f = (i + 1) / nT, p = f * NTR, a = min(NTR - 1, floor(p)); R.push([slotOf(Mg.g, a ? 'TR' + (a - 1) : 'TT'), 2.6 * TWK * sin(f * 5.2) * f, 0, 3.6 * TWK * pow(1 - f, 0.6) + 0.02, slotOf(Mg.g, 'TR' + a), p - a]); }   /* (BH-anim: each ring between two bones of the trail's chain, TT then TR0..: it flows) */
         for (let j = 0; j < tot; j++) for (let i = 0; i <= ns; i++) { const ph = i / ns * TAU, c = cos(ph), sn = sin(ph), r = R[j]; Mg.P.push(c * r[3], 0.12 * sn * r[3] + r[1], r[2]); Mg.N.push(0.12 * c, sn, 0); Mg.A.push(MT.trail, abs(c), j / (tot - 1)); Mg.W.push(r[0], r.length > 4 ? r[4] : r[0], r.length > 4 ? r[5] : 0, 0); }
         for (let j = 0; j < tot - 1; j++) for (let i = 0; i < ns; i++) { const a = base + j * (ns + 1) + i; Mg.I.push(a, a + 1, a + ns + 2, a, a + ns + 2, a + ns + 1); }
         Mg.nv += tot * (ns + 1); cnt('tailTrail'); } }
@@ -887,7 +891,7 @@ const BAHA_GL = (() => {
     for (const g of GROUPS) { const m = M[g.name]; if (!m.nv) continue; const mesh = doneM(m); d.G[g.name] = mesh; d.nt += mesh.ntri; d.nv += mesh.nv; d.bytes += mesh.pos.byteLength + mesh.nrm.byteLength + mesh.att.byteLength + mesh.bw.byteLength + mesh.idx.byteLength; yield; }
     d.parts = Object.assign({}, PARTS); d.ready = true; AOA = AOB = null; }
   const TSLIM = 0.64;   // the tail's links against the chain's own radius (the solver keeps tailR for its floor clearance)
-  const tailR = i => lerp(2.7, 0.72, pow(i / (NTL - 1), 0.85));
+  const tailR = i => lerp(2.7, 0.72, pow(cl(i / (NTL - 1)), 0.85)) * TWK;
   const RED = m => (floor(m + 0.001) === GOLD ? MT.tailGlow : m);   /* (BH-head: over the last links the gold ridge turns into the red of the ribbon) */
 
   /* ================= the pose solver (allocation-free: typed arrays made once per pose state) ================= */
@@ -1274,7 +1278,7 @@ const BAHA_GL = (() => {
     return solveC(st, dt, snap, K, k, t, live, xT, yT, zT, hd, hdS, spinV, tmode, tk, swK, vwx, vwy, spd, trn, sag, conv, unf, dis, lod, el, jawA, roar);
   }
   /* the solver's third part: the tail (a chain of fixed-length segments following a travelling curve), the tendrils, the anchors, the extents */
-  const TROOT = F64([-1.3 * BK, 0, -3.7]), TIPL = 21, TENP = TEN.map(T => B[T.par]);
+  const TROOT = F64([-1.3 * BK, 0, -3.7]), TIPL = 21 * TLK, TENP = TEN.map(T => B[T.par]);
   /* (BH-anim) the tendrils' free length (the length of each one's resting curve: a free tendril keeps it), the fan's rays (from straight up, outward) */
   const TENL = F64(TENC.map(C => { let L = 0, px = 0, py = 0, pz = 0; for (let i = 0; i <= 200; i++) { crm(C, 5, i / 200); if (i) L += hypot(SV[0] - px, SV[1] - py, SV[2] - pz); px = SV[0]; py = SV[1]; pz = SV[2]; } return L; })), FANA = F64([0.3, 1.0, 1.55, 1.98]);
   /* (BH-body: the direction square to each tendril's own way, in the plane across his heading: y, z) */
@@ -1290,17 +1294,17 @@ const BAHA_GL = (() => {
     fP(PV, TROOT[0], TROOT[1], TROOT[2]); const rx = SV[0], ry = SV[1], rz = SV[2]; tp[0] = rx; tp[1] = ry; tp[2] = rz;
     const drawK = max(tmode === 1 ? tk : 0, 0.9 * bow), flickK = tmode === 3 ? tk : 0, run = sstep(0.4, 5, spd), chd = cos(hdS), shd = sin(hdS);
     const lean = cl(max(sstep(0.4, 3, spd), abs(sag), 2.6 * A[SK.pitch] - 0.2));   // (how far the hanging legs and the tail's root lie in each other's way: leaning into travel, sagging)
-    const reach = sqrt(max(100, TLEN * TLEN * 0.86 - rz * rz));
+    const TL1 = TLEN / TLK, reach = sqrt(max(100, TL1 * TL1 * 0.86 - rz * rz));   /* (the Sweep's reach is the first tail's still: hits, wake and tip where they were; the extra length goes into the curve it trails) */
     const iT = t * 0.11, ii = floor(iT), ip = (iT - ii) / 0.24, iFl = ip < 1 && !tmode && hash(ii + 3.3) > 0.3 ? ip : 0, iSg = hash(ii + 9.1) > 0.5 ? 1 : -1;   // (the idle flick: every nine seconds or so, a slow heavy curl, two seconds long, to one side)
     /* (the Sweep's reach: the tail's last joint passes SWK of the old straight reach from him, and the slack of the chain is taken up by the curve it
        trails behind the turn (the bend is solved so the curve is exactly the chain's length: the tip's radius is then the planned one, 2.5 to 3.4
        tiles at his fight size, whatever the height)) */
-    let swB = 0; const swR = reach * 0.73; if (N[I.spin] > 0.0005) st.swDir = 1; else if (N[I.spin] < -0.0005) st.swDir = -1; const swD = st.swDir || 1;
-    if (swK > 0) { let lo = 0, hi = 2.6; for (let it = 0; it < 11; it++) { const Bm = (lo + hi) * 0.5; let len = 0, qx = 0, qy = 0, qz = 0; for (let i = 1; i < NTC; i++) { const u = i / (NTC - 1), r = swR * pow(u, 0.92), b = Bm * u * u, x = -r * cos(b) - 2 * u, y = r * sin(b), z = -(rz - 1.6) * sstep(0, 0.55, u) + 1.2 * sin(PI * u); len += hypot(x - qx, y - qy, z - qz); qx = x; qy = y; qz = z; } if (len < TLEN * 0.99) lo = Bm; else hi = Bm; } swB = (lo + hi) * 0.5; }
+    let swB = 0; const swR = reach * 0.73 * (1.02 + 0.045 * N[I.sweep]); if (N[I.spin] > 0.0005) st.swDir = 1; else if (N[I.spin] < -0.0005) st.swDir = -1; const swD = st.swDir || 1;
+    if (swK > 0) { let lo = 0, hi = 5.2; for (let it = 0; it < 12; it++) { const Bm = (lo + hi) * 0.5; let len = 0, qx = 0, qy = 0, qz = 0; for (let i = 1; i < NTC; i++) { const u = i / (NTC - 1), r = swR * pow(u, 0.92), b = Bm * u * u, x = -r * cos(b) - 2 * u, y = r * sin(b), z = -(rz - 1.6) * sstep(0, 0.55, u) + 1.2 * sin(PI * u); len += hypot(x - qx, y - qy, z - qz); qx = x; qy = y; qz = z; } if (len < TLEN * 0.99) lo = Bm; else hi = Bm; } swB = (lo + hi) * 0.5; }
     const swS = s1(A, SK.swS, swK, swK > A[SK.swS] ? 14 : 30, dt, snap), fr = (1 - swK) * live;   /* (the tail stiffens INTO the sweep: it lashes out as the turn begins, it is not there at once) */
     for (let i = 0; i < NTC; i++) { const u = i / (NTC - 1), j = i * 3; let x = lerp(TC_REST[j], TC_DRAW[j], drawK), y = lerp(TC_REST[j + 1], TC_DRAW[j + 1], drawK) * (1 - 0.3 * run * (1 - drawK)), z = lerp(TC_REST[j + 2], TC_DRAW[j + 2], drawK);
-      y += (7.0 * sin(tw * 0.62 - u * 4.6) + 1.8 * sin(tw * 0.97 - u * 7.0 + 1)) * u * fr * (1 - 0.6 * drawK); x += 2.4 * sin(tw * 0.5 - u * 4.0 + 2) * u * fr; z += 2.0 * sin(tw * 0.74 - u * 5.2 + 0.5) * u * fr * (1 - drawK);
-      z += 2.4 * qb * pow(u, 0.6) * cyc(CY_L, wph - 0.55 * u) * (1 - swK) * (1 - 0.5 * drawK);
+      y += (8.5 * sin(tw * 0.52 - u * 5.2) + 2 * sin(tw * 0.8 - u * 7.6 + 1)) * u * fr * (1 - 0.6 * drawK); x += 3 * sin(tw * 0.42 - u * 4.4 + 2) * u * fr; z += 2.2 * sin(tw * 0.6 - u * 5.6 + 0.5) * u * fr * (1 - drawK);
+      z += 2.4 * qb * pow(u, 0.6) * cyc(CY_L, wph - 0.8 * u) * (1 - swK) * (1 - 0.5 * drawK);
       y *= lerp(0.2 + 0.45 * (1 - lean) * (1 - drawK), 1, sstep(0.08 + 0.12 * lean, 0.3 + 0.18 * lean, u));   /* (BH-body: it leaves him between the long legs before it swings out to a side; drawn in, it coils behind them) */
       x -= 9 * drawK * sstep(0.08, 0.34, u) * (1 - swK);
       if (flickK > 0) { const c = flickK * 1.55 - 0.3, g = exp(-(u - c) * (u - c) / 0.035) * sin(PI * min(1, flickK * 1.15)); y += 16 * g * (0.4 + u) * (u > c ? 1 : -0.6); x -= 5 * g * u; z += 5 * g * u; }
@@ -1319,7 +1323,7 @@ const BAHA_GL = (() => {
           /* (away from the leg; near its root toward the gap between the legs, further on behind them; never along the leg) */
           const w2 = 1.2 * sstep(4, 11, i), w1 = (si ? 1 : -1) * (1.2 - w2), di = 1 / (d + 0.5); let bx = ex * di - w2 * chd - w1 * shd, by = ey * di - w2 * shd + w1 * chd, bz = ez * di; const al2 = (bx * ux + by * uy + bz * uz) / l2; bx -= al2 * ux; by -= al2 * uy; bz -= al2 * uz;
           const k = (R - d) * 1.35 * wK, bl = hypot(bx, by, bz) || 1; TQ[o] += bx / bl * k; TQ[o + 1] += by / bl * k; TQ[o + 2] += bz / bl * k; } } } }
-      const fr2 = max(swS, drawK, sin(PI * flickK), min(1, 1.5 * abs(twist)), min(1, abs(gust)), 0.6 * AV[V.vig]); follow(TL, 0, NTL, TQ, lerp(17, 30, fr2) * stf, lerp(3.6, 7.5, fr2) * stf, lerp(0.72, 0.5, fr2) + 0.25 * zq, dt, snap, shx, shy, 200, 300);
+      const fr2 = max(swS, drawK, sin(PI * flickK), min(1, 1.5 * abs(twist)), min(1, abs(gust)), 0.6 * AV[V.vig]); follow(TL, 0, NTL, TQ, lerp(14, 30, fr2) * stf, lerp(2.9, 7.5, fr2) * stf, lerp(0.74, 0.5, fr2) + 0.25 * zq, dt, snap, shx, shy, 200, 300);
       /* (the chain: no joint lower than the tail is thick; each bone looks down its link, its front carried on from the bone before) */
       chainLay(TL, 0, NTL, rx, ry, rz, TLSEG, tailR(NTL - 1) * 0.9 + 0.4, 0.766, tp, 3, st.cd, 0, snap ? -1 : 30 * dt);   /* (a tail joint bends 40 degrees at most) */
       let px = rx, py = ry, pz = rz; fD(PV, -1, 0, 0); let dx = SV[0], dy = SV[1], dz = SV[2]; const b0 = B.TL0;
@@ -1401,7 +1405,7 @@ const BAHA_GL = (() => {
     for (let w = 0; w < 3; w++) for (let si = 0; si < 2; si++) { const W = WING[w]; for (let j = 0; j < W.f.length; j++) { const FF = W.ff, f = WB0[w][si] + 4 + j;
       for (let q = 1; q <= 2; q++) { fP(f, 0, fingerY(FF[j * 4 + 3], FF[j * 4 + 2], q * 0.5) * (si ? -1 : 1) * FSC[f], FF[j * 4 + 2] * q * 0.5 * FSC[f]); const x = SV[0] * K, y = (SV[1] * se2 - SV[2] * ce2) * K; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } } }
     for (let i = 0, tp = st.tp; i <= NTL; i += 3) { const x = tp[i * 3] * K, y = (tp[i * 3 + 1] * se2 - tp[i * 3 + 2] * ce2) * K; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    const mt = 9 * K; for (let j = 0; j < NTR; j++) { const f = (TRB + j) * 12, x = FR[f + 9] * K, y = (FR[f + 10] * se2 - FR[f + 11] * ce2) * K; if (x - mt < x0) x0 = x - mt; if (x + mt > x1) x1 = x + mt; if (y - mt < y0) y0 = y - mt; if (y + mt > y1) y1 = y + mt; }   /* (BH-body: every knot, and room for the ribbon's breadth and glow: it was cut off straight at the drawing's edge) */
+    const mt = 9 * TWK * K; for (let j = 0; j < NTR; j++) { const f = (TRB + j) * 12, x = FR[f + 9] * K, y = (FR[f + 10] * se2 - FR[f + 11] * ce2) * K; if (x - mt < x0) x0 = x - mt; if (x + mt > x1) x1 = x + mt; if (y - mt < y0) y0 = y - mt; if (y + mt > y1) y1 = y + mt; }   /* (BH-body: every knot, and room for the ribbon's breadth and glow: it was cut off straight at the drawing's edge) */
     for (let ti = 0; ti < NTEN; ti++) { const b0 = TK0 + ti * NKF; for (let q = 0; q < nk; q += 2) { const f = (b0 + q) * 12, x = FR[f + 9] * K, y = (FR[f + 10] * se2 - FR[f + 11] * ce2) * K; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
     ext[0] = x0 - m; ext[1] = y0 - m; ext[2] = x1 + m; ext[3] = y1 + m;
     /* the shading: star, joints, eyes (they blink), charge; blades, tendrils, throat, convergence; the six wing pulses */
@@ -1587,7 +1591,7 @@ const BAHA_GL = (() => {
   const STILLS = {};
   function drawAnima(c, k, x, y, size, t, o) { o = o || {}; if (!usable()) return false; const ip = o.inst && o.inst.bhS; let S = ip; if (!S) { S = STILLS[k] || (STILLS[k] = Object.assign(idle(k - 1, 0), { ground: 0 })); S.t = t || 0; S.face = o.flip ? -1 : 1; }
     return draw(c, x, y, size, S, { alpha: o.alpha == null ? 1 : o.alpha, tile: o.tile, full: !ip, bloom: ip ? 0 : 0.6, shadow: !!ip }); }
-  return { API: 1, SCALE, HEIGHT, MT, WS, STATS, RES, ANCH, GROUPS, BONE, WING, PIST, LPIST, NTL, TLSEG, NTEN, HEADK, BODYK, ARMK, NKS, NKW, usable, ok: usable, warm, ensure, step, upload, draw, drawPreview, anchor, bounds, covers, release, free: release, stats, gpuCount, gpuBytes,
+  return { API: 1, SCALE, HEIGHT, MT, WS, STATS, RES, ANCH, GROUPS, BONE, WING, PIST, LPIST, NTL, NTS, TLSEG, tailR: i => tailR(i) * TSLIM, NTEN, HEADK, BODYK, ARMK, NKS, NKW, usable, ok: usable, warm, ensure, step, upload, draw, drawPreview, anchor, bounds, covers, release, free: release, stats, gpuCount, gpuBytes,
     idle, idlePose: idle, solve, parts, census, tailPoints, stroke, drawAnima, kOf, unitOf, lights: LIGHTS, get off() { return NOGL; }, get up() { return !!(DL && DL.up); }, get fullUp() { if (!D || !D.G) return false; for (const k in D.G) if (D.G[k].gl) return true; return false; }, dropFull, ready: () => !!(D && D.ready) || !!(DL && DL.ready), meshes: lo => { const d = lo ? DL : D; return (d && d.G) || null; },
     _dbg: { HN_C, HN_R, FR, FSC, BIND, wingFK, solve0, data } };
 })();
