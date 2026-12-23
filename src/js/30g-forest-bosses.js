@@ -245,6 +245,7 @@ AF.mod('bosses', (X, made) => {
   });
   /* a body's own step: the engine's mover (the world's walk rule: no ledge over a metre down), kept on its arena and out of a camp */
   function stepBody(b, dx, dy) {
+    if (hyp(dx, dy) < 1e-6) return false;                                       // (a step lost in rounding is no wall)
     const m = b.m, nx = m.x + dx, ny = m.y + dy;
     if (b.home) { const d0 = hyp(m.x - b.home.x, m.y - b.home.y), d1 = hyp(nx - b.home.x, ny - b.home.y); if (d1 > (b.spec.leash || C.LEASH) && d1 > d0) return true; }
     if (inCamp(nx, ny)) return true;
@@ -358,7 +359,7 @@ AF.mod('bosses', (X, made) => {
     const m = b.m, k = b.clash, ob = bodies.get(k.other), pose = b.pose, R = b.R;
     b.aggro = false; m.aggro = true;
     const om = ob ? ob.m : null, fx2 = om ? om.x : CL ? CL.x : m.x + 1, fy2 = om ? om.y : CL ? CL.y : m.y;
-    if (k.cast && !R.c) {                                                          // an ordered cast: a short step into its range, then the wind-up
+    if (k.cast && (!R.c || R.c.ph === 2)) {                                                          // an ordered cast: a short step into its range, then the wind-up
       const mv = b.spec.moves[k.cast.ix], d = hyp(fx2 - m.x, fy2 - m.y) / S, late = g.t - k.cast.t > C.PREP_S;
       const da = angd(Math.atan2(fy2 - m.y, fx2 - m.x), m.a), mt = 8 * dt; m.a += clamp(da, -mt, mt);
       if (!om || om.dead) { k.cast = null; return; }
@@ -487,7 +488,7 @@ AF.mod('bosses', (X, made) => {
     stagger: (id, s, o) => { const b = bodies.get(id); return b ? stagger(b, s, (o && o.by) || 'player', o && o.type) : false; },
     resists: (id, type) => { const b = bodies.get(id); return !!(b && (b.resist[type] || 0) > g.t); },
     /* a clash exchange the director hands over: true only if this body will cast it and report the outcome (hunt.exchange) */
-    rival: (att, vic, mv, key) => { const b = bodies.get(att), ob = bodies.get(vic); if (!b || !ob || !b.clash || b.m.dead || ob.m.dead || g.t < b.R.stun || b.R.busy()) return false; const h = H(); b.clash.cast = { ix: mv, key, t: g.t }; b.clash.castAt = h && h.now ? h.now() : 0; b.clash.castKey = key; return true; },
+    rival: (att, vic, mv, key) => { const b = bodies.get(att), ob = bodies.get(vic); if (!b || !ob || !b.clash || b.m.dead || ob.m.dead || g.t < b.R.stun || b.clash.cast) return false; { const c = b.R.c; if (c && (c.ph === 0 || (c.ph === 1 && c.M.w + c.M.a - c.t > C.PREP_S))) return false; }   /* (the last moments of its answer to the exchange before: the order waits for them) */ const h = H(); b.clash.cast = { ix: mv, key, t: g.t }; b.clash.castAt = h && h.now ? h.now() : 0; b.clash.castKey = key; return true; },
     /* which of the candidates it would rather cast at its rival: in range from where it stands, off cooldown, not the last one */
     pick: (id, q) => { const b = bodies.get(id), ob = q && bodies.get(q.rival); if (!b || !q || !q.cands || !q.cands.length) return -1; const d = ob ? hyp(ob.m.x - b.m.x, ob.m.y - b.m.y) / S : C.STATION * 2 / S; let best = -1, bs = -1e9;
       for (const ix of q.cands) { const m = b.spec.moves[ix], s = (d >= m.range[0] && d <= m.range[1] ? 4 : 0) + (g.t >= b.R.cd[ix] ? 2 : 0) + (ix !== b.R.last ? 1 : 0) - ix * 0.01; if (s > bs) { bs = s; best = ix; } } return best; },

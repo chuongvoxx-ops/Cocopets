@@ -15,7 +15,7 @@
   AF_BOSS.def('thornwake', {
     r: 1.3, speed: 3.2, turn: 2.6, far: 9, leash: 13, cycle: 5,
     col: { tell: '#E0B64A', edge: '#7A5A14', body: '#5B6068', bar: '#C9A227' },
-    policy: [{ when: 'open', m: 0 }, { late: true, after: 3, m: 5 }, { when: 'miss', m: 2 }, { when: 'contact', m: 1 }, { when: 'far', m: 3 }, { when: 'circling', m: 4 }],
+    policy: [{ when: 'open', m: 0 }, { late: true, after: 3, m: 5 }, { when: 'miss', m: 2 }, { late: true, m: 3 }, { when: 'contact', m: 1 }, { when: 'far', m: 3 }, { when: 'circling', m: 4 }],      // (late, 4 comes round whenever it is ready, close or far, so that 6 can follow it)
     fallback: [0, 1, 3, 2, 4],
     moves: [
       { range: [5, 18], tell: 'A hoof cuts two grooves',
@@ -32,7 +32,7 @@
       { range: [0, 11], aim: 'keep', tell: 'The rump lifts',
         subs: c => [{ g: 0, t0: 0, t1: c.M.a, ground: true, fx: 'crack', sw: c.sect(-1.5, 0, 0.6, 11), s: u => { const r1 = 2 + 9 * u; return c.sect(-1.5, 0, r1 - 1.4, r1); } }],
         safe: () => [[13, 0, 'beyond the ring (or a hop over its lip)']] },
-      { range: [6, 16], tell: 'Pebbles rise in three lines',
+      { range: [2.5, 16], tell: 'Pebbles rise in three lines',
         subs: c => [0, 1, 2].map(i => { const a = (i - 1) * FAN * c.side, x = 2 * Math.cos(a), y = 2 * Math.sin(a); return { g: i, t0: 0.45 * i, t1: 0.45 * i + 0.5, fx: 'crack', label: String(i + 1), sw: c.lane(x, y, a, 14, 1.6), s: u => c.lane(x, y, a, 14 * Math.min(1, 0.1 + u * 1.8), 1.6) }; }),
         safe: () => [[10 * Math.cos(FAN / 2), 10 * Math.sin(FAN / 2), 'between two furrows']] },
       { range: [0, 12], tell: 'Roots pull apart at its sides',

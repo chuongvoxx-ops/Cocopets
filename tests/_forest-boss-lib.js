@@ -8,8 +8,10 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..'), rd = f => fs.readFileSync(path.join(ROOT, 'src/js', f), 'utf8');
 const BOSS_FILES = fs.readdirSync(path.join(ROOT, 'src/js')).filter(f => /^30g\d*-forest-.*\.js$/.test(f)).sort();
 const BASE = ['30a-forest-data.js', '30b-forest-core.js'], HUNT = ['30h-forest-hunt.js', '30h2-forest-trails.js'];
-function load(withHunt, extra) {
-  const files = BASE.concat(BOSS_FILES, withHunt ? HUNT : []);
+/* (o.world of stage(): load(true, null, true) adds the REAL ground, 30c and 30d, with the few names 30d expects around it) */
+const GROUND = () => ({ performance, BIOMES: {}, BIOME_ORDER: ['halls'], DARK_COL: {}, clamp: (v, a, b) => Math.max(a, Math.min(b, v)), lerp: (a, b, t) => a + (b - a) * t, reduceMotion: false, st: { lowFx: false } });
+function load(withHunt, extra, ground) {
+  const files = BASE.concat(ground ? ['30c-forest-terrain.js', '30d-forest-world.js'] : [], BOSS_FILES, withHunt ? HUNT : []); if (ground) extra = Object.assign(GROUND(), extra || {});
   const src = `(() => { 'use strict';\n${files.map(rd).join('\n')}\nreturn { AF, AF_DATA, AF_BOSS, AF_HUNT: typeof AF_HUNT !== 'undefined' ? AF_HUNT : null }; })()`;
   return vm.runInNewContext(src, Object.assign({ console }, extra || {}), { filename: 'forest-boss-bundle.js' });
 }
@@ -50,8 +52,8 @@ function stage(o) {
     /* the engine's hitMon, as far as a boss body goes: a boss shrugs most of a stun, health falls, at zero it is killed once */
     hitMon(m, dmg, q) { if (!m || m.dead) return 0; q = q || {}; m.hp -= dmg; T.hits.push({ id: m.af && m.af.actor, dmg, src: q.src || 'normal', t: g.t }); if (q.stun) m.stun = Math.max(m.stun, q.stun * 0.25); if (m.hp <= 0) { m.dead = true; T.kills.push(m.af.actor); T.made.bosses.engine.onKill(m, false, ''); } return dmg; },
     hurtPet(d, src, q) { if (me.dead) return false; if (q && q.ground && me.air) return false; T.hurts.push({ d, by: src && src.af && src.af.actor, t: g.t, x: me.x, y: me.y, ground: !!(q && q.ground) }); return true; },
-    moveEnt(e, dx, dy) { e.x += dx; e.y += dy; return false; }, push() {}, jumpAir: () => me.air,
-    sx: x => x, sy: y => y, Tz: () => 32, W: () => 390, H: () => 844 };
+    moveEnt(e, dx, dy, mode) { if (T.made && T.made.world) return T.made.world.engine.move(e, dx, dy, mode || 0); e.x += dx; e.y += dy; return false; }, push() {}, jumpAir: () => me.air,
+    sx: x => x, sy: y => y, Tz: () => 32, W: () => 390, H: () => 844, TS: () => 32, SK: () => 1, zones: [], cam: { x: me.x, y: me.y }, M: { start: { x: me.x, y: me.y } }, part() {}, shake() {}, sfx: {}, warmView() {} };
   /* W8's camp, as a stub when asked: a protected circle (where a chase stops) */
   if (o.camp) { const k = o.camp; AF.mod('camp', () => ({ protect: (x, y) => Math.hypot(x - k.x, y - k.y) < k.r })); } else AF.mod('camp', () => ({}));
   AF.scope.open();

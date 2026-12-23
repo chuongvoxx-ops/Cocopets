@@ -20,8 +20,7 @@ let fails = 0, n = 0; const ok = (c, s) => { n++; console.log((c ? 'ok   ' : 'FA
   const shot = async name => { await T.frames(3); await page.screenshot({ path: path.join(SHOTDIR, `boss-${name}.png`) }); };
   const M1 = AF.pad(1, 'M');
   const t0 = Date.now();
-  await page.evaluate(([at, L]) => { const P = window.__pp; if (P.arc.open) P.closeArcade(true); P.st.energy = 100; window.__AF_ENTER = { start: at, L, d: 1 }; P.dun.startDungeon(1); }, [{ x: M1.x - 4, y: M1.y + 4 }, LVL]);
-  await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 900000 }); await page.evaluate(() => window.__pp.beginPlay()); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 60000 });
+  await T.enter({ x: M1.x - 4, y: M1.y + 4 });      // the forest's own door (AF.game.start), then set down in the arena of 01
   console.log(`  stage ready in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   /* the test's hands: the page's loop paused (it still draws), the forest clock on the steps */
   await page.evaluate(() => { const P = window.__pp, A = window.__AF, G = P.arc.game, D = G._dbg, K = window.__K = { now: 1000, G, D, me: D.me, g: D.g, made: D.RIFT.made };

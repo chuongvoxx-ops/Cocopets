@@ -88,12 +88,12 @@ let saveAtClash = null, liveSchedule = null;
   T.step(3.5, () => { me.x = m.x + 3; me.y = m.y; }); ok(T.ev('af:boss:cast').filter(e => e.id === tw).length > T.ev('af:boss:cast').slice(0, c0).filter(e => e.id === tw).length, 'then it fights on');
   /* the loser killed in the middle of its road */
   guard = 0; while (H.actor(nc) && !H.actor(nc).route && guard++ < 50) T.step(0.1);
-  T.step(3, () => T.near(nc, 4)); const pn = H.pos(nc), deadBefore = T.ev('af:hunt:dead').length;
-  ok(H.actor(nc).state === 'yielding' && hyp(mn.x - pn.x, mn.y - pn.y) < 1, 'the pet follows the yielding dragon down its road');
-  T.X.hitMon(mn, 1e9, {}); T.step(0.3);
+  T.step(3, () => T.near(nc, 4)); const my = B.body(nc) || mn, pn = H.pos(nc), deadBefore = T.ev('af:hunt:dead').length;
+  ok(H.actor(nc).state === 'yielding' && hyp(my.x - pn.x, my.y - pn.y) < 1, 'the pet follows the yielding dragon down its road');
+  T.X.hitMon(my, 1e9, {}); T.step(0.3);
   const dd = T.ev('af:hunt:dead').filter(e => e.id === nc), bd = T.ev('af:boss:dead').filter(e => e.id === nc);
   ok(dd.length === 1 && dd[0].reward === true && dd[0].trophy === 'Tide pearl' && T.ev('af:hunt:dead').length === deadBefore + 1, 'a fatal blow on the road: one defeat, one reward (the Tide pearl), there');
-  ok(bd.length === 1 && bd[0].trophy === 'Tide pearl' && /Aqua scale/.test(bd[0].trail) && !H.actor(nc) && !B.body(nc) && !T.mons.includes(mn), 'the body is gone with its actor; af:boss:dead carries the trophy and the trail kind');
+  ok(bd.length === 1 && bd[0].trophy === 'Tide pearl' && /Aqua scale/.test(bd[0].trail) && !H.actor(nc) && !B.body(nc) && !T.mons.includes(my), 'the body is gone with its actor; af:boss:dead carries the trophy and the trail kind');
   const slot = H.slots().find(s => !s.id); ok(slot && slot.due - T.now() >= 119000 && slot.due - T.now() <= 180000, 'its slot is refilled after 120-180 s by somebody new');
   const evN = T.events.length; T.step(2); ok(!T.events.slice(evN).some(e => e[1].id === nc), 'no order survives the dead actor');
   T.close(); ok(T.mons.filter(x => x.af).length === 0 && T.AF.listeners() === 0, 'leaving the forest takes every body and listener with it');
@@ -150,7 +150,7 @@ let saveAtClash = null, liveSchedule = null;
 
 /* ---------- D2. a trap's stagger and the 20 s of resistance; a camp's boundary ---------- */
 { const M1 = L.AF.pad(1, 'M'), T = stage({ L, level: 10, camp: { x: M1.x + 9, y: M1.y, r: 3 } }), H = T.H, B = T.B; const tw = H.force({ seed: 4, place: PLACE }).ids[0];
-  T.near(tw, 5); T.step(1.5); B.cast(tw, 0, T.me); T.step(0.3);
+  T.near(tw, 5); T.step(1.5); { let q = 0; while ((B.busy(tw) || !B.cast(tw, 0, T.me)) && q++ < 100) T.step(0.1); } T.step(0.3);
   ok(B.stagger(tw, 0.6, { by: 'trap', type: 'T' }) === true && !B.busy(tw) && B.info(tw).pose, 'the first activation of a trap staggers it (its wind-up is lost)');
   ok(T.ev('af:boss:stagger').some(e => e.id === tw && e.by === 'trap' && e.type === 'T'), 'af:boss:stagger says so (by: trap)');
   T.step(5); ok(B.stagger(tw, 0.6, { by: 'trap', type: 'T' }) === false && B.resists(tw, 'T'), 'the same mechanism is resisted for 20 s');
