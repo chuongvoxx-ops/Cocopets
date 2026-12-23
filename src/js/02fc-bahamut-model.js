@@ -427,10 +427,10 @@ const BAHA_GL = (() => {
      head is long. [root x, th on the skull, elevation, splay out, length, half width, form (0 always, 1 from the second form, 2 the third), arch (its back's
      rise), tip (the last third's turn, + up)] (the left side; mirrored) */
   const HORNS = [
-    [2.35, 1.36, 0.98, 0.1, 1.8, 0.3, 0, 0.06, 0], [1.75, 1.34, 0.86, 0.1, 3.3, 0.42, 0, 0.07, 0.02], [1.0, 1.3, 0.7, 0.12, 5.6, 0.54, 0, 0.07, 0.03], [0.25, 1.2, 0.52, 0.17, 8.4, 0.66, 0, 0.05, 0.06],
-    [-0.45, 1.05, 0.32, 0.24, 10.2, 0.76, 0, 0.05, 0.08], [-0.6, 0.74, 0.08, 0.3, 8.0, 0.72, 0, 0.08, 0.02], [-0.6, 0.42, -0.2, 0.34, 6.2, 0.66, 0, 0.09, -0.02],
-    [-0.4, 0.12, -0.5, 0.32, 4.4, 0.56, 1, 0.09, -0.02], [0.75, 0.9, 0.42, 0.36, 5.4, 0.5, 1, 0.07, 0.03],
-    [-0.9, 1.36, 0.44, 0.08, 8.2, 0.6, 2, 0.05, 0.07], [0.5, 0.5, -0.02, 0.44, 4.2, 0.46, 2, 0.08, 0]];
+    [2.35, 1.36, 0.6, 0.1, 1.6, 0.3, 0, 0.06, 0], [1.75, 1.34, 0.5, 0.1, 2.8, 0.42, 0, 0.07, 0], [1.0, 1.3, 0.39, 0.12, 4.6, 0.54, 0, 0.07, 0], [0.25, 1.2, 0.28, 0.17, 6.4, 0.66, 0, 0.05, 0.02],   /* (BH-body: the crown laid back and its tallest a quarter shorter: from the front the great horns make the silhouette, not a fan of spikes) */
+    [-0.45, 1.05, 0.16, 0.24, 7.6, 0.76, 0, 0.05, 0.03], [-0.6, 0.74, 0.08, 0.3, 8.0, 0.72, 0, 0.08, 0.02], [-0.6, 0.42, -0.2, 0.34, 6.2, 0.66, 0, 0.09, -0.02],
+    [-0.4, 0.12, -0.5, 0.32, 4.4, 0.56, 1, 0.09, -0.02], [0.75, 0.9, 0.24, 0.36, 4.8, 0.5, 1, 0.07, 0.01],
+    [-0.9, 1.36, 0.24, 0.08, 6.4, 0.6, 2, 0.05, 0.02], [0.5, 0.5, -0.02, 0.44, 4.2, 0.46, 2, 0.08, 0]];
   /* (BH-body, as the user described them) THE TWO GREAT HORNS: out of the sides of the skull behind the eyes, straight out sideways and level for their
      first half, then one smooth strong curve up and a little back to a fine point: from the front a wide shallow cradle round the head. HNL a horn's length
      along its curve (1.7 of the head's, beak to jaw hinge), HNR its radius at the root (a quarter of the head across), HNB the bend: where it begins, the
@@ -451,9 +451,9 @@ const BAHA_GL = (() => {
       T, V, MT.horn, { e: (t, v) => { let l = 0; for (const q of HNG) if (abs(t + 0.004 - q[0]) < 0.002) l = 0.42 * q[1]; return max(l, pow(max(0, cos(v * TAU)), lo ? 4 : 8)); }, a: t => t, flip: sg > 0 });
     cnt('greatHorn'); }
   /* the dark red light deep between them: short thin blades of the tail's red, set inside the long ones */
-  const HORNR = [[0.5, 1.22, 0.6, 0.1, 4.4, 0.62], [-0.2, 1.1, 0.42, 0.18, 6.0, 0.8], [-0.6, 0.88, 0.2, 0.22, 5.8, 0.86], [-0.7, 0.58, -0.06, 0.26, 5.0, 0.8], [-0.6, 0.26, -0.34, 0.26, 4.0, 0.7]];
+  const HORNR = [[0.5, 1.22, 0.34, 0.1, 4.0, 0.62], [-0.2, 1.1, 0.24, 0.18, 5.4, 0.8], [-0.6, 0.88, 0.2, 0.22, 5.8, 0.86], [-0.7, 0.58, -0.06, 0.26, 5.0, 0.8], [-0.6, 0.26, -0.34, 0.26, 4.0, 0.7]];
   /* the crown's second layer, close on the skull over the roots of the long ones: short broad blades, every other one gold: [root x, th, elevation, splay, length, half width, gold] */
-  const HORN2 = [[1.75, 1.14, 0.62, 0.16, 2.6, 0.38, 1], [0.95, 1.08, 0.46, 0.2, 3.6, 0.46, 0], [0.2, 0.96, 0.32, 0.26, 4.6, 0.52, 1], [0.1, 0.62, 0.06, 0.32, 4.2, 0.5, 0], [0.1, 0.3, -0.16, 0.32, 3.8, 0.46, 1], [0.0, 0.02, -0.44, 0.28, 3.2, 0.42, 0]];
+  const HORN2 = [[1.75, 1.14, 0.42, 0.16, 2.4, 0.38, 1], [0.95, 1.08, 0.3, 0.2, 3.3, 0.46, 0], [0.2, 0.96, 0.32, 0.26, 4.6, 0.52, 1], [0.1, 0.62, 0.06, 0.32, 4.2, 0.5, 0], [0.1, 0.3, -0.16, 0.32, 3.8, 0.46, 1], [0.0, 0.02, -0.44, 0.28, 3.2, 0.42, 0]];
   /* a crown or spine needle from p along d: a flattened diamond section, two dark flanks a side parted by a crease, a narrow gold bevel along its
      lower edge; `up` the side its back faces. o: arch, tip (shares of L), th its thickness (share of w), nu, mF, mE, two (both edges gold) */
   function needle(Bd, p, d, up, L, w, o) { const z = norm(d); let y = norm(sub(up, mul(z, dot(up, z)))); const x = cross(z, y), ar = o.arch || 0, tp = o.tip || 0, th = o.th == null ? 0.42 : o.th, mF = o.mF == null ? TI : o.mF, mE = o.mE == null ? MT.goldEdge : o.mE, bv = o.bv == null ? 0.66 : o.bv;
