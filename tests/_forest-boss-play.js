@@ -38,7 +38,7 @@ let fails = 0, n = 0; const ok = (c, s) => { n++; console.log((c ? 'ok   ' : 'FA
   ok(r.took.boss === 'bosses' && r.took.drawBoss === 'bosses' && r.at.d === 1, `the engine's boss, drawBoss and onKill hooks are the bosses' (${r.took.onKill}); the pet stands in 01 ${r.at.pad || ''}`);
   ok(r.lvl === Math.min(200, r.L + 2) && r.ref.hp === r.base.hp - 25 * (r.stage - 1) && Math.abs(r.ref.atk - 8 - 1.6 * LVL) < 1e-9, `party level ${r.L}: boss level ${r.lvl}; the reference pet is the game's own level table (petCombat's base at level ${LVL}: ${r.base.hp} HP)`);
   /* the director's own three kept out of the way while the moves are measured */
-  await page.evaluate(() => { const K = window.__K; K.H.force({ seed: 3, place: [{ sp: 'orivane', d: 11 }, { sp: 'raku', d: 10 }, { sp: 'vesperax', d: 12 }] }); K.step(40); });
+  await page.evaluate(() => { const K = window.__K; K.H.force({ seed: 3, place: [{ sp: 'orivane', d: 11 }, { sp: 'raku', d: 10 }, { sp: 'vesperax', d: 12 }] }); if (K.made.pop && K.made.pop.hold) K.made.pop.hold(1, true); K.step(40); });      // (and 01's packs away: what is measured is the boss alone)
 
   if (PART.includes('moves')) for (const id of r.defs) {
     const res = await page.evaluate(async ([id, M]) => {
@@ -128,7 +128,7 @@ let fails = 0, n = 0; const ok = (c, s) => { n++; console.log((c ? 'ok   ' : 'FA
   if (PART.includes('hunt')) {
     /* ---- the reproducible hunt, in play ---- */
     r = await page.evaluate(async M => { const K = window.__K, H = K.H, B = K.B; for (const b of B.bodies()) B.despawn(b.id); K.put(M.x - 4, M.y + 3); K.step(2);
-      const ids = H.force({ seed: 11, place: [{ sp: 'thornwake', d: 1 }, { sp: 'nacrecoil', d: 5 }, { sp: 'orivane', d: 11 }] }).ids; K.ids = ids; K.ev.length = 0; K.step(60);
+      const ids = H.force({ seed: 11, place: [{ sp: 'thornwake', d: 1 }, { sp: 'nacrecoil', d: 5 }, { sp: 'orivane', d: 11 }] }).ids; K.ids = ids; K.ev.length = 0; if (K.made.pop && K.made.pop.hold) K.made.pop.hold(1, false); K.step(60);
       return { ids, body: !!B.body(ids[0]), n: B.bodies().length, roster: H.roster().map(a => a.key + '@' + a.d + ':' + a.state), hp: H.actor(ids[0]).hpMax }; }, M1);
     ok(r.ids.every(Boolean) && r.body && r.n === 1, `Thornwake at 01 (with a body), Nacrecoil at 05 and Orivane at 11 (actors): ${r.roster.join(', ')}`);
     await shot('hunt-1-thornwake-at-01');
