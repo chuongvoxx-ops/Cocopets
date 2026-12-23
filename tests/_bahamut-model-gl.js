@@ -10,7 +10,11 @@ const path = require('path'), fs = require('fs');
   const OUT = process.env.OUT || null; if (OUT) fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog', '--allow-file-access-from-files'] });
   const page = await browser.newPage({ viewport: { width: 900, height: 700 } }); const errors = [];
-  page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n')[1])); page.on('console', m => { if (m.type() === 'error' || (m.type() === 'warning' && /Bahamut|Michael|Jorm/.test(m.text()))) errors.push('console: ' + m.text().slice(0, 600)); });
+  page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n')[1])); /* (BH-final) three 'Failed to load resource' console errors belong to this test page, not to the game: the web fonts (no network here) and the start-up loading picture's two
+     candidates on a file:// page (12b LOAD_PICS: the artifact store's /_blob/<id>, then loading/<name>.jpg beside the page; in the repository it is assets/loading/, which the web build
+     copies to dist/loading/ where the site finds it first; the page shows its gradient meanwhile). They are told by their URL and left out; any other failed load still fails the test. */
+  const NOT_OURS = /^https?:\/\/(fonts\.(googleapis|gstatic)|accounts\.google)\.com\/|^file:\/\/\/_blob\/[0-9a-f]+$|\/loading\/[a-z]+\.jpg$/;
+  page.on('console', m => { if (m.type() === 'error' && /^Failed to load resource/.test(m.text()) && NOT_OURS.test((m.location() || {}).url || '')) return; if (m.type() === 'error' || (m.type() === 'warning' && /Bahamut|Michael|Jorm/.test(m.text()))) errors.push('console: ' + m.text().slice(0, 600) + ' ' + ((m.location() || {}).url || '').slice(0, 200)); });
   await page.addInitScript(() => { window.__NG_GL = 1; window.__BH_GL = 1; window.__BH_GLHQ = 1; window.__BH_KEEPFULL = 1; window.__MI_GL = 1; window.__MI_GLHQ = 1; window.__JM_GL = 1; window.__JM_GLHQ = 1; });
   await page.goto('file://' + path.resolve(process.env.HTML || 'test.html')); await page.waitForFunction(() => window.__pp || window.__mini, null, { timeout: 900000 });
   const R = await page.evaluate(async () => {
