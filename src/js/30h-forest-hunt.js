@@ -230,7 +230,7 @@ const AF_HUNT = (() => {
     o = o || {};
     const T = topo(), G = T.G;
     const clock = o.now || (() => AF.clock.now()), out = o.emit || ((n, p) => AF.emit(n, p));
-    const stats = o.stats || (() => 1000), legal = o.legal || (() => true);
+    const stats = o.stats || (() => 1000), legal = o.legal || (() => true), able = o.able || (() => true);   // able(sp): may this species be drawn at all (AF-int: one with no body yet is not)
     let B = o.bodies || null, P = o.pop || null, geo = o.geo || null;
     let S = clean(o.state), dice = AF.dice(S.rs, true), NOW = S.t, nextT = -1, busy = false;
     const F = { clash: null, dest: {}, exit: 0 };                 // one-shot script overrides (tests, the dev panel); never saved
@@ -310,7 +310,7 @@ const AF_HUNT = (() => {
     /* the shuffled seven-species bag: every type has its turn before any comes round again; a wish (a map pin on a species
        not in the forest, a camp lure) goes to the front of the next free slot */
     function nextSpecies() {
-      const active = sp => S.act.some(a => a.sp === sp);
+      const active = sp => !able(sp) || S.act.some(a => a.sp === sp);
       if (S.want >= 0 && !active(S.want)) return S.want;
       for (let pass = 0; pass < 2; pass++) { for (const sp of S.bag) if (!active(sp)) return sp; const fill = []; for (let i = 0; i < NSP; i++) if (!S.bag.includes(i)) fill.push(i); for (let i = fill.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), t = fill[i]; fill[i] = fill[j]; fill[j] = t; } S.bag = S.bag.concat(fill); }
       return -1;
@@ -337,7 +337,7 @@ const AF_HUNT = (() => {
     /* first entry: three species from the bag into three distinct home arenas away from the entry tent, two links apart
        from one another where that can be had */
     function fill(entry) {
-      const sps = []; while (sps.length < C.CAP) { const sp = nextSpecies(); if (sp < 0) break; takeSpecies(sp); sps.push(sp); }
+      const sps = []; while (sps.length < C.CAP) { const sp = nextSpecies(); if (sp < 0 || sps.includes(sp)) break; takeSpecies(sp); sps.push(sp); }
       const homes = sps.map(sp => D.bosses[sp].homes.filter(d => d !== entry && legal(sp, d)));
       let best = -1, opts = [];
       const walk = (i, pick) => { if (i === sps.length) { let sc = 0; for (let p = 0; p < pick.length; p++) for (let q = p + 1; q < pick.length; q++) if (T.dd[pick[p]][pick[q]] >= 2) sc++; if (sc > best) { best = sc; opts = []; } if (sc === best) opts.push(pick.slice()); return; } for (const d of homes[i]) if (!pick.includes(d)) { pick.push(d); walk(i + 1, pick); pick.pop(); } };
@@ -875,6 +875,10 @@ AF.mod('hunt', (X, made) => {
     state: br && br.hunt,
     stats: () => { const L = Pm && Pm.level ? Pm.level() : 1, s = Bm && Bm.stats ? Bm.stats(L + 2) : null; return s && s.hp > 0 ? s.hp : 1000; },
     bodies, pop: Pm,
+    /* (AF-int) what this build can show: a species whose boss file is not here yet has no body, and a district the population does
+       not fill yet is bare: neither is given a roaming beast. Both open by themselves as the files and AF_POP.C.PASS do */
+    able: sp => !Bm || typeof AF_BOSS === 'undefined' || !!AF_BOSS.of(sp),
+    legal: (sp, d) => !Pm || typeof AF_POP === 'undefined' || !AF_POP.C.PASS || AF_POP.C.PASS.includes(d),
     geo: W && W.along && W.line ? (ref, f) => { const l = W.line(ref); if (!l || l.length < 2) return null; let len = 0; for (let i = 1; i < l.length; i++) len += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); return W.along(ref, f * len); } : null,
   });
   if (br) br.hunt = H.state();                    // the director's state is the save branch: saving st saves the hunt
@@ -898,13 +902,14 @@ AF.mod('hunt', (X, made) => {
       offs.push(AF.on('af:hunt:dead', e => { if (Bm && Bm.despawn && e) Bm.despawn(e.id); }));
       const me = X && X.me, at = W && W.where && me ? W.where(me.x, me.y) : null;
       H.enter({ d: at ? at.d : 1 });
+      H.rescale();                                 // (AF-int: a party that changed level between visits: af:level went out before this module listened)
     },
     destroy() { while (offs.length) offs.pop()(); },
     update() { H.tick(); },
     slow(dt) {
       const me = X && X.me; if (!me) return;
       const at = W && W.where ? W.where(me.x, me.y) : null, fl = me.fl | 0;
-      H.look({ d: at ? at.d : 0, x: me.x, y: me.y, fl, sees: W && W.los ? (id, q) => W.los({ x: me.x, y: me.y, fl }, q) : null, where: Bm && Bm.body ? id => { const b = Bm.body(id); return b ? { x: b.x, y: b.y, fl: (b.af && b.af.fl) | 0 } : null; } : null });
+      H.look({ d: at ? at.d : 0, x: me.x, y: me.y, fl, sees: W && W.los ? (id, q) => W.los({ x: me.x, y: me.y, fl }, q) : null, where: Bm && Bm.body ? id => { const b = Bm.body(id); return b ? { x: b.x, y: b.y, fl: (b.fl != null ? b.fl : b.af && b.af.fl) | 0 } : null; } : null });
       acc += dt || 0.2; if (acc >= 0.5) { acc = 0; bodiesTick(me); }
     },
   });

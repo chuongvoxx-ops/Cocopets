@@ -107,7 +107,7 @@
       /* the camp lure (the hunt director, 30h): a wish for one kind of great beast; the next free slot is biased to it. Set at a
          camp only; one that is already in the forest is simply there (the map's pin is the way to follow it) */
       lure(sp) { const h = made.hunt; if (!h || typeof h.lure !== 'function' || !here) return { ok: false }; let r = null; try { r = h.lure(sp == null || sp < 0 ? -1 : sp, 'lure'); } catch (e) { r = null; } if (r && r.ok) { AF.emit('af:lure', { d: here, sp: r.sp, live: r.live || null }); if (AF.tx) AF.tx.commit(); } return r || { ok: false }; },
-      lures() { const h = made.hunt; if (!h || !h.lure) return null; let want = -1, live = {}; try { const w = h.want ? h.want() : null; want = w ? w.sp : -1; for (const a of h.roster()) live[a.sp] = a; } catch (e) {} return D.bosses.map((b, i) => ({ sp: i, id: b.id, name: b.name, kind: b.kind || '', el: b.el || '', here: !!live[i], d: live[i] ? live[i].d || live[i].to || 0 : 0, wanted: want === i })); },
+      lures() { const h = made.hunt; if (!h || !h.lure) return null; let want = -1, live = {}; try { const w = h.want ? h.want() : null; want = w ? w.sp : -1; for (const a of h.roster()) live[a.sp] = a; } catch (e) {} return D.bosses.map((b, i) => ({ sp: i, able: typeof AF_BOSS === 'undefined' || !!AF_BOSS.of(i), id: b.id, name: b.name, kind: b.kind || '', el: b.el || '', here: !!live[i], d: live[i] ? live[i].d || live[i].to || 0 : 0, wanted: want === i })); },
       art(on) { artOn = !!on; },
       start() { here = camps.at(me.x, me.y); if (here) { arrive(here); AF.emit('af:camp:enter', { d: here, first: false, start: true }); } },
       slow(dt) {
