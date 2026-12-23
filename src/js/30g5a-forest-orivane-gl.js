@@ -27,7 +27,7 @@ const AF_B2 = (() => {
   function part(q, f) {
     const B = AF_ART.builder(q), used = [], ix = new Map(), st = [], loc = b => { let k = ix.get(b); if (k == null) { k = used.length; used.push(b); ix.set(b, k); } return k; };
     const n = k => max(2, round(k * q)), M = (m, u) => (typeof m === 'function' ? m(u) : m);
-    const put = (pos, nu, nv, m, o) => { const e = o.e || ((u, v) => abs(v * 2 - 1)), a = o.a || (u => u); B.m(typeof m === 'function' ? m() : m); B.grid(pos, nu, nv, { e: (u, v) => cl(o.x ? o.x(u, v) : e(u, v)), a: (u, v) => cl(o.l ? o.l(u, v) : u), uv: (u, v) => { G.u = u; G.v = v; return [a(u, v), e(u, v)]; }, flip: o.flip, cv: o.cv }); };
+    const put = (pos, nu, nv, m, o) => { const e = o.e || ((u, v) => abs(v * 2 - 1)), a = o.a || (u => u); B.m(m); B.grid(pos, nu, nv, { e: (u, v) => cl(o.x ? o.x(u, v) : e(u, v)), a: (u, v) => cl(o.l ? o.l(u, v) : u), uv: (u, v) => { G.u = u; G.v = v; return [a(u, v), e(u, v)]; }, flip: o.flip, cv: o.cv }); };
     const set = c => { B.bn(c.bone == null ? null : typeof c.bone === 'function' ? p => { const b = c.bone(p); return [loc(b[0]), loc(b[1]), b[2]]; } : () => { const k = loc(c.bone); return [k, k, 0]; }); B.fr(c.free || 0); };
     const G = { B, q, n,
       on(bone, fn, free) { const c = { bone, free }; st.push(c); set(c); fn(G); st.pop(); if (st.length) set(st[st.length - 1]); return G; },
@@ -69,6 +69,7 @@ const AF_B2 = (() => {
       /* axes from a heading direction (model space), an up hint */
       aim(i, dx, dy, dz, ux, uy, uz) { const o = i * 12; let l = sqrt(dx * dx + dy * dy + dz * dz) || 1; dx /= l; dy /= l; dz /= l; const k = ux * dx + uy * dy + uz * dz; ux -= k * dx; uy -= k * dy; uz -= k * dz; l = sqrt(ux * ux + uy * uy + uz * uz); if (l < 1e-5) { ux = -dz; uy = 0; uz = dx; l = sqrt(ux * ux + uz * uz) || 1; } ux /= l; uy /= l; uz /= l;
         A[o] = dx; A[o + 1] = dy; A[o + 2] = dz; A[o + 3] = uy * dz - uz * dy; A[o + 4] = uz * dx - ux * dz; A[o + 5] = ux * dy - uy * dx; A[o + 6] = ux; A[o + 7] = uy; A[o + 8] = uz; },
+      cpO(d, s) { for (let k = 9; k < 12; k++) A[d * 12 + k] = A[s * 12 + k]; },
       cp(d, s) { d *= 12; s *= 12; for (let k = 0; k < 12; k++) A[d + k] = A[s + k]; },
       /* d rides on p: the same axes, its origin where its rest lies in p */
       on(d, p) { F.cp(d, p); const k = sc[p], x = (rest[d * 3] - rest[p * 3]) * k, y = (rest[d * 3 + 1] - rest[p * 3 + 1]) * k, z = (rest[d * 3 + 2] - rest[p * 3 + 2]) * k; F.mv(d, x, y, z); sc[d] = k; },
