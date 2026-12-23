@@ -7,8 +7,8 @@ Files: `src/js/30d3-forest-farview.js` (`AF_FAR`), `src/js/30d7-forest-air.js` (
 - **What opens**: `AF_FAR.mask(T)` -> `AF.terrain.get().V` (set by the ground, 30d5). Drawing only: tiles, heights, walking, hops and sight do not change.
   Kind 8 always; a solid tile where the forest falls away. Never walkable ground, water, or under a prop or an arena mark.
 - **It must read as far below** (nobody may want to jump there): small scale, slow parallax, pictures baked soft (`soft`), haze growing with depth, a last veil
-  (`veil`, `va`), and the dark the ground's own edge throws down (`lips`). The valley and the region are pale mist, lighter than the walked ground; the sea is darker
-  than the sand. No warm or red light, nothing that flickers white; behind a fight falls, glints and lamps sink to a fifth (`fight`, asked of `AF.game.combat`).
+  (`veil`, `va`), and the dark the ground's own edge throws down (`lips`). The valley and the region are pale mist, lighter than the walked ground, and so is the sea
+  (about 0.68 to 0.70 against sand 0.55 to 0.60): the far view gives way, never the ground. No warm or red light, nothing that flickers white; behind a fight falls, glints and lamps sink to a fifth (`fight`, asked of `AF.game.combat`).
 - **Depths**: `LV[band].L`: z (a world tile is z tiles on the screen), sc (tiles a model unit), sp (the grid's spacing), soft, haze, w (what stands there, weighted;
   `land`: the same inland of the coast). The middle depth is spaced for about ONE landmark a view, with quiet room round it. Places come from a fixed hash.
 - **Bands** meet over 12 tiles along lines that run between the districts (`edgeS`, `edgeH`, `blend`); the air uses the same lines.
