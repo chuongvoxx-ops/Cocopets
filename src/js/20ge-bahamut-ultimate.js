@@ -154,8 +154,8 @@ const BAHA_ULT = (() => {
     /* the cloud outlives the cast (pictures only): the room's aftermath (20gf) keeps its clock; what is left of the cap and the surge darkens and tears into wisps over a few seconds */
     const LG = { on: 0, t: 0, ix: 0, iy: 0, seed: 0, off: 0, lgK: 1, fired: 1 };
     function lingerCloud(c, Q) { if (!LG.on) return; const at = FX && FX.afterT ? FX.afterT() : -1; if (at < 0 || !FX.cloudLeft || FX.cloudLeft() <= 0 || !FX.M3.ok()) { LG.on = 0; return; } LG.t = UT.det + (at + LG.off) * sc; LG.lgK = FX.afterIn ? FX.afterIn() : 1;
-      const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.flush(c); cloud(c, LG, T()); if (F) F.begin(c, null); }
-    function drawFx(c, Q) { const J = UL; if (!J) { if (Q) lingerCloud(c, Q); return; } const t = J.t, Tz = T(), a = J.a; beamEnds(J, Tz);
+      const F = Q && self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.flush(c); cloud(c, LG, T()); if (F) F.begin(c, null); }
+    function drawFx(c, Q) { const J = UL; if (!J) { lingerCloud(c, Q); return; }   /* (also where the painter is off and only the volume draws: it was cut off as the cast ended) */ const t = J.t, Tz = T(), a = J.a; beamEnds(J, Tz);
       if (J.fired && FX && FX.afterT) { const at = FX.afterT(); if (at >= 0) { LG.on = 1; LG.ix = J.ix; LG.iy = J.iy; LG.seed = J.seed; LG.off = (J.t - UT.det) / sc - at; } }
       if (J.fired) burnSmoke(J, (t - UT.det) / sc);
       const bx = J.gx - J.mx, by = J.gy - J.my, hd = cl((t - UT.conv) / (CFG.beamT * sc)), bk = t < UT.rel ? 1 : 1 - sstep(UT.rel, UT.det - 0.02, t), on = t >= UT.conv && t < UT.det;
