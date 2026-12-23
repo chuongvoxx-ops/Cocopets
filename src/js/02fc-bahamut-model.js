@@ -597,7 +597,7 @@ const BAHA_GL = (() => {
       Bd.ell(P(0.03, 0, 0.46), [0.22, 0.44, 0.4], MT.goldRadial, { seg: Q(12), rings: Q(6) });   // (the buckle, over the band's seam)
       if (!lo) for (let i = 0; i < 12; i++) { const p = P(0.03, (i + 0.5) / 12 * TAU, 0.42); Bd.ell(p, [0.13, 0.13, 0.13], MT.chrome, { seg: 6, rings: 3 }); } }
     /* the faulds down the front (gold, dark, gold: each creased and pointed, lapping the next), the loin plate hanging from the last */
-    for (let i = 0; i < 3; i++) CP((u, v) => 0.2 - 1.12 * i - 2.0 * u - 1.0 * tent(v) * u, (u, v) => (v * 2 - 1) * (0.8 - 0.07 * i) * (1 - 0.28 * u), (u, v) => 0.24 - 0.06 * i + 0.1 * u, K(5, 0.04, 0.04), K(6, 0.05, 0.05), 0.16 - 0.015 * i, i & 1 ? TI : MT.GOLD, { rim: MT.goldEdge, cr: 0.5, inl: true, h: (u, v) => 0.12 * tent(v) });
+    for (let i = 0; i < 3; i++) CP((u, v) => 0.15 - 1.08 * i - 1.25 * u - 1.45 * tent(v) * u, (u, v) => (v * 2 - 1) * (0.86 - 0.1 * i) * (1 - 0.2 * u), (u, v) => 0.26 - 0.07 * i + 0.1 * u, K(5, 0.04, 0.04), K(6, 0.05, 0.05), 0.16 - 0.015 * i, i & 1 ? TI : MT.GOLD, { rim: MT.goldEdge, cr: 0.5, inl: true, h: (u, v) => 0.12 * tent(v) });
     plateS(Bd, (u, v, d) => { const w = 0.72 * (1 - pow(u, 1.5)) + 0.02, s = v * 2 - 1; return [lerp(1.42, 1.0, u * u) + 0.1 * (1 - s * s) + d, s * w, -3.25 - 2.5 * u + 0.25 * abs(s) * (1 - u)]; }, K(5, 0.05, 0.05), K(4, 0.08, 0.07), 0.15, MT.GOLD, { rim: MT.goldEdge, cr: 0.5, inl: true, h: (u, v) => 0.1 * tent(v) * (1 - u), under: MT.tiRecess });
     /* the keel under the body, from the loin back to the tail's collar */
     plateS(Bd, (u, v, d) => { const s = v * 2 - 1; return [lerp(1.0, -0.75, u), s * (0.74 - 0.2 * u), -4.56 - 0.42 * sin(PI * (0.15 + 0.7 * u)) + 0.22 * s * s - d]; }, K(4, 0.06, 0.05), K(4, 0.08, 0.07), 0.14, TI, { rim: MT.goldEdge, cr: 0.5, inl: true, h: (u, v) => 0.08 * tent(v) });
@@ -664,8 +664,8 @@ const BAHA_GL = (() => {
      ARM: the shoulder in the chest's frame, upper arm / forearm / hand lengths, min the nearest the wrist comes to the shoulder, AK how far the hand's
      place is scaled out from the shoulder (the poses were written for the short arm), fg / th a finger's and the thumb's build.
      LEG: the hip in the pelvis' frame, thigh / shin / metatarsus / foot lengths, toe / hx a front toe's and the hallux's build */
-  const ARM = { sh: F64([0.9 * BK, 4.05 * BK, -0.7]), L1: 7.8, L2: 8.25, hand: 2.5, min: 8.4, AK: 1.55, fg: { p1: 2.0, p2: 1.55, T: 2.9, r: 0.3 }, th: { p1: 1.45, p2: 1.15, T: 2.3, r: 0.28 } };
-  const LEG = { hip: F64([0.7 * BK, 2.25 * BK, -2.7]), L1: 8.3, L2: 7.7, L3: 5.7, foot: 1.9, toe: { p1: 1.9, p2: 1.45, T: 3.0, r: 0.34 }, hx: { p1: 1.15, p2: 0.9, T: 2.4, r: 0.3 } };
+  const ARM = { sh: F64([0.9 * BK, 4.05 * BK, -0.7]), L1: 7.8, L2: 8.25, hand: 2.5, min: 8.4, AK: 1.55, fg: { p1: 2.0, p2: 1.55, T: 2.9, r: 0.4 }, th: { p1: 1.45, p2: 1.15, T: 2.3, r: 0.37 } };
+  const LEG = { hip: F64([0.7 * BK, 2.25 * BK, -2.7]), L1: 8.3, L2: 7.7, L3: 5.7, foot: 1.9, toe: { p1: 1.9, p2: 1.45, T: 3.0, r: 0.46 }, hx: { p1: 1.15, p2: 0.9, T: 2.4, r: 0.4 } };
   /* a limb bone (hanging: it runs down its own -z, x its front): a faceted dark beam with cut bevels, the joint's gold ball and lit seam, and its armour
      seated round it (LP: a the angle round the limb from the front, z down it): the thigh's five overlapping cuisses, its back spikes and the hip's
      bearing cap; the knee cap and its spike over the shin's three greave lames; the upper arm's four lames; the forearm's vambrace lames and elbow
@@ -895,21 +895,21 @@ const BAHA_GL = (() => {
      (how idle the arm is) held wider and a little higher, as in the paintings. The hand hangs past the wrist back upward, palm (+x) in and back, the
      talons hooking down; cv (the convergence) turns the palms to each other and the fingers forward and up, round the sphere */
   function armFK(si, tx, ty, tz, curl, splay, iw, cv) { const CH = B.CH, UA = ARMB[si], FA = UA + 1, HN = UA + 2;
-    tx = ARM.sh[0] + ARM.AK * (tx - ARM.sh[0]); ty = ARM.sh[1] + ARM.AK * (ty - ARM.sh[1]) + 2.6 * iw; tz = ARM.sh[2] + ARM.AK * (tz - ARM.sh[2]) + 1.0 * iw;
+    tx = ARM.sh[0] + ARM.AK * (tx - ARM.sh[0]); ty = ARM.sh[1] + ARM.AK * (ty - ARM.sh[1]) + 4.8 * iw; tz = ARM.sh[2] + ARM.AK * (tz - ARM.sh[2]) + 1.5 * iw;
     fP(CH, ARM.sh[0], ARM.sh[1], ARM.sh[2]); const sx = SV[0], sy = SV[1], sz = SV[2]; fP(CH, tx, ty, tz); const wx = SV[0], wy = SV[1], wz = SV[2]; fD(CH, -0.75, 0.55, -0.1); const qx = SV[0], qy = SV[1], qz = SV[2]; fD(CH, 1, 0, 0); const fx = SV[0], fy = SV[1], fz = SV[2];
     { const d = hypot(wx - sx, wy - sy, wz - sz); if (d < ARM.min) { const f = ARM.min / max(1e-6, d); ik2(sx, sy, sz, sx + (wx - sx) * f, sy + (wy - sy) * f, sz + (wz - sz) * f, ARM.L1, ARM.L2, qx, qy, qz); } else ik2(sx, sy, sz, wx, wy, wz, ARM.L1, ARM.L2, qx, qy, qz); } const ex = SV[0], ey = SV[1], ez = SV[2], hx = SV[3], hy = SV[4], hz = SV[5];
     fHang(UA, sx, sy, sz, ex, ey, ez, fx, fy, fz); fHang(FA, ex, ey, ez, hx, hy, hz, fx, fy, fz);
     fD(CH, 0.3 + 0.5 * cv, 0.45 - 0.55 * cv, -0.84 + 1.14 * cv); const gx = SV[0], gy = SV[1], gz = SV[2], fk = 0.9 / ARM.L2; fD(CH, -0.75 + 0.9 * cv, -0.5 - 0.45 * cv, -0.45 + 0.55 * cv);
     fHang(HN, hx, hy, hz, hx + (hx - ex) * fk + gx, hy + (hy - ey) * fk + gy, hz + (hz - ez) * fk + gz, SV[0], SV[1], SV[2]);
     for (let f = 0; f < 3; f++) { const F = UA + 3 + f; fAt(F, HN, 0.05, (f - 1) * 0.78, -ARM.hand); fRx(F, (f - 1) * (0.3 + splay)); fRy(F, -curl + 0.12); }
-    { const F = UA + 6; fAt(F, HN, 0.1, 0.8, -0.86); fRx(F, 0.95 + splay); fRy(F, -curl * 0.8 - 0.1); }   /* (the thumb, on the hand's inner side) */
+    { const F = UA + 6; fAt(F, HN, 0.1, 0.8, -0.86); fRx(F, 0.62 + splay); fRy(F, -curl * 0.8 - 0.3); }   /* (the thumb, on the hand's inner side) */
     fP(UA, LPIST.arm.ap[0], LPIST.arm.ap[1], LPIST.arm.ap[2]); const ax = SV[0], ay = SV[1], az = SV[2]; fP(FA, LPIST.arm.bp[0], LPIST.arm.bp[1], LPIST.arm.bp[2]); SV[6] = hypot(SV[0] - ax, SV[1] - ay, SV[2] - az);
     (LK[0] = ax, LK[1] = ay, LK[2] = az, LK[3] = SV[0], LK[4] = SV[1], LK[5] = SV[2], LK[6] = fx, LK[7] = fy, LK[8] = fz, fLook(UA + 7)); (LK[0] = SV[0], LK[1] = SV[1], LK[2] = SV[2], LK[3] = ax, LK[4] = ay, LK[5] = az, LK[6] = fx, LK[7] = fy, LK[8] = fz, fLook(UA + 8));
     if (si) { const b0 = UA; for (let i = 0; i < 9; i++) fMirW(b0 + i, b0 + i, CH); } }
   const LEGR = F64([-2.5, -0.25, 0.3, 2.1]);   // the knee's and the hock's range (the pistons are fitted to it)
   function legFK(si, a1, a2, a3, a4, toe, splay) { const PV = B.PV, TH = LEGB[si], SN = TH + 1, MTb = TH + 2, FT = TH + 3;
     a2 = a2 < LEGR[0] ? LEGR[0] : a2 > LEGR[1] ? LEGR[1] : a2; a3 = a3 < LEGR[2] ? LEGR[2] : a3 > LEGR[3] ? LEGR[3] : a3;
-    fAt(TH, PV, LEG.hip[0], LEG.hip[1], LEG.hip[2]); fRx(TH, -splay); fRy(TH, -a1); fAt(SN, TH, 0, 0, -LEG.L1); fRy(SN, -a2); fAt(MTb, SN, 0, 0, -LEG.L2); fRy(MTb, -a3); fAt(FT, MTb, 0, 0, -LEG.L3); fRy(FT, -a4);
+    fAt(TH, PV, LEG.hip[0], LEG.hip[1], LEG.hip[2]); fRx(TH, splay); fRy(TH, -a1); fAt(SN, TH, 0, 0, -LEG.L1); fRx(SN, -1.25 * splay); fRy(SN, -a2);   /* (BH-body: the thigh stands out from the hip and the shin comes back in under it: the knees apart, the feet a hip's width apart, not crossing under him) */ fAt(MTb, SN, 0, 0, -LEG.L2); fRy(MTb, -a3); fAt(FT, MTb, 0, 0, -LEG.L3); fRy(FT, -a4);
     /* (BH-body: the three front toes hang forward of the foot and close toward the sole as `toe` rises (their talons hook back and down); the hallux
        points back from the heel and closes forward to meet them) */
     for (let f = 0; f < 3; f++) { const F = TH + 4 + f; fAt(F, FT, 0.12, (f - 1) * 0.62, -LEG.foot); fRx(F, (f - 1) * 0.36); fRy(F, -0.62 + 0.9 * toe); }
@@ -1174,10 +1174,11 @@ const BAHA_GL = (() => {
       const lp = t * 0.6 + si * 2.6, tr = 0.9 * pitch + 0.07 * sstep(0.5, 4, spd), sw = s2(A, si ? SK.legR : SK.legL, legSw + 0.1 * amp * sin(TAU * (wph - 0.3 - 0.05 * si)) + 0.45 * gust * (AV[V.gwx] * chd + AV[V.gwy] * shd), 7 - si * 0.6, 0.35 + 0.5 * zq, dt, snap), kb = 0.1 * amp * cos(TAU * (wph - 0.34 - 0.05 * si));
       const sw2 = s2(A, SK.lg + si * 2, sw, 5.4 - si * 0.5, 0.4 + 0.5 * zq, dt, snap), wh = sw - sw2;
       fP(PV, LEG.hip[0], si ? -LEG.hip[1] : LEG.hip[1], LEG.hip[2]); const gn0 = cl((HANG[0] - SV[2]) / HANG[1]), gn = gn0 * (2 - gn0), g1 = 1 - gn;
-      legFK(si, g1 * (0.62 - tr + 0.08 * sin(lp) * live + 0.2 * sag + sw - 0.5 * tuckF + 0.3 * rear + 0.3 * flinch + 0.25 * bow - 0.2 * rec) + gn * CROUCH[0],
-        g1 * (-1.15 + 0.5 * tr - 0.1 * sin(lp + 0.6) * live - 0.3 * sag - 0.3 * sw - 0.5 * sw2 + 0.25 * tuckF + 0.45 * rear - 0.4 * flinch - 0.45 * bow + kb) + gn * CROUCH[1],
-        g1 * (0.95 - 0.25 * tr + 0.08 * sin(lp + 1.3) * live + 0.25 * sag + 0.45 * sw2 - 0.4 * tuckF - 0.35 * rear + 0.3 * flinch + 0.4 * bow - 0.8 * kb) + gn * CROUCH[2],
-        g1 * (-0.25 + 0.2 * sag + 0.2 * rear - 0.1 * tuckF + 0.3 * wh) + gn * CROUCH[3], g1 * (0.3 + 0.16 * sin(lp * 1.3) * live - 0.25 * sag + 0.5 * tuckF - 0.3 * rear + 0.35 * bow + 0.3 * fx + 0.5 * wh) + gn * CROUCH[4], 0.13 + 0.05 * sag + 0.1 * rear + 0.1 * gn); }
+      const asy = (si ? 0.1 : -0.1) * (1 - tuckF);   // (they do not hang as a mirrored pair: the right a little more drawn up, as in the paintings)
+      legFK(si, g1 * (0.62 + asy - tr + 0.08 * sin(lp) * live + 0.2 * sag + sw - 0.5 * tuckF + 0.3 * rear + 0.3 * flinch + 0.25 * bow - 0.2 * rec) + gn * CROUCH[0],
+        g1 * (-1.15 - 1.5 * asy + 0.5 * tr - 0.1 * sin(lp + 0.6) * live - 0.3 * sag - 0.3 * sw - 0.5 * sw2 + 0.25 * tuckF + 0.45 * rear - 0.4 * flinch - 0.45 * bow + kb) + gn * CROUCH[1],
+        g1 * (0.95 + asy - 0.25 * tr + 0.08 * sin(lp + 1.3) * live + 0.25 * sag + 0.45 * sw2 - 0.4 * tuckF - 0.35 * rear + 0.3 * flinch + 0.4 * bow - 0.8 * kb) + gn * CROUCH[2],
+        g1 * (-0.25 + 0.2 * sag + 0.2 * rear - 0.1 * tuckF + 0.3 * wh) + gn * CROUCH[3], g1 * (0.3 + 0.16 * sin(lp * 1.3) * live - 0.25 * sag + 0.5 * tuckF - 0.3 * rear + 0.35 * bow + 0.3 * fx + 0.5 * wh) + gn * CROUCH[4], 0.16 + 0.05 * sag + 0.08 * rear + 0.12 * gn); }
     /* ---- the Star Core: the star swells and comes forward as its socket opens (the four petals slide out along their diagonals), the lit ring turns ---- */
     { const pu = 0.03 * sin(t * 2.3) * live + 0.02 * breath; fAt(B.ST, CH, STARP[0] + 0.32 * open, 0, 0); FSC[B.ST] = (1 + 0.16 * open + pu) * sstep(0.02, 0.16, unf); fAt(B.SR, CH, STARP[0], 0, 0); fRx(B.SR, t * (0.5 + 2.2 * open)); FSC[B.SR] = 1 + 0.3 * open;
       for (let q = 0; q < 4; q++) { const a = PI / 4 - q * PI / 2, o = 0.85 * STK * open; fAt(B.SP0 + q, CH, STARP[0] + 0.1 * open, sin(a) * o, cos(a) * o); } }
@@ -1438,12 +1439,17 @@ const BAHA_GL = (() => {
   function bounds(size, S, o, el) { if (!S) return null; let st; AOPT.lod = !!(S._bh && S._bh.lod > 0); AOPT.tile = S.tile; AOPT.el = el == null ? null : el; try { st = solve0(S, size, AOPT); } catch (e) { return null; } o = o || {}; o.x0 = st.ext[0]; o.y0 = st.ext[1]; o.x1 = st.ext[2]; o.y1 = st.ext[3]; return o; }
   /* (BH-anim) covers(size, S, x, y [, r]): is the screen point (px from X, Y; r px round it) under his BODY (answers 2) or under a wing's MEMBRANE (1) in this
      pose, or clear (0)? At his size his extents say nothing about what he hides: the moves ask this for the pet and for an enemy's warning. A wing is the fan
-     shoulder - elbow - wrist - its finger tips; the body the chest-to-pelvis capsule, the head and the neck between. */
-  const CVP = new Float64Array(24);
+     shoulder - elbow - wrist - its finger tips; the body the chest-to-pelvis capsule, the head and the neck between; (BH-body) an arm or a leg answers 1 too. */
+  const CVP = new Float64Array(24), LIMBR = F64([0, 1.6, 1.0, 0.8, 1.3, 0, 1.0, 0.8, 1.3]);   // (LIMBR: the limb capsules' radii, units: thigh, shin, metatarsus, foot; upper arm, forearm, hand)
   function covers(size, S, x, y, r) { if (!S) return 0; let st; AOPT.lod = !!(S._bh && S._bh.lod > 0); AOPT.tile = S.tile; AOPT.el = null; try { st = solve0(S, size, AOPT); } catch (e) { return 0; } const K = st.K; r = r || 0;
     const seg = (ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, u = l2 > 1e-9 ? cl(((x - ax) * dx + (y - ay) * dy) / l2) : 0; return hypot(x - ax - dx * u, y - ay - dy * u); };
     fP(B.CH, 0, 0, 4); const c0x = SV[0] * K, c0y = (SV[1] * SE - SV[2] * CE) * K; fP(B.PV, 0, 0, -5); const p0x = SV[0] * K, p0y = (SV[1] * SE - SV[2] * CE) * K; fP(B.HD, 1.5 * HEADK, 0, 0); const hx = SV[0] * K, hy = (SV[1] * SE - SV[2] * CE) * K;
     if (seg(c0x, c0y, p0x, p0y) < 4.6 * K + r || seg(c0x, c0y, hx, hy) < 2.6 * K + r) return 2;
+    /* (BH-body) the limbs: twice and 1.7 times as long, the legs hang far below the capsule and the arms stand out from it. Each is a chain of thin
+       capsules (hip - knee - hock - ankle - the talons; shoulder - elbow - wrist - the talons): what one crosses is thinly covered, like a membrane (1) */
+    for (let si = 0; si < 2; si++) { const T = LEGB[si], U = ARMB[si]; let ax = 0, ay = 0, bx, by;
+      for (let j = 0; j < 9; j++) { if (j < 4) fP(T + j, 0, 0, 0); else if (j === 4) fP(T + 3, 0.8, 0, -LEG.foot - 3.6); else if (j < 8) fP(U + j - 5, 0, 0, 0); else fP(U + 2, 0.9, 0, -ARM.hand - 3.5);
+        bx = SV[0] * K; by = (SV[1] * SE - SV[2] * CE) * K; if (j !== 0 && j !== 5 && seg(ax, ay, bx, by) < LIMBR[j] * K + r) return 1; ax = bx; ay = by; } }
     for (let w = 0; w < 3; w++) for (let si = 0; si < 2; si++) { const b0 = WB0[w][si], nf = NFG[w], FF = WING[w].ff, sg = si ? -1 : 1; let n = 0; const put = () => { CVP[n * 2] = SV[0] * K; CVP[n * 2 + 1] = (SV[1] * SE - SV[2] * CE) * K; n++; };
       fP(b0 + 1, 0, 0, 0); put(); fP(b0 + 2, 0, 0, 0); put(); fP(b0 + 3, 0, 0, 0); put(); for (let j = 0; j < nf; j++) { const f = b0 + 4 + j; fP(f, 0, fingerY(FF[j * 4 + 3], FF[j * 4 + 2], 1) * sg * FSC[f], FF[j * 4 + 2] * FSC[f]); put(); }
       /* (the point, and four more a radius off it: any inside the fan) */
