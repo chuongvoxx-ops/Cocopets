@@ -397,7 +397,8 @@ var AF_FAR = (() => {
   function release() { for (const k in PIC) { PIC[k].cv.width = PIC[k].cv.height = 1; delete PIC[k]; } for (const k in TILE) { TILE[k].width = TILE[k].height = 1; delete TILE[k]; } LIP.forEach(q => { if (q) q.width = q.height = 1; }); LIP.clear(); FIGHT = FTO = 1; for (const k in GLOW) delete GLOW[k]; for (const k in GRAD) delete GRAD[k]; if (BUF) { BUF.width = BUF.height = 1; BUF = null; } CELL.clear(); STATS.released++; }
   let TIME = null; const time = f => { TIME = f; }, clock = () => (TIME ? TIME() : nowMs() / 1000);
   if (KIT() && KIT().count) KIT().count('far view', mem);
-  if (typeof AF_GROUND !== 'undefined') AF_GROUND.onFar('sky', 0, (c, W, H, T, cam) => { try { return draw(c, W, H, T, cam, clock()); } catch (e) { if (!STATS.err) console.warn('AF_FAR', e); STATS.err = String(e); return false; } });
-  return { kbOf, blend, bandAt, treePlace, MAKE, P2, HOLE, mask, render, draw, preload, release, tile, glowS, clock, time, fight, LV, SET, PIC, get stats() { return Object.assign({ mem: mem(), pics: Object.keys(PIC).length }, STATS); } };
+  /* hung behind the ground. This file is read BEFORE 30d5 (the ground), so 30d7 calls this, which is read after it; hung here alone, the far view was never shown in the game */
+  const hang = () => typeof AF_GROUND !== 'undefined' && AF_GROUND.onFar('sky', 0, (c, W, H, T, cam) => { try { return draw(c, W, H, T, cam, clock()); } catch (e) { if (!STATS.err) console.warn('AF_FAR', e); STATS.err = String(e); return false; } });
+  return { hang, kbOf, blend, bandAt, treePlace, MAKE, P2, HOLE, mask, render, draw, preload, release, tile, glowS, clock, time, fight, LV, SET, PIC, get stats() { return Object.assign({ mem: mem(), pics: Object.keys(PIC).length }, STATS); } };
 })();
 if (typeof window !== 'undefined') window.AF_FAR = AF_FAR;
