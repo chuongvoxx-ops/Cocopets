@@ -154,8 +154,8 @@ const BAHA_ULT = (() => {
     /* the cloud outlives the cast (pictures only): the room's aftermath (20gf) keeps its clock; what is left of the cap and the surge darkens and tears into wisps over a few seconds */
     const LG = { on: 0, t: 0, ix: 0, iy: 0, seed: 0, off: 0, lgK: 1, fired: 1 };
     function lingerCloud(c, Q) { if (!LG.on) return; const at = FX && FX.afterT ? FX.afterT() : -1; if (at < 0 || !FX.cloudLeft || FX.cloudLeft() <= 0 || !FX.M3.ok()) { LG.on = 0; return; } LG.t = UT.det + (at + LG.off) * sc; LG.lgK = FX.afterIn ? FX.afterIn() : 1;
-      const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.flush(c); cloud(c, LG, T()); if (F) F.begin(c, null); }
-    function drawFx(c, Q) { const J = UL; if (!J) { if (Q) lingerCloud(c, Q); return; } const t = J.t, Tz = T(), a = J.a; beamEnds(J, Tz);
+      const F = Q && self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.flush(c); cloud(c, LG, T()); if (F) F.begin(c, null); }
+    function drawFx(c, Q) { const J = UL; if (!J) { lingerCloud(c, Q); return; }   /* (also where the painter is off and only the volume draws: it was cut off as the cast ended) */ const t = J.t, Tz = T(), a = J.a; beamEnds(J, Tz);
       if (J.fired && FX && FX.afterT) { const at = FX.afterT(); if (at >= 0) { LG.on = 1; LG.ix = J.ix; LG.iy = J.iy; LG.seed = J.seed; LG.off = (J.t - UT.det) / sc - at; } }
       if (J.fired) burnSmoke(J, (t - UT.det) / sc);
       const bx = J.gx - J.mx, by = J.gy - J.my, hd = cl((t - UT.conv) / (CFG.beamT * sc)), bk = t < UT.rel ? 1 : 1 - sstep(UT.rel, UT.det - 0.02, t), on = t >= UT.conv && t < UT.det;
@@ -231,7 +231,7 @@ const BAHA_ULT = (() => {
       if (J.fired && !(FX && FX.M3.ok())) { const C = cloudAt(J), tau = C.tau, X0 = sx(J.ix), Y0 = sy(J.iy), Hc = C.Hc * 0.93 * Tz, fade = C.fade, Rc = C.Rc * Tz, rl = C.rl * Tz, fb = Tz * (1.6 + 4.4 * eout(tau / 0.45)), fa = 1 - sstep(0.8, 1.7, tau);
         /* laid over, not added: the fire and the smoke hide whoever stands in them, as the volume's do (soft blobs: solid inside, feathered at the rim) */
         c.globalCompositeOperation = 'source-over'; const blob = (x, y, rx, ry, a, c0, c1, c2) => { if (!(a > 0.01)) return; const gr = c.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(${c0},1)`); gr.addColorStop(0.55, `rgba(${c1},1)`); gr.addColorStop(0.8, `rgba(${c2},.85)`); gr.addColorStop(1, `rgba(${c2},0)`); c.save(); c.globalAlpha = min(1, a); c.translate(X0 + x, Y0 + y); c.scale(rx, ry); c.fillStyle = gr; c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill(); c.restore(); };
-        const Rs = (1.2 + 6.4 * eout(tau / 1.9)) * Tz, cool = sstep(0.8, 2.2, tau), ra = 1 - sstep(1.9, 3.4, tau); blob(0, -Tz * 0.4, Rs, Rs * 0.42 + Tz * 0.7, ra * (1 - sstep(1.5, 2.5, tau)), cool > 0.5 ? '150,30,16' : '255,130,40', '150,22,14', '70,10,12');
+        const Rs = (1.2 + 6.4 * eout(tau / 1.9)) * Tz, cool = sstep(0.8, 2.2, tau), ra = 1 - sstep(UT.len - 1.25, UT.len - 0.06, J.t);   /* (gone by the time the cast's own clock ends: nothing draws it after that, and it was cut off at nine tenths) */ blob(0, -Tz * 0.4, Rs, Rs * 0.42 + Tz * 0.7, ra * (1 - sstep(1.5, 2.5, tau)), cool > 0.5 ? '150,30,16' : '255,130,40', '150,22,14', '70,10,12');
         for (let i = 0; i < 10; i++) { const an = i * TAU / 10 + J.seed, ny = sin(an), h = hsh(i, J.seed); blob(cos(an) * Rs * 0.8, ny * Rs * 0.34 - Tz * (0.5 + 0.3 * h), Rs * (0.3 + 0.08 * h), Rs * 0.17 + Tz * 0.55, ra, cool > 0.6 ? '84,34,32' : '190,44,18', cool > 0.6 ? '58,24,26' : '120,18,14', '44,12,16'); }
         blob(0, -fb * 0.5, fb * 1.15, fb * 1.05, fa, '255,255,250', '255,236,180', '255,140,40');
         c.globalCompositeOperation = 'lighter';
