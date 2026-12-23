@@ -808,7 +808,7 @@ const BAHA_GL = (() => {
      gold collar and its two guards are gone: in the painting the tail turns into the ribbon without a joint) */
   function tailTipMesh(q) { const Bd = mk(q), Q = n => max(4, round(n * q)), lo = q < 0.75;
     for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; needle(Bd, [0.22 * cos(a), 0.22 * sin(a), -0.6], [0.09 * cos(a), 0.09 * sin(a), 1], [cos(a), sin(a), 0], 4.4 - (i & 1), 0.34, { nu: lo ? 3 : 6, th: 0.7, mE: MT.tailGlow }); }
-    blade(Bd, 21, 0.2, { u0: 0.02, u1: 1, nu: Q(18), hw: u => 0.72 * sin(PI * min(1, u * 0.8 + 0.2)) * pow(max(0, 1 - pow(u, 2.2)), 0.8) + 0.004, th: u => 0.34 * pow(max(0, 1 - u * u), 0.5) + 0.004, sec: FEA2, mE: MT.TIP, mF: MT.TIP, tone: false });
+/* (BH-aether: the solid scarlet blade that ended the tail is gone: past these last four spines it is all plume, material .4 of the lights' group; the tip's anchor stands where it did) */
     return seal(Bd); }
 
   /* ---- the rest (bind) pose: the chest at the origin, upright, the wings at full spread; the membranes are built in it and their spars' palettes
@@ -844,13 +844,13 @@ const BAHA_GL = (() => {
   /* a tendril's stream (BH-aether): ONE round tube, rings along it bound to its knots (two neighbours, blended, laid on the smooth curve through them). It is no surface: the material (20k5uz 2510) finds from the
      normal how far a pixel lies from the stream's own axis as seen, and paints a wandering white thread, layers of red aether flowing outward, loose strands and a wide soft halo there, nothing at the rim: no outline
      and no edge from any side. (It was a flat ribbon with a second, fat shell round it: two layers.) edge = the tube's radius in stream widths / 10, aux = along. Wide at the root (the light that pours out of him) */
-  const TUBR = s => 3.3 + 3.4 * exp(-s * 11) - 0.5 * s;
+  const TUBR = s => 4.2 + 2.8 * exp(-s * 11) - 0.7 * s;
   function tubeInto(M, slot0, nk, nr, ns) { const base = M.nv;
     for (let j = 0; j < nr; j++) { const s = j / (nr - 1), f = s * (nk - 1), a = min(nk - 2, floor(f)), wt = f - a, R = TUBR(s);
       for (let i = 0; i <= ns; i++) { const ph = i / ns * TAU, c = cos(ph), sn = sin(ph); M.P.push(c * R, sn * R, 0); M.N.push(c, sn, 0); M.A.push(AETH + 0.1 * (slot0 / nk), R / 10, s); M.W.push(slot0 + a, slot0 + a + 1, wt, -100); } }   /* (BH-body: weight four at -100: the vertex shader lays this ring on the smooth curve through the knots) */
     for (let j = 0; j < nr - 1; j++) for (let i = 0; i < ns; i++) { const a = base + j * (ns + 1) + i; M.I.push(a, a + 1, a + ns + 2, a, a + ns + 2, a + ns + 1); }
     M.nv += nr * (ns + 1); cnt('tendril');
-    { const b2 = M.nv, n2 = 10, m2 = 6, RB = 9;   /* the bloom at its root: a soft ball of light round the port (material .5), hidden by the armour in front of it */
+    { const b2 = M.nv, n2 = 10, m2 = 6, RB = 6;   /* the bloom at its root: a soft ball of light round the port (material .5), hidden by the armour in front of it */
       for (let j = 0; j <= m2; j++) { const th = j / m2 * PI; for (let i = 0; i <= n2; i++) { const ph = i / n2 * TAU, x = sin(th) * cos(ph), y = sin(th) * sin(ph), z = cos(th); M.P.push(x * RB, y * RB, z * RB); M.N.push(x, y, z); M.A.push(AETH + 0.5, 0, 0); M.W.push(slot0, slot0, 0, 0); } }
       for (let j = 0; j < m2; j++) for (let i = 0; i < n2; i++) { const a = b2 + j * (n2 + 1) + i; M.I.push(a, a + n2 + 2, a + 1, a, a + n2 + 1, a + n2 + 2); }
       M.nv += (m2 + 1) * (n2 + 1); } }
@@ -898,7 +898,7 @@ const BAHA_GL = (() => {
            there is no segment in it. s runs by length: PLM of it lies over the last links (the light gathers there), the rest streams free. W the stream's width there, R the tube's radius in such widths */
         const Mg = M.glow, ns = lo ? 8 : 12, base = Mg.nv, KN = [], KL = [], n0 = 8, per = lo ? 3 : 6, sR = TRLZ / NTR; for (let i = NTL - n0; i < NTL; i++) { KN.push(slotOf(Mg.g, 'TL' + i)); KL.push(TLSEG); } KN.push(slotOf(Mg.g, 'TT')); for (let i = 0; i < NTR; i++) { KN.push(slotOf(Mg.g, 'TR' + i)); KL.push(sR); }
         const Lt = n0 * TLSEG + TRLZ, nr = KL.length * per + 1; let acc = 0;
-        for (let j = 0; j < nr; j++) { const a = min(KL.length - 1, floor(j / per)), wt = j / per - a; acc = 0; for (let i = 0; i < a; i++) acc += KL[i]; const s = (acc + wt * KL[a]) / Lt, R = 3.3, w = TWK * (0.75 + 0.75 * sin(PI * pow(s, 0.8))) * (1 - 0.45 * s);
+        for (let j = 0; j < nr; j++) { const a = min(KL.length - 1, floor(j / per)), wt = j / per - a; acc = 0; for (let i = 0; i < a; i++) acc += KL[i]; const s = (acc + wt * KL[a]) / Lt, R = 3.9, w = TWK * (0.75 + 0.75 * sin(PI * pow(s, 0.8))) * (1 - 0.45 * s);
           for (let i = 0; i <= ns; i++) { const ph = i / ns * TAU, c = cos(ph), sn = sin(ph); Mg.P.push(c * R * w, sn * R * w, 0); Mg.N.push(c, sn, 0); Mg.A.push(MT.trail, R / 10, s); Mg.W.push(KN[a], KN[a + 1], wt, -100); } }
         for (let j = 0; j < nr - 1; j++) for (let i = 0; i < ns; i++) { const a = base + j * (ns + 1) + i; Mg.I.push(a, a + 1, a + ns + 2, a, a + ns + 2, a + ns + 1); }
         Mg.nv += nr * (ns + 1); cnt('tailTrail'); } }
@@ -1418,7 +1418,7 @@ const BAHA_GL = (() => {
   /* the solver's last part: the extents on the screen (relative to X, Y), the shading's parameters, the occluders */
   function solveD(st, K, k, t, el, lod, unf, dis, conv) {
     const N = st.IN, aw = st.aw, ext = st.ext, se2 = sin(el), ce2 = cos(el), nk = lod ? NKL : NKF; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    const m = 5.2 * K + 2; AWC = aw; for (let si = 0; si < 2; si++) { fP(B.HD, HP[0] * HEADK, HP[1] * HEADK * (si ? -1 : 1), HP[2] * HEADK); setP(AI.hornTipL + si); }   /* (BH-body: the great horns' points count in his extents) */
+    const m = 6.2 * K + 2; AWC = aw; for (let si = 0; si < 2; si++) { fP(B.HD, HP[0] * HEADK, HP[1] * HEADK * (si ? -1 : 1), HP[2] * HEADK); setP(AI.hornTipL + si); }   /* (BH-body: the great horns' points count in his extents) */
     for (let i = 0, n = ANCH.length * 3; i < n; i += 3) { const x = aw[i] * K, y = (aw[i + 1] * se2 - aw[i + 2] * ce2) * K; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     for (let w = 0; w < 3; w++) for (let si = 0; si < 2; si++) { const W = WING[w]; for (let j = 0; j < W.f.length; j++) { const FF = W.ff, f = WB0[w][si] + 4 + j;
       for (let q = 1; q <= 2; q++) { fP(f, 0, fingerY(FF[j * 4 + 3], FF[j * 4 + 2], q * 0.5) * (si ? -1 : 1) * FSC[f], FF[j * 4 + 2] * q * 0.5 * FSC[f]); const x = SV[0] * K, y = (SV[1] * se2 - SV[2] * ce2) * K; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } } }
@@ -1611,7 +1611,7 @@ const BAHA_GL = (() => {
   const STILLS = {};
   function drawAnima(c, k, x, y, size, t, o) { o = o || {}; if (!usable()) return false; const ip = o.inst && o.inst.bhS; let S = ip; if (!S) { S = STILLS[k] || (STILLS[k] = Object.assign(idle(k - 1, 0), { ground: 0 })); S.t = t || 0; S.face = o.flip ? -1 : 1; }
     return draw(c, x, y, size, S, { alpha: o.alpha == null ? 1 : o.alpha, tile: o.tile, full: !ip, bloom: ip ? 0 : 0.6, shadow: !!ip }); }
-  return { API: 1, SCALE, HEIGHT, MT, WS, STATS, RES, ANCH, GROUPS, BONE, WING, PIST, LPIST, NTL, NTS, TLSEG, tailR: i => tailR(i) * TSLIM, NTEN, HEADK, BODYK, ARMK, NKS, NKW, usable, ok: usable, warm, ensure, step, upload, draw, drawPreview, anchor, bounds, covers, release, free: release, stats, gpuCount, gpuBytes,
+  return { API: 1, SCALE, HEIGHT, MT, WS, STATS, RES, ANCH, GROUPS, BONE, WING, PIST, LPIST, NTL, NTS, TLSEG, TRLZ, tailR: i => tailR(i) * TSLIM, NTEN, HEADK, BODYK, ARMK, NKS, NKW, usable, ok: usable, warm, ensure, step, upload, draw, drawPreview, anchor, bounds, covers, release, free: release, stats, gpuCount, gpuBytes,
     idle, idlePose: idle, solve, parts, census, tailPoints, stroke, drawAnima, kOf, unitOf, lights: LIGHTS, get off() { return NOGL; }, get up() { return !!(DL && DL.up); }, get fullUp() { if (!D || !D.G) return false; for (const k in D.G) if (D.G[k].gl) return true; return false; }, dropFull, ready: () => !!(D && D.ready) || !!(DL && DL.ready), meshes: lo => { const d = lo ? DL : D; return (d && d.G) || null; },
     _dbg: { HN_C, HN_R, HN_W, HN_P, FR, FSC, BIND, wingFK, solve0, data } };
 })();
