@@ -1237,3 +1237,25 @@ Every one is marked `AF-int` in the code. `node tests/_forest-seams.js` runs all
    difference there. A reading of the marks 0.4-1.0 ms, 8 a second; a redraw of the still layer 0.4-3.9 ms, once a change of
    view; the region's picture 0.14-0.57 s once a visit. Pictures: region 1.76 MB; the open sheet 2 x 4.7 MB on a phone,
    2 x 14.5 MB at 1280 x 800, both at 2x, kept until the visit ends.
+
+### FA-world (the graphics round: the art kit, the ground)
+
+**The art kit** is `src/js/30a2-forest-artkit.js`, global `AF_ART`; its contract is the comment at the top of the file (space, materials, mesh
+builder, bakes, live drawing). In short:
+
+- One WebGL2 context of the forest's own. Materials are registered as GLSL snippets with an id from your range (`AF_ART.mat(id, { n, g, v })`) at file
+  load; each range is compiled into its own small program together with the core materials 0..39, on first use (`AF_ART.ready('flora')` starts it early, in
+  the background where the driver can). An error in one file's GLSL shows as `AF_ART.S.why` and a console warning, and breaks that range alone.
+- `AF_ART.bake('owner:key', src, o)` returns a picture record at once; it is painted by the frame budget. `AF_ART.draw(c, pic, x, y, T, frame, alpha)`.
+- `AF_ART.live(items, o)` + `AF_ART.blit` for the few large creatures: skinned (48 bones a draw, several draws a creature), eight floats an item, its
+  soft ground shadow in the same picture, alone (`shadow: 'only'`) or none. `bake` takes the same posed items (`shadow: 'apart'` keeps it a picture of its own).
+- WebGL2 promises 256 vertex uniform vectors and a draw needs 110, so there is no CPU skinning path. No WebGL2 or a software rasteriser: `usable()` is
+  false and each bake runs its `o.flat(c, k, phase, frame)` painter (units: tiles, the origin the model's own; `o.fbox` its box).
+- The stage calls `enter / pump / leave` (30d5): you never do. Do not open a second context, do not touch GLM or FGFX for the forest's art.
+
+**The studio**: `/home/claude/work/slot-art.sh node tools/forest/art-studio.js out.png sheet.js [your-module.js ...]` draws a sheet of items on forest ground at
+game size and enlarged, with Rift 13 crops beside them, in a page without the game (head of the file: the sheet's format).
+
+**The ground's hooks** (`src/js/30d5-forest-ground.js`, global `AF_GROUND`): `onChunk` (painted once into the ground pictures; trees, undergrowth), `onFar` (the far
+view through open air), `onAir` (each frame over the ground), and the drawn shape: `sd(kind, x, y)`, `outline(kind, box, inset)`, `airIn(box)`. Under the forest
+mass ('solid') the ground paints a dark floor of roots and litter up to its organic edge: whoever fills it stands on that.
