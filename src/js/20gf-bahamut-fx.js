@@ -282,7 +282,7 @@ void main() {
        own (90 records, 26 with Fewer effects), drawn in the batch that is open over his body anyway: no pass of its own while he only hovers, and not
        counted among his casts (it lives as long as he does). A few a second in the hover, many while he binds or gathers; then the GPU's particles join in ===== */
     const NA = 90, AFD = 9, AD = new Float32Array(NA * AFD), TMN = [], TON = [], ATN = []; let AC = 0, aAcc = 0, aGP = 0; for (let i = 0; i < 8; i++) { TMN.push('tendrilMid' + i); TON.push('tendrilOut' + i); ATN.push('tendrilTip' + i); }
-    const O_AE = { drag: 1.4, curl: 1.7, stag: 0.3 }, drive = S2 => { let k = max(num0(S2.converge), sstep(0.4, 0.95, num0(S2.charge))); const L = S2.tendrils; if (L) for (let i = 0; i < L.length; i++) if (L[i] && L[i].tension > k) k = min(1, L[i].tension); return k; }, num0 = v => (v === v && v ? +v : 0);
+    const O_AE = { drag: 1.4, curl: 1.7, stag: 0.3 }, drive = S2 => { let k = max(num0(S2.converge), sstep(0.4, 0.95, num0(S2.charge)), sstep(0.65, 1.3, num0(S2.tendrilGlow))); const L = S2.tendrils; if (L) for (let i = 0; i < L.length; i++) if (L[i] && L[i].tension > k) k = min(1, L[i].tension); return k; }, num0 = v => (v === v && v ? +v : 0);
     function aether(a, dt) {
       if (a && a.bh && a.bhS && a.st !== 'leave' && !(a.st === 'enter' && a.bh.en < CFG.enter * 0.8) && !H.noFx()) { const dk = drive(a.bhS); aAcc = min(6, aAcc + dt * (7 + 42 * dk) * LQ());
         while (aAcc >= 1) { aAcc -= 1; const ti = (rnd() * 8) | 0, w = rnd(); if (AC >= (lowFx() ? 26 : NA) || !H.anW(a, TMN[ti], AW) || !H.anW(a, w < 0.62 ? TON[ti] : ATN[ti], AW2)) continue; let dx = AW2.x - AW.x, dy = AW2.y - AW.y; const l = hypot(dx, dy) || 1, sp = (0.3 + 0.5 * rnd()) * (1 + 1.6 * dk), sd = (rnd() - 0.5) * 0.7; dx /= l; dy /= l; const at = w < 0.3 ? AW : AW2, j = AC++ * AFD;
@@ -391,8 +391,8 @@ void main() {
     function spr(i) { if (SPR[i]) return SPR[i]; const N = i ? 32 : 128, v = document.createElement('canvas'); v.width = v.height = N; const g = v.getContext('2d'), d = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2), rgb = i ? '255,206,150' : '255,30,12'; for (let q = 0; q <= 10; q++) { const r = q / 10; d.addColorStop(r, 'rgba(' + rgb + ',' + (exp(-r * r * 4.2) * (1 - r * r)).toFixed(4) + ')'); } g.fillStyle = d; g.fillRect(0, 0, N, N); return (SPR[i] = v); }
     const lay = (c, i, x, y, r, a) => { if (a > 0.004 && r > 0.4) { c.globalAlpha = a > 1 ? 1 : a; c.drawImage(spr(i), x - r, y - r, r * 2, r * 2); } };
     function airLight(c, a) { const Tz = T(), S2 = a.bhS, ab = a.bh; if (!S2 || !ab || H.noFx() || !H.anW(a, 'chest', AW)) return; const u = cl(num0(S2.unfold)), dk = drive(S2), ph = num0(S2.ph), up = exp(-Math.pow((ph - 0.12) / 0.1, 2)) * (1 - dk), k = u * (a.alpha == null ? 1 : a.alpha) * (a.st === 'leave' ? max(0, 1 - (a.lv || 0) / 0.5) : 1); if (k < 0.02) return;
-      c.save(); c.globalCompositeOperation = 'lighter'; lay(c, 0, sx(AW.x), sy(AW.y), Tz * (lowFx() ? 3.2 : 4.8), (0.3 + 0.1 * up + 0.16 * dk) * k);
-      if (!lowFx()) for (let i = 0; i < 4; i++) if (H.anW(a, TON[LITT[i]], AW2)) lay(c, 0, sx(AW2.x), sy(AW2.y), Tz * 1.7, (0.2 + 0.07 * up + 0.1 * dk) * k); c.restore(); }
+      c.save(); c.globalCompositeOperation = 'lighter'; lay(c, 0, sx(AW.x), sy(AW.y), Tz * (lowFx() ? 3.2 : 4.8), (0.25 + 0.08 * up + 0.25 * dk) * k);
+      if (!lowFx()) for (let i = 0; i < 4; i++) if (H.anW(a, TON[LITT[i]], AW2)) lay(c, 0, sx(AW2.x), sy(AW2.y), Tz * 1.7, (0.165 + 0.055 * up + 0.17 * dk) * k); c.restore(); }
     function drawGround(Q, L, CR) { const Tz = T(); if (AF.on) afterGround(Q, Tz);
       // the Sweep's wake: on the floor, under him and the monsters
       for (const W of WKS) if (W.a) wake(Q, W);

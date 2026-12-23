@@ -7942,6 +7942,7 @@ void main() {
   if (uSk.x > 0.5) {   // (BH) a skinned mesh: aB = bone a, bone b, the weight of b, the sail's free-span weight (0 pinned to its spar)
     int ia = int(aB.x + 0.5) * 2, ib = int(aB.y + 0.5) * 2; vec4 qa = uBn[ia], ta = uBn[ia + 1], qb = uBn[ib], tb = uBn[ib + 1]; if (dot(qa, qb) < 0.0) qb = -qb;
     P = mix(bq(qa, aP * ta.w) + ta.xyz, bq(qb, aP * tb.w) + tb.xyz, aB.z); vQ = normalize(mix(qa, qb, aB.z)); Nn = bq(vQ, aN); vO = max(0.0, -aB.w);
+    if (aA.x > 2512.15 && aA.x < 2512.25) P += Nn * 0.05;   // (BH-notes: the light round an eye reaches over the brow and the cheek: 0.83 model units, the pass's own are 0.06 of one)
     if (aB.w < -50.0) {   // (BH-body) a tendril's ring: its centre on the smooth curve through the knots (a Hermite span, each knot's own axis its tangent), not on the straight line between two of them
       float t = aB.z, s = 1.0 - t, l = length(tb.xyz - ta.xyz); vec3 az = vec3(0.0, 0.0, l); vO = 0.0;
       P = ta.xyz * ((1.0 + 2.0 * t) * s * s) + bq(qa, az) * (t * s * s) + tb.xyz * (t * t * (3.0 - 2.0 * t)) - bq(qb, az) * (t * t * s) + bq(vQ, aP * mix(ta.w, tb.w, t)); }
@@ -8003,10 +8004,14 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
         float rg=smoothstep(mix(0.84,0.78,bDet),0.99,edge+(g2-0.5)*0.26+(tH-0.5)*0.12),bd=smoothstep(0.0,0.85,edge);F0=mix(vec3(0.1,0.097,0.115),vec3(0.36,0.35,0.41),bd*mix(0.35,1.0,mix(0.5,tH,0.35+0.65*bDet)))*(0.7+0.6*g2)*mix(0.72,mix(0.7,1.45,tH),0.25+0.75*bDet);F0=mix(F0,vec3(1.0,0.7,0.3),rg);rough=mix(mix(0.38,0.27,bDet),0.18,rg);anis=0.5;}
       if(id==2501){F0=vec3(1.0,0.55,0.16)*mix(vec3(0.78,0.75,0.7),vec3(1.05,1.07,1.1),tH)*(0.82+0.36*g2);rough=0.3+0.12*(g2*2.0-1.0)+0.06*(tH-0.5);anis=0.75;dfk=0.1;if(v2>0.5)rough=0.26+0.05*(g2*2.0-1.0);if(pol>0.5){F0=vec3(1.0,0.76,0.38);rough=0.19+0.05*(g2*2.0-1.0);anis=0.3;}}
       if(id==2502){F0=vec3(0.6,0.61,0.67)*(0.8+0.4*g2);rough=0.26;anis=0.4;if(v2>0.5){F0=mix(vec3(0.34,0.34,0.36),vec3(0.95,0.95,0.97),smoothstep(0.6,0.95,edge));rough=0.22+0.05*(g2*2.0-1.0);anis=0.8;dfk=0.04;}if(pol>0.5){F0=vec3(0.95,0.95,0.97);rough=0.09;anis=0.15;}}
+      /* (BH-notes) the metal is not one finish: broad areas worn dull or polished by use (the detail texture's mottle at a third scale), the brushed grain in the roughness itself (gone before it is finer than a pixel), low places duller,
+         edges and high points rubbed smooth. wx -1 polished .. 1 worn; each metal has its own range */
+      float wx=0.0,gx=(g1-0.5)*bDet;if(uLow<0.5)wx=clamp((texture2D(uDT,gq*0.047+0.19+0.13*tH).g-0.5)*3.2,-1.0,1.0);wx*=mix(1.0,0.7,bFar);
+      if(rec<0.5){float rub=smoothstep(0.35,0.85,edge)*(1.0-uLow),rg2=id==2501?0.085:id==2500?(lac>0.5?0.055:0.105):0.05;rough+=rg2*wx+(id==2501?0.09:0.11)*gx+0.07*bOc*(1.0-uLow);rough*=1.0-(id==2501?0.22:0.3)*rub*(0.75-0.25*wx);rough=clamp(rough,0.1,0.62);F0*=1.0-(id==2501?0.07:0.1)*max(0.0,wx);}
       float hGd=0.0;vec2 hb=bWing>0.5?vec2(0.0):bhBeat(xc.y,sl,xc.x);
       if(id==2502&&bF>0.35){   /* (BH-body) a great horn: polished black metal, a steel light along its top edge, melting into gold toward the tip (ao carries the place along it) */
         float ht=ao,gd=smoothstep(0.66,0.82,ht+(g2-0.5)*0.05+(g1-0.5)*0.03),tp=smoothstep(0.25,0.95,edge);bAO=0.55+0.45*smoothstep(0.0,0.1,ht);
-        F0=mix(vec3(0.05,0.05,0.062),vec3(0.62,0.64,0.72),tp*(1.0-0.35*ht));F0=mix(F0,vec3(1.0,0.76,0.38),gd);F0*=0.88+0.24*g1;rough=mix(0.17,0.19,gd)+0.05*(g1-0.5);anis=0.55;hGd=gd;}
+        F0=mix(vec3(0.05,0.05,0.062),vec3(0.62,0.64,0.72),tp*(1.0-0.35*ht));F0=mix(F0,vec3(1.0,0.76,0.38),gd);F0*=0.88+0.24*g1;rough=clamp(mix(0.175,0.2,gd)+0.05*(g1-0.5)+mix(0.075,0.055,gd)*wx+0.06*gx-0.05*tp*(1.0-uLow),0.1,0.34);anis=0.55;hGd=gd;}
       if(id==2509){F0=bF>0.15?vec3(0.95,0.7,0.3):vec3(0.74,0.72,0.68);rough=bF>0.15?0.2:0.26;anis=0.3;}
       /* the bevel: black titanium's rims and cutting edges are silver, polished */
       float bev=id==2500?smoothstep(0.8,0.94,edge)*(1.0-rec)*(1.0-lac):0.0;F0=mix(F0,vec3(0.74,0.75,0.82),bev);rough=mix(rough,0.2,bev);
@@ -8084,7 +8089,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       float lk=bLock*(1.0-bLock)*4.0;vec3 col=red>0.5?vec3(1.7,0.12,0.07)*(0.45+0.5*bTen+0.4*bChg):vec3(1.0,0.36,0.05)*(0.7+1.8*bJoint)*(ring>0.5?3.0:1.0)+WH*(lk*1.2+0.5*bLock);
       c=col*fl*(0.55+0.45*nv);em=c;}
     if(id==2507){float ey=max(0.2,abs(NL.y)),ex=NL.x/ey,ez=NL.z/ey*0.42,er=length(vec2(ex,ez)),ang=atan(ez,ex),fac=0.72+0.28*sin(ang*16.0+0.6*sin(er*9.0)),pup=smoothstep(0.035,0.07,abs(ex)+0.25*ez*ez*8.0);
-      vec3 col=mix(vec3(2.0,1.0,0.22),vec3(1.5,0.26,0.02),smoothstep(0.05,0.55,er))*fac*(0.25+0.75*pup);c=col*(0.65+1.3*bEye)*(0.9+0.1*sin(bT*5.0))+vec3(1.0)*pow(max(0.0,dot(n,hv)),90.0)*1.5;em=c;}
+      vec3 col=mix(vec3(2.0,1.0,0.22),vec3(1.5,0.26,0.02),smoothstep(0.05,0.55,er))*fac*(0.25+0.75*pup);c=(col*(0.8+1.75*bEye)+vec3(1.5,0.72,0.16)*exp(-er*er*7.0)*(0.25+1.1*bEye)*(0.35+0.65*pup))*(0.94+0.06*sin(bT*3.0))+vec3(1.0)*pow(max(0.0,dot(n,hv)),90.0)*1.2;em=c;}   /* (BH-notes: a brighter heart, the slit kept, so it burns and stays an eye) */
     if(id==2508){float gum=step(0.15,bF),dp=clamp(ao,0.0,1.0),fl=vn(L.xy*2.0-bT*1.1);
       if(gum>0.5){c=vec3(0.16,0.02,0.02)*(0.3+dif+0.4*hm)+vec3(1.0)*pow(max(0.0,dot(n,hv)),60.0)*0.5*sh+vec3(1.0,0.5,0.1)*(0.34+bThr);em=GE*(0.1+bThr*0.3);}
       else{c=vec3(0.05,0.015,0.012)*(0.4+hm)+mix(vec3(1.5,0.42,0.08),vec3(1.7,1.1,0.5),bThr*fl)*(0.6+1.4*bThr)*(1.0-0.75*dp)*(0.7+0.3*fl);em=c*0.8;}}
@@ -8106,6 +8111,8 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       /* the ring of each beat */
       float rg=hb.y*on*(1.3+0.5*min(1.5,bStar)+0.2*bChg)*(1.0-smoothstep(5.5,7.8,rp));col+=vec3(0.34,0.78,2.0)*rg*0.95;a+=rg*0.4;
       float fd=1.0-smoothstep(0.2,0.8,uSpill);col=vec3(tone(col.r),tone(col.g),tone(col.b))*fd;gl_FragColor=vec4(col*uAlpha,min(1.0,a*fd)*uAlpha*0.1);return;}
+    if(id==2512&&bF>0.15&&bF<0.25){   /* (BH-notes) the light round an eye: a small hot middle and a wide soft amber veil that lies on the brow and the cheek plates near it (the shell is drawn out in the vertex stage; the armour in front still hides it); wider in effect when he is small, so it reads on a phone */
+      if(dot(vN,uV)<0.0)discard;float k=(0.3+1.05*bEye)*(0.96+0.04*sin(bT*3.0))*(1.0-smoothstep(0.2,0.8,uSpill))*smoothstep(0.02,0.2,bEye);float a1=pow(nv,mix(3.4,2.2,bFar))*0.4,a2=pow(nv,16.0)*0.42;vec3 col=(vec3(1.5,0.42,0.06)*a1+vec3(1.9,0.95,0.25)*a2)*k;gl_FragColor=vec4(vec3(tone(col.r),tone(col.g),tone(col.b))*uAlpha,0.0);return;}
     if(id==2512){float k=bF>0.35?smoothstep(0.17,0.45,bThr)*(0.5+1.2*bThr):bF>0.25?(0.3+0.5*bTen+0.4*bChg):bF>0.15?bEye:bStar;vec3 col=bF>0.35?vec3(1.9,0.5,0.07):bF>0.25?vec3(1.6,0.14,0.08):bF>0.15?vec3(1.8,0.6,0.12):vec3(0.4,0.66,2.0);float a=pow(nv,2.6)*(bF>0.35?0.9:bF>0.25?0.26:bF>0.15?0.6+0.4*bFar:0.28+0.66*bFar)*min(1.6,k)*(0.92+0.08*sin(bT*3.0))*(1.0-smoothstep(0.2,0.8,uSpill));col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*(bF>0.35?0.3:bF>0.25?0.75:0.25));return;}
     if(id==2510){float e=clamp(edge,0.0,1.0),s=clamp(ao,0.0,1.0),slot=floor(bF*10.0+0.5);
       /* (BH-aether) the tendrils (slots 0..3) and the tail's plume (4): pure light, no surface. X = how far from the stream's axis as seen, in stream widths; everything flows outward (s: 0 the root .. 1 the tip), towards what he
@@ -8113,11 +8120,11 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       if(dot(vN,uV)<0.0)discard;float fd=1.0-smoothstep(0.1,0.7,uSpill),sk=clamp(xb.x,0.0,1.0),hs=xa.y*1.35-0.1,hc=fract(bT*0.7)*1.35-0.1,ks=clamp(bChg,0.0,1.0)*(1.0-sk);
       /* while he gathers, and where the eight meet before his chest, the streams and their blooms give way round the Star Core: its blue stands alone in the middle, the red round it */
       vec3 ds=uOcc[11].xyz-vW;ds-=uV*dot(ds,uV);float cw=1.0-(slot>3.5&&slot<4.5?0.0:0.96)*clamp(max(bLock,smoothstep(0.7,1.05,bTen)),0.0,1.0)*(1.0-smoothstep(5.0,13.0,length(ds)/0.06));
-      if(slot>4.5){float up=exp(-pow((hs-0.02)/0.13,2.0))*sk+exp(-pow((hc-0.02)/0.13,2.0))*ks,k=(0.55+0.2*bTen+0.55*up)*fd*cw,g1=pow(nv,2.8);vec3 rc=(vec3(0.5,0.004,0.008)*g1+vec3(0.9,0.16,0.03)*pow(nv,40.0)*0.4)*k;rc=1.0-exp(-rc);gl_FragColor=vec4(rc*uAlpha,0.0);return;}
+      if(slot>4.5){float up=exp(-pow((hs-0.02)/0.13,2.0))*sk+exp(-pow((hc-0.02)/0.13,2.0))*ks,k=(0.2+0.4*smoothstep(0.62,1.4,bTen)+0.4*up)*fd*cw,g1=pow(nv,3.6);vec3 rc=(vec3(0.5,0.004,0.008)*g1+vec3(0.9,0.16,0.03)*pow(nv,40.0)*0.4)*k;rc=1.0-exp(-rc);gl_FragColor=vec4(rc*uAlpha,0.0);return;}
       bool tl=slot>3.5;vec3 tw=normalize(NL),sd=cross(uV,tw);float sl=length(sd);if(sl<0.05)discard;float ee=dot(vN,sd)/sl,ae=abs(ee);if(ae>0.9)discard;
       float R=edge*10.0,X=ee*R,q=tl?61.0:(slot+xa.x)*7.3+3.0,pp=tl?-1.0:slot<0.5?xc.x:slot<1.5?xc.y:slot<2.5?xc.z:xc.w,t=bT,z=tl?s*1.7:s,rim=1.0-ae/0.9,fs=clamp(smoothstep(0.7,1.25,bTen)+(tl?0.0:bLock),0.0,1.0);rim=rim*rim*(3.0-2.0*rim);
       /* the surges: one leaves the roots with every push of his wings; while a cast holds them, the charge sends its own; a bound tendril's pulse on top */
-      float wd=0.05+0.06*s,pu=exp(-pow((s-hs)/wd,2.0))*0.8*sk+exp(-pow((s-hc)/wd,2.0))*ks+(pp>=0.0?exp(-pow((s-pp)/0.06,2.0))*1.5:0.0),root=tl?0.0:exp(-s*11.0),dv=0.85+0.28*bTen+0.2*bChg,cut=tl?smoothstep(0.1,0.34,s):1.0;
+      float wd=0.05+0.06*s,pu=exp(-pow((s-hs)/wd,2.0))*0.8*sk+exp(-pow((s-hc)/wd,2.0))*ks+(pp>=0.0?exp(-pow((s-pp)/0.06,2.0))*1.5:0.0),root=tl?0.0:exp(-s*11.0),atk=smoothstep(0.62,1.4,bTen),dv=mix(0.86,1.62,atk)+0.1*bChg,cut=tl?smoothstep(0.1,0.34,s):1.0;
       float w1=vn(vec2(z*6.0-t*0.75,q)),X0=X-((w1-0.5)*1.1+(uLow>0.5?0.0:(vn(vec2(z*17.0-t*1.9,q+4.0))-0.5)*0.5))*(0.3+0.9*s);
       /* the white thread: wanders, flickers, breaks and forms again, thins to nothing towards the tip */
       float fk=0.12+1.15*smoothstep(0.25,0.8,vn(vec2(z*7.0-t*1.15,q+9.0))),core=exp(-X0*X0*mix(11.0,34.0,s))*(fk+0.6*pu+0.35*root)*(1.0-0.65*s)*cut;
@@ -8129,7 +8136,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       float st=0.0;if(uLow<0.5){float d1=X0-sin(z*13.0-t*1.3+q)*(0.6+0.95*s),d2=X-sin(z*19.0-t*1.9+q*2.0)*(0.8+1.1*s)-0.3*(w1-0.5);st=(exp(-d1*d1*26.0)+0.8*exp(-d2*d2*34.0))*(0.3+0.7*s)*(0.15+1.05*n2);}
       float tip=smoothstep(0.0,tl?0.3:0.03,s)*(1.0-smoothstep(tl?0.55:0.8,1.0,s)*(0.55+0.45*smoothstep(0.35,0.65,n2)))*(1.0-smoothstep(0.93,1.0,s));
       /* the bloom in the air: wide and soft, to the tube's rim (three stream widths), strongest at the root and round a surge */
-      float halo=rim*(0.55+0.45*exp(-X*X*0.18))*(0.38+0.75*root+0.6*pu)*(0.8+0.4*g1);
+      float halo=rim*(0.55+0.45*exp(-X*X*0.18))*(0.36+0.3*atk+0.75*root+0.6*pu)*(0.8+0.4*g1);
       /* one heat, one colour of it, as a fire's: deep crimson, pure scarlet, a narrow hot orange-red, warm white. Never white laid into red (that is pink, another element's) */
       float kx=dv*tip*rim*fd*(1.0-smoothstep(0.1,0.7,0.35*uSpill*(1.0-s)))*cw,ht=(ae1*(0.42+0.3*pu)+th*(0.42+0.25*pu)+st*0.34+wm*(0.14+0.35*pu)+core*(1.35+0.5*pu))*kx,hr=ht+halo*kx*0.5;if(hr<0.004)discard;
       vec3 c2=vec3(1.0-exp(-hr*2.6),0.0,0.0);c2.g=0.03*c2.r+0.92*smoothstep(0.5,1.45,ht);c2.b=0.035*c2.r*c2.r+0.85*smoothstep(0.68,1.5,ht);
