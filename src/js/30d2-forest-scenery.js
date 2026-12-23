@@ -40,8 +40,8 @@ var AF_SCENERY = (() => {
   const BOX = new Map(), shape = (k, v) => { const q = k + v; let o = BOX.get(q); if (!o) { const m = F.mesh(k, v); BOX.set(q, o = { b: bounds(m), p: profile(m) }); } return o; };
 
   /* THE PICTURES. A plant is asked for by name; get() answers at once: the picture, or its stand-in with `plain` set while the kit paints it (one at a
-     time, the nearest need first, a pause between two: feed()). Each band's plants are a set of their own (the kit's owner 'flora0'..'flora2', the
-     shared undergrowth 'flora3'): a set nobody within REACH needs is let go whole. RES is the most pixels a tile ever gets. */
+     time, the nearest need first, a pause between two: feed()). Each band's plants are a set of their own (0..2, the shared undergrowth 3, a
+     district's landmark 10 + d): a set nobody within REACH needs is let go whole. RES is the most pixels a tile ever gets. */
   const RES = 80, REACH = 40, setOf = k => { const s = F.SP[k]; return s.set != null ? s.set : 'slh'.indexOf(s.band) < 0 ? 3 : 'slh'.indexOf(s.band); };
   function makePics(stats, onReady) {
     const M = new Map(), want = []; let own = 0, sils = 0, wait = 0, low = false; const size = c => c.width * c.height * 4;
@@ -52,16 +52,19 @@ var AF_SCENERY = (() => {
     function get(k, v, S) { const p = rec(k, v, S); if (!p.cv) { const b = shape(k, v).b, cv = plain(k, b, p.S * 0.5); p.own = cv; own += size(cv); fill(p, cv, 0, 0, cv.width, cv.height, b); stats.plains++; } return p; }
     /* paint one; true when it is done (never twice) */
     function make(p, now) { const key = p.k + p.v, t0 = performance.now(); if (M.get(key) !== p || !p.plain) return true; let r = null;
-      if (gpu() && !p.bad) { const id = 'flora' + p.set + ':' + key; if (now) AF_ART.ready('flora', true); if (!p.asked) { shape(p.k, p.v); p.pic = AF_ART.bake(id, () => F.kit(p.k, p.v), { now: !!now, shadow: 0, px: p.S, h: F.SP[p.k].h, ink: 0.55, light: 'lower' }); p.asked = true; p.key = id; }
+      if (gpu() && !p.bad) { const id = 'flora:' + key; if (now) AF_ART.ready('flora', true); if (!p.asked) { shape(p.k, p.v); p.pic = AF_ART.bake(id, () => F.kit(p.k, p.v), { now: !!now, shadow: 0, px: p.S, h: F.SP[p.k].h, ink: 0.55, light: 'lower' }); p.asked = true; p.key = id; }
         if (!p.pic.ready) { if (p.pic.bad) { p.bad = 1; stats.err = AF_ART.S.why; AF_ART.drop(id); p.key = null; } stats.bakeMs += performance.now() - t0; return false; } r = p.pic.fr[0]; }
-      const old = p.own; if (r) fill(p, r.cv, r.x, r.y, r.w, r.h, [-r.ax / p.S, -r.ay / p.S, (r.w - r.ax) / p.S, (r.h - r.ay) / p.S]); else { const b = shape(p.k, p.v).b, cv = flat(F.mesh(p.k, p.v), p.S, b); fill(p, cv, 0, 0, cv.width, cv.height, b); p.own = cv; own += size(cv); stats.flat++; }
+      /* the kit's sheet is only where it is painted: it is cut out to its own size here and the sheet's place given back (nothing of ours can be let go by the kit
+         while the ground needs it, and no half-empty sheets are held) */
+      const old = p.own; if (r) { const cv = mkc(r.w, r.h); cv.getContext('2d').drawImage(r.cv, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h); fill(p, cv, 0, 0, r.w, r.h, [-r.ax / p.S, -r.ay / p.S, (r.w - r.ax) / p.S, (r.h - r.ay) / p.S]); p.own = cv; own += size(cv); AF_ART.drop(p.key); p.key = null; } else { const b = shape(p.k, p.v).b, cv = flat(F.mesh(p.k, p.v), p.S, b); fill(p, cv, 0, 0, cv.width, cv.height, b); p.own = cv; own += size(cv); stats.flat++; }
       if (old) { own -= size(old); old.width = old.height = 1; if (p.own === old) p.own = null; } p.plain = false; p.pic = null; F.drop(p.k, p.v); stats.bakeMs += performance.now() - t0; stats.baked++; if (onReady) onReady(p); return true; }
     /* a frame's share of the work: the picture in hand, or the next one after a pause of two frames */
-    function feed(first) { if (!want.length || (wait -= 1) > 0) return 0; if (!want[0].asked && first) { const i = want.findIndex(q => first(q.k + q.v)); if (i > 0) want.unshift(want.splice(i, 1)[0]); } if (make(want[0], false)) { want.shift(); wait = 3; } return want.length; }
+    function feed(first) { if (!want.length || (wait -= 1) > 0) return 0; if (!want[0].asked && first) { const i = want.findIndex(q => first(q.k + q.v)); if (i > 0) want.unshift(want.splice(i, 1)[0]); } if (make(want[0], false)) { want.shift(); wait = 3; if (!want.length) sheet(); } return want.length; }
+    const sheet = () => { if (typeof AF_ART !== 'undefined') AF_ART.free('flora'); };   /* nothing left to paint: the kit's sheet goes too */
     function bytes() { let s = own + sils; if (typeof AF_ART !== 'undefined') { const by = AF_ART.mem().by; for (const k in by) if (k.startsWith('flora')) s += by[k]; } if (s > stats.peak) stats.peak = s; return s; }
     /* keep only the sets named */
-    function keep(sets) { const gone = new Set(); for (const [k, p] of [...M]) if (!sets.has(p.set)) { gone.add(p.set); drop(p, k); } for (let i = want.length - 1; i >= 0; i--) if (!sets.has(want[i].set)) want.splice(i, 1); for (const s of gone) if (typeof AF_ART !== 'undefined') AF_ART.free('flora' + s); stats.pics = M.size; }
-    return { get, rec, make, feed, keep, bytes, want, all: M, setLow: v => { low = v; }, free() { keep(new Set()); want.length = 0; stats.pics = 0; } }; }
+    function keep(sets) { for (const [k, p] of [...M]) if (!sets.has(p.set)) drop(p, k); for (let i = want.length - 1; i >= 0; i--) if (!sets.has(want[i].set)) want.splice(i, 1); stats.pics = M.size; }
+    return { get, rec, make, feed, keep, bytes, want, all: M, setLow: v => { low = v; }, sheet, free() { keep(new Set()); want.length = 0; stats.pics = 0; sheet(); } }; }
 
   /* ======================= what grows where ======================= */
   /* per band: trees by height (tall, middle, low) and the undergrowth, [name, weight] */
@@ -180,7 +183,7 @@ var AF_SCENERY = (() => {
       if (!low()) { up.sort((a, b) => a.y - b.y); for (const q of up) { const P = PX.get(q.k, q.v, S), dx = cl((q.x - cam.x) * PAR, -SLIDE, SLIDE), dy = cl((q.y - cam.y) * PAR, -SLIDE, SLIDE); al = warned(q.x, q.y - RISE - P.h * 0.5 * q.s, Math.max(P.w, P.h) * 0.5 * q.s + SLIDE) ? 0.3 : 1; q.a = q.a == null ? al : q.a + (al - q.a) * 0.3; live(c, P, q, X.sx(q.x + dx), X.sy(q.y - RISE + dy), T, still ? 0 : wind(q.x, q.y) * 0.022, q.a); stats.tall++; if (!still && leaves.length < 7 && Math.random() < 0.004) shed(q.x, q.y - 1.6, 1, 1.2); } }
       for (const l of leaves) { if (warned(l.x, l.y - l.z * ZK, 0.1)) continue; const x = X.sx(l.x), y = X.sy(l.y) - l.z * T * ZK; c.save(); c.translate(x, y); c.rotate(l.a); c.scale(1, 0.35 + 0.65 * Math.abs(Math.sin(l.a * 1.7))); c.globalAlpha = Math.min(1, (l.z + 0.7) * 2.5) * 0.92; c.fillStyle = l.c; c.beginPath(); c.moveTo(-T * 0.075, 0); c.quadraticCurveTo(0, -T * 0.055, T * 0.075, 0); c.quadraticCurveTo(0, T * 0.055, -T * 0.075, 0); c.fill(); c.restore(); } }
     /* the loading screen's work: the pictures of where the pet will stand */
-    function preload() { need = ''; plan(); return PX.want.map(() => () => { const p = PX.want.shift(); if (p) PX.make(p, true); }); }
+    function preload() { need = ''; plan(); return PX.want.map(() => () => { const p = PX.want.shift(); if (p) PX.make(p, true); if (!PX.want.length) PX.sheet(); }); }
     /* the ground's hook (AF_GROUND.onChunk): c in tiles; false: a stand-in was used, paint it again */
     function chunk(c, R) { let whole = true; const x1 = Math.floor((R.x1 - 0.001) / 8), y1 = Math.floor((R.y1 - 0.001) / 8); for (let cy = Math.floor(R.y0 / 8); cy <= y1; cy++) for (let cx = Math.floor(R.x0 / 8); cx <= x1; cx++) if (!paint(c, cx, cy, 1, R.k, R.bare !== false)) whole = false; return whole; }
     /* (always true: this file asks for the second painting itself, once: the ground would try again every other frame) */
