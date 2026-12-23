@@ -286,7 +286,7 @@ var AF_FAR = (() => {
     lower: { key: 'l', veil: '196,220,214', va: 0.20, L: [{ z: 0.10, sc: 1.5, sp: 56, soft: 0.6, haze: '172,204,190', ha: 0.64, p: 0.9, w: ['tower0', 5, 'tops0', 6, 'terr0', 2] },
       { z: 0.18, sc: 1.3, sp: 70, soft: 0.7, haze: '158,192,184', ha: 0.52, p: 0.95, w: ['terr1', 4, 'terr0', 4, 'bridge', 4, 'tower0', 3] },
       { z: 0.28, sc: 1.1, sp: 62, soft: 0.8, haze: '148,184,178', ha: 0.46, p: 0.42, w: ['tops1', 5, 'tower1', 3, 'bridge', 3] }] },
-    high: { key: 'h', veil: '202,222,228', va: 0.20, L: [{ z: 0.09, sc: 1.4, sp: 64, soft: 0.6, haze: '168,200,206', ha: 0.56, p: 0.8, w: ['tops0', 6, 'tops1', 4] },
+    high: { key: 'h', veil: '202,222,228', va: 0.12, L: [{ z: 0.09, sc: 1.4, sp: 64, soft: 0.6, haze: '168,200,206', ha: 0.56, p: 0.8, w: ['tops0', 6, 'tops1', 4] },
       { z: 0.17, sc: 1.3, sp: 70, soft: 0.7, haze: '176,206,212', ha: 0.52, p: 0.95, w: ['limb0', 5, 'limb1', 5, 'tops0', 3] },
       { z: 0.27, sc: 1.05, sp: 60, soft: 0.8, haze: '156,190,196', ha: 0.46, p: 0.5, w: ['tops1', 6, 'limb1', 3] }] } };
   const RAD = { tower0: 9, tower1: 9, terr0: 14, terr1: 14, bridge: 12, tops0: 9, tops1: 7, stack0: 6, stack1: 6, isle0: 10, isle1: 7, limb0: 18, limb1: 18, shell: 9, colm: 9, fins: 10, mangr: 11, fig: 13, geode: 9, veil: 12, nest0: 8, nest1: 10, lake: 9 };
@@ -334,7 +334,7 @@ var AF_FAR = (() => {
   function treeAt(o) { const { w, h, T, kb, cx, cy } = o, dx = KTREE.x - cx, dy = cy - KTREE.y, d = Math.hypot(dx, dy), k = 54 / (d + 122), s = T * kb * k, X = w / 2 + T * kb * (2.3 * Math.tanh(dx / 150) + dx * 0.004), Y = h / 2 + T * kb * (lerp(4.6, -2.7, ss(-120, 190, dy)) + k * 4.5); return (o.at = [X, Y, s, d]) && (o.tree = [X, Y - 14.5 * s, 18 * s, 17 * s]); }
   function elder(g, o) { const [X, Y, s, d] = o.at;
     if (o.sea) { const q = pic('isle0', 'e', s * 4.4, { key: 'e', haze: '168,206,216', ha: 0.62, soft: 0.5 }); if (q) { const n = s * 4.4 / q.s; g.drawImage(q.cv, X - q.foot[0] * n, Y - q.foot[1] * n + s * 1.5, q.cv.width * n, q.cv.height * n); } }
-    const L = { key: 'e', haze: d > 300 ? '170,214,226' : d > 120 ? '176,212,190' : '188,216,214', ha: lerp(0.64, 0.62, ss(40, 420, d)) }, p = pic('elder', 0, Math.min(s * 0.85, 12), L); if (!p) return; const m = s / p.s;
+    const L = { key: 'e', haze: d > 300 ? '170,214,226' : d > 120 ? '176,212,190' : '188,216,214', ha: lerp(0.52, 0.54, ss(40, 420, d)) }, p = pic('elder', 0, Math.min(s * 0.85, 12), L); if (!p) return; const m = s / p.s;
     const q = P2([0, 0.6, HOLE.z + 0.6]), HX = X + q[0] * s, HY = Y + q[1] * s, r = HOLE.r * s, t = o.t || 0;
     /* the light behind the opening first: a bright day through it */
     g.globalAlpha = 1; { const v = g.createLinearGradient(0, HY - r * 1.1, 0, HY + r * 1.1); v.addColorStop(0, 'rgb(142,186,204)'); v.addColorStop(0.6, 'rgb(186,210,208)'); v.addColorStop(1, 'rgb(176,198,180)'); g.fillStyle = v; } g.beginPath(); g.arc(HX, HY, r * 1.12, 0, TAU); g.fill(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.10; g.drawImage(glowS(WHT), HX - r * 4, HY - r * 4, r * 8, r * 8); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
@@ -345,7 +345,7 @@ var AF_FAR = (() => {
   function birds(g, o, n, col, k) { const { w, h, T, kb, cx, cy, t } = o, S = T * kb; for (let i = 0; i < n; i++) { const z = 0.3 + 0.05 * (i % 3), wx = w * 1.5, wy = h * 1.4, a = t * (0.16 + 0.03 * i) + i * 2.1, X = ((i * 397 - cx * z * S + Math.cos(a) * S * 2.4 + t * S * 0.22) % wx + wx) % wx - w * 0.25, Y = ((i * 611 - cy * z * S + Math.sin(a) * S * 1.5) % wy + wy) % wy - h * 0.2, r = S * (0.11 + 0.03 * (i % 3)) * k, f = Math.sin(t * 6.5 + i * 1.7) * (Math.sin(t * 0.8 + i) > -0.2 ? 1 : 0.15), hd = Math.cos(a) * 0.5;
       for (let q = 0; q < 2; q++) { g.save(); g.translate(X + (q ? 0 : S * 0.35), Y + (q ? 0 : S * 0.75)); g.rotate(hd); g.globalAlpha = q ? 0.55 : 0.14; g.fillStyle = q ? col : '#06303c'; g.beginPath(); g.moveTo(-r, -r * 0.35 * f); g.quadraticCurveTo(-r * 0.45, -r * (0.42 + 0.2 * f), 0, 0); g.quadraticCurveTo(r * 0.45, -r * (0.42 + 0.2 * f), r, -r * 0.35 * f); g.quadraticCurveTo(r * 0.4, -r * 0.1, 0, r * 0.26); g.quadraticCurveTo(-r * 0.4, -r * 0.1, -r, -r * 0.35 * f); g.fill(); g.restore(); } } g.globalAlpha = 1; }
   const GRAD = {}; const vgrad = (g, k, h, st) => { const c = GRAD[k]; if (c && c.h === h && c.g === g) return c.v; const v = g.createLinearGradient(0, 0, 0, h); for (const [u, col] of st) v.addColorStop(u, col); GRAD[k] = { h, g, v }; return v; };
-  const REG = { key: 'h', haze: '176,208,218', ha: 0.34 };
+  const REG = { key: 'h', haze: '176,208,218', ha: 0.26 };
   function band(g, o, b, a) { const { w, h, T, kb, cx, cy, t } = o, B = LV[b], S = T * kb; g.globalAlpha = a;
     const mist = (z, al, sz, dy) => { g.globalAlpha = al * a; lay(g, tile('mist'), S * sz, -cx * z * S + t * S * 0.10, -cy * z * S + dy * S, w, h); g.globalAlpha = a; };
     if (b === 'shore') { lay(g, tile('sea'), S * 9, -cx * 0.09 * S, -cy * 0.09 * S, w, h); if (!o.low) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.34 * a * FIGHT; lay(g, tile('caus'), S * 5.2, -cx * 0.10 * S + t * S * 0.05, -cy * 0.10 * S + t * S * 0.03, w, h); g.globalAlpha = 0.22 * a * FIGHT; lay(g, tile('caus'), S * 7.7, -cx * 0.10 * S - t * S * 0.04, -cy * 0.10 * S + t * S * 0.05, w, h); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a; }
