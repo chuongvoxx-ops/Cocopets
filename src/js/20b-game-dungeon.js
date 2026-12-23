@@ -2311,7 +2311,7 @@ GAMES.dungeon = {
       const key = cx + ',' + cy;
       let c = chunks.get(key);
       if (c && stale.has(key) && prepped.has(key)) { const o = prepped.get(key); prepped.delete(key); if (o.TS === TS && o.k2 === k2 && o.list.every(([x, y, t]) => G[y * MW + x] === t)) { stale.delete(key); chunks.delete(key); chunks.set(key, o.cv); freeChunk(c); return o.cv; } freeChunk(o.cv); }   // (v447 K: painted ahead)
-      if (c && stale.has(key) && mayFresh) { const n = chunkPic(cx, cy, k2); stale.delete(key); dropPrep(key); chunks.delete(key); chunks.set(key, n); freeChunk(c); return n; }   // (v447 K)
+      if (c && stale.has(key) && mayFresh) { const n = chunkPic(cx, cy, k2); stale.delete(key); dropPrep(key); chunks.delete(key); chunks.set(key, n); if (n !== c) freeChunk(c); /* FA: (the forest may hand the same picture back until its new one is painted) */ return n; }   // (v447 K)
       if (c) { chunks.delete(key); chunks.set(key, c); return c; }
       if (!mayPaint) return null;
       c = chunkPic(cx, cy, k2); dropPrep(key);
@@ -2390,7 +2390,7 @@ GAMES.dungeon = {
       const cx0 = Math.max(0, Math.floor(x0 / CH)), cx1 = Math.min(Math.floor((MW - 1) / CH), Math.floor(x1 / CH)), cy0 = Math.max(0, Math.floor(y0 / CH)), cy1 = Math.min(Math.floor((MH - 1) / CH), Math.floor(y1 / CH));
       let paints = 0, fresh = 0; ringB = [cx0 - 1, cy0 - 1, cx1 + 1, cy1 + 1];
       for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
-        const k = cx + ',' + cy, had = chunks.has(k), was = had && stale.has(k), cv = getChunk(cx, cy, paints < 3, fresh < 4);
+        const k = cx + ',' + cy, had = chunks.has(k), was = had && stale.has(k), cv = getChunk(cx, cy, paints < (FR && FR.chunkQuick && FR.chunkQuick() ? 99 : 3) /* FA: the forest hands over what it has and paints in steps of its own */, fresh < 4);
         if (was && !stale.has(k)) fresh++;
         if (!cv || SKIP.chunks) continue;
         if (!had) paints++;
