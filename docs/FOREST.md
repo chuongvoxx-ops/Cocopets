@@ -903,7 +903,9 @@ Everything went through the two-slot lock.
     five-star weapon at +0), its normal attack and Strongs, alone against a whole pack, travel left out. Measured: Brinebuck 72 s,
     Saltstilt 70, Lockclaw 63, Capback 75, Reedvolt 76, Veilwing 62 (the brief: 60..100 s). The tester cannot be knocked out and
     does not dodge; other levels and weapons were not measured.
-11. **The bodies are plain 2D pictures** in the engine's monster cache: no GLM material and no FGFX kind is used, and the shared
+11. **Cost: not measured yet.** Two runs measured an empty territory (a boss held it) and the corrected check did not get past the
+    stage's loading limit on the shared machine. Known only: the packs' 5 Hz pass took 0.23 ms and 0.96 ms on average in two runs there.
+12. **The bodies are plain 2D pictures** in the engine's monster cache: no GLM material and no FGFX kind is used, and the shared
     shaders are untouched. Models, LODs and the bake are later passes (`30f3`).
 
 ### C6. Measured facts for the other workstreams
