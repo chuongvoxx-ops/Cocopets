@@ -931,7 +931,7 @@ list, boss cards, pins and guidance, the arrival banner and the rectangle for a 
    Jump's key and button never reach it: Mine cannot take a hop, a hop cannot start a strike.
 2. **§2.3, where the button is.** Not "above the stick's side of the action cluster" but low on that side: centre
    `(W − 205, H − 52 − 88)`, a 52 px rounded square (every engine action is a disc), beside Switch and as far from Jump as
-   the cluster goes (about 230 px on a phone). `AF_HUD.cluster(W, H)` lists the engine's buttons for all three Strong
+   the cluster goes (202 px between the centres on a 390 px phone). `AF_HUD.cluster(W, H)` lists the engine's buttons for all three Strong
    layouts and both Dodge / Jump layouts (the formulas of 20b `btnU, btnSs, btnSw, btnD`, Jump above Dodge, the Anima
    button); `AF_HUD.place(W, H, jump)` takes the first of five places that clears every one of them, and Jump where the
    engine last drew it (`JUMP.btn`), by 6 px. If 20b moves a button, that table must follow (`tests/_forest-hud.js` and
@@ -948,10 +948,11 @@ list, boss cards, pins and guidance, the arrival banner and the rectangle for a 
    A touch within 8 px of the box opens the big map (`map.miniBox()`: 104 px square on a phone).
 4. **§5.3, the bosses on the maps.** `AF_MAP.bossMark(card)` turns a card of `hunt.cards()` into what is drawn; the
    director alone decides what is known. `shown: arena` → the head at the confirmed arena (`fight`: ringed, when
-   `engaged`); `trail` → an arrow at the moving head, the last confirmed print, a dashed line between them, and the
-   crossing in words ("Fleeing to / Crossed into …"); `search` → the broad glow of `card.glow` and a `?` over the
+   `engaged`); `trail` → an arrow at the moving head, a print at the last
+   **confirmed** sign (`card.confirmed`: where the party last saw it or examined a print; not `card.lastPrint`, the newest
+   print, which runs a step behind the boss and ends at its hiding place) and the crossing in words ("Fleeing to / Crossed into …"); `search` → the broad glow of `card.glow` and a `?` over the
    sub-area, never a perch; `incoming` → a hollow dashed head at the arena it makes for; `clash` → the two heads side by
-   side with a crown between. Marks are read 8 times a second (`AF_MAP.HZ`) and a trail head is drawn between the last
+   side under one crown, drawn once for the pair. Marks are read 8 times a second (`AF_MAP.HZ`) and a trail head is drawn between the last
    two readings, never ahead of the last.
 5. **§5.5, the big map's sheet is made in script.** No block in `styles.css` or `body.html`: `map.open()` builds
    `#afMap` inside `#arcade` and one `<style id="afMapCss">` the first time (as 30k does for its panels), and `destroy()`

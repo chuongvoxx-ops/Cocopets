@@ -71,17 +71,19 @@ for (const [vw, vh, name] of [[390, 740, 'a phone'], [1280, 660, 'a desktop'], [
   R.run(C.CALL + 500, 100); ms = marks(); let m = of(ms, tw); ok(m.kind === 'trail' && m.state === 'fleeing' && !!m.head, 'a flight is a trail head', m);
   ok(m.cross && m.cross.from === 1 && m.cross.to === 5 && !m.cross.done && /Fleeing to Rainbell Basin/.test(m.text), 'with the crossing it is making for', [m.cross, m.text]);
   const p0 = { x: m.head.x, y: m.head.y }; R.run(4000, 100); ms = marks(); m = of(ms, tw); ok(m.kind === 'trail' && Math.hypot(m.head.x - p0.x, m.head.y - p0.y) > 8, 'the head moves with the boss', [p0, m.head]);
-  ok(m.last && Math.hypot(m.last.x - m.head.x, m.last.y - m.head.y) < 12, 'and the last print is just behind it', [m.last, m.head]);
+  ok(m.last && near(m.last, Mp(1), 0.01), 'the last confirmed sign is where it was last seen, the arena it fled', m.last);
+  { const lp = H.trail(tw).last, got = H.examine({ x: lp.x, y: lp.y, fl: lp.fl }); ms = marks(); m = of(ms, tw); ok(got && got.id === tw && near(m.last, lp, 0.01), 'examining a print confirms that one', [m.last, lp]); }
   /* the head stays on the legal road: never off the route's pads' corridor (within a path's width of the centre-line) */
   { const a = H.actor(tw), nodes = a.route.map(k => { const [dk, pk] = k.split(':'); return AF.pad(dk, pk); }); let best = 1e9; for (let i = 1; i < nodes.length; i++) { const A = nodes[i - 1], B = nodes[i], dx = B.x - A.x, dy = B.y - A.y, u = Math.max(0, Math.min(1, ((m.head.x - A.x) * dx + (m.head.y - A.y) * dy) / (dx * dx + dy * dy || 1))); best = Math.min(best, Math.hypot(m.head.x - A.x - dx * u, m.head.y - A.y - dy * u)); }
     ok(best < 40, 'the head is on its route (the passage\'s own curve is within its spine\'s reach of the pad-to-pad line)', best); }
   const crossed = R.until('af:hunt:cross', 200000, 100, p => p.id === tw); ms = marks(); m = of(ms, tw); ok(crossed && m.kind === 'trail' && m.cross && m.cross.done && /Crossed into Rainbell Basin/.test(m.text) && m.d === 5, 'past the gate the crossing is told as made', [m.cross, m.text, m.d]);
   R.until('af:hunt:clash:start', 200000); ms = marks(); ok(of(ms, tw).kind === 'clash' && of(ms, nc).kind === 'clash' && of(ms, tw).with === nc && of(ms, nc).with === tw, 'a clash: two marks joined to each other', ms.map(q => [q.kind, q.with]));
-  ok(near(of(ms, tw).at, Mp(5), 0.01) && near(of(ms, nc).at, Mp(5), 0.01), 'both at the contested arena'); ok(of(ms, ov).kind !== 'clash', 'the third is not in it');
+  ok(near(of(ms, tw).at, Mp(5), 0.01) && near(of(ms, nc).at, Mp(5), 0.01), 'both at the contested arena'); { const pr = ms.map(q => M.pairOf(ms, q)); ok(pr.filter(q => q && q.lead).length === 1 && pr.filter(q => q && !q.lead).length === 1 && pr.filter(q => !q).length === 1, 'drawn as one pair, once', pr.map(q => q && q.lead)); } ok(of(ms, ov).kind !== 'clash', 'the third is not in it');
   const y = R.until('af:hunt:yield', 30000); ms = marks(); m = of(ms, y.id); ok(m.kind === 'trail' && m.state === 'yielding', 'the loser\'s yield is a trail', m);
   const winner = y.id === tw ? nc : tw; ok(['arena', 'fight'].includes(of(ms, winner).kind), 'the winner is back to an arena mark', of(ms, winner).kind);
   R.until('af:hunt:enter', 300000, 100, p => p.id === y.id); ms = marks(); m = of(ms, y.id); const dest = H.actor(y.id).d;
   ok(m.kind === 'search' && m.state === 'hiding' && m.glow && Math.abs(m.glow.r - AF.district(dest).arenaR * 2.5) < 1e-6 && m.glow.r > 20, 'an arrival after a flight is a broad search glow', m);
+  ok(m.last && !near(m.last, Mp(dest), 20), 'the newest print, which lies by the hiding place, is not given away', [m.last, Mp(dest)]);
   ok(m.exact === false && near(m.at, Mp(dest), 0.01) && /Somewhere near/.test(m.text), 'drawn over the sub-area, not at a perch', [m.at, m.text]);
   { const q = Mp(dest); H.look({ d: dest, x: q.x + 3, y: q.y, fl: 0 }); ms = marks(); m = of(ms, y.id); ok(m.kind !== 'search' && (m.kind === 'fight' || m.kind === 'arena') && m.exact === true, 'found again within sight: the exact arena mark', [m.kind, m.exact]); }
   H.force({ roam: ov }); R.run(C.DISENGAGE + 1000, 500); ms = marks(); m = of(ms, ov); const to = H.actor(ov).to;

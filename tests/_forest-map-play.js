@@ -152,7 +152,7 @@ const WHICH = process.argv[2] || 'both';
     const push = async (ms, step) => { for (let t = 0; t < ms; t += step) await E(s => { window.__off += s; window.__pp.arc.game._dbg.RIFT.made.hunt.tick(); }, step); };
     await E(tw => { const H = window.__pp.arc.game._dbg.RIFT.made.hunt; H.force({ clash: true }); const q = H.actor(tw); H.damage(tw, q.hp - Math.round(0.64 * q.hpMax)); }, ids[0]);
     await push(4500, 500); await E(() => window.__pp.arc.game._dbg.RIFT.made.map.refresh()); mk = await E(() => window.__pp.arc.game._dbg.RIFT.made.map.marks());
-    let tw = mk.bosses.find(q => q.id === ids[0]); ok(tw.kind === 'trail' && tw.last && /Fleeing to Rainbell Basin/.test(tw.text), 'Thornwake at 64%: a trail head with its last print, "' + tw.text + '"', tw);
+    let tw = mk.bosses.find(q => q.id === ids[0]); ok(tw.kind === 'trail' && tw.last && /Fleeing to Rainbell Basin/.test(tw.text), 'Thornwake at 64%: a trail head with its last confirmed sign, "' + tw.text + '"', tw);
     await frames(8); await shot('minimap-flight', { x: cr.x + s1.box.x - 4, y: cr.y, width: s1.box.w + 8, height: s1.box.h + 8 });
     await p.keyboard.press('m'); await frames(5); await E(() => window.__pp.arc.game._dbg.RIFT.made.map.focus(1)); await frames(30); await shot('map-flight');
     const h0 = await E(id => window.__pp.arc.game._dbg.RIFT.made.map.marks().bosses.find(q => q.id === id), ids[0]); await E(() => { window.__off += 3000; }); await p.waitForTimeout(700); await frames(4);
@@ -163,7 +163,7 @@ const WHICH = process.argv[2] || 'both';
     await E(() => { const mp = window.__pp.arc.game._dbg.RIFT.made.map; mp.whole(); }); await frames(30); await shot('map-clash-region'); await E(() => window.__pp.arc.game._dbg.RIFT.made.map.focus(5)); await frames(30); await shot('map-clash');
     await p.keyboard.press('Escape'); await frames(25); await p.keyboard.press('Escape'); await frames(5);
     /* the minimap with the clash in its window: the party set down beside the arena (the test's hand, not a rule of the game) */
-    await E(() => { const d = window.__pp.arc.game._dbg, W = d.RIFT.made.world, q = window.__AF.pad(5, 'M'); W.place(d.me, q.x + 9, q.y + 7, q.z); d.cam.x = d.me.x; d.cam.y = d.me.y; d.RIFT.made.map.refresh(); }); await frames(25);
+    await E(() => { const d = window.__pp.arc.game._dbg, W = d.RIFT.made.world, q = window.__AF.pad(5, 'M'); W.place(d.me, q.x + 5, q.y + 5, q.z); d.cam.x = d.me.x; d.cam.y = d.me.y; d.RIFT.made.map.refresh(); }); await frames(25);
     await shot('play-clash'); await shot('minimap-clash', { x: cr.x + s1.box.x - 4, y: cr.y, width: s1.box.w + 8, height: s1.box.h + 8 });
     mk = await E(() => window.__pp.arc.game._dbg.RIFT.made.map.marks()); ok(mk.height.m >= 24 && mk.height.m <= 26, 'the height chip beside the Stone Lily: ' + mk.height.text);
     let hid = null; for (let i = 0; i < 200 && !hid; i++) { await push(2000, 500); hid = await E(() => { const mp = window.__pp.arc.game._dbg.RIFT.made; mp.map.refresh(); return mp.map.marks().bosses.find(q => q.kind === 'search') || null; }); }

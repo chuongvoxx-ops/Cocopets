@@ -40,17 +40,20 @@ const AF_MAP = (() => {
     return px;
   }
   /* what a map draws of one boss, from the director's card (hunt.cards()). The director decides what is known: a patrol or
-     a fight shows the confirmed arena; a flight a moving head and the last confirmed print, with the crossing; an arrival
+     a fight shows the confirmed arena; a flight a moving head and the last confirmed sign of it, with the crossing; an arrival
      after a flight a broad glow over the sub-area and never the perch; a calm walk the arena it is making for; a contest
      the arena, joined to its rival */
   function bossMark(c) {
     const B = D.bosses[c.sp] || {}, col = EL[B.el] || '#FFFFFF', M = d => { const p = AF.pad(d, 'M'); return p ? { x: p.x, y: p.y, d } : null; };
     const o = { id: c.id, sp: c.sp, name: c.name || B.name || '', col, state: c.state, kind: 'arena', at: null, head: null, last: null, glow: null, with: c.with || null, cross: c.cross || null, d: c.district || c.d || 0, exact: !!c.exact, pinned: !!c.pinned, hp: c.hpMax > 0 ? c.hp / c.hpMax : 1, text: '' };
     const zn = d => { const z = AF.district(d); return z ? z.name : ''; };
-    if (c.shown === 'clash') { o.kind = 'clash'; o.at = c.arena ? { x: c.arena.x, y: c.arena.y, d: c.arena.d } : M(c.at || c.d); o.text = 'Clash'; }
-    else if (c.shown === 'trail') { o.kind = 'trail'; o.head = c.head ? { x: c.head.x, y: c.head.y, fl: c.head.fl | 0, a: c.head.a } : null; o.last = c.lastPrint ? { x: c.lastPrint.x, y: c.lastPrint.y, fl: c.lastPrint.fl | 0 } : null; o.at = o.head || o.last || M(c.d);
+    /* the last CONFIRMED sign: where the party last saw it or examined a print (card.confirmed). Not card.lastPrint, the trail's
+       newest print: that one runs a step behind the boss, and once it has gone to ground it lies at the very perch */
+    const conf = c.confirmed ? { x: c.confirmed.x, y: c.confirmed.y, fl: c.confirmed.fl | 0, d: c.confirmed.d } : null;
+    if (c.shown === 'clash') { o.kind = 'clash'; o.at = c.arena ? { x: c.arena.x, y: c.arena.y, d: c.arena.d } : M(c.at || c.d); o.text = 'Clash at ' + ((c.arena && c.arena.name) || zn(o.at ? o.at.d : 0)); }
+    else if (c.shown === 'trail') { o.kind = 'trail'; o.head = c.head ? { x: c.head.x, y: c.head.y, fl: c.head.fl | 0, a: c.head.a } : null; o.last = conf; o.at = o.head || M(c.d);
       o.text = c.cross ? (c.cross.done ? 'Crossed into ' : 'Fleeing to ') + zn(c.cross.to) : 'Fleeing'; }
-    else if (c.shown === 'search') { o.kind = 'search'; o.glow = c.glow ? { x: c.glow.x, y: c.glow.y, r: c.glow.r, d: c.glow.d } : null; o.last = c.lastPrint ? { x: c.lastPrint.x, y: c.lastPrint.y, fl: c.lastPrint.fl | 0 } : null; o.at = o.glow ? { x: o.glow.x, y: o.glow.y, d: o.glow.d } : M(c.at || c.to || c.d); o.text = 'Somewhere near ' + zn(o.at ? o.at.d : c.d); }
+    else if (c.shown === 'search') { o.kind = 'search'; o.glow = c.glow ? { x: c.glow.x, y: c.glow.y, r: c.glow.r, d: c.glow.d } : null; o.last = conf; o.at = o.glow ? { x: o.glow.x, y: o.glow.y, d: o.glow.d } : M(c.at || c.to || c.d); o.text = 'Somewhere near ' + zn(o.at ? o.at.d : c.d); }
     else if (c.shown === 'incoming') { o.kind = 'incoming'; o.at = M((c.sub && c.sub.d) || c.to || c.at || c.d); o.text = 'Heading for ' + zn(o.at ? o.at.d : 0); }
     else { o.kind = c.state === 'engaged' ? 'fight' : 'arena'; o.at = c.arena ? { x: c.arena.x, y: c.arena.y, d: c.arena.d } : M(c.at || c.d); o.text = (o.kind === 'fight' ? 'Fighting at ' : 'At ') + ((c.arena && c.arena.name) || zn(o.at ? o.at.d : 0)); }
     return o;
@@ -109,12 +112,15 @@ const AF_MAP = (() => {
   /* one boss on a map: x, y where its mark goes (already clamped or interpolated by the caller); r the mark's size */
   function drawBoss(c, m, x, y, r, t, calm) {
     if (m.kind === 'trail') drawHead(c, x, y, r, m.col, m.ang);
-    else if (m.kind === 'search') { drawBossHead(c, x, y, r * 0.8, m.col, { hollow: true }); c.save(); c.fillStyle = '#FFFFFF'; c.strokeStyle = '#120E1E'; c.lineWidth = 2.5; c.font = `800 ${Math.round(r * 1.5)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.strokeText('?', x, y + r * 0.1); c.fillText('?', x, y + r * 0.1); c.restore(); }
+    else if (m.kind === 'search') { c.save(); c.fillStyle = 'rgba(18,14,30,.82)'; ring(c, x, y, r * 1.15); c.fill(); c.lineWidth = Math.max(1.5, r * 0.24); c.strokeStyle = m.col; c.stroke(); c.fillStyle = '#FFFFFF'; c.strokeStyle = '#120E1E'; c.lineWidth = 2.5; c.font = `800 ${Math.round(r * 1.7)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.strokeText('?', x, y + r * 0.1); c.fillText('?', x, y + r * 0.1); c.restore(); }
     else if (m.kind === 'incoming') drawBossHead(c, x, y, r, m.col, { hollow: true });
     else drawBossHead(c, x, y, r, m.col, { fight: m.kind === 'fight' || m.kind === 'clash', t: calm ? 0 : t });
-    if (m.kind === 'clash') drawCrown(c, x, y - r * 2.1, r * 0.8);
   }
-  return { HZ, MINI_SPAN, S_MAX, EL, BANDS, pixels, bossMark, fitS, sMin, clampView, whole, fitRect, zoomAt, toScreen, toTile, districtAt, edge, miniCut, drawBossHead, drawHead, drawPrint, drawCrown, drawCamp, drawOre, drawPet, drawBoss };
+  /* a contest: the two heads side by side, the crown over and between them */
+  function drawClash(c, a, b, x, y, r, t, calm) { const o = { fight: true, t: calm ? 0 : t }; drawBossHead(c, x - r * 1.45, y, r, a.col, o); if (b) drawBossHead(c, x + r * 1.45, y, r, b.col, o); drawCrown(c, x, y - r * 1.75, r * 0.85); }
+  /* the marks of a contest as one: [first, second] by the pair, the second skipped where it comes up */
+  function pairOf(list, m) { if (m.kind !== 'clash') return null; const o = list.find(q => q.id === m.with && q.kind === 'clash') || null; return { a: m, b: o, lead: !o || list.indexOf(m) < list.indexOf(o) }; }
+  return { drawClash, pairOf, HZ, MINI_SPAN, S_MAX, EL, BANDS, pixels, bossMark, fitS, sMin, clampView, whole, fitRect, zoomAt, toScreen, toTile, districtAt, edge, miniCut, drawBossHead, drawHead, drawPrint, drawCrown, drawCamp, drawOre, drawPet, drawBoss };
 })();
 
 AF.mod('map', (X, made) => {
@@ -151,7 +157,7 @@ AF.mod('map', (X, made) => {
     was.clear(); const list = [];
     for (const c of cards) { const m = M.bossMark(c), p = prev.get(m.id); if (!m.at) continue;
       m.x = m.at.x; m.y = m.at.y; m.x0 = p && p.kind === m.kind ? p.x : m.x; m.y0 = p && p.kind === m.kind ? p.y : m.y;
-      m.ang = m.head && m.head.a != null ? m.head.a : m.last && hyp(m.x - m.last.x, m.y - m.last.y) > 0.5 ? Math.atan2(m.y - m.last.y, m.x - m.last.x) : p ? p.ang || 0 : 0;
+      m.ang = m.head && m.head.a != null ? m.head.a : hyp(m.x - m.x0, m.y - m.y0) > 0.05 ? Math.atan2(m.y - m.y0, m.x - m.x0) : p ? p.ang || 0 : 0;
       m.moving = m.kind === 'trail' && hyp(m.x - m.x0, m.y - m.y0) > 1e-3; list.push(m); }
     S.bosses = list; S.clash = null; if (H && H.clash) { try { S.clash = H.clash(); } catch (e) {} }
     /* ore: the 144 seams, where they stand (the survey), whether each can be mined now (the economy's getter; ready until it lands) */
@@ -172,12 +178,13 @@ AF.mod('map', (X, made) => {
     c.fillStyle = '#10181E'; c.fillRect(x0, y0, mm, mm);
     if (pic) { const q = M.miniCut(me.x, me.y, span, mm, x0, y0); if (q) { const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(pic, q.sx, q.sy, q.sw, q.sh, q.dx, q.dy, q.dw, q.dh); c.imageSmoothingEnabled = sm; } }
     if (S.ore) for (const o of S.ore) if (inside(o.x, o.y)) M.drawOre(c, X0(o.x), Y0(o.y), 3.2, o.col, o.ready, o.rich);
-    for (const cp of S.camps) { const e = M.edge(X0(cp.x), Y0(cp.y), x0, y0, mm, mm, 6); if (!e[2] || cp.seen) { c.globalAlpha = e[2] ? 0.7 : 1; M.drawCamp(c, e[0], e[1], e[2] ? 3.4 : 4.6, cp.seen); c.globalAlpha = 1; } }
+    for (const cp of S.camps) { const e = M.edge(X0(cp.x), Y0(cp.y), x0, y0, mm, mm - 15, 6); if (!e[2] || cp.seen) { c.globalAlpha = e[2] ? 0.7 : 1; M.drawCamp(c, e[0], e[1], e[2] ? 3.4 : 4.6, cp.seen); c.globalAlpha = 1; } }
     for (const m of S.bosses) {
       if (m.kind === 'search' && m.glow) { c.save(); c.globalAlpha = 0.2 + (calm() ? 0 : 0.08 * Math.sin(t * 3)); c.fillStyle = m.col; c.beginPath(); c.arc(X0(m.glow.x), Y0(m.glow.y), m.glow.r * k, 0, 6.283); c.fill(); c.restore(); }
       if (m.last && inside(m.last.x, m.last.y)) M.drawPrint(c, X0(m.last.x), Y0(m.last.y), 3, m.col);
-      const p = posOf(m, lk), e = M.edge(X0(p[0]), Y0(p[1]), x0, y0, mm, mm, 7);
-      c.globalAlpha = e[2] ? 0.85 : 1; M.drawBoss(c, m, e[0], e[1], e[2] ? 3.6 : 5, t, calm()); c.globalAlpha = 1; }
+      const p = posOf(m, lk), e = M.edge(X0(p[0]), Y0(p[1]), x0, y0, mm, mm - 15, 7);   /* (clear of the height chip) */
+      const pr = M.pairOf(S.bosses, m); if (pr && !pr.lead) continue;
+      c.globalAlpha = e[2] ? 0.85 : 1; if (pr) M.drawClash(c, pr.a, pr.b, clamp(e[0], x0 + 13, x0 + mm - 13), clamp(e[1], y0 + 12, y0 + mm - 22), e[2] ? 3.6 : 4.6, t, calm()); else M.drawBoss(c, m, e[0], e[1], e[2] ? 3.6 : 5, t, calm()); c.globalAlpha = 1; }
     M.drawPet(c, x0 + mm / 2, y0 + mm / 2, 5, heading);
     /* the height chip: metres over the sea, and a chevron where another walk lies over or under the pet */
     { const h = S.h, hh = 15; c.fillStyle = 'rgba(12,9,26,.78)'; c.fillRect(x0, y0 + mm - hh, mm, hh);
@@ -268,7 +275,7 @@ AF.mod('map', (X, made) => {
       const tx = clamp(a[0] + 5, 4, Math.max(4, a[0] + w - 60)), ty = clamp(a[1] + 4, 4, Math.max(4, a[1] + h - fs - 4)); c.strokeText(name, tx, ty, Math.max(40, w - 8)); c.fillText(name, tx, ty, Math.max(40, w - 8));
       /* close in: the pads' letters and the arena's name */
       if (v.s >= 2.2) { c.font = `800 ${clamp(Math.round(v.s * 3.2), 10, 15)}px ${font()}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-        for (const kk of AF.PADS) { const q = z.pads[kk], b = M.toScreen(v, vw, vh, q[0], q[1]); if (b[0] < -20 || b[1] < -20 || b[0] > vw + 20 || b[1] > vh + 20) continue; c.lineWidth = 3; c.strokeStyle = 'rgba(8,10,14,.85)'; c.fillStyle = kk === 'M' ? '#FFE9A0' : '#FFFFFF'; const tx2 = kk === 'M' ? z.arena : kk; c.strokeText(tx2, b[0], b[1] + (kk === 'M' ? z.arenaR * v.s + 9 : 0)); c.fillText(tx2, b[0], b[1] + (kk === 'M' ? z.arenaR * v.s + 9 : 0)); } } }
+        for (const kk of AF.PADS) { const q = z.pads[kk], b = M.toScreen(v, vw, vh, q[0], q[1]); if (b[0] < -20 || b[1] < -20 || b[0] > vw + 20 || b[1] > vh + 20) continue; c.lineWidth = 3; c.strokeStyle = 'rgba(8,10,14,.85)'; c.fillStyle = kk === 'M' ? '#FFE9A0' : '#FFFFFF'; const tx2 = kk === 'M' ? z.arena : kk; c.strokeText(tx2, b[0], b[1] - (kk === 'M' ? z.arenaR * v.s + 9 : 0)); c.fillText(tx2, b[0], b[1] - (kk === 'M' ? z.arenaR * v.s + 9 : 0)); } } }
     stats.staticDraws++; stats.staticMs += now() - t0; return true;
   }
   /* what moves, over the still layer */
@@ -277,16 +284,13 @@ AF.mod('map', (X, made) => {
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(sheet.stat, 0, 0); c.setTransform(k, 0, 0, k, 0, 0);
     if (S.ore && v.s >= 1.5) { const r = clamp(v.s * 1.3, 3, 7); for (const o of S.ore) { const p = P(o.x, o.y); if (vis(p, 10)) M.drawOre(c, p[0], p[1], r, o.col, o.ready, o.rich); } }
     for (const cp of S.camps) { const p = P(cp.x, cp.y); if (!vis(p, 12)) continue; M.drawCamp(c, p[0], p[1], clamp(v.s * 3, 7, 12), cp.seen); if (cp.seen && v.s >= 1.2) label(c, cp.name, p[0], p[1] + clamp(v.s * 3, 7, 12) + 9, 11); }
-    /* a clash: the two heads side by side at the arena, a crown between them */
-    const clashAt = new Map();
     for (const m of S.bosses) {
       const q = posOf(m, lk), p = P(q[0], q[1]), r = clamp(v.s * 4, 8, 13);
       if (m.kind === 'search' && m.glow) { const gp = P(m.glow.x, m.glow.y); c.save(); c.globalAlpha = 0.22 + (cm ? 0 : 0.07 * Math.sin(t * 3)); c.fillStyle = m.col; c.beginPath(); c.arc(gp[0], gp[1], Math.max(14, m.glow.r * v.s), 0, 6.283); c.fill(); c.globalAlpha = 0.9; c.setLineDash([6, 5]); c.lineWidth = 2; c.strokeStyle = m.col; c.stroke(); c.restore(); }
-      if (m.last) { const lp = P(m.last.x, m.last.y); if (m.kind === 'trail') { c.save(); c.setLineDash([5, 5]); c.lineWidth = 2; c.strokeStyle = m.col; c.globalAlpha = 0.85; c.beginPath(); c.moveTo(lp[0], lp[1]); c.lineTo(p[0], p[1]); c.stroke(); c.restore(); } M.drawPrint(c, lp[0], lp[1], clamp(v.s * 2.4, 5, 8), m.col); }
-      let x = p[0], y = p[1];
-      if (m.kind === 'clash') { const key = Math.round(m.x) + ',' + Math.round(m.y), n = clashAt.get(key) || 0; clashAt.set(key, n + 1); x += (n ? 1 : -1) * r * 1.5; if (n) M.drawCrown(c, p[0], p[1] - r * 0.2, r * 0.7); M.drawBossHead(c, x, y, r, m.col, { fight: true, t: cm ? 0 : t }); }
-      else M.drawBoss(c, m, x, y, r, t, cm);
-      label(c, m.name, x, y + r + 10, 12, m.col); if (v.s >= 0.9 || sheet.layers.length > 1) label(c, m.text, x, y + r + 24, 10.5);
+      if (m.last) { const lp = P(m.last.x, m.last.y); M.drawPrint(c, lp[0], lp[1], clamp(v.s * 2.4, 5, 8), m.col); }
+      const x = p[0], y = p[1], near = v.s >= 0.9 || sheet.layers.length > 1, pr = M.pairOf(S.bosses, m); if (pr && !pr.lead) continue;
+      if (pr) { M.drawClash(c, pr.a, pr.b, x, y, r, t, cm); label(c, pr.a.name + (pr.b ? ' v ' + pr.b.name : ''), x, y + r + 12, 12, '#FFE9A0'); if (near) label(c, m.text, x, y + r + 26, 10.5); continue; }
+      M.drawBoss(c, m, x, y, r, t, cm); label(c, m.name, x, y + r + 10, 12, m.col); if (near) label(c, m.text, x, y + r + 24, 10.5);
     }
     { const p = P(me.x, me.y), r = clamp(v.s * 3.2, 8, 12); if (!cm) { c.save(); c.globalAlpha = 0.5 * (1 - (t * 0.8) % 1); c.strokeStyle = '#FFFFFF'; c.lineWidth = 2; c.beginPath(); c.arc(p[0], p[1], r + ((t * 0.8) % 1) * 16, 0, 6.283); c.stroke(); c.restore(); }
       M.drawPet(c, p[0], p[1], r, heading); label(c, S.h.text, p[0], p[1] - r - 9, 11); }
