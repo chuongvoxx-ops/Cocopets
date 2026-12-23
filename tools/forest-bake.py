@@ -225,6 +225,7 @@ class Bake:
         self.lay_courses()
         self.lay_water()
         self.lay_arches()
+        self.lay_moats()
         self.lay_props()
         self.quantize()
         self.anchors()
@@ -844,6 +845,22 @@ class Bake:
                     break
             if not done:
                 self.notes.append('district %s: no walk link has room for an arch' % z['key'])
+
+    def lay_moats(self):
+        """shape.json "moat": { district id: tiles }: standing water round a district's arena, that wide, wherever no ground was
+        laid (its exits cross it as causeways; a course's shelves stand in it). An island reads as one."""
+        MW, MH = self.MW, self.MH
+        for key, wide in sorted(self.shape.get('moat', {}).items()):
+            wide = float(wide)
+            for pd in self.pads:
+                if pd['kind'] != K_ARENA or pd['d'] != int(key):
+                    continue
+                R = pd['R'] + wide
+                for ty in range(max(0, int(pd['y'] - R - 1)), min(MH - 1, int(pd['y'] + R + 1)) + 1):
+                    for tx in range(max(0, int(pd['x'] - R - 1)), min(MW - 1, int(pd['x'] + R + 1)) + 1):
+                        i = ty * MW + tx
+                        if self.kind[i] in (K_SOLID, K_GAP) and hyp(tx + 0.5 - pd['x'], ty + 0.5 - pd['y']) <= R:
+                            self.kind[i] = K_WATER
 
     def lay_props(self):
         """things that stand on the ground and take their tiles (tools/forest/shape.json "props": [kind, x, y, tiles wide]): the
