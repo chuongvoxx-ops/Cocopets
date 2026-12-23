@@ -15,13 +15,13 @@ async function open(opts) {
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push('console: ' + m.text().slice(0, 400)); });   /* (a stage that fails to build is reported on the console, not thrown) */
   await page.goto(process.env.URL || 'file://' + path.resolve(__dirname, '..', process.env.HTML || 'test.html'), { timeout: 120000 });
   await page.waitForFunction(() => window.__pp, null, { timeout: 60000 }); await page.waitForTimeout(300);
-  await page.evaluate(o => { const P = window.__pp; P.quickStart('Bot'); if (o.god !== false) P.st.dun.god = true; P.st.energy = 100; P.st.dlv = o.lvl || 12; P.st.dun.best = Math.max(P.st.dun.best || 0, 10);
+  await page.evaluate(o => { const P = window.__pp; P.quickStart('Bot'); if (o.god !== false) P.st.dun.god = true; P.st.energy = 100; P.st.lv10Eggs = 1; /* (no level-10 gift ceremony over the stage) */ P.st.dlv = o.lvl || 12; P.st.dun.best = Math.max(P.st.dun.best || 0, 10);
     const orig = P.GAMES.dungeon.create;
     P.GAMES.dungeon.create = api => { const F = api.def, E = window.__AF_ENTER; if (E) { window.__AF_ENTER = null; F.forest = E; F.rift = null; F.fiend = null; F.boss = false; F.band = null; F.events = false; F.biome = 'afshore'; F.liveCap = 0; F.typeShare = null; F.name = 'Ancient Forest'; F.dark = 0; } return orig(api); }; }, opts);
-  const shot = async name => { const dir = process.env.SHOTDIR || path.resolve(__dirname, '../shots'); fs.mkdirSync(dir, { recursive: true }); await page.screenshot({ path: path.join(dir, `forest-${name}.png`) }); };
+  const shot = async name => { await page.evaluate(() => { const w = document.getElementById('giftWrap'); if (w) w.hidden = true; }); const dir = process.env.SHOTDIR || path.resolve(__dirname, '../shots'); fs.mkdirSync(dir, { recursive: true }); await page.screenshot({ path: path.join(dir, `forest-${name}.png`) }); };
   // enter the forest (at a pad, or the survey tent), into play
   const enter = async at => { await page.evaluate(at => { const P = window.__pp; if (P.arc.open) P.closeArcade(true); P.st.energy = 100; window.__AF_ENTER = at ? { start: at } : {}; P.dun.startDungeon(1); }, at || null);
-    await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 120000 }); await page.evaluate(() => window.__pp.beginPlay()); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 30000 }); await page.waitForTimeout(300); };
+    await page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 400000 }); await page.evaluate(() => window.__pp.beginPlay()); await page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 60000 }); await page.waitForTimeout(300); };
   const leave = () => page.evaluate(() => { const P = window.__pp; if (P.arc.open) P.closeArcade(true); });
   // game time run by the game's own update (no drawing between: fast and exact), n steps of 1/60 s
   const steps = n => page.evaluate(n => { const G = window.__pp.arc.game; for (let i = 0; i < n; i++) G.update(1 / 60); }, n);

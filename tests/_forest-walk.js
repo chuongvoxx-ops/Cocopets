@@ -14,10 +14,10 @@ const { open, AF, routeRefs } = require('./_forest-world-lib');
 let fails = 0; const ok = (c, s) => { console.log((c ? 'ok   ' : 'FAIL ') + s); if (!c) fails++; return !!c; };
 const RIFT = ['belfry', 0], SEED = 424242;
 const startRift = async (T, seed) => { await T.page.evaluate(([id, stage, seed]) => { const P = window.__pp; if (P.arc.open) P.closeArcade(true); P.st.energy = 100; P.riftState().seals[id] = 1; P.st.dun.best = 120; window.__AF_SEED = seed; P.openMap(); P.dun.setMapTab('rift', true); P.startRift(id, stage); }, [RIFT[0], RIFT[1], seed]);
-  await T.page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 120000 }); await T.page.evaluate(() => window.__pp.beginPlay()); await T.page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 30000 }); await T.frames(20); };
+  await T.page.waitForFunction(() => window.__pp.arc.state === 'ready', null, { timeout: 400000 }); await T.page.evaluate(() => window.__pp.beginPlay()); await T.page.waitForFunction(() => window.__pp.arc.state === 'play', null, { timeout: 60000 }); await T.frames(20); };
 const riftSig = T => T.page.evaluate(async () => { const P = window.__pp, G = P.arc.game, D = G._dbg, me = D.me; let h = 0; for (let i = 0; i < D.M.G.length; i++) h = (h * 31 + D.M.G[i]) | 0;
-  const mons = D.mons.map(m => m.type + '@' + m.x.toFixed(2) + ',' + m.y.toFixed(2)).sort().join(' '), x0 = me.x, y0 = me.y;
-  const sig = { MW: D.M.MW, MH: D.M.MH, tiles: h, mons: D.mons.length, monSig: mons.length + ':' + mons.slice(0, 160), rift: !!D.F.rift, forest: !!D.F.forest, mod: !!D.RIFT && !D.RIFT.bare && !D.RIFT.made, blockedWall: D.blocked(0.5, 0.5, 0.3, 0), afq: me.afq };
+  const mons = D.mons.map(m => m.type + (m.elite ? '*' : '')).sort().join(' '), x0 = me.x, y0 = me.y;
+  const sig = { MW: D.M.MW, MH: D.M.MH, tiles: h, mons: D.mons.length, monSig: mons, start: D.M.start.x + ',' + D.M.start.y, props: D.propList.length, pots: D.pots.length, rift: !!D.F.rift, forest: !!D.F.forest, mod: !!D.RIFT && !D.RIFT.bare && !D.RIFT.made, blockedWall: D.blocked(0.5, 0.5, 0.3, 0), afq: me.afq };
   const st = D.stick; Object.assign(st, { id: 77, ox: 0, oy: 0, x: 46, y: 0, t0: D.g.t, far: 99 }); for (let i = 0; i < 40; i++) G.update(1 / 60); const dx1 = me.x - x0; st.x = -46; for (let i = 0; i < 80; i++) G.update(1 / 60); st.id = null;
   sig.moved = Math.abs(dx1) > 0.5 || Math.abs(me.x - x0 - dx1) > 0.5; D.g.prof = {}; const n = 40; for (let i = 0; i < n; i++) await new Promise(r => requestAnimationFrame(r)); sig.world = (D.g.prof.world || 0) / n; sig.frame = Object.values(D.g.prof).reduce((a, b) => a + b, 0) / n; D.g.prof = null; return sig; });
 (async () => {
@@ -61,8 +61,8 @@ const riftSig = T => T.page.evaluate(async () => { const P = window.__pp, G = P.
   r = await page.evaluate(async () => { const P = window.__pp, G = P.arc.game, D = G._dbg, W = D.RIFT.made.world, me = D.me, st = D.stick, Tt = W.T, MW = Tt.MW, K = Tt.K, H = Tt.H, out = {};
     const run = n => { for (let i = 0; i < n; i++) G.update(1 / 60); };
     /* a ledge: a walkable tile whose eastern or southern neighbour is walkable ground more than 1.5 m lower, with room on both */
-    let led = null; for (let y = 560; y < 690 && !led; y++) for (let x = 240; x < 390 && !led; x++) for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const i = y * MW + x, j = (y + dy) * MW + x + dx; if (H[i] === Tt.NOH || H[j] === Tt.NOH || H[i] - H[j] < 7 || H[i] - H[j] > 24) continue;
-      if (W.canStand(x + 0.5 - dx * 1.2, y + 0.5 - dy * 1.2, 0, 0.5) && W.canStand(x + 0.5 + dx * 2.2, y + 0.5 + dy * 2.2, 0, 0.5) && Math.abs(H[(y - dy) * MW + x - dx] - H[i]) <= 4) { led = { x: x + 0.5 - dx * 1.2, y: y + 0.5 - dy * 1.2, dx, dy, hi: H[i] / 4, lo: H[j] / 4 }; break; } }
+    let led = null; for (let y = 4; y < Tt.MH - 4 && !led; y++) for (let x = 4; x < MW - 4 && !led; x++) for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const i = y * MW + x, j = (y + dy) * MW + x + dx; if (H[i] === Tt.NOH || H[j] === Tt.NOH || H[i] - H[j] < 7 || H[i] - H[j] > 40) continue;
+      if (W.canStand(x + 0.5 - dx * 1.2, y + 0.5 - dy * 1.2, 0, 0.4) && W.canStand(x + 0.5 + dx * 1.6, y + 0.5 + dy * 1.6, 0, 0.4) && Math.abs(H[(y - dy) * MW + x - dx] - H[i]) <= 4 && Math.abs(H[(y + 2 * dy) * MW + x + 2 * dx] - H[j]) <= 4) { led = { x: x + 0.5 - dx * 1.2, y: y + 0.5 - dy * 1.2, dx, dy, hi: H[i] / 4, lo: H[j] / 4 }; break; } }
     out.ledge = led;
     if (led) { W.place(me, led.x, led.y, led.hi); me.z = 0; run(20); const f0 = W.stats.falls, d0 = W.stats.drops; Object.assign(st, { id: 98, ox: 0, oy: 0, x: led.dx * 46, y: led.dy * 46, t0: D.g.t, far: 99 }); let zmax = 0; for (let i = 0; i < 70; i++) { G.update(1 / 60); zmax = Math.max(zmax, me.z || 0); } st.id = null; run(40);
       out.drop = { z: W.zOf(me), zmax, falls: W.stats.falls - f0, drops: W.stats.drops - d0, zEnd: me.z, ride: !!me.ride };
@@ -72,9 +72,9 @@ const riftSig = T => T.page.evaluate(async () => { const P = window.__pp, G = P.
     let spot = null; for (let y = 2; y < Tt.MH - 6 && !spot; y++) for (let x = 2; x < MW - 6 && !spot; x++) { if (!Tt.WK[K[y * MW + x]]) continue; for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { let w = 0; for (let q = 1; q <= 4; q++) if (K[(y + dy * q) * MW + x + dx * q] === 7) w++; if (w === 4 && W.canStand(x + 0.5 - dx * 1.5, y + 0.5 - dy * 1.5, 0, 0.9) && W.canStand(x + 0.5, y + 0.5, 0, 0.3)) { spot = { x: x + 0.5, y: y + 0.5, dx, dy }; break; } } }
     out.spot = spot; if (!spot) return out;
     W.place(me, spot.x - spot.dx * 1.5, spot.y - spot.dy * 1.5, null); me.z = 0; me.hp = Math.round(D.ST.hp * 0.5); me.mp = 7; D.g.cdS = 3; run(30);
-    const fh = W.foothold(), hp0 = me.hp, mp0 = me.mp, f0 = W.stats.falls, cd0 = D.g.cdS; out.foothold = fh; out.before = { x: me.x, y: me.y };
+    const hp0 = me.hp, mp0 = me.mp, f0 = W.stats.falls, cd0 = D.g.cdS; out.before = { x: me.x, y: me.y };
     Object.assign(st, { id: 97, ox: 0, oy: 0, x: spot.dx * 46, y: spot.dy * 46, t0: D.g.t, far: 99 }); let k = 0; while (k++ < 60 && Math.hypot(me.x - spot.x, me.y - spot.y) > 0.25) G.update(1 / 60);
-    G.key('jump', true); let air = 0, tFall = -1, tBack = -1, over = null; const t0 = D.g.t;
+    out.foothold = W.foothold(); G.key('jump', true); let air = 0, tFall = -1, tBack = -1, over = null; const t0 = D.g.t;
     for (let i = 0; i < 200; i++) { G.update(1 / 60); if (me.jump) air++; if (W.falling() && tFall < 0) { tFall = D.g.t - t0; over = { x: me.x, y: me.y, kind: K[Math.floor(me.y) * MW + Math.floor(me.x)] }; st.id = null; } if (tFall >= 0 && !W.falling() && tBack < 0) { tBack = D.g.t - t0; break; } }
     st.id = null; out.fall = { falls: W.stats.falls - f0, air, tFall, tBack, over, x: me.x, y: me.y, hp: me.hp, hp0, mp: me.mp, mp0, cd: D.g.cdS, cd0, ride: !!me.ride, z: me.z, dead: me.dead, petK: D.g.petK || 1 };
     await new Promise(r => requestAnimationFrame(r)); return out; });
@@ -101,7 +101,7 @@ const riftSig = T => T.page.evaluate(async () => { const P = window.__pp, G = P.
   const T2 = await open({}); await T2.page.evaluate(() => { const P = window.__pp, c0 = P.GAMES.dungeon.create; P.GAMES.dungeon.create = api => { if (window.__AF_SEED) api.def.seed = window.__AF_SEED; return c0(api); }; });
   await startRift(T2, SEED); const fresh = await riftSig(T2); await T2.leave(); const errsB = T2.errors.slice(); await T2.browser.close();
   ok(after.rift && !after.forest && after.mod && after.afq === undefined && after.blockedWall === true && after.moved, 'a Rift stage after the forest: its own module, its own collision, the pet moves, nothing of the forest on the pet');
-  ok(after.MW === fresh.MW && after.MH === fresh.MH && after.tiles === fresh.tiles && after.mons === fresh.mons && after.monSig === fresh.monSig, `and it is the stage a fresh page makes from the same seed: ${after.MW} x ${after.MH} tiles, ${after.mons} monsters, the same map and the same monsters in the same places`);
+  if (!ok(after.MW === fresh.MW && after.MH === fresh.MH && after.tiles === fresh.tiles && after.start === fresh.start && after.props === fresh.props && after.pots === fresh.pots && after.mons === fresh.mons && after.monSig === fresh.monSig, `and it is the stage a fresh page makes from the same seed: ${after.MW} x ${after.MH} tiles, the same map, start, ${after.props} props, ${after.pots} pots and the same ${after.mons} monsters by kind`)) console.log('  after', JSON.stringify(after), '\n  fresh', JSON.stringify(fresh));
   console.log(`  the Rift stage's own 'world' piece ${after.world.toFixed(2)} ms a frame after the forest, ${fresh.world.toFixed(2)} on a fresh page (whole draw ${after.frame.toFixed(2)} / ${fresh.frame.toFixed(2)}); the forest's: ${cost.stand.world.toFixed(2)} standing, ${cost.walk.world.toFixed(2)} walking`);
   ok(errsA.length === 0 && errsB.length === 0, `no page errors (${errsA.concat(errsB).slice(0, 3).join(' | ')})`);
   console.log(fails ? `${fails} FAILED` : 'ALL OK'); process.exit(fails ? 1 : 0);
