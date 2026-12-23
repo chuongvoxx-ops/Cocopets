@@ -481,7 +481,7 @@ const AF_SPECIES_GL = (() => {
 
   /* ---- the pictures ---- */
   /* the monsters' own light: the band's, a little more of it than the ground gets, a strong pale rim on the side away from the sun, a darker ink */
-  const LMP = {}; function lamp() { const b = AF_ART.light; if (LMP[b]) return LMP[b]; const L = AF_ART.LIGHTS && AF_ART.LIGHTS[b] || {}, up = b === 'lower' ? 1.34 : b === 'high' ? 1.16 : 1.06, m = (v, k) => (v || [1, 1, 1]).map(x => x * k); return (LMP[b] = { l: L.l || [-0.6, -0.14, 0.79], key: m(L.key, up), sky: m(L.sky, up * 1.08), gnd: m(L.gnd, up * 1.1), rim: [3.1, 3.0, 2.5], shade: m(L.shade, 1), ink: [0.015, 0.02, 0.03] }); }
+  const EDGE = { lower: { rim: 1, ink: [0.015, 0.02, 0.03] }, shore: { rim: 1, ink: [0.015, 0.02, 0.03] } }, LMP = {}; function lamp() { const b = AF_ART.light; if (LMP[b]) return LMP[b]; const L = AF_ART.LIGHTS && AF_ART.LIGHTS[b] || {}, up = b === 'lower' ? 1.34 : b === 'high' ? 1.16 : 1.06, m = (v, k) => (v || [1, 1, 1]).map(x => x * k), E = EDGE[b] || EDGE.shore; return (LMP[b] = { l: L.l || [-0.6, -0.14, 0.79], key: m(L.key, up), sky: m(L.sky, up * 1.08), gnd: m(L.gnd, up * 1.1), rim: m([3.1, 3.0, 2.5], E.rim), shade: m(L.shade, 1), ink: E.ink }); }
   function pic(id, form, act, i, dir, lit, coat, r) { const n = N[act] || 1, key = 'mons:' + id + '|' + form + '|' + act + '|' + i + '|' + dir + '|' + lit + '|' + coat + '|' + AF_ART.light; let e = PIX.get(key); if (e) { e.t = TICK; if (!e.p.fr.length && !e.p.q) { BYTES -= e.bytes; e.bytes = 0; AF_ART.bake(key); } return e; }   /* (the kit let it go over its ceiling: asked for again, the last one shown stands meanwhile) */
     const u = LOOP[act] || act === 'walk' || act === 'run' || act === 'charge' ? i / n : n > 1 ? i / (n - 1) : 0.3, D = DEF[id], tell = TELL[act] && act !== 'skid';
     e = { key, t: TICK, bytes: 0, halos: NONE, acc: [0, -r], p: null }; PIX.set(key, e);
@@ -560,5 +560,5 @@ const AF_SPECIES_GL = (() => {
   function warm(ids, X) { if (!on()) return []; const J = []; for (const id of ids) { const D = DEF[id]; if (!D) continue; J.push(() => parts(id, '', lod(0.44 * AF_ART.res))); } return J; }
   function close() { restore(); LIST = NONE; DEAD.length = 0; PIX.clear(); BYTES = 0; CTX = XX = null; T1 = 0; for (const k in PARTS) delete PARTS[k]; }
   const stats = () => ({ pictures: PIX.size, MB: +(BYTES / 1048576).toFixed(2), solved: ST.solved, solveMs: +(ST.ms / max(1, ST.solved)).toFixed(2), tris: ST.tris, fallen: DEAD.length, list: LIST.length });
-  return { DEF, ST, TY, N, solve, lod, parts, on, ents, over, warm, close, stats, mind, think, lamp, shade, get _pix() { return PIX; } };
+  return { DEF, ST, TY, N, solve, lod, parts, on, ents, over, warm, close, stats, mind, think, lamp, shade, EDGE, LMP, get _pix() { return PIX; } };
 })();
