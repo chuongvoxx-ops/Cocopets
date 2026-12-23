@@ -34,7 +34,7 @@ function renderWorld() {
     spots.push(spot(`wm-gate${gateDone(r.id) ? ' done' : gateOpen(r.id) ? ' open' : ' locked'}`, 'gate', r.id, P.gates[r.id].x, P.gates[r.id].y - 18, '<span class="wm-hit"></span>', `${r.gate.name}: ${gateDone(r.id) ? 'Anima unlocked' : gateOpen(r.id) ? 'trial available' : 'locked'}`)); }
   spots.push(spot('wm-great', 'great', '', P.great.x, P.great.y, '<span class="wm-hit"></span>', data.rlyeh ? "R'lyeh Above the World" : 'The Great Rift'));
   P.extras.forEach((e, i) => spots.push(spot('wm-extra', 'extra', String(i), e.x, e.y - 8, '<span class="wm-hit"></span>', e.name)));
-  spots.push(spot('wm-forest', 'forest', '', P.forest.x, P.forest.y - 26, '<span class="wm-hit"></span>', 'Ancient Forest: a wild region to roam, free to enter'));   /* vNEXT AF-stage */
+  spots.push(spot('wm-forest', 'forest', '', P.forest.x, P.forest.y - 22, '<span class="wm-hit"></span>', 'Ancient Forest: a wild region to roam, free to enter'));   /* vNEXT AF-stage */
   mapInner.style.width = ''; mapInner.style.height = '';
   mapInner.innerHTML = `<div class="world-view" id="worldView" data-filter="${WV.filter}"><div class="world-pan" id="worldPan" style="width:${WorldMap.W}px;height:${WorldMap.H}px"><div class="world-canvas" id="worldCanvas"></div>${spots.join('')}</div>
     <div class="world-tools"><div class="wt-filters" role="group" aria-label="Show">${[['all', 'All'], ['rift', 'Dungeons'], ['gate', 'Anima gates']].map(([k, t]) => `<button class="wt-chip${WV.filter === k ? ' on' : ''}" type="button" data-wfilter="${k}">${t}</button>`).join('')}<button class="wt-chip" type="button" data-wm="list">List</button></div>

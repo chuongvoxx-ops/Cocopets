@@ -294,6 +294,7 @@ function sanitize(o) {
   /* vNEXT AF-stage: the Ancient Forest's branch, st.af (30k3): cleaned branch by branch by the modules that own them; a save
      from before the forest has none and gets a fresh one (nothing else in it changes). A build without the forest (the Claude
      artifact leaves 30*.js out) carries a branch it is given through untouched rather than dropping it */
+  delete s.af;   // (added last: a save from before the forest loads as exactly the bytes it always did, with this one key after them)
   if (typeof AF !== 'undefined') s.af = AF.save.clean(o.af);
   else if (o.af && typeof o.af === 'object') { try { const j = JSON.stringify(o.af); if (j.length <= 65536) s.af = JSON.parse(j); } catch (e) {} }
   return s;

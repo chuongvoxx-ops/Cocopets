@@ -4,7 +4,7 @@
 // It plays no stage: it makes four saves with the game's own functions (a new game; a few hours in; a finished account;
 // a version-1 save from 2025), lets that build load each one (sanitize) and write it back (what the game itself would have
 // on disk), and keeps for each the save (`raw`) and, as a string, exactly what that build makes of it on loading
-// (`loaded`), with Math.random and Date.now pinned so two loads are the same bytes. tests/_forest-save-fixture.js then
+// (`loaded`; `loaded2` is what it makes of that again), with Math.random and Date.now pinned so two loads are the same bytes. tests/_forest-save-fixture.js then
 // loads the same `raw` in the build under test and compares key by key. The fixtures are kept (tests/fixtures/); this file
 // is how they were made.
 const { chromium } = require('/opt/npm-tools/node_modules/playwright'); const path = require('path'), fs = require('fs');
@@ -55,7 +55,9 @@ if (require.main === module) (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   for (const k of Object.keys(saves)) { const raw = saves[k], loaded = await p.evaluate('(' + PINNED + ')(' + JSON.stringify(raw) + ')'), again = await p.evaluate('(' + PINNED + ')(' + JSON.stringify(raw) + ')');
     if (!loaded || loaded !== again) { console.log('FAIL', k, loaded ? 'two loads differ' : 'did not load'); process.exitCode = 1; continue; }
-    const L = JSON.parse(loaded); fs.writeFileSync(path.join(OUT, 'af-save-v628-' + k + '.json'), JSON.stringify({ made: 'v628 ebe9036', what: k, raw, loaded }) + '\n');
+    /* (and what it makes of its own output: a version-1 save reaches its fixed point on the second load, the others are on it already) */
+    const loaded2 = await p.evaluate('(' + PINNED + ')(' + loaded + ')'), loaded3 = await p.evaluate('(' + PINNED + ')(' + loaded2 + ')'); if (loaded3 !== loaded2) { console.log('FAIL', k, 'no fixed point by the second load'); process.exitCode = 1; }
+    const L = JSON.parse(loaded); fs.writeFileSync(path.join(OUT, 'af-save-v628-' + k + '.json'), JSON.stringify({ made: 'v628 ebe9036', what: k, raw, loaded, loaded2 }) + '\n');
     console.log(k, 'raw', JSON.stringify(raw).length, 'bytes; loaded', loaded.length, 'bytes;', Object.keys(L).length, 'keys;', 1 + (L.others || []).length, 'pets; af in it:', 'af' in L); }
   console.log(errs.length ? 'page errors: ' + errs.slice(0, 3).join(' | ') : 'no page errors'); await b.close();
 })();

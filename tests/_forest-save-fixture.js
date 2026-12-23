@@ -29,16 +29,19 @@ let bad = 0, n = 0; const ok = (c, m, x) => { n++; if (!c) { bad++; console.log(
     ok(diff.length === 0, tag + 'every key byte for byte as v628 loaded it', diff);
     /* (the whole of it, as bytes: the loaded string with the af branch cut out is the v628 string) */
     const cut = Object.assign({}, now); delete cut.af; ok(JSON.stringify(cut) === fx.loaded, tag + 'the whole save, ' + fx.loaded.length + ' bytes, identical without af');
-    if (forest) { ok(JSON.stringify(now.af) === fresh, tag + 'af is the fresh sub-tree', now.af); ok(Object.keys(now)[Object.keys(now).length - 1] === 'af', tag + 'af is added at the end'); }
-    else ok(!('af' in now), tag + 'no af key in a build without the forest');
-    /* written and loaded again: a fixed point */
-    const again = await load(now); ok(again === got, tag + 'written and loaded again: the same bytes');
+    if (forest) { ok(JSON.stringify(now.af) === fresh, tag + 'af is the fresh sub-tree', now.af);
+      /* (a save of the current format: the bytes v628 made, and one key after them) */
+      if (fx.raw.v) ok(got === fx.loaded.slice(0, -1) + ',"af":' + fresh + '}', tag + 'the loaded save is v628\'s bytes with `af` appended, nothing else'); }
+    else { ok(!('af' in now), tag + 'no af key in a build without the forest'); ok(got === fx.loaded, tag + 'the loaded save is v628\'s bytes exactly'); }
+    /* written and loaded again: v628's own second generation, and from there a fixed point */
+    const g2 = await load(now), G2 = JSON.parse(g2), c2 = Object.assign({}, G2); delete c2.af; ok(JSON.stringify(c2) === fx.loaded2, tag + 'written and loaded again: as v628 loads its own save, byte for byte');
+    ok((await load(G2)) === g2, tag + 'and again: the same bytes (a fixed point, af included)');
     /* a save that has forest state keeps it; the rest still comes through */
-    const withAf = JSON.parse(got); withAf.af = { v: 1, core: { clk: 987654321, wall: 1766300000000, txn: 41, txl: 3, tx: ['g.loot.15', 'mine:AF01-A:7'], n: 12, in: 1, at: [5, 363.5, 451.5, 0] }, camp: { seen: [1, 5], last: 5 }, zzz: { junk: true } };
+    const withAf = JSON.parse(g2); withAf.af = { v: 1, core: { clk: 987654321, wall: 1766300000000, txn: 41, txl: 3, tx: ['g.loot.15', 'mine:AF01-A:7'], n: 12, in: 1, at: [5, 363.5, 451.5, 0] }, camp: { seen: [1, 5], last: 5 }, zzz: { junk: true } };
     const kept = await load(withAf), K = JSON.parse(kept);
     if (forest) { ok(JSON.stringify(K.af.core) === JSON.stringify(withAf.af.core) && JSON.stringify(K.af.camp) === JSON.stringify(withAf.af.camp), tag + 'forest state comes back as it was saved', K.af); ok(!('zzz' in K.af), tag + 'a branch nobody owns is dropped (the whitelist holds inside af too)'); }
     else ok(JSON.stringify(K.af) === JSON.stringify(withAf.af), tag + 'a build without the forest carries the branch through untouched', K.af);
-    const cut2 = Object.assign({}, K); delete cut2.af; ok(JSON.stringify(cut2) === fx.loaded, tag + 'and every other key is still identical');
+    const cut2 = Object.assign({}, K); delete cut2.af; ok(JSON.stringify(cut2) === fx.loaded2, tag + 'and every other key is still identical');
     /* hostile af values never break the load */
     for (const evil of [null, 7, 'x', [], { core: null, camp: 9 }, { v: 99, core: { clk: -1, tx: 'no', at: [99, 1, 1, 0] }, camp: { seen: 'all', last: 77 } }]) { const e = JSON.parse(got); e.af = evil; const r = await load(e); const R = r && JSON.parse(r); ok(!!R && (!forest || (R.af && R.af.core && R.af.core.clk === 0 && R.af.camp.last === 1)), tag + 'a bad af (' + JSON.stringify(evil).slice(0, 40) + ') loads as a clean one'); }
   }
