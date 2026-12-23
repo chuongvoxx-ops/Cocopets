@@ -23,8 +23,8 @@ function open(o) {
       Object.assign(E.me, { ax: 1, ay: 0, face: 1, hurtT: 9, vx: 0, vy: 0, z: 0 }); for (const s of ['note', 'chime', 'dig', 'crack', 'pop', 'wrong', 'boop', 'fanfare', 'sparkle', 'whoosh', 'thud', 'hum', 'zap', 'yum']) X.sfx[s] = () => {};
       for (const k of ['af:pop:dead', 'af:kill', 'af:grant', 'af:mine:start', 'af:mine:done', 'af:mine:cancel', 'af:hunt:flee', 'af:hunt:cross', 'af:hunt:clash:start', 'af:hunt:clash:end', 'af:hunt:clash:exchange', 'af:hunt:clash:score', 'af:hunt:yield', 'af:hunt:enter', 'af:hunt:dead', 'af:hunt:arrive', 'af:evac:start', 'af:evac:done', 'af:evac:back', 'af:boss:stagger', 'af:trap:hit', 'af:trap:warn', 'af:trap:fire', 'af:hunt:rediscover', 'af:hunt:spawn']) E.AF.on(k, e => log.push([k, Object.assign({}, e), E.g.t]));
     } }, o));
-  const A = E.AF, made = E.FR.made; A.game.begin();
-  return Object.assign(E, { AF: A, made, log, mods, banners, ev: k => log.filter(q => q[0] === k).map(q => q[1]), eco: () => E.st.af.eco, hunt: made.hunt, econ: made.economy,
+  const A = E.AF, made = E.FR.made; if (o.load) { E.setClock(E.clock() + o.load); E.run(0.5); } const early = made.hunt.roster().length; A.game.begin();
+  return Object.assign(E, { early, AF: A, made, log, mods, banners, ev: k => log.filter(q => q[0] === k).map(q => q[1]), eco: () => E.st.af.eco, hunt: made.hunt, econ: made.economy,
     run2: (s, f) => E.run(s, i => { E.me.hurtT += 1 / 60; return f ? f(i) : true; }), save: () => J(E.st.af), leave: () => A.game.close() });
 }
 const at = (T, o, dx, dy) => { T.goto(o.x + (dx || 0), o.y + (dy || 0), o.z); };
@@ -146,5 +146,9 @@ const at = (T, o, dx, dy) => { T.goto(o.x + (dx || 0), o.y + (dy || 0), o.z); };
   for (const k of ['B', 'S', 'V']) { const t = one(k), a = by(t, 0.4, k === 'S' ? 2 : 1.6); ok(a != null && near(ask(), a), `${k}: the part in reach is the target`); t.state = 'reset'; ok(ask() == null, `${k}: not once it is spent`); t.state = 'idle'; }
   const t = one('B'); by(t, 0.4, 1.6); const m = { x: T.me.x + 1, y: T.me.y, r: 0.4, dead: false, type: 'x' }; T.mons.push(m); ok(ask() == null, 'a nearer monster is struck first'); m.x = T.me.x + 5; ok(ask() != null, 'a further one is not'); m.dead = true;
   by(t, 0.4, 5.2); ok(ask() == null, 'out of reach: the engine\'s own aim'); const s = one('S'); T.goto(s.x + 0.2, s.y, s.zq / 4); tv.slow(); ok(ask() == null, 'the sac is not struck from inside its cloud'); P.C.POOL = 48; T.leave(); }
+
+/* ---------- L: the first roster is drawn when play begins ---------- */
+{ let far = 0, none = 0; for (let k = 1; k <= 12; k++) { const T = open({ seed: k, load: 600000 }); if (!T.early) none++; const r = T.hunt.roster(); if (r.length === 2 && r.every(a => a.state === 'incoming' && a.to !== 1) && r[0].to !== r[1].to) far++; T.leave(); }
+  ok(none === 12 && far === 12, `ten minutes behind the loading picture: no beast yet (${none} of 12); then two on their way into two districts, neither the entry's (${far} of 12)`); }
 console.log(bad ? `${bad} of ${n} checks FAILED` : `forest seams: ${n} checks passed`); process.exit(bad ? 1 : 0);
 })();

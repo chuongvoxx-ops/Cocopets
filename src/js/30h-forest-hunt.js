@@ -902,7 +902,10 @@ AF.mod('hunt', (X, made) => {
       offs.push(AF.on('af:level', () => H.rescale()));
       offs.push(AF.on('af:hunt:dead', e => { if (Bm && Bm.despawn && e) Bm.despawn(e.id); }));
       const me = X && X.me, at = W && W.where && me ? W.where(me.x, me.y) : null;
-      H.enter({ d: at ? at.d : 1 });
+      /* (AF-int: the first roster ever is drawn when play begins, not behind the loading picture: a load of some minutes let the beasts settle,
+         wander and meet in the entry district before the player had taken a step) */
+      const L = AF.game && AF.game.live ? AF.game.live() : null, go = () => { H.enter({ d: at ? at.d : 1 }); H.rescale(); };
+      if (H.state().first || !L || L.begun) go(); else offs.push(AF.on('af:enter', () => { if (!H.state().first) go(); }));
       if (TM) TM.start();
       H.rescale();                                 // (AF-int: a party that changed level between visits: af:level went out before this module listened)
     },
