@@ -191,8 +191,9 @@ void main(){ uPx_=uP.x; vec2 p=uO.xy+vec2(vT.x,1.-vT.y)*uO.z; vec2 wp=(vec2(vn(p
     col=s.c; h=s.h; gl=s.g; col*=.945+.105*D.z;
     /* the margins: litter and shade under the forest's edge, a worn lip above a drop, a raised root where the ground may not be left */
     float fe=-R.x; float sd=sm(.62,.0,fe-(vn(p*2.3)-.5)*.3); if(R.x>-.75){ vec4 l=litter(p*2.6,.62*sd); vec3 lc=mix(l.rgb,sho>.5?vec3(.55,.52,.33):l.rgb,.4); col=mix(col,col*vec3(.55,.60,.55),sd*.62); col=mix(col,lc*.80,step(.9,l.a)*sd*.85); }
-    float lo=D.x<0.?-D.x:9.; ao*=1.-.42*exp(-lo*4.2)*sm(4.,7.,D.y); /* under higher ground */
-    float dn=min(min(D.x>0.&&D.x<8.&&D.y>5.?D.x:9.,-R.w),fk==4?9.:-R.z+.1); float cl=1.-sm(.02,.085,dn); if(uP.y>.5)cl=1.-sm(.03,.10,-R.w); col=mix(col,min(vec3(1.),col*1.30+.07),cl*.62*(1.-stp*sm(-.3,0.,R.w)));
+    /* a ledge between two floors, whichever way it faces: a band of the face itself at its foot, then its shadow; it must read as a step nobody walks up */
+    float lo=D.x<0.&&D.x>-8.?-D.x:9.,lq=sm(4.,7.,D.y); if(lo<9.&&uP.y<.5){ float fw2=.13+.05*vn(p*3.); float fb2=1.-sm(fw2-.03,fw2+.02,lo); vec3 fc=fk==0||fk==3?vec3(.50,.43,.33):fk==1?vec3(.27,.30,.32):vec3(.27,.195,.13); fc*=.72+.55*vn(vec2((p.x+p.y)*9.,lo*12.)); col=mix(col,fc,fb2*lq*.92); ao*=1.-.62*exp(-max(0.,lo-fw2)*3.4)*lq*(1.-fb2); s.g*=1.-fb2; gl*=1.-fb2; h*=1.-fb2; }
+    float dn=min(min(D.x>0.&&D.x<8.&&D.y>5.?D.x:9.,-R.w),fk==4?9.:-R.z+.1); float cl=1.-sm(.02,.085,dn); if(uP.y>.5)cl=1.-sm(.03,.10,-R.w); col=mix(col,min(vec3(1.),col*1.30+.07),cl*mix(.62,.85,step(D.x,.1)*step(0.,D.x))*(1.-stp*sm(-.3,0.,R.w)));
     float gf=vn(vec2(p.x*21.,p.y*5.)); if(s.w>.3)col=mix(col,vec3(.55,.62,.24),cl*.35*gf);
     if(stp>.4&&R.w>-.24&&uP.y<.5){ float t=(R.w+.115)/.115; float wv=.10*sin((p.x+p.y)*4.)+.16*(vn(p*3.)-.5); t=(R.w+.10+wv*.12)/(.095+.03*vn(p*1.7)); if(abs(t)<1.){ float z=sqrt(1.-t*t); float g2=vn(vec2((p.x-p.y)*5.,t*4.)); vec3 rc=mix(vec3(.24,.17,.11),vec3(.60,.465,.32),z*.72+g2*.22); vec3 mo=mix(vec3(.17,.25,.09),vec3(.46,.52,.20),z*.7+.3*vn(p*18.)); col=mix(rc,mo,sm(.46,.60,fb(p*2.1))); h=.10*z; gl=.05; ao=1.; } else if(t<-1.)col*=1.-.40*sm(-2.6,-1.,t); }
   } else if(rg_==0){
