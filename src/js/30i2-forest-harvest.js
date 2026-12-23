@@ -62,11 +62,11 @@
     const e = E.eco(); if (!e || sp < 0) return { ok: false, why: 'bad' };
     if (AF.tx.seen(tx)) return { ok: false, dup: true, why: 'dup' };   /* (before the dice are touched: a replay rolls nothing) */
     const dice = AF.dice(e.dice, true), second = dice.next() < Y.part2, list = E.killYield(sp, second);
-    const r = E.grant(tx, list, { why: 'kill', then: q => { q.dice = dice.s; q.kills++; if (q.kills % Y.refEvery === 0) E.offer(q, tx, 'ref', E.refChoices(sp), 1); } });
+    const r = E.grant(tx, list, { why: 'kill', then: q => { q.dice = dice.s; q.kills++; if (q.kills % Y.refEvery === 0) E.offer(q, tx, 'ref', E.refKey(sp), 1); } });
     r.tx = tx; r.list = list; r.choice = r.ok && e.kills % Y.refEvery === 0; return r; };
   E.boss1 = (tx, boss) => {
     const e = E.eco(); if (!e || boss < 0) return { ok: false, why: 'bad' };
-    const list = E.bossYield(boss), r = E.grant(tx, list, { why: 'boss', then: q => { E.offer(q, tx, 'boss', E.ofKind('part'), Y.bossParts); } });
+    const list = E.bossYield(boss), r = E.grant(tx, list, { why: 'boss', then: q => { E.offer(q, tx, 'boss', 'part', Y.bossParts); } });
     r.tx = tx; r.list = list; return r; };
 
   /* ---------- the module's harvest part ---------- */
@@ -101,7 +101,7 @@
       if (s.x !== me.x) me.face = s.x < me.x ? -1 : 1;
       const few = typeof st !== 'undefined' && st && st.lowFx;
       try { X.sparks(s.x, s.y - 0.25, col, few ? 4 : 9, 5); X.sparks(s.x, s.y - 0.25, '#FFF6D0', few ? 2 : 4, 3.5); if (!(typeof reduceMotion !== 'undefined' && reduceMotion)) X.shake(n === 2 ? 4 : 2, 0.1); } catch (e) {}
-      snd('tone', 520 + n * 140, 0.07); snd('pop');
+      snd(n === 2 ? 'crack' : 'dig');
       AF.emit('af:mine:hit', { site: m.ix, n: n + 1 });
     }
     function finish(m) {

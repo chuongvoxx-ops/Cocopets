@@ -51,7 +51,7 @@ const AF_ECON = (() => {
   const ofKind = (kind, grade) => ORDER.filter(id => ITEMS[id].kind === kind && (grade == null || ITEMS[id].grade === grade));
   const gemOf = (el, grade) => (grade === 2 ? 'af_gem2_' : 'af_gem_') + el, partOf = sp => 'af_part_' + D.species[sp].id, refOf = sp => 'af_ref_' + D.species[sp].id, trophyOf = b => 'af_trophy_' + D.bosses[b].id;
   /* the refined parts a kill of this species may choose among: those of its own slot (weapon, armour or headgear) */
-  const refChoices = sp => D.species.map((s, i) => (s.slot === D.species[sp].slot ? refOf(i) : null)).filter(Boolean);
+  const refChoices = sp => D.species.map((s, i) => (s.slot === D.species[sp].slot ? refOf(i) : null)).filter(Boolean), refKey = sp => 'ref:' + D.species[sp].slot;
 
   /* ---- the game's own stores, by name ---- */
   const EXT = {
@@ -99,9 +99,11 @@ const AF_ECON = (() => {
     if (n && AF.tx) AF.tx.commit(); return n; }
   /* ---- rewards that wait for a choice ---- */
   /* (called inside a grant's `then`: the offer is part of the same step) */
-  function offer(e, tx, k, opts, n) { if (e.pend.length >= PEND_MAX) e.pend.shift(); e.pend.push({ tx: String(tx), k, o: opts.join(','), n }); }
-  const choices = () => { const e = eco(); return e ? e.pend.map((p, i) => ({ i, tx: p.tx, kind: p.k, n: p.n, opts: p.o.split(',') })) : []; };
-  function choose(i, id) { const e = eco(), p = e && e.pend[i]; if (!p || p.o.split(',').indexOf(id) < 0) return { ok: false, why: 'bad' };
+  /* what a waiting choice offers is kept as a short key: 'part' (the seven common parts) or 'ref:<slot>' (that slot's refined parts) */
+  const optsOf = key => (key === 'part' ? ofKind('part') : /^ref:(weapon|armour|headgear)$/.test(key) ? ofKind('ref').filter(id => ITEMS[id].slot === key.slice(4)) : []);
+  function offer(e, tx, k, key, n) { if (e.pend.length >= PEND_MAX) e.pend.shift(); e.pend.push({ tx: String(tx), k, o: key, n }); }
+  const choices = () => { const e = eco(); return e ? e.pend.map((p, i) => ({ i, tx: p.tx, kind: p.k, n: p.n, opts: optsOf(p.o) })) : []; };
+  function choose(i, id) { const e = eco(), p = e && e.pend[i]; if (!p || optsOf(p.o).indexOf(id) < 0) return { ok: false, why: 'bad' };
     const tx = p.tx + '.c', r = grant(tx, [[id, p.n]], { why: 'choice', guard: q => q.pend.indexOf(p) >= 0, then: q => { q.pend.splice(q.pend.indexOf(p), 1); } });
     return r; }
 
@@ -122,7 +124,7 @@ const AF_ECON = (() => {
       for (const k in obj(o.due)) { const ix = +k; if (ix === Math.floor(ix) && ix >= 0 && ix < NS && fin(o.due[k]) && o.due[k] > 0) s.due[ix] = Math.floor(o.due[k]); }
       for (const k in obj(o.gen)) { const ix = +k; if (ix === Math.floor(ix) && ix >= 0 && ix < NS) { const n = cnt(o.gen[k], 1e9); if (n) s.gen[ix] = n; } }
       if (Array.isArray(o.inbox)) for (const it of o.inbox.slice(0, INBOX_MAX)) if (it && typeof it.tx === 'string' && TXR.test(it.tx) && typeof it.l === 'string' && it.l.length < 400 && dec(it.l) && noPaid(dec(it.l))) s.inbox.push({ tx: it.tx, l: enc(dec(it.l)), t: cnt(it.t, 9e15) });
-      if (Array.isArray(o.pend)) for (const p of o.pend.slice(-PEND_MAX)) if (p && typeof p.tx === 'string' && TXR.test(p.tx) && typeof p.o === 'string' && p.o.length < 400 && p.o.split(',').every(id => ITEMS[id]) && (p.k === 'ref' || p.k === 'boss')) s.pend.push({ tx: p.tx, k: p.k, o: p.o, n: Math.max(1, cnt(p.n, 99)) });
+      if (Array.isArray(o.pend)) for (const p of o.pend.slice(-PEND_MAX)) if (p && typeof p.tx === 'string' && TXR.test(p.tx) && typeof p.o === 'string' && optsOf(p.o).length && (p.k === 'ref' || p.k === 'boss')) s.pend.push({ tx: p.tx, k: p.k, o: p.o, n: Math.max(1, cnt(p.n, 99)) });
       for (const k in obj(o.gat)) if (/^AF\d\d-G\d$/.test(k) && fin(o.gat[k]) && o.gat[k] > 0) s.gat[k] = Math.floor(o.gat[k]);
       for (const k in obj(o.bon)) { const d = +k, b = o.bon[k]; if (AF.district(d) && b && typeof b === 'object') s.bon[d] = { s: cnt(b.s, NS), a: b.a ? 1 : 0, u: cnt(b.u, 9e15) }; }
       return s;
@@ -164,6 +166,6 @@ const AF_ECON = (() => {
     return { fusionStones: 'Fusion Stone', coins: 'Coins', crystals: 'Crystals' }[p[1]] || p[1]; };
   const text = list => list.map(r => (r[1] > 1 ? r[1] + ' × ' : '') + name(r[0])).join(', ');
 
-  return { REFIT: true, CAP, INBOX_MAX, PEND_MAX, ITEMS, ORDER, EL_C, FACET, ofKind, gemOf, partOf, refOf, trophyOf, refChoices,
+  return { REFIT: true, CAP, INBOX_MAX, PEND_MAX, ITEMS, ORDER, EL_C, FACET, ofKind, gemOf, partOf, refOf, trophyOf, refChoices, refKey, optsOf,
     eco, have, put, known, capOf, norm, fits, enc, dec, grant, spend, claim, offer, choices, choose, icon, name, text };
 })();
