@@ -38,6 +38,7 @@ const DunAnima = (() => {
     const S = { gauge: 0, used: false, list: [], cine: null, fx: [], q: [], theme: null, bulwark: 0, balance: 0, liberate: 0, plagueT: 0, dome: 0, resDone: false, flashT: 0 };
     if (!kit) return { S, stop() {}, active: () => false, onHurt() {}, update() {}, drawFx() {}, drawGround() {}, drawCine() {}, drawBtn() {}, onBtn: () => false, summon() {}, inK: () => 1, outK: () => 1, rateK: () => 1, ents: () => [], drawAnima() {}, ready: () => false };
     const ST = () => X.ST(), T = () => X.Tz();
+    if (kit.dev) S.gauge = 1;   // BH: the developer menu's Summon Bahamut (07e animaKitFor, 09b): ready at once
     if (typeof AnimaPortrait !== 'undefined' && AnimaPortrait.loadFace) { AnimaPortrait.loadFace(kit.main.id); if (kit.res) AnimaPortrait.loadFace(kit.res.id); }   // v623 FACE: fetch + decode the two paintings now, off the frame
     setTimeout(() => { try { AnimaArt.still(kit.main.id, kit.main.k, 64, { aura: false, bloom: 0 }); if (kit.res) AnimaArt.still(kit.res.id, kit.res.k, 64, { aura: false, bloom: 0 }); } catch (e) {} }, 900);
     // (a.awk: what an Astral Awakening multiplies by, set as the attack begins: twice the blow for every Anima but Bahamut,
@@ -93,6 +94,9 @@ const DunAnima = (() => {
     // v613 MI: Michael, The Crown of Heaven, fights through its own module (20ga): Divine Authority, four Thunder powers, Heavenly Judgment (20gb); its model is prepared now
     const MI = typeof MICH_MOVES !== 'undefined' && (kit.main.id === 'leo' || (kit.res && kit.res.id === 'leo')) ? MICH_MOVES.create({ X, me, g, S, T, ST, P, near, living, hit, emote: (a, k) => emote(a, k) }) : null;
     if (MI) setTimeout(() => { try { if (typeof MICH_GL !== 'undefined' && MICH_GL.warm) MICH_GL.warm(); const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.usable(); } catch (e) {} }, 300);   // v613 MI
+    // BH: Bahamut, The Thirteenth Anima, fights through his own module (20gd BAHA_MOVES): Scarlet Cross, Aether Bind, Eclipse Sweep, Starfall, Final Judgement (20ge); his damage is the 4x rule (20gg BAHA_DMG); his model is prepared now
+    const BH = typeof BAHA_MOVES !== 'undefined' && typeof BAHA_DMG !== 'undefined' && (kit.main.id === 'ophiuchus' || (kit.res && kit.res.id === 'ophiuchus')) ? BAHA_MOVES.create({ X, me, g, S, T, ST, P, near, living, hit, emote: (a, k) => emote(a, k) }) : null;
+    if (BH) setTimeout(() => { try { if (typeof BAHA_GL !== 'undefined' && BAHA_GL.warm) BAHA_GL.warm(); const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.usable(); } catch (e) {} }, 300);   // BH
     /* ---- the gauge ---- */
     function onHurt(d, dot) { if (S.used) return; const hp = ST().hp, was = S.gauge; S.gauge = Math.min(1, S.gauge + (dot ? 0 : 0.05) + d / hp * 1.3); if (was < 1 && S.gauge >= 1) { X.sfx.chirp(); X.banner('Anima ready!', 'Tap the sigil to summon', ANIMAS[kit.main.id].glow, 1.6); } }
     /* ---- the summon ---- */
@@ -137,7 +141,7 @@ const DunAnima = (() => {
         case 'capricorn': for (let i = 0; i < 5; i++) X.after(i * 0.08, () => { X.bolt(x + (Math.random() - 0.5) * 3, y + (Math.random() - 0.5) * 2, '#FFE37A'); X.light(x, y, 3, 0.25); }); for (let i = 0; i < 6; i++) X.drop('coin', x, y); break;
         case 'aquarius': if (JR) { JR.entrance(a); break; } /* v495 JA */ X.splash(x, y, 2.4); X.splash(x, y, 1.4); X.ring(x, y, 0.3, 2.4, 0.5, '#5FD4FF', 0.12); break;
         case 'pisces': if (LV) { LV.entrance(a); break; } /* v549 LV */ S.fx.push({ kind: 'twin', x, y: y - 1, t: 0, life: 1.6, c1: '#FFFFFF', c2: '#6A5AB0' }); X.ring(x, y, 0.3, 2.4, 0.55, '#B9A6FF', 0.12); break;
-        case 'ophiuchus': for (let i = 0; i < 4; i++) X.after(i * 0.1, () => X.ring(x, y, 0.3, 1.6 + i * 0.75, 0.5, i % 2 ? '#FFD36B' : '#BFF4FF', 0.14)); for (let i = 0; i < 14; i++) S.fx.push({ kind: 'feather', x: x + (Math.random() - 0.5) * 4, y: y - 2.5 - Math.random() * 3, vy: 1 + Math.random(), t: 0, life: 1.8, rot: Math.random() * 6, col: '#FFFFFF' }); X.light(x, y, 5, 0.8); X.flash(0.3, '#FFF4D0'); break;
+        case 'ophiuchus': if (BH) { BH.entrance(a); break; } /* BH */ for (let i = 0; i < 4; i++) X.after(i * 0.1, () => X.ring(x, y, 0.3, 1.6 + i * 0.75, 0.5, i % 2 ? '#FFD36B' : '#BFF4FF', 0.14)); for (let i = 0; i < 14; i++) S.fx.push({ kind: 'feather', x: x + (Math.random() - 0.5) * 4, y: y - 2.5 - Math.random() * 3, vy: 1 + Math.random(), t: 0, life: 1.8, rot: Math.random() * 6, col: '#FFFFFF' }); X.light(x, y, 5, 0.8); X.flash(0.3, '#FFF4D0'); break;
       }
       X.sfx.crash();
     }
@@ -211,10 +215,10 @@ const DunAnima = (() => {
       aquarius: { tick(a, dt) { if (JR) JR.tick(a, dt); else heel(a, dt); },
         aw: ['DROWNED WORLD', '#5FD4FF'], fin(a) { if (JR) JR.fin(a); else { area(a.x, a.y, 8, P(a) * 5, { el: 'bubble', kb: 6 }); X.splash(a.x, a.y, 3); } } },
       // Bahamut, the thirteenth: lashes of light at the nearest monsters, and its rings ring out in golden waves that stun
-      ophiuchus: { tick(a, dt) { heel(a, dt);
+      ophiuchus: { tick(a, dt) { if (BH) return BH.tick(a, dt); /* BH: the Thirteenth Anima's own fight (20gd); the old lashes and rings below only without it */ heel(a, dt);
           a.cd -= dt; if (a.cd <= 0) { const tg = near(a.x, a.y, 9).slice(0, a.k >= 3 ? 3 : 2); if (tg.length) { a.cd = 0.5; tg.forEach((m, i) => X.after(i * 0.06, () => { if (m.dead) return; const an = Math.atan2(m.y - (a.y - 0.8), m.x - a.x), d = Math.hypot(m.x - a.x, m.y - (a.y - 0.8)); line(a.x, a.y - 0.8, an, d + 0.3, 0.45, 0, i % 2 ? '#FFE9A8' : '#BFF4FF'); hit(m, P(a) * 0.85, { el: 'prism' }); X.sparks(m.x, m.y, '#BFF4FF', 5, 4); })); } else a.cd = 0.25; }
           a.cd2 -= dt; if (a.cd2 <= 0) { if (near(a.x, a.y, 4).length) { a.cd2 = 1.8; area(a.x, a.y, 3.6, P(a) * 1.3, { el: 'gold', stun: 0.6 }); for (let i = 0; i < 2; i++) X.after(i * 0.1, () => X.ring(a.x, a.y - 0.6, 0.4, 3.4 + i * 0.6, 0.45, i ? '#BFF4FF' : '#FFD36B', 0.3)); X.sfx.hum(); } else a.cd2 = 0.6; } },
-        aw: ['FINAL JUDGEMENT', '#FFE9A8'], fin(a) { judgement(a); } },
+        aw: BH ? ['FINAL JUDGEMENT', '#FF3A4A'] : ['FINAL JUDGEMENT', '#FFE9A8'], fin(a) { if (BH) return BH.fin(a); /* BH: Final Judgement is 20ge (one hit of 4 x U a target) */ judgement(a); } },
       pisces: { tick(a, dt) { if (LV) return LV.tick(a, dt); /* v549 LV */ S.liberate = 1; me.chill = 0; heel(a, dt); a.cd -= dt; if (a.cd <= 0) { a.cd = 0.25; for (const m of near(a.x, a.y, 3)) { m.shield = 0; m.block = 0; hit(m, P(a) * 0.45, { el: 'cosmic' }); if (!m.boss && !m.still) X.moveEnt(m, (a.x - m.x) * 0.25, (a.y - m.y) * 0.25); }
             /* v435 AN: the whirlpool's undertow reaches further: monsters up to 7 tiles off are drawn in toward it (no blow until they are in), so
                it is never idle while monsters are about */
@@ -363,7 +367,7 @@ const DunAnima = (() => {
       // a puff of dust each time a foot lands; a trail of sparkles behind fliers and swimmers
       const step = Math.floor(a.ph / Math.PI);
       if (step !== a.step) { a.step = step; if (a.mv > 0.35 && GROUNDED[loco] && !a.feet /* v426 BL: Belial lays its own footfalls */) X.part({ kind: 'smoke', x: a.x + (Math.random() - 0.5) * 0.4, y: a.y + 0.05, vx: -a.face * 0.6, vy: -0.3, life: 0.45, max: 0.45, size: loco === 'stomp' ? 0.34 : 0.22, color: 'rgba(210,200,235,' }); if (loco === 'stomp' && a.mv > 0.5) X.shake(1.5, 0.08); }
-      if (!GROUNDED[loco] && !(a.feet && (a.id === 'gemini' || a.id === 'virgo' || a.id === 'aquarius')) /* v464 RZ-A: Raziel walks; v475 GA: Gabriel lays its own trails; v495 JA: Jörmungandr too */ && a.mv > 0.4 && Math.random() < dt * 9) X.part({ kind: 'star', x: a.x - a.face * 0.5 + (Math.random() - 0.5) * 0.4, y: a.y - 0.6 - Math.random() * 0.6, vx: -a.face * 0.8, vy: -0.4, life: 0.5, max: 0.5, size: 2.2, color: a.A.glow });
+      if (!GROUNDED[loco] && !(a.feet && (a.id === 'gemini' || a.id === 'virgo' || a.id === 'aquarius' || a.id === 'ophiuchus' /* BH */)) /* v464 RZ-A: Raziel walks; v475 GA: Gabriel lays its own trails; v495 JA: Jörmungandr too */ && a.mv > 0.4 && Math.random() < dt * 9) X.part({ kind: 'star', x: a.x - a.face * 0.5 + (Math.random() - 0.5) * 0.4, y: a.y - 0.6 - Math.random() * 0.6, vx: -a.face * 0.8, vy: -0.4, life: 0.5, max: 0.5, size: 2.2, color: a.A.glow });
       if (a.atk >= 0) { a.atk += dt / (a.atkDur || 0.42); if (a.atk > 1) a.atk = -1; }
       // follow-through: the top of the body lags when it sets off and swings past when it stops
       const vxh = (a.x - (a.qx == null ? a.x : a.qx)) / Math.max(dt, 1e-4); a.qx = a.x;
@@ -408,7 +412,8 @@ const DunAnima = (() => {
       if (a.id === 'virgo' && GB) { GB.descent(a); X.sfx.sparkle(); return; }   // v475 GA: the Virgo constellation, a crystal heart rising, the body assembling round it
       if (a.id === 'aquarius' && JR) { JR.descent(a); return; }   // v495 JA: the Aquarius constellation, a current, a column of water, the nucleus, the serpent assembling round it
       if (a.id === 'pisces' && LV) { LV.descent(a); return; }   // v549 LV: a frost sigil, the whale forming out of the frost
-      if (a.id === 'leo' && MI) { MI.descent(a); return; }   // v613 MI: the Leo constellation, storm clouds, golden strikes, Michael assembling round the Thunder Heart
+      if (a.id === 'leo' && MI) { MI.descent(a); return; }
+      if (a.id === 'ophiuchus' && BH) { BH.descent(a); return; }   // BH: he comes down out of the dark, the Star Core lights, the six wings unfold   // v613 MI: the Leo constellation, storm clouds, golden strikes, Michael assembling round the Thunder Heart
       S.fx.push({ kind: 'heaven', a, x: a.x, y: a.y, t: 0, life: 1.75, col: a.A.glow, col2: a.A.color });
       X.light(a.x, a.y, 5, 1.2); X.sfx.sparkle();
     }
@@ -470,6 +475,7 @@ const DunAnima = (() => {
       if (JR) JR.update(dt, dtReal);   // v495 JA
       if (LV) LV.update(dt, dtReal);   // v549 LV
       if (MI) MI.update(dt, dtReal);   // v613 MI
+      if (BH) BH.update(dt, dtReal);   // BH
       if (S.theme) { if (!S.list.length || me.dead || g.won) { S.theme.stop(); S.theme = null; } else S.theme.beat(); }
       // effects
       for (let i = S.fx.length - 1; i >= 0; i--) {
@@ -484,11 +490,11 @@ const DunAnima = (() => {
     function ents() { return S.list.filter(a => !(a.delay > 0)).map(a => [a.y + 0.05, a]); }
     function drawAnima(c, a) {
       if (!(a.alpha > 0.01) || (a.judg && !(a.jA > 0.01))) return;
-      const Tz = T(), X0 = X.sx(a.x), Y0 = X.sy(a.y), aw = a.st === 'awaken', k = aw ? 3 : a.k, size = Tz * ANIMA_SIZE[k] * (aw ? 1.18 : 1) * (0.2 + 0.8 * a.scale) * (a.id === 'ophiuchus' ? OPH_BIG : 1) * (BL && a.id === 'taurus' ? BELIAL_MOVES.BIG : 1) /* v426 BL: a colossus */ * (SM && a.id === 'aries' ? SAMAEL_MOVES.BIG : 1) /* v435 SM */ * (AS && a.id === 'scorpio' ? ASMODEUS_MOVES.BIG : 1) /* v436 AS */ * (RZ && a.id === 'gemini' ? RAZIEL_MOVES.BIG : 1) /* v464 RZ-A */ * (GB && a.id === 'virgo' ? GABRIEL_MOVES.BIG : 1) /* v475 GA */ * (JR && a.id === 'aquarius' ? JORM_MOVES.BIG : 1) /* v495 JA */ * (MI && a.id === 'leo' ? MICH_MOVES.BIG : 1) /* v613 MI */, loco = AnimaArt.LOCO[a.id];
-      const hover = Tz * ((GROUNDED[loco] || (MI && a.id === 'leo') /* v613 MI: it stands on its four legs; leaps lift it by its pose's z */ || (RZ && a.id === 'gemini') /* v464 RZ-A: it stands on its four legs (the model lifts itself when it flies) */ || (GB && a.id === 'virgo') /* v475 GA: the model flies by its pose's fly */ || (LV && a.id === 'pisces') /* v549 LV: the whale hovers by its pose */ || (JR && a.id === 'aquarius') /* v495 JA: the serpent places itself by S.fly and S.path */ ? 0.02 : loco === 'fly' ? 0.55 : 0.32) + (a.dropZ || 0)), sh = 1 - Math.min(1, (a.dropZ || 0) / 6);
+      const Tz = T(), X0 = X.sx(a.x), Y0 = X.sy(a.y), aw = a.st === 'awaken', k = aw ? 3 : a.k, size = Tz * ANIMA_SIZE[k] * (aw ? 1.18 : 1) * (0.2 + 0.8 * a.scale) * (a.id === 'ophiuchus' ? (BH ? BAHA_MOVES.BIG : OPH_BIG) /* BH */ : 1) * (BL && a.id === 'taurus' ? BELIAL_MOVES.BIG : 1) /* v426 BL: a colossus */ * (SM && a.id === 'aries' ? SAMAEL_MOVES.BIG : 1) /* v435 SM */ * (AS && a.id === 'scorpio' ? ASMODEUS_MOVES.BIG : 1) /* v436 AS */ * (RZ && a.id === 'gemini' ? RAZIEL_MOVES.BIG : 1) /* v464 RZ-A */ * (GB && a.id === 'virgo' ? GABRIEL_MOVES.BIG : 1) /* v475 GA */ * (JR && a.id === 'aquarius' ? JORM_MOVES.BIG : 1) /* v495 JA */ * (MI && a.id === 'leo' ? MICH_MOVES.BIG : 1) /* v613 MI */, loco = AnimaArt.LOCO[a.id];
+      const hover = Tz * ((GROUNDED[loco] || (BH && a.id === 'ophiuchus') /* BH: the model hovers by its pose's z */ || (MI && a.id === 'leo') /* v613 MI: it stands on its four legs; leaps lift it by its pose's z */ || (RZ && a.id === 'gemini') /* v464 RZ-A: it stands on its four legs (the model lifts itself when it flies) */ || (GB && a.id === 'virgo') /* v475 GA: the model flies by its pose's fly */ || (LV && a.id === 'pisces') /* v549 LV: the whale hovers by its pose */ || (JR && a.id === 'aquarius') /* v495 JA: the serpent places itself by S.fly and S.path */ ? 0.02 : loco === 'fly' ? 0.55 : 0.32) + (a.dropZ || 0)), sh = 1 - Math.min(1, (a.dropZ || 0) / 6);
       const lvW = LV && a.id === 'pisces' ? 2.4 : 1;   // (v549 LV: the whale is long: a long, soft shadow and less of the glow)
       c.save(); c.globalAlpha = 0.35 * a.alpha * sh / lvW * 1.4; c.fillStyle = '#000'; c.beginPath(); c.ellipse(X0, Y0 + Tz * 0.12, size * 0.32 * lvW * (0.5 + 0.5 * sh), size * 0.08 * (0.5 + 0.5 * sh), 0, 0, TAU); c.fill(); c.restore();
-      if (!(MI && a.id === 'leo' && MI.glBody && MI.glBody())) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.45 + (aw ? 0.35 : 0) + 0.1 * Math.sin(a.t * 4)) * a.alpha / (lvW > 1 ? 3 : 1); const gs = size * (aw ? 1.1 : 0.85); blitSized(c, glowSprite(a.A.glow), X0 - gs, Y0 - hover - size * 0.45 - gs, gs * 2, gs * 2); c.restore(); }   // v614 MI: no summon glow under Michael's GL body (it hazed the pearl and gold)
+      if (!(MI && a.id === 'leo' && MI.glBody && MI.glBody()) && !(BH && a.id === 'ophiuchus') /* BH: no summon glow over his black armour */) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.45 + (aw ? 0.35 : 0) + 0.1 * Math.sin(a.t * 4)) * a.alpha / (lvW > 1 ? 3 : 1); const gs = size * (aw ? 1.1 : 0.85); blitSized(c, glowSprite(a.A.glow), X0 - gs, Y0 - hover - size * 0.45 - gs, gs * 2, gs * 2); c.restore(); }   // v614 MI: no summon glow under Michael's GL body (it hazed the pearl and gold)
       const is3d = a.id === 'ophiuchus' || (typeof Anima3D !== 'undefined' && Anima3D.has(a.id)), tk = is3d ? 1 : Math.max(0.16, Math.abs(a.fk == null ? 1 : a.fk)), fy = Y0 - hover;
       c.save(); if (tk < 0.999) { c.translate(X0, fy); c.scale(tk, 1 + (1 - tk) * 0.08); c.translate(-X0, -fy); }
       AnimaArt.draw(c, a.id, k, X0, fy, size, a.at, { inst: a, fk: a.fk == null ? a.face : a.fk, flip: (a.fk == null ? a.face : a.fk) < 0, alpha: a.alpha * (a.judg ? a.jA : 1), mv: a.mv, ph: a.ph, atk: a.atk >= 0 ? a.atk : null, atkBig: a.atkBig, lag: a.lag, sq: a.sq, blink: a.blink, vx: a.vx, fall: a.st === 'enter' ? (a.dropZ || 0) / 5 : 0, tile: Tz /* v464 RZ-A: px a tile (Raziel's heads aim at world points) */ });
@@ -502,8 +508,9 @@ const DunAnima = (() => {
       if (JR && a.id === 'aquarius') JR.drawBodyFx(c, a);   // v495 JA
       if (LV && a.id === 'pisces') LV.drawBodyFx(c, a);   // v549 LV
       if (MI && a.id === 'leo') MI.drawBodyFx(c, a);   // v613 MI
+      if (BH && a.id === 'ophiuchus') BH.drawBodyFx(c, a);   // BH
       if (a.emo) drawEmote(c, a, X0 + a.face * size * 0.2, Y0 - hover - size * 1.02);
-      if (aw) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5 * a.alpha; AnimaArt.sigil(c, a.id, X0, Y0 - hover - size * 1.05, Tz * 0.9, a.A.color, 0.9, 2.6); c.restore(); }
+      if (aw && !(BH && a.id === 'ophiuchus')) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5 * a.alpha; AnimaArt.sigil(c, a.id, X0, Y0 - hover - size * 1.05, Tz * 0.9, a.A.color, 0.9, 2.6); c.restore(); }
     }
     function drawFx(c) {
       const Tz = T();
@@ -516,6 +523,7 @@ const DunAnima = (() => {
       if (JR) JR.drawFx(c);   // v495 JA
       if (LV) LV.drawFx(c);   // v549 LV
       if (MI) MI.drawFx(c);   // v613 MI
+      if (BH) BH.drawFx(c);   // BH
       if (S.dome > 0 || S.bulwark) { const X0 = X.sx(me.x), Y0 = X.sy(me.y - 0.4), R = Tz * (S.dome > 0 ? 1.6 : 1.15); c.globalAlpha = S.dome > 0 ? 0.9 : 0.55; blitSized(c, shockSprite('#F2C65A'), X0 - R / 0.86, Y0 - R / 0.86, R / 0.43, R / 0.43); c.globalAlpha = 1; }
       if (S.balance) { const X0 = X.sx(me.x), Y0 = X.sy(me.y), s = Tz * 1.1; c.globalAlpha = 0.5 + 0.2 * Math.sin(g.t * 4); blitSized(c, glowSprite('#FFC24D'), X0 - s, Y0 - s * 1.2, s * 2, s * 2); c.globalAlpha = 1; }
       if (!LV) for (const a of S.list) if (a.id === 'pisces' && a.st === 'fight') { const X0 = X.sx(a.x), Y0 = X.sy(a.y), R = Tz * 3 / 0.86; for (let i = 0; i < 2; i++) { c.save(); c.translate(X0, Y0); c.rotate(g.t * (2 + i)); c.scale(1, 0.6); c.globalAlpha = 0.35; blitSized(c, shockSprite(i ? '#B9A6FF' : '#EAF2FF'), -R * (0.7 + i * 0.3), -R * (0.7 + i * 0.3), R * (1.4 + i * 0.6), R * (1.4 + i * 0.6)); c.restore(); } }
@@ -563,6 +571,7 @@ const DunAnima = (() => {
       if (JR) JR.drawGround(c);   // v495 JA
       if (LV) LV.drawGround(c);   // v549 LV
       if (MI) MI.drawGround(c);   // v613 MI
+      if (BH) BH.drawGround(c);   // BH
       for (const f of S.fx) if (f.kind === 'heaven') drawHeaven(c, f, T(), X.sx(f.x), X.sy(f.y), false);
       const Cc = S.circle; if (!Cc) return;
       const t = Cc.t, grow = ease(Math.min(1, t / 0.4)), fade = Math.min(1, (Cc.life - t) / 0.55), k = grow * fade;
@@ -599,6 +608,7 @@ const DunAnima = (() => {
       if (JR) JR.drawCine(c, W, H);   // v495 JA
       if (LV) LV.drawCine(c, W, H);   // v549 LV
       if (MI) MI.drawCine(c, W, H);   // v613 MI
+      if (BH) BH.drawCine(c, W, H);   // BH
       if (S.judg) drawJudgement(c, W, H);
       if (!S.cine) return;
       const C = S.cine, A = C.a.A, t = C.t, k = Math.min(1, t / 0.25) * Math.min(1, (C.dur - t) / 0.6);
@@ -638,6 +648,7 @@ const DunAnima = (() => {
       if (GB) GB.drawBtn(c, b);   // v475 GA: the time left and the Grace Hearts round the button
       if (JR) JR.drawBtn(c, b);   // v495 JA: the time left and the eight Abyssal Pressure turbines round the button
       if (MI) MI.drawBtn(c, b);   // v613 MI: the time left and the six crown nodes of Divine Authority round the button
+      if (BH) BH.drawBtn(c, b);   // BH: the time left (scarlet) and the four attacks' readiness
       const lab = S.used ? (S.list.length ? A.name.toUpperCase() : 'SUMMONED') : r ? 'SUMMON!' : `ANIMA ${Math.round(S.gauge * 100)}%`;
       if (typeof SLEEK !== 'undefined') SLEEK.label(c, r || S.used ? [[lab, r ? '#FFE37A' : '#DCE6FF']] : [['ANIMA ', '#DCE6FF'], [`${Math.round(S.gauge * 100)}%`, '#FFFFFF']], b.x, b.y + b.r + 9);   /* v483 UB: the clean label */
       c.font = `800 9px ${arcFont}`; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -652,8 +663,8 @@ const DunAnima = (() => {
     const inK = src => (S.bulwark ? 0.35 : 1) * (S.balance ? 0.7 : 1) * (src && src.curseT > 0 ? 0.6 : 1) * (AB ? AB.inK() : 1);   // (v418 AB: the Lunar Carapace)
     const outK = m => (S.balance ? 1.5 : 1) * (m && m.curseT > 0 ? 1.3 : 1) * (AB ? AB.outK(m) : 1) * (BL ? BL.outK(m) : 1) * (SM ? SM.outK(m) : 1) /* v435 SM: Ruin */ * (AS ? AS.outK(m) : 1) /* v436 AS: the Labyrinth's lowered defence, the Sin's mark */ * (RZ ? RZ.outK(m) : 1) /* v464 RZ-A: Thermal Shock's defence break, the Revelation Circuit */ * (GB ? GB.outK(m) : 1) /* v475 GA: Judgement Marks */ * (MI ? MI.outK(m) : 1) /* v613 MI: Heavenly Roar's allied empowerment */;   // (v418 AB: Lunar Weakness; v426 BL: Dominion's crushed defence)
     const rateK = () => (S.balance ? 1.25 : 1);
-    const stop = () => { if (S.theme) { S.theme.stop(); S.theme = null; } if (AB) AB.stop(); if (BL) BL.stop(); if (SM) SM.stop(); /* v435 SM */ if (AS) AS.stop(); /* v436 AS */ if (RZ) RZ.stop(); /* v464 RZ-A */ if (GB) GB.stop(); /* v475 GA */ if (JR) JR.stop(); /* v495 JA */ if (LV) LV.stop(); /* v549 LV */ if (MI) MI.stop(); /* v613 MI */ };   // (v418 AB: the stage ends: Abaddon lets everything go; v426 BL: Belial too)
-    return { S, kit, ab: AB /* v418 AB */, bl: BL /* v426 BL */, sm: SM /* v435 SM */, as: AS /* v436 AS */, rz: RZ /* v464 RZ-A */, gb: GB /* v475 GA */, jr: JR /* v495 JA */, lv: LV /* v549 LV */, mi: MI /* v613 MI */, camFocus: () => (GB && GB.camFocus()) || (JR ? JR.camFocus() : null) || (MI ? MI.camFocus() : null) /* v613 MI */ /* v475 GA: Eden Reborn's framing (20b camPick); v495 JA: Drowned World's */, stop, active: () => S.list.length > 0 || !!S.cine, ready, summon, onHurt, update, ents, drawAnima, drawFx, drawGround, drawCine, drawBtn, onBtn, inK, outK, rateK, liberated: () => S.liberate > 0 };
+    const stop = () => { if (S.theme) { S.theme.stop(); S.theme = null; } if (AB) AB.stop(); if (BL) BL.stop(); if (SM) SM.stop(); /* v435 SM */ if (AS) AS.stop(); /* v436 AS */ if (RZ) RZ.stop(); /* v464 RZ-A */ if (GB) GB.stop(); /* v475 GA */ if (JR) JR.stop(); /* v495 JA */ if (LV) LV.stop(); /* v549 LV */ if (MI) MI.stop(); /* v613 MI */ if (BH) BH.stop(); /* BH */ };   // (v418 AB: the stage ends: Abaddon lets everything go; v426 BL: Belial too)
+    return { S, kit, ab: AB /* v418 AB */, bl: BL /* v426 BL */, sm: SM /* v435 SM */, as: AS /* v436 AS */, rz: RZ /* v464 RZ-A */, gb: GB /* v475 GA */, jr: JR /* v495 JA */, lv: LV /* v549 LV */, mi: MI /* v613 MI */, bh: BH /* BH */, camFocus: () => (GB && GB.camFocus()) || (JR ? JR.camFocus() : null) || (MI ? MI.camFocus() : null) /* v613 MI */ /* v475 GA: Eden Reborn's framing (20b camPick); v495 JA: Drowned World's */, stop, active: () => S.list.length > 0 || !!S.cine, ready, summon, onHurt, update, ents, drawAnima, drawFx, drawGround, drawCine, drawBtn, onBtn, inK, outK, rateK, liberated: () => S.liberate > 0 };
   }
   return { create };
 })();

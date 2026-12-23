@@ -101,10 +101,17 @@ const ANIMAS = {
     skill: 'Freezes the field with Ice: Glacial Surge breathes a tracking beam of ice that chills, Polar Vortex raises a blizzard round a group that slows and draws it in, Winter\'s Lament sends three rings of frost out from the oracle, the last one freezing, and Permafrost Prison marks a spot and raises pillars of ice with a freezing blow. Bosses resist freezing and are chilled instead.',
     finisher: 'Exodus', finDesc: 'The winter wakes: a blizzard rises, the floor freezes over in pillars of ice, the oracle rises in its light and a dome of frost falls over the room, freezing every monster in one great Ice blow.' },
   // the thirteenth: no sign opposes it, it cannot be unsealed for crystals, and it answers only once Bahamut is at peace
-  ophiuchus: { sign: 'Ophiuchus', name: 'Bahamut', title: 'The Infinite', role: 'Judge', realm: 'heaven', el: 'cosmic', gem: 'sapphire', floor: 120, opp: null, secret: true,
-    color: '#FFD36B', glow: '#BFF4FF', dark: '#0A1A30', forms: ['Starling Fry', 'Gyre Seraph', 'Bahamut the Infinite'],
-    skill: 'Floats beside your pet in its gyroscope of golden rings: lashes of light strike monster after monster, and its rings ring out in waves that stun.',
-    finisher: 'Final Judgement', finDesc: 'Night falls, the rings align into the golden corridor and every monster in sight is judged by a pillar of light from the heavens: the strongest attack in the game.' },
+  // BH: Bahamut remade as The Thirteenth Anima, Anima No. XIII: a six-winged mechanical dragon of black titanium, silver and gold with
+  // scarlet sails, eight scarlet aether tendrils, one long plated tail and a blue-white Star Core in his chest. The same 'ophiuchus' key,
+  // sign, registered element ('cosmic'), gem, floor, secret unlock and three forms (1..3: what a save holds), so saves, ascension and the
+  // unlock carry over; scarlet is his alone (Thunder stays gold, Light pink). His four attacks and the mind are 20gd, Final Judgement 20ge,
+  // the effects 20gf, his damage the 4x rule (20gg BAHA_DMG), his model 02fc (BAHA_GL). xiii: his designation; moves: the menu's list
+  ophiuchus: { sign: 'Ophiuchus', name: 'Bahamut', title: 'The Thirteenth Anima', role: 'Judge · Annihilator', realm: 'heaven', el: 'cosmic', elems: 'Cosmic', no: 13, xiii: 'XIII', gem: 'sapphire', floor: 120, opp: null, secret: true,
+    color: '#FF2F45', glow: '#FFD9B0', dark: '#14080E', forms: ['The Sealed Star', 'The Scarlet Seraph', 'The Final Judge'],
+    tag: 'Anima No. XIII · Cosmic · the thirteenth, who judges the twelve: a six-winged dragon of black titanium and gold under scarlet sails, eight tendrils of aether streaming from his back, a blue-white star burning in his chest.',
+    skill: 'The strongest Anima. Each of his attacks, fully landed, deals four times the strongest power of any other Anima, and he picks them for the fight: Scarlet Cross sends two crossing crescents through a target, Aether Bind tethers up to eight monsters and drags them together, Eclipse Sweep turns his tail through a full circle round him when monsters close in on your pet, and Starfall calls six golden lances down. He chains Aether Bind into Starfall.',
+    moves: [['Scarlet Cross', 'A fast frontal attack. Two diagonal crescents cross through the target: each blade hits once for half.', 'cross'], ['Aether Bind', 'Eight tendrils tether up to eight monsters, pull them to one spot and tighten: one hit each.', 'bind'], ['Eclipse Sweep', 'Close defence. A full turn of his tail: one hit on every monster the front crosses.', 'sweep'], ['Starfall', 'Six sigils, six lances: a sixth of the damage each, all six on a boss.', 'star']],
+    finisher: 'Final Judgement', finDesc: 'Bahamut rises above the fight, gathers his eight tendrils into a scarlet sphere and fires a white-hot beam through three gold rings. One detonation: a single hit on every monster in the fight, four times the strongest attack any other Anima has, ultimates included. The strongest attack in Cocopets.' },
 };
 ANIMA_ORDER.forEach(id => { ANIMAS[id].id = id; });
 /* from Guardian (stage 5) a pet can bind a second Anima. Opposite signs summoned together unleash a Zodiac Resonance,

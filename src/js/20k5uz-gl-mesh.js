@@ -141,6 +141,9 @@ void main() {
   if (uOutV.z > 0.0) { vec2 d = vec2(dot(vN, uPX), dot(vN, uPY)); float l = length(d); if (l > 1e-5) p.xy += d / l * vec2(uOutV.x, -uOutV.y); p.z += uOutV.z; }   // (the outline pass: the hull pushed out a fixed number of pixels along the normal as seen, and back in depth)
   gl_Position = p;
 }`;
+  let DSPON = true;   /* (BH: item.dsp was set by the last item drawn; true at first so the first pass after a (re)compile writes the zero once) */
+  /* BH-FXM (ids 2520..2539, the volumes of Bahamut's Final Judgement): not in the shader below. They have their own small program (GLM_FXV: VSF / FSF), so no other model compiles or runs a line of them,
+     and FS stays byte for byte the one of the release before (this note used to sit inside it: a changed source is a new entry in the browser's shader cache). */
   const FS = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
@@ -7922,10 +7925,243 @@ void main() {
   c *= 1.0 - grime * 0.55; c += em; c = frostFx(c, L);
   gl_FragColor = vec4(vec3(tone(c.r), tone(c.g), tone(c.b)) * uAlpha, uAlpha);
 }`;
+  /* (BH) BAHAMUT'S OWN PROGRAM (02fc BAHA_GL). His meshes are static on the GPU and posed by a palette of bones, and his materials are his alone, so they
+     live in a second, small program and not in the shared one: the shared VS / FS above are untouched (no other model compiles or runs a line of this),
+     his compiles in a fraction of the shared program's time and only when BAHA_GL.warm() asks (skinOk), and a device that cannot take it loses only him.
+     VSK: the shared vertex shader + attribute aB (bone a, bone b, the weight of b, a sail's free-span weight) and uBn (48 bones: a quaternion; a translation
+     + a uniform scale), uSk (on, the sail's clock, its ripple, its pressure); varying vQ the part's rotation. The fragment shader is assembled from the
+     shared one's declarations, helpers and the head of its main (fsK) + BH_FN + BH_MAT (materials 2500..2519; uXP an item's twelve extra parameters). */
+  const VSK = `
+attribute vec3 aP; attribute vec3 aN; attribute vec3 aA; attribute vec4 aB;
+uniform vec3 uR0, uR1, uR2, uT, uPX, uPY, uPD, uOutV; uniform vec4 uCl;
+uniform vec4 uBn[96]; uniform vec4 uSk;   // (BH: item.bones, a palette of 48 rigid bones (a quaternion; a translation + a uniform scale) posed on the GPU; uSk = on, the sail's clock, its ripple, its pressure)
+varying vec3 vW, vN, vL, vNL, vA; varying vec4 vQ; varying float vO;   // (vO: a plate's baked occlusion 0..1 + 2 x its tone 0..7, from the fourth bone weight where it is negative; a sail's is its free-span weight, positive)
+vec3 bq(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+void main() {
+  vec3 P = aP, Nn = aN; vQ = vec4(0.0, 0.0, 0.0, 1.0); vO = 0.0;
+  if (uSk.x > 0.5) {   // (BH) a skinned mesh: aB = bone a, bone b, the weight of b, the sail's free-span weight (0 pinned to its spar)
+    int ia = int(aB.x + 0.5) * 2, ib = int(aB.y + 0.5) * 2; vec4 qa = uBn[ia], ta = uBn[ia + 1], qb = uBn[ib], tb = uBn[ib + 1]; if (dot(qa, qb) < 0.0) qb = -qb;
+    P = mix(bq(qa, aP * ta.w) + ta.xyz, bq(qb, aP * tb.w) + tb.xyz, aB.z); vQ = normalize(mix(qa, qb, aB.z)); Nn = bq(vQ, aN); vO = max(0.0, -aB.w);
+    if (aA.x > 2512.15 && aA.x < 2512.25) P += Nn * 0.02;   // (BH-notes: the light round an eye reaches over the brow and the cheek: a third of a model unit, the pass's own are 0.06 of one)
+    if (aB.w < -50.0) {   // (BH-body) a tendril's ring: its centre on the smooth curve through the knots (a Hermite span, each knot's own axis its tangent), not on the straight line between two of them
+      float t = aB.z, s = 1.0 - t, l = length(tb.xyz - ta.xyz); vec3 az = vec3(0.0, 0.0, l); vO = 0.0;
+      P = ta.xyz * ((1.0 + 2.0 * t) * s * s) + bq(qa, az) * (t * s * s) + tb.xyz * (t * t * (3.0 - 2.0 * t)) - bq(qb, az) * (t * t * s) + bq(vQ, aP * mix(ta.w, tb.w, t)); }
+    if (aB.w > 0.0) { float ph = dot(aP, vec3(0.23, 0.31, 0.17)), rp = sin(ph * 2.1 - uSk.y * 2.6) * 0.6 + sin(ph * 4.7 + aP.y * 0.4 - uSk.y * 4.1) * 0.4; P += Nn * aB.w * (uSk.w + uSk.z * rp); }
+  }
+  vec3 w = uR0 * P.x + uR1 * P.y + uR2 * P.z + uT;
+  vW = w; vN = uR0 * Nn.x + uR1 * Nn.y + uR2 * Nn.z; vL = aP; vNL = aN; vA = aA;
+  if (uSk.x > 0.5 && aB.w < -50.0) vNL = bq(vQ, vec3(0.0, 0.0, 1.0));   // (BH-aether: a stream's ring carries its axis, not its rotation: two neighbouring knots may hold the same turn as q and -q, and the blend between them would pass through nothing)
+  vec4 p = vec4(dot(w, uPX) * uCl.x + uCl.y, dot(w, uPY) * uCl.z + uCl.w, 0.5 - dot(w, uPD) * 0.06, 1.0);
+  if (uOutV.z > 0.0) { vec2 d = vec2(dot(vN, uPX), dot(vN, uPY)); float l = length(d); if (l > 1e-5) p.xy += d / l * vec2(uOutV.x, -uOutV.y); p.z += uOutV.z; }   // (the outline pass: the hull pushed out a fixed number of pixels along the normal as seen, and back in depth)
+  gl_Position = p;
+}
+`;
+  const BH_FN = `
+/*<BAHA-FN (BH: Bahamut, 02fc BAHA_GL): a skinned part's own direction in the pass (bhQ: vQ its rotation); the dungeon as a reflection (bhEnv: a broad cool light overhead, the warm rim's source behind, a low warm band at the horizon, a dark floor), blurred by the roughness; a brushed metal's stretched highlight (bhAn: t the grain's direction)>*/
+vec3 bhQ(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+vec3 bhEnv(vec3 r, float rough) { float up = dot(r, uUP), w = 0.05 + rough * 0.55;
+  vec3 e = up >= 0.0 ? mix(vec3(0.1, 0.105, 0.13), vec3(0.46, 0.5, 0.58), pow(up, 0.8)) : mix(vec3(0.1, 0.105, 0.13), vec3(0.2, 0.125, 0.09), clamp(-up * 2.5, 0.0, 1.0));
+  e += vec3(1.4, 1.46, 1.62) * smoothstep(1.0 - 2.2 * w - 0.42, 1.0 - 0.3 * w, dot(r, uLS)) / (1.0 + rough * 1.5);
+  e += uRim * smoothstep(0.62 - w, 0.98 - 0.3 * w, dot(r, uLR)) / (1.0 + rough * 1.4);
+  /* two light cards: a long soft strip overhead on the key's side, a tall cool card at the far side (broad sweeping highlights on the dark plates) */
+  vec3 kh = normalize(uLS - uUP * dot(uLS, uUP) + vec3(1e-4, 0.0, 0.0)), sx = cross(uUP, kh); float bw = 0.07 + rough * 0.45, az = dot(r, kh), sd = dot(r, sx);
+  e += vec3(1.05, 1.1, 1.22) * exp(-(up - 0.64) * (up - 0.64) / (bw * bw)) * smoothstep(-0.35 - bw, 0.35, az) / (1.0 + rough * 1.2);
+  e += vec3(0.5, 0.62, 0.9) * smoothstep(0.72 - bw, 0.97, -sd) * smoothstep(-0.25 - bw, 0.05, up) * (1.0 - smoothstep(0.45, 0.8 + bw, up)) / (1.0 + rough);
+  float hz = up - 0.02; e += vec3(0.55, 0.32, 0.16) * exp(-hz * hz / (0.004 + rough * 0.06)) * 0.3;
+  return e * uAmb; }
+/* (BH-body) the core's heartbeat p 0..1: how strongly it glows (x), and the light that ring round it carries at a distance d (y): each beat sends one out */
+vec2 bhBeat(float p, float d, float still) { float q = fract(p - 0.24), b = smoothstep(0.0, 0.035, p) * exp(-p * 5.6) + 0.5 * smoothstep(0.0, 0.035, q) * exp(-q * 7.5);
+  float r1 = 0.9 + p * 21.0, r2 = 0.9 + q * 21.0, w = 0.55 + 0.05 * d, a = (d - r1) / w, c = (d - r2) / w, g = exp(-a * a) * exp(-r1 * 0.19) + 0.5 * exp(-c * c) * exp(-r2 * 0.19);
+  return mix(vec2(b, g), vec2(0.3 + 0.2 * sin(p * 6.2831853), 0.0), still); }
+float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0.0, 1.0 - th * th), 0.5 / (rough * rough + 0.002)); }
+/*</BAHA-FN>*/
+`;
+  const BH_MAT = `
+  /*<BAHA-MAT 2500..2519 (BH: 02fc BAHA_GL, Bahamut the Thirteenth Anima; ids in its api). A standalone block, separate ifs; it always returns. Its meshes are skinned (vQ: a part's rotation; L, NL its own frame). uXP: [star, joints, eyes, charge], [blades, tendrils, lock (the tendrils' draws: convergence), throat (the tendrils' draws: px a unit)], [pulse left, pulse right (the tendrils' draws: four pulses), px a unit, flags (1 the bloom pass: lit parts only; 2 a wing's draw: aux is the wing's own coordinate, + 2 on the right wing)]; uOcc[11] the Star Core's place (its blue light falls on the plates near it); uSpill the dissolve (noise holes, scarlet-hot edges). 2500 black titanium (metal, roughness 0.28..0.42 with the grain, fine machining marks that show in a highlight once they are wider than a pixel, a silver bevel where edge is 1; .2 a matte recess, .3 lacquer), 2501 gold (brushed along the part; .2 brushed radially round its x axis, .3 a polished cutting edge), 2502 silver (.2 the talons' steel, .3 a polished piston rod), 2503 obsidian (black glass; .2 the inset blade), 2504 the scarlet membrane (two-sided, deeper by the ribs, thin spans let light through, veins and dim currents; the id's fraction / 0.45 runs out from the wrist, edge 0 on a rib .. 1 mid-span, aux the wing's coordinate: the Starfall pulse), 2505 the Star Core (faceted, blue-white, its four points kept at full light; .2 the socket's lens), 2506 a powered seam (.2 the thin lit ring, .3 scarlet: the tail's last joints, the tendrils' ports), 2507 an eye, 2508 the throat (.2 gum), 2509 a steel tooth (.2 a claw), 2510 an aether tendril (a translucent ribbon: a hot filament, soft rims, streams along it; edge across, aux along, the fraction x 10 its pulse's slot), 2511 the tail's red blade, 2512 a soft light's shell (bright where it faces the eye, nothing at its limb: the star's, .2 an eye's, .3 the tail tip's, .4 the mouth's fire; premultiplied, additive)>*/
+  if(id>=2500&&id<=2519){
+    float bF=vA.x-float(id),bT=uTime,bDE=0.0;
+    if(uSpill>0.0){float dn=vn(L.xy*0.8+vec2(0.0,bT*0.5)+L.z*0.6)*0.55+vn(L.yz*2.1+L.x*1.3-vec2(bT*0.4,0.0))*0.3+vn(L.xz*4.7+3.0)*0.15,th=uSpill*1.15-0.08;if(dn<th)discard;bDE=smoothstep(th+0.1,th,dn);}
+    vec4 xa=uXP[0],xb=uXP[1],xc=uXP[2];float bStar=xa.x,bJoint=xa.y,bEye=xa.z,bChg=xa.w,bBlade=xb.x,bTen=xb.y,bLock=xb.z,bThr=xb.w,bPx=xc.z,bBloom=step(0.5,mod(xc.w,2.0)),bWing=step(1.5,xc.w),bFar=1.0-smoothstep(4.0,14.0,bPx);
+    float bRt=step(1.5,ao)*bWing,bS=ao-2.0*bRt,bAO=mix(clamp(ao,0.0,1.0),1.0,bWing);
+    float bTn=floor(vO*0.5+0.004),bOc=clamp(vO-2.0*bTn,0.0,1.0),bK=1.0-bOc,tH=fract(bTn*0.618+0.21),grv=0.0;if(edge<0.0){grv=smoothstep(0.34,0.06,abs(edge+0.5))*smoothstep(9.0,26.0,bPx)*(1.0-uLow);edge=0.0;}
+    float nv=max(0.001,dot(n,uV)),nl=dot(n,uLK),fr=pow(1.0-nv,5.0),hm=0.5+0.5*dot(n,uUP);
+    float oc=uNOcc>0.5?occAO(vW,n):1.0,sh=uNOcc>0.5&&uLow<0.5?occSH(vW,uLK):1.0,dif=max(nl,0.0)*sh;
+    vec3 hv=normalize(uLK+uV),rr=2.0*nv*n-uV,KEY=vec3(1.55,1.6,1.72)*uAmb,c=vec3(0.0),em=vec3(0.0);
+    vec3 SC=vec3(1.0,0.07,0.06),GE=vec3(1.0,0.62,0.2),GW=vec3(1.0,0.84,0.5),WH=vec3(1.7,1.6,1.45),BL=vec3(0.5,0.72,1.6);
+    /* the grain: along the part's own z (round its x for the radial faces); the Star Core's light; the wing's pulse */
+    vec3 gl=abs(NL.z)>0.92?vec3(1.0,0.0,0.0):vec3(0.0,0.0,1.0);if(id==2501&&bF>0.15&&bF<0.25)gl=normalize(vec3(0.0,-L.z,L.y)+vec3(0.0,1e-4,0.0));
+    vec3 tgl=normalize(gl-NL*dot(gl,NL)),tg=normalize(bhQ(vQ,tgl)),bt=cross(n,tg),aNL=abs(NL);vec2 gq=aNL.x>aNL.y&&aNL.x>aNL.z?L.yz:aNL.y>aNL.z?L.xz:L.xy;float gAc=gq.x,gAl=gq.y;
+    /* the detail texture (generated, tiling, mipmapped: r brushed streaks, g a soft mottle, b grain, a sparse scratches): once coarse, once fine along the grain */
+    vec4 dT=vec4(0.5,0.5,0.5,0.0),dU=dT;if(uLow<0.5){dT=texture2D(uDT,gq*0.17);dU=texture2D(uDT,vec2(gAl,gAc)*0.83+0.37);}
+    float bDet=smoothstep(1.2,3.6,0.1*bPx)*(1.0-uLow),g1=dU.r,g2=mix(0.5,dT.g,0.4+0.6*bDet),dSc=dU.a*bDet;
+    vec3 sd=uOcc[11].xyz-vW;float sl=length(sd)/0.06,sA=min(bStar,0.9+0.12*bStar)*uOcc[11].w/(1.0+sl*sl*0.045)*max(0.0,dot(n,sd/max(1e-5,length(sd)))*0.75+0.25);vec3 starL=BL*sA;
+    float pp=mix(xc.x,xc.y,bRt),pul=bWing*step(0.002,pp)*sin(3.14159*clamp(pp,0.0,1.0))*exp(-pow((bS-pp)/0.07,2.0));
+    if(id==2500||id==2501||id==2502||id==2509){
+      float lac=(id==2500&&bF>0.25)?1.0:0.0,rec=(id==2500&&bF>0.15&&bF<0.25)?1.0:0.0,pol=(id!=2500&&id!=2509&&bF>0.25)?1.0:0.0,v2=(id!=2500&&bF>0.15&&bF<0.25)?1.0:0.0;
+      vec3 F0=vec3(0.16,0.156,0.182)*mix(0.7,1.4,tH)*(0.74+0.52*g2);float rough=0.36+0.12*(g2*2.0-1.0)+0.1*(tH-0.5),anis=0.7,dfk=0.3;
+      if(rec>0.5){F0=vec3(0.035,0.035,0.04);rough=0.62;anis=0.0;}
+      if(lac>0.5){   /* (BH-body) a scale of the hide: a solid plate, near black at its root, dark titanium that lights up steel toward its free edge, that edge a thin warm gold, uneven */
+        float rg=smoothstep(mix(0.84,0.78,bDet),0.99,edge+(g2-0.5)*0.26+(tH-0.5)*0.12),bd=smoothstep(0.0,0.85,edge);F0=mix(vec3(0.1,0.097,0.115),vec3(0.36,0.35,0.41),bd*mix(0.35,1.0,mix(0.5,tH,0.35+0.65*bDet)))*(0.7+0.6*g2)*mix(0.72,mix(0.7,1.45,tH),0.25+0.75*bDet);F0=mix(F0,vec3(1.0,0.7,0.3),rg);rough=mix(mix(0.38,0.27,bDet),0.18,rg);anis=0.5;}
+      if(id==2501){F0=vec3(1.0,0.55,0.16)*mix(vec3(0.78,0.75,0.7),vec3(1.05,1.07,1.1),tH)*(0.82+0.36*g2);rough=0.3+0.12*(g2*2.0-1.0)+0.06*(tH-0.5);anis=0.75;dfk=0.1;if(v2>0.5)rough=0.26+0.05*(g2*2.0-1.0);if(pol>0.5){F0=vec3(1.0,0.76,0.38);rough=0.19+0.05*(g2*2.0-1.0);anis=0.3;}}
+      if(id==2502){F0=vec3(0.6,0.61,0.67)*(0.8+0.4*g2);rough=0.26;anis=0.4;if(v2>0.5){F0=mix(vec3(0.34,0.34,0.36),vec3(0.95,0.95,0.97),smoothstep(0.6,0.95,edge));rough=0.22+0.05*(g2*2.0-1.0);anis=0.8;dfk=0.04;}if(pol>0.5){F0=vec3(0.95,0.95,0.97);rough=0.09;anis=0.15;}}
+      /* (BH-notes) the metal is not one finish: broad areas worn dull or polished by use (the detail texture's mottle at a third scale), the brushed grain in the roughness itself (gone before it is finer than a pixel), low places duller,
+         edges and high points rubbed smooth. wx -1 polished .. 1 worn; each metal has its own range */
+      float wx=0.0,gx=(g1-0.5)*bDet;if(uLow<0.5)wx=clamp((texture2D(uDT,gq*0.047+0.19+0.13*tH).g-0.5)*3.2,-1.0,1.0);wx*=mix(1.0,0.7,bFar);
+      if(rec<0.5){float rub=smoothstep(0.35,0.85,edge)*(1.0-uLow),rg2=id==2501?0.085:id==2500?(lac>0.5?0.055:0.105):0.05;rough+=rg2*wx+(id==2501?0.09:0.11)*gx+0.07*bOc*(1.0-uLow);rough*=1.0-(id==2501?0.22:0.3)*rub*(0.75-0.25*wx);rough=clamp(rough,0.1,0.62);F0*=1.0-(id==2501?0.07:0.1)*max(0.0,wx);}
+      float hGd=0.0;vec2 hb=bWing>0.5?vec2(0.0):bhBeat(xc.y,sl,xc.x);
+      if(id==2502&&bF>0.35){   /* (BH-body) a great horn: polished black metal, a steel light along its top edge, melting into gold toward the tip (ao carries the place along it) */
+        float ht=ao,gd=smoothstep(0.66,0.82,ht+(g2-0.5)*0.05+(g1-0.5)*0.03),tp=smoothstep(0.25,0.95,edge);bAO=0.55+0.45*smoothstep(0.0,0.1,ht);
+        F0=mix(vec3(0.05,0.05,0.062),vec3(0.62,0.64,0.72),tp*(1.0-0.35*ht));F0=mix(F0,vec3(1.0,0.76,0.38),gd);F0*=0.88+0.24*g1;rough=clamp(mix(0.175,0.2,gd)+0.05*(g1-0.5)+mix(0.075,0.055,gd)*wx+0.06*gx-0.05*tp*(1.0-uLow),0.1,0.34);anis=0.55;hGd=gd;}
+      if(id==2509){F0=bF>0.15?vec3(0.95,0.7,0.3):vec3(0.74,0.72,0.68);rough=bF>0.15?0.2:0.26;anis=0.3;}
+      /* the bevel: black titanium's rims and cutting edges are silver, polished */
+      float bev=id==2500?smoothstep(0.8,0.94,edge)*(1.0-rec)*(1.0-lac):0.0;F0=mix(F0,vec3(0.74,0.75,0.82),bev);rough=mix(rough,0.2,bev);
+      if(id==2501&&pol<0.5){float gb=smoothstep(0.72,0.95,edge)*(1.0-bWing);F0=mix(F0,vec3(1.0,0.8,0.46),gb*0.7);rough=mix(rough,0.15,gb);}
+      /* wear only where moving surfaces meet (the occluded seams near joints): fine bright scuffs */
+      float wr=(id==2501?0.0:0.4)*(1.0-bWing)*(1.0-bAO)*smoothstep(0.55,0.75,dU.b)*(1.0-rec)*bDet;rough=mix(rough,0.5,wr*0.5);rough=max(0.1,rough-0.12*dSc);
+      float dcv=grv;
+      vec3 nm=normalize(n+bt*((g1-0.5)*0.1+dSc*0.12)*bDet*max(anis,0.3));float nvm=max(0.001,dot(nm,uV));vec3 rm=2.0*nvm*nm-uV;
+      vec3 Fr=F0+(1.0-F0)*fr*(1.0-rough*0.6),ev=bhEnv(rm,rough);if(id==2501){float lu=dot(ev,vec3(0.4,0.45,0.15));lu=lu*lu*(1.25+0.9*lu);lu=2.6*(1.0-exp(-lu/2.6));ev=vec3(lu)*mix(vec3(1.2,0.78,0.38),vec3(1.3,1.08,0.74),smoothstep(0.9,2.4,lu))*mix(1.0,0.5+0.7*dT.g,0.3+0.6*bOc)+vec3(0.05,0.02,0.004);}else{float lu=dot(ev,vec3(0.33));ev=mix(ev,vec3(lu)*vec3(1.0,0.99,1.03),0.75);if(hGd>0.0){float lg=lu*lu*(1.25+0.9*lu);lg=2.6*(1.0-exp(-lg/2.6));ev=mix(ev,vec3(lg)*mix(vec3(1.2,0.78,0.38),vec3(1.3,1.08,0.74),smoothstep(0.9,2.4,lg))+vec3(0.09,0.045,0.012),hGd);}if(id==2500&&lac<0.5&&rec<0.5)ev=mix(ev,ev*(0.55+1.3*lu),0.7);}
+      float nh=max(0.0,dot(nm,hv)),pw=2.0/(rough*rough+0.003),ga=rough*0.8,ga2=ga*ga,gd=nh*nh*(ga2-1.0)+1.0,sp=min(ga2/(3.14159*gd*gd)*0.75,10.0),an=bhAn(tg,hv,rough*0.8)*(0.35+0.65*pow(nh,pw*0.08));
+      float spec=mix(sp,an*1.3,anis*0.7)*max(0.0,nl)*sh;
+      /* the membrane beneath a wing's blade: a narrow scarlet reflection */
+      float scr=bWing*smoothstep(0.5,0.92,dot(bhQ(vQ,vec3(-0.35,0.94,0.0)),rm))*(0.35+0.65*fr+0.3*(1.0-rough));
+      float cav=mix(0.2,1.0,bAO*(2.0-bAO))*oc*(1.0-0.8*dcv)*(0.1+0.9*bK*bK);spec*=smoothstep(0.1,0.6,bK);
+      c=(F0*dfk*(dif*KEY+0.3)+Fr*(ev*cav*(1.0+0.7*dSc)+spec*KEY)+Fr*SC*scr*0.55*cav)*(1.0+wr*0.6);
+      c+=pow(1.0-nv,2.2)*max(0.0,dot(n,uLR)+0.45)*uRim*(0.22+0.25*bFar)*cav;
+      c+=F0*(vec3(0.3,0.31,0.36)*bev*(0.35+0.65*bFar)+step(2500.5,float(id))*step(float(id),2501.5)*(0.1+0.3*bFar))*cav;if(id==2501)c=mix(c,c*vec3(1.45,1.1,0.66)+vec3(0.1,0.04,0.0)*cav,bFar);
+      c+=vec3(1.0,0.09,0.05)*pow(1.0-nv,2.6)*(0.3+0.2*F0.r)*cav*(1.0-bWing)*(0.7+0.8*bTen);
+      c+=(F0*0.35+0.05)*min(starL,vec3(0.45,0.6,1.1))*(0.6+1.1*(1.0-rough));
+      c+=vec3(0.05,0.15,0.55)*bStar*(1.0+0.6*bChg)*exp(-sl*sl*0.028)*(0.35+0.65*max(0.0,dot(n,sd/max(1e-5,length(sd)))))*uOcc[11].w*(1.0-bWing)*(0.75+0.9*hb.x)/(1.0+0.75*max(0.0,bStar-0.7)+0.7*bChg);c+=vec3(0.18,0.48,1.4)*hb.y*(1.2+0.4*bStar)*(1.0+0.15*bChg)*(0.3+F0*0.9)*(0.4+0.6*max(0.0,dot(n,sd/max(1e-5,length(sd)))))*uOcc[11].w;   /* (BH-body: its soft blue spill on what stands nearest: the frame, the first chevrons, the neck's base) */
+      if(id==2502&&bF>0.35){   /* (BH-notes) black metal seen against black: a broad polished light along its upper side, broken by the wear, a cool rim all round, and gold that catches the light at the point; all of it stronger the smaller he is drawn */
+        float up2=max(0.0,dot(nm,normalize(uUP+uV*0.35))),bnd=pow(up2,9.0)*(1.0-0.35*max(0.0,wx)),rmL=pow(1.0-nv,2.4);
+        c+=(1.0-hGd)*(vec3(0.62,0.7,0.88)*bnd*(0.42+0.5*bFar)+vec3(0.34,0.46,0.78)*rmL*(0.5+0.75*bFar))*(0.5+0.5*bAO)+hGd*vec3(1.0,0.66,0.2)*(0.16+0.42*bFar+(0.5+0.4*bFar)*bnd+0.35*rmL);}
+      if(id==2501&&bF>0.35)c*=vec3(0.42,0.37,0.34);   /* (BH-body: the wing hubs beside his head: old bronze) */
+      if(id==2509&&bF<0.15){vec3 fg=vec3(1.0,0.1+0.16*bThr,0.045)*(0.14+1.6*bThr)*exp(-clamp(L.x,0.0,9.0)*0.17)*(0.2+0.5*smoothstep(0.12,0.7,bOc)+0.6*pow(1.0-nv,1.6));c+=fg;em+=fg*0.5;}   /* (the fangs stand against the throat's fire: lit at their roots and round their edges, the back ones most) */
+      em=mix(GW,WH,0.4)*pul*1.3+SC*bBlade*bWing*smoothstep(0.75,1.0,edge)*0.9;
+      if(id==2501){em+=vec3(1.0,0.34,0.05)*smoothstep(0.22,0.85,bOc)*(0.42+0.6*bJoint+0.3*bChg);c+=vec3(1.0,0.36,0.06)*pow(1.0-nv,2.4)*(0.3+0.3*bJoint)*cav*(1.0-bWing);}
+      if(id==2500)em+=SC*smoothstep(0.45,0.95,bOc)*(0.1+0.14*bTen+0.3*bChg)*(1.0-lac)*(1.0-0.7*rec);   /* (the aether's scarlet glows in the gaps between the dark blades) */
+      if(id==2501&&bF<0.15){float sm=smoothstep(0.86,0.97,edge)*(1.0-bWing);em+=vec3(1.0,0.5,0.12)*sm*(0.1+0.5*bJoint+0.6*bChg+0.8*bLock*(1.0-bLock)*4.0);c+=vec3(0.2,0.1,0.02)*cav;}
+      c+=em;}
+    if(id==2503){float ins=step(0.15,bF);vec3 ev=bhEnv(rr,0.06),ev2=bhEnv(rr,0.4);float fd=0.045+0.955*fr,nh=max(0.0,dot(n,hv));
+      vec3 dp=mix(vec3(0.012,0.008,0.016),vec3(0.07,0.012,0.03),pow(1.0-nv,1.5))*(0.6+0.8*g2);
+      float bev=smoothstep(0.78,0.92,edge);vec3 FS2=vec3(0.86,0.87,0.92),FrS=FS2+(1.0-FS2)*fr;
+      float scr=smoothstep(0.45,0.9,dot(bhQ(vQ,vec3(-0.35,0.94,0.0)),rr));
+      c=dp*(0.5+dif*KEY)+ev*fd*1.25*oc+ev2*0.03+KEY*pow(nh,700.0)*5.0*max(0.0,nl)*sh+SC*scr*(0.1+0.5*fd)*oc;
+      if(ins>0.5)c=c*0.7+vec3(0.1,0.1,0.13)*ev2;
+      c=mix(c,FrS*(bhEnv(rr,0.2)*oc+KEY*pow(nh,50.0)*6.5*max(0.0,nl)*sh),bev);
+      c+=pow(1.0-nv,2.6)*max(0.0,dot(n,uLR)+0.3)*uRim*0.2+vec3(0.06)*starL;
+      em=mix(GW,WH,0.4)*pul*1.3+SC*bBlade*bev*0.9;c+=em;}
+    if(id==2504){float u=clamp(bF/0.45,0.0,1.0),sv=clamp(edge,0.0,1.0),rib=1.0-abs(sv*2.0-1.0),dm=abs(fract(sv*3.0+0.5)-0.5)/3.0,mrib=smoothstep(0.016,0.004,dm)*smoothstep(0.1,0.3,u)*(1.0-smoothstep(0.75,0.95,u))*(1.0-bFar)*0.5,hem=smoothstep(0.9,0.97,u),thick=1.0-0.82*smoothstep(0.0,0.3,rib)*(0.35+0.65*u);
+      /* the sail's own coordinates (out from the wrist, across the span): the veins and folds stretch with it. Folds run out along the fingers; the veins branch across them and glow */
+      vec2 q=vec2(u*6.0+bS*5.0,sv*3.0);float w0=vn(q*0.9+vec2(0.0,bT*0.05)),fold=vn(vec2(u*2.2+w0,sv*30.0+bS*9.0)),w1=vn(q*1.9+7.3);
+      /* the veins: five run out from the wrist along the panel, wavering, each throwing a fork part way out; a thin lit core, a soft glow round it */
+      float vd=1.0,wd=0.011/(0.3+1.2*u),ribV=smoothstep(0.2,0.0,rib);
+      for(int i=0;i<5;i++){float fi=float(i),s0=(fi+0.5)/5.0,wob=(vn(vec2(u*3.2+fi*5.3+bS*11.0,fi*1.7))-0.5)*0.22*(0.25+u)+(vn(vec2(u*9.0+fi*2.1,3.3+bS*5.0))-0.5)*0.05,ub=0.22+0.11*fi;
+        vd=min(vd,abs(sv-s0-wob));if(u>ub)vd=min(vd,abs(sv-s0-wob-(u-ub)*0.3*(mod(fi,2.0)*2.0-1.0)*(0.7+0.6*w1)));}
+      float vcore=smoothstep(wd,0.0,vd),vglow=exp(-vd/(wd*5.5))*1.05;
+      float capl=smoothstep(0.045,0.0,abs(vn(vec2(u*24.0+w1*3.0+bS*9.0,sv*58.0+w0*5.0))-0.5))*bDet*(1.0-0.6*thick);
+      float vein=(vcore+vglow*0.6+capl*0.3)*smoothstep(0.02,0.16,u)*(1.0-0.5*ribV);
+      float cur=vein*(0.45+0.55*sin(u*17.0-bT*1.5+w0*6.0))*(0.3+0.7*smoothstep(0.25,0.75,vn(vec2(u*3.0-bT*0.3,sv*2.0+bS))));
+      vec3 alb=mix(vec3(1.0,0.07,0.04),vec3(0.5,0.02,0.03),clamp(thick*0.8+0.2*ribV+0.25*(1.0-u)*(1.0-u),0.0,1.0))*(0.8+0.4*fold);alb*=(1.0-0.8*mrib)*(1.0-0.55*hem);alb=mix(alb,vec3(1.0,0.3,0.16),min(1.0,vein)*0.6);alb*=1.0-0.22*bDet*thick*vn(vec2(u*40.0,sv*90.0+bS*7.0));float lum=(0.3+0.62*smoothstep(0.0,0.34,rib))*(0.42+0.58*smoothstep(0.0,0.45,u))*(0.75+0.5*w0)*(1.0+0.8*bFar);alb*=lum;
+      float wrap=clamp((nl+0.45)/1.45,0.0,1.0)*mix(1.0,sh,0.6),back=clamp((-nl+0.3)/1.3,0.0,1.0),nh=max(0.0,dot(n,hv));
+      vec3 amb=mix(vec3(0.1,0.09,0.11),vec3(0.34,0.36,0.44),hm)*uAmb*mix(1.0,oc,0.6);
+      vec3 tr=vec3(1.5,0.1,0.04)*(1.0-thick)*(back*1.15+0.2)*(0.75+0.5*w0)*uAmb;
+      c=alb*(wrap*KEY*0.95+amb+vec3(0.44,0.4,0.4)*(1.0-thick*0.6))+tr+vec3(1.0,0.75,0.7)*pow(nh,26.0)*0.16*wrap*(1.0-thick*0.5)*(0.6+0.8*fold)+pow(1.0-nv,3.0)*max(0.0,dot(n,uLR)+0.35)*uRim*0.2;
+      c+=vec3(0.07,0.03,0.08)*starL+vec3(0.5,0.02,0.015)*(1.0-thick)*lum*uAmb;
+      c+=vec3(1.0,0.32,0.5)*pow(1.0-nv,4.0)*0.2*(0.4+0.6*wrap)*uAmb+vec3(1.5,0.16,0.05)*(1.0-thick)*pow(max(0.0,-dot(uV,uLK)),3.0)*0.5*lum;
+      c+=vec3(0.62,0.03,0.02)*bFar*(0.45+0.55*lum)*uAmb;   /* (at fight size the sails keep their own scarlet whatever way they face the light) */
+      c*=(1.0-0.6*smoothstep(0.94,0.985,u))*mix(vec3(0.78,0.62,0.74),vec3(1.0),bFar)*vec3(1.0,0.66,0.82)*(0.84+0.16*cos(sv*18.85))*(0.72+0.28*smoothstep(0.0,0.7,u)+0.12*sin(u*9.0+w0*4.0-bT*0.25));
+      {float sl=(c.r*0.8+c.g*0.9)*(1.0+0.25*bFar);c=mix(vec3(0.06,0.0,0.012),vec3(0.4,0.006,0.04),smoothstep(0.1,1.5,sl));c=mix(c,vec3(0.82,0.03,0.07),smoothstep(1.5,3.4,sl));c=mix(c,vec3(1.7,0.3,0.3),smoothstep(3.4,6.5,sl));}   /* (the grade: dark wine by the spars and in the folds, saturated red mid-panel, hot only where it is lit through) */
+      em=vec3(2.2,0.17,0.2)*(vein*(0.55+0.1*bTen+0.3*bChg)+cur*(0.45+0.22*bTen+0.5*bChg))+mix(GW,WH,0.3)*pul*(0.7+0.6*vein);c+=em;}
+    if(id==2505&&bF>0.25){   /* (BH-body) THE CORE: a ball of plasma seen into. Four shells at falling depth along the eye's own ray, each turning its own way: dark blue between, threads of light on them, a white heart that the nearer threads cross */
+      vec3 Q=(L-vec3(0.42,0.0,0.0))/0.94,V=bhQ(vec4(-vQ.xyz,vQ.w),uV);float st=1.0-xc.x,nvO=max(0.0,dot(normalize(Q),V)),tt=bT*(1.0+0.9*bChg)*mix(0.35,1.0,st);vec2 hb=bhBeat(xc.y,0.0,xc.x);
+      float pw=min(2.15,(0.62+0.5*min(1.6,bStar))*(0.66+2.0*hb.x+0.35*bChg)),thr=0.0,deep=0.0;
+      for(int i=0;i<4;i++){float fi=float(i),a=tt*(0.32-0.17*fi)+fi*1.7,ca=cos(a),sa=sin(a);vec3 p=Q-V*nvO*0.42*fi;p=vec3(p.x,p.y*ca-p.z*sa,p.y*sa+p.z*ca);
+        vec2 u=p.yz*(2.3+0.5*fi)+p.x*vec2(1.7,-1.3)+vec2(fi*5.3,-tt*0.22);u+=(vec2(vn(u*1.3+tt*0.2),vn(u*1.3+9.7-tt*0.17))-0.5)*1.5;
+        float r1=1.0-abs(2.0*vn(u*1.6)-1.0),r2=1.0-abs(2.0*vn(u*3.4+3.1)-1.0);thr+=(pow(r1,7.0)+0.45*pow(r2,9.0))*(1.0-0.17*fi);deep+=vn(u*0.9+7.0)*0.25;}
+      float heart=pow(nvO,3.4),shade=smoothstep(0.28,0.72,deep);
+      c=mix(vec3(0.015,0.05,0.34),vec3(0.07,0.27,1.25),shade)*(0.55+0.6*nvO)*pw;
+      c+=vec3(0.3,0.72,1.9)*thr*0.62*pw;
+      c+=vec3(1.0,1.25,1.7)*heart*(0.42+0.95*shade)*(0.75+0.5*hb.x)*pw;c+=vec3(1.5,1.6,1.8)*pow(heart,3.0)*(0.32+0.95*hb.x+0.1*bChg)*(0.55+0.45*shade);
+      c+=vec3(0.25,0.6,1.9)*pow(1.0-nvO,2.0)*(0.8+0.8*hb.x)*pw;c*=1.0+0.35*bFar;em=c*0.8;}
+    else if(id==2505){float lens=step(0.15,bF),fl=0.5+0.5*vn(L.yz*3.1+vec2(bT*0.9,-bT*0.6)),fc=pow(nv,1.6),k=(0.9+1.25*min(1.6,bStar))*(1.0+0.3*bFar);float fy=abs(L.y),fz=abs(L.z),flr=max(exp(-fy*9.0)*exp(-fz*0.7),exp(-fz*9.0)*exp(-fy*1.1));
+      if(lens>0.5){float r=length(L.yz);c=vec3(0.02,0.035,0.09)+BL*(0.1+0.9*bStar)*exp(-r*r*1.3)*(0.7+0.3*fl)+vec3(0.04,0.15,0.62)*(0.35+0.6*bStar+0.4*bChg)*exp(-r*r*0.14)*(0.55+0.45*fl);em=c*0.6;}
+      else{vec3 base=mix(vec3(0.14,0.34,1.9),vec3(1.2,1.5,2.4),fc*(0.45+0.55*fl));base=mix(base,vec3(0.2,0.35,1.2),0.6*smoothstep(0.86,1.0,edge));
+        float nh=max(0.0,dot(n,hv));c=base*k+vec3(1.0)*pow(nh,120.0)*2.0*sh+bhEnv(rr,0.05)*(0.05+0.6*fr);{float rf=0.5+0.5*sin(dot(rr,vec3(7.0,5.0,3.0))+bT*0.8),sk2=pow(vn(L.yz*6.0+n.xy*8.0+vec2(bT*1.7,-bT*1.1)),7.0)*5.0;c=mix(c,c*vec3(0.55,0.8,1.5),0.3*rf)+vec3(1.6,1.8,2.2)*sk2*k*0.6;}c+=vec3(1.5,1.7,2.2)*flr*k*0.9;em=base*k*0.85+vec3(1.5,1.7,2.2)*flr*k*0.7;}}
+    if(id==2506){float ring=step(0.15,bF)*step(bF,0.25),red=step(0.25,bF),fl=0.75+0.25*sin(bT*3.1+L.z*2.0+L.y);
+      float lk=bLock*(1.0-bLock)*4.0;vec3 col=red>0.5?vec3(1.7,0.12,0.07)*(0.45+0.5*bTen+0.4*bChg):vec3(1.0,0.36,0.05)*(0.7+1.8*bJoint)*(ring>0.5?3.0:1.0)+WH*(lk*1.2+0.5*bLock);
+      c=col*fl*(0.55+0.45*nv);em=c;}
+    if(id==2507){   /* (BH-notes) an ember: a white-orange slit burning in a deep orange-red iris that darkens to its rim */
+      float ey=max(0.2,abs(NL.y)),ex=NL.x/ey,ez=NL.z/ey*0.42,er=length(vec2(ex,ez)),ang=atan(ez,ex),fac=0.7+0.3*sin(ang*16.0+0.6*sin(er*9.0)),sli=exp(-ex*ex*mix(230.0,90.0,bFar)-ez*ez*5.0);
+      c=(mix(vec3(1.5,0.3,0.035),vec3(0.55,0.03,0.008),smoothstep(0.06,0.6,er))*fac*(0.6+0.75*bEye)+vec3(2.6,1.45,0.62)*sli*(0.55+1.05*bEye))*(0.94+0.06*sin(bT*3.0))+vec3(1.0)*pow(max(0.0,dot(n,hv)),120.0)*0.7;em=c;}
+    if(id==2508){   /* (BH-notes) the mouth, lit from deep in the throat: L.x runs forward from the back of the skull (the palate) or the hinge (the tongue), and the light falls away along both; the tendrils' own fire: crimson, scarlet, a narrow orange-red, a white-hot heart only at the very back */
+      float gum=step(0.15,bF),dp=clamp(L.x/(gum>0.5?7.8:9.0),0.0,1.0),fl=vn(L.xy*1.6+vec2(-bT*0.8,bT*0.3)),hh=(0.1+0.3*bThr+2.1*bThr*bThr)*exp(-dp*dp*4.6-dp*0.9)*(0.75+0.5*fl)*(0.6+0.4*nv);if(gum<0.5&&ao<0.045)hh*=1.0+0.7*nv*nv;
+      vec3 hot=vec3(1.0-exp(-hh*2.6),0.0,0.0);hot.g=0.03*hot.r+0.72*smoothstep(0.5,1.7,hh);hot.b=0.035*hot.r*hot.r+0.42*smoothstep(0.75,1.9,hh);hot*=1.5+2.6*smoothstep(0.45,1.5,hh);
+      c=(gum>0.5?vec3(0.15,0.018,0.022)*(0.3+dif+0.4*hm)+vec3(1.0)*pow(max(0.0,dot(n,hv)),60.0)*0.4*sh:vec3(0.055,0.012,0.014)*(0.4+hm))*(0.55+0.45*bAO)+hot;em=hot*0.75;}
+    if(id==2511){float cen=1.0-smoothstep(0.0,0.9,edge);vec3 col=mix(vec3(1.15,0.04,0.03),vec3(2.3,1.2,0.9),pow(cen,3.0)*0.85);float fl=0.8+0.2*sin(bT*2.3+L.z*1.3);
+      c=col*(0.6+0.5*bTen+0.4*bChg)*fl+bhEnv(rr,0.1)*(0.04+0.7*fr);em=col*(0.5+0.4*bTen)*fl;}
+    if(id==2512&&bF>0.05&&bF<0.15){   /* (BH-body) the core's light in the air before his chest: a thin blue veil with slow wisps that drift out of it and fade; on the plane of the star itself (where the eye's ray meets it) the corona close round the orb, thin arcs that reach from it to the frame's inner edge, and the ring each heartbeat sends out */
+      if(dot(vN,uV)<0.0)discard;float r=length(L.yz*vec2(0.125,0.1136))*1.09,st=1.0-xc.x;vec2 dr=L.yz/max(0.05,length(L.yz));
+      vec3 V=bhQ(vec4(-vQ.xyz,vQ.w),uV);float vx=max(0.2,V.x),on=smoothstep(0.12,0.4,V.x);vec2 P=L.yz-V.yz*((L.x-0.6)/vx);float rp=length(P);vec2 hb=bhBeat(xc.y,rp,xc.x);
+      float w1=vn(dr*2.6+vec2(r*4.2-bT*0.3*st,bT*0.05*st)),w2=vn(dr*5.0+vec2(bT*0.04*st,r*6.0-bT*0.42*st)),wp=pow(w1,2.2)*1.5*(0.45+0.9*w2);
+      float cl1=smoothstep(0.03,0.3,r),fog=pow(max(0.0,1.0-r),2.2),far=max(0.0,1.0-r);float k=min(1.2+0.25*bFar,(bStar*(0.95+0.3*bFar)+0.35*bChg)*(0.72+0.95*hb.x));   /* (held: at full charge the gold round it must still be gold, and its own face still show its threads) */
+      float a=(fog*0.46*(0.3+0.7*cl1)+wp*far*sqrt(far)*0.85*cl1)*k;vec3 col=mix(vec3(0.1,0.34,1.5),vec3(0.5,0.95,1.9),clamp(fog*0.9+wp*0.35,0.0,1.0))*a;
+      /* the corona: close, soft, thinner over the orb's own face so its detail stays */
+      float co=exp(-rp*rp*mix(0.34,0.2,bFar))*(0.22+0.78*smoothstep(0.55,1.15,rp))*k*on;col+=vec3(0.3,0.72,1.9)*co*(0.46+1.5*hb.x);a+=co*0.5;
+      /* the arcs: five, each wandering, flickering out and striking again elsewhere */
+      if(bPx>5.0){vec2 q=vec2(P.x/1.02,P.y/(P.y<0.0?1.1:1.45));float rr=length(q),an=atan(q.x,q.y),ca=abs(cos(an)),sa=abs(sin(an)),eg=2.1*(0.27+pow(pow(ca,0.62)+pow(sa,0.62)+1e-4,-1.613)),arc=0.0,tm=bT*mix(0.25,1.0,st)*(1.0+0.8*bChg);
+        for(int i=0;i<5;i++){float fi=float(i),ep=floor(tm*0.55+fi*0.37),lf=fract(tm*0.55+fi*0.37),a0=fi*1.2566+(vn(vec2(ep*3.7,fi*5.1))-0.5)*1.5+(vn(vec2(rr*2.6-tm*1.7,fi*7.3+ep))-0.5)*0.9*smoothstep(0.7,1.8,rr)+(vn(vec2(rr*8.0+tm*4.0,fi*3.1))-0.5)*0.16;
+          float dl=an-a0;dl-=6.2831853*floor(dl/6.2831853+0.5);float ds=abs(dl)*rr;arc+=(exp(-ds*ds*260.0)+0.3*exp(-ds*ds*26.0))*smoothstep(0.0,0.12,lf)*(1.0-smoothstep(0.5,0.95,lf));}
+        arc*=smoothstep(0.78,1.0,rr)*(1.0-smoothstep(eg-0.12,eg+0.1,rr))*on*smoothstep(5.0,12.0,bPx)*(0.55+0.45*min(1.5,bStar)+0.6*hb.x+0.6*bChg);col+=vec3(0.75,1.15,2.0)*arc*0.95;a+=arc*0.5;}
+      /* the ring of each beat */
+      float rg=hb.y*on*(1.3+0.5*min(1.5,bStar)+0.2*bChg)*(1.0-smoothstep(5.5,7.8,rp));col+=vec3(0.34,0.78,2.0)*rg*0.95;a+=rg*0.4;
+      float fd=1.0-smoothstep(0.2,0.8,uSpill);col=vec3(tone(col.r),tone(col.g),tone(col.b))*fd;gl_FragColor=vec4(col*uAlpha,min(1.0,a*fd)*uAlpha*0.1);return;}
+    if(id==2512&&bF>0.15&&bF<0.25){   /* (BH-notes) the light round an eye: a small hot middle and a soft deep orange-red veil on the brow and the cheek plates next to it (the shell is drawn out in the vertex stage; the armour in front still hides it); wider in effect when he is small, so it reads on a phone */
+      if(dot(vN,uV)<0.0)discard;float k=(0.3+1.05*bEye)*(0.96+0.04*sin(bT*3.0))*(1.0-smoothstep(0.2,0.8,uSpill))*smoothstep(0.02,0.2,bEye);k*=smoothstep(-0.3,0.15,dot(bhQ(vQ,vec3(0.0,L.y<0.0?-1.0:1.0,0.0)),uV));   /* (the eye turned away gives no light round the brow) */
+      float a1=pow(nv,mix(4.6,1.9,bFar))*mix(0.24,0.55,bFar),a2=pow(nv,mix(24.0,14.0,bFar))*mix(0.05,0.95,bFar),dk=0.46*smoothstep(0.02,0.2,bEye)*smoothstep(-0.3,0.15,dot(bhQ(vQ,vec3(0.0,L.y<0.0?-1.0:1.0,0.0)),uV))*smoothstep(0.0,0.85,nv)*(1.0-smoothstep(0.82,0.96,nv));   /* (dk: the plates round it sink into shadow, so the ember is an eye in its socket and not a shine on the gold) */vec3 col=(vec3(1.45,0.13,0.02)*a1+vec3(2.2,0.78,0.2)*a2)*k;gl_FragColor=vec4(vec3(tone(col.r),tone(col.g),tone(col.b))*uAlpha,dk*(1.0-smoothstep(0.2,0.8,uSpill))*uAlpha);return;}
+    if(id==2512&&bF>0.35){   /* (BH-notes) the fire in the air of the throat: a small soft ball far back between the cheeks, no larger than the gullet, gone to nothing well inside its own rim (it was a wide egg hung from the skull, and stood outside the mouth once the jaw had dropped away from it) */
+      if(dot(vN,uV)<0.0)discard;float hh=pow(nv,3.4)*smoothstep(0.17,0.6,bThr)*(0.4+1.3*bThr)*(0.94+0.06*sin(bT*3.0))*(1.0-smoothstep(0.2,0.8,uSpill)),r1=1.0-exp(-hh*1.6);gl_FragColor=vec4(vec3(r1,0.03*r1+0.9*smoothstep(0.6,1.5,hh),0.03*r1*r1+0.82*smoothstep(0.78,1.55,hh))*uAlpha,0.0);return;}
+    if(id==2512){float k=bF>0.35?smoothstep(0.17,0.45,bThr)*(0.5+1.2*bThr):bF>0.25?(0.3+0.5*bTen+0.4*bChg):bF>0.15?bEye:bStar;vec3 col=bF>0.35?vec3(1.9,0.5,0.07):bF>0.25?vec3(1.6,0.14,0.08):bF>0.15?vec3(1.8,0.6,0.12):vec3(0.4,0.66,2.0);float a=pow(nv,2.6)*(bF>0.35?0.9:bF>0.25?0.26:bF>0.15?0.6+0.4*bFar:0.28+0.66*bFar)*min(1.6,k)*(0.92+0.08*sin(bT*3.0))*(1.0-smoothstep(0.2,0.8,uSpill));col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*(bF>0.35?0.3:bF>0.25?0.75:0.25));return;}
+    if(id==2510){float e=clamp(edge,0.0,1.0),s=clamp(ao,0.0,1.0),slot=floor(bF*10.0+0.5);
+      /* (BH-aether) the tendrils (slots 0..3) and the tail's plume (4): pure light, no surface. X = how far from the stream's axis as seen, in stream widths; everything flows outward (s: 0 the root .. 1 the tip), towards what he
+         holds and into the beam he gathers, and dies before the tube's rim. xa.x the draw's first tendril, xa.y the wing stroke's phase (0 the push begins), xb.x its strength. 5: the bloom at a root */
+      if(dot(vN,uV)<0.0)discard;float fd=1.0-smoothstep(0.1,0.7,uSpill),sk=clamp(xb.x,0.0,1.0),hs=xa.y*1.35-0.1,hc=fract(bT*0.7)*1.35-0.1,ks=clamp(bChg,0.0,1.0)*(1.0-sk);
+      /* while he gathers, and where the eight meet before his chest, the streams and their blooms give way round the Star Core: its blue stands alone in the middle, the red round it */
+      vec3 ds=uOcc[11].xyz-vW;ds-=uV*dot(ds,uV);float cw=1.0-(slot>3.5&&slot<4.5?0.0:0.96)*clamp(max(bLock,smoothstep(0.7,1.05,bTen)),0.0,1.0)*(1.0-smoothstep(5.0,13.0,length(ds)/0.06));
+      if(slot>4.5){float up=exp(-pow((hs-0.02)/0.13,2.0))*sk+exp(-pow((hc-0.02)/0.13,2.0))*ks,k=(0.2+0.4*smoothstep(0.62,1.4,bTen)+0.4*up)*fd*cw,g1=pow(nv,3.6);vec3 rc=(vec3(0.5,0.004,0.008)*g1+vec3(0.9,0.16,0.03)*pow(nv,40.0)*0.4)*k;rc=1.0-exp(-rc);gl_FragColor=vec4(rc*uAlpha,0.0);return;}
+      if(gl_FrontFacing)discard;   /* (the world is left-handed on the screen, so a tube's outer side winds clockwise there. What winds the other way is the inner side of a bend tighter than the tube is wide, folded through itself: its layers piled up into a hairline and a cornered edge) */
+      bool tl=slot>3.5;vec3 tw=normalize(NL),sd=cross(uV,tw);float sl=length(sd);if(sl<0.05)discard;float ee=dot(normalize(vN),sd)/sl,ae=abs(ee);if(ae>0.9)discard;
+      
+      float R=edge*10.0,X=ee*R,q=tl?61.0:(slot+xa.x)*7.3+3.0,pp=tl?-1.0:slot<0.5?xc.x:slot<1.5?xc.y:slot<2.5?xc.z:xc.w,t=bT,z=tl?s*1.7:s,rim=1.0-ae/0.9,fs=clamp(smoothstep(0.7,1.25,bTen)+(tl?0.0:bLock),0.0,1.0);rim=rim*rim*(3.0-2.0*rim)*smoothstep(0.07,0.36,sl);   /* (a stream that turns to point at the viewer: its axis runs through the line of sight, the distance from it means nothing there; it fades, or the tube's own fold shows as a hard edge) */
+      
+      /* the surges: one leaves the roots with every push of his wings; while a cast holds them, the charge sends its own; a bound tendril's pulse on top */
+      float wd=0.05+0.06*s,pu=exp(-pow((s-hs)/wd,2.0))*0.8*sk+exp(-pow((s-hc)/wd,2.0))*ks+(pp>=0.0?exp(-pow((s-pp)/0.06,2.0))*1.5:0.0),root=tl?0.0:exp(-s*11.0),atk=smoothstep(0.62,1.4,bTen),dv=mix(0.93,1.62,atk)+0.1*bChg,cut=tl?smoothstep(0.1,0.34,s):1.0;
+      float w1=vn(vec2(z*6.0-t*0.75,q)),X0=X-((w1-0.5)*1.1+(uLow>0.5?0.0:(vn(vec2(z*17.0-t*1.9,q+4.0))-0.5)*0.5))*(0.3+0.9*s);
+      /* the white thread: wanders, flickers, breaks and forms again, thins to nothing towards the tip */
+      float fk=0.12+1.15*smoothstep(0.25,0.8,vn(vec2(z*7.0-t*1.15,q+9.0))),core=exp(-X0*X0*mix(11.0,34.0,s))*(fk+0.6*pu+0.35*root)*(1.0-0.65*s)*cut;
+      /* the layers of aether, after the painting's silk: a red body torn at its edges and long bright threads drawn out along it, two sheets sliding over each other at their own speeds; when he strikes a third, faster stream takes over */
+      float g1=texture2D(uDT,vec2(z*0.62-t*0.062,X*0.21+w1*0.16+q*0.13)).g,g2=uLow>0.5?0.5:texture2D(uDT,vec2(z*0.95-t*0.15,X*0.33-w1*0.2+q*0.31)).g,n2=vn(vec2(z*15.0-t*2.3,X*2.2+q));if(fs>0.01)n2=mix(n2,vn(vec2(z*10.0-t*7.5,X*2.0+q+5.0)),fs*0.75);
+      float bw=1.8*(1.0-0.4*s)+0.5*root+0.3*pu,ev=exp(-X*X/(bw*bw)),ae1=ev*smoothstep(0.3+0.22*s,0.95,g1*0.6+n2*0.42+0.42*ev-0.12),wm=exp(-X0*X0*2.2)*(1.0-0.45*s)*cut;
+      float th=(smoothstep(0.55,0.8,g1)+0.8*smoothstep(0.56,0.8,g2))*exp(-X*X/(bw*bw*0.62))*(1.0-0.3*s)*cut;
+      /* loose strands: threads that leave the stream, cross and part, more of them as the body thins */
+      float st=0.0;if(uLow<0.5){float d1=X0-sin(z*13.0-t*1.3+q)*(0.6+0.95*s),d2=X-sin(z*19.0-t*1.9+q*2.0)*(0.8+1.1*s)-0.3*(w1-0.5);st=(exp(-d1*d1*26.0)+0.8*exp(-d2*d2*34.0))*(0.3+0.7*s)*(0.15+1.05*n2);}
+      float tip=smoothstep(0.0,tl?0.3:0.03,s)*(1.0-smoothstep(tl?0.55:0.8,1.0,s)*(0.55+0.45*smoothstep(0.35,0.65,n2)))*(1.0-smoothstep(0.93,1.0,s));
+      /* the bloom in the air: wide and soft, to the tube's rim (three stream widths), strongest at the root and round a surge */
+      float halo=rim*(0.55+0.45*exp(-X*X*0.18))*(0.36+0.1*atk+0.4*root+0.5*pu)*(0.8+0.4*g1);
+      /* one heat, one colour of it, as a fire's: deep crimson, pure scarlet, a narrow hot orange-red, warm white. Never white laid into red (that is pink, another element's) */
+      float kx=dv*tip*rim*fd*(1.0-smoothstep(0.1,0.7,0.35*uSpill*(1.0-s)))*cw,ht=(ae1*(0.42+0.3*pu)+th*(0.42+0.25*pu)*mix(0.82,1.0,atk)+st*0.34+wm*(0.14+0.35*pu)+core*(1.35+0.5*pu)*mix(0.62,1.0,atk))*kx,hr=ht+halo*kx*0.5;if(hr<0.004)discard;
+      vec3 c2=vec3(1.0-exp(-hr*2.6),0.0,0.0);c2.g=0.03*c2.r+0.92*smoothstep(0.5,1.45,ht);c2.b=0.035*c2.r*c2.r+0.85*smoothstep(0.68,1.5,ht);
+      float cv=clamp(core*0.5+ae1*0.32+th*0.2+st*0.15,0.0,0.6)*tip*rim*cw;gl_FragColor=vec4(c2*uAlpha,cv*uAlpha);return;}   /* (added light: it covers only where the core and the thick of the stream are) */
+    c+=SC*bDE*2.4+WH*bDE*bDE;em+=SC*bDE*2.4;
+    if(bBloom>0.5)c=em;
+    gl_FragColor=vec4(vec3(tone(c.r),tone(c.g),tone(c.b))*uAlpha,uAlpha);return;}
+  /*</BAHA-MAT>*/
+`;
+
   /* (v479 TP) ready(): GLM without a stall. Where KHR_parallel_shader_compile exists the program is compiled and linked in the
      background (compile(true) checks nothing; PEND holds it) and ready() is false until COMPLETION_STATUS_KHR says it is done, then
      linked and true; ok() keeps its old contract (a pending program is finished there, blocking as before) */
-  let PEND = null, PAR = null, ASYNC = false, HOLD = false;
+  let PEND = null, PAR = null, ASYNC = false, HOLD = false, RN = '', CTXO = false, INK = false, progK = null, UK = null, genK = -1, PENDK = null, PARK = null, failK = false, SOFTK = false, maxVU = 0, msK = 0;
   /* (v479 TP) hold(true): until the program exists, ok() answers false instead of compiling (the town holds GLM while a new player's
      "Building the town" cover goes up, so no caller compiles the whole shader inside a frame); and while ready()'s background compile
      runs, ok() answers false at once instead of waiting for it (callers draw their 2D for those seconds) */
@@ -7939,15 +8175,15 @@ void main() {
     if (async) { PEND = p; return; } pend = p; }   /* (v479 TP: left compiling in the background; ready() / ok() finish it) */
     const p = pend;
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('GLM link: ' + gl.getProgramInfoLog(p));
-    prog = p; U = {}; for (const n of ['uR0', 'uR1', 'uR2', 'uT', 'uPX', 'uPY', 'uPD', 'uCl', 'uV', 'uLK', 'uLS', 'uLR', 'uUP', 'uGlow', 'uAlpha', 'uKind', 'uFx', 'uRim', 'uAmb', 'uLow', 'uWear', 'uGlow2', 'uSpill', 'uTime', 'uOutV', 'uOutF', 'uClip', 'uM0', 'uM1', 'uM2', 'uOcc', 'uNOcc']) U[n] = gl.getUniformLocation(p, n);
-    ext32 = isGL2 ? true : gl.getExtension('OES_element_index_uint'); gen++;
+    prog = p; U = {}; for (const n of ['uR0', 'uR1', 'uR2', 'uT', 'uPX', 'uPY', 'uPD', 'uCl', 'uV', 'uLK', 'uLS', 'uLR', 'uUP', 'uGlow', 'uAlpha', 'uKind', 'uFx', 'uRim', 'uAmb', 'uLow', 'uWear', 'uGlow2', 'uSpill', 'uTime', 'uOutV', 'uOutF', 'uClip', 'uM0', 'uM1', 'uM2', 'uOcc', 'uNOcc', 'uDsp']) U[n] = gl.getUniformLocation(p, n);
+    ext32 = isGL2 ? true : gl.getExtension('OES_element_index_uint');   /* (BH-body: `gen` counts CONTEXTS (its making, its giving back) and is no longer raised here: where a context made by ctx() gained the shared program later, every buffer on it and Bahamut's own programs were taken for stale, compiled and uploaded again; and on a CPU rasteriser, where only a test's flag lets him compile, his warm-up then never ended) */
   }
   /* is WebGL ready (made on first call)? */
   function ok() {
     if (failed) return false;
     if (!ASYNC && ((HOLD && (!prog || PEND)) || (gl && PEND && PAR && !gl.isContextLost() && !gl.getProgramParameter(PEND, PAR.COMPLETION_STATUS_KHR)))) return false;   /* (v479 TP) */
     if (gl && PEND && !ASYNC && !gl.isContextLost()) { try { compile(false, PEND); } catch (e) { failed = true; gl = null; return false; } }   /* (v479 TP: a program left compiling by ready() is finished here: ok()'s old contract) */
-    if (gl) { const L = lost || gl.isContextLost(), t = typeof performance !== 'undefined' ? performance.now() : Date.now(); if (!L) { lostT = 0; return true; } if (!lostT) lostT = t; if (t - lostT < 1500) return false;
+    if (gl) { const L = lost || gl.isContextLost(), t = typeof performance !== 'undefined' ? performance.now() : Date.now(); if (!L) { lostT = 0; if (!prog && !PEND && !CTXO) { try { if (ASYNC && !PAR) PAR = gl.getExtension('KHR_parallel_shader_compile'); compile(!!(ASYNC && PAR)); } catch (e) { failed = true; gl = null; return false; } } return true; }   /* (BH: a context made by ctx() has no shared program yet: compiled here, as at its making) */ if (!lostT) lostT = t; if (t - lostT < 1500) return false;
       gl = null; cv = null; prog = null; lost = false; lostT = 0; PEND = null; }   // (lost and not restored: drop it and make a fresh context; the meshes upload again, their buffers are tagged by gen)
     try {
       if (typeof document === 'undefined') { failed = true; return false; }
@@ -7956,16 +8192,226 @@ void main() {
       gl = cv.getContext('webgl2', opt); isGL2 = !!gl; if (!gl) gl = cv.getContext('webgl', opt) || cv.getContext('experimental-webgl', opt);
       if (!gl) { failed = true; return false; }
       cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; }, false);
-      cv.addEventListener('webglcontextrestored', () => { try { compile(); lost = false; } catch (e) { failed = true; } }, false);
-      try { const di = gl.getExtension('WEBGL_debug_renderer_info'), rn = String(di ? gl.getParameter(di.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); soft = /swiftshader|llvmpipe|software|softpipe/i.test(rn); } catch (e) { soft = false; }   // (a CPU rasteriser: the model then renders at reduced resolution)
-      gen++; PAR = ASYNC ? gl.getExtension('KHR_parallel_shader_compile') : null; compile(!!PAR); return true;   /* (v479 TP: in the background when ready() asked and the extension is there) */
+      cv.addEventListener('webglcontextrestored', () => { try { gen++; if (prog || PEND) compile(); lost = false; } catch (e) { failed = true; } }, false);   /* (BH: no shared program was in use: nothing to recompile, the buffers are still tagged stale) */
+      try { const di = gl.getExtension('WEBGL_debug_renderer_info'), rn = String(di ? gl.getParameter(di.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); RN = rn; soft = /swiftshader|llvmpipe|software|softpipe/i.test(rn); } catch (e) { soft = false; }   // (a CPU rasteriser: the model then renders at reduced resolution)
+      gen++; PAR = ASYNC ? gl.getExtension('KHR_parallel_shader_compile') : null; if (!CTXO) compile(!!PAR); return true;   /* (BH: CTXO, the context alone (ctx): Bahamut's program does not need the shared one) */   /* (v479 TP: in the background when ready() asked and the extension is there) */
     } catch (e) { failed = true; gl = null; return false; }
   }
+  /* (BH) ---- Bahamut's program ---- */
+  const BONES = 48, UKN = ['uR0', 'uR1', 'uR2', 'uT', 'uPX', 'uPY', 'uPD', 'uCl', 'uV', 'uLK', 'uLS', 'uLR', 'uUP', 'uGlow', 'uAlpha', 'uKind', 'uFx', 'uRim', 'uAmb', 'uLow', 'uWear', 'uGlow2', 'uSpill', 'uTime', 'uOutV', 'uOutF', 'uClip', 'uM0', 'uM1', 'uM2', 'uOcc', 'uNOcc', 'uBn', 'uSk', 'uXP', 'uDT'];
+  const NEEDVU = 2 * BONES + 10;   /* the vertex shader's uniform vectors: the palette + uR0..2, uT, uPX, uPY, uPD, uOutV, uCl, uSk (WebGL guarantees 128) */
+  /* ctx(): the WebGL context, made if need be, WITHOUT compiling the shared program (and whatever hold() says: that guards the shared compile) */
+  function ctx() { if (failed) return false; if (gl && !lost && !gl.isContextLost()) return true; const h = HOLD; CTXO = true; HOLD = false; try { return ok() && !!gl && !gl.isContextLost(); } finally { CTXO = false; HOLD = h; } }
+  function fsK() { const m = FS.indexOf('void main() {'), k = 'vec3 L = vL, NL = normalize(vNL);', e = m < 0 ? -1 : FS.indexOf(k, m); if (e < 0) return null;
+    return FS.slice(0, m) + 'varying vec4 vQ; varying float vO; uniform vec4 uXP[3]; uniform sampler2D uDT;\n' + BH_FN + FS.slice(m, e + k.length) + '\n' + BH_MAT + '\n  gl_FragColor = vec4(0.0);\n}'; }
+  function compileK(p) {
+    if (!p) { const src = fsK(); if (!src) throw new Error('GLM skin: the shared shader changed shape'); msK = typeof performance !== 'undefined' ? performance.now() : 0;
+      const sh = (t, x) => { const o = gl.createShader(t); gl.shaderSource(o, x); gl.compileShader(o); return o; };
+      p = gl.createProgram(); p.fsK = sh(gl.FRAGMENT_SHADER, src); p.vsK = sh(gl.VERTEX_SHADER, VSK); gl.attachShader(p, p.vsK); gl.attachShader(p, p.fsK);
+      gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aA'); gl.bindAttribLocation(p, 3, 'aB'); gl.linkProgram(p);
+      PARK = gl.getExtension('KHR_parallel_shader_compile'); if (PARK) { PENDK = { p, gen }; return false; } }   /* left compiling in the background where the driver can */
+    PENDK = null;
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('GLM skin link: ' + gl.getProgramInfoLog(p) + ' | ' + gl.getShaderInfoLog(p.vsK) + ' | ' + String(gl.getShaderInfoLog(p.fsK)).slice(0, 600));
+    UK = {}; for (const n of UKN) UK[n] = gl.getUniformLocation(p, n); ext32 = isGL2 ? true : gl.getExtension('OES_element_index_uint'); progK = p; genK = gen; if (msK) msK = performance.now() - msK; return true; }
+  /* skinOk(wait): can a skinned pass be drawn now? The first call starts his program's compile (in the background where KHR_parallel_shader_compile
+     exists: false until it is done, never a stall; `wait` finishes it at once). false for good on a device whose vertex shaders cannot hold the palette
+     (MAX_VERTEX_UNIFORM_VECTORS) or whose driver refuses the program: only Bahamut falls back to his 2D art */
+  function skinOk(wait, softToo) {
+    if (softToo) SOFTK = true;   /* (a test forces him here: it holds for the calls that do not say so, after a lost context too) */
+    if (failK || !ctx()) return false; if (progK && genK === gen) return true;
+    try {
+      if (PENDK && PENDK.gen === gen) { if (!wait && PARK && !gl.getProgramParameter(PENDK.p, PARK.COMPLETION_STATUS_KHR)) return false; return compileK(PENDK.p); }
+      if (soft && !SOFTK) return false;   /* (BH-final: on a CPU rasteriser he is never drawn (02fc usable: only a test's flag forces him there, softToo), so his program is not compiled there either. It was: asked for before the renderer was looked at, 50 to 68 s of compiling on llvmpipe for a program never used. A real GPU never takes this line: `soft` is false there) */
+      maxVU = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) | 0; const lim = typeof window !== 'undefined' && window.__GLM_VU > 0 ? window.__GLM_VU : maxVU;   /* (__GLM_VU: a test's pretended limit) */
+      if (lim < NEEDVU || gl.getParameter(gl.MAX_VERTEX_ATTRIBS) < 4) { failK = true; return false; }
+      if (!compileK(null)) return wait ? compileK(PENDK.p) : false; return true;
+    } catch (e) { PENDK = null; if (gl && !gl.isContextLost()) { failK = true; try { console.warn(String((e && e.message) || e)); } catch (e2) {} } return false; }
+  }
+  /* renderSkin: render() with his program (items may carry bones: Float32Array(8 * BONES), xp: Float32Array(12), sailT, sailR, sailP) */
+  /* (BH) his detail texture: a small generated RGBA tile (skinDetail(fn): fn() -> { size, data }, asked for again after a lost context or a release), tiling,
+     mipmapped, on unit 0 for his passes; no other program here samples a texture. Without a generator: one mid-grey texel (the shader's neutral) */
+  let DTF = null, TXK = null;
+  function skinDetail(f) { DTF = f; }
+  function texK() { if (TXK && TXK.gen === gen) return TXK; let d = null; try { d = DTF ? DTF() : null; } catch (e) { d = null; } if (!d || !d.data) d = { size: 1, data: new Uint8Array([128, 128, 128, 0]) };
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, d.size, d.size, 0, gl.RGBA, gl.UNSIGNED_BYTE, d.data);
+    if (d.size > 1) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    TXK = { t, gen, bytes: d.size > 1 ? Math.round(d.size * d.size * 4 * 4 / 3) : 4 }; return TXK; }
+  function skinDetailFree() { if (TXK && gl && TXK.gen === gen && !gl.isContextLost()) { try { gl.deleteTexture(TXK.t); } catch (e) {} } TXK = null; }
+  function renderSkin(W, H, S, items) { if (!skinOk(true)) return null; const p0 = prog, u0 = U; prog = progK; U = UK; INK = true; try { const tx = texK(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tx.t); return render(W, H, S, items); } finally { prog = p0; U = u0; INK = false; } }
+  /* (BH-fx) ---- GLM_FXV: the effect volumes' own small program (Bahamut's Final Judgement: 20gf BAHA_FX.M3 draws through it) ----
+     The cloud's meshes (a fireball, a rising column, the cap's rolling lobes, rings, the dust wall) share this context, its depth buffer and render()'s
+     item loop, with their own vertex and fragment shader: about 6 KB of GLSL, compiled in the background where the driver can (prewarmed as he arrives),
+     so the shared 1.2 MB shader carries none of it and no other model pays for it. Vertex stage: a billowing displacement (animated cell noise in two
+     scales: round domes, sharp creases) along the normals, its normal recomputed from the displaced surface, the pattern ROLLING round the part's own
+     y axis (item.dsp = [amplitude, frequency, roll (rad), morph]); the billow's height goes to the fragment stage, where the creases glow.
+     Fragment stage, by item.kind: 0 plasma (the fireball: white-gold where hot, scarlet where it cools, feathered at its limb), 1 the column (streaks
+     of fire rising up it), 2 a lobe of the cap (dark scarlet smoke, lit orange-gold from beneath, its creases glowing; opaque, eroding from its
+     creases as it thins), 3 a ring of light, 4 the dust wall (translucent, thin at its top, lit from within). item.glow the heat 0..1.6, glow2 the
+     light from below, fx a seed, spill the erosion 0..1, wear how far it has cooled 0..1. S.rim = [x, y, r] (pass units, in the pass's own screen
+     plane) a spot kept clear for the Cocopet, S.amb = [its depth, how much of what is in FRONT of it stays (what is behind it is hidden whole), 0].
+     Every output is valid premultiplied colour (laid over). */
+  const VSF = `
+attribute vec3 aP; attribute vec3 aN; attribute vec3 aA;
+uniform vec3 uR0, uR1, uR2, uT, uPX, uPY, uPD; uniform vec4 uCl, uDsp; uniform float uFx, uLow;
+varying vec3 vW, vN, vL, vD; varying vec2 vS;
+vec3 fh3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+float fcel(vec3 p, out float f2) { vec3 i = floor(p - 0.5), f = p - i; float d = 4.0; f2 = 4.0;
+  for (int x = 0; x <= 1; x++) for (int y = 0; y <= 1; y++) for (int z = 0; z <= 1; z++) { vec3 g = vec3(float(x), float(y), float(z)), r = g + 0.5 + 0.3 * sin(6.2831853 * fh3(i + g) + uDsp.w) - f; float q = dot(r, r); if (q < d) { f2 = d; d = q; } else f2 = min(f2, q); }
+  f2 = sqrt(f2); return sqrt(d); }
+/* the billows: big round domes with sharp creases between them (cr: 1 on a crease, the gap between the nearest dome and the next), smaller ones riding on them */
+float fbil(vec3 q, out float cr) { float f2, g2, a = 1.0 - fcel(q, f2), big = clamp(a * 1.6 - 0.42, 0.0, 1.0); cr = 1.0 - smoothstep(0.0, 0.55, f2 - (1.0 - a)); if (uLow > 0.5) return big; float b = 1.0 - fcel(q * 2.7 + 11.3, g2); return clamp((a * 0.7 + b * 0.3 * (0.4 + a)) * 1.45 - 0.34, 0.0, 1.0); }
+vec3 fdom(vec3 p) { float c = cos(uDsp.z), s = sin(uDsp.z); return vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s) * uDsp.y + uFx * 3.7; }
+void main() {
+  vec3 ap = aP, an = aN; float h = 0.5, hb = 0.5, hx = 0.0;
+  if (uDsp.x > 0.0) { h = fbil(fdom(aP), hb);
+    vec3 t1 = normalize(cross(aN, abs(aN.z) < 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0))), t2 = cross(aN, t1); float e = 0.06;
+    float h1 = fbil(fdom(aP + t1 * e), hx), h2 = fbil(fdom(aP + t2 * e), hx);
+    ap += aN * (uDsp.x * (h - 0.45)); an = normalize(aN - (t1 * (h1 - h) + t2 * (h2 - h)) * (uDsp.x / e * 0.85)); }
+  vec3 w = uR0 * ap.x + uR1 * ap.y + uR2 * ap.z + uT;
+  vW = w; vN = uR0 * (an.x / dot(uR0, uR0)) + uR1 * (an.y / dot(uR1, uR1)) + uR2 * (an.z / dot(uR2, uR2)); vL = aP; vD = vec3(h, aA.y, hb);
+  vS = vec2(dot(w, uPX), dot(w, uPY));
+  gl_Position = vec4(vS.x * uCl.x + uCl.y, vS.y * uCl.z + uCl.w, 0.5 - dot(w, uPD) * 0.06, 1.0);
+}`;
+  const FSF = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec3 uV, uRim, uAmb; uniform float uGlow, uGlow2, uAlpha, uFx, uSpill, uKind, uWear, uTime;
+varying vec3 vW, vN, vL, vD; varying vec2 vS;
+float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 0.0)), h3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y), mix(mix(h3(i + vec3(0.0, 0.0, 1.0)), h3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 1.0)), h3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }
+float f3(vec3 p) { return 0.55 * n3(p) + 0.3 * n3(p * 2.1 + 3.1) + 0.15 * n3(p * 4.3 + 7.7); }
+/* the fire's colour by its heat: nothing, deep scarlet, scarlet, orange, gold, white-gold */
+vec3 heat(float T) { vec3 c = mix(vec3(0.14, 0.0, 0.02), vec3(0.6, 0.02, 0.05), smoothstep(0.0, 0.22, T)); c = mix(c, vec3(1.0, 0.12, 0.07), smoothstep(0.18, 0.42, T)); c = mix(c, vec3(1.0, 0.48, 0.09), smoothstep(0.4, 0.62, T)); c = mix(c, vec3(1.0, 0.8, 0.34), smoothstep(0.6, 0.82, T)); return mix(c, vec3(1.0, 0.97, 0.88), smoothstep(0.82, 1.08, T)); }
+void main() {
+  vec3 n = normalize(vN), c = vec3(0.0); float nv = abs(dot(n, uV)), sd = uFx, t = uTime, a = uAlpha, hole = 1.0;
+  if (uRim.z > 0.0) { float pd = length((vS - uRim.xy) / vec2(uRim.z, uRim.z * 1.25)), bh = smoothstep(-0.5, 0.5, uAmb.x - vW.y); hole = mix(mix(uAmb.y, 0.0, bh), 1.0, smoothstep(0.5, 1.3, pd)); }
+  if (uKind < 0.5) {
+    float nz = f3(vL * 2.2 + vec3(sd, -t * 0.9, t * 0.4)), nz2 = n3(vL * 6.0 + vec3(-sd, t * 1.3, 2.0)), T = uGlow * (0.5 + 0.75 * nz) * (0.35 + 0.65 * pow(nv, 0.7)) + 0.12 * (nz2 - 0.5);
+    float er = smoothstep(uSpill * 1.3 - 0.15, uSpill * 1.3 + 0.12, nz * 0.8 + nv * 0.4);
+    c = heat(T); a *= smoothstep(0.0, 0.5, nv) * er * clamp(0.25 + T * 1.6, 0.0, 1.0); }
+  else if (uKind < 1.5) {
+    float an = atan(vL.y, vL.x); vec3 q = vec3(cos(an) * 1.6, sin(an) * 1.6, vD.y * 3.0 - t * 2.4);
+    float st = f3(q * vec3(2.2, 2.2, 0.55) + sd), st2 = n3(q * vec3(7.0, 7.0, 0.9) + 3.0 + sd), T = uGlow * (0.4 + 0.9 * st) * (0.3 + 0.7 * nv) + 0.3 * (st2 - 0.5);
+    float er = smoothstep(uSpill * 1.3 - 0.15, uSpill * 1.3 + 0.12, st * 0.8 + nv * 0.4), ends = smoothstep(0.0, 0.06, vD.y) * (1.0 - smoothstep(0.9, 1.0, vD.y));
+    c = heat(T); a *= smoothstep(0.02, 0.55, nv) * clamp(0.3 + T * 1.5, 0.0, 1.0) * er * ends; }
+  else if (uKind < 2.5) {
+    /* a billow of the fireball's cloud: LUMINOUS. Its own fire is its colour (orange over most of it; yellow to white by its nearness to the fire in the
+       stem's head, on its underside and deep in the broad creases between billows); crimson and maroon only on the tops that face away and out at the
+       crown's rim. Smooth, no grain. Cooled (uWear) it turns to smoky crimson; its silhouette is torn by noise from the start, more as it thins (uSpill) */
+    float fine = f3(vL * 3.1 + sd * 1.7 + vec3(0.0, 0.0, t * 0.15)), hh = vD.x, g2 = uGlow2;
+    vec3 ld = vec3(0.0, 0.0, uGlow) - vW; float dl = length(ld), lam = dot(n, ld / dl), fall = 1.0 / (1.0 + dl * dl * 0.03), top = smoothstep(-0.1, 0.9, n.z), wrap = clamp(lam * 0.55 + 0.45, 0.0, 1.0), under = smoothstep(0.3, -0.7, n.z);
+    float cr = clamp(vD.z + 0.2 * (fine - 0.5), 0.0, 1.0);
+    float T = g2 * (0.16 + 0.5 * fall + 0.22 * cr * (0.6 + 0.4 * fall) + 0.18 * wrap * fall + 0.14 * under - 0.36 * top * (1.0 - 0.5 * cr)) * (0.9 + 0.2 * fine) * (1.0 - 0.6 * uWear * (1.0 - 0.5 * cr));
+    vec3 smoke = mix(vec3(0.5, 0.05, 0.05), vec3(0.25, 0.03, 0.055), top) * (0.7 + 0.5 * hh) * (0.85 + 0.3 * fine); smoke = mix(smoke, vec3(0.21, 0.07, 0.085) * (0.6 + 0.6 * hh), uWear * 0.6);
+    c = heat(T) * (0.78 + 0.3 * hh) + smoke * (1.0 - smoothstep(0.18, 0.62, T)) + vec3(1.0, 0.3, 0.08) * pow(1.0 - nv, 2.5) * 0.45 * g2 * (0.3 + 0.7 * fall) * (1.0 - 0.6 * uWear);
+    float sil = nv * (1.0 - 0.4 * uSpill) + (0.72 + 0.6 * uSpill) * (fine - 0.5) + 0.2 * (hh - 0.5) - uSpill * 0.35 * cr, e0 = 0.2 + uSpill * 0.56; if (sil < e0) discard;
+    a *= smoothstep(e0, e0 + 0.3 + 0.35 * uSpill, sil) * (1.0 - 0.45 * uSpill); c += vec3(1.0, 0.5, 0.14) * (1.0 - smoothstep(e0, e0 + 0.2, sil)) * 0.5 * g2 * (1.0 - uWear) * (1.0 - uSpill); }
+  else if (uKind < 3.5) {
+    c = mix(mix(vec3(1.0, 0.12, 0.16), vec3(1.0, 0.8, 0.8), uWear), vec3(1.0, 0.96, 0.9), clamp(uGlow - 0.6, 0.0, 1.0) * 0.85);
+    a *= clamp((0.3 + 0.7 * nv) * uGlow, 0.0, 1.0) * (0.72 + 0.28 * n3(vL * 9.0 + vec3(sd, -t, 0.0))); }
+  else {
+    float fine = f3(vL * vec3(7.0, 7.0, 5.0) + sd + vec3(0.0, 0.0, -t * 0.5)), hg = vD.y, hh = vD.x * 0.6 + fine * 0.5, g2 = uGlow2;
+    float dens = smoothstep(0.22 + 0.42 * hg * (1.0 - g2) + uSpill * 0.7, 0.7 + 0.3 * hg * (1.0 - g2) + uSpill * 0.7, hh + nv * 0.3);
+    c = mix(vec3(0.12, 0.045, 0.05), vec3(0.44, 0.2, 0.15), hh) * (1.0 - 0.5 * g2) + heat(uGlow * (1.0 - hg) * (0.35 + 0.5 * (1.0 - vD.x))) * 0.7 * (1.0 - hg)
+      + (mix(vec3(0.5, 0.03, 0.04), vec3(0.12, 0.006, 0.02), smoothstep(-0.3, 0.7, n.z)) * (0.5 + 0.8 * vD.x) + heat(g2 * smoothstep(0.6, 0.1, vD.x + 0.2 * (fine - 0.5)) * (0.6 + 0.6 * smoothstep(0.4, -0.6, n.z))) * 1.1) * step(0.01, g2);
+    a *= dens * (1.0 - hg * 0.65 * (1.0 - g2)); }
+  a = clamp(a, 0.0, 1.0) * hole; gl_FragColor = vec4(min(c, vec3(1.0)) * a, a);
+}`;
+  const UFN = ['uR0', 'uR1', 'uR2', 'uT', 'uPX', 'uPY', 'uPD', 'uCl', 'uV', 'uGlow', 'uAlpha', 'uKind', 'uFx', 'uRim', 'uAmb', 'uLow', 'uWear', 'uGlow2', 'uSpill', 'uTime', 'uDsp'];
+  let progF = null, UF = null, genF = -1, PENDF = null, PARF = null, failF = false, msF = 0, INF = false;
+  function compileF(p) {
+    if (!p) { msF = typeof performance !== 'undefined' ? performance.now() : 0;
+      const sh = (t, x) => { const o = gl.createShader(t); gl.shaderSource(o, x); gl.compileShader(o); return o; };
+      p = gl.createProgram(); p.fsF = sh(gl.FRAGMENT_SHADER, FSF); p.vsF = sh(gl.VERTEX_SHADER, VSF); gl.attachShader(p, p.vsF); gl.attachShader(p, p.fsF);
+      gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.bindAttribLocation(p, 2, 'aA'); gl.linkProgram(p);
+      PARF = gl.getExtension('KHR_parallel_shader_compile'); if (PARF) { PENDF = { p, gen }; return false; } }   /* left compiling in the background where the driver can */
+    PENDF = null;
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('GLM fx link: ' + gl.getProgramInfoLog(p) + ' | ' + gl.getShaderInfoLog(p.vsF) + ' | ' + String(gl.getShaderInfoLog(p.fsF)).slice(0, 600));
+    UF = {}; for (const n of UFN) UF[n] = gl.getUniformLocation(p, n); ext32 = isGL2 ? true : gl.getExtension('OES_element_index_uint'); progF = p; genF = gen; if (msF) msF = performance.now() - msF; return true; }
+  /* fxOk(wait): can the volumes be drawn now? The first call starts the compile (in the background where it can: false until done, never a stall; `wait` finishes it at once) */
+  function fxOk(wait) {
+    if (failF || !ctx()) return false; if (progF && genF === gen) return true;
+    try { if (PENDF && PENDF.gen === gen) { if (!wait && PARF && !gl.getProgramParameter(PENDF.p, PARF.COMPLETION_STATUS_KHR)) return false; return compileF(PENDF.p); }
+      if (!compileF(null)) return wait ? compileF(PENDF.p) : false; return true;
+    } catch (e) { PENDF = null; if (gl && !gl.isContextLost()) { failF = true; try { console.warn(String((e && e.message) || e)); } catch (e2) {} } return false; }
+  }
+  /* renderFx: render() with the volumes' program (S.rim / S.amb the Cocopet's clear spot; items carry kind, glow, glow2, fx, spill, wear, dsp) */
+  function renderFx(W, H, S, items, wait) { if (!fxOk(!!wait)) return null; const p0 = prog, u0 = U; prog = progF; U = UF; INF = true; DSPON = true; try { return render(W, H, S, items); } finally { prog = p0; U = u0; INF = false; DSPON = true; } }
+  if (typeof self !== 'undefined') self.GLM_FXV = { ok: fxOk, render: renderFx, free: M => free(M), get soft() { return soft; }, get stats() { return { calls, tris }; }, get info() { return { ready: !!progF && genF === gen, failed: failF, ms: progF ? msF : 0, pending: !!PENDF, renderer: RN, backend: gl ? (isGL2 ? 'WebGL2' : 'WebGL1') : 'none', soft, bytes: VSF.length + FSF.length }; } };
+  /* (BH-fx) ---- GLM_FXP: Bahamut's particles, moved on the GPU ----
+     One static buffer of 4096 quads (four random numbers and a corner a vertex) and a small program; an EMITTER is a draw call: its uniforms say where and
+     when it burst, and the vertex stage finds each particle's place from its seed and the emitter's age (staggered birth, a shaped launch, drag, gravity
+     with a bounce off the floor, a curl of air, or a slow eddy that turns round its origin), draws it out along its motion, and ramps it from white-hot
+     through its colour to its ember; the fragment stage is a soft sprite eroded by a little noise. Added light on a clear pass (alpha = brightest
+     channel), laid 'lighter' by its caller. Shapes (E[8]): 0 a crown (radial, rising), 1 a fan (round a direction), 2 a plume (rising, curling),
+     3 ejecta (thrown, falling, bouncing), 4 an eddy (slow motes turning and rising, born again and again while the emitter lives), 5 an infall (motes drawn in to the emitter's point along turning paths, again and again).
+     renderP(W, H, E, n, stride, pet): E the emitters' records (see BAHA_FX.GP), pet [x, y, r] in pass px (particles thin out there). */
+  const VSP = `
+attribute vec4 aS; attribute vec2 aC;
+uniform vec4 uO, uA, uB, uD, uR, uPet; uniform vec3 uC0, uC1;
+varying vec2 vU; varying vec4 vC; varying float vS;
+void main() {
+  vec4 s = fract(aS + uD.z * vec4(0.37, 0.71, 0.13, 0.57)); float typ = uB.x, life = uA.y * (0.45 + 0.55 * s.y), a = uA.x - s.x * uB.w, k = a / life;
+  if (typ > 3.5) { k = fract(uA.x / life + s.x); a = k * life; }
+  if (a < 0.0 || k > 1.0 || aS.x > uR.z) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vU = vec2(0.0); vC = vec4(0.0); vS = 0.0; return; }
+  float az = 6.2831853 * s.z, sp = uA.z, vh = sp * (0.45 + 0.55 * s.w), vz = sp * (0.4 + 0.8 * s.y), g = uB.z, dr = max(uD.w, 0.05), ed = exp(-dr * a), dd = (1.0 - ed) / dr; vec2 dir = vec2(cos(az), sin(az) * 0.6);
+  if (typ > 0.5 && typ < 1.5) { az = atan(uD.y, uD.x) + (s.z - 0.5) * uB.y; dir = vec2(cos(az), sin(az)); vz = sp * 0.3 * s.y; }
+  else if (typ > 1.5 && typ < 2.5) { vh = sp * 0.28 * s.w; vz = sp * (0.5 + 0.7 * s.y); }
+  vec2 ph = dir * vh * dd; float z = uO.z + vz * dd - 0.5 * g * a * a, vzn = vz * ed - g * a;
+  if (typ > 2.5 && typ < 3.5 && z < 0.0) { z = -0.35 * z; vzn = -0.35 * vzn; }
+  if (typ > 4.5) { float q = pow(1.0 - k, 1.6), r0 = uB.y * (0.45 + 0.55 * s.w) * q, th = 6.2831853 * s.z + (1.0 - q) * 2.4; ph = vec2(cos(th), sin(th) * 0.6) * r0; z = uO.z + (s.y - 0.5) * 1.5 * r0; dir = -vec2(cos(th), sin(th) * 0.6); vh = uB.y * 1.6 * (1.0 - k) + 0.4; vzn = 0.0; ed = 1.0; }
+  else if (typ > 3.5) { float r0 = uB.y * sqrt(s.z) * (0.25 + 0.75 * k), th = 6.2831853 * s.w + a * (0.5 + 0.6 * s.y) * (s.x > 0.5 ? 1.0 : -1.0) / (0.6 + r0); ph = vec2(cos(th), sin(th) * 0.5) * r0; z = 0.15 + (0.4 + 3.2 * s.y) * k; vzn = 0.6; dir = vec2(-sin(th), cos(th) * 0.5); vh = 0.5; ed = 1.0; }
+  ph += vec2(sin(a * 1.7 + s.z * 40.0), cos(a * 1.3 + s.w * 40.0)) * (0.22 * a * uR.w);
+  vec2 P = uO.xy + (ph + vec2(0.0, -z)) * uO.w, vs = vec2(dir.x * vh * ed, dir.y * vh * ed - vzn); float spd = length(vs); vec2 ax = spd > 0.02 ? vs / spd : vec2(1.0, 0.0), pp = vec2(-ax.y, ax.x);
+  float sz = uA.w * uO.w * (0.55 + 0.9 * s.w) * (1.0 - 0.45 * k), ln = sz * (1.0 + spd * 0.22 * (typ > 3.5 && typ < 4.5 ? 0.0 : 1.0) * (typ > 1.5 && typ < 2.5 ? 0.4 : 1.0));
+  vec2 q = P + ax * (aC.x * ln) + pp * (aC.y * sz); gl_Position = vec4(q.x * uR.x - 1.0, 1.0 - q.y * uR.y, 0.0, 1.0); vU = aC; vS = s.z;
+  vec3 col = mix(uC0, uC1, smoothstep(0.15, 0.85, k)); if (typ < 3.5) col = mix(vec3(1.0, 0.98, 0.92), col, smoothstep(0.0, 0.28, k)); else if (typ > 4.5) col = mix(uC1, uC0, k);
+  float al = smoothstep(0.0, 0.07, k) * pow(1.0 - k, 1.4) * (0.72 + 0.28 * sin(a * (9.0 + 20.0 * s.w) + s.z * 50.0));
+  if (uPet.z > 0.0) al *= mix(0.03, 1.0, smoothstep(0.55, 1.4, length(P - uPet.xy) / uPet.z));
+  vC = vec4(col, al);
+}`;
+  const FSP = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 vU; varying vec4 vC; varying float vS;
+void main() { float r2 = dot(vU, vU), g = exp(-r2 * 3.6) * (1.0 - smoothstep(0.7, 1.0, sqrt(r2))) * (0.78 + 0.22 * sin(vU.x * 9.0 + vS * 40.0) * sin(vU.y * 7.0 - vS * 23.0));
+  vec3 c = vC.rgb * (g * vC.a) + vec3(1.0) * (exp(-r2 * 14.0) * vC.a * 0.35); gl_FragColor = vec4(c, max(c.r, max(c.g, c.b))); }`;
+  const NPART = 4096, UPN = ['uO', 'uA', 'uB', 'uD', 'uR', 'uPet', 'uC0', 'uC1'];
+  let progP = null, UP = null, genP = -1, PENDP = null, PARP = null, failP = false, bufP = null, bufPG = -1, drawsP = 0, partsP = 0;
+  function compileP(p) {
+    if (!p) { const sh = (t, x) => { const o = gl.createShader(t); gl.shaderSource(o, x); gl.compileShader(o); return o; };
+      p = gl.createProgram(); p.fsP = sh(gl.FRAGMENT_SHADER, FSP); p.vsP = sh(gl.VERTEX_SHADER, VSP); gl.attachShader(p, p.vsP); gl.attachShader(p, p.fsP); gl.bindAttribLocation(p, 0, 'aS'); gl.bindAttribLocation(p, 1, 'aC'); gl.linkProgram(p);
+      PARP = gl.getExtension('KHR_parallel_shader_compile'); if (PARP) { PENDP = { p, gen }; return false; } }
+    PENDP = null; if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('GLM particles link: ' + gl.getProgramInfoLog(p) + ' | ' + gl.getShaderInfoLog(p.vsP) + ' | ' + String(gl.getShaderInfoLog(p.fsP)).slice(0, 400));
+    UP = {}; for (const n of UPN) UP[n] = gl.getUniformLocation(p, n); progP = p; genP = gen; return true; }
+  function fxpOk(wait) { if (failP || !ctx()) return false; if (progP && genP === gen) return true;
+    try { if (PENDP && PENDP.gen === gen) { if (!wait && PARP && !gl.getProgramParameter(PENDP.p, PARP.COMPLETION_STATUS_KHR)) return false; return compileP(PENDP.p); } if (!compileP(null)) return wait ? compileP(PENDP.p) : false; return true; }
+    catch (e) { PENDP = null; if (gl && !gl.isContextLost()) { failP = true; try { console.warn(String((e && e.message) || e)); } catch (e2) {} } return false; } }
+  function bufOfP() { if (bufP && bufPG === gen) return bufP; const A = new Float32Array(NPART * 36); let sd = 12345; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647, CQ = [-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1];
+    for (let i = 0; i < NPART; i++) { const a = (i + 0.5) / NPART, b = rn(), c = rn(), d = rn(); for (let j = 0; j < 6; j++) { const o = (i * 6 + j) * 6; A[o] = a; A[o + 1] = b; A[o + 2] = c; A[o + 3] = d; A[o + 4] = CQ[j * 2]; A[o + 5] = CQ[j * 2 + 1]; } }   /* (aS.x runs evenly 0..1 through the buffer: an emitter of n particles draws the first n quads, its births spread evenly) */
+    bufP = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bufP); gl.bufferData(gl.ARRAY_BUFFER, A, gl.STATIC_DRAW); bufPG = gen; return bufP; }
+  /* E: per emitter (stride floats) 0 x 1 y (pass px) 2 z (tiles) 3 unit (px a tile) 4 age 5 life 6 speed 7 size 8 shape 9 spread 10 gravity 11 stagger (s) 12 dx 13 dy 14 seed 15 drag 16 count 17 curl 18..20 hot colour 21..23 cool colour 24 on */
+  function renderP(W, H, E, n, stride, pet, wait) { if (!fxpOk(!!wait)) return null; if (cv.width < W || cv.height < H) { cv.width = Math.max(cv.width, Math.ceil(W / 32) * 32); cv.height = Math.max(cv.height, Math.ceil(H / 32) * 32); }
+    if (typeof PERF !== 'undefined') PERF.copy(); gl.viewport(0, cv.height - H, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(progP);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufOfP()); gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 16);
+    if (pet) gl.uniform4f(UP.uPet, pet[0], pet[1], pet[2], 0); else gl.uniform4f(UP.uPet, 0, 0, 0, 0); drawsP = 0; partsP = 0;
+    for (let i = 0; i < n; i++) { const o = i * stride; if (!E[o + 24]) continue; const cnt = Math.max(1, Math.min(NPART, E[o + 16] | 0));
+      gl.uniform4f(UP.uO, E[o], E[o + 1], E[o + 2], E[o + 3]); gl.uniform4f(UP.uA, E[o + 4], E[o + 5], E[o + 6], E[o + 7]); gl.uniform4f(UP.uB, E[o + 8], E[o + 9], E[o + 10], E[o + 11]); gl.uniform4f(UP.uD, E[o + 12], E[o + 13], E[o + 14], E[o + 15]); gl.uniform4f(UP.uR, 2 / W, 2 / H, cnt / NPART, E[o + 17]);
+      gl.uniform3f(UP.uC0, E[o + 18], E[o + 19], E[o + 20]); gl.uniform3f(UP.uC1, E[o + 21], E[o + 22], E[o + 23]); gl.drawArrays(gl.TRIANGLES, 0, cnt * 6); drawsP++; partsP += cnt; }
+    gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enableVertexAttribArray(2); return cv; }
+  if (typeof self !== 'undefined') self.GLM_FXP = { ok: fxpOk, render: renderP, NPART, get soft() { return soft; }, get stats() { return { draws: drawsP, parts: partsP }; }, get info() { return { ready: !!progP && genP === gen, failed: failP, bytes: VSP.length + FSP.length }; } };
   function upload(M) {
     if (M.gl && M.gl.gen === gen) return M.gl;
     if (M.idx instanceof Uint32Array && !ext32) return null;
     const mk = (t, d) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, d, gl.STATIC_DRAW); return b; };
-    M.gl = { gen, p: mk(gl.ARRAY_BUFFER, M.pos), n: mk(gl.ARRAY_BUFFER, M.nrm), a: mk(gl.ARRAY_BUFFER, M.att), i: mk(gl.ELEMENT_ARRAY_BUFFER, M.idx), it: M.idx instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, n3: M.idx.length };
+    M.gl = { gen, p: mk(gl.ARRAY_BUFFER, M.pos), n: mk(gl.ARRAY_BUFFER, M.nrm), a: mk(gl.ARRAY_BUFFER, M.att), i: mk(gl.ELEMENT_ARRAY_BUFFER, M.idx), it: M.idx instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, n3: M.idx.length, b: M.bw ? mk(gl.ARRAY_BUFFER, M.bw) : null };   /* (BH: M.bw, four floats a vertex: a skinned mesh's bones) */
     return M.gl;
   }
   /* refresh a mesh's attributes (occlusion) after it changed */
@@ -7976,9 +8422,9 @@ void main() {
      items: [{ mesh, R0, R1, R2, T (part -> world), alpha, glow, kind, wear }] (opaque ones first). Returns the canvas. */
   let calls = 0, tris = 0, LX = null; const RIM0 = [0.8, 0.55, 1.45], AMB0 = [1, 1, 1];   // (the defaults: Susano O's violet rim)
   const KEPT = new Int32Array(16); let KI = 0;   /* v460 R3: the sizes (W, H) of the last 8 kept passes, for the canvas's envelope (render) */
-  const OUTC = [0.012, 0.03, 0.1];
+  const OUTC = [0.012, 0.03, 0.1], XP0 = new Float32Array(12);
   function render(W, H, S, items) {
-    if (!ok()) return null;
+    if (!(INK || INF || ok())) return null;   /* (BH: INK, renderSkin's pass: its own program is bound, the shared one is not asked for) */
     if (typeof PERF !== 'undefined' && W * H > 64) PERF.copy();   /* (v439 SP: a model pass, laid on the canvas by its caller: counted for the readout) */
     /* (v434 PO) S.keep: a pass whose size wanders a few pixels every frame (a boss's box following its moving parts) no longer
        reallocates the drawing buffer and its depth buffer every frame: the canvas is kept while it holds W x H and is not much
@@ -8005,22 +8451,28 @@ void main() {
     gl.uniform3fv(U.uV, S.v); gl.uniform3fv(U.uLK, S.lk); gl.uniform3fv(U.uLS, S.ls); gl.uniform3fv(U.uLR, S.lr); gl.uniform3fv(U.uUP, S.up); gl.uniform1f(U.uLow, S.low ? 1 : 0); gl.uniform1f(U.uTime, S.t || 0); if (S.clip) gl.uniform3f(U.uClip, 1, S.clip[0], S.clip[1] || 0.05); else gl.uniform3f(U.uClip, 0, 0, 0); if (S.occ && U.uOcc) { gl.uniform4fv(U.uOcc, S.occ); gl.uniform1f(U.uNOcc, S.nocc || 0); } else gl.uniform1f(U.uNOcc, 0); gl.uniform3fv(U.uRim, S.rim || RIM0); gl.uniform3fv(U.uAmb, S.amb || AMB0);
     gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
     calls = 0; tris = 0; let lastM = null;
+    let skA = false;   /* (BH) his pass: attribute 3 an array only for a mesh with bones (else the constant 0), the palette and the extra parameters an item */
+    const skin = (g, it) => { if (g.b && it.bones) { if (!skA) { gl.enableVertexAttribArray(3); skA = true; } gl.bindBuffer(gl.ARRAY_BUFFER, g.b); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 0, 0); gl.uniform4fv(U.uBn, it.bones); gl.uniform4f(U.uSk, 1, it.sailT || 0, it.sailR || 0, it.sailP || 0); }
+      else { if (skA) { gl.disableVertexAttribArray(3); gl.vertexAttrib4f(3, 0, 0, 0, 0); skA = false; } gl.uniform4f(U.uSk, 0, 0, 0, 0); } gl.uniform4fv(U.uXP, it.xp || XP0); };
     const bindM = g => { if (lastM !== g) { gl.bindBuffer(gl.ARRAY_BUFFER, g.p); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, g.n); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, g.a); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i); lastM = g; } };
     // the outline (S.outline: its thickness in pixels of this image; off when absent): every opaque item that has not opted out
     // (item.outline === false) is drawn first as a hull pushed out along its normals by that many pixels and set back in
     // depth, in one flat colour (S.outlineCol, a dark blue by default); the items then draw over their own hulls
+    if (DSPON && U.uDsp) { gl.uniform4f(U.uDsp, 0, 0, 0, 0); DSPON = false; }
     if (S.outline > 0) { const oc = S.outlineCol || OUTC; gl.uniform3f(U.uOutV, 2 * S.outline / W, 2 * S.outline / H, S.outlineBias || 0.006); gl.uniform4f(U.uOutF, oc[0], oc[1], oc[2], 1); gl.depthMask(true);
-      for (const it of items) { if (it.outline === false || !(it.alpha > 0.6)) continue; const g = upload(it.mesh); if (!g) continue; bindM(g);
+      for (const it of items) { if (it.outline === false || !(it.alpha > 0.6)) continue; const g = upload(it.mesh); if (!g) continue; bindM(g); if (INK) skin(g, it);
         gl.uniform3fv(U.uR0, it.R0); gl.uniform3fv(U.uR1, it.R1); gl.uniform3fv(U.uR2, it.R2); gl.uniform3fv(U.uT, it.T); gl.uniform1f(U.uAlpha, it.alpha > 0.995 ? 1 : it.alpha);
         gl.drawElements(gl.TRIANGLES, it.cnt || g.n3, g.it, (it.first || 0) * (g.it === gl.UNSIGNED_INT ? 4 : 2)); calls++; tris += (it.cnt || g.n3) / 3; } }   /* (v415 TI: it.first, it.cnt draw one stretch of a mesh's indices - one stone of a merged bone) */
     gl.uniform3f(U.uOutV, 0, 0, 0); gl.uniform4f(U.uOutF, 0, 0, 0, 0);
     for (const it of items) { const g = upload(it.mesh); if (!g) continue;
       if (lastM !== g) { gl.bindBuffer(gl.ARRAY_BUFFER, g.p); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, g.n); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, g.a); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i); lastM = g; }
+      if (INK) skin(g, it);
       gl.uniform3fv(U.uR0, it.R0); gl.uniform3fv(U.uR1, it.R1); gl.uniform3fv(U.uR2, it.R2); gl.uniform3fv(U.uT, it.T); gl.uniform3fv(U.uM0, it.R0); gl.uniform3fv(U.uM1, it.R1); gl.uniform3fv(U.uM2, it.R2);
+      if (U.uDsp) { const d = it.dsp; if (d) { gl.uniform4f(U.uDsp, d[0], d[1], d[2], d[3] || 0); DSPON = true; } else if (DSPON) { gl.uniform4f(U.uDsp, 0, 0, 0, 0); DSPON = false; } }   /* (BH: a displaced effect volume; set back to none for the next item) */
       gl.uniform1f(U.uAlpha, it.alpha); gl.uniform1f(U.uFx, it.fx || 0); gl.uniform1f(U.uGlow2, it.glow2 || 0); gl.uniform1f(U.uSpill, it.spill || 0); gl.uniform1f(U.uGlow, it.glow); gl.uniform1f(U.uKind, it.kind || 0); gl.uniform1f(U.uWear, it.wear == null ? 1 : it.wear);
       gl.depthMask(it.alpha > 0.995);
       gl.drawElements(gl.TRIANGLES, it.cnt || g.n3, g.it, (it.first || 0) * (g.it === gl.UNSIGNED_INT ? 4 : 2)); calls++; tris += (it.cnt || g.n3) / 3; }   /* (v415 TI) */
-    gl.depthMask(true);
+    gl.depthMask(true); if (skA) { gl.disableVertexAttribArray(3); gl.vertexAttrib4f(3, 0, 0, 0, 0); }
     return cv;
   }
   /* halos(c, list): soft feathered light discs composited with 'lighter' over what is drawn (a ring's, a blade edge's, a
@@ -8033,6 +8485,6 @@ void main() {
     for (const h of list) { const a = Math.max(0, Math.min(1, h.a == null ? 0.3 : h.a)); if (!(a > 0.004) || !(h.r > 0)) continue; const sp = haloSprite(HALO[h.col] || h.col || HALO.mint); if (!sp) break; const ry = h.r * (h.sy == null ? 1 : h.sy); c.globalAlpha = a; c.drawImage(sp, h.x - h.r, h.y - ry, h.r * 2, ry * 2); }
     c.restore(); }
   /* (v426 BL) free a mesh's GPU buffers (its arrays stay: it uploads again when next drawn) */
-  function free(M) { if (M && M.gl && gl && M.gl.gen === gen && !gl.isContextLost()) { try { gl.deleteBuffer(M.gl.p); gl.deleteBuffer(M.gl.n); gl.deleteBuffer(M.gl.a); gl.deleteBuffer(M.gl.i); } catch (e) {} } if (M) M.gl = null; }
-  return { builder, ok, render, touch, touchGeo, halos, HALO, free /* v426 BL */, ready, hold /* v479 TP */, get compiled() { return !!prog && !PEND; } /* v479 TP */, get parallel() { return !!PAR; } /* v479 TP */, get stats() { return { calls, tris, gl2: isGL2, lost, failed, soft }; }, get soft() { return soft; }, get canvas() { return cv; }, loseForTest() { LX = gl && gl.getExtension('WEBGL_lose_context'); if (LX) LX.loseContext(); return !!LX; }, restoreForTest() { if (LX) LX.restoreContext(); } };
+  function free(M) { if (M && M.gl && gl && M.gl.gen === gen && !gl.isContextLost()) { try { gl.deleteBuffer(M.gl.p); gl.deleteBuffer(M.gl.n); gl.deleteBuffer(M.gl.a); gl.deleteBuffer(M.gl.i); if (M.gl.b) gl.deleteBuffer(M.gl.b); } catch (e) {} } if (M) M.gl = null; }
+  return { builder, ok, render, touch, touchGeo, halos, HALO, free /* v426 BL */, ready, hold /* v479 TP */, get compiled() { return !!prog && !PEND; } /* v479 TP */, get parallel() { return !!PAR; } /* v479 TP */, get stats() { return { calls, tris, gl2: isGL2, lost, failed, soft }; }, get soft() { return soft; }, get canvas() { return cv; }, BONES, skinOk, renderSkin, skinDetail, skinDetailFree /* (BH) Bahamut's program */, get info() { return { renderer: RN, backend: gl ? (isGL2 ? 'WebGL2' : 'WebGL1') : 'none', soft, skin: !!progK && genK === gen, skinFailed: failK, skinMs: progK ? msK : 0, skinTexBytes: TXK && TXK.gen === gen ? TXK.bytes : 0, maxVertexUniforms: maxVU, needVertexUniforms: NEEDVU, shared: !!prog, parallel: !!PARK }; }, loseForTest() { LX = gl && gl.getExtension('WEBGL_lose_context'); if (LX) LX.loseContext(); return !!LX; }, restoreForTest() { if (LX) LX.restoreContext(); } };
 })();

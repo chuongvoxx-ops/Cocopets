@@ -1016,6 +1016,12 @@ body.in-map .toast{z-index:40}
 .an-tile img[src*="anima/scorpio."]{object-position:35% 15%}.an-splash img[src*="anima/scorpio."]{object-position:40% 30%}
 .an-tile img[src*="anima/aquarius."]{object-position:50% 30%}.an-splash img[src*="anima/aquarius."]{object-position:50% 40%}
 .an-tile img[src*="anima/pisces."]{object-position:8% 45%}.an-splash img[src*="anima/pisces."]{object-position:30% 40%}
+.an-tile img[src*="anima/ophiuchus."]{object-position:50% 30%}.an-splash img[src*="anima/ophiuchus."]{object-position:50% 42%}
+/* BH: the Thirteenth Anima's designation and his attacks' numbers on his page */
+.an-xiii{margin:10px 0 0;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,rgba(60,8,16,.5),rgba(20,8,14,.5));border:1px solid rgba(255,47,69,.45)}
+.an-xiii h4{margin:0 0 6px;font-size:13px;letter-spacing:.08em;color:#FFD9B0;display:flex;align-items:baseline;gap:8px}.an-xiii h4 b{font-size:22px;color:#FF2F45;font-family:Georgia,'Times New Roman',serif;letter-spacing:.04em}
+.an-xiii dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:12px}.an-xiii dt{color:#F3E8E4}.an-xiii dt small{display:block;color:#C9B4B0;font-size:11px;line-height:1.3}.an-xiii dd{margin:0;text-align:right;color:#FFD9B0;font-variant-numeric:tabular-nums;white-space:nowrap;align-self:start}
+.an-xiii dt.ult,.an-xiii dd.ult{color:#FF6A78;font-weight:700}.an-xiii p{margin:8px 0 0;font-size:11px;color:#C9B4B0;line-height:1.35}
 .an-tile b,.an-tile small{text-align:center}
 .an-tile b{font-size:11.5px;line-height:1.1}
 .an-tile small{font-size:10px;color:#FFE37A;line-height:1.2}

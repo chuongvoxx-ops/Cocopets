@@ -287,12 +287,13 @@ const AnimaPortrait = (() => {
     // drawn across it, and the round night-blue platform inlaid with gold far below
     ophiuchus: { back(c, w, h, k, R) {
         sky(c, w, h, [[0, '#010309'], [0.35, '#06112A'], [0.62, '#0E2050'], [0.78, '#1A2A5C'], [1, '#05060F']]);
-        nebula(c, w * 0.5, h * 0.36, w * 0.62, h * 0.2, ['#2AD6C8', '#3F6FFF', '#B05CFF', '#FFD36B'], 22, R, 0.16 + k * 0.05);
-        stars(c, w, h, 150, R, { y1: 0.82, a: 0.85, glow: '#BFF4FF' });
+        nebula(c, w * 0.5, h * 0.36, w * 0.62, h * 0.2, ['#FF2F45', '#8E0A18', '#FF7A4A', '#FFD36B'], 22, R, 0.16 + k * 0.05);   // BH: a scarlet sky under an eclipse (the Thirteenth Anima's own colours)
+        stars(c, w, h, 150, R, { y1: 0.82, a: 0.85, glow: '#FFD9B0' });
+        add(c, () => { blot(c, w * 0.5, h * 0.2, w * 0.2, '#FF2F45', 0.3 + k * 0.05); }); c.fillStyle = '#05020A'; c.beginPath(); c.arc(w * 0.5, h * 0.2, w * 0.085, 0, TAU); c.fill(); add(c, () => { c.strokeStyle = 'rgba(255,90,70,.8)'; c.lineWidth = Math.max(1, w / 180); c.beginPath(); c.arc(w * 0.5, h * 0.2, w * 0.088, 0, TAU); c.stroke(); });
         // the constellation, faint, behind it
         const CS = CONSTELLATION.ophiuchus, cx0 = w * 0.18, cy0 = h * 0.06, cw = w * 0.64, chh = h * 0.6;
         add(c, () => { c.strokeStyle = 'rgba(255,233,168,.22)'; c.lineWidth = Math.max(1, w / 300); CS.e.forEach(([i, j]) => { c.beginPath(); c.moveTo(cx0 + CS.p[i][0] * cw, cy0 + CS.p[i][1] * chh); c.lineTo(cx0 + CS.p[j][0] * cw, cy0 + CS.p[j][1] * chh); c.stroke(); }); CS.p.forEach(([x, y]) => star4(c, cx0 + x * cw, cy0 + y * chh, w * 0.012, '#FFF4D0', 0.75)); });
-        rays(c, w * 0.5, h * 0.42, 14, h * 0.95, w * 0.045, '#FFE9A8', 0.05 + k * 0.025, R, 0, TAU);
+        rays(c, w * 0.5, h * 0.42, 14, h * 0.95, w * 0.045, '#FF6A5A', 0.04 + k * 0.02, R, 0, TAU);
         // the platform: a broad disc of night-blue stone ringed in gold, seen from above the horizon
         const py = h * 0.84, prx = w * 0.62, pry = h * 0.1;
         c.save(); c.translate(w * 0.5, py); c.scale(1, pry / prx);
@@ -330,7 +331,7 @@ const AnimaPortrait = (() => {
   function canvas(id, k, w, h, o) { const key = `${id}${k}|${w}x${h}|${(o && o.zoom) || 1}`; let cv = canvases.get(key); if (!cv) { cv = render(id, k, w, h, o); canvases.set(key, cv); } return cv; }
   /* (v615) the Anima's own artwork as its menu picture, where the user has given one (assets/anima/<key>.webp, a crop of the
      concept sheet's hero painting; anima/ beside the page on the web build); the painted portrait stays for the rest */
-  const ART = { aries: 1, taurus: 1, gemini: 1, cancer: 1, leo: 1, virgo: 1, scorpio: 1, aquarius: 1, pisces: 1 }, ART_V = 616;
+  const ART = { aries: 1, taurus: 1, gemini: 1, cancer: 1, leo: 1, virgo: 1, scorpio: 1, aquarius: 1, pisces: 1, ophiuchus: 1 /* BH: the Thirteenth Anima's painting */ }, ART_V = 629;
   function artURL(id) { if (!ART[id]) return null; let web = false; try { web = /github\.io$/.test(location.hostname); } catch (e) {} return `${web ? 'anima/' : 'assets/anima/'}${id}.webp?v=${ART_V}`; }
   function portrait(id, k, w, h, o) { const a = !(o && o.model) && artURL(id); if (a) return a;   // (v617: the three form cards keep the painted in-game model, o.model)
     const key = `${id}${k}|${w}x${h}|${(o && o.zoom) || 1}`; let u = urls.get(key); if (!u) { u = canvas(id, k, w, h, o).toDataURL('image/jpeg', 0.9); urls.set(key, u); } return u; }
@@ -343,7 +344,7 @@ const AnimaPortrait = (() => {
      that square (null until it is ready, or for the four without artwork: the caller keeps its painted model). The HUD bakes
      its round picture from it once per size (20g btnPic), so a frame lays down one kept picture, never the full painting. */
   const FACE = { aries: [0.25, 0.29, 0.36], taurus: [0.80, 0.31, 0.55], gemini: [0.46, 0.19, 0.46], cancer: [0.41, 0.19, 0.27], leo: [0.13, 0.34, 0.40],
-    virgo: [0.535, 0.21, 0.32], scorpio: [0.405, 0.25, 0.22], aquarius: [0.375, 0.31, 0.32], pisces: [0.17, 0.45, 0.60] }, FACE_PX = 192;
+    virgo: [0.535, 0.21, 0.32], scorpio: [0.405, 0.25, 0.22], aquarius: [0.375, 0.31, 0.32], pisces: [0.17, 0.45, 0.60], ophiuchus: [0.515, 0.345, 0.34] /* BH */ }, FACE_PX = 192;
   const faces = new Map();   // id -> { cv } once ready, { busy } while loading, { fail } when it could not load
   function cropFace(id, im) {
     const [fx, fy, fd] = FACE[id], W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, D = Math.min(fd * H, W, H);
