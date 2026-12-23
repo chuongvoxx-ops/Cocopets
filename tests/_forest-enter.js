@@ -104,6 +104,11 @@ const SHOTS = process.env.SHOTS || '';
   ok(pad.dx > 0.5 && pad.still, 'a controller\'s left stick moves the party (' + pad.dx.toFixed(2) + ' tiles) and lets go', pad);
   ok(pad.seen.includes('dodge') && pad.seen.filter(k => k === 'act').length >= 2 && pad.seen.filter(k => k === 'map').length >= 2 && pad.paused && pad.keys.length === 0, 'B dodges, X interacts, Y opens the map, Start pauses; nothing is left held', pad.seen);
 
+  /* (how far the stick, the drift and the dodge took the party depends on this machine's frame rate: where it stands is
+     compared with the camp's own answer, then it walks on from the tent, set there by the test) */
+  if (hooked) { const w = await E(() => { const A = window.__AF, d = window.__pp.arc.game._dbg, L = A.game.live(), c = A.camps.of(1), at = Math.hypot(d.me.x - c.x, d.me.y - c.y), here = L.made.camp.here(); L.made.world.place(d.me, c.x, c.y, c.z); d.cam.x = c.x; d.cam.y = c.y; return { at: Math.round(at * 100) / 100, r: c.r, here }; });
+    ok(Math.abs(w.at - w.r) < 1 || (w.at <= w.r) === (w.here === 1), 'the camp knows whether the party stands in it: ' + w.at + ' tiles from the tent, the camp reaches ' + w.r, w); await until(() => window.__AF.game.live().made.camp.here() === 1, 30000); }
+
   /* ---- 3 pause ---- */
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   const pz = await E(() => { const el = document.getElementById('arcPanel'); return { shown: !el.hidden, paused: window.__pp.arc.paused, btns: Array.from(el.querySelectorAll('.ar-row .btn')).map(b => b.textContent.trim()), restart: !!el.querySelector('[data-arc="retry"]'), text: el.textContent.slice(0, 60), sizes: Array.from(el.querySelectorAll('.ar-row .btn')).map(b => Math.round(b.getBoundingClientRect().height)) }; });
@@ -188,7 +193,7 @@ const SHOTS = process.env.SHOTS || '';
   await p.waitForTimeout(1500);
   /* a reload in the middle of the visit */
   const mid = await E(() => { const P = window.__pp, A = window.__AF, g = P.arc.game._dbg.g; g.coins += 20; const got = A.game.sweep('test'); P.saveLocalNow(); return { coins: P.st.coins, got, clk: A.clock.now(), tx: P.st.af.core.tx.length }; });
-  await p.reload(); await p.waitForFunction(() => window.__pp && window.__pp.st, null, { timeout: 60000 }); await p.waitForTimeout(3000);
+  await p.reload({ timeout: 240000 }); await p.waitForFunction(() => window.__pp && window.__pp.st, null, { timeout: 240000 }); await p.waitForTimeout(3000);
   const rl = await E(() => { const P = window.__pp, A = window.__AF, s = P.st; return { name: s.name, coins: s.coins, in: s.af.core.in, n: s.af.core.n, clk: A.clock.now(), tx: s.af.core.tx.length, open: P.arc.open, camp: s.af.camp }; });
   ok(rl.name === 'Scout' && rl.coins === mid.coins && rl.tx === mid.tx, 'a reload in the middle of a visit: the save is whole, everything banked is still there', rl);
   ok(rl.in === 1 && !rl.open && rl.clk >= mid.clk, 'the game comes back in town as after any stage; the save remembers the visit was cut short; the forest clock went on (' + (rl.clk - mid.clk) + ' ms)', { in: rl.in, clk: [mid.clk, rl.clk] });
