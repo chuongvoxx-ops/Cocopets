@@ -3,10 +3,13 @@
 // the screen's width), how far his body's heading is turned from the camera (the wings must stay presented, never a line), and what he covers:
 // the pet's box, the HUD's top bar. A still of every state is written to OUT.
 // usage: HTML=test.html GL=1 OUT=/dir node tests/_bahamut-size.js   (GL=1 is needed: without it the stand-in rig is measured, and the test says so)
+//        PHONE=375x667:20 another screen and its safe area at the top (px); QUICK=1 the hover and the ultimate only (the crest under the bar on every phone)
 const L = require('./_bahamut-lib.js'); const fs = require('fs'), path = require('path');
 (async () => {
   const OUT = path.resolve(process.env.OUT || '/home/claude/work/baha-moves/size'); fs.mkdirSync(OUT, { recursive: true });
-  const T = await L.open({ gl: !!process.env.GL, dpr: +(process.env.DPR || 1) }), page = T.page; const fails = [], ok = (c, m) => { if (!c) fails.push(m); return c; };
+  const PH = /^(\d+)x(\d+)(?::(\d+))?$/.exec(process.env.PHONE || '390x844'), T = await L.open({ gl: !!process.env.GL, dpr: +(process.env.DPR || 1), viewport: { width: +PH[1], height: +PH[2] } }), page = T.page;
+  if (PH[3]) { await page.evaluate(v => { document.documentElement.style.setProperty('--sat', v + 'px'); window.dispatchEvent(new Event('resize')); }, +PH[3]); await page.waitForTimeout(400); }
+  console.log('phone ' + PH[0] + ': ' + JSON.stringify(await page.evaluate(() => { const c = document.getElementById('arcCanvas').getBoundingClientRect(), h = document.querySelector('.arc-hud'), r = h && h.getBoundingClientRect(); return { canvasTop: Math.round(c.top), canvasH: Math.round(c.height), hudBottom: r ? Math.round(r.bottom) : null, W: innerWidth, H: innerHeight }; }))); const fails = [], ok = (c, m) => { if (!c) fails.push(m); return c; };
   console.log('setup', JSON.stringify({ painter: T.setup.gl, model: T.setup.model ? 'BAHA_GL' : 'stand-in rig' }));
   await page.evaluate(() => { const B = window.__BH, G = window.BAHA_GL; B.rec = { X: 0, Y: 0, size: 0, n: 0, fail: 0 };
     if (G && !G.__rec) { const d0 = G.draw; G.draw = function (c, X, Y, size, S, o) { const r = d0.apply(this, arguments); if (S && S._bh !== undefined || true) { B.rec.X = X; B.rec.Y = Y; B.rec.size = size; B.rec.S = S; if (r) B.rec.n++; else B.rec.fail++; } return r; }; G.__rec = 1; }
@@ -34,7 +37,7 @@ const L = require('./_bahamut-lib.js'); const fs = require('fs'), path = require
   R.fly = await shot('flight', () => { const B = window.__BH; B.place([]); const a = B.a(); a.life = 25; const hx = B.home.x; for (let i = 0; i < 40; i++) { B.home.x = hx + 2.2 * Math.sin(i / 40 * 3.1); B.step(1 / 30, 1 / 30); a.life = 25; } B.homeX0 = hx; });
   await page.evaluate(() => { const B = window.__BH; B.home.x = B.homeX0; B.step(1.2); });
   // each attack at marked moments, on both sides
-  const CAST = async (name, kind, lay, at, o2) => { for (const side of [1, -1]) { for (const t of at) { R[name + (side > 0 ? 'R' : 'L') + t] = await shot(`${name}-${side > 0 ? 'right' : 'left'}-${String(t).replace('.', '')}`, ({ kind, lay, t, side, o2 }) => { const B = window.__BH, M = B.AN.bh; B.place(lay.map(q => [q[0] * side, q[1]].concat(q[2] ? [q[2]] : []))); const a = B.a(); a.life = 25; a.bh.thinkT = 1e9; if (a.bh.act) M.interrupt(a); B.step(0.8); a.life = 25; a.bh.cd[kind] = 0;
+  const CAST = async (name, kind, lay, at, o2) => { if (process.env.QUICK === '1') return; for (const side of [1, -1]) { for (const t of at) { R[name + (side > 0 ? 'R' : 'L') + t] = await shot(`${name}-${side > 0 ? 'right' : 'left'}-${String(t).replace('.', '')}`, ({ kind, lay, t, side, o2 }) => { const B = window.__BH, M = B.AN.bh; B.place(lay.map(q => [q[0] * side, q[1]].concat(q[2] ? [q[2]] : []))); const a = B.a(); a.life = 25; a.bh.thinkT = 1e9; if (a.bh.act) M.interrupt(a); B.step(0.8); a.life = 25; a.bh.cd[kind] = 0;
           const o = kind === 'cross' ? { m: B.mons[0] } : kind === 'star' ? (o2 && o2.lone ? { m: B.mons[0] } : { mode: 'pack', x: B.me.x + 3.0 * side, y: B.me.y - 0.4 }) : kind === 'sweep' ? null : null; if (kind === 'sweep') { a.x = B.me.x + 0.3 * side; a.y = B.me.y - 0.4; }
           if (!M.cast(a, kind, o)) return { err: 'refused' }; let tt = 0, reach = 0; const AW = { x: 0, y: 0, z: 0 }; while (tt < t - 1e-6) { B.step(1 / 60); tt += 1 / 60; a.life = 25; a.bh.thinkT = 1e9; if (kind === 'sweep' && tt > 0.3 && M.anW(a, 'tailTip', AW)) reach = Math.max(reach, Math.abs(AW.x - a.x)); }
           return kind === 'sweep' && t > 0.6 ? { tailReachTiles: +reach.toFixed(2), sweepR: M.CFG.sweep.R } : null; }, { kind, lay, t, side, o2: o2 || null }); } } };
