@@ -1230,7 +1230,7 @@ const BAHA_GL = (() => {
   let NOGL = false, FAIL = 0, RETRY = 0, LASTF = 0;
   const fail = e => { const t = nowMs(); if (t - LASTF > 20000) FAIL = 0; LASTF = t; if (++FAIL >= 3) NOGL = true; else RETRY = t + 1500; try { console.warn('Bahamut GL: ' + String(e && e.stack || e)); } catch (e2) {} };
   function usable() {
-    if (NOGL || (RETRY && nowMs() < RETRY) || flag('__BH_GL') === 0 || typeof GLM === 'undefined' || !RH || !GLM.skinOk || !(GLM.BONES >= 48) || !GLM.skinOk(flag('__BH_SYNC') === 1)) return false;   /* (his own program in GLM: compiled on the first ask, in the background where the driver can; false while it compiles and on a device that cannot take it) */
+    if (NOGL || (RETRY && nowMs() < RETRY) || flag('__BH_GL') === 0 || typeof GLM === 'undefined' || !RH || !GLM.skinOk || !(GLM.BONES >= 48) || !GLM.skinOk(flag('__BH_SYNC') === 1, flag('__BH_GL') === 1 || flag('__NG_GL') === 1 /* (BH-final: on a software rasteriser only where a test forces him: nothing is compiled there otherwise) */)) return false;   /* (his own program in GLM: compiled on the first ask, in the background where the driver can; false while it compiles and on a device that cannot take it) */
     return !(GLM.soft && !(flag('__BH_GL') === 1 || flag('__NG_GL') === 1));
   }
   let IDLE = 0, WANTF = false, FULLT = 0, FULLTM = 0; const FULLKEEP = 4000;
