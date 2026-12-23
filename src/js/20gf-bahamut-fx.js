@@ -433,7 +433,7 @@ void main() {
           for (let s = 0; s < 2; s++) { if (!H.anW(a, SHN[s], AW) || !H.anW(a, WNM[p * 2 + s], AW2)) continue; const x0 = sx(AW.x), y0 = sy(AW.y), x1 = sx(AW2.x), y1 = sy(AW2.y), p1 = cl(u), p0 = max(0, p1 - 0.75);
             Q.rbeam(x0 + (x1 - x0) * p0, y0 + (y1 - y0) * p0, x0 + (x1 - x0) * p1, y0 + (y1 - y0) * p1, Tz * 0.2 * SKs(), p === 1 ? COL.gold : COL.scarlet, 0.5 * k, 0, 1); Q.glow(x0 + (x1 - x0) * p1, y0 + (y1 - y0) * p1, Tz * 0.4, p === 1 ? COL.pale : COL.scarlet, 0.6 * k * (1 - sstep(0.85, 1.2, u)));
             if (u > 0.9) { const g = (u - 0.9) / 0.7; P.flare(Q, x1, y1, Tz * (1.1 - 0.4 * g), p === 1 ? COL.gold : COL.scarlet, 1.1 * (1 - g) * al, 0.4); } } } }
-      if (S2.starOpen > 0.05 && H.anW(a, 'star', AW)) { const k = cl(S2.starOpen) * al, pu = 0.85 + 0.15 * sin(clock * 9); P.flare(Q, sx(AW.x), sy(AW.y), Tz * (0.9 + 1.3 * k) * pu * SKs(), COL.star, 0.9 * k, 0); Q.glow(sx(AW.x), sy(AW.y), Tz * 0.8 * k * SKs(), COL.star, 0.5 * k); }
+      if (S2.starOpen > 0.05 && H.anW(a, 'star', AW)) { const k = cl(S2.starOpen) * al, pu = 0.88 + 0.12 * sin(clock * 2.4);   /* (0.38 Hz: the star breathes with him) */ P.flare(Q, sx(AW.x), sy(AW.y), Tz * (0.9 + 1.3 * k) * pu * SKs(), COL.star, 0.9 * k, 0); Q.glow(sx(AW.x), sy(AW.y), Tz * 0.8 * k * SKs(), COL.star, 0.5 * k); }
       if (a.st === 'leave' && H.anW(a, 'star', AW)) { const u = cl((a.lv || 0) / 0.7), w = bump(u, 0, 0.25, 0.5, 1); P.flare(Q, sx(AW.x), sy(AW.y), Tz * (0.6 + 1.6 * u), COL.ember, 0.9 * w, 0.3 * u); Q.glow(sx(AW.x), sy(AW.y), Tz * (1 + 2 * u), COL.scarlet, 0.4 * w); } }
 
     /* ===== the 2D pictures (no painter): the same pools and states as plain canvas shapes ===== */
