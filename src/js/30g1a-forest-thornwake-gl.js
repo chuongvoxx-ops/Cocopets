@@ -56,13 +56,13 @@ const AF_BM = (() => {
       v(p, nn, m, e, a, o, h, x, y) { h = h || HB; A.push(p[0], p[1], p[2], nn[0], nn[1], nn[2], m, e || 0, a == null ? 1 : a, x || 0, y || 0, CC[0], CC[1], CC[2]); B.push(h[0], h[1], h[2], o == null ? 1 : o); return n++; },
       tri(a, b, c) { I.push(a, b, c); }, quad(a, b, c, d) { I.push(a, b, c, a, c, d); },
       /* the body: surface nets over the field's box */
-      skin(F, h, m, o) { o = o || {}; const P = F.P, lo = [9, 9, 9], hi = [-9, -9, -9]; for (const s of P) for (let i = 0; i < 3; i++) { lo[i] = min(lo[i], s.lo[i]); hi[i] = max(hi[i], s.hi[i]); }
+      *skin(F, h, m, o) { o = o || {}; const P = F.P, lo = [9, 9, 9], hi = [-9, -9, -9]; for (const s of P) for (let i = 0; i < 3; i++) { lo[i] = min(lo[i], s.lo[i]); hi[i] = max(hi[i], s.hi[i]); }
         const N = [0, 1, 2].map(i => Math.ceil((hi[i] - lo[i]) / h) + 5), O = lo.map(v => v - 2 * h), D = new Float32Array(N[0] * N[1] * N[2]).fill(9), ix = (i, j, k) => i + N[0] * (j + N[1] * k);
-        for (const s of P) { const m2 = s.k + 2 * h, a = [0, 1, 2].map(i => max(0, Math.floor((s.lo[i] - m2 - O[i]) / h))), b = [0, 1, 2].map(i => min(N[i] - 1, Math.ceil((s.hi[i] + m2 - O[i]) / h))); for (let k = a[2]; k <= b[2]; k++) for (let j = a[1]; j <= b[1]; j++) for (let i = a[0]; i <= b[0]; i++) { const t = ix(i, j, k); D[t] = F.sm(D[t], F.ds(s, O[0] + i * h, O[1] + j * h, O[2] + k * h), s.k); } }
+        let wk = 0; for (const s of P) { if (++wk % 6 === 0) yield; const m2 = s.k + 2 * h, a = [0, 1, 2].map(i => max(0, Math.floor((s.lo[i] - m2 - O[i]) / h))), b = [0, 1, 2].map(i => min(N[i] - 1, Math.ceil((s.hi[i] + m2 - O[i]) / h))); for (let k = a[2]; k <= b[2]; k++) for (let j = a[1]; j <= b[1]; j++) for (let i = a[0]; i <= b[0]; i++) { const t = ix(i, j, k); D[t] = F.sm(D[t], F.ds(s, O[0] + i * h, O[1] + j * h, O[2] + k * h), s.k); } }
         const V = new Int32Array(D.length).fill(-1), out = [], E = [[0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 3], [2, 6], [3, 7], [4, 5], [4, 6], [5, 7], [6, 7]];
-        for (let k = 0; k < N[2] - 1; k++) for (let j = 0; j < N[1] - 1; j++) for (let i = 0; i < N[0] - 1; i++) { const c = []; let neg = 0; for (let t = 0; t < 8; t++) { const d = D[ix(i + (t & 1), j + ((t >> 1) & 1), k + (t >> 2))]; c.push(d); if (d < 0) neg++; } if (!neg || neg === 8) continue;
+        for (let k = 0; k < N[2] - 1; k++) for (let j = 0; j < N[1] - 1; j++) { if (j === 0 && k % 3 === 0) yield; for (let i = 0; i < N[0] - 1; i++) { const c = []; let neg = 0; for (let t = 0; t < 8; t++) { const d = D[ix(i + (t & 1), j + ((t >> 1) & 1), k + (t >> 2))]; c.push(d); if (d < 0) neg++; } if (!neg || neg === 8) continue;
           let sx = 0, sy = 0, sz = 0, cn = 0; for (const [a, b] of E) if ((c[a] < 0) !== (c[b] < 0)) { const u = c[a] / (c[a] - c[b]); sx += mix(a & 1, b & 1, u); sy += mix((a >> 1) & 1, (b >> 1) & 1, u); sz += mix(a >> 2, b >> 2, u); cn++; }
-          let p = [O[0] + (i + sx / cn) * h, O[1] + (j + sy / cn) * h, O[2] + (k + sz / cn) * h], g = F.grad(p); p = mad(p, g, -F.f(p)); g = F.grad(p); const H = F.hold(p), id = M.v(o.dent ? mad(p, g, o.dent(p, g)) : p, g, m, o.tone ? o.tone(p, g, H.tone) : H.tone, o.aux ? o.aux(p, g) : 0.5, F.occ(p, g), [H.a, H.b, H.w]); V[ix(i, j, k)] = id; out.push({ p, n: g, a: H.a, b: H.b, w: H.w, tone: H.tone }); }
+          let p = [O[0] + (i + sx / cn) * h, O[1] + (j + sy / cn) * h, O[2] + (k + sz / cn) * h], g = F.grad(p); p = mad(p, g, -F.f(p)); g = F.grad(p); const H = F.hold(p), id = M.v(o.dent ? mad(p, g, o.dent(p, g)) : p, g, m, o.tone ? o.tone(p, g, H.tone) : H.tone, o.aux ? o.aux(p, g) : 0.5, F.occ(p, g), [H.a, H.b, H.w]); V[ix(i, j, k)] = id; out.push({ p, n: g, a: H.a, b: H.b, w: H.w, tone: H.tone }); } }
         for (let k = 1; k < N[2] - 1; k++) for (let j = 1; j < N[1] - 1; j++) for (let i = 1; i < N[0] - 1; i++) { const d = D[ix(i, j, k)] < 0; for (let x = 0; x < 3; x++) { const e = [x === 0 ? 1 : 0, x === 1 ? 1 : 0, x === 2 ? 1 : 0], d2 = D[ix(i + e[0], j + e[1], k + e[2])] < 0; if (d === d2) continue; const u = [x === 1 ? 1 : 0, x === 2 ? 1 : 0, x === 0 ? 1 : 0], w = [x === 2 ? 1 : 0, x === 0 ? 1 : 0, x === 1 ? 1 : 0];
           const a = V[ix(i, j, k)], b = V[ix(i - u[0], j - u[1], k - u[2])], c = V[ix(i - u[0] - w[0], j - u[1] - w[1], k - u[2] - w[2])], z = V[ix(i - w[0], j - w[1], k - w[2])]; if (a < 0 || b < 0 || c < 0 || z < 0) continue; if (d) M.quad(a, b, c, z); else M.quad(a, z, c, b); } }
         return out; },
@@ -156,7 +156,10 @@ const AF_BM = (() => {
   const DEF = {}, CH = {}, X0 = [0, 0, 0, 0, 0, 0, 0, 0];
   const def = (id, d) => { d.id = id; d.mesh = {}; DEF[id] = d; return d; };
   /* a boss's mesh at a level of detail: 1 a fight's, 2 the studio's and the Bestiary's */
-  function mesh(id, lod) { const D = DEF[id]; if (!D) return null; lod = lod || 1; if (D.mesh[lod]) return D.mesh[lod]; const t0 = Date.now(), M = mesher(lod > 1 ? 1.35 : 1); D.build(M, lod); const r = M.done(); r.nv = r.n; r.ms = Date.now() - t0; return (D.mesh[lod] = r); }
+  function mesh(id, lod) { const D = DEF[id]; if (!D) return null; lod = lod || 1; if (!D.mesh[lod]) for (const q of making(D, lod)) void q; return D.mesh[lod]; }
+  function* making(D, lod) { const M = mesher(lod > 1 ? 1.35 : 1); yield* D.build(M, lod); yield; const r = M.done(); D.mesh[lod] = r; }
+  /* made ahead, a few milliseconds at a time (a boss is spawned well before it is in sight); warm() with no name: every boss, for a loading screen: -> true once all are made */
+  function warm(id) { let all = true; for (const k of id ? [id] : Object.keys(DEF)) { const D = DEF[k]; if (!D || D.mesh[1]) continue; all = false; if (D.job) continue; D.job = making(D, 1); const go = () => { const t0 = Date.now(); try { while (Date.now() - t0 < 6) if (D.mesh[1] || D.job.next().done) { D.job = null; return; } } catch (e) { D.job = null; D.bad = true; return; } setTimeout(go, 12); }; setTimeout(go, 0); } return all; }
   const low = () => typeof st !== 'undefined' && !!st && !!st.lowFx;
   /* the kit is there, and its program for these bosses is made (it is compiled in the background: until then the flat figure stands in) */
   const on = () => typeof AF_ART !== 'undefined' && AF_ART.usable() && AF_ART.ready('boss1');
@@ -167,9 +170,9 @@ const AF_BM = (() => {
     if (!L) return false; if (D.under) D.under(c, S, Z); AF_ART.blit(c, L, S.X, S.Y, S.T, 1); if (D.over) D.over(c, S, Z); return true; }
   /* from the framework's own draw(c, b, V); a recovery's u is counted here (the framework leaves it 0) */
   function hook(id, c, b, V) { if (!DEF[id]) return false; const p = V.pose, m = b.m, r = b.R && b.R.c; let u = p.u || 0; if (r && r.ph === 2) u = cl((r.t - r.M.w - r.M.a) / max(0.05, r.endAt - r.M.w - r.M.a));
-    const S = CH; S.X = V.X; S.Y = V.Y - (m.z || 0) * V.T * ZK; S.T = V.T; S.t = V.t; S.a = m.a; S.x = m.x; S.y = m.y; S.k = p.k; S.ix = p.ix; S.u = u; S.side = p.side || 1; S.hp = m.maxhp > 0 ? m.hp / m.maxhp : 1; S.flex = b.flex; S.st = b.own; return draw(id, c, S); }
+    const S = CH; S.X = V.X; S.Y = V.Y - (m.z || 0) * V.T * ZK; S.T = V.T; S.t = V.t; S.a = m.a; S.x = m.x; S.y = m.y; S.k = p.k; S.ix = p.ix; S.u = u; S.side = p.side || 1; S.hp = m.maxhp > 0 ? m.hp / m.maxhp : 1; S.flex = b.flex; S.st = b.own; if (!DEF[id].mesh[1]) { warm(id); return false; } return draw(id, c, S); }
   function free() { for (const id in DEF) DEF[id].mesh = {}; }
-  return { PI, TAU, GY, ZK, cl, mix, ss, add, sub, mul, mad, dot, len, nrm, crs, lerp, rng, qm, qa, qr, qn, arc, eul, field, mesher, curve, rig, spring, feet, kick, def, DEF, mesh, pose, draw, hook, free, on, low };
+  return { PI, TAU, GY, ZK, cl, mix, ss, add, sub, mul, mad, dot, len, nrm, crs, lerp, rng, qm, qa, qr, qn, arc, eul, field, mesher, curve, rig, spring, feet, kick, def, DEF, mesh, pose, draw, hook, warm, free, on, low };
 })();
 
 /* ---------- Thornwake's materials, 160-169. f0: the crown's odd seams, its even seams, the lids, how hurt he is; f1: the eyes, -, the roots pulled apart.
@@ -205,7 +208,7 @@ if (typeof AF_ART !== 'undefined') { const M = (id, n, g) => AF_ART.mat(id, { n,
   bones.push(['tail1', 'hips', [-1.72, 0, 1.55]], ['tail2', 'tail1', [-2.0, 0, 1.22]], ['tail3', 'tail2', [-2.12, 0, 0.88]]);
   const RIG = B.rig(bones), ix = RIG.ix;
 
-  function build(M, lod) {
+  function* build(M, lod) {
     const P = [], m = (o, mir) => { P.push(Object.assign(o, { b: ix[o.b] })); if (mir) { const c = Object.assign({}, o); c.a = [o.a[0], -o.a[1], o.a[2]]; if (o.b2) c.b2 = [o.b2[0], -o.b2[1], o.b2[2]]; if (o.q) c.q = [-o.q[0], o.q[1], -o.q[2], o.q[3]]; c.b = ix[mir]; P.push(c); } };
     /* the masses: a barrel of a chest, the hump over it, the light hindquarters, a short thick neck, the low head */
     m({ b: 'chest', a: [0.45, 0, 1.42], r: [0.98, 0.86, 0.86], k: 0.3, tone: 0.16 }); m({ b: 'chest', a: [0.36, 0, 2.02], r: [0.82, 0.54, 0.5], k: 0.34, tone: 0.1 }); m({ b: 'body', a: [-0.45, 0, 1.28], r: [1.0, 0.64, 0.62], k: 0.3, tone: 0.24 }); m({ b: 'hips', a: [-1.18, 0, 1.3], r: [0.64, 0.58, 0.56], k: 0.28, tone: 0.3 });
@@ -215,7 +218,7 @@ if (typeof AF_ART !== 'undefined') { const M = (id, n, g) => AF_ART.mat(id, { n,
     m({ b: 'fuL', a: [0.64, -0.54, 1.2], b2: [0.8, -0.66, 0.68], r: 0.4, r2: 0.24, k: 0.18, tone: 0.34 }, 'fuR'); m({ b: 'flL', a: [0.8, -0.66, 0.66], b2: [0.78, -0.68, 0.24], r: 0.2, r2: 0.16, k: 0.1, tone: 0.46 }, 'flR');
     m({ b: 'huL', a: [-1.14, -0.42, 1.12], r: [0.42, 0.27, 0.5], q: B.qa(0, 1, 0, 0.35), k: 0.18, tone: 0.3 }, 'huR'); m({ b: 'huL', a: [-1.26, -0.46, 0.92], b2: [-1.4, -0.52, 0.66], r: 0.25, r2: 0.155, k: 0.14, tone: 0.36 }, 'huR'); m({ b: 'hlL', a: [-1.4, -0.52, 0.66], b2: [-1.25, -0.54, 0.24], r: 0.145, r2: 0.14, k: 0.08, tone: 0.44 }, 'hlR');
     const F = B.field(P), wedge = p => { const x = p[0], w = x > 0.1 ? mix(1.02, 0.36, cl((x - 0.1) / 0.95)) : mix(1.02, 0.5, cl((0.1 - x) / 1.25)); return cl(1.35 - abs(p[1]) / w * 1.05) * cl((1.12 - x) * 4) * cl((x + 1.3) * 4) * cl((p[2] - 1.2) * 3); };
-    const V = M.skin(F, lod > 1 ? 0.08 : 0.122, 160, { aux: (p, n) => cl(wedge(p) * 1.1 + (p[0] > 0.7 && p[0] < 1.6 && abs(p[1]) < 0.2 && n[2] > 0.5 ? 0.9 : 0)) });
+    const V = yield* M.skin(F, lod > 1 ? 0.08 : 0.122, 160, { aux: (p, n) => cl(wedge(p) * 1.1 + (p[0] > 0.7 && p[0] < 1.6 && abs(p[1]) < 0.2 && n[2] > 0.5 ? 0.9 : 0)) });
     /* a place on the body straight below (or beside): a ray through the field */
     const on = (p, d) => { d = nrm(d); let q = p; let bq = p, bf = 9; for (let i = 0; i < 48; i++) { const f = F.f(q); if (f < bf) { bf = f; bq = q; } if (f < 0.004) break; q = mad(q, d, Math.min(f, 0.25)); } q = bq; for (let i = 0; i < 6 && F.f(q) > 0.004; i++) q = mad(q, F.grad(q), -F.f(q)); return { p: q, n: F.grad(q) }; };
 
@@ -225,11 +228,13 @@ if (typeof AF_ART !== 'undefined') { const M = (id, n, g) => AF_ART.mat(id, { n,
       const s = on([x, y * 0.92, 3.4], [0, y * 0.1, -1]), rg = Math.exp(-Math.pow((x + 0.22) / 0.55, 2)) * Math.exp(-Math.pow(y / 0.42, 2)), big = q0 > 0.72 ? 1 : 0, h = 0.14 + 0.44 * rg + r() * 0.2 + big * 0.12; CO.push([s, h]); M.column(mad(s.p, s.n, -0.14), add(mul(s.n, 0.7), [-0.5 + (r() - 0.5) * 0.35, (r() - 0.5) * 0.35, 0.55]), 0.148 + 0.045 * r() + 0.05 * big, h + 0.14, 162, { n: r() < 0.35 ? 5 : 6, seed: i * 31 + j * 7 + 400, tilt: 0.5, bev: 0.2 + 0.12 * r() }); }
     for (const s of [-1, 1]) for (const [x, z, rr, h] of [[-0.55, 1.62, 0.24, 0.3], [-0.1, 1.45, 0.27, 0.32], [0.35, 1.62, 0.2, 0.26], [-0.95, 1.62, 0.2, 0.24], [-0.32, 1.24, 0.17, 0.2]]) { const q = on([x, s * 1.6, z], [0, -s, 0]); M.hold(ix.chest, ix.body, x < -0.3 ? 0.6 : 0.1); M.column(mad(q.p, q.n, -0.1), add(q.n, [-0.35, 0, 0.35]), rr, h, 162, { n: 5, seed: Math.round(x * 100 + s * 7 + 900), tilt: 0.9, bev: 0.24 }); }
 
+    yield;
     /* moss in every joint of the wedge, a thick ridge of it behind the horns with ferns standing in it */
     M.comb(F, V, (v, q) => { const w = wedge(v.p), rd = v.p[0] > 0.75 && v.p[0] < 1.62 && abs(v.p[1]) < 0.24 && v.n[2] > 0.45; if (!rd && (w < 0.22 || v.n[2] < -0.1)) return null; return { gap: rd ? 0.1 : 0.17, len: rd ? 0.2 : 0.17, w: 0.075, dir: [-0.7, v.p[1] * 1.5, -0.35], lift: 0.8, tone: q(), seg: 2, m: 166, ao: 0.85 }; }, 5);
     for (let i = 0; i < 9; i++) { const x = 1.5 - i * 0.1, s = on([x, (i % 3 - 1) * 0.13, 3], [0, 0, -1]), a = (r() - 0.5) * 2.4 + (i % 2 ? 1.5 : -1.5); M.hold(ix.neck, ix.chest, x < 1.15 ? 0.8 : 0.2); M.fern(s.p, nrm([-0.55 + 0.25 * cos(a), sin(a), 0.7]), 0.44 + r() * 0.16, 167.1, 0.4 + r() * 0.4, 6); }
     for (let i = 0; i < 7; i++) { const c = CO[Math.floor(r() * CO.length)]; if (!c) break; M.hold(ix.rock); for (let j = 0; j < 2; j++) { const a = r() * TAU; M.fern(add(c[0].p, [0.08 * cos(a), 0.08 * sin(a), 0.04]), nrm([cos(a), sin(a), 0.7]), 0.3 + r() * 0.12, 167.1, r(), 5); } }
 
+    yield;
     /* roots: thick braids out of the wedge, over the shoulders to the brow; the flank roots (rtL, rtR) that pull apart for the Yoke */
     const root = (pts, r0, r1, hold, k, sd) => { const o = { rings: k || 13, seg: 7, twist: 5, hold, e: (u, ph) => (ph / TAU) % 1, cap: 1 }; return M.tube(pts, (u, ph) => mix(r0, r1, Math.pow(u, 0.8)) * (1 + 0.2 * sin(ph * 3 + sd) + 0.1 * sin(u * 23 + sd)), 163, o); };
     const spray = (C, us, n, hb, sz) => { for (const u of us) { const p = C(u); M.hold(hb); for (let i = 0; i < n; i++) { const a = r() * TAU, d = nrm([cos(a), sin(a), 0.35 + r() * 0.8]); M.leaf(mad(p, d, 0.05 + r() * 0.1), d, [0, 0, 1], sz * (0.8 + r() * 0.6), sz * 0.34, 167, r(), 0.15); } } };
@@ -243,17 +248,20 @@ if (typeof AF_ART !== 'undefined') { const M = (id, n, g) => AF_ART.mat(id, { n,
       for (const [x, y, h, l] of [[1.78, 0.3, 1.58, 0.42], [1.68, 0.14, 1.66, 0.32]]) { const p = [x, s * y, h], c = root([p, add(p, [-0.1, s * 0.1, l * 0.5]), add(p, [-0.16, s * 0.26, l])], 0.05, 0.012, () => [ix['helm' + n], ix.head, 0], 6, 2); spray(c, [0.7, 1], 5, ix['helm' + n], 0.11); }
       /* the flank roots */
       const rt = ix['rt' + n]; for (let i = 0; i < 3; i++) { const x = 0.62 - i * 0.56, q = on([x, s * 1.7, 1.55], [0, -s, 0]), q2 = on([x - 0.12, s * 1.7, 1.15], [0, -s, 0]), c = root([mad(on([x + 0.12, s * 0.62, 3], [0, 0, -1]).p, [0, 0, 1], 0.05), mad(q.p, q.n, 0.1), mad(q2.p, q2.n, 0.13), add(q2.p, [-0.06, s * 0.16, -0.36])], 0.115, 0.03, u => [ix.chest, rt, cl(u * 2.2 - 0.3)], 11, i + 7); spray(c, [0.3, 0.62], 4, rt, 0.1); } }
+    yield;
     /* a young tree in the wedge's back, as in the painting: branches over the rump */
     for (const [s, y] of [[-1, 0.4], [1, 0.3], [-1, 0.05]]) { const q = on([-0.72, s * y, 3], [0, 0, -1]), p = add(q.p, [0, 0, 0.1]), c = root([p, add(p, [-0.28, s * 0.14, 0.42]), add(p, [-0.62, s * (0.2 + y * 0.5), 0.6]), add(p, [-0.98, s * (0.3 + y * 0.9), 0.62])], 0.075, 0.018, () => [ix.rock, ix.body, 0.3], 10, s + 3); spray(c, [0.5, 0.68, 0.84, 1], 9, ix.rock, 0.14); bloom(add(c(0.7), [0, 0, 0.1]), [0, s * 0.3, 1], 0.1, ix.rock); }
 
     /* horns: out and down from the brow, then forward and up */
     for (const [, s] of LR) { M.hold(ix.head); M.tube([[1.8, s * 0.2, 1.36], [1.8, s * 0.55, 1.22], [1.88, s * 0.9, 1.06], [2.12, s * 1.16, 1.08], [2.42, s * 1.19, 1.38], [2.46, s * 1.0, 1.86]], (u, ph) => (0.225 * Math.pow(1 - u, 0.62) + 0.006) * (1 + 0.035 * sin(u * 46) * (1 - u) + 0.05 * sin(ph * 2)), 164, { rings: 20, seg: 9, e: (u, ph) => (ph / TAU) % 1 }); }
 
+    yield;
     /* the face: nose, nostrils, mouth, teeth, eyes, ears, beard */
     M.hold(ix.head); M.ball([2.42, 0, 0.93], [0.1, 0.2, 0.11], 168, 0.35, 1, 10); for (const [n, s] of LR) { M.ball([2.49, s * 0.115, 0.925], [0.045, 0.06, 0.048], 168.3, 0, 0, 6); M.ball([2.13, s * 0.268, 1.2], [0.085, 0.05, 0.062], 169, 0, 0.5, 10); eye(M);
       const e0 = [1.72, s * 0.36, 1.32]; M.hold(ix['ear' + n]); for (const k of [0, 1]) M.leaf(add(e0, [0, 0, k * 0.012]), [-0.5, s * 1, -0.12], [0.2, 0, 1], 0.42, 0.13, k ? 161 : 160, 0.3, 0.1); M.hold(ix.jaw); M.ball([2.3, s * 0.09, 0.79], [0.035, 0.03, 0.05], 168.2, 0, 1, 5); }
     M.hold(ix.jaw, ix.head, 0.3); M.ball([2.17, 0, 0.83], [0.2, 0.16, 0.05], 168.1, 0, 0.6, 8);
 
+    yield;
     /* fur: the mane long and heavy over shoulders and throat, short on the face, breeches on the forelegs, feathers over the hooves, tan at the ends */
     M.comb(F, V, (v, q) => { const [x, y, z] = v.p, w = wedge(v.p), s = y < 0 ? 'L' : 'R', mv = ix['mane' + s]; if (w > 0.55 && v.n[2] > 0.05) return null; if (z < 0.3) return null;
       const wild = 0.34;
@@ -334,4 +342,5 @@ if (typeof AF_ART !== 'undefined') { const M = (id, n, g) => AF_ART.mat(id, { n,
   const blink = t => { const q = t % 4.7, r = (t + 1.9) % 7.3; return Math.max(q < 0.16 ? sin(q / 0.16 * PI) : 0, r < 0.13 ? sin(r / 0.13 * PI) : 0); };
   B.def('thornwake', { rig: RIG, build, pose, place, under, over, stride: 3.1,
     x: (c, S) => [c.g1, c.g2, cl(blink(S.t) + (c.ey < 0 ? -c.ey : 0)), S.hp < 0.3 ? 1 : S.hp < 0.65 ? 0.5 : 0, cl(c.ey, 0, 1), 0, Math.max(0, c.rs), 0] });
+  if (typeof AF_BOSS !== 'undefined' && AF_BOSS.DEFS && AF_BOSS.DEFS.thornwake) AF_BOSS.DEFS.thornwake.spawn = () => { if (B.on()) B.warm('thornwake'); };
 })();

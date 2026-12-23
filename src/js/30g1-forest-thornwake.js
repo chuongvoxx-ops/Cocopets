@@ -45,6 +45,7 @@
     ],
     /* ---- the body: seen from above, facing +x ---- */
     draw(c, b, V) {
+      if (typeof AF_BM !== 'undefined' && AF_BM.hook('thornwake', c, b, V)) return;      // (FA-boss1: the living model, 30g1a; the figure below stands in without WebGL and while its program is made)
       const m = b.m, p = V.pose, t = V.t, s = p.side || 1, T = V.T, tell = p.k === 'tell' ? p.ix : -1, hit = p.k === 'strike' ? p.ix : -1, u = p.u || 0;
       const gait = p.k === 'run' ? Math.sin(t * 16) : p.k === 'walk' ? Math.sin(t * 9) : 0, shake = p.k === 'stagger' || p.k === 'stun' ? Math.sin(t * 34) * 0.05 : 0;
       c.save(); c.translate(V.X, V.Y); c.rotate(m.a); c.scale(T, T); c.translate(shake, 0); c.lineJoin = 'round';
