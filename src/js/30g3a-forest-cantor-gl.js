@@ -16,7 +16,7 @@ if (typeof AF_ART !== 'undefined') { const M = (id, n, g) => AF_ART.mat(id, { n,
   M(182, 'a violet blossom', `s.a=lin(mix(vec3(.52,.28,.80),vec3(.90,.76,1.),sm(.1,.8,s.x.y)));s.tr=.6;s.ro=.5;s.em=vec3(.3,.12,.6)*s.f0.x*.4;`);
   M(183, 'bell bronze: a figured band, green in its hollows; rung bells shine (f1: how bright each part of the ring is)', `float a=s.x.y,g=fb(s.p*7.);float bd=sm(.40,.43,a)*(1.-sm(.66,.69,a));float gl=abs(sin(s.x.x*6.283*4.+sin(a*40.)*.9));float ln=bd*(1.-sm(.2,.42,gl));float rm=1.-sm(.0,.025,min(abs(a-.39),abs(a-.70)));vec3 c=mix(vec3(.72,.45,.19),vec3(1.,.80,.45),g);c=mix(c,vec3(.17,.10,.055),max(ln,rm)*.85);float vd=sm(.52,.70,fb(s.p*5.+4.)+ln*.2);c=mix(c,vec3(.27,.56,.46),vd*.4);s.a=lin(c);s.me=.6*(1.-vd*.8);s.ro=mix(.28,.75,vd);s.n=bmp(s,-max(ln,rm)*.014+g*.006);s.em=vec3(.42,.16,.95)*(ln+.12)*s.f0.y*1.6;`);
   M(184, 'chain: links along uv.x', `float u=s.q.x*s.x.z*60.;float l=abs(fract(s.x.y*22.)-.5)*2.;if(abs(sin(s.x.x*6.283))>.55&&l<.45)s.al=0.;s.a=lin(vec3(.62,.46,.26)*(.55+.5*l));s.me=.8;s.ro=.4;u*=1.;`);
-  M(185, 'violet light in the sockets', `float f=sat(dot(s.n,s.v));s.a=vec3(.02);s.em=mix(vec3(.30,.08,.95),vec3(.85,.65,1.),f*f)*(1.1+2.2*s.f0.x)*(1.-.92*s.f0.z);s.ri=0.;`);
+  M(185, 'violet light in the sockets', `float f=sat(dot(s.n,s.v));s.a=vec3(.02);s.em=mix(vec3(.22,.03,.95),vec3(.50,.22,1.),pow(f,4.))*(.75+1.1*s.f0.x)*(1.-.92*s.f0.z);s.ri=0.;`);
 }
 (() => {
   const B = AF_BM, { PI, TAU, cl, mix, ss, add, sub, mul, mad, len, nrm, rng, curve, spring } = B, sin = Math.sin, cos = Math.cos, abs = Math.abs, LR = [['L', -1], ['R', 1]], NH = 10, HA = i => (i + 0.5) / NH * TAU;
