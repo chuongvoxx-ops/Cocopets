@@ -871,7 +871,7 @@ const BAHA_GL = (() => {
   const SK = {}; let NSK = 0; const sk = (n, sz) => { SK[n] = NSK; NSK += sz || 1; };
   for (const n of ['hd', 'hdM', 'hdT', 'bank', 'pitch', 'sag', 'vf', 'vl', 'vwx', 'vwy', 'spd', 'trn', 'jaw', 'look', 'roar', 'open', 'conv', 'brake', 'beat', 'lock', 'hax', 'hay', 'haz', 'tk', 'unf', 'chg',
     'zu', 'rear', 'flare', 'twist', 'tuckL', 'tuckR', 'tfan', 'brace', 'rec', 'flinch', 'gust', 'gwx', 'gwy', 'coil', 'bow', 'acx', 'acy', 'legL', 'legR', 'swS', 'windL', 'windR', 'lead', 'cyaw']) sk(n, 2);
-  sk('sp', 12); sk('wl', 12); sk('ten', NTEN * 6); sk('tenT', NTEN * 2); sk('slash', 4); sk('pt', 12); sk('shd', 2); sk('tlen', NTEN); sk('lg', 4);   /* (BH-body: the lower legs' late swing, left and right, appended) */
+  sk('sp', 12); sk('wl', 12); sk('ten', NTEN * 6); sk('tenT', NTEN * 2); sk('slash', 4); sk('pt', 12); sk('shd', 2); sk('tlen', NTEN); sk('lg', 4); sk('snk', NTEN);   /* (BH-body: the lower legs' late swing, left and right, appended) */
   const TMODES = { rest: 0, draw: 1, sweep: 2, flick: 3 };
   const SPREAD0 = [0.55, 0.4, 0.34];
   /* ---- (BH-anim) the flight cycle. One stroke is one turn of the phase (S.ph, else the model's own clock): the downstroke is its first DSTR (heavy,
@@ -1307,7 +1307,7 @@ const BAHA_GL = (() => {
       const dxr = tx - ox, dyr = ty - oy, a0 = atan2(-dyr, -dxr), rW = 0.4 * xT, cx = mzx - ox, cy = mzy - oy, cz = mzz - oz, cl2 = hypot(cx, cy, cz) || 1;
       /* (two directions square to the root -> muzzle line, for the convergence's spiral) */
       let e1x = cy * 1 - cz * 0, e1y = cz * 0 - cx * 1, e1z = 0, l1 = hypot(e1x, e1y, e1z) || 1; e1x /= l1; e1y /= l1; const e2x = (cy * e1z - cz * e1y) / cl2, e2y = (cz * e1x - cx * e1z) / cl2, e2z = (cx * e1y - cy * e1x) / cl2;
-      const snk = (1 - cl(ten * 1.4)) * (1 - conv) * (1 - 0.85 * cl(tfan)) * (1 - 0.4 * sstep(1, 5, spd));
+      const snT = (1 - cl(ten * 1.4)) * (1 - conv) * (1 - 0.85 * cl(tfan)) * (1 - 0.4 * sstep(1, 5, spd)), snk = min(snT, s1(A, SK.snk + ti, snT, snT < A[SK.snk + ti] ? 40 : 2.5, dt, snap));   /* (it stills at once when he binds, and wakes slowly when let go) */
       for (let q = 0; q < nk; q++) { const u = q / (nk - 1), ul = u * ue; crm(TCC, 5, ul); let x = SV[0], y = SV[1], z = SV[2];
         if (ten > 0.001) { const sg2 = sin(PI * ul); let lx2 = ox + dxr * ul, ly2 = oy + dyr * ul, lz2 = oz + (tz - oz) * ul + (1 - ten) * (2.5 * sg2 - 5 * sg2 * u);
           if (wr > 0.001 && ul > 0.7) { const g = (ul - 0.7) / 0.3, al2 = a0 + g * TAU * 1.12, wk = wr * sstep(0, 0.4, g); lx2 = lerp(lx2, tx + rW * cos(al2), wk); ly2 = lerp(ly2, ty + rW * sin(al2), wk); lz2 = lerp(lz2, tz + 0.5 * xT * (0.5 - g) * 0.6, wk); }
@@ -1325,7 +1325,7 @@ const BAHA_GL = (() => {
       /* the knots follow (the root is pinned); the chain of equal links along them */
       { const o6 = ti * NKF * 6, bnd = max(cl(ten * 1.4), conv), stf = 1 + 2.2 * bnd + 1.2 * tfan + zq, lg = T.lag / 0.45; follow(TN, o6, nk, TKT, 34 * stf, 5.0 * (stf + 3.6 * bnd) / lg, 0.46 + 0.4 * zq, dt, snapT, shx, shy, 300, 400);
         TN[o6] = ox; TN[o6 + 1] = oy; TN[o6 + 2] = oz; let pl = 0; for (let q = 1; q < nk; q++) { const a = o6 + q * 6; pl += hypot(TN[a] - TN[a - 6], TN[a + 1] - TN[a - 5], TN[a + 2] - TN[a - 4]); }
-        const Lw = lerp(TENL[tq] * ue * 0.97, pl, bnd), seg = max(1e-4, s1(A, SK.tlen + ti, Lw, Lw > A[SK.tlen + ti] ? 60 : 9, dt, snapT) / (nk - 1));   /* (its length follows: a tendril let go draws back, it does not vanish from its captive) */ TKP[0] = ox; TKP[1] = oy; TKP[2] = oz; { const a = o6 + (nk - 1) * 6; SV[3] = TN[a]; SV[4] = TN[a + 1]; SV[5] = TN[a + 2]; }   /* (where the last knot's own spring has it: a bound tendril's end) */
+        const Lw = lerp(TENL[tq] * ue * 0.97, pl, bnd), seg = max(1e-4, s1(A, SK.tlen + ti, Lw, Lw > A[SK.tlen + ti] ? 9 + 51 * sstep(0.1, 0.5, bnd) : 9, dt, snapT) / (nk - 1));   /* (its length follows: a tendril let go draws back, it does not vanish from its captive) */ TKP[0] = ox; TKP[1] = oy; TKP[2] = oz; { const a = o6 + (nk - 1) * 6; SV[3] = TN[a]; SV[4] = TN[a + 1]; SV[5] = TN[a + 2]; }   /* (where the last knot's own spring has it: a bound tendril's end) */
         chainLay(TN, o6 + 6, nk - 1, ox, oy, oz, seg, 0.6, lod ? lerp(0.342, -0.342, bnd) : lerp(0.788, 0.5, bnd), TKP, 3, st.cd, (NTL + NTR + ti * NKF) * 3, snapT ? -1 : 30 * dt);   /* (a free tendril's knot bends 38 degrees at most, one wound round its captive 60; with half the knots, 70 and 110) */ const px = TKP[(nk - 1) * 3], py = TKP[(nk - 1) * 3 + 1], pz = TKP[(nk - 1) * 3 + 2];
         /* (a bound tendril ends ON its target: what is left of the gap is shared out along it) */
         const onT = sstep(0.7, 1, bnd); if (onT > 0.001) { const ex = (SV[3] - px) * onT, ey = (SV[4] - py) * onT, ez = (SV[5] - pz) * onT; for (let q = 1; q < nk; q++) { const f = q / (nk - 1); TKP[q * 3] += ex * f; TKP[q * 3 + 1] += ey * f; TKP[q * 3 + 2] += ez * f; } } }
