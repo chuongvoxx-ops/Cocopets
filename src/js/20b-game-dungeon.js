@@ -2264,6 +2264,8 @@ GAMES.dungeon = {
     // a full cache lets go of a chunk outside the view and its ring first (the oldest of those), so the ring is never
     // thrown out to make room for itself
     let ringB = null;
+    /* FA: the forest keeps fewer (the view's and those he walks toward), told by the forest itself; every other stage CHUNK_MAX as ever */
+    const chunkCap = () => (FR && FR.chunkMax && ringB ? FR.chunkMax(ringB[2] - ringB[0] - 1, ringB[3] - ringB[1] - 1) : CHUNK_MAX);
     /* (v464 RZ-U) a view about to widen (an Anima's ultimate pulling the camera back) can have its floor painted ahead: warmView(z, x, y, secs)
        names the chunks the view at g.zoom x z round (x, y) (default the camera) will show; for secs they are painted one an idle frame
        (after the view's own and its ring's, within the same budget) and kept from being let go before the rest of the cache */
@@ -2314,7 +2316,7 @@ GAMES.dungeon = {
       if (!mayPaint) return null;
       c = chunkPic(cx, cy, k2); dropPrep(key);
       chunks.set(key, c);
-      if (chunks.size > CHUNK_MAX) { const k = farChunk() || chunks.keys().next().value; chunks.delete(k); stale.delete(k); }
+      while (chunks.size > chunkCap()) { const k = farChunk() || chunks.keys().next().value; if (FR) freeChunk(chunks.get(k)); /* FA: given back at once */ chunks.delete(k); stale.delete(k); }
       return c;
     }
     function prewarm() {
@@ -2398,7 +2400,8 @@ GAMES.dungeon = {
       // warm the next ring of chunks a little at a time (while there is room for it, or something farther off to let go)
       if (paints === 0 && fresh === 0 && prepQ.length) { prepOne(); paints++; }   // (v447 K: a door's pictures, ahead of it)
       if (paints === 0 && fresh === 0 && stale.size) { outer2: for (let cy = cy0 - 1; cy <= cy1 + 1; cy++) for (let cx = cx0 - 1; cx <= cx1 + 1; cx++) if (stale.has(cx + ',' + cy)) { getChunk(cx, cy, false, true); paints++; break outer2; } }   // (v447 K: the ring's stale chunks, one a frame)
-      if (paints === 0 && g.t > 0.5 && (chunks.size < CHUNK_MAX || farChunk())) { outer: for (let cy = cy0 - 1; cy <= cy1 + 1; cy++) for (let cx = cx0 - 1; cx <= cx1 + 1; cx++) { if (cx < 0 || cy < 0 || cx * CH >= MW || cy * CH >= MH) continue; if (!chunks.has(cx + ',' + cy)) { getChunk(cx, cy, true); paints++ /* v464 RZ-U */; break outer; } } }
+      if (paints === 0 && g.t > 0.5 && FR && FR.chunkNext) { const q = FR.chunkNext(cx0, cy0, cx1, cy1, (x, y) => chunks.has(x + ',' + y)); if (q) { getChunk(q[0], q[1], true); paints++; } } /* FA: ahead of his steps first */
+      else if (paints === 0 && g.t > 0.5 && (chunks.size < CHUNK_MAX || farChunk())) { outer: for (let cy = cy0 - 1; cy <= cy1 + 1; cy++) for (let cx = cx0 - 1; cx <= cx1 + 1; cx++) { if (cx < 0 || cy < 0 || cx * CH >= MW || cy * CH >= MH) continue; if (!chunks.has(cx + ',' + cy)) { getChunk(cx, cy, true); paints++ /* v464 RZ-U */; break outer; } } }
       // (v464 RZ-U) a widening view's floor painted ahead (warmView): one chunk an idle frame, nearest the view first, never past the cache's room
       if (paints === 0 && fresh === 0 && warmB && g.t < warmUntil && g.t > 0.5 && (chunks.size < CHUNK_MAX || farChunk())) { let bk = -1, bd = 1e9; const mx = (cx0 + cx1) / 2, my = (cy0 + cy1) / 2;
         for (let cy = warmB[1]; cy <= warmB[3]; cy++) for (let cx = warmB[0]; cx <= warmB[2]; cx++) { if (chunks.has(cx + ',' + cy)) continue; const d = Math.abs(cx - mx) + Math.abs(cy - my); if (d < bd) { bd = d; bk = cy * 4096 + cx; } }
