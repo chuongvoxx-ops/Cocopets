@@ -802,3 +802,41 @@ machine, with other workstreams testing, a stage takes longer to load than sever
     `camp.discovered(d)`, `camp.service({ key, label, note, icon, ready, open })` and `camp.host()` (the field exchange's mount
     point, listed in the pause panel while the party stands in a camp, offered on the interact button when the map module is
     there), `camp.art(false)` (the scenery takes over the plain tent marker). Known without a stage: `AF.camps`.
+
+### W5 (hunt, `30h-forest-hunt.js`, `30h2-forest-trails.js`)
+
+1. **§3.3 "2 Hz when unseen" / §5.3 "one saved stream".** The director has no low-frequency mode. It is an event machine:
+   every timer is an absolute `AF.clock` value in the state and `hunt.tick()` carries out whatever has come due, in order.
+   An idle tick costs tens of nanoseconds, so the game may call it every frame; a tick every half second, or one tick after
+   an hour away, gives the same forest to the byte (tested). After an absence longer than two hours only the last two are
+   lived (`C.CATCHUP`), the rest is slept through, so a return never stalls.
+2. **§5.3 save branch `hunt`.** It is the director's whole state (roster, slots, bag, holds, the contest, trails, cool-downs,
+   paid reward keys, timers, dice), not only "the three actors and the dice": 2–4 KB. The module keeps that object live:
+   `made.hunt.state()` is `st.af.hunt` itself (the module re-points the branch to its cleaned copy when it is made), so
+   the integration must save `st.af` by reference and must not keep a copy of the branch.
+3. **§5.3 Hunt interface, as built.** `roster()` rows are `{ id, serial, sp, key, name, state, d, at, to, pad, hp, hpMax,
+   used: [65, 30], queued, route (pad keys), prog, len, clash, pair, pinned, seen, threat, lockUntil, exposedUntil, fx, rk }`.
+   `pin(id | null)`; `lure(speciesIx | id, 'lure' | 'pin')` (a wish for the next free slot; a pin on a live species pins
+   it); `trail(id) → { pts, head, last, ids, style }`; `at(d)`; `force(script)`. Added: `actor(id)`, `pos(id)`, `cards({ band })`
+   (what the maps show of each boss), `clash()`, `slots()`, `reservations()`, `free(d)`, `holds()`, `held(hab)`,
+   `heldSlot(ix)`, `subArea(d, pad)`, `displaced()`, `pursuit()`, `want()`, `pinned()`, `look(player)`, `examine(point)`,
+   `trails` (the trail queries), and the body seam `damage / stagger / exchange / kill / contact / arrived / status / rescale`.
+4. **§5.3 Events.** Every hunt payload carries `t` (forest clock). Beyond the table: `af:hunt:hold`, `:evac`, `:resume`,
+   `:leave`, `:cross`, `:hit`, `:engage`, `:calm`, `:threshold`, `:hurry`, `:settle`, `:lost`, `:repath`, `:wait`, `:clear`,
+   `:stagger`, `:rescale`, `:pin`, `:lure`, `:trail:gone`, `af:hunt:clash:cast`, `af:hunt:clash:score`. `af:hunt:arrive`
+   carries `{ at, in, gate, from, clash, flock: { x, y, z }, call: bossId, banner: districtKey }`; `af:hunt:dead` carries
+   `{ rk, reward, trophy, x, y, z, fl }` (grant with `tx = rk` when `reward` is true; a contest or a yield says `loot: false`).
+5. **§5.3 Population.** The evacuation contract is per pack territory (144), not per district: `af:hunt:hold { hab, key, d,
+   pad, spc, on, by, transit, delay, refuge, ore: true }` is the authority (on: leave after `delay` ms for `refuge`, an
+   off-map point; off: come home, already staggered into waves). `pop.evacuate(d, { from: { x, y }, by, habs: [{ hab, key,
+   pad, spc, delay, refuge, lane }] })` and `pop.resume(d)` are called as well; `pop.hold(d, on)` is not used. A respawn
+   asks `hunt.heldSlot(ix)` and keeps its due time. The director never writes a slot.
+6. **§5.3 Bosses.** The director owns HP and state; a body mirrors `hunt.actor(id)` and stands at `hunt.pos(id)` while its
+   actor is on a route. `bosses.rival(attacker, victim, moveIx, key)` takes a fourth argument and returns true only if the
+   body will report the outcome with `hunt.exchange(key, { landed, dmg, stagger })`; `bosses.pick(id, { heavy, rival, cands })`
+   (optional) chooses the move. `af:boss:hit { id, dmg, by }`, `af:boss:stagger`, `af:boss:dead` are heard by the module.
+   `bosses.stats(L)` is asked with `pop.level() + 2`.
+7. **§5.1 file order.** `30h-forest-hunt.js` sorts before `30h2-forest-trails.js` ('-' < '2'), so the director reaches
+   `AF_TRAILS` at run time only (inside `create`), never while its own file is being evaluated.
+8. **Scripts are not saved.** `hunt.force()` overrides (the forced branch, a forced destination or exit) are one-shot test
+   and developer orders kept in memory; a reload forgets them.
