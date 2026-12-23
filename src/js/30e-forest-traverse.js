@@ -88,7 +88,7 @@ AF.mod('traverse', (X, made) => {
   const axisOf = h => (h.ax ? me.y : me.x), acrossOf = h => (h.ax ? me.x : me.y);
   const sideOf = (h, a) => (a < h.t ? -1 : a > h.t + 1 ? 1 : 0);
   let buf = null, passKey = false, off = null, prog = null, air = null;
-  const BUF = { kind: 'jump', key: 'jump', d: 0, ready: true, go() { if (!off) return false; buf = { H: off.H, dir: off.dir, t: g.t }; stats.buffered++; return true; } };
+  const BUF = { kind: 'jump', key: 'jump', d: 0, ready: true, go() { if (!off) { fireHop(); return true; } /* (an offer outlives its frame by one: a press in the last tenth of a tile hops at once) */ buf = { H: off.H, dir: off.dir, t: g.t }; stats.buffered++; return true; } };
   function fireHop() { buf = null; const J = Jb(); if (J) J.reset(); passKey = true; try { if (typeof arc !== 'undefined' && arc && arc.game && arc.game.key) arc.game.key('jump', true); } catch (e) {} passKey = false; }
   /* the run at a lip: on the lane, facing the trench, between a tenth and nine tenths of a tile from its edge, at a run */
   function approach() { if (!grounded() || me.dodge || me.dash || me.leap) return null;

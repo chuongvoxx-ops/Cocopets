@@ -31,6 +31,13 @@ const env = S => ({ me: S.me, place: S.place, frame: S.frame, jump: S.jump, fall
   ok(cbad === 0, `every trench catches a hop that falls short, and the pet climbs out to either side (${caught} catches, ${cbad} failed)`);
   say(`${runs} traversals, ${caught} catches; one way: ${secs.join(', ')}`); }
 
+/* the same courses with the module in play: a press up to nine tenths of a tile early is kept until the lip (forgiving buffered input) */
+{ const S = SIM.open({ r: 0.35, trav: true }), { trav, me } = S, ev = [], E = Object.assign(env(S), { waiting: () => !!trav._dbg.buf, jump: () => { if (trav._dbg.buf) return true; S.press(); return !!me.jump || !!trav._dbg.buf; } }); let bad = 0, runs = 0;
+  S.AF.on('af:jump:land', e => ev.push('L' + e.course)); S.AF.on('af:course:done', e => ev.push('D' + e.course + (e.dir > 0 ? '+' : '-')));
+  for (const c of DATA.courses) for (const rev of [false, true]) for (const lead of [0.85, 0.5, 0.08]) { ev.length = 0; const o = runCourse(E, c, S.AF.pad(c.d, c.ab[0]), S.AF.pad(c.d, c.ab[1]), { rev, lead }), k = c.hops.filter(h => !h.ground).length; runs++;
+    if (!o.ok || ev.filter(q => q === 'L' + c.ix).length !== k || !ev.includes('D' + c.ix + (rev ? '-' : '+'))) { bad++; console.log('FAIL', c.id, rev, lead, o.log.join(), ev.join(' ')); } }
+  ok(bad === 0 && trav.stats.buffered > 20, `the courses with buffered presses, their events (${runs} runs, ${trav.stats.buffered} presses kept until the lip)`); say(`${runs} runs with the module: ${trav.stats.buffered} presses kept until the lip, every hop and course reported`); }
+
 /* ============ devices ============ */
 { const S = SIM.open({ trav: true }), { trav, world: W, AF, me, JUMP } = S, AT = S.ctx.AF_TRAV, all = AF.devices(), ends = [], ev = [];
   for (const e of ['launch', 'land', 'back']) AF.on('af:device:' + e, p => ev.push([e, p]));
