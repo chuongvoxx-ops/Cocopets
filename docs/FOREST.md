@@ -1315,8 +1315,11 @@ springs for what hangs. One mesh a boss, one item of `AF_ART.live` a frame. Mate
   top of 30g5a; keep one `S.st` object per body and give `S.t` in game seconds. Phases: `k` 'tell' | 'strike' | 'recover' with `ix` 0..5 and `u` 0..1; the strikes are posed on the brief's seconds.
 - Cost (tests/_fa-boss2-cost.js, software GL on a shared machine: the order of size only, no phone figure): at 66 pixels a tile Nacrecoil 1157 ms, Orivane 659, Sirocca 509, Nacrecoil and Orivane
   together 1651, Xoth of Rift 13 2358: two forest bosses about 0.70 of one guardian. Taken before the sample budget below.
+- Nacrecoil is not dearer than the others: that first figure was a busy machine. By parts, medians on a quiet one: Nacrecoil 119 ms, Orivane 102, Sirocca 100; more than half of each is the shadow pass and its lookups.
+- Nacrecoil's colour: `S.water` 0..1 (the share of his coils on water tiles, class 7 of the terrain) goes to the hide as f1.y: lit with a pale edge on land, dark with foam in water.
 - Memory: a beast's own meshes are 0.4 to 0.7 MB; the rest is the kit's shared working buffers (supersampled picture, one 8.4 MB shadow map, output canvas). `SAMPLES` and `PXMAX` in 30g5a bound the
-  picture; a timer gives the buffers back 1.5 s after the last beast was drawn, and lets the meshes go once the kit has left.
+  picture, `LONG` its long side. Measured with report() at a phone's fight scale, the most over a full turn: Nacrecoil 24.7 MB, Orivane 19.2, Sirocca 16.9, Nacrecoil and Orivane together 24.2.
+  A timer gives the buffers back 1.5 s after the last beast was drawn, and lets the meshes go once the kit has left.
 - To add the rules of 05 and 06: in the boss file's `draw(c, b, V)` fill an S as `AF_NACRE.body` does (30g7a) and call `paint`. Heights: `S.z` is the body's height from the rules in tiles; the dives add their own.
 - Tests: `tests/_fa-boss2-models.js` (node: budgets, poses, ground contact, the rules unchanged by the model), `tests/_fa-boss2-arena.js` (a small page with the real 30g), `tests/_fa-boss2-sheet.js` (studio sheet).
 ### FA-props (the graphics round: props, devices, traps, effects, icons)
