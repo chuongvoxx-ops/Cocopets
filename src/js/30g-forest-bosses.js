@@ -458,7 +458,7 @@ AF.mod('bosses', (X, made) => {
     try { b.spec.draw(c, b, { X: X0, Y: Y0, T, t: g.t, pose: b.pose }); } catch (e) { c.fillStyle = b.spec.col.body; c.beginPath(); c.arc(X0, Y0, r, 0, TAU); c.fill(); }
     c.restore();
     /* what it is doing, in words and shape: the move's name and tell with a wind-up gauge; a stagger, the retreat call, the threat */
-    const p = b.pose, cs = b.R.c, yT = Y0 - (m.r + 0.9 + 1.1 * Math.max(0, -Math.sin(m.a))) * T; let label = '', sub = '';
+    const p = b.pose, cs = b.R.c, yT = Y0 - (m.r + 0.9 + (m.ownShade ? 1.2 : 0) /* FA: the living model stands taller than the plain one: the words clear its back */ + 1.1 * Math.max(0, -Math.sin(m.a))) * T; let label = '', sub = '';
     if (cs && cs.ph === 0) { label = cs.M.name.toUpperCase(); sub = cs.mv.tell || ''; }
     else if (p.k === 'stagger') label = 'STAGGERED'; else if (p.k === 'stun') label = 'STUNNED'; else if (p.k === 'call') { label = 'RETREAT CALL'; sub = 'It turns for its gate'; } else if (p.k === 'threat') label = 'THREAT'; else if (p.k === 'exposed') { label = 'EXPOSED'; sub = 'Winded: strike now'; } else if (p.k === 'run') label = '';
     if (label) { c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.font = font(Math.max(11, T * 0.34), 900); c.lineWidth = 3.5; c.strokeStyle = 'rgba(0,0,0,.72)'; c.strokeText(label, X0, yT); c.fillStyle = '#FFFFFF'; c.fillText(label, X0, yT);

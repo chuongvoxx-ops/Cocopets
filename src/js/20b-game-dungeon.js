@@ -2518,7 +2518,7 @@ GAMES.dungeon = {
       const T = Tz(), X = sx(m.x), Yg = sy(m.y), r = m.r * T, z = ((m.z || 0) + (m.liftZ || 0)) * T;   /* (m.liftZ: a drawn height only, Wind's Pandemonium, 20k3i: hits still find it at its floor spot) */
       // shadow
       if (m.fobj) { if (FD) FD.drawObj(c, m, X, Yg); return; }
-      if (!m.under && !m.fiend) { c.fillStyle = 'rgba(0,0,0,.32)'; c.beginPath(); c.ellipse(X, Yg + r * 0.82, r * (0.95 - Math.min(0.4, z / T * 0.15)), r * 0.3, 0, 0, 6.283); c.fill(); }
+      if (!m.under && !m.fiend && !m.ownShade /* FA: a forest beast's living model casts its own */) { c.fillStyle = 'rgba(0,0,0,.32)'; c.beginPath(); c.ellipse(X, Yg + r * 0.82, r * (0.95 - Math.min(0.4, z / T * 0.15)), r * 0.3, 0, 0, 6.283); c.fill(); }
       if (m.fiend) { if (FD) FD.drawBoss(c, m, X, Yg); return; }
       if (FR && m.af && m.boss && FR.drawBoss && FR.drawBoss(c, m, X, Yg - z, r)) return;   /* AF H6 */
       if (m.boss) { drawBoss(c, m, X, Yg - z, r); return; }
