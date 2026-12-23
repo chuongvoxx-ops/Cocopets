@@ -123,6 +123,19 @@ for (const [why, act, at] of [['dodge', T => { T.me.dodge = { t: 0 }; }, 0.6], [
   ok(ec.key('act', false) === false && ec.key('act', true) === true && ec.mining(), 'the interact key (G / pad X) does, on the press'); ec.cancelMine('t');
   ok(ec.tap(999, 999) === false, 'a tap elsewhere is not taken'); const s = T.AF.sites()[ix]; ok(ec.tap(s.x, s.y) === true && ec.mining(), 'a tap on the seam in reach mines (until the HUD\'s button lands)'); }
 
+/* ---- the HUD's own button (30j2, the real file) ---- */
+{ const T0 = boot(), H = (() => { const c = vm.createContext({ console }); vm.runInContext(rd('30j2-forest-hud.js') + ';this.AF_HUD = AF_HUD;', c); return c.AF_HUD; })(); void T0;
+  const me2 = {}, said = [], hud = H.create({ W: () => 390, H: () => 844, me: me2, say: t => said.push(t) }), T = boot({ map: { hud: { offer: p => hud.offer(p) }, interact: { offer: o => hud.now(o) } } }), ec = T.econ;
+  ec.start(); const ix = T.AF.sites().findIndex(s => s.d === 1 && !s.rich), fr = () => { ec.update(0.016); hud.tick(0.016); return hud.current(); };
+  ok(J(hud.providers()) === '["mine"]', 'Mine is one registered provider');
+  T.me.x = 0; T.me.y = 0; ok(fr() === null, 'nothing near: no button');
+  T.at(ix); let c = fr(); ok(c && c.by === 'mine' && c.label === 'MINE' && c.icon === 'pick' && c.ready && c.at.x === T.AF.sites()[ix].x, 'beside a seam: MINE, with a mark over the ore: ' + J(c));
+  T.me.ax = -T.me.ax; T.me.ay = -T.me.ay; c = fr(); ok(!c.ready && c.note === 'Face the ore' && hud.press('touch') && !ec.mining() && said.includes('Face the ore'), 'facing away: dimmed, a press is refused and says why');
+  T.at(ix, -1.4, 0); c = fr(); ok(!c.ready && c.note === 'Step closer', 'just out of 2.25 m: Step closer'); 
+  T.at(ix); fr(); ok(hud.press('touch') && ec.mining() && ec.mining().site === ix, 'a press mines'); ok(fr() === null || hud.current() === null, 'no button during the strikes');
+  T.tick(1.0); c = fr(); ok(T.names('mine:done') === 1 && c.label === 'SPENT', 'then the seam says SPENT'); const k = T.X.chimes.length; hud.press('key'); ok(T.X.chimes[k] === 98 && !ec.mining() && T.eco().ore === 1, 'a press on it: the deep chime, nothing given');
+  for (let i = 0; i < 5; i++) hud.press('key'); ok(T.eco().ore === 1, 'and again: still nothing'); ec.destroy(); ok(hud.providers().length === 0, 'the provider leaves with the module'); }
+
 /* ---- nothing but the action mines ---- */
 { const T = boot(), ec = T.econ, ix = T.AF.sites().findIndex(s => s.d === 1); T.at(ix); const before = J(T.st().af.eco);
   T.tick(10); for (const k of ['af:boss:hit', 'af:boss:cast', 'af:break', 'af:trap:hit', 'af:trap:fire', 'af:hunt:hit']) T.AF.emit(k, { x: T.me.x, y: T.me.y, site: ix, id: 'x', dmg: 999 });
@@ -205,6 +218,9 @@ for (const [why, act, at] of [['dodge', T => { T.me.dodge = { t: 0 }; }, 0.6], [
   AF.emit('af:pop:dead', { slot: 20, sp: 2 }); AF.emit('af:kill', { slot: 20, sp: 2 }); ok(inv().af_fibre === 3, 'no generation given: two tellings of one slot inside a second are one kill');
   /* base pay only when asked */
   ok(T.X.xp === 0, 'experience is not paid here unless the event asks'); AF.emit('af:pop:dead', { slot: 30, gen: 1, sp: 3, base: true, xp: 40, coin: 1, x: 1, y: 1 }); ok(T.X.xp === 40, 'base: true: the engine\'s own gainXP with the monster\'s own experience'); }
+{ /* the population module's own payload (30f: its tx, both event names, no `base`: the engine pays its own experience and coins) */
+  const T = boot(), p = { tx: 'pk12g0', slot: 12, id: 'AF01-A-01', sp: 0, mon: 'afbrinebuck', species: 'brinebuck', hab: 0, d: 1, x: 5, y: 5, z: 5, fl: 0, gen: 0, seq: 1, due: 9e4, L: 10, how: '', t: 1 };
+  T.AF.emit('af:pop:dead', p); T.AF.emit('af:kill', p); ok(T.inv().af_fibre === 1 && T.eco().kills === 1 && T.AF.tx.seen('pk12g0') && T.X.xp === 0 && T.X.drops.length === 0, 'the population module\'s kill: paid once under its own tx; no base pay added to the engine\'s'); }
 { /* the population module's generation */
   const T = boot({ pop: { slot: ix => ({ gen: 7 + ix }) } }), AF = T.AF;
   AF.emit('af:pop:dead', { slot: 2, sp: 0 }); AF.emit('af:kill', { slot: 2, sp: 0 }); ok(T.inv().af_fibre === 1 && AF.tx.seen('k.2.9'), 'the slot\'s generation from pop.slot(ix) makes the id k.<slot>.<gen>'); }

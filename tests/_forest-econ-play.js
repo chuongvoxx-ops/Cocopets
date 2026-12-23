@@ -3,7 +3,7 @@
 // 1 the economy is a module of the real stage; the slice's 36 seams stand on ground the pet can reach.
 // 2 mining with the real keys: G beside a seam, the three strikes on the stage clock, the payload, the timer, the socket.
 // 3 the interruptions with the engine's own dodge, its own hurtPet, walking away with the arrow keys, a hop: no cost.
-// 4 Jump beside a seam never mines; a spent seam answers and gives nothing; a tap on the seam mines.
+// 4 Jump beside a seam never mines; a spent seam answers and gives nothing; a touch on the HUD's MINE button mines (30j2).
 // 5 a rich seam; kills and a boss reward through the bus (the population and the bosses' bodies are other workstreams');
 //   base experience by the engine's own gainXP; the field bag at camp and a reward chosen there.
 // 6 the recipes read in the page are the ones in the committed report; a reload keeps the bag and the timers.
@@ -21,7 +21,7 @@ const SHOTS = process.env.SHOTS || '';
   const E = (f, a) => p.evaluate(f, a);
   const until = async (f, a, ms) => { try { await p.waitForFunction(f, a, { timeout: ms || 30000 }); return true; } catch (e) { return false; } };
   const waitState = (s, ms) => until(q => window.__pp.arc.state === q, s, ms || 90000);
-  const shot = async name => { if (!SHOTS) return; await p.screenshot({ path: path.join(SHOTS, name + '.png') }); const c = await E(() => { const D = window.__pp.arc.game._dbg; return { x: D.X.sx(D.me.x), y: D.X.sy(D.me.y) }; }); const x = Math.max(0, Math.min(390 - 300, Math.round(c.x - 150))), y = Math.max(0, Math.min(844 - 300, Math.round(c.y - 170))); await p.screenshot({ path: path.join(SHOTS, name + '-z.png'), clip: { x, y, width: 300, height: 300 } }); };
+  const shot = async name => { if (!SHOTS) return; await p.screenshot({ path: path.join(SHOTS, name + '.png') }); const c = await E(() => { const X = window.__AF.game.live().X; return { x: X.sx(X.me.x), y: X.sy(X.me.y) }; }); const x = Math.max(0, Math.min(390 - 300, Math.round(c.x - 150))), y = Math.max(0, Math.min(844 - 300, Math.round(c.y - 170))); await p.screenshot({ path: path.join(SHOTS, name + '-z.png'), clip: { x, y, width: 300, height: 300 } }); };
   await E(() => { const P = window.__pp; P.quickStart('Scout'); }); await p.waitForTimeout(1500);
   ok(await E(() => !!window.__AF && window.__AF.has('economy') && !!window.__AFE), 'the build carries the economy module');
   const t0 = Date.now(); await E(() => window.__AF.game.start());
@@ -31,12 +31,12 @@ const SHOTS = process.env.SHOTS || '';
   /* helpers in the page */
   await E(() => { const P = window.__pp, D = P.arc.game._dbg, AF = window.__AF, W = D.RIFT.made.world, EC = D.RIFT.made.economy, me = D.me;
     const log = window.__ev = []; for (const k of ['af:mine:start', 'af:mine:hit', 'af:mine:done', 'af:mine:cancel', 'af:site:ready', 'af:grant']) AF.on(k, e => log.push([k.slice(3), JSON.parse(JSON.stringify(e)), D.g.t]));
-    window.__T = { D, AF, W, EC, me, eco: () => P.st.af.eco,
+    window.__T = { D, AF, W, EC, me, X: AF.game.live().X, hud: D.RIFT.made.map && D.RIFT.made.map.hud, eco: () => P.st.af.eco,
       /* stand beside a seam, facing it, on ground the walk rule accepts */
       at(ix) { const s = AF.sites()[ix]; let best = null; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, x = s.x + Math.cos(a) * 0.8, y = s.y + Math.sin(a) * 0.8; if (!D.blocked(x, y, me.r, 0) && (!W.canStand || W.canStand(x, y, 0, me.r) !== false)) { best = [x, y]; break; } } if (!best) return false; W.place(me, best[0], best[1], s.z); me.vx = me.vy = 0; const d = Math.hypot(s.x - me.x, s.y - me.y); me.ax = (s.x - me.x) / d; me.ay = (s.y - me.y) / d; me.dodge = null; me.jump = null; D.g.dodgeCd = 0; if (D.cam) { D.cam.x = me.x; D.cam.y = me.y; } return { d, z: W.zOf(me), ore: W.zOf(Object.assign({ x: s.x, y: s.y }, { af: { z: s.z } })) }; },
       n: k => log.filter(e => e[0] === k).length, last: k => log.filter(e => e[0] === k).pop() }; });
   const info = await E(() => { const T = window.__T; return { econ: !!T.EC, sites: T.EC.sites().length, d: T.EC.sites().map(s => s.d).filter((v, i, a) => a.indexOf(v) === i), took: T.D.RIFT.names, here: T.W.where(T.me.x, T.me.y).d }; });
-  ok(info.econ && info.sites === 36 && info.d.join() === '1,4,5' && info.here === 1, 'the economy is a module of the real stage; 36 seams in play; the party stands in 01', info);
+  ok(info.econ && info.took.includes('map') && info.sites === 36 && info.d.join() === '1,4,5' && info.here === 1, 'the economy is a module of the real stage; 36 seams in play; the party stands in 01', info);
   /* every seam of the slice can be stood beside on its own surface */
   const reach = await E(() => { const T = window.__T, out = []; for (const s of T.EC.sites()) { const r = T.at(s.ix); out.push(r && T.EC.why(s.ix) === '' ? 1 : 0); if (!(r && T.EC.why(s.ix) === '')) out.why = (out.why || '') + ' ' + s.id + ':' + (r ? T.EC.why(s.ix) : 'no ground'); } return { n: out.reduce((a, b) => a + b, 0), why: out.why || '' }; });
   ok(reach.n === 36, 'all 36 seams of 01, 04 and 05: ground beside each on its own surface, within 2.25 m, minable', reach);
@@ -44,6 +44,10 @@ const SHOTS = process.env.SHOTS || '';
   /* ---- 2 a real harvest with the real key ---- */
   const ix = await E(() => { const T = window.__T, s = T.EC.sites().find(q => q.d === 1 && !q.rich); T.at(s.ix); return s.ix; });
   await p.waitForTimeout(600); await shot('af-econ-1-ready');
+  { const h = await E(i => { const T = window.__T, c = T.hud.current(), b = T.hud.btn(); return { c, b, prov: T.hud.providers(), ix: i }; }, ix);
+    ok(h.c && h.c.label === 'MINE' && h.c.ready && h.c.by === 'mine' && h.b.shown, 'beside the seam the HUD\'s own button says MINE', h);
+    const f = await E(i => { const T = window.__T, me = T.me; me.ax = -me.ax; me.ay = -me.ay; return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => { const c = T.hud.current(); r(c); }))); }, ix);
+    ok(f && !f.ready && /Face the ore/.test(f.note), 'facing away it is dimmed and says why', f); await E(i => { window.__T.at(i); }, ix); await p.waitForTimeout(200); }
   await p.keyboard.press(' '); await p.waitForTimeout(250);
   ok(await E(() => !window.__T.EC.mining() && window.__T.n('mine:start') === 0), 'Jump (Space) beside a seam does not mine');
   await until(() => !window.__T.me.jump && !(window.__T.me.z > 0.05), null, 8000); await E(i => { window.__T.at(i); }, ix); await p.waitForTimeout(300);
@@ -75,11 +79,11 @@ const SHOTS = process.env.SHOTS || '';
   await cancelCase('walking out of reach (arrow key)', async () => { await p.keyboard.down('ArrowLeft'); }, 'reach');
   await cancelCase('a hop (Space) in the middle', async () => { await p.keyboard.press(' '); }, 'air');
 
-  /* ---- 4 a tap on the seam ---- */
-  { const pos = await E(() => { const T = window.__T, s = T.EC.sites().find(q => q.d === 1 && !q.rich && T.EC.site(q.ix).ready); T.at(s.ix); window.__d0 = T.n('mine:done'); window.__ix = s.ix; return null; });
-    await p.waitForTimeout(700); const q = await E(() => { const T = window.__T, s = T.AF.sites()[window.__ix], cv = document.querySelector('#arcCanvas') || document.querySelector('canvas'), r = cv.getBoundingClientRect(); return { x: r.left + T.D.X.sx(s.x) * r.width / (window.__pp.arc.W || r.width), y: r.top + T.D.X.sy(s.y) * r.height / (window.__pp.arc.H || r.height) }; });
+  /* ---- 4 the button itself, by touch ---- */
+  { await E(() => { const T = window.__T, s = T.EC.sites().find(q => q.d === 1 && !q.rich && T.EC.site(q.ix).ready); T.at(s.ix); window.__d0 = T.n('mine:done'); window.__h0 = T.me.jump ? 1 : 0; });
+    await until(() => { const c = window.__T.hud.current(); return c && c.label === 'MINE' && c.ready; }, null, 15000); const q = await E(() => { const cv = document.getElementById('arcCanvas'), r = cv.getBoundingClientRect(), b = window.__T.hud.btn(), X = window.__T.X; return { x: r.left + b.x * r.width / X.W(), y: r.top + b.y * r.height / X.H() }; });
     await p.touchscreen.tap(q.x, q.y); const done = await until(() => window.__T.n('mine:done') > window.__d0, null, 30000);
-    ok(done, 'a tap on the seam itself mines it (until the HUD\'s own button lands)', q); void pos; }
+    ok(done, 'a touch on the MINE button mines the seam', q); }
 
   /* ---- 5 the rich seam; kills; a boss ---- */
   { const r = await E(async () => { const T = window.__T, s = T.EC.sites().find(q => q.d === 1 && q.rich); T.at(s.ix); const b = JSON.parse(JSON.stringify(T.eco().inv)); T.EC.mine(s.ix); window.__d0 = T.n('mine:done'); return { ix: s.ix, el: s.el, b }; });

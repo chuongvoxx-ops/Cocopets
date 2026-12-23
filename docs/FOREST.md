@@ -953,14 +953,16 @@ Refit in the smith's UI, trophy refinement in play, pins and the loop search are
    same kill told on both is one kill): `{ slot, gen, sp, x, y, loot, base, xp, coin }`. `sp` is the species index, id or
    monster name; `gen` the slot's generation (else `pop.slot(ix).gen` is asked): the id is `k.<slot>.<gen>`, so a body
    that streams out and in, or a reload, cannot pay twice. `loot: false` (evacuated, a clash, a retreat) pays nothing.
-   **Base experience and coins are the kill hook's owner's to pay** (the engine skips its own when `FR.onKill` returns
-   true): W3 either pays them itself or sends `base: true` with `xp` and `coin` (the `MON` entry's), and the economy pays
-   them by the engine's own rule (`gainXP(xp)`, the Tower's coin roll). The economy's own `engine.onKill` answers only
-   when no population module does. A boss: `af:hunt:dead { rk, reward, sp }` → trophy, 3 catalysts and a choice of
+   Read against W3's module as it stands on its branch: it sends its own `tx` (`pk<slot>g<gen>`), which is used as it is, and its
+   `onKill` returns false, so the engine pays its own experience and coins and nothing is paid twice. A module that returns
+   true instead may send `base: true` with `xp` and `coin`: they are then paid here by the engine's own rule.
+   The economy's own `engine.onKill` answers only when no population module does. A boss: `af:hunt:dead { rk, reward, sp }` → trophy, 3 catalysts and a choice of
    4 parts under the id `rk`, only when `reward === true`.
-8. **§2.3 the interact action.** Until W7's button lands the module takes the `act` key itself (G / pad X) and a tap on
-   the seam; once `made.map.interact` exists it only offers (`{ key: 'mine:<ix>', kind: 'mine', label: 'Mine' | 'Spent',
-   icon: 'mine', d, ready, go }`, every frame while a seam is within reach + 0.6 tile) and takes no key. Jump is never taken.
+8. **§2.3 the interact action.** Mine is a provider of W7's button (`map.hud.offer({ id: 'mine', … })`, registered in
+   `start()`): MINE while the seam can be mined; dimmed with the reason (`Step closer`, `Face the ore`, `Not now`) when it
+   cannot; SPENT on a spent seam, where a press answers with the deep chime and the time left; no button during the
+   strikes. With only `map.interact` it offers a frame at a time; with no map module it takes `act` (G / pad X) and a tap
+   on the seam itself. Jump is never taken.
 9. **"Same surface".** The pet's floor is the seam's and their heights differ by no more than 1.5 m (stricter than
    `world.sameFloor`'s 3 m: a shelf over a seam is another surface). "Hit stun" is the engine's own mark of a blow that
    landed (`me.hurtT` falling back to 0); a blow dodged or warded is not one.

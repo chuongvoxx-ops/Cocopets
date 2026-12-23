@@ -6,8 +6,8 @@
            refined part to choose; a boss its trophy, 3 catalysts and 4 ordinary parts to choose.
            The pure tables: AF_ECON.oreYield(site, nth), killYield(sp, second), bossYield(boss).
    MINING  the harvest part of the `economy` module (AF_ECON.harvest(X, made)). A seam is one of AF.sites() (144; this pass plays
-           the 36 of AF_ECON.DISTRICTS). mine(ix) is the one way in (the interact action: key G / pad X / a tap on the ore until
-           the HUD's button lands, then map.interact.offer): nothing else starts it, so no Anima, prop or area attack can.
+           the 36 of AF_ECON.DISTRICTS). mine(ix) is the one way in (the interact action: key G / pad X / a tap on the ore or the HUD's
+           own button, 30j2, which this registers with; without a HUD the key and a tap on the ore): nothing else starts it, so no Anima, prop or area attack can.
              canMine(ix)   ready, within 2.25 m, on the pet's own surface, facing it; not dodging, riding, in the air or down.
              the strikes   three, at the survey's times on the stage clock (g.t: a pause holds them). Each: the pet's own attack
                            pose at the ore, spark chips, a chip sound. A dodge, a hit taken, stepping out of reach, another
@@ -73,7 +73,7 @@
   E.harvest = (X, made) => {
     const me = X.me, g = X.g, REACH = AF.m(Y.reachM), SITES = AF.sites(), LIVE = SITES.filter(inPlay);
     const snd = (k, a, b) => { try { const s = (X.sfx && X.sfx[k]) ? X.sfx : typeof sfx !== 'undefined' ? sfx : null; if (s && s[k]) s[k](a, b); } catch (e) {} };
-    let mine = null, lastKill = new Map(), tell = 0, near = -1, nearD = 9, waiting = null;
+    let mine = null, lastKill = new Map(), tell = 0, near = -1, nearD = 9, waiting = null, offHud = null;
     const body = new Map();
     const world = () => made.world || null;
     function bodyOf(s) { let b = body.get(s.ix); if (!b) { b = { x: s.x, y: s.y, af: { z: s.z } }; const w = world(); if (w && w.place) { try { w.place(b, s.x, s.y, s.z); } catch (e) {} } body.set(s.ix, b); } return b; }
@@ -151,20 +151,28 @@
         c.save(); E.icon(c, E.gemOf(s.el, s.rich ? 2 : 1), r * 0.05, r * 0.12, r * 0.3); c.restore(); }
       else { /* the hollow socket */ c.fillStyle = '#17141A'; c.beginPath(); c.ellipse(0, -r * 0.12, r * 0.5, r * 0.3, 0, 0, 6.283); c.fill(); c.stroke(); c.strokeStyle = col[1]; c.globalAlpha = 0.6; c.beginPath(); c.ellipse(0, -r * 0.12, r * 0.3, r * 0.16, 0, 0.3, 2.6); c.stroke(); c.globalAlpha = 1; }
       if (mine && mine.ix === s.ix) { const u = Math.min(1, (g.t - mine.t0) / Y.hits[2]); c.strokeStyle = '#FFE9A0'; c.lineWidth = Math.max(2, T * 0.07); c.beginPath(); c.arc(0, -r * 1.9, r * 0.42, -1.5708, -1.5708 + u * 6.283); c.stroke(); for (let i = 0; i < 3; i++) { c.fillStyle = i < mine.hit ? '#FFE9A0' : 'rgba(255,255,255,.35)'; c.beginPath(); c.arc((i - 1) * r * 0.36, -r * 1.9, r * 0.09, 0, 6.283); c.fill(); } }
-      else if (near === s.ix && !mine) { const ok = ready && canMine(s.ix), lab = ready ? 'Mine' : 'Spent'; c.font = `800 ${Math.max(11, Math.round(T * 0.26))}px ${typeof arcFont !== 'undefined' ? arcFont : 'sans-serif'}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const tw = c.measureText(lab).width + T * 0.3, th = T * 0.4, ty = -r * 2.05;
+      else if (near === s.ix && !mine && !made.map) {   /* (a plain label only where there is no HUD to carry the button) */ const ok = ready && canMine(s.ix), lab = ready ? 'Mine' : 'Spent'; c.font = `800 ${Math.max(11, Math.round(T * 0.26))}px ${typeof arcFont !== 'undefined' ? arcFont : 'sans-serif'}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const tw = c.measureText(lab).width + T * 0.3, th = T * 0.4, ty = -r * 2.05;
         c.globalAlpha = ok ? 1 : 0.6; c.fillStyle = ok ? '#FFE9A0' : '#C9CED6'; c.strokeStyle = '#2E2A30'; c.beginPath(); if (c.roundRect) c.roundRect(-tw / 2, ty - th / 2, tw, th, th / 2); else c.rect(-tw / 2, ty - th / 2, tw, th); c.fill(); c.stroke(); c.fillStyle = '#2E2A30'; c.fillText(lab, 0, ty + 1); c.globalAlpha = 1; }
       c.restore();
     }
+    /* what the interact button says of the nearest seam: Mine when it can be mined, dimmed with the reason when not; a spent one
+       answers a press with its deep chime and the time left */
+    const NOTE = { far: 'Step closer', face: 'Face the ore', state: 'Not now', busy: 'Not now' };
+    function offerNow() { if (near < 0 || mine) return null; const s = SITES[near], w = why(near), spent = !E.siteReady(near);
+      return { d: nearD, ready: w === '' || w === 'spent', label: spent ? 'Spent' : 'Mine', kind: 'mine', col: spent ? '#9AA3AE' : '', note: NOTE[w] || '', at: { x: s.x, y: s.y } }; }
+    function pressed() { return near >= 0 && !mine ? start(near) : false; }
     const DRAW = new Map(LIVE.map(s => [s.ix, { draw(c) { drawSite(c, s); } }]));
     const part = {
       sites: LIVE, canMine, why, mine: start, mining: () => (mine ? { site: mine.ix, t: g.t - mine.t0, hit: mine.hit } : null), cancel,
       site(ix) { const s = SITES[ix]; if (!s) return null; const due = E.siteDue(ix); return { ix, id: s.id, d: s.d, x: s.x, y: s.y, z: s.z, el: s.el, rich: s.rich, live: inPlay(s), ready: !due, dueAt: due, bonus: false }; },
       nearest: () => (near >= 0 ? { site: near, d: nearD } : null),
-      start() { const e = E.eco(); if (e) for (const k in e.due) track(+k); ticks(); E.claim(); },
+      start() { const e = E.eco(); if (e) for (const k in e.due) track(+k); ticks(); E.claim();
+        /* (30j2: a provider registered once; it is asked every frame, after this module's update) */
+        const hud = made.map && made.map.hud; if (hud && hud.offer) offHud = hud.offer({ id: 'mine', kind: 'mine', label: 'Mine', can: () => offerNow() || false, act: () => pressed() }); },
       update() {
         /* the nearest seam in reach on this surface: what the interact action means here */
         near = -1; nearD = 9; for (let i = 0; i < LIVE.length; i++) { const s = LIVE[i], dd = hyp(me.x - s.x, me.y - s.y); if (dd <= REACH + 0.6 && dd < nearD && sameSurface(s)) { nearD = dd; near = s.ix; } }
-        if (near >= 0 && !mine) { const I = made.map && made.map.interact; if (I && I.offer) { const ix = near, ready = E.siteReady(ix); try { I.offer({ key: 'mine:' + ix, kind: 'mine', label: ready ? 'Mine' : 'Spent', icon: 'mine', d: nearD, ready: canMine(ix), go: () => start(ix) }); } catch (e) {} } }
+        if (near >= 0 && !mine && !offHud) { const I = made.map && made.map.interact; if (I && I.offer) { const o = offerNow(), ix = near; try { I.offer({ key: 'mine:' + ix, kind: 'mine', label: o.label, icon: 'mine', d: o.d, ready: o.ready, note: o.note, go: () => pressed() }); } catch (e) {} } }
         const m = mine; if (!m) return;
         const s = SITES[m.ix];
         if (me.dead || g.over) return cancel('down');
@@ -185,7 +193,7 @@
       onKill(m, big, how) { if (!m || !m.af || m.af.kind !== 'mon') return false; const a = m.af, sp = spIx(a.sp != null ? a.sp : m.type);
         try { X.sparks(m.x, m.y, m.color || '#FFFFFF', 10, 5); X.ring(m.x, m.y, 0.2, m.r * 2.6, 0.3, '#FFFFFF', 0.12); snd('pop'); } catch (e) {}
         AF.emit('af:pop:dead', { slot: a.slot, gen: a.gen, sp, x: m.x, y: m.y, fl: m.fl | 0, loot: a.loot !== false, base: true, xp: m.xp, coin: (typeof MON !== 'undefined' && MON[m.type] ? MON[m.type].coin : 0.4), by: how || '' }); return true; },
-      destroy() { mine = null; body.clear(); lastKill.clear(); },
+      destroy() { mine = null; if (offHud) { offHud(); offHud = null; } body.clear(); lastKill.clear(); },
     };
     return part;
   };
