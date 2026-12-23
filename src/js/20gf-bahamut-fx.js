@@ -159,7 +159,7 @@ const BAHA_FX = (() => {
     const O_FAN = { spread: 1.1, g: 2.5, drag: 3 }, O_CROWN = { g: 2, drag: 2.6 }, O_SNAP = { g: 0.6, drag: 3 }, O_BIG = { g: 3, drag: 2.4 }, O_PLUME = { drag: 1.2, curl: 1.6, stag: 0.25 }, O_LANCE = { g: 7, drag: 2.2 }, O_SWEEP = { spread: 0.9, g: 2.5, drag: 2.6 },
       O_EJ = { g: 9, drag: 0.9, stag: 0.1 }, O_RISE = { drag: 0.8, curl: 1.5, stag: 1.3 }, O_EDDY = { spread: 5.5, room: true, curl: 0.6, total: 13 }, O_EDDY2 = { spread: 2.6, room: true, curl: 0.5, total: 13 }, O_LEAVE = { drag: 1.0, curl: 1.8, stag: 0.7, room: true, total: 2.6 };
     /* the detonation's ejecta: a crown of white-gold sparks, chunks of light thrown high that fall and bounce, embers drawn up the stem */
-    function blast(x, y) { GP.emit(0, x, y, 0.3, 0, 0, 900, 15, 0.9, 0.075, 0, O_BIG); GP.emit(3, x, y, 0.2, 0, 0, 1500, 12, 1.9, 0.07, 2, O_EJ); GP.emit(2, x, y, 0.5, 0, 0, 700, 6.5, 2.4, 0.07, 2, O_RISE); }
+    function blast(x, y) { GP.emit(0, x, y, 0.3, 0, 0, 900, 17, 1.0, 0.1, 0, O_BIG); GP.emit(3, x, y, 0.2, 0, 0, 1500, 15, 2.1, 0.11, 3, O_EJ); GP.emit(2, x, y, 0.5, 0, 0, 700, 7, 2.6, 0.09, 2, O_RISE); }
 
     /* ===== the aftermath of Final Judgement: embers adrift, slow motes, falling cinders, thin smoke, the scorched floor's glow and its cooling cracks =====
        One state, owned by the room the judgement fell in: it outlives the cloud, the ultimate's 6 s and Bahamut himself (clear() leaves it; the moves
