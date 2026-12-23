@@ -151,7 +151,8 @@ void main() {
     const E4 = [0, 0, 0, 0];
 
     /* ===== the tail's swept samples (Eclipse Sweep): a ring of 13 points a sample, from near his centre to the hit radius ===== */
-    const TN = 13, TS = 112, TLIFE = 0.24, TB = { n: 0, h: 0, P: new Float32Array(TS * TN * 2), born: new Float32Array(TS), on: 0, seed: 0, a: null, cx: 0, cy: 0, R: 0, th: 0, dir: 1, swept: 0, lit: 0 };
+    const TN = 13, TS = 112, TLIFE = 0.24, TB = { n: 0, h: 0, P: new Float32Array(TS * TN * 2), born: new Float32Array(TS), an: new Float32Array(TS), on: 0, seed: 0, a: null, cx: 0, cy: 0, R: 0, th: 0, dir: 1, swept: 0, lit: 0 };
+    const FSPAN = 2.1;   /* (the wake's length behind the front, rad: its width is an angle, so it does not squeeze into a hard line as the tail slows) */
     const FLAG = 0.55;   /* (how far the front's inner end trails its outer end, rad) */
     /* the tail tip's own path (through the sweep and its delayed flick): an arc of light */
     const NT = 72, ALIFE = 0.3, TT = { n: 0, h: 0, P: new Float32Array(NT * 3), a: null, until: 0 };
@@ -161,7 +162,7 @@ void main() {
          A line whose radius only grows and whose shape is fixed cannot fold.) Between the last edge and this one, edges are put in every 0.06 rad: a long frame still leaves an arc */
       const dA = abs(th1 - th0), prev = B.n ? ((B.h - 1 + TS) % TS) : -1, sub = prev >= 0 ? max(1, min(12, Math.ceil(dA / 0.06))) : 1, pb = prev >= 0 ? B.born[prev] : clock;
       for (let q = 1; q <= sub; q++) { const f = q / sub, o = B.h * TN * 2, tq = th0 + (th1 - th0) * f; for (let i = 0; i < TN; i++) { const u = i / (TN - 1), rr = R * (0.1 + 0.9 * u), an = tq - A.dir * FLAG * (1 - u) * (1 - u); B.P[o + i * 2] = x + cos(an) * rr; B.P[o + i * 2 + 1] = y + sin(an) * rr; }
-        B.born[B.h] = pb + (clock - pb) * f; B.h = (B.h + 1) % TS; if (B.n < TS) B.n++; }
+        B.born[B.h] = pb + (clock - pb) * f; B.an[B.h] = abs(tq - (A.th0 || tq)); B.h = (B.h + 1) % TS; if (B.n < TS) B.n++; }
       B.gpA = (B.gpA || 0) + abs(th1 - th0); if (B.gpA > 0.42) { B.gpA = 0; const an = th1, px = x + cos(an) * R * 0.85, py = y + sin(an) * R * 0.85; GP.emit(1, px, py, 0.15, -sin(an) * A.dir * 0.6 + cos(an), cos(an) * A.dir * 0.6 + sin(an), 80, 5.5, 0.5, 0.05, 0, O_SWEEP); }   /* (gold thrown off the passing edge, outward and along the turn) */
       // the skirt: dust, grit and pebbles lifted along the edge that just passed, thrown outward and a little along the turn; gold motes left hanging
       const dth = abs(th1 - th0), n = Math.round(dth * 7 * LQ() + rnd() * 0.7); for (let k = 0; k < n; k++) { const an = lerp(th0, th1, rnd()), rr = R * (0.35 + 0.65 * sqrt(rnd())), px = x + cos(an) * rr, py = y + sin(an) * rr, tx = -sin(an) * A.dir, ty = cos(an) * A.dir, v = 1.2 + rnd() * 2.2, w = rnd();
@@ -320,7 +321,7 @@ void main() {
     /* the pressure front: a strip over the tail's swept path (12 anchors and the hit radius, a sample a frame): its dark core laid over, then its gold corona, the bright edge leading */
     function frontStrip(Q, solid) { const B = TB; let m = 0; for (let k = 0; k < B.n; k++) { const j = (B.h - 1 - k + TS * 2) % TS; if (clock - B.born[j] < TLIFE) m++; else break; } if (m < 2) return;
       const nv = (m - 1) * (TN - 1) * 6, A = room(Q, solid, nv), kd = solid ? K.UMBRA : K.FRONT; let o = (solid ? Q.ns : Q.nl) * 12; const st = (0.55 + 0.45 * B.lit) * sstep(0.05, 0.5, B.swept);
-      for (let k = 0; k < m - 1; k++) { const s0 = (B.h - 1 - k + TS * 2) % TS, s1 = (B.h - 2 - k + TS * 2) % TS, u0 = (clock - B.born[s0]) / TLIFE, u1 = (clock - B.born[s1]) / TLIFE, p0 = s0 * TN * 2, p1 = s1 * TN * 2, e0 = min(1, (m - 1 - k) / 9), e1 = min(1, (m - 2 - k) / 9), c0 = e0 * e0, c1 = e1 * e1;   // (its last samples thinned: a strip younger than its life, or longer than its ring, has no cut tail)
+      for (let k = 0; k < m - 1; k++) { const s0 = (B.h - 1 - k + TS * 2) % TS, s1 = (B.h - 2 - k + TS * 2) % TS, u0 = (B.swept - B.an[s0]) / FSPAN, u1 = (B.swept - B.an[s1]) / FSPAN, p0 = s0 * TN * 2, p1 = s1 * TN * 2, e0 = min(1, (m - 1 - k) / 9), e1 = min(1, (m - 2 - k) / 9), g0 = 1 - sstep(0.3, 1, (clock - B.born[s0]) / TLIFE), g1 = 1 - sstep(0.3, 1, (clock - B.born[s1]) / TLIFE), c0 = e0 * e0 * g0, c1 = e1 * e1 * g1; if (u0 > 1) break;   // (its last samples thinned: a strip younger than its life, or longer than its ring, has no cut tail)
         for (let i = 0; i < TN - 1; i++) { const v0 = i / (TN - 1) * 2 - 1, v1 = (i + 1) / (TN - 1) * 2 - 1, x00 = sx(B.P[p0 + i * 2]), y00 = sy(B.P[p0 + i * 2 + 1]), x01 = sx(B.P[p0 + i * 2 + 2]), y01 = sy(B.P[p0 + i * 2 + 3]), x10 = sx(B.P[p1 + i * 2]), y10 = sy(B.P[p1 + i * 2 + 1]), x11 = sx(B.P[p1 + i * 2 + 2]), y11 = sy(B.P[p1 + i * 2 + 3]);
           o = vtx(Q, A, o, x00, y00, u0, v0, kd, 1, 1, 1, c0, st, B.seed, 0); o = vtx(Q, A, o, x01, y01, u0, v1, kd, 1, 1, 1, c0, st, B.seed, 0); o = vtx(Q, A, o, x10, y10, u1, v0, kd, 1, 1, 1, c1, st, B.seed, 0);
           o = vtx(Q, A, o, x10, y10, u1, v0, kd, 1, 1, 1, c1, st, B.seed, 0); o = vtx(Q, A, o, x01, y01, u0, v1, kd, 1, 1, 1, c0, st, B.seed, 0); o = vtx(Q, A, o, x11, y11, u1, v1, kd, 1, 1, 1, c1, st, B.seed, 0); } }

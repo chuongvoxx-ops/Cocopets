@@ -195,7 +195,7 @@ const BAHA_ULT = (() => {
       const g = eout(tau / 0.5), ug = cl(tau / 1.9); VO.S[0] = max(0.6, C.Hc); VO.S[1] = 1.4 + (C.Rc - 1.4) * sstep(0.02, 0.5, tau); VO.S[2] = 0.7 + (C.Rc * 0.37 - 0.7) * sstep(0.02, 0.6, tau); VO.S[3] = 0.9 + 0.75 * g + 0.25 * min(tau, 1.6);
       VO.G[0] = 1.2 + 6.4 * eout(ug); VO.G[1] = (0.8 + 0.75 * eout(ug)) * (1 - 0.35 * sstep(1.4, 3.2, tau)); VO.G[2] = (1.5 + 3.7 * eout(tau / 0.45)) * (1 - 0.62 * sstep(0.5, 1.5, tau)); VO.G[3] = sstep(0.7, 1.9, tau);
       VO.H[0] = 1.28 - 0.34 * sstep(0.4, 2.2, tau); VO.H[1] = sstep(1.0, 3.6, tau); VO.H[2] = sstep(2.0, 4.5, tau); VO.H[3] = tau; VO.seed = J.seed;
-      const w = max(C.Rc * 1.12, VO.G[0]) + 2.2; return M.volume(c, X0, Y0, Tz, w, w, (C.Hc + C.Rc * 0.55) * 0.95 + w * 0.36, w * 0.42 + 1, ga, me.x - J.ix, me.y - J.iy, pr, VO); }
+      const w = max(C.Rc * 1.12, VO.G[0], VO.G[2]) + 2.2; return M.volume(c, X0, Y0, Tz, w, w, max((C.Hc + C.Rc * 0.55) * 0.95 + w * 0.36, VO.G[2] * 1.7 + 1.5), w * 0.42 + 1, ga, me.x - J.ix, me.y - J.iy, pr, VO); }
     /* (the meshes: what was drawn before the volume, kept as its stand-in) */
     function cloud(c, J, Tz) { if (cloudVol(c, J, Tz)) return true; const M = FX.M3; if (!M.build()) return false; const C = cloudAt(J), tau = C.tau; if (tau < 0) return false; const sd = J.seed, lo = lowFx(), MK = FX.MK, Hc = C.Hc, Rc = C.Rc, rl = C.rl, zc = C.zc, er = C.er, mph = tau * 1.3;
       M.begin(J.t);
