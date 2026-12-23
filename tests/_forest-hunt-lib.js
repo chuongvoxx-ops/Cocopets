@@ -190,7 +190,8 @@ function drive(seed, o) {
     if (rng() < awayP) { dt = 30000 + Math.floor(rng() * 900000); P.mode = 'idle'; P.target = null; P.last = null; lookNow(); }      // away for half a minute to a quarter of an hour
     R.set(R.now() + dt); R.H.tick(); R.steps++;
     if (live) while (R.bodies.casts.length) { const c = R.bodies.casts.shift(), q = rng(); if (q < 0.85) R.H.exchange(c.key, { landed: rng() < 0.6, dmg: Math.round(rng() * 80), stagger: rng() < 0.3 }); }   // (15%: the body says nothing)
-    if (rng() < 0.0015) { if (o.reload !== false) { R.reload(); R.reloads++; } lookNow(); }
+    /* a save point: o.reload === false passes it by (drawing the same dice); o.reloadPick = j reloads at the j-th only */
+    if (rng() < (o.reloadP || 0.0015)) { R.points = (R.points || 0) + 1; if (o.onPoint) o.onPoint(R, R.points); if (o.reloadPick != null ? o.reloadPick === R.points : o.reload !== false) { if (o.beforeReload) o.beforeReload(R); R.reload(); R.reloads++; if (o.afterReload) o.afterReload(R); } lookNow(); }
     const now = R.now();
     if (P.mode === 'idle') {
       P.last = { d: 1, x: tent.x, y: tent.y, fl: 0 }; if (rng() < 0.1) lookNow();

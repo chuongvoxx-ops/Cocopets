@@ -201,11 +201,17 @@ const AF_HUNT = (() => {
     S.pin = typeof o.pin === 'string' && liveIds.has(o.pin) ? o.pin : '';
     for (const k of ['used', 'arrAt']) if (Array.isArray(o[k])) for (let d = 1; d <= ND; d++) S[k][d] = typeof o[k][d] === 'number' && isFinite(o[k][d]) ? o[k][d] : null;
     const hs = new Set();
-    if (Array.isArray(o.holds)) for (const h of o.holds) { if (!Array.isArray(h) || !Number.isInteger(h[0]) || h[0] < 0 || h[0] >= D.counts.sites || hs.has(h[0])) continue; const by = Array.isArray(h[1]) ? h[1].filter((t, i, l) => typeof t === 'string' && liveIds.has(t.replace(/~$/, '')) && l.indexOf(t) === i) : []; hs.add(h[0]); S.holds.push([h[0], by, by.length ? 0 : Math.max(S.t, fin(h[2], 0)), fin(h[3], 0), fin(h[4], 0)]); }
+    if (Array.isArray(o.holds)) for (const h of o.holds) { if (!Array.isArray(h) || !Number.isInteger(h[0]) || h[0] < 0 || h[0] >= D.counts.sites || hs.has(h[0])) continue; const by = Array.isArray(h[1]) ? h[1].filter((t, i, l) => typeof t === 'string' && liveIds.has(t.replace(/~$/, '')) && l.indexOf(t) === i) : []; hs.add(h[0]); S.holds.push([h[0], by, by.length ? 0 : Math.max(S.t, fin(h[2], 0), 1), fin(h[3], 0), fin(h[4], 0)]); }
     if (Array.isArray(o.cool)) for (const c2 of o.cool) if (Array.isArray(c2) && liveIds.has(c2[0]) && fin(c2[1], 0) > 0 && !S.cool.some(x => x[0] === c2[0])) S.cool.push([c2[0], c2[1]]);
-    for (const k of ['paid', 'dead']) if (Array.isArray(o[k])) S[k] = o[k].filter(v => typeof v === 'string' && v.length <= 32).slice(-32);
+    for (const k of ['paid', 'dead']) if (Array.isArray(o[k])) S[k] = o[k].filter(v => typeof v === 'string' && v.length <= 32 && !(k === 'dead' && liveIds.has(v))).slice(-32);
+    /* whoever stands in an arena (or has been announced to one) holds its packs away: a save that lost that is mended */
+    const T = topo();
+    for (const a of S.act) { const d = a.at || (a.sig ? a.to : 0); if (!d) continue; for (const h of T.sub[Mof(d)]) { let r = S.holds.find(q => q[0] === h); if (!r) { r = [h, [], 0, 0, 0]; S.holds.push(r); } if (!r[1].includes(a.id)) r[1].push(a.id); r[2] = 0; } }
     S.tr = AF_TRAILS.clean(o.tr);
     for (const a of S.act) if (a.r && a.r.tr && !S.tr.some(t => t.id === a.r.tr)) a.r.tr = '';
+    /* the counters stand above every id ever seen, so a new actor, contest or trail can never take an old one's name */
+    const num = id => { const m = /(\d+)$/.exec(id); return m ? +m[1] : 0; };
+    for (const id of S.dead.concat(S.paid)) S.n = Math.max(S.n, num(id)); for (const t of S.tr) S.tn = Math.max(S.tn, num(t.id)); if (S.clash) S.cn = Math.max(S.cn, num(S.clash.id));
     return S;
   }
 
@@ -257,6 +263,7 @@ const AF_HUNT = (() => {
       return [Math.round(px * 2) / 2, -24];
     }
     const holdOf = h => { for (const r of S.holds) if (r[0] === h) return r; return null; };
+    const mendHolds = () => { for (const r of S.holds) if (!r[3] && !r[4]) { const rf = refuge(r[0], null); r[3] = rf[0]; r[4] = rf[1]; } };   // (a hold mended by clean() has no refuge yet)
     function holdInfo(r) { const H = T.habs[r[0]]; return { hab: r[0], key: H.h.id, d: H.d, pad: H.pad, spc: H.h.sp, by: r[1].map(t => t.replace(/~$/, '')).filter((t, i, l) => l.indexOf(t) === i), transit: r[1].length > 0 && r[1].every(t => t.endsWith('~')), until: r[1].length ? null : r[2], refuge: [r[3], r[4]], ore: true }; }
     function holdAdd(h, tag, a, from, delay) {
       let r = holdOf(h); const held = !!r; if (!r) { r = [h, [], 0, 0, 0]; S.holds.push(r); const rf = refuge(h, from); r[3] = rf[0]; r[4] = rf[1]; }
@@ -655,6 +662,7 @@ const AF_HUNT = (() => {
       for (const h of S.holds) mv(h, 2); for (const c of S.cool) c[1] += dt;
       if (S.clash) { S.clash.t0 += dt; for (const x of S.clash.ex) { x.tL += dt; x.tA += dt; } for (const p of S.clash.pend) p[1] += dt; }
       for (const r of S.tr) { r.t0 += dt; mv(r, 'endAt'); mv(r, 'found'); }
+      dirty();
     }
     function advance(now) {
       if (busy) return 0;
@@ -751,11 +759,12 @@ const AF_HUNT = (() => {
       return out.sort((p, q) => p.sp - q.sp);
     }
 
+    mendHolds();
     const H = {
       C, trails,
       /* --- life cycle --- */
       state: () => S,
-      load(st) { S = clean(st); dice = AF.dice(S.rs, true); NOW = S.t; dirty(); return S; },
+      load(st) { S = clean(st); dice = AF.dice(S.rs, true); NOW = S.t; mendHolds(); dirty(); return S; },
       bind(x) { if (x) { if (x.bodies !== undefined) B = x.bodies; if (x.pop !== undefined) P = x.pop; if (x.geo !== undefined) geo = x.geo; } },
       /* the player comes into the forest. The first time ever, the three slots are filled. `d` is where the player stands. */
       enter(w) {
