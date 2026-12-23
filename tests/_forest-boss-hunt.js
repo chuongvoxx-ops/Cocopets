@@ -108,6 +108,16 @@ let saveAtClash = null, liveSchedule = null;
   ok(liveSchedule && sched.map(s => s.split('@')[0]).join() === liveSchedule.map(s => s.split('@')[0]).join(), 'the same casts in the same order as the contest that was watched: ' + sched.map(s => s.split('@')[0].replace(/^AFC-\d+:/, '')).join(' '));
   ok(T.ev('af:hunt:clash:end').length === 1 && T.ev('af:hunt:yield').length === 1, 'and ends with exactly one loser yielding'); T.close(); }
 
+/* ---------- C2. the same save with the player arriving while the contest is under way ---------- */
+{ const T = stage({ L, level: 10, save: saveAtClash, enter: false, t0: 0 }); T.H.enter({ d: 1 }); const M5 = T.AF.pad(5, 'M'); T.me.x = 5; T.me.y = 5; T.step(2.5);
+  ok(T.B.bodies().length === 0 && !!T.H.clash(), 'the contest begins unseen');
+  T.me.x = M5.x + 8; T.me.y = M5.y + 8; T.step(1.2); const bs = T.B.bodies();
+  ok(bs.length === 2 && bs.every(b => b.clash) && !!T.B.safeLane(), 'the player walks in on it: both bodies are made into the contest (stations, the lane), not into a fight with the pet');
+  let guard = 0; while (T.H.clash() && guard++ < 300) T.step(0.1);
+  const xs = T.ev('af:hunt:clash:exchange'), keys = xs.map(e => e.key);
+  ok(xs.length >= 4 && new Set(keys).size === keys.length && xs.some(e => e.live) && xs.some(e => !e.live), `casts before the arrival were the director's, later ones the bodies'; each resolved once (${xs.map(e => (e.live ? 'body' : 'dice')).join(' ')})`);
+  ok(T.ev('af:boss:cast').every(e => e.key), 'neither turned on the pet while it had a rival'); T.close(); }
+
 /* ---------- D. the two gates ---------- */
 { const T = stage({ L, level: 10 }), H = T.H, B = T.B; const tw = H.force({ seed: 5, place: PLACE }).ids[0]; H.force({ clash: false });
   T.near(tw, 6); T.step(1.2); let m = B.body(tw); const max = m.maxhp;

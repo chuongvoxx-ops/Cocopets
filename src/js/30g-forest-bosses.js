@@ -307,7 +307,7 @@ AF.mod('bosses', (X, made) => {
     b.moved = hyp(m.x - b.lx, m.y - b.ly); b.lx = m.x; b.ly = m.y;
     if (onRoad) return road(b, A, dt);
     if (b.flee) { b.flee = null; b.R.reset(); homeOf(b, A); }                 // arrived: the arena it fled to is its ground now
-    if (st === 'clashing' && b.clash) return clashTick(b, A, dt);
+    if (st === 'clashing' && (b.clash || joinClash(b))) return clashTick(b, A, dt);
     if (b.clash && st !== 'clashing') b.clash = null;
     if (g.t < b.exposed) { pose.k = 'exposed'; pose.u = 1 - (b.exposed - g.t) / C.EXPOSE_S; m.aggro = true; return; }
     if (!b.home || (A && b.home.d !== (A.at || A.d))) homeOf(b, A);
@@ -372,7 +372,8 @@ AF.mod('bosses', (X, made) => {
     const dx = k.sx - m.x, dy = k.sy - m.y, d = hyp(dx, dy);
     if (d > 0.3) { const v = Math.min(d, 6 * dt); stepFree(b, dx / d * v, dy / d * v); }
     const da = angd(Math.atan2(fy2 - m.y, fx2 - m.x), m.a), mt = 6 * dt; m.a += clamp(da, -mt, mt);
-    if (g.t - k.t0 < C.THREAT_S) { pose.k = 'threat'; pose.u = (g.t - k.t0) / C.THREAT_S; } else { pose.k = d > 0.3 ? 'walk' : 'idle'; }
+    const kc = H() && H().clash ? H().clash() : null;
+    if (kc && kc.phase === 'display') { pose.k = 'threat'; pose.u = (g.t * 1.4) % 1; } else { pose.k = d > 0.3 ? 'walk' : 'idle'; }
   }
   const stepFree = (b, dx, dy) => { if (X.moveEnt) X.moveEnt(b.m, dx, dy, 0); else { b.m.x += dx; b.m.y += dy; } };
   /* (H6) a body died in the engine: the director is told the blow (lethal hits resolve first there), pays once, and asks
@@ -390,14 +391,18 @@ AF.mod('bosses', (X, made) => {
     return true;
   }
 
+  /* the contest's ground, from the director: the lane, the two stations. A body made after the contest began joins it the same way */
+  function clashSetup() { const h = H(), k = h && h.clash ? h.clash() : null; if (!k) { CL = null; return null; } if (CL && CL.id === k.id) return CL; const M = AF.pad(k.d, 'M'), z = AF.district(k.d); if (!M) return null;
+    const ux = Math.cos(k.safeLane), uy = Math.sin(k.safeLane); CL = { id: k.id, d: k.d, a: k.a, b: k.b, x: M.x, y: M.y, ux, uy, len: (z ? z.arenaR : 10.5) + 4 }; return CL; }
+  function joinClash(b) { const L = clashSetup(); if (!L || (L.a !== b.id && L.b !== b.id)) return false; const s = L.a === b.id ? 1 : -1; b.R.retire(); b.flee = null; b.exposed = 0; b.aggro = false;
+    b.clash = { other: s > 0 ? L.b : L.a, sx: L.x - L.uy * C.STATION * s, sy: L.y + L.ux * C.STATION * s, cast: null, castAt: 0, castKey: '' }; b.home = { x: L.x, y: L.y, d: L.d }; return true; }
+
   /* ---------- the director's events ---------- */
   function listen() {
     AF.on('af:hunt:flee', e => { const b = e && bodies.get(e.id); if (!b) return; b.R.retire(); b.fled = true; const gp = e.gate && e.from ? AF.pad(e.from, e.gate) : null, to = AF.pad(e.to, 'M');
       b.flee = { t: g.t, gx: gp ? gp.x : to ? to.x : b.m.x, gy: gp ? gp.y : to ? to.y : b.m.y }; b.stagT = g.t + 0.5; b.aggro = false;
       call('text', b.m.x, b.m.y - b.m.r - 0.8, 'Retreats!', '#FFE9A0', 15); });
-    AF.on('af:hunt:clash:start', e => { if (!e) return; const h = H(), k = h && h.clash ? h.clash() : null, M = AF.pad(e.d, 'M'), z = AF.district(e.d); if (!M) return;
-      const la = k ? k.safeLane : 0, ux = Math.cos(la), uy = Math.sin(la); CL = { id: e.clash, a: e.id, b: e.other, x: M.x, y: M.y, ux, uy, len: (z ? z.arenaR : 10.5) + 4, t0: g.t };
-      [[e.id, 1, e.other], [e.other, -1, e.id]].forEach(([id, s, o]) => { const b = bodies.get(id); if (!b) return; b.R.retire(); b.flee = null; b.exposed = 0; b.clash = { other: o, t0: g.t, sx: M.x - uy * C.STATION * s, sy: M.y + ux * C.STATION * s, cast: null, castAt: 0, castKey: '' }; b.home = { x: M.x, y: M.y, d: e.d }; }); });
+    AF.on('af:hunt:clash:start', e => { if (!e) return; clashSetup(); for (const id of [e.id, e.other]) { const b = bodies.get(id); if (b) joinClash(b); } });
     AF.on('af:hunt:clash:end', e => { if (!e) return; for (const id of [e.winner, e.loser, e.dead]) { const b = id && bodies.get(id); if (b) { b.R.retire(); b.clash = null; b.R.reset(); if (id === e.winner) b.exposed = g.t + C.EXPOSE_S; } } CL = null; });
     AF.on('af:hunt:enter', e => { const b = e && bodies.get(e.id); if (b) { b.flee = null; b.R.reset(); b.home = null; } });
   }
