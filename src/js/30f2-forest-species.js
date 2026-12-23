@@ -32,6 +32,7 @@ const AF_SPECIES = (() => {
     reedvolt: { tell: 0.9, path: 8, passes: 2 },
     veilwing: { tell: 1.0, dive: 2.5, fold: 1.4 },
   };
+  const LANE = 0.6;   // the width of a Reedvolt's marked lane, tiles
   const LIVE = { pop: null, world: null, X: null, clouds: [], marks: [] };
   const can = m => !LIVE.pop || LIVE.pop.canAct(m);
   /* HP: tuned so that one pet of the pack's level takes 60..100 s over a whole pack (tests/_forest-pop-play.js measures it
@@ -131,15 +132,18 @@ const AF_SPECIES = (() => {
       if (a) {
         if (a.k === 'mark') { m.mode = 'mark'; m.atkCd = 0.3; return; }
         if (a.k === 'slide') { m.mode = 'slide'; m.atkCd = 0.3; let v = 11 * A.dt;
-          while (v > 0 && a.i >= 0 && a.i < a.pts.length) { const p = a.pts[a.i], dx = p[0] - m.x, dy = p[1] - m.y, dl = hyp(dx, dy); if (dl < 0.05) { a.i += a.dir; continue; } const st = Math.min(v, dl), ox = m.x, oy = m.y; const w = X.moveEnt(m, dx / dl * st, dy / dl * st); v -= st; if (w && hyp(m.x - ox, m.y - oy) < st * 0.3) { a.i = a.dir > 0 ? a.pts.length : -1; break; } }
-          if (!a.hit && hyp(me.x - m.x, me.y - m.y) < m.r + me.r + 0.12) { a.hit = true; hit(m, X, 0.9); }
+          /* along the marked path, corner to corner; a wall ends the way out, and the way back skips a corner it cannot reach */
+          while (v > 0 && a.i >= 0 && a.i < a.pts.length) { const p = a.pts[a.i], dx = p[0] - m.x, dy = p[1] - m.y, dl = hyp(dx, dy); if (dl < 0.05) { a.i += a.dir; continue; } const st = Math.min(v, dl), ox = m.x, oy = m.y; const w = X.moveEnt(m, dx / dl * st, dy / dl * st); v -= st;
+            if (w && hyp(m.x - ox, m.y - oy) < st * 0.3) { if (a.dir > 0) { a.back = a.i - 1; a.i = a.pts.length; } else a.i += a.dir; break; } }
+          /* (the lane drawn is what is swept: half its width and the pet's own radius) */
+          if (!a.hit && hyp(me.x - m.x, me.y - m.y) < LANE / 2 + me.r) { a.hit = true; hit(m, X, 0.9); }
           if (a.i < 0 || a.i >= a.pts.length) { a.pass++; if (a.pass >= C.passes) { m.afAtk = { k: 'rest', until: t + 0.7, mode: 'pant' }; m.cd = 2.8 + rnd() * 0.8; } else { a.k = 'pause'; a.until = t + 0.25; } } return; }
-        if (a.k === 'pause') { m.mode = 'mark'; if (t >= a.until) { a.k = 'slide'; a.dir = -1; a.i = a.pts.length - 2; a.hit = false; } return; }
+        if (a.k === 'pause') { m.mode = 'mark'; if (t >= a.until) { a.k = 'slide'; a.dir = -1; a.i = a.back != null ? a.back : a.pts.length - 2; a.hit = false; } return; }
         m.afAtk = null;
       }
       A.steer(A.sp); m.mode = 'walk';
       if (m.cd <= 0 && A.d < 3.6 && A.d > 0.8 && can(m) && A.los()) { const n = 4, seg = C.path * S / n, side = rnd() < 0.5 ? 1 : -1, pts = [[m.x, m.y]], zs = []; let x = m.x, y = m.y, last = null;
-        for (let i = 0; i < n; i++) { const ang = A.a + side * (i % 2 ? -0.55 : 0.55), z = { shape: 'line', x, y, a: ang, len: seg, w: 0.5, life: C.tell, max: C.tell, src: m }; x += Math.cos(ang) * seg; y += Math.sin(ang) * seg; pts.push([x, y]);
+        for (let i = 0; i < n; i++) { const ang = A.a + side * (i % 2 ? -0.55 : 0.55), z = { shape: 'line', x, y, a: ang, len: seg, w: LANE, life: C.tell, max: C.tell, src: m }; x += Math.cos(ang) * seg; y += Math.sin(ang) * seg; pts.push([x, y]);
           if (i < n - 1) { X.warn(z); zs.push(X.zones[X.zones.length - 1]); } else last = z; }
         const k = tell(m, X, 'mark', last, atk => { atk.k = 'slide'; atk.dir = 1; atk.i = 1; atk.pass = 0; atk.hit = false; if (X.sfx && X.sfx.zap) X.sfx.zap(); });
         k.pts = pts; k.zs = zs; k.side = side; }

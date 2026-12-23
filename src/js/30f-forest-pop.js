@@ -208,7 +208,8 @@ AF.mod('pop', (X, made) => {
     for (const l of P.legs) { if (u < l.t0 + l.walk) { const f = l.walk > 0 ? (u - l.t0) / l.walk : 1; P.ax = l.a[0] + (l.b[0] - l.a[0]) * f; P.ay = l.a[1] + (l.b[1] - l.a[1]) * f; P.moving = true; return; } if (u < l.t0 + l.walk + l.dwell) { P.ax = l.b[0]; P.ay = l.b[1]; P.moving = false; return; } }
     P.ax = P.tri[0][0]; P.ay = P.tri[0][1]; P.moving = false; }
   /* a member's role and its place: [x, y, mode, facing] */
-  function roleOf(P, n) { const sp = P.sp, N = P.H.n; if (sp && sp.role) { const r = sp.role(n, N); if (r) return r; } return n === 0 ? 'sentry' : n === N - 1 ? 'rest' : n === 2 && P.water ? 'drink' : 'feed'; }
+  function roleOf(P, n) { const sp = P.sp; let N = P.H.n; if (sp && sp.role) { const r = sp.role(n, N); if (r) return r; } if (sp && sp.calf) { let k = 0; for (let i = 0; i < P.H.n; i++) if (sp.calf(i, P.H.n)) k++; N -= k; }   /* (the calves are not among the adults' roles) */
+    return n === 0 ? 'sentry' : n === N - 1 ? 'rest' : n === 2 && P.water ? 'drink' : 'feed'; }
   const OUT = [0, 0, '', 0];
   function place(P, b) { const H = P.H, s = H.h.slots[b.n], dx = s[0], dy = s[1], dl = hyp(dx, dy) || 1; let x, y, mode = b.role, fa = 0;
     if (P.sp && P.sp.place && P.sp.place(P, b, OUT, { H, dx, dy, dl, t: AF.clock.now() })) return OUT;
