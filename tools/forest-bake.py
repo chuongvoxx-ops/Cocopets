@@ -224,6 +224,7 @@ class Bake:
         self.lay_pads()
         self.lay_courses()
         self.lay_water()
+        self.lay_lanes()                   # <AF-courses> W2: the ground beside a trap, where its lane was too narrow </AF-courses>
         self.lay_arches()
         self.lay_moats()
         self.lay_props()
@@ -704,6 +705,23 @@ class Bake:
         if refused:
             self.notes.append('authored course %s: %d tiles fell on other ground and were left' % (c['id'], refused))
         return True
+    # </AF-courses>
+
+    # <AF-courses> (W2) "lanes" of tools/forest/courses.json: { trap id: [[x, y, hq], ...] }: a trap takes one side of a WIDENED lane
+    # with 3 m of dry ground beside it; where the shaped lane is narrower, these tiles of solid, water or air beside it become path.
+    # Nothing walkable, and no authored course's tile, is ever changed.
+    def lay_lanes(self):
+        lanes = self.shape.get('lanes') or {}
+        if os.environ.get('AF_COURSE_SKIP'):
+            return                                       # the author's base
+        for tid in sorted(lanes):
+            for q in lanes[tid]:
+                i = int(q[1]) * self.MW + int(q[0])
+                if WALK[self.kind[i]] or self.own[i] <= -1000 or i in self.pat_at:
+                    continue
+                self.kind[i] = K_PATH
+                self.h[i] = int(q[2]) / float(Q)
+                self.own[i] = -1
     # </AF-courses>
 
     def lay_water(self):
@@ -1297,7 +1315,8 @@ def main(argv):
             shape = json.load(fh)
     if os.path.exists(COURSES):                          # <AF-courses>
         with open(COURSES, encoding='utf-8') as fh:
-            shape = dict(shape, courses=json.load(fh).get('courses', {}))      # </AF-courses>
+            cj = json.load(fh)
+            shape = dict(shape, courses=cj.get('courses', {}), lanes=cj.get('lanes', {}))      # </AF-courses>
     B = Bake(D, shape)
     text, sz = render(B, D['coordSha'])
     counts = [0] * 9
