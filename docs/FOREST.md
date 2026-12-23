@@ -1357,3 +1357,19 @@ view, 30 MB with fewer effects. Kit pictures have a soft ceiling (22 MB, 9 with 
 **Shaders checked without a browser**: glslang through npm in a scratch folder (see the round's notes); it does not know WebGL's own rules (`cond ? structA : structB` is refused there).
   screen. A finished picture is cut out of the kit's sheet into a canvas of its own size and the sheet given back. Sets (a band 0..2, shared 3, a landmark 10 + d)
   are let go 40 tiles away. A chunk painted with a stand-in is asked for again once, when its last picture is there (`AF_GROUND.dirty`).
+
+### FA-props (the graphics round: props, devices, traps, effects, icons)
+
+- **Files.** `30e9-forest-traverse-gl.js` (`AF_PK`: the shared part, devices, lips, traps), `30i4-forest-props.js` (`AF_PROPS`: ore, patches, camps, breakables),
+  `30g9-forest-fx.js` (`AF_FX`). Every hook in another file is marked `<FA-props>` and asks `typeof` first; without WebGL2, or while a picture is not painted
+  yet, the plain drawing of pass 1 stands in.
+- **Models** are functions `(B[, i, n]) => shape` in tiles (x east, y to the viewer, z up, the foot at 0), written with `AF_PK.mk`'s shapes over the art kit's mesh. `AF_PK.pic(key,
+  model, o)` bakes one through the kit and keeps it (`o.top`: from straight above; `o.frames`: poses). The kit's ceiling (22 MB for all, 9 with fewer effects) lets go what was not drawn for 20 s: `pic` asks for it again, `AHEAD` / `want` ask for
+  everything within two screens before it is seen, and `hold` draws nothing for up to 5 s rather than the plain look, so a prop never flickers between two looks.
+- **Effects.** `AF_FX.boss(b, kind, c, sub)` is the bodies' effect hook (30g `fx`): true means the move is drawn here. A move's record may have `tell, strike, run, sub, end` (moments) and
+  `ground, over, air` (drawings); they read the cast's LIVE shapes (`sub.s(u)`, `sub.sw`), so what is seen is what is tested. A boss without a record gets the plain style its sub-hits name.
+  From another file: `AF_FX.cur` is the running stage's instance (`earth, water, burst, stand, mark, wave, crown, bolt, flock, clash`).
+- **Order.** Marks and water lie under the red areas (the traverse module's ground is drawn before the bosses'); a trap's own red is drawn after the thing that lies there. Over any
+  red area whose blow is still to come (a later sub-hit, another trap, a monster's zone) no dust, stone, water or standing piece is drawn: `WARN`, `covered(x, y, r)` in `AF_FX`.
+- **Next pass.** `AF_PROPS.BREAK` (nine looks: whole, four pieces, what is left; `drawBreak`), the crosswind log, its rib and the burst fig (`AF_PK.TRAP.wind, rib, fig, figGone`), the
+  cut herbs and mushrooms (`patchEnts`' fourth argument) are built and wait for their rules. The patches stand as plants: they offer nothing yet.

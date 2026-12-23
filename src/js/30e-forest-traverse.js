@@ -212,7 +212,7 @@ AF.mod('traverse', (X, made) => {
     const art = /*<FA-props>*/ typeof AF_PK !== 'undefined' && AF_PK.drawArc(c, X, E, A.len, lift, !!flight, ready); /*</FA-props>*/
     c.save(); c.fillStyle = ready ? '#FFE9A8' : 'rgba(255,233,168,.4)';
     if (!art) for (let i = 0; i < n; i++) { const u = (i + ph) / n, px = E.x + (E.to.lx - E.x) * u, py = E.y + (E.to.ly - E.y) * u - Math.sin(Math.PI * u) * lift; const sx = X.sx(px), sy = X.sy(py); if (sx < -8 || sy < -8 || sx > X.W() + 8 || sy > X.H() + 8) continue; c.globalAlpha = flight ? 0.5 : 0.9; c.beginPath(); c.arc(sx, sy, Math.max(1.5, T * 0.06), 0, 6.2832); c.fill(); }
-    if (!flight) { c.globalAlpha = 1; const tx = X.sx(E.x), ty = X.sy(E.y) - T * 1.75, s = `${E.D.name} \u2192 ${placeOf(E.D.d, E.to.pad)}`; c.font = `700 ${Math.max(11, Math.round(T * 0.3))}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(s).width + 12;
+    if (!flight) { c.globalAlpha = 1; const tx = X.sx(E.x), ty = X.sy(E.y) - T * (art ? 2.5 : 1.75), s = `${E.D.name} \u2192 ${placeOf(E.D.d, E.to.pad)}`; c.font = `700 ${Math.max(11, Math.round(T * 0.3))}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(s).width + 12;
       c.fillStyle = 'rgba(16,22,30,.78)'; c.fillRect(tx - w / 2, ty - T * 0.24, w, T * 0.48); c.fillStyle = ready ? '#FFE9A8' : '#B8B09A'; c.fillText(s, tx, ty); }
     c.restore(); }
 
