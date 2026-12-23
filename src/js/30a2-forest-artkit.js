@@ -29,6 +29,8 @@
             -> pic at once { ready, n, ... }; painted over the next frames by pump() (never a hitch). The same key returns the same pic. A function of (q) alone is called once for all the frames; one of (q, phase, frame) for each. Made again by itself
             when the zoom's sharpness changes. owner: everything before ':' (free(owner), mem()). frames > 1: phase = frame / frames.
             AF_ART.draw(c, pic, x, y, T, frame, alpha): the model's origin at x, y (screen), T the size of a tile now. false while it is not painted.
+            MEMORY: at most o.cap bytes of pictures (enter: 40 MB, 16 MB with fewer effects): over it the ones not drawn for longest go (never within 20 s, never `keep: 1`) and
+            are painted again when next drawn, so DRAW through AF_ART.draw and keep no copy of a frame. fewer effects also bakes at 0.6 of the size.
             AF_ART.shadow(c, pic, x, y, T, frame, alpha): the 'apart' shadow at a ground point (a jumping creature's stays on the ground).
    LIVE     const L = AF_ART.live(items, { px (pixels a tile), pitch, light, shadow: 1 | 'only' | 0, gz (height of the ground under it), ink, box: [x0, y0, x1, y1] tiles (else fitted) })
             -> { cv, sx, sy, sw, sh, ax, ay, k } or null: use it in the SAME task: AF_ART.blit(c, L, x, y, T, alpha). A creature a frame or a few, large ones only.
@@ -206,7 +208,7 @@ ${d}
   c+=s.em; c=mix(c,uSky*.9,uExtra.y); c=max(c,0.); c=c*(1.+c*.12)/(1.+c*.42); /* tone */ c=pow(c,vec3(1./2.2));
   oC=vec4(c,1.)*s.al*uTint.a; if(uPx.y>1.5)oC.a=0.; float z=clamp(.5-dot(s.w,uV)*uD.x+uD.y,0.002,.998); oN=vec4(n.x*.5+.5,n.z*.5+.5,floor(z*255.)/255.,fract(z*255.)); if(uExtra.w>.5||uPx.y>.5)oN=vec4(0.); }`;   /* (a laid-over item leaves the ink's buffer as it was, also where the driver writes it in spite of drawBuffers) */
   const FS_CATCH = `
-void main(){ vec3 p=vW; float a=1.-shT(0,p,.002,.028),b=0.; for(int i=1;i<5;i++)b+=1.-shT(i,p,.004,.05); b*=.25; if(uPx.w<.5)b=a*.5; vec2 e=abs(vU*2.-1.); float f=(1.-sm(.8,1.,max(e.x,e.y))); float k=(a*.36+b*b*.55+b*.12)*f*uTint.a; k=min(k,.72); oC=vec4(uShade*.10,1.)*k; float g=max(0.,1.-length((p.xy-uGp.xy)*uGp.z)); g=g*g*(.55+.45*g)*uGl.w*f; oC=vec4(uGl.rgb,1.)*g+oC*(1.-g*.8); if(oC.a<.004)discard; oN=vec4(0.); }`;
+void main(){ vec3 p=vW; float a=1.-shT(0,p,.002,.028),b=0.; for(int i=1;i<5;i++)b+=1.-shT(i,p,.004,.05); b=sm(.30,.95,b*.25); if(uPx.w<.5)b=a*.5; /* (open sky is only gone where several of its directions agree: one alone would print a ghost of the thing on the ground) */ vec2 e=abs(vU*2.-1.); float f=(1.-sm(.8,1.,max(e.x,e.y))); float k=(a*.36+b*.46)*f*uTint.a; k=min(k,.72); oC=vec4(uShade*.10,1.)*k; float g=max(0.,1.-length((p.xy-uGp.xy)*uGp.z)); g=g*g*(.55+.45*g)*uGl.w*f; oC=vec4(uGl.rgb,1.)*g+oC*(1.-g*.8); if(oC.a<.004)discard; oN=vec4(0.); }`;
   const FS_DEPTH = `#version 300 es
 precision mediump float; out vec4 o; void main(){o=vec4(1.);}`;
   const VS_Q = `#version 300 es
@@ -357,13 +359,18 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
     let sw = o.sway || 0, big = 0; corners(L, (x, y, z, it) => { put(x, y, z); if (o.shadow && !it.noShadow && !it.blend && !it.add && z >= gz) { const t = (z - gz) / l[2]; put(x - l[0] * t, y - l[1] * t, gz); big = Math.max(big, z - gz); } }); if (o.glow && o.shadow) { const g = o.glow, x = g[5] || 0, y = g[6] || 0, q = g[3] || 1; for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) put(x + i * q, y + j * q, gz); } if (r[2] < r[0]) return [-0.1, -0.1, 0.1, 0.1]; const e = sw * 1.4 + (o.shadow ? 0.05 + Math.min(0.22, big * 0.08) : 0.02) + (o.pad || 0); return [r[0] - e, r[1] - e, r[2] + e, r[3] + e]; }
 
   /* ======================= atlases: 2D pictures the frames are laid in, a set an owner ======================= */
-  const PG = new Map(), PICS = new Map(); let LIGHT = 'lower', RES = 70, PAGE = 1024;
+  const PG = new Map(), PICS = new Map(); let LIGHT = 'lower', RES = 70, PAGE = 1024, CAP = 40e6, trimT = 0;
   const ownerOf = k => { const i = k.indexOf(':'); return i < 0 ? 'misc' : k.slice(0, i); };
-  function room(own, w, h) { let L = PG.get(own); if (!L) PG.set(own, L = []); w += 2; h += 2; for (const p of L) { let best = null; for (const s of p.sh) if (s.h >= h && s.h <= h * 1.35 + 6 && s.x + w <= p.w && (!best || s.h < best.h)) best = s; if (!best && p.y + h <= p.h && w <= p.w) { best = { y: p.y, h, x: 0 }; p.y += h; p.sh.push(best); } if (best) { const x = best.x; best.x += w; p.used += w * h; return { p, x: x + 1, y: best.y + 1 }; } }
-    const c = document.createElement('canvas'), first = !L.length && w <= PAGE / 2 && h <= PAGE / 2; c.width = Math.max(first ? PAGE / 2 : PAGE, w); c.height = Math.max(first ? PAGE / 2 : PAGE, h); const p = { cv: c, c: c.getContext('2d'), w: c.width, h: c.height, y: 0, sh: [], used: 0 }; L.push(p); return room(own, w - 2, h - 2); }
+  function room(own, w, h) { let L = PG.get(own); if (!L) PG.set(own, L = []); w += 2; h += 2; for (const p of L) { let best = null; for (const s of p.sh) if (s.h >= h && s.h <= h * 1.35 + 6 && s.x + w <= p.w && (!best || s.h < best.h)) best = s; if (!best && p.y + h <= p.h && w <= p.w) { best = { y: p.y, h, x: 0 }; p.y += h; p.sh.push(best); } if (best) { const x = best.x; best.x += w; p.used += w * h; p.live++; return { p, x: x + 1, y: best.y + 1 }; } }
+    const c = document.createElement('canvas'), first = !L.length && w <= PAGE / 2 && h <= PAGE / 2; c.width = Math.max(first ? PAGE / 2 : PAGE, w); c.height = Math.max(first ? PAGE / 2 : PAGE, h); const p = { cv: c, c: c.getContext('2d'), w: c.width, h: c.height, y: 0, sh: [], used: 0, live: 0, own }; L.push(p); return room(own, w - 2, h - 2); }
   const FREE = new Map();   /* rectangles let go, by owner: used again by a frame of the same size or a little smaller */
-  function rect(own, w, h) { const L = FREE.get(own); if (L) for (let i = 0; i < L.length; i++) { const r = L[i]; if (r.w >= w && r.h >= h && r.w <= w * 1.25 + 4 && r.h <= h * 1.25 + 4) { L.splice(i, 1); r.p.c.clearRect(r.x - 1, r.y - 1, r.w + 2, r.h + 2); return { p: r.p, x: r.x, y: r.y, w: r.w, h: r.h }; } } const q = room(own, w, h); q.w = w; q.h = h; return q; }
-  const giveBack = pic => { const L = FREE.get(pic.own) || FREE.set(pic.own, []).get(pic.own); for (const A of [pic.fr, pic.sf]) if (A) for (const r of A) if (r) L.push({ p: r.p, x: r.x, y: r.y, w: r.rw, h: r.rh }); pic.fr = []; pic.sf = null; };
+  function rect(own, w, h) { const L = FREE.get(own); if (L) for (let i = 0; i < L.length; i++) { const r = L[i]; if (r.w >= w && r.h >= h && r.w <= w * 1.25 + 4 && r.h <= h * 1.25 + 4) { L.splice(i, 1); r.p.live++; r.p.c.clearRect(r.x - 1, r.y - 1, r.w + 2, r.h + 2); return { p: r.p, x: r.x, y: r.y, w: r.w, h: r.h }; } } const q = room(own, w, h); q.w = w; q.h = h; return q; }
+  const giveBack = pic => { for (const A of [pic.fr, pic.sf]) if (A) for (const r of A) if (r) { const L = FREE.get(pic.own) || FREE.set(pic.own, []).get(pic.own); L.push({ p: r.p, x: r.x, y: r.y, w: r.rw, h: r.rh }); if (--r.p.live <= 0) shut(r.p); } pic.fr = []; pic.sf = null; };
+  /* a page with nothing left on it goes */
+  function shut(p) { const L = PG.get(p.own); if (!L) return; const i = L.indexOf(p); if (i < 0) return; L.splice(i, 1); p.cv.width = p.cv.height = 1; const F = FREE.get(p.own); if (F) FREE.set(p.own, F.filter(r => r.p !== p)); }
+  const held = () => { let t = 0; PG.forEach(L => { for (const p of L) t += p.w * p.h * 4; }); return t; };
+  /* over the ceiling: the pictures not drawn for longest go first (nothing drawn within 20 s, nothing marked keep); one that is asked for again is painted again */
+  function trim() { let t = held(); if (t <= CAP) return 0; const T0 = now() - 20000, L = [...PICS.values()].filter(p => p.fr.length && !p.q && !p.o.keep && (p.at || 0) < T0).sort((a, b) => (a.at || 0) - (b.at || 0)); let n = 0; for (const p of L) { giveBack(p); p.ready = false; p.res = 0; S.trimmed = (S.trimmed || 0) + 1; n++; t = held(); if (t <= CAP * 0.85) break; } return n; }
 
   /* ======================= bakes ======================= */
   const Q = [];
@@ -380,16 +387,16 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
     } catch (e) { S.fails++; S.why = p.key + ': ' + (e && e.message); try { console.warn('AF_ART', S.why); } catch (e2) {} }
     if (!ok) { if (o.flat) { const f = o.fbox || [-1, -1.6, 1, 0.4], W = Math.ceil((f[2] - f[0]) * k), H = Math.ceil((f[3] - f[1]) * k), r = rect(own, W, H), c = r.p.c; c.save(); c.beginPath(); c.rect(r.x, r.y, W, H); c.clip(); c.translate(r.x - f[0] * k, r.y - f[1] * k); c.scale(k, k); try { o.flat(c, k, ph, i); } catch (e) {} c.restore(); p.nfr[i] = { p: r.p, cv: r.p.cv, x: r.x, y: r.y, w: W, h: H, rw: r.w, rh: r.h, ax: -f[0] * k, ay: -f[1] * k }; p.k2 = k; S.flat++; ok = true; p.isFlat = true; } else { p.bad++; } }
     S.frames++; S.bakeMs += now() - t0; p.i++; if (!ok) { p.q = false; p.res = RES; letGo(p); return true; }
-    if (p.i >= p.n) { const old = p.fr.length ? { own, fr: p.fr, sf: p.sf } : null; p.fr = p.nfr; p.sf = p.nsf; p.nfr = p.nsf = null; p.k = p.k2; p.res = RES; p.ready = true; p.q = false; letGo(p); S.bakes++; if (old) giveBack(old); return true; }
+    if (p.i >= p.n) { const old = p.fr.length ? { own, fr: p.fr, sf: p.sf } : null; p.fr = p.nfr; p.sf = p.nsf; p.nfr = p.nsf = null; p.k = p.k2; p.res = RES; p.ready = true; p.q = false; p.at = now(); letGo(p); S.bakes++; if (old) giveBack(old); return true; }
     return false; }
   function finish(p) { const i = Q.indexOf(p); if (i >= 0) Q.splice(i, 1); let n = 0; while (p.q && n++ < 999) if (step1(p)) break; return p.ready; }
   /* paint queued pictures until ms are spent (at least one, unless the programs are still being made) */
-  function pump(ms) { if (!Q.length) { if (gl && FB && ++idleT > 240) { idle(); idleT = 0; } return 0; } idleT = 0; const t0 = now(); let n = 0; if (gl && !lost && !gl.isContextLost()) { while (Q.length && (n === 0 || now() - t0 < (ms || 4)) && n < 12) { const p = Q[0]; if (step1(p)) { const i = Q.indexOf(p); if (i >= 0) Q.splice(i, 1); } n++; } } else if (usable()) { ready(); } else while (Q.length && n < 6) { const p = Q[0]; if (step1(p)) Q.shift(); n++; } return Q.length; }
+  function pump(ms) { if (++trimT > 300) { trimT = 0; trim(); } if (!Q.length) { if (gl && FB && ++idleT > 240) { idle(); idleT = 0; } return 0; } idleT = 0; const t0 = now(); let n = 0; if (gl && !lost && !gl.isContextLost()) { while (Q.length && (n === 0 || now() - t0 < (ms || 4)) && n < 12) { const p = Q[0]; if (step1(p)) { const i = Q.indexOf(p); if (i >= 0) Q.splice(i, 1); } n++; } } else if (usable()) { ready(); } else while (Q.length && n < 6) { const p = Q[0]; if (step1(p)) Q.shift(); n++; } return Q.length; }
   /* the big working textures are let go while nothing is baked */
   function idle() { if (!gl || lost) return; if (FB) { gl.deleteTexture(FB.c); gl.deleteTexture(FB.n); gl.deleteRenderbuffer(FB.z); gl.deleteFramebuffer(FB.f); FB = null; } if (SHM) { gl.deleteTexture(SHM.t); gl.deleteFramebuffer(SHM.f); SHM = null; } if (cv.width > 256) { cv.width = cv.height = 256; } }
   const rectOf = (p, A, f) => { const n = A.length; return n ? A[((Math.floor(f || 0) % n) + n) % n] : null; };
   function put(c, r, k, x, y, T, a) { if (!r) return false; const s = T / k; if (a != null && a < 1) { const g = c.globalAlpha; c.globalAlpha = g * a; c.drawImage(r.cv, r.x, r.y, r.w, r.h, x - r.ax * s, y - r.ay * s, r.w * s, r.h * s); c.globalAlpha = g; } else c.drawImage(r.cv, r.x, r.y, r.w, r.h, x - r.ax * s, y - r.ay * s, r.w * s, r.h * s); return true; }
-  function draw(c, p, x, y, T, f, a) { if (!p) return false; if (p.res !== RES && !p.q && !p.o.px && !p.bad) queue(p); return p.fr.length ? put(c, rectOf(p, p.fr, f), p.k, x, y, T, a) : false; }
+  function draw(c, p, x, y, T, f, a) { if (!p) return false; p.at = now(); if (p.res !== RES && !p.q && !p.o.px && !p.bad) queue(p); return p.fr.length ? put(c, rectOf(p, p.fr, f), p.k, x, y, T, a) : false; }
   function shadow(c, p, x, y, T, f, a) { return p && p.sf && p.sf.length ? put(c, rectOf(p, p.sf, f), p.k, x, y, T, a) : false; }
 
   /* ======================= live ======================= */
@@ -401,12 +408,12 @@ void main(){ vec2 u=vT*uR.xy,t=uR.zw; vec2 m0=t*.5,m1=uR.xy-t*.5; vec4 c=.25*(te
   /* ======================= life ======================= */
   function drop(key) { const p = PICS.get(key); if (!p) return; giveBack(p); PICS.delete(key); const i = Q.indexOf(p); if (i >= 0) Q.splice(i, 1); letGo(p); }
   function free(own) { PICS.forEach((p, k) => { if (!own || p.own === own) { PICS.delete(k); const i = Q.indexOf(p); if (i >= 0) Q.splice(i, 1); letGo(p); p.ready = false; p.fr = []; p.sf = null; } }); PG.forEach((L, k) => { if (!own || k === own) { for (const p of L) p.cv.width = p.cv.height = 1; PG.delete(k); FREE.delete(k); } }); }
-  function enter(o) { o = o || {}; if (o.res) RES = o.res; if (o.light) LIGHT = o.light; dead = dead && S.why !== 'left'; if (open()) ready(o.ranges, false); return !!gl; }
+  function enter(o) { o = o || {}; if (o.res) RES = o.res; if (o.light) LIGHT = o.light; if (o.cap) CAP = o.cap; dead = dead && S.why !== 'left'; if (open()) ready(o.ranges, false); return !!gl; }
   function leave() { free(); Q.length = 0; if (gl) { idle(); const x = gl.getExtension('WEBGL_lose_context'); if (x && !gl.isContextLost()) try { x.loseContext(); } catch (e) {} } if (cv) cv.width = cv.height = 1; gl = null; cv = null; MB = 0; FB = SHM = null; for (const k in progs) delete progs[k]; resP = null; gen++; }
   const setRes = v => { if (v && Math.abs(v - RES) > 0.5) RES = v; return null; }, setLight = b => { LIGHT = b; };
   const jobs = () => { const L = []; L.push(() => ready(null, false)); L.push(() => ready(null, true)); const n = Q.length; for (let i = 0; i < n; i++) L.push(() => { const p = Q[0]; if (p) finish(p); }); return L; };
-  function mem() { const by = {}; let t = 0; PG.forEach((L, k) => { by[k] = L.reduce((n, p) => n + p.w * p.h * 4, 0); t += by[k]; }); const work = (FB ? FB.w * FB.h * 12 : 0) + (SHM ? SHS * SHS * 8 : 0) + (cv ? cv.width * cv.height * 4 : 0); return { pictures: t, by, meshes: MB, work, queued: Q.length, pics: PICS.size, total: t + MB + work }; }
+  function mem() { const by = {}; let t = 0; PG.forEach((L, k) => { by[k] = L.reduce((n, p) => n + p.w * p.h * 4, 0); t += by[k]; }); const work = (FB ? FB.w * FB.h * 12 : 0) + (SHM ? SHS * SHS * 8 : 0) + (cv ? cv.width * cv.height * 4 : 0); return { pictures: t, by, meshes: MB, work, queued: Q.length, pics: PICS.size, total: t + MB + work, cap: CAP }; }
 
-  return { V: 1, S, V3: V, TAU, cl, lerp, sst, hx, rnd, hsh, n3, bez, spline, scatter, builder, mat, MAT, LIB, LIGHTS, RANGES, MAX_BONES, usable, ready, bake, draw, shadow, live, blit, pump, jobs, finish, drop, free, enter, leave, setRes, setLight, mem, idle,
+  return { V: 1, S, V3: V, TAU, cl, lerp, sst, hx, rnd, hsh, n3, bez, spline, scatter, builder, mat, MAT, LIB, LIGHTS, RANGES, MAX_BONES, usable, ready, bake, draw, shadow, live, blit, pump, jobs, finish, trim, drop, free, enter, leave, setRes, setLight, mem, idle,
     has: key => PICS.has(key), pic: key => PICS.get(key) || null, get res() { return RES; }, get light() { return LIGHT; }, get queued() { return Q.length; }, get soft() { return soft; }, get gl() { return gl; }, get gen() { return gen; }, get canvas() { return cv; }, _link: link, _fin: fin, _sources: sources, VS_Q };
 })();
