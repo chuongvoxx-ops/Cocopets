@@ -39,7 +39,7 @@ const AF_NACRE = (() => {
       const pl = (s0, a0, len, ha, lift, rim, nu, nv, sd) => { const at = (u, q) => { const w = pow(sin(PI * (0.24 + 0.76 * u)), 0.8) * (1 - 0.15 * u); return skin(s0 + len * (u - 0.1 * abs(q) * u), a0 + ha * w * q, 0.018 + lift * u * u + 0.03 * (1 - q * q) * sin(PI * u)); };
         G.sheet((u, v) => at(u, v * 2 - 1), G.n(nu), G.n(nv), NAC, { out: [0, sin(a0), cos(a0)], a: u => u * 0.98 + sd });
         const P = [], K = G.n(5); for (let i = 0; i <= K; i++) P.push(at(0.12 + 0.88 * i / K, -1)); for (let i = K - 1; i >= 0; i--) P.push(at(0.12 + 0.88 * i / K, 1)); G.wire(P, () => rim, GOLD, 3, { up: [0, sin(a0), cos(a0)] }); };
-      for (let i = 0; i < 21; i++) { const s = 0.3 + i * 0.355, r = rad(s); pl(s, 0, 0.74 * (0.6 + 0.8 * r), 0.74, 0.1 * (0.5 + r), 0.016 + 0.018 * r, 4, 4, i); }
+      for (let i = 0; i < 21; i++) { const s = 0.3 + i * 0.355, r = rad(s); pl(s, 0, 0.74 * (0.6 + 0.8 * r), 0.62, 0.1 * (0.5 + r), 0.016 + 0.018 * r, 4, 4, i); }
       /* the breast: long chevrons down the sides of the neck and at the great bends */
       for (const g of [1, -1]) { for (let i = 0; i < 4; i++) pl(0.35 + i * 0.42, g * 1.72, 0.78, 0.42, 0.05, 0.022, 4, 3, 30 + i); for (let i = 0; i < 3; i++) pl(3.0 + i * 0.5, g * 1.5, 0.62, 0.3, 0.04, 0.018, 3, 2, 40 + i); }
     }); }
@@ -96,7 +96,7 @@ const AF_NACRE = (() => {
   const POSE = {
     idle: { hz: 1.0, hx: -0.7, pt: 0.14, jw: 0.04, fl: 0.5, hu: 0.5, q: 5 }, walk: { hz: 0.85, hx: -0.62, pt: 0.08, jw: 0.05, fl: 0.35, hu: 0.52, q: 6 }, run: { hz: 0.5, hx: -0.45, pt: 0, jw: 0.1, fl: 0.02, hu: 0.46, q: 7 },
     recover: { hz: 0.8, hx: -0.75, pt: 0.2, jw: 0.12, fl: 0.2, hu: 0.26, q: 4 }, stagger: { hz: 0.62, hx: -1.0, pt: -0.35, yw: 0.5, rl: 0.45, jw: 0.4, fl: 0.75, hu: 0.12, q: 14 }, stun: { hz: 0.4, hx: -0.8, pt: 0.3, rl: 0.28, jw: 0.22, fl: 0.05, hu: 0.08, q: 8 },
-    call: { hz: 1.55, hx: -0.95, pt: -0.55, jw: 0.5, fl: 0.9, hu: 0.4, q: 9 }, threat: { hz: 1.5, hx: -0.75, pt: -0.12, jw: 0.52, fl: 1, hu: 0.5, q: 8 }, exposed: { hz: 0.24, hx: -0.7, pt: 0.12, rl: 0.16, jw: 0.24, fl: 0, hu: 0.06, q: 4 },
+    call: { hz: 1.75, hx: -1.15, pt: -0.55, jw: 0.5, fl: 0.9, hu: 0.4, q: 9 }, threat: { hz: 1.85, hx: -1.0, pt: -0.12, jw: 0.52, fl: 1, hu: 0.5, q: 8 }, exposed: { hz: 0.24, hx: -0.7, pt: 0.12, rl: 0.16, jw: 0.24, fl: 0, hu: 0.06, q: 4 },
     t0: { hz: 1.25, hx: -1.35, pt: 0.24, jw: 0.14, fl: 0.55, hu: 0.4, q: 7 }, s0: { hz: 0.52, hx: -0.35, pt: 0.05, jw: 0.55, fl: 0.15, hu: 0.16, q: 24 },
     t1: { hz: 0.75, hx: -0.75, pt: 0.1, jw: 0.08, fl: 0.7, hu: 0.2, q: 6 }, s1: { hz: 0.6, hx: -0.6, pt: 0.05, jw: 0.2, fl: 0.4, hu: 0.06, q: 14 },
     t2: { hz: 1.3, hx: -0.95, pt: -0.1, jw: 0.3, fl: 0.6, hu: 0.36, q: 6 }, s2: { hz: 1.15, hx: -0.7, pt: 0.12, jw: 0.4, fl: 0.5, hu: 0.34, q: 12 },
@@ -128,7 +128,10 @@ const AF_NACRE = (() => {
     walk(S.path && S.path.length > 1 ? S.path : [[S.x - ca, S.y - sa], [S.x - ca * 9, S.y - sa * 9]], S.x, S.y, ca, sa, hx);
     const rec = S.k === 'recover', coil = sp('coil', tl === 5 ? ss(0.05, 0.75, u) : st === 5 ? 1 : 0, tl === 5 ? 9 : 4), sw = sp('sw', tl === 1 ? ss(0.1, 0.9, u) : st === 1 ? (u * 1.2 < 0.9 ? 1 : 0.8) : 0, tl === 1 ? 9 : 4);
     if (sw > 0.002) { const s1 = -(s.sws || sd); if (tl === 1) { s.sws = sd; s.phi = -sd * 115 * PI / 180; } if (st === 1) s.phi = s1 * (115 + 130 * min(1, u * 1.2 / 0.7)) * PI / 180; const ph = s.phi == null ? PI : s.phi;
-      for (let i = 0; i < ND; i++) { const v = i / (ND - 1), rho = 4.7 * pow(v, 1.12), lg = st === 1 ? -s1 * 0.5 * v * v * (1 - ss(0.75, 1, u)) : 0, f = a + lerp(PI, ph, ss(0.04, 0.35, v)) + (abs(ph) > PI ? 0 : 0) + lg, wv = sin(v * 13 + 0.4) * 0.62 * sin(PI * min(1, v * 1.25)) * (1 - 0.55 * v); TX[i] = ca * hx + cos(f) * rho - sin(f) * wv; TY[i] = sa * hx + sin(f) * rho + cos(f) * wv; }
+      /* from the head straight back, then out to where the sweep stands; what length is left over lies in three waves (their height found by trial) */
+      const lg = st === 1 ? s1 * 0.75 * (1 - ss(0.75, 1, u)) : 0, bx = ca * hx, by = sa * hx, mx = bx - ca * 2.2, my = by - sa * 2.2, ex = 4.5 * cos(a + ph), ey = 4.5 * sin(a + ph); let am = s.am || 0.5;
+      for (let e = 0; e < 4; e++) { let len = 0; for (let i = 0; i < ND; i++) { const v = i / (ND - 1), h = 1 - v, wv = am * sin(v * 17) * sin(PI * pow(v, 0.8)) * (1 - 0.4 * v), tx = 2 * h * (mx - bx) + 2 * v * (ex - mx), ty = 2 * h * (my - by) + 2 * v * (ey - my), l = hypot(tx, ty) || 1; let x = h * h * bx + 2 * h * v * mx + v * v * ex, y = h * h * by + 2 * h * v * my + v * v * ey;
+          if (lg) { const g = -lg * ss(0.45, 1, v), c = cos(g), n = sin(g), dx = x - bx, dy = y - by; x = bx + dx * c - dy * n; y = by + dx * n + dy * c; } TX[i] = x - ty / l * wv; TY[i] = y + tx / l * wv; if (i) len += hypot(TX[i] - TX[i - 1], TY[i] - TY[i - 1]); } am = cl(am * pow(9 / len, 1.6), 0.12, 1.1); } s.am = am;
       for (let i = 0; i < ND; i++) { QX[i] = lerp(QX[i], TX[i], sw); QY[i] = lerp(QY[i], TY[i], sw); } }
     if (coil > 0.002) { const g = s.cg || (s.cg = 1), spin = st === 5 ? u * 1.2 : 0; for (let i = 0; i < ND; i++) { const sg = i * DS, v = max(0, sg - 1.0), R = 1.42 + 0.05 * v, f = a + PI + g * (v / 1.42 - spin * (v > 0 ? 1 : 0)), k = ss(0, 1.35, sg); TX[i] = lerp(ca * hx, cos(f) * R, k); TY[i] = lerp(sa * hx, sin(f) * R, k); }
       for (let i = 0; i < ND; i++) { QX[i] = lerp(QX[i], TX[i], coil); QY[i] = lerp(QY[i], TY[i], coil); } }
@@ -139,7 +142,7 @@ const AF_NACRE = (() => {
     const lift = S.z || 0, seat = lerp(0.9, 0.86, hu); let last = 0; for (let i = 0; i < ND; i++) { const g = i * DS, r = rad(min(L, g)), nk = 1 - ss(0.3, lerp(1.7, 2.3, cl(hz - 0.6)), g), ar = hu * ss(1.4, 2.6, g) * (1 - ss(5.4, 7.6, g)) * (1 - 0.8 * coil) * (1 - 0.75 * sw) * (0.5 - 0.5 * cos((g - s.go) * TAU / 2.9)); QZ[i] = max(r * seat, lerp(r * seat + ar, hz, nk)) + (g > 6.6 ? 0.06 * (g - 6.6) * (1 + sin(t * 2.2 + g)) : 0) + lift; }
     /* ---- the spine: the same length whatever the path does ---- */
     let j = 0, acc = 0, cx = QX[0], cy = QY[0], cz = QZ[0]; PX[0] = cx; PY[0] = cy; PZ[0] = cz;
-    for (let i = 1; i < NS; i++) { let left = SEG; for (;;) { const m = min(ND - 1, j + 1), dx = QX[m] - cx, dy = QY[m] - cy, dz = QZ[m] - cz, l = sqrt(dx * dx + dy * dy + dz * dz); if (j < ND - 2 && l <= left) { left -= l; cx = QX[m]; cy = QY[m]; cz = QZ[m]; j++; continue; } const k = l > 1e-6 ? left / l : 0; cx += dx * k; cy += dy * k; cz += dz * k; break; } PX[i] = cx; PY[i] = cy; PZ[i] = cz; }
+    for (let i = 1; i < NS; i++) { let left = SEG; for (;;) { const m = min(ND - 1, j + 1), dx = QX[m] - cx, dy = QY[m] - cy, dz = QZ[m] - cz, l = sqrt(dx * dx + dy * dy + dz * dz); if (j < ND - 2 && l <= left) { left -= l; cx = QX[m]; cy = QY[m]; cz = QZ[m]; j++; continue; } if (j >= ND - 2 && l < 0.5) { const o = i - 1, e = max(0, o - 2), hx2 = PX[o] - PX[e], hy2 = PY[o] - PY[e], hl = hypot(hx2, hy2) || 1; cx = PX[o] + hx2 / hl * SEG; cy = PY[o] + hy2 / hl * SEG; cz = max(rad(i * SEG), PZ[o]); break; } const k = left / l; cx += dx * k; cy += dy * k; cz += dz * k; break; } PX[i] = cx; PY[i] = cy; PZ[i] = cz; }
     for (let i = 0; i < NS; i++) { const p = max(0, i - 1), n = min(NS - 1, i + 1); F.aim(SP + i, PX[p] - PX[n], (PY[p] - PY[n]) / GY, PZ[p] - PZ[n], 0, 0, 1); F.at(SP + i, PX[i], PY[i] / GY, PZ[i]); F.sc[SP + i] = 1 + 0.018 * br * ss(0.2, 0.35, i / NS) * (1 - ss(0.4, 0.7, i / NS)); }
     /* ---- the head ---- */
     dirM(a, d3); F.aim(HD, d3[0], d3[1], 0, 0, 0, 1); F.rz(HD, yw - lag * 0.4); F.ry(HD, pt); F.rx(HD, rl + lag * 0.35); F.at(HD, PX[0], PY[0] / GY, PZ[0]); F.sc[HD] = HK;
@@ -164,11 +167,11 @@ const AF_NACRE = (() => {
     const lf = sp('lf', tl === 1 ? 1 : st === 1 ? 0.6 : 0, 8, 0.5);
     for (const f of FINS) { const b = FN + f.i * 2, ph = f.i * 1.7, fw = sin(t * (S.k === 'run' ? 8 : 1.9) + ph) * rm, up = f.last ? lf : 0;
       if (f.hd) { F.cp(b, HD); F.sc[b] = HK; F.mv(b, f.hd[0] * HK, f.hd[1] * HK, f.hd[2] * HK); } else { const e = cl(f.s / SEG, 0, NS - 1), i = min(NS - 2, floor(e)), w2 = e - i, r = rad(f.s) * 0.86; F.cp(b, SP + i); const o = (SP + i) * 12, o2 = o + 12, B = b * 12; for (let c = 9; c < 12; c++) A[B + c] = lerp(A[o + c], A[o2 + c], w2); F.mv(b, 0, sin(f.phi) * r, cos(f.phi) * r); F.sc[b] = 1 + 0.55 * up; }
-      const cv = f.hd ? lag : cl(sideOf(A, f.s) * 1.2, -0.6, 0.6); F.rx(b, -(f.phi * (f.hd ? 1 : 0.92)) + cv * 0.4 + 0.08 * fw); F.ry(b, f.tail ? 0.06 * fw - 0.12 : (0.42 - 0.62 * fl) * (1 - up) - 0.55 * up - 0.06 * fw - (f.hd ? 0.18 * fl : 0)); if (f.tail) F.rz(b, 0.25 * fw + cv * 0.6);
+      const cv = f.hd ? lag : cl(sideOf(A, f.s) * 1.2, -0.6, 0.6); F.rx(b, -(f.phi * (f.hd ? 0.9 + 0.25 * fl : 0.92)) + cv * 0.4 + 0.08 * fw); F.ry(b, f.tail ? 0.06 * fw - 0.12 : (0.42 - 0.62 * fl) * (1 - up) - 0.55 * up - 0.06 * fw - (f.hd ? 0.18 * fl : 0)); if (f.tail) F.rz(b, 0.25 * fw + cv * 0.6);
       F.on(b + 1, b); F.rx(b + 1, 0.2 * sin(t * 2.3 + ph - 1.2) * rm * (1 - up) + cv * 0.5); F.ry(b + 1, f.tail ? 0.18 * sin(t * 2.1 + ph) * rm : 0.16 * (1 - fl) - 0.08 * sin(t * 1.9 + ph - 0.9) * rm - 0.25 * up); }
     const out = s.out || (s.out = { pearl: [0, 0, 0, 0], jaw: [0, 0, 0] }); F.p(PR, PC[0], 0, PC[2], out.pearl); out.pearl[3] = PRAD * F.sc[PR]; out.glow = gl; out.rise = pr; out.hu = hu; return out; }
   /* how the body bends sideways at s: the fins lean out of the turn */
   const sideOf = (A, s) => { const i = min(NS - 4, max(1, floor(s / SEG) - 1)), o = i * 12, p = (i + 3) * 12; return A[o] * A[p + 1] - A[o + 1] * A[p]; };
-  const HK = 1.16;
+  const HK = 1.28;
   return AF_B2.model('nacrecoil', { nb: NB, rest, solve, HK, NS, SEG, rad, PX, PY, PZ, parts: [{ name: 'body', build: buildBody }, { name: 'head', build: buildHead }, { name: 'fins', build: G => { for (const f of FINS) buildFin(G, f); }, sail: 1 }] });
 })();
