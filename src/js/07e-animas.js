@@ -55,6 +55,7 @@ function renderAnimas() {
   if (sheetKind !== 'animas' || !st) return;
   const id = animaSel, A = ANIMAS[id], k = animaK(id), eq = st.animas.eq, opp = A.opp ? ANIMAS[A.opp] : null, R = A.opp ? resonanceOf(id, A.opp) : null, hid = A.secret && !k;
   st.animas.seen[id] = true;
+  if (id === 'ophiuchus' && k >= 1 && k < 3 && typeof BAHA_GL !== 'undefined' && BAHA_GL.warm && canAscend(id)) setTimeout(() => { try { BAHA_GL.warm(); } catch (e) {} }, 300);   // v632 BF: his ascension ceremony shows the model, so it is built (in idle slices) while his page is open
   const realm = A.realm === 'heaven' ? 'Descended from the heavens' : 'Risen from the primordial void';
   const forms = [1, 2, 3].map(n => `<div class="an-form${n === k ? ' cur' : ''}${n > k ? ' dim' : ''}${hid ? ' hid' : ''}"><img alt="" src="${AnimaPortrait.portrait(id, n, 104, 132, { model: 1 })}"><small>${n > k ? `${ICON.lock || ''}` : ''}${hid ? '???' : esc(A.forms[n - 1])}</small></div>`).join('');
   const C = ascendCost(id);
@@ -70,7 +71,7 @@ function renderAnimas() {
   }
   // the resonance slot
   let res = '';
-  const sec = animaSecond(), ic = a => `<span class="an-res-ic${a ? '' : ' empty'}">${a ? `<img alt="${esc(ANIMAS[a].name)}" src="${AnimaArt.picture(a, animaK(a), 48)}">` : '+'}</span>`;
+  const sec = animaSecond(), ic = a => `<span class="an-res-ic${a ? '' : ' empty'}">${a ? `<img alt="${esc(ANIMAS[a].name)}" src="${AnimaPortrait.icon(a, animaK(a), 48)}">` : '+'}</span>`;
   if (partyStage() < RESONANCE_STAGE) res = `<div class="an-res locked"><span class="an-res-ic">${AnimaArt.sigilSVG(A.opp || id)}</span><div><b>Second Anima · Resonance</b><small>Opens when every pet in your party has evolved to Guardian (stage ${RESONANCE_STAGE}) or beyond. The Animas are bound to the party, not to one pet. Bind two Animas to summon them together: opposite signs unleash a Zodiac Resonance, any other pair awakens in Astral Harmony.</small></div></div>`;
   else if (eq) {
     const eo = ANIMAS[eq].opp, RR = sec ? pairResonance(eq, sec) : null, oppR = eo ? resonanceOf(eq, eo) : null;
