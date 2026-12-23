@@ -879,7 +879,9 @@ Everything went through the two-slot lock.
 ### W2 (traversal and traps, `30e-forest-traverse.js`, `30e2-forest-traps.js`; pass 1: districts 01, 04, 05)
 
 1. **The pet's reach, measured** (`tests/_forest-trav-reach.js`: rigs of known shape stamped into a block of deep forest, both axes, both
-   diagonals, both ways, every frame of early press). @@INPLAY@@
+   diagonals, both ways, every frame of early press). **Measured with
+   the world module's own mover and the engine's hop arithmetic in node; NOT YET confirmed on the real stage** (the browser session never got a slot in pass 1:
+   `slot.sh env WRITE=1 SHOTS=1 node tests/_forest-trav-play.js` measures it in play, compares frame for frame and rewrites `reach.json`).
    Tiles, lip to lip, 1 tile = 2 m, a middle-sized pet (r 0.30). *Reach* = the widest gap a press at the last moment crosses. *Reliable*
    = the reach less half a tile: every press from the last moment to 7 frames (0.117 s) early crosses it.
 
@@ -910,7 +912,7 @@ Everything went through the two-slot lock.
    walked, and its two hops can be walked round. Needs an overlap patch or a raised course (W1 with W2, pass 2).
 5. **Buffered Jump.** A Jump pressed within 0.9 tile of a course's lip, at a run and square to it, is kept until the last tenth of a tile.
    It goes through `JUMP.offer({ kind: 'jump' })`, so the button's look does not change; not while an enemy tell is close by.
-6. **Devices.** All 36 pairs exist as data and code; the nine of 01, 04 and 05 are proven. Flight time `len / 24` s within 1.6-4 s plus 0.42 s of
+6. **Devices.** All 36 pairs exist as data and code; the nine of 01, 04 and 05 are proven in node. Flight time `len / 24` s within 1.6-4 s plus 0.42 s of
    gathering. The drawn height is capped (4.6 tiles); the arc's real height (`AF_TRAV.arc(dev, end).at(u)`, metres) is what clearance is checked
    with: 5.0 m at the least in the slice. **AF06-V1 clears the ground by 3.8 m** where the rule is 4 (pass 2).
    The survey puts some packs' home slots within 1-3 m of a socket (01 F, 01 L, 04 H, 05 H and others): if the brief's "ambush point" means those,
