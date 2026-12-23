@@ -291,18 +291,21 @@ var AF_FAR = (() => {
   /* the districts' own landmarks: about one place in four of the two nearer depths, near its district */
   const SIG = [null, 'stack1', 'colm', 'fins', 'mangr', 'terr0', 'fig', 'geode', 'veil', 'nest0', 'limb0', 'nest1', 'lake'], BK = { s: 'shore', l: 'lower', h: 'high' };
   const sigAt = (x, y) => { let b = 1, bd = 1e9; for (const d of AF.D.districts) { const q = (x - d.centre[0]) ** 2 + (y - d.centre[1]) ** 2; if (q < bd) { bd = q; b = d.id; } } return bd < 105 * 105 ? SIG[b] : null; };
-  const bandAt = y => (y > 515 ? 'shore' : y > 247 ? 'lower' : 'high');
+  /* where one land's view gives way to the next: lines that run between the districts, never through one; and how far across (0 the upper land .. 1 the lower) */
+  const edgeS = x => lerp(517, 476, ss(395, 450, x)), edgeH = x => lerp(221, 257, ss(170, 230, x));
+  const bandAt = (x, y) => (y > edgeS(x) ? 'shore' : y > edgeH(x) ? 'lower' : 'high');
+  const blend = (x, y) => { const s = edgeS(x), h = edgeH(x), lo2 = y > (s + h) / 2; return { up: lo2 ? 'lower' : 'high', dn: lo2 ? 'shore' : 'lower', f: cl((y - (lo2 ? s : h) + 6) / 12, 0, 1) }; };
   /* the overlooks: stand at a pad, and the piece is where it says (tiles off the middle of the view): [district, pad, depth, model, right, down, flipped] */
   const OVER = [[1, 'O', 1, 'stack1', -2.4, -3.6], [1, 'M', 2, 'stack0', 3.4, 6.4], [2, 'M', 1, 'colm', -2.6, 6.2], [2, 'P', 1, 'colm', 2.8, -4.2], [3, 'M', 1, 'fins', 3.0, 6.0], [3, 'J', 1, 'fins', -2.8, -4.4], [4, 'M', 1, 'mangr', 3.0, 6.6], [4, 'P', 1, 'mangr', -2.8, -3.2], [5, 'M', 1, 'terr0', -3.2, 7.4], [5, 'O', 1, 'terr1', 2.8, -2.6], [6, 'M', 1, 'fig', -3.0, 7.2], [6, 'P', 1, 'fig', 2.6, -3.0], [7, 'M', 1, 'geode', 3.0, 6.8], [7, 'P', 1, 'geode', -2.6, -4.0],
     [8, 'M', 1, 'veil', -3.0, 7.4], [8, 'P', 1, 'veil', 2.8, -2.4], [9, 'M', 1, 'nest0', 3.0, 6.4], [9, 'P', 1, 'nest0', -2.6, -4.2], [10, 'N', 2, 'limb0', 1.0, 7.0], [11, 'M', 1, 'nest1', -3.0, 6.8], [11, 'P', 1, 'nest1', 2.6, -3.4], [12, 'M', 1, 'lake', 3.0, 5.8], [12, 'P', 1, 'lake', -2.8, -4.6]], SET = [];
-  function authored() { if (SET.length) return SET; for (const [d, k, li, n, rx, dn, fl] of OVER) { const p = AF.pad(d, k), B = LV[bandAt(p.y)], z = B.L[li].z * (1 - 0.2 * ss(0, 220, altAt(p.x, p.y))); SET.push({ b: B.key, li, x: p.x + rx / z, y: p.y + dn / z, n, fl: !!fl }); } return SET; }
+  function authored() { if (SET.length) return SET; for (const [d, k, li, n, rx, dn, fl] of OVER) { const p = AF.pad(d, k), B = LV[bandAt(p.x, p.y)], z = B.L[li].z * (1 - 0.2 * ss(0, 220, altAt(p.x, p.y))); SET.push({ b: B.key, li, x: p.x + rx / z, y: p.y + dn / z, n, fl: !!fl }); } return SET; }
   function pickOf(W, h) { let t = 0; for (let i = 1; i < W.length; i += 2) t += W[i]; h *= t; for (let i = 0; i < W.length; i += 2) if ((h -= W[i + 1]) < 0) return W[i]; return W[0]; }
   const CELL = new Map();
-  function cellOf(b, li, L, i, j) { const k = L.key2 + i + ',' + j; let e = CELL.get(k); if (e !== undefined) return e; e = null; const s = 100 + li * 17; if (hash(i, j, s) < L.p) { const x = (i + 0.12 + 0.76 * hash(i, j, s + 1)) * L.sp, y = (j + 0.12 + 0.76 * hash(i, j, s + 2)) * L.sp, W = L.land && coast(x) - y > 26 ? L.land : L.w; e = { x, y, n: (li && hash(i, j, s + 5) < 0.24 && bandAt(y) === BK[b] && sigAt(x, y)) || pickOf(W, hash(i, j, s + 3)), fl: hash(i, j, s + 4) < 0.5 }; }
+  function cellOf(b, li, L, i, j) { const k = L.key2 + i + ',' + j; let e = CELL.get(k); if (e !== undefined) return e; e = null; const s = 100 + li * 17; if (hash(i, j, s) < L.p) { const x = (i + 0.12 + 0.76 * hash(i, j, s + 1)) * L.sp, y = (j + 0.12 + 0.76 * hash(i, j, s + 2)) * L.sp, W = L.land && coast(x) - y > 26 ? L.land : L.w; e = { x, y, n: (li && hash(i, j, s + 5) < 0.24 && bandAt(x, y) === BK[b] && sigAt(x, y)) || pickOf(W, hash(i, j, s + 3)), fl: hash(i, j, s + 4) < 0.5 }; }
     if (CELL.size > 900) CELL.clear(); CELL.set(k, e); return e; }
 
   /* ======================= per frame ======================= */
-  let BUF = null, CUR = null;
+  let BUF = null;
   const KTREE = { x: 338, y: 232 };
   const LIST = [];
   function layer(g, o, B, li, a) { const L = B.L[li], { w, h, T, cx, cy, kb, alt } = o, z = L.z * alt, Tz = T * z * kb, s = Tz * L.sc, sp = L.sp, hw = w / 2, hh = h / 2, R = 16 * L.sc; L.key2 = L.key2 || B.key + li + '_'; L.key = B.key; LIST.length = 0;
@@ -318,7 +321,7 @@ var AF_FAR = (() => {
     if (p.lamps.length) { const S = glowS(HON); g.globalCompositeOperation = 'lighter'; for (let i = (Math.floor(ph) & 1); i < p.lamps.length; i += 2) { const L = p.lamps[i], v = 0.5 + 0.5 * Math.sin(t * (1.1 + (i % 5) * 0.23) + ph + i * 1.9), r = Math.max(4, L[2] * m * 6) * (0.8 + 0.3 * v); g.globalAlpha = (0.18 + 0.34 * v) * a; g.drawImage(S, X + (L[0] - p.foot[0]) * m * f - r, Y + (L[1] - p.foot[1]) * m - r, r * 2, r * 2); } g.globalCompositeOperation = 'source-over'; } g.globalAlpha = a; }
   /* the ancient tree: by its bearing and distance; the sun in its hole */
   function elder(g, o) { const { w, h, T, kb, cx, cy } = o, dx = KTREE.x - cx, dy = cy - KTREE.y, d = Math.hypot(dx, dy), k = 52 / (d + 92), s = T * kb * k, X = w / 2 + T * kb * (2.6 * Math.tanh(dx / 150) + dx * 0.004), Y = h / 2 + T * kb * (lerp(4.4, -3.3, ss(-120, 190, dy)) + k * 4.5);
-    const L = { key: 'e', haze: d > 300 ? '170,214,226' : d > 120 ? '176,212,190' : '186,214,196', ha: lerp(0.20, 0.52, ss(40, 420, d)) }, p = pic('elder', 0, s, L); if (!p) return; const m = s / p.s;
+    const L = { key: 'e', haze: d > 300 ? '170,214,226' : d > 120 ? '176,212,190' : '186,214,196', ha: lerp(0.20, 0.52, ss(40, 420, d)) }, p = pic('elder', 0, Math.min(s, 13.5), L); if (!p) return; const m = s / p.s;
     const q = P2([0, 0.6, HOLE.z + 0.6]), HX = X + q[0] * s, HY = Y + q[1] * s, r = HOLE.r * s, t = o.t || 0;
     /* the light behind the opening first: a bright day through it */
     g.globalAlpha = 1; g.fillStyle = 'rgb(255,250,224)'; g.beginPath(); g.arc(HX, HY, r * 1.12, 0, TAU); g.fill(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.55; g.drawImage(glowS(WHT), HX - r * 5, HY - r * 5, r * 10, r * 10); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
@@ -346,24 +349,27 @@ var AF_FAR = (() => {
     if (!o.low) birds(g, o, b === 'lower' ? 3 : 5, b === 'lower' ? '#F4F0D8' : '#FFFFFF', 1);
     mist(0.35, b === 'lower' ? 0.40 : b === 'high' ? 0.3 : 0.10, 8.5, 2);
     layer(g, o, B, 2, a); g.globalAlpha = 1; }
+  /* the buffer's sharpness for a screen of k px a point: half of it, at most one px a point (everything here lies behind haze) */
+  const kbOf = k => cl(k * 0.5, 0.5, 1) * (low() ? 0.75 : 1);
   /* the far view into the engine's canvas, in the box it clips to: W, H the screen, T a tile's size, cam in tiles, t the stage's clock */
-  function draw(c, W, H, T, cam, t) { const t0 = nowMs(), m = c.getTransform ? c.getTransform() : null, k = m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1, lo = low(), kb = Math.max(0.5, k * 0.5) * (lo ? 0.75 : 1), w = Math.ceil(W * kb), h = Math.ceil(H * kb);
+  function draw(c, W, H, T, cam, t) { const t0 = nowMs(), m = c.getTransform ? c.getTransform() : null, k = m ? cl(Math.hypot(m.a, m.b), 0.5, 4) : 1, lo = low(), kb = kbOf(k), w = Math.ceil(W * kb), h = Math.ceil(H * kb);
     if (!BUF || BUF.width < w || BUF.height < h || BUF.width * BUF.height > w * h * 2) { if (BUF) BUF.width = BUF.height = 1; BUF = mkc(w, h); for (const q in GRAD) delete GRAD[q]; } const g = BUF.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = true;
     const cx = cam.x, cy = cam.y; t = calm() ? 0 : t || 0; STATS.laid = 0; STATS.frames++;
-    const q = { w, h, T, cx, cy, kb, t, low: lo, alt: 1 - 0.2 * ss(0, 220, altAt(cx, cy)) }, b = bandAt(cy), f = cy > 380 ? cl((cy - 503) / 24, 0, 1) : cl((cy - 235) / 24, 0, 1), up = cy > 380 ? 'lower' : 'high', dn = cy > 380 ? 'shore' : 'lower';   /* (two lands meet over 24 tiles of the way up; the higher, the deeper and smaller all of it) */
+    const q = { w, h, T, cx, cy, kb, t, low: lo, alt: 1 - 0.2 * ss(0, 220, altAt(cx, cy)) }, { up, dn, f } = blend(cx, cy), b = f < 0.5 ? up : dn;   /* (two lands meet over 12 tiles; the higher, the deeper and smaller all of it) */
     if (f < 1) band(g, q, up, 1); if (f > 0) { q.drew = 0; band(g, q, dn, f); }
-    if (b !== CUR || STATS.frames % 120 === 0) { CUR = b; trim(); }
+    if (STATS.frames % 20 === 0) trim();
     /* shafts of sun over it all */
     if (!lo) { const S = tile('ray'); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { const sx = w * (0.1 + i * 0.38) - ((cx * 0.35 * kb * 6) % (w * 0.38)) + Math.sin(t * 0.13 + i * 1.7) * 9 * kb; g.save(); g.translate(sx + w * 0.2, -10); g.rotate(0.42); g.globalAlpha = (b === 'lower' ? 0.24 : 0.13) + 0.05 * Math.sin(t * 0.21 + i * 2.3); g.drawImage(S, -w * 0.09, 0, w * (0.16 + 0.05 * i), h * 1.25); g.restore(); } g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
     c.save(); c.imageSmoothingEnabled = true; c.drawImage(BUF, 0, 0, w, h, 0, 0, W, H); c.restore(); STATS.frameMs = STATS.frameMs * 0.92 + (nowMs() - t0) * 0.08; return true; }
-  /* pictures not laid for a while (a land left behind) are let go */
-  function trim() { for (const k in PIC) { const p = PIC[k]; if (STATS.frames - p.used > 600) { p.cv.width = p.cv.height = 1; delete PIC[k]; } } }
-  function preload(cam, T, kb) { const b = bandAt(cam.y), B = LV[b], jobs = [], alt = 1 - 0.2 * ss(0, 220, altAt(cam.x, cam.y)), add = f => jobs.push(() => { LOADING = true; try { f(); } catch (e) { STATS.err = String(e && e.stack || e); } LOADING = false; });
+  /* the pictures' budget: over CAP the longest unused go first (never one laid in the last half second); one unused for ten seconds goes anyway */
+  const CAP = 6.5 * 1048576, size = p => p.cv.width * p.cv.height * 4, drop = k => { const p = PIC[k]; p.cv.width = p.cv.height = 1; delete PIC[k]; };
+  function trim() { const L = Object.keys(PIC).sort((a, b) => PIC[a].used - PIC[b].used); let m = 0; for (const k of L) m += size(PIC[k]); for (const k of L) { const age = STATS.frames - PIC[k].used; if (age > 600 || (m > CAP && age > 30)) { m -= size(PIC[k]); drop(k); } } }
+  function preload(cam, T, kb) { const b = bandAt(cam.x, cam.y), B = LV[b], jobs = [], alt = 1 - 0.2 * ss(0, 220, altAt(cam.x, cam.y)), add = f => jobs.push(() => { LOADING = true; try { f(); } catch (e) { STATS.err = String(e && e.stack || e); } LOADING = false; });
     for (const k of b === 'shore' ? ['sea', 'caus', 'mist', 'ray'] : b === 'lower' ? ['valley', 'mist', 'ray', 'drop'] : ['cloud', 'shad', 'mist', 'ray', 'drop']) add(() => tile(k));
     B.L.forEach((L, li) => { L.key = B.key; if (li || !low()) for (const n of new Set((L.land && coast(cam.x) - cam.y > 60 ? L.land : L.w).filter(q => typeof q === 'string'))) add(() => pic(n, li, T * L.z * alt * kb * L.sc, L)); }); return jobs; }
-  function release() { for (const k in PIC) { PIC[k].cv.width = PIC[k].cv.height = 1; delete PIC[k]; } for (const k in TILE) { TILE[k].width = TILE[k].height = 1; delete TILE[k]; } for (const k in GLOW) delete GLOW[k]; for (const k in GRAD) delete GRAD[k]; if (BUF) { BUF.width = BUF.height = 1; BUF = null; } CELL.clear(); CUR = null; STATS.released++; }
+  function release() { for (const k in PIC) { PIC[k].cv.width = PIC[k].cv.height = 1; delete PIC[k]; } for (const k in TILE) { TILE[k].width = TILE[k].height = 1; delete TILE[k]; } for (const k in GLOW) delete GLOW[k]; for (const k in GRAD) delete GRAD[k]; if (BUF) { BUF.width = BUF.height = 1; BUF = null; } CELL.clear(); STATS.released++; }
   const clock = () => { try { const L = AF.game && AF.game.live && AF.game.live(); if (L && L.X && L.X.g) return L.X.g.t; } catch (e) {} return nowMs() / 1000; };
   if (typeof AF_GROUND !== 'undefined') AF_GROUND.onFar('sky', 0, (c, W, H, T, cam) => { try { return draw(c, W, H, T, cam, clock()); } catch (e) { if (!STATS.err) console.warn('AF_FAR', e); STATS.err = String(e); return false; } });
-  return { MAKE, P2, HOLE, mask, render, draw, preload, release, tile, glowS, clock, LV, SET, PIC, get stats() { return Object.assign({ mem: mem(), pics: Object.keys(PIC).length }, STATS); } };
+  return { kbOf, blend, bandAt, MAKE, P2, HOLE, mask, render, draw, preload, release, tile, glowS, clock, LV, SET, PIC, get stats() { return Object.assign({ mem: mem(), pics: Object.keys(PIC).length }, STATS); } };
 })();
 if (typeof window !== 'undefined') window.AF_FAR = AF_FAR;
