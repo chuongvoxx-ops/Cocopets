@@ -1,0 +1,25 @@
+// Bahamut's three form cards (assets/anima/ophiuchus-form1..3.webp), rendered from his own fight model.
+// V=tools/baha-forms.json node tools/baha-forms.js <out dir> [width, 624]; then scaled to 416 x 528 and saved as webp
+const { chromium } = require('/opt/npm-tools/node_modules/playwright'); const fs = require('fs'), path = require('path');
+const V = (process.env.V ? JSON.parse(fs.readFileSync(process.env.V, 'utf8')) : null) || [
+ { form: 0, k: 1.55, off: [0, -0.05], S: { yaw: 0.72, face: 1, spread: [0.34, 0.26, 0.24], beat: 0, ph: 0.1, z: 2.2, star: 0.55, eye: 0.7, jaw: 0, lookDown: 0.35 }, hide: ['aeth0','aeth1','aeth2','aeth3','aeth4','aeth5','aeth6','aeth7'], sun: 0.35, glow: 0.35 },
+ { form: 1, k: 1.45, off: [0, -0.05], S: { yaw: 0.78, face: 1, spread: [0.78, 0.72, 0.62], beat: 0, ph: 0.12, z: 2.6, star: 0.9, eye: 1, jaw: 0.2 }, hide: [], sun: 0.7, glow: 0.7 },
+ { form: 2, k: 1.4, off: [0, -0.05], S: { yaw: 0.85, face: 1, spread: [1, 1, 1], beat: 0, ph: 0.2, z: 3, star: 1.3, starOpen: 0.6, charge: 0.45, eye: 1, jaw: 0.75, roar: 0.5 }, hide: [], sun: 1, glow: 1 }];
+(async () => { const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog', '--allow-file-access-from-files'] });
+  const p = await b.newPage(); p.on('pageerror', e => console.log('ERR', e.message)); await p.addInitScript(() => { for (const k of ['__NG_GL','__BH_GL','__BH_GLHQ','__BH_SYNC','__BH_KEEPFULL','__MI_GL','__JM_GL']) window[k] = 1; });
+  const J = path.resolve(__dirname, '../src/js'), MINI = path.join(process.argv[2], 'mini.html'); fs.writeFileSync(MINI, '<!doctype html><meta charset=utf-8><body>' + ['20k5uz-gl-mesh', '02f7-raziel-model', '02f9-jormungandr-model', '02fb-michael-model', '02fc-bahamut-model'].map(n => `<script src="file://${J}/${n}.js"></script>`).join('') + '<script>window.__mini = 1; window.BAHA_GL = BAHA_GL;</script>');
+  await p.goto('file://' + path.resolve(MINI)); await p.waitForFunction(() => window.__mini, null, { timeout: 600000 });
+  const W = +(process.argv[3] || 624), H = Math.round(W * 132 / 104);
+  for (let i = 0; i < V.length; i++) { const u = await p.evaluate(({ v, W, H, i }) => { const G = window.BAHA_GL, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'); let sd = 7 + i; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const lg = c.createLinearGradient(0, 0, 0, H); [[0, '#070410'], [0.4, '#1c0816'], [0.72, '#2c0b16'], [1, '#08050c']].forEach(([o, q]) => lg.addColorStop(o, q)); c.fillStyle = lg; c.fillRect(0, 0, W, H);
+      const glow = (x, y, r, col, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = a; c.fillStyle = g; c.fillRect(0, 0, W, H); c.globalAlpha = 1; };
+      c.globalCompositeOperation = 'lighter'; for (let n = 0; n < 16; n++) glow(R() * W, H * (0.1 + R() * 0.7), W * (0.2 + R() * 0.3), ['#5a1030', '#2a1450', '#7a1420'][n % 3], 0.16 + 0.14 * v.glow);
+      for (let n = 0; n < 150; n++) { c.globalAlpha = 0.2 + R() * 0.8; c.fillStyle = R() < 0.2 ? '#FFD9B0' : '#fff'; const r = (0.4 + R() * R() * 1.6) * W / 420; c.beginPath(); c.arc(R() * W, R() * H * 0.86, r, 0, 7); c.fill(); }
+      c.globalAlpha = 1; const sx = W * 0.5, sy = H * 0.3, sr = W * 0.25; glow(sx, sy, sr * 2.7, '#FF3A2A', 0.55 * v.sun); glow(sx, sy, sr * 1.7, '#FF9A5A', 0.55 * v.sun); c.globalCompositeOperation = 'source-over'; c.fillStyle = '#07030a'; c.beginPath(); c.arc(sx, sy, sr, 0, 7); c.fill(); c.strokeStyle = 'rgba(255,150,110,' + (0.35 + 0.6 * v.sun) + ')'; c.lineWidth = W / 220; c.stroke();
+      const S = Object.assign(G.idle(v.form, 1.5), { tile: 56 }, v.S), size = H * v.k, o = {}; for (let n = 0; n < 60; n++) { S.t = 1 + n / 60; G.solve(size, S, { tile: 56 }); }
+      let ax = 0, ay = 0; for (const n of (v.a || ['star', 'head'])) { G.anchor(n, size, S, o, v.el == null ? 0.16 : v.el); ax += o.x / (v.a || [1, 1]).length; ay += o.y / (v.a || [1, 1]).length; }
+      const ok = G.draw(c, W * (0.5 + v.off[0]) - ax, H * (0.5 + v.off[1]) - ay, size, S, { tile: 56, still: true, full: true, shadow: false, bloom: 0.6, light: 0, el: v.el == null ? 0.16 : v.el, hide: v.hide });
+      c.globalCompositeOperation = 'lighter'; for (let n = 0; n < 14 + 16 * i; n++) { const x = R() * W, y = H * (0.25 + R() * 0.75), r = W * (0.004 + R() * 0.012); glow(x, y, r * 3, '#FF4A3A', 0.8); }
+      c.globalCompositeOperation = 'source-over'; const vg = c.createRadialGradient(W / 2, H * 0.45, W * 0.35, W / 2, H * 0.5, H * 0.72); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(4,1,8,.72)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+      return { ok, u: cv.toDataURL('image/png') }; }, { v: V[i], W, H, i }); console.log(i, u.ok); fs.writeFileSync(path.join(process.argv[2], 'form' + (i + 1) + '.png'), Buffer.from(u.u.split(',')[1], 'base64')); }
+  await b.close(); })().catch(e => { console.error(e); process.exit(1); });
