@@ -671,13 +671,16 @@ const BAHA_GL = (() => {
   function cuticle(Bd, p, d, c, r, seg) { const s = cross(d, c), pf = [[-0.55 * r, 0.82 * r, MT.GOLD, 0.3], [-0.3 * r, 1.1 * r, MT.GOLD, 0.9], [0.2 * r, 1.2 * r, MT.GOLD, 0.9], [0.46 * r, 1.14 * r, MT.GOLD, 0.9], [0.6 * r, 0.97 * r, MT.goldEdge, 0.9]];
     Bd.push(d, mul(s, 0.7), mul(c, -1), add(p, mul(c, -0.1 * r))); Bd.lathe(pf, MT.GOLD, { seg, edge: j => pf[j][3] }); Bd.pop(); }
 
-  /* (BH-body) the limbs: the foreclaw's parts and the leg's (hanging: each bone runs down its own -z). The arm is 1.7 times and the leg twice the
-     first build's length (shoulder to the middle talon's point 14.31 -> 24.3 units, hip to the middle toe's 14.59 -> 29.2), the segments themselves
+  /* (BH-body) the limbs: the foreclaw's parts and the leg's (hanging: each bone runs down its own -z). The arm is ARMK times and the leg twice the
+     first build's length (shoulder to the middle talon's point 14.31 -> 19.3 units, hip to the middle toe's 14.59 -> 29.1), the segments themselves
      longer at the old thickness: their lames, spikes and pistons are spaced along the new lengths (nothing is a stretched mesh).
      ARM: the shoulder in the chest's frame, upper arm / forearm / hand lengths, min the nearest the wrist comes to the shoulder, AK how far the hand's
      place is scaled out from the shoulder (the poses were written for the short arm), fg / th a finger's and the thumb's build.
      LEG: the hip in the pelvis' frame, thigh / shin / metatarsus / foot lengths, toe / hx a front toe's and the hallux's build */
-  const ARM = { sh: F64([0.9 * BK, 4.05 * BK, -0.7]), L1: 7.8, L2: 8.25, hand: 2.5, min: 8.4, AK: 1.55, fg: { p1: 2.0, p2: 1.55, T: 2.9, r: 0.4 }, th: { p1: 1.45, p2: 1.15, T: 2.3, r: 0.37 } };
+  const ARMK = 1.35;   // THE ARM'S LENGTH, shoulder to the middle talon's point, over the first build's 14.309 units (the user: 1.7 was too long). Everything else about the arm follows from it
+  /* (HS: the hand, slightly smaller on a shorter arm; the rest of the length is shared between the upper arm and the forearm; rl the arm's reach over the 1.7 build's, for the resting hand's place) */
+  const HS = 1 - 0.286 * (1.7 - ARMK), ARML = 14.309 * ARMK - 8.242 * HS, ARMR = ARML / 16.05;
+  const ARM = { sh: F64([0.9 * BK, 4.05 * BK, -0.7]), L1: ARML * 0.486, L2: ARML * 0.514, hand: 2.5, min: ARML * 0.54, AK: 1 + 0.071 * (ARML - 8.3), fg: { p1: 2.0, p2: 1.55, T: 2.9, r: 0.4 }, th: { p1: 1.45, p2: 1.15, T: 2.3, r: 0.37 } };
   const LEG = { hip: F64([0.7 * BK, 2.25 * BK, -2.7]), L1: 8.3, L2: 7.7, L3: 5.7, foot: 1.9, toe: { p1: 1.9, p2: 1.45, T: 3.0, r: 0.46 }, hx: { p1: 1.15, p2: 0.9, T: 2.4, r: 0.4 } };
   /* a limb bone (hanging: it runs down its own -z, x its front): a faceted dark beam with cut bevels, the joint's gold ball and lit seam, and its armour
      seated round it (LP: a the angle round the limb from the front, z down it): a coat of small dark overlapping scales, gold only at their edges
@@ -691,7 +694,7 @@ const BAHA_GL = (() => {
     const spike = (z, l, w, g) => fin(Bd, [-rr(cl(-z / L)) * 0.8, 0, z], [-0.62, 0, -0.78], l, w, { sec: FEA, mF: g ? MT.GOLD : TI, mE: MT.goldEdge, mS: TI, nu: Q(5), bend: 0.22, th: 0.36 * w, nrm: [0, 1, 0], lead: [0, 0, 1] });
     /* (the coat: many small dark scales lapping down the whole limb, gold only on their edges) */
     const LF = (z, a, d) => { const r = rr(cl(-z / L)) * 0.93 + d; return [r * cos(a), r * sin(a) * 0.94, z]; };
-    { const C = { thigh: [0.1, 0.985, 8, 7, 0.22], shin: [0.11, 0.985, 8, 6, 0.17], upperArm: [0.06, 0.97, 8, 6, 0.17], fore: [0.05, 0.84, 7, 6, 0.15], meta: [0.05, 0.8, 5, 5, 0.12] }[kind], k = lo ? 0.8 : 1.15; coat(Bd, LF, -L * C[0], -L * C[1], round(C[2] * k), lo ? C[3] - 1 : C[3] + 1, lo, { lift: C[4] }); }
+    { const C = { thigh: [0.1, 0.985, 8, 7, 0.22], shin: [0.11, 0.985, 8, 6, 0.17], upperArm: [0.06, 0.97, L, 6, 0.17], fore: [0.05, 1 - 1.28 / L, 0.85 * L, 6, 0.15], meta: [0.05, 0.8, 5, 5, 0.12] }[kind], k = lo ? 0.8 : 1.15; coat(Bd, LF, -L * C[0], -L * C[1], round(C[2] * k), lo ? C[3] - 1 : C[3] + 1, lo, { lift: C[4] }); }
     /* a stepped cuff round the limb's end: gold lips, a lit seam between them, a dark flared collar above */
     const cuff = (z0, rc) => { const G = MT.GOLD, pf = lo ? [[z0, rc, G, 0.3], [z0 + 0.08, rc * 1.32, G, 0.9], [z0 + 0.62, rc * 1.38, G, 0.9], [z0 + 0.62, rc * 1.26, G, 0.3], [z0 + 0.62, rc * 1.26, TI, 0.3], [z0 + 1.0, rc * 1.16, TI, 0.9], [z0 + 1.24, rc * 0.94, TI, 0.3]]
       : [[z0, rc, G, 0.3], [z0 + 0.08, rc * 1.3, G, 0.9], [z0 + 0.28, rc * 1.38, G, 0.9], [z0 + 0.28, rc * 1.2, G, 0.2], [z0 + 0.28, rc * 1.2, MT.SEAM, 0], [z0 + 0.4, rc * 1.2, MT.SEAM, 0], [z0 + 0.4, rc * 1.2, G, 0.2], [z0 + 0.4, rc * 1.4, G, 0.9], [z0 + 0.64, rc * 1.34, G, 0.9], [z0 + 0.64, rc * 1.26, G, 0.3], [z0 + 0.64, rc * 1.26, TI, 0.3], [z0 + 1.0, rc * 1.16, TI, 0.9], [z0 + 1.24, rc * 0.94, TI, 0.3]];
@@ -798,7 +801,7 @@ const BAHA_GL = (() => {
       M.nv += nr * (n2 + 1); } }
   /* limb pistons (elbows, knees, hocks): the anchors in their two bones' frames; lengths fitted to the range each joint is driven through */
   /* (BH-body: each anchor keeps its distance from its joint, a little more than on the short limbs: a piston twice as long at the same bore would be a wire) */
-  const LPIST = { arm: { ap: F64([-0.62, 0, -(ARM.L1 - 3.5)]), bp: F64([-0.55, 0, -3.0]), L: 2.6 }, knee: { ap: F64([0.9, 0, -(LEG.L1 - 2.9)]), bp: F64([0.6, 0, -2.3]), L: 2.6 }, hock: { ap: F64([-0.6, 0, -(LEG.L2 - 2.6)]), bp: F64([-0.5, 0, -1.9]), L: 2.4 } };
+  const LPIST = { arm: { ap: F64([-0.62, 0, -ARM.L1 * 0.52]), bp: F64([-0.55, 0, -ARM.L2 * 0.38]), L: 2.6 }, knee: { ap: F64([0.9, 0, -(LEG.L1 - 2.9)]), bp: F64([0.6, 0, -2.3]), L: 2.6 }, hock: { ap: F64([-0.6, 0, -(LEG.L2 - 2.6)]), bp: F64([-0.5, 0, -1.9]), L: 2.4 } };
 
   /* ---- the generator: every group's static mesh, in slices (yield between parts) ---- */
   function* gen(q, d) {
@@ -810,7 +813,7 @@ const BAHA_GL = (() => {
     for (let i = 0; i < NNK; i++) { put(M.body, neckMesh(q, i), 'NK' + i); if (i & 1) yield; } for (let i = 0; i < NTP; i++) put(M.body, throatMesh(q, i), 'TP' + i); yield;
     put(M.body, headMesh(q, 0), 'HD', { s: HEADK }); yield; put(M.body, headMesh(q, 1), 'HX1', { s: HEADK }); put(M.body, headMesh(q, 2), 'HX2', { s: HEADK }); yield; put(M.body, jawMesh(q), 'JW', { s: HEADK }); yield;
     { const ua = limbMesh(q, ARM.L1, 1.06, 0.84, 'upperArm'), fa = limbMesh(q, ARM.L2, 0.9, 0.62, 'fore'), hn = handMesh(q, false), dg = digitMesh(q, ARM.fg), dt = digitMesh(q, ARM.th), pc = pistonMesh(q, LPIST.arm.L, 0.2, false), pr = pistonMesh(q, LPIST.arm.L, 0.2, true);
-      for (let si = 0; si < 2; si++) { const s = SIDES[si], o = { mir: si === 1 }; put(M.body, ua, 'UA' + s, o); put(M.body, fa, 'FA' + s, o); put(M.body, hn, 'HN' + s, o); for (let f = 0; f < 3; f++) put(M.body, dg, 'FG' + f + s, { mir: si === 1, s: f === 1 ? 1.08 : 1, part: 'claw' }); put(M.body, dt, 'FG3' + s, { mir: si === 1, part: 'claw' }); put(M.body, pc, 'AC' + s, { mir: si === 1, part: 'piston' }); put(M.body, pr, 'AR' + s, o); cnt('foreclaw'); } } yield;
+      for (let si = 0; si < 2; si++) { const s = SIDES[si], o = { mir: si === 1 }; put(M.body, ua, 'UA' + s, o); put(M.body, fa, 'FA' + s, o); put(M.body, hn, 'HN' + s, { mir: si === 1, s: HS }); for (let f = 0; f < 3; f++) put(M.body, dg, 'FG' + f + s, { mir: si === 1, s: (f === 1 ? 1.08 : 1) * HS, part: 'claw' }); put(M.body, dt, 'FG3' + s, { mir: si === 1, s: HS, part: 'claw' }); put(M.body, pc, 'AC' + s, { mir: si === 1, part: 'piston' }); put(M.body, pr, 'AR' + s, o); cnt('foreclaw'); } } yield;
     /* the legs */
     { const th = limbMesh(q, LEG.L1, 1.68, 1.08, 'thigh'), sn = limbMesh(q, LEG.L2, 1.02, 0.7, 'shin'), mt = limbMesh(q, LEG.L3, 0.72, 0.55, 'meta'), ft = handMesh(q, true), dg = digitMesh(q, LEG.toe), dh = digitMesh(q, LEG.hx), TURN = rotZ(PI);   /* (a front toe's talon hooks toward the sole: the digit turned half round on its own axis) */
       const kc = pistonMesh(q, LPIST.knee.L, 0.22, false), kr = pistonMesh(q, LPIST.knee.L, 0.22, true), hc = pistonMesh(q, LPIST.hock.L, 0.18, false), hr = pistonMesh(q, LPIST.hock.L, 0.18, true);
@@ -907,14 +910,14 @@ const BAHA_GL = (() => {
      (how idle the arm is) held wider and a little higher, as in the paintings. The hand hangs past the wrist back upward, palm (+x) in and back, the
      talons hooking down; cv (the convergence) turns the palms to each other and the fingers forward and up, round the sphere */
   function armFK(si, tx, ty, tz, curl, splay, iw, cv) { const CH = B.CH, UA = ARMB[si], FA = UA + 1, HN = UA + 2;
-    tx = ARM.sh[0] + ARM.AK * (tx - ARM.sh[0]); ty = ARM.sh[1] + ARM.AK * (ty - ARM.sh[1]) + 6.6 * iw; tz = ARM.sh[2] + ARM.AK * (tz - ARM.sh[2]) + 1.4 * iw; tx += 2.2 * iw;
+    tx = ARM.sh[0] + ARM.AK * (tx - ARM.sh[0]); ty = ARM.sh[1] + ARM.AK * (ty - ARM.sh[1]) + 6.6 * ARMR * iw; tz = ARM.sh[2] + ARM.AK * (tz - ARM.sh[2]) + 2.3 * ARMR * iw; tx += 3.8 * ARMR * iw;
     fP(CH, ARM.sh[0], ARM.sh[1], ARM.sh[2]); const sx = SV[0], sy = SV[1], sz = SV[2]; fP(CH, tx, ty, tz); const wx = SV[0], wy = SV[1], wz = SV[2]; fD(CH, -0.75 + 0.2 * iw, 0.55 - 0.45 * iw, -0.1 - 0.8 * iw); const qx = SV[0], qy = SV[1], qz = SV[2]; fD(CH, 1, 0, 0); const fx = SV[0], fy = SV[1], fz = SV[2];
     { const d = hypot(wx - sx, wy - sy, wz - sz); if (d < ARM.min) { const f = ARM.min / max(1e-6, d); ik2(sx, sy, sz, sx + (wx - sx) * f, sy + (wy - sy) * f, sz + (wz - sz) * f, ARM.L1, ARM.L2, qx, qy, qz); } else ik2(sx, sy, sz, wx, wy, wz, ARM.L1, ARM.L2, qx, qy, qz); } const ex = SV[0], ey = SV[1], ez = SV[2], hx = SV[3], hy = SV[4], hz = SV[5];
     fHang(UA, sx, sy, sz, ex, ey, ez, fx, fy, fz); fHang(FA, ex, ey, ez, hx, hy, hz, fx, fy, fz);
     fD(CH, 0.3 + 0.5 * cv + 0.35 * iw, 0.45 - 0.55 * cv + 0.1 * iw, -0.84 + 1.14 * cv + 0.6 * iw); const gx = SV[0], gy = SV[1], gz = SV[2], fk = 0.9 / ARM.L2; fD(CH, -0.75 + 0.9 * cv + 0.75 * iw, -0.5 - 0.45 * cv + 0.15 * iw, -0.45 + 0.55 * cv - 0.5 * iw);
     fHang(HN, hx, hy, hz, hx + (hx - ex) * fk + gx, hy + (hy - ey) * fk + gy, hz + (hz - ez) * fk + gz, SV[0], SV[1], SV[2]);
-    for (let f = 0; f < 3; f++) { const F = UA + 3 + f; fAt(F, HN, 0.05, (f - 1) * 0.78, -ARM.hand); fRx(F, (f - 1) * (0.3 + splay)); fRy(F, -curl + 0.12); }
-    { const F = UA + 6; fAt(F, HN, 0.1, 0.8, -0.86); fRx(F, 0.62 + splay); fRy(F, -curl * 0.8 - 0.3); }   /* (the thumb, on the hand's inner side) */
+    for (let f = 0; f < 3; f++) { const F = UA + 3 + f; fAt(F, HN, 0.05 * HS, (f - 1) * 0.78 * HS, -ARM.hand * HS); fRx(F, (f - 1) * (0.3 + splay)); fRy(F, -curl + 0.12); }
+    { const F = UA + 6; fAt(F, HN, 0.1 * HS, 0.8 * HS, -0.86 * HS); fRx(F, 0.62 + splay); fRy(F, -curl * 0.8 - 0.3); }   /* (the thumb, on the hand's inner side) */
     fP(UA, LPIST.arm.ap[0], LPIST.arm.ap[1], LPIST.arm.ap[2]); const ax = SV[0], ay = SV[1], az = SV[2]; fP(FA, LPIST.arm.bp[0], LPIST.arm.bp[1], LPIST.arm.bp[2]); SV[6] = hypot(SV[0] - ax, SV[1] - ay, SV[2] - az);
     (LK[0] = ax, LK[1] = ay, LK[2] = az, LK[3] = SV[0], LK[4] = SV[1], LK[5] = SV[2], LK[6] = fx, LK[7] = fy, LK[8] = fz, fLook(UA + 7)); (LK[0] = SV[0], LK[1] = SV[1], LK[2] = SV[2], LK[3] = ax, LK[4] = ay, LK[5] = az, LK[6] = fx, LK[7] = fy, LK[8] = fz, fLook(UA + 8));
     if (si) { const b0 = UA; for (let i = 0; i < 9; i++) fMirW(b0 + i, b0 + i, CH); } }
@@ -1269,7 +1272,7 @@ const BAHA_GL = (() => {
     for (let si = 0; si < 2; si++) { const sg = si ? -1 : 1; fP(PLF + 2 + si, 0, 0, 0); setP(AI.shoulderL + si);
       for (let w = 0; w < 3; w++) { fP(WB0[w][si] + 4, 0, (fingerY(WING[w].ff[3], WING[w].ff[2], 1) + (w === 1 ? 0.3 : 0)) * sg * WFS[w], WING[w].ff[2] * WFS[w]); setP(AI.wingTip0L + w * 2 + si); }
       { const FF = WING[1].ff, f = WB0[1][si] + 4; fP(f, 0, (fingerY(FF[3], FF[2], 0.1) - 1.6) * sg, 0.1 * FF[2]); setP(AI.bladeRootL + si); fP(f, 0, (fingerY(FF[3], FF[2], 1) + 0.3) * sg, FF[2]); setP(AI.bladeTipL + si); fP(WB0[1][si] + 3, 0, 0, 0); setP(AI.wrist1L + si); }
-      fP(ARMB[si] + 2, 0.9, 0, -ARM.hand - 3.5); setP(AI.clawL + si); fP(LEGB[si] + 3, 0.8, 0, -LEG.foot - 3.6); setP(AI.footL + si);   /* (BH-body: among the talons of the longer hand, the longer foot) */ fP(HD, EYEP[0] * HEADK, sg * EYEP[1] * HEADK, EYEP[2] * HEADK); setP(AI.eyeL + si); }
+      fP(ARMB[si] + 2, 0.9 * HS, 0, (-ARM.hand - 3.5) * HS); setP(AI.clawL + si); fP(LEGB[si] + 3, 0.8, 0, -LEG.foot - 3.6); setP(AI.footL + si);   /* (BH-body: among the talons of the longer hand, the longer foot) */ fP(HD, EYEP[0] * HEADK, sg * EYEP[1] * HEADK, EYEP[2] * HEADK); setP(AI.eyeL + si); }
     /* ---- the eight tendrils. Each one's curve leaves its port on the back: an idle S with waves running out along it on its own clock, a ripple
        every wing stroke sends down it, the fan before a bind (eight rays), the shock front's streaming; a target pulls it taut (tension), loops it
        round the point (wrap); convergence spirals all eight into the muzzle. Its knots FOLLOW that curve as springs held in the world (follow), so
@@ -1474,7 +1477,7 @@ const BAHA_GL = (() => {
     /* (BH-body) the limbs: twice and 1.7 times as long, the legs hang far below the capsule and the arms stand out from it. Each is a chain of thin
        capsules (hip - knee - hock - ankle - the talons; shoulder - elbow - wrist - the talons): what one crosses is thinly covered, like a membrane (1) */
     for (let si = 0; si < 2; si++) { const T = LEGB[si], U = ARMB[si]; let ax = 0, ay = 0, bx, by;
-      for (let j = 0; j < 9; j++) { if (j < 4) fP(T + j, 0, 0, 0); else if (j === 4) fP(T + 3, 0.8, 0, -LEG.foot - 3.6); else if (j < 8) fP(U + j - 5, 0, 0, 0); else fP(U + 2, 0.9, 0, -ARM.hand - 3.5);
+      for (let j = 0; j < 9; j++) { if (j < 4) fP(T + j, 0, 0, 0); else if (j === 4) fP(T + 3, 0.8, 0, -LEG.foot - 3.6); else if (j < 8) fP(U + j - 5, 0, 0, 0); else fP(U + 2, 0.9 * HS, 0, (-ARM.hand - 3.5) * HS);
         bx = SV[0] * K; by = (SV[1] * SE - SV[2] * CE) * K; if (j !== 0 && j !== 5 && seg(ax, ay, bx, by) < LIMBR[j] * K + r) return 1; ax = bx; ay = by; } }
     for (let w = 0; w < 3; w++) for (let si = 0; si < 2; si++) { const b0 = WB0[w][si], nf = NFG[w], FF = WING[w].ff, sg = si ? -1 : 1; let n = 0; const put = () => { CVP[n * 2] = SV[0] * K; CVP[n * 2 + 1] = (SV[1] * SE - SV[2] * CE) * K; n++; };
       fP(b0 + 1, 0, 0, 0); put(); fP(b0 + 2, 0, 0, 0); put(); fP(b0 + 3, 0, 0, 0); put(); for (let j = 0; j < nf; j++) { const f = b0 + 4 + j; fP(f, 0, fingerY(FF[j * 4 + 3], FF[j * 4 + 2], 1) * sg * FSC[f], FF[j * 4 + 2] * FSC[f]); put(); }
@@ -1504,7 +1507,7 @@ const BAHA_GL = (() => {
   const STILLS = {};
   function drawAnima(c, k, x, y, size, t, o) { o = o || {}; if (!usable()) return false; const ip = o.inst && o.inst.bhS; let S = ip; if (!S) { S = STILLS[k] || (STILLS[k] = Object.assign(idle(k - 1, 0), { ground: 0 })); S.t = t || 0; S.face = o.flip ? -1 : 1; }
     return draw(c, x, y, size, S, { alpha: o.alpha == null ? 1 : o.alpha, tile: o.tile, full: !ip, bloom: ip ? 0 : 0.6, shadow: !!ip }); }
-  return { API: 1, SCALE, HEIGHT, MT, WS, STATS, RES, ANCH, GROUPS, BONE, WING, PIST, LPIST, NTL, TLSEG, NTEN, HEADK, BODYK, usable, ok: usable, warm, ensure, step, upload, draw, drawPreview, anchor, bounds, covers, release, free: release, stats, gpuCount, gpuBytes,
+  return { API: 1, SCALE, HEIGHT, MT, WS, STATS, RES, ANCH, GROUPS, BONE, WING, PIST, LPIST, NTL, TLSEG, NTEN, HEADK, BODYK, ARMK, usable, ok: usable, warm, ensure, step, upload, draw, drawPreview, anchor, bounds, covers, release, free: release, stats, gpuCount, gpuBytes,
     idle, idlePose: idle, solve, parts, census, tailPoints, drawAnima, kOf, unitOf, lights: LIGHTS, get off() { return NOGL; }, get up() { return !!(DL && DL.up); }, get fullUp() { if (!D || !D.G) return false; for (const k in D.G) if (D.G[k].gl) return true; return false; }, dropFull, ready: () => !!(D && D.ready) || !!(DL && DL.ready), meshes: lo => { const d = lo ? DL : D; return (d && d.G) || null; },
     _dbg: { FR, FSC, BIND, wingFK, solve0, data } };
 })();
