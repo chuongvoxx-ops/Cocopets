@@ -403,6 +403,8 @@ AF.mod('bosses', (X, made) => {
     AF.on('af:hunt:flee', e => { const b = e && bodies.get(e.id); if (!b) return; b.R.retire(); b.fled = true; const gp = e.gate && e.from ? AF.pad(e.from, e.gate) : null, to = AF.pad(e.to, 'M');
       b.flee = { t: g.t, gx: gp ? gp.x : to ? to.x : b.m.x, gy: gp ? gp.y : to ? to.y : b.m.y }; b.stagT = g.t + 0.5; b.aggro = false;
       call('text', b.m.x, b.m.y - b.m.r - 0.8, 'Retreats!', '#FFE9A0', 15); });
+    /* (AF-int: W2's traps say whom they struck; the first of a mechanism staggers, then both sides hold the same 20 s of resistance) */
+    AF.on('af:trap:hit', e => { if (!e || e.victim !== 'boss' || !(e.stagger > 0)) return; const b = bodies.get(e.actor); if (b && !b.m.dead) stagger(b, e.stagger, 'trap', e.type); });
     AF.on('af:hunt:clash:start', e => { if (!e) return; clashSetup(); for (const id of [e.id, e.other]) { const b = bodies.get(id); if (b) joinClash(b); } });
     AF.on('af:hunt:clash:end', e => { if (!e) return; for (const id of [e.winner, e.loser, e.dead]) { const b = id && bodies.get(id); if (b) { b.R.retire(); b.clash = null; b.R.reset(); if (id === e.winner) b.exposed = g.t + C.EXPOSE_S; } } CL = null; });
     AF.on('af:hunt:enter', e => { const b = e && bodies.get(e.id); if (b) { b.flee = null; b.R.reset(); b.home = null; } });
