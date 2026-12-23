@@ -1,6 +1,6 @@
 /* ---------- Ancient Forest: light and air in play (AF_AIR; helper C of the art round). docs/FA-SKY.md ----------
    Everything here lies on the ground pictures and UNDER the engine's warnings, creatures and pet (AF_GROUND.onAir): light behind the action, never over it.
-     THE LIGHT  one soft buffer at a quarter of the screen's size: the shade the leaves throw, sunlight falling through it in patches that sway against each other
+     THE LIGHT  one soft buffer at a third of the screen's size: the shade the leaves throw, sunlight falling through it in patches that sway against each other
                 (one shared mask, AF_AIR.dapple, anchored to the world), the shadows of clouds, the band's grade. Cut to the ground: it never lies on the far view.
      SHAFTS     sunbeams at fixed places by the forest's edge, breathing slowly, each with its pool of light at the foot.
      MIST       rises out of the drops beside the way and lies over still water.
@@ -20,8 +20,8 @@ var AF_AIR = (() => {
   /* the bands: shade (colour, how dark), sun (colour, how bright), clouds' shadows, beams, mist */
   const BAND = {
     shore: { shade: '30,64,92', dark: 0.05, holes: 0, sun: '255,236,186', lit: 0, cloud: 0.17, beam: 0, mist: 0.10 },
-    lower: { shade: '6,36,42', dark: 0.34, holes: 0.95, sun: '255,226,130', lit: 0.30, cloud: 0, beam: 0.30, mist: 0.30 },
-    high: { shade: '14,46,62', dark: 0.18, holes: 0.95, sun: '255,240,176', lit: 0.20, cloud: 0.15, beam: 0.20, mist: 0.26 } };
+    lower: { shade: '6,36,42', dark: 0.30, holes: 0.85, sun: '255,222,130', lit: 0.16, cloud: 0, beam: 0.30, mist: 0.30 },
+    high: { shade: '14,46,62', dark: 0.16, holes: 0.85, sun: '255,236,170', lit: 0.12, cloud: 0.15, beam: 0.20, mist: 0.26 } };
   /* the districts: what floats there: [kind, how many of a cell in ten, colour], butterflies, birds */
   const AIR = [null, { a: [['glint', 5, '255,250,220'], ['pollen', 2, '255,232,160']], b: 0.12, f: 2 }, { a: [['glint', 6, '226,250,255']], b: 0.05, f: 2 }, { a: [['down', 3, '255,255,255'], ['pollen', 3, '255,224,170']], b: 0.08, f: 3 },
     { a: [['fly', 6, '214,255,150'], ['spore', 3, '150,255,220']], b: 0.04, f: 0 }, { a: [['pollen', 4, '255,236,150'], ['spore', 3, '190,255,226']], b: 0.3, f: 1 }, { a: [['pollen', 5, '255,206,110'], ['leaf', 2, '206,190,90']], b: 0.14, f: 1 },
@@ -31,8 +31,8 @@ var AF_AIR = (() => {
   /* ---- the pictures ---- */
   let DAP = null, CLO = null, BUF = null, PUFF = null; const CUT = new Map();
   /* sunlight through leaves: soft round images of the sun, in clusters where the leaves part (a wrapping tile) */
-  function dapple() { if (DAP) return DAP; const S = 256, cv = mkc(S, S), g = cv.getContext('2d'); let n = 0; for (let k = 0; k < 26; k++) { const cx = hash(k, 1, 5) * S, cy = hash(k, 2, 5) * S, R = 18 + hash(k, 3, 5) * 34, m = 5 + Math.floor(hash(k, 4, 5) * 9); for (let i = 0; i < m; i++) { const a = hash(k, i, 6) * TAU, d = Math.sqrt(hash(k, i, 7)) * R, r = 5 + hash(k, i, 8) * 13, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * 0.8, v = 0.35 + 0.6 * hash(k, i, 9);
-        for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { const X = x + ox, Y = y + oy; if (X < -r || Y < -r || X > S + r || Y > S + r) continue; const gr = g.createRadialGradient(X, Y, r * 0.35, X, Y, r); gr.addColorStop(0, `rgba(255,255,255,${v.toFixed(2)})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(X, Y, r, r * 0.78, -0.4, 0, TAU); g.fill(); n++; } } } return (DAP = cv); }
+  function dapple() { if (DAP) return DAP; const S = 256, cv = mkc(S, S), g = cv.getContext('2d'); let n = 0; for (let k = 0; k < 26; k++) { const cx = hash(k, 1, 5) * S, cy = hash(k, 2, 5) * S, R = 14 + hash(k, 3, 5) * 30, m = 9 + Math.floor(hash(k, 4, 5) * 14); for (let i = 0; i < m; i++) { const a = hash(k, i, 6) * TAU, d = Math.sqrt(hash(k, i, 7)) * R, r = 2.5 + Math.pow(hash(k, i, 8), 2) * 11, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * 0.8, v = 0.35 + 0.6 * hash(k, i, 9);
+        for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { const X = x + ox, Y = y + oy; if (X < -r || Y < -r || X > S + r || Y > S + r) continue; const gr = g.createRadialGradient(X, Y, r * 0.15, X, Y, r); gr.addColorStop(0, `rgba(255,255,255,${v.toFixed(2)})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(X, Y, r, r * 0.78, -0.4, 0, TAU); g.fill(); n++; } } } return (DAP = cv); }
   function clouds() { if (CLO) return CLO; const S = 128, cv = mkc(S, S), g = cv.getContext('2d'); for (let k = 0; k < 9; k++) { const cx = hash(k, 1, 31) * S, cy = hash(k, 2, 31) * S; for (let i = 0; i < 5; i++) { const x = cx + (hash(k, i, 32) - 0.5) * 44, y = cy + (hash(k, i, 33) - 0.5) * 22, r = 12 + hash(k, i, 34) * 16; for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { const X = x + ox, Y = y + oy; if (X < -r || Y < -r || X > S + r || Y > S + r) continue; const gr = g.createRadialGradient(X, Y, 0, X, Y, r); gr.addColorStop(0, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(X - r, Y - r, r * 2, r * 2); } } } return (CLO = cv); }
   function puff() { if (PUFF) return PUFF; const cv = mkc(160, 80), g = cv.getContext('2d'); for (let i = 0; i < 26; i++) { const u = hash(i, 1, 41) * 2 - 1, x = 80 + u * 54, y = 40 + (hash(i, 2, 41) - 0.5) * 30 * (1 - u * u), r = 14 + hash(i, 3, 41) * 14 * (1 - Math.abs(u) * 0.5); const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.26)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } return (PUFF = cv); }
   const T0 = () => AF.terrain.get();
@@ -42,14 +42,14 @@ var AF_AIR = (() => {
   function lay(g, cv, S, ox, oy, w, h) { const x0 = ((ox % S) + S) % S - S, y0 = ((oy % S) + S) % S - S; for (let y = y0; y < h; y += S) for (let x = x0; x < w; x += S) g.drawImage(cv, x, y, S + 0.5, S + 0.5); }
 
   /* ---- the light on the ground ---- */
-  function light(c, W, H, T, cam, t, B) { const kb = 0.25, w = Math.ceil(W * kb), h = Math.ceil(H * kb), S = T * kb, X0 = w / 2 - cam.x * S, Y0 = h / 2 - cam.y * S; if (!BUF || BUF.width !== w || BUF.height !== h) { if (BUF) BUF.width = BUF.height = 1; BUF = mkc(w, h); } const g = BUF.getContext('2d'), D = dapple(), sw = Math.sin(t * 0.23) * S * 0.5, sv = Math.cos(t * 0.31) * S * 0.3;
+  function light(c, W, H, T, cam, t, B) { const kb = 0.33, w = Math.ceil(W * kb), h = Math.ceil(H * kb), S = T * kb, X0 = w / 2 - cam.x * S, Y0 = h / 2 - cam.y * S; if (!BUF || BUF.width !== w || BUF.height !== h) { if (BUF) BUF.width = BUF.height = 1; BUF = mkc(w, h); } const g = BUF.getContext('2d'), D = dapple(), sw = Math.sin(t * 0.23) * S * 0.5, sv = Math.cos(t * 0.31) * S * 0.3;
     const trim = () => { g.globalAlpha = 1; g.globalCompositeOperation = 'destination-out'; const a = Math.floor((cam.x - W / 2 / T) / 16), b = Math.floor((cam.x + W / 2 / T) / 16), d = Math.floor((cam.y - H / 2 / T) / 16), e = Math.floor((cam.y + H / 2 / T) / 16); for (let y = d; y <= e; y++) for (let x = a; x <= b; x++) { const q = cut(x, y); if (q) g.drawImage(q, X0 + x * 16 * S, Y0 + y * 16 * S, 16 * S + 0.4, 16 * S + 0.4); } g.globalCompositeOperation = 'source-over'; };
     const put = (op, al) => { const o = c.globalCompositeOperation, a = c.globalAlpha; c.globalCompositeOperation = op; c.globalAlpha = al; c.imageSmoothingEnabled = true; c.drawImage(BUF, 0, 0, w, h, 0, 0, W, H); c.globalAlpha = a; c.globalCompositeOperation = o; };
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy'; g.globalAlpha = 1; g.fillStyle = `rgb(${B.shade})`; g.globalAlpha = B.dark; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
-    if (B.holes) { g.globalCompositeOperation = 'destination-out'; g.globalAlpha = B.holes; lay(g, D, S * 9, X0 + sw, Y0 + sv, w, h); g.globalAlpha = B.holes * 0.6; lay(g, D, S * 6.2, X0 - sw * 1.3 + S * 2, Y0 - sv + S, w, h); g.globalCompositeOperation = 'source-over'; }
+    if (B.holes) { g.globalCompositeOperation = 'destination-out'; g.globalAlpha = B.holes; lay(g, D, S * 7, X0 + sw, Y0 + sv, w, h); g.globalAlpha = B.holes * 0.55; lay(g, D, S * 4.6, X0 - sw * 1.3 + S * 2, Y0 - sv + S, w, h); g.globalCompositeOperation = 'source-over'; }
     if (B.cloud) { const C = clouds(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = B.cloud; /* (the tile is white: tinted by laying the shade's colour through it) */ lay(g, tint(C, B.shade), S * 26, X0 + t * S * 0.45, Y0 + t * S * 0.16, w, h); }
     trim(); put('source-over', 1);
-    if (B.lit) { g.globalCompositeOperation = 'copy'; g.globalAlpha = 0; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; const d2 = tint(D, B.sun); lay(g, d2, S * 9, X0 + sw, Y0 + sv, w, h); trim(); put('lighter', B.lit * (0.9 + 0.1 * Math.sin(t * 0.37))); } }
+    if (B.lit) { g.globalCompositeOperation = 'copy'; g.globalAlpha = 0; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; const d2 = tint(D, B.sun); lay(g, d2, S * 7, X0 + sw, Y0 + sv, w, h); trim(); put('lighter', B.lit * (0.9 + 0.1 * Math.sin(t * 0.37))); } }
   const TN = new Map(); function tint(cv, col) { const k = col + (cv === DAP ? 'd' : 'c'); let q = TN.get(k); if (q) return q; q = mkc(cv.width, cv.height); const g = q.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = `rgb(${col})`; g.fillRect(0, 0, q.width, q.height); TN.set(k, q); return q; }
 
   /* ---- beams, mist ---- */
