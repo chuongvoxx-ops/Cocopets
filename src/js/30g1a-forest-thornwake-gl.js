@@ -48,11 +48,12 @@ const AF_BM = (() => {
 
   /* ================= the mesh ================= */
   function mesher(q) {
-    const A = [], I = [], B = []; let n = 0, HB = [0, 0, 0];     // A: nine numbers a vertex (place, normal, (material, tone or edge, along)); B: bone a, bone b, the weight of b, occlusion
+    const A = [], I = [], B = []; let n = 0, HB = [0, 0, 0], CC = [1, 1, 1];     // A: fourteen numbers a vertex (place, normal, material, tone or edge, along, two of its own, colour); B: bone a, bone b, the weight of b, occlusion
     const M = {
       q, get nv() { return n; }, get nt() { return I.length / 3; }, A, B, I,
       hold(a, b, w) { HB = [a, b == null ? a : b, w || 0]; return M; },
-      v(p, nn, m, e, a, o, h) { h = h || HB; A.push(p[0], p[1], p[2], nn[0], nn[1], nn[2], m, e || 0, a == null ? 1 : a); B.push(h[0], h[1], h[2], o == null ? 1 : o); return n++; },
+      col(c) { CC = c || [1, 1, 1]; return M; },
+      v(p, nn, m, e, a, o, h, x, y) { h = h || HB; A.push(p[0], p[1], p[2], nn[0], nn[1], nn[2], m, e || 0, a == null ? 1 : a, x || 0, y || 0, CC[0], CC[1], CC[2]); B.push(h[0], h[1], h[2], o == null ? 1 : o); return n++; },
       tri(a, b, c) { I.push(a, b, c); }, quad(a, b, c, d) { I.push(a, b, c, a, c, d); },
       /* the body: surface nets over the field's box */
       skin(F, h, m, o) { o = o || {}; const P = F.P, lo = [9, 9, 9], hi = [-9, -9, -9]; for (const s of P) for (let i = 0; i < 3; i++) { lo[i] = min(lo[i], s.lo[i]); hi[i] = max(hi[i], s.hi[i]); }
@@ -65,10 +66,10 @@ const AF_BM = (() => {
         for (let k = 1; k < N[2] - 1; k++) for (let j = 1; j < N[1] - 1; j++) for (let i = 1; i < N[0] - 1; i++) { const d = D[ix(i, j, k)] < 0; for (let x = 0; x < 3; x++) { const e = [x === 0 ? 1 : 0, x === 1 ? 1 : 0, x === 2 ? 1 : 0], d2 = D[ix(i + e[0], j + e[1], k + e[2])] < 0; if (d === d2) continue; const u = [x === 1 ? 1 : 0, x === 2 ? 1 : 0, x === 0 ? 1 : 0], w = [x === 2 ? 1 : 0, x === 0 ? 1 : 0, x === 1 ? 1 : 0];
           const a = V[ix(i, j, k)], b = V[ix(i - u[0], j - u[1], k - u[2])], c = V[ix(i - u[0] - w[0], j - u[1] - w[1], k - u[2] - w[2])], z = V[ix(i - w[0], j - w[1], k - w[2])]; if (a < 0 || b < 0 || c < 0 || z < 0) continue; if (d) M.quad(a, b, c, z); else M.quad(a, z, c, b); } }
         return out; },
-      /* a tuft: a curved roof-shaped blade from its root to a point; path(u) -> place, nn the skin's normal under it */
-      lock(path, wd, nn, m, tone, seg, hold, o) { o = o || {}; const n0 = n; for (let j = 0; j <= seg; j++) { const u = j / seg, p = path(u), t = nrm(sub(path(min(1, u + 0.06)), path(max(0, u - 0.06)))), s = nrm(crs(t, nn)), w = wd * (u < 0.25 ? 0.75 + u : 1 - Math.pow((u - 0.25) / 0.75, 1.6)), h = hold(u), up = nrm(crs(s, t)), ao = o.ao != null ? o.ao : cl(0.35 + u * 0.9);
-          if (j === seg) { M.v(p, nrm(add(nn, mul(t, 0.3))), m, tone, 1, ao, h); break; }
-          M.v(mad(p, s, -w), nrm(add(up, mul(s, -0.75))), m, tone - 0.06, u, ao * 0.82, h); M.v(mad(p, up, w * 0.45), up, m, tone + 0.05, u, ao, h); M.v(mad(p, s, w), nrm(add(up, mul(s, 0.75))), m, tone - 0.06, u, ao * 0.82, h); }
+      /* a tuft: a curved roof-shaped blade from its root to a point; path(u) -> place, nn the skin's normal under it; its own numbers: across -1..1, a seed */
+      lock(path, wd, nn, m, tone, seg, hold, o) { o = o || {}; const n0 = n, sd = (n0 * 0.618) % 1; for (let j = 0; j <= seg; j++) { const u = j / seg, p = path(u), t = nrm(sub(path(min(1, u + 0.06)), path(max(0, u - 0.06)))), s = nrm(crs(t, nn)), w = wd * (u < 0.25 ? 0.75 + u : 1 - Math.pow((u - 0.25) / 0.75, 2.1)), h = hold(u), up = nrm(crs(s, t)), ao = o.ao != null ? o.ao : cl(0.4 + u * 0.9);
+          if (j === seg) { M.v(p, nrm(add(nn, mul(t, 0.3))), m, tone, 1, ao, h, 0, sd); break; }
+          M.v(mad(p, s, -w), nrm(add(up, mul(s, -0.6))), m, tone - 0.05, u, ao * 0.85, h, -1, sd); M.v(mad(p, up, w * 0.3), up, m, tone + 0.04, u, ao, h, 0, sd); M.v(mad(p, s, w), nrm(add(up, mul(s, 0.6))), m, tone - 0.05, u, ao * 0.85, h, 1, sd); }
         for (let j = 0; j < seg - 1; j++) { const a = n0 + j * 3; M.quad(a, a + 1, a + 4, a + 3); M.quad(a + 1, a + 2, a + 5, a + 4); } const e = n0 + (seg - 1) * 3; M.tri(e, e + 1, e + 3); M.tri(e + 1, e + 2, e + 3); },
       /* tufts combed over a body: V its points (skin's return), rule(v, r) -> null or { gap, len, w, dir, lift, tone, seg, sag, m, wild, tip: [bone, how much] } */
       comb(F, V, rule, seed) { const r = rng(seed), L = V.slice(), got = []; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = L[i]; L[i] = L[j]; L[j] = t; }
@@ -83,7 +84,7 @@ const AF_BM = (() => {
       /* a tube along a smooth curve: rad(u, ph) its radius */
       tube(P, rad, m, o) { o = o || {}; const rg = max(3, Math.round((o.rings || 10) * (o.fixed ? 1 : q))), sg = max(4, Math.round((o.seg || 7) * (o.fixed ? 1 : min(1.3, q)))), C = curve(P), n0 = n; let up = o.up || [0, 0, 1];
         for (let j = 0; j <= rg; j++) { const u = j / rg, p = C(u), t = nrm(sub(C(min(1, u + 0.02)), C(max(0, u - 0.02)))); let s = crs(up, t); if (len(s) < 1e-3) s = crs([1, 0, 0.01], t); s = nrm(s); up = nrm(crs(t, s)); const h = o.hold ? o.hold(u, p) : HB, fl = o.flat || 1;
-          for (let i = 0; i <= sg; i++) { const ph = i / sg * TAU + (o.twist || 0) * u, d = add(mul(s, cos(ph)), mul(up, sin(ph) * fl)); M.v(mad(p, d, rad(u, ph)), nrm(add(mul(s, cos(ph) * fl), mul(up, sin(ph)))), o.mf ? o.mf(u, ph) : m, o.e ? o.e(u, ph) : 0, o.a ? o.a(u, ph) : u, o.ao ? o.ao(p, d, u) : 1, h); } }
+          for (let i = 0; i <= sg; i++) { const ph = i / sg * TAU + (o.twist || 0) * u, d = add(mul(s, cos(ph)), mul(up, sin(ph) * fl)); M.v(mad(p, d, rad(u, ph)), nrm(add(mul(s, cos(ph) * fl), mul(up, sin(ph)))), o.mf ? o.mf(u, ph) : m, o.e ? o.e(u, ph) : 0, o.a ? o.a(u, ph) : u, o.ao ? o.ao(p, d, u) : 1, h, u, i / sg); } }
         for (let j = 0; j < rg; j++) for (let i = 0; i < sg; i++) { const a = n0 + j * (sg + 1) + i; M.quad(a, a + 1, a + sg + 2, a + sg + 1); }
         if (o.cap) for (const [j, sgn] of o.cap > 1 ? [[rg, 1], [0, -1]] : [[rg, 1]]) { const p = C(j / rg), t = nrm(sub(C(min(1, j / rg + 0.02)), C(max(0, j / rg - 0.02)))), c0 = M.v(p, mul(t, sgn), m, 0, j / rg, 1, o.hold ? o.hold(j / rg, p) : HB); for (let i = 0; i < sg; i++) M.tri(c0, n0 + j * (sg + 1) + i, n0 + j * (sg + 1) + i + 1); } return C; },
       /* a flat face with its own corners; e = 1 at its rim (worn edges) */
@@ -92,15 +93,16 @@ const AF_BM = (() => {
       column(p, d, r, h, m, o) { o = o || {}; d = nrm(d); const k = o.n || 6, rr = rng(o.seed || 1), s = nrm(crs(abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], d)), t = crs(d, s), rot = rr() * TAU, j = []; for (let i = 0; i < k; i++) j.push(0.86 + rr() * 0.28); const a = rr(), tl = (o.tilt == null ? 0.5 : o.tilt) * (0.5 + rr()), ta = rr() * TAU, ring = (z, f, tt) => j.map((w, i) => { const ph = rot + i / k * TAU, x = cos(ph) * r * f * w, y = sin(ph) * r * f * w; return add(add(p, mul(d, z + tt * (x * cos(ta) + y * sin(ta)))), add(mul(s, x), mul(t, y))); });
         const c = o.bev == null ? 0.16 : o.bev, R0 = ring(-h * 0.15, 1.06, 0), R1 = ring(h - r * c, 1, tl), R2 = ring(h, 1 - c, tl); for (let i = 0; i < k; i++) { const e = (i + 1) % k; M.face([R0[i], R0[e], R1[e], R1[i]], m, a, 0.62 + 0.38 * rr()); M.face([R1[i], R1[e], R2[e], R2[i]], m, a, 1); } M.face(R2, m, a, 1); },
       /* a leaf or petal: two halves folded along the rib; b its bend */
-      leaf(p, d, up, l, w, m, tone, b) { d = nrm(d); const s = nrm(crs(d, up)), u2 = nrm(crs(s, d)), bend = l * (b || 0), mid = add(mad(p, d, l * 0.5), mul(u2, bend)), tip = add(mad(p, d, l), mul(u2, -bend * 0.4)), a = M.v(p, u2, m, tone, 0, 0.7), c = M.v(mid, u2, m, tone, 0.5, 1), e = M.v(add(mad(mid, s, w), mul(u2, w * 0.35)), nrm(add(u2, mul(s, -0.6))), m, tone, 0.5, 1), f = M.v(add(mad(mid, s, -w), mul(u2, w * 0.35)), nrm(add(u2, mul(s, 0.6))), m, tone, 0.5, 1), g = M.v(tip, u2, m, tone, 1, 1); M.tri(a, c, e); M.tri(a, f, c); M.tri(c, g, e); M.tri(c, f, g); },
+      leaf(p, d, up, l, w, m, tone, b) { d = nrm(d); const s = nrm(crs(d, up)), u2 = nrm(crs(s, d)), bend = l * (b || 0), mid = add(mad(p, d, l * 0.5), mul(u2, bend)), tip = add(mad(p, d, l), mul(u2, -bend * 0.4)), a = M.v(p, u2, m, tone, 0, 0.7), c = M.v(mid, u2, m, tone, 0.5, 1, HB, 0, 1), e = M.v(add(mad(mid, s, w), mul(u2, w * 0.35)), nrm(add(u2, mul(s, -0.6))), m, tone, 0.5, 1, HB, 1), f = M.v(add(mad(mid, s, -w), mul(u2, w * 0.35)), nrm(add(u2, mul(s, 0.6))), m, tone, 0.5, 1, HB, -1), g = M.v(tip, u2, m, tone, 1, 1); M.tri(a, c, e); M.tri(a, f, c); M.tri(c, g, e); M.tri(c, f, g); },
       /* a fern: a bowed rib with paired leaflets */
       fern(p, d, l, m, tone, k) { const C = u => add(mad(p, d, l * u), [0, 0, l * (0.55 * u - 0.75 * u * u)]); for (let i = 1; i <= k; i++) { const u = i / (k + 0.6), q0 = C(u), t = nrm(sub(C(u + 0.05), C(u - 0.05))), s = nrm(crs(t, [0, 0, 1])), ll = l * 0.42 * sin(PI * (0.18 + 0.78 * u)), w = mul(t, l * 0.09); for (const g of [-1, 1]) { let nn = crs(s, t); if (nn[2] < 0) nn = mul(nn, -1); nn = nrm(add(nn, mul(s, 0.3 * g))); const a = M.v(mad(q0, w, -1), nn, m, tone, 0.2, 0.75), b = M.v(add(q0, w), nn, m, tone + 0.1, 0.4, 1), c = M.v(add(mad(q0, s, ll * g), mul(t, ll * 0.5)), nn, m, tone + 0.15, 1, 1); M.tri(a, b, c); } } },
       ball(c, r, m, e, a, sg) { sg = sg || 8; const n0 = n, rg = max(4, sg >> 1), R = Array.isArray(r) ? r : [r, r, r]; for (let j = 0; j <= rg; j++) for (let i = 0; i <= sg; i++) { const th = j / rg * PI, ph = i / sg * TAU, x = sin(th) * cos(ph), y = sin(th) * sin(ph), z = cos(th); M.v([c[0] + x * R[0], c[1] + y * R[1], c[2] + z * R[2]], nrm([x / R[0], y / R[1], z / R[2]]), m, e || 0, typeof a === 'function' ? a(x, y, z) : a, 1); } for (let j = 0; j < rg; j++) for (let i = 0; i < sg; i++) { const w = n0 + j * (sg + 1) + i; M.quad(w, w + 1, w + sg + 2, w + sg + 1); } },
       /* a sheet: pos(u, v) -> place; nu x nv cells */
       sheet(pos, nu, nv, m, o) { o = o || {}; const n0 = n, G = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) G.push(pos(i / nu, j / nv)); const at = (i, j) => G[cl(j, 0, nv) * (nu + 1) + cl(i, 0, nu)];
-        for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { let nn = nrm(crs(sub(at(i + 1, j), at(i - 1, j)), sub(at(i, j + 1), at(i, j - 1)))); if (o.flip) nn = mul(nn, -1); const u = i / nu, v = j / nv; M.v(at(i, j), nn, o.mf ? o.mf(u, v) : m, o.e ? o.e(u, v) : 0, o.a ? o.a(u, v) : v, o.ao ? o.ao(u, v) : 1, o.hold ? o.hold(u, v) : HB); }
+        for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { let nn = nrm(crs(sub(at(i + 1, j), at(i - 1, j)), sub(at(i, j + 1), at(i, j - 1)))); if (o.flip) nn = mul(nn, -1); const u = i / nu, v = j / nv; M.v(at(i, j), nn, o.mf ? o.mf(u, v) : m, o.e ? o.e(u, v) : 0, o.a ? o.a(u, v) : v, o.ao ? o.ao(u, v) : 1, o.hold ? o.hold(u, v) : HB, u, v); }
         for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { if (o.hole && o.hole(i, j)) continue; const a = n0 + j * (nu + 1) + i; M.quad(a, a + 1, a + nu + 2, a + nu + 1); } },
-      done() { const pos = new Float32Array(n * 3), nr = new Float32Array(n * 3), att = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { pos[i * 3 + k] = A[i * 9 + k]; nr[i * 3 + k] = A[i * 9 + 3 + k]; att[i * 3 + k] = A[i * 9 + 6 + k]; } return { pos, nrm: nr, att, bon: new Float32Array(B), idx: n > 65535 ? new Uint32Array(I) : new Uint16Array(I), nv: n, ntri: I.length / 3, gl: null }; },
+      /* the kit's own mesh */
+      done() { const K = AF_ART.builder(1); for (let i = 0; i < n; i++) { const a = i * 14, b = i * 4; K.m(A[a + 6]).c([A[a + 11], A[a + 12], A[a + 13]]).oc(cl(B[b + 3])).bn(B[b], B[b + 1], B[b + 2]); K.vert([A[a], A[a + 1], A[a + 2]], [A[a + 3], A[a + 4], A[a + 5]], A[a + 9], A[a + 10], cl(A[a + 7]), cl(A[a + 8])); } for (let i = 0; i < I.length; i += 3) K.tri(I[i], I[i + 1], I[i + 2]); const g = K.done(); g.raw = null; return g; },
     }; return M;
   }
   /* a smooth curve through points (Catmull-Rom), u 0..1 */
@@ -150,77 +152,50 @@ const AF_BM = (() => {
   function dust(c, Z, S) { const P = puffs(); if (!P || !Z.dust.length) return; Z.dust = Z.dust.filter(d => S.t - d.t0 < d.L && S.t >= d.t0); c.save(); const a0 = c.globalAlpha; for (const d of Z.dust) { const q = S.t - d.t0, u = q / d.L, z = max(0, d.z + d.vz * q - (d.chip ? 4.5 : 0.5) * q * q), X = S.X + (d.x + d.vx * q - S.x) * S.T, Y = S.Y + (d.y + d.vy * q - S.y - z * ZK) * S.T; if (d.chip) { c.globalAlpha = a0 * (1 - u * u); c.fillStyle = '#4C4A48'; c.beginPath(); c.arc(X, Y, d.r * S.T, 0, TAU); c.fill(); } else { const R = d.r * (0.6 + 1.5 * u) * S.T; c.globalAlpha = a0 * 0.62 * (1 - u); c.drawImage(P[d.kind] || P[0], X - R, Y - R * 0.8, R * 2, R * 1.6); } } c.restore(); }
 
   /* ================= definitions, building, drawing ================= */
-  /* def(id, { rig, build(M, lod), pose(ch, S, Z), place(R, ch, S, Z, dt), x(ch, S, Z) -> 8 numbers for its materials, size { w, up, dn } tiles
-     round its feet, stride }) */
-  const DEF = {}, UPW = [0, 0, 1], CH = {}, X0 = [0, 0, 0, 0, 0, 0, 0, 0];
-  const LIGHT = { lk: nrm([-0.52, 0.42, 0.76]), ls: nrm([-0.3, 0.25, 0.92]), lr: nrm([0.5, -0.74, 0.44]), key: [1.32, 1.2, 1.0], rim: [0.62, 0.92, 1.0] };
+  /* def(id, { rig, build(M, lod), pose(ch, S, Z), place(R, ch, S, Z, dt), x(ch, S, Z) -> 8 numbers for its materials, stride, over(c, S, Z) }) */
+  const DEF = {}, CH = {}, X0 = [0, 0, 0, 0, 0, 0, 0, 0];
   const def = (id, d) => { d.id = id; d.mesh = {}; DEF[id] = d; return d; };
   /* a boss's mesh at a level of detail: 1 a fight's, 2 the studio's and the Bestiary's */
-  function mesh(id, lod) { const D = DEF[id]; if (!D) return null; lod = lod || 1; if (D.mesh[lod]) return D.mesh[lod]; const t0 = Date.now(), M = mesher(lod > 1 ? 1.35 : 1); D.build(M, lod); const r = M.done(); r.ms = Date.now() - t0; return (D.mesh[lod] = r); }
+  function mesh(id, lod) { const D = DEF[id]; if (!D) return null; lod = lod || 1; if (D.mesh[lod]) return D.mesh[lod]; const t0 = Date.now(), M = mesher(lod > 1 ? 1.35 : 1); D.build(M, lod); const r = M.done(); r.nv = r.n; r.ms = Date.now() - t0; return (D.mesh[lod] = r); }
   const low = () => typeof st !== 'undefined' && !!st && !!st.lowFx;
-  /* the painter: AF_ART's live path; draw(view, item) -> { cv, sx, sy, sw, sh } or null */
-  const GLP = { get: () => null };
+  /* the kit is there, and its program for these bosses is made (it is compiled in the background: until then the flat figure stands in) */
+  const on = () => typeof AF_ART !== 'undefined' && AF_ART.usable() && AF_ART.ready('boss1');
   function pose(id, S) { const D = DEF[id]; let Z = S.st && S.st.bm; if (!Z || Z.D !== D) { Z = state(D); if (S.st) S.st.bm = Z; } const dt = step(Z, S), C = channels(Z, S, dt), R = Z.R; R.clear(); D.place(R, C, S, Z, dt); Z.pal = R.look(); return Z; }
-  function draw(id, c, S) { const D = DEF[id], G = D && GLP.get(); if (!G) return false;
-    const Z = pose(id, S), M = mesh(id, S.lod || 1), fx = low(), b = D.size, k = S.T, el = S.el == null ? null : S.el, ey = el == null ? GY : sin(el), ez = el == null ? ZK : cos(el);
-    if (!fx) dust(c, Z, S); else Z.dust.length = 0;
-    const box = [-b.w * k, -b.up * k, 2 * b.w * k, (b.up + b.dn) * k];
-    const r = G.draw({ c, k, box, px: [1, 0, 0], py: [0, ey, -ez], pd: nrm([0, ez, ey]), light: S.light || LIGHT, up: UPW, t: S.t % 600, low: fx, res: S.res || 1 }, { mesh: M, bones: Z.pal, x: D.x ? D.x(Z.ch, S, Z) : X0, shadow: S.shadow == null ? 0.42 : S.shadow, ol: S.ol == null ? (fx ? 0 : 1) : S.ol });
-    if (!r) return false;
-    c.drawImage(r.cv, r.sx, r.sy, r.sw, r.sh, S.X + box[0], S.Y + box[1], box[2], box[3]);
-    if (D.over) D.over(c, S, Z);
-    return true; }
+  function draw(id, c, S) { const D = DEF[id]; if (!D || !on()) return false;
+    const Z = pose(id, S), M = mesh(id, S.lod || 1), fx = low(); if (!fx) dust(c, Z, S); else Z.dust.length = 0;
+    const q = c.getTransform ? c.getTransform() : null, px = min(S.maxPx || 112, S.T * (q ? hyp(q.a, q.b) : 1) * (fx ? 0.75 : 1)), L = AF_ART.live([{ g: M, bones: Z.pal, f: D.x ? D.x(Z.ch, S, Z) : X0 }], { px, pitch: S.pitch, light: S.light, shadow: S.shadow == null ? 1 : S.shadow, t: S.t % 600, ss: fx ? 1 : S.ss, ink: fx ? 0 : 1, sky: S.sky });
+    if (!L) return false; AF_ART.blit(c, L, S.X, S.Y, S.T, 1); if (D.over) D.over(c, S, Z); return true; }
   /* from the framework's own draw(c, b, V); a recovery's u is counted here (the framework leaves it 0) */
-  function hook(id, c, b, V) { if (!DEF[id] || !GLP.get()) return false; const p = V.pose, m = b.m, r = b.R && b.R.c; let u = p.u || 0; if (r && r.ph === 2) u = cl((r.t - r.M.w - r.M.a) / max(0.05, r.endAt - r.M.w - r.M.a));
+  function hook(id, c, b, V) { if (!DEF[id]) return false; const p = V.pose, m = b.m, r = b.R && b.R.c; let u = p.u || 0; if (r && r.ph === 2) u = cl((r.t - r.M.w - r.M.a) / max(0.05, r.endAt - r.M.w - r.M.a));
     const S = CH; S.X = V.X; S.Y = V.Y - (m.z || 0) * V.T * ZK; S.T = V.T; S.t = V.t; S.a = m.a; S.x = m.x; S.y = m.y; S.k = p.k; S.ix = p.ix; S.u = u; S.side = p.side || 1; S.hp = m.maxhp > 0 ? m.hp / m.maxhp : 1; S.flex = b.flex; S.st = b.own; return draw(id, c, S); }
-  function free() { const G = GLP.get(); for (const id in DEF) { for (const l in DEF[id].mesh) if (G && G.free) G.free(DEF[id].mesh[l]); DEF[id].mesh = {}; } }
-  return { PI, TAU, GY, ZK, cl, mix, ss, add, sub, mul, mad, dot, len, nrm, crs, lerp, rng, qm, qa, qr, qn, arc, eul, field, mesher, curve, rig, spring, feet, kick, def, DEF, mesh, pose, draw, hook, free, GLP, LIGHT, low };
+  function free() { for (const id in DEF) DEF[id].mesh = {}; }
+  return { PI, TAU, GY, ZK, cl, mix, ss, add, sub, mul, mad, dot, len, nrm, crs, lerp, rng, qm, qa, qr, qn, arc, eul, field, mesher, curve, rig, spring, feet, kick, def, DEF, mesh, pose, draw, hook, free, on, low };
 })();
 
-/* ---- the materials of the four bosses, one block a boss, in the forest program's terms. In: id, fr (the id's fraction), L (the place at rest, so
-   that a pattern stays on the beast), NL (its normal at rest), N (the normal as it stands), e (tone or edge), a (along), X0, X1 (the item's eight
-   numbers), T (seconds). Out: m.alb, m.rough, m.metal, m.em, m.trans, m.nud (a push on the normal), m.ao, m.cut (> 0.5: not there). Helpers: afN
-   (3D value noise 0..1), afF (three octaves) ---- */
-AF_BM.MAT = {};
-AF_BM.MAT.thornwake = `
-if(id==160||id==161){                                              /* 160 the hide (a: moss creeping over it), 161 its tufts (a: root to tip) */
-  float fine=afN(L*vec3(9.0,9.0,30.0)),big=afN(L*2.3+7.0),k=clamp(e*1.05+(big-0.5)*0.34,0.0,1.0);
-  vec3 c=mix(mix(vec3(0.115,0.082,0.07),vec3(0.30,0.205,0.15),smoothstep(0.0,0.5,k)),vec3(0.70,0.52,0.33),smoothstep(0.5,1.0,k));
-  if(id==161){float st=afN(vec3(L.xy*26.0,L.z*7.0));c*=0.58+0.62*a+0.32*(st-0.5);m.trans=0.12*a;}
-  else{c*=0.62+0.4*fine;m.nud=(vec3(fine,afN(L*22.0+3.0),big)-0.5)*0.5;float ms=smoothstep(0.32,0.62,a+(afN(L*7.0)-0.5)*0.55);c=mix(c,mix(vec3(0.12,0.19,0.05),vec3(0.36,0.46,0.13),afN(L*15.0)),ms);}
-  m.alb=c;m.rough=0.86;
+/* ---------- Thornwake's materials, 160-169. f0: the crown's odd seams, its even seams, the lids, how hurt he is; f1: the eyes, -, the roots pulled apart.
+   Edge (s.x.x) is a fur's tone 0 umber .. 1 tan, a stone's worn rim, a tube's round; along (s.x.y) runs root to tip; colours below are sRGB, made linear ---------- */
+if (typeof AF_ART !== 'undefined') { const M = (id, n, g) => AF_ART.mat(id, { n, g });
+  M(160, 'bison: the hide; along = moss creeping over it', `float fi=vn(s.p*vec3(9.,9.,30.)),bg=vn(s.p*2.3+7.),k=sat(s.x.x*1.05+(bg-.5)*.3);
+    vec3 c=mix(mix(vec3(.17,.115,.09),vec3(.43,.30,.21),sm(0.,.5,k)),vec3(.80,.62,.41),sm(.5,1.,k))*(.66+.42*fi);float ms=sm(.32,.62,s.x.y+(vn(s.p*7.)-.5)*.55);float g=fb(s.p*9.);
+    c=mix(c,mix(vec3(.16,.22,.07),vec3(.47,.52,.19),g),ms);s.a=lin(c);s.n=bmp(s,fi*.012+g*.03*ms);s.ro=.9;s.sh=.6;`);
+  M(161, 'fur: a tuft; uv across and seed; strands, an end in points', `float x=s.q.x,a=s.x.y,sd=s.q.y*37.;float st=vn(vec2(x*5.5+sd,a*2.4+sd)),f2=vn(vec2(x*13.+sd,a*3.));float th=abs(fract((x*.5+.5)*3.+st*.4+sd)-.5)*2.;if(a>1.-.55*th*th-.10*f2)s.al=0.;
+    float k=sat(s.x.x+(a-.42)*.36+(st-.5)*.34);vec3 c=mix(mix(vec3(.17,.115,.09),vec3(.46,.32,.22),sm(0.,.5,k)),vec3(.88,.70,.48),sm(.5,1.,k));c*=.60+.44*a+.55*(st-.5)+.22*(f2-.5);s.a=lin(max(c,0.));s.n=bmp(s,(st*.7+f2*.3)*.02);s.ro=.85;s.sh=.7;s.tr=.12*a;`);
+  M(162, 'basalt: along = its own grey, edge = its worn rim; moss on top; it splits when he is hurt; seams glow', `float a=s.x.y,w=s.f0.w;vec3 p=s.p;float g=fb(p*3.4+a*9.),sp=vn(p*38.),st=vn(vec3(p.xy*5.,p.z*17.)+a*5.);
+    vec3 c=mix(vec3(.24,.25,.28),vec3(.56,.57,.60),sat(a*.5+g*.62))*(.82+.3*st)+(sp-.5)*.09*fine(s,38.);float wr=sm(.80,1.,s.x.x+(g-.5)*.26);c=mix(c,vec3(.80,.80,.78),wr*.55);
+    float cr=abs(vn(p*3.2+a*21.)-.5),ck=1.-sm(0.,.03+.035*w,cr);c*=1.-.68*ck*(.4+.6*w);float up=sm(.30,.78,s.n.z+(vn(p*5.+2.)-.5)*1.05)*(1.-.7*w);c=mix(c,mix(vec3(.17,.23,.07),vec3(.50,.55,.20),fb(p*11.)),up*.9);
+    s.a=lin(max(c,0.));s.n=bmp(s,g*.05+sp*.004-ck*.03+up*.02);s.ro=mix(.6,.95,up);s.sh=up*.4;s.em=vec3(1.,.72,.16)*ck*(s.f0.x+s.f0.y)*.8;`);
+  M(163, 'living root: a long twisted grain, moss above', `float r=rg(vec2(s.q.x*3.,s.x.x*7.)),f=vn(vec2(s.q.x*11.,s.x.x*40.)),b=vn(s.p*3.);vec3 c=mix(vec3(.20,.125,.075),vec3(.66,.47,.29),sat(r*.9+(f-.5)*.4+(b-.5)*.3-.08));
+    float up=sm(.55,1.,s.n.z*.9+(fb(s.p*4.5)-.5)*1.1)*(1.-.7*s.f0.w);c=mix(c,mix(vec3(.17,.23,.07),vec3(.46,.51,.18),fb(s.p*12.)),up*.8);s.a=lin(c);s.n=bmp(s,(r-.4)*.045*(1.-up)+up*.015);s.oc=mix(.5,1.,sm(.2,.55,r));s.ro=.84;s.em=lin(vec3(.75,.9,.3))*max(0.,s.f1.z)*.22*sm(.6,.85,r);`);
+  M(164, 'horn: growth rings by the head, polished ivory at the point', `float a=s.x.y,rt=1.-sm(0.,.5,a),rn=sin(a*86.+vn(s.p*6.)*3.),gr=vn(vec2(s.x.x*9.,a*3.)),ck=1.-sm(0.,.05,abs(vn(vec2(s.x.x*5.,a*9.+7.))-.5));
+    vec3 c=mix(vec3(.94,.85,.67),vec3(.62,.47,.31),sat(rt*.6+gr*.34));c=mix(c,vec3(.36,.26,.18),sm(.88,1.,a)*.6);c*=(1.+.10*rn*rt)*(1.-.4*ck*(.35+.65*rt));s.a=lin(c);s.n=bmp(s,rn*rt*.008-ck*.006);s.ro=.36;s.tr=.12;s.ri=1.2;`);
+  M(165, 'hoof, dusty at the rim', `float g=vn(vec3(s.p.xy*17.,s.p.z*7.));vec3 c=mix(vec3(.15,.125,.115),vec3(.42,.36,.32),g*.7+sm(.1,.3,s.p.z)*.25);s.a=lin(mix(c,vec3(.52,.44,.31),(1.-sm(0.,.08,s.p.z))*.6));s.n=bmp(s,g*.012);s.ro=.42;`);
+  M(166, 'moss of the crown: it sheds as he is hurt, lit through its splits', `if(vn(s.p*4.5+1.)<s.f0.w*.52)s.al=0.;float a=s.x.y,g=fb(s.p*9.);s.a=lin(mix(vec3(.17,.24,.06),vec3(.60,.65,.24),sat(a*.75+(g-.5)*.8+.1)));s.ro=.95;s.tr=.25;s.sh=.6;
+    float w=atan(s.p.y,s.p.x-.2)*.9549296+3.,od=step(.5,fract(w*.5)),sd=abs(fract(w)-.5)*2.;s.em=mix(vec3(1.,.70,.14),vec3(.42,1.,.16),od)*mix(s.f0.x,s.f0.y,od)*(.35+.9*sd*sd);`);
+  M(167, 'his plants: .0 leaf, .1 fern, .2 blossom, .3 its heart', `float k=fract(s.id),a=s.x.y,e=s.x.x;vec3 c;if(k<.05)c=mix(vec3(.24,.31,.10),vec3(.66,.71,.30),sat(e*.75+a*.3));else if(k<.15)c=mix(vec3(.15,.25,.10),vec3(.47,.58,.25),sat(e*.55+a*.45));else if(k<.25)c=mix(vec3(1.,.84,.78),vec3(1.,.98,.94),sm(0.,.4,a));else c=vec3(.95,.72,.25);
+    if(k<.15&&vn(s.p*3.1+4.)<s.f0.w*.45)s.al=0.;s.a=lin(c*(1.-.25*(1.-sm(.04,.12,abs(s.q.x)))*step(k,.05)));s.ro=.5;s.tr=.5;`);
+  M(168, 'his face: .0 the wet nose, .1 mouth, .2 tooth, .3 a hollow', `float k=fract(s.id),g=vn(s.p*30.);if(k<.05){s.a=lin(mix(vec3(.17,.125,.125),vec3(.47,.36,.33),g*.5+s.x.x*.5));s.n=bmp(s,g*.006);s.ro=.28;}else if(k<.15){s.a=lin(vec3(.45,.16,.16)*(.5+s.x.y*.6));s.ro=.3;}else if(k<.25){s.a=lin(vec3(.90,.83,.66));s.ro=.35;}else{s.a=vec3(.004);s.ro=.5;}`);
+  M(169, 'his eye: amber, a slot of a pupil, a lid; edge = up the ball, along = along it', `float e=s.x.x,a=s.x.y,ld=step(1.-s.f0.z*1.02,e),pu=1.-sm(.10,.18,length(vec2((e-.5)*.55,(a-.5)*2.)));vec3 ir=mix(vec3(1.,.42,.04),vec3(1.,.75,.2),sm(.2,.7,e));s.a=mix(ir,vec3(.01),pu);s.em=ir*(1.-pu)*(.45+1.1*s.f1.x)*(1.-ld);s.a=mix(s.a,lin(vec3(.24,.17,.13)),ld);s.ro=mix(.08,.8,ld);`);
 }
-if(id==162){                                                       /* 162 basalt: each column its own grey (a), worn rims (e), fine joints, moss where it looks up; it splits and the seams glow */
-  float g=afF(L*4.0+a*9.0),sp=afN(L*38.0),st=afN(vec3(L.xy*5.0,L.z*17.0)+a*5.0);
-  vec3 c=mix(vec3(0.19,0.205,0.235),vec3(0.45,0.47,0.51),clamp(a*0.55+g*0.6,0.0,1.0))*(0.84+0.26*st)+(sp-0.5)*0.07;
-  float w=smoothstep(0.80,1.0,e+(g-0.5)*0.24);c=mix(c,vec3(0.70,0.70,0.69),w*0.62);
-  float cr=abs(afN(L*3.4+a*21.0)-0.5),ck=smoothstep(0.035+0.03*X0.w,0.0,cr);c*=1.0-0.62*ck*(0.35+0.65*X0.w);
-  float up=smoothstep(0.32,0.80,NL.z+(afN(L*6.0+2.0)-0.5)*0.95)*(1.0-0.75*X0.w);c=mix(c,mix(vec3(0.13,0.2,0.05),vec3(0.42,0.52,0.16),afN(L*19.0)),up*0.88);
-  m.alb=c;m.rough=mix(0.62,0.95,up);m.nud=(vec3(g,st,sp)-0.5)*0.42;
-  m.em=vec3(1.0,0.82,0.26)*ck*(X0.x+X0.y)*0.6;
-}
-if(id==163){                                                       /* 163 living root: long twisted grain, pale ridges, a little moss on top */
-  float gr=afN(vec3(e*13.0,a*6.0,1.0)),g2=afN(vec3(e*31.0,a*15.0,4.0)),b=afN(L*3.0);
-  vec3 c=mix(vec3(0.17,0.105,0.06),vec3(0.60,0.41,0.24),clamp(gr*0.75+g2*0.35+(b-0.5)*0.3,0.0,1.0));c*=0.72+0.4*smoothstep(0.25,0.6,g2);
-  float up=smoothstep(0.55,0.95,NL.z+(afN(L*5.0+5.0)-0.5)*0.9)*(1.0-X0.w*0.7);c=mix(c,vec3(0.29,0.38,0.11),up*0.7);
-  m.alb=c;m.rough=0.8;m.nud=(vec3(gr,g2,b)-0.5)*0.75;m.em=vec3(0.75,0.95,0.3)*X1.z*0.18*smoothstep(0.55,0.8,gr);
-}
-if(id==164){                                                       /* 164 horn: growth rings by the head, polished ivory at the point, old cracks */
-  float rg=sin(a*88.0+afN(L*6.0)*3.0),root=1.0-smoothstep(0.0,0.5,a),gr=afN(vec3(e*9.0,a*3.0,2.0)),ck=smoothstep(0.04,0.0,abs(afN(vec3(e*5.0,a*9.0,7.0))-0.5));
-  vec3 c=mix(vec3(0.90,0.80,0.61),vec3(0.60,0.45,0.29),clamp(root*0.62+gr*0.35,0.0,1.0));c=mix(c,vec3(0.32,0.22,0.15),smoothstep(0.90,1.0,a)*0.55);c*=0.88+0.12*rg*root;c*=1.0-0.42*ck*(0.4+0.6*root);
-  m.alb=c;m.rough=0.38;m.nud=vec3(rg*root*0.16);m.trans=0.1;
-}
-if(id==165){float gr=afN(vec3(L.xy*17.0,L.z*7.0));m.alb=mix(vec3(0.10,0.085,0.08),vec3(0.34,0.29,0.26),gr*0.7+smoothstep(0.1,0.3,L.z)*0.25);m.alb=mix(m.alb,vec3(0.42,0.35,0.24),smoothstep(0.07,0.0,L.z)*0.6);m.rough=0.42;m.nud=vec3(gr-0.5)*0.4;}   /* 165 hoof, dusty at the rim */
-if(id==166){float g=afN(L*13.0);m.alb=mix(vec3(0.13,0.21,0.05),vec3(0.55,0.65,0.20),clamp(a*0.75+(g-0.5)*0.6+0.1,0.0,1.0));m.rough=0.95;m.trans=0.3;m.cut=step(afN(L*4.5+1.0),X0.w*0.52);                                                     /* 166 moss (it sheds as he is hurt), lit through its splits */
-  float w=atan(L.y,L.x-0.2)*0.9549296+3.0,od=step(0.5,fract(w*0.5)),sd=abs(fract(w)-0.5)*2.0;m.em=mix(vec3(1.0,0.86,0.30),vec3(0.72,1.0,0.36),od)*mix(X0.x,X0.y,od)*(0.5+0.8*sd*sd);}
-if(id==167){                                                       /* 167 .0 a leaf, .1 fern, .2 a white blossom, .3 its heart */
-  float rb=smoothstep(0.0,0.5,a);vec3 c=fr<0.05?mix(vec3(0.17,0.29,0.06),vec3(0.60,0.72,0.24),clamp(e*0.8+a*0.25,0.0,1.0)):fr<0.15?mix(vec3(0.10,0.25,0.07),vec3(0.42,0.63,0.20),clamp(e*0.6+a*0.4,0.0,1.0)):fr<0.25?mix(vec3(1.0,0.86,0.80),vec3(1.0,0.98,0.94),rb):vec3(0.95,0.72,0.25);
-  m.alb=c;m.rough=0.55;m.trans=0.5;m.cut=fr<0.15?step(afN(L*3.1+4.0),X0.w*0.45):0.0;}
-if(id==168){                                                       /* 168 .0 the wet nose, .1 the mouth, .2 a tooth */
-  float g=afN(L*30.0);if(fr<0.05){m.alb=mix(vec3(0.115,0.085,0.085),vec3(0.36,0.27,0.25),g*0.55+e*0.4);m.rough=0.3;m.nud=vec3(g-0.5)*0.35;}else if(fr<0.15){m.alb=vec3(0.36,0.11,0.11)*(0.5+a*0.6);m.rough=0.35;}else{m.alb=vec3(0.86,0.79,0.62);m.rough=0.35;}}
-if(id==169){                                                       /* 169 an eye: amber, a slot of a pupil, the lid (X0.z) coming down over it; e: up the ball, a: along it */
-  float lid=step(1.0-X0.z*1.02,e),pu=smoothstep(0.17,0.08,length(vec2((e-0.52)*0.7,(a-0.5)*1.9)));m.alb=mix(vec3(1.0,0.60,0.10),vec3(0.03,0.02,0.02),pu);m.em=vec3(1.0,0.52,0.08)*(1.0-pu)*(0.55+X1.x)*(1.0-lid);m.alb=mix(m.alb,vec3(0.2,0.14,0.11),lid);m.rough=mix(0.12,0.8,lid);}
-`;
 
 /* ---------- 01 · THORNWAKE ---------- */
 (() => {
@@ -235,19 +210,19 @@ if(id==169){                                                       /* 169 an eye
     /* the masses: a barrel of a chest, the hump over it, the light hindquarters, a short thick neck, the low head */
     m({ b: 'chest', a: [0.45, 0, 1.4], r: [0.98, 0.8, 0.84], k: 0.3, tone: 0.16 }); m({ b: 'chest', a: [0.32, 0, 1.98], r: [0.85, 0.5, 0.48], k: 0.34, tone: 0.1 }); m({ b: 'body', a: [-0.45, 0, 1.28], r: [1.0, 0.64, 0.62], k: 0.3, tone: 0.24 }); m({ b: 'hips', a: [-1.18, 0, 1.34], r: [0.64, 0.6, 0.58], k: 0.28, tone: 0.3 });
     m({ b: 'chest', a: [0.62, 0.48, 1.32], r: [0.5, 0.36, 0.6], k: 0.2, tone: 0.2 }, 'chest'); m({ b: 'neck', a: [0.98, 0, 1.45], b2: [1.7, 0, 1.24], r: 0.64, r2: 0.42, k: 0.26, tone: 0.1 });
-    m({ b: 'head', a: [1.9, 0, 1.15], r: [0.4, 0.34, 0.35], k: 0.16, tone: 0.16 }); m({ b: 'head', a: [2.1, 0, 1.06], b2: [2.5, 0, 0.82], r: 0.255, r2: 0.2, k: 0.14, tone: 0.2 }); m({ b: 'head', a: [2.1, 0.2, 1.27], r: [0.17, 0.1, 0.075], k: 0.08, tone: 0.1 }, 'head'); m({ b: 'head', a: [2.02, 0.24, 1.0], r: [0.2, 0.12, 0.17], k: 0.12, tone: 0.2 }, 'head');
-    m({ b: 'jaw', a: [2.0, 0, 0.88], b2: [2.42, 0, 0.68], r: 0.19, r2: 0.125, k: 0.05, tone: 0.24 });
+    m({ b: 'head', a: [1.86, 0, 1.18], r: [0.38, 0.38, 0.36], k: 0.16, tone: 0.12 }); m({ b: 'head', a: [2.04, 0, 1.06], b2: [2.36, 0, 0.84], r: 0.275, r2: 0.235, k: 0.12, tone: 0.3 }); m({ b: 'head', a: [2.36, 0.09, 0.83], r: [0.17, 0.14, 0.15], k: 0.1, tone: 0.42 }, 'head'); m({ b: 'head', a: [2.1, 0.215, 1.29], r: [0.17, 0.1, 0.07], q: B.eul(0.35, 0.25, 0.3), k: 0.07, tone: 0.02 }, 'head'); m({ b: 'head', a: [1.98, 0.26, 1.0], r: [0.22, 0.12, 0.19], k: 0.12, tone: 0.2 }, 'head');
+    m({ b: 'jaw', a: [1.98, 0, 0.86], b2: [2.34, 0, 0.67], r: 0.21, r2: 0.15, k: 0.05, tone: 0.3 });
     m({ b: 'fuL', a: [0.64, -0.54, 1.2], b2: [0.8, -0.66, 0.68], r: 0.4, r2: 0.24, k: 0.18, tone: 0.34 }, 'fuR'); m({ b: 'flL', a: [0.8, -0.66, 0.66], b2: [0.78, -0.68, 0.24], r: 0.2, r2: 0.16, k: 0.1, tone: 0.46 }, 'flR');
     m({ b: 'huL', a: [-1.14, -0.42, 1.12], r: [0.42, 0.27, 0.5], q: B.qa(0, 1, 0, 0.35), k: 0.18, tone: 0.3 }, 'huR'); m({ b: 'huL', a: [-1.26, -0.46, 0.92], b2: [-1.4, -0.52, 0.66], r: 0.25, r2: 0.155, k: 0.14, tone: 0.36 }, 'huR'); m({ b: 'hlL', a: [-1.4, -0.52, 0.66], b2: [-1.25, -0.54, 0.24], r: 0.145, r2: 0.14, k: 0.08, tone: 0.44 }, 'hlR');
     const F = B.field(P), wedge = p => { const x = p[0], w = x > 0.1 ? mix(1.02, 0.36, cl((x - 0.1) / 0.95)) : mix(1.02, 0.5, cl((0.1 - x) / 1.25)); return cl(1.35 - abs(p[1]) / w * 1.05) * cl((1.12 - x) * 4) * cl((x + 1.3) * 4) * cl((p[2] - 1.2) * 3); };
-    const V = M.skin(F, lod > 1 ? 0.075 : 0.098, 160, { aux: (p, n) => cl(wedge(p) * 1.1 + (p[0] > 0.7 && p[0] < 1.6 && abs(p[1]) < 0.2 && n[2] > 0.5 ? 0.9 : 0)) });
+    const V = M.skin(F, lod > 1 ? 0.08 : 0.122, 160, { aux: (p, n) => cl(wedge(p) * 1.1 + (p[0] > 0.7 && p[0] < 1.6 && abs(p[1]) < 0.2 && n[2] > 0.5 ? 0.9 : 0)) });
     /* a place on the body straight below (or beside): a ray through the field */
-    const on = (p, d) => { d = nrm(d); let q = p; for (let i = 0; i < 40; i++) { const f = F.f(q); if (f < 0.004) break; q = mad(q, d, Math.min(f, 0.3)); } return { p: q, n: F.grad(q) }; };
+    const on = (p, d) => { d = nrm(d); let q = p; let bq = p, bf = 9; for (let i = 0; i < 48; i++) { const f = F.f(q); if (f < bf) { bf = f; bq = q; } if (f < 0.004) break; q = mad(q, d, Math.min(f, 0.25)); } q = bq; for (let i = 0; i < 6 && F.f(q) > 0.004; i++) q = mad(q, F.grad(q), -F.f(q)); return { p: q, n: F.grad(q) }; };
 
     /* the wedge of basalt: columns in a hexagonal field over the hump, tallest on the ridge, leaning back; heavier blocks low on the flanks */
     const r = rng(41), CO = []; M.hold(ix.rock, ix.chest, 0.35);
-    for (let i = -6; i <= 6; i++) for (let j = -4; j <= 4; j++) { const x = 0.1 + i * 0.205 + (r() - 0.5) * 0.07, y = (j + (i & 1 ? 0.5 : 0)) * 0.245 + (r() - 0.5) * 0.06, hw = x > 0.1 ? mix(0.98, 0.2, cl((x - 0.1) / 0.92)) : mix(0.98, 0.46, cl((0.1 - x) / 1.15)); if (abs(y) > hw || x > 1.04 || x < -1.12) continue; if (r() < 0.1) continue;
-      const s = on([x, y * 0.92, 3.4], [0, y * 0.1, -1]), rg = Math.exp(-Math.pow((x - 0.02) / 0.62, 2)) * Math.exp(-Math.pow(y / 0.46, 2)), h = 0.17 + 0.62 * rg + r() * 0.17; CO.push([s, h]); M.column(mad(s.p, s.n, -0.12), add(mul(s.n, 0.62), [-0.42 - 0.2 * rg, 0, 0.62]), 0.135 + 0.05 * r() + 0.03 * rg, h + 0.12, 162, { n: r() < 0.3 ? 5 : 6, seed: i * 31 + j * 7 + 400, tilt: 0.75 }); }
+    for (let i = -5; i <= 4; i++) for (let j = -4; j <= 4; j++) { const x = 0.06 + i * 0.252 + (r() - 0.5) * 0.1, y = (j + (i & 1 ? 0.5 : 0)) * 0.285 + (r() - 0.5) * 0.09, hw = x > -0.1 ? mix(0.96, 0.2, cl((x + 0.1) / 1.1)) : mix(0.96, 0.5, cl((-0.1 - x) / 0.95)); if (abs(y) > hw || x > 1.04 || x < -1.08) continue; const q0 = r(); if (q0 < 0.1) continue;
+      const s = on([x, y * 0.92, 3.4], [0, y * 0.1, -1]), rg = Math.exp(-Math.pow((x + 0.22) / 0.55, 2)) * Math.exp(-Math.pow(y / 0.42, 2)), big = q0 > 0.72 ? 1 : 0, h = 0.14 + 0.44 * rg + r() * 0.2 + big * 0.12; CO.push([s, h]); M.column(mad(s.p, s.n, -0.14), add(mul(s.n, 0.7), [-0.5 + (r() - 0.5) * 0.35, (r() - 0.5) * 0.35, 0.55]), 0.15 + 0.045 * r() + 0.055 * big, h + 0.14, 162, { n: r() < 0.35 ? 5 : 6, seed: i * 31 + j * 7 + 400, tilt: 0.95, bev: 0.14 + 0.1 * r() }); }
     for (const s of [-1, 1]) for (const [x, z, rr, h] of [[-0.55, 1.62, 0.24, 0.3], [-0.1, 1.45, 0.27, 0.32], [0.35, 1.62, 0.2, 0.26], [-0.95, 1.62, 0.2, 0.24], [-0.32, 1.24, 0.17, 0.2]]) { const q = on([x, s * 1.6, z], [0, -s, 0]); M.hold(ix.chest, ix.body, x < -0.3 ? 0.6 : 0.1); M.column(mad(q.p, q.n, -0.1), add(q.n, [-0.35, 0, 0.35]), rr, h, 162, { n: 5, seed: Math.round(x * 100 + s * 7 + 900), tilt: 0.9, bev: 0.24 }); }
 
     /* moss in every joint of the wedge, a thick ridge of it behind the horns with ferns standing in it */
@@ -272,29 +247,30 @@ if(id==169){                                                       /* 169 an eye
     for (const [s, y] of [[-1, 0.4], [1, 0.3], [-1, 0.05]]) { const q = on([-0.72, s * y, 3], [0, 0, -1]), p = add(q.p, [0, 0, 0.1]), c = root([p, add(p, [-0.28, s * 0.14, 0.42]), add(p, [-0.62, s * (0.2 + y * 0.5), 0.6]), add(p, [-0.98, s * (0.3 + y * 0.9), 0.62])], 0.075, 0.018, () => [ix.rock, ix.body, 0.3], 10, s + 3); spray(c, [0.5, 0.68, 0.84, 1], 9, ix.rock, 0.14); bloom(add(c(0.7), [0, 0, 0.1]), [0, s * 0.3, 1], 0.1, ix.rock); }
 
     /* horns: out and down from the brow, then forward and up */
-    for (const [, s] of LR) { M.hold(ix.head); M.tube([[1.78, s * 0.22, 1.34], [1.8, s * 0.56, 1.2], [1.92, s * 0.92, 1.08], [2.18, s * 1.14, 1.16], [2.42, s * 1.12, 1.5], [2.44, s * 0.94, 1.92]], (u, ph) => (0.205 * Math.pow(1 - u, 0.62) + 0.006) * (1 + 0.035 * sin(u * 46) * (1 - u) + 0.05 * sin(ph * 2)), 164, { rings: 20, seg: 9, e: (u, ph) => (ph / TAU) % 1 }); }
+    for (const [, s] of LR) { M.hold(ix.head); M.tube([[1.8, s * 0.2, 1.36], [1.8, s * 0.55, 1.22], [1.88, s * 0.9, 1.06], [2.12, s * 1.16, 1.08], [2.42, s * 1.19, 1.38], [2.46, s * 1.0, 1.86]], (u, ph) => (0.225 * Math.pow(1 - u, 0.62) + 0.006) * (1 + 0.035 * sin(u * 46) * (1 - u) + 0.05 * sin(ph * 2)), 164, { rings: 20, seg: 9, e: (u, ph) => (ph / TAU) % 1 }); }
 
     /* the face: nose, nostrils, mouth, teeth, eyes, ears, beard */
-    M.hold(ix.head); M.ball([2.6, 0, 0.84], [0.13, 0.185, 0.125], 168, 0.5, 1, 10); for (const [n, s] of LR) { M.ball([2.68, s * 0.1, 0.865], [0.055, 0.045, 0.045], 168.1, 0, 0, 6); M.ball([2.2, s * 0.262, 1.155], [0.075, 0.055, 0.066], 169, 0, 0.5, 10); eye(M, s);
+    M.hold(ix.head); M.ball([2.485, 0, 0.885], [0.1, 0.2, 0.12], 168, 0.4, 1, 10); for (const [n, s] of LR) { M.ball([2.555, s * 0.105, 0.885], [0.045, 0.058, 0.045], 168.3, 0, 0, 6); M.ball([2.16, s * 0.262, 1.17], [0.075, 0.06, 0.06], 169, 0, 0.5, 10); eye(M);
       const e0 = [1.72, s * 0.36, 1.32]; M.hold(ix['ear' + n]); for (const k of [0, 1]) M.leaf(add(e0, [0, 0, k * 0.012]), [-0.5, s * 1, -0.12], [0.2, 0, 1], 0.42, 0.13, k ? 161 : 160, 0.3, 0.1); M.hold(ix.jaw); M.ball([2.36, s * 0.07, 0.79], [0.035, 0.03, 0.05], 168.2, 0, 1, 5); }
-    M.hold(ix.jaw, ix.head, 0.3); M.ball([2.28, 0, 0.83], [0.2, 0.12, 0.05], 168.1, 0, 0.6, 8);
+    M.hold(ix.jaw, ix.head, 0.3); M.ball([2.22, 0, 0.83], [0.2, 0.14, 0.05], 168.1, 0, 0.6, 8);
 
     /* fur: the mane long and heavy over shoulders and throat, short on the face, breeches on the forelegs, feathers over the hooves, tan at the ends */
     M.comb(F, V, (v, q) => { const [x, y, z] = v.p, w = wedge(v.p), s = y < 0 ? 'L' : 'R', mv = ix['mane' + s]; if (w > 0.55 && v.n[2] > 0.05) return null; if (z < 0.3) return null;
-      if (x > 1.72) { if (x > 2.2 || (x > 2.05 && z > 1.0)) return null; return { gap: 0.135, len: z < 0.95 ? 0.34 : 0.2, w: 0.062, dir: [-0.7, y * 1.6, -0.55], lift: 0.45, tone: 0.16 + q() * 0.14, m: 161, seg: 2 }; }
-      if (x > 0.72 && z > 0.72) return { gap: 0.165, len: z < 1.2 ? 0.6 : 0.46, w: 0.1, dir: [-0.35, y * 0.4, -1], lift: 0.42, sag: 0.35, tone: z < 1.15 ? 0.3 + q() * 0.5 : 0.1 + q() * 0.2, m: 161, tip: [abs(y) < 0.3 && z < 1.2 ? ix.maneB : mv, 0.75] };
-      if (z < 0.95 && x > 0.35) return { gap: 0.13, len: 0.3, w: 0.075, dir: [-0.15, y * 0.4, -1], lift: 0.4, tone: mix(0.95, 0.3, cl((z - 0.35) / 0.6)) - q() * 0.15, m: 161, seg: 2 };
-      if (x < -0.8 && z < 0.75) return { gap: 0.13, len: 0.2, w: 0.06, dir: [-0.3, 0, -1], lift: 0.3, tone: 0.42, m: 161, seg: 2 };
-      if (v.n[2] < -0.45) return { gap: 0.2, len: 0.42, w: 0.1, dir: [-0.8, 0, -0.5], lift: 0.8, sag: 0.6, tone: 0.5, m: 161 };
-      return { gap: x < -0.7 ? 0.185 : 0.175, len: x < -0.7 ? 0.3 : 0.4, w: 0.095, dir: [-0.75, 0, -0.65], lift: 0.3, tone: 0.18 + q() * 0.3 + (z < 1.05 ? 0.25 : 0), m: 161 }; }, 11);
-    for (const [n, s] of LR) for (const [a, x, y] of [['fh', 0.78, 0.68], ['hh', -1.24, 0.54]]) { const b = ix[a + n], c = [x, s * y, 0]; hoof(M, c, b, a === 'fh' ? 1.12 : 0.95); for (let i = 0; i < 11; i++) { const t = i / 11 * TAU + 0.2, d = [cos(t), sin(t), 0], p = add(c, add(mul(d, 0.13), [0, 0, 0.38])); M.lock(u => add(p, [d[0] * 0.17 * ss(0, 0.7, u), d[1] * 0.17 * ss(0, 0.7, u), -0.3 * u]), 0.072, d, 161, 0.78 + 0.2 * r(), 3, () => [b, b, 0], {}); } }
-    for (let i = 0; i < 9; i++) { const y = (i - 4) * 0.032, p = [2.3 - (i % 3) * 0.09, y, 0.66]; M.lock(u => add(p, [-0.12 * u, y * 0.6 * u, -(0.42 - abs(i - 4) * 0.04) * u]), 0.055, [0.8, y, 0.2], 161, 0.85, 3, u => [ix.jaw, ix.beard, cl(u * 1.3)], {}); }
+      const wild = 0.34;
+      if (x > 1.72) { if (x > 2.14 || (x > 1.98 && z > 0.98) || (x > 1.8 && abs(y) < 0.2 && z > 1.3)) return null; return { gap: 0.125, len: z < 0.95 ? 0.36 : 0.2, w: 0.085, dir: [-0.75, y * 1.4, -0.6], lift: 0.4, tone: 0.2 + q() * 0.2, m: 161, seg: 2, wild }; }
+      if (x > 0.72 && z > 0.72) return { gap: 0.145, len: z < 1.2 ? 0.66 : 0.52, w: 0.115, dir: [-0.4, y * 0.4, -1], lift: 0.4, sag: 0.35, tone: z < 1.1 ? 0.3 + q() * 0.4 : 0.12 + q() * 0.26, m: 161, wild, tip: [abs(y) < 0.3 && z < 1.2 ? ix.maneB : mv, 0.75] };
+      if (z < 0.95 && x > 0.35) return { gap: 0.125, len: 0.34, w: 0.09, dir: [-0.15, y * 0.4, -1], lift: 0.36, tone: mix(0.85, 0.28, cl((z - 0.35) / 0.6)) - q() * 0.15, m: 161, seg: 2, wild };
+      if (x < -0.8 && z < 0.75) return { gap: 0.13, len: 0.24, w: 0.075, dir: [-0.3, 0, -1], lift: 0.25, tone: 0.42, m: 161, seg: 2, wild };
+      if (v.n[2] < -0.45) return { gap: 0.2, len: 0.46, w: 0.12, dir: [-0.8, 0, -0.5], lift: 0.8, sag: 0.6, tone: 0.45, m: 161, wild };
+      return { gap: 0.158, len: x < -0.7 ? 0.38 : 0.46, w: 0.11, dir: [-0.8, 0, -0.62], lift: 0.24, tone: 0.18 + q() * 0.26 + (z < 1.05 ? 0.2 : 0), m: 161, wild }; }, 11);
+    for (const [n, s] of LR) for (const [a, x, y] of [['fh', 0.78, 0.68], ['hh', -1.24, 0.54]]) { const b = ix[a + n], c = [x, s * y, 0]; hoof(M, c, b, a === 'fh' ? 1.12 : 0.95); for (let i = 0; i < 11; i++) { const t = i / 11 * TAU + 0.2, d = [cos(t), sin(t), 0], p = add(c, add(mul(d, 0.13), [0, 0, 0.38])); M.lock(u => add(p, [d[0] * 0.17 * ss(0, 0.7, u), d[1] * 0.17 * ss(0, 0.7, u), -0.3 * u]), 0.09, d, 161, 0.7 + 0.2 * r(), 3, () => [b, b, 0], {}); } }
+    for (let i = 0; i < 9; i++) { const y = (i - 4) * 0.032, p = [2.24 - (i % 3) * 0.09, y, 0.6]; M.lock(u => add(p, [-0.12 * u, y * 0.6 * u, -(0.42 - abs(i - 4) * 0.04) * u]), 0.07, [0.8, y, 0.2], 161, 0.8, 3, u => [ix.jaw, ix.beard, cl(u * 1.3)], {}); }
     /* the tail: a thin root, a heavy tuft */
     const TL = [[-1.68, 0, 1.58], [-1.9, 0, 1.42], [-2.05, 0, 1.12], [-2.12, 0, 0.88]], th = u => (u < 0.5 ? [ix.tail1, ix.tail2, u * 2] : [ix.tail2, ix.tail3, u * 2 - 1]); M.tube(TL, u => 0.085 - 0.04 * u, 160, { rings: 6, seg: 6, hold: th, e: () => 0.2, a: () => 0 });
-    for (let i = 0; i < 16; i++) { const t = i / 16 * TAU, k = 0.55 + 0.45 * ((i * 7) % 16) / 16, p = curve(TL)(k), d = [cos(t), sin(t), 0]; M.lock(u => add(p, [d[0] * 0.16 * sin(PI * u * 0.8) - 0.05 * u, d[1] * 0.16 * sin(PI * u * 0.8), -0.5 * u]), 0.065, d, 161, 0.35 + 0.5 * r(), 3, u => [ix.tail2, ix.tail3, cl(k + u)], {}); }
+    for (let i = 0; i < 16; i++) { const t = i / 16 * TAU, k = 0.55 + 0.45 * ((i * 7) % 16) / 16, p = curve(TL)(k), d = [cos(t), sin(t), 0]; M.lock(u => add(p, [d[0] * 0.16 * sin(PI * u * 0.8) - 0.05 * u, d[1] * 0.16 * sin(PI * u * 0.8), -0.5 * u]), 0.085, d, 161, 0.35 + 0.4 * r(), 3, u => [ix.tail2, ix.tail3, cl(k + u)], {}); }
   }
   /* the eye's own coordinates (e: up the ball, a: along it), written over the ball just made */
-  function eye(M, s) { const n = M.nv; for (let i = n - 6 * 11; i < n; i++) if (i >= 0 && Math.floor(M.A[i * 9 + 6]) === 169) { M.A[i * 9 + 7] = cl((M.A[i * 9 + 2] - 1.089) / 0.132); M.A[i * 9 + 8] = cl((M.A[i * 9] - 2.125) / 0.15); } void s; }
+  function eye(M) { const n = M.nv; for (let i = n - 6 * 11; i < n; i++) if (i >= 0 && Math.floor(M.A[i * 14 + 6]) === 169) { M.A[i * 14 + 7] = cl((M.A[i * 14 + 2] - 1.11) / 0.12); M.A[i * 14 + 8] = cl((M.A[i * 14] - 2.085) / 0.15); } }
   function hoof(M, c, b, k) { M.hold(b); for (const s of [-1, 1]) { const o = (x, y, z) => [c[0] + x * k, c[1] + (s * 0.105 + y) * k, z], P = [[0.26, 0.17, 0.115], [0.21, 0.145, 0.12], [0.15, 0.11, 0.1]], Z = [0, 0.15, 0.3], N = 9; const n0 = M.nv; for (let j = 0; j < 3; j++) for (let i = 0; i <= N; i++) { const t = i / N * TAU, q = P[j], x = cos(t) > 0 ? cos(t) * q[0] + 0.02 : cos(t) * q[1]; M.v(o(x, sin(t) * q[2], Z[j]), nrm([cos(t), sin(t) * 1.4, 0.35]), 165, 0, j / 2, j ? 1 : 0.7); } for (let j = 0; j < 2; j++) for (let i = 0; i < N; i++) { const a = n0 + j * (N + 1) + i; M.quad(a, a + 1, a + N + 2, a + N + 1); } } }
 
   /* ---- the poses: a move's tell gathers, its strike lands on the framework's own second, its recovery shows the opening ---- */
@@ -340,7 +316,7 @@ if(id==169){                                                       /* 169 an eye
     R.t('root', 0, th, 0); R.mv('body', c.fw, 0, c.z - dn + bob + br * 0.012); R.t('body', c.pi + g * 0.085 * sin(ga * 2 - 0.9), c.ya, c.ro + sway * 0.03 - cl(Z.w * 0.03, -0.12, 0.12) * g);
     R.t('hips', -0.12 * g * sin(ga * 2) + c.hz * 0.12, -cl(Z.w * 0.06, -0.2, 0.2), 0); R.mv('hips', 0, 0, c.hz); R.sc('chest', 1 + 0.011 * br * Math.min(2, c.br)); R.t('chest', 0.05 * g * sin(ga * 2 + 1), cl(Z.w * 0.05, -0.16, 0.16), 0);
     const nod = 0.045 * sin(ga * 4) * Math.min(1, Z.v) * (1 - g) - 0.1 * g * sin(ga * 2 - 0.4), tw = cl(Z.w * 0.1, -0.3, 0.3);
-    R.t('neck', c.np + nod, c.ny + tw * 0.5, 0); R.t('head', c.hp - nod * 0.5, c.hy + tw * 0.5, c.hr); R.t('jaw', c.jaw, 0, 0);
+    R.t('neck', c.np + nod, c.ny + tw * 0.5, 0); R.t('head', c.hp - nod * 0.5, c.hy + tw * 0.5, c.hr); R.t('jaw', c.jaw, 0, 0); R.sc('head', 1.2);
     /* what hangs or stands loose follows late: mane, beard, ears, tail, the tree and columns on his back */
     const vz = spring(sp, 'z', c.z + bob + c.hz * 0.4, dt, 13, 0.3) - (c.z + bob + c.hz * 0.4), sw = spring(sp, 'w', c.ny + c.ya + c.hr * 0.5 + Z.w * 0.12, dt, 9, 0.25) - (c.ny + c.ya + c.hr * 0.5 + Z.w * 0.12), fv = spring(sp, 'v', Math.min(4, Z.v) * 0.1 + c.fw, dt, 8, 0.3), air = sin(t * 1.7) * 0.035 * cm;
     R.t('maneL', fv * 0.4 + air, 0, -sw * 0.6 - vz * 1.3 - 0.05); R.t('maneR', fv * 0.4 - air, 0, -sw * 0.6 + vz * 1.3 + 0.05); R.t('maneB', fv * 0.8 + air - vz * 0.8, 0, -sw * 0.8); R.t('beard', fv * 0.5 + c.jaw * -0.6 + air * 2, 0, -sw);
@@ -353,6 +329,6 @@ if(id==169){                                                       /* 169 an eye
     N.forEach(([a, b, h, up, x], i) => { const p = F[i].p, o = rot(x, 0), lift = p[2] + up, fr = i < 2; R.ik(a, b, h, [p[0] + o[0], p[1] + o[1], 0.22 + lift], fr ? add(fwd, [0, 0, 0.1]) : add(back, [0, 0, 0.1]), B.qm(B.qa(0, 0, 1, th), B.qa(0, 1, 0, Math.min(1, lift * 1.6) * (fr ? 0.9 : 0.7) * (F[i].air === false ? 0.3 : 1)))); });
   }
   const blink = t => { const q = t % 4.7, r = (t + 1.9) % 7.3; return Math.max(q < 0.16 ? sin(q / 0.16 * PI) : 0, r < 0.13 ? sin(r / 0.13 * PI) : 0); };
-  B.def('thornwake', { rig: RIG, build, pose, place, stride: 3.1, size: { w: 3.35, up: 3.9, dn: 2.7 },
+  B.def('thornwake', { rig: RIG, build, pose, place, stride: 3.1,
     x: (c, S) => [c.g1, c.g2, cl(blink(S.t) + (c.ey < 0 ? -c.ey : 0)), S.hp < 0.3 ? 1 : S.hp < 0.65 ? 0.5 : 0, cl(c.ey, 0, 1), 0, Math.max(0, c.rs), 0] });
 })();
