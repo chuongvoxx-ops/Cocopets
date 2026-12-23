@@ -21,7 +21,7 @@ const SHOTS = process.env.SHOTS || '';
   const html = path.resolve(process.env.HTML || path.resolve(__dirname, '..', 'test.html')), src = fs.readFileSync(html, 'utf8'), at = src.lastIndexOf('window.__pp = {');
   const tmp = path.join(os.tmpdir(), 'af-enter-' + process.pid + '.html'); fs.writeFileSync(tmp, src.slice(0, at) + 'window.__AF = typeof AF !== "undefined" ? AF : null;\n' + src.slice(at));
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--js-flags=--expose-gc', '--enable-precise-memory-info', '--autoplay-policy=no-user-gesture-required'] });
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: +(process.env.DPR || 1), hasTouch: true });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join(' '))); p.on('crash', () => errs.push('PAGE CRASHED'));
   const warns = []; p.on('console', m => { if (m.type() === 'warning' && /AF/.test(m.text())) warns.push(m.text().slice(0, 200)); });
   await p.addInitScript(stub => {
@@ -37,6 +37,8 @@ const SHOTS = process.env.SHOTS || '';
   }, STUB);
   await p.goto('file://' + tmp); await p.waitForFunction(() => window.__pp, null, { timeout: 30000 }); await p.waitForTimeout(1500);
   const E = f => p.evaluate(f), state = () => E(() => { const P = window.__pp, a = P.arc; return { open: a.open, state: a.state, paused: a.paused, map: P.mapOpen, panel: !document.getElementById('arcPanel').hidden, ready: !document.getElementById('arcReady').hidden }; });
+  const click = sel => p.evaluate(q => { const e = document.querySelector(q); if (!e) return false; e.click(); return true; }, sel);
+  const until = async (f, ms) => { try { await p.waitForFunction(f, null, { timeout: ms || 30000 }); return true; } catch (e) { return false; } };   /* (the test machine draws in software: game time runs slower than the clock, so the test waits on what it wants to see) */
   const waitState = async (s, ms) => { try { await p.waitForFunction(q => window.__pp.arc.state === q, s, { timeout: ms || 90000 }); return true; } catch (e) { return false; } };
   ok(await E(() => !!window.__AF && typeof window.__AF.game.start === 'function'), 'the build carries the forest');
   /* a brand-new game, tired, nothing unlocked: the forest must still be open */
@@ -86,7 +88,7 @@ const SHOTS = process.env.SHOTS || '';
   const walk = async (key, ms) => { const a = await E(() => { const m = window.__pp.arc.game._dbg.me; return [m.x, m.y]; }); await p.keyboard.down(key); await p.waitForTimeout(ms); await p.keyboard.up(key); await p.waitForTimeout(150); const c = await E(() => { const m = window.__pp.arc.game._dbg.me; return [m.x, m.y]; }); return [c[0] - a[0], c[1] - a[1]]; };
   await p.waitForTimeout(2600);   /* (the stage's opening seconds) */
   const w1 = await walk('ArrowRight', 1200), w2 = await walk('ArrowUp', 1200);
-  ok(w1[0] > 1.5 && Math.abs(w1[1]) < 1 && w2[1] < -1.5, 'the party walks (arrow keys): east ' + w1[0].toFixed(2) + ' tiles, north ' + (-w2[1]).toFixed(2), [w1, w2]);
+  ok(w1[0] > 0.5 && Math.abs(w1[1]) < 0.5 && w2[1] < -0.5 && Math.abs(w2[0]) < 0.5, 'the party walks (arrow keys): east ' + w1[0].toFixed(2) + ' tiles, north ' + (-w2[1]).toFixed(2), [w1, w2]);
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'af-walk.png') });
   /* the keys G and M reach the stage; a controller in the forest: stick, B, X, Y, Start */
   const pad = await E(async () => { const P = window.__pp, a = P.arc, seen = []; const k0 = a.game.key; a.game.key = function (k, on) { if (on) seen.push(k); return k0.apply(this, arguments); };
@@ -98,7 +100,7 @@ const SHOTS = process.env.SHOTS || '';
     fake.buttons[9] = btn(true); await frames(3); const paused = a.paused; fake.buttons[9] = btn(false); await frames(2); if (a.paused) P.togglePause(false); await frames(2);
     navigator.getGamepads = g0; a.game.key = k0; return { seen, dx, still, paused, keys: Object.keys(a.keys).filter(k => a.keys[k]) }; });
   ok(pad.seen.includes('act') && pad.seen.includes('map'), 'G and M reach the stage as the interact action and the map', pad.seen);
-  ok(pad.dx > 1.5 && pad.still, 'a controller\'s left stick moves the party (' + pad.dx.toFixed(2) + ' tiles) and lets go', pad);
+  ok(pad.dx > 0.5 && pad.still, 'a controller\'s left stick moves the party (' + pad.dx.toFixed(2) + ' tiles) and lets go', pad);
   ok(pad.seen.includes('dodge') && pad.seen.filter(k => k === 'act').length >= 2 && pad.seen.filter(k => k === 'map').length >= 2 && pad.paused && pad.keys.length === 0, 'B dodges, X interacts, Y opens the map, Start pauses; nothing is left held', pad.seen);
 
   /* ---- 3 pause ---- */
@@ -107,13 +109,13 @@ const SHOTS = process.env.SHOTS || '';
   ok(pz.shown && pz.paused && JSON.stringify(pz.btns) === '["Resume","Travel","Leave for Gaia"]' && !pz.restart, 'the pause panel: Resume / Travel / Leave for Gaia, no Restart', pz.btns);
   ok(pz.sizes.every(h => h >= 44), 'its buttons are at least 44 px tall', pz.sizes);
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'af-pause.png') });
-  await E(() => { document.querySelector('#arcPanel [data-af="travel"]').click(); }); await p.waitForTimeout(200);
+  await click('#arcPanel [data-af="travel"]'); await p.waitForTimeout(200);
   const tv = await E(() => { const el = document.getElementById('arcPanel'); return { rows: Array.from(el.querySelectorAll('.af-camp')).map(r => r.textContent.replace(/\s+/g, ' ').trim()), go: el.querySelectorAll('[data-af="camp"]').length, leave: !!el.querySelector('[data-arc="quit"]'), back: !!el.querySelector('[data-af="back"]') }; });
   if (hooked) ok(tv.rows.length === 3 && /Survey Tent/.test(tv.rows[0]) && /Here/.test(tv.rows[0]) && /Unknown camp/.test(tv.rows[1]) && /Unknown camp/.test(tv.rows[2]) && tv.go === 0 && tv.leave && tv.back, 'Travel: the three camps; the tent is here, the two not found are unnamed and locked; leaving is on this page too', tv.rows);
   else { ok(tv.leave && tv.back, 'Travel opens, with Back and Leave (no camps without the stage module)', tv.rows); waiting.push('the camp list in play'); }
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'af-travel.png') });
-  await E(() => { document.querySelector('#arcPanel [data-af="back"]').click(); }); await p.waitForTimeout(150);
-  await E(() => { document.querySelector('#arcPanel [data-arc="resume"]').click(); }); await p.waitForTimeout(250);
+  await click('#arcPanel [data-af="back"]'); await p.waitForTimeout(150);
+  await click('#arcPanel [data-arc="resume"]'); await p.waitForTimeout(250);
   ok(!(await state()).paused, 'Resume: play again');
 
   /* ---- 3b camps in play: discovery, defeat, travel; the bed ---- */
@@ -126,7 +128,7 @@ const SHOTS = process.env.SHOTS || '';
       const found = { here: camp.here(), seen5: A.camps.seen(5), last: A.camps.last().d, saved: P.st.af.camp };
       W.place(me, o5.x + 9, o5.y, o5.z); await wait(700); const out = { here: camp.here(), can1: camp.canTravel(1) };
       me.inv = 0; me.hurtT = 9; const hp0 = d.ST.hp; d.hurtPet(1e9, null); const hook = { hp: me.hp, dead: me.dead, carrying: A.game.carrying(), can1: camp.canTravel(1).why, state: P.arc.state };
-      await wait(3800); const back = { here: camp.here(), at: [me.x, me.y], hp: me.hp, full: hp0, dead: me.dead, state: P.arc.state, camDx: Math.abs(d.cam.x - me.x) + Math.abs(d.cam.y - me.y), down: d.party.filter(m => m.down).length };
+      for (let i = 0; i < 300 && A.game.carrying(); i++) await wait(100); await wait(300); const back = { here: camp.here(), at: [me.x, me.y], hp: me.hp, full: hp0, dead: me.dead, state: P.arc.state, camDx: Math.abs(d.cam.x - me.x) + Math.abs(d.cam.y - me.y), down: d.party.filter(m => m.down).length };
       return { was, found, out, hook, back, o5: [o5.x, o5.y] }; });
     ok(c1.was.here === 1 && !c1.was.seen5 && c1.was.can5 === 'unknown', 'a camp not yet found cannot be travelled to', c1.was);
     ok(c1.found.here === 5 && c1.found.seen5 && c1.found.last === 5 && JSON.stringify(c1.found.saved) === '{"seen":[1,5],"last":5}', 'walking into 05 O finds it: discovered, the last safe camp, in the save', c1.found);
@@ -134,12 +136,12 @@ const SHOTS = process.env.SHOTS || '';
     ok(c1.hook.hp >= 1 && !c1.hook.dead && c1.hook.carrying && c1.hook.state === 'play' && c1.hook.can1 === 'busy', 'the last pet knocked out: the stage does not end; the party is carried', c1.hook);
     ok(c1.back.here === 5 && Math.hypot(c1.back.at[0] - c1.o5[0], c1.back.at[1] - c1.o5[1]) < 2.5 && c1.back.hp === c1.back.full && !c1.back.dead && c1.back.down === 0 && c1.back.state === 'play' && c1.back.camDx < 1.5, 'to the most recent safe camp (05 O), standing and whole, the view with it', c1.back);
     if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'af-camp05.png') });
-    await p.waitForTimeout(6500);   /* (the fight's six seconds pass) */
-    await p.keyboard.press('Escape'); await p.waitForTimeout(250); await E(() => { document.querySelector('#arcPanel [data-af="travel"]').click(); }); await p.waitForTimeout(200);
+    await until(() => window.__AF.game.live().made.camp.canTravel(1).ok, 40000);   /* (the fight's six seconds of game time pass) */
+    await p.keyboard.press('Escape'); await p.waitForTimeout(250); await click('#arcPanel [data-af="travel"]'); await p.waitForTimeout(200);
     const t2 = await E(() => { const el = document.getElementById('arcPanel'); return { rows: Array.from(el.querySelectorAll('.af-camp')).map(r => r.textContent.replace(/\s+/g, ' ').trim()), go: Array.from(el.querySelectorAll('[data-af="camp"]')).map(b => b.dataset.d) }; });
     ok(t2.rows.length === 3 && /Survey Tent/.test(t2.rows[0]) && /Go/.test(t2.rows[0]) && /Basin Camp/.test(t2.rows[1]) && /Here/.test(t2.rows[1]) && /Unknown camp/.test(t2.rows[2]) && JSON.stringify(t2.go) === '["1"]', 'Travel now offers the survey tent (Go), names the camp found (Here), keeps the third unnamed', t2.rows);
     if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'af-travel2.png') });
-    await E(() => { document.querySelector('#arcPanel [data-af="camp"][data-d="1"]').click(); }); await p.waitForTimeout(2600);
+    await click('#arcPanel [data-af="camp"][data-d="1"]'); await p.waitForTimeout(300); await until(() => !window.__AF.game.carrying() && window.__AF.game.live().made.camp.here() === 1, 40000); await p.waitForTimeout(300);
     const t3 = await E(() => { const P = window.__pp, A = window.__AF, d = P.arc.game._dbg, camp = A.game.live().made.camp, t = A.camps.of(1); return { paused: P.arc.paused, here: camp.here(), dist: Math.hypot(d.me.x - t.x, d.me.y - t.y), last: A.camps.last().d, carrying: A.game.carrying(), cam: Math.abs(d.cam.x - d.me.x) + Math.abs(d.cam.y - d.me.y) }; });
     ok(!t3.paused && t3.here === 1 && t3.dist < 2.5 && t3.last === 1 && !t3.carrying && t3.cam < 1.5, 'Go: the party is carried to the survey tent and play goes on there', t3);
     const t4 = await E(() => { const A = window.__AF, d = window.__pp.arc.game._dbg, camp = A.game.live().made.camp; d.me.hurtT = 0; const a = camp.canTravel(5).why; d.me.hurtT = 9; camp.pursuitWhen(() => true); const b = camp.canTravel(5).why; camp.pursuitWhen(null); return { fight: a, pursuit: b, calm: camp.canTravel(5).ok }; });
@@ -150,15 +152,15 @@ const SHOTS = process.env.SHOTS || '';
   if (hooked && S.hasLoot) {
     const sw = await E(() => { const P = window.__pp, A = window.__AF, g = P.arc.game._dbg.g, c0 = P.st.coins, k0 = P.st.dun.kills; g.coins += 40; g.kills += 2; const got = A.game.sweep('test'), again = A.game.sweep('test'); return { got, again, dc: P.st.coins - c0, dk: P.st.dun.kills - k0, left: g.coins, state: P.arc.state, saved: JSON.parse(localStorage.getItem('pocket-pet-v1')).coins === P.st.coins }; });
     ok(sw.got && sw.dc === sw.got.coins && sw.dc >= 40 && sw.dk === 2 && sw.again === null && sw.state === 'play' && sw.saved, 'a sweep banks what the run holds (coins, kills) and writes it, the stage still playing; a second sweep banks nothing', sw);
-    const tm = await E(async () => { const P = window.__pp, g = P.arc.game._dbg.g, c0 = P.st.coins; g.coins += 25; const t0 = performance.now(); while (performance.now() - t0 < 26000 && P.st.coins === c0) await new Promise(r => setTimeout(r, 250)); return { dc: P.st.coins - c0, s: Math.round((performance.now() - t0) / 100) / 10 }; });
-    ok(tm.dc >= 25 && tm.s <= 25, 'and by itself within 20 s of play out of combat (' + tm.s + ' s)', tm);
+    const tm = await E(async () => { const P = window.__pp, g = P.arc.game._dbg.g, c0 = P.st.coins; g.coins += 25; const t0 = performance.now(), g0 = g.t; while (performance.now() - t0 < 90000 && P.st.coins === c0) await new Promise(r => setTimeout(r, 250)); return { dc: P.st.coins - c0, s: Math.round((performance.now() - t0) / 100) / 10, game: Math.round((g.t - g0) * 10) / 10 }; });
+    ok(tm.dc >= 25 && tm.game <= 21, 'and by itself within 20 s of play out of combat (' + tm.game + ' s of game time, ' + tm.s + ' s on the clock here)', tm);
   } else waiting.push('the loot sweep in play (H9 takeLoot)');
   const loot = await E(() => { const P = window.__pp, g = P.arc.game._dbg.g; g.coins += 30; return { c0: P.st.coins, has: typeof P.arc.game.takeLoot === 'function' }; });
   /* leave, in the middle of a "fight": always possible */
   await E(() => { const d = window.__pp.arc.game._dbg; d.me.hurtT = 0; }); await p.keyboard.press('Escape'); await p.waitForTimeout(250);
   const lv = await E(() => { const el = document.getElementById('arcPanel'); const b = el.querySelector('[data-arc="quit"]'); return { there: !!b, disabled: b ? b.disabled : null }; });
   ok(lv.there && !lv.disabled, 'Leave for Gaia is offered in a fight too: nothing has to be cleared, killed, found or paid');
-  await E(() => { document.querySelector('#arcPanel [data-arc="quit"]').click(); }); await p.waitForTimeout(600);
+  await click('#arcPanel [data-arc="quit"]'); await p.waitForTimeout(600);
   const out = await E(() => { const P = window.__pp, A = window.__AF, s = P.st; return { open: P.arc.open, map: P.mapOpen, tab: P.dun.tab, coins: s.coins, energy: s.energy, inside: A.visit.inside, live: !!A.game.live(), spot: !!document.querySelector('#worldPan .wm-forest'), card: document.getElementById('mapCard').textContent.slice(0, 40), saved: JSON.parse(localStorage.getItem('pocket-pet-v1')).af.core.in }; });
   ok(!out.open && out.map && out.tab === 'world' && out.spot, 'leaving returns to Gaia by the game\'s own way back to the map', out);
   ok(!out.inside && !out.live && out.saved === 0, 'the visit is closed in the save');
@@ -166,10 +168,10 @@ const SHOTS = process.env.SHOTS || '';
   ok(out.energy > before.energy - 1 && out.energy > 0.5, 'leaving cost nothing', { energy: out.energy });
   { const u = await E(() => { const s = window.__pp.st; return { crystals: s.crystals, best: s.dun.best, rift: JSON.stringify(s.rift) }; }); ok(u.crystals === before.crystals && u.best === before.best && u.rift === before.rift, 'crystals, the Tower\'s progress and the rifts\' state are untouched by a visit'); }
   /* re-enter: straight in */
-  await E(() => { document.querySelector('#worldPan .wm-forest').click(); }); await p.waitForTimeout(300);
+  await click('#worldPan .wm-forest'); await p.waitForTimeout(300);
   const card2 = await E(() => (document.querySelector('#mapCard [data-wcard="forest"]') || {}).textContent);
   ok(card2 === 'Return', 'the card now says Return', card2);
-  await E(() => { document.querySelector('#mapCard [data-wcard="forest"]').click(); }); ok(await waitState('play', 120000), 're-entering goes straight into play (no Start card)');
+  await click('#mapCard [data-wcard="forest"]'); ok(await waitState('play', 120000), 're-entering goes straight into play (no Start card)');
   const v2 = await E(() => ({ n: window.__AF.visit.count, inside: window.__AF.visit.inside, energy: window.__pp.st.energy })); ok(v2.n === 2 && v2.inside && v2.energy > before.energy - 1 && v2.energy > 0.5, 'the second visit, still free', v2);
   await p.waitForTimeout(1500);
   /* a reload in the middle of the visit */
