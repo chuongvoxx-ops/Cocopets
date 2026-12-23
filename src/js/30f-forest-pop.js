@@ -213,7 +213,7 @@ AF.mod('pop', (X, made) => {
   const OUT = [0, 0, '', 0];
   function place(P, b) { const H = P.H, s = H.h.slots[b.n], dx = s[0], dy = s[1], dl = hyp(dx, dy) || 1; let x, y, mode = b.role, fa = 0;
     if (P.sp && P.sp.place && P.sp.place(P, b, OUT, { H, dx, dy, dl, t: AF.clock.now() })) return OUT;
-    if (b.role === 'sentry') { x = P.ax + dx / dl * (dl + 1.6); y = P.ay + dy / dl * (dl + 1.6); fa = Math.atan2(dy, dx); }
+    if (b.role === 'sentry') { x = P.ax + dx / dl * (dl + 2.2); y = P.ay + dy / dl * (dl + 2.2); fa = Math.atan2(dy, dx); }
     else if (b.role === 'rest') { x = H.x + dx * 0.5; y = H.y + dy * 0.5; }
     else if (b.role === 'drink' && P.water) { x = P.water[0] + dy / dl * 0.4; y = P.water[1] - dx / dl * 0.4; fa = Math.atan2(P.water[1] - H.y, P.water[0] - H.x); }
     else { x = P.ax + dx; y = P.ay + dy; mode = 'feed'; fa = Math.atan2(-dy, -dx); }
@@ -266,17 +266,24 @@ AF.mod('pop', (X, made) => {
   }
   function arrived(ix) { const hab = tb.sh[ix]; if (!started || !packs.has(hab) || !want.has(hab)) return; const p = approach.get(ix) || null; approach.delete(ix); spawn(ix, p); }
   /* ---- evacuation: the director's word, carried out by the bodies ---- */
-  const LANES = new Map();
-  function fleeStart(hab) { const P = packs.get(hab), ms = bodiesOf(hab); if (!ms.length) return; const H = tb.habs[hab], ln = LANES.get(hab) || {}, from = ln.from || { x: AF.pad(H.d, 'M').x, y: AF.pad(H.d, 'M').y };
-    let tx, ty; const lp = ln.lane ? AF.pad(H.d, ln.lane) : null; if (lp) { tx = lp.x; ty = lp.y; } else { const dx = H.x - from.x, dy = H.y - from.y, dl = hyp(dx, dy) || 1; tx = H.x + dx / dl * 24; ty = H.y + dy / dl * 24; }
-    for (const m of ms) { m.aggro = false; strip(m); m.af.ret = false; m.af.crumbs.length = 0; m.af.flee = { tx, ty, fx: from.x, fy: from.y, t: 0, still: 0, alt: 0, lx: m.x, ly: m.y }; m.mode = 'run'; }
+  const LANES = new Map(), GR = AF.graph();
+  /* the pad to run to from pad v: along a walk link, the neighbour furthest from the entrant, never the arena, never back */
+  function nextPad(v, fx, fy, not) { let best = -1, bd = -1; for (const e of GR.adj[v]) { if (e.kind !== 'walk') continue; const u = e.a === v ? e.b : e.a; if (u === not || (u & 15) === 12) continue; const q = GR.nodes[u], dq = hyp(q.x - fx, q.y - fy); if (dq > bd) { bd = dq; best = u; } } return best; }
+  function fleeStart(hab) { const P = packs.get(hab), ms = bodiesOf(hab); if (!ms.length) return; const H = tb.habs[hab], ln = LANES.get(hab) || {}, M = AF.pad(H.d, 'M'), from = ln.from || { x: M.x, y: M.y };
+    const a = AF.pad(H.d, H.pad).ix, lp = ln.lane ? AF.pad(H.d, ln.lane) : null, b = lp ? lp.ix : nextPad(a, from.x, from.y, -1);
+    for (const m of ms) { m.aggro = false; strip(m); m.af.ret = false; m.af.crumbs.length = 0; m.af.flee = { a, b, fx: from.x, fy: from.y, t: 0, still: 0, alt: 0 }; m.mode = 'run'; }
     if (P) P.fleeT = 0; }
+  /* the visible flight: down the exit lane (the walk link's own line, pad to pad, and on to the next), away from the entrant,
+     until it is out of sight; only then is it in its refuge. A body that cannot get on tries round; it is never hidden in view */
   function fleeStep(m, b, P, dt) { const f = b.flee; f.t += dt;
-    if (!b.vis) { retire(m, 'hidden'); return; }   // out of sight: it is in its refuge now
-    let dx = f.tx - m.x, dy = f.ty - m.y, dl = hyp(dx, dy);
-    if (dl < 1.2 || f.alt > 0) { dx = m.x - f.fx; dy = m.y - f.fy; dl = hyp(dx, dy) || 1; if (f.alt > 1) { const a = Math.atan2(dy, dx) + (f.alt % 2 ? 1 : -1) * 0.9 * Math.ceil(f.alt / 2); dx = Math.cos(a); dy = Math.sin(a); dl = 1; } }
-    const v = m.spd * 1.65 * dt, ox = m.x, oy = m.y; X.moveEnt(m, dx / dl * v, dy / dl * v); const mv = hyp(m.x - ox, m.y - oy); m.face = dx >= 0 ? 1 : -1; m.mode = 'run'; m.moved = mv > 0.001;
-    if (mv < v * 0.35) { f.still += dt; if (f.still > 0.45) { f.still = 0; f.alt = Math.min(8, f.alt + 1); stats.fleeStuck++; } } else f.still = 0; }
+    if (!b.vis) { retire(m, 'hidden'); return; }
+    let dx, dy;
+    if (f.b >= 0 && !f.alt) { const A = GR.nodes[f.a], B = GR.nodes[f.b], lx = B.x - A.x, ly = B.y - A.y, l2 = lx * lx + ly * ly || 1, s = Math.max(0, Math.min(1, ((m.x - A.x) * lx + (m.y - A.y) * ly) / l2)), s2 = Math.min(1, s + 4 / Math.sqrt(l2));
+      if (s > 0.97) { const nx = nextPad(f.b, f.fx, f.fy, f.a); f.a = f.b; f.b = nx; }
+      dx = A.x + lx * s2 - m.x; dy = A.y + ly * s2 - m.y; }
+    else { dx = m.x - f.fx; dy = m.y - f.fy; if (f.alt) { const a = Math.atan2(dy, dx) + (f.alt % 2 ? 1 : -1) * 0.8 * Math.ceil(f.alt / 2); dx = Math.cos(a); dy = Math.sin(a); f.altT = (f.altT || 0) + dt; if (f.altT > 0.8) { f.altT = 0; if (f.b >= 0) f.alt = 0; } } }
+    const dl = hyp(dx, dy) || 1, v = Math.max(m.spd * 1.7, 4.4) * dt, ox = m.x, oy = m.y; X.moveEnt(m, dx / dl * v, dy / dl * v); const mv = hyp(m.x - ox, m.y - oy); m.face = dx >= 0 ? 1 : -1; m.mode = 'run'; m.moved = mv > 0.001;
+    if (mv < v * 0.35) { f.still += dt; if (f.still > 0.35) { f.still = 0; f.alt = Math.min(8, f.alt + 1); f.altT = 0; stats.fleeStuck++; } } else f.still = 0; }
   function back(hab) { const P = packs.get(hab); if (P) { P.fleeT = 0; for (const m of bodiesOf(hab)) if (m.af.flee) { m.af.flee = null; m.mode = ''; } } }
   /* ---- the engine's question for a body that is not roused (H6): every frame ---- */
   function idle(m, dt, d) {
@@ -333,7 +340,7 @@ AF.mod('pop', (X, made) => {
     else if (st0 === FLEE) { P.fleeT += sdt; }
   }
   /* the pool is full and a nearer pack waits: the furthest bodies that are neither roused nor seen go back to their records */
-  function pressure() { if (nBodies < C.POOL) return; let far = null, fd = 0; for (let ix = 0; ix < NS; ix++) { const m = body[ix]; if (!m || m.aggro || m.af.vis) continue; const dd = hyp(m.x - me.x, m.y - me.y) + (m.af.flee ? 50 : 0); if (dd > fd) { fd = dd; far = m; } } if (far && fd > 18) retire(far, 'pool'); }
+  function pressure(needD) { if (nBodies < C.POOL || !(needD < 1e8)) return; let far = null, fd = 0; for (let ix = 0; ix < NS; ix++) { const m = body[ix]; if (!m || m.aggro || m.af.vis) continue; const dd = hyp(m.x - me.x, m.y - me.y) + (m.af.flee ? 50 : 0); if (dd > fd) { fd = dd; far = m; } } if (far && fd > needD + 8) retire(far, 'pool'); }
   if (W) { for (const H of tb.habs) { const s = W.sectorOf(H.x, H.y); let l = bySector.get(s); if (!l) bySector.set(s, l = []); l.push(H.ix); }
     AF.on('af:sector:in', e => { if (e.level !== 'live') return; const l = bySector.get(e.sector); if (l) for (const hab of l) { want.add(hab); const P = packs.get(hab); if (P) P.sleepy = false; } });
     AF.on('af:sector:out', e => { if (e.level !== 'live') return; const l = bySector.get(e.sector); if (l) for (const hab of l) want.delete(hab); }); }
@@ -363,7 +370,8 @@ AF.mod('pop', (X, made) => {
       lvT -= sdt; if (lvT <= 0) { lvT = 1; relevel(); }
       for (const hab of want) if (!packs.has(hab) && canBody(tb.habs[hab])) mk(hab);
       if (packs.size) { const list = Array.from(packs.values()); if (nBodies >= C.POOL - 6) list.sort((p, q) => hyp(p.H.x - me.x, p.H.y - me.y) - hyp(q.H.x - me.x, q.H.y - me.y)); for (const P of list) packTick(P, sdt, NOW); }
-      pressure(); core.flush();
+      { let needD = 1e9; for (const [hab, P] of packs) if (want.has(hab) && core.pst(hab) === HOME && nb[hab] < core.aliveIn(hab)) needD = Math.min(needD, hyp(P.H.x - me.x, P.H.y - me.y)); pressure(needD); }
+      core.flush();
       if (t0) { stats.slowMs += performance.now() - t0; stats.slowN++; } },
     destroy() { for (let ix = 0; ix < NS; ix++) { const m = body[ix]; if (m) retire(m, 'leave'); } core.flush(); packs.clear(); want.clear(); },
     _dbg: { body, nb, packs, want, spawn, retire, mk, place, anchor, tri, hiddenSpot, kOf, scale, gate, LANES, relevel, levels, view: () => VW, strip },

@@ -39,6 +39,7 @@ function rig(o) {
 /* the forest's modules behind a stand-in engine */
 function world(o) {
   o = o || {}; const L = load({ world: true, seed: o.seed }), { AF, ctx } = L, D = L.AF_DATA;
+  if (o.pool) L.AF_POP.C.POOL = o.pool;
   const at = o.at || AF.pad(1, 'P'), lv = o.levels || [12], n0 = L.AF_POP.floorOf(L.AF_POP.level(lv));
   const st = ctx.st = { lowFx: false, dlv: lv[0], af: null, dun: { seen: {} } }; st.af = AF.save.clean(o.save);
   let clock = o.clock != null ? o.clock : 5e6; AF.clock.reset(0); AF.clock.bind(() => clock);
