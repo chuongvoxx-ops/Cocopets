@@ -66,7 +66,7 @@
     r.tx = tx; r.list = list; r.choice = r.ok && e.kills % Y.refEvery === 0; return r; };
   E.boss1 = (tx, boss) => {
     const e = E.eco(); if (!e || boss < 0) return { ok: false, why: 'bad' };
-    const list = E.bossYield(boss), r = E.grant(tx, list, { why: 'boss', then: q => { E.offer(q, tx, 'boss', 'part', Y.bossParts); } });
+    const list = E.bossYield(boss), r = E.grant(tx, list, { why: 'boss', now: true, then: q => { E.offer(q, tx, 'boss', 'part', Y.bossParts); } });
     r.tx = tx; r.list = list; return r; };
 
   /* ---------- the module's harvest part ---------- */

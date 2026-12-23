@@ -12,9 +12,10 @@ const fs = require('fs'), path = require('path'), { world, ROOT } = Object.assig
 const FILES = fs.readdirSync(path.join(ROOT, 'src/js')).filter(f => /^30.*\.js$/.test(f)).sort();
 let n = 0, bad = 0; const ok = (c, s) => { n++; if (!c) { bad++; console.log('FAIL ' + s); } else if (process.env.V) console.log('ok   ' + s); return !!c; };
 const J = JSON.stringify, hyp = Math.hypot;
+const EXTRA = { setTimeout, clearTimeout, setInterval, clearInterval, saveLocalNow() {}, Store: { touch() {} }, esc: s => String(s), ICON: {}, partyPets: () => [] };
 function open(o) {
   o = o || {}; const log = [], mods = {}, banners = [];
-  const E = world(Object.assign({ files: FILES, seed: o.seed || 5, extra: { setTimeout, clearTimeout, setInterval, clearInterval, saveLocalNow() {}, Store: { touch() {} }, esc: s => String(s), ICON: {}, partyPets: () => [] }, levels: o.levels || [12],
+  const E = world(Object.assign({ files: FILES, seed: o.seed || 5, extra: EXTRA, levels: o.levels || [12],
     tune(X, XA, E, q) {
       XA.mvMod = (k, v) => { if (v == null) delete mods[k]; else mods[k] = v; };
       Object.assign(X, { banner: (a, b) => banners.push(a + ' | ' + (b || '')), drop() {}, jumpAir: () => false, breakable: b => Object.assign(b, { broken: false }), propBody() {}, vehOn: () => false, ST: () => E.party[0].ST, toWorld: (x, y) => [(x - 195) / 47 + E.cam.x, (y - 422) / 47 + E.cam.y], push() {}, flash() {},
@@ -101,4 +102,32 @@ const at = (T, o, dx, dy) => { T.goto(o.x + (dx || 0), o.y + (dy || 0), o.z); };
 /* ---------- G ---------- */
 { let first = null, same = true; for (let i = 0; i < 20; i++) { const T = open({ seed: 9 }); T.run2(0.5); T.leave(); const L = T.AF.listeners(), b = T.pop.bodies().length; if (first == null) first = L; if (L !== first || b) same = false; } ok(same, 'twenty visits: the same listeners left each time (' + first + ', the test\'s and load-time ones) and no body');
   const T = open(); const AF = T.AF, before = AF.listeners(); T.leave(); ok(AF.listeners() < before, 'leaving takes the visit\'s listeners off (' + before + ' -> ' + AF.listeners() + ')'); const f = AF.save.clean(undefined); ok(f.core && f.eco && f.hunt && f.pop && f.camp && f.trav && f.world, 'a save from before the forest gets every branch: ' + Object.keys(f).join(' ')); }
+
+/* ---------- H: the writes. DISK is what a reload would find ---------- */
+(async () => {
+{ const DISK = []; let T = null; const o = { extra: Object.assign({}, EXTRA, { saveLocalNow() { if (T) DISK.push(T.save()); } }) }; T = open(o); const P = T.pop; T.hunt.force({ place: [{ sp: 'nacrecoil', d: 4 }] });
+  const h = P.packs().find(p => p.d === 1 && p.live && p.sp === 0); at(T, { x: h.x, y: h.y, z: h.z }, 0, 6); T.run2(1); T.AF.tx.commit(); const settle = () => new Promise(r => setTimeout(r, 0)); await settle(); await new Promise(r => setTimeout(r, 560));
+  /* whatever moment a write is made at, the slots down, the kills counted, the fibre and the ids agree */
+  const whole = j => { const s = JSON.parse(j), k = s.eco.kills, ids = s.core.tx.filter(t => /^pk/.test(t)).length; let down = 0; for (let i = 0; i < s.pop.s.length; i += 3) if (s.pop.s[i + 1] > 0) down++; return k === ids && k === (s.eco.inv.af_fibre || 0) && k === down ? k : -1; };
+  const B = P.bodies().filter(b => b.af.hab === h.hab).slice(0, 5), w0 = DISK.length, before = DISK[w0 - 1]; for (const b of B) T.X.hitMon(b, 1e9, { afAny: true });
+  ok(DISK.length === w0 && T.eco().kills === B.length && B.length >= 4, B.length + ' kills in one frame: nothing written in the middle of it');
+  const lost = open({ save: JSON.parse(before) }); ok(lost.eco().kills === 0 && !lost.eco().inv.af_fibre && B.every(b => lost.pop.slot(b.af.slot).state === 'alive'), 'a crash between the grants and the write: the kills never happened, whole (no parts, the pack alive)');
+  /* and may be made again, paid once each */ lost.AF.emit('af:pop:dead', T.ev('af:pop:dead')[0]); ok(lost.eco().inv.af_fibre === 1, 'the same life killed again after it is paid, once'); lost.leave();
+  await settle(); ok(DISK.length === w0 + 1 && whole(DISK[w0]) === B.length, 'the burst is one write, and it holds every id with its items (' + B.length + ')');
+  const R = open({ save: JSON.parse(DISK[w0]) }); const j = J(R.eco().inv); for (const e of T.ev('af:pop:dead')) R.AF.emit('af:pop:dead', e); ok(J(R.eco().inv) === j, 'a reload after it: every replay refused'); R.leave();
+  const w1 = DISK.length; let g = 0; for (let i = 0; i < 12; i++) { T.AF.tx.grant('t.' + i, () => { g++; }); await settle(); } ok(g === 12 && DISK.length === w1, 'grants frame after frame inside half a second wait together'); await new Promise(r => setTimeout(r, 560)); ok(DISK.length === w1 + 1, 'one write for them');
+  T.AF.tx.grant('t.x', () => {}); T.leave(); ok(!T.AF.tx.waiting && DISK.length > w1 + 1 && JSON.parse(DISK[DISK.length - 1]).core.tx.includes('t.x'), 'leaving writes at once');
+  const C = open(o); T = C; C.hunt.force({ seed: 3, place: [{ sp: 'thornwake', d: 1 }] }); at(C, C.AF.pad(1, 'M'), 5); C.run2(1.5); C.AF.tx.commit(); const w2 = DISK.length, m = C.made.bosses.bodies()[0].m; C.X.hitMon(m, 1e9, {}); const s = JSON.parse(DISK[DISK.length - 1]); ok(DISK.length > w2 && s.eco.inv.af_trophy_thornwake === 1 && s.core.tx.some(t => /^afh/.test(t)) && !s.hunt.act.length && s.eco.pend.length === 1, 'a boss kill is written at once: no beast, its trophy, its id, its choice, in the one write');
+  const w3 = DISK.length, c5 = C.AF.pad(5, 'O'); at(C, c5); C.run2(0.5); ok(DISK.length > w3 && JSON.parse(DISK[DISK.length - 1]).camp.last === 5, 'coming into a camp is written at once'); C.leave(); }
+
+/* ---------- I: a trap and a boss's cast: the newer one waits when together they close the last way out ---------- */
+{ const T = open(), tv = T.made.traverse, Bz = T.made.bosses, id = T.hunt.force({ seed: 3, place: [{ sp: 'thornwake', d: 1 }] }).ids[0], tr = tv._traps.TR.find(t => t.type === 'T' && t.d === 1), z = tr.zq / 4;
+  T.goto(tr.x, tr.y, z); T.me.inv = 1e9; const S = tv.castShuts, all = [[{ k: 1, x: tr.x, y: tr.y, r0: 0, r1: 9, a: 0, h: Math.PI, ga: 0, gh: 0 }]];
+  const small = [[{ k: 1, x: tr.x + 30, y: tr.y, r0: 0, r1: 1, a: 0, h: Math.PI, ga: 0, gh: 0 }]]; tr.state = 'idle'; ok(!S(all, 2), 'no trap up: a cast is never held back'); tr.state = 'warn'; tr.t = 0; tv.slow();
+  ok(!S(small, 1.5), 'a cast that leaves room goes on beside a trap'); ok(!S(all, 1.5), 'one that covers the whole reach alone has its own counter'); const wall = [{ k: 1, x: tr.x, y: tr.y, r0: 1, r1: 9, a: 0, h: Math.PI, ga: 0, gh: 0 }];
+  ok(S([wall], 2) === true, 'a ring whose one dry spot is the middle, and a tide jet up in that middle: the cast waits');
+  /* the other way round: the cast stands, the trap is the newer */
+  tr.state = 'idle'; tr.t = 0; tr.hold = 0; const real = Bz.hazards; Bz.hazards = () => [wall]; const was = T.ev('af:trap:warn').length; T.me.x = tr.x; T.me.y = tr.y; T.run2(1, () => { T.me.x = tr.x; T.me.y = tr.y; }); const closed = tr.state; Bz.hazards = () => []; T.run2(0.6, () => { T.me.x = tr.x; T.me.y = tr.y; }); ok(closed === 'idle' && tr.state === 'warn' && T.ev('af:trap:warn').length === was + 1, 'the trap waits while the cast stands, and warns once it is over'); Bz.hazards = real;
+  const M = T.AF.pad(1, 'M'); at(T, M, 5); T.run2(1.5); Bz.hold(id, true); Bz.cast(id, 4); T.frame(); const hz = Bz.hazards(); ok(hz.length === 1 && hz[0].length === 2, 'a cast in hand declares its blows (Yoke: one blow, two walls)'); Bz.retire(id); ok(!Bz.hazards().length, 'a cast dropped declares none'); Bz.cast(id, 2); T.frame(); ok(!Bz.hazards().length, 'a low ring is not counted: a hop is always its way out'); T.leave(); }
 console.log(bad ? `${bad} of ${n} checks FAILED` : `forest seams: ${n} checks passed`); process.exit(bad ? 1 : 0);
+})();

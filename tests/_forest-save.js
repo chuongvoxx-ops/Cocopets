@@ -73,7 +73,7 @@ const newSt = C => ({ stage: 1, coins: 300, gems: {}, accs: [], wmats: {}, dun: 
   const a = AF.tx.next('loot'), b = AF.tx.next('loot'), c0 = AF.tx.next();
   ok(a === 'g.loot.1' && b === 'g.loot.2' && c0 === 'g.t.3', 'ids come from a saved counter: ' + [a, b, c0]);
   let runs = 0; const r1 = AF.tx.grant(a, s => { runs++; s.coins += 50; return 'yes'; });
-  ok(r1.ok && r1.out === 'yes' && runs === 1 && st.coins === 350 && C.writes === 1 && C.touches === 1, 'a grant applies once and writes at once (this browser and the account queue)');
+  ok(r1.ok && r1.out === 'yes' && runs === 1 && st.coins === 350 && AF.tx.waiting && C.writes === 0, 'a grant applies once and asks for the write'); AF.tx.flush(); ok(C.writes === 1 && C.touches === 1 && !AF.tx.waiting, 'one write (this browser and the account queue)');
   const snap = J(st), w = C.writes; const r2 = AF.tx.grant(a, s => { runs++; s.coins += 50; });
   ok(!r2.ok && r2.dup && runs === 1 && J(st) === snap && C.writes === w, 'the same id again: refused, nothing changes, nothing written');
   for (let k = 0; k < 20; k++) AF.tx.grant(a, s => { s.coins += 1e6; }); ok(J(st) === snap, 'twenty more taps of the same grant: nothing');
@@ -104,7 +104,7 @@ const newSt = C => ({ stage: 1, coins: 300, gems: {}, accs: [], wmats: {}, dun: 
   const got = AF.loot.sweep(game);
   ok(got && got.coins === 116 && got.gems === 2 && got.accs === 1 && got.mats === 3 && got.kills === 9, 'a sweep banks the run: coins by the game\'s own multiplier (105 x 1.1 = 116), the rest whole: ' + J(got));
   ok(st.coins === 416 && st.gems.quartz === 1 && st.gems.starstone === 1 && st.accs.length === 1 && st.wmats.iron === 2 && st.wmats.moon === 1 && st.dun.kills === 9, 'into the save');
-  ok(C.writes === 1 && C.hud === 1 && AF.tx.seen(got.tx), 'one transaction, written at once');
+  AF.tx.flush(); ok(C.writes === 1 && C.hud === 1 && AF.tx.seen(got.tx), 'one transaction, one write');
   const snap = J(st), w = C.writes; ok(AF.loot.sweep(game) === null && J(st) === snap && C.writes === w, 'a second sweep with nothing new: nothing banked, nothing written, no id spent');
   ok(AF.loot.bank({ coins: 0, gems: [], accs: [], mats: [], kills: 0 }) === null && AF.loot.bank(null) === null && AF.loot.sweep(null) === null && AF.loot.sweep({}) === null, 'empty hands, no stage or a stage without the hook: nothing');
   ok(AF.loot.bank({ coins: -50, gems: ['nonsense', 7], accs: [null, 'x'], mats: [3], kills: -2 }) === null && J(st) === snap, 'rubbish banks nothing');

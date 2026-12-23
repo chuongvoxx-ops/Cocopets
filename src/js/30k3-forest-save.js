@@ -59,7 +59,16 @@
   AF.clock.src = o => { SRC.wall = (o && o.wall) || (() => Date.now()); SRC.perf = (o && o.perf) || (() => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now())); seenCore = null; };
   AF.clock.AWAY_CAP = AWAY_CAP;
   /* ---- writing at once ---- */
+  /* (AF-int) a grant asks for the write (soon()): it goes out once the work of this frame is done (a microtask), so a burst of
+     kills is one write; the next ones within WRITE_MS wait together for one more. The save is written whole from `st`, and an id
+     and its items are put into `st` in one step, so no write can hold one without the other: a crash loses the last moment, never
+     splits or repeats a grant. commit() writes now: leaving, a page hide, a camp, travel, a defeat, a boss */
+  const WRITE_MS = 500; let asked = false, timer = 0, lastW = -1e9; const wrote = { n: 0, asked: 0 };
+  function soon() { wrote.asked++; if (asked) return; asked = true; const left = WRITE_MS - (SRC.perf() - lastW);
+    if (left > 0 && typeof setTimeout === 'function') timer = setTimeout(flush, Math.min(WRITE_MS, left)); else Promise.resolve().then(flush); }
+  function flush() { if (asked) commit(); }
   function commit() {
+    asked = false; if (timer) { clearTimeout(timer); timer = 0; } lastW = +SRC.perf(); wrote.n++;
     try { if (typeof saveLocalNow === 'function') saveLocalNow(); } catch (e) {}
     try { if (typeof Store !== 'undefined' && Store && Store.touch) Store.touch(); } catch (e) {}
   }
@@ -69,7 +78,7 @@
     KEEP: TX_KEEP,
     next(tag) { const c = core(); if (!c) return null; c.txn++; return 'g.' + (typeof tag === 'string' && /^[a-z]{1,8}$/.test(tag) ? tag : 't') + '.' + c.txn.toString(36); },
     seen(id) { const c = core(); if (!c || typeof id !== 'string') return false; if (c.tx.indexOf(id) >= 0) return true; const n = genOf(id); return n > 0 && n <= c.txl; },
-    grant(id, apply) {
+    grant(id, apply, now) {
       const c = core();
       if (!c || typeof id !== 'string' || !TX_RE.test(id) || typeof apply !== 'function') return { ok: false, why: 'bad' };
       if (tx.seen(id)) return { ok: false, dup: true, why: 'dup' };
@@ -77,10 +86,10 @@
       if (out === false) return { ok: false, why: 'refused' };
       c.tx.push(id);
       while (c.tx.length > TX_KEEP) { const n = genOf(c.tx.shift()); if (n > c.txl) c.txl = n; }
-      commit(); AF.emit('af:tx', { tx: id });
+      if (now) commit(); else soon(); AF.emit('af:tx', { tx: id });
       return { ok: true, out };
     },
-    commit,
+    commit, flush, wrote, get waiting() { return asked; },
   };
   AF.tx = tx;
   /* ---- the loot sweep ---- */

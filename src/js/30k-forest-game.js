@@ -166,7 +166,7 @@ function forestFinish(win, msg, data) { return AF.game.finish(win, msg, data); }
     if (AF.clock) AF.clock.now();
   }
   const looter = L => (L.X && typeof L.X.takeLoot === 'function' ? L.X : L.game || (typeof arc !== 'undefined' ? arc.game : null));   /* (H9: the engine's takeLoot, on X and on the game object) */
-  G.sweep = why => { const L = LIVE; if (!L || !L.begun || !AF.loot) return null; L.lootAge = 0; let got = null; try { got = AF.loot.sweep(looter(L)); } catch (e) { warn('sweep', e); } if (got) got.why = why; return got; };
+  G.sweep = why => { const L = LIVE; if (!L || !L.begun || !AF.loot) return null; L.lootAge = 0; let got = null; try { got = AF.loot.sweep(looter(L)); } catch (e) { warn('sweep', e); } if (got) got.why = why; if (AF.tx && why !== 'timer' && why !== 'long') AF.tx.commit(); return got; };   /* (AF-int: a camp, travel, a defeat, a page hide: written now) */
 
   /* ---- carrying the party: fade out, place, let the view settle, fade in ---- */
   G.carry = o => { const L = LIVE; if (!L || !L.X || L.fade || !o) return false; L.fade = { o, ph: 0, t: 0, a: 0, hold: 0 }; return true; };

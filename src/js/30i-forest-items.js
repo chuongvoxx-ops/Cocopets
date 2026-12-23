@@ -83,7 +83,7 @@ const AF_ECON = (() => {
       if (fits(list)) list.forEach(q => put(q[0], q[1]));
       else if (o.inbox !== false && list.length && e.inbox.length < INBOX_MAX) { e.inbox.push({ tx: String(tx), l: enc(list), t: AF.clock.now() }); queued = true; }
       else return false;
-      if (o.then) o.then(e, queued); });
+      if (o.then) o.then(e, queued); }, !!o.now);
     if (r.ok) AF.emit('af:grant', { tx, list, queued, why: o.why || '' });
     return { ok: !!r.ok, queued: r.ok && queued, dup: !!r.dup, why: r.why || '' };
   }

@@ -1174,3 +1174,23 @@ Refit in the smith's UI, trophy refinement in play, pins and the loop search are
    20 s (`resists`). W2 calls it at a trap's activation.
 10. **Waiting on others.** The arena's broken scenery restored at a safe respawn (W2's breakables: `af:hunt:spawn` is the
     moment); sounds (W8 hears `af:hunt:arrive / :flee`; `af:boss:cast` is there for a tell's sound); the map's cards (W7).
+
+### AF-int (the integration of pass 1; lines a later merge must keep)
+
+Every one is marked `AF-int` in the code. `node tests/_forest-seams.js` runs all the real modules together and covers each.
+
+- **30h3-forest-trailmarks.js (new; module `hunt`).** Draws the trails (30h2 is data only), offers EXAMINE on W7's button beside the
+  newest print of a lost beast, says the arrival in words. `30h` hands on `drawGround`, `marks()`, and calls `start / read / stop`.
+- **30h, what may roam.** `AF_HUNT.create({ able(sp), legal(sp, d) })`: a species needs its boss file, a district needs packs
+  (`AF_POP.C.PASS`). Pass 1 therefore has two roaming beasts in 01, 04 and 05; a new `30g*` file or an opened district widens it with no
+  edit here. `force({ place })` is not limited. On entry the idle beasts are rescaled to the party.
+- **Traps and boss casts (30e2, 30g).** `bosses.hazards()` -> the blows still to come, `[[shape, ...], ...]` (AF_BOSS shapes; low blows are left
+  out, a hop is their way out). A trap about to warn counts them (`trapShuts`); a boss about to cast asks `traverse.castShuts(blows,
+  reach)` and breathes a quarter second if, beside what is already up, the cast would leave no spot in the pet's reach. The newer hazard
+  waits. A blow that covers the whole reach by itself has its own counter and is not held back. Casts of a clash keep the director's
+  schedule. `30g` hears `af:trap:hit { victim: 'boss' }` and staggers.
+- **Writes (30k3).** `AF.tx.grant(id, apply, now)`: the item and its id go into `st` in one step; the save is asked for (`soon`) and goes out at
+  the end of the frame, at most once in 500 ms; `AF.tx.commit()` writes now (leaving, page hide, camp, travel, defeat, a boss's reward).
+  `AF.tx.flush()` writes what waits. This replaces "writes at once" in AF-stage 5.
+- **Rewards waiting (30i).** Past 40 the oldest is granted (`settle`), never dropped.
+- **Snare (30e2).** The engine's `mvMod` is on `X.ai`.

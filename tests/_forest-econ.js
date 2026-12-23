@@ -63,7 +63,7 @@ const SLICE = [1, 4, 5];
   ok(E.grant('t.9', [['gem:quartz', 1], ['wmat:iron', 3], ['cur:fusionStones', 1]]).ok && st.gems.quartz === 1 && st.wmats.iron === 3 && st.fusionStones === 1, 'the game\'s own stores are written by name (the exchange\'s outputs)');
   ok(!E.spend('s.1', [['af_stone', 3]]).ok && T.inv().af_stone === 2 && E.spend('s.2', [['af_stone', 2], ['af_cat', 1]]).ok && !T.inv().af_stone && !T.inv().af_cat, 'spending is all or nothing');
   ok(!E.spend('s.3', [['cur:crystals', 1]]).ok && st.crystals === 77, 'crystals are never spent here either');
-  ok(T.C.writes >= 3, 'every grant is written to the save at once'); }
+  ok(T.C.writes === 0 && T.AF.tx.waiting, 'grants in one frame wait for one write'); T.AF.tx.flush(); ok(T.C.writes === 1, 'one write for them all'); }
 
 /* ---- mining: the whole rule ---- */
 { const T = boot(), E = T.E, AF = T.AF, ec = T.econ, ix = AF.sites().findIndex(s => s.d === 1 && !s.rich), s = AF.sites()[ix], R = AF.m(2.25);
