@@ -716,7 +716,8 @@ Inputs of `tools/forest-bake.py`: `AF_DATA`; `tools/forest/shape.json` (`bow`, `
 - **12 overlap patches**: the Spiral Gallery (AFP17 over 07 C-D) and an arch in each of the other eleven districts (a deck 3 m over
   a path, ramps of at most 0.75 m a tile): `arches [[d, link, floor, x, y, ux, uy, hw, z, ramp, hd]]`, `world.arches()`.
 - `arenas [[d, pad, x, y, r, 4 rim marks]]`, `world.arenas()`; the marks stand 0.9 tile outside the ring on ground nobody walks.
-- `props [[kind, x, y, tiles]]`: the survey tent and the lantern at 01 P.
+- `props [[kind, x, y, tiles]]`: a tent at each camp (01 P, 05 O, 10 N) and the lantern at 01 P. The world draws the tents (gold
+  flag: camp found) and puts the camp module's plain markers away with its own `camp.art(false)`.
 - `courses`: a landing's record is `[x, y, z, ux, uy, half length, half width, slope]`. The nine courses of 01, 04 and 05 are W2's
   authored tiles; the other 27 are plain shelves (two sloped halves a landing, 1.5 tiles of open air on the line between two
   centres). In plain courses 11 of the 130 landing centres still stand on a path or in a pad's flat middle (none in the slice).
