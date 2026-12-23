@@ -1271,3 +1271,18 @@ mass ('solid') the ground paints a dark floor of roots and litter up to its orga
   warnings. `drawGround` lies OVER the warnings (the engine paints them before it): what lives there fades by `warned(x, y, r)`.
 - **Pictures**: `PX.get` answers at once with the picture or a plain stand-in; `feed()` bakes one at a time, `preload()` does the first place on the loading
   screen. Sets by band ('flora0'..'flora2', shared 'flora3', a landmark 'flora1N') are let go 40 tiles away. A chunk painted with a stand-in returns false.
+### FA-mons (the graphics round: the seven monsters)
+
+- `src/js/30f3-forest-species-gl.js`, global `AF_SPECIES_GL`: Brinebuck (and its calves), Saltstilt, Lockclaw, Capback, Reedvolt, Veilwing, Cinderquill as posed
+  models on the art kit, materials 120..149. `DEF[id] = { k, foot, build(q, o), pose({ act, u }, B, o) }`; `solve(...)` gives the kit's items. A new action is one more
+  branch in `pose` and its number of steps in `N`. The 2D painters in 30f2 stay: they are what a device without WebGL2 sees (`on()` false).
+- How a body is drawn with a facing and the true progress of its attack although 20b's `drawMon` knows neither: `ents()` (30k, once a frame before the drawing) reads
+  every body (`think`: heading, action, step), and `DunArt.monSprite`, which `drawMon` asks between the shadow and the bars, is wrapped: for a forest species it lays
+  the model there and hands back a blank. 20b is untouched. Nothing here writes to a body except `drawnT`, and `mark` within one frame (next point).
+- The element ball over a head (20j `drawFx`) is not painted for a creature that carries its OWN element: its mark is set aside by the last of `ents()` and given back in
+  `drawOver` (and by the next `ents()` if a frame is cut short). It wears the element itself: the part it lives in glows and three small signs, one shape an element, turn
+  about it. Any other element's mark is the engine's ball, as everywhere.
+- Attack pictures are read from the rules' own clocks (`afAtk`, its zone's life, `until`): change a number in 30f2 and the animation follows. The strike's picture is the
+  tell's last step, so claw, bill and dive arrive as the blow falls.
+- Cinderquill has no rules yet: actions `flare` (0.8 s tell) and `fire`; give its `afAtk.k` those names (or its `mode`) and it plays them.
+- Tests: `_fa-mons-geo.js` and `_fa-mons-live.js` (node), `_fa-mons-sheet.js` (pictures, with tools/forest/art-studio.js). `window.__FM_OFF = 1`: the 2D painters.
