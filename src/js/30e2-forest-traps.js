@@ -118,7 +118,7 @@ AF_TRAV.parts.push((X, made, self) => {
   AF.on('af:fall', e => { const p = e && e.to; if (p) for (const t of near) if ((t.state === 'warn' || t.state === 'live') && K.covers(t, p.x, p.y, 0.8, null)) rest(t, 0); });
 
   /* ---- drawing ---- */
-  const RED = () => (typeof TELL_RED !== 'undefined' ? TELL_RED : '#F0303F'), TAU = 6.2832;
+  const TAU = 6.2832;
   function area(c, t, T, grow) { const k = grow == null ? 1 : grow; c.beginPath();
     if (t.type === 'R') for (const s of [-1, 1]) { const r = K.W.R / 2 * T * k; c.moveTo(s * K.R_AL * T + r, s * K.R_AC * T); c.arc(s * K.R_AL * T, s * K.R_AC * T, r, 0, TAU); }
     else if (t.type === 'B') { const by = -t.dry * K.W.B / 2 * T, a0 = t.dry * Math.PI / 2; c.moveTo(0, by); c.arc(0, by, K.W.B * T * k, a0 - K.SWEEP, a0 + K.SWEEP); c.closePath(); }
@@ -126,7 +126,7 @@ AF_TRAV.parts.push((X, made, self) => {
   const dot = (c, x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, Math.max(1, r), 0, TAU); c.fill(); };
   /*<FA-props> the modelled traps (30e9): their ground part under the red area, which is this file's own; false while a picture is not painted yet: the plain look below */
   const view = t => { const s = t.state; return { K, T: X.Tz(), s, a: Math.atan2(t.uy, t.ux), u: s === 'warn' ? Math.min(1, t.t / t.tell) : s === 'live' ? Math.min(1, t.t / t.live) : 0 }; };
-  function redArea(c, t, T, u) { const col = RED(); c.globalAlpha = (t.type === 'E' ? 0.42 : 0.18) + 0.14 * u; c.fillStyle = col; area(c, t, T); c.fill(); c.globalAlpha = 0.3; area(c, t, T, u); c.fill(); c.globalAlpha = 0.9; c.strokeStyle = '#3A0A12'; c.lineWidth = Math.max(3, T * 0.1); area(c, t, T); c.stroke(); c.globalAlpha = 1; c.strokeStyle = col; c.lineWidth = Math.max(1.5, T * 0.055); c.stroke(); c.globalAlpha = 1; }
+  function redArea(c, t, T, u) { AF.redArea(c, () => area(c, t, T), T, t.type === 'E' ? 0.5 + 0.5 * u : u); }   /* (FA-warn: no outline) */
   function modelled(c, t) { if (typeof AF_PK === 'undefined' || !AF_PK.usable()) return (t.art = false); const V = view(t); return (t.art = AF_PK.trapGround(c, X, t, V, () => { if (V.s !== 'warn') return; c.save(); c.translate(X.sx(t.x), X.sy(t.y)); c.rotate(V.a); redArea(c, t, V.T, V.u); c.restore(); })); }
   /*</FA-props>*/
   function drawTrap(c, t) { if (modelled(c, t)) return; const T = X.Tz(), s = t.state, u = s === 'warn' ? Math.min(1, t.t / t.tell) : s === 'live' ? Math.min(1, t.t / t.live) : 0, still = calm() || low(), gt = still ? 0 : g.t, rest0 = s === 'reset', a = Math.atan2(t.uy, t.ux);
@@ -135,7 +135,7 @@ AF_TRAV.parts.push((X, made, self) => {
     if (t.type === 'E') { c.fillStyle = 'rgba(40,96,120,.55)'; area(c, t, T); c.fill(); c.strokeStyle = 'rgba(200,236,246,.6)'; c.lineWidth = Math.max(1, T * 0.04); c.stroke(); }
     if (t.type === 'T') { dot(c, 0, 0, T * 0.24, '#2F6F8A'); dot(c, 0, 0, T * 0.14, '#123B4C'); if (!rest0) for (let i = 0; i < 3; i++) dot(c, Math.cos(i * 2.1) * T * 0.3, Math.sin(i * 2.1) * T * 0.3, T * 0.05, 'rgba(220,246,255,.8)'); }
     if (t.type === 'R') { const j = s === 'warn' && !still ? T * 0.05 : 0; for (let i = 0; i < 6; i++) dot(c, (i - 2.5) * T * 0.34 + Math.sin(gt * 40 + i * 2) * j, -t.dry * T * (0.95 + (i % 2) * 0.16) + Math.cos(gt * 37 + i) * j, T * (0.09 + (i % 3) * 0.03), i % 2 ? '#8A7A66' : '#6E604F'); }
-    if (s === 'warn') { const col = RED(); c.globalAlpha = 0.18 + 0.14 * u; c.fillStyle = col; area(c, t, T); c.fill(); c.globalAlpha = 0.3; area(c, t, T, u); c.fill(); c.globalAlpha = 0.85; c.strokeStyle = col; c.lineWidth = Math.max(1.5, T * 0.05); area(c, t, T); c.stroke(); c.globalAlpha = 1; }
+    if (s === 'warn') redArea(c, t, T, u);
     if (t.type === 'E') { if (s === 'warn' || s === 'live') { c.strokeStyle = '#FFD447'; c.lineWidth = Math.max(1.5, T * (s === 'live' ? 0.09 : 0.05)); const R = K.W.E / 2 * T * (s === 'live' ? 1 : u); c.beginPath(); for (let i = 0; i < 7; i++) { const q = i / 7 * TAU + 0.3, w = s === 'live' && !still ? Math.sin(gt * 30 + i * 3) * 0.25 : 0; c.moveTo(0, 0); c.lineTo(Math.cos(q + 0.25) * R * 0.5, Math.sin(q + 0.25) * R * 0.5); c.lineTo(Math.cos(q + w) * R, Math.sin(q + w) * R); } c.stroke(); if (s === 'live') { c.fillStyle = 'rgba(255,212,71,.35)'; area(c, t, T); c.fill(); } }
       for (const q of K.STONES) { dot(c, q * T + T * 0.03, T * 0.05, T * K.STONE_R, 'rgba(10,16,24,.35)'); dot(c, q * T, 0, T * K.STONE_R, '#B9AE98'); dot(c, q * T - T * 0.06, -T * 0.07, T * K.STONE_R * 0.6, '#D8CFBC'); } }
     if (t.type === 'T') { if (s === 'warn') { const n = low() ? 6 : 12; for (let i = 0; i < n; i++) { const k = 1 - ((t.t * 1.6 + i / n) % 1), q = i * 2.4; dot(c, Math.cos(q) * k * T * 1.1, Math.sin(q) * k * T * 1.1, T * 0.07, '#E8FAFF'); } } else if (s === 'live') { c.fillStyle = 'rgba(150,224,244,.75)'; area(c, t, T); c.fill(); c.strokeStyle = '#FFFFFF'; c.lineWidth = T * 0.07; area(c, t, T, 0.5 + 0.5 * u); c.stroke(); } }

@@ -431,8 +431,7 @@ AF.mod('bosses', (X, made) => {
   /* the telegraphs: every sub-hit's swept volume from the first moment of the wind-up (hatched, with a white broken edge: read
      without colour), filling as its moment comes; the live volume solid while it strikes. What is drawn is what is tested */
   /* (AF-int: the game's own rule, v621: every monster's and boss's attack area is TELL_RED, never its element's colour (a beast's ochre was lost
-     on the strand's sand). The rim is dark under the white dashes, so that it reads on pale ground and on dark) */
-  const TELL = typeof TELL_RED !== 'undefined' ? TELL_RED : '#F0303F', RIM = '#3A0A12';
+     on the strand's sand). FA-warn: no rim and no dashes, a soft red shape: AF.redArea) */
   function drawGround(c) {
     if (!bodies.size) return; const T = X.Tz();
     for (const b of bodies.values()) { const cs = b.R.c; if (!cs || !cs.subs) continue; const ta = cs.t - cs.M.w;
@@ -440,8 +439,8 @@ AF.mod('bosses', (X, made) => {
       for (const sub of cs.subs) {
         const due = cs.M.w + sub.t0, u = clamp(cs.t / Math.max(0.05, due), 0, 1), live = cs.ph === 1 && ta >= sub.t0 && ta <= sub.t1, over = ta > sub.t1;
         if (over) continue;
-        each(sub.sw, s => { pathShape(c, s, T); c.globalAlpha = 0.16 + 0.26 * u; c.fillStyle = TELL; c.fill(); c.globalAlpha = 0.8; c.lineWidth = 12; c.strokeStyle = TELL; c.stroke(); c.globalAlpha = 0.9; c.lineWidth = cs.committed ? 6.5 : 5.5; c.strokeStyle = RIM; c.stroke(); /* (a red band about the rim: a thin red over grass is brown) */ c.globalAlpha = 1; c.lineWidth = 2; c.setLineDash(cs.committed ? [] : [7, 5]); c.strokeStyle = '#FFFFFF'; c.stroke(); c.setLineDash([]); });
-        if (live) each(sub.s ? sub.s(sub.t1 > sub.t0 ? clamp((ta - sub.t0) / (sub.t1 - sub.t0), 0, 1) : 1) : sub.sw, s => { pathShape(c, s, T); c.globalAlpha = 0.62; c.fillStyle = TELL; c.fill(); c.globalAlpha = 1; c.lineWidth = 6; c.strokeStyle = RIM; c.stroke(); c.lineWidth = 3; c.strokeStyle = '#FFFFFF'; c.stroke(); });
+        each(sub.sw, s => AF.redArea(c, () => pathShape(c, s, T), T, u));
+        if (live) each(sub.s ? sub.s(sub.t1 > sub.t0 ? clamp((ta - sub.t0) / (sub.t1 - sub.t0), 0, 1) : 1) : sub.sw, s => AF.redArea(c, () => pathShape(c, s, T), T, 1, true));
         if (sub.label && !live) each(sub.sw, s => { const lx = s.k === 0 ? s.x + Math.cos(s.a) * s.len * 0.6 : s.x + Math.cos(s.a) * (s.r0 + s.r1) * 0.5, ly = s.k === 0 ? s.y + Math.sin(s.a) * s.len * 0.6 : s.y + Math.sin(s.a) * (s.r0 + s.r1) * 0.5; c.globalAlpha = 0.95; c.font = font(Math.max(11, T * 0.42), 900); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeText(sub.label, X.sx(lx), X.sy(ly)); c.fillStyle = '#FFFFFF'; c.fillText(sub.label, X.sx(lx), X.sy(ly)); });
       }
       if (cs.mv.mark) cs.mv.mark(c, cs, { T, sx: X.sx, sy: X.sy, t: g.t });
