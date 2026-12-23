@@ -105,7 +105,7 @@ const AF_BM = (() => {
         for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { let nn = nrm(crs(sub(at(i + 1, j), at(i - 1, j)), sub(at(i, j + 1), at(i, j - 1)))); if (o.flip) nn = mul(nn, -1); const u = i / nu, v = j / nv; M.v(at(i, j), nn, o.mf ? o.mf(u, v) : m, o.e ? o.e(u, v) : 0, o.a ? o.a(u, v) : v, o.ao ? o.ao(u, v) : 1, o.hold ? o.hold(u, v) : HB, u, v); }
         for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { if (o.hole && o.hole(i, j)) continue; const a = n0 + j * (nu + 1) + i; M.quad(a, a + 1, a + nu + 2, a + nu + 1); } },
       /* the kit's own mesh */
-      done() { const K = AF_ART.builder(1); for (let i = 0; i < n; i++) { const a = i * 14, b = i * 4; K.m(A[a + 6]).c([A[a + 11], A[a + 12], A[a + 13]]).oc(cl(B[b + 3])).bn(B[b], B[b + 1], B[b + 2]); K.vert([A[a], A[a + 1], A[a + 2]], [A[a + 3], A[a + 4], A[a + 5]], A[a + 9], A[a + 10], cl(A[a + 7]), cl(A[a + 8])); } for (let i = 0; i < I.length; i += 3) K.tri(I[i], I[i + 1], I[i + 2]); const g = K.done(); g.raw = null; return g; },
+      done() { const K = AF_ART.builder(1); for (let i = 0; i < n; i++) { const a = i * 14, b = i * 4; K.m(A[a + 6]).c([A[a + 11], A[a + 12], A[a + 13]]).oc(cl(B[b + 3])).bn(B[b], B[b + 1], B[b + 2]); K.vert([A[a], A[a + 1], A[a + 2]], [A[a + 3], A[a + 4], A[a + 5]], A[a + 9], A[a + 10], cl(A[a + 7]), cl(A[a + 8])); } for (let i = 0; i < I.length; i += 3) K.tri(I[i], I[i + 1], I[i + 2]); return K.done(); },
     }; return M;
   }
   /* a smooth curve through points (Catmull-Rom), u 0..1 */
