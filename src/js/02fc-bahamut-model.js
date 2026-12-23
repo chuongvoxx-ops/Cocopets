@@ -827,17 +827,15 @@ const BAHA_GL = (() => {
         M.W.push(sA, sB, v, sin(PI * v) * (0.15 + 0.85 * u) * min(span, 14) * 0.075 * WS); }
       for (let iv = 0; iv < nv; iv++) for (let iu = 0; iu < nu; iu++) { const a = base + iv * (nu + 1) + iu, b = a + 1, c = a + nu + 2, d2 = a + nu + 1; if (si) M.I.push(a, c, b, a, d2, c); else M.I.push(a, b, c, a, c, d2); }
       M.nv += (nu + 1) * (nv + 1); cnt('sailPanel'); } }
-  /* a tendril's tube: rings along it bound to its knots (two neighbours, blended), a flat ellipse across (the ribbon); edge = across (0 the middle
-     of its broad face, 1 its rims), aux = along */
-  function tubeInto(M, slot0, nk, nr, ns, nr2) { const base = M.nv;
-    for (let j = 0; j < nr; j++) { const s = j / (nr - 1), f = s * (nk - 1), a = min(nk - 2, floor(f)), wt = f - a;
-      for (let i = 0; i <= ns; i++) { const ph = i / ns * TAU, c = cos(ph), sn = sin(ph), nl = hypot(0.14 * c, sn) || 1; M.P.push(c * 1.12, 0.18 * sn, 0); M.N.push(0.14 * c / nl, sn / nl, 0);   /* (a flat ribbon: its two faces lie together, so the translucent rims never show the far face through the near one) */ M.A.push(AETH, abs(c), s); M.W.push(slot0 + a, slot0 + a + 1, wt, -100); } }   /* (BH-body: weight four at -100: the vertex shader lays this ring on the smooth curve through the knots) */
+  /* a tendril's stream (BH-aether): ONE round tube, rings along it bound to its knots (two neighbours, blended, laid on the smooth curve through them). It is no surface: the material (20k5uz 2510) finds from the
+     normal how far a pixel lies from the stream's own axis as seen, and paints a wandering white thread, layers of red aether flowing outward, loose strands and a wide soft halo there, nothing at the rim: no outline
+     and no edge from any side. (It was a flat ribbon with a second, fat shell round it: two layers.) edge = the tube's radius in stream widths / 10, aux = along. Wide at the root (the light that pours out of him) */
+  const TUBR = s => 3.3 + 3.4 * exp(-s * 11) - 0.5 * s;
+  function tubeInto(M, slot0, nk, nr, ns) { const base = M.nv;
+    for (let j = 0; j < nr; j++) { const s = j / (nr - 1), f = s * (nk - 1), a = min(nk - 2, floor(f)), wt = f - a, R = TUBR(s);
+      for (let i = 0; i <= ns; i++) { const ph = i / ns * TAU, c = cos(ph), sn = sin(ph); M.P.push(c * R, sn * R, 0); M.N.push(c, sn, 0); M.A.push(AETH, R / 10, s); M.W.push(slot0 + a, slot0 + a + 1, wt, -100); } }   /* (BH-body: weight four at -100: the vertex shader lays this ring on the smooth curve through the knots) */
     for (let j = 0; j < nr - 1; j++) for (let i = 0; i < ns; i++) { const a = base + j * (ns + 1) + i; M.I.push(a, a + 1, a + ns + 2, a, a + ns + 2, a + ns + 1); }
-    M.nv += nr * (ns + 1); cnt('tendril');
-    { const b2 = M.nv, n2 = 6, HI = M.HI || (M.HI = []);   /* the glow shell: a fat soft tube round the ribbon (material .47), six sides */
-      nr = nr2 || nr; for (let j = 0; j < nr; j++) { const s = j / (nr - 1), f = s * (nk - 1), a = min(nk - 2, floor(f)), wt = f - a; for (let i = 0; i <= n2; i++) { const ph = i / n2 * TAU, c = cos(ph), sn = sin(ph), nl = hypot(c / 2.3, sn / 1.05) || 1; { const k = 1.9 - 0.3 * s; M.P.push(c * 2.0 * k, 1.1 * sn * k, 0); M.N.push(c / 2.3 / nl, sn / 1.05 / nl, 0); } M.A.push(AETH + 0.47, 0, s); M.W.push(slot0 + a, slot0 + a + 1, wt, -100); } }
-      for (let j = 0; j < nr - 1; j++) for (let i = 0; i < n2; i++) { const a = b2 + j * (n2 + 1) + i; HI.push(a, a + 1, a + n2 + 2, a, a + n2 + 2, a + n2 + 1); }
-      M.nv += nr * (n2 + 1); } }
+    M.nv += nr * (ns + 1); cnt('tendril'); }
   /* limb pistons (elbows, knees, hocks): the anchors in their two bones' frames; lengths fitted to the range each joint is driven through */
   /* (BH-body: each anchor keeps its distance from its joint, a little more than on the short limbs: a piston twice as long at the same bore would be a wire) */
   const LPIST = { arm: { ap: F64([-0.62, 0, -ARM.L1 * 0.52]), bp: F64([-0.55, 0, -ARM.L2 * 0.38]), L: 2.6 }, knee: { ap: F64([0.9, 0, -(LEG.L1 - 2.9)]), bp: F64([0.6, 0, -2.3]), L: 2.6 }, hock: { ap: F64([-1.25, 0, -(LEG.L2 - 2.6)]), bp: F64([-1.0, 0, -1.9]), L: 2.4 } };
@@ -885,7 +883,7 @@ const BAHA_GL = (() => {
         for (let j = 0; j < tot - 1; j++) for (let i = 0; i < ns; i++) { const a = base + j * (ns + 1) + i; Mg.I.push(a, a + 1, a + ns + 2, a, a + ns + 2, a + ns + 1); }
         Mg.nv += tot * (ns + 1); cnt('tailTrail'); } }
     /* the tendrils */
-    for (const g of GROUPS) { if (!g.trans || g.glow || g.lod !== (lo ? 1 : 0)) continue; const nk = lo ? NKL : NKF, per = lo ? 4 : 2; for (let k = 0; k < per; k++) tubeInto(M[g.name], k * nk, nk, lo ? 45 : 93, lo ? 8 : 12, lo ? 34 : 70); }   /* (whole numbers of rings a link: four, the glow three) */
+    for (const g of GROUPS) { if (!g.trans || g.glow || g.lod !== (lo ? 1 : 0)) continue; const nk = lo ? NKL : NKF, per = lo ? 4 : 2; for (let k = 0; k < per; k++) tubeInto(M[g.name], k * nk, nk, lo ? 45 : 93, lo ? 8 : 10); }   /* (whole numbers of rings a link: four) */
     d.G = {}; d.nt = 0; d.nv = 0; d.bytes = 0;
     for (const g of GROUPS) { const m = M[g.name]; if (!m.nv) continue; const mesh = doneM(m); d.G[g.name] = mesh; d.nt += mesh.ntri; d.nv += mesh.nv; d.bytes += mesh.pos.byteLength + mesh.nrm.byteLength + mesh.att.byteLength + mesh.bw.byteLength + mesh.idx.byteLength; yield; }
     d.parts = Object.assign({}, PARTS); d.ready = true; AOA = AOB = null; }
@@ -1372,14 +1370,14 @@ const BAHA_GL = (() => {
   /* the solver's last part: the extents on the screen (relative to X, Y), the shading's parameters, the occluders */
   function solveD(st, K, k, t, el, lod, unf, dis, conv) {
     const N = st.IN, aw = st.aw, ext = st.ext, se2 = sin(el), ce2 = cos(el), nk = lod ? NKL : NKF; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    const m = 3.4 * K + 2; AWC = aw; for (let si = 0; si < 2; si++) { const p = HNT[HNN]; fP(B.HD, p[0] * HEADK, p[1] * HEADK * (si ? -1 : 1), p[2] * HEADK); setP(AI.hornTipL + si); }   /* (BH-body: the great horns' points count in his extents) */
+    const m = 5.2 * K + 2; AWC = aw; for (let si = 0; si < 2; si++) { const p = HNT[HNN]; fP(B.HD, p[0] * HEADK, p[1] * HEADK * (si ? -1 : 1), p[2] * HEADK); setP(AI.hornTipL + si); }   /* (BH-body: the great horns' points count in his extents) */
     for (let i = 0, n = ANCH.length * 3; i < n; i += 3) { const x = aw[i] * K, y = (aw[i + 1] * se2 - aw[i + 2] * ce2) * K; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     for (let w = 0; w < 3; w++) for (let si = 0; si < 2; si++) { const W = WING[w]; for (let j = 0; j < W.f.length; j++) { const FF = W.ff, f = WB0[w][si] + 4 + j;
       for (let q = 1; q <= 2; q++) { fP(f, 0, fingerY(FF[j * 4 + 3], FF[j * 4 + 2], q * 0.5) * (si ? -1 : 1) * FSC[f], FF[j * 4 + 2] * q * 0.5 * FSC[f]); const x = SV[0] * K, y = (SV[1] * se2 - SV[2] * ce2) * K; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } } }
     for (let i = 0, tp = st.tp; i <= NTL; i += 3) { const x = tp[i * 3] * K, y = (tp[i * 3 + 1] * se2 - tp[i * 3 + 2] * ce2) * K; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     const mt = 9 * TWK * K; for (let j = 0; j < NTR; j++) { const f = (TRB + j) * 12, x = FR[f + 9] * K, y = (FR[f + 10] * se2 - FR[f + 11] * ce2) * K; if (x - mt < x0) x0 = x - mt; if (x + mt > x1) x1 = x + mt; if (y - mt < y0) y0 = y - mt; if (y + mt > y1) y1 = y + mt; }   /* (BH-body: every knot, and room for the ribbon's breadth and glow: it was cut off straight at the drawing's edge) */
     for (let ti = 0; ti < NTEN; ti++) { const b0 = TK0 + ti * NKF; for (let q = 0; q < nk; q += 2) { const f = (b0 + q) * 12, x = FR[f + 9] * K, y = (FR[f + 10] * se2 - FR[f + 11] * ce2) * K; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
-    ext[0] = x0 - m; ext[1] = y0 - m; ext[2] = x1 + m; ext[3] = y1 + m;
+    ext[0] = x0 - m; ext[1] = y0 - m; ext[2] = x1 + m; ext[3] = y1 + m;   /* (BH-aether: the streams' light reaches further than their knots: the margin above holds it) */
     /* the shading: star, joints, eyes (they blink), charge; blades, tendrils, throat, convergence; the six wing pulses */
     const xp = st.xp, chg = st.A[SK.chg], open = st.A[SK.open], jaw = st.A[SK.jaw], roar = st.A[SK.roar], look = st.A[SK.look];
     xp[0] = min(2, N[I.star] * sstep(0, 0.16, unf) * (1 + 0.6 * open + 0.4 * chg)); xp[1] = min(2, N[I.joint] * (1 + 0.6 * chg)) * sstep(0.1, 0.5, unf); xp[2] = N[I.eye] * (1 + 0.5 * chg) * sstep(0.05, 0.3, unf) * st.blink; xp[3] = chg;
@@ -1466,7 +1464,7 @@ const BAHA_GL = (() => {
       LIST.length = 0; HL.length = 0; let nb = 0; const soft = GLM.soft && !flag('__BH_GLHQ'), dev = devT * (soft ? 0.5 : RES.k) * (typeof GQ !== 'undefined' && GQ.animaK ? GQ.animaK() : 1) * (opts.res || 1), devC = lodM && !opts.full && dev > FCAP ? FCAP : dev, tS = opts.shaderT != null ? opts.shaderT : opts.still ? st.IN[I.t] % 1000 : nowMs() / 1000 % 1000;   /* (the shader's clock: wall time; a still, or opts.shaderT, pins it: the same pose then draws the same picture) */
       for (let gi = 0; gi < GROUPS.length; gi++) { const g = GROUPS[gi], mesh = DS.G[g.name]; if (!mesh || (opts.hide && opts.hide.indexOf(g.name) >= 0)) continue; const it = ITEM[gi], P = g.pal, bn = g.bones, n = bn.length, xp = it.xp, sx = st.xp;
         if (g.rel) for (let i = 0; i < n; i++) fPalRel(P, i * 8, bn[i], BIND, bn[i]); else for (let i = 0; i < n; i++) fPal(P, i * 8, bn[i], FSC[bn[i]]); nb += n;
-        it.mesh = mesh; it.spill = g.trans ? 0 : cl((dis - (g.wing != null ? 0 : g.name === 'tail' ? 0.1 : 0.25)) / 0.75); it.alpha = g.trans ? (g.glow || dis > 0.3 ? 0.99 * (1 - sstep(0.3, 0.9, dis)) : 1) : 1;   /* (the ribbons write depth while whole: a ribbon that twists or doubles back over itself must not add its own light twice) */
+        it.mesh = mesh; it.spill = g.trans ? 0 : cl((dis - (g.wing != null ? 0 : g.name === 'tail' ? 0.1 : 0.25)) / 0.75); it.alpha = g.trans ? 0.99 * (1 - sstep(0.3, 0.9, dis)) : 1;   /* (the ribbons write depth while whole: a ribbon that twists or doubles back over itself must not add its own light twice) */
         for (let i = 0; i < 8; i++) xp[i] = sx[i]; xp[8] = g.trans && !g.glow ? 0 : st.IN[I.rm]; /* (reduced motion: the star's light does not breathe) */ xp[9] = 0; xp[10] = K * devC; xp[11] = g.wing != null ? 2 : 0;
         if (g.wing != null) { xp[6] = st.lockG[g.wing]; xp[8] = st.wp[g.wing * 2]; xp[9] = st.wp[g.wing * 2 + 1]; }
         else if (g.glow) { /* (the lights' strengths ride in the pose's own slots) */ }
