@@ -138,6 +138,10 @@ def hash32(a, b=0):
 DIRS = [(0.6, 0.8), (0.8, -0.6), (-0.28, 0.96), (0.96, 0.28), (-0.8, 0.6), (-0.6, -0.8), (0.352, 0.936), (-0.936, 0.352)]   # unit vectors with exact squares
 
 
+DIRS16 = DIRS + [(-x, -y) for (x, y) in DIRS]      # sixteen directions (DIRS holds no opposite pairs... but for (0.6, 0.8) and (-0.6, -0.8): dropped below)
+DIRS16 = sorted(set(DIRS16))
+
+
 def lobe(pad_ix, ux, uy):
     """a pad's edge: its radius times this, a slow lobed wobble of +-9 % (the arena is a true circle and never asks)"""
     h = hash32(pad_ix, 77)
@@ -146,6 +150,23 @@ def lobe(pad_ix, ux, uy):
     b = ux * e2[0] + uy * e2[1]
     c = ux * e3[0] + uy * e3[1]
     return 1.0 + 0.06 * a * a * a + 0.045 * b * c
+
+
+def seg_hit(ax, ay, bx, by, cx, cy, dx, dy):
+    """do the segments a-b and c-d cross"""
+    def side(px, py, qx, qy, rx, ry):
+        return (qx - px) * (ry - py) - (qy - py) * (rx - px)
+    d1, d2 = side(cx, cy, dx, dy, ax, ay), side(cx, cy, dx, dy, bx, by)
+    d3, d4 = side(ax, ay, bx, by, cx, cy), side(ax, ay, bx, by, dx, dy)
+    return ((d1 > 0) != (d2 > 0)) and ((d3 > 0) != (d4 > 0))
+
+
+def crosses(P, Qs):
+    for i in range(1, len(P)):
+        for j in range(1, len(Qs)):
+            if seg_hit(P[i - 1][0], P[i - 1][1], P[i][0], P[i][1], Qs[j - 1][0], Qs[j - 1][1], Qs[j][0], Qs[j][1]):
+                return True
+    return False
 
 
 def catmull(pts, step):
@@ -198,6 +219,8 @@ class Bake:
         self.lay_pads()
         self.lay_courses()
         self.lay_water()
+        self.lay_arches()
+        self.lay_props()
         self.quantize()
         self.anchors()
         self.check()
@@ -213,6 +236,33 @@ class Bake:
                 self.pads.append({'ix': int(z['pad0']) + i, 'd': int(z['id']), 'k': k, 'x': f(p[0]), 'y': f(p[1]), 'z': f(p[2]), 'kind': kind,
                                   'R': R_ARENA if kind == K_ARENA else R_JUNC if kind == K_JUNC else R_PAD,
                                   'core': CORE_ARENA if kind == K_ARENA else CORE_JUNC if kind == K_JUNC else CORE_PAD, 'exits': []})
+        self.water = {}                     # district -> the segments of its water line
+        for z in D['districts']:
+            pts = [(f(p[0]), f(p[1])) for p in z['water']]
+            self.water[int(z['id'])] = [(pts[j], pts[j + 1]) for j in range(len(pts) - 1)]
+        # a walk link bends gently: an S through its own middle (the survey's trap and trail anchors sit on the middle and stay
+        # on the path), +-2 tiles at the most a fifth of the way from each pad. Two bent links of a district that would cross
+        # where the straight ones do not are laid straight instead (the survey's links never cross in plan)
+        bows = {}
+        for z in D['districts']:
+            links = [l for l in z['links'] if l['k'] == 'p']
+            p0 = int(z['pad0'])
+            def curve(l, bow):
+                a, b = self.pads[p0 + PADS.index(l['ab'][0])], self.pads[p0 + PADS.index(l['ab'][1])]
+                return [self.link_point(a, b, bow, j / 24.0) for j in range(25)]
+            for l in links:
+                ref = z['key'] + ':' + l['ab']
+                a, b = self.pads[p0 + PADS.index(l['ab'][0])], self.pads[p0 + PADS.index(l['ab'][1])]
+                L = hyp(b['x'] - a['x'], b['y'] - a['y'])
+                bows[ref] = self.shape.get('bow', {}).get(ref, (1 if hash32(a['ix'] * 16 + PADS.index(b['k']), 5) & 1 else -1) * min(2.0, 0.07 * L))
+            for i, l in enumerate(links):
+                for m in links[i + 1:]:
+                    if set(l['ab']) & set(m['ab']):
+                        continue
+                    if crosses(curve(l, bows[z['key'] + ':' + l['ab']]), curve(m, bows[z['key'] + ':' + m['ab']])):
+                        bows[z['key'] + ':' + l['ab']] = bows[z['key'] + ':' + m['ab']] = 0.0
+                        self.notes.append('%s and %s kept straight (bent, they would cross)' % (z['key'] + ':' + l['ab'], z['key'] + ':' + m['ab']))
+        self.bows = bows
         self.strips = []                    # walk links then passages: { ref, kind, a, b (pad ix), samples [(x, y, s)], L, knots, hw(s) }
         self.courses = []
         for z in D['districts']:
@@ -228,20 +278,58 @@ class Bake:
             b = self.pads[int(D['districts'][int(e['b']) - 1]['pad0']) + PADS.index(e['gb'])]
             self.add_passage(e, a, b)
 
-    def add_link(self, z, l, a, b):
+    @staticmethod
+    def link_point(a, b, bow, t):
+        """a walk link's centre-line at t in 0..1: the straight line pad to pad, pushed sideways by bow * S(t), S an odd curve
+        through the middle (0 at both pads and at t = 1/2, +1 at t = 0.211, -1 at t = 0.789). The game draws the same curve
+        (30d world.line) from the bow the bake writes"""
         dx, dy = b['x'] - a['x'], b['y'] - a['y']
         L = hyp(dx, dy)
-        ux, uy = dx / L, dy / L
+        k = bow * t * (1.0 - t) * (1.0 - 2.0 * t) * 10.392304845413264 / L
+        return (a['x'] + dx * t - dy * k, a['y'] + dy * t + dx * k)
+
+    def crossings(self, samples, districts):
+        """the arcs at which a centre-line crosses the water line of one of its districts"""
+        out = []
+        for j in range(1, len(samples)):
+            p, q = samples[j - 1], samples[j]
+            for d in districts:
+                for (w0, w1) in self.water[d]:
+                    if seg_hit(p[0], p[1], q[0], q[1], w0[0], w0[1], w1[0], w1[1]):
+                        if not out or samples[j][2] - out[-1] > 4.0:
+                            out.append(samples[j][2])
+        return out
+
+    def add_link(self, z, l, a, b):
+        ref = z['key'] + ':' + l['ab']
+        bow = self.bows[ref]
+        L0 = hyp(b['x'] - a['x'], b['y'] - a['y'])
+        n = int(L0 / SAMPLE) + 1
+        samples, s, prev = [], 0.0, None
+        for j in range(n + 1):
+            x, y = self.link_point(a, b, bow, j / n)
+            if prev is not None:
+                s += hyp(x - prev[0], y - prev[1])
+            samples.append((x, y, s))
+            prev = (x, y)
+        L = s
         need = abs(b['z'] - a['z']) / (2.0 * GMAX)          # tiles of ramp at the steepest authored grade
         c = min(a['core'], b['core'], L * 0.42)
         if L - 2 * c < need:
             c = max(0.75, (L - need) / 2.0)
         knots = [(0.0, a['z']), (c, a['z']), (L - c, b['z']), (L, b['z'])]
-        n = int(L / SAMPLE) + 1
-        samples = [(a['x'] + ux * (L * j / n), a['y'] + uy * (L * j / n), L * j / n) for j in range(n + 1)]
-        st = {'ref': z['key'] + ':' + l['ab'], 'kind': K_PATH, 'a': a, 'b': b, 'L': L, 'knots': knots, 'samples': samples, 'c': c, 'ix': len(self.strips),
-              'hw': lambda s, L=L: 2.25 + 1.25 * (1.0 - min(1.0, min(s, L - s) / 9.0)) ** 2}
+        fords = self.crossings(samples, (int(z['id']),))
+
+        def hw(s, L=L, fords=fords):
+            w = 2.25 + 1.25 * (1.0 - min(1.0, min(s, L - s) / 9.0)) ** 2      # 14 m at a pad, 9 m between
+            for sc in fords:                                                  # a sheltered crossing: 5 m over the water
+                t = abs(s - sc)
+                if t < 5.0:
+                    w = min(w, 1.25 + (w - 1.25) * max(0.0, (t - 2.5) / 2.5))
+            return w
+        st = {'ref': ref, 'kind': K_PATH, 'a': a, 'b': b, 'L': L, 'knots': knots, 'samples': samples, 'c': c, 'ix': len(self.strips), 'hw': hw, 'bow': bow, 'fords': fords, 'd': int(z['id'])}
         self.strips.append(st)
+        ux, uy = (b['x'] - a['x']) / L0, (b['y'] - a['y']) / L0
         a['exits'].append({'ux': ux, 'uy': uy, 'st': st, 'from': 0})
         b['exits'].append({'ux': -ux, 'uy': -uy, 'st': st, 'from': 1})
 
@@ -274,15 +362,20 @@ class Bake:
             else:
                 knots += [(arc_at[i] - min(2.0, spare[i - 1]), q[2]), (arc_at[i] + min(2.0, spare[i]), q[2])]
         narrow = int(e['ix']) % 3 == 1
+        fords = self.crossings(samples, (int(e['a']), int(e['b'])))
 
-        def hw(s, L=L, narrow=narrow):
+        def hw(s, L=L, narrow=narrow, fords=fords):
             w = 2.0 + 1.0 * (1.0 - min(1.0, min(s, L - s) / 10.0)) ** 2
             if narrow:
                 t = abs(s / L - 0.5)                # a sheltered crossing in the middle fifth: 5 m
                 if t < 0.16:
                     w = min(w, 1.25 + 0.75 * max(0.0, (t - 0.10) / 0.06))
+            for sc in fords:                         # and wherever it crosses water
+                t = abs(s - sc)
+                if t < 5.0:
+                    w = min(w, 1.25 + (w - 1.25) * max(0.0, (t - 2.5) / 2.5))
             return w
-        st = {'ref': e['id'], 'kind': K_PASS, 'a': a, 'b': b, 'L': L, 'knots': knots, 'samples': samples, 'c': knots[1][0], 'ix': len(self.strips), 'hw': hw, 'arc': arc_at, 'spine': sp}
+        st = {'ref': e['id'], 'kind': K_PASS, 'a': a, 'b': b, 'L': L, 'knots': knots, 'samples': samples, 'c': knots[1][0], 'ix': len(self.strips), 'hw': hw, 'arc': arc_at, 'spine': sp, 'bow': 0.0, 'fords': fords, 'd': int(e['a'])}
         self.strips.append(st)
         # the way it leaves each gate pad: toward the curve a pad's radius along
         for end, pad in ((0, a), (1, b)):
@@ -397,7 +490,7 @@ class Bake:
                     else:
                         clear = min(clear, hu - self.h[i])
                 xs, ys = [i % MW for i in tiles], [i // MW for i in tiles]
-                self.patches.append({'ix': pix, 'fl': pix + 1, 'upper': u, 'lower': sorted(lower), 'x': min(xs), 'y': min(ys), 'w': max(xs) - min(xs) + 1, 'h': max(ys) - min(ys) + 1, 'cells': cells, 'clear': clear, 's': (s0, s1)})
+                self.patches.append({'ix': pix, 'fl': pix + 1, 'upper': u, 'ref': U['ref'], 'lower': sorted(lower), 'x': min(xs), 'y': min(ys), 'w': max(xs) - min(xs) + 1, 'h': max(ys) - min(ys) + 1, 'cells': cells, 'clear': clear, 's': (s0, s1)})
                 self.notes.append('overlap patch %d (floor %d): %s passes over %s, %.1f m clear at the least (%d tiles, arc %.0f..%.0f of %.0f)' % (pix, pix + 1, U['ref'], ' '.join(sorted(lower)), clear, len(tiles), s0, s1, U['L']))
 
     def pad_height(self, pad, i, d, mine):
@@ -514,6 +607,8 @@ class Bake:
                                 self.kind[ty * MW + tx] = K_GAP
 
     def lay_water(self):
+        """the survey's water line: a stream 4.4 tiles wide where no ground was laid; on the Shorelines it is the shore, and
+        everything seaward of it (south) is the sea, out to 20 tiles past the district's plot"""
         MW, MH = self.MW, self.MH
         for z in self.D['districts']:
             pts = [(f(p[0]), f(p[1])) for p in z['water']]
@@ -527,6 +622,141 @@ class Bake:
                         for tx in range(max(0, int(x - 3)), min(MW - 1, int(x + 3)) + 1):
                             if hyp(tx + 0.5 - x, ty + 0.5 - y) <= 2.2 and self.kind[ty * MW + tx] == K_SOLID:
                                 self.kind[ty * MW + tx] = K_WATER
+            if z['band'] == 'Shorelines':
+                plot = [f(v) for v in z['plot']]
+                x0, x1 = max(0, int(plot[0]) - 12), min(MW - 1, int(plot[0] + plot[2]) + 12)
+                y1 = min(MH - 1, int(plot[1] + plot[3]) + 20)
+                for tx in range(x0, x1 + 1):
+                    cx = tx + 0.5
+                    ys = None
+                    for (a, b) in zip(pts, pts[1:]):
+                        lo, hi = (a, b) if a[0] <= b[0] else (b, a)
+                        if lo[0] <= cx <= hi[0] and hi[0] > lo[0]:
+                            yy = lo[1] + (hi[1] - lo[1]) * (cx - lo[0]) / (hi[0] - lo[0])
+                            ys = yy if ys is None else max(ys, yy)
+                    if ys is None:                       # past the line's ends: level with the nearer end
+                        ys = pts[0][1] if abs(cx - pts[0][0]) < abs(cx - pts[-1][0]) else pts[-1][1]
+                    for ty in range(max(0, int(ys)), y1 + 1):
+                        if self.kind[ty * MW + tx] == K_SOLID:
+                            self.kind[ty * MW + tx] = K_WATER
+
+    def lay_arches(self):
+        """an underpass in every district: where no route of the district passes over another already, an arch is raised over
+        one of its walk links (a great root, a stone span, a bough: the look is the art pass's). Two ramps climb beside the path
+        at 0.75 m a tile, one each side and facing opposite ways, to a deck 3 m over it; the path runs on beneath, so the
+        underpass's two exits are the link's own two ways. The deck over the path is an overlap patch (a floor of its own);
+        the rest of the arch is ordinary ground on what was solid. It takes nothing that was laid: it is raised only where its
+        whole footprint is free"""
+        MW, MH = self.MW, self.MH
+        self.arches = []
+        have = set()
+        by_ref = {st['ref']: st for st in self.strips}
+        for pt in self.patches:
+            for ref in pt['lower']:
+                have.add(by_ref[ref]['d'])               # the district whose path runs under it
+        RISE, HD = 3.0, 1.5                              # metres up, half the deck's width along the path
+        for z in self.D['districts']:
+            did = int(z['id'])
+            if did in have and did not in self.shape.get('arch_more', []):
+                continue
+            trapped = set(t['on'] for t in z['traps'])
+            cands = sorted((st for st in self.strips if st['kind'] == K_PATH and st['d'] == did), key=lambda st: (-st['L'], st['ref']))
+            want = self.shape.get('arch', {}).get(z['key'])
+            if want:
+                cands = [st for st in cands if st['ref'] == want[0]]
+            done = False
+            tries = []                                   # every place an arch might stand, the most level stretch of path first
+            for st in cands:
+                fracs = [want[1]] if want else ([0.5] if st['ref'][-2:] not in trapped else []) + [0.36, 0.64, 0.42, 0.58, 0.3, 0.7, 0.25, 0.75]
+                for fr in fracs:
+                    s0 = st['L'] * fr
+                    tries.append((round(abs(profile(st['knots'], s0 + 5.5) - profile(st['knots'], s0 - 5.5)) * 2) / 2.0, -st['L'], st['ref'], fr, st))
+            tries.sort(key=lambda q: q[:4])
+            for (_, _, _, fr, st) in tries:
+                L = st['L']
+                for mir in (1.0, -1.0):                  # the ramps on these sides of the path, or the other way round
+                    s0 = L * fr
+                    zdeck = max(profile(st['knots'], s0 - HD), profile(st['knots'], s0 + HD)) + RISE
+                    # each ramp as long as its own climb asks at 0.75 m a tile (the path itself may be climbing): 4 to 10 tiles
+                    RA = next((r for r in range(4, 11) if abs(zdeck - profile(st['knots'], s0 + HD + r)) <= 0.75 * r), None)
+                    RB = next((r for r in range(4, 11) if abs(zdeck - profile(st['knots'], s0 - HD - r)) <= 0.75 * r), None)
+                    if RA is None or RB is None:
+                        continue
+                    if s0 - HD - RB < st['a']['R'] * 0.9 or s0 + HD + RA > L - st['b']['R'] * 0.9:      # (and its footprint must be free: below)
+                        continue
+                    if any(abs(s0 - sc) < 9.0 for sc in st['fords']):
+                        continue
+                    k = min(range(len(st['samples'])), key=lambda j: abs(st['samples'][j][2] - s0))
+                    p, q0, q1 = st['samples'][k], st['samples'][max(0, k - 4)], st['samples'][min(len(st['samples']) - 1, k + 4)]
+                    d = hyp(q1[0] - q0[0], q1[1] - q0[1])
+                    ux, uy = (q1[0] - q0[0]) / d, (q1[1] - q0[1]) / d
+                    nx, ny = -uy * mir, ux * mir
+                    hwp = max(st['hw'](s0 - HD - RB), st['hw'](s0), st['hw'](s0 + HD + RA))
+                    cells, patch, ok = {}, {}, True      # tile -> height (m): ground of the arch; the deck over the path
+                    R = int(hwp + max(RA, RB) + 6)
+                    for ty in range(int(p[1]) - R, int(p[1]) + R + 1):
+                        for tx in range(int(p[0]) - R, int(p[0]) + R + 1):
+                            if tx < 1 or ty < 1 or tx >= MW - 1 or ty >= MH - 1:
+                                continue
+                            rx, ry = tx + 0.5 - p[0], ty + 0.5 - p[1]
+                            al, ac = rx * ux + ry * uy, rx * nx + ry * ny
+                            i = ty * MW + tx
+                            h = None
+                            if abs(al) <= HD and abs(ac) <= hwp + 3.6:
+                                h = zdeck                                        # the deck and its two landings
+                            elif hwp - 0.5 < ac <= hwp + 3.1 and HD < al <= HD + RA:
+                                t = (al - HD) / RA                               # the ramp on the left, going on
+                                h = zdeck + (profile(st['knots'], s0 + HD + RA) - zdeck) * t
+                            elif hwp - 0.5 < -ac <= hwp + 3.1 and HD < -al <= HD + RB:
+                                t = (-al - HD) / RB                              # the ramp on the right, going back
+                                h = zdeck + (profile(st['knots'], s0 - HD - RB) - zdeck) * t
+                            if h is None:
+                                continue
+                            if i in st['foot'] and self.own[i] == st['ix']:
+                                if abs(al) <= HD:
+                                    patch[i] = zdeck                             # the deck over the path
+                                continue                                         # (a ramp never takes the path's ground)
+                            if self.kind[i] != K_SOLID or i in self.pat_at:
+                                ok = False
+                                break
+                            cells[i] = h
+                        if not ok:
+                            break
+                    if not ok or len(patch) < 6:
+                        continue
+                    # a clear tile of solid all round the arch's own ground, but for the path it stands beside
+                    for i in cells:
+                        for j in (i - 1, i + 1, i - MW, i + MW):
+                            if j not in cells and self.kind[j] not in (K_SOLID, K_WATER) and self.own[j] != st['ix']:
+                                ok = False
+                    if not ok:
+                        continue
+                    for i, h in cells.items():
+                        self.kind[i], self.h[i], self.own[i] = K_PATH, h, -1
+                    pix = len(self.patches)
+                    for i, h in patch.items():
+                        self.pat_at.setdefault(i, []).append((pix, h))
+                    xs, ys = [i % MW for i in patch], [i // MW for i in patch]
+                    self.patches.append({'ix': pix, 'fl': pix + 1, 'upper': st['ix'], 'ref': 'arch:' + st['ref'], 'lower': [st['ref']], 'x': min(xs), 'y': min(ys), 'w': max(xs) - min(xs) + 1, 'h': max(ys) - min(ys) + 1, 'cells': patch, 'clear': RISE, 's': (s0 - HD, s0 + HD)})
+                    self.arches.append({'d': did, 'ref': st['ref'], 'fl': pix + 1, 'x': p[0], 'y': p[1], 'ux': ux * mir, 'uy': uy * mir, 'hw': hwp, 'z': zdeck, 'rl': max(RA, RB), 'hd': HD})
+                    done = True
+                    break
+                if done:
+                    break
+            if not done:
+                self.notes.append('district %s: no walk link has room for an arch' % z['key'])
+
+    def lay_props(self):
+        """things that stand on the ground and take their tiles (tools/forest/shape.json "props": [kind, x, y, tiles wide]): the
+        survey tent at 01 P. A prop's tiles are solid; the game draws the prop on them (30d)"""
+        self.props = []
+        for pr in self.shape.get('props', []):
+            kind, x, y, w = pr[0], float(pr[1]), float(pr[2]), int(pr[3])
+            for q in range(w):
+                i = int(y) * self.MW + int(x) + q
+                if w and WALK[self.kind[i]] and self.own[i] <= -2:      # only ever on a pad's ground
+                    self.kind[i], self.own[i] = K_SOLID, -1
+            self.props.append((kind, x, y, w))
 
     def quantize(self):
         self.hq = [0] * self.N
@@ -595,6 +825,24 @@ class Bake:
         for did, k in ((1, 'P'), (5, 'O'), (10, 'N')):
             p = self.pads[int(D['districts'][did - 1]['pad0']) + PADS.index(k)]
             self.camps.append((did, k, p['ix'], p['x'], p['y'], 4.0))
+        # an arena's four rim marks: just outside its ring, in the four directions furthest from its exits (and from one another)
+        self.arenas = []
+        for p in self.pads:
+            if p['kind'] != K_ARENA:
+                continue
+            picks = []
+            for _ in range(4):
+                best = None
+                for (ux, uy) in DIRS16:
+                    if any(abs(ux - q[0]) + abs(uy - q[1]) < 1e-9 for q in picks):
+                        continue
+                    if WALK[self.kind[int(p['y'] + uy * (p['R'] + 0.9)) * self.MW + int(p['x'] + ux * (p['R'] + 0.9))]]:
+                        continue                         # a mark stands on no walked ground
+                    worst = max([ux * e['ux'] + uy * e['uy'] for e in p['exits']] + [0.75 * (ux * q[0] + uy * q[1]) for q in picks] + [-1.0])
+                    if best is None or worst < best[0]:
+                        best = (worst, ux, uy)
+                picks.append((best[1], best[2]))
+            self.arenas.append((p['d'], p['ix'], p['x'], p['y'], p['R'], [(p['x'] + ux * (p['R'] + 0.9), p['y'] + uy * (p['R'] + 0.9)) for (ux, uy) in picks], len(p['exits'])))
         # gather patches: on their pad's flat middle, a quarter turn round from the seam (or 4 tiles east where the pad has none)
         self.gather = []
         for z in D['districts']:
@@ -721,6 +969,15 @@ class Bake:
         self.reach = len(seen)
         # steepest step actually walked on a strip's centre-line
         worst = 0
+        by_ref = {st['ref']: st for st in self.strips}
+        under = set()
+        for pt in self.patches:
+            for ref in pt['lower']:
+                under.add(by_ref[ref]['d'])
+        self.no_underpass = [int(z['id']) for z in D['districts'] if int(z['id']) not in under]
+        for a in self.arenas:
+            if a[6] < 2:
+                bad.append('the arena of district %d has %d exits' % (a[0], a[6]))
         for pt in self.patches:
             if pt['clear'] < 2.5:
                 bad.append('overlap patch %d: only %.2f m between %s and the ground under it' % (pt['ix'], pt['clear'], self.strips[pt['upper']]['ref']))
@@ -854,11 +1111,15 @@ def render(B, src_sha):
     lines.append('              60..89 a run of 2..31 zeros.')
     lines.append('     symbols  the 90 characters # .. ~ without < and \\ ; a varint is base 45: 45..89 a digit with more to come, 0..44 the last.')
     lines.append('     STEP     a neighbouring tile up to STEP units higher or lower is walked; more is a ledge going up, a drop going down.')
-    lines.append('     strips   the walk links then the passages, in AF.graph() order of their kind: [ref, flat core at each end (tiles)];')
+    lines.append('     strips   the walk links then the passages, in AF.graph() order of their kind: [ref, flat core at each end (tiles), bow];')
+    lines.append('              a walk link\'s centre-line is pad to pad, pushed sideways by bow * 10.3923 t (1 - t) (1 - 2 t) tiles (t 0..1 along it);')
     lines.append('              lines: a passage\'s final centre-line, x10 y10 pairs (tenths of a tile) every tile or so.')
     lines.append('     courses  [id, [x, y, z, ux, uy, half length, half width, slope m a tile along (ux, uy)] a shelf].')
     lines.append('     gates    [passage, end 0|1, pad ix, x, y, ux, uy] the 46 gate markers, facing along the passage.')
     lines.append('     camps    [district, pad, pad ix, x, y, r]; gather [id, x, y]; footholds [x, y] fixed fallbacks for the fall rule.')
+    lines.append('     arenas   [district, pad ix, x, y, r, [x, y of its four rim marks]]. props [kind, x, y, tiles taken]: things that stand (the tent).')
+    lines.append('     arches   [district, the link it spans, its deck\'s floor, x, y, ux, uy (the path\'s way there), the path\'s half width, deck z (m),')
+    lines.append('              ramp length, half the deck\'s width]: the underpass of a district: the path below, two ramps and a deck above.')
     lines.append('     secD     the district of each 16 x 16 sector (symbol value 1..12), row order; secRefs: [sector, strip ix or 100000 + course ix, ...].')
     lines.append('     patches  overlap patches, a walk surface over another: [floor 1..n, x, y, w, h, the strip it belongs to, [height in 1/Q m or -1 a')
     lines.append('              cell of the rectangle, row order]]. A patch is entered only where it meets ground within a step: its two ends.')
@@ -868,7 +1129,7 @@ def render(B, src_sha):
     lines.append('  data: "%s",' % src_sha)
     lines.append('  tiles: "%s",' % tiles)
     lines.append('  h: "%s",' % hs)
-    lines.append('  strips: [%s],' % ','.join('["%s",%s]' % (st['ref'], num(st['c'])) for st in B.strips))
+    lines.append('  strips: [%s],' % ','.join('["%s",%s,%s]' % (st['ref'], num(st['c']), num(st['bow'])) for st in B.strips))
     lines.append('  lines: {')
     for st in B.strips:
         if st['kind'] != K_PASS:
@@ -888,6 +1149,9 @@ def render(B, src_sha):
     lines.append('  camps: [%s],' % ','.join('[%d,"%s",%d,%s,%s,%s]' % (c[0], c[1], c[2], num(c[3]), num(c[4]), num(c[5])) for c in B.camps))
     lines.append('  gather: [%s],' % ','.join('["%s",%s,%s]' % (g[0], num(g[1]), num(g[2])) for g in B.gather))
     lines.append('  footholds: [%s],' % ','.join('[%s,%s]' % (num(p[0]), num(p[1])) for p in B.footholds))
+    lines.append('  arenas: [%s],' % ','.join('[%d,%d,%s,%s,%s,[%s]]' % (a[0], a[1], num(a[2]), num(a[3]), num(a[4]), ','.join('%s,%s' % (num(q[0]), num(q[1])) for q in a[5])) for a in B.arenas))
+    lines.append('  arches: [%s],' % ','.join('[%d,"%s",%d,%s]' % (a['d'], a['ref'], a['fl'], ','.join(num(a[k]) for k in ('x', 'y', 'ux', 'uy', 'hw', 'z', 'rl', 'hd'))) for a in B.arches))
+    lines.append('  props: [%s],' % ','.join('["%s",%s,%s,%d]' % (q[0], num(q[1]), num(q[2]), q[3]) for q in B.props))
     lines.append('  secD: "%s",' % ''.join(secd))
     lines.append('  secRefs: [%s],' % ','.join('[%d,%s]' % (s, ','.join(str(v) for v in sorted(touch[s]))) for s in sorted(touch)))
     lines.append('  patches: [')
@@ -896,7 +1160,7 @@ def render(B, src_sha):
         for yy in range(pt['y'], pt['y'] + pt['h']):
             for xx in range(pt['x'], pt['x'] + pt['w']):
                 cells.append(str(pt['hq'].get(yy * MW + xx, -1)))
-        lines.append('    [%d,%d,%d,%d,%d,"%s",[%s]],' % (pt['fl'], pt['x'], pt['y'], pt['w'], pt['h'], B.strips[pt['upper']]['ref'], ','.join(cells)))
+        lines.append('    [%d,%d,%d,%d,%d,"%s",[%s]],' % (pt['fl'], pt['x'], pt['y'], pt['w'], pt['h'], pt['ref'], ','.join(cells)))
     lines.append('  ],')
     lines.append('  catch: [],')
     lines.append('};')
@@ -925,6 +1189,8 @@ def main(argv):
     print('note: %d steps a quarter or two over the rule eased to it' % B.fixed)
     if B.loose:
         print('note: %d anchors stand a little off their surveyed height (a ramp reaches them): worst %s' % (len(B.loose), max(B.loose, key=lambda q: abs(q[1] - q[2]))))
+    if B.no_underpass:
+        print('note: no underpass yet in district(s) %s' % ' '.join('%02d' % d for d in B.no_underpass))
     if B.waiting:
         print('note: %d of the %d landing centres lie on a path or in a pad\'s flat middle and keep that ground until their shelf is shaped: %s'
               % (len(B.waiting), sum(len(c['land']) for c in B.courses), ' '.join('%s(%+.1f)' % (w[0][2:], w[3] - w[4]) for w in B.waiting)))

@@ -341,10 +341,11 @@ AF.mod('world', (X, made) => {
   const band = d => BANDS[bandOf[d] || 0];
   /* a link's or a passage's final centre-line, [[x, y, z (m), fl], ...] about a tile apart (ref: AF.graph().edges[i].ref of a walk
      link or a passage). The height follows the strip's own surface: over an overlap patch it is the patch */
-  const lines = new Map();
+  const lines = new Map(), BOW = new Map(); for (const q of T.raw.strips) BOW.set(q[0], q[2] || 0);
   function line(ref) { let L = lines.get(ref); if (L) return L; let pts = null;
     if (T.raw.lines[ref]) { const q = T.raw.lines[ref]; pts = []; for (let i = 0; i < q.length; i += 2) pts.push([q[i] / 10, q[i + 1] / 10]); }
-    else { const m = /^(AF\d\d):([A-P])([A-P])$/.exec(ref); if (!m) return null; const a = AF.pad(m[1], m[2]), b = AF.pad(m[1], m[3]), len = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.round(len)); pts = []; for (let i = 0; i <= n; i++) pts.push([a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n]); }
+    else { const m = /^(AF\d\d):([A-P])([A-P])$/.exec(ref); if (!m) return null; const a = AF.pad(m[1], m[2]), b = AF.pad(m[1], m[3]), dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), n = Math.max(1, Math.round(len)), bow = BOW.get(ref) || 0; pts = [];
+      for (let i = 0; i <= n; i++) { const t = i / n, k = bow * t * (1 - t) * (1 - 2 * t) * 10.392304845413264 / len; pts.push([a.x + dx * t - dy * k, a.y + dy * t + dx * k]); } }   /* (the bake's own curve: forest-bake.py link_point) */
     let z = nearest(Math.floor(pts[0][0]), Math.floor(pts[0][1]), 0); L = [];
     for (const p of pts) { const h = nearest(Math.floor(p[0]), Math.floor(p[1]), z); if (h !== NOH) z = h; L.push([p[0], p[1], z / QM, h === NOH ? 0 : bfl]); }
     lines.set(ref, L); return L; }
@@ -487,6 +488,9 @@ AF.mod('world', (X, made) => {
     gates: () => ANCH.gates || (ANCH.gates = T.raw.gates.map(q => ({ passage: q[0], end: q[1], pad: q[2], x: q[3], y: q[4], ux: q[5], uy: q[6] }))),   /* 46: where a passage meets its gate pad's rim, facing along it */
     camps: () => ANCH.camps || (ANCH.camps = T.raw.camps.map(q => ({ d: q[0], pad: q[1], ix: q[2], x: q[3], y: q[4], r: q[5] }))),   /* 01 P, 05 O, 10 N */
     gather: () => ANCH.gather || (ANCH.gather = T.raw.gather.map(q => ({ id: q[0], x: q[1], y: q[2] }))),   /* the 72 patches, in AF_DATA's order */
+    arenas: () => ANCH.arenas || (ANCH.arenas = T.raw.arenas.map(q => ({ d: q[0], ix: q[1], x: q[2], y: q[3], r: q[4], marks: [0, 1, 2, 3].map(i => ({ x: q[5][i * 2], y: q[5][i * 2 + 1] })) }))),   /* the 12 arenas M and their four rim marks */
+    arches: () => ANCH.arches || (ANCH.arches = T.raw.arches.map(q => ({ d: q[0], ref: q[1], fl: q[2], x: q[3], y: q[4], ux: q[5], uy: q[6], hw: q[7], z: q[8], rl: q[9], hd: q[10] }))),   /* a district's underpass: the link below, the deck's floor, where and which way */
+    props: () => ANCH.props || (ANCH.props = T.raw.props.map(q => ({ kind: q[0], x: q[1], y: q[2], w: q[3] }))),
     shelves: ix => { const c = T.raw.courses[ix]; return c ? c.slice(1).map(q => ({ x: q[0], y: q[1], z: q[2], ux: q[3], uy: q[4], hl: q[5], hw: q[6], slope: q[7] })) : null; },   /* a jump course's perches: centre, axis, half length and width, slope (m a tile along the axis) */
     socket: (ix, end) => { const d = AF.devices()[ix]; if (!d) return null; const e = d.ends[end ? 1 : 0], o = d.ends[end ? 0 : 1], dd = Math.hypot(o.x - e.x, o.y - e.y) || 1, h = nearest(Math.floor(e.x), Math.floor(e.y), e.z * QM); return { x: e.x, y: e.y, z: h === NOH ? e.z : h / QM, fl: h === NOH ? 0 : bfl, ux: (o.x - e.x) / dd, uy: (o.y - e.y) / dd, pad: e.pad }; },   /* a Traverse end: where it stands, the way it faces */
     STEP_M: STEP / QM, WALL_M: (WALL + 1) / QM, SEE_M: SEE / QM,
