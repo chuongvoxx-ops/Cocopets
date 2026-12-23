@@ -342,7 +342,7 @@ AF.mod('world', (X, made) => {
   const BANDS = ['shore', 'lower', 'high'];
   const band = d => BANDS[bandOf[d] || 0];
   /*<FA-world>*/ const GR = typeof AF_GROUND !== 'undefined' && typeof AF_ART !== 'undefined' ? AF_GROUND : null;
-  const artK = () => { const T = X.TS(); return Math.max(1, Math.round(T * Math.min(X.SK ? X.SK() : 1, 1.5))) / T; };   /* the pictures' sharpness: the engine's own ground pictures' (20b getChunk) */ /*</FA-world>*/
+  const artK = () => { const T = X.TS(); return Math.max(1, Math.round(T * Math.min(X.SK ? X.SK() : 1, 1.5))) / T * (low() ? 0.6 : 1); };   /* the pictures' sharpness: the engine's own ground pictures' (20b getChunk) */ /*</FA-world>*/
   /* a link's or a passage's final centre-line, [[x, y, z (m), fl], ...] about a tile apart (ref: AF.graph().edges[i].ref of a walk
      link or a passage). The height follows the strip's own surface: over an overlap patch it is the patch */
   const lines = new Map(), BOW = new Map(); for (const q of T.raw.strips) BOW.set(q[0], q[2] || 0);
@@ -530,9 +530,9 @@ AF.mod('world', (X, made) => {
     STEP_M: STEP / QM, WALL_M: (WALL + 1) / QM, SEE_M: SEE / QM,
     /* 5.4: what the engine asks */
     engine: { block, blocked, move, los: losXY, flow, petMode: () => (hopping() ? 1 : 0), air, land, holds: holdsBody, canHit, canHurt, sees, hides, canPick, /*<FA-world>*/ chunk: (cx, cy, TS, k) => (GR && GR.chunk(cx, cy, TS, k)) || chunk(cx, cy, TS, k), backdrop: (c, W, Hh, Tz) => (GR ? GR.back(c, W, Hh, Tz, X.cam, calm() ? 0 : g.t, PAL[bandOf[secD[sectorOf(X.cam.x, X.cam.y)] || 1]].mist) : backdrop(c, W, Hh, Tz)), open: GR ? GR.openAt : null, lay: c => { if (GR) GR.lay(c, X.W(), X.H(), X.TS() * (g.zoom || 1), X.cam, calm() ? 0 : g.t); } /*</FA-world>*/ },
-    start() { /*<FA-world>*/ if (typeof AF_ART !== 'undefined') AF_ART.enter({ light: band(secD[sectorOf(me.x, me.y)] || 1) }); /* (the engine is still being made here: its tile size and sharpness come with preload) */ /*</FA-world>*/ const h = nearest(Math.floor(me.x), Math.floor(me.y), X.F.forest && X.F.forest.z != null ? X.F.forest.z * QM : 0); me.afq = h === NOH ? 0 : h; me.fl = h === NOH ? 0 : bfl; me.afx = me.x; me.afy = me.y; noteFoothold(); sectorTick(); },
+    start() { /*<FA-world>*/ if (typeof AF_ART !== 'undefined') AF_ART.enter({ cap: low() ? 16e6 : 40e6, light: band(secD[sectorOf(me.x, me.y)] || 1) }); /* (the engine is still being made here: its tile size and sharpness come with preload) */ /*</FA-world>*/ const h = nearest(Math.floor(me.x), Math.floor(me.y), X.F.forest && X.F.forest.z != null ? X.F.forest.z * QM : 0); me.afq = h === NOH ? 0 : h; me.fl = h === NOH ? 0 : bfl; me.afx = me.x; me.afy = me.y; noteFoothold(); sectorTick(); },
     update(dt) {
-      /*<FA-world>*/ if (typeof AF_ART !== 'undefined') { AF_ART.setRes(X.TS() * artK()); AF_ART.pump(3); } if (GR) GR.tick(X); /*</FA-world>*/
+      /*<FA-world>*/ if (typeof AF_ART !== 'undefined') { AF_ART.setRes(X.TS() * artK()); AF_ART.pump(3); } if (GR) { GR.wake(X); GR.tick(X); } /*</FA-world>*/
       if (fall) fallTick(dt);
       else if (dropping) { if (me.jump || me.ride || me.leap || me.swIn || me.dead) dropping = false; else { dropV -= 34 * dt; me.z = Math.max(0, (me.z || 0) + dropV * dt); if (me.z <= 0) { me.z = 0; dropping = false; puff(Math.min(1.6, 0.6 - dropV * 0.06)); if (X.sfx && X.sfx.note) X.sfx.note(150, 0.07, 'sine', 0.14, 96); } } }
     },
