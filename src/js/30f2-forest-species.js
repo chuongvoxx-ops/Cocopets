@@ -18,8 +18,7 @@
    HABITS (what the population module asks, AF_SPECIES.of(sp)): calves and their defence (Brinebuck), fishing in pairs that are
    roused as pairs (Saltstilt), sheltering round the seam (Lockclaw), foraging from mushroom bed to mushroom bed (Capback), a
    fish to chase along the water (Reedvolt), a high perch to hang from (Veilwing).
-   BODIES: plain, readable 2D pictures for this pass (one cached sprite blit a body, the engine's cheapest drawing); the models,
-   their LODs and the GPU bake are pass 2 and 3 (30f3). ---------- */
+   BODIES: modelled creatures baked to pictures (30f3); the plain 2D painters below are what a device without WebGL2 sees. ---------- */
 const AF_SPECIES = (() => {
   const S = AF.S, TAU = Math.PI * 2, hyp = Math.hypot, rnd = Math.random;
   const angTo = (a, b) => { let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
@@ -338,6 +337,9 @@ AF.mod('species', (X, made) => {
       acc += sdt; if (acc < 1) return; acc = 0;
       for (const m of L.pop.bodies()) { if (m.dead || !m.afEl) continue; if (!m.aggro) { if (m.mark && m.mark.el === m.afEl) m.mark = null; m.afMarkT = 0; continue; } if (m.mark) { if (m.mark.el === m.afEl) m.mark.t = 9; m.afMarkT = 6; } else { m.afMarkT = (m.afMarkT == null ? 6 : m.afMarkT) - 1; if (m.afMarkT <= 0) { m.mark = { el: m.afEl, t: 9 }; m.afMarkT = 6; } } } },
     drawGround: AF_SPECIES.drawGround,
-    destroy() { L.pop = L.world = L.X = null; L.clouds.length = 0; },
+    /*<FA-mons>*/ /* the modelled bodies (30f3): once a frame before the drawing, and after the engine's marks are painted; without a GPU both do nothing and the painters above are used */
+    ents() { return typeof AF_SPECIES_GL !== 'undefined' ? AF_SPECIES_GL.ents(X) : []; }, drawOver() { if (typeof AF_SPECIES_GL !== 'undefined') AF_SPECIES_GL.over(); },
+    preload() { return typeof AF_SPECIES_GL !== 'undefined' ? AF_SPECIES_GL.warm(AF_SPECIES.DEF.map(d => d.id), X) : []; }, /*</FA-mons>*/
+    destroy() { /*<FA-mons>*/ if (typeof AF_SPECIES_GL !== 'undefined') AF_SPECIES_GL.close(); /*</FA-mons>*/ L.pop = L.world = L.X = null; L.clouds.length = 0; },
   };
 });
