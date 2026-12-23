@@ -40,6 +40,8 @@ AF_TRAV.TRAPS = (() => {
 AF_TRAV.parts.push((X, made, self) => {
   const me = X.me, g = X.g, W = made.world, K = AF_TRAV.TRAPS, D = AF.D.trapTypes, ALL = AF.traps();
   const low = () => !!(typeof st !== 'undefined' && st && st.lowFx), calm = () => typeof reduceMotion !== 'undefined' && !!reduceMotion;
+  /* (AF-int: the engine's keyed speed modifiers are in the monsters' API, X.ai.mvMod, on the real stage; X.mvMod in a test's stand-in) */
+  const mvMod = (k, v) => { const f = X.mvMod || (X.ai && X.ai.mvMod); if (f) try { f(k, v); } catch (e) {} };
   const note = (...a) => { try { if (X.sfx && X.sfx.note) X.sfx.note(...a); } catch (e) {} };
   const TR = AF_COURSE_DATA.traps.map(q => { const s = ALL[q[0]], T = D[s.type]; return { ix: q[0], id: s.id, d: s.d, on: s.on, type: s.type, x: q[1], y: q[2], zq: q[3], fl: 0, ux: q[4], uy: q[5], dry: q[6], trig: q[11], tell: +T.tell, live: +T.active, reset: +T.reset,
     state: 'idle', t: 0, n: 0, hold: 0, told: false, hit: new Set(), P: null, body: { x: q[1], y: q[2], afq: q[3], fl: 0, afx: q[1], afy: q[2] } }; }), byIx = new Map(TR.map(t => [t.ix, t]));
@@ -75,12 +77,12 @@ AF_TRAV.parts.push((X, made, self) => {
   function cut(t) { stats.cuts++; const inside = t.type === 'S' && level(me, t) && K.covers(t, me.x, me.y, me.r + 0.1, null), was = t.state; tell('cut', t, { was, burst: inside });
     if (inside && was !== 'live' && was !== 'reset') { t.hit.clear(); t.n++; fire(t, 0); return; }   /* (popped from inside it: it bursts on you) */
     try { X.sparks(t.P.x, t.P.y - 0.3, t.type === 'S' ? '#E9C8FF' : '#BFE89A', low() ? 4 : 9, 4); } catch (e) {} rest(t, 0); }
-  function letGo() { if (!grip) return; grip = null; try { X.mvMod('afsnare', null); } catch (e) {} }
+  function letGo() { if (!grip) return; grip = null; mvMod('afsnare', null); }
   function hurt(t) { const ST = X.ST(), ref = (ST && ST.base && ST.base.hp) || (ST && ST.hp) || 100, d = ref * K.HURT;
     if (me.dodge) { X.hurtPet(d, null, null); t.hit.add(me); return; }   /* (rolled through: a perfect dodge if it was one; not asked again this trigger) */
     if (!X.hurtPet(d, null, K.GROUND[t.type] ? { ground: true, trap: t.id } : { trap: t.id })) return;
     t.hit.add(me); stats.petHits++; tell('hit', t, { victim: 'pet', dmg: d });
-    if (t.type === 'V' && !me.dead) { letGo(); grip = { t, left: K.GRIP }; try { X.mvMod('afsnare', 0); } catch (e) {} }
+    if (t.type === 'V' && !me.dead) { letGo(); grip = { t, left: K.GRIP }; mvMod('afsnare', 0); }
     else if (t.type === 'E' && !low()) { try { X.sparks(me.x, me.y - 0.3, '#FFD447', 8, 5); } catch (e) {} } }
   const actorOf = m => (m.af.actor != null ? m.af.actor : m.af.id != null ? m.af.id : m);
   function hitBoss(actor, type) { let R = resist.get(actor); if (!R) resist.set(actor, R = {}); if ((R[type] || 0) > g.t) return { stagger: 0, resisted: true }; R[type] = g.t + K.RESIST; return { stagger: K.STAG, resisted: false }; }
