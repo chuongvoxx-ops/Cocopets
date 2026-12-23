@@ -43,7 +43,7 @@ const of = (E, hab) => E.pop.bodies().filter(m => m.af.hab === hab).sort((a, b) 
   ok(ms.length === 6 && ms.every(m => m.af.role === 'play') && Pr.fish, 'Reedvolt 04-C: six at play after a fish');
   H = habOf(E, 4, 'D'); at(E, H, 0, 12); E.run(3); ms = of(E, H.ix);
   ok(ms.length === 6 && ms.every(m => m.mv === 1 && m.z > 1 && m.mode === 'hang'), 'Veilwing 04-D: six hanging on their high perches (fliers, drawn up)');
-  ok(ms.every(m => m.mark && m.mark.el === 'light') && of(E, habOf(E, 4, 'C').ix).every(m => !m.mark || m.mark.el === 'thunder'), 'each carries its own element as its mark (the game\'s reaction system)');
+  ok(ms.every(m => !m.mark), 'grazing or hanging, they show no element'); E.W.place(E.me, ms[0].x + 3, ms[0].y, H.z); E.aggroPack(ms[0]); E.run(0.5); ok(ms[0].aggro && ms[0].mark && ms[0].mark.el === 'light', 'roused, each carries its own element as its mark (the game\'s reaction system)');
   ok(E.pop.stats.peak <= 48 && E.mons.length === E.pop.count(), `bodies in the engine: ${E.pop.count()} now, ${E.pop.stats.peak} at most (cap 48)`);
   ok(E.pop.census().total === 880 && E.pop.census().alive === 880, 'and 880 records all the while'); }
 

@@ -13,7 +13,7 @@
    A tell's seconds are the engine's own (a warn zone's life): chill slows a monster's walk, not its tell. A monster stunned or
    frozen when its tell ends does not strike. Recoveries are stamps of the stage clock (g.t).
    ELEMENT: the game's element system for monsters is the mark a hit leaves and the reaction a second element sets off (20j).
-   A forest creature is born marked with its own element and takes the mark again six seconds after a reaction has spent it:
+   A roused forest creature carries its own element as its mark (a grazing one shows none) and takes it again six seconds after a reaction has spent it:
    the first hit of another element reacts at once, a hit of its own element only refreshes the mark.
    HABITS (what the population module asks, AF_SPECIES.of(sp)): calves and their defence (Brinebuck), fishing in pairs that are
    roused as pairs (Saltstilt), sheltering round the seam (Lockclaw), foraging from mushroom bed to mushroom bed (Capback), a
@@ -35,16 +35,16 @@ const AF_SPECIES = (() => {
   const LANE = 0.6;   // the width of a Reedvolt's marked lane, tiles
   const LIVE = { pop: null, world: null, X: null, clouds: [], marks: [] };
   const can = m => !LIVE.pop || LIVE.pop.canAct(m);
-  /* HP: tuned so that one pet of the pack's level takes 60..100 s over a whole pack (tests/_forest-pop-play.js measures it
-     with the real resolver: see docs/FOREST.md, W3). K_HP is the one knob */
+  /* HP: set from hunts measured on the real stage (tests/_forest-pop-play.js: a stage 3 pet of level 36 with a five-star weapon's
+     power, its normal attack and its Strongs, alone against a whole pack), for the brief's 60..100 s. K_HP scales them all */
   const K_HP = 1;
   const DEF = [
-    { id: 'brinebuck', hp: 150, spd: 2.1, r: 0.44, dmg: 13, xp: 9, coin: 0.6, color: '#3E9C96', ext: 2.5, tip: 'Paws the ground twice, then charges in a line. Step aside and strike its flank while it turns.' },
-    { id: 'saltstilt', hp: 110, spd: 2.3, r: 0.38, dmg: 9, xp: 8, coin: 0.55, color: '#2B3F78', ext: 2.7, tip: 'Folds its bill back, then stabs twice. Step in past its knee: the bill cannot reach you there.' },
-    { id: 'lockclaw', hp: 190, spd: 1.25, r: 0.46, dmg: 14, xp: 10, coin: 0.7, color: '#C0553A', ext: 2.3, tip: 'Its great claw closes, then slams a wide arc. Circle to the small claw: no armour there, and no slam.' },
-    { id: 'capback', hp: 170, spd: 1.5, r: 0.46, dmg: 8, xp: 9, coin: 0.6, color: '#4A3F3A', ext: 2.3, tip: 'Turns its back, swells its three mushrooms and coughs a cloud behind it. Go for the snout, or hit it hard while it inhales.' },
-    { id: 'reedvolt', hp: 120, spd: 2.7, r: 0.36, dmg: 10, xp: 8, coin: 0.55, color: '#6B4A32', ext: 2.6, tip: 'Gold whiskers draw a zigzag, then it slides along it and back. Stand in the crook of a bend.' },
-    { id: 'veilwing', hp: 100, spd: 2.4, r: 0.36, dmg: 11, xp: 8, coin: 0.55, color: '#3FA89A', ext: 2.6, fly: true, tip: 'Pink hearts ring where it will land. Roll out, then hit it while it lies folded.' },
+    { id: 'brinebuck', hp: 95, spd: 2.1, r: 0.44, dmg: 13, xp: 9, coin: 0.6, color: '#3E9C96', ext: 2.5, tip: 'Paws the ground twice, then charges in a line. Step aside and strike its flank while it turns.' },
+    { id: 'saltstilt', hp: 86, spd: 2.3, r: 0.38, dmg: 9, xp: 8, coin: 0.55, color: '#2B3F78', ext: 2.7, tip: 'Folds its bill back, then stabs twice. Step in past its knee: the bill cannot reach you there.' },
+    { id: 'lockclaw', hp: 70, spd: 1.25, r: 0.46, dmg: 14, xp: 10, coin: 0.7, color: '#C0553A', ext: 2.3, tip: 'Its great claw closes, then slams a wide arc. Circle to the small claw: no armour there, and no slam.' },
+    { id: 'capback', hp: 90, spd: 1.5, r: 0.46, dmg: 8, xp: 9, coin: 0.6, color: '#4A3F3A', ext: 2.3, tip: 'Turns its back, swells its three mushrooms and coughs a cloud behind it. Go for the snout, or hit it hard while it inhales.' },
+    { id: 'reedvolt', hp: 89, spd: 2.7, r: 0.36, dmg: 10, xp: 8, coin: 0.55, color: '#6B4A32', ext: 2.6, tip: 'Gold whiskers draw a zigzag, then it slides along it and back. Stand in the crook of a bend.' },
+    { id: 'veilwing', hp: 75, spd: 2.4, r: 0.36, dmg: 11, xp: 8, coin: 0.55, color: '#3FA89A', ext: 2.6, fly: true, tip: 'Pink hearts ring where it will land. Roll out, then hit it while it lies folded.' },
   ];
   const BY = {}; DEF.forEach((d, i) => { d.sp = AF_DATA.species.findIndex(s => s.id === d.id); d.mon = 'af' + d.id; d.el = AF_DATA.species[d.sp].el; d.name = AF_DATA.species[d.sp].name; BY[d.mon] = d; });
   /* ---- an attack: its tell is a warn zone, the zone's end is the strike ---- */
@@ -198,7 +198,7 @@ const AF_SPECIES = (() => {
     reedvolt: {
       habit: 'fish', role: () => 'play',
       /* they chase a fish: a point that darts along the water's edge (or round the pack's path) */
-      place(P, b, out, q) { const t = q.t / 1000, c = P.water || [P.ax, P.ay], fx = c[0] + Math.cos(t * 0.9 + P.hab) * 1.8 + Math.cos(t * 2.3) * 0.5, fy = c[1] + Math.sin(t * 1.3 + P.hab * 2) * 1.2; P.fish = [fx, fy]; out[0] = fx + q.dx * 0.45; out[1] = fy + q.dy * 0.45; out[2] = 'play'; out[3] = Math.atan2(fy - (c[1] + q.dy), fx - (c[0] + q.dx)); return true; },
+      place(P, b, out, q) { const t = q.t / 1000, c = P.water || [P.ax, P.ay], fx = c[0] + Math.cos(t * 0.9 + P.hab) * 1.8 + Math.cos(t * 2.3) * 0.5, fy = c[1] + Math.sin(t * 1.3 + P.hab * 2) * 1.2; P.fish = [fx, fy]; out[0] = fx + q.dx * 0.85; out[1] = fy + q.dy * 0.85; out[2] = 'play'; out[3] = Math.atan2(fy - (c[1] + q.dy), fx - (c[0] + q.dx)); return true; },
       walkMode: () => 'run', rouse: (m, b, P, d) => d < 5.2,
     },
     veilwing: {
@@ -209,7 +209,7 @@ const AF_SPECIES = (() => {
       born(m) { m.z = 1.35; m.afClaw = m.af.n % 2 ? -1 : 1; }, rouse: (m, b, P, d) => d < 3.4,
     },
   };
-  const BYSP = []; DEF.forEach(d => { BYSP[d.sp] = Object.assign({ def: d, mon: d.mon, el: d.el }, HAB[d.id]); const born0 = BYSP[d.sp].born; BYSP[d.sp].born = (m, b, P) => { m.mark = { el: d.el, t: 9 }; m.afEl = d.el; m.cd = 0.6 + rnd(); if (born0) born0(m, b, P); }; });
+  const BYSP = []; DEF.forEach(d => { BYSP[d.sp] = Object.assign({ def: d, mon: d.mon, el: d.el }, HAB[d.id]); const born0 = BYSP[d.sp].born; BYSP[d.sp].born = (m, b, P) => { m.afEl = d.el; m.cd = 0.6 + rnd(); if (born0) born0(m, b, P); }; });
 
   /* ---------- registration: the engine's tables ---------- */
   if (typeof MON !== 'undefined') for (const d of DEF) MON[d.mon] = { name: d.name, from: 999, hp: d.hp * K_HP, spd: d.spd, r: d.r, dmg: d.dmg, xp: d.xp, coin: d.coin, color: d.color, bio: [], tip: d.tip, kit: [], fly: !!d.fly, af: d.sp, el: d.el };
@@ -323,8 +323,9 @@ AF.mod('species', (X, made) => {
     update(dt) { const cs = L.clouds, t = X.g.t, me = X.me;
       for (let i = cs.length - 1; i >= 0; i--) { const q = cs[i]; if (t >= q.until || q.src.dead || q.src.afGone) { if (q.src.dead || q.src.afGone) { const zs = X.zones; for (let j = zs.length - 1; j >= 0; j--) if (zs[j].src === q.src && zs[j].kind === 'poison') zs.splice(j, 1); } cs.splice(i, 1); continue; }
         if (t >= q.next) { q.next = t + 0.4; if (Math.hypot(me.x - q.x, me.y - q.y) < q.r) X.hurtPet(q.src.dmg * 0.45, q.src, { dot: true, ground: true }); } } },
-    slow(sdt) { if (!L.pop) return; acc += sdt; if (acc < 1) return; acc = 0;
-      for (const m of L.pop.bodies()) { if (m.dead || !m.afEl) continue; if (m.mark) { if (m.mark.el === m.afEl) m.mark.t = 9; m.afMarkT = 6; } else { m.afMarkT = (m.afMarkT == null ? 6 : m.afMarkT) - 1; if (m.afMarkT <= 0) { m.mark = { el: m.afEl, t: 9 }; m.afMarkT = 6; } } } },
+    slow(sdt) { if (!L.pop) return; for (const m of L.pop.bodies()) if (m.aggro && !m.mark && !(m.afMarkT > 0) && m.afEl) { m.mark = { el: m.afEl, t: 9 }; m.afMarkT = 6; }   /* (roused: it shows its element) */
+      acc += sdt; if (acc < 1) return; acc = 0;
+      for (const m of L.pop.bodies()) { if (m.dead || !m.afEl) continue; if (!m.aggro) { if (m.mark && m.mark.el === m.afEl) m.mark = null; m.afMarkT = 0; continue; } if (m.mark) { if (m.mark.el === m.afEl) m.mark.t = 9; m.afMarkT = 6; } else { m.afMarkT = (m.afMarkT == null ? 6 : m.afMarkT) - 1; if (m.afMarkT <= 0) { m.mark = { el: m.afEl, t: 9 }; m.afMarkT = 6; } } } },
     drawGround: AF_SPECIES.drawGround,
     destroy() { L.pop = L.world = L.X = null; L.clouds.length = 0; },
   };
