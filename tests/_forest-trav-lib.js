@@ -25,7 +25,7 @@ function runCourse(env, c, A, B, o) {
         if (!pressed && (dEdge <= (o.lead == null ? 0.5 : o.lead) || still > 2)) { pressed = env.jump(); if (pressed) out.hops++; }
         env.frame(h.ax ? 0 : sg, h.ax ? sg : 0); out.frames++; if (Math.hypot(me.x - px, me.y - py) < 0.01) still++; else still = 0;
         if (pressed && !me.jump && !me.ride && (me.z || 0) < 0.01) break; }
-      const a = h.ax ? me.y : me.x, over = sg * (a - near) >= 1 && env.zq() === h.zl;
+      const a = h.ax ? me.y : me.x, over = sg * (a - near) >= 1 && env.zq() >= h.zl - 4;      /* past the far edge, on the perch (not down in the trench or the pocket) */
       if (env.falls() > fb || !over) { out.log.push(`hop ${i + 1}: ${env.falls() > fb ? 'fell' : 'short'} (at ${me.x.toFixed(2)}, ${me.y.toFixed(2)}, ${env.zq() / 4} m)`); out.falls = env.falls() - f0; out.failed = i; out.at = [me.x, me.y]; return out; } }
     if (!go(nx[0], nx[1], 0.35, 900, true)) { out.log.push(`did not reach landing ${i + 2}`); out.at = [me.x, me.y]; return out; } }
   if (!go(P1.x, P1.y, 0.6, 900, true)) { out.log.push('did not reach the far pad'); out.at = [me.x, me.y]; return out; }

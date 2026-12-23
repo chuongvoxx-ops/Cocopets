@@ -105,13 +105,15 @@ function author(c) {
       for (let u = 0.5; u <= d; u += 0.25) { const x = s.x + (pd.x - s.x) * u / d, y = s.y + (pd.y - s.y) * u / d; if (ground(Math.floor(x), Math.floor(y))) { rim = { x, y, hq: H[idx(Math.floor(x), Math.floor(y))], u }; break; } }
       if (rim) parts.push((x, y) => inCap(x, y, s.x, s.y, rim.x, rim.y, 1.75)); else notes.push(`landing ${s.i + 1}: no pad ground found toward ${s.i === 0 ? c.ab[0] : c.ab[1]}`); }
     const x0 = Math.floor(s.x) - 9, x1 = Math.floor(s.x) + 9, y0 = Math.floor(s.y) - 9, y1 = Math.floor(s.y) + 9;
+    // (a landing cut into a rim more than 1.5 m off the pad's level keeps a band of the rim, on the pad's side, for a step: the pad is met straight on)
+    const pdE = s.i === 0 ? a : b, tall = !!s.carve && Math.abs(s.pad - s.hq) > 6, ringOf = (cx, cy) => Math.hypot(cx - pdE.x, cy - pdE.y);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const p = [x, y]; if (!cuts.every(f => f(p))) continue; const cx = x + 0.5, cy = y + 0.5; if (!parts.some(f => f(cx, cy))) continue;
       let h = hAt(x, y);
       if (rim) { const vx = rim.x - s.x, vy = rim.y - s.y, t = ((cx - s.x) * vx + (cy - s.y) * vy) / (vx * vx + vy * vy); if (t > 0.15 && inCap(cx, cy, s.x, s.y, rim.x, rim.y, 1.75) && !((cx - s.x) ** 2 + (cy - s.y) ** 2 <= 1.3 * 1.3)) h = Math.round(s.hq + (rim.hq - s.hq) * Math.min(1, t)); }
-      put(x, y, 6, h, 'perch' + s.i, false, s.carve && inBody(cx, cy)); }
+      put(x, y, 6, h, 'perch' + s.i, false, s.carve && inBody(cx, cy) && (!tall || ringOf(cx, cy) >= CORE(pdE.k) + 2.1)); }
     // a landing cut into a pad's rim more than 1.5 m off the pad's level: a permanent step between them (each riser a hop of 1.5 m at the most)
     if (s.carve && Math.abs(s.pad - s.hq) > 6) { if (Math.abs(s.pad - s.hq) > 12) notes.push(`landing ${s.i + 1}: ${Math.abs(s.pad - s.hq) / Q} m off its pad needs more than one step`);
-      const th = s.hq + Math.round((s.pad - s.hq) / 2); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const d = Math.hypot(x + 0.5 - s.x, y + 0.5 - s.y); if (d > 2.3 && d <= 4.0 && ground(x, y) && carvable(x, y) && !tiles.has(idx(x, y))) put(x, y, 6, th, 'tread' + s.i, true, true); } }
+      const th = s.hq + Math.round((s.pad - s.hq) / 2); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const d = Math.hypot(x + 0.5 - s.x, y + 0.5 - s.y); if (d <= 4.2 && ground(x, y) && carvable(x, y) && !tiles.has(idx(x, y)) && (d > 2.3 || ringOf(x + 0.5, y + 0.5) < CORE(pdE.k) + 2.1)) put(x, y, 6, th, 'tread' + s.i, true, true); } }
     // the lip rows: level, the lane's four tiles, two rows deep, locked
     for (const [h, far] of [[prev, true], [next, false]]) { if (!h) continue; for (let r = 1; r <= 2; r++) for (let cc = h.c0; cc <= h.c1; cc++) { const [x, y] = h.cell(h.t + (far ? h.sg : -h.sg) * r, cc); if (r === 1) { tiles.delete(idx(x, y)); put(x, y, 6, h.zl, 'lip' + h.i + (far ? 'b' : 'a'), true); } else if (!tiles.has(idx(x, y))) put(x, y, 6, hAt(x, y), 'perch' + s.i); } }
     if (!s.on) { const i0 = idx(Math.floor(s.x), Math.floor(s.y)), t0 = tiles.get(i0); if (t0) { t0.h = s.hq; t0.lock = true; } else notes.push(`landing ${s.i + 1}: its own tile could not be laid`); }
@@ -123,13 +125,14 @@ function author(c) {
     const floor = h.kind === 'air' ? null : h.zl - rq(h.depth), e = h.side > 0 ? h.c1 : h.c0;
     for (let cc = h.c0; cc <= h.c1; cc++) { const [x, y] = h.cell(h.t, cc); tiles.delete(idx(x, y)); put(x, y, floor == null ? 8 : 6, floor == null ? 0 : floor, 'trench' + h.i, true); }
     { const [x, y] = h.cell(h.t, e - h.side * 4); tiles.delete(idx(x, y)); put(x, y, 8, 0, 'edge' + h.i, true); }      // the far side of the lane: open air
-    // the pocket: two tiles beyond the lane. Beside open air: 1.75 m under the lips. A gully: its own floor. Where that is deeper than 1.25 m the outer tile is a permanent step up to 1.25 m under the lips
+    // the pocket: two tiles beyond the lane. Beside open air: 1.75 m under the lips. A gully: its own floor. Where that is deeper than 1.25 m the outer tile is a permanent step, a metre up at the most, toward 1.25 m under the lips
     const pf = floor == null ? h.zl - 7 : floor, p1 = h.cell(h.t, e + h.side), p2 = h.cell(h.t, e + h.side * 2), p3 = h.cell(h.t, e + h.side * 3);
     tiles.delete(idx(p1[0], p1[1])); tiles.delete(idx(p2[0], p2[1])); if (free(p3[0], p3[1])) tiles.delete(idx(p3[0], p3[1]));
-    put(p1[0], p1[1], 6, pf, 'pocket' + h.i, true); const step = Math.max(pf, h.zl - 5); put(p2[0], p2[1], 6, step, 'pocket' + h.i, true); put(p3[0], p3[1], 8, 0, 'edge' + h.i, true);
+    put(p1[0], p1[1], 6, pf, 'pocket' + h.i, true); const step = Math.max(pf, Math.min(h.zl - 5, pf + 4)); put(p2[0], p2[1], 6, step, 'pocket' + h.i, true); put(p3[0], p3[1], 8, 0, 'edge' + h.i, true);
     h.pocket = [p1[0] + 0.5, p1[1] + 0.5, pf]; h.step = [p2[0] + 0.5, p2[1] + 0.5, step];
     // beside the pocket, on both perches' flanks: ground at the lips' level to hop back up onto (the lane's own rows, one tile wider)
-    for (const r of [-1, 1]) { const [x, y] = h.cell(h.t + r, e + h.side); tiles.delete(idx(x, y)); put(x, y, 6, h.zl, 'flank' + h.i, true); }
+    for (const r of [-1, 1]) { const [x, y] = h.cell(h.t + r, e + h.side); tiles.delete(idx(x, y)); put(x, y, 6, h.zl, 'flank' + h.i, true);
+      const [x2, y2] = h.cell(h.t + r, e + h.side * 2); if (free(x2, y2)) { tiles.delete(idx(x2, y2)); put(x2, y2, 8, 0, 'edge' + h.i, true); } }      // (nothing beside the pocket's outer tile: the way out is the hop up onto a flank)
     if (floor == null) { const lo = h.cell(h.t, Math.min(h.c0, h.c1) - 1), hi = h.cell(h.t, Math.max(h.c0, h.c1) + 1); catches.push([Math.min(lo[0], hi[0]) - (h.ax ? 0 : 0.5), Math.min(lo[1], hi[1]) - (h.ax ? 0.5 : 0), Math.max(lo[0], hi[0]) + 1 + (h.ax ? 0 : 0.5), Math.max(lo[1], hi[1]) + 1 + (h.ax ? 0.5 : 0), h.pocket[0], h.pocket[1]]); }
   }
   // ease the perches: no step over a metre between two of a perch's own tiles (lips, landing centres and pockets stay)
@@ -185,5 +188,5 @@ fs.writeFileSync(path.join(HERE, 'courses.json'), body);
 const J = path.join(ROOT, 'src', 'js', '30e-forest-traverse.js'), A0 = '/*<AF-COURSE-DATA>*/', A1 = '/*</AF-COURSE-DATA>*/';
 const table = A0 + ' /* GENERATED by tools/forest/courses-make.js: the authored jump courses (stations [x, y, height in quarter metres, 1 = on ground that was there]; a hop: axis 0 x | 1 y, its way, the trench\'s tile row, the lane c0..c1 across, the pocket\'s side, the lips\' level, pocket and step [x, y, quarter metres]) */\nconst AF_COURSE_DATA = { reach: ' + JSON.stringify(outJ.reach) + ', courses: [\n' + metas.map(m => '  ' + JSON.stringify(m)).join(',\n') + '\n] };\n' + A1;
 if (fs.existsSync(J)) { let s = fs.readFileSync(J, 'utf8'); const i = s.indexOf(A0), j = s.indexOf(A1); if (i >= 0 && j > i) { s = s.slice(0, i) + table + s.slice(j + A1.length); fs.writeFileSync(J, s); log('updated the course table in src/js/30e-forest-traverse.js'); } else console.log('courses-make: no course-data markers in 30e-forest-traverse.js'); }
-else fs.writeFileSync(path.join(HERE, 'courses-table.js.txt'), table + '\n');
+else console.log('courses-make: src/js/30e-forest-traverse.js is not there: the table was not written');
 log(`wrote tools/forest/courses.json: ${metas.length} courses, ${metas.reduce((s, m) => s + m.hops.filter(h => !h.ground).length, 0)} hops`);
