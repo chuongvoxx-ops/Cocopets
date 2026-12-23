@@ -42,7 +42,8 @@ const AF_B2 = (() => {
         put((u, v) => { const i = round(u * (N - 1)), a = v * TAU, R0 = r(u), f = fr[i]; return add(P[i], add(mul(f[0], cos(a) * R0), mul(f[1], sin(a) * R0 * (o.flat || 1)))); }, N - 1, K, m, { e: (u, v) => v, a: u => L[round(u * (N - 1))], x: () => 0.3, flip: true, cv: true }); return G; },
       /* a horn / claw / spine: through the points of a cubic, thick r0, to a point; tin: it starts thin (its root hidden) */
       horn(p, r0, m, nn, k, o) { o = o || {}; const P = []; nn = n(nn); for (let i = 0; i <= nn; i++) P.push(bez(p, i / nn)); return G.wire(P, u => r0 * pow(1 - u, o.pw || 0.8) * (o.tin ? 0.25 + 0.75 * ss(0, o.tin, u) : 1) + 0.004, m, k || 5, o); },
-      ell(c, r, m, s, g) { B.m(m); B.ell(c, r, { seg: n(s || 10), rings: n(g || 6) }); return G; },
+      /* an ellipsoid; uv = (from under to over, w: which part of a skin it shows) */
+      ell(c, r, m, s, g, w) { put((u, v) => { const t = PI * (1 - u), a = v * TAU, q = sin(t); return [c[0] + r[0] * q * cos(a), c[1] + r[1] * q * sin(a), c[2] + r[2] * cos(t)]; }, n(g || 6), n(s || 10), m, { e: () => w || 0, flip: true, cv: true }); return G; },
       /* a pointed scale / plate / feather blade: root p, along d, its face nn; L long, W half wide, a rim of material rm; uv = (0 root .. 1 tip, |across|) */
       blade(p, d, nn, L, W, m, o) { o = o || {}; const D = nrm(d), Y = nrm(cross(nn, D)), N0 = cross(D, Y), prof = o.prof || (u => pow(sin(PI * (0.12 + 0.88 * u)), 0.7)), cup = o.cup || 0, bend = o.bend || 0;
         const at = (u, s) => add(add(add(p, mul(D, L * u)), mul(Y, W * prof(u) * s + (o.side || 0) * u * u)), mul(N0, (o.lift || 0) * u + bend * u * u - cup * s * s * W * prof(u)));
@@ -91,6 +92,11 @@ const AF_B2 = (() => {
       tris: () => (M.parts || []).reduce((s, p) => s + p.g.tris, 0),
       /* the bones for a pose: every part's palette filled. S.st keeps the springs */
       solve(S) { M.build(); const s = S.st || (S.st = {}), snap = s.t == null || S.t < s.t || S.t - s.t > 0.5, dt = snap ? 0 : min(0.1, S.t - s.t); s.t = S.t; M.F.sc.fill(1); M.info = D.solve(S, s, dt, M.F, spring(s, dt, snap), snap) || {}; for (const p of M.parts) M.F.pal(p.pal, p.bones); return M; } };
+    /* draw(c, S): solved, drawn by the kit's live path (its shadow on the ground at S.gz under it) and laid on the canvas; false: no GPU, or its program is still being made
+       (the caller draws its plain figure). M.at() then gives a place of the model on the canvas: the effects over it */
+    M.draw = (c, S) => { if (typeof AF_ART === 'undefined' || !AF_ART.usable()) return false; M.solve(S); const I = M.items || (M.items = M.parts.map(p => ({ g: p.g, bones: p.pal, f: null }))); for (const i of I) i.f = M.info.f;
+      const m = c.getTransform ? c.getTransform() : null, dev = m ? max(0.3, hypot(m.a, m.b)) : 1, L = AF_ART.live(I, Object.assign({ px: min(S.px || (low() ? 58 : 96), S.T * dev), t: S.t % 600, shadow: 1, wait: S.wait }, S.live)); if (!L) return false; M.box = [L.sw, L.sh, L.k]; if (D.under) D.under(c, S, M.info); AF_ART.blit(c, L, S.X, S.Y, S.T, S.alpha); if (D.over) D.over(c, S, M.info); return true; };
+    M.at = (S, p) => [S.X + p[0] * S.T, S.Y + (p[1] * GY - p[2] * ZK) * S.T];
     return (MODELS[id] = M); }
   return { sin, cos, max, min, pow, abs, sqrt, atan2, hypot, PI, TAU, GY, ZK, cl, lerp, ss, hash, angd, add, sub, mul, dot, cross, nrm, mix, se, tab, bez, part, frames, spring, reduce, low, dirM, blink, model, MODELS, floor, round, sign, exp };
 })();

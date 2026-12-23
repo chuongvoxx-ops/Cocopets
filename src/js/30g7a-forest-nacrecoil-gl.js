@@ -12,7 +12,7 @@ const AF_NACRE = (() => {
   /* half width of the body at s tiles behind the head's joint */
   const RT = [[0, 0.33], [0.5, 0.35], [1.2, 0.42], [2.2, 0.5], [3.4, 0.51], [4.6, 0.44], [5.8, 0.33], [6.9, 0.21], [7.7, 0.12], [8.2, 0.05]], rad = s => tab(RT, s)[1];
   /* ---- the bones ---- */
-  const SP = 0, HD = NS, JW = HD + 1, PR = HD + 2, LD = HD + 3, WK = HD + 5, NW = 10, FN = WK + 2 * NW;
+  const SP = 0, HD = NS, JW = HD + 1, PR = HD + 2, LD = HD + 3, PQ = HD + 5, WK = HD + 7, NW = 10, FN = WK + 2 * NW;
   /* the fins: where on the body (s), how far round from the back (phi), length, root chord, rays, layback; pairs are mirrored. The last lone
      fin is the one that stands up before Sluice; the two tail lobes stream behind */
   const FINS = [];
@@ -24,7 +24,7 @@ const AF_NACRE = (() => {
   const NB = FN + FINS.length * 2;
   const PC = [1.7, 0, -0.27], PRAD = 0.35;
   function rest(F) { const R = F.rest, set = (i, x, y, z) => { R[i * 3] = x; R[i * 3 + 1] = y; R[i * 3 + 2] = z; };
-    for (let i = 0; i < NS; i++) set(SP + i, -i * SEG, 0, 0); set(HD, 0, 0, 0); set(JW, 0.16, 0, -0.12); set(PR, PC[0], PC[1], PC[2]); set(LD, 0.52, -0.335, 0.19); set(LD + 1, 0.52, 0.335, 0.19);
+    for (let i = 0; i < NS; i++) set(SP + i, -i * SEG, 0, 0); set(HD, 0, 0, 0); set(JW, 0.16, 0, -0.12); set(PR, PC[0], PC[1], PC[2]); set(PQ, 0, 0, 0); set(PQ + 1, 0, 0, 0); set(LD, 0.52, -0.335, 0.19); set(LD + 1, 0.52, 0.335, 0.19);
     for (let i = 0; i < 2 * NW; i++) set(WK + i, -(i % NW) * 0.3, 0, 0); for (const f of FINS) { set(FN + f.i * 2, 0, 0, 0); set(FN + f.i * 2 + 1, -0.33 * f.L * sin(f.back), 0, 0.33 * f.L * cos(f.back)); } }
 
   /* ================= the meshes ================= */
@@ -39,13 +39,13 @@ const AF_NACRE = (() => {
       const pl = (s0, a0, len, ha, lift, rim, nu, nv, sd) => { const at = (u, q) => { const w = pow(sin(PI * (0.24 + 0.76 * u)), 0.8) * (1 - 0.15 * u); return skin(s0 + len * (u - 0.1 * abs(q) * u), a0 + ha * w * q, 0.018 + lift * u * u + 0.03 * (1 - q * q) * sin(PI * u)); };
         G.sheet((u, v) => at(u, v * 2 - 1), G.n(nu), G.n(nv), NAC, { out: [0, sin(a0), cos(a0)], a: u => u * 0.98 + sd, x: (u, v) => abs(v * 2 - 1) });
         const P = [], K = G.n(5); for (let i = 0; i <= K; i++) P.push(at(0.12 + 0.88 * i / K, -1)); for (let i = K - 1; i >= 0; i--) P.push(at(0.12 + 0.88 * i / K, 1)); G.wire(P, () => rim, GOLD, 3, { up: [0, sin(a0), cos(a0)] }); };
-      for (let i = 0; i < 21; i++) { const s = 0.3 + i * 0.355, r = rad(s); pl(s, 0, 0.74 * (0.6 + 0.8 * r), 0.62, 0.1 * (0.5 + r), 0.016 + 0.018 * r, 4, 4, i); }
+      for (let i = 0; i < 21; i++) { const s = 0.3 + i * 0.355, r = rad(s); pl(s, 0, 0.76 * (0.6 + 0.8 * r), 0.5, 0.1 * (0.5 + r), 0.016 + 0.018 * r, 4, 4, i); }
       /* the breast: long chevrons down the sides of the neck and at the great bends */
       for (const g of [1, -1]) { for (let i = 0; i < 4; i++) pl(0.35 + i * 0.42, g * 1.72, 0.78, 0.42, 0.05, 0.022, 4, 3, 30 + i); for (let i = 0; i < 3; i++) pl(3.0 + i * 0.5, g * 1.5, 0.62, 0.3, 0.04, 0.018, 3, 2, 40 + i); }
     }); }
   /* a fin about its own root: x back is minus, z out along it, y its face. Rays fan from the root and lie back; the trailing edge is scalloped */
   function buildFin(G, f) { const A = FN + f.i * 2, n = f.nr, sp = f.tail ? 0.42 : 0.95;
-    const at = (u, v) => { const th = f.back - sp * 0.5 + sp * v, sc = 1 - 0.17 * abs(sin(v * n * PI)) * ss(0.6, 1, u), l = f.L * (1 - (f.tail ? 0.45 : 0.6) * pow(v, 1.2)) * sc * u, cv = (0.72 - 0.3 * v) * u * u, a = th + cv; return [f.ch * (0.5 - v) - l * sin(a), 0.05 * u * sin(v * n * PI) * f.L + (f.pair || 1) * 0.16 * u * u * f.L, l * cos(a)]; };
+    const at = (u, v) => { const th = f.back - sp * 0.5 + sp * v, sc = 1 - 0.13 * abs(sin(v * n * PI)) * ss(0.6, 1, u), l = f.L * (1 - (f.tail ? 0.45 : 0.6) * pow(v, 1.2)) * sc * u, cv = (0.6 - 0.35 * v) * u * u, a = th + cv; return [f.ch * (0.5 - v) - l * sin(a), 0.05 * u * sin(v * n * PI) * f.L + (f.pair || 1) * 0.16 * u * u * f.L, l * cos(a)]; };
     G.on(p => { const h = (-p[0] * sin(f.back) + p[2] * cos(f.back)) / f.L; return [A, A + 1, ss(0.12, 0.62, h)]; }, () => {
       G.sheet(at, G.n(7), n * (G.q > 0.8 ? 4 : 2), FIN, { e: (u, v) => v * n, a: u => u, x: (u, v) => v, out: [0, 1, 0] });
       const E = []; for (let i = 0; i <= 8; i++) E.push(at(i / 8, 0)); G.wire(E, u => 0.05 * (1 - u) + 0.008, GOLD, 4);     // (the leading spine)
@@ -59,7 +59,7 @@ const AF_NACRE = (() => {
       G.loft(SK, 22, 18, HIDE, { a: u => 20 + u * 2, d: (x, a) => 1 + 0.05 * sin(x * 9) * max(0, cos(a)) });
       /* the brow: a gold blade over each eye running back into the great horns; lesser spines under them */
       for (const g of [1, -1]) {
-        G.horn([[0.98, 0.15 * g, 0.15], [0.66, 0.3 * g, 0.4], [0.2, 0.42 * g, 0.46], [-0.4, 0.46 * g, 0.52]], 0.05, GOLD, 9, 5, { pw: 0.35, tin: 0.3 });
+        G.horn([[0.98, 0.13 * g, 0.16], [0.7, 0.22 * g, 0.4], [0.24, 0.36 * g, 0.5], [-0.4, 0.44 * g, 0.54]], 0.045, GOLD, 9, 5, { pw: 0.35, tin: 0.3 });
         G.horn([[0.12, 0.27 * g, 0.36], [-0.5, 0.42 * g, 0.52], [-1.05, 0.62 * g, 0.42], [-1.45, 0.52 * g, 0.86]], 0.1, GOLD, 11, 6, { pw: 0.8, tin: 0.12 });
         G.horn([[-0.02, 0.38 * g, 0.24], [-0.5, 0.62 * g, 0.3], [-0.85, 0.82 * g, 0.2], [-1.15, 0.86 * g, 0.44]], 0.065, GOLD, 8, 5, { tin: 0.15 });
         G.horn([[-0.5, 0.42 * g, 0.5], [-0.72, 0.4 * g, 0.72], [-0.92, 0.45 * g, 0.86], [-1.02, 0.42 * g, 1.06]], 0.042, GOLD, 6, 4);
@@ -73,7 +73,7 @@ const AF_NACRE = (() => {
         G.ell([1.32, 0.13 * g, 0.18], [0.13, 0.085, 0.075], HIDE, 9, 6); G.ell([1.41, 0.16 * g, 0.185], [0.045, 0.045, 0.035], MOUTH, 6, 4);
         for (let i = 0; i < 6; i++) { const x = 1.34 - i * 0.16, w = tab(SK, x)[2] * 0.88; G.horn([[x, w * g, -0.08], [x + 0.02, (w + 0.02) * g, -0.13], [x, (w + 0.01) * g, -0.19], [x - 0.04, w * g, -0.23 - (i === 0 ? 0.08 : 0)]], i === 0 ? 0.034 : 0.024, IVO, 3, 4); } }
       /* the crest: a row of nacre leaves from the snout to the nape */
-      for (let i = 0; i < 5; i++) G.blade([0.95 - i * 0.28, 0, tab(SK, 0.95 - i * 0.28)[3] + tab(SK, 0.95 - i * 0.28)[1] + 0.012], [-1, 0, [0.42, 0.42, 0.2, 0.1, 0.12][i]], [0, 0, 1], 0.42 + 0.05 * i, 0.1 + 0.03 * i, NAC, { nu: 4, nv: 4, cup: 0.3, a: u => u + 60 + i, rim: 0.014, rm: GOLD, rn: 4 });
+      for (let i = 0; i < 5; i++) G.blade([0.95 - i * 0.28, 0, tab(SK, 0.95 - i * 0.28)[3] + tab(SK, 0.95 - i * 0.28)[1] + 0.012], [-1, 0, [0.55, 0.5, 0.34, 0.24, 0.24][i]], [0, 0, 1], 0.42 + 0.05 * i, 0.1 + 0.03 * i, NAC, { nu: 4, nv: 4, cup: 0.3, a: u => u + 60 + i, rim: 0.014, rm: GOLD, rn: 4 });
       G.loft([[0.0, -0.13, 0.28, 0.03, 0.03], [0.6, -0.12, 0.24, 0.02, 0.03], [1.36, -0.1, 0.16, 0.02, 0.02]], 5, 8, MOUTH);
     });
     G.on(JW, () => {
@@ -84,7 +84,7 @@ const AF_NACRE = (() => {
         G.horn([[1.5, 0.42 * g, -0.4], [1.62, 0.52 * g, -0.4], [1.66, 0.62 * g, -0.32], [1.58, 0.7 * g, -0.2]], 0.035, GOLD, 5, 4);
         for (let i = 0; i < 3; i++) G.blade([0.95 - 0.22 * i, 0.15 * g, -0.25], [-0.9, 0.18 * g, -0.8], [0.4, 0.6 * g, -0.4], 0.36 + 0.05 * i, 0.05, IVO, { nu: 3, nv: 1, bend: 0.06 }); }
     });
-    G.on(PR, () => G.ell(PC, [PRAD, PRAD, PRAD], PEARL, 24, 15));
+    G.on(PR, () => G.ell(PC, [PRAD, PRAD, PRAD], PEARL, 24, 15)); for (const k of [0, 1]) G.on(PQ + k, () => G.ell([0, 0, 0], [PRAD * 0.8, PRAD * 0.8, PRAD * 0.8], PEARL, 14, 9));     // (its two reflections: Pearl volley)
     for (let k = 0; k < 2; k++) { const g = k ? 1 : -1, z = 0.19; G.on(LD + k, () => { G.sheet((u, v) => { const a = -0.25 + u * (PI + 0.5), b = lerp(0.02, 0.5, v) * PI; return [0.52 - 0.168 * cos(a) * sin(b), (0.335 + 0.098 * cos(b)) * g, z + 0.002 + 0.132 * sin(a) * sin(b)]; }, 7, 4, HIDE, { out: [0, g, 0], e: () => 0.05, a: () => 20.5 }); });
       /* a whisker: a rope of eight bones */
       G.on(p => { const f = cl(-p[0] / 0.3, 0, NW - 1.001), i = floor(f); return [WK + k * NW + i, WK + k * NW + i + 1, f - i]; }, () => { const P = []; for (let i = 0; i <= 27; i++) P.push([-i * 0.1, 0, 0]); G.wire(P, u => 0.04 * pow(1 - u, 0.6) + 0.007, IVO, 4); }); }
@@ -98,26 +98,26 @@ const AF_NACRE = (() => {
     const SC = `vec2 g=vec2(s.q.x*5.4,s.q.y*9.);float d=1.,hs=0.;vec2 ci=vec2(0.);for(int k=1;k>=0;k--){float i=floor(g.x)-float(k),y=g.y-.5*mod(i,2.),j=floor(y);vec2 e=vec2(g.x-i,y-j-.5);float r=e.x*e.x/1.95+e.y*e.y/.30;if(r<1.){d=r;ci=vec2(i,j);hs=e.x;break;}}`;
     AF_ART.mat(200, { n: 'river hide: wet teal scales, a gold seam, a cream belly of broad scutes', g: `${SC}${HURT}
       float f=fine(s,5.4),v=s.q.y,nv=sat(dot(s.n,s.v)),rnd=h21(ci+3.);float bel=sm(.615,.64,v),seam=(1.-sm(.0,.022,abs(v-.615)));
-      vec3 deep=lin(vec3(.03,.27,.33)),mid=lin(vec3(.05,.50,.53)),hi=lin(vec3(.28,.84,.76));
+      vec3 deep=lin(vec3(.02,.20,.27)),mid=lin(vec3(.03,.42,.46)),hi=lin(vec3(.18,.76,.70));
       float hue1=fract(rnd*1.7+s.q.x*.31);vec3 t=mix(deep,mid,sat(.35+.75*rnd*f+.35*(1.-f)-.5*v));t=mix(t,hi,.55*sm(.45,.95,sat(hs/1.35))*f*(.4+.6*rnd));t=mix(t,lin(vec3(.42,.45,.86)),.30*sm(.55,1.,sin(s.q.x*2.1+nv*4.+rnd*2.5))*f);
-      t*=mix(1.,.34,sm(.72,1.,d)*f);t+=lin(vec3(.45,.86,.72))*.32*sm(.42,.62,d)*(1.-sm(.66,.80,d))*f;
+      t*=mix(1.,.34,sm(.72,1.,d)*f);t+=lin(vec3(.45,.86,.72))*.24*sm(.42,.62,d)*(1.-sm(.66,.80,d))*f;
       float bx=fract(s.q.x*3.6);vec3 b=mix(lin(vec3(.80,.72,.60)),lin(vec3(.97,.94,.86)),sm(.0,.7,bx));b*=mix(1.,.55,1.-sm(.0,.12,bx));b=mix(b,b*vec3(1.05,.93,1.08),sm(.5,.9,vn(s.p*3.)));
       s.a=mix(t,b,bel);s.a=mix(s.a,lin(vec3(.93,.70,.30)),seam);s.me=seam*.9;float h=(1.-bel)*(hs*.030-sm(.7,1.,d)*.018)*f+bel*bx*.014;s.n=bmp(s,h);
       s.a=mix(s.a,lin(vec3(.10,.07,.09)),ck*.85);s.oc=1.-.5*sm(.7,1.,d)*f*(1.-bel)-.4*ck;
       float run=sm(.50,.70,vn(vec2(s.q.x*2.2-s.t*1.1,v*11.))*.6+vn(vec2(s.q.x*6.-s.t*2.,v*23.))*.4)*s.f0.x;s.ro=mix(.30,.12,run)+.25*bel+.4*ck;s.a=mix(s.a,s.a*1.25+.05,run*.6);s.em=vec3(.5,.62,.6)*run*pow(nv,6.)*.16+s.f0.w*vec3(.5);s.ri=1.5;s.tr=.06;` });
     AF_ART.mat(201, { n: 'mother of pearl: a pearl ground whose colour turns with the eye', g: `${HURT}float nv=sat(dot(s.n,s.v)),u=fract(s.q.x+.001),k=floor(s.q.x);float n1=vn(s.p*vec3(3.1,4.,4.)+k),n2=fb(s.p*6.+k*1.7);float ph=nv*1.15+n1*.75+n2*.35+k*.13+s.t*.035;
-      vec3 ir=.5+.5*cos(6.283*(ph+vec3(.0,.36,.68)));vec3 base=mix(lin(vec3(.82,.77,.90)),lin(vec3(.97,.95,.96)),sm(.2,.8,n2));s.a=mix(base,base*(.42+.95*ir),.62);
-      float ln=sin((u*13.+abs(s.q.y)*5.+n1*2.5)*3.14)*.5+.5;s.a*=.90+.14*ln*fine(s,14.);s.a*=mix(.62,1.,sm(.0,.30,u));s.a=mix(s.a,s.a*vec3(.78,.98,.98),sm(.5,1.,abs(s.q.y))*.5);s.n=bmp(s,ln*.004+n2*.012-abs(s.q.y)*abs(s.q.y)*.01);
-      s.a=mix(s.a,lin(vec3(.17,.24,.28)),sat(ck*1.3));s.a*=1.-.22*hk;s.ro=.20+.45*ck+.15*hk;s.em=ir*.055*(1.-hk*.7)+s.f0.w*vec3(.5);s.ri=1.6;s.tr=.12;` });
-    AF_ART.mat(202, { n: 'river gold', g: `${HURT}float a=vn(s.p*9.),b=vn(vec2(s.q.x*26.,s.q.y*6.));s.a=mix(lin(vec3(.78,.50,.16)),lin(vec3(1.,.83,.42)),sat(a*.7+.35));s.me=.82;s.ro=.26+.16*b+.3*hk;s.n=bmp(s,b*.003);s.a=mix(s.a,lin(vec3(.30,.22,.12)),ck*.7);s.em=s.a*.07+s.f0.w*vec3(.5);s.ri=1.4;` });
+      vec3 ir=.5+.5*cos(6.283*(ph+vec3(.0,.36,.68)));vec3 base=mix(lin(vec3(.62,.62,.76)),lin(vec3(.88,.86,.88)),sm(.25,.8,n2));s.a=mix(base,base*(.40+.80*ir),.55);
+      float ln=sin((u*13.+abs(s.q.y)*5.+n1*2.5)*3.14)*.5+.5;s.a*=.90+.14*ln*fine(s,14.);s.a*=mix(.40,1.,sm(.0,.45,u));s.a=mix(s.a,s.a*vec3(.66,.95,.98),sm(.5,1.,abs(s.q.y))*.5);s.n=bmp(s,ln*.004+n2*.012-abs(s.q.y)*abs(s.q.y)*.01);
+      s.a=mix(s.a,lin(vec3(.17,.24,.28)),sat(ck*1.3));s.a*=1.-.22*hk;s.ro=.20+.45*ck+.15*hk;s.em=ir*.03*(1.-hk*.7)+s.f0.w*vec3(.5);s.ri=1.6;s.tr=.12;` });
+    AF_ART.mat(202, { n: 'river gold', g: `${HURT}float a=vn(s.p*9.),b=vn(vec2(s.q.x*26.,s.q.y*6.));s.a=mix(lin(vec3(.86,.56,.14)),lin(vec3(1.,.82,.36)),sat(a*.7+.35));s.me=.45;s.ro=.24+.14*b+.3*hk;s.n=bmp(s,b*.003);s.a=mix(s.a,lin(vec3(.30,.22,.12)),ck*.7);s.em=s.a*.12+s.f0.w*vec3(.5);s.ri=1.4;` });
     AF_ART.mat(203, { n: 'fin: a wet membrane between rays, teal at the root, mint, then rose at the edge', v: `float k=x.z;if(k>0.){float a=uTm*3.1+P.x*3.4+P.z*2.2;P.y+=k*(.085*sin(a)+.045*sin(a*2.1+1.7))*f1.x;}`,
       g: `${HURT}float u=sat(s.q.x),r=fract(s.q.y),m=min(r,1.-r),nv=sat(dot(s.n,s.v));float ray=1.-sm(.03,.10,m),fil=(1.-sm(.0,.5,abs(fract(s.q.y*5.)-.5)))*fine(s,9.);float w=vn(vec2(s.q.y*1.3,u*3.));
-      vec3 c=mix(lin(vec3(.05,.50,.53)),lin(vec3(.42,.88,.79)),sm(.02,.42,u));c=mix(c,lin(vec3(.93,.74,.92)),sm(.34,.78,u+.28*(w-.5))*.85);c=mix(c,lin(vec3(.94,1.,.97)),sm(.82,1.,u)*.75);vec3 ir=.5+.5*cos(6.283*(nv*.9+u*.8+w*.5+s.t*.03+vec3(0.,.36,.68)));c*=.72+.50*ir;c*=.88+.16*fil;
-      c=mix(c,lin(vec3(.90,.72,.36)),ray*.55*(1.-u*.6));s.a=c;s.n=bmp(s,ray*.012+sin(r*3.14)*.03*u);s.tr=.85;s.ro=.28;s.em=c*(.10+.12*u)+s.f0.w*vec3(.5);s.ri=1.3;s.sh=.25;float tear=sm(.62,.74,vn(vec2(s.q.y*2.7,u*4.)+3.))*sm(.45,.9,u);if(tear*hk>.42)s.al=0.;` });
+      vec3 c=mix(lin(vec3(.02,.36,.42)),lin(vec3(.24,.74,.68)),sm(.05,.6,u));c=mix(c,lin(vec3(.80,.74,.90)),sm(.55,.95,u+.34*(w-.5))*.72);c=mix(c,lin(vec3(.86,.96,.95)),sm(.9,1.,u)*.5);vec3 ir=.5+.5*cos(6.283*(nv*.9+u*.8+w*.5+s.t*.03+vec3(0.,.36,.68)));c*=.72+.36*ir;c*=.80+.22*fil;
+      c=mix(c,lin(vec3(.90,.72,.36)),ray*.55*(1.-u*.6));s.a=c;s.n=bmp(s,ray*.012+sin(r*3.14)*.03*u);s.tr=.7;s.ro=.28;s.em=c*(.05+.05*u)+s.f0.w*vec3(.5);s.ri=1.3;s.sh=.25;float tear=sm(.62,.74,vn(vec2(s.q.y*2.7,u*4.)+3.))*sm(.45,.9,u);if(tear*hk>.42)s.al=0.;` });
     AF_ART.mat(204, { n: 'ivory: whiskers, beard, fangs', g: `float u=s.x.y;s.a=mix(lin(vec3(.84,.78,.72)),lin(vec3(1.,.99,.96)),sm(0.,.5,u)*.6+.4*vn(s.p*8.));s.ro=.34;s.tr=.35;s.sh=.3;s.em=s.a*.10+s.f0.w*vec3(.5);s.ri=1.2;` });
-    AF_ART.mat(205, { n: 'the pearl: deep layers of light', g: `float nv=sat(dot(s.n,s.v)),n=fb(s.p*3.3+vec3(0.,s.t*.12,0.)),n2=vn(s.p*7.-s.v*.8);vec3 ir=.5+.5*cos(6.283*(nv*1.05+n*.75+s.t*.05+vec3(.02,.36,.66)));vec3 b=mix(lin(vec3(.95,.86,.93)),lin(vec3(1.,.985,.96)),n);s.a=b*(.50+.62*ir);s.ro=.07;s.tr=.3;s.ri=1.8;
-      float g=s.f0.z;s.em=mix(vec3(.80,.95,.97),b*ir*1.4,.45)*(.16+.95*g)*(.45+.55*pow(nv,1.5))+vec3(.42,.86,.92)*pow(1.-nv,2.)*(.18+.7*g)+vec3(.9)*sm(.72,.98,n2)*(.1+.3*g)+s.f0.w*vec3(.4);` });
-    AF_ART.mat(206, { n: 'river eye: a gold iris, a slit', g: `vec2 e=vec2(s.p.x-.52,s.p.z-.19)/vec2(.155,.12);float r=length(e),a=atan(e.y,e.x);vec3 ir=mix(lin(vec3(1.,.86,.28)),lin(vec3(.86,.40,.05)),sm(.25,.85,r));ir*=.75+.5*vn(vec2(a*9.,r*3.));float pu=1.-sm(.10,.16,length(e*vec2(1.,.30)));s.a=mix(ir,vec3(.004,.006,.01),max(pu,sm(.86,1.02,r)));s.ro=.05;s.em=s.a*(1.05+.6*s.f0.z)+vec3(1.)*(1.-sm(.10,.17,length(e-vec2(.26,.34))));s.ri=.3;` });
+    AF_ART.mat(205, { n: 'the pearl: deep layers of light', g: `float nv=sat(dot(s.n,s.v)),n=fb(s.p*3.3+vec3(0.,s.t*.12,0.)),n2=vn(s.p*7.-s.v*.8);vec3 ir=.5+.5*cos(6.283*(nv*1.05+n*.75+s.t*.05+vec3(.02,.36,.66)));vec3 b=mix(lin(vec3(.80,.70,.84)),lin(vec3(.93,.90,.90)),n);s.a=b*(.30+.62*ir)*mix(.55,1.,sm(.1,.7,nv));s.ro=.07;s.tr=.3;s.ri=1.8;
+      float g=s.f0.z;s.em=mix(vec3(.80,.95,.97),b*ir*1.4,.45)*(.05+.75*g)*(.35+.65*pow(nv,1.5))+vec3(.42,.86,.92)*pow(1.-nv,2.)*(.12+.7*g)+vec3(.9)*sm(.72,.98,n2)*(.05+.3*g)+s.f0.w*vec3(.4);` });
+    AF_ART.mat(206, { n: 'river eye: a gold iris, a slit', g: `vec2 e=vec2(s.p.x-.52,s.p.z-.19)/vec2(.155,.12);float r=length(e),a=atan(e.y,e.x);vec3 ir=mix(lin(vec3(1.,.90,.32)),lin(vec3(.93,.60,.08)),sm(.3,.9,r));ir*=.75+.5*vn(vec2(a*9.,r*3.));float pu=1.-sm(.10,.16,length(e*vec2(1.,.30)));s.a=mix(ir,vec3(.004,.006,.01),max(pu,sm(.86,1.02,r)));s.ro=.05;s.em=s.a*(1.05+.6*s.f0.z)+vec3(1.)*(1.-sm(.10,.17,length(e-vec2(.26,.34))));s.ri=.3;` });
     AF_ART.mat(207, { n: 'the mouth', g: `float a=fb(s.p*9.);s.a=mix(lin(vec3(.28,.05,.10)),lin(vec3(.72,.28,.33)),a);s.ro=.22;s.tr=.2;s.em=vec3(.25,.6,.65)*s.f0.z*.12;s.ri=.4;` });
   }
 
@@ -125,7 +125,7 @@ const AF_NACRE = (() => {
   /* what each state asks of the body: hz the head's height, hx its reach ahead of the hit circle's middle, pt / yw / rl the head's pitch (down +), yaw and roll,
      jw the jaw, fl the fins' flare, hu the arches' height, q how quickly */
   const POSE = {
-    idle: { hz: 1.0, hx: -0.7, pt: 0.14, jw: 0.04, fl: 0.5, hu: 0.5, q: 5 }, walk: { hz: 0.85, hx: -0.62, pt: 0.08, jw: 0.05, fl: 0.35, hu: 0.52, q: 6 }, run: { hz: 0.5, hx: -0.45, pt: 0, jw: 0.1, fl: 0.02, hu: 0.46, q: 7 },
+    idle: { hz: 1.0, hx: -0.7, pt: 0.14, jw: 0.04, fl: 0.5, hu: 0.32, q: 5 }, walk: { hz: 0.85, hx: -0.62, pt: 0.08, jw: 0.05, fl: 0.35, hu: 0.4, q: 6 }, run: { hz: 0.5, hx: -0.45, pt: 0, jw: 0.1, fl: 0.02, hu: 0.46, q: 7 },
     recover: { hz: 0.8, hx: -0.75, pt: 0.2, jw: 0.12, fl: 0.2, hu: 0.26, q: 4 }, stagger: { hz: 0.62, hx: -1.0, pt: -0.35, yw: 0.5, rl: 0.45, jw: 0.4, fl: 0.75, hu: 0.12, q: 14 }, stun: { hz: 0.4, hx: -0.8, pt: 0.3, rl: 0.28, jw: 0.22, fl: 0.05, hu: 0.08, q: 8 },
     call: { hz: 1.75, hx: -1.15, pt: -0.55, jw: 0.5, fl: 0.9, hu: 0.4, q: 9 }, threat: { hz: 1.85, hx: -1.0, pt: -0.12, jw: 0.52, fl: 1, hu: 0.5, q: 8 }, exposed: { hz: 0.24, hx: -0.7, pt: 0.12, rl: 0.16, jw: 0.24, fl: 0, hu: 0.06, q: 4 },
     t0: { hz: 1.25, hx: -1.35, pt: 0.24, jw: 0.14, fl: 0.55, hu: 0.4, q: 7 }, s0: { hz: 0.52, hx: -0.35, pt: 0.05, jw: 0.55, fl: 0.15, hu: 0.16, q: 24 },
@@ -184,6 +184,7 @@ const AF_NACRE = (() => {
     /* the pearl in its cradle; before the Moon basin it leaves it and stands over the coil */
     const pr = sp('pr', tl === 5 ? ss(0.15, 0.7, u) : st === 5 && u * 2.5 < 2.05 ? 1 : 0, st === 5 ? 9 : 6), gl = sp('gl', tl === 2 ? 0.5 + 0.5 * u : tl === 5 || st === 5 ? 1 : st >= 0 ? 0.6 : tl >= 0 ? 0.35 + 0.3 * u : S.k === 'exposed' || S.k === 'stun' ? 0 : S.k === 'threat' || S.k === 'call' ? 0.6 : 0.25, 7);
     F.on(PR, JW); { const o = PR * 12; F.p(HD, PC[0] - 0.3, 0, 0, o3); A[o + 9] = lerp(A[o + 9], ca * 0.35, pr); A[o + 10] = lerp(A[o + 10], sa * 0.35 / GY, pr); A[o + 11] += pr * (1.75 + 0.12 * sin(t * 2.4)); F.sc[PR] = HK * (1 + 0.42 * pr); F.rz(PR, t * 0.5); F.ry(PR, 0.4 * sin(t * 0.7)); }
+    { const q = sp('sp', tl === 2 ? ss(0.15, 0.75, u) : 0, tl === 2 ? 10 : 7); for (const k of [0, 1]) { const b = PQ + k, g = k ? 1 : -1, o = b * 12, T = u * 1.7, gone = st === 2 && T > 0.05 + 0.2 * (k ? 2 : 0); F.cp(b, PR); F.sc[b] = gone || q < 0.02 ? 0.001 : HK * ss(0, 0.4, q); const H = HD * 12, e = 0.95 * q * g; A[o + 9] += A[H + 3] * e - A[H] * 0.22 * q; A[o + 10] += A[H + 4] * e - A[H + 1] * 0.22 * q; A[o + 11] += (0.28 + 0.07 * sin(t * 5 + k * 2)) * q; F.rz(b, t * g); } }
     /* ---- the whiskers: two ropes from the snout. They hang back and stream; before the River bite they are drawn into a V ahead ---- */
     const V = sp('V', tl === 0 ? 1 : 0, tl === 0 ? 8 : 5), WS = 0.3 * HK; if (!s.w || snap) { s.w = new Float64Array(2 * NW * 6); s.wf = 1; }
     for (let k = 0; k < 2; k++) { const g = k ? 1 : -1, W = s.w, at = i => (k * NW + i) * 6; F.p(HD, 1.2, 0.24 * g, 0.02, o3); const bx = S.x + o3[0], by = S.y / GY + o3[1], bz = o3[2], H = HD * 12, fx = A[H], fy = A[H + 1], rx = A[H + 3] * g, ry = A[H + 4] * g;
@@ -197,12 +198,34 @@ const AF_NACRE = (() => {
     /* ---- the fins: each on the body, laid back or flared, trailing what the body does ---- */
     const lf = sp('lf', tl === 1 ? 1 : st === 1 ? 0.6 : 0, 8, 0.5);
     for (const f of FINS) { const b = FN + f.i * 2, ph = f.i * 1.7, fw = sin(t * (S.k === 'run' ? 8 : 1.9) + ph) * rm, up = f.last ? lf : 0;
-      if (f.hd) { F.cp(b, HD); F.sc[b] = HK; F.mv(b, f.hd[0] * HK, f.hd[1] * HK, f.hd[2] * HK); } else { const e = cl(f.s / SEG, 0, NS - 1), i = min(NS - 2, floor(e)), w2 = e - i, r = rad(f.s) * 0.86; F.cp(b, SP + i); const o = (SP + i) * 12, o2 = o + 12, B = b * 12; for (let c = 9; c < 12; c++) A[B + c] = lerp(A[o + c], A[o2 + c], w2); F.mv(b, 0, sin(f.phi) * r, cos(f.phi) * r); F.sc[b] = 1 + 0.55 * up; }
+      if (f.hd) { F.cp(b, HD); F.sc[b] = HK; F.mv(b, f.hd[0] * HK, f.hd[1] * HK, f.hd[2] * HK); } else { const e = cl(f.s / SEG, 0, NS - 1), i = min(NS - 2, floor(e)), w2 = e - i, r = rad(f.s) * 0.86; F.cp(b, SP + i); const o = (SP + i) * 12, o2 = o + 12, B = b * 12; for (let c = 9; c < 12; c++) A[B + c] = lerp(A[o + c], A[o2 + c], w2); F.mv(b, 0, sin(f.phi) * r, cos(f.phi) * r); F.sc[b] = 1 + 0.95 * up; }
       const cv = f.hd ? lag : cl(sideOf(A, f.s) * 1.2, -0.6, 0.6); F.rx(b, -(f.phi * (f.hd ? 0.9 + 0.25 * fl : 0.92)) + cv * 0.4 + 0.08 * fw); F.ry(b, f.tail ? 0.06 * fw - 0.12 : (0.42 - 0.62 * fl) * (1 - up) - 0.55 * up - 0.06 * fw - (f.hd ? 0.18 * fl : 0)); if (f.tail) F.rz(b, 0.25 * fw + cv * 0.6);
       F.on(b + 1, b); F.rx(b + 1, 0.2 * sin(t * 2.3 + ph - 1.2) * rm * (1 - up) + cv * 0.5); F.ry(b + 1, f.tail ? 0.18 * sin(t * 2.1 + ph) * rm : 0.16 * (1 - fl) - 0.08 * sin(t * 1.9 + ph - 0.9) * rm - 0.25 * up); }
     const out = s.out || (s.out = { pearl: [0, 0, 0, 0], jaw: [0, 0, 0] }); F.p(PR, PC[0], 0, PC[2], out.pearl); out.pearl[3] = PRAD * F.sc[PR]; out.glow = gl; out.f = s.f || (s.f = new Float32Array(8)); out.f[0] = 0.9; out.f[1] = S.hurt || 0; out.f[2] = gl; out.f[3] = S.flash || 0; out.f[4] = rm; out.rise = pr; out.hu = hu; return out; }
   /* how the body bends sideways at s: the fins lean out of the turn */
   const sideOf = (A, s) => { const i = min(NS - 4, max(1, floor(s / SEG) - 1)), o = i * 12, p = (i + 3) * 12; return A[o] * A[p + 1] - A[o + 1] * A[p]; };
   const HK = 1.28;
-  return AF_B2.model('nacrecoil', { nb: NB, rest, solve, HK, NS, SEG, rad, PX, PY, PZ, parts: [{ name: 'body', build: buildBody }, { name: 'head', build: buildHead }, { name: 'fins', build: G => { for (const f of FINS) buildFin(G, f); }, sail: 1 }] });
+  /* ---- the water he carries, on the canvas: under him the wet ground his coils press, with foam at their edges; over him the drops that run off and their
+     rings, the pearl's light, and the volley's three orbs in flight. All of it is told by the clock and the seat of the body: no particles are kept ---- */
+  let GLO = null; const glow = () => { if (GLO) return GLO; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, 'rgba(236,255,255,.95)'); g.addColorStop(0.22, 'rgba(190,244,250,.5)'); g.addColorStop(0.55, 'rgba(150,215,240,.16)'); g.addColorStop(1, 'rgba(150,215,240,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return (GLO = c); };
+  const GX = (S, i) => S.X + PX[i] * S.T, GYY = (S, i) => S.Y + PY[i] * S.T;
+  function under(c, S) { const T = S.T, lf = S.z || 0; c.save(); c.lineCap = c.lineJoin = 'round'; if (lf > 0.05) { c.restore(); return; }
+    const run = (w, col, al, dx) => { c.strokeStyle = col; c.globalAlpha = al; for (let i = 3; i < NS - 2; i += 2) { const h = PZ[i] - rad(i * SEG); if (h > 0.22) continue; c.lineWidth = max(1, (rad(i * SEG) * 2 * w + dx) * T * (1 - h * 2.4)); c.beginPath(); c.moveTo(GX(S, i), GYY(S, i)); c.lineTo(GX(S, i + 1), GYY(S, i + 1)); c.lineTo(GX(S, i + 2), GYY(S, i + 2)); c.stroke(); } };
+    run(1.15, '#0E3A44', 0.10, 0.34); run(1.05, '#0E2F3A', 0.16, 0.12);
+    /* foam: short bright arcs that creep along the flank on the ground */
+    if (!AF_B2.low()) { c.strokeStyle = '#F2FFFD'; c.lineWidth = max(1, T * 0.045); for (let i = 5; i < NS - 5; i += 2) { const h = PZ[i] - rad(i * SEG); if (h > 0.12) continue; const dx = PX[i + 1] - PX[i - 1], dy = PY[i + 1] - PY[i - 1], l = hypot(dx, dy) || 1; for (const g of [1, -1]) { const e = (S.t * 0.7 + hash(i * 3 + g)) % 1, r = (rad(i * SEG) * 0.95 + 0.05 + 0.2 * e) * T, ox = -dy / l * g * r, oy = dx / l * g * r + rad(i * SEG) * 0.2 * T; c.globalAlpha = 0.7 * sin(PI * e); c.beginPath(); c.moveTo(GX(S, i) + ox - dx / l * 0.14 * T, GYY(S, i) + oy - dy / l * 0.14 * T); c.quadraticCurveTo(GX(S, i) + ox * 1.12, GYY(S, i) + oy * 1.02, GX(S, i) + ox + dx / l * 0.14 * T, GYY(S, i) + oy + dy / l * 0.14 * T); c.stroke(); } } }
+    c.restore(); }
+  function over(c, S, I) { const T = S.T, M = AF_NACRE, lo = AF_B2.low() || AF_B2.reduce(), wet = S.k === 'idle' ? 0.6 : 1; c.save();
+    /* drops: each falls from the flank, bursts into a ring, and begins again elsewhere */
+    for (let n = 0; n < (lo ? 5 : 16); n++) { const p = 0.85 + 0.5 * hash(n), q = S.t / p + hash(n * 7), k = floor(q), e = q - k, i = 2 + floor(hash(n * 13 + k) * (NS - 9)), g = hash(n + k * 5) > 0.5 ? 1 : -1, dx = PX[i + 1] - PX[i - 1], dy = PY[i + 1] - PY[i - 1], l = hypot(dx, dy) || 1, r = rad(i * SEG), out = r * (0.9 + 0.5 * min(1, e / 0.55)), x = GX(S, i) - dy / l * g * out * T, y = GYY(S, i) + dx / l * g * out * T;
+      if (e < 0.55) { const f = e / 0.55, z = max(0, PZ[i] * (1 - f * f)); c.globalAlpha = 0.9 * wet; c.fillStyle = '#E9FEFF'; c.beginPath(); c.ellipse(x, y - z * AF_B2.ZK * T, max(0.8, 0.035 * T), max(1.2, 0.07 * T), 0, 0, TAU); c.fill(); } else { const f = (e - 0.55) / 0.45; c.globalAlpha = 0.6 * (1 - f) * wet; c.strokeStyle = '#F2FFFF'; c.lineWidth = max(0.8, 0.03 * T); c.beginPath(); c.ellipse(x, y, 0.22 * f * T, 0.16 * f * T, 0, 0, TAU); c.stroke(); } }
+    /* the pearl's light */
+    const P = M.at(S, I.pearl), r = I.pearl[3] * T * (2.1 + 1.7 * I.glow + 0.12 * sin(S.t * 3)); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.16 + 0.42 * I.glow) * (S.alpha == null ? 1 : S.alpha); c.drawImage(glow(), P[0] - r, P[1] - r, r * 2, r * 2); c.globalCompositeOperation = 'source-over';
+    /* the volley: orb i leaves the jaw, strikes at half its way and again at its end (the rules' own moments: 0.45 + 0.2 i and 1.05 + 0.2 i) */
+    const V = S.volley; if (V) for (let i = 0; i < 3; i++) { const u = V.ta - 0.2 * i, t0 = 0.05, t1 = 0.45, t2 = 1.05; if (u < t0 || u > t2) continue; const one = u < t1, e = one ? (u - t0) / (t1 - t0) : (u - t1) / (t2 - t1), d = V.dv * (one ? e * 0.5 : 0.5 + 0.5 * e), p = V.at(i, d), z = one ? lerp(0.7, 0, e) + 1.2 * 4 * e * (1 - e) * 0.6 : 1.1 * 4 * e * (1 - e); const x = S.X + (p[0] - S.x) * T, y = S.Y + (p[1] - S.y) * T, R = 0.32 * T, yy = y - (z + 0.3) * AF_B2.ZK * T;
+      c.globalAlpha = 0.3; c.fillStyle = '#0E2F3A'; c.beginPath(); c.ellipse(x, y, R * (1.1 - 0.25 * z), R * 0.7 * (1.1 - 0.25 * z), 0, 0, TAU); c.fill(); c.globalAlpha = 1;
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6; c.drawImage(glow(), x - R * 2.6, yy - R * 2.6, R * 5.2, R * 5.2); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+      const pic = AF_ART.bake('boss2:orb', q => { const B = AF_ART.builder(q); B.m(PEARL); B.ell([0, 0, 0], 0.32, { seg: 20, rings: 14 }); return B.done(); }, { h: 0.7, shadow: 0, f: [0, 0, 0.7, 0], px: 90 }); if (!AF_ART.draw(c, pic, x, yy, T)) { c.fillStyle = '#F7F4FF'; c.beginPath(); c.arc(x, yy, R, 0, TAU); c.fill(); } }
+    c.restore(); }
+  return AF_B2.model('nacrecoil', { under, over, nb: NB, rest, solve, HK, NS, SEG, rad, PX, PY, PZ, parts: [{ name: 'body', build: buildBody }, { name: 'head', build: buildHead }, { name: 'fins', build: G => { for (const f of FINS) buildFin(G, f); }, sail: 1 }] });
 })();
