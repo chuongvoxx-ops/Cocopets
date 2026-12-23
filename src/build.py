@@ -35,6 +35,12 @@ def artifact_skip():
     if not os.path.isfile(p): return set()
     with open(p, encoding='utf-8') as f:
         names = {l.strip() for l in f if l.strip() and not l.lstrip().startswith('#')}
+    # (vNEXT AF-stage) a line may be a pattern (30*.js: every Ancient Forest file, those there and those to come); a pattern
+    # that matches nothing is no error, a plain name that does not exist still is
+    import fnmatch
+    pats = {n for n in names if any(ch in n for ch in '*?[')}
+    files = [f for f in os.listdir(os.path.join(HERE, 'js')) if f.endswith('.js')]
+    names = (names - pats) | {f for f in files for q in pats if fnmatch.fnmatchcase(f, q)}
     missing = [n for n in names if not os.path.isfile(os.path.join(HERE, 'js', n))]
     assert not missing, 'artifact-skip.txt names files that do not exist: %s' % missing
     return names

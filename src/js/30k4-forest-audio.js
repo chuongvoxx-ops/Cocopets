@@ -11,6 +11,7 @@
               silent for 5 s, the ground rumbles, then that boss's call), 'hush' (o.s seconds of silence from the wildlife),
               'chime', 'spent' (a seam's bright chime, a spent one's deep one), 'camp', 'thud'.
               audio.def(name, fn(A, o)) adds or replaces one: A = { ctx, out, t, tone, hiss, vol } (a workstream's own sound).
+              audio.hush(s) and audio.life(on) quiet the wildlife; audio.bed(d) sets the bed; audio.state() says what is playing.
      settings the game's Sound switch (st.sound) silences all of it at once; a hidden page, a paused stage and the loading and
               ending screens are silent; Fewer effects (st.lowFx) keeps two layers a bed. Its own gain sits well under the
               effects' and the songs' (the bed is a floor, not a tune).
@@ -82,7 +83,7 @@
   }
   AF.mod('audio', (X, made) => {
     const me = X.me, DEFS = {}, beds = [], live = new Set();
-    let cur = null, want = 0, lastTick = 0, timer = 0, hushT = 0, level = 0, gone = false, started = false, hushGain = 1;
+    let cur = null, want = 0, lastTick = 0, timer = 0, hushT = 0, level = 0, gone = false, started = false, hushGain = 1, lifeOn = true;
     const keep = n => { live.add(n); return n; };
     const drop = n => { try { if (n.stop) n.stop(); } catch (e) {} try { n.disconnect(); } catch (e) {} live.delete(n); };
     const ramp = (p, v, s) => { try { const t = ctx.currentTime; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(v, t + s); } catch (e) { try { p.value = v; } catch (_) {} } };
@@ -111,7 +112,7 @@
       let vol = o && o.vol != null ? +o.vol : 1, pan = 0;
       if (o && o.x != null && o.y != null) { const dx = o.x - me.x, dy = o.y - me.y, dd = Math.hypot(dx, dy), k = Math.max(0, 1 - dd / (o.reach || 44)); vol *= k * k; pan = Math.max(-1, Math.min(1, dx / 14)); }
       let out = master; const t0 = ctx.currentTime + 0.02, made2 = [];
-      if (pan && ctx.createStereoPanner) { const p = keep(ctx.createStereoPanner()); p.pan.value = pan; p.connect(master); out = p; made2.push(p); }
+      if (pan && vol > 0.004 && ctx.createStereoPanner) { const p = keep(ctx.createStereoPanner()); p.pan.value = pan; p.connect(master); out = p; made2.push(p); }
       let end = 0; const life = n => { keep(n); made2.push(n); return n; };
       const A = { ctx, out, t: t0, vol,
         tone(f0, f1, dur, wave, v, delay) { if (!(vol > 0.004)) return; const t = t0 + (delay || 0), osc = life(ctx.createOscillator()), g = life(ctx.createGain()); osc.type = wave || 'sine'; osc.frequency.setValueAtTime(f0, t); if (f1 && f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
@@ -141,6 +142,7 @@
     const offs = [];
     const api = {
       cue, def(name, fn) { if (typeof name === 'string' && typeof fn === 'function') DEFS[name] = fn; }, hush, bed: setBed,
+      life(on) { lifeOn = !!on; },   /* (the wildlife's own sparse calls, on or off: a scene that wants the air to itself) */
       beds: BEDS, motifs: Object.keys(MOTIF),
       state: () => ({ ctx: ctx ? ctx.state : 'none', on: soundOn(), level, d: cur ? cur.d : 0, want, beds: beds.length, nodes: live.size, hush: hushT > 0 }),
       start() {
@@ -153,7 +155,7 @@
       slow(dt) {
         if (!ctx || gone) return;
         if (hushT > 0) { hushT -= dt; if (hushT <= 0) { hushGain = 1; for (const b of beds) ramp(b.lifeBus.gain, 1, 2.5); } }
-        if (!cur || !audible() || hushT > 0) return;
+        if (!cur || !lifeOn || !audible() || hushT > 0) return;
         for (const c of cur.calls) { c.t -= dt; if (c.t <= 0) { c.t = rnd(c.lo, c.hi); const m = MOTIF[c.m]; if (m) play(m, { vol: rnd(0.5, 1), x: me.x + rnd(-16, 16), y: me.y + rnd(-10, 10), reach: 60 }); } }
       },
       destroy() { gone = true; clearInterval(timer); for (const f of offs) f(); offs.length = 0; for (const b of beds.slice()) freeBed(b); for (const n of Array.from(live)) drop(n); cur = null;

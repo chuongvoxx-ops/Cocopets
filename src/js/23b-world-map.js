@@ -16,6 +16,7 @@ const WorldMap = (() => {
   /* ---- where everything is ---- */
   const PLACES = {
     town: { x: 400, y: 825, name: 'Pocket Town' }, tower: { x: 868, y: 540, name: 'Tower of Oblivion' }, great: { x: 600, y: 62, name: 'The Great Rift' },
+    forest: { x: 214, y: 906, name: 'Ancient Forest' },   /* vNEXT AF-stage: the Ancient Forest, a destination of its own: the great tree over the south-west shore, below Saltreach (30k: startForest) */
     rifts: { caldera: { x: 820, y: 190 }, belfry: { x: 176, y: 748 }, garden: { x: 520, y: 1040 }, dunes: { x: 850, y: 1000 }, sepulchre: { x: 985, y: 760 }, aurora: { x: 262, y: 330 }, yuggoth: { x: 900, y: 300 }, library: { x: 250, y: 1000 }, moon: { x: 1080, y: 1180 }, basilica: { x: 700, y: 420 }, colours: { x: 1050, y: 170 }, choir: { x: 560, y: 230 }, threshold: { x: 442, y: 96 /* v484 XC: 480, 92: the egg mountain is broader and taller than the old ring of doors: clear of the Great Rift's west end */ }, rlyeh: { x: 600, y: 28 } },
     gates: { belfry: { x: 244, y: 800 }, garden: { x: 604, y: 1112 }, dunes: { x: 924, y: 1080 }, sepulchre: { x: 1004, y: 846 }, aurora: { x: 336, y: 404 }, yuggoth: { x: 964, y: 382 }, library: { x: 326, y: 1066 }, moon: { x: 1014, y: 1262 }, basilica: { x: 768, y: 486 }, colours: { x: 1100, y: 98 }, choir: { x: 646, y: 294 }, threshold: { x: 394, y: 126 }, caldera: { x: 728, y: 150 } /* v435 AG: the Gate of Aries, beside Rift 0 */ },
     extras: [
@@ -131,6 +132,33 @@ const WorldMap = (() => {
   /* (v383) ground under a landmark feathered out into the map: a radial fade of its colour, no inked rim */
   const IGND = (c, x, y, rx, ry, col, a) => { c.save(); c.translate(x, y); c.scale(1, ry / rx); const g = c.createRadialGradient(0, 0, rx * 0.15, 0, 0, rx); const rgb = shade(col, 1).replace('rgb(', '').replace(')', ''); g.addColorStop(0, `rgba(${rgb},${a == null ? 1 : a})`); g.addColorStop(0.62, `rgba(${rgb},${(a == null ? 1 : a) * 0.85})`); g.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, TAU); c.fill(); c.restore(); };
   const ICONS = {
+    /* vNEXT AF-stage: the Ancient Forest: one ancient tree far larger than the woods behind it, standing over a pale strand; the
+       sun shows through the round hole high in its trunk (the Sunhole); a split shell and the survey tent at its foot */
+    forest(c, x, y) { c.save(); c.translate(x, y);
+      c.fillStyle = IRG(c, 0, 8, 2, 0, 8, 44, [[0, 'rgba(246,236,204,.95)'], [0.65, 'rgba(230,214,170,.8)'], [1, 'rgba(230,214,170,0)']]); c.beginPath(); c.ellipse(0, 8, 44, 13, 0, 0, TAU); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(-40, 14); c.quadraticCurveTo(-22, 19, -4, 16); c.quadraticCurveTo(14, 13, 34, 18); c.stroke();
+      c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(4, 6, 30, 7, 0, 0, TAU); c.fill();
+      /* the far crown, behind the trunk */
+      c.fillStyle = '#2C5A34'; [[-20, -44, 17], [18, -46, 18], [0, -58, 19]].forEach(([a, b, r]) => { c.beginPath(); c.arc(a, b, r, 0, TAU); c.fill(); });
+      /* the trunk: flared roots, a waist, the swell that holds the Sunhole */
+      c.beginPath(); c.moveTo(-17, 6); c.quadraticCurveTo(-9, 0, -7.5, -12); c.quadraticCurveTo(-8, -24, -11, -34); c.lineTo(11, -34); c.quadraticCurveTo(8, -24, 7.5, -12); c.quadraticCurveTo(9, 0, 18, 6); c.quadraticCurveTo(8, 3, 4, 7); c.quadraticCurveTo(0, 3, -5, 7); c.quadraticCurveTo(-9, 3, -17, 6); c.closePath();
+      c.fillStyle = ILG(c, -12, 0, 13, 0, [[0, '#B98E5C'], [0.45, '#8A6238'], [1, '#553A20']]); c.fill(); IINK(c, 1.3);
+      c.strokeStyle = 'rgba(58,42,30,.45)'; c.lineWidth = 0.8; [[-4, 2, -3, -30], [1.5, 3, 2, -18], [5, 0, 5.5, -30]].forEach(([a, b, d, e]) => { c.beginPath(); c.moveTo(a, b); c.quadraticCurveTo(a - 1.5, (b + e) / 2, d, e); c.stroke(); });
+      IHL(c, -8.5, -2, -7, -28, 0.5);
+      /* the Sunhole: a round opening, the sun in it, its rays */
+      { const hx = 0.5, hy = -27; c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = IRG(c, hx, hy, 1, hx, hy, 26, [[0, 'rgba(255,236,160,.75)'], [0.4, 'rgba(255,214,110,.3)'], [1, 'rgba(255,214,110,0)']]); c.beginPath(); c.arc(hx, hy, 26, 0, TAU); c.fill(); c.restore();
+        c.fillStyle = IRG(c, hx, hy, 0.5, hx, hy, 6, [[0, '#FFFDF0'], [0.6, '#FFE9A0'], [1, '#F2C45A']]); c.beginPath(); c.arc(hx, hy, 5.6, 0, TAU); c.fill(); IINK(c, 1.2);
+        c.strokeStyle = 'rgba(255,238,170,.85)'; c.lineWidth = 1; for (let i = 0; i < 7; i++) { const a = Math.PI * 0.12 + i * Math.PI * 0.127; c.beginPath(); c.moveTo(hx + Math.cos(a) * 8, hy + Math.sin(a) * 8); c.lineTo(hx + Math.cos(a) * (15 + (i % 2) * 5), hy + Math.sin(a) * (15 + (i % 2) * 5)); c.stroke(); } }
+      /* the near crown: three lobes lit from the left, inked */
+      [[-26, -40, 16, '#3F7A40'], [25, -42, 16, '#35693A'], [-11, -57, 17, '#4A8A48'], [13, -59, 17, '#3F7A40'], [0, -68, 14, '#58994F']].forEach(([a, b, r, col]) => { c.fillStyle = IRG(c, a - r * 0.4, b - r * 0.45, 1, a, b, r, [[0, shade(col, 1.32)], [0.6, col], [1, shade(col, 0.74)]]); c.beginPath(); c.arc(a, b, r, 0, TAU); c.fill(); IINK(c, 1.1); });
+      c.fillStyle = 'rgba(255,252,238,.4)'; [[-30, -47, 4], [-15, -64, 4.5], [8, -66, 3.5], [-2, -74, 3]].forEach(([a, b, r]) => { c.beginPath(); c.arc(a, b, r, 0, TAU); c.fill(); });
+      /* a hanging bough either side */
+      c.strokeStyle = '#553A20'; c.lineWidth = 2; c.beginPath(); c.moveTo(-9, -32); c.quadraticCurveTo(-20, -34, -27, -30); c.moveTo(9, -32); c.quadraticCurveTo(19, -35, 26, -31); c.stroke();
+      /* the split shell on the strand, and the survey tent */
+      c.fillStyle = '#FBF3E2'; c.beginPath(); c.moveTo(20, 9); c.quadraticCurveTo(21, -3, 28, -1); c.quadraticCurveTo(26, 4, 27, 9); c.closePath(); c.fill(); IINK(c, 0.9); c.beginPath(); c.moveTo(29.5, 9); c.quadraticCurveTo(30, 1, 35, 2); c.quadraticCurveTo(37, 6, 36, 9); c.closePath(); c.fill(); IINK(c, 0.9);
+      IP(c, [[-33, 10], [-27, 0], [-21, 10]]); c.fillStyle = '#E9DDBE'; c.fill(); IINK(c, 0.9); IP(c, [[-27, 0], [-21, 10], [-25, 10]]); c.fillStyle = '#C9B98A'; c.fill(); IINK(c, 0.8);
+      c.fillStyle = '#FFD86B'; c.beginPath(); c.arc(-36.5, 4, 1.7, 0, TAU); c.fill(); IINK(c, 0.7);
+      c.restore(); },
     // the Drowned Belfry: a leaning stone bell tower sunk to its knees in a tidal pool, a bronze bell in its open top, a roof gone green
     belfry(c, x, y) { c.save(); c.translate(x, y);
       c.fillStyle = IRG(c, -4, 4, 2, 0, 6, 38, [[0, 'rgba(120,200,210,.85)'], [0.7, 'rgba(60,140,160,.7)'], [1, 'rgba(40,110,130,0)']]); c.beginPath(); c.ellipse(0, 6, 40, 13, 0, 0, TAU); c.fill();
@@ -438,7 +466,7 @@ const WorldMap = (() => {
         if (Math.hypot(x - 400, y - 825) < 90 || (Math.abs(x - 868) < 80 && y > 400 && y < 624) || inPoly(LAKE, x, y) || near) continue; out.push([x, y, 0.7 + R() * 0.5, col]); if (out.filter(q => q[3] === col).length >= n) break; } });
     out.sort((a, b) => a[1] - b[1]); return (HILLS = out); }
   function trees() { if (TREES) return TREES; const R = mulberry32(4242), RP = PLACES.rifts, out = [];
-    FORESTS.forEach(([x0, y0, w, h, n, col, s]) => { for (let i = 0; i < n; i++) { const x = x0 + R() * w, y = y0 + R() * h, sc = s * (0.8 + R() * 0.5); if (!inPoly(COAST, x, y)) continue; let near = false; for (const id in RP) if (Math.hypot(x - RP[id].x, y - RP[id].y) < 60) near = true; for (const id in PLACES.gates) if (Math.hypot(x - PLACES.gates[id].x, y - PLACES.gates[id].y) < 44) near = true; for (const e of PLACES.extras) if (Math.hypot(x - e.x, y - e.y) < 30) near = true; if (Math.hypot(x - 400, y - 825) < 80 || (Math.abs(x - 868) < 74 && y > 400 && y < 618) || inPoly(LAKE, x, y) || near) continue; out.push([x, y, sc, col]); } });
+    FORESTS.forEach(([x0, y0, w, h, n, col, s]) => { for (let i = 0; i < n; i++) { const x = x0 + R() * w, y = y0 + R() * h, sc = s * (0.8 + R() * 0.5); if (!inPoly(COAST, x, y)) continue; let near = false; for (const id in RP) if (Math.hypot(x - RP[id].x, y - RP[id].y) < 60) near = true; for (const id in PLACES.gates) if (Math.hypot(x - PLACES.gates[id].x, y - PLACES.gates[id].y) < 44) near = true; for (const e of PLACES.extras) if (Math.hypot(x - e.x, y - e.y) < 30) near = true; if (Math.hypot(x - PLACES.forest.x, y - (PLACES.forest.y - 14)) < 46) near = true; /* vNEXT AF-stage */ if (Math.hypot(x - 400, y - 825) < 80 || (Math.abs(x - 868) < 74 && y > 400 && y < 618) || inPoly(LAKE, x, y) || near) continue; out.push([x, y, sc, col]); } });
     out.sort((a, b) => a[1] - b[1]); return (TREES = out); }
   /* (v381) the plain pictures the GPU paints the ground from (WorldMapGL): where the land is, its regions' colours, its relief, its woods */
   function gpuGround(data, K) {
@@ -520,6 +548,7 @@ const WorldMap = (() => {
     towerOfOblivion(c, Tx, Ty);   /* (v382) drawn as an illustrated model */
     // the places on the roads
     PLACES.extras.forEach(e => { extraIcon(c, e); });
+    ICONS.forest(c, PLACES.forest.x, PLACES.forest.y);   /* vNEXT AF-stage: the Ancient Forest's great tree */
     // the twelve rifts and their landmarks, their gates
     ORDER.forEach(id => { const p = RP[id], pl = RIFT_PLAN.find(r => r.id === id), sealed = recover(id), isOpen = open(id); if (!sealed) riftCurl(c, p.x, p.y, false); ICONS[id](c, p.x, p.y); if (sealed) riftCurl(c, p.x, p.y, true, pl.sigil + ' Sigil'); if (!isOpen && !sealed) { c.save(); c.globalAlpha = 0.5; c.fillStyle = '#2A1F44'; c.beginPath(); c.arc(p.x + 30, p.y - 48, 9, 0, TAU); c.fill(); c.globalAlpha = 1; c.strokeStyle = '#EFE6D6'; c.lineWidth = 1.2; rr(c, p.x + 26, p.y - 50, 8, 7, 1.5); c.stroke(); c.beginPath(); c.arc(p.x + 30, p.y - 50, 3, Math.PI, TAU); c.stroke(); c.restore(); } });
     { const p = RP.caldera, sealed = recover('caldera'); if (!sealed) riftCurl(c, p.x, p.y - 8, false); ICONS.caldera(c, p.x, p.y); if (sealed) riftCurl(c, p.x, p.y - 8, true, 'Ember Sigil'); }
@@ -536,6 +565,7 @@ const WorldMap = (() => {
     ORDER.forEach(id => { const p = RP[id], pl = RIFT_PLAN.find(r => r.id === id); plaque(c, p.x, p.y + 26, pl.name, { size: 14, bg: recover(id) ? 'rgba(90,70,20,.92)' : open(id) ? 'rgba(46,40,52,.92)' : 'rgba(40,36,46,.75)', color: recover(id) ? '#FFE9A8' : open(id) ? '#FFF8E8' : '#B9B2CC' }); plaque(c, p.x, p.y + 46, recover(id) ? 'Sealed' : open(id) ? `Rift ${pl.n} · Lv ${pl.lvl}` : `Seal rift ${pl.n - 1} first`, { size: 10, bg: 'rgba(0,0,0,.35)', border: 'rgba(0,0,0,0)', color: '#FFF8E8' }); });
     /* v435 AG */ GORDER.forEach(id => { const g = PLACES.gates[id], pl = RIFT_PLAN.find(r => r.id === id), done = data.gates && data.gates[id], av = recover(id); plaque(c, g.x, g.y + 22, pl.gate.name, { size: 11, bg: done ? 'rgba(90,70,20,.92)' : av ? 'rgba(60,40,90,.92)' : 'rgba(40,36,46,.75)', color: done ? '#FFE9A8' : '#FFF8E8' }); plaque(c, g.x, g.y + 40, done ? 'Anima unlocked' : av ? 'Trial available' : `Clear ${pl.name.replace(/^The /, '')}`, { size: 9, bg: 'rgba(0,0,0,.35)', border: 'rgba(0,0,0,0)', color: '#FFF8E8' }); });
     PLACES.extras.forEach(e => plaque(c, e.x, e.y + 20, e.name, { size: 11, bg: 'rgba(245,236,210,.9)', color: L, border: 'rgba(58,42,30,.5)' }));
+    { const p = PLACES.forest; plaque(c, p.x, p.y + 28, p.name, { size: 14, bg: 'rgba(34,62,40,.94)', color: '#F4F0D8' }); plaque(c, p.x, p.y + 47, 'Free roam', { size: 10, bg: 'rgba(0,0,0,.35)', border: 'rgba(0,0,0,0)', color: '#FFF8E8' }); }   /* vNEXT AF-stage */
     cartouche(c, tx, ty + 56, 170, 40, 'Pocket Town', `${data.pets} pet${data.pets === 1 ? '' : 's'} at home`);   // v480 MG: (was the arcade stars)
     cartouche(c, Tx, Ty + 44, 200, 40, 'Tower of Oblivion', data.best ? `Floor ${data.best} of ${TOWER_TOP}` : 'Unclimbed', '#3A2A5E');
     plaque(c, PLACES.great.x, PLACES.great.y + 24, data.rlyeh ? "R'lyeh Above the World" : 'The Great Rift', { size: 13, bg: 'rgba(60,40,90,.92)', color: '#E8C8FF' });
