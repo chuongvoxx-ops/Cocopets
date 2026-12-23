@@ -7942,7 +7942,7 @@ void main() {
   if (uSk.x > 0.5) {   // (BH) a skinned mesh: aB = bone a, bone b, the weight of b, the sail's free-span weight (0 pinned to its spar)
     int ia = int(aB.x + 0.5) * 2, ib = int(aB.y + 0.5) * 2; vec4 qa = uBn[ia], ta = uBn[ia + 1], qb = uBn[ib], tb = uBn[ib + 1]; if (dot(qa, qb) < 0.0) qb = -qb;
     P = mix(bq(qa, aP * ta.w) + ta.xyz, bq(qb, aP * tb.w) + tb.xyz, aB.z); vQ = normalize(mix(qa, qb, aB.z)); Nn = bq(vQ, aN); vO = max(0.0, -aB.w);
-    if (aA.x > 2512.15 && aA.x < 2512.25) P += Nn * 0.066;   // (BH-notes: the light round an eye reaches over the brow and the cheek: 1.1 model units, the pass's own are 0.06 of one)
+    if (aA.x > 2512.15 && aA.x < 2512.25) P += Nn * 0.055;   // (BH-notes: the light round an eye reaches over the brow and the cheek: 0.9 model units, the pass's own are 0.06 of one)
     if (aB.w < -50.0) {   // (BH-body) a tendril's ring: its centre on the smooth curve through the knots (a Hermite span, each knot's own axis its tangent), not on the straight line between two of them
       float t = aB.z, s = 1.0 - t, l = length(tb.xyz - ta.xyz); vec3 az = vec3(0.0, 0.0, l); vO = 0.0;
       P = ta.xyz * ((1.0 + 2.0 * t) * s * s) + bq(qa, az) * (t * s * s) + tb.xyz * (t * t * (3.0 - 2.0 * t)) - bq(qb, az) * (t * t * s) + bq(vQ, aP * mix(ta.w, tb.w, t)); }
@@ -8036,7 +8036,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
         float up2=max(0.0,dot(nm,normalize(uUP+uV*0.35))),bnd=pow(up2,9.0)*(1.0-0.35*max(0.0,wx)),rmL=pow(1.0-nv,2.4);
         c+=(1.0-hGd)*(vec3(0.62,0.7,0.88)*bnd*(0.42+0.5*bFar)+vec3(0.34,0.46,0.78)*rmL*(0.5+0.75*bFar))*(0.5+0.5*bAO)+hGd*vec3(1.0,0.66,0.2)*(0.16+0.42*bFar+(0.5+0.4*bFar)*bnd+0.35*rmL);}
       if(id==2501&&bF>0.35)c*=vec3(0.42,0.37,0.34);   /* (BH-body: the wing hubs beside his head: old bronze) */
-      if(id==2509&&bF<0.15){vec3 fg=vec3(1.0,0.42,0.07)*(0.3+bThr)*(0.25+0.6*smoothstep(0.12,0.7,bOc));c+=fg;em+=fg*0.5;}   /* (the fangs' roots catch the throat's fire) */
+      if(id==2509&&bF<0.15){vec3 fg=vec3(1.0,0.1+0.16*bThr,0.045)*(0.14+1.15*bThr)*exp(-clamp(L.x,0.0,9.0)*0.2)*(0.2+0.5*smoothstep(0.12,0.7,bOc)+0.6*pow(1.0-nv,1.6));c+=fg;em+=fg*0.5;}   /* (the fangs stand against the throat's fire: lit at their roots and round their edges, the back ones most) */
       em=mix(GW,WH,0.4)*pul*1.3+SC*bBlade*bWing*smoothstep(0.75,1.0,edge)*0.9;
       if(id==2501){em+=vec3(1.0,0.34,0.05)*smoothstep(0.22,0.85,bOc)*(0.42+0.6*bJoint+0.3*bChg);c+=vec3(1.0,0.36,0.06)*pow(1.0-nv,2.4)*(0.3+0.3*bJoint)*cav*(1.0-bWing);}
       if(id==2500)em+=SC*smoothstep(0.45,0.95,bOc)*(0.1+0.14*bTen+0.3*bChg)*(1.0-lac)*(1.0-0.7*rec);   /* (the aether's scarlet glows in the gaps between the dark blades) */
@@ -8092,10 +8092,11 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       float lk=bLock*(1.0-bLock)*4.0;vec3 col=red>0.5?vec3(1.7,0.12,0.07)*(0.45+0.5*bTen+0.4*bChg):vec3(1.0,0.36,0.05)*(0.7+1.8*bJoint)*(ring>0.5?3.0:1.0)+WH*(lk*1.2+0.5*bLock);
       c=col*fl*(0.55+0.45*nv);em=c;}
     if(id==2507){float ey=max(0.2,abs(NL.y)),ex=NL.x/ey,ez=NL.z/ey*0.42,er=length(vec2(ex,ez)),ang=atan(ez,ex),fac=0.72+0.28*sin(ang*16.0+0.6*sin(er*9.0)),pup=smoothstep(0.035,0.07,abs(ex)+0.25*ez*ez*8.0);
-      vec3 col=mix(vec3(2.0,1.0,0.22),vec3(1.5,0.26,0.02),smoothstep(0.05,0.55,er))*fac*(0.25+0.75*pup);c=(col*(0.8+1.75*bEye)+vec3(1.5,0.72,0.16)*exp(-er*er*7.0)*(0.25+1.1*bEye)*(0.35+0.65*pup))*(0.94+0.06*sin(bT*3.0))*(1.0+0.6*bFar)+vec3(1.0)*pow(max(0.0,dot(n,hv)),90.0)*1.2;em=c;}   /* (BH-notes: a brighter heart, the slit kept, so it burns and stays an eye) */
-    if(id==2508){float gum=step(0.15,bF),dp=clamp(ao,0.0,1.0),fl=vn(L.xy*2.0-bT*1.1);
-      if(gum>0.5){c=vec3(0.16,0.02,0.02)*(0.3+dif+0.4*hm)+vec3(1.0)*pow(max(0.0,dot(n,hv)),60.0)*0.5*sh+vec3(1.0,0.5,0.1)*(0.34+bThr);em=GE*(0.1+bThr*0.3);}
-      else{c=vec3(0.05,0.015,0.012)*(0.4+hm)+mix(vec3(1.5,0.42,0.08),vec3(1.7,1.1,0.5),bThr*fl)*(0.6+1.4*bThr)*(1.0-0.75*dp)*(0.7+0.3*fl);em=c*0.8;}}
+      vec3 col=mix(vec3(2.0,1.0,0.22),vec3(1.5,0.26,0.02),smoothstep(0.05,0.55,er))*fac*(0.25+0.75*pup);c=(col*(0.75+1.3*bEye)+vec3(1.4,0.62,0.12)*exp(-er*er*11.0)*(0.1+0.75*bEye)*pup*pup)*(0.94+0.06*sin(bT*3.0))*(1.0+0.6*bFar)+vec3(1.0)*pow(max(0.0,dot(n,hv)),90.0)*1.2;em=c;}   /* (BH-notes: a brighter heart, the slit kept, so it burns and stays an eye) */
+    if(id==2508){   /* (BH-notes) the mouth, lit from deep in the throat: L.x runs forward from the back of the skull (the palate) or the hinge (the tongue), and the light falls away along both; the tendrils' own fire: crimson, scarlet, a narrow orange-red, a white-hot heart only at the very back */
+      float gum=step(0.15,bF),dp=clamp(L.x/(gum>0.5?7.8:9.0),0.0,1.0),fl=vn(L.xy*1.6+vec2(-bT*0.8,bT*0.3)),hh=(0.1+0.3*bThr+2.1*bThr*bThr)*exp(-dp*dp*8.0-dp*1.1)*(0.75+0.5*fl)*(0.6+0.4*nv);if(gum<0.5&&ao<0.045)hh*=1.0+0.7*nv*nv;
+      vec3 hot=vec3(1.0-exp(-hh*2.6),0.0,0.0);hot.g=0.03*hot.r+0.92*smoothstep(0.5,1.45,hh);hot.b=0.035*hot.r*hot.r+0.85*smoothstep(0.68,1.5,hh);hot*=1.5;
+      c=(gum>0.5?vec3(0.15,0.018,0.022)*(0.3+dif+0.4*hm)+vec3(1.0)*pow(max(0.0,dot(n,hv)),60.0)*0.4*sh:vec3(0.055,0.012,0.014)*(0.4+hm))*(0.55+0.45*bAO)+hot;em=hot*0.75;}
     if(id==2511){float cen=1.0-smoothstep(0.0,0.9,edge);vec3 col=mix(vec3(1.15,0.04,0.03),vec3(2.3,1.2,0.9),pow(cen,3.0)*0.85);float fl=0.8+0.2*sin(bT*2.3+L.z*1.3);
       c=col*(0.6+0.5*bTen+0.4*bChg)*fl+bhEnv(rr,0.1)*(0.04+0.7*fr);em=col*(0.5+0.4*bTen)*fl;}
     if(id==2512&&bF>0.05&&bF<0.15){   /* (BH-body) the core's light in the air before his chest: a thin blue veil with slow wisps that drift out of it and fade; on the plane of the star itself (where the eye's ray meets it) the corona close round the orb, thin arcs that reach from it to the frame's inner edge, and the ring each heartbeat sends out */
@@ -8115,7 +8116,10 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       float rg=hb.y*on*(1.3+0.5*min(1.5,bStar)+0.2*bChg)*(1.0-smoothstep(5.5,7.8,rp));col+=vec3(0.34,0.78,2.0)*rg*0.95;a+=rg*0.4;
       float fd=1.0-smoothstep(0.2,0.8,uSpill);col=vec3(tone(col.r),tone(col.g),tone(col.b))*fd;gl_FragColor=vec4(col*uAlpha,min(1.0,a*fd)*uAlpha*0.1);return;}
     if(id==2512&&bF>0.15&&bF<0.25){   /* (BH-notes) the light round an eye: a small hot middle and a wide soft amber veil that lies on the brow and the cheek plates near it (the shell is drawn out in the vertex stage; the armour in front still hides it); wider in effect when he is small, so it reads on a phone */
-      if(dot(vN,uV)<0.0)discard;float k=(0.3+1.05*bEye)*(0.96+0.04*sin(bT*3.0))*(1.0-smoothstep(0.2,0.8,uSpill))*smoothstep(0.02,0.2,bEye);float a1=pow(nv,mix(4.2,1.8,bFar))*mix(0.4,0.85,bFar),a2=pow(nv,mix(20.0,7.0,bFar))*mix(0.42,1.1,bFar);vec3 col=(vec3(1.5,0.42,0.06)*a1+vec3(1.9,0.95,0.25)*a2)*k;gl_FragColor=vec4(vec3(tone(col.r),tone(col.g),tone(col.b))*uAlpha,0.0);return;}
+      if(dot(vN,uV)<0.0)discard;float k=(0.3+1.05*bEye)*(0.96+0.04*sin(bT*3.0))*(1.0-smoothstep(0.2,0.8,uSpill))*smoothstep(0.02,0.2,bEye);k*=smoothstep(-0.3,0.15,dot(bhQ(vQ,vec3(0.0,L.y<0.0?-1.0:1.0,0.0)),uV));   /* (the eye turned away gives no light round the brow) */
+      float a1=pow(nv,mix(4.6,1.9,bFar))*mix(0.26,0.85,bFar),a2=pow(nv,mix(20.0,7.0,bFar))*mix(0.07,1.1,bFar);vec3 col=(vec3(1.5,0.42,0.06)*a1+vec3(1.9,0.95,0.25)*a2)*k;gl_FragColor=vec4(vec3(tone(col.r),tone(col.g),tone(col.b))*uAlpha,0.0);return;}
+    if(id==2512&&bF>0.35){   /* (BH-notes) the fire in the air of the throat: a small soft ball far back between the cheeks, no larger than the gullet, gone to nothing well inside its own rim (it was a wide egg hung from the skull, and stood outside the mouth once the jaw had dropped away from it) */
+      if(dot(vN,uV)<0.0)discard;float hh=pow(nv,3.4)*smoothstep(0.17,0.6,bThr)*(0.4+1.3*bThr)*(0.94+0.06*sin(bT*3.0))*(1.0-smoothstep(0.2,0.8,uSpill)),r1=1.0-exp(-hh*1.6);gl_FragColor=vec4(vec3(r1,0.03*r1+0.9*smoothstep(0.6,1.5,hh),0.03*r1*r1+0.82*smoothstep(0.78,1.55,hh))*uAlpha,0.0);return;}
     if(id==2512){float k=bF>0.35?smoothstep(0.17,0.45,bThr)*(0.5+1.2*bThr):bF>0.25?(0.3+0.5*bTen+0.4*bChg):bF>0.15?bEye:bStar;vec3 col=bF>0.35?vec3(1.9,0.5,0.07):bF>0.25?vec3(1.6,0.14,0.08):bF>0.15?vec3(1.8,0.6,0.12):vec3(0.4,0.66,2.0);float a=pow(nv,2.6)*(bF>0.35?0.9:bF>0.25?0.26:bF>0.15?0.6+0.4*bFar:0.28+0.66*bFar)*min(1.6,k)*(0.92+0.08*sin(bT*3.0))*(1.0-smoothstep(0.2,0.8,uSpill));col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*(bF>0.35?0.3:bF>0.25?0.75:0.25));return;}
     if(id==2510){float e=clamp(edge,0.0,1.0),s=clamp(ao,0.0,1.0),slot=floor(bF*10.0+0.5);
       /* (BH-aether) the tendrils (slots 0..3) and the tail's plume (4): pure light, no surface. X = how far from the stream's axis as seen, in stream widths; everything flows outward (s: 0 the root .. 1 the tip), towards what he
