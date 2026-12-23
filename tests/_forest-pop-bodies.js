@@ -93,7 +93,8 @@ const of = (E, hab) => E.pop.bodies().filter(m => m.af.hab === hab).sort((a, b) 
   /* the pool */
   const E2 = world({ levels: [20], view: [1600, 1200], pool: 10 }); at(E2, habOf(E2, 1, 'I'), 0, 0); E2.run(2);
   if (E2.pop.count() !== 10) console.log('   pool', E2.pop.count(), JSON.stringify(E2.pop.stats), [...E2.pop._dbg.want]);
-  ok(E2.pop.count() === 10 && E2.pop.stats.peak === 10 && E2.pop.stats.retired === 0 && E2.pop._dbg.want.size >= 3, `a pool of 10 with ${E2.pop._dbg.want.size} packs in the live ring: 10 bodies, never more`);
+  const ret0 = E2.pop.stats.retired; E2.run(4);
+  ok(E2.pop.count() === 10 && E2.pop.stats.peak === 10 && E2.pop.stats.retired === ret0 && E2.pop._dbg.want.size >= 3, `a pool of 10 with ${E2.pop._dbg.want.size} packs in the live ring: 10 bodies, never more, and no churn once the nearest packs have them (${ret0} swapped for nearer ones at the start)`);
   ok(E2.pop.census().total === 880, 'the rest are records'); }
 
 /* ---- 4. cliffs: a ground animal turns back; provoked it goes round by the walk rule and comes home the way it went ---- */
