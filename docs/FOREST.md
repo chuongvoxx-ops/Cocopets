@@ -1184,7 +1184,13 @@ Refit in the smith's UI, trophy refinement in play, pins and the loop search are
    strikes the pet inside the lane. The winner cannot act for 2.5 s after `af:hunt:clash:end`.
 9. **Traps.** `bosses.stagger(id, s, { by: 'trap', type })` staggers once and returns true; the same `type` is refused for
    20 s (`resists`). W2 calls it at a trap's activation.
-10. **Waiting on others.** The arena's broken scenery restored at a safe respawn (W2's breakables: `af:hunt:spawn` is the
+10. **The fight's camera.** `bosses.cam()`; `start()` puts it behind the composer's own order (hunt, traverse, world first). A phone sees
+    8.3 tiles across and the moves run to 8: the view eases to 0.70 (0.82 on a wide screen) with a boss awake within 13 tiles and
+    leans a third of the way to it; in a contest it holds both bodies and the pet; it stays for the winner's 2.5 s.
+11. **Health, measured in play** (`_forest-boss-play.js`, PART=dps,solo, level 12 against boss level 14, no gear). A body that stands
+    still takes 4.6 x the pet's base attack a second; a scripted pet that leaves every telegraph and closes in again needed 101 s
+    (Thornwake) and 109 s (Nacrecoil) for 8,755 health: 80 s x 3.6. The constant is therefore 2.8.
+12. **Waiting on others.** The arena's broken scenery restored at a safe respawn (W2's breakables: `af:hunt:spawn` is the
     moment); sounds (W8 hears `af:hunt:arrive / :flee`; `af:boss:cast` is there for a tell's sound); the map's cards (W7).
 
 ### AF-int (the integration of pass 1; lines a later merge must keep)
