@@ -157,6 +157,7 @@ const BAHA_ULT = (() => {
       const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX; if (F) F.flush(c); cloud(c, LG, T()); if (F) F.begin(c, null); }
     function drawFx(c, Q) { const J = UL; if (!J) { if (Q) lingerCloud(c, Q); return; } const t = J.t, Tz = T(), a = J.a; beamEnds(J, Tz);
       if (J.fired && FX && FX.afterT) { const at = FX.afterT(); if (at >= 0) { LG.on = 1; LG.ix = J.ix; LG.iy = J.iy; LG.seed = J.seed; LG.off = (J.t - UT.det) / sc - at; } }
+      if (J.fired) burnSmoke(J, (t - UT.det) / sc);
       const bx = J.gx - J.mx, by = J.gy - J.my, hd = cl((t - UT.conv) / (CFG.beamT * sc)), bk = t < UT.rel ? 1 : 1 - sstep(UT.rel, UT.det - 0.02, t), on = t >= UT.conv && t < UT.det;
       if (!Q) { air2D(c, J, Tz, hd, bk, on); if (J.fired && FX && FX.M3.ok()) cloud(c, J, Tz); return; }
       const P = FX.P;
@@ -170,7 +171,7 @@ const BAHA_ULT = (() => {
         if (t >= UT.rel) P.coll(Q, J.gx, J.gy, Tz * 2.6, sstep(UT.rel, UT.det, t), J.seed, 1); }
       else if (t >= UT.conv - 0.3 && t < UT.conv) beamRings(Q, J, Tz, 0, 0, 0, 0);
       else if (J.fired && t < UT.det + 0.9) beamRings(Q, J, Tz, 0, 0, 0, 2);   // (the rings disintegrate)
-      if (J.fired) { burnSmoke(J, (J.t - UT.det) / sc); const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX, C = cloudAt(J), tau = C.tau, X0 = sx(J.ix), Y0 = sy(J.iy), CPv = FX.M3.CP, lo = lowFx(); let drawn = false;
+      if (J.fired) { const F = self.NIDHOGG_MOVES && self.NIDHOGG_MOVES.FGFX, C = cloudAt(J), tau = C.tau, X0 = sx(J.ix), Y0 = sy(J.iy), CPv = FX.M3.CP, lo = lowFx(); let drawn = false;
         if (FX.M3.ok()) {
           // under the cloud: its light on the air, red lightning about the cap, the far sides of its fine rings
           const capY = Y0 - (C.zc + C.rl * 0.3) * CPv * Tz; P.bloom(Q, X0, capY, C.Rc * 1.9 * Tz, C.Rc * 1.25 * Tz, 1 - sstep(0.2, 1.6, tau), J.seed, tau, 0.5 * C.fade * sstep(0.05, 0.4, tau));
@@ -185,7 +186,7 @@ const BAHA_ULT = (() => {
         const u = cl(tau / 0.6); if (u < 1) P.burst(Q, X0, Y0 - 0.8 * Tz, Tz * (7 + 15 * eout(u)), u, J.seed, 1, rmo() ? 0.45 : 1); } }   // (the fireball's flash whites the impact out: light on the picture in one quad, never a long full-screen flash)
     /* the grey smoke of a barrel the judgement breaks (20b boom: laid over the whole effect layer after it) is burnt off where the fireball stands: it read as a smudge on the white. Pictures only: the
        barrel breaks, burns and pays out as it always did */
-    function burnSmoke(J, tau) { if (tau > 1.1) return; try { const P = arc.game._dbg.parts, R = 1.6 + 6.5 * eout(tau / 0.8); for (const p of P) if (p.kind === 'smoke' && p.life > 0.02 && hypot(p.x - J.ix, (p.y - J.iy) * 0.7) < R) p.life = 0.001; } catch (e) {} }
+    function burnSmoke(J, tau) { if (tau > 1.1) return; try { const P = arc.game._dbg.parts, R = 5 + 3.5 * eout(tau / 0.8); for (const p of P) if (p.kind === 'smoke' && p.life > 0.02 && hypot(p.x - J.ix, (p.y - J.iy) * 0.7) < R) p.life = 0.001; } catch (e) {} }
     /* the cloud: resident meshes placed in the world round the impact (x right, y toward the view, z up; tiles), one depth-tested pass (FX.M3).
        What hides goes first (the cap's lobes, the surge at its foot), then what glows through (the column, the fireball, the rings, the dust wall). */
     const VO = { S: [0, 0, 0, 0], G: [0, 0, 0, 0], H: [0, 0, 0, 0], him: [0, 0, 0, 0], seed: 0 };
@@ -226,9 +227,14 @@ const BAHA_ULT = (() => {
     function air2D(c, J, Tz, hd, bk, on) { c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
       if (on) { const ex2 = lerp(J.mx, J.gx, hd), ey2 = lerp(J.my, J.gy, hd); c.globalAlpha = 0.5 * bk; c.strokeStyle = COL.scarlet; c.lineWidth = Tz * 0.9 * (0.2 + 0.8 * bk); c.beginPath(); c.moveTo(J.mx, J.my); c.lineTo(ex2, ey2); c.stroke(); c.globalAlpha = 0.95 * bk; c.strokeStyle = '#FFFFFF'; c.lineWidth = Tz * 0.25 * (0.2 + 0.8 * bk); c.stroke();
         c.strokeStyle = COL.gold; c.lineWidth = 2; for (let i = 0; i < 3; i++) { const f = CFG.rings[i]; c.globalAlpha = 0.8 * bk; c.beginPath(); c.ellipse(lerp(J.mx, J.gx, f), lerp(J.my, J.gy, f), Tz * (0.9 + 0.25 * i), Tz * (0.9 + 0.25 * i) * 0.34, atan2(J.gy - J.my, J.gx - J.mx) + PI / 2, 0, TAU); c.stroke(); } }
-      /* no WebGL at all: the three shapes in plain canvas (the column a bright stroke with a white heart, the cap a ring of dark scarlet lobes over an ember-lit underside, the fine scarlet rings) */
+      /* no WebGL at all: the three shapes in plain canvas (the column a bright stroke with a white heart, the cap a ring of dark scarlet lobes over an ember-lit underside, a ring of rolling smoke on the ground, the fine scarlet rings) */
       if (J.fired && !(FX && FX.M3.ok())) { const C = cloudAt(J), tau = C.tau, X0 = sx(J.ix), Y0 = sy(J.iy), Hc = C.Hc * 0.93 * Tz, fade = C.fade, Rc = C.Rc * Tz, rl = C.rl * Tz, fb = Tz * (1.6 + 4.4 * eout(tau / 0.45)), fa = 1 - sstep(0.8, 1.7, tau);
-        c.globalAlpha = 0.5 * fa; c.fillStyle = COL.gold; c.beginPath(); c.ellipse(X0, Y0 - fb * 0.5, fb, fb * 0.9, 0, 0, TAU); c.fill(); c.globalAlpha = 0.6 * fa; c.fillStyle = '#FFFFFF'; c.beginPath(); c.ellipse(X0, Y0 - fb * 0.5, fb * 0.55, fb * 0.5, 0, 0, TAU); c.fill();
+        /* laid over, not added: the fire and the smoke hide whoever stands in them, as the volume's do (soft blobs: solid inside, feathered at the rim) */
+        c.globalCompositeOperation = 'source-over'; const blob = (x, y, rx, ry, a, c0, c1, c2) => { if (!(a > 0.01)) return; const gr = c.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(${c0},1)`); gr.addColorStop(0.55, `rgba(${c1},1)`); gr.addColorStop(0.8, `rgba(${c2},.85)`); gr.addColorStop(1, `rgba(${c2},0)`); c.save(); c.globalAlpha = min(1, a); c.translate(X0 + x, Y0 + y); c.scale(rx, ry); c.fillStyle = gr; c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill(); c.restore(); };
+        const Rs = (1.2 + 6.4 * eout(tau / 1.9)) * Tz, cool = sstep(0.8, 2.2, tau), ra = 1 - sstep(1.9, 3.4, tau); blob(0, -Tz * 0.4, Rs, Rs * 0.42 + Tz * 0.7, ra * (1 - sstep(1.5, 2.5, tau)), cool > 0.5 ? '150,30,16' : '255,130,40', '150,22,14', '70,10,12');
+        for (let i = 0; i < 10; i++) { const an = i * TAU / 10 + J.seed, ny = sin(an), h = hsh(i, J.seed); blob(cos(an) * Rs * 0.8, ny * Rs * 0.34 - Tz * (0.5 + 0.3 * h), Rs * (0.3 + 0.08 * h), Rs * 0.17 + Tz * 0.55, ra, cool > 0.6 ? '84,34,32' : '190,44,18', cool > 0.6 ? '58,24,26' : '120,18,14', '44,12,16'); }
+        blob(0, -fb * 0.5, fb * 1.15, fb * 1.05, fa, '255,255,250', '255,236,180', '255,140,40');
+        c.globalCompositeOperation = 'lighter';
         c.globalAlpha = 0.8 * fade; c.strokeStyle = COL.gold; c.lineWidth = Tz * 2; c.beginPath(); c.moveTo(X0, Y0); c.lineTo(X0, Y0 - Hc); c.stroke(); c.globalAlpha = 0.9 * fade; c.strokeStyle = '#FFFFFF'; c.lineWidth = Tz * 0.7; c.stroke();
         if (tau > 0.12) { c.globalAlpha = 0.55 * fade; c.fillStyle = COL.ember; c.beginPath(); c.ellipse(X0, Y0 - Hc + rl * 0.2, Rc * 0.8, rl * 0.6, 0, 0, TAU); c.fill();
           c.globalCompositeOperation = 'source-over'; for (let i = 0; i < 9; i++) { const an = i * TAU / 9 + J.seed, far = sin(an) < 0; c.globalAlpha = 0.9 * fade; c.fillStyle = far ? '#4A0612' : COL.deep; c.beginPath(); c.ellipse(X0 + cos(an) * Rc * 0.66, Y0 - Hc - rl * 0.5 + sin(an) * Rc * 0.2, rl * 1.05, rl * 0.85, 0, 0, TAU); c.fill(); }
