@@ -226,7 +226,9 @@ const AF_HUNT = (() => {
     const speed = k => C.PET_V * (k === 'calm' ? C.CALM_K : C.FLEE_K);
     const say = (name, a, x) => out('af:hunt:' + name, Object.assign({ id: a ? a.id : null, sp: a ? a.sp : -1, d: a ? a.d : 0, t: NOW }, x));
     /* an arena is free for x when nobody else holds it or is on the way to it, and it is not a contest's way out */
-    function isFree(d, x) { for (const a of S.act) if (a !== x && (a.at === d || a.to === d)) return false; return !(S.clash && S.clash.exit === d); }
+    /* (a route forced by a script, r.f, is the one thing that promises nothing: it is the intruder of the tests) */
+    const bound = (a, d) => a.to === d && !(a.r && a.r.f);
+    function isFree(d, x) { for (const a of S.act) if (a !== x && (a.at === d || bound(a, d))) return false; return !(S.clash && S.clash.exit === d); }
     const unused = d => S.used[d] == null || NOW - S.used[d] >= C.UNUSED;
     function pickW(list, wf) { let tot = 0; const ws = list.map(v => { const w = wf(v); tot += w; return w; }); let r = rnd() * tot; for (let i = 0; i < list.length; i++) { r -= ws[i]; if (r < 0) return list[i]; } return list[list.length - 1]; }
 
@@ -343,7 +345,7 @@ const AF_HUNT = (() => {
     function rivalAt(a, d) {
       const h = holders(d); if (h.length !== 1) return null; const b = h[0];
       if (b === a || (b.st !== 'patrol' && b.st !== 'engaged' && b.st !== 'hiding') || b.cl || b.defer || NOW < b.exp) return null;
-      for (const x of S.act) if (x !== a && x !== b && (x.to === d || x.pair === b.id)) return null;
+      for (const x of S.act) if (x !== a && x !== b && (bound(x, d) || x.pair === b.id)) return null;
       if (cooling(a.id) || cooling(b.id) || !legal(a.sp, d)) return null;
       if (player.on && player.d === d && (b.st === 'engaged' || guarded(d))) return null;   // never a second boss onto the player's own fight
       return exitFor(d, a, b, true) ? b : null;
@@ -466,7 +468,7 @@ const AF_HUNT = (() => {
     /* the way out for whoever loses, reserved before the contest starts: a free neighbour of the arena (the challenger's own
        old arena counts: it has left it), else a free district further on by the bypass */
     function exitFor(d, a, b, dry) {
-      const free = x => { if (x === d) return false; for (const q of S.act) if (q !== a && q !== b && (q.at === x || q.to === x)) return false; return !(S.clash && S.clash.exit === x) && legal(a.sp, x) && legal(b.sp, x); };
+      const free = x => { if (x === d) return false; for (const q of S.act) if (q !== a && q !== b && (q.at === x || bound(q, x))) return false; return !(S.clash && S.clash.exit === x) && legal(a.sp, x) && legal(b.sp, x); };
       const near = T.nbr[d].map(x => x.d).filter((x, i, l) => l.indexOf(x) === i && free(x));
       if (dry) return near.length > 0 || !!bypassDry(d, free);
       if (F.exit && free(F.exit) && T.dd[d][F.exit] === 1) { const x = F.exit; F.exit = 0; return { d: x }; }
@@ -567,13 +569,14 @@ const AF_HUNT = (() => {
     const validDest = (a, d) => {
       if (S.clash && S.clash.d === d) return false;
       const h = holders(d), rival = h.length === 1 && (h[0].st === 'patrol' || h[0].st === 'engaged' || h[0].st === 'hiding') && !h[0].cl ? h[0].id : '', paired = !!rival && a.pair === rival;
-      for (const x of S.act) if (x !== a && x.to === d) { if (rival && x.pair === rival) return false; if (!paired && (!x.r || !a.r || x.r.t0 < a.r.t0 || (x.r.t0 === a.r.t0 && x.n < a.n))) return false; }
+      for (const x of S.act) if (x !== a && bound(x, d)) { if (rival && x.pair === rival) return false; if (!paired && (!x.r || !a.r || a.r.f || x.r.t0 < a.r.t0 || (x.r.t0 === a.r.t0 && x.n < a.n))) return false; }
       if (!h.length) return !(S.clash && S.clash.exit === d);
       return paired;
     };
     function gate(a, i) {
       const r = a.r, d = a.to;
       if (!validDest(a, d)) { r.rc = -1; repath(a, r.n[i], d, S.clash && S.clash.d === d ? 'contest' : 'taken'); return; }
+      r.f = 0;                                         // let in: from here on the arena is promised to it like any other
       if (guarded(d) && (r.w[i] || 0) < C.GATE_WAIT_MAX) { r.w[i] = (r.w[i] || 0) + C.GATE_WAIT; r.rc = i; if (r.tr) trails.sync(r.tr, r.w); say('wait', a, { to: d, at: r.n[i], s: r.w[i] }); return; }
       r.rc = -1;
     }
