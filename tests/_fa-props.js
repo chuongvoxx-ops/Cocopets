@@ -7,8 +7,10 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'); const J = path.join(__dirname, '../src/js/');
 let n = 0, bad = 0; const ok = (c, m, x) => { n++; if (!c) { bad++; console.log('FAIL ' + m + (x == null ? '' : ' ' + JSON.stringify(x))); } };
 let CV = null; try { CV = require('/opt/npm-tools/node_modules/@napi-rs/canvas'); } catch (e) { console.log('NOT RUN: no canvas for node'); process.exit(0); }
+/* a guard: this machine is shared. Over 900 MB resident or 240 s the test stops itself and says so */
+const T0 = Date.now(); let peak = 0; const guard = w => { const m = process.memoryUsage().rss / 1048576; peak = Math.max(peak, m); if (m > 900 || Date.now() - T0 > 240000) { console.log(`STOPPED at ${w}: ${Math.round(m)} MB, ${Math.round((Date.now() - T0) / 1000)} s`); process.exit(3); } };
 const logs = [], c = vm.createContext({ console: { log: (...a) => logs.push(a.join(' ')), warn: (...a) => logs.push(a.join(' ')) }, Path2D: CV.Path2D, performance, setTimeout, atob, document: { createElement: () => CV.createCanvas(4, 4), getElementById: () => null } }); c.window = c;
-const rd = f => fs.readFileSync(J + f + '.js', 'utf8'), run = s => vm.runInContext(s, c);
+const rd = f => fs.readFileSync(J + f + '.js', 'utf8'), run = s => { guard(String(s).slice(0, 60)); const r = vm.runInContext(s, c, { timeout: 60000 }); guard('after ' + String(s).slice(0, 60)); return r; };
 run(`const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,u)=>a+(b-a)*u;var st={lowFx:false,af:null,gems:{},wmats:{}},reduceMotion=false,BIOMES={},BIOME_ORDER=[],MON={},DunAI={mon:{}},DunArt={MP:{},EXT:{}},TELL_RED='#F0303F';`);
 const F = ['30a-forest-data', '30a2-forest-artkit', '30b-forest-core', '30c-forest-terrain', '30d-forest-world', '30e-forest-traverse', '30e2-forest-traps', '30e9-forest-traverse-gl', '30f2-forest-species', '30g-forest-bosses', '30g1-forest-thornwake', '30g7-forest-nacrecoil', '30g9-forest-fx', '30i-forest-items', '30i2-forest-harvest', '30i3-forest-exchange', '30i4-forest-props', '30k2-forest-camp', '30k3-forest-save'].sort();
 run(F.map(rd).join('\n;\n') + '\n;AF.game={live:()=>null,combat:()=>false,carrying:()=>false,where:()=>({d:1}),sweep(){}};st.af=AF.save.fresh();');
@@ -28,7 +30,10 @@ run('AF_PK.free()');
 /* 3. the stage */
 run(fs.readFileSync(path.join(__dirname, '_fa-props-scene.js'), 'utf8'));
 const errs = () => logs.filter(l => /ERR|Error|start /.test(l));
-run(`SC.noGround=true;var G=document.createElement('canvas');G.width=390;G.height=844;G=G.getContext('2d');var ALLX=[];`);
+/* the frames are drawn into a context that keeps nothing: the node canvas (@napi-rs/canvas) holds on to native memory for each drawImage of a canvas
+   that has changed (measured with no forest code at all: 1.2 MB a draw of a 564 px square, reading back or collecting made no difference; why, not
+   known), so real frames in a long run took gigabytes */
+run(`SC.noGround=true;var ALLX=[];var G=(()=>{const st={},gr={addColorStop(){}},m={createRadialGradient:()=>gr,createLinearGradient:()=>gr,createPattern:()=>null,measureText:()=>({width:10}),getTransform:()=>({a:1,b:0,c:0,d:1,e:0,f:0})},nop=()=>{};return new Proxy(st,{get:(t,k)=>k in m?m[k]:k in t?t[k]:nop,set:(t,k,v)=>{t[k]=v;return true;}});})();`);
 for (const id of ['thornwake', 'nacrecoil']) for (let i = 0; i < 6; i++) { const r = run(`(()=>{const S=SC.stage({zoom:.7}),P=AF.pad(5,'M');S.at(P.x+3,P.y+2);const m=S.boss('${id}',P.x-2,P.y-1,0);S.step(1/60,2);S.made.bosses.cast('t1',${i});const M=AF_DATA.bosses.find(b=>b.id==='${id}').moves[${i}],N=Math.ceil((M.w+M.a+M.r+1.5)*60);let peak=0,parts=0;for(let k=0;k<N;k++){S.step(1/60);if(k%7===0)S.frame(G);const F=AF_FX.cur;peak=Math.max(peak,F.stats.shown);}const F=AF_FX.cur;S.step(1/60,300);S.frame(G);const D=F._dbg;return{parts:F.stats.parts,peak,left:D.STAND.length+D.WAVES.length+D.BOLTS.length,live:D.LIVE.size,marks:D.MARKS.length,shown:F.stats.shown};})()`); ok(r.parts > 20, `${id} ${i + 1} throws matter`, r); ok(r.peak <= 380, `${id} ${i + 1} stays in its pool`, r); ok(!r.left && !r.live && !r.shown && !r.marks, `${id} ${i + 1} leaves nothing behind five seconds later`, r); }
 ok(!errs().length, 'the twelve moves run without an error', errs().slice(0, 3));
 /* the effects stand inside what the cast sweeps: every standing piece of the ridges and the crown lies in its own sub-hit */
@@ -38,4 +43,4 @@ for (const ix of [0, 2, 4, 18, 20, 24]) { const r = run(`(()=>{const S=SC.stage(
 ok(!errs().length, 'traps and devices run without an error', errs().slice(0, 4)); ok(!all().length, 'every picture the stage asked for is whole', all());
 /* 4. Fewer effects and reduced motion */
 { const cost = () => run(`(()=>{const S=SC.stage({}),P=AF.pad(5,'M');S.at(P.x+3,P.y);S.boss('nacrecoil',P.x-2,P.y,0);S.step(1/60,2);S.made.bosses.cast('t1',4);S.step(1/60,200);return AF_FX.cur.stats.parts;})()`), a = cost(); run('st.lowFx=true'); const b = cost(); run('st.lowFx=false;reduceMotion=true'); const d = cost(); run('reduceMotion=false'); ok(b < a * 0.75 && d <= a, 'Fewer effects throws less', [a, b, d]); console.log(`  pieces thrown by an Undertow: ${a}, Fewer effects ${b}, reduced motion ${d}`); }
-console.log(`${n - bad}/${n} checks passed`); process.exit(bad ? 1 : 0);
+console.log(`  peak ${Math.round(peak)} MB resident, ${Math.round((Date.now() - T0) / 1000)} s`); console.log(`${n - bad}/${n} checks passed`); process.exit(bad ? 1 : 0);
