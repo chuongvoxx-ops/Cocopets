@@ -35,7 +35,7 @@ AF.terrain = (() => {
   const NOH = -32768;
   let T = null;
   function decode() {
-    const Q = AF_TERRAIN, MW = Q.MW, MH = Q.MH, N = MW * MH, SEC = Q.SECTOR, SW = MW / SEC, SH = MH / SEC;
+    const t0 = typeof performance !== 'undefined' ? performance.now() : 0, Q = AF_TERRAIN, MW = Q.MW, MH = Q.MH, N = MW * MH, SEC = Q.SECTOR, SW = MW / SEC, SH = MH / SEC;
     const A = new Int8Array(128).fill(-1); { let v = 0; for (let c = 35; c < 127; c++) if (c !== 60 && c !== 92) A[c] = v++; }
     const K = new Uint8Array(N), G = new Uint8Array(N), H = new Int16Array(N).fill(NOH), BI = new Uint8Array(N);
     const WK = [0, 1, 1, 1, 1, 1, 1, 0, 0];
@@ -61,7 +61,7 @@ AF.terrain = (() => {
       for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) if (o.hq[(y - o.y) * o.w + (x - o.x)] >= 0) patSec[(y >> 4) * SW + (x >> 4)] = 1;
       return o; });
     const secRefs = new Map(); for (const r of Q.secRefs) secRefs.set(r[0], r.slice(1));
-    return { NOH, MW, MH, N, SEC, SW, SH, Q: Q.Q, STEP: Q.STEP, WALL: 6, K, G, H, BI, WK, secD, bandOf, pats, patSec, secRefs, raw: Q,
+    return { NOH, MW, MH, N, SEC, SW, SH, Q: Q.Q, STEP: Q.STEP, WALL: 6, K, G, H, BI, WK, secD, bandOf, pats, patSec, secRefs, raw: Q, ms: typeof performance !== 'undefined' ? performance.now() - t0 : 0,
       bytes: K.byteLength + G.byteLength + H.byteLength + BI.byteLength + secD.byteLength + patSec.byteLength + pats.reduce((s, p) => s + p.hq.byteLength, 0) };
   }
   const get = () => T || (T = decode());
