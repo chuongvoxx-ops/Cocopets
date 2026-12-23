@@ -8195,7 +8195,7 @@ void main() {
        orange to scarlet out at the crown's rim) with a red flush round them; cooled, it greys and darkens; thinned (uSpill), it tears into wisps */
     float fine = f3(vL * 4.2 + sd * 1.7 + vec3(0.0, 0.0, t * 0.12)), fine2 = n3(vL * 11.0 - sd + vec3(t * 0.2, 0.0, 0.0)), hh = vD.x, g2 = uGlow2;
     vec3 ld = vec3(0.0, 0.0, uGlow) - vW; float dl = length(ld), lam = dot(n, ld / dl), fall = 1.0 / (1.0 + dl * dl * 0.04), top = smoothstep(-0.1, 0.9, n.z), wrap = clamp(lam * 0.6 + 0.4, 0.0, 1.0), under = smoothstep(0.25, -0.75, n.z);
-    float cr = clamp(vD.z + 0.3 * (fine - 0.5) + 0.25 * (0.5 - hh), 0.0, 1.0), core = cr * cr, lit = wrap * wrap * fall, cm = (0.3 + 0.7 * smoothstep(0.3, 0.65, n3(vW * 0.42 + sd * 0.3 + vec3(0.0, 0.0, t * 0.15)))) * (1.0 - 0.62 * top);   /* (cm: where the fire shows through: in patches, and under the billows more than on the crown) */
+    float cr = clamp(vD.z + 0.3 * (fine - 0.5) + 0.25 * (0.5 - hh), 0.0, 1.0), core = cr * cr, lit = wrap * wrap * fall, cm = (0.3 + 0.7 * smoothstep(0.3, 0.65, n3(vW * 0.42 + sd * 0.3 + vec3(0.0, 0.0, t * 0.15)))) * (1.0 - 0.8 * top);   /* (cm: where the fire shows through: in patches, and under the billows more than on the crown) */
     float hv = g2 * (core * cm * (0.5 + 1.0 * fall) + cr * 0.1 + lit * 0.5 + under * fall * 0.4) * (1.0 - 0.7 * top * uWear) * (1.0 - 0.4 * uWear);
     vec3 smoke = mix(vec3(0.66, 0.06, 0.06), vec3(0.3, 0.028, 0.055), clamp(top * 0.75 + (1.0 - wrap) * 0.35, 0.0, 1.0)) * (0.66 + 0.5 * hh) * (0.62 + 0.42 * fine2) * (0.72 + 0.56 * fine);
     smoke = mix(smoke, vec3(0.98, 0.26, 0.06) * (0.75 + 0.35 * fine), clamp(lit * 1.1 * g2 - 0.08, 0.0, 0.8) * (1.0 - 0.5 * uWear));
