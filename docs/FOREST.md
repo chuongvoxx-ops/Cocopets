@@ -1256,6 +1256,23 @@ builder, bakes, live drawing). In short:
 **The studio**: `/home/claude/work/slot-art.sh node tools/forest/art-studio.js out.png sheet.js [your-module.js ...]` draws a sheet of items on forest ground at
 game size and enlarged, with Rift 13 crops beside them, in a page without the game (head of the file: the sheet's format).
 
-**The ground's hooks** (`src/js/30d5-forest-ground.js`, global `AF_GROUND`): `onChunk` (painted once into the ground pictures; trees, undergrowth), `onFar` (the far
-view through open air), `onAir` (each frame over the ground), and the drawn shape: `sd(kind, x, y)`, `outline(kind, box, inset)`, `airIn(box)`. Under the forest
-mass ('solid') the ground paints a dark floor of roots and litter up to its organic edge: whoever fills it stands on that.
+**Memory: one budget for the forest.** `AF_ART.report()` gives every byte of the forest's own: pictures by owner, meshes by id range, working targets, shadow maps, the
+kit's canvas, and what others tell it of (`AF_ART.count(name, () => bytes)`: a sky layer, decks, canvases of your own). The aim is 70 MB at full quality with one beast in
+view, 30 MB with fewer effects. Kit pictures have a soft ceiling (22 MB, 9 with fewer effects): those not drawn for 20 s go first and are painted again when next drawn, so draw through
+`AF_ART.draw` and keep no copy of a frame. The working target is bounded (about 25 MB for a bake, 14 for a live creature) and goes when the queue is empty; a mesh not drawn for
+15 s leaves the GPU. The aim has not been measured in play yet (`tests/_forest-art-mem.js`, which counts Rift 13's Love stage the same way).
+
+**The ground** is `src/js/30d5-forest-ground.js`, global `AF_GROUND` (its head has the whole contract). 30d keeps every rule; its own painter stays as the fallback without WebGL2.
+
+- *Shape.* The drawn edges are smooth lines through the tiles' staircase: within 0.25 tile of the real edge at nine points in ten and up to half a tile where a corner is rounded
+  (`tests/_forest-ground.js`, districts 01, 04, 05).
+- *See-through ground.* `AF.terrain.get().V` (from `AF_FAR.mask`, 30d3) marks where the forest mass falls away. It still stops a walker and a hop; a walkable edge there carries a
+  raised root, an edge over real open air a clean lit lip. Pools keep a bank of forest about two tiles wide.
+- *Engine lines in 20b* (each asks the forest's own object first): `FR.open(tx, ty)` (the backdrop's box), `FR.lay(c)` (`onAir`, after the ground and BEFORE the red warnings; a module's
+  `drawGround` comes after them), `stale(x, y)` for one picture, `FR.chunkMax` / `FR.chunkNext` (22 pictures or the view's and 8, ahead of the camera's way), pictures laid on whole pixels.
+- *When it is painted.* Whole behind the loading screen; in play the engine gets a plain stand-in at once and the picture is painted one step a frame, nearest first
+  (`tests/_forest-ground-slices.js`, with the GPU stood in for).
+- *Hooks.* `onChunk` (painted once into the ground pictures; trees, undergrowth), `onFar` (the far view, before the ground), `onAir`; the drawn shape: `sd(kind, x, y)`,
+  `outline(kind, box, inset)`, `airIn(box)`. Under the forest mass ('solid') lies a dark floor of roots and litter: whoever fills it stands on that.
+
+**Shaders checked without a browser**: glslang through npm in a scratch folder (see the round's notes); it does not know WebGL's own rules (`cond ? structA : structB` is refused there).
