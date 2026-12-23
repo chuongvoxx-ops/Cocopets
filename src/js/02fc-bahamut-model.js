@@ -1437,7 +1437,7 @@ const BAHA_GL = (() => {
   /* ================= data sets (full / fight detail), the GPU's state ================= */
   let D = null, DL = null;
   function data(lo) { if (lo) return DL || (DL = { ready: false, up: false, it: null, q: 0.5, G: null }); return D || (D = { ready: false, up: false, it: null, q: 1, G: null }); }
-  function step(ms, lo) { const d = data(lo); if (d.ready) return true; if (typeof GLM === 'undefined' || !RH) return false; d.it = d.it || gen(d.q, d); const until = nowMs() + ms; while (!d.ready && nowMs() < until) d.it.next(); return d.ready; }
+  function step(ms, lo) { const d = data(lo); if (d.ready) return true; if (typeof GLM === 'undefined' || !RH) return false; d.it = d.it || gen(d.q, d); const until = nowMs() + ms; try { while (!d.ready && nowMs() < until) if (d.it.next().done && !d.ready) throw new Error('his meshes ended unfinished'); } catch (e) { d.it = d.G = null; throw e; }   /* (BH-body: a build that throws, for want of memory say, starts afresh the next time; its generator is spent, and asking it again went round for ever: a frozen page) */ return d.ready; }
   /* THE DETAIL TEXTURE (generated when his program first draws, and again after a release or a lost context; never kept in memory): 256 x 256, tiling,
      mipmapped by the GPU (about 350 KB there). R brushed streaks along u, G a soft mottle (patina, the hammer's work), B fine grain, A sparse scratches */
   function detailTex() { const N = 256, D = new Uint8Array(N * N * 4); let sd = 1234567; const rnd = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -1468,9 +1468,9 @@ const BAHA_GL = (() => {
   /* warm([full]): build the fight set in idle-time slices, upload it and run his program once (one tiny pass with every group); warm(true) goes on to
      build the full set too (a preview about to open) */
   function warm(full) {
-    if (!usable()) { if (typeof GLM !== 'undefined' && GLM.info && GLM.info.skinFailed) return false; if (NOGL || flag('__BH_GL') === 0 || typeof GLM === 'undefined' || !RH || !GLM.skinOk || (GLM.soft && !(flag('__BH_GL') === 1 || flag('__NG_GL') === 1))) return false; }   /* (his program still compiling in the background: the meshes are built meanwhile) */
+    if (!usable()) { if (typeof GLM !== 'undefined' && ((GLM.info && GLM.info.skinFailed) || (GLM.stats && GLM.stats.failed))) return false; if (NOGL || flag('__BH_GL') === 0 || typeof GLM === 'undefined' || !RH || !GLM.skinOk || (GLM.soft && !(flag('__BH_GL') === 1 || flag('__NG_GL') === 1))) return false; }   /* (his program still compiling in the background: the meshes are built meanwhile) */
     const a = data(true); if (full) { WANTF = true; useFull(); } if ((a.up && !(WANTF && !(D && D.ready))) || IDLE) return true; IDLE = 1;
-    const go = () => { const run = ms => { try { if (NOGL || (GLM.info && GLM.info.skinFailed)) { IDLE = 0; WANTF = false; return; } const lo = !a.ready || !WANTF; if (!step(ms, lo)) return go(); if (!a.up) { upload(true); if (!a.up) return go(); } if (WANTF && !(D && D.ready)) { data(false); return go(); } } catch (e) { fail(e); } IDLE = 0; WANTF = false; };
+    const go = () => { const run = ms => { try { if (NOGL || (GLM.info && GLM.info.skinFailed) || (GLM.stats && GLM.stats.failed)) { IDLE = 0; WANTF = false; return; } const lo = !a.ready || !WANTF; if (!step(ms, lo)) return go(); if (!a.up) { upload(true); if (!a.up) return go(); } if (WANTF && !(D && D.ready)) { data(false); return go(); } } catch (e) { fail(e); } IDLE = 0; WANTF = false; };
       if (typeof requestIdleCallback === 'function') requestIdleCallback(dl => run(dl.didTimeout ? 3 : max(1, min(8, dl.timeRemaining() - 1))), { timeout: 200 }); else setTimeout(() => run(3), 30); };
     go(); return true;
   }

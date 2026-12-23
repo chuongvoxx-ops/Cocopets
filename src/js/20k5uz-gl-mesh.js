@@ -8150,7 +8150,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
   /* (v479 TP) ready(): GLM without a stall. Where KHR_parallel_shader_compile exists the program is compiled and linked in the
      background (compile(true) checks nothing; PEND holds it) and ready() is false until COMPLETION_STATUS_KHR says it is done, then
      linked and true; ok() keeps its old contract (a pending program is finished there, blocking as before) */
-  let PEND = null, PAR = null, ASYNC = false, HOLD = false, RN = '', CTXO = false, INK = false, progK = null, UK = null, genK = -1, PENDK = null, PARK = null, failK = false, maxVU = 0, msK = 0;
+  let PEND = null, PAR = null, ASYNC = false, HOLD = false, RN = '', CTXO = false, INK = false, progK = null, UK = null, genK = -1, PENDK = null, PARK = null, failK = false, SOFTK = false, maxVU = 0, msK = 0;
   /* (v479 TP) hold(true): until the program exists, ok() answers false instead of compiling (the town holds GLM while a new player's
      "Building the town" cover goes up, so no caller compiles the whole shader inside a frame); and while ready()'s background compile
      runs, ok() answers false at once instead of waiting for it (callers draw their 2D for those seconds) */
@@ -8165,7 +8165,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
     const p = pend;
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('GLM link: ' + gl.getProgramInfoLog(p));
     prog = p; U = {}; for (const n of ['uR0', 'uR1', 'uR2', 'uT', 'uPX', 'uPY', 'uPD', 'uCl', 'uV', 'uLK', 'uLS', 'uLR', 'uUP', 'uGlow', 'uAlpha', 'uKind', 'uFx', 'uRim', 'uAmb', 'uLow', 'uWear', 'uGlow2', 'uSpill', 'uTime', 'uOutV', 'uOutF', 'uClip', 'uM0', 'uM1', 'uM2', 'uOcc', 'uNOcc', 'uDsp']) U[n] = gl.getUniformLocation(p, n);
-    ext32 = isGL2 ? true : gl.getExtension('OES_element_index_uint'); gen++;
+    ext32 = isGL2 ? true : gl.getExtension('OES_element_index_uint');   /* (BH-body: `gen` counts CONTEXTS (its making, its giving back) and is no longer raised here: where a context made by ctx() gained the shared program later, every buffer on it and Bahamut's own programs were taken for stale, compiled and uploaded again; and on a CPU rasteriser, where only a test's flag lets him compile, his warm-up then never ended) */
   }
   /* is WebGL ready (made on first call)? */
   function ok() {
@@ -8181,7 +8181,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       gl = cv.getContext('webgl2', opt); isGL2 = !!gl; if (!gl) gl = cv.getContext('webgl', opt) || cv.getContext('experimental-webgl', opt);
       if (!gl) { failed = true; return false; }
       cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; }, false);
-      cv.addEventListener('webglcontextrestored', () => { try { if (prog || PEND) compile(); else gen++; lost = false; } catch (e) { failed = true; } }, false);   /* (BH: no shared program was in use: nothing to recompile, the buffers are still tagged stale) */
+      cv.addEventListener('webglcontextrestored', () => { try { gen++; if (prog || PEND) compile(); lost = false; } catch (e) { failed = true; } }, false);   /* (BH: no shared program was in use: nothing to recompile, the buffers are still tagged stale) */
       try { const di = gl.getExtension('WEBGL_debug_renderer_info'), rn = String(di ? gl.getParameter(di.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); RN = rn; soft = /swiftshader|llvmpipe|software|softpipe/i.test(rn); } catch (e) { soft = false; }   // (a CPU rasteriser: the model then renders at reduced resolution)
       gen++; PAR = ASYNC ? gl.getExtension('KHR_parallel_shader_compile') : null; if (!CTXO) compile(!!PAR); return true;   /* (BH: CTXO, the context alone (ctx): Bahamut's program does not need the shared one) */   /* (v479 TP: in the background when ready() asked and the extension is there) */
     } catch (e) { failed = true; gl = null; return false; }
@@ -8206,10 +8206,11 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
      exists: false until it is done, never a stall; `wait` finishes it at once). false for good on a device whose vertex shaders cannot hold the palette
      (MAX_VERTEX_UNIFORM_VECTORS) or whose driver refuses the program: only Bahamut falls back to his 2D art */
   function skinOk(wait, softToo) {
+    if (softToo) SOFTK = true;   /* (a test forces him here: it holds for the calls that do not say so, after a lost context too) */
     if (failK || !ctx()) return false; if (progK && genK === gen) return true;
     try {
       if (PENDK && PENDK.gen === gen) { if (!wait && PARK && !gl.getProgramParameter(PENDK.p, PARK.COMPLETION_STATUS_KHR)) return false; return compileK(PENDK.p); }
-      if (soft && !softToo) return false;   /* (BH-final: on a CPU rasteriser he is never drawn (02fc usable: only a test's flag forces him there, softToo), so his program is not compiled there either. It was: asked for before the renderer was looked at, 50 to 68 s of compiling on llvmpipe for a program never used. A real GPU never takes this line: `soft` is false there) */
+      if (soft && !SOFTK) return false;   /* (BH-final: on a CPU rasteriser he is never drawn (02fc usable: only a test's flag forces him there, softToo), so his program is not compiled there either. It was: asked for before the renderer was looked at, 50 to 68 s of compiling on llvmpipe for a program never used. A real GPU never takes this line: `soft` is false there) */
       maxVU = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) | 0; const lim = typeof window !== 'undefined' && window.__GLM_VU > 0 ? window.__GLM_VU : maxVU;   /* (__GLM_VU: a test's pretended limit) */
       if (lim < NEEDVU || gl.getParameter(gl.MAX_VERTEX_ATTRIBS) < 4) { failK = true; return false; }
       if (!compileK(null)) return wait ? compileK(PENDK.p) : false; return true;
