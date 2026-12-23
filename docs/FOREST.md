@@ -1259,3 +1259,10 @@ game size and enlarged, with Rift 13 crops beside them, in a page without the ga
 **The ground's hooks** (`src/js/30d5-forest-ground.js`, global `AF_GROUND`): `onChunk` (painted once into the ground pictures; trees, undergrowth), `onFar` (the far
 view through open air), `onAir` (each frame over the ground), and the drawn shape: `sd(kind, x, y)`, `outline(kind, box, inset)`, `airIn(box)`. Under the forest
 mass ('solid') the ground paints a dark floor of roots and litter up to its organic edge: whoever fills it stands on that.
+
+### FA-boss2: the models of Nacrecoil, Orivane, Sirocca
+- `AF_B2` (top of 30g5a) is the rig kit: skinned parts on `AF_ART.builder`, flat bone frames (reach, point, turn, floor), springs, canvas effects (bolt, gust, falls, shine).
+- A model is `AF_B2.MODELS[id]`: `paint(c, S)` draws it (live GPU, else a plain figure), `solve(S)` only poses it, `at(S, p)` gives a model point on the canvas. S is described at the
+  top of 30g5a; keep one `S.st` object per body and give `S.t` in game seconds. Phases: `k` 'tell' | 'strike' | 'recover' with `ix` 0..5 and `u` 0..1; the strikes are posed on the brief's seconds.
+- To add the rules of 05 and 06: in the boss file's `draw(c, b, V)` fill an S as `AF_NACRE.body` does (30g7a) and call `paint`. Heights: `S.z` is the body's height from the rules in tiles; the dives add their own.
+- Tests: `tests/_fa-boss2-models.js` (node: budgets, poses, ground contact, the rules unchanged by the model), `tests/_fa-boss2-arena.js` (a small page with the real 30g), `tests/_fa-boss2-sheet.js` (studio sheet).
