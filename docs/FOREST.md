@@ -1001,6 +1001,9 @@ Everything went through the two-slot lock.
 - Plain shelves, single hops, node: 74 of 80 land, none falls, 6 come down short on their own shelf (02-J3, 03-J1, 07-J1 both
   ways, 09-J3, 12-J3): for W2's authoring in pass 2. This replaces the 95 of 116 of C6.
 - Authored courses, node, with W2's driver: 72 of 72 runs (nine courses, both ways, four ways of pressing).
+- The walk 01 P to 12 N again (`tests/_forest-walk.js`), on the shaped ground and the real composer (30k): 1,015 tiles in 247.6 s
+  of game time (236.0 were it straight), 0 of 14,498 steps blocked, all checks pass. Ground pictures held: 36.9 MB with 30 on a
+  phone, 92 MB with 40 at 1280 x 720 (the engine's own cache limit is 40, whatever their size).
 - The look is plain on purpose: flat colour by band, path grain, rims, cliff faces and cast shadows. No scenery, no far view.
 ### W7 (navigation: `30j-forest-map.js`, `30j2-forest-hud.js`)
 
