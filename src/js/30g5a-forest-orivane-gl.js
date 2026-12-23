@@ -62,6 +62,7 @@ const AF_B2 = (() => {
   const bez = (p, u) => { const a = 1 - u; return [0, 1, 2].map(k => a * a * a * p[0][k] + 3 * a * a * u * p[1][k] + 3 * a * u * u * p[2][k] + u * u * u * p[3][k]); };
 
   /* ================= bones: flat, no garbage. A frame is 12 numbers: its x, y and z axes, then its origin; and a scale ================= */
+  const FQ = [0, 0, 0];
   function frames(nb) {
     const A = new Float64Array(nb * 12), sc = new Float64Array(nb).fill(1), rest = new Float64Array(nb * 3);
     const F = { A, sc, rest, nb,
@@ -86,6 +87,8 @@ const AF_B2 = (() => {
         /* the side it bends to: the bind knee's, carried by u's parent */
         let px = A[o] * a[0] + A[o + 3] * a[1] + A[o + 6] * a[2], py = A[o + 1] * a[0] + A[o + 4] * a[1] + A[o + 7] * a[2], pz = A[o + 2] * a[0] + A[o + 5] * a[1] + A[o + 8] * a[2]; const m = px * dx + py * dy + pz * dz; px -= m * dx; py -= m * dy; pz -= m * dz; const n = sqrt(px * px + py * py + pz * pz) || 1, ca = cl((la * la + D * D - lb * lb) / (2 * la * D), -1, 1), sa = sqrt(1 - ca * ca), kx = hx + (dx * ca + px / n * sa) * la, ky = hy + (dy * ca + py / n * sa) * la, kz = hz + (dz * ca + pz / n * sa) * la;
         F.point(u, a, kx - hx, ky - hy, kz - hz); F.on(l, u); F.point(l, b, hx + dx * D - kx, hy + dy * D - ky, hz + dz * D - kz); F.on(e, l); },
+      /* a bone that would push the bind point q of it under height h is turned up until that point lies there (a veil, a fan or a wing tip on the ground lies along it) */
+      floor(i, q, h) { const o = i * 12; F.p(i, q[0], q[1], q[2], FQ); if (FQ[2] >= h) return; const l = [q[0] - rest[i * 3], q[1] - rest[i * 3 + 1], q[2] - rest[i * 3 + 2]], dz = h - A[o + 11], L2 = (l[0] * l[0] + l[1] * l[1] + l[2] * l[2]) * sc[i] * sc[i], dx = FQ[0] - A[o + 9], dy = FQ[1] - A[o + 10], f = sqrt(max(1e-6, L2 - dz * dz) / max(1e-6, dx * dx + dy * dy)); F.point(i, l, dx * f, dy * f, dz); },
       /* i's own directions taken from j (a foot flat on the ground) */
       face(i, j) { for (let k = 0; k < 9; k++) A[i * 12 + k] = A[j * 12 + k]; },
       /* the world place of a point given in the bind pose of bone i */
@@ -272,7 +275,7 @@ const HORN = []; for (const g of SG) { const C = crown(g); for (const [p, d, l] 
     let v = 0; if (s.x != null && !snap) { const dx = S.x - s.x, dy = S.y - s.y; v = min(1.2, hypot(dx, dy)); s.dir = v > 1e-4 ? (dx * cos(S.a) + dy * sin(S.a) < 0 ? -1 : 1) : s.dir || 1; } s.x = S.x; s.y = S.y; const go = sp('go', (k === 'walk' || k === 'run') ? 1 : v > 0.004 ? 0.8 : 0, 8), str = k === 'run' ? 1.5 : 0.85; if (v === 0 && (k === 'walk' || k === 'run') && S.demo) v = dt * (k === 'run' ? 5 : 1.8); s.ph = (s.ph || 0) + v * (s.dir || 1) / (str * 1.6);
     const tr = angd(S.a, s.a == null ? S.a : s.a) / max(dt, 0.016); s.a = S.a; const lag = sp('lag', cl(tr * 0.15, -0.6, 0.6), 5, 0.6), bob = go * 0.035 * sin(s.ph * TAU * 2) * (k === 'run' ? 2 : 1);
     /* ---- the trunk ---- */
-    dirM(S.a, d3); F.aim(ROOT, d3[0], d3[1], 0, 0, 0, 1); F.at(ROOT, 0, 0, S.z || 0); F.sc[ROOT] = K0; F.on(HIP, ROOT); F.mv(HIP, 0, 0, -z + bob); F.ry(HIP, bp); F.rx(HIP, 0.03 * go * sin(s.ph * TAU)); F.rz(HIP, tw * 0.4 - lag * 0.2); F.on(CH, HIP); F.ry(CH, bp * 0.15 - 0.02 * br); F.rz(CH, tw * 0.6 + lag * 0.4); F.sc[CH] = K0 * (1 + 0.012 * br * rm);
+    dirM(S.a, d3); F.aim(ROOT, d3[0], d3[1], 0, 0, 0, 1); F.at(ROOT, 0, 0, S.z || 0); F.sc[ROOT] = K0; F.on(HIP, ROOT); F.mv(HIP, 0, 0, -z + bob + air * max(0, 0.75 - (S.z || 0))); F.ry(HIP, bp); F.rx(HIP, 0.03 * go * sin(s.ph * TAU)); F.rz(HIP, tw * 0.4 - lag * 0.2); F.on(CH, HIP); F.ry(CH, bp * 0.15 - 0.02 * br); F.rz(CH, tw * 0.6 + lag * 0.4); F.sc[CH] = K0 * (1 + 0.012 * br * rm);
     for (let i = 0; i < 4; i++) { F.on(NB + i, i ? NB + i - 1 : CH); F.ry(NB + i, np * [0.2, 0.28, 0.28, 0.24][i] * 1.25 - bp * 0.22); F.rz(NB + i, hy * 0.2 + lag * 0.12); }
     F.on(HD, NB + 3); F.ry(HD, hp - np * 0.4 + 0.12); F.rz(HD, hy * 0.35); F.rx(HD, hr); F.sc[HD] = K0 * 1.22; F.on(JW, HD); F.ry(JW, jw);
     const bl = k === 'stun' || k === 'exposed' ? 0.6 : k === 'stagger' ? 0.9 : blink(t, 1.9); for (let i = 0; i < 2; i++) { F.on(LD + i, HD); F.ry(LD + i, lerp(-1.9, 0, bl)); }
@@ -286,7 +289,7 @@ const HORN = []; for (const g of SG) { const C = crown(g); for (const [p, d, l] 
     if (!AX) AX = SG.map(g => { const W = WW(g), a = TIP(g); return nrm(cross(sub(a[0], W), sub(a[3], W))); });
     for (let i = 0; i < 2; i++) { const g = SG[i], b = wing(i), o = sp('wo' + i, wo[i], q * 0.8, 0.8), l = sp('wl' + i, wl[i], q * 0.8, 0.75) + 0.03 * br * rm, sw = sp('ws' + i, ws[i], q, 0.85), f = 1 - o;
       F.on(b, CH); F.ry(b, 0.62 * o * d3[1] + 0.1 * sw); F.rx(b, g * (l + fl * 0.8 - 0.35 * max(0, f - 0.5))); F.rz(b, g * (sw + 0.42 * (f - 0.4) - lag * 0.1 * g)); F.on(b + 1, b); F.rz(b + 1, g * (-0.55 * (f - 0.4) + sw * 0.35)); F.rx(b + 1, g * (l * 0.35 + air * sin(beat - 0.7) * 0.35)); F.sc[b] = F.sc[b + 1] = K0;
-      for (let j = 0; j < 4; j++) { F.on(b + 2 + j, b + 1); F.turn(b + 2 + j, AX[i], (0.6 - o) * [1.35, 0.92, 0.45, 0.05][j] + 0.012 * sin(t * 1.7 + j) * rm); F.rx(b + 2 + j, g * (air * sin(beat - 1.3 - j * 0.15) * 0.3 + 0.02 * sin(t * 2.1 - j * 0.6) * rm)); } F.on(b + 6, CH); }
+      for (let j = 0; j < 4; j++) { F.on(b + 2 + j, b + 1); F.turn(b + 2 + j, AX[i], (0.6 - o) * [1.35, 0.92, 0.45, 0.05][j] + 0.012 * sin(t * 1.7 + j) * rm); F.rx(b + 2 + j, g * (air * sin(beat - 1.3 - j * 0.15) * 0.3 + 0.02 * sin(t * 2.1 - j * 0.6) * rm)); F.floor(b + 2 + j, TIP(g)[j], 0.14); } F.on(b + 6, CH); }
     const out = s.out || (s.out = { f: new Float32Array(8), tips: HORN.map(() => [0, 0, 0]), gem: [0, 0, 0] }); HORN.forEach((h, i) => F.p(HD, h[0], h[1], h[2], out.tips[i])); F.p(CH, 1.58, 0, 1.38, out.gem); out.an = an; out.gm = gm; out.air = air; out.tl = tl; out.st = st; out.T = T; out.u = u; out.f[0] = an; out.f[1] = S.hurt || 0; out.f[2] = gm; out.f[3] = S.flash || 0; out.f[4] = rm; return out; }
   /* ---- lightning, gold and only gold: at rest a spark now and then between two tines; charged, from horn to horn without a pause; the Crown lance gathers it ahead of the brow.
      Dust under the wings and the feet ---- */
