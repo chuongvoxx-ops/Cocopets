@@ -728,8 +728,58 @@ reach replaces them.
 - Sector events: `af:sector:in { sector, level }` when a sector rises to `awake` or `live` (one event a level),
   `af:sector:out { sector, level }` when it leaves that level; a module that listens for one level gets matched pairs.
 
-### C5. The battery
+### C5. Proof of the hooks (commit `AF-hooks:` c2cc111)
 
-`runbat.sh` runs four browsers at once without the shared lock, and its list is stale: `mansion, town, juice,
-gemini-dragons` have no file and `pocket` calls a function that no longer exists. Under the two-slot lock, on this
-machine, with other workstreams testing, a stage takes longer to load than several tests' fixed 15–30 s waits.
+Measured on the shared test machine (2 cores, software GL, other workstreams' browsers running: a load average of 6–7).
+Everything went through the two-slot lock.
+
+- `node --check`; `python3 src/build.py --test-only`; `loadchk.js` → `[] true`.
+- **The engine with and without the hooks, the hot paths themselves** (`ab2.js` in the scratch folder: one browser, the two
+  builds loaded in turn three times, a Rift fight from one seed, CPU only, best of 7 batches a round, best of rounds):
+  `blocked()` 21 → 24 ns a call, `los()` 80 → 78 ns, `moveEnt()` 165 → 167 ns, a whole engine `update` in a fight of 14
+  roused monsters 139 → 102 µs. Nothing outside the machine's noise (the medians swing ±50% between rounds on both builds).
+- **Frames of the same fight** (`ab.js`, 420 frames a round, three rounds each way, medians): update 0.78 → 0.83 ms, draw
+  9.9 → 9.1 ms, frame interval 33.3 → 33.3 ms (p95 50.1 → 50.1). Again inside the noise.
+- **The forest through the hooks**: `tests/_forest-walk.js` (below).
+- **The stage battery.** `runbat.sh` runs four browsers at once without the shared lock, and its list is stale
+  (`mansion, town, juice, gemini-dragons` have no file; `pocket` calls a function that no longer exists). On this
+  machine, loaded as it was, a stage took 2–3 minutes to reach its Start panel, far over the 15–30 s waits the tests
+  carry, so every stage test timed out on the build *before* the hooks too. The battery was therefore run with the test
+  files untouched and every Playwright wait stretched (a `node -r` preload: timeouts × 10, fixed sleeps × 3), six tests to
+  a hold of a slot, the patched build first and the pre-hooks build for whatever failed. Results: see the wave-0 report
+  and `docs/NOTES.md`; the method is `tests/_forest-hooks-same.js` for anything the battery leaves open: two builds, the
+  same stage from the same seed with the page's dice seeded and its own frame loop stopped, the game's update stepped
+  3,000 times under one scripted input, the fight's whole state hashed at six checkpoints (run twice on the old build
+  first: the harness must repeat itself before the comparison means anything).
+
+### C6. Measured facts for the other workstreams
+
+- **Region memory**: the world's typed arrays 2.21 MB (kind, engine tiles, height Int16, land: 461,824 cells), decoded
+  once a page (37 ms in node, 119 ms in the loaded test browser) and kept across entries; the engine's own `explored` +
+  `flow` 1.32 MB; the flow window 54 KB. No fog canvas, fog pixels or fog arrays (they would be 63 MB) and no minimap
+  picture. Ground chunks are the engine's cache: at most 40 pictures of 8 × 8 tiles (1.25 MB each on a phone at 1.5×:
+  37 MB held with 30 chunks). JS heap after entering: unchanged within 1 MB.
+- **A sector "load" costs nothing of its own**: all ground is decoded already; going live is two events
+  (`af:sector:in` awake, then live). A sector pass (the 1,804 levels compared, five a second) is 0.01–0.06 ms. What a
+  newly seen sector does cost is its four ground chunks: 1.4–8.8 ms a chunk in software GL on this machine, three a
+  frame at most (the engine's budget), painted a ring ahead of the view; `world.prewarm(points, secs)` holds sectors
+  live and asks the painter ahead (a Traverse's arc, a boss camera).
+- **Travel**: the whole engine update is 0.10–0.16 ms a step in the forest with nothing else alive; the flow window
+  0.14–0.24 ms a rebuild, four a second. Rings round a phone's camera: 16 sectors live + 32 awake standing, at most
+  30 + 60 in travel.
+- **Terrain alone, a frame** (the engine's `world` piece, software GL, relative): 9.0 ms standing and 6.3–9.8 ms walking
+  in the forest, beside 7.6–47 ms for a Rift fight stage's own `world` piece measured minutes apart on the same
+  machine: the forest's ground costs what a stage's ground costs (the same chunk blits), and the far view is a flat fill
+  for now.
+- **Walking the region**: 01 P → 12 N on the ground route is 26 edges, 1,015 tiles (2,029 m): 242.0 s of game time
+  at the pet's 4.3 tiles/s (236.0 s were it one straight line), no blocked step.
+- **Limits** (C2): step up ≤ 1.0 m, monsters step down ≤ 1.0 m, the pet drops any height (drawn as a fall at 34
+  tiles/s²: 12 tiles in 0.85 s); a body's circle is walled by ≥ 1.75 m; ramps ≤ 0.72 m a tile. A single hop (0.55 s,
+  2 m high, 2.37 tiles long) crosses the skeleton's 1.5-tile gaps where the far lip is no more than ~1.4 m above the
+  near one: 95 of the 116 shelf-to-shelf hops of the 36 courses land as the skeleton stands (19 fall: rises the perch
+  slope could not absorb; W2's measured reach and W1's shaped shelves settle them). A double jump does not climb a
+  5.5 m ledge. A landing within 0.45 tile of a lip is forgiven.
+- **Passages on foot** (the mover, one way, seconds): AFP01 21, 02 21, 03 33, 04 22, 05 14, 06 22, 07 33, 08 23, 09 14,
+  10 17, 11 23, 12 16, 13 41, 14 51, 15 48, 16 15, 17 35, 18 15, 19 32, 20 29, 21 16, 22 12, 23 32.
+- **Stage start**: the forest reached its Start panel in 129–192 s on the loaded test machine (a Rift stage took as
+  long there); most of it is the engine's own loading jobs, paced by frames.
