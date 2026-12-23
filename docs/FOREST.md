@@ -636,3 +636,79 @@ About 2–2.5 MB of source in all: the website build grows by ~6%; the Claude ar
 7. **SwiftShader hides GPU cost.** The test machine renders in software; frame numbers there rank changes, they do not
    predict the phone. Real numbers need the user's devices.
 
+
+---
+
+## Corrections
+
+Where the architecture above was wrong, or silent, against the real code. Each workstream adds its own part; the text above is
+left as it was written so the difference can be seen.
+
+### AF-stage (W8: the stage, the save, the camps, Gaia, audio)
+
+1. **§5.2, a module's hook answers.** What the *engine* asks through its hooks is not a set of methods on the module but the
+   module's `engine` object (`world.engine.block`, `pop.engine.idle`, …). The composer (`30k AF.game.create`) copies every
+   module's `engine` members onto the stage module it hands the engine, the first in `AF.ORDER` winning, and copies them as they
+   are (no wrapper: `blockT` and `hitMon` are the hottest calls in the game). The ground's five (`block, blocked, move, los,
+   flow`) are required: the engine calls them unguarded, so without the world module the stage refuses to start
+   (`AF.game.ready()` is false, the Gaia card's Enter says so). The rest have plain answers when no module gives one
+   (`petMode 0, air, land false, holds false, idle, boss, canHit / canHurt / sees / canPick true`); `drawBoss, onKill, matLv,
+   mini, hides, chunk, backdrop` exist only if a module gives them (the engine asks only if they exist).
+   There is therefore no stand-in ground in 30k: a workstream testing alone needs `30c` + `30d` (the world) beside its own file.
+2. **§5.2, when things are called.** `start()` runs when the stage is made (behind the loading picture, before the first frame is
+   drawn), not when play begins; play beginning is the event `af:enter { first, resumed, d }`. `tap(x, y)` never receives key
+   presses. `key(k, on)` is called first for every key, press and release (H5); `true` takes it. `preload(P)` returns jobs and is
+   run by the engine's own loading screen through the stage module's `preload` (no edit in 12-arcade). `destroy()` runs in reverse
+   order of `AF.ORDER`. `goal()` (a string) and `intro()` (the opening card `{ kicker, title, subs, color }`) may be given by any
+   module; the first that answers wins.
+3. **§5.3, events.** Listeners added while a visit is open are taken off when it closes (`AF.scope`, opened by the composer before
+   the modules are made): a module need not keep its `off()`s. `AF.listeners(name)` counts them (the leak test reads it).
+   Added events: `af:loot { tx, coins, gems, accs, mats, kills, why }`, `af:tx { tx }`; `af:camp:enter` carries `first`;
+   `af:travel` and `af:defeat` carry `{ d, from, x, y, fl }`; `af:enter` carries `resumed` (the last visit was cut short by a
+   reload) and `d`.
+4. **§1.7 / §2.3, the clock.** `AF.clock.now()` is world time, as the town's crops are: it runs in the forest, through a pause,
+   in town and while the game is closed (a gap of at most 14 days counts: `catchUp`'s own cap). It is not stopped by the pause
+   panel: a timer that must stop with the stage belongs on `X.g.t`. It counts real session time (`performance.now()`) and device
+   time later than the latest ever seen (`core.wall`): setting the device clock back adds nothing, and forward again adds nothing
+   twice. A save adopted from the account brings its own clock.
+5. **§5.3, the save.** `st.af = { v, core, camp, … }`; `core = { clk, wall, txn, txl, tx[≤64], n, in, at: [d, x, y, fl] | null }`,
+   `camp = { seen: [district ids], last }`. Transactions are shared (`AF.tx`, 30k3), not W6's alone: `AF.tx.next(tag)` →
+   `'g.<tag>.<n>'` from a saved counter; `AF.tx.grant(id, apply)` runs `apply(st)` at most once per id, records it, writes at once
+   (`saveLocalNow` + `Store.touch`); an id pushed out of the ring of 64 is still refused through the low-water mark `txl`. Ids
+   beginning `g.` belong to `next()`; a module may name its own (a seam and its generation). `economy.grant` should be built on it.
+   **No array directly inside another array** in anything saved (the account store is a document database): the population's
+   suggested `[ix, state, dueAt, gen, hp]` rows must be flattened or made objects.
+   A build without the forest (the artifact) carries `o.af` through `sanitize` untouched (to 64 KB) and adds no key to a save
+   that has none.
+6. **H9, the loot.** `takeLoot` is on `X` as well as on the game object; the sweep is `AF.loot.sweep` (30k3), driven by the
+   composer every 20 s out of combat (after 90 s even in one), at a camp, on travel, on defeat, on leaving, on a page hide.
+   It banks coins (× the game's own `coinMul`), gems, accessories, smith's materials and kills through the game's own bankers,
+   as one transaction. XP and food are written by the engine as they are earned, as before. If the engine ends the stage itself
+   (`api.finish`), `forestFinish` takes the live run's pickings through the same path, so the leave that follows banks nothing twice.
+7. **H10 / §2.3, defeat.** `g.koHook` is set by `camp`: it stands aside (returns false) while another party member can step in,
+   so today's switch rule is untouched; when the last one falls the party is carried to the last safe camp and every member stood
+   up whole. Nothing else is touched: a hunted boss keeps its damage, what the party held is kept (and banked on arrival).
+   With no camp module the engine's own end plays and `forestFinish` offers "Back to camp" (a fresh entry) or "Leave for Gaia".
+8. **H11, leaving.** The engine's `destroy` calls the stage module's `destroy` (W1), and `closeArcade` calls `AF.game.close()`
+   before it (it also covers a stage whose making failed half-way). Both are the same idempotent close.
+   Leaving uses the existing `data-arc="quit"` button of the pause panel: no new path through 12-arcade.
+9. **§1.6 / §2.3, the gamepad.** The new pad inputs (left stick and D-pad as the arrows, B dodge, X interact, Y map, Start
+   pause) are read only while the stage is the forest; every other stage keeps exactly the one button (A) it had. Keys `g` → `act`
+   and `m` → `map` are in `DUN_KEYMAP` for every stage (the engine ignores a key it has no use for).
+10. **§2.3, entering and re-entering.** A visit begins at the most recent safe camp (the survey tent, 01 P, on a first visit),
+    not at the saved foothold: `core.at` is kept for the map and for a later "resume where you were". A reload in the middle of a
+    visit comes back in town, as after any stage; nothing banked is lost; the next `af:enter` says `resumed`.
+    The Start card shows on a first visit only; later visits go straight into play (`autoGo`).
+11. **§1.8, music.** Not in the architecture: the engine would play a random Tower dungeon song in the forest. The audio module
+    holds the calm roaming song (`explore`) through the music module's own `hold`, ducked to 45% so the bed and the tells can be
+    heard, and lets nothing play behind the loading picture; `audio.song(k)` lets a fight hold another. No edit in 05b.
+12. **§5.5, files.** Also edited by W8: `src/build.py` (`artifact_skip` accepts a pattern; the hook line is W9's) and
+    `src/artifact-skip.txt` (`30*.js`). Not yet done: `09-ui.js` (haptics and reduced flash for trails: nothing to switch until
+    the trails exist, pass 2). `23b`: `trees()` keeps the wood clear of the new place (a tree is rolled, then dropped: every other
+    tree on the chart stands where it stood).
+13. **§5.3, camps.** `camp.travel(d)`, `camp.canTravel(d) → { ok, why, text }` (`why`: `none | unknown | here | down | busy |
+    combat | pursuit | air`), `camp.inCombat()`, `camp.pursuit()` with `camp.pursuitWhen(fn)` for the hunt director (or its own
+    `hunt.pursuit()`), `camp.protect(x, y)` (inside a camp: where a chase stops), `camp.here()`, `camp.lastSafe()`,
+    `camp.discovered(d)`, `camp.service({ key, label, note, icon, ready, open })` and `camp.host()` (the field exchange's mount
+    point, listed in the pause panel while the party stands in a camp, offered on the interact button when the map module is
+    there), `camp.art(false)` (the scenery takes over the plain tent marker). Known without a stage: `AF.camps`.
