@@ -44,7 +44,9 @@ const AF_TRAILMARKS = (X, H, made) => {
     for (const r of L) { const a = H.actor(r.a); if (!a || a.seen || (a.state !== 'fleeing' && a.state !== 'yielding' && a.state !== 'hiding')) continue; const lp = H.trails.last(r, now); if (!lp || lp.fl !== (me.fl | 0)) continue; const d = Math.hypot(lp.x - me.x, lp.y - me.y); if (d <= H.C.EXAMINE && (!best || d < best.d)) best = { r, lp, a, d }; }
     return best; }
   function examine() { const f = fresh(); if (!f) return false; const was = f.a, e = H.examine({ x: me.x, y: me.y, fl: me.fl | 0 }); if (!e || !e.id) return false;
-    const now = H.actor(e.id) || was, said = now.at ? 'It is close: ' + zone(now.at) : 'Heading for ' + zone(now.to || now.d); try { X.banner(now.name.toUpperCase(), said, AF_TRAILS.STYLE[now.sp].col, 2.2); } catch (err) {} return true; }
+    const now = H.actor(e.id) || was, card = H.cards().find(q => q.id === e.id), cross = card && card.cross;
+    /* (no more than the print tells: the crossing it leads to, as the map says it; never the end of the road) */
+    const said = now.at ? 'It is close: ' + zone(now.at) : cross && !cross.done ? 'Its trail makes for ' + zone(cross.to) : 'Its trail goes on through ' + zone(now.d); try { X.banner(now.name.toUpperCase(), said, AF_TRAILS.STYLE[now.sp].col, 2.2); } catch (err) {} return true; }
   AF.on('af:hunt:arrive', e => { if (!e || e.sp == null || e.sp < 0 || !W || !W.where) return; if (W.where(me.x, me.y).d !== e.to) return; const z = AF.district(e.to), b = D.bosses[e.sp];
     try { X.banner('SOMETHING COMES', b.name + ' nears ' + z.arena, AF_TRAILS.STYLE[e.sp].col, 2.6); } catch (err) {} });
   return {

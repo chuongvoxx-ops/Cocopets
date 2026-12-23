@@ -218,7 +218,13 @@ AF.mod('pop', (X, made) => {
   function roleOf(P, n) { const sp = P.sp; let N = P.H.n; if (sp && sp.role) { const r = sp.role(n, N); if (r) return r; } if (sp && sp.calf) { let k = 0; for (let i = 0; i < P.H.n; i++) if (sp.calf(i, P.H.n)) k++; N -= k; }   /* (the calves are not among the adults' roles) */
     return n === 0 ? 'sentry' : n === N - 1 ? 'rest' : n === 2 && P.water ? 'drink' : 'feed'; }
   const OUT = [0, 0, '', 0];
-  function place(P, b) { const H = P.H, s = H.h.slots[b.n], dx = s[0], dy = s[1], dl = hyp(dx, dy) || 1; let x, y, mode = b.role, fa = 0;
+  /* (AF-int) nobody grazes, drinks or rests within 4 m of a Traverse socket (the survey puts some home slots a metre or two from
+     one: 01 F, 01 L, 04 H, 05 H): the place is moved straight out to that distance, the slot's own data left as it is */
+  const OFF = 4.6 * D.S;
+  function socks(P) { if (P.socks) return P.socks; P.socks = []; for (const d of AF.devices()) if (d.d === P.H.d) for (const e of d.ends) if (hyp(e.x - P.H.x, e.y - P.H.y) < 16) P.socks.push(e); return P.socks; }
+  function place(P, b) { const o = place0(P, b); for (const e of socks(P)) { const dx = o[0] - e.x, dy = o[1] - e.y, d = hyp(dx, dy); if (d >= OFF) continue; const a = d > 0.05 ? Math.atan2(dy, dx) : b.n * 2.4;
+      for (let k = 0; k < 9; k++) { const q = a + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.7, x = e.x + Math.cos(q) * OFF, y = e.y + Math.sin(q) * OFF; if (!W || W.canStand(x, y, 0, 0.45)) { o[0] = x; o[1] = y; break; } } } return o; }
+  function place0(P, b) { const H = P.H, s = H.h.slots[b.n], dx = s[0], dy = s[1], dl = hyp(dx, dy) || 1; let x, y, mode = b.role, fa = 0;
     if (P.sp && P.sp.place && P.sp.place(P, b, OUT, { H, dx, dy, dl, t: AF.clock.now() })) return OUT;
     if (b.role === 'sentry') { x = P.ax + dx / dl * (dl + 2.2); y = P.ay + dy / dl * (dl + 2.2); fa = Math.atan2(dy, dx); }
     else if (b.role === 'rest') { x = H.x + dx * 0.5; y = H.y + dy * 0.5; }

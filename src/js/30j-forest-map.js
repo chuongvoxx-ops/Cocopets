@@ -285,7 +285,7 @@ AF.mod('map', (X, made) => {
       const tx = clamp(a[0] + 5, 4, Math.max(4, a[0] + w - 60)), ty = clamp(a[1] + 4, 4, Math.max(4, a[1] + h - fs - 4)); c.strokeText(name, tx, ty, Math.max(40, w - 8)); c.fillText(name, tx, ty, Math.max(40, w - 8));
       /* close in: the pads' letters and the arena's name */
       if (v.s >= 2.2) { c.font = `800 ${clamp(Math.round(v.s * 3.2), 10, 15)}px ${font()}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-        for (const kk of AF.PADS) { const q = z.pads[kk], b = M.toScreen(v, vw, vh, q[0], q[1]); if (b[0] < -20 || b[1] < -20 || b[0] > vw + 20 || b[1] > vh + 20) continue; c.lineWidth = 3; c.strokeStyle = 'rgba(8,10,14,.85)'; c.fillStyle = kk === 'M' ? '#FFE9A0' : '#FFFFFF'; const tx2 = kk === 'M' ? z.arena : kk; c.strokeText(tx2, b[0], b[1] - (kk === 'M' ? z.arenaR * v.s + 9 : 0)); c.fillText(tx2, b[0], b[1] - (kk === 'M' ? z.arenaR * v.s + 9 : 0)); } } }
+        for (const kk of AF.PADS) { if (kk === z.camp) continue; /* (AF-int: the tent is the mark there) */ const q = z.pads[kk], b = M.toScreen(v, vw, vh, q[0], q[1]); if (b[0] < -20 || b[1] < -20 || b[0] > vw + 20 || b[1] > vh + 20) continue; c.lineWidth = 3; c.strokeStyle = 'rgba(8,10,14,.85)'; c.fillStyle = kk === 'M' ? '#FFE9A0' : '#FFFFFF'; const tx2 = kk === 'M' ? z.arena : kk; c.strokeText(tx2, b[0], b[1] - (kk === 'M' ? z.arenaR * v.s + 9 : 0)); c.fillText(tx2, b[0], b[1] - (kk === 'M' ? z.arenaR * v.s + 9 : 0)); } } }
     stats.staticDraws++; stats.staticMs += now() - t0; return true;
   }
   /* what moves, over the still layer */
@@ -365,6 +365,7 @@ AF.mod('map', (X, made) => {
     close() {
       if (!sheet.open) return false; sheet.open = false; cancelAnimationFrame(sheet.raf); sheet.el.hidden = true; sheet.ptrs.clear(); sheet.layers = [{ d: 0 }];
       window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', onKeyUp, true); sheet.keyFn = null;
+      for (const cv of [sheet.stat, sheet.cv]) if (cv) cv.width = cv.height = 1;   /* (AF-int: the two sheet pictures, 9 to 29 MB, are not held while the map is shut; open() measures again) */
       try { if (DOC.activeElement && sheet.el.contains(DOC.activeElement)) DOC.activeElement.blur(); } catch (e) {}
       /* play resumes as it does after the Team sheet: only if the stage is still in play and the pause panel is not up */
       if (ARC && ARC.open && ARC.state === 'play' && (typeof arcPanel === 'undefined' || arcPanel.hidden)) { ARC.paused = false; ARC.last = now(); sheet.resumed++; }

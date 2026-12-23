@@ -23,7 +23,7 @@ const of = (E, hab) => E.pop.bodies().filter(m => m.af.hab === hab).sort((a, b) 
   ms = of(E, H.ix); const modes = ms.map(m => m.mode);
   ok(modes.includes('sentry') && modes.includes('feed') && modes.includes('rest') && modes.some(q => q[0] === 'k'), `poses seen: ${Array.from(new Set(modes)).join(', ')}`);
   const an = E.pop.anchorOf(H.ix), dS = hyp(ms[0].x - an[0], ms[0].y - an[1]), dF = hyp(ms[1].x - an[0], ms[1].y - an[1]), dC = Math.max(hyp(ms[4].x - an[0], ms[4].y - an[1]), hyp(ms[5].x - an[0], ms[5].y - an[1]));
-  ok(dS > dF + 0.5 && dC < dF, `the sentry stands apart (${dS.toFixed(1)} tiles from the herd's middle, a feeder ${dF.toFixed(1)}), the calves inside (${dC.toFixed(1)})`);
+  ok(dS > dF + 0.3 && dC < dF, /* (AF-int: a feeder may be moved a step out, off a Traverse socket) */ `the sentry stands apart (${dS.toFixed(1)} tiles from the herd's middle, a feeder ${dF.toFixed(1)}), the calves inside (${dC.toFixed(1)})`);
   ok(ms.every(m => !m.aggro), 'twelve tiles away nobody is roused');
   /* the patrol triangle: authored, fixed, on the pack's own ground, and walked by the clock */
   const tri = E.pop._dbg.tri(H), tri2 = E.pop._dbg.tri(H); ok(tri.length === 3 && J(tri) === J(tri2) && tri.every(p => hyp(p[0] - H.x, p[1] - H.y) <= 3.7 && E.W.canStand(p[0], p[1], 0, 0.45)), 'the pack\'s patrol triangle: three fixed, standable corners within 3.6 tiles of the pack centre');
