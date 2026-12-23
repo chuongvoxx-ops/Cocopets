@@ -126,7 +126,7 @@
       let tx = e.tx;
       if (!tx) { let gen = e.gen; if (gen == null && fin(e.slot) && made.pop && made.pop.slot) { try { gen = (made.pop.slot(e.slot) || {}).gen; } catch (er) {} }
         if (fin(e.slot) && fin(gen)) tx = 'k.' + e.slot + '.' + gen;
-        else { const k = fin(e.slot) ? e.slot : -1, t = now(); if (k >= 0 && t - (lastKill.get(k) || -1e9) < 1000) return; lastKill.set(k, t); tx = AF.tx.next('kill'); } }
+        else { const k = fin(e.slot) ? e.slot : -1, t = now(); if (k >= 0 && lastKill.has(k) && t - lastKill.get(k) < 1000) return; lastKill.set(k, t); tx = AF.tx.next('kill'); } }
       const r = E.kill1(tx, sp); if (!r.ok) return;
       try { const x = fin(e.x) ? e.x : me.x, y = fin(e.y) ? e.y : me.y; r.list.forEach((q, i) => X.text(x, y - 0.5 - i * 0.4, '+' + q[1] + ' ' + E.name(q[0]), '#EFE6D6', 12)); if (r.choice) { X.text(me.x, me.y - 1.4, 'A refined part to choose', '#FFE9A0', 13); snd('sparkle'); } } catch (er) {}
     }

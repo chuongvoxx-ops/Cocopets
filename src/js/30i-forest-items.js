@@ -95,7 +95,7 @@ const AF_ECON = (() => {
   }
   /* the inbox: whatever now fits comes in, oldest first (each entry whole). Its own grant was recorded when it was queued */
   function claim() { const e = eco(); if (!e || !e.inbox.length) return 0; let n = 0;
-    for (let i = 0; i < e.inbox.length;) { const l = dec(e.inbox[i].l); if (!l) { e.inbox.splice(i, 1); continue; } if (fits(l)) { l.forEach(q => put(q[0], q[1])); const it = e.inbox.splice(i, 1)[0]; n++; AF.emit('af:grant', { tx: it.tx, list: l, queued: false, why: 'inbox' }); } else i++; }
+    for (let i = 0; i < e.inbox.length;) { const l = dec(e.inbox[i].l); if (!l || !noPaid(l)) { e.inbox.splice(i, 1); continue; } if (fits(l)) { l.forEach(q => put(q[0], q[1])); const it = e.inbox.splice(i, 1)[0]; n++; AF.emit('af:grant', { tx: it.tx, list: l, queued: false, why: 'inbox' }); } else i++; }
     if (n && AF.tx) AF.tx.commit(); return n; }
   /* ---- rewards that wait for a choice ---- */
   /* (called inside a grant's `then`: the offer is part of the same step) */
@@ -121,7 +121,7 @@ const AF_ECON = (() => {
       const NS = D.counts.sites;
       for (const k in obj(o.due)) { const ix = +k; if (ix === Math.floor(ix) && ix >= 0 && ix < NS && fin(o.due[k]) && o.due[k] > 0) s.due[ix] = Math.floor(o.due[k]); }
       for (const k in obj(o.gen)) { const ix = +k; if (ix === Math.floor(ix) && ix >= 0 && ix < NS) { const n = cnt(o.gen[k], 1e9); if (n) s.gen[ix] = n; } }
-      if (Array.isArray(o.inbox)) for (const it of o.inbox.slice(0, INBOX_MAX)) if (it && typeof it.tx === 'string' && TXR.test(it.tx) && typeof it.l === 'string' && it.l.length < 400 && dec(it.l)) s.inbox.push({ tx: it.tx, l: enc(dec(it.l)), t: cnt(it.t, 9e15) });
+      if (Array.isArray(o.inbox)) for (const it of o.inbox.slice(0, INBOX_MAX)) if (it && typeof it.tx === 'string' && TXR.test(it.tx) && typeof it.l === 'string' && it.l.length < 400 && dec(it.l) && noPaid(dec(it.l))) s.inbox.push({ tx: it.tx, l: enc(dec(it.l)), t: cnt(it.t, 9e15) });
       if (Array.isArray(o.pend)) for (const p of o.pend.slice(-PEND_MAX)) if (p && typeof p.tx === 'string' && TXR.test(p.tx) && typeof p.o === 'string' && p.o.length < 400 && p.o.split(',').every(id => ITEMS[id]) && (p.k === 'ref' || p.k === 'boss')) s.pend.push({ tx: p.tx, k: p.k, o: p.o, n: Math.max(1, cnt(p.n, 99)) });
       for (const k in obj(o.gat)) if (/^AF\d\d-G\d$/.test(k) && fin(o.gat[k]) && o.gat[k] > 0) s.gat[k] = Math.floor(o.gat[k]);
       for (const k in obj(o.bon)) { const d = +k, b = o.bon[k]; if (AF.district(d) && b && typeof b === 'object') s.bon[d] = { s: cnt(b.s, NS), a: b.a ? 1 : 0, u: cnt(b.u, 9e15) }; }
