@@ -295,7 +295,7 @@ const trio = (seed, o) => scene(seed, [{ sp: 'thornwake', d: 1, calm: FAR }, { s
   { const R = mk(5); R.H.state().cool.push([R.ids[1], R.now() + 60000]); tryIt(R, 'a neighbour contested in the last 90 s', false); }
   { const R = mk(6); R.H.state().cool.push([R.ids[0], R.now() + 60000]); tryIt(R, 'the mover itself contested in the last 90 s', false); }
   { const R = mk(7); R.H.state().act[1].exp = R.now() + 2000; tryIt(R, 'a neighbour still resolving (exposed after a win)', false); }
-  { const R = mk(8); R.H.state().act[1].defer = '-'; tryIt(R, 'a neighbour with a deferred retreat pending', false); }
+  { const R = mk(8), b = R.H.state().act[1]; b.exp = R.now() + 2000; b.q = [1, 0]; b.defer = '-'; tryIt(R, 'a neighbour resolving with a retreat of its own deferred', false); }
   { const R = mk(9); R.H.force({ clash: true }); hitTo(R, R.ids[2], 0.64); ok(R.events('af:hunt:flee')[0].clash && R.events('af:hunt:flee')[0].to === 7, '(Thornwake pairs with Raku first)'); tryIt(R, 'a neighbour already paired', false); }
   { const R = mk(10); R.H.state().cool.push([R.ids[1], R.now() + 60000]); R.run(60001, 1000); tryIt(R, 'ninety seconds on', true); }
 }
