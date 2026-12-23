@@ -841,8 +841,8 @@ const BAHA_GL = (() => {
       for (let i = 0; i <= ns; i++) { const ph = i / ns * TAU, c = cos(ph), sn = sin(ph); M.P.push(c * R, sn * R, 0); M.N.push(c, sn, 0); M.A.push(AETH + 0.1 * (slot0 / nk), R / 10, s); M.W.push(slot0 + a, slot0 + a + 1, wt, -100); } }   /* (BH-body: weight four at -100: the vertex shader lays this ring on the smooth curve through the knots) */
     for (let j = 0; j < nr - 1; j++) for (let i = 0; i < ns; i++) { const a = base + j * (ns + 1) + i; M.I.push(a, a + 1, a + ns + 2, a, a + ns + 2, a + ns + 1); }
     M.nv += nr * (ns + 1); cnt('tendril');
-    { const b2 = M.nv, n2 = 10, m2 = 6, RB = 6;   /* the bloom at its root: a soft ball of light round the port (material .5), hidden by the armour in front of it */
-      for (let j = 0; j <= m2; j++) { const th = j / m2 * PI; for (let i = 0; i <= n2; i++) { const ph = i / n2 * TAU, x = sin(th) * cos(ph), y = sin(th) * sin(ph), z = cos(th); M.P.push(x * RB, y * RB, z * RB); M.N.push(x, y, z); M.A.push(AETH + 0.5, 0, 0); M.W.push(slot0, slot0, 0, 0); } }
+    { const b2 = M.nv, n2 = 10, m2 = 6, RB = 6;   /* the bloom at its root: a soft ball of light round the port (material .47: a fraction must stay under a half, the shader takes the nearest whole number for the material; at .5 it was drawn as the next one, solid), hidden by the armour in front of it */
+      for (let j = 0; j <= m2; j++) { const th = j / m2 * PI; for (let i = 0; i <= n2; i++) { const ph = i / n2 * TAU, x = sin(th) * cos(ph), y = sin(th) * sin(ph), z = cos(th); M.P.push(x * RB, y * RB, z * RB); M.N.push(x, y, z); M.A.push(AETH + 0.47, 0, 0); M.W.push(slot0, slot0, 0, 0); } }
       for (let j = 0; j < m2; j++) for (let i = 0; i < n2; i++) { const a = b2 + j * (n2 + 1) + i; M.I.push(a, a + n2 + 2, a + 1, a, a + n2 + 1, a + n2 + 2); }
       M.nv += (m2 + 1) * (n2 + 1); } }
   /* limb pistons (elbows, knees, hocks): the anchors in their two bones' frames; lengths fitted to the range each joint is driven through */
