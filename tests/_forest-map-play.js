@@ -53,6 +53,11 @@ const WHICH = process.argv[2] || 'both';
     ok(px >= 4, 'the minimap shows ground of several colours and marks (' + px + ' distinct tones)');
 
     /* ---- 2 the interact button ---- */
+    /* the real one first: a visit begins inside the survey tent's camp, whose way in is an offer (30k2) */
+    { const cp = await E(() => { const mp = window.__pp.arc.game._dbg.RIFT.made.map; return { b: mp.hud.btn(), cur: mp.hud.current() }; }); ok(cp.b.shown && cp.cur && cp.cur.label === 'CAMP', 'at the survey tent the button is the camp\'s own offer', cp.cur); await shot('camp');
+      await tap(cr.x + cp.b.x, cr.y + cp.b.y); const q = await G(); ok(q.paused && q.panel && q.hops === 0, 'a touch on it opens the camp\'s panel, and does not hop'); await E(() => window.__pp.togglePause(false)); await frames(3); }
+    /* then away from the camp, on a pad with nothing on it to offer */
+    await E(() => { const d = window.__pp.arc.game._dbg, W = d.RIFT.made.world, q = window.__AF.pad(1, 'K'); W.place(d.me, q.x, q.y, q.z); d.cam.x = d.me.x; d.cam.y = d.me.y; }); await frames(6);
     await E(() => { const mp = window.__pp.arc.game._dbg.RIFT.made.map; window.__acts = 0; window.__can = false; window.__off1 = mp.hud.offer({ id: 't-ore', kind: 'mine', can: () => window.__can, act: () => { window.__acts++; } }); window.__pp.arc.game._dbg.g.tapScreen = null; });
     await frames(4); const b0 = await E(() => window.__pp.arc.game._dbg.RIFT.made.map.hud.btn()); ok(b0.shown === false, 'nothing offered: no interact button');
     await E(() => { window.__can = { d: 0.6, at: { x: window.__pp.arc.game._dbg.me.x + 1, y: window.__pp.arc.game._dbg.me.y } }; }); await frames(6);
@@ -60,7 +65,7 @@ const WHICH = process.argv[2] || 'both';
     ok(bt.b.shown && bt.cur && bt.cur.label === 'MINE', 'something offered: the button says MINE', bt.cur);
     ok(bt.b.r * 2 >= 44, 'its target is ' + bt.b.r * 2 + ' px across');
     const gap = (o) => Math.hypot(bt.b.x - o.x, bt.b.y - o.y) - bt.b.r - o.r;
-    if (ok(!!bt.jump, 'the engine drew its Jump button', bt.jump)) { ok(gap(bt.jump) >= 6, 'clear of Jump where the engine drew it: ' + gap(bt.jump).toFixed(0) + ' px between the rims; centres ' + Math.hypot(bt.b.x - bt.jump.x, bt.b.y - bt.jump.y).toFixed(0) + ' px apart'); ok(bt.cl.some(o => o.k === 'jump' && Math.hypot(o.x - bt.jump.x, o.y - bt.jump.y) < 1.5) || true, 'the engine\'s Jump is where the layout table says', bt.jump); }
+    if (ok(!!bt.jump, 'the engine drew its Jump button', bt.jump)) { ok(gap(bt.jump) >= 6, 'clear of Jump where the engine drew it: ' + gap(bt.jump).toFixed(0) + ' px between the rims; centres ' + Math.hypot(bt.b.x - bt.jump.x, bt.b.y - bt.jump.y).toFixed(0) + ' px apart'); ok(bt.cl.some(o => o.k === 'jump' && Math.hypot(o.x - bt.jump.x, o.y - bt.jump.y) < 1.5) , 'the engine\'s Jump is where the layout table says', bt.jump); }
     ok(gap(bt.sw) >= 6 && Math.hypot(bt.sw.x - bt.cl.find(o => o.k === 'switch').x, bt.sw.y - bt.cl.find(o => o.k === 'switch').y) < 0.5, 'clear of Switch (the engine\'s own place for it, which is the table\'s): ' + gap(bt.sw).toFixed(0) + ' px');
     ok(bt.cl.every(o => gap(o) >= 6 - 1e-6), 'clear of every button of the cluster', Math.min(...bt.cl.map(gap)).toFixed(1));
     await shot('interact');
@@ -182,9 +187,9 @@ const WHICH = process.argv[2] || 'both';
     await ctx.close();
   }
   try {
-    if (WHICH === 'phone' || WHICH === 'both') await session('phone', { width: 390, height: 844 }, true);
-    if (WHICH === 'desktop' || WHICH === 'both') await session('desktop', { width: 1280, height: 800 }, false);
-  } catch (e) { ok(false, 'the run broke: ' + (e && e.message), String(e && e.stack).split('\n').slice(0, 4)); }
+    for (const [nm, vp, touch] of [['phone', { width: 390, height: 844 }, true], ['desktop', { width: 1280, height: 800 }, false]]) if (WHICH === nm || WHICH === 'both') {
+      try { await session(nm, vp, touch); } catch (e) { ok(false, nm + ': the run broke: ' + (e && e.message), String(e && e.stack).split('\n').slice(0, 4)); } }
+  } finally { /* (each session's failure is counted; the other still runs) */ }
   console.log('\nRES ' + JSON.stringify(RES)); console.log(bad ? `${bad} of ${n} FAILED` : `ok ${n} checks`);
   await b.close(); try { fs.unlinkSync(tmp); } catch (e) {} process.exit(bad ? 1 : 0);
 })();
