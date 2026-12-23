@@ -434,7 +434,7 @@ const BAHA_GL = (() => {
   /* (BH-body, the user's sketch) THE TWO GREAT HORNS: out of the sides of the skull behind the eyes, level with the head, like a bull's: as long as the
      head from the beak to the jaw's hinge, a third of that thick at the root, a curve forward and a little up, to a sharp point (it also holds them clear of the wings). HN_C the centre line at t,
      HN_R its radius there; a crown needle that would run through one of them is left out (hornHit) */
-  const HNL = 5.8, HNR = 0.94, HN_C = (t, sg) => [0.4 + HNL * (0.02 * t + 0.09 * t * t), sg * (0.72 + HNL * (t - 0.05 * t * t)), 0.72 + HNL * (0.03 * t + 0.13 * t * t)], HN_R = t => HNR * pow(max(0, 1 - t), 0.82) * (1 + 0.1 * sin(PI * min(1, t * 1.5)));
+  const HNL = 6.4, HNR = 1.0, HN_C = (t, sg) => [0.4 + HNL * (0.02 * t + 0.09 * t * t), sg * (0.72 + HNL * (t - 0.05 * t * t)), 0.72 + HNL * (0.03 * t + 0.13 * t * t)], HN_R = t => HNR * pow(max(0, 1 - t), 0.82) * (1 + 0.1 * sin(PI * min(1, t * 1.5)));
   const hornHit = (p, d, L, w, sg) => { for (let i = 1; i <= 14; i++) { const s = i / 14 * L, q = [p[0] + d[0] * s, p[1] + d[1] * s, p[2] + d[2] * s]; for (let j = 4; j <= 20; j++) { const t = j / 20, c = HN_C(t, sg); if (hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]) < HN_R(t) + w * 0.6) return true; } } return false; };
   function hornMesh(Bd, sg, lo) { const N = lo ? 7 : 15, nv = lo ? 9 : 18, T1 = 0.75, fr = t => { const c = HN_C(t, sg), g = norm(sub(HN_C(min(1, t + 0.01), sg), HN_C(max(0, t - 0.01), sg))), x = norm(cross([0, 0, 1], g)); return [c, x, cross(g, x)]; };
     const tube = (t0, t1, nu, m, rf, e) => { Bd.surf((u, v) => { const t = lerp(t0, t1, u), [c, x, y] = fr(t), a = v * TAU, r = HN_R(t) * rf(u, t); return [c[0] + (x[0] * cos(a) + y[0] * sin(a)) * r, c[1] + (x[1] * cos(a) + y[1] * sin(a)) * r, c[2] + (x[2] * cos(a) + y[2] * sin(a)) * r]; }, nu, nv, () => m, { e, flip: true }); };
@@ -1173,7 +1173,7 @@ const BAHA_GL = (() => {
     return solveB(st, dt, snap, K, k, t, live, xT, yT, zT, hd, hdS, spinV, tmode, tk, swK, vwx, vwy, spd, trn, bank, bankLead, pitch, sag, jawI, look, roar, open, conv, lock, unf, chg, dis, lod, el, face);
   }
   /* the solver's second half: the neck and head, the foreclaws and legs, the star, the tail, the tendrils, the anchors and extents */
-  const NB0 = F64([0.35, 0, 3.9]), HJ0 = F64([NB0[0] + (5.0 - NB0[0]) * NKS + 2.8, 0, NB0[2] + (17.2 - NB0[2]) * NKS - 0.8]), NKC = new Float64Array(12);   /* (BH-anim: the head is carried high over the chest on a proud S of a neck, as in the paintings: it was at 3.3 forward, 10.6 up, low enough to hide the neck behind the jaw and the breast plates) */
+  const NB0 = F64([0.35, 0, 3.9]), HJ0 = F64([NB0[0] + (5.0 - NB0[0]) * NKS + 2.6, 0, NB0[2] + (17.2 - NB0[2]) * NKS - 0.95]), NKC = new Float64Array(12);   /* (BH-anim: the head is carried high over the chest on a proud S of a neck, as in the paintings: it was at 3.3 forward, 10.6 up, low enough to hide the neck behind the jaw and the breast plates) */
   const clr = (v, a, b) => (v < a ? a : v > b ? b : v);
   const GAZE = 0.78;   // (BH-motion: how far his resting look is turned from his own side toward the viewer: 0.78 to 1, about 38 degrees: both sides of his face show, and the two level horns do not hide one another as in profile; his slow looks move round this)
   /* (BH-body) the legs against the floor: HANG = [the hip's height (units) at which they start to draw up, the range over which they fold], CROUCH the
