@@ -22,6 +22,9 @@ HEIGHT. One height a walkable tile, in quarter metres (Q = 4 a metre). A link ke
   exits it faces and is flat between them. The engine's step rule (30d): a neighbouring tile up to STEP (4 quarters, 1 m)
   higher or lower is walked; more is a ledge going up and a drop going down. Nothing is smoothed afterwards: where two
   strips part at different heights the seam between them is a real ledge.
+COURSES. tools/forest/courses.json, when it is there (the traversal workstream's measured numbers), sizes the jump courses:
+  { "gap": tiles of open air between lips (default 1.5), "courses": { "AF01-J1": { "gap": tiles, "shelves": { "0": { "hl":
+  half length, "hw": half width, "slope": m a tile along the course } } } } }; a shelf's centre and height stay the survey's.
 SHAPING (pass 1 and 2) replaces the skeleton's shapes through tools/forest/shape.json (per link: centre-line offsets, widths,
   shoulders, landings; shelf footprints; underpass and overlap patches; dressing) without moving any anchor: the checks
   below (and tests/_forest-terrain.js on the written file) hold for every bake.
@@ -556,23 +559,29 @@ class Bake:
         ground, a pad's exit or a pad's flat middle: where a course meets a path the path stays (the overlap patches of pass 1)."""
         MW, MH = self.MW, self.MH
         self.shelves = []
+        self.courses_in = self.shape.get('_courses', {})    # tools/forest/courses.json (W2): { "gap": tiles, "courses": { id: { "gap": tiles, "shelves": { "0": { "hl", "hw", "slope" } } } } }
         for c in self.courses:
             pts = [(c['a']['x'], c['a']['y'], c['a']['z'])] + c['land'] + [(c['b']['x'], c['b']['y'], c['b']['z'])]
             n = len(pts)
+            cin = self.courses_in.get('courses', {}).get(c['id'], {})
             out = []
             for j in range(1, n - 1):
                 p, prev, nxt = pts[j], pts[j - 1], pts[j + 1]
                 dx, dy = nxt[0] - prev[0], nxt[1] - prev[1]
                 d = hyp(dx, dy)
                 ux, uy = dx / d, dy / d
-                gap_t = 1.5                                         # tiles of open air between lips (W2's measured reach replaces it)
+                gap_t = float(cin.get('gap', self.courses_in.get('gap', 1.5)))      # tiles of open air between lips (courses.json: the measured reach)
                 hl = max(1.2, min(hyp(p[0] - prev[0], p[1] - prev[1]), hyp(nxt[0] - p[0], nxt[1] - p[1])) / 2.0 - gap_t / 2.0)
                 rise = (nxt[2] - prev[2]) / 2.0                     # the climb this perch stands in the middle of
                 slope = 0.0
                 if abs(rise) > 1.0:
                     slope = (abs(rise) - 1.0) / (2.0 * hl) * (1 if rise > 0 else -1)     # metres a tile along the course
                     slope = max(-2 * GMAX, min(2 * GMAX, slope))
-                out.append({'x': p[0], 'y': p[1], 'z': p[2], 'ux': ux, 'uy': uy, 'hl': hl, 'hw': 2.0, 'slope': slope})
+                sh = {'x': p[0], 'y': p[1], 'z': p[2], 'ux': ux, 'uy': uy, 'hl': hl, 'hw': 2.0, 'slope': slope}
+                for k, v in (cin.get('shelves', {}).get(str(j - 1), {})).items():      # a shelf's own numbers, where the input gives them
+                    if k in ('hl', 'hw', 'slope'):
+                        sh[k] = float(v)
+                out.append(sh)
             c['shelves'] = out
             for sh in out:
                 x0, x1 = max(0, int(sh['x'] - sh['hl'] - 1)), min(MW - 1, int(sh['x'] + sh['hl'] + 1))
@@ -1175,6 +1184,10 @@ def main(argv):
     if os.path.exists(SHAPE):
         with open(SHAPE, encoding='utf-8') as fh:
             shape = json.load(fh)
+    cpath = os.path.join(HERE, 'forest', 'courses.json')
+    if os.path.exists(cpath):
+        with open(cpath, encoding='utf-8') as fh:
+            shape['_courses'] = json.load(fh)
     B = Bake(D, shape)
     text, sz = render(B, D['coordSha'])
     counts = [0] * 9
