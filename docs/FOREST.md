@@ -802,6 +802,14 @@ machine, with other workstreams testing, a stage takes longer to load than sever
     `camp.discovered(d)`, `camp.service({ key, label, note, icon, ready, open })` and `camp.host()` (the field exchange's mount
     point, listed in the pause panel while the party stands in a camp, offered on the interact button when the map module is
     there), `camp.art(false)` (the scenery takes over the plain tent marker). Known without a stage: `AF.camps`.
+14. **The hunt director in the stage (W5's 30h).** `st.af` is saved by reference: nothing in the integration copies a branch, so
+    the director's re-pointing of `st.af.hunt` to its live state holds, and `serialize()` writes what it holds. It runs on
+    `AF.clock` as bound by 30k3 (world time: it goes on through a pause and while away; the director's own catch-up bounds an
+    absence). `camp.pursuit()` asks `hunt.pursuit()` (or a supplier given to `camp.pursuitWhen`) before any field travel.
+    The camp lure is the camp's own service "Set a lure": `camp.lure(sp)` → `hunt.lure(sp, 'lure')` (`-1` withdraws it),
+    `camp.lures()` lists the seven with who is in the forest and who is called; event `af:lure { d, sp, live }`.
+    Audio hears `af:hunt:arrive` (the tell: hush, rumble, the species' call from `call`, for `in` ms, where the party can hear
+    it: its district or within 90 tiles of `flock`) and `af:hunt:flee` (the retreat call).
 
 ### W5 (hunt, `30h-forest-hunt.js`, `30h2-forest-trails.js`)
 
