@@ -88,9 +88,9 @@ void main() {
   vec3 K = vec3(0.0, 0.0, zc - rl * 0.75); float pd = uPet.z > 0.0 ? smoothstep(0.55, 1.35, length((vS - uPet.xy) / vec2(uPet.z, uPet.z * 1.25))) : 1.0;
   for (int i = 0; i < 72; i++) { if (float(i) >= N || s < -far * 1.02 || A > 0.975) break; vec3 p = o + V * s; if (p.z < -0.6) { if (V.z * 1.0 > 0.0) break; }
     float r = length(p.xy); vec4 d0 = parts(p, r); float dm = min(min(d0.x, d0.y), d0.z), fb = d0.w;
-    if (min(dm, fb) > 1.5 + uH.z) { s -= max(0.3, min(dm, fb) - 1.0); continue; }
-    float st = 0.24 + 0.011 * float(i) + 0.1 * uH.z, dens = 0.0, T = 0.0, lit = 0.0; vec3 f = vec3(9.0, 0.0, 0.0);
-    if (dm < 1.5) { f = field(p, uQ.z); dens = smoothstep(0.3, -0.6, f.x) * (1.0 - 0.75 * uH.z); }
+    if (min(dm, fb) > 1.6) { s -= max(0.35, min(dm, fb) - 1.1); continue; }
+    float st = 0.22 + 0.013 * float(i), dens = 0.0, T = 0.0, lit = 0.0; vec3 f = vec3(9.0, 0.0, 0.0);
+    if (dm < 1.6) { f = field(p, uQ.z); dens = smoothstep(0.3, -0.6, f.x) * (1.0 - 0.75 * uH.z); }
     if (dens > 0.004) { vec3 l = K - p; float dl = length(l); vec3 ln = l / max(dl, 0.01); float nr = exp(-dl * dl / (rl * rl * 5.5)), ax = exp(-r * r / (uS.w * uS.w * 2.6)), und = smoothstep(0.35, -0.9, (p.z - zc) / rl), low = exp(-p.z * 0.55) * exp(-max(0.0, r - 2.0) * 0.28);
       vec3 ld = f.z > 1.5 ? normalize(vec3(-p.xy / max(r, 0.3) * 0.8 + vec2(0.0, 0.35), 0.75)) : vec3(-0.38, 0.66, -0.65);   /* (the light on the heads: the ground's fire from below and before for the cap, the stem's and the cap's for the ring) */
       float sh = smoothstep(-0.25, 1.0, field(p + ld * 0.9, 2.0).x - f.x);
@@ -102,7 +102,7 @@ void main() {
       vec3 smoke = mix(vec3(0.17, 0.03, 0.032), vec3(0.1, 0.036, 0.042), uH.y) * (0.35 + 1.7 * lit), c = heat(T) * (0.8 + 0.35 * lit) + smoke * (1.0 - smoothstep(0.1, 0.5, T));
       float k = 1.0, bh = smoothstep(-0.5, 0.5, uPet.w - p.y); k = mix(mix(0.1, 0.0, bh), 1.0, pd); float a = (1.0 - exp(-dens * 3.4 * st)) * k; C += (1.0 - A) * a * c; A += (1.0 - A) * a; }
     if (fb < 0.9 && uG.w < 0.99) { float nz = n3(p * 1.1 + vec3(uQ.x, 0.0, -uH.w * 2.2)) * 0.65 + n3(p * 2.7 - vec3(0.0, uQ.x, uH.w * 3.0)) * 0.35, e = smoothstep(0.55, -0.7, fb + (nz - 0.5) * 1.7) * (1.0 - uG.w); if (e > 0.004) { float TT = (0.58 + 0.75 * smoothstep(0.5, -0.32 * uG.z, fb + (nz - 0.5) * 2.4)) * (1.12 - 0.5 * uG.w), bh = smoothstep(-0.5, 0.5, uPet.w - p.y), k = mix(mix(0.1, 0.0, bh), 1.0, pd), a = (1.0 - exp(-e * 1.7 * st)) * k; C += (1.0 - A) * a * heat(TT); A += (1.0 - A) * a; } }
-    s -= dens > 0.004 || fb < 0.9 ? st : max(st, min(f.x, fb) * 0.6); }
+    s -= st; }
   gl_FragColor = vec4(min(C, vec3(1.0)), A); }`;
     const UN = ['uB', 'uS', 'uG', 'uH', 'uPet', 'uQ'], ST = { W: 0, H: 0, draws: 0 }; let gl = null, pr = null, pend = null, par = null, buf = null, U = null, bad = false;
     const ctx = () => { try { if (typeof GLM === 'undefined' || !GLM.skinOk) return null; let cv = GLM.canvas; if (!cv && typeof GLM_FXV !== 'undefined') { GLM_FXV.ok(false); cv = GLM.canvas; } if (!cv) return null; const g = cv.getContext('webgl2') || cv.getContext('webgl'); return g && !g.isContextLost() ? g : null; } catch (e) { return null; } };
