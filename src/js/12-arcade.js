@@ -442,9 +442,9 @@ let arcPadOn = false, arcPadA = false;
 try { window.addEventListener('gamepadconnected', () => { arcPadOn = true; }); } catch (e) {}
 function arcPad() { if (!arcPadOn || !arc.open || typeof navigator === 'undefined' || !navigator.getGamepads) return; let a = false;
   try { for (const p of navigator.getGamepads()) if (p && p.connected !== false && p.buttons && p.buttons[0] && p.buttons[0].pressed) { a = true; break; } } catch (e) { return; }
-  if (arc.api && arc.api.def && arc.api.def.forest && arc.game) arcPadForest();   /* vNEXT AF-stage (below) */
+  if (arc.api && arc.api.def && arc.api.def.forest && arc.game) arcPadForest();   /* v630 AF-stage (below) */
   if (a === arcPadA) return; arcPadA = a; if (a) { if (arc.state === 'ready') { beginPlay(); return; } keyDown('jump'); } else keyUp('jump'); }
-/* vNEXT AF-stage: in the Ancient Forest a controller also dodges (B), uses the interact action (X), opens the map (Y), pauses
+/* v630 AF-stage: in the Ancient Forest a controller also dodges (B), uses the interact action (X), opens the map (Y), pauses
    (Start) and moves the pet with the left stick or the D-pad: the same key bindings Shift, G, M, Esc and the arrows have, one
    press per push. Every other stage keeps the one button above. A pad releases only what it pressed */
 const ARC_PAD_KEYS = [[1, 'dodge'], [2, 'act'], [3, 'map']], arcPadHeld = {};
@@ -460,7 +460,7 @@ function arcPadForest() { let p = null;
    second strong, A ult, F normal attack (hold to keep attacking), W switch pet, E summon the anima; Shift dodges,
    Space jumps (v490 JB: the Jump button; a traversal device's action when one is offered, the car's Jump while driving); J jumps
    Light's Sports Car (nothing on foot) */
-const DUN_KEYMAP = { d: 'ab1', s: 'ab3', a: 'ab2', f: 'tap', w: 'swap', e: 'ab5', ' ': 'jump', Shift: 'dodge', j: 'carjump' /* (the Sports Car's Jump; nothing on foot) */, g: 'act', m: 'map' /* vNEXT AF-stage: the Ancient Forest's interact action and its map (30j; nothing anywhere else: the engine ignores a key it has no use for) */, ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Tab: 'swap', Enter: 'space' };
+const DUN_KEYMAP = { d: 'ab1', s: 'ab3', a: 'ab2', f: 'tap', w: 'swap', e: 'ab5', ' ': 'jump', Shift: 'dodge', j: 'carjump' /* (the Sports Car's Jump; nothing on foot) */, g: 'act', m: 'map' /* v630 AF-stage: the Ancient Forest's interact action and its map (30j; nothing anywhere else: the engine ignores a key it has no use for) */, ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Tab: 'swap', Enter: 'space' };
 const arcKey = e => DUN_KEYMAP[e.key.length === 1 ? e.key.toLowerCase() : e.key];
 document.addEventListener('keydown', e => {
   if (!arc.open) return;
@@ -593,13 +593,13 @@ async function launchArc(W, S, w, s, mode, title, sub) {
   StageLoad.set(0.48, 'Building the stage'); await new Promise(r => requestAnimationFrame(() => r()));
   arc.api = makeApi(S);
   try { arc.game = GAMES[W.key].create(arc.api);
-    if (S.forest && !(typeof AF !== 'undefined' && AF.game && AF.game.attach(arc.game))) throw new Error('Ancient Forest: the engine did not take the stage');   /* vNEXT AF-stage: the forest plays only as its own stage (30k), never as a Tower floor */ }
+    if (S.forest && !(typeof AF !== 'undefined' && AF.game && AF.game.attach(arc.game))) throw new Error('Ancient Forest: the engine did not take the stage');   /* v630 AF-stage: the forest plays only as its own stage (30k), never as a Tower floor */ }
   catch (err) { console.error(err); StageLoad.hide(true); closeArcade(); toast('That stage failed to load'); return; }
   StageLoad.set(0.58); await StageLoad.warm(S, arc.game, arcCtx); await ldPic;
   if (!arc.open) { StageLoad.hide(true); return; }
   StageLoad.hide();
   arc.state = 'ready';
-  arcReady.innerHTML = S.forest && typeof AF !== 'undefined' ? AF.game.readyHTML(S) /* vNEXT AF-stage */ : S.rift ? (S.rift.gate ? gateReadyHTML(S) : riftReadyHTML(S)) : dunReadyHTML(S);
+  arcReady.innerHTML = S.forest && typeof AF !== 'undefined' ? AF.game.readyHTML(S) /* v630 AF-stage */ : S.rift ? (S.rift.gate ? gateReadyHTML(S) : riftReadyHTML(S)) : dunReadyHTML(S);
   arcReady.hidden = false;
   arc.last = performance.now();
   cancelAnimationFrame(arc.raf);
@@ -609,7 +609,7 @@ async function launchArc(W, S, w, s, mode, title, sub) {
 }
 function beginPlay() {
   if (arc.state !== 'ready') return;
-  const forest = !!(arc.api && arc.api.def && arc.api.def.forest);   /* vNEXT AF-stage: the Ancient Forest is free to enter: no energy is spent */
+  const forest = !!(arc.api && arc.api.def && arc.api.def.forest);   /* v630 AF-stage: the Ancient Forest is free to enter: no energy is spent */
   if (!st.unlockAll && !devRun /* v489 DV: (the Level chooser's runs are free, 09b) */ && !(arc.api && arc.api.def && arc.api.def.autoGo) && !forest) { st.energy = Math.max(0, st.energy - 3); updateHud(); }
   arcReady.hidden = true;
   arc.state = 'play'; arc.last = performance.now();
@@ -657,7 +657,7 @@ function togglePause(force) {
   if (arc.paused) {
     Object.keys(arc.keys).forEach(k => keyUp(k));
     const feed = arc.mode === 'dungeon' ? feedMenuHTML() : '';
-    /* vNEXT AF-stage: the Ancient Forest's own panel: Resume / Travel / Leave for Gaia, no Restart (30k) */
+    /* v630 AF-stage: the Ancient Forest's own panel: Resume / Travel / Leave for Gaia, no Restart (30k) */
     if (arc.api && arc.api.def && arc.api.def.forest && typeof AF !== 'undefined') arcPanel.innerHTML = AF.game.pauseHTML(feed);
     else arcPanel.innerHTML = `<div class="ar-card"><h2>Paused</h2>${feed}<div class="ar-row"><button class="btn primary" type="button" data-arc="resume">${ICON.play}Resume</button><button class="btn" type="button" data-arc="retry">Restart</button><button class="btn" type="button" data-arc="quit">Quit</button></div></div>`;
     arcPanel.hidden = false;
@@ -694,7 +694,7 @@ function closeArcade(quiet) {
   $$('.rift-match', arcEl).forEach(e => e.remove());
   arc.open = false; arc.state = 'off'; arc.paused = false;
   cancelAnimationFrame(arc.raf);
-  try { if (typeof AF !== 'undefined' && AF.game && arc.api && arc.api.def && arc.api.def.forest) AF.game.close(); } catch (e) {}   /* vNEXT AF-stage: leaving the Ancient Forest: what the run holds is banked and the forest's modules let go, before the engine's own destroy */
+  try { if (typeof AF !== 'undefined' && AF.game && arc.api && arc.api.def && arc.api.def.forest) AF.game.close(); } catch (e) {}   /* v630 AF-stage: leaving the Ancient Forest: what the run holds is banked and the forest's modules let go, before the engine's own destroy */
   try { if (arc.game && arc.game.destroy) arc.game.destroy(); } catch (e) {}
   arc.game = null; arc.ptr.clear();
   arcEl.hidden = true; arcPanel.hidden = true; arcReady.hidden = true; document.body.classList.remove('in-arcade');

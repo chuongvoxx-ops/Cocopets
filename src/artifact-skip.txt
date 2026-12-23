@@ -17,7 +17,7 @@
 
 # (v482 KE: Rift 11, The Choir Before Creation (+ Leo gate), rebuilt and back in the artifact: its block removed (with KE's 20zy3/20zy3b/20zy4, KM's 20zy5 and KB's 20zz1a/20zz2a/20zz3a))
 
-# (vNEXT AF-stage) the Ancient Forest (docs/FOREST.md, risk 1): the region is about 2 to 2.5 MB of source when complete, more than
+# (v630 AF-stage) the Ancient Forest (docs/FOREST.md, risk 1): the region is about 2 to 2.5 MB of source when complete, more than
 # the artifact's 16 MB limit has room for. Every forest file is left out of the artifact, those there now and those to come (a
 # pattern, expanded by build.py). The artifact still draws the great tree on Gaia; its card says "Not in this version" (23-town).
 30*.js
