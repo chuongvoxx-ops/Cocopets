@@ -14,17 +14,16 @@ let n = 0, bad = 0; const ok = (c, s) => { n++; if (!c) { bad++; console.log('FA
 const J = JSON.stringify, hyp = Math.hypot;
 const EXTRA = { setTimeout, clearTimeout, setInterval, clearInterval, saveLocalNow() {}, Store: { touch() {} }, esc: s => String(s), ICON: {}, partyPets: () => [] };
 function open(o) {
-  o = o || {}; const log = [], mods = {}, banners = [];
+  o = o || {}; const log = [], banners = [];
   const E = world(Object.assign({ files: FILES, seed: o.seed || 5, extra: EXTRA, levels: o.levels || [12],
     tune(X, XA, E, q) {
-      XA.mvMod = (k, v) => { if (v == null) delete mods[k]; else mods[k] = v; };
       Object.assign(X, { banner: (a, b) => banners.push(a + ' | ' + (b || '')), drop() {}, jumpAir: () => false, breakable: b => Object.assign(b, { broken: false }), propBody() {}, vehOn: () => false, ST: () => E.party[0].ST, toWorld: (x, y) => [(x - 195) / 47 + E.cam.x, (y - 422) / 47 + E.cam.y], push() {}, flash() {},
         makeBoss: (k, b) => ({ type: 'boss', boss: k.id, bk: k, lesser: true, mini: true, bname: b.name, x: 0, y: 0, r: k.r, hp: 1000, maxhp: 1000, dmg: 1, xp: 1, spd: k.spd, stun: 0, freeze: 0, chill: 0, atkCd: 0, ph: 0, cd: 0, t: 0, flash: 0, dead: false, aggro: false }), takeLoot: () => ({ coins: 0, gems: [], accs: [], mats: [], kills: 0 }) });
       Object.assign(E.me, { ax: 1, ay: 0, face: 1, hurtT: 9, vx: 0, vy: 0, z: 0 }); for (const s of ['note', 'chime', 'dig', 'crack', 'pop', 'wrong', 'boop', 'fanfare', 'sparkle', 'whoosh', 'thud', 'hum', 'zap', 'yum']) X.sfx[s] = () => {};
       for (const k of ['af:pop:dead', 'af:kill', 'af:grant', 'af:mine:start', 'af:mine:done', 'af:mine:cancel', 'af:hunt:flee', 'af:hunt:cross', 'af:hunt:clash:start', 'af:hunt:clash:end', 'af:hunt:clash:exchange', 'af:hunt:clash:score', 'af:hunt:yield', 'af:hunt:enter', 'af:hunt:dead', 'af:hunt:arrive', 'af:evac:start', 'af:evac:done', 'af:evac:back', 'af:boss:stagger', 'af:trap:hit', 'af:trap:warn', 'af:trap:fire', 'af:hunt:rediscover', 'af:hunt:spawn']) E.AF.on(k, e => log.push([k, Object.assign({}, e), E.g.t]));
     } }, o));
   const A = E.AF, made = E.FR.made; if (o.load) { E.setClock(E.clock() + o.load); E.run(0.5); } const early = made.hunt.roster().length; A.game.begin();
-  return Object.assign(E, { early, AF: A, made, log, mods, banners, ev: k => log.filter(q => q[0] === k).map(q => q[1]), eco: () => E.st.af.eco, hunt: made.hunt, econ: made.economy,
+  return Object.assign(E, { early, AF: A, made, log, banners, ev: k => log.filter(q => q[0] === k).map(q => q[1]), eco: () => E.st.af.eco, hunt: made.hunt, econ: made.economy,
     run2: (s, f) => E.run(s, i => { E.me.hurtT += 1 / 60; return f ? f(i) : true; }), save: () => J(E.st.af), leave: () => A.game.close() });
 }
 const at = (T, o, dx, dy) => { T.goto(o.x + (dx || 0), o.y + (dy || 0), o.z); };
@@ -58,7 +57,7 @@ const at = (T, o, dx, dy) => { T.goto(o.x + (dx || 0), o.y + (dy || 0), o.z); };
 
 /* ---------- D ---------- */
 { const T = open(), TR = T.made.traverse._traps, H = T.hunt; H.force({ seed: 3, place: [{ sp: 'thornwake', d: 1 }] }); const v = TR.TR.find(t => t.type === 'V'), z = v.zq / 4;
-  T.goto(v.x, v.y, z); T.run2(3, () => { T.me.x = v.x; T.me.y = v.y; return !T.ev('af:trap:hit').length; }); ok(T.ev('af:trap:hit').some(e => e.victim === 'pet' && e.type === 'V') && T.mods.afsnare === 0, 'the root snare hurts and HOLDS the pet (the engine\'s own speed modifier)'); T.run2(0.6); ok(!('afsnare' in T.mods), 'and lets go after 0.45 s');
+  T.goto(v.x, v.y, z); T.run2(3, () => { T.me.x = v.x; T.me.y = v.y; return !T.ev('af:trap:hit').length; }); ok(T.ev('af:trap:hit').some(e => e.victim === 'pet' && e.type === 'V') && (T.g.mvMods || {}).afsnare === 0, 'the root snare hurts and HOLDS the pet (the engine\'s own speed modifier)'); T.run2(0.6); ok(!('afsnare' in T.mods), 'and lets go after 0.45 s');
   const id = H.roster()[0].id, M = T.AF.pad(1, 'M'); at(T, M, 5); T.run2(1.5); const B = T.made.bosses, m = B.body(id); let s0 = T.ev('af:boss:stagger').length; const j = TR.TR.find(t => t.type === 'T' && t.d === 1);
   T.goto(j.x + 9, j.y, j.zq / 4); B.hold(id, true); T.W.place(m, j.x, j.y, j.zq / 4); T.run2(0.3); let i0 = T.g.t; T.run2(4, () => { T.W.place(m, j.x, j.y, j.zq / 4); return T.ev('af:boss:stagger').length === s0; });
   ok(T.ev('af:boss:stagger').length === s0 + 1 && T.ev('af:boss:stagger')[s0].by === 'trap' && B.resists(id, 'T'), 'a trap under a mini-boss staggers it (' + (T.g.t - i0).toFixed(1) + ' s) and it then resists that mechanism'); T.run2(10, () => { T.W.place(m, j.x, j.y, j.zq / 4); }); ok(T.ev('af:boss:stagger').length === s0 + 1, 'for 20 s the next jets do not'); T.leave(); }

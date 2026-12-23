@@ -40,8 +40,9 @@ AF_TRAV.TRAPS = (() => {
 AF_TRAV.parts.push((X, made, self) => {
   const me = X.me, g = X.g, W = made.world, K = AF_TRAV.TRAPS, D = AF.D.trapTypes, ALL = AF.traps();
   const low = () => !!(typeof st !== 'undefined' && st && st.lowFx), calm = () => typeof reduceMotion !== 'undefined' && !!reduceMotion;
-  /* (AF-int: the engine's keyed speed modifiers are in the monsters' API, X.ai.mvMod, on the real stage; X.mvMod in a test's stand-in) */
-  const mvMod = (k, v) => { const f = X.mvMod || (X.ai && X.ai.mvMod); if (f) try { f(k, v); } catch (e) {} };
+  /* (AF-int: a keyed speed modifier, as 20b's mvMod sets one: the engine offers that function only to the pets' moves, not to a stage; its table is
+     on g, which the pet's speed reads (mvModK)) */
+  const mvMod = (k, v) => { const q = g.mvMods || (g.mvMods = {}); if (v == null) delete q[k]; else q[k] = v; };
   const note = (...a) => { try { if (X.sfx && X.sfx.note) X.sfx.note(...a); } catch (e) {} };
   const TR = AF_COURSE_DATA.traps.map(q => { const s = ALL[q[0]], T = D[s.type]; return { ix: q[0], id: s.id, d: s.d, on: s.on, type: s.type, x: q[1], y: q[2], zq: q[3], fl: 0, ux: q[4], uy: q[5], dry: q[6], trig: q[11], tell: +T.tell, live: +T.active, reset: +T.reset,
     state: 'idle', t: 0, n: 0, hold: 0, told: false, hit: new Set(), P: null, body: { x: q[1], y: q[2], afq: q[3], fl: 0, afx: q[1], afy: q[2] } }; }), byIx = new Map(TR.map(t => [t.ix, t]));

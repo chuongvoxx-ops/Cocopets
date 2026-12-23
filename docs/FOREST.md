@@ -1211,7 +1211,7 @@ Every one is marked `AF-int` in the code. `node tests/_forest-seams.js` runs all
   the end of the frame, at most once in 500 ms; `AF.tx.commit()` writes now (leaving, page hide, camp, travel, defeat, a boss's reward).
   `AF.tx.flush()` writes what waits. This replaces "writes at once" in AF-stage 5.
 - **Rewards waiting (30i).** Past 40 the oldest is granted (`settle`), never dropped.
-- **Snare (30e2).** The engine's `mvMod` is on `X.ai`.
+- **Snare (30e2).** It writes the engine's own table of speed modifiers, `g.mvMods.afsnare`: `mvMod` is not offered to a stage.
 - **First roster (30h).** Drawn on `af:enter` (play begins), not while the stage loads. Entered later than the first time: at start, as before.
 - **The map (30j).** The sheet's two pictures are 1 x 1 while it is shut. A camp's pad has no letter. A beast on its way to an arena that is
   held: its mark beside the holder's, its words below.

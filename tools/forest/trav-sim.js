@@ -22,8 +22,8 @@ function open(o) {
   o = o || {};
   const C = core(o.terrain, o.trav), AF = C.AF, events = [];
   const me = { x: 0, y: 0, z: 0, r: o.r || 0.3, vx: 0, vy: 0, jump: null, ride: null, dead: false, inv: 0, hp: 100 }, g = { t: 0, zoom: 1, jLand: 0, petK: 1 };
-  const X = { me, g, zones: [], F: { forest: {} }, M: { start: { x: 0, y: 0 } }, part() {}, shake() {}, sfx: {}, cam: { x: 0, y: 0 }, TS: () => 47, SK: () => 1, W: () => 390, H: () => 844, warmView() {}, sx: x => x, sy: y => y, Tz: () => 47, ring() {}, sparks() {}, text() {}, mons: [], vehOn: () => false, ST: () => ({ hp: 230, base: { hp: 200 } }), mods: {}, breakables: [], hits: [], monHits: [],
-    mvMod(k, v) { if (v == null) delete X.mods[k]; else X.mods[k] = v; }, breakable(b) { b.broken = false; X.breakables.push(b); return b; }, propBody() {}, hitMon(m, d) { X.monHits.push([m, d]); m.hp -= d; },
+  const X = { me, g, zones: [], F: { forest: {} }, M: { start: { x: 0, y: 0 } }, part() {}, shake() {}, sfx: {}, cam: { x: 0, y: 0 }, TS: () => 47, SK: () => 1, W: () => 390, H: () => 844, warmView() {}, sx: x => x, sy: y => y, Tz: () => 47, ring() {}, sparks() {}, text() {}, mons: [], vehOn: () => false, ST: () => ({ hp: 230, base: { hp: 200 } }), breakables: [], hits: [], monHits: [],
+    get mods() { return g.mvMods || {}; } /* (the engine's own table of speed modifiers, which a stage writes itself: mvMod is not offered to it) */, breakable(b) { b.broken = false; X.breakables.push(b); return b; }, propBody() {}, hitMon(m, d) { X.monHits.push([m, d]); m.hp -= d; },
     // (the engine's hurtPet as far as a trap can meet it: ground harm under a jump, a roll, invulnerability, a ride)
     hurtPet(d, src, q) { if (me.dead || (q && q.ground && me.jump && me.jump.z > 0.2) || me.dodge || me.inv > 0 || me.ride) return false; me.hp -= d; me.inv = 0.55; X.hits.push(d); return true; } };
   // the factory AF.mod('world', ...) registered: build it alone
