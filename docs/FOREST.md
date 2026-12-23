@@ -1266,12 +1266,14 @@ mass ('solid') the ground paints a dark floor of roots and litter up to its orga
 (`field`, `mesher().skin`), combed tufts, tubes, columns, sheets; a rig of at most 48 bones with two-bone legs; feet that stand in the world and step;
 springs for what hangs. One mesh a boss, one item of `AF_ART.live` a frame. Materials 160-169 and 192 Thornwake, 170-177 Raku, 178-185 Cantor, 186-191 Vesperax.
 
-- **For a spec** (30g2, 30g3, 30g4 when their rules are written): `draw(c, b, V) { AF_BM.body('raku', c, b, V); }`, and `spawn(b) { if (AF_BM.on()) AF_BM.warm('raku'); }`
+- **For a spec** (30g2, 30g3, 30g4 when their rules are written): `draw(c, b, V) { AF_BM.body('raku', c, b, V); }`, and `spawn(b) { if (AF_BM.on()) { AF_BM.hold('raku', b.m); AF_BM.warm('raku'); } }`
   (the mesh is made a few ms at a time). `body` draws the living model, else the boss's flat figure (no WebGL2, still compiling, mesh not ready).
   It reads `b.R.c`, `b.pose`, `b.m` and writes only `b.own.bm`: nothing of the rules.
 - **Without the framework**: `AF_BM.draw(id, c, S)`, S as listed at the head of the file. `S.st` must be an object the caller keeps.
 - **Blows**: `AF_BM.DEF[id].HIT[move]` holds the seconds from the strike's start at which each blow of the pose lands (Raku, Cantor, Vesperax). The rules'
   sub-hits should use the same `t0`s. Raku's False retreat and Throne breaker leave the ground in the pose only; `act` must move the body.
 - **Cantor**: `S.bells` = five numbers 1 | 0 hides broken bells (not yet passed by `hook`). His ghosts, hands and rings on the ground are the effects' (30g9).
+- **Memory**: a model is held while a body wears it (`hold`); within 4 s of the last one's death or despawn `release` gives back its buffers and arrays.
+  `AF_BM.bytes(id)` says what it holds. The kit's targets and shadow map are shared by all live beasts and go when none has been drawn for a while.
 - **Loading**: `AF_BM.warm()` makes every mesh; `AF_ART.ready('boss1')` starts the program.
 - Tests: tests/_fa-boss1.js (node), _fa-boss1-look.js (node pictures, flat colours), _fa-boss1-studio.js (the kit's pictures), _fa-boss1-play.js (the stage).

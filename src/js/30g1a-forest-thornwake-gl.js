@@ -162,23 +162,31 @@ const AF_BM = (() => {
   function mesh(id, lod) { const D = DEF[id]; if (!D) return null; lod = lod || 1; if (!D.mesh[lod]) for (const q of making(D, lod)) void q; return D.mesh[lod]; }
   function* making(D, lod) { const M = mesher(lod > 1 ? 1.35 : 1); yield* D.build(M, lod); yield; const r = M.done(); D.mesh[lod] = r; }
   /* made ahead, a few milliseconds at a time (a boss is spawned well before it is in sight); warm() with no name: every boss, for a loading screen: -> true once all are made */
-  function warm(id) { let all = true; for (const k of id ? [id] : Object.keys(DEF)) { const D = DEF[k]; if (!D || D.mesh[1]) continue; all = false; if (D.job) continue; D.job = making(D, 1); const go = () => { const t0 = Date.now(); try { while (Date.now() - t0 < 6) if (D.mesh[1] || D.job.next().done) { D.job = null; return; } } catch (e) { D.job = null; D.bad = true; return; } setTimeout(go, 12); }; setTimeout(go, 0); } return all; }
+  /* MEMORY: a model is held for the bodies that wear it (hold(id, m), from a spec's spawn and from every draw). When the last of them is dead or despawned its
+     buffers go back to the GPU and its arrays to the page; the next spawn makes it again (warm). Nothing else is kept a boss: the kit's targets are shared */
+  let watch = 0; function hold(id, m) { const D = DEF[id]; if (!D || !m) return; (D.users || (D.users = new Set())).add(m); if (!watch && typeof setTimeout !== 'undefined') { watch = setTimeout(tend, 4000); if (watch.unref) watch.unref(); } }
+  function tend() { watch = 0; let more = false; for (const id in DEF) { const U = DEF[id].users; if (!U || !U.size) continue; for (const m of U) if (m.dead || m.afGone) U.delete(m); if (U.size) more = true; else release(id); } if (more) { watch = setTimeout(tend, 4000); if (watch.unref) watch.unref(); } }
+  function drop(g) { if (!g || !g.gl) return; if (AF_ART.freeMesh) { AF_ART.freeMesh(g); return; } const gl = AF_ART.gl; if (gl && g.gen === AF_ART.gen && !gl.isContextLost()) { gl.deleteVertexArray(g.gl.a); gl.deleteBuffer(g.gl.b); gl.deleteBuffer(g.gl.i); } g.gl = null; }      // (freeMesh: the kit's own, once it has one; until then its mem().meshes still counts what was given back here)
+  function release(id) { const D = DEF[id]; if (!D) return; for (const l in D.mesh) drop(D.mesh[l]); D.mesh = {}; D.job = null; if (D.more) D.more(drop); }
+  /* bytes a boss holds: its buffers on the GPU and the arrays they are sent from */
+  const bytes = id => { let n = 0; const D = DEF[id]; for (const l in D.mesh) n += D.mesh[l].v.byteLength + D.mesh[l].i.byteLength; return n; };
+  function warm(id) { let all = true; for (const k of id ? [id] : Object.keys(DEF)) { const D = DEF[k]; if (!D || D.mesh[1]) continue; all = false; if (D.job) continue; D.job = making(D, 1); const go = () => { const t0 = Date.now(); try { while (Date.now() - t0 < 6) if (!D.job || D.mesh[1] || D.job.next().done) { D.job = null; return; } } catch (e) { D.job = null; D.bad = true; return; } setTimeout(go, 12); }; setTimeout(go, 0); } return all; }
   const low = () => typeof st !== 'undefined' && !!st && !!st.lowFx;
   /* the kit is there, and its program for these bosses is made (it is compiled in the background: until then the flat figure stands in) */
   const on = () => typeof AF_ART !== 'undefined' && AF_ART.usable() && AF_ART.ready('boss1');
   function pose(id, S) { const D = DEF[id]; let Z = S.st && S.st.bm; if (!Z || Z.D !== D) { Z = state(D); if (S.st) S.st.bm = Z; } const dt = step(Z, S), C = channels(Z, S, dt), R = Z.R; R.clear(); D.place(R, C, S, Z, dt); Z.pal = R.look(); return Z; }
   function draw(id, c, S) { const D = DEF[id]; if (!D || !on()) return false;
     const Z = pose(id, S), M = mesh(id, S.lod || 1), fx = low(); if (!fx) dust(c, Z, S); else Z.dust.length = 0;
-    const q = c.getTransform ? c.getTransform() : null, px = min(S.maxPx || 112, S.T * (q ? hyp(q.a, q.b) : 1) * (fx ? 0.75 : 1)), F8 = D.x ? D.x(Z.ch, S, Z) : X0, L = AF_ART.live([{ g: M, bones: Z.pal, f: F8 }].concat(D.items ? D.items(Z, S, F8) : []), { px, pitch: S.pitch, light: S.light, shadow: S.shadow == null ? 0.72 : S.shadow, gz: S.gz || 0, t: S.t % 600, ss: fx ? 1 : S.ss, ink: fx ? 0 : 1, sky: S.sky });
+    const q = c.getTransform ? c.getTransform() : null, px = min(S.maxPx || 96, S.T * (q ? hyp(q.a, q.b) : 1) * (fx ? 0.75 : 1)), F8 = D.x ? D.x(Z.ch, S, Z) : X0, L = AF_ART.live([{ g: M, bones: Z.pal, f: F8 }].concat(D.items ? D.items(Z, S, F8) : []), { px, pitch: S.pitch, light: S.light, shadow: S.shadow == null ? 0.72 : S.shadow, gz: S.gz || 0, t: S.t % 600, ss: fx ? 1 : S.ss, ink: fx ? 0 : 1, sky: S.sky });
     if (!L) return false; if (D.under) D.under(c, S, Z); AF_ART.blit(c, L, S.X, S.Y, S.T, 1); if (D.over) D.over(c, S, Z); return true; }
   /* from the framework's own draw(c, b, V); a recovery's u is counted here (the framework leaves it 0) */
-  function hook(id, c, b, V) { if (!DEF[id]) return false; const p = V.pose, m = b.m, r = b.R && b.R.c; let u = p.u || 0; if (r && r.ph === 2) u = cl((r.t - r.M.w - r.M.a) / max(0.05, r.endAt - r.M.w - r.M.a));
+  function hook(id, c, b, V) { if (!DEF[id] || !on()) return false; hold(id, b.m); const p = V.pose, m = b.m, r = b.R && b.R.c; let u = p.u || 0; if (r && r.ph === 2) u = cl((r.t - r.M.w - r.M.a) / max(0.05, r.endAt - r.M.w - r.M.a));
     const S = CH; S.X = V.X; S.Y = V.Y; S.gz = -(m.z || 0) / ZK; S.T = V.T; S.t = V.t; S.a = m.a; S.x = m.x; S.y = m.y; S.k = p.k; S.ix = p.ix; S.u = u; S.side = p.side || 1; S.hp = m.maxhp > 0 ? m.hp / m.maxhp : 1; S.flex = b.flex; S.st = b.own; if (!DEF[id].mesh[1]) { warm(id); return false; } const ok = draw(id, c, S); if (ok || m.ownShade) m.ownShade = ok; return ok; }      // (m.ownShade: he casts his own shadow; the engine's plain oval may stand aside)
   /* the whole answer for a spec's draw(c, b, V): the living body, else the boss's own flat figure (def's flat(c, S): seen from above, facing +x, in tiles) */
   function body(id, c, b, V) { if (hook(id, c, b, V)) return true; const D = DEF[id], p = V.pose; if (!D || !D.flat) return false; const S = { t: V.t, k: p.k, ix: p.ix, u: p.u || 0, side: p.side || 1, hp: b.m.maxhp > 0 ? b.m.hp / b.m.maxhp : 1 }; c.save(); c.translate(V.X, V.Y); c.rotate(b.m.a); c.scale(V.T, V.T); c.lineJoin = c.lineCap = 'round'; D.flat(c, S); c.restore(); return true; }
   const ink = { e(c, x, y, a, b, f, l, w, r) { c.beginPath(); c.ellipse(x, y, a, b, r || 0, 0, TAU); if (f) { c.fillStyle = f; c.fill(); } if (l) { c.strokeStyle = l; c.lineWidth = w || 0.06; c.stroke(); } }, p(c, P, f, l, w, open) { c.beginPath(); P.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); if (!open) c.closePath(); if (f) { c.fillStyle = f; c.fill(); } if (l) { c.strokeStyle = l; c.lineWidth = w || 0.06; c.stroke(); } } };
-  function free() { for (const id in DEF) DEF[id].mesh = {}; }
-  return { PI, TAU, GY, ZK, cl, mix, ss, add, sub, mul, mad, dot, len, nrm, crs, lerp, rng, qm, qa, qr, qn, arc, eul, field, mesher, curve, rig, spring, feet, kick, def, DEF, mesh, pose, draw, hook, body, ink, warm, free, on, low };
+  function free() { for (const id in DEF) release(id); }
+  return { PI, TAU, GY, ZK, cl, mix, ss, add, sub, mul, mad, dot, len, nrm, crs, lerp, rng, qm, qa, qr, qn, arc, eul, field, mesher, curve, rig, spring, feet, kick, def, DEF, mesh, pose, draw, hook, body, ink, warm, hold, release, bytes, free, on, low };
 })();
 
 /* ---------- Thornwake's materials, 160-169. f0: the crown's odd seams, its even seams, the lids, how hurt he is; f1: the eyes, -, the roots pulled apart.
@@ -357,5 +365,5 @@ if (typeof AF_ART !== 'undefined') { const M = (id, n, g) => AF_ART.mat(id, { n,
   const blink = t => { const q = t % 4.7, r = (t + 1.9) % 7.3; return Math.max(q < 0.16 ? sin(q / 0.16 * PI) : 0, r < 0.13 ? sin(r / 0.13 * PI) : 0); };
   B.def('thornwake', { rig: RIG, build, pose, place, under, over, stride: 3.1,
     x: (c, S) => [c.g1, c.g2, cl(blink(S.t) + (c.ey < 0 ? -c.ey : 0)), S.hp < 0.3 ? 1 : S.hp < 0.65 ? 0.5 : 0, cl(c.ey, 0, 1), 0, Math.max(0, c.rs), 0] });
-  if (typeof AF_BOSS !== 'undefined' && AF_BOSS.DEFS && AF_BOSS.DEFS.thornwake) AF_BOSS.DEFS.thornwake.spawn = () => { if (B.on()) B.warm('thornwake'); };
+  if (typeof AF_BOSS !== 'undefined' && AF_BOSS.DEFS && AF_BOSS.DEFS.thornwake) AF_BOSS.DEFS.thornwake.spawn = b => { if (B.on()) { B.hold('thornwake', b && b.m); B.warm('thornwake'); } };
 })();
