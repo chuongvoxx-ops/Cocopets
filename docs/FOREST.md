@@ -1270,8 +1270,8 @@ mass ('solid') the ground paints a dark floor of roots and litter up to its orga
 - **Effects.** `AF_FX.boss(b, kind, c, sub)` is the bodies' effect hook (30g `fx`): true means the move is drawn here. A move's record may have `tell, strike, run, sub, end` (moments) and
   `ground, over, air` (drawings); they read the cast's LIVE shapes (`sub.s(u)`, `sub.sw`), so what is seen is what is tested. A boss without a record gets the plain style its sub-hits name.
   From another file: `AF_FX.cur` is the running stage's instance (`earth, water, burst, stand, mark, wave, crown, bolt, flock, clash`).
-- **Order.** Marks and water lie under the red areas (the traverse module's ground is drawn before the bosses'); a trap's own red is drawn after the thing that lies there. The current
-  of Floodplain alone is laid over its red while it strikes, inside the rim.
+- **Order.** Marks and water lie under the red areas (the traverse module's ground is drawn before the bosses'); a trap's own red is drawn after the thing that lies there. Over any
+  red area whose blow is still to come (a later sub-hit, another trap, a monster's zone) no dust, stone, water or standing piece is drawn: `WARN`, `covered(x, y, r)` in `AF_FX`.
 - **Next pass.** `AF_PROPS.BREAK` (nine looks: whole, four pieces, what is left; `drawBreak`), the crosswind log, its rib and the burst fig (`AF_PK.TRAP.wind, rib, fig, figGone`), the
   cut herbs and mushrooms (`patchEnts`' fourth argument) are built and wait for their rules. The patches stand as plants: they offer nothing yet.
 
