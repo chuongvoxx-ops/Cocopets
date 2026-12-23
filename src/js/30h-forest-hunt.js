@@ -885,6 +885,7 @@ AF.mod('hunt', (X, made) => {
   if (br) br.hunt = H.state();                    // the director's state is the save branch: saving st saves the hunt
   const offs = [];
   const BODY_IN = 30, BODY_OUT = 38, BODY_MAX = 2;   // tiles from the pet: a body is made inside, given up outside; two bodies at most (a contest), the third stays an actor
+  const g0 = b => b.exposed > X.g.t || b.stagT > X.g.t;   /* (winded or staggered: still the thing to look at) */
   let acc = 0; const TM = X && X.me && X.sx && typeof AF_TRAILMARKS === 'function' ? AF_TRAILMARKS(X, H, made) : null;   /* (AF-int: the trails drawn and examined, 30h3) */
   function bodiesTick(pet) {
     if (!Bm || !Bm.spawn || !pet) return;
@@ -907,6 +908,15 @@ AF.mod('hunt', (X, made) => {
       H.rescale();                                 // (AF-int: a party that changed level between visits: af:level went out before this module listened)
     },
     destroy() { while (offs.length) offs.pop()(); if (TM) TM.stop(); },
+    /* (AF-int) what the stage looks at while a beast is up: a contest whole (both beasts, the lane, the pet), a fight a step wider
+       than travel, so that a 16 m telegraph and its safe side are on a phone's screen. The pet is always kept in it */
+    cam() {
+      const me = X && X.me; if (!Bm || !Bm.bodies || !X.TS || !me || me.ride || me.dead) return null; const bs = Bm.bodies(); if (!bs.length) return null;
+      const look = (x, y, k, zoom) => { const T = X.TS() * zoom, cx = Math.max(1, X.W() / 2 / T - 2.6), cy = Math.max(1, X.H() / 2 / T - 5), lim = (v, m) => Math.max(-m, Math.min(m, v)); return { x: me.x + lim((x - me.x) * k, cx), y: me.y + lim((y - me.y) * k, cy), k: 1, zoom }; };
+      if (bs.length === 2 && bs[0].clash && bs[1].clash) { const M = AF.pad(H.clash() ? H.clash().d : 0, 'M'); if (M && Math.hypot(M.x - me.x, M.y - me.y) < 17) return look(M.x, M.y, 0.7, 0.62); }
+      let near = null, nd = 13; for (const b of bs) { const d = Math.hypot(b.m.x - me.x, b.m.y - me.y); if ((b.aggro || g0(b)) && d < nd) { nd = d; near = b; } }
+      return near ? look(near.m.x, near.m.y, 0.3, 0.8) : null;
+    },
     drawGround(c) { if (TM) TM.draw(c); }, marks: () => (TM ? TM.seen() : []),   // (what is drawn now: tests)
     update() { H.tick(); },
     slow(dt) {
