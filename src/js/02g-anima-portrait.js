@@ -333,7 +333,14 @@ const AnimaPortrait = (() => {
      concept sheet's hero painting; anima/ beside the page on the web build); the painted portrait stays for the rest */
   const ART = { aries: 1, taurus: 1, gemini: 1, cancer: 1, leo: 1, virgo: 1, scorpio: 1, aquarius: 1, pisces: 1, ophiuchus: 1 /* BH: the Thirteenth Anima's painting */ }, ART_V = 629;
   function artURL(id) { if (!ART[id]) return null; let web = false; try { web = /github\.io$/.test(location.hostname); } catch (e) {} return `${web ? 'anima/' : 'assets/anima/'}${id}.webp?v=${ART_V}`; }
-  function portrait(id, k, w, h, o) { const a = !(o && o.model) && artURL(id); if (a) return a;   // (v617: the three form cards keep the painted in-game model, o.model)
+  /* v632 BF (the user, of the Thirteenth's form cards: 'These pics in the menu got to be his 3d model'): three pictures of his own fight model, one a form,
+     and his face for the small round icons (assets/anima/<key>-form1..3.webp, -icon.webp, rendered by tools/baha-forms.js). The menus drew his 2D stand-in,
+     because the model is only built when a fight calls him */
+  const FORMS = { ophiuchus: 1 }, FORM_V = 632;
+  const pic = n => { let web = false; try { web = /github\.io$/.test(location.hostname); } catch (e) {} return `${web ? 'anima/' : 'assets/anima/'}${n}.webp?v=${FORM_V}`; };
+  function formURL(id, k) { return FORMS[id] ? pic(`${id}-form${Math.max(1, Math.min(3, k | 0))}`) : null; }
+  function icon(id, k, px) { return FORMS[id] ? pic(`${id}-icon`) : AnimaArt.picture(id, k, px); }
+  function portrait(id, k, w, h, o) { const a = o && o.model ? formURL(id, k) : artURL(id); if (a) return a;   // (v617: the three form cards keep the painted in-game model, o.model)
     const key = `${id}${k}|${w}x${h}|${(o && o.zoom) || 1}`; let u = urls.get(key); if (!u) { u = canvas(id, k, w, h, o).toDataURL('image/jpeg', 0.9); urls.set(key, u); } return u; }
   // a soft-edged version for the summoning cinematic
   function splash(id, k, w, h) { const key = `splash|${id}${k}|${w}x${h}`; let cv = canvases.get(key); if (cv) return cv; const src = render(id, k, w, h, { dpr: 1.5 }); cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; const c = cv.getContext('2d'); c.drawImage(src, 0, 0); c.globalCompositeOperation = 'destination-in'; const g = c.createRadialGradient(cv.width / 2, cv.height * 0.5, Math.min(cv.width, cv.height) * 0.18, cv.width / 2, cv.height * 0.5, Math.max(cv.width, cv.height) * 0.55); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height); canvases.set(key, cv); return cv; }
@@ -366,5 +373,5 @@ const AnimaPortrait = (() => {
     } catch (e) { no(); }
   }
   function face(id) { const F = faces.get(id); if (!F) { loadFace(id); return null; } return F.cv || null; }
-  return { render, canvas, portrait, splash, artURL, ART, FACE, face, loadFace };
+  return { render, canvas, portrait, splash, artURL, formURL, icon, ART, FACE, face, loadFace };
 })();
