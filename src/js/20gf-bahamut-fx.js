@@ -58,7 +58,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec2 vS; uniform vec4 uS, uG, uH, uPet; uniform vec3 uQ;
+varying vec2 vS; uniform vec4 uS, uG, uH, uPet, uHim; uniform vec3 uQ;
 float h3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 0.0)), h3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y), mix(mix(h3(i + vec3(0.0, 0.0, 1.0)), h3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 1.0)), h3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }
 float sm(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
@@ -86,11 +86,12 @@ void main() {
   float up = -vS.y; if (abs(vS.x) > far || up > max((zc + rl * 1.8) * 0.94 + far * 0.36, uG.z * 1.6 + 1.2) || up < -far * 0.42 - 1.0) { gl_FragColor = vec4(0.0); return; }
   float s = far * 1.02, jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), N = uQ.y; vec3 C = vec3(0.0); float A = 0.0; s -= jit * 0.24;
   vec3 K = vec3(0.0, 0.0, zc - rl * 0.75); float pd = uPet.z > 0.0 ? smoothstep(0.55, 1.35, length((vS - uPet.xy) / vec2(uPet.z, uPet.z * 1.25))) : 1.0;
+  float him = uHim.w > 0.0 ? uHim.w * (1.0 - smoothstep(0.1, 1.5, length((vS - uHim.xy) / vec2(uHim.z * 1.25, uHim.z)))) : 0.0;   /* (his side of the blast thins first: he comes back through it) */
   for (int i = 0; i < 72; i++) { if (float(i) >= N || s < -far * 1.02 || A > 0.975) break; vec3 p = o + V * s; if (p.z < -0.6) { if (V.z * 1.0 > 0.0) break; }
     float r = length(p.xy); vec4 d0 = parts(p, r); float dm = min(min(d0.x, d0.y), d0.z), fb = d0.w;
     if (min(dm, fb) > 1.6) { s -= max(0.35, min(dm, fb) - 1.1); continue; }
     float st = 0.22 + 0.013 * float(i), dens = 0.0, T = 0.0, lit = 0.0; vec3 f = vec3(9.0, 0.0, 0.0);
-    if (dm < 1.6) { f = field(p, uQ.z); dens = smoothstep(0.3, -0.6, f.x) * (1.0 - 0.75 * uH.z); }
+    if (dm < 1.6) { f = field(p, uQ.z); if (him > 0.0 && (f.z < 0.5 || f.z > 1.5)) f.x += him * (0.15 + 3.4 * smoothstep(0.2, 0.75, n3(p * 0.62 + vec3(uQ.x, 0.0, -uH.w * 0.5)) + 0.35 * (him - 0.6))); dens = smoothstep(0.3, -0.6, f.x) * (1.0 - 0.75 * uH.z); }
     if (dens > 0.004) { vec3 l = K - p; float dl = length(l); vec3 ln = l / max(dl, 0.01); float nr = exp(-dl * dl / (rl * rl * 5.5)), ax = exp(-r * r / (uS.w * uS.w * 2.6)), und = smoothstep(0.35, -0.9, (p.z - zc) / rl), low = exp(-p.z * 0.55) * exp(-max(0.0, r - 2.0) * 0.28);
       vec3 ld = f.z > 1.5 ? normalize(vec3(-p.xy / max(r, 0.3) * 0.8 + vec2(0.0, 0.35), 0.75)) : vec3(-0.38, 0.66, -0.65);   /* (the light on the heads: the ground's fire from below and before for the cap, the stem's and the cap's for the ring) */
       float sh = smoothstep(-0.25, 1.0, field(p + ld * 0.9, 2.0).x - f.x);
@@ -98,13 +99,14 @@ void main() {
       if (f.z < 0.5) T = 0.1 + 0.5 * nr + 0.3 * und + 0.42 * sh * (0.55 + 0.45 * max(und, nr)) + 0.16 * f.y * (0.3 + 0.7 * nr) + 0.12 * deep - 0.2 * (1.0 - sh) - 0.1 * smoothstep(-0.2, 1.0, (p.z - zc) / rl);
       else if (f.z < 1.5) T = 0.9 + 0.55 * exp(-r * r / (uS.w * uS.w * 0.8)) + 0.08 * f.y + 0.35 * (n3(vec3(p.xy * 2.2, p.z * 0.7 - uH.w * 4.0)) - 0.5) - 0.42 * smoothstep(0.55, 1.1, r / (uS.w * (0.86 + 0.9 * exp(-p.z * 0.8)))) * (1.0 - 0.7 * f.y) + 0.12 * sh;
       else T = 0.02 + 0.5 * low + 0.46 * sh * (0.4 + 0.6 * exp(-max(0.0, r - 3.0) * 0.25)) + 0.1 * deep + 0.08 * f.y - 0.16 * (1.0 - sh) + 0.3 * (n3(vec3(p.xy * 0.9, uH.w * 0.8 + p.z)) - 0.5);
+      if (f.z > 1.5) T = T * (1.0 - 0.5 * uH.y) + uH.y * (0.55 * (n3(vec3(p.xy * 0.55, p.z * 0.8 + uH.w * 0.4) + uQ.x) - 0.62) + 0.22 * sh);   /* (the ground ring cools to dark rolling smoke with embers of light in it) */
       T *= uH.x * (1.0 - uH.y * (0.62 - 0.3 * f.y)); lit = 0.35 + 0.65 * sh;
       vec3 smoke = mix(vec3(0.17, 0.03, 0.032), vec3(0.1, 0.036, 0.042), uH.y) * (0.35 + 1.7 * lit), c = heat(T) * (0.8 + 0.35 * lit) + smoke * (1.0 - smoothstep(0.1, 0.5, T));
       float k = 1.0, bh = smoothstep(-0.5, 0.5, uPet.w - p.y); k = mix(mix(0.012, 0.0, bh), 1.0, pd);   /* (at every step of the march: in front of the Cocopet about a tenth is left of the whole depth) */ float a = (1.0 - exp(-dens * 3.4 * st)) * k; C += (1.0 - A) * a * c; A += (1.0 - A) * a; }
     if (fb < 0.9 && uG.w < 0.99) { float nz = n3(p * 1.1 + vec3(uQ.x, 0.0, -uH.w * 2.2)) * 0.65 + n3(p * 2.7 - vec3(0.0, uQ.x, uH.w * 3.0)) * 0.35, e = smoothstep(0.55, -0.7, fb + (nz - 0.5) * 1.7) * (1.0 - uG.w); if (e > 0.004) { float TT = (0.58 + 0.75 * smoothstep(0.5, -0.32 * uG.z, fb + (nz - 0.5) * 2.4)) * (1.12 - 0.5 * uG.w), bh = smoothstep(-0.5, 0.5, uPet.w - p.y), k = mix(mix(0.012, 0.0, bh), 1.0, pd), a = (1.0 - exp(-e * 1.7 * st)) * k; C += (1.0 - A) * a * heat(TT); A += (1.0 - A) * a; } }
     s -= st; }
   gl_FragColor = vec4(min(C, vec3(1.0)), A); }`;
-    const UN = ['uB', 'uS', 'uG', 'uH', 'uPet', 'uQ'], ST = { W: 0, H: 0, draws: 0 }; let gl = null, pr = null, pend = null, par = null, buf = null, U = null, bad = false;
+    const UN = ['uB', 'uS', 'uG', 'uH', 'uPet', 'uHim', 'uQ'], ST = { W: 0, H: 0, draws: 0 }; let gl = null, pr = null, pend = null, par = null, buf = null, U = null, bad = false;
     const ctx = () => { try { if (typeof GLM === 'undefined' || !GLM.skinOk) return null; let cv = GLM.canvas; if (!cv && typeof GLM_FXV !== 'undefined') { GLM_FXV.ok(false); cv = GLM.canvas; } if (!cv) return null; const g = cv.getContext('webgl2') || cv.getContext('webgl'); return g && !g.isContextLost() ? g : null; } catch (e) { return null; } };
     function link() { const p = pend; pend = null; if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { bad = true; try { console.warn('Bahamut cloud: ' + gl.getProgramInfoLog(p) + ' | ' + String(gl.getShaderInfoLog(p.fs)).slice(0, 500)); } catch (e) {} return false; } U = {}; for (const n of UN) U[n] = gl.getUniformLocation(p, n); pr = p;
       buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); return true; }
@@ -113,10 +115,10 @@ void main() {
       if (!pend) { const sh = (t, x) => { const q = gl.createShader(t); gl.shaderSource(q, x); gl.compileShader(q); return q; }; const p = gl.createProgram(); p.fs = sh(gl.FRAGMENT_SHADER, FS); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, p.fs); gl.bindAttribLocation(p, 0, 'aP'); gl.linkProgram(p); pend = p; par = gl.getExtension('KHR_parallel_shader_compile'); if (par && !wait) return false; }
       if (!wait && par && !gl.getProgramParameter(pend, par.COMPLETION_STATUS_KHR)) return false; return link(); }
     /* one pass: W x H px of the canvas's lower left, box [x0, y0, x1, y1] the screen plane in tiles; the context's state is left as the mesh system's passes leave it */
-    function render(W, Hh, box, S, G, HH, pet, seed, steps, oct, wait) { if (!ok(wait)) return null; const cv = gl.canvas; if (cv.width < W || cv.height < Hh) { cv.width = max(cv.width, Math.ceil(W / 32) * 32); cv.height = max(cv.height, Math.ceil(Hh / 32) * 32); }
+    function render(W, Hh, box, S, G, HH, pet, him, seed, steps, oct, wait) { if (!ok(wait)) return null; const cv = gl.canvas; if (cv.width < W || cv.height < Hh) { cv.width = max(cv.width, Math.ceil(W / 32) * 32); cv.height = max(cv.height, Math.ceil(Hh / 32) * 32); }
       if (typeof PERF !== 'undefined' && W > 16) PERF.copy(); gl.viewport(0, cv.height - Hh, W, Hh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(pr);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      gl.uniform4fv(U.uB, box); gl.uniform4fv(U.uS, S); gl.uniform4fv(U.uG, G); gl.uniform4fv(U.uH, HH); gl.uniform4fv(U.uPet, pet); gl.uniform3f(U.uQ, seed, steps, oct); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.uniform4fv(U.uB, box); gl.uniform4fv(U.uS, S); gl.uniform4fv(U.uG, G); gl.uniform4fv(U.uH, HH); gl.uniform4fv(U.uPet, pet); gl.uniform4fv(U.uHim, him); gl.uniform3f(U.uQ, seed, steps, oct); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); ST.W = W; ST.H = Hh; ST.draws++; return cv; }
     return { ok, render, stats: ST, get failed() { return bad; }, get ready() { return !!pr; }, bytes: VS.length + FS.length, VS, FS };
   })();
@@ -158,22 +160,22 @@ void main() {
     const NT = 72, ALIFE = 0.3, TT = { n: 0, h: 0, P: new Float32Array(NT * 3), a: null, until: 0 };
     /* THE WAKE (what the Sweep looks like): one crescent on the floor along the path the drawn tail's tip really takes. That path is a circle seen obliquely (WSQ: its height against its width), and the tip trails the
        cast's own angle, so the light follows the tip itself and not the hit sector. A sample: the tip's angle round his place on that circle, its radius (eased: a whip's tremble is not the arc's), when, how strong */
-    const NW = 96, WSQ = 0.57, WLIFE = 0.3, WK = { n: 0, h: 0, th: new Float32Array(NW), r: new Float32Array(NW), born: new Float32Array(NW), k: new Float32Array(NW), id: -1, R: 0, cx: 0, cy: 0, dir: 1, a: null, until: 0, seed: 0 };
-    function wakeStep(dt) { const W = WK; if (!W.a) return; if (clock > W.until + WLIFE) { W.a = null; W.n = 0; return; } if (clock > W.until || !H.anW(W.a, 'tailTip', AW)) return;
-      const dx = AW.x - W.cx, dy = (AW.y - W.cy) / WSQ, r = hypot(dx, dy), th = atan2(dy, dx); W.R = W.R > 0 ? W.R + (r - W.R) * min(1, dt * 12) : r; const kk = sstep(2.4, 4.6, W.R) * sstep(0.1, 0.9, TB.swept);
+    const NW = 96, WSQ = 0.57, WLIFE = 0.3, mkW = (an, a, w) => ({ an, amp: a, wid: w, n: 0, h: 0, th: new Float32Array(NW), r: new Float32Array(NW), born: new Float32Array(NW), k: new Float32Array(NW), id: -1, R: 0, cx: 0, cy: 0, dir: 1, a: null, until: 0, seed: 0 }), WK = mkW('tailTip', 1, 1), WK2 = mkW('tail8', 0.75, 0.8), WKS = [WK, WK2];   /* (the tip's, and inside it a slighter one from two thirds down the tail: on a phone the tip itself passes beyond the screen's side, and the turn's first half would show nothing) */
+    function wakeStep(W, dt) { if (!W.a) return; if (clock > W.until + WLIFE) { W.a = null; W.n = 0; return; } if (clock > W.until || !H.anW(W.a, W.an, AW)) return;
+      const dx = AW.x - W.cx, dy = (AW.y - W.cy) / WSQ, r = hypot(dx, dy), th = atan2(dy, dx); W.R = W.R > 0 ? W.R + (r - W.R) * min(1, dt * 20) : r; const kk = sstep(1.0, 2.6, W.R) * sstep(0.0, 0.3, TB.swept) * W.amp;
       const put = (t2, k2, b2) => { W.th[W.h] = t2; W.r[W.h] = W.R; W.k[W.h] = k2; W.born[W.h] = b2; W.h = (W.h + 1) % NW; if (W.n < NW) W.n++; };
       if (!W.n) { put(th, kk, clock); return; } const j = (W.h - 1 + NW) % NW, t0 = W.th[j], b0 = W.born[j], k0 = W.k[j]; let d = th - t0; while (d > PI) d -= TAU; while (d < -PI) d += TAU; if (d * W.dir <= 0.004) return;   /* (only onward: the tail's recoil draws nothing) */
       const m = max(1, min(24, Math.ceil(abs(d) / 0.05))); for (let q = 1; q <= m; q++) { const f = q / m; put(t0 + d * f, k0 + (kk - k0) * f, b0 + (clock - b0) * f); } }
     /* the crescent as a strip: no width at its head and none at its end, so it has no radial edge at any moment; the shader tears it */
     const WV = [-1, -0.6, -0.2, 0.15, 0.4, 0.7, 1];
-    function wake(Q) { const W = WK; let m = 0; for (let k = 0; k < W.n; k++) { const j = (W.h - 1 - k + NW * 2) % NW; if (clock - W.born[j] < WLIFE) m++; else break; } if (m < 4) return; const nv = (m - 1) * (WV.length - 1) * 6, A = room(Q, false, nv), head = W.th[(W.h - 1 + NW) % NW], end = W.th[(W.h - m + NW * 2) % NW], span = max(0.05, abs(head - end)); let o = Q.nl * 12;
-      const px = (th, r, w, v) => sx(W.cx + cos(th) * r * (1 + (v > 0 ? 0.13 : 0.42) * v * w)), py = (th, r, w, v) => sy(W.cy + sin(th) * r * WSQ * (1 + (v > 0 ? 0.13 : 0.42) * v * w));
+    function wake(Q, W) { let m = 0; for (let k = 0; k < W.n; k++) { const j = (W.h - 1 - k + NW * 2) % NW; if (clock - W.born[j] < WLIFE) m++; else break; } if (m < 4) return; const nv = (m - 1) * (WV.length - 1) * 6, A = room(Q, false, nv), head = W.th[(W.h - 1 + NW) % NW], end = W.th[(W.h - m + NW * 2) % NW], span = max(0.05, abs(head - end)); let o = Q.nl * 12;
+      const px = (th, r, w, v) => sx(W.cx + cos(th) * r * (1 + (v > 0 ? 0.13 : 0.42) * W.wid * v * w)), py = (th, r, w, v) => sy(W.cy + sin(th) * r * WSQ * (1 + (v > 0 ? 0.13 : 0.42) * W.wid * v * w));
       for (let k = 0; k < m - 1; k++) { const j0 = (W.h - 1 - k + NW * 2) % NW, j1 = (W.h - 2 - k + NW * 2) % NW, q0 = abs(head - W.th[j0]) / span, q1 = abs(head - W.th[j1]) / span, w0 = sstep(0, 0.3, q0) * (1 - q0 * q0), w1 = sstep(0, 0.3, q1) * (1 - q1 * q1), a0 = W.k[j0] * (1 - sstep(0.35, 1, (clock - W.born[j0]) / WLIFE)), a1 = W.k[j1] * (1 - sstep(0.35, 1, (clock - W.born[j1]) / WLIFE)), t0 = W.th[j0], t1 = W.th[j1], r0 = W.r[j0], r1 = W.r[j1];
         for (let i = 0; i < WV.length - 1; i++) { const v0 = WV[i], v1 = WV[i + 1], x00 = px(t0, r0, w0, v0), y00 = py(t0, r0, w0, v0), x01 = px(t0, r0, w0, v1), y01 = py(t0, r0, w0, v1), x10 = px(t1, r1, w1, v0), y10 = py(t1, r1, w1, v0), x11 = px(t1, r1, w1, v1), y11 = py(t1, r1, w1, v1);
           o = vtx(Q, A, o, x00, y00, q0, v0, K.FRONT, 1, 1, 1, a0, 1, W.seed, t0); o = vtx(Q, A, o, x01, y01, q0, v1, K.FRONT, 1, 1, 1, a0, 1, W.seed, t0); o = vtx(Q, A, o, x10, y10, q1, v0, K.FRONT, 1, 1, 1, a1, 1, W.seed, t1);
           o = vtx(Q, A, o, x10, y10, q1, v0, K.FRONT, 1, 1, 1, a1, 1, W.seed, t1); o = vtx(Q, A, o, x01, y01, q0, v1, K.FRONT, 1, 1, 1, a0, 1, W.seed, t0); o = vtx(Q, A, o, x11, y11, q1, v1, K.FRONT, 1, 1, 1, a1, 1, W.seed, t1); } }
       Q.nl += nv; const jh = (W.h - 1 + NW) % NW, kh = W.k[jh] * (1 - sstep(0.1, 0.7, (clock - W.born[jh]) / WLIFE)); if (kh > 0.02) Q.glow(sx(W.cx + cos(head) * W.r[jh]), sy(W.cy + sin(head) * W.r[jh] * WSQ), T() * 1.5, COL.gold, 0.2 * kh, 0.5); }
-    function front(a, A, x, y, th0, th1, R) { { const W = WK; if (W.id !== A.id) { W.id = A.id; W.n = 0; W.h = 0; W.R = 0; W.seed = rnd() * 40; } W.a = a; W.cx = x; W.cy = y; W.dir = A.dir; W.until = clock + 0.2; } const B = TB; ANI = a; if (B.a !== a || B.cast !== A.id) { B.n = 0; B.h = 0; B.a = a; B.cast = A.id; B.seed = rnd() * 40; B.swept = 0; TT.n = 0; TT.h = 0; } B.on = 1; B.cx = x; B.cy = y; B.R = R; B.th = th1; B.dir = A.dir; B.swept = abs(th1 - (A.th0 || th1)); B.lit = 1; if (B.swept > 0.5) { TT.a = a; TT.until = clock + 0.3; }   /* (the tail's uncoiling before that is no arc: it left a hooked white line across him) */
+    function front(a, A, x, y, th0, th1, R) { for (const W of WKS) { if (W.id !== A.id) { W.id = A.id; W.n = 0; W.h = 0; W.R = 0; W.seed = rnd() * 40; } W.a = a; W.cx = x; W.cy = y; W.dir = A.dir; W.until = clock + 0.2; } const B = TB; ANI = a; if (B.a !== a || B.cast !== A.id) { B.n = 0; B.h = 0; B.a = a; B.cast = A.id; B.seed = rnd() * 40; B.swept = 0; TT.n = 0; TT.h = 0; } B.on = 1; B.cx = x; B.cy = y; B.R = R; B.th = th1; B.dir = A.dir; B.swept = abs(th1 - (A.th0 || th1)); B.lit = 1; if (B.swept > 0.5) { TT.a = a; TT.until = clock + 0.3; }   /* (the tail's uncoiling before that is no arc: it left a hooked white line across him) */
       /* this frame's edge: a rigid, slightly trailing line from near his centre to the hit radius, on the front's own angle. (It used to be the tail's 12 anchors: a bent line that
          changes shape while it turns runs back over itself, and the strip between its samples then ends at the fold in a hard edge: the tan wedge and the sliver of the first frames.
          A line whose radius only grows and whose shape is fixed cannot fold.) Between the last edge and this one, edges are put in every 0.06 rad: a long frame still leaves an arc */
@@ -289,7 +291,7 @@ void main() {
         else { if (R.end < 0) R.end = clock; R.cr = null; if (clock - R.end > RLIFE) { R.on = 0; R.a = null; } } }
       if (TB.on) { TB.lit = max(0, TB.lit - dt * 3.5); let live = 0; for (let k = 0; k < TB.n; k++) { const j = (TB.h - 1 - k + TS * 2) % TS; if (clock - TB.born[j] < TLIFE) live++; } if (!live && TB.lit <= 0) { TB.on = 0; TB.n = 0; TB.a = null; } }
       // the tail tip's path, a sample a frame through the sweep and the flick after it
-      wakeStep(dt);
+      for (const W of WKS) wakeStep(W, dt);
       if (TT.a) { if (clock > TT.until + ALIFE) { TT.a = null; TT.n = 0; } else if (clock <= TT.until && H.anW(TT.a, 'tailTip', AW)) { let sub = 1, pa = 0, pr = 0, d = 0, pt = clock; const cx = TB.cx, cy = TB.cy;
           if (TT.n && TB.on && TB.a === TT.a) { const jp = ((TT.h - 1 + NT) % NT) * 3, ax = TT.P[jp] - cx, ay = TT.P[jp + 1] - cy; pa = atan2(ay, ax); pr = hypot(ax, ay); pt = TT.P[jp + 2]; d = atan2(AW.y - cy, AW.x - cx) - pa; while (d > PI) d -= TAU; while (d < -PI) d += TAU; sub = max(1, min(8, Math.ceil(abs(d) / 0.14))); }
           const nr = hypot(AW.x - cx, AW.y - cy); for (let q = 1; q <= sub; q++) { const f = q / sub, j = TT.h * 3; if (sub === 1) { TT.P[j] = AW.x; TT.P[j + 1] = AW.y; } else { const an = pa + d * f, rr = pr + (nr - pr) * f; TT.P[j] = cx + cos(an) * rr; TT.P[j + 1] = cy + sin(an) * rr; } TT.P[j + 2] = pt + (clock - pt) * f; TT.h = (TT.h + 1) % NT; if (TT.n < NT) TT.n++; } } }
@@ -313,7 +315,7 @@ void main() {
         PD[j] += PD[j + 3] * dt; PD[j + 1] += PD[j + 4] * dt; PD[j + 2] += PD[j + 5] * dt; if (PD[j + 2] < 0 && (k === 2 || k === 3 || k === 9)) { PD[j + 2] = 0; PD[j + 5] *= -0.32; PD[j + 3] *= 0.5; PD[j + 4] *= 0.5; } else if (PD[j + 2] < 0 && k === 8) { PD[j + 2] = 0; PD[j + 3] = 0; PD[j + 5] = 0; } }
       if (M3) M3.age(dt); }
     function clearAll() { clear(); AF.on = 0; GP.clear(true); }   // (the stage ends, the room is left for good: the aftermath too)
-    function clear() { for (const R of RB) { R.on = 0; R.cr = null; R.a = null; R.n = 0; } BT[0].n = BT[1].n = 0; bladeA = null; TB.on = 0; TB.n = 0; TB.a = null; TT.a = null; TT.n = 0; WK.a = null; WK.n = 0; EC = 0; PC = 0; flashT = 0; GP.clear(false); CHG = -1; CHA = null; lvPrevG = null; ANI = null; lingerT = 0; emAcc = 0; moteAcc = 0; lvPrev = -1; gone = false; }
+    function clear() { for (const R of RB) { R.on = 0; R.cr = null; R.a = null; R.n = 0; } BT[0].n = BT[1].n = 0; bladeA = null; TB.on = 0; TB.n = 0; TB.a = null; TT.a = null; TT.n = 0; for (const W of WKS) { W.a = null; W.n = 0; } EC = 0; PC = 0; flashT = 0; GP.clear(false); CHG = -1; CHA = null; lvPrevG = null; ANI = null; lingerT = 0; emAcc = 0; moteAcc = 0; lvPrev = -1; gone = false; }
     /* what the engine holds of his casts. The embers he leaves as he goes (gone: his leaving clock has stopped, they are still in the air) and the judgement's
        aftermath are not his any more: they belong to the room, are kept drawn through after(), and count for nothing here */
     let gone = false; const off = () => gone || !!(ANI && ANI.st === 'leave' && (ANI.lv || 0) >= 0.8);   /* (0.8: where 20g takes a leaving Anima off its list; from that same frame on) */
@@ -361,7 +363,7 @@ void main() {
     /* ===== drawing ===== */
     function drawGround(Q, L, CR) { const Tz = T(); if (AF.on) afterGround(Q, Tz);
       // the Sweep's wake: on the floor, under him and the monsters
-      if (WK.a) wake(Q);
+      for (const W of WKS) if (W.a) wake(Q, W);
       for (const a of L) { const ab = a.bh, A = ab && ab.act; if (!A) continue;
         if (A.kind === 'star' && A.marked) { const C = CFG.star, P8 = ab.sp8; let first = -1; for (let i = 0; i < 6; i++) { const ti = C.first + i * C.gap; if (A.t > ti + 0.05) continue; if (first >= 0 && abs(P8[i * 2] - P8[first * 2]) + abs(P8[i * 2 + 1] - P8[first * 2 + 1]) < 0.1) continue; if (first < 0) first = i; P.mark(Q, sx(P8[i * 2]), sy(P8[i * 2 + 1]), C.R * Tz, (A.t - C.mark) / (ti - C.mark), i * 3.1, i === 5, 0.62); } }
         // the Bind's rune circle at the gathering centre: opening as the ribbons fan, tightening and brightening as they reel, a flash at the snap
@@ -517,14 +519,14 @@ void main() {
         let x0 = max(0, floor(M.a * (X0 - bl * unit) + M.e)), x1 = min(cv0.width, Math.ceil(M.a * (X0 + br * unit) + M.e)), y0 = max(0, floor(M.d * (Y0 - bu * unit) + M.f)), y1 = min(cv0.height, Math.ceil(M.d * (Y0 + bd * unit) + M.f)); if (x1 - x0 < 8 || y1 - y0 < 8) return true;   /* (off the screen: drawn, nothing to see) */
         const lo = lowFx(), cap = lo ? 9e4 : 2.6e5, sc = min(lo ? 0.4 : 0.55, sqrt(cap / ((x1 - x0) * (y1 - y0)))), W = max(8, Math.round((x1 - x0) * sc)), Hh = max(8, Math.round((y1 - y0) * sc)), ux = M.a * unit, uy = M.d * unit, cx = M.a * X0 + M.e, cy = M.d * Y0 + M.f;
         BX[0] = (x0 - cx) / ux; BX[1] = (y0 - cy) / uy; BX[2] = (x1 - cx) / ux; BX[3] = (y1 - cy) / uy; PT[0] = px; PT[1] = py - 0.45; PT[2] = pr; PT[3] = py / SPv; void k;
-        let cvs = null; try { cvs = FXC.render(W, Hh, BX, o.S, o.G, o.H, PT, o.seed % 17, lo ? 34 : 70, lo ? 2 : 4, sync()); } catch (e) { return false; } if (!cvs) return false;
+        let cvs = null; try { cvs = FXC.render(W, Hh, BX, o.S, o.G, o.H, PT, o.him, o.seed % 17, lo ? 34 : 70, lo ? 2 : 4, sync()); } catch (e) { return false; } if (!cvs) return false;
         c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = ga == null ? 1 : cl(ga); c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(cvs, 0, 0, W, Hh, x0, y0, x1 - x0, y1 - y0); c.restore(); ST.passes = 1; ST.vpx = W * Hh; ST.calls++; return true; }
       function release() { const g = G(); if (MESH && g) for (const k2 in MESH) try { g.free(MESH[k2]); } catch (e) {} warmed = false; }   // (the GPU buffers go; the arrays stay and upload again at the next summon)
       /* as he arrives: the meshes are built and the volumes' program starts compiling (in the background where the driver can), so nothing hitches at the judgement */
       let wantWarm = false, warmed = false;
       function warm() { try { const g = G(); if (!g || failed || H.noFx()) return false; build(); wantWarm = true; const r0 = g.ok(false); FXC.ok(false); return r0 && !!MESH; } catch (e) { return false; } }
       /* once the program is there: every mesh uploaded and every kind drawn once into a 16 px pass nobody sees (drivers that finish a program at its first draw do it now, not at the detonation) */
-      function age() { if (!wantWarm || warmed || failed || !MESH) return; const g = G(); let rdy = false; try { rdy = !!g && g.ok(false) && (FXC.failed || FXC.ok(false)); } catch (e) {} if (!rdy) return; warmed = true; wantWarm = false; try { FXC.render(16, 16, [-3, -9, 3, 1], [8, 6, 2.4, 1.6], [4, 1, 2, 0.2], [1, 0, 0, 1], [0, 0, 0, 0], 0, 8, 2, false); } catch (e) {}
+      function age() { if (!wantWarm || warmed || failed || !MESH) return; const g = G(); let rdy = false; try { rdy = !!g && g.ok(false) && (FXC.failed || FXC.ok(false)); } catch (e) {} if (!rdy) return; warmed = true; wantWarm = false; try { FXC.render(16, 16, [-3, -9, 3, 1], [8, 6, 2.4, 1.6], [4, 1, 2, 0.2], [1, 0, 0, 1], [0, 0, 0, 0], [0, 0, 0, 0], 0, 8, 2, false); } catch (e) {}
         try { begin(0); add('lobe', MK.cap, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0.2, 2, 0, 0); add('ball', MK.cap, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0.2, 0, 0.2, 2, 0, 0); add('column', MK.column, 0, 0, 0, 1, 1, 1, 0, 0.99, 1, 0, 0, 0, 0, 0.05, 4, 0, 0); add('lobe', MK.plasma, 0, 0, 0, 1, 1, 1, 0, 0.99, 1, 0, 0, 0, 0, 0.1, 2, 0, 0); add('ring', MK.ring, 0, 0, 0, 1, 1, 1, 0, 0.99, 1, 0, 0, 0, 0, 0); add('dust', MK.dust, 0, 0, 0, 1, 1, 1, 0, 0.9, 1, 0, 0, 0, 0, 0.05, 7, 0, 0);
           Sv.cl[0] = 0.3; Sv.cl[1] = 0; Sv.cl[2] = -0.3; Sv.cl[3] = 0; Sv.rim[2] = 0; Sv.t = 0; g.render(16, 16, Sv, ITEMS, false); } catch (e) {} N = 0; ITEMS.length = 0; }
       return { ok, build, begin, add, flush, volume, release, warm, age, stats: ST, CP, SPv, get count() { return N; }, get meshes() { return MESH; }, get warmed() { return warmed; } };

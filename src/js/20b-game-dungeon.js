@@ -606,7 +606,7 @@ GAMES.dungeon = {
       if (g.guardHP > 0) { const s = Math.min(g.guardHP, d); g.guardHP -= s; d -= s; ring(me.x, me.y, 0.7, 1.1, 0.2, '#8FE3F0', 0.12); if (g.guardHP <= 0) { text(me.x, me.y - 1.2, 'Shield gone!', '#8FE3F0', 13); sparks(me.x, me.y, '#8FE3F0', 12, 5); } if (d <= 0) { me.inv = 0.3; return false; } }
       me.hp -= d; me.inv = 0.55; me.hurtT = 0; g.hurtV = 0.55; g.combo = Math.max(0, Math.floor(g.combo * 0.5)); g.dmgTaken += d; me.sq = 1;
       if (src && src.affixes && src.affixes.includes('vampiric') && !src.dead) { const h = d * 2.5; src.hp = Math.min(src.maxhp, src.hp + h); text(src.x, src.y - src.r - 0.3, '+' + Math.round(h), '#FF4D6D', 12); }
-      text(me.x, me.y - 0.9 * SIZE - 0.2, '-' + Math.round(d), '#FF5C5C', 17);
+      if (Math.round(d) > 0) text(me.x, me.y - 0.9 * SIZE - 0.2, '-' + Math.round(d), '#FF5C5C', 17);   /* (a blow cut to under half a point shows no '-0') */
       sparks(me.x, me.y - OY, '#FF8FB1', 8, 5);
       shake(6, 0.22); api.sfx.squeak(); buzz(30);
       if (!g.shownTips.dodge && g.dmgTaken > ST.hp * 0.25) { g.shownTips.dodge = true; banner('Tip: DODGE!', touchUI ? 'Tap the dodge button to roll through attacks' : 'Press Shift to roll through attacks', '#7FD3F2', 2.2); }

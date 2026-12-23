@@ -188,13 +188,14 @@ const BAHA_ULT = (() => {
     function burnSmoke(J, tau) { if (tau > 1.1) return; try { const P = arc.game._dbg.parts, R = 1.6 + 6.5 * eout(tau / 0.8); for (const p of P) if (p.kind === 'smoke' && p.life > 0.02 && hypot(p.x - J.ix, (p.y - J.iy) * 0.7) < R) p.life = 0.001; } catch (e) {} }
     /* the cloud: resident meshes placed in the world round the impact (x right, y toward the view, z up; tiles), one depth-tested pass (FX.M3).
        What hides goes first (the cap's lobes, the surge at its foot), then what glows through (the column, the fireball, the rings, the dust wall). */
-    const VO = { S: [0, 0, 0, 0], G: [0, 0, 0, 0], H: [0, 0, 0, 0], seed: 0 };
+    const VO = { S: [0, 0, 0, 0], G: [0, 0, 0, 0], H: [0, 0, 0, 0], him: [0, 0, 0, 0], seed: 0 };
     /* the ray-marched cloud (20gf FXC): the shock's dust wall first, then the whole cloud in one soft volume; false while its program compiles or where it cannot run (the meshes below then stand in) */
     function cloudVol(c, J, Tz) { const M = FX.M3, C = cloudAt(J), tau = C.tau; if (!M.volume || tau < 0 || !FX.volOk()) return false; const MK = FX.MK, X0 = sx(J.ix), Y0 = sy(J.iy), ga = C.fadeM * (J.lgK == null ? 1 : J.lgK), pr = me.dead ? 0 : 0.85;
       const u = cl(tau / 1.3), R = CFG.shockR * eout(u), a = 1 - sstep(0.72, 1, u); M.stats.calls = 0; if (a > 0.01 && M.build()) { M.begin(J.t); M.add('dust', MK.dust, 0, 0, 0.3, R * 0.93, R * 0.93, 5 + 7 * u, tau * 0.2, 0.7 * a, 1.1 * (1 - u), 0, J.seed, 0.1 + 0.5 * u, 0, 0.05, 7, 0, tau * 1.3); M.flush(c, X0, Y0, Tz, CFG.shockR + 1, CFG.shockR + 1, CFG.cloudH + CFG.capR * 0.75 + 5, CFG.shockR * CFG.sq + 2, ga, me.x - J.ix, me.y - J.iy, pr); }
       const g = eout(tau / 0.5), ug = cl(tau / 1.9); VO.S[0] = max(0.6, C.Hc); VO.S[1] = 1.4 + (C.Rc - 1.4) * sstep(0.02, 0.5, tau); VO.S[2] = 0.7 + (C.Rc * 0.37 - 0.7) * sstep(0.02, 0.6, tau); VO.S[3] = 0.9 + 0.75 * g + 0.25 * min(tau, 1.6);
       VO.G[0] = 1.2 + 6.4 * eout(ug); VO.G[1] = (0.8 + 0.75 * eout(ug)) * (1 - 0.35 * sstep(1.4, 3.2, tau)); VO.G[2] = (1.5 + 3.7 * eout(tau / 0.45)) * (1 - 0.62 * sstep(0.5, 1.5, tau)); VO.G[3] = sstep(0.7, 1.9, tau);
       VO.H[0] = 1.28 - 0.34 * sstep(0.4, 2.2, tau); VO.H[1] = sstep(1.0, 3.6, tau); VO.H[2] = sstep(2.0, 4.5, tau); VO.H[3] = tau; VO.seed = J.seed;
+      if (J.a && H.anW(J.a, 'star', AW)) { VO.him[0] = AW.x - J.ix; VO.him[1] = AW.y - J.iy; VO.him[2] = 3.4; } VO.him[3] = 1.35 * sstep(1.0, 2.1, tau);   /* (the cloud thins round him first: back in view about half a second sooner) */
       const w = max(C.Rc * 1.12, VO.G[0], VO.G[2]) + 2.2; return M.volume(c, X0, Y0, Tz, w, w, max((C.Hc + C.Rc * 0.55) * 0.95 + w * 0.36, VO.G[2] * 1.7 + 1.5), w * 0.42 + 1, ga, me.x - J.ix, me.y - J.iy, pr, VO); }
     /* (the meshes: what was drawn before the volume, kept as its stand-in) */
     function cloud(c, J, Tz) { if (cloudVol(c, J, Tz)) return true; const M = FX.M3; if (!M.build()) return false; const C = cloudAt(J), tau = C.tau; if (tau < 0) return false; const sd = J.seed, lo = lowFx(), MK = FX.MK, Hc = C.Hc, Rc = C.Rc, rl = C.rl, zc = C.zc, er = C.er, mph = tau * 1.3;
