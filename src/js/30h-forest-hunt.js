@@ -46,6 +46,7 @@ const AF_HUNT = (() => {
     SIGHT: 9, EXAMINE: 1.25, DISENGAGE: 15000,          // 18 m, 2.5 m (tiles); a fight with no contact for 15 s is over
     ARR_GAP: 10000, GATE_WAIT: 5, GATE_WAIT_MAX: 30,    // no second arrival on the player within 10 s: wait at the far gate (s)
     LATE: 0.6,                                          // a sixth move needs HP under 60% and the first retreat spent
+    CATCHUP: 7200000,                                   // after an absence, at most the last two hours are simulated
   };
   const STATES = ['incoming', 'patrol', 'engaged', 'fleeing', 'hiding', 'clashing', 'yielding'];
   const dOf = v => (v >> 4) + 1, Mof = d => (d - 1) * 16 + 12;
@@ -245,8 +246,8 @@ const AF_HUNT = (() => {
       const H = T.habs[hix], z = D.districts[H.d - 1], px = H.h.pack[0], py = H.h.pack[1];
       let ax = px - (from ? from[0] : z.centre[0]), ay = py - (from ? from[1] : z.centre[1]), l = Math.hypot(ax, ay);
       if (l < 1e-6) { ax = px - z.centre[0]; ay = py - z.centre[1]; l = Math.hypot(ax, ay); } if (l < 1e-6) { ax = 1; ay = 0; l = 1; }
-      const a0 = Math.atan2(ay, ax), inPlot = (x, y) => { for (const q of D.districts) { const p = q.plot; if (x > p[0] - 2 && x < p[0] + p[2] + 2 && y > p[1] - 2 && y < p[1] + p[3] + 2) return true; } return false; };
-      for (const da of [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2, -2, Math.PI]) { const cx = Math.cos(a0 + da), cy = Math.sin(a0 + da); for (let r = 8; r <= 240; r += 4) { const x = px + cx * r, y = py + cy * r; if (!inPlot(x, y)) return [Math.round((x + cx * 6) * 2) / 2, Math.round((y + cy * 6) * 2) / 2]; } }
+      const a0 = Math.atan2(ay, ax), inPlot = (x, y) => { for (const q of D.districts) { const p = q.plot; if (x > p[0] - 5 && x < p[0] + p[2] + 5 && y > p[1] - 5 && y < p[1] + p[3] + 5) return true; } return false; };
+      for (const da of [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2, -2, Math.PI]) { const cx = Math.cos(a0 + da), cy = Math.sin(a0 + da); for (let r = 8; r <= 240; r += 4) { const x = px + cx * r, y = py + cy * r; if (!inPlot(x, y)) return [Math.round(x * 2) / 2, Math.round(y * 2) / 2]; } }
       return [Math.round(px * 2) / 2, -24];
     }
     const holdOf = h => { for (const r of S.holds) if (r[0] === h) return r; return null; };
@@ -344,6 +345,7 @@ const AF_HUNT = (() => {
       if (b === a || (b.st !== 'patrol' && b.st !== 'engaged' && b.st !== 'hiding') || b.cl || b.defer || NOW < b.exp) return null;
       for (const x of S.act) if (x !== a && x !== b && (x.to === d || x.pair === b.id)) return null;
       if (cooling(a.id) || cooling(b.id) || !legal(a.sp, d)) return null;
+      if (player.on && player.d === d && (b.st === 'engaged' || guarded(d))) return null;   // never a second boss onto the player's own fight
       return exitFor(d, a, b, true) ? b : null;
     }
     /* the nearest free legal districts beyond occupied neighbours, with the districts to run through (the transit bypass:
@@ -570,7 +572,7 @@ const AF_HUNT = (() => {
       const r = a.r, last = r.n.length - 1;
       if (e.k === 0) { r.s0 = 1; if (r.o) { holdDrop(a.id, null); say('leave', a, { from: r.o, to: a.to, kind: r.k }); } return; }
       if (e.k === 2) { r.rc = -1; if (e.i === last) arrive(a); else gate(a, e.i); return; }
-      if (e.k === 3) { r.sx = e.i; const from = a.d, to = dOf(r.n[e.i + 1]); if (to !== from) { a.d = to; a.x++; say('cross', a, { from, to, passage: plan(r).legs[e.i].e.ref, n: a.x, d: to }); } return; }
+      if (e.k === 3) { r.sx = e.i; const from = a.d, to = dOf(r.n[e.i + 1]); setTransit(a, e.i + 1 < last ? [r.n[e.i + 1]] : []); if (to !== from) { a.d = to; a.x++; say('cross', a, { from, to, passage: plan(r).legs[e.i].e.ref, n: a.x, d: to }); } return; }
       if (e.k === 4) { const pl = plan(r); let g = -1; for (let i = 0; i < pl.legs.length; i++) if (pl.legs[i].pass) g = i; signal(a, a.to, g >= 0 ? r.n[g + 1] : null, g >= 0 ? dOf(r.n[g]) : a.last, r.t0 + pl.dur * 1000); return; }
       r.ni = e.i;
       if (e.k === 5) { arrive(a); return; }
@@ -638,8 +640,10 @@ const AF_HUNT = (() => {
       for (const r of S.tr) { r.t0 += dt; mv(r, 'endAt'); mv(r, 'found'); }
     }
     function advance(now) {
-      if (!S.on || busy) return 0;
+      if (busy) return 0;
+      if (!S.on) { if (now > S.t) S.t = now; NOW = S.t; return 0; }      // dormant (the forest never entered): only the time is kept
       if (now < S.t - 1) shift(now - S.t);
+      else if (now - S.t > C.CATCHUP) shift(now - C.CATCHUP - S.t);       // a long absence: the last two hours are lived, the rest slept through
       if (nextT >= 0 && now < nextT) { S.t = now; NOW = now; return 0; }
       busy = true; let n = 0;
       try { for (; n < 100000; n++) { scan(); if (!(ev.t <= now)) break; NOW = Math.max(S.t, ev.t); S.t = NOW; handle(ev); } } finally { busy = false; }
@@ -784,7 +788,8 @@ const AF_HUNT = (() => {
       /* --- scripts: the tests' and the developer panel's hand on the director. Every one of them goes through the same
              doors as the game (make, depart, kill), so none can break the cap or duplicate an actor. --- */
       force(s) {
-        s = s || {}; sync(); const res = {};
+        s = s || {}; if (s.place && !S.on) { S.on = 1; S.first = 1; S.t = clock(); for (const sl of S.slots) sl.due = S.t + C.RETRY; }
+        sync(); const res = {};
         if (s.seed !== undefined) { dice = AF.dice(s.seed); S.rs = dice.s; }
         if (s.place) { for (const a of S.act.slice()) { holdDrop(a.id, null); holdDrop(a.id + '~', null); } S.act = []; S.clash = null; S.cool = []; S.pin = ''; for (const sl of S.slots) { sl.a = ''; sl.due = NOW + C.RETRY; } S.on = 1; S.first = 1;
           res.ids = s.place.map((p, i) => { const sp = typeof p.sp === 'string' ? D.bosses.findIndex(b => b.id === p.sp) : p.sp; if (!isD(p.d) || !isFree(p.d, null)) return null; const a = make(i, sp, p.d, 'patrol'); if (!a) return null; takeSpecies(sp); if (p.hp > 0) a.hp = Math.min(a.max, p.hp); a.at = p.d; a.calm = NOW + (p.calm != null ? p.calm : range(C.CALM)); S.used[p.d] = NOW; for (const h of T.sub[Mof(p.d)]) holdAdd(h, a.id, a, null, 0); const m = Mpos(p.d); a.conf = { d: p.d, x: m.x, y: m.y, z: m.z, fl: 0, t: NOW }; return a.id; }); }
