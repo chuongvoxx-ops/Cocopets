@@ -277,6 +277,25 @@ void main() {
       Q.glow(x, y, Tz * 7.5, COL.ember, 0.34 * k * (0.35 + 0.65 * cool), 0.5); Q.glow(x, y, Tz * 3, COL.gold, 0.3 * k * cool * cool, 0.5); Q.shape(K.CRACK, x, y, Tz * 8.5, 0, 0, Tz * 8.5 * 0.5, COL.scarlet, min(1, 0.55 * k * (0.2 + 0.8 * cool)), 1, AF.cs, 1, 0, 1); }
     function afterAir(Q, Tz) { const k = afterK(); if (k < 0.01) return; const R = Tz * (lowFx() ? 6 : 8.5); Q.shape(K.BLOOM, sx(AF.x), sy(AF.y) - Tz * 2.6, R, 0, 0, R * 0.78, COL.ember, min(1, k), 2, AF.seed, AF.t, 0, 1); }
 
+    /* ===== (BH-aether) what the tendrils shed: motes and short filaments that peel off along them, drift with the stream, curl and die. A small pool of their
+       own (90 records, 26 with Fewer effects), drawn in the batch that is open over his body anyway: no pass of its own while he only hovers, and not
+       counted among his casts (it lives as long as he does). A few a second in the hover, many while he binds or gathers; then the GPU's particles join in ===== */
+    const NA = 90, AFD = 9, AD = new Float32Array(NA * AFD), TMN = [], TON = [], ATN = []; let AC = 0, aAcc = 0, aGP = 0; for (let i = 0; i < 8; i++) { TMN.push('tendrilMid' + i); TON.push('tendrilOut' + i); ATN.push('tendrilTip' + i); }
+    const O_AE = { drag: 1.4, curl: 1.7, stag: 0.3 }, drive = S2 => { let k = max(num0(S2.converge), sstep(0.4, 0.95, num0(S2.charge))); const L = S2.tendrils; if (L) for (let i = 0; i < L.length; i++) if (L[i] && L[i].tension > k) k = min(1, L[i].tension); return k; }, num0 = v => (v === v && v ? +v : 0);
+    function aether(a, dt) {
+      if (a && a.bh && a.bhS && a.st !== 'leave' && !(a.st === 'enter' && a.bh.en < CFG.enter * 0.8) && !H.noFx()) { const dk = drive(a.bhS); aAcc = min(6, aAcc + dt * (7 + 42 * dk) * LQ());
+        while (aAcc >= 1) { aAcc -= 1; const ti = (rnd() * 8) | 0, w = rnd(); if (AC >= (lowFx() ? 26 : NA) || !H.anW(a, TMN[ti], AW) || !H.anW(a, w < 0.62 ? TON[ti] : ATN[ti], AW2)) continue; let dx = AW2.x - AW.x, dy = AW2.y - AW.y; const l = hypot(dx, dy) || 1, sp = (0.3 + 0.5 * rnd()) * (1 + 1.6 * dk), sd = (rnd() - 0.5) * 0.7; dx /= l; dy /= l; const at = w < 0.3 ? AW : AW2, j = AC++ * AFD;
+          AD[j] = at.x + (rnd() - 0.5) * 0.35; AD[j + 1] = at.y + (rnd() - 0.5) * 0.35; AD[j + 2] = dx * sp - dy * sd; AD[j + 3] = dy * sp + dx * sd; AD[j + 4] = 0; AD[j + 5] = (1.3 + 1.3 * rnd()) * (1 - 0.35 * dk); AD[j + 6] = 0.6 + 0.8 * rnd(); AD[j + 7] = rnd() < 0.34 ? 1 : 0; AD[j + 8] = rnd() * 6.28; }
+        if (dk > 0.55 && !lowFx()) { aGP -= dt; if (aGP <= 0) { aGP = 0.3; const ti = (rnd() * 8) | 0; if (H.anW(a, TMN[ti], AW) && H.anW(a, TON[ti], AW2)) { const dx = AW2.x - AW.x, dy = AW2.y - AW.y, l = hypot(dx, dy) || 1; GP.emit(1, AW2.x, AW2.y, 0, dx / l, dy / l, 90, 2.6, 0.7, 0.05, 1, O_AE); } } } else aGP = 0; }
+      const dr = exp(-0.9 * dt); for (let i = AC - 1; i >= 0; i--) { const j = i * AFD; AD[j + 4] += dt; if (AD[j + 4] >= AD[j + 5]) { AC--; if (i !== AC) AD.copyWithin(j, AC * AFD, AC * AFD + AFD); continue; } const an = AD[j + 8] + AD[j + 4] * 2.1; AD[j + 2] = AD[j + 2] * dr + cos(an) * 0.55 * dt; AD[j + 3] = AD[j + 3] * dr + sin(an) * 0.55 * dt; AD[j] += AD[j + 2] * dt; AD[j + 1] += AD[j + 3] * dt; } }
+    function drawAether(Q, a, Tz, al) { const S2 = a.bhS, sk = SKs();
+      for (let i = 0; i < AC; i++) { const j = i * AFD, u = AD[j + 4] / AD[j + 5], k = sstep(0, 0.15, u) * (1 - u) * al, x = sx(AD[j]), y = sy(AD[j + 1]), r = Tz * 0.05 * AD[j + 6] * sk;
+        if (AD[j + 7]) { const vx = AD[j + 2], vy = AD[j + 3], l = hypot(vx, vy) || 1, L = Tz * (0.1 + 0.16 * u) * AD[j + 6] * sk; Q.rbeam(x - vx / l * L, y - vy / l * L, x + vx / l * L, y + vy / l * L, max(1.2, r * 1.3), COL.scarlet, 0.8 * k, 0, 1); }
+        else { Q.glow(x, y, r * 4.5, COL.scarlet, 0.55 * k); Q.glow(x, y, r * 1.4, COL.pale, 0.9 * k); } }
+      /* arcs between neighbouring tendrils while he gathers: two or three at a time, each a moment long */
+      const dk = max(num0(S2.converge), sstep(0.5, 0.95, num0(S2.charge))); if (dk > 0.05 && !lowFx()) { const bt = clock * 7; for (let q = 0; q < 3; q++) { const n = floor(bt + q * 0.37), f = bt + q * 0.37 - n, h = abs(sin(n * 12.9898 + q * 78.233) * 43758.5453) % 1; if (h > 0.3 + 0.5 * dk) continue; const pr = floor(h * 997) % 6, ti = pr < 3 ? pr : pr + 1, N = floor(h * 311) & 1 ? TMN : TON;
+          if (!H.anW(a, N[ti], AW) || !H.anW(a, N[ti + 1], AW2)) continue; const d = hypot(AW2.x - AW.x, AW2.y - AW.y); if (d > 4.5) continue; P.bolt(Q, sx(AW.x), sy(AW.y), sx(AW2.x), sy(AW2.y), Tz * (0.22 + 0.06 * d) * sk, n % 97, h * 40 + q, dk * al * (1 - f * f)); } } }
+
     /* ===== aging: the fight's own time (it pauses, slows and stops with the game) ===== */
     let flashT = 0, ANI = null, lingerT = 0, emAcc = 0, moteAcc = 0, lvPrev = -1, lvPrevG = null;
     function flash(a, col, cap) { if (rmo() || flashT > 0) return; flashT = 0.4; try { X.flash(min(a, cap == null ? 0.25 : cap), col || '#FFE9E0'); } catch (e) {} }   // (the flash limiter: one a while, never bright, none with reduced motion)
@@ -297,6 +316,7 @@ void main() {
           const nr = hypot(AW.x - cx, AW.y - cy); for (let q = 1; q <= sub; q++) { const f = q / sub, j = TT.h * 3; if (sub === 1) { TT.P[j] = AW.x; TT.P[j + 1] = AW.y; } else { const an = pa + d * f, rr = pr + (nr - pr) * f; TT.P[j] = cx + cos(an) * rr; TT.P[j + 1] = cy + sin(an) * rr; } TT.P[j + 2] = pt + (clock - pt) * f; TT.h = (TT.h + 1) % NT; if (TT.n < NT) TT.n++; } } }
       for (let i = EC - 1; i >= 0; i--) { const j = i * EF; ED[j + 3] += dt; if (ED[j + 3] >= ED[j + 4]) { EC--; if (i !== EC) ED.copyWithin(j, EC * EF, EC * EF + EF); } }
       // he sheds: scarlet motes from the wing tips as he arrives and unfolds; embers from every joint as he goes
+      aether(ANI, dt);
       const A0 = ANI; let going = false; if (A0 && A0.bh && A0.bhS) { const ab = A0.bh, lv = A0.lv || 0; going = A0.st === 'leave' && lv !== lvPrev; lvPrev = lv;   /* (going: his leaving clock is running; once he is off the list it stands still) */
         if (ab.en >= 0 && ab.en < CFG.enter && A0.st === 'enter') { moteAcc += dt * 26 * LQ() * sstep(0.1, 0.5, ab.en / CFG.enter); while (moteAcc >= 1) { moteAcc -= 1; const i = (rnd() * 6) | 0; if (cl(A0.bhS.unfold) * 3 > (i >> 1) * 0.8 && H.anW(A0, WNM[i], AW)) part(4, AW.x + (rnd() - 0.5) * 0.3, AW.y + (rnd() - 0.5) * 0.3, 0, (rnd() - 0.5) * 1.2, 0.4 + rnd() * 1.2, 0, 0.5 + rnd() * 0.6, 0.5 + rnd() * 0.6); } }
         if (going && lvPrevG !== A0) { lvPrevG = A0; if (H.anW(A0, 'star', AW)) GP.emit(2, AW.x, AW.y + CFG.hover.z * 0.5, CFG.hover.z * 0.5, 0, 0, 520, 2.4, 1.7, 0.06, 2, O_LEAVE); }   /* (his last embers, a plume of them: the room's) */
@@ -315,7 +335,7 @@ void main() {
         PD[j] += PD[j + 3] * dt; PD[j + 1] += PD[j + 4] * dt; PD[j + 2] += PD[j + 5] * dt; if (PD[j + 2] < 0 && (k === 2 || k === 3 || k === 9)) { PD[j + 2] = 0; PD[j + 5] *= -0.32; PD[j + 3] *= 0.5; PD[j + 4] *= 0.5; } else if (PD[j + 2] < 0 && k === 8) { PD[j + 2] = 0; PD[j + 3] = 0; PD[j + 5] = 0; } }
       if (M3) M3.age(dt); }
     function clearAll() { clear(); AF.on = 0; GP.clear(true); }   // (the stage ends, the room is left for good: the aftermath too)
-    function clear() { for (const R of RB) { R.on = 0; R.cr = null; R.a = null; R.n = 0; } BT[0].n = BT[1].n = 0; bladeA = null; TB.on = 0; TB.n = 0; TB.a = null; TT.a = null; TT.n = 0; for (const W of WKS) { W.a = null; W.n = 0; } EC = 0; PC = 0; flashT = 0; GP.clear(false); CHG = -1; CHA = null; lvPrevG = null; ANI = null; lingerT = 0; emAcc = 0; moteAcc = 0; lvPrev = -1; gone = false; }
+    function clear() { for (const R of RB) { R.on = 0; R.cr = null; R.a = null; R.n = 0; } BT[0].n = BT[1].n = 0; bladeA = null; TB.on = 0; TB.n = 0; TB.a = null; TT.a = null; TT.n = 0; for (const W of WKS) { W.a = null; W.n = 0; } EC = 0; PC = 0; AC = 0; aAcc = 0; flashT = 0; GP.clear(false); CHG = -1; CHA = null; lvPrevG = null; ANI = null; lingerT = 0; emAcc = 0; moteAcc = 0; lvPrev = -1; gone = false; }
     /* what the engine holds of his casts. The embers he leaves as he goes (gone: his leaving clock has stopped, they are still in the air) and the judgement's
        aftermath are not his any more: they belong to the room, are kept drawn through after(), and count for nothing here */
     let gone = false; const off = () => gone || !!(ANI && ANI.st === 'leave' && (ANI.lv || 0) >= 0.8);   /* (0.8: where 20g takes a leaving Anima off its list; from that same frame on) */
@@ -426,7 +446,7 @@ void main() {
         else if (kd === 8) solidQuad(Q, K.ASH, x, y, Tz * 0.05 * s + 0.8, 0, 0, Tz * 0.05 * s + 0.8, 1, 1, 1, 0.85 * sstep(0, 0.1, u) * (1 - sstep(0.7, 1, u)), PD[j + 6] * 3 + PD[j + 10], PD[j + 10], 1 - sstep(0, 0.35, u)); } }
     /* over his body: the wing tips' glints as a pulse arrives; the arrival (the Star Core's ignition, light running out along each wing as it unfolds);
        the Star Core's flare while it stands open; a last light at the star as he goes */
-    function drawBody(Q, a) { const S2 = a.bhS, ab = a.bh, Tz = T(), al = a.alpha == null ? 1 : a.alpha; if (!S2 || !ab) return; ANI = a;
+    function drawBody(Q, a) { const S2 = a.bhS, ab = a.bh, Tz = T(), al = a.alpha == null ? 1 : a.alpha; if (!S2 || !ab) return; ANI = a; drawAether(Q, a, Tz, al);
       for (let i = 0; i < 6; i++) { const w = S2.wingPulse[i]; if (w > 0.6 && H.anW(a, WNM[i], AW)) { const k = (w - 0.6) / 0.4; Q.glow(sx(AW.x), sy(AW.y), Tz * 0.3 * SKs(), COL.pale, 0.9 * k * al); P.flare(Q, sx(AW.x), sy(AW.y), Tz * 0.7 * k * SKs(), COL.gold, 0.9 * k * al, 0.3); } }
       const E = CFG.enter, en = ab.en;
       if (en >= 0 && en < E + 0.5 && a.st === 'enter') {

@@ -8082,33 +8082,26 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*0.1);return;}
     if(id==2512){float k=bF>0.35?smoothstep(0.17,0.45,bThr)*(0.5+1.2*bThr):bF>0.25?(0.3+0.5*bTen+0.4*bChg):bF>0.15?bEye:bStar;vec3 col=bF>0.35?vec3(1.9,0.5,0.07):bF>0.25?vec3(1.6,0.14,0.08):bF>0.15?vec3(1.8,0.6,0.12):vec3(0.4,0.66,2.0);float a=pow(nv,2.6)*(bF>0.35?0.9:bF>0.25?0.26:bF>0.15?0.6+0.4*bFar:0.28+0.66*bFar)*min(1.6,k)*(0.92+0.08*sin(bT*3.0))*(1.0-smoothstep(0.2,0.8,uSpill));col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*(bF>0.35?0.3:bF>0.25?0.75:0.25));return;}
     if(id==2510){float e=clamp(edge,0.0,1.0),s=clamp(ao,0.0,1.0),slot=floor(bF*10.0+0.5);
-      if(slot<3.5){   /* (BH-aether) a tendril: pure light. X = how far from the stream's axis as seen, in stream widths; everything flows outward (s: 0 the root .. 1 the tip) and dies before the tube's rim */
-        if(dot(vN,uV)<0.0)discard;vec3 tw=bhQ(vQ,vec3(0.0,0.0,1.0)),sd=cross(uV,tw);float sl=length(sd);if(sl<0.05)discard;float ee=dot(vN,sd)/sl,ae=abs(ee);if(ae>0.9)discard;
-        float R=edge*10.0,X=ee*R,q=slot*7.3+3.0,pp=slot<0.5?xc.x:slot<1.5?xc.y:slot<2.5?xc.z:xc.w,dr=1.0-2.0*bLock,t=bT*dr,rim=1.0-ae/0.9;rim=rim*rim*(3.0-2.0*rim);
-        /* the heart: a brighter surge leaves the root every 2.5 s and runs to the tip; a cast's own pulse the same, sharper */
-        float hp=fract(bT*0.4)*1.45-0.12,pu=exp(-pow((s-hp)/(0.05+0.05*s),2.0))*0.75+(pp>=0.0?exp(-pow((s-pp)/0.06,2.0))*1.5:0.0),root=exp(-s*11.0),dv=0.75+0.55*bTen+0.35*bChg;
-        float w1=vn(vec2(s*6.0-t*0.75,q)),X0=X-((w1-0.5)*1.1+(vn(vec2(s*17.0-t*1.9,q+4.0))-0.5)*0.5)*(0.3+0.9*s);
-        /* the white thread: wanders, flickers, thins to nothing towards the tip */
-        float fk=0.55+0.75*vn(vec2(s*26.0-t*5.2,q+9.0)),core=exp(-X0*X0*mix(13.0,34.0,s))*fk*(1.0-0.72*s),wm=exp(-X0*X0*3.2)*(1.0-0.45*s);
-        /* the layers of aether: streaming at two scales and speeds, torn at their edges, dense at the root */
-        float bw=1.25*(1.0-0.35*s)+0.5*root+0.25*pu,ev=exp(-X*X/(bw*bw)),n1=uLow>0.5?0.55:texture2D(uDT,vec2(s*1.15-t*0.115,X*0.11+q*0.13)).g,n2=vn(vec2(s*15.0-t*2.3,X*2.6+q));
-        float ae1=ev*smoothstep(0.34+0.26*s,0.95,n1*0.62+n2*0.4+0.34*ev);
-        /* loose strands: threads that cross and part, more of them as the body thins */
-        float st=0.0;if(uLow<0.5){float d1=X0-sin(s*13.0-t*1.3+q)*(0.35+0.85*s),d2=X-sin(s*19.0-t*1.9+q*2.0)*(0.5+1.0*s)-0.3*(w1-0.5);st=(exp(-d1*d1*26.0)+0.8*exp(-d2*d2*34.0))*(0.25+0.75*s)*(0.3+0.9*n2);}
-        float tip=smoothstep(0.0,0.03,s)*(1.0-smoothstep(0.8,1.0,s)*(0.55+0.45*step(0.5,n2))),halo=rim*rim*(0.16+0.6*root+0.14*pu)*(0.8+0.4*n1);
-        vec3 cr=vec3(0.62,0.0,0.05),rd=vec3(1.0,0.045,0.07),c2=rd*halo*(0.55+0.45*exp(-X*X*0.35))+mix(rd*1.25,cr,smoothstep(0.15,1.3,abs(X)))*ae1*(0.95+0.9*pu)+vec3(1.0,0.2,0.17)*(st*0.75+wm*(0.28+0.5*pu))+vec3(1.0,0.9,0.86)*core*(1.15+1.1*pu);
-        c2*=dv*tip*rim*(1.0-smoothstep(0.1,0.7,uSpill+0.35*uSpill*(1.0-s)));if(max(c2.r,c2.b)<0.006)discard;c2=1.0-exp(-c2*1.55);
-        float cv=clamp(core*0.55+ae1*0.3+st*0.2,0.0,0.6)*tip*rim;gl_FragColor=vec4(c2*uAlpha,cv*uAlpha);return;}   /* (added light: it covers only where the core and the thick of the stream are) */
-      if(slot>4.5){if(dot(vN,uV)<0.0)discard;float hg=0.6+0.5*bTen+0.3*bChg,ha=pow(nv,2.6)*mix(0.12,0.5,1.0-smoothstep(4.0,14.0,xb.w))*hg*smoothstep(0.02,0.2,s)*(1.0-smoothstep(0.8,1.0,s))*(1.0-smoothstep(0.1,0.6,uSpill))*(0.85+0.15*sin(s*30.0-bT*4.0));vec3 hc=vec3(1.9,0.05,0.05)+vec3(0.5,0.2,0.14)*pow(nv,7.0);gl_FragColor=vec4(vec3(tone(hc.r),tone(hc.g),tone(hc.b))*ha*uAlpha,ha*uAlpha*0.6);return;}   /* (the glow shell: strongest where it faces the eye, nothing at its limb; laid over what is behind it and mostly added to it, so the red also shows on a light ground) */
-      float pp2=slot>3.5?-1.0:slot<0.5?xc.x:slot<1.5?xc.y:slot<2.5?xc.z:xc.w,dir=slot>3.5?1.0:1.0-2.0*bLock;
-      /* aether: a white-hot filament down the middle, a scarlet body of streams running along it, rims that fray to nothing */
-      float st1=vn(vec2(s*4.0-bT*1.0*dir,e*5.0+slot*3.0)),st2=vn(vec2(s*5.0-bT*1.6*dir,e*13.0+1.7)),st3=vn(vec2(s*9.0-bT*2.4*dir,e*7.0+slot));
-      float core=exp(-e*e*130.0)*(0.9+0.15*st2),body=smoothstep(1.0,0.5,e),halo=pow(1.0-e,1.5);
-      float pu=pp2>=0.0?exp(-pow((s-pp2)/0.06,2.0)):0.0,endF=smoothstep(0.0,0.05,s)*(1.0-smoothstep(0.965,1.0,s)),g=1.0+0.6*bTen;
-      vec3 col=(vec3(2.1,0.035,0.05)*(0.72+0.38*st1)*(0.5+0.5*body)+vec3(1.3,0.1,0.07)*pow(body,4.0)*(0.3+0.7*st3)+vec3(2.6,1.8,1.6)*core+WH*pu*1.6*(0.4+0.6*core))*g;
-      {float f1=exp(-pow((e-0.34-0.1*sin(s*26.0-bT*3.0*dir+slot))*13.0,2.0)),f2=exp(-pow((e-0.62-0.08*sin(s*19.0-bT*2.2*dir+slot*2.0))*15.0,2.0));col+=vec3(1.7,0.16,0.1)*(f1+0.7*f2)*(0.35+0.3*st3)*g*(1.0-uLow);col+=vec3(2.6,0.5,0.4)*pow(max(0.0,sin(s*38.0-bT*5.0*dir+slot*2.1)),10.0)*(0.35+0.65*body)*0.6*g;}
-      float a=clamp((0.2*halo+1.3*body+core)*endF+pu*0.5*endF,0.0,1.0)*(1.0-smoothstep(0.1,0.7,uSpill+0.35*uSpill*(1.0-s)));
-      if(slot>3.5)a*=0.8*smoothstep(0.0,0.3,s);if(a<0.06)discard;col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*0.96);return;}
+      /* (BH-aether) the tendrils (slots 0..3) and the tail's plume (4): pure light, no surface. X = how far from the stream's axis as seen, in stream widths; everything flows outward (s: 0 the root .. 1 the tip), towards what he
+         holds and into the beam he gathers, and dies before the tube's rim. xa.x the draw's first tendril, xa.y the wing stroke's phase (0 the push begins), xb.x its strength. 5: the bloom at a root */
+      if(dot(vN,uV)<0.0)discard;float fd=1.0-smoothstep(0.1,0.7,uSpill),sk=clamp(xb.x,0.0,1.0),hs=xa.y*1.35-0.1,hc=fract(bT*0.7)*1.35-0.1,ks=clamp(bChg,0.0,1.0)*(1.0-sk);
+      if(slot>4.5){float up=exp(-pow((hs-0.02)/0.13,2.0))*sk+exp(-pow((hc-0.02)/0.13,2.0))*ks,k=(0.5+0.4*bTen+0.4*bChg+0.55*up)*fd,g1=pow(nv,3.2),g2=pow(nv,18.0);vec3 rc=(vec3(0.62,0.012,0.03)*g1+vec3(1.0,0.5,0.42)*g2*0.8)*k;rc=1.0-exp(-rc);gl_FragColor=vec4(rc*uAlpha,0.0);return;}
+      bool tl=slot>3.5;vec3 tw=bhQ(vQ,vec3(0.0,0.0,1.0)),sd=cross(uV,tw);float sl=length(sd);if(sl<0.05)discard;float ee=dot(vN,sd)/sl,ae=abs(ee);if(ae>0.9)discard;
+      float R=edge*10.0,X=ee*R,q=tl?61.0:(slot+xa.x)*7.3+3.0,pp=tl?-1.0:slot<0.5?xc.x:slot<1.5?xc.y:slot<2.5?xc.z:xc.w,t=bT,z=tl?s*1.7:s,rim=1.0-ae/0.9,fs=clamp(smoothstep(0.7,1.25,bTen)+(tl?0.0:bLock),0.0,1.0);rim=rim*rim*(3.0-2.0*rim);
+      /* the surges: one leaves the roots with every push of his wings; while a cast holds them, the charge sends its own; a bound tendril's pulse on top */
+      float wd=0.05+0.06*s,pu=exp(-pow((s-hs)/wd,2.0))*0.8*sk+exp(-pow((s-hc)/wd,2.0))*ks+(pp>=0.0?exp(-pow((s-pp)/0.06,2.0))*1.5:0.0),root=tl?0.0:exp(-s*11.0),dv=0.8+0.5*bTen+0.4*bChg,cut=tl?smoothstep(0.1,0.34,s):1.0;
+      float w1=vn(vec2(z*6.0-t*0.75,q)),X0=X-((w1-0.5)*1.1+(uLow>0.5?0.0:(vn(vec2(z*17.0-t*1.9,q+4.0))-0.5)*0.5))*(0.3+0.9*s);
+      /* the white thread: wanders, flickers, thins to nothing towards the tip */
+      float fk=0.6+0.65*vn(vec2(z*16.0-t*2.6,q+9.0)),core=exp(-X0*X0*mix(13.0,34.0,s))*fk*(1.0-0.72*s)*cut,wm=exp(-X0*X0*3.2)*(1.0-0.45*s)*cut;
+      /* the layers of aether: streaming at two scales and speeds, torn at their edges, dense at the root; when he strikes a third, faster stream takes over */
+      float bw=1.25*(1.0-0.35*s)+0.5*root+0.25*pu,ev=exp(-X*X/(bw*bw)),n1=uLow>0.5?0.55:texture2D(uDT,vec2(z*1.15-t*0.115,X*0.11+q*0.13)).g,n2=vn(vec2(z*15.0-t*2.3,X*2.6+q));if(fs>0.01)n2=mix(n2,vn(vec2(z*10.0-t*7.5,X*2.2+q+5.0)),fs*0.75);
+      float ae1=ev*smoothstep(0.34+0.26*s,0.95,n1*0.62+n2*0.4+0.34*ev);
+      /* loose strands: threads that cross and part, more of them as the body thins */
+      float st=0.0;if(uLow<0.5){float d1=X0-sin(z*13.0-t*1.3+q)*(0.35+0.85*s),d2=X-sin(z*19.0-t*1.9+q*2.0)*(0.5+1.0*s)-0.3*(w1-0.5);st=(exp(-d1*d1*26.0)+0.8*exp(-d2*d2*34.0))*(0.25+0.75*s)*(0.3+0.9*n2);}
+      float tip=smoothstep(0.0,tl?0.3:0.03,s)*(1.0-smoothstep(tl?0.5:0.8,1.0,s)*(0.55+0.45*smoothstep(0.35,0.65,n2)))*(1.0-smoothstep(0.93,1.0,s)),halo=rim*rim*(0.16+0.6*root+0.14*pu)*(0.8+0.4*n1);
+      vec3 cr=vec3(0.62,0.0,0.05),rd=vec3(1.0,0.045,0.07),c2=rd*halo*(0.55+0.45*exp(-X*X*0.35))+mix(rd*1.25,cr,smoothstep(0.15,1.3,abs(X)))*ae1*(0.95+0.9*pu)+vec3(1.0,0.2,0.17)*(st*0.75+wm*(0.28+0.5*pu))+vec3(1.0,0.9,0.86)*core*(1.15+1.1*pu);
+      c2*=dv*tip*rim*(1.0-smoothstep(0.1,0.7,uSpill+0.35*uSpill*(1.0-s)));if(max(c2.r,c2.b)<0.006)discard;c2=1.0-exp(-c2*1.55);
+      float cv=clamp(core*0.55+ae1*0.3+st*0.2,0.0,0.6)*tip*rim;gl_FragColor=vec4(c2*uAlpha,cv*uAlpha);return;}   /* (added light: it covers only where the core and the thick of the stream are) */
     c+=SC*bDE*2.4+WH*bDE*bDE;em+=SC*bDE*2.4;
     if(bBloom>0.5)c=em;
     gl_FragColor=vec4(vec3(tone(c.r),tone(c.g),tone(c.b))*uAlpha,uAlpha);return;}

@@ -847,9 +847,13 @@ const BAHA_GL = (() => {
   const TUBR = s => 3.3 + 3.4 * exp(-s * 11) - 0.5 * s;
   function tubeInto(M, slot0, nk, nr, ns) { const base = M.nv;
     for (let j = 0; j < nr; j++) { const s = j / (nr - 1), f = s * (nk - 1), a = min(nk - 2, floor(f)), wt = f - a, R = TUBR(s);
-      for (let i = 0; i <= ns; i++) { const ph = i / ns * TAU, c = cos(ph), sn = sin(ph); M.P.push(c * R, sn * R, 0); M.N.push(c, sn, 0); M.A.push(AETH, R / 10, s); M.W.push(slot0 + a, slot0 + a + 1, wt, -100); } }   /* (BH-body: weight four at -100: the vertex shader lays this ring on the smooth curve through the knots) */
+      for (let i = 0; i <= ns; i++) { const ph = i / ns * TAU, c = cos(ph), sn = sin(ph); M.P.push(c * R, sn * R, 0); M.N.push(c, sn, 0); M.A.push(AETH + 0.1 * (slot0 / nk), R / 10, s); M.W.push(slot0 + a, slot0 + a + 1, wt, -100); } }   /* (BH-body: weight four at -100: the vertex shader lays this ring on the smooth curve through the knots) */
     for (let j = 0; j < nr - 1; j++) for (let i = 0; i < ns; i++) { const a = base + j * (ns + 1) + i; M.I.push(a, a + 1, a + ns + 2, a, a + ns + 2, a + ns + 1); }
-    M.nv += nr * (ns + 1); cnt('tendril'); }
+    M.nv += nr * (ns + 1); cnt('tendril');
+    { const b2 = M.nv, n2 = 10, m2 = 6, RB = 9;   /* the bloom at its root: a soft ball of light round the port (material .5), hidden by the armour in front of it */
+      for (let j = 0; j <= m2; j++) { const th = j / m2 * PI; for (let i = 0; i <= n2; i++) { const ph = i / n2 * TAU, x = sin(th) * cos(ph), y = sin(th) * sin(ph), z = cos(th); M.P.push(x * RB, y * RB, z * RB); M.N.push(x, y, z); M.A.push(AETH + 0.5, 0, 0); M.W.push(slot0, slot0, 0, 0); } }
+      for (let j = 0; j < m2; j++) for (let i = 0; i < n2; i++) { const a = b2 + j * (n2 + 1) + i; M.I.push(a, a + n2 + 2, a + 1, a, a + n2 + 1, a + n2 + 2); }
+      M.nv += (m2 + 1) * (n2 + 1); } }
   /* limb pistons (elbows, knees, hocks): the anchors in their two bones' frames; lengths fitted to the range each joint is driven through */
   /* (BH-body: each anchor keeps its distance from its joint, a little more than on the short limbs: a piston twice as long at the same bore would be a wire) */
   const LPIST = { arm: { ap: F64([-0.62, 0, -ARM.L1 * 0.52]), bp: F64([-0.55, 0, -ARM.L2 * 0.38]), L: 2.6 }, knee: { ap: F64([0.9, 0, -(LEG.L1 - 2.9)]), bp: F64([0.6, 0, -2.3]), L: 2.6 }, hock: { ap: F64([-1.25, 0, -(LEG.L2 - 2.6)]), bp: F64([-1.0, 0, -1.9]), L: 2.4 } };
@@ -890,12 +894,14 @@ const BAHA_GL = (() => {
     /* the small soft lights: shells round the Star Core, the eyes, the tail's tip (true volumes, a few hundred triangles) */
     { const sh = (r, m, c2) => { const Bd = mk(q); Bd.ell(c2 || [0, 0, 0], r, m, { seg: max(8, round(18 * q)), rings: max(5, round(10 * q)) }); return seal(Bd); };
       put(M.glow, sh([1.5, 2.4 * STK, 2.8 * STK], MT.HALO), 'ST'); { const Bd = mk(q); Bd.ell([0, 0, 0], [3.4, 8.0, 8.8], MT.haloStar, { seg: lo ? 16 : 26, rings: lo ? 10 : 16 }); put(M.glow, seal(Bd), 'ST'); }   /* (BH-body: the star's ethereal light, a wide thin veil with slow wisps) */ for (const sg of [1, -1]) put(M.glow, sh([1.2, 0.6, 0.9], MT.haloEye, [EYEP[0] + 0.1, sg * (EYEP[1] + 0.02), EYEP[2]]), 'HD', { s: HEADK }); put(M.glow, sh([0.9, 1.5, 9.5], MT.haloRed, [0, 0, 10.5]), 'TT'); put(M.glow, sh([2.3, 0.86, 1.2], MT.haloMouth, [2.7, 0, -1.2]), 'HD', { s: HEADK }); cnt('softLight', 6);
-      { const Mg = M.glow, ns = 8, base = Mg.nv, R = [], n0 = NTL - TRL0, nT = lo ? 8 : 14, tot = n0 + nT;   /* rings: [slot, y, z, half width] */
-        for (let i = 0; i < n0; i++) R.push([slotOf(Mg.g, 'TL' + (TRL0 + i)), 0, 0, (0.6 + 3.0 * pow((i + 1) / n0, 1.3)) * TWK]);
-        for (let i = 0; i < nT; i++) { const f = (i + 1) / nT, p = f * NTR, a = min(NTR - 1, floor(p)); R.push([slotOf(Mg.g, a ? 'TR' + (a - 1) : 'TT'), 2.6 * TWK * sin(f * 5.2) * f, 0, 3.6 * TWK * pow(1 - f, 0.6) + 0.02, slotOf(Mg.g, 'TR' + a), p - a]); }   /* (BH-anim: each ring between two bones of the trail's chain, TT then TR0..: it flows) */
-        for (let j = 0; j < tot; j++) for (let i = 0; i <= ns; i++) { const ph = i / ns * TAU, c = cos(ph), sn = sin(ph), r = R[j]; Mg.P.push(c * r[3], 0.12 * sn * r[3] + r[1], r[2]); Mg.N.push(0.12 * c, sn, 0); Mg.A.push(MT.trail, abs(c), j / (tot - 1)); Mg.W.push(r[0], r.length > 4 ? r[4] : r[0], r.length > 4 ? r[5] : 0, 0); }
-        for (let j = 0; j < tot - 1; j++) for (let i = 0; i < ns; i++) { const a = base + j * (ns + 1) + i; Mg.I.push(a, a + 1, a + ns + 2, a, a + ns + 2, a + ns + 1); }
-        Mg.nv += tot * (ns + 1); cnt('tailTrail'); } }
+      { /* (BH-aether) the tail's end: its metal gives way to a plume of the same aether as the tendrils (material .4): one round tube on the smooth curve through the last links, the tip and the trail's chain, so
+           there is no segment in it. s runs by length: PLM of it lies over the last links (the light gathers there), the rest streams free. W the stream's width there, R the tube's radius in such widths */
+        const Mg = M.glow, ns = lo ? 8 : 12, base = Mg.nv, KN = [], KL = [], n0 = 8, per = lo ? 3 : 6, sR = TRLZ / NTR; for (let i = NTL - n0; i < NTL; i++) { KN.push(slotOf(Mg.g, 'TL' + i)); KL.push(TLSEG); } KN.push(slotOf(Mg.g, 'TT')); for (let i = 0; i < NTR; i++) { KN.push(slotOf(Mg.g, 'TR' + i)); KL.push(sR); }
+        const Lt = n0 * TLSEG + TRLZ, nr = KL.length * per + 1; let acc = 0;
+        for (let j = 0; j < nr; j++) { const a = min(KL.length - 1, floor(j / per)), wt = j / per - a; acc = 0; for (let i = 0; i < a; i++) acc += KL[i]; const s = (acc + wt * KL[a]) / Lt, R = 3.3, w = TWK * (0.75 + 0.75 * sin(PI * pow(s, 0.8))) * (1 - 0.45 * s);
+          for (let i = 0; i <= ns; i++) { const ph = i / ns * TAU, c = cos(ph), sn = sin(ph); Mg.P.push(c * R * w, sn * R * w, 0); Mg.N.push(c, sn, 0); Mg.A.push(MT.trail, R / 10, s); Mg.W.push(KN[a], KN[a + 1], wt, -100); } }
+        for (let j = 0; j < nr - 1; j++) for (let i = 0; i < ns; i++) { const a = base + j * (ns + 1) + i; Mg.I.push(a, a + 1, a + ns + 2, a, a + ns + 2, a + ns + 1); }
+        Mg.nv += nr * (ns + 1); cnt('tailTrail'); } }
     /* the tendrils */
     for (const g of GROUPS) { if (!g.trans || g.glow || g.lod !== (lo ? 1 : 0)) continue; const nk = lo ? NKL : NKF, per = lo ? 4 : 2; for (let k = 0; k < per; k++) tubeInto(M[g.name], k * nk, nk, lo ? 45 : 93, lo ? 8 : 10); }   /* (whole numbers of rings a link: four) */
     d.G = {}; d.nt = 0; d.nv = 0; d.bytes = 0;
@@ -907,7 +913,7 @@ const BAHA_GL = (() => {
 
   /* ================= the pose solver (allocation-free: typed arrays made once per pose state) ================= */
   const ANCH = ['head', 'mouth', 'muzzle', 'throat', 'star', 'hornCrest', 'shoulderL', 'shoulderR', 'wingTip0L', 'wingTip0R', 'wingTip1L', 'wingTip1R', 'wingTip2L', 'wingTip2R', 'bladeRootL', 'bladeRootR', 'bladeTipL', 'bladeTipR', 'clawL', 'clawR', 'tailRoot', 'tailMid', 'tailTip'];
-  for (let i = 0; i < 12; i++) ANCH.push('tail' + i); for (let i = 0; i < NTEN; i++) ANCH.push('tendrilRoot' + i); for (let i = 0; i < NTEN; i++) ANCH.push('tendrilTip' + i);
+  for (let i = 0; i < 12; i++) ANCH.push('tail' + i); for (let i = 0; i < NTEN; i++) ANCH.push('tendrilRoot' + i); for (let i = 0; i < NTEN; i++) ANCH.push('tendrilTip' + i); for (let i = 0; i < NTEN; i++) ANCH.push('tendrilMid' + i); for (let i = 0; i < NTEN; i++) ANCH.push('tendrilOut' + i);   /* (BH-aether: 0.4 and 0.72 of the way along: the motes that peel off, the arcs between neighbours) */
   ANCH.push('eyeL', 'eyeR', 'wrist1L', 'wrist1R', 'footL', 'footR', 'chest', 'pelvis', 'trailEnd', 'hornTipL', 'hornTipR');
   const AI = {}; ANCH.forEach((n, i) => { AI[n] = i; });
   /* the springs' slots */
@@ -1399,6 +1405,7 @@ const BAHA_GL = (() => {
         chainLay(TN, o6 + 6, nk - 1, ox, oy, oz, seg, 0.6, lod ? lerp(0.342, -0.342, bnd) : lerp(0.788, 0.5, bnd), TKP, 3, st.cd, (NTL + NTR + ti * NKF) * 3, snapT ? -1 : 30 * dt);   /* (a free tendril's knot bends 38 degrees at most, one wound round its captive 60; with half the knots, 70 and 110) */ const px = TKP[(nk - 1) * 3], py = TKP[(nk - 1) * 3 + 1], pz = TKP[(nk - 1) * 3 + 2];
         /* (a bound tendril ends ON its target: what is left of the gap is shared out along it) */
         const onT = sstep(0.7, 1, bnd); if (onT > 0.001) { const ex = (SV[3] - px) * onT, ey = (SV[4] - py) * onT, ez = (SV[5] - pz) * onT; for (let q = 1; q < nk; q++) { const f = q / (nk - 1); TKP[q * 3] += ex * f; TKP[q * 3 + 1] += ey * f; TKP[q * 3 + 2] += ez * f; } } }
+      for (let h = 0; h < 2; h++) { const q3 = floor((nk - 1) * (h ? 0.72 : 0.4)) * 3, o = ((h ? AI.tendrilOut0 : AI.tendrilMid0) + ti) * 3; AWC[o] = TKP[q3]; AWC[o + 1] = TKP[q3 + 1]; AWC[o + 2] = TKP[q3 + 2]; }
       (AWC[(AI.tendrilTip0 + ti) * 3] = TKP[(nk - 1) * 3], AWC[(AI.tendrilTip0 + ti) * 3 + 1] = TKP[(nk - 1) * 3 + 1], AWC[(AI.tendrilTip0 + ti) * 3 + 2] = TKP[(nk - 1) * 3 + 2]);
       fD(TENP[tq], 0, sg, 0); let hx = SV[0], hy = SV[1], hz = SV[2];
       for (let q = 0; q < nk; q++) { const u = q / (nk - 1), a = max(0, q - 1) * 3, b = min(nk - 1, q + 1) * 3, f = b0 + q; (LK[0] = TKP[q * 3], LK[1] = TKP[q * 3 + 1], LK[2] = TKP[q * 3 + 2], LK[3] = TKP[q * 3] + TKP[b] - TKP[a], LK[4] = TKP[q * 3 + 1] + TKP[b + 1] - TKP[a + 1], LK[5] = TKP[q * 3 + 2] + TKP[b + 2] - TKP[a + 2], LK[6] = hx, LK[7] = hy, LK[8] = hz, fLook(f));
@@ -1507,9 +1514,10 @@ const BAHA_GL = (() => {
         if (g.rel) for (let i = 0; i < n; i++) fPalRel(P, i * 8, bn[i], BIND, bn[i]); else for (let i = 0; i < n; i++) fPal(P, i * 8, bn[i], FSC[bn[i]]); nb += n;
         it.mesh = mesh; it.spill = g.trans ? 0 : cl((dis - (g.wing != null ? 0 : g.name === 'tail' ? 0.1 : 0.25)) / 0.75); it.alpha = g.trans ? 0.99 * (1 - sstep(0.3, 0.9, dis)) : 1;   /* (the ribbons write depth while whole: a ribbon that twists or doubles back over itself must not add its own light twice) */
         for (let i = 0; i < 8; i++) xp[i] = sx[i]; xp[8] = g.trans && !g.glow ? 0 : st.IN[I.rm]; /* (reduced motion: the star's light does not breathe) */ xp[9] = 0; xp[10] = K * devC; xp[11] = g.wing != null ? 2 : 0;
+        if (g.trans) { xp[1] = st.wv[0]; xp[4] = st.wv[3] * (st.wv[3] > 0 ? 1 : 0); }   /* (BH-aether: the wing stroke's phase and strength, in the slots of the joints and the blades, which no light uses: each push sends a surge out from the roots) */
         if (g.wing != null) { xp[6] = st.lockG[g.wing]; xp[8] = st.wp[g.wing * 2]; xp[9] = st.wp[g.wing * 2 + 1]; }
         else if (g.glow) { /* (the lights' strengths ride in the pose's own slots) */ }
-        else if (g.trans) { const per = lodM ? 4 : 2; for (let i = 0; i < 4; i++) xp[8 + i] = i < per ? st.tpu[g.ten + i] : -1; xp[6] = st.conv; xp[7] = K * devC;   /* (their four pulses ride where the px a unit does elsewhere: it moves to the throat's slot) */ it.first = 0; it.cnt = mesh.h0 || 0;
+        else if (g.trans) { const per = lodM ? 4 : 2; for (let i = 0; i < 4; i++) xp[8 + i] = i < per ? st.tpu[g.ten + i] : -1; xp[0] = g.ten; xp[6] = st.conv; xp[7] = K * devC;   /* (their four pulses ride where the px a unit does elsewhere: it moves to the throat's slot) */ it.first = 0; it.cnt = mesh.h0 || 0;
           if (mesh.h0 && !low && dis < 0.6) { const ht = HITEM[gi]; ht.mesh = mesh; ht.first = mesh.h0; ht.cnt = mesh.idx.length - mesh.h0; ht.xp = xp; ht.spill = dis; HL.push(ht); } }
         else xp[6] = g.name === 'body' ? sstep(0, 0.3, sx[6]) : g.name === 'legs' ? sstep(0.5, 0.8, sx[6]) : sstep(0.65, 1, sx[6]);
         if (g.sail) { const w = g.wing, sl = st.sail; it.sailT = sl[w * 3]; it.sailR = sl[w * 3 + 1] * (opts.still ? 0.4 : 1); it.sailP = sl[w * 3 + 2]; }   /* (BH-anim: the membranes' clock, flutter and belly come from the solver's stroke) */ LIST.push(it); }
