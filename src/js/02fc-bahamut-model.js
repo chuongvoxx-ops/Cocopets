@@ -431,21 +431,24 @@ const BAHA_GL = (() => {
     [-0.45, 1.05, 0.32, 0.24, 10.2, 0.76, 0, 0.05, 0.08], [-0.6, 0.74, 0.08, 0.3, 8.0, 0.72, 0, 0.08, 0.02], [-0.6, 0.42, -0.2, 0.34, 6.2, 0.66, 0, 0.09, -0.02],
     [-0.4, 0.12, -0.5, 0.32, 4.4, 0.56, 1, 0.09, -0.02], [0.75, 0.9, 0.42, 0.36, 5.4, 0.5, 1, 0.07, 0.03],
     [-0.9, 1.36, 0.44, 0.08, 8.2, 0.6, 2, 0.05, 0.07], [0.5, 0.5, -0.02, 0.44, 4.2, 0.46, 2, 0.08, 0]];
-  /* (BH-body, the user's sketch) THE TWO GREAT HORNS: big and broad, out of the sides of the skull behind the eyes, level with the head, like a bull's:
-     straight out at first, then bending forward and, toward the tip, up. HN_C the centre line at t, HN_R its half height there (HNO its depth over that:
-     an oval), HNG its growth ridges [t, strength]: uneven, strong at the root, gone by the middle. A crown needle that comes near one is left out (hornHit) */
-  const HNL = 8.8, HNR = 1.42, HNO = 0.76, HNF = 0.62, HNU = 0.24, HNK = 0.2;
-  const HN_C = (t, sg) => [0.12 + HNL * HNF * pow(t, 2.1), sg * (0.55 + HNL * (t - HNK * pow(t, 2.4))), 0.78 + HNL * HNU * pow(t, 2.8)], HN_R = t => HNR * pow(max(0, 1 - t), 0.74) * (1 + 0.07 * sin(PI * min(1, t * 1.7)));
-  const HNG = [[0.085, 1], [0.122, 0.6], [0.176, 0.95], [0.214, 0.5], [0.272, 0.74], [0.338, 0.42], [0.378, 0.5], [0.462, 0.24]];
+  /* (BH-body, as the user described them) THE TWO GREAT HORNS: out of the sides of the skull behind the eyes, straight out sideways and level for their
+     first half, then one smooth strong curve up and a little back to a fine point: from the front a wide shallow cradle round the head. HNL a horn's length
+     along its curve (1.7 of the head's, beak to jaw hinge), HNR its radius at the root (a quarter of the head across), HNB the bend: where it begins, the
+     angle it has turned by the tip, how much of the rise leans back. HNT the centre line, laid out once; HN_C / HN_R its point and radius at t */
+  const HNL = 10.0, HNR = 0.86, HNB = [0.4, 1.42, 0.3], HNN = 80, HNT = (() => { const T = [[0.1, 0.5, 0.74]], ds = HNL / HNN; for (let i = 0; i < HNN; i++) { const th = -0.04 + HNB[1] * sstep(HNB[0], 1.12, (i + 0.5) / HNN), c = T[i], up = sin(th), p2 = max(0, up); T.push([c[0] - ds * p2 * HNB[2], c[1] + ds * cos(th), c[2] + ds * up * sqrt(1 - HNB[2] * HNB[2])]); } return T; })();
+  const HN_C = (t, sg) => { const f = max(0, min(1, t)) * HNN, i = min(HNN - 1, floor(f)), p = lerp3(HNT[i], HNT[i + 1], f - i); return [p[0], p[1] * sg, p[2]]; }, HN_R = t => HNR * (1 - 0.36 * t) * pow(max(0, 1 - sstep(0.42, 1.0, t) * 0.18 - pow(max(0, (t - 0.42) / 0.58), 1.5) * 0.82), 0.9);
+  /* its growth plates, like his own scales: [where each one's lip lies, how far it stands up, its waviness' phase]: uneven, large at the root, gone before the gold */
+  const HNG = [[0.075, 0.8, 0.4], [0.165, 1, 2.1], [0.235, 0.7, 4.0], [0.325, 0.85, 1.2], [0.395, 0.5, 5.3], [0.48, 0.5, 3.1], [0.575, 0.28, 0.2]];
   const hornHit = (p, d, L, w, sg) => { for (let i = 1; i <= 14; i++) { const s = i / 14 * L, q = [p[0] + d[0] * s, p[1] + d[1] * s, p[2] + d[2] * s]; for (let j = 3; j <= 20; j++) { const t = j / 20, c = HN_C(t, sg); if (hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]) < HN_R(t) * 0.92 + w * 0.5) return true; } } return false; };
-  function hornMesh(Bd, sg, lo) { const T = [0, 0.03]; for (const g of HNG) { if (lo && g[1] < 0.55) continue; for (const f of lo ? [-0.02, 0, 0.012] : [-0.022, -0.011, -0.003, 0.004, 0.013]) T.push(g[0] + f); } for (let i = 1; i <= (lo ? 6 : 16); i++) T.push(lerp(0.48, 0.998, i / (lo ? 6 : 16))); T.sort((x, y) => x - y);
-    const V = [], nv = lo ? 12 : 28; for (let i = 0; i <= nv; i++) V.push(i / nv);
-    tn(Bd, 2); surfK(Bd, (t, v) => { const c = HN_C(t, sg), g = norm(sub(HN_C(min(1, t + 0.01), sg), HN_C(max(0, t - 0.01), sg))), x = norm(cross([0, 0, 1], g)), y = cross(g, x), a = v * TAU + PI / 2, ca = cos(a), sa = sin(a); let k = 1;
-        /* (each ridge a lip that steps up toward the root and runs out toward the tip; it wanders round the horn, and is faint underneath) */
-        for (const q of HNG) { if (lo && q[1] < 0.55) continue; const d = t - q[0] - 0.007 * sin(a * 2 + q[0] * 40) - 0.004 * sin(a * 3 + q[0] * 91), w = d < 0 ? 0.0085 : 0.02; k += (lo ? 0.11 : 0.085) * q[1] * exp(-d * d / (w * w)) * (0.62 + 0.38 * sa); }
-        k += 0.09 * pow(max(0, sa), 8) * (1 - t);   /* (a keel along the top: it carries the highlight) */
-        const r = HN_R(t) * k; return [c[0] + (x[0] * ca * HNO + y[0] * sa) * r, c[1] + (x[1] * ca * HNO + y[1] * sa) * r, c[2] + (x[2] * ca * HNO + y[2] * sa) * r]; },
-      T, V, MT.horn, { e: (t, v) => pow(max(0, cos(v * TAU)), lo ? 5 : 9), a: t => t, flip: sg > 0 });
+  function hornMesh(Bd, sg, lo) { const T = [0]; let e0 = 0; for (const g of HNG) { for (const f of lo ? [0.5] : [0.25, 0.55, 0.82]) T.push(lerp(e0, g[0], f)); T.push(g[0] - 0.004, g[0] + 0.006); e0 = g[0]; } for (let i = 1; i <= (lo ? 7 : 18); i++) T.push(lerp(0.585, 0.999, i / (lo ? 7 : 18)));
+    const V = [], nv = lo ? 10 : 28; for (let i = 0; i <= nv; i++) V.push(i / nv);
+    tn(Bd, 2); surfK(Bd, (t, v) => { const a = v * TAU + PI / 2, ca = cos(a), sa = sin(a); let k = 1, w = 0, p0 = 0;
+        /* (the lips are not rings: each runs out in two or three blunt points round the horn, and the mesh's own rows follow it) */
+        for (const q of HNG) { const d = (t - q[0]) / 0.045; w += 0.026 * q[1] * exp(-d * d) * (abs(cos(a * 1.5 + q[2])) - 0.5 + 0.35 * sin(a + q[2] * 2)); if (t > p0 && t <= q[0]) k += 0.15 * q[1] * pow((t - p0) / (q[0] - p0), 1.7); p0 = q[0]; }
+        const tt = min(1, max(0, t + w * min(1, t * 14))), c = HN_C(tt, sg), g = norm(sub(HN_C(min(1, tt + 0.012), sg), HN_C(max(0, tt - 0.012), sg))), y0 = [HNB[2], 0, 1], y = norm(sub(y0, mul(g, dot(y0, g)))), x = cross(y, g);
+        k += 0.08 * pow(max(0, sa), 6) * (1 - tt);   /* (a keel along the top: it carries the highlight) */
+        const r = HN_R(tt) * k; return [c[0] + (x[0] * ca * 0.84 + y[0] * sa) * r, c[1] + (x[1] * ca * 0.84 + y[1] * sa) * r, c[2] + (x[2] * ca * 0.84 + y[2] * sa) * r]; },
+      T, V, MT.horn, { e: (t, v) => { let l = 0; for (const q of HNG) if (abs(t + 0.004 - q[0]) < 0.002) l = 0.42 * q[1]; return max(l, pow(max(0, cos(v * TAU)), lo ? 4 : 8)); }, a: t => t, flip: sg > 0 });
     cnt('greatHorn'); }
   /* the dark red light deep between them: short thin blades of the tail's red, set inside the long ones */
   const HORNR = [[0.5, 1.22, 0.6, 0.1, 4.4, 0.62], [-0.2, 1.1, 0.42, 0.18, 6.0, 0.8], [-0.6, 0.88, 0.2, 0.22, 5.8, 0.86], [-0.7, 0.58, -0.06, 0.26, 5.0, 0.8], [-0.6, 0.26, -0.34, 0.26, 4.0, 0.7]];
@@ -512,7 +515,7 @@ const BAHA_GL = (() => {
       for (const sg of [1, -1]) hornMesh(Bd, sg, lo);
       cnt('head'); }
     /* the crown's needles, rooted in the skull */
-    for (const H of HORNS) { if (H[6] !== lvl) continue; for (const sg of [1, -1]) { const p = skP(H[0], sg > 0 ? H[1] : PI - H[1], -0.12), ce = cos(H[2]), d = [-ce * cos(H[3]), sg * ce * sin(H[3]), sin(H[2])], side = H[1] < 0.95 && H[1] > 0.05 ? 0.62 : 1;   /* (BH-body: the side spikes behind the great horns are short: the horns stand in clear space) */ if (hornHit(p, d, H[4] * side, H[5], sg)) continue;
+    for (const H of HORNS) { if (H[6] !== lvl) continue; for (const sg of [1, -1]) { const p = skP(H[0], sg > 0 ? H[1] : PI - H[1], -0.12), ce = cos(H[2]), d = [-ce * cos(H[3]), sg * ce * sin(H[3]), sin(H[2])], side = H[1] < 0.95 && H[1] > 0.05 ? 0.72 : 1;   /* (BH-body: the side spikes behind the great horns are short: the horns stand in clear space) */ if (hornHit(p, d, H[4] * side, H[5], sg)) continue;
         needle(Bd, p, d, [sin(H[2]), sg * 0.25, cos(H[2])], H[4] * side, H[5], { nu: lo ? 5 : 14, arch: H[7], tip: H[8], two: !lo, bv: lo ? 0.78 : 0.7 }   /* (in the fight set the upper edges stay dark: at a phone's size a gold line on every spike runs together into brown, and the face is lost in it) */); cnt('horn'); } }
     if (lvl === 0) for (const H of HORNR) for (const sg of [1, -1]) { const p = skP(H[0], sg > 0 ? H[1] : PI - H[1], -0.3), ce = cos(H[2]); needle(Bd, p, [-ce * cos(H[3]), sg * ce * sin(H[3]), sin(H[2])], [sin(H[2]), sg * 0.25, cos(H[2])], H[4] * 0.55, H[5] * 0.8, { nu: lo ? 3 : 8, arch: 0.06, th: 0.12, mF: MT.tailGlow, mE: MT.tailGlow, tone: 0 }); }
     if (lvl === 0) for (const H of HORN2) for (const sg of [1, -1]) { const p = skP(H[0], sg > 0 ? H[1] : PI - H[1], 0.02), ce = cos(H[2]); if (hornHit(p, [-ce * cos(H[3]), sg * ce * sin(H[3]), sin(H[2])], H[4], H[5], sg)) continue; needle(Bd, p, [-ce * cos(H[3]), sg * ce * sin(H[3]), sin(H[2])], [sin(H[2]), sg * 0.5, cos(H[2])], H[4], H[5], { nu: lo ? 3 : 10, arch: 0.07, th: 0.5, mF: H[6] && !lo ? MT.GOLD : TI }); }
@@ -890,7 +893,7 @@ const BAHA_GL = (() => {
   /* ================= the pose solver (allocation-free: typed arrays made once per pose state) ================= */
   const ANCH = ['head', 'mouth', 'muzzle', 'throat', 'star', 'hornCrest', 'shoulderL', 'shoulderR', 'wingTip0L', 'wingTip0R', 'wingTip1L', 'wingTip1R', 'wingTip2L', 'wingTip2R', 'bladeRootL', 'bladeRootR', 'bladeTipL', 'bladeTipR', 'clawL', 'clawR', 'tailRoot', 'tailMid', 'tailTip'];
   for (let i = 0; i < 12; i++) ANCH.push('tail' + i); for (let i = 0; i < NTEN; i++) ANCH.push('tendrilRoot' + i); for (let i = 0; i < NTEN; i++) ANCH.push('tendrilTip' + i);
-  ANCH.push('eyeL', 'eyeR', 'wrist1L', 'wrist1R', 'footL', 'footR', 'chest', 'pelvis', 'trailEnd');
+  ANCH.push('eyeL', 'eyeR', 'wrist1L', 'wrist1R', 'footL', 'footR', 'chest', 'pelvis', 'trailEnd', 'hornTipL', 'hornTipR');
   const AI = {}; ANCH.forEach((n, i) => { AI[n] = i; });
   /* the springs' slots */
   const SK = {}; let NSK = 0; const sk = (n, sz) => { SK[n] = NSK; NSK += sz || 1; };
@@ -1392,7 +1395,7 @@ const BAHA_GL = (() => {
   /* the solver's last part: the extents on the screen (relative to X, Y), the shading's parameters, the occluders */
   function solveD(st, K, k, t, el, lod, unf, dis, conv) {
     const N = st.IN, aw = st.aw, ext = st.ext, se2 = sin(el), ce2 = cos(el), nk = lod ? NKL : NKF; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-    const m = 3.4 * K + 2;
+    const m = 3.4 * K + 2; AWC = aw; for (let si = 0; si < 2; si++) { const p = HNT[HNN]; fP(B.HD, p[0] * HEADK, p[1] * HEADK * (si ? -1 : 1), p[2] * HEADK); setP(AI.hornTipL + si); }   /* (BH-body: the great horns' points count in his extents) */
     for (let i = 0, n = ANCH.length * 3; i < n; i += 3) { const x = aw[i] * K, y = (aw[i + 1] * se2 - aw[i + 2] * ce2) * K; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     for (let w = 0; w < 3; w++) for (let si = 0; si < 2; si++) { const W = WING[w]; for (let j = 0; j < W.f.length; j++) { const FF = W.ff, f = WB0[w][si] + 4 + j;
       for (let q = 1; q <= 2; q++) { fP(f, 0, fingerY(FF[j * 4 + 3], FF[j * 4 + 2], q * 0.5) * (si ? -1 : 1) * FSC[f], FF[j * 4 + 2] * q * 0.5 * FSC[f]); const x = SV[0] * K, y = (SV[1] * se2 - SV[2] * ce2) * K; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } } }
@@ -1546,6 +1549,8 @@ const BAHA_GL = (() => {
     fP(B.CH, 0, 0, 4); const c0x = SV[0] * K, c0y = (SV[1] * SE - SV[2] * CE) * K; fP(B.PV, 0, 0, -5); const p0x = SV[0] * K, p0y = (SV[1] * SE - SV[2] * CE) * K; fP(B.HD, 1.5 * HEADK, 0, 0); const hx = SV[0] * K, hy = (SV[1] * SE - SV[2] * CE) * K;
     fP(B.NK0 + 4, 0, 0, 0); const nx = SV[0] * K, ny = (SV[1] * SE - SV[2] * CE) * K; fP(B.HD, 6.5 * HEADK, 0, -0.4 * HEADK); const mx = SV[0] * K, my = (SV[1] * SE - SV[2] * CE) * K;   /* (BH-head: the long neck in two pieces, slimmer than the old one, and the head to its beak; the crown's needles hide nothing) */
     if (seg(c0x, c0y, p0x, p0y) < 4.6 * K + r || seg(c0x, c0y, nx, ny) < 2.3 * K + r || seg(nx, ny, hx, hy) < 1.9 * K + r || seg(hx, hy, mx, my) < 1.5 * K + r) return 2;
+    /* (BH-body) the great horns: each in two pieces, the level part and the bend; thin: they answer 1 */
+    for (let si = 0; si < 2; si++) { let ax = 0, ay = 0; for (let j = 0; j < 4; j++) { const q = HNT[j === 0 ? 0 : j === 1 ? HNN >> 1 : j === 2 ? HNN * 0.76 | 0 : HNN]; fP(B.HD, q[0] * HEADK, q[1] * HEADK * (si ? -1 : 1), q[2] * HEADK); const bx = SV[0] * K, by = (SV[1] * SE - SV[2] * CE) * K; if (j && seg(ax, ay, bx, by) < HNR * HEADK * (j === 3 ? 0.5 : 0.9) * K + r) return 1; ax = bx; ay = by; } }
     /* (BH-body) the limbs: twice and 1.7 times as long, the legs hang far below the capsule and the arms stand out from it. Each is a chain of thin
        capsules (hip - knee - hock - ankle - the talons; shoulder - elbow - wrist - the talons): what one crosses is thinly covered, like a membrane (1) */
     for (let si = 0; si < 2; si++) { const T = LEGB[si], U = ARMB[si]; let ax = 0, ay = 0, bx, by;
@@ -1581,6 +1586,6 @@ const BAHA_GL = (() => {
     return draw(c, x, y, size, S, { alpha: o.alpha == null ? 1 : o.alpha, tile: o.tile, full: !ip, bloom: ip ? 0 : 0.6, shadow: !!ip }); }
   return { API: 1, SCALE, HEIGHT, MT, WS, STATS, RES, ANCH, GROUPS, BONE, WING, PIST, LPIST, NTL, TLSEG, NTEN, HEADK, BODYK, ARMK, NKS, NKW, usable, ok: usable, warm, ensure, step, upload, draw, drawPreview, anchor, bounds, covers, release, free: release, stats, gpuCount, gpuBytes,
     idle, idlePose: idle, solve, parts, census, tailPoints, drawAnima, kOf, unitOf, lights: LIGHTS, get off() { return NOGL; }, get up() { return !!(DL && DL.up); }, get fullUp() { if (!D || !D.G) return false; for (const k in D.G) if (D.G[k].gl) return true; return false; }, dropFull, ready: () => !!(D && D.ready) || !!(DL && DL.ready), meshes: lo => { const d = lo ? DL : D; return (d && d.G) || null; },
-    _dbg: { FR, FSC, BIND, wingFK, solve0, data } };
+    _dbg: { HN_C, HN_R, FR, FSC, BIND, wingFK, solve0, data } };
 })();
 if (typeof self !== 'undefined') self.BAHA_GL = BAHA_GL;
