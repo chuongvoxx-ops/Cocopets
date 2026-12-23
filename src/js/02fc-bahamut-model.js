@@ -428,6 +428,8 @@ const BAHA_GL = (() => {
     [-0.45, 1.05, 0.34, 0.24, 9.6, 0.72, 0, 0.05, 0.08], [-0.6, 0.74, 0.1, 0.3, 8.6, 0.72, 0, 0.08, 0.02], [-0.6, 0.42, -0.2, 0.34, 7.6, 0.68, 0, 0.09, -0.02],
     [-0.4, 0.12, -0.52, 0.32, 6.4, 0.62, 1, 0.09, -0.02], [0.75, 0.9, 0.44, 0.36, 5.4, 0.5, 1, 0.07, 0.03],
     [-0.9, 1.36, 0.46, 0.08, 7.0, 0.56, 2, 0.05, 0.07], [0.5, 0.5, -0.02, 0.44, 5.0, 0.48, 2, 0.08, 0]];
+  /* the crown's second layer, close on the skull over the roots of the long ones: short broad blades, every other one gold: [root x, th, elevation, splay, length, half width, gold] */
+  const HORN2 = [[1.75, 1.14, 0.62, 0.16, 2.6, 0.38, 1], [0.95, 1.08, 0.46, 0.2, 3.6, 0.46, 0], [0.2, 0.96, 0.32, 0.26, 4.6, 0.52, 1], [0.1, 0.62, 0.06, 0.32, 4.2, 0.5, 0], [0.1, 0.3, -0.16, 0.32, 3.8, 0.46, 1], [0.0, 0.02, -0.44, 0.28, 3.2, 0.42, 0]];
   /* a crown or spine needle from p along d: a flattened diamond section, two dark flanks a side parted by a crease, a narrow gold bevel along its
      lower edge; `up` the side its back faces. o: arch, tip (shares of L), th its thickness (share of w), nu, mF, mE, two (both edges gold) */
   function needle(Bd, p, d, up, L, w, o) { const z = norm(d); let y = norm(sub(up, mul(z, dot(up, z)))); const x = cross(z, y), ar = o.arch || 0, tp = o.tip || 0, th = o.th == null ? 0.42 : o.th, mF = o.mF == null ? TI : o.mF, mE = o.mE == null ? MT.goldEdge : o.mE, bv = o.bv == null ? 0.66 : o.bv;
@@ -484,6 +486,7 @@ const BAHA_GL = (() => {
     /* the crown's needles, rooted in the skull */
     for (const H of HORNS) { if (H[6] !== lvl) continue; for (const sg of [1, -1]) { const p = skP(H[0], sg > 0 ? H[1] : PI - H[1], -0.12), ce = cos(H[2]), d = [-ce * cos(H[3]), sg * ce * sin(H[3]), sin(H[2])];
         needle(Bd, p, d, [sin(H[2]), sg * 0.25, cos(H[2])], H[4], H[5], { nu: lo ? 5 : 14, arch: H[7], tip: H[8] }); cnt('horn'); } }
+    if (lvl === 0) for (const H of HORN2) for (const sg of [1, -1]) { const p = skP(H[0], sg > 0 ? H[1] : PI - H[1], 0.02), ce = cos(H[2]); needle(Bd, p, [-ce * cos(H[3]), sg * ce * sin(H[3]), sin(H[2])], [sin(H[2]), sg * 0.5, cos(H[2])], H[4], H[5], { nu: lo ? 3 : 10, arch: 0.07, th: 0.5, mF: H[6] ? MT.GOLD : TI }); }
     return seal(Bd); }
   function jawMesh(q) { const Bd = mk(q), Q = n => max(4, round(n * q)), lo = q < 0.75, K = (n, b, g) => kn(max(2, round(n * (lo ? 0.6 : 1))), b, lo ? 0 : g);
     const JP = (sg, xf, tf, lf, U, V, th, m, o) => plateS(Bd, (u, v, d) => { const t = tf(u, v); return jw(xf(u, v), sg > 0 ? t : PI - t, lf(u, v) + d); }, U, V, th, m, o);
@@ -525,6 +528,7 @@ const BAHA_GL = (() => {
     const RR = z => lerp(r, r1, cl(z / H * 0.5 + 0.5)), F = (z, a, k) => { const rr = RR(z) + k; return [rr * cos(a), rr * 0.94 * sin(a), z]; };
     Bd.tube([0, 0, -0.62 * H], [0, 0, 0.62 * H], r * 0.95, r1 * 0.93, MT.tiRecess, { seg: Q(14), cap0: 'flat', cap1: 'flat' });
     plateS(Bd, (u, v, d) => { const a = (v * 2 - 1) * 0.98 * (1 - 0.1 * u), z = lerp(0.62, -0.24, u) * H - 0.86 * H * tent(v); return F(z, a, 0.06 + 0.34 * u + d); }, lo ? [0, 0.08, 0.84, 1] : [0, 0.05, 0.3, 0.6, 0.86, 1], lo ? [0, 0.05, 0.5, 0.95, 1] : [0, 0.03, 0.07, 0.28, 0.5, 0.72, 0.93, 0.97, 1], 0.3, MT.GOLD, { rim: MT.goldEdge, wall: MT.tiRecess, cr: 0.5, bv: 0.13, h: (u, v) => 0.1 * tent(v) });
+    { const vs = lo ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]; surfK(Bd, (u, v) => F(lerp(0.98, 0.56, u) * H - 0.86 * H * tent(v), (v * 2 - 1) * 0.95, 0.1), [0, 1], vs, MT.goldEdge, { e: () => 1, flip: true }); }   /* (the bright line of the V in the recess between two of them) */
     const nr = 4; for (let row = 0; row < 2; row++) for (const sg of [1, -1]) for (let j = 0; j < nr; j++) { const a = 1.12 + (j + (row ? 0.5 : 0)) * 0.6; if (a > PI + 0.05) continue; if (row === 0 && j === nr - 1 && a > PI - 0.1 && sg < 0) continue;
       scaleS(Bd, F, (row ? -0.06 : 0.44) * H, sg * a, 1.0 * H, 0.42, 0.04, 0.3 + 0.12 * (j > 1 ? 1 : 0), 0.1, lo, TI); }
     { const up = [-0.5, 0, 0.85], L = lerp(2.7, 4.6, i / (NNK - 1)); needle(Bd, [-r * 0.86, 0, 0.1 * H], [-0.66, 0, -0.75], up, L, 0.42, { nu: lo ? 4 : 9, arch: 0.1 });
