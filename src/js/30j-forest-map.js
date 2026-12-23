@@ -31,7 +31,7 @@ const AF_MAP = (() => {
     const { MW, MH, K, H, secD, bandOf, SW, NOH } = T, N = MW * MH, px = new Uint8ClampedArray(N * 4), Q = T.Q || 4;
     for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
       const i = y * MW + x, k = K[i], d = secD[(y >> 4) * SW + (x >> 4)] || 0, B = BANDS[bandOf[d] || 0]; let c, f = 1;
-      if (k === 0) { c = B.mass; f = 0.86 + (((x * 7 + y * 13) % 5) * 0.035); }
+      if (k === 0) { c = B.mass; f = 0.92 + ((((x * 73856093) ^ (y * 19349663)) >>> 3) & 7) * 0.012; }   /* (a little grain, so the mass is not a flat fill) */
       else if (k === 8) c = AIR; else if (k === 7) c = WATER;
       else { c = k === 3 ? ARENA : k === 4 ? B.path : k === 5 ? PASSAGE : k === 6 ? SHELF : B.pad;
         const z = d ? D.districts[d - 1] : null, h = H[i]; if (z && h !== NOH) f = 0.8 + 0.3 * clamp((h / Q - z.altM) / Math.max(4, z.riseM), 0, 1); }
@@ -121,7 +121,7 @@ AF.mod('map', (X, made) => {
   const D = AF.D, me = X.me, g = X.g, World = made.world || null, hyp = Math.hypot, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const M = AF_MAP, ARC = typeof arc !== 'undefined' ? arc : null, DOC = typeof document !== 'undefined' ? document : null;
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  const coarse = (() => { try { return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })();
+  const coarse = (() => { try { return (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0); } catch (e) { return false; } })();
   const calm = () => !!((typeof reduceMotion !== 'undefined' && reduceMotion) || (typeof st !== 'undefined' && st && st.lowFx));
   const font = () => (typeof arcFont !== 'undefined' ? arcFont : 'sans-serif');
   const stats = { baseMs: 0, basePx: 0, snaps: 0, snapMs: 0, miniDraws: 0, miniMs: 0, staticDraws: 0, staticMs: 0, dynDraws: 0, dynMs: 0, opens: 0, taps: 0 };
@@ -310,7 +310,7 @@ AF.mod('map', (X, made) => {
   function frame(ms) {
     if (!sheet.open) return; sheet.raf = requestAnimationFrame(frame); const dt = Math.min(0.1, Math.max(0, (ms - sheet.lastMs) / 1000)); sheet.lastMs = ms;
     if (ARC && (!ARC.open || ARC.state !== 'play')) { self.close(); return; }      /* (the stage ended under the sheet) */
-    if (ARC && !ARC.paused) ARC.paused = true;                                      /* (a controller's Start toggles the pause: the stage stays held while the sheet is up) */
+    if (ARC && !ARC.paused) { self.close(); return; }                               /* (a controller's Start toggled the stage's pause, which the sheet was holding: play is on again, so the sheet goes) */
     padPoll(dt); if (!sheet.open) return;
     if (measure()) { sheet.v = sheet.layers.length > 1 ? M.fitRect(sheet.vw, sheet.vh, AF.district(sheet.layers[sheet.layers.length - 1].d).plot, 0.94) : M.clampView(sheet.v || M.whole(sheet.vw, sheet.vh), sheet.vw, sheet.vh); sheet.dirty = true; }
     if (ms - sheet.lastSnap >= 1000 / M.HZ) { sheet.lastSnap = ms; const H = hunt(); if (H && H.tick) { try { H.tick(); } catch (e) {} } snap(ms); title(); sheet.dirty = true; }
