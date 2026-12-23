@@ -12,6 +12,7 @@ const fs = require('fs'), path = require('path'), { execSync } = require('child_
   const page = T.page, PACK = [[3.2, -2.6], [5.0, -1.2], [1.6, 2.6], [5.2, 2.2], [-2.2, 2.4], [3.6, 0.6], [5.2, 0.4], [-0.6, -3.2]];
   const SEQ = {
     hover: { fps: 10, sec: 0.3, lay: [[3.4, 1.2], [-3.0, 2.2]], pre: `B.place(LAY); const a = B.summon(K, { hold: true }); a.bh.thinkT = 1e9; B.step(2.4); a.life = 25;` },   /* (a still beside the pet: the last frame) */
+    aether: { fps: 15, sec: 5, lay: PACK.slice(0, 6), pre: `B.place(LAY); const a = B.summon(K, { hold: true }); a.bh.thinkT = 1e9; B.step(2.4); a.life = 25;`, at: [2.6, `const a = B.AN.S.list[0]; B.BH.cast(a, 'bind', { chain: true });`] },   /* (the tendrils' light: the hover, then a bind) */
     crossL: { fps: 30, sec: 1.3, lay: [[-3.6, 0.4]], pre: `B.place(LAY); const a = B.summon(K, { hold: true }); B.step(0.9); B.BH.cast(a, 'cross');` },
     starL: { fps: 20, sec: 2.1, lay: [[-3.4, 0.4], [-4.2, 1.0], [-3.0, 1.4], [-4.0, -0.2]], pre: `B.place(LAY); const a = B.summon(K, { hold: true }); B.step(0.9); B.BH.cast(a, 'star');` },
     packfight: { fps: 15, sec: 9, lay: PACK, pre: `B.place(LAY.map(q => [q[0], q[1], { free: true, spd: 1.2 }])); const a = B.summon(K, { hold: true }); for (const m of B.mons) { m.x = m.hx; m.y = m.hy; } a.life = 25; a.bh.thinkT = 0;` },   /* (the mind left to itself against a pack that walks) */
@@ -28,7 +29,8 @@ const fs = require('fs'), path = require('path'), { execSync } = require('child_
   for (const name of want) { const Sq = SEQ[name]; if (!Sq) { console.log('unknown', name); continue; } const dir = path.join(OUTD, name); fs.mkdirSync(dir, { recursive: true }); for (const f of fs.readdirSync(dir)) if (/^f\d+\.png$/.test(f)) fs.unlinkSync(path.join(dir, f));
     const t0 = Date.now(), pre = await page.evaluate(({ src, lay, K }) => { const B = window.__BH, LAY = lay; try { new Function('B', 'LAY', 'K', src)(B, LAY, K); } catch (e) { return String(e && e.message); } return 'ok'; }, { src: Sq.pre, lay: Sq.lay, K: +(process.env.K || 3) });
     const n = Math.round(Sq.sec * Sq.fps), files = []; let worst = 0, err = null;
-    for (let i = 0; i < n; i++) { const r = await page.evaluate(h => { const B = window.__BH; B.step(h, Math.min(h, 1 / 30)); return B.draw(); }, 1 / Sq.fps); if (r.e) { err = r.e; break; } worst = Math.max(worst, r.ms);
+    for (let i = 0; i < n; i++) { if (Sq.at && i === Math.round(Sq.at[0] * Sq.fps)) await page.evaluate(src => { new Function('B', src)(window.__BH); }, Sq.at[1]);
+      const r = await page.evaluate(h => { const B = window.__BH; B.step(h, Math.min(h, 1 / 30)); return B.draw(); }, 1 / Sq.fps); if (r.e) { err = r.e; break; } worst = Math.max(worst, r.ms);
       const f = path.join(dir, 'f' + String(i).padStart(3, '0') + '.png'); await page.screenshot({ path: f, timeout: 900000 }); files.push(f); }
     console.log(name, pre, files.length + ' frames', ((Date.now() - t0) / 1000).toFixed(0) + ' s', 'slowest draw ' + worst.toFixed(0) + ' ms', err ? 'DRAW ERROR ' + err : '');
     if (files.length > 2) { try { execSync(`ffmpeg -y -loglevel error -framerate ${Sq.fps} -i ${dir}/f%03d.png -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p" -c:v libx264 -crf 20 ${OUTD}/${name}.mp4`); } catch (e) { console.log('ffmpeg', e.message.slice(0, 200)); }
