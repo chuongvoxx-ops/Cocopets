@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), rd = f => fs.readFileSync(path.join(__dirname, '../src/js', f), 'utf8'); let fails = 0; const ok = (c, s) => { console.log((c ? 'ok   ' : 'FAIL ') + s); if (!c) fails++; };
 const g2 = new Proxy({}, { get: (t, k) => k in t ? t[k] : k === 'createRadialGradient' || k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : () => {}, set: (t, k, v) => { t[k] = v; return true; } }), document = { createElement: () => ({ width: 1, height: 1, getContext: () => g2 }) };
 let w = rd('30d-forest-world.js'); w = w.slice(0, w.indexOf("AF.save.reg('world'")); const st = { lowFx: false }, ctx = { console, performance, document, st, WeakMap };
-const { AF, SC } = vm.runInNewContext([rd('30a-forest-data.js'), rd('30b-forest-core.js'), rd('30c-forest-terrain.js'), w, rd('30d6-forest-flora.js'), rd('30d2-forest-scenery.js'), ';({ AF, SC: AF_SCENERY })'].join('\n'), ctx), T = AF.terrain.get();
+const { AF, SC } = vm.runInNewContext([rd('30a-forest-data.js'), rd('30b-forest-core.js'), rd('30c-forest-terrain.js'), w, rd('30d2-forest-scenery.js'), rd('30d6-forest-flora.js'), ';({ AF, SC: AF_SCENERY })'].join('\n'), ctx), T = AF.terrain.get();
 const mk = (ts, sk) => ({ me: { x: 306, y: 674 }, g: { zoom: 1, t: 0 }, cam: { x: 306, y: 674 }, TS: () => ts, SK: () => sk, W: () => 390, H: () => 844, sx: x => x, sy: y => y, zones: [], mons: [], stale() { this.n = (this.n || 0) + 1; } });
 const CEIL = { phone: 30e6, big: 34e6, few: 9e6 };
 for (const [name, ts, sk, low] of [['phone', 47, 2, false], ['big', 74, 2, false], ['few', 47, 2, true]]) { st.lowFx = low; const X = mk(ts, sk), S = SC.make(X, T); for (const j of S.preload()) j(); let peak = 0, most = 0, worst = '', wrong = 0; const rows = [];

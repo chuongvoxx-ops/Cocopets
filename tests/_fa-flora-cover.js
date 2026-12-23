@@ -4,7 +4,7 @@
 //   node tests/_fa-flora-cover.js            D=1,5,4 only those districts
 const fs = require('fs'), path = require('path'), vm = require('vm'), rd = f => fs.readFileSync(path.join(__dirname, '../src/js', f), 'utf8');
 let w = rd('30d-forest-world.js'); w = w.slice(0, w.indexOf("AF.save.reg('world'"));
-const { AF, SC, F } = vm.runInNewContext([rd('30a-forest-data.js'), rd('30b-forest-core.js'), rd('30c-forest-terrain.js'), w, rd('30d6-forest-flora.js'), rd('30d2-forest-scenery.js'), ';({ AF, SC: AF_SCENERY, F: AF_FLORA })'].join('\n'), { console, performance });
+const { AF, SC, F } = vm.runInNewContext([rd('30a-forest-data.js'), rd('30b-forest-core.js'), rd('30c-forest-terrain.js'), w, rd('30d2-forest-scenery.js'), rd('30d6-forest-flora.js'), ';({ AF, SC: AF_SCENERY, F: AF_FLORA })'].join('\n'), { console, performance });
 const T = AF.terrain.get(), S = SC.make({ me: {}, g: {} }, T), { MW, MH, K, SW } = T, LIM = 0.42, SLACK = 0.13, N = 10, only = process.env.D ? process.env.D.split(',').map(Number) : null;
 const prop = new Set(); for (const q of T.raw.props) for (let i = 0; i < q[3]; i++) prop.add(Math.floor(q[2]) * MW + Math.floor(q[1]) + i);
 const deck = new Uint8Array(MW * MH); for (const p of T.pats) for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.hq[y * p.w + x] >= 0) deck[(p.y + y) * MW + p.x + x] = 1;

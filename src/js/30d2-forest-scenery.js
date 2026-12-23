@@ -12,7 +12,7 @@
    Seeded by the tile, never by chance: the same tree stands in the same place on every visit and in every chunk that shows a part of it.
    make(X, T) -> { paint, drawGround, ents, update, rustle, preload, destroy, stats }. ---------- */
 var AF_SCENERY = (() => {
-  const F = typeof AF_FLORA !== 'undefined' ? AF_FLORA : null; if (!F) return null;
+  let F = null;   /* AF_FLORA: 30d6 is built after this file, so it is taken when a stage is made */
   const GY = 0.72, ZK = 0.695, OVER = 0.42, RISE = 0.45, SLIDE = 0.45, PAR = 0.06, TAU = Math.PI * 2, cl = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, u) => a + (b - a) * u;
   const hsh = (x, y, n) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(n, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
   const nz = (x, y, n) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return lerp(lerp(hsh(i, j, n), hsh(i + 1, j, n), a), lerp(hsh(i, j + 1, n), hsh(i + 1, j + 1, n), a), b); };
@@ -77,6 +77,7 @@ var AF_SCENERY = (() => {
     return (T._scn = { D, U, W, prop }); }
 
   function make(X, T) {
+    F = typeof AF_FLORA !== 'undefined' ? AF_FLORA : null; if (!F) return null;
     const { MW, MH, SW, K, WK, secD, bandOf } = T, { D, U, W, prop } = fields(T), stats = { pics: 0, bytes: 0, bakeMs: 0, flat: 0, again: 0, plains: 0, baked: 0, peak: 0, paints: 0, paintMs: 0, plants: 0, live: 0, tall: 0, err: '' }, PX = makePics(stats, p => { for (const [ck, S2] of miss) if (S2.delete(p.k + p.v) && !S2.size) { miss.delete(ck); again(ck & 4095, ck >> 12); } }), GRD = typeof AF_GROUND !== 'undefined' && typeof AF_ART !== 'undefined' ? AF_GROUND : null;
     /* ground pictures painted with stand-ins, and what each still waits for: painted once more when the last of it is there */
     const miss = new Map(), again = (cx, cy) => { stats.again++; if (GRD) GRD.dirty(cx * 8 + 4, cy * 8 + 4, cx * 8 + 4, cy * 8 + 4); else if (X.stale) X.stale(cx * 8 + 4, cy * 8 + 4); };
@@ -149,7 +150,7 @@ var AF_SCENERY = (() => {
     /* ======================= the living part ======================= */
     const low = () => !!(typeof st !== 'undefined' && st && st.lowFx), calm = () => typeof reduceMotion !== 'undefined' && !!reduceMotion, flatLand = low;
     const me = X.me, g = X.g; let t = 0, lastS = 0, need = '', slow = 0, half = false; const leaves = [], who = [], LAST = new WeakMap();
-    const sharp = () => X.TS() * Math.min(1.5, Math.max(1, X.SK ? X.SK() / (g.zoom || 1) : 1.5)) * 1.05;
+    const sharp = () => Math.round(X.TS() * Math.min(1.5, X.SK ? X.SK() : 1.5)) * 1.05;
     /* every picture a band can ask for, the commonest first */
     const LISTS = {}; function names(set, d) { const id = set + '|' + d; if (LISTS[id]) return LISTS[id]; const N = new Set(); if (set < 3) { const B = KIT[set]; for (const q of ['tall', 'mid', 'low', 'under']) for (const e of B[q]) N.add(e[0]); if (B.water) N.add(B.water); } for (const k of ['tuft', 'vinefall', 'fern', 'rootmat', F.FLW[d]]) if (k) N.add(k); if (d) N.add('hero' + d); const out = []; for (const k of N) for (let v = 0; v < F.SP[k].n; v++) out.push([k, v]); return (LISTS[id] = out); }
     /* the bands and districts within REACH of the pet: what they need is asked for (nearest first), the rest let go */

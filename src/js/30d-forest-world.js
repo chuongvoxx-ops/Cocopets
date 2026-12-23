@@ -533,7 +533,7 @@ AF.mod('world', (X, made) => {
     STEP_M: STEP / QM, WALL_M: (WALL + 1) / QM, SEE_M: SEE / QM,
     /* 5.4: what the engine asks */
     engine: { block, blocked, move, los: losXY, flow, petMode: () => (hopping() ? 1 : 0), air, land, holds: holdsBody, canHit, canHurt, sees, hides, canPick, /*<FA-world>*/ chunk: (cx, cy, TS, k) => (GR && GR.chunk(cx, cy, TS, k)) || chunk(cx, cy, TS, k), backdrop: (c, W, Hh, Tz) => (GR ? GR.back(c, W, Hh, Tz, X.cam, calm() ? 0 : g.t, PAL[bandOf[secD[sectorOf(X.cam.x, X.cam.y)] || 1]].mist) : backdrop(c, W, Hh, Tz)), open: GR ? GR.openAt : null, lay: c => { if (GR) GR.lay(c, X.W(), X.H(), X.TS() * (g.zoom || 1), X.cam); } /*</FA-world>*/ },
-    start() { /*<FA-world>*/ if (typeof AF_ART !== 'undefined') AF_ART.enter({ res: X.TS() * artK(), light: band(secD[sectorOf(me.x, me.y)] || 1) }); if (GR) GR.want(secD[sectorOf(me.x, me.y)] || 1); /*</FA-world>*/ const h = nearest(Math.floor(me.x), Math.floor(me.y), X.F.forest && X.F.forest.z != null ? X.F.forest.z * QM : 0); me.afq = h === NOH ? 0 : h; me.fl = h === NOH ? 0 : bfl; me.afx = me.x; me.afy = me.y; noteFoothold(); sectorTick(); },
+    start() { /*<FA-world>*/ if (typeof AF_ART !== 'undefined') AF_ART.enter({ light: band(secD[sectorOf(me.x, me.y)] || 1) }); /* (the engine is still being made here: its tile size and sharpness come with preload) */ /*</FA-world>*/ const h = nearest(Math.floor(me.x), Math.floor(me.y), X.F.forest && X.F.forest.z != null ? X.F.forest.z * QM : 0); me.afq = h === NOH ? 0 : h; me.fl = h === NOH ? 0 : bfl; me.afx = me.x; me.afy = me.y; noteFoothold(); sectorTick(); },
     update(dt) {
       /*<FA-world>*/ if (typeof AF_ART !== 'undefined') { AF_ART.setRes(X.TS() * artK()); AF_ART.pump(3); } if (GR) GR.tick(X); /*</FA-world>*/
       /*<FA-flora>*/ if (SCN) SCN.update(dt); /*</FA-flora>*/
@@ -541,7 +541,7 @@ AF.mod('world', (X, made) => {
       else if (dropping) { if (me.jump || me.ride || me.leap || me.swIn || me.dead) dropping = false; else { dropV -= 34 * dt; me.z = Math.max(0, (me.z || 0) + dropV * dt); if (me.z <= 0) { me.z = 0; dropping = false; puff(Math.min(1.6, 0.6 - dropV * 0.06)); if (X.sfx && X.sfx.note) X.sfx.note(150, 0.07, 'sine', 0.14, 96); } } }
     },
     slow() { noteFoothold(); sectorTick(); },
-    drawGround, ents, cam: () => null, /*<FA-world>*/ preload: () => (GR ? GR.preload(secD[sectorOf(X.M.start.x, X.M.start.y)] || 1) : []).concat(/*<FA-flora>*/ SCN ? SCN.preload() : [] /*</FA-flora>*/), /*</FA-world>*/ scenery: SCN,
+    drawGround, ents, cam: () => null, /*<FA-world>*/ preload: () => (GR ? AF_ART.setRes(X.TS() * artK()) || GR.preload(secD[sectorOf(X.M.start.x, X.M.start.y)] || 1) : []) /*<FA-flora>*/ .concat(SCN ? SCN.preload() : []), scenery: SCN, /*</FA-flora>*/ /*</FA-world>*/
     destroy() { /*<FA-flora>*/ if (SCN) SCN.destroy(); /*</FA-flora>*/ /*<FA-world>*/ if (typeof AF_ART !== 'undefined') AF_ART.leave(); if (GR) GR.leave(); /*</FA-world>*/ deckPics.forEach(cv => { try { cv.width = cv.height = 1; } catch (e) {} }); deckPics.clear(); propPics.forEach(cv => { try { cv.width = cv.height = 1; } catch (e) {} }); propPics.clear(); lines.clear(); if (fall) { g.petK = fall.petK; fall = null; } for (let s = 0; s < lvl.length; s++) if (lvl[s]) { for (let v = lvl[s]; v > 0; v--) AF.emit('af:sector:out', { sector: s, level: LV[v] }); lvl[s] = 0; } },
     /* for tests and the developer's overlay */
     _dbg: { best, lowest, nearest, onFloor, holds, lvl, get fall() { return fall; }, get dropping() { return dropping; }, sectorTick, noteFoothold, startFall, wall },
