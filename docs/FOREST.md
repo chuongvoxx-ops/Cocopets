@@ -1259,3 +1259,19 @@ game size and enlarged, with Rift 13 crops beside them, in a page without the ga
 **The ground's hooks** (`src/js/30d5-forest-ground.js`, global `AF_GROUND`): `onChunk` (painted once into the ground pictures; trees, undergrowth), `onFar` (the far
 view through open air), `onAir` (each frame over the ground), and the drawn shape: `sd(kind, x, y)`, `outline(kind, box, inset)`, `airIn(box)`. Under the forest
 mass ('solid') the ground paints a dark floor of roots and litter up to its organic edge: whoever fills it stands on that.
+
+### FA-props (the graphics round: props, devices, traps, effects, icons)
+
+- **Files.** `30e9-forest-traverse-gl.js` (`AF_PK`: the shared part, devices, lips, traps), `30i4-forest-props.js` (`AF_PROPS`: ore, patches, camps, breakables),
+  `30g9-forest-fx.js` (`AF_FX`). Every hook in another file is marked `<FA-props>` and asks `typeof` first; without WebGL2, or while a picture is not painted
+  yet, the plain drawing of pass 1 stands in.
+- **Models** are functions `(B[, i, n]) => shape` in tiles (x east, y to the viewer, z up, the foot at 0), written with `AF_PK.mk`'s shapes over the art kit's mesh. `AF_PK.pic(key,
+  model, o)` bakes one through the kit and keeps it (`o.top`: from straight above; `o.frames`: poses). Over `AF_PK.CAP` (14 MB) what was not drawn for 8 s is let go.
+- **Effects.** `AF_FX.boss(b, kind, c, sub)` is the bodies' effect hook (30g `fx`): true means the move is drawn here. A move's record may have `tell, strike, run, sub, end` (moments) and
+  `ground, over, air` (drawings); they read the cast's LIVE shapes (`sub.s(u)`, `sub.sw`), so what is seen is what is tested. A boss without a record gets the plain style its sub-hits name.
+  From another file: `AF_FX.cur` is the running stage's instance (`earth, water, burst, stand, mark, wave, crown, bolt, flock, clash`).
+- **Order.** Marks and water lie under the red areas (the traverse module's ground is drawn before the bosses'); a trap's own red is drawn after the thing that lies there. The current
+  of Floodplain alone is laid over its red while it strikes, inside the rim.
+- **Next pass.** `AF_PROPS.BREAK` (nine looks: whole, four pieces, what is left; `drawBreak`), the crosswind log, its rib and the burst fig (`AF_PK.TRAP.wind, rib, fig, figGone`), the
+  cut herbs and mushrooms (`patchEnts`' fourth argument) are built and wait for their rules. The patches stand as plants: they offer nothing yet.
+
