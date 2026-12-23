@@ -75,7 +75,7 @@ vec4 flora(float m,float e,float a,vec3 P,vec3 N){
   else if(m<57.5){s=vec3(.07,.17,.12);b=vec3(.26,.42,.20);h=vec3(.64,.70,.34);t=vec3(.8,.84,.4);}
   else{s=vec3(.03,.19,.13);b=vec3(.13,.45,.24);h=vec3(.45,.72,.34);t=h;gl=.4;}
   vec3 hv=mix(vec3(.84,.96,1.12),vec3(1.12,1.03,.84),hu);b*=hv;h*=hv;
-  float w=clamp(nl*.5+.5,0.,1.);w=pow(w,1.55)*(.27+.73*sh);
+  float w=clamp(nl*.5+.5,0.,1.);w=pow(w,1.38)*(.35+.65*sh);
   c=mix(s,b,smoothstep(.04,.40,w));c=mix(c,h,smoothstep(.46,1.,w)*(.25+.75*sh));
   c*=mix(vec3(.92,1.10,1.28),vec3(1.20,1.12,.92),smoothstep(.12,.72,w));c+=vec3(.018,.045,.028);
   float rib=1.-smoothstep(.0,.16,x);
@@ -304,7 +304,7 @@ vec4 flora(float m,float e,float a,vec3 P,vec3 N){
   const KM = new Map(), kit = (k, v) => { const key = k + '|' + (v | 0); let g = KM.get(key); if (g) return g; const m = mesh(k, v), B = AF_ART.builder(1); for (let i = 0; i < m.P.length; i += 3) { B.m(m.A[i]); B.vert([m.P[i], m.P[i + 1], m.P[i + 2]], [m.N[i], m.N[i + 1], m.N[i + 2]], m.A[i + 1], m.A[i + 2], 0, 0); } for (let i = 0; i < m.I.length; i += 3) B.tri(m.I[i], m.I[i + 1], m.I[i + 2]); g = B.done(); KM.set(key, g); return g; };
   const link = () => { if (typeof AF_ART === 'undefined' || AF_ART.MAT.has(40)) return; const run = 'floraS(s);';
     AF_ART.mat(40, { n: 'flora: the shared source', g: '}\n' + GLSL + `void floraS(inout S s){float m=floor(s.id);if(m>58.5&&m<59.5)m=40.;vec3 y=pow(flora(m,s.q.x,s.q.y,s.p,s.n).rgb,vec3(2.2)),q=1.-.42*y,c=(sqrt(q*q+.48*y)-q)/.24;s.a=c*KA;s.em=c*KE;s.ro=.62;s.ri=.4;s.tr=m<59.?.25:0.;}
-void m40b(inout S s){`.replace('KA', '.46').replace('KE', '.56') });
+void m40b(inout S s){`.replace('KA', '.47').replace('KE', '.60') });
     for (const o of [LF, WD, FL]) for (const k in o) if (o[k] !== 40) AF_ART.mat(o[k], { n: 'flora ' + k, g: run }); };
   const API = { kit, link, FB, bez, onto, rnd, nrm, add, sub, mul, mad, dot, cross, cl, lerp, LF, WD, FL, GLSL, SUN, cluster, crown, trunk, root, vine, flower, frond, bigLeaf, opens, SP, FLW, mesh, limb, drop: (k, v) => { if (k == null) { MESH.clear(); KM.clear(); } else { MESH.delete(k + '|' + (v | 0)); KM.delete(k + '|' + (v | 0)); } } };
   link(); return API;
