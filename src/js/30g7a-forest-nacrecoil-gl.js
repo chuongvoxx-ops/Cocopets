@@ -17,8 +17,8 @@ const AF_NACRE = (() => {
      fin is the one that stands up before Sluice; the two tail lobes stream behind */
   const FINS = [];
   const fin = (s, phi, len, ch, nr, back, o) => FINS.push(Object.assign({ s, phi, L: len, ch, nr, back, i: FINS.length }, o || {}));
-  fin(0.75, 0.3, 1.45, 0.95, 5, 0.8); fin(2.75, -0.42, 1.7, 1.1, 5, 0.78); fin(4.6, 0.42, 1.5, 0.95, 5, 0.8); fin(6.4, -0.1, 1.1, 0.7, 4, 0.75, { last: 1 });
-  for (const g of [1, -1]) { fin(1.15, 1.3 * g, 1.6, 0.8, 5, 0.85, { pair: g }); fin(3.7, 1.4 * g, 1.2, 0.7, 4, 0.9, { pair: g }); fin(5.6, 1.4 * g, 0.9, 0.55, 4, 0.95, { pair: g }); fin(7.95, 0.85 * g, 2.5, 0.4, 5, 1.2, { pair: g, tail: 1 }); }
+  fin(0.75, 0.3, 1.65, 0.95, 5, 0.8); fin(2.75, -0.42, 2.05, 1.2, 5, 0.78); fin(4.6, 0.42, 1.85, 1.05, 5, 0.8); fin(6.4, -0.1, 1.1, 0.7, 4, 0.75, { last: 1 });
+  for (const g of [1, -1]) { fin(1.15, 1.3 * g, 1.85, 0.85, 5, 0.85, { pair: g }); fin(3.7, 1.4 * g, 1.2, 0.7, 4, 0.9, { pair: g }); fin(5.6, 1.4 * g, 0.9, 0.55, 4, 0.95, { pair: g }); fin(7.95, 0.85 * g, 2.8, 0.45, 5, 1.2, { pair: g, tail: 1 }); }
   /* the frill of the head: three a side, on the skull */
   for (const g of [1, -1]) { fin(0, 0.75 * g, 1.2, 0.42, 4, 1.0, { pair: g, hd: [-0.12, 0.3 * g, 0.24] }); fin(0, 1.45 * g, 1.05, 0.4, 4, 0.95, { pair: g, hd: [0.0, 0.38 * g, 0.02] }); fin(0, 2.05 * g, 0.7, 0.32, 3, 0.9, { pair: g, hd: [0.02, 0.33 * g, -0.16] }); }
   const NB = FN + FINS.length * 2;
@@ -39,7 +39,7 @@ const AF_NACRE = (() => {
       const pl = (s0, a0, len, ha, lift, rim, nu, nv, sd) => { const at = (u, q) => { const w = pow(sin(PI * (0.24 + 0.76 * u)), 0.8) * (1 - 0.15 * u); return skin(s0 + len * (u - 0.1 * abs(q) * u), a0 + ha * w * q, 0.018 + lift * u * u + 0.03 * (1 - q * q) * sin(PI * u)); };
         G.sheet((u, v) => at(u, v * 2 - 1), G.n(nu), G.n(nv), NAC, { out: [0, sin(a0), cos(a0)], a: u => u * 0.98 + sd, x: (u, v) => abs(v * 2 - 1) });
         const P = [], K = G.n(5); for (let i = 0; i <= K; i++) P.push(at(0.12 + 0.88 * i / K, -1)); for (let i = K - 1; i >= 0; i--) P.push(at(0.12 + 0.88 * i / K, 1)); G.wire(P, () => rim, GOLD, 3, { up: [0, sin(a0), cos(a0)] }); };
-      for (let i = 0; i < 21; i++) { const s = 0.3 + i * 0.355, r = rad(s); pl(s, 0, 0.76 * (0.6 + 0.8 * r), 0.5, 0.1 * (0.5 + r), 0.016 + 0.018 * r, 4, 4, i); }
+      for (let i = 0; i < 21; i++) { const s = 0.3 + i * 0.355, r = rad(s); pl(s, 0, 0.78 * (0.6 + 0.8 * r), 0.44, 0.1 * (0.5 + r), 0.016 + 0.018 * r, 4, 4, i); }
       /* the breast: long chevrons down the sides of the neck and at the great bends */
       for (const g of [1, -1]) { for (let i = 0; i < 4; i++) pl(0.35 + i * 0.42, g * 1.72, 0.78, 0.42, 0.05, 0.022, 4, 3, 30 + i); for (let i = 0; i < 3; i++) pl(3.0 + i * 0.5, g * 1.5, 0.62, 0.3, 0.04, 0.018, 3, 2, 40 + i); }
     }); }
@@ -98,7 +98,7 @@ const AF_NACRE = (() => {
     const SC = `vec2 g=vec2(s.q.x*5.4,s.q.y*9.);float d=1.,hs=0.;vec2 ci=vec2(0.);for(int k=1;k>=0;k--){float i=floor(g.x)-float(k),y=g.y-.5*mod(i,2.),j=floor(y);vec2 e=vec2(g.x-i,y-j-.5);float r=e.x*e.x/1.95+e.y*e.y/.30;if(r<1.){d=r;ci=vec2(i,j);hs=e.x;break;}}`;
     AF_ART.mat(200, { n: 'river hide: wet teal scales, a gold seam, a cream belly of broad scutes', g: `${SC}${HURT}
       float f=fine(s,5.4),v=s.q.y,nv=sat(dot(s.n,s.v)),rnd=h21(ci+3.);float bel=sm(.615,.64,v),seam=(1.-sm(.0,.022,abs(v-.615)));
-      vec3 deep=lin(vec3(.02,.20,.27)),mid=lin(vec3(.03,.42,.46)),hi=lin(vec3(.18,.76,.70));
+      vec3 deep=lin(vec3(.01,.16,.23)),mid=lin(vec3(.02,.36,.41)),hi=lin(vec3(.14,.70,.66));
       float hue1=fract(rnd*1.7+s.q.x*.31);vec3 t=mix(deep,mid,sat(.35+.75*rnd*f+.35*(1.-f)-.5*v));t=mix(t,hi,.55*sm(.45,.95,sat(hs/1.35))*f*(.4+.6*rnd));t=mix(t,lin(vec3(.42,.45,.86)),.30*sm(.55,1.,sin(s.q.x*2.1+nv*4.+rnd*2.5))*f);
       t*=mix(1.,.34,sm(.72,1.,d)*f);t+=lin(vec3(.45,.86,.72))*.24*sm(.42,.62,d)*(1.-sm(.66,.80,d))*f;
       float bx=fract(s.q.x*3.6);vec3 b=mix(lin(vec3(.80,.72,.60)),lin(vec3(.97,.94,.86)),sm(.0,.7,bx));b*=mix(1.,.55,1.-sm(.0,.12,bx));b=mix(b,b*vec3(1.05,.93,1.08),sm(.5,.9,vn(s.p*3.)));
@@ -106,13 +106,13 @@ const AF_NACRE = (() => {
       s.a=mix(s.a,lin(vec3(.10,.07,.09)),ck*.85);s.oc=1.-.5*sm(.7,1.,d)*f*(1.-bel)-.4*ck;
       float run=sm(.50,.70,vn(vec2(s.q.x*2.2-s.t*1.1,v*11.))*.6+vn(vec2(s.q.x*6.-s.t*2.,v*23.))*.4)*s.f0.x;s.ro=mix(.30,.12,run)+.25*bel+.4*ck;s.a=mix(s.a,s.a*1.25+.05,run*.6);s.em=vec3(.5,.62,.6)*run*pow(nv,6.)*.16+s.f0.w*vec3(.5);s.ri=1.5;s.tr=.06;` });
     AF_ART.mat(201, { n: 'mother of pearl: a pearl ground whose colour turns with the eye', g: `${HURT}float nv=sat(dot(s.n,s.v)),u=fract(s.q.x+.001),k=floor(s.q.x);float n1=vn(s.p*vec3(3.1,4.,4.)+k),n2=fb(s.p*6.+k*1.7);float ph=nv*1.15+n1*.75+n2*.35+k*.13+s.t*.035;
-      vec3 ir=.5+.5*cos(6.283*(ph+vec3(.0,.36,.68)));vec3 base=mix(lin(vec3(.62,.62,.76)),lin(vec3(.88,.86,.88)),sm(.25,.8,n2));s.a=mix(base,base*(.40+.80*ir),.55);
-      float ln=sin((u*13.+abs(s.q.y)*5.+n1*2.5)*3.14)*.5+.5;s.a*=.90+.14*ln*fine(s,14.);s.a*=mix(.40,1.,sm(.0,.45,u));s.a=mix(s.a,s.a*vec3(.66,.95,.98),sm(.5,1.,abs(s.q.y))*.5);s.n=bmp(s,ln*.004+n2*.012-abs(s.q.y)*abs(s.q.y)*.01);
+      vec3 ir=.5+.5*cos(6.283*(ph+vec3(.0,.36,.68)));vec3 base=mix(lin(vec3(.52,.56,.70)),lin(vec3(.82,.80,.84)),sm(.25,.8,n2));s.a=mix(base,base*(.36+.84*ir),.55);
+      float ln=sin((u*13.+abs(s.q.y)*5.+n1*2.5)*3.14)*.5+.5;s.a*=.90+.14*ln*fine(s,14.);s.a*=mix(.28,1.,sm(.0,.55,u));s.a=mix(s.a,s.a*vec3(.66,.95,.98),sm(.5,1.,abs(s.q.y))*.5);s.n=bmp(s,ln*.004+n2*.012-abs(s.q.y)*abs(s.q.y)*.01);
       s.a=mix(s.a,lin(vec3(.17,.24,.28)),sat(ck*1.3));s.a*=1.-.22*hk;s.ro=.20+.45*ck+.15*hk;s.em=ir*.03*(1.-hk*.7)+s.f0.w*vec3(.5);s.ri=1.6;s.tr=.12;` });
     AF_ART.mat(202, { n: 'river gold', g: `${HURT}float a=vn(s.p*9.),b=vn(vec2(s.q.x*26.,s.q.y*6.));s.a=mix(lin(vec3(.86,.56,.14)),lin(vec3(1.,.82,.36)),sat(a*.7+.35));s.me=.45;s.ro=.24+.14*b+.3*hk;s.n=bmp(s,b*.003);s.a=mix(s.a,lin(vec3(.30,.22,.12)),ck*.7);s.em=s.a*.12+s.f0.w*vec3(.5);s.ri=1.4;` });
     AF_ART.mat(203, { n: 'fin: a wet membrane between rays, teal at the root, mint, then rose at the edge', v: `float k=x.z;if(k>0.){float a=uTm*3.1+P.x*3.4+P.z*2.2;P.y+=k*(.085*sin(a)+.045*sin(a*2.1+1.7))*f1.x;}`,
       g: `${HURT}float u=sat(s.q.x),r=fract(s.q.y),m=min(r,1.-r),nv=sat(dot(s.n,s.v));float ray=1.-sm(.03,.10,m),fil=(1.-sm(.0,.5,abs(fract(s.q.y*5.)-.5)))*fine(s,9.);float w=vn(vec2(s.q.y*1.3,u*3.));
-      vec3 c=mix(lin(vec3(.02,.36,.42)),lin(vec3(.24,.74,.68)),sm(.05,.6,u));c=mix(c,lin(vec3(.80,.74,.90)),sm(.55,.95,u+.34*(w-.5))*.72);c=mix(c,lin(vec3(.86,.96,.95)),sm(.9,1.,u)*.5);vec3 ir=.5+.5*cos(6.283*(nv*.9+u*.8+w*.5+s.t*.03+vec3(0.,.36,.68)));c*=.72+.36*ir;c*=.80+.22*fil;
+      vec3 c=mix(lin(vec3(.01,.28,.36)),lin(vec3(.16,.66,.62)),sm(.05,.65,u));c=mix(c,lin(vec3(.72,.70,.86)),sm(.62,1.,u+.34*(w-.5))*.6);c=mix(c,lin(vec3(.86,.96,.95)),sm(.9,1.,u)*.5);vec3 ir=.5+.5*cos(6.283*(nv*.9+u*.8+w*.5+s.t*.03+vec3(0.,.36,.68)));c*=.72+.36*ir;c*=.80+.22*fil;
       c=mix(c,lin(vec3(.90,.72,.36)),ray*.55*(1.-u*.6));s.a=c;s.n=bmp(s,ray*.012+sin(r*3.14)*.03*u);s.tr=.7;s.ro=.28;s.em=c*(.05+.05*u)+s.f0.w*vec3(.5);s.ri=1.3;s.sh=.25;float tear=sm(.62,.74,vn(vec2(s.q.y*2.7,u*4.)+3.))*sm(.45,.9,u);if(tear*hk>.42)s.al=0.;` });
     AF_ART.mat(204, { n: 'ivory: whiskers, beard, fangs', g: `float u=s.x.y;s.a=mix(lin(vec3(.84,.78,.72)),lin(vec3(1.,.99,.96)),sm(0.,.5,u)*.6+.4*vn(s.p*8.));s.ro=.34;s.tr=.35;s.sh=.3;s.em=s.a*.10+s.f0.w*vec3(.5);s.ri=1.2;` });
     AF_ART.mat(205, { n: 'the pearl: deep layers of light', g: `float nv=sat(dot(s.n,s.v)),n=fb(s.p*3.3+vec3(0.,s.t*.12,0.)),n2=vn(s.p*7.-s.v*.8);vec3 ir=.5+.5*cos(6.283*(nv*1.05+n*.75+s.t*.05+vec3(.02,.36,.66)));vec3 b=mix(lin(vec3(.80,.70,.84)),lin(vec3(.93,.90,.90)),n);s.a=b*(.30+.62*ir)*mix(.55,1.,sm(.1,.7,nv));s.ro=.07;s.tr=.3;s.ri=1.8;
