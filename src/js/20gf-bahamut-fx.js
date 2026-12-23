@@ -100,8 +100,8 @@ void main() {
       else T = 0.02 + 0.5 * low + 0.46 * sh * (0.4 + 0.6 * exp(-max(0.0, r - 3.0) * 0.25)) + 0.1 * deep + 0.08 * f.y - 0.16 * (1.0 - sh) + 0.3 * (n3(vec3(p.xy * 0.9, uH.w * 0.8 + p.z)) - 0.5);
       T *= uH.x * (1.0 - uH.y * (0.62 - 0.3 * f.y)); lit = 0.35 + 0.65 * sh;
       vec3 smoke = mix(vec3(0.17, 0.03, 0.032), vec3(0.1, 0.036, 0.042), uH.y) * (0.35 + 1.7 * lit), c = heat(T) * (0.8 + 0.35 * lit) + smoke * (1.0 - smoothstep(0.1, 0.5, T));
-      float k = 1.0, bh = smoothstep(-0.5, 0.5, uPet.w - p.y); k = mix(mix(0.1, 0.0, bh), 1.0, pd); float a = (1.0 - exp(-dens * 3.4 * st)) * k; C += (1.0 - A) * a * c; A += (1.0 - A) * a; }
-    if (fb < 0.9 && uG.w < 0.99) { float nz = n3(p * 1.1 + vec3(uQ.x, 0.0, -uH.w * 2.2)) * 0.65 + n3(p * 2.7 - vec3(0.0, uQ.x, uH.w * 3.0)) * 0.35, e = smoothstep(0.55, -0.7, fb + (nz - 0.5) * 1.7) * (1.0 - uG.w); if (e > 0.004) { float TT = (0.58 + 0.75 * smoothstep(0.5, -0.32 * uG.z, fb + (nz - 0.5) * 2.4)) * (1.12 - 0.5 * uG.w), bh = smoothstep(-0.5, 0.5, uPet.w - p.y), k = mix(mix(0.1, 0.0, bh), 1.0, pd), a = (1.0 - exp(-e * 1.7 * st)) * k; C += (1.0 - A) * a * heat(TT); A += (1.0 - A) * a; } }
+      float k = 1.0, bh = smoothstep(-0.5, 0.5, uPet.w - p.y); k = mix(mix(0.012, 0.0, bh), 1.0, pd);   /* (at every step of the march: in front of the Cocopet about a tenth is left of the whole depth) */ float a = (1.0 - exp(-dens * 3.4 * st)) * k; C += (1.0 - A) * a * c; A += (1.0 - A) * a; }
+    if (fb < 0.9 && uG.w < 0.99) { float nz = n3(p * 1.1 + vec3(uQ.x, 0.0, -uH.w * 2.2)) * 0.65 + n3(p * 2.7 - vec3(0.0, uQ.x, uH.w * 3.0)) * 0.35, e = smoothstep(0.55, -0.7, fb + (nz - 0.5) * 1.7) * (1.0 - uG.w); if (e > 0.004) { float TT = (0.58 + 0.75 * smoothstep(0.5, -0.32 * uG.z, fb + (nz - 0.5) * 2.4)) * (1.12 - 0.5 * uG.w), bh = smoothstep(-0.5, 0.5, uPet.w - p.y), k = mix(mix(0.012, 0.0, bh), 1.0, pd), a = (1.0 - exp(-e * 1.7 * st)) * k; C += (1.0 - A) * a * heat(TT); A += (1.0 - A) * a; } }
     s -= st; }
   gl_FragColor = vec4(min(C, vec3(1.0)), A); }`;
     const UN = ['uB', 'uS', 'uG', 'uH', 'uPet', 'uQ'], ST = { W: 0, H: 0, draws: 0 }; let gl = null, pr = null, pend = null, par = null, buf = null, U = null, bad = false;
@@ -156,16 +156,33 @@ void main() {
     const FLAG = 0.55;   /* (how far the front's inner end trails its outer end, rad) */
     /* the tail tip's own path (through the sweep and its delayed flick): an arc of light */
     const NT = 72, ALIFE = 0.3, TT = { n: 0, h: 0, P: new Float32Array(NT * 3), a: null, until: 0 };
-    function front(a, A, x, y, th0, th1, R) { const B = TB; ANI = a; if (B.a !== a || B.cast !== A.id) { B.n = 0; B.h = 0; B.a = a; B.cast = A.id; B.seed = rnd() * 40; B.swept = 0; TT.n = 0; TT.h = 0; } B.on = 1; B.cx = x; B.cy = y; B.R = R; B.th = th1; B.dir = A.dir; B.swept = abs(th1 - (A.th0 || th1)); B.lit = 1; if (B.swept > 0.5) { TT.a = a; TT.until = clock + 0.3; }   /* (the tail's uncoiling before that is no arc: it left a hooked white line across him) */
+    /* THE WAKE (what the Sweep looks like): one crescent on the floor along the path the drawn tail's tip really takes. That path is a circle seen obliquely (WSQ: its height against its width), and the tip trails the
+       cast's own angle, so the light follows the tip itself and not the hit sector. A sample: the tip's angle round his place on that circle, its radius (eased: a whip's tremble is not the arc's), when, how strong */
+    const NW = 96, WSQ = 0.57, WLIFE = 0.3, WK = { n: 0, h: 0, th: new Float32Array(NW), r: new Float32Array(NW), born: new Float32Array(NW), k: new Float32Array(NW), id: -1, R: 0, cx: 0, cy: 0, dir: 1, a: null, until: 0, seed: 0 };
+    function wakeStep(dt) { const W = WK; if (!W.a) return; if (clock > W.until + WLIFE) { W.a = null; W.n = 0; return; } if (clock > W.until || !H.anW(W.a, 'tailTip', AW)) return;
+      const dx = AW.x - W.cx, dy = (AW.y - W.cy) / WSQ, r = hypot(dx, dy), th = atan2(dy, dx); W.R = W.R > 0 ? W.R + (r - W.R) * min(1, dt * 12) : r; const kk = sstep(2.4, 4.6, W.R) * sstep(0.1, 0.9, TB.swept);
+      const put = (t2, k2, b2) => { W.th[W.h] = t2; W.r[W.h] = W.R; W.k[W.h] = k2; W.born[W.h] = b2; W.h = (W.h + 1) % NW; if (W.n < NW) W.n++; };
+      if (!W.n) { put(th, kk, clock); return; } const j = (W.h - 1 + NW) % NW, t0 = W.th[j], b0 = W.born[j], k0 = W.k[j]; let d = th - t0; while (d > PI) d -= TAU; while (d < -PI) d += TAU; if (d * W.dir <= 0.004) return;   /* (only onward: the tail's recoil draws nothing) */
+      const m = max(1, min(24, Math.ceil(abs(d) / 0.05))); for (let q = 1; q <= m; q++) { const f = q / m; put(t0 + d * f, k0 + (kk - k0) * f, b0 + (clock - b0) * f); } }
+    /* the crescent as a strip: no width at its head and none at its end, so it has no radial edge at any moment; the shader tears it */
+    const WV = [-1, -0.6, -0.2, 0.15, 0.4, 0.7, 1];
+    function wake(Q) { const W = WK; let m = 0; for (let k = 0; k < W.n; k++) { const j = (W.h - 1 - k + NW * 2) % NW; if (clock - W.born[j] < WLIFE) m++; else break; } if (m < 4) return; const nv = (m - 1) * (WV.length - 1) * 6, A = room(Q, false, nv), head = W.th[(W.h - 1 + NW) % NW], end = W.th[(W.h - m + NW * 2) % NW], span = max(0.05, abs(head - end)); let o = Q.nl * 12;
+      const px = (th, r, w, v) => sx(W.cx + cos(th) * r * (1 + (v > 0 ? 0.13 : 0.42) * v * w)), py = (th, r, w, v) => sy(W.cy + sin(th) * r * WSQ * (1 + (v > 0 ? 0.13 : 0.42) * v * w));
+      for (let k = 0; k < m - 1; k++) { const j0 = (W.h - 1 - k + NW * 2) % NW, j1 = (W.h - 2 - k + NW * 2) % NW, q0 = abs(head - W.th[j0]) / span, q1 = abs(head - W.th[j1]) / span, w0 = sstep(0, 0.3, q0) * (1 - q0 * q0), w1 = sstep(0, 0.3, q1) * (1 - q1 * q1), a0 = W.k[j0] * (1 - sstep(0.35, 1, (clock - W.born[j0]) / WLIFE)), a1 = W.k[j1] * (1 - sstep(0.35, 1, (clock - W.born[j1]) / WLIFE)), t0 = W.th[j0], t1 = W.th[j1], r0 = W.r[j0], r1 = W.r[j1];
+        for (let i = 0; i < WV.length - 1; i++) { const v0 = WV[i], v1 = WV[i + 1], x00 = px(t0, r0, w0, v0), y00 = py(t0, r0, w0, v0), x01 = px(t0, r0, w0, v1), y01 = py(t0, r0, w0, v1), x10 = px(t1, r1, w1, v0), y10 = py(t1, r1, w1, v0), x11 = px(t1, r1, w1, v1), y11 = py(t1, r1, w1, v1);
+          o = vtx(Q, A, o, x00, y00, q0, v0, K.FRONT, 1, 1, 1, a0, 1, W.seed, t0); o = vtx(Q, A, o, x01, y01, q0, v1, K.FRONT, 1, 1, 1, a0, 1, W.seed, t0); o = vtx(Q, A, o, x10, y10, q1, v0, K.FRONT, 1, 1, 1, a1, 1, W.seed, t1);
+          o = vtx(Q, A, o, x10, y10, q1, v0, K.FRONT, 1, 1, 1, a1, 1, W.seed, t1); o = vtx(Q, A, o, x01, y01, q0, v1, K.FRONT, 1, 1, 1, a0, 1, W.seed, t0); o = vtx(Q, A, o, x11, y11, q1, v1, K.FRONT, 1, 1, 1, a1, 1, W.seed, t1); } }
+      Q.nl += nv; const jh = (W.h - 1 + NW) % NW, kh = W.k[jh] * (1 - sstep(0.1, 0.7, (clock - W.born[jh]) / WLIFE)); if (kh > 0.02) Q.glow(sx(W.cx + cos(head) * W.r[jh]), sy(W.cy + sin(head) * W.r[jh] * WSQ), T() * 1.5, COL.gold, 0.2 * kh, 0.5); }
+    function front(a, A, x, y, th0, th1, R) { { const W = WK; if (W.id !== A.id) { W.id = A.id; W.n = 0; W.h = 0; W.R = 0; W.seed = rnd() * 40; } W.a = a; W.cx = x; W.cy = y; W.dir = A.dir; W.until = clock + 0.2; } const B = TB; ANI = a; if (B.a !== a || B.cast !== A.id) { B.n = 0; B.h = 0; B.a = a; B.cast = A.id; B.seed = rnd() * 40; B.swept = 0; TT.n = 0; TT.h = 0; } B.on = 1; B.cx = x; B.cy = y; B.R = R; B.th = th1; B.dir = A.dir; B.swept = abs(th1 - (A.th0 || th1)); B.lit = 1; if (B.swept > 0.5) { TT.a = a; TT.until = clock + 0.3; }   /* (the tail's uncoiling before that is no arc: it left a hooked white line across him) */
       /* this frame's edge: a rigid, slightly trailing line from near his centre to the hit radius, on the front's own angle. (It used to be the tail's 12 anchors: a bent line that
          changes shape while it turns runs back over itself, and the strip between its samples then ends at the fold in a hard edge: the tan wedge and the sliver of the first frames.
          A line whose radius only grows and whose shape is fixed cannot fold.) Between the last edge and this one, edges are put in every 0.06 rad: a long frame still leaves an arc */
       const dA = abs(th1 - th0), prev = B.n ? ((B.h - 1 + TS) % TS) : -1, sub = prev >= 0 ? max(1, min(12, Math.ceil(dA / 0.06))) : 1, pb = prev >= 0 ? B.born[prev] : clock;
       for (let q = 1; q <= sub; q++) { const f = q / sub, o = B.h * TN * 2, tq = th0 + (th1 - th0) * f; for (let i = 0; i < TN; i++) { const u = i / (TN - 1), rr = R * (0.1 + 0.9 * u), an = tq - A.dir * FLAG * (1 - u) * (1 - u); B.P[o + i * 2] = x + cos(an) * rr; B.P[o + i * 2 + 1] = y + sin(an) * rr; }
         B.born[B.h] = pb + (clock - pb) * f; B.an[B.h] = abs(tq - (A.th0 || tq)); B.h = (B.h + 1) % TS; if (B.n < TS) B.n++; }
-      B.gpA = (B.gpA || 0) + abs(th1 - th0); if (B.gpA > 0.42) { B.gpA = 0; const an = th1, px = x + cos(an) * R * 0.85, py = y + sin(an) * R * 0.85; GP.emit(1, px, py, 0.15, -sin(an) * A.dir * 0.6 + cos(an), cos(an) * A.dir * 0.6 + sin(an), 80, 5.5, 0.5, 0.05, 0, O_SWEEP); }   /* (gold thrown off the passing edge, outward and along the turn) */
+      B.gpA = (B.gpA || 0) + abs(th1 - th0); if (B.gpA > 0.3 && WK.n && WK.R > 3.6) { B.gpA = 0; const jh = (WK.h - 1 + NW) % NW, an = WK.th[jh], px = x + cos(an) * WK.r[jh], py = y + sin(an) * WK.r[jh] * WSQ; GP.emit(1, px, py, 0.1, -sin(an) * A.dir + cos(an) * 0.5, (cos(an) * A.dir + sin(an) * 0.5) * WSQ, 70, 4.5, 0.45, 0.035, 0, O_SWEEP); }   /* (gold thrown off the passing edge, outward and along the turn) */
       // the skirt: dust, grit and pebbles lifted along the edge that just passed, thrown outward and a little along the turn; gold motes left hanging
-      const dth = abs(th1 - th0), n = Math.round(dth * 7 * LQ() + rnd() * 0.7); for (let k = 0; k < n; k++) { const an = lerp(th0, th1, rnd()), rr = R * (0.35 + 0.65 * sqrt(rnd())), px = x + cos(an) * rr, py = y + sin(an) * rr, tx = -sin(an) * A.dir, ty = cos(an) * A.dir, v = 1.2 + rnd() * 2.2, w = rnd();
+      const dth = abs(th1 - th0), n = Math.round(dth * 7 * LQ() + rnd() * 0.7); for (let k = 0; k < n; k++) { const an = lerp(th0, th1, rnd()), rr = R * (0.5 + 0.5 * sqrt(rnd())), px = x + cos(an) * rr, py = y + sin(an) * rr; if (py < y - 0.6 && abs(px - x) < 3) continue;   /* (behind him: it would be drawn over his body) */ const tx = -sin(an) * A.dir, ty = cos(an) * A.dir, v = 1.2 + rnd() * 2.2, w = rnd();
         if (w < 0.5) part(1, px, py, 0.05, cos(an) * v * 0.6 + tx * 0.8, sin(an) * v * 0.6 + ty * 0.8, 0.4 + rnd() * 0.5, 0.6 + rnd() * 0.5, 0.2 + rnd() * 0.18);
         else if (w < 0.8) part(2, px, py, 0.05, cos(an) * v + tx * 1.4, sin(an) * v + ty * 1.4, 1.6 + rnd() * 2.2, 0.5 + rnd() * 0.35, 0.05 + rnd() * 0.05);
         else part(7, px, py, 0.1 + rnd() * 0.4, cos(an) * v * 0.5 + tx, sin(an) * v * 0.5 + ty, 0.5 + rnd() * 0.8, 0.5 + rnd() * 0.5, 0.6 + rnd() * 0.6); } }
@@ -240,7 +257,7 @@ void main() {
       function age() { if (!wantW || warmedW) return; const g = G(); let rdy = false; try { rdy = !!g && g.ok(false); } catch (e) {} if (!rdy) return; warmedW = true; wantW = false; try { for (let sh = 0; sh < 6; sh++) { const p = sh * ES; for (let q = 0; q < ES; q++) D[p + q] = 0; D[p] = 8; D[p + 1] = 8; D[p + 3] = 4; D[p + 4] = 0.2; D[p + 5] = 1; D[p + 6] = 1; D[p + 7] = 0.1; D[p + 8] = sh; D[p + 9] = 1; D[p + 12] = 1; D[p + 15] = 2; D[p + 16] = 8; D[p + 18] = 0.01; D[p + 24] = 1; } g.render(16, 16, D, 6, ES, null, false); } catch (e) {} }
       return { emit, update, count, any, clear, draw, warm, age, move, alive, stats: ST, get n() { return n; }, get warmed() { return warmedW; } }; })();
     /* shared option records for the bursts (no object made while a fight plays) */
-    const O_FAN = { spread: 1.1, g: 2.5, drag: 3 }, O_CROWN = { g: 2, drag: 2.6 }, O_SNAP = { g: 0.6, drag: 3 }, O_BIG = { g: 3, drag: 2.4 }, O_PLUME = { drag: 1.2, curl: 1.6, stag: 0.25 }, O_LANCE = { g: 7, drag: 2.2 }, O_SWEEP = { spread: 0.9, g: 2.5, drag: 2.6 },
+    const O_FAN = { spread: 1.1, g: 2.5, drag: 3 }, O_CROWN = { g: 2, drag: 2.6 }, O_SNAP = { g: 0.6, drag: 3 }, O_BIG = { g: 3, drag: 2.4 }, O_PLUME = { drag: 1.2, curl: 1.6, stag: 0.25 }, O_LANCE = { g: 7, drag: 2.2 }, O_SWEEP = { spread: 0.8, g: 2.5, drag: 2.6, stag: 0.12, under: true },
       O_EJ = { g: 7, drag: 0.6, stag: 0.12 }, O_RISE = { drag: 0.8, curl: 1.5, stag: 1.3 }, O_EDDY = { spread: 5.5, room: true, curl: 0.6, total: 13 }, O_EDDY2 = { spread: 2.6, room: true, curl: 0.5, total: 13 }, O_LEAVE = { drag: 1.0, curl: 1.8, stag: 0.7, room: true, under: true, total: 2.6 }, O_ARR = { g: 1.5, drag: 2.4, under: true }, O_INF = { spread: 3.2, under: true, curl: 0.3, total: 1 }, O_SUB = { drag: 0.5, curl: 1.4, stag: 1.6, g: -0.4 };
     /* the detonation's ejecta: a crown of white-gold sparks, chunks of light thrown high that fall and bounce, embers drawn up the stem */
     function blast(x, y) { GP.emit(0, x, y, 0.3, 0, 0, 900, 17, 1.0, 0.12, 0, O_BIG); GP.emit(3, x, y, 0.2, 0, 0, 1300, 15, 3.1, 0.2, 3, O_EJ); GP.emit(2, x, y, 0.5, 0, 0, 700, 7, 2.6, 0.1, 2, O_RISE); GP.emit(0, x, y, 0.4, 0, 0, 900, 9, 3.4, 0.075, 2, O_SUB);   /* (O_SUB: the motes the ejecta shed, drifting out behind them and rising as they cool) */ }
@@ -272,6 +289,7 @@ void main() {
         else { if (R.end < 0) R.end = clock; R.cr = null; if (clock - R.end > RLIFE) { R.on = 0; R.a = null; } } }
       if (TB.on) { TB.lit = max(0, TB.lit - dt * 3.5); let live = 0; for (let k = 0; k < TB.n; k++) { const j = (TB.h - 1 - k + TS * 2) % TS; if (clock - TB.born[j] < TLIFE) live++; } if (!live && TB.lit <= 0) { TB.on = 0; TB.n = 0; TB.a = null; } }
       // the tail tip's path, a sample a frame through the sweep and the flick after it
+      wakeStep(dt);
       if (TT.a) { if (clock > TT.until + ALIFE) { TT.a = null; TT.n = 0; } else if (clock <= TT.until && H.anW(TT.a, 'tailTip', AW)) { let sub = 1, pa = 0, pr = 0, d = 0, pt = clock; const cx = TB.cx, cy = TB.cy;
           if (TT.n && TB.on && TB.a === TT.a) { const jp = ((TT.h - 1 + NT) % NT) * 3, ax = TT.P[jp] - cx, ay = TT.P[jp + 1] - cy; pa = atan2(ay, ax); pr = hypot(ax, ay); pt = TT.P[jp + 2]; d = atan2(AW.y - cy, AW.x - cx) - pa; while (d > PI) d -= TAU; while (d < -PI) d += TAU; sub = max(1, min(8, Math.ceil(abs(d) / 0.14))); }
           const nr = hypot(AW.x - cx, AW.y - cy); for (let q = 1; q <= sub; q++) { const f = q / sub, j = TT.h * 3; if (sub === 1) { TT.P[j] = AW.x; TT.P[j + 1] = AW.y; } else { const an = pa + d * f, rr = pr + (nr - pr) * f; TT.P[j] = cx + cos(an) * rr; TT.P[j + 1] = cy + sin(an) * rr; } TT.P[j + 2] = pt + (clock - pt) * f; TT.h = (TT.h + 1) % NT; if (TT.n < NT) TT.n++; } } }
@@ -295,11 +313,11 @@ void main() {
         PD[j] += PD[j + 3] * dt; PD[j + 1] += PD[j + 4] * dt; PD[j + 2] += PD[j + 5] * dt; if (PD[j + 2] < 0 && (k === 2 || k === 3 || k === 9)) { PD[j + 2] = 0; PD[j + 5] *= -0.32; PD[j + 3] *= 0.5; PD[j + 4] *= 0.5; } else if (PD[j + 2] < 0 && k === 8) { PD[j + 2] = 0; PD[j + 3] = 0; PD[j + 5] = 0; } }
       if (M3) M3.age(dt); }
     function clearAll() { clear(); AF.on = 0; GP.clear(true); }   // (the stage ends, the room is left for good: the aftermath too)
-    function clear() { for (const R of RB) { R.on = 0; R.cr = null; R.a = null; R.n = 0; } BT[0].n = BT[1].n = 0; bladeA = null; TB.on = 0; TB.n = 0; TB.a = null; TT.a = null; TT.n = 0; EC = 0; PC = 0; flashT = 0; GP.clear(false); CHG = -1; CHA = null; lvPrevG = null; ANI = null; lingerT = 0; emAcc = 0; moteAcc = 0; lvPrev = -1; gone = false; }
+    function clear() { for (const R of RB) { R.on = 0; R.cr = null; R.a = null; R.n = 0; } BT[0].n = BT[1].n = 0; bladeA = null; TB.on = 0; TB.n = 0; TB.a = null; TT.a = null; TT.n = 0; WK.a = null; WK.n = 0; EC = 0; PC = 0; flashT = 0; GP.clear(false); CHG = -1; CHA = null; lvPrevG = null; ANI = null; lingerT = 0; emAcc = 0; moteAcc = 0; lvPrev = -1; gone = false; }
     /* what the engine holds of his casts. The embers he leaves as he goes (gone: his leaving clock has stopped, they are still in the air) and the judgement's
        aftermath are not his any more: they belong to the room, are kept drawn through after(), and count for nothing here */
     let gone = false; const off = () => gone || !!(ANI && ANI.st === 'leave' && (ANI.lv || 0) >= 0.8);   /* (0.8: where 20g takes a leaving Anima off its list; from that same frame on) */
-    const count = () => { if (off()) return 0; let n = EC + PC + GP.count() + (TB.on ? 1 : 0) + (TT.a ? 1 : 0); for (const R of RB) if (R.on) n++; return n; };
+    const count = () => { if (off()) return 0; let n = EC + PC + GP.count() + (TB.on ? 1 : 0) + (TT.a ? 1 : 0) + (WK.a ? 1 : 0); for (const R of RB) if (R.on) n++; return n; };
     /* embers still in the air after he has gone: the moves keep the engine a moment for them (never past 1.5 s) */
     const CLOUD_T = 4.7   /* (s after the detonation the cloud's last wisps are gone: 20ge draws them from the aftermath's clock) */, afterT = () => (AF.on ? AF.t : -1), cloudLeft = () => (AF.on ? CLOUD_T - AF.t : 0), afterIn = () => 1 - AF.out;
     const linger = () => (lingerT > 0 && PC > 0) || cloudLeft() > 0, after = () => !!AF.on || GP.any() || (off() && PC > 0);
@@ -318,25 +336,6 @@ void main() {
         o = vtx(Q, A, o, ax0, ay0, u0, -1, K.RIB, 1, 1, 1, a0, end, R.seed, bow); o = vtx(Q, A, o, bx0, by0, u0, 1, K.RIB, 1, 1, 1, a0, end, R.seed, bow); o = vtx(Q, A, o, ax1, ay1, u1, -1, K.RIB, 1, 1, 1, a1, end, R.seed, bow);
         o = vtx(Q, A, o, ax1, ay1, u1, -1, K.RIB, 1, 1, 1, a1, end, R.seed, bow); o = vtx(Q, A, o, bx0, by0, u0, 1, K.RIB, 1, 1, 1, a0, end, R.seed, bow); o = vtx(Q, A, o, bx1, by1, u1, 1, K.RIB, 1, 1, 1, a1, end, R.seed, bow); }
       Q.nl += (m - 1) * 6; }
-    /* the pressure front: a strip over the tail's swept path (12 anchors and the hit radius, a sample a frame): its dark core laid over, then its gold corona, the bright edge leading */
-    function frontStrip(Q, solid) { const B = TB; let m = 0; for (let k = 0; k < B.n; k++) { const j = (B.h - 1 - k + TS * 2) % TS; if (clock - B.born[j] < TLIFE) m++; else break; } if (m < 2) return;
-      const nv = (m - 1) * (TN - 1) * 6, A = room(Q, solid, nv), kd = solid ? K.UMBRA : K.FRONT; let o = (solid ? Q.ns : Q.nl) * 12; const st = (0.55 + 0.45 * B.lit) * sstep(0.05, 0.5, B.swept);
-      for (let k = 0; k < m - 1; k++) { const s0 = (B.h - 1 - k + TS * 2) % TS, s1 = (B.h - 2 - k + TS * 2) % TS, u0 = (B.swept - B.an[s0]) / FSPAN, u1 = (B.swept - B.an[s1]) / FSPAN, p0 = s0 * TN * 2, p1 = s1 * TN * 2, e0 = min(1, (m - 1 - k) / 9), e1 = min(1, (m - 2 - k) / 9), g0 = 1 - sstep(0.3, 1, (clock - B.born[s0]) / TLIFE), g1 = 1 - sstep(0.3, 1, (clock - B.born[s1]) / TLIFE), c0 = e0 * e0 * g0, c1 = e1 * e1 * g1; if (u0 > 1) break;   // (its last samples thinned: a strip younger than its life, or longer than its ring, has no cut tail)
-        for (let i = 0; i < TN - 1; i++) { const v0 = i / (TN - 1) * 2 - 1, v1 = (i + 1) / (TN - 1) * 2 - 1, x00 = sx(B.P[p0 + i * 2]), y00 = sy(B.P[p0 + i * 2 + 1]), x01 = sx(B.P[p0 + i * 2 + 2]), y01 = sy(B.P[p0 + i * 2 + 3]), x10 = sx(B.P[p1 + i * 2]), y10 = sy(B.P[p1 + i * 2 + 1]), x11 = sx(B.P[p1 + i * 2 + 2]), y11 = sy(B.P[p1 + i * 2 + 3]);
-          o = vtx(Q, A, o, x00, y00, u0, v0, kd, 1, 1, 1, c0, st, B.seed, 0); o = vtx(Q, A, o, x01, y01, u0, v1, kd, 1, 1, 1, c0, st, B.seed, 0); o = vtx(Q, A, o, x10, y10, u1, v0, kd, 1, 1, 1, c1, st, B.seed, 0);
-          o = vtx(Q, A, o, x10, y10, u1, v0, kd, 1, 1, 1, c1, st, B.seed, 0); o = vtx(Q, A, o, x01, y01, u0, v1, kd, 1, 1, 1, c0, st, B.seed, 0); o = vtx(Q, A, o, x11, y11, u1, v1, kd, 1, 1, 1, c1, st, B.seed, 0); } }
-      if (solid) Q.ns += nv; else Q.nl += nv; }
-    /* the tail tip's arc: a strip along its recorded path, newest (its head) to oldest, its width across the path */
-    function tipArc(Q) { let m = 0; for (let k = 0; k < TT.n; k++) { const j = ((TT.h - 1 - k + NT * 2) % NT) * 3; if (clock - TT.P[j + 2] < ALIFE) m++; else break; } if (m < 3) return;
-      let len = 0; for (let k = 0; k < m - 1; k++) { const j = ((TT.h - 1 - k + NT * 2) % NT) * 3, j2 = ((TT.h - 2 - k + NT * 2) % NT) * 3; len += hypot(TT.P[j] - TT.P[j2], TT.P[j + 1] - TT.P[j2 + 1]); }
-      const A = room(Q, false, (m - 1) * 6), W = T() * 0.3, fade = (clock > TT.until ? 1 - cl((clock - TT.until) / ALIFE) : 1) * sstep(0.3, 1.6, len);   /* (a tip that has hardly moved leaves no arc: never a bright stub) */ if (!(fade > 0.004)) return; let o = Q.nl * 12, pnx = 0, pny = 0, px0 = 0, py0 = 0, pu = 0;
-      for (let k = 0; k < m; k++) { const j = ((TT.h - 1 - k + NT * 2) % NT) * 3, jn = ((TT.h - 1 - min(m - 1, k + 1) + NT * 2) % NT) * 3, jp = ((TT.h - 1 - max(0, k - 1) + NT * 2) % NT) * 3, x = sx(TT.P[j]), y = sy(TT.P[j + 1]);
-        let tx = sx(TT.P[jn]) - sx(TT.P[jp]), ty = sy(TT.P[jn + 1]) - sy(TT.P[jp + 1]); const tl = hypot(tx, ty) || 1; tx /= tl; ty /= tl; const nx = -ty * W, ny = tx * W, u = (clock - TT.P[j + 2]) / ALIFE, jump = k > 0 && hypot(x - px0, y - py0) > T() * 0.9;
-        if (k && !jump) { o = vtx(Q, A, o, px0 + pnx, py0 + pny, pu, 1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0); o = vtx(Q, A, o, px0 - pnx, py0 - pny, pu, -1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0); o = vtx(Q, A, o, x + nx, y + ny, u, 1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0);
-          o = vtx(Q, A, o, x + nx, y + ny, u, 1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0); o = vtx(Q, A, o, px0 - pnx, py0 - pny, pu, -1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0); o = vtx(Q, A, o, x - nx, y - ny, u, -1, K.ARC, 1, 0.8, 0.3, 1, fade, 0, 0); }
-        pnx = nx; pny = ny; px0 = x; py0 = y; pu = u; }
-      Q.nl = o / 12; }
-
     /* ===== the painter's pictures (Q an open FGFX batch; screen px) ===== */
     const P = {
       orb(Q, x, y, r, ch, t, seed, a) { if (r > 1 && a > 0.01) Q.quad(K.ORB, x, y, r * 2.4, 0, 0, r * 2.4, COL.scarlet, min(1, a), ch, seed || 0, t); },
@@ -361,8 +360,8 @@ void main() {
 
     /* ===== drawing ===== */
     function drawGround(Q, L, CR) { const Tz = T(); if (AF.on) afterGround(Q, Tz);
-      // the floor lit under the sweep's passing edge (a true circle: where its hits are)
-      if (TB.on && TB.lit > 0.01) { const B = TB; Q.quad(K.LIT, sx(B.cx), sy(B.cy), B.R * Tz / 0.88, 0, 0, B.R * Tz / 0.88, COL.gold, min(1, 0.9 * B.lit), B.th, min(1.3, B.swept), B.dir); }
+      // the Sweep's wake: on the floor, under him and the monsters
+      if (WK.a) wake(Q);
       for (const a of L) { const ab = a.bh, A = ab && ab.act; if (!A) continue;
         if (A.kind === 'star' && A.marked) { const C = CFG.star, P8 = ab.sp8; let first = -1; for (let i = 0; i < 6; i++) { const ti = C.first + i * C.gap; if (A.t > ti + 0.05) continue; if (first >= 0 && abs(P8[i * 2] - P8[first * 2]) + abs(P8[i * 2 + 1] - P8[first * 2 + 1]) < 0.1) continue; if (first < 0) first = i; P.mark(Q, sx(P8[i * 2]), sy(P8[i * 2 + 1]), C.R * Tz, (A.t - C.mark) / (ti - C.mark), i * 3.1, i === 5, 0.62); } }
         // the Bind's rune circle at the gathering centre: opening as the ribbons fan, tightening and brightening as they reel, a flash at the snap
@@ -385,7 +384,6 @@ void main() {
     function warmPaint(Q) { if (PWN <= 0) return; PWN--;   /* (two frames at each summon: a context lost since the last one has its programs again) */ for (const k in K) { if (SOLID[k]) solidQuad(Q, K[k], 1, 1, 1, 0, 0, 1, 0.1, 0.1, 0.1, 0.006, 0.5, 0.5, 0); else litQuad(Q, K[k], 1, 1, 1, 0, 0, 1, 0.006, 0.5, 0.5, 0, 0.1, 0.1, 0.1); } Q.glow(1, 1, 1, '#FFFFFF', 0.006); }
     function warmCanvas(c) { if (PWC === c) return; PWC = c; try { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'difference'; c.fillStyle = '#000'; c.fillRect(0, 0, 2, 2); c.restore(); } catch (e) {} }
     function drawAir(Q, L, CR) { const Tz = T(), lo = lowFx(); if (L.length && !ANI) ANI = L[0]; if (L.length) warmPaint(Q); if (AF.on) afterAir(Q, Tz);
-      if (TB.on) { frontStrip(Q, true); frontStrip(Q, false); } if (TT.a) tipArc(Q);
       for (let q = 0; q < 2; q++) if (BT[q].n > 3 && clock - BT[q].S[((BT[q].h - 1 + NS) % NS) * 5 + 4] < BLIFE) ribbon(Q, BT[q], BLIFE, 0.5 * min(1, (BT[q].n - 3) / 4));   /* (the blade's own smear: eased in once it has swung a little) */
       for (const R of RB) if (R.on) ribbon(Q, R, RLIFE, 1);
       for (const a of L) { const ab = a.bh, A = ab && ab.act, al = (a.alpha == null ? 1 : a.alpha); if (!ab) continue;
@@ -401,7 +399,7 @@ void main() {
           for (let i = 0; i < 6; i++) { const tp = C.open + i * C.openGap, ti = C.first + i * C.gap, op = cl((A.t - tp - 0.16) / 0.22), gone = sstep(ti + 0.12, ti + 0.4, A.t); if (A.t < tp || gone >= 1) continue;
             const fl = sstep(ti - C.fall - 0.05, ti, A.t) * (1 - sstep(ti, ti + 0.25, A.t)), last = i === 5, rr = Tz * (last ? 0.9 : 0.78), ry = rr * 0.46, Wp = H.X.W ? H.X.W() : 0, Hp = H.X.H ? H.X.H() : 0, an = PI * (1 + (SLOT[i] + 0.5) / 6);
             const RXp = Wp > 100 ? min(3.2 * Tz, Wp / 2 - rr * 1.15) : 3.2 * Tz, cxs = Wp > 100 ? max(RXp + rr * 1.15, min(Wp - RXp - rr * 1.15, sx(cx))) : sx(cx), X0 = cxs + cos(an) * RXp, yr = sy(cy) + (sin(an) * 0.36 - 0.62) * C.zSig * Tz, Y0 = Hp > 100 ? max(Hp * 0.16 + ry, yr) : yr;   /* (kept whole on the screen, under the top bar) */
-            if (A.t < tp + 0.5 && H.anW(a, WNM[i], AW)) { const wx = sx(AW.x), wy = sy(AW.y), p1 = cl((A.t - tp) / 0.2), p0 = max(0, p1 - 0.5), k = 1 - sstep(tp + 0.25, tp + 0.5, A.t); Q.rbeam(wx + (X0 - wx) * p0, wy + (Y0 - wy) * p0, wx + (X0 - wx) * p1, wy + (Y0 - wy) * p1, Tz * 0.06, COL.pale, 0.9 * k * al, 0.1, 1); Q.rbeam(wx, wy, X0, Y0, Tz * 0.03, COL.gold, 0.45 * k * al, 1, 0.4); }
+            if (A.t < tp + 0.5 && H.anW(a, WNM[i], AW)) { const wx = sx(AW.x), wy = sy(AW.y), p1 = cl((A.t - tp) / 0.2), p0 = max(0, p1 - 0.5), k = 1 - sstep(tp + 0.25, tp + 0.5, A.t); Q.rbeam(wx + (X0 - wx) * p0, wy + (Y0 - wy) * p0, wx + (X0 - wx) * p1, wy + (Y0 - wy) * p1, Tz * 0.12, COL.pale, 0.7 * k * al, 0.1, 1); Q.rbeam(wx, wy, X0, Y0, max(4, Tz * 0.1), COL.gold, 0.3 * k * al, 1, 0.4); }   /* (soft threads: at twice his size they are twice as long, and a pixel-wide line has a hard edge all along it) */
             if (op <= 0) continue;
             if (H.anW(a, WNM[i], AW)) Q.rbeam(sx(AW.x), sy(AW.y), X0, Y0, Tz * 0.11, COL.gold, 0.13 * op * (1 - gone) * al, 0.9, 0.5);   /* (the thin line of light that ties a sigil to its wing) */
             if (A.marked && !lo) { const gx = sx(P8[i * 2]), gy = sy(P8[i * 2 + 1]); P.cone(Q, X0, Y0, gx, gy, rr * 0.8, C.R * Tz * 0.6, (0.07 + 0.24 * fl) * op * (1 - gone) * sstep(C.mark, C.mark + 0.15, A.t), i * 2.3, A.t); }
@@ -435,7 +433,7 @@ void main() {
           for (let s = 0; s < 2; s++) { if (!H.anW(a, SHN[s], AW) || !H.anW(a, WNM[p * 2 + s], AW2)) continue; const x0 = sx(AW.x), y0 = sy(AW.y), x1 = sx(AW2.x), y1 = sy(AW2.y), p1 = cl(u), p0 = max(0, p1 - 0.75);
             Q.rbeam(x0 + (x1 - x0) * p0, y0 + (y1 - y0) * p0, x0 + (x1 - x0) * p1, y0 + (y1 - y0) * p1, Tz * 0.2 * SKs(), p === 1 ? COL.gold : COL.scarlet, 0.5 * k, 0, 1); Q.glow(x0 + (x1 - x0) * p1, y0 + (y1 - y0) * p1, Tz * 0.4, p === 1 ? COL.pale : COL.scarlet, 0.6 * k * (1 - sstep(0.85, 1.2, u)));
             if (u > 0.9) { const g = (u - 0.9) / 0.7; P.flare(Q, x1, y1, Tz * (1.1 - 0.4 * g), p === 1 ? COL.gold : COL.scarlet, 1.1 * (1 - g) * al, 0.4); } } } }
-      if (S2.starOpen > 0.05 && H.anW(a, 'star', AW)) { const k = cl(S2.starOpen) * al, pu = 0.85 + 0.15 * sin(clock * 9); P.flare(Q, sx(AW.x), sy(AW.y), Tz * (0.9 + 1.3 * k) * pu * SKs(), COL.star, 0.9 * k, 0); Q.glow(sx(AW.x), sy(AW.y), Tz * 0.8 * k * SKs(), COL.star, 0.5 * k); }
+      if (S2.starOpen > 0.05 && H.anW(a, 'star', AW)) { const k = cl(S2.starOpen) * al, pu = 0.88 + 0.12 * sin(clock * 2.4);   /* (0.38 Hz: the star breathes with him) */ P.flare(Q, sx(AW.x), sy(AW.y), Tz * (0.9 + 1.3 * k) * pu * SKs(), COL.star, 0.9 * k, 0); Q.glow(sx(AW.x), sy(AW.y), Tz * 0.8 * k * SKs(), COL.star, 0.5 * k); }
       if (a.st === 'leave' && H.anW(a, 'star', AW)) { const u = cl((a.lv || 0) / 0.7), w = bump(u, 0, 0.25, 0.5, 1); P.flare(Q, sx(AW.x), sy(AW.y), Tz * (0.6 + 1.6 * u), COL.ember, 0.9 * w, 0.3 * u); Q.glow(sx(AW.x), sy(AW.y), Tz * (1 + 2 * u), COL.scarlet, 0.4 * w); } }
 
     /* ===== the 2D pictures (no painter): the same pools and states as plain canvas shapes ===== */

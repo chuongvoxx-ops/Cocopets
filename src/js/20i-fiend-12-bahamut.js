@@ -476,8 +476,7 @@ FIEND_DEFS.bahamut = (() => {
   /* IT CANNOT FALL before its jewel is struck, whatever the blow. dmgK above refuses a blow once it is at 3%; but a blow greater than all it had left went straight past that (a strong pet's Final Judgement took
      all 91 bars at once: no phases, no finale, no ending). So its health itself has a floor at 3%: any write below it, by any source (a blow, an echo, damage over time, a helper), stops there, until M.finisher (the
      jewel struck, onWeakHit). The damage shown is still the whole blow. Only this fiend's own record is touched */
-  const FLOOR = 0.03;
-  function holdFloor(m, M) { let hp = m.hp; M.finisher = false; Object.defineProperty(m, 'hp', { configurable: true, enumerable: true, get: () => hp, set: v => { const f = m.maxhp * FLOOR; hp = !M.finisher && v < f ? Math.min(hp, f) : v; } }); }
+  function holdFloor(m, M) { let hp = m.hp; M.finisher = false; Object.defineProperty(m, 'hp', { configurable: true, enumerable: true, get: () => hp, set: v => { const f = m.maxhp * 0.03; hp = !M.finisher && v < f ? Math.min(hp, f) : v; } }); }
   /* ---- Final Judgment: Oblivion is cast; the outer ring's eight runes, two at a time, each pair with a reprise of one stage ---- */
   function startOblivion(FX, m) {
     const M = FX.mem, k = 1 / FX.S.fast; endJob(FX); clearWarns(FX);
