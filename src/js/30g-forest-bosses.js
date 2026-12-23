@@ -451,6 +451,8 @@ AF.mod('bosses', (X, made) => {
       c.strokeStyle = '#2E5E3A'; c.lineWidth = 2; for (let d = 0.6; d < s.len; d += 1.1) { const px = x0 + CL.ux * d, py = y0 + CL.uy * d, w = 0.5; c.beginPath(); c.moveTo(X.sx(px - CL.uy * w - CL.ux * 0.3), X.sy(py + CL.ux * w - CL.uy * 0.3)); c.lineTo(X.sx(px + CL.ux * 0.2), X.sy(py + CL.uy * 0.2)); c.lineTo(X.sx(px + CL.uy * w - CL.ux * 0.3), X.sy(py - CL.ux * w - CL.uy * 0.3)); c.stroke(); }
       c.font = font(Math.max(11, T2 * 0.4), 900); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#1F4A2B'; c.fillText('SAFE', X.sx(x0 + CL.ux * 1.2), X.sy(y0 + CL.uy * 1.2)); c.restore(); }
   }
+  /* where the health strips stand, and who has one */
+  const hudAt = () => { const Wd = X.W(), bw = Math.min(150, Wd * 0.38), P = typeof hudBarPos === 'function' ? hudBarPos(Wd, bw) : { x: Wd - 12 - bw, y: 112 }; return { x: P.x, y: P.y, bw }; }, onHud = b => hyp(b.m.x - me.x, b.m.y - me.y) <= 22 || b.aggro || !!b.clash;
   /* (H6) the body, in the engine's depth order */
   function drawBoss(c, m, X0, Y0, r) {
     const b = m.af && bodies.get(m.af.actor); if (!b) return false; const T = X.Tz();
@@ -458,10 +460,15 @@ AF.mod('bosses', (X, made) => {
     try { b.spec.draw(c, b, { X: X0, Y: Y0, T, t: g.t, pose: b.pose }); } catch (e) { c.fillStyle = b.spec.col.body; c.beginPath(); c.arc(X0, Y0, r, 0, TAU); c.fill(); }
     c.restore();
     /* what it is doing, in words and shape: the move's name and tell with a wind-up gauge; a stagger, the retreat call, the threat */
-    const p = b.pose, cs = b.R.c, yT = Y0 - (m.r + 0.9 + (m.ownShade ? 1.2 : 0) /* FA: the living model stands taller than the plain one: the words clear its back */ + 1.1 * Math.max(0, -Math.sin(m.a))) * T; let label = '', sub = '';
+    const p = b.pose, cs = b.R.c; let yT = Y0 - (m.r + 0.9 + (m.ownShade ? 1.2 : 0) /* FA: the living model stands taller than the plain one: the words clear its back */ + 1.1 * Math.max(0, -Math.sin(m.a))) * T; let label = '', sub = '';
     if (cs && cs.ph === 0) { label = cs.M.name.toUpperCase(); sub = cs.mv.tell || ''; }
     else if (p.k === 'stagger') label = 'STAGGERED'; else if (p.k === 'stun') label = 'STUNNED'; else if (p.k === 'call') { label = 'RETREAT CALL'; sub = 'It turns for its gate'; } else if (p.k === 'threat') label = 'THREAT'; else if (p.k === 'exposed') { label = 'EXPOSED'; sub = 'Winded: strike now'; } else if (p.k === 'run') label = '';
-    if (label) { c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.font = font(Math.max(11, T * 0.34), 900); c.lineWidth = 3.5; c.strokeStyle = 'rgba(0,0,0,.72)'; c.strokeText(label, X0, yT); c.fillStyle = '#FFFFFF'; c.fillText(label, X0, yT);
+    if (label) { c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+      /* FA: where the words would lie on the health strips (or the map and the goals above them) they go to the other side of the beast, and stay there until these words are over */
+      if (b.wordsOf !== label) { b.wordsOf = label; b.wordsUnder = false; }
+      if (!b.wordsUnder) { c.font = font(Math.max(9, T * 0.24), 700); let hw = Math.max(T * 0.8, sub ? c.measureText(sub).width / 2 : 0); c.font = font(Math.max(11, T * 0.34), 900); hw = Math.max(hw, c.measureText(label).width / 2) + 6; let rows = 0; for (const q of bodies.values()) if (onHud(q)) rows++; const P0 = hudAt(); b.wordsUnder = rows > 0 && X0 + hw > P0.x && X0 - hw < P0.x + P0.bw && yT - T * 0.42 < P0.y + (rows - 1) * 30 + 16; }
+      if (b.wordsUnder) yT = Y0 + (m.r + 0.9 + 1.1 * Math.max(0, Math.sin(m.a))) * T;
+      c.font = font(Math.max(11, T * 0.34), 900); c.lineWidth = 3.5; c.strokeStyle = 'rgba(0,0,0,.72)'; c.strokeText(label, X0, yT); c.fillStyle = '#FFFFFF'; c.fillText(label, X0, yT);
       if (sub) { c.font = font(Math.max(9, T * 0.24), 700); c.strokeText(sub, X0, yT + T * 0.36); c.fillStyle = '#FFE9A0'; c.fillText(sub, X0, yT + T * 0.36); }
       if (cs && cs.ph === 0) { const w = T * 1.6, u = clamp(cs.t / cs.M.w, 0, 1); c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(X0 - w / 2 - 1, yT - T * 0.42, w + 2, 6); c.fillStyle = '#FFFFFF'; c.fillRect(X0 - w / 2, yT - T * 0.42 + 1, w * u, 4); }
       if (p.k === 'call' || p.k === 'threat') { for (let w = 0; w < 3; w++) { const q = (p.u + w / 3) % 1; c.globalAlpha = 0.95 * (1 - q); c.strokeStyle = '#FFFFFF'; c.lineWidth = 3.5; c.beginPath(); c.arc(X0 + Math.cos(m.a) * m.r * T, Y0 + Math.sin(m.a) * m.r * T, T * (0.5 + 1.9 * q), m.a - 0.8, m.a + 0.8); c.stroke(); } }
@@ -470,8 +477,8 @@ AF.mod('bosses', (X, made) => {
   }
   /* the bars: one a body (two in a clash), name, health, the two flight gates (a notch each, hollow once spent), its state in words */
   function drawHud(c) {
-    if (!bodies.size) return; const Wd = X.W(), bw = Math.min(150, Wd * 0.38), P0 = typeof hudBarPos === 'function' ? hudBarPos(Wd, bw) : { x: Wd - 12 - bw, y: 112 }; let i = 0;
-    for (const b of bodies.values()) { const m = b.m, A = actor(b.id), d = hyp(m.x - me.x, m.y - me.y); if (d > 22 && !b.aggro && !b.clash) continue;
+    if (!bodies.size) return; const P0 = hudAt(), bw = P0.bw; let i = 0;
+    for (const b of bodies.values()) { const m = b.m, A = actor(b.id); if (!onHud(b)) continue;
       const x = P0.x, y = P0.y + i * 30, f = clamp(m.hp / m.maxhp, 0, 1), st = A ? A.state : ''; i++; b.show += (f - b.show) * 0.06;
       c.save(); c.globalAlpha = 0.94; c.font = font(8.5, 900); c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineJoin = 'round';
       const tag = b.clash ? ' · CLASH' : st === 'fleeing' ? ' · FLEEING' : st === 'yielding' ? ' · YIELDS' : g.t < b.exposed ? ' · EXPOSED' : '', label = b.spec.data.name.toUpperCase() + tag;
