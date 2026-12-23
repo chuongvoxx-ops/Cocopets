@@ -863,7 +863,8 @@ AF.save.reg('hunt', { init: () => AF_HUNT.fresh(), clean: o => AF_HUNT.clean(o) 
 /* the game module: the director plus the frame hooks. The director runs the whole state machine with or without the other
    modules; world, pop and bosses are used where they exist (AF.ORDER builds them before this one). */
 AF.mod('hunt', (X, made) => {
-  const st = X && X.st, br = st && st.af, W = made.world || null, Pm = made.pop || null, Bm = made.bosses || null;
+  /* the save: handed in by the integration (X.st), else the game's own `st` (one scope, src/build.py); none in a bare test */
+  const sv = (X && X.st) || (typeof st !== 'undefined' ? st : null), br = sv && sv.af, W = made.world || null, Pm = made.pop || null, Bm = made.bosses || null;
   const bodies = Bm ? {
     live: id => !!(Bm.body && Bm.body(id)),
     rival: (a, b, mv, key) => !!(Bm.rival && Bm.rival(a, b, mv, key)),
