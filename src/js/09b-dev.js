@@ -39,6 +39,34 @@ const BAHA_READOUT = (() => {
     else { if (el) el.hidden = true; clearInterval(timer); cancelAnimationFrame(raf); } }
   return { set, lines, renderer, get on() { return on; } };
 })();
+/* v631 UA (the user: 'I need a function in the developer's tool to unlock every anima I need to test them out'): every Anima, Bahamut
+   included, at form 1, 2 or 3. What the player really owned (forms, the equipped one, the second) is kept once in st.animas.mine, saved
+   with the game, and comes back with devAnimasBack; a second press only changes the form. */
+function devAnimasAll(k) {
+  if (!st || !st.animas) return 0;
+  const A = st.animas, f = Math.max(1, Math.min(3, Math.floor(k) || 3));
+  if (!A.mine) A.mine = { have: { ...A.have }, eq: A.eq || null, res: A.res || null };
+  ANIMA_ORDER.forEach(id => { A.have[id] = f; });
+  if (!A.eq) A.eq = 'ophiuchus';
+  DEV_ANIMA.id = null;   // the session's "Summon Bahamut" would hide whichever Anima is chosen now
+  return ANIMA_ORDER.length;
+}
+function devAnimasBack() {
+  const A = st && st.animas, m = A && A.mine; if (!m) return false;
+  A.have = { ...m.have }; A.eq = m.eq && A.have[m.eq] ? m.eq : null; A.res = A.eq && m.res && m.res !== A.eq && A.have[m.res] ? m.res : null; delete A.mine;
+  animaRecognise();   // the ones whose floors were cleared meanwhile are the player's own
+  return true;
+}
+function devAnimasHTML() {
+  const A = st.animas, on = !!A.mine, f = on ? animaK('ophiuchus') : 0;
+  return `<h3 class="sec">Animas</h3>
+    <p class="note"><b>Developer only.</b> Unlocks all ${ANIMA_ORDER.length} Animas, Bahamut included, at the form you pick, so you can equip and test any of them. Your own are remembered and come back with the last button. ${on ? `<b>On now:</b> all at form ${f}.` : ''} A second Anima still needs every pet in the party at stage ${RESONANCE_STAGE} or above.</p>
+    <div class="evo-actions">
+      ${[1, 2, 3].map(n => `<button class="btn small${f === n ? ' primary' : ''}" type="button" data-go="dev-anall" data-n="${n}">${ICON.star}Unlock all Animas · form ${n}</button>`).join('')}
+      <button class="btn small" type="button" data-go="dev-anopen">Choose an Anima</button>
+      <button class="btn small" type="button" data-go="dev-anback"${on ? '' : ' disabled'}>Give me back my own</button>
+    </div>`;
+}
 function openDev() {
   openSheet('dev', '');
   renderDev();
@@ -83,6 +111,7 @@ function renderDev() {
     ${devArmourHTML() /* v591 AR: the wearable armour test */}
     ${devHeadgearHTML() /* v593 HG: the headgear gallery */}
     ${devWeaponsHTML() /* v604 AK: the Anklets give-all */}
+    ${devAnimasHTML() /* v631 UA: every Anima at a chosen form, and the player's own back */}
     <h3 class="sec">Bahamut, the Thirteenth Anima (developer)</h3>
     <p class="note"><b>Developer only.</b> Binds Bahamut for this session without his unlock (nothing is saved, the seal is not broken) and starts a Tower floor with the summon gauge full: tap the sigil to call him. ${DEV_ANIMA.id ? `<b>On now:</b> form ${DEV_ANIMA.k}, ${DEV_ANIMA.slot === 'second' ? 'as the second Anima (Dual Binding)' : DEV_ANIMA.slot === 'pair' ? 'with your own Anima as the second (Dual Binding)' : 'alone'}.` : ''}</p>
     <div class="evo-actions">
@@ -205,6 +234,9 @@ function devAction(k, btn) {
     case 'twinreset': st.twinGuaranteeUsed = 0; st.twinIntro = 0; saveSoon(); toast('The first six-star summon roll will be twins again'); return;   // v460 META (22-gift)
     case 'six': st.dev6 = !st.dev6; btn.setAttribute('aria-checked', String(st.dev6)); saveSoon(); toast(st.dev6 ? 'Every egg is now a six-star Legendary' : 'Eggs roll their usual odds again'); return;
     case 'god': st.dun.god = !st.dun.god; btn.setAttribute('aria-checked', String(st.dun.god)); saveSoon(); toast(st.dun.god ? 'God mode on: nothing can hurt your pet in the Tower' : 'God mode off'); return;
+    case 'anall': { const n = devAnimasAll(+btn.dataset.n); if (!n) return; saveSoon(); renderDev(); sfx.sparkle(); toast(`All ${n} Animas are unlocked at form ${animaK('ophiuchus')}. Tap "Choose an Anima" to equip one`); return; }   // v631 UA
+    case 'anback': { if (!devAnimasBack()) return; saveSoon(); renderDev(); sfx.pop(); toast('Your own Animas are back'); return; }   // v631 UA
+    case 'anopen': openAnimas(st.animas.eq || 'ophiuchus'); return;   // v631 UA
     case 'baha': { DEV_ANIMA.id = 'ophiuchus'; DEV_ANIMA.k = Math.max(1, Math.min(3, +btn.dataset.n || 3)); DEV_ANIMA.slot = btn.dataset.slot || 'main'; const n = Math.max(1, Math.min((st.dun.best || 0) + 1, typeof TOWER_TOP !== 'undefined' ? TOWER_TOP : 999)); st.energy = Math.max(st.energy, 100); toast('Bahamut answers (developer): tap the sigil in the fight'); closeSheet(); if (!mapOpen) openMap(); setMapTab('dungeon', true); startDungeon(n, Math.floor(Math.random() * 9999)); return; }   // BH
     case 'bahaoff': DEV_ANIMA.id = null; toast('Bahamut (developer) off: your own Animas again'); renderDev(); return;   // BH
     case 'bhgpu': BAHA_READOUT.set(!BAHA_READOUT.on); btn.setAttribute('aria-checked', String(BAHA_READOUT.on)); return;   // BH

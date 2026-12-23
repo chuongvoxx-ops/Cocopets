@@ -7,14 +7,15 @@ Files: `src/js/30d3-forest-farview.js` (`AF_FAR`), `src/js/30d7-forest-air.js` (
 - **What opens**: `AF_FAR.mask(T)` -> `AF.terrain.get().V` (set by the ground, 30d5). Drawing only: tiles, heights, walking, hops and sight do not change.
   Kind 8 always; a solid tile where the forest falls away. Never walkable ground, water, or under a prop or an arena mark.
 - **It must read as far below** (nobody may want to jump there): small scale, slow parallax, pictures baked soft (`soft`), haze growing with depth, a last veil
-  (`veil`, `va`), and the dark the ground's own edge throws down (`lips`). The valley and the region are pale mist, lighter than the walked ground; the sea is darker
-  than the sand. No warm or red light, nothing that flickers white; behind a fight falls, glints and lamps sink to a fifth (`fight`, asked of `AF.game.combat`).
+  (`veil`, `va`), and the dark the ground's own edge throws down (`lips`). The valley and the region are pale mist, lighter than the walked ground, and so is the sea
+  (about 0.68 to 0.70 against sand 0.55 to 0.60): the far view gives way, never the ground. No warm or red light, nothing that flickers white; behind a fight falls, glints and lamps sink to a fifth (`fight`, asked of `AF.game.combat`).
 - **Depths**: `LV[band].L`: z (a world tile is z tiles on the screen), sc (tiles a model unit), sp (the grid's spacing), soft, haze, w (what stands there, weighted;
   `land`: the same inland of the coast). The middle depth is spaced for about ONE landmark a view, with quiet room round it. Places come from a fixed hash.
 - **Bands** meet over 12 tiles along lines that run between the districts (`edgeS`, `edgeH`, `blend`); the air uses the same lines.
 - **A district's landmark** (`SIG`) takes about two places in five of the middle depth near its district. **Overlooks** (`OVER`): from a pad, a piece at a given
   place on the screen, others cleared from round it. To compose one: add a line there. No camera is moved for them.
 - **The ancient tree**: `treeAt` (bearing and distance -> place and size), `elder`. The nearer depths thin out in front of it. Over the sea it stands on a headland.
+  Its side, height and size follow the true bearing and distance of the pad (`treePlace`). The Sunhole is an opening: a crisp inner wall, country and a low sun behind, no light over it.
 - **The high forest's floor** is the baked map itself as a relief (`MAKE.region`), with the shell and tent of 01 on the coast, larger than life to be found.
 - **Pictures**: each model once a depth, on a canvas of its own size, baked with `AF_ART.bake` under the owner `sky`, which is freed at once: the kit holds no
   page for this lane. One bake a frame in play. Budget 6.5 MB of pictures, the longest unused let go first; the tiles and the buffer come on top.
@@ -23,7 +24,9 @@ Files: `src/js/30d3-forest-farview.js` (`AF_FAR`), `src/js/30d7-forest-air.js` (
 ## Light and air (AF_AIR)
 - Drawn by `AF_GROUND.onAir('sky', ...)`: over the ground, under the warnings, creatures and pet. Nothing of it is ever in front of them.
 - One buffer at a third of the screen's size, cut to the ground, holds the leaves' shade with sunlight through it, clouds' shadows and the band's grade
-  (`BAND`); `AF_AIR.dapple()` is the mask. Then mist, beams, birds' shadows, motes (`AIR`, by district), butterflies.
+  (`BAND`); `AF_AIR.dapple()` is the mask. Its total on the walked ground is the one the user chose (112c1d1): `tests/_fa-sky-light.js` holds it within 2.5%.
+  To make a place lighter or richer, change the far view or the ground's own earth (`AF_GROUND.earth`), not this. The stage's dark corners are the light ones (`BIOMES.af*.out`).
+  Then mist, beams, birds' shadows, motes (`AIR`, by district), butterflies.
 - The engine's grade and motes belong to the land a stage begins in, so `BIOMES.af*.grade / ambient` are switched off here.
 - Fewer effects: the shade alone, still; the far view with two depths. Reduced motion: everything, still, no birds. In both all depths of the far view move as one.
 

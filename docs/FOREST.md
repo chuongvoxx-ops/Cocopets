@@ -1365,3 +1365,7 @@ springs for what hangs. One mesh a boss, one item of `AF_ART.live` a frame. Mate
   red area whose blow is still to come (a later sub-hit, another trap, a monster's zone) no dust, stone, water or standing piece is drawn: `WARN`, `covered(x, y, r)` in `AF_FX`.
 - **Next pass.** `AF_PROPS.BREAK` (nine looks: whole, four pieces, what is left; `drawBreak`), the crosswind log, its rib and the burst fig (`AF_PK.TRAP.wind, rib, fig, figGone`), the
   cut herbs and mushrooms (`patchEnts`' fourth argument) are built and wait for their rules. The patches stand as plants: they offer nothing yet.
+- **Presence** (FA-flora round 2): the wide grounds are 10 to 21 tiles across and a phone shows 8.3, so no rim can be seen from their middle. `great` trees stand at every rim (one a
+  cell of 10 x 8 tiles, by the cover rule); BOUGHS hang overhead (`ents`, the last of the standing things): they slide 1.35 times as fast as the ground, throw a shadow on it
+  (`onAir` 'flora-shade', under the warnings) and open a soft hole round every pet, beast, pickup, shot and warning zone under them. Not over arenas: a beast's tells are no zones.
+- **Values**: agreed with the ground the user chose (rich, olive, a little less dark): in my Node view, green pixels at a median of about 88..100 of 255, red / green about 0.7.

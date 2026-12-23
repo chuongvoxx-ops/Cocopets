@@ -289,9 +289,9 @@ var AF_FAR = (() => {
   /* z: a world tile there is z tiles on the screen; sc: how big a model unit is there; sp: the grid's spacing (the middle depth's is about one a view: its landmark, with
      quiet room round it); soft: how sharp its pictures are (1 the buffer's own); haze, its strength; w: [model, weight, ...]; land: the same inland */
   const LV = {
-    shore: { key: 's', veil: '74,132,164', va: 0.18, L: [{ z: 0.10, sc: 1.9, sp: 74, soft: 0.6, haze: '138,186,202', ha: 0.56, p: 0.7, w: ['isle0', 5, 'isle1', 4, 'stack0', 2], land: ['tops0', 5, 'isle0', 4] },
-      { z: 0.18, sc: 1.55, sp: 66, soft: 0.7, haze: '128,180,196', ha: 0.46, p: 0.9, w: ['stack0', 5, 'stack1', 5, 'isle0', 4], land: ['isle0', 6, 'stack0', 3, 'stack1', 2] },
-      { z: 0.28, sc: 1.15, sp: 62, soft: 0.8, haze: '96,150,172', ha: 0.36, p: 0.45, w: ['stack0', 4, 'isle1', 5], land: ['tops1', 5, 'isle1', 3] }] },
+    shore: { key: 's', veil: '150,220,226', va: 0.16, L: [{ z: 0.10, sc: 1.9, sp: 74, soft: 0.6, haze: '138,186,202', ha: 0.56, p: 0.7, w: ['isle0', 5, 'isle1', 4, 'stack0', 2], land: ['tops0', 5, 'isle0', 4] },
+      { z: 0.18, sc: 1.55, sp: 66, soft: 0.7, haze: '150,212,218', ha: 0.44, p: 0.9, w: ['stack0', 5, 'stack1', 5, 'isle0', 4], land: ['isle0', 6, 'stack0', 3, 'stack1', 2] },
+      { z: 0.28, sc: 1.15, sp: 62, soft: 0.8, haze: '132,200,208', ha: 0.36, p: 0.45, w: ['stack0', 4, 'isle1', 5], land: ['tops1', 5, 'isle1', 3] }] },
     lower: { key: 'l', veil: '150,222,206', va: 0.14, L: [{ z: 0.10, sc: 1.5, sp: 56, soft: 0.6, haze: '148,214,184', ha: 0.60, p: 0.9, w: ['tower0', 5, 'tops0', 6, 'terr0', 2] },
       { z: 0.18, sc: 1.3, sp: 70, soft: 0.7, haze: '124,200,184', ha: 0.48, p: 0.95, w: ['terr1', 4, 'terr0', 4, 'bridge', 4, 'tower0', 3] },
       { z: 0.28, sc: 1.1, sp: 62, soft: 0.8, haze: '112,188,176', ha: 0.42, p: 0.42, w: ['tops1', 5, 'tower1', 3, 'bridge', 3] }] },
@@ -362,7 +362,7 @@ var AF_FAR = (() => {
   function band(g, o, b, a) { const { w, h, T, kb, cx, cy, t } = o, B = LV[b], S = T * kb; g.globalAlpha = a;
     const mist = (z, al, sz, dy) => { g.globalAlpha = al * a; lay(g, tile('mist'), S * sz, -cx * z * S + t * S * 0.10, -cy * z * S + dy * S, w, h); g.globalAlpha = a; };
     if (b === 'shore') { lay(g, tile('sea'), S * 9, -cx * 0.09 * S, -cy * 0.09 * S, w, h); if (!o.low) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.34 * a * FIGHT; lay(g, tile('caus'), S * 5.2, -cx * 0.10 * S + t * S * 0.05, -cy * 0.10 * S + t * S * 0.03, w, h); g.globalAlpha = 0.22 * a * FIGHT; lay(g, tile('caus'), S * 7.7, -cx * 0.10 * S - t * S * 0.04, -cy * 0.10 * S + t * S * 0.05, w, h); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a; }
-      g.fillStyle = vgrad(g, 's', h, [[0, 'rgba(190,222,232,.72)'], [0.16, 'rgba(150,204,220,.42)'], [0.42, 'rgba(96,172,198,.10)'], [0.7, 'rgba(6,70,104,.10)'], [1, 'rgba(6,56,92,.40)']]); g.fillRect(0, 0, w, h); }
+      g.fillStyle = vgrad(g, 's', h, [[0, 'rgba(240,246,222,.84)'], [0.16, 'rgba(196,238,238,.62)'], [0.42, 'rgba(142,222,228,.42)'], [0.7, 'rgba(116,208,220,.40)'], [1, 'rgba(98,196,214,.44)']]); g.fillRect(0, 0, w, h); }
     else if (b === 'lower') { lay(g, tile('valley'), S * 7.5, -cx * 0.09 * S, -cy * 0.09 * S, w, h); g.fillStyle = vgrad(g, 'l', h, [[0, 'rgba(250,240,186,.82)'], [0.2, 'rgba(206,236,186,.62)'], [0.5, 'rgba(128,216,196,.48)'], [1, 'rgba(84,192,200,.52)']]); g.fillRect(0, 0, w, h); }
     else { const Tz = S * 0.0205, p = pic('region', 0, Tz * RK * 0.6, REG); g.fillStyle = '#4fb0c4'; g.fillRect(0, 0, w, h); if (p) { const m = Tz * RK / p.s; g.drawImage(p.cv, w / 2 + (328 - cx) * Tz - p.foot[0] * m, h / 2 + ((352 - cy) * Tz) - p.foot[1] * m + S * 1.2, p.cv.width * m, p.cv.height * m);
         /* the split shell and the survey tent, found again on the coast far below */
