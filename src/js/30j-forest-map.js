@@ -78,10 +78,10 @@ const AF_MAP = (() => {
   /* a mark outside a box is held on its rim, toward where it is: [x, y, outside] */
   function edge(px, py, x0, y0, w, h, pad) { const cx = x0 + w / 2, cy = y0 + h / 2, dx = px - cx, dy = py - cy, hw = w / 2 - pad, hh = h / 2 - pad; if (Math.abs(dx) <= hw && Math.abs(dy) <= hh) return [px, py, false]; const k = Math.min(hw / (Math.abs(dx) || 1e-9), hh / (Math.abs(dy) || 1e-9)); return [cx + dx * k, cy + dy * k, true]; }
   /* the minimap's cut of the region's picture, kept inside it: source and destination rectangles */
-  function miniCut(mx, my, span, mm, x0, y0) {
+  function miniCut(mx, my, span, mm, x0, y0, w, h) {
     let sx = mx - span / 2, sy = my - span / 2, sw = span, sh = span, dx = x0, dy = y0; const k = mm / span;
     if (sx < 0) { dx -= sx * k; sw += sx; sx = 0; } if (sy < 0) { dy -= sy * k; sh += sy; sy = 0; }
-    sw = Math.min(sw, D.MW - sx); sh = Math.min(sh, D.MH - sy);
+    sw = Math.min(sw, (w || D.MW) - sx); sh = Math.min(sh, (h || D.MH) - sy);
     return sw > 0 && sh > 0 ? { sx, sy, sw, sh, dx, dy, dw: sw * k, dh: sh * k } : null;
   }
 
@@ -130,7 +130,7 @@ AF.mod('map', (X, made) => {
   const coarse = (() => { try { return (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0); } catch (e) { return false; } })();
   const calm = () => !!((typeof reduceMotion !== 'undefined' && reduceMotion) || (typeof st !== 'undefined' && st && st.lowFx));
   const font = () => (typeof arcFont !== 'undefined' ? arcFont : 'sans-serif');
-  const stats = { baseMs: 0, basePx: 0, snaps: 0, snapMs: 0, miniDraws: 0, miniMs: 0, staticDraws: 0, staticMs: 0, dynDraws: 0, dynMs: 0, opens: 0, taps: 0 };
+  const stats = { baseMs: 0, basePx: 0, snaps: 0, snapMs: 0, miniDraws: 0, miniMs: 0, patches: 0, staticDraws: 0, staticMs: 0, dynDraws: 0, dynMs: 0, opens: 0, taps: 0 };
   let self = null;
 
   const hud = AF_HUD.create({ W: X.W, H: X.H, me, vehOn: X.vehOn, sfx: X.sfx, sx: X.sx, sy: X.sy, Tz: X.Tz, calm, keyHint: () => !coarse,
@@ -144,6 +144,16 @@ AF.mod('map', (X, made) => {
     if (base || !DOC || !AF.terrain) return base; const t0 = now(), T = AF.terrain.get();
     const cv = DOC.createElement('canvas'); cv.width = T.MW; cv.height = T.MH; const c = cv.getContext('2d'), im = c.createImageData(T.MW, T.MH); im.data.set(M.pixels(T)); c.putImageData(im, 0, 0);
     base = cv; stats.baseMs = now() - t0; stats.basePx = T.MW * T.MH; return base;
+  }
+  /* the minimap's own patch of it: the window and PAD tiles more each way, cut again only when the pet has walked out of the
+     middle. What a frame of play draws from is this small picture, never the region's (a browser may hand the whole source
+     over to the GPU at every draw) */
+  const PAD = 8, patch = { cv: null, x: 0, y: 0, on: false }, PN = M.MINI_SPAN + PAD * 2;
+  function patchPic() {
+    const pic = basePic(); if (!pic) return null; const X1 = Math.floor(me.x) - PN / 2, Y1 = Math.floor(me.y) - PN / 2;
+    if (patch.on && Math.abs(X1 - patch.x) < PAD && Math.abs(Y1 - patch.y) < PAD) return patch.cv;
+    if (!patch.cv) { patch.cv = DOC.createElement('canvas'); patch.cv.width = patch.cv.height = PN; }
+    const c = patch.cv.getContext('2d'); c.imageSmoothingEnabled = false; c.fillStyle = '#10181E'; c.fillRect(0, 0, PN, PN); c.drawImage(pic, -X1, -Y1); patch.x = X1; patch.y = Y1; patch.on = true; stats.patches++; return patch.cv;
   }
 
   /* ---------- what moves: read HZ times a second, drawn between the last two readings ---------- */
@@ -173,10 +183,10 @@ AF.mod('map', (X, made) => {
 
   /* ---------- the minimap (the engine's HUD asks: H2). box = { x0, y0, mm, cell, cx, cy, W, H }; the engine has clipped to it ---------- */
   function mini(c, box) {
-    const t0 = now(), pic = basePic(), span = M.MINI_SPAN, k = box.mm / span, x0 = box.x0, y0 = box.y0, mm = box.mm, t = g.t || 0, lk = lerpK(now());
+    const t0 = now(), pic = patchPic(), span = M.MINI_SPAN, k = box.mm / span, x0 = box.x0, y0 = box.y0, mm = box.mm, t = g.t || 0, lk = lerpK(now());
     const X0 = x => x0 + (x - me.x) * k + mm / 2, Y0 = y => y0 + (y - me.y) * k + mm / 2, inside = (x, y) => Math.abs(x - me.x) <= span / 2 + 1 && Math.abs(y - me.y) <= span / 2 + 1;
     c.fillStyle = '#10181E'; c.fillRect(x0, y0, mm, mm);
-    if (pic) { const q = M.miniCut(me.x, me.y, span, mm, x0, y0); if (q) { const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(pic, q.sx, q.sy, q.sw, q.sh, q.dx, q.dy, q.dw, q.dh); c.imageSmoothingEnabled = sm; } }
+    if (pic) { const q = M.miniCut(me.x - patch.x, me.y - patch.y, span, mm, x0, y0, PN, PN); if (q) { const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(pic, q.sx, q.sy, q.sw, q.sh, q.dx, q.dy, q.dw, q.dh); c.imageSmoothingEnabled = sm; } }
     if (S.ore) for (const o of S.ore) if (inside(o.x, o.y)) M.drawOre(c, X0(o.x), Y0(o.y), 3.2, o.col, o.ready, o.rich);
     for (const cp of S.camps) { const e = M.edge(X0(cp.x), Y0(cp.y), x0, y0, mm, mm - 15, 6); if (!e[2] || cp.seen) { c.globalAlpha = e[2] ? 0.7 : 1; M.drawCamp(c, e[0], e[1], e[2] ? 3.4 : 4.6, cp.seen); c.globalAlpha = 1; } }
     for (const m of S.bosses) {
@@ -388,8 +398,8 @@ AF.mod('map', (X, made) => {
     key(k, on) { if (k === 'act') { if (on) hud.press('key'); return true; } if (k === 'map') { if (on) self.open(); return true; } return false; },
     destroy() {
       if (sheet.open) { sheet.open = false; try { cancelAnimationFrame(sheet.raf); window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', onKeyUp, true); } catch (e) {} }
-      if (sheet.el) { try { sheet.el.remove(); } catch (e) {} } for (const cv of [base, sheet.stat, sheet.cv]) if (cv) { try { cv.width = cv.height = 1; } catch (e) {} }   /* (the pictures given back with the visit: WebKit's canvas memory) */
-      base = null; sheet.el = sheet.cv = sheet.ctx = sheet.stat = null; hud.clear();
+      if (sheet.el) { try { sheet.el.remove(); } catch (e) {} } for (const cv of [base, patch.cv, sheet.stat, sheet.cv]) if (cv) { try { cv.width = cv.height = 1; } catch (e) {} }   /* (the pictures given back with the visit: WebKit's canvas memory) */
+      base = patch.cv = null; patch.on = false; sheet.el = sheet.cv = sheet.ctx = sheet.stat = null; hud.clear();
     },
   };
   return self;

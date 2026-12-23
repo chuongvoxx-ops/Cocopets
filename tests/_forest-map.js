@@ -53,6 +53,7 @@ for (const [vw, vh, name] of [[390, 740, 'a phone'], [1280, 660, 'a desktop'], [
   for (const [x, y] of [[0, 0], [MW, MH], [3, MH - 2], [MW - 1, 5], [MW / 2, MH / 2], [-40, 50]]) { const q = M.miniCut(x, y, span, mm, 100, 10);
     ok(!q || (q.sx >= 0 && q.sy >= 0 && q.sx + q.sw <= MW + 1e-9 && q.sy + q.sh <= MH + 1e-9 && q.dx >= 100 - 1e-9 && q.dy >= 10 - 1e-9 && q.dx + q.dw <= 100 + mm + 1e-9 && q.dy + q.dh <= 10 + mm + 1e-9), 'the cut stays inside the picture and the box', [x, y, q]); }
   const c = M.miniCut(300, 300, span, mm, 0, 0); ok(c.sw === span && c.sh === span && c.dw === mm, 'in the middle of the region the cut is the whole window');
+  { let bad2 = 0; for (let i = 0; i < 400; i++) { const px = 36 + (i % 16) - 8 + 0.37, py = 36 + ((i / 16) | 0) % 16 - 8 + 0.61, q = M.miniCut(px, py, span, mm, 0, 0, 72, 72); if (!q || q.sw !== span || q.sh !== span || q.dx !== 0 || q.dy !== 0) bad2++; } ok(bad2 === 0, 'a patch of 72 tiles holds the whole window wherever the pet is before it is cut again'); }
   let e = M.edge(40, 50, 0, 0, 88, 88, 6); ok(e[0] === 40 && e[1] === 50 && e[2] === false, 'a mark inside the box is where it is');
   e = M.edge(500, 44, 0, 0, 88, 88, 6); ok(Math.abs(e[0] - 82) < 1e-9 && Math.abs(e[1] - 44) < 1e-9 && e[2] === true, 'a mark far to the east is held on the east rim', e);
   e = M.edge(-200, -200, 0, 0, 88, 88, 6); ok(Math.abs(e[0] - 6) < 1e-9 && Math.abs(e[1] - 6) < 1e-9 && e[2], 'one to the north-west in that corner', e); }
