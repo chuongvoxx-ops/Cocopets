@@ -337,7 +337,7 @@ function chestSVG(kind) {
   return `<svg class="chestsvg" viewBox="0 0 120 100" aria-hidden="true"><g class="ch-body"><rect x="16" y="46" width="88" height="46" rx="6" fill="${C[1]}" ${L}/><path d="M16 60h88" stroke="${C[2]}" stroke-width="4"/><rect x="52" y="52" width="16" height="18" rx="3" fill="#FFD447" ${L}/></g><g class="ch-lid"><path d="M14 48Q14 18 60 18T106 48Z" fill="${C[0]}" ${L}/><path d="M36 24V48M84 24V48" stroke="${C[2]}" stroke-width="5"/></g><g class="ch-shine" fill="#FFFFFF"><path d="M60 0l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/></g></svg>`;
 }
 function dunFinish(win, msg, data) {
-  if (arc.api && arc.api.def && arc.api.def.forest && typeof forestFinish === 'function') return forestFinish(win, msg, data);   // vNEXT AF-stage: the Ancient Forest's own end (30k): what the run held is banked, back to camp or out to Gaia
+  if (arc.api && arc.api.def && arc.api.def.forest && typeof forestFinish === 'function') return forestFinish(win, msg, data);   // v630 AF-stage: the Ancient Forest's own end (30k): what the run held is banked, back to camp or out to Gaia
   if (arc.api && arc.api.def && arc.api.def.rift) return arc.api.def.rift.gate ? gateFinish(win, msg, data) : riftFinish(win, msg, data);
   const n = arc.s, F = floorDef(n), first = win && n > (st.dun.best || 0), lv0 = (st.dlv || 1) - (data.lvls || 0);
   st.dun.runs = (st.dun.runs || 0) + 1; st.dun.kills = (st.dun.kills || 0) + (data.kills || 0);
