@@ -242,6 +242,6 @@ const AF_NACRE = (() => {
   function body(c, b, V) { const m = b.m, p = V.pose, cs = b.R && b.R.c, S = ST; S.X = V.X; S.Y = V.Y; S.T = V.T; S.x = m.x; S.y = m.y; S.a = m.a; S.t = V.t; S.k = p.k; S.ix = p.ix; S.u = p.u || 0; S.side = p.side || 1; S.hurt = 1 - cl(m.hp / m.maxhp); S.flash = m.flash > 0 ? 0.5 : 0; S.st = b.own.gl || (b.own.gl = {}); S.path = b.own.tr; S.volley = null;
     if (cs && cs.ix === 2 && cs.ph === 1 && cs.dv) { VL.ta = cs.t - cs.M.w; VL.dv = cs.dv; VL.at = (i, d) => { const a = (i - 1) * 18 * PI / 180; return [cs.px(d * cos(a), d * sin(a)), cs.py(d * cos(a), d * sin(a))]; }; S.volley = VL; }
     return MOD.draw(c, S); }
-  const MOD = AF_B2.model('nacrecoil', { under, over, nb: NB, rest, solve, HK, NS, SEG, rad, PX, PY, PZ, parts: [{ name: 'body', build: buildBody }, { name: 'head', build: buildHead }, { name: 'fins', build: G => { for (const f of FINS) buildFin(G, f); } }] });
+  const MOD = AF_B2.model('nacrecoil', { shade: 0.8, under, over, nb: NB, rest, solve, HK, NS, SEG, rad, PX, PY, PZ, parts: [{ name: 'body', build: buildBody }, { name: 'head', build: buildHead }, { name: 'fins', build: G => { for (const f of FINS) buildFin(G, f); } }] });
   MOD.body = body; return MOD;
 })();
