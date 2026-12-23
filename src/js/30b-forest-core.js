@@ -14,6 +14,7 @@
               23 passages, each { a, b, kind, len (tiles), ref }. AF.route(a, b, o) -> { len, nodes, edges } | null (Dijkstra;
               o.kinds: which edge kinds may be used, default walk + passage: the ground routes a herd or a boss takes).
      EVENTS   AF.on(name, fn) -> off(), AF.emit(name, a, b, c). A listener that throws is reported once and skipped.
+              A listener added during a visit is taken off when the visit ends (AF.scope, the stage's); AF.listeners(name) counts.
      MODULES  AF.mod(name, factory): a workstream registers its module; AF.make(X) builds those present, in AF.ORDER; a missing
               module is simply not there (AF.has(name)), so each file can be built and tested alone.
      SAVE     AF.save.reg(key, { init(), clean(o) }): a module's branch of st.af; AF.save.fresh() / AF.save.clean(o) build the
@@ -72,7 +73,13 @@ const AF = (() => {
   }
   /* ---- events ---- */
   const L = new Map(), told = new Set();
-  function on(name, fn) { let a = L.get(name); if (!a) L.set(name, a = []); a.push(fn); return () => { const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); }; }
+  /* (AF-stage) a visit's listeners: while a scope is open (the stage opens one before it makes the modules and closes it when the
+     visit ends, 30k) every listener added is noted, and closing the scope takes them all off: a module that forgets its off()
+     cannot leave a listener, and what it holds, behind. Listeners added outside a visit (at load) are kept as before */
+  let scoped = null;
+  const scope = { open() { scoped = []; }, close() { const s = scoped; scoped = null; if (s) for (const off of s) off(); return s ? s.length : 0; }, get on() { return !!scoped; } };
+  function on(name, fn) { let a = L.get(name); if (!a) L.set(name, a = []); a.push(fn); const off = () => { const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); }; if (scoped) scoped.push(off); return off; }
+  const listeners = name => (name ? (L.get(name) || []).length : Array.from(L.values()).reduce((n, a) => n + a.length, 0));
   function emit(name, a, b, c) { const list = L.get(name); if (!list || !list.length) return 0; let n = 0;
     for (const fn of list.slice()) { try { fn(a, b, c); n++; } catch (e) { const k = name + '|' + (e && e.message); if (!told.has(k)) { told.add(k); if (typeof console !== 'undefined') console.warn('AF event', name, e); } } }
     return n; }
@@ -101,5 +108,5 @@ const AF = (() => {
   }
   return { D, S, PADS, IDS, ORDER, SAVE_V, m, M, district, pad, slots: () => index().slots, sites: () => index().sites, traps: () => index().traps, devices: () => index().devices, courses: () => index().courses,
     slotId: ix => (index().slots[ix] || {}).id || null, slotIx: id => { const v = index().slotIx.get(id); return v == null ? -1 : v; },
-    graph, route, on, emit, mod, has, make, save, clock, dice };
+    graph, route, on, emit, scope, listeners, mod, has, make, save, clock, dice };
 })();
