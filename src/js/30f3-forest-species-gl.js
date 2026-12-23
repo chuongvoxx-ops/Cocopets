@@ -560,5 +560,5 @@ const AF_SPECIES_GL = (() => {
   function warm(ids, X) { if (!on()) return []; const J = []; for (const id of ids) { const D = DEF[id]; if (!D) continue; J.push(() => parts(id, '', lod(0.44 * AF_ART.res))); } return J; }
   function close() { restore(); LIST = NONE; DEAD.length = 0; PIX.clear(); BYTES = 0; CTX = XX = null; T1 = 0; for (const k in PARTS) delete PARTS[k]; }
   const stats = () => ({ pictures: PIX.size, MB: +(BYTES / 1048576).toFixed(2), solved: ST.solved, solveMs: +(ST.ms / max(1, ST.solved)).toFixed(2), tris: ST.tris, fallen: DEAD.length, list: LIST.length });
-  return { DEF, ST, TY, N, solve, lod, parts, on, ents, over, warm, close, stats, mind, think, get _pix() { return PIX; } };
+  return { DEF, ST, TY, N, solve, lod, parts, on, ents, over, warm, close, stats, mind, think, lamp, shade, get _pix() { return PIX; } };
 })();
