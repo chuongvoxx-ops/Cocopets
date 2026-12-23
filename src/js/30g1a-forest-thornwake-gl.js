@@ -10,7 +10,7 @@
             S = { X, Y (canvas), T (px a tile), t (s), a (heading), x, y (world, tiles), k (idle walk run tell strike recover stun stagger
             call threat exposed), ix (move), u (0..1 of that phase), side, hp (0..1), flex, st (an object the caller keeps: the state) }
             -> true if it was drawn; false: the caller's flat figure stands in (no WebGL, still compiling, a software rasteriser)
-     hook(id, c, b, V)      the same from the framework's own draw(c, b, V)
+     hook(id, c, b, V)      the same from the framework's own draw(c, b, V);  body(id, c, b, V)  hook, else the boss's flat figure: what a new spec's draw calls
    Model space: x ahead, y to the beast's right, z up, in tiles; the camera is the dungeon's (the floor squashed by GY), the heading is
    corrected so that on the screen the beast points exactly along m.a: what it aims at is what it hits. ---------- */
 const AF_BM = (() => {
@@ -174,8 +174,11 @@ const AF_BM = (() => {
   /* from the framework's own draw(c, b, V); a recovery's u is counted here (the framework leaves it 0) */
   function hook(id, c, b, V) { if (!DEF[id]) return false; const p = V.pose, m = b.m, r = b.R && b.R.c; let u = p.u || 0; if (r && r.ph === 2) u = cl((r.t - r.M.w - r.M.a) / max(0.05, r.endAt - r.M.w - r.M.a));
     const S = CH; S.X = V.X; S.Y = V.Y - (m.z || 0) * V.T * ZK; S.T = V.T; S.t = V.t; S.a = m.a; S.x = m.x; S.y = m.y; S.k = p.k; S.ix = p.ix; S.u = u; S.side = p.side || 1; S.hp = m.maxhp > 0 ? m.hp / m.maxhp : 1; S.flex = b.flex; S.st = b.own; if (!DEF[id].mesh[1]) { warm(id); return false; } return draw(id, c, S); }
+  /* the whole answer for a spec's draw(c, b, V): the living body, else the boss's own flat figure (def's flat(c, S): seen from above, facing +x, in tiles) */
+  function body(id, c, b, V) { if (hook(id, c, b, V)) return true; const D = DEF[id], p = V.pose; if (!D || !D.flat) return false; const S = { t: V.t, k: p.k, ix: p.ix, u: p.u || 0, side: p.side || 1, hp: b.m.maxhp > 0 ? b.m.hp / b.m.maxhp : 1 }; c.save(); c.translate(V.X, V.Y); c.rotate(b.m.a); c.scale(V.T, V.T); c.lineJoin = c.lineCap = 'round'; D.flat(c, S); c.restore(); return true; }
+  const ink = { e(c, x, y, a, b, f, l, w, r) { c.beginPath(); c.ellipse(x, y, a, b, r || 0, 0, TAU); if (f) { c.fillStyle = f; c.fill(); } if (l) { c.strokeStyle = l; c.lineWidth = w || 0.06; c.stroke(); } }, p(c, P, f, l, w, open) { c.beginPath(); P.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); if (!open) c.closePath(); if (f) { c.fillStyle = f; c.fill(); } if (l) { c.strokeStyle = l; c.lineWidth = w || 0.06; c.stroke(); } } };
   function free() { for (const id in DEF) DEF[id].mesh = {}; }
-  return { PI, TAU, GY, ZK, cl, mix, ss, add, sub, mul, mad, dot, len, nrm, crs, lerp, rng, qm, qa, qr, qn, arc, eul, field, mesher, curve, rig, spring, feet, kick, def, DEF, mesh, pose, draw, hook, warm, free, on, low };
+  return { PI, TAU, GY, ZK, cl, mix, ss, add, sub, mul, mad, dot, len, nrm, crs, lerp, rng, qm, qa, qr, qn, arc, eul, field, mesher, curve, rig, spring, feet, kick, def, DEF, mesh, pose, draw, hook, body, ink, warm, free, on, low };
 })();
 
 /* ---------- Thornwake's materials, 160-169. f0: the crown's odd seams, its even seams, the lids, how hurt he is; f1: the eyes, -, the roots pulled apart.
@@ -230,7 +233,7 @@ if (typeof AF_ART !== 'undefined') { const M = (id, n, g) => AF_ART.mat(id, { n,
 
     /* the wedge of basalt: columns in a hexagonal field over the hump, tallest on the ridge, leaning back; heavier blocks low on the flanks */
     const r = rng(41), CO = []; M.hold(ix.rock, ix.chest, 0.35);
-    for (let i = -5; i <= 4; i++) for (let j = -4; j <= 4; j++) { const x = 0.24 + i * 0.252 + (r() - 0.5) * 0.1, y = (j + (i & 1 ? 0.5 : 0)) * 0.285 + (r() - 0.5) * 0.09, hw = x > 0.1 ? mix(1.0, 0.24, cl((x - 0.1) / 1.0)) : mix(1.0, 0.44, cl((0.1 - x) / 1.0)); if (abs(y) > hw || x > 1.12 || x < -0.92) continue; const q0 = r(); if (q0 < 0.1) continue;
+    for (let i = -5; i <= 4; i++) for (let j = -4; j <= 4; j++) { const x = 0.24 + i * 0.252 + (r() - 0.5) * 0.1, y = (j + (i & 1 ? 0.5 : 0)) * 0.285 + (r() - 0.5) * 0.09, hw = x > 0.1 ? mix(1.0, 0.24, cl((x - 0.1) / 1.0)) : mix(1.0, 0.44, cl((0.1 - x) / 1.0)); if (abs(y) > hw || x > 1.12 || x < -0.92) continue; const q0 = r(); if (q0 < 0.17) continue;
       const s = on([x, y * 0.92, 3.4], [0, y * 0.1, -1]), rg = Math.exp(-Math.pow((x - 0.02) / 0.55, 2)) * Math.exp(-Math.pow(y / 0.42, 2)), big = q0 > 0.72 ? 1 : 0, h = 0.14 + 0.44 * rg + r() * 0.2 + big * 0.12; CO.push([s, h]); M.column(mad(s.p, s.n, -0.14), add(mul(s.n, 0.7), [-0.5 + (r() - 0.5) * 0.35, (r() - 0.5) * 0.35, 0.55]), 0.148 + 0.045 * r() + 0.05 * big, h + 0.14, 162, { n: r() < 0.35 ? 5 : 6, seed: i * 31 + j * 7 + 400, tilt: 0.5, bev: 0.2 + 0.12 * r() }); }
     for (const s of [-1, 1]) for (const [x, z, rr, h] of [[-0.55, 1.62, 0.24, 0.3], [-0.1, 1.45, 0.27, 0.32], [0.35, 1.62, 0.2, 0.26], [-0.8, 1.6, 0.2, 0.24], [-0.32, 1.24, 0.17, 0.2]]) { const q = on([x, s * 1.6, z], [0, -s, 0]); M.hold(ix.chest, ix.body, x < -0.3 ? 0.6 : 0.1); M.column(mad(q.p, q.n, -0.1), add(q.n, [-0.35, 0, 0.35]), rr, h, 162, { n: 5, seed: Math.round(x * 100 + s * 7 + 900), tilt: 0.9, bev: 0.24 }); }
 

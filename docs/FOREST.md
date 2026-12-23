@@ -1259,3 +1259,19 @@ game size and enlarged, with Rift 13 crops beside them, in a page without the ga
 **The ground's hooks** (`src/js/30d5-forest-ground.js`, global `AF_GROUND`): `onChunk` (painted once into the ground pictures; trees, undergrowth), `onFar` (the far
 view through open air), `onAir` (each frame over the ground), and the drawn shape: `sd(kind, x, y)`, `outline(kind, box, inset)`, `airIn(box)`. Under the forest
 mass ('solid') the ground paints a dark floor of roots and litter up to its organic edge: whoever fills it stands on that.
+
+### FA-boss1 (the living bosses: Thornwake, Raku, Hollow Cantor, Vesperax)
+
+**`AF_BM`** (src/js/30g1a-forest-thornwake-gl.js, first half) is the kit the four are made with, on top of `AF_ART`: a field of round masses meshed once
+(`field`, `mesher().skin`), combed tufts, tubes, columns, sheets; a rig of at most 48 bones with two-bone legs; feet that stand in the world and step;
+springs for what hangs. One mesh a boss, one item of `AF_ART.live` a frame. Materials 160-169 and 192 Thornwake, 170-177 Raku, 178-185 Cantor, 186-191 Vesperax.
+
+- **For a spec** (30g2, 30g3, 30g4 when their rules are written): `draw(c, b, V) { AF_BM.body('raku', c, b, V); }`, and `spawn(b) { if (AF_BM.on()) AF_BM.warm('raku'); }`
+  (the mesh is made a few ms at a time). `body` draws the living model, else the boss's flat figure (no WebGL2, still compiling, mesh not ready).
+  It reads `b.R.c`, `b.pose`, `b.m` and writes only `b.own.bm`: nothing of the rules.
+- **Without the framework**: `AF_BM.draw(id, c, S)`, S as listed at the head of the file. `S.st` must be an object the caller keeps.
+- **Blows**: `AF_BM.DEF[id].HIT[move]` holds the seconds from the strike's start at which each blow of the pose lands (Raku, Cantor, Vesperax). The rules'
+  sub-hits should use the same `t0`s. Raku's False retreat and Throne breaker leave the ground in the pose only; `act` must move the body.
+- **Cantor**: `S.bells` = five numbers 1 | 0 hides broken bells (not yet passed by `hook`). His ghosts, hands and rings on the ground are the effects' (30g9).
+- **Loading**: `AF_BM.warm()` makes every mesh; `AF_ART.ready('boss1')` starts the program.
+- Tests: tests/_fa-boss1.js (node), _fa-boss1-look.js (node pictures, flat colours), _fa-boss1-studio.js (the kit's pictures), _fa-boss1-play.js (the stage).
