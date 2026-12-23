@@ -161,12 +161,12 @@ void main(){ uPx_=uP.x; vec2 p=uO.xy+vec2(vT.x,1.-vT.y)*uO.z; vec2 wp=(vec2(vn(p
   if(rg_==1&&!under){
     /* ---- walkable ground: the district's materials, each let into the next with a broken edge */
     G s; float sh2=Q.z; { ivec4 A=uS[0],B=uS[1]; vec2 uv=Q.xy; float ptw=W.z,pth=W.x,shf=W.y; G a; 
-      float t=sm(.30,.70,sh2+(vn(p*3.1)-.5)*.3); a=t<.5?surf(A.x,p,uv,1.-sm(0.,.6,uB.x),seam):surf(B.x,p,uv,1.-sm(0.,.6,uB.y),seam); if(t>.02&&t<.98&&A.x!=B.x){ G b=t<.5?surf(B.x,p,uv,1.-sm(0.,.6,uB.y),seam):surf(A.x,p,uv,1.-sm(0.,.6,uB.x),seam); a=t<.5?mixG(a,b,t):mixG(b,a,t); } s=a; ivec4 E=t<.5?A:B; float sB=1.-sm(0.,.6,t<.5?uB.x:uB.y);
+      float t=sm(.30,.70,sh2+(vn(p*3.1)-.5)*.3); bool far=t>=.5; float sA=1.-sm(0.,.6,uB.x),sB1=1.-sm(0.,.6,uB.y); a=surf(far?B.x:A.x,p,uv,far?sB1:sA,seam); if(t>.02&&t<.98&&A.x!=B.x){ G b=surf(far?A.x:B.x,p,uv,far?sA:sB1,seam); a=mixG(a,b,far?1.-t:t); } s=a; ivec4 E=t<.5?A:B; float sB=1.-sm(0.,.6,t<.5?uB.x:uB.y);
       if(ptw>.01&&E.y!=E.x&&W.w<.5){ G b=surf(E.y,p,uv,sB,seam); s=mixG(s,b,bw(ptw,p,s.h,b.h)); }
       if(shf>.01&&E.w!=E.x){ G b=surf(E.w,p,uv,sB,seam); s=mixG(s,b,bw(shf*1.1,p,s.h,b.h)); }
       if(pth>.01){ G b=surf(E.z,p,uv,sB,seam); float k=bw(pth*1.05-.02,p,s.h,b.h); float rim=k*(1.-k)*4.; s=mixG(s,b,k*(E.z==9?1.:.93)); s.c*=1.-.24*rim*(E.z==9?1.6:1.); if(E.z!=9&&E.z!=7){ vec3 ce=cel(p*3.3+2.); float st=(1.-sm(.20,.27,ce.x))*step(.42,ce.z)*sm(.25,.75,rim); vec3 sc=mix(sB>.5?vec3(.66,.60,.50):vec3(.40,.39,.35),sB>.5?vec3(.96,.92,.84):vec3(.66,.65,.58),fract(ce.z*7.)); s.c=mix(s.c*(1.-.35*sm(.25,.75,rim)*(1.-sm(.27,.38,ce.x))*step(.42,ce.z)),sc,st); s.h+=st*(.27-ce.x)*.35;
           float pr=prints(uv)*sm(.55,.85,k)*(1.-st)*(1.-seam); s.c*=1.-.30*pr; s.h-=pr*.035; } }
-      if(Q.w>.02||uP.y>.5){ float bk=uP.y>.5?1.:sm(.30,.55,Q.w); if(bk>.01){ G b=fk==0||fk==1?surf(uP.y>.5?2:9,p,uv,sB,seam):surf(9,p,uv,sB,seam); s=mixG(s,b,bk); } } 
+      if(Q.w>.02||uP.y>.5){ float bk=uP.y>.5?1.:sm(.30,.55,Q.w); if(bk>.01){ G b=surf((fk==0||fk==1)&&uP.y>.5?2:9,p,uv,sB,seam); s=mixG(s,b,bk); } } 
       if(sB>.5){ /* the tide: ground darkens and shines toward the water, with the last waves' lines on it */ float dw=D.w+(fb(p*.9)-.5)*1.1; float we=sm(2.5,1.1,dw)*(1.-.8*s.w); G b=surf(1,p,uv,sB,seam); s=mixG(s,b,we*.85*step(.5,float(E.x==0||E.x==3))); float ti=0.; for(int i=0;i<3;i++){ float q=.62+float(i)*.62+(vn(vec2(p.x*.5,float(i)*5.))-.5)*.55; ti+=(1.-sm(.02,.07,abs(dw-q)))*sm(.35,.6,vn(p*1.3+float(i)*9.)); } s.c=mix(s.c,vec3(.97,.95,.88),ti*.42*(1.-s.w)); s.g=max(s.g,we*.45); }
       else { float we=sm(-.42,-.05,R.z); s.c*=1.-.34*we; s.g=max(s.g,we*.5); } }
     for(int i=0;i<2;i++)if(uAr[i].z>0.){ vec2 q=(p-uAr[i].xy)/uAr[i].z; if(dot(q,q)<1.02)arena(int(uAr[i].w+.5),q,p,s); }
