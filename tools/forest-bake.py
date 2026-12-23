@@ -692,7 +692,7 @@ class Bake:
         for q in spec['tiles']:
             x, y, k, hq = int(q[0]), int(q[1]), int(q[2]), int(q[3])
             i = y * MW + x
-            if self.own[i] >= 0 or (WALK[self.kind[i]] and self.own[i] > -1000 and not (len(q) > 4 and q[4])):
+            if self.own[i] >= 0 or (WALK[self.kind[i]] and self.own[i] > -1000 and (not (len(q) > 4 and q[4]) or self.skey[i] < 1.3)):      # (W1: a pad's exit stays the path's, as for the plain shelves)
                 refused += 1                             # a strip's ground, or a pad's the entry did not ask for: left as it is
                 continue
             self.kind[i] = k
