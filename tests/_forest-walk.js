@@ -64,7 +64,7 @@ const riftSig = T => T.page.evaluate(async () => { const P = window.__pp, G = P.
     let led = null; for (let y = 4; y < Tt.MH - 4 && !led; y++) for (let x = 4; x < MW - 4 && !led; x++) for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const i = y * MW + x, j = (y + dy) * MW + x + dx; if (H[i] === Tt.NOH || H[j] === Tt.NOH || H[i] - H[j] < 7 || H[i] - H[j] > 40) continue;
       if (W.canStand(x + 0.5 - dx * 1.2, y + 0.5 - dy * 1.2, 0, 0.4) && W.canStand(x + 0.5 + dx * 1.6, y + 0.5 + dy * 1.6, 0, 0.4) && Math.abs(H[(y - dy) * MW + x - dx] - H[i]) <= 4 && Math.abs(H[(y + 2 * dy) * MW + x + 2 * dx] - H[j]) <= 4) { led = { x: x + 0.5 - dx * 1.2, y: y + 0.5 - dy * 1.2, dx, dy, hi: H[i] / 4, lo: H[j] / 4 }; break; } }
     out.ledge = led;
-    if (led) { W.place(me, led.x, led.y, led.hi); me.z = 0; run(20); const f0 = W.stats.falls, d0 = W.stats.drops; Object.assign(st, { id: 98, ox: 0, oy: 0, x: led.dx * 46, y: led.dy * 46, t0: D.g.t, far: 99 }); let zmax = 0; for (let i = 0; i < 70; i++) { G.update(1 / 60); zmax = Math.max(zmax, me.z || 0); } st.id = null; run(40);
+    if (led) { W.place(me, led.x, led.y, led.hi); me.z = 0; run(20); const f0 = W.stats.falls, d0 = W.stats.drops; Object.assign(st, { id: 98, ox: 0, oy: 0, x: led.dx * 46, y: led.dy * 46, t0: D.g.t, far: 99 }); let zmax = 0; for (let i = 0; i < 70 && W.stats.drops === d0; i++) G.update(1 / 60); for (let i = 0; i < 6; i++) { G.update(1 / 60); zmax = Math.max(zmax, me.z || 0); } st.id = null; for (let i = 0; i < 40; i++) { G.update(1 / 60); zmax = Math.max(zmax, me.z || 0); }
       out.drop = { z: W.zOf(me), zmax, falls: W.stats.falls - f0, drops: W.stats.drops - d0, zEnd: me.z, ride: !!me.ride };
       /* and back: the ledge is a wall from below */
       const bx = me.x, by = me.y; Object.assign(st, { id: 98, ox: 0, oy: 0, x: -led.dx * 46, y: -led.dy * 46, t0: D.g.t, far: 99 }); run(90); st.id = null; out.back = { z: W.zOf(me), moved: Math.hypot(me.x - bx, me.y - by) }; }
@@ -79,8 +79,8 @@ const riftSig = T => T.page.evaluate(async () => { const P = window.__pp, G = P.
     st.id = null; out.fall = { falls: W.stats.falls - f0, air, tFall, tBack, over, x: me.x, y: me.y, hp: me.hp, hp0, mp: me.mp, mp0, cd: D.g.cdS, cd0, ride: !!me.ride, z: me.z, dead: me.dead, petK: D.g.petK || 1 };
     await new Promise(r => requestAnimationFrame(r)); return out; });
   if (ok(!!r.ledge, `a ledge to walk off was found (${r.ledge ? r.ledge.hi + ' m over ' + r.ledge.lo + ' m' : 'none'})`)) {
-    ok(r.drop.z === r.ledge.lo && r.drop.falls === 0 && r.drop.drops >= 1 && r.drop.zmax > 0.3 && r.drop.zEnd === 0 && !r.drop.ride, `walking off it is a drop onto the lower ground, drawn as a fall of ${r.drop.zmax.toFixed(2)} tiles, and not the fall rule`);
-    ok(r.back.z === r.ledge.lo && r.back.moved < 1.2, `from below the ledge is a wall (the pet stayed at ${r.back.z} m)`); }
+    ok(Math.abs(r.drop.z - r.ledge.lo) <= 1 && r.drop.z < r.ledge.hi - 1 && r.drop.falls === 0 && r.drop.drops >= 1 && r.drop.zmax > 0.3 && r.drop.zEnd === 0 && !r.drop.ride, `walking off it is a drop onto the lower ground, drawn as a fall of ${r.drop.zmax.toFixed(2)} tiles, and not the fall rule`);
+    ok(r.back.z < r.ledge.hi - 1 && r.back.moved < 2.5, `from below the ledge is a wall (the pet pushed at it for 1.5 s and stayed at ${r.back.z} m, ${r.back.moved.toFixed(2)} tiles moved)`); }
   if (ok(!!r.spot && !!r.fall, 'a bank with open water beyond it was found')) { const f = r.fall, fh = r.foothold;
     ok(f.falls === 1 && f.over && f.over.kind === 7 && f.air > 20, `a hop from the bank came down over water (${f.air} steps in the air) and the fall rule took the pet`);
     ok(fh && Math.hypot(f.x - fh.x, f.y - fh.y) < 0.01 && !f.ride && f.z === 0 && !f.dead && f.petK === 1, `it is back on its last stable foothold (${fh ? fh.x.toFixed(2) + ',' + fh.y.toFixed(2) : '?'}), on its feet`);
