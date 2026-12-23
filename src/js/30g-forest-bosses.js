@@ -58,7 +58,8 @@ const AF_BOSS = (() => {
     COMMIT: 0.3,           // the aim locks this long before the wind-up ends
     BREATH: 0.5,           // between a recovery and the next wind-up
     HUNT_S: 80,            // the solo hunt the health is sized for (60-100 s)
-    DPS_K: 2.6,            // a reference pet's damage a second, in attacks' worth (measured in play: tests/_forest-boss-play.js)
+    DPS_K: 3.6,            // a reference pet's damage a second over a real hunt, in attacks' worth: 4.7 measured on a body that stands still,
+                           // less the time it spends dodging and closing in (tests/_forest-boss-play.js, PART=dps,solo)
     LMAX: 200, LPLUS: 2,
     AGGRO: 9, KEEP: 16, LOSE_S: 4, LEASH: 13,        // tiles: notices at 18 m, holds to 32 m, gives up after 4 s
     RESIST_S: 20, STAGGER_S: 0.6, WALL_STUN: 1.2,
@@ -402,7 +403,7 @@ AF.mod('bosses', (X, made) => {
   function listen() {
     AF.on('af:hunt:flee', e => { const b = e && bodies.get(e.id); if (!b) return; b.R.retire(); b.fled = true; const gp = e.gate && e.from ? AF.pad(e.from, e.gate) : null, to = AF.pad(e.to, 'M');
       b.flee = { t: g.t, gx: gp ? gp.x : to ? to.x : b.m.x, gy: gp ? gp.y : to ? to.y : b.m.y }; b.stagT = g.t + 0.5; b.aggro = false;
-      call('text', b.m.x, b.m.y - b.m.r - 0.8, 'Retreats!', '#FFE9A0', 15); });
+      });
     AF.on('af:hunt:clash:start', e => { if (!e) return; clashSetup(); for (const id of [e.id, e.other]) { const b = bodies.get(id); if (b) joinClash(b); } });
     AF.on('af:hunt:clash:end', e => { if (!e) return; for (const id of [e.winner, e.loser, e.dead]) { const b = id && bodies.get(id); if (b) { b.R.retire(); b.clash = null; b.R.reset(); if (id === e.winner) b.exposed = g.t + C.EXPOSE_S; } } CL = null; });
     AF.on('af:hunt:enter', e => { const b = e && bodies.get(e.id); if (b) { b.flee = null; b.R.reset(); b.home = null; } });
@@ -427,7 +428,7 @@ AF.mod('bosses', (X, made) => {
       for (const sub of cs.subs) {
         const due = cs.M.w + sub.t0, u = clamp(cs.t / Math.max(0.05, due), 0, 1), live = cs.ph === 1 && ta >= sub.t0 && ta <= sub.t1, over = ta > sub.t1;
         if (over) continue;
-        each(sub.sw, s => { pathShape(c, s, T); c.globalAlpha = 0.16 + 0.26 * u; c.fillStyle = col.tell; c.fill(); c.globalAlpha = 0.85; c.lineWidth = cs.committed ? 2.5 : 1.5; c.setLineDash(cs.committed ? [] : [7, 5]); c.strokeStyle = '#FFFFFF'; c.stroke(); c.setLineDash([]); c.globalAlpha = 0.9; c.lineWidth = 1; c.strokeStyle = col.edge; c.stroke(); });
+        each(sub.sw, s => { pathShape(c, s, T); c.globalAlpha = 0.16 + 0.26 * u; c.fillStyle = col.tell; c.fill(); c.globalAlpha = 0.85; c.lineWidth = cs.committed ? 5 : 4; c.strokeStyle = col.edge; c.stroke(); c.globalAlpha = 1; c.lineWidth = 2; c.setLineDash(cs.committed ? [] : [7, 5]); c.strokeStyle = '#FFFFFF'; c.stroke(); c.setLineDash([]); });
         if (live) each(sub.s ? sub.s(sub.t1 > sub.t0 ? clamp((ta - sub.t0) / (sub.t1 - sub.t0), 0, 1) : 1) : sub.sw, s => { pathShape(c, s, T); c.globalAlpha = 0.62; c.fillStyle = col.tell; c.fill(); c.globalAlpha = 1; c.lineWidth = 3; c.strokeStyle = '#FFFFFF'; c.stroke(); });
         if (sub.label && !live) each(sub.sw, s => { const lx = s.k === 0 ? s.x + Math.cos(s.a) * s.len * 0.6 : s.x + Math.cos(s.a) * (s.r0 + s.r1) * 0.5, ly = s.k === 0 ? s.y + Math.sin(s.a) * s.len * 0.6 : s.y + Math.sin(s.a) * (s.r0 + s.r1) * 0.5; c.globalAlpha = 0.95; c.font = font(Math.max(11, T * 0.42), 900); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeText(sub.label, X.sx(lx), X.sy(ly)); c.fillStyle = '#FFFFFF'; c.fillText(sub.label, X.sx(lx), X.sy(ly)); });
       }
@@ -445,7 +446,7 @@ AF.mod('bosses', (X, made) => {
     try { b.spec.draw(c, b, { X: X0, Y: Y0, T, t: g.t, pose: b.pose }); } catch (e) { c.fillStyle = b.spec.col.body; c.beginPath(); c.arc(X0, Y0, r, 0, TAU); c.fill(); }
     c.restore();
     /* what it is doing, in words and shape: the move's name and tell with a wind-up gauge; a stagger, the retreat call, the threat */
-    const p = b.pose, cs = b.R.c, yT = Y0 - (m.r + 0.9) * T; let label = '', sub = '';
+    const p = b.pose, cs = b.R.c, yT = Y0 - (m.r + 0.9 + 1.1 * Math.max(0, -Math.sin(m.a))) * T; let label = '', sub = '';
     if (cs && cs.ph === 0) { label = cs.M.name.toUpperCase(); sub = cs.mv.tell || ''; }
     else if (p.k === 'stagger') label = 'STAGGERED'; else if (p.k === 'stun') label = 'STUNNED'; else if (p.k === 'call') { label = 'RETREAT CALL'; sub = 'It turns for its gate'; } else if (p.k === 'threat') label = 'THREAT'; else if (p.k === 'exposed') { label = 'EXPOSED'; sub = 'Winded: strike now'; } else if (p.k === 'run') label = '';
     if (label) { c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.font = font(Math.max(11, T * 0.34), 900); c.lineWidth = 3.5; c.strokeStyle = 'rgba(0,0,0,.72)'; c.strokeText(label, X0, yT); c.fillStyle = '#FFFFFF'; c.fillText(label, X0, yT);
@@ -500,10 +501,18 @@ AF.mod('bosses', (X, made) => {
     start() {
       listen();
       /* the engine asks one onKill of the stage; if another module's came first in AF.ORDER, a boss body is still answered here */
-      try { const L = AF.game && AF.game.live && AF.game.live(), FRm = L && L.FR; if (FRm && FRm.onKill !== onKill) { const prev = FRm.onKill; FRm.onKill = (m, big, how) => (m.af && m.af.kind === 'boss' ? onKill(m, big, how) : prev ? prev(m, big, how) : false); } } catch (e) {}
+      try { const L = AF.game && AF.game.live && AF.game.live(), FRm = L && L.FR; if (FRm && FRm.cam) { const cam0 = FRm.cam; FRm.cam = () => cam0() || self.cam(); }      // (the composer asks hunt, traverse and world for a camera; after them, the fight's)
+        if (FRm && FRm.onKill !== onKill) { const prev = FRm.onKill; FRm.onKill = (m, big, how) => (m.af && m.af.kind === 'boss' ? onKill(m, big, how) : prev ? prev(m, big, how) : false); } } catch (e) {}
     },
     update() { while (gone.length) { const m = gone.pop(), i = X.mons ? X.mons.indexOf(m) : -1; if (i >= 0) X.mons.splice(i, 1); } },
     drawGround, drawHud,
+    /* the frame of a fight. A phone sees 8 tiles across and the shapes run to 9: the view eases back while a boss near the pet is awake,
+       leans a third of the way towards it, and in a contest holds both bodies and the lane. Any other module's camera goes first */
+    cam() { if (me.dead || me.ride || !bodies.size) return null; const Wd = X.W() / (X.TS ? X.TS() : 47), Hh = X.H() / (X.TS ? X.TS() : 47);
+      if (CL && hyp(me.x - CL.x, me.y - CL.y) < 16) { let x0 = me.x, x1 = me.x, y0 = me.y, y1 = me.y; for (const b of bodies.values()) if (b.clash) { x0 = Math.min(x0, b.m.x - 1.5); x1 = Math.max(x1, b.m.x + 1.5); y0 = Math.min(y0, b.m.y - 2); y1 = Math.max(y1, b.m.y + 2); }
+        return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, k: 1, zoom: clamp(Math.min(Wd / (x1 - x0 + 2), Hh / (y1 - y0 + 7)), 0.55, 0.86) }; }
+      let q = null, bd = 13; for (const b of bodies.values()) { const d = hyp(b.m.x - me.x, b.m.y - me.y); if ((b.aggro || b.R.c || b.flee) && d < bd) { bd = d; q = b; } }
+      return q ? { x: me.x + (q.m.x - me.x) * 0.34, y: me.y + (q.m.y - me.y) * 0.34, k: 1, zoom: Wd < 12 ? 0.7 : 0.82 } : null; },
     destroy() { for (const id of Array.from(bodies.keys())) despawn(id); self.update(); CL = null; },
     _dbg: { bodies, get lane() { return CL; }, stepBody },
   };
