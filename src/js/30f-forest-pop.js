@@ -329,7 +329,7 @@ AF.mod('pop', (X, made) => {
       if (st0 === HOME && !b.flee) { const q = place(P, b); b.tx = q[0]; b.ty = q[1]; b.mode0 = q[2]; b.fa = q[3]; }
       if (b.vis) anyVis = true;
       /* local avoidance: a push off the nearest mate */
-      b.sep[0] = b.sep[1] = 0; for (const o of ms) { if (o === m) continue; const dx = m.x - o.x, dy = m.y - o.y, dd = hyp(dx, dy), need = m.r + o.r + 0.25; if (dd < need && dd > 1e-4) { b.sep[0] += dx / dd * (need - dd) * 2; b.sep[1] += dy / dd * (need - dd) * 2; } }
+      b.sep[0] = b.sep[1] = 0; for (const o of ms) { if (o === m) continue; const dx = m.x - o.x, dy = m.y - o.y, dd = hyp(dx, dy), need = Math.max(m.r + o.r + 0.25, (P.sp && P.sp.room || 0) * (b.calf || o.af.calf ? 0.8 : 1)); /* (FA-mons: `room`, the size they are drawn at) */ if (dd < need && dd > 1e-4) { b.sep[0] += dx / dd * (need - dd) * 2; b.sep[1] += dy / dd * (need - dd) * 2; } }
       if (m.aggro) { anyAggro = true;
         if (b.flee || st0 !== HOME) { m.aggro = false; continue; }
         /* the way it came, kept so that it can go home by it */

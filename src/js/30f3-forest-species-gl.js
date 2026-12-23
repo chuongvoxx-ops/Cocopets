@@ -449,16 +449,21 @@ const AF_SPECIES_GL = (() => {
       return { parts: L, skinGlow: glow, halos: [[T[6], 0.80, '#FF9F43', 0.50 * min(1, glow)]], acc: T[6] }; } };
 
   /* ======================= one picture ======================= */
+  /* DRAWN SIZE. Bodies are drawn larger than they were modelled, for a phone: in full in height and width, in length only as far as is honest: head to rump
+     (not antlers, bill, tail, great claw) stands no more than about a fifth of a tile past the circle that can be hit, and `dx` (model units) sets the
+     body's middle over that circle. tests/_fa-mons-size.js measures it. Hit circles (30f2's r) are not touched. */
+  const BIG = { brinebuck: [1.14, 1.35, 1.35, -0.27], saltstilt: [1.35, 1.35, 1.35, 0], lockclaw: [1.23, 1.22, 1.25, -0.10], capback: [1.10, 1.28, 1.28, -0.16], reedvolt: [1.28, 1.40, 1.40, -0.20], veilwing: [1.35, 1.32, 1.35, -0.09], cinderquill: [1.25, 1.35, 1.35, -0.10] }; for (const id in BIG) if (DEF[id]) DEF[id].big = BIG[id];
   const PARTS = {}, ST = { solved: 0, ms: 0, tris: 0 };
   const parts = (id, form, q) => { const k = id + (form === 'calf' ? ':calf' : '') + q; if (!PARTS[k]) { DQ = q; PARTS[k] = DEF[id].build(q, { form }); } return PARTS[k]; };
   /* the detail for a size on the screen (device pixels of the body's radius): the near model, a middle one, a far one */
   const lod = rpx => (rpx >= 80 ? 1 : rpx >= 28 ? 0.7 : 0.5);
   /* the posed model as items for the kit: `r` the body's radius in tiles, `head` where it faces; the origin is the ground under it */
   function solve(id, form, A, r, head, o) { o = o || {}; const t0 = now(), D = DEF[id], q = o.q || 1, PT = parts(id, form, q); DQ = q; const B = mk(), Q = D.pose(A, B, { q, form, lit: o.lit }), Rh = rz(Q.fixed ? 0 : head), k = r * D.k, items = [];
-    const put = (g, R, t, s, c, glow) => { const X = mv(Rh, R.x), Y = mv(Rh, R.y), Z = mv(Rh, R.z), T = mv(Rh, t), a = s * k * c[0], b = s * k * c[1], e = s * k * c[2]; items.push({ g, m: new Float32Array([X[0] * a, X[1] * a, X[2] * a, 0, Y[0] * b, Y[1] * b, Y[2] * b, 0, Z[0] * e, Z[1] * e, Z[2] * e, 0, T[0] * k, T[1] * k, T[2] * k, 1]), f: [glow || 0, o.coat || 0, 0, 0, 0, 0, 0, 0] }); };
+    const G3 = Q.fixed ? [1.3, 1.3, 1.3, 0] : D.big || [1, 1, 1, 0], sq = v => [v[0] * G3[0], v[1] * G3[1], v[2] * G3[2]];
+    const put = (g, R, t, s, c, glow) => { const X = mv(Rh, sq(R.x)), Y = mv(Rh, sq(R.y)), Z = mv(Rh, sq(R.z)), T = mv(Rh, sq([t[0] + G3[3], t[1], t[2]])), a = s * k * c[0], b = s * k * c[1], e = s * k * c[2]; items.push({ g, m: new Float32Array([X[0] * a, X[1] * a, X[2] * a, 0, Y[0] * b, Y[1] * b, Y[2] * b, 0, Z[0] * e, Z[1] * e, Z[2] * e, 0, T[0] * k, T[1] * k, T[2] * k, 1]), f: [glow || 0, o.coat || 0, 0, 0, 0, 0, 0, 0] }); };
     put(B.done(), I3, [0, 0, 0], 1, [1, 1, 1], Q.skinGlow); for (const it of Q.parts) if (PT[it.part]) put(PT[it.part], it.R, it.o, it.s || 1, it.sc || [1, 1, 1], it.glow);
-    const at = p => { const w = mv(Rh, p); return [w[0] * k, (w[1] * 0.7193 - w[2] * 0.6947) * k, w]; };
-    ST.solved++; ST.ms += now() - t0; ST.tris = items.reduce((n, i) => n + i.g.tris, 0); return { items, halos: (Q.halos || []).filter(h => h[3] > 0.02).map(([p, R, col, a]) => { const w = at(p); return [w[0], w[1], R * k, col, a]; }), acc: at(Q.acc || [0, 0, 1]), Q }; }
+    const at = p => { const w = mv(Rh, sq([p[0] + G3[3], p[1], p[2]])); return [w[0] * k, (w[1] * 0.7193 - w[2] * 0.6947) * k, w]; };
+    ST.solved++; ST.ms += now() - t0; ST.tris = items.reduce((n, i) => n + i.g.tris, 0); return { items, halos: (Q.halos || []).filter(h => h[3] > 0.02).map(([p, R, col, a]) => { const w = at(p); return [w[0], w[1], R * k * 1.2, col, a]; }), acc: at(Q.acc || [0, 0, 1]), Q }; }
   if (typeof AF_ART !== 'undefined') materials();
   /* ======================= in play ======================= */
   /* TY: a monster type -> [species, a walk's reach and share on the ground, a run's] ; N: steps of an action; SEC: a loop's seconds (0: driven by its own clock) */
@@ -468,7 +473,6 @@ const AF_SPECIES_GL = (() => {
   /* what a body does while it is left alone, by the place the population gave it: [action, seconds from, to, share]; `~` = lowered into and out of (graze) */
   const LIFE = { feed: [['~chew', 3, 6, 5], ['idle', 1.4, 2.6, 2], ['look', 2.6, 2.6, 1.5], ['scratch', 1.6, 1.6, 0.7]], rest: [['sleep', 9, 16, 5], ['look', 2.6, 2.6, 0.5]], sentry: [['idle', 2, 4, 3], ['look', 2.6, 2.6, 3], ['scratch', 1.6, 1.6, 0.4]], fish: [['fish', 2.8, 5.6, 4], ['jab', 0.95, 0.95, 3], ['scratch', 1.6, 1.6, 0.8], ['look', 2.6, 2.6, 0.6]], shelter: [['shelter', 6, 12, 4], ['peek', 2.2, 2.2, 1.6]], play: [['look', 2.6, 2.6, 2], ['chew', 2.6, 3.9, 2], ['idle', 0.8, 1.6, 2], ['scratch', 1.6, 1.6, 1]], hang: [['hang', 5, 9, 4], ['look', 2.6, 2.6, 1.4], ['scratch', 1.6, 1.6, 0.7], ['sleep', 6.4, 9.6, 1]] };
   LIFE.drink = LIFE.feed; const TELL = { paw: 1, close: 1, inflate: 1, fold: 1, mark: 1, trace: 1, flare: 1, charge: 1, slam: 1, cough: 1, thrust: 1, slide: 1, dive: 1, fire: 1, skid: 1 };
-  const GL = { brinebuck: [1, 0.62, 0.24], saltstilt: [1, 0.74, 0.32], lockclaw: [0.30, 0.95, 0.80], capback: [1, 0.72, 0.28], reedvolt: [1, 0.82, 0.25], veilwing: [1, 0.55, 0.80], cinderquill: [1, 0.52, 0.18] };
   const NONE = [], BLANK = { cv: null, half: 1 }, SEEN = new WeakMap(), PIX = new Map(), CAP = 16e6; let CTX = null, XX = null, LIST = NONE, DEAD = [], HELD = [], BYTES = 0, T1 = 0, TICK = 0;
   const few = () => typeof st !== 'undefined' && !!(st && st.lowFx), still = () => typeof reduceMotion !== 'undefined' && !!reduceMotion;
   /* the models are used: the kit has its GPU. (window.__FM_OFF = 1: the 2D painters, tests) */
@@ -476,10 +480,12 @@ const AF_SPECIES_GL = (() => {
   const angTo = (a, b) => { let d = (b - a) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; };
 
   /* ---- the pictures ---- */
+  /* the monsters' own light: the band's, a little more of it than the ground gets, a strong pale rim on the side away from the sun, a darker ink */
+  const LMP = {}; function lamp() { const b = AF_ART.light; if (LMP[b]) return LMP[b]; const L = AF_ART.LIGHTS && AF_ART.LIGHTS[b] || {}, up = b === 'lower' ? 1.34 : b === 'high' ? 1.16 : 1.06, m = (v, k) => (v || [1, 1, 1]).map(x => x * k); return (LMP[b] = { l: L.l || [-0.6, -0.14, 0.79], key: m(L.key, up), sky: m(L.sky, up * 1.08), gnd: m(L.gnd, up * 1.1), rim: [3.1, 3.0, 2.5], shade: m(L.shade, 1), ink: [0.015, 0.02, 0.03] }); }
   function pic(id, form, act, i, dir, lit, coat, r) { const n = N[act] || 1, key = 'mons:' + id + '|' + form + '|' + act + '|' + i + '|' + dir + '|' + lit + '|' + coat + '|' + AF_ART.light; let e = PIX.get(key); if (e) { e.t = TICK; if (!e.p.fr.length && !e.p.q) { BYTES -= e.bytes; e.bytes = 0; AF_ART.bake(key); } return e; }   /* (the kit let it go over its ceiling: asked for again, the last one shown stands meanwhile) */
-    const u = LOOP[act] || act === 'walk' || act === 'run' || act === 'charge' ? i / n : n > 1 ? i / (n - 1) : 0.3, D = DEF[id], tell = TELL[act] && act !== 'skid', g = GL[id];
+    const u = LOOP[act] || act === 'walk' || act === 'run' || act === 'charge' ? i / n : n > 1 ? i / (n - 1) : 0.3, D = DEF[id], tell = TELL[act] && act !== 'skid';
     e = { key, t: TICK, bytes: 0, halos: NONE, acc: [0, -r], p: null }; PIX.set(key, e);
-    e.p = AF_ART.bake(key, () => { const F = solve(id, form, { act, u }, r, dir * PI / 4, { q: lod(r * AF_ART.res) * (few() ? 0.8 : 1), lit, coat }); e.halos = F.halos; e.acc = F.acc; return F.items; }, { h: 1.4, shadow: D.air && act !== 'fold' && act !== 'fall' ? 0 : 1, glow: tell && !D.air ? [g[0], g[1], g[2], 0.95, 0.10 + 0.34 * u] : undefined, pri: tell ? 6 : act === 'hit' || act === 'fall' ? 5 : lit ? 3 : 1 }); return e; }
+    e.p = AF_ART.bake(key, () => { const F = solve(id, form, { act, u }, r, dir * PI / 4, { q: lod(r * AF_ART.res) * (few() ? 0.8 : 1), lit, coat }); e.halos = F.halos; e.acc = F.acc; return F.items; }, { h: 1.4, shadow: 0, light: lamp(), inkW: 1.45, pri: tell ? 6 : act === 'hit' || act === 'fall' ? 5 : lit ? 3 : 1 }); return e; }
   const ready = e => { const p = e && e.p; if (!p || !p.fr.length) return false; p.at = now(); if (!e.bytes) { e.bytes = p.fr.reduce((a, f) => a + f.w * f.h * 4, 0); BYTES += e.bytes; } return true; };
   /* over the cap: those unused longest go (never one used in the last second) */
   function trim() { const cap = few() ? CAP / 2 : CAP; if (BYTES < cap) return; const L = [...PIX.values()].filter(e => e.bytes && TICK - e.t > 20).sort((a, b) => a.t - b.t); for (const e of L) { if (BYTES < cap * 0.8) break; BYTES -= e.bytes; PIX.delete(e.key); AF_ART.drop(e.key); } }
@@ -487,7 +493,7 @@ const AF_SPECIES_GL = (() => {
   /* ---- a body: where it faces, what it does, how far into it ---- */
   function mind(m) { let S = SEEN.get(m); if (!S) { const t = TY[m.type], b = m.af || {}, s = ((b.slot || 0) * 2654435761) >>> 0; S = { id: t[0], T: t, form: b.calf ? 'calf' : t[0] === 'lockclaw' && m.afClaw < 0 ? 'l' : '', head: m.face < 0 ? PI - 0.4 : 0.4, dir: null, x: m.x, y: m.y, v: 0, g: (s % 97) / 97, act: 'idle', t0: 0, clip: null, end: 0, rnd: rng(s % 2147483 + 7), hp: m.hp, hit: -9, atk: null, aim: 0, n: 0, last: null, size: 0.95 + ((s >> 8) % 100) / 100 * 0.11, coat: (((b.hab | 0) * 7 + 3) >> 1) % 2, i: 0, u: 0 }; SEEN.set(m, S); } return S; }
   function next(S, role, t) { const L = LIFE[role] || LIFE.sentry; let tot = 0; for (const q of L) tot += q[3]; let k = S.rnd() * tot, q = L[0]; for (const w of L) { k -= w[3]; if (k <= 0) { q = w; break; } } S.clip = q[0]; S.t0 = t; S.end = t + lerp(q[1], q[2], S.rnd()); }
-  function think(m, S, dt) { const X = XX, t = X.g.t, a = m.afAtk, id = S.id, me = X.me, rk = m.r * DEF[id].k, dx = m.x - S.x, dy = m.y - S.y; S.x = m.x; S.y = m.y; const d = hyp(dx, dy);
+  function think(m, S, dt) { const X = XX, t = X.g.t, a = m.afAtk, id = S.id, me = X.me, rk = m.r * DEF[id].k * (DEF[id].big || [1])[0], dx = m.x - S.x, dy = m.y - S.y; S.x = m.x; S.y = m.y; const d = hyp(dx, dy);
     if (d < 1.5) S.v += (d / max(dt, 0.004) - S.v) * min(1, dt * 12); const mov = S.v > 0.22; let want = S.head, turn = 8, act = 'idle', u = -1;
     if (d > 0.002 && mov) want = Math.atan2(dy, dx); else if (m.aggro) want = Math.atan2(me.y - m.y, me.x - m.x); else if (m.af && m.af.fa != null && !m.af.ret) want = m.af.fa;
     if (m.hp < S.hp - 0.01) S.hit = t; S.hp = m.hp;
@@ -532,22 +538,27 @@ const AF_SPECIES_GL = (() => {
     if (TICK % 10 === 0) trim();
     out.push([-1e9, { draw(c) { CTX = c; } }], [1e9, { draw() { for (const m of LIST) if (m.mark && m.mark.el === m.afEl) { HELD.push([m, m.mark]); m.mark = null; } } }]); return out; }
   function restore() { for (const [m, k] of HELD) if (!m.mark) m.mark = k; HELD.length = 0; }
-  function fallen(c, q, u) { const S = q.S, X = XX, T = X.Tz(), n = N.fall, i = min(n - 1, Math.floor(u / 0.55 * n)), e = pic(S.id, S.form, 'fall', i, S.dir || 0, 0, few() ? 0 : S.coat, q.r); if (i + 1 < n) pic(S.id, S.form, 'fall', i + 1, S.dir || 0, 0, few() ? 0 : S.coat, q.r); const p = ready(e) ? e : S.last; if (ready(p)) { S.last = p; AF_ART.draw(c, p.p, X.sx(q.x), X.sy(q.y) + DEF[S.id].foot * q.r * T - q.z * T * max(0, 1 - u / 0.3), T * S.size, 0, 1 - ss(0.95, 1.5, u)); } }
+  function fallen(c, q, u) { const S = q.S, X = XX, T = X.Tz(), n = N.fall, i = min(n - 1, Math.floor(u / 0.55 * n)), e = pic(S.id, S.form, 'fall', i, S.dir || 0, 0, few() ? 0 : S.coat, q.r); if (i + 1 < n) pic(S.id, S.form, 'fall', i + 1, S.dir || 0, 0, few() ? 0 : S.coat, q.r); const p = ready(e) ? e : S.last; if (ready(p)) { S.last = p; if (!DEF[S.id].air) { c.save(); c.globalAlpha = 1 - ss(0.95, 1.5, u); shade(c, X.sx(q.x), X.sy(q.y) + (DEF[S.id].foot * q.r - 0.05) * T, S, q.r, T, 1); c.restore(); } AF_ART.draw(c, p.p, X.sx(q.x), X.sy(q.y) + DEF[S.id].foot * q.r * T - q.z * T * max(0, 1 - u / 0.3), T * S.size, 0, 1 - ss(0.95, 1.5, u)); } }
+  let SHADE = null; function shade(c, x, y, S, r, T, k) { if (!SHADE) { SHADE = document.createElement('canvas'); SHADE.width = SHADE.height = 64; const g = SHADE.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(6,8,12,.86)'); q.addColorStop(0.55, 'rgba(6,8,12,.62)'); q.addColorStop(0.82, 'rgba(6,8,12,.20)'); q.addColorStop(1, 'rgba(6,8,12,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }
+    const [l, w] = FOOTP[S.id] || [1, 0.7], a = r * T * l * k, b = r * T * w * k; c.save(); c.translate(x, y); c.scale(1, 0.72); c.rotate(S.head); c.drawImage(SHADE, -a, -b, a * 2, b * 2); c.restore(); }
+  const FOOTP = { brinebuck: [1.40, 0.72], saltstilt: [0.95, 0.72], lockclaw: [1.62, 1.55], capback: [1.42, 0.90], reedvolt: [1.42, 0.78], veilwing: [1.2, 1.1], cinderquill: [1.2, 0.8] };   /* (its half length and width, in hit radii) */
   /* the engine's drawMon asks for a sprite right between its shadow and its bars: the model is laid there, and a blank handed back */
   function body(m, flash) { const c = CTX, X = XX, S = SEEN.get(m); if (!c || !S) return false; const e = show(m, S); if (!e) return false; const T = X.Tz(), D = DEF[S.id], fell = m.falling != null, z = ((m.z || 0) + (m.liftZ || 0)) * T, x = fell ? 0 : X.sx(m.x), y = (fell ? 0 : X.sy(m.y) - z) + D.foot * m.r * T, k = m.hitSq > 0 ? m.hitSq * 0.10 : 0;
+    if (m.ownShade && !fell) shade(c, x, y - 0.05 * T, S, m.r, T, 1);
     if (k) { c.save(); c.translate(x, y); c.scale(1 + k, 1 - k * 0.8); c.translate(-x, -y); } AF_ART.draw(c, e.p, x, y, T * S.size, 0, 1); if (flash) { c.save(); c.globalCompositeOperation = 'lighter'; AF_ART.draw(c, e.p, x, y, T * S.size, 0, 0.75); c.restore(); }
     const own = m.aggro && m.mark && m.mark.el === m.afEl && !fell, HL = own && !TELL[S.act] ? [[e.acc[0], e.acc[1], m.r * 1.5, SIGN[S.id][0], 0.26]] : e.halos; if (HL.length && typeof glowSprite === 'function' && !few()) { c.save(); c.globalCompositeOperation = 'lighter'; for (const [hx, hy, R, col, al] of HL) { const q = R * T * S.size, a = still() ? al : al * (0.85 + 0.15 * sin(X.g.t * 7 + m.ph)); c.globalAlpha = min(1, a); c.drawImage(glowSprite(col), x + hx * T * S.size - q, y + hy * T * S.size - q, q * 2, q * 2); } c.restore(); }
-    if (k) c.restore(); if (own) motes(c, S, x + e.acc[0] * T * S.size, y + e.acc[1] * T * S.size, T, X.g.t, min(1, m.mark.t / 1.5)); return true; }
-  /* a roused creature's element: three small signs of it turning about the part it lives in (antlers, gems, claw, caps, tail, veils), each element its own shape */
+    if (k) c.restore(); if (own && S.form !== 'calf') sign(c, S, x, y + T * 0.20, T, min(1, m.mark.t / 1.5)); return true; }
+  /* a roused creature's element: the part of it that holds it glows (antlers, gems, claw, caps, tail, veils), and ONE small sign lies at its feet, below the
+     body, never over it; each element its own shape */
   const SIGN = { brinebuck: ['#F0B24A', 0], capback: ['#F0B24A', 0], saltstilt: ['#C9F2DC', 1], lockclaw: ['#7FE3F2', 2], reedvolt: ['#FFD447', 3], veilwing: ['#FF9BD2', 4], cinderquill: ['#FF9F43', 5] };
-  function motes(c, S, x, y, T, t, al) { const [col, k] = SIGN[S.id], r = T * 0.085, w = still() ? 0 : t * 1.5; c.save(); c.globalAlpha = al; c.lineJoin = 'round'; c.lineWidth = max(1.6, r * 0.55); c.strokeStyle = 'rgba(16,14,22,.75)'; c.fillStyle = col; for (let i = 0; i < 3; i++) { const a = w + i * TAU / 3 + S.size * 9, px = x + cos(a) * T * 0.36, py = y + sin(a) * T * 0.17 - T * 0.04; c.save(); c.translate(px, py); const s = r * (1 + 0.22 * sin(a)); c.scale(s, s); c.lineWidth = 0.5; c.beginPath();
+  function sign(c, S, x, y, T, al) { const [col, k] = SIGN[S.id], r = max(3.2, T * 0.088); c.save(); c.globalAlpha = al; c.translate(x, y); c.fillStyle = 'rgba(12,10,18,.72)'; c.beginPath(); c.arc(0, 0, r * 1.75, 0, TAU); c.fill(); c.scale(r, r); c.fillStyle = col; c.beginPath();
       if (k === 0) { c.moveTo(0, -1.2); c.lineTo(0.95, -0.1); c.lineTo(0.35, 1.1); c.lineTo(-0.7, 0.8); c.lineTo(-0.95, -0.3); } else if (k === 1) { c.moveTo(-1.2, 0.5); c.quadraticCurveTo(-0.2, -1.4, 1.3, -0.4); c.quadraticCurveTo(0.2, -0.2, -1.2, 0.5); } else if (k === 2) { c.moveTo(0, -1.4); c.quadraticCurveTo(1.5, 0.5, 0, 1.1); c.quadraticCurveTo(-1.5, 0.5, 0, -1.4); } else if (k === 3) { c.moveTo(0.4, -1.4); c.lineTo(-0.8, 0.2); c.lineTo(0, 0.2); c.lineTo(-0.4, 1.4); c.lineTo(0.9, -0.3); c.lineTo(0.1, -0.3); } else if (k === 4) { c.moveTo(0, 1.1); c.bezierCurveTo(-1.8, -0.2, -0.8, -1.4, 0, -0.45); c.bezierCurveTo(0.8, -1.4, 1.8, -0.2, 0, 1.1); } else { c.moveTo(0, -1.5); c.quadraticCurveTo(1.6, 0.2, 0.2, 1.1); c.quadraticCurveTo(-1.5, 0.9, -0.5, -0.3); }
-      c.closePath(); c.stroke(); c.fill(); c.restore(); } c.restore(); }
+      c.closePath(); c.fill(); c.restore(); }
   if (typeof DunArt !== 'undefined' && DunArt.monSprite) { const M0 = DunArt.monSprite; DunArt.monSprite = function (type, rpx, ph, color, mode, flash) { if (LIST.length && CTX && TY[type]) for (const m of LIST) if (m.ph === ph && m.type === type && m.drawnT !== TICK) { m.drawnT = TICK; if (body(m, flash)) { if (!BLANK.cv) { BLANK.cv = document.createElement('canvas'); BLANK.cv.width = BLANK.cv.height = 1; } return BLANK; } break; } return M0.apply(this, arguments); }; }
   function over() { restore(); CTX = null; }
   /* the loading screen: the stiff parts of the kinds that live near, and their first pictures */
   function warm(ids, X) { if (!on()) return []; const J = []; for (const id of ids) { const D = DEF[id]; if (!D) continue; J.push(() => parts(id, '', lod(0.44 * AF_ART.res))); } return J; }
   function close() { restore(); LIST = NONE; DEAD.length = 0; PIX.clear(); BYTES = 0; CTX = XX = null; T1 = 0; for (const k in PARTS) delete PARTS[k]; }
   const stats = () => ({ pictures: PIX.size, MB: +(BYTES / 1048576).toFixed(2), solved: ST.solved, solveMs: +(ST.ms / max(1, ST.solved)).toFixed(2), tris: ST.tris, fallen: DEAD.length, list: LIST.length });
-  return { DEF, ST, TY, N, solve, lod, parts, on, ents, over, warm, close, stats, mind, think, get _pix() { return PIX; } };
+  return { DEF, ST, TY, N, solve, lod, parts, on, ents, over, warm, close, stats, mind, think, lamp, shade, get _pix() { return PIX; } };
 })();
