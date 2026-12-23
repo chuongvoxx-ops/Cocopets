@@ -111,6 +111,7 @@ const AF_B2 = (() => {
 
   /* ================= what the bodies do to the air and the ground, on the canvas. No particles are kept: everything is told by the clock ================= */
   const GL = {}; const glow = (a, b, c0) => { const k = a + b + c0; if (GL[k]) return GL[k]; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, a); g.addColorStop(0.24, b); g.addColorStop(0.58, c0); g.addColorStop(1, c0.replace(/[\d.]+\)$/, '0)')); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return (GL[k] = c); };
+  if (typeof AF_ART !== 'undefined' && AF_ART.count) AF_ART.count('boss2 canvases', () => Object.keys(GL).length * 65536);
   /* light: a glow laid on additively */
   const shine = (c, pic, x, y, r, al) => { if (al < 0.01) return; c.globalCompositeOperation = 'lighter'; c.globalAlpha = min(1, al); c.drawImage(pic, x - r, y - r, r * 2, r * 2); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; };
   /* a bolt between two points of the canvas: broken by halves, its shape changed eighteen times a second */
@@ -124,12 +125,13 @@ const AF_B2 = (() => {
 
   /* ================= a model: built once, solved and drawn for each body ================= */
   /* memory: the kit draws every live beast through one supersampled target (12 bytes a sample; it only grows while in use), so a beast asks for a sample budget and not a fixed
-     factor: SAMPLES a picture, 1.15 to 1.6 samples a pixel; and for no more than PXMAX pixels a tile. The builder's own arrays are let go once a mesh is on the GPU (KEEP: tests).
-     The keeper: 1.5 s after the last beast was drawn the working buffers go back (unless somebody else draws live); once the kit has left the forest the meshes go too */
-  const SAMPLES = 460000, PXMAX = 72, KEEP = typeof AF_B2_KEEP !== 'undefined', wall = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+     factor: SAMPLES a picture, 1.15 to 1.6 samples a pixel; and for no more than PXMAX pixels a tile.
+     The keeper: 1.5 s after the last beast was drawn the working buffers go back (unless somebody else draws live). The kit itself lets a mesh leave the GPU 15 s after its last
+     picture; the models are dropped only when the kit has left the forest (its canvas is gone then, and only then) */
+  const SAMPLES = 460000, PXMAX = 72, wall = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const MODELS = {}, release = () => { for (const k in MODELS) { const M = MODELS[k]; M.parts = M.items = M.F = M.box = null; } };
   let kTimer = 0, kAt = 0, kLive = 0, kIdle = true;
-  const keeper = () => { kTimer = 0; const m = AF_ART.mem(); if (!m.meshes && !m.work) { release(); kIdle = true; return; } if (!kIdle && wall() - kAt > 1500) { kIdle = true; if (AF_ART.S.live === kLive) AF_ART.idle(); } kTimer = setTimeout(keeper, kIdle ? 5000 : 800); };
+  const keeper = () => { kTimer = 0; if (!AF_ART.report().canvas) { release(); kIdle = true; return; } if (!kIdle && wall() - kAt > 1500) { kIdle = true; if (AF_ART.S.live === kLive) AF_ART.idle(); } kTimer = setTimeout(keeper, kIdle ? 5000 : 800); };
   const drawn = () => { kAt = wall(); kLive = AF_ART.S.live; kIdle = false; if (!kTimer && typeof setTimeout === 'function') kTimer = setTimeout(keeper, 800); };
   function model(id, D) {
     const M = { id, D, parts: null, F: null, ms: 0,
@@ -139,7 +141,7 @@ const AF_B2 = (() => {
       solve(S) { M.build(); const s = S.st || (S.st = {}), snap = s.t == null || S.t < s.t || S.t - s.t > 0.5, dt = snap ? 0 : min(0.1, S.t - s.t); s.t = S.t; M.F.sc.fill(1); M.info = D.solve(S, s, dt, M.F, spring(s, dt, snap), snap) || {}; for (const p of M.parts) M.F.pal(p.pal, p.bones); return M; } };
     /* draw(c, S): solved, drawn by the kit's live path (its shadow on the ground at S.gz under it) and laid on the canvas; false: no GPU, or its program is still being made
        (the caller draws its plain figure). M.at() then gives a place of the model on the canvas: the effects over it */
-    M.draw = (c, S) => { if (typeof AF_ART === 'undefined' || !AF_ART.usable()) return false; M.solve(S); const I = M.items || (M.items = M.parts.map(p => { if (!KEEP) p.g.raw = null; return Object.assign({ g: p.g, bones: p.pal, f: null }, p.item); })); for (const i of I) i.f = M.info.f;
+    M.draw = (c, S) => { if (typeof AF_ART === 'undefined' || !AF_ART.usable()) return false; M.solve(S); const I = M.items || (M.items = M.parts.map(p => Object.assign({ g: p.g, bones: p.pal, f: null }, p.item))); for (const i of I) i.f = M.info.f;
       const m = c.getTransform ? c.getTransform() : null, dev = m ? max(0.3, hypot(m.a, m.b)) : 1, L = AF_ART.live(I, Object.assign({ px: min(S.px || (low() ? 52 : PXMAX), S.T * dev), ss: S.px ? 1.6 : cl(sqrt(SAMPLES / (M.box ? M.box[0] * M.box[1] : 300000)), 1.15, 1.6), t: S.t % 600, shadow: D.shade || 1, ink: D.ink == null ? 1 : D.ink, pad: 0.22, wait: S.wait }, S.live)); if (!L) return false; drawn(); M.box = [L.sw, L.sh, L.k]; if (D.under) D.under(c, S, M.info); AF_ART.blit(c, L, S.X, S.Y, S.T, S.alpha); if (D.over) D.over(c, S, M.info); return true; };
     /* paint(c, S): draw(), or without WebGL2 a plain figure of the same pose: strokes and leaves laid over the same bones (D.flat; q(bone, p) is a bind point on the canvas) */
     M.paint = (c, S) => { if (M.draw(c, S)) return true; if (!D.flat) return false; M.solve(S); const F = M.F, o = [0, 0, 0], q = (b, p) => { F.p(b, p[0], p[1], p[2], o); return [S.X + o[0] * S.T, S.Y + (o[1] * GY - o[2] * ZK) * S.T]; }, T = S.T; c.save(); c.lineCap = c.lineJoin = 'round'; if (S.alpha != null) c.globalAlpha *= S.alpha; c.fillStyle = 'rgba(10,30,30,.28)'; c.beginPath(); c.ellipse(S.X, S.Y, 1.5 * T, 0.9 * T, 0, 0, TAU); c.fill();

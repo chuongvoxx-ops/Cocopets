@@ -219,7 +219,7 @@ const AF_NACRE = (() => {
   const HK = 1.28;
   /* ---- the water he carries, on the canvas: under him the wet ground his coils press, with foam at their edges; over him the drops that run off and their
      rings, the pearl's light, and the volley's three orbs in flight. All of it is told by the clock and the seat of the body: no particles are kept ---- */
-  let GLO = null; const glow = () => { if (GLO) return GLO; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, 'rgba(150,225,235,.10)'); g.addColorStop(0.34, 'rgba(150,232,240,.34)'); g.addColorStop(0.62, 'rgba(140,205,240,.13)'); g.addColorStop(1, 'rgba(150,215,240,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return (GLO = c); };
+  const glow = () => AF_B2.glow('rgba(150,228,238,.36)', 'rgba(150,232,240,.30)', 'rgba(140,205,240,.12)');
   const GX = (S, i) => S.X + PX[i] * S.T, GYY = (S, i) => S.Y + PY[i] * S.T;
   function under(c, S) { const T = S.T, lf = S.z || 0; c.save(); c.lineCap = c.lineJoin = 'round'; if (lf > 0.05) { c.restore(); return; }
     const run = (w, col, al, dx) => { c.strokeStyle = col; c.globalAlpha = al; for (let i = 3; i < NS - 2; i += 2) { const h = PZ[i] - rad(i * SEG); if (h > 0.22) continue; c.lineWidth = max(1, (rad(i * SEG) * 2 * w + dx) * T * (1 - h * 2.4)); c.beginPath(); c.moveTo(GX(S, i), GYY(S, i)); c.lineTo(GX(S, i + 1), GYY(S, i + 1)); c.lineTo(GX(S, i + 2), GYY(S, i + 2)); c.stroke(); } };
