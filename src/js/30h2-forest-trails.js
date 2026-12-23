@@ -55,12 +55,12 @@ const AF_TRAILS = (() => {
   }
   function create(o) {
     const plan = o.plan, list = o.list, geo = o.geo || null, G = AF.graph(), cache = new Map();
-    const desc = r => ({ n: r.nodes, off: r.off, v: r.v, w: r.w });
+    const PM = new WeakMap(), planR = r => { let pl = PM.get(r); if (!pl) { pl = plan({ n: r.nodes, off: r.off, v: r.v, w: r.w }); if (pl) PM.set(r, pl); } return pl; };   // a record's plan, remembered until its waits change
     const get = id => list().find(r => r.id === id) || null;
     const of = actorId => list().filter(r => r.a === actorId).sort((p, q) => p.t0 - q.t0);
     /* every sample of a trail's whole route, in the order laid; made once a plan and kept in memory only */
     function all(r) {
-      const pl = plan(desc(r)); if (!pl) return [];
+      const pl = planR(r); if (!pl) return [];
       const key = r.id + '|' + pl.key; let c = cache.get(key); if (c) return c;
       const raw = [], last = r.nodes.length - 1, lo = pl.off, hi = pl.len, eps = 1e-6;
       for (let s = lo; s < hi - eps; s += C.PRINT) raw.push({ s, k: 0, side: 0, node: -1 });
@@ -76,9 +76,9 @@ const AF_TRAILS = (() => {
       cache.set(key, c); return c;
     }
     /* how far along its route the trail has been laid at `now` */
-    function headS(r, now) { const pl = plan(desc(r)); if (!pl) return 0; const stop = r.end >= 0 ? Math.min(r.end, pl.len) : pl.len; if (r.endAt && now >= r.endAt) return stop; return Math.max(pl.off, Math.min(stop, pl.sAt((now - r.t0) / 1000))); }
+    function headS(r, now) { const pl = planR(r); if (!pl) return 0; const stop = r.end >= 0 ? Math.min(r.end, pl.len) : pl.len; if (r.endAt && now >= r.endAt) return stop; return Math.max(pl.off, Math.min(stop, pl.sAt((now - r.t0) / 1000))); }
     function samples(r, now) { const a = all(r), h = headS(r, now) + 1e-6; let n = 0; while (n < a.length && a[n].s <= h && a[n].t <= now + 1e-6) n++; return n === a.length ? a : a.slice(0, n); }
-    function head(r, now) { const pl = plan(desc(r)); if (!pl) return null; const s = headS(r, now), p = pl.atS(s, geo); return { s, x: p.x, y: p.y, z: p.z, fl: p.fl, a: p.a, ref: p.ref, moving: !r.endAt }; }
+    function head(r, now) { const pl = planR(r); if (!pl) return null; const s = headS(r, now), p = pl.atS(s, geo); return { s, x: p.x, y: p.y, z: p.z, fl: p.fl, a: p.a, ref: p.ref, moving: !r.endAt }; }
     function last(r, now) { const a = samples(r, now); for (let i = a.length - 1; i >= 0; i--) if (a[i].k !== 2) return a[i]; return a.length ? a[a.length - 1] : null; }
     return {
       C, STYLE, get, of, samples, head, last,
@@ -89,7 +89,7 @@ const AF_TRAILS = (() => {
         while (L.length > C.MAX * 2) L.shift();
         return id;
       },
-      sync(id, w) { const r = get(id); if (r) r.w = Object.assign({}, w); },
+      sync(id, w) { const r = get(id); if (r) { r.w = Object.assign({}, w); PM.delete(r); } },
       /* the boss stopped laying it (it arrived, was killed, or took another way): `s` cuts it short where it stood */
       end(id, now, s) { const r = get(id); if (!r || r.endAt) return false; if (s >= 0) r.end = s; r.endAt = Math.max(now, 1); return true; },
       found(actorId, now) { let n = 0; for (const r of list()) if (r.a === actorId && !r.found) { r.found = Math.max(now, 1); n++; } return n; },
@@ -104,7 +104,7 @@ const AF_TRAILS = (() => {
         return q.max > 0 && out.length > q.max ? out.slice(out.length - q.max) : out;
       },
       /* the cheap line of a trail for the maps: where it began, the pads it has passed, where its head is */
-      spline(r, now) { const pl = plan(desc(r)); if (!pl) return []; const h = headS(r, now), pts = [], put = s => { const p = pl.atS(s, geo); pts.push([p.x, p.y, p.z, p.fl]); }; put(pl.off); for (let i = 0; i < r.nodes.length; i++) if (pl.nodeS[i] > pl.off + 1e-6 && pl.nodeS[i] < h - 1e-6) put(pl.nodeS[i]); if (h > pl.off + 1e-6) put(h); return pts; },
+      spline(r, now) { const pl = planR(r); if (!pl) return []; const h = headS(r, now), pts = [], put = s => { const p = pl.atS(s, geo); pts.push([p.x, p.y, p.z, p.fl]); }; put(pl.off); for (let i = 0; i < r.nodes.length; i++) if (pl.nodeS[i] > pl.off + 1e-6 && pl.nodeS[i] < h - 1e-6) put(pl.nodeS[i]); if (h > pl.off + 1e-6) put(h); return pts; },
       /* every trail there is, in the order to draw them: a yield under a flight (the loser's scales lie under the victor's
          prints), then older first */
       list(now, pin) {

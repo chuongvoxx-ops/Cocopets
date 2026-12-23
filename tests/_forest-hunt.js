@@ -325,7 +325,7 @@ const trio = (seed, o) => scene(seed, [{ sp: 'thornwake', d: 1, calm: FAR }, { s
   B.set(B.now() + 3600000); B.H.tick(); A.run(3600000, 250); ok(JSON.stringify(A.H.state()) === JSON.stringify(B.H.state()) && A.log.length === B.log.length, 'an hour later, by 14,400 ticks or by one: the same forest and the same events'); inv(B, 'one big tick');
   /* the body reached the arena a little early */
   const Cc = trio(51), i2 = Cc.ids[0]; hitTo(Cc, i2, 0.64); ok(Cc.H.arrived(i2) === false, 'an arrival reported at the start of the road is ignored');
-  const r = Cc.H.state().act[0].r, end = r.t0 + HUNT.plan(r).dur * 1000; Cc.set(end - 2000); Cc.H.tick(); ok(Cc.H.arrived(i2) === true && Cc.H.actor(i2).state === 'hiding' && Cc.events('af:hunt:enter').length === 1, 'reported inside the last 3 s of the last leg: it is in'); ok(Cc.H.arrived(i2) === false, 'and only once'); inv(Cc, 'early arrival');
+  const r = Cc.H.state().act[0].r, end = r.t0 + HUNT.plan(r).dur * 1000; Cc.set(end - 2000); Cc.H.tick(); ok(Cc.H.arrived(i2) === false, 'two seconds early is too early: the arena was promised its 5 s'); Cc.set(end - 800); Cc.H.tick(); ok(Cc.H.arrived(i2) === true && Cc.H.actor(i2).state === 'hiding' && Cc.events('af:hunt:enter').length === 1, 'reported inside the last second of the last leg: it is in'); ok(Cc.H.arrived(i2) === false, 'and only once'); inv(Cc, 'early arrival');
 }
 {
   /* a calm walker that is hit breaks into a run; a gate it crosses meanwhile is kept for the arena */

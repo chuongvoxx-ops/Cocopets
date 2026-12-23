@@ -21,7 +21,7 @@
                  H.exchange(key, { landed, dmg, stagger })   the outcome of one rival cast the director handed to it
                  H.kill(id, { by })             the body died in the engine
                  H.contact(id)                  the boss still has the player in its fight (keeps it `engaged`)
-                 H.arrived(id)                  its legs reached the arena a little before the schedule did
+                 H.arrived(id)                  its legs reached the arena up to 1 s before the schedule did
      and is ASKED (o.bodies, all optional):  live(id), rival(attacker, victim, moveIx, key) -> true if it will cast and
                  report, pickMove(id, { heavy, rival, cands }) -> moveIx, retire(id) (stale hazards off).
      H.pos(id) is where the body must be; H.actor(id) is what it must show.
@@ -46,6 +46,7 @@ const AF_HUNT = (() => {
     SIGHT: 9, EXAMINE: 1.25, DISENGAGE: 15000,          // 18 m, 2.5 m (tiles); a fight with no contact for 15 s is over
     ARR_GAP: 10000, GATE_WAIT: 5, GATE_WAIT_MAX: 30,    // no second arrival on the player within 10 s: wait at the far gate (s)
     LATE: 0.6,                                          // a sixth move needs HP under 60% and the first retreat spent
+    EARLY: 1000,                                        // a body may reach its arena up to 1 s before the schedule
     CATCHUP: 7200000,                                   // after an absence, at most the last two hours are simulated
   };
   const STATES = ['incoming', 'patrol', 'engaged', 'fleeing', 'hiding', 'clashing', 'yielding'];
@@ -120,10 +121,13 @@ const AF_HUNT = (() => {
     if (PLANS.size > 96) PLANS.clear();
     PLANS.set(key, pl); return pl;
   }
+  /* the plan of a live route record, remembered by the record itself (forgotten whenever its waits change) */
+  const RP = new WeakMap();
+  const planOf = r => { let pl = RP.get(r); if (!pl) { pl = plan(r); if (pl) RP.set(r, pl); } return pl; };
   /* a route's events in time order: 0 start (it leaves its arena), 1 a pad reached, 2 a wait at a gate is over, 3 the seam
      in the middle of a passage, 4 the arrival signal (5 s before), 5 arrival */
   function routeEvents(r) {
-    const pl = plan(r); if (!pl) return []; if (pl.ev) return pl.ev;
+    const pl = planOf(r); if (!pl) return []; if (pl.ev) return pl.ev;
     const ev = [], last = r.n.length - 1, eps = 1e-7;
     if (!(pl.off > 0)) ev.push({ t: 0, k: 0, i: 0 });
     for (let i = 1; i <= last; i++) if (pl.nodeS[i] > pl.off + eps) { ev.push({ t: pl.nodeT[i], k: i === last ? 5 : 1, i }); if (r.w && r.w[i] > 0) ev.push({ t: pl.nodeT[i] + r.w[i], k: 2, i }); }
@@ -233,9 +237,9 @@ const AF_HUNT = (() => {
     function pickW(list, wf) { let tot = 0; const ws = list.map(v => { const w = wf(v); tot += w; return w; }); let r = rnd() * tot; for (let i = 0; i < list.length; i++) { r -= ws[i]; if (r < 0) return list[i]; } return list[list.length - 1]; }
 
     /* ---------- where it is ---------- */
-    function progress(a, t) { return a.r ? plan(a.r).sAt(Math.max(0, ((t == null ? NOW : t) - a.r.t0) / 1000)) : 0; }
+    function progress(a, t) { return a.r ? planOf(a.r).sAt(Math.max(0, ((t == null ? NOW : t) - a.r.t0) / 1000)) : 0; }
     function posOf(a, t) {
-      if (a.r) { const pl = plan(a.r), p = pl.atS(pl.sAt(Math.max(0, ((t == null ? NOW : t) - a.r.t0) / 1000)), geo); p.d = a.d; p.moving = (t == null ? NOW : t) >= a.r.t0 && p.s < pl.len; return p; }
+      if (a.r) { const pl = planOf(a.r), p = pl.atS(pl.sAt(Math.max(0, ((t == null ? NOW : t) - a.r.t0) / 1000)), geo); p.d = a.d; p.moving = (t == null ? NOW : t) >= a.r.t0 && p.s < pl.len; return p; }
       const m = Mpos(a.at || a.to || a.d); return { x: m.x, y: m.y, z: m.z, fl: 0, a: 0, ref: null, f: 0, leg: -1, s: 0, d: a.d, moving: false };
     }
 
@@ -393,7 +397,7 @@ const AF_HUNT = (() => {
        from where it stands. Never stranded: with nowhere to go it waits at the pad and asks again. */
     function repath(a, node, notD, why) {
       const r = a.r, i = r ? r.n.indexOf(node) : -1, c = choose(a, 'flee', dOf(node), notD), path = c ? routeTo(node, c.d, c.by) : null;
-      if (!path) { if (r && i > 0) { r.w[i] = (r.w[i] || 0) + C.GATE_WAIT; r.rc = i; if (r.tr) trails.sync(r.tr, r.w); } return false; }
+      if (!path) { if (r && i > 0) { r.w[i] = (r.w[i] || 0) + C.GATE_WAIT; r.rc = i; RP.delete(r); if (r.tr) trails.sync(r.tr, r.w); } return false; }
       const kind = r ? r.k : 'flee', v = r ? r.v : speed('flee'), was = a.to;
       if (r && r.tr) trails.end(r.tr, NOW, progress(a));
       a.to = c.d; a.pair = c.clash ? holders(c.d)[0].id : ''; a.sig = 0;
@@ -414,7 +418,7 @@ const AF_HUNT = (() => {
       if (!c || !depart(a, c, 'flee', C.CALL)) { a.lock = NOW + C.RETRY; return false; }
       const th = spend(a, 'flee'); a.lock = NOW + C.LOCK; a.defer = '';
       if (B && B.retire) B.retire(a.id);
-      const gi = plan(a.r).legs.findIndex(l => l.pass), g = gi >= 0 ? G.nodes[a.r.n[gi]] : null;
+      const gi = planOf(a.r).legs.findIndex(l => l.pass), g = gi >= 0 ? G.nodes[a.r.n[gi]] : null;
       say('flee', a, { from: a.last, to: c.d, gate: g ? g.k : null, th, why: why || 'threshold', call: C.CALL, runAt: a.r.t0, clash: !!c.clash, bypass: (c.by || []).slice(), other: a.pair || null, trail: a.r.tr, hp: a.hp, retire: true, lockUntil: a.lock });
       return true;
     }
@@ -430,8 +434,9 @@ const AF_HUNT = (() => {
     }
     /* a calm walker that is attacked does not stop to fight on the road: it breaks into a run for the arena it was going to */
     function hurry(a) {
-      const r = a.r, pl = plan(r), s = progress(a), rem = pl.len - s; let v = speed('flee');
-      if (!a.sig && rem / v < C.SIGNAL / 1000) v = Math.max(r.v, rem / (C.SIGNAL / 1000));   // the arena still gets its 5 s
+      const r = a.r, pl = planOf(r), s = progress(a), rem = pl.len - s; let v = speed('flee');
+      if (a.sig) return;                                                                      // already announced: it comes when it said
+      if (rem / v < C.SIGNAL / 1000) v = Math.max(r.v, rem / (C.SIGNAL / 1000));              // the arena still gets its 5 s
       a.r = Object.assign({}, r, { off: s, v, w: {}, t0: NOW, rc: -1, h: 1 });
       say('hurry', a, { to: a.to });
     }
@@ -546,7 +551,7 @@ const AF_HUNT = (() => {
       if (!gone) { L.calm = NOW; say('stranded', L, { at: c.d }); }      // cannot happen on this graph (tests/_forest-hunt.js proves the ways out); kept so that nothing can freeze
       L.lock = NOW + C.LOCK;
       if (B && B.retire) B.retire(L.id);
-      const pg = L.r ? plan(L.r).legs.findIndex(l => l.pass) : -1;
+      const pg = L.r ? planOf(L.r).legs.findIndex(l => l.pass) : -1;
       say('yield', L, { other: W.id, from: c.d, to: L.to, gate: pg >= 0 ? G.nodes[L.r.n[pg]].k : null, score: c.sc.slice(), owed, trail: L.r ? L.r.tr : '', clash: c.id, loot: false });
     }
     /* the player killed one of them: actual kills come first. The contest is over, the dead one's orders are gone, the
@@ -577,19 +582,19 @@ const AF_HUNT = (() => {
       const r = a.r, d = a.to;
       if (!validDest(a, d)) { r.rc = -1; repath(a, r.n[i], d, S.clash && S.clash.d === d ? 'contest' : 'taken'); return; }
       r.f = 0;                                         // let in: from here on the arena is promised to it like any other
-      if (guarded(d) && (r.w[i] || 0) < C.GATE_WAIT_MAX) { r.w[i] = (r.w[i] || 0) + C.GATE_WAIT; r.rc = i; if (r.tr) trails.sync(r.tr, r.w); say('wait', a, { to: d, at: r.n[i], s: r.w[i] }); return; }
+      if (guarded(d) && (r.w[i] || 0) < C.GATE_WAIT_MAX) { r.w[i] = (r.w[i] || 0) + C.GATE_WAIT; r.rc = i; RP.delete(r); if (r.tr) trails.sync(r.tr, r.w); say('wait', a, { to: d, at: r.n[i], s: r.w[i] }); return; }
       r.rc = -1;
     }
     function routeStep(a, e) {
       const r = a.r, last = r.n.length - 1;
       if (e.k === 0) { r.s0 = 1; if (r.o) { holdDrop(a.id, null); say('leave', a, { from: r.o, to: a.to, kind: r.k }); } return; }
       if (e.k === 2) { r.rc = -1; if (e.i === last) arrive(a); else gate(a, e.i); return; }
-      if (e.k === 3) { r.sx = e.i; const from = a.d, to = dOf(r.n[e.i + 1]); setTransit(a, e.i + 1 < last ? [r.n[e.i + 1]] : []); if (to !== from) { a.d = to; a.x++; say('cross', a, { from, to, passage: plan(r).legs[e.i].e.ref, n: a.x, d: to }); } return; }
-      if (e.k === 4) { const pl = plan(r); let g = -1; for (let i = 0; i < pl.legs.length; i++) if (pl.legs[i].pass) g = i; signal(a, a.to, g >= 0 ? r.n[g + 1] : null, g >= 0 ? dOf(r.n[g]) : a.last, r.t0 + pl.dur * 1000); return; }
+      if (e.k === 3) { r.sx = e.i; const from = a.d, to = dOf(r.n[e.i + 1]); setTransit(a, e.i + 1 < last ? [r.n[e.i + 1]] : []); if (to !== from) { a.d = to; a.x++; say('cross', a, { from, to, passage: planOf(r).legs[e.i].e.ref, n: a.x, d: to }); } return; }
+      if (e.k === 4) { const pl = planOf(r); let g = -1; for (let i = 0; i < pl.legs.length; i++) if (pl.legs[i].pass) g = i; signal(a, a.to, g >= 0 ? r.n[g + 1] : null, g >= 0 ? dOf(r.n[g]) : a.last, r.t0 + pl.dur * 1000); return; }
       r.ni = e.i;
       if (e.k === 5) { arrive(a); return; }
       setTransit(a, e.i + 1 < last ? [r.n[e.i], r.n[e.i + 1]] : [r.n[e.i]]);
-      const pl = plan(r), out = pl.legs[e.i].pass;
+      const pl = planOf(r), out = pl.legs[e.i].pass;
       if (out && a.st === 'yielding' && !a.clr) { a.clr = 1; say('clear', a, { gate: G.nodes[r.n[e.i]].k }); }
       if (out && dOf(r.n[e.i + 1]) === a.to) gate(a, e.i);
     }
@@ -713,8 +718,10 @@ const AF_HUNT = (() => {
       for (const r of segs) { pts = pts.concat(trails.points(r, { now: NOW })); head = trails.head(r, NOW); last = trails.last(r, NOW) || last; }
       return { pts, head, last, ids: segs.map(r => r.id), style: segs.length ? AF_TRAILS.STYLE[segs[0].sp] : null };
     }
+    /* only the two ends of an actor's trail (what a map card shows), without listing its prints */
+    function trailEnds(id) { let r = null; for (const q of S.tr) if (q.a === id && (!r || q.t0 >= r.t0)) r = q; return r ? { head: trails.head(r, NOW), last: trails.last(r, NOW), style: AF_TRAILS.STYLE[r.sp] } : { head: null, last: null, style: null }; }
     function view(a) {
-      const pl = a.r ? plan(a.r) : null;
+      const pl = a.r ? planOf(a.r) : null;
       return { id: a.id, serial: a.n, sp: a.sp, key: D.bosses[a.sp].id, name: D.bosses[a.sp].name, state: a.st, d: a.d, at: a.at, to: a.to, pad: a.r ? null : 'M', hp: a.hp, hpMax: a.max, used: [0, 1].filter(i => a.used[i]).map(i => Math.round(C.TH[i] * 100)), queued: [0, 1].filter(i => a.q[i]).map(i => Math.round(C.TH[i] * 100)),
         route: a.r ? a.r.n.map(v => G.nodes[v].key) : null, prog: a.r ? progress(a) : 0, len: pl ? pl.len : 0, clash: a.cl || null, pair: a.pair || null, pinned: S.pin === a.id, seen: !!a.seen, threat: a.thr, lockUntil: a.lock, exposedUntil: a.exp, fx: Object.assign({}, a.fx), rk: a.rk };
     }
@@ -722,13 +729,13 @@ const AF_HUNT = (() => {
        confirmed print and which way it crossed; an arrival shows a broad glow over the sub-area, never the perch, until the
        boss is found again; a contest joins the two */
     function card(a) {
-      const z = D.districts[(a.at || a.to || a.d) - 1], v = view(a), m = Mpos(z.id), tr = trailOf(a.id), run = a.st === 'fleeing' || a.st === 'yielding';
+      const z = D.districts[(a.at || a.to || a.d) - 1], v = view(a), m = Mpos(z.id), tr = trailEnds(a.id), run = a.st === 'fleeing' || a.st === 'yielding';
       const shown = a.cl ? 'clash' : run ? 'trail' : a.st === 'hiding' ? 'search' : a.st === 'incoming' ? 'incoming' : 'arena';
-      let cross = null; if (a.r) { const pl = plan(a.r), s = progress(a); for (let i = 0; i < pl.legs.length; i++) if (pl.legs[i].pass) { const done = s >= pl.legs[i].mid; cross = { from: dOf(a.r.n[i]), to: dOf(a.r.n[i + 1]), passage: pl.legs[i].e.ref, gate: G.nodes[a.r.n[i]].k, done }; if (!done) break; } }
+      let cross = null; if (a.r) { const pl = planOf(a.r), s = progress(a); for (let i = 0; i < pl.legs.length; i++) if (pl.legs[i].pass) { const done = s >= pl.legs[i].mid; cross = { from: dOf(a.r.n[i]), to: dOf(a.r.n[i + 1]), passage: pl.legs[i].e.ref, gate: G.nodes[a.r.n[i]].k, done }; if (!done) break; } }
       const shownD = run ? a.d : z.id, zs = D.districts[shownD - 1];
       return Object.assign(v, { shown, band: zs.band, district: shownD, exact: !!a.seen && !run, arena: shown === 'arena' || shown === 'clash' ? { d: z.id, x: m.x, y: m.y, z: m.z, name: z.arena } : null,
         head: run && tr.head ? tr.head : null, lastPrint: run || a.st === 'hiding' ? tr.last : null, confirmed: a.conf, cross, sub: a.st === 'hiding' || a.st === 'incoming' ? { d: z.id, pad: 'M', habs: T.sub[Mof(z.id)].slice() } : null,
-        glow: a.st === 'hiding' ? { d: z.id, x: m.x, y: m.y, r: z.arenaR * 2.5 } : null, with: a.cl && S.clash ? (S.clash.a === a.id ? S.clash.b : S.clash.a) : null, trophy: D.bosses[a.sp].trophy, trail: tr.style });
+        glow: a.st === 'hiding' ? { d: z.id, x: m.x, y: m.y, r: z.arenaR * 2.5 } : null, with: a.cl && S.clash ? (S.clash.a === a.id ? S.clash.b : S.clash.a) : null, trophy: D.bosses[a.sp].trophy, trail: tr.style || AF_TRAILS.STYLE[a.sp] });
     }
     /* where a displaced species can still be found: for every species with a territory standing empty, its other
        territories that are not held, the same district first, then by the walking distance from the emptied pad */
@@ -762,7 +769,7 @@ const AF_HUNT = (() => {
       damage, stagger, exchange,
       kill(id, w) { sync(); const a = actor(id); if (!a) return false; const ok = kill(a, (w && w.by) || 'player'); dirty(); return ok; },
       contact(id) { sync(); const a = actor(id); if (!a) return false; engage(a, 'sight'); dirty(); return true; },
-      arrived(id) { sync(); const a = actor(id); if (!a || !a.r) return false; const pl = plan(a.r), left = a.r.t0 + pl.dur * 1000 - NOW; if (left <= 0 || left > 3000 || a.r.ni < a.r.n.length - 2) return false; a.r.t0 -= left; if (a.r.tr) { const t = trails.get(a.r.tr); if (t) t.t0 -= left; } dirty(); advance(clock()); return true; },
+      arrived(id) { sync(); const a = actor(id); if (!a || !a.r) return false; const pl = planOf(a.r), left = a.r.t0 + pl.dur * 1000 - NOW; if (left <= 0 || left > C.EARLY || a.r.ni < a.r.n.length - 2) return false; a.r.t0 -= left; if (a.r.tr) { const t = trails.get(a.r.tr); if (t) t.t0 -= left; } dirty(); advance(clock()); return true; },
       status(id, fx) { const a = actor(id); if (!a || !fx || typeof fx !== 'object') return false; const o2 = {}; let n = 0; for (const k of Object.keys(fx)) if (/^[a-z]{1,12}$/.test(k) && typeof fx[k] === 'number' && isFinite(fx[k]) && n++ < 12) o2[k] = fx[k]; a.fx = o2; return true; },
       /* an idle boss follows the party's level; a hunted one keeps the numbers it was first hit with */
       rescale() { sync(); let n = 0; for (const a of S.act) { if (a.hunted || a.cl) continue; const max = Math.max(1, Math.round(stats(a.sp))); if (max === a.max) continue; const was = a.hp, f = a.hp / a.max; a.max = max; a.hp = Math.max(1, Math.min(max, Math.round(f * max))); say('rescale', a, { was, hp: a.hp, hpMax: max }); n++; } return n; },
