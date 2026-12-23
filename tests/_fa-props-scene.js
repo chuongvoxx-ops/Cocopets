@@ -1,0 +1,27 @@
+/* (FA-props) a stage without the game: the forest's real modules over a stand-in engine (tests/_fa-props.js, and the art studio) */
+var AF_ORDER = ['world', 'traverse', 'bosses', 'economy', 'camp'];
+var SC = (() => {
+  const nop = () => {}, CHUNKS = new Map();
+  function stage(o) { o = o || {}; const T0 = 47, W = o.W || 390, H = o.H || 844; const g = { t: 5, zoom: o.zoom || 1, roll: { a: 0 }, stopT: 0, cineT: 0 }, me = { x: 0, y: 0, z: 0, vx: 0, vy: 0, r: 0.32, hp: 200, face: 1, ax: 1, ay: 0, hurtT: 9, fl: 0, afq: 0, atk: null }, cam = { x: 0, y: 0 }, mons = [], zones = [];
+    const base = { me, g, cam, mons, zones, shots: [], eshots: [], F: { forest: { L: 12, z: 0 } }, TS: () => T0, SK: () => 2, Tz: () => T0 * g.zoom, W: () => W, H: () => H, sx: x => W / 2 + (x - cam.x) * T0 * g.zoom, sy: y => H * 0.52 + (y - cam.y) * T0 * g.zoom, ST: () => ({ hp: 200, atk: 30, base: { hp: 200, atk: 30 } }), party: () => [{ hp: 200, ST: { hp: 200 }, p: {} }], partyCur: () => 0, hurtPet: () => false, toWorld: (x, y) => [0, 0], blocked: () => false,
+      breakable: q => Object.assign({ broken: false }, q), makeBoss: k => ({ x: 0, y: 0, r: k.r, a: 0, hp: 1000, maxhp: 1000, stun: 0, freeze: 0, flash: 0, type: k.id, dead: false }), moveEnt: (m, dx, dy) => { m.x += dx; m.y += dy; return false; }, sfx: new Proxy({}, { get: () => nop }), warn(z) { z.life0 = z.life; zones.push(z); } };
+    const X = new Proxy(base, { get: (t, k) => (k in t ? t[k] : nop), has: () => true });
+    if (typeof AF_ART !== 'undefined') AF_ART.enter({ res: 70, light: 'shore' });
+    const made = AF.make(X); for (const k of AF_ORDER) if (made[k] && made[k].start) try { made[k].start(); } catch (e) { console.log('start ' + k + ' ' + e.stack); }
+    const list = AF_ORDER.filter(k => made[k]); const chunks = CHUNKS, CH = 8;
+    function each(fn, ...a) { for (const k of list) if (made[k][fn]) try { made[k][fn](...a); } catch (e) { if (!S.err[k + fn]) { S.err[k + fn] = 1; console.log('ERR ' + k + '.' + fn + ' ' + e.stack.split('\n').slice(0, 4).join(' | ')); } } }
+    const S = { X, made, g, me, cam, zones, err: {}, at(x, y, z) { me.x = x; me.y = y; if (made.world.place) made.world.place(me, x, y, z); cam.x = x; cam.y = y; each('slow', 0.2); each('slow', 0.2); },
+      step(dt, n) { for (let i = 0; i < (n || 1); i++) { g.t += dt; me.hurtT += dt; for (let j = zones.length - 1; j >= 0; j--) { const z = zones[j]; z.life -= dt; if (z.life <= 0) { zones.splice(j, 1); if (z.fn) z.fn(); } } for (const m of mons) if (made.bosses && m.af && m.af.kind === 'boss' && made.bosses.engine) made.bosses.engine.boss(m, dt); each('update', dt); if (S.tickFn) S.tickFn(dt); if ((i % 12) === 0) each('slow', 0.2); } },
+      bake() { let n = 0; if (typeof AF_ART !== 'undefined' && AF_ART.usable()) while (AF_ART.pump(1e6) && n++ < 400); return n; },
+      frame(c) { const T = X.Tz(), eng = made.world.engine; c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); c.fillStyle = '#4FB7C9'; c.fillRect(0, 0, W, H); const x0 = Math.floor((cam.x - W / 2 / T) / CH), x1 = Math.floor((cam.x + W / 2 / T) / CH), y0 = Math.floor((cam.y - H * 0.52 / T) / CH), y1 = Math.floor((cam.y + H * 0.48 / T) / CH);
+        if (!SC.noGround) for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) { const k = cx + ',' + cy; let q = chunks.get(k); if (!q) { if (chunks.size > 60) chunks.clear(); chunks.set(k, q = eng.chunk(cx, cy, T0, 1.5)); } if (q) c.drawImage(q.cv || q, X.sx(cx * CH), X.sy(cy * CH), CH * T + 0.5, CH * T + 0.5); }
+        for (const z of zones) { c.save(); c.globalAlpha = 0.35; c.fillStyle = '#F0303F'; c.beginPath(); if (z.shape === 'line') { c.translate(X.sx(z.x), X.sy(z.y)); c.rotate(z.a); c.rect(0, -z.w / 2 * T, z.len * T, z.w * T); } else if (z.shape === 'cone') { c.moveTo(X.sx(z.x), X.sy(z.y)); c.arc(X.sx(z.x), X.sy(z.y), z.len * T, z.a - z.spread, z.a + z.spread); c.closePath(); } else c.arc(X.sx(z.x), X.sy(z.y), (z.r || 1) * T, 0, 7); c.fill(); c.globalAlpha = 1; c.strokeStyle = '#3A0A12'; c.lineWidth = 3; c.stroke(); c.restore(); }
+        each('drawGround', c); const L = []; for (const k of list) if (made[k].ents) { const e = made[k].ents(); if (e) L.push(...e); }
+        L.push([me.y, { draw(c2) { if (me.dead) return; const x = X.sx(me.x), y = X.sy(me.y) - (me.z || 0) * T; c2.fillStyle = 'rgba(0,0,0,.25)'; c2.beginPath(); c2.ellipse(X.sx(me.x), X.sy(me.y) + T * 0.1, T * 0.36, T * 0.14, 0, 0, 7); c2.fill(); c2.fillStyle = '#C9DD7E'; c2.strokeStyle = '#2A2A20'; c2.lineWidth = 2; c2.beginPath(); c2.ellipse(x, y - T * 0.36, T * 0.4, T * 0.46, 0, 0, 7); c2.fill(); c2.stroke(); c2.fillStyle = '#222'; for (const q of [-1, 1]) { c2.beginPath(); c2.arc(x + q * T * 0.13, y - T * 0.42, T * 0.055, 0, 7); c2.fill(); } } }]);
+        for (const m of mons) if (made.bosses && m.af && m.af.kind === 'boss' && made.bosses.engine) L.push([m.y, { draw(c2) { made.bosses.engine.drawBoss(c2, m, X.sx(m.x), X.sy(m.y), m.r * T); } }]);
+        L.sort((a, b) => a[0] - b[0]); for (const [, o2] of L) { c.save(); try { o2.draw(c); } catch (e) { if (!S.err.ent) { S.err.ent = 1; console.log('ERR ent ' + e.stack.split('\n').slice(0, 4).join(' | ')); } } c.restore(); }
+        each('drawOver', c); c.restore(); },
+      boss(id, x, y, a) { const sp = AF_DATA.bosses.findIndex(b => b.id === id); const m = made.bosses.spawn({ id: 't1', sp, free: true, hold: true }, { x, y, z: null, a }); if (!mons.includes(m)) mons.push(m); m.a = a || 0; return m; } };
+    return S; }
+  return { stage };
+})();

@@ -192,7 +192,7 @@
       /* the interact action until the HUD's own button is there (30j2): key G / pad X arrive as 'act'; a tap on a seam in reach */
       key(k, on) { if (k !== 'act' || !on) return false; if (made.map && made.map.interact) return false; if (near < 0 || mine) return false; start(near); return true; },
       tap(x, y) { if (made.map && made.map.interact) return false; if (near < 0 || mine) return false; let w; try { w = X.toWorld(x, y); } catch (e) { return false; } const s = SITES[near]; if (!w || hyp(w[0] - s.x, w[1] - s.y) > 0.9) return false; if (!facing(s)) { const dx = s.x - me.x, dy = s.y - me.y, d = hyp(dx, dy) || 1; me.ax = dx / d; me.ay = dy / d; } start(near); return true; },
-      ents() { const out = []; for (let i = 0; i < LIVE.length; i++) { const s = LIVE[i]; if (Math.abs(s.x - me.x) < 30 && Math.abs(s.y - me.y) < 30) out.push([s.y, DRAW.get(s.ix)]); } return out; },
+      ents() { const out = []; for (let i = 0; i < LIVE.length; i++) { const s = LIVE[i]; if (Math.abs(s.x - me.x) < 30 && Math.abs(s.y - me.y) < 30) out.push([s.y, DRAW.get(s.ix)]); } /*<FA-props>*/ if (typeof AF_PROPS !== 'undefined') AF_PROPS.patchEnts(X, world(), out, null); /*</FA-props>*/ return out; },
       /* (only when no population module answers the engine's kill hook: a forest body's base pay and its parts) */
       onKill(m, big, how) { if (!m || !m.af || m.af.kind !== 'mon') return false; const a = m.af, sp = spIx(a.sp != null ? a.sp : m.type);
         try { X.sparks(m.x, m.y, m.color || '#FFFFFF', 10, 5); X.ring(m.x, m.y, 0.2, m.r * 2.6, 0.3, '#FFFFFF', 0.12); snd('pop'); } catch (e) {}
