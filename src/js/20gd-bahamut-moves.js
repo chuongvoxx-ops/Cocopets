@@ -72,7 +72,7 @@ const BAHA_MOVES = (() => {
   /* a pose for menus, cards and portraits (no fight): a slow hover, the wings out, the tail in its S, the tendrils adrift */
   const IDLE = newPose();
   function idlePose(k, t, size) { const S = IDLE; S.t = t; S.dt = 0; S.form = max(0, min(2, (k | 0) - 1)); S.tile = size ? size / 2.4 : 40; S.alpha = 1; S.lowFx = lowFx(); S.rm = rmo(); S.flash = 0; S.face = 1; S.yaw = 0.88; S.hd = 0.88 * PI / 2; S.bank = 0.03 * sin(t * 0.7); S.pitch = 0.03 * sin(t * 0.9 + 1);
-    S.z = 0.35 + 0.05 * sin(t * 1.3); S.vx = 0; S.vy = 0; S.speed = 0; S.turnRate = 0; S.settle = 0; S.spread[0] = 0.9 + 0.03 * sin(t * 1.1); S.spread[1] = 0.94 + 0.03 * sin(t * 0.9 + 1); S.spread[2] = 0.86 + 0.04 * sin(t * 1.3 + 2);
+    S.z = 0.35 + 0.05 * sin(t * 1.3); S.ground = 0 /* (BH-body: no floor in a menu: the legs hang at their length instead of folding for a landing) */; S.vx = 0; S.vy = 0; S.speed = 0; S.turnRate = 0; S.settle = 0; S.spread[0] = 0.9 + 0.03 * sin(t * 1.1); S.spread[1] = 0.94 + 0.03 * sin(t * 0.9 + 1); S.spread[2] = 0.86 + 0.04 * sin(t * 1.3 + 2);
     S.beat = 0.32; S.ph = (t * 0.42) % 1; S.brake = 0.1; S.unfold = 1; for (let i = 0; i < 6; i++) S.wingPulse[i] = 0; S.slashL = 0; S.slashR = 0; S.bladeGlow = 0.25 + 0.1 * sin(t * 1.7); S.headAim = null; S.jaw = 0.06 + 0.04 * sin(t * 1.1); S.lookDown = 0; S.roar = 0; S.eye = 0.7;
     S.star = 0.7 + 0.15 * sin(t * 2.1); S.starOpen = 0; S.lock = 0; S.jointGlow = 0.45; S.tailMode = 'rest'; S.tailK = 0; S.sweep = 0; S.spin = 0; for (const e of S.tendrils) { e.x = null; e.y = null; e.tension = 0; e.pulse = 0; e.wrap = 0; } S.converge = 0; S.tendrilGlow = 0.55; S.dissolve = 0; S.charge = 0.25; S.beat = 0.3; S.ph = (t * (S.rm ? 0.5 : 0.8)) % 1; return S; }
 
