@@ -88,10 +88,11 @@ const BAHA_GL = (() => {
   const HEIGHT = 30, BODYK = 1.28, WK = 1 / BODYK, SCALE = 0.4 * BODYK, unitOf = size => size * SCALE / HEIGHT;   // (size px -> px a unit: the body, horn to claw, is 0.4 size tall, the full span 2.4 size)
   const BASEH = 20.5;                                  // the chest's height over the floor at S.z = 0 (the claws just clear it)
   const BK = 1.16;                                     // the torso's breadth and depth over its first build (its meshes are put that much wider; everything mounted on it moves out with it)
-  const HEADK = 1.26;                                  // the head, built in its own units, a little larger than the painting's (it is what people look at); (BH-head: 1.3 before: a small noble head on a long neck)
+  const HGRW = 1.15;   // (BH-notes, the user: 'enlarge the head by 15% to make his face more imposing') about the occipital joint, the head bone's own origin
+  const HEADK = 1.26 * HGRW;                                  // the head, built in its own units, a little larger than the painting's (it is what people look at); (BH-head: 1.3 before: a small noble head on a long neck)
   const TLK = 1.4, TWK = 1.2;   // (BH-tail, the user: 'the tail 20% thicker and 40% longer') the tail's length and thickness over the first one's
   const TRL0 = 30, TRLZ = 44 * TLK;   // the tail's trail: from this segment on, to this far past the tip's joint
-  const NKS = 0.8, NKW = 1.15;   // (BH-body, the user: 'neck can be 20% shorter and 15% thicker') the neck's length and thickness over the long neck's: its curve, its pitch and its rest scale together, so the S keeps its shape
+  const NKS = 0.8, NKW = 1.15 * 1.1;   // (BH-body, the user: 'neck can be 20% shorter and 15% thicker'; BH-notes: 'slightly thicken it to convey greater strength': a tenth more) the neck's length and thickness over the long neck's: its curve, its pitch and its rest scale together, so the S keeps its shape
   const NKP = 2.4 * NKS;   // (BH-head) a neck vertebra's pitch along the long neck
   const NNK = 8, NTP = 5, NTL = 46, TLSEG = 2.3 * TLK, NTS = 64, NTEN = 8, NKF = 24, NKL = 12, NTR = 6;   // neck vertebrae, throat plates, tail links and their length (as many as one draw's bones allow: 46 and the tip), the armour's segments along them (more of them, not longer ones: BH-tail), tendrils, their knots (full / fight)
   /* the wings (left side; the right is the mirror image): par the bone it is mounted on, m the shoulder there, La / Lf the humerus and forearm,
@@ -437,7 +438,10 @@ const BAHA_GL = (() => {
      they leave it), then one flowing curve FORWARD, the way he faces, and on to a fine point a little ahead of the beak, dropping some twelve degrees.
      HNL the length along the curve (1.7 of the head's, beak to jaw hinge), HNR the radius at the root, HNB where the turn begins and is done and its angle.
      HNT the centre line, laid out once; HN_C / HN_R / HN_W its point, half its depth and half its width at t; HN_P(sg) balls [x, y, z, r] that fill it (the clearance tests) */
-  const HNL = 10.5, HNR = 0.8, HNB = [0.14, 0.66, 1.5], HNN = 80, HNT = (() => { const T = [[0.1, 0.5, 0.78]], ds = HNL / HNN; for (let i = 0; i < HNN; i++) { const t = (i + 0.5) / HNN, th = HNB[2] * sstep(HNB[0], HNB[1], t), d = (t - 0.11) / 0.1, ph = -0.11 * exp(-d * d) - 0.22 * sstep(0.34, 0.66, t), c = T[i]; T.push([c[0] + ds * sin(th) * cos(ph), c[1] + ds * cos(th) * cos(ph), c[2] + ds * sin(ph)]); } return T; })();
+  /* (BH-notes, the user: 'the horns should be 1.35x longer horizontally, should bend backward a bit by 15%') HNB2: the horn leans back about its root by 15% of a
+     quarter turn, let go along its front part so that the point still looks forward; HNS: its outward part drawn out until it reaches 1.35 times as far to the side
+     (6.52 -> 8.80 units). Its thickness and its reach are his own units, not the larger head's (/ HGRW) */
+  const HNL = 10.5, HNR = 0.8 / HGRW, HNB = [0.14, 0.66, 1.5], HNN = 80, HNB2 = 0.15 * PI / 2, HNS = 0.2704, HNT = (() => { const T = [[0.1, 0.5, 0.78]]; for (let i = 0; i < HNN; i++) { const t = (i + 0.5) / HNN, th = HNB[2] * sstep(HNB[0], HNB[1], t) - HNB2 * (1 - sstep(0.45, 0.85, t)), ds = HNL / HNN / HGRW * (1 + HNS * (1 - sstep(0.3, 0.62, t))), d = (t - 0.11) / 0.1, ph = -0.11 * exp(-d * d) - 0.22 * sstep(0.34, 0.66, t), c = T[i]; T.push([c[0] + ds * sin(th) * cos(ph), c[1] + ds * cos(th) * cos(ph), c[2] + ds * sin(ph)]); } return T; })();
   const HN_C = (t, sg) => { const f = max(0, min(1, t)) * HNN, i = min(HNN - 1, floor(f)), p = lerp3(HNT[i], HNT[i + 1], f - i); return [p[0], p[1] * (sg || 1), p[2]]; }, HN_R = t => HNR * pow(max(0, 1 - t), 1.12), HN_W = HN_R;
   const HN_P = sg => { const P = []; for (let i = 1; i <= 24; i++) { const c = HN_C(i / 24, sg); P.push([c[0], c[1], c[2], HN_R(i / 24) * 1.05]); } return P; };
   /* its growth folds: [where, how high, how broad, its waviness' phase]: soft, wide apart, uneven, gone before the turn is done */
@@ -1448,7 +1452,7 @@ const BAHA_GL = (() => {
   /* ================= data sets (full / fight detail), the GPU's state ================= */
   let D = null, DL = null;
   function data(lo) { if (lo) return DL || (DL = { ready: false, up: false, it: null, q: 0.5, G: null }); return D || (D = { ready: false, up: false, it: null, q: 1, G: null }); }
-  function step(ms, lo) { const d = data(lo); if (d.ready) return true; if (typeof GLM === 'undefined' || !RH) return false; d.it = d.it || gen(d.q, d); const until = nowMs() + ms; while (!d.ready && nowMs() < until) d.it.next(); return d.ready; }
+  function step(ms, lo) { const d = data(lo); if (d.ready) return true; if (typeof GLM === 'undefined' || !RH) return false; d.it = d.it || gen(d.q, d); const until = nowMs() + ms; try { while (!d.ready && nowMs() < until) if (d.it.next().done && !d.ready) throw new Error('his meshes ended unfinished'); } catch (e) { d.it = d.G = null; throw e; }   /* (BH-body: a build that throws, for want of memory say, starts afresh the next time; its generator is spent, and asking it again went round for ever: a frozen page) */ return d.ready; }
   /* THE DETAIL TEXTURE (generated when his program first draws, and again after a release or a lost context; never kept in memory): 256 x 256, tiling,
      mipmapped by the GPU (about 350 KB there). R brushed streaks along u, G a soft mottle (patina, the hammer's work), B fine grain, A sparse scratches */
   function detailTex() { const N = 256, D = new Uint8Array(N * N * 4); let sd = 1234567; const rnd = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -1479,9 +1483,9 @@ const BAHA_GL = (() => {
   /* warm([full]): build the fight set in idle-time slices, upload it and run his program once (one tiny pass with every group); warm(true) goes on to
      build the full set too (a preview about to open) */
   function warm(full) {
-    if (!usable()) { if (typeof GLM !== 'undefined' && GLM.info && GLM.info.skinFailed) return false; if (NOGL || flag('__BH_GL') === 0 || typeof GLM === 'undefined' || !RH || !GLM.skinOk || (GLM.soft && !(flag('__BH_GL') === 1 || flag('__NG_GL') === 1))) return false; }   /* (his program still compiling in the background: the meshes are built meanwhile) */
+    if (!usable()) { if (typeof GLM !== 'undefined' && ((GLM.info && GLM.info.skinFailed) || (GLM.stats && GLM.stats.failed))) return false; if (NOGL || flag('__BH_GL') === 0 || typeof GLM === 'undefined' || !RH || !GLM.skinOk || (GLM.soft && !(flag('__BH_GL') === 1 || flag('__NG_GL') === 1))) return false; }   /* (his program still compiling in the background: the meshes are built meanwhile) */
     const a = data(true); if (full) { WANTF = true; useFull(); } if ((a.up && !(WANTF && !(D && D.ready))) || IDLE) return true; IDLE = 1;
-    const go = () => { const run = ms => { try { if (NOGL || (GLM.info && GLM.info.skinFailed)) { IDLE = 0; WANTF = false; return; } const lo = !a.ready || !WANTF; if (!step(ms, lo)) return go(); if (!a.up) { upload(true); if (!a.up) return go(); } if (WANTF && !(D && D.ready)) { data(false); return go(); } } catch (e) { fail(e); } IDLE = 0; WANTF = false; };
+    const go = () => { const run = ms => { try { if (NOGL || (GLM.info && GLM.info.skinFailed) || (GLM.stats && GLM.stats.failed)) { IDLE = 0; WANTF = false; return; } const lo = !a.ready || !WANTF; if (!step(ms, lo)) return go(); if (!a.up) { upload(true); if (!a.up) return go(); } if (WANTF && !(D && D.ready)) { data(false); return go(); } } catch (e) { fail(e); } IDLE = 0; WANTF = false; };
       if (typeof requestIdleCallback === 'function') requestIdleCallback(dl => run(dl.didTimeout ? 3 : max(1, min(8, dl.timeRemaining() - 1))), { timeout: 200 }); else setTimeout(() => run(3), 30); };
     go(); return true;
   }
