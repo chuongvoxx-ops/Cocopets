@@ -142,6 +142,8 @@ void main() {
   gl_Position = p;
 }`;
   let DSPON = true;   /* (BH: item.dsp was set by the last item drawn; true at first so the first pass after a (re)compile writes the zero once) */
+  /* BH-FXM (ids 2520..2539, the volumes of Bahamut's Final Judgement): not in the shader below. They have their own small program (GLM_FXV: VSF / FSF), so no other model compiles or runs a line of them,
+     and FS stays byte for byte the one of the release before (this note used to sit inside it: a changed source is a new entry in the browser's shader cache). */
   const FS = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
@@ -3269,7 +3271,6 @@ void main() {
     gC+=PK*smoothstep(1.2,3.0,gG)*0.8+PK*gDE*2.0+WH*gDE*gDE;
     gl_FragColor=vec4(vec3(tone(gC.r),tone(gC.g),tone(gC.b))*uAlpha,uAlpha);return;}
   /*</GB-MAT>*/
-  /* BH-FXM (ids 2520..2539, the volumes of Bahamut's Final Judgement): not in this shader. They have their own small program (GLM_FXV below: VSF / FSF), so no other model compiles or runs a line of them. */
   /*<TH-THES-MAT ids 2490..2499 (fix round 3: 20zwa-thessarym-gl.js, THESSARYM_GL, Rift 09's Veil Serpent rebuilt in carved marble and aged metal). A standalone block (it always returns; separate ifs). Its parts are placed in one group mesh (BAS3.group: their positions not their own), so every pattern comes from the surface's own coordinates the builder wrote: vA.y round the part, vA.z along it (in its units, each drum offset to its own stretch of stone); the fraction of vA.x (0.02..0.47) carries the surface's curvature (0.02 a hollow .. 0.47 a sharp edge) for cavity dirt, occlusion and worn bright edges. Lit by the reliquary's light (BAS3: the key's colour in uAmb, the ceiling slits' red rim in uRim) with the pass's occluder spheres (occlusion and soft key shadows between the stones). 2490 marble (warm pale calcite marble: domain-warped grey-ochre veins and a finer second set, cloudy mottling, a fine grain, pits, ochre dust in the hollows, chipped bright edges, a satin polish; a little relief from its noise), 2491 its carved band (vA.y eight motifs round, vA.z across 0..1: a gilt-inlaid veiled eye in each panel between two gilt rules, the stone sunk round them), 2492 aged bronze (warm brown metal, hammered, verdigris gathering in the hollows, polished bright on the rims), 2493 blackened iron (ribbed along vA.z, rust in the hollows, a dull sheen), 2494 gilding (bright worn gold, bronze showing through at the edges), 2495 a bronze band (vA.z across 0..1) with gilt lips, 2496 the head's marble carved in overlapping scales (each rim a groove), 2497 the throat (dark wet red, folded). uGlow2 a blow's flash; uFx the settling in death (odd uKind: the colour drains to dead grey stone, the metal dulls)>*/
   if (id >= 2490 && id <= 2499) {
     float cvR = clamp((vA.x - float(id) - 0.02) / 0.45, 0.0, 1.0) * 2.0 - 1.0, cav = max(0.0, -cvR), edg = max(0.0, cvR), ndv = max(0.0, dot(n, uV)), hm = dot(n, uUP), fl2 = clamp(uGlow2, 0.0, 1.0), dead = clamp(uFx, 0.0, 1.0), frs = pow(1.0 - ndv, 5.0);

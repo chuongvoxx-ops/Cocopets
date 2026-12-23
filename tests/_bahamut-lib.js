@@ -12,11 +12,12 @@ async function open(o) {
   /* GL forced on this machine's software rasteriser. Bahamut's own shaders (his program, the effect painter's kinds, the cloud's materials) are the
      production ones, untouched. What is trimmed (unless FULL=1) is the OTHER models' shared mesh fragment shader at the WebGL call (the model test's
      trick, tests/_bahamut-model-dungeon.js): 1.2 MB of GLSL that needs minutes and gigabytes to compile here. Its main() is cut after the common head,
-     keeping only the blocks this harness draws: the cloud's (BH-FXM), Michael's and Jormungandr's. */
+     keeping only the blocks this harness draws: Michael's and Jormungandr's (the cloud's volumes have their own program). The shared shader is known by its size
+     and Michael's marker: nothing of Bahamut's is in its source (it is byte for byte the release before's). */
   if (GL && process.env.FULL !== '1') await page.addInitScript(() => { const cut = src => { const m = src.indexOf('void main() {'), k = 'vec3 L = vL, NL = normalize(vNL);', e = m < 0 ? -1 : src.indexOf(k, m); if (e < 0) return src; let keep = '';
-      for (const n of ['BH-FXM', 'MICH-MAT', 'JORM-MAT']) { const a = src.indexOf('/*<' + n), b = a < 0 ? -1 : src.indexOf('/*</' + n + '>*/', a); if (b > 0) keep += '\n  ' + src.slice(a, b + n.length + 7); }
+      for (const n of ['MICH-MAT', 'JORM-MAT']) { const a = src.indexOf('/*<' + n), b = a < 0 ? -1 : src.indexOf('/*</' + n + '>*/', a); if (b > 0) keep += '\n  ' + src.slice(a, b + n.length + 7); }
       return src.slice(0, e + k.length) + keep + '\n  gl_FragColor = vec4(vec3(1.0, 0.0, 1.0) * uAlpha, uAlpha);\n}'; };
-    for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) { if (!C) continue; const f = C.prototype.shaderSource; C.prototype.shaderSource = function (sh, src) { if (src && src.length > 400000 && src.indexOf('BH-FXM') >= 0) { window.__sharedCut = (window.__sharedCut || 0) + 1; src = cut(src); } return f.call(this, sh, src); }; } });
+    for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) { if (!C) continue; const f = C.prototype.shaderSource; C.prototype.shaderSource = function (sh, src) { if (src && src.length > 400000 && src.indexOf('/*<MICH-MAT') >= 0) { window.__sharedCut = (window.__sharedCut || 0) + 1; src = cut(src); } return f.call(this, sh, src); }; } });
   /* (BH-fx) TRIMFX=1: the effect painter's fragment shader too is cut at the WebGL call, to its own opening and Bahamut's block (the production lines): a quick
      run for looking at HIS effects (the dungeon's own painter effects other than plain glows, rings and beams then draw nothing: not for final captures) */
   if (GL && process.env.TRIMFX === '1') await page.addInitScript(() => { const cut = src => { const i0 = src.indexOf('void main(){'), i1 = src.indexOf('  pk *= v_k > 11.5', i0), j = i1 < 0 ? -1 : src.indexOf('\n', i1), a = src.indexOf('  /*<BH-FX kinds'), b = a < 0 ? -1 : src.indexOf('/*</BH-FX BH>*/', a); if (j < 0 || b < 0) return src; return src.slice(0, j) + '\n' + src.slice(a, b + 15) + '\n  gl_FragColor = vec4(0.0);\n}'; };
