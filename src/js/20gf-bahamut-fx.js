@@ -124,6 +124,7 @@ void main() {
   })();
 
   function create(H) {
+    const AIR = '#FF2410';   // (the aether's light in the air: scarlet on the warm side, so that it never turns pink over the cool floor)
     const T = H.T, sx = H.sx, sy = H.sy, lowFx = H.lowFx, rmo = H.rmo, X = H.X, COL = H.COL, CFG = H.CFG;
     const LQ = () => (lowFx() ? 0.5 : 1);
     /* his drawn size against the size these pictures were first tuned beside (BAHA_MOVES.BIG 0.73): what hangs on his body (sigils, flares, the sphere, the beam) grows with him; what marks the floor (hit circles, the rune) keeps the fight's own measures */
@@ -288,10 +289,12 @@ void main() {
           AD[j] = at.x + (rnd() - 0.5) * 0.35; AD[j + 1] = at.y + (rnd() - 0.5) * 0.35; AD[j + 2] = dx * sp - dy * sd; AD[j + 3] = dy * sp + dx * sd; AD[j + 4] = 0; AD[j + 5] = (1.3 + 1.3 * rnd()) * (1 - 0.35 * dk); AD[j + 6] = 0.6 + 0.8 * rnd(); AD[j + 7] = rnd() < 0.34 ? 1 : 0; AD[j + 8] = rnd() * 6.28; }
         if (dk > 0.55 && !lowFx()) { aGP -= dt; if (aGP <= 0) { aGP = 0.3; const ti = (rnd() * 8) | 0; if (H.anW(a, TMN[ti], AW) && H.anW(a, TON[ti], AW2)) { const dx = AW2.x - AW.x, dy = AW2.y - AW.y, l = hypot(dx, dy) || 1; GP.emit(1, AW2.x, AW2.y, 0, dx / l, dy / l, 90, 2.6, 0.7, 0.05, 1, O_AE); } } } else aGP = 0; }
       const dr = exp(-0.9 * dt); for (let i = AC - 1; i >= 0; i--) { const j = i * AFD; AD[j + 4] += dt; if (AD[j + 4] >= AD[j + 5]) { AC--; if (i !== AC) AD.copyWithin(j, AC * AFD, AC * AFD + AFD); continue; } const an = AD[j + 8] + AD[j + 4] * 2.1; AD[j + 2] = AD[j + 2] * dr + cos(an) * 0.55 * dt; AD[j + 3] = AD[j + 3] * dr + sin(an) * 0.55 * dt; AD[j] += AD[j + 2] * dt; AD[j + 1] += AD[j + 3] * dt; } }
-    function drawAether(Q, a, Tz, al) { const S2 = a.bhS, sk = SKs();
+    function motes(c, a) { if (!AC || !a) return; const Tz = T(), sk = SKs(), al = a.alpha == null ? 1 : a.alpha; c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.strokeStyle = '#FF3A18';
       for (let i = 0; i < AC; i++) { const j = i * AFD, u = AD[j + 4] / AD[j + 5], k = sstep(0, 0.15, u) * (1 - u) * al, x = sx(AD[j]), y = sy(AD[j + 1]), r = Tz * 0.05 * AD[j + 6] * sk;
-        if (AD[j + 7]) { const vx = AD[j + 2], vy = AD[j + 3], l = hypot(vx, vy) || 1, L = Tz * (0.1 + 0.16 * u) * AD[j + 6] * sk; Q.rbeam(x - vx / l * L, y - vy / l * L, x + vx / l * L, y + vy / l * L, max(1.2, r * 1.3), COL.scarlet, 0.8 * k, 0, 1); }
-        else { Q.glow(x, y, r * 4.5, COL.scarlet, 0.55 * k); Q.glow(x, y, r * 1.4, COL.pale, 0.9 * k); } }
+        if (AD[j + 7]) { const vx = AD[j + 2], vy = AD[j + 3], l = hypot(vx, vy) || 1, L = Tz * (0.1 + 0.16 * u) * AD[j + 6] * sk; c.globalAlpha = 0.8 * k; c.lineWidth = max(0.8, r * 0.7); c.beginPath(); c.moveTo(x - vx / l * L, y - vy / l * L); c.quadraticCurveTo(x - vy / l * L * 0.35, y + vx / l * L * 0.35, x + vx / l * L, y + vy / l * L); c.stroke(); }
+        else { lay(c, 0, x, y, r * 4.5, 0.85 * k); lay(c, 1, x, y, r * 1.3, k); } }
+      c.restore(); }
+    function drawAether(Q, a, Tz, al) { const S2 = a.bhS, sk = SKs();
       /* arcs between neighbouring tendrils while he gathers: two or three at a time, each a moment long */
       const dk = max(num0(S2.converge), sstep(0.5, 0.95, num0(S2.charge))); if (dk > 0.05 && !lowFx()) { const bt = clock * 7; for (let q = 0; q < 3; q++) { const n = floor(bt + q * 0.37), f = bt + q * 0.37 - n, h = abs(sin(n * 12.9898 + q * 78.233) * 43758.5453) % 1; if (h > 0.3 + 0.5 * dk) continue; const pr = floor(h * 997) % 6, ti = pr < 3 ? pr : pr + 1, N = floor(h * 311) & 1 ? TMN : TON;
           if (!H.anW(a, N[ti], AW) || !H.anW(a, N[ti + 1], AW2)) continue; const d = hypot(AW2.x - AW.x, AW2.y - AW.y); if (d > 4.5) continue; P.bolt(Q, sx(AW.x), sy(AW.y), sx(AW2.x), sy(AW2.y), Tz * (0.22 + 0.06 * d) * sk, n % 97, h * 40 + q, dk * al * (1 - f * f)); } } }
@@ -381,6 +384,15 @@ void main() {
     };
 
     /* ===== drawing ===== */
+    /* (BH-aether) his aether lights the room: a wide soft scarlet light in the air behind him and under the monsters (so it hides nobody), a breath stronger as each surge leaves the roots, and
+       smaller ones where the outer tendrils pass. Five draws of one small baked picture at most (one with Fewer effects), straight on the game's canvas: an empty painter batch costs nothing, a batch opened for this would cost a pass every frame of the hover */
+    const LITT = [0, 3, 4, 7], SPR = [null, null];
+    /* (the soft light, baked once: 0 the scarlet air, 1 a mote's hot middle) */
+    function spr(i) { if (SPR[i]) return SPR[i]; const N = i ? 32 : 128, v = document.createElement('canvas'); v.width = v.height = N; const g = v.getContext('2d'), d = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2), rgb = i ? '255,206,150' : '255,30,12'; for (let q = 0; q <= 10; q++) { const r = q / 10; d.addColorStop(r, 'rgba(' + rgb + ',' + (exp(-r * r * 4.2) * (1 - r * r)).toFixed(4) + ')'); } g.fillStyle = d; g.fillRect(0, 0, N, N); return (SPR[i] = v); }
+    const lay = (c, i, x, y, r, a) => { if (a > 0.004 && r > 0.4) { c.globalAlpha = a > 1 ? 1 : a; c.drawImage(spr(i), x - r, y - r, r * 2, r * 2); } };
+    function airLight(c, a) { const Tz = T(), S2 = a.bhS, ab = a.bh; if (!S2 || !ab || H.noFx() || !H.anW(a, 'chest', AW)) return; const u = cl(num0(S2.unfold)), dk = drive(S2), ph = num0(S2.ph), up = exp(-Math.pow((ph - 0.12) / 0.1, 2)) * (1 - dk), k = u * (a.alpha == null ? 1 : a.alpha) * (a.st === 'leave' ? max(0, 1 - (a.lv || 0) / 0.5) : 1); if (k < 0.02) return;
+      c.save(); c.globalCompositeOperation = 'lighter'; lay(c, 0, sx(AW.x), sy(AW.y), Tz * (lowFx() ? 3.2 : 4.8), (0.3 + 0.1 * up + 0.16 * dk) * k);
+      if (!lowFx()) for (let i = 0; i < 4; i++) if (H.anW(a, TON[LITT[i]], AW2)) lay(c, 0, sx(AW2.x), sy(AW2.y), Tz * 1.7, (0.2 + 0.07 * up + 0.1 * dk) * k); c.restore(); }
     function drawGround(Q, L, CR) { const Tz = T(); if (AF.on) afterGround(Q, Tz);
       // the Sweep's wake: on the floor, under him and the monsters
       for (const W of WKS) if (W.a) wake(Q, W);
@@ -552,7 +564,7 @@ void main() {
       return { ok, build, begin, add, flush, volume, release, warm, age, stats: ST, CP, SPv, get count() { return N; }, get meshes() { return MESH; }, get warmed() { return warmed; } };
     })();
 
-    return { cut, loose, xflash, wrapped, snap, bindPulse, front, flick, sweepHit, marks, impact, arrive, blast, GP, afterT, cloudLeft, afterIn, charge, drawGP: (c, under) => { if (!under) warmCanvas(c); return GP.draw(c, AF.on ? afterK() : 1, under); }, aftermath, after, afterK, SK, SKs, ev, part, flash, update, clear, clearAll, count, linger, drawGround, drawAir, drawBody, draw2D, P, K, MK, M3, volOk: () => { try { return !H.noFx() && FXC.ok(typeof window !== 'undefined' && window.__BH_SYNC === 1); } catch (e) { return false; } }, solidQuad, litQuad, release: () => M3.release(), warm: () => { GP.warm(); return M3.warm(); }, rnd,
+    return { cut, loose, xflash, wrapped, snap, bindPulse, front, flick, sweepHit, marks, impact, arrive, blast, GP, afterT, cloudLeft, afterIn, charge, drawGP: (c, under) => { if (!under) warmCanvas(c); return GP.draw(c, AF.on ? afterK() : 1, under); }, aftermath, after, afterK, SK, SKs, ev, part, flash, update, clear, clearAll, count, linger, airLight, motes, drawGround, drawAir, drawBody, draw2D, P, K, MK, M3, volOk: () => { try { return !H.noFx() && FXC.ok(typeof window !== 'undefined' && window.__BH_SYNC === 1); } catch (e) { return false; } }, solidQuad, litQuad, release: () => M3.release(), warm: () => { GP.warm(); return M3.warm(); }, rnd,
       get events() { return EC; }, get parts() { return PC; }, get ribbons() { let n = 0; for (const R of RB) if (R.on) n++; return n; }, get tail() { return TB.on ? TB.n : 0; }, get clock() { return clock; }, NP, NE };
   }
   return { create, FXC, K, MK };

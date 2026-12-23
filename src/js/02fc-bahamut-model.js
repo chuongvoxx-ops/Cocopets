@@ -835,7 +835,7 @@ const BAHA_GL = (() => {
   /* a tendril's stream (BH-aether): ONE round tube, rings along it bound to its knots (two neighbours, blended, laid on the smooth curve through them). It is no surface: the material (20k5uz 2510) finds from the
      normal how far a pixel lies from the stream's own axis as seen, and paints a wandering white thread, layers of red aether flowing outward, loose strands and a wide soft halo there, nothing at the rim: no outline
      and no edge from any side. (It was a flat ribbon with a second, fat shell round it: two layers.) edge = the tube's radius in stream widths / 10, aux = along. Wide at the root (the light that pours out of him) */
-  const TUBR = s => 4.2 + 2.8 * exp(-s * 11) - 0.7 * s;
+  const TUBR = s => 5.6 + 2.4 * exp(-s * 11) - 1.0 * s;
   function tubeInto(M, slot0, nk, nr, ns) { const base = M.nv;
     for (let j = 0; j < nr; j++) { const s = j / (nr - 1), f = s * (nk - 1), a = min(nk - 2, floor(f)), wt = f - a, R = TUBR(s);
       for (let i = 0; i <= ns; i++) { const ph = i / ns * TAU, c = cos(ph), sn = sin(ph); M.P.push(c * R, sn * R, 0); M.N.push(c, sn, 0); M.A.push(AETH + 0.1 * (slot0 / nk), R / 10, s); M.W.push(slot0 + a, slot0 + a + 1, wt, -100); } }   /* (BH-body: weight four at -100: the vertex shader lays this ring on the smooth curve through the knots) */
@@ -889,7 +889,7 @@ const BAHA_GL = (() => {
            there is no segment in it. s runs by length: PLM of it lies over the last links (the light gathers there), the rest streams free. W the stream's width there, R the tube's radius in such widths */
         const Mg = M.glow, ns = lo ? 8 : 12, base = Mg.nv, KN = [], KL = [], n0 = 8, per = lo ? 3 : 6, sR = TRLZ / NTR; for (let i = NTL - n0; i < NTL; i++) { KN.push(slotOf(Mg.g, 'TL' + i)); KL.push(TLSEG); } KN.push(slotOf(Mg.g, 'TT')); for (let i = 0; i < NTR; i++) { KN.push(slotOf(Mg.g, 'TR' + i)); KL.push(sR); }
         const Lt = n0 * TLSEG + TRLZ, nr = KL.length * per + 1; let acc = 0;
-        for (let j = 0; j < nr; j++) { const a = min(KL.length - 1, floor(j / per)), wt = j / per - a; acc = 0; for (let i = 0; i < a; i++) acc += KL[i]; const s = (acc + wt * KL[a]) / Lt, R = 3.9, w = TWK * (0.75 + 0.75 * sin(PI * pow(s, 0.8))) * (1 - 0.45 * s);
+        for (let j = 0; j < nr; j++) { const a = min(KL.length - 1, floor(j / per)), wt = j / per - a; acc = 0; for (let i = 0; i < a; i++) acc += KL[i]; const s = (acc + wt * KL[a]) / Lt, R = 5.0, w = TWK * (0.75 + 0.75 * sin(PI * pow(s, 0.8))) * (1 - 0.45 * s);
           for (let i = 0; i <= ns; i++) { const ph = i / ns * TAU, c = cos(ph), sn = sin(ph); Mg.P.push(c * R * w, sn * R * w, 0); Mg.N.push(c, sn, 0); Mg.A.push(MT.trail, R / 10, s); Mg.W.push(KN[a], KN[a + 1], wt, -100); } }
         for (let j = 0; j < nr - 1; j++) for (let i = 0; i < ns; i++) { const a = base + j * (ns + 1) + i; Mg.I.push(a, a + 1, a + ns + 2, a, a + ns + 2, a + ns + 1); }
         Mg.nv += nr * (ns + 1); cnt('tailTrail'); } }
