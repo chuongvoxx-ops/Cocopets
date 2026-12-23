@@ -31,7 +31,7 @@ const BAHA_GL = (() => {
   const WS = 0.06;   // model units -> the pass's units (the depth range holds his whole span at any heading)
 
   /* the materials (20k5uz BAHA-MAT; a fraction .2 / .3 picks a variant, never .5 or more) */
-  const MT = { TI: 2500, tiRecess: 2500.2, scale: 2500.3, GOLD: 2501, goldRadial: 2501.2, goldEdge: 2501.3, hub: 2501.4, SIL: 2502, steel: 2502.2, chrome: 2502.3, OBS: 2503, obsInset: 2503.2,
+  const MT = { TI: 2500, tiRecess: 2500.2, scale: 2500.3, GOLD: 2501, goldRadial: 2501.2, goldEdge: 2501.3, hub: 2501.4, SIL: 2502, steel: 2502.2, chrome: 2502.3, horn: 2502.4, OBS: 2503, obsInset: 2503.2,
     SAIL: 2504, STAR: 2505, starLens: 2505.2, HALO: 2512, haloEye: 2512.2, haloRed: 2512.3, haloMouth: 2512.4, haloStar: 2512.1, SEAM: 2506, ring: 2506.2, tailGlow: 2506.3, EYE: 2507, MOU: 2508, gum: 2508.2, FANG: 2509, claw: 2509.2, AETH: 2510, trail: 2510.4, TIP: 2511 };
   const { TI, GOLD, SIL, OBS, SAIL, STAR, SEAM, EYE, MOU, FANG, AETH, TIP } = MT;
 
@@ -431,16 +431,22 @@ const BAHA_GL = (() => {
     [-0.45, 1.05, 0.32, 0.24, 10.2, 0.76, 0, 0.05, 0.08], [-0.6, 0.74, 0.08, 0.3, 8.0, 0.72, 0, 0.08, 0.02], [-0.6, 0.42, -0.2, 0.34, 6.2, 0.66, 0, 0.09, -0.02],
     [-0.4, 0.12, -0.5, 0.32, 4.4, 0.56, 1, 0.09, -0.02], [0.75, 0.9, 0.42, 0.36, 5.4, 0.5, 1, 0.07, 0.03],
     [-0.9, 1.36, 0.44, 0.08, 8.2, 0.6, 2, 0.05, 0.07], [0.5, 0.5, -0.02, 0.44, 4.2, 0.46, 2, 0.08, 0]];
-  /* (BH-body, the user's sketch) THE TWO GREAT HORNS: out of the sides of the skull behind the eyes, level with the head, like a bull's: as long as the
-     head from the beak to the jaw's hinge, a third of that thick at the root, a curve forward and a little up, to a sharp point (it also holds them clear of the wings). HN_C the centre line at t,
-     HN_R its radius there; a crown needle that would run through one of them is left out (hornHit) */
-  const HNL = 7, HNR = 1.08, HN_C = (t, sg) => [0.4 + HNL * (0.02 * t + 0.1 * t * t), sg * (0.72 + HNL * (t - 0.12 * t * t)), 0.72 + HNL * (0.0 * t + 0.2 * t * t)], HN_R = t => HNR * pow(max(0, 1 - t), 0.82) * (1 + 0.1 * sin(PI * min(1, t * 1.5)));
-  const hornHit = (p, d, L, w, sg) => { for (let i = 1; i <= 14; i++) { const s = i / 14 * L, q = [p[0] + d[0] * s, p[1] + d[1] * s, p[2] + d[2] * s]; for (let j = 4; j <= 20; j++) { const t = j / 20, c = HN_C(t, sg); if (hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]) < HN_R(t) + w * 0.6) return true; } } return false; };
-  function hornMesh(Bd, sg, lo) { const N = lo ? 7 : 15, nv = lo ? 9 : 18, T1 = 0.75, fr = t => { const c = HN_C(t, sg), g = norm(sub(HN_C(min(1, t + 0.01), sg), HN_C(max(0, t - 0.01), sg))), x = norm(cross([0, 0, 1], g)); return [c, x, cross(g, x)]; };
-    const tube = (t0, t1, nu, m, rf, e) => { Bd.surf((u, v) => { const t = lerp(t0, t1, u), [c, x, y] = fr(t), a = v * TAU, r = HN_R(t) * rf(u, t); return [c[0] + (x[0] * cos(a) + y[0] * sin(a)) * r, c[1] + (x[1] * cos(a) + y[1] * sin(a)) * r, c[2] + (x[2] * cos(a) + y[2] * sin(a)) * r]; }, nu, nv, () => m, { e, flip: true }); };
-    /* black, polished, ringed with fine ridges that die out toward the gold; a stepped gold collar at the root, the last quarter gold */
-    tn(Bd, 2); tube(0, T1, lo ? 14 : 60, lo ? TI : OBS, (u, t) => (lo ? 1 + 0.1 * (1 - 0.5 * u) * (round(u * 14) & 1) : 1 + 0.045 * (1 - 0.7 * u) * pow(0.5 + 0.5 * sin(t / T1 * N * TAU), 2)), u => (lo && round(u * 14) & 1 ? 0.92 : 0.1));   /* (in a fight the ridges' crests are lit steel: a plain black horn is lost against his dark body at a phone's size) */
-    tn(Bd, 6); tube(0.1, 0.17, 4, MT.GOLD, u => 1.04 + 0.12 * sin(PI * u), u => (u > 0.2 && u < 0.8 ? 1 : 0.3)); tube(T1 - 0.012, 0.998, lo ? 6 : 14, MT.goldEdge, u => 1.06 + 0.07 * exp(-u * 26), u => (u < 0.1 ? 1 : 0.2)); cnt('greatHorn'); }
+  /* (BH-body, the user's sketch) THE TWO GREAT HORNS: big and broad, out of the sides of the skull behind the eyes, level with the head, like a bull's:
+     straight out at first, then bending forward and, toward the tip, up. HN_C the centre line at t, HN_R its half height there (HNO its depth over that:
+     an oval), HNG its growth ridges [t, strength]: uneven, strong at the root, gone by the middle. A crown needle that comes near one is left out (hornHit) */
+  const HNL = 8.8, HNR = 1.42, HNO = 0.76, HNF = 0.62, HNU = 0.24, HNK = 0.2;
+  const HN_C = (t, sg) => [0.12 + HNL * HNF * pow(t, 2.1), sg * (0.55 + HNL * (t - HNK * pow(t, 2.4))), 0.78 + HNL * HNU * pow(t, 2.8)], HN_R = t => HNR * pow(max(0, 1 - t), 0.74) * (1 + 0.07 * sin(PI * min(1, t * 1.7)));
+  const HNG = [[0.085, 1], [0.122, 0.6], [0.176, 0.95], [0.214, 0.5], [0.272, 0.74], [0.338, 0.42], [0.378, 0.5], [0.462, 0.24]];
+  const hornHit = (p, d, L, w, sg) => { for (let i = 1; i <= 14; i++) { const s = i / 14 * L, q = [p[0] + d[0] * s, p[1] + d[1] * s, p[2] + d[2] * s]; for (let j = 3; j <= 20; j++) { const t = j / 20, c = HN_C(t, sg); if (hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]) < HN_R(t) * 0.92 + w * 0.5) return true; } } return false; };
+  function hornMesh(Bd, sg, lo) { const T = [0, 0.03]; for (const g of HNG) { if (lo && g[1] < 0.55) continue; for (const f of lo ? [-0.02, 0, 0.012] : [-0.022, -0.011, -0.003, 0.004, 0.013]) T.push(g[0] + f); } for (let i = 1; i <= (lo ? 6 : 16); i++) T.push(lerp(0.48, 0.998, i / (lo ? 6 : 16))); T.sort((x, y) => x - y);
+    const V = [], nv = lo ? 12 : 28; for (let i = 0; i <= nv; i++) V.push(i / nv);
+    tn(Bd, 2); surfK(Bd, (t, v) => { const c = HN_C(t, sg), g = norm(sub(HN_C(min(1, t + 0.01), sg), HN_C(max(0, t - 0.01), sg))), x = norm(cross([0, 0, 1], g)), y = cross(g, x), a = v * TAU + PI / 2, ca = cos(a), sa = sin(a); let k = 1;
+        /* (each ridge a lip that steps up toward the root and runs out toward the tip; it wanders round the horn, and is faint underneath) */
+        for (const q of HNG) { if (lo && q[1] < 0.55) continue; const d = t - q[0] - 0.007 * sin(a * 2 + q[0] * 40) - 0.004 * sin(a * 3 + q[0] * 91), w = d < 0 ? 0.0085 : 0.02; k += (lo ? 0.11 : 0.085) * q[1] * exp(-d * d / (w * w)) * (0.62 + 0.38 * sa); }
+        k += 0.09 * pow(max(0, sa), 8) * (1 - t);   /* (a keel along the top: it carries the highlight) */
+        const r = HN_R(t) * k; return [c[0] + (x[0] * ca * HNO + y[0] * sa) * r, c[1] + (x[1] * ca * HNO + y[1] * sa) * r, c[2] + (x[2] * ca * HNO + y[2] * sa) * r]; },
+      T, V, MT.horn, { e: (t, v) => pow(max(0, cos(v * TAU)), lo ? 5 : 9), a: t => t, flip: sg > 0 });
+    cnt('greatHorn'); }
   /* the dark red light deep between them: short thin blades of the tail's red, set inside the long ones */
   const HORNR = [[0.5, 1.22, 0.6, 0.1, 4.4, 0.62], [-0.2, 1.1, 0.42, 0.18, 6.0, 0.8], [-0.6, 0.88, 0.2, 0.22, 5.8, 0.86], [-0.7, 0.58, -0.06, 0.26, 5.0, 0.8], [-0.6, 0.26, -0.34, 0.26, 4.0, 0.7]];
   /* the crown's second layer, close on the skull over the roots of the long ones: short broad blades, every other one gold: [root x, th, elevation, splay, length, half width, gold] */
@@ -506,9 +512,9 @@ const BAHA_GL = (() => {
       for (const sg of [1, -1]) hornMesh(Bd, sg, lo);
       cnt('head'); }
     /* the crown's needles, rooted in the skull */
-    for (const H of HORNS) { if (H[6] !== lvl) continue; for (const sg of [1, -1]) { const p = skP(H[0], sg > 0 ? H[1] : PI - H[1], -0.12), ce = cos(H[2]), d = [-ce * cos(H[3]), sg * ce * sin(H[3]), sin(H[2])]; if (hornHit(p, d, H[4], H[5], sg)) continue;
-        needle(Bd, p, d, [sin(H[2]), sg * 0.25, cos(H[2])], H[4], H[5], { nu: lo ? 5 : 14, arch: H[7], tip: H[8], two: !lo, bv: lo ? 0.78 : 0.7 }   /* (in the fight set the upper edges stay dark: at a phone's size a gold line on every spike runs together into brown, and the face is lost in it) */); cnt('horn'); } }
-    if (lvl === 0) for (const H of HORNR) for (const sg of [1, -1]) { const p = skP(H[0], sg > 0 ? H[1] : PI - H[1], -0.3), ce = cos(H[2]); needle(Bd, p, [-ce * cos(H[3]), sg * ce * sin(H[3]), sin(H[2])], [sin(H[2]), sg * 0.25, cos(H[2])], H[4] * 0.86, H[5], { nu: lo ? 3 : 8, arch: 0.06, th: 0.12, mF: MT.tailGlow, mE: MT.tailGlow, tone: 0 }); }
+    for (const H of HORNS) { if (H[6] !== lvl) continue; for (const sg of [1, -1]) { const p = skP(H[0], sg > 0 ? H[1] : PI - H[1], -0.12), ce = cos(H[2]), d = [-ce * cos(H[3]), sg * ce * sin(H[3]), sin(H[2])], side = H[1] < 0.95 && H[1] > 0.05 ? 0.62 : 1;   /* (BH-body: the side spikes behind the great horns are short: the horns stand in clear space) */ if (hornHit(p, d, H[4] * side, H[5], sg)) continue;
+        needle(Bd, p, d, [sin(H[2]), sg * 0.25, cos(H[2])], H[4] * side, H[5], { nu: lo ? 5 : 14, arch: H[7], tip: H[8], two: !lo, bv: lo ? 0.78 : 0.7 }   /* (in the fight set the upper edges stay dark: at a phone's size a gold line on every spike runs together into brown, and the face is lost in it) */); cnt('horn'); } }
+    if (lvl === 0) for (const H of HORNR) for (const sg of [1, -1]) { const p = skP(H[0], sg > 0 ? H[1] : PI - H[1], -0.3), ce = cos(H[2]); needle(Bd, p, [-ce * cos(H[3]), sg * ce * sin(H[3]), sin(H[2])], [sin(H[2]), sg * 0.25, cos(H[2])], H[4] * 0.55, H[5] * 0.8, { nu: lo ? 3 : 8, arch: 0.06, th: 0.12, mF: MT.tailGlow, mE: MT.tailGlow, tone: 0 }); }
     if (lvl === 0) for (const H of HORN2) for (const sg of [1, -1]) { const p = skP(H[0], sg > 0 ? H[1] : PI - H[1], 0.02), ce = cos(H[2]); if (hornHit(p, [-ce * cos(H[3]), sg * ce * sin(H[3]), sin(H[2])], H[4], H[5], sg)) continue; needle(Bd, p, [-ce * cos(H[3]), sg * ce * sin(H[3]), sin(H[2])], [sin(H[2]), sg * 0.5, cos(H[2])], H[4], H[5], { nu: lo ? 3 : 10, arch: 0.07, th: 0.5, mF: H[6] && !lo ? MT.GOLD : TI }); }
     return seal(Bd); }
   function jawMesh(q) { const Bd = mk(q), Q = n => max(4, round(n * q)), lo = q < 0.75, K = (n, b, g) => kn(max(2, round(n * (lo ? 0.6 : 1))), b, lo ? 0 : g);
