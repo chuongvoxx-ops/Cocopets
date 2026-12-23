@@ -83,6 +83,7 @@ var AF_AIR = (() => {
   const mem = () => { let m = 0; for (const q of [DAP, CLO, BUF, PUFF, ...CUT.values(), ...TN.values()]) if (q) m += q.width * q.height * 4; return m; };
   function release() { for (const q of [DAP, CLO, BUF, PUFF, ...CUT.values(), ...TN.values()]) if (q) q.width = q.height = 1; DAP = CLO = BUF = PUFF = null; CUT.clear(); TN.clear(); }
   if (typeof AF_ART !== 'undefined' && AF_ART.count) AF_ART.count('light and air', mem);
+  if (FAR.hang) FAR.hang();
   if (typeof AF_GROUND !== 'undefined') AF_GROUND.onAir('sky', 90, (c, W, H, T, cam) => { try { draw(c, W, H, T, cam, FAR.clock()); } catch (e) { if (!STATS.err) console.warn('AF_AIR', e); STATS.err = String(e); } });
   return { draw, release, dapple, BAND, AIR, get stats() { return Object.assign({ mem: mem() }, STATS); } };
 })();
