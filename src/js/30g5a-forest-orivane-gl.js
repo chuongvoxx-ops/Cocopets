@@ -125,10 +125,10 @@ const AF_B2 = (() => {
 
   /* ================= a model: built once, solved and drawn for each body ================= */
   /* memory: the kit draws every live beast through one supersampled target (12 bytes a sample; it only grows while in use), so a beast asks for a sample budget and not a fixed
-     factor: SAMPLES a picture, 1.15 to 1.6 samples a pixel; and for no more than PXMAX pixels a tile.
+     factor: SAMPLES a picture, 1.15 to 1.6 samples a pixel; and for no more than PXMAX pixels a tile, nor LONG pixels on its long side (so that the target stays 1024 square whichever way he turns).
      The keeper: 1.5 s after the last beast was drawn the working buffers go back (unless somebody else draws live). The kit itself lets a mesh leave the GPU 15 s after its last
      picture; the models are dropped only when the kit has left the forest (its canvas is gone then, and only then) */
-  const SAMPLES = 460000, PXMAX = 72, wall = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const SAMPLES = 460000, PXMAX = 72, LONG = 890, wall = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const MODELS = {}, release = () => { for (const k in MODELS) { const M = MODELS[k]; M.parts = M.items = M.F = M.box = null; } };
   let kTimer = 0, kAt = 0, kLive = 0, kIdle = true;
   const keeper = () => { kTimer = 0; if (!AF_ART.report().canvas) { release(); kIdle = true; return; } if (!kIdle && wall() - kAt > 1500) { kIdle = true; if (AF_ART.S.live === kLive) AF_ART.idle(); } kTimer = setTimeout(keeper, kIdle ? 5000 : 800); };
@@ -142,7 +142,7 @@ const AF_B2 = (() => {
     /* draw(c, S): solved, drawn by the kit's live path (its shadow on the ground at S.gz under it) and laid on the canvas; false: no GPU, or its program is still being made
        (the caller draws its plain figure). M.at() then gives a place of the model on the canvas: the effects over it */
     M.draw = (c, S) => { if (typeof AF_ART === 'undefined' || !AF_ART.usable()) return false; M.solve(S); const I = M.items || (M.items = M.parts.map(p => Object.assign({ g: p.g, bones: p.pal, f: null }, p.item))); for (const i of I) i.f = M.info.f;
-      const m = c.getTransform ? c.getTransform() : null, dev = m ? max(0.3, hypot(m.a, m.b)) : 1, L = AF_ART.live(I, Object.assign({ px: min(S.px || (low() ? 52 : PXMAX), S.T * dev), ss: S.px ? 1.6 : cl(sqrt(SAMPLES / (M.box ? M.box[0] * M.box[1] : 300000)), 1.15, 1.6), t: S.t % 600, shadow: D.shade || 1, ink: D.ink == null ? 1 : D.ink, pad: 0.22, wait: S.wait }, S.live)); if (!L) return false; drawn(); M.box = [L.sw, L.sh, L.k]; if (D.under) D.under(c, S, M.info); AF_ART.blit(c, L, S.X, S.Y, S.T, S.alpha); if (D.over) D.over(c, S, M.info); return true; };
+      const m = c.getTransform ? c.getTransform() : null, dev = m ? max(0.3, hypot(m.a, m.b)) : 1, L = AF_ART.live(I, Object.assign({ px: min(S.px || (low() ? 52 : PXMAX), S.T * dev, S.px || !M.box ? 1e9 : LONG / (max(M.box[0], M.box[1]) / M.box[2])), ss: S.px ? 1.6 : cl(sqrt(SAMPLES / (M.box ? M.box[0] * M.box[1] : 300000)), 1.15, 1.6), t: S.t % 600, shadow: D.shade || 1, ink: D.ink == null ? 1 : D.ink, pad: 0.22, wait: S.wait }, S.live)); if (!L) return false; drawn(); M.box = [L.sw, L.sh, L.k]; if (D.under) D.under(c, S, M.info); AF_ART.blit(c, L, S.X, S.Y, S.T, S.alpha); if (D.over) D.over(c, S, M.info); return true; };
     /* paint(c, S): draw(), or without WebGL2 a plain figure of the same pose: strokes and leaves laid over the same bones (D.flat; q(bone, p) is a bind point on the canvas) */
     M.paint = (c, S) => { if (M.draw(c, S)) return true; if (!D.flat) return false; M.solve(S); const F = M.F, o = [0, 0, 0], q = (b, p) => { F.p(b, p[0], p[1], p[2], o); return [S.X + o[0] * S.T, S.Y + (o[1] * GY - o[2] * ZK) * S.T]; }, T = S.T; c.save(); c.lineCap = c.lineJoin = 'round'; if (S.alpha != null) c.globalAlpha *= S.alpha; c.fillStyle = 'rgba(10,30,30,.28)'; c.beginPath(); c.ellipse(S.X, S.Y, 1.5 * T, 0.9 * T, 0, 0, TAU); c.fill();
       D.flat({ q, line: (P, w, col) => { for (const [k, cl2] of [[0.1, '#16211F'], [0, col]]) { c.strokeStyle = cl2; for (let i = 1; i < P.length; i++) { c.lineWidth = max(1, (lerp(w[0], w[1], i / (P.length - 1)) + k) * T); c.beginPath(); c.moveTo(P[i - 1][0], P[i - 1][1]); c.lineTo(P[i][0], P[i][1]); c.stroke(); } } }, area: (P, col, ln) => { c.beginPath(); P.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = ln || '#16211F'; c.lineWidth = max(1, 0.05 * T); c.stroke(); }, dot: (p, r2, col) => { c.fillStyle = col; c.beginPath(); c.arc(p[0], p[1], r2 * T, 0, TAU); c.fill(); } }, S); c.restore(); return true; };
@@ -189,13 +189,15 @@ const AF_ORIVANE = (() => {
     AF_ART.mat(218, { n: 'fangs', g: `s.a=lin(vec3(.97,.94,.85));s.ro=.3;s.tr=.3;s.em=s.a*.08;` });
   }
   /* the crown: a beam up, out and back, then curling forward; its tines [root, direction, length, girth, fork] */
-  const crown = g => { const o = p => add(HJ, p), N2 = nrm, bm = [o([0.02, 0.13 * g, 0.24]), o([-0.36, 0.4 * g, 0.8]), o([-0.52, 1.12 * g, 1.3]), o([-0.16, 1.24 * g, 2.0])], at = u => AF_B2.bez(bm, u);
-    return { bm, tines: [[at(0.14), N2([0.8, 0.3 * g, 0.7]), 0.62, 0.052, [0.3, 0.16 * g, 0.04]], [at(0.36), N2([0.35, -0.02 * g, 1]), 0.66, 0.056, [-0.06, 0.24 * g, 0.24]], [at(0.52), N2([-0.6, 0.6 * g, 0.55]), 0.44, 0.045, null], [at(0.66), N2([0.3, -0.35 * g, 0.95]), 0.58, 0.05, [0.28, -0.04 * g, 0.12]], [at(0.84), N2([0.7, 0.6 * g, 0.35]), 0.4, 0.04, null]] }; };
+  const crown = g => { const o = p => add(HJ, p), N2 = nrm, bm = [o([0.02, 0.13 * g, 0.24]), o([-0.42, 0.52 * g, 0.66]), o([-0.62, 1.42 * g, 1.2]), o([-0.02, 1.22 * g, 2.12])], at = u => AF_B2.bez(bm, u);
+    return { bm, tines: [[at(0.14), N2([0.8, 0.3 * g, 0.7]), 0.62, 0.052, [0.3, 0.16 * g, 0.04]], [at(0.36), N2([0.35, -0.02 * g, 1]), 0.66, 0.056, [-0.06, 0.24 * g, 0.24]], [at(0.52), N2([-0.6, 0.6 * g, 0.55]), 0.44, 0.045, null], [at(0.66), N2([0.3, -0.35 * g, 0.95]), 0.58, 0.05, [0.28, -0.04 * g, 0.12]], [at(0.84), N2([0.7, 0.6 * g, 0.35]), 0.4, 0.04, null]],
+      /* the fuller crown: a second, lesser beam behind the first, and small tines that fill it outward and inward */
+      more: [[[0.0, 0.1 * g, 0.26], [-0.5, 0.2 * g, 0.62], [-0.86, 0.62 * g, 0.98], [-0.62, 0.78 * g, 1.5], 0.062, 8].map((p, i) => (i < 4 ? o(p) : p)), ...[[0.27, [-0.25, 0.75 * g, 0.62], 0.46], [0.45, [0.72, 0.35 * g, 0.5], 0.5], [0.6, [-0.2, 0.95 * g, 0.4], 0.42], [0.76, [-0.35, -0.55 * g, 0.75], 0.44], [0.93, [-0.5, 0.3 * g, 0.8], 0.36]].map(([u, d, l]) => { const p = at(u), n2 = N2(d); return [p, add(p, mul(n2, l * 0.35)), add(add(p, mul(n2, l * 0.75)), [0, 0, 0.05]), add(add(p, mul(n2, l)), [0.12, -0.1 * g, 0.2]), 0.042, 4]; })] }; };
   /* ---- the meshes ---- */
   const torso = p => { const w = ss(-0.7, 0.3, p[0]); return [HIP, CH, w]; };
   function build(G) {
     const body = [[-1.42, 1.1, 0.14, 0.15, 0.15], [-1.2, 1.12, 0.36, 0.33, 0.32], [-0.85, 1.13, 0.47, 0.42, 0.4], [-0.4, 1.09, 0.44, 0.42, 0.38], [0.05, 1.12, 0.47, 0.47, 0.42], [0.45, 1.2, 0.56, 0.54, 0.5], [0.82, 1.26, 0.55, 0.5, 0.52], [1.08, 1.3, 0.4, 0.34, 0.42], [1.22, 1.32, 0.1, 0.1, 0.12]];
-    G.on(torso, () => { G.loft(body, 22, 18, JADE, { a: u => u * 2.64 }); });
+    G.on(torso, () => { G.loft(body, 20, 16, JADE, { a: u => u * 2.64 }); });
     G.on(chain([CHJ].concat(NK.slice(0, 4), [HJ]), [CH, NB, NB + 1, NB + 2, NB + 3]), () => {
       G.limb(smooth([[0.55, 0, 1.3]].concat(NK, [[1.8, 0, 2.6]]), 4), [[0, 0.46, 0.46], [0.2, 0.46, 0.46], [0.45, 0.37, 0.4], [0.75, 0.3, 0.32], [1, 0.27, 0.27]], JADE, 14, { up: [-1, 0, 0.4], a0: 3 });
       /* the breast: overlapping plates of cream and gold down the front of the neck to between the forelegs */
@@ -230,14 +232,14 @@ const AF_ORIVANE = (() => {
         for (let i = 0; i < 4; i++) G.blade(o([0.18 - 0.08 * i, (0.22 + 0.01 * i) * g, 0.12 - 0.09 * i]), [-1, (0.5 + 0.08 * i) * g, 0.24 - 0.2 * i], [0.2, g, 0.3], 0.44 - 0.03 * i, 0.075, i % 2 ? LEAF : JADE, { nu: 4, nv: 2, cup: 0.2, bend: 0.06, a: q => q * 0.5 + i, rim: i % 2 ? 0 : 0.01, rm: GILT });
         G.ell(o([0.93, 0.075 * g, 0.06]), [0.07, 0.045, 0.04], JADE, 7, 5, 0.1); for (let i = 0; i < 5; i++) { const x = 0.9 - 0.12 * i, w = AF_B2.tab(S, HJ[0] + x)[2] * 0.85; G.horn([o([x, w * g, -0.06]), o([x + 0.01, w * g, -0.1]), o([x, w * g, -0.14]), o([x - 0.02, w * g, -0.18 - (i ? 0 : 0.05)])], i ? 0.016 : 0.024, BONE, 3, 4); }
         /* the crown: a beam out, back and up, then curling forward; its tines rise from the outer side, the brow tine forks forward */
-        const C = crown(g); G.horn(C.bm, 0.092, GILT, 14, 7, { pw: 0.5 });
+        const C = crown(g); G.horn(C.bm, 0.105, GILT, 13, 7, { pw: 0.5 }); for (const m of C.more) G.horn(m.slice(0, 4), m[4], GILT, m[5], 4, { pw: 0.6 });
         for (const [p, d, l, rr, fk] of C.tines) { const q = add(p, mul(d, l * 0.45)); G.horn([p, add(p, mul(d, l * 0.22)), q, add(p, add(mul(d, l), [0.1 * l, 0, 0.12 * l]))], rr, GILT, 5, 5, { pw: 0.6 }); if (fk) G.horn([q, add(q, mul(fk, 0.3)), add(q, add(mul(fk, 0.7), [0, 0, 0.03])), add(q, add(fk, [0, 0, 0.1]))], rr * 0.66, GILT, 4, 4); } }
       G.blade(o([0.72, 0, 0.09]), [-1, 0, 0.32], [0, 0, 1], 0.6, 0.075, LEAF, { nu: 4, nv: 2, cup: 0.3, rim: 0.012, rm: GILT }); });
     G.on(JW, () => { G.loft(J, 10, 12, JADE, { a: u => 17 + u, e: (u, v) => 0.62 + 0.38 * abs(v * 2 - 1) }); G.loft([[HJ[0] + 0.14, HJ[2] - 0.09, 0.13, 0.02, 0.02], [HJ[0] + 0.82, HJ[2] - 0.085, 0.05, 0.02, 0.02]], 4, 6, OMOUTH);
       for (const g of SG) { for (let i = 0; i < 4; i++) { const x = 0.83 - 0.13 * i, w = AF_B2.tab(J, HJ[0] + x)[2] * 0.8; G.horn([o([x, w * g, -0.09]), o([x, w * g, -0.05]), o([x, w * g, -0.02]), o([x - 0.01, w * g, 0.02])], 0.015, BONE, 3, 4); } for (let i = 0; i < 3; i++) G.blade(o([0.6 - 0.15 * i, 0.09 * g, -0.17]), [-0.6, 0.15 * g, -0.9], [1, 0.4 * g, 0], 0.26 + 0.04 * i, 0.04, MANE, { nu: 3, nv: 1, bend: -0.05 }); } });
     SG.forEach((g, k) => G.on(LD + k, () => G.sheet((u, v) => { const a = -0.25 + u * (PI + 0.5), b = lerp(0.02, 0.5, v) * PI; return o([0.38 - 0.13 * cos(a) * sin(b), (0.205 + 0.076 * cos(b)) * g, 0.14 + 0.094 * sin(a) * sin(b)]); }, 6, 3, JADE, { out: [0, g, 0], e: () => 0.05, a: () => 14.5 })));
     /* the mane: long white locks from the nape and down both sides of the neck, each on a bone that lags */
-    for (let i = 0; i < 92; i++) { const row = floor(i / 92 * 6), g = i % 2 ? 1 : -1, h = hash(i), b = MN + row, k = min(3.7, row * 0.72), a = NK[floor(k)], c = NK[floor(k) + 1] || HJ, p0 = mix(a, c, k - floor(k)), z = row / 5, p = add(p0, [-0.24 + 0.05 * h, g * (0.05 + 0.24 * hash(i + 9)), 0.17 - 0.1 * hash(i + 9)]), len = lerp(0.8, 1.35, hash(i + 3)) * lerp(0.8, 1.05, z);
+    for (let i = 0; i < 80; i++) { const row = floor(i / 80 * 6), g = i % 2 ? 1 : -1, h = hash(i), b = MN + row, k = min(3.7, row * 0.72), a = NK[floor(k)], c = NK[floor(k) + 1] || HJ, p0 = mix(a, c, k - floor(k)), z = row / 5, p = add(p0, [-0.24 + 0.05 * h, g * (0.05 + 0.24 * hash(i + 9)), 0.17 - 0.1 * hash(i + 9)]), len = lerp(0.8, 1.35, hash(i + 3)) * lerp(0.8, 1.05, z);
       G.on(b, () => G.blade(p, [-1, g * (0.12 + 0.4 * hash(i + 5)), 0.32 + 0.3 * z - 0.35 * h], [0.25, g * 0.5, 1], len * (i % 3 ? 1 : 1.25), 0.024 + 0.018 * h, MANE, { nu: 6, nv: 1, wave: 0.1 * (hash(i + 21) - 0.5) + 0.05 * g, bend: -0.2 - 0.3 * h, side: g * (0.05 + 0.18 * h), prof: u => (0.55 + 0.45 * ss(0, 0.25, u)) * pow(1 - u, 0.55) + 0.02 }), q => cl(-(q[0] - p[0]) / len)); } }
   /* a wing: the arm in jade and gilt, four fingers, the leaf between them */
   function buildWing(G, k) { const g = SG[k], b = wing(k), S = WS(g), E = WE(g), W = WW(g), T = TIP(g), nn = nrm(mul(cross(sub(T[0], W), sub(T[3], W)), g)), up = nn[2] < 0 ? mul(nn, -1) : nn;
@@ -257,14 +259,14 @@ const AF_ORIVANE = (() => {
   /* ================= the pose ================= */
   /* z the body's drop, bp its pitch (nose down +), np / hp the neck's and the head's, jw the jaw, wo the wings' opening (0 folded .. 1 a full leaf), wl their lift, tl the tail's lift, q the quickness, gm the gem, an the antlers' charge */
   const POSE = {
-    idle: { wo: 0.42, wl: 0.05, q: 4 }, walk: { wo: 0.22, wl: -0.1, np: 0.18, hp: -0.1, q: 5 }, run: { wo: 0.05, wl: -0.35, np: 0.5, hp: -0.3, bp: 0.04, z: 0.06, q: 7 }, fly: { wo: 1, wl: 0.05, np: 0.45, hp: -0.3, bp: 0.1, tl: 0.25, q: 6 },
+    idle: { wo: 0.5, wl: 0.05, np: -0.5, hp: 0.3, q: 4 }, walk: { wo: 0.22, wl: -0.1, np: -0.25, hp: 0.14, q: 5 }, run: { wo: 0.05, wl: -0.35, np: 0.5, hp: -0.3, bp: 0.04, z: 0.06, q: 7 }, fly: { wo: 1, wl: 0.05, np: 0.45, hp: -0.3, bp: 0.1, tl: 0.25, q: 6 },
     recover: { wo: 0.25, wl: -0.25, np: 0.3, hp: 0.12, jw: 0.2, z: 0.1, q: 4 }, stagger: { wo: 0.75, wl: 0.3, np: -0.35, hp: -0.45, hr: 0.4, jw: 0.5, bp: -0.12, z: 0.05, q: 14 }, stun: { wo: 0.1, wl: -0.55, np: 0.75, hp: 0.35, hr: 0.25, jw: 0.2, z: 0.22, q: 6 },
-    call: { wo: 0.85, wl: 0.12, np: -0.45, hp: -0.55, jw: 0.7, an: 0.6, q: 8 }, threat: { wo: 1, wl: 0.12, np: -0.12, hp: 0.1, jw: 0.65, bp: -0.06, an: 0.8, gm: 0.5, q: 7 }, exposed: { wo: 0.05, wl: -0.6, np: 0.85, hp: 0.3, jw: 0.35, z: 0.3, bp: 0.05, q: 4 },
+    call: { wo: 0.85, wl: 0.12, np: -0.45, hp: -0.55, jw: 0.7, an: 0.6, q: 8 }, threat: { wo: 1, wl: 0.12, np: -0.5, hp: 0.22, jw: 0.65, bp: -0.06, an: 0.8, gm: 0.5, q: 7 }, exposed: { wo: 0.05, wl: -0.6, np: 0.85, hp: 0.3, jw: 0.35, z: 0.3, bp: 0.05, q: 4 },
     t0: { wo: 0.6, wl: 0.2, np: -0.35, hp: -0.35, jw: 0.15, an: 1, q: 6 }, s0: { wo: 0.7, wl: 0.15, np: 0.05, hp: 0.05, jw: 0.45, an: 1, q: 16 },
     t1: { wo: 0.5, wl: 0, np: 0.1, hp: 0.05, jw: 0.15, z: 0.12, q: 8 }, s1: { wo: 0.8, wl: -0.1, np: 0.25, hp: 0, jw: 0.4, z: 0.1, q: 18 },
     t2: { wo: 0.3, wl: 0.1, np: 0.55, hp: 0.55, z: 0.18, bp: 0.08, an: 1, q: 7 }, s2: { wo: 0.75, wl: 0.35, np: 0.62, hp: 0.62, z: 0.24, bp: 0.1, an: 1.4, q: 18 },
     t3: { wo: 0.8, wl: 0.35, np: -0.1, hp: 0.35, bp: -0.5, z: -0.28, gm: 1, q: 6 }, s3: { wo: 0.55, wl: -0.1, np: 0.3, hp: 0.2, jw: 0.4, z: 0.2, bp: 0.06, gm: 1, q: 20 },
-    t4: { wo: 0.95, wl: 0.12, np: -0.2, hp: -0.1, an: 0.7, q: 6 }, s4: { wo: 0.9, wl: 0.15, np: -0.25, hp: -0.1, jw: 0.2, an: 1, q: 8 },
+    t4: { wo: 0.95, wl: 0.12, np: -0.5, hp: 0.15, an: 0.7, q: 6 }, s4: { wo: 0.9, wl: 0.15, np: -0.5, hp: 0.15, jw: 0.2, an: 1, q: 8 },
     t5: { wo: 1, wl: 0.18, np: -0.4, hp: -0.25, jw: 0.2, bp: -0.1, an: 1.2, gm: 0.7, q: 5 }, s5: { wo: 1, wl: 0.3, np: -0.3, hp: -0.15, jw: 0.5, an: 1.5, gm: 0.8, q: 9 } };
   const SEC = [[1.2, 1.35], [0.85, 0.8], [1.25, 1], [1.1, 1.8], [1.3, 3], [1.9, 2.6]], FT = [], d3 = [0, 0, 0], o3 = [0, 0, 0], K0 = 1.02; let AX = null;
   /* the tips of the crown (bind pose): the lightning's ends */
