@@ -8144,7 +8144,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
     if (failK || !ctx()) return false; if (progK && genK === gen) return true;
     try {
       if (PENDK && PENDK.gen === gen) { if (!wait && PARK && !gl.getProgramParameter(PENDK.p, PARK.COMPLETION_STATUS_KHR)) return false; return compileK(PENDK.p); }
-      if (soft && !softToo) return false;   /* (BH-final: on a CPU rasteriser he is never drawn (02fc usable: only a test's flag forces him there, softToo), so his program is not compiled there either. It was: asked before the renderer was looked at, and where the driver has no parallel compile the whole compile ran on the page's thread: a Tower floor with him bound took 137 s to be ready on llvmpipe against 3.6 s with Michael or no Anima, for a program then thrown away) */
+      if (soft && !softToo) return false;   /* (BH-final: on a CPU rasteriser he is never drawn (02fc usable: only a test's flag forces him there, softToo), so his program is not compiled there either. It was: asked for before the renderer was looked at, 50 to 68 s of compiling on llvmpipe for a program never used. A real GPU never takes this line: `soft` is false there) */
       maxVU = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) | 0; const lim = typeof window !== 'undefined' && window.__GLM_VU > 0 ? window.__GLM_VU : maxVU;   /* (__GLM_VU: a test's pretended limit) */
       if (lim < NEEDVU || gl.getParameter(gl.MAX_VERTEX_ATTRIBS) < 4) { failK = true; return false; }
       if (!compileK(null)) return wait ? compileK(PENDK.p) : false; return true;
