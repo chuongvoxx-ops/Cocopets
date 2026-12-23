@@ -43,7 +43,7 @@ cp.execFileSync('python3', [path.join(ROOT, 'tools', 'forest-bake.py'), '--out',
 const T = SIM.core(BASE).AF.terrain.get(), { MW, MH, K, H, NOH, WK } = T;
 // the walked centre-lines of each district, on the base ground
 const LINKS = {}; { const W0 = SIM.open({ terrain: BASE }).world, G = AF0.graph(); for (const d of DISTRICTS) { LINKS[d] = []; for (const e of G.edges) if ((e.kind === 'walk' || e.kind === 'passage') && (G.nodes[e.a].d === d || G.nodes[e.b].d === d)) for (const p of W0.line(e.ref)) LINKS[d].push(p); } }
-try { fs.unlinkSync(BASE); } catch (e) {}
+process.on('exit', () => { try { fs.unlinkSync(BASE); } catch (e) {} });
 const idx = (x, y) => y * MW + x, inMap = (x, y) => x >= 2 && y >= 2 && x < MW - 2 && y < MH - 2;
 const ground = (x, y) => inMap(x, y) && !!WK[K[idx(x, y)]];      // walkable in the base: never taken
 const padKind = (x, y) => { const k = K[idx(x, y)]; return k >= 1 && k <= 3; };
@@ -183,13 +183,45 @@ for (const c of COURSES) { const r = author(c); if (r.error) { console.log('FAIL
   log(`${c.id} ${c.ab}: target ${(c.gap * 100).toFixed(0)}% -> ${r.meta.kind}${r.meta.depth ? ' ' + r.meta.depth + ' m' : ''} = ${(r.meta.share * 100).toFixed(0)}% of the reliable distance; ${r.meta.hops.filter(h => !h.ground).length} hops, ${r.tiles.filter(t => t[2] === 6).length} shelf tiles` + (r.notes.length ? '\n   NOTE ' + r.notes.join('\n   NOTE ') : ''));
   if (r.notes.some(s => /reached on foot from the other|not walked|not reached|no free|would not ease|could not be laid|more than one step/.test(s))) bad++;
   outJ.courses[c.id] = { shelves: r.shelves, tiles: r.tiles, catch: r.catch }; metas.push(r.meta); }
+// ---- the traps' lanes: where each trap lies across its lane, which side stays dry, and ground added where the lane is too narrow
+// Sizes in the brief are taken as "a 3 m plume is 3 m across": W = what a trap covers across the lane, LEN = along it (tiles, 1 tile = 2 m)
+const TRAP_W = { T: 1.5, R: 1.6, B: 2.5, G: 2, S: 1.5, V: 1, E: 2, F: 2 }, BYPASS = 1.5, OVER = 0.25 /* how far past the lane's middle it reaches */;
+const TELL = {}; for (const k of 'TRBGSVEF') TELL[k] = +AF0.D.trapTypes[k].tell;
+const lanes = {}, trapRows = [];
+{ const W1 = SIM.open({ terrain: BASE }).world, courseTiles = new Set(); for (const id in outJ.courses) for (const t of outJ.courses[id].tiles) courseTiles.add(idx(t[0], t[1]));
+  const lands = [].concat(...AF0.courses().map(c => c.land)), seams = AF0.sites(), gates = W1.gates();
+  for (const t of AF0.traps().filter(t => DISTRICTS.includes(t.d))) {
+    const L = W1.line('AF' + String(t.d).padStart(2, '0') + ':' + t.on); let bi = 0, bd = 1e9; L.forEach((p, i) => { const d = Math.hypot(p[0] - t.x, p[1] - t.y); if (d < bd) { bd = d; bi = i; } });
+    const p = L[Math.max(0, bi - 2)], q = L[Math.min(L.length - 1, bi + 2)], dd = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / dd, uy = (q[1] - p[1]) / dd, nx = -uy, ny = ux, zq = H[idx(Math.floor(t.x), Math.floor(t.y))], w = TRAP_W[t.type], add = new Map();
+    const hAt = (x, y) => { const X0 = Math.floor(x), Y0 = Math.floor(y); if (add.has(idx(X0, Y0))) return add.get(idx(X0, Y0))[2]; return ground(X0, Y0) ? H[idx(X0, Y0)] : null; };
+    // how far the lane goes to a side: the least over the trap's own length along it
+    const ext = s => { let least = 9; for (let al = -1.25; al <= 1.25; al += 0.25) { let d = 0, h0 = hAt(t.x + ux * al, t.y + uy * al); while (d < 6) { const h = hAt(t.x + ux * al + nx * s * (d + 0.125), t.y + uy * al + ny * s * (d + 0.125)); if (h == null || Math.abs(h - h0) > 4) break; h0 = h; d += 0.125; } least = Math.min(least, d); } return least; };
+    let eN = ext(-1), eP = ext(1); const need = w + BYPASS + 0.25, was = eN + eP;
+    // widened a row at a time, on whichever side is free
+    for (let pass = 0; pass < 6 && eN + eP < need; pass++) { let grew = false; for (const s of eN <= eP ? [-1, 1] : [1, -1]) { const e = s < 0 ? eN : eP, cells = []; let ok = true;
+        for (let al = -2.75; al <= 2.75; al += 0.25) for (const dn of [0.1, 0.5, 0.9]) { const x = Math.floor(t.x + ux * al + nx * s * (e + dn)), y = Math.floor(t.y + uy * al + ny * s * (e + dn)); if (!inMap(x, y) || courseTiles.has(idx(x, y))) { ok = false; continue; } if (ground(x, y) || add.has(idx(x, y))) continue; const h = hAt(t.x + ux * al, t.y + uy * al); if (h != null) cells.push([x, y, h]); }
+        if (!ok || !cells.length) continue; for (const c of cells) add.set(idx(c[0], c[1]), c); grew = true; break; }
+      if (!grew) break; eN = ext(-1); eP = ext(1); }
+    if (eN + eP < need - 0.26) { console.log('FAIL', t.id, `lane ${(eN + eP) * 2} m cannot hold ${w * 2} m of trap and 3 m of dry ground`); bad++; }
+    if (add.size) { lanes[t.id] = Array.from(add.values()).sort((a, b) => a[1] - b[1] || a[0] - b[0]); log(`${t.id} ${t.on} ${t.type}: lane widened ${(was * 2).toFixed(1)} -> ${((eN + eP) * 2).toFixed(1)} m (${add.size} tiles)`); }
+    // the dry side: the wider one; under falling shale, the uphill wall (the side whose neighbour ground or rock stands higher)
+    let dry = eP >= eN ? 1 : -1;
+    if (t.type === 'R') { const up = s => { const e = (s > 0 ? eP : eN) + 0.6, X0 = Math.floor(t.x + nx * s * e), Y0 = Math.floor(t.y + ny * s * e), k = K[idx(X0, Y0)]; return k === 0 ? 1000 : k >= 7 ? -1000 : H[idx(X0, Y0)] - zq; }; const a = up(1), b = up(-1); if (a !== b && Math.min(a, b) < 1000) { const s = a > b ? 1 : -1; if ((s > 0 ? eP : eN) >= BYPASS - OVER) dry = s; } }
+    const eD = dry > 0 ? eP : eN, eT = dry > 0 ? eN : eP, over = Math.min(OVER, eD - BYPASS), reach = Math.max(-1, over);
+    // the trap's middle across the lane (signed along n): from `over` past the middle on the dry side, back w toward its own side; a whip hangs from its own edge
+    const inner = t.type === 'B' ? Math.min(reach, w - eT) : reach, mid = dry * (inner - w / 2), dry0 = eD - inner;
+    // the trigger: a circle round the trap; as far as a run covers in the warning, never nearer than 6 m to a landing, a seam or a gate
+    const cx = t.x + nx * mid, cy = t.y + ny * mid, far = Math.min(...lands.map(l => Math.hypot(l[0] - cx, l[1] - cy)), ...seams.map(l => Math.hypot(l.x - cx, l.y - cy)), ...gates.map(l => Math.hypot(l.x - cx, l.y - cy)));
+    const trig = Math.min(4.3 * TELL[t.type] * 0.85, far - 3.02);
+    if (dry0 < BYPASS - 0.01) { console.log('FAIL', t.id, 'dry ground', dry0 * 2, 'm'); bad++; } if (trig < Math.min(w, 2) / 2 + 0.35) { console.log('FAIL', t.id, 'trigger', trig); bad++; }
+    trapRows.push([t.ix, +cx.toFixed(3), +cy.toFixed(3), zq, +ux.toFixed(4), +uy.toFixed(4), dry, +eT.toFixed(3), +eD.toFixed(3), +inner.toFixed(3), +dry0.toFixed(3), +trig.toFixed(3)]); } }
 if (bad && !argv.includes('--force')) { console.log(`courses-make: ${bad} courses with problems; nothing written`); process.exit(1); }
 // compact JSON: a course's tiles on few lines
-const body = '{\n "v": 1,\n "note": ' + JSON.stringify(outJ.note) + ',\n "reach": ' + JSON.stringify(outJ.reach) + ',\n "courses": {\n' + Object.keys(outJ.courses).map(id => '  ' + JSON.stringify(id) + ': {\n   "shelves": ' + JSON.stringify(outJ.courses[id].shelves) + ',\n   "catch": ' + JSON.stringify(outJ.courses[id].catch) + ',\n   "tiles": ' + JSON.stringify(outJ.courses[id].tiles) + '\n  }').join(',\n') + '\n }\n}\n';
+const body = '{\n "v": 1,\n "note": ' + JSON.stringify(outJ.note) + ',\n "reach": ' + JSON.stringify(outJ.reach) + ',\n "lanes": ' + JSON.stringify(lanes) + ',\n "courses": {\n' + Object.keys(outJ.courses).map(id => '  ' + JSON.stringify(id) + ': {\n   "shelves": ' + JSON.stringify(outJ.courses[id].shelves) + ',\n   "catch": ' + JSON.stringify(outJ.courses[id].catch) + ',\n   "tiles": ' + JSON.stringify(outJ.courses[id].tiles) + '\n  }').join(',\n') + '\n }\n}\n';
 fs.writeFileSync(path.join(HERE, 'courses.json'), body);
 // the game's table: between the markers of 30e-forest-traverse.js
 const J = path.join(ROOT, 'src', 'js', '30e-forest-traverse.js'), A0 = '/*<AF-COURSE-DATA>*/', A1 = '/*</AF-COURSE-DATA>*/';
-const table = A0 + ' /* GENERATED by tools/forest/courses-make.js: the authored jump courses (stations [x, y, height in quarter metres, 1 = on ground that was there]; a hop: axis 0 x | 1 y, its way, the trench\'s tile row, the lane c0..c1 across, the pocket\'s side, the lips\' level, pocket and step [x, y, quarter metres]) */\nconst AF_COURSE_DATA = { reach: ' + JSON.stringify(outJ.reach) + ', courses: [\n' + metas.map(m => '  ' + JSON.stringify(m)).join(',\n') + '\n] };\n' + A1;
+const table = A0 + ' /* GENERATED by tools/forest/courses-make.js: the authored jump courses (stations [x, y, height in quarter metres, 1 = on ground that was there]; a hop: axis 0 x | 1 y, its way, the trench\'s tile row, the lane c0..c1 across, the pocket\'s side, the lips\' level, pocket and step [x, y, quarter metres]) */\nconst AF_COURSE_DATA = { reach: ' + JSON.stringify(outJ.reach) + ', courses: [\n' + metas.map(m => '  ' + JSON.stringify(m)).join(',\n') + '\n],\n  /* a trap across its lane: [ix, x, y (its middle), height in quarter metres, ux, uy (along the lane), dry side (+1 along (-uy, ux)), the lane\'s reach on its own side, on the dry side, how far past the lane\'s middle it comes, dry ground beside it, trigger radius] (tiles) */\n  traps: [\n' + trapRows.map(r => '  ' + JSON.stringify(r)).join(',\n') + '\n] };\n' + A1;
 if (fs.existsSync(J)) { let s = fs.readFileSync(J, 'utf8'); const i = s.indexOf(A0), j = s.indexOf(A1); if (i >= 0 && j > i) { s = s.slice(0, i) + table + s.slice(j + A1.length); fs.writeFileSync(J, s); log('updated the course table in src/js/30e-forest-traverse.js'); } else console.log('courses-make: no course-data markers in 30e-forest-traverse.js'); }
 else console.log('courses-make: src/js/30e-forest-traverse.js is not there: the table was not written');
 log(`wrote tools/forest/courses.json: ${metas.length} courses, ${metas.reduce((s, m) => s + m.hops.filter(h => !h.ground).length, 0)} hops`);
