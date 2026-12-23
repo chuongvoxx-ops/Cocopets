@@ -53,7 +53,8 @@ AF_TRAV.parts.push((X, made, self) => {
   const level = (e, t) => { const q = e.afq === undefined ? t.zq : e.afq; return (e.fl | 0) === t.fl && Math.abs(q - t.zq) <= 6; };
 
   /* ---- hazards that are up, as shapes: { x, y, r } | { x, y, a, len, w } | { x, y, a, len, spread } | { trap } ---- */
-  const inShape = (z, x, y, r) => { if (z.trap) return K.covers(z.trap, x, y, r, null); const dx = x - z.x, dy = y - z.y;
+  const inShape = (z, x, y, r) => { if (z.k != null) return AF_BOSS.inShape(z, x, y, r);   /* (AF-int: a boss's own shape, 30g) */
+    if (z.trap) return K.covers(z.trap, x, y, r, null); const dx = x - z.x, dy = y - z.y;
     if (z.w && z.len) { const al = dx * Math.cos(z.a) + dy * Math.sin(z.a), of = Math.abs(-dx * Math.sin(z.a) + dy * Math.cos(z.a)); return al > -r && al < z.len + r && of < z.w / 2 + r; }
     if (z.spread && z.len) { const d = Math.hypot(dx, dy); if (d > z.len + r) return false; const a = Math.atan2(dy, dx) - z.a; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < z.spread + r / Math.max(0.5, d); }
     return dx * dx + dy * dy < ((z.r || 0) + r) ** 2; };
@@ -61,9 +62,20 @@ AF_TRAV.parts.push((X, made, self) => {
     const Z = X.zones; if (Z) for (const z of Z) { if (z.own === 'pet' || !(z.life > 0)) continue; if (z.shape === 'line') out.push({ x: z.x, y: z.y, a: z.a, len: z.len, w: z.w }); else if (z.shape === 'cone') out.push({ x: z.x, y: z.y, a: z.a, len: z.len, spread: z.spread }); else if (z.r && z.kind !== 'ring') out.push({ x: z.x, y: z.y, r: z.r }); }
     return out; }
   /* would a new hazard, with those already up, leave the pet no spot it can reach (reach: tiles)? */
-  function closes(shape, others, reach) { const L = others || up(null); if (!L.length) return false; const R = reach || 3, all = L.concat([shape]);
+  function closes(shape, others, reach) { const L = others || up(null); if (!L.length) return false; return shut(L.concat([shape]), reach); }
+  /* (AF-int) no spot within reach is clear of all of these */
+  function shut(all, reach) { const R = reach || 3;
     for (let k = 0; k <= 4; k++) for (let i = 0; i < (k ? 16 : 1); i++) { const a = i / 16 * 6.2832, x = me.x + Math.cos(a) * R * k / 4, y = me.y + Math.sin(a) * R * k / 4; if (k && !W.canStand(x, y, me.fl | 0, me.r)) continue; if (!all.some(z => inShape(z, x, y, me.r))) return false; }
     return true; }
+
+  /* (AF-int) bosses and traps know of each other, and the NEWER hazard waits. A boss's cast is given as blows, each a list of
+     shapes ([[shape, …], …]: bosses.hazards(), or what a boss is about to cast); blows fall one after another, so each is judged
+     by itself beside whatever else is up. One that covers the whole reach alone (a ring with a moving gap) has its own counter and
+     closes nothing here. */
+  const bossUp = () => { const B = made.bosses; return B && B.hazards ? B.hazards() : []; };
+  function trapShuts(t, reach) { const L = up(t), me1 = { trap: t }; if (closes(me1, L, reach)) return true;
+    for (const blow of bossUp()) { const o = L.concat(blow); if (!shut(o, reach) && shut(o.concat([me1]), reach)) return true; } return false; }
+  function castShuts(blows, reach) { const L = up(null); if (!L.length || shut(L, reach)) return false; for (const blow of blows) if (!shut(blow, reach) && shut(L.concat(blow), reach)) return true; return false; }
 
   /* ---- the cycle ---- */
   const set = (t, s, carry) => { t.state = s; t.t = carry || 0; };
@@ -95,7 +107,7 @@ AF_TRAV.parts.push((X, made, self) => {
     const M = X.mons; for (let i = 0; i < M.length; i++) { const m = M[i]; if (m.af && m.af.kind === 'boss' && !m.dead && level(m, t) && K.covers(t, m.x, m.y, (m.r || 0.5) + 0.4, null)) return true; } return false; }
   function tick(t, dt) {
     if (t.state === 'idle') { if (g.t < t.hold || !sprung(t)) return;
-      if (closes({ trap: t }, up(t), Math.min(3.4, 4.3 * t.tell * 0.8))) { t.hold = g.t + 0.2; if (!t.told) { t.told = true; stats.delays++; tell('delay', t); } return; }
+      if (trapShuts(t, Math.min(3.4, 4.3 * t.tell * 0.8))) { t.hold = g.t + 0.2; if (!t.told) { t.told = true; stats.delays++; tell('delay', t); } return; }
       warn(t); return; }
     t.t += dt;
     if (t.state === 'warn' && t.t >= t.tell - 1e-6) fire(t, t.t - t.tell);
@@ -140,6 +152,7 @@ AF_TRAV.parts.push((X, made, self) => {
   self.resist = (actor, type) => { const R = resist.get(actor); return !!(R && R[type] > g.t); };
   self.hitBoss = hitBoss;
   self.closes = (shape, reach) => closes(shape, null, reach);
+  self.castShuts = castShuts;   /* (AF-int) would a cast of these blows, with what is up already, leave the pet no way out */
   self.hazards = () => up(null).filter(z => z.trap).map(z => ({ ix: z.trap.ix, type: z.trap.type, x: z.trap.x, y: z.trap.y, state: z.trap.state }));
   self._traps = { TR, byIx, closes, up, inShape, partAt, cut, get grip() { return grip; } };
   return {

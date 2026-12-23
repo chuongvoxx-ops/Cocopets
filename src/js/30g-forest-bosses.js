@@ -129,6 +129,10 @@ const AF_BOSS = (() => {
     /* the aim: followed while the wind-up runs, locked COMMIT s before it ends */
     function aim(c) { const t = c.tgt; if (t) { c.tx = t.x; c.ty = t.y; } const l0 = [(c.tx - b.x), (c.ty - b.y)], ca = Math.cos(b.a), sa = Math.sin(b.a); c.side = l0[1] * ca - l0[0] * sa >= 0 ? 1 : -1;
       frame(c, b.a, b.x, b.y); if (c.mv.begin) c.mv.begin(c); c.subs = c.mv.subs(c); if (!c.ng) { const gs = new Set(); for (const s of c.subs) gs.add(s.g); c.ng = gs.size; c.dmg = env.dmg() * c.M.p / c.ng; } }
+    /* (AF-int) the blows a cast from here would strike, before it is begun: each sub-hit's swept volume (a low one left out: a hop
+       is always its way out). Nothing is changed by asking */
+    function blowsOf(subs) { const m = new Map(); for (const s of subs) { if (s.ground || !s.sw) continue; const a = m.get(s) || []; m.set(s, a.concat(s.sw)); } return Array.from(m.values()); }
+    function probe(ix, tgt) { const c = { ix, mv: spec.moves[ix], M: MV[ix], b, t: 0, ph: 0, tgt, tx: tgt.x, ty: tgt.y, extra: 0 }; aim(c); return blowsOf(c.subs); }
     function start(ix, tgt, o) {
       const now = env.now(), M = MV[ix], c = { ix, mv: spec.moves[ix], M, b, t: 0, ph: 0, tgt, tx: tgt ? tgt.x : b.x + Math.cos(b.a), ty: tgt ? tgt.y : b.y + Math.sin(b.a), key: (o && o.key) || '', committed: false, done: new Set(), hits: 0, landed: 0, extra: 0, cut: false, endAt: M.w + M.a + M.r, at: now, fl: 0, afq: 0 };
       if (R.n === 0) R.opens++; R.c = c; R.cd[ix] = now + M.cd; R.last = ix; R.n++; R.casts++; aim(c); env.fx('tell', c, null); return c;
@@ -151,7 +155,7 @@ const AF_BOSS = (() => {
       if (c.ph === 2 && c.t >= c.endAt) { R.c = null; R.breath = env.now() + C.BREATH; }
     }
     Object.assign(R, {
-      spec, facts, choose, legal,
+      spec, facts, choose, legal, probe, blowsOf,
       tick(dt, tgt) {
         const now = env.now(); if (tgt) sample(tgt, now);
         if (now < R.stun) { R.intent = 'stun'; return; }
@@ -160,7 +164,8 @@ const AF_BOSS = (() => {
         R.calm = 0; turnTo(tgt.x, tgt.y, dt);
         if (now < R.breath) { R.intent = 'breathe'; return; }
         if (R.n >= (spec.cycle || 5)) R.n = 0;                                  // the policy comes round: the next cast is an opening again
-        const f = facts(tgt), ix = choose(f, tgt, now); if (ix >= 0) { start(ix, tgt, null); R.intent = 'cast'; return; }
+        const f = facts(tgt), ix = choose(f, tgt, now); if (ix >= 0) { if (env.shuts && env.shuts(probe(ix, tgt), MV[ix].w)) { R.breath = now + 0.25; R.waits = (R.waits | 0) + 1; R.intent = 'breathe'; return; }   /* (AF-int: with a trap already up it would close the last way out: it waits) */
+          start(ix, tgt, null); R.intent = 'cast'; return; }
         /* nothing legal: step into (or out of) the range of a move that is ready, else breathe */
         let want = 0; for (let i = 0; i < 6 && !want; i++) { if ((i === 5 && !f.late) || now < R.cd[i] || i === R.last) continue; const m = spec.moves[i]; if (f.d > m.range[1]) want = 1; else if (f.d < m.range[0]) want = -1; }
         if (!want && f.d > (spec.far || 9) * 1.6) want = 1;
@@ -233,6 +238,7 @@ AF.mod('bosses', (X, made) => {
     dmg: () => b.dmg,
     late: () => { if (b.late != null) return !!b.late; const A = actor(b.id); return A ? A.used.includes(65) && A.hp < C.LATE * A.hpMax : !!b.fled && b.m.hp < C.LATE * b.m.maxhp; },
     reach: (m, t) => sameLevel(m, t) && sight(m, t),
+    shuts: (blows, w) => { const Tv = made.traverse; return !!(Tv && Tv.castShuts && Tv.castShuts(blows, Math.min(3.4, 4.3 * w * 0.8))); },   // (AF-int: the pet's reach in that wind-up, as the traps measure it)
     floor: m => ({ fl: m.fl | 0, afq: zq(m) }),
     victims: c => { const out = []; if (!me.dead) out.push({ key: 'pet', ref: me, x: me.x, y: me.y, r: me.r, pet: true }); if (b.clash) { const ob = bodies.get(b.clash.other); if (ob && !ob.m.dead) out.push({ key: ob.id, ref: ob.m, x: ob.m.x, y: ob.m.y, r: ob.m.r, body: ob }); } return out; },
     level: (v, c) => !W || ((v.ref.fl | 0) === c.fl && Math.abs(zq(v.ref) - c.afq) <= 12),
@@ -495,6 +501,8 @@ AF.mod('bosses', (X, made) => {
     /* which of the candidates it would rather cast at its rival: in range from where it stands, off cooldown, not the last one */
     pick: (id, q) => { const b = bodies.get(id), ob = q && bodies.get(q.rival); if (!b || !q || !q.cands || !q.cands.length) return -1; const d = ob ? hyp(ob.m.x - b.m.x, ob.m.y - b.m.y) / S : C.STATION * 2 / S; let best = -1, bs = -1e9;
       for (const ix of q.cands) { const m = b.spec.moves[ix], s = (d >= m.range[0] && d <= m.range[1] ? 4 : 0) + (g.t >= b.R.cd[ix] ? 2 : 0) + (ix !== b.R.last ? 1 : 0) - ix * 0.01; if (s > bs) { bs = s; best = ix; } } return best; },
+    /* (AF-int) the blows every cast in hand has still to strike, on the pet's own level: what the traps count */
+    hazards() { const out = []; for (const b of bodies.values()) { const c = b.R.c; if (!c || !c.subs || c.ph > 1 || !sameLevel(b.m, me)) continue; const ta = c.t - c.M.w; for (const q of b.R.blowsOf(c.subs.filter(s => ta <= s.t1))) out.push(q); } return out; },
     safeLane: () => (CL ? { x: CL.x, y: CL.y, a: Math.atan2(CL.uy, CL.ux), r0: C.LANE_R0, len: CL.len, w: C.LANE_W } : null),
     inLane,
     /* ---- the stage ---- */
