@@ -14,7 +14,7 @@ const floorDef = n => { const k = n - 1, gh = Math.max(0, Math.min(1, (n - 1) / 
   return { n, k, hpMul: (1 + 0.26 * k + 0.012 * k * k) * 0.9, dmgMul: (1 + 0.13 * k) * 1.1, monHp: (4 + 6 * gh) * secHp * (n <= 9 ? 0.7 : 1), monDmg: (1.35 + 0.65 * gh) * secDmg * (n <= 9 ? 0.7 : 1) }; };
 const SRC = {};
 function load(o) {
-  o = o || {}; const files = ['30a-forest-data.js', '30b-forest-core.js'].concat(o.world ? ['30c-forest-terrain.js', '30d-forest-world.js'] : [], ['30f-forest-pop.js', '30f2-forest-species.js', '30h-forest-hunt.js', '30h2-forest-trails.js']), key = files.join('|');
+  o = o || {}; const files = o.files || ['30a-forest-data.js', '30b-forest-core.js'].concat(o.world ? ['30c-forest-terrain.js', '30d-forest-world.js'] : [], ['30f-forest-pop.js', '30f2-forest-species.js', '30h-forest-hunt.js', '30h2-forest-trails.js']), key = files.join('|');
   if (!SRC[key]) SRC[key] = `(() => { 'use strict';\n${files.map(rd).join('\n')}\nreturn { AF, AF_DATA, AF_POP, AF_SPECIES, AF_HUNT, AF_TRAILS, AF_TERRAIN: typeof AF_TERRAIN !== 'undefined' ? AF_TERRAIN : null }; })()`;
   const M2 = Object.create(Math); M2.random = seeded(o.seed || 12345);
   const ctx = Object.assign({ console, performance, Math: M2, DLV_MAX: 200, TOWER_TOP: 120, floorDef, MON: {}, DunAI: { mon: {} }, DunArt: { MP: {}, EXT: {}, NF: {} },
@@ -38,7 +38,7 @@ function rig(o) {
 }
 /* the forest's modules behind a stand-in engine */
 function world(o) {
-  o = o || {}; const L = load({ world: true, seed: o.seed }), { AF, ctx } = L, D = L.AF_DATA;
+  o = o || {}; const L = load({ world: true, seed: o.seed, files: o.files, extra: o.extra }), { AF, ctx } = L, D = L.AF_DATA;
   if (o.pool) L.AF_POP.C.POOL = o.pool;
   const at = o.at || AF.pad(1, 'P'), lv = o.levels || [12], n0 = L.AF_POP.floorOf(L.AF_POP.level(lv));
   const st = ctx.st = { lowFx: false, dlv: lv[0], af: null, dun: { seen: {} } }; st.af = AF.save.clean(o.save);
@@ -67,6 +67,7 @@ function world(o) {
   const XA = { F, me, g, mons, eshots, zones, sfx: {}, moveEnt, blocked: (x, y, r, mode) => FR.blocked(x, y, r, mode), los, warn, zone: q => zones.push(Object.assign({ born: g.t }, q)), inLine, inCone, hurtPet, spawnMon, after: (t, f) => timers.push({ t, f }), part: noop, text: (x, y, s) => texts.push({ t: g.t, s }), boom: noop, sparks: noop, ring: noop, shake: noop, light: noop, slash: noop, drop: noop };
   const X = Object.assign({}, XA, { M: { start: { x: at.x, y: at.y } }, st, cam, picks, ai: XA, TS: () => 47, W: () => (o.view ? o.view[0] : 390), H: () => (o.view ? o.view[1] : 844), SK: () => 1, Tz: () => 47, sx: x => (x - cam.x) * 47 + 195, sy: y => (y - cam.y) * 47 + 422, warmView: noop,
     aggroPack, hitMon, killMon, gainXP: n => { g.xp += n; }, flowAt: (x, y) => flow[Math.floor(y) * MW + Math.floor(x)], party: () => party, partyCur: () => 0, hitstop: noop });
+  if (o.tune) o.tune(X, XA, E, { mons, F });   /* (AF-int) more of the engine for a test of every module together */
   FR = E.FR = AF.game.create(X); E.X = X; E.XA = XA; E.W = FR.made.world; E.pop = FR.made.pop; E.species = FR.made.species; E.hunt = FR.made.hunt || null;
   E.hitMon = hitMon; E.killMon = killMon; E.aggroPack = aggroPack; E.setClock = t => { clock = t; }; E.clock = () => clock;
   let flowT = 0;
@@ -77,6 +78,7 @@ function world(o) {
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers[i].f; timers.splice(i, 1); f(); } }
     for (const m of mons.slice()) { if (m.dead) continue; m.t += dt; m.ph = (m.ph + dt * 1.6) % 1; m.atkCd = Math.max(0, m.atkCd - dt); m.chill = Math.max(0, m.chill - dt); m.freeze = Math.max(0, m.freeze - dt); m.stun = Math.max(0, m.stun - dt);
       const held = m.freeze > 0 || m.stun > 0, slow = m.chill > 0 ? 0.55 : 1, dx = me.x - m.x, dy = me.y - m.y, d = hyp(dx, dy) || 0.001;
+      if (m.af && m.af.kind === 'boss') { FR.boss(m, dt); continue; }   /* (AF-int) 20b's updBoss */
       if (!m.aggro) { FR.idle(m, dt, d); continue; }
       if (held) continue; m.cd -= dt * slow; let losC = null; const x0 = m.x, y0 = m.y;
       const A = { dt: dt * slow, dx, dy, d, a: Math.atan2(dy, dx), ux: dx / d, uy: dy / d, sp: m.spd, los: () => (losC == null ? (losC = los(m.x, m.y, me.x, me.y)) : losC), steer: spd => { moveEnt(m, dx / d * spd * dt * slow, dy / d * spd * dt * slow); m.face = dx >= 0 ? 1 : -1; } };

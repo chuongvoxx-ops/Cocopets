@@ -906,7 +906,7 @@ AF.mod('hunt', (X, made) => {
       H.rescale();                                 // (AF-int: a party that changed level between visits: af:level went out before this module listened)
     },
     destroy() { while (offs.length) offs.pop()(); if (TM) TM.stop(); },
-    drawGround(c) { if (TM) TM.draw(c); },
+    drawGround(c) { if (TM) TM.draw(c); }, marks: () => (TM ? TM.seen() : []),   // (what is drawn now: tests)
     update() { H.tick(); },
     slow(dt) {
       const me = X && X.me; if (!me) return;
