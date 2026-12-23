@@ -50,6 +50,10 @@ const AF_HUNT = (() => {
     CATCHUP: 7200000,                                   // after an absence, at most the last two hours are simulated
   };
   const STATES = ['incoming', 'patrol', 'engaged', 'fleeing', 'hiding', 'clashing', 'yielding'];
+  /* how each body takes the same road (a hint for the body's motion, by species: the route itself is one for all, on paths
+     the pet can follow): the bison and the macaque on the ground (the macaque by the roots), the bell demon, the mantis, the
+     dragon and the wyvern low in the air, the river dragon along the water or gliding just above dry ground */
+  const GAIT = ['ground', 'root', 'air', 'air', 'air', 'air', 'water'];
   const dOf = v => (v >> 4) + 1, Mof = d => (d - 1) * 16 + 12;
   const fin = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d), bit = v => (v ? 1 : 0), str = (v, d) => (typeof v === 'string' && v.length <= 32 ? v : d);
   const isD = d => Number.isInteger(d) && d >= 1 && d <= ND;
@@ -75,7 +79,9 @@ const AF_HUNT = (() => {
     const lines = new Map();
     const line = (e, rev) => { const k = e.ref + (rev ? '<' : '>'); let p = lines.get(k); if (p) return p; if (e.kind === 'passage') p = pas.get(e.ref).spine.slice(); else { const A = G.nodes[e.a], B = G.nodes[e.b]; p = [[A.x, A.y, A.z], [B.x, B.y, B.z]]; } if (rev) p = p.slice().reverse(); lines.set(k, p); return p; };
     const heavy = D.bosses.map(b => b.moves.map(m => m.p >= C.HEAVY_P));
-    return (TP = { G, N, nbr, dd, adj, deg, edge, habAt, habs, sub, home, line, pas, heavy });
+    /* the protected rest points (01 P, 05 O, 10 N): a boss on the road goes round a camp whenever the graph lets it */
+    const camp = new Array(N).fill(false); for (const z of D.districts) if (z.camp) camp[z.pad0 + PADS.indexOf(z.camp)] = true;
+    return (TP = { G, N, nbr, dd, adj, deg, edge, habAt, habs, sub, home, line, pas, heavy, camp });
   }
 
   /* ---- the planner: a route (pads in order) -> where the boss is at any moment. Distances are the survey's authored link
@@ -245,8 +251,10 @@ const AF_HUNT = (() => {
     /* ---------- where it is ---------- */
     function progress(a, t) { return a.r ? planOf(a.r).sAt(Math.max(0, ((t == null ? NOW : t) - a.r.t0) / 1000)) : 0; }
     function posOf(a, t) {
-      if (a.r) { const pl = planOf(a.r), p = pl.atS(pl.sAt(Math.max(0, ((t == null ? NOW : t) - a.r.t0) / 1000)), geo); p.d = a.d; p.moving = (t == null ? NOW : t) >= a.r.t0 && p.s < pl.len; return p; }
-      const m = Mpos(a.at || a.to || a.d); return { x: m.x, y: m.y, z: m.z, fl: 0, a: 0, ref: null, f: 0, leg: -1, s: 0, d: a.d, moving: false };
+      if (a.r) { const pl = planOf(a.r), rel = ((t == null ? NOW : t) - a.r.t0) / 1000, p = pl.atS(pl.sAt(Math.max(0, rel)), geo); p.d = a.d; p.gait = GAIT[a.sp]; p.pause = null;
+        if (rel < 0) p.pause = 'call'; else for (const q of pl.pieces) if (rel < q.ta) { if (rel >= q.ta - q.pz) p.pause = q.pz > 1 ? 'wait' : q.leg > 0 && q.f0 === 0 ? 'drink' : 'vault'; break; }
+        p.moving = rel >= 0 && p.s < pl.len && !p.pause; return p; }
+      const m = Mpos(a.at || a.to || a.d); return { x: m.x, y: m.y, z: m.z, fl: 0, a: 0, ref: null, f: 0, leg: -1, s: 0, d: a.d, gait: GAIT[a.sp], pause: null, moving: false };
     }
 
     /* ---------- holds: which pack territories stand empty because a boss is (or was just) there ----------
@@ -279,7 +287,9 @@ const AF_HUNT = (() => {
     function evacuate(a, d, from) {
       const habs = T.sub[Mof(d)].slice(), fx = from ? from[0] : Mpos(d).x, fy = from ? from[1] : Mpos(d).y;
       habs.sort((p, q) => Math.hypot(T.habs[p].h.pack[0] - fx, T.habs[p].h.pack[1] - fy) - Math.hypot(T.habs[q].h.pack[0] - fx, T.habs[q].h.pack[1] - fy) || p - q);
-      const list = habs.map((h, i) => { const delay = Math.floor(i * C.STAGGER / habs.length); holdAdd(h, a.id, a, [fx, fy], delay); const r = holdOf(h), H = T.habs[h]; return { hab: h, key: H.h.id, pad: H.pad, spc: H.h.sp, delay, refuge: [r[3], r[4]] }; });
+      /* its safe exit lane: the path out of its territory that leads furthest from the entrant (never the one into the arena) */
+      const lane = v => { let best = null, bd = -1; for (const e of T.adj[v]) { if (e.kind !== 'walk') continue; const u = e.a === v ? e.b : e.a; if ((u & 15) === 12) continue; const q = G.nodes[u], dq = Math.hypot(q.x - fx, q.y - fy); if (dq > bd) { bd = dq; best = q.k; } } return best; };
+      const list = habs.map((h, i) => { const delay = Math.floor(i * C.STAGGER / habs.length); holdAdd(h, a.id, a, [fx, fy], delay); const r = holdOf(h), H = T.habs[h]; return { hab: h, key: H.h.id, pad: H.pad, spc: H.h.sp, delay, refuge: [r[3], r[4]], lane: lane(H.node) }; });
       say('evac', a, { d, pad: 'M', by: a.id, from: [fx, fy], habs: list, within: C.STAGGER });
       if (P && P.evacuate) P.evacuate(d, { from: { x: fx, y: fy }, by: a.id, habs: list });
     }
@@ -386,7 +396,8 @@ const AF_HUNT = (() => {
     }
     function routeTo(n0, dest, by) {
       const allow = [dOf(n0), dest].concat(by || []), md = Mof(dest);
-      const r = AF.route(n0, md, { skip: e => { if (!allow.includes(dOf(e.a)) || !allow.includes(dOf(e.b))) return true; for (const v of [e.a, e.b]) if ((v & 15) === 12 && v !== n0 && v !== md) return true; return false; } });
+      const skip = camps => e => { if (!allow.includes(dOf(e.a)) || !allow.includes(dOf(e.b))) return true; for (const v of [e.a, e.b]) if (v !== n0 && (((v & 15) === 12 && v !== md) || (camps && T.camp[v]))) return true; return false; };
+      const r = AF.route(n0, md, { skip: skip(true) }) || AF.route(n0, md, { skip: skip(false) });      // never through another arena; round the camps if it can
       return r ? r.nodes : null;
     }
     /* leave an arena for another: the destination is reserved in the same step the arena is given up (a.to), so there is no
@@ -426,7 +437,7 @@ const AF_HUNT = (() => {
       const th = spend(a, 'flee'); a.lock = NOW + C.LOCK; a.defer = '';
       if (B && B.retire) B.retire(a.id);
       const gi = planOf(a.r).legs.findIndex(l => l.pass), g = gi >= 0 ? G.nodes[a.r.n[gi]] : null;
-      say('flee', a, { from: a.last, to: c.d, gate: g ? g.k : null, th, why: why || 'threshold', call: C.CALL, runAt: a.r.t0, clash: !!c.clash, bypass: (c.by || []).slice(), other: a.pair || null, trail: a.r.tr, hp: a.hp, retire: true, lockUntil: a.lock });
+      say('flee', a, { from: a.last, to: c.d, gate: g ? g.k : null, gait: GAIT[a.sp], th, why: why || 'threshold', call: C.CALL, runAt: a.r.t0, clash: !!c.clash, bypass: (c.by || []).slice(), other: a.pair || null, trail: a.r.tr, hp: a.hp, retire: true, lockUntil: a.lock });
       return true;
     }
     /* thresholds: crossing 65% and 30% of maximum HP, once each. A crossing is first only noted (queued); it is spent the
@@ -472,6 +483,7 @@ const AF_HUNT = (() => {
       const slot = S.slots.find(s => s.a === a.id); if (slot) { slot.a = ''; slot.due = NOW + range(C.REPLACE); }
       S.dead.push(a.id); if (S.dead.length > 32) S.dead.shift();
       const pay = !S.paid.includes(a.rk); if (pay) { S.paid.push(a.rk); if (S.paid.length > 32) S.paid.shift(); }
+      if (B && B.retire) B.retire(a.id);
       say('dead', a, { by: by || 'player', x: p.x, y: p.y, z: p.z, fl: p.fl, ref: p.ref, rk: a.rk, reward: pay, trophy: D.bosses[a.sp].trophy, state: a.st, to: a.to, replaceAt: slot ? slot.due : 0 });
       return true;
     }
@@ -559,7 +571,7 @@ const AF_HUNT = (() => {
       L.lock = NOW + C.LOCK;
       if (B && B.retire) B.retire(L.id);
       const pg = L.r ? planOf(L.r).legs.findIndex(l => l.pass) : -1;
-      say('yield', L, { other: W.id, from: c.d, to: L.to, gate: pg >= 0 ? G.nodes[L.r.n[pg]].k : null, score: c.sc.slice(), owed, trail: L.r ? L.r.tr : '', clash: c.id, loot: false });
+      say('yield', L, { other: W.id, from: c.d, to: L.to, gait: GAIT[L.sp], gate: pg >= 0 ? G.nodes[L.r.n[pg]].k : null, score: c.sc.slice(), owed, trail: L.r ? L.r.tr : '', clash: c.id, loot: false });
     }
     /* the player killed one of them: actual kills come first. The contest is over, the dead one's orders are gone, the
        corridor is released, and nobody yields to a corpse. */
@@ -640,7 +652,7 @@ const AF_HUNT = (() => {
       switch (e.k) {
         case 'route': routeStep(a, e.e); break;
         case 'enter': enterArena(a, a.to, 'spawn'); break;
-        case 'roam': { const c = choose(a, 'calm', a.at, 0); if (!c || !depart(a, c, 'calm', 0)) { a.calm = NOW + C.RETRY; break; } say('roam', a, { from: a.last, to: c.d, clash: !!c.clash, other: a.pair || null, runAt: NOW }); break; }
+        case 'roam': { const c = choose(a, 'calm', a.at, 0); if (!c || !depart(a, c, 'calm', 0)) { a.calm = NOW + C.RETRY; break; } say('roam', a, { from: a.last, to: c.d, gait: GAIT[a.sp], clash: !!c.clash, other: a.pair || null, runAt: NOW }); break; }
         case 'calm': a.st = 'patrol'; a.calm = NOW + range(C.CALM); say('calm', a, {}); break;
         case 'owed': if (canFlee(a)) flee(a, 'owed'); else a.lock = NOW + C.RETRY; break;
         case 'defer': { const had = a.q[0] || a.q[1]; a.defer = ''; if (had && canFlee(a)) { if (!flee(a, 'deferred')) { a.defer = '-'; a.exp = NOW + C.RETRY; } } break; }
@@ -809,6 +821,9 @@ const AF_HUNT = (() => {
       holds: () => S.holds.map(holdInfo),
       subArea: (d, pad) => T.sub[(d - 1) * 16 + PADS.indexOf(pad || 'M')].slice(),
       displaced,
+      /* the hunt the player is in the middle of, if any (camp travel must not skip it): a boss it has hurt that is fighting
+         it, contesting, running from it, or gone to ground with its trail still warm */
+      pursuit() { let best = null; for (const a of S.act) { if (!a.hunted) continue; const hot = a.st === 'engaged' || a.st === 'clashing' || ((a.st === 'fleeing' || a.st === 'yielding' || a.st === 'hiding') && NOW - a.thrAt < C.KEEP); if (hot && (!best || a.thrAt > best.thrAt)) best = a; } return best ? { id: best.id, sp: best.sp, state: best.st, d: best.d } : null; },
       want: () => ({ sp: S.want, by: S.wantBy }),
       pinned: () => S.pin || null,
       player: () => Object.assign({}, player),
@@ -835,7 +850,7 @@ const AF_HUNT = (() => {
     };
     return H;
   }
-  return { C, STATES, create, fresh, clean, plan, routeEvents, topo };
+  return { C, STATES, GAIT, create, fresh, clean, plan, routeEvents, topo };
 })();
 
 /* the hunt branch of st.af: the director's state, whole */

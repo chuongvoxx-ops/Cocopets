@@ -337,6 +337,35 @@ const trio = (seed, o) => scene(seed, [{ sp: 'thornwake', d: 1, calm: FAR }, { s
   ok(R.events('af:hunt:cross').filter(q => q.id === id).length === 1 || R.events('af:hunt:cross').filter(q => q.id === id).length === 2, 'seams counted once each');
 }
 
+/* ============ the road's details: camps, gaits, pauses, lanes, the pursuit ============ */
+{
+  /* every one of the 46 neighbour-to-neighbour roads: ground links only, round the three camps, never through a third arena */
+  const camps = [AF.pad(1, 'P').ix, AF.pad(5, 'O').ix, AF.pad(10, 'N').ix]; let clean = true, n46 = 0, lanesOk = true, longest = 0;
+  for (let d = 1; d <= 12; d++) for (const x of T.nbr[d]) {
+    const spx = D.bosses.findIndex(b => b.homes.includes(d)), R = scene(d * 13 + x.d, [{ sp: spx, d, calm: FAR }]), id = R.ids[0]; R.H.force({ dest: { id, d: x.d } }); hitTo(R, id, 0.64);
+    const f = R.events('af:hunt:flee')[0], r = R.H.state().act[0].r; n46++;
+    if (!f || f.to !== x.d || r.n.some(v => camps.includes(v)) || r.n.slice(1, -1).some(v => (v & 15) === 12) || !r.n.every((v, i) => !i || T.edge(r.n[i - 1], v))) clean = false;
+    longest = Math.max(longest, HUNT.plan(r).dur);
+    const ev = R.until('af:hunt:evac', 200000, 200, p => p.by === id && p.d === x.d); if (!ev || !ev.habs.every(h => h.lane && h.lane !== 'M' && T.edge(AF.pad(x.d, h.pad).ix, AF.pad(x.d, h.lane).ix))) lanesOk = false;
+  }
+  ok(n46 === 46 && clean, 'all 46 directed neighbour roads: walk links and one passage, round the camps at 01 P, 05 O and 10 N, no third arena');
+  ok(lanesOk, 'every evacuated pack is given a safe exit lane: a path out of its territory, away from the entrant, not into the arena');
+  ok(longest < 150, `the longest flight between neighbouring arenas takes ${longest.toFixed(0)} s (under the 150 s the trail is kept)`);
+  ok(HUNT.GAIT.join() === 'ground,root,air,air,air,air,water' && HUNT.GAIT.length === D.bosses.length, 'a gait hint a species: the bison on the ground, the macaque by the roots, four in the air, the river dragon by water');
+  /* what a body is told about the moment: calling, running, drinking at a bend, vaulting on a spine */
+  const R = scene(60, [{ sp: 'nacrecoil', d: 6, calm: FAR }]), id = R.ids[0]; R.H.force({ dest: { id, d: 10 } }); hitTo(R, id, 0.64); const kinds = new Set(); let still = true;
+  ok(R.events('af:hunt:flee')[0].gait === 'water' && R.H.pos(id).pause === 'call' && R.H.pos(id).gait === 'water' && !R.H.pos(id).moving, 'during the retreat call the body is told so');
+  let lastP = R.H.pos(id); R.run(120000, 50, () => { const a = R.H.actor(id); if (!a || a.state !== 'fleeing') return; const p = R.H.pos(id); kinds.add(p.pause || 'run'); if (p.pause && (p.x !== lastP.x || p.y !== lastP.y) && lastP.pause === p.pause) still = false; lastP = p; });
+  ok(['call', 'run', 'drink', 'vault'].every(k => kinds.has(k)) && still, `up the Hollow Switchback: ${[...kinds].join(', ')}; it stands still while it pauses`);
+  /* the pursuit: what camp travel must not skip */
+  const Q = trio(61, { liveBodies: true }), tw = Q.ids[0]; ok(Q.H.pursuit() === null, 'no pursuit before the first blow');
+  Q.H.damage(tw, 100); ok(Q.H.pursuit().id === tw && Q.H.pursuit().state === 'engaged', 'a fight is a pursuit');
+  hitTo(Q, tw, 0.6); Q.run(5000, 100); ok(Q.H.pursuit().id === tw && Q.H.pursuit().state === 'fleeing', 'so is its flight');
+  Q.until('af:hunt:enter', 200000, 200, p => p.id === tw); ok(Q.H.pursuit() && Q.H.pursuit().state === 'hiding', 'and the search for it, while the trail is warm');
+  Q.run(151000, 1000); ok(Q.H.pursuit() === null, '150 s after the last blow the pursuit is over');
+  Q.H.kill(Q.ids[1]); ok(Q.bodies.retired.includes(Q.ids[1]) && Q.bodies.retired.includes(tw), 'stale hazards are retired on flight and on death');
+}
+
 /* ============ the module as the game composes it ============ */
 {
   const L2 = load(), AF2 = L2.AF; let now = 1000; AF2.clock.bind(() => now);

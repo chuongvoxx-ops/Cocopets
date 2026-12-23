@@ -53,15 +53,19 @@ const end = R => R.W.hash + ':' + fnv(0, JSON.stringify(R.H.state()));
   const points = []; const flags = R => { const S = R.H.state(), c = S.clash, f = []; for (const a of S.act) { if (a.st === 'incoming' && !a.r) f.push('mid-arrival of a spawn (its 5 s signal out)'); if (a.r && a.sig) f.push('mid-arrival of a walker (its 5 s signal out)'); if (a.r && !a.r.s0) f.push('mid-call (the 1.5 s before it runs)'); if (a.st === 'fleeing' && a.r.s0 && a.r.sx < 0) f.push('mid-flight, before the seam'); if (a.st === 'fleeing' && a.r.sx >= 0) f.push('mid-flight, past the seam'); if (a.st === 'fleeing' && (a.q[0] || a.q[1])) f.push('mid-flight with a threshold queued'); if (a.st === 'yielding') f.push('a loser on its way out'); if (a.st === 'hiding') f.push('a boss hiding, not yet found'); if (a.defer) f.push('a winner with its retreat deferred'); if (a.exp > S.t) f.push('inside the 2.5 s of exposure'); if (a.st === 'incoming' && a.r && a.r.h) f.push('a calm walker hurrying after a hit'); if (a.st === 'incoming' && a.r && !a.r.h) f.push('a calm walk'); if (a.pair) f.push('a challenger on the road'); if (a.st === 'engaged') f.push('a fight'); }
     if (c) { f.push(S.t < c.t0 + C.DISPLAY ? 'mid-contest, in the threat display' : 'mid-contest, between blows'); if (c.pend.length) f.push('mid-contest, a blow handed to a body and not yet reported'); }
     if (S.slots.some(s => !s.a)) f.push('a slot waiting for its replacement'); if (S.holds.some(h => !h[1].length)) f.push('packs waiting out their 15 s'); if (S.tr.some(t => t.endAt)) f.push('a finished trail still kept'); if (S.pin) f.push('a pinned hunt'); if (S.want >= 0) f.push('a wish pending'); return f; };
-  const SEED = 12, o = { L, hours: 1, profile: 1, live: true, reloadP: 0.04 };       // (the gentle player with bodies: this seed's hour holds every moment below)
-  const base = drive(SEED, Object.assign({}, o, { reload: false, onPoint: R => points.push(flags(R)) })), want = end(base);
-  ok(base.W.bad.length === 0 && points.length > 200, `the base run: ${base.steps} ticks, ${points.length} save points, no reload`);
-  const all = drive(SEED, o); ok(end(all) === want && all.reloads === points.length, `reloading at every one of the ${all.reloads} save points: the same events and the same end`);
-  /* one named moment at a time */
-  const names = new Map(); points.forEach((f, j) => f.forEach(k => { if (!names.has(k)) names.set(k, []); names.get(k).push(j + 1); }));
   const must = ['mid-arrival of a spawn (its 5 s signal out)', 'mid-arrival of a walker (its 5 s signal out)', 'mid-call (the 1.5 s before it runs)', 'mid-flight, before the seam', 'mid-flight, past the seam', 'mid-flight with a threshold queued', 'a calm walk', 'a calm walker hurrying after a hit', 'a fight', 'a challenger on the road', 'mid-contest, in the threat display', 'mid-contest, between blows', 'mid-contest, a blow handed to a body and not yet reported', 'a loser on its way out', 'a winner with its retreat deferred', 'inside the 2.5 s of exposure', 'packs waiting out their 15 s', 'a finished trail still kept', 'a pinned hunt', 'a wish pending'];
-  for (const k of must) ok(names.has(k), `the hour holds the moment: ${k}`);
-  for (const [k, js] of names) for (const j of [js[0], js[js.length - 1]].filter((v, i, l) => l.indexOf(v) === i)) { const Q = drive(SEED, Object.assign({}, o, { reloadPick: j })); ok(Q.reloads === 1 && end(Q) === want && Q.W.bad.length === 0, `reload ${k} (save point ${j} of ${points.length}): identical continuation`); }
+  /* the gentle player with bodies, seed after seed, until every moment above has been met and reloaded at (twice where the hour has it twice) */
+  const done = new Map(); let seeds = 0, runs = 0;
+  for (let seed = 1; seed <= 60 && must.some(k => !done.has(k)); seed++) {
+    const o = { L, hours: 0.75, profile: 1, live: true, reloadP: 0.04 }, points = [];
+    const base = drive(seed, Object.assign({}, o, { reload: false, onPoint: R => points.push(flags(R)) })), want = end(base); seeds++;
+    if (seed === 1) { ok(base.W.bad.length === 0 && points.length > 100, `a base run: ${base.steps} ticks, ${points.length} save points, no reload`); const all = drive(seed, o); ok(end(all) === want && all.reloads === points.length, `reloading at every one of the ${all.reloads} save points: the same events and the same end`); }
+    const names = new Map(); points.forEach((f, j) => f.forEach(k => { if (!names.has(k)) names.set(k, []); names.get(k).push(j + 1); }));
+    for (const [k, js] of names) { if (done.has(k)) continue; done.set(k, seed);
+      for (const j of [js[0], js[js.length - 1]].filter((v, i, l) => l.indexOf(v) === i)) { const Q = drive(seed, Object.assign({}, o, { reloadPick: j })); runs++; ok(Q.reloads === 1 && end(Q) === want && Q.W.bad.length === 0, `reload ${k} (seed ${seed}, save point ${j} of ${points.length}): identical continuation`); } }
+  }
+  for (const k of must) ok(done.has(k), `met and reloaded at: ${k}`);
+  console.log(`  ${done.size} kinds of moment over ${seeds} seeds, ${runs} single-reload runs, each identical to its unreloaded twin`);
   /* a slot waiting for its replacement needs a killer: the hunter's hour */
   const pts2 = [], o2 = { L, hours: 0.5, profile: 0, reloadP: 0.04 }, B2 = drive(3, Object.assign({}, o2, { reload: false, onPoint: R => pts2.push(R.H.state().slots.some(q => !q.a)) })), j2 = pts2.indexOf(true) + 1 + Math.floor(pts2.filter(Boolean).length / 2);
   ok(j2 > 0 && pts2[j2 - 1], '(the hunter\'s half hour has a slot waiting for its replacement)');
