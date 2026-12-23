@@ -125,7 +125,7 @@
       },
       /* (an offer is made every frame while it applies, as JUMP.offer's are: the nearest wins) */
       update() { if (!here || busy || !services.length) return; const I = made.map && made.map.interact; if (!I || !I.offer) return; const c = BY[here], dd = hyp(me.x - c.x, me.y - c.y); if (dd < 2.6) try { I.offer({ key: 'camp', kind: 'camp', label: 'Camp', icon: 'camp', d: dd, ready: !inCombat(), go: () => { if (typeof togglePause === 'function') togglePause(true); } }); } catch (e) {} },
-      ents() { if (!artOn) return []; const out = []; for (let i = 0; i < LIST.length; i++) { const c = LIST[i]; if (Math.abs(c.x - me.x) < 40 && Math.abs(c.y - me.y) < 40) out.push([c.y + TENT[1], DRAW[i]]); } return out; },
+      ents() { /*<FA-props>*/ if (typeof AF_PROPS !== 'undefined') { const L = AF_PROPS.campEnts(X, camps); if (L) return L; } /*</FA-props>*/ if (!artOn) return []; const out = []; for (let i = 0; i < LIST.length; i++) { const c = LIST[i]; if (Math.abs(c.x - me.x) < 40 && Math.abs(c.y - me.y) < 40) out.push([c.y + TENT[1], DRAW[i]]); } return out; },
       destroy() { if (g.koHook) g.koHook = null; services.length = 0; supplier = null; },
     };
     return api;

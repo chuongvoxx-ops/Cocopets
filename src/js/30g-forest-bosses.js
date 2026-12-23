@@ -210,6 +210,7 @@ AF.mod('bosses', (X, made) => {
 
   /* ---------- what a cast does to the world ---------- */
   function fx(b, kind, c, sub) {
+    /*<FA-props>*/ if (typeof AF_FX !== 'undefined' && AF_FX.boss(b, kind, c, sub)) { if (kind === 'sub') call('shake', 4, 0.15); return; } /*</FA-props>*/
     const col = b.spec.col.tell;
     if (kind === 'tell') { AF.emit('af:boss:cast', { id: b.id, sp: b.sp, move: c.ix, name: c.M.name, key: c.key || null }); if (X.sfx && X.sfx.hum) try { X.sfx.hum(); } catch (e) {} return; }
     if (kind === 'retire') { b.pose.k = 'idle'; return; }

@@ -124,7 +124,12 @@ AF_TRAV.parts.push((X, made, self) => {
     else if (t.type === 'B') { const by = -t.dry * K.W.B / 2 * T, a0 = t.dry * Math.PI / 2; c.moveTo(0, by); c.arc(0, by, K.W.B * T * k, a0 - K.SWEEP, a0 + K.SWEEP); c.closePath(); }
     else c.arc(0, 0, K.W[t.type] / 2 * T * k, 0, TAU); }
   const dot = (c, x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, Math.max(1, r), 0, TAU); c.fill(); };
-  function drawTrap(c, t) { const T = X.Tz(), s = t.state, u = s === 'warn' ? Math.min(1, t.t / t.tell) : s === 'live' ? Math.min(1, t.t / t.live) : 0, still = calm() || low(), gt = still ? 0 : g.t, rest0 = s === 'reset', a = Math.atan2(t.uy, t.ux);
+  /*<FA-props> the modelled traps (30e9): their ground part under the red area, which is this file's own; false while a picture is not painted yet: the plain look below */
+  const view = t => { const s = t.state; return { K, T: X.Tz(), s, a: Math.atan2(t.uy, t.ux), u: s === 'warn' ? Math.min(1, t.t / t.tell) : s === 'live' ? Math.min(1, t.t / t.live) : 0 }; };
+  function redArea(c, t, T, u) { const col = RED(); c.globalAlpha = 0.18 + 0.14 * u; c.fillStyle = col; area(c, t, T); c.fill(); c.globalAlpha = 0.3; area(c, t, T, u); c.fill(); c.globalAlpha = 0.9; c.strokeStyle = '#3A0A12'; c.lineWidth = Math.max(3, T * 0.1); area(c, t, T); c.stroke(); c.globalAlpha = 1; c.strokeStyle = col; c.lineWidth = Math.max(1.5, T * 0.055); c.stroke(); c.globalAlpha = 1; }
+  function modelled(c, t) { if (typeof AF_PK === 'undefined' || !AF_PK.usable()) return (t.art = false); const V = view(t); return (t.art = AF_PK.trapGround(c, X, t, V, () => { if (V.s !== 'warn') return; c.save(); c.translate(X.sx(t.x), X.sy(t.y)); c.rotate(V.a); redArea(c, t, V.T, V.u); c.restore(); })); }
+  /*</FA-props>*/
+  function drawTrap(c, t) { if (modelled(c, t)) return; const T = X.Tz(), s = t.state, u = s === 'warn' ? Math.min(1, t.t / t.tell) : s === 'live' ? Math.min(1, t.t / t.live) : 0, still = calm() || low(), gt = still ? 0 : g.t, rest0 = s === 'reset', a = Math.atan2(t.uy, t.ux);
     c.save(); c.translate(X.sx(t.x), X.sy(t.y)); c.rotate(a);   /* (x along the lane, y across it) */
     /* what lies there while it waits */
     if (t.type === 'E') { c.fillStyle = 'rgba(40,96,120,.55)'; area(c, t, T); c.fill(); c.strokeStyle = 'rgba(200,236,246,.6)'; c.lineWidth = Math.max(1, T * 0.04); c.stroke(); }
@@ -174,7 +179,7 @@ AF_TRAV.parts.push((X, made, self) => {
     slow() { near = TR.filter(t => (t.x - me.x) ** 2 + (t.y - me.y) ** 2 < 900 || t.state !== 'idle'); },
     update(dt) { for (const t of near) tick(t, dt); if (grip) { grip.left -= dt; if (grip.left <= 0 || me.dodge || me.dead || me.ride) letGo(); } },
     drawGround(c) { const T = X.Tz() * 4; for (const t of near) { const x = X.sx(t.x), y = X.sy(t.y); if (x > -T && y > -T && x < X.W() + T && y < X.H() + T) drawTrap(c, t); } },
-    ents(out) { for (const t of near) if (t.type === 'T' && t.state === 'live') out.push([t.y + 0.4, { draw(c) { drawPlume(c, t); } }]); },
+    ents(out) { for (const t of near) if (t.art) { const T = X.Tz() * 4, x = X.sx(t.x), y = X.sy(t.y); if (x > -T && y > -T && x < X.W() + T && y < X.H() + T) AF_PK.trapStand(out, X, t, view(t)); } /* (FA-props) */ else if (t.type === 'T' && t.state === 'live') out.push([t.y + 0.4, { draw(c) { drawPlume(c, t); } }]); },
     destroy() { letGo(); resist.clear(); near = []; },
   };
 });

@@ -170,7 +170,7 @@ AF.mod('traverse', (X, made) => {
   /* ================= drawing (plain) ================= */
   const vis = (x, y, m) => { const sx = X.sx(x), sy = X.sy(y), T = X.Tz() * (m || 3); return sx > -T && sy > -T && sx < X.W() + T && sy < X.H() + T; };
   function drawCourses(c) { const T = X.Tz();
-    for (const H of near.hops) { if (!vis(H.x, H.y, 5)) continue; const h = H.h;
+    for (const H of near.hops) { if (!vis(H.x, H.y, 5)) continue; const h = H.h; /*<FA-props>*/ if (typeof AF_PK !== 'undefined' && AF_PK.usable() && AF_PK.drawHop(c, X, H, bandIx(H.c.d))) continue; /*</FA-props>*/
       for (const far of [0, 1]) { const row = h.t + (far ? 1 : -1), edge = far ? h.t + 1 : h.t;   /* the lip's row and the trench's edge on its side */
         /* a shadow on the landing */
         const lx = h.ax ? (h.c0 + h.c1 + 1) / 2 : row + 0.5, ly = h.ax ? row + 0.5 : (h.c0 + h.c1 + 1) / 2;
@@ -183,7 +183,7 @@ AF.mod('traverse', (X, made) => {
       if (h.step) { const sxp = X.sx(h.step[0]), syp = X.sy(h.step[1]); c.strokeStyle = 'rgba(244,250,236,.7)'; c.lineWidth = Math.max(1, T * 0.05); c.strokeRect(sxp - T * 0.3, syp - T * 0.3, T * 0.6, T * 0.6); c.beginPath(); c.moveTo(sxp - T * 0.3, syp); c.lineTo(sxp + T * 0.3, syp); c.stroke(); } } }
   const BAND = [{ a: '#C98B4A', b: '#F2D9A0', leaf: '#6FAE5A' }, { a: '#6B4A2E', b: '#9BE07A', leaf: '#3E8F4A' }, { a: '#7A5A38', b: '#FFD98A', leaf: '#58A060' }];
   const bandIx = d => (W.band(d) === 'shore' ? 0 : W.band(d) === 'lower' ? 1 : 2);
-  function drawDevice(c, E) { const T = X.Tz(), x = X.sx(E.x), y = X.sy(E.y), P = BAND[bandIx(E.D.d)], w = E.wind, sn = E.snap / 0.35, on = focus === E, a = Math.atan2(E.uy, E.ux), bob = calm() ? 0 : Math.sin(g.t * 2 + E.D.ix) * 0.03;
+  function drawDevice(c, E) { /*<FA-props>*/ if (typeof AF_PK !== 'undefined' && AF_PK.usable() && AF_PK.drawDevice(c, X, E, bandIx(E.D.d), Math.hypot(me.x - E.x, me.y - E.y) < 7 || (!!flight && flight.E === E))) return; /*</FA-props>*/ const T = X.Tz(), x = X.sx(E.x), y = X.sy(E.y), P = BAND[bandIx(E.D.d)], w = E.wind, sn = E.snap / 0.35, on = focus === E, a = Math.atan2(E.uy, E.ux), bob = calm() ? 0 : Math.sin(g.t * 2 + E.D.ix) * 0.03;
     c.save(); c.translate(x, y);
     /* its pad: a ring on the ground, brighter while it offers */
     c.strokeStyle = on ? '#FFFFFF' : 'rgba(255,233,168,.75)'; c.lineWidth = Math.max(1.5, T * (on ? 0.09 : 0.06)); c.beginPath(); c.ellipse(0, 0, T * 0.62, T * 0.3, 0, 0, 6.2832); c.stroke();
@@ -206,8 +206,9 @@ AF.mod('traverse', (X, made) => {
     c.restore(); }
   /* the arc to the other end, while an end is in reach or a flight is up: dots from the socket the way it goes, and the destination's name */
   function drawArc(c) { const E = flight ? flight.E : focus; if (!E) return; const T = X.Tz(), A = AF_TRAV.arc(E.D.src, E.e), lift = Math.min(4.6, 2.4 + A.len * 0.05), n = Math.ceil(A.len * 1.2), ph = calm() ? 0 : (g.t * 1.5) % 1, ready = flight || E.offer.ready;
+    const art = /*<FA-props>*/ typeof AF_PK !== 'undefined' && AF_PK.drawArc(c, X, E, A.len, lift, !!flight, ready); /*</FA-props>*/
     c.save(); c.fillStyle = ready ? '#FFE9A8' : 'rgba(255,233,168,.4)';
-    for (let i = 0; i < n; i++) { const u = (i + ph) / n, px = E.x + (E.to.lx - E.x) * u, py = E.y + (E.to.ly - E.y) * u - Math.sin(Math.PI * u) * lift; const sx = X.sx(px), sy = X.sy(py); if (sx < -8 || sy < -8 || sx > X.W() + 8 || sy > X.H() + 8) continue; c.globalAlpha = flight ? 0.5 : 0.9; c.beginPath(); c.arc(sx, sy, Math.max(1.5, T * 0.06), 0, 6.2832); c.fill(); }
+    if (!art) for (let i = 0; i < n; i++) { const u = (i + ph) / n, px = E.x + (E.to.lx - E.x) * u, py = E.y + (E.to.ly - E.y) * u - Math.sin(Math.PI * u) * lift; const sx = X.sx(px), sy = X.sy(py); if (sx < -8 || sy < -8 || sx > X.W() + 8 || sy > X.H() + 8) continue; c.globalAlpha = flight ? 0.5 : 0.9; c.beginPath(); c.arc(sx, sy, Math.max(1.5, T * 0.06), 0, 6.2832); c.fill(); }
     if (!flight) { c.globalAlpha = 1; const tx = X.sx(E.x), ty = X.sy(E.y) - T * 1.75, s = `${E.D.name} \u2192 ${E.to.pad}`; c.font = `700 ${Math.max(11, Math.round(T * 0.3))}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(s).width + 12;
       c.fillStyle = 'rgba(16,22,30,.78)'; c.fillRect(tx - w / 2, ty - T * 0.24, w, T * 0.48); c.fillStyle = ready ? '#FFE9A8' : '#B8B09A'; c.fillText(s, tx, ty); }
     c.restore(); }
@@ -225,8 +226,8 @@ AF.mod('traverse', (X, made) => {
     update(dt) { if (!dt) return; courseTick(dt); deviceTick(dt); for (const p of parts) if (p.update) p.update(dt); },
     slow,
     key(k, on) { return false; },
-    drawGround(c) { drawCourses(c); for (const p of parts) if (p.drawGround) p.drawGround(c); },
-    ents() { const out = []; for (const E of near.ends) if (vis(E.x, E.y, 4)) out.push([E.y, { draw(c) { drawDevice(c, E); } }]); for (const p of parts) if (p.ents) p.ents(out); return out; },
+    drawGround(c) { drawCourses(c); /*<FA-props>*/ if (typeof AF_PK !== 'undefined' && AF_PK.usable()) for (const E of near.ends) if (vis(E.x, E.y, 2)) AF_PK.drawPad(c, X, E, bandIx(E.D.d), focus === E); /*</FA-props>*/ for (const p of parts) if (p.drawGround) p.drawGround(c); },
+    ents() { const out = []; for (const E of near.ends) if (vis(E.x, E.y, 4)) out.push([E.y - 0.3, { draw(c) { drawDevice(c, E); } }]); for (const p of parts) if (p.ents) p.ents(out); return out; },
     drawOver(c) { drawArc(c); for (const p of parts) if (p.drawOver) p.drawOver(c); },
     cam() { if (!flight || flight.phase !== 'fly') return null; const F = flight, lead = 3.2 * (1 - (F.u || 0)); return { x: me.x + F.dx * lead, y: me.y + F.dy * lead - (me.z || 0) * 0.35, k: 1, zoom: 0.92 }; },
     destroy() { if (flight) endFlight(false); lock = null; focus = null; buf = null; for (const p of parts) if (p.destroy) { try { p.destroy(); } catch (e) {} } },
