@@ -62,14 +62,21 @@ const AF_HUD = (() => {
     return { m: r, fl, above, below, text: r + ' m', tag: fl > 0 ? 'upper walk' : 'ground' };
   }
 
-  /* ---- the icons: plain shapes in a 1 x 1 box round (0, 0), stroked in the current colour ---- */
+  /*<AF-glyphs>*/
+  /* ---- the glyphs: solid shapes in a 1 x 1 box round (0, 0), in the current colour, cut and lit: a pick over a gem, a sprig in a
+     cupped leaf, a split hoof print under a glass, the ridge tent with its lantern ---- */
+  const PTH = new Map(), P2 = d => { let p = PTH.get(d); if (!p) PTH.set(d, p = new Path2D(d)); return p; };
+  /* [path, kind, width]: f the colour, d the dark inside, h a light lying on it; a width: a line of it */
+  const glyph = L => (c, s) => { if (typeof Path2D === 'undefined') return; const col = c.fillStyle; c.save(); c.scale(s / 100, s / 100); c.lineCap = c.lineJoin = 'round';
+    for (const [d, k, w] of L) { const v = k === 'd' ? '#17131F' : k === 'h' ? 'rgba(255,255,255,.75)' : col; if (w) { c.strokeStyle = v; c.lineWidth = w; c.stroke(P2(d)); } else { c.fillStyle = v; c.fill(P2(d)); } } c.restore(); };
   const ICONS = {
-    pick(c, s) { c.beginPath(); c.moveTo(-0.3 * s, 0.34 * s); c.lineTo(0.16 * s, -0.12 * s); c.stroke(); c.beginPath(); c.moveTo(-0.22 * s, -0.3 * s); c.quadraticCurveTo(0.2 * s, -0.36 * s, 0.36 * s, 0.06 * s); c.stroke(); },
-    leaf(c, s) { c.beginPath(); c.moveTo(-0.3 * s, 0.3 * s); c.quadraticCurveTo(-0.34 * s, -0.3 * s, 0.32 * s, -0.32 * s); c.quadraticCurveTo(0.3 * s, 0.32 * s, -0.3 * s, 0.3 * s); c.closePath(); c.stroke(); c.beginPath(); c.moveTo(-0.3 * s, 0.3 * s); c.lineTo(0.12 * s, -0.12 * s); c.stroke(); },
-    print(c, s) { c.beginPath(); c.ellipse(0, 0.12 * s, 0.2 * s, 0.17 * s, 0, 0, 6.283); c.stroke(); for (const [x, y] of [[-0.25, -0.14], [-0.08, -0.3], [0.1, -0.3], [0.27, -0.14]]) { c.beginPath(); c.arc(x * s, y * s, 0.065 * s, 0, 6.283); c.fill(); } },
-    camp(c, s) { c.beginPath(); c.moveTo(-0.36 * s, 0.3 * s); c.lineTo(0, -0.32 * s); c.lineTo(0.36 * s, 0.3 * s); c.closePath(); c.stroke(); c.beginPath(); c.moveTo(0, 0.3 * s); c.lineTo(0, 0.02 * s); c.stroke(); },
-    hand(c, s) { c.beginPath(); c.arc(0, 0, 0.3 * s, 0, 6.283); c.stroke(); c.beginPath(); c.arc(0, 0, 0.09 * s, 0, 6.283); c.fill(); },
+    pick: glyph([['M-34 44L22-24', 'f', 12], ['M-22-40Q22-46 46 20Q30-8 16-16L6-24Q-4-32-22-40Z', 'd', 9], ['M-24-41Q24-48 47 21Q30-6 15-15L6-24Q-6-33-24-41Z', 'f'], ['M-14-38Q16-36 34-10', 'h', 4], ['M20 16L36 14L46 27L32 46L14 32Z', 'f'], ['M14 32L30 28L46 27M30 28L32 46M30 28L26 15', 'd', 3.4]]),
+    leaf: glyph([['M-38 40Q-46-6-14-28Q8-44 42-44Q44-8 28 14Q8 40-38 40Z', 'f'], ['M-42 46Q-14 6 26-28M-16 14L-20-10M-2 0L-4-24M-8 8L16 10M8-10L28-10', 'd', 5], ['M-32 10Q-26-20 4-32', 'h', 4]]),
+    print: glyph([['M-20 46Q-34 22-28 0Q-24-14-14-14Q-6-12-6 6Q-6 30-20 46ZM0 46Q14 22 8 0Q4-14-6-14Q-14-12-14 6Q-14 30 0 46Z', 'd'], ['M-22 46Q-36 20-30 0Q-26-14-17-14Q-10-12-10 6Q-11 30-22 46ZM0 46Q14 20 8 0Q4-14-5-14Q-12-12-12 6Q-11 30 0 46Z', 'f'], ['M22-44a21 21 0 1 0 .1 0', 'd'], ['M22-42a19 19 0 1 0 .1 0M35-9L46 8', 'f', 7], ['M12-28Q16-34 23-34', 'h', 4]]),
+    camp: glyph([['M-46 36L-8-34L-14-44M-8-34L-2-44', 'f', 6], ['M-8-34L30 36L-46 36Z', 'f'], ['M-8-6L8 36L-24 36Z', 'd'], ['M-14-14L-36 28', 'h', 4], ['M36 38Q42 4 30-14', 'f', 5], ['M27-14a10 11 0 1 0 .1 0', 'f'], ['M27-8a4 5 0 1 0 .1 0', 'h']]),
+    hand: glyph([['M0-34a34 34 0 1 0 .1 0', 'f', 7], ['M0-14L4-4L14 0L4 4L0 14L-4 4L-14 0L-4-4Z', 'f']]),
   };
+  /*</AF-glyphs>*/
 
   function create(env) {
     env = env || {};
