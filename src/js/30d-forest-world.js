@@ -484,7 +484,7 @@ AF.mod('world', (X, made) => {
       p.cut += ((under ? 1 : 0) - p.cut) * (calm() ? 1 : 0.25); if (p.cut < 0.02) p.cut = 0;
       const cv = deckPic(p, TS, k); stats.deckDraws++;
       /* its shadow on what lies below, down and to the right */
-      c.save(); c.globalAlpha = 0.22 * (1 - 0.5 * p.cut); c.fillStyle = '#060A12'; for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.hq[y * p.w + x] >= 0) c.fillRect(X0 + (x + 0.35) * Tz, Y0 + (y + 0.6) * Tz, Tz + 0.5, Tz + 0.5); c.restore();
+      if (cv.afShade) { c.save(); c.globalAlpha = 0.42 * (1 - 0.5 * p.cut); c.drawImage(cv.afShade, X0 - 0.55 * Tz, Y0 - 0.35 * Tz, (p.w + 2) * Tz, (p.h + 2) * Tz); c.restore(); } /* FA */ else { c.save(); c.globalAlpha = 0.22 * (1 - 0.5 * p.cut); c.fillStyle = '#060A12'; for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.hq[y * p.w + x] >= 0) c.fillRect(X0 + (x + 0.35) * Tz, Y0 + (y + 0.6) * Tz, Tz + 0.5, Tz + 0.5); c.restore(); }
       c.save(); c.globalAlpha = 1 - 0.82 * p.cut; if (cv.afPad) c.drawImage(cv, X0 - Tz, Y0 - Tz, (p.w + 2) * Tz, (p.h + 2) * Tz); /* FA */ else c.drawImage(cv, X0, Y0, p.w * Tz, (p.h + 1) * Tz); c.restore(); }
   }
   const onFloorNear = (p, px, py) => { const x = clamp(px, 0, p.w - 1), y = clamp(py, 0, p.h - 1); for (let r = 0; r < 3; r++) for (let yy = y - r; yy <= y + r; yy++) for (let xx = x - r; xx <= x + r; xx++) if (xx >= 0 && yy >= 0 && xx < p.w && yy < p.h && p.hq[yy * p.w + xx] >= 0) return p.hq[yy * p.w + xx]; return 32767; };
