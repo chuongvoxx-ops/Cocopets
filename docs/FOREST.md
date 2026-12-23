@@ -1259,3 +1259,15 @@ game size and enlarged, with Rift 13 crops beside them, in a page without the ga
 **The ground's hooks** (`src/js/30d5-forest-ground.js`, global `AF_GROUND`): `onChunk` (painted once into the ground pictures; trees, undergrowth), `onFar` (the far
 view through open air), `onAir` (each frame over the ground), and the drawn shape: `sd(kind, x, y)`, `outline(kind, box, inset)`, `airIn(box)`. Under the forest
 mass ('solid') the ground paints a dark floor of roots and litter up to its organic edge: whoever fills it stands on that.
+
+### FA-flora (trees and plants: `30d6-forest-flora.js` AF_FLORA, `30d2-forest-scenery.js` AF_SCENERY)
+
+- **Models** (`AF_FLORA.SP`): a plant is geometry whose vertices carry (material, hue step + place across, light step + place along); materials 40..89 share
+  one GLSL source, held by id 40 and called by the rest. A crown's light is worked out when it is built (what lies between a leaf and the sun).
+- **Placement** (`AF_SCENERY.make(X, T).block(bx, by)`): seeded by the tile, 8 x 8 tiles at a time, the same in every chunk that shows a part of it.
+- **The cover rule** (`clear`): a plant is planted only if its picture, column by column, stays within 0.42 tile of the wood wherever it lies over standable
+  ground (decks too). Landmark trees and raised crowns (at both ends of their slide) obey it too, so nothing needs a cutaway.
+- **Layers**: painted into the ground chunks (`chunk(c, R)`, tile units, `R.bare === false` paints a floor of its own): under pets, beasts, pickups and
+  warnings. `drawGround` lies OVER the warnings (the engine paints them before it): what lives there fades by `warned(x, y, r)`.
+- **Pictures**: `PX.get` answers at once with the picture or a plain stand-in; `feed()` bakes one at a time, `preload()` does the first place on the loading
+  screen. Sets by band ('flora0'..'flora2', shared 'flora3', a landmark 'flora1N') are let go 40 tiles away. A chunk painted with a stand-in returns false.

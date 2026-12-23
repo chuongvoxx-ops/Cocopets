@@ -393,6 +393,7 @@ AF.mod('world', (X, made) => {
   const kAt = (x, y) => x < 0 || y < 0 || x >= MW || y >= MH ? 0 : K[y * MW + x];
   const hAt = (x, y) => x < 0 || y < 0 || x >= MW || y >= MH ? NOH : H[y * MW + x];
   const CH = typeof DunWorld !== 'undefined' ? DunWorld.CH : 8;
+  /*<FA-flora>*/ const SCN = typeof AF_SCENERY !== 'undefined' && AF_SCENERY ? AF_SCENERY.make(X, T) : null, TILE = (c, t) => { c.scale(t, t); return c; }; /*</FA-flora>*/
   /* (the engine's chunk painter for the forest: one 8 x 8 picture, T px a tile at sharpness k) */
   function chunk(cx, cy, TS, k) {
     const t0 = performance.now(), P = Math.round(CH * TS * k), cv = document.createElement('canvas'); cv.width = cv.height = P; const c = cv.getContext('2d'), Tt = TS;
@@ -433,7 +434,7 @@ AF.mod('world', (X, made) => {
        the same ones), and the crowns of the forest mass, each lit from the upper left and overhanging the ground beside it a little */
     for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) { const kk = kAt(x, y), r1 = hsh(x, y, 11), r2 = hsh(x, y, 12), X0 = x * Tt, Y0 = y * Tt;
       if (WK[kk]) { if (r1 < 0.34) { c.fillStyle = r2 < 0.5 ? 'rgba(0,0,0,.045)' : 'rgba(255,255,255,.06)'; c.beginPath(); c.ellipse(X0 + Tt * (0.2 + r2 * 0.6), Y0 + Tt * (0.2 + r1 * 1.6), Tt * (0.7 + r2 * 0.5), Tt * (0.45 + r1 * 0.6), r2 * 3, 0, 6.283); c.fill(); } }
-      else if (kk === 0 && x >= 0 && y >= 0 && x < MW && y < MH && !PROPT.has(y * MW + x)) { const Pp = PAL[bandOf[secD[(y >> 4) * SW + (x >> 4)]]], cxp = X0 + Tt * (0.3 + r1 * 0.4), cyp = Y0 + Tt * (0.3 + r2 * 0.4), rr = Tt * (0.52 + r1 * 0.2);
+      else if (!SCN && kk === 0 && x >= 0 && y >= 0 && x < MW && y < MH && !PROPT.has(y * MW + x)) { const Pp = PAL[bandOf[secD[(y >> 4) * SW + (x >> 4)]]], cxp = X0 + Tt * (0.3 + r1 * 0.4), cyp = Y0 + Tt * (0.3 + r2 * 0.4), rr = Tt * (0.52 + r1 * 0.2);
         c.fillStyle = 'rgba(0,0,0,.16)'; c.beginPath(); c.arc(cxp + rr * 0.16, cyp + rr * 0.2, rr, 0, 6.283); c.fill();
         c.fillStyle = Pp.mass; c.beginPath(); c.arc(cxp, cyp, rr, 0, 6.283); c.fill();
         c.fillStyle = 'rgba(255,255,255,.07)'; c.beginPath(); c.arc(cxp - rr * 0.25, cyp - rr * 0.28, rr * 0.55, 0, 6.283); c.fill(); } }
@@ -458,6 +459,7 @@ AF.mod('world', (X, made) => {
         c.fillStyle = 'rgba(8,12,20,.30)'; c.fillRect(X0, Y0 + L, Tt + 0.5, Tt * 0.22); }   /* the contact shadow at its foot */
       if (hsh(x, y, 5) > 0.5) { c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(X0 + Tt * (0.2 + hsh(x, y, 6) * 0.5), Y0, Math.max(1, Tt * 0.05), Math.min(L, Tt * 0.6)); }
     }
+    /*<FA-flora> (the plain painter's: with the ground on, AF_GROUND.onChunk calls it) */ if (SCN) SCN.chunk(TILE(c, Tt), { x0: cx * CH, y0: cy * CH, x1: cx * CH + CH, y1: cy * CH + CH, k: Tt * k, bare: false }); /*</FA-flora>*/
     stats.chunks++; stats.chunkMs += performance.now() - t0;
     return cv;
   }
@@ -474,6 +476,7 @@ AF.mod('world', (X, made) => {
       c.fillStyle = Pp.rim; const w = TS * 0.1; if (!has(x, y - 1)) c.fillRect(X0, Y0, TS, w); if (!has(x, y + 1)) c.fillRect(X0, Y0 + TS - w, TS, w); if (!has(x - 1, y)) c.fillRect(X0, Y0, w, TS); if (!has(x + 1, y)) c.fillRect(X0 + TS - w, Y0, w, TS); }
     deckPics.set(key, cv); return cv; }
   function drawGround(c) {
+    /*<FA-flora>*/ if (SCN) SCN.drawGround(c); /*</FA-flora>*/
     if (!pats.length) return; const TS = X.TS(), Tz = TS * (g.zoom || 1), k = X.SK(), W = X.W(), Hh = X.H();
     sync(me); const ptx = Math.floor(me.x), pty = Math.floor(me.y);
     for (const p of pats) { const X0 = X.sx(p.x), Y0 = X.sy(p.y); if (X0 > W || Y0 > Hh || X0 + p.w * Tz < 0 || Y0 + (p.h + 1) * Tz < 0) { p.cut = 0; continue; }
@@ -533,12 +536,13 @@ AF.mod('world', (X, made) => {
     start() { /*<FA-world>*/ if (typeof AF_ART !== 'undefined') AF_ART.enter({ light: band(secD[sectorOf(me.x, me.y)] || 1) }); /* (the engine is still being made here: its tile size and sharpness come with preload) */ /*</FA-world>*/ const h = nearest(Math.floor(me.x), Math.floor(me.y), X.F.forest && X.F.forest.z != null ? X.F.forest.z * QM : 0); me.afq = h === NOH ? 0 : h; me.fl = h === NOH ? 0 : bfl; me.afx = me.x; me.afy = me.y; noteFoothold(); sectorTick(); },
     update(dt) {
       /*<FA-world>*/ if (typeof AF_ART !== 'undefined') { AF_ART.setRes(X.TS() * artK()); AF_ART.pump(3); } if (GR) GR.tick(X); /*</FA-world>*/
+      /*<FA-flora>*/ if (SCN) SCN.update(dt); /*</FA-flora>*/
       if (fall) fallTick(dt);
       else if (dropping) { if (me.jump || me.ride || me.leap || me.swIn || me.dead) dropping = false; else { dropV -= 34 * dt; me.z = Math.max(0, (me.z || 0) + dropV * dt); if (me.z <= 0) { me.z = 0; dropping = false; puff(Math.min(1.6, 0.6 - dropV * 0.06)); if (X.sfx && X.sfx.note) X.sfx.note(150, 0.07, 'sine', 0.14, 96); } } }
     },
     slow() { noteFoothold(); sectorTick(); },
-    drawGround, ents, cam: () => null, /*<FA-world>*/ preload: () => (GR ? AF_ART.setRes(X.TS() * artK()) || GR.preload(secD[sectorOf(X.M.start.x, X.M.start.y)] || 1) : []), /*</FA-world>*/
-    destroy() { /*<FA-world>*/ if (typeof AF_ART !== 'undefined') AF_ART.leave(); if (GR) GR.leave(); /*</FA-world>*/ deckPics.forEach(cv => { try { cv.width = cv.height = 1; } catch (e) {} }); deckPics.clear(); propPics.forEach(cv => { try { cv.width = cv.height = 1; } catch (e) {} }); propPics.clear(); lines.clear(); if (fall) { g.petK = fall.petK; fall = null; } for (let s = 0; s < lvl.length; s++) if (lvl[s]) { for (let v = lvl[s]; v > 0; v--) AF.emit('af:sector:out', { sector: s, level: LV[v] }); lvl[s] = 0; } },
+    drawGround, ents, cam: () => null, /*<FA-world>*/ preload: () => (GR ? AF_ART.setRes(X.TS() * artK()) || GR.preload(secD[sectorOf(X.M.start.x, X.M.start.y)] || 1) : []) /*<FA-flora>*/ .concat(SCN ? SCN.preload() : []), scenery: SCN, /*</FA-flora>*/ /*</FA-world>*/
+    destroy() { /*<FA-flora>*/ if (SCN) SCN.destroy(); /*</FA-flora>*/ /*<FA-world>*/ if (typeof AF_ART !== 'undefined') AF_ART.leave(); if (GR) GR.leave(); /*</FA-world>*/ deckPics.forEach(cv => { try { cv.width = cv.height = 1; } catch (e) {} }); deckPics.clear(); propPics.forEach(cv => { try { cv.width = cv.height = 1; } catch (e) {} }); propPics.clear(); lines.clear(); if (fall) { g.petK = fall.petK; fall = null; } for (let s = 0; s < lvl.length; s++) if (lvl[s]) { for (let v = lvl[s]; v > 0; v--) AF.emit('af:sector:out', { sector: s, level: LV[v] }); lvl[s] = 0; } },
     /* for tests and the developer's overlay */
     _dbg: { best, lowest, nearest, onFloor, holds, lvl, get fall() { return fall; }, get dropping() { return dropping; }, sectorTick, noteFoothold, startFall, wall },
   };
