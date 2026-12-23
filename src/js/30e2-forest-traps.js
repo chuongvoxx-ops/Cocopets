@@ -154,6 +154,19 @@ AF_TRAV.parts.push((X, made, self) => {
   self.closes = (shape, reach) => closes(shape, null, reach);
   self.castShuts = castShuts;   /* (AF-int) would a cast of these blows, with what is up already, leave the pet no way out */
   self.hazards = () => up(null).filter(z => z.trap).map(z => ({ ix: z.trap.ix, type: z.trap.type, x: z.trap.x, y: z.trap.y, state: z.trap.state }));
+  /* (AF-int) THE ATTACK KEY'S AIM (keyboard, controller: FR.tapAim, asked by 20b's key() alone). A finger strikes where it taps; a key strikes
+     the nearest monster, so a whip's bud could not be cut with one about. The part of a trap that is not spent is the target when it is within
+     AIM tiles, in sight, and nearer than any monster; the snare's tip whenever the snare holds the pet. Never the sac from inside its cloud
+     (it would burst on the pet). oy: the height the pet's shots leave from. Null: the engine's own aim. */
+  const AIM = 4.5;
+  function tapAim(oy) {
+    let best = null, bd = AIM;
+    if (grip && grip.t.P && !grip.t.P.broken) best = grip.t;
+    else { for (const t of near) { if (!t.P || t.P.broken || t.state === 'reset' || (t.type === 'S' && t.state === 'live') || !level(me, t)) continue; const d = Math.hypot(t.P.x - me.x, t.P.y - me.y); if (d >= bd) continue; if (t.type === 'S' && K.covers(t, me.x, me.y, me.r + 0.1, null)) continue; if (!W.los(me, t.body)) continue; bd = d; best = t; }
+      if (best) for (const m of X.mons) if (!m.dead && !m.under && !(m.falling > 0) && Math.hypot(m.x - me.x, m.y - me.y) - (m.r || 0.4) <= bd) return null; }
+    if (!best) return null; const dx = best.P.x - me.x, dy = best.P.y - 0.35 - oy, d = Math.hypot(dx, dy) || 1; return { t: null, x: dx / d, y: dy / d, a: Math.atan2(dy, dx) };
+  }
+  self.engine = Object.assign(self.engine || {}, { tapAim });
   self._traps = { TR, byIx, closes, up, inShape, partAt, cut, get grip() { return grip; } };
   return {
     start() { for (const t of TR) if (X.breakable && (t.type === 'B' || t.type === 'S' || t.type === 'V')) { const p = partAt(t); t.P = X.breakable({ x: p[0], y: p[1], r: 0.35, h: 0.7, hp: 1, el: 'earth', af: t.id, onBreak() { if (!level(me, t) && Math.abs(me.afq - t.zq) > 12) { t.P.broken = false; t.P.hp = 1; return; } cut(t); } }); if (X.propBody && t.P) X.propBody(t.P, 0.28, 0.7); } },

@@ -137,5 +137,14 @@ const at = (T, o, dx, dy) => { T.goto(o.x + (dx || 0), o.y + (dy || 0), o.z); };
   const m = P.bodies().find(b => b.af.hab === h.hab && !b.af.calf); T.X.hitMon(m, 1, {}); T.run2(4, () => { T.me.inv = 1e9; for (const b of P.bodies()) if (b.af.hab === h.hab) b.aggro = true; }); ok(!card().length, 'none while they fight');
   for (const b of P.bodies()) if (b.af.hab === h.hab) T.X.hitMon(b, 1e12, { afAny: true }); T.run2(0.8); ok(!card().length, 'nor on the last blow'); T.run2(1.2); ok(card().length === 1 && /BRINEBUCK/.test(card()[0]) && T.st.dun.seen.afbrinebuck != null, 'a breath later it comes: ' + card()[0]);
   T.run2(12); ok(card().length === 1, 'once'); T.leave(); }
+
+/* ---------- K: the attack key aims at a trap's part ---------- */
+{ const T = open(), tv = T.made.traverse, FR = T.FR, one = k => tv._traps.TR.find(t => t.type === k && t.d === 1) || tv._traps.TR.find(t => t.type === k), P = T.pop; P.C.POOL = 0; for (const m of P.bodies()) P._dbg.retire(m, 'test');
+  const by = (t, a, d) => { for (let k = 0; k < 16; k++) { const q = a + k * 0.39, x = t.P.x + Math.cos(q) * d, y = t.P.y + Math.sin(q) * d; if (T.W.canStand(x, y, 0, 0.3)) { T.goto(x, y, t.zq / 4); if (T.W.los(T.me, t.body)) { tv.slow(); return Math.atan2(t.P.y - 0.35 - T.me.y, t.P.x - T.me.x); } } } return null; };
+  const near = (a, b) => a != null && b != null && Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 0.02, ask = () => { const r = FR.tapAim(T.me.y); return r ? r.a : null; };
+  ok(T.AF.game.live().took.tapAim === 'traverse', 'the engine asks the traps');
+  for (const k of ['B', 'S', 'V']) { const t = one(k), a = by(t, 0.4, k === 'S' ? 2 : 1.6); ok(a != null && near(ask(), a), `${k}: the part in reach is the target`); t.state = 'reset'; ok(ask() == null, `${k}: not once it is spent`); t.state = 'idle'; }
+  const t = one('B'); by(t, 0.4, 1.6); const m = { x: T.me.x + 1, y: T.me.y, r: 0.4, dead: false, type: 'x' }; T.mons.push(m); ok(ask() == null, 'a nearer monster is struck first'); m.x = T.me.x + 5; ok(ask() != null, 'a further one is not'); m.dead = true;
+  by(t, 0.4, 5.2); ok(ask() == null, 'out of reach: the engine\'s own aim'); const s = one('S'); T.goto(s.x + 0.2, s.y, s.zq / 4); tv.slow(); ok(ask() == null, 'the sac is not struck from inside its cloud'); P.C.POOL = 48; T.leave(); }
 console.log(bad ? `${bad} of ${n} checks FAILED` : `forest seams: ${n} checks passed`); process.exit(bad ? 1 : 0);
 })();
