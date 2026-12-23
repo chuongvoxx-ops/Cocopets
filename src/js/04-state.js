@@ -204,6 +204,11 @@ function sanitize(o) {
     ANIMA_ORDER.forEach(id => { const k = Math.floor(num(h[id], 0, 0, 3)); if (k) s.animas.have[id] = k; if (A.seen && A.seen[id] === true) s.animas.seen[id] = true; });
     if (s.animas.have[A.eq]) s.animas.eq = A.eq;
     if (s.animas.eq && s.animas.have[A.res] && A.res !== s.animas.eq) s.animas.res = A.res;   // an opposite pair, or any pair in Astral Harmony
+    if (A.mine && typeof A.mine === 'object') {   // v631 UA: the player's own Animas while the developer's 'Unlock all Animas' is on (09b)
+      const m = A.mine, mh = m.have && typeof m.have === 'object' ? m.have : {}, own = { have: {}, eq: null, res: null };
+      ANIMA_ORDER.forEach(id => { const k = Math.floor(num(mh[id], 0, 0, 3)); if (k) own.have[id] = k; });
+      if (own.have[m.eq]) own.eq = m.eq; if (own.eq && own.have[m.res] && m.res !== own.eq) own.res = m.res; s.animas.mine = own;
+    }
   }
   if (o.gems && typeof o.gems === 'object') GEM_ORDER.forEach(k => { const n = num(o.gems[k], 0, 0, 99); if (n) s.gems[k] = Math.floor(n); });
   s.town = o.town && typeof o.town === 'object' ? { x: num(o.town.x, 0, 0, 2000), y: num(o.town.y, 0, 0, 2000), walked: !!o.town.walked } : null;
