@@ -1269,9 +1269,10 @@ mass ('solid') the ground paints a dark floor of roots and litter up to its orga
   one GLSL source, held by id 40 and called by the rest. A crown's light is worked out when it is built (what lies between a leaf and the sun).
 - **Placement** (`AF_SCENERY.make(X, T).block(bx, by)`): seeded by the tile, 8 x 8 tiles at a time, the same in every chunk that shows a part of it.
 - **The cover rule** (`clear`): a plant is planted only if its picture, column by column, stays within 0.42 tile of the wood wherever it lies over standable
-  ground (decks too). Landmark trees and raised crowns (at both ends of their slide) obey it too, so nothing needs a cutaway.
+  ground (decks too), and nothing is rooted where the far view shows (`T.V`). Landmark trees and raised crowns (at both ends of their slide) obey it too, so nothing needs a cutaway.
 - **Layers**: painted into the ground chunks (`chunk(c, R)`, tile units, `R.bare === false` paints a floor of its own): under pets, beasts, pickups and
-  warnings. `drawGround` lies OVER the warnings (the engine paints them before it): what lives there fades by `warned(x, y, r)`.
+  warnings. `drawGround` lies OVER the warnings (the engine paints them before it): what lives there fades by `warned(x, y, r)`, and
+  over pickups by `lies`.
 - **Pictures**: `PX.get` answers at once with the picture or a plain stand-in; `feed()` bakes one at a time, `preload()` does the first place on the loading
   screen. Sets by band ('flora0'..'flora2', shared 'flora3', a landmark 'flora1N') are let go 40 tiles away. A chunk painted with a stand-in returns false.
 ### FA-mons (the graphics round: the seven monsters)
@@ -1345,3 +1346,5 @@ view, 30 MB with fewer effects. Kit pictures have a soft ceiling (22 MB, 9 with 
   `outline(kind, box, inset)`, `airIn(box)`. Under the forest mass ('solid') lies a dark floor of roots and litter: whoever fills it stands on that.
 
 **Shaders checked without a browser**: glslang through npm in a scratch folder (see the round's notes); it does not know WebGL's own rules (`cond ? structA : structB` is refused there).
+  screen. A finished picture is cut out of the kit's sheet into a canvas of its own size and the sheet given back. Sets (a band 0..2, shared 3, a landmark 10 + d)
+  are let go 40 tiles away. A chunk painted with a stand-in is asked for again once, when its last picture is there (`AF_GROUND.dirty`).
