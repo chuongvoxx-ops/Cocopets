@@ -21,7 +21,7 @@ GAMES.dungeon = {
     F.rules = rollFloorRules(F, R); const RU = F.rules;
     if (RU.mCount !== 1) { F.pack = Math.max(3, Math.round(F.pack * RU.mCount)); F.maxMons = Math.max(12, Math.round(F.maxMons * RU.mCount)); }
     if (RU.curse && RU.curse.id === 'noacc') party.forEach(m => { m.ST = petCombat(Object.assign({}, m.p, { acc: {} })); m.hp = m.ST.hp; m.mp = m.ST.mp; });
-    const M = F.rift && (F.rift.gate || F.rift.kind === 'puzzle') ? genRift(F) : genFloor(F, R), MW = M.MW, MH = M.MH, G = M.G, PB = BIOMES[F.biome];
+    const M = F.forest ? AF.game.map(F) /* AF H1: the Ancient Forest's one fixed map, decoded from AF_TERRAIN (30d); never rolled */ : F.rift && (F.rift.gate || F.rift.kind === 'puzzle') ? genRift(F) : genFloor(F, R), MW = M.MW, MH = M.MH, G = M.G, PB = BIOMES[F.biome];
     M.fill = PB.out ? T_GAP : T_SOLID;
     M.decalsByChunk = new Map();
     for (const d of M.decals) { const keys = new Set(); [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]].forEach(([ox, oy]) => keys.add(Math.floor((d.x + ox) / DunWorld.CH) + ',' + Math.floor((d.y + oy) / DunWorld.CH))); keys.forEach(k => { if (!M.decalsByChunk.has(k)) M.decalsByChunk.set(k, []); M.decalsByChunk.get(k).push(d); }); }
@@ -52,12 +52,18 @@ GAMES.dungeon = {
     // fights with the floor's kind of boss for its attacks. Super Fiends keep their own shapes)
     const towerEvil = (k, i) => RiftEvil.make((((F.seed || 1) * 7919) ^ (F.n * 104729) ^ (k * 2654435761) ^ (i * 40503)) >>> 0);
     let towerEvilN = 0;
-    const FLOOR_EVIL = !F.rift && !F.fiend && typeof RiftEvil !== 'undefined' ? towerEvil(1, 0) : null;
+    const FLOOR_EVIL = !F.rift && !F.fiend && !F.forest /* AF H12 */ && typeof RiftEvil !== 'undefined' ? towerEvil(1, 0) : null;
     F.bossName = F.fiend ? F.fiend.name : FLOOR_EVIL ? FLOOR_EVIL.name : BOSS_KIND.name + romanN(F.loop);
     const propList = [];
     M.props.forEach((kind, k) => propList.push({ x: (k % MW) + 0.5, y: Math.floor(k / MW) + 0.92, kind, v: Math.floor(DunArt.th(k % MW, Math.floor(k / MW), 3) * 4), biome: BIOME_ORDER[M.BI[k]], k }));
-    const explored = new Uint8Array(MW * MH); if (F.fiend || (F.rift && F.rift.kind !== 'fight')) explored.fill(1);
+    const explored = new Uint8Array(MW * MH); if (F.forest /* AF H2: no fog in the forest */ || F.fiend || (F.rift && F.rift.kind !== 'fight')) explored.fill(1);
     let RIFT = null;   // a rift stage's module (20m): its objects, puzzle and way on
+    /* AF (docs/FOREST.md 5.4): the Ancient Forest's stage module, AF.game.create(X) (30k; 30d's bare one until then). It is held in RIFT too, so
+       every RIFT.* call serves it; FR is null in every other mode, and each forest hook below is `FR &&` guarded: the Tower, the Rifts,
+       the gates and the Super Fiends run the code they always ran. What the engine asks of FR: block, blocked, move, los, flow (H2, H3),
+       petMode, air, land (H4), key (H5), idle, boss, drawBoss, holds, onKill (H6), canHit, canHurt, sees, hides, canPick (H7), matLv (H12),
+       mini (H2), chunk, backdrop, intro, preload, destroy, and the rift module's own: update, goal, ents, drawGround, drawObj, drawOver, tap, cam, hud */
+    let FR = null;
     let expV = 0;   // counts the tiles explored, so pictures of the explored floor know when to repaint
     const miniNew = [];   // tiles explored since the minimap last looked
     const flow = new Int16Array(MW * MH);
@@ -70,8 +76,9 @@ GAMES.dungeon = {
     const solidAt = (x, y) => tileAt(x, y) === T_SOLID;
     const gapAt = (x, y) => tileAt(x, y) === T_GAP;
     const wallAt = solidAt;
-    function blockT(tx, ty, mode) { if (!inMap(tx, ty)) return true; const t = G[ty * MW + tx]; return mode === 2 ? false : mode === 1 ? t === T_SOLID : T_WALK[t] !== 1; }
+    function blockT(tx, ty, mode) { if (!inMap(tx, ty)) return true; if (FR) return FR.block(tx, ty, mode);   /* AF H3: a tile with no walk surface at all (any floor) */ const t = G[ty * MW + tx]; return mode === 2 ? false : mode === 1 ? t === T_SOLID : T_WALK[t] !== 1; }
     function blocked(x, y, r, mode) {
+      if (FR) return FR.blocked(x, y, r, mode);   /* AF H3: height steps (a ledge is a wall to a walker) and floors */
       const x0 = Math.floor(x - r), x1 = Math.floor(x + r), y0 = Math.floor(y - r), y1 = Math.floor(y + r);
       for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
         if (!blockT(tx, ty, mode)) continue;
@@ -82,6 +89,7 @@ GAMES.dungeon = {
     }
     function moveEnt(e, dx, dy, mode) {
       if (mode == null) mode = e.mv || 0;
+      if (FR) return FR.move(e, dx, dy, mode);   /* AF H3: the same stepping against the height field; it keeps the body's height and floor (e.afz, e.fl) */
       const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 0.2));
       let hit = false;
       const stuck = blocked(e.x, e.y, e.r, mode);
@@ -121,12 +129,14 @@ GAMES.dungeon = {
       return { x: m && isFinite(m.x) ? m.x : tx, y: m && isFinite(m.y) ? m.y : ty };   /* (an options object like { r, mv } has no x: it gave NaN when nothing walkable was near, a stone dropped by a pet flying offshore on Nidhogg say) */
     }
     function los(x0, y0, x1, y1) {
+      if (FR) return FR.los(x0, y0, x1, y1);   /* AF H3: walls, ridges and ceilings between */
       const dx = x1 - x0, dy = y1 - y0, d = hyp(dx, dy), n = Math.ceil(d * 3);
       for (let i = 1; i < n; i++) { const t = i / n; if (solidAt(Math.floor(x0 + dx * t), Math.floor(y0 + dy * t))) return false; }
       return true;
     }
     function rayLen(x, y, a, max) { for (let s = 0.3; s < max; s += 0.2) if (solidAt(Math.floor(x + Math.cos(a) * s), Math.floor(y + Math.sin(a) * s))) return s; return max; }
     function buildFlow() {
+      if (FR) { FR.flow(flow); return; }   /* AF H2: a 96 x 96 window round the pet, cleared and searched with a reused queue, by the step rule */
       flow.fill(9999);
       const q = new Int32Array(MW * MH); let h = 0, tl = 0;
       const sx = Math.floor(me.x), sy = Math.floor(me.y);
@@ -219,7 +229,7 @@ GAMES.dungeon = {
         const keys = AFFIX_KEYS.slice(); m.affixes = [];
         for (let i = 0; i < F.affixes; i++) m.affixes.push(keys.splice(Math.floor(Math.random() * keys.length), 1)[0]);
         if (m.affixes.includes('swift')) m.spd *= 1.55;
-        if (m.affixes.includes('shielded')) { m.shieldMax = m.hp * (F.rift ? 0.2 : 0.45); m.shield = m.shieldMax; }
+        if (m.affixes.includes('shielded')) { m.shieldMax = m.hp * (F.rift || F.forest /* AF H12 */ ? 0.2 : 0.45); m.shield = m.shieldMax; }
         m.ename = m.affixes.map(a => AFFIXES[a].name).join(' ') + ' ' + D.name;
       }
       if (type === 'gremlin') { m.life = 15; m.hp = 150 * F.hpMul * F.monHp * 0.6; m.coinStep = 0; }
@@ -277,10 +287,11 @@ GAMES.dungeon = {
       // (floor bosses, a floor's guardian and an act's boss alike: four times the health and blows 30% harder than they
       // were, then the Tower's own layers on top: monHp and monDmg by floor, and the floor's boon or bane)
       // (a rift's boss: its health and blows written for the rift's level, scaled by the pet's growth)
-      const hp = F.rift ? B.hp * F.hpMul * ((o && o.hpK) || 1) : 4 * F.monHp * RU.mHp * ((o && o.hpK) || 1) * (mini ? 0.42 * BOSS_HP_MEAN * F.hpMul * kindK * (1 + 0.3 * F.loop) : B.hp * F.hpMul * 1.7 * (1 + 0.4 * F.loop));
-      const bm = { type: 'boss', boss: B.id, bk: B, mini, lesser: !!(o && o.lesser), bname: o && o.name ? o.name : B2 ? B.name + romanN(F.loop) : F.bossName, x: 0, y: 0, r: B.r * (mini ? 0.9 : 1), hp, maxhp: hp, spd: B.spd * RU.mSpd * (mini ? 1.05 : 1), dmg: F.rift ? (B.dmg || 14) * F.dmgMul : 1.3 * F.monDmg * RU.mDmg * 15 * F.dmgMul * (mini ? 0.85 : 1.1) * (1 + 0.2 * F.loop), xp: mini ? (30 + 8 * F.n) : (60 + 15 * F.n), color: B.color, glow: B.glow, aggro: true, act: 'enter', actT: 0, phase: 1, cd: 2.4, z: 0, t: 0, flash: 0, burn: 0, burnD: 0, venom: 0, venomT: 0, chill: 0, freeze: 0, stun: 0, kbx: 0, kby: 0, atkCd: 0, mv: B.fly || B.id === 'moth' || B.id === 'seraph' ? 1 : 0, hitSq: 0, face: 1, step: 0, flank: 0 };
+      const FF = F.forest && o && o.F ? o.F : F;   /* AF H8: the forest's bosses take the Tower's formula below with the floor of the forest's own level (o.F, a floorDef) */
+      const hp = F.rift ? B.hp * F.hpMul * ((o && o.hpK) || 1) : 4 * FF.monHp * RU.mHp * ((o && o.hpK) || 1) * (mini ? 0.42 * BOSS_HP_MEAN * FF.hpMul * kindK * (1 + 0.3 * FF.loop) : B.hp * FF.hpMul * 1.7 * (1 + 0.4 * FF.loop));
+      const bm = { type: 'boss', boss: B.id, bk: B, mini, lesser: !!(o && o.lesser), bname: o && o.name ? o.name : B2 ? B.name + romanN(F.loop) : F.bossName, x: 0, y: 0, r: B.r * (mini ? 0.9 : 1), hp, maxhp: hp, spd: B.spd * RU.mSpd * (mini ? 1.05 : 1), dmg: F.rift ? (B.dmg || 14) * F.dmgMul : 1.3 * FF.monDmg * RU.mDmg * 15 * FF.dmgMul * (mini ? 0.85 : 1.1) * (1 + 0.2 * FF.loop), xp: mini ? (30 + 8 * FF.n) : (60 + 15 * FF.n), color: B.color, glow: B.glow, aggro: true, act: 'enter', actT: 0, phase: 1, cd: 2.4, z: 0, t: 0, flash: 0, burn: 0, burnD: 0, venom: 0, venomT: 0, chill: 0, freeze: 0, stun: 0, kbx: 0, kby: 0, atkCd: 0, mv: B.fly || B.id === 'moth' || B.id === 'seraph' ? 1 : 0, hitSq: 0, face: 1, step: 0, flank: 0 };
       // (a Tower boss, of any rank, is a Rift-touched Cocopet; a brute, one of the old bosses fighting with the monsters, is not)
-      if (!F.rift && !(o && o.brute) && typeof RiftEvil !== 'undefined') { towerEvilN++; const E = !B2 && !(o && o.lesser) && FLOOR_EVIL ? FLOOR_EVIL : towerEvil(2, towerEvilN);
+      if (!F.rift && !F.forest /* AF H12 */ && !(o && o.brute) && typeof RiftEvil !== 'undefined') { towerEvilN++; const E = !B2 && !(o && o.lesser) && FLOOR_EVIL ? FLOOR_EVIL : towerEvil(2, towerEvilN);
         bm.evil = E; bm.glow = E.acc; bm.bname = (o && o.name ? o.name : '') || E.name + (B2 && !(o && o.lesser) ? romanN(F.loop) : ''); if (RiftEvil.giant) RiftEvil.giant(bm); }   // v469 MB: a giant evil Cocopet at 0.8 of its old size (drawn and hit)
       return bm;
     }
@@ -329,11 +340,12 @@ GAMES.dungeon = {
     const living = () => mons.filter(m => !m.dead);
     function nearestMon(x, y, maxD, skip, needLos) {
       let best = null, bd = maxD || 99;
-      for (const m of mons) { if (m.dead || m === skip || m.pile && false || (skip && skip.has && skip.has(m)) || m.under || m.falling) continue; const d = hyp(m.x - x, m.y - y) - m.r; if (d < bd && (!needLos || los(x, y, m.x, m.y))) { bd = d; best = m; } }
+      for (const m of mons) { if (m.dead || m === skip || m.pile && false || (skip && skip.has && skip.has(m)) || m.under || m.falling) continue; const d = hyp(m.x - x, m.y - y) - m.r; if (d < bd && (!FR || FR.sees(m)) /* AF H7: not through a floor */ && (!needLos || los(x, y, m.x, m.y))) { bd = d; best = m; } }
       return best;
     }
     function hitMon(m, dmg, o) {
       if (!m || m.dead || m.falling) return 0;
+      if (FR && !FR.canHit(m, o)) return 0;   /* AF H7: no hit between floors or across a tall ledge */
       o = o || {}; if (g.rollOnly && !o.roll && !m.boss) { m.flash = 0.04; return 0; }
       if (m.fobj) { if (m.forward) { if (m.onHit) m.onHit(m, dmg, o); if (FD && FD.S.m && !FD.S.m.dead) hitMon(FD.S.m, dmg * m.forward, Object.assign({}, o, { viaWeak: m.kind === 'weak', weakKey: m.key, viaProxy: true })); m.flash = 0.09; return dmg; } if (m.invuln) { m.flash = 0.06; return 0; } }
       // a fiend under the ground or the water can't be struck directly, only through the parts of it still out (anchors, eyes)
@@ -377,7 +389,7 @@ GAMES.dungeon = {
       if (m.guardFn && !o.dot && !o.viaProxy) { const k = m.guardFn(m, o); if (k < 1) { dmg *= k; if (k <= 0.2 && Math.random() < 0.35) text(m.x, m.y - m.r - 0.3, 'Guarded!', '#CFE2FF', 12); } }   // (a rift boss's shield side, a shell, a burrow)
       if (m.block > 0 && !o.dot) { dmg *= 0.3; if (Math.random() < 0.3) text(m.x, m.y - m.r - 0.3, 'Block!', '#CFE2FF', 12); }
       if (m.type === 'crab' && !m.block && (m.blockCd || 0) <= 0 && !o.dot && !(m.noBuffUntil > g.t) && Math.random() < 0.18) { m.block = 1.3; m.blockCd = 4.5; }
-      if (m.shield > 0 && !o.dot) { const s = Math.min(m.shield, F.rift ? dmg * 0.6 : dmg); m.shield -= s; dmg -= s; m.shieldT = 4; ring(m.x, m.y, m.r * 1.2, m.r * 1.5, 0.15, '#8FE3F0', 0.08); if (m.shield <= 0) { text(m.x, m.y - m.r - 0.5, 'Shield broken!', '#8FE3F0', 13); sparks(m.x, m.y, '#8FE3F0', 14, 6); } if (dmg <= 0) return 0; }
+      if (m.shield > 0 && !o.dot) { const s = Math.min(m.shield, F.rift || F.forest /* AF H12 */ ? dmg * 0.6 : dmg); m.shield -= s; dmg -= s; m.shieldT = 4; ring(m.x, m.y, m.r * 1.2, m.r * 1.5, 0.15, '#8FE3F0', 0.08); if (m.shield <= 0) { text(m.x, m.y - m.r - 0.5, 'Shield broken!', '#8FE3F0', 13); sparks(m.x, m.y, '#8FE3F0', 14, 6); } if (dmg <= 0) return 0; }
       m.hp -= dmg; m.flash = 0.09; m.hitSq = 1; g.lastHit = g.t;
       if (aqC) aqC.rec += dmg;   // the curse records the damage actually taken
       if (FD) { if (m.fiend) FD.onHit(m, dmg); else if (m.fobj) FD.objHit(m, dmg); }
@@ -433,6 +445,7 @@ GAMES.dungeon = {
       if (st.dun.seen && MON[m.type] && m.type !== 'jelly') st.dun.seen[m.type] = (st.dun.seen[m.type] || 0) + 1;
       // bosses and Super Fiends go in the book too, under their own names
       if (st.dun.seen && m.boss && !(F.fiend && F.fiend.rift)) { const key = m.fiend && F.fiend ? 'fiend' + F.fiend.id : m.bk ? 'boss' + m.bk.id : null; if (key) st.dun.seen[key] = (st.dun.seen[key] || 0) + 1; }
+      if (FR && m.af && FR.onKill && FR.onKill(m, big, how)) return;   /* AF H6: a forest body: its drops, experience and what follows are the forest's own (true: handled) */
       const E = EL(AB.el);
       if (m.boss && !m.lesser) { bossDeath(m); return; }
       if (m.lesser) { boom(m.x, m.y, 2.4, m.glow || '#FFE37A', '#FFFFFF', { n: 30, shake: 10 }); hitstop(0.08); if (!m.brute) banner('LESSER BOSS DOWN', m.bname, '#FF9F43', 1.6); for (let i = 0; i < 8; i++) drop(i % 4 === 0 ? 'hp' : i % 3 === 0 ? 'mp' : 'coin', m.x, m.y); if (accChance(0.3)) dropAcc(m.x, m.y, { bonus: 10 }); matDrop(m.x, m.y, 'lesser'); /* v564 WP */ gainXP(m.xp, m.x, m.y); api.sfx.crash(); return; }
@@ -478,7 +491,7 @@ GAMES.dungeon = {
     }
     /* (v564 WP) the smith's materials: monsters now and then, elites often, mini bosses two or three, bosses three to five (03c wepMatRoll);
        the deeper the floor (a rift: its level), the rarer. Picked up like coins; they come home win or lose */
-    const matLv = () => Math.max(F.n || 1, (F.rift && (F.rift.lvl || (typeof RIFT_BY_ID !== 'undefined' && F.rift.id && RIFT_BY_ID[F.rift.id] && RIFT_BY_ID[F.rift.id].lvl))) || 0);
+    const matLv = () => Math.max(F.n || 1, (F.rift && (F.rift.lvl || (typeof RIFT_BY_ID !== 'undefined' && F.rift.id && RIFT_BY_ID[F.rift.id] && RIFT_BY_ID[F.rift.id].lvl))) || 0, FR && FR.matLv ? FR.matLv() | 0 : 0 /* AF H12 */);
     function matDrop(x, y, who) { if (typeof wepMatRoll !== 'function' || g.trialLock) return; try { wepMatRoll(matLv(), who).forEach(id => drop('ore', x, y, id)); } catch (e) {} }
     function gotMat(id) { (g.mats || (g.mats = [])).push(id); }
     function drawOre(c, X, Y, r, id) { const M = WEP_MAT[id] || WEP_MAT.iron, rare = M.t >= 4; c.save();
@@ -590,6 +603,7 @@ GAMES.dungeon = {
     /* returns true if the hit landed */
     function hurtPet(d, src, o) {
       if (me.dead || g.won) return false;
+      if (FR && !FR.canHurt(src, o)) return false;   /* AF H7: not through a floor */
       if ((gndHit || (o && o.ground)) && !(o && o.air) && jumpAir()) { jumpCleared(); return false; }   /* v490 JB: in the air over ground-only harm (not projectiles or bodies) */
       if (me.dodge) { if (me.dodge.t < 0.24 && !(o && o.dot)) perfectDodge(); return false; }
       if (me.inv > 0 || me.ride /* v488 WC: riding a zip line or a launcher (Rift 12's islands, 20zzk3d): safe */ || me.dash || g.shieldT > 0 || g.phoenixT > 0 || (me.spin && me.spin.guard) || me.leap || (me.jump && (me.jump.kind === 'smash' || me.jump.kind === 'dive' || me.jump.kind === 'dfin')) || me.cspin /* v493 SM: diving (v526 DB: and the dive bomb; v527 DC: its spins and final smash) */) { if (g.shieldT > 0) ring(me.x, me.y, 0.6, 1.1, 0.2, '#7FD3F2', 0.1); return false; }
@@ -745,7 +759,7 @@ GAMES.dungeon = {
         // (gl is asked only by a hook that needs it: reading it wakes GLM, a WebGL context and its program; __GLM_WARM: 0 never, 1 even on a software rasteriser, for tests)
         const P = { F, M, c, T: TS, k: SK(), Tz, mons, reserve: g.reserve || [], rift: RIFT, S, Rf, monPx: (t, el) => (MON[t] ? MON[t].r * (el ? 1.35 : 1) * TS * SK() : 0),
           get gl() { if (typeof GLM === 'undefined' || (typeof window !== 'undefined' && window.__GLM_WARM === 0)) return false; try { return GLM.ok() && (!GLM.soft || window.__GLM_WARM === 1); } catch (e) { return false; } } };
-        for (const h of [Rf && Rf.preload, S && S.preload, FDd && FDd.preload]) { if (typeof h !== 'function') continue; let more = null; try { more = h(P); } catch (e) {} if (Array.isArray(more)) for (const j of more) if (typeof j === 'function') jobs.push(() => { try { j(); } catch (e) {} }); } } catch (e) {}
+        for (const h of [Rf && Rf.preload, S && S.preload, FDd && FDd.preload, FR && FR.preload ? (P2 => FR.preload(P2)) : null /* AF */]) { if (typeof h !== 'function') continue; let more = null; try { more = h(P); } catch (e) {} if (Array.isArray(more)) for (const j of more) if (typeof j === 'function') jobs.push(() => { try { j(); } catch (e) {} }); } } catch (e) {}
     }
     function switchNext() { if (party.length < 2) return; for (let k = 1; k < party.length; k++) { const i = (cur + k) % party.length; if (!party[i].down) { if (switchTo(i)) return; else break; } } if (g.swapCd > 0) text(me.x, me.y - 1.2, 'Not yet', '#CFE2FF', 12); }
     /* the party re-dressed mid-run (the Team sheet, opened from the HUD's Team button): every pet's abilities, accessories
@@ -977,6 +991,7 @@ GAMES.dungeon = {
     }
     function smashLand(J) {
       me.jump = null; me.z = 0;
+      if (FR && FR.land(J)) return;   /* AF H4: over nothing: the fall rule, no blow */
       if (blocked(me.x, me.y, me.r, 0)) unstick(me);   /* (not floor under it: back onto open ground first) */
       const ab = KIT.strong, el = AB.el, E = EL(el), base = ST.atk * (ab ? ab.mult : 1), dmg = base * JSM.k, R = JSM.r, x = me.x, y = me.y, low = jLow(), rm = !!reduceMotion;
       const n = hitArea(x, y, R, dmg, { el, src: 'strong', stun: 0.6, kb: 4 });
@@ -1029,6 +1044,7 @@ GAMES.dungeon = {
     }
     function diveLand(J) {
       me.jump = null; me.z = 0; me.hopLean = 0; me.x = J.x1; me.y = J.y1;
+      if (FR && FR.land(J)) { g.dvc = null; return; }   /* AF H4 */
       if (blocked(me.x, me.y, me.r, 0)) unstick(me);
       const ab = KIT.strong, el = AB.el, E = EL(el), base = ST.atk * (ab ? ab.mult : 1), dmg = base * JDV.k, R = JDV.r, x = me.x, y = me.y, low = jLow(), rm = !!reduceMotion;
       const n = hitArea(x, y, R, dmg, { el, src: 'strong', stun: 0.4, kb: 3.5 });
@@ -1107,6 +1123,7 @@ GAMES.dungeon = {
     }
     function finLand(J) {
       me.jump = null; me.z = 0; me.x = J.x1; me.y = J.y1; g.dvc = null;
+      if (FR && FR.land(J)) return;   /* AF H4 */
       if (blocked(me.x, me.y, me.r, 0)) unstick(me);
       const F = JCB.fin, el = AB.el, E = EL(el), base = ST.atk * (KIT.strong ? KIT.strong.mult : 1), dmg = base * F.k, R = F.r, x = me.x, y = me.y, low = jLow(), rm = !!reduceMotion;
       const n = hitArea(x, y, R, dmg, { el, src: 'strong', stun: 0.6, kb: 5 });
@@ -1147,10 +1164,12 @@ GAMES.dungeon = {
         me.z = J.z; me.vx = me.vy = 0; if (J.t >= J.dur) smashLand(J); return; }
       if (J.kind === 'leap') { me.x = lerp(J.x0, J.x1, u); me.y = lerp(J.y0, J.y1, u); me.vx = me.vy = 0; }
       J.z = J.z0 + (J.z1 - J.z0) * u + J.h * 4 * u * (1 - u); me.z = J.z;
+      if (FR && J.kind === 'hop') FR.air(J, u);   /* AF H4: the ground under a hop changes height (a shelf, a drop): the arc is kept in absolute height (J.z0, J.z, me.z rebased) */
       me.hopSq = J.dbl ? (u < 0.45 ? lerp(-0.36, 0, u / 0.45) : u < 0.88 ? lerp(0, -0.16, (u - 0.45) / 0.43) : lerp(-0.16, 0, (u - 0.88) / 0.12)) /* v491 JB: a double jump starts stretched */ : u < 0.1 ? lerp(0.42, -0.3, u / 0.1) : u < 0.5 ? lerp(-0.3, 0, (u - 0.1) / 0.4) : u < 0.88 ? lerp(0, -0.14, (u - 0.5) / 0.38) : lerp(-0.14, 0, (u - 0.88) / 0.12);
       if (u < 1) return;
       me.jump = null; me.z = J.z1; me.hopSq = 0;
       if (J.kind === 'leap') { me.x = J.x1; me.y = J.y1; if (J.done) { try { J.done(); } catch (e) { if (typeof console !== 'undefined') console.warn('JUMP leap done', e); } } if (me.ride || J.z1 > 0) return; }
+      if (FR && FR.land(J)) return;   /* AF H4: touch-down: stand, drop onto a lower walkway, or the fall rule (true: the forest has the pet) */
       g.jLand = 0.16; me.hopSq = 0.55; jumpPuff(1, true); if (api.sfx.note) api.sfx.note(170, 0.07, 'sine', 0.16, 110);
       if (J.q && !me.dead) { g.jLand = 0; me.hopSq = 0; if (J.q === 'ult') useUlt(); else useStrong(J.q); }
     }
@@ -1411,14 +1430,14 @@ GAMES.dungeon = {
       mvMod: (key, k) => { g.mvMods = g.mvMods || {}; if (k == null) delete g.mvMods[key]; else g.mvMods[key] = k; return mvModK(); },   /* (Susano O, 20k5w: see mvModK) */
       /* (hook for Fire's Nidhogg, 20k6g: free flight needs the map's size and raw tiles (tileAt is T_SOLID off the map), and
          whether the stage is drawn by hand (a rift puzzle, trial or gate, or a Super Fiend floor: its walls are too tall to fly over)) */
-      air: () => ({ w: MW, h: MH, tile: tileAt, hand: !!((F.rift && (F.rift.gate || F.rift.kind === 'puzzle')) || F.fiend) }),
+      air: () => ({ w: MW, h: MH, tile: tileAt, hand: !!((F.rift && (F.rift.gate || F.rift.kind === 'puzzle')) || F.fiend || F.forest /* AF H12 */) }),
       /* (round 4: the car's Jump lands only where the pet could walk back from: the flow field's distance, 9999 = cut off) */
       flowAt: (x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return inMap(tx, ty) ? flow[ty * MW + tx] : 9999; },
       /* (hook for Light's Sports Car, 20k4p, round 3) the car smashes the scenery it drives over, through the game's own
          break paths: a prop on a wall tile (RES: its residue, loot, sound; the tile turns to floor, the minimap repaints it,
          the flow field rebuilds on its own timer) and the pots (breakPot). Which kinds it may smash is the car's list; null
          on a stage drawn by hand (a rift puzzle, trial or gate: its props are its walls) and on a Super Fiend floor */
-      carProps: (F.rift && (F.rift.gate || F.rift.kind === 'puzzle')) || F.fiend ? null : {
+      carProps: (F.rift && (F.rift.gate || F.rift.kind === 'puzzle')) || F.fiend || F.forest /* AF H12 */ ? null : {
         propAt: (tx, ty) => (RES ? RES.propAt(tx, ty) : null),
         smashProp: (p, quiet) => { if (!RES || !p || p.broken) return false; RES.hitProp(p, 'light', 99, { quiet }); if (p.broken) { if (miniNew.length < 4096) miniNew.push(p.k); else miniNew.full = true; } return !!p.broken; },
         /* (Beast round 3, the user: chests and shrines too) a chest bursts open through breakPot (its full reward, once: a
@@ -1439,8 +1458,14 @@ GAMES.dungeon = {
     if (typeof BREAK_FX !== 'undefined') BREAK_FX.bind({ me, g, sx, sy, Tz: () => Tz(), TS: () => TS, SK: () => SK(), W: () => api.W, H: () => api.H, tile: tileAt, shake, hitstop, light, sfx: api.sfx });   // v388 D: the shared destruction effect (20b2)
     RX = DunReact.create({ me, g, mons, eshots, ST: () => ST, AB: () => AB, hitMon, text, part, boom, zap, bolt: (x, y, color) => bolts.push({ pts: skyBolt(x, y), life: 0.3, max: 0.3, color, w: 5 }), sparks, ring, light, drop, heal, banner, sfx: api.sfx, sx, sy, Tz: () => Tz() });
     RULES = F.band ? DunRules.create({ F, M, me, g, mons, R, spawnMon, lesserBoss, walkPoint, freeSpot, after, banner, flash, text, ring, part, sparks, boom, shake, drop, heal, gainMP, ST: () => ST, sfx: api.sfx, sx, sy, Tz: () => Tz() }) : null;
-    RIFT = F.rift ? DunRift.create({ F, M, me, g, mons, R, shots, party: () => party, partyCur: () => cur, petK: () => PET_K /* v388 R: the sealing draws the whole party */, spawnMon, lesserBoss, freeSpot, walkPoint, blocked, los, after, banner, flash, text, ring, part, sparks, boom, shake, light, drop, heal, gainMP, hurtPet, wipeParty /* v468 GB: the Gemini Gate's Absolute Paradox wipes the party through the existing Game Over */, hitMon, hitArea, warn: warnZone, zone: z => zones.push(z), eshot, lob, ringWave, slam, pull: X.pull, push: X.push, beamFx: X.beamFx, ST: () => ST, sfx: api.sfx, sx, sy, Tz: () => Tz(), W: () => api.W, H: () => api.H,
-      retile: () => { staleChunks(); flowT = 0; miniNew.length = 0; expV++; }, isExp: (x, y) => isExp(x, y) /* v481 CE: a rift's GPU light shown only where the floor is explored (20zo3b's prism crystals) */, winStage, unstick, splash: X.splash, slash: X.slash, say: X.say, inCone, inLine, moveEnt, bolt: X.bolt, get rift() { return RIFT; }, finishWin: () => finishWin(), props: propList, breakable: o => (RES ? RES.addExtra(o) : null), propBody: (p, hw, h) => { if (RES) RES.setBody(p, hw, h); }, hitBreakable: (p, n, el) => (RES ? RES.hitProp(p, el, n || 1) : false) /* v491 ZP: a stage's extra breakables, prop bodies, a hit */,setTile: (x, y, t) => { G[y * MW + x] = t; try { dirtyTile(x, y); } catch (e) {} }, prepTiles: list => prepTiles(list), tileAt: (x, y) => G[y * MW + x], killMon, get boss() { return g.boss; } }) : null;
+    const RIFTX = F.rift || F.forest ? { F, M, me, g, mons, R, shots, party: () => party, partyCur: () => cur, petK: () => PET_K /* v388 R: the sealing draws the whole party */, spawnMon, lesserBoss, freeSpot, walkPoint, blocked, los, after, banner, flash, text, ring, part, sparks, boom, shake, light, drop, heal, gainMP, hurtPet, wipeParty /* v468 GB: the Gemini Gate's Absolute Paradox wipes the party through the existing Game Over */, hitMon, hitArea, warn: warnZone, zone: z => zones.push(z), eshot, lob, ringWave, slam, pull: X.pull, push: X.push, beamFx: X.beamFx, ST: () => ST, sfx: api.sfx, sx, sy, Tz: () => Tz(), W: () => api.W, H: () => api.H,
+      retile: () => { staleChunks(); flowT = 0; miniNew.length = 0; expV++; }, isExp: (x, y) => isExp(x, y) /* v481 CE: a rift's GPU light shown only where the floor is explored (20zo3b's prism crystals) */, winStage, unstick, splash: X.splash, slash: X.slash, say: X.say, inCone, inLine, moveEnt, bolt: X.bolt, get rift() { return RIFT; }, finishWin: () => finishWin(), props: propList, breakable: o => (RES ? RES.addExtra(o) : null), propBody: (p, hw, h) => { if (RES) RES.setBody(p, hw, h); }, hitBreakable: (p, n, el) => (RES ? RES.hitProp(p, el, n || 1) : false) /* v491 ZP: a stage's extra breakables, prop bodies, a hit */,setTile: (x, y, t) => { G[y * MW + x] = t; try { dirtyTile(x, y); } catch (e) {} }, prepTiles: list => prepTiles(list), tileAt: (x, y) => G[y * MW + x], killMon, get boss() { return g.boss; } } : null;
+    /* AF (5.4): the forest's module gets what a rift's gets, and (H9): the screen and the camera, the keys and the stick, the lists a floor-aware
+       rule must read (zones, enemy shots, pickups), the monsters' own API (ai), boss making with a level's floor (makeBoss(B, { lesser, F, name })),
+       the ground painter's cache (warmView, stale), the flow field (flowAt), the run's loot (takeLoot) and the stage's end (finish, result) */
+    RIFT = F.rift ? DunRift.create(RIFTX) : F.forest ? (FR = AF.game.create(Object.assign(RIFTX, { api, cam, keys: api.keys, stick: () => stickVec(), zones, eshots, picks, ai: X, makeBoss, nearestMon, aggroPack, gainXP, hitstop,
+      jumpAir, size: () => SIZE, TS: () => TS, SK: () => SK(), toWorld: (x, y) => toWorld(x, y), warmView: (z, x, y, secs) => warmView(z, x, y, secs), stale: () => staleChunks(), flowAt: (x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return inMap(tx, ty) ? flow[ty * MW + tx] : 9999; },
+      takeLoot: () => takeLoot(), collectAll: () => collectAll(), hud: o => api.hud(o), finish: (win, msg) => api.finish(!!win, result(!!win, msg || '')), anima: () => AN, vehOn: () => vehOn() }))) : null;
     if (RULES && RULES.blocks('nosummon') && AN) { AN.ready = () => false; AN.summon = () => { text(me.x, me.y - 1.1, 'Cursed: no summons', '#E07BF0', 13); api.sfx.wrong(); }; }
     const FD = F.fiend ? DunFiend.create({ F, M, me, g, mons, eshots, ST: () => ST, AB: () => AB, e8Of, zone: z => zones.push(z), sfx: api.sfx, spawnMon, walkPoint, moveEnt, blocked, los, hurtPet, wipeParty, hitMon, eshot, banner, flash, shake, boom, ring, sparks, part, text, light, drop, heal, gainMP, after, zap,
       bolt: (x, y, color) => bolts.push({ pts: skyBolt(x, y), life: 0.3, max: 0.3, color, w: 5 }), sx, sy, Tz: () => Tz(), W: () => api.W, H: () => api.H, me }) : null;
@@ -1458,11 +1483,11 @@ GAMES.dungeon = {
       if (m.kbx || m.kby) {
         if (m.mv === 2) { m.x += m.kbx * dt; m.y += m.kby * dt; } else moveEnt(m, m.kbx * dt, m.kby * dt, 1);
         m.kbx *= Math.pow(0.02, dt); m.kby *= Math.pow(0.02, dt); if (Math.abs(m.kbx) + Math.abs(m.kby) < 0.05) m.kbx = m.kby = 0;
-        if (!m.boss && m.mv === 0 && gapAt(Math.floor(m.x), Math.floor(m.y)) && !m.hop) { m.falling = 0.55; m.fallGap = M.BI[Math.floor(m.y) * MW + Math.floor(m.x)]; aggroPack(m); return; }
+        if (!m.boss && m.mv === 0 && gapAt(Math.floor(m.x), Math.floor(m.y)) && !m.hop && !(FR && FR.holds(m)) /* AF H6: on a walkway over the gap */) { m.falling = 0.55; m.fallGap = M.BI[Math.floor(m.y) * MW + Math.floor(m.x)]; aggroPack(m); return; }
         if (m.mv === 0 && !m.hop && blocked(m.x, m.y, m.r, 0)) settle(m, 0);
       }
       if (m.mv === 0 && !m.hop && walkAt(Math.floor(m.x), Math.floor(m.y))) { m.wx = m.x; m.wy = m.y; }
-      if (m.mv !== 2 && m.aggro && !m.boss && !m.still && !m.hop) {
+      if (m.mv !== 2 && m.aggro && !m.boss && !m.still && !m.hop && !m.af /* AF H6: a forest body is never teleported beside the pet */) {
         const tk = Math.floor(m.y) * MW + Math.floor(m.x), d0 = hyp(me.x - m.x, me.y - m.y);
         const far = d0 < 14 && (m.mv === 0 ? flow[tk] >= 9999 : (d0 > 6 && flow[tk] >= 9999 && ((m.losT = (m.losT || 0) - dt) > 0 ? m.losOk === false : (m.losT = 0.5, (m.losOk = los(m.x, m.y, me.x, me.y)) === false))));
         m.lostT = far ? (m.lostT || 0) + dt : 0;
@@ -1477,6 +1502,7 @@ GAMES.dungeon = {
       const dx = me.x - m.x, dy = me.y - m.y, d = hyp(dx, dy) || 0.001;
       if (!m.aggro) {
         if (m.type === 'gremlin') { m.aggro = true; return; }
+        if (FR && m.af) { FR.idle(m, dt, d); return; }   /* AF H6: a forest body grazes, patrols and rouses by its pack's rule, not by the 7 tiles */
         if (d < 7 && (m.mv === 2 || los(m.x, m.y, me.x, me.y))) aggroPack(m);
         return;
       }
@@ -1512,6 +1538,7 @@ GAMES.dungeon = {
     }
     function updBoss(m, dt) {
       if (m.fiend) { if (FD) FD.updBoss(m, dt); return; }
+      if (FR && m.af) { FR.boss(m, dt); return; }   /* AF H6: a roaming mini-boss: its own move runner (30g) */
       if (m.lesser && !m.aggro) { if (hyp(me.x - m.x, me.y - m.y) < 9 && los(m.x, m.y, me.x, me.y)) { m.aggro = true; if (!m.brute) banner(m.bname.toUpperCase(), 'A lesser boss', m.glow || '#FF9F43', 1.6); ring(m.x, m.y, 0.3, 4, 0.7, m.glow || '#FF9F43', 0.35); api.sfx.hum(); } else return; }
       const B = m.bk, dx = me.x - m.x, dy = me.y - m.y, d = hyp(dx, dy) || 1, a = Math.atan2(dy, dx);
       if (m.act === 'enter') {
@@ -1574,6 +1601,7 @@ GAMES.dungeon = {
     /* how far the pet is into the dark: 0 at the door's foot .. 1 gone */
     const exitK = () => (g.exitIn ? clamp(g.exitIn.t / g.exitIn.dur, 0, 1) : 0);
     // a won floor sweeps up whatever is still lying on it, accessories too
+    function takeLoot() { const r = { coins: g.coins, gems: g.gems.slice(), accs: g.accs.slice(), mats: (g.mats || []).slice(), kills: g.kills, xp: g.xp, food: Object.assign({}, g.food) }; g.coins = 0; g.gems.length = 0; g.accs.length = 0; if (g.mats) g.mats.length = 0; g.kills = 0; g.xp = 0; g.food = {}; return r; }   /* AF H9 */
     function collectAll() { for (const p of picks) { if (p.got) continue; if (p.kind === 'coin') g.coins += Math.round(p.v * (g.buff.fortune > 0 ? 2 : 1) * (1 + accK('gold'))); if (p.kind === 'gem') g.gems.push(p.gem); if (p.kind === 'food') gotFood(p.food); if (p.kind === 'acc') g.accs.push(p.acc); if (p.kind === 'ore') gotMat(p.mat); } picks.length = 0; }
     function gotFood(k) { st.pantry[k] = Math.min(999, (st.pantry[k] || 0) + 1); g.food[k] = (g.food[k] || 0) + 1; }
 
@@ -1956,7 +1984,7 @@ GAMES.dungeon = {
       } else if (!me.dead) {
         if (tile === T_ICE) { me.vx += (mx * spd - me.vx) * Math.min(1, dt * 2.2); me.vy += (my * spd - me.vy) * Math.min(1, dt * 2.2); }
         else { me.vx = mx * spd; me.vy = my * spd; }
-        moveEnt(me, me.vx * dt, me.vy * dt, 0);
+        moveEnt(me, me.vx * dt, me.vy * dt, FR ? FR.petMode() : 0);   /* AF H4: in a hop the pet crosses gaps as a flier does, and lands by the forest's rule (jumpTick) */
         if (me.castT > 0) me.castT -= dt;
         { const mvW = !!(mx || my); me.wph = (me.wph || 0) + dt * (mvW ? 9 : 3.4); }
         if (mx || my) { const mm = hyp(mx, my); me.ax = mx / mm; me.ay = my / mm; me.bob += dt * 12; if (Math.random() < dt * 6) part({ kind: 'smoke', x: me.x - mx * 0.2, y: me.y + 0.12, vx: -mx * 0.6, vy: -0.3, life: 0.4, max: 0.4, size: 0.1 + 0.06 * SIZE, color: PB.out ? 'rgba(220,230,210,' : 'rgba(200,190,230,' }); }
@@ -2131,8 +2159,8 @@ GAMES.dungeon = {
       for (const p of picks) {
         p.t += dt; p.vz -= 18 * dt; p.z = Math.max(0, p.z + p.vz * dt); if (p.z === 0) { p.vz = Math.abs(p.vz) > 2 ? -p.vz * 0.4 : 0; p.vx *= 0.8; p.vy *= 0.8; }
         const dx = me.x - p.x, dy = me.y - p.y, d = hyp(dx, dy), reach = g.pw.magnet ? 2.8 + 3 * g.pw.magnet : 2.8;
-        if (p.t > 0.35 && d < reach) { const pull = 9 * (1 - d / reach) + 3; p.x += dx / (d || 1) * pull * dt; p.y += dy / (d || 1) * pull * dt; } else { p.x += p.vx * dt; p.y += p.vy * dt; if (blocked(p.x, p.y, 0.1, 0)) { p.x -= p.vx * dt; p.y -= p.vy * dt; p.vx = p.vy = 0; } }
-        if (d < 0.5 && p.t > 0.25) {
+        if (p.t > 0.35 && d < reach && (!FR || FR.canPick(p)) /* AF H7 */) { const pull = 9 * (1 - d / reach) + 3; p.x += dx / (d || 1) * pull * dt; p.y += dy / (d || 1) * pull * dt; } else { p.x += p.vx * dt; p.y += p.vy * dt; if (blocked(p.x, p.y, 0.1, 0)) { p.x -= p.vx * dt; p.y -= p.vy * dt; p.vx = p.vy = 0; } }
+        if (d < 0.5 && p.t > 0.25 && (!FR || FR.canPick(p)) /* AF H7: not through a floor */) {
           p.got = true;
           if (p.kind === 'coin') { const v = Math.round(p.v * (g.buff.fortune > 0 ? 2 : 1) * (g.pw.magnet ? 2 : 1) * (1 + accK('gold'))); g.coins += v; api.sfx.coin(); text(me.x + 0.4, me.y - 0.8, '+' + v, '#FFD447', 12, { life: 0.6, max: 0.6 }); }
           else if ((p.kind === 'hp' || p.kind === 'mp') && g.frostbite > 0) { text(me.x, me.y - 1.1, 'Frostbite: it does not heal', '#9FD8F0', 13); api.sfx.wrong(); }   // (frostbite: healing items do nothing)
@@ -2267,8 +2295,9 @@ GAMES.dungeon = {
       keys.forEach(k => { const o = prepped.get(k); if (o) { freeChunk(o.cv); prepped.delete(k); } prepQ.push({ k, list: list.map(q => q.slice()) }); }); }
     function prepOne() { const job = prepQ.shift(); if (!job) return false; if (job.list.every(([x, y, t]) => G[y * MW + x] === t)) return true;   /* (already done: its retile repainted it) */ const i = job.k.indexOf(','), cx = +job.k.slice(0, i), cy = +job.k.slice(i + 1), was = job.list.map(([x, y]) => G[y * MW + x]);
       const k2 = Math.max(1, Math.round(TS * Math.min(arc.dpr || 1, 1.5))) / TS;
-      try { job.list.forEach(([x, y, t]) => { G[y * MW + x] = t; }); prepped.set(job.k, { cv: DunWorld.chunk(M, cx, cy, TS, k2), list: job.list, TS, k2 }); } catch (e) {} finally { job.list.forEach(([x, y], n) => { G[y * MW + x] = was[n]; }); }
+      try { job.list.forEach(([x, y, t]) => { G[y * MW + x] = t; }); prepped.set(job.k, { cv: chunkPic(cx, cy, k2), list: job.list, TS, k2 }); } catch (e) {} finally { job.list.forEach(([x, y], n) => { G[y * MW + x] = was[n]; }); }
       return true; }
+    const chunkPic = (cx, cy, k2) => (FR && FR.chunk && FR.chunk(cx, cy, TS, k2)) || DunWorld.chunk(M, cx, cy, TS, k2);   /* AF: the forest's ground, cliffs and water, a chunk at a time, in this cache and its budget */
     const dropPrep = k => { const o = prepped.get(k); if (o) { prepped.delete(k); freeChunk(o.cv); } };
     const freeChunk = cv => { try { if (cv && cv.getContext) cv.width = cv.height = 1; } catch (e) {} };
     function getChunk(cx, cy, mayPaint, mayFresh) {
@@ -2280,10 +2309,10 @@ GAMES.dungeon = {
       const key = cx + ',' + cy;
       let c = chunks.get(key);
       if (c && stale.has(key) && prepped.has(key)) { const o = prepped.get(key); prepped.delete(key); if (o.TS === TS && o.k2 === k2 && o.list.every(([x, y, t]) => G[y * MW + x] === t)) { stale.delete(key); chunks.delete(key); chunks.set(key, o.cv); freeChunk(c); return o.cv; } freeChunk(o.cv); }   // (v447 K: painted ahead)
-      if (c && stale.has(key) && mayFresh) { const n = DunWorld.chunk(M, cx, cy, TS, k2); stale.delete(key); dropPrep(key); chunks.delete(key); chunks.set(key, n); freeChunk(c); return n; }   // (v447 K)
+      if (c && stale.has(key) && mayFresh) { const n = chunkPic(cx, cy, k2); stale.delete(key); dropPrep(key); chunks.delete(key); chunks.set(key, n); freeChunk(c); return n; }   // (v447 K)
       if (c) { chunks.delete(key); chunks.set(key, c); return c; }
       if (!mayPaint) return null;
-      c = DunWorld.chunk(M, cx, cy, TS, k2); dropPrep(key);
+      c = chunkPic(cx, cy, k2); dropPrep(key);
       chunks.set(key, c);
       if (chunks.size > CHUNK_MAX) { const k = farChunk() || chunks.keys().next().value; chunks.delete(k); stale.delete(k); }
       return c;
@@ -2300,16 +2329,16 @@ GAMES.dungeon = {
        explored mask blurred over about two tiles (two 3 x 3 passes on the tiles), sampled smoothly at FOGS pixels a tile, so it
        is a soft rounded shade whatever the browser does when it enlarges it. Only the tiles round what was just explored are
        worked out again (fogBox). window.__FOG_OLD = 1: as v466 */
-    const FOGS = (typeof window !== 'undefined' && window.__FOG_OLD === 1) ? 1 : 4, FW = MW * FOGS, FH = MH * FOGS;
+    const FOGS = (typeof window !== 'undefined' && window.__FOG_OLD === 1) ? 1 : 4, NOFOG = !!F.forest /* AF H2: a 656 x 704 map would ask ~60 MB of fog here; the forest has none */, FW = NOFOG ? 1 : MW * FOGS, FH = NOFOG ? 1 : MH * FOGS;
     const fogC = document.createElement('canvas'); fogC.width = FW; fogC.height = FH;
     const fogX = fogC.getContext('2d'); let fogDirty = true, fogBox = null;
     // (the fog's pixels are kept here, in the page's own memory, and only ever written to the canvas: reading a canvas
     // back stalls until everything drawn so far is finished, which cost more than the rest of the overlay together)
     const fogImg = fogX.createImageData(FW, FH), FOGRGB = hexRGB(PB.fog || FOG_COL[F.biome] || '#07050E');
     { const d = fogImg.data; for (let i = 0; i < FW * FH; i++) { d[i * 4] = FOGRGB[0]; d[i * 4 + 1] = FOGRGB[1]; d[i * 4 + 2] = FOGRGB[2]; d[i * 4 + 3] = 255; } }
-    const fogA = new Float32Array(MW * MH).fill(1), fogT = new Float32Array(MW * MH);
+    const fogA = new Float32Array(NOFOG ? 1 : MW * MH).fill(1), fogT = new Float32Array(NOFOG ? 1 : MW * MH);
     const fogMark = (x, y) => { if (!fogBox) fogBox = [x, y, x, y]; else { if (x < fogBox[0]) fogBox[0] = x; if (y < fogBox[1]) fogBox[1] = y; if (x > fogBox[2]) fogBox[2] = x; if (y > fogBox[3]) fogBox[3] = y; } };
-    function fogSync() { if (!fogDirty) return; fogDirty = false; const d = fogImg.data;
+    function fogSync() { if (!fogDirty || NOFOG) return; fogDirty = false; const d = fogImg.data;
       if (FOGS === 1) { for (let i = 0; i < MW * MH; i++) if (explored[i]) d[i * 4 + 3] = 0; fogX.putImageData(fogImg, 0, 0); return; }
       const B = fogBox || [0, 0, MW - 1, MH - 1]; fogBox = null; const cX = x => x < 0 ? 0 : x >= MW ? MW - 1 : x, cY = y => y < 0 ? 0 : y >= MH ? MH - 1 : y, raw = (x, y) => explored[cY(y) * MW + cX(x)] ? 0 : 1;   /* v515 SE: past the map's edge reads as its edge tile (it read as fog: a dark band along the edge, cut off hard where the fog stops, over the open sky) */
       const x0 = Math.max(0, B[0] - 3), y0 = Math.max(0, B[1] - 3), x1 = Math.min(MW - 1, B[2] + 3), y1 = Math.min(MH - 1, B[3] + 3);
@@ -2343,7 +2372,7 @@ GAMES.dungeon = {
       if (open) {
         const rl = g.roll.a ? 1 : 0, X0 = Math.max(rl ? -W : 0, Math.floor(sx(bx0 - 1))), Y0 = Math.max(rl ? -H : 0, Math.floor(sy(by0 - 1))), X1 = Math.min(rl ? 2 * W : W, Math.ceil(sx(bx1 + 2))), Y1 = Math.min(rl ? 2 * H : H, Math.ceil(sy(by1 + 2)));
         if (X1 > X0 && Y1 > Y0) { c.save(); c.beginPath(); c.rect(X0, Y0, X1 - X0, Y1 - Y0); c.clip();
-          if (!SKIP.backdrop) DunWorld.backdrop(c, PB.gap, W, H, cam.x, cam.y, T, g.t); else { c.fillStyle = PB.bg; c.fillRect(0, 0, W, H); }
+          if (FR && FR.backdrop && FR.backdrop(c, W, H, T)) { /* AF: the forest's far view, in the same clipped box */ } else if (!SKIP.backdrop) DunWorld.backdrop(c, PB.gap, W, H, cam.x, cam.y, T, g.t); else { c.fillStyle = PB.bg; c.fillRect(0, 0, W, H); }
           c.restore(); }
       }
       // gaps from another land (a lava pool on a sky floor) get their own look
@@ -2487,6 +2516,7 @@ GAMES.dungeon = {
       if (m.fobj) { if (FD) FD.drawObj(c, m, X, Yg); return; }
       if (!m.under && !m.fiend) { c.fillStyle = 'rgba(0,0,0,.32)'; c.beginPath(); c.ellipse(X, Yg + r * 0.82, r * (0.95 - Math.min(0.4, z / T * 0.15)), r * 0.3, 0, 0, 6.283); c.fill(); }
       if (m.fiend) { if (FD) FD.drawBoss(c, m, X, Yg); return; }
+      if (FR && m.af && m.boss && FR.drawBoss && FR.drawBoss(c, m, X, Yg - z, r)) return;   /* AF H6 */
       if (m.boss) { drawBoss(c, m, X, Yg - z, r); return; }
       if (m.falling != null) { const u = 1 - m.falling / 0.55; c.save(); c.globalAlpha = 1 - u; c.translate(X, Yg + u * T * 0.8); c.scale(1 - u * 0.7, 1 - u * 0.7); c.rotate(u * 4); const s = DunArt.monSprite(m.type, m.r * TS * SK(), m.ph, m.color, '', false), k2 = g.zoom / SK(); c.drawImage(s.cv, -s.half * k2, -s.half * k2, s.half * 2 * k2, s.half * 2 * k2); c.restore(); return; }
       const lit = hyp(m.x - me.x, m.y - me.y) < 8;
@@ -3207,7 +3237,8 @@ GAMES.dungeon = {
       c.save(); c.beginPath(); c.rect(mx0, my0, mm, mm); c.clip();
       // the explored ground: one picture of the whole floor, a cell a tile, added to as tiles are explored; the window round
       // the pet is cut out of it
-      { const k = arc.dpr || 1, cpx = cell * k;
+      const afMini = FR ? !!(FR.mini && FR.mini(c, { x0: mx0, y0: my0, mm, cell, cx: cxm, cy: cym, W, H })) : null;   /* AF H2: the forest draws its own window (30j), from AF_TERRAIN: true, and the marks below are its own too */
+      if (afMini === null) { const k = arc.dpr || 1, cpx = cell * k;
         const tile = i => { const t = G[i]; if (!T_WALK[t]) return; const tx = i % MW, ty = (i - tx) / MW, X0 = Math.round(tx * cpx), Y0 = Math.round(ty * cpx); miniMap.x.fillStyle = t === T_BRIDGE ? 'rgba(232,180,120,.6)' : 'rgba(200,190,240,.45)'; miniMap.x.fillRect(X0, Y0, Math.round((tx + 1) * cpx) - X0, Math.round((ty + 1) * cpx) - Y0); };
         if (!miniMap || miniMap.cpx !== cpx || miniNew.full) {
           const cv = (miniMap && miniMap.cv) || document.createElement('canvas'); cv.width = Math.ceil(MW * cpx); cv.height = Math.ceil(MH * cpx);
@@ -3220,17 +3251,17 @@ GAMES.dungeon = {
         sw = Math.min(sw, miniMap.cv.width - sx0); sh = Math.min(sh, miniMap.cv.height - sy0);
         if (sw > 0 && sh > 0) c.drawImage(miniMap.cv, sx0, sy0, sw, sh, dx, dy, sw * sc, sh * sc);
         { const rm2 = RIFT && RIFT.self && RIFT.self.mod; if (rm2 && rm2.mini) try { rm2.mini(c, { x0: mx0, y0: my0, mm, cell, cx: cxm, cy: cym, cpx }); } catch (e) {} } }   /* v488 WC: a stage's own marks on the map (Rift 12's islands and their zip lines / launchers, 20zzk3d) */
-      const left = mons.filter(m => !m.dead);
+      const left = afMini ? [] : mons.filter(m => !m.dead);
       for (const s of shrines) if (!s.used && isExp(s.x, s.y)) { c.fillStyle = SHRINES[s.kind].color; c.beginPath(); c.arc(mx0 + (s.x - cxm + 13) * cell, my0 + (s.y - cym + 13) * cell, 3, 0, 6.283); c.fill(); }
       // the monsters within the map's window, a path for each kind of dot
       { const dots = new Map(), small = left.length <= 6;
         for (const m of left) { if (Math.abs(m.x - cxm) > 14 || Math.abs(m.y - cym) > 14) continue; const col = m.boss ? '#FF5C5C' : m.type === 'gremlin' ? '#9BD15E' : m.elite ? '#FFD447' : '#FF7A8A', r = m.boss ? 4 : m.type === 'gremlin' ? 3.4 : small ? 2.6 : 1.8, key = col + r;
           let d = dots.get(key); if (!d) dots.set(key, d = { col, r, pts: [] }); d.pts.push(mx0 + (m.x - cxm + 13) * cell, my0 + (m.y - cym + 13) * cell); }
         dots.forEach(d => { c.fillStyle = d.col; c.beginPath(); for (let i = 0; i < d.pts.length; i += 2) { c.moveTo(d.pts[i] + d.r, d.pts[i + 1]); c.arc(d.pts[i], d.pts[i + 1], d.r, 0, 6.283); } c.fill(); }); }
-      if (RIFT) { const marks = []; if (RIFT.exit) marks.push([RIFT.exit.x, RIFT.exit.y, RIFT.done ? '#8FE0A6' : 'rgba(143,224,166,.45)', true]); const h = RIFT.hintObj && RIFT.hintObj(); if (h) marks.push([h.x, h.y, '#FFE37A', false]);
+      if (RIFT && !FR) { const marks = []; if (RIFT.exit) marks.push([RIFT.exit.x, RIFT.exit.y, RIFT.done ? '#8FE0A6' : 'rgba(143,224,166,.45)', true]); const h = RIFT.hintObj && RIFT.hintObj(); if (h) marks.push([h.x, h.y, '#FFE37A', false]);
         marks.forEach(([wx, wy, col, door]) => { let px = (wx - cxm + 13) * cell, py = (wy - cym + 13) * cell; const edge = px < 4 || py < 4 || px > mm - 4 || py > mm - 4; px = Math.max(5, Math.min(mm - 5, px)); py = Math.max(5, Math.min(mm - 5, py)); c.save(); c.translate(mx0 + px, my0 + py); c.fillStyle = col; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1; if (door) { GFX.rr(c, -4, -5, 8, 10, 2); c.fill(); c.stroke(); } else { c.rotate(g.t * 3); c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? 2 : 5; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath(); c.fill(); c.stroke(); } if (edge) { c.globalAlpha = 0.5 + 0.5 * Math.sin(g.t * 8); c.beginPath(); c.arc(0, 0, 7, 0, 6.283); c.strokeStyle = col; c.lineWidth = 1.5; c.stroke(); } c.restore(); }); }
       for (const s2 of stones) if (!s2.got && isExp(s2.x, s2.y)) { c.fillStyle = POWERS[s2.kind].color; c.beginPath(); c.arc(mx0 + (s2.x - cxm + 13) * cell, my0 + (s2.y - cym + 13) * cell, 2.6, 0, 6.283); c.fill(); }
-      c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(mx0 + 13 * cell + (me.x - cxm) * cell, my0 + 13 * cell + (me.y - cym) * cell, 3, 0, 6.283); c.fill();
+      if (!afMini) { c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(mx0 + 13 * cell + (me.x - cxm) * cell, my0 + 13 * cell + (me.y - cym) * cell, 3, 0, 6.283); c.fill(); }
       c.restore(); if (HPF) HPF('hud:map');
       /* v526 OB: the objectives, summed up under the minimap. The user (2026-12-15): "Summarize and put every stage/level's
          objectives in the corner right, just under the map, for example if player have to destroy the 3 crystals put it here
@@ -3375,9 +3406,9 @@ GAMES.dungeon = {
       const W = api.W, H = api.H;
       SLEEK.banners(c, banners, W, H, g.t);
       if (g.intro > 0) {
-        const spec = F.rift ? { kicker: F.name.toUpperCase(), title: F.rift.name.toUpperCase(), subs: [[F.rift.kind === 'boss' ? `${F.bossName} waits ahead` : RIFT ? RIFT.goal() : '', '#FFE9A0']], color: PB.accent }
+        const spec = F.forest ? (FR && FR.intro && FR.intro()) || null /* AF: the forest's own card, or none */ : F.rift ? { kicker: F.name.toUpperCase(), title: F.rift.name.toUpperCase(), subs: [[F.rift.kind === 'boss' ? `${F.bossName} waits ahead` : RIFT ? RIFT.goal() : '', '#FFE9A0']], color: PB.accent }
           : { kicker: PB.name.toUpperCase(), title: `FLOOR ${F.n}`, subs: [M.sec && M.sec !== F.biome ? [`with parts of ${BIOMES[M.sec].name}${M.ter ? ' and ' + BIOMES[M.ter].name : ''}`, 'rgba(232,224,255,.92)'] : null, [F.boss ? `Finale: ${F.bossName} waits in the arena` : `Guardian: ${F.bossName}`, '#FFE9A0']].filter(Boolean), color: PB.accent };
-        SLEEK.intro(c, W, H, spec, Math.min(1, g.intro / 0.6));
+        if (spec) SLEEK.intro(c, W, H, spec, Math.min(1, g.intro / 0.6));
       }
     }
     // (a test can time the frame's pieces: with g.prof set, each piece is flushed and its time added there)
@@ -3417,7 +3448,7 @@ GAMES.dungeon = {
       for (const p of propList) if (!p.broken && visP(p.x, p.y) && (explored[p.k] || explored[Math.min(MH - 1, Math.floor(p.y) + 1) * MW + Math.floor(p.x)])) ents.push([p.y, 1, p]);
       for (const p of pots) if (!p.broken && vis(p.x, p.y) && isExp(p.x, p.y)) ents.push([p.y + 0.3, 2, p]);
       for (const s of shrines) if (!s.broken && vis(s.x, s.y) && isExp(s.x, s.y)) ents.push([s.y + 0.3, 3, s]);   /* (!broken: smashed by a vehicle, 20k0v) */
-      for (const m of mons) if (!m.dead && vis(m.x, m.y) && (isExp(m.x, m.y) || (m.boss && m.act !== 'sleep'))) ents.push([m.y + (m.boss ? 0.3 : 0), 4, m]);
+      for (const m of mons) if (!m.dead && vis(m.x, m.y) && (isExp(m.x, m.y) || (m.boss && m.act !== 'sleep')) && !(FR && FR.hides && FR.hides(m)) /* AF H7 */) ents.push([m.y + (m.boss ? 0.3 : 0), 4, m]);
       ents.push([me.y + 0.01, 5, null]);
       helpers.forEach(h => { if (h.kind !== 'mirror') ents.push([h.y, 6, h]); });   /* v483 MO: Mirror Image's orb is light, drawn in the shots' GPU pass (drawMirrorOrbs), not a copy of the pet */
       for (const s of stones) if (!s.got && vis(s.x, s.y)) ents.push([s.y, 7, s]);
@@ -3582,7 +3613,11 @@ GAMES.dungeon = {
         text(me.x, me.y - 1.3, info.lvAdd ? `${info.name} · +${up} pet levels!` : `${info.name} · +${fx} XP${up ? ' · LEVEL UP!' : ''}`, '#9BD178', 14); api.sfx.yum(); sparks(me.x, me.y - 0.5, '#9BD178', 10, 4);
         return true;
       },
+      /* AF H9: the run's loot so far, handed over and zeroed (the forest banks it at camps, every 20 s out of combat, on leave and on page hide);
+         food is already in the pantry (gotFood) and experience on the pets: they are reported, not owed */
+      takeLoot() { return takeLoot(); },
       destroy() { if (AN) AN.stop(); if (WEAP) WEAP.end();
+        try { if (FR && FR.destroy) FR.destroy(); } catch (e) {}   /* AF: the forest's modules let go of what they hold */
         try { if (typeof SNAKEFLAME_GL !== 'undefined') SNAKEFLAME_GL.release(); } catch (e) {}   /* v450 SF: Snake Flame's GPU buffers given back with the stage (its meshes kept for the next one) */
         try { if (typeof MOBY_GL !== 'undefined') MOBY_GL.release(); } catch (e) {}   /* v450 MD: Moby Dick's GPU buffers given back with the stage (its mesh kept for the next one) */
         try { if (typeof GOLDEAGLE_GL !== 'undefined') GOLDEAGLE_GL.release(); } catch (e) {}   /* v451 GE: Golden Eagle's GPU buffers given back with the stage (its meshes kept for the next one) */
@@ -3635,7 +3670,7 @@ GAMES.dungeon = {
       up(x, y, id) {
         if (id === stick.id) { const quick = !stick.adopt && x >= 0 && stick.far < 12 && g.t - stick.t0 < 0.35, ox = stick.ox, oy = stick.oy; stick.id = null; if (quick) tapAt(ox, oy); return; }   // a quick tap there still attacks
         holds.delete(id); },
-      key(kk, on) { if (!on) return; { const pk = { ab2: 'u', dodge: 'd', ab1: 's1', ab3: 's2', ab4: 's3', swap: 'sw', jump: 'j' /* v490 JB */ }[kk]; if (pk) SLEEK.press(RIFT && RIFT.hud && RIFT.hud() && (kk === 'ab1' || kk === 'ab2') ? 'rh' : pk); }   /* v483 UB: a key shows its button pressed */ if (RIFT && (kk === 'tap' || kk === 'up' || kk === 'jump') && RIFT.tap(0, 0)) return; if (RIFT && RIFT.hud && RIFT.hud()) { if (kk === 'ab2' || kk === 'ab1') RIFT.act(); if (kk !== 'tap') return; } if (kk === 'swap') { switchNext(); return; } if (kk === 'carjump') { carJump(); return; } /* (Sports Car's Jump, J: nothing on foot) */ if (kk === 'ab2') useUlt(); else if (kk === 'dodge') dodge(); else if (kk === 'jump') jumpPress(); /* v490 JB: Space jumps (a device's action when one is offered; the car's Jump in a vehicle) */ else if (kk === 'ab1' || kk === 'drop') useStrong('strong'); else if (kk === 'ab3') useStrong('strong2'); else if (kk === 'ab4') useStrong('strong3'); else if (kk === 'ab5') { if (AN) AN.summon(); } else if (kk === 'tap') { g.tapAim = Object.assign(aim(), { key: true }); g.tapBuf = 0.3; if (tryFire(g.tapAim)) g.tapBuf = 0; } g.movedOnce = true; },
+      key(kk, on) { if (FR && FR.key && FR.key(kk, !!on)) return;   /* AF H5: the forest's own keys (interact, map) and its open sheets take a key first, press and release */ if (!on) return; { const pk = { ab2: 'u', dodge: 'd', ab1: 's1', ab3: 's2', ab4: 's3', swap: 'sw', jump: 'j' /* v490 JB */ }[kk]; if (pk) SLEEK.press(RIFT && RIFT.hud && RIFT.hud() && (kk === 'ab1' || kk === 'ab2') ? 'rh' : pk); }   /* v483 UB: a key shows its button pressed */ if (RIFT && !FR && (kk === 'tap' || kk === 'up' || kk === 'jump') && RIFT.tap(0, 0)) return; if (RIFT && RIFT.hud && RIFT.hud()) { if (kk === 'ab2' || kk === 'ab1') RIFT.act(); if (kk !== 'tap') return; } if (kk === 'swap') { switchNext(); return; } if (kk === 'carjump') { carJump(); return; } /* (Sports Car's Jump, J: nothing on foot) */ if (kk === 'ab2') useUlt(); else if (kk === 'dodge') dodge(); else if (kk === 'jump') jumpPress(); /* v490 JB: Space jumps (a device's action when one is offered; the car's Jump in a vehicle) */ else if (kk === 'ab1' || kk === 'drop') useStrong('strong'); else if (kk === 'ab3') useStrong('strong2'); else if (kk === 'ab4') useStrong('strong3'); else if (kk === 'ab5') { if (AN) AN.summon(); } else if (kk === 'tap') { g.tapAim = Object.assign(aim(), { key: true }); g.tapBuf = 0.3; if (tryFire(g.tapAim)) g.tapBuf = 0; } g.movedOnce = true; },
       update, draw,
       idle(dt) { update(dt * 0.5); },
     };
