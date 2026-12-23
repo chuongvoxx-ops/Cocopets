@@ -42,6 +42,85 @@ const BAHA_FX = (() => {
   /* a quad of light whose kind reads three more numbers from r g b */
   function litQuad(Q, kind, x, y, ux, uy, vx, vy, a, q0, q1, q2, c0, c1, c2) { if (!(a > 0.004)) return; const A = room(Q, false, 6); let o = Q.nl * 12; for (let j = 0; j < 6; j++) { const su = QV[j][0], sv = QV[j][1]; o = vtx(Q, A, o, x + ux * su + vx * sv, y + uy * su + vy * sv, su, sv, kind, c0 || 0, c1 || 0, c2 || 0, a, q0 || 0, q1 || 0, q2 || 0); } Q.nl += 6; }
 
+  /* ===== FXC: the cloud of Final Judgement as ONE ray-marched volume (fire and smoke), one quad a frame =====
+     Its own small program on the mesh system's context (GLM.canvas: no second WebGL context), compiled in the background as he arrives and drawn once into a 16 px pass then.
+     The world here is the volumes' (x right, y toward the view, z up, tiles, round the impact; the same oblique view). The shape is a distance: a rolling ring and a dome (the cap), a flared
+     stem, a low ring of dust rolling out on the ground, the fireball; its surface is pushed out by billows (|noise| in four sizes, so round heads with sharp creases between them) that ROLL
+     (the cap's round its own ring, the stem's upward and twisting, the ground ring's outward), and the density rises over about half a tile, so every silhouette is soft. The march walks by
+     the distance in clear air and in short steps inside. Colour is heat: near the stem, under the cap and down in the creases it burns white, gold, orange; the outer heads are dark red smoke
+     lit from the fire's side. uS [cap height, cap radius, cap thickness, stem radius], uG [ground ring's radius, its height, the fireball's radius, how far it has burnt out], uH [heat, cooled
+     0..1, torn 0..1, clock since the detonation], uPet the Cocopet's clear spot (x, y, r on the screen plane, its depth). Premultiplied, laid over */
+  const FXC = (() => {
+    const VS = 'attribute vec2 aP; uniform vec4 uB; varying vec2 vS; void main() { vS = mix(uB.xy, uB.zw, aP); gl_Position = vec4(aP.x * 2.0 - 1.0, 1.0 - aP.y * 2.0, 0.0, 1.0); }';
+    const FS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 vS; uniform vec4 uS, uG, uH, uPet; uniform vec3 uQ;
+float h3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 0.0)), h3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y), mix(mix(h3(i + vec3(0.0, 0.0, 1.0)), h3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 1.0)), h3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }
+float sm(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
+/* a billow: round heads, sharp creases (0 in a crease .. 1 on a head) */
+float bl(vec3 p) { float v = n3(p) * 2.0 - 1.0; return min(1.0, sqrt(v * v + 0.012) * 1.75 - 0.12); }
+/* the parts' distances: x the cap, y the stem, z the ground ring, w the fireball */
+vec4 parts(vec3 p, float r) { float zc = uS.x, Rc = uS.y, rl = uS.z, q = p.z - zc;
+  float t = length(vec2(r - Rc * 0.6, (q + rl * 0.12) * 1.12)) - rl * 0.92, d = (length(vec2(r / (Rc * 0.7), (q - rl * 0.1) / (rl * 1.32))) - 1.0) * rl;
+  float cap = sm(t, d, rl * 0.45), h = clamp(p.z / max(zc, 0.5), 0.0, 1.0), rw = uS.w * (0.86 + 0.9 * exp(-p.z * 0.8) + 1.3 * h * h * h * h);
+  float st = max((r - rw) * 0.85, max(-p.z - 0.1, p.z - zc - 0.2));
+  float g = length(vec2((r - uG.x * 0.74) * 0.6, p.z - uG.y * 0.35)) - uG.y; g = max(g, -p.z - 0.15);
+  return vec4(cap, st, g, length(p - vec3(0.0, 0.0, uG.z * 0.5)) - uG.z); }
+/* the billowed surface: returns [distance less its billows, how deep in a crease 0..1, which part 0 cap 1 stem 2 ground] */
+vec3 field(vec3 p, float oct) { float r = length(p.xy), T = uH.w; vec4 d = parts(p, r); vec2 az = p.xy / max(r, 0.05); vec3 q; float amp, wh;
+  if (d.y < d.x && d.y < d.z) { float tw = p.z * 0.35 - T * 1.1, c = cos(tw), s = sin(tw); q = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z * 0.55 - T * 3.4) * 1.25; amp = 0.5; wh = 1.0; }
+  else if (d.x < d.z) { vec2 o = vec2(r - uS.y * 0.6, p.z - uS.x); float ro = (0.55 * (1.0 - exp(-T * 1.1)) + 0.1 * T) * smoothstep(0.0, uS.y * 0.9, r), c = cos(ro), s = sin(ro); o = vec2(o.x * c + o.y * s, o.y * c - o.x * s); q = vec3(az * max(0.0, uS.y * 0.6 + o.x), o.y - T * 0.45) * 0.78; amp = 1.7; wh = 0.0; }
+  else { q = vec3(az * (r - T * 1.2), p.z * 1.1 + T * 0.5) * 0.9; amp = 1.3; wh = 2.0; }
+  q += uQ.x; float a = bl(q), b = bl(q * 2.13 + 5.1), n = a * 0.54 + b * 0.31; if (oct > 2.5) n += bl(q * 4.4 + 9.7) * 0.11; else n += 0.055; if (oct > 3.5) n += n3(q * 8.9 + 2.3) * 0.05; else n += 0.025;
+  float dd = min(min(d.x, d.y), d.z); dd = sm(dd, min(d.x, min(d.y, d.z)) + 0.0, 0.01); float tear = uH.z * (1.1 + 1.6 * n3(q * 0.8 + 3.3)) * (wh == 1.0 ? 1.7 : 1.0);
+  return vec3(dd - amp * (n - 0.42) + tear, 1.0 - smoothstep(0.05, 0.6, a * 0.5 + b * 0.5), wh); }
+vec3 heat(float T) { vec3 c = mix(vec3(0.05, 0.004, 0.008), vec3(0.42, 0.018, 0.02), smoothstep(0.0, 0.2, T)); c = mix(c, vec3(0.95, 0.13, 0.04), smoothstep(0.16, 0.42, T)); c = mix(c, vec3(1.0, 0.46, 0.09), smoothstep(0.38, 0.64, T)); c = mix(c, vec3(1.0, 0.8, 0.36), smoothstep(0.6, 0.86, T)); return mix(c, vec3(1.0, 0.97, 0.88), smoothstep(0.82, 1.15, T)); }
+void main() {
+  vec3 V = vec3(0.0, 0.9325, 0.361), o = vec3(vS.x, vS.y * 0.361, -vS.y * 0.9325); float zc = uS.x, Rc = uS.y, rl = uS.z, far = max(max(Rc, uG.x), uG.z) + 2.5;
+  /* outside the cloud's own outline on the screen nothing is marched */
+  float up = -vS.y; if (abs(vS.x) > far || up > max((zc + rl * 1.8) * 0.94 + far * 0.36, uG.z * 1.6 + 1.2) || up < -far * 0.42 - 1.0) { gl_FragColor = vec4(0.0); return; }
+  float s = far * 1.02, jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), N = uQ.y; vec3 C = vec3(0.0); float A = 0.0; s -= jit * 0.24;
+  vec3 K = vec3(0.0, 0.0, zc - rl * 0.75); float pd = uPet.z > 0.0 ? smoothstep(0.55, 1.35, length((vS - uPet.xy) / vec2(uPet.z, uPet.z * 1.25))) : 1.0;
+  for (int i = 0; i < 72; i++) { if (float(i) >= N || s < -far * 1.02 || A > 0.975) break; vec3 p = o + V * s; if (p.z < -0.6) { if (V.z * 1.0 > 0.0) break; }
+    float r = length(p.xy); vec4 d0 = parts(p, r); float dm = min(min(d0.x, d0.y), d0.z), fb = d0.w;
+    if (min(dm, fb) > 1.5 + uH.z) { s -= max(0.3, min(dm, fb) - 1.0); continue; }
+    float st = 0.24 + 0.011 * float(i) + 0.1 * uH.z, dens = 0.0, T = 0.0, lit = 0.0; vec3 f = vec3(9.0, 0.0, 0.0);
+    if (dm < 1.5) { f = field(p, uQ.z); dens = smoothstep(0.3, -0.6, f.x) * (1.0 - 0.75 * uH.z); }
+    if (dens > 0.004) { vec3 l = K - p; float dl = length(l); vec3 ln = l / max(dl, 0.01); float nr = exp(-dl * dl / (rl * rl * 5.5)), ax = exp(-r * r / (uS.w * uS.w * 2.6)), und = smoothstep(0.35, -0.9, (p.z - zc) / rl), low = exp(-p.z * 0.55) * exp(-max(0.0, r - 2.0) * 0.28);
+      vec3 ld = f.z > 1.5 ? normalize(vec3(-p.xy / max(r, 0.3) * 0.8 + vec2(0.0, 0.35), 0.75)) : vec3(-0.38, 0.66, -0.65);   /* (the light on the heads: the ground's fire from below and before for the cap, the stem's and the cap's for the ring) */
+      float sh = smoothstep(-0.25, 1.0, field(p + ld * 0.9, 2.0).x - f.x);
+      float deep = smoothstep(0.1, -1.1, f.x);
+      if (f.z < 0.5) T = 0.1 + 0.5 * nr + 0.3 * und + 0.42 * sh * (0.55 + 0.45 * max(und, nr)) + 0.16 * f.y * (0.3 + 0.7 * nr) + 0.12 * deep - 0.2 * (1.0 - sh) - 0.1 * smoothstep(-0.2, 1.0, (p.z - zc) / rl);
+      else if (f.z < 1.5) T = 0.9 + 0.55 * exp(-r * r / (uS.w * uS.w * 0.8)) + 0.08 * f.y + 0.35 * (n3(vec3(p.xy * 2.2, p.z * 0.7 - uH.w * 4.0)) - 0.5) - 0.42 * smoothstep(0.55, 1.1, r / (uS.w * (0.86 + 0.9 * exp(-p.z * 0.8)))) * (1.0 - 0.7 * f.y) + 0.12 * sh;
+      else T = 0.02 + 0.5 * low + 0.46 * sh * (0.4 + 0.6 * exp(-max(0.0, r - 3.0) * 0.25)) + 0.1 * deep + 0.08 * f.y - 0.16 * (1.0 - sh) + 0.3 * (n3(vec3(p.xy * 0.9, uH.w * 0.8 + p.z)) - 0.5);
+      T *= uH.x * (1.0 - uH.y * (0.62 - 0.3 * f.y)); lit = 0.35 + 0.65 * sh;
+      vec3 smoke = mix(vec3(0.17, 0.03, 0.032), vec3(0.1, 0.036, 0.042), uH.y) * (0.35 + 1.7 * lit), c = heat(T) * (0.8 + 0.35 * lit) + smoke * (1.0 - smoothstep(0.1, 0.5, T));
+      float k = 1.0, bh = smoothstep(-0.5, 0.5, uPet.w - p.y); k = mix(mix(0.1, 0.0, bh), 1.0, pd); float a = (1.0 - exp(-dens * 3.4 * st)) * k; C += (1.0 - A) * a * c; A += (1.0 - A) * a; }
+    if (fb < 0.9 && uG.w < 0.99) { float nz = n3(p * 1.1 + vec3(uQ.x, 0.0, -uH.w * 2.2)) * 0.65 + n3(p * 2.7 - vec3(0.0, uQ.x, uH.w * 3.0)) * 0.35, e = smoothstep(0.55, -0.7, fb + (nz - 0.5) * 1.7) * (1.0 - uG.w); if (e > 0.004) { float TT = (0.58 + 0.75 * smoothstep(0.5, -0.32 * uG.z, fb + (nz - 0.5) * 2.4)) * (1.12 - 0.5 * uG.w), bh = smoothstep(-0.5, 0.5, uPet.w - p.y), k = mix(mix(0.1, 0.0, bh), 1.0, pd), a = (1.0 - exp(-e * 1.7 * st)) * k; C += (1.0 - A) * a * heat(TT); A += (1.0 - A) * a; } }
+    s -= dens > 0.004 || fb < 0.9 ? st : max(st, min(f.x, fb) * 0.6); }
+  gl_FragColor = vec4(min(C, vec3(1.0)), A); }`;
+    const UN = ['uB', 'uS', 'uG', 'uH', 'uPet', 'uQ'], ST = { W: 0, H: 0, draws: 0 }; let gl = null, pr = null, pend = null, par = null, buf = null, U = null, bad = false;
+    const ctx = () => { try { if (typeof GLM === 'undefined' || !GLM.skinOk) return null; let cv = GLM.canvas; if (!cv && typeof GLM_FXV !== 'undefined') { GLM_FXV.ok(false); cv = GLM.canvas; } if (!cv) return null; const g = cv.getContext('webgl2') || cv.getContext('webgl'); return g && !g.isContextLost() ? g : null; } catch (e) { return null; } };
+    function link() { const p = pend; pend = null; if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { bad = true; try { console.warn('Bahamut cloud: ' + gl.getProgramInfoLog(p) + ' | ' + String(gl.getShaderInfoLog(p.fs)).slice(0, 500)); } catch (e) {} return false; } U = {}; for (const n of UN) U[n] = gl.getUniformLocation(p, n); pr = p;
+      buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); return true; }
+    /* can the cloud be drawn now? The first ask starts the compile (in the background where the driver can; `wait` finishes it); a context lost and restored starts again */
+    function ok(wait) { if (bad) return false; const g = ctx(); if (!g) return false; if (g !== gl) { gl = g; pr = pend = null; } if (pr) { if (gl.isProgram(pr)) return true; pr = null; } if (pend && !gl.isProgram(pend)) pend = null;
+      if (!pend) { const sh = (t, x) => { const q = gl.createShader(t); gl.shaderSource(q, x); gl.compileShader(q); return q; }; const p = gl.createProgram(); p.fs = sh(gl.FRAGMENT_SHADER, FS); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, p.fs); gl.bindAttribLocation(p, 0, 'aP'); gl.linkProgram(p); pend = p; par = gl.getExtension('KHR_parallel_shader_compile'); if (par && !wait) return false; }
+      if (!wait && par && !gl.getProgramParameter(pend, par.COMPLETION_STATUS_KHR)) return false; return link(); }
+    /* one pass: W x H px of the canvas's lower left, box [x0, y0, x1, y1] the screen plane in tiles; the context's state is left as the mesh system's passes leave it */
+    function render(W, Hh, box, S, G, HH, pet, seed, steps, oct, wait) { if (!ok(wait)) return null; const cv = gl.canvas; if (cv.width < W || cv.height < Hh) { cv.width = max(cv.width, Math.ceil(W / 32) * 32); cv.height = max(cv.height, Math.ceil(Hh / 32) * 32); }
+      if (typeof PERF !== 'undefined' && W > 16) PERF.copy(); gl.viewport(0, cv.height - Hh, W, Hh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(pr);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.uniform4fv(U.uB, box); gl.uniform4fv(U.uS, S); gl.uniform4fv(U.uG, G); gl.uniform4fv(U.uH, HH); gl.uniform4fv(U.uPet, pet); gl.uniform3f(U.uQ, seed, steps, oct); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); ST.W = W; ST.H = Hh; ST.draws++; return cv; }
+    return { ok, render, stats: ST, get failed() { return bad; }, get ready() { return !!pr; }, bytes: VS.length + FS.length, VS, FS };
+  })();
+
   function create(H) {
     const T = H.T, sx = H.sx, sy = H.sy, lowFx = H.lowFx, rmo = H.rmo, X = H.X, COL = H.COL, CFG = H.CFG;
     const LQ = () => (lowFx() ? 0.5 : 1);
@@ -71,21 +150,17 @@ const BAHA_FX = (() => {
     function edgeOf(cr, a, out, R) { edgeOf0(cr, out); if (R && R.bl) { const f = sstep(0, 2.4, cr.s), g = 1 - f; out[0] = out[0] * f + R.b0 * g; out[1] = out[1] * f + R.b1 * g; out[2] = out[2] * f + R.b2 * g; out[3] = out[3] * f + R.b3 * g; } }
     const E4 = [0, 0, 0, 0];
 
-    /* ===== the tail's swept samples (Eclipse Sweep): a ring of 13 points a sample (tail0..11, then the hit radius on the front's own angle) ===== */
-    const TN = 13, TS = 64, TLIFE = 0.24, TB = { n: 0, h: 0, P: new Float32Array(TS * TN * 2), born: new Float32Array(TS), on: 0, seed: 0, a: null, cx: 0, cy: 0, R: 0, th: 0, dir: 1, swept: 0, lit: 0 };
-    const EDG = new Float32Array(TN * 2), EDP = new Float32Array(TN * 2);
+    /* ===== the tail's swept samples (Eclipse Sweep): a ring of 13 points a sample, from near his centre to the hit radius ===== */
+    const TN = 13, TS = 112, TLIFE = 0.24, TB = { n: 0, h: 0, P: new Float32Array(TS * TN * 2), born: new Float32Array(TS), on: 0, seed: 0, a: null, cx: 0, cy: 0, R: 0, th: 0, dir: 1, swept: 0, lit: 0 };
+    const FLAG = 0.55;   /* (how far the front's inner end trails its outer end, rad) */
     /* the tail tip's own path (through the sweep and its delayed flick): an arc of light */
     const NT = 72, ALIFE = 0.3, TT = { n: 0, h: 0, P: new Float32Array(NT * 3), a: null, until: 0 };
-    function front(a, A, x, y, th0, th1, R) { const B = TB; ANI = a; if (B.a !== a || B.cast !== A.id) { B.n = 0; B.h = 0; B.a = a; B.cast = A.id; B.seed = rnd() * 40; B.swept = 0; TT.n = 0; TT.h = 0; } B.on = 1; B.cx = x; B.cy = y; B.R = R; B.th = th1; B.dir = A.dir; B.swept = abs(th1 - (A.th0 || th1)); B.lit = 1; TT.a = a; TT.until = clock + 0.3;
-      /* this frame's edge (the 12 tail anchors and the hit radius); between the last edge and this one, edges are put in by turning each point round
-         the centre (its radius and angle eased), so a long frame still leaves an arc and not a facet */
-      for (let i = 0; i < 12; i++) { H.anW(a, TNAME[i], AW); EDG[i * 2] = AW.x; EDG[i * 2 + 1] = AW.y; } EDG[24] = x + cos(th1) * R; EDG[25] = y + sin(th1) * R;
-      const prev = B.n ? ((B.h - 1 + TS) % TS) : -1, dA = abs(th1 - th0), sub = prev >= 0 ? max(1, min(6, Math.ceil(dA / 0.1))) : 1, pb = prev >= 0 ? B.born[prev] : clock, po = prev * TN * 2;
-      if (sub > 1) for (let i = 0; i < TN; i++) EDP[i * 2] = B.P[po + i * 2], EDP[i * 2 + 1] = B.P[po + i * 2 + 1];
-      for (let q = 1; q <= sub; q++) { const f = q / sub, o = B.h * TN * 2;
-        for (let i = 0; i < TN; i++) { if (sub === 1) { B.P[o + i * 2] = EDG[i * 2]; B.P[o + i * 2 + 1] = EDG[i * 2 + 1]; continue; }
-          const ax = EDP[i * 2] - x, ay = EDP[i * 2 + 1] - y, bx = EDG[i * 2] - x, by = EDG[i * 2 + 1] - y, ra = hypot(ax, ay), rb = hypot(bx, by); let d = atan2(by, bx) - atan2(ay, ax); while (d > PI) d -= 2 * PI; while (d < -PI) d += 2 * PI;
-          const an = atan2(ay, ax) + d * f, rr = ra + (rb - ra) * f; B.P[o + i * 2] = x + cos(an) * rr; B.P[o + i * 2 + 1] = y + sin(an) * rr; }
+    function front(a, A, x, y, th0, th1, R) { const B = TB; ANI = a; if (B.a !== a || B.cast !== A.id) { B.n = 0; B.h = 0; B.a = a; B.cast = A.id; B.seed = rnd() * 40; B.swept = 0; TT.n = 0; TT.h = 0; } B.on = 1; B.cx = x; B.cy = y; B.R = R; B.th = th1; B.dir = A.dir; B.swept = abs(th1 - (A.th0 || th1)); B.lit = 1; if (B.swept > 0.5) { TT.a = a; TT.until = clock + 0.3; }   /* (the tail's uncoiling before that is no arc: it left a hooked white line across him) */
+      /* this frame's edge: a rigid, slightly trailing line from near his centre to the hit radius, on the front's own angle. (It used to be the tail's 12 anchors: a bent line that
+         changes shape while it turns runs back over itself, and the strip between its samples then ends at the fold in a hard edge: the tan wedge and the sliver of the first frames.
+         A line whose radius only grows and whose shape is fixed cannot fold.) Between the last edge and this one, edges are put in every 0.06 rad: a long frame still leaves an arc */
+      const dA = abs(th1 - th0), prev = B.n ? ((B.h - 1 + TS) % TS) : -1, sub = prev >= 0 ? max(1, min(12, Math.ceil(dA / 0.06))) : 1, pb = prev >= 0 ? B.born[prev] : clock;
+      for (let q = 1; q <= sub; q++) { const f = q / sub, o = B.h * TN * 2, tq = th0 + (th1 - th0) * f; for (let i = 0; i < TN; i++) { const u = i / (TN - 1), rr = R * (0.1 + 0.9 * u), an = tq - A.dir * FLAG * (1 - u) * (1 - u); B.P[o + i * 2] = x + cos(an) * rr; B.P[o + i * 2 + 1] = y + sin(an) * rr; }
         B.born[B.h] = pb + (clock - pb) * f; B.h = (B.h + 1) % TS; if (B.n < TS) B.n++; }
       B.gpA = (B.gpA || 0) + abs(th1 - th0); if (B.gpA > 0.42) { B.gpA = 0; const an = th1, px = x + cos(an) * R * 0.85, py = y + sin(an) * R * 0.85; GP.emit(1, px, py, 0.15, -sin(an) * A.dir * 0.6 + cos(an), cos(an) * A.dir * 0.6 + sin(an), 80, 5.5, 0.5, 0.05, 0, O_SWEEP); }   /* (gold thrown off the passing edge, outward and along the turn) */
       // the skirt: dust, grit and pebbles lifted along the edge that just passed, thrown outward and a little along the turn; gold motes left hanging
@@ -244,8 +319,8 @@ const BAHA_FX = (() => {
       Q.nl += (m - 1) * 6; }
     /* the pressure front: a strip over the tail's swept path (12 anchors and the hit radius, a sample a frame): its dark core laid over, then its gold corona, the bright edge leading */
     function frontStrip(Q, solid) { const B = TB; let m = 0; for (let k = 0; k < B.n; k++) { const j = (B.h - 1 - k + TS * 2) % TS; if (clock - B.born[j] < TLIFE) m++; else break; } if (m < 2) return;
-      const nv = (m - 1) * (TN - 1) * 6, A = room(Q, solid, nv), kd = solid ? K.UMBRA : K.FRONT; let o = (solid ? Q.ns : Q.nl) * 12; const st = 0.55 + 0.45 * B.lit;
-      for (let k = 0; k < m - 1; k++) { const s0 = (B.h - 1 - k + TS * 2) % TS, s1 = (B.h - 2 - k + TS * 2) % TS, u0 = (clock - B.born[s0]) / TLIFE, u1 = (clock - B.born[s1]) / TLIFE, p0 = s0 * TN * 2, p1 = s1 * TN * 2, e0 = min(1, (m - 1 - k) / 5), e1 = min(1, (m - 2 - k) / 5), c0 = e0 * e0, c1 = e1 * e1;   // (its last samples thinned: a strip younger than its life, or longer than its ring, has no cut tail)
+      const nv = (m - 1) * (TN - 1) * 6, A = room(Q, solid, nv), kd = solid ? K.UMBRA : K.FRONT; let o = (solid ? Q.ns : Q.nl) * 12; const st = (0.55 + 0.45 * B.lit) * sstep(0.05, 0.5, B.swept);
+      for (let k = 0; k < m - 1; k++) { const s0 = (B.h - 1 - k + TS * 2) % TS, s1 = (B.h - 2 - k + TS * 2) % TS, u0 = (clock - B.born[s0]) / TLIFE, u1 = (clock - B.born[s1]) / TLIFE, p0 = s0 * TN * 2, p1 = s1 * TN * 2, e0 = min(1, (m - 1 - k) / 9), e1 = min(1, (m - 2 - k) / 9), c0 = e0 * e0, c1 = e1 * e1;   // (its last samples thinned: a strip younger than its life, or longer than its ring, has no cut tail)
         for (let i = 0; i < TN - 1; i++) { const v0 = i / (TN - 1) * 2 - 1, v1 = (i + 1) / (TN - 1) * 2 - 1, x00 = sx(B.P[p0 + i * 2]), y00 = sy(B.P[p0 + i * 2 + 1]), x01 = sx(B.P[p0 + i * 2 + 2]), y01 = sy(B.P[p0 + i * 2 + 3]), x10 = sx(B.P[p1 + i * 2]), y10 = sy(B.P[p1 + i * 2 + 1]), x11 = sx(B.P[p1 + i * 2 + 2]), y11 = sy(B.P[p1 + i * 2 + 3]);
           o = vtx(Q, A, o, x00, y00, u0, v0, kd, 1, 1, 1, c0, st, B.seed, 0); o = vtx(Q, A, o, x01, y01, u0, v1, kd, 1, 1, 1, c0, st, B.seed, 0); o = vtx(Q, A, o, x10, y10, u1, v0, kd, 1, 1, 1, c1, st, B.seed, 0);
           o = vtx(Q, A, o, x10, y10, u1, v0, kd, 1, 1, 1, c1, st, B.seed, 0); o = vtx(Q, A, o, x01, y01, u0, v1, kd, 1, 1, 1, c0, st, B.seed, 0); o = vtx(Q, A, o, x11, y11, u1, v1, kd, 1, 1, 1, c1, st, B.seed, 0); } }
@@ -437,20 +512,28 @@ const BAHA_FX = (() => {
         const t0 = typeof performance !== 'undefined' ? performance.now() : 0; let cvs = null; try { cvs = g.render(W, Hh, Sv, ITEMS, sync()); } catch (e) { failed = true; return false; } if (!cvs) return false;
         c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = ga == null ? 1 : cl(ga); c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = true; c.drawImage(cvs, 0, 0, W, Hh, x0, y0, x1 - x0, y1 - y0); c.restore();
         try { const s2 = g.stats; ST.tris = s2.tris; ST.calls = s2.calls; } catch (e) {} ST.passes = 1; ST.W = W; ST.H = Hh; ST.ms = typeof performance !== 'undefined' ? performance.now() - t0 : 0; return true; }
+      /* the ray-marched cloud laid on the canvas (FXC above): the same box and scale as a pass of meshes, a little coarser (it is soft); o: { S, G, H (its shape and heat), seed } */
+      const BX = [0, 0, 0, 0], PT = [0, 0, 0, 0];
+      function volume(c, X0, Y0, unit, bl, br, bu, bd, ga, px, py, pr, o) { ST.vpx = 0; if (failed || H.noFx() || !FXC.ok(sync())) return false; const M = c.getTransform(), cv0 = c.canvas, k = Math.sqrt(abs(M.a * M.d - M.b * M.c)) || 1;
+        let x0 = max(0, floor(M.a * (X0 - bl * unit) + M.e)), x1 = min(cv0.width, Math.ceil(M.a * (X0 + br * unit) + M.e)), y0 = max(0, floor(M.d * (Y0 - bu * unit) + M.f)), y1 = min(cv0.height, Math.ceil(M.d * (Y0 + bd * unit) + M.f)); if (x1 - x0 < 8 || y1 - y0 < 8) return true;   /* (off the screen: drawn, nothing to see) */
+        const lo = lowFx(), cap = lo ? 9e4 : 2.6e5, sc = min(lo ? 0.4 : 0.55, sqrt(cap / ((x1 - x0) * (y1 - y0)))), W = max(8, Math.round((x1 - x0) * sc)), Hh = max(8, Math.round((y1 - y0) * sc)), ux = M.a * unit, uy = M.d * unit, cx = M.a * X0 + M.e, cy = M.d * Y0 + M.f;
+        BX[0] = (x0 - cx) / ux; BX[1] = (y0 - cy) / uy; BX[2] = (x1 - cx) / ux; BX[3] = (y1 - cy) / uy; PT[0] = px; PT[1] = py - 0.45; PT[2] = pr; PT[3] = py / SPv; void k;
+        let cvs = null; try { cvs = FXC.render(W, Hh, BX, o.S, o.G, o.H, PT, o.seed % 17, lo ? 34 : 70, lo ? 2 : 4, sync()); } catch (e) { return false; } if (!cvs) return false;
+        c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = ga == null ? 1 : cl(ga); c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(cvs, 0, 0, W, Hh, x0, y0, x1 - x0, y1 - y0); c.restore(); ST.passes = 1; ST.vpx = W * Hh; ST.calls++; return true; }
       function release() { const g = G(); if (MESH && g) for (const k2 in MESH) try { g.free(MESH[k2]); } catch (e) {} warmed = false; }   // (the GPU buffers go; the arrays stay and upload again at the next summon)
       /* as he arrives: the meshes are built and the volumes' program starts compiling (in the background where the driver can), so nothing hitches at the judgement */
       let wantWarm = false, warmed = false;
-      function warm() { try { const g = G(); if (!g || failed || H.noFx()) return false; build(); wantWarm = true; return g.ok(false) && !!MESH; } catch (e) { return false; } }
+      function warm() { try { const g = G(); if (!g || failed || H.noFx()) return false; build(); wantWarm = true; const r0 = g.ok(false); FXC.ok(false); return r0 && !!MESH; } catch (e) { return false; } }
       /* once the program is there: every mesh uploaded and every kind drawn once into a 16 px pass nobody sees (drivers that finish a program at its first draw do it now, not at the detonation) */
-      function age() { if (!wantWarm || warmed || failed || !MESH) return; const g = G(); let rdy = false; try { rdy = !!g && g.ok(false); } catch (e) {} if (!rdy) return; warmed = true; wantWarm = false;
+      function age() { if (!wantWarm || warmed || failed || !MESH) return; const g = G(); let rdy = false; try { rdy = !!g && g.ok(false) && (FXC.failed || FXC.ok(false)); } catch (e) {} if (!rdy) return; warmed = true; wantWarm = false; try { FXC.render(16, 16, [-3, -9, 3, 1], [8, 6, 2.4, 1.6], [4, 1, 2, 0.2], [1, 0, 0, 1], [0, 0, 0, 0], 0, 8, 2, false); } catch (e) {}
         try { begin(0); add('lobe', MK.cap, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0.2, 2, 0, 0); add('ball', MK.cap, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0.2, 0, 0.2, 2, 0, 0); add('column', MK.column, 0, 0, 0, 1, 1, 1, 0, 0.99, 1, 0, 0, 0, 0, 0.05, 4, 0, 0); add('lobe', MK.plasma, 0, 0, 0, 1, 1, 1, 0, 0.99, 1, 0, 0, 0, 0, 0.1, 2, 0, 0); add('ring', MK.ring, 0, 0, 0, 1, 1, 1, 0, 0.99, 1, 0, 0, 0, 0, 0); add('dust', MK.dust, 0, 0, 0, 1, 1, 1, 0, 0.9, 1, 0, 0, 0, 0, 0.05, 7, 0, 0);
           Sv.cl[0] = 0.3; Sv.cl[1] = 0; Sv.cl[2] = -0.3; Sv.cl[3] = 0; Sv.rim[2] = 0; Sv.t = 0; g.render(16, 16, Sv, ITEMS, false); } catch (e) {} N = 0; ITEMS.length = 0; }
-      return { ok, build, begin, add, flush, release, warm, age, stats: ST, CP, SPv, get count() { return N; }, get meshes() { return MESH; }, get warmed() { return warmed; } };
+      return { ok, build, begin, add, flush, volume, release, warm, age, stats: ST, CP, SPv, get count() { return N; }, get meshes() { return MESH; }, get warmed() { return warmed; } };
     })();
 
-    return { cut, loose, xflash, wrapped, snap, bindPulse, front, flick, sweepHit, marks, impact, arrive, blast, GP, afterT, cloudLeft, afterIn, charge, drawGP: (c, under) => { if (!under) warmCanvas(c); return GP.draw(c, AF.on ? afterK() : 1, under); }, aftermath, after, afterK, SK, SKs, ev, part, flash, update, clear, clearAll, count, linger, drawGround, drawAir, drawBody, draw2D, P, K, MK, M3, solidQuad, litQuad, release: () => M3.release(), warm: () => { GP.warm(); return M3.warm(); }, rnd,
+    return { cut, loose, xflash, wrapped, snap, bindPulse, front, flick, sweepHit, marks, impact, arrive, blast, GP, afterT, cloudLeft, afterIn, charge, drawGP: (c, under) => { if (!under) warmCanvas(c); return GP.draw(c, AF.on ? afterK() : 1, under); }, aftermath, after, afterK, SK, SKs, ev, part, flash, update, clear, clearAll, count, linger, drawGround, drawAir, drawBody, draw2D, P, K, MK, M3, volOk: () => { try { return !H.noFx() && FXC.ok(typeof window !== 'undefined' && window.__BH_SYNC === 1); } catch (e) { return false; } }, solidQuad, litQuad, release: () => M3.release(), warm: () => { GP.warm(); return M3.warm(); }, rnd,
       get events() { return EC; }, get parts() { return PC; }, get ribbons() { let n = 0; for (const R of RB) if (R.on) n++; return n; }, get tail() { return TB.on ? TB.n : 0; }, get clock() { return clock; }, NP, NE };
   }
-  return { create, K, MK };
+  return { create, FXC, K, MK };
 })();
 if (typeof self !== 'undefined') self.BAHA_FX = BAHA_FX;
