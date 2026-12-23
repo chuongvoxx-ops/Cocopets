@@ -1275,6 +1275,7 @@ mass ('solid') the ground paints a dark floor of roots and litter up to its orga
   over pickups by `lies`.
 - **Pictures**: `PX.get` answers at once with the picture or a plain stand-in; `feed()` bakes one at a time, `preload()` does the first place on the loading
   screen. Sets by band ('flora0'..'flora2', shared 'flora3', a landmark 'flora1N') are let go 40 tiles away. A chunk painted with a stand-in returns false.
+
 ### FA-mons (the graphics round: the seven monsters)
 
 - `src/js/30f3-forest-species-gl.js`, global `AF_SPECIES_GL`: Brinebuck (and its calves), Saltstilt, Lockclaw, Capback, Reedvolt, Veilwing, Cinderquill as posed
@@ -1296,6 +1297,7 @@ mass ('solid') the ground paints a dark floor of roots and litter up to its orga
 - `ROOM` / `REST` (30f2): bodies of a kind keep apart by their drawn size, while chasing sideways only and at most at half pace; at home through 30f's own push (`room`).
 - Cinderquill has no rules yet: actions `flare` (0.8 s tell) and `fire`; give its `afAtk.k` those names (or its `mode`) and it plays them.
 - Tests: `_fa-mons-geo.js` and `_fa-mons-live.js` (node), `_fa-mons-sheet.js` (pictures, with tools/forest/art-studio.js). `window.__FM_OFF = 1`: the 2D painters.
+
 ### FA-boss1 (the living bosses: Thornwake, Raku, Hollow Cantor, Vesperax)
 
 **`AF_BM`** (src/js/30g1a-forest-thornwake-gl.js, first half) is the kit the four are made with, on top of `AF_ART`: a field of round masses meshed once
@@ -1313,6 +1315,7 @@ springs for what hangs. One mesh a boss, one item of `AF_ART.live` a frame. Mate
   `AF_BM.bytes(id)` says what it holds. The kit's targets and shadow map are shared by all live beasts and go when none has been drawn for a while.
 - **Loading**: `AF_BM.warm()` makes every mesh; `AF_ART.ready('boss1')` starts the program.
 - Tests: tests/_fa-boss1.js (node), _fa-boss1-look.js (node pictures, flat colours), _fa-boss1-studio.js (the kit's pictures), _fa-boss1-play.js (the stage).
+
 ### FA-boss2: the models of Nacrecoil, Orivane, Sirocca
 - `AF_B2` (top of 30g5a) is the rig kit: skinned parts on `AF_ART.builder`, flat bone frames (reach, point, turn, floor), springs, canvas effects (bolt, gust, falls, shine).
 - A model is `AF_B2.MODELS[id]`: `paint(c, S)` draws it (live GPU; without WebGL2 a plain figure for Orivane and Sirocca; Nacrecoil has 30g7 own one), `solve(S)` only poses it, `at(S, p)` gives a model point on the canvas. S is described at the
@@ -1326,46 +1329,6 @@ springs for what hangs. One mesh a boss, one item of `AF_ART.live` a frame. Mate
   A timer gives the buffers back 1.5 s after the last beast was drawn, and lets the meshes go once the kit has left.
 - To add the rules of 05 and 06: in the boss file's `draw(c, b, V)` fill an S as `AF_NACRE.body` does (30g7a) and call `paint`. Heights: `S.z` is the body's height from the rules in tiles; the dives add their own.
 - Tests: `tests/_fa-boss2-models.js` (node: budgets, poses, ground contact, the rules unchanged by the model), `tests/_fa-boss2-arena.js` (a small page with the real 30g), `tests/_fa-boss2-sheet.js` (studio sheet).
-### FA-props (the graphics round: props, devices, traps, effects, icons)
-
-- **Files.** `30e9-forest-traverse-gl.js` (`AF_PK`: the shared part, devices, lips, traps), `30i4-forest-props.js` (`AF_PROPS`: ore, patches, camps, breakables),
-  `30g9-forest-fx.js` (`AF_FX`). Every hook in another file is marked `<FA-props>` and asks `typeof` first; without WebGL2, or while a picture is not painted
-  yet, the plain drawing of pass 1 stands in.
-- **Models** are functions `(B[, i, n]) => shape` in tiles (x east, y to the viewer, z up, the foot at 0), written with `AF_PK.mk`'s shapes over the art kit's mesh. `AF_PK.pic(key,
-  model, o)` bakes one through the kit and keeps it (`o.top`: from straight above; `o.frames`: poses). The kit's ceiling (40 MB for all) lets go what was not drawn for 20 s: `pic` asks for it again, `AHEAD` / `want` ask for
-  everything within two screens before it is seen, and `hold` draws nothing for up to 5 s rather than the plain look, so a prop never flickers between two looks.
-- **Effects.** `AF_FX.boss(b, kind, c, sub)` is the bodies' effect hook (30g `fx`): true means the move is drawn here. A move's record may have `tell, strike, run, sub, end` (moments) and
-  `ground, over, air` (drawings); they read the cast's LIVE shapes (`sub.s(u)`, `sub.sw`), so what is seen is what is tested. A boss without a record gets the plain style its sub-hits name.
-  From another file: `AF_FX.cur` is the running stage's instance (`earth, water, burst, stand, mark, wave, crown, bolt, flock, clash`).
-- **Order.** Marks and water lie under the red areas (the traverse module's ground is drawn before the bosses'); a trap's own red is drawn after the thing that lies there. Over any
-  red area whose blow is still to come (a later sub-hit, another trap, a monster's zone) no dust, stone, water or standing piece is drawn: `WARN`, `covered(x, y, r)` in `AF_FX`.
-- **Next pass.** `AF_PROPS.BREAK` (nine looks: whole, four pieces, what is left; `drawBreak`), the crosswind log, its rib and the burst fig (`AF_PK.TRAP.wind, rib, fig, figGone`), the
-  cut herbs and mushrooms (`patchEnts`' fourth argument) are built and wait for their rules. The patches stand as plants: they offer nothing yet.
-
-**Memory: one budget for the forest.** `AF_ART.report()` gives every byte of the forest's own: pictures by owner, meshes by id range, working targets, shadow maps, the
-kit's canvas, and what others tell it of (`AF_ART.count(name, () => bytes)`: a sky layer, decks, canvases of your own). The aim is 70 MB at full quality with one beast in
-view, 30 MB with fewer effects. Kit pictures have a soft ceiling (22 MB, 9 with fewer effects): those not drawn for 20 s go first and are painted again when next drawn, so draw through
-`AF_ART.draw` and keep no copy of a frame. The working target is bounded (about 25 MB for a bake, 14 for a live creature) and goes when the queue is empty; a mesh not drawn for
-15 s leaves the GPU. Measured in play on fa-world alone (`tests/_forest-ground-play.js`, 390 x 844 at one pixel a point): 9 to 21 MB in all, 7 to 13 of them the ground's pictures; at a phone's 1.5 the ground's share is 2.25 times that. With beasts,
-  plants and sky together it has not been measured. `tests/_forest-art-mem.js` counts Rift 13's Love stage the same way; its Love half has not finished a run yet.
-
-**The ground** is `src/js/30d5-forest-ground.js`, global `AF_GROUND` (its head has the whole contract). 30d keeps every rule; its own painter stays as the fallback without WebGL2.
-
-- *Shape.* The drawn edges are smooth lines through the tiles' staircase: within 0.25 tile of the real edge at nine points in ten and up to half a tile where a corner is rounded
-  (`tests/_forest-ground.js`, districts 01, 04, 05).
-- *See-through ground.* `AF.terrain.get().V` (from `AF_FAR.mask`, 30d3) marks where the forest mass falls away. It still stops a walker and a hop; a walkable edge there carries a
-  raised root, an edge over real open air a clean lit lip. Pools keep a bank of forest about two tiles wide.
-- *Engine lines in 20b* (each asks the forest's own object first): `FR.open(tx, ty)` (the backdrop's box), `FR.lay(c)` (`onAir`, after the ground and BEFORE the red warnings; a module's
-  `drawGround` comes after them), `stale(x, y)` for one picture, `FR.chunkMax` / `FR.chunkNext` (22 pictures or the view's and 8, ahead of the camera's way; a dropped one is freed at once), pictures laid on whole pixels.
-- *Ledges* are drawn where the walk rule has them: two tiles side by side more than 1.5 m apart, never on a ramp (proved over districts 01, 03, 04, 05, 09, 12).
-- *When it is painted.* Whole behind the loading screen; in play the engine gets a plain stand-in at once and the picture is painted one step a frame, nearest first
-  (`tests/_forest-ground-slices.js`, with the GPU stood in for).
-- *Hooks.* `onChunk` (painted once into the ground pictures; trees, undergrowth), `onFar` (the far view, before the ground), `onAir`; the drawn shape: `sd(kind, x, y)`,
-  `outline(kind, box, inset)`, `airIn(box)`. Under the forest mass ('solid') lies a dark floor of roots and litter: whoever fills it stands on that.
-
-**Shaders checked without a browser**: glslang through npm in a scratch folder (see the round's notes); it does not know WebGL's own rules (`cond ? structA : structB` is refused there).
-  screen. A finished picture is cut out of the kit's sheet into a canvas of its own size and the sheet given back. Sets (a band 0..2, shared 3, a landmark 10 + d)
-  are let go 40 tiles away. A chunk painted with a stand-in is asked for again once, when its last picture is there (`AF_GROUND.dirty`).
 
 ### FA-props (the graphics round: props, devices, traps, effects, icons)
 
