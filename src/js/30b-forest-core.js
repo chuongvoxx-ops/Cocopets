@@ -23,6 +23,10 @@
               clock does); AF.clock.bind(read) is the integration's to call. Timers store absolute values of it.
      DICE     AF.dice(seed) -> { s, next(), int(n), pick(list) }: s is the whole state (save it, restore it with AF.dice(s, true)). */
 const AF = (() => {
+  /* vNEXT FA-warn (the user: 'The red area indicator doesn't need to have a hard dotted outline like that, remove the bold red outline'): every attack area of the
+     forest (packs, great beasts, traps) is one soft red shape: a flat fill of the game's TELL_RED that deepens toward the blow (u 0..1) and a little more red
+     toward its own edge, painted INSIDE the shape. No outline, no dashes. `path` lays the shape's path; what is drawn is still exactly what strikes */
+  function redArea(c, path, T, u, live) { const R = typeof TELL_RED !== 'undefined' ? TELL_RED : '#F0303F'; u = u < 0 ? 0 : u > 1 ? 1 : u; c.save(); path(); c.clip(); c.fillStyle = R; c.globalAlpha = live ? 0.62 : 0.3 + 0.2 * u; c.fill(); c.strokeStyle = R; c.lineJoin = 'round'; for (const [w, a] of [[1.1, 0.07], [0.7, 0.08], [0.36, 0.1]]) { c.lineWidth = T * w; c.globalAlpha = a * (live ? 1.6 : 0.7 + 0.6 * u); c.stroke(); } c.restore(); }
   const D = AF_DATA, S = D.S, PADS = 'ABCDEFGHIJKLMNOP';
   const IDS = {
     /* GLM material ids (20k5uz fragment blocks): used up to 2519 at v628 + the Bahamut branch; the forest owns 3000..3999 */
@@ -109,7 +113,7 @@ const AF = (() => {
   /* (AF-int) an engine name a module asked for and the stage does not have: told once, and only where a test has laid out a list for it
      (self.__afMiss = []). The names themselves are checked in node, tests/_forest-names.js */
   const miss = n => { const l = typeof self !== 'undefined' ? self.__afMiss : null; if (l && !l.includes(n)) { l.push(n); try { console.warn('AF: the stage has no ' + n); } catch (e) {} } };
-  return { miss, D, S, PADS, IDS, ORDER, SAVE_V, m, M, district, pad, slots: () => index().slots, sites: () => index().sites, traps: () => index().traps, devices: () => index().devices, courses: () => index().courses,
+  return { redArea, miss, D, S, PADS, IDS, ORDER, SAVE_V, m, M, district, pad, slots: () => index().slots, sites: () => index().sites, traps: () => index().traps, devices: () => index().devices, courses: () => index().courses,
     slotId: ix => (index().slots[ix] || {}).id || null, slotIx: id => { const v = index().slotIx.get(id); return v == null ? -1 : v; },
     graph, route, on, emit, scope, listeners, mod, has, make, save, clock, dice };
 })();
