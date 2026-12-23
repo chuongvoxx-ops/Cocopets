@@ -131,7 +131,7 @@ const AF_NACRE = (() => {
      jw the jaw, fl the fins' flare, hu the arches' height, q how quickly */
   const POSE = {
     idle: { hz: 1.0, hx: -0.7, pt: 0.14, jw: 0.04, fl: 0.5, hu: 0.32, q: 5 }, walk: { hz: 0.85, hx: -0.62, pt: 0.08, jw: 0.05, fl: 0.35, hu: 0.4, q: 6 }, run: { hz: 0.5, hx: -0.45, pt: 0, jw: 0.1, fl: 0.02, hu: 0.46, q: 7 },
-    recover: { hz: 0.8, hx: -0.75, pt: 0.2, jw: 0.12, fl: 0.2, hu: 0.26, q: 4 }, stagger: { hz: 0.62, hx: -1.0, pt: -0.35, yw: 0.5, rl: 0.45, jw: 0.4, fl: 0.75, hu: 0.12, q: 14 }, stun: { hz: 0.6, hx: -0.8, pt: 0.2, rl: 0.28, jw: 0.22, fl: 0.05, hu: 0.08, q: 8 },
+    recover: { hz: 0.8, hx: -0.75, pt: 0.2, jw: 0.12, fl: 0.2, hu: 0.26, q: 4 }, stagger: { hz: 1.25, hx: -1.1, pt: -0.35, yw: 0.5, rl: 0.45, jw: 0.4, fl: 0.75, hu: 0.12, q: 14 }, stun: { hz: 0.6, hx: -0.8, pt: 0.2, rl: 0.28, jw: 0.22, fl: 0.05, hu: 0.08, q: 8 },
     call: { hz: 1.75, hx: -1.15, pt: -0.55, jw: 0.5, fl: 0.9, hu: 0.4, q: 9 }, threat: { hz: 1.85, hx: -1.0, pt: -0.12, jw: 0.52, fl: 1, hu: 0.5, q: 8 }, exposed: { hz: 0.5, hx: -0.7, pt: 0.1, rl: 0.16, jw: 0.24, fl: 0, hu: 0.06, q: 4 },
     t0: { hz: 1.25, hx: -1.35, pt: 0.24, jw: 0.14, fl: 0.55, hu: 0.4, q: 7 }, s0: { hz: 0.52, hx: -0.35, pt: 0.05, jw: 0.55, fl: 0.15, hu: 0.16, q: 24 },
     t1: { hz: 0.75, hx: -0.75, pt: 0.1, jw: 0.08, fl: 0.7, hu: 0.2, q: 6 }, s1: { hz: 0.6, hx: -0.6, pt: 0.05, jw: 0.2, fl: 0.4, hu: 0.06, q: 14 },
