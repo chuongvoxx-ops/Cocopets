@@ -8017,6 +8017,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       c+=F0*(vec3(0.3,0.31,0.36)*bev*(0.35+0.65*bFar)+step(2500.5,float(id))*step(float(id),2501.5)*(0.1+0.3*bFar))*cav;if(id==2501)c=mix(c,c*vec3(1.45,1.1,0.66)+vec3(0.1,0.04,0.0)*cav,bFar);
       c+=vec3(1.0,0.09,0.05)*pow(1.0-nv,2.6)*(0.3+0.2*F0.r)*cav*(1.0-bWing)*(0.7+0.8*bTen);
       c+=(F0*0.35+0.05)*min(starL,vec3(0.45,0.6,1.1))*(0.6+1.1*(1.0-rough));
+      c+=vec3(0.05,0.15,0.55)*bStar*(1.0+0.6*bChg)*exp(-sl*sl*0.028)*(0.35+0.65*max(0.0,dot(n,sd/max(1e-5,length(sd)))))*uOcc[11].w*(1.0-bWing);   /* (BH-body: its soft blue spill on what stands nearest: the frame, the first chevrons, the neck's base) */
       if(id==2501&&bF>0.35)c*=vec3(0.42,0.37,0.34);   /* (BH-body: the wing hubs beside his head: old bronze) */
       if(id==2509&&bF<0.15){vec3 fg=vec3(1.0,0.42,0.07)*(0.3+bThr)*(0.25+0.6*smoothstep(0.12,0.7,bOc));c+=fg;em+=fg*0.5;}   /* (the fangs' roots catch the throat's fire) */
       em=mix(GW,WH,0.4)*pul*1.3+SC*bBlade*bWing*smoothstep(0.75,1.0,edge)*0.9;
@@ -8056,7 +8057,7 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       {float sl=(c.r*0.8+c.g*0.9)*(1.0+0.25*bFar);c=mix(vec3(0.06,0.0,0.012),vec3(0.4,0.006,0.04),smoothstep(0.1,1.5,sl));c=mix(c,vec3(0.82,0.03,0.07),smoothstep(1.5,3.4,sl));c=mix(c,vec3(1.7,0.3,0.3),smoothstep(3.4,6.5,sl));}   /* (the grade: dark wine by the spars and in the folds, saturated red mid-panel, hot only where it is lit through) */
       em=vec3(2.2,0.17,0.2)*(vein*(0.55+0.1*bTen+0.3*bChg)+cur*(0.45+0.22*bTen+0.5*bChg))+mix(GW,WH,0.3)*pul*(0.7+0.6*vein);c+=em;}
     if(id==2505){float lens=step(0.15,bF),fl=0.5+0.5*vn(L.yz*3.1+vec2(bT*0.9,-bT*0.6)),fc=pow(nv,1.6),k=(0.9+1.25*min(1.6,bStar))*(1.0+0.3*bFar);float fy=abs(L.y),fz=abs(L.z),flr=max(exp(-fy*9.0)*exp(-fz*0.7),exp(-fz*9.0)*exp(-fy*1.1));
-      if(lens>0.5){float r=length(L.yz);c=vec3(0.02,0.035,0.09)+BL*(0.1+0.9*bStar)*exp(-r*r*1.3)*(0.7+0.3*fl);em=c*0.6;}
+      if(lens>0.5){float r=length(L.yz);c=vec3(0.02,0.035,0.09)+BL*(0.1+0.9*bStar)*exp(-r*r*1.3)*(0.7+0.3*fl)+vec3(0.04,0.15,0.62)*(0.35+0.6*bStar+0.4*bChg)*exp(-r*r*0.14)*(0.55+0.45*fl);em=c*0.6;}
       else{vec3 base=mix(vec3(0.14,0.34,1.9),vec3(1.2,1.5,2.4),fc*(0.45+0.55*fl));base=mix(base,vec3(0.2,0.35,1.2),0.6*smoothstep(0.86,1.0,edge));
         float nh=max(0.0,dot(n,hv));c=base*k+vec3(1.0)*pow(nh,120.0)*2.0*sh+bhEnv(rr,0.05)*(0.05+0.6*fr);{float rf=0.5+0.5*sin(dot(rr,vec3(7.0,5.0,3.0))+bT*0.8),sk2=pow(vn(L.yz*6.0+n.xy*8.0+vec2(bT*1.7,-bT*1.1)),7.0)*5.0;c=mix(c,c*vec3(0.55,0.8,1.5),0.3*rf)+vec3(1.6,1.8,2.2)*sk2*k*0.6;}c+=vec3(1.5,1.7,2.2)*flr*k*0.9;em=base*k*0.85+vec3(1.5,1.7,2.2)*flr*k*0.7;}}
     if(id==2506){float ring=step(0.15,bF)*step(bF,0.25),red=step(0.25,bF),fl=0.75+0.25*sin(bT*3.1+L.z*2.0+L.y);
@@ -8069,6 +8070,12 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       else{c=vec3(0.05,0.015,0.012)*(0.4+hm)+mix(vec3(1.5,0.42,0.08),vec3(1.7,1.1,0.5),bThr*fl)*(0.6+1.4*bThr)*(1.0-0.75*dp)*(0.7+0.3*fl);em=c*0.8;}}
     if(id==2511){float cen=1.0-smoothstep(0.0,0.9,edge);vec3 col=mix(vec3(1.15,0.04,0.03),vec3(2.3,1.2,0.9),pow(cen,3.0)*0.85);float fl=0.8+0.2*sin(bT*2.3+L.z*1.3);
       c=col*(0.6+0.5*bTen+0.4*bChg)*fl+bhEnv(rr,0.1)*(0.04+0.7*fr);em=col*(0.5+0.4*bTen)*fl;}
+    if(id==2512&&bF>0.05&&bF<0.15){   /* (BH-body) the Star Core's ethereal light: a thin blue veil round it, clear over the star itself, and slow wisps that drift out of it and fade; it breathes, and rises with his charge */
+      if(dot(vN,uV)<0.0)discard;float r=length(L.yz*vec2(0.125,0.1136))*1.09,st=1.0-xc.x;vec2 dr=L.yz/max(0.05,length(L.yz));float br=1.0+0.2*sin(bT*1.15)*st;
+      float w1=vn(dr*2.6+vec2(r*4.2-bT*0.3*st,bT*0.05*st)),w2=vn(dr*5.0+vec2(bT*0.04*st,r*6.0-bT*0.42*st)),wp=pow(w1,2.2)*1.5*(0.45+0.9*w2);
+      float cl1=smoothstep(0.03,0.3,r),fog=pow(max(0.0,1.0-r),2.2),far=max(0.0,1.0-r);float k=min(1.9,bStar*(0.95+0.3*bFar)+0.75*bChg)*br;
+      float a=(fog*0.62*(0.3+0.7*cl1)+wp*far*sqrt(far)*0.85*cl1)*k*(1.0-smoothstep(0.2,0.8,uSpill));vec3 col=mix(vec3(0.1,0.34,1.5),vec3(0.5,0.95,1.9),clamp(fog*0.9+wp*0.35,0.0,1.0));
+      col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*0.22);return;}
     if(id==2512){float k=bF>0.35?smoothstep(0.17,0.45,bThr)*(0.5+1.2*bThr):bF>0.25?(0.3+0.5*bTen+0.4*bChg):bF>0.15?bEye:bStar;vec3 col=bF>0.35?vec3(1.9,0.5,0.07):bF>0.25?vec3(1.6,0.14,0.08):bF>0.15?vec3(1.8,0.6,0.12):vec3(0.4,0.66,2.0);float a=pow(nv,2.6)*(bF>0.35?0.9:bF>0.25?0.26:bF>0.15?0.6+0.4*bFar:0.28+0.66*bFar)*min(1.6,k)*(0.92+0.08*sin(bT*3.0))*(1.0-smoothstep(0.2,0.8,uSpill));col=vec3(tone(col.r),tone(col.g),tone(col.b));gl_FragColor=vec4(col*a*uAlpha,a*uAlpha*(bF>0.35?0.3:bF>0.25?0.75:0.25));return;}
     if(id==2510){float e=clamp(edge,0.0,1.0),s=clamp(ao,0.0,1.0),slot=floor(bF*10.0+0.5);
       if(slot>4.5){if(dot(vN,uV)<0.0)discard;float hg=0.6+0.5*bTen+0.3*bChg,ha=pow(nv,2.6)*mix(0.12,0.5,1.0-smoothstep(4.0,14.0,xb.w))*hg*smoothstep(0.02,0.2,s)*(1.0-smoothstep(0.8,1.0,s))*(1.0-smoothstep(0.1,0.6,uSpill))*(0.85+0.15*sin(s*30.0-bT*4.0));vec3 hc=vec3(1.9,0.05,0.05)+vec3(0.5,0.2,0.14)*pow(nv,7.0);gl_FragColor=vec4(vec3(tone(hc.r),tone(hc.g),tone(hc.b))*ha*uAlpha,ha*uAlpha*0.6);return;}   /* (the glow shell: strongest where it faces the eye, nothing at its limb; laid over what is behind it and mostly added to it, so the red also shows on a light ground) */
