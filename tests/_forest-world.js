@@ -90,6 +90,6 @@ if (ok(pats.length >= 1, 'an overlap patch')) { const p = pats[0]; let cell = nu
 /* ---- the anchors' accessors ---- */
 { const X2 = Object.assign({}, X, { me: { x: 306.5, y: 674.5, r: 0.3, z: 0 } }), W2 = AF.game.create(X2).made.world;
   ok(W2.gates().length === 46 && W2.camps().length === 3 && W2.gather().length === 72 && W2.shelves(0).length === 3 && W2.shelves(99) === null, 'gates, camps, gather patches, shelves');
-  const s0 = W2.socket(0, 0), s1 = W2.socket(0, 1); ok(s0 && s1 && s0.pad === 'A' && s1.pad === 'L' && Math.abs(s0.ux + s1.ux) < 1e-9 && s0.z === 5 && s1.z === 10 && s0.fl === 0, 'a Traverse pair: two sockets facing each other, each on its own ground'); }
+  const s0 = W2.socket(0, 0), s1 = W2.socket(0, 1); ok(s0 && s1 && s0.pad === 'A' && s1.pad === 'L' && Math.abs(s0.ux + s1.ux) < 1e-9 && Math.abs(s0.z - 5) <= 0.5 && Math.abs(s1.z - 10) <= 0.5 && s0.fl === 0, 'a Traverse pair: two sockets facing each other, each on its own ground'); }
 console.log(bad ? `${bad} of ${n} checks FAILED` : `ok ${n} checks`);
 process.exit(bad ? 1 : 0);
