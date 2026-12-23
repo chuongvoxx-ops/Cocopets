@@ -956,13 +956,17 @@ Everything went through the two-slot lock.
    tried again every 2 s, three a pack at most; where a hidden spot exists the body is set down there and walks home.
 6. **The clock.** If it runs backwards (or a save comes from a later one), a due time further away than one refill is brought to
    one refill from now: nothing returns twice and nothing waits for a week.
-7. **Element.** Monsters have no element field in this engine. A forest creature is born carrying its element as the mark of the
-   reaction system (20j) and takes it again six seconds after a reaction spends it.
+7. **Element.** Monsters have no element field in this engine. A roused forest creature carries its element as the mark of the
+   reaction system (20j; a grazing one shows none) and takes it again six seconds after a reaction spends it.
 8. **Tells** are engine warn zones whose own end is the strike, in the game's tell red, with a pose and a ground shape of the
    species' own. Chill slows a monster's walk, not its tell. A stunned or frozen monster does not strike.
 9. **Habits on the baked ground.** Few packs have a survey water point or mushroom pad in reach: fishers use a bank of the baked
    water where a straight walk leads to one, else their patrol path; a Capback pack with no pad has two small fixed beds of its own.
-10. **The bodies are plain 2D pictures** in the engine's monster cache: no GLM material and no FGFX kind is used, and the shared
+10. **Health.** Set from hunts on the real stage (`tests/_forest-pop-play.js`): a level 36, stage 3 pet with weapon power 0.6 (a
+    five-star weapon at +0), its normal attack and Strongs, alone against a whole pack, travel left out. Measured: Brinebuck 72 s,
+    Saltstilt 70, Lockclaw 63, Capback 75, Reedvolt 76, Veilwing 62 (the brief: 60..100 s). The tester cannot be knocked out and
+    does not dodge; other levels and weapons were not measured.
+11. **The bodies are plain 2D pictures** in the engine's monster cache: no GLM material and no FGFX kind is used, and the shared
     shaders are untouched. Models, LODs and the bake are later passes (`30f3`).
 
 ### C6. Measured facts for the other workstreams
