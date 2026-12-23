@@ -53,7 +53,7 @@ function author(c) {
   const tiles = new Map();       // idx -> { k, h, role, lock }
   const CORE = k => (k === 'M' ? 10.5 : 'NOP'.includes(k) ? 3.0 : 5.5);
   // a pad's own ground may be carved (a landing the survey sets lower or higher than the rim it lies on), never its flat middle, never a path
-  const nearLink = (x, y) => LINKS[c.d].some(p => (p[0] - x - 0.5) ** 2 + (p[1] - y - 0.5) ** 2 < 2.4 * 2.4);      // (nor within 2.4 tiles of a walk link's or a passage's centre-line, on the pad as off it)
+  const nearLink = (x, y) => LINKS[c.d].some(p => (p[0] - x - 0.5) ** 2 + (p[1] - y - 0.5) ** 2 < 1.7 * 1.7);      // (nor within 1.7 tiles of a walk link's or a passage's centre-line, on the pad as off it)
   const carvable = (x, y) => padKind(x, y) && !nearLink(x, y) && [a, b].every(pd => Math.hypot(x + 0.5 - pd.x, y + 0.5 - pd.y) > CORE(pd.k) + 0.5);
   const put = (x, y, k, h, role, lock, pad) => { if (!inMap(x, y)) return false; const g = ground(x, y); if (g && !(pad && carvable(x, y))) return false; const i = idx(x, y), was = tiles.get(i); if (was && was.lock) return false; tiles.set(i, { x, y, k, h, role, lock: !!lock, pad: g ? 1 : 0 }); return true; };
   const free = (x, y) => inMap(x, y) && !ground(x, y);
