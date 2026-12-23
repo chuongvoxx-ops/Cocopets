@@ -1325,7 +1325,8 @@ springs for what hangs. One mesh a boss, one item of `AF_ART.live` a frame. Mate
   `30g9-forest-fx.js` (`AF_FX`). Every hook in another file is marked `<FA-props>` and asks `typeof` first; without WebGL2, or while a picture is not painted
   yet, the plain drawing of pass 1 stands in.
 - **Models** are functions `(B[, i, n]) => shape` in tiles (x east, y to the viewer, z up, the foot at 0), written with `AF_PK.mk`'s shapes over the art kit's mesh. `AF_PK.pic(key,
-  model, o)` bakes one through the kit and keeps it (`o.top`: from straight above; `o.frames`: poses). Over `AF_PK.CAP` (14 MB) what was not drawn for 8 s is let go.
+  model, o)` bakes one through the kit and keeps it (`o.top`: from straight above; `o.frames`: poses). The kit's ceiling (40 MB for all) lets go what was not drawn for 20 s: `pic` asks for it again, `AHEAD` / `want` ask for
+  everything within two screens before it is seen, and `hold` draws nothing for up to 5 s rather than the plain look, so a prop never flickers between two looks.
 - **Effects.** `AF_FX.boss(b, kind, c, sub)` is the bodies' effect hook (30g `fx`): true means the move is drawn here. A move's record may have `tell, strike, run, sub, end` (moments) and
   `ground, over, air` (drawings); they read the cast's LIVE shapes (`sub.s(u)`, `sub.sw`), so what is seen is what is tested. A boss without a record gets the plain style its sub-hits name.
   From another file: `AF_FX.cur` is the running stage's instance (`earth, water, burst, stand, mark, wave, crown, bolt, flock, clash`).
