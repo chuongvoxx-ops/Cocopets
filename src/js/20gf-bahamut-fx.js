@@ -114,12 +114,17 @@ const BAHA_FX = (() => {
     function marks() {}
     /* where Starfall's sigil i hangs: over its own wing tip of the drawn body (0L 0R 1L 1R 2L 2R), a little outward; without a body, above the target */
     const SG = { x: 0, y: 0 };
-    function sigAt(a, i, cx, cy, out) { if (H.anW(a, WNM[i], AW)) { out.x = AW.x + (AW.x - a.x) * (i < 4 ? 0.08 : 0.3); out.y = AW.y - (i < 2 ? 0.8 : i < 4 ? 0.95 : 1.3) * SKs(); } else { const an = i * TAU / 6 + 0.52; out.x = cx + cos(an) * 2.0; out.y = cy + sin(an) * 1.0 - CFG.star.zSig; } return out; }
+    /* where Starfall's six sigils stand: an arch over the targets, inside the play area whatever his size (at twice the size his wing tips are off a phone's
+       screen): one a wing still, ordered left to right as the wings are, each tied to its own wing tip by a thin line of gold light (drawAir) */
+    const SLOT = [1, 4, 0, 5, 2, 3];
+    function sigAt(a, i, cx, cy, out) { const an = PI * (1 + (SLOT[i] + 0.5) / 6), z = CFG.star.zSig; out.x = cx + cos(an) * 3.3; out.y = cy - z * 0.62 + sin(an) * z * 0.36; return out; }
     function impact(x, y, R, i, last, n) { GP.emit(0, x, y, 0.1, 0, 0, last ? 420 : 170, last ? 7.5 : 5.5, 0.6, 0.06, 0, O_LANCE); GP.emit(2, x, y, 0.1, 0, 0, last ? 220 : 90, 3.2, 0.9, 0.05, 3, O_PLUME); ev(5, x, y, last ? 0.5 : 0.34, R * (last ? 2.1 : 1.2), i, last ? 1 : 0); ev(12, x, y, last ? 0.7 : 0.5, R * (last ? 1.7 : 1.15), i, last ? 1 : 0); try { if (X.light) X.light(x, y, last ? 4.4 : 3, last ? 0.4 : 0.22); } catch (e) {}   // (a brief light on the armour and floor about it: the game's own light)
       const k = (last ? 16 : 7) * LQ(); for (let q = 0; q < k; q++) { const an = rnd() * TAU, v = 2 + rnd() * (last ? 6 : 4); if (q % 3 === 2) part(2, x, y, 0.05, cos(an) * v * 0.7, sin(an) * v * 0.7, 2 + rnd() * 2.5, 0.45 + rnd() * 0.3, 0.045 + rnd() * 0.04); else part(3, x, y, 0.1, cos(an) * v, sin(an) * v, 1.5 + rnd() * 3, 0.3 + rnd() * 0.3, 0.6 + rnd() * 0.7); }
       if (last) for (let q = 0; q < 5 * LQ(); q++) part(1, x + (rnd() - 0.5) * R, y + (rnd() - 0.5) * R * 0.6, 0.05, (rnd() - 0.5) * 1.6, (rnd() - 0.5), 0.5 + rnd() * 0.5, 0.6 + rnd() * 0.4, 0.3 + rnd() * 0.25); void n; }
     /* the arrival's two beats (the rest of its light is read from his arrival clock in drawBody): 0 the Star Core lights, 1 the roar as the wings are out */
-    function arrive(a, stage) { ANI = a; if (stage === 0) { if (H.anW(a, 'star', AW)) { for (let i = 0; i < 10 * LQ(); i++) { const an = rnd() * TAU, v = 1 + rnd() * 3; part(4, AW.x, AW.y, 0, cos(an) * v, sin(an) * v, 0, 0.4 + rnd() * 0.4, 0.6 + rnd() * 0.6); } } }
+    /* the charge of Final Judgement: motes of scarlet light drawn in to his jaws from all round, behind him (the emitter follows the anchor) */
+    let CHG = -1, CHA = null; function charge(a, life) { if (!H.anW(a, 'muzzle', AW)) return; O_INF.total = max(0.3, life); CHG = GP.emit(5, AW.x, AW.y, 0, 0, 0, 520, 0, 0.85, 0.07 * SKs(), 1, O_INF); CHA = a; }
+    function arrive(a, stage) { ANI = a; if (stage === 0) PWN = 2; if (stage === 0 && H.anW(a, 'star', AW)) GP.emit(0, AW.x, AW.y, 0, 0, 0, 420, 6 * SKs(), 1.1, 0.06, 3, O_ARR); if (stage === 0) { if (H.anW(a, 'star', AW)) { for (let i = 0; i < 10 * LQ(); i++) { const an = rnd() * TAU, v = 1 + rnd() * 3; part(4, AW.x, AW.y, 0, cos(an) * v, sin(an) * v, 0, 0.4 + rnd() * 0.4, 0.6 + rnd() * 0.6); } } }
       else { GP.emit(0, a.x, a.y, 0.2, 0, 0, 280, 6.5, 0.8, 0.06, 1, O_BIG); ev(11, a.x, a.y, 0.8, 5.2); ev(9, a.x, a.y, 0.7, 4.2); ev(7, a.x, a.y - CFG.hover.z, 0.45, 2.6);
         for (let i = 0; i < 6; i++) if (H.anW(a, WNM[i], AW)) for (let k = 0; k < 3 * LQ(); k++) { const an = rnd() * TAU, v = 1 + rnd() * 3; part(4, AW.x, AW.y, 0, cos(an) * v + (AW.x - a.x) * 0.8, sin(an) * v, 0, 0.5 + rnd() * 0.5, 0.6 + rnd() * 0.6); } } }
 
@@ -142,24 +147,27 @@ const BAHA_FX = (() => {
       function emit(shape, x, y, z, dx, dy, count, speed, life, size, pal, o) { if (!(x === x && y === y) || H.noFx()) return -1; o = o || EMO; let i = -1; for (let k = 0; k < NEm; k++) if (!E[k * ES + 24]) { i = k; break; }
         if (i < 0) { i = 0; for (let k = 1; k < NEm; k++) if (!(Wd[k * 4 + 3] & 2) && (Wd[i * 4 + 3] & 2 || E[k * ES + 4] > E[i * ES + 4])) i = k; }   // (a full pool: the oldest burst of his gives way)
         const p = i * ES, c = PAL[pal || 0]; E[p + 2] = z || 0; E[p + 4] = 0; E[p + 5] = life; E[p + 6] = speed; E[p + 7] = size; E[p + 8] = shape; E[p + 9] = o.spread == null ? 1 : o.spread; E[p + 10] = o.g || 0; E[p + 11] = o.stag || 0; E[p + 12] = dx || 1; E[p + 13] = dy || 0; E[p + 14] = rnd() * 9; E[p + 15] = o.drag == null ? 2.2 : o.drag;
-        E[p + 16] = max(8, Math.round(count * (lowFx() ? 0.35 : 1))); E[p + 17] = o.curl == null ? 1 : o.curl; for (let q = 0; q < 6; q++) E[p + 18 + q] = c[q]; E[p + 24] = 1; Wd[i * 4] = x; Wd[i * 4 + 1] = y; Wd[i * 4 + 2] = o.total || (life + (o.stag || 0)); Wd[i * 4 + 3] = o.room ? 2 : 0; if (i >= n) n = i + 1; return i; }
+        E[p + 16] = max(8, Math.round(count * (lowFx() ? 0.35 : 1))); E[p + 17] = o.curl == null ? 1 : o.curl; for (let q = 0; q < 6; q++) E[p + 18 + q] = c[q]; E[p + 24] = 1; Wd[i * 4] = x; Wd[i * 4 + 1] = y; Wd[i * 4 + 2] = o.total || (life + (o.stag || 0)); Wd[i * 4 + 3] = (o.room ? 2 : 0) | (o.under ? 1 : 0); if (i >= n) n = i + 1; return i; }
+      const move = (i, x, y) => { if (i >= 0 && i < NEm && E[i * ES + 24] && x === x && y === y) { Wd[i * 4] = x; Wd[i * 4 + 1] = y; } }, alive = i => i >= 0 && i < NEm && !!E[i * ES + 24];
       function update(dt) { for (let i = 0; i < n; i++) { const p = i * ES; if (!E[p + 24]) continue; E[p + 4] += dt; if (E[p + 4] >= Wd[i * 4 + 2]) E[p + 24] = 0; } while (n > 0 && !E[(n - 1) * ES + 24]) n--; }
       const count = () => { let k = 0; for (let i = 0; i < n; i++) if (E[i * ES + 24] && !(Wd[i * 4 + 3] & 2)) k++; return k; }, any = () => n > 0;
       function clear(all) { for (let i = 0; i < n; i++) if (all || !(Wd[i * 4 + 3] & 2)) E[i * ES + 24] = 0; while (n > 0 && !E[(n - 1) * ES + 24]) n--; }
       /* the pass: the game canvas's own view at a reduced scale; roomK the strength of the room's own emitters (the aftermath fading) */
-      function draw(c, roomK) { if (!n) return false; const g = G(); let okp = false; try { okp = !!g && g.ok(sync()); } catch (e) {} if (!okp) return false; const M = c.getTransform(), cv0 = c.canvas, k = Math.sqrt(abs(M.a * M.d - M.b * M.c)) || 1, Tz = T();
+      function draw(c, roomK, under) { if (!n) return false; const uf = under ? 1 : 0; const g = G(); let okp = false; try { okp = !!g && g.ok(sync()); } catch (e) {} if (!okp) return false; const M = c.getTransform(), cv0 = c.canvas, k = Math.sqrt(abs(M.a * M.d - M.b * M.c)) || 1, Tz = T();
         const sc = min(lowFx() ? 0.42 : 0.62, 1300 / max(cv0.width, cv0.height)) * (g.soft ? 0.75 : 1), W = max(8, Math.round(cv0.width * sc)), Hh = max(8, Math.round(cv0.height * sc)); let live = 0;
-        for (let i = 0; i < n; i++) { const p = i * ES; D[p + 24] = E[p + 24]; if (!E[p + 24]) continue; live++; for (let q = 2; q < 24; q++) D[p + q] = E[p + q]; const X0 = sx(Wd[i * 4]), Y0 = sy(Wd[i * 4 + 1]); D[p] = (M.a * X0 + M.e) * sc; D[p + 1] = (M.d * Y0 + M.f) * sc; D[p + 3] = Tz * k * sc; if (Wd[i * 4 + 3] & 2) { const a = roomK == null ? 1 : roomK; for (let q = 18; q < 24; q++) D[p + q] *= a; } }
+        for (let i = 0; i < n; i++) { const p = i * ES; D[p + 24] = E[p + 24] && (Wd[i * 4 + 3] & 1) === uf ? 1 : 0; if (!D[p + 24]) continue; live++; for (let q = 2; q < 24; q++) D[p + q] = E[p + q]; const X0 = sx(Wd[i * 4]), Y0 = sy(Wd[i * 4 + 1]); D[p] = (M.a * X0 + M.e) * sc; D[p + 1] = (M.d * Y0 + M.f) * sc; D[p + 3] = Tz * k * sc; if (Wd[i * 4 + 3] & 2) { const a = roomK == null ? 1 : roomK; for (let q = 18; q < 24; q++) D[p + q] *= a; } }
         if (!live) return false; let pet = null; if (!H.me.dead) { PV[0] = (M.a * sx(H.me.x) + M.e) * sc; PV[1] = (M.d * (sy(H.me.y) - 0.45 * Tz) + M.f) * sc; PV[2] = 0.9 * Tz * k * sc; pet = PV; }
         let cvs = null; try { cvs = g.render(W, Hh, D, n, ES, pet, sync()); } catch (e) { return false; } if (!cvs) return false; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true; c.drawImage(cvs, 0, 0, W, Hh, 0, 0, cv0.width, cv0.height); c.restore();
         try { const s2 = g.stats; ST.draws = s2.draws; ST.parts = s2.parts; } catch (e) {} ST.W = W; ST.H = Hh; return true; }
-      const warm = () => { try { const g = G(); return !!g && g.ok(false); } catch (e) { return false; } };
-      return { emit, update, count, any, clear, draw, warm, stats: ST, get n() { return n; } }; })();
+      /* the program compiled as he arrives, then every shape drawn once into a 16 px pass nobody sees (no first-use stall at a burst) */
+      let wantW = false, warmedW = false; const warm = () => { wantW = true; try { const g = G(); return !!g && g.ok(false); } catch (e) { return false; } };
+      function age() { if (!wantW || warmedW) return; const g = G(); let rdy = false; try { rdy = !!g && g.ok(false); } catch (e) {} if (!rdy) return; warmedW = true; wantW = false; try { for (let sh = 0; sh < 6; sh++) { const p = sh * ES; for (let q = 0; q < ES; q++) D[p + q] = 0; D[p] = 8; D[p + 1] = 8; D[p + 3] = 4; D[p + 4] = 0.2; D[p + 5] = 1; D[p + 6] = 1; D[p + 7] = 0.1; D[p + 8] = sh; D[p + 9] = 1; D[p + 12] = 1; D[p + 15] = 2; D[p + 16] = 8; D[p + 18] = 0.01; D[p + 24] = 1; } g.render(16, 16, D, 6, ES, null, false); } catch (e) {} }
+      return { emit, update, count, any, clear, draw, warm, age, move, alive, stats: ST, get n() { return n; }, get warmed() { return warmedW; } }; })();
     /* shared option records for the bursts (no object made while a fight plays) */
     const O_FAN = { spread: 1.1, g: 2.5, drag: 3 }, O_CROWN = { g: 2, drag: 2.6 }, O_SNAP = { g: 0.6, drag: 3 }, O_BIG = { g: 3, drag: 2.4 }, O_PLUME = { drag: 1.2, curl: 1.6, stag: 0.25 }, O_LANCE = { g: 7, drag: 2.2 }, O_SWEEP = { spread: 0.9, g: 2.5, drag: 2.6 },
-      O_EJ = { g: 9, drag: 0.9, stag: 0.1 }, O_RISE = { drag: 0.8, curl: 1.5, stag: 1.3 }, O_EDDY = { spread: 5.5, room: true, curl: 0.6, total: 13 }, O_EDDY2 = { spread: 2.6, room: true, curl: 0.5, total: 13 }, O_LEAVE = { drag: 1.0, curl: 1.8, stag: 0.7, room: true, total: 2.6 };
+      O_EJ = { g: 7, drag: 0.6, stag: 0.12 }, O_RISE = { drag: 0.8, curl: 1.5, stag: 1.3 }, O_EDDY = { spread: 5.5, room: true, curl: 0.6, total: 13 }, O_EDDY2 = { spread: 2.6, room: true, curl: 0.5, total: 13 }, O_LEAVE = { drag: 1.0, curl: 1.8, stag: 0.7, room: true, under: true, total: 2.6 }, O_ARR = { g: 1.5, drag: 2.4, under: true }, O_INF = { spread: 3.2, under: true, curl: 0.3, total: 1 }, O_SUB = { drag: 0.5, curl: 1.4, stag: 1.6, g: -0.4 };
     /* the detonation's ejecta: a crown of white-gold sparks, chunks of light thrown high that fall and bounce, embers drawn up the stem */
-    function blast(x, y) { GP.emit(0, x, y, 0.3, 0, 0, 900, 17, 1.0, 0.1, 0, O_BIG); GP.emit(3, x, y, 0.2, 0, 0, 1500, 15, 2.1, 0.11, 3, O_EJ); GP.emit(2, x, y, 0.5, 0, 0, 700, 7, 2.6, 0.09, 2, O_RISE); }
+    function blast(x, y) { GP.emit(0, x, y, 0.3, 0, 0, 900, 17, 1.0, 0.12, 0, O_BIG); GP.emit(3, x, y, 0.2, 0, 0, 1300, 15, 3.1, 0.2, 3, O_EJ); GP.emit(2, x, y, 0.5, 0, 0, 700, 7, 2.6, 0.1, 2, O_RISE); GP.emit(0, x, y, 0.4, 0, 0, 900, 9, 3.4, 0.075, 2, O_SUB);   /* (O_SUB: the motes the ejecta shed, drifting out behind them and rising as they cool) */ }
 
     /* ===== the aftermath of Final Judgement: embers adrift, slow motes, falling cinders, thin smoke, the scorched floor's glow and its cooling cracks =====
        One state, owned by the room the judgement fell in: it outlives the cloud, the ultimate's 6 s and Bahamut himself (clear() leaves it; the moves
@@ -177,7 +185,7 @@ const BAHA_FX = (() => {
     /* ===== aging: the fight's own time (it pauses, slows and stops with the game) ===== */
     let flashT = 0, ANI = null, lingerT = 0, emAcc = 0, moteAcc = 0, lvPrev = -1, lvPrevG = null;
     function flash(a, col, cap) { if (rmo() || flashT > 0) return; flashT = 0.4; try { X.flash(min(a, cap == null ? 0.25 : cap), col || '#FFE9E0'); } catch (e) {} }   // (the flash limiter: one a while, never bright, none with reduced motion)
-    function update(dt) { if (!(dt > 0)) return; clock += dt; if (flashT > 0) flashT -= dt; GP.update(dt);
+    function update(dt) { if (!(dt > 0)) return; clock += dt; if (flashT > 0) flashT -= dt; GP.update(dt); GP.age(); if (CHG >= 0) { if (!GP.alive(CHG)) { CHG = -1; CHA = null; } else if (CHA && H.anW(CHA, 'muzzle', AW)) GP.move(CHG, AW.x, AW.y); }
       if (AF.on) { AF.t += dt; if (AF.room >= 0) { const rp = roomAt(H.me.x, H.me.y); if (rp >= 0 && rp !== AF.room) AF.out = min(1, AF.out + dt * 2); else AF.out = max(0, AF.out - dt * 2); } if (AF.t >= AFL() || (AF.out >= 1 && AF.room >= 0 && roomAt(H.me.x, H.me.y) !== AF.room && AF.t > 3)) AF.on = 0; }
       // the blades' edges while they swing toward the cut (the ribbon's beginning), then each crescent's edge as it travels
       const a = bladeA; if (a && a.bhS && a.bh && a.bh.act && a.bh.act.kind === 'cross') { for (let q = 0; q < 2; q++) { const ph = q ? a.bhS.slashR : a.bhS.slashL; if (ph > 0.1 && ph <= 0.62) { H.anW(a, q ? 'bladeRootR' : 'bladeRootL', AW); H.anW(a, q ? 'bladeTipR' : 'bladeTipL', AW2); push(BT[q], AW.x, AW.y, AW2.x, AW2.y); } } } else bladeA = null;
@@ -211,7 +219,7 @@ const BAHA_FX = (() => {
         PD[j] += PD[j + 3] * dt; PD[j + 1] += PD[j + 4] * dt; PD[j + 2] += PD[j + 5] * dt; if (PD[j + 2] < 0 && (k === 2 || k === 3 || k === 9)) { PD[j + 2] = 0; PD[j + 5] *= -0.32; PD[j + 3] *= 0.5; PD[j + 4] *= 0.5; } else if (PD[j + 2] < 0 && k === 8) { PD[j + 2] = 0; PD[j + 3] = 0; PD[j + 5] = 0; } }
       if (M3) M3.age(dt); }
     function clearAll() { clear(); AF.on = 0; GP.clear(true); }   // (the stage ends, the room is left for good: the aftermath too)
-    function clear() { for (const R of RB) { R.on = 0; R.cr = null; R.a = null; R.n = 0; } BT[0].n = BT[1].n = 0; bladeA = null; TB.on = 0; TB.n = 0; TB.a = null; TT.a = null; TT.n = 0; EC = 0; PC = 0; flashT = 0; GP.clear(false); lvPrevG = null; ANI = null; lingerT = 0; emAcc = 0; moteAcc = 0; lvPrev = -1; gone = false; }
+    function clear() { for (const R of RB) { R.on = 0; R.cr = null; R.a = null; R.n = 0; } BT[0].n = BT[1].n = 0; bladeA = null; TB.on = 0; TB.n = 0; TB.a = null; TT.a = null; TT.n = 0; EC = 0; PC = 0; flashT = 0; GP.clear(false); CHG = -1; CHA = null; lvPrevG = null; ANI = null; lingerT = 0; emAcc = 0; moteAcc = 0; lvPrev = -1; gone = false; }
     /* what the engine holds of his casts. The embers he leaves as he goes (gone: his leaving clock has stopped, they are still in the air) and the judgement's
        aftermath are not his any more: they belong to the room, are kept drawn through after(), and count for nothing here */
     let gone = false; const off = () => gone || !!(ANI && ANI.st === 'leave' && (ANI.lv || 0) >= 0.8);   /* (0.8: where 20g takes a leaving Anima off its list; from that same frame on) */
@@ -294,7 +302,13 @@ const BAHA_FX = (() => {
       for (let i = 0; i < PC; i++) { const j = i * PF, kd = PD[j + 9]; if (kd !== 1 && kd !== 2 && kd !== 9) continue; const u = PD[j + 6] / PD[j + 7], x = sx(PD[j]), y = sy(PD[j + 1]) - PD[j + 2] * Tz, s = PD[j + 8] * Tz;
         if (kd === 1) solidQuad(Q, K.GRIT, x, y, s * (1 + 1.2 * u), 0, 0, s * (0.7 + 0.7 * u), 0.5, 0.42, 0.36, 0.62, u, PD[j + 10], 0.7 * (1 - u));
         else solidQuad(Q, K.PEB, x, y, s, 0, 0, s, 1, 1, 1, 1 - sstep(0.7, 1, u), PD[j + 6] * 9 + PD[j + 10], PD[j + 10], kd === 9 ? 0.9 * (1 - u) : 0); } }
-    function drawAir(Q, L, CR) { const Tz = T(), lo = lowFx(); if (L.length && !ANI) ANI = L[0]; if (AF.on) afterAir(Q, Tz);
+    /* FIRST USE, unseen: in the first frame he is drawn each of the painter's kinds lays one quad of a pixel at 1/170 of its light in a corner (its batch,
+       its blend, both programs), and the negative's 'difference' is laid once over two black pixels (no change): nothing compiles or changes state for the
+       first time at a cast. The cloud's program and the particles' are warmed by M3.age() and GP.age() (a 16 px pass each). */
+    let PWN = 2, PWC = null; const SOLID = { GRIT: 1, PEB: 1, SCOR: 1, UMBRA: 1, ASH: 1 };
+    function warmPaint(Q) { if (PWN <= 0) return; PWN--;   /* (two frames at each summon: a context lost since the last one has its programs again) */ for (const k in K) { if (SOLID[k]) solidQuad(Q, K[k], 1, 1, 1, 0, 0, 1, 0.1, 0.1, 0.1, 0.006, 0.5, 0.5, 0); else litQuad(Q, K[k], 1, 1, 1, 0, 0, 1, 0.006, 0.5, 0.5, 0, 0.1, 0.1, 0.1); } Q.glow(1, 1, 1, '#FFFFFF', 0.006); }
+    function warmCanvas(c) { if (PWC === c) return; PWC = c; try { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'difference'; c.fillStyle = '#000'; c.fillRect(0, 0, 2, 2); c.restore(); } catch (e) {} }
+    function drawAir(Q, L, CR) { const Tz = T(), lo = lowFx(); if (L.length && !ANI) ANI = L[0]; if (L.length) warmPaint(Q); if (AF.on) afterAir(Q, Tz);
       if (TB.on) { frontStrip(Q, true); frontStrip(Q, false); } if (TT.a) tipArc(Q);
       for (let q = 0; q < 2; q++) if (BT[q].n > 3 && clock - BT[q].S[((BT[q].h - 1 + NS) % NS) * 5 + 4] < BLIFE) ribbon(Q, BT[q], BLIFE, 0.5 * min(1, (BT[q].n - 3) / 4));   /* (the blade's own smear: eased in once it has swung a little) */
       for (const R of RB) if (R.on) ribbon(Q, R, RLIFE, 1);
@@ -309,9 +323,10 @@ const BAHA_FX = (() => {
         // Starfall: a pulse from each wing tip to its sigil, the sigils overhead and the cones of light they throw down, the line that sharpens into the lance
         if (A && A.kind === 'star') { const C = CFG.star, P8 = ab.sp8, cx = A.marked ? A.cx : A.tx, cy = A.marked ? A.cy : A.ty;
           for (let i = 0; i < 6; i++) { const tp = C.open + i * C.openGap, ti = C.first + i * C.gap, op = cl((A.t - tp - 0.16) / 0.22), gone = sstep(ti + 0.12, ti + 0.4, A.t); if (A.t < tp || gone >= 1) continue;
-            sigAt(a, i, cx, cy, SG); const X0 = sx(SG.x), Y0 = sy(SG.y), fl = sstep(ti - C.fall - 0.05, ti, A.t) * (1 - sstep(ti, ti + 0.25, A.t)), last = i === 5, rr = Tz * (last ? 1.22 : 1.07) * SKs(), ry = rr * 0.46;
+            sigAt(a, i, cx, cy, SG); const fl = sstep(ti - C.fall - 0.05, ti, A.t) * (1 - sstep(ti, ti + 0.25, A.t)), last = i === 5, rr = Tz * (last ? 1.22 : 1.07) * min(1.3, SKs()), ry = rr * 0.46, Wp = H.X.W ? H.X.W() : 0, X0 = Wp > rr * 4 ? max(rr * 1.15, min(Wp - rr * 1.15, sx(SG.x))) : sx(SG.x), Hp = H.X.H ? H.X.H() : 0, Y0 = Hp > 100 ? max(Hp * 0.16 + ry, sy(SG.y)) : sy(SG.y);   /* (kept whole on the screen, under the top bar) */
             if (A.t < tp + 0.5 && H.anW(a, WNM[i], AW)) { const wx = sx(AW.x), wy = sy(AW.y), p1 = cl((A.t - tp) / 0.2), p0 = max(0, p1 - 0.5), k = 1 - sstep(tp + 0.25, tp + 0.5, A.t); Q.rbeam(wx + (X0 - wx) * p0, wy + (Y0 - wy) * p0, wx + (X0 - wx) * p1, wy + (Y0 - wy) * p1, Tz * 0.06, COL.pale, 0.9 * k * al, 0.1, 1); Q.rbeam(wx, wy, X0, Y0, Tz * 0.03, COL.gold, 0.45 * k * al, 1, 0.4); }
             if (op <= 0) continue;
+            if (H.anW(a, WNM[i], AW)) Q.rbeam(sx(AW.x), sy(AW.y), X0, Y0, Tz * 0.028, COL.gold, 0.3 * op * (1 - gone) * al, 1, 0.4);   /* (the thin line of light that ties a sigil to its wing) */
             if (A.marked && !lo) { const gx = sx(P8[i * 2]), gy = sy(P8[i * 2 + 1]); P.cone(Q, X0, Y0, gx, gy, rr * 0.8, C.R * Tz * 0.6, (0.07 + 0.24 * fl) * op * (1 - gone) * sstep(C.mark, C.mark + 0.15, A.t), i * 2.3, A.t); }
             P.sigil(Q, X0, Y0, rr, ry, A.t * (1.5 + 0.2 * i) * (i % 2 ? 1 : -1), op, fl, (1 - gone), i * 1.3, last); Q.glow(X0, Y0, rr * 1.3, COL.gold, 0.14 * op * (1 - gone) + 0.16 * fl, 0.5);
             if (A.marked && A.t < ti + 0.02) { const gx = sx(P8[i * 2]), gy = sy(P8[i * 2 + 1]), ph = A.t < ti - C.fall ? cl((A.t - C.mark) / max(0.05, ti - C.fall - C.mark)) : 1 + cl((A.t - (ti - C.fall)) / C.fall); P.lance(Q, X0, Y0, gx, gy, Tz * 0.5, ph, last, 1, i * 2.1); } } }
@@ -432,7 +447,7 @@ const BAHA_FX = (() => {
       return { ok, build, begin, add, flush, release, warm, age, stats: ST, CP, SPv, get count() { return N; }, get meshes() { return MESH; }, get warmed() { return warmed; } };
     })();
 
-    return { cut, loose, xflash, wrapped, snap, bindPulse, front, flick, sweepHit, marks, impact, arrive, blast, GP, afterT, cloudLeft, afterIn, drawGP: c => GP.draw(c, AF.on ? afterK() : 1), aftermath, after, afterK, SK, SKs, ev, part, flash, update, clear, clearAll, count, linger, drawGround, drawAir, drawBody, draw2D, P, K, MK, M3, solidQuad, litQuad, release: () => M3.release(), warm: () => { GP.warm(); return M3.warm(); }, rnd,
+    return { cut, loose, xflash, wrapped, snap, bindPulse, front, flick, sweepHit, marks, impact, arrive, blast, GP, afterT, cloudLeft, afterIn, charge, drawGP: (c, under) => { if (!under) warmCanvas(c); return GP.draw(c, AF.on ? afterK() : 1, under); }, aftermath, after, afterK, SK, SKs, ev, part, flash, update, clear, clearAll, count, linger, drawGround, drawAir, drawBody, draw2D, P, K, MK, M3, solidQuad, litQuad, release: () => M3.release(), warm: () => { GP.warm(); return M3.warm(); }, rnd,
       get events() { return EC; }, get parts() { return PC; }, get ribbons() { let n = 0; for (const R of RB) if (R.on) n++; return n; }, get tail() { return TB.on ? TB.n : 0; }, get clock() { return clock; }, NP, NE };
   }
   return { create, K, MK };

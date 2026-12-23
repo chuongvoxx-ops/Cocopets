@@ -8240,7 +8240,7 @@ void main() {
      with a bounce off the floor, a curl of air, or a slow eddy that turns round its origin), draws it out along its motion, and ramps it from white-hot
      through its colour to its ember; the fragment stage is a soft sprite eroded by a little noise. Added light on a clear pass (alpha = brightest
      channel), laid 'lighter' by its caller. Shapes (E[8]): 0 a crown (radial, rising), 1 a fan (round a direction), 2 a plume (rising, curling),
-     3 ejecta (thrown, falling, bouncing), 4 an eddy (slow motes turning and rising, born again and again while the emitter lives).
+     3 ejecta (thrown, falling, bouncing), 4 an eddy (slow motes turning and rising, born again and again while the emitter lives), 5 an infall (motes drawn in to the emitter's point along turning paths, again and again).
      renderP(W, H, E, n, stride, pet): E the emitters' records (see BAHA_FX.GP), pet [x, y, r] in pass px (particles thin out there). */
   const VSP = `
 attribute vec4 aS; attribute vec2 aC;
@@ -8255,12 +8255,13 @@ void main() {
   else if (typ > 1.5 && typ < 2.5) { vh = sp * 0.28 * s.w; vz = sp * (0.5 + 0.7 * s.y); }
   vec2 ph = dir * vh * dd; float z = uO.z + vz * dd - 0.5 * g * a * a, vzn = vz * ed - g * a;
   if (typ > 2.5 && typ < 3.5 && z < 0.0) { z = -0.35 * z; vzn = -0.35 * vzn; }
-  if (typ > 3.5) { float r0 = uB.y * sqrt(s.z) * (0.25 + 0.75 * k), th = 6.2831853 * s.w + a * (0.5 + 0.6 * s.y) * (s.x > 0.5 ? 1.0 : -1.0) / (0.6 + r0); ph = vec2(cos(th), sin(th) * 0.5) * r0; z = 0.15 + (0.4 + 3.2 * s.y) * k; vzn = 0.6; dir = vec2(-sin(th), cos(th) * 0.5); vh = 0.5; ed = 1.0; }
+  if (typ > 4.5) { float q = pow(1.0 - k, 1.6), r0 = uB.y * (0.45 + 0.55 * s.w) * q, th = 6.2831853 * s.z + (1.0 - q) * 2.4; ph = vec2(cos(th), sin(th) * 0.6) * r0; z = uO.z + (s.y - 0.5) * 1.5 * r0; dir = -vec2(cos(th), sin(th) * 0.6); vh = uB.y * 1.6 * (1.0 - k) + 0.4; vzn = 0.0; ed = 1.0; }
+  else if (typ > 3.5) { float r0 = uB.y * sqrt(s.z) * (0.25 + 0.75 * k), th = 6.2831853 * s.w + a * (0.5 + 0.6 * s.y) * (s.x > 0.5 ? 1.0 : -1.0) / (0.6 + r0); ph = vec2(cos(th), sin(th) * 0.5) * r0; z = 0.15 + (0.4 + 3.2 * s.y) * k; vzn = 0.6; dir = vec2(-sin(th), cos(th) * 0.5); vh = 0.5; ed = 1.0; }
   ph += vec2(sin(a * 1.7 + s.z * 40.0), cos(a * 1.3 + s.w * 40.0)) * (0.22 * a * uR.w);
   vec2 P = uO.xy + (ph + vec2(0.0, -z)) * uO.w, vs = vec2(dir.x * vh * ed, dir.y * vh * ed - vzn); float spd = length(vs); vec2 ax = spd > 0.02 ? vs / spd : vec2(1.0, 0.0), pp = vec2(-ax.y, ax.x);
-  float sz = uA.w * uO.w * (0.55 + 0.9 * s.w) * (1.0 - 0.45 * k), ln = sz * (1.0 + spd * 0.22 * step(typ, 3.5) * (typ > 1.5 && typ < 2.5 ? 0.4 : 1.0));
+  float sz = uA.w * uO.w * (0.55 + 0.9 * s.w) * (1.0 - 0.45 * k), ln = sz * (1.0 + spd * 0.22 * (typ > 3.5 && typ < 4.5 ? 0.0 : 1.0) * (typ > 1.5 && typ < 2.5 ? 0.4 : 1.0));
   vec2 q = P + ax * (aC.x * ln) + pp * (aC.y * sz); gl_Position = vec4(q.x * uR.x - 1.0, 1.0 - q.y * uR.y, 0.0, 1.0); vU = aC; vS = s.z;
-  vec3 col = mix(uC0, uC1, smoothstep(0.15, 0.85, k)); if (typ < 3.5) col = mix(vec3(1.0, 0.98, 0.92), col, smoothstep(0.0, 0.28, k));
+  vec3 col = mix(uC0, uC1, smoothstep(0.15, 0.85, k)); if (typ < 3.5) col = mix(vec3(1.0, 0.98, 0.92), col, smoothstep(0.0, 0.28, k)); else if (typ > 4.5) col = mix(uC1, uC0, k);
   float al = smoothstep(0.0, 0.07, k) * pow(1.0 - k, 1.4) * (0.72 + 0.28 * sin(a * (9.0 + 20.0 * s.w) + s.z * 50.0));
   if (uPet.z > 0.0) al *= mix(0.03, 1.0, smoothstep(0.55, 1.4, length(P - uPet.xy) / uPet.z));
   vC = vec4(col, al);

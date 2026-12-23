@@ -519,7 +519,7 @@ const BAHA_MOVES = (() => {
     const PET = [0, 0, 0];
     function drawGround(c) { const L = list(); if (noFx() || (!L.length && !(FX && (FX.count() || (FX.after && FX.after()))) && !ulOn())) return;
       if (!gpu()) { if (FX) try { FX.draw2D(c, 0, L, CR); } catch (e) { wn('fx ground 2D', e); } if (UL) try { UL.drawGround(c, null); } catch (e) { wn('ult ground 2D', e); } return; }
-      const Q = fgOpen(c); try { if (FX) FX.drawGround(Q, L, CR); if (UL) UL.drawGround(c, Q); } catch (e) { wn('drawGround', e); } fgClose(c); }
+      const Q = fgOpen(c); try { if (FX) FX.drawGround(Q, L, CR); if (UL) UL.drawGround(c, Q); } catch (e) { wn('drawGround', e); } fgClose(c); if (FX && FX.drawGP) try { FX.drawGP(c, 1); } catch (e) { wn('drawGP under', e); } }   // (BH-fx: the particles that pass BEHIND him, under the bodies)
     function drawFx(c) { const L = list(); if (noFx() || (!L.length && !(FX && (FX.count() || (FX.after && FX.after()))) && !ulOn())) return;
       if (!gpu()) { if (FX) try { FX.draw2D(c, 1, L, CR); } catch (e) { wn('fx air 2D', e); } if (UL) try { UL.drawFx(c, null); } catch (e) { wn('ult fx 2D', e); } return; }
       const Tz = T(); PET[0] = sx(me.x); PET[1] = sy(me.y) - 0.45 * Tz; PET[2] = Tz * 0.9; const Q = fgOpen(c, me.dead ? null : PET);   // (the pet's face kept clear of the light)

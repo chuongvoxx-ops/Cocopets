@@ -15,6 +15,14 @@ async function open(o) {
   if (GL && process.env.FULL !== '1') await page.addInitScript(() => { const cut = src => { const i0 = src.indexOf('void main(){'), i1 = src.indexOf('  pk *= v_k > 11.5', i0), j = i1 < 0 ? -1 : src.indexOf('\n', i1), a = src.indexOf('  /*<BH-FX kinds'), b = a < 0 ? -1 : src.indexOf('/*</BH-FX BH>*/', a); if (j < 0 || b < 0) return src;
       return src.slice(0, j) + '\n' + src.slice(a, b + 15) + '\n  gl_FragColor = vec4(0.0);\n}'; };
     for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) { if (!C) continue; const f = C.prototype.shaderSource; C.prototype.shaderSource = function (sh, src) { if (src && src.length > 200000 && src.indexOf('BH-FX kinds') >= 0) { window.__painterCut = (window.__painterCut || 0) + 1; src = cut(src); } return f.call(this, sh, src); }; } });
+  /* a watch on every WebGL context (for the prewarm check): shader compiles, program links, and each first use of a (program, blend, depth) state at a draw */
+  await page.addInitScript(() => { const T = window.__GLT = { keys: {}, n: 0, compiles: 0, links: 0, log: [] }, ST = new WeakMap(), PID = new WeakMap(); let pid = 0;
+    for (const C of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) { if (!C) continue; const P = C.prototype, w = (name, fn) => { const o = P[name]; if (!o) return; P[name] = function () { fn.apply(this, arguments); return o.apply(this, arguments); }; };
+      const st = g => { let q = ST.get(g); if (!q) { q = { p: 0, b: 0, d: 0, f: '1,0' }; ST.set(g, q); } return q; };
+      w('compileShader', () => { T.compiles++; }); w('linkProgram', () => { T.links++; }); w('useProgram', function (p) { if (p && !PID.has(p)) PID.set(p, ++pid); st(this).p = p ? PID.get(p) : 0; });
+      w('enable', function (c) { if (c === 3042) st(this).b = 1; else if (c === 2929) st(this).d = 1; }); w('disable', function (c) { if (c === 3042) st(this).b = 0; else if (c === 2929) st(this).d = 0; });
+      w('blendFunc', function (a, b) { st(this).f = a + ',' + b; }); w('blendFuncSeparate', function (a, b, c, d) { st(this).f = [a, b, c, d].join(','); });
+      const dr = function () { const q = st(this), k2 = 'prog' + q.p + ' blend ' + (q.b ? q.f : 'off') + ' depth ' + q.d; if (!T.keys[k2]) { T.keys[k2] = 1; T.n++; T.log.push(k2); } }; w('drawArrays', dr); w('drawElements', dr); } });
   await page.addInitScript(gl => { window.__NG_GL = gl ? 1 : 0; window.__BH_SYNC = 1; let sd = 424242; window.__seed = v => { sd = v; }; Math.random = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }; }, GL);
   await page.goto('file://' + path.resolve(o.html || process.env.HTML || path.join(ROOT, 'test.html')));
   await page.waitForFunction(() => window.__pp && window.BAHA_FX && window.BAHA_ULT, null, { timeout: 300000 }); await page.waitForTimeout(200);
@@ -57,7 +65,7 @@ async function open(o) {
       for (const s of ['L', 'R']) { for (let i = 0; i < 3; i++) L('shoulder' + s, 'wingTip' + i + s); c.strokeStyle = '#B8902C'; L('bladeRoot' + s, 'bladeTip' + s); c.strokeStyle = '#6A1420'; } c.strokeStyle = '#8A6A20'; for (let i = 0; i < 11; i++) L('tail' + i, 'tail' + (i + 1)); L('star', 'head'); c.globalAlpha = 1; }
     /* one frame of effects through the painter as the game lays them: floor layer, bodies, air layer (the pet's face kept clear), cine */
     function frame(o) { o = o || {}; bg(o); c.setTransform(dpr, 0, 0, dpr, 0, 0); const L = S.list, gpu = Hh.gpu(), CR = []; let err = null;
-      try { if (gpu) { const Q = F.begin(c, null); FX.drawGround(Q, L, CR); UL.drawGround(c, Q); F.flush(c); F.begin(c, null); F.flush(c); } else { FX.draw2D(c, 0, L, CR); UL.drawGround(c, null); }
+      try { if (gpu) { const Q = F.begin(c, null); FX.drawGround(Q, L, CR); UL.drawGround(c, Q); F.flush(c); F.begin(c, null); F.flush(c); if (FX.drawGP) FX.drawGP(c, 1); } else { FX.draw2D(c, 0, L, CR); UL.drawGround(c, null); }
         if (!o.noEnts) ents(); if (o.rig) for (const q of L) rig(q);
         if (gpu) { for (const q of L) { const Q = F.begin(c, null); FX.drawBody(Q, q); F.flush(c); } const T = Tz(), Q = F.begin(c, S.me.dead || o.noPet ? null : [sx(S.me.x), sy(S.me.y) - 0.45 * T, T * 0.9]); FX.drawAir(Q, L, CR); UL.drawFx(c, Q); F.flush(c); F.begin(c, null); F.flush(c); if (FX.drawGP) FX.drawGP(c); } else { FX.draw2D(c, 1, L, CR); UL.drawFx(c, null); }
         c.setTransform(dpr, 0, 0, dpr, 0, 0); UL.drawCine(c, W, H); } catch (e) { err = String(e && e.message) + ' ' + String((e && e.stack) || '').split('\n').slice(1, 3).join(' '); }

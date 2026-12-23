@@ -153,6 +153,7 @@ const BAHA_ULT = (() => {
       if (!Q) { air2D(c, J, Tz, hd, bk, on); if (J.fired && FX && FX.M3.ok()) cloud(c, J, Tz); return; }
       const P = FX.P;
       // the sphere: gathering through the convergence (a turbulent ball, arcs of lightning, an accretion swirl), spent as the beam goes
+      if (t > UT.asc && t < UT.conv - 0.2 && !J.chgF && FX.charge) { J.chgF = 1; FX.charge(a, UT.conv - t + 0.1); }   /* (motes drawn in to the sphere, behind him: 20gf) */
       if (t > UT.asc && t < UT.conv + 0.25) { let ox = J.mx, oy = J.my; if (H.anW(a, 'muzzle', AW)) { ox = sx(AW.x); oy = sy(AW.y); } const ch = sstep(UT.asc, UT.conv, t), k = (1 - sstep(UT.conv, UT.conv + 0.22, t)); const ks = FX.SKs(); P.orb(Q, ox, oy, Tz * ks * (1.0 - 0.4 * ch) * (0.4 + 0.6 * sstep(UT.asc, UT.asc + 0.3, t)), ch, t * 1.2, J.seed, k); if (ch > 0.5) P.flare(Q, ox, oy, Tz * ks * 1.5 * ch, COL.hot, 0.7 * (ch - 0.5) * 2 * k, t * 0.7); }
       if (on) { beamRings(Q, J, Tz, -1, hd, bk, 1);   // (the rings' far halves, behind the beam)
         const ex2 = J.mx + bx * hd, ey2 = J.my + by * hd; const ks = FX.SKs(); P.beam(Q, J.mx, J.my, ex2, ey2, Tz * CFG.beamW * ks, t, bk, J.seed, 1); Q.glow(J.mx, J.my, Tz * ks, '#FFFFFF', 0.85 * bk); P.flare(Q, J.mx, J.my, Tz * 2.2 * ks, COL.scarlet, 0.9 * bk, 0.4 + t * 0.5);

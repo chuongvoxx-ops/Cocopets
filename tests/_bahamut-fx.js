@@ -18,7 +18,7 @@
 // usage: HTML=test.html node tests/_bahamut-fx.js [steps: kinds,casts,alloc,soft,flash,tiers,pet,2d] [out.json]
 const L = require('./_bahamut-fx-lib.js'); const fs = require('fs');
 (async () => {
-  const want = process.argv[2] && process.argv[2] !== 'all' ? process.argv[2].split(',') : ['kinds', 'casts', 'alloc', 'soft', 'flash', 'neg', 'after', 'gp', 'tiers', 'pet', '2d'], has = s => want.includes(s), OUT = {}; let fails = 0;
+  const want = process.argv[2] && process.argv[2] !== 'all' ? process.argv[2].split(',') : ['warm', 'kinds', 'casts', 'alloc', 'soft', 'flash', 'neg', 'after', 'gp', 'tiers', 'pet', '2d'], has = s => want.includes(s), OUT = {}; let fails = 0;
   const ok = (cond, name, info) => { if (!cond) { fails++; console.log('FAIL ' + name + (info !== undefined ? ' ' + JSON.stringify(info) : '')); } };
   const T = await L.open({ gl: true, dpr: 1 }); const page = T.page; console.log('setup ' + JSON.stringify(T.setup)); ok(T.setup.painter, 'the painter is usable', T.setup); ok(T.setup.fxv, 'GLM_FXV exists');
   /* helpers in the page: run a cast to its end and until the pools are empty; pixel measures */
@@ -107,11 +107,20 @@ const L = require('./_bahamut-fx-lib.js'); const fs = require('fs');
     OUT.after = r; console.log('after: ' + JSON.stringify(r)); ok(r.onAfterUlt && r.onAfterClear && r.count === 0 && r.countMid === 0, 'after: the aftermath does not outlive the ultimate and the clearing, or holds pool entries', r); ok(r.lit > 150 && r.kMid > 0.5, 'after: nothing is drawn of it 3 s after the ultimate', [r.lit, r.kMid]);
     ok(r.endsAt > 10 && r.endsAt < 15 && r.litEnd === 0, 'after: it does not end by itself about 13 s after the detonation', [r.endsAt, r.litEnd]); ok(r.afterClearAll === false && r.endsLow > 6 && r.endsLow < 9.5, 'after: clearAll leaves it, or Fewer effects does not shorten it', [r.afterClearAll, r.endsLow]); }
 
+  /* warm: FIRST in the run (nothing of his has been drawn yet). A summon as the moves make it (FX.warm at the summon, then the arrival); after the arrival
+     a whole fight (every attack, Final Judgement and its aftermath to the end, the dismissal) must compile no shader, link no program and draw with no
+     (program, blend, depth) state that the arrival did not already draw with */
+  if (has('warm')) { const r = await page.evaluate(() => { const B = window.__FXS, G = window.__GLT, out = {}; B.stage(); out.before = G.log.length; B.FX.warm(); try { if (B.UL.warm) B.UL.warm(); } catch (e) {} B.run('arrive');
+      out.atArrival = G.log.slice(out.before); const n0 = G.log.length, c0 = G.compiles, l0 = G.links; out.gp = B.FX.GP.warmed; out.m3 = B.FX.M3.warmed;
+      for (const k of ['cross', 'bind', 'sweep', 'star', 'ult']) B.run(k); let t = 0; while (B.FX.after() && t < 16) { for (let i = 0; i < 6; i++) B.step(1 / 30); B.frame({}); t += 0.2; } B.run('leave');
+      out.late = G.log.slice(n0); out.compiles = G.compiles - c0; out.links = G.links - l0; out.states = G.log.length; B.stage(); return out; });
+    OUT.warm = r; console.log('warm: ' + JSON.stringify(r)); ok(r.gp && r.m3, 'warm: the cloud or the particle program is not drawn once during the arrival', [r.m3, r.gp]); ok(r.late.length === 0 && r.compiles === 0 && r.links === 0, 'warm: a compile, a link or a first use of a draw state after the arrival', { late: r.late, compiles: r.compiles, links: r.links }); }
+
   /* gp: the GPU's particles (GLM_FXP + BAHA_FX.GP): each shape draws light by itself, emitters retire at their life's end, the pool is bounded, the room's
      own emitters outlive clear() and go with clearAll(), Fewer effects draws fewer, the Cocopet's place is thinned */
   if (has('gp')) { const r = await page.evaluate(() => { const B = window.__FXS, S = B.S, GP = B.FX.GP, out = { ok: !!(window.GLM_FXP && window.GLM_FXP.ok(true)), shapes: [] }; if (!out.ok) return out;
       const draw = () => { B.bg({ plain: true, fill: '#000' }); B.c.setTransform(B.dpr, 0, 0, B.dpr, 0, 0); B.FX.drawGP(B.c); B.c.setTransform(1, 0, 0, 1, 0, 0); return B.lit(20).n; };
-      for (let sh = 0; sh < 5; sh++) { B.stage(); S.me.x = 30; GP.emit(sh, 0, 0, 0.3, 1, 0, 400, sh === 4 ? 0 : 6, 1, 0.07, sh % 4, sh === 4 ? { spread: 3, total: 1.2 } : null); for (let i = 0; i < 9; i++) B.step(1 / 30); const lit = draw(), parts = GP.stats.parts, live = GP.count(); for (let i = 0; i < 45; i++) B.step(1 / 30); out.shapes.push({ sh, lit, parts, live, left: GP.count(), n: GP.n, litEnd: draw() }); }
+      for (let sh = 0; sh < 6; sh++) { B.stage(); S.me.x = 30; GP.emit(sh, 0, 0, 0.3, 1, 0, 400, sh >= 4 ? 0 : 6, 1, 0.07, sh % 4, sh >= 4 ? { spread: 3, total: 1.2 } : null); for (let i = 0; i < 9; i++) B.step(1 / 30); const lit = draw(), parts = GP.stats.parts, live = GP.count(); for (let i = 0; i < 45; i++) B.step(1 / 30); out.shapes.push({ sh, lit, parts, live, left: GP.count(), n: GP.n, litEnd: draw() }); }
       B.stage(); for (let i = 0; i < 100; i++) GP.emit(0, i * 0.01, 0, 0, 0, 0, 50, 3, 0.5, 0.05, 0, null); out.poolMax = GP.n; for (let i = 0; i < 30; i++) B.step(1 / 30); out.poolLeft = GP.n;
       B.stage(); GP.emit(4, 0, 0, 0, 0, 0, 300, 0, 3, 0.05, 2, { spread: 3, room: true, total: 9 }); GP.emit(0, 0, 0, 0, 0, 0, 300, 5, 0.8, 0.06, 0, null); B.step(1 / 30); out.mine = GP.count(); B.FX.clear(); out.afterClear = [GP.count(), GP.n, B.FX.after()]; B.FX.clearAll(); out.afterClearAll = [GP.n, B.FX.after()];
       const one = low => { S.low = low; B.stage(); S.me.x = 30; GP.emit(0, 0, 0, 0.3, 0, 0, 600, 6, 1, 0.07, 0, null); for (let i = 0; i < 9; i++) B.step(1 / 30); const lit = draw(); return [GP.stats.parts, lit, GP.stats.W]; }; out.full = one(false); out.low = one(true); S.low = false;
