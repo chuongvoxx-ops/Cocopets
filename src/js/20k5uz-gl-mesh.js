@@ -8004,8 +8004,8 @@ float bhAn(vec3 t, vec3 h, float rough) { float th = dot(t, h); return pow(max(0
       if(id==2502){F0=vec3(0.6,0.61,0.67)*(0.8+0.4*g2);rough=0.26;anis=0.4;if(v2>0.5){F0=mix(vec3(0.34,0.34,0.36),vec3(0.95,0.95,0.97),smoothstep(0.6,0.95,edge));rough=0.22+0.05*(g2*2.0-1.0);anis=0.8;dfk=0.04;}if(pol>0.5){F0=vec3(0.95,0.95,0.97);rough=0.09;anis=0.15;}}
       float hGd=0.0;vec2 hb=bWing>0.5?vec2(0.0):bhBeat(xc.y,sl,xc.x);
       if(id==2502&&bF>0.35){   /* (BH-body) a great horn: polished black metal, a steel light along its top edge, melting into gold toward the tip (ao carries the place along it) */
-        float ht=ao,gd=smoothstep(0.71,0.78,ht+(g2-0.5)*0.035),tp=smoothstep(0.25,0.95,edge);bAO=0.55+0.45*smoothstep(0.0,0.1,ht);
-        F0=mix(vec3(0.05,0.05,0.062),vec3(0.62,0.64,0.72),tp*(1.0-0.35*ht));F0=mix(F0,vec3(1.0,0.76,0.38),gd);rough=mix(0.15,0.19,gd);anis=0.3;hGd=gd;}
+        float ht=ao,gd=smoothstep(0.66,0.82,ht+(g2-0.5)*0.05+(g1-0.5)*0.03),tp=smoothstep(0.25,0.95,edge);bAO=0.55+0.45*smoothstep(0.0,0.1,ht);
+        F0=mix(vec3(0.05,0.05,0.062),vec3(0.62,0.64,0.72),tp*(1.0-0.35*ht));F0=mix(F0,vec3(1.0,0.76,0.38),gd);F0*=0.88+0.24*g1;rough=mix(0.17,0.19,gd)+0.05*(g1-0.5);anis=0.55;hGd=gd;}
       if(id==2509){F0=bF>0.15?vec3(0.95,0.7,0.3):vec3(0.74,0.72,0.68);rough=bF>0.15?0.2:0.26;anis=0.3;}
       /* the bevel: black titanium's rims and cutting edges are silver, polished */
       float bev=id==2500?smoothstep(0.8,0.94,edge)*(1.0-rec)*(1.0-lac):0.0;F0=mix(F0,vec3(0.74,0.75,0.82),bev);rough=mix(rough,0.2,bev);
