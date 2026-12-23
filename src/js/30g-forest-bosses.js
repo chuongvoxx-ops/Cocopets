@@ -58,7 +58,7 @@ const AF_BOSS = (() => {
     COMMIT: 0.3,           // the aim locks this long before the wind-up ends
     BREATH: 0.5,           // between a recovery and the next wind-up
     HUNT_S: 80,            // the solo hunt the health is sized for (60-100 s)
-    DPS_K: 3.6,            // a reference pet's damage a second over a real hunt, in attacks' worth: 4.7 measured on a body that stands still,
+    DPS_K: 2.8,            // a reference pet's damage a second over a real hunt, in attacks' worth: 4.6 measured on a body that stands still,
                            // less the time it spends dodging and closing in (tests/_forest-boss-play.js, PART=dps,solo)
     LMAX: 200, LPLUS: 2,
     AGGRO: 9, KEEP: 16, LOSE_S: 4, LEASH: 13,        // tiles: notices at 18 m, holds to 32 m, gives up after 4 s
@@ -521,7 +521,7 @@ AF.mod('bosses', (X, made) => {
     cam() { if (me.dead || me.ride || !bodies.size) return null; const Wd = X.W() / (X.TS ? X.TS() : 47), Hh = X.H() / (X.TS ? X.TS() : 47);
       if (CL && hyp(me.x - CL.x, me.y - CL.y) < 16) { let x0 = me.x, x1 = me.x, y0 = me.y, y1 = me.y; for (const b of bodies.values()) if (b.clash) { x0 = Math.min(x0, b.m.x - 1.5); x1 = Math.max(x1, b.m.x + 1.5); y0 = Math.min(y0, b.m.y - 2); y1 = Math.max(y1, b.m.y + 2); }
         return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, k: 1, zoom: clamp(Math.min(Wd / (x1 - x0 + 2), Hh / (y1 - y0 + 7)), 0.55, 0.86) }; }
-      let q = null, bd = 13; for (const b of bodies.values()) { const d = hyp(b.m.x - me.x, b.m.y - me.y); if ((b.aggro || b.R.c || b.flee) && d < bd) { bd = d; q = b; } }
+      let q = null, bd = 13; for (const b of bodies.values()) { const d = hyp(b.m.x - me.x, b.m.y - me.y); if ((b.aggro || b.R.c || b.flee || g.t < b.exposed) && d < bd) { bd = d; q = b; } }
       return q ? { x: me.x + (q.m.x - me.x) * 0.34, y: me.y + (q.m.y - me.y) * 0.34, k: 1, zoom: Wd < 12 ? 0.7 : 0.82 } : null; },
     destroy() { for (const id of Array.from(bodies.keys())) despawn(id); self.update(); CL = null; },
     _dbg: { bodies, get lane() { return CL; }, stepBody },
