@@ -88,9 +88,9 @@ const BAHA_GL = (() => {
   const HEIGHT = 30, BODYK = 1.28, WK = 1 / BODYK, SCALE = 0.4 * BODYK, unitOf = size => size * SCALE / HEIGHT;   // (size px -> px a unit: the body, horn to claw, is 0.4 size tall, the full span 2.4 size)
   const BASEH = 20.5;                                  // the chest's height over the floor at S.z = 0 (the claws just clear it)
   const BK = 1.16;                                     // the torso's breadth and depth over its first build (its meshes are put that much wider; everything mounted on it moves out with it)
-  const HEADK = 1.16;                                  // the head, built in its own units, a little larger than the painting's (it is what people look at); (BH-head: 1.3 before: a small noble head on a long neck)
+  const HEADK = 1.26;                                  // the head, built in its own units, a little larger than the painting's (it is what people look at); (BH-head: 1.3 before: a small noble head on a long neck)
   const TRL0 = 30, TRLZ = 44;   // the tail's trail: from this segment on, to this far past the tip's joint
-  const NKP = 2.05;   // (BH-head) a neck vertebra's pitch along the long neck
+  const NKP = 2.4;   // (BH-head) a neck vertebra's pitch along the long neck
   const NNK = 8, NTP = 5, NTL = 46, TLSEG = 2.3, NTEN = 8, NKF = 24, NKL = 12, NTR = 6;   // neck vertebrae, throat plates, tail segments and their length, tendrils, their knots (full / fight)
   /* the wings (left side; the right is the mirror image): par the bone it is mounted on, m the shoulder there, La / Lf the humerus and forearm,
      hu / fo their in-plane angles [folded, full] from the outboard horizontal (up positive), sw the plane's sweep back [folded, full] (a little
@@ -408,12 +408,13 @@ const BAHA_GL = (() => {
      PI the right lip, k a lift along the normal) ---- */
   const secH = (T, x) => { const n = T.length; if (x <= T[0][0]) return T[0]; if (x >= T[n - 1][0]) return T[n - 1]; let i = 1; while (T[i][0] < x) i++; const a = T[i - 1], b = T[i], p = T[max(0, i - 2)], q = T[min(n - 1, i + 1)], h = b[0] - a[0], u = (x - a[0]) / h, u2 = u * u, u3 = u2 * u;
     return a.map((v, k) => { if (!k) return x; const m0 = (b[k] - p[k]) / (b[0] - p[0]) * h, m1 = (q[k] - a[k]) / (q[0] - a[0]) * h; return (2 * u3 - 3 * u2 + 1) * v + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * b[k] + (u3 - u2) * m1; }); };
-  /* (BH-head: a long low wedge of a skull; its stations keep the first build's numbering, and past the eye the snout is drawn out (SNX): a plate, a
+  /* (BH-head: a long low wedge of a skull; its stations keep the first build's numbering, and past the eye the snout is drawn in (SNX): a plate, a
      tooth or a spine named at station x sits at SNX(x); the jaw likewise (JNX)) */
-  const HSK = [[-1.55, 0.62, -0.1, 0.86, 2.2], [-0.8, 1.12, -0.44, 1.36, 2.3], [0.4, 1.4, -0.58, 1.6, 2.4], [1.5, 1.44, -0.56, 1.52, 2.3], [2.3, 1.3, -0.5, 1.26, 2.1], [3.2, 0.96, -0.44, 0.9, 1.7], [4.4, 0.72, -0.4, 0.66, 1.6], [5.4, 0.55, -0.42, 0.6, 1.6], [6.0, 0.43, -0.5, 0.56, 1.6], [6.45, 0.28, -0.66, 0.36, 1.7]];
-  const JSK = [[-0.2, 1.1, 0.2, -0.36, 2.2], [0.8, 1.1, 0.06, -0.8, 2.1], [2.2, 0.92, -0.04, -0.8, 1.9], [3.6, 0.7, -0.01, -0.62, 1.7], [4.6, 0.5, 0.07, -0.46, 1.5], [5.25, 0.3, 0.2, -0.24, 1.4], [5.6, 0.1, 0.4, 0.1, 1.4]];
-  const SNX = x => (x < 2.3 ? x : 2.3 + (x - 2.3) * 1.2), JNX = x => (x < 1.6 ? x : 1.6 + (x - 1.6) * 1.17);
-  const JHINGE = F64([0.72, 0, -0.72]), EYEP = F64([2.05, 1.27, 0.56]), MOUTHP = F64([4.9, 0, -0.8]), MUZZLE = F64([9.6, 0, -1.0]), EYET = 0.55;
+  const HSK = [[-1.55, 0.62, -0.1, 0.95, 2.2], [-0.8, 1.16, -0.5, 1.55, 2.3], [0.4, 1.46, -0.66, 1.86, 2.4], [1.5, 1.5, -0.62, 1.78, 2.3], [2.3, 1.34, -0.54, 1.48, 2.1], [3.2, 1.02, -0.45, 1.12, 1.7], [4.4, 0.78, -0.4, 0.92, 1.6], [5.4, 0.62, -0.46, 0.86, 1.6], [6.0, 0.48, -0.6, 0.72, 1.6], [6.45, 0.3, -0.8, 0.44, 1.7]];
+  const JSK = [[-0.2, 1.15, 0.2, -0.5, 2.2], [0.8, 1.15, 0.06, -1.05, 2.1], [2.2, 0.98, -0.04, -1.05, 1.9], [3.6, 0.76, -0.01, -0.85, 1.7], [4.6, 0.56, 0.07, -0.66, 1.5], [5.25, 0.34, 0.2, -0.36, 1.4], [5.6, 0.12, 0.4, 0.06, 1.4]];
+  const SNX = x => (x < 2.3 ? x : 2.3 + (x - 2.3) * 0.86), JNX = x => (x < 1.6 ? x : 1.6 + (x - 1.6) * 0.84);
+  const jag = (u, n) => { const t = u * n; return abs(2 * (t - round(t))); };   // (a saw edge: 0 at whole numbers of teeth, 1 between)
+  const JHINGE = F64([0.72, 0, -0.72]), EYEP = F64([2.05, 1.3, 0.66]), MOUTHP = F64([4.4, 0, -0.8]), MUZZLE = F64([8.4, 0, -1.0]), EYET = 0.55;
   const G1 = (x, c, w) => { const d = (x - c) / w; return exp(-d * d); };
   const skB = (x, a) => 0.3 * G1(x, 2.25, 0.8) * G1(a, 1.0, 0.24) - 0.2 * G1(x, 2.08, 0.5) * G1(a, EYET, 0.17) + 0.15 * G1(x, 1.25, 1.0) * G1(a, 0.22, 0.2) + 0.1 * sstep(2.6, 3.4, x) * (1 - sstep(5.8, 6.3, x)) * G1(a, PI / 2, 0.16) + 0.1 * G1(x, 5.7, 0.3) * G1(a, 1.1, 0.2) - 0.1 * G1(x, 0.8, 0.6) * G1(a, 0.82, 0.22);
   const skP = (x, th, k) => { const S = secH(HSK, x), c = cos(th), s = sin(th), a = th > PI / 2 ? PI - th : th, b = (k || 0) + skB(x, a); return [SNX(x), S[1] * se(c, S[4]) + b * c, S[2] + (S[3] - S[2]) * se(s, S[4]) + b * s]; };
@@ -424,10 +425,12 @@ const BAHA_GL = (() => {
      head is long. [root x, th on the skull, elevation, splay out, length, half width, form (0 always, 1 from the second form, 2 the third), arch (its back's
      rise), tip (the last third's turn, + up)] (the left side; mirrored) */
   const HORNS = [
-    [2.35, 1.36, 0.98, 0.1, 1.9, 0.3, 0, 0.06, 0], [1.75, 1.34, 0.88, 0.1, 3.3, 0.4, 0, 0.07, 0.02], [1.0, 1.3, 0.74, 0.12, 5.2, 0.52, 0, 0.07, 0.03], [0.25, 1.2, 0.56, 0.17, 7.4, 0.62, 0, 0.05, 0.06],
-    [-0.45, 1.05, 0.34, 0.24, 9.6, 0.72, 0, 0.05, 0.08], [-0.6, 0.74, 0.1, 0.3, 8.6, 0.72, 0, 0.08, 0.02], [-0.6, 0.42, -0.2, 0.34, 7.6, 0.68, 0, 0.09, -0.02],
-    [-0.4, 0.12, -0.52, 0.32, 6.4, 0.62, 1, 0.09, -0.02], [0.75, 0.9, 0.44, 0.36, 5.4, 0.5, 1, 0.07, 0.03],
-    [-0.9, 1.36, 0.46, 0.08, 7.0, 0.56, 2, 0.05, 0.07], [0.5, 0.5, -0.02, 0.44, 5.0, 0.48, 2, 0.08, 0]];
+    [2.35, 1.36, 0.98, 0.1, 1.8, 0.3, 0, 0.06, 0], [1.75, 1.34, 0.86, 0.1, 3.3, 0.42, 0, 0.07, 0.02], [1.0, 1.3, 0.7, 0.12, 5.6, 0.54, 0, 0.07, 0.03], [0.25, 1.2, 0.52, 0.17, 8.4, 0.66, 0, 0.05, 0.06],
+    [-0.45, 1.05, 0.32, 0.24, 10.2, 0.76, 0, 0.05, 0.08], [-0.6, 0.74, 0.08, 0.3, 8.0, 0.72, 0, 0.08, 0.02], [-0.6, 0.42, -0.2, 0.34, 6.2, 0.66, 0, 0.09, -0.02],
+    [-0.4, 0.12, -0.5, 0.32, 4.4, 0.56, 1, 0.09, -0.02], [0.75, 0.9, 0.42, 0.36, 5.4, 0.5, 1, 0.07, 0.03],
+    [-0.9, 1.36, 0.44, 0.08, 8.2, 0.6, 2, 0.05, 0.07], [0.5, 0.5, -0.02, 0.44, 4.2, 0.46, 2, 0.08, 0]];
+  /* the dark red light deep between them: short thin blades of the tail's red, set inside the long ones */
+  const HORNR = [[0.5, 1.22, 0.6, 0.1, 4.4, 0.62], [-0.2, 1.1, 0.42, 0.18, 6.0, 0.8], [-0.6, 0.88, 0.2, 0.22, 5.8, 0.86], [-0.7, 0.58, -0.06, 0.26, 5.0, 0.8], [-0.6, 0.26, -0.34, 0.26, 4.0, 0.7]];
   /* the crown's second layer, close on the skull over the roots of the long ones: short broad blades, every other one gold: [root x, th, elevation, splay, length, half width, gold] */
   const HORN2 = [[1.75, 1.14, 0.62, 0.16, 2.6, 0.38, 1], [0.95, 1.08, 0.46, 0.2, 3.6, 0.46, 0], [0.2, 0.96, 0.32, 0.26, 4.6, 0.52, 1], [0.1, 0.62, 0.06, 0.32, 4.2, 0.5, 0], [0.1, 0.3, -0.16, 0.32, 3.8, 0.46, 1], [0.0, 0.02, -0.44, 0.28, 3.2, 0.42, 0]];
   /* a crown or spine needle from p along d: a flattened diamond section, two dark flanks a side parted by a crease, a narrow gold bevel along its
@@ -435,29 +438,30 @@ const BAHA_GL = (() => {
   function needle(Bd, p, d, up, L, w, o) { const z = norm(d); let y = norm(sub(up, mul(z, dot(up, z)))); const x = cross(z, y), ar = o.arch || 0, tp = o.tip || 0, th = o.th == null ? 0.42 : o.th, mF = o.mF == null ? TI : o.mF, mE = o.mE == null ? MT.goldEdge : o.mE, bv = o.bv == null ? 0.66 : o.bv;
     const C = t => add(p, add(mul(z, L * t), mul(y, L * (ar * sin(PI * t) + tp * t * t * t))));
     const ring = u => { const t = u * 0.992, c = C(t), g = norm(sub(C(t + 0.01), c)), n = norm(sub(y, mul(g, dot(y, g)))), W2 = w * (0.72 + 0.28 * sin(PI * min(1, t * 2.2 + 0.1))) * pow(1 - t, 0.72) + 0.004, T = W2 * th, at = (a, b) => [c[0] + n[0] * a * W2 + x[0] * b * T, c[1] + n[1] * a * W2 + x[1] * b * T, c[2] + n[2] * a * W2 + x[2] * b * T];
-      return [at(1, 0), at(0.1, 1), at(-bv, 0.55), at(-1, 0), at(-bv, -0.55), at(0.1, -1)]; };
-    tn(Bd, o.tone); loftA(Bd, o.nu || 6, ring, i => (i === 2 || i === 3 ? mE : o.two && (i === 0 || i === 5) ? mE : mF), i => (i === 2 || i === 3 ? 1 : 0.35)); }
+      return o.two ? [at(1, 0), at(0.74, 0.5), at(0.1, 1), at(-bv, 0.55), at(-1, 0), at(-bv, -0.55), at(0.1, -1), at(0.74, -0.5)] : [at(1, 0), at(0.1, 1), at(-bv, 0.55), at(-1, 0), at(-bv, -0.55), at(0.1, -1)]; };
+    const gE = o.two ? i => i === 0 || i === 7 || i === 3 || i === 4 : i => i === 2 || i === 3; tn(Bd, o.tone); loftA(Bd, o.nu || 6, ring, i => (gE(i) ? mE : mF), i => (gE(i) ? 1 : 0.35)); }
   function headMesh(q, lvl) { const Bd = mk(q), Q = n => max(4, round(n * q)), lo = q < 0.75, K = (n, b, g) => kn(max(2, round(n * (lo ? 0.6 : 1))), b, lo ? 0 : g);
     /* a plate on the skull: xf / tf / lf (u, v) its x, its angle (as on the left side) and its lift */
     const HP = (sg, xf, tf, lf, U, V, th, m, o) => plateS(Bd, (u, v, d) => { const t = tf(u, v); return skP(xf(u, v), sg > 0 ? t : PI - t, lf(u, v) + d); }, U, V, th, m, o);
     if (lvl === 0) {
       /* the skull's dark under-layer, the mouth's ribbed roof (it carries the throat's light), the occiput, the throat's glowing recess */
       Bd.surf((u, v) => skP(lerp(-1.55, 6.45, u), lerp(-0.3, PI + 0.3, v)), Q(34), Q(22), () => MT.tiRecess, { a: () => 0.7 });
-      Bd.surf((u, v) => { const x = lerp(0.2, 6.2, u), S = secH(HSK, x); return [SNX(x), (v * 2 - 1) * S[1] * 0.93, S[2] + 0.1 + (0.3 * (1 - pow(v * 2 - 1, 2)) + 0.035 * sin(x * 11)) * (1 - 0.5 * u)]; }, Q(26), 5, () => MT.MOU, { a: u => 0.08 + 0.5 * u });
+      Bd.surf((u, v) => { const x = lerp(0.2, 6.2, u), S = secH(HSK, x); return [SNX(x), (v * 2 - 1) * S[1] * 0.93, S[2] + 0.1 + (0.3 * (1 - pow(v * 2 - 1, 2)) + 0.035 * sin(x * 11)) * (1 - 0.5 * u)]; }, Q(26), 5, () => MT.MOU, { a: u => 0.02 + 0.4 * u });
       Bd.ell([-1.3, 0, 0.3], [0.7, 0.9, 0.72], MT.tiRecess, { seg: Q(12), rings: Q(8) });
-      Bd.aux(0.04); Bd.push([-1, 0, 0], [0, 1, 0], [0, 0, -1], [2.2, 0, -0.2]); Bd.lathe([[0, 0.78, MT.MOU], [1.2, 0.66, MT.MOU], [2.4, 0.42, MT.MOU], [2.9, 0.001, MT.MOU]], MT.MOU, { seg: Q(14) }); Bd.pop(); Bd.aux(1);
+      Bd.aux(0.04); Bd.push([-1, 0, 0], [0, 1, 0], [0, 0, -1], [2.2, 0, -0.2]); Bd.ell([-0.5, 0, 0.32], [1.5, 0.92, 0.62], MT.MOU, { seg: Q(12), rings: Q(7) }); Bd.lathe([[0, 0.78, MT.MOU], [1.2, 0.66, MT.MOU], [2.4, 0.42, MT.MOU], [2.9, 0.001, MT.MOU]], MT.MOU, { seg: Q(14) }); Bd.pop(); Bd.aux(1);
       /* the nasal ridge: one smooth creased gold ridge from the brow to the beak, a row of small spines standing along it (taller toward the brow) */
       HP(1, (u, v) => lerp(2.35, 6.3, u), (u, v) => PI / 2 + (v * 2 - 1) * (0.4 - 0.08 * u), (u, v) => 0.08 + 0.08 * (1 - u), K(12, 0.02, 0.02), K(4, 0.1, 0.08), 0.14, TI, { rim: MT.goldEdge, inl: true, cr: 0.5, h: (u, v) => 0.13 * (1 - abs(v * 2 - 1)) });
       for (let i = 0; i < 6; i++) { const x0 = 2.55 + i * 0.56, S = secH(HSK, x0); needle(Bd, [SNX(x0), 0, S[3] + 0.12], [-0.8, 0, 0.6], [0.6, 0, 0.8], 1.25 - 0.13 * i, 0.2, { nu: lo ? 2 : 4, th: 0.5, arch: 0.08 }); }
       for (const sg of [1, -1]) {
         /* the snout's flank: three dark plates slanted back, the engraved line inside their bevels; the gold upper lip over the gum, cut in scallops between the teeth */
-        for (let i = 0; i < 3; i++) { const x0 = 2.75 + i * 1.12, x1 = min(6.3, x0 + 1.5); HP(sg, (u, v) => lerp(x0, x1, u) - 0.5 * v * (1 - 0.3 * u), (u, v) => lerp(0.3, 1.08, v), (u, v) => 0.05 + 0.11 * (1 - u), K(5, 0.03, 0.04), K(4, 0.05, 0.06), 0.11, MT.GOLD, { rim: MT.goldEdge, inl: true }); }
-        HP(sg, (u, v) => lerp(1.85, 6.42, u), (u, v) => lerp(-0.2 + (lo ? 0 : 0.07) * abs(sin(u * PI * 10.5)), 0.3, v), (u, v) => 0.06 + 0.05 * sin(PI * v), kn(lo ? 11 : 42, 0.012), K(2, 0.16), 0.12, MT.GOLD, { rim: MT.goldEdge, bv: 0.05 });
+        for (let r = 0; r < 2; r++) for (let j = r; j < 4; j++) { const xc = 6.55 - j * 0.98 + r * 0.42, L = 1.75, tc = 0.45 + 0.42 * r;   /* (BH-head: two rows of pointed dark plates lapped back over each other, thin gold edges) */
+          HP(sg, (u, v) => xc - L * u, (u, v) => tc + 0.05 * u + (v - 0.5) * 2 * 0.27 * pow(1 - u, 0.5) * (0.8 + 0.5 * u), (u, v) => 0.05 + 0.24 * u, lo ? [0, 0.14, 0.8, 1] : [0, 0.09, 0.35, 0.65, 0.88, 1], lo ? [0, 0.2, 0.5, 0.8, 1] : [0, 0.13, 0.32, 0.5, 0.68, 0.87, 1], 0.12, lo && !r ? MT.GOLD : TI, { rim: MT.goldEdge, cr: 0.5, h: (u, v) => 0.08 * (1 - abs(v * 2 - 1)), bv: 0.075 }); }
+        HP(sg, (u, v) => lerp(1.85, 6.42, u), (u, v) => lerp(-0.3 + 0.27 * jag(cl((u - 0.012) / 0.976), lo ? 6 : 10), 0.24, v), (u, v) => 0.07 + 0.06 * sin(PI * v), kn(lo ? 12 : 40, 0.012), K(2, 0.16), 0.12, MT.GOLD, { rim: MT.goldEdge, bv: 0.05 });
         if (!lo) for (let i = 0; i < 6; i++) { const xc = 5.9 - i * 0.58; HP(sg, (u, v) => xc - 0.74 * u, (u, v) => 1.13 + (v - 0.5) * 0.2 * pow(1 - u, 0.6), (u, v) => 0.14 + 0.14 * u, [0, 0.12, 0.55, 0.9, 1], [0, 0.22, 0.5, 0.78, 1], 0.07, TI, { rim: MT.goldEdge, cr: 0.5, h: (u, v) => 0.04 * (1 - abs(v * 2 - 1)), bv: 0.035 }); }   /* (a row of small scutes along the seam under the nasal ridge) */
         /* the nostril: a dark slit under a flared gold lip */
         { const pn = skP(5.66, sg > 0 ? 1.0 : PI - 1.0, 0.09); Bd.ell([pn[0], pn[1], pn[2]], [0.36, 0.1, 0.13], MT.tiRecess, { seg: Q(8), rings: 4 }); HP(sg, (u, v) => lerp(5.15, 6.15, u), (u, v) => lerp(1.08, 1.3, v) - 0.14 * sin(PI * u), (u, v) => 0.12 + 0.2 * sin(PI * u), K(4, 0.1), K(2, 0.25), 0.12, MT.GOLD, { rim: MT.goldEdge, cr: 0.5 }); }
         /* the brow: a heavy gold ridge overhanging the socket, pointed at the front, running back into the crown; spikes along it */
-        HP(sg, (u, v) => lerp(0.5, 3.45, u), (u, v) => 1.0 + (v - 0.5) * 0.46 * pow(max(0, 1 - u * u), 0.6) * (0.7 + 0.3 * u) - 0.1 * u, (u, v) => 0.12 + 0.2 * sin(PI * u) + 0.1 * (1 - abs(v * 2 - 1)), K(7, 0.05, 0.05), K(2, 0.2), 0.2, MT.GOLD, { rim: MT.goldEdge, cr: 0.5, inl: true, h: (u, v) => 0.1 * (1 - abs(v * 2 - 1)) });
+        HP(sg, (u, v) => lerp(0.2, 3.7, u), (u, v) => 1.06 - 0.36 * u + (v - 0.5) * 0.5 * pow(max(0, 1 - u * u), 0.55) * (0.75 + 0.3 * u), (u, v) => 0.14 + 0.36 * sin(PI * min(1, u * 1.15)) + 0.12 * (1 - abs(v * 2 - 1)), K(7, 0.05, 0.05), K(2, 0.2), 0.3, TI, { rim: MT.goldEdge, cr: 0.5, bv: 0.12, h: (u, v) => 0.14 * (1 - abs(v * 2 - 1)) });
         for (let i = 0; i < 2; i++) { const x = 2.2 - i * 0.9, p = skP(x, sg > 0 ? 0.98 : PI - 0.98, 0.26); needle(Bd, p, [-0.86, sg * 0.3, 0.36 - 0.1 * i], [0, sg * 0.4, 1], 1.7 + 0.9 * i, 0.26, { nu: lo ? 3 : 6, arch: 0.08 }); }
         /* the eye: a faceted gem deep in its socket, a dark upper lid under the brow, a lower lid, a gold tear line to the snout */
         { const te = sg > 0 ? EYET : PI - EYET, pe = skP(EYEP[0], te, -0.02), po = skP(EYEP[0], te, 0.15); Bd.ell([pe[0] - 0.05, pe[1] - sg * 0.12, pe[2]], [0.74, 0.24, 0.36], MT.tiRecess, { seg: Q(12), rings: Q(6) }); Bd.ell([po[0] + 0.04, po[1] - sg * 0.04, po[2] + 0.02], [0.58, 0.18, 0.24], MT.EYE, { seg: Q(12), rings: Q(6) });
@@ -467,7 +471,8 @@ const BAHA_GL = (() => {
         for (let r = 0; r < 3; r++) for (let j = 0; j < (lo ? 3 : 5); j++) { const xc = 2.0 - j * (lo ? 0.95 : 0.6) - (r & 1) * 0.3 - r * 0.1, tc = 0.34 + r * 0.2 - 0.02 * j, L = 0.95, wt = 0.11; if (xc - L < -1.5) continue;
           HP(sg, (u, v) => xc - L * u, (u, v) => tc + (v - 0.5) * 2 * wt * pow(1 - u, 0.6) * (1 + 0.3 * sin(PI * u)), (u, v) => 0.06 + 0.17 * u, [0, 0.12, 0.55, 0.9, 1], [0, 0.22, 0.5, 0.78, 1], 0.08, (j + r) % 4 === 1 ? MT.GOLD : TI, { rim: (j + r) % 4 === 1 ? MT.goldEdge : TI, cr: 0.5, h: (u, v) => 0.04 * (1 - abs(v * 2 - 1)), bv: 0.04 }); }
         HP(sg, (u, v) => lerp(0.55, 3.3, u), (u, v) => lerp(0.1, 0.36, u) + (v - 0.5) * 0.2 * (1 - 0.6 * u), (u, v) => 0.14 + 0.06 * sin(PI * u), K(5, 0.06), K(2, 0.22), 0.14, MT.GOLD, { rim: MT.goldEdge, cr: 0.5, h: (u, v) => 0.07 * (1 - abs(v * 2 - 1)) });
-        { const ph = skP(JHINGE[0], sg > 0 ? -0.02 : PI + 0.02, 0); Bd.push([0, sg, 0], [0, 0, 1], [sg, 0, 0], [JHINGE[0], ph[1] + sg * 0.02, JHINGE[2]]); bearing(Bd, 0.5, { seg: Q(18), d: 0.18, bolts: lo ? 0 : 6 }); Bd.pop(); }
+        { const ph = skP(JHINGE[0], sg > 0 ? -0.02 : PI + 0.02, 0); Bd.push([0, sg, 0], [0, 0, 1], [sg, 0, 0], [JHINGE[0], ph[1] + sg * 0.02, JHINGE[2]]); bearing(Bd, 0.5, { seg: Q(18), d: 0.18, bolts: lo ? 0 : 6 }); Bd.pop();
+          for (const [z, dz, l] of [[-0.3, 0.02, 2.5], [-0.74, -0.2, 2.2], [-1.1, -0.42, 1.8]]) needle(Bd, [JHINGE[0] - 0.25, sg * 1.26, z], [-0.95, sg * 0.22, dz], [0.1, sg * 0.5, 1], l, 0.36, { nu: lo ? 3 : 8, arch: 0.06, two: !lo, bv: 0.68 }); }
         /* the cranium: two dark plates a side, gold rims, pointed back (the crown's blades root between them) */
         HP(sg, (u, v) => lerp(-1.45, 1.3, u) - 0.5 * (1 - u) * abs(v * 2 - 1), (u, v) => lerp(1.12, 1.5, v), (u, v) => 0.08 + 0.1 * sin(PI * u), K(5, 0.06, 0.05), K(3, 0.1, 0.08), 0.14, TI, { rim: MT.goldEdge, inl: true }); if (!lo) HP(sg, (u, v) => lerp(-1.0, 0.9, u), (u, v) => 1.31 + (v - 0.5) * 0.2 * sin(PI * (0.08 + 0.92 * u)), (u, v) => 0.2 + 0.1 * sin(PI * u), K(4, 0.08), K(2, 0.2), 0.05, MT.tiRecess, { rim: MT.tiRecess, bv: 0.03, walls: false });
         HP(sg, (u, v) => lerp(-1.45, 0.45, u) - 0.5 * (1 - u) * abs(v * 2 - 1), (u, v) => lerp(0.12, 0.86, v), (u, v) => 0.06 + 0.08 * sin(PI * u), K(4, 0.07, 0.06), K(4, 0.08, 0.06), 0.12, TI, { rim: TI, inl: true });
@@ -476,8 +481,8 @@ const BAHA_GL = (() => {
         { const TL = [0.26, 0.44, 0.3, 0.7, 0.36, 0.46, 0.86, 0.4, 0.56, 1.0, 0.5]; for (let i = 0; i < 11; i++) { const x = 2.1 + i * 0.37 + 0.09 * sin(i * 2.3), S = secH(HSK, x), l = TL[i] * (lo && TL[i] < 0.38 ? 0 : 1); if (!l) continue; fang(Bd, [SNX(x), sg * (S[1] - 0.15), S[2] + 0.04], norm([0.14 + 0.1 * sin(i * 1.7), sg * (0.1 + 0.06 * cos(i * 2.9)), -1]), l, 0.13 + 0.08 * l, [-1, 0, 0], 0.3 + 0.16 * l, lo); } }
         fang(Bd, [SNX(5.95), sg * 0.2, -0.5], norm([0.1, sg * 0.06, -1]), 0.7, 0.14, [-1, 0, 0], 0.3, lo); }
       /* the beak: the snout ends in a hooked gold point (flat facets, a polished ridge) */
-      { const P0 = [6.15, 0, 0.2], P1 = [8.0, 0, 0.36], P2 = [7.5, 0, -1.55], C = t => [lerp(lerp(P0[0], P1[0], t), lerp(P1[0], P2[0], t), t), 0, lerp(lerp(P0[2], P1[2], t), lerp(P1[2], P2[2], t), t)];
-        const ring = u => { const t = u * 0.985, c = C(t), c2 = C(t + 0.01), tg = norm(sub(c2, c)), w = 0.54 * pow(1 - t, 0.8) + 0.004, hh = 0.48 * pow(1 - t, 0.7) + 0.004;
+      { const P0 = [4.95, 0, 0.42], P1 = [7.0, 0, 0.74], P2 = [6.35, 0, -1.4], C = t => [lerp(lerp(P0[0], P1[0], t), lerp(P1[0], P2[0], t), t), 0, lerp(lerp(P0[2], P1[2], t), lerp(P1[2], P2[2], t), t)];
+        const ring = u => { const t = u * 0.985, c = C(t), c2 = C(t + 0.01), tg = norm(sub(c2, c)), w = 0.6 * pow(1 - t, 0.75) + 0.004, hh = 0.52 * pow(1 - t, 0.65) + 0.004;
           const ou = [-tg[2], 0, tg[0]]; return [add(c, mul(ou, hh * 0.9)), add(add(c, mul(ou, hh * 0.3)), [0, w * 0.7, 0]), add(add(c, mul(ou, -hh * 0.75)), [0, w, 0]), add(c, mul(ou, -hh)), add(add(c, mul(ou, -hh * 0.75)), [0, -w, 0]), add(add(c, mul(ou, hh * 0.3)), [0, -w * 0.7, 0])]; };
         tn(Bd); loftA(Bd, Q(10), ring, i => (i === 0 || i === 5 ? TI : MT.GOLD), i => (i === 0 || i === 5 ? 1 : 0.2)); }
       /* the crown's keel: a dark plate along the top of the skull, gold-rimmed */
@@ -485,8 +490,9 @@ const BAHA_GL = (() => {
       cnt('head'); }
     /* the crown's needles, rooted in the skull */
     for (const H of HORNS) { if (H[6] !== lvl) continue; for (const sg of [1, -1]) { const p = skP(H[0], sg > 0 ? H[1] : PI - H[1], -0.12), ce = cos(H[2]), d = [-ce * cos(H[3]), sg * ce * sin(H[3]), sin(H[2])];
-        needle(Bd, p, d, [sin(H[2]), sg * 0.25, cos(H[2])], H[4], H[5], { nu: lo ? 5 : 14, arch: H[7], tip: H[8] }); cnt('horn'); } }
-    if (lvl === 0) for (const H of HORN2) for (const sg of [1, -1]) { const p = skP(H[0], sg > 0 ? H[1] : PI - H[1], 0.02), ce = cos(H[2]); needle(Bd, p, [-ce * cos(H[3]), sg * ce * sin(H[3]), sin(H[2])], [sin(H[2]), sg * 0.5, cos(H[2])], H[4], H[5], { nu: lo ? 3 : 10, arch: 0.07, th: 0.5, mF: H[6] ? MT.GOLD : TI }); }
+        needle(Bd, p, d, [sin(H[2]), sg * 0.25, cos(H[2])], H[4], H[5], { nu: lo ? 5 : 14, arch: H[7], tip: H[8], two: !lo, bv: lo ? 0.78 : 0.7 }   /* (in the fight set the upper edges stay dark: at a phone's size a gold line on every spike runs together into brown, and the face is lost in it) */); cnt('horn'); } }
+    if (lvl === 0) for (const H of HORNR) for (const sg of [1, -1]) { const p = skP(H[0], sg > 0 ? H[1] : PI - H[1], -0.3), ce = cos(H[2]); needle(Bd, p, [-ce * cos(H[3]), sg * ce * sin(H[3]), sin(H[2])], [sin(H[2]), sg * 0.25, cos(H[2])], H[4] * 0.86, H[5], { nu: lo ? 3 : 8, arch: 0.06, th: 0.12, mF: MT.tailGlow, mE: MT.tailGlow, tone: 0 }); }
+    if (lvl === 0) for (const H of HORN2) for (const sg of [1, -1]) { const p = skP(H[0], sg > 0 ? H[1] : PI - H[1], 0.02), ce = cos(H[2]); needle(Bd, p, [-ce * cos(H[3]), sg * ce * sin(H[3]), sin(H[2])], [sin(H[2]), sg * 0.5, cos(H[2])], H[4], H[5], { nu: lo ? 3 : 10, arch: 0.07, th: 0.5, mF: H[6] && !lo ? MT.GOLD : TI }); }
     return seal(Bd); }
   function jawMesh(q) { const Bd = mk(q), Q = n => max(4, round(n * q)), lo = q < 0.75, K = (n, b, g) => kn(max(2, round(n * (lo ? 0.6 : 1))), b, lo ? 0 : g);
     const JP = (sg, xf, tf, lf, U, V, th, m, o) => plateS(Bd, (u, v, d) => { const t = tf(u, v); return jw(xf(u, v), sg > 0 ? t : PI - t, lf(u, v) + d); }, U, V, th, m, o);
@@ -496,10 +502,8 @@ const BAHA_GL = (() => {
     Bd.surf((u, v) => { const x = lerp(0.8, 4.4, u); return [JNX(x), (v * 2 - 1) * 0.36 * (1 - 0.65 * u), -0.08 + 0.12 * sin(PI * u) - 0.08 * pow(v * 2 - 1, 2)]; }, Q(10), 3, () => MT.gum, {});
     for (const sg of [1, -1]) {
       /* gold flank plates with a dark inset each, the polished lip rail, the hinge's cheek */
-      JP(sg, (u, v) => lerp(0.0, 2.55, u) + 0.3 * v, (u, v) => lerp(0.16, 1.02, v), (u, v) => 0.07 + 0.06 * sin(PI * u), K(5, 0.06, 0.05), K(4, 0.08, 0.07), 0.13, MT.GOLD, { rim: MT.goldEdge, inl: true });
-      JP(sg, (u, v) => lerp(2.35, 5.2, u) + 0.3 * v * (1 - u), (u, v) => lerp(0.16, 1.0, v), (u, v) => 0.06 + 0.05 * sin(PI * u), K(6, 0.05, 0.04), K(4, 0.09, 0.07), 0.12, MT.GOLD, { rim: MT.goldEdge, inl: true });
-      if (!lo) for (let i = 0; i < 2; i++) JP(sg, (u, v) => lerp(0.5 + i * 2.2, 2.2 + i * 2.2, u), (u, v) => 0.58 + (v - 0.5) * 0.4 * sin(PI * (0.08 + 0.92 * u)) * (0.4 + 0.6 * (1 - u)), (u, v) => 0.16, K(4, 0.08), K(2, 0.2), 0.06, MT.tiRecess, { rim: MT.tiRecess, bv: 0.03, walls: false });
-      JP(sg, (u, v) => lerp(-0.1, 5.5, u), (u, v) => lerp(-0.1, 0.17 - (lo ? 0 : 0.05) * abs(sin(u * PI * 11)), v), (u, v) => 0.06 + 0.04 * sin(PI * v), kn(lo ? 10 : 44, 0.012), K(2, 0.18), 0.11, MT.GOLD, { rim: MT.goldEdge, bv: 0.05 });
+      for (let j = 0; j < 5; j++) { const xc = 5.35 - j * 0.98, L = 1.7; if (xc - L < -0.3) continue; JP(sg, (u, v) => xc - L * u, (u, v) => 0.56 + (v - 0.5) * 2 * 0.42 * pow(1 - u, 0.5) * (0.8 + 0.5 * u), (u, v) => 0.05 + 0.2 * u, lo ? [0, 0.14, 0.8, 1] : [0, 0.09, 0.35, 0.65, 0.88, 1], lo ? [0, 0.2, 0.5, 0.8, 1] : [0, 0.12, 0.32, 0.5, 0.68, 0.88, 1], 0.12, TI, { rim: MT.goldEdge, cr: 0.5, h: (u, v) => 0.07 * (1 - abs(v * 2 - 1)), bv: 0.07 }); }
+      JP(sg, (u, v) => lerp(-0.1, 5.5, u), (u, v) => lerp(-0.2 + 0.18 * jag(cl((u - 0.012) / 0.976), lo ? 5 : 10), 0.2, v), (u, v) => 0.07 + 0.05 * sin(PI * v), kn(lo ? 10 : 40, 0.012), K(2, 0.18), 0.11, MT.GOLD, { rim: MT.goldEdge, bv: 0.05 });
       /* the lower teeth */
       { const TL = [0.24, 0.36, 0.28, 0.6, 0.34, 0.42, 0.74, 0.36, 0.46, 0.84]; for (let i = 0; i < 10; i++) { const x = 1.75 + i * 0.37 + 0.09 * sin(i * 1.9 + 1), S = secH(JSK, x), l = TL[i] * (lo && TL[i] < 0.34 ? 0 : 1); if (!l) continue; fang(Bd, [JNX(x), sg * (S[1] - 0.2), S[2] - 0.08], norm([0.1 + 0.1 * sin(i * 2.1), sg * (0.08 + 0.06 * cos(i * 1.3)), 1]), l, 0.13 + 0.075 * l, [-1, 0, 0], 0.26 + 0.14 * l, lo); } }
       /* the jaw line's spikes */
@@ -526,9 +530,9 @@ const BAHA_GL = (() => {
   const NKR = i => lerp(2.05, 1.18, pow(i / (NNK - 1), 0.8)) + (i ? 0 : 0.2);   // (the vertebrae's radii: broad where it leaves the chest, slender under the skull)
   function neckMesh(q, i) { const Bd = mk(q), Q = n => max(4, round(n * q)), lo = q < 0.75, r = NKR(i), r1 = NKR(min(NNK - 1, i + 1)), K = (n, b, g) => kn(max(2, round(n * (lo ? 0.6 : 1))), b, lo ? 0 : g), H = NKP, tent = v => 1 - abs(v * 2 - 1);
     const RR = z => lerp(r, r1, cl(z / H * 0.5 + 0.5)), F = (z, a, k) => { const rr = RR(z) + k; return [rr * cos(a), rr * 0.94 * sin(a), z]; };
-    Bd.tube([0, 0, -0.62 * H], [0, 0, 0.62 * H], r * 0.95, r1 * 0.93, MT.tiRecess, { seg: Q(14), cap0: 'flat', cap1: 'flat' });
-    plateS(Bd, (u, v, d) => { const a = (v * 2 - 1) * 0.98 * (1 - 0.1 * u), z = lerp(0.62, -0.24, u) * H - 0.86 * H * tent(v); return F(z, a, 0.06 + 0.34 * u + d); }, lo ? [0, 0.08, 0.84, 1] : [0, 0.05, 0.3, 0.6, 0.86, 1], lo ? [0, 0.05, 0.5, 0.95, 1] : [0, 0.03, 0.07, 0.28, 0.5, 0.72, 0.93, 0.97, 1], 0.3, MT.GOLD, { rim: MT.goldEdge, wall: MT.tiRecess, cr: 0.5, bv: 0.13, h: (u, v) => 0.1 * tent(v) });
-    { const vs = lo ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]; surfK(Bd, (u, v) => F(lerp(0.98, 0.56, u) * H - 0.86 * H * tent(v), (v * 2 - 1) * 0.95, 0.1), [0, 1], vs, MT.goldEdge, { e: () => 1, flip: true }); }   /* (the bright line of the V in the recess between two of them) */
+    Bd.tube([0, 0, -0.72 * H], [0, 0, 0.72 * H], r * 0.96, r1 * 0.96, MT.tiRecess, { seg: Q(14), cap0: 'flat', cap1: 'flat' });
+    plateS(Bd, (u, v, d) => { const a = (v * 2 - 1) * 0.98 * (1 - 0.1 * u), z = lerp(0.62, -0.24, u) * H - 0.86 * H * tent(v); return F(z, a, 0.06 + 0.34 * u + d); }, lo ? [0, 0.08, 0.84, 1] : [0, 0.05, 0.3, 0.6, 0.86, 1], lo ? [0, 0.05, 0.5, 0.95, 1] : [0, 0.03, 0.07, 0.28, 0.5, 0.72, 0.93, 0.97, 1], 0.3, MT.goldEdge, { rim: MT.goldEdge, wall: MT.tiRecess, cr: 0.5, bv: 0.13, h: (u, v) => 0.1 * tent(v) });
+    { const vs = lo ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]; surfK(Bd, (u, v) => F(lerp(0.98, 0.56, u) * H - 0.86 * H * tent(v), (v * 2 - 1) * 0.95, 0.1), [0, 1], vs, SEAM, { e: () => 1, flip: true }); }   /* (the bright line of the V in the recess between two of them) */
     const nr = 4; for (let row = 0; row < 2; row++) for (const sg of [1, -1]) for (let j = 0; j < nr; j++) { const a = 1.12 + (j + (row ? 0.5 : 0)) * 0.6; if (a > PI + 0.05) continue; if (row === 0 && j === nr - 1 && a > PI - 0.1 && sg < 0) continue;
       scaleS(Bd, F, (row ? -0.06 : 0.44) * H, sg * a, 1.0 * H, 0.42, 0.04, 0.3 + 0.12 * (j > 1 ? 1 : 0), 0.1, lo, TI); }
     { const up = [-0.5, 0, 0.85], L = lerp(2.7, 4.6, i / (NNK - 1)); needle(Bd, [-r * 0.86, 0, 0.1 * H], [-0.66, 0, -0.75], up, L, 0.42, { nu: lo ? 4 : 9, arch: 0.1 });
@@ -837,7 +841,7 @@ const BAHA_GL = (() => {
       cnt('wingPair'); yield; }
     /* the small soft lights: shells round the Star Core, the eyes, the tail's tip (true volumes, a few hundred triangles) */
     { const sh = (r, m, c2) => { const Bd = mk(q); Bd.ell(c2 || [0, 0, 0], r, m, { seg: max(8, round(18 * q)), rings: max(5, round(10 * q)) }); return seal(Bd); };
-      put(M.glow, sh([1.5, 2.4 * STK, 2.8 * STK], MT.HALO), 'ST'); for (const sg of [1, -1]) put(M.glow, sh([1.0, 0.5, 0.72], MT.haloEye, [EYEP[0] + 0.1, sg * (EYEP[1] + 0.02), EYEP[2]]), 'HD', { s: HEADK }); put(M.glow, sh([0.9, 1.5, 9.5], MT.haloRed, [0, 0, 10.5]), 'TT'); put(M.glow, sh([2.7, 0.82, 1.35], MT.haloMouth, [3.5, 0, -1.6]), 'HD', { s: HEADK }); cnt('softLight', 5);
+      put(M.glow, sh([1.5, 2.4 * STK, 2.8 * STK], MT.HALO), 'ST'); for (const sg of [1, -1]) put(M.glow, sh([1.2, 0.6, 0.9], MT.haloEye, [EYEP[0] + 0.1, sg * (EYEP[1] + 0.02), EYEP[2]]), 'HD', { s: HEADK }); put(M.glow, sh([0.9, 1.5, 9.5], MT.haloRed, [0, 0, 10.5]), 'TT'); put(M.glow, sh([2.3, 0.86, 1.2], MT.haloMouth, [2.7, 0, -1.2]), 'HD', { s: HEADK }); cnt('softLight', 5);
       { const Mg = M.glow, ns = 8, base = Mg.nv, R = [], n0 = NTL - TRL0, nT = lo ? 8 : 14, tot = n0 + nT;   /* rings: [slot, y, z, half width] */
         for (let i = 0; i < n0; i++) R.push([slotOf(Mg.g, 'TL' + (TRL0 + i)), 0, 0, 0.6 + 3.0 * pow((i + 1) / n0, 1.3)]);
         for (let i = 0; i < nT; i++) { const f = (i + 1) / nT, p = f * NTR, a = min(NTR - 1, floor(p)); R.push([slotOf(Mg.g, a ? 'TR' + (a - 1) : 'TT'), 2.6 * sin(f * 5.2) * f, 0, 3.6 * pow(1 - f, 0.6) + 0.02, slotOf(Mg.g, 'TR' + a), p - a]); }   /* (BH-anim: each ring between two bones of the trail's chain, TT then TR0..: it flows) */
@@ -1123,7 +1127,7 @@ const BAHA_GL = (() => {
     return solveB(st, dt, snap, K, k, t, live, xT, yT, zT, hd, hdS, spinV, tmode, tk, swK, vwx, vwy, spd, trn, bank, bankLead, pitch, sag, jawI, look, roar, open, conv, lock, unf, chg, dis, lod, el, face);
   }
   /* the solver's second half: the neck and head, the foreclaws and legs, the star, the tail, the tendrils, the anchors and extents */
-  const HJ0 = F64([3.1, 0, 18.2]), NB0 = F64([0.5, 0, 3.6]), NKC = new Float64Array(12);   /* (BH-anim: the head is carried high over the chest on a proud S of a neck, as in the paintings: it was at 3.3 forward, 10.6 up, low enough to hide the neck behind the jaw and the breast plates) */
+  const HJ0 = F64([5.0, 0, 17.2]), NB0 = F64([0.35, 0, 3.9]), NKC = new Float64Array(12);   /* (BH-anim: the head is carried high over the chest on a proud S of a neck, as in the paintings: it was at 3.3 forward, 10.6 up, low enough to hide the neck behind the jaw and the breast plates) */
   const clr = (v, a, b) => (v < a ? a : v > b ? b : v);
   /* (BH-body) the legs against the floor: HANG = [the hip's height (units) at which they start to draw up, the range over which they fold], CROUCH the
      folded pose (thigh, knee, hock, foot, toes) they come to at the floor */
@@ -1141,7 +1145,7 @@ const BAHA_GL = (() => {
     let ax, ay, az; const hA = N[I.aim] > 0.5, chd = cos(hdS), shd = sin(hdS);
     if (hA) { ax = N[I.aimX] / K - jx; ay = (N[I.aimY] / K + 1.5 * CE) / SE - jy; az = 1.5 - jz; }
     else { const sc = 0.24 * sin(t * 0.37 + 1.1) * live + 0.1 * sin(t * 0.83) * live, gT = t * 0.137, gi = floor(gT), gp = (gT - gi) / 0.14, gl = gp < 1 ? sin(PI * gp) * sin(PI * gp) * (hash(gi) - 0.5) * 1.5 * live : 0;   /* (a glance: under a second, every seven or so, to one side or the other) */
-      ax = face * 1.0 + sc * 0.4 + gl * 0.7; ay = 0.24 - sc * 0.8 - abs(gl) * 0.2; az = -0.04 - 0.03 * st.zU / max(1, zT) + 0.06 * sin(t * 0.5) * live; }
+      ax = face * 1.0 + sc * 0.4 + gl * 0.7; ay = 0.3 - sc * 0.8 - abs(gl) * 0.2; az = -0.04 - 0.03 * st.zU / max(1, zT) + 0.06 * sin(t * 0.5) * live; }
     let al = hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
     /* (the aim is held within reach of the neck: never more than about 100 degrees off the chest's facing; looking down and the ultimate's convergence pull it onto the chest's axis) */
     fD(CH, 1, 0, 0); const cfx = SV[0], cfy = SV[1], cfz = SV[2]; fD(CH, 0, 0, 1); const cux = SV[0], cuy = SV[1], cuz = SV[2]; { const d = ax * cfx + ay * cfy + az * cfz; if (d < -0.15) { const f = -0.15 - d; ax += cfx * f * 1.4; ay += cfy * f * 1.4; az += cfz * f * 1.4; } }
@@ -1157,11 +1161,11 @@ const BAHA_GL = (() => {
       if (flinch > 0.001) { lx = lerp(lx, 0.45, flinch); ly = lerp(ly, ly >= 0 ? 0.75 : -0.75, flinch); lz = lerp(lz, -0.55, flinch); }
       if (bow > 0.001) { lx = lerp(lx, 0.55, bow); ly = lerp(ly, 0, bow); lz = lerp(lz, -0.85, bow); }
       /* (eased as two angles, to the side and up or down, so the look swings ROUND and never passes over his own head or under his feet, where the
-         head's roll is lost and the neck would flip; never further round than the neck reaches, never steeper than about 55 degrees; (BH-head: 32 unless he looks down to fire, converges, flinches or bows: carried on the long neck a level head keeps its profile and its crown swept back, seen from above)) */
-      { const l3 = hypot(lx, ly, lz) || 1, yw = s1(A, SK.hax, hypot(lx, ly) > 1e-4 ? clr(atan2(ly, lx), -1.8, 1.8) : A[SK.hax], 10, dt, snap), pt2 = s1(A, SK.hay, clr(Math.asin(clr(lz / l3, -1, 1)), -0.55 - 0.41 * max(look, conv, flinch, bow), 0.9), 10, dt, snap), cp = cos(pt2); lx = cp * cos(yw); ly = cp * sin(yw); lz = sin(pt2); }
+         head's roll is lost and the neck would flip; never further round than the neck reaches, never steeper than about 55 degrees; (BH-head: 24 unless he looks down to fire, converges, flinches or bows: carried on the long neck a level head keeps its profile and its crown swept back, seen from above)) */
+      { const l3 = hypot(lx, ly, lz) || 1, yw = s1(A, SK.hax, hypot(lx, ly) > 1e-4 ? clr(atan2(ly, lx), -1.8, 1.8) : A[SK.hax], 10, dt, snap), pt2 = s1(A, SK.hay, clr(Math.asin(clr(lz / l3, -1, 1)), -0.42 - 0.54 * max(look, conv, flinch, bow), 0.9), 10, dt, snap), cp = cos(pt2); lx = cp * cos(yw); ly = cp * sin(yw); lz = sin(pt2); }
       ax = lx * chd - ly * shd; ay = lx * shd + ly * chd; az = lz; }
-    /* (BH-head: looking to a side, the top of the neck leans out to that side, so the head stands clear of the neck in profile) */
-    { const fw = ax * cfx + ay * cfy, lean = 2.1 * (1 - max(look, conv, bow, 0.7 * flinch)); jx += (ax - cfx * fw) * lean; jy += (ay - cfy * fw) * lean; }
+    /* (BH-head: looking to a side, the skull's base moves a little that way over the bowed neck, as in the painting: the face stands clear of the neck, and under the upper wings' hubs) */
+    { const fw = ax * cfx + ay * cfy, lean = 0.6 * (1 - max(look, conv, bow, 0.7 * flinch)); jx += (ax - cfx * fw) * lean; jy += (ay - cfy * fw) * lean; }
     fLookX(HD, jx, jy, jz, ax, ay, az, cux * 0.4, cuy * 0.4, 0.6 + cuz * 0.4); fRx(HD, -0.5 * bankLead - 0.18 * bank + 0.05 * sin(t * 0.6) * live + 0.25 * flinch + 0.012 * shake * sin(t * 91.7)); fRy(HD, 0.02 * breath + 0.02 * shake * sin(t * 77.3 + 1)); FSC[HD] = 1;
     fCp(B.HX1, HD); fCp(B.HX2, HD); FSC[B.HX1] = k >= 2 ? 1 : 0; FSC[B.HX2] = k >= 3 ? 1 : 0;
     /* the jaw: its opening, a breath's parting, a snap of the teeth now and then, the tremble of the brace */
@@ -1169,9 +1173,9 @@ const BAHA_GL = (() => {
     const jawA = 0.02 + 0.66 * jawI + 0.3 * roar + (0.035 * (0.5 + 0.5 * breath) + 0.02 * sin(t * 1.9) + 0.13 * snp) * live * (1 - jawI) + 0.02 * shake * sin(t * 103.1); fAt(JW, HD, JHINGE[0] * HEADK, 0, JHINGE[2] * HEADK); fRy(JW, jawA);
     /* the neck: a cubic from the chest to the skull's base; eight vertebrae and five throat plates ride it (the plates close up as he looks down) */
     fP(CH, NB0[0], NB0[1], NB0[2]); const nbx = SV[0], nby = SV[1], nbz = SV[2]; fD(HD, 1, 0, 0); const hx = SV[0], hy = SV[1], hz = SV[2]; fD(HD, 0, 0, 1); const ux = SV[0], uy = SV[1], uz = SV[2];
-    const nb = 3.7 - 2.2 * look + 2.2 * coil + 0.8 * rear, nu = 4.6 + 0.8 * coil;   /* (the neck leaves the chest up and well back: the low half of the S) */
+    const nb = -4.4 - 0.2 * look + 4.6 * coil + 1.6 * rear, nu = 6.0 + 0.8 * coil;   /* (BH-head: the painted S: it leaves the chest up and a little forward, swings back, and arches over into the head) */
     NKC[0] = nbx; NKC[1] = nby; NKC[2] = nbz; NKC[3] = nbx + cux * nu - cfx * nb; NKC[4] = nby + cuy * nu - cfy * nb; NKC[5] = nbz + cuz * nu - cfz * nb;
-    NKC[9] = jx - hx * 0.9 - ux * 0.5; NKC[10] = jy - hy * 0.9 - uy * 0.5; NKC[11] = jz - hz * 0.9 - uz * 0.5; NKC[6] = NKC[9] - hx * 2.4 - ux * 3.6 - cfx * 0.6 * (1 - look); NKC[7] = NKC[10] - hy * 2.4 - uy * 3.6 - cfy * 0.6 * (1 - look); NKC[8] = NKC[11] - hz * 2.4 - uz * 3.6 - cfz * 0.6 * (1 - look);
+    NKC[9] = jx - hx * 0.9 - ux * 0.5; NKC[10] = jy - hy * 0.9 - uy * 0.5; NKC[11] = jz - hz * 0.9 - uz * 0.5; { const hb = 5.6 - 1.4 * look, ub = 0.5, cb = 4.0 * (1 - look); NKC[6] = NKC[9] - hx * hb + ux * ub - cfx * cb; NKC[7] = NKC[10] - hy * hb + uy * ub - cfy * cb; NKC[8] = NKC[11] - hz * hb + uz * ub - cfz * cb; }
     for (let i = 0; i < NNK + NTP; i++) { const thr = i >= NNK, j = thr ? i - NNK : i, u0 = thr ? (j + 1.5) / NNK : (j + 0.5) / NNK, u = thr ? lerp(u0, 0.34 + 0.1 * j, 0.6 * look) : u0, v = 1 - u;
       const b0 = v * v * v, b1 = 3 * v * v * u, b2 = 3 * v * u * u, b3 = u * u * u, d0 = 3 * v * v, d1 = 6 * v * u, d2 = 3 * u * u;
       const px = b0 * NKC[0] + b1 * NKC[3] + b2 * NKC[6] + b3 * NKC[9], py = b0 * NKC[1] + b1 * NKC[4] + b2 * NKC[7] + b3 * NKC[10], pz = b0 * NKC[2] + b1 * NKC[5] + b2 * NKC[8] + b3 * NKC[11];
@@ -1336,7 +1340,7 @@ const BAHA_GL = (() => {
     /* the shading: star, joints, eyes (they blink), charge; blades, tendrils, throat, convergence; the six wing pulses */
     const xp = st.xp, chg = st.A[SK.chg], open = st.A[SK.open], jaw = st.A[SK.jaw], roar = st.A[SK.roar], look = st.A[SK.look];
     xp[0] = min(2, N[I.star] * sstep(0, 0.16, unf) * (1 + 0.6 * open + 0.4 * chg)); xp[1] = min(2, N[I.joint] * (1 + 0.6 * chg)) * sstep(0.1, 0.5, unf); xp[2] = N[I.eye] * (1 + 0.5 * chg) * sstep(0.05, 0.3, unf) * st.blink; xp[3] = chg;
-    xp[4] = N[I.bladeGlow]; xp[5] = min(2, N[I.tenGlow] * (1 + 0.5 * conv + 0.3 * chg)); xp[6] = N[I.lock]; xp[7] = cl(max(0.12, jaw * 0.6, roar, conv) * (0.5 + 0.5 * max(chg, conv, roar, look * 0.6)) + 0.1);
+    xp[4] = N[I.bladeGlow]; xp[5] = min(2, N[I.tenGlow] * (1 + 0.5 * conv + 0.3 * chg)); xp[6] = N[I.lock]; xp[7] = cl(max(0.12, jaw * 0.95, roar, conv) * (0.7 + 0.3 * max(chg, conv, roar, look * 0.6)) + 0.1);
     for (let i = 0; i < 6; i++) st.wp[i] = N[I.pulse + i];
     /* the occluders (soft shadows and occlusion between the parts): the chest, the abdomen, the pelvis, the head, the thighs */
     OCC_ = st.occ; NOC = 0; occ1(B.CH, -0.2, 0, 0.3, 3.6); occ1(B.AB, 0, 0, -1.8, 2.3); occ1(B.PV, 0, 0, -1.8, 2.7); occ1(B.HD, 1.4 * HEADK, 0, 0.2 * HEADK, 1.5 * HEADK); occ1(B.THL, 0, 0, -LEG.L1 * 0.3, 2.3); occ1(B.THR, 0, 0, -LEG.L1 * 0.3, 2.3); st.nocc = NOC;
