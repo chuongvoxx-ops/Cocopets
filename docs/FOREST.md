@@ -1040,7 +1040,7 @@ list, boss cards, pins and guidance, the arrival banner and the rectangle for a 
 3. **H2, the minimap.** `engine.mini(c, box)` draws into the engine's own box and frame (top right, 88 px on a phone), but
    a window of **56 tiles** (112 m), not the engine's 26: a pad is 18 tiles across. The ground is one picture of the
    region, a pixel a tile (656 × 704, 1.76 MB), made from `AF.terrain.get()` once a visit (`AF_MAP.pixels`) and given
-   back on leaving; there is no fog and nothing is revealed by walking. On it: ore (a diamond, filled when it can be mined,
+   back on leaving; a frame draws from a 72-tile patch of it, cut again only as the pet walks; there is no fog and nothing is revealed by walking. On it: ore (a diamond, filled when it can be mined,
    hollow when spent, a second rim when rich), camps (a tent), the three bosses, the pet (an arrow along its heading), and
    the **height chip** along the lower edge: metres over the sea, a chevron up or down where another walk surface lies
    over or under the pet, `UP` on an upper walk (`AF_HUD.height(me, world)`). A boss or a discovered camp outside the
@@ -1200,3 +1200,9 @@ Every one is marked `AF-int` in the code. `node tests/_forest-seams.js` runs all
   `AF.tx.flush()` writes what waits. This replaces "writes at once" in AF-stage 5.
 - **Rewards waiting (30i).** Past 40 the oldest is granted (`settle`), never dropped.
 - **Snare (30e2).** The engine's `mvMod` is on `X.ai`.
+9. **Measured** (the shared test machine, software GL: relative only). The minimap's whole draw: median 0.1-0.2 ms at both
+   390 x 844 and 1280 x 800. Its mean in the play test swings (0.8 to 40 ms over the runs) because the software canvas's
+   own flush waits land on whatever is drawn next, a lone dot or line of text included; the 72-tile patch made no measurable
+   difference there. A reading of the marks 0.4-1.0 ms, 8 a second; a redraw of the still layer 0.4-3.9 ms, once a change of
+   view; the region's picture 0.14-0.57 s once a visit. Pictures: region 1.76 MB; the open sheet 2 x 4.7 MB on a phone,
+   2 x 14.5 MB at 1280 x 800, both at 2x, kept until the visit ends.
