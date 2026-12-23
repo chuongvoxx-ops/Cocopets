@@ -80,6 +80,7 @@ var AF_AIR = (() => {
     if (!lo) { if (B.mist) mists(c, W, H, T, cam, t, B); if (B.beam) beams(c, W, H, T, cam, t, B); if (!still) shadows(c, W, H, T, cam, t, A.f); bits(c, W, H, T, cam, t, A); butterflies(c, W, H, T, cam, t, A.b); } c.restore(); STATS.ms = STATS.ms * 0.92 + ((typeof performance !== 'undefined' ? performance.now() : 0) - p0) * 0.08; }
   const mem = () => { let m = 0; for (const q of [DAP, CLO, BUF, PUFF, ...CUT.values(), ...TN.values()]) if (q) m += q.width * q.height * 4; return m; };
   function release() { for (const q of [DAP, CLO, BUF, PUFF, ...CUT.values(), ...TN.values()]) if (q) q.width = q.height = 1; DAP = CLO = BUF = PUFF = null; CUT.clear(); TN.clear(); }
+  if (typeof AF_ART !== 'undefined' && AF_ART.count) AF_ART.count('light and air', mem);
   if (typeof AF_GROUND !== 'undefined') AF_GROUND.onAir('sky', 90, (c, W, H, T, cam) => { try { draw(c, W, H, T, cam, FAR.clock()); } catch (e) { if (!STATS.err) console.warn('AF_AIR', e); STATS.err = String(e); } });
   return { draw, release, dapple, BAND, AIR, get stats() { return Object.assign({ mem: mem() }, STATS); } };
 })();
