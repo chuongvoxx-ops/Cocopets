@@ -94,13 +94,13 @@ function invariants(R, ctx) {
   for (const s of S.slots) if (s.a && !ids.has(s.a)) bad(`slot holds unknown ${s.a}`);
   /* arenas: one holder, or the two of a contest */
   for (let d = 1; d <= 12; d++) {
-    const h = act.filter(a => a.at === d), inb = act.filter(a => a.to === d);
+    const h = act.filter(a => a.at === d), inb = act.filter(a => a.to === d && !(a.r && a.r.f));     // (a route forced by a test script is the intruder the road's own checks must turn away)
     if (h.length > 2) bad(`three in arena ${d}`);
     if (h.length === 2 && !(S.clash && S.clash.d === d && h.every(a => a.cl === S.clash.id))) bad(`two bosses hold arena ${d} outside a contest`);
     if (inb.length > 1) bad(`arena ${d} promised twice: ${inb.map(a => a.id)}`);
     if (inb.length && h.length && !(h.length === 1 && inb[0].pair === h[0].id)) {
       /* a challenger whose rival has since been locked into a contest is turned away at the gate; until it reaches the gate it is still bound there */
-      if (!(inb[0].r && S.clash && S.clash.d === d) && !inb[0].forced) bad(`arena ${d} held by ${h.map(a => a.id)} and promised to ${inb[0].id} without a pairing`);
+      if (!(inb[0].r && S.clash && S.clash.d === d)) bad(`arena ${d} held by ${h.map(a => a.id)} and promised to ${inb[0].id} without a pairing`);
     }
     if (S.clash && S.clash.exit === d && (h.length || inb.length)) bad(`the contest's way out (${d}) is taken`);
   }

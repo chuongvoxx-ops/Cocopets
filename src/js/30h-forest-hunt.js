@@ -143,7 +143,7 @@ const AF_HUNT = (() => {
     const T = topo(); for (let i = 0; i < r.n.length; i++) { if (!Number.isInteger(r.n[i]) || r.n[i] < 0 || r.n[i] >= T.N) return null; if (i && !T.edge(r.n[i - 1], r.n[i])) return null; }
     if ((r.n[r.n.length - 1] & 15) !== 12 || !(fin(r.v, 0) > 0)) return null;
     const w = {}; if (r.w && typeof r.w === 'object') for (const k of Object.keys(r.w)) { const i = +k, s = +r.w[k]; if (Number.isInteger(i) && i > 0 && i < r.n.length && s > 0 && s <= 600) w[i] = s; }
-    return { k: r.k === 'flee' || r.k === 'yield' ? r.k : 'calm', n: r.n.slice(), off: Math.max(0, fin(r.off, 0)), v: r.v, w, t0: fin(r.t0, 0), ni: Math.max(0, fin(r.ni, 0) | 0), sx: Math.max(-1, fin(r.sx, -1) | 0), rc: Math.max(-1, fin(r.rc, -1) | 0), s0: bit(r.s0), o: isD(r.o) ? r.o : 0, tr: str(r.tr, ''), by: Array.isArray(r.by) ? r.by.filter(isD).slice(0, ND) : [], h: bit(r.h) };
+    return { k: r.k === 'flee' || r.k === 'yield' ? r.k : 'calm', n: r.n.slice(), off: Math.max(0, fin(r.off, 0)), v: r.v, w, t0: fin(r.t0, 0), ni: Math.max(0, fin(r.ni, 0) | 0), sx: Math.max(-1, fin(r.sx, -1) | 0), rc: Math.max(-1, fin(r.rc, -1) | 0), s0: bit(r.s0), o: isD(r.o) ? r.o : 0, tr: str(r.tr, ''), by: Array.isArray(r.by) ? r.by.filter(isD).slice(0, ND) : [], h: bit(r.h), f: bit(r.f) };
   }
   function cleanActor(a) {
     if (!a || typeof a !== 'object' || typeof a.id !== 'string' || !/^AFB-\d{4,}$/.test(a.id) || !(a.sp >= 0 && a.sp < NSP) || !Number.isInteger(a.sp)) return null;
@@ -382,7 +382,7 @@ const AF_HUNT = (() => {
       const from = a.at, path = routeTo(Mof(from), c.d, c.by); if (!path) return false;
       a.last = from; a.at = 0; a.to = c.d; S.used[from] = NOW; a.pair = c.clash ? holders(c.d)[0].id : ''; a.sig = 0; a.clr = 0;
       a.st = kind === 'flee' ? 'fleeing' : kind === 'yield' ? 'yielding' : 'incoming';
-      a.r = { k: kind, n: path, off: 0, v: speed(kind), w: {}, t0: NOW + call, ni: 0, sx: -1, rc: -1, s0: 0, o: from, tr: '', by: c.by || [], h: 0 };
+      a.r = { k: kind, n: path, off: 0, v: speed(kind), w: {}, t0: NOW + call, ni: 0, sx: -1, rc: -1, s0: 0, o: from, tr: '', by: c.by || [], h: 0, f: c.forced ? 1 : 0 };
       if (kind !== 'calm') { a.seen = 0; const m = Mpos(from); a.conf = { d: from, x: m.x, y: m.y, z: m.z, fl: 0, t: NOW }; a.r.tr = trails.begin(a, a.r, ++S.tn); }
       setTransit(a, [path[1]]);
       return true;
@@ -395,7 +395,7 @@ const AF_HUNT = (() => {
       const kind = r ? r.k : 'flee', v = r ? r.v : speed('flee'), was = a.to;
       if (r && r.tr) trails.end(r.tr, NOW, progress(a));
       a.to = c.d; a.pair = c.clash ? holders(c.d)[0].id : ''; a.sig = 0;
-      a.r = { k: kind, n: path, off: 0, v, w: {}, t0: NOW, ni: 0, sx: -1, rc: -1, s0: 1, o: 0, tr: '', by: c.by || [], h: r ? r.h : 0 };
+      a.r = { k: kind, n: path, off: 0, v, w: {}, t0: NOW, ni: 0, sx: -1, rc: -1, s0: 1, o: 0, tr: '', by: c.by || [], h: r ? r.h : 0, f: 0 };
       if (kind !== 'calm') a.r.tr = trails.begin(a, a.r, ++S.tn);
       setTransit(a, [node, path[1]]);
       say('repath', a, { from: was, to: c.d, why: why || 'taken', at: node });
@@ -561,7 +561,16 @@ const AF_HUNT = (() => {
       for (const e of ev) { if (e.k === 0 ? r.s0 : e.k === 1 || e.k === 5 ? e.i <= r.ni : e.k === 2 ? r.rc !== e.i : e.k === 3 ? e.i <= r.sx : a.sig) continue; return e; }
       return null;
     }
-    const validDest = (a, d) => { if (S.clash && S.clash.d === d) return false; for (const x of S.act) if (x !== a && x.to === d) return false; const h = holders(d); if (!h.length) return !(S.clash && S.clash.exit === d); return h.length === 1 && a.pair === h[0].id && (h[0].st === 'patrol' || h[0].st === 'engaged' || h[0].st === 'hiding') && !h[0].cl; };
+    /* may `a` still enter the arena it is bound for? Not while a contest holds it; not when somebody stands there who is
+       not its paired rival; not when another is promised it with the better claim (a paired challenger, else whoever set
+       out first). Ordinary play never makes two claims on one arena; this is what turns a third arrival away. */
+    const validDest = (a, d) => {
+      if (S.clash && S.clash.d === d) return false;
+      const h = holders(d), rival = h.length === 1 && (h[0].st === 'patrol' || h[0].st === 'engaged' || h[0].st === 'hiding') && !h[0].cl ? h[0].id : '', paired = !!rival && a.pair === rival;
+      for (const x of S.act) if (x !== a && x.to === d) { if (rival && x.pair === rival) return false; if (!paired && (!x.r || !a.r || x.r.t0 < a.r.t0 || (x.r.t0 === a.r.t0 && x.n < a.n))) return false; }
+      if (!h.length) return !(S.clash && S.clash.exit === d);
+      return paired;
+    };
     function gate(a, i) {
       const r = a.r, d = a.to;
       if (!validDest(a, d)) { r.rc = -1; repath(a, r.n[i], d, S.clash && S.clash.d === d ? 'contest' : 'taken'); return; }
@@ -801,7 +810,7 @@ const AF_HUNT = (() => {
         if (s.spawn) { const sp = typeof s.spawn.sp === 'string' ? D.bosses.findIndex(b => b.id === s.spawn.sp) : s.spawn.sp, i = S.slots.findIndex(x => !x.a); res.spawned = i >= 0 && isD(s.spawn.d) && isFree(s.spawn.d, null) && sp >= 0 ? (appear(i, sp, s.spawn.d) || {}).id || null : null; }
         /* send a calm boss straight at an arena whatever stands there (the third contender of the brief's test): the road's
            own checks must turn it away */
-        if (s.send) { const a = actor(s.send.id); res.sent = !!(a && a.at && !a.cl && isD(s.send.to) && s.send.to !== a.at && depart(a, { d: s.send.to, by: s.send.by }, s.send.kind || 'calm', 0)); if (res.sent) say('roam', a, { from: a.last, to: a.to, forced: true }); }
+        if (s.send) { const a = actor(s.send.id); res.sent = !!(a && a.at && !a.cl && isD(s.send.to) && s.send.to !== a.at && depart(a, { d: s.send.to, by: s.send.by, forced: true }, s.send.kind || 'calm', 0)); if (res.sent) say('roam', a, { from: a.last, to: a.to, forced: true }); }
         dirty(); advance(clock()); return res;
       },
     };
