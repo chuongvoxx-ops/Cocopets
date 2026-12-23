@@ -907,3 +907,61 @@ Everything went through the two-slot lock.
   10 17, 11 23, 12 16, 13 41, 14 51, 15 48, 16 15, 17 35, 18 15, 19 32, 20 29, 21 16, 22 12, 23 32.
 - **Stage start**: the forest reached its Start panel in 129–192 s on the loaded test machine (a Rift stage took as
   long there); most of it is the engine's own loading jobs, paced by frames.
+
+### W6 (economy: `30i-forest-items.js`, `30i2-forest-harvest.js`, `30i3-forest-exchange.js`, `tools/forest-recipes.js`)
+
+Pass 1 (the slice): the truth of the live recipes and its report, the item table with exactly-once grants, mining on the 36
+seams of 01, 04 and 05 with every harvest rule, the kill and boss-reward grants. Gather points, the exchange's camp panel,
+Refit in the smith's UI, trophy refinement in play, pins and the loop search are pass 2 (their data is here already).
+
+1. **§1.5 "the real recipe list", verified and generated.** `node tools/forest-recipes.js` cuts every table and function it
+   needs out of the game's own source by name (`wepNeedNext`, `WEP_MAT_NEED`, `STAGES`, `GEMS`, `EVO_CRYSTALS`,
+   `fuseStonesFor`, `ASCEND`, the armour and headgear catalogues, …), runs them as they stand and writes
+   `docs/FOREST-RECIPES.md`: item, rank, ingredient id, count, status, source, repeatable fallback, expected effort, for all
+   600 weapon ranks (60 weapons, the Anklets among them), the six evolutions, fusion, ability cards, Anima ascension, and
+   armour (73 designs) and headgear (72), which have **no upgrade recipe** (checked: the five statements that write a roll
+   or a rarity in piece-handling files are a developer sample, a drawing rectangle, a migration and a boss's animation).
+   `tests/_forest-econ-recipes.js` regenerates and compares, and fails on a missing consumable, a circular dependency
+   without a source, or a level band a path is closed to (each provoked and caught). `economy.recipes()` in the page reads
+   the same tables in scope and gives the same list (`tests/_forest-econ-play.js`).
+2. **§2.3 / open question 4, gems.** Sixteen gem items, not eight: `af_gem_<el>` from ordinary seams and `af_gem2_<el>`
+   ("Flawless …") from rich seams, because the decision in force exchanges "by matching grade" (ordinary → quartz,
+   amethyst, citrine; flawless → emerald, sapphire) and a grade must then be a property of what was mined. Starstones only
+   by refining a trophy. The brief's Light gem is named "Rose Quartz", which is also the display name of the game's own
+   `quartz`: two different items with one name until the user chooses.
+3. **§5.3 Economy, as built.** `economy.items`, `have(id)`, `grant(tx, list, { inbox }) → { ok, queued, dup }`,
+   `spend(tx, list) → bool`, `site(ix) → { ix, id, d, x, y, z, el, rich, live, ready, dueAt, bonus }`, `sites()`,
+   `mine(ix)`, `canMine(ix)`, `why(ix)` (`'' | none | busy | state | far | floor | face | spent`), `mining()`,
+   `nearest()`, `cancelMine(why)`, `claim()`, `inbox()`, `choices()`, `choose(i, id)`, `recipes()`, `coverage()`,
+   `effort()`, `exchange(id, choice, { times, pay })`, `bagHTML()`; `patch()`, `pin()`, `pinned()` are stubs until pass 2.
+   Without a stage: `AF_ECON` (`ITEMS, ORDER, EX, SOURCES, POOLS, Y, MODEL, DISTRICTS, REFIT`, `oreYield, killYield,
+   bossYield, harvest1, kill1, boss1, icon(c, id, x, y, s), name(id)`). Ids of the game's own stores in lists:
+   `gem:<key>`, `wmat:<key>`, `cur:fusionStones`, `cur:coins`, `cur:crystals` (never granted, never spent here).
+4. **§5.3 save branch `eco`.** `{ v, inv, due, gen, ore, kills, dice, inbox[], pend[], gat, bon, pin }`: `due[site]` is an
+   absolute `AF.clock` value (absent = ready), `gen[site]` the harvests taken (the next harvest's id is
+   `m.<site>.<gen>`), `ore` the ordinary harvests (every third), `kills` the eligible kills (every fifth), `dice` the
+   drops' own saved stream, `inbox` the grants that did not fit (24 at most, each whole), `pend` the rewards waiting for
+   a choice (40 at most). At its fullest 12 KB of JSON; in ordinary play a few hundred bytes.
+5. **Transactions.** Built on the shared `AF.tx.grant`. A named id pushed out of the ring of 64 is no longer refused by
+   the ring (only `g.` ids have the low-water mark), so the seam's own generation is checked inside the same step: a
+   harvest is refused unless the seam is ready **and** its generation is the one the id was made of.
+6. **§5.3 events.** `af:mine:start { site, id }`, `af:mine:hit { site, n }`, `af:mine:done { site, id, tx, list, queued,
+   dueAt }`, `af:mine:cancel { site, why, hit }` (`why`: `dodge | hit | reach | floor | air | down | full | late`),
+   `af:site:ready { site, id }`, `af:grant { tx, list, queued, why }`, **new** `af:exchange { tx, id, paid, got }`.
+7. **Kills: what the economy needs from W3 and W4/W5.** It pays on `af:pop:dead` **or** `af:kill` (either name; the
+   same kill told on both is one kill): `{ slot, gen, sp, x, y, loot, base, xp, coin }`. `sp` is the species index, id or
+   monster name; `gen` the slot's generation (else `pop.slot(ix).gen` is asked): the id is `k.<slot>.<gen>`, so a body
+   that streams out and in, or a reload, cannot pay twice. `loot: false` (evacuated, a clash, a retreat) pays nothing.
+   **Base experience and coins are the kill hook's owner's to pay** (the engine skips its own when `FR.onKill` returns
+   true): W3 either pays them itself or sends `base: true` with `xp` and `coin` (the `MON` entry's), and the economy pays
+   them by the engine's own rule (`gainXP(xp)`, the Tower's coin roll). The economy's own `engine.onKill` answers only
+   when no population module does. A boss: `af:hunt:dead { rk, reward, sp }` → trophy, 3 catalysts and a choice of
+   4 parts under the id `rk`, only when `reward === true`.
+8. **§2.3 the interact action.** Until W7's button lands the module takes the `act` key itself (G / pad X) and a tap on
+   the seam; once `made.map.interact` exists it only offers (`{ key: 'mine:<ix>', kind: 'mine', label: 'Mine' | 'Spent',
+   icon: 'mine', d, ready, go }`, every frame while a seam is within reach + 0.6 tile) and takes no key. Jump is never taken.
+9. **"Same surface".** The pet's floor is the seam's and their heights differ by no more than 1.5 m (stricter than
+   `world.sameFloor`'s 3 m: a shelf over a seam is another surface). "Hit stun" is the engine's own mark of a blow that
+   landed (`me.hurtT` falling back to 0); a blow dodged or warded is not one.
+10. **Shader cost.** Nothing was added to the shared GLM shader or the FGFX painter: ore, sockets and icons are Canvas 2D
+    drawn through `ents()` (plain for now); the id blocks 3920–3959 and 2360–2379 are unused so far.
