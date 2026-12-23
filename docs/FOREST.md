@@ -907,3 +907,68 @@ Everything went through the two-slot lock.
   10 17, 11 23, 12 16, 13 41, 14 51, 15 48, 16 15, 17 35, 18 15, 19 32, 20 29, 21 16, 22 12, 23 32.
 - **Stage start**: the forest reached its Start panel in 129–192 s on the loaded test machine (a Rift stage took as
   long there); most of it is the engine's own loading jobs, paced by frames.
+
+### W7 (navigation: `30j-forest-map.js`, `30j2-forest-hud.js`)
+
+Pass 1 of three: the interact button, the minimap, a basic big map. Filters, height slices, clustering, the route-ordered
+list, boss cards, pins and guidance, the arrival banner and the rectangle for a clash's two bars are pass 2 and 3.
+
+1. **§5.3 / §2.3, the interact action, as built.** Two ways in, one button:
+   - a module registers a provider once: `map.hud.offer({ id, label, icon, kind, col, can(), act() }) → off()`. `can()` is
+     asked every frame of play: `false` / `null` = nothing here; a number = offered, that many tiles away; `true` = offered
+     (0 tiles); or `{ d, ready, label, icon, note, at: { x, y } }` (`ready: false` shows the button dimmed and a press is
+     refused with the note; `at` puts a small mark over the thing itself). `act(src)` runs once per fresh press while
+     that provider's offer is the one shown (`src`: `touch | key | api`); `false` from it is a refusal. The same `id`
+     registered again replaces the old provider. A provider's listeners need no clean-up: the HUD is cleared with the visit;
+   - or it offers for a frame, as `JUMP.offer` is used: `map.interact.offer({ key, kind, label, icon, d, ready, go })`
+     (the architecture's form; the camp uses it). It lives for its frame and the next.
+   The nearest offer wins; at the same distance a ready one, then the earlier provider. Kinds (a look only; label, icon
+   and colour may be given outright): `mine, gather, examine, camp, use`; icons `pick, leaf, print, camp, hand`.
+   Nothing is offered while the pet is down, carried (`me.ride`: a Traverse flight, a fall's recovery), in a vehicle, being
+   carried by the stage (`AF.game.carrying()`), or while the big map is open. Also `map.hud.current()`, `press(src)`,
+   `btn() → { x, y, r, shown }`, `height()`, `providers()`, `stats`.
+   Bindings: its own button, **G**, a controller's **X** (12-arcade's key `act`). It never goes through `JUMP.offer` and
+   Jump's key and button never reach it: Mine cannot take a hop, a hop cannot start a strike.
+2. **§2.3, where the button is.** Not "above the stick's side of the action cluster" but low on that side: centre
+   `(W − 205, H − 52 − 88)`, a 52 px rounded square (every engine action is a disc), beside Switch and as far from Jump as
+   the cluster goes (about 230 px on a phone). `AF_HUD.cluster(W, H)` lists the engine's buttons for all three Strong
+   layouts and both Dodge / Jump layouts (the formulas of 20b `btnU, btnSs, btnSw, btnD`, Jump above Dodge, the Anima
+   button); `AF_HUD.place(W, H, jump)` takes the first of five places that clears every one of them, and Jump where the
+   engine last drew it (`JUMP.btn`), by 6 px. If 20b moves a button, that table must follow (`tests/_forest-hud.js` and
+   the in-play test compare it with the engine's own `btnSw()` and `JUMP.btn`). On a screen narrower than about 330 px the
+   place comes within a thumb of the stick's home; the button is only there while something is offered.
+3. **H2, the minimap.** `engine.mini(c, box)` draws into the engine's own box and frame (top right, 88 px on a phone), but
+   a window of **56 tiles** (112 m), not the engine's 26: a pad is 18 tiles across. The ground is one picture of the
+   region, a pixel a tile (656 × 704, 1.76 MB), made from `AF.terrain.get()` once a visit (`AF_MAP.pixels`) and given
+   back on leaving; there is no fog and nothing is revealed by walking. On it: ore (a diamond, filled when it can be mined,
+   hollow when spent, a second rim when rich), camps (a tent), the three bosses, the pet (an arrow along its heading), and
+   the **height chip** along the lower edge: metres over the sea, a chevron up or down where another walk surface lies
+   over or under the pet, `UP` on an upper walk (`AF_HUD.height(me, world)`). A boss or a discovered camp outside the
+   window is held on the rim toward where it is (a bearing, not guidance: guidance along legal routes is pass 2).
+   A touch within 8 px of the box opens the big map (`map.miniBox()`: 104 px square on a phone).
+4. **§5.3, the bosses on the maps.** `AF_MAP.bossMark(card)` turns a card of `hunt.cards()` into what is drawn; the
+   director alone decides what is known. `shown: arena` → the head at the confirmed arena (`fight`: ringed, when
+   `engaged`); `trail` → an arrow at the moving head, the last confirmed print, a dashed line between them, and the
+   crossing in words ("Fleeing to / Crossed into …"); `search` → the broad glow of `card.glow` and a `?` over the
+   sub-area, never a perch; `incoming` → a hollow dashed head at the arena it makes for; `clash` → the two heads side by
+   side with a crown between. Marks are read 8 times a second (`AF_MAP.HZ`) and a trail head is drawn between the last
+   two readings, never ahead of the last.
+5. **§5.5, the big map's sheet is made in script.** No block in `styles.css` or `body.html`: `map.open()` builds
+   `#afMap` inside `#arcade` and one `<style id="afMapCss">` the first time (as 30k does for its panels), and `destroy()`
+   removes the sheet. The artifact build, which skips `30*.js`, therefore carries nothing of it.
+6. **§1.7 / AF-stage 4, the map and the pause.** While the sheet is open the stage is held as the Team sheet holds it
+   (`arc.paused`, no pause panel), after `arcReleaseAll()`; it does not open over the pause panel, a carry or a knocked-out
+   pet. The forest clock does not stop for a sheet, so the open map calls `hunt.tick()` each time it reads the marks:
+   a flight goes on moving on the map (W5 1: the director gives the same forest however it is ticked). Closing resumes
+   play unless the pause panel is up. A controller's Start toggles the stage's pause and so closes the sheet.
+7. **§1.6, keys and the controller on the sheet, with no edit in 12-arcade.** While it is open a capture listener on
+   `window` takes every key before 12-arcade's listener on `document`: Esc / Backspace = Back (one layer: a district's
+   view, then the map; the pause panel only when no layer is left), M = close, arrows pan, `+ −` zoom, `0` / Home the
+   whole region, Enter the district under the middle; every other key is stopped there. The stage's own pad reading stops
+   while it is paused, so the sheet reads the controller itself: stick / D-pad pan, triggers or the right stick zoom,
+   A the district under the cross, X the whole region, B Back, Y close. A button acts when it is let go and only if it
+   went down while the sheet was open (the Y that opened the map closes nothing; nothing is held when play resumes).
+8. **§5.3, events and readers.** `af:map:open`, `af:map:close` carry `{ target: null }` for now; `af:pin` is pass 2.
+   The map reads `economy.site(ix) → { ready, dueAt }` (every seam shows ready until W6 lands), `AF.camps.list / seen`,
+   `hunt.cards()`, `hunt.clash()`, `world.where / zOf / surfaces`. For tests and a developer panel: `map.view()`,
+   `map.marks()`, `map.markAt(id, ms)`, `map.refresh()`, `map.focus(d)`, `map.whole()`, `map.pictures()`, `map.stats`.
